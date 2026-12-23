@@ -57,7 +57,7 @@
   position: relative;
 }
 
-.studio-drawing-clarity-mobile-header button[data-studio-drawing-save-summary=true]:has([data-studio-connection-notice-summary]:not(:empty)) > svg {
+.studio-drawing-clarity-mobile-header button[data-studio-drawing-save-summary=true]:has([data-studio-connection-notice-summary]:not(:empty)) > [data-studio-save-summary-icon] {
   position: absolute;
   inset-inline-start: 0;
   top: 6px;
@@ -106,7 +106,7 @@
     font-size: 12px;
     line-height: 1.2;
   }
-  #studio-app-shell[data-studio-drawing-clarity-mobile=true] button[data-studio-drawing-save-summary=true]:has([data-studio-connection-notice-summary]:not(:empty)) > span {
+  #studio-app-shell[data-studio-drawing-clarity-mobile=true] button[data-studio-drawing-save-summary=true]:has([data-studio-connection-notice-summary]:not(:empty)) > [data-studio-save-summary-text] {
     line-height: 1.15;
     max-height: 24px;
   }
@@ -162,14 +162,14 @@
     line-height: 1.25;
   }
   #studio-app-shell[data-studio-drawing-clarity-mobile=true] .studio-drawing-clarity-mobile-header button[data-studio-drawing-save-summary=true] > svg,
-  #studio-app-shell[data-studio-drawing-clarity-mobile=true] .studio-drawing-clarity-mobile-header button[data-studio-drawing-save-summary=true]:has([data-studio-connection-notice-summary]:not(:empty)) > svg {
+  #studio-app-shell[data-studio-drawing-clarity-mobile=true] .studio-drawing-clarity-mobile-header button[data-studio-drawing-save-summary=true]:has([data-studio-connection-notice-summary]:not(:empty)) > [data-studio-save-summary-icon] {
     position: static;
     inset: auto;
     margin-bottom: 0;
     flex-shrink: 0;
   }
   #studio-app-shell[data-studio-drawing-clarity-mobile=true] .studio-drawing-clarity-mobile-header button[data-studio-drawing-save-summary=true] > span,
-  #studio-app-shell[data-studio-drawing-clarity-mobile=true] .studio-drawing-clarity-mobile-header button[data-studio-drawing-save-summary=true]:has([data-studio-connection-notice-summary]:not(:empty)) > span {
+  #studio-app-shell[data-studio-drawing-clarity-mobile=true] .studio-drawing-clarity-mobile-header button[data-studio-drawing-save-summary=true]:has([data-studio-connection-notice-summary]:not(:empty)) > [data-studio-save-summary-text] {
     flex: 0 1 auto;
     min-width: 0;
     max-height: var(--studio-mobile-notice-height, 44px);
@@ -782,10 +782,10 @@ body:has(#studio-app-shell[data-studio-drawing-clarity-mobile=true]) :is(
   padding-block: 0;
 }
 #studio-app-shell[data-studio-drawing-clarity-mobile=true] .studio-drawing-clarity-mobile-header .studio-drawing-clarity-title:has(> [data-studio-mobile-document-trigger]) button[data-studio-drawing-save-summary=true] > svg,
-#studio-app-shell[data-studio-drawing-clarity-mobile=true] .studio-drawing-clarity-mobile-header .studio-drawing-clarity-title:has(> [data-studio-mobile-document-trigger]) button[data-studio-drawing-save-summary=true]:has([data-studio-connection-notice-summary]:not(:empty)) > svg {
+#studio-app-shell[data-studio-drawing-clarity-mobile=true] .studio-drawing-clarity-mobile-header .studio-drawing-clarity-title:has(> [data-studio-mobile-document-trigger]) button[data-studio-drawing-save-summary=true]:has([data-studio-connection-notice-summary]:not(:empty)) > [data-studio-save-summary-icon] {
   position: static;
 }
-#studio-app-shell[data-studio-drawing-clarity-mobile=true] .studio-drawing-clarity-mobile-header .studio-drawing-clarity-title:has(> [data-studio-mobile-document-trigger]) button[data-studio-drawing-save-summary=true]:has([data-studio-connection-notice-summary]:not(:empty)) > span {
+#studio-app-shell[data-studio-drawing-clarity-mobile=true] .studio-drawing-clarity-mobile-header .studio-drawing-clarity-title:has(> [data-studio-mobile-document-trigger]) button[data-studio-drawing-save-summary=true]:has([data-studio-connection-notice-summary]:not(:empty)) > [data-studio-save-summary-text] {
   display: flex;
   align-items: flex-start;
   width: 100%;

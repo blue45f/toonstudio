@@ -1219,7 +1219,7 @@ export function StudioLayerNavigator({
       ) : null}
       {/* 패널 폭(도킹·분리·모바일 시트)에 맞춰 버튼 라벨을 접는다. 뷰포트 폭으로는 좁은 도킹 패널을 알 수 없다. */}
       <div data-studio-layer-list-header="true" className="@container border-b border-line/70 bg-panel/70 p-2.5">
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2" data-studio-layer-list-summary>
           <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-accent-soft text-accent ring-1 ring-accent/15" aria-hidden>
             <Layers3 size={16} />
           </span>
