@@ -337,9 +337,36 @@
 /* ── 캐릭터 온보딩 ─────────────────────────────────────
    고른 캐릭터를 크게 세우고, 피커는 한 번에 더 많이 보이게 높인다. */
 .space-lobby[data-entry-variant="character-onboarding"] .space-lobby__character {
-  width: min(74%, 320px);
-  height: min(52dvh, 400px);
-  animation: space-lobby-character-in .45s ease backwards;
+  width: min(82%, 340px);
+  height: clamp(200px, calc(100dvh - 560px), 400px);
+  animation: space-lobby-character-in .16s ease backwards;
+}
+.space-lobby__nameplate--hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: none;
+  border: 0;
+  background: none;
+  color: var(--color-fg);
+  font-size: 1.125rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.space-lobby__nameplate--hint svg { flex: none; color: var(--color-accent); }
+/* 고르기 전에는 빈 무대 대신 후보 셋이 서 있다. */
+.space-lobby__cast {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  width: 100%;
+  height: clamp(200px, calc(100dvh - 560px), 400px);
+}
+.space-lobby__cast > * { flex: 0 0 64%; min-width: 0; height: 84%; margin-inline: -15.5%; object-fit: contain; object-position: bottom; opacity: .7; }
+.space-lobby__cast > :nth-child(2) { z-index: 1; height: 100%; opacity: 1; }
+@media (min-width: 1024px) {
+  /* 목록을 내려도 고른 모습이 계속 보인다. */
+  .space-lobby[data-entry-variant="character-onboarding"] .space-lobby__stage { position: sticky; top: 24px; align-self: start; }
 }
 .space-lobby[data-entry-variant="character-onboarding"] .space-lobby__form {
   max-height: none;

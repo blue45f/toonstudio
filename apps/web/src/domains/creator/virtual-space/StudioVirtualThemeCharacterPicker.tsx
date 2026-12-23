@@ -23,7 +23,7 @@ const THEME_CHARACTERS = CHARACTERS.filter(({ skin }) => skin.selectionOnly && s
  * - all: 기본·테마 캐릭터를 한 격자에 모으고 스타일 필터 칩으로 좁힌다. 로비와 꾸미기 탭이 같은 선택기를 쓴다.
  * 선택은 사용자의 명시적 클릭만 onSelect(avatarIndex)로 알린다.
  */
-export function StudioVirtualThemeCharacterPicker({ artStyle, spaceTheme, stageKind, identity = "preview", avatarIndex, onSelect, mode = "theme", includeAuto = false, compactFilters = false }: {
+export function StudioVirtualThemeCharacterPicker({ artStyle, spaceTheme, stageKind, identity = "preview", avatarIndex, onSelect, mode = "theme", includeAuto = false, compactFilters = false, onPreview }: {
   readonly artStyle: StudioVirtualArtStyleKey;
   readonly spaceTheme?: StudioSpaceThemeKey;
   readonly stageKind?: StudioVirtualStageKind;
@@ -35,6 +35,8 @@ export function StudioVirtualThemeCharacterPicker({ artStyle, spaceTheme, stageK
   readonly includeAuto?: boolean;
   /** 스타일 필터 칩을 이름표 하나로 접는다. */
   readonly compactFilters?: boolean;
+  /** 손을 올리거나 초점이 간 캐릭터를 알린다. 벗어나면 null. 고르는 것은 아니다. */
+  readonly onPreview?: (index: number | null) => void;
 }) {
   const bt = useBilingual("StudioVirtualThemeCharacterPicker");
   const [query, setQuery] = useState("");
@@ -106,7 +108,8 @@ export function StudioVirtualThemeCharacterPicker({ artStyle, spaceTheme, stageK
         const recommended = recommendedKeys.has(skin.key);
         return <button key={skin.key} type="button" className="studio-vspace-character-picker__item"
           data-theme-recommended={recommended || undefined} aria-pressed={selected}
-          aria-label={bt(`${skin.labelKo} 캐릭터 선택`, `Select ${skin.labelEn} character`)} title={bt(skin.labelKo, skin.labelEn)} onClick={() => onSelect(index)}>
+          aria-label={bt(`${skin.labelKo} 캐릭터 선택`, `Select ${skin.labelEn} character`)} title={bt(skin.labelKo, skin.labelEn)} data-tooltip-description={bt("누르면 이 캐릭터로 골라요", "Press to choose this character")} onClick={() => onSelect(index)}
+          onPointerEnter={() => onPreview?.(index)} onPointerLeave={() => onPreview?.(null)} onFocus={() => onPreview?.(index)} onBlur={() => onPreview?.(null)}>
           <span className="studio-vspace-character-picker__preview">{stageKind === "office2d" ? <Office2dAvatarPreview avatarIndex={index} identity={identity} /> : <StudioVirtualCharacterPortrait skin={presented} />}</span>
           <strong>{bt(skin.labelKo, skin.labelEn)}</strong>
           {recommended ? <small className="studio-vspace-character-picker__badge">{bt("테마 추천", "Theme pick")}</small> : null}

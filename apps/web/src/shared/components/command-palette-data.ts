@@ -181,7 +181,7 @@ export const PALETTE_COMMANDS: PaletteCommand[] = [
   },
   {
     id: "cmd-open-cuts",
-    title: "숏폼 컷츠 피드 열기",
+    title: "컷츠 열기",
     subtitle: "세로형 웹툰 명장면 클립을 보고 리믹스 만들기",
     category: "navigation",
     icon: Film,
@@ -534,7 +534,7 @@ const CURATED_PALETTE_PAGES: PalettePage[] = [
   {
     id: "page-cuts",
     href: "/cuts",
-    title: "숏폼 컷츠 피드",
+    title: "컷츠",
     subtitle: "세로형 웹툰 명장면 클립 감상과 리믹스",
     icon: Film,
     category: "discover",

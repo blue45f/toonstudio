@@ -222,6 +222,38 @@ describe("캐릭터 온보딩 variant", () => {
     expect(steps.querySelectorAll("li[data-done]")).toHaveLength(3);
   });
 
+  it("목록에서 가리키거나 초점을 둔 캐릭터를 무대에 먼저 세우고, 누르기 전에는 고르지 않는다", () => {
+    const onAvatarIndex = vi.fn();
+    render(<MemoryRouter><StudioVirtualSpaceEntryLobby variant="character-onboarding" avatarIndex={-1} nickname="" returning={false}
+      projectName="나의 창작 홈" onAvatarIndex={onAvatarIndex} onNickname={vi.fn()} onEnter={vi.fn()} /></MemoryRouter>);
+    const pictureIn = (root: Element) => {
+      const picture = root.querySelector("[data-character-sheet], img");
+      return picture?.getAttribute("data-character-sheet") ?? picture?.getAttribute("src");
+    };
+    const stage = document.querySelector(".space-lobby__avatar")!;
+    const waiting = () => stage.querySelector(".space-lobby__cast");
+    const [first, second] = [...document.querySelectorAll<HTMLButtonElement>(".studio-vspace-character-picker__item")]
+      .filter((button) => pictureIn(button));
+    expect(pictureIn(first!)).not.toBe(pictureIn(second!));
+    expect(waiting()).not.toBeNull();
+
+    fireEvent.pointerEnter(second!);
+    expect(waiting()).toBeNull();
+    expect(pictureIn(stage)).toBe(pictureIn(second!));
+    fireEvent.pointerLeave(second!);
+    expect(waiting()).not.toBeNull();
+
+    fireEvent.focus(first!);
+    expect(waiting()).toBeNull();
+    expect(pictureIn(stage)).toBe(pictureIn(first!));
+    fireEvent.blur(first!);
+    expect(waiting()).not.toBeNull();
+    expect(onAvatarIndex).not.toHaveBeenCalled();
+
+    fireEvent.click(second!);
+    expect(onAvatarIndex).toHaveBeenCalledTimes(1);
+  });
+
   it("일반 입장 variant는 단계 표시 없이 그린다", () => {
     render(<MemoryRouter><StudioVirtualSpaceEntryLobby avatarIndex={0} nickname="작가" returning={false}
       projectName="Project Aurora" onAvatarIndex={vi.fn()} onNickname={vi.fn()} onEnter={vi.fn()} /></MemoryRouter>);

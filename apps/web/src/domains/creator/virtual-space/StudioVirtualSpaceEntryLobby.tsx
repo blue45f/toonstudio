@@ -15,7 +15,7 @@ import {
   STUDIO_VIRTUAL_ART_STYLES,
   type StudioVirtualArtStyleKey,
 } from "./studio-virtual-space-art-style";
-import { StudioVirtualCharacterPreview } from "./StudioVirtualCharacterPreview";
+import { StudioVirtualCharacterPortrait } from "./StudioVirtualCharacterPreview";
 import { Office2dAvatarPreview } from "./office2d/Office2dAvatarPreview";
 import type { StudioVirtualStageKind } from "./office2d/studio-virtual-space-stage-mode";
 import { STUDIO_ENTRY_CODE_PANEL_ID } from "./studio-virtual-space-entry-code";
@@ -117,6 +117,10 @@ export function StudioVirtualSpaceEntryLobby({
   const nicknameInvalid = nickname.length > 0 && !normalizedNickname;
   const canEnter = characterSelected && Boolean(normalizedNickname) && !accessBlocked;
   const [advancedOpen, setAdvancedOpen] = useState(false);
+  // 목록에서 손을 올린 캐릭터를 무대에 먼저 세워 본다. 고르는 것은 누를 때뿐이다.
+  const [previewIndex, setPreviewIndex] = useState<number | null>(null);
+  const previewedSkin = onboarding && previewIndex !== null ? STUDIO_CHARACTER_SKINS[previewIndex] : undefined;
+  const stageCharacter = previewedSkin ? studioCharacterSkinForArtStyle(previewedSkin, artStyle) : selectedCharacter;
   const resolvedBackLabel = backLabel ?? (onboarding
     ? bt("홈으로 돌아가기", "Back to home")
     : bt("내 작업으로", "Back to My work"));
@@ -211,17 +215,22 @@ export function StudioVirtualSpaceEntryLobby({
           <p className="space-lobby__place">{projectName}</p>
         </header>}
         <div className="space-lobby__avatar" data-empty={!selectedCharacter || undefined}>
-          {onboarding && !normalizedNickname ? null : <p className="space-lobby__nameplate" aria-live="polite">
+          {onboarding && !selectedCharacter
+            ? <p className="space-lobby__nameplate space-lobby__nameplate--hint">{bt("캐릭터를 골라 주세요", "Choose a character")}<ArrowRight size={20} aria-hidden /></p>
+            : onboarding && !normalizedNickname ? null : <p className="space-lobby__nameplate" aria-live="polite">
             <small>{bt("공개 이름표", "Public nameplate")}</small>
             <strong>{normalizedNickname ?? bt("닉네임을 입력하세요", "Enter a nickname")}</strong>
           </p>}
-          {selectedCharacter
-            ? resolvedStageKind === "office2d" ? <Office2dAvatarPreview avatarIndex={guestMode ? 0 : avatarIndex} identity={identity} className="space-lobby__character" /> : <StudioVirtualCharacterPreview key={selectedCharacter.key} skin={selectedCharacter} className="space-lobby__character" />
-            : <span className={onboarding ? "space-lobby__placeholder border-0!" : "space-lobby__placeholder"}>
-              {onboarding ? null : <UserRound size={44} aria-hidden />}
-              <small className={onboarding ? "inline-flex! items-center gap-2 text-lg! text-fg!" : undefined}>{bt("캐릭터를 골라 주세요", "Choose a character")}
-                {onboarding ? <ArrowRight size={24} aria-hidden className="text-accent" /> : null}</small>
-            </span>}
+          {stageCharacter
+            ? resolvedStageKind === "office2d" ? <Office2dAvatarPreview avatarIndex={guestMode ? 0 : previewIndex ?? avatarIndex} identity={identity} className="space-lobby__character" /> : <StudioVirtualCharacterPortrait key={stageCharacter.key} skin={stageCharacter} className="space-lobby__character" />
+            : onboarding
+              ? <span className="space-lobby__cast" aria-hidden>
+                {STUDIO_CHARACTER_SKINS.slice(0, 3).map((skin) => <StudioVirtualCharacterPortrait key={skin.key} skin={studioCharacterSkinForArtStyle(skin, artStyle)} />)}
+              </span>
+              : <span className="space-lobby__placeholder">
+                <UserRound size={44} aria-hidden />
+                <small>{bt("캐릭터를 골라 주세요", "Choose a character")}</small>
+              </span>}
           <span className="space-lobby__floor" aria-hidden />
         </div>
         {!onboarding && !personal && !guestMode ? <StaggerReveal as="ul" itemAs="li" className="space-lobby__chips" aria-label={bt("입장 시 기본 상태", "Default state on entry")}>
@@ -281,7 +290,7 @@ export function StudioVirtualSpaceEntryLobby({
 
         {!guestMode ? (
           <div className="space-lobby__picker">
-            <StudioVirtualThemeCharacterPicker mode="all" compactFilters={onboarding} stageKind={resolvedStageKind} identity={identity} artStyle={artStyle} avatarIndex={avatarIndex} onSelect={onAvatarIndex} />
+            <StudioVirtualThemeCharacterPicker mode="all" compactFilters={onboarding} stageKind={resolvedStageKind} identity={identity} artStyle={artStyle} avatarIndex={avatarIndex} onSelect={onAvatarIndex} onPreview={onboarding ? setPreviewIndex : undefined} />
           </div>
         ) : null}
 

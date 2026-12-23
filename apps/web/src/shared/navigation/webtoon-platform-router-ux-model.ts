@@ -423,7 +423,7 @@ export const CONTEXTUAL_SUBNAV_GROUPS: readonly ContextualSubNavGroup[] = Object
       { id: "promo-library", href: "/promo-library", koLabel: "홍보 영상 자료실", enLabel: "Promo video library", badge: "SHORT-VOD", exact: true },
       { id: "showcase-promo", href: "/showcase/promo", koLabel: "홍보 영상 스튜디오", enLabel: "Promo Video Studio", badge: "AI STUDIO" },
       { id: "community-promote", href: "/community/promote", koLabel: "작품 홍보", enLabel: "Promote", badge: "UP" },
-      { id: "cuts-feed", href: "/cuts", koLabel: "숏폼 컷츠 피드", enLabel: "Short-form Cuts", badge: "NEW", exact: true },
+      { id: "cuts-feed", href: "/cuts", koLabel: "컷츠", enLabel: "Cuts", badge: "NEW", exact: true },
       { id: "cuts-studio", href: "/cuts/studio", koLabel: "컷츠 스튜디오", enLabel: "Cuts Studio" },
       { id: "brand-film", href: "/brand-film", koLabel: "브랜드 필름", enLabel: "Brand Film" },
       { id: "product-tour", href: "/product-tour", koLabel: "제품 투어", enLabel: "Product Tour" },
@@ -440,7 +440,7 @@ export const CONTEXTUAL_SUBNAV_GROUPS: readonly ContextualSubNavGroup[] = Object
       { id: "ranking", href: "/ranking", koLabel: "실시간 랭킹", enLabel: "Rankings", badge: "UP" },
       { id: "calendar", href: "/calendar", koLabel: "연재 캘린더", enLabel: "Release Calendar" },
       { id: "recommend", href: "/recommend", koLabel: "맞춤 추천", enLabel: "For You", badge: "NEW" },
-      { id: "cuts", href: "/cuts", koLabel: "숏폼 컷츠", enLabel: "Cuts", badge: "SHORT-VOD" },
+      { id: "cuts", href: "/cuts", koLabel: "컷츠", enLabel: "Cuts", badge: "SHORT-VOD" },
     ],
   },
   {

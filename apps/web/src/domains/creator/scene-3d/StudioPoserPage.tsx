@@ -12,7 +12,7 @@
  *   패널이 열릴 때 자동으로 적용한다. 알 수 없는 id는 무시하고 빈 포저를 연다.
  */
 
-import { Aperture, ArrowLeft, Box, Clapperboard, Download, Layers, MessageCircle, Shirt, Sun, Users, Zap } from "lucide-react";
+import { Aperture, ArrowLeft, Box, Clapperboard, Download, Layers, MessageCircle, Shapes, Shirt, Sun, Users, Zap } from "lucide-react";
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactElement } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 
@@ -54,10 +54,16 @@ import { useStudioPoserCutDestination } from "./useStudioPoserCutDestination";
 import { useI18n } from "@/shared/lib/i18n";
 import { toast } from "@/shared/lib/toast-store";
 import { parseReturnContext } from "@/shared/navigation/return-context";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import {
   STAGE_CAMERA_LENS_SPECS,
   STAGE_CAMERA_SHOT_SPECS,
 } from "../bg3d/studio-bg3d-camera-matrix";
+
+const LazySceneToolsPanel = lazyRetry(
+  () => import("./decal-lens-pose/StudioScene3dExpansionPanel").then((module) => ({ default: module.StudioScene3dExpansionPanel })),
+  "StudioScene3dExpansionPanel",
+);
 
 const LazyEmotionStagingBridge = lazy(async () => {
   const [panelMod, posesMod] = await Promise.all([
@@ -163,7 +169,7 @@ export function StudioPoserPage(): ReactElement {
   const [activePosePresetId, setActivePosePresetId] = useState<string | null>(
     starterPresetId ?? null,
   );
-  const [sheet, setSheet] = useState<"target" | "body" | null>(null);
+  const [sheet, setSheet] = useState<"target" | "body" | "scene-tools" | null>(null);
   const [activeExpression, setActiveExpression] = useState<QuickExpressionPresetId>("calm");
   const [activeBodyPreset, setActiveBodyPreset] = useState<StudioMannequinBodyPresetId>("neutral");
   const [lightingMoodRequest, setLightingMoodRequest] = useState<{ readonly moodId: LightingMoodId; readonly nonce: number }>({ moodId: "morning-sun", nonce: 0 });
@@ -533,6 +539,11 @@ export function StudioPoserPage(): ReactElement {
             />
         </div>
       </WorkbenchSheet>
+      <WorkbenchSheet wide title={pickLang("3D 연출 도구", "3D scene tools")} open={sheet === "scene-tools"} onClose={() => setSheet(null)}>
+        <Suspense fallback={<div role="status" data-slot="skeleton" className="skeleton h-64 rounded-xl"><span className="sr-only">{pickLang("3D 연출 도구를 여는 중이에요.", "Opening the 3D scene tools.")}</span></div>}>
+          <LazySceneToolsPanel />
+        </Suspense>
+      </WorkbenchSheet>
       <div ref={panelWrapRef} className="relative flex min-h-0 flex-1 flex-col overflow-hidden">
         <StudioMannequinPoserPanel
           key={`panel-${panelNonce}`}
@@ -562,6 +573,7 @@ export function StudioPoserPage(): ReactElement {
             more: [
               { id: "target", label: pickLang("넣을 곳", "Where it goes"), icon: Layers, opensPanel: true, onSelect: () => setSheet("target") },
               { id: "body-workbench", label: pickLang("체형·의상 정밀", "Body & outfit"), icon: Shirt, opensPanel: true, onSelect: () => setSheet("body") },
+              { id: "scene-tools", label: pickLang("3D 연출 도구", "3D scene tools"), icon: Shapes, opensPanel: true, onSelect: () => setSheet("scene-tools") },
               { id: "stage", label: pickLang("배경과 함께 보기", "View with a background"), icon: Box, onSelect: () => navigate(
                 activeProjectId
                   ? `/studio/3d/stage?stage=pose&project=${encodeURIComponent(activeProjectId)}`

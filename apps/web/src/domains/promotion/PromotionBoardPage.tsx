@@ -221,7 +221,7 @@ export function PromotionBoardPage() {
         more={[
           { label: bt("홍보 영상·트레일러 만들기", "Create a promo trailer"), icon: Clapperboard, to: "/showcase/promo" },
           { label: bt("홍보 영상 자료실", "Promo video library"), icon: Film, to: "/promo-library" },
-          { label: bt("숏폼 컷츠 피드", "Cuts feed"), icon: Play, to: "/cuts" },
+          { label: bt("컷츠", "Cuts"), icon: Play, to: "/cuts" },
           { label: bt("용역·어시·팀원 찾기", "Find gigs · assistants · teammates"), icon: UsersRound, to: "/collaborate" },
           { label: bt("창작 갤러리", "Creator gallery"), icon: Images, to: "/showcase" },
           { label: bt("새로고침", "Refresh"), icon: RefreshCw, onSelect: feed.refresh, disabled: feed.loading },

@@ -227,6 +227,16 @@ describe("StudioPoserPage (/studio/poser)", () => {
     expect(screen.queryByTestId("location")).toBeNull();
   });
 
+  it("3D 연출 도구는 ⋯에서 열 때 비로소 불러와 한 창에 담는다", async () => {
+    renderPage();
+    expect(screen.queryByTestId("studio-scene3d-expansion-panel")).toBeNull();
+    const dialog = await openMore("3D 연출 도구");
+    const panel = await within(dialog).findByTestId("studio-scene3d-expansion-panel");
+    expect(within(panel).getAllByRole("tab")).toHaveLength(7);
+    closeSheet();
+    expect(screen.queryByTestId("studio-scene3d-expansion-panel")).toBeNull();
+  });
+
   it("체형·의상 정밀 워크벤치 토글로 도크를 열고 외부 브랜드 잔재 없이 체형 비율 적용 토스트를 띄운다", async () => {
     useToastStore.setState({ toasts: [] });
     renderPage();
