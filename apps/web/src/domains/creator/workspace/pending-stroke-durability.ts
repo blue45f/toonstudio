@@ -3,6 +3,7 @@ import {
   type StudioPagesHistoryRetentionOptions,
 } from "../studio-history-retention-budget";
 import { isNewerStudioLayer } from "../layer/studio-layer-age";
+import { studioPendingErasedLayerPatch } from "../layer/studio-layer-erase-scope";
 
 import type {
   StudioAutosavePayload,
@@ -14,6 +15,7 @@ export type StudioPendingStrokeElementLike = { id?: unknown };
 export type StudioPendingStrokePageLike = {
   id?: unknown;
   elements?: readonly unknown[];
+  groups?: unknown;
 };
 
 export type StudioPendingStrokeBatch<Stroke extends StudioPendingStrokeElementLike> = {
@@ -328,7 +330,7 @@ export function projectStudioPendingStrokes<
   const elements: unknown[] = [...existingElements];
   for (const stroke of accepted) insertStrokeIntoItsLayer(elements, stroke);
   const projectedPages = [...pagesList] as Page[];
-  projectedPages[targetIndex] = { ...target, elements } as Page;
+  projectedPages[targetIndex] = { ...target, elements, ...studioPendingErasedLayerPatch(target.groups, existingElements, accepted) } as Page;
   return {
     pagesList: projectedPages,
     status: "projected",
