@@ -392,7 +392,7 @@ describe("StudioDrawingPaletteStack", () => {
     const oldScroll = Object.getOwnPropertyDescriptor(Element.prototype, "scrollIntoView");
     Object.defineProperty(Element.prototype, "scrollIntoView", { configurable: true, value: vi.fn() });
     function InitialFocusHarness() {
-      const [layout, setLayout] = useState(DEFAULT_STUDIO_DRAWING_PALETTE_LAYOUT);
+      const [layout, setLayout] = useState<StudioDrawingPaletteLayout>(DEFAULT_STUDIO_DRAWING_PALETTE_LAYOUT);
       return <StudioDrawingPaletteStack
         layout={layout}
         defaultPresentation="icon-popup"
