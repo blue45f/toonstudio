@@ -887,7 +887,7 @@ export function StudioLiveCollaborationProvider({
     onEditSafetyChange?.(syncSnapshot.editsDurablyProtected);
   }, [onEditSafetyChange, syncSnapshot.editsDurablyProtected]);
 
-  const exportRecovery = async () => {
+  const exportRecovery = useCallback(async () => {
     if (
       terminalTransportState !== "recovery-required" ||
       !recovery ||
@@ -929,9 +929,9 @@ export function StudioLiveCollaborationProvider({
       };
     }
     setRecovery(exportedRecovery);
-  };
+  }, [outboxScope, recovery, recoveryBoundaryScopeKey, terminalTransportState, workId]);
 
-  const reloadAuthoritative = () => {
+  const reloadAuthoritative = useCallback(() => {
     const latchedRecovery =
       recoveryBoundaryRef.current?.scopeKey === recoveryBoundaryScopeKey
         ? recoveryBoundaryRef.current.recovery
@@ -942,7 +942,7 @@ export function StudioLiveCollaborationProvider({
       typeof globalThis.location?.reload !== "function"
     ) return;
     globalThis.location.reload();
-  };
+  }, [recovery, recoveryBoundaryScopeKey, terminalTransportState]);
 
   const retryServer = useCallback(() => {
     if (terminalTransportState !== null) return;
@@ -963,6 +963,23 @@ export function StudioLiveCollaborationProvider({
     retry: retryServer,
   });
 
+  // 바깥 공급자는 `sync` 말고 바뀐 것이 없으면 편집기를 다시 그리지 않는다. 그래서 함수의 정체도 지킨다.
+  const sendChatMessage = useCallback((text: string) => {
+    if (!room || participantRole === null || participantRole === "viewer") return false;
+    try {
+      return room.sendChatMessage(text) !== null;
+    } catch (cause) {
+      setError(messageFrom(cause, frozenStatus3Text("studio.frozenStatus3.liveProv.chatSendFailed", "채팅 메시지를 보내지 못했어요.")));
+      return false;
+    }
+  }, [participantRole, room]);
+  const switchToLocalFallback = useCallback(() => {
+    if (!transportFactory || !localFallbackAllowed || terminalTransportState !== null) return;
+    setError(null);
+    setTransportPreference("local");
+    setTransportRetryKey((value) => value + 1);
+  }, [localFallbackAllowed, terminalTransportState, transportFactory]);
+
   const value: StudioLiveCollaborationContextValue = {
     room,
     availability,
@@ -975,15 +992,7 @@ export function StudioLiveCollaborationProvider({
     serverAvailable: transportFactory !== undefined,
     localFallbackAllowed,
     usingLocalFallback: transportFactory !== undefined && transportPreference === "local",
-    sendChatMessage: (text: string) => {
-      if (!room || participantRole === null || participantRole === "viewer") return false;
-      try {
-        return room.sendChatMessage(text) !== null;
-      } catch (cause) {
-        setError(messageFrom(cause, frozenStatus3Text("studio.frozenStatus3.liveProv.chatSendFailed", "채팅 메시지를 보내지 못했어요.")));
-        return false;
-      }
-    },
+    sendChatMessage,
     sync: syncSnapshot,
     recovery,
     offlineBranch,
@@ -992,16 +1001,7 @@ export function StudioLiveCollaborationProvider({
     reloadAuthoritative,
     retryServer,
     connectionRecovery,
-    useLocalFallback: () => {
-      if (
-        !transportFactory ||
-        !localFallbackAllowed ||
-        terminalTransportState !== null
-      ) return;
-      setError(null);
-      setTransportPreference("local");
-      setTransportRetryKey((value) => value + 1);
-    },
+    useLocalFallback: switchToLocalFallback,
   };
 
   return (

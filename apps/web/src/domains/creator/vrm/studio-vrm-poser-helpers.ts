@@ -72,7 +72,7 @@ const POSE_PRESET_HAND_PAIR: Readonly<
   action: ["fist", "fist"],
   point: ["relaxed", "point"],
   heroic: ["fist", "fist"],
-  heart: ["fingerHeart", "fingerHeart"],
+  heart: ["open", "open"],
   selfie: ["peace", "phoneGrip"],
   thumbsup: ["relaxed", "thumbsUp"],
   guard: ["fist", "fist"],

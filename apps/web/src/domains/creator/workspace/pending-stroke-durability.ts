@@ -2,6 +2,7 @@ import {
   applyStudioPagesHistoryRetention,
   type StudioPagesHistoryRetentionOptions,
 } from "../studio-history-retention-budget";
+import { isNewerStudioLayer } from "../layer/studio-layer-age";
 
 import type {
   StudioAutosavePayload,
@@ -134,24 +135,29 @@ export function mergeStudioPendingStrokeElements<
   for (const id of pendingOrder) {
     if (emitted.has(id)) continue;
     emitted.add(id);
-    const stroke = pendingById.get(id)!;
-    const targetGroupId = nonEmptyId(stroke.groupId);
-    if (targetGroupId) {
-      let lastGroupIndex = -1;
-      for (let index = merged.length - 1; index >= 0; index -= 1) {
-        if (merged[index]?.groupId === targetGroupId) {
-          lastGroupIndex = index;
-          break;
-        }
-      }
-      if (lastGroupIndex >= 0) {
-        merged.splice(lastGroupIndex + 1, 0, stroke);
-        continue;
-      }
-    }
-    merged.push(stroke);
+    insertStrokeIntoItsLayer(merged, pendingById.get(id)!);
   }
   return merged;
+}
+
+/** 획을 제 레이어의 맨 위에 넣는다. 레이어가 없는 획은 페이지 맨 위에 놓인다. */
+function insertStrokeIntoItsLayer<Element>(elements: Element[], stroke: Element): void {
+  const layerOf = (element: Element): string | null => nonEmptyId((element as { groupId?: unknown } | null | undefined)?.groupId);
+  const layerId = layerOf(stroke);
+  if (layerId) {
+    for (let index = elements.length - 1; index >= 0; index -= 1) {
+      if (layerOf(elements[index]!) !== layerId) continue;
+      elements.splice(index + 1, 0, stroke);
+      return;
+    }
+    // 빈 레이어의 첫 획. 패널이 빈 레이어를 보여 준 자리(`withEmptyLayers`)에 그대로 넣는다.
+    const newerLayerIndex = elements.findIndex((element) => isNewerStudioLayer(layerOf(element) ?? undefined, layerId));
+    if (newerLayerIndex >= 0) {
+      elements.splice(newerLayerIndex, 0, stroke);
+      return;
+    }
+  }
+  elements.push(stroke);
 }
 
 export type StudioPendingStrokeEchoStripStatus =
@@ -317,11 +323,12 @@ export function projectStudioPendingStrokes<
     };
   }
 
+  // 확정할 때(`mergeStudioPendingStrokeElements`)와 같은 자리에 놓는다. 맨 위에 붙이면 아래 레이어에 칠한
+  // 획이 내보낸 그림이나 비상 저장본에서 선화를 덮는다.
+  const elements: unknown[] = [...existingElements];
+  for (const stroke of accepted) insertStrokeIntoItsLayer(elements, stroke);
   const projectedPages = [...pagesList] as Page[];
-  projectedPages[targetIndex] = {
-    ...target,
-    elements: [...existingElements, ...accepted],
-  } as Page;
+  projectedPages[targetIndex] = { ...target, elements } as Page;
   return {
     pagesList: projectedPages,
     status: "projected",

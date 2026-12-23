@@ -24,6 +24,7 @@ import {
   type ClipVectorList,
   type ClipVectorObject,
 } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-document-types";
+import type { ClipLayerMaterial } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-material";
 import type { ClipTextFormat, ClipTextGroup, ClipTextLayout, ClipTextSpans } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-text-types";
 import type { El } from "../studio-element-model";
 import type { StudioClipConvertResult } from "./clip-convert";
@@ -382,6 +383,37 @@ export const clipEdgeEffects = (edge: Partial<NonNullable<ClipLayerEffects["edge
     enabled: ["edge"],
     edge: { enabled: true, width: 2, color: { r: 0, g: 0, b: 0 }, antiAlias: true, followsOpacity: false, followsPreviewColor: false, ...edge },
     tone: null,
+    textureMap: null,
+    waterEdge: null,
+  },
+});
+
+/** 레이어 화소 좌표의 (0, 0)에 제 크기로 놓인 소재. `original`에는 원본을 캔버스에 놓는 법을 넣는다. */
+export const clipMaterial = (partial: Partial<ClipLayerMaterial> & Pick<ClipLayerMaterial, "width" | "height" | "original">): ClipLayerMaterial => ({
+  shape: "place",
+  shapeCode: 1,
+  tile: null,
+  scaleX: 1,
+  scaleY: 1,
+  rotationDegrees: 0,
+  center: { x: 0, y: 0 },
+  position: { x: 0, y: 0 },
+  qualityCode: 3,
+  reducesPerspective: true,
+  columns: 2,
+  rows: 2,
+  vertices: [],
+  ...partial,
+});
+
+/** 톤 하나만 켠 레이어 효과. 간격이 5px인 곧은 원 망점이고, 농도를 그림의 색에서 가져온다. */
+export const clipToneEffects = (tone: Partial<NonNullable<ClipLayerEffects["tone"]>> = {}): { readonly effectsAttached: true; readonly effects: ClipLayerEffects } => ({
+  effectsAttached: true,
+  effects: {
+    version: 2,
+    enabled: ["tone"],
+    edge: null,
+    tone: { enabled: true, resolution: 300, dotShape: 1, densitySource: 0, fixedDensity: 50, frequency: 60, angle: 0, noise: { size: 100, stretch: 0 }, offset: { x: 0, y: 0 }, calculation: 200, reflectLayerOpacity: null, posterize: null, ...tone },
     textureMap: null,
     waterEdge: null,
   },

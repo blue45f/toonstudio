@@ -14,7 +14,6 @@ export type StudioCanvasPreviewOverlaySession = Partial<
     | "zoom"
     | "setZoom"
     | "canvasFlipH"
-    | "toggleCanvasFlipX"
     | "tool"
     | "drawMode"
     | "bg3dOpen"
@@ -34,7 +33,7 @@ export type StudioCanvasPreviewOverlaySession = Partial<
     >
   >;
   readonly studioOptionsBarsHandlers?: {
-    readonly flipCanvasHorizontal?: () => void;
+    readonly toggleCanvasFlip?: () => void;
   };
   readonly studioToolBeltContentHandlers?: {
     readonly setActualPixelView?: () => void;

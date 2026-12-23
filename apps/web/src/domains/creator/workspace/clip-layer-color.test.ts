@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { ClipLayer } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-document-types";
 import type { ClipPreviewColor } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-layer-color";
 import { clipLayer } from "./clip-convert-test-kit";
-import { clipLayerColors, clipOwnOpacity, clipShownPixels } from "./clip-layer-color";
+import { clipLayerColors, clipOwnOpacity, clipShownPixels, clipToneSourceColors } from "./clip-layer-color";
 
 const BLACK = { r: 0, g: 0, b: 0 };
 const WHITE = { r: 255, g: 255, b: 255 };
@@ -34,6 +34,13 @@ describe("clipLayerColors", () => {
 
     expect(colorsOf(layers, "drawn")).toEqual([{ main: WHITE, sub: WHITE, monochrome: false }]);
     expect(colorsOf(layers, "stored")).toEqual([]);
+  });
+
+  it("톤을 걸기 전에는 표현색만 바꾼다. 레이어 컬러와 표현색 미리보기는 남겨 둔다", () => {
+    const gray = { mode: "gray", index: 1, black: true, white: true } as const;
+    expect(clipToneSourceColors(raster({ ...colored(RED), expressionColor: gray, previewColor: PREVIEW }))).toEqual([{ main: BLACK, sub: WHITE, monochrome: false }]);
+    expect(clipToneSourceColors(raster({ expressionColor: { ...gray, white: false } }))).toEqual([{ main: BLACK, sub: BLACK, monochrome: false }]);
+    expect(clipToneSourceColors(raster({ ...colored(RED), previewColor: PREVIEW }))).toEqual([]);
   });
 
   it("용지의 색과 컷 틀 폴더의 색은 자신에게 걸지 않지만 안의 레이어에는 건다", () => {

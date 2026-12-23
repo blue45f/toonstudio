@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 
 import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
 import { translateCurrentStaticSourceText, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { withLineBreaks } from "@/shared/lib/text";
 import { cn } from "@/shared/lib/utils";
 
 import { FIELD, LINE_BUTTON } from "./music-form-styles";
@@ -53,7 +54,7 @@ export function MusicCreateStep({
                     onChange={(event) => {
                       onLyricsTyped(event.target.value);
                     }}
-                    placeholder={st("[Verse]\\n우리의 이야기가 시작되는 밤...\\n\\n[Chorus]\\n")}
+                    placeholder={withLineBreaks(st("[Verse]\\n우리의 이야기가 시작되는 밤...\\n\\n[Chorus]\\n"))}
                   />
                   <span className="block text-right text-xs font-normal text-fg-3 tabular-nums">{brief.lyrics.length}/1200</span>
                 </label>

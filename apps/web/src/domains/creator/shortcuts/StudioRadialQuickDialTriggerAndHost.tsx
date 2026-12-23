@@ -15,10 +15,10 @@ import {
 } from "./studio-radial-quick-dial-engine";
 import {
   STUDIO_SHORTCUT_PROFILE_APPLIED_EVENT,
-  createDefaultShortcutAndDialProfile,
   type StudioShortcutAndDialProfile,
 } from "./studio-shortcut-profile-engine";
 import type { StudioQuickActionId } from "./studio-quick-action";
+import { readStudioQuickDialProfile, writeStudioQuickDialProfile } from "./studio-quick-dial-settings";
 import { acceptsQuickLauncherKey } from "./studio-quick-launcher-key";
 import { StudioRadialQuickDialOverlay } from "./StudioRadialQuickDialOverlay";
 
@@ -55,9 +55,7 @@ export function StudioRadialQuickDialTriggerAndHost({
 }: StudioRadialQuickDialTriggerAndHostProps): ReactElement {
   const clarity = useStudioDrawingClarity();
   const triggerRef = useRef<HTMLButtonElement>(null);
-  const [profile, setProfile] = useState<StudioShortcutAndDialProfile>(() =>
-    createDefaultShortcutAndDialProfile(),
-  );
+  const [profile, setProfile] = useState<StudioShortcutAndDialProfile>(() => readStudioQuickDialProfile());
   const [open, setOpen] = useState(false);
   const [anchor, setAnchor] = useState<{ readonly x: number; readonly y: number } | null>(null);
   const [manualContext, setManualContext] = useState<RadialDialContextId | null>(null);
@@ -168,10 +166,9 @@ export function StudioRadialQuickDialTriggerAndHost({
               triggerShortcutLabel={profile.dialTriggerShortcut}
               onContextChange={(nextContext) => setManualContext(nextContext)}
               onContextSlotsChange={(nextContexts) => {
-                setProfile((prev) => ({
-                  ...prev,
-                  dialContexts: nextContexts,
-                }));
+                const next = { ...profile, dialContexts: nextContexts };
+                setProfile(next);
+                writeStudioQuickDialProfile(next);
               }}
               onSelectAction={handleSelectAction}
               onClose={() => setOpen(false)}

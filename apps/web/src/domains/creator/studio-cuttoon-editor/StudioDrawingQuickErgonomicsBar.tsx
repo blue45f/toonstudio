@@ -2,11 +2,6 @@ import { STUDIO_ERASER_PRESETS, studioEraserDisplayName } from "../brush/studio-
 import { studioBrushDisplayName } from "../brush/studio-brush-discovery";
 import { resolveStudioBrushPresetOperation } from "../brush/brush";
 import {
-  PRESSURE_CURVE_PRESETS,
-  type PressureCurveControlPoints,
-  type PressureCurvePresetId,
-} from "../drawing/studio-pressure-curve-and-colordrop";
-import {
   DEFAULT_QUICK_MENU_SLOTS,
   QUICK_MENU_ACTION_LABELS_EN,
   QUICK_MENU_ACTION_LABELS_KO,
@@ -15,8 +10,9 @@ import {
 } from "../drawing/studio-quickmenu-and-quickshape";
 import { loadQuickMenuSlots } from "../drawing/studio-quickmenu-preferences";
 import { Compass, Gauge, Minus, Plus, SlidersHorizontal } from "lucide-react";
-import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 
+import type { StudioShortcutActionId } from "../studio-app-settings";
 import { studioUiDensityAllows, type StudioUiDensityMode } from "../studio-ui-density";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -35,9 +31,7 @@ import {
   countActiveAuxiliaryTools,
   formatPressurePresetLabel,
   formatStabilizerLabel,
-  mapPressurePresetToFoleyCurve,
   readStudioShellHandedness,
-  resolveNextPressurePreset,
   resolveNextSymmetryMode,
   stepBrushWidth,
   stepBrushWidthFromWheel,
@@ -50,7 +44,13 @@ import {
 import { StudioDrawingAuxGuideChips, StudioDrawingInputHudStrip } from "./StudioDrawingInputHudStrip";
 import { StudioDrawingErgonomicsOverlays } from "./StudioDrawingErgonomicsOverlays";
 import { StudioLiveFoleyFeelControls } from "./StudioLiveFoleyFeelControls";
-import { cycleLiveFoleyPreset, setStudioPressureCurvePreset } from "./studio-live-stroke-foley-bridge";
+import {
+  cycleLiveFoleyPreset,
+  cycleStudioPressureCurvePreset,
+  getStudioPressureCurvePreset,
+  setStudioPressureCurvePreset,
+  subscribeStudioPressureCurve,
+} from "./studio-live-stroke-foley-bridge";
 import { cycleLiveNibVfxMode } from "./studio-live-nib-vfx-bridge";
 import { cycleStudioTactileReliefMode } from "../brush/studio-tactile-physical-relief-runtime";
 import { StudioDrawingOptionsPopoverFrame, StudioDrawingZoomMenu } from "./StudioDrawingOptionsRowControls";
@@ -114,7 +114,6 @@ export type StudioDrawingErgonomicsSession = Pick<
     action: boolean | ((current: boolean) => boolean),
   ) => void;
   readonly vanishingPoints?: readonly { readonly id: string; readonly x: number; readonly y: number }[];
-  readonly toggleCanvasFlipX?: () => void;
   readonly proDrawPrefs?: { readonly sizeLocked?: boolean };
   readonly studioBrushCatalogHandlers?: {
     readonly toggle?: (
@@ -125,14 +124,9 @@ export type StudioDrawingErgonomicsSession = Pick<
   /** 이름은 편집기가 실제로 넘기는 처리기에서만 고른다. 없는 이름을 부르면 버튼이 조용히 아무 일도 하지 않는다. */
   readonly studioOptionsBarsHandlers?: Partial<Pick<
     StudioCuttoonEditorViewSession["studioOptionsBarsHandlers"],
-    "toggleSizeLock" | "toggleQuickShape" | "toggleCanvasFlip" | "flipCanvasHorizontal" | "openBrushStudio"
+    "toggleSizeLock" | "toggleQuickShape" | "toggleCanvasFlip" | "openBrushStudio"
   >>;
   readonly studioToolBeltContentHandlers?: { readonly setActualPixelView?: () => void; readonly resetView?: () => void };
-  readonly pressureCurvePreset?: PressureCurvePresetId;
-  readonly onChangePressureCurvePreset?: (
-    next: PressureCurvePresetId,
-    curve: PressureCurveControlPoints,
-  ) => void;
   /** 도형 스냅의 실제 상태. 레일·인스펙터·검색과 같은 세션 값을 읽고 `toggleQuickShape`로 바꾼다. */
   readonly quickShapeActive?: boolean;
   readonly quickMenuSlots?: readonly QuickMenuSlot[];
@@ -164,7 +158,8 @@ export function StudioDrawingQuickErgonomicsBar({
 }) {
   const clarity = useStudioDrawingClarity();
   const bt = useBilingual("studio.drawingClarity");
-  const [localPressurePreset, setLocalPressurePreset] = useState<PressureCurvePresetId>("linear");
+  // 획이 시작될 때 읽는 값을 그대로 보여 준다. 막대가 따로 기억하면 화면을 옮겼다 돌아왔을 때 어긋난다.
+  const activePressurePreset = useSyncExternalStore(subscribeStudioPressureCurve, getStudioPressureCurvePreset, getStudioPressureCurvePreset);
   const [quickWheelOpen, setQuickWheelOpen] = useState(false);
   const [quickWheelAnchor, setQuickWheelAnchor] = useState<{ readonly x: number; readonly y: number } | null>(null);
   const [miniDockOpen, setMiniDockOpen] = useState(false);
@@ -187,9 +182,6 @@ export function StudioDrawingQuickErgonomicsBar({
   const [shortcutCue, setShortcutCue] = useState<StudioShortcutHudCue | null>(null);
   const colorInputRef = useRef<HTMLInputElement>(null);
   const miniDockTriggerRef = useRef<HTMLButtonElement>(null);
-  const activePressurePreset = s.pressureCurvePreset ?? localPressurePreset;
-  const activePressureCurve = PRESSURE_CURVE_PRESETS[activePressurePreset];
-  const activeFoleyPressureCurve = mapPressurePresetToFoleyCurve(activePressurePreset);
   const pressurePresetLabel = formatPressurePresetLabel(activePressurePreset, bt);
   const activeQuickShapeEnabled = Boolean(s.quickShapeActive);
   const [localQuickMenuSlots, setLocalQuickMenuSlots] = useState<readonly QuickMenuSlot[]>(() => loadQuickMenuSlots());
@@ -200,6 +192,8 @@ export function StudioDrawingQuickErgonomicsBar({
   const pushCue = useCallback((keycap: string, label: string, value?: string) => {
     setShortcutCue({ id: Date.now() + Math.random(), keycap, label, value });
   }, []);
+  /** 작가가 바꾼 키까지 반영한 실제 단축키. 비워 둔 명령이면 빈 글자다. */
+  const keyOf = useCallback((id: StudioShortcutActionId) => drawingCommandShortcut(s.appSettings, id, "").display ?? "", [s.appSettings]);
   const blocked = s.activeSurfaceReviewLocked || s.pageEditLocked || (s.canvasInteractionBlocked && s.scopedCanvasDrawingAvailable !== true);
   const blockedReason = s.activeSurfaceReviewLocked
     ? bt("검수 잠금 상태에서는 그리기 옵션을 바꿀 수 없어요", "Drawing options are locked during review")
@@ -256,13 +250,7 @@ export function StudioDrawingQuickErgonomicsBar({
   };
   const activeAuxCount = liveFeelCount + countActiveAuxiliaryTools(auxCountInput);
   // 보정·필압·대칭은 늘 보이는 줄이라 `더보기` 개수에서 뺀다.
-  const moreActiveCount = liveFeelCount + countActiveAuxiliaryTools({ ...auxCountInput, stabilizer: 0, pressurePreset: "linear", symmetryType: "none" });
-
-  useEffect(() => {
-    if (s.pressureCurvePreset) {
-      setStudioPressureCurvePreset(mapPressurePresetToFoleyCurve(s.pressureCurvePreset));
-    }
-  }, [s.pressureCurvePreset]);
+  const moreActiveCount = liveFeelCount + countActiveAuxiliaryTools({ ...auxCountInput, stabilizer: 0, pressurePreset: "standard", symmetryType: "none" });
 
   useEffect(() => {
     syncStudioShellZenFocus(zenFocus);
@@ -276,15 +264,15 @@ export function StudioDrawingQuickErgonomicsBar({
     setLocalZenFocus(next);
     syncStudioShellZenFocus(next);
     s.setCanvasOnlyMode?.(next);
-    pushCue("`", bt("캔버스만 보기", "Canvas only"), next ? bt("켬", "On") : bt("끔", "Off"));
-  }, [bt, pushCue, s, zenFocus]);
+    pushCue(keyOf("toggle-chrome"), bt("캔버스만 보기", "Canvas only"), next ? bt("켬", "On") : bt("끔", "Off"));
+  }, [bt, keyOf, pushCue, s, zenFocus]);
 
   const handleToggleHandedness = useCallback(() => {
     setHandedness((prev) => {
       const next = toggleDrawingHandedness(prev);
       syncStudioShellHandedness(next);
       pushCue(
-        "L",
+        "",
         bt("레일 방향", "Rail side"),
         next === "left" ? bt("왼손(우측)", "Left (Right rail)") : bt("오른손(좌측)", "Right (Left rail)"),
       );
@@ -294,21 +282,21 @@ export function StudioDrawingQuickErgonomicsBar({
 
   const resetZoomToActualPixel = useCallback(() => {
     if (zoomDisabled) return;
-    pushCue("0", bt("배율 맞춤", "Reset zoom"), "100%");
+    pushCue(keyOf("actual-size-view"), bt("배율 맞춤", "Reset zoom"), "100%");
     if (s.studioToolBeltContentHandlers?.setActualPixelView) {
       s.studioToolBeltContentHandlers.setActualPixelView();
       return;
     }
     s.setZoom(1);
-  }, [bt, pushCue, s, zoomDisabled]);
+  }, [bt, keyOf, pushCue, s, zoomDisabled]);
 
   // 퀵 휠 '화면 맞춤'은 원고 전체 보기다(예전에는 100%로 가는 오류가 있었다).
   const fitCanvas = useCallback(() => {
     if (zoomDisabled) return;
-    pushCue("0", bt("원고 전체 보기", "Fit draft"));
+    pushCue(keyOf("fit-view"), bt("원고 전체 보기", "Fit draft"));
     if (s.studioMenubarContentHandlers?.zoomToFit) s.studioMenubarContentHandlers.zoomToFit();
     else resetZoomToActualPixel();
-  }, [bt, pushCue, resetZoomToActualPixel, s, zoomDisabled]);
+  }, [bt, keyOf, pushCue, resetZoomToActualPixel, s, zoomDisabled]);
 
   const sessionRef = useRef(s);
   useEffect(() => { sessionRef.current = s; });
@@ -337,11 +325,6 @@ export function StudioDrawingQuickErgonomicsBar({
   }, [blocked]);
 
   const cycleStabilizer = () => s.setStabilizer((current) => cycleStudioStabilizerStrength(current));
-  const applyPressurePreset = (next: PressureCurvePresetId) => {
-    setLocalPressurePreset(next);
-    setStudioPressureCurvePreset(mapPressurePresetToFoleyCurve(next));
-    s.onChangePressureCurvePreset?.(next, PRESSURE_CURVE_PRESETS[next]);
-  };
   const toggleQuickShape = () => s.studioOptionsBarsHandlers?.toggleQuickShape?.();
   const toggleOptions = (trigger: HTMLElement) => {
     optionsTriggerRef.current = trigger;
@@ -399,6 +382,7 @@ export function StudioDrawingQuickErgonomicsBar({
       auxCollapsed={auxCollapsed}
       onToggleAuxCollapsed={toggleOptions}
       zenFocus={zenFocus}
+      zenShortcut={keyOf("toggle-chrome")}
       onToggleZenFocus={handleToggleZenFocus}
       handedness={handedness}
       onToggleHandedness={handleToggleHandedness}
@@ -612,15 +596,14 @@ export function StudioDrawingQuickErgonomicsBar({
           type="button"
           className="studio-drawing-ergonomics-chip"
           disabled={blocked}
-          aria-pressed={activePressurePreset !== "linear"}
+          aria-pressed={activePressurePreset !== "standard"}
           aria-describedby={blocked && blockedReason ? blockedReasonId : undefined}
           data-studio-disabled-reason={blocked && blockedReason ? blockedReason : undefined}
           data-studio-pressure-preset={activePressurePreset}
-          data-studio-pressure-curve={activeFoleyPressureCurve}
-          data-studio-pressure-bezier={`${activePressureCurve.x1},${activePressureCurve.y1},${activePressureCurve.x2},${activePressureCurve.y2}`}
-          onClick={() => applyPressurePreset(resolveNextPressurePreset(activePressurePreset))}
+          data-studio-pressure-curve={activePressurePreset}
+          onClick={() => cycleStudioPressureCurvePreset()}
           data-tooltip={bt("필압", "Pressure")}
-          data-tooltip-description={blocked ? undefined : bt("누를 때마다 표준·부드러움·단단함·강약으로 바뀌어요.", "Each press steps Linear, Soft, Firm, Expressive.")}
+          data-tooltip-description={blocked ? undefined : bt("누를 때마다 표준·부드러움·단단함으로 바뀌고 모든 브러시에 적용돼요.", "Each press steps Standard, Soft, Firm and applies to every brush.")}
         >
           <Gauge size={17} aria-hidden />
           <span>{pressurePresetLabel}</span>
@@ -637,7 +620,7 @@ export function StudioDrawingQuickErgonomicsBar({
           <StudioLiveFoleyFeelControls blocked={blocked} blockedReason={blockedReason} blockedReasonId={blockedReasonId} hidePressureChip onPushCue={pushCue} />
         ) : (
           <StudioDrawingOptionSegments blocked={blocked} blockedReasonId={blockedReasonId} stabilizer={stabilizerSafe} onStabilizer={(next) => s.setStabilizer(next)}
-            pressurePreset={activePressurePreset} onPressurePreset={applyPressurePreset} symmetry={s.symmetryType} onSymmetry={s.changeStudioSymmetryType} onPushCue={pushCue} drawMode={activeDrawMode} moreActiveCount={moreActiveCount}>
+            pressurePreset={activePressurePreset} onPressurePreset={setStudioPressureCurvePreset} symmetry={s.symmetryType} onSymmetry={s.changeStudioSymmetryType} onPushCue={pushCue} drawMode={activeDrawMode} moreActiveCount={moreActiveCount}>
             {auxGuideChips}<StudioDrawingEngineStatusChip />
           </StudioDrawingOptionSegments>
         )}

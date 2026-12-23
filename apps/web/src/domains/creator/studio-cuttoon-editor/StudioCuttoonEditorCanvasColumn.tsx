@@ -588,7 +588,7 @@ export function StudioCuttoonEditorCanvasColumn(s: StudioCuttoonEditorViewSessio
             );
           }}
           onClear={() => {
-            s.clearPolyLassoDraft?.();
+            s.studioLeftToolRailHandlers.clearPolyLassoDraft();
             s.commitPixelSelectionState(null, "clear");
           }}
         />

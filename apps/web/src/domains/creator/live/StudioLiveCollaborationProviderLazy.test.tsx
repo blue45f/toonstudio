@@ -11,16 +11,14 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { createStudioScopedWriteFixture } from "../team-collab/studio-scoped-write.test-fixture";
 import { canParticipantEdit, StudioScopedWriteAuthorityContext } from "../team-collab/studio-scoped-write-context";
 import { StudioLiveRoom } from "./studio-live-collaboration-room";
-import {
-  EMPTY_STUDIO_LIVE_CONTEXT,
-  StudioLiveCollaborationContext,
-  type StudioLiveCollaborationContextValue,
-  type StudioLiveRecoveryState,
-} from "./studio-live-collaboration-context";
+import * as liveContext from "./studio-live-collaboration-context";
+import type { StudioLiveCollaborationContextValue, StudioLiveRecoveryState } from "./studio-live-collaboration-context";
 import { projectStudioLiveSyncSnapshot } from "./studio-live-sync-safety";
 import { STUDIO_LIVE_ACTIVATE_EVENT } from "./use-studio-live-transport-auth";
 import * as huddleEvents from "./huddle/studio-p2p-huddle-events";
 import type { StudioLiveCollaborationProviderProps } from "./StudioLiveCollaborationProvider";
+
+const { EMPTY_STUDIO_LIVE_CONTEXT, StudioLiveCollaborationContext, useStudioLiveCollaboration, useStudioLivePresence } = liveContext;
 
 type Props = StudioLiveCollaborationProviderProps;
 type ContextValue = StudioLiveCollaborationContextValue;
@@ -53,7 +51,7 @@ function compileLazyProvider() {
     react: React,
     "@/shared/lib/lazy-retry": { lazyRetry: () => React.lazy(loader) },
     "../team-collab/studio-scoped-write-context": { StudioScopedWriteAuthorityContext },
-    "./studio-live-collaboration-context": { EMPTY_STUDIO_LIVE_CONTEXT, StudioLiveCollaborationContext },
+    "./studio-live-collaboration-context": liveContext,
     "./studio-live-sync-safety": { projectStudioLiveSyncSnapshot },
     "./huddle/studio-p2p-huddle-events": huddleEvents,
   });
@@ -255,6 +253,30 @@ describe("지연 협업 공급자의 안정적인 context 전달", () => {
     expect(r.control.renders).toBe(before + (strictMode ? 2 : 1));
     view.unmount();
     expect(r.control.unmounts).toBe(r.control.mounts);
+  });
+
+  it("획을 긋는 동안 오가는 동기화 상태는 그것을 읽는 곳에만 전하고, 도구 막대와 캔버스는 다시 그리지 않는다", async () => {
+    const f = compileLazyProvider(), r = runtimeFixture();
+    const toolbar = vi.fn(), contextReaders = vi.fn(), phases: string[] = [];
+    function Toolbar() { toolbar(useStudioLivePresence().peers.length); return null; }
+    // 캔버스 껍데기는 위에 있는 모든 context를 읽어 다리로 넘긴다. 값의 정체가 바뀌면 캔버스 전체가 다시 그려진다.
+    function Stage() { contextReaders(React.useContext(StudioLiveCollaborationContext)); return null; }
+    function Status() { phases.push(useStudioLiveCollaboration().sync.phase); return null; }
+    render(<f.Provider {...baseProps()}><Toolbar /><Stage /><Status /></f.Provider>);
+    await act(async () => { f.resolve({ default: r.Runtime }); });
+    const sync = r.control.value?.sync ?? EMPTY_STUDIO_LIVE_CONTEXT.sync;
+    const before = [toolbar.mock.calls.length, contextReaders.mock.calls.length];
+    phases.length = 0;
+    for (let packet = 0; packet < 5; packet += 1) {
+      await act(async () => { r.control.update({ sync: { ...sync, phase: "syncing", pendingCount: 1 } }); });
+      await act(async () => { r.control.update({ sync: { ...sync, phase: "synced", pendingCount: 0 } }); });
+    }
+    expect(phases).toEqual(Array.from({ length: 5 }, () => ["syncing", "synced"]).flat());
+    expect([toolbar.mock.calls.length, contextReaders.mock.calls.length]).toEqual(before);
+    const peer: ContextValue["peers"][number] = { sessionId: "peer", displayName: "동료", role: "editor", visibility: "active", pageId: "page-a", lastSeenAt: 1 };
+    await act(async () => { r.control.update({ peers: [peer] }); });
+    expect(toolbar).toHaveBeenLastCalledWith(1);
+    expect(phases.at(-1)).toBe("synced");
   });
 
   it("idle→active→참여자 없음에서도 원고 DOM과 이미 활성화된 runtime 인스턴스를 유지한다", async () => {

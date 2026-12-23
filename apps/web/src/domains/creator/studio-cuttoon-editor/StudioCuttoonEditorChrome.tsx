@@ -23,11 +23,11 @@ import { useStudioMarketplaceCloudSyncFocus } from "./studio-marketplace-cloud-s
 import { frozenStatus5Text } from "../status-i18n/studio-viewport-chrome-status-i18n";
 import { useStudioDrawingClarity } from "./StudioDrawingClarityContext";
 import { StudioDrawingClarityBarFallback, StudioDrawingClarityEntry } from "./StudioDrawingClarityEntry";
+import { StudioEditorErrorFeedback } from "./StudioModalErrorNotice";
 
 const StudioOptionsBars = lazyRetry(() => import("../StudioOptionsBars").then((module) => ({ default: module.StudioOptionsBars })), "StudioOptionsBars");
 const LazyStudioDrawingClarityBar = lazyRetry(() => import("./StudioDrawingClarityBar").then((module) => ({ default: module.StudioDrawingClarityBar })), "StudioDrawingClarityBar");
 const LazyStudioExportPreflightReturnBanner = lazyRetry(() => import("./StudioExportPreflightReturnBanner").then((module) => ({ default: module.StudioExportPreflightReturnBanner })), "StudioExportPreflightReturnBanner");
-const LazyStudioProjectOpenRecoveryActions = lazyRetry(() => import("./StudioProjectOpenRecoveryActions").then((module) => ({ default: module.StudioProjectOpenRecoveryActions })), "StudioProjectOpenRecoveryActions");
 
 export function StudioCuttoonEditorChrome(s: StudioCuttoonEditorViewSession) {
   const clarity = useStudioDrawingClarity();
@@ -217,7 +217,6 @@ export function StudioCuttoonEditorChrome(s: StudioCuttoonEditorViewSession) {
     setEmeresSearchQuery,
     setEmeresSimilarAnchorId,
     setEmeresTab,
-    setError,
     setExportFormat,
     setExportMenuOpen,
     setExportPresetId,
@@ -510,16 +509,8 @@ export function StudioCuttoonEditorChrome(s: StudioCuttoonEditorViewSession) {
 
       <div data-studio-global-status-rail className={cn("relative shrink-0 px-2", mobileImmersive ? "max-h-[min(24dvh,10rem)] overflow-y-auto overscroll-contain [scrollbar-gutter:stable]" : "empty:hidden")}>
         {densityShowsStatusRail && (error || studioStatusNotice) ? (
-          <div data-studio-global-status-messages className={cn("flex flex-col gap-1", !mobileImmersive && "absolute inset-x-2 top-0 z-[60]")}>
-            {error ? (
-              <div role="alert" className="my-0.5 flex flex-wrap items-start justify-between gap-2 rounded-lg border border-bad/40 bg-panel/95 px-2.5 py-1.5 text-xs text-bad shadow-md">
-                <span className="min-w-0 flex-1 break-words">{error}</span>
-                <button type="button" data-studio-status-error-dismiss aria-label="오류 메시지 닫기" className="-mr-1 grid size-11 shrink-0 place-items-center rounded transition hover:bg-bad/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent" onClick={() => setError(null)}>
-                  <X size={STUDIO_ICON_SIZE.subtab} strokeWidth={2.5} aria-hidden="true" />
-                </button>
-                {projectArchiveStatus?.tone === "bad" && projectArchiveStatus.text === error ? <Suspense fallback={null}><LazyStudioProjectOpenRecoveryActions errorMessage={error} projectArchiveBusy={projectArchiveBusy} projectArchiveStatus={projectArchiveStatus} projectArchiveImportInputRef={projectArchiveImportInputRef} projectImportInputRef={projectImportInputRef} /></Suspense> : null}
-              </div>
-            ) : null}
+          <div data-studio-global-status-messages className={cn("flex flex-col gap-1 empty:hidden", !mobileImmersive && "absolute inset-x-2 top-0 z-[60]")}>
+            {error ? <StudioEditorErrorFeedback session={s} /> : null}
             {studioStatusNotice ? (
               <div ref={marketplaceCloudSyncStatusRef} data-studio-informational-notice="true" role="status" tabIndex={-1} className="my-0.5 flex items-start justify-between gap-2 rounded-lg border border-accent/35 bg-panel px-2.5 py-1.5 text-xs text-fg-2 shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
                 <span className="min-w-0 break-words">{studioStatusNotice}</span>

@@ -9,7 +9,7 @@ import {
   clipMissingEffectNote,
   clipShownEdge,
   dimClipEdgeUnder,
-  isClipMaskedBeforeEdge,
+  isClipMaskedBeforeEffects,
   joinClipEdge,
   type ClipEdgeJoin,
 } from "./clip-edge-convert";
@@ -22,10 +22,12 @@ const layer = (partial: Partial<ClipLayer> = {}): ClipLayer => clipLayer({ index
 describe("clipMissingEffectNote", () => {
   it("켜진 효과 가운데 옮기지 못한 것만 알린다", () => {
     const { effects } = clipEdgeEffects();
-    const noteOf = (partial: Partial<ClipLayer>) => clipMissingEffectNote(layer(partial));
+    const noteOf = (partial: Partial<ClipLayer>, isToned = false) => clipMissingEffectNote(layer(partial), isToned);
     expect(noteOf({})).toBeNull();
     expect(noteOf({ effects: { ...effects, enabled: [] } })).toBeNull();
     expect(noteOf({ effects: { ...effects, enabled: ["edge", "tone", "line"] } })).toBe("톤·선 추출 효과는 적용하지 않고 원본 그대로 가져왔어요.");
+    expect(noteOf({ effects: { ...effects, enabled: ["edge", "tone", "line"] } }, true)).toBe("선 추출 효과는 적용하지 않고 원본 그대로 가져왔어요.");
+    expect(noteOf({ effects: { ...effects, enabled: ["edge", "tone"] } }, true)).toBeNull();
     expect(noteOf({ effects: { ...effects, enabled: ["water-edge"] } })).toBe("수채 경계 효과는 적용하지 않고 원본 그대로 가져왔어요.");
     expect(noteOf(clipEdgeEffects({ width: Number.NaN }))).toBe("테두리 효과는 적용하지 않고 원본 그대로 가져왔어요.");
     expect(noteOf({ effects: null })).toBe("레이어 효과의 설정을 읽지 못해 효과 없이 가져왔어요.");
@@ -46,15 +48,16 @@ describe("clipShownEdge", () => {
   });
 });
 
-describe("isClipMaskedBeforeEdge", () => {
+describe("isClipMaskedBeforeEffects", () => {
   const mask = { extent: { x: 0, y: 0, width: 1, height: 1 }, defaultValue: 0, values: Uint8Array.of(255), storedBlocks: 1, enabled: true };
 
-  it("켜진 마스크와 테두리가 모두 있고 마스크를 먼저 거는 설정일 때만 참이다", () => {
-    expect(isClipMaskedBeforeEdge(layer({ mask, masksBeforeEffects: true }))).toBe(true);
-    expect(isClipMaskedBeforeEdge(layer({ mask }))).toBe(false);
-    expect(isClipMaskedBeforeEdge(layer({ mask: null, masksBeforeEffects: true }))).toBe(false);
-    expect(isClipMaskedBeforeEdge(layer({ mask: { ...mask, enabled: false }, masksBeforeEffects: true }))).toBe(false);
-    expect(isClipMaskedBeforeEdge(layer({ mask, masksBeforeEffects: true, effects: null }))).toBe(false);
+  it("켜진 마스크와, 테두리나 톤이 있고 마스크를 먼저 거는 설정일 때만 참이다", () => {
+    const isMasked = (partial: Partial<ClipLayer>, isToned = false) => isClipMaskedBeforeEffects(layer(partial), isToned);
+    expect(isMasked({ mask, masksBeforeEffects: true })).toBe(true);
+    expect([isMasked({ mask }), isMasked({ mask }, true)]).toEqual([false, false]);
+    expect(isMasked({ mask: null, masksBeforeEffects: true }, true)).toBe(false);
+    expect(isMasked({ mask: { ...mask, enabled: false }, masksBeforeEffects: true }, true)).toBe(false);
+    expect([isMasked({ mask, masksBeforeEffects: true, effects: null }), isMasked({ mask, masksBeforeEffects: true, effects: null }, true)]).toEqual([false, true]);
   });
 });
 
@@ -154,6 +157,16 @@ describe("joinClipEdge", () => {
     const joined = (await join({}, { mask: Uint8Array.of(0, 255, 255) }))!;
     expect(joined.extent.x).toBe(99);
     expect(pixelAt(joined, 100, 50)[0]).toBe(200);
+  });
+
+  it("톤을 건 그림이 있으면 테두리는 톤을 걸기 전의 그림에 두르고, 그 위에 톤을 건 그림을 얹는다", async () => {
+    // 톤은 첫 화소를 흰 점 사이로 비우고, 둘째 화소를 검게 찍었다.
+    const toned = Uint8Array.of(0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 0);
+    const joined = (await join({}, { toned, mask: Uint8Array.of(255, 128, 255) }))!;
+    expect(joined.extent).toEqual((await join({}, { mask: Uint8Array.of(255, 128, 255) }))!.extent);
+    expect(pixelAt(joined, 100, 50)).toEqual([200, 100, 0, 255]);
+    // 마스크는 톤을 건 그림에 이미 걸려 있어 다시 곱하지 않는다.
+    expect(pixelAt(joined, 101, 50)).toEqual([0, 0, 0, 255]);
   });
 
   it("원본이 캔버스보다 촘촘하면 그만큼 굵게 두른다. 넓이를 잃는 변환이면 두르지 않는다", async () => {

@@ -9,12 +9,14 @@ import {
   type QuickMenuActionId,
   type QuickMenuSlot,
 } from "../drawing/studio-quickmenu-and-quickshape";
+import { drawingCommandShortcut } from "./studio-drawing-command-shortcut";
 import { mergeRadialQuickMenuSlots } from "./studio-radial-quickmenu-preferences";
 import {
   formatStabilizerLabel,
   resolveNextSymmetryMode,
   type StudioRadialQuickWheelSlot,
 } from "./studio-drawing-ergonomics-presets";
+import type { StudioShortcutActionId } from "../studio-app-settings";
 import type { StudioContextMiniDockMode } from "./StudioContextMiniDock";
 import type { StudioShortcutHudCue } from "./StudioVisualShortcutHud";
 import type { StudioDrawingErgonomicsSession } from "./StudioDrawingQuickErgonomicsBar";
@@ -82,6 +84,7 @@ export function StudioDrawingErgonomicsOverlays({
   onOpenLayers,
   onQuickWheelAction,
 }: StudioDrawingErgonomicsOverlaysProps) {
+  const keyOf = (id: StudioShortcutActionId) => drawingCommandShortcut(s.appSettings, id, "").display ?? "";
   const renderViewportOverlay = (overlay: ReactNode) =>
     typeof document !== "undefined" ? createPortal(overlay, document.body) : overlay;
 
@@ -96,7 +99,7 @@ export function StudioDrawingErgonomicsOverlays({
                   strokeWidth={roundedWidth}
                   onStrokeWidthChange={(next) => {
                     s.setStrokeWidth(next);
-                    pushCue("[ ]", bt("브러시 두께", "Brush size"), `${next}px`);
+                    pushCue(`${keyOf("brush-smaller")} ${keyOf("brush-larger")}`.trim(), bt("브러시 두께", "Brush size"), `${next}px`);
                   }}
                   opacityPercent={opacityPercent}
                   stabilizer={stabilizerSafe}
@@ -116,16 +119,12 @@ export function StudioDrawingErgonomicsOverlays({
                   onToggleSymmetry={() => {
                     const next = resolveNextSymmetryMode(s.symmetryType);
                     s.changeStudioSymmetryType?.(next);
-                    pushCue("M", bt("대칭 자", "Symmetry"), next);
+                    pushCue("", bt("대칭 자", "Symmetry"), next);
                   }}
                   flipActive={Boolean(s.canvasFlipH)}
                   onToggleFlip={() => {
-                    if (s.studioOptionsBarsHandlers?.flipCanvasHorizontal) {
-                      s.studioOptionsBarsHandlers.flipCanvasHorizontal();
-                    } else {
-                      s.toggleCanvasFlipX?.();
-                    }
-                    pushCue("H", bt("좌우 반전", "Flip view"));
+                    s.studioOptionsBarsHandlers?.toggleCanvasFlip?.();
+                    pushCue(keyOf("flip-canvas"), bt("좌우 반전", "Flip view"));
                   }}
                   disabled={blocked}
                   onOpenQuickWheel={() => {

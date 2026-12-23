@@ -1,11 +1,10 @@
 import { EXTRA_POSE_PRESETS, NATURAL_IDLE_POSES } from "../../studio-pose-presets";
 import { readStudioVrmPoserShaperSurface, type StudioVrmPoserHost } from "../../vrm/StudioVrmPoserHost";
-import { restStudioVrmBodyOnFloor } from "../../vrm/studio-vrm-body-on-floor";
 import { createStudioVrmPoseApplyPlan } from "../../vrm/studio-vrm-pose-apply";
 import { clampStudioVrmJointDegrees, mirrorStudioVrmPoseBones } from "../../vrm/studio-vrm-pose-editing";
 import { studioVrmPoseHeightOnFloor } from "../../vrm/studio-vrm-pose-floor";
 import { EMPTY_STUDIO_VRM_POSE_TRANSLATIONS } from "../../vrm/studio-vrm-pose-translations";
-import { retargetStudioVrmPresetPose } from "../../vrm/studio-vrm-preset-retarget";
+import { fitStudioVrmPresetToBody, retargetStudioVrmPresetPose } from "../../vrm/studio-vrm-preset-retarget";
 
 import type { VRM } from "@pixiv/three-vrm";
 import type { PoseBoneMap } from "../../vrm/studio-vrm-poser-utils";
@@ -36,7 +35,7 @@ export function applyMirroredHostPreset(
   }
   const turned: Record<string, unknown> = { ...retargetStudioVrmPresetPose(vrm, plan.bones) };
   for (const name of locked) if (Object.hasOwn(previousBones, name)) turned[name] = previousBones[name];
-  const bones = preset.bodyOnFloor ? restStudioVrmBodyOnFloor(vrm, { bones: turned as PoseBoneMap }, locked) : turned as PoseBoneMap;
+  const bones = fitStudioVrmPresetToBody(vrm, preset, { bones: turned as PoseBoneMap }, { lockedBones: locked, mirrored: true });
   surface.setActivePoseId(preset.id);
   surface.setCustomBones(bones);
   surface.setCustomYOffset(studioVrmPoseHeightOnFloor(vrm, { bones }, { clearanceM: preset.clearanceM }));

@@ -12,6 +12,7 @@
  *   명시적 `mode` 옵션에서만 활성화한다.
  */
 
+import { readStudioPenFeel, writeStudioPenFeel } from "../input-settings/studio-pen-feel-preference";
 import { resolveStudioBrushRenderFamily } from "./brush";
 import { tryWasmApplyImpastoSobelReliefRgba } from "../wasm64/runtime-bridge/studio-wasm64-drawing-tools-bridge";
 import { resolveStudioDocumentPaperSurface } from "./studio-paper-granulation-runtime";
@@ -279,6 +280,7 @@ export function setStudioTactileReliefMode(
 ): StudioTactileReliefMode {
   if (!isValidMode(mode)) return currentTactileReliefMode;
   hydratedInteractiveDefault = true;
+  writeStudioPenFeel("tactile", mode);
   if (currentTactileReliefMode !== mode) {
     currentTactileReliefMode = mode;
     emitTactileReliefMode();
@@ -287,14 +289,15 @@ export function setStudioTactileReliefMode(
 }
 
 /**
- * 대화형 `/studio` UI가 마운트될 때 1회 호출해 기본 `"sculpted"` 모드를 켠다.
+ * 대화형 `/studio` UI가 마운트될 때 1회 호출해, 작가가 고른 모드나 기본 `"sculpted"` 모드를 켠다.
  * 헤드리스/단위 테스트가 별도로 호출하지 않으면 기존 바이트 동결 렌더러 계약이 그대로 유지된다.
  */
 export function hydrateInteractiveStudioTactileReliefMode(): StudioTactileReliefMode {
   if (hydratedInteractiveDefault) return currentTactileReliefMode;
   hydratedInteractiveDefault = true;
-  if (currentTactileReliefMode !== "sculpted") {
-    currentTactileReliefMode = "sculpted";
+  const mode = readStudioPenFeel<StudioTactileReliefMode>("tactile", ["off", "sculpted", "vivid"]) ?? "sculpted";
+  if (currentTactileReliefMode !== mode) {
+    currentTactileReliefMode = mode;
     emitTactileReliefMode();
   }
   return currentTactileReliefMode;

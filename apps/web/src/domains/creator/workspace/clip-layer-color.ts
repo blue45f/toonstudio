@@ -25,6 +25,12 @@ export function clipLayerColors(layers: readonly ClipLayer[], layer: ClipLayer, 
   return [...(own === null ? [] : [own]), ...clipOuterColors(layers, layer)];
 }
 
+/** 톤을 걸기 전의 그림에 걸 색. 표현색만 바꿔 두고, 레이어 컬러와 표현색 미리보기는 톤을 건 그림에 건다. */
+export function clipToneSourceColors(layer: ClipLayer): readonly ClipColorMap[] {
+  const expression = clipDrawnColorMap({ ...layer, drawColorEnabled: false, previewColor: null });
+  return expression === null ? [] : [expression];
+}
+
 /** 용지의 색. 적히지 않았으면 흰색이다. */
 export function clipPaperColor({ drawColor }: Pick<ClipLayer, "drawColor">): ClipRgb {
   return drawColor ?? { r: 255, g: 255, b: 255 };

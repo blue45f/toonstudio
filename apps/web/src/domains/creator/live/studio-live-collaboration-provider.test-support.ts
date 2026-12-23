@@ -490,6 +490,7 @@ vi.mock("./studio-crdt-room-binding", () => ({
 }));
 
 vi.mock("./studio-crdt-scene-publisher", () => ({
+  assertStudioCrdtRestorableRemovals: () => undefined,
   publishStudioCrdtSceneGraphDiff: () => ({
     sceneElementMutations: 0,
     pageMutations: 0,

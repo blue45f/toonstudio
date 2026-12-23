@@ -92,8 +92,12 @@ describe("스크롤 상태 계정 메뉴 · 로그인 모달 상단 고정 보�
 
   it("globals.css는 body 잠금 시 html overflow-x: clip을 풀어 sticky 상단 바가 밀리지 않게 유지한다", () => {
     const css = readFileSync(resolve(import.meta.dirname, "../../../app/styles/globals.css"), "utf8");
-    expect(css).toContain('html:not([style*="overflow: hidden"]):not([style*="overflow:hidden"]):has(');
-    expect(css).toContain('body[data-scroll-locked]');
+    const guard = css.indexOf("html[data-body-scroll-locked] {\n  overflow-x: visible;");
+    expect(guard).toBeGreaterThan(0);
+    // 뒤에 실리는 시트의 `html { overflow-x: clip }`은 레이어 밖이다. 가드가 @layer 안에 있으면 진다.
+    const before = css.slice(0, guard).replace(/\/\*[\s\S]*?\*\//gu, "");
+    expect(before.split("{").length).toBe(before.split("}").length);
+    expect(readFileSync(resolve(import.meta.dirname, "../../../app/main.tsx"), "utf8")).toContain("\nmirrorBodyScrollLock();\n");
     expect(css).toContain('html[style*="overflow: hidden"] > body');
   });
 });

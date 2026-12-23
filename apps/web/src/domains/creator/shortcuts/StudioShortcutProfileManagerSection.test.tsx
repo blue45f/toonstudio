@@ -13,6 +13,7 @@ import { createDefaultShortcutAndDialProfile, exportShortcutProfileToJson } from
 import { StudioShortcutProfileManagerSection } from "./StudioShortcutProfileManagerSection";
 
 afterEach(() => {
+  window.localStorage.clear();
   cleanup();
   vi.restoreAllMocks();
 });

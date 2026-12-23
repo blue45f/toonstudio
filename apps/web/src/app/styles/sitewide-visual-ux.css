@@ -169,7 +169,7 @@ html {
 html:has(.site-header) {
   scroll-padding-block-start: var(--site-header-height, 60px);
 }
-html:has(.site-header) #main-content :where(a[href], button, input, textarea, select, summary, [tabindex]) {
+html .site-header ~ #main-content :where(a[href], button, input, textarea, select, summary, [tabindex]) {
   scroll-margin-block-start: 0.75rem;
 }
 

@@ -1,8 +1,10 @@
 import { isStudioHumanoidBoneName, getStudioHumanoidBoneDescriptor } from "./humanoid-bones";
+import { restStudioVrmBodyOnFloor } from "./studio-vrm-body-on-floor";
+import { bringStudioVrmHandsTogether } from "./studio-vrm-hands-together";
 import { turnStudioVrmRotationAround } from "./studio-vrm-pose-bake";
 import { vrmBonesFaceBack } from "./vrm-forward-axis-normalizer";
 
-import type { PoseBoneMap } from "./studio-vrm-poser-utils";
+import type { FingerRotationMap, PoseBoneMap, PosePreset } from "./studio-vrm-poser-utils";
 import type { VRM, VRMHumanBoneName } from "@pixiv/three-vrm";
 
 /**
@@ -23,4 +25,23 @@ export function retargetStudioVrmPresetPose(
     result[name] = { ...bone, rotation: turnStudioVrmRotationAround(bone.rotation) };
   }
   return result;
+}
+
+/**
+ * 캐릭터 기준으로 옮긴 프리셋을 지금 캐릭터의 몸에 맞춘다. 두 손이 만나는 자세는 손을 모으고, 몸을 바닥에 대는 자세는 바닥에 붙인다.
+ * 좌우를 뒤집은 자세면 `mirrored`를 켠다. 잠근 관절은 그대로 둔다.
+ */
+export function fitStudioVrmPresetToBody(
+  vrm: VRM | null | undefined,
+  { bodyOnFloor, handsTogether }: Pick<PosePreset, "bodyOnFloor" | "handsTogether">,
+  pose: { readonly bones: PoseBoneMap; readonly fingerEdits?: FingerRotationMap },
+  { lockedBones = [], mirrored = false }: { readonly lockedBones?: readonly string[]; readonly mirrored?: boolean } = {},
+): PoseBoneMap {
+  let { bones } = pose;
+  if (handsTogether) {
+    const [x, y, z] = handsTogether.apart;
+    // 뒤집으면 두 손이 자리를 맞바꾼다. 옆으로 벌어진 만큼은 같고, 위아래와 앞뒤의 차이만 반대가 된다.
+    bones = bringStudioVrmHandsTogether(vrm, pose, mirrored ? { ...handsTogether, apart: [x, -y, -z] } : handsTogether, lockedBones);
+  }
+  return bodyOnFloor ? restStudioVrmBodyOnFloor(vrm, { ...pose, bones }, lockedBones) : bones;
 }

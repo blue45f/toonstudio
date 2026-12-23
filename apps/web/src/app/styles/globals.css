@@ -415,6 +415,12 @@
     overflow-x: clip;
   }
 
+  /* 브라우저는 fieldset에만 «내용보다 좁아지지 않기»(min-inline-size: min-content)를 준다. 좁은 칸에서
+     안의 단추와 입력이 칸 밖으로 밀려 잘리므로, 다른 상자처럼 줄어들게 한다. */
+  fieldset {
+    min-width: 0;
+  }
+
   :where(h1, h2, h3, h4) {
     letter-spacing: -0.028em;
     word-break: keep-all;
@@ -422,17 +428,8 @@
     font-feature-settings: "ss01", "cv05", "tnum";
   }
 
-  /* 스크롤 잠금(Radix data-scroll-locked·모달 overflow:hidden)과 position:sticky 헤더 공존 가드:
-     html 에 overflow-x: clip 이 있을 때 body 에만 overflow: hidden 이 걸리면 body 자체가
-     독립 스크롤 컨테이너가 되어 .site-header(position:sticky)가 top:-scrollY 로 이탈한다.
-     html 이 직접 잠기지 않았을 때는 html 쪽 overflow-x 를 열어 뷰포트로 전파시키고,
-     html 이 잠겼을 때는 body 를 visible 로 두어 정확히 한 루트만 스크롤을 잠근다. */
-  html:not([style*="overflow: hidden"]):not([style*="overflow:hidden"]):has(> body[data-scroll-locked]),
-  html:not([style*="overflow: hidden"]):not([style*="overflow:hidden"]):has(> body[style*="overflow: hidden"]),
-  html:not([style*="overflow: hidden"]):not([style*="overflow:hidden"]):has(> body[style*="overflow:hidden"]) {
-    overflow-x: visible;
-  }
-
+  /* html 이 직접 잠겼을 때는 body 를 visible 로 두어 정확히 한 루트만 스크롤을 잠근다.
+     body 만 잠겼을 때의 짝 규칙은 이 레이어 아래(html[data-body-scroll-locked])에 있다. */
   html[style*="overflow: hidden"] > body,
   html[style*="overflow:hidden"] > body {
     overflow: visible !important;
@@ -474,6 +471,15 @@
       scroll-behavior: auto !important;
     }
   }
+}
+
+/* 스크롤 잠금(Radix data-scroll-locked·모달 overflow:hidden)과 position:sticky 헤더 공존 가드:
+   html 에 overflow-x: clip 이 있을 때 body 에만 overflow: hidden 이 걸리면 body 자체가 독립 스크롤 컨테이너가 되어
+   .site-header(position:sticky)가 top:-scrollY 로 이탈하고 뒤 화면은 계속 굴러간다. html 쪽을 열어 뷰포트로 전파시킨다.
+   표시는 shared/lib/body-scroll-lock-mirror.ts 가 붙인다. 뒤에 실리는 시트가 html 에 다시 clip 을 거는데 그쪽은 레이어
+   밖이라, 이 규칙도 레이어 밖에 두고 속성으로 우선순위를 높인다. */
+html[data-body-scroll-locked] {
+  overflow-x: visible;
 }
 
 /* ============================================================

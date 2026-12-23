@@ -1,4 +1,4 @@
-import { Matrix4, Mesh, Object3D, SkinnedMesh, Vector3, type BufferGeometry } from "three";
+import { Box3, Matrix4, Mesh, Object3D, SkinnedMesh, Vector3, type BufferGeometry } from "three";
 
 import { visitStudioBg3dDrawnVertices } from "../bg3d/studio-bg3d-vrm-sole";
 import { isStudioAuthoredAttachment } from "./studio-vrm-authored-attachment";
@@ -51,6 +51,18 @@ function bodyPartOf(bone: string): VRMHumanBoneName {
   if (/Thumb|Index|Middle|Ring|Little/u.test(bone)) return `${side}Hand`;
   if (bone.endsWith("Toes")) return `${side}Foot`;
   return /Eye|jaw/u.test(bone) ? "head" : bone as VRMHumanBoneName;
+}
+
+/** 팔다리를 뺀 몸. 앞에 모은 손을 가릴 수 있는 부위다. */
+const TRUNK: ReadonlySet<VRMHumanBoneName | null> = new Set<VRMHumanBoneName>(["hips", "spine", "chest", "upperChest", "neck", "head"]);
+
+/** 정점을 가장 많이 끌고 가는 뼈가 적힌 자리(0~3). */
+function heaviestSlot(weights: BufferGeometry["attributes"][string], vertex: number): number {
+  let heaviest = 0;
+  for (let slot = 1; slot < 4; slot += 1) {
+    if (weights.getComponent(vertex, slot) > weights.getComponent(vertex, heaviest)) heaviest = slot;
+  }
+  return heaviest;
 }
 
 /** 본에 붙인 소품과 옷장에서 입힌 옷은 몸이 아니다. 바닥을 딛는 신발만 몸으로 본다. */
@@ -138,11 +150,7 @@ function createSurface(source: StudioVrmBodySurfaceSource, drawn: SurfaceCache["
       return part && matrix ? { part, matrix } : null;
     });
     visitStudioBg3dDrawnVertices(mesh, (index) => {
-      let heaviest = 0;
-      for (let slot = 1; slot < 4; slot += 1) {
-        if (weights.getComponent(index, slot) > weights.getComponent(index, heaviest)) heaviest = slot;
-      }
-      const owner = owners[joints.getComponent(index, heaviest)];
+      const owner = owners[joints.getComponent(index, heaviestSlot(weights, index))];
       if (!owner) return;
       let neighbor: VRMHumanBoneName | "" = "";
       let shared = SEAM_WEIGHT;
@@ -237,11 +245,8 @@ function createPoseMover(vrm: VRM, posed: VRM) {
   return moveOf;
 }
 
-/**
- * 화면의 캐릭터를 움직이지 않고, 같은 캐릭터의 뼈대 `posed`가 취한 자세에서 부위마다 가장 낮은 겉면 점을 잰다.
- * 잴 겉면이 없으면 비어 있다.
- */
-export function lowestStudioVrmBodyPointsInPose(vrm: VRM, posed: VRM): ReadonlyMap<VRMHumanBoneName, Vector3> {
+/** 화면의 캐릭터를 움직이지 않고, 같은 캐릭터의 뼈대 `posed`가 취한 자세에서 정점이 놓일 자리를 구한다. */
+function createPosedVertices(vrm: VRM, posed: VRM): (mesh: Mesh, index: number, target: Vector3) => Vector3 {
   vrm.scene.updateMatrixWorld(true);
   posed.scene.updateMatrixWorld(true);
   const moveOf = createPoseMover(vrm, posed);
@@ -254,24 +259,73 @@ export function lowestStudioVrmBodyPointsInPose(vrm: VRM, posed: VRM): ReadonlyM
       .multiply(mesh.skeleton.boneInverses[slot]!).multiply(mesh.bindMatrix);
   };
   const rest = new Vector3();
-  const point = new Vector3();
   const pulled = new Vector3();
+  return (mesh, index, target) => {
+    Mesh.prototype.getVertexPosition.call(mesh, index, rest);
+    if (!(mesh instanceof SkinnedMesh)) return target.copy(rest).applyMatrix4(mesh.matrixWorld).applyMatrix4(moveOf(mesh));
+    const { skinIndex, skinWeight } = mesh.geometry.attributes;
+    target.set(0, 0, 0);
+    for (let slot = 0; slot < 4; slot += 1) {
+      const weight = skinWeight!.getComponent(index, slot);
+      if (weight !== 0) target.addScaledVector(pulled.copy(rest).applyMatrix4(skinOf(mesh, skinIndex!.getComponent(index, slot))), weight);
+    }
+    return target;
+  };
+}
+
+/** `posed`의 자세에서 부위마다 가장 낮은 겉면 점을 잰다. 잴 겉면이 없으면 비어 있다. */
+export function lowestStudioVrmBodyPointsInPose(vrm: VRM, posed: VRM): ReadonlyMap<VRMHumanBoneName, Vector3> {
+  const place = createPosedVertices(vrm, posed);
+  const point = new Vector3();
   const lowest = new Map<VRMHumanBoneName, Vector3>();
   for (const { part, mesh, index } of surfaceOf(vrm).vertices) {
-    Mesh.prototype.getVertexPosition.call(mesh, index, rest);
-    if (mesh instanceof SkinnedMesh) {
-      const { skinIndex, skinWeight } = mesh.geometry.attributes;
-      point.set(0, 0, 0);
-      for (let slot = 0; slot < 4; slot += 1) {
-        const weight = skinWeight!.getComponent(index, slot);
-        if (weight !== 0) point.addScaledVector(pulled.copy(rest).applyMatrix4(skinOf(mesh, skinIndex!.getComponent(index, slot))), weight);
-      }
-    } else point.copy(rest).applyMatrix4(mesh.matrixWorld).applyMatrix4(moveOf(mesh));
+    place(mesh, index, point);
     const found = lowest.get(part);
     if (!found) lowest.set(part, point.clone());
     else if (point.y < found.y) found.copy(point);
   }
   return lowest;
+}
+
+/**
+ * +Z를 보고 선 `posed`의 자세를 앞(1)이나 뒤(-1)에서 볼 때 두 손이 머리 · 몸통에 가려지는 정도.
+ * `share`는 손의 겉면 점 가운데 가려진 비율이고, 손을 그쪽으로 `depth`(m)만큼 내밀면 모두 드러난다.
+ *
+ * 투구 장식이나 모자 챙은 얼굴 앞에 빈자리를 두고 튀어나온다. 튀어나온 점만 견주면 그 빈자리에 있는 손까지 가려졌다고 보므로
+ * 손의 점마다 그 앞을 실제로 지나가는 면이 있는지 본다.
+ */
+export function studioVrmHandCoverInPose(vrm: VRM, posed: VRM, side: 1 | -1): { readonly share: number; readonly depth: number } {
+  const place = createPosedVertices(vrm, posed);
+  const { drawn, vertices } = surfaceOf(vrm);
+  const hands = vertices.filter(({ part }) => part === "leftHand" || part === "rightHand")
+    .map(({ mesh, index }) => ({ point: place(mesh, index, new Vector3()), cover: 0 }));
+  const around = new Box3().setFromPoints(hands.map(({ point }) => point));
+  const { resolve } = createPartResolver(vrm);
+  for (const [mesh, { index, attributes: { position, skinIndex, skinWeight } }] of drawn) {
+    if (!(mesh instanceof SkinnedMesh) || !position || !skinIndex || !skinWeight) continue;
+    const isTrunk = mesh.skeleton.bones.map((bone) => TRUNK.has(resolve(bone)));
+    const corners: (Vector3 | undefined)[] = [];
+    visitStudioBg3dDrawnVertices(mesh, (vertex) => {
+      if (isTrunk[skinIndex.getComponent(vertex, heaviestSlot(skinWeight, vertex))]) corners[vertex] = place(mesh, vertex, new Vector3());
+    });
+    for (let offset = 0; offset + 2 < (index?.count ?? position.count); offset += 3) {
+      const a = corners[index ? index.getX(offset) : offset];
+      const b = corners[index ? index.getX(offset + 1) : offset + 1];
+      const c = corners[index ? index.getX(offset + 2) : offset + 2];
+      if (!a || !b || !c || Math.max(a.x, b.x, c.x) < around.min.x || Math.min(a.x, b.x, c.x) > around.max.x
+        || Math.max(a.y, b.y, c.y) < around.min.y || Math.min(a.y, b.y, c.y) > around.max.y) continue;
+      const area = (b.y - c.y) * (a.x - c.x) + (c.x - b.x) * (a.y - c.y);
+      for (const hand of hands) {
+        // 앞에서 본 삼각형 안에 손의 점이 들어오면, 그 자리에서 면이 손보다 얼마나 앞에 있는지 잰다.
+        const { x, y, z } = hand.point;
+        const u = ((b.y - c.y) * (x - c.x) + (c.x - b.x) * (y - c.y)) / area;
+        const v = ((c.y - a.y) * (x - c.x) + (a.x - c.x) * (y - c.y)) / area;
+        if (u >= 0 && v >= 0 && u + v <= 1) hand.cover = Math.max(hand.cover, side * (u * a.z + v * b.z + (1 - u - v) * c.z - z));
+      }
+    }
+  }
+  const covered = hands.filter(({ cover }) => cover > 0);
+  return { share: covered.length / Math.max(1, hands.length), depth: Math.max(0, ...covered.map(({ cover }) => cover)) };
 }
 
 /** `posed`의 자세에서 몸의 가장 낮은 높이(m). 잴 겉면이 없으면 null이다. */
