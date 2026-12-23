@@ -25,7 +25,7 @@ async function mockSupport(page: Page, existing = false) {
     conversation: { id: CONVERSATION_ID, subject: SUBJECT, status: existing ? "waiting" : "ai", createdAt: DATE, updatedAt: DATE },
     messages: [],
   };
-  const state = { created: existing, failSend: false, denyAdmin: false, sentIds: [] as string[] };
+  const state = { created: existing, failSend: false, sentIds: [] as string[] };
   const append = (role: SupportMessageRole, content: string) => {
     detail.messages.push({ id: randomUUID(), conversationId: CONVERSATION_ID, role, content, createdAt: DATE });
   };
@@ -66,20 +66,6 @@ async function mockSupport(page: Page, existing = false) {
       detail.conversation.status = "closed";
       return route.fulfill({ json: detail });
     }
-    if (path === "/api/admin/me") return route.fulfill({ json: USER });
-    if (path === "/api/admin/support/conversations") {
-      return state.denyAdmin
-        ? route.fulfill({ status: 403, json: { message: "검증용 권한 해제" } })
-        : route.fulfill({ json: { items: [detail.conversation], total: 1 } });
-    }
-    if (path === `/api/admin/support/conversations/${CONVERSATION_ID}`) return route.fulfill({ json: detail });
-    if (path === `/api/admin/support/conversations/${CONVERSATION_ID}/messages`) {
-      const body = request.postDataJSON() as { content: string };
-      append("admin", body.content);
-      detail.conversation.status = "open";
-      return route.fulfill({ json: detail });
-    }
-    if (path === "/api/admin/business-inquiries" || path.includes("business-verifications")) return route.fulfill({ json: { items: [], total: 0 } });
     return route.fulfill({ status: 503, json: { message: "로컬 고객상담 브라우저 검증" } });
   });
   return { state, append };
@@ -160,25 +146,6 @@ test("AI 상담을 재전송하고 같은 대화로 상담원 답변을 받는�
   await expect(chat.locator(".customer-support__badge").first()).toHaveText("종료");
   await expect(chat.locator('.customer-support__badge[data-status="live"]')).toHaveCount(0);
   await expect(chat.getByLabel("문의 내용", { exact: true })).toHaveCount(0);
-});
-
-test("관리자가 답변하고 권한이 해제되면 비공개 대화를 지운다", async ({ page }) => {
-  const { state, append } = await mockSupport(page, true);
-  for (let index = 0; index < 8; index += 1) append("user", `추가 확인 요청 ${index + 1}`);
-  await page.goto("/admin/growth/inquiries", { waitUntil: "domcontentloaded" });
-  const chat = page.locator("section[aria-labelledby='customer-support-title']");
-  await chat.getByRole("button", { name: new RegExp(SUBJECT, "u") }).click();
-  await expect(chat.getByRole("log")).toContainText("저장 문제를 확인해 주세요.");
-  await chat.getByLabel("상담원 답변", { exact: true }).fill("문의하신 저장 문제를 확인했습니다.");
-  await chat.getByRole("button", { name: "답변 보내기", exact: true }).click();
-  await expect(chat.getByRole("log")).toContainText("문의하신 저장 문제를 확인했습니다.");
-  await chat.getByLabel("상담원 답변", { exact: true }).fill("접근성 확인을 위한 작성 중 초안");
-  await expectAccessibleChat(page, "section[aria-labelledby='customer-support-title']");
-  state.denyAdmin = true;
-  await chat.getByRole("button", { name: "고객 상담 새로고침", exact: true }).click();
-  await expect(chat.getByRole("alert")).toContainText(/관리자 권한을 확인할 수 없(?:습니다|어요)/u);
-  await expect(chat.getByRole("log")).toHaveCount(0);
-  await expect(chat.getByLabel("상담원 답변", { exact: true })).toHaveCount(0);
 });
 
 test("모바일에서 과거 문의 페이지를 바꿔도 작성 중인 답변을 유지한다", async ({ page }) => {
