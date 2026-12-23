@@ -445,7 +445,7 @@ export async function importChunkedSqliteDocument(
     );
     const gradients = await readClipLayerGradients(layerCtx, unsupported, settingTargets("fill"));
     const rulers = options.specialRulers !== true ? null : await readClipRulers(ctx, canvas.id, flat.map(({ row }, index) => (
-      { index, manager: row.rulerManager, range: row.rulerRange, visibility: row.visibility, offsetX: row.offsetX, offsetY: row.offsetY })));
+      { index, manager: row.rulerManager, range: row.rulerRange, visibility: row.visibility, offsetX: row.offsetX, offsetY: row.offsetY })), options.rulerTraversalBudget);
 
     if (decodePixels) {
       const pathOf = (index: number): string => layerPath(flat[index]!, index);

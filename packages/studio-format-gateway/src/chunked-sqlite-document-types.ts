@@ -228,6 +228,7 @@ export interface ClipDocumentImportOptions {
   readonly vectorFillStyles?: boolean;
   /** 참이면 레이어의 특수 자(원근·평행선·방사선 등)를 읽어 결과의 `rulers`에 싣는다(38차 개정, 3.27절). 기본은 false(null). */
   readonly specialRulers?: boolean;
+  readonly rulerTraversalBudget?: import("./chunked-sqlite-rulers").ClipRulerTraversalBudget;
 }
 
 /** 레이어를 하나씩 넘겨받을 때 `maxWorkBytes`의 기본값(16 GiB). 호출자는 이보다 낮게만 정할 수 있다. */

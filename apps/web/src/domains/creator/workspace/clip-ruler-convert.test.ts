@@ -26,6 +26,13 @@ const pointsOf = ({ drawingAssist }: StudioClipRulers) => drawingAssist?.perspec
 const reasonsOf = ({ skipped }: StudioClipRulers) => skipped.map(({ layerName, reason }) => [layerName, reason]);
 
 describe("convertClipRulers", () => {
+  it("범위를 벗어난 자를 원점이나 한계 좌표로 바꿔 넣지 않고 경고한다", () => {
+    const result = convert([{ ...BASE, kind: "radial", x: 1e300, y: 0 }, { ...BASE, kind: "parallel", angle: NaN }, { ...BASE, kind: "radial", x: 10, y: 20 }]);
+    expect(result.drawingAssist?.advanced.rulers).toHaveLength(1);
+    expect(result.skipped).toHaveLength(2);
+    expect(result.skipped.every(({ reason }) => reason === CLIP_RULER_SKIP_REASON.invalid)).toBe(true);
+  });
+
   it("자가 없거나 옮길 자가 없으면 페이지에 아무것도 두지 않는다", () => {
     expect(convert(null)).toEqual({ drawingAssist: null, skipped: [] });
     expect(convert([])).toEqual({ drawingAssist: null, skipped: [] });
@@ -193,8 +200,8 @@ describe("convertClipRulers", () => {
       { ...BASE, kind: "parallel", angle: 12.345 },
       concentric(),
     ]);
-    // 원근자의 좌표는 한도에서 멈춘다.
-    expect(pointsOf({ drawingAssist, skipped: [] })).toEqual([[0, 10_000_000], [639.3, -124_706.6], [250, 9_000_200]]);
+    // 보존할 수 없는 소실점은 한계 좌표로 왜곡하지 않는다.
+    expect(pointsOf({ drawingAssist, skipped: [] })).toEqual([[639.3, -124_706.6], [250, 9_000_200]]);
     expect(parseStudioDrawingAssistDocument(JSON.parse(JSON.stringify(drawingAssist)))).toEqual(drawingAssist);
   });
 });

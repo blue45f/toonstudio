@@ -161,6 +161,19 @@ describe("importStudioClipWork", () => {
     ]);
   });
 
+  it("작품의 모든 페이지와 크기 확인 재시도가 하나의 자 읽기 예산을 공유한다", async () => {
+    const budgets: unknown[] = [];
+    const readClipDocument: NonNullable<StudioClipWorkImportOptions["readClipDocument"]> = async (bytes, readOptions) => {
+      budgets.push(readOptions.rulerTraversalBudget);
+      expect(readOptions.rulerTraversalBudget).toBeDefined();
+      return readPage(bytes, readOptions);
+    };
+    const result = await importStudioClipWork([file("1.clip"), file("2.clip"), file("3.clip")], options({ readClipDocument }));
+    expect(result.pages).toHaveLength(3);
+    expect(budgets.length).toBeGreaterThanOrEqual(3);
+    expect(new Set(budgets).size).toBe(1);
+  });
+
   it("자를 지닌 페이지가 있으면 켜는 곳을 한 번만 알린다", async () => {
     const readClipDocument: NonNullable<StudioClipWorkImportOptions["readClipDocument"]> = async (bytes, readOptions) => {
       const document = await readPage(bytes, readOptions);

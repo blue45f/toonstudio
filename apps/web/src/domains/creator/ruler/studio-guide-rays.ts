@@ -28,9 +28,11 @@ export const PERSPECTIVE_FAN_RAY_COUNT = 16;
 
 /** 캔버스 밖의 점에서 가운데 선의 한쪽에 긋는 선의 최소 수. */
 const MIN_RAYS_PER_SIDE = 4;
+const MAX_RAY_COUNT = 64;
 
 /** `from`에서 `direction`으로 갈 때 `low`와 `high` 사이에 있는 거리의 범위. 나란히 가면(0) 양쪽이 무한대라 늘 사이에 있다. */
 function crossing(from: number, direction: number, low: number, high: number): readonly [start: number, end: number] {
+  if (direction === 0) return from >= low && from <= high ? [-Infinity, Infinity] : [Infinity, -Infinity];
   const first = (low - from) / direction;
   const second = (high - from) / direction;
   return [Math.min(first, second), Math.max(first, second)];
@@ -43,7 +45,7 @@ function crossing(from: number, direction: number, low: number, high: number): r
  * 조각이 생겨서, 100만 px까지 그으면 열여섯 개를 한 번 그리는 데 0.3초가 든다. 점이 그 사각형 안에 있으면 점에서 시작한다.
  */
 export function guideRaysTowardCanvas(x: number, y: number, { width, height }: StudioGuideCanvas, step: number): readonly StudioGuideRay[] | null {
-  if (!(width > 0 && height > 0) || (x >= 0 && x <= width && y >= 0 && y <= height)) return null;
+  if (![width, height, x, y, step].every(Number.isFinite) || !(width > 0 && height > 0 && step > 0) || (x >= 0 && x <= width && y >= 0 && y <= height)) return null;
   const toward = Math.atan2(height / 2 - y, width / 2 - x);
   const turns = [0, width].flatMap((cornerX) => [0, height].map((cornerY) => {
     const turn = Math.atan2(cornerY - y, cornerX - x) - toward;
@@ -51,7 +53,7 @@ export function guideRaysTowardCanvas(x: number, y: number, { width, height }: S
   }));
   const low = Math.min(...turns);
   const span = Math.max(...turns) - low;
-  const perSide = Math.max(MIN_RAYS_PER_SIDE, Math.round(span / step / 2));
+  const perSide = Math.min(Math.floor((MAX_RAY_COUNT - 1) / 2), Math.max(MIN_RAYS_PER_SIDE, Math.round(span / step / 2)));
   const count = perSide * 2 + 1;
   const reach = Math.max(width, height);
   return Array.from({ length: count }, (_value, index): StudioGuideRay => {
@@ -78,7 +80,7 @@ export function perspectiveFanRays(
   canvasHeight: number,
   rayCount: number = PERSPECTIVE_FAN_RAY_COUNT,
 ): readonly PerspectiveFanRay[] {
-  if (!(canvasWidth > 0 && canvasHeight > 0 && rayCount > 0)) return [];
+  if (![canvasWidth, canvasHeight].every(Number.isFinite) || !(canvasWidth > 0 && canvasHeight > 0) || !Number.isSafeInteger(rayCount) || rayCount <= 0 || rayCount > MAX_RAY_COUNT) return [];
   const step = Math.PI / rayCount;
   return points.flatMap(({ id, x, y }): readonly PerspectiveFanRay[] => {
     if (!Number.isFinite(x) || !Number.isFinite(y)) return [];

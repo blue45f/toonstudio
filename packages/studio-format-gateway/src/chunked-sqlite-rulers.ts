@@ -124,6 +124,9 @@ export interface ClipRulerTarget {
 
 /** 표마다 읽는 행의 최대 수(R0 최대 6). CSP에는 이 한도가 없다. */
 export const CLIP_RULER_MAX_ROWS = 4_096;
+/** 작품 파일 여러 개를 변환할 때도 재참조와 재시도까지 포함한 공유 작업량을 제한한다. */
+export const CLIP_WORK_RULER_MAX_TRAVERSALS = 65_536;
+export interface ClipRulerTraversalBudget { remaining: number; }
 
 /** `LayerVisibility`의 자 보이기 비트. */
 const RULER_SHOWN_BIT = 0x4;
@@ -176,7 +179,7 @@ async function readRulerTable(ctx: ClipReaderContext, table: string, columns: re
 }
 
 /** 첫 번호에서 `NextIndex`를 따라간 행들. 없는 행을 가리키거나 되돌아오면 거기서 멈추고 알린다(CSP는 되돌아와도 멈추지 않는다). */
-function followRulers(ctx: ClipReaderContext, table: string, rows: ReadonlyMap<number, RulerRow>, first: number): readonly RulerRow[] {
+function followRulers(ctx: ClipReaderContext, table: string, rows: ReadonlyMap<number, RulerRow>, first: number, consume: () => boolean): readonly RulerRow[] {
   const found = new Set<RulerRow>();
   for (let id = first; id !== 0; ) {
     const row = rows.get(id);
@@ -184,6 +187,7 @@ function followRulers(ctx: ClipReaderContext, table: string, rows: ReadonlyMap<n
       ctx.warnings.add("semantic", "clip-ruler-chain-broken", `${table}의 목록이 ${row === undefined ? "없는" : "이미 읽은"} 행 ${id}를 가리켜 거기서 끝냈다`);
       break;
     }
+    if (!consume()) break;
     found.add(row);
     id = row.next;
   }
@@ -242,9 +246,23 @@ const VANISH_TABLE = "RulerVanishPoint";
 const VANISH_COLUMNS = ["Flag", "VanishPointX", "VanishPointY", "ParallelAngle"];
 
 /** 레이어들의 특수 자를 레이어와 종류의 차례대로 읽는다. 자를 지닌 레이어가 없으면 묻지 않는다. */
-export async function readClipRulers(ctx: ClipReaderContext, canvasId: number, targets: readonly ClipRulerTarget[]): Promise<readonly ClipRuler[]> {
+export async function readClipRulers(ctx: ClipReaderContext, canvasId: number, targets: readonly ClipRulerTarget[], workBudget?: ClipRulerTraversalBudget): Promise<readonly ClipRuler[]> {
   const holders = targets.filter(({ manager }) => manager !== 0);
   if (holders.length === 0) return [];
+  let remaining = CLIP_RULER_MAX_ROWS;
+  let warned = false;
+  const consume = (): boolean => {
+    if (remaining > 0 && (workBudget === undefined || workBudget.remaining > 0)) {
+      remaining--;
+      if (workBudget !== undefined) workBudget.remaining--;
+      return true;
+    }
+    if (!warned) ctx.warnings.add("resource", "clip-ruler-traversal-exceeded", "자와 소실점의 전체 읽기 한도를 넘어 일부 자를 가져오지 않았다");
+    warned = true;
+    return false;
+  };
+  // 공유 예산이 이미 끝났으면 표를 읽지도 않는다.
+  if (workBudget !== undefined && workBudget.remaining <= 0) { consume(); return []; }
   const managers = await readRulerTable(ctx, "SpecialRulerManager", RULER_TABLES.map(({ head }) => head), canvasId);
   const tables = new Map<string, ReadonlyMap<number, RulerRow>>();
   const tableOf = async (table: string, columns: readonly string[]): Promise<ReadonlyMap<number, RulerRow>> => {
@@ -255,15 +273,17 @@ export async function readClipRulers(ctx: ClipReaderContext, canvasId: number, t
 
   const rulers: ClipRuler[] = [];
   for (const target of holders) {
+    if (warned) break;
     const manager = managers.get(target.manager);
     if (manager === undefined) {
       ctx.warnings.add("semantic", "clip-ruler-chain-broken", `레이어가 없는 자 관리자 ${target.manager}를 가리켜 자를 읽지 않았다`);
       continue;
     }
     for (const { head, table } of RULER_TABLES) {
+      if (warned) break;
       const first = manager.number(head);
       if (first === 0) continue;
-      for (const row of followRulers(ctx, table, await tableOf(table, COLUMNS[table]), first)) {
+      for (const row of followRulers(ctx, table, await tableOf(table, COLUMNS[table]), first, consume)) {
         const base: ClipRulerBase = {
           layerIndex: target.index,
           snaps: row.number("Snap") !== 0,
@@ -289,7 +309,7 @@ export async function readClipRulers(ctx: ClipReaderContext, canvasId: number, t
             rulers.push({ ...base, kind: "guide", ...center, isHorizontal: row.number("IsHorz") !== 0 });
             break;
           case "RulerPerspective": {
-            const vanishRows = followRulers(ctx, VANISH_TABLE, await tableOf(VANISH_TABLE, VANISH_COLUMNS), row.number("FirstVanishIndex"));
+            const vanishRows = followRulers(ctx, VANISH_TABLE, await tableOf(VANISH_TABLE, VANISH_COLUMNS), row.number("FirstVanishIndex"), consume);
             rulers.push(perspectiveRuler(base, row, vanishRows, target));
             break;
           }

@@ -21,6 +21,16 @@ const passesCanvas = ({ x1, y1, x2, y2 }: StudioGuideRay): boolean => Array.from
 const missesBy = (x: number, y: number, ray: StudioGuideRay): number => Math.abs((x - ray.x1) * Math.sin(angleOf(ray)) - (y - ray.y1) * Math.cos(angleOf(ray)));
 
 describe("guideRaysTowardCanvas", () => {
+  it("비정상 각도와 무한 좌표는 무시하고 아주 작은 step도 선 수를 제한한다", () => {
+    for (const step of [0, -1, Number.NaN, Infinity]) expect(guideRaysTowardCanvas(-5, 5, CANVAS, step)).toBeNull();
+    expect(guideRaysTowardCanvas(Infinity, 5, CANVAS, STEP)).toBeNull();
+    expect(guideRaysTowardCanvas(-5, 5, { width: Infinity, height: 600 }, STEP)).toBeNull();
+    const rays = guideRaysTowardCanvas(-5, 5, CANVAS, Number.MIN_VALUE)!;
+    expect(rays.length).toBeLessThanOrEqual(64);
+    expect(rays.every((ray) => Object.values(ray).every(Number.isFinite))).toBe(true);
+    expect(perspectiveFanRays([vp("a", 100, 100)], WIDTH, HEIGHT, Infinity)).toEqual([]);
+  });
+
   it("점이 캔버스 안이나 가장자리에 있거나 캔버스가 비었으면 null이다", () => {
     for (const [x, y] of [[400, 300], [0, 0], [800, 600], [0, 300], [400, 600]] as const) expect(guideRaysTowardCanvas(x, y, CANVAS, STEP)).toBeNull();
     for (const canvas of [{ width: 0, height: 600 }, { width: 800, height: 0 }, { width: -1, height: 600 }, { width: Number.NaN, height: 600 }]) expect(guideRaysTowardCanvas(-5, 5, canvas, STEP)).toBeNull();

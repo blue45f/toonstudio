@@ -13,6 +13,7 @@ import {
   createDefaultStudioDrawingAssistDocument,
   normalizeStudioDrawingAssistDocument,
   STUDIO_DRAWING_ASSIST_MAX_VANISHING_POINTS,
+  STUDIO_DRAWING_ASSIST_MAX_COORDINATE,
   type StudioDrawingAssistDocument,
 } from "../brush/studio-drawing-assist-document";
 import { vanishingPointToward } from "../ruler/studio-vanishing-direction";
@@ -35,6 +36,7 @@ export const CLIP_RULER_SKIP_REASON = {
   curve: "곡선을 따르는 특수 자는 가져오지 않아요.",
   distortion: "원근 자의 어안 왜곡은 빼고 곧은 선으로 가져와요.",
   crowded: "한 페이지에 둘 수 있는 자의 수를 넘어 가져오지 않아요.",
+  invalid: "자의 좌표나 각도가 안전한 편집 범위를 벗어나 가져오지 않아요.",
 } as const;
 
 interface Point {
@@ -102,7 +104,7 @@ export function convertClipRulers(
   document: Pick<ClipDocumentImportResult, "canvas" | "layers" | "rulers">,
   { canvasWidth, createId }: { readonly canvasWidth: number; readonly createId: () => string },
 ): StudioClipRulers {
-  const rulers = document.rulers ?? [];
+  const sourceRulers = document.rulers ?? [];
   const scale = Math.min(1, canvasWidth / Math.max(1, document.canvas.width));
   const viewport = { canvasWidth: document.canvas.width * scale, canvasHeight: document.canvas.height * scale };
   const center = { x: round(viewport.canvasWidth / 2), y: round(viewport.canvasHeight / 2) };
@@ -112,6 +114,24 @@ export function convertClipRulers(
 
   const skipped: StudioClipConvertSkipEntry[] = [];
   const skip = (ruler: ClipRuler, reason: string): void => { skipped.push({ layerName: rulerName(layerName(ruler)), kind: "자", reason }); };
+  const validPoint = (point: Point): boolean => {
+    const placed = place(point);
+    return [placed.x, placed.y].every((value) => Number.isFinite(value) && Math.abs(value) <= STUDIO_DRAWING_ASSIST_MAX_COORDINATE);
+  };
+  const rulers = sourceRulers.flatMap((ruler): ClipRuler[] => {
+    if (ruler.kind === "perspective") {
+      if (!Number.isFinite(ruler.eyeLevelAngle)) { skip(ruler, CLIP_RULER_SKIP_REASON.invalid); return []; }
+      const vanishingPoints = ruler.vanishingPoints.filter((point) => point.parallelAngle === null ? validPoint(point) : Number.isFinite(point.parallelAngle));
+      if (vanishingPoints.length !== ruler.vanishingPoints.length) skip(ruler, CLIP_RULER_SKIP_REASON.invalid);
+      return [{ ...ruler, vanishingPoints }];
+    }
+    const valid = ruler.kind === "parallel" ? Number.isFinite(ruler.angle)
+      : ruler.kind === "radial" ? validPoint(ruler)
+        : ruler.kind === "concentric" ? validPoint(ruler) && [ruler.radiusX, ruler.radiusY].every(Number.isFinite)
+          : true;
+    if (!valid) { skip(ruler, CLIP_RULER_SKIP_REASON.invalid); return []; }
+    return [ruler];
+  });
   const made: { readonly from: ClipRuler; readonly ruler: StudioAdvancedRuler }[] = [];
   const base = (from: ClipRuler, suffix: string) => ({
     id: createId(),

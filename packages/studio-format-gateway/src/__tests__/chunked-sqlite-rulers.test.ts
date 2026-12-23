@@ -190,6 +190,28 @@ describe("readClipRulers", () => {
     expect(full.codes).toEqual([]);
   });
 
+  it("공유 관리자와 소실점 목록의 반복 참조도 전체 읽기 한도를 넘지 않는다", async () => {
+    const chain = Array.from({ length: 100 }, (_, i) => ({ MainId: i + 1, NextIndex: i === 99 ? 0 : i + 2, Flag: 16, VanishPointX: i, VanishPointY: i }));
+    const spec = rulerDocument(Array.from({ length: 100 }, () => HOLDER), {
+      SpecialRulerManager: [manager({ FirstPerspective: 1 })],
+      RulerPerspective: [{ MainId: 1, Flag: 16, PerspectiveType: 3, FirstVanishIndex: 1 }],
+      RulerVanishPoint: chain,
+    });
+    const result = await importSpec(spec, { specialRulers: true });
+    const rulers = result.rulers ?? [];
+    expect(rulers.length + rulers.reduce((n, ruler) => n + (ruler.kind === "perspective" ? ruler.vanishingPoints.length : 0), 0)).toBeLessThanOrEqual(CLIP_RULER_MAX_ROWS);
+    expect(result.warnings).toEqual(expect.arrayContaining([expect.objectContaining({ code: "clip-ruler-traversal-exceeded" })]));
+    expect(result.layers).toHaveLength(100);
+    const budget = { remaining: 103 };
+    const first = await importSpec(spec, { specialRulers: true, rulerTraversalBudget: budget });
+    expect(first.rulers?.length).toBeLessThanOrEqual(2);
+    expect(budget.remaining).toBe(0);
+    const next = await importSpec(spec, { specialRulers: true, rulerTraversalBudget: budget });
+    expect(next.rulers).toEqual([]);
+    expect(next.layers).toHaveLength(100);
+    expect(next.warnings).toEqual(expect.arrayContaining([expect.objectContaining({ code: "clip-ruler-traversal-exceeded" })]));
+  });
+
   it("자의 열이 없는 옛 문서에는 자가 없다", async () => {
     const { afterBuild: _afterBuild, ...plain } = rulerDocument([HOLDER], {});
     const { rulers, warnings } = await importSpec(plain, { specialRulers: true });

@@ -55,6 +55,7 @@ export class StudioClipImportError extends Error {
 
 export interface StudioClipImportOptions {
   readonly canvasWidth: number;
+  readonly rulerTraversalBudget?: import("../../../../../../packages/studio-format-gateway/src/chunked-sqlite-rulers").ClipRulerTraversalBudget;
   /** 요소·그룹 id 생성기. */
   readonly createId: () => string;
   readonly maxEmbeddedBytes: number;
@@ -65,6 +66,7 @@ export interface StudioClipImportOptions {
     bytes: Uint8Array,
     options: {
       readonly limits?: Partial<ClipDocumentLimits>;
+      readonly rulerTraversalBudget?: StudioClipImportOptions["rulerTraversalBudget"];
       readonly signal?: AbortSignal;
       readonly pixelSink: (delivery: ClipPixelDelivery) => void | Promise<void>;
     },
@@ -209,7 +211,7 @@ function groupCodecNotices(document: ClipDocumentImportResult): readonly StudioC
   for (const [issues, isUnsupported] of [[document.warnings, false], [unsupported, true]] as const) {
     for (const { code, message } of issues) {
       const known = notices.get(code);
-      notices.set(code, known === undefined ? { code, message, count: 1, isUnsupported } : { ...known, count: known.count + 1 });
+      notices.set(code, known === undefined ? { code, message, count: 1, isUnsupported: isUnsupported || code.startsWith("clip-ruler-") } : { ...known, count: known.count + 1 });
     }
   }
   return [...notices.values()];
@@ -381,9 +383,11 @@ export async function importStudioClipBytes(
         vectorBrushPictures: true,
         vectorFillStyles: true,
         specialRulers: true,
+        rulerTraversalBudget: readOptions.rulerTraversalBudget,
       }));
     document = await readClipDocument(bytes, {
       limits: options.limits,
+      rulerTraversalBudget: options.rulerTraversalBudget,
       signal: options.signal,
       pixelSink,
     });

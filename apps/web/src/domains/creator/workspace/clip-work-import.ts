@@ -23,6 +23,7 @@ import {
   type StudioClipImportOptions,
   type StudioClipImportResult,
 } from "./clip-interchange";
+import { CLIP_WORK_RULER_MAX_TRAVERSALS } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-rulers";
 import { CLIP_RULER_NOTICE } from "./clip-ruler-convert";
 import { createClipSqliteOpener } from "./clip-sqlite-reader";
 import { CLIP_PAGE_EXTENSION, CLIP_WORK_EXTENSION, hasClipExtension } from "./clip-work-files";
@@ -314,6 +315,7 @@ async function chooseDensity(pages: readonly PlannedPage[], options: StudioClipW
 /** 작품 파일과 쪽 파일들을 쪽의 차례대로 편집 가능한 페이지로 바꾼다. */
 export async function importStudioClipWork(files: readonly File[], options: StudioClipWorkImportOptions): Promise<StudioClipWorkImportResult> {
   const { maxEmbeddedBytes, maxPages, onProgress } = options;
+  options = { ...options, rulerTraversalBudget: { remaining: CLIP_WORK_RULER_MAX_TRAVERSALS } };
   if (options.signal?.aborted) throw new StudioClipImportError(".clip 가져오기가 취소됐어요.", "cancelled");
   const plan = await planClipWork(files, options);
   const done = new Map<PlannedPage, StudioClipWorkPage | PageFailure>();
