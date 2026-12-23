@@ -80,7 +80,7 @@ export function BlendIsolationGroup({
       }
       node.getLayer()?.batchDraw();
       const isCached = node.isCached();
-      settling.remember();
+      settling.remember(isCached);
       diagnostics.finish(rect, isCached, failed);
       return isCached;
     };

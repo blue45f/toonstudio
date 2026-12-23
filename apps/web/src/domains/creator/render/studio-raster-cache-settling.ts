@@ -5,7 +5,7 @@ const SETTLE_TIMES = [120, 350, 700, 1200] as const;
 
 export interface StudioRasterCacheSettling {
   /** 캐시를 만든 직후에 부른다. */
-  readonly remember: () => void;
+  readonly remember: (isCached: boolean) => void;
   /** 정해진 때마다 `refresh`를 부른다. 돌려준 함수로 멈춘다. */
   readonly start: (refresh: () => void) => () => void;
 }
@@ -26,10 +26,10 @@ export function createStudioRasterCacheSettling(node: Konva.Group): StudioRaster
   let cached: readonly unknown[] | null = null;
   const isCurrent = () => {
     const now = picturesIn(node);
-    return node.isCached() && now !== null && cached !== null && now.length === cached.length && now.every((picture, index) => picture === cached?.[index]);
+    return now !== null && cached !== null && now.length === cached.length && now.every((picture, index) => picture === cached?.[index]);
   };
   return {
-    remember: () => { cached = picturesIn(node); },
+    remember: (isCached) => { cached = isCached ? picturesIn(node) : null; },
     start: (refresh) => {
       const timers = SETTLE_TIMES.map((ms) => globalThis.setTimeout(() => { if (!isCurrent()) refresh(); }, ms));
       return () => { timers.forEach((timer) => globalThis.clearTimeout(timer)); };
