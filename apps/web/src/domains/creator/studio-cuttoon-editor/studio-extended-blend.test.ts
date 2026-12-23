@@ -106,13 +106,15 @@ describe("blendExtended — 포토샵 레퍼런스 공식(불투명, opacity 1)"
     expect(blendOpaque("darker-color", [255, 0, 0], [0, 0, 255])).toEqual([0, 0, 255]);
     // top 이 더 밝으면 base 유지
     expect(blendOpaque("darker-color", [0, 0, 255], [0, 255, 0])).toEqual([0, 0, 255]);
-    // 동률이면 base 유지(결정적 타이브레이크)
-    expect(blendOpaque("darker-color", [80, 80, 80], [80, 80, 80])).toEqual([80, 80, 80]);
+    // 광도를 8비트로 반올림해 견준다: (5,204,93)은 132.09, (242,78,118)은 131.60이라 같은 132이고, 같으면 top 을 쓴다
+    expect(blendOpaque("darker-color", [242, 78, 118], [5, 204, 93])).toEqual([5, 204, 93]);
+    expect(blendOpaque("darker-color", [5, 204, 93], [242, 78, 118])).toEqual([242, 78, 118]);
   });
 
   it("밝은 색상: 광도 비교로 더 밝은 픽셀 통째 선택", () => {
     expect(blendOpaque("lighter-color", [255, 0, 0], [0, 0, 255])).toEqual([255, 0, 0]);
     expect(blendOpaque("lighter-color", [0, 0, 255], [0, 255, 0])).toEqual([0, 255, 0]);
+    expect(blendOpaque("lighter-color", [5, 204, 93], [242, 78, 118])).toEqual([242, 78, 118]);
   });
 
   it("빼기: cb − cs, 0 클램프", () => {
@@ -120,10 +122,11 @@ describe("blendExtended — 포토샵 레퍼런스 공식(불투명, opacity 1)"
     expect(blendOpaque("subtract", [30, 30, 30], [100, 100, 100])).toEqual([0, 0, 0]);
   });
 
-  it("나누기: cb/cs 클램프 — 0으로 나누면 255, 같은 색끼리도 255", () => {
+  it("나누기: cb/cs 클램프 — 0으로 나누면 255, 검은 바탕은 무엇으로 나눠도 0", () => {
     expect(blendOpaque("divide", [50, 50, 50], [200, 200, 200])).toEqual([64, 64, 64]);
     expect(blendOpaque("divide", [120, 120, 120], [0, 0, 0])).toEqual([255, 255, 255]);
-    expect(blendOpaque("divide", [0, 0, 0], [0, 0, 0])).toEqual([255, 255, 255]);
+    expect(blendOpaque("divide", [0, 0, 0], [0, 0, 0])).toEqual([0, 0, 0]);
+    expect(blendOpaque("divide", [0, 0, 0], [30, 30, 30])).toEqual([0, 0, 0]);
     expect(blendOpaque("divide", [128, 128, 128], [64, 64, 64])).toEqual([255, 255, 255]);
     expect(blendOpaque("divide", [77, 77, 77], [77, 77, 77])).toEqual([255, 255, 255]);
   });

@@ -731,20 +731,29 @@ export function StudioCanvasViewportDocumentLayer({
                   />
                 );
                 };
+                const page = { width: studioPageCanvasWidth(activePage), height: activePage.canvasH };
+                const pixelRatio = Math.max(1, effScale * (globalThis.devicePixelRatio || 1));
+                // 밑그림이나 고스트로만 비추는 요소. 하나씩 차례로 얹되 합성 모드는 문서와 같은 길로 그린다.
+                const renderBackdropEls = (els: readonly El[]) => renderStudioDocumentTree(
+                  els.map((element, index) => ({ kind: "content", id: element.id, element, index })),
+                  {
+                    renderElement: (el, idx, opts) => renderEl(el, idx, { ...opts, asMask: true }),
+                    isDrawn: () => true, elementRevision: (el) => el.id, contextRevision: "", underlay: null, pointsDraft: nodeEditDraft, page, pixelRatio,
+                  },
+                );
                 // 문서 마스터 밑그림 — 일반 요소 "아래"(배경 위)에 비상호작용(asMask)으로 합성(studio-master-page).
                 // 같은 콘텐츠 레이어라 페이지 지우개(destination-out)에는 함께 지워진다(배경 레이어와 달리 의도된 동일 레이어 합성).
                 const masterUnderlay =
                   !masterEditMode && !activePage.hideMaster && masterRenderEls.length > 0 ? (
                     <Group listening={false}>
-                      {masterRenderEls.map((mel, mIdx) => renderEl(mel, mIdx, { asMask: true }))}
+                      {renderBackdropEls(masterRenderEls)}
                     </Group>
                   ) : null;
                 // 마스터 편집 모드 — 현재 페이지의 일반 요소를 반투명 잠금 고스트로 위에 겹쳐 위치 참고용으로만 보여준다.
                 const pageGhost = masterEditMode ? (
                   <Group listening={false} opacity={MASTER_EDIT_GHOST_OPACITY}>
-                    {studioWorkAssetRenderProjection.elements
-                      .filter((pel) => !isEffectivelyHidden(pel, activePage.groups ?? []))
-                      .map((pel, pIdx) => renderEl(pel, pIdx, { asMask: true }))}
+                    {renderBackdropEls(studioWorkAssetRenderProjection.elements
+                      .filter((pel) => !isEffectivelyHidden(pel, activePage.groups ?? [])))}
                   </Group>
                 ) : null;
                 // 숨긴 레이어/그룹 + "나만 숨기기"는 렌더·내보내기에서 제외
@@ -799,8 +808,7 @@ export function StudioCanvasViewportDocumentLayer({
                 });
                 const mainEls = renderStudioDocumentTree(renderTree, {
                   renderElement: renderWithOwnMask, isDrawn: isDrawnHere, elementRevision, contextRevision, underlay: masterUnderlay, pointsDraft: nodeEditDraft,
-                  page: { width: studioPageCanvasWidth(activePage), height: activePage.canvasH },
-                  pixelRatio: Math.max(1, effScale * (globalThis.devicePixelRatio || 1)),
+                  page, pixelRatio,
                 });
                 return (
                   <>

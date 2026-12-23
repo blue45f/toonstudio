@@ -2,14 +2,16 @@
  * 페이지의 렌더 트리를 Konva 노드로 그린다.
  *
  * 트리는 무엇을 어떤 순서로 합칠지만 정한다(`buildStudioLiveAdjustmentRenderTree`). 요소 하나를 그리는 일은 문서 레이어가 맡고, 여기서는 합성 폴더, 클리핑
- * 묶음, 보정 레이어를 어떤 그룹으로 감쌀지 정한다.
+ * 묶음, 보정 레이어, 캔버스에 없는 합성 모드를 어떤 그룹으로 감쌀지 정한다.
  */
 import { Fragment, type ReactNode } from "react";
 
-import { foldStudioClipRuns, type StudioClipRunNode } from "../layer/studio-clip-runs";
+import { foldStudioClipRuns, type StudioClipRun, type StudioClipRunNode } from "../layer/studio-clip-runs";
 import { studioLiveAdjustmentRenderRevision, studioRenderTreeComposite, type StudioLiveAdjustmentRenderTree } from "../live/live-adjustment";
 import { ClipMaskGroup } from "../workspace/ClipMaskGroup";
+import { isStudioBlendPlaneMode } from "./studio-blend-planes";
 import { StudioAdjustmentElLazyBoundary } from "./StudioAdjustmentElLazyBoundary";
+import { StudioBlendPlaneGroup } from "./StudioBlendPlaneGroup";
 import { StudioClipRunGroup } from "./StudioClipRunGroup";
 import { StudioCompositeFolderGroup } from "./StudioCompositeFolderGroup";
 import { StudioLiveAdjustmentGroup } from "./StudioLiveAdjustmentGroup";
@@ -112,19 +114,30 @@ export function renderStudioDocumentTree(tree: readonly StudioLiveAdjustmentRend
     );
   };
 
-  /** 기준에 잇달아 클리핑된 것은 한 장으로 합쳐 기준의 합성 모드로 얹는다. 묶이지 않는 것만 하나씩 그린다. */
+  /** 캔버스에 없는 합성 모드로 얹는 것은 보통으로 그려서 바탕과 직접 섞는 그룹에 담는다. 나머지는 `draw`가 자기 모드로 얹는다. */
+  const layBlended = (id: string, composite: string, place: Place, draw: (place: Place) => ReactNode): ReactNode => {
+    if (place.neutral || !isStudioBlendPlaneMode(composite)) return draw(place);
+    return <StudioBlendPlaneGroup key={id} mode={composite}>{draw({ ...place, neutral: true, sized: true })}</StudioBlendPlaneGroup>;
+  };
+
+  /** 기준에 잇달아 클리핑된 것을 한 장으로 합쳐 기준의 합성 모드로 얹는다. */
+  const renderRun = (run: StudioClipRun, place: Place): ReactNode => {
+    const inside = { ...place, sized: true };
+    return (
+      <StudioClipRunGroup key={run.id} composite={place.neutral ? NORMAL : studioRenderTreeComposite(run.base)}
+        base={renderNode(run.base, { ...inside, neutral: true })}
+        isBlended={run.clipped.some((member) => studioRenderTreeComposite(member) !== NORMAL)}>
+        {run.clipped.map((member) =>
+          layBlended(member.id, studioRenderTreeComposite(member), { ...inside, neutral: false }, (at) => renderBare(member, at)))}
+      </StudioClipRunGroup>
+    );
+  };
+
+  /** 클리핑 묶음으로 접고, 묶이지 않는 것만 하나씩 그린다. */
   const renderNodes = (nodes: readonly StudioLiveAdjustmentRenderTree[], place: Place): ReactNode[] =>
-    foldStudioClipRuns(nodes, host.isDrawn).map((node) => {
-      if (node.kind !== "clip-run") return renderNode(node, place);
-      const inside = { ...place, sized: true };
-      return (
-        <StudioClipRunGroup key={node.id} composite={place.neutral ? NORMAL : studioRenderTreeComposite(node.base)}
-          base={renderNode(node.base, { ...inside, neutral: true })}
-          isBlended={node.clipped.some((member) => studioRenderTreeComposite(member) !== NORMAL)}>
-          {node.clipped.map((member) => renderBare(member, { ...inside, neutral: false }))}
-        </StudioClipRunGroup>
-      );
-    });
+    foldStudioClipRuns(nodes, host.isDrawn).map((node) => (node.kind === "clip-run"
+      ? layBlended(node.id, studioRenderTreeComposite(node.base), place, (at) => renderRun(node, at))
+      : layBlended(node.id, studioRenderTreeComposite(node), place, (at) => renderNode(node, at))));
 
   return renderNodes(tree, { neutral: false, maskPrefix: "", sized: false });
 }

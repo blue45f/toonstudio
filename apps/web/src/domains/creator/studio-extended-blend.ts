@@ -3,8 +3,9 @@
  *
  * Konva/Canvas 의 globalCompositeOperation 16종에는 없는 포토샵·CSP 전용 블렌드 모드
  * (선형 닷지/선형 번/비비드·선형·핀 라이트/하드 믹스/어두운·밝은 색상/빼기/나누기)를
- * 라이브 합성 대신 "아래 레이어와 병합" 베이크로 제공한다 — Canvas 2D 는 backdrop 픽셀
- * 접근이 없어 이 모드들을 실시간으로 그릴 수 없기 때문(설계상 한계, 우회 불가).
+ * "아래 레이어와 병합" 베이크로 제공한다. 마커를 뺀 나머지는 레이어의 합성 모드로도 쓸 수 있고
+ * 화면은 `canvas/studio-blend-planes.ts` 가 같은 식으로 그린다. 병합한 그림이 화면과 같아야
+ * 하므로 식이나 끝값을 바꿀 때는 두 곳을 함께 바꾼다.
  *
  * 수식 규약:
  *   - 채널 블렌드 B(Cb, Cs) 는 포토샵/PDF 사양의 단위(0..1) 도메인 공식 그대로.
@@ -14,7 +15,8 @@
  *       αo = αs + αb·(1−αs),  출력색 = co/αo (unpremultiply)
  *     opacity 인자는 αs 에 곱해지는 상수(포토샵 레이어 불투명도와 동일 의미).
  *   - 어두운/밝은 색상은 비분리(non-separable) — 픽셀 전체를 광도
- *     Lum(C)=0.3R+0.59G+0.11B 비교로 통째로 고른다(사양의 Lum 정의).
+ *     Lum(C)=0.3R+0.59G+0.11B 비교로 통째로 고른다(사양의 Lum 정의). CSP 처럼 광도를 8비트로
+ *     반올림해 견주고, 같으면 위 레이어의 색을 쓴다.
  *   - 반올림은 Math.round(사람이 계산한 기대값과 일치하도록 — Uint8ClampedArray 의
  *     round-half-to-even 대신 통상 반올림을 명시적으로 쓴다).
  *
@@ -165,7 +167,8 @@ function blendChannelUnit(
     case "subtract":
       return Math.max(0, cb - cs);
     case "divide":
-      // 0으로 나누기 → 흰색(포토샵 관례; 같은 색끼리 나눠도 흰색).
+      // 검은 바탕은 무엇으로 나눠도 검은색이고, 그 밖의 바탕을 0으로 나누면 흰색이다(CSP 와 Canvas 색상 닷지의 끝값).
+      if (cb <= 0) return 0;
       if (cs <= 0) return 1;
       return Math.min(1, cb / cs);
     case "marker":
@@ -173,9 +176,9 @@ function blendChannelUnit(
   }
 }
 
-/** 비분리 모드용 광도 — CSS Compositing Level 1 의 Lum(C) = 0.3R + 0.59G + 0.11B. */
-function lumUnit(r: number, g: number, b: number): number {
-  return 0.3 * r + 0.59 * g + 0.11 * b;
+/** 비분리 모드용 광도(0~255 정수) — CSS Compositing Level 1 의 Lum(C) = 0.3R + 0.59G + 0.11B. */
+function lumByte(r: number, g: number, b: number): number {
+  return Math.round((0.3 * r + 0.59 * g + 0.11 * b) * 255);
 }
 
 function assertBufferShape(image: StudioImageDataLike, label: string): void {
@@ -258,11 +261,10 @@ export function blendExtended(
       blendG = blendChannelUnit(separableMode, cbG, csG);
       blendB = blendChannelUnit(separableMode, cbB, csB);
     } else {
-      const lumTop = lumUnit(csR, csG, csB);
-      const lumBase = lumUnit(cbR, cbG, cbB);
+      const lumTop = lumByte(csR, csG, csB);
+      const lumBase = lumByte(cbR, cbG, cbB);
       const pickTop =
-        mode === "darker-color" ? lumTop < lumBase : lumTop > lumBase;
-      // 동률이면 base 유지(결정적 타이브레이크).
+        mode === "darker-color" ? lumTop <= lumBase : lumTop >= lumBase;
       blendR = pickTop ? csR : cbR;
       blendG = pickTop ? csG : cbG;
       blendB = pickTop ? csB : cbB;

@@ -27,7 +27,7 @@ const WHITE: Rgb = [255, 255, 255];
 const CLEAR: Layer = { color: [0, 0, 0], alpha: 0 };
 const css = ([red, green, blue]: Rgb) => `rgb(${red},${green},${blue})`;
 
-/** W3C 합성 명세의 채널별 식. `backdrop`과 `source`는 0~1이다. */
+/** W3C 합성 명세와, 캔버스에 없는 모드의 채널별 식. `backdrop`과 `source`는 0~1이다. */
 const BLEND: Readonly<Record<string, (backdrop: number, source: number) => number>> = {
   "source-over": (_backdrop, source) => source,
   multiply: (backdrop, source) => backdrop * source,
@@ -35,6 +35,9 @@ const BLEND: Readonly<Record<string, (backdrop: number, source: number) => numbe
   overlay: (backdrop, source) => (backdrop <= 0.5 ? 2 * backdrop * source : 1 - 2 * (1 - backdrop) * (1 - source)),
   "color-dodge": (backdrop, source) => (backdrop === 0 ? 0 : source >= 1 ? 1 : Math.min(1, backdrop / (1 - source))),
   difference: (backdrop, source) => Math.abs(backdrop - source),
+  "linear-dodge": (backdrop, source) => Math.min(1, backdrop + source),
+  "linear-burn": (backdrop, source) => Math.max(0, backdrop + source - 1),
+  subtract: (backdrop, source) => Math.max(0, backdrop - source),
 };
 const channels = (value: (channel: number) => number): Rgb => [value(0), value(1), value(2)];
 
@@ -110,8 +113,10 @@ describe("클리핑 묶음", () => {
     { name: "컬러 닷지", clipped: [{ color: GRAY, alpha: 0.4, mode: "color-dodge" }] },
     { name: "차이", clipped: [{ color: BLUE, alpha: 0.9, mode: "difference" }] },
     { name: "더하기", clipped: [{ color: GRAY, alpha: 0.5, mode: "lighter" }] },
+    { name: "선형 번 위에 일반", clipped: [{ color: GRAY, alpha: 0.7, mode: "linear-burn" }, { color: BLUE, alpha: 0.4 }] },
+    { name: "일반 위에 빼기", clipped: [{ color: BLUE, alpha: 0.6 }, { color: GRAY, alpha: 0.8, mode: "subtract" }] },
   ])("$name 묶음은 기준의 색만 바꾸고 기준의 투명도와 합성 모드로 얹힌다", ({ clipped }) => {
-    for (const base of [{ color: RED, alpha: 1 }, { color: RED, alpha: 0.5 }, { color: RED, alpha: 0.2 }, { color: RED, alpha: 0.7, mode: "multiply" }]) {
+    for (const base of [{ color: RED, alpha: 1 }, { color: RED, alpha: 0.5 }, { color: RED, alpha: 0.2 }, { color: RED, alpha: 0.7, mode: "multiply" }, { color: RED, alpha: 0.7, mode: "subtract" }]) {
       const page = drawPage([image("base", base, 2, 5), ...clipped.map((layer, index) => clippedImage(`clip-${index}`, layer, 4, 5))]);
       near(page.pixel(5, 2), onPage(clipOnto(base, ...clipped)));
       near(page.pixel(3, 2), onPage(base));
@@ -244,6 +249,62 @@ describe("합성 폴더", () => {
     const page = drawPage([image("base", base!, 2, 5), erasing(3), image("lower", lower!, 4, 6, inSheet), image("upper", upper!, 4, 6, inSheet)], groups);
     near(page.pixel(5, 2), onPage(base!, { ...stack(lower!, upper!), mode: "multiply" }));
     near(page.pixel(8, 2), PAGE);
+  });
+});
+
+describe("캔버스에 없는 합성 모드", () => {
+  const inSheet = { groupId: "내용" };
+  const [below, burn]: readonly Layer[] = [{ color: GRAY, alpha: 0.6 }, { color: RED, alpha: 0.7, mode: "linear-burn" }];
+
+  it("요소는 바탕에 그린 것과 섞이고, 바탕이 빈 곳에서는 제 색 그대로다", () => {
+    const page = drawPage([image("below", below!, 1, 10), image("burn", burn!, 5, 12)]);
+    near(page.pixel(3, 2), onPage(below!));
+    near(page.pixel(8, 2), onPage(below!, burn!));
+    // 시험의 종이는 같은 장에 있어 종이와도 섞인다.
+    near(page.pixel(14, 2), onPage(burn!));
+    near(page.pixel(19, 2), PAGE);
+    near(page.exportedPixel(8, 2, 2), onPage(below!, burn!));
+  });
+
+  it("모드를 바꾸면 다시 섞는다", () => {
+    const page = drawPage([image("below", below!, 1, 10), image("burn", burn!, 5, 12)]);
+    for (const mode of ["linear-dodge", "multiply", "subtract", "source-over"]) {
+      page.show([image("below", below!, 1, 10), image("burn", { ...burn!, mode }, 5, 12)]);
+      near(page.pixel(8, 2), onPage(below!, { ...burn!, mode }));
+    }
+  });
+
+  it("합성 폴더는 합친 한 장을 섞고, 폴더 안의 요소는 폴더 안의 것과만 섞인다", () => {
+    const [paint, light]: readonly Layer[] = [{ color: BLUE, alpha: 0.8 }, { color: GRAY, alpha: 0.5, mode: "linear-dodge" }];
+    const elements = [image("below", below!, 1, 20), image("paint", paint!, 3, 8, inSheet), image("light", light!, 6, 10, inSheet)];
+    const page = drawPage(elements, [sheet("내용", { id: "sheet", blendMode: "linear-burn", opacity: 0.7 })]);
+    const laid = (content: Layer) => onPage(below!, { ...content, alpha: content.alpha * 0.7, mode: "linear-burn" });
+    near(page.pixel(2, 2), onPage(below!));
+    near(page.pixel(4, 2), laid(paint!));
+    near(page.pixel(8, 2), laid(stack(paint!, light!)), 3);
+    near(page.pixel(13, 2), laid({ ...light!, mode: "source-over" }));
+  });
+
+  it("묶음에 들지 못해 따로 자르는 것도 섞는다", () => {
+    const base: Layer = { color: RED, alpha: 1 };
+    const page = drawPage([image("base", base, 2, 6), erasing(3), clippedImage("late", { color: GRAY, alpha: 0.8, mode: "subtract" }, 4, 9)]);
+    near(page.pixel(6, 2), onPage(base, { color: GRAY, alpha: 0.8, mode: "subtract" }));
+    near(page.pixel(10, 2), PAGE);
+  });
+
+  it("보정을 클리핑한 요소는 보정한 뒤에 섞는다", () => {
+    const tone = { id: "tone", type: "adjustment", adjustment: "invert", parameters: {}, clipToBelow: true } as unknown as El;
+    const page = drawPage([image("below", below!, 1, 20), image("burn", burn!, 4, 6), tone]);
+    near(page.pixel(2, 2), onPage(below!));
+    near(page.pixel(6, 2), onPage(below!, { ...burn!, color: channels((channel) => 255 - burn!.color[channel]!) }));
+  });
+
+  it("자르는 모양으로 쓰는 사본은 섞지 않는다", () => {
+    const [burning, late]: readonly Layer[] = [{ color: RED, alpha: 0.7, mode: "linear-burn" }, { color: BLUE, alpha: 1 }];
+    const page = drawPage([image("burning", burning!, 2, 6), erasing(3), clippedImage("late", late!, 4, 9)]);
+    // 사본까지 바탕과 섞었다면 자르는 모양에 바탕의 색이 남는다.
+    near(page.pixel(6, 2), onPage(burning!, { ...late!, alpha: 0.7 }));
+    near(page.pixel(10, 2), PAGE);
   });
 });
 
@@ -413,6 +474,13 @@ describe("크기를 모르는 획", () => {
     const page = drawStrokes(AT_LEFT, [], ["base", [550, 10]]);
     expect(page.pixel(550, 10)).toEqual([...RED, 255]);
     expect(page.pixel(10, 10)).toEqual([...PAGE, 255]);
+  });
+
+  it("캔버스에 없는 합성 모드로 얹는 획도 칠한 자리를 모두 담는다", () => {
+    const page = drawStrokes([draw("base", [300, 10]), draw("clip", [10, 10, 300, 10], { blendMode: "linear-dodge" })]);
+    near(page.pixel(300, 10), onPage({ color: RED, alpha: 1 }, { color: BLUE, alpha: 1, mode: "linear-dodge" }));
+    near(page.pixel(10, 10), onPage({ color: BLUE, alpha: 1, mode: "linear-dodge" }));
+    near(page.pixel(100, 10), PAGE);
   });
 
   it("합성 폴더도 획이 칠한 자리와 고치는 점까지 담는다", () => {
