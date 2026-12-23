@@ -647,6 +647,7 @@ export function streamStudioDryMediaVariationDabsV1<TStop extends string>(
         scratch.flipY = dab.flipY;
         scratch.subColorMix = dab.subColorMix;
         scratch.strokeColorShift = dab.strokeColorShift;
+        scratch.textureDepthScale = dab.textureDepthScale;
       }
 
       for (let laneIndex = 0; laneIndex < laneCount; laneIndex += 1) {

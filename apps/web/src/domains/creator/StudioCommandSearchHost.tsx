@@ -34,6 +34,8 @@ import type {
   StudioCommandSearchCloseReason,
   StudioCommandSearchDialogProps,
 } from "./StudioCommandSearchDialog";
+import type { StudioInspectorFocusTarget } from "./studio-inspector-focus";
+import type { StudioInspectorRoute } from "./studio-inspector-layout";
 import type { StudioExpandedEcosystemCommand } from "./shortcuts/studio-expanded-ecosystem-commands";
 import type { StudioEcosystemLoadedModule } from "./studio-cuttoon-editor/studio-ecosystem-lazy-registry";
 import type { ReactNode } from "react";
@@ -93,6 +95,15 @@ function isEditingTarget(target: EventTarget | null): boolean {
   const tag = target.tagName;
   return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
 }
+
+/** 전역 명령 검색에서 고르면 키를 흉내 내거나 다른 명령을 부르지 않고 바로 열 인스펙터 자리(탭과 펼칠 칸). */
+const PLACE_BY_PALETTE_TOOL: Readonly<Record<string, readonly [StudioInspectorRoute, StudioInspectorFocusTarget?]>> = {
+  "tool-layers": [{ primary: "layers" }],
+  "tool-alpha-lock": [{ primary: "layers" }],
+  "tool-work-panel": [{ primary: "properties" }],
+  "tool-puppet-warp": [{ primary: "properties", image: "transform" }],
+  "tool-streamline": [{ primary: "properties" }, "tool.line-correction"],
+};
 
 /**
  * 지금 검색창을 띄운 호스트(useId). 간단 화면에서는 대기 호스트와 인스펙터 호스트가 함께 붙을 수 있으므로,
@@ -219,14 +230,14 @@ export function StudioCommandSearchHost({
   });
   const inspectPaletteCommand = useEffectEvent(
     (request: { readonly commandId: string; readonly toolId?: string }) => {
+      if (PLACE_BY_PALETTE_TOOL[request.toolId ?? ""] && dialogProps.onNavigateInspector) {
+        return { status: "executable" as const };
+      }
       const bindings = getStudioCommandExecutionBindings();
       const binding = bindings.get(request.commandId);
       if (binding) {
         if (!binding.disabled) {
           return { status: "executable" as const, label: binding.label };
-        }
-        if (request.toolId === "tool-alpha-lock" && dialogProps.onNavigateInspector) {
-          return { status: "executable" as const, label: bt("레이어 패널 (알파 잠금)", "Layers panel (alpha lock)") };
         }
         return {
           status: "disabled" as const,
@@ -242,14 +253,16 @@ export function StudioCommandSearchHost({
           return { status: "executable" as const, label: fallbackWarp.label };
         }
       }
-      if (request.commandId === "layer.mask" && dialogProps.onNavigateInspector) {
-        return { status: "executable" as const, label: bt("레이어 패널 (알파 잠금)", "Layers panel (alpha lock)") };
-      }
       return { status: "unbound" as const };
     },
   );
   const executePaletteCommand = useEffectEvent(
     (request: { readonly commandId: string; readonly toolId?: string }) => {
+      const place = PLACE_BY_PALETTE_TOOL[request.toolId ?? ""];
+      if (place && dialogProps.onNavigateInspector) {
+        dialogProps.onNavigateInspector(...place);
+        return true;
+      }
       const bindings = getStudioCommandExecutionBindings();
       const binding = bindings.get(request.commandId);
       if (binding && !binding.disabled) {
@@ -267,13 +280,6 @@ export function StudioCommandSearchHost({
           fallbackWarp.execute();
           return true;
         }
-      }
-      if (
-        (request.commandId === "layer.mask" || request.toolId === "tool-alpha-lock")
-        && dialogProps.onNavigateInspector
-      ) {
-        dialogProps.onNavigateInspector({ primary: "layers" });
-        return true;
       }
       return false;
     },

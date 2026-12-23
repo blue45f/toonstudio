@@ -79,6 +79,7 @@ function fixture({ preserve = false, locked = [], pinned = false }: {
     jointIkTransactionRef: { current: null }, setPersistentIkReconciling: vi.fn(),
     setCustomBones: vi.fn(), setFingerEdits: vi.fn(), setPoseTranslations: vi.fn(), setCustomYOffset: vi.fn(),
     setActivePoseId: vi.fn(), setActiveExpressionId: vi.fn(), setExpressionWeights: vi.fn(), notify: vi.fn(),
+    setJointHandleStatus: vi.fn(),
   });
   const hook = renderHook(() => useStudioVrmPoserPoseLibrary(h));
   return { before, clipboard, h, history, hook, vrm };

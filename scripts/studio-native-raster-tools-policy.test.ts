@@ -622,8 +622,8 @@ describe("Studio native-raster browser gate policy", () => {
     expect(durableAutosaveSource).toContain("namespace?.createStudioAutosaveOpfsSession");
     expect(durableAutosaveSource).toContain("{ readOnly }");
     expect(durableAutosaveSource).toContain("readLatest");
-    expect(durableAutosaveSource).toContain("studio-autosave-opfs-session-");
-    expect(durableAutosaveSource).toContain("studio-autosave-opfs-session\\.ts");
+    expect(durableAutosaveSource).toContain("(?:studio-)?autosave-opfs-session-");
+    expect(durableAutosaveSource).toContain("(?:studio-autosave-opfs-session|storage\\/autosave-opfs-session)\\.ts");
     expect(durableAutosaveSource).toContain('url.includes("/@vite/client")');
     expect(durableAutosaveSource).toContain("readDurableStudioAutosaveError");
     const entrySource = readFileSync(new URL("./lib/studio-verifier-entry-points.ts", import.meta.url), "utf8");

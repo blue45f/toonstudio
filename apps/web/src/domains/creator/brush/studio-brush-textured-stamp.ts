@@ -75,6 +75,8 @@ interface StudioBrushTextureTintScratchEntry {
   readonly surface: StudioBrushTextureStampSurface;
   readonly context: StudioBrushTextureStampSurfaceContext;
   readonly bytes: number;
+  /** Pixels a deferred map is written into; kept so a stroke never allocates them per dab. */
+  pixels?: ImageData;
   lastUsed: number;
 }
 
@@ -127,7 +129,8 @@ function canonicalHexColor(value: string): string | null {
   return `#${expanded}`;
 }
 
-function parseHexColor(
+/** Exact-colour stamps take hex only; anything else has no pixels. */
+export function parseStudioBrushTextureStampColor(
   value: string,
 ): readonly [red: number, green: number, blue: number, alpha: number] | null {
   const canonical = canonicalHexColor(value);
@@ -149,8 +152,7 @@ export function studioBrushTextureAlphaMapIsValid(
   return Number.isSafeInteger(map.size)
     && map.size > 0
     && map.size <= STUDIO_BRUSH_TIP_ALPHA_MAP_SIZE_RANGE.max
-    && map.alphas instanceof Float32Array
-    && map.alphas.length === map.size * map.size;
+    && (map.deferred === true || (map.alphas instanceof Float32Array && map.alphas.length === map.size * map.size));
 }
 
 /**
@@ -160,18 +162,29 @@ export function studioBrushTextureAlphaMapIsValid(
 export function rasterizeStudioBrushTextureMaskRgba(
   map: StudioBrushTipAlphaMap,
 ): Uint8ClampedArray | null {
-  if (!studioBrushTextureAlphaMapIsValid(map)) return null;
-  const pixels = new Uint8ClampedArray(map.size * map.size * 4);
-  for (let index = 0; index < map.alphas.length; index += 1) {
-    const alpha = map.alphas[index]!;
-    if (!Number.isFinite(alpha)) return null;
-    const offset = index * 4;
-    pixels[offset] = 255;
-    pixels[offset + 1] = 255;
-    pixels[offset + 2] = 255;
-    pixels[offset + 3] = clampByte(Math.min(1, Math.max(0, alpha)) * 255);
+  return rasterizeStudioBrushTextureStampRgba(map, "#ffffff");
+}
+
+/** Reads the map once and overwrites every texel of `pixels` with the exact colour. */
+function writeStampRgba(
+  map: StudioBrushTipAlphaMap,
+  color: string,
+  pixels: Uint8ClampedArray,
+): boolean {
+  const rgba = parseStudioBrushTextureStampColor(color);
+  const { alphas } = map;
+  if (!rgba || !(alphas instanceof Float32Array) || alphas.length * 4 !== pixels.length) return false;
+  const [red, green, blue, sourceAlpha] = rgba;
+  for (let index = 0, offset = 0; index < alphas.length; index += 1, offset += 4) {
+    const alpha = alphas[index]!;
+    if (!Number.isFinite(alpha)) return false;
+    const coverage = clampByte(Math.min(1, Math.max(0, alpha)) * 255);
+    pixels[offset] = red;
+    pixels[offset + 1] = green;
+    pixels[offset + 2] = blue;
+    pixels[offset + 3] = clampByte(coverage * sourceAlpha / 255);
   }
-  return pixels;
+  return true;
 }
 
 /**
@@ -182,18 +195,9 @@ export function rasterizeStudioBrushTextureStampRgba(
   map: StudioBrushTipAlphaMap,
   color: string,
 ): Uint8ClampedArray | null {
-  const mask = rasterizeStudioBrushTextureMaskRgba(map);
-  const rgba = parseHexColor(color);
-  if (!mask || !rgba) return null;
-  const [red, green, blue, sourceAlpha] = rgba;
-  const pixels = new Uint8ClampedArray(mask.length);
-  for (let offset = 0; offset < pixels.length; offset += 4) {
-    pixels[offset] = red;
-    pixels[offset + 1] = green;
-    pixels[offset + 2] = blue;
-    pixels[offset + 3] = clampByte(mask[offset + 3]! * sourceAlpha / 255);
-  }
-  return pixels;
+  if (!studioBrushTextureAlphaMapIsValid(map)) return null;
+  const pixels = new Uint8ClampedArray(map.size * map.size * 4);
+  return writeStampRgba(map, color, pixels) ? pixels : null;
 }
 
 function textureMaskCacheKey(map: StudioBrushTipAlphaMap): string | null {
@@ -544,6 +548,28 @@ function promoteTextureTintSurface(
 }
 
 /**
+ * Deferred maps differ from dab to dab, so caching a mask and a tint for each would only allocate
+ * and evict. The exact-colour pixels go straight into the shared scratch of that size instead.
+ */
+function paintDeferredStamp(
+  map: StudioBrushTipAlphaMap,
+  color: string,
+  factory: StudioBrushTextureStampSurfaceFactory,
+): StudioBrushTextureStampSurface | null {
+  const scratch = acquireTextureTintScratch(map.size, factory);
+  if (!scratch) return null;
+  try {
+    scratch.pixels ??= scratch.context.createImageData(map.size, map.size);
+    if (!writeStampRgba(map, color, scratch.pixels.data)) return null;
+    scratch.context.putImageData(scratch.pixels, 0, 0);
+    return scratch.surface;
+  } catch {
+    releaseTextureTintScratchEntry(scratch);
+    return null;
+  }
+}
+
+/**
  * Returns an exact-colour full-tip surface. Repeated colours are immutable cached surfaces;
  * first-seen/high-cardinality colours share one mutable scratch and must be drawn synchronously.
  * The factory is part of cache identity because OffscreenCanvas, DOM canvas and host test surfaces
@@ -557,6 +583,7 @@ export function acquireStudioBrushTextureStampSurface(
   if (!studioBrushTextureAlphaMapIsValid(map)) return null;
   const resolvedColor = canonicalHexColor(color);
   if (!resolvedColor) return null;
+  if (map.deferred) return paintDeferredStamp(map, resolvedColor, factory);
   const maskCacheKey = textureMaskCacheKey(map);
   const tintCacheKey = maskCacheKey === null
     ? null

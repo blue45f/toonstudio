@@ -26,6 +26,7 @@ import type { PageState } from "../project/page-state";
 import type { CvdMode } from "../color/StudioColorBlindPreview";
 import type { StudioZoomGestureState } from "./studio-zoom-gesture-engine";
 import type { Dispatch, MutableRefObject, RefObject, SetStateAction } from "react";
+import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
 
 /** 맞춤 줌 트윈(포인터로 시작했을 때만). 키보드·모션 감소·차분히는 즉시 정착한다. */
 export const STUDIO_FIT_TWEEN_MS = 180;
@@ -282,7 +283,9 @@ export function useStudioPageViewControls({
     if (viewTransformSuppressed) return;
     setCanvasFlipH((current) => {
       const next = !current;
-      announceDrawingShortcut(next ? "캔버스 좌우 반전" : "캔버스 반전 해제");
+      announceDrawingShortcut(next
+        ? translateBilingualPair("studio.shortcutNotice", "캔버스 좌우 반전", "View flipped")
+        : translateBilingualPair("studio.shortcutNotice", "캔버스 반전 해제", "View flip off"));
       return next;
     });
   }

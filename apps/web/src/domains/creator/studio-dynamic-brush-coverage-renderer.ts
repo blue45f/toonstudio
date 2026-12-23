@@ -27,7 +27,10 @@ import {
   evaluateStudioBrushFootprintGrainKernel,
   evaluateStudioBrushPointGrainAtAnchor,
   resolveStudioBrushGrainKernelDabAnchorInto,
+  retargetStudioBrushFootprintGrainKernel,
 } from "./brush/studio-brush-footprint-grain-kernel";
+import { resolveStudioBrushGrainTileTexels } from "./brush/studio-brush-grain-tile";
+import { deferStudioBrushGrainTileAlphaMap } from "./brush/studio-brush-grain-tile-composition";
 import {
   resolveNormalizedStudioBrushDabColor,
   studioBrushNormalizedColorDynamicsIsActive,
@@ -56,6 +59,7 @@ import {
   studioBrushTextureAlphaMapIsValid,
   type StudioBrushTextureStampSurfaceFactory,
 } from "./brush/studio-brush-textured-stamp";
+import { createStudioBrushDabGrainResolver } from "./brush/studio-brush-texture-pen-depth";
 import {
   composeNormalizedStudioBrushTipLayerDab,
   composeStudioBrushDualTipAlphaMap,
@@ -1092,6 +1096,10 @@ export function planStudioDynamicBrushCoverageMarks(
     // different pixels in different realms.
     return { ok: false, reason: "r8-grain-unavailable" };
   }
+  // A texture the stroke carries itself needs no registered bytes and composes each dab when drawn.
+  const grainTile = dynamics.grain.amount > 0 && dynamics.grain.tile
+    ? resolveStudioBrushGrainTileTexels(dynamics.grain.tile)
+    : null;
   const coverageBudgetContract =
     resolveStudioDynamicBrushCoverageBudgetContract(
       input.materialIdentity,
@@ -1105,11 +1113,13 @@ export function planStudioDynamicBrushCoverageMarks(
   // by their carrier; keep byte-authoritative R8 paper on its existing explicit material path.
   const competitorDirectFootprint = competitorSpecialtyRibbonAuthority
     && r8GrainSampler === null
+    && grainTile === null
     && (input.materialIdentity?.brushCatalogId ?? input.materialIdentity?.brushId) === "paint-tube";
   const professionalShelfRibbonAuthority =
     coverageBudgetContract.specialistCarrier === "professional-shelf-ribbon";
   const dryMediaUnionRibbonAuthority =
     r8GrainSampler === null
+    && grainTile === null
     && studioDryMediaUnionRibbonCarrierOwnsMaterial(
       input.materialIdentity,
       dynamics,
@@ -1122,7 +1132,8 @@ export function planStudioDynamicBrushCoverageMarks(
    * film); every unmarked persisted stroke — causal or legacy — replays through the union
    * authority above byte-identically. Asset-backed R8 paper keeps its byte-authoritative composed
    * maps, so the kernel tip only engages when no R8 grain sampler is active — mirroring the union
-   * authority gate above.
+   * authority gate above. A carried texture tile is newer than the pin: it textures the kernel tip,
+   * so picking a texture never swaps the brush's own tip.
    */
   const dryMediaKernelTipMaterial = r8GrainSampler === null
     ? studioDryMediaKernelDabPathOwnsMaterial(
@@ -1232,6 +1243,7 @@ export function planStudioDynamicBrushCoverageMarks(
       : null;
   const tipUsesAnalyticFalloff = tipDefinitions.map((tip, tipIndex) => (
     r8GrainSampler === null
+    && grainTile === null
     && studioBrushTipUsesAnalyticSoftFalloff(
         tip,
         tipIndex === 0,
@@ -1391,6 +1403,9 @@ export function planStudioDynamicBrushCoverageMarks(
   };
   const colorDynamicsActive = studioBrushNormalizedColorDynamicsIsActive(dynamics.colorDynamics);
   const footprintProceduralGrainActive = dynamics.grain.amount > 0 || dynamics.grain.texture !== undefined;
+  // Pen-driven texture depth: each dab picks its grain here, before any of its marks sample paper.
+  const grainForDab = createStudioBrushDabGrainResolver(dynamics.grain, dynamicSeed);
+  let dabGrain = dynamics.grain;
   const physicalMediaActive = isPhysicalMediaBridgePin(input.physicalMediaProgram);
   const strokeColorValid = typeof stroke === "string" && stroke.length > 0;
   const hasTipLayers =
@@ -1544,16 +1559,19 @@ export function planStudioDynamicBrushCoverageMarks(
       const tipAlphaMap = composedDab.flipX || composedDab.flipY
         ? flipStudioBrushTipAlphaMap(baseTipMap, composedDab)
         : baseTipMap;
-      if (r8GrainSampler) {
+      if (r8GrainSampler || grainTile) {
         if (!tipAlphaMap) return "invalid-mark";
         const radiusX = Math.max(0.25, composedDab.size / 2);
         const radiusY = radiusX * composedDab.roundness;
         const angleRadians = composedDab.angle * Math.PI / 180;
-        const composedAlphaMap = composeStudioBrushR8TipPaperAlphaMap({
-          tip: tipAlphaMap, sampler: r8GrainSampler, grain: dynamics.grain,
+        const texturedDab = {
+          tip: tipAlphaMap, grain: dabGrain,
           centerX: composedDab.x, centerY: composedDab.y, radiusX, radiusY, angleRadians,
           strokeOriginX, strokeOriginY, strokeSeed: dynamicSeed, erasing: input.erasing === true,
-        });
+        };
+        const composedAlphaMap = r8GrainSampler
+          ? composeStudioBrushR8TipPaperAlphaMap({ ...texturedDab, sampler: r8GrainSampler })
+          : deferStudioBrushGrainTileAlphaMap({ ...texturedDab, tile: grainTile! });
         if (!composedAlphaMap) return "invalid-mark";
         const mark: StudioDynamicBrushCoverageMark = {
           x: composedDab.x, y: composedDab.y, radiusX, radiusY, angleRadians,
@@ -1709,10 +1727,15 @@ export function planStudioDynamicBrushCoverageMarks(
       : null;
     let firstProcessedDab: StudioDynamicBrushDab | undefined = firstDab;
     let recordedFirstProcessedDab = !streamDryMediaInPlace;
+    const selectGrainOf = (dab: StudioDynamicBrushDab): void => {
+      dabGrain = grainForDab(dab);
+      if (footprintGrainKernel) retargetStudioBrushFootprintGrainKernel(footprintGrainKernel, dabGrain);
+    };
 
     const processVariationDab = (
       dab: StudioDynamicBrushDab,
     ): "ok" | "invalid-mark" | "mark-budget" => {
+      selectGrainOf(dab);
       if (!recordedFirstProcessedDab) {
         recordedFirstProcessedDab = true;
         firstProcessedDab = dab === dryMediaStreamScratch ? { ...dab } : dab;
@@ -1829,6 +1852,7 @@ export function planStudioDynamicBrushCoverageMarks(
       firstProcessedDab,
     );
     if (originAnchor) {
+      selectGrainOf(originAnchor);
       paperCompositionDabIndex = originAnchor.index;
       const anchorColor = resolveNormalizedStudioBrushDabColor(
         stroke, originAnchor.index, dynamicSeed, dynamics.colorDynamics, originAnchor,

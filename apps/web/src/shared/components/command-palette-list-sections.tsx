@@ -3,7 +3,7 @@ import { Command } from "cmdk";
 import { BookOpen, Clock, CornerDownLeft, ExternalLink, GraduationCap, RotateCcw, Search, Store, Tag, TriangleAlert, X } from "lucide-react";
 
 import { CommandPaletteBeginnerQuickStart } from "./command-palette-competitor-ui";
-import { PALETTE_MODE_TABS, TRENDING_TAGS, type PALETTE_COMMANDS, type PALETTE_STUDIO_TOOLS, type palettePagesForLocale } from "./command-palette-data";
+import { PALETTE_MODE_TABS, TRENDING_TAGS, type PALETTE_STUDIO_TOOLS, type palettePagesForLocale } from "./command-palette-data";
 import type { PaletteMode } from "./command-palette-types";
 import { MiniPoster } from "./rank-row";
 import { SpectrumNavIcon } from "./icons/SpectrumNavIcon";
@@ -21,44 +21,8 @@ const MODE_LABELS_EN: Record<PaletteMode, string> = {
   all: "All", titles: "Titles", commands: "Commands", studio: "Studio", pages: "Pages", shortcuts: "Shortcuts",
 };
 
-type PaletteCommandItem = (typeof PALETTE_COMMANDS)[number];
 type PaletteStudioToolItem = (typeof PALETTE_STUDIO_TOOLS)[number];
 type PalettePageItem = ReturnType<typeof palettePagesForLocale>[number];
-
-export type PaletteShortcutEntry =
-  | {
-      readonly kind: "command";
-      readonly kindLabel: string;
-      readonly id: string;
-      readonly title: string;
-      readonly subtitle: string;
-      readonly icon: PaletteCommandItem["icon"];
-      readonly keys: readonly string[];
-      readonly score: number;
-      readonly item: PaletteCommandItem;
-    }
-  | {
-      readonly kind: "studio-tool";
-      readonly kindLabel: string;
-      readonly id: string;
-      readonly title: string;
-      readonly subtitle: string;
-      readonly icon: PaletteStudioToolItem["icon"];
-      readonly keys: readonly string[];
-      readonly score: number;
-      readonly item: PaletteStudioToolItem;
-    }
-  | {
-      readonly kind: "page";
-      readonly kindLabel: string;
-      readonly id: string;
-      readonly title: string;
-      readonly subtitle: string;
-      readonly icon: PalettePageItem["icon"];
-      readonly keys: readonly string[];
-      readonly score: number;
-      readonly item: PalettePageItem;
-    };
 
 export function CommandPaletteModeTabs({
   activeMode,
@@ -414,20 +378,18 @@ export function CommandPaletteTailSections({
   unifiedAssetItems,
   unifiedAssetsMoreHref,
   visiblePages,
-  onExecuteCommand,
   onExecuteStudioTool,
   onNavigate,
 }: {
   readonly activeMode: string;
   readonly effectiveQuery: string;
-  readonly visibleShortcutItems: readonly PaletteShortcutEntry[];
+  readonly visibleShortcutItems: readonly PaletteStudioToolItem[];
   readonly results: readonly Title[];
   readonly unifiedCourseItems: readonly UnifiedSearchItem[];
   readonly unifiedHelpItems: readonly UnifiedSearchItem[];
   readonly unifiedAssetItems: readonly UnifiedSearchItem[];
   readonly unifiedAssetsMoreHref?: string;
   readonly visiblePages: readonly PalettePageItem[];
-  readonly onExecuteCommand: (cmdId: string) => void;
   readonly onExecuteStudioTool: (toolId: string) => void;
   readonly onNavigate: (href: string, searchRecordQuery?: string) => void;
 }) {
@@ -438,48 +400,29 @@ export function CommandPaletteTailSections({
           forceMount
           heading={
             <div className="px-2 py-1 text-xs font-medium text-fg-3 tabular-nums">
-              단축키 ({visibleShortcutItems.length})
+              스튜디오 캔버스 단축키 ({visibleShortcutItems.length})
             </div>
           }
         >
-          {visibleShortcutItems.map((entry) => {
-            const Icon = entry.icon;
-            const entryDomain = entry.kind === "studio-tool" ? "draw" : entry.kind === "command" ? "collab" : undefined;
-            const entryHref = entry.kind === "page" ? entry.item.href : undefined;
-            return (
-              <Command.Item
-                forceMount
-                key={`shortcut-${entry.id}`}
-                value={entry.id}
-                onSelect={() => {
-                  if (entry.kind === "command") onExecuteCommand(entry.item.id);
-                  else if (entry.kind === "studio-tool") onExecuteStudioTool(entry.item.id);
-                  else onNavigate(entry.item.href);
-                }}
-                className="group flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-2.5 py-2 text-sm text-fg transition-colors data-[selected=true]:bg-raised"
-              >
-                <SpectrumNavIcon id={entry.id} href={entryHref} domain={entryDomain} fallbackIcon={Icon} size={15} strokeWidth={1.7} badge scale="sm" />
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2">
-                    <span className="font-medium text-fg break-keep">{entry.title}</span>
-                    <span className="rounded bg-panel px-1.5 py-0.5 text-xs text-fg-3">{entry.kindLabel}</span>
-                  </div>
-                  <p className="truncate text-xs text-fg-3">{entry.subtitle}</p>
-                </div>
-                <div className="flex shrink-0 items-center gap-1">
-                  {entry.keys.map((k, idx) => (
-                    <kbd
-                      key={`${entry.id}-${idx}-${k}`}
-                      className="rounded border border-line bg-card px-1.5 py-0.5 font-mono text-xs font-semibold text-accent"
-                    >
-                      {k}
-                    </kbd>
-                  ))}
-                </div>
-                <CornerDownLeft size={13} className="text-fg-3 opacity-0 group-data-[selected=true]:opacity-100" />
-              </Command.Item>
-            );
-          })}
+          {visibleShortcutItems.map((tool) => (
+            <Command.Item
+              forceMount
+              key={`shortcut-${tool.id}`}
+              value={tool.id}
+              onSelect={() => onExecuteStudioTool(tool.id)}
+              className="group flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-2.5 py-2 text-sm text-fg transition-colors data-[selected=true]:bg-raised"
+            >
+              <SpectrumNavIcon id={tool.id} domain="draw" fallbackIcon={tool.icon} size={15} strokeWidth={1.7} badge scale="sm" />
+              <div className="min-w-0 flex-1">
+                <span className="font-medium text-fg break-keep">{tool.name}</span>
+                <p className="truncate text-xs text-fg-3">{tool.tip}</p>
+              </div>
+              <kbd className="shrink-0 rounded border border-line bg-card px-1.5 py-0.5 font-mono text-xs font-semibold text-accent">
+                {tool.shortcutKey}
+              </kbd>
+              <CornerDownLeft size={13} className="text-fg-3 opacity-0 group-data-[selected=true]:opacity-100" />
+            </Command.Item>
+          ))}
         </Command.Group>
       )}
 
@@ -599,18 +542,6 @@ export function CommandPaletteTailSections({
                     {page.subtitle}
                   </span>
                 </div>
-                {page.shortcut && (
-                  <div className="hidden items-center gap-1 sm:flex">
-                    {page.shortcut.map((k) => (
-                      <kbd
-                        key={k}
-                        className="rounded border border-line bg-card px-1.5 py-0.5 font-mono text-xs text-fg-3"
-                      >
-                        {k}
-                      </kbd>
-                    ))}
-                  </div>
-                )}
               </Command.Item>
             );
           })}

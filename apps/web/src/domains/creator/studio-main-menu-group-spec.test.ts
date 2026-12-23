@@ -222,7 +222,8 @@ describe("§15.3 menu group spec", () => {
       // 2026-10-15: 협업 ▸ 현재 페이지를 비교 검수로 보내기(collaboration/send-to-compare)가
       // 메뉴 문을 얻어 extras(41 → 42). §15.3 행이 없는 우리 동선이라 has가 아닌 extras다.
       // 창 ▸ 이 기기에서 할 수 있는 작업(window/device-guide)도 §15.3 행이 없는 폰·태블릿 기기 안내 문이라 extras(42 → 43).
-      extras: 43,
+      // 파일 ▸ 그리기 과정 타임랩스(file/timelapse)도 §15.3 행이 없어 extras(43 → 44).
+      extras: 44,
     });
   });
 

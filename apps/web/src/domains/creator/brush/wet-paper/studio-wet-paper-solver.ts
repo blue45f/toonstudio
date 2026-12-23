@@ -87,8 +87,8 @@ export interface StudioWetPaperBakeResult {
 }
 
 /** 덮임 판정: 이만큼 젖었거나 이만큼 안료가 앉은 셀. */
-const COVERAGE_WATER = 0.02;
-const COVERAGE_DENSITY = 0.015;
+export const WET_PAPER_COVERAGE_WATER = 0.02;
+export const WET_PAPER_COVERAGE_DENSITY = 0.015;
 
 export interface WetPaperSolve {
   readonly programId: StudioWetPaperBakeProgramId;
@@ -218,7 +218,7 @@ export function finishWetPaperSolve(solve: WetPaperSolve): StudioWetPaperBakeRes
         density += (state.gCur[index] ?? 0) + (state.dep[index] ?? 0) + (state.fix[index] ?? 0);
       }
       full[i] = density;
-      const covered = density > COVERAGE_DENSITY || (state.wetMax[i] ?? 0) > COVERAGE_WATER;
+      const covered = density > WET_PAPER_COVERAGE_DENSITY || (state.wetMax[i] ?? 0) > WET_PAPER_COVERAGE_WATER;
       if (covered) {
         fullCoverage[i] = 1;
         if (x < minX) minX = x;

@@ -41,6 +41,7 @@ export interface StudioMainMenuSurfaceHandlerBundle {
   readonly toggleDocumentComments: () => unknown;
   readonly openPageReview: () => unknown;
   readonly openCheckpointPanel: () => unknown;
+  readonly openTimelapse: () => unknown;
   readonly openWriterRoom: () => unknown;
   readonly openStoryboardGrid: () => unknown;
   readonly openScrollPreview: () => unknown;
@@ -90,6 +91,7 @@ export function bindStudioMainMenuSurfaceActions(
     toggleDocumentComments: actions.toggleDocumentComments,
     openPageReview: actions.openPageReview,
     openCheckpoints: actions.openCheckpointPanel,
+    openTimelapse: actions.openTimelapse,
     openWriterRoom: actions.openWriterRoom,
     openStoryboardGrid: actions.openStoryboardGrid,
     openScrollPreview: actions.openScrollPreview,

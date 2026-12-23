@@ -324,7 +324,7 @@ export function StudioWorkflowStageCompassPopover({
                     key={`${stage.id}-${sc.keys}`}
                     className="inline-flex items-center gap-1 rounded-md bg-raised px-1.5 py-0.5 text-fg-2"
                   >
-                    <kbd className="font-mono text-xs font-bold text-fg">{sc.keys}</kbd>
+                    <kbd className="font-mono text-xs font-bold text-fg">{bt(sc.keys, sc.keysEn ?? sc.keys)}</kbd>
                     <span>{bt(sc.label.ko, sc.label.en)}</span>
                   </span>
                 ))}

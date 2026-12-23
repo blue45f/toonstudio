@@ -8,6 +8,7 @@ import {
   compileStudioCanonicalVNextDryMediaProductFrame,
   type StudioCanonicalVNextDryMediaProductCompileResult,
 } from "../planning/canonical-vnext-dry-media-product-adapter";
+import { planStudioDynamicBrushRender } from "../studio-dynamic-brush-render-plan";
 
 import type { DrawEl } from "../studio-element-model";
 
@@ -167,6 +168,36 @@ describe("canonical vNext dry-media product adapter", () => {
 
     expect(result.frame.canonicalPlan.composite.opacity).toBe(1);
     expect(result.frame.canonicalPlan.strokeId).toBe(element.id);
+  });
+
+  it("gives every dab the paper depth its own pen pressure asks for", async () => {
+    const base = normalizeStudioBrushDynamicsSettings(shippedPastelElement().brushDynamics);
+    const depth = base.grain.amount;
+    const controlled = (perDab: boolean) => shippedPastelElement({
+      brushDynamics: normalizeStudioBrushDynamicsSettings({
+        ...base,
+        grain: { ...base.grain, texture: { mode: "multiply", depth, depthControl: { source: "pressure", curve: 2, perDab } } },
+      }),
+    });
+    const driven = await ready(controlled(true));
+    const planned = planStudioDynamicBrushRender(controlled(true), "dry-media", false);
+    if (planned.status !== "ready") throw new Error(planned.reason);
+    const [variation] = planned.plan.dabVariations;
+    if (!variation) throw new Error("missing dab variation");
+    const sourceDabs = "segments" in variation ? variation.segments.flat() : variation;
+    const depths = driven.frame.texturedPlan.dabs.map((dab) => dab.grainDepth);
+    expect(depths).toEqual(sourceDabs.flatMap(({ textureDepthScale }) =>
+      Array.from({ length: driven.laneCount }, () => Math.fround(depth * (textureDepthScale ?? Number.NaN)))));
+    // The fixture presses from 18% to 94%, so a squared response runs from a trace of paper to nearly full depth.
+    expect(depths[0]! / depth).toBeLessThan(0.1);
+    expect(depths.at(-1)! / depth).toBeGreaterThan(0.75);
+
+    // A stored control without the per-dab mark never changed a picture, and still does not.
+    const stored = await ready(controlled(false));
+    const plain = await ready(shippedPastelElement());
+    expect(stored.frame.texturedPlan.dabs.map((dab) => dab.grainDepth))
+      .toEqual(plain.frame.texturedPlan.dabs.map((dab) => dab.grainDepth));
+    expect(driven.dynamicPlanDigest).not.toBe(stored.dynamicPlanDigest);
   });
 
   it("retains Canvas for incomplete dual-tip, motif, destructive and external-grain routes", async () => {

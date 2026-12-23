@@ -13,7 +13,7 @@ import {
 } from "./studio-expanded-ecosystem-commands";
 
 describe("studio-expanded-ecosystem-commands", () => {
-  it("Three Doors One Command 정합 검증에서 중복 ID·단축키 충돌·금지 용어·메뉴 이탈·누락 로더가 0건이다", () => {
+  it("Three Doors One Command 정합 검증에서 중복 ID·금지 용어·메뉴 이탈·누락 로더가 0건이다", () => {
     const loaderIds = listRegisteredEcosystemLoaderIds();
     const issues = validateExpandedEcosystemCommands(STUDIO_EXPANDED_ECOSYSTEM_COMMANDS, loaderIds);
     expect(issues).toEqual([]);
@@ -80,14 +80,18 @@ describe("studio-expanded-ecosystem-commands", () => {
     }
   });
 
-  it("정합 검증기가 중복 ID·코어 단축키 충돌·금지 UI 용어·누락 로더를 정확히 적발한다", () => {
+  it("받아 주는 곳이 없는 단축키를 명령에 적거나 검색으로 찾아 주지 않는다", () => {
+    expect(STUDIO_EXPANDED_ECOSYSTEM_COMMANDS.filter((command) => "shortcut" in command)).toEqual([]);
+    expect(searchExpandedEcosystemCommands("Alt+Shift+T")).toEqual([]);
+  });
+
+  it("정합 검증기가 중복 ID·금지 UI 용어·누락 로더를 정확히 적발한다", () => {
     const badCommands: readonly StudioExpandedEcosystemCommand[] = [
       {
         id: "dup.cmd",
         group: "edit",
         koreanLabel: "리비전 동기화",
         competitorAliases: [{ product: "CSP", terms: ["test"], conceptNote: "메모" }],
-        shortcut: "Alt+Shift+Q", // 코어 `correct-current-stroke`와 충돌
         panelLoaderId: "shading-assist-panel",
       },
       {
@@ -95,7 +99,6 @@ describe("studio-expanded-ecosystem-commands", () => {
         group: "edit",
         koreanLabel: "정상 라벨",
         competitorAliases: [{ product: "Figma", terms: ["dup"], conceptNote: "메모" }],
-        shortcut: "Alt+Shift+Q",
         panelLoaderId: "shading-assist-panel",
       },
     ];
@@ -103,8 +106,6 @@ describe("studio-expanded-ecosystem-commands", () => {
     const issues = validateExpandedEcosystemCommands(badCommands, new Set(["other-loader"]));
     const codes = new Set(issues.map((i) => i.code));
     expect(codes.has("duplicate-id")).toBe(true);
-    expect(codes.has("shortcut-conflict-core")).toBe(true);
-    expect(codes.has("shortcut-conflict-internal")).toBe(true);
     expect(codes.has("forbidden-ui-term")).toBe(true);
     expect(codes.has("dangling-loader-id")).toBe(true);
   });

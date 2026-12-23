@@ -92,7 +92,7 @@ const SHADING_MODE_PROMPT_TOKENS: Readonly<Record<StudioArtistShadingMode, strin
 
 const PALETTE_MOOD_PROMPT_TOKENS: Readonly<Record<StudioArtistPaletteMood, string>> = {
   vibrant: "vibrant K-webtoon color palette, high clarity saturation",
-  pastel: "soft pastel color harmony, gentle warm daylight",
+  pastel: "soft pastel color harmony, gentle warm light",
   monochrome: "monochrome manga ink and screentone contrast",
   noir: "dramatic noir chiaroscuro lighting, deep desaturated shadows",
 };

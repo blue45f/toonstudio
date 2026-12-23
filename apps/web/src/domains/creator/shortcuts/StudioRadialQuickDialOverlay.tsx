@@ -1,7 +1,6 @@
 import {
   AlertTriangle,
   Box,
-  Camera,
   Check,
   Compass,
   Download,
@@ -10,12 +9,8 @@ import {
   EyeOff,
   FlipHorizontal2,
   FolderPlus,
-  Frame,
   Grid2x2,
-  Lamp,
-  Layers,
   Lock,
-  Magnet,
   Maximize2,
   MessageSquare,
   MessageSquarePlus,
@@ -35,7 +30,7 @@ import {
   X,
   type LucideIcon,
 } from "lucide-react";
-import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
+import { useEffect, useEffectEvent, useMemo, useRef, useState, type PointerEvent } from "react";
 
 import { formatStudioShortcutChord } from "../studio-app-settings";
 import {
@@ -58,6 +53,7 @@ import {
   type RadialDialSectorIndex,
   type RadialDialSlot,
 } from "./studio-radial-quick-dial-engine";
+import { openQuickMenuTakesKey } from "./studio-quick-launcher-key";
 import { cn } from "@/shared/lib/utils";
 
 export interface StudioRadialQuickDialOverlayProps {
@@ -101,12 +97,6 @@ const ACTION_ICONS: Readonly<Record<RadialDialActionIconKey, LucideIcon>> = {
   "size-lock": Lock,
   "new-layer": FolderPlus,
   bg3d: Box,
-  "camera-fit": Camera,
-  "wall-cutaway": EyeOff,
-  "ground-snap": Magnet,
-  lighting: Lamp,
-  "lt-extract": Layers,
-  snapshot: Frame,
   lettering: MessageSquarePlus,
   "dialogue-batch": Type,
   sfx: Sparkles,
@@ -135,7 +125,7 @@ function readViewport(): { readonly width: number; readonly height: number } {
  * Calm Atelier 8방향 제스처 퀵 다이얼 오버레이.
  *
  * - 18px 기본 데드존 + ±5° 히스테리시스로 마우스·펜 제스처 떨림 없이 8방위 섹터를 선택한다.
- * - `drawing` · `inking` · `bg3d` · `lettering` · `review` 5개 컨텍스트 프리셋을 즉시 전환한다.
+ * - `drawing` · `inking` · `lettering` · `review` 컨텍스트 프리셋을 즉시 전환한다.
  * - 전 슬롯 44×44px 이상 히트 영역, `role="menu"`, 화살표·숫자 1~8·Esc 키보드 제어,
  *   `prefers-reduced-motion`을 기본 준수한다.
  */
@@ -212,42 +202,45 @@ export function StudioRadialQuickDialOverlay({
     };
   }, [open]);
 
+  const handleKeyDown = useEffectEvent((event: KeyboardEvent) => {
+    if (!openQuickMenuTakesKey(event)) return;
+    const step = stepRadialDialKeyboardSelection(editingSlots ? null : activeIndexRef.current, event.key);
+    if (step.kind === "noop") return;
+    // 여기서 쓰는 키가 뒤의 편집기(브러시 칸, 선택 이동)나 설정 창까지 가지 않게 한다.
+    event.stopImmediatePropagation();
+    if (editingSlots) {
+      // 방향키는 작업 목록을 넘기는 데 쓰도록 그대로 둔다.
+      if (step.kind === "highlight") return;
+      event.preventDefault();
+      if (step.kind === "close") setEditingSlots(false);
+      else setEditingSectorIndex(step.index);
+      return;
+    }
+    event.preventDefault();
+    if (step.kind === "close") {
+      onClose();
+      return;
+    }
+    if (step.kind === "highlight") {
+      activeIndexRef.current = step.index;
+      setActiveIndex(step.index);
+      itemRefs.current[step.index]?.focus({ preventScroll: true });
+      return;
+    }
+    const picked = slots[step.index];
+    if (picked) {
+      onSelectAction(picked.action.id, picked, effectiveContextId);
+      onClose();
+    }
+  });
+
+  // 편집기는 키를 받을 때마다 화면을 다시 그린다. 그때마다 떼었다 붙이면 방금 누른 키를 놓치므로,
+  // 열려 있는 동안 한 번만 붙이고 편집기보다 먼저 받는다.
   useEffect(() => {
     if (!open || typeof window === "undefined") return;
-
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (editingSlots) {
-        if (event.key === "Escape") {
-          event.preventDefault();
-          setEditingSlots(false);
-        }
-        return;
-      }
-
-      const step = stepRadialDialKeyboardSelection(activeIndexRef.current, event.key);
-      if (step.kind === "noop") return;
-
-      event.preventDefault();
-      if (step.kind === "close") {
-        onClose();
-        return;
-      }
-      if (step.kind === "highlight") {
-        activeIndexRef.current = step.index;
-        setActiveIndex(step.index);
-        itemRefs.current[step.index]?.focus({ preventScroll: true });
-        return;
-      }
-      const picked = slots[step.index];
-      if (picked) {
-        onSelectAction(picked.action.id, picked, effectiveContextId);
-        onClose();
-      }
-    };
-
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [editingSlots, effectiveContextId, onClose, onSelectAction, open, slots]);
+    window.addEventListener("keydown", handleKeyDown, true);
+    return () => window.removeEventListener("keydown", handleKeyDown, true);
+  }, [open]);
 
   if (!open) return null;
 

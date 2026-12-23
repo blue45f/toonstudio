@@ -50,9 +50,10 @@ it("대사 점검을 열면 받아쓰기와 세 검사를 함께 보여주고 �
   expect(await tools.findByText(mic, {}, { timeout: 10_000 })).toBeTruthy();
   expect(tools.getByText(/검사한 말풍선 0개/u)).toBeTruthy();
   expect(tools.getByRole("list", { name: "언어별 예상 길이" })).toBeTruthy();
-  expect(tools.getByText(/말투 지문/u)).toBeTruthy();
-  fireEvent.change(screen.getByLabelText("새 원문"), { target: { value: "안녕!" } });
+  expect(tools.getByText(/아직 대사가 없어요/u)).toBeTruthy();
+  fireEvent.change(screen.getByLabelText("새 원문"), { target: { value: "같이 가자!" } });
   fireEvent.click(screen.getByRole("button", { name: "추가" }));
   expect(tools.getByText(/검사한 말풍선 1개 모두 지금 크기에/u)).toBeTruthy();
   expect(tools.getByText(/검사한 말풍선 1개 모두 번역 예상 길이로도/u)).toBeTruthy();
+  expect(tools.getByText(/^반말/u).closest("details")?.textContent).toContain("같이 가자!");
 });

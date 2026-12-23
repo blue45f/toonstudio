@@ -12,7 +12,8 @@ import { isDeepStrictEqual as equal } from 'node:util';
 import { chromium, expect, type BrowserContext, type Page, type Request } from '@playwright/test';
 import { OpenAiScriptToCutsOutputSchema } from '@toonstudio/contracts/studio-openai-assist-result';
 
-import { buildDialogueSuggestPrompt, formatDialogueSuggestionLine, parseDialogueSuggestResponse } from '../apps/web/src/domains/creator/lettering/studio-dialogue-suggest';
+import { buildDialogueSuggestPrompt, parseDialogueSuggestResponse } from '../apps/web/src/domains/creator/lettering/studio-dialogue-suggest';
+import { formatDialogueSuggestionLine } from '../apps/web/src/domains/creator/lettering/studio-dialogue-suggest-local';
 import { studioDocumentPersistenceWorkId } from '../apps/web/src/domains/creator/project/document-persistence-scope';
 import { studioProjectFeatureSuiteStorageKey } from '../apps/web/src/domains/creator/project/project-feature-suite-store';
 import { studioAutosaveKey } from '../apps/web/src/domains/creator/studio-autosave';

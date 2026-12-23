@@ -45,7 +45,7 @@ const LazyStudioAtelierBrandRegistryPanel = lazy(() => loadCreatorHardwarePack()
 const LazyStudioAtelierStageLivingPanel = lazy(() => loadCreatorHardwarePack().then((m) => ({ default: m.StudioAtelierStageLivingPanel })));
 const LazyStudioAtelierNavFlowPanel = lazy(() => loadCreatorHardwarePack().then((m) => ({ default: m.StudioAtelierNavFlowPanel })));
 const LazyStudioAtelierVibrantUiPanel = lazy(() => loadCreatorHardwarePack().then((m) => ({ default: m.StudioAtelierVibrantUiPanel })));
-const LazyStudioAtelierManualOsPanel = lazy(() => loadCreatorHardwarePack().then((m) => ({ default: m.StudioAtelierManualOsPanel })));
+const LazyManualLearningOrder = lazy(() => loadCreatorHardwarePack().then((m) => ({ default: m.ManualLearningOrder })));
 const LazyStudioToonMeshAndCutLockPanel = lazy(() => loadCreatorHardwarePack().then((m) => ({ default: m.StudioToonMeshAndCutLockPanel })));
 const LazyStudioSemanticMentorTriagePanel = lazy(() => loadCreatorHardwarePack().then((m) => ({ default: m.StudioSemanticMentorTriagePanel })));
 const LazySubRouterArchitecturePanel = lazy(() => loadCreatorHardwarePack().then((m) => ({ default: m.SubRouterArchitecturePanel })));
@@ -349,7 +349,7 @@ export function CreatorLabHardwareHubPanel() {
           {active === "brandRegistryAudit" ? <LazyStudioAtelierBrandRegistryPanel locale={isEn ? "en" : "ko"} /> : null}
           {active === "stageLivingPreview" ? <LazyStudioAtelierStageLivingPanel locale={isEn ? "en" : "ko"} /> : null}
           {active === "navFlowPreview" ? <LazyStudioAtelierNavFlowPanel locale={isEn ? "en" : "ko"} /> : null}
-          {active === "manualGuide" ? <LazyStudioAtelierManualOsPanel locale={isEn ? "en" : "ko"} /> : null}
+          {active === "manualGuide" ? <LazyManualLearningOrder /> : null}
           {active === "vibrantMotionPreview" ? <LazyStudioAtelierVibrantUiPanel locale={isEn ? "en" : "ko"} /> : null}
           {active === "toonMeshCutLock" ? <LazyStudioToonMeshAndCutLockPanel locale={isEn ? "en" : "ko"} /> : null}
           {active === "semanticMentorTriage" ? <LazyStudioSemanticMentorTriagePanel /> : null}

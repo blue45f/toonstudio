@@ -40,8 +40,13 @@ const MANUAL_MENU_ID = "help/user-manual";
 const BRUSH_LAB_MENU_ID = "brush/brush-lab";
 const FLOATING_LAYOUT_MENU_ID = "view/floating-layout";
 const FILTER_GALLERY_MENU_ID = "filter/filter-gallery";
-const TRANSPARENT_COLOR_COMMAND_ID: CommandId = "color.toggle-transparent";
-const TRANSPARENT_COLOR_SHORTCUT = "Shift+C";
+const TIMELAPSE_MENU_ID = "file/timelapse";
+/** 처음 정한 뒤 편집기가 옮긴 기본 키(투명색: `normalizeStudioShortcuts`, 손·캔버스 반전: `planStudioHandShortcutMigration`). */
+const MOVED_SHORTCUTS: Readonly<Partial<Record<CommandId, string>>> = {
+  "color.toggle-transparent": "Shift+C",
+  "tool.hand": "H",
+  "view.flip-horizontal": "⌥H",
+};
 const BRUSH_STUDIO_COMMAND_ID: CommandId = "brush.studio";
 
 /**
@@ -61,18 +66,18 @@ const NORMALIZED_BASE_CATALOG: readonly StudioCommandCatalogEntry[] = Object.fre
         note: "미구현 키맵 이력은 보존하지만 실행 단축키로 광고하지 않는다. 실제 패널·다이얼은 기존 create-group 권위로 새 그리기 대상을 만든다.",
       });
     }
-    if (entry.id === TRANSPARENT_COLOR_COMMAND_ID) {
+    const movedShortcut = MOVED_SHORTCUTS[entry.id];
+    if (movedShortcut) {
       return Object.freeze({
         ...entry,
-        shortcut: TRANSPARENT_COLOR_SHORTCUT,
+        shortcut: movedShortcut,
         origins: Object.freeze(
           entry.origins.map((origin) =>
-            origin.source === "keymap"
-              ? Object.freeze({ ...origin, shortcut: TRANSPARENT_COLOR_SHORTCUT })
-              : origin,
+            origin.shortcut === undefined
+              ? origin
+              : Object.freeze({ source: origin.source, nativeId: origin.nativeId, shortcut: movedShortcut }),
           ),
         ),
-        note: "Crop uses C; transparent-colour drawing uses Shift+C after the guided-UX migration.",
       });
     }
 
@@ -202,6 +207,24 @@ const FILTER_GALLERY_COMMAND: StudioCommandCatalogEntry = {
   origins: [{ source: "menu", nativeId: FILTER_GALLERY_MENU_ID, status: "wired" }],
 };
 
+/** 파일 ▸ 그리기 과정 타임랩스. 내보내기 창이 아니라 별도 창이고, 이 탭에서 그린 과정만 영상이 된다. */
+const TIMELAPSE_COMMAND: StudioCommandCatalogEntry = {
+  id: "file.timelapse",
+  category: "file",
+  labels: [
+    { locale: "ko", label: "그리기 과정 타임랩스…", description: "이 탭에서 지금 페이지를 그린 과정을 빠르게 재생하는 영상(WebM)으로 저장해요." },
+    { locale: "en", label: "Drawing time-lapse…", description: "Save how you drew this page in this tab as a sped-up WebM video." },
+  ],
+  aliases: [
+    { vendor: "csp", locale: "ko", term: "타임랩스" },
+    { vendor: "csp", locale: "en", term: "Timelapse" },
+    { vendor: "csp", locale: "en", term: "Time-lapse" },
+    { vendor: "procreate", locale: "en", term: "Time-lapse Replay" },
+  ],
+  helpNodeId: "help/file/timelapse",
+  origins: [{ source: "menu", nativeId: TIMELAPSE_MENU_ID, status: "wired" }],
+};
+
 export const STUDIO_COMMAND_CATALOG: readonly StudioCommandCatalogEntry[] =
   Object.freeze([
     ...NORMALIZED_BASE_CATALOG,
@@ -210,6 +233,7 @@ export const STUDIO_COMMAND_CATALOG: readonly StudioCommandCatalogEntry[] =
     BRUSH_LAB_COMMAND,
     FLOATING_LAYOUT_COMMAND,
     FILTER_GALLERY_COMMAND,
+    TIMELAPSE_COMMAND,
     ...STUDIO_CSP_FILTER_PLUGIN_COMMANDS,
   ]);
 
@@ -219,6 +243,7 @@ export const STUDIO_MENU_ITEM_INVENTORY: readonly string[] = Object.freeze([
     // so the public inventory matches the Help group's rendered order (F4.4).
     if (id === "help/shortcuts") return [id, MANUAL_MENU_ID];
     if (id === "brush/brush-studio") return [id, BRUSH_LAB_MENU_ID];
+    if (id === "file/export-archive") return [id, TIMELAPSE_MENU_ID];
     // 필터 갤러리는 마지막 필터 바로 다음에 그려진다(orderStudioFilterMenuItems).
     if (id === "filter/last-filter") return [id, FILTER_GALLERY_MENU_ID];
     if (id === "view/production-insights") {
@@ -238,7 +263,8 @@ export const STUDIO_COMMAND_SOURCES = Object.freeze({
     // +3: 매뉴얼·브러시 랩·플로팅 레이아웃 행.
     // 2026-10-29: 필터 ▸ CSP 필터 플러그인 호환 9종(60269e38) 행 추가 (+3 → +12).
     // 2026-10-29: 필터 ▸ 필터 갤러리 행 추가 (+12 → +13).
-    measuredCount: BASE_SOURCES.menu.measuredCount + 13,
+    // 2026-12-22: 파일 ▸ 그리기 과정 타임랩스 행 추가 (+13 → +14).
+    measuredCount: BASE_SOURCES.menu.measuredCount + 14,
   },
 });
 
@@ -271,6 +297,7 @@ export function findCatalogEntriesBySource(
     return [...entries, FLOATING_LAYOUT_COMMAND];
   }
   if (nativeId === FILTER_GALLERY_MENU_ID) return [...entries, FILTER_GALLERY_COMMAND];
+  if (nativeId === TIMELAPSE_MENU_ID) return [...entries, TIMELAPSE_COMMAND];
   return [
     ...entries,
     ...STUDIO_CSP_FILTER_PLUGIN_COMMANDS.filter((entry) =>
@@ -290,6 +317,7 @@ export function catalogNativeIds(source: StudioCommandSource): string[] {
         BRUSH_LAB_MENU_ID,
         FLOATING_LAYOUT_MENU_ID,
         FILTER_GALLERY_MENU_ID,
+        TIMELAPSE_MENU_ID,
         ...STUDIO_CSP_FILTER_PLUGIN_COMMANDS.flatMap((entry) =>
           entry.origins.map((origin) => origin.nativeId),
         ),

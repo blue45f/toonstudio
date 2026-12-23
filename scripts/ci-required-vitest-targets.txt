@@ -288,7 +288,6 @@ apps/web/src/domains/creator/audio/foley-friction-profiles/studio-vibrant-studio
 apps/web/src/domains/creator/auto-qa-continuity/auto-qa-continuity.test.tsx
 apps/web/src/domains/creator/auto-qa-layout-spec/auto-qa-layout-spec.test.tsx
 apps/web/src/domains/creator/auto-qa-pixel-engine/auto-qa-pixel-engine.test.tsx
-apps/web/src/domains/creator/batch-macro-automation/hyper-automation.test.tsx
 apps/web/src/domains/creator/bg3d/Studio3dCharacterStudioInspectorPanel.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dAdvancedWorkbenchHub.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dAssetLibraryPanel.names.test.tsx
@@ -594,6 +593,7 @@ apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-saved-material-lo
 apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-version-integration.test.ts
 apps/web/src/domains/creator/brush/stroke-sandbox/pigment/StudioPigmentComparison.test.tsx
 apps/web/src/domains/creator/brush/stroke-sandbox/pigment/StudioPigmentLatentSelection.test.tsx
+apps/web/src/domains/creator/brush/stroke-sandbox/pigment/StudioPigmentPaintSelection.test.tsx
 apps/web/src/domains/creator/brush/stroke-sandbox/pigment/__tests__/latent-pigment-packed-address.test.mjs
 apps/web/src/domains/creator/brush/stroke-sandbox/pigment/external-pigments.test.ts
 apps/web/src/domains/creator/brush/stroke-sandbox/pigment/km-layer-comparison.test.ts
@@ -604,6 +604,8 @@ apps/web/src/domains/creator/brush/stroke-sandbox/pigment/latent-pigment-mixer.t
 apps/web/src/domains/creator/brush/stroke-sandbox/pigment/latent-pigment-model.test.ts
 apps/web/src/domains/creator/brush/stroke-sandbox/pigment/latent-pigment-provider.test.ts
 apps/web/src/domains/creator/brush/stroke-sandbox/pigment/latent-pigment-webgl.test.ts
+apps/web/src/domains/creator/brush/stroke-sandbox/pigment/paint-pigment-mixer.test.ts
+apps/web/src/domains/creator/brush/stroke-sandbox/pigment/paint-pigment-provider.test.ts
 apps/web/src/domains/creator/brush/stroke-sandbox/pigment/pigment-material-integration.test.ts
 apps/web/src/domains/creator/brush/studio-brush-archive-integrity.test.ts
 apps/web/src/domains/creator/brush/studio-brush-backend-quality-policy.test.ts
@@ -645,10 +647,12 @@ apps/web/src/domains/creator/brush/studio-native-brush-probe.test.ts
 apps/web/src/domains/creator/brush/studio-pending-catalog-input.test.ts
 apps/web/src/domains/creator/brush/studio-project-file-brush-version.test.ts
 apps/web/src/domains/creator/brush/studio-stroke-surface-route-wiring-boundary.test.ts
+apps/web/src/domains/creator/brush/studio-wet-mix-latent.test.ts
 apps/web/src/domains/creator/brush/studio-wet-wash-live-pipeline.test.ts
-apps/web/src/domains/creator/brush/wet-paper/StudioDrawNode.dry-brush-live.test.tsx
-apps/web/src/domains/creator/brush/wet-paper/studio-dry-brush-live-lifecycle.test.ts
-apps/web/src/domains/creator/brush/wet-paper/studio-dry-brush-live-loading.test.ts
+apps/web/src/domains/creator/brush/wet-paper/StudioDrawNode.wet-live.test.tsx
+apps/web/src/domains/creator/brush/wet-paper/studio-wet-live-host.test.ts
+apps/web/src/domains/creator/brush/wet-paper/studio-wet-live-loading.test.ts
+apps/web/src/domains/creator/brush/wet-paper/studio-wet-live.test.ts
 apps/web/src/domains/creator/brush/wet-paper/studio-wet-paper-host.test.ts
 apps/web/src/domains/creator/canvas/StudioCanvasStatusRail.test.tsx
 apps/web/src/domains/creator/canvas/StudioCanvasStickyBanners.view-workspace.test.tsx
@@ -673,6 +677,7 @@ apps/web/src/domains/creator/character-platform/sculpt-workspace/CharacterSculpt
 apps/web/src/domains/creator/character-platform/sculpt-workspace/CharacterSculptOrbitControls.test.tsx
 apps/web/src/domains/creator/character-platform/sculpt-workspace/CharacterSculptOutputDock.progress.test.tsx
 apps/web/src/domains/creator/character-platform/sculpt-workspace/CharacterSculptOutputDock.test.tsx
+apps/web/src/domains/creator/character-platform/sculpt-workspace/CharacterSculptReferenceDrawer.test.tsx
 apps/web/src/domains/creator/character-platform/sculpt-workspace/CharacterSculptShelf.discovery.test.tsx
 apps/web/src/domains/creator/character-platform/sculpt-workspace/CharacterSlotCard.accessibility.test.tsx
 apps/web/src/domains/creator/character-platform/sculpt-workspace/StudioCharacterSculptDialog.test.tsx
@@ -1175,6 +1180,8 @@ apps/web/src/domains/creator/vrm/StudioVrmActor.webcam-fade.test.tsx
 apps/web/src/domains/creator/vrm/StudioVrmAvatarForge.editing.test.tsx
 apps/web/src/domains/creator/vrm/StudioVrmJointHandles.contacts.test.tsx
 apps/web/src/domains/creator/vrm/StudioVrmJointHandles.placement.test.tsx
+apps/web/src/domains/creator/vrm/StudioVrmWebcamDetectionStatus.test.tsx
+apps/web/src/domains/creator/vrm/StudioVrmWebcamGround.test.tsx
 apps/web/src/domains/creator/vrm/StudioVrmXpbdSkirtAttachment.test.ts
 apps/web/src/domains/creator/vrm/studio-mediapipe-vision-init-boundary.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-body-on-floor.test.ts
@@ -1208,11 +1215,15 @@ apps/web/src/domains/creator/vrm/studio-vrm-skirt-surface-contact.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-skirt-waist-clearance.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-torso-silhouette-measure.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-turned-body.integration.test.tsx
+apps/web/src/domains/creator/vrm/studio-vrm-video-hand.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-wardrobe.test.ts
+apps/web/src/domains/creator/vrm/studio-vrm-webcam-frame.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-webcam-tracking.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-webtoon-preset-adapter.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-xpbd-skirt-attachment-boundary.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-xpbd-skirt.test.ts
+apps/web/src/domains/creator/vrm/use-studio-vrm-webcam-session.test.tsx
+apps/web/src/domains/creator/vrm/useStudioVrmPoserPoseLibrary.test.tsx
 apps/web/src/domains/creator/vrm/vrm-action-silhouette-presets.test.ts
 apps/web/src/domains/creator/vrm/vrm-rights-derived-assets.test.ts
 apps/web/src/domains/creator/work-session
@@ -1531,6 +1542,7 @@ apps/web/src/shared/lib/trim-trailing-slashes.test.ts
 apps/web/tests/vite-react-compiler-runtime-interop.test.ts
 apps/web/tools/browser-harnesses/plasticine-materials/browser-png-illustration.test.mjs
 apps/web/tools/browser-harnesses/studio-p2p-direct-diagnostics.test.ts
+apps/web/tools/browser-harnesses/studio-vrm-harness-preset.test.ts
 deploy/cloudflare-analytics/src/index.test.ts
 deploy/cloudflare-apex-redirect/src/index.test.ts
 deploy/cloudflare-static/src/edge-cover-fallback.test.ts
@@ -1621,6 +1633,7 @@ scripts/free-database-federation.test.mjs
 scripts/free-infrastructure-policy.test.mjs
 scripts/generate-creator-bundle-theme-packs.test.mjs
 scripts/generate-latent-pigment-model.test.ts
+scripts/generate-paint-pigment-model.test.ts
 scripts/ir-static-deck.test.ts
 scripts/knip-browser-imports.test.mjs
 scripts/lib/character-psd-reference-compositor.test.mjs

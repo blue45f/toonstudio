@@ -41,6 +41,7 @@ import type {
 import type {
   TrackingOptions,
 } from "./studio-vrm-webcam-tracking";
+import { StudioVrmWebcamDetectionStatus } from "./StudioVrmWebcamDetectionStatus";
 import { StudioVrmWebcamFreezeButton } from "./StudioVrmWebcamFreezeButton";
 import {
   CONTROL_BUTTON,
@@ -97,6 +98,7 @@ export function StudioVrmPoserPanelBodyD({ h }: { h: StudioVrmPoserHost }) {
     resettlePhysics,
     resetPhysics,
   } = h;
+  const detected = { face: Boolean(faceDetected), body: Boolean(h.bodyDetected), hand: Boolean(h.handDetected) };
   return (
               <>
               <details hidden={hideOnTab("scene")} className="group mt-4 rounded-xl border border-line bg-card/45 p-3">
@@ -203,7 +205,7 @@ export function StudioVrmPoserPanelBodyD({ h }: { h: StudioVrmPoserHost }) {
                 ) : (
                   <>
                     <p className="mb-2.5 text-xs leading-relaxed text-fg-3">
-                      내 행동이나 표정을 실시간으로 따라하게 만들어요. 포즈 캡처를 클릭하면 현재 표정과 머리 각도가 저장돼요.
+                      {frozenStatus4Text("studio.frozenStatus4.vrmD.webcamGuide", "내 행동과 표정을 실시간으로 따라 해요. 고정하면 지금 보이는 포즈와 표정, 손 모양이 저장돼요. 몸이 다 보이게 물러서서 얼굴이 인식되지 않으면 표정은 그대로 두고 포즈만 저장돼요.")}
                     </p>
 
                     {webcamActive && (
@@ -218,16 +220,8 @@ export function StudioVrmPoserPanelBodyD({ h }: { h: StudioVrmPoserHost }) {
                             trackingOptions.mirrorMode ? "scale-x-[-1]" : ""
                           )}
                         />
-                        <div className="absolute top-2 left-2 flex items-center gap-1.5 rounded bg-panel/85 px-1.5 py-0.5 text-xs font-semibold text-fg">
-                          <span
-                            className={cx(
-                              "size-1.5 rounded-full",
-                              faceDetected ? "bg-good" : "bg-bad"
-                            )}
-                          />
-                          {faceDetected ? frozenStatus4Text("studio.frozenStatus4.vrmD.faceDetected", "얼굴 감지됨") : frozenStatus4Text("studio.frozenStatus4.vrmD.faceSearching", "얼굴 감지 중...")}
-                        </div>
-                        {faceLostLong && (
+                        <StudioVrmWebcamDetectionStatus {...detected} />
+                        {faceLostLong && !detected.body && (
                           <div
                             className="absolute inset-x-2 bottom-2 rounded bg-panel/90 px-2 py-1 text-center text-xs font-semibold text-warn"
                             role="status"
@@ -414,7 +408,7 @@ export function StudioVrmPoserPanelBodyD({ h }: { h: StudioVrmPoserHost }) {
                           </button>
 
                           {webcamActive && (
-                            <StudioVrmWebcamFreezeButton face={Boolean(faceDetected)} hand={Boolean(h.handDetected)}
+                            <StudioVrmWebcamFreezeButton {...detected}
                               className={cx(CONTROL_BUTTON, "flex-1 border-accent/50 bg-accent text-on-accent hover:bg-accent/90")}
                               onClick={handleCapturePose} />
                           )}

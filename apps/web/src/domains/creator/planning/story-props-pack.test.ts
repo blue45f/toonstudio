@@ -81,6 +81,8 @@ const QUALITY_GATES: readonly QualityGate[] = [
 const GLB_MAGIC = 0x4654_6c67;
 const GLB_JSON_CHUNK = 0x4e4f_534a;
 const GENERATOR = "scripts/blender/generate_story_props_pack.py";
+/** GLB 안에는 만들 당시의 스크립트 이름이 남아 있다. 스크립트 이름만 바뀌었고 GLB는 다시 만들지 않았다. */
+const EMBEDDED_GENERATOR = "scripts/blender/generate_story_props_pack_v2.py";
 const CC0_LICENSE_URL = "https://creativecommons.org/publicdomain/zero/1.0/";
 
 function bundledBytes(filename: string): Uint8Array {
@@ -149,7 +151,7 @@ describe("ToonStudio story prop GLB pack v2", () => {
       asset_id: gate.assetId,
       // GLB 생성 당시의 저작자 메타데이터는 제품 표시명과 별개로 보존한다.
       asset_author: "ToonSpectrum",
-      asset_generator: GENERATOR,
+      asset_generator: EMBEDDED_GENERATOR,
       asset_license: "CC0-1.0",
       asset_license_url: CC0_LICENSE_URL,
       units: "metres",

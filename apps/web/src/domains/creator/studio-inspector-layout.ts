@@ -144,13 +144,13 @@ function action(
 
 const ALWAYS_AVAILABLE_ACTIONS: readonly StudioInspectorAction[] = [
   action("layers", "레이어", "레이어 순서, 그룹, 표시, 잠금을 관리해요.", ["layer", "folder", "그룹", "잠금", "표시", "참조"], { primary: "layers" }, "panel", "레이어"),
-  action("canvas", "캔버스 설정", "배경, 높이, 여백, 그리드, 가이드를 조절해요.", ["canvas", "배경", "높이", "gutter", "그리드", "가이드"], { primary: "document", document: "canvas" }, "panel", "문서 › 캔버스"),
-  action("grade", "페이지 색보정", "페이지 전체의 밝기, 대비, 채도, 무드를 조절해요.", ["grade", "color", "밝기", "대비", "채도", "무드", "비네트"], { primary: "document", document: "grade" }, "panel", "문서 › 색보정"),
-  action("navigator", "미니맵·탐색", "긴 웹툰 페이지에서 지금 위치를 보고 이동해요.", ["navigator", "minimap", "미니맵", "이동", "스크롤"], { primary: "document", document: "navigator" }, "panel", "문서 › 미니맵"),
+  action("canvas", "캔버스 설정", "배경, 높이, 여백, 그리드, 가이드를 조절해요.", ["canvas", "배경", "높이", "gutter", "그리드", "가이드"], { primary: "document", document: "canvas" }, "panel", "페이지"),
+  action("grade", "페이지 색보정", "페이지 전체의 밝기, 대비, 채도, 무드를 조절해요.", ["grade", "color", "밝기", "대비", "채도", "무드", "비네트"], { primary: "document", document: "grade" }, "panel", "페이지 › 색상 보정"),
+  action("navigator", "미니맵·탐색", "긴 웹툰 페이지에서 지금 위치를 보고 이동해요.", ["navigator", "minimap", "미니맵", "이동", "스크롤"], { primary: "document", document: "navigator" }, "panel", "페이지 › 긴 원고 미니맵"),
   action("publish", "작품 정보", "초안 저장과 게시에 함께 쓰는 제목, 설명, 태그를 입력해요.", ["publish", "게시", "작품", "제목", "설명", "태그", "업로드"], { primary: "publish" }, "panel", "게시 준비 › 작품 정보"),
-  action("canvas-resize", "캔버스 크기", "페이지 높이와 여백, 크기를 바꾸는 방식을 조절해요.", ["canvas", "resize", "height", "캔버스", "높이", "크기", "여백"], { primary: "document", document: "canvas" }, "property", "문서 › 캔버스 › 크기", "canvas.resize"),
-  action("canvas-guides", "가이드와 스냅", "직접 만든 가이드, 웹툰 가이드, 맞춤 동작을 설정해요.", ["guide", "snap", "grid", "가이드", "스냅", "그리드", "맞춤"], { primary: "document", document: "canvas" }, "property", "문서 › 캔버스 › 가이드", "canvas.guide-lines"),
-  action("canvas-style", "용지와 캔버스 스타일", "배경색, 종이 질감, 웹툰 테마를 조절해요.", ["paper", "style", "background", "용지", "종이", "질감", "배경", "테마"], { primary: "document", document: "canvas" }, "property", "문서 › 캔버스 › 스타일", "canvas.style"),
+  action("canvas-resize", "캔버스 크기", "페이지 높이와 여백, 크기를 바꾸는 방식을 조절해요.", ["canvas", "resize", "height", "캔버스", "높이", "크기", "여백"], { primary: "document", document: "canvas" }, "property", "페이지 › 크기·여백", "canvas.resize"),
+  action("canvas-guides", "가이드와 스냅", "직접 만든 가이드, 웹툰 가이드, 맞춤 동작을 설정해요.", ["guide", "snap", "grid", "가이드", "스냅", "그리드", "맞춤"], { primary: "document", document: "canvas" }, "property", "페이지 › 가이드선", "canvas.guide-lines"),
+  action("canvas-style", "용지와 캔버스 스타일", "배경색, 종이 질감, 웹툰 테마를 조절해요.", ["paper", "style", "background", "용지", "종이", "질감", "배경", "테마"], { primary: "document", document: "canvas" }, "property", "페이지 › 만화/웹툰 연출 스타일", "canvas.style"),
 ];
 
 const IMAGE_ACTIONS: readonly StudioInspectorAction[] = [
@@ -176,7 +176,7 @@ export function studioInspectorActions(context: StudioInspectorActionContext): r
     }
     contextual.push(action("selection-layout", "위치·크기", "선택한 요소의 위치, 크기, 회전, 배치 제약을 바꿔요.", ["layout", "position", "size", "rotation", "x", "y", "width", "height", "위치", "크기", "회전", "배치"], { primary: "properties" }, "property", "대상 › 배치", "selection.geometry"));
     if (context.selectedType !== null) {
-      contextual.push(action("selection-order-align", "순서·캔버스 정렬", "앞뒤 순서, 페이지 정렬, 복제, 삭제를 관리해요.", ["order", "align", "arrange", "캔버스 정렬", "정렬", "순서", "앞으로", "뒤로", "복제"], { primary: "properties" }, "property", "대상 › 순서·캔버스 정렬", "element.order-align"));
+      contextual.push(action("selection-order-align", "순서·캔버스 정렬", "앞뒤 순서, 페이지 정렬, 복제, 삭제를 관리해요.", ["order", "align", "arrange", "캔버스 정렬", "정렬", "순서", "앞으로", "뒤로", "복제"], { primary: "properties" }, "property", "대상 › 정렬·순서", "element.order-align"));
     }
   } else if (context.drawing) {
     contextual.push(action("drawing-properties", "그리기 도구 설정", "브러시, 지우개, 도형, 필압, 그리기 보조 설정을 열어요.", ["draw", "brush", "pen", "그리기", "브러시", "지우개", "필압", "대칭"], { primary: "properties" }, "tool", "대상 › 그리기 도구"));

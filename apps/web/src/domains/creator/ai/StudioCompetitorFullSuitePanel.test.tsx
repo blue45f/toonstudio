@@ -9,7 +9,7 @@ const ASSIST_INPUT = {
   coreConflict: "봉인된 마검의 각성",
   protagonistName: "서진",
   partnerName: "하윤",
-  scriptText: "서진: 지금부터 시작이다!",
+  scriptText: "서진: 반드시 지켜 낸다! [웜즈아이, 로우 앵글]",
 };
 
 afterEach(cleanup);

@@ -9,7 +9,7 @@ import {
   convertStudioAbrSampleToTip,
 } from "../studio-abr-import";
 
-import type { Abr, Brush, SampleInfo } from "ag-psd";
+import type { Abr, Brush, BrushDynamics, SampleInfo } from "ag-psd";
 
 function sampledBrush(name: string, sampleId: string): Brush {
   return {
@@ -268,7 +268,10 @@ describe("Studio ABR document conversion", () => {
     const result = convertStudioAbrDocument({
       brushes: [fullBrush],
       samples: [primary, secondary],
-      patterns: [],
+      patterns: [{
+        id: "tex-paper", name: "Watercolor Paper", x: 24, y: 16, bounds: { x: 0, y: 0, w: 24, h: 16 },
+        data: new Uint8Array(24 * 16 * 4).fill(180),
+      }],
     });
     const candidate = result.brushes[0]!;
     expect(candidate.approximatedFeatures).toEqual([]);
@@ -280,6 +283,7 @@ describe("Studio ABR document conversion", () => {
     expect(candidate.snapshot.brushDynamics.grain).toMatchObject({
       space: "stroke-fixed",
       amount: 0.78,
+      tile: { kind: "picture", width: 24, height: 16 },
       texture: {
         mode: "height",
         depth: 0.78,
@@ -311,6 +315,43 @@ describe("Studio ABR document conversion", () => {
       hasBrushPose: true,
       hasTransfer: true,
     });
+  });
+
+  it("drives texture depth per stamp only when Photoshop applied the texture to each tip", () => {
+    const textured = (textureEachTip: boolean, control: BrushDynamics["control"]): Brush => ({
+      ...computedBrush("Texture Depth ABR"),
+      texture: {
+        id: "tex-paper",
+        name: "Watercolor Paper",
+        invert: false,
+        scale: 1,
+        brightness: 0,
+        contrast: 0,
+        blendMode: "multiply",
+        depth: 0.8,
+        depthMinimum: 0.1,
+        depthDynamics: { control, steps: 0, jitter: 0, minimum: 0.1 },
+        textureEachTip,
+      },
+    });
+    const result = convertStudioAbrDocument({
+      brushes: [
+        textured(true, "pen pressure"),
+        textured(true, "pen tilt"),
+        textured(false, "pen pressure"),
+        textured(true, "off"),
+      ],
+      samples: [],
+      patterns: [],
+    });
+    const controls = result.brushes.map((brush) => brush.snapshot.brushDynamics.grain.texture?.depthControl);
+    expect(controls).toEqual([
+      { source: "pressure", strength: 1, curve: 1, invert: false, perDab: true },
+      { source: "tilt-magnitude", strength: 1, curve: 1, invert: false, perDab: true },
+      // Without "Texture Each Tip" the pattern covers the whole stroke once, so the stored control stays inert.
+      { source: "pressure", strength: 1, curve: 1, invert: false },
+      null,
+    ]);
   });
 
   it("maps Photoshop Scattering count and count jitter to the per-position stamp count", () => {

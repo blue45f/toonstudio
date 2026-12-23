@@ -197,6 +197,7 @@ export const STUDIO_CHROME_FILE_MENU_ITEM_ORDER = [
   "copy-image",
   "export-json",
   "export-archive",
+  "timelapse",
   "quick-start",
   "checkpoints",
   "publish-preflight",

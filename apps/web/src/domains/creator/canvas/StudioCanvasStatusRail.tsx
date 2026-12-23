@@ -117,7 +117,7 @@ const SELECTION_LAYOUT_HINTS = {
     id: "selection-layout-duplicate",
     title: "선택 복제", titleEn: "Duplicate selection",
     description: "선택 항목을 복제해요. Alt/Option을 누른 채 드래그하면 복제와 배치를 한 번에 끝낼 수 있어요.", descriptionEn: "Duplicates the selection. Hold Alt/Option and drag to duplicate and place in one move.",
-    tip: "⌘/Ctrl+D · Alt/⌥+드래그", tipEn: "⌘/Ctrl+D · Alt/⌥+drag",
+    tip: "⌘/Ctrl+J · Alt/⌥+드래그", tipEn: "⌘/Ctrl+J · Alt/⌥+drag",
   },
   zoomToSelection: {
     id: "selection-layout-zoom-to-selection",

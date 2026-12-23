@@ -62,6 +62,7 @@ import {
   type StudioVrmIkConstraint,
   type StudioVrmPoseTranslations,
 } from "./studio-vrm-scene-document";
+import { studioVrmPoseHeightOnFloor } from "./studio-vrm-pose-floor";
 import { planStudioVrmWebcamFreeze } from "./studio-vrm-webcam-freeze";
 import {
   commitStudioVrmFullStateHistoryTransaction,
@@ -691,8 +692,10 @@ export function useStudioVrmPoserRuntimeC(h: StudioVrmPoserAfterBroadcast) {
     if (!webcamActive || !vrm || !trackingDataRef.current) return;
     const before = captureFullState();
     const after = planStudioVrmWebcamFreeze(before, trackingDataRef.current, h.lockedPoseBones,
-      (name) => Boolean(vrm.humanoid.getNormalizedBoneNode(name)), vrmBonesFaceBack(vrm));
+      (name) => Boolean(vrm.humanoid.getNormalizedBoneNode(name)), vrmBonesFaceBack(vrm),
+      (bones, fingerEdits) => studioVrmPoseHeightOnFloor(vrm, { bones, fingerEdits, poseTranslations: before.poseTranslations }, { floorHeight: h.rigFloorHeight }));
     if (!after) return;
+    h.setCustomYOffset(after.yOffset);
     commitStudioVrmPoseCommand(h, before, after, { releasesPins: true });
     setExpressionWeights(after.expressionWeights ?? {});
     setWebcamActive(false);
@@ -700,7 +703,7 @@ export function useStudioVrmPoserRuntimeC(h: StudioVrmPoserAfterBroadcast) {
 
   // 웹캠 트래킹 세션(getUserMedia + MediaPipe rVFC 루프 + 캘리브레이션) —
   // use-studio-vrm-webcam-session 이 소유한다. 동작은 동일하고 상태는 여기 남는다.
-  const handDetected = useStudioVrmWebcamSession({
+  const { bodyDetected, handDetected } = useStudioVrmWebcamSession({
     blinkStabilizerRef,
     calibrating,
     calibrationCountdown,
@@ -717,6 +720,7 @@ export function useStudioVrmPoserRuntimeC(h: StudioVrmPoserAfterBroadcast) {
     lastChannelsRef,
     lastFingersRef,
     lastPoseBonesRef,
+    lockedPoseBones: h.lockedPoseBones,
     poseLandmarkerRef,
     qualityRef,
     setBrowserPermissionState,
@@ -770,6 +774,7 @@ export function useStudioVrmPoserRuntimeC(h: StudioVrmPoserAfterBroadcast) {
     handleStartCalibration,
     handleClearCalibration,
     handleCapturePose,
+    bodyDetected,
     handDetected,
     vrmCreativeReadOnly,
   });

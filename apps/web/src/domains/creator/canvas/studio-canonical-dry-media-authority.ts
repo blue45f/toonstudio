@@ -1,5 +1,6 @@
 import { classifyStudioDryMediaCatalogIdV1 } from "../brush/studio-dry-media-anisotropic-grain";
 import { studioCanonicalDryMediaEligibilityFailure } from "../brush/canonical-dry-media-eligibility";
+import { studioBrushTextureIsPlainMultiplyV1 } from "../brush/studio-brush-texture-combine";
 
 import type { NormalizedStudioBrushDynamicsSettings } from "../brush/studio-brush-dynamics-types";
 import type { StudioDryMediaAnisotropicPresetIdV1 } from "../brush/studio-dry-media-anisotropic-grain";
@@ -81,7 +82,8 @@ export type StudioCanonicalDryMediaElementIneligibilityReason =
   | "unsupported-paint-model"
   | "unsupported-multi-tip"
   | "unsupported-color-dynamics"
-  | "unsupported-grain-source";
+  | "unsupported-grain-source"
+  | "unsupported-grain-texture";
 
 type StudioCanonicalDryMediaElementEligibility =
   | { readonly status: "eligible"; readonly presetId: StudioDryMediaAnisotropicPresetIdV1 }
@@ -104,7 +106,13 @@ export function studioCanonicalDryMediaDynamicsIneligibilityReason(
     || color?.inputColor
     || cspColor?.perStrokeColorJitter
     || (cspColor && cspColor.subColorMixSource !== "off" && cspColor.subColorMaxMix > 0)) return "unsupported-color-dynamics";
-  return settings?.grain?.source ? "unsupported-grain-source" : null;
+  if (settings?.grain?.source || settings?.grain?.tile) return "unsupported-grain-source";
+  // The specialist shader only multiplies paper into coverage. Its per-dab depth covers a pen-driven
+  // depth, and the eraser-only inversion never applies to the pen strokes admitted here.
+  const texture = settings?.grain?.texture;
+  return texture && !studioBrushTextureIsPlainMultiplyV1({ ...texture, depthControl: null, invertForEraser: false })
+    ? "unsupported-grain-texture"
+    : null;
 }
 
 /**

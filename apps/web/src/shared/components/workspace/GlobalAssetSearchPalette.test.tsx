@@ -232,4 +232,41 @@ describe("GlobalAssetSearchPalette — 전역 통합 소재 검색 (⌘⇧K)", (
       expect(screen.getAllByRole("option")).toHaveLength(1);
     }
   });
+
+  it("3D 배경은 상업 무료 필터를 켜도 네 개가 모두 나온다", () => {
+    const heroes = filterGlobalAssetCatalog(GLOBAL_ASSET_CATALOG, {
+      query: "3d",
+      category: "3d-hero",
+      freeCommercialOnly: true,
+    });
+    expect(heroes).toHaveLength(4);
+  });
+
+  it("초성만 적어도 무협 배경을 찾는다", () => {
+    expect(extractKoreanChoseong("무협 천마산")).toBe("ㅁㅎ ㅊㅁㅅ");
+    const wuxia = filterGlobalAssetCatalog(GLOBAL_ASSET_CATALOG, {
+      query: "ㅁㅎ",
+      category: "all",
+      freeCommercialOnly: false,
+    });
+    expect(wuxia.some((item) => item.id === "hero-3d-wuxia-cliff")).toBe(true);
+  });
+
+  it("위아래 화살표로 오가고 Enter를 누르면 고른 뒤 닫힌다", () => {
+    const onSelect = vi.fn();
+    const onClose = vi.fn();
+    render(
+      <MemoryRouter initialEntries={["/studio"]}>
+        <GlobalAssetSearchPalette open onClose={onClose} onSelectAsset={onSelect} />
+      </MemoryRouter>,
+    );
+    const combobox = screen.getByRole("combobox");
+    fireEvent.keyDown(combobox, { key: "ArrowDown" });
+    expect(screen.getAllByRole("option")[1]?.getAttribute("aria-selected")).toBe("true");
+    fireEvent.keyDown(combobox, { key: "ArrowUp" });
+    expect(screen.getAllByRole("option")[0]?.getAttribute("aria-selected")).toBe("true");
+    fireEvent.keyDown(combobox, { key: "Enter" });
+    expect(onSelect).toHaveBeenCalledTimes(1);
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
 });

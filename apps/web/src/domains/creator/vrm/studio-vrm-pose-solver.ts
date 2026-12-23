@@ -31,10 +31,7 @@ export interface PoseSolveOptions {
   zDamp?: number;
   /** 이 미만 가시성의 관절이 포함된 본은 생략. 기본 0.2(팔이 쉽게 제외되지 않게 낮춤). */
   minVisibility?: number;
-  /**
-   * 코·귀 랜드마크로 목·머리도 돌린다. 사진처럼 얼굴 추적이 따로 없는 경로에서 켠다. 웹캠은 FaceLandmarker 가
-   * 목·머리를 맡으므로 기본은 끈다.
-   */
+  /** 코·귀 랜드마크로 목·머리도 돌린다. 웹캠에서는 얼굴을 놓친 동안에만 이 값을 쓴다. 기본은 끈다. */
   head?: boolean;
 }
 

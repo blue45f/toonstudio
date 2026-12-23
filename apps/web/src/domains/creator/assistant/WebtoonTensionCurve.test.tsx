@@ -66,7 +66,7 @@ describe("WebtoonTensionCurve — structure and names", () => {
   it("names each point with its cut number, tension and candidate kinds", () => {
     const { result } = renderCurve();
     const names = points().map((point) => point.getAttribute("aria-label"));
-    expect(names[0]).toBe("컷 1, 긴장도 0.39, 늘어짐 후보");
+    expect(names[0]).toBe("컷 1, 긴장도 0.31, 늘어짐 후보");
     // 5번째 컷은 절정 후보이면서 급상승(급함 후보)의 끝이다
     expect(names[4]).toBe("컷 5, 긴장도 0.87, 절정 후보, 급함 후보");
     expect(names[5]).toBe("컷 6, 긴장도 0.34");

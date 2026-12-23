@@ -17,6 +17,7 @@ import {
   composeStudioBrushR8TipPaperAlphaMap,
   resolveStudioBrushR8GrainSampler,
 } from "../brush/studio-brush-r8-grain-runtime";
+import { createStudioBrushDabGrainResolver } from "../brush/studio-brush-texture-pen-depth";
 import {
   composeNormalizedStudioBrushTipLayerDab,
   composeStudioBrushDualTipAlphaMap,
@@ -279,6 +280,8 @@ export function visitStudioSvgR8StreamingCoverage(
   let peakTransientAlphaMapBytes = 0;
   let embeddedRgbaBytes = 0;
   let embeddedRgbaBudgetExhausted = false;
+  const grainForDab = createStudioBrushDabGrainResolver(input.dynamics.grain, input.dynamicSeed);
+  let dabGrain = input.dynamics.grain;
 
   const visitComposedDab = (
     composedDab: StudioBrushComposableDab,
@@ -305,7 +308,7 @@ export function visitStudioSvgR8StreamingCoverage(
     const composedAlphaMap = composeStudioBrushR8TipPaperAlphaMap({
       tip: flipStudioBrushTipAlphaMap(tipAlphaMap, composedDab),
       sampler,
-      grain: input.dynamics.grain,
+      grain: dabGrain,
       centerX: composedDab.x,
       centerY: composedDab.y,
       radiusX,
@@ -366,6 +369,7 @@ export function visitStudioSvgR8StreamingCoverage(
     const strokeOriginX = firstDab?.sourceX ?? firstDab?.x ?? 0;
     const strokeOriginY = firstDab?.sourceY ?? firstDab?.y ?? 0;
     for (const dab of dabsInVariation(variation)) {
+      dabGrain = grainForDab(dab);
       const dabColor = resolveNormalizedStudioBrushDabColor(
         input.stroke,
         dab.index,

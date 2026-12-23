@@ -1,9 +1,11 @@
 import { formatI18nTemplate, translateCurrentStaticSourceText, translateBilingualValueForActiveLocale, useBilingualI18nRevision } from "@/shared/lib/i18n-bilingual-copy";
 import { ArrowLeft, BookOpen, Bookmark, Bug, Check, ChevronRight, CircleHelp, Clock3, Command, ExternalLink, GraduationCap, Home, Keyboard, LifeBuoy, Megaphone, Search, Stethoscope, ThumbsDown, ThumbsUp, WifiOff, Wrench, X, type LucideIcon } from "lucide-react";
-import { Suspense, useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
 import { STUDIO_SHORTCUT_ACTIONS, formatStudioShortcutChord } from "../studio-app-settings";
+import { getStudioShortcuts, subscribeStudioShortcuts } from "../shortcuts/studio-command-shortcut";
+import { studioShortcutActionName } from "../shortcuts/studio-shortcut-action-name";
 import { buildStudioToolHelp } from "../studio-current-tool-help";
 import { HelpHubPipelineQuickGuide } from "../manual/ManualPipelineCompassSection";
 import { HelpStarterVisualBanner, StudioWorkspaceMiniMapCard } from "../manual/HelpDialogVisualCards";
@@ -14,11 +16,9 @@ import { studioSearchTextMatches } from "../workspace/search-text";
 import { STUDIO_Z_CLASS } from "../workspace/z-index";
 
 import { useI18n, useT } from "@/shared/lib/i18n";
-import { lazyRetry } from "@/shared/lib/lazy-retry";
 import type { StudioHelpCenterSection } from "../studio-help-center-channel";
 import type { StudioHelpHubActions, StudioHelpHubTab } from "./help-hub-channel";
 
-const LazyShortcutCustomizer = lazyRetry(() => import("../workspace-layout/ShortcutCustomizer"), "ShortcutCustomizer");
 
 const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
   translateBilingualValueForActiveLocale("StudioHelpHubDialog", ko, en);
@@ -63,7 +63,7 @@ interface HelpHubCopy {
   readonly outcome: string;
   readonly openFullTutorial: string;
   readonly openFullShortcuts: string;
-  readonly defaultShortcutNotice: string;
+  readonly shortcutNotice: string;
   readonly showAll: string;
   readonly technicalTools: string;
   readonly updatesSeen: string;
@@ -100,7 +100,7 @@ const COPY: Readonly<Record<"ko" | "en", HelpHubCopy>> = {
     outcome: "완성 목표",
     openFullTutorial: "인터랙티브 튜토리얼 열기",
     openFullShortcuts: "전체 단축키 · 사용자 설정 보기",
-    defaultShortcutNotice: "아래 키는 기본값이에요. 내가 바꾼 설정은 전체 단축키에서 확인하세요.",
+    shortcutNotice: "지금 편집기가 받는 키예요. 바꾸려면 전체 단축키를 열고 «단축키 바꾸기»를 누르세요.",
     showAll: "전체 보기",
     technicalTools: "기술 지원 도구",
     updatesSeen: "업데이트를 모두 확인함",
@@ -135,7 +135,7 @@ const COPY: Readonly<Record<"ko" | "en", HelpHubCopy>> = {
     outcome: "Target outcome",
     openFullTutorial: "Open interactive tutorials",
     openFullShortcuts: "Open all shortcuts and custom settings",
-    defaultShortcutNotice: "These are defaults. Open the full shortcut reference for your current mappings.",
+    shortcutNotice: "These are the keys the editor responds to now. To change one, open all shortcuts and choose “Change shortcuts”.",
     showAll: "Show all",
     technicalTools: "Technical support tools",
     updatesSeen: "All updates reviewed",
@@ -339,10 +339,15 @@ export function StudioHelpHubDialog({
   const currentTool = useMemo(() => (toolCommandId ? buildStudioToolHelp(toolCommandId) : null), [toolCommandId]);
   const recommended = useMemo(() => recommendStudioHelpArticles({ toolCommandId, online, limit: 4 }), [online, toolCommandId]);
   const articleResults = useMemo(() => searchStudioHelpArticles(query, locale).slice(0, 12), [locale, query]);
+  const shortcuts = useSyncExternalStore(subscribeStudioShortcuts, getStudioShortcuts, getStudioShortcuts);
   const shortcutResults = useMemo(
-    () => STUDIO_SHORTCUT_ACTIONS.filter((action) => studioSearchTextMatches(query, [t(action.labelKey), action.label, action.defaultKeys])),
-    [query, t],
+    () => STUDIO_SHORTCUT_ACTIONS.filter((action) => studioSearchTextMatches(query, [studioShortcutActionName(action.id, t, bi), action.label, shortcuts?.[action.id] ?? action.defaultKeys])),
+    [query, shortcuts, t],
   );
+  const keyLabel = (action: (typeof STUDIO_SHORTCUT_ACTIONS)[number]) => {
+    const chord = shortcuts?.[action.id] ?? action.defaultKeys;
+    return chord ? formatStudioShortcutChord(chord) : bi("없음", "None");
+  };
   const searching = query.trim().length > 0;
 
   const rememberSearch = useCallback((value: string) => {
@@ -509,10 +514,10 @@ export function StudioHelpHubDialog({
             >
               <span>
                 <span className="block text-xs font-medium text-accent">{bi("단축키", "Shortcut")}</span>
-                <span className="mt-0.5 block text-sm font-semibold text-fg">{t(action.labelKey)}</span>
+                <span className="mt-0.5 block text-sm font-semibold text-fg">{studioShortcutActionName(action.id, t, bi)}</span>
               </span>
               <kbd className="shrink-0 rounded-lg border border-line bg-panel px-2 py-1 font-mono text-xs text-fg-2">
-                {formatStudioShortcutChord(action.defaultKeys)}
+                {keyLabel(action)}
               </kbd>
             </button>
           ))}
@@ -726,7 +731,7 @@ export function StudioHelpHubDialog({
     <div className="space-y-4">
       <div className="rounded-2xl border border-line bg-card p-4">
         <h2 className="text-lg font-bold text-fg">{bi("키를 외우기보다 동작으로 찾으세요", "Search by action instead of memorising keys")}</h2>
-        <p className="mt-1 text-xs leading-relaxed text-fg-3">{copy.defaultShortcutNotice}</p>
+        <p className="mt-1 text-xs leading-relaxed text-fg-3">{copy.shortcutNotice}</p>
         {actions.openShortcuts ? (
           <button type="button" onClick={() => exitThen(actions.openShortcuts!)} className="mt-3 inline-flex min-h-10 items-center gap-2 rounded-xl bg-accent px-4 text-xs font-semibold text-on-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
             <Keyboard className="size-4" aria-hidden />
@@ -740,25 +745,14 @@ export function StudioHelpHubDialog({
         <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
           {shortcutResults.map((action) => (
             <div key={action.id} className="flex min-h-14 items-center justify-between gap-3 rounded-xl border border-line bg-card px-3">
-              <span className="text-xs font-medium text-fg-2">{t(action.labelKey)}</span>
+              <span className="text-xs font-medium text-fg-2">{studioShortcutActionName(action.id, t, bi)}</span>
               <kbd className="shrink-0 rounded-lg border border-line bg-panel px-2 py-1 font-mono text-xs text-fg">
-                {formatStudioShortcutChord(action.defaultKeys)}
+                {keyLabel(action)}
               </kbd>
             </div>
           ))}
         </div>
       )}
-      <details className="rounded-2xl border border-line bg-card p-3">
-        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-1 text-xs font-semibold text-fg select-none">
-          <span>{bi("단축키 · 보조키 직접 바꾸기", "Customise shortcuts and modifier keys")}</span>
-          <ChevronRight className="size-4 shrink-0 text-fg-3" aria-hidden />
-        </summary>
-        <div className="mt-3 border-t border-line/60 pt-3">
-          <Suspense fallback={<p className="text-xs text-fg-3">{bi("설정을 불러오는 중…", "Loading settings…")}</p>}>
-            <LazyShortcutCustomizer />
-          </Suspense>
-        </div>
-      </details>
     </div>
   );
 

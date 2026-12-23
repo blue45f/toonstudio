@@ -157,6 +157,20 @@ describe("스토리 작성 작업", () => {
     expect(storage.database.kvCompareAndSet.mock.calls.filter(([namespace]) => namespace === STORY_WORKSPACE_NAMESPACE)).toHaveLength(0);
   });
 
+  it("본문 문장 다듬기는 펼쳤을 때만 찾고, 적용하면 본문만 바꾸고 편집한 컷은 남긴다", async () => {
+    render(<StudioStoryWorkspace scriptInput={"문이 저절로 열려졌다.\n-----\n“다시 또 왔구나.”"} />);
+    fireEvent.change(screen.getAllByLabelText(/컷 지문 편집/u)[0]!, { target: { value: "직접 고친 컷" } });
+    const section = screen.getByTestId("story-polish") as HTMLDetailsElement;
+    expect(within(section).queryByRole("listitem")).toBeNull();
+    section.open = true;
+    fireEvent(section, new Event("toggle"));
+    fireEvent.click(await within(section).findByRole("button", { name: "적용" }));
+    expect(body().value).toBe("문이 저절로 열렸다.\n-----\n“다시 또 왔구나.”");
+    expect(textarea("C#1 컷 지문 편집").value).toBe("직접 고친 컷");
+    fireEvent.click(within(section).getByRole("button", { name: "방금 고친 것 되돌리기" }));
+    expect(body().value).toBe("문이 저절로 열려졌다.\n-----\n“다시 또 왔구나.”");
+  });
+
   it("외부 대본 변경이 편집 중인 본문과 컷을 덮어쓰지 않는다", () => {
     const apply = vi.fn();
     const view = render(<StudioStoryWorkspace scriptInput="첫 컷" onApplyScript={apply} />);

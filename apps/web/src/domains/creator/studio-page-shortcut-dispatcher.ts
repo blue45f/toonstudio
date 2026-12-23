@@ -37,6 +37,7 @@ import {
   type SelectionToolKind,
 } from "./studio-selection-tools";
 import { resolveStudioViewShortcut } from "./studio-view-controls";
+import { readStudioSettingsKey } from "./shortcuts/studio-settings-key-reading";
 import type { StudioShortcutAnnouncement } from "./project/page-shortcut-notice";
 
 import type { NormalizedStudioBrushDynamicsSettings } from "./brush/studio-brush-dynamics";
@@ -196,6 +197,7 @@ export interface StudioShortcutHandlerContext {
   readonly pixelSelectionDocumentHistoryOwnsLatestEditRef: { current: boolean };
   readonly pixelSelectionHistoryRef: { readonly current: PixelSelectionHistory };
   readonly pixelTool: SelectionToolKind | "wand" | "quick-select" | null;
+  readonly mergeSelectedLayers: () => void;
   readonly pointCommentComposer: object | null;
   readonly polyLassoSessionRef: { readonly current: object | null };
   readonly puppetWarpActive: boolean;
@@ -395,6 +397,7 @@ export function buildStudioShortcutHandler(
     pixelSelectionDocumentHistoryOwnsLatestEditRef,
     pixelSelectionHistoryRef,
     pixelTool,
+    mergeSelectedLayers,
     pointCommentComposer,
     polyLassoSessionRef,
     puppetWarpActive,
@@ -478,7 +481,8 @@ export function buildStudioShortcutHandler(
   } = ctx;
   // 본문 들여쓰기(6칸)는 StudioPage 원본 그대로 보존한다 — 소스 스캔 경계 테스트들의
   // 들여쓰기 포함 마커('\n      } else if (' 등)가 추출 후에도 같은 텍스트를 찾도록.
-  return (e: KeyboardEvent) => {
+  return (pressed: KeyboardEvent) => {
+      const e = readStudioSettingsKey(pressed, appSettingsRef.current.shortcuts);
       // 탭·메뉴·캔버스 내부 위젯이 이미 소비한 키는 전역 원고 편집 명령으로 다시 실행하지 않는다.
       if (e.defaultPrevented) return;
       if (e.isComposing || e.keyCode === 229) return;
@@ -843,9 +847,6 @@ export function buildStudioShortcutHandler(
       } else if (editShortcut === "select-all") {
         e.preventDefault();
         selectAllForEdit();
-      } else if (editShortcut === "deselect") {
-        e.preventDefault();
-        deselectForEdit();
       } else if (editShortcut === "duplicate-or-deselect") {
         e.preventDefault();
         const pixelSelectionOwnsChord = Boolean(pixelTool || pixelSel || quickMaskActive);
@@ -861,6 +862,8 @@ export function buildStudioShortcutHandler(
       } else if (editShortcut === "duplicate") {
         e.preventDefault();
         if (!activeSurfaceReviewLocked) duplicateSelected();
+      } else if (editShortcut === "merge-down") {
+        e.preventDefault(); mergeSelectedLayers();
       } else if (editShortcut === "bring-front") {
         e.preventDefault();
         if (!activeSurfaceReviewLocked) reorder("front");
@@ -883,9 +886,6 @@ export function buildStudioShortcutHandler(
         if (!viewTransformSuppressed) {
           applyStudioKeyboardZoom(-1, setZoom, zoomFromKeyboard);
         }
-      } else if (mod && e.key === "0") {
-        e.preventDefault();
-        if (!viewTransformSuppressed) setZoom(1);
       } else if (drawingShortcut) {
         const targetEl = e.target instanceof HTMLElement ? e.target : null;
         const inField = Boolean(

@@ -18,6 +18,16 @@ describe("studio story adaptation", () => {
     expect(plan.beats.some((beat) => beat.kind === "dialogue")).toBe(true);
   });
 
+  it("다른 낱말 속 글자를 감정이나 반전으로 읽지 않는다", () => {
+    const plan = buildStudioStoryAdaptationPlan(
+      "민지가 걷는다. 겨울 바람이 분다. 서울역에 도착한다. 비밀번호를 누른다. 영화 한편을 본다. "
+        + "민지가 운다. 준호가 깜짝 놀란다. 범인의 정체가 드러난다. 다음 날 둘은 떠난다.",
+    );
+    expect(plan.beats.map((beat) => beat.kind)).toEqual([
+      "setup", "action", "action", "action", "action", "reaction", "reaction", "reveal", "transition",
+    ]);
+  });
+
   it("creates a writer-room document without mutating the source plan", () => {
     const development = {
       ...createStudioStoryDevelopmentDocument(new Date("2026-09-18T00:00:00.000Z")),

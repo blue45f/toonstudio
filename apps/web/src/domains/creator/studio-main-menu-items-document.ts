@@ -38,9 +38,11 @@ import {
   Triangle,
   Undo2,
   Upload,
+  Video,
 } from "lucide-react";
 
 import { STUDIO_EDIT_MENU_COMMANDS } from "./studio-edit-controls";
+import { studioMainMenuReason } from "./workspace/main-menu-unavailable";
 
 import type { StudioMainMenuItemContext } from "./studio-main-menu-contract";
 import type { StudioMainMenuItem } from "./workspace/main-menu-model";
@@ -106,9 +108,9 @@ export function buildStudioFileMenuItems({
       icon: Package,
       disabled: state.interchangeImportBusy || state.collaborationDocumentLocked,
       unavailableReason: state.interchangeImportBusy
-        ? "다른 파일을 가져오고 있어요."
+        ? studioMainMenuReason("다른 파일을 가져오고 있어요.", "Another file is being imported.")
         : state.collaborationDocumentLocked
-          ? "문서가 잠겨 있어 파일을 가져올 수 없어요."
+          ? studioMainMenuReason("문서가 잠겨 있어 파일을 가져올 수 없어요.", "This document is locked, so you can't import a file.")
           : undefined,
       separatorAfter: true,
       onSelect: () => {
@@ -162,6 +164,16 @@ export function buildStudioFileMenuItems({
       disabled: state.projectArchiveBusy || Boolean(state.projectBackupUnavailableReason),
       onSelect: () => {
         void editor.exportProjectArchive();
+      },
+    },
+    {
+      id: "timelapse",
+      commandId: "file.timelapse",
+      label: "그리기 과정 타임랩스…",
+      labelEn: "Drawing time-lapse…",
+      icon: Video,
+      onSelect: () => {
+        ui.openTimelapse();
       },
     },
   ];
@@ -319,7 +331,7 @@ export function buildStudioViewMenuItems({
       commandId: "view.flip-horizontal",
       label: "수평 반전",
       icon: FlipHorizontal2,
-      shortcut: "H",
+      shortcut: "⌥H",
       checked: state.canvasFlipH,
       disabled: state.viewTransformSuppressed,
       onSelect: () => {
@@ -362,7 +374,7 @@ export function buildStudioViewMenuItems({
       commandId: "view.fit-width",
       label: "화면에 맞게 조정",
       icon: ScanLine,
-      shortcut: "Home",
+      shortcut: "⌘0",
       disabled: state.viewTransformSuppressed,
       onSelect: () => {
         editor.fitCanvasToWidth();
@@ -373,7 +385,7 @@ export function buildStudioViewMenuItems({
       commandId: "view.actual-pixels",
       label: "실제 픽셀 (100%)",
       icon: Maximize2,
-      shortcut: "End",
+      shortcut: "⌘1",
       disabled: state.viewTransformSuppressed,
       separatorAfter: true,
       onSelect: () => {

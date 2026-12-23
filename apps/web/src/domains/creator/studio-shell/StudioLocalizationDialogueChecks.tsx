@@ -4,7 +4,7 @@ import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 import { StudioDialogueBubbleFitSection } from "../lettering/StudioDialogueBubbleFitSection";
 import { StudioDialogueLengthBudgetSection } from "../lettering/StudioDialogueLengthBudgetSection";
-import { StudioDialogueVoiceSection } from "../lettering/StudioDialogueVoiceSection";
+import { StudioDialogueRegisterSection } from "../lettering/StudioDialogueRegisterSection";
 import { previewDialogueBubbleFit } from "../lettering/studio-dialogue-bubble-fit";
 import { previewDialogueLengthBudget } from "../lettering/studio-dialogue-length-budget";
 import type { StudioLocalizationUnit } from "../localization/localization-workflow";
@@ -48,7 +48,7 @@ export default function StudioLocalizationDialogueChecks({ units, onSelectUnit }
       </p>
       <StudioDialogueBubbleFitSection warnings={fit.warnings} summary={fit.summary} onSelectElement={(_, id) => onSelectUnit(id)} />
       <StudioDialogueLengthBudgetSection result={budget} onSelectElement={(_, id) => onSelectUnit(id)} />
-      <StudioDialogueVoiceSection items={items} characters={[]} onSelectElement={(_, id) => onSelectUnit(id)} />
+      <StudioDialogueRegisterSection items={items} showPage={false} onSelectElement={(_, id) => onSelectUnit(id)} />
     </>
   );
 }

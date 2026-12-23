@@ -5,8 +5,8 @@
  * 결합해 의도한 웹툰 스토리보드와 작화 프롬프트를 생성하는 디렉터 엔진.
  *
  * 핵심 설계 원칙:
- * 1. 기존 대본 전용 호출(`direct(scriptText)`)의 샷 스케일·카메라 앵글·감정·패널 높이 비율 결정 규칙을
- *    그대로 보존해 텐션 맵(`webtoon-tension-map`)과 에피소드 프로덕션 디렉터의 결정적 계약을 깨지 않는다.
+ * 1. 대본만 받으면(`direct(scriptText)`) 컷의 감정·샷·앵글·높이를 `script-cut-acting`의 낱말 규칙으로 정한다.
+ *    같은 대본은 늘 같은 결과라 텐션 맵(`webtoon-tension-map`)과 에피소드 프로덕션 디렉터가 그대로 이어 쓴다.
  * 2. 지문에 명시적 연출 지시어(`[클로즈업]`, `[버즈아이]`, `[더치앵글]` 등)나 나레이션(`(독백)`), 또는
  *    간단한 스케치 입력(`StoryboardRoughSketchInput`)이 주어지면 작가의 의도를 최우선으로 반영한다.
  * 3. 작가 그림체 모델(`StoryboardArtistStyleBinding` / `StudioLoraTrainingJob`)이 연결되면 트리거 워드와
@@ -15,7 +15,7 @@
  *    글로벌 K-웹툰 세로 스크롤·번역 말풍선 여유율 지표를 함께 산출한다.
  */
 
-import { CUT_CAMERA_ANGLE_LABELS, CUT_SHOT_SCALE_LABELS } from "../assistant/webtoon-cut-vocabulary";
+import { CUT_CAMERA_ANGLE_LABELS, CUT_EMOTION_LABELS, CUT_SHOT_SCALE_LABELS } from "../assistant/webtoon-cut-vocabulary";
 import {
   planStudioStoryboard,
   studioCutGapPx,
@@ -23,6 +23,7 @@ import {
   type StudioStoryBeat,
   type StudioStoryBeatKind,
 } from "../planning/storyboard-planner";
+import { readCutActing, type CutActing } from "./assist/script-cut-acting";
 import { readShotDirection } from "./assist/script-cut-directions";
 import { readScriptCuts, readScriptNotes, stripNoteMark } from "./assist/script-cut-lines";
 import { readScriptCut } from "./assist/script-cut-notation";
@@ -168,7 +169,7 @@ export interface StoryboardArtistStyleBinding {
 export interface StoryboardDirectingOptions {
   /** 컷 순서에 대응하는 간단한 스케치 배열. */
   readonly sketches?: readonly (StoryboardRoughSketchInput | null | undefined)[];
-  /** 모든 컷(또는 스케치가 따로 지정되지 않은 컷)에 공통 적용할 대표 스케치 의도. */
+  /** 스케치를 따로 정하지 않았고 대본에 샷이나 앵글도 적지 않은 컷에 함께 쓸 구도. */
   readonly defaultSketch?: StoryboardRoughSketchInput | null;
   /** 작가 그림체 모델 바인딩. */
   readonly artistStyle?: StoryboardArtistStyleBinding | null;
@@ -202,8 +203,10 @@ export interface StoryboardCutPlan {
   readonly emotion: CharacterEmotionalTone;
   readonly beatKind?: StudioStoryBeatKind;
   readonly suggestedSfx?: string;
+  /** 장면만 적은 배경 설명. 샷과 앵글은 넣지 않아 회차 제작처럼 따로 적는 곳에서 겹치지 않는다. */
   readonly backgroundPrompt: string;
-  readonly artistStylePrompt?: string;
+  /** 그림 모델에 그대로 보내는 글. 카드에 보이는 샷·앵글·감정과 고른 화풍까지 들어 있다. */
+  readonly imagePrompt: string;
   readonly artistLoraFileUrl?: string | null;
   readonly compositionGuide?: string;
   readonly sketchIntentApplied?: boolean;
@@ -241,12 +244,12 @@ export interface StoryboardDirectingResult {
   /** 대본에 적은 작업 메모. 컷으로 세지 않는다. */
   readonly notes: readonly string[];
   readonly totalCuts: number;
-  readonly estimatedEpisodeReadingSec: number;
+  /** 대사와 나레이션의 글자 수. 읽는 데 걸릴 시간은 잴 수 없어 적지 않는다. */
+  readonly dialogueCharCount: number;
   readonly appliedArtistStyle?: StoryboardArtistStyleBinding | null;
   readonly sketchMatchedCutCount?: number;
 }
 
-const ACTION_PATTERN = /(?:결투|공격|타격|대검|장검|단검|마검|검(?=$|[\s,.:;!?)]|을|이|으로|과|도|만|날|집|자루|끝)|칼(?=$|[\s,.:;!?)]|을|이|로|과|도|만|날|자루|끝)|주먹|때리|폭발|쾅|쿵)/u;
 /** 높이 비율이 1인 컷을 800px 폭 원고에 그릴 때의 높이. 텐션 맵이 대본을 읽을 때 쓰는 값과 같다. */
 const REFERENCE_CUT_HEIGHT_PX = 700;
 
@@ -347,55 +350,68 @@ export function analyzeRoughSketchIntent(
 
 function inferBeatKind(
   cutNum: number,
-  totalCuts: number,
-  emotion: CharacterEmotionalTone,
+  isLast: boolean,
+  acting: CutActing,
   shotScale: StoryboardShotScale,
   hasDialogue: boolean,
-  line: string,
 ): StudioStoryBeatKind {
-  if (/장면\s*전환|잠시\s*후|다음\s*날|한편/u.test(line)) return "transition";
-  if (emotion === "rage" || ACTION_PATTERN.test(line)) return "action";
-  if (cutNum === totalCuts && totalCuts > 1) return "reveal";
-  if (emotion === "shock" || shotScale === "extreme-close-up") return "reaction";
+  if (acting.isShift) return "transition";
+  if (acting.isAction) return "action";
+  if (isLast) return "reveal";
+  if (acting.emotion === "shock" || acting.emotion === "rage" || shotScale === "extreme-close-up") return "reaction";
   if (hasDialogue) return "dialogue";
   if (cutNum === 1) return "setup";
   return "dialogue";
 }
 
 function buildCoachingTip(params: {
-  readonly cutNum: number;
-  readonly totalCuts: number;
+  readonly isLast: boolean;
   readonly shotScale: StoryboardShotScale;
   readonly cameraAngle: StoryboardCameraAngle;
-  readonly emotion: CharacterEmotionalTone;
-  readonly sketchApplied: boolean;
+  readonly acting: CutActing;
   readonly creatorLevel: "pro" | "aspiring";
 }): string {
-  const { cutNum, totalCuts, shotScale, cameraAngle, emotion, sketchApplied, creatorLevel } = params;
-  const prefix = sketchApplied ? "[스케치 의도 반영] " : "";
+  const { isLast, shotScale, cameraAngle, acting, creatorLevel } = params;
   const shot = CUT_SHOT_SCALE_LABELS[shotScale].ko;
   const angle = CUT_CAMERA_ANGLE_LABELS[cameraAngle].ko;
-  if (emotion === "rage") {
-    return `${prefix}${shot} · ${angle} 구도로 움직임을 크게 보여 주고, 이어지는 동작 컷은 가까이 붙여 속도를 살리세요.`;
+  if (acting.isAction) {
+    return `${shot} · ${angle} 구도로 움직임을 크게 보여 주고, 이어지는 동작 컷은 가까이 붙여 속도를 살리세요.`;
   }
-  if (emotion === "shock") {
-    return `${prefix}눈과 표정이 먼저 보이게 배경을 덜어 내고, 말풍선은 컷 위쪽 가장자리에 놓으세요.`;
+  if (acting.emotion === "shock") {
+    return "눈과 표정이 먼저 보이게 배경을 덜어 내고, 말풍선은 컷 위쪽 가장자리에 놓으세요.";
   }
-  if (cutNum === totalCuts && totalCuts > 1) {
-    return `${prefix}마지막 컷이에요. ${angle} 구도의 세로로 긴 컷으로 여운을 남기세요.`;
+  if (isLast) {
+    return `마지막 컷이에요. ${angle} 구도의 세로로 긴 컷으로 여운을 남기세요.`;
+  }
+  if (acting.isEstablishing && shotScale === "long-shot") {
+    return "장소를 먼저 보여 주는 컷이에요. 인물은 작게 두고, 어디인지 알 수 있는 배경을 넓게 그리세요.";
   }
   if (creatorLevel === "aspiring") {
-    return `${prefix}입문 팁: ${shot}에서는 인물 머리 위에 말풍선 자리를 비워 두세요. 그러면 그림과 대사가 겹치지 않아요.`;
+    return `입문 팁: ${shot}에서는 인물 머리 위에 말풍선 자리를 비워 두세요. 그러면 그림과 대사가 겹치지 않아요.`;
   }
-  return `${prefix}${shot} · ${angle} 구도예요. 인물의 시선이 다음 컷 쪽으로 흐르게 이어 보세요.`;
+  return `${shot} · ${angle} 구도예요. 인물의 시선이 다음 컷 쪽으로 흐르게 이어 보세요.`;
 }
 
-function buildArtistStyleCutPrompt(
+/** 위나 아래에서 보는 샷은 앵글도 이미 정해져 있다. '버즈아이 · 아이레벨'은 앞뒤가 맞지 않는다. */
+const ANGLE_OF_VIEW: Partial<Record<StoryboardShotScale, StoryboardCameraAngle>> = { "birds-eye": "high-angle", "worms-eye": "low-angle" };
+
+/** 그림 프롬프트에 넣는 장면 글의 길이. 무료 이미지 모델의 2,000자 한도 안에 화풍 설명까지 들어간다. */
+const STAGING_MAX_CHARS = 400;
+
+/** 샷·앵글·감정을 그림 모델이 읽는 영어로 적는다. 평온한 컷에는 감정을 적지 않는다. */
+function describeFraming(shotScale: StoryboardShotScale, cameraAngle: StoryboardCameraAngle, emotion: CharacterEmotionalTone): string {
+  const [shot, angle, mood] = [CUT_SHOT_SCALE_LABELS[shotScale], CUT_CAMERA_ANGLE_LABELS[cameraAngle], CUT_EMOTION_LABELS[emotion]]
+    .map(({ en }) => en.toLowerCase());
+  return [`${shot}${ANGLE_OF_VIEW[shotScale] ? " view" : ""}`, angle, ...(emotion === "calm" ? [] : [`mood of ${mood}`])].join(", ");
+}
+
+function buildCutImagePrompt(
+  framing: string,
   baseBackgroundPrompt: string,
   artistStyle: StoryboardArtistStyleBinding | null | undefined,
   compositionGuide: string,
 ): string {
-  if (!artistStyle) return `${baseBackgroundPrompt}, ${compositionGuide}`;
+  if (!artistStyle) return [framing, baseBackgroundPrompt, compositionGuide].join(", ");
   const trigger = artistStyle.triggerWord.trim();
   const traitTokens = describeStudioArtistStyleTraits({
     lineWeight: artistStyle.lineWeight ?? "balanced",
@@ -406,6 +422,7 @@ function buildArtistStyleCutPrompt(
     trigger,
     `artist style (${artistStyle.artistLabel})`,
     traitTokens,
+    framing,
     compositionGuide,
     baseBackgroundPrompt,
   ]
@@ -430,7 +447,7 @@ export class StudioAiStoryboardDirector {
         cuts: [],
         notes,
         totalCuts: 0,
-        estimatedEpisodeReadingSec: 0,
+        dialogueCharCount: 0,
         appliedArtistStyle: options.artistStyle ?? null,
         sketchMatchedCutCount: 0,
       };
@@ -438,7 +455,8 @@ export class StudioAiStoryboardDirector {
 
     let sketchMatchedCutCount = 0;
     const analyzed = lines.map((line, index) => {
-      const cutSketch = options.sketches?.[index] ?? options.defaultSketch ?? null;
+      const { shotScale, cameraAngle } = readShotDirection(line);
+      const cutSketch = options.sketches?.[index] ?? (shotScale || cameraAngle ? null : options.defaultSketch) ?? null;
       if (cutSketch) sketchMatchedCutCount += 1;
       return this.analyzeLineDirectives(line, index + 1, lines.length, cutSketch, options);
     });
@@ -453,7 +471,7 @@ export class StudioAiStoryboardDirector {
       cuts,
       notes,
       totalCuts: cuts.length,
-      estimatedEpisodeReadingSec: cuts.length * 6,
+      dialogueCharCount: cuts.flatMap(readCutLines).reduce((sum, { text }) => sum + text.length, 0),
       appliedArtistStyle: options.artistStyle ?? null,
       sketchMatchedCutCount,
     };
@@ -522,45 +540,19 @@ export class StudioAiStoryboardDirector {
     sketch: StoryboardRoughSketchInput | null,
     options: StoryboardDirectingOptions,
   ): Omit<StoryboardCutPlan, "scrollGapAfterPx"> & { readonly beatKind: StudioStoryBeatKind } {
-    let shotScale: StoryboardShotScale = "medium-shot";
-    let cameraAngle: StoryboardCameraAngle = "eye-level";
-    let emotion: CharacterEmotionalTone = "calm";
-    let suggestedSfx: string | undefined;
-    let heightRatio = 1.0;
-
-    // 감정·비트 판정은 원칙 1대로 [ ] 지시를 포함한 줄 전체로 한다([잠시 후] 등).
     const { speaker, dialogue, replies, narration, sound, scene } = readScriptCut(line);
-
-    if (ACTION_PATTERN.test(line)) {
-      shotScale = "full-shot";
-      cameraAngle = "low-angle";
-      emotion = "rage";
-      suggestedSfx = "콰앙";
-      heightRatio = 1.5;
-    } else if (/눈빛|숨결|동공|입술|바라보|경악|놀라|충격/.test(line)) {
-      shotScale = "extreme-close-up";
-      emotion = "shock";
-      suggestedSfx = "두근";
-      heightRatio = 0.9;
-    } else if (/눈물|울|슬픔|비탄|절망|주저앉/.test(line)) {
-      shotScale = "close-up";
-      cameraAngle = "high-angle";
-      emotion = "sorrow";
-      suggestedSfx = "주룩주룩";
-      heightRatio = 1.2;
-    } else if (/웃|미소|행복|기쁨|환호/.test(line)) {
-      emotion = "joy";
-    } else if (cutNum === totalCuts) {
-      shotScale = "worms-eye";
-      cameraAngle = "low-angle";
-      emotion = "determination";
-      suggestedSfx = "스윽";
-      heightRatio = 1.8;
-    }
+    const isLast = cutNum === totalCuts && totalCuts > 1;
+    const acting = readCutActing(line, cutNum === 1);
+    let { shotScale, cameraAngle } = acting;
+    // 마지막 컷은 다음 화까지 여운이 남게 길게 잡는다.
+    let heightRatio = acting.heightRatio ?? (isLast ? 1.8 : 1);
 
     // 지문 내 명시적 연출 지시어([버즈아이], [하이앵글] 등)가 있으면 우선 적용
     const directiveOverrides = readShotDirection(line);
-    if (directiveOverrides.shotScale) shotScale = directiveOverrides.shotScale;
+    if (directiveOverrides.shotScale) {
+      shotScale = directiveOverrides.shotScale;
+      cameraAngle = ANGLE_OF_VIEW[shotScale] ?? cameraAngle;
+    }
     if (directiveOverrides.cameraAngle) cameraAngle = directiveOverrides.cameraAngle;
 
     // 간단한 스케치(rough sketch)가 전달된 경우 스케치 구도 의도를 결합
@@ -574,18 +566,12 @@ export class StudioAiStoryboardDirector {
     }
 
     // 작가가 적은 효과음이 있으면 낱말로 고른 효과음보다 먼저 쓴다.
-    suggestedSfx = sound ?? suggestedSfx;
-    const beatKind = inferBeatKind(
-      cutNum,
-      totalCuts,
-      emotion,
-      shotScale,
-      Boolean(dialogue),
-      line,
-    );
+    const suggestedSfx = sound ?? acting.sound;
+    const beatKind = inferBeatKind(cutNum, isLast, acting, shotScale, Boolean(dialogue));
     const compositionGuide =
       sketchIntent?.compositionGuide ??
-      (speaker ? "character-focused readable framing with upper bubble headroom" : "single focal subject webtoon staging");
+      (speaker ? "character-focused readable framing with upper bubble headroom"
+        : acting.isEstablishing ? "wide view of the place with small figures" : "one clear focal point");
 
     const localeBoost =
       options.targetLocale && options.targetLocale !== "ko" ? 0.04 : 0;
@@ -601,20 +587,19 @@ export class StudioAiStoryboardDirector {
       ).toFixed(2),
     );
 
-    const staging = (scene || "character reaction and visual acting").slice(0, 80);
+    const staging = [...(scene ?? "")].slice(0, STAGING_MAX_CHARS).join("").replace(/[\s.,]+$/u, "") || "character reaction and visual acting";
     const backgroundPrompt = `Webtoon panel staging for ${staging}, cinematic lighting, clean manhwa cel aesthetic, no speech bubbles, no readable text`;
-    const artistStylePrompt = buildArtistStyleCutPrompt(
+    const imagePrompt = buildCutImagePrompt(
+      describeFraming(shotScale, cameraAngle, acting.emotion),
       backgroundPrompt,
       options.artistStyle,
       compositionGuide,
     );
     const creatorCoachingTip = buildCoachingTip({
-      cutNum,
-      totalCuts,
+      isLast,
       shotScale,
       cameraAngle,
-      emotion,
-      sketchApplied: Boolean(sketchIntent),
+      acting,
       creatorLevel: options.creatorLevel ?? "aspiring",
     });
 
@@ -628,11 +613,11 @@ export class StudioAiStoryboardDirector {
       ...(scene ? { stageDirection: scene } : {}),
       shotScale,
       cameraAngle,
-      emotion,
+      emotion: acting.emotion,
       beatKind,
       suggestedSfx,
       backgroundPrompt,
-      artistStylePrompt,
+      imagePrompt,
       artistLoraFileUrl: options.artistStyle?.loraFileUrl ?? null,
       compositionGuide,
       sketchIntentApplied: Boolean(sketchIntent),

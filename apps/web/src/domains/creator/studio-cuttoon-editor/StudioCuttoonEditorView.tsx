@@ -6,6 +6,7 @@
 // (탭 전환 등 커밋된 상태 변경이 화면에 반영되지 않음).
 import { StudioAppliedFilterPresentation } from "../filter/StudioAppliedFilterPresentation";
 import { StudioColorWorkspaceProvider } from "../color/StudioColorWorkspaceContext";
+import { useManuscriptColorCheck } from "../color/use-manuscript-color-check";
 import { Maximize2 } from "lucide-react";
 import { StudioDocumentLayoutContext } from "../studio-router/studio-document-layout-context";
 import { StudioLiveCollaborationProviderLazy as StudioLiveCollaborationProvider } from "../live/StudioLiveCollaborationProviderLazy";
@@ -57,6 +58,10 @@ const StudioSaveStatusChromeMount = lazy(() => import("../StudioSaveStatusChrome
 const StudioDrawingAppBar = lazyRetry(
   () => import("./StudioDrawingAppBar").then((module) => ({ default: module.StudioDrawingAppBar })),
   "StudioDrawingAppBar",
+);
+const StudioManuscriptColorCheck = lazyRetry(
+  () => import("../color/StudioManuscriptColorCheck").then((module) => ({ default: module.StudioManuscriptColorCheck })),
+  "StudioManuscriptColorCheck",
 );
 const StudioDrawingTabletPenPrompt = lazy(() => import("./StudioDrawingTabletPenPrompt"));
 const StudioLegacyPigmentStrokeMigration = lazy(() => import("../brush/StudioLegacyPigmentStrokeMigration"));
@@ -180,6 +185,7 @@ function StudioCuttoonEditorViewContent(s: StudioCuttoonEditorViewSession) {
       flushRegisteredStudioPendingStrokeCommits(s.pagesHistoryRef);
     }
   }, [s.tool, s.drawMode, s.pagesHistoryRef]);
+  const manuscriptColorCheck = useManuscriptColorCheck(canvasOnlyMode || Boolean(s.mobileSheet));
   const drawingPresentation = clarity?.presentation ?? "integrated";
   const drawingAppPresentation = drawingPresentation === "app";
   const hybridDccDialogVisible = s.hybridDccRouteRequested || s.hybridDccOpen;
@@ -230,6 +236,7 @@ function StudioCuttoonEditorViewContent(s: StudioCuttoonEditorViewSession) {
       onRevealDock: () => s.setRightPanelOpenWithOverride(true),
       onBeforePopupOpen: () => { if (s.isMobile) { s.setMobileSheet(null); s.setMenu(null); } },
       onRequestSample: s.studioInspectorAsideHandlers.requestInspectorColorSample,
+      manuscriptColorCheck,
     }}>
     <StudioToolHintPreferencesProvider
       mode={appSettings.general.toolHintMode}
@@ -451,6 +458,13 @@ function StudioCuttoonEditorViewContent(s: StudioCuttoonEditorViewSession) {
     </Suspense>
       </StudioAppliedFilterPresentation>
     </div>
+    {manuscriptColorCheck.open ? (
+      <Suspense fallback={null}>
+        <StudioManuscriptColorCheck
+          session={s} triggerRef={manuscriptColorCheck.triggerRef} onClose={() => manuscriptColorCheck.setOpen(false)}
+        />
+      </Suspense>
+    ) : null}
     </StudioToolHintPreferencesProvider>
     </StudioColorWorkspaceProvider>
     </StudioLiveCollaborationProvider>

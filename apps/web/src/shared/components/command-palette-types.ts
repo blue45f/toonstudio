@@ -24,7 +24,6 @@ export interface PaletteCommand {
   subtitle: string;
   category: "audio" | "system" | "navigation" | "studio" | "history";
   icon: LucideIcon;
-  shortcut?: string[];
   keywords: string[];
   competitorAliases?: readonly PaletteCompetitorAlias[];
   studioCommandId?: string;
@@ -37,6 +36,7 @@ export interface PaletteCommand {
 export interface PaletteStudioTool {
   id: string;
   name: string;
+  /** 편집기가 실제로 이 일에 쓰는 기본 키. 없으면 빈 문자열(`studio-palette-tool-shortcuts.test.ts`가 대조한다). */
   shortcutKey: string;
   category: "draw" | "edit" | "canvas" | "panel";
   icon: LucideIcon;
@@ -54,7 +54,6 @@ export interface PalettePage {
   subtitle: string;
   icon: LucideIcon;
   category: "main" | "discover" | "creator" | "community";
-  shortcut?: string[];
   keywords: string[];
   /**
    * 전체 메뉴 지도(SITE_NAVIGATION_GROUPS)에서 이 페이지가 속한 구간의 표시 이름.

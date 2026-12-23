@@ -95,6 +95,51 @@ describe("검색 별칭 — 예전 이름·흔히 부르는 이름으로도 원�
   });
 });
 
+describe("다른 앱에서 부르던 이름 — 그 일을 하는 기능이 맨 위에 나온다", () => {
+  const index = studioDiscoverableSearchIndex();
+  /** 검색창에 보이는 순서 그대로. */
+  const shownIds = (query: string): string[] =>
+    searchStudio(query, {}, index).sections.flatMap((section) => section.results.map((result) => result.entry.id));
+
+  it.each([
+    // 퍼펫 변형은 이미지의 «크기·회전»에 있고, 픽셀 선택 변형은 고른 영역을 옮기고 늘리는 다른 기능이다.
+    ["퍼펫 워프", "inspector.image-transform", ["transform.pixel-selection"]],
+    ["퍼펫 뒤틀기", "inspector.image-transform", ["transform.pixel-selection"]],
+    ["Puppet Warp", "inspector.image-transform", ["transform.pixel-selection"]],
+    // 내보내기 창에는 그리기 과정 영상이 없다.
+    ["타임랩스", "file.timelapse", ["file.export"]],
+    ["Timelapse", "file.timelapse", ["file.export"]],
+    ["Time-lapse", "file.timelapse", ["file.export"]],
+    // 칠한 안쪽만 잠그는 단추는 레이어 줄에 있다. 레이어 마스크는 가리는 기능이다.
+    ["알파 잠금", "panel.layer-list", ["layer.mask", "property.layer-mask"]],
+    ["Alpha Lock", "panel.layer-list", ["layer.mask", "property.layer-mask"]],
+    ["투명 픽셀 잠금", "panel.layer-list", ["layer.mask", "property.layer-mask"]],
+    ["Lock Transparent Pixels", "panel.layer-list", ["layer.mask", "property.layer-mask"]],
+    // 원고 가져오기는 .skp를 받지 않는다. 3D 배경 편집기가 받는다.
+    ["SKP 가져오기", "insert.background-3d", ["file.import-interchange"]],
+    ["Import SKP", "insert.background-3d", ["file.import-interchange"]],
+    // 3D 장면의 카메라이지 캔버스의 확대·위치가 아니다.
+    ["씬 카메라", "insert.background-3d", ["view.save-current-view"]],
+    ["Scene Camera", "insert.background-3d", ["view.save-current-view"]],
+    // 그릴 때 떨림을 줄이는 설정이지, 이미 그은 획을 고치는 기능이 아니다.
+    ["스트림라인", "property.stroke-stabilization", ["brush.correct-current-stroke"]],
+    ["StreamLine", "brush.stabilizer-strength", ["brush.correct-current-stroke"]],
+    ["Stabilization", "property.stroke-stabilization", ["brush.correct-current-stroke"]],
+    ["손떨림 보정", "brush.stabilizer-strength", ["brush.correct-current-stroke"]],
+    ["G펜", "tool.pen", []],
+    ["G-Pen", "tool.pen", []],
+  ] as const)("'%s' → %s", (query, expected, wrong) => {
+    const ids = shownIds(query);
+    expect(ids[0]).toBe(expected);
+    for (const id of wrong) expect(ids).not.toContain(id);
+  });
+});
+
+it("손떨림 보정을 고르면 도구 속성 창만 열지 않고 보정 세기가 있는 칸까지 펼친다", () => {
+  const entry = studioDiscoverableSearchIndex().entries.find(({ id }) => id === "property.stroke-stabilization");
+  expect(entry?.target).toEqual({ type: "inspector", primary: "properties", focusTarget: "tool.line-correction" });
+});
+
 describe("검색에서 바로 실행되는 숨긴 조작", () => {
   const item = (commandId: string) => ({ commandId, label: commandId, onSelect: () => undefined });
 
@@ -103,6 +148,7 @@ describe("검색에서 바로 실행되는 숨긴 조작", () => {
     "collaboration.team",
     "comic.scroll-preview",
     "file.checkpoints",
+    "file.timelapse",
     "window.density-simple",
     "window.all-tools",
   ])("%s 는 패널·창만 열어 Enter로 바로 실행한다", (commandId) => {

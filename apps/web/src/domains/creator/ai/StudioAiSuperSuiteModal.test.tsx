@@ -417,24 +417,23 @@ describe("StudioAiSuperSuiteModal — 고도화 콘티 디렉터 (그림체·스
     expect(trainedHint).toContain("LoRA 파일은 불러오지 않으니");
     expect(trainedHint).toContain("'캐릭터·화풍 학습 (LoRA)'에서 '학습 모델로 생성'을 쓰세요.");
 
-    const storylineGenres = director.getByRole("group", { name: "스토리라인 추천 장르" });
-    const storylineCard = storylineGenres.parentElement?.parentElement;
-    if (!storylineCard) throw new Error("스토리라인 추천 카드를 찾을 수 없습니다.");
-    const applyStorylineButtons = within(storylineCard).getAllByRole("button", {
-      name: "스토리라인, 대사, 스케치 콘티에 반영",
-    });
-    expect(applyStorylineButtons.length).toBeGreaterThan(0);
-    fireEvent.click(applyStorylineButtons[0]!);
-
     const scriptTextarea = director.getByLabelText("대본 / 시나리오 줄글 입력") as HTMLTextAreaElement;
-    expect(scriptTextarea.value).toContain("주인공:");
+    const beforeScene = scriptTextarea.value;
+    fireEvent.click(director.getByRole("button", { name: "이 장면을 대본 끝에 추가" }));
+    expect(scriptTextarea.value.startsWith(`${beforeScene}\n`)).toBe(true);
+    expect(scriptTextarea.value.slice(beforeScene.length)).toContain("주인공:");
 
-    expect(director.getAllByText(/화풍 프롬프트 \(K-액션 먹선 작가체\)/u).length).toBeGreaterThan(0);
+    expect(director.getByTestId("cut-prompt-1").textContent).toContain("ktoonink, artist style (K-액션 먹선 작가체)");
     // 말풍선 자리 비율을 "번역 안전율"이라고 부르던 표시는 없앴다.
     expect(director.queryByText(/번역 말풍선 안전율/u)).toBeNull();
 
-    // 대본이 비어 있어도 스케치 구도가 선택되어 있으면 스케치 단독 모드로 1컷 콘티를 유지한다.
+    // 대본이 비면 컷도 없다. 구도를 고르고 장면을 적어 추가하면 그 구도로 한 컷이 생긴다.
     fireEvent.change(scriptTextarea, { target: { value: "   " } });
+    fireEvent.click(within(director.getByRole("group", { name: "컷 구도" })).getByRole("button", { name: /^대각선 액션 동세/u }));
+    expect(director.queryByText(/자동 생성된 컷별 콘티/u)).toBeNull();
+    fireEvent.change(director.getByRole("textbox", { name: "그릴 장면 메모" }), { target: { value: "골목을 달리는 민지" } });
+    fireEvent.click(director.getByRole("button", { name: "메모를 대본 끝에 컷으로 추가" }));
+    expect(scriptTextarea.value).toBe("골목을 달리는 민지 [풀 샷, 더치 앵글]");
     expect(director.getByText(/자동 생성된 컷별 콘티 \(1개 컷\)/u)).toBeTruthy();
     act(() => { saveStudioFalApiKey(browserStudioFalSessionStorage(), "other-fixture-account"); });
     expect(Array.from(styleSelect.options).some((option) => option.value === "lora-style-ktoon")).toBe(false);
@@ -442,13 +441,14 @@ describe("StudioAiSuperSuiteModal — 고도화 콘티 디렉터 (그림체·스
     expect(Array.from(styleSelect.options).some((option) => option.value === "lora-style-ktoon")).toBe(true);
   });
 
-  it("키 없이도 로컬 규칙 콘티·화풍 프롬프트 요약·보조 화풍 가중치·1화 기승전결 4막 설계·내장 스트로크 템플릿 분석·다국어 프리뷰가 동작하고 근거 없는 점수는 없다", () => {
+  it("키 없이도 로컬 규칙 콘티·화풍 프롬프트 요약·보조 화풍 가중치·단계별 예시 장면·대사 추천이 동작하고 근거 없는 점수는 없다", () => {
     render(<StudioAiSuperSuiteModal open onClose={() => {}} />);
     const dialog = within(screen.getByRole("dialog", { name: "AI + 스마트 웹툰 제작 스위트" }));
     fireEvent.click(dialog.getByRole("tab", { name: "콘티 자동 디렉터" }));
     const director = within(dialog.getByRole("tabpanel", { name: "콘티 자동 디렉터" }));
 
     expect(director.getByTestId("storyboard-ai-engine-mode-badge").textContent).toBe("로컬 규칙 콘티 (모델 호출 없음)");
+    fireEvent.change(director.getByRole("combobox", { name: "주 화풍 선택" }), { target: { value: "preset-k-romance-fine" } });
     const dnaSummary = director.getByTestId("artist-style-dna-summary").textContent ?? "";
     expect(dnaSummary).toContain("화풍 프롬프트 요약:");
     expect(dnaSummary).not.toMatch(/권장 LoRA|CFG/u);
@@ -461,15 +461,15 @@ describe("StudioAiSuperSuiteModal — 고도화 콘티 디렉터 (그림체·스
     fireEvent.change(secondarySelect, { target: { value: "preset-k-noir-thriller" } });
     expect(director.getByTestId("artist-style-dna-summary").textContent).toContain("프롬프트 가중치 7:3 (");
 
-    fireEvent.click(director.getByTestId("generate-episode-arc-btn"));
     const scriptTextarea = director.getByRole("textbox", { name: "대본 / 시나리오 줄글 입력" }) as HTMLTextAreaElement;
-    expect(scriptTextarea.value.split("\n").length).toBeGreaterThanOrEqual(4);
-
-    const sketchTemplates = within(director.getByRole("group", { name: "자유 드로잉 스케치 스트로크 템플릿" }));
-    fireEvent.click(sketchTemplates.getByRole("button", { name: "대각선 돌진 액션 스케치" }));
-    const strokeNote = director.getByTestId("freehand-sketch-geometry-note").textContent ?? "";
-    expect(strokeNote).toContain("내장 스트로크 템플릿 분석:");
-    expect(strokeNote).not.toContain("신뢰도");
+    const beforeScenes = scriptTextarea.value;
+    const stages = within(director.getByRole("group", { name: "이야기 단계" }));
+    for (const stage of ["도입", "갈등 심화", "선택과 대결", "마무리 훅"]) {
+      fireEvent.click(stages.getByRole("button", { name: stage }));
+      fireEvent.click(director.getByRole("button", { name: "이 장면을 대본 끝에 추가" }));
+    }
+    // 단계마다 메모 한 줄, 장면 한 줄, 대사 두 줄이 붙는다.
+    expect(scriptTextarea.value.slice(beforeScenes.length).trim().split("\n")).toHaveLength(16);
 
     const firstCut = director.getByText("컷 #1", { exact: true }).closest("li");
     if (!firstCut) throw new Error("대사 추천을 펼칠 첫 번째 컷이 없습니다.");
@@ -505,9 +505,9 @@ describe("StudioAiSuperSuiteModal — 고도화 콘티 디렉터 (그림체·스
 
     let director = openDirector();
     fireEvent.change(script(), { target: { value: authored } });
-    fireEvent.click(director.getByTestId("generate-episode-arc-btn"));
-    expect(script().value).not.toContain("약속은 지켜");
-    expect(director.getByTestId("studio-script-history-bar").textContent).toContain("대본 전체를 새 내용으로 바꿨어요.");
+    fireEvent.click(director.getByRole("button", { name: "이 장면을 대본 끝에 추가" }));
+    expect(script().value.startsWith(`${authored}\n`)).toBe(true);
+    expect(director.getByTestId("studio-script-history-bar").textContent).toContain("대본에 4줄을 넣었어요.");
 
     fireEvent.click(screen.getByRole("tab", { name: "감정-말풍선 매처" }));
     view.rerender(<StudioAiSuperSuiteModal open={false} onClose={() => {}} />);
@@ -516,9 +516,9 @@ describe("StudioAiSuperSuiteModal — 고도화 콘티 디렉터 (그림체·스
     fireEvent.click(director.getByTestId("script-undo-btn"));
     expect(script().value).toBe(authored);
 
-    // 스케치만으로 컷을 만들 때도 대본 전체가 바뀐다.
-    fireEvent.click(director.getByRole("button", { name: "스케치 의도만으로 컷 생성" }));
-    expect(script().value).not.toContain("약속은 지켜");
+    // 이야기 편집기의 컷을 대본에 넣은 뒤에도 되돌릴 수 있다.
+    fireEvent.click(director.getByTestId("tg-apply-split-cuts-to-storyboard-btn"));
+    expect(script().value).not.toBe(authored);
     fireEvent.click(director.getByTestId("script-undo-btn"));
     expect(script().value).toBe(authored);
   });

@@ -18,6 +18,8 @@
 
 import { ArrowLeftRight, ClipboardCheck, MessagesSquare, Presentation, Users } from "lucide-react";
 
+import { studioMainMenuReason } from "./main-menu-unavailable";
+
 import type { StudioMainMenuItemContext } from "../studio-main-menu-contract";
 import type { StudioMainMenuItem } from "./main-menu-model";
 
@@ -30,6 +32,7 @@ export function buildStudioCollaborationMenuItems({
       id: "team",
       commandId: "collaboration.team",
       label: "팀 · 공유 권한…",
+      labelEn: "Team and sharing…",
       icon: Users,
       separatorAfter: true,
       onSelect: () => {
@@ -40,6 +43,7 @@ export function buildStudioCollaborationMenuItems({
       id: "comments",
       commandId: "collaboration.comments",
       label: state.documentCommentsOpen ? "댓글 패널 닫기" : "댓글 패널 열기",
+      labelEn: state.documentCommentsOpen ? "Close comments panel" : "Open comments panel",
       icon: MessagesSquare,
       checked: state.documentCommentsOpen,
       selectionRole: "checkbox",
@@ -51,10 +55,11 @@ export function buildStudioCollaborationMenuItems({
       id: "page-review",
       commandId: "collaboration.page-review",
       label: "페이지 검토 · 승인…",
+      labelEn: "Page review and approval…",
       icon: ClipboardCheck,
       disabled: state.masterEditMode,
       unavailableReason: state.masterEditMode
-        ? "마스터 편집을 끝낸 뒤 검토 상태를 바꾸세요."
+        ? studioMainMenuReason("마스터 편집을 끝낸 뒤 검토 상태를 바꾸세요.", "Finish master editing before changing the review status.")
         : undefined,
       onSelect: () => {
         ui.openPageReview();
@@ -64,6 +69,7 @@ export function buildStudioCollaborationMenuItems({
       id: "send-to-compare",
       commandId: "collaboration.send-to-compare",
       label: "현재 페이지를 비교 검수로 보내기",
+      labelEn: "Send current page to comparison review",
       icon: ArrowLeftRight,
       onSelect: () => {
         // 핸들러가 스스로 작품 미연결 등을 공지하므로 항목은 상시 활성이다.
@@ -75,6 +81,7 @@ export function buildStudioCollaborationMenuItems({
       id: "ephemeral-board",
       commandId: "collaboration.ephemeral-board",
       label: "빠른 화이트보드…",
+      labelEn: "Quick whiteboard…",
       icon: Presentation,
       onSelect: () => {
         ui.startEphemeralWhiteboard();

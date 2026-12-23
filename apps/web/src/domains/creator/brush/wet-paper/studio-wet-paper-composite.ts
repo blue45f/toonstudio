@@ -26,9 +26,9 @@ import { clamp01, clampNumber, detExp, detLn } from "./studio-wet-paper-math";
 
 import type { StudioWetPaperBakeResult } from "./studio-wet-paper-solver";
 
-const LUT_SIZE = 4096;
+export const STUDIO_WET_PAPER_LUT_SIZE = 4096;
 /** LUT가 덮는 최대 광학 밀도(이 이상은 끝값으로 포화 — 투과율 ≈ 0). */
-const LUT_MAX_DENSITY = 12;
+export const STUDIO_WET_PAPER_LUT_MAX_DENSITY = 12;
 const MIN_CHANNEL = 1 / 255;
 
 /**
@@ -78,11 +78,12 @@ export function parseStudioWetPaperPigmentColor(color: unknown): StudioWetPaperP
   return { red: parsed[0], green: parsed[1], blue: parsed[2] };
 }
 
-function transmittanceLut(channel: number, referenceDensity: number): Float64Array {
+/** 광학 밀도 → 투과율 표(4097칸). 라이브 표면도 같은 표로 그린다. */
+export function studioWetPaperTransmittanceLut(channel: number, referenceDensity: number): Float64Array {
   const absorbance = -detLn(Math.max(MIN_CHANNEL, clamp01(channel))) / Math.max(0.05, referenceDensity);
-  const lut = new Float64Array(LUT_SIZE + 1);
-  for (let index = 0; index <= LUT_SIZE; index += 1) {
-    lut[index] = detExp(-absorbance * ((index * LUT_MAX_DENSITY) / LUT_SIZE));
+  const lut = new Float64Array(STUDIO_WET_PAPER_LUT_SIZE + 1);
+  for (let index = 0; index <= STUDIO_WET_PAPER_LUT_SIZE; index += 1) {
+    lut[index] = detExp(-absorbance * ((index * STUDIO_WET_PAPER_LUT_MAX_DENSITY) / STUDIO_WET_PAPER_LUT_SIZE));
   }
   return lut;
 }
@@ -95,6 +96,12 @@ export function studioWetPaperRasterScale(result: StudioWetPaperBakeResult): num
   return scale;
 }
 
+/** 합성이 읽는 셀 장: 정착 결과 전체이거나, 라이브 표면의 블록 하나(둘레 여유 셀 포함)다. */
+export type StudioWetPaperRasterField = Pick<
+  StudioWetPaperBakeResult,
+  "width" | "height" | "originXPx" | "originYPx" | "density" | "coverage" | "edge" | "sheet" | "grainDetail"
+>;
+
 /**
  * 행 단위로 나눠 돌릴 수 있는 합성 작업(Canvas 호스트가 조각 예산 안에서 몇 행씩 진행한다). 같은 입력이면
  * 한 번에 돌리든 나눠 돌리든 바이트가 같다(행은 서로 독립).
@@ -103,12 +110,16 @@ export interface StudioWetPaperRasterJob {
   readonly raster: StudioWetPaperRaster;
   /** 다음에 채울 행(height면 끝). */
   nextRow: number;
-  readonly result: StudioWetPaperBakeResult;
+  readonly result: StudioWetPaperRasterField;
   readonly scale: number;
   readonly lutRed: Float64Array;
   readonly lutGreen: Float64Array;
   readonly lutBlue: Float64Array;
   readonly preset: ReturnType<typeof getStudioPaperPresetV1>;
+  /** 셀 장의 왼쪽 위에서 래스터의 왼쪽 위까지(래스터 픽셀). 블록 둘레의 여유 셀은 읽기만 하고 그리지 않는다. */
+  readonly insetPx?: number;
+  /** 픽셀마다 잰 종이 높이(NaN = 아직 재지 않음). 같은 자리를 거듭 그리는 라이브 표면이 다시 재지 않게 한다. */
+  readonly paper?: Float32Array;
 }
 
 /** 합성 작업을 만든다(LUT·버퍼 할당). 해석할 수 없는 색이면 null. */
@@ -133,16 +144,16 @@ export function createStudioWetPaperRasterJob(
     nextRow: 0,
     result,
     scale,
-    lutRed: transmittanceLut(pigment.red, result.referenceDensity),
-    lutGreen: transmittanceLut(pigment.green, result.referenceDensity),
-    lutBlue: transmittanceLut(pigment.blue, result.referenceDensity),
+    lutRed: studioWetPaperTransmittanceLut(pigment.red, result.referenceDensity),
+    lutGreen: studioWetPaperTransmittanceLut(pigment.green, result.referenceDensity),
+    lutBlue: studioWetPaperTransmittanceLut(pigment.blue, result.referenceDensity),
     preset: getStudioPaperPresetV1(result.sheet.heightPresetId),
   };
 }
 
 /** 최대 maxRows 행을 채운다. 모든 행을 채웠으면 true. */
 export function advanceStudioWetPaperRasterJob(job: StudioWetPaperRasterJob, maxRows: number): boolean {
-  const { raster, result, scale, lutRed, lutGreen, lutBlue, preset } = job;
+  const { raster, result, scale, lutRed, lutGreen, lutBlue, preset, insetPx = 0, paper: paperCache } = job;
   const { width, height, pixelPx, rgba } = raster;
   const rowEnd = Math.min(height, job.nextRow + Math.max(1, Math.floor(maxRows)));
   const gridWidth = result.width;
@@ -152,18 +163,18 @@ export function advanceStudioWetPaperRasterJob(job: StudioWetPaperRasterJob, max
   const edge = result.edge;
   const grainDetail = clamp01(result.grainDetail);
   const paperSeed = result.sheet.seed >>> 0;
-  const lutScale = LUT_SIZE / LUT_MAX_DENSITY;
+  const lutScale = STUDIO_WET_PAPER_LUT_SIZE / STUDIO_WET_PAPER_LUT_MAX_DENSITY;
   const edgeHalfWidth = 0.5 / scale;
   const invScale = 1 / scale;
   for (let py = job.nextRow; py < rowEnd; py += 1) {
-    const gy = (py + 0.5) * invScale - 0.5;
+    const gy = (py + insetPx + 0.5) * invScale - 0.5;
     const y0 = gy <= 0 ? 0 : Math.floor(gy);
     const ty = gy <= 0 ? 0 : gy - y0;
     const row0 = (y0 < gridHeight ? y0 : gridHeight - 1) * gridWidth;
     const row1 = (y0 + 1 < gridHeight ? y0 + 1 : gridHeight - 1) * gridWidth;
-    const worldY = result.originYPx + (py + 0.5) * pixelPx;
+    const worldY = result.originYPx + (py + insetPx + 0.5) * pixelPx;
     for (let px = 0; px < width; px += 1) {
-      const gx = (px + 0.5) * invScale - 0.5;
+      const gx = (px + insetPx + 0.5) * invScale - 0.5;
       const x0 = gx <= 0 ? 0 : Math.floor(gx);
       const tx = gx <= 0 ? 0 : gx - x0;
       const c0 = x0 < gridWidth ? x0 : gridWidth - 1;
@@ -216,12 +227,16 @@ export function advanceStudioWetPaperRasterJob(job: StudioWetPaperRasterJob, max
       }
       if (grainDetail > 0 && value > 0) {
         // 셀보다 작은 종이 결: 골(낮은 높이)은 진하게, 봉우리는 옅게.
-        const paper = samplePaperHeightV1(preset, result.originXPx + (px + 0.5) * pixelPx, worldY, paperSeed);
+        let paper = paperCache ? paperCache[py * width + px] as number : Number.NaN;
+        if (Number.isNaN(paper)) {
+          paper = samplePaperHeightV1(preset, result.originXPx + (px + insetPx + 0.5) * pixelPx, worldY, paperSeed);
+          if (paperCache) paperCache[py * width + px] = paper;
+        }
         value *= 1 + grainDetail * (1 - 2 * paper);
       }
       if (!(value > 1e-5)) continue;
       let position = value * lutScale;
-      if (position > LUT_SIZE - 1e-9) position = LUT_SIZE - 1e-9;
+      if (position > STUDIO_WET_PAPER_LUT_SIZE - 1e-9) position = STUDIO_WET_PAPER_LUT_SIZE - 1e-9;
       const index = Math.floor(position);
       const fraction = position - index;
       const tRed = (lutRed[index] as number) + ((lutRed[index + 1] as number) - (lutRed[index] as number)) * fraction;

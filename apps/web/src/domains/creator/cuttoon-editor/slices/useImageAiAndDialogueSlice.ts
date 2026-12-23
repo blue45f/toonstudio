@@ -10,9 +10,8 @@ import {
   createStudioScenarioImageGenerationExecutors, generateScenarioScenes, studioTextAiTransportForOperation
 } from "../../ai/studio-ai-client-lazy";
 import type { StudioAiComicComposerHandoff } from "../../ai/studio-ai-comic-composer-handoff";
-import {
-  type DialogueSuggestionCandidate, formatDialogueSuggestionLine
-} from "../../lettering/studio-dialogue-suggest";
+import { formatDialogueSuggestionLine } from "../../lettering/studio-dialogue-suggest-local";
+import type { DialogueSuggestionCandidate } from "../../lettering/studio-dialogue-suggest";
 import type { StudioEditorMutationTicket } from "../../workspace/editor-scope";
 import { uid } from "../../workspace/studio-id";
 import type { ScenarioPreviewItem } from "../../workspace/scenario-layout";

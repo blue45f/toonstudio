@@ -143,8 +143,6 @@ const BRUSH_CANVAS_STATUS_KEYS = [
   "studio.brushCanvasStatus.lettering.textPathCurveLockedReason",
   "studio.brushCanvasStatus.lettering.textPathStartLabel",
   "studio.brushCanvasStatus.lettering.textPathStartLockedReason",
-  "studio.brushCanvasStatus.lettering.voiceNoCharacters",
-  "studio.brushCanvasStatus.lettering.voiceNoDeviations",
 ] as const;
 
 const CONSUMERS = [
@@ -182,7 +180,6 @@ const CONSUMERS = [
   "lettering/StudioDialogueGlossaryEditor.tsx",
   "lettering/StudioDialogueLengthBudgetSection.tsx",
   "lettering/StudioDialogueReviewSection.tsx",
-  "lettering/StudioDialogueVoiceSection.tsx",
   "lettering/StudioScenePlacementSuggestionPanel.tsx",
   "lettering/StudioStoryEditorSurface.tsx",
   "lettering/StudioTextPathPanel.tsx",

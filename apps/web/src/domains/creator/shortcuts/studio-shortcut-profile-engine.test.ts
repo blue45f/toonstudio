@@ -1,23 +1,21 @@
 import { describe, expect, it } from "vitest";
 
-import { DEFAULT_SHORTCUT_BINDINGS } from "../workspace-layout/shortcut-bindings";
 import { RADIAL_DIAL_CONTEXT_IDS } from "./studio-radial-quick-dial-engine";
+import { STUDIO_EDITOR_FIXED_KEYS } from "./studio-editor-fixed-keys";
 import {
   BUILTIN_SHORTCUT_AND_DIAL_PROFILES,
   STUDIO_SHORTCUT_PROFILE_SCHEMA_VERSION,
   autoResolveShortcutProfileConflicts,
-  bridgeBindingsToShortcutProfile,
   createDefaultShortcutAndDialProfile,
   detectShortcutProfileConflicts,
   diffShortcutProfiles,
   exportShortcutProfileToJson,
-  extractShortcutBindingsFromProfile,
   importShortcutProfileFromJson,
   normalizeProfileShortcutChord,
 } from "./studio-shortcut-profile-engine";
 
 describe("studio-shortcut-profile-engine", () => {
-  it("내장 프로필 3종은 모두 중복 충돌이 0건이고 5개 컨텍스트×8슬롯을 유효하게 갖춘다", () => {
+  it("내장 프로필 3종은 모두 중복 충돌이 0건이고 모든 상황의 8슬롯을 유효하게 갖춘다", () => {
     expect(BUILTIN_SHORTCUT_AND_DIAL_PROFILES).toHaveLength(3);
     for (const profile of BUILTIN_SHORTCUT_AND_DIAL_PROFILES) {
       const report = detectShortcutProfileConflicts(profile);
@@ -55,10 +53,32 @@ describe("studio-shortcut-profile-engine", () => {
     const resolvedReport = detectShortcutProfileConflicts(resolved);
     expect(resolvedReport.errorCount).toBe(0);
     expect(resolved.shortcuts["tool-fill"]).toBe("G");
-    expect(resolved.dialTriggerShortcut).toBe("Alt+Q");
+    expect(resolved.dialTriggerShortcut).toBe("Alt+W");
   });
 
-  it("프로필 JSON 직렬화/역직렬화가 모든 단축키·데드존·히스테리시스·5개 컨텍스트 슬롯을 무손실 왕복한다", () => {
+  it("다이얼 여는 키가 편집기의 고정 키와 겹치면 이름과 함께 알리고 빈 키로 바꾼다", () => {
+    for (const [chord, label] of STUDIO_EDITOR_FIXED_KEYS) {
+      const profile = createDefaultShortcutAndDialProfile({ dialTriggerShortcut: chord });
+      const [item, ...rest] = detectShortcutProfileConflicts(profile).items.filter(({ severity }) => severity === "error");
+      expect(rest, chord).toEqual([]);
+      expect(item?.entries.map((entry) => entry.labelKo), chord).toEqual([label, "8방향 퀵 다이얼 열기"]);
+
+      const resolved = autoResolveShortcutProfileConflicts(profile);
+      expect(resolved.dialTriggerShortcut, chord).toBe("Alt+W");
+      expect(detectShortcutProfileConflicts(resolved).errorCount, chord).toBe(0);
+    }
+  });
+
+  it("⌥W를 다른 도구에 쓰면 다이얼은 다음 빈 키로 옮긴다", () => {
+    const profile = createDefaultShortcutAndDialProfile({ shortcutOverrides: { "tool-pen": "Alt+W" } });
+    expect(detectShortcutProfileConflicts(profile).errorCount).toBe(1);
+    const resolved = autoResolveShortcutProfileConflicts(profile);
+    expect(resolved.shortcuts["tool-pen"]).toBe("Alt+W");
+    expect(resolved.dialTriggerShortcut).not.toBe("");
+    expect(detectShortcutProfileConflicts(resolved).errorCount).toBe(0);
+  });
+
+  it("프로필 JSON 직렬화/역직렬화가 모든 단축키·데드존·히스테리시스·상황별 슬롯을 무손실 왕복한다", () => {
     const custom = createDefaultShortcutAndDialProfile({
       id: "artist-custom-01",
       name: "작가 전용 펜터치",
@@ -141,16 +161,19 @@ describe("studio-shortcut-profile-engine", () => {
     expect(partialCorrupt.profile.dialContexts.drawing[0]).toBe("undo");
   });
 
-  it("ShortcutCustomizer 간이 바인딩과 통합 프로필 간 양방향 브리지가 정상 동작한다", () => {
-    const base = createDefaultShortcutAndDialProfile();
-    const modifiedBindings = DEFAULT_SHORTCUT_BINDINGS.map((item) =>
-      item.commandId === "brush" ? { ...item, keys: "Ctrl+K" } : item,
-    );
-
-    const bridged = bridgeBindingsToShortcutProfile(modifiedBindings, base);
-    expect(bridged.shortcuts["tool-pen"]).toBe("Mod+K");
-
-    const extracted = extractShortcutBindingsFromProfile(bridged, DEFAULT_SHORTCUT_BINDINGS);
-    expect(extracted.find((b) => b.commandId === "brush")?.keys).toBe("Ctrl+K");
+  it("예전에 저장한 프로필의 «3D 배경» 상황은 버리고, 거기서 옮겨 둔 칸은 기본 동작으로 채운다", () => {
+    const old = JSON.stringify({
+      schemaVersion: 1,
+      dialContexts: {
+        drawing: ["redo", "bg3d-camera-fit"],
+        bg3d: ["toggle-bg3d", "bg3d-camera-fit", "bg3d-wall-cutaway"],
+      },
+    });
+    const imported = importShortcutProfileFromJson(old);
+    expect(imported.ok).toBe(true);
+    if (!imported.ok) return;
+    expect(Object.keys(imported.profile.dialContexts)).toEqual([...RADIAL_DIAL_CONTEXT_IDS]);
+    expect(imported.profile.dialContexts.drawing.slice(0, 2)).toEqual(["redo", "brush-larger"]);
+    expect(imported.warnings.join()).toContain("드로잉");
   });
 });

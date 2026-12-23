@@ -5,12 +5,19 @@
  */
 import { act } from "@testing-library/react";
 import { MathUtils } from "three";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { lowestShownHeight } from "./studio-vrm-bundled-character.test-fixture";
 import { evaluateStudioVrmaPresetToPose } from "./studio-vrm-motion-clips";
 import { differences, openStudio, photoOf, type Studio } from "./studio-vrm-pose-history.test-fixture";
 import { retargetStudioVrmPresetPose } from "./studio-vrm-preset-retarget";
+
+// 웹캠을 켜도 인식 엔진과 카메라는 열지 않는다. 추적 값은 시험이 직접 넣는다.
+vi.mock("./studio-vrm-webcam-tracking", async (importOriginal) => ({
+  ...await importOriginal<object>(),
+  initFaceLandmarker: () => new Promise(() => {}),
+  initPoseLandmarker: () => new Promise(() => {}),
+}));
 
 const d = MathUtils.degToRad;
 /** 두 무릎을 살짝 굽히고 선 사진. */
@@ -20,6 +27,8 @@ const STANDING_PHOTO = photoOf({
 /** 다리가 나오지 않은 사진. 허리 위만 나오거나, 골반까지 나와 몸이 앞으로 기운다. */
 const UPPER_BODY = { chest: [d(5), 0, 0], leftUpperArm: [0, 0, -d(60)], rightUpperArm: [0, 0, d(60)] } as const;
 const PHOTOS_WITHOUT_LEGS = [photoOf({ ...UPPER_BODY }), photoOf({ ...UPPER_BODY, hips: [d(12), 0, 0] })];
+/** 웹캠 앞에서 깊이 앉은 사람. */
+const CROUCHED = { hips: [0, 0, 0], leftUpperLeg: [-1.3, 0, 0], leftLowerLeg: [2, 0, 0], rightUpperLeg: [-1.3, 0, 0], rightLowerLeg: [2, 0, 0] } as const;
 /** 모션 클립의 마지막 컷. */
 const lastCut = (clipId: string) => evaluateStudioVrmaPresetToPose({ clipId, cutIndex: 3 });
 const FEET = ["leftFoot", "rightFoot"] as const;
@@ -171,6 +180,28 @@ describe.each([["VRM 1.0", "sample.vrm"], ["VRM 0.x", "AliciaSolid.vrm"]])("%s �
     for (const photo of PHOTOS_WITHOUT_LEGS) {
       expect(await choose(studio, () => { expect(studio.h().handlePhotoPoseApply(photo)).toBe(true); })).toBeCloseTo(0.12, 3);
     }
+  }, 60_000);
+
+  it("고정한 웹캠 자세는 두 다리가 다 보였을 때만 바닥에 놓고, 실행 취소 한 번에 되돌린다", async () => {
+    const studio = await openStudio({ withDocument: false, model });
+    act(() => { studio.h().handleYOffsetChange(0.15); });
+    await studio.settle();
+    const start = studio.shown();
+    const freeze = async (standing: boolean) => {
+      act(() => { studio.h().setWebcamActive(true); });
+      studio.h().trackingDataRef.current = { faceDetected: true, standing, bones: CROUCHED, expressions: {} };
+      return choose(studio, () => { studio.h().handleCapturePose(); });
+    };
+    // 다리를 짐작만 한 화면에서는 골반 높이를 지키므로, 접은 다리만큼 발이 뜬다.
+    expect(await freeze(false)).toBeGreaterThan(0.3);
+    expect(studio.h().customYOffset).toBe(0.15);
+    await studio.undo();
+    expect(await freeze(true)).toBeCloseTo(0, 3);
+    await studio.undo();
+    expect(differences(start, studio.shown())).toEqual({});
+    expect(studio.h().customYOffset).toBe(0.15);
+    act(() => { studio.h().setRigFloorHeight(0.2); });
+    expect(await freeze(true)).toBeCloseTo(0.2, 3);
   }, 60_000);
 });
 

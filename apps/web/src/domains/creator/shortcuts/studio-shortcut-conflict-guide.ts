@@ -414,8 +414,8 @@ export function resolveStudioShortcutConflictDetails(
 export interface StudioShortcutRowConflictStatus {
   readonly role: "winner" | "shadowed";
   readonly formattedChord: string;
-  readonly winnerLabel: string;
-  readonly peerLabels: readonly string[];
+  readonly winnerId: StudioShortcutActionId;
+  readonly peerIds: readonly StudioShortcutActionId[];
   readonly visibleAlternativeKo: string;
   readonly visibleAlternativeEn: string;
   readonly defaultKeys: string;
@@ -436,8 +436,8 @@ export function resolveStudioShortcutRowConflictStatus(
     return {
       role: group.winner.actionId === actionId ? "winner" : "shadowed",
       formattedChord: group.formattedChord,
-      winnerLabel: group.winner.label,
-      peerLabels: all.filter((item) => item.actionId !== actionId).map((item) => item.label),
+      winnerId: group.winner.actionId,
+      peerIds: all.filter((item) => item.actionId !== actionId).map((item) => item.actionId),
       visibleAlternativeKo: match.visibleAlternativeKo,
       visibleAlternativeEn: match.visibleAlternativeEn,
       defaultKeys: match.defaultKeys,

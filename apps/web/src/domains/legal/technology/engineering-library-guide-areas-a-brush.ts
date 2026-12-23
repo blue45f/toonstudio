@@ -253,8 +253,8 @@ export const LIBRARY_AREA_BRUSH_ENGINES: LibraryGuideArea = {
       kind: "engine",
       oneLine: t("4종 안료 농도와 RGB 잔차를 보간하는 자체 잠재 안료 혼색 엔진", "A project-authored mixer of four pigment concentrations and RGB residuals"),
       usedFor: t(
-        "브러시 스튜디오의 자체 안료와 이전 Mixbox 브러시의 혼색을 실행합니다. 브러시 식별자와 형상·입력 설정은 유지합니다.",
-        "Runs the studio's latent pigment mode and the mixing path of former Mixbox brushes while preserving brush identifiers, geometry and input settings.",
+        "브러시 스튜디오의 자체 안료와 이전 Mixbox 브러시의 혼색을 실행합니다. 브러시 식별자와 형상·입력 설정은 유지합니다. 혼색 브러시와 ‘맑은 물감’은 실측 반사율을 일부 쓰는 별도 자체 모델로 섞습니다.",
+        "Runs the studio's latent pigment mode and the mixing path of former Mixbox brushes while preserving brush identifiers, geometry and input settings. The wet-mix brush and the studio's clear-paint option use a separate project-authored model that is partly based on measured reflectance.",
       ),
       why: t(
         "외부 Mixbox 코드·LUT 대신 저장소의 합성 안료 곡선과 K–M 모델에서 만든 계수를 사용합니다. 두 색·다중 안료 혼합과 보충·겹칠 실험을 브러시 흐름에서 재사용합니다.",
@@ -270,9 +270,11 @@ export const LIBRARY_AREA_BRUSH_ENGINES: LibraryGuideArea = {
       ),
       paths: [
         `${DRAWING}/brush/stroke-sandbox/pigment/latent-pigment-mixer.ts`,
+        `${DRAWING}/brush/stroke-sandbox/pigment/paint-pigment-mixer.ts`,
         `${DRAWING}/brush/stroke-sandbox/brush-studio-pigment-provider.ts`,
         `${DRAWING}/brush/stroke-sandbox/brush-studio-license-profile.ts`,
         "docs/features/latent-pigment-mixing.md",
+        "docs/features/paint-pigment-mixing.md",
       ],
       license: "Project license",
       licenseSource: "docs/features/latent-pigment-mixing.md",

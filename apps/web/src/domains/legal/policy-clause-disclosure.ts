@@ -18,10 +18,11 @@ export function usePolicyClauseDisclosure(): void {
     };
     const openAll = () => setAllPolicyClauses(true);
     openHash();
-    window.addEventListener("hashchange", openHash);
+    // 이미 가 있는 조항 링크를 다시 누르면 hashchange 없이 popstate만 온다.
+    window.addEventListener("popstate", openHash);
     window.addEventListener("beforeprint", openAll);
     return () => {
-      window.removeEventListener("hashchange", openHash);
+      window.removeEventListener("popstate", openHash);
       window.removeEventListener("beforeprint", openAll);
     };
   }, []);

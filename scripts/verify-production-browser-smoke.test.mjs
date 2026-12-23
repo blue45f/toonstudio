@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { describe, it } from "node:test";
 
 import {
   DEFAULT_ROUTES,
@@ -7,6 +6,8 @@ import {
   evaluateSmokeReport,
   parseSmokeArgs,
 } from "./verify-production-browser-smoke.mjs";
+
+const { describe, it } = process.env.VITEST ? await import("vitest") : await import("node:test");
 
 function makeCleanCheck(overrides = {}) {
   return {

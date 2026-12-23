@@ -2,40 +2,21 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
-  advanceInteractiveMissionStep,
   approveReaderGoodsProposalByCreator,
-  buildCrossMediaTransformPlan,
-  buildGameAssetExportManifest,
-  calculateBomRoyaltySplit,
   calculateReaderGoodsProposalSettlement,
-  createInteractiveMissionProgress,
-  createLiveMarketTryOnSession,
   createReaderGoodsProposal,
-  CROSS_MEDIA_DIRECTION_CATALOG,
-  DEFAULT_BOM_ROYALTY_CONTRIBUTORS,
-  DEFAULT_IP_RIGHTS_BOM,
-  evaluateBountyFundingProgress,
-  MARKET_BOUNTY_PRESETS,
-  pledgeToAssetBounty,
   READER_GOODS_PROPOSAL_PRESETS,
-  resolveContextualGuideHint,
-  searchInteractiveShortcutGuide,
-  simulateShortcutOrGestureAction,
-  STUDIO_INTERACTIVE_MISSIONS,
-  StudioIpMarketAndInteractiveGuideHub,
-  tickLiveMarketTryOnSession,
-  unlockLiveMarketTryOnPurchase,
-  updateTryOnCompareView,
-  validatePodGoodsPrintSpec,
   voteReaderGoodsProposal,
-  type CrossMediaTransformDirection,
-  type GameEngineTarget,
-} from "./index";
+} from "./reader-goods-proposal";
+import { StudioIpMarketAndInteractiveGuideHub } from "./StudioIpMarketAndInteractiveGuideHub";
 
+import { useI18n } from "@/shared/lib/i18n";
+
+beforeEach(() => act(() => useI18n.setState({ lang: "ko" })));
 afterEach(() => {
   cleanup();
 });
@@ -48,190 +29,11 @@ const REQUIRED_SPRITE_FILES = [
   "tool-bg3d.webp",
 ] as const;
 
-describe("양방향 IP·게임 변환 엔진 (ip-game-transformer-engine)", () => {
-  it("6방향 양방향 IP 변환 계획을 모두 생성하고 수작업 대비 절감 시간을 계산한다", () => {
-    const directions: readonly CrossMediaTransformDirection[] = [
-      "webtoon-to-novel",
-      "novel-to-webtoon",
-      "webtoon-to-drama-previz",
-      "webtoon-to-remotion-anime",
-      "webtoon-to-game-assets",
-      "webtoon-to-visual-novel-playable",
-    ];
-    expect(CROSS_MEDIA_DIRECTION_CATALOG).toHaveLength(6);
+const field = (name: string | RegExp) => screen.getByLabelText(name) as HTMLInputElement;
+const type = (name: string | RegExp, value: string) => fireEvent.change(field(name), { target: { value } });
+const openMoneyTab = () => fireEvent.click(screen.getByRole("tab", { name: /수익 나누기·굿즈 점검/u }));
 
-    for (const direction of directions) {
-      const plan = buildCrossMediaTransformPlan({
-        projectTitle: "옥상 위의 시간표",
-        direction,
-        sourceEpisodeCount: 5,
-        panelCountPerEpisode: 60,
-        characterCount: 4,
-      });
-      expect(plan.direction).toBe(direction);
-      expect(plan.stages).toHaveLength(3);
-      expect(plan.panelCountTotal).toBe(300);
-      expect(plan.estimatedMinutesSaved).toBeGreaterThan(0);
-      expect(plan.deliverables.length).toBeGreaterThanOrEqual(3);
-      if (direction === "webtoon-to-visual-novel-playable") {
-        expect(plan.visualNovelGraph).not.toBeNull();
-        expect(plan.visualNovelGraph?.standingExpressionSlots).toHaveLength(8);
-        expect(plan.gameManifest).not.toBeNull();
-      }
-      if (direction === "webtoon-to-game-assets") {
-        expect(plan.gameManifest).not.toBeNull();
-      }
-    }
-  });
-
-  it("4대 게임 엔진(Unity/Unreal/Godot/Phaser)별 LOD 3단계·4/8방향 아틀라스·Ink/Yarn/Unity 대사 JSON·Rights BOM을 검증한다", () => {
-    const engines: readonly GameEngineTarget[] = ["unity", "unreal", "godot", "phaser"];
-    for (const engine of engines) {
-      const manifest = buildGameAssetExportManifest({
-        assetId: `hero-${engine}`,
-        assetName: "주인공 캐릭터",
-        targetEngine: engine,
-        baseTriangleCount: 20000,
-        spriteDirections: engine === "phaser" ? 4 : 8,
-        animationClipCount: 6,
-        dialogueFormat:
-          engine === "unity" ? "unity-localization" : engine === "unreal" ? "yarn" : "ink",
-        rightsBom: DEFAULT_IP_RIGHTS_BOM,
-      });
-      expect(manifest.lodTiers).toHaveLength(3);
-      expect(manifest.lodTiers[0].triangleCount).toBeGreaterThan(manifest.lodTiers[1].triangleCount);
-      expect(manifest.lodTiers[1].triangleCount).toBeGreaterThan(manifest.lodTiers[2].triangleCount);
-      expect(manifest.spriteAtlasSpec.directions).toBe(engine === "phaser" ? 4 : 8);
-      expect(manifest.spriteAtlasSpec.directionOrder).toHaveLength(engine === "phaser" ? 4 : 8);
-      expect(() => JSON.parse(manifest.dialogueBundle.samplePayloadJson)).not.toThrow();
-      expect(manifest.rightsBomAudit.commercialSafe).toBe(true);
-      expect(manifest.rightsBomAudit.attributionCredits.length).toBeGreaterThan(0);
-    }
-
-    const blocked = buildGameAssetExportManifest({
-      assetId: "blocked-pack",
-      assetName: "제한 에셋",
-      targetEngine: "unity",
-      rightsBom: [
-        {
-          id: "nc-1",
-          assetTitle: "비상업 모델",
-          category: "3d-model",
-          licenseScope: "non-commercial",
-          attributionRequired: true,
-          redistributableInBinary: false,
-          authorName: "외부 작가",
-        },
-      ],
-    });
-    expect(blocked.rightsBomAudit.commercialSafe).toBe(false);
-    expect(blocked.rightsBomAudit.status).toBe("blocked");
-    expect(blocked.rightsBomAudit.blockedEntries).toHaveLength(1);
-  });
-});
-
-describe("마켓 30초 시착·BOM 공동 로열티·바운티·POD·독자 역제안 엔진 (market-tryon-bounty-engine)", () => {
-  it("30초 무료 시착 타이머 만료·전/후 비교 전환·원클릭 구매 잠금 해제를 정확히 처리한다", () => {
-    const started = createLiveMarketTryOnSession({
-      sessionId: "tryon-test-1",
-      assetId: "rooftop-3d",
-      assetTitleKo: "노을 옥상 3D",
-      priceKrw: 28000,
-      durationSeconds: 30,
-      startedAtMs: 1_000,
-    });
-    expect(started.status).toBe("active");
-    expect(started.watermarkVisible).toBe(true);
-    expect(started.remainingSeconds).toBe(30);
-
-    const mid = tickLiveMarketTryOnSession(started, 12);
-    expect(mid.remainingSeconds).toBe(18);
-    expect(mid.status).toBe("active");
-
-    const compared = updateTryOnCompareView(mid, "split", 0.72);
-    expect(compared.splitRatio).toBe(0.72);
-
-    const expired = tickLiveMarketTryOnSession(compared, 25);
-    expect(expired.status).toBe("expired");
-    expect(expired.remainingSeconds).toBe(0);
-    expect(expired.compareMode).toBe("before");
-
-    const unlocked = unlockLiveMarketTryOnPurchase(expired, "rcpt-999");
-    expect(unlocked.status).toBe("unlocked-purchased");
-    expect(unlocked.watermarkVisible).toBe(false);
-    expect(unlocked.watermarkOpacity).toBe(0);
-    expect(unlocked.unlockedRightsBomId).toContain("rcpt-999");
-    expect(tickLiveMarketTryOnSession(unlocked, 60).status).toBe("unlocked-purchased");
-  });
-
-  it("권리 BOM 공동 로열티 분배가 균등 3분할 및 임의 가중치에서도 합계 100%(10,000 bps)와 원화 합계를 불변 보장한다", () => {
-    const equalThree = calculateBomRoyaltySplit({
-      grossSaleKrw: 100_000,
-      platformFeePercent: 10,
-      contributors: [
-        { id: "a", displayName: "A", role: "original-3d", roleLabelKo: "3D", weight: 1 },
-        { id: "b", displayName: "B", role: "shader-material", roleLabelKo: "셰이더", weight: 1 },
-        { id: "c", displayName: "C", role: "font-typography", roleLabelKo: "폰트", weight: 1 },
-      ],
-    });
-    expect(equalThree.invariantVerified).toBe(true);
-    expect(equalThree.totalShareBasisPoints).toBe(10_000);
-    expect(equalThree.totalSharePercent).toBe(100);
-    expect(equalThree.totalAllocatedKrw).toBe(equalThree.netCreatorPoolKrw);
-
-    const trickyAmount = calculateBomRoyaltySplit({
-      grossSaleKrw: 333_333,
-      platformFeePercent: 10,
-      contributors: DEFAULT_BOM_ROYALTY_CONTRIBUTORS,
-    });
-    expect(trickyAmount.invariantVerified).toBe(true);
-    expect(trickyAmount.totalShareBasisPoints).toBe(10_000);
-    expect(trickyAmount.totalAllocatedKrw).toBe(trickyAmount.netCreatorPoolKrw);
-  });
-
-  it("에셋 바운티 후원 달성 및 POD 굿즈 CMYK/3mm 재단선 규격 검증을 통과·실패 모두 판정한다", () => {
-    const firstBounty = MARKET_BOUNTY_PRESETS[0];
-    expect(firstBounty).toBeDefined();
-    if (!firstBounty) return;
-    const funded = pledgeToAssetBounty(firstBounty, 250_000);
-    const evalResult = evaluateBountyFundingProgress(funded);
-    expect(evalResult.isFullyFunded).toBe(true);
-    expect(evalResult.progressPercent).toBe(100);
-    expect(funded.status).toBe("funded");
-
-    const passPod = validatePodGoodsPrintSpec({
-      productType: "acrylic-stand",
-      trimWidthMm: 100,
-      trimHeightMm: 148,
-      bleedMm: 3,
-      safeMarginMm: 3,
-      dpi: 300,
-      colorProfile: "CMYK-FOGRA39",
-      totalInkCoveragePercent: 280,
-      hasCutContourLayer: true,
-      rightsBomCommercialClear: true,
-    });
-    expect(passPod.passed).toBe(true);
-    expect(passPod.status).toBe("print-ready");
-    expect(passPod.bleedBoxWidthMm).toBe(106);
-
-    const failPod = validatePodGoodsPrintSpec({
-      productType: "acrylic-stand",
-      trimWidthMm: 100,
-      trimHeightMm: 148,
-      bleedMm: 1,
-      safeMarginMm: 2,
-      dpi: 150,
-      colorProfile: "sRGB",
-      totalInkCoveragePercent: 340,
-      hasCutContourLayer: false,
-      rightsBomCommercialClear: true,
-    });
-    expect(failPod.passed).toBe(false);
-    expect(failPod.status).toBe("needs-fix");
-    expect(failPod.nextFixesKo.length).toBeGreaterThanOrEqual(5);
-  });
-
+describe("독자 굿즈 제안 예시", () => {
   it("독자 역제안 굿즈(ReaderGoodsProposal) 팬 투표 목표 달성 → 작가 1클릭 승인 → 로열티 100% 정산을 검증한다", () => {
     const created = createReaderGoodsProposal({
       id: "rgp-custom-keyring",
@@ -266,55 +68,17 @@ describe("마켓 30초 시착·BOM 공동 로열티·바운티·POD·독자 역�
     expect(settlement.totalAllocatedNetKrw).toBe(settlement.netProfitKrw);
     expect(READER_GOODS_PROPOSAL_PRESETS.length).toBeGreaterThanOrEqual(3);
   });
-});
 
-describe("30초 인터랙티브 미션·맥락 힌트·단축키 시뮬레이터 (interactive-guide-mission-engine)", () => {
-  it("5대 30초 체험 미션(각 3단계)과 맥락 인식 단일 힌트(딱 1개) 반환 계약을 검증한다", () => {
-    expect(STUDIO_INTERACTIVE_MISSIONS).toHaveLength(5);
-    for (const mission of STUDIO_INTERACTIVE_MISSIONS) {
-      expect(mission.steps).toHaveLength(3);
-      expect(mission.totalDurationSeconds).toBe(30);
-    }
-
-    let progress = createInteractiveMissionProgress("beginner-first-cut");
-    expect(progress.completionPercent).toBe(0);
-    progress = advanceInteractiveMissionStep(progress);
-    expect(progress.completionPercent).toBe(33);
-    progress = advanceInteractiveMissionStep(progress);
-    expect(progress.completionPercent).toBe(67);
-    progress = advanceInteractiveMissionStep(progress);
-    expect(progress.isComplete).toBe(true);
-    expect(progress.completionPercent).toBe(100);
-
-    const bg3dHint = resolveContextualGuideHint({ currentPage: "bg3d-stage" });
-    expect(bg3dHint).not.toBeNull();
-    expect(bg3dHint?.missionId).toBe("bg3d-stage-placement");
-    expect(bg3dHint?.stepOrder).toBe(1);
-
-    const bg3dSteps =
-      STUDIO_INTERACTIVE_MISSIONS.find((m) => m.id === "bg3d-stage-placement")?.steps.map((s) => s.id) ?? [];
-    expect(
-      resolveContextualGuideHint({
-        currentPage: "bg3d-stage",
-        completedStepIds: bg3dSteps,
-      }),
-    ).toBeNull();
-  });
-
-  it("단축키·제스처 실시간 검색과 즉시 시연 피드백을 반환한다", () => {
-    const touchUndo = searchInteractiveShortcutGuide("2지", "touch-ipad");
-    expect(touchUndo.length).toBeGreaterThanOrEqual(1);
-    expect(touchUndo[0]?.id).toBe("sc-undo-2finger");
-
-    const watchHits = searchInteractiveShortcutGuide("워치", "wearable-tv");
-    expect(watchHits.some((item) => item.id === "sc-watch-crown-brush")).toBe(true);
-
-    const feedback = simulateShortcutOrGestureAction("sc-undo-2finger", "touch");
-    expect(feedback?.executedBindingLabel).toContain("두 손가락");
+  it("예제에서 승인해도 실제 제작이나 정산이 시작된 것처럼 말하지 않는다", () => {
+    const proposal = { ...READER_GOODS_PROPOSAL_PRESETS[0]!, voteCount: 1_000, voteGoal: 10 };
+    const { reasonKo } = approveReaderGoodsProposalByCreator(proposal, "2026-11-23T12:26:00Z");
+    expect(reasonKo).toContain("예제");
+    expect(reasonKo).toContain("시작되지 않아요");
+    expect(reasonKo).not.toMatch(/예약됐|완료되어/u);
   });
 });
 
-describe("StudioIpMarketAndInteractiveGuideHub UI 및 스프라이트·정적 위생 계약", () => {
+describe("대본·수익·굿즈 도구 화면", () => {
   it("필수 생성 스프라이트 5종이 실제 디스크에 유효한 WebP 파일로 존재한다", () => {
     const baseDir = resolve(process.cwd(), "apps/web/public/assets/studio/vibrant-sprites");
     for (const fileName of REQUIRED_SPRITE_FILES) {
@@ -324,67 +88,126 @@ describe("StudioIpMarketAndInteractiveGuideHub UI 및 스프라이트·정적 �
     }
   });
 
-  it("3개 컬러 탭 전환·30초 시착 잠금 해제·독자 역제안 승인·30초 미션 완주·단축키 시연 UI가 정상 동작한다", () => {
+  it("대본을 붙여 넣기 전에는 결과를 꾸미지 않고, 붙여 넣으면 그 대본으로 게임 대사 파일을 만든다", () => {
+    render(<StudioIpMarketAndInteractiveGuideHub projectTitle="옥상 이야기" />);
+    expect(screen.queryByTestId("game-dialogue-preview")).toBeNull();
+    type("대본", "민지: 안녕?\n나레이션: 그날 밤.");
+    const preview = screen.getByTestId("game-dialogue-preview").textContent!;
+    expect(preview).toContain("# 옥상 이야기");
+    expect(preview).toContain("c1 \"안녕?\"");
+  });
+
+  it("판매 금액과 사람을 적으면 수수료를 빼고 나누며, 적기 전에는 금액을 보여 주지 않는다", () => {
+    render(<StudioIpMarketAndInteractiveGuideHub />);
+    openMoneyTab();
+    const card = screen.getByTestId("revenue-split-card");
+    expect(card.textContent).not.toContain("₩");
+
+    type("판매 금액 (원)", "100000");
+    type("판매처 수수료 (%)", "10");
+    type("1번째 사람 이름", "민지");
+    type("1번째 사람 비중", "55");
+    type("2번째 사람 이름", "도윤");
+    type("2번째 사람 비중", "45");
+    const rows = within(card).getAllByRole("listitem").map((row) => row.textContent);
+    expect(rows).toEqual(["민지55% · ₩49,500", "도윤45% · ₩40,500"]);
+    expect(card.textContent).toContain("수수료 ₩10,000을 뺀 ₩90,000을 나눴어요");
+  });
+
+  it("사람을 더하고 뺄 수 있고, 이름이나 비중이 빈 사람은 셈에 넣지 않는다", () => {
+    render(<StudioIpMarketAndInteractiveGuideHub />);
+    openMoneyTab();
+    const card = screen.getByTestId("revenue-split-card");
+    type("판매 금액 (원)", "9000");
+    type("1번째 사람 이름", "민지");
+    type("1번째 사람 비중", "1");
+    type("2번째 사람 비중", "1");
+    expect(within(card).getAllByRole("listitem").map((row) => row.textContent)).toEqual(["민지100% · ₩9,000"]);
+
+    fireEvent.click(screen.getByRole("button", { name: "사람 더하기" }));
+    expect(document.activeElement).toBe(field("3번째 사람 이름"));
+    type("3번째 사람 이름", "하윤");
+    type("3번째 사람 비중", "2");
+    expect(within(card).getAllByRole("listitem")[1]!.textContent).toBe("하윤66.67% · ₩6,000");
+
+    fireEvent.click(screen.getByRole("button", { name: "1번째 사람 빼기" }));
+    expect(within(card).getAllByRole("listitem").map((row) => row.textContent)).toEqual(["하윤100% · ₩9,000"]);
+  });
+
+  it("굿즈는 작가가 적은 크기와 픽셀로 점검하고, 적지 않은 항목은 확인하라고 한다", () => {
+    render(<StudioIpMarketAndInteractiveGuideHub />);
+    openMoneyTab();
+    const card = screen.getByTestId("goods-print-card");
+    expect(within(card).queryAllByRole("listitem")).toHaveLength(0);
+
+    type("완성 가로 (mm)", "100");
+    type("완성 세로 (mm)", "148");
+    type("재단 여백 (mm)", "3");
+    expect(card.textContent).toContain("1,252×1,819px");
+    expect(card.textContent).not.toMatch(/통과|출고/u);
+    type("그림 가로 (px)", "626");
+    type("그림 세로 (px)", "910");
+    const rows = within(card).getAllByRole("listitem").map((row) => row.textContent!);
+    expect(rows[0]).toMatch(/^고쳐 주세요.*150 DPI/u);
+    expect(rows[1]).toMatch(/^괜찮아요/u);
+    expect(rows[2]).toMatch(/^확인해 주세요/u);
+    expect(within(card).queryByLabelText(/칼선/u)).toBeNull();
+    fireEvent.click(screen.getByLabelText(/모양대로 잘라요/u));
+    expect(within(card).getByLabelText(/칼선/u)).toBeTruthy();
+  });
+
+  it("하지 않는 결제와 후원, 자동 변환을 약속하지 않고, 사용법은 사용 설명서에 맡긴다", () => {
     const onStatusNotice = vi.fn();
     render(<StudioIpMarketAndInteractiveGuideHub onStatusNotice={onStatusNotice} />);
-
     const hub = screen.getByTestId("studio-ip-market-guide-hub");
-    expect(hub.getAttribute("data-active-tab")).toBe("ip-game");
+    const promises = /구매|잠금|시착|바운티|후원|참여했|자동화 \d|절감|BOM|LOD|미션|가이드|단축키/u;
+    expect(hub.textContent).not.toMatch(promises);
+    openMoneyTab();
+    expect(hub.textContent).not.toMatch(promises);
+    expect(screen.getAllByRole("tab")).toHaveLength(2);
 
-    // 5종 필수 스프라이트 DOM 존재 확인
-    const imgs = Array.from(hub.querySelectorAll("img")).map((img) => img.getAttribute("src") ?? "");
-    for (const sprite of REQUIRED_SPRITE_FILES) {
-      expect(imgs.some((src) => src.endsWith(sprite))).toBe(true);
+    const example = screen.getByTestId("reader-proposal-rgp-rooftop-acrylic");
+    fireEvent.click(within(example).getByRole("button", { name: "승인 흐름 체험" }));
+    expect(within(example).getByText("예제 승인 흐름 완료")).toBeTruthy();
+    expect(onStatusNotice).toHaveBeenCalledWith(expect.stringContaining("시작되지 않아요"));
+  });
+
+  it("탭은 방향키로 옮기고, 옮긴 탭에 초점이 간다", () => {
+    render(<StudioIpMarketAndInteractiveGuideHub />);
+    const [first, second] = screen.getAllByRole("tab");
+    first!.focus();
+    fireEvent.keyDown(first!, { key: "ArrowRight" });
+    expect(second!.getAttribute("aria-selected")).toBe("true");
+    expect(document.activeElement).toBe(second);
+  });
+
+  it("영어 화면에서는 새 도구에 한국어가 남지 않는다", () => {
+    act(() => useI18n.setState({ lang: "en" }));
+    render(<StudioIpMarketAndInteractiveGuideHub />);
+    for (const part of [screen.getByRole("heading", { level: 2 }).parentElement!, screen.getByRole("tablist"), screen.getByTestId("game-dialogue-panel")]) {
+      expect(part.textContent).not.toMatch(/[가-힣]/u);
     }
-
-    // 탭 1: 비주얼 노벨 전환 확인
-    fireEvent.click(screen.getByRole("button", { name: /웹툰 → 비주얼 노벨/u }));
-    expect(screen.getByText(/비주얼 노벨 24씬/u)).toBeTruthy();
-
-    // 탭 2: 마켓 시착·로열티 + 독자 역제안 굿즈 확인
-    fireEvent.click(screen.getByRole("tab", { name: /마켓 시착·로열티/u }));
-    expect(screen.getByTestId("market-tryon-bounty-panel")).toBeTruthy();
-    expect(screen.getByTestId("tryon-watermark-badge")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "구매하고 잠금 해제" }));
-    expect(screen.getByTestId("tryon-unlocked-badge")).toBeTruthy();
-
-    const rooftopProposal = screen.getByTestId("reader-proposal-rgp-rooftop-acrylic");
-    fireEvent.click(within(rooftopProposal).getByRole("button", { name: "작가 1클릭 승인" }));
-    expect(within(rooftopProposal).getByText("작가 1클릭 승인 완료 · 제작 예약")).toBeTruthy();
-
-    // 탭 3: 30초 인터랙티브 가이드 + 단축키 시뮬레이터 확인
-    fireEvent.click(screen.getByRole("tab", { name: /30초 인터랙티브 가이드/u }));
-    expect(screen.getByTestId("interactive-guide-mission-panel")).toBeTruthy();
-    expect(screen.getByTestId("contextual-single-coachmark")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "다음 단계 바로 실행" }));
-    expect(
-      within(screen.getByTestId("interactive-guide-mission-panel")).getByText(/33% · 남은 약/u),
-    ).toBeTruthy();
-
-    const simButtons = screen.getAllByRole("button", { name: "지금 시연" });
-    expect(simButtons.length).toBeGreaterThan(0);
-    if (simButtons[0]) fireEvent.click(simButtons[0]);
-    expect(screen.getByTestId("shortcut-simulation-banner")).toBeTruthy();
-    expect(onStatusNotice).toHaveBeenCalled();
+    fireEvent.click(screen.getAllByRole("tab")[1]!);
+    fireEvent.change(screen.getByLabelText("Finished width (mm)"), { target: { value: "100" } });
+    fireEvent.change(screen.getByLabelText("Finished height (mm)"), { target: { value: "148" } });
+    for (const id of ["revenue-split-card", "goods-print-card"]) expect(screen.getByTestId(id).textContent).not.toMatch(/[가-힣]/u);
   });
 
   it("신규 폴더 내 TSX 원시 색상 및 브라우저 저장소 직접 호출이 0건이고 전 파일 600줄 이하를 지킨다", () => {
     const dir = resolve(process.cwd(), "apps/web/src/domains/creator/ip-market-guide");
     const tsxFiles = [
       "StudioIpMarketAndInteractiveGuideHub.tsx",
-      "IpGameTransformTabPanel.tsx",
-      "MarketTryOnBountyTabPanel.tsx",
+      "GameDialogueTabPanel.tsx",
+      "RevenueSplitCard.tsx",
+      "GoodsPrintCheckCard.tsx",
       "ReaderGoodsProposalCard.tsx",
-      "InteractiveGuideMissionTabPanel.tsx",
     ];
     const allFiles = [
       ...tsxFiles,
-      "ip-game-transformer-catalog.ts",
-      "ip-game-transformer-engine.ts",
-      "market-tryon-bounty-catalog.ts",
-      "market-tryon-bounty-engine.ts",
-      "interactive-guide-mission-catalog.ts",
-      "interactive-guide-mission-engine.ts",
+      "goods-print-check.ts",
+      "read-amount.ts",
+      "reader-goods-proposal.ts",
+      "revenue-split.ts",
       "ip-market-guide-hub.css",
       "index.ts",
     ];

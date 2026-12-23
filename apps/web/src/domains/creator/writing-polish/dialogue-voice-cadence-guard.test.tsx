@@ -1,7 +1,4 @@
-// @vitest-environment jsdom
-
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import { buildVoiceProfilesFromCodexEntities } from "../writer-room/studio-scrivenings-snapshot-codex";
 import {
@@ -17,13 +14,6 @@ import {
   resolveBubbleCadenceCategory,
   type CharacterVoiceProfile,
 } from "./dialogue-voice-cadence-guard";
-import {
-  analyzeStudioDialoguePolishPack,
-  type WritingPolishDocument,
-} from "./studio-writing-polish";
-import { StudioWritingPolishPanel } from "./StudioWritingPolishPanel";
-
-afterEach(cleanup);
 
 const PROFILES: readonly CharacterVoiceProfile[] = [
   {
@@ -276,58 +266,10 @@ describe("축 29 · 한국어→영어/일본어 의성어·의태어 문화권 
     expect(codexProfiles[0]?.speechRegister).toBe("banmal");
     expect(codexProfiles[1]?.speechRegister).toBe("haeyo");
 
-    const docs: readonly WritingPolishDocument[] = [
-      {
-        id: "dlg-1",
-        label: "1화 5컷 대사",
-        kind: "dialogue",
-        characterId: "char-01",
-        bubbleVariant: "speech",
-        text: "다시 또 죄송해요! 비가 쏴아아 쏟아지는데 지금 당장 열세 번째 편지를 찾아야 합니다.",
-      },
-    ];
-    const pack = analyzeStudioDialoguePolishPack(docs, { voiceProfiles: codexProfiles });
-    expect(pack.polishSuggestions.length).toBeGreaterThan(0);
-    expect(pack.voiceConsistency.mismatchCount).toBeGreaterThan(0);
-    expect(pack.mobileBubbleCadence[0]?.needsSplit).toBe(true);
-    expect(pack.sfxAdaptationsByDocId["dlg-1"]?.[0]?.english).toBe("POUR");
-  });
-
-  it("StudioWritingPolishPanel에서 말투 불일치·모바일 2분할 적용·의성어 한→영/일 전환 UI가 동작한다", () => {
-    const onApply = vi.fn();
-    const docs: readonly WritingPolishDocument[] = [
-      {
-        id: "dlg-panel-1",
-        label: "1화 8컷 서준 대사",
-        kind: "dialogue",
-        characterId: "seojun",
-        bubbleVariant: "speech",
-        addresseeName: "선배",
-        text: "형님, 정말 죄송해요! 심장이 두근 뛰는데 지금 바로 우체국 지하로 내려가야 하거든요.",
-      },
-    ];
-
-    render(
-      <StudioWritingPolishPanel
-        documents={docs}
-        voiceProfiles={PROFILES}
-        onApplyDocument={onApply}
-      />,
-    );
-
-    expect(screen.getByTestId("studio-dialogue-voice-cadence-section")).toBeTruthy();
-    expect(Number(screen.getByTestId("voice-mismatch-count").textContent)).toBeGreaterThanOrEqual(2);
-    expect(screen.getByTestId("bubble-split-proposal-dlg-panel-1")).toBeTruthy();
-    expect(screen.getByTestId("sfx-inline-matches").textContent).toContain("ba-dump");
-
-    // 2분할 버튼 클릭 시 호스트 onApplyDocument 호출
-    fireEvent.click(screen.getByTestId("bubble-apply-split-dlg-panel-1"));
-    expect(onApply).toHaveBeenCalledTimes(1);
-    expect(onApply.mock.calls[0]?.[0]).toBe("dlg-panel-1");
-    expect(String(onApply.mock.calls[0]?.[1])).toContain("\n");
-
-    // 의성어 사전 일본어 전환
-    fireEvent.click(screen.getByTestId("sfx-locale-ja"));
-    expect(screen.getByTestId("sfx-lookup-result").textContent).toContain("ドキッ");
+    const text = "다시 또 죄송해요! 비가 쏴아아 쏟아지는데 지금 당장 열세 번째 편지를 찾아야 합니다.";
+    const line = { id: "dlg-1", documentId: "dlg-1", characterId: "char-01", bubbleVariant: "speech", text } as const;
+    expect(detectCharacterVoiceMismatches([line], codexProfiles).mismatchCount).toBeGreaterThan(0);
+    expect(evaluateMobileBubbleCadence({ ...line, utteranceId: line.id }).needsSplit).toBe(true);
+    expect(extractAndTranslateSfxInText(text)[0]?.english).toBe("POUR");
   });
 });

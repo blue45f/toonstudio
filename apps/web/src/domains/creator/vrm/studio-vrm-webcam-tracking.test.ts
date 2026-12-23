@@ -11,6 +11,7 @@ import {
   initPhotoHandLandmarker,
   initPhotoPoseLandmarker,
   NEUTRAL_CHANNELS,
+  processPoseResult,
   type TrackingChannels,
   type TrackingOptions,
 } from "./studio-vrm-webcam-tracking";
@@ -233,6 +234,17 @@ describe("studio-vrm-webcam-tracking", () => {
       expect(result.lookAt!.yawDeg).toBe(0);
       expect(result.lookAt!.pitchDeg).toBe(0);
     });
+  });
+
+  it("몸을 찾으면 코와 귀로 고개를 돌린 방향도 읽는다", () => {
+    const at = (x: number, y: number, z: number) => ({ x, y, z, visibility: 0.9 });
+    const body = Array.from({ length: 33 }, () => at(0, 0, 0));
+    [body[11], body[12], body[23], body[24]] = [at(0.2, -0.45, 0), at(-0.2, -0.45, 0), at(0.1, 0, 0), at(-0.1, 0, 0)];
+    // 고개를 왼쪽으로 돌린 사람: 코가 왼쪽 앞에 있고, 왼쪽 귀가 뒤로 간다.
+    [body[0], body[7], body[8]] = [at(0.08, -0.6, -0.08), at(0.05, -0.6, 0.05), at(-0.05, -0.6, -0.05)];
+    const turn = (mirror: boolean) => { const { neck, head } = processPoseResult({ worldLandmarks: [body] } as never, mirror); return neck![1] + head![1]; };
+    expect(turn(false)).toBeGreaterThan(0.5);
+    expect(turn(true)).toBeCloseTo(-turn(false), 6);
   });
 
   describe("NEUTRAL_CHANNELS", () => {

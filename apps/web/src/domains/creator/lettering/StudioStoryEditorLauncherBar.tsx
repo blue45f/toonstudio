@@ -2,17 +2,16 @@
  * 대사 일괄 패널 상단에서 회차 전체 스토리 에디터(StudioStoryEditorSurface),
  * 식자 전 말풍선 핏 사전 점검(StudioDialogueBubbleFitSection),
  * 다국어 번역 길이 예산(StudioDialogueLengthBudgetSection),
- * 캐릭터 말투 지문 점검(StudioDialogueVoiceSection)을 접이식으로 여는 런처 바.
+ * 말투 점검(StudioDialogueRegisterSection)을 접이식으로 여는 런처 바.
  */
 import { AudioLines, BookOpenText, Gauge, Globe, ScanText } from "lucide-react";
 import { useMemo, useRef, useState, type ReactElement } from "react";
 
-import type { StudioStoryBibleNarrative } from "../planning/studio-character-profile";
-import type { StudioStoryBible } from "../planning/story-bible";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { StudioDialogueBubbleFitSection } from "./StudioDialogueBubbleFitSection";
 import { StudioDialogueHealthSection } from "./StudioDialogueHealthSection";
 import { StudioDialogueLengthBudgetSection } from "./StudioDialogueLengthBudgetSection";
-import { StudioDialogueVoiceSection } from "./StudioDialogueVoiceSection";
+import { StudioDialogueRegisterSection } from "./StudioDialogueRegisterSection";
 import { StudioStoryEditorSurface } from "./StudioStoryEditorSurface";
 import { collectDialogueItems, type DialoguePageLike } from "./studio-dialogue-batch";
 import { previewDialogueBubbleFit } from "./studio-dialogue-bubble-fit";
@@ -28,10 +27,6 @@ export interface StudioStoryEditorLauncherBarProps {
   readonly pages: readonly DialoguePageLike[];
   readonly currentPageId: string;
   readonly selectedId: string | null;
-  readonly characterSheets?: {
-    readonly bible: StudioStoryBible;
-    readonly narrative: StudioStoryBibleNarrative;
-  } | null;
   readonly onSelectElement: (pageId: string, elId: string) => void;
   readonly onPatchText: (pageId: string, elId: string, text: string) => void;
   readonly onSplitText?: (pageId: string, elId: string, text: string, offset: number) => void;
@@ -49,17 +44,17 @@ export function StudioStoryEditorLauncherBar({
   pages,
   currentPageId,
   selectedId,
-  characterSheets,
   onSelectElement,
   onPatchText,
   onSplitText,
   onMergeWithNext,
   onTransferElement,
 }: StudioStoryEditorLauncherBarProps): ReactElement {
+  const bt = useBilingual("StudioStoryEditorLauncherBar");
   const detailsRef = useRef<HTMLDetailsElement>(null);
   const [bubbleFitOpen, setBubbleFitOpen] = useState(false);
   const [lengthBudgetOpen, setLengthBudgetOpen] = useState(false);
-  const [voiceOpen, setVoiceOpen] = useState(false);
+  const [registerOpen, setRegisterOpen] = useState(false);
   const [healthOpen, setHealthOpen] = useState(false);
 
   const fitResult = useMemo(
@@ -70,21 +65,13 @@ export function StudioStoryEditorLauncherBar({
     () => (lengthBudgetOpen ? previewDialogueLengthBudget(pages) : null),
     [lengthBudgetOpen, pages],
   );
-  const voiceItems = useMemo(
-    () => (voiceOpen ? collectDialogueItems(pages) : []),
-    [voiceOpen, pages],
+  const registerItems = useMemo(
+    () => (registerOpen ? collectDialogueItems(pages) : null),
+    [registerOpen, pages],
   );
   const healthReport = useMemo(
     () => (healthOpen ? analyzeDialogueHealth(collectDialogueItems(pages)) : null),
     [healthOpen, pages],
-  );
-  const voiceCharacters = useMemo(
-    () =>
-      (characterSheets?.bible.characters ?? []).map((character) => ({
-        id: character.id,
-        name: character.name,
-      })),
-    [characterSheets],
   );
 
   const handleSaveDrafts = (drafts: readonly StoryEditorDraft[]): StoryEditorApplyResult => {
@@ -207,29 +194,20 @@ export function StudioStoryEditorLauncherBar({
       </details>
 
       <details
-        data-testid="dialogue-voice-fingerprint-disclosure"
+        data-testid="dialogue-register-disclosure"
         onToggle={(event) => {
-          if (event.currentTarget.open) setVoiceOpen(true);
+          if (event.currentTarget.open) setRegisterOpen(true);
         }}
       >
         <summary className="flex min-h-11 w-full cursor-pointer list-none items-center justify-between gap-2 rounded-lg border border-line bg-card px-2.5 text-xs font-semibold text-fg-2 transition-colors duration-150 hover:bg-raised hover:text-fg motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
           <span className="inline-flex items-center gap-1.5">
             <AudioLines size={14} className="text-fg-3" aria-hidden />
-            <span>캐릭터 말투 지문 점검 (어미·호칭·문장 호흡)</span>
+            <span>{bt("말투 점검 (존댓말·반말)", "Speech style (polite or casual)")}</span>
           </span>
-          {voiceCharacters.length > 0 ? (
-            <span className="tabular-nums text-xs text-fg-3">
-              인물 {voiceCharacters.length}명
-            </span>
-          ) : null}
         </summary>
-        {voiceOpen ? (
+        {registerItems ? (
           <div className="mt-2 rounded-xl border border-line bg-canvas p-2">
-            <StudioDialogueVoiceSection
-              items={voiceItems}
-              characters={voiceCharacters}
-              onSelectElement={onSelectElement}
-            />
+            <StudioDialogueRegisterSection items={registerItems} onSelectElement={onSelectElement} />
           </div>
         ) : null}
       </details>

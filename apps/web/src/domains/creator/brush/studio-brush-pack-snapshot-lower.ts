@@ -34,6 +34,8 @@ import {
   studioBrushWatercolorProgramSetFrom,
   type StudioBrushEngineProgramSet,
 } from "./studio-brush-engine-program-set";
+import { studioBrushGrainPatternTiler, type StudioBrushGrainPatternTile } from "./studio-brush-grain-pattern-tile";
+import { fitStudioBrushGrainTile } from "./studio-brush-grain-tile-fit";
 import {
   DEFAULT_STUDIO_BRUSH_SNAPSHOT,
   type StudioBrushSnapshot,
@@ -51,7 +53,7 @@ import {
 import { STUDIO_BRUSH_CUSTOM_TIP_ALPHA_MAP_MAX_SIZE } from "./studio-brush-tip-stamp";
 
 import type { CspProgramFeatureExtensions } from "../../../../../../packages/studio-format-gateway/src/sut-brush-variant-schema";
-import type { ProcreateBrushFeatures } from "../../../../../../packages/studio-format-gateway/src/brushset-archive";
+import type { ProcreateBrushFeatures, ProcreateEmbeddedAsset } from "../../../../../../packages/studio-format-gateway/src/brushset-archive";
 import type { BrushProgramIR, DynamicInputIR, DynamicMappingIR } from "@toonstudio/studio-project-model";
 
 /** Krita's stock UI diameter cap — the same reference `kpp.ts` / `csp-sut.ts` normalize against. */
@@ -68,6 +70,8 @@ const LUT_LINEARITY_TOLERANCE = 0.02;
 export interface StudioBrushSnapshotLowerOptions {
   readonly cspFeatures?: CspProgramFeatureExtensions;
   readonly procreateFeatures?: ProcreateBrushFeatures;
+  /** 파일에 든 그레인 그림. 없으면 절차적 노이즈로 대신한다. */
+  readonly grainTileOf?: ReturnType<typeof studioProcreateGrainTiler>;
   readonly tipPngBase64?: string | null;
   readonly tipPyramid?: R8TipPyramid | null;
 }
@@ -468,6 +472,23 @@ function proceduralTipFor(hardness: number): NormalizedStudioBrushDynamicsSettin
 }
 
 /**
+ * 그레인 그림을 질감 타일로 옮긴다. 읽을 때 정사각형 가운데에 놓고 큰 그림은 줄였으므로, 그림이 있는 자리만 잘라 원래 폭으로 되돌린다.
+ * 공개 설명서는 크기 100%가 몇 px인지 밝히지 않는다. 다른 앱의 무늬처럼 그림 1px이 문서 1px이라고 본다.
+ */
+export function studioProcreateGrainTiler(
+  { width, height, pyramid: { size, alpha } }: ProcreateEmbeddedAsset,
+): (scale: number) => StudioBrushGrainPatternTile {
+  const shown = size / Math.max(width, height);
+  const columns = Math.max(1, Math.round(width * shown)), rows = Math.max(1, Math.round(height * shown));
+  const first = ((size - rows) >> 1) * size + ((size - columns) >> 1), luminance = new Uint8Array(columns * rows);
+  for (let row = 0; row < rows; row += 1) {
+    luminance.set(alpha.subarray(first + row * size, first + row * size + columns), row * columns);
+  }
+  const tileOf = studioBrushGrainPatternTiler({ width: columns, height: rows, luminance });
+  return (scale) => tileOf(scale * width / columns);
+}
+
+/**
  * Maps a parsed `BrushProgramIR` (plus optional CSP/Procreate features and embedded PNG tip)
  * onto a lossless, drawable `StudioBrushSnapshot`.
  */
@@ -606,8 +627,10 @@ export function studioBrushSnapshotFromProgram(
       ? {
           space: (procreate.grain.moving ? "stroke-fixed" : "canvas-fixed") as "stroke-fixed" | "canvas-fixed",
           amount: clamp(procreate.grain.depth, 0, 1),
-          scale: clamp(procreate.grain.scale * 16, 0.25, 512),
-          contrast: clamp((procreate.grain.contrast + 1) / 2, 0, 1),
+          // 노이즈는 대비를 키워 결을 세우지만, 그림은 원래 밝기로 만난다.
+          ...(options.grainTileOf
+            ? { ...options.grainTileOf(procreate.grain.scale), contrast: 0 }
+            : { scale: clamp(procreate.grain.scale * 16, 0.25, 512), contrast: clamp((procreate.grain.contrast + 1) / 2, 0, 1) }),
           seed: stableSeed(`${program.id}:procreate-grain`),
           ...(procreate.grain.movement ? { movement: procreate.grain.movement } : {}),
           texture: {
@@ -730,7 +753,8 @@ export function studioBrushSnapshotFromProgram(
     stabilizer: Math.round(clamp(program.stabilizer.strength, 0, 1) * STABILIZER_MAX),
     tipAngle: procreate?.angleDeg ?? DEFAULT_STUDIO_BRUSH_SNAPSHOT.tipAngle,
     tipRoundness: procreate?.roundness ?? DEFAULT_STUDIO_BRUSH_SNAPSHOT.tipRoundness,
-    brushDynamics: dynamics,
+    // 촉 그림과 그레인 그림이 획 하나의 저장 한도를 함께 쓴다.
+    brushDynamics: fitStudioBrushGrainTile(dynamics),
     enginePrograms: route.enginePrograms,
   };
 

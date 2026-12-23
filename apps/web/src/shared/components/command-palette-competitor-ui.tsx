@@ -134,18 +134,6 @@ export function CommandPaletteCommandsGroup({
               </div>
               <p className="truncate text-xs text-fg-3">{cmd.subtitle}</p>
             </div>
-            {cmd.shortcut && (
-              <div className="hidden items-center gap-1 sm:flex">
-                {cmd.shortcut.map((k) => (
-                  <kbd
-                    key={k}
-                    className="rounded border border-line bg-card px-1.5 py-0.5 font-mono text-xs text-fg-3"
-                  >
-                    {k}
-                  </kbd>
-                ))}
-              </div>
-            )}
             <CornerDownLeft size={13} className="text-fg-3 opacity-0 data-[selected=true]:opacity-100" />
           </Command.Item>
         );

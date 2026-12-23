@@ -190,7 +190,7 @@ export function formatStoryboardDirectionMarkdown(
     `# 웹툰 세로 스크롤 콘티 연출표${genre ? ` (${genre})` : ""}`,
     "",
     `- 총 컷 수: ${result.totalCuts}컷`,
-    `- 예상 모바일 완독 시간: 약 ${result.estimatedEpisodeReadingSec}초`,
+    `- 대사와 나레이션: ${result.dialogueCharCount}자`,
     "",
   ];
   const body = result.cuts.flatMap((cut) => [
@@ -199,7 +199,7 @@ export function formatStoryboardDirectionMarkdown(
     ...readCutLines(cut).flatMap(formatLine),
     ...(cut.suggestedSfx ? [`- 추천 효과음: ${cut.suggestedSfx}`] : []),
     `- 하단 스크롤 호흡 여백: ${cut.scrollGapAfterPx}px`,
-    `- 작화/배경 프롬프트: \`${cut.artistStylePrompt ?? cut.backgroundPrompt}\``,
+    `- 작화/배경 프롬프트: \`${cut.imagePrompt}\``,
     "",
   ]);
   const notes = result.notes.length > 0 ? ["## 작업 메모", ...result.notes.map((note) => `- ${note}`)] : [];

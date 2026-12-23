@@ -310,7 +310,8 @@ describe("studio command catalog — coverage of the five live lists", () => {
         .filter((origin) => origin.source === "keymap" && origin.status === "dead")
         .map((origin) => origin.nativeId),
     ).sort();
-    expect(dead).toEqual(["redo", "tool-hand", "undo"]);
+    // 설정의 키는 모두 듣는다. 손 도구는 `useStudioHandShortcutController`가, 나머지는 키 처리기가 받는다.
+    expect(dead).toEqual([]);
   });
 
   it("⌘S is still recorded as advertised-only on both surfaces that show it", () => {
@@ -356,7 +357,7 @@ describe("studio command catalog — drift guards for the non-importable lists",
     expect(declared).toHaveLength(expected.size);
   });
 
-  it("the help source still declares exactly the 37 rows in the snapshot", () => {
+  it("the help source still declares exactly the 37 named rows in the snapshot", () => {
     const source = readSource(STUDIO_COMMAND_SOURCES.help.file);
     const rows = [
       ...source.matchAll(/labelKey: "studio\.shortcuts\.row\.([A-Za-z0-9.]+)"/gu),

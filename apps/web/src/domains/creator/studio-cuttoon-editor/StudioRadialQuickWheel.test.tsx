@@ -42,6 +42,21 @@ describe("StudioRadialQuickWheel", () => {
     expect(onClose).toHaveBeenCalledTimes(2);
   });
 
+  it("조합 키로 누른 숫자는 편집기에 맡기고, «슬롯 편집» 위의 Enter는 그 버튼을 누른다", () => {
+    const onSelectAction = vi.fn();
+    render(
+      <StudioRadialQuickWheel open anchor={{ x: 500, y: 400 }} onSelectAction={onSelectAction} onClose={vi.fn()} />,
+    );
+    // fireEvent는 기본 동작을 막지 않았으면 true를 돌려준다.
+    expect(fireEvent.keyDown(document.body, { key: "1", ctrlKey: true })).toBe(true);
+    expect(fireEvent.keyDown(document.body, { key: "1", metaKey: true })).toBe(true);
+    fireEvent.keyDown(document.body, { key: "ArrowRight" });
+    expect(fireEvent.keyDown(screen.getByRole("button", { name: "슬롯 편집" }), { key: "Enter" })).toBe(true);
+    expect(onSelectAction).not.toHaveBeenCalled();
+    expect(fireEvent.keyDown(document.body, { key: "Enter" })).toBe(false);
+    expect(onSelectAction).toHaveBeenCalledOnce();
+  });
+
   it("24px 데드존 밖으로 드래그 후 놓으면 해당 방향 섹터 동작을 실행한다", () => {
     const onSelectAction = vi.fn();
     const onClose = vi.fn();

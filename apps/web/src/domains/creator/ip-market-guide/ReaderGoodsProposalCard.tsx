@@ -1,6 +1,4 @@
-/**
- * 독자 역제안 굿즈(ReaderGoodsProposal) 팬 투표 → 작가 1클릭 승인 → 제안자 혜택·로열티 정산 카드.
- */
+/** 독자가 굿즈를 제안하고 작가가 승인하는 흐름을 고정 예시로 보여 주는 카드. */
 
 import { useState } from "react";
 
@@ -10,7 +8,7 @@ import {
   READER_GOODS_PROPOSAL_PRESETS,
   voteReaderGoodsProposal,
   type ReaderGoodsProposal,
-} from "./market-tryon-bounty-engine";
+} from "./reader-goods-proposal";
 
 export interface ReaderGoodsProposalCardProps {
   readonly onNotify?: (message: string) => void;
@@ -32,7 +30,7 @@ export function ReaderGoodsProposalCard({ onNotify }: ReaderGoodsProposalCardPro
     );
     const target = proposals.find((item) => item.id === proposalId);
     if (target) {
-      onNotify?.(`${target.titleKo} 독자 역제안 목업에 팬 투표 +${votes}표를 반영했어요.`);
+      onNotify?.(`${target.titleKo} 예제에 표 ${votes}장을 더했어요. 실제 투표는 아니에요.`);
     }
   };
 
@@ -48,6 +46,7 @@ export function ReaderGoodsProposalCard({ onNotify }: ReaderGoodsProposalCardPro
 
   return (
     <section
+      lang="ko"
       className="img-hub-card"
       aria-labelledby="reader-goods-heading"
       data-testid="reader-goods-proposal-section"
@@ -63,7 +62,7 @@ export function ReaderGoodsProposalCard({ onNotify }: ReaderGoodsProposalCardPro
           독자가 제안하는 굿즈 (명장면 목업, 팬 투표, 작가 승인 순서)
         </h3>
         <span className="img-hub-badge img-hub-num" data-tone="cool">
-          역제안 {proposals.length}건
+          예시 {proposals.length}건
         </span>
       </div>
 

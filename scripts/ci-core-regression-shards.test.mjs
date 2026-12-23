@@ -652,6 +652,8 @@ test("native proof와 실제 보안 패치 회귀는 기존 required Node 명령
     ["scripts/creator-bundle-native-proof.test.mjs", "studio-foundation"],
     ["scripts/qs-security-compat.test.mjs", "product"],
     ["scripts/deepmerge-security-compat.test.mjs", "product"],
+    ["scripts/plist-security-compat.test.mjs", "product"],
+    ["scripts/domutils-security-compat.test.mjs", "product"],
   ]) {
     const owners = commands.filter(({ command }) => command.split(/\s+/u).includes(file));
     assert.equal(owners.length, 1, `${file}: Node 실행 수가 달라졌습니다.`);
@@ -766,15 +768,16 @@ test("6패스 원본 계약·GPU 계산·문서 복구·실제 DB 경계를 각�
   }
 });
 
-test("갈필·기본 배치·진단 원문·SVG 보존·3D 장면과 인물 원본 회귀를 소유 Core shard에서 정확히 한 번 실행한다", () => {
+test("젖은 붓의 라이브 번짐·기본 배치·진단 원문·SVG 보존·3D 장면과 인물 원본 회귀를 소유 Core shard에서 정확히 한 번 실행한다", () => {
   const execution = executionTargetsByShard();
   const files = Object.fromEntries(SHARD_NAMES.map((name) => [name, resolveRequiredTargets(expandGlobTargets(execution[name]))]));
   for (const [name, targets] of Object.entries({
     "studio-3d": ["actor-spawner", "mcp-asset-packs", "webtoon-scenes"].map((name) => `apps/web/src/domains/creator/bg3d/studio-stage-${name}.test.ts`),
     "studio-editing": [
-      "apps/web/src/domains/creator/brush/wet-paper/StudioDrawNode.dry-brush-live.test.tsx",
-      "apps/web/src/domains/creator/brush/wet-paper/studio-dry-brush-live-lifecycle.test.ts",
-      "apps/web/src/domains/creator/brush/wet-paper/studio-dry-brush-live-loading.test.ts",
+      "apps/web/src/domains/creator/brush/wet-paper/StudioDrawNode.wet-live.test.tsx",
+      "apps/web/src/domains/creator/brush/wet-paper/studio-wet-live-host.test.ts",
+      "apps/web/src/domains/creator/brush/wet-paper/studio-wet-live-loading.test.ts",
+      "apps/web/src/domains/creator/brush/wet-paper/studio-wet-live.test.ts",
       "apps/web/src/domains/creator/brush/studio-brush-selection.prewarm.test.ts",
     ],
     "studio-foundation": [

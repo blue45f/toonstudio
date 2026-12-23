@@ -5,6 +5,8 @@
  * 직접 실행하지 않기로 검토된 명령)은 후보가 되지 않으므로 AI도 계획하거나 실행할 수 없다.
  * 카탈로그는 모델이 비슷한 명령을 구분하도록 설명·별칭만 보태 준다.
  */
+import { currentStudioShortcut } from "../../shortcuts/studio-command-shortcut";
+
 import type { StudioCommandCatalogEntry } from "../../studio-command-catalog";
 import type { StudioCommandExecutionBinding } from "../../hardware/command-execution-registry";
 
@@ -20,6 +22,7 @@ export function candidatesFromStudioBindings(
   for (const binding of bindings.values()) {
     const entry = entries.get(binding.commandId);
     const label = entry?.labels.find((item) => item.locale === locale);
+    const shortcut = currentStudioShortcut(binding.commandId, entry?.shortcut);
     const aliases = (entry?.aliases ?? [])
       .filter((alias) => alias.vendor !== "toonstudio" && (!alias.locale || alias.locale === locale || alias.locale === "en"))
       .map((alias) => alias.term);
@@ -30,7 +33,7 @@ export function candidatesFromStudioBindings(
       ...(label?.label ? { stableLabel: label.label } : {}),
       ...(label?.description ? { description: label.description } : {}),
       ...(aliases.length > 0 ? { aliases: [...new Set(aliases)] } : {}),
-      ...(entry?.shortcut ? { shortcut: entry.shortcut } : {}),
+      ...(shortcut ? { shortcut } : {}),
       disabled: binding.disabled,
       ...(binding.unavailableReason ? { unavailableReason: binding.unavailableReason } : {}),
     });
@@ -54,12 +57,13 @@ export function knowledgeFromStudioCatalog(
       .filter((alias) => alias.vendor !== "toonstudio" && (!alias.locale || alias.locale === locale || alias.locale === "en"))
       .map((alias) => alias.term);
     const binding = bindings.get(entry.id);
+    const shortcut = currentStudioShortcut(entry.id, entry.shortcut);
     return {
       commandId: entry.id,
       label: label?.label ?? entry.id,
       ...(label?.description ? { description: label.description } : {}),
       ...(aliases.length > 0 ? { aliases: [...new Set(aliases)] } : {}),
-      ...(entry.shortcut ? { shortcut: entry.shortcut } : {}),
+      ...(shortcut ? { shortcut } : {}),
       executable: Boolean(binding),
       disabled: false,
     };

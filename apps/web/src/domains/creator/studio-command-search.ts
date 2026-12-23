@@ -12,6 +12,11 @@ import { STUDIO_FEATURE_TUTORIALS } from "./workspace/feature-tutorials";
 import { studioInspectorActions } from "./studio-inspector-layout";
 import { STUDIO_SEARCH_CORPUS } from "./workspace/search-corpus";
 import {
+  STUDIO_SEARCH_INSPECTOR_NAMES_EN,
+  STUDIO_SEARCH_TUTORIAL_NAMES_EN,
+} from "./planning/studio-command-search-copy";
+import { studioCommandPlace } from "./planning/studio-command-search-place";
+import {
   EXTRA_COMPETITOR_SEARCH_ENTRIES,
   mergeCompetitorAliases,
 } from "./planning/studio-competitor-search-aliases";
@@ -176,42 +181,9 @@ function koDescription(
   );
 }
 
-/**
- * Command namespaces are implementation-stable, while these breadcrumbs follow the
- * ten menu titles users actually see. Do not point at hidden catalogue groups.
- */
-export const STUDIO_COMMAND_CATEGORY_LOCATION: Readonly<Record<string, string>> =
-  Object.freeze({
-    file: "메뉴 › 파일",
-    edit: "메뉴 › 편집",
-    select: "메뉴 › 편집 › 선택 범위",
-    transform: "메뉴 › 편집 › 변형",
-    view: "메뉴 › 보기",
-    canvas: "메뉴 › 보기 › 캔버스",
-    window: "메뉴 › 보기 › 패널·작업공간",
-    insert: "메뉴 › 삽입",
-    text: "메뉴 › 삽입 › 글자·말풍선",
-    vector: "메뉴 › 삽입 › 도형·벡터",
-    "3d": "메뉴 › 삽입 › 3D",
-    layer: "메뉴 › 레이어",
-    tool: "도구막대",
-    brush: "메뉴 › 그리기",
-    color: "색상",
-    comic: "메뉴 › 만화",
-    animation: "메뉴 › 만화 › 애니메이션",
-    collaboration: "메뉴 › 파일 › 협업",
-    filter: "메뉴 › 효과",
-    ai: "메뉴 › AI",
-    help: "메뉴 › 도움말",
-  });
-
+/** 경로에 남은 옛 탭 이름 «대상»을 화면의 «선택 항목»으로 바꾼다. */
 function plainInspectorPath(path: string): string {
-  return path
-    .replace(/^대상(?:\s*›\s*)?/u, "선택 항목 › ")
-    .replace(/^문서(?:\s*›\s*)?/u, "페이지 › ")
-    .replace(/^작업 패널(?:\s*›\s*)?/u, "설정 › ")
-    .replace(/마스크/gu, "원본 유지하고 가리기")
-    .replace(/리터치/gu, "보정");
+  return path.replace(/^대상 › /u, "선택 항목 › ");
 }
 
 export function buildStudioSearchIndex(
@@ -225,7 +197,7 @@ export function buildStudioSearchIndex(
       id: command.id,
       kind: "command",
       label: koLabel(command.labels),
-      location: STUDIO_COMMAND_CATEGORY_LOCATION[command.category] ?? "스튜디오",
+      location: studioCommandPlace(command),
       aliases: mergeCompetitorAliases(command.id, command.aliases),
       keywords: [command.id, command.category],
       helpNodeId: command.helpNodeId,
@@ -271,8 +243,9 @@ export function buildStudioSearchIndex(
       id: `inspector.${action.id}`,
       kind: INSPECTOR_ACTION_KIND[action.kind ?? "panel"],
       label: action.label,
+      labelEn: STUDIO_SEARCH_INSPECTOR_NAMES_EN[action.id],
       description: action.description,
-      aliases: [],
+      aliases: mergeCompetitorAliases(`inspector.${action.id}`, []),
       keywords: action.keywords,
       helpNodeId: `help/inspector/${action.id}`,
       requiresSelection: false,
@@ -293,6 +266,7 @@ export function buildStudioSearchIndex(
       id: `tutorial.${tutorial.id}`,
       kind: "tutorial",
       label: tutorial.title,
+      labelEn: STUDIO_SEARCH_TUTORIAL_NAMES_EN[tutorial.id],
       description: tutorial.summary,
       location: "도움말 › 배우기",
       aliases: [],

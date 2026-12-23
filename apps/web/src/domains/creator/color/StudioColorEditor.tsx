@@ -21,6 +21,7 @@ import { StudioColorHarmoniesPanel } from "./StudioColorHarmoniesPanel";
 import { StudioWebtoonCelShadePanel } from "../workspace/StudioWebtoonCelShadePanel";
 import type { StudioColorSession } from "./studio-color-session";
 import { useT } from "@/shared/lib/i18n";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 import "../studio-brush-canvas-status-i18n";
 import type { StudioPalette } from "./color-palettes";
@@ -46,6 +47,7 @@ export interface StudioColorEditorProps {
   readonly historyStatus?: "loading" | "saving" | "saved" | "session-only";
   readonly onRetryHistory?: () => void;
   readonly onRequestCanvasEyedropper?: () => void;
+  readonly onOpenManuscriptColors?: () => void;
 }
 
 function uniqueColors(colors: readonly string[], max = 24): string[] {
@@ -55,9 +57,10 @@ function uniqueColors(colors: readonly string[], max = 24): string[] {
 
 export function StudioColorEditor({ session, onChange: publishRaw, onGestureCommit, onApplyRequest, onCancelRequest,
   recentColors, documentColors = [], initialView = "quick", libraryContent, compact = false, error,
-  historyStatus = "saved", onRetryHistory, onRequestCanvasEyedropper,
+  historyStatus = "saved", onRetryHistory, onRequestCanvasEyedropper, onOpenManuscriptColors,
 }: StudioColorEditorProps) {
   const t = useT();
+  const bt = useBilingual("StudioColorEditor");
   const id = useId();
   const initialTab: Tab = initialView === "palettes" || initialView === "library" ? "palettes"
     : initialView === "harmonies" || initialView === "cel-shade" ? "harmony" : "select";
@@ -187,7 +190,10 @@ export function StudioColorEditor({ session, onChange: publishRaw, onGestureComm
     </div>
     <div id={`${id}-panel-palettes`} role="tabpanel" aria-labelledby={`${id}-tab-palettes`} hidden={tab !== "palettes"} className="space-y-3">
       {tab === "palettes" ? <>
-        {swatches("문서 사용 색", authored, t("studio.brushCanvasStatus.color.swatchesAuthoredEmpty", "이 원고에 지정된 색상이 없어요. 이미지의 색상 추출 결과는 별도로 표시돼요."))}
+        {swatches("이 페이지에서 쓴 색", authored, t("studio.brushCanvasStatus.color.swatchesAuthoredEmpty", "이 페이지에 지정된 색상이 없어요. 이미지의 색상 추출 결과는 별도로 표시돼요."))}
+        {onOpenManuscriptColors ? <button type="button" className={`${button} w-full`} onClick={onOpenManuscriptColors}>
+          {bt("원고 전체에서 쓴 색·붓 보기", "See colors and brushes across the manuscript")}
+        </button> : null}
         <details className="rounded-lg border border-line p-2">
           <summary className="min-h-9 cursor-pointer text-xs font-semibold">추천 팔레트</summary>
           {paletteFailure ? <p role="alert" className="text-xs text-warn">{t("studio.brushCanvasStatus.color.paletteLoadFailed", "추천 팔레트를 불러오지 못했어요.")} <button type="button" className={button} onClick={() => setPaletteRetry((value) => value + 1)}>{t("studio.brushCanvasStatus.color.reload", "다시 불러오기")}</button></p>

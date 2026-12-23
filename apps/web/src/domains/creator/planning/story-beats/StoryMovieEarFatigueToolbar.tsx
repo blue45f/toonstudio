@@ -9,7 +9,7 @@ import {
   analyzeAndLimitEarFatigueWav,
   exportEarFatigueSafetyJson,
 } from "./story-movie-headphone-ear-fatigue-limiter";
-import type { StoryMovieTimelineState } from "./story-movie-timeline";
+import { totalMovieTimelineDurationSec, type StoryMovieTimelineState } from "./story-movie-timeline";
 
 export interface StoryMovieEarFatigueToolbarProps {
   readonly projectTitle: string;
@@ -29,33 +29,37 @@ export function StoryMovieEarFatigueToolbar({
   disabled = false,
   onStatus,
 }: StoryMovieEarFatigueToolbarProps) {
-  const audioTooLong = totalSec > MAX_MOVIE_AUDIO_SECONDS;
+  // 부모 길이가 갱신되지 않았더라도 실제 타임라인의 합성 한도를 지키고 부정확한 분석표를 만들지 않는다.
+  const durationSec = totalMovieTimelineDurationSec(timeline);
+  const audioTooLong = Math.max(totalSec, durationSec) > MAX_MOVIE_AUDIO_SECONDS;
+  const invalidDuration = !Number.isFinite(totalSec) || !Number.isFinite(durationSec);
+  const analysisUnavailable = audioTooLong || invalidDuration;
+  const canExport = !disabled && !analysisUnavailable && timeline.clips.length > 0 && totalSec > 0 && durationSec > 0;
   const safeName = (projectTitle.trim() || "story-movie").replace(
     /[^가-힣A-Za-z0-9_-]+/gu,
     "-",
   );
-  // 지원 길이를 넘으면 합성이 예외를 던진다. 그때는 재지 않고 두 단추를 끈다(까닭은 재생 화면 아래에 적혀 있다).
   const earSafety = useMemo(
-    () => (audioTooLong ? null : analyzeAndLimitEarFatigueWav(timeline, 8_000).report),
-    [audioTooLong, timeline],
+    () => analysisUnavailable ? null : analyzeAndLimitEarFatigueWav(timeline, 8_000).report,
+    [analysisUnavailable, timeline],
   );
 
   return (
     <>
-      {earSafety ? (
-        <span
-          data-testid="story-movie-ear-fatigue-badge"
-          className="inline-flex min-h-11 items-center rounded-lg border border-line bg-card px-2.5 text-xs font-semibold text-fg-2 tabular-nums"
-        >
-          {earSafety.summaryKo}
-        </span>
-      ) : null}
+      <span
+        data-testid="story-movie-ear-fatigue-badge"
+        role="status"
+        className="inline-flex min-h-11 items-center rounded-lg border border-line bg-card px-2.5 text-xs font-semibold text-fg-2 tabular-nums"
+      >
+        {invalidDuration ? "사운드트랙 길이를 확인할 수 없어 청취 분석을 건너뛰었어요."
+          : earSafety?.summaryKo ?? `청취 분석·보호 음원은 ${MAX_MOVIE_AUDIO_SECONDS}초까지만 지원해요. 원본은 자르지 않아요.`}
+      </span>
       <button
         type="button"
         data-testid="story-movie-export-earsafe-wav-btn"
-        disabled={disabled || audioTooLong || timeline.clips.length === 0 || totalSec <= 0}
+        disabled={!canExport}
         onClick={() => {
-          if (disabled || audioTooLong || timeline.clips.length === 0 || totalSec <= 0) return;
+          if (!canExport) return;
           const res = analyzeAndLimitEarFatigueWav(timeline, 11_025);
           if (triggerStoryWavDownload(`${safeName}-headphone-safe.ear-safe.wav`, res.safeWavBytes)) {
             onStatus?.(
@@ -71,9 +75,9 @@ export function StoryMovieEarFatigueToolbar({
       <button
         type="button"
         data-testid="story-movie-export-earsafe-json-btn"
-        disabled={disabled || audioTooLong || timeline.clips.length === 0}
+        disabled={!canExport}
         onClick={() => {
-          if (disabled || audioTooLong || timeline.clips.length === 0) return;
+          if (!canExport) return;
           if (
             triggerStoryTextDownload(
               `${safeName}-ear-fatigue.ear-safety.json`,

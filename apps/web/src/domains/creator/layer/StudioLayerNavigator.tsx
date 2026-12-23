@@ -75,6 +75,7 @@ import { studioLayerReorderBlockedMessage, studioLayerReorderEdges } from "./stu
 import { EMPTY_STUDIO_LAYER_SOLO_STATE, applyLayerSoloToggle, commonLayerFieldValue, computeMergeGroupFallbackNote, createRecentlyDeletedLedger, isLayerRowControlTarget, layerSelectionModeFromPointer, purgeRecentlyDeletedEntry, recordRecentlyDeletedEntry, resolveStudioLayerMaintenanceView, restoreRecentlyDeletedEntry, stableFrontToBackItems, uniqueLayerGroups, type LayerMaintenanceItem, type RecentlyDeletedLedger, type RecentlyDeletedTrashEntry, type StudioLayerSoloState } from "./studio-layer-quick-maintenance";
 import { StudioLayerMoveButtons, StudioLayerReorderIdleHint } from "./StudioLayerReorderControls";
 import { useStudioLayerRowReorderMotion } from "./useStudioLayerRowReorderMotion";
+import { currentStudioShortcut } from "../shortcuts/studio-command-shortcut";
 import type { LayerGroup, LayerItemReorderDirection, LayerSelectionDropSide } from "./layers";
 import type { StudioCompositeChange } from "./studio-composite-folders";
 
@@ -156,7 +157,7 @@ export type StudioLayerNavigatorAction =
   | { type: "move-group"; groupId: string; direction: "up" | "down" }
   | { type: "ungroup"; groupId: string }
   /** 선택 ID 집합 전체를 하나의 삭제 의도로 전달한다. 잠금·히스토리·선택 정리는 상위 문서 어댑터 책임이다. */
-  | { type: "delete-items"; ids: readonly string[] }
+  | { type: "delete-items"; ids: readonly string[]; keepGroups?: boolean }
   /** Merge selected layer with the one below (toward BACK). */
   | { type: "merge-down"; id: string }
   /** Merge all selected layers (2+). */
@@ -716,7 +717,9 @@ export function StudioLayerNavigator({
     if (
       (event.metaKey || event.ctrlKey) &&
       !event.altKey &&
-      (event.code === "KeyG" || event.key.toLocaleLowerCase() === "g")
+      (event.code === "KeyG" || event.key.toLocaleLowerCase() === "g") &&
+      // 묶기 키를 옮겼으면 그 키는 편집기가 받는다. 묶기 풀기(⇧)는 바꿀 수 없는 키다.
+      (event.shiftKey || currentStudioShortcut("layer.group", "⌘G") === "⌘G")
     ) {
       event.preventDefault();
       event.stopPropagation();
@@ -1258,8 +1261,11 @@ export function StudioLayerNavigator({
           </button>
         </div>
 
-        <StudioLayerQuickCreateBar groups={availableGroups} disabled={readOnly || groupingDisabled || filterActive}
+        <StudioLayerQuickCreateBar
+          groups={availableGroups}
+          disabled={readOnly || groupingDisabled || filterActive}
           onCreateLayer={(name) => { expectCreatedLayer(name); onAction({ type: "create-group", seedIds: [], name, activateForDrawing: true }); }}
+          onLeaveLayer={availableGroups.some((group) => group.id === effectiveActiveGroupId && !group.locked) ? () => onAction({ type: "activate-group", groupId: null }) : undefined}
         />
 
         {selectionOwnership.bannerLabel ? (

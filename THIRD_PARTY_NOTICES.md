@@ -48,6 +48,7 @@ obscure, or claim ownership of these libraries.
 | Klecks brush kernel re-implementations (brush tips + sketchy/chemy procedural brushes) | first-party embedded kernels, no npm artifact | MIT | <https://github.com/bitbof/klecks> |
 | Sumi bristle map + `FS_DAB` dry-brush threshold port | first-party embedded port (upstream `89b8c443`), no npm artifact | MIT | <https://github.com/Aureliaar/sumi> |
 | `mypaint-brushes` brush settings data (196 `.myb`) | `08da4a48a4b63f2e0f3303942d7c21da8479ea9f`, generated data module | CC0-1.0 (`third_party/mypaint-brushes/COPYING`) | <https://github.com/mypaint/mypaint-brushes> |
+| USGS Spectral Library Version 7 pigment reflectance excerpt (3 samples, resampled and modified) | data release 2017, <https://doi.org/10.5066/F7RR1WDJ>, generated data module | U.S. public domain (changes described in `third_party/usgs-spectral-library/README.md`) | <https://doi.org/10.5066/F7RR1WDJ> |
 
 Some npm archives do not contain a standalone `LICENSE` file even though their
 package metadata declares an SPDX license. In particular,

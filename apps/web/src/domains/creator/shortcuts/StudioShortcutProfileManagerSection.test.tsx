@@ -9,7 +9,6 @@ import {
   StudioDrawingQuickErgonomicsBar,
   type StudioDrawingErgonomicsSession,
 } from "../studio-cuttoon-editor/StudioDrawingQuickErgonomicsBar";
-import { ShortcutCustomizer } from "../workspace-layout/ShortcutCustomizer";
 import { createDefaultShortcutAndDialProfile, exportShortcutProfileToJson } from "./studio-shortcut-profile-engine";
 import { StudioShortcutProfileManagerSection } from "./StudioShortcutProfileManagerSection";
 
@@ -110,6 +109,50 @@ describe("StudioShortcutProfileManagerSection & 실진입점 연결", () => {
     expect(screen.queryByRole("menu")).toBeNull();
   });
 
+  it("다이얼 여는 키는 눌러서 정하고, 편집기가 이미 쓰는 키면 이름을 알려 준다", () => {
+    const onApplyProfile = vi.fn();
+    const onRecordStart = vi.fn();
+    render(
+      <StudioShortcutProfileManagerSection
+        defaultOpen shortcuts={defaultStudioAppSettings().shortcuts}
+        onApplyProfile={onApplyProfile} onRecordStart={onRecordStart}
+      />,
+    );
+    const field = () => screen.getByRole("button", { name: /^8방향 퀵 다이얼 호출 단축키/u });
+    expect(field().textContent).toContain("⌥·W");
+
+    fireEvent.click(field());
+    expect(onRecordStart).toHaveBeenCalledOnce();
+    // 조합 키만 누른 동안에는 기다린다.
+    fireEvent.keyDown(field(), { key: "Alt", code: "AltLeft", altKey: true });
+    expect(onApplyProfile).not.toHaveBeenCalled();
+    fireEvent.keyDown(field(), { key: "q", code: "KeyQ", altKey: true });
+    expect(onApplyProfile).toHaveBeenLastCalledWith(expect.objectContaining({ dialTriggerShortcut: "Alt+Q" }));
+    expect(screen.getByRole("alert").textContent).toMatch(/흑백.*8방향 퀵 다이얼 열기/u);
+
+    fireEvent.click(screen.getByRole("button", { name: "충돌 자동 정리" }));
+    expect(onApplyProfile).toHaveBeenLastCalledWith(expect.objectContaining({ dialTriggerShortcut: "Alt+W" }));
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("다이얼 여는 키를 정하는 동안 Esc는 그만두기, Backspace는 비우기다", () => {
+    const onApplyProfile = vi.fn();
+    const outer = vi.fn();
+    window.addEventListener("keydown", outer);
+    render(<StudioShortcutProfileManagerSection defaultOpen onApplyProfile={onApplyProfile} />);
+    const field = () => screen.getByRole("button", { name: /^8방향 퀵 다이얼 호출 단축키/u });
+
+    fireEvent.click(field());
+    fireEvent.keyDown(field(), { key: "Escape" });
+    expect(onApplyProfile).not.toHaveBeenCalled();
+    fireEvent.click(field());
+    fireEvent.keyDown(field(), { key: "Backspace" });
+    expect(onApplyProfile).toHaveBeenLastCalledWith(expect.objectContaining({ dialTriggerShortcut: "" }));
+    expect(field().textContent).toContain("없음");
+    expect(outer).not.toHaveBeenCalled();
+    window.removeEventListener("keydown", outer);
+  });
+
   it("StudioDrawingQuickErgonomicsBar에서 작업 상황을 자동 감지해 8방향 다이얼을 열고 실제 세션 동작을 실행한다", () => {
     const undo = vi.fn();
     const setShowWebtoonGuides = vi.fn();
@@ -126,8 +169,8 @@ describe("StudioShortcutProfileManagerSection & 실진입점 연결", () => {
     const dialTrigger = screen.getByRole("button", { name: "8방향 다이얼 · 드로잉" });
     expect(dialTrigger.getAttribute("data-radial-dial-inferred-context")).toBe("drawing");
 
-    // Alt+Q 단축키로 8방향 다이얼 열기 → 숫자 1(실행 취소) 실행
-    fireEvent.keyDown(window, { key: "q", code: "KeyQ", altKey: true });
+    // Alt+W 단축키로 8방향 다이얼 열기 → 숫자 1(실행 취소) 실행
+    fireEvent.keyDown(window, { key: "w", code: "KeyW", altKey: true });
     expect(screen.getByRole("menu", { name: "상황별 8방향 퀵 다이얼 · 드로잉" })).toBeTruthy();
     fireEvent.keyDown(window, { key: "1" });
     expect(undo).toHaveBeenCalledTimes(1);
@@ -155,8 +198,8 @@ describe("StudioShortcutProfileManagerSection & 실진입점 연결", () => {
     expect(setExportMenuOpen).toHaveBeenCalledWith(true);
   });
 
-  it("StudioAppSettingsPanel(단축키 탭)과 ShortcutCustomizer 양쪽에서 프로필 관리 섹션에 도달한다", () => {
-    const { unmount } = render(
+  it("StudioAppSettingsPanel(단축키 탭)에서 프로필 관리 섹션에 도달한다", () => {
+    render(
       <StudioAppSettingsPanel
         open
         settings={defaultStudioAppSettings()}
@@ -166,12 +209,6 @@ describe("StudioShortcutProfileManagerSection & 실진입점 연결", () => {
         onResetAll={vi.fn()}
       />,
     );
-    expect(
-      screen.getByText("8방향 퀵 다이얼 · 단축키 프로필 관리 (JSON 가져오기/내보내기)"),
-    ).toBeTruthy();
-    unmount();
-
-    render(<ShortcutCustomizer />);
     expect(
       screen.getByText("8방향 퀵 다이얼 · 단축키 프로필 관리 (JSON 가져오기/내보내기)"),
     ).toBeTruthy();

@@ -1,3 +1,5 @@
+import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
+
 import type { CvdMatrixMode, CvdMode } from "../studio-color-vision-model";
 import type { StudioToolHintSpec } from "../studio-tool-hints";
 
@@ -51,6 +53,43 @@ export const STUDIO_COLOR_VISION_HINTS = {
     tip: "최종 접근성 판단에는 대비 검사와 실제 사용자 검토를 함께 사용하세요.",
   },
 } as const satisfies Readonly<Record<CvdMode, StudioToolHintSpec>>;
+
+const COLOR_VISION_HINTS_EN: Readonly<Record<CvdMode, { title: string; description: string; tip: string }>> = {
+  none: {
+    title: "Original colors",
+    description: "Turns off grayscale and the color vision simulations and shows the canvas in its real colors. No mode ever changes your manuscript.",
+    tip: "Find problems with a simulation, then come back to the original to adjust the real colors.",
+  },
+  grayscale: {
+    title: "Grayscale values",
+    description: "Removes color so you can check that light and dark areas separate well and that characters stand out from the background. The original colors stay as they are.",
+    tip: "First check that important characters and speech bubbles don't sink into the background.",
+  },
+  protanopia: {
+    title: "Protanopia (red-green)",
+    description: "Approximates type 1 red-green color vision, where reds are hard to tell apart, with a single Viénot matrix so you can check color contrast.",
+    tip: "Don't rely on red and green alone to show a state. Use brightness, patterns, and icons as well.",
+  },
+  deuteranopia: {
+    title: "Deuteranopia (red-green)",
+    description: "Approximates type 2 red-green color vision, where greens are hard to tell apart, with a single Viénot matrix so you can check color contrast.",
+    tip: "Check that dialogue emphasis and sound effects don't depend on a single color.",
+  },
+  tritanopia: {
+    title: "Tritanopia (blue-yellow)",
+    description: "Approximates type 3 blue-yellow color vision, where blues and yellows are hard to tell apart, with a single matrix. It is the least accurate of the three simulations.",
+    tip: "For the final accessibility decision, also use a contrast check and feedback from real readers.",
+  },
+};
+
+/** 화면 언어에 맞춘 설명. 보여 줄 때마다 불러야 언어를 바꿔도 따라간다. */
+export function studioColorVisionHint(mode: CvdMode): StudioToolHintSpec {
+  const hint = STUDIO_COLOR_VISION_HINTS[mode];
+  const english = COLOR_VISION_HINTS_EN[mode];
+  const say = (field: "title" | "description" | "tip"): string =>
+    translateBilingualPair("studio.colorVisionHint", hint[field], english[field]);
+  return { ...hint, title: say("title"), description: say("description"), tip: say("tip") };
+}
 
 /**
  * Optional-coach copies of the live filter values. Equality is protected by

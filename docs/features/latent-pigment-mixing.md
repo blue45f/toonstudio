@@ -43,6 +43,11 @@ GPU의 산술·출력 오차 검증은 [검증 보고서](../reports/mixbox-inte
 **target(미달)**이다. 기존 관찰값을 자체 계수 적합이나 제품 시험의 golden으로 사용하지 않았고,
 이 결정만으로 계수·LUT·기존 저장 원고의 실행 모델을 바꾸지 않았다.
 
+2026-12-22 갱신: 혼색 브러시의 "잠재 안료" 방식은 이 모델 대신 새 물감 혼합기 `toonstudio-paint-pigment-v1`을 쓴다
+([물감 혼합기](paint-pigment-mixing.md)). 이 모델은 진한 파랑과 노랑을 섞으면 탁한 청록(`#002185`+`#fcd300` 1:1 `#1f4d41`)이
+나왔다. 이 모델의 계수와 제공자는 바꾸지 않았고, Brush Studio의 `pigment-latent`·`pigment-mixbox` 노드와 저장된 획은 계속
+이 모델로 그린다.
+
 이 문서는 색을 "안료 4종의 농도 + 3채널 잔차"로 바꿔 섞는 독립 구현의 **현재 구현(current)**, 근거, 한계, 권리 상태를 나눠 적는다. 구현되지 않은 것을 현재 기능처럼 쓰지 않는다. 설계 근거는 [분석 보고서](../reports/mixbox-working-principle-analysis-2026-10-15.md)(역사 자료)의 구조 설명이며, 이 문서가 구현 이후의 현재 사실을 설명한다.
 
 ## 1. 상태 요약
@@ -55,13 +60,13 @@ GPU의 산술·출력 오차 검증은 [검증 보고서](../reports/mixbox-inte
 | 공개 CPU 9개 함수의 byte·float·linear·RGBA 입력 | current, 단위·공개 동작 비교 | `pigment/latent-pigment-api.ts`. 저수준 RGB 혼합기와 달리 alpha·선형 RGB 변환을 제공한다 |
 | 제공자 등록(`internal`, `Project license`)과 `permissive-only` 허용 | current | `brush-studio-v6-license-profile.ts` |
 | 안료 슬롯 어댑터(팔레트·두 색 혼합)와 비교 패널 항목 | current | `brush-studio-v6-pigment-provider.ts`, `pigment/StudioPigmentComparison.tsx` |
-| 실측 도료 데이터 기반 안료 | target | 지금은 직접 작성한 합성 곡선이다(4장) |
+| 실측 도료 데이터 기반 안료 | 이 모델에는 없음 | 이 모델은 직접 작성한 합성 곡선이다(4장). 실측을 일부 쓰는 별도 모델은 [물감 혼합기](paint-pigment-mixing.md)다 |
 | 서면 합의 식별자 | 미기재 | 소유자 작성 대기: [`third_party/mixbox/LICENSE-GRANT.md`](../../third_party/mixbox/LICENSE-GRANT.md) |
 | 특허 | 미확인 | 이 작업에서 확인하지 못했다(10장) |
 | 상업 배포 전 법무 확인 | 열림 | 10장 |
 | 표 고속 경로(RGB→농도 33³ 표, 첫 사용 때 굽기) | current, Node 검증 | `pigment/latent-pigment-table.ts`, 14장 |
 | WGSL·GLSL ES 1.0/3.0 셰이더 모듈과 TS 재현 | current, Node 및 Chromium/SwiftShader standalone 실행 검증. **실물 GPU 픽셀 미검증** | `pigment/latent-pigment-shaders.ts`, `pigment/latent-pigment-shader-mirror.ts`, 14장과 후속 검증 보고서 |
-| 제품 캔버스 혼색: 혼색 브러시 `latent-pigment` 방식과 섞는 방식 선택 UI | current, 단위·컴포넌트 시험. 브라우저 화면 미검증 | `brush/studio-wet-mix.ts`, `StudioWetMixPanel.tsx`, 14.5장 |
+| 제품 캔버스 혼색: 혼색 브러시 `latent-pigment` 방식 | 2026-12-22부터 [물감 혼합기](paint-pigment-mixing.md)가 대신한다 | `brush/studio-wet-mix.ts`. 14.5장은 그 전 기록이다 |
 | 제품 GPU 렌더러에서 잠재 안료 셰이더 사용 | target(미연결) | 14.6장 |
 
 2026-10-15 구현 당시에는 Mixbox(`mixbox-js-v2`)의 비상업 경계와 기존 동작을 유지했다.
@@ -313,7 +318,7 @@ pnpm exec vitest run apps/web/src/domains/creator/brush/stroke-sandbox/pigment s
 
 - 서면 합의 식별자·허용 범위·특허 실시 허락 여부(소유자), 상업 배포 전 법무 확인.
 - 논문 본문으로 안료 기저·잔차 정의 확인(구현에는 쓰지 않았다).
-- 실측 또는 허용 라이선스 도료 데이터로 안료 곡선 교체(target). 더 어둡고 진한 안료로 어두운 색의 포괄도를 높이려면 중립 균형(4.3장)을 다시 맞춰야 한다.
+- 실측 도료 데이터는 이 모델의 곡선을 바꾸는 대신 새 모델([물감 혼합기](paint-pigment-mixing.md))로 넣었다. 저장된 획의 색을 지키려고 이 모델은 그대로 둔다. 더 어둡고 진한 안료로 어두운 색의 포괄도를 높이려면 중립 균형(4.3장)을 다시 맞춰야 한다.
 - 접힌 면에서 농도가 갑자기 달라지는 경계를 줄이는 정규화.
 - 새 시험 파일 5개는 필수 CI 목록(`scripts/ci-required-vitest-targets.txt`)에 넣지 않았다. 그 목록의 줄 수를 발표 자료 시험(`engineering-talk-deck-content.test.ts`)이 단언하므로 목록과 발표 자료 수치를 함께 갱신해야 하며, 이 변경의 범위를 넘는다. 전체 `pnpm test`(`vitest run`)에는 포함된다.
 - 브라우저 벤치마크 하니스(`apps/web/tools/browser-harnesses/brush-pigment-benchmark.ts`)에는 새 제공자를 더하지 않았다.
@@ -379,6 +384,9 @@ pnpm exec vitest run apps/web/src/domains/creator/brush/stroke-sandbox/pigment s
 | 하드웨어 GPU 픽셀 | — | **미검증**. GPU 는 FMA·pow 근사·mediump 기본 정밀도로 재현과 마지막 비트가 다를 수 있다(SwiftShader 는 모든 연산이 32비트라 이 차이가 드러나지 않는다) |
 
 ### 14.5 제품 연결: 혼색 브러시
+
+아래는 2026-10-29 기록이다. 2026-12-22부터 이 방식은 [물감 혼합기](paint-pigment-mixing.md)의 표를 부르고, 선택은 탭 메모리가
+아니라 브라우저에 기억한다.
 
 - `brush/studio-wet-mix.ts`의 `mixModel`에 `latent-pigment`를 더했다. 도장마다 `혼색 = 섞는 방식(현재 색, 머금은 색, 혼색율)`의 섞는 방식으로 표 고속 경로를 부른다(스트로크당 버퍼 1개, 도장마다 할당 없음). 혼색율 0 은 현재 색, 1 은 머금은 색이 그대로 나온다(시험: lerp 와 바이트 단위로 같음 / 평평한 바닥 불변).
 - 표는 리터치 Worker 안에서 첫 `latent-pigment` 획 때 굽는다(시험: 다른 방식만 쓰면 굽지 않음). Worker 가 유휴 45초 뒤 정리되면 다음 잠재 안료 획에서 다시 굽는다(이 환경에서 약 0.7초, 느린 기기에서는 더 길 수 있다). 기본 실행 경로는 Worker 라 굽기가 화면 스레드를 막지 않는다.

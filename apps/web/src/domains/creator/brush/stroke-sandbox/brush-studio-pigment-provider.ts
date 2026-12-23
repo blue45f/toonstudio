@@ -11,6 +11,7 @@ import {
   mixRgbPigmentsChromaPreserving,
   rgbToLatentPigment,
 } from "./pigment/latent-pigment-mixer";
+import { mixPaintPigments, mixRgbPaintPigments, paintPigmentToRgb, rgbToPaintPigment } from "./pigment/paint-pigment-mixer";
 
 import { mixKm7SpectralSrgb } from "../../render/studio-webgpu-km7-spectral-core";
 import { mixStudioSpectralWgm } from "../../workspace/spectral-wgm-mix";
@@ -22,6 +23,7 @@ export type BrushStudioV6PigmentProviderId =
   | "rgb-linear-v1"
   | "spectral-wgm-v1"
   | "toonstudio-latent-pigment-v1"
+  | "toonstudio-paint-pigment-v1"
   | "toonstudio-km7-spectral-v1"
   | "ks-reference-wgm-v1"
   | "inkwash-density-wgm-v1";
@@ -48,6 +50,7 @@ export const BRUSH_STUDIO_V6_PIGMENT_PROVIDERS = Object.freeze([
   descriptor({ id: "rgb-linear-v1", nodeId: "pigment-rgb", label: "RGB Linear", version: "1", rights: "internal", execution: "native" }),
   descriptor({ id: "spectral-wgm-v1", nodeId: "pigment-spectral", label: "Spectral WGM", version: "1", rights: "permissive", execution: "native" }),
   descriptor({ id: "toonstudio-latent-pigment-v1", nodeId: "pigment-latent", label: "ToonStudio Latent Pigment", version: "1", rights: "internal", execution: "native" }),
+  descriptor({ id: "toonstudio-paint-pigment-v1", nodeId: "pigment-paint", label: "ToonStudio Paint Pigment", version: "1", rights: "internal", execution: "native" }),
   descriptor({ id: "toonstudio-km7-spectral-v1", nodeId: "pigment-km7-spectral", label: "ToonStudio 7-Band Spectral KM", version: "1", rights: "internal", execution: "native" }),
   descriptor({ id: "ks-reference-wgm-v1", nodeId: "pigment-open-km", label: "K/S Reference WGM", version: "1", rights: "internal", execution: "legacy-reference" }),
   descriptor({ id: "inkwash-density-wgm-v1", nodeId: "pigment-inkwash-density", label: "Inkwash Density WGM", version: "1", rights: "private-grant", execution: "legacy-reference" }),
@@ -126,6 +129,19 @@ function latentPalette(
   }));
 }
 
+/** 맑은 물감: 혼색 브러시의 잠재 안료 방식과 같은 모델이다. 표를 굽지 않는 정밀 경로로 끝색을 한 번씩만 푼다. */
+function paintPalette(first: Rgb, second: Rgb, steps: number): readonly string[] {
+  const firstPaint = rgbToPaintPigment([first.r, first.g, first.b]);
+  const secondPaint = rgbToPaintPigment([second.r, second.g, second.b]);
+  return Object.freeze(Array.from({ length: steps }, (_, index) => {
+    const ratio = index / (steps - 1);
+    return exactEndpoint(first, second, ratio) ?? hexColor(paintPigmentToRgb(mixPaintPigments([
+      { latent: firstPaint, weight: 1 - ratio },
+      { latent: secondPaint, weight: ratio },
+    ])));
+  }));
+}
+
 export function createBrushStudioV6PigmentPalette(
   primary: string,
   secondary: string,
@@ -141,6 +157,7 @@ export function createBrushStudioV6PigmentPalette(
   const first = parseColor(primary);
   const second = parseColor(secondary);
   if (providerId === "toonstudio-latent-pigment-v1") return latentPalette(first, second, count);
+  if (providerId === "toonstudio-paint-pigment-v1") return paintPalette(first, second, count);
   if (providerId === "toonstudio-km7-spectral-v1") {
     return Object.freeze(Array.from({ length: count }, (_, index) => {
       const ratio = index / (count - 1);
@@ -172,6 +189,14 @@ export function mixBrushStudioV6PigmentColors(
     const primary = parseColor(first);
     const secondary = parseColor(second);
     return hexColor(mixRgbPigments([
+      { rgb: [primary.r, primary.g, primary.b], weight: 1 - ratio },
+      { rgb: [secondary.r, secondary.g, secondary.b], weight: ratio },
+    ]));
+  }
+  if (providerId === "toonstudio-paint-pigment-v1") {
+    const primary = parseColor(first);
+    const secondary = parseColor(second);
+    return hexColor(mixRgbPaintPigments([
       { rgb: [primary.r, primary.g, primary.b], weight: 1 - ratio },
       { rgb: [secondary.r, secondary.g, secondary.b], weight: ratio },
     ]));

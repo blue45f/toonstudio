@@ -120,7 +120,7 @@
  * tail — and read x1.2 (glow, 2.4 ms at n=3200) and x1.1 (neon, 0.14 ms). The lesson generalises:
  * a probe that ends at a lane's first incremental stage certifies that stage, not the lane.
  */
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   createStudioIncrementalCalligraphySegmentBuilder,
@@ -199,12 +199,16 @@ import {
 import {
   judgeStudioCalibratedBudget,
   reduceStudioPerfCalibrationSamples,
+  type StudioCalibratedBudgetVerdict,
   type StudioPerfCalibrationPass,
   type StudioPerfCalibrationSample,
 } from "./studio-perf-calibration";
 import { createStudioIncrementalAngledNibCoverageBuilder } from "./studio-stroke-local-coverage";
 import { planStudioWetWashLivePipeline } from "./studio-wet-wash-live-pipeline";
 import { watercolorBrushSeedFromKey } from "./studio-watercolor-brush";
+import { resolveStudioWatercolorSettledSurface } from "./wet-paper/studio-watercolor-settled-surface";
+import { prewarmStudioWetLive } from "./wet-paper/studio-wet-live";
+import { resetStudioWetPaperBakeHostForTests } from "./wet-paper/studio-wet-paper-host";
 
 import type { DrawEl } from "../studio-element-model";
 
@@ -1374,78 +1378,82 @@ describe("long-stroke per-move planning cost", () => {
     perfectStroker = await loadStudioPerfectFreehandStroker();
   });
 
-  it("갈필의 실제 요청·침착 비용과 cap 포화를 증분 carrier의 flat 판정과 분리한다", async () => {
-    const host = await import("./wet-paper/studio-wet-paper-host");
-    const live = await import("./wet-paper/studio-dry-brush-live-host");
-    const { resolveStudioWatercolorSettledSurface } = await import("./wet-paper/studio-watercolor-settled-surface");
-    host.resetStudioWetPaperBakeHostForTests();
-    vi.stubGlobal("document", { createElement: () => ({
-      width: 0, height: 0, getContext: () => ({
-        createImageData: (width: number, height: number) => ({ data: new Uint8ClampedArray(width * height * 4) }),
-        putImageData: () => {},
-      }),
-    }) });
-    const nativeTimer = globalThis.setTimeout;
-    let cpu = 0, turns = 0, longestTurn = 0;
-    vi.stubGlobal("setTimeout", (callback: (...args: unknown[]) => void, delay?: number, ...args: unknown[]) => nativeTimer(() => {
-      const started = performance.now();
-      try { callback(...args); } finally {
-        if (callback.name === "run") { const elapsed = performance.now() - started; cpu += elapsed; turns += 1; longestTurn = Math.max(longestTurn, elapsed); }
-      }
-    }, delay));
-    const selected = "ink-wash--dry-brush";
-    const settings = resolveStudioBrushAliasWatercolorPlanSettings(selected, 24);
-    if (!settings) throw new Error("갈필의 정식 계획 설정이 없습니다.");
+  describe("젖은 종이 붓의 라이브 그림", () => {
+    const WET_PAPER_BRUSHES = [
+      "ink-wash--moxi-bake", "watercolor--curtis-bake", "watercolor--granulating-bake", "ink-wash--dry-brush",
+    ] as const;
     const seed = watercolorBrushSeedFromKey(ELEMENT_ID);
-    const render = (key: string, stroke: StrokePrefix, onBakeReady: () => void) => {
-      const started = performance.now();
-      const plan = planStudioWetWashLivePipeline(key, {
-        brushId: selected, carrierSeed: seed,
-        input: { points: stroke.points, pressures: mapStudioBrushAliasPressureSamples(selected, stroke.pressures, stroke.pointCount, 0.55),
+
+    /** 활성 초안의 렌더 한 번: 증분 계획을 잇고 그 자리에서 라이브 그림을 받는다. */
+    const draw = (brush: string, key: string, stroke: StrokePrefix): number => {
+      const settings = resolveStudioBrushAliasWatercolorPlanSettings(brush, 24);
+      const plan = settings && planStudioWetWashLivePipeline(key, {
+        brushId: brush, carrierSeed: seed,
+        input: { points: stroke.points, pressures: mapStudioBrushAliasPressureSamples(brush, stroke.pressures, stroke.pointCount, 0.55),
           ...settings, seed, maxDabs: DEFAULT_STUDIO_CAUSAL_WATERCOLOR_MAX_DABS, previewEndpoint: true },
       });
-      if (!plan || plan.carrierPlan.footprintCount === 0) throw new Error("갈필의 실제 증분 워시가 없습니다.");
-      const surface = resolveStudioWatercolorSettledSurface({ brush: selected, plannedDabs: plan.dabs, liveMaterialDabs: plan.dabs,
-        seed, activeDraft: true, durableDocumentRender: true, enginePrograms: null,
-        color: STROKE_COLOR, onBakeReady, bakeGeneration: 0, requester: key });
-      return { syncMs: performance.now() - started, dabs: surface.dabs.length, ready: !!surface.wetPaperBake };
+      const surface = plan && resolveStudioWatercolorSettledSurface({
+        brush, plannedDabs: plan.dabs, liveWash: plan, strokeKey: key, seed, activeDraft: true, durableDocumentRender: true,
+        enginePrograms: null, color: STROKE_COLOR, onBakeReady: () => {}, onBakeFrame: () => {}, bakeGeneration: 0, requester: key,
+      });
+      if (!surface?.wetPaperBake) throw new Error(`${brush}: n=${stroke.pointCount}에서 라이브 그림이 없습니다.`);
+      return surface.dabs.length;
     };
-    const rows: Array<{ points: number; dabs: number; syncMs: number; asyncCpuMs: number; wallMs: number; turns: number; maxTurnMs: number; cacheHit: boolean }> = [];
-    try {
-      const coldStarted = performance.now();
-      expect(render("cold-preview#0", buildStroke(448), () => {}).ready).toBe(false);
-      expect(await host.prewarmStudioDryBrushLiveBake()).toBe(true);
-      const coldPrewarmMs = performance.now() - coldStarted;
-      const complete = async (key: string, stroke: StrokePrefix) => {
-        let notify: () => void = () => {};
-        const ready = new Promise<void>((resolve) => { notify = resolve; });
-        const started = performance.now(), initialCpu = cpu, initialTurns = turns;
-        longestTurn = 0;
-        const result = render(key, stroke, notify);
-        if (!result.ready) await ready;
-        const measured = { points: stroke.pointCount, dabs: result.dabs, syncMs: result.syncMs,
-          asyncCpuMs: cpu - initialCpu, wallMs: performance.now() - started,
-          turns: turns - initialTurns, maxTurnMs: longestTurn, cacheHit: result.ready };
-        expect(render(key, stroke, () => {}).ready, "완료 알림 뒤 실제 갈필 래스터가 없습니다.").toBe(true);
-        return measured;
-      };
-      for (let rep = 0; rep < 3; rep += 1) for (const points of [448, 3584, 1000, 8000]) {
-        live.resetStudioDryBrushLiveHostForTests();
-        const key = `actual-dry-${rep}-${points}#0`;
-        await complete(key, buildStroke(points - MOVE_STEP));
-        const measured = await complete(key, buildStroke(points));
-        rows.push(measured);
-        expect(host.studioWetPaperBakeHostStatsForTests().pendingSolves).toBe(0);
-        if (points < 8000) { expect(measured.cacheHit).toBe(false); expect(measured.turns).toBeGreaterThan(0); expect(measured.asyncCpuMs).toBeGreaterThan(0); }
-        else { expect(measured.dabs).toBe(DEFAULT_STUDIO_CAUSAL_WATERCOLOR_MAX_DABS); expect(measured.cacheHit).toBe(true); expect(measured.turns).toBe(0); }
+
+    beforeEach(async () => {
+      vi.stubGlobal("document", { createElement: () => ({
+        width: 0, height: 0, getContext: () => ({
+          createImageData: (width: number, height: number) => ({ data: new Uint8ClampedArray(width * height * 4) }),
+          putImageData: () => {}, drawImage: () => {},
+        }),
+      }) });
+      expect(await prewarmStudioWetLive()).toBe(true);
+    });
+    afterEach(() => {
+      resetStudioWetPaperBakeHostForTests();
+      vi.useRealTimers();
+      vi.unstubAllGlobals();
+    });
+
+    it.each(WET_PAPER_BRUSHES)("%s: 획이 길어져도 이동마다 드는 일이 늘지 않는다", async (brush) => {
+      // 처음 2초쯤은 젖은 자리가 늘어나므로 그 뒤부터 비교한다. 필압이 되풀이되는 785점의 배수만큼 떨어뜨려 굵기를 맞춘다.
+      const early = { from: 600, to: 1_000 };
+      const late = { from: early.from + 1_571, to: early.to + 1_571 };
+      const maxGrowth = 1.6;
+      const whole = buildStroke(late.to + MOVE_STEP);
+      const clock = performance.now.bind(performance);
+      const passes: StudioPerfCalibrationPass[] = [];
+      let verdict: StudioCalibratedBudgetVerdict | null = null;
+      for (let pass = 0; pass < 3 && !verdict?.ok; pass += 1) {
+        resetStudioWetPaperBakeHostForTests();
+        await prewarmStudioWetLive();
+        vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "performance"] });
+        const spent = [early, late].map((span) => ({ ...span, draw: 0, total: 0, moves: 0 }));
+        for (let pointCount = MOVE_STEP; pointCount < late.to; pointCount += MOVE_STEP) {
+          const stroke = { ...whole, pointCount, points: whole.points.slice(0, pointCount * 2), pressures: whole.pressures.slice(0, pointCount) };
+          const started = clock();
+          draw(brush, `${brush}#0`, stroke);
+          const drawn = clock();
+          // 다음 이동까지 16ms 동안 번지게 하는 타이머를 모두 돌린다.
+          vi.advanceTimersByTime(16);
+          const ended = clock();
+          for (const span of spent) {
+            if (pointCount < span.from || pointCount >= span.to) continue;
+            span.draw += drawn - started;
+            span.total += ended - started;
+            span.moves += 1;
+          }
+        }
+        vi.useRealTimers();
+        const [before, after] = spent.map((span) => ({ draw: span.draw / span.moves, total: span.total / span.moves }));
+        if (!before || !after) throw new Error("잰 구간이 없습니다.");
+        passes.push(reduceStudioPerfCalibrationSamples([{ referenceMs: before.total, workMs: after.total }]));
+        verdict = judgeStudioCalibratedBudget(brush, passes, maxGrowth);
+        expect(after.draw, `${brush}: 이동 한 번에 그리는 시간`).toBeLessThan(PER_MOVE_CEILING_MS);
+        process.stdout.write(`\n${brush} 이동당 ms: 앞 ${before.total.toFixed(2)}(그리기 ${before.draw.toFixed(2)}) → 뒤 ${after.total.toFixed(2)}(그리기 ${after.draw.toFixed(2)})\n`);
       }
-      for (const points of [448, 3584, 1000, 8000]) {
-        const measured = rows.filter((row) => row.points === points);
-        expect(Math.min(...measured.map((row) => row.syncMs)), `갈필 실제 요청 n=${points} ${JSON.stringify(measured)}`).toBeLessThan(PER_MOVE_CEILING_MS);
-      }
-      expect(rows.find((row) => row.points === 3584)?.dabs).toBeGreaterThan(7 * (rows.find((row) => row.points === 448)?.dabs ?? 0));
-      process.stdout.write(`\n갈필 실제 요청 비용(전체 prefix signature/copy·침착은 flat 판정 제외, cap 포화는 cache hit): ${JSON.stringify({ coldPrewarmMs, rows })}\n`);
-    } finally { host.resetStudioWetPaperBakeHostForTests(); vi.unstubAllGlobals(); }
+      expect(verdict?.ok, verdict?.detail).toBe(true);
+    }, 120_000);
   });
 
   it("probes or explicitly skips every engine lane in the catalog", () => {

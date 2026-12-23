@@ -66,5 +66,19 @@ describe("normalizeStudioAiCompositionSuggestion", () => {
     expect(actionBullets).toContain("더치 틸트");
     expect(actionBullets).toContain("말풍선 세이프존");
   });
+
+  it.each([
+    "검은 우산을 쓴 민지가 서 있다.", "평소와 달리 조용한 아침.", "뛰어난 솜씨로 그림을 그린다.", "창밖을 바라보며 커피를 마신다.",
+  ])("'%s'에는 액션 구도나 감정 클로즈업을 권하지 않는다", (scene) => {
+    const bullets = buildLocalSceneCompositionSuggestion(scene);
+    expect(bullets).toContain("미디엄 샷(Medium Shot)");
+    expect(bullets).not.toMatch(/더치 틸트|익스트림 클로즈업/u);
+  });
+
+  it("달리는 장면과 우는 장면, 장소가 나오는 장면은 알아본다", () => {
+    expect(buildLocalSceneCompositionSuggestion("민지가 골목을 달린다.")).toContain("더치 틸트");
+    expect(buildLocalSceneCompositionSuggestion("민지가 엉엉 운다.")).toContain("익스트림 클로즈업");
+    expect(buildLocalSceneCompositionSuggestion("텅 빈 교실에 선 민지.")).toContain("미디엄 와이드 샷");
+  });
 });
 

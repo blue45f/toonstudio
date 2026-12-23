@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { StudioColorWheelOverlay } from "../color/StudioColorWheelOverlay";
+import { StudioColorWorkspaceProvider } from "../color/StudioColorWorkspaceContext";
 
 afterEach(() => {
   cleanup();
@@ -59,6 +60,28 @@ describe("StudioColorWheelOverlay 좌측 레일 팝오버 & 롱프레스 원형 
 
     fireEvent.pointerDown(screen.getByTestId("canvas-outside"));
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("원고에서 쓴 색을 보러 가면 자신은 닫히고, 도구줄의 색상 단추로 돌아올 수 있게 넘긴다", () => {
+    const onClose = vi.fn();
+    const setOpen = vi.fn();
+    const overlay = <StudioColorWheelOverlay open center={null} colors={["#111111"]} onSelect={vi.fn()} onClose={onClose} />;
+    const { rerender } = render(overlay);
+    expect(screen.queryByRole("button", { name: "원고에서 쓴 색 보기" })).toBeNull();
+
+    rerender(
+      <StudioColorWorkspaceProvider value={{
+        ownerKey: "page-1", selectionKey: "", primary: "#111111", secondary: "#ffffff", elements: [], pinned: false, isMobile: false,
+        onPrimaryChange: vi.fn(), onSecondaryChange: vi.fn(), onPinnedChange: vi.fn(), onRevealDock: vi.fn(), onBeforePopupOpen: vi.fn(),
+        manuscriptColorCheck: { open: false, setOpen, triggerRef: { current: null } },
+      }}>
+        <button type="button" data-studio-rail-tool-id="color">색상</button>
+        {overlay}
+      </StudioColorWorkspaceProvider>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "원고에서 쓴 색 보기" }));
+    expect(onClose).toHaveBeenCalledOnce();
+    expect(setOpen).toHaveBeenCalledExactlyOnceWith(true, screen.getByRole("button", { name: "색상" }));
   });
 
   it("캔버스 롱프레스 모드(center != null)에서 recentColors가 비어 있어도 기본 8색 스와치 휠을 렌더링한다", () => {

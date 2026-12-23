@@ -54,14 +54,14 @@ function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, Number.isFinite(value) ? value : min));
 }
 
+/** 파일 안의 id는 끝에 0이 붙거나 대소문자가 섞여 있다. */
+export function normalizedAbrId(value: string): string {
+  return value.replaceAll("\0", "").trim().toLowerCase();
+}
+
 export function normalizedAbrUnitFraction(value: number | undefined, fallback: number): number {
   if (typeof value !== "number" || !Number.isFinite(value)) return fallback;
   return clamp(value > 1 ? value / 100 : value, 0, 1);
-}
-
-export function normalizedAbrSignedUnit(value: number | undefined): number {
-  if (typeof value !== "number" || !Number.isFinite(value)) return 0;
-  return clamp(Math.abs(value) > 1 ? value / 100 : value, -1, 1);
 }
 
 export function mapAbrTextureBlendMode(blendMode: string | undefined): StudioBrushTextureCombineModeV1 {

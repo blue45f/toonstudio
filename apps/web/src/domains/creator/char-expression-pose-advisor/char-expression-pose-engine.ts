@@ -10,6 +10,7 @@
  *   `revertAdvisorProposal`) 및 JSON 패키지 직렬화(`exportAdvisorStateJson`)
  */
 
+import { countScriptKeyword, SCRIPT_CUES, scriptKeywordLabel, type ScriptKeyword } from "../planning/script-word-cues";
 import { MAX_ADVISOR_DIALOGUE, MAX_ADVISOR_HISTORY, advisorText, assertAdvisorBundle, assertAdvisorJson, assertAdvisorProposal, assertAdvisorSession, assertAdvisorSnapshot, type AdvisorGeometryRules } from "./advisor-input-contract";
 
 export type CharacterArchetype = "stoic" | "energetic" | "tsundere" | "gentle" | "villain";
@@ -198,14 +199,16 @@ export const ADVISOR_DIALOGUE_PRESETS: readonly DialoguePresetScenario[] = [
   { id: "hero-resolve", labelKo: "클라이맥스 결의", labelEn: "Climax Resolve", dialogue: "반드시 지켜낼 거야! 여기서 한 걸음도 물러서지 않아!", archetype: "energetic", intensity: 5, previousCutId: "calm-neutral" },
 ];
 
-const EMOTION_LEXICON: Readonly<Record<DialogueEmotion, readonly string[]>> = {
+/** 혼자 쓰였을 때만 감탄사로 읽는다. '흥미', '휴대폰', '멈칫'은 아니다. */
+const interjection = (label: string): ScriptKeyword => ({ label, pattern: new RegExp(`(?<![가-힣])${label}+(?![가-힣])`, "gu") });
+const EMOTION_LEXICON: Readonly<Record<DialogueEmotion, readonly ScriptKeyword[]>> = {
   joy: ["기뻐", "행복", "좋아", "고마워", "감사", "최고", "해냈", "성공", "다행", "신나", "반가워", "축하", "사랑", "완벽", "야호", "만세", "즐거", "ㅎㅎ", "ㅋㅋ", "괜찮아", "happy", "thanks", "glad", "awesome"],
   anger: ["장난해", "그만둬", "닥쳐", "화나", "짜증", "열받", "미쳤", "젠장", "제길", "꺼져", "용서", "감히", "당장", "시끄러", "배신", "복수", "부숴", "최악", "멈춰", "angry", "shut up", "furious", "how dare"],
-  sadness: ["미안", "슬퍼", "눈물", "울", "외로", "혼자", "그리워", "보고 싶", "잃었", "떠나", "아파", "후회", "안타까", "결국", "헤어", "어떡해", "ㅠㅠ", "ㅜㅜ", "흑흑", "sorry", "sad", "lonely", "miss you"],
+  sadness: [SCRIPT_CUES.cry, "미안", "슬퍼", "외로", "혼자", "그리워", "보고 싶", "잃었", "떠나", { label: "아파", pattern: /아파(?!트)/gu }, "후회", "안타까", "결국", "헤어", "어떡해", "ㅠㅠ", "ㅜㅜ", "흑흑", "sorry", "sad", "lonely", "miss you"],
   surprise: ["헉", "설마", "진짜", "뭐야", "세상에", "깜짝", "갑자기", "어떻게", "대체", "잠깐", "충격", "방금", "있을 줄", "말도 안", "어?!", "뭐?!", "에?!", "what?!", "no way", "wait", "whoa", "surprised"],
   embarrassed: ["아니거든", "딱히", "부끄", "창피", "민망", "왜 봐", "보지 마", "착각", "오해", "저기", "그게", "심장", "두근", "바보", "몰라", "놀리지 마", "얼굴", "걱정돼서", "blush", "embarrassed", "don't look", "flustered"],
-  smirk: ["흥", "칫", "후후", "크크", "고작", "겨우", "재밌네", "흥미롭", "예상대로", "어리석", "순진", "시시하", "한심", "그 정도로", "나를 막", "기대되네", "가소롭", "heh", "amusing", "pathetic", "predictable"],
-  tired: ["하아", "휴", "피곤", "지쳤", "졸려", "힘들", "야근", "귀찮", "쉬고 싶", "녹초", "기운", "체력", "끝이 없", "잠 좀", "죽겠", "무기력", "한숨", "언제 끝나", "tired", "exhausted", "sigh", "sleepy"],
+  smirk: [interjection("흥"), interjection("칫"), "후후", "크크", "고작", "겨우", "재밌네", "흥미롭", "예상대로", "어리석", "순진", "시시하", "한심", "그 정도로", "나를 막", "기대되네", "가소롭", "heh", "amusing", "pathetic", "predictable"],
+  tired: ["하아", interjection("휴"), "피곤", "지쳤", "졸려", "힘들", "야근", "귀찮", "쉬고 싶", "녹초", "기운", "체력", "끝이 없", "잠 좀", "죽겠", "무기력", "한숨", "언제 끝나", "tired", "exhausted", "sigh", "sleepy"],
   determined: ["반드시", "절대", "지켜", "물러서지", "끝까지", "결심", "각오", "막아", "해내겠", "포기하지", "약속", "승부", "전력", "뚫고", "이겨", "시작하자", "책임", "기필코", "promise", "never give up", "determined", "protect"],
 };
 
@@ -335,9 +338,10 @@ export function analyzeDialogueIntent(input: DialogueAnalysisInput): DialogueInt
   const lower = normalizedDialogue.toLowerCase();
   for (const emotion of DIALOGUE_EMOTIONS) {
     for (const kw of EMOTION_LEXICON[emotion.id]) {
-      if (lower.includes(kw)) {
-        scores[emotion.id] += kw.length >= 3 ? 2.6 : 2.1;
-        if (signals.length < 6) signals.push(`어휘:${kw}`);
+      if (countScriptKeyword(lower, kw) > 0) {
+        const label = scriptKeywordLabel(kw);
+        scores[emotion.id] += label.length >= 3 ? 2.6 : 2.1;
+        if (signals.length < 6) signals.push(`어휘:${label}`);
       }
     }
   }

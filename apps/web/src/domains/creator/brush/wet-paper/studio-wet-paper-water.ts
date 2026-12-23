@@ -114,13 +114,15 @@ function computeCapillaryLinks(state: WetPaperState, kernel: WetPaperKernel): vo
 }
 
 /**
- * 물 패스 한 번(처리 대상 타일 전부). `evaporationScale`은 건조 가속 배율(스텝 번호의 결정적 함수).
+ * 물 패스 한 번(처리 대상 타일 전부). `evaporationScale`은 건조 가속 배율(스텝 번호의 결정적 함수)이고,
+ * `tileEvaporation`은 타일마다 더 곱하는 배율이다(그리는 중인 획처럼 자리마다 젖은 시점이 다를 때). 주지 않으면 1이다.
  * 반환값: 이번 스텝 증발량.
  */
 export function stepWetPaperWater(
   state: WetPaperState,
   kernel: WetPaperKernel,
   evaporationScale: number,
+  tileEvaporation?: Float32Array,
 ): number {
   const { width, cells, tilesX } = state.grid;
   fillOffsets(width, cells);
@@ -159,6 +161,7 @@ export function stepWetPaperWater(
 
   for (let listIndex = 0; listIndex < state.processCount; listIndex += 1) {
     const tile = state.processList[listIndex] as number;
+    const tileScale = tileEvaporation ? evaporationScale * (tileEvaporation[tile] as number) : evaporationScale;
     const tileX = tile % tilesX;
     const tileY = (tile - tileX) / tilesX;
     const x0 = tileX * WET_PAPER_TILE;
@@ -331,7 +334,7 @@ export function stepWetPaperWater(
           if (front < 0) front = 0;
           if (front > 1) front = 1;
         }
-        const boost = (1 + kernel.edgeBoost * front) * evaporationScale * (kernel.evapModeScale ?? 1);
+        const boost = (1 + kernel.edgeBoost * front) * tileScale * (kernel.evapModeScale ?? 1);
         let evapSurface = kernel.evapSurface * boost;
         if (evapSurface > ws) evapSurface = ws;
         ws -= evapSurface;

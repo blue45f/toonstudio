@@ -1,3 +1,5 @@
+import { zlibSync } from "fflate";
+
 import {
   rasterizeStudioBrushSoftFalloffMaskRgba,
   STUDIO_BRUSH_SOFT_FALLOFF_LINEAR_ACCUMULATION_TONE,
@@ -136,6 +138,51 @@ export function encodeSvgBrushTexturePng(
     dataChunk,
     endChunk,
   ]);
+}
+
+/** 압축한 PNG로 담는 그림. `color`가 있으면 칸마다 알파 1바이트, 없으면 RGBA 4바이트다. */
+export interface SvgRaster {
+  readonly width: number;
+  readonly height: number;
+  readonly cells: Uint8Array | Uint8ClampedArray;
+  readonly color?: readonly [red: number, green: number, blue: number];
+}
+
+/** 그림 → PNG(필터 0, zlib 6). 순수 JS라 플랫폼과 무관하게 같은 그림은 같은 바이트다. */
+export function encodeSvgRasterPng(raster: SvgRaster): Uint8Array | null {
+  const { width, height, cells, color } = raster;
+  const header = new Uint8Array(13);
+  const view = new DataView(header.buffer);
+  view.setUint32(0, width, false);
+  view.setUint32(4, height, false);
+  header.set([8, color ? 3 : 6, 0, 0, 0], 8);
+  const rowBytes = color ? width : width * 4;
+  const scanlines = new Uint8Array((rowBytes + 1) * height);
+  for (let row = 0; row < height; row += 1) {
+    scanlines.set(cells.subarray(row * rowBytes, (row + 1) * rowBytes), row * (rowBytes + 1) + 1);
+  }
+  const chunks = [svgPngChunk("IHDR", header)];
+  if (color) {
+    // 색 하나에 알파 256단계인 팔레트. 칸의 값이 곧 알파다.
+    chunks.push(
+      svgPngChunk("PLTE", Uint8Array.from({ length: 768 }, (_, index) => color[index % 3]!)),
+      svgPngChunk("tRNS", Uint8Array.from({ length: 256 }, (_, index) => index)),
+    );
+  }
+  chunks.push(svgPngChunk("IDAT", zlibSync(scanlines, { level: 6 })), svgPngChunk("IEND", new Uint8Array()));
+  const complete = chunks.filter((chunk) => chunk !== null);
+  if (complete.length !== chunks.length) return null;
+  return joinSvgPngBytes([new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]), ...complete]);
+}
+
+/** 그림을 품은 조각을 브러시 질감과 같은 용량 한도에 더한다. 넘으면 질감과 같은 오류로 멈춘다. */
+export function countSvgRasterMarkup(ctx: { brushTextureSerializedUtf16Bytes: number }, markup: string): string {
+  const bytes = ctx.brushTextureSerializedUtf16Bytes + markup.length * 2;
+  if (!Number.isSafeInteger(bytes) || bytes > STUDIO_SVG_BRUSH_TEXTURE_SERIALIZED_UTF16_BYTE_BUDGET) {
+    throw new StudioSvgTextureBudgetError(STUDIO_SVG_BRUSH_TEXTURE_SERIALIZED_UTF16_BYTE_BUDGET);
+  }
+  ctx.brushTextureSerializedUtf16Bytes = bytes;
+  return markup;
 }
 
 /**

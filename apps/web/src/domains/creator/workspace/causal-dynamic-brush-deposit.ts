@@ -26,7 +26,7 @@ import {
   studioBrushScatterAxisOffset,
   studioBrushTipFlipFor,
 } from "../brush/studio-brush-dynamics-scatter-count";
-import { studioDabColorFields } from "../brush/studio-brush-stroke-color-dynamics";
+import { studioBrushDabInputFields } from "../brush/studio-brush-dab-input-fields";
 import { smoothStudioBrushSamplePressure } from "../brush/studio-brush-pressure-smoothing";
 import { filterStudioBrushSampleMotion } from "../brush/studio-brush-motion-filter";
 import { studioBrushStrokeDistanceOpacity } from "../brush/studio-brush-density-profile";
@@ -439,7 +439,7 @@ function dabAt(
   const resolvedSpacing = settings.depositPipeline === STUDIO_DYNAMIC_BRUSH_DEPOSIT_PIPELINE_CAUSAL_V4 ? spacing : recipe.spacing;
   const hasTipFlip = (settings.tipFlipX ?? 0) > 0 || (settings.tipFlipY ?? 0) > 0;
   const flipFields = hasTipFlip ? studioBrushTipFlipFor(settings, index) : null;
-  const colorFields = studioDabColorFields(settings, sample);
+  const inputFields = studioBrushDabInputFields(settings, sample, direction);
   const frame = segmentStartFrame
     ? (Object.isFrozen(segmentStartFrame) ? segmentStartFrame : frozenSegmentFrame(segmentStartFrame))
     : undefined;
@@ -447,8 +447,9 @@ function dabAt(
   const startDist = Math.max(0, cumulativeDistance);
   const worldX = sample.x + scatterX, worldY = sample.y + scatterY;
   const hasFlip = flipFields !== null && Boolean(flipFields.flipX || flipFields.flipY);
-  const hasColor = colorFields.subColorMix !== undefined || colorFields.strokeColorShift !== undefined;
-  if (!hasFlip && !hasColor) {
+  const hasInputFields = inputFields.subColorMix !== undefined || inputFields.strokeColorShift !== undefined
+    || inputFields.textureDepthScale !== undefined;
+  if (!hasFlip && !hasInputFields) {
     if (frame !== undefined) {
       return {
         index, progress: 0, sourceX: sample.x, sourceY: sample.y, direction,
@@ -474,7 +475,7 @@ function dabAt(
     x: worldX, y: worldY, size, opacity, flow: recipe.flow, spacing: resolvedSpacing,
     scatter: recipe.scatter, angle: recipe.angle, roundness: recipe.roundness,
     ...(hasFlip ? flipFields! : {}),
-    ...(hasColor ? colorFields : {}),
+    ...(hasInputFields ? inputFields : {}),
   };
 }
 

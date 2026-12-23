@@ -5,17 +5,9 @@ import {
   applyWritingPolishSuggestions,
   diffWritingWords,
   splitWritingSentences,
-  suggestWritingPolish,
   suggestWritingPolishForText,
-  summarizeWritingPolish,
   type WritingPolishDocument,
 } from "./studio-writing-polish";
-import {
-  localRuleWritingPolishProvider,
-  polishWithProvider,
-  validateRemotePolishSuggestions,
-  type WritingPolishProvider,
-} from "./studio-writing-polish-provider";
 
 const synopsis = (text: string): WritingPolishDocument => ({
   id: "ep1-synopsis",
@@ -61,6 +53,89 @@ describe("로컬 규칙 제안", () => {
     expect(t?.suggested).toBe("문이 열리게 된다.");
   });
 
+  const polished = (text: string) => suggestWritingPolishForText(synopsis(text))[0]?.suggested ?? null;
+
+  it("겹친 말을 지울 때 뒤에 이어진 낱말을 자르지 않는다", () => {
+    // 예전에는 '다시렷한', '더욱운', '더욱러웠다', '서로작용을'이 되었다.
+    for (const text of [
+      "그는 다시 또렷한 목소리로 말했다.",
+      "오늘은 더욱 더운 날이다.",
+      "골목은 더욱 더러웠다.",
+      "두 사람은 서로 상호작용을 시작했다.",
+      "사전에 미리보기 화면을 띄웠다.",
+      "주차장에 숨긴 장발장의 책을 꺼냈다.",
+      "뜨거운 열기구가 떠올랐다.",
+      "그는 미리 예고편을 보았다.",
+    ]) expect(polished(text), text).toBeNull();
+  });
+
+  it("앞말의 뜻이 뒷말에 이미 들어 있으면 앞말만 지운다", () => {
+    for (const [text, expected] of [
+      ["따뜻한 온기가 손끝에 남았다.", "온기가 손끝에 남았다."],
+      ["노인의 머리는 하얀 백발이었다.", "노인의 머리는 백발이었다."],
+      ["그 늙은 노인이 손을 내밀었다.", "그 노인이 손을 내밀었다."],
+      ["이 젊은 청년은 누구인가.", "이 청년은 누구인가."],
+      ["문틈으로 차가운 냉기가 스며들었다.", "문틈으로 냉기가 스며들었다."],
+      ["두 사람은 십 년 만에 다시 재회했다.", "두 사람은 십 년 만에 재회했다."],
+      ["예언은 미리 예고된 일이었다.", "예언은 예고된 일이었다."],
+      ["그는 아직도 여전히 그 자리에 있었다.", "그는 여전히 그 자리에 있었다."],
+    ]) expect(polished(text!), text).toBe(expected);
+    // 앞말을 꾸미거나 앞말과 이어진 말이 있으면 앞말만 지울 수 없다. '눈처럼 백발', '길고 흑발'이 된다.
+    for (const text of [
+      "노인의 머리는 눈처럼 하얀 백발이었다.",
+      "그녀는 길고 검은 흑발을 넘겼다.",
+      "그녀는 길고, 검은 흑발을 넘겼다.",
+      "머리가 하얀 백발의 노인이었다.",
+      "제대로 늙은 노인의 걸음이었다.",
+      "무리에서 가장 젊은 청년이 나섰다.",
+      "뼛속까지 차가운 냉기가 스며들었다.",
+      "이 도시에서 제일 높은 고층 건물이다.",
+      "갑자기 많이 늙은 노인이 되어 있었다.",
+    ]) expect(polished(text), text).toBeNull();
+  });
+
+  it("두 번 겹친 피동을 하나로 줄이고, 한 번만 쓴 피동은 그대로 둔다", () => {
+    for (const [text, expected] of [
+      ["문이 저절로 열려졌다.", "문이 저절로 열렸다."],
+      ["잊혀진 이름이 벽에 쓰여져 있었다.", "잊힌 이름이 벽에 쓰여 있었다."],
+      ["종이가 갈기갈기 찢겨진 채 떨어져 있었다.", "종이가 갈기갈기 찢긴 채 떨어져 있었다."],
+      ["눈앞의 광경이 믿겨지지 않았다.", "눈앞의 광경이 믿기지 않았다."],
+      ["마을은 둘로 나뉘어졌다.", "마을은 둘로 나뉘었다."],
+      ["멀리 불빛이 보여집니다.", "멀리 불빛이 보입니다."],
+      ["준비가 되어지면 떠난다.", "준비가 되면 떠난다."],
+      ["계약은 그렇게 완성되어졌다.", "계약은 그렇게 완성됐다."],
+    ]) expect(polished(text!), text).toBe(expected);
+    // 타동사에 '-어지다'가 한 번 붙은 말은 겹친 피동이 아니다.
+    for (const text of [
+      "그 일은 사람들에게 알려졌다.",
+      "사건의 진상이 밝혀졌다.",
+      "커튼에 가려진 창이 보였다.",
+      "두 사람의 거리가 좁혀졌다.",
+      "주머니에 남겨진 쪽지를 꺼냈다.",
+      "그림은 하룻밤 사이에 그려졌다.",
+      "의자는 창가로 옮겨졌다.",
+      "소문은 잔뜩 부풀려져서 돌아왔다.",
+      "그는 십 년 동안 탑에 갇혀지냈다.",
+      "평생 형에게 눌려지내던 동생이었다.",
+      "두 사람은 역에서 헤어졌다.",
+    ]) expect(polished(text), text).toBeNull();
+  });
+
+  it("어떤 곳에 있다는 뜻의 '에 있어서'는 줄이지 않는다", () => {
+    expect(polished("여기에 있어서는 안 되는 물건이다.")).toBeNull();
+    expect(polished("종일 집에 있어서 몰랐다.")).toBeNull();
+    expect(polished("열쇠가 서랍에 있어서 다행이었다.")).toBeNull();
+    expect(polished("삶에 있어서 중요한 건 하나였다.")).toBe("삶에서 중요한 건 하나였다.");
+  });
+
+  it("긴 문장을 나눌 때 현재형 동사로 틀린 말을 만들지 않는다", () => {
+    // '가지만'을 '가다. 하지만'으로, '하지만'을 '하다. 하지만'으로 나누던 규칙이다.
+    for (const text of [
+      "그는 비가 오는 날에도 눈이 오는 날에도 매일 같은 골목을 지나 언덕 위의 오래된 학교에 가지만, 그날따라 낯선 음악 소리에 이끌려 한 번도 가 본 적 없는 방향으로 걸음을 옮겼다.",
+      "민지는 누구보다 늦게까지 도서관에 남아 졸음을 참아 가며 열심히 공부를 하지만, 결과가 늘 좋지 않아 시험이 끝날 때마다 혼자 옥상에 올라가 한참 동안 하늘을 바라보았다.",
+    ]) expect(polished(text), text).toBeNull();
+  });
+
   it("장황한 표현(에 있어서·기 위하여)을 줄인다", () => {
     const [s] = suggestWritingPolishForText(synopsis("이 일에 있어서 그는 떠나기 위하여 짐을 쌌다."));
     expect(s?.ruleIds).toContain("verbose-phrase");
@@ -72,6 +147,9 @@ describe("로컬 규칙 제안", () => {
     expect(s?.ruleIds).toContain("nominal-ending");
     expect(s?.suggested).toBe("주인공은 결국 진실을 알게 된다.");
     expect(suggestWritingPolishForText(dialogue("그게 바로 운명인 것이다."))).toHaveLength(0);
+    // '방법은 …하는 것이다'에서 '것이다'를 빼면 '방법은 …포기한다'로 주어와 서술어가 어긋난다.
+    expect(suggestWritingPolishForText(synopsis("모두를 구하는 방법은 완벽을 포기하는 것이다."))).toHaveLength(0);
+    expect(suggestWritingPolishForText(synopsis("그의 오랜 꿈은 별을 찾아 떠나는 것이다. 목표는 우승하는 것이다."))).toHaveLength(0);
   });
 
   it("할 필요가 있다 → 해야 한다 를 제안한다", () => {
@@ -98,6 +176,17 @@ describe("로컬 규칙 제안", () => {
     expect(dup?.sentenceIndex).toBe(2);
     expect(dup?.suggested).toBe("");
     expect(suggestWritingPolishForText(dialogue("응. 응."))).toHaveLength(0);
+  });
+
+  it("짧은 문장이 멀리 떨어져 되풀이되면 알리지 않고, 긴 문장이 통째로 겹치면 멀어도 알린다", () => {
+    const between = "비가 내렸다. 골목은 어두웠다. 가로등이 깜박였다. 누군가 문을 두드렸다. ";
+    const short = "그는 천천히 고개를 끄덕였다.";
+    const long = "창밖으로 스치는 불빛이 두 사람의 얼굴을 번갈아 비추다가 이내 사라졌다.";
+    expect(suggestWritingPolishForText(synopsis(`${short} ${between}${short}`))).toHaveLength(0);
+    const repeated = suggestWritingPolishForText(synopsis(`${long} ${between}${long}`));
+    expect(repeated.map((item) => item.ruleIds)).toEqual([["duplicate-sentence"]]);
+    // 문장 번호로는 본문에서 자리를 찾을 수 없다.
+    expect(repeated[0]?.reason).not.toMatch(/\d/u);
   });
 
   it("긴 문장은 안전한 절 경계(지만/었고)에서만 나눈다", () => {
@@ -165,78 +254,10 @@ describe("적용", () => {
   });
 });
 
-describe("요약·diff", () => {
-  it("요약은 규칙별 건수와 축약량을 집계한다", () => {
-    const docs = [synopsis("그는 다시 또 문을 열었다.")];
-    const summary = summarizeWritingPolish(docs, suggestWritingPolish(docs));
-    expect(summary.suggestionCount).toBe(1);
-    expect(summary.byRule["redundant-pair"]).toBe(1);
-    expect(summary.totalCharsSaved).toBeGreaterThan(0);
-  });
-
+describe("앞뒤 견주기", () => {
   it("단어 diff 는 빠진 말과 넣은 말을 구분한다", () => {
     const segments = diffWritingWords("그는 다시 또 문을 열었다.", "그는 다시 문을 열었다.");
     expect(segments.filter((s) => s.type === "removed").map((s) => s.text).join("")).toContain("또");
     expect(segments.filter((s) => s.type === "same").map((s) => s.text).join("")).toContain("열었다");
-  });
-});
-
-describe("제공자 명세", () => {
-  it("로컬 제공자는 코어와 같은 제안을 낸다", async () => {
-    const docs = [synopsis("그는 다시 또 문을 열었다.")];
-    const outcome = await polishWithProvider(localRuleWritingPolishProvider, { documents: docs });
-    expect(outcome.usedFallback).toBe(false);
-    expect(outcome.suggestions).toHaveLength(1);
-  });
-
-  it("원격 제공자가 throw 하면 로컬로 폴백하고 사유를 남긴다", async () => {
-    const broken: WritingPolishProvider = {
-      id: "server-llm:broken",
-      kind: "remote-ai",
-      async suggest() {
-        throw new Error("network down");
-      },
-    };
-    const outcome = await polishWithProvider(broken, { documents: [synopsis("그는 다시 또 문을 열었다.")] });
-    expect(outcome.usedFallback).toBe(true);
-    expect(outcome.providerId).toBe("local-rules");
-    expect(outcome.suggestions).toHaveLength(1);
-  });
-
-  it("원격 제안은 원문 구간 검증에서 걸러진다", async () => {
-    const docs = [synopsis("그는 다시 또 문을 열었다.")];
-    const [good] = suggestWritingPolish(docs);
-    const forged: WritingPolishProvider = {
-      id: "server-llm:forged",
-      kind: "remote-ai",
-      async suggest() {
-        return [
-          good!,
-          { ...good!, id: "forged", start: 0, end: 3, original: "없는말" },
-        ];
-      },
-    };
-    const outcome = await polishWithProvider(forged, { documents: docs });
-    expect(outcome.usedFallback).toBe(false);
-    expect(outcome.suggestions).toHaveLength(1);
-    expect(outcome.rejectedCount).toBe(1);
-    const check = validateRemotePolishSuggestions(docs, [{ ...good!, suggested: good!.original }]);
-    expect(check.rejectedCount).toBe(1);
-  });
-
-  it("원격 제안이 전부 가짜면 로컬로 폴백한다", async () => {
-    const docs = [synopsis("그는 다시 또 문을 열었다.")];
-    const [good] = suggestWritingPolish(docs);
-    const forgedOnly: WritingPolishProvider = {
-      id: "server-llm:forged-only",
-      kind: "remote-ai",
-      async suggest() {
-        return [{ ...good!, start: 99, end: 100 }];
-      },
-    };
-    const outcome = await polishWithProvider(forgedOnly, { documents: docs });
-    expect(outcome.usedFallback).toBe(true);
-    expect(outcome.suggestions).toHaveLength(1);
-    expect(outcome.suggestions[0]?.ruleIds).toContain("redundant-pair");
   });
 });

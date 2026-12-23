@@ -322,6 +322,31 @@ describe("손가락·사진·웹캠 UI 입력의 V3 연결", () => {
     act(() => { f.hook.result.current.authoring.undo(); });
     expect(f.hook.result.current.authoring.snapshot.document.expression.weights.happy).toBeUndefined();
   });
+  it("잠근 관절은 웹캠에서 움직이던 각도가 아니라 웹캠을 켜기 전 자세로 고정한다", async () => {
+    const f = fixture(); await ready(f);
+    const before = f.hook.result.current.authoring.snapshot.document.pose.bones;
+    for (const bone of ["leftUpperArm", "rightUpperArm"] as const) f.vrm.humanoid.getNormalizedBoneNode(bone)?.rotation.set(0.1, 0.2, 0.3);
+    f.hook.rerender({ h: poserTestHost({ ...f.host, lockedPoseBones: ["leftUpperArm"], webcamActive: true,
+      trackingDataRef: { current: { faceDetected: true, bones: {}, expressions: {} } } }) });
+    act(() => { expect(f.hook.result.current.input.handleCapturePose()).toBe(true); });
+    const { bones } = f.hook.result.current.authoring.snapshot.document.pose;
+    expect(bones.leftUpperArm).toEqual(before.leftUpperArm);
+    expect(bones.rightUpperArm).not.toEqual(before.rightUpperArm);
+  });
+  it("멀리 서서 얼굴이 인식되지 않아도 몸이 보이면 자세를 고정하고 표정은 그대로 둔다", async () => {
+    const f = fixture(); await ready(f);
+    const before = f.hook.result.current.authoring.snapshot.document;
+    f.vrm.humanoid.getNormalizedBoneNode("rightUpperLeg")?.rotation.set(-1, 0, 0);
+    f.hook.rerender({ h: poserTestHost({ ...f.host, webcamActive: true,
+      trackingDataRef: { current: { faceDetected: false, bodyDetected: true, bones: {}, expressions: { happy: 0.8 } } } }) });
+    act(() => { expect(f.hook.result.current.input.handleCapturePose()).toBe(true); });
+    const saved = f.hook.result.current.authoring.snapshot;
+    expect(saved.document.pose.source).toBe("webcam");
+    expect(new Quaternion(...saved.document.pose.bones.rightUpperLeg!).angleTo(new Quaternion(...before.pose.bones.rightUpperLeg!))).toBeCloseTo(1, 5);
+    expect(saved.document.expression).toEqual(before.expression);
+    expect(saved.historyLength).toBe(1);
+    expect(f.host.setWebcamActive).toHaveBeenCalledWith(false);
+  });
   it("얼굴 없이 보이는 손만 한 번 고정하고 되돌리기·다시 실행·다시 열기로 복원한다", async () => {
     const f = fixture(); await ready(f);
     const before = f.hook.result.current.authoring.snapshot.document;

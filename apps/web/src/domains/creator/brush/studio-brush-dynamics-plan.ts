@@ -47,8 +47,8 @@ import {
 import {
   isStudioCspBrushExtensionsIdentity,
   normalizeStudioCspBrushExtensions,
-  studioDabColorFields,
 } from "./studio-brush-stroke-color-dynamics";
+import { studioBrushDabInputFields, studioBrushDabInputFieldsAreActive } from "./studio-brush-dab-input-fields";
 import {
   planStudioPatternRibbonQuads,
   planStudioPatternStamps,
@@ -713,22 +713,18 @@ function planStudioDynamicBrushFromInput(
     }
   }
 
-  // Colour-free fields only (CSP, Procreate pen input); the renderer mixes the real stroke and second colours.
-  const strokeColor = cspExt?.strokeColorAndScale;
-  if (
-    settings.colorDynamics.inputColor
-    || settings.colorDynamics.strokeSecondaryJitter
-    || (strokeColor && (strokeColor.perStrokeColorJitter || (strokeColor.subColorMixSource !== "off" && strokeColor.subColorMaxMix > 0)))
-  ) {
+  // Colour-free fields only (CSP, Procreate pen input, texture depth); the renderer applies them to real colours and paper.
+  if (studioBrushDabInputFieldsAreActive(settings)) {
     finalDabs = finalDabs.map((dab) => ({
       ...dab,
-      ...studioDabColorFields(settings, {
+      ...studioBrushDabInputFields(settings, {
         pressure: sampleNumberAtProgress(input.pressures, dab.progress, settings.fallbackPressure, 0, 1),
+        tangentialPressure: sampleNumberAtProgress(input.tangentialPressures, dab.progress, 0, -1, 1),
         speed: sampleNumberAtProgress(input.speeds, dab.progress, 0, 0, MAX_POINTER_SPEED),
         tiltX: sampleNumberAtProgress(input.tiltXs, dab.progress, 0, -90, 90),
         tiltY: sampleNumberAtProgress(input.tiltYs, dab.progress, 0, -90, 90),
         twist: sampleTwistAtProgress(input.twists, dab.progress),
-      }),
+      }, dab.direction),
     }));
   }
 

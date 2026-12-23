@@ -17,7 +17,6 @@ import { SceneHead } from "@/shared/components/scene/SceneHead";
 import { useI18n } from "@/shared/lib/i18n";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 
-import { registerStudioBrushGrainSourcesV1 } from "../studio-brush-grain-source-catalog";
 import {
   STUDIO_COMPETITOR_FAVORITE_SLOT_SPECS,
   pinStudioCompetitorFavoritesToProductRepository,
@@ -243,9 +242,6 @@ export function StudioBrushLabPage() {
   }
 
   const contextEn = resolveContextEn(context);
-  useEffect(() => {
-    registerStudioBrushGrainSourcesV1();
-  }, []);
   const editingSavedBrush = context.mode === "edit";
   const isRemixContext = context.kind === "remix";
   const heroArt = isRemixContext

@@ -9,7 +9,8 @@ import { CommandPaletteAiIntentSection } from "./ai-assist/CommandPaletteAiInten
 import { dispatchPaletteAiIntent, dispatchPalettePipelineHandoff, resolveAiIntentPreviewItem } from "./ai-assist/command-palette-ai-intent";
 import { PALETTE_COMMANDS, PALETTE_MODE_TABS, palettePagesForLocale, PALETTE_STUDIO_TOOLS } from "./command-palette-data";
 import { CommandPaletteCommandsGroup, CommandPaletteStudioToolsGroup } from "./command-palette-competitor-ui";
-import { CommandPaletteFooter, CommandPaletteLeadSections, CommandPaletteModeTabs, CommandPaletteSearchContext, CommandPaletteTailSections, type PaletteShortcutEntry } from "./command-palette-list-sections";
+import { CommandPaletteEditorFeatureSection, type PaletteEditorFeature } from "./command-palette-editor-feature-section";
+import { CommandPaletteFooter, CommandPaletteLeadSections, CommandPaletteModeTabs, CommandPaletteSearchContext, CommandPaletteTailSections } from "./command-palette-list-sections";
 import "./command-palette-motion.css";
 import { CommandPalettePreview } from "./command-palette-preview";
 import { matchesCommandSearch, rankPaletteCommands, rankPalettePages, rankPaletteStudioTools, scoreCommandSearch } from "./command-palette-search";
@@ -270,6 +271,21 @@ export function CommandPalette({
     go(tool.actionPath ?? "/studio/canvas");
   };
 
+  /** 메뉴 명령은 바로 실행하고, 설정 칸이나 지금 못 쓰는 기능은 편집기 검색으로 이어 이유까지 보여 준다. */
+  const runEditorFeature = ({ id, label: koreanLabel, english }: PaletteEditorFeature) => {
+    if (imeGuard.isComposingNow() || !imeGuard.claimExecution()) return;
+    // 편집기 검색 색인에는 한국어와 영어 이름만 있어, 다른 언어로 번역한 이름을 넘기면 찾지 못한다.
+    const label = language === "ko" ? koreanLabel : english?.label ?? koreanLabel;
+    const request = { commandId: id, label };
+    if (inspectStudioCommandExecutionFromPalette(request).status === "executable") {
+      requestStudioCommandExecutionFromPalette(request);
+    } else {
+      requestStudioCommandSearchFromAppShell({ scope: "all", query: label });
+    }
+    playSfx("tick");
+    onOpenChange(false);
+  };
+
   const executeAiIntent = (match: StudioIntentRouteMatch) => dispatchPaletteAiIntent({
     match,
     effectiveQuery,
@@ -363,46 +379,17 @@ export function CommandPalette({
   const visiblePages = fuzzySettled
     ? [...rankedPages.map((r) => r.item), ...fuzzyExtras.pages]
     : rankedPages.map((r) => r.item);
-  const visibleShortcutItems = useMemo((): readonly PaletteShortcutEntry[] => {
+  // 이 탭은 스튜디오 캔버스 단축키만 보여 준다. 페이지 이동과 명령에는 받아 주는 키가 없다.
+  const visibleShortcutItems = useMemo(() => {
     if (activeMode !== "shortcuts") return [];
-    const entries: PaletteShortcutEntry[] = [
-      ...PALETTE_COMMANDS.filter((cmd) => Boolean(cmd.shortcut?.length)).map((cmd): PaletteShortcutEntry => ({
-        kind: "command",
-        kindLabel: bi("명령", "Command"),
-        id: cmd.id,
-        title: cmd.title,
-        subtitle: cmd.subtitle,
-        icon: cmd.icon,
-        keys: cmd.shortcut!,
-        score: effectiveQuery ? scoreCommandSearch(cmd.title, effectiveQuery, [...cmd.keywords, ...cmd.shortcut!, cmd.shortcut!.join(" "), cmd.shortcut!.join("+")], cmd.subtitle, cmd.competitorAliases) : 1,
-        item: cmd,
-      })),
-      ...PALETTE_STUDIO_TOOLS.filter((tool) => tool.shortcutKey.trim().length > 0).map((tool): PaletteShortcutEntry => ({
-        kind: "studio-tool",
-        kindLabel: bi("스튜디오", "Studio"),
-        id: tool.id,
-        title: tool.name,
-        subtitle: tool.tip,
-        icon: tool.icon,
-        keys: [tool.shortcutKey],
-        score: effectiveQuery ? scoreCommandSearch(tool.name, effectiveQuery, [...tool.keywords, tool.shortcutKey, ...tool.shortcutKey.split("+").map((part) => part.trim()).filter(Boolean)], tool.tip, tool.competitorAliases) : 1,
-        item: tool,
-      })),
-      ...pages.filter((page) => Boolean(page.shortcut?.length)).map((page): PaletteShortcutEntry => ({
-        kind: "page",
-        kindLabel: bi("페이지", "Page"),
-        id: page.id,
-        title: page.title,
-        subtitle: page.subtitle,
-        icon: page.icon,
-        keys: page.shortcut!,
-        score: effectiveQuery ? scoreCommandSearch(page.title, effectiveQuery, [...page.keywords, ...page.shortcut!, page.shortcut!.join(" "), page.shortcut!.join("+")], page.subtitle) : 1,
-        item: page,
-      })),
-    ];
-    if (!effectiveQuery) return entries;
-    return entries.filter((entry) => entry.score > 0).sort((a, b) => b.score - a.score);
-  }, [activeMode, bi, effectiveQuery, pages]);
+    const tools = PALETTE_STUDIO_TOOLS.filter((tool) => tool.shortcutKey);
+    if (!effectiveQuery) return tools;
+    return tools
+      .map((tool) => ({ tool, score: scoreCommandSearch(tool.name, effectiveQuery, [...tool.keywords, tool.shortcutKey, ...tool.shortcutKey.split("+")], tool.tip, tool.competitorAliases) }))
+      .filter((entry) => entry.score > 0)
+      .sort((a, b) => b.score - a.score)
+      .map((entry) => entry.tool);
+  }, [activeMode, effectiveQuery]);
   const toolAliasMatchById = new Map(
     rankedStudioTools.filter((r) => r.matchedAlias).map((r) => [r.item.id, r.matchedAlias!]),
   );
@@ -417,26 +404,30 @@ export function CommandPalette({
     topAiIntent && topAiIntent.score >= 45 && topAiIntent.score >= Math.max(topCommandScore, topStudioToolScore),
   );
   const toolsBeforeCommands = effectiveQuery.length > 0 && visibleStudioTools.length > 0 && (visibleCommands.length === 0 || topStudioToolScore > topCommandScore);
+  const directTitlesSet = new Set([
+    ...visibleCommands.map((item) => item.title),
+    ...visibleStudioTools.map((item) => item.name),
+  ]);
+  // 편집기를 다 불러왔으면 편집기 기능은 못 쓰는 것이 아니라 여기서 바로 열 수 있다.
+  const editorReady = studioCommandSearchBridgeListenerCount() > 0;
+  const shownCommandIds = new Set(editorReady ? visibleStudioTools.map((tool) => tool.studioCommandId) : []);
+  const visibleEditorFeatures = fuzzySettled
+    ? unavailableStudioItems.filter((item) => !directTitlesSet.has(item.label) && !shownCommandIds.has(item.id))
+    : [];
+  const firstEditorFeature = editorReady ? visibleEditorFeatures[0] : undefined;
   const firstRankedValue = activeMode === "shortcuts"
     ? visibleShortcutItems[0]?.id ?? ""
     : aiIntentTakesPriority && topAiIntent
       ? `ai-intent-${topAiIntent.node.id}`
       : toolsBeforeCommands
         ? visibleStudioTools[0]?.id ?? ""
-        : visibleCommands[0]?.id ?? visibleStudioTools[0]?.id ?? (results[0] ? `title-${results[0].id}` : visiblePages[0]?.id ?? "");
+        : visibleCommands[0]?.id ?? visibleStudioTools[0]?.id
+          ?? (firstEditorFeature ? `editor-feature-${firstEditorFeature.id}` : results[0] ? `title-${results[0].id}` : visiblePages[0]?.id ?? "");
 
   useEffect(() => {
     if (!open || !effectiveQuery || !firstRankedValue) return;
     setActiveValue(firstRankedValue);
   }, [open, effectiveQuery, activeMode, firstRankedValue]);
-
-  const directTitlesSet = new Set([
-    ...visibleCommands.map((item) => item.title),
-    ...visibleStudioTools.map((item) => item.name),
-  ]);
-  const visibleUnavailableStudioItems = fuzzySettled
-    ? unavailableStudioItems.filter((item) => !directTitlesSet.has(item.label))
-    : [];
 
   let selectedItem: PaletteSelectedItem = null;
   if (activeValue.startsWith("ai-intent-")) {
@@ -459,14 +450,9 @@ export function CommandPalette({
     selectedItem = { type: "recent-query", query };
   }
 
-  if (!selectedItem && !activeValue.startsWith("remove-recent-query-") && !activeValue.startsWith("unavailable-studio-")) {
+  if (!selectedItem && !/^(?:remove-recent-query|unavailable-studio|editor-feature)-/u.test(activeValue)) {
     if (activeMode === "shortcuts" && visibleShortcutItems.length > 0) {
-      const firstShortcut = visibleShortcutItems[0]!;
-      selectedItem = firstShortcut.kind === "command"
-        ? { type: "command", command: firstShortcut.item }
-        : firstShortcut.kind === "studio-tool"
-          ? { type: "studio-tool", tool: firstShortcut.item }
-          : { type: "page", page: firstShortcut.item };
+      selectedItem = { type: "studio-tool", tool: visibleShortcutItems[0]! };
     } else if (toolsBeforeCommands && visibleStudioTools.length > 0) {
       selectedItem = { type: "studio-tool", tool: visibleStudioTools[0]! };
     } else if (results.length > 0) {
@@ -485,7 +471,7 @@ export function CommandPalette({
   const showEmptyResult = Boolean(
     effectiveQuery && !isSearching && !searchError && !isTagPrefix
     && aiIntentMatches.length === 0 && results.length === 0 && visibleCommands.length === 0
-    && visibleStudioTools.length === 0 && visibleUnavailableStudioItems.length === 0
+    && visibleStudioTools.length === 0 && visibleEditorFeatures.length === 0
     && visiblePages.length === 0 && visibleShortcutItems.length === 0
     && unifiedCourseItems.length === 0 && unifiedHelpItems.length === 0 && unifiedAssetItems.length === 0,
   );
@@ -511,6 +497,10 @@ export function CommandPalette({
   };
 
   if (!open) return null;
+
+  const editorFeatureSection = editorReady
+    ? <CommandPaletteEditorFeatureSection features={visibleEditorFeatures} onRun={runEditorFeature} />
+    : <CommandPaletteUnavailableStudioSection items={visibleEditorFeatures} query={effectiveQuery} onNavigate={go} />;
 
   return (
     <Dialog.Root open={open} onOpenChange={(next) => {
@@ -654,12 +644,12 @@ export function CommandPalette({
                 <>
                   <CommandPaletteStudioToolsGroup tools={visibleStudioTools} aliasMatchById={toolAliasMatchById} onSelectTool={executeStudioTool} />
                   <CommandPaletteCommandsGroup commands={visibleCommands} onSelectCommand={executeCommand} />
-                  <CommandPaletteUnavailableStudioSection items={visibleUnavailableStudioItems} query={effectiveQuery} onNavigate={go} />
+                  {editorFeatureSection}
                 </>
               ) : (
                 <>
                   <CommandPaletteCommandsGroup commands={visibleCommands} onSelectCommand={executeCommand} />
-                  <CommandPaletteUnavailableStudioSection items={visibleUnavailableStudioItems} query={effectiveQuery} onNavigate={go} />
+                  {editorFeatureSection}
                   <CommandPaletteStudioToolsGroup tools={visibleStudioTools} aliasMatchById={toolAliasMatchById} onSelectTool={executeStudioTool} />
                 </>
               )}
@@ -672,7 +662,7 @@ export function CommandPalette({
                 activeMode={activeMode} effectiveQuery={effectiveQuery} visibleShortcutItems={visibleShortcutItems}
                 results={results} unifiedCourseItems={unifiedCourseItems} unifiedHelpItems={unifiedHelpItems}
                 unifiedAssetItems={unifiedAssetItems} unifiedAssetsMoreHref={unifiedAssetsMoreHref} visiblePages={visiblePages}
-                onExecuteCommand={executeCommand} onExecuteStudioTool={executeStudioTool} onNavigate={go}
+                onExecuteStudioTool={executeStudioTool} onNavigate={go}
               />
             </Command.List>
           </div>

@@ -109,7 +109,9 @@ describe("StudioAiSuperSuiteModal — 크로스 탭 창작 체인 & 말풍선 �
     render(<StudioAiSuperSuiteModal open onClose={() => {}} />);
     fireEvent.click(screen.getByRole("tab", { name: "콘티 자동 디렉터" }));
     fireEvent.change(screen.getByLabelText("대본 / 시나리오 줄글 입력"), { target: { value: script } });
-    const cards = () => [1, 2, 3, 4, 5].map((cut) => screen.getByText(`컷 #${cut}`).closest("li")!.textContent!);
+    // 그림 프롬프트는 그림 모델에 보내는 영어 글이라 '펼쳐 보기' 안에 따로 있다.
+    const cards = () => [1, 2, 3, 4, 5].map((cut) => screen.getByText(`컷 #${cut}`).closest("li")!.textContent!
+      .replace(screen.getByTestId(`cut-prompt-${cut}`).textContent!, ""));
     expect(cards()[0]).toContain("미디엄 샷 · 아이레벨감정: 평온");
     expect(cards().join("\n")).not.toMatch(CODES);
     act(() => { useI18n.setState({ lang: "en" }); });

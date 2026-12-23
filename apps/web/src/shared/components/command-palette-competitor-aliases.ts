@@ -50,6 +50,8 @@ export const EXISTING_TOOL_STUDIO_COMMAND_IDS: Readonly<Record<string, string>> 
   "tool-hand": "tool.hand",
   "tool-zoom": "tool.zoom",
   "tool-character-shaper": "insert.character-3d",
+  "tool-work-panel": "window.right-panel",
+  "tool-layers": "window.right-panel",
 });
 
 export const EXISTING_TOOL_COMPETITOR_ALIASES: Readonly<
@@ -92,10 +94,10 @@ export const COMPETITOR_PALETTE_STUDIO_TOOLS: readonly PaletteStudioTool[] = [
   {
     id: "tool-puppet-warp",
     name: "퍼펫 워프 (관절 포즈 변형)",
-    shortcutKey: "Shift+T",
+    shortcutKey: "",
     category: "edit",
     icon: Move,
-    studioCommandId: "transform.pixel-selection",
+    studioCommandId: "inspector.image-transform",
     actionPath: "/studio/canvas",
     tip: "핀을 찍어 캐릭터 팔·다리·의상 실루엣을 자연스럽게 구부리고 자세를 미세 조정해요.",
     keywords: ["퍼펫 워프", "퍼펫", "포즈 변형", "메시 변형", "puppet warp", "mesh transform"],
@@ -126,7 +128,7 @@ export const COMPETITOR_PALETTE_STUDIO_TOOLS: readonly PaletteStudioTool[] = [
   {
     id: "tool-vector-eraser",
     name: "벡터 교점 지우개",
-    shortcutKey: "E",
+    shortcutKey: "",
     category: "draw",
     icon: Eraser,
     studioCommandId: "vector.erase-to-intersection",
@@ -142,7 +144,7 @@ export const COMPETITOR_PALETTE_STUDIO_TOOLS: readonly PaletteStudioTool[] = [
   {
     id: "tool-screentone",
     name: "스크린톤 / 망점 레이어",
-    shortcutKey: "Shift+O",
+    shortcutKey: "",
     category: "draw",
     icon: Grid,
     studioCommandId: "comic.tone",
@@ -192,13 +194,13 @@ export const COMPETITOR_PALETTE_STUDIO_TOOLS: readonly PaletteStudioTool[] = [
   },
   {
     id: "tool-timelapse",
-    name: "타임랩스 작업 녹화·내보내기",
+    name: "그리기 과정 타임랩스",
     shortcutKey: "",
     category: "canvas",
     icon: Clock,
-    studioCommandId: "file.export",
+    studioCommandId: "file.timelapse",
     actionPath: "/studio/canvas",
-    tip: "드로잉 전 과정을 자동 기록해 15초·30초·60초 홍보용 타임랩스 영상으로 내보내요.",
+    tip: "이 탭에서 지금 페이지를 그린 과정을 15초부터 5분까지 길이를 골라 영상으로 저장해요.",
     keywords: ["타임랩스", "작업 녹화", "과정 영상", "timelapse", "time-lapse", "speedpaint"],
     competitorAliases: [
       { vendor: "csp", term: "타임랩스" },
@@ -298,7 +300,7 @@ export const COMPETITOR_PALETTE_STUDIO_TOOLS: readonly PaletteStudioTool[] = [
   {
     id: "tool-export-psd",
     name: "PSD 내보내기 (레이어 유지 저장)",
-    shortcutKey: "⇧⌘E",
+    shortcutKey: "",
     category: "canvas",
     icon: Download,
     studioCommandId: "file.export",
@@ -331,7 +333,7 @@ export const COMPETITOR_PALETTE_STUDIO_TOOLS: readonly PaletteStudioTool[] = [
   {
     id: "tool-flip-canvas",
     name: "캔버스 좌우 뒤집기",
-    shortcutKey: "Shift+H",
+    shortcutKey: "Alt+H",
     category: "canvas",
     icon: FlipHorizontal2,
     studioCommandId: "view.flip-horizontal",
@@ -386,7 +388,7 @@ export const COMPETITOR_PALETTE_STUDIO_TOOLS: readonly PaletteStudioTool[] = [
     shortcutKey: "",
     category: "canvas",
     icon: Camera,
-    studioCommandId: "view.save-current-view",
+    studioCommandId: "insert.background-3d",
     actionPath: "/studio/bg3d",
     tip: "자주 쓰는 복도·교실·방 구도를 카메라 씬으로 저장해 회차마다 동일한 앵글을 불러와요.",
     keywords: ["씬 카메라", "카메라 씬", "앵글 저장", "시점 저장", "scenes", "scene camera", "camera bookmark"],
@@ -403,8 +405,8 @@ export const COMPETITOR_PALETTE_STUDIO_TOOLS: readonly PaletteStudioTool[] = [
     shortcutKey: "",
     category: "canvas",
     icon: FolderInput,
-    studioCommandId: "file.import-interchange",
-    actionPath: "/studio/import",
+    studioCommandId: "insert.background-3d",
+    actionPath: "/studio/bg3d",
     tip: "SketchUp(.skp)·GLB·OBJ 배경 파일을 가져와 3D 무대 위에서 바로 선화·조명 편집해요.",
     keywords: ["skp 가져오기", "스케치업 가져오기", "skp 불러오기", "3d 가져오기", "import skp", "sketchup import"],
     competitorAliases: [
@@ -435,7 +437,7 @@ export const COMPETITOR_PALETTE_STUDIO_TOOLS: readonly PaletteStudioTool[] = [
   {
     id: "tool-quick-menu",
     name: "퀵메뉴 / 빠른 도구 HUD",
-    shortcutKey: "Q",
+    shortcutKey: "Shift+Q",
     category: "panel",
     icon: Compass,
     studioCommandId: "window.quick-access-palette",
@@ -452,7 +454,7 @@ export const COMPETITOR_PALETTE_STUDIO_TOOLS: readonly PaletteStudioTool[] = [
   {
     id: "tool-quick-shape",
     name: "퀵셰이프 (스마트 도형 보정)",
-    shortcutKey: "U",
+    shortcutKey: "",
     category: "draw",
     icon: Shapes,
     studioCommandId: "tool.smart-shape",
@@ -468,10 +470,10 @@ export const COMPETITOR_PALETTE_STUDIO_TOOLS: readonly PaletteStudioTool[] = [
   {
     id: "tool-alpha-lock",
     name: "알파 잠금 (투명 픽셀 잠금)",
-    shortcutKey: "/",
+    shortcutKey: "",
     category: "edit",
     icon: Lock,
-    studioCommandId: "layer.mask",
+    studioCommandId: "panel.layer-list",
     actionPath: "/studio/canvas",
     tip: "이미 칠해진 픽셀 내부만 수정되도록 투명 영역을 잠가 선색 변경과 명암 작업을 도와요.",
     keywords: ["알파 잠금", "투명 픽셀 잠금", "투명도 잠금", "alpha lock", "lock transparent pixels"],
@@ -505,8 +507,8 @@ export const COMPETITOR_PALETTE_STUDIO_TOOLS: readonly PaletteStudioTool[] = [
     shortcutKey: "",
     category: "draw",
     icon: Waves,
-    studioCommandId: "brush.correct-current-stroke",
-    actionPath: "/studio/assets/brushes/new",
+    studioCommandId: "property.stroke-stabilization",
+    actionPath: "/studio/canvas",
     tip: "펜 선의 미세한 떨림을 실시간 매끄럽게 보정해 깔끔한 웹툰 펜선을 그려요.",
     keywords: ["스트림라인", "손떨림 보정", "손떨림", "안정화", "streamline", "stabilization", "stabilizer"],
     competitorAliases: [

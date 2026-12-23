@@ -130,12 +130,12 @@ const INSPECTOR_SECTION_FILES = [
 const HARDCODED_LOADING_LABEL = /loadingLabel="[^"]*[가-힣]/;
 
 function readDictionary(locale: "ko" | "en"): Readonly<Record<string, string>> {
-  const url = new URL(`../../../public/i18n/studio/canvas/${locale}.json`, import.meta.url);
+  const url = new URL(`../../../../public/i18n/studio/canvas/${locale}.json`, import.meta.url);
   return JSON.parse(readFileSync(url, "utf-8")) as Record<string, string>;
 }
 
 function readSource(relativePath: string): string {
-  return readFileSync(new URL(`./${relativePath}`, import.meta.url), "utf-8");
+  return readFileSync(new URL(`../${relativePath}`, import.meta.url), "utf-8");
 }
 
 const HANGUL = /[가-힣]/;

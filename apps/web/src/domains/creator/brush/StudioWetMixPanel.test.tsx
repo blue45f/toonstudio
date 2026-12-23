@@ -171,7 +171,7 @@ describe("StudioWetMixPanel", () => {
     expect(onMixModelChange).toHaveBeenCalledWith("latent-pigment");
     expect(screen.getByRole("button", { name: "섞는 방식: 잠재 안료" }).getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByRole("button", { name: "섞는 방식: RGB 평균" }).getAttribute("aria-pressed")).toBe("false");
-    expect(screen.getByTestId("wet-mix-model-description").textContent).toContain("파랑과 노랑을 섞으면 초록");
+    expect(screen.getByTestId("wet-mix-model-description").textContent).toContain("파랑과 노랑을 섞으면 맑은 초록");
   });
 
   it("supports a controlled model and locks the model chips with the rest of the panel", () => {
@@ -257,7 +257,7 @@ const KOREAN_MODEL_GROUP = {
   chips: [
     ["RGB 평균", "섞는 방식: RGB 평균", "지금까지 쓰던 방식이에요. 두 색의 RGB 값을 그대로 평균해요."],
     ["분광 물감", "섞는 방식: 분광 물감", "빛의 파장별 반사율로 섞어서 실제 물감처럼 깊고 어둡게 섞여요."],
-    ["잠재 안료", "섞는 방식: 잠재 안료", "안료 농도로 섞어서 파랑과 노랑을 섞으면 초록이 돼요. 처음 쓸 때 혼합표를 한 번 만들어요."],
+    ["잠재 안료", "섞는 방식: 잠재 안료", "물감 네 가지의 농도로 섞어서 파랑과 노랑을 섞으면 맑은 초록이 돼요. 처음 쓸 때 혼합표를 한 번 만들어요."],
     ["빨노파 색상환", "섞는 방식: 빨노파 색상환", "빨강, 노랑, 파랑 전통 색상환을 따라 섞어요."],
   ],
   description: "지금까지 쓰던 방식이에요. 두 색의 RGB 값을 그대로 평균해요.",
@@ -288,7 +288,7 @@ describe("StudioWetMixPanel · 번역 키로 읽는 문구", () => {
     };
   }
 
-  it("한국어 화면의 문구는 번역 키로 옮기기 전 그대로다", () => {
+  it("한국어 화면은 사전의 한국어 문구를 그대로 보여 준다", () => {
     const { rerender } = render(<StudioWetMixPanel {...baseProps()} />);
 
     const swatch = screen.getByTestId("wet-mix-paint-swatch");
@@ -366,7 +366,7 @@ describe("StudioWetMixPanel · 번역 키로 읽는 문구", () => {
       chips: [
         ["RGB average", "Mixing method: RGB average", "The method used until now. It averages the RGB values of the two colors."],
         ["Spectral paint", "Mixing method: Spectral paint", "Mixes by reflectance at each wavelength of light, so colors blend deep and dark like real paint."],
-        ["Latent pigment", "Mixing method: Latent pigment", "Mixes by pigment concentration, so blue and yellow make green. It builds a mixing table once on first use."],
+        ["Latent pigment", "Mixing method: Latent pigment", "Mixes by the concentration of four paints, so blue and yellow make a clear green. It builds a mixing table once on first use."],
         ["RYB color wheel", "Mixing method: RYB color wheel", "Mixes along the traditional red, yellow and blue color wheel."],
       ],
       description: "The method used until now. It averages the RGB values of the two colors.",
@@ -494,7 +494,7 @@ describe("StudioWetMixPanel · 브라우저에 기억하는 선택", () => {
 
     expect(screen.getByRole("button", { name: "섞는 방식: 잠재 안료" }).getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByRole("button", { name: "섞는 방식: RGB 평균" }).getAttribute("aria-pressed")).toBe("false");
-    expect(screen.getByTestId("wet-mix-model-description").textContent).toContain("파랑과 노랑을 섞으면 초록");
+    expect(screen.getByTestId("wet-mix-model-description").textContent).toContain("파랑과 노랑을 섞으면 맑은 초록");
     const sliders = screen.getAllByRole("slider") as HTMLInputElement[];
     expect(sliders[8]!.value).toBe("40");
     expect(sliderLabels(sliders)[8]).toBe("물감 흐림");

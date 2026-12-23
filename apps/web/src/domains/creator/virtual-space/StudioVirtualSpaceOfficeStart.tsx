@@ -5,7 +5,7 @@ import { useState } from "react";
 import Link from "@/shared/navigation/router-link";
 import { copyText } from "@/shared/lib/copy-text";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
-import { HyperAutomationOsDisclosure, SpaceRoleGuide } from "./SpaceRoleGuide";
+import { SpaceRoleGuide } from "./SpaceRoleGuide";
 import type { SpaceRolePreset } from "./use-space-role-preset";
 import type { StudioVirtualOperationsSnapshot } from "./use-studio-virtual-space-operations";
 import { STUDIO_VIRTUAL_PRODUCTION_DESTINATIONS, STUDIO_VIRTUAL_TASK_STATUS_LABELS, studioVirtualProductionDestination, type StudioVirtualProductionDestination } from "./studio-virtual-space-production-route";
@@ -113,7 +113,6 @@ export function StudioVirtualSpaceOfficeStart({ snapshot, workId, personal = fal
         aggregate={project ?? null}
         onGuide={onGuide}
         onGuidePlace={onGuidePlace}
-        showHyperAutomationDisclosure={false}
       />
     ) : null}
     <div className="studio-vspace-office-actions">
@@ -132,7 +131,5 @@ export function StudioVirtualSpaceOfficeStart({ snapshot, workId, personal = fal
       const targetHref = personal ? "/studio/new" : `/studio/p/${encodeURIComponent(workId)}/production?view=documents`;
       onRequestNavigate(targetHref, personal ? bt("새 작품 만들기", "Create a work") : bt("원고 목록", "Manuscript list"));
     }}>{personal ? bt("새 작품 만들기", "Create a work") : bt("원고 목록 바로 열기", "Open manuscript list")}<ArrowUpRight size={15} aria-hidden /></Link></footer>
-    {/* 보조 도구라 주 행동(작품 열기·자리 찾기) 뒤에 접어 둔다. */}
-    <HyperAutomationOsDisclosure />
   </section>;
 }

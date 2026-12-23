@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { StudioColorPopover } from "./StudioColorPopover";
+import { StudioColorWorkspaceProvider } from "./color/StudioColorWorkspaceContext";
 
 vi.mock("./StudioPaletteLibraryPanel", () => ({ StudioPaletteLibraryPanel: () => <div>내 팔레트 저장소</div> }));
 afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
@@ -72,10 +73,32 @@ describe("StudioColorPopover transactional surface", () => {
   it("deduplicates document colors without labelling them as recent history", () => {
     setup({ documentColors: ["#ABCDEF", "#abcdef", "transparent", "#112233"] });
     fireEvent.click(screen.getByRole("tab", { name: "팔레트" }));
-    const group = screen.getByRole("group", { name: "문서 사용 색 목록" });
+    const group = screen.getByRole("group", { name: "이 페이지에서 쓴 색 목록" });
     expect(within(group).getAllByRole("button")).toHaveLength(2);
-    fireEvent.click(within(group).getByRole("button", { name: "문서 사용 색 #abcdef 적용" }));
+    fireEvent.click(within(group).getByRole("button", { name: "이 페이지에서 쓴 색 #abcdef 적용" }));
     expect(screen.getByLabelText("선택 중인 색상").textContent).toBe("#ABCDEF");
+    // 편집기 밖에서 쓰는 색 창에는 원고 전체를 볼 곳이 없다.
+    expect(screen.queryByRole("button", { name: "원고 전체에서 쓴 색·붓 보기" })).toBeNull();
+  });
+  it("opens the whole-manuscript window after closing itself, and hands over its trigger", () => {
+    const setOpen = vi.fn(() => { expect(screen.queryByRole("dialog")).toBeTruthy(); });
+    const onChange = vi.fn();
+    render(
+      <StudioColorWorkspaceProvider value={{
+        ownerKey: "page-1", selectionKey: "", primary: "#123456", secondary: "#ffffff", elements: [], pinned: false, isMobile: false,
+        onPrimaryChange: onChange, onSecondaryChange: vi.fn(), onPinnedChange: vi.fn(), onRevealDock: vi.fn(), onBeforePopupOpen: vi.fn(),
+        manuscriptColorCheck: { open: false, setOpen, triggerRef: { current: null } },
+      }}>
+        <StudioColorPopover value="#123456" onChange={onChange} recentColors={[]} label="색 고르기" />
+      </StudioColorWorkspaceProvider>,
+    );
+    const trigger = screen.getByRole("button", { name: "색 고르기" });
+    fireEvent.click(trigger);
+    fireEvent.click(screen.getByRole("tab", { name: "팔레트" }));
+    fireEvent.click(screen.getByRole("button", { name: "원고 전체에서 쓴 색·붓 보기" }));
+    expect(setOpen).toHaveBeenCalledExactlyOnceWith(true, trigger);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(onChange).not.toHaveBeenCalled();
   });
   it("preserves raw typing and confirms once on Enter, excluding IME composition", () => {
     const { onChange } = setup();

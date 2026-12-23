@@ -9,7 +9,7 @@ import {
   peekStudioWetPaperBakeResult,
   rememberStudioWetPaperBakeResult,
   requestStudioWetPaperBake,
-  prewarmStudioDryBrushLiveBake,
+  releaseStudioWetPaperBakeRequesters,
   resetStudioWetPaperBakeHostForTests,
   studioWetPaperBakeHostStatsForTests,
   type StudioWetPaperCanvasBake,
@@ -18,7 +18,6 @@ import { compositeStudioWetPaperRaster } from "./studio-wet-paper-composite";
 import { normalizeStudioWetPaperBakeRequestKey, studioWetPaperBakeEnvironmentCacheSuffix } from "./studio-wet-paper-program-ids";
 import { normalizeStudioWetPaperBakeSettings } from "./studio-wet-paper-programs";
 import { solveStudioWetPaperBakeUncached } from "./studio-wet-paper-solver";
-import { studioDryBrushLiveHostStatsForTests } from "./studio-dry-brush-live-host";
 
 import type { StudioWetPaperEnvironment } from "@toonstudio/contracts/studio-wet-paper-environment";
 import type { WetPaperInputDab } from "./studio-wet-paper-deposit";
@@ -86,70 +85,21 @@ describe("wet-paper settled bake host (time-sliced, cached)", () => {
     vi.unstubAllGlobals();
   });
 
-  it("증분 갈필 재질 입력은 활성 갈필에서만 수용하고 다른 권위는 원래 재질을 적용한다", () => {
-    const liveMaterialDabs = applyStudioBrushAliasWatercolorMaterial("ink-wash--dry-brush", DABS, 13, "live");
+  it("증분 계획이 있으면 이미 적용한 재질을 그대로 쓰고, 없으면 브러시의 재질을 적용한다", () => {
+    const dabs = applyStudioBrushAliasWatercolorMaterial("ink-wash--dry-brush", DABS, 13, "live");
+    const liveWash = { dabs, stableDabCount: dabs.length, generation: 1 };
     const input = {
-      brush: "ink-wash--dry-brush", plannedDabs: DABS, liveMaterialDabs, seed: 13,
-      activeDraft: true, durableDocumentRender: true, enginePrograms: null,
-      color: "#7653bf", onBakeReady: () => {}, bakeGeneration: 0, requester: "material-input#0",
+      brush: "ink-wash--dry-brush", plannedDabs: DABS, seed: 13, activeDraft: true, durableDocumentRender: false,
+      enginePrograms: null, color: "#7653bf", onBakeReady: () => {}, bakeGeneration: 0, requester: "material-input#0",
     };
-    expect(resolveStudioWatercolorSettledSurface(input).dabs).toBe(liveMaterialDabs);
-    expect(resolveStudioWatercolorSettledSurface({ ...input, activeDraft: false }).dabs).not.toBe(liveMaterialDabs);
-    expect(resolveStudioWatercolorSettledSurface({ ...input, brush: "ink-wash--moxi-bake" }).dabs).toEqual(
-      applyStudioBrushAliasWatercolorMaterial("ink-wash--moxi-bake", DABS, 13, "live"),
-    );
-    expect(resolveStudioWatercolorSettledSurface({ ...input, brush: "watercolor--granular" }).dabs).not.toBe(liveMaterialDabs);
+    expect(resolveStudioWatercolorSettledSurface({ ...input, liveWash }).dabs).toBe(dabs);
+    expect(resolveStudioWatercolorSettledSurface({ ...input, liveWash: null }).dabs).toEqual(dabs);
     for (const watercolor of [{ wetEdgeBloomProgramId: "edge-bloom" }, { livingInkBakeProgramId: "sumi-flow-bake" }]) {
       const enginePrograms = { version: STUDIO_BRUSH_ENGINE_PROGRAM_SET_VERSION, watercolor };
       expect(resolveStudioWatercolorSettledSurface({ ...input, enginePrograms }).dabs).toEqual(
         applyStudioBrushAliasWatercolorMaterial(input.brush, DABS, 13, "live", enginePrograms),
       );
     }
-  });
-
-  it("갈필 침착은 8ms 논리 기한마다 양보하고 다음 작업에서 완료한다", async () => {
-    installFakeDocument();
-    await prewarmStudioDryBrushLiveBake();
-    const runtime = await import("./studio-wet-paper-runtime");
-    const deposit = vi.spyOn(runtime, "applyWetPaperDepositEvent");
-    const onReady = vi.fn();
-    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-    let clock = 0;
-    const elapsed = vi.spyOn(performance, "now").mockImplementation(() => (clock += 4));
-    try {
-      const { requestStudioDryBrushLiveBake } = await import("./studio-wet-paper-host");
-      requestStudioDryBrushLiveBake(DABS, { seed: 13, programId: "chu-tai-dry-brush" }, "#7653bf", onReady, "slice#0");
-      vi.advanceTimersToNextTimer();
-      expect(deposit).toHaveBeenCalledTimes(1);
-      expect(studioDryBrushLiveHostStatsForTests().jobs).toBe(1);
-      expect(onReady).not.toHaveBeenCalled();
-      await vi.runAllTimersAsync();
-      expect(onReady).toHaveBeenCalledTimes(1);
-      expect(studioDryBrushLiveHostStatsForTests().jobs).toBe(0);
-    } finally {
-      elapsed.mockRestore(); deposit.mockRestore(); vi.useRealTimers();
-    }
-  });
-
-  it("증분 입력과 배치 재질 경로의 갈필 미리보기 픽셀이 동일하다", async () => {
-    const canvases = installFakeDocument();
-    await prewarmStudioDryBrushLiveBake();
-    const liveMaterialDabs = applyStudioBrushAliasWatercolorMaterial("ink-wash--dry-brush", DABS, 13, "live");
-    const input = {
-      brush: "ink-wash--dry-brush", plannedDabs: DABS, seed: 13, activeDraft: true,
-      durableDocumentRender: true, enginePrograms: null, color: "#7653bf", bakeGeneration: 0,
-      requester: "material-pixels#0", onBakeReady: () => {},
-    };
-    await waitFor((onBakeReady) => resolveStudioWatercolorSettledSurface({ ...input, onBakeReady }));
-    const batch = resolveStudioWatercolorSettledSurface(input).wetPaperBake;
-    const batchPixels = canvases.find((canvas) => Object.is(canvas, batch?.image))?.pixels;
-    expect(batchPixels?.some((channel) => channel > 0)).toBe(true);
-    resetStudioWetPaperBakeHostForTests();
-    await prewarmStudioDryBrushLiveBake();
-    await waitFor((onBakeReady) => resolveStudioWatercolorSettledSurface({ ...input, liveMaterialDabs, onBakeReady }));
-    const incremental = resolveStudioWatercolorSettledSurface({ ...input, liveMaterialDabs }).wetPaperBake;
-    expect(canvases.find((canvas) => Object.is(canvas, incremental?.image))?.pixels).toEqual(batchPixels);
-    expect(incremental).toMatchObject({ x: batch?.x, y: batch?.y, width: batch?.width, height: batch?.height });
   });
 
   it("returns null first, bakes in slices, then serves bytes identical to the synchronous bake", async () => {
@@ -273,54 +223,30 @@ describe("wet-paper settled bake host (time-sliced, cached)", () => {
     expect(studioWetPaperBakeHostStatsForTests().cells).toBe(cellsAfterSolve);
   });
 
-  it("기존 갈필 원고를 재열면 최종 작업만 요청하고 새 침착 작업은 추가하지 않는다", () => {
-    for (let seed = 0; seed < 10; seed += 1) resolveStudioWatercolorSettledSurface({
-      brush: "ink-wash--dry-brush", seed, color: "#7653bf", enginePrograms: null,
-      activeDraft: false, durableDocumentRender: true, plannedDabs: DABS,
-      onBakeReady: () => {}, bakeGeneration: 0, requester: `reopen-${seed}`,
+  it("떠난 요청자와 이름이 같은 새 요청자가 와도 옛 알림은 돌아오지 않는다", async () => {
+    installFakeDocument();
+    const request = { seed: 13, programId: "chu-tai-dry-brush" as const };
+    const previous = vi.fn(), retained = vi.fn(), next = vi.fn();
+    await waitFor((onReady) => {
+      requestStudioWetPaperBake(DABS, request, "#7653bf", previous, 0, "remount#0");
+      requestStudioWetPaperBake(DABS, request, "#7653bf", retained, 0, "peer#0");
+      releaseStudioWetPaperBakeRequesters("remount");
+      expect(studioWetPaperBakeHostStatsForTests().pendingSolves).toBe(1);
+      requestStudioWetPaperBake(DABS, request, "#7653bf", () => { next(); onReady(); }, 0, "remount#0");
     });
-    expect(studioWetPaperBakeHostStatsForTests().pendingSolves).toBe(10);
-    expect(studioDryBrushLiveHostStatsForTests()).toMatchObject({ entries: 0, jobs: 0, owners: 0 });
+    expect(previous).not.toHaveBeenCalled();
+    expect(retained).toHaveBeenCalledTimes(1);
+    expect(next).toHaveBeenCalledTimes(1);
+    expect(studioWetPaperBakeHostStatsForTests()).toMatchObject({ entries: 1, pendingSolves: 0, pendingComposites: 0 });
   });
 
-  it("갈필의 오래된 prefix를 버리고 침착 표면을 유지하다 기존 최종 바이트로 교체한다", async () => {
-    const canvases = installFakeDocument(), abandonedReady = vi.fn();
-    await prewarmStudioDryBrushLiveBake();
-    const base = {
-      brush: "ink-wash--dry-brush", seed: 13, enginePrograms: null, color: "#7653bf",
-      activeDraft: true, durableDocumentRender: false, bakeGeneration: 0, requester: "dry-live-prefix",
-    };
-    const abandoned = resolveStudioWatercolorSettledSurface({ ...base, plannedDabs: DABS.slice(0, 5), onBakeReady: abandonedReady });
-    expect(abandoned.wetPaperBake).toBeNull();
-    expect(studioWetPaperBakeHostStatsForTests().pendingSolves).toBe(0);
-    await waitFor((onReady) => {
-      const poll = () => {
-        const live = resolveStudioWatercolorSettledSurface({ ...base, plannedDabs: DABS, onBakeReady: poll });
-        if (live.wetPaperBake) onReady();
-      };
-      poll();
+  it("같은 획을 여러 화면이 다시 열어도 풀이는 획마다 하나만 건다", () => {
+    for (const screen of ["reopen", "thumbnail"]) for (let seed = 0; seed < 10; seed += 1) resolveStudioWatercolorSettledSurface({
+      brush: "ink-wash--dry-brush", seed, color: "#7653bf", enginePrograms: null,
+      activeDraft: false, durableDocumentRender: true, plannedDabs: DABS,
+      onBakeReady: () => {}, bakeGeneration: 0, requester: `${screen}-${seed}`,
     });
-    expect(abandonedReady).not.toHaveBeenCalled();
-    const live = resolveStudioWatercolorSettledSurface({ ...base, plannedDabs: DABS, onBakeReady: () => {}, bakeGeneration: 1 });
-    expect(live.wetPaperBake).not.toBeNull();
-    const pending = resolveStudioWatercolorSettledSurface({ ...base, plannedDabs: DABS, activeDraft: false, durableDocumentRender: true, onBakeReady: () => {} });
-    expect(pending.wetPaperBake).toBe(live.wetPaperBake);
-    expect(studioWetPaperBakeHostStatsForTests().pendingSolves).toBe(1);
-    await waitFor((onReady) => resolveStudioWatercolorSettledSurface({ ...base, plannedDabs: DABS, activeDraft: false, durableDocumentRender: true, onBakeReady: onReady }));
-    const committed = resolveStudioWatercolorSettledSurface({ ...base, plannedDabs: DABS, activeDraft: false, durableDocumentRender: true, onBakeReady: () => {}, bakeGeneration: 2 });
-    expect(committed.wetPaperBake).not.toBe(live.wetPaperBake);
-    expect(studioWetPaperBakeHostStatsForTests()).toMatchObject({ entries: 1, pendingSolves: 0, pendingComposites: 0 });
-    const dabs = applyStudioBrushAliasWatercolorMaterial(base.brush, DABS, base.seed, "settled", null);
-    expect(live.dabs).toEqual(dabs);
-    const settings = normalizeStudioWetPaperBakeSettings({ seed: base.seed, phase: "settled", programId: "chu-tai-dry-brush" });
-    if (!settings) throw new Error("갈필 프로그램을 해석할 수 없습니다.");
-    const expected = solveStudioWetPaperBakeUncached(dabs, settings);
-    if (!expected) throw new Error("기존 갈필 최종 베이크가 없습니다.");
-    const raster = compositeStudioWetPaperRaster(expected, base.color);
-    if (!raster) throw new Error("기존 갈필 최종 래스터가 없습니다.");
-    expect(canvases).toHaveLength(2);
-    expect(Buffer.from(canvases.at(-1)?.pixels ?? [])).toEqual(Buffer.from(raster.rgba));
-    expect(committed.wetPaperBake).toMatchObject({ x: raster.originXPx, y: raster.originYPx, width: raster.width * raster.pixelPx, height: raster.height * raster.pixelPx });
+    expect(studioWetPaperBakeHostStatsForTests().pendingSolves).toBe(10);
   });
 
   it("fails closed for unknown programs, empty plans and documents without a canvas", async () => {

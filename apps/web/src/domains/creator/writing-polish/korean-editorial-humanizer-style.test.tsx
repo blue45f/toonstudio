@@ -1,7 +1,4 @@
-// @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { useState } from "react";
-import { afterEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import {
   applyTerminologyUnificationToText,
@@ -10,10 +7,7 @@ import {
   inspectKoreanStyleConsistency,
   runKoreanThreeStagePipeline,
 } from "./korean-editorial-humanizer-style-engine";
-import { StudioWritingPolishPanel } from "./StudioWritingPolishPanel";
 import type { WritingPolishDocument } from "./studio-writing-polish";
-
-afterEach(cleanup);
 
 describe("Korean Editorial 3-Stage Engine (Humanizer · Orthography · Style Consistency)", () => {
   it("detects KatFishNet C-11 comma, A-7 light verbs, A-9 passive, and preserves LOCK tokens 100%", () => {
@@ -79,7 +73,7 @@ describe("Korean Editorial 3-Stage Engine (Humanizer · Orthography · Style Con
     expect(ortho.correctedText).toContain('"몇일"');
   });
 
-  it("detects terminology drift, register mixing, date drift, and runs 3-stage pipeline with Undo", () => {
+  it("detects terminology drift, register mixing, date drift, and runs 3-stage pipeline", () => {
     const docs: readonly WritingPolishDocument[] = [
       {
         id: "d1",
@@ -107,30 +101,5 @@ describe("Korean Editorial 3-Stage Engine (Humanizer · Orthography · Style Con
     expect(piped[0]!.nextText).toContain("API가");
     expect(piped[0]!.nextText).toContain("콘텐츠");
     expect(piped[0]!.nextText).not.toContain("유저");
-
-    function Harness() {
-      const [liveDocs, setLiveDocs] = useState<readonly WritingPolishDocument[]>(docs);
-      return (
-        <div>
-          <p data-testid="live-doc-text">{liveDocs[0]!.text}</p>
-          <StudioWritingPolishPanel
-            documents={liveDocs}
-            onApplyDocument={(docId, nextText) =>
-              setLiveDocs((prev) => prev.map((d) => (d.id === docId ? { ...d, text: nextText } : d)))
-            }
-          />
-        </div>
-      );
-    }
-
-    render(<Harness />);
-    const original = screen.getByTestId("live-doc-text").textContent;
-    fireEvent.click(screen.getByTestId("writing-polish-apply-3stage-pipeline"));
-    expect(screen.getByTestId("live-doc-text").textContent).toContain("API가");
-    expect(screen.getByTestId("live-doc-text").textContent).toContain("콘텐츠");
-    expect(screen.getByTestId("live-doc-text").textContent).not.toContain("유저");
-
-    fireEvent.click(screen.getByTestId("writing-polish-editorial-undo-btn"));
-    expect(screen.getByTestId("live-doc-text").textContent).toBe(original);
   });
 });

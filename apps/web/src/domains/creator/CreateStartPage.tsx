@@ -312,8 +312,7 @@ export function CreateStartPage() {
 
           <CreateStartToolbox storyHref={storyHref} initialIdea={initialIdea}
             requestComposer={initialIdea.trim().length > 0 || hash === "#ai-composer"}
-            composerAnchorRequested={hash === "#ai-composer"}
-            locale={locale.startsWith("ko") ? "ko" : "en"}>{(toolsOpen) => <>
+            composerAnchorRequested={hash === "#ai-composer"}>{(toolsOpen) => <>
             <CreateStartLearningTools locale={locale.startsWith("ko") ? "ko" : "en"} active={toolsOpen}>
               <CreateStartPipeline />
               <nav className="create-start-workflow-options" aria-label={bt("다른 기획 방법", "Other planning options")}>

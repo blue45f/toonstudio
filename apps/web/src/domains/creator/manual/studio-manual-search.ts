@@ -83,8 +83,9 @@ const MANUAL_TOKEN_SYNONYMS: Readonly<Record<string, readonly string[]>> = {
   솔로모드: ["솔로 모드", "이 레이어만 보기"],
   빈레이어: ["빈 레이어 일괄 삭제", "레이어"],
   휴지통: ["휴지통 복구", "복구"],
-  화풍dna: ["화풍 dna", "δe", "일관성"],
-  습관코파일럿: ["습관 코파일럿", "시그니처 팔레트"],
+  화풍dna: ["화풍 dna", "색 맞추기"],
+  색통일: ["색 통일", "거의 같은 색"],
+  말투점검: ["말투 점검", "존댓말", "반말"],
   무료크레딧: ["무료 크레딧", "₩0", "추가 과금"],
   두상페인트: ["두상 텍스처 페인트", "얼굴 가이드"],
   ik핀: ["ik pin", "관절 핀 고정"],
@@ -196,4 +197,4 @@ export function highlightManualText(text: string, query: string): readonly Manua
 }
 
 /** 검색창 아래에 보여줄 추천 검색어. 모두 실제 문서에서 결과가 나오는 단어여야 한다. */
-export const MANUAL_SUGGESTED_QUERIES: readonly string[] = ["브러시", "레이어", "말풍선", "3D", "WASM64", "Relief HQ", "화풍 DNA", "₩0", "내보내기", "복구", "AI", "OST", "CLI", "MCP", "권리 원장"];
+export const MANUAL_SUGGESTED_QUERIES: readonly string[] = ["브러시", "레이어", "말풍선", "3D", "WASM64", "Relief HQ", "색 맞추기", "₩0", "내보내기", "복구", "AI", "OST", "CLI", "MCP", "권리 원장"];

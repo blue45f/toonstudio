@@ -7,7 +7,7 @@
  *
  * 결과는 배치 체인(`planCausalWatercolorBrushDabs` →
  * `applyStudioBrushAliasWatercolorMaterial` → `planStudioWetRibbonCarrier`)과 값으로 완전히
- * 같다. bloom·living-ink는 전획 물리 때문에 null, 갈필은 이 워시와 별도 침착 표면을 함께 요청한다.
+ * 같다. bloom·living-ink는 전획 물리 때문에 null 이고, 젖은 종이 레인은 같은 계획으로 라이브 그림을 함께 그린다.
  * 커밋 렌더는 배치 체인을 유지한다.
  *
  * 반환 배열(`dabs`, 캐리어 플랜의 `footprints`/각 batch `polygons`)은 내부 보관 배열이므로
@@ -48,6 +48,10 @@ export interface StudioWetWashLivePipelineParams {
 export interface StudioWetWashLivePipelinePlan {
   /** 재질 스케일이 끝난 dab 배열 — 배치 `applyStudioBrushAliasWatercolorMaterial` 결과와 동일. */
   readonly dabs: readonly StudioBrushAliasWatercolorDab[];
+  /** `dabs` 앞에서부터 다시 바뀌지 않는 수. 그 뒤는 다음 점이 들어오면 자리를 바꾸는 미리보기 끝점이다. */
+  readonly stableDabCount: number;
+  /** 계획을 처음부터 다시 세울 때마다(되돌리기·재작성·설정 변경) 바뀌는 번호. */
+  readonly generation: number;
   /** 배치 `planStudioWetRibbonCarrier(dabs, { seed })` 결과와 동일한 캐리어 플랜. */
   readonly carrierPlan: StudioWetRibbonCarrierPlan;
 }
@@ -154,7 +158,7 @@ export function planStudioWetWashLivePipeline(
     entry.sourceGeneration,
     { seed: params.carrierSeed },
   );
-  return { dabs: stagedDabs, carrierPlan };
+  return { dabs: stagedDabs, stableDabCount, generation: entry.sourceGeneration, carrierPlan };
 }
 
 /** 테스트 전용 — 모듈 캐시를 비워 획 키 재사용 간섭을 막는다. */

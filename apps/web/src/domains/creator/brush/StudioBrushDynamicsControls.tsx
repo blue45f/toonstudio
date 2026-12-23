@@ -1,11 +1,7 @@
 import { Activity, ChevronDown, Shuffle, Compass, Waves } from "lucide-react";
 
-import { lazy, Suspense, useMemo } from "react";
+import { lazy, Suspense } from "react";
 
-import {
-  findStudioBrushGrainSourceEntryV1,
-  listStudioBrushGrainSourcesV1,
-} from "./studio-brush-grain-source-catalog";
 import {
   findStudioBrushDynamicsMapping,
   removeStudioBrushDynamicsMapping,
@@ -19,11 +15,12 @@ import {
 } from "./studio-brush-dynamics-editor";
 import { STUDIO_BRUSH_DYNAMICS_SOURCE_I18N_KO } from "./studio-brush-dynamics-source-i18n";
 import { STUDIO_BRUSH_COLOR_JITTER_I18N_KO } from "./studio-brush-color-jitter-i18n";
-import { studioBrushGrainTextureEditPatch, studioBrushGrainTextureEnablePatch, studioBrushGrainTextureIsOn, studioBrushGrainTextureMinimumStrength, studioBrushGrainTextureProceduralSourcePatch, studioBrushGrainTextureStrength } from "./studio-brush-grain-texture-edit";
+import { studioBrushGrainTextureEditPatch, studioBrushGrainTextureIsOn, studioBrushGrainTextureMinimumStrength, studioBrushGrainTextureStrength } from "./studio-brush-grain-texture-edit";
 import { STUDIO_BRUSH_TAPER_I18N_KO } from "./studio-brush-taper-i18n";
 import { CompactRange } from "./StudioBrushCompactRange";
 import { StudioBrushDensityProfileControls } from "./StudioBrushDensityProfileControls";
 import { StudioBrushGrainMovementRange } from "./StudioBrushGrainMovementRange";
+import { StudioBrushGrainSourcePicker } from "./StudioBrushGrainSourcePicker";
 import { StudioBrushGrainTextureSection } from "./StudioBrushGrainTextureSection";
 import { StudioBrushStrokeInputFilterControls } from "./StudioBrushStrokeInputFilterControls";
 import {
@@ -535,9 +532,6 @@ export function StudioBrushGrainControls({
   // 질감 섹션이 있으면 샘플러가 쓰는 세기는 texture.depth 라, 진하기와 요약 칩의 켜짐은 도우미로 읽는다.
   const grainActive = studioBrushGrainTextureIsOn(settings.grain);
   const strength = studioBrushGrainTextureStrength(settings.grain);
-  // 소스 목록은 베이크 메모이즈를 공유한다 — 첫 렌더에서만 10종 타일을 굽는다.
-  const grainSources = useMemo(() => listStudioBrushGrainSourcesV1(), []);
-  const selectedGrainSource = findStudioBrushGrainSourceEntryV1(settings.grain.source);
   return (
     <details className="group rounded-xl border border-line bg-card/45">
       <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2.5 px-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
@@ -587,62 +581,7 @@ export function StudioBrushGrainControls({
             </button>
           ))}
         </div>
-        {/* 그레인 소스 — 종이 6종 + 패턴 4종 R8 타일. 고르면 grain.source가 바뀌어
-            같은 샘플러 경로로 획에 질감이 반영되고, 등록 영수증의 해시를 아래에 남긴다. */}
-        <div className="space-y-1.5">
-          <p className="text-xs font-bold text-fg-2">그레인 소스</p>
-          <div role="radiogroup" aria-label="그레인 소스" className="flex flex-wrap gap-1.5">
-            <button
-              type="button"
-              role="radio"
-              aria-checked={selectedGrainSource === null}
-              onClick={() => onSettingsChange(
-                updateStudioBrushDynamicsGrain(settings, {
-                  source: null,
-                  // 꺼진 종이 질감 브러시가 섹션에 숨어 있던 깊이로 켜지지 않게 꺼진 채로 옮긴다.
-                  ...studioBrushGrainTextureProceduralSourcePatch(settings.grain),
-                })
-              )}
-              className={cn(
-                "min-h-9 rounded-lg border px-2.5 text-xs font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent",
-                selectedGrainSource === null
-                  ? "border-accent/50 bg-accent-soft/30 text-fg"
-                  : "border-line bg-card/55 text-fg-2"
-              )}
-            >
-              절차적 노이즈
-            </button>
-            {grainSources.map((entry) => (
-              <button
-                key={entry.id}
-                type="button"
-                role="radio"
-                aria-checked={selectedGrainSource?.id === entry.id}
-                title={entry.description}
-                onClick={() => onSettingsChange(
-                  updateStudioBrushDynamicsGrain(settings, {
-                    source: entry.source,
-                    // 질감을 골랐는데 강도 0이라 아무것도 안 보이는 마찰을 막는다.
-                    ...studioBrushGrainTextureEnablePatch(settings.grain),
-                  })
-                )}
-                className={cn(
-                  "min-h-9 rounded-lg border px-2.5 text-xs font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent",
-                  selectedGrainSource?.id === entry.id
-                    ? "border-accent/50 bg-accent-soft/30 text-fg"
-                    : "border-line bg-card/55 text-fg-2"
-                )}
-              >
-                {entry.kind === "pattern" ? `패턴 · ${entry.label}` : entry.label}
-              </button>
-            ))}
-          </div>
-          {selectedGrainSource ? (
-            <p className="text-xs text-fg-3">
-              적용 중인 종이 결: {selectedGrainSource.label}
-            </p>
-          ) : null}
-        </div>
+        <StudioBrushGrainSourcePicker settings={settings} onSettingsChange={onSettingsChange} />
         <div className="grid gap-1.5 sm:grid-cols-2">
           <CompactRange label="질감 진하기" value={strength} min={studioBrushGrainTextureMinimumStrength(settings.grain)} max={1} step={0.01} display={`${Math.round(strength * 100)}%`} onChange={(next) => onSettingsChange(updateStudioBrushDynamicsGrain(settings, studioBrushGrainTextureEditPatch(settings.grain, { strength: next })))} />
           <CompactRange label="질감 크기" value={settings.grain.scale} min={0.25} max={512} step={0.25} display={`${Math.round(settings.grain.scale * 100) / 100}px`} onChange={(scale) => onSettingsChange(updateStudioBrushDynamicsGrain(settings, { scale }))} />

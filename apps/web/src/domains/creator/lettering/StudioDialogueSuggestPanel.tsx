@@ -14,15 +14,13 @@ import {
 // 캔버스 요소)에 개입해야 해서, 상태를 이 컴포넌트 내부로 가져오면 오히려 부모와 자식 둘 다 같은
 // 값을 따로 들고 동기화해야 하는 이중 소유가 생긴다.
 import { Loader2, MessageSquareQuote, Plus, X } from "lucide-react";
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useRef } from "react";
 
 import { AnswerTuningControls } from "../ai/AnswerTuningControls";
 import type { AnswerTuning } from "../ai/answer-tuning";
-import {
-  analyzeWebtoonDialogueReadability,
-  formatDialogueSuggestionLine,
-  type DialogueSuggestionCandidate,
-} from "./studio-dialogue-suggest";
+import { BubbleLengthHint } from "./BubbleLengthHint";
+import { formatDialogueSuggestionLine } from "./studio-dialogue-suggest-local";
+import type { DialogueSuggestionCandidate } from "./studio-dialogue-suggest";
 
 import { AiRecoveryNotice } from "@/shared/ai/AiRecoveryNotice";
 import { StudioAiConnectionBadge } from "../ai/StudioAiConnectionBadge";
@@ -102,15 +100,6 @@ export function StudioDialogueSuggestPanel({
     (lockedTarget ? lockedTarget.originalText : currentSelectedOriginalText)?.trim() ?? "";
   // 팔레트 패널과 동일 — 결과·에러가 fold 아래에 생긴다. 도착 시 nearest 스크롤.
   const feedbackRef = useRef<HTMLDivElement | null>(null);
-  const enrichedCandidates = useMemo(
-    () =>
-      candidates?.map((candidate) => {
-        const line = formatDialogueSuggestionLine(candidate);
-        const readability = analyzeWebtoonDialogueReadability(candidate.text);
-        return { candidate, line, readability };
-      }) ?? null,
-    [candidates],
-  );
   const hasFeedback = Boolean(candidates || error);
   useEffect(() => {
     if (hasFeedback) feedbackRef.current?.scrollIntoView?.({ block: "nearest", behavior: reducedMotion() ? "auto" : "smooth" });
@@ -202,7 +191,7 @@ export function StudioDialogueSuggestPanel({
           />
         ) : null}
 
-        {enrichedCandidates && enrichedCandidates.length > 0 && (
+        {candidates && candidates.length > 0 && (
           <div className="flex flex-col gap-1.5">
             {switchedAwayFromLockedTarget && lockedTarget ? (
               <p
@@ -225,15 +214,12 @@ export function StudioDialogueSuggestPanel({
                 <p className="mt-0.5 whitespace-pre-wrap text-fg-2">“{effectiveOriginalText}”</p>
               </div>
             ) : null}
-            {enrichedCandidates.map(({ candidate, line, readability }, i) => {
+            {candidates.map((candidate, i) => {
+              const line = formatDialogueSuggestionLine(candidate);
               return (
                 <div key={`${i}-${line}`} className="flex flex-col gap-1 rounded-lg border border-line bg-card/70 p-2">
                   <p className="whitespace-pre-wrap text-xs leading-relaxed text-fg-2">{line}</p>
-                  <div className="flex flex-wrap items-center gap-1.5 text-xs text-fg-3">
-                    <span className="rounded bg-panel px-1.5 py-0.5 font-medium">
-                      모바일 가독성 {readability.mobileReadabilityScore}점 · 권장 말풍선 {readability.recommendedBubbleCount}개
-                    </span>
-                  </div>
+                  <BubbleLengthHint text={candidate.text} />
                   <div className="flex flex-wrap items-center gap-1.5">
                     <button
                       type="button"

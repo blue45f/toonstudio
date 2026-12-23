@@ -1,11 +1,10 @@
 /**
  * Append-only live surface for versioned dynamic brushes.
  *
- * Causal-v2 pointer frames consume only the unseen accepted-sample suffix. Older non-causal
- * texture snapshots still consume only the unseen source suffix, but redraw that accepted prefix
- * from the exact canonical planner: their station positions, whole-stroke taper and stamp-grid
- * budget depend on the current endpoint and cannot be reproduced by an independent append walker.
- * Pointer-up reuses the same exact plan before the stroke is flattened into the settled FIFO.
+ * Causal-v2 pointer frames consume only the unseen accepted-sample suffix. Brushes without that
+ * pipeline (imported brushes, older snapshots) place stamps and taper from the whole path, so a
+ * growing stroke paints only the stamps a longer path cannot move, without the end taper.
+ * Pointer-up adds the missing stamps, or redraws the stroke when the finished path changed any.
  *
  * Material planning is deliberately shared with the committed bounded-flow renderer. If the
  * current tip/grain/dual/layer/flow combination cannot produce a bounded mark plan, this renderer
@@ -26,11 +25,14 @@ import {
   type NormalizedStudioBrushDynamicsSettings,
   type StudioDynamicBrushDab,
 } from "../brush/studio-brush-dynamics";
+import { studioBrushGrainSamplesImage } from "../brush/studio-brush-material-dynamics";
 import {
+  countStudioDynamicBrushMarksPerDab,
   planStudioDynamicBrushRenderBudget,
   selectStudioDynamicBrushCausalStampGrid,
   STUDIO_DYNAMIC_BRUSH_CAUSAL_CONTINUATION_MARK_BUDGET,
   STUDIO_DYNAMIC_BRUSH_CAUSAL_MARK_BUDGET,
+  STUDIO_DYNAMIC_BRUSH_COMMITTED_MARK_BUDGET,
   STUDIO_DYNAMIC_BRUSH_LIVE_MARK_BUDGET,
   studioDynamicBrushCausalStampGridRuleOf,
   type StudioDynamicBrushAcceptedPrefixReceipt,
@@ -84,6 +86,8 @@ import {
   renderStudioDynamicBrushCoverageMark,
   resolveStudioDynamicBrushCoverageBudgetContract,
   type StudioDynamicBrushCoverageMark,
+  type StudioDynamicBrushCoverageMarkPlan,
+  type StudioDynamicBrushCoverageMarkPlanInput,
   type StudioDynamicBrushSegmentedDabVariation,
 } from "../studio-dynamic-brush-coverage-renderer";
 import {
@@ -285,6 +289,8 @@ interface ActiveDynamicStroke {
   paintTubeCache?: PaintTubeIncrementalCache;
   /** Accumulated document-space coverage marks for zero-replan settled handoff. */
   retainedMarks?: StudioDynamicBrushCoverageMark[];
+  /** 획 전체로 자리를 정하는 브러시가 그리는 동안 찍은 도장. */
+  fixedStamps?: StudioDynamicBrushDab[];
 }
 
 interface SettledDynamicStroke {
@@ -295,12 +301,9 @@ interface SettledDynamicStroke {
 
 interface ExactDynamicPlan {
   readonly dabCount: number;
-  readonly firstDab?: StudioDynamicBrushDab;
   readonly lastDab?: StudioDynamicBrushDab;
-  readonly lastSpacing: number;
   readonly marks: readonly StudioDynamicBrushCoverageMark[];
   readonly stampGrid: StudioDynamicBrushRenderStampGrid;
-  readonly dabCapped: boolean;
   readonly r8AlphaMapBytes: number;
   readonly acceptedPrefixReceipt?: StudioDynamicBrushAcceptedPrefixReceipt;
 }
@@ -729,15 +732,6 @@ function segmentedDabCount(
   return segments.reduce((count, segment) => count + segment.length, 0);
 }
 
-function firstSegmentedDab(
-  segments: readonly (readonly StudioDynamicBrushDab[])[],
-): StudioDynamicBrushDab | undefined {
-  for (const segment of segments) {
-    if (segment[0]) return segment[0];
-  }
-  return undefined;
-}
-
 function lastSegmentedDab(
   segments: readonly (readonly StudioDynamicBrushDab[])[],
 ): StudioDynamicBrushDab | undefined {
@@ -857,6 +851,19 @@ function initialStampGrid(style: DetachedDynamicStrokeStyle): StudioDynamicBrush
   }).stampGrid;
 }
 
+/** 획이 시작될 때 정한 색·재질·종이로 도장을 자국으로 바꾼다. */
+function planMarks(
+  style: DetachedDynamicStrokeStyle,
+  dabVariations: StudioDynamicBrushCoverageMarkPlanInput["dabVariations"],
+  limits: Pick<StudioDynamicBrushCoverageMarkPlanInput, "stampGrid" | "markBudget" | "r8AlphaMapByteBudget" | "dryMediaUnionLeadingSourceDabsToSkip">,
+): StudioDynamicBrushCoverageMarkPlan {
+  const { strokeOrigins, dynamics, materialIdentity, erasing, paper } = style;
+  return planStudioDynamicBrushCoverageMarks({
+    dabVariations, strokeOrigins, dynamics, materialIdentity, erasing, ...(paper ? { paper } : {}),
+    dynamicSeed: style.seed, stroke: style.color, ...limits,
+  });
+}
+
 function causalMarkBudget(
   dynamics: NormalizedStudioBrushDynamicsSettings,
 ): number {
@@ -873,6 +880,33 @@ function liveUsesCausalDepositPipeline(
 ): boolean {
   return isStudioDynamicBrushCausalDepositPipeline(style.dynamics.depositPipeline)
     && !studioWebDrawingKitOwnsStrokeGeometry(style.brushId);
+}
+
+/** 도장 자리와 끝 가늘기를 획 전체 길이로 정하는 브러시: 가져온 브러시와 예전 스냅샷. */
+function plansFromWholePath(style: DetachedDynamicStrokeStyle): boolean {
+  return !liveUsesCausalDepositPipeline(style) && !studioWebDrawingKitOwnsStrokeGeometry(style.brushId);
+}
+
+function wholePathInput(style: DetachedDynamicStrokeStyle, source: DynamicStrokeSource) {
+  return { ...source, baseWidth: style.width, baseOpacity: style.dynamics.opacity.base, seed: style.seed };
+}
+
+/** 자라는 획의 끝은 아직 진짜 끝이 아니므로, 획 길이로 재는 가늘기를 뺀다. */
+function growingDynamics(dynamics: NormalizedStudioBrushDynamicsSettings): NormalizedStudioBrushDynamicsSettings {
+  const csp = dynamics.cspBrushExtensions;
+  return {
+    ...dynamics, taper: { ...dynamics.taper, enabled: false },
+    ...(csp ? { cspBrushExtensions: { ...csp, inOutTaper: { ...csp.inOutTaper, useOut: false } } } : {}),
+  };
+}
+
+/** 획이 길어져도 그대로인 도장인지. 획 길이에 대한 비율과 앞 도장의 기록은 보지 않는다. */
+function sameStamp(painted: StudioDynamicBrushDab, finished: StudioDynamicBrushDab | undefined): boolean {
+  return finished !== undefined && (Object.keys({ ...painted, ...finished }) as (keyof StudioDynamicBrushDab)[]).every((key) => {
+    const a = painted[key], b = finished[key];
+    return key === "progress" || key === "segmentStartFrame"
+      || (typeof a === "number" && typeof b === "number" ? Math.abs(a - b) < 1e-6 : JSON.stringify(a) === JSON.stringify(b));
+  });
 }
 
 function liveDynamicDevicePixelRatio(surface: StudioLiveInkSurface): number {
@@ -1276,7 +1310,7 @@ export class StudioLiveDynamicBrushOverlayRenderer {
       element,
       active.style.dynamics.fallbackPressure,
     );
-    if (sourceMatches && (active.causalState || active.markCount > 0)) {
+    if (sourceMatches && (active.causalState || active.markCount > 0) && this.completeFixedStamps(active)) {
       recordSealDebug("seal-direct");
       const flattenOpacity = active.style.opacity * (active.ribbonCoverageAlpha ?? 1);
       if (!this.flattenActiveToSettled(flattenOpacity)) {
@@ -1300,6 +1334,7 @@ export class StudioLiveDynamicBrushOverlayRenderer {
       this.parkCoverageBackingStoreIfIdle();
       return result;
     }
+    if (this.lastFailureReason) return dynamicBrushOperationFailure(this.lastFailureReason);
 
     // Same-length post-correction can replace points or sensor channels without appendFrom seeing
     // a longer suffix. Rebuild that uncommon release input instead of sealing a stale live prefix.
@@ -1421,10 +1456,9 @@ export class StudioLiveDynamicBrushOverlayRenderer {
         appendedMarks: 0,
       };
     }
-    const markBudget = liveUsesCausalDepositPipeline(active.style)
-      ? causalMarkBudget(active.style.dynamics)
-      : STUDIO_DYNAMIC_BRUSH_LIVE_MARK_BUDGET;
     const causal = liveUsesCausalDepositPipeline(active.style);
+    // 획 전체로 자리를 정하는 브러시는 뗄 때 완성된 획의 예산으로 다시 재므로, 여기서는 한 번에 찍는 양만 묶는다.
+    const markBudget = causal ? causalMarkBudget(active.style.dynamics) : STUDIO_DYNAMIC_BRUSH_COMMITTED_MARK_BUDGET;
     const coverageBudget = causal
       ? resolveStudioDynamicBrushCoverageBudgetContract(
           active.style.materialIdentity,
@@ -1471,7 +1505,7 @@ export class StudioLiveDynamicBrushOverlayRenderer {
       };
     }
     const dryMediaIncrementalUnion = causal
-      && active.style.dynamics.grain.source === undefined
+      && !studioBrushGrainSamplesImage(active.style.dynamics.grain)
       && studioDryMediaUnionRibbonCarrierOwnsMaterial(
         active.style.materialIdentity,
         active.style.dynamics,
@@ -1495,9 +1529,8 @@ export class StudioLiveDynamicBrushOverlayRenderer {
               ) * active.style.transforms.length
             : 0
         )
-      : markBudget - active.markCount;
+      : causal ? markBudget - active.markCount : markBudget;
     if (remainingMarks <= 0) {
-      if (!causal) return this.failActive("mark-budget");
       return {
         status: "noop",
         consumedSourcePoints: active.consumedSourcePoints,
@@ -1515,15 +1548,7 @@ export class StudioLiveDynamicBrushOverlayRenderer {
       planningDabPrefix,
       active.style.transforms,
     );
-    const plan = planStudioDynamicBrushCoverageMarks({
-      dabVariations: variations,
-      strokeOrigins: active.style.strokeOrigins,
-      dynamics: active.style.dynamics,
-      erasing: active.style.erasing,
-      materialIdentity: active.style.materialIdentity,
-      ...(active.style.paper ? { paper: active.style.paper } : {}),
-      dynamicSeed: active.style.seed,
-      stroke: active.style.color,
+    const plan = planMarks(active.style, variations, {
       stampGrid: active.stampGrid,
       markBudget: remainingMarks,
       ...(dryMediaPredecessor
@@ -1620,16 +1645,15 @@ export class StudioLiveDynamicBrushOverlayRenderer {
           : {}),
       };
     }
-    if (active.markCount + plan.marks.length > markBudget) {
-      return this.failActive("mark-budget");
-    }
+    const overBudget = active.markCount + plan.marks.length > markBudget;
+    if (causal && overBudget) return this.failActive("mark-budget");
     if (!this.drawMarksToActive(plan.marks, active.style.opacity)) {
       return this.failActive("surface-render");
     }
     const acceptedDabs = plan.acceptedPrefixReceipt ? plan.acceptedPrefixReceipt.acceptedDabsPerVariation : acceptedDabPrefix.length;
     if (causal) active.acceptedCausalDabCount += acceptedDabs;
     const retained = (active.retainedMarks ??= []);
-    for (let i = 0; i < plan.marks.length; i += 1) retained.push(plan.marks[i]!);
+    if (!overBudget) for (let i = 0; i < plan.marks.length; i += 1) retained.push(plan.marks[i]!);
     active.markCount += plan.marks.length;
     active.r8AlphaMapBytes += plan.r8TextureAlphaMapReceipt?.alphaMapBytes ?? 0;
     return {
@@ -1715,9 +1739,9 @@ export class StudioLiveDynamicBrushOverlayRenderer {
     if (
       planned.replaceInitialTap
       // This branch relies on appendDabs' incremental-union rebuild to clear the replaced tap.
-      // A grain-source stroke never enters that rebuild, so it must keep the explicit
+      // A stroke with a texture image never enters that rebuild, so it must keep the explicit
       // clear-then-replay replacement path below instead of double-painting the tap.
-      && active.style.dynamics.grain.source === undefined
+      && !studioBrushGrainSamplesImage(active.style.dynamics.grain)
       && studioDryMediaUnionRibbonCarrierOwnsMaterial(
         active.style.materialIdentity,
         active.style.dynamics,
@@ -1762,13 +1786,6 @@ export class StudioLiveDynamicBrushOverlayRenderer {
     };
   }
 
-  /**
-   * Legacy dynamic snapshots derive taper, station redistribution and stamp-grid density from the
-   * current whole path. An incremental replica used a one-dab grid forever, exposing circular
-   * alpha-map samples that disappeared when pointer-up rebuilt the canonical plan. Consume only
-   * the unseen source suffix, then redraw the accepted prefix through the exact same planner used
-   * by pointer-up and retained replay.
-   */
   private appendRibbonSuffix(
     active: ActiveDynamicStroke,
     planned: { readonly dabs: readonly StudioDynamicBrushDab[]; readonly replaceInitialTap: boolean },
@@ -1795,11 +1812,8 @@ export class StudioLiveDynamicBrushOverlayRenderer {
         ...(active.acceptedPrefixReceipt ? { acceptedPrefixReceipt: active.acceptedPrefixReceipt } : {}),
       };
     }
-    const plan = planStudioDynamicBrushCoverageMarks({
-      dabVariations: studioDynamicBrushDabVariationsFromTransforms(suffixDabs, active.style.transforms),
-      strokeOrigins: active.style.strokeOrigins, dynamics: active.style.dynamics, erasing: active.style.erasing,
-      materialIdentity: active.style.materialIdentity, ...(active.style.paper ? { paper: active.style.paper } : {}),
-      dynamicSeed: active.style.seed, stroke: active.style.color, stampGrid: active.stampGrid, markBudget,
+    const plan = planMarks(active.style, studioDynamicBrushDabVariationsFromTransforms(suffixDabs, active.style.transforms), {
+      stampGrid: active.stampGrid, markBudget,
       r8AlphaMapByteBudget: Math.max(0, STUDIO_DYNAMIC_COVERAGE_R8_ALPHA_MAP_BYTE_BUDGET - active.r8AlphaMapBytes),
     });
     if (!plan.ok || plan.marks.length === 0) return this.failActive("material-plan");
@@ -1880,7 +1894,7 @@ export class StudioLiveDynamicBrushOverlayRenderer {
   }
 
   private appendCanonicalFrom(element: DrawEl, active: ActiveDynamicStroke, total: number): StudioLiveDynamicBrushAppendResult {
-    const previousDabCount = active.nextDabIndex, prevConsumed = active.consumedSourcePoints, prevTotalDistance = active.totalDistance;
+    const prevConsumed = active.consumedSourcePoints, prevTotalDistance = active.totalDistance;
     for (let sourceIndex = prevConsumed; sourceIndex < total; sourceIndex += 1) {
       const next = sourceSampleAt(element, sourceIndex, active.style.dynamics.fallbackPressure);
       if (!next) return this.failActive("invalid-sample");
@@ -1902,11 +1916,8 @@ export class StudioLiveDynamicBrushOverlayRenderer {
       const tailRaw = prevConsumed > 1 && suffixRaw.length > 1 ? suffixRaw.slice(1) : suffixRaw;
       if (tailRaw.length === 0) return { status: "noop", consumedSourcePoints: active.consumedSourcePoints, appendedDabs: 0, appendedMarks: 0 };
       const reindexed = tailRaw.map((dab, offset) => ({ ...dab, index: active.nextDabIndex + offset, distanceFromStrokeStart: prevTotalDistance + (dab.distanceFromStrokeStart ?? 0) }));
-      const marks = planStudioDynamicBrushCoverageMarks({
-        dabVariations: studioDynamicBrushDabVariationsFromTransforms(reindexed, active.style.transforms),
-        strokeOrigins: active.style.strokeOrigins, dynamics: active.style.dynamics, materialIdentity: active.style.materialIdentity,
-        erasing: active.style.erasing, ...(active.style.paper ? { paper: active.style.paper } : {}),
-        dynamicSeed: active.style.seed, stroke: active.style.color, stampGrid: active.stampGrid, markBudget: remainingMarkBudget,
+      const marks = planMarks(active.style, studioDynamicBrushDabVariationsFromTransforms(reindexed, active.style.transforms), {
+        stampGrid: active.stampGrid, markBudget: remainingMarkBudget,
       });
       if (!marks.ok) return this.failActive(marks.reason === "mark-budget" ? "mark-budget" : "material-plan");
       if (marks.marks.length > 0 && !this.drawMarksToActive(marks.marks, active.style.opacity)) return this.failActive("surface-render");
@@ -1916,16 +1927,40 @@ export class StudioLiveDynamicBrushOverlayRenderer {
       active.transitionedFromTap = active.totalDistance > POINT_EPSILON;
       return { status: "appended", consumedSourcePoints: active.consumedSourcePoints, appendedDabs: reindexed.length, appendedMarks: active.markCount };
     }
-    const exact = this.exactPlan(active.style, active.source);
-    if (!exact) return this.failActive("material-plan");
-    const suffixMarks = exact.marks.slice(active.markCount);
-    active.stampGrid = exact.stampGrid;
-    if (suffixMarks.length > 0 && !this.drawMarksToActive(suffixMarks, active.style.opacity)) return this.failActive("surface-render");
-    active.retainedMarks = [...exact.marks];
-    active.markCount = Math.max(active.markCount, exact.marks.length); active.r8AlphaMapBytes = exact.r8AlphaMapBytes;
-    active.nextDabIndex = exact.dabCount; active.lastSpacing = Math.max(0.25, exact.lastSpacing);
-    active.distanceSinceLastDab = 0; active.transitionedFromTap = active.totalDistance > POINT_EPSILON;
-    return { status: "appended", consumedSourcePoints: active.consumedSourcePoints, appendedDabs: Math.max(0, exact.dabCount - previousDabCount), appendedMarks: exact.marks.length };
+    return this.appendFixedStamps(active);
+  }
+
+  /**
+   * 획이 자라도 자리와 모양이 바뀌지 않는 도장만 찍는다. 지금 끝에 놓이는 도장은 다음 점이 오면 사라지므로
+   * 펜을 뗄 때 찍는다. 한 번에 찍을 수 있는 양을 넘으면 나머지는 다음 점에서 잇는다.
+   */
+  private appendFixedStamps(active: ActiveDynamicStroke): StudioLiveDynamicBrushAppendResult {
+    const { style } = active, painted = (active.fixedStamps ??= []);
+    const coverage = resolveStudioDynamicBrushCoverageBudgetContract(style.materialIdentity, style.dynamics);
+    const marksPerStamp = countStudioDynamicBrushMarksPerDab(coverage.settings, active.stampGrid)
+      * coverage.materialMarkMultiplier * style.transforms.length;
+    const room = Math.max(1, Math.floor(STUDIO_DYNAMIC_BRUSH_COMMITTED_MARK_BUDGET / marksPerStamp) - 1);
+    const fresh = active.totalDistance > POINT_EPSILON
+      ? planNormalizedStudioDynamicBrushDabs({ ...wholePathInput(style, active.source), maxDabs: MAX_LEGACY_LIVE_DABS }, growingDynamics(style.dynamics))
+        .filter(({ progress }) => progress < 1).slice(painted.length, painted.length + room)
+      : [];
+    const appended = this.appendDabs(active, fresh);
+    if (appended.status === "appended") painted.push(...fresh);
+    active.nextDabIndex = painted.length;
+    return appended;
+  }
+
+  /** 찍어 둔 도장이 완성된 획의 앞부분 그대로면 나머지만 더한다. 거짓이면 획을 통째로 다시 그려야 한다. */
+  private completeFixedStamps(active: ActiveDynamicStroke): boolean {
+    const painted = active.fixedStamps;
+    if (!painted) return true;
+    const { dabs, stampGrid } = this.wholePathStamps(active.style, active.source);
+    // 도장을 띠로 잇는 브러시는 나눠 그리면 이음매가 겹친다.
+    if (stampGrid !== active.stampGrid || active.retainedMarks?.some(({ ribbon }) => ribbon)
+      || !painted.every((dab, index) => sameStamp(dab, dabs[index]))) return false;
+    active.nextDabIndex = dabs.length;
+    const { status } = this.appendDabs(active, dabs.slice(painted.length));
+    return status === "appended" || status === "noop";
   }
 
   private exactPlan(
@@ -1990,56 +2025,43 @@ export class StudioLiveDynamicBrushOverlayRenderer {
             acceptedDabs!,
             style.transforms,
           );
-      const marks = planStudioDynamicBrushCoverageMarks({
-        dabVariations,
-        strokeOrigins: style.strokeOrigins,
-        dynamics: style.dynamics,
-        materialIdentity: style.materialIdentity,
-        erasing: style.erasing,
-        dynamicSeed: style.seed,
-        stroke: style.color,
-        stampGrid,
-        markBudget: causalMarkBudget(style.dynamics),
-        ...(style.paper ? { paper: style.paper } : {}),
-      });
+      const marks = planMarks(style, dabVariations, { stampGrid, markBudget: causalMarkBudget(style.dynamics) });
       if (!marks.ok) return null;
-      const firstDab = acceptedSegments
-        ? firstSegmentedDab(acceptedSegments)
-        : acceptedDabs?.[0];
       const lastDab = acceptedSegments
         ? lastSegmentedDab(acceptedSegments)
         : acceptedDabs?.at(-1);
       return {
         dabCount: acceptedDabCount,
-        ...(firstDab ? { firstDab } : {}),
         ...(lastDab ? { lastDab } : {}),
-        lastSpacing: Math.max(0.25, lastDab?.spacing ?? 0.25),
         marks: marks.marks,
         stampGrid,
         r8AlphaMapBytes:
           marks.r8TextureAlphaMapReceipt?.alphaMapBytes ?? 0,
-        dabCapped: (
-          "continuationCapped" in causal
-            ? causal.continuationCapped
-            : causal.dabCapped
-        ) || renderBudget.dabCapped,
         ...(renderBudget.acceptedPrefixReceipt
           ? { acceptedPrefixReceipt: renderBudget.acceptedPrefixReceipt }
           : {}),
       };
     }
-    const planInput = {
-      points: source.points,
-      pressures: source.pressures,
-      tangentialPressures: source.tangentialPressures,
-      speeds: source.speeds,
-      tiltXs: source.tiltXs,
-      tiltYs: source.tiltYs,
-      twists: source.twists,
-      baseWidth: style.width,
-      baseOpacity: style.dynamics.opacity.base,
-      seed: style.seed,
+    const { dabs, stampGrid, markBudget } = this.wholePathStamps(style, source);
+    const marks = planMarks(style, studioDynamicBrushDabVariationsFromTransforms(dabs, style.transforms), { stampGrid, markBudget });
+    if (!marks.ok) return null;
+    return {
+      dabCount: dabs.length,
+      ...(dabs.at(-1) ? { lastDab: dabs.at(-1) } : {}),
+      marks: marks.marks,
+      stampGrid,
+      r8AlphaMapBytes: marks.r8TextureAlphaMapReceipt?.alphaMapBytes ?? 0,
     };
+  }
+
+  /** 완성된 획의 도장 자리와 격자. 키트 브러시만 작은 예산을 쓰고, 나머지는 문서에 남는 획과 같다. */
+  private wholePathStamps(style: DetachedDynamicStrokeStyle, source: DynamicStrokeSource): {
+    readonly dabs: readonly StudioDynamicBrushDab[];
+    readonly stampGrid: StudioDynamicBrushRenderStampGrid;
+    readonly markBudget: number;
+  } {
+    const planInput = wholePathInput(style, source);
+    const markBudget = plansFromWholePath(style) ? STUDIO_DYNAMIC_BRUSH_COMMITTED_MARK_BUDGET : STUDIO_DYNAMIC_BRUSH_LIVE_MARK_BUDGET;
     const planWebDabs = (maxDabs: number): StudioDynamicBrushDab[] | null => {
       return planStudioWebDrawingKitOwnedDabs(
         {
@@ -2088,7 +2110,7 @@ export class StudioLiveDynamicBrushOverlayRenderer {
         dabs.some((dab) => dab.index === 0),
       ),
       materialMarkMultiplier: coverageBudget.materialMarkMultiplier,
-      markBudget: STUDIO_DYNAMIC_BRUSH_LIVE_MARK_BUDGET,
+      markBudget,
     });
     if (renderBudget.maxDabsPerVariation < dabs.length) {
       dabs = planWebDabs(renderBudget.maxDabsPerVariation)
@@ -2098,40 +2120,10 @@ export class StudioLiveDynamicBrushOverlayRenderer {
         );
     }
     // Final hard slice if planner still overshoots (defensive; avoids multi-frame freezes).
-    const liveSlice = sliceStudioDynamicDabsForLiveFrame(
-      dabs,
-      renderBudget.maxDabsPerVariation,
-    );
-    dabs = liveSlice.dabs as StudioDynamicBrushDab[];
-    const marks = planStudioDynamicBrushCoverageMarks({
-      dabVariations: studioDynamicBrushDabVariationsFromTransforms(
-        dabs,
-        style.transforms,
-      ),
-      strokeOrigins: style.strokeOrigins,
-      dynamics: style.dynamics,
-      materialIdentity: style.materialIdentity,
-      erasing: style.erasing,
-      ...(style.paper ? { paper: style.paper } : {}),
-      dynamicSeed: style.seed,
-      stroke: style.color,
-      stampGrid: renderBudget.stampGrid,
-      markBudget: STUDIO_DYNAMIC_BRUSH_LIVE_MARK_BUDGET,
-    });
-    if (!marks.ok) return null;
     return {
-      dabCount: dabs.length,
-      ...(dabs[0] ? { firstDab: dabs[0] } : {}),
-      ...(dabs.at(-1) ? { lastDab: dabs.at(-1) } : {}),
-      lastSpacing: Math.max(0.25, dabs.at(-1)?.spacing ?? 0.25),
-      marks: marks.marks,
+      dabs: sliceStudioDynamicDabsForLiveFrame(dabs, renderBudget.maxDabsPerVariation).dabs,
       stampGrid: renderBudget.stampGrid,
-      r8AlphaMapBytes:
-        marks.r8TextureAlphaMapReceipt?.alphaMapBytes ?? 0,
-      dabCapped:
-        renderBudget.dabCapped
-        || liveSlice.sliced
-        || dabs.length >= initialLiveMaxDabs,
+      markBudget,
     };
   }
 
@@ -2311,6 +2303,12 @@ export class StudioLiveDynamicBrushOverlayRenderer {
     }
     const active = this.active;
     if (!active) return;
+    if (plansFromWholePath(active.style)) {
+      active.fixedStamps = []; active.markCount = 0; active.r8AlphaMapBytes = 0; active.retainedMarks = undefined;
+      this.lastFailureReason = null;
+      while (this.appendFixedStamps(active).status === "appended");
+      return;
+    }
     const exact = this.exactPlan(active.style, active.source);
     if (!exact || !this.drawMarksToActive(exact.marks, active.style.opacity)) {
       this.failActive("surface-render");

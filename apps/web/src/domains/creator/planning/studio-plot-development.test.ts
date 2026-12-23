@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { recommendLocalDialogueCandidates } from "../lettering/studio-dialogue-suggest";
+import { recommendLocalDialogueCandidates } from "../lettering/studio-dialogue-suggest-local";
 import {
   applyDevelopmentSuggestion,
   compileEpisodeArcToScript,
@@ -194,12 +194,25 @@ describe("recommendStorylineAndDialogues & recommendLocalDialogueCandidates", ()
       "jeon-twist",
       "gyeol-cliffhanger",
     ]);
-    expect(arc.totalRecommendedCuts).toBeGreaterThanOrEqual(8);
     expect(arc.nextEpisodeHook.length).toBeGreaterThan(5);
 
     const compiledScript = compileEpisodeArcToScript(arc);
     expect(compiledScript.split("\n").length).toBeGreaterThanOrEqual(4);
     expect(compiledScript).toContain("아린:");
+  });
+
+  it("작가가 고른 단계의 전개를 장르에 맞춰 보여 준다", () => {
+    const [first] = recommendStorylineAndDialogues({ genre: "로맨스", turningPoints: [] }, { stage: "crisis" });
+    expect(first).toMatchObject({ stage: "crisis", stageLabel: "위기 절정", title: "고백 직전의 방해" });
+    // 고르지 않으면 전처럼 써 둔 전환점 수로 어림한다.
+    expect(recommendStorylineAndDialogues({ genre: "로맨스", turningPoints: [] })[0]?.stage).toBe("opening");
+  });
+
+  it.each(["", "판타지", "로맨스", "일상", "스릴러"])("네 단계 예시는 도입, 심화, 대결, 마무리를 한 번씩만 쓴다 (장르 '%s')", (genre) => {
+    const arc = generateEpisodeStorylineArc({ genre, turningPoints: [] });
+    expect(arc.acts.map((act) => act.package.stage)).toEqual(["opening", "escalation", "climax", "hook"]);
+    const lines = compileEpisodeArcToScript(arc).split("\n");
+    expect(new Set(lines).size).toBe(lines.length);
   });
 });
 

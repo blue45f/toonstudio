@@ -60,11 +60,14 @@ import {
   Zap,
 } from "lucide-react";
 
+import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
+
 import { orderStudioFilterMenuItems } from "./filter/studio-filter-menu-groups";
 import {
   STUDIO_FILTER_PACK_KINDS,
   STUDIO_FILTER_PACK_LABELS,
 } from "./filter/studio-filter-pack-registry";
+import { studioMainMenuReason } from "./workspace/main-menu-unavailable";
 
 import type { StudioFilterPackKind } from "./filter/studio-filter-pack-registry";
 import type { StudioMainMenuItemContext } from "./studio-main-menu-contract";
@@ -213,13 +216,13 @@ export function buildStudioFilterMenuItems({
       id,
       commandId,
       searchActivation: "execute" as const,
-      ...(index === 0 ? { sectionLabel: "레이어 보정" } : {}),
+      ...(index === 0 ? { sectionLabel: translateBilingualPair("studio.filterGroup", "레이어 보정", "Layer adjustments") } : {}),
       label,
       icon,
       disabled: !state.imageLayerSelected,
       unavailableReason: state.imageLayerSelected
         ? undefined
-        : "보정할 이미지 레이어를 먼저 선택하세요.",
+        : studioMainMenuReason("보정할 이미지 레이어를 먼저 선택하세요.", "Select an image layer to adjust first."),
       onSelect: () => {
         ui.openImageAdjustments();
       },

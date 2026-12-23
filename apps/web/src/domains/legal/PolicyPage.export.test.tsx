@@ -11,6 +11,21 @@ afterEach(() => {
   window.history.replaceState(null, "", "/terms");
 });
 
+describe("조항 주소", () => {
+  const openClauses = () => Array.from(document.querySelectorAll("details.policy-clause[open]"), (clause) => clause.closest("section")?.id);
+
+  it.each([["이용약관", TermsPage], ["개인정보처리방침", PrivacyPage]])("%s: 주소가 가리키는 조항을 펼치고, 닫은 뒤 같은 링크를 다시 눌러도 펼친다", (_name, Page) => {
+    window.history.replaceState(null, "", "#policy-section-4");
+    render(<Page />);
+    expect(openClauses()).toEqual(["policy-section-4"]);
+
+    // 브라우저는 이미 가 있는 주소의 링크를 다시 누르면 popstate만 보낸다. jsdom은 보내지 않아 직접 보낸다.
+    document.querySelector("details.policy-clause[open]")!.removeAttribute("open");
+    window.dispatchEvent(new PopStateEvent("popstate"));
+    expect(openClauses()).toEqual(["policy-section-4"]);
+  });
+});
+
 describe("PolicyPage CSV & routerless URL filter", () => {
   it("parses ?q= and builds formula-safe UTF-8 BOM clauses CSV", () => {
     expect(parsePolicyQuery("?q=제1조")).toBe("제1조");

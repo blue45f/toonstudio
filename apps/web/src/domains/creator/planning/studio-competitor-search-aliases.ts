@@ -11,7 +11,7 @@ import type { TerminologyAlias } from "@toonstudio/studio-command-registry";
 export const EXTRA_COMPETITOR_ALIASES_BY_ENTRY_ID: Readonly<
   Record<string, readonly TerminologyAlias[]>
 > = Object.freeze({
-  "transform.pixel-selection": [
+  "inspector.image-transform": [
     { vendor: "csp", term: "퍼펫 워프", locale: "ko" },
     { vendor: "csp", term: "Puppet Warp", locale: "en" },
     { vendor: "photoshop", term: "Puppet Warp", locale: "en" },
@@ -29,6 +29,11 @@ export const EXTRA_COMPETITOR_ALIASES_BY_ENTRY_ID: Readonly<
     { vendor: "sketchup", term: "그림자 시간", locale: "ko" },
     { vendor: "sketchup", term: "Shadow Settings", locale: "en" },
     { vendor: "sketchup", term: "Shadows", locale: "en" },
+    { vendor: "sketchup", term: "SKP 가져오기", locale: "ko" },
+    { vendor: "sketchup", term: "Import SKP", locale: "en" },
+    { vendor: "sketchup", term: "씬 카메라", locale: "ko" },
+    { vendor: "sketchup", term: "Scenes", locale: "en" },
+    { vendor: "sketchup", term: "Scene Camera", locale: "en" },
   ],
   "vector.erase-to-intersection": [
     { vendor: "csp", term: "벡터 지우개", locale: "ko" },
@@ -58,9 +63,6 @@ export const EXTRA_COMPETITOR_ALIASES_BY_ENTRY_ID: Readonly<
     { vendor: "photoshop", term: "Actions", locale: "en" },
   ],
   "file.export": [
-    { vendor: "csp", term: "타임랩스", locale: "ko" },
-    { vendor: "csp", term: "Timelapse", locale: "en" },
-    { vendor: "csp", term: "Time-lapse", locale: "en" },
     { vendor: "photoshop", term: "PSD 내보내기", locale: "ko" },
     { vendor: "photoshop", term: "Export PSD", locale: "en" },
   ],
@@ -71,16 +73,15 @@ export const EXTRA_COMPETITOR_ALIASES_BY_ENTRY_ID: Readonly<
     { vendor: "photoshop", term: "Create Clipping Mask", locale: "en" },
     { vendor: "procreate", term: "Clipping Mask", locale: "en" },
   ],
-  "layer.mask": [
+  "panel.layer-list": [
     { vendor: "procreate", term: "알파 잠금", locale: "ko" },
     { vendor: "procreate", term: "Alpha Lock", locale: "en" },
     { vendor: "csp", term: "투명 픽셀 잠금", locale: "ko" },
     { vendor: "photoshop", term: "Lock Transparent Pixels", locale: "en" },
   ],
-  "panel.layer-list": [
-    { vendor: "procreate", term: "알파 잠금", locale: "ko" },
-    { vendor: "procreate", term: "Alpha Lock", locale: "en" },
-    { vendor: "csp", term: "투명 픽셀 잠금", locale: "ko" },
+  "tool.pen": [
+    { vendor: "csp", term: "G펜", locale: "ko" },
+    { vendor: "csp", term: "G-Pen", locale: "en" },
   ],
   "tool.fill": [
     { vendor: "csp", term: "참조 레이어", locale: "ko" },
@@ -116,15 +117,6 @@ export const EXTRA_COMPETITOR_ALIASES_BY_ENTRY_ID: Readonly<
     { vendor: "csp", term: "좌우 반전", locale: "ko" },
     { vendor: "procreate", term: "Flip Horizontal", locale: "en" },
   ],
-  "view.save-current-view": [
-    { vendor: "sketchup", term: "씬 카메라", locale: "ko" },
-    { vendor: "sketchup", term: "Scenes", locale: "en" },
-    { vendor: "sketchup", term: "Scene Camera", locale: "en" },
-  ],
-  "file.import-interchange": [
-    { vendor: "sketchup", term: "SKP 가져오기", locale: "ko" },
-    { vendor: "sketchup", term: "Import SKP", locale: "en" },
-  ],
   "window.quick-access-palette": [
     { vendor: "procreate", term: "퀵메뉴", locale: "ko" },
     { vendor: "procreate", term: "QuickMenu", locale: "en" },
@@ -145,16 +137,6 @@ export const EXTRA_COMPETITOR_ALIASES_BY_ENTRY_ID: Readonly<
     { vendor: "procreate", term: "손떨림 보정", locale: "ko" },
     { vendor: "csp", term: "손떨림 보정", locale: "ko" },
     { vendor: "csp", term: "Stabilization", locale: "en" },
-  ],
-  "brush.correct-current-stroke": [
-    { vendor: "procreate", term: "스트림라인", locale: "ko" },
-    { vendor: "procreate", term: "StreamLine", locale: "en" },
-    { vendor: "procreate", term: "손떨림 보정", locale: "ko" },
-    { vendor: "csp", term: "Stabilization", locale: "en" },
-  ],
-  "property.layer-mask": [
-    { vendor: "procreate", term: "알파 잠금", locale: "ko" },
-    { vendor: "procreate", term: "Alpha Lock", locale: "en" },
   ],
 });
 
