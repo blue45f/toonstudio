@@ -1,12 +1,19 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { openStudioInspectorRouteSurface } from "../inspector/studio-inspector-route-open";
+import { defaultStudioAppSettings } from "../studio-app-settings";
 import { resetStudioInspectorFocusForTest, studioInspectorFocusSnapshot } from "../studio-inspector-focus";
+import { DEFAULT_STUDIO_INSPECTOR_LAYOUT, navigateStudioInspector, type StudioInspectorPrimarySection } from "../studio-inspector-layout";
+import { createStudioWorkspaceDefaultState } from "../studio-workspaces";
+import { createStudioSaveSyncSignalStore } from "../workspace/save-sync-signals";
 
 import { StudioCuttoonEditorWorkspace } from "./StudioCuttoonEditorWorkspace";
-import { DrawingClarityContext, type DrawingClarityState, type StudioDrawingClarityPanel } from "./StudioDrawingClarityContext";
+import { StudioDrawingClarityProvider } from "./StudioDrawingClarity";
+import { StudioDrawingClarityBar } from "./StudioDrawingClarityBar";
+import { DrawingClarityContext, useStudioDrawingClarity, type DrawingClarityState, type StudioDrawingClarityPanel } from "./StudioDrawingClarityContext";
 
 import type { StudioMobileEditingDockHandlers, StudioMobileSheet } from "../StudioMobileEditingDock";
 import type { StudioCuttoonEditorViewSession } from "./StudioCuttoonEditorViewSession";
@@ -21,14 +28,16 @@ vi.mock("../project/page-modal-lazy-boundaries", () => ({
 vi.mock("./StudioCuttoonEditorInspectorColumn", () => ({
   StudioCuttoonEditorInspectorColumn: (props: {
     isMobile: boolean; inspectorAsSheet?: boolean; visibleRightPanelOpen: boolean; setRightPanelOpenWithOverride: (next: boolean) => void;
+    inspectorLayout?: { primary: string };
   }) => (
-    <div data-testid="inspector" data-as-sheet={String(props.inspectorAsSheet ?? props.isMobile)}
+    <div data-testid="inspector" data-as-sheet={String(props.inspectorAsSheet ?? props.isMobile)} data-tab={props.inspectorLayout?.primary}
       data-narrow={String(props.isMobile)} data-open={String(props.visibleRightPanelOpen)}>
       <button type="button" onClick={() => props.setRightPanelOpenWithOverride(true)}>패널 안 기능 찾기 결과</button>
     </div>
   ),
 }));
-vi.mock("./StudioDrawingClarityBar", () => ({
+vi.mock("./StudioDrawingClarityBar", async (importOriginal) => ({
+  ...await importOriginal<typeof import("./StudioDrawingClarityBar")>(),
   StudioDrawingClarityPaneHeading: () => null,
   StudioDrawingClarityRail: () => null,
 }));
@@ -188,5 +197,84 @@ describe("작업면이 페이지·속성 칸을 그리는 방식", () => {
     press(`시트 요청 ${sheet}`);
     expect(openSheet()).toBe(sheet);
     expect(openInspectorRoute).not.toHaveBeenCalled();
+  });
+});
+
+// 작업면이 스스로 그리는 도구 줄은 위에서 비웠다. 레이어 단추 시험만 실제 도구 줄을 쓴다.
+const { StudioDrawingClarityRail } = await vi.importActual<typeof import("./StudioDrawingClarityBar")>("./StudioDrawingClarityBar");
+
+/** 머리 줄·도구 줄·패널 상태·속성 경로를 모두 실제 것으로 이은 편집기. 레이어 단추는 간단히에서 머리 줄, 전체에서 도구 줄에 있다. */
+function EditorWithButtons({ narrow, density = "simple" }: { narrow: boolean; density?: "simple" | "full" }) {
+  const root = useRef<HTMLDivElement>(null);
+  const [mobileSheet, setMobileSheet] = useState<StudioMobileSheet>(null);
+  const [inspectorLayout, setInspectorLayout] = useState(DEFAULT_STUDIO_INSPECTOR_LAYOUT);
+  const [workspaceState] = useState(() => createStudioWorkspaceDefaultState(null));
+  const [saveSyncStore] = useState(createStudioSaveSyncSignalStore);
+  const openRoute: StudioMobileEditingDockHandlers["openInspectorRoute"] = (route, mobileSheetTarget = narrow ? "props" : null) => openStudioInspectorRouteSurface({
+    editor: root.current, route, mobileSheetTarget, scheduleMobileSheet: setMobileSheet,
+    selectRoute: (next) => setInspectorLayout((now) => navigateStudioInspector(now, next)),
+    setRightPanelOpen: () => {}, setSelectionReturnFocus: () => {},
+  });
+  const session = {
+    currentWorkspaceOwnerScope: "guest", workspaceState, workMode: "all", uiDensityMode: density, appSettings: defaultStudioAppSettings(),
+    location: { pathname: "/studio/canvas", search: "", hash: "", state: null, key: "panes" }, title: "첫 원고", activePageIndex: 0,
+    studioMenubarActivePageLabel: "1페이지", studioMainMenuGroups: [], saveSyncStore, studioMenubarContentHandlers: {},
+    isMobile: narrow, mobileSheet, setMobileSheet, modalMobileSheet: null, studioRootRef: root, inspectorLayout,
+    studioOptionsBarsDrawModel: { libraryDockOpen: false }, studioMobileEditingDockHandlers: { openInspectorRoute: openRoute },
+  } as unknown as StudioCuttoonEditorViewSession;
+  return (
+    <StudioDrawingClarityProvider session={session}>
+      <div ref={root} data-studio-drawing-clarity="true">
+        <StudioDrawingClarityBar session={session} />
+        <StudioDrawingClarityRail session={session} />
+        <StudioCuttoonEditorWorkspace {...session} />
+        <OtherWaysIn onOpenTab={(primary) => openRoute({ primary })} />
+        <output>{mobileSheet ?? "시트 없음"}</output>
+      </div>
+    </StudioDrawingClarityProvider>
+  );
+}
+
+/** 레이어 단추 말고 다른 곳에서 칸을 여는 길. */
+function OtherWaysIn({ onOpenTab }: { onOpenTab: (primary: StudioInspectorPrimarySection) => void }) {
+  const clarity = useStudioDrawingClarity();
+  return <>
+    <button type="button" onClick={(event) => clarity?.reveal("pages", event.currentTarget)}>페이지 칸 열기</button>
+    <button type="button" onClick={() => onOpenTab("properties")}>속성 탭 열기</button>
+  </>;
+}
+
+describe("레이어 단추", () => {
+  const layers = () => screen.getByRole("button", { name: "레이어" });
+
+  it.each([
+    [768, 1024, "simple"], [1280, 800, "simple"], [768, 1024, "full"], [1280, 800, "full"],
+  ] as const)("%i×%i(%s)에서 다시 누르면 칸을 닫고 초점은 단추에 남는다", async (width, height, density) => {
+    setScreen(width, height);
+    render(<EditorWithButtons narrow={width < 1024} density={density} />);
+    await pages();
+    press("레이어");
+    expect((await inspector()).dataset.open).toBe("true");
+    expect(layers().getAttribute("aria-expanded")).toBe("true");
+    press("레이어");
+    expect((await inspector()).dataset.open).toBe("false");
+    expect(layers().getAttribute("aria-expanded")).toBe("false");
+    expect(document.activeElement).toBe(layers());
+    // 시트 요청이 남으면 보이지 않는 대화상자가 캔버스를 잠근다.
+    expect(openSheet()).toBe("시트 없음");
+    press("레이어");
+    expect((await inspector()).dataset.open).toBe("true");
+  });
+
+  it.each(["페이지 칸 열기", "속성 탭 열기"])("'%s' 뒤에는 닫지 않고 레이어 목록으로 바꾼다", async (other) => {
+    setScreen(768, 1024);
+    render(<EditorWithButtons narrow />);
+    await pages();
+    press(other);
+    expect(layers().getAttribute("aria-expanded")).toBe("false");
+    press("레이어");
+    expect((await inspector()).dataset).toMatchObject({ open: "true", tab: "layers" });
+    expect((await pages()).dataset.open).toBe("false");
+    expect(layers().getAttribute("aria-expanded")).toBe("true");
   });
 });

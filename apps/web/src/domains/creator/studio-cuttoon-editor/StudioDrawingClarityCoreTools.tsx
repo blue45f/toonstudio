@@ -115,8 +115,10 @@ function useOptimisticHeldTool(hostTool: RailHeldTool | null) {
  * `compact`(간단히·집중)는 6칸: 선택·펜·지우개·채우기·컷·말풍선(한 칸에서 펴짐)·색. 레이어는 행1,
  * 모든 도구는 `메뉴` 서랍 맨 위 줄, 3D 배경·핀 댓글은 메뉴와 검색에서 같은 명령으로 닿는다.
  */
-export function StudioDrawingClarityCoreTools({ session: s, onOpenLayers, v4Actions, pinnedHostRef, compact = false }: {
+export function StudioDrawingClarityCoreTools({ session: s, layersShown = s.clarityPanel === "layers", onOpenLayers, v4Actions, pinnedHostRef, compact = false }: {
   readonly session: StudioDrawingClarityCoreSession;
+  /** 레이어 목록이 보이는지. 같은 칸의 속성 탭을 볼 때는 아니다. */
+  readonly layersShown?: boolean;
   readonly onOpenLayers?: (trigger: HTMLElement) => void;
   readonly v4Actions?: StudioDrawingClarityV4RailActions;
   readonly pinnedHostRef?: (host: HTMLDivElement | null) => void;
@@ -233,7 +235,7 @@ export function StudioDrawingClarityCoreTools({ session: s, onOpenLayers, v4Acti
           data-studio-rail-tool-id="layers"
           data-studio-rail-core-group="true"
           className="studio-drawing-clarity-button"
-          aria-expanded={s.clarityPanel === "layers"}
+          aria-expanded={layersShown}
           {...tip(bt("레이어", "Layers"))}
           onClick={(event) => onOpenLayers(event.currentTarget)}
         >
