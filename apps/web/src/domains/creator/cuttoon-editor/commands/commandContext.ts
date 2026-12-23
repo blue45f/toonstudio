@@ -1,6 +1,6 @@
 import type { PageState } from "../../project/page-state";
 import type { El } from "../../studio-element-model";
-import type { TemplateSpec } from "../../studio-assets";
+import type { TemplateSpec } from "../../assets/studio-page-templates";
 import type { StudioWebtoonTheme } from "../../cuttoon-edit/studio-host-element-layout-helpers";
 import type { StudioMenu, Tool, DrawMode } from "../../workspace/editor-tool-model";
 import type { StudioInspectorRoute } from "../../studio-inspector-layout";

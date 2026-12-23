@@ -48,8 +48,8 @@ describe("common task frame", () => {
   });
 
   it.each([
-    ["ko", "검색", "홈", "더보기"],
-    ["en", "Search", "home", "More"],
+    ["ko", "검색", "홈", "작업 화면 도구"],
+    ["en", "Search", "home", "Workspace tools"],
   ])("%s 머리는 한 줄: 브랜드·BETA, 아이콘 검색(⌘K는 이름 풍선), ⋯", (locale, searchName, destination, moreName) => {
     useI18n.getState().setLang(locale);
     render(<MemoryRouter initialEntries={["/studio/assets"]}><WorkspaceTaskFrame route={workspaceTaskRoute("/studio/assets")}><input aria-label="kept draft" /></WorkspaceTaskFrame></MemoryRouter>);
@@ -60,19 +60,33 @@ describe("common task frame", () => {
     expect(search.textContent).toBe("");
     expect(search.getAttribute("data-tooltip")).toBe(`${searchName} · ⌘K`);
     expect(screen.getByRole("button", { name: moreName })).toBeTruthy();
-    expect(document.querySelector("[data-site-beta-trigger]")?.textContent).toBe("BETA");
+    const beta = document.querySelector("[data-site-brand-beta]");
+    expect(beta?.textContent).toBe("BETA");
+    expect(beta?.closest("a, button")).toBeNull();
   });
 
   it.each([
     ["/settings", false],
     ["/studio/assets", true],
-  ])("폰의 %s 더보기에는 음악을 열 수 있을 때만 배경 음악이 있다", async (path, shown) => {
-    vi.stubGlobal("matchMedia", (query: string) => ({ matches: query.includes("max-width"), media: query, addEventListener: () => undefined, removeEventListener: () => undefined }));
+  ])("넓은 화면 %s의 ⋯에는 음악을 열 수 있을 때만 배경 음악이 있다", async (path, shown) => {
     render(<MemoryRouter initialEntries={[path]}><WorkspaceTaskFrame route={workspaceTaskRoute("/studio/assets")}><div /></WorkspaceTaskFrame></MemoryRouter>);
-    const more = screen.getByRole("button", { name: "더보기" });
+    const more = screen.getByRole("button", { name: "작업 화면 도구" });
     fireEvent.click(more);
-    await waitFor(() => expect(screen.getAllByText("검색").length).toBeGreaterThan(0));
-    expect(screen.queryAllByText("배경 음악").length > 0).toBe(shown);
+    expect(await screen.findByRole("menuitem", { name: "소재 검색" })).toBeTruthy();
+    expect(screen.getByRole("menuitem", { name: "베타 안내" })).toBeTruthy();
+    expect(screen.queryAllByRole("menuitem", { name: "배경 음악" }).length > 0).toBe(shown);
+    expect(document.getElementById("workspace-audio-dock")?.dataset.idle).toBe("hidden");
+  });
+
+  it.each([
+    ["/studio/assets", undefined, false],
+    ["/studio/assets", "focus", true],
+    ["/studio/new", undefined, true],
+  ] as const)("폰의 %s(보기 %s)는 아래 탭이 없을 때만 머리에 ⋯를 둔다", (path, campusMode, shown) => {
+    vi.stubGlobal("matchMedia", (query: string) => ({ matches: query.includes("max-width"), media: query, addEventListener: () => undefined, removeEventListener: () => undefined }));
+    const { container } = render(<MemoryRouter initialEntries={[path]}><WorkspaceTaskFrame route={workspaceTaskRoute(path)} campusMode={campusMode}><div /></WorkspaceTaskFrame></MemoryRouter>);
+    expect(container.querySelectorAll(".workspace-more-trigger")).toHaveLength(shown ? 1 : 0);
+    expect(document.querySelector("[data-site-brand-beta]")).toBeNull();
   });
 
   it("does not remount or lose the router child when chrome changes", () => {

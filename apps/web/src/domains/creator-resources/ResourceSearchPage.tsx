@@ -11,6 +11,7 @@ import { downloadText, useCreatorWorkspace } from "./workspace";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
+import { SearchExamples } from "@/shared/components/SearchExamples";
 import { TypographicCover } from "@/shared/components/typographic-cover";
 
 import type { CreatorResource, ResourceSearchResult } from "@/shared/lib/creator-resources";
@@ -160,7 +161,7 @@ export { ResourcePreSearchFallback };
 
 /**
  * 검색 전 구성 (공통) — 큐레이션을 쓸 수 있으면 대표 아트 타일 + 다음 행동을,
- * 쓸 수 없으면 일러스트 + 안내 + 추천 키워드(다음 행동)로 정직하게 구성한다.
+ * 쓸 수 없으면 비워 둔다. 추천 검색어는 빈 검색 칸에 초점이 올 때 칸 아래에서 고른다.
  */
 function PreSearchGuide({ provider, onRunSearch }: { provider: ResourceSearchProvider; onRunSearch: (q: string) => void }) {
   const config = RESOURCE_SEARCH_CONFIG[provider];
@@ -184,14 +185,13 @@ function PreSearchGuide({ provider, onRunSearch }: { provider: ResourceSearchPro
   if (featured && curation.phase === "ready") {
     return (
       <section aria-label="검색 전 대표 자료" className="space-y-4 text-left">
-        <ResourceExampleQueries provider={provider} onRunSearch={onRunSearch} />
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
           {curation.items.map((item) => <CurationTile key={item.id} item={item} provider={provider} query={featured.query} onRunSearch={onRunSearch} />)}
         </div>
       </section>
     );
   }
-  return <ResourcePreSearchFallback provider={provider} onRunSearch={onRunSearch} apiNote={!featured} />;
+  return <ResourcePreSearchFallback apiNote={!featured} />;
 }
 /** 결과 카드 장식 — 종류 배지·타일 비율처럼 제공처 표면 전용 표현을 카드에 넘기는 통로. */
 export interface ResourceCardDecoration {
@@ -217,7 +217,6 @@ function WikimediaPreSearch({ isSaved, onToggleItem, saveDisabled, onRunSearch }
   if (state.phase === "ready") {
     return (
       <section aria-label="기본 주제 조회 추이" className="space-y-3 py-2 text-left">
-        <ResourceExampleQueries provider="wikimedia" onRunSearch={onRunSearch} />
         <PageExtra><p className="m-0 text-sm leading-6 text-fg-2">
           기본 주제 <strong className="text-fg">‘{topic}’</strong>의 최근 30일 조회 추이예요. 다른 백과 문서는 검색하면 그 문서의 추이로 바뀌어요.
         </p></PageExtra>
@@ -346,7 +345,7 @@ export function ResourceSearchPage({ provider, preSearchGuide, cardDecoration, h
     next.set("page", String(nextPage));
     navigate({ pathname: location.pathname, search: `?${next.toString()}`, hash: location.hash }, { state: location.state });
   };
-  const searchFor = (q: string) => { setSavedOnly(false); changeSearchPage(q, 1); };
+  const searchFor = (q: string) => { setSavedOnly(false); setDraft(q); changeSearchPage(q, 1); };
   const more: readonly MoreItem[] = [
     { id: "board", label: bt("전체 저장 보드", "Saved board"), icon: FolderOpen, to: "/research#saved-board" },
     {
@@ -366,12 +365,14 @@ export function ResourceSearchPage({ provider, preSearchGuide, cardDecoration, h
     <form role="search" onSubmit={(event) => { event.preventDefault(); searchFor(draft.trim()); }}>
       <label htmlFor={queryId} className="sr-only">{RESOURCE_LABELS[provider]} 검색</label>
       <div className="resource-search-submit">
+        <SearchExamples filled={draft.trim().length > 0} submitLabel={bt("찾기", "Find")}
+          examples={config.examples.map((value) => ({ label: value, onPick: () => searchFor(value) }))}>
         <input id={queryId} className={RESOURCE_INPUT} type="search" required minLength={2} maxLength={80} value={draft} placeholder={config.hint} onChange={(event) => setDraft(event.target.value)} onKeyDown={(event) => { if (event.nativeEvent.isComposing && event.key === "Enter") event.preventDefault(); }} />
-        <button className={RESOURCE_BUTTON} type="submit">{bt("찾기", "Find")}</button>
-        <button type="button" className={`${RESOURCE_BUTTON} resource-saved-toggle`} aria-pressed={savedOnly} onClick={() => setSavedOnly((value) => !value)}
+        </SearchExamples>
+        {savedItems.length > 0 || savedOnly ? <button type="button" className={`${RESOURCE_BUTTON} resource-saved-toggle`} aria-pressed={savedOnly} onClick={() => setSavedOnly((value) => !value)}
           aria-label={bt(`저장한 자료 ${savedItems.length}`, `Saved items ${savedItems.length}`)}>
           <Bookmark size={18} aria-hidden="true" fill={savedOnly ? "currentColor" : "none"} />{savedItems.length > 0 ? <span className="tabular-nums">{savedItems.length}</span> : null}
-        </button>
+        </button> : null}
       </div>
     </form>
     {translationEnabled && query && <TranslatedQueryNotice state={translated} />}

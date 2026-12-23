@@ -7,7 +7,8 @@ import {
 } from "../../fill/advanced-fill-settings";
 import type { StudioAdvancedFillTapGesture } from "../../studio-advanced-fill-tap";
 import type { ColorDropGestureView, ColorDropSession } from "../../studio-colordrop-gesture";
-import { COLOR_RANGE_FUZZINESS_DEFAULT, type ColorRangeSample } from "../../studio-color-range";
+import type { ColorRangeSample } from "../../studio-color-range";
+import { COLOR_RANGE_FUZZINESS_DEFAULT } from "../../selection/studio-color-range-limits";
 import type { StudioEditorMutationTicket } from "../../workspace/editor-scope";
 import { acquireProductStudioUiPreferencesRepository } from "../../studio-legacy-editor-runtime-helpers";
 import type { StudioLiquifyMode } from "../../filter/liquify-contract";
@@ -20,14 +21,14 @@ import {
   type PixelSelection, SELECTION_BRUSH_RADIUS_DEFAULT, type SelPoint, type SelectionFrame,
   type SelectionOperationMode, type SelectionToolKind
 } from "../../studio-selection-tools";
-import { SMUDGE_RADIUS_DEFAULT, SMUDGE_STRENGTH_DEFAULT } from "../../workspace/smudge";
+import { SMUDGE_RADIUS_DEFAULT, SMUDGE_STRENGTH_DEFAULT } from "../../workspace/smudge-path";
 import { useStudioGapRepairPen } from "../../selection/use-studio-gap-repair-pen";
 import type { StudioAdvancedFillVirtualTarget } from "../../drawing/vector-fill-reference";
 import type { StudioAdvancedFillPreview } from "../../fill/advanced-fill-preview";
 import type { El, ImageEl } from "../../studio-element-model";
 import { useStudioLiquifySessionStore } from "../../cuttoon-edit/studio-host-liquify-session-store";
 import type { StudioLivingInkExecutionConfig } from "../../studio-living-ink-execution-protocol";
-import type { StudioLivingInkSelectionMask } from "../../studio-living-ink-field";
+import type { StudioLivingInkSelectionMask } from "../../brush/studio-living-ink-stroke-operation";
 import type Konva from "konva";
 import type {
   StudioLiquifyPreviewSource

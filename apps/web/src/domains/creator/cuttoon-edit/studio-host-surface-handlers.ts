@@ -21,10 +21,7 @@ import {
   enableStudioPixelArtMode,
   type StudioPixelArtModeState,
 } from "../workspace/pixel-art-mode";
-import {
-  DEFAULT_STUDIO_SILK_GENERATIVE_SPEC,
-  type StudioSilkGenerativeSpec,
-} from "../workspace/silk-generative";
+import { DEFAULT_STUDIO_SILK_GENERATIVE_SPEC, type StudioSilkGenerativeSpec } from "../workspace/silk-generative-spec";
 import {
   normalizeStudioCommandBarPreferences,
   setStudioCommandBarVisible,

@@ -661,6 +661,9 @@ body:has([data-studio-beta-notice-host="true"]) > [data-beta-open-prompt="engage
   color: var(--color-selection-fg);
   text-shadow: none;
 }
+/* 지우기(×)를 따로 둔 검색창에서는 브라우저가 그리는 ×를 숨긴다. 둘이 나란히 겹쳐 보인다. */
+input[type="search"]:has(~ * .lucide-x)::-webkit-search-cancel-button,
+label:has(+ button .lucide-x) input[type="search"]::-webkit-search-cancel-button { display: none; }
 :root[data-design-theme] :where(
   input:not([type]),
   input[type="text"], input[type="search"], input[type="email"],
@@ -724,6 +727,18 @@ body:has([data-studio-beta-notice-host="true"]) > [data-beta-open-prompt="engage
 ):focus-visible {
   outline: var(--site-focus-ring-width) solid var(--color-focus-ring);
   outline-offset: 3px;
+}
+/* 아이콘·입력·지우기를 한 칸에 담은 검색창은 칸 전체가 초점 테두리를 받는다. 안쪽에 한 겹 더 그리지 않는다. */
+:root[data-design-theme] :is(
+  [class*="focus-within:"], .legal-scene__search, .support-center__search, .explore-page-local-search,
+  .fb-search, .help-search, .market-home-search__form, .studio-vspace-character-picker__search
+) {
+  &:has(> input[type="search"]:focus-visible) {
+    outline: var(--site-focus-ring-width) solid var(--color-focus-ring);
+    outline-offset: 2px;
+  }
+  & > input[type="search"] { background: transparent !important; }
+  & > input[type="search"]:focus-visible { outline: none; }
 }
 :root[data-design-theme] :where(
   dialog, [role="dialog"], [role="menu"], [role="listbox"], [role="tooltip"]

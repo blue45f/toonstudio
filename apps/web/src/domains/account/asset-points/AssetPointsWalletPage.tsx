@@ -2,6 +2,7 @@
  * 에셋 포인트 지갑 — account 하위의 잔액·내역·적립 안내 화면.
  */
 
+import { QueryInput } from "@/shared/components/QueryInput";
 import {
   ArrowRight,
   CalendarClock,
@@ -480,7 +481,7 @@ export function AssetPointsWalletPage() {
                 </div>
                 <label className="relative block">
                   <Search className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-fg-3" aria-hidden />
-                  <input
+                  <QueryInput
                     type="search"
                     data-testid="wallet-history-search"
                     value={historyQuery}

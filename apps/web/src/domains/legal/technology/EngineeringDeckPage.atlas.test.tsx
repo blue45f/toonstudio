@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render, screen, within } from "@testing-librar
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { openPicker } from "./engineering-picker-test-helpers";
 import { openMoreItem } from "./engineering-page-test-helpers";
 import { EngineeringDeckPage } from "./EngineeringDeckPage";
 import type { EngineeringAtlasEntry } from "./engineering-atlas-types";
@@ -208,14 +209,11 @@ describe("도감 부록 트랙", () => {
 
   it("트랙 버튼은 네 개이고 부록은 시간이 아니라 장수만 보여준다", () => {
     renderDeck();
-    const group = screen.getByRole("group", { name: /발표 트랙|Presentation track/u });
-    const buttons = within(group).getAllByRole("button");
-    expect(buttons).toHaveLength(4);
-    const atlas = within(group).getByRole("button", { name: /기술 도감 부록|Tech atlas appendix/u });
-    expect(atlas.getAttribute("aria-pressed")).toBe("true");
+    expect(openPicker(/발표 트랙|Presentation track/u)).toHaveLength(4);
+    const atlas = screen.getByRole("menuitemcheckbox", { name: /기술 도감 부록|Tech atlas appendix/u });
+    expect(atlas.getAttribute("aria-checked")).toBe("true");
     expect(atlas.textContent).toContain("부록");
     expect(atlas.textContent).toMatch(/\D6$/u);
-    expect(atlas.getAttribute("title")).toBe("부록");
     expect(atlas.textContent).not.toMatch(/분/u);
   });
 });
@@ -410,9 +408,9 @@ describe("도감이 비어 있을 때", () => {
   it("부록 트랙은 빈 상태 안내를 보여주고 발표 시작 같은 조작은 막는다", () => {
     renderDeck();
     expect(screen.getByText("도감 카드가 아직 없습니다")).toBeTruthy();
-    const group = screen.getByRole("group", { name: /발표 트랙|Presentation track/u });
-    expect(within(group).getAllByRole("button")).toHaveLength(4);
-    expect(within(group).getByRole("button", { name: /기술 도감 부록/u }).textContent).toMatch(/\D0$/u);
+    expect(openPicker(/발표 트랙|Presentation track/u)).toHaveLength(4);
+    expect(screen.getByRole("menuitemcheckbox", { name: /기술 도감 부록/u }).textContent).toMatch(/\D0$/u);
+    fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
     expect(document.querySelector("[data-deck-slide]")).toBeNull();
     expect(screen.getByRole("button", { name: /발표 시작|Start presenting/u }).hasAttribute("disabled")).toBe(true);
     for (const name of [/발표자 창 열기|Open presenter window/u, /슬라이드 링크|Slide link/u, /인쇄·PDF|Print/u, /오프라인 발표본|Offline deck/u]) {

@@ -32,7 +32,7 @@ import {
   useState,
 } from "react";
 
-import { StudioEdgeRailButton } from "../workspace/chrome-ui";
+import { StudioEdgeRailButton } from "../workspace/chrome-tool-rail";
 import { confirmStudioDestructiveAction } from "../workspace/destructive-action-preview";
 import { studioDeletePagesBulkRequest } from "../workspace/destructive-command-catalog";
 import {

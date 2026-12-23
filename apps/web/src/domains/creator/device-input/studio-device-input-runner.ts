@@ -80,7 +80,7 @@ export function createStudioDeviceInputRunner({ settings, editor, accepts, view 
       waitingRepeat.wait -= held;
       if (waitingRepeat.wait > 0) continue;
       waitingRepeat.wait = REPEAT_EVERY_MS;
-      if (!editor.strokeActive()) editor.run(waitingRepeat.action);
+      if (!editor.strokeActive() && accepts()) editor.run(waitingRepeat.action);
     }
     repeatFrame = repeats.size > 0 ? view.requestAnimationFrame(repeat) : 0;
   };
@@ -95,10 +95,10 @@ export function createStudioDeviceInputRunner({ settings, editor, accepts, view 
     if (isHold(action)) {
       const tool: HeldTool = { wanted: true };
       held.set(input, tool);
-      afterStroke(() => { if (tool.wanted) tool.restore = editor.hold(action); });
+      afterStroke(() => { if (tool.wanted && accepts()) tool.restore = editor.hold(action); });
       return;
     }
-    afterStroke(() => editor.run(action));
+    afterStroke(() => { if (accepts()) editor.run(action); });
     if (!REPEATS.has(action)) return;
     repeats.set(input, { action, wait: REPEAT_AFTER_MS });
     if (repeatFrame !== 0) return;

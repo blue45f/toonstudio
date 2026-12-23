@@ -2,10 +2,8 @@ import Module from "node:module";
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import {
-  refineStudioDrawElementWithPaper,
-  studioPaperVectorDocumentIneligibilityReason,
-} from "./studio-paper-vector-document-adapter";
+import { refineStudioDrawElementWithPaper } from "./studio-paper-vector-document-adapter";
+import { studioPaperVectorDocumentIneligibilityReason } from "./studio-paper-vector-eligibility";
 import {
   createStudioPaperVectorRefinementProvider,
   type StudioPaperVectorRefinementProvider,

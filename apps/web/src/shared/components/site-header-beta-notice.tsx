@@ -32,9 +32,10 @@ const COPY = {
     showDetails: "베타 안내 자세히",
     hideDetails: "베타 안내 접기",
     action: "알겠어요",
-    // 다시 여는 곳은 셸마다 다르다: 공개 머리는 BETA 칩, 작업공간은 레일이나 더보기 판의 '베타 안내' 줄.
+    // 다시 여는 곳은 셸마다 다르다: 공개 머리는 전체 메뉴, 작업공간은 더보기, 열려 있는 판은 그 안의 '베타 안내' 줄.
     reopen: {
-      chip: "머리의 BETA를 누르면 언제든 다시 볼 수 있어요.",
+      menu: "전체 메뉴 → 내 공간에서 언제든 다시 볼 수 있어요.",
+      workspace: "작업 화면 도구 → 베타 안내에서 언제든 다시 볼 수 있어요.",
       entry: "'베타 안내'를 누르면 언제든 다시 볼 수 있어요.",
       more: "더보기 → 내 공간에서 언제든 다시 볼 수 있어요.",
     },
@@ -56,7 +57,8 @@ const COPY = {
     hideDetails: "Hide beta details",
     action: "Got it",
     reopen: {
-      chip: "Press BETA in the header to read this again any time.",
+      menu: "Open All menu → My Space to read this again any time.",
+      workspace: "Open Workspace tools → Beta notice to read this again any time.",
       entry: "Press “Beta notice” to read this again any time.",
       more: "Open More → My Space to read this again any time.",
     },
@@ -69,7 +71,8 @@ const EDITOR_STRIP_SELECTOR = '[data-studio-editor="true"] [data-studio-floating
 const EDITOR_RAIL_SELECTOR = '[data-studio-editor="true"] [data-studio-rail-width]';
 /** 말풍선이 붙는 머리: 공개 셸의 사이트 머리, 없으면 작업공간 윗줄, 그것도 없으면 에디터 윗줄. */
 const ANCHOR_SELECTOR = '[data-site-chrome="header"], .workspace-topbar, .workspace-focused-topbar, [data-slot="workspace-topbar"], [data-studio-editor="true"] [data-studio-app-menubar="true"]';
-const BRAND_SELECTOR = "[data-site-beta-trigger], .site-header__brand, .workspace-brand";
+const BETA_MARK_SELECTOR = "[data-site-brand-beta]";
+const BRAND_SELECTOR = "[data-site-brand-beta], .site-header__brand, .workspace-brand";
 const GAP_PX = 8;
 const EDGE_PX = 16;
 
@@ -78,7 +81,7 @@ type ReopenPlace = keyof (typeof COPY)["ko"]["reopen"];
 interface NoticeFrame {
   readonly top: number;
   readonly left: number;
-  /** 꼬리가 가리킬 칩·로고의 가로 위치. 가리킬 것이 없는 화면(에디터)에서는 꼬리를 그리지 않는다. */
+  /** 꼬리가 가리킬 BETA 표시·로고의 가로 위치. 가리킬 것이 없는 화면(에디터)에서는 꼬리를 그리지 않는다. */
   readonly tail: number | null;
   /** 이 화면에서 안내를 다시 여는 곳. 없으면 그 줄을 쓰지 않는다. */
   readonly reopen: ReopenPlace | null;
@@ -92,21 +95,25 @@ function visibleBox(element: Element | null): DOMRect | null {
   return box.width > 0 && box.height > 0 ? box : null;
 }
 
-/** 닫은 뒤 초점이 돌아갈 곳. 휴대폰에는 BETA 칩이 없어 로고로 돌아간다. */
+/** 작업공간에서 안내를 다시 여는 단추. 넓은 화면은 머리의 ⋯, 휴대폰은 아래 탭의 더보기. */
+const WORKSPACE_ENTRY_SELECTOR = ".workspace-more-trigger, [data-workspace-menu-trigger]";
+
+/** 닫은 뒤 초점이 돌아갈 곳. 안내를 다시 여는 단추, 없으면 로고. */
 function reopenTarget(): HTMLElement | null {
-  return document.querySelector<HTMLElement>("[data-site-beta-trigger]")
+  return document.querySelector<HTMLElement>(WORKSPACE_ENTRY_SELECTOR)
     ?? document.querySelector<HTMLElement>(".site-header__brand, .workspace-brand");
 }
 
 function reopenPlace(): ReopenPlace | null {
-  if (visibleBox(document.querySelector("[data-site-beta-trigger]"))) return "chip";
+  if (visibleBox(document.querySelector(WORKSPACE_ENTRY_SELECTOR))) return "workspace";
   if (visibleBox(document.querySelector('[data-site-beta-entry="true"]'))) return "entry";
   if (visibleBox(document.querySelector("nav.site-bottom-tabs, [data-workspace-mobile-tabs]"))) return "more";
+  if (visibleBox(document.querySelector('[data-site-menu-entry="available"]'))) return "menu";
   return null;
 }
 
 /**
- * 머리 바로 아래, 로고·BETA 칩과 같은 세로선에 둔다. 꼬리는 칩(없으면 로고) 가운데를 가리킨다.
+ * 머리 바로 아래, 로고·BETA 표시와 같은 세로선에 둔다. 꼬리는 표시(없으면 로고) 가운데를 가리킨다.
  * 에디터에서는 윗줄과 맥락 줄 아래, 왼쪽 도구 레일 오른쪽에 둔다(도구를 가리지 않게).
  */
 function measureFrame(width: number): NoticeFrame {
@@ -125,7 +132,7 @@ function measureFrame(width: number): NoticeFrame {
   const brand = header?.querySelector(".site-header__brand, .workspace-brand") ?? null;
   const brandBox = visibleBox(brand) ?? visibleBox(chip);
   const markBox = visibleBox(brand?.querySelector(".site-header__brand-mark, .workspace-brand-mark") ?? null);
-  const chipBox = visibleBox(header?.querySelector("[data-site-beta-trigger]") ?? null) ?? markBox ?? brandBox;
+  const chipBox = visibleBox(header?.querySelector(BETA_MARK_SELECTOR) ?? null) ?? markBox ?? brandBox;
   const viewport = document.documentElement.clientWidth || window.innerWidth;
   const maxLeft = Math.max(EDGE_PX, viewport - width - EDGE_PX);
   const left = Math.min(maxLeft, Math.max(minLeft, Math.round(brandBox?.left ?? minLeft)));
@@ -143,7 +150,7 @@ function prefersReducedMotion(): boolean {
 /**
  * 첫 방문 안내: 쪽 맨 위에 밀려 들어오는 한 줄(아이콘 + 할 일 한 문장 + 확인). 내용을 가리지 않는다.
  * 까닭(지워질 수 있음)은 자리가 넉넉한 화면에서 같은 줄에 이어 보이고, 좁은 화면에서는 화면 읽기로만 읽는다.
- * 데이터 손실 경고라 확인하기 전에는 사라지지 않고, 확인하면 다시 나오지 않는다. 자세한 말은 머리의 BETA에서 본다.
+ * 데이터 손실 경고라 확인하기 전에는 사라지지 않고, 확인하면 다시 나오지 않는다. 자세한 말은 더보기의 베타 안내에서 본다.
  * 자리가 없는 몰입 화면(에디터)에서만 머리 아래에 같은 한 줄로 뜬다.
  */
 function SiteBetaNoticeStrip({ request, inline }: { readonly request: SiteBetaNoticeRequest; readonly inline: boolean }) {
@@ -211,7 +218,7 @@ function SiteBetaNoticeBubble({ request, inline }: { readonly request: SiteBetaN
   const { pathname } = useLocation();
   const [openedAt] = useState(pathname);
 
-  // 칩으로 연 안내는 그 화면의 도움말이라 다른 화면으로 옮기면 닫는다(첫 방문 안내는 도메인 게이트가 거둔다).
+  // 다시 연 안내는 그 화면의 도움말이라 다른 화면으로 옮기면 닫는다(첫 방문 안내는 도메인 게이트가 거둔다).
   useEffect(() => {
     if (requested && pathname !== openedAt) closeSiteBetaNotice();
   }, [openedAt, pathname, requested]);
@@ -243,7 +250,7 @@ function SiteBetaNoticeBubble({ request, inline }: { readonly request: SiteBetaN
     };
   }, [detailsOpen, inline]);
 
-  // 칩이나 더보기 판에서 연 안내는 초점을 받아 바로 읽히고, 첫 방문 안내는 화면 조작을 빼앗지 않는다.
+  // 더보기 판에서 연 안내는 초점을 받아 바로 읽히고, 첫 방문 안내는 화면 조작을 빼앗지 않는다.
   useEffect(() => {
     if (!requested) return undefined;
     const raf = window.requestAnimationFrame(() => bubbleRef.current?.focus({ preventScroll: true }));

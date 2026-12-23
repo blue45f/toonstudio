@@ -11,7 +11,7 @@
  *    캔버스가 지금 번역 언어를 보여 주고 있으면 el.text는 번역문이라 스냅샷이 현재 원문의 유일한 단서다.
  */
 import { collectDialogueItems } from "../lettering/studio-dialogue-batch";
-import { SOURCE_LOCALE } from "../lettering/studio-dialogue-translate";
+import { SOURCE_LOCALE } from "../lettering/studio-dialogue-source-locale";
 import {
   isPromoLocaleCode,
   PROMO_TRANSLATION_DRAFTS_MAX,

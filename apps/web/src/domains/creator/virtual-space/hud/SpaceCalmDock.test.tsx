@@ -38,9 +38,11 @@ const SAMPLE_MORE_ITEMS: readonly SpaceDockMenuItem[] = [
 ];
 
 describe("SpaceCalmDock (아틀리에 플로팅 도크)", () => {
-  it("말하기·몸짓·캐릭터·초대·더보기 슬롯을 렌더링하고 캐릭터 토글 상태를 전달한다", () => {
+  it("말하기·몸짓·캐릭터·테마·지도·초대·더보기 슬롯을 렌더링하고 토글 상태를 전달한다", () => {
     const onTalk = vi.fn();
     const onCharacter = vi.fn();
+    const onTheme = vi.fn();
+    const onMap = vi.fn();
     const onInvite = vi.fn();
     const onPopover = vi.fn();
     const onEmote = vi.fn();
@@ -50,10 +52,14 @@ describe("SpaceCalmDock (아틀리에 플로팅 도크)", () => {
         popover={null}
         moreItems={SAMPLE_MORE_ITEMS}
         characterOpen={true}
+        themeOpen={false}
+        mapOpen={true}
         onPopover={onPopover}
         onEmote={onEmote}
         onTalk={onTalk}
         onCharacter={onCharacter}
+        onTheme={onTheme}
+        onMap={onMap}
         onInvite={onInvite}
       />,
     );
@@ -64,11 +70,23 @@ describe("SpaceCalmDock (아틀리에 플로팅 도크)", () => {
     const characterBtn = dock.querySelector('[data-calm-slot="character"]') as HTMLButtonElement;
     expect(characterBtn).not.toBeNull();
     expect(characterBtn.getAttribute("aria-pressed")).toBe("true");
+    const themeBtn = dock.querySelector('[data-calm-slot="theme"]') as HTMLButtonElement;
+    expect(themeBtn).not.toBeNull();
+    expect(themeBtn.getAttribute("aria-pressed")).toBe("false");
+    const mapBtn = dock.querySelector('[data-calm-slot="map"]') as HTMLButtonElement;
+    expect(mapBtn).not.toBeNull();
+    expect(mapBtn.getAttribute("aria-pressed")).toBe("true");
     expect(dock.querySelector('[data-calm-slot="invite"]')).not.toBeNull();
     expect(dock.querySelector('[data-calm-slot="more"]')).not.toBeNull();
 
     fireEvent.click(characterBtn);
     expect(onCharacter).toHaveBeenCalledOnce();
+
+    fireEvent.click(themeBtn);
+    expect(onTheme).toHaveBeenCalledOnce();
+
+    fireEvent.click(mapBtn);
+    expect(onMap).toHaveBeenCalledOnce();
 
     fireEvent.click(screen.getByRole("button", { name: "말하기" }));
     expect(onTalk).toHaveBeenCalledOnce();

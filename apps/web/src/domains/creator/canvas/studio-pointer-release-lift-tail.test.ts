@@ -1,7 +1,7 @@
 /** 뗀 획에 꼬리를 이어 붙일 때 모든 센서 채널이 점 수와 맞고, 붙이지 않을 때 획이 그대로인지 본다. */
 import { describe, expect, it } from "vitest";
 
-import { createDefaultPerspectiveGuide } from "../drawing/studio-perspective-guide";
+import { createDefaultPerspectiveGuide } from "../drawing/studio-perspective-guide-authoring";
 import { createPerspectivePenSnapSession, type PerspectivePenSnapConfig } from "../drawing/studio-perspective-pen-snap";
 import { MAX_COORDINATE, STUDIO_CRDT_STROKE_MAX_SAMPLES } from "../live/studio-crdt-document-constants";
 import type { DrawEl } from "../studio-element-model";

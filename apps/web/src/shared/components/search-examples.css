@@ -1,0 +1,13 @@
+/* 검색 칸 하나 — 예시는 빈 칸에 초점이 왔을 때, 찾기는 글이 있을 때만 나온다. */
+.search-examples { position: relative; min-width: 0; }
+.search-examples input { min-block-size: 3.25rem; }
+.search-examples[data-filled] input { padding-inline-end: 3.75rem; }
+.search-examples__go { position: absolute; inset-block-end: .25rem; inset-inline-end: .25rem; display: grid; place-items: center; inline-size: 2.75rem; block-size: 2.75rem; border: 0; border-radius: .5rem; background: var(--color-accent); color: var(--color-on-accent); cursor: pointer; }
+.search-examples__go:hover { background: var(--color-accent-2); }
+.search-examples__go:disabled { opacity: .5; cursor: not-allowed; }
+.search-examples__list { position: absolute; z-index: 20; inset-block-start: calc(100% + .375rem); inset-inline: 0; display: grid; max-block-size: 18rem; overflow-y: auto; padding: .375rem; border: 1px solid var(--color-line-strong); border-radius: .75rem; background: var(--color-panel); box-shadow: var(--elevation-2); }
+.search-examples__item { display: flex; align-items: center; gap: .625rem; min-block-size: 2.75rem; padding-inline: .75rem; border: 0; border-radius: .5rem; background: none; color: var(--color-fg); font-size: .9375rem; text-align: start; cursor: pointer; }
+.search-examples__item > svg { flex: none; color: var(--color-fg-3); }
+.search-examples__item:is(:hover, :focus-visible) { background: var(--color-raised); }
+.search-examples :is(.search-examples__go, .search-examples__item):focus-visible { outline: 2px solid var(--color-accent); outline-offset: -2px; }
+.search-examples .search-examples__go:focus-visible { outline-offset: 2px; }

@@ -1,11 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  DEFAULT_STUDIO_EYEDROPPER_SETTINGS,
-  normalizeStudioEyedropperSettings,
-  pickColorFromImageData,
-  sampleColorFromImageData,
-} from "../color/eyedropper";
+import { DEFAULT_STUDIO_EYEDROPPER_SETTINGS, normalizeStudioEyedropperSettings } from "../color/eyedropper";
+import { pickColorFromImageData, sampleColorFromImageData } from "../color/eyedropper-sampling";
 
 function makeImageData(width: number, height: number, fill: [number, number, number, number]): Uint8ClampedArray {
   const data = new Uint8ClampedArray(width * height * 4);

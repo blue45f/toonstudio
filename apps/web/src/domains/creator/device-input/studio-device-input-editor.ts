@@ -30,6 +30,7 @@ export function attachStudioDeviceInput(view: Window, host: () => StudioDeviceIn
   let settings = readStudioDeviceInput();
   let stopped = false;
   let stopMidi: (() => void) | null = null;
+  let connectingMidi = false;
   const run: StudioDeviceInputEditor["run"] = (action) => {
     const { press, shortcuts } = studioActionKeyPress(action);
     host().pressShortcut(press, shortcuts);
@@ -46,10 +47,14 @@ export function attachStudioDeviceInput(view: Window, host: () => StudioDeviceIn
     view,
   });
   const connectMidi = async () => {
-    if (stopMidi || !studioDeviceInputUsesMidi(settings) || !(await studioMidiAllowed(view))) return;
-    const stop = await listenStudioMidi(view, runner).catch(() => null);
-    if (stopped || stopMidi) stop?.();
-    else stopMidi = stop;
+    if (stopped || stopMidi || connectingMidi || !studioDeviceInputUsesMidi(settings)) return;
+    connectingMidi = true;
+    try {
+      if (!(await studioMidiAllowed(view)) || stopped) return;
+      const stop = await listenStudioMidi(view, runner).catch(() => null);
+      if (stopped || stopMidi) stop?.();
+      else stopMidi = stop;
+    } finally { connectingMidi = false; }
   };
   const stopKeys = listenStudioDeviceKeys(view, (input) => settings.buttons[input] !== undefined && acceptsDeviceInput(), runner.button);
   const stopGamepads = listenStudioGamepads(view, runner);

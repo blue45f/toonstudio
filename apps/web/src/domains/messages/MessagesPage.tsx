@@ -1,3 +1,4 @@
+import { QueryInput } from "@/shared/components/QueryInput";
 import { BellOff, Check, CircleSlash2, Flag, LoaderCircle, LogIn, Mail, MessageSquareText, RefreshCw, Search, Send, Settings2, ShieldAlert, X } from "lucide-react";
 import { Fragment, type FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
@@ -499,7 +500,7 @@ export function MessagesPage() {
               <div className="flex items-center gap-2 border-b border-line p-2.5">
                 <label className="relative min-w-0 flex-1">
                   <Search className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-fg-3" aria-hidden="true" />
-                  <input
+                  <QueryInput
                     type="search"
                     data-testid="messages-thread-search"
                     value={searchQuery}

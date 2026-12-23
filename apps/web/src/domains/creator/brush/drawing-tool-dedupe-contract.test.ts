@@ -22,12 +22,14 @@ import {
 } from "./stroke-sandbox/brush-studio-engine";
 import { BRUSH_STUDIO_V6_TEXTURE_RECIPE_SPECS } from "./stroke-sandbox/brush-studio-recipe-catalog-texture";
 import {
-  BRUSH_STUDIO_V6_COMMERCIAL_REPLACEMENT_MAP,
   BRUSH_STUDIO_V6_EXACT_SLOT_ALIAS_ENTRIES,
-  auditBrushStudioV6ExactSlotDuplicates,
-  isBrushStudioV6DuplicateAliasId,
   resolveCanonicalBrushStudioV6RecipeId,
 } from "./stroke-sandbox/brush-studio-recipe-dedupe";
+import {
+  BRUSH_STUDIO_V6_COMMERCIAL_REPLACEMENT_MAP,
+  auditBrushStudioV6ExactSlotDuplicates,
+  isBrushStudioV6DuplicateAliasId,
+} from "./stroke-sandbox/brush-studio-recipe-duplicate-audit";
 import { searchBrushStudioV6Recipes } from "./stroke-sandbox/brush-studio-recipe-search";
 import { StudioBrushV6RecipeShelf } from "./stroke-sandbox/StudioBrushRecipeShelf";
 import { CSP_REA_ALL_FILTER_SPECS } from "../filter/illustration-filters/illustration-rea-unified-filter-registry";
@@ -64,11 +66,13 @@ import {
   STUDIO_RETIRED_BRUSH_AUTHORING_SURFACES,
 } from "./studio-brush-authoring-hierarchy";
 import {
-  STUDIO_BRUSH_CATALOG_ALIAS_ENTRIES,
   auditStudioBrushShortNameCollisions,
   isStudioBrushCatalogDuplicateAliasId,
-  resolveCanonicalStudioBrushCatalogId,
 } from "./studio-brush-canonical-dedupe";
+import {
+  STUDIO_BRUSH_CATALOG_ALIAS_ENTRIES,
+  resolveCanonicalStudioBrushCatalogId,
+} from "./studio-brush-catalog-aliases";
 import {
   STUDIO_CANONICAL_LIBRARY_BRUSH_CATALOG_ITEMS,
   STUDIO_LIBRARY_ALL_BRUSH_CATALOG_ITEMS,

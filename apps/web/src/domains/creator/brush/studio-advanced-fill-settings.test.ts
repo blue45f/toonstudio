@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
+import { DEFAULT_STUDIO_ADVANCED_FILL_SETTINGS } from "../fill/advanced-fill-settings";
 import {
-  DEFAULT_STUDIO_ADVANCED_FILL_SETTINGS,
   loadStudioAdvancedFillSettings,
   normalizeStudioAdvancedFillSettings,
   saveStudioAdvancedFillSettings,
@@ -14,7 +14,7 @@ import {
   STUDIO_ADVANCED_FILL_SETTING_LABELS,
   STUDIO_ADVANCED_FILL_SETTINGS_STORAGE_KEY,
   type StudioAdvancedFillSettingsStorage,
-} from "../fill/advanced-fill-settings";
+} from "../fill/advanced-fill-setting-store";
 
 function memoryStorage(initial: Record<string, string> = {}): StudioAdvancedFillSettingsStorage & {
   values: Map<string, string>;

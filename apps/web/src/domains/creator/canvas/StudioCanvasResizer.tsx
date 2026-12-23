@@ -32,11 +32,11 @@ import {
   STUDIO_CANVAS_H_RANGE,
   STUDIO_CANVAS_H_STEP,
   studioCanvasHeightPresets,
-  resolveStudioCanvasPresetSize,
   studioCanvasAspectLabel,
   studioCanvasAspectPreviewRect,
   studioCanvasSizeSummary,
 } from "./studio-canvas-size";
+import { resolveStudioCanvasPresetSize } from "./studio-canvas-preset-size";
 
 import { cn } from "@/shared/lib/utils";
 

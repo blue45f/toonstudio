@@ -1,16 +1,15 @@
 import { ArrowRight, Bot, Boxes, Brush, Check, Eraser, Eye, Layers3, Map as MapIcon, MessageSquare, Type, UsersRound, type LucideIcon } from "lucide-react";
 import { useState } from "react";
 
-import { SiteSectionTabs, SiteTabPanel } from "@/domains/legal/public/site-section-tabs";
 import { MoreMenu } from "@/shared/components/scene/MoreMenu";
 import { PageExtra } from "@/shared/components/scene/PageExtras";
+import type { SceneId } from "@/shared/components/scene/scene-media";
 import Link from "@/shared/navigation/router-link";
 import { useBilingualLocalizer } from "@/shared/lib/i18n-bilingual-copy";
 
 import "./about-feature-showcase.css";
 
 const SCOPE = "domains.marketing.public.about-feature-showcase";
-const ID_PREFIX = "about-feature";
 
 export type AboutFeatureId = "drawing" | "three-d" | "collaboration" | "virtual-studio" | "ai";
 
@@ -45,6 +44,14 @@ const FEATURE_ICONS: Readonly<Record<AboutFeatureId, LucideIcon>> = {
   collaboration: UsersRound,
   "virtual-studio": MapIcon,
   ai: Bot,
+};
+
+const FEATURE_SCENES: Readonly<Record<AboutFeatureId, SceneId>> = {
+  drawing: "draw",
+  "three-d": "model",
+  collaboration: "crew",
+  "virtual-studio": "minitown",
+  ai: "assist",
 };
 
 type Localize = ReturnType<typeof useBilingualLocalizer>;
@@ -134,7 +141,7 @@ function FeaturePreview({ feature, bi }: { readonly feature: AboutFeature; reado
 }
 
 /**
- * 핵심 기능을 한 번에 하나씩: 아이콘 탭 → 움직이는 예시 화면 → 실제 작업공간 열기.
+ * 핵심 기능을 한 번에 하나씩: 지금 도구가 적힌 이름표(누르면 그림판) → 움직이는 예시 화면 → 실제 작업공간 열기.
  * 도구마다 할 수 있는 일은 쪽 머리의 안내 단추(PageExtra)에 모으고, 곁가지 작업공간은 더보기에 둔다.
  * 다섯 장의 세로 카드 대신 한 패널을 바꿔 보여 줘 모바일 길이를 줄인다. 루프 애니메이션은 감속 모드에서 멈춘다.
  */
@@ -146,14 +153,15 @@ export function AboutFeatureShowcase({ features, label }: { readonly features: r
   const copy = bi(active.ko, active.en);
   return (
     <div className="afs" data-feature={active.id}>
-      <SiteSectionTabs
+      <MoreMenu
         label={label}
-        idPrefix={ID_PREFIX}
-        value={active.id}
-        onChange={setValue}
-        tabs={features.map((feature) => ({ id: feature.id, label: bi(feature.ko.tab, feature.en.tab), icon: FEATURE_ICONS[feature.id] }))}
+        text={copy.tab}
+        items={features.map((feature) => ({
+          id: feature.id, label: bi(feature.ko.tab, feature.en.tab), icon: FEATURE_ICONS[feature.id], scene: FEATURE_SCENES[feature.id],
+          active: feature.id === active.id, onSelect: () => setValue(feature.id),
+        }))}
       />
-      <SiteTabPanel idPrefix={ID_PREFIX} id={active.id} active className="mt-3 rounded-section">
+      <div className="mt-3">
         <article className="afs-panel" data-about-feature={active.id}>
           <figure className="afs-figure" key={active.id}>
             <h3 className="sr-only">{copy.title}</h3>
@@ -172,7 +180,7 @@ export function AboutFeatureShowcase({ features, label }: { readonly features: r
             </div>
           </figure>
         </article>
-      </SiteTabPanel>
+      </div>
       <PageExtra>
         <dl className="afs-guide">
           {features.map((feature) => {

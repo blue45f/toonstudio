@@ -10,7 +10,8 @@ import {
   studioEyedropperLoupeCrosshair,
 } from "./eyedropper-loupe";
 
-import type { StudioEyedropperSample, StudioEyedropperTarget } from "./eyedropper";
+import type { StudioEyedropperTarget } from "./eyedropper";
+import type { StudioEyedropperSample } from "./eyedropper-sampling";
 import type { StudioEyedropperCapture } from "./eyedropper-capture";
 import type { StudioEyedropperPointerAnchor } from "./eyedropper-loupe";
 import type { StudioEyedropperPreviewStore } from "./eyedropper-preview-store";

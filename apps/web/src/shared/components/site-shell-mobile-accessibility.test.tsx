@@ -84,7 +84,8 @@ function resizeViewport(width: number): void {
 
 function fullMenuTrigger(): HTMLElement {
   // 음악 상태 배지는 앱 CSS에서 조건부 표시된다. jsdom에서도 메뉴 자체의 의미 이름을 유지한다.
-  const trigger = screen.getByRole("button", { name: /^전체 메뉴(?:\s*음악 켜짐)?$/u });
+  // 아래 탭의 메뉴도 이름이 같다. 여기서는 머리의 단추를 쓴다.
+  const trigger = within(screen.getByRole("banner")).getByRole("button", { name: /^전체 메뉴(?:\s*음악 켜짐)?$/u });
   expect(trigger.getAttribute("aria-haspopup")).toBe("dialog");
   return trigger;
 }
@@ -209,7 +210,7 @@ describe("mobile site shell accessibility", () => {
     const grid = quickNavigation.querySelector<HTMLElement>(":scope > .grid");
     expect(grid?.classList.contains("grid-cols-[repeat(5,minmax(0,1fr))]")).toBe(true);
     expect(grid?.style.getPropertyValue("--tab-count")).toBe("5");
-    expect(within(quickNavigation).getByRole("button", { name: "더보기" }).getAttribute("aria-current")).toBe("true");
+    expect(within(quickNavigation).getByRole("button", { name: "전체 메뉴" }).getAttribute("aria-current")).toBe("true");
 
     resizeViewport(1024);
     const primaryNavigation = await screen.findByRole("navigation", { name: "주요 메뉴" });
@@ -225,7 +226,7 @@ describe("mobile site shell accessibility", () => {
       .toEqual(["home", "make", "studio", "production", "all-menu"]);
     expect(Array.from(restoredQuickNavigation.querySelectorAll(".site-bottom-tabs__icon")).map((icon) => icon.getAttribute("data-spectrum-domain")))
       .toEqual(["draw", "character", "3d", "market", "collab"]);
-    expect(within(restoredQuickNavigation).getByRole("button", { name: "더보기" }).getAttribute("aria-current")).toBe("true");
+    expect(within(restoredQuickNavigation).getByRole("button", { name: "전체 메뉴" }).getAttribute("aria-current")).toBe("true");
 
     const trigger = fullMenuTrigger();
     fireEvent.click(trigger);
@@ -237,13 +238,13 @@ describe("mobile site shell accessibility", () => {
     await waitFor(() => expect(document.activeElement).toBe(trigger));
   });
 
-  it("공개 홈에도 같은 하단 탭 5칸이 있고, 더보기로 연 전체 메뉴를 닫으면 그 탭으로 돌아온다", async () => {
+  it("공개 홈에도 같은 하단 탭 5칸이 있고, 메뉴로 연 전체 메뉴를 닫으면 그 탭으로 돌아온다", async () => {
     render(<MemoryRouter initialEntries={["/"]}><SiteHeader /></MemoryRouter>);
 
     const quickNavigation = await screen.findByRole("navigation", { name: "빠른 이동" });
     expect(Array.from(quickNavigation.querySelectorAll("a")).map((link) => link.getAttribute("href"))).toEqual(["/", "/create", "/studio", "/production"]);
     expect(within(quickNavigation).getByRole("link", { name: "홈" }).getAttribute("aria-current")).toBe("page");
-    const more = within(quickNavigation).getByRole("button", { name: "더보기" });
+    const more = within(quickNavigation).getByRole("button", { name: "전체 메뉴" });
     more.focus();
     fireEvent.click(more);
 
@@ -253,10 +254,10 @@ describe("mobile site shell accessibility", () => {
     await waitFor(() => expect(document.activeElement).toBe(more));
   });
 
-  it("더보기에서 연 메뉴는 닫은 뒤 같은 하단 버튼에 초점을 돌린다", async () => {
+  it("메뉴에서 연 메뉴는 닫은 뒤 같은 하단 버튼에 초점을 돌린다", async () => {
     render(<MemoryRouter initialEntries={["/discover"]}><SiteHeader /></MemoryRouter>);
     const quickNavigation = await screen.findByRole("navigation", { name: "빠른 이동" });
-    const more = within(quickNavigation).getByRole("button", { name: "더보기" });
+    const more = within(quickNavigation).getByRole("button", { name: "전체 메뉴" });
     fireEvent.click(more);
     const dialog = await screen.findByRole("dialog", { name: "전체 메뉴" });
     expect(more.isConnected).toBe(true);

@@ -1,7 +1,10 @@
 import type {
-  GuideLine, PerspectiveGuide, PerspectiveScenePresetId, PerspectiveGridDensity,
-  PerspectiveGuideDisplayMode, PerspectiveAuxiliaryGuideKind,
+  GuideLine,
+  PerspectiveGuide,
+  PerspectiveGridDensity,
+  PerspectiveAuxiliaryGuideKind,
 } from "./studio-perspective-guide";
+import type { PerspectiveScenePresetId, PerspectiveGuideDisplayMode } from "./studio-perspective-guide-authoring";
 
 export interface StudioPerspectiveGuideState {
   readonly enabled: boolean;

@@ -13,7 +13,9 @@
 .sitemap-results-summary { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; color: var(--color-fg-2); font-size: 0.875rem; }
 .sitemap-results-summary button { min-block-size: 2.75rem; color: var(--color-accent); font-weight: 700; }
 .sitemap-menu-destinations { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); gap: 0.5rem; }
-.legal-fold > .sitemap-entry-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: 0.25rem 1rem; }
+.legal-fold > .sitemap-entry-list, .sitemap-entry-group > .sitemap-entry-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: 0.25rem 1rem; }
+.sitemap-entry-group { padding-block: 0.5rem; }
+.sitemap-entry-group > h3 { margin: 0; padding-inline: 1rem; color: var(--color-fg-2); }
 .sitemap-entry-list > li > a { flex: 1; }
 .sitemap-menu-destination { display: flex; align-items: center; gap: 0.75rem; min-inline-size: 0; min-block-size: 3rem; padding-block: 0.375rem; border-radius: 0.5rem; }
 .legal-scene a.sitemap-menu-destination { color: var(--color-fg); }

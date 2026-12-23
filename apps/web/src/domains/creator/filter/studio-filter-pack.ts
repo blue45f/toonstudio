@@ -20,7 +20,7 @@ import {
   normalizeStudioTiltShiftBlurOptions,
 } from "./advanced-blur-filters";
 import { normalizeColorToAlpha } from "../color/color-to-alpha";
-import { hash2 } from "../workspace/grain";
+import { hash2 } from "../workspace/lattice-hash";
 import { normalizeLineArtCleanup } from "../workspace/line-cleanup";
 import {
   normalizeStudioDifferenceOfGaussiansOptions,

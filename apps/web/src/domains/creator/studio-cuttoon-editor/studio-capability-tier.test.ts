@@ -8,11 +8,13 @@ import {
   STUDIO_CAPABILITY_TIER_REQUIREMENTS,
   classifyStudioCapabilityTier,
   isStudioCapabilityTierAtLeast,
-  normalizeStudioCapabilitySnapshot,
   readStudioCapabilitySignal,
+} from "../studio-capability-tier";
+import {
+  normalizeStudioCapabilitySnapshot,
   type StudioCapabilityAdapterLimits,
   type StudioCapabilitySnapshotInput,
-} from "../studio-capability-tier";
+} from "../hardware/studio-capability-snapshot";
 
 const MIB = 1024 * 1024;
 const GIB = 1024 * MIB;

@@ -1399,21 +1399,8 @@ export function listStudioLivingInkWgslPassSources(): ReadonlyArray<{
  * `studio-living-ink-route-import-boundary.test.ts`).
  * ---------------------------------------------------------------------------------------------- */
 
-export {
-  createStudioLivingInkFluidReference,
-  depositStudioLivingInkReference,
-  projectStudioLivingInkReference,
-  seedStudioLivingInkReferenceRadialImpulse,
-  seedStudioLivingInkReferenceVortex,
-  stepStudioLivingInkFluidReference,
-  STUDIO_LIVING_INK_RELEASE_VELOCITY_DAMPING_RATE_PER_SECOND,
-  studioLivingInkReferenceAngularMomentum,
-  studioLivingInkReferenceAnnulusDensity,
-  studioLivingInkReferenceChroma,
-  studioLivingInkReferenceDivergenceL2,
-  studioLivingInkReferenceEnstrophy,
-  studioLivingInkVelocityDampingForStep,
-} from "./studio-living-ink-fluid-reference";
+export { createStudioLivingInkFluidReference, depositStudioLivingInkReference, projectStudioLivingInkReference, stepStudioLivingInkFluidReference, STUDIO_LIVING_INK_RELEASE_VELOCITY_DAMPING_RATE_PER_SECOND, studioLivingInkReferenceChroma, studioLivingInkReferenceDivergenceL2, studioLivingInkVelocityDampingForStep } from "./studio-living-ink-fluid-reference";
+export { seedStudioLivingInkReferenceRadialImpulse, seedStudioLivingInkReferenceVortex, studioLivingInkReferenceAngularMomentum, studioLivingInkReferenceAnnulusDensity, studioLivingInkReferenceEnstrophy } from "./brush/studio-living-ink-fluid-measurement";
 export type {
   StudioLivingInkFluidReferenceField,
   StudioLivingInkFluidReferenceOptions,

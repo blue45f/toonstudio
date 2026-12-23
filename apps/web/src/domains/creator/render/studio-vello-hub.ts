@@ -1,13 +1,6 @@
-import {
-  HysteresisPolicy,
-  ProviderCostModel,
-  RemoteKillSwitch,
-  WinnerCache,
-  computeSceneFingerprint,
-  createFuzzyNeighborhoodGate,
-  runShadowComparison,
-  type ShadowComparisonReport,
-} from "@toonstudio/studio-engine-registry/tournament";
+import { HysteresisPolicy, ProviderCostModel, RemoteKillSwitch, WinnerCache, createFuzzyNeighborhoodGate } from "@toonstudio/studio-engine-registry/tournament";
+import { runShadowComparison, type ShadowComparisonReport } from "@toonstudio/studio-engine-registry/tournament-execution";
+import { computeSceneFingerprint } from "@toonstudio/studio-engine-registry/scene-fingerprint";
 import {
   pathBounds,
   sceneIRSchema,

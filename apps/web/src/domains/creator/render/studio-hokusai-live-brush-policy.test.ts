@@ -7,10 +7,8 @@ import { STUDIO_BRUSH_PACK_DESCRIPTORS } from "../brush/studio-brush-pack-index"
 import { materializeAllStudioBrushPackSelections } from "../brush/studio-brush-pack-runtime";
 import { BRUSH_PRESETS } from "../brush/brush";
 
-import {
-  STUDIO_HOKUSAI_LIVE_ADAPTER_VERSION,
-  type StudioHokusaiLiveBrushCapabilities,
-} from "./studio-hokusai-live-brush-protocol";
+import { STUDIO_HOKUSAI_LIVE_ADAPTER_VERSION } from "./studio-hokusai-live-brush-protocol";
+import type { StudioHokusaiLiveBrushCapabilities } from "./studio-hokusai-live-brush-messages";
 import {
   STUDIO_HOKUSAI_LIVE_AUTO_ROUTE_POLICY,
   STUDIO_HOKUSAI_LIVE_AUTO_ROUTE_POLICY_VERSION,
@@ -18,11 +16,11 @@ import {
   resolveStudioHokusaiLiveAutoRouteDecision,
   resolveStudioHokusaiLiveRoute,
 } from "./studio-hokusai-live-brush-router";
-import {
-  planStudioHokusaiNaturalMediaRender,
-  type StudioHokusaiMaterialProfileId,
-  type StudioHokusaiNaturalMediaPresetId,
+import type {
+  StudioHokusaiMaterialProfileId,
+  StudioHokusaiNaturalMediaPresetId,
 } from "./studio-hokusai-natural-media-contract";
+import { planStudioHokusaiNaturalMediaRender } from "./studio-hokusai-natural-media-plan";
 import {
   studioHokusaiNaturalMediaPresetSettings,
 } from "./studio-hokusai-natural-media-presets";

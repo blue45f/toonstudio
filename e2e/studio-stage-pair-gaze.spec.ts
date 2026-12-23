@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 
 import { expect, test } from "@playwright/test";
 
-import {
+import { openStageGoals,
   checkStageAssistantLayout, createStudioStageJourney, PREPARE, waitForStageAssistant,
 } from "./helpers/studio-stage-journey";
 
@@ -63,6 +63,7 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
         await openTool(page, "bg3d");
         const dialog = page.getByTestId("studio-bg3d-dialog").filter({ visible: true });
         const editor = await waitForStageAssistant(dialog, activate);
+        await openStageGoals(editor, activate);
         await activate(editor.locator('[data-scene-goal="character"]'));
         await activate(editor.getByRole("button", { name: /2인 대화 투샷 바로 배치/u }));
         await expect(editor).toHaveAttribute("data-step", "arrange", { timeout: PREPARE });

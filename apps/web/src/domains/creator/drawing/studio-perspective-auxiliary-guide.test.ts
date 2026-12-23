@@ -2,14 +2,13 @@ import { describe, expect, it } from "vitest";
 
 import { perspectiveAuxiliaryFrame } from "./studio-perspective-auxiliary-guide";
 import {
-  buildPerspectiveDisplaySegments,
   buildPerspectiveGridSegments,
-  buildPerspectiveGuideSegments,
   normalizePerspectiveGuide,
   projectPointToLine,
   type GuideLine,
   type PerspectiveGuide,
 } from "./studio-perspective-guide";
+import { buildPerspectiveDisplaySegments, buildPerspectiveGuideSegments } from "./studio-perspective-guide-authoring";
 import { createPerspectivePenSnapSession, snapPerspectivePenPoint } from "./studio-perspective-pen-snap";
 
 const canvas = { width: 500, height: 500 };

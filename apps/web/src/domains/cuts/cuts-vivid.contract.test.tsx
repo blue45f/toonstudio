@@ -74,7 +74,7 @@ describe("컷츠 피드 비비드 대비·겹침 해소·리듬 연결 계약", 
 
     fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
     fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "재생·음성 옵션" }));
-    fireEvent.click(screen.getByTestId("cuts-rea-motion-kling-pikaframes"));
+    fireEvent.click(await screen.findByTestId("cuts-rea-motion-kling-pikaframes"));
     fireEvent.click(screen.getByTestId("cuts-rea-dub-audio2face-rhubarb"));
     expect(players[0]?.getAttribute("data-motion-engine")).toBe("kling-pikaframes");
     expect(players[0]?.getAttribute("data-dubbing-mode")).toBe("audio2face-rhubarb");

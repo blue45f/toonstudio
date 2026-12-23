@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
 
 import { siteTabId, siteTabPanelId } from "@/domains/legal/public/site-tabs";
@@ -27,11 +27,18 @@ export function SettingsTileTabs<T extends string>({
   readonly idPrefix: string;
 }) {
   const refs = useRef<Array<HTMLButtonElement | null>>([]);
+  // 화살표로 옮긴 직후 뒤로 가면 화면은 바뀐 적이 없어 value도 그대로다. 그때도 초점이 고른 칸으로 돌아오게 한 번 더 맞춘다.
+  const [historyMoves, setHistoryMoves] = useState(0);
+  useEffect(() => {
+    const onPopState = () => setHistoryMoves((count) => count + 1);
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, []);
   useLayoutEffect(() => {
     if (refs.current.some((node) => node === document.activeElement)) {
       refs.current[tabs.findIndex((tab) => tab.id === value)]?.focus();
     }
-  }, [tabs, value]);
+  }, [historyMoves, tabs, value]);
   const move = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
     const last = tabs.length - 1;
     const next = event.key === "ArrowRight" || event.key === "ArrowDown" ? (index + 1) % tabs.length

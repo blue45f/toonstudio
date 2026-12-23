@@ -54,6 +54,16 @@
       "types": "./src/tournament.ts",
       "import": "./src/tournament.ts",
       "default": "./src/tournament.ts"
+    },
+    "./tournament-execution": {
+      "types": "./src/tournament-execution.ts",
+      "import": "./src/tournament-execution.ts",
+      "default": "./src/tournament-execution.ts"
+    },
+    "./scene-fingerprint": {
+      "types": "./src/scene-fingerprint.ts",
+      "import": "./src/scene-fingerprint.ts",
+      "default": "./src/scene-fingerprint.ts"
     }
   },
   "scripts": {

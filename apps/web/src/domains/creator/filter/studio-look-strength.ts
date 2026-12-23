@@ -9,7 +9,7 @@
  *   - 흑백(grayscale)은 켜고 끄기뿐이라 생동감 채도(−100 이면 회색)로 바꿔 t 만큼만 뺀다.
  *   - 세피아·선화·그라데이션 맵처럼 세기가 없는 필드와 모르는 필드는 그대로 둔다(t>0 이면 켜짐).
  */
-import { STUDIO_POSTERIZE_MAX_LEVELS } from "./filters";
+import { STUDIO_POSTERIZE_MAX_LEVELS } from "./filter-primitives";
 
 import type { ImageFilterFields } from "../render/studio-konva-filter-fields";
 import type { RgbShift } from "../studio-color-balance";

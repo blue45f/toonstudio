@@ -7,12 +7,12 @@ import {
   STUDIO_TOURNAMENT_WINNER_SCHEMA_VERSION,
   STUDIO_TOURNAMENT_WINNER_STORAGE_KEY,
   installDefaultTournamentPersistence,
-  parsePersistedTournamentState,
   type PersistedTournamentStateV1,
   type StudioTournamentPersistenceStatus,
   type StudioTournamentRenderSampleEvent,
   type TournamentPersistencePort,
 } from "../render/renderer-tournament-runtime";
+import { parsePersistedTournamentState } from "../render/renderer-tournament-lanes";
 
 /**
  * SQLite(OPFS) 어댑터를 토너먼트 영속 포트에 접합하는 글루.

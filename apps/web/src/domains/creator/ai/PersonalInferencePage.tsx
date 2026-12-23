@@ -10,6 +10,7 @@ import type { UserAiConfiguration, UserAiConnection } from "@/shared/ai/user-ai-
 import { PageExtra } from "@/shared/components/scene/PageExtras";
 import { SceneHead } from "@/shared/components/scene/SceneHead";
 import { SceneSwitch } from "@/shared/components/scene/SceneSwitch";
+import type { SceneId } from "@/shared/components/scene/scene-media";
 import { Container } from "@/shared/components/section";
 import { SiteArtSurfaceSpotlight } from "@/shared/components/site-experience/SiteArtSurfaceSpotlight";
 import { copyText } from "@/shared/lib/copy-text";
@@ -328,13 +329,13 @@ export function PersonalInferencePage() {
     ? `내 키 연결됨 (${getUserByokProviderGuide(activeUserByok.providerId).labelKo} · ${activeUserByok.keyFingerprint ?? "보관 중"})`
     : "내 연결 키 없음 (키 없이도 기본 편집 가능)";
 
-  const groupItems: readonly { readonly id: AiToolGroupId; readonly label: string; readonly icon: LucideIcon }[] = [
-    { id: "idea", label: bt("아이디어 받기", "Get ideas"), icon: Lightbulb },
-    { id: "write", label: bt("글·코믹", "Write"), icon: PenLine },
-    { id: "stage", label: bt("단계별", "By stage"), icon: Rows3 },
-    { id: "setup", label: bt("AI 연결", "Connect"), icon: KeyRound },
-    { id: "runtime", label: bt("영상·3D", "Video & 3D"), icon: Clapperboard },
-    { id: "terms", label: bt("쓰는 조건", "Terms"), icon: ShieldCheck },
+  const groupItems: readonly { readonly id: AiToolGroupId; readonly label: string; readonly icon: LucideIcon; readonly scene: SceneId }[] = [
+    { id: "idea", label: bt("아이디어 받기", "Get ideas"), icon: Lightbulb, scene: "tophat" },
+    { id: "write", label: bt("글·코믹", "Write"), icon: PenLine, scene: "draw" },
+    { id: "stage", label: bt("단계별", "By stage"), icon: Rows3, scene: "slice" },
+    { id: "setup", label: bt("AI 연결", "Connect"), icon: KeyRound, scene: "key" },
+    { id: "runtime", label: bt("영상·3D", "Video & 3D"), icon: Clapperboard, scene: "engine" },
+    { id: "terms", label: bt("쓰는 조건", "Terms"), icon: ShieldCheck, scene: "pact" },
   ];
   const visibleStageCards = stageCategory === "all"
     ? AI_STAGE_CARDS
@@ -373,7 +374,7 @@ export function PersonalInferencePage() {
             <SceneSwitch
               label={bt("AI 도구 갈래", "AI tool groups")}
               items={[
-                { id: "all", label: bt("모두 보기", "All tools"), icon: LayoutGrid, active: false, onSelect: () => pickGroup(null) },
+                { id: "all", label: bt("모두 보기", "All tools"), icon: LayoutGrid, scene: "cabin", active: false, onSelect: () => pickGroup(null) },
                 ...groupItems.map((item) => ({ ...item, active: item.id === picked, onSelect: () => pickGroup(item.id) })),
               ]}
             />

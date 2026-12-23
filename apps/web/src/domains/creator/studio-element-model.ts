@@ -26,10 +26,7 @@ import type { StudioStrokePaintModel } from "./brush/studio-stroke-paint-model";
 import type { ShapeParams, StrokeStyle } from "./brush/studio-stroke-shapes";
 import type { StudioAdjustmentKind } from "./filter/studio-adjustment-effect-graph";
 import type { StudioLayerBorderEffectSettings } from "./layer/studio-layer-border-effect";
-import type {
-  StudioLayerColor,
-  StudioLayerRole,
-} from "./layer/studio-layer-navigator";
+import type { StudioLayerColor, StudioLayerRole } from "./layer/studio-layer-role-color";
 import type { BubbleTailSpec } from "./lettering/studio-bubble-path";
 import type { TextPathConfig } from "./lettering/studio-text-path";
 import type { StudioHokusaiLiveDocumentReceipt } from "./render/studio-hokusai-live-brush-document-receipt";

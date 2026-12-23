@@ -1,18 +1,20 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  applyDialogueTranslations,
   buildTranslationPrompt,
   chunkDialogueItemsForTranslation,
   dialogueLocalesForPages,
   dialogueTranslationCoverage,
   localeLabel,
   parseTranslationResponse,
+} from "./studio-dialogue-translate";
+import {
+  applyDialogueTranslations,
   switchDialogueLocale,
   DIALOGUE_LOCALE_PRESETS,
-  SOURCE_LOCALE,
   type DialogueTranslatePageLike,
-} from "./studio-dialogue-translate";
+} from "./studio-dialogue-locales";
+import { SOURCE_LOCALE } from "./studio-dialogue-source-locale";
 
 import type { DialogueBatchItem } from "./studio-dialogue-batch";
 

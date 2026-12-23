@@ -12,6 +12,7 @@
  *
  * A green Node suite is not evidence this lane is correct. This file is.
  */
+import { studioFluidPaintRgbToRyb } from "../apps/web/src/domains/creator/brush/studio-fluid-paint-reference";
 import {
   evaluateStudioGpuBristleProbe,
   proveStudioGpuBristleAdmission,
@@ -19,9 +20,8 @@ import {
 } from "../apps/web/src/domains/creator/render/studio-gpu-bristle-admission";
 import {
   STUDIO_GPU_BRISTLE_COMPONENTS_PER_SPLAT,
-  STUDIO_GPU_BRISTLE_LIMITS,
-  studioFluidPaintRgbToRyb,
 } from "../apps/web/src/domains/creator/render/studio-gpu-bristle-contract";
+import { STUDIO_GPU_BRISTLE_LIMITS } from "../apps/web/src/domains/creator/render/studio-gpu-bristle-limits";
 import {
   judgeStudioGpuBristleConstraintSatisfaction,
   judgeStudioGpuBristlePigmentConservation,

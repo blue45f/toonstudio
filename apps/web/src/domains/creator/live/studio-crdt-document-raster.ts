@@ -46,7 +46,6 @@ import {
   STUDIO_RASTER_CRDT_VERSION,
   STUDIO_RASTER_MAX_OPERATIONS,
   STUDIO_RASTER_MAX_UNDO_OPERATIONS,
-  canonicalStudioRasterJson,
   compareStudioRasterEventOrder,
   createStudioRasterOperationLog,
   mergeStudioRasterOperationLogs,
@@ -56,6 +55,7 @@ import {
   type StudioRasterUndoAcknowledgement,
   type StudioRasterUndoOperation,
 } from "@/shared/lib/studio-crdt-raster-ops";
+import { canonicalStudioRasterJson } from "@toonstudio/contracts/studio-crdt-raster-json";
 
 /**
    * Adds the immutable set-union of one validated raster replica. Existing entries are never

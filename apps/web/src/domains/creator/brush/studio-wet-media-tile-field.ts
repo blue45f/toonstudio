@@ -11,18 +11,9 @@
  * avoids encoded-RGB averaging while keeping pigment mass independently auditable.
  */
 
-export const STUDIO_WET_MEDIA_TILE_FIELD_VERSION = 1 as const;
+import { STUDIO_WET_MEDIA_TILE_FIELD_LIMITS } from "./studio-wet-media-tile-field-limits";
 
-export const STUDIO_WET_MEDIA_TILE_FIELD_LIMITS = Object.freeze({
-  maxWidth: 4_096,
-  maxHeight: 4_096,
-  maxCells: 1_048_576,
-  maxTicksPerAdvance: 256,
-  maxTick: 2_147_483_647,
-  maxCellMass: 1_048_576,
-  maxDepositionOperations: 16_384,
-  maxOpticalDensity: 16,
-} as const);
+export const STUDIO_WET_MEDIA_TILE_FIELD_VERSION = 1 as const;
 
 export const STUDIO_WET_MEDIA_CUT = Object.freeze({
   north: 1,

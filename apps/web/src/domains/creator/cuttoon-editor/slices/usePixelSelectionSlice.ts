@@ -15,9 +15,8 @@ import {
 import {
   type DialogueReplacePlan, applyDialogueTextEdit, applyReplacePlanToPages
 } from "../../lettering/studio-dialogue-batch";
-import {
-  type DialogueTranslationCardContextMap, switchDialogueLocale
-} from "../../lettering/studio-dialogue-translate";
+import type { DialogueTranslationCardContextMap } from "../../lettering/studio-dialogue-translate";
+import { switchDialogueLocale } from "../../lettering/studio-dialogue-locales";
 import type { StudioEditorMutationTicket } from "../../workspace/editor-scope";
 import { elBounds } from "../../workspace/element-geometry";
 import { uid } from "../../workspace/studio-id";

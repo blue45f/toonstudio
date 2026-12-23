@@ -6,6 +6,7 @@ import { SceneEmpty } from "@/domains/community/public/SceneEmpty";
 import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
 import { MoreMenu, type MoreItem } from "@/shared/components/scene/MoreMenu";
 import { SceneSwitch } from "@/shared/components/scene/SceneSwitch";
+import type { SceneId } from "@/shared/components/scene/scene-media";
 import { Container } from "@/shared/components/section";
 import { copyText } from "@/shared/lib/copy-text";
 import { useI18n } from "@/shared/lib/i18n";
@@ -38,6 +39,17 @@ const VIEW_LABELS: Readonly<Record<AssetHubView, Readonly<{ ko: string; en: stri
   market: { ko: "마켓에서 찾기", en: "Browse market" },
   safety: { ko: "사용 권리·안전", en: "Rights & safety" },
   seller: { ko: "배포 관리", en: "Distribution" },
+};
+
+/** 화면마다 다른 그림. 같은 주소에 물음표만 다른 화면이라 이름표가 그림을 스스로 찾지 못한다. */
+const VIEW_SCENES: Readonly<Record<AssetHubView, SceneId>> = {
+  essentials: "crate",
+  overview: "drawer",
+  "series-kit": "drawerwall",
+  library: "boathouse",
+  market: "stall",
+  safety: "vaultdoor",
+  seller: "parcels",
 };
 
 function assetHubHref(view: AssetHubView, projectId: string | null): string {
@@ -119,6 +131,7 @@ export function StudioAssetHubPage() {
       items={visibleViews.map((candidate) => ({
         id: candidate,
         label: bt(VIEW_LABELS[candidate].ko, VIEW_LABELS[candidate].en),
+        scene: VIEW_SCENES[candidate],
         to: assetHubHref(candidate, projectId),
         active: candidate === view,
       }))}

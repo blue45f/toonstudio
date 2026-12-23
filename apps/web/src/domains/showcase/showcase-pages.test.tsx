@@ -285,7 +285,15 @@ describe("StudioCompetitorBenchmarkPage (/compare/studio)", () => {
     expect(screen.getByTestId("benchmark-dot-detail").textContent).toContain("코드에서 확인");
 
     // 점(도구)을 누르면 근거 주소와 기준일이 열린다.
-    fireEvent.click(screen.getByTestId("benchmark-dot-axis-brush-tactile-perf"));
+    // 축은 '비교 축' 단추 하나에서 키보드로도 고른다. 줄마다 단추를 두지 않는다.
+    expect(plot.querySelectorAll(".bench-plot__rows button")).toHaveLength(0);
+    const contents = plot.querySelector<HTMLButtonElement>(".bench-plot__pick");
+    if (!contents) throw new Error("비교 축 단추가 필요합니다.");
+    expect(contents.getAttribute("aria-label")).toContain("비교 축");
+    fireEvent.keyDown(contents, { key: "Enter" });
+    const axisItems = [...document.querySelectorAll<HTMLElement>('[role="menuitemcheckbox"]')];
+    expect(axisItems.map((item) => item.textContent)).toEqual(BENCHMARK_AXES.map((axis) => axis.shortLabel.ko));
+    fireEvent.click(axisItems[BENCHMARK_AXES.findIndex((axis) => axis.id === "brush-tactile-perf")]!);
     fireEvent.click(screen.getByTestId("benchmark-dot-tool-procreate"));
     const detail = screen.getByTestId("benchmark-dot-detail");
     const source = within(detail).getByTestId("benchmark-dot-source");
@@ -314,7 +322,7 @@ describe("StudioCompetitorBenchmarkPage (/compare/studio)", () => {
     fireEvent.click(screen.getByTestId("benchmark-persona-tech-director"));
     expect(screen.getByTestId("benchmark-persona-spotlight-tech-director")).toBeTruthy();
     expect(screen.getByTestId("benchmark-axis-panel-scene3d-vrm")).toBeTruthy();
-    expect(screen.getByTestId("benchmark-dot-axis-scene3d-vrm").getAttribute("aria-selected")).toBe("true");
+    expect(screen.getByTestId("benchmark-dot-row-scene3d-vrm").getAttribute("aria-current")).toBe("true");
 
     fireEvent.click(screen.getByTestId("benchmark-persona-all"));
     fireEvent.click(screen.getByTestId("benchmark-axis-tab-rights-delivery"));

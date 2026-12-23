@@ -24,7 +24,7 @@ import { preloadStudioRasterRetouchRuntime } from "./render/studio-raster-retouc
 import { buildStudioLeftRail3dLauncherTools } from "./studio-shell/studio-chrome-prefetch-tools";
 import { STUDIO_RAIL_TOOL_CATALOG, type StudioRailToolId, type StudioToolbarPreferences, formatStudioShortcutChord } from "./studio-app-settings";
 import { STUDIO_CHROME_RAIL_TOOL_GROUPS, studioChromeRailGroupLabel } from "./workspace/chrome-ia-map";
-import { StudioRailDivider, StudioRailToolButton, StudioVerticalToolRail, type StudioRailToolButtonProps } from "./workspace/chrome-ui";
+import { StudioRailDivider, StudioRailToolButton, StudioVerticalToolRail, type StudioRailToolButtonProps } from "./workspace/chrome-tool-rail";
 import { StudioCreationModeLauncher } from "./workspace/StudioCreationModeLauncher";
 import type { StudioCreationMode } from "./workspace/creation-mode";
 import { resolveStudioRailMorePosition, type StudioRailMorePosition, type StudioRailMoreViewport } from "./workspace/left-tool-rail-position";

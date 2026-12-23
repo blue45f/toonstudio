@@ -35,7 +35,6 @@ import {
   formatStudioInsertBatchBytes,
   selectStudioInsertBatchFiles,
   STUDIO_INSERT_BATCH_LAYOUT_LABELS,
-  STUDIO_INSERT_BATCH_MAX_ITEMS,
   STUDIO_INSERT_BATCH_SPACING_LABELS,
   STUDIO_INSERT_BATCH_TARGET_LABELS,
   type StudioInsertBatchFileRejection,
@@ -45,6 +44,7 @@ import {
   type StudioInsertBatchSpacing,
   type StudioInsertBatchTargetMode,
 } from "./workspace/insert-batch-model";
+import { STUDIO_INSERT_BATCH_MAX_ITEMS } from "./workspace/insert-batch-limits";
 
 import type { StudioToolBeltContentProps } from "./StudioToolBeltContent";
 import { frozenStatus4Text } from "./studio-media-poser-status-i18n";

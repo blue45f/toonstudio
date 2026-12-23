@@ -18,7 +18,7 @@ import {
   type StudioCapabilityAdapterLimits,
   type StudioCapabilityProbeFailure,
   type StudioCapabilitySnapshot,
-} from "./studio-capability-tier";
+} from "./hardware/studio-capability-snapshot";
 
 /** 등급/예산 판정에 실제로 쓰이는 WebGPU 기능. iterable 이 없는 구현에서 `has()` 로 되묻는다. */
 export const STUDIO_CAPABILITY_PROBED_FEATURES = [

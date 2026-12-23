@@ -10,6 +10,7 @@ import { CommunityPage } from "./CommunityPage";
 const i18n = vi.hoisted(() => ({locale: "ko", copies: new Map<string, {ko:string;en:string}>()}));
 vi.mock("@/shared/lib/i18n-bilingual-copy", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/shared/lib/i18n-bilingual-copy")>(),
+  useBilingual: () => (ko: string, en: string) => (i18n.locale === "en" ? en : ko),
   defineBilingualText: (namespace:string, id:string, ko:string, en:string) => {
     const key = `${namespace}.${id}`; i18n.copies.set(key,{ko,en}); return key;
   },

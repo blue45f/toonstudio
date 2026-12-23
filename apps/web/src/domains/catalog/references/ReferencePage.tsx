@@ -3,13 +3,13 @@ import {
   ArrowDownToLine,
   ArrowRight,
   Bookmark,
+  BookOpen,
   ChevronLeft,
   ChevronRight,
   Clock,
   Copy,
   ExternalLink,
   Link2,
-  Search,
   Compass,
   Trash2,
   X,
@@ -38,6 +38,7 @@ import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero
 import { useT } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
+import { SearchExamples } from "@/shared/components/SearchExamples";
 import { MoreMenu } from "@/shared/components/scene/MoreMenu";
 import { SceneHead } from "@/shared/components/scene/SceneHead";
 import { ScenePanel } from "@/shared/components/scene/ScenePanel";
@@ -156,18 +157,18 @@ function SearchForm({
           {FIELDS.map((value) => <option key={value} value={value}>{t(REFERENCE_FIELD_LABEL_KEYS[value])}</option>)}
         </select>
       </label>
+      <SearchExamples filled={draft.trim().length > 0} submitLabel={t("ref.search")} examples={[
+        { label: t("ref.suggestionTitle"), onPick: () => onSearch("title", "원피스") },
+        { label: t("ref.suggestionPublisher"), onPick: () => onSearch("publisher", "대원씨아이") },
+        { label: t("ref.suggestionPlatform"), onPick: () => onSearch("platform", "네이버웹툰") },
+      ]}>
       <label className="ref-search-input"><span>{t("ref.query")}</span>
         <input name="q" value={draft} onChange={(event) => setDraft(event.target.value)} maxLength={120} required
           type="search" autoComplete="off" placeholder={t("ref.placeholder")} aria-describedby="ref-search-help" />
       </label>
-      <button type="submit" className="ref-button ref-primary min-h-11"><Search size={18} aria-hidden="true" />{t("ref.search")}</button>
+      </SearchExamples>
     </form>
     <p className="sr-only" id="ref-search-help">{t("ref.searchHelp")}</p>
-    <div className="ref-suggestions"><span className="sr-only">{t("ref.suggestion")}</span>
-      <button type="button" className="min-h-11" onClick={() => onSearch("title", "원피스")}>{t("ref.suggestionTitle")}</button>
-      <button type="button" className="min-h-11" onClick={() => onSearch("publisher", "대원씨아이")}>{t("ref.suggestionPublisher")}</button>
-      <button type="button" className="min-h-11" onClick={() => onSearch("platform", "네이버웹툰")}>{t("ref.suggestionPlatform")}</button>
-    </div>
     {recentSearches.length > 0 && (
       <div
         data-testid="reference-recent-searches"
@@ -517,6 +518,8 @@ export function ReferencePage() {
       titleId="reference-title"
       moreLabel={bt("더보기", "More")}
       more={[
+        { id: "guide", label: t(REFERENCE_VIEW_TAB_KEYS.guide), icon: BookOpen, active: view === "guide", onSelect: () => switchView("guide") },
+        { id: "official-guide", label: t("ref.officialGuide"), icon: ExternalLink, href: GUIDE_URL },
         { id: "studio", label: t("ref.studio"), icon: ArrowRight, to: "/studio" },
         { id: "ideas", label: bt("새 각도 발상실로 연결", "Remix in Fresh Ideas"), icon: Compass, to: "/studio?tool=fresh-ideas" },
         { id: "copy", label: bt("현재 주소 복사", "Copy current link"), icon: Link2, onSelect: () => { void copyCurrentUrl(); } },
@@ -554,7 +557,7 @@ export function ReferencePage() {
       </AtelierPageVisualHero>
     </div>
     <nav className="ref-tabs" aria-label={t("ref.nav")}>
-      {REFERENCE_VIEWS.map((key) => <button key={key} type="button" className="min-h-11" aria-current={view === key ? "page" : undefined} onClick={() => switchView(key)}>
+      {REFERENCE_VIEWS.filter((key) => key !== "guide" || view === "guide").map((key) => <button key={key} type="button" className="min-h-11" aria-current={view === key ? "page" : undefined} onClick={() => switchView(key)}>
         {t(REFERENCE_VIEW_TAB_KEYS[key])}{key === "notes" && <span className="ref-tab-count">{storage.notes.length}</span>}
       </button>)}
     </nav>
@@ -624,7 +627,7 @@ export function ReferencePage() {
       </SiteDisclosure>
     </section>}
     {view === "guide" && <ReferenceGuide />}
-    <footer className="ref-source-footer"><p>{t("ref.attribution")}</p><a href={GUIDE_URL} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-1">{t("ref.officialGuide")}<ExternalLink size={13} aria-hidden="true" /></a></footer>
+    <footer className="ref-source-footer"><p>{t("ref.attribution")}</p></footer>
     <Dialog.Root open={selected !== null} onOpenChange={(opened) => { if (!opened) closeDetails(); }}>
       <Dialog.Portal><Dialog.Overlay className="ref-dialog-overlay" /><Dialog.Content className="ref-dialog" onCloseAutoFocus={(event) => { event.preventDefault(); (triggerRef.current?.isConnected ? triggerRef.current : document.getElementById("main-content"))?.focus(); }}>
         <Dialog.Close className="ref-icon-button ref-dialog-close min-h-11 min-w-11" aria-label={t("ref.close")}><X size={21} /></Dialog.Close>

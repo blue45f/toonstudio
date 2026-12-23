@@ -8,12 +8,12 @@ import {
   Download,
   FileCheck2,
   Link2,
-  Plug,
   Settings2,
   Terminal,
   Watch,
+  type LucideIcon,
 } from "lucide-react";
-import { useCallback, useId, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useCallback, useState, type ReactNode } from "react";
 import { useSearchParams } from "react-router-dom";
 
 import { PageExtra } from "@/shared/components/scene/PageExtras";
@@ -76,25 +76,36 @@ function Note({ ko, children }: { readonly ko: boolean; readonly children: React
   );
 }
 
+const TAB_ICONS: Readonly<Record<IntegrationGuideTabId, LucideIcon>> = {
+  mcp: Boxes,
+  cli: Terminal,
+  "local-gpu": Cpu,
+  plugins: Blocks,
+};
+
 interface CopyableSnippetCardProps {
   readonly snippet: IntegrationSnippet;
   readonly ko: boolean;
   readonly copiedId: string | null;
   readonly onCopy: (id: string, text: string) => void;
+  /** 이 화면의 할 일 하나일 때만 색을 채운다. */
+  readonly primary?: boolean;
+  /** 복사 앞에 오는 고르기. 주면 지원 상태 표시는 카드 제목 곁에서 맡는다. */
+  readonly lead?: ReactNode;
 }
 
-function CopyableSnippetCard({ snippet, ko, copiedId, onCopy }: CopyableSnippetCardProps) {
+function CopyableSnippetCard({ snippet, ko, copiedId, onCopy, primary = false, lead }: CopyableSnippetCardProps) {
   const copied = copiedId === snippet.id;
   const pick = (text: BilingualCopy) => (ko ? text.ko : text.en);
   return (
     <div className="ig-code-box">
       <div className="ig-code-header">
         <div className="flex flex-wrap items-center gap-2">
-          <MaturityBadge maturity={snippet.maturity} ko={ko} />
+          {lead ?? <MaturityBadge maturity={snippet.maturity} ko={ko} />}
         </div>
         <button
           type="button"
-          className="ig-copy-btn min-h-11"
+          className={primary ? "ig-copy-btn min-h-11 border-accent! bg-accent! text-on-accent!" : "ig-copy-btn min-h-11"}
           data-copied={copied ? "true" : "false"}
           data-testid={`copy-snippet-${snippet.id}`}
           onClick={() => onCopy(snippet.id, snippet.code)}
@@ -136,7 +147,6 @@ export function IntegrationsGuidePage() {
   );
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [copiedGuideLink, setCopiedGuideLink] = useState(false);
-  const tabBaseId = useId();
 
   const syncUrlParams = useCallback(
     (nextTab: IntegrationGuideTabId, nextClient: McpClientSnippetId) => {
@@ -209,27 +219,12 @@ export function IntegrationsGuidePage() {
     downloadIntegrationsCsv(`toonstudio-integrations-formats-${ko ? "ko" : "en"}.csv`, csv);
   };
 
-  const handleTabKeyDown = useCallback((event: KeyboardEvent<HTMLButtonElement>, index: number) => {
-    const count = INTEGRATION_GUIDE_TABS.length;
-    let nextIndex: number | null = null;
-    if (event.key === "ArrowRight") nextIndex = (index + 1) % count;
-    else if (event.key === "ArrowLeft") nextIndex = (index - 1 + count) % count;
-    else if (event.key === "Home") nextIndex = 0;
-    else if (event.key === "End") nextIndex = count - 1;
-    if (nextIndex === null) return;
-    event.preventDefault();
-    const target = INTEGRATION_GUIDE_TABS[nextIndex];
-    if (!target) return;
-    selectTab(target.id);
-    const el = document.getElementById(`${tabBaseId}-tab-${target.id}`);
-    el?.focus();
-  }, [selectTab, tabBaseId]);
-
+  const currentTab = INTEGRATION_GUIDE_TABS.find((tab) => tab.id === activeTab) ?? INTEGRATION_GUIDE_TABS[0];
   const activeSnippet =
     MCP_CLIENT_SNIPPETS.find((item) => item.clientId === activeMcpClient) ?? MCP_CLIENT_SNIPPETS[0];
 
   const more: MoreItem[] = [
-    { id: "flow", label: ko ? "Google Flow · AI Studio 무료 범위 확인" : "Check Google Flow and AI Studio benefits", to: "/settings/integrations?view=guide", icon: Settings2 },
+    { id: "flow", label: ko ? "Google 무료 범위" : "Google free tier", to: "/settings/integrations?view=guide", icon: Settings2 },
     { id: "copy", label: ko ? (copiedGuideLink ? "연동 주소 복사됨" : "연동 주소 복사") : (copiedGuideLink ? "Link copied" : "Copy guide link"), icon: copiedGuideLink ? Check : Link2, onSelect: () => void handleCopyGuideLink() },
     { id: "csv", label: ko ? "파일 왕복 규격 CSV" : "Export roundtrip CSV", icon: Download, onSelect: handleExportCsv },
   ];
@@ -241,7 +236,6 @@ export function IntegrationsGuidePage() {
         size="strip"
         title={ko ? "연동" : "Connect"}
         titleId="integrations-title"
-        action={{ label: ko ? "연결" : "Connect", href: "#integrations-tabs-heading", icon: Plug }}
         more={more}
         moreLabel={ko ? "더보기" : "More"}
       />
@@ -323,6 +317,8 @@ export function IntegrationsGuidePage() {
           <dd>{ko ? "로컬 MCP 서버, 에이전트 스킬, CLI, Ollama, 파일 주고받기" : "Local MCP server, agent skill, CLI, Ollama, file round trips"}</dd>
           <dt className="font-bold text-fg">{ko ? "준비 중이에요" : "In progress"}</dt>
           <dd>{ko ? "npx 설치, 원격 MCP, 다른 PC의 GPU 빌려 쓰기" : "npx install, remote MCP, borrowing another PC's GPU"}</dd>
+          <dt className="font-bold text-fg">{ko ? "Google 무료 범위" : "Google free tier"}</dt>
+          <dd>Google Flow · AI Studio</dd>
         </dl>
       </details>
         <details className="ig-note">
@@ -359,76 +355,57 @@ export function IntegrationsGuidePage() {
         </h2>
 
 
-        <div
-          role="tablist"
-          aria-label={ko ? "연동 안내 카테고리" : "Integration guide categories"}
-          className="ig-tablist max-sm:grid! max-sm:grid-cols-2!"
-        >
-          {INTEGRATION_GUIDE_TABS.map((tab, index) => {
-            const selected = activeTab === tab.id;
-            const Icon = tab.id === "mcp"
-              ? Boxes
-              : tab.id === "cli"
-                ? Terminal
-                : tab.id === "local-gpu"
-                  ? Cpu
-                  : Blocks;
-            return (
-              <button
-                key={tab.id}
-                id={`${tabBaseId}-tab-${tab.id}`}
-                type="button"
-                role="tab"
-                aria-selected={selected}
-                aria-controls={`${tabBaseId}-panel-${tab.id}`}
-                tabIndex={selected ? 0 : -1}
-                className="ig-tab min-h-11"
-                title={pick(tab.caption)}
-                onClick={() => selectTab(tab.id)}
-                onKeyDown={(event) => handleTabKeyDown(event, index)}
-              >
-                <span className="inline-flex items-center gap-2 text-sm font-bold text-fg">
-                  <Icon size={16} strokeWidth={1.75} className="shrink-0 text-accent" aria-hidden="true" />
-                  {pick(tab.label)}
-                </span>
-              </button>
-            );
-          })}
+        <div role="group" aria-label={ko ? "연동 안내 카테고리" : "Integration guide categories"}>
+          <MoreMenu
+            label={ko ? "연동 방식" : "Connection type"}
+            text={pick(currentTab.label)}
+            items={INTEGRATION_GUIDE_TABS.map((tab) => ({
+              id: tab.id,
+              label: pick(tab.label),
+              icon: TAB_ICONS[tab.id],
+              active: tab.id === activeTab,
+              onSelect: () => selectTab(tab.id),
+            }))}
+          />
         </div>
 
         {activeTab === "mcp" ? (
           <div
-            id={`${tabBaseId}-panel-mcp`}
-            role="tabpanel"
-            aria-labelledby={`${tabBaseId}-tab-mcp`}
+            role="region"
+            aria-label={pick(currentTab.label)}
             className="space-y-6"
           >
             <article className="ig-card p-5 sm:p-6 space-y-4">
-              <div className="flex flex-wrap items-end justify-between gap-3">
-                <div className="space-y-1">
-                  <h3 className="text-lg font-bold text-fg">
-                    {ko ? "설정 붙여넣기" : "Paste the config"}
-                  </h3>
-                  <Note ko={ko}><p className="text-sm text-fg-2">
-                    {ko
-                      ? "사용 중인 클라이언트를 고른 뒤 설정을 복사하세요. 원고 원본(OPFS)을 건드리지 않는 격리 상태 파일로 실행됩니다."
-                      : "Pick your client and copy the config snippet. It runs against an isolated state file without overwriting browser OPFS manuscripts."}
-                  </p></Note>
-                </div>
-                <MoreMenu
-                  label={ko ? "MCP 클라이언트 선택" : "Select MCP client"}
-                  text={pick(activeSnippet.label)}
-                  items={MCP_CLIENT_SNIPPETS.map((item) => ({
-                    id: item.id,
-                    label: pick(item.label),
-                    active: item.clientId === activeMcpClient,
-                    onSelect: () => selectMcpClient(item.clientId ?? "claude-desktop"),
-                  }))}
-                />
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-lg font-bold text-fg">
+                  {ko ? "설정 붙여넣기" : "Paste the config"}
+                </h3>
+                <MaturityBadge maturity={activeSnippet.maturity} ko={ko} />
               </div>
+              {/* 고르기 → 복사가 한눈에 이어지게, 설명은 머리의 더보기로 보낸다. */}
+              <PageExtra>
+                <p className="m-0 text-sm leading-6 text-fg-2">
+                  {ko
+                    ? "사용 중인 클라이언트를 고른 뒤 설정을 복사하세요. 원고 원본(OPFS)을 건드리지 않는 격리 상태 파일로 실행됩니다."
+                    : "Pick your client and copy the config snippet. It runs against an isolated state file without overwriting browser OPFS manuscripts."}
+                </p>
+              </PageExtra>
 
               <CopyableSnippetCard
                 snippet={activeSnippet}
+                lead={
+                  <MoreMenu
+                    label={ko ? "MCP 클라이언트 선택" : "Select MCP client"}
+                    text={pick(activeSnippet.label)}
+                    items={MCP_CLIENT_SNIPPETS.map((item) => ({
+                      id: item.id,
+                      label: pick(item.label),
+                      active: item.clientId === activeMcpClient,
+                      onSelect: () => selectMcpClient(item.clientId ?? "claude-desktop"),
+                    }))}
+                  />
+                }
+                primary
                 ko={ko}
                 copiedId={copiedId}
                 onCopy={handleCopy}
@@ -436,16 +413,16 @@ export function IntegrationsGuidePage() {
             </article>
 
             <article className="ig-card p-5 sm:p-6 space-y-4">
-              <div className="space-y-1">
-                <h3 className="text-lg font-bold text-fg">
-                  {ko ? "3D 가져오기" : "Bring in 3D"}
-                </h3>
-                <Note ko={ko}><p className="text-sm text-fg-2">
+              <h3 className="text-lg font-bold text-fg">
+                {ko ? "3D 가져오기" : "Bring in 3D"}
+              </h3>
+              <PageExtra>
+                <p className="m-0 text-sm leading-6 text-fg-2">
                   {ko
                     ? "생성형 3D 초안을 Blender 5.3으로 실측 정리하고 매니폴드 검수를 통과한 GLB·VRM만 스튜디오로 반입하는 표준 경로입니다."
                     : "The standard pipeline for cleaning AI 3D blockouts in Blender 5.3 and passing manifold checks before studio intake."}
-                </p></Note>
-              </div>
+                </p>
+              </PageExtra>
 
               <ol className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
                 {MCP_3D_BRIDGE_STEPS.map((step) => (
@@ -470,9 +447,8 @@ export function IntegrationsGuidePage() {
 
         {activeTab === "cli" ? (
           <div
-            id={`${tabBaseId}-panel-cli`}
-            role="tabpanel"
-            aria-labelledby={`${tabBaseId}-tab-cli`}
+            role="region"
+            aria-label={pick(currentTab.label)}
             className="grid gap-6 lg:grid-cols-2"
           >
             <article className="ig-card p-5 sm:p-6 space-y-4">
@@ -519,9 +495,8 @@ export function IntegrationsGuidePage() {
 
         {activeTab === "local-gpu" ? (
           <div
-            id={`${tabBaseId}-panel-local-gpu`}
-            role="tabpanel"
-            aria-labelledby={`${tabBaseId}-tab-local-gpu`}
+            role="region"
+            aria-label={pick(currentTab.label)}
             className="space-y-6"
           >
             <article className="ig-card p-5 sm:p-6 space-y-4">
@@ -592,9 +567,8 @@ export function IntegrationsGuidePage() {
 
         {activeTab === "plugins" ? (
           <div
-            id={`${tabBaseId}-panel-plugins`}
-            role="tabpanel"
-            aria-labelledby={`${tabBaseId}-tab-plugins`}
+            role="region"
+            aria-label={pick(currentTab.label)}
             className="space-y-6"
           >
             <article className="space-y-3">

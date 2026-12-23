@@ -7,7 +7,7 @@
 import { studioPaintModelForDimming } from "../brush/studio-stroke-paint-model";
 import { setStudioGroupComposite } from "./studio-composite-folders";
 import { studioCompositePathOf } from "./studio-clip-base";
-import { isStudioClippedElement, isStudioEraseStroke, studioBackdropBlend } from "./studio-layer-erase-scope";
+import { isStudioClippedElement, isStudioEraseStroke, isStudioLayerScattered, studioBackdropBlend } from "./studio-layer-erase-scope";
 
 import type { El } from "../studio-element-model";
 import type { LayerGroup } from "./layers";
@@ -39,7 +39,8 @@ const opacityFolderId = ({ id }: LayerGroup): string => `layer:${id.replace(/[^\
 
 /** 레이어를 한 장으로 합쳐 얹을 때의 혼합 모드. 합치면 100%일 때의 모습부터 달라지는 레이어면 null이다. */
 function isolatedBlend(layer: LayerGroup, elements: readonly El[]): Pick<StudioCompositeFolder, "blendMode"> | null {
-  const blends = new Set<string | null>();
+  if (isStudioLayerScattered(layer.id, elements)) return null;
+  const blends = new Set<string>();
   let base: El | null = null;
   for (const element of elements) {
     const isMine = element.groupId === layer.id;
@@ -49,11 +50,14 @@ function isolatedBlend(layer: LayerGroup, elements: readonly El[]): Pick<StudioC
     if (!isMine) continue;
     // 아래 그림 전체에 거는 보정과, 아래까지 지우는 예전 지우개는 합치면 레이어 안에만 걸린다.
     if (isStudioEraseStroke(element) || isAdjustment(element)) return null;
-    blends.add(studioBackdropBlend(element));
+    const blend = studioBackdropBlend(element);
+    if (blend === null) return null;
+    blends.add(blend);
   }
-  // 모두 곱해지는 레이어(형광펜)만 곱하기로 얹는다. 섞여 있으면 보통으로 얹는다.
+  // 다른 혼합 모드를 한 장으로 고립시키면 아래 레이어와 섞이는 결과부터 바뀐다.
+  if (blends.size > 1) return null;
   const [blend] = blends;
-  return blends.size === 1 && blend && blend !== "source-over" ? { blendMode: blend } : {};
+  return blend && blend !== "source-over" ? { blendMode: blend } : {};
 }
 
 /**

@@ -8,7 +8,8 @@ import { appendPageState, createBlankPage, duplicatePageState, insertBlankPageAt
 import type { PageState } from "../project/page-state";
 import { summarizeStudioHistorySnapshot } from "../workspace/pages-history-command-journal";
 import { buildStudioProjectThumbnailSvg, studioProjectThumbnailFingerprint } from "../project/project-thumbnail";
-import { resolveStudioCanvasPresetSize, studioCanvasHeightPresets } from "./studio-canvas-size";
+import { studioCanvasHeightPresets } from "./studio-canvas-size";
+import { resolveStudioCanvasPresetSize } from "./studio-canvas-preset-size";
 import {
   computeStudioMinimapClickScrollTarget, projectStudioHostClientPointToDocument, resolveStudioHostCanvasInsertionTarget,
 } from "../cuttoon-edit/studio-host-view-and-resize-helpers";

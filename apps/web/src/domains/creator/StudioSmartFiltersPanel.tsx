@@ -42,7 +42,7 @@ import {
   type StudioAdjustmentEntry,
   type StudioAdjustmentStack,
 } from "./filter/adjustment-stack";
-import { STUDIO_POSTERIZE_MAX_LEVELS } from "./filter/filters";
+import { STUDIO_POSTERIZE_MAX_LEVELS } from "./filter/filter-primitives";
 import { StudioEffectsWorkspacePanel } from "./StudioEffectsWorkspacePanel";
 import { StudioToolHintTarget } from "./inspector/StudioToolHint";
 

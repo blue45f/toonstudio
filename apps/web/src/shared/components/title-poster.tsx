@@ -3,9 +3,11 @@ import { CoverImage } from "./cover-image";
 import { COVER_GRID_SIZES, COVER_HERO_SIZES } from "./cover-image-sizing";
 import { SceneCoverArt } from "./scene-cover-art";
 
+import { genreEn } from "@/shared/lib/catalog-names-en";
 import { buildSafeCoverBackground } from "@/shared/lib/cover-fallback-palette";
 import { coverStandardSrcSet, isRenderableCoverUrl } from "@/shared/lib/cover-proxy";
 import { useT } from "@/shared/lib/i18n";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 import type { Title } from "@/shared/lib/types";
 
@@ -54,6 +56,7 @@ export function TitlePoster({
   hideOverlayText?: boolean;
 }) {
   const t = useT();
+  const bt = useBilingual("title-poster");
   const s = SIZE[size];
   const primaryGenre = title.genres?.[0];
   const isNovel = title.type === "webnovel";
@@ -78,7 +81,7 @@ export function TitlePoster({
       <div className="relative flex items-start justify-between gap-1">
         {primaryGenre ? (
           <span className="inline-flex max-w-full truncate rounded-md border border-[oklch(0.96_0.012_85/0.32)] bg-[oklch(0.14_0.015_70/0.52)] px-1.5 py-0.5 text-[11px] font-semibold leading-none text-[oklch(0.97_0.012_85)]">
-            {primaryGenre}
+            {bt(primaryGenre, genreEn(primaryGenre))}
           </span>
         ) : (
           <span aria-hidden="true" />
@@ -173,7 +176,7 @@ export function TitlePoster({
           {size !== "sm" && (
             <p className="truncate text-xs text-[oklch(0.92_0.01_85/0.72)]">
               {title.author}
-              {title.artist && title.artist !== title.author ? ` · 그림 ${title.artist}` : ""}
+              {title.artist && title.artist !== title.author ? ` · ${bt("그림", "Art")} ${title.artist}` : ""}
             </p>
           )}
         </div>

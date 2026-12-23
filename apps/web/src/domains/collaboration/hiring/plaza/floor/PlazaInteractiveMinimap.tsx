@@ -30,7 +30,7 @@ export const PlazaInteractiveMinimap = memo(function PlazaInteractiveMinimap({
   onWalkToZone,
 }: PlazaInteractiveMinimapProps) {
   const { pc, zoneLabel } = usePlazaCopy();
-  const [openDesktop, setOpenDesktop] = useState(true);
+  const [openDesktop, setOpenDesktop] = useState(false);
   const [openMobile, setOpenMobile] = useState(false);
   const open = portrait ? openMobile : openDesktop;
   const setOpen = portrait ? setOpenMobile : setOpenDesktop;
@@ -51,7 +51,11 @@ export const PlazaInteractiveMinimap = memo(function PlazaInteractiveMinimap({
     <div
       data-testid="plaza-interactive-minimap"
       data-plaza-minimap-open={open ? "true" : "false"}
-      className="absolute left-2 top-2 z-[6] flex flex-col items-start gap-1.5"
+      className={
+        portrait
+          ? "absolute left-2 top-2 z-[6] flex flex-col items-start gap-1.5"
+          : "absolute bottom-2.5 right-2.5 z-[6] flex flex-col-reverse items-end gap-1.5"
+      }
     >
       {!open ? (
         <button

@@ -14,13 +14,15 @@ import {
   DEFAULT_STUDIO_STYLUS_TILT_MOUSE_POLICY,
   applyStudioStylusTiltHandedness,
   applyStudioStylusTiltPreset,
-  evaluateStudioLiveStylusOrMouseSample,
-  evaluateStudioMousePressureFallback,
-  evaluateStudioStylusTiltCurve,
   getStudioStylusTiltMousePolicySnapshot,
   resetStudioStylusTiltMousePolicy,
   setStudioStylusTiltMousePolicy,
 } from "./studio-stylus-tilt-mouse-policy";
+import {
+  evaluateStudioLiveStylusOrMouseSample,
+  evaluateStudioMousePressureFallback,
+  evaluateStudioStylusTiltCurve,
+} from "./studio-stylus-tilt-mouse-evaluation";
 
 beforeEach(() => {
   window.localStorage.clear();

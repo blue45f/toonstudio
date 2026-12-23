@@ -18,7 +18,7 @@ export function LearnFilterMenu<T extends string>({ label, value, options, onCha
       text={text}
       className="learn-filter-menu"
       items={options.map((option) => ({
-        id: option.id, label: option.label, icon: option.icon, active: option.id === value, onSelect: () => onChange(option.id),
+        id: option.id, label: option.label, icon: option.icon, scene: option.scene, active: option.id === value, onSelect: () => onChange(option.id),
       }))}
     />
   );

@@ -22,7 +22,7 @@
  */
 
 import { normalizeHexColor } from "./gradient-engine";
-import { isHexColor } from "./gradients";
+import { isHexColor } from "./hex-color-check";
 
 // ---------------------------------------------------------------------------
 // 타입·상수

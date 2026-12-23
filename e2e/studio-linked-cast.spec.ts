@@ -239,7 +239,7 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
         const canvas = assistant.getByTestId("studio-bg3d-viewport").locator("canvas:visible").first();
         const before = await renderedStageSample(canvas);
         await page.screenshot({ path: info.outputPath("fit-garden.png") });
-        await activate(assistant.getByRole("button", { name: "1. 시작점 선택", exact: true }));
+        await activate(assistant.getByRole("button", { name: "1. 장면 고르기", exact: true }));
         await activate(assistant.locator('[data-scene-goal="background"]'));
         await expect(jump).toBeEnabled({ timeout: PREPARE });
         await activate(jump);

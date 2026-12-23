@@ -45,9 +45,10 @@ describe("모바일 목적별 메뉴", () => {
   it("첫 화면은 시작 행동·초성/동의어 검색·목적별 기능 목록·목적별 그림 메뉴를 함께 제공한다", () => {
     renderMenu();
     expect(screen.getByRole("heading", { level: 1, name: "무엇을 할까요?" })).toBeTruthy();
-    expect(within(screen.getByRole("banner")).getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual(["/create"]);
+    // 시작하기는 사이트 머리에 늘 있다. 이 쪽에서는 더보기 맨 위에 한 번만 둔다.
+    expect(within(screen.getByRole("banner")).queryAllByRole("link")).toHaveLength(0);
     fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
-    expect(screen.getAllByRole("menuitem").map((item) => item.getAttribute("href")).filter(Boolean)).toEqual(["/studio"]);
+    expect(screen.getAllByRole("menuitem").map((item) => item.getAttribute("href")).filter(Boolean)).toEqual(["/create", "/studio"]);
     fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
     const sections = screen.getByRole("navigation", { name: "목적별 메뉴" });
     expect(within(sections).getAllByRole("link").map((link) => link.getAttribute("href")))
@@ -55,6 +56,10 @@ describe("모바일 목적별 메뉴", () => {
     expect(document.querySelector('a[href="/studio/bg3d"]')).not.toBeNull();
     expect(document.querySelector('a[href="/production"]')).not.toBeNull();
     expect(screen.getByRole("link", { name: "전체 기능 목록 보기" }).getAttribute("href")).toBe("/sitemap/all");
+
+    // 목적 고르기는 그림이 맡고, 고르는 칸은 찾기 시작한 뒤에 나온다.
+    expect(screen.queryByRole("combobox", { name: "목적으로 거르기" })).toBeNull();
+    expect(document.querySelectorAll('[data-testid="sitemap-zero-click-directory"] details')).toHaveLength(1);
 
     const inlineSearch = screen.getByTestId("sitemap-inline-search");
     fireEvent.change(inlineSearch, { target: { value: "ㅁㅍㅅ" } });
@@ -133,7 +138,7 @@ describe("모바일 목적별 메뉴", () => {
     fireEvent.change(filter, { target: { value: "create" } });
     expect(directory.getByRole("link", { name: "웹툰 만들기" }).getAttribute("href")).toBe("/studio/comic");
     fireEvent.click(screen.getByRole("button", { name: "필터 초기화" }));
-    expect(filter).toHaveProperty("value", "all");
+    expect(screen.queryByRole("combobox", { name: "목적으로 거르기" })).toBeNull();
     expect(screen.getByRole("searchbox")).toHaveProperty("value", "");
     const hrefs = screen.getAllByRole("link").map((link) => link.getAttribute("href"));
     expect(hrefs).toContain("/studio/story-tools");

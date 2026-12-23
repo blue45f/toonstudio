@@ -1,3 +1,4 @@
+import { QueryInput } from "@/shared/components/QueryInput";
 import { useEffect, useMemo, useState } from "react";
 import { BadgeCheck, ExternalLink, FileSpreadsheet, Headphones, Play, PlayCircle, RotateCcw, Search, X } from "lucide-react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
@@ -438,7 +439,7 @@ export function CreatorCareerGalleryPage() {
             </div>
             <div className="relative w-full sm:w-64">
               <Search size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fg-3" aria-hidden="true" />
-              <input
+              <QueryInput
                 type="search"
                 data-testid="career-gallery-search"
                 aria-label="작품명·작가·담당 범위 검색"

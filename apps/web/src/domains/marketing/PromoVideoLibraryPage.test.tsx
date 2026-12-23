@@ -2,7 +2,7 @@
 
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation, useNavigate } from "react-router-dom";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { useI18n } from "@/shared/lib/i18n";
 
@@ -12,6 +12,11 @@ afterEach(() => {
   cleanup();
   useI18n.getState().setLang("ko");
 });
+
+/** 보기 모양은 머리의 더보기에서 고른다. */
+function openMore() {
+  fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+}
 
 describe("PromoVideoLibraryPage — 20종 REA 3-Mode 뷰 스위처·필터·허브 서브탭·6단계 파이프라인", () => {
   it("219개 원본과 쇼츠 49개를 유지하며 명시적 재생 전에는 미디어를 선로딩하지 않는다", () => {
@@ -54,16 +59,13 @@ describe("PromoVideoLibraryPage — 20종 REA 3-Mode 뷰 스위처·필터·허�
     });
     expect(presetNav).toBeTruthy();
 
-    fireEvent.click(screen.getByText("보기 설정", { selector: "summary" }));
-    const posterBtn = screen.getByRole("button", {
-      name: "포스터·쇼츠 그리드",
-    });
-    fireEvent.click(posterBtn);
+    openMore();
+    fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "포스터·쇼츠 그리드" }));
     expect(root?.getAttribute("data-view-mode")).toBe("poster");
-    expect(posterBtn.getAttribute("aria-pressed")).toBe("true");
+    openMore();
+    expect(screen.getByRole("menuitemcheckbox", { name: "포스터·쇼츠 그리드" }).getAttribute("aria-checked")).toBe("true");
 
-    const listBtn = screen.getByRole("button", { name: "컴팩트 리스트" });
-    fireEvent.click(listBtn);
+    fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "컴팩트 리스트" }));
     expect(root?.getAttribute("data-view-mode")).toBe("list");
 
     const ratio = screen.getByRole("combobox", { name: "화면 비율 필터" });
@@ -87,6 +89,28 @@ const currentAddress = () => new URL(screen.getByTestId("current-address").textC
 const search = () => screen.getByRole<HTMLInputElement>("searchbox", { name: "영상 제목·설명·쓰는 곳으로 검색" });
 
 describe("홍보 영상 찾기·복귀와 필터 경계", () => {
+  it("폰에서는 비율을 더보기에서 고르고, 다시 고르면 풀린다", () => {
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: query.includes("max-width: 47.99rem"), media: query, addEventListener: () => undefined, removeEventListener: () => undefined,
+    }));
+    try {
+      renderPromo();
+      expect(screen.queryByRole("combobox", { name: "화면 비율 필터" })).toBeNull();
+      expect(screen.getByRole("combobox", { name: "영상 분류" })).toBeTruthy();
+      const chooseVertical = () => {
+        fireEvent.click(screen.getByRole("button", { name: "더보기" }));
+        fireEvent.click(within(screen.getByRole("dialog", { name: "더보기" })).getByRole("button", { name: "세로 9:16 쇼츠" }));
+      };
+      chooseVertical();
+      expect(currentAddress().searchParams.get("promo-ratio")).toBe("vertical-9-16");
+      expect(screen.getByTestId("promo-clear-aspect")).toBeTruthy();
+      chooseVertical();
+      expect(currentAddress().searchParams.get("promo-ratio")).toBeNull();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("검색·분류·비율은 목록보다 앞에 있고 개념영상 안내와 기존 원본은 유지한다", () => {
     const { container } = renderPromo();
     const form = screen.getByRole("form", { name: "홍보 영상 찾기" });
@@ -194,21 +218,28 @@ describe("홍보 영상 찾기·복귀와 필터 경계", () => {
     expect(currentAddress().searchParams.get("from")).toBe("external");
   });
 
-  it("보기·활용·관련 메뉴를 닫아도 필터를 유지하고 Escape 초점이 각 이름으로 돌아간다", () => {
+  it("보기·활용·관련 메뉴를 닫아도 필터를 유지하고 Escape 초점이 각 이름으로 돌아간다", async () => {
     const { container } = renderPromo();
     fireEvent.change(search(), { target: { value: "그리고, 색까지" } });
-    const viewSummary = screen.getByText("보기 설정", { selector: "summary" });
-    fireEvent.click(viewSummary);
-    const poster = screen.getByRole("button", { name: "포스터·쇼츠 그리드" });
-    fireEvent.click(poster); poster.focus();
-    fireEvent.keyDown(poster, { key: "Escape" });
-    expect(viewSummary.closest("details")?.open).toBe(false);
-    expect(document.activeElement).toBe(viewSummary);
+    openMore();
+    fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "포스터·쇼츠 그리드" }));
+    expect(screen.queryByRole("menu")).toBeNull();
+    // 메뉴가 닫히면 초점은 더보기로 돌아온다.
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "더보기" })));
     expect(search().value).toBe("그리고, 색까지");
     expect(currentAddress().searchParams.get("promo-view")).toBe("poster");
     const helpSummary = screen.getByText("다운로드·활용 안내", { selector: "summary" });
     fireEvent.click(helpSummary);
     expect(screen.getByRole("navigation", { name: "영상·홍보 바로가기" })).toBeTruthy();
+    fireEvent.keyDown(helpSummary, { key: "Escape" });
+    expect(helpSummary.closest("details")?.open).toBe(false);
+    expect(document.activeElement).toBe(helpSummary);
+    // 더보기에서 고르면 접힌 안내가 펼쳐진다.
+    Element.prototype.scrollIntoView = vi.fn();
+    openMore();
+    fireEvent.click(screen.getByRole("menuitem", { name: "다운로드·활용 안내" }));
+    await waitFor(() => expect(helpSummary.closest("details")?.open).toBe(true));
+    await waitFor(() => expect(document.activeElement).toBe(helpSummary));
     const originalLink = container.querySelector<HTMLAnchorElement>('a[download]');
     expect(originalLink?.getAttribute("href")).toBe("/brand/promo-shorts/shorts-1-drawing-autocolor.mp4");
     expect(container.querySelector("video")?.hasAttribute("src")).toBe(false);

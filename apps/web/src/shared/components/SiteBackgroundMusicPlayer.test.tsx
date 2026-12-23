@@ -526,6 +526,36 @@ describe("task workspace audio dock", () => {
   });
 });
 
+describe("소리가 날 때만 보이는 작업 머리의 음표", () => {
+  const view = () => render(<MemoryRouter initialEntries={["/studio/assets"]}>
+    <button type="button" className="workspace-more-trigger">더보기</button>
+    <div id="workspace-audio-dock" data-idle="hidden" /><SiteBackgroundMusicPlayer />
+  </MemoryRouter>);
+
+  it("조용하면 음표가 없고, 더보기에서 연 판을 접으면 초점이 더보기로 돌아온다", async () => {
+    mockManifest();
+    const { container } = view();
+    await waitFor(() => expect(container.querySelector("[data-site-ost-entry]")).not.toBeNull());
+    expect(screen.queryByRole("button", { name: "OST 설정" })).toBeNull();
+    act(() => { requestSiteOstPanelOpen(); });
+    const collapse = await screen.findByRole("button", { name: "OST 플레이어 접기" });
+    await waitFor(() => expect(document.activeElement).toBe(collapse));
+    expect(collapse.closest("#workspace-audio-dock")).not.toBeNull();
+    fireEvent.click(collapse);
+    expect(screen.queryByRole("button", { name: "OST 설정" })).toBeNull();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "더보기" }));
+  });
+
+  it("소리가 나는 동안에는 머리에 음표가 있다", async () => {
+    mockManifest([APPROVED_TRACK_FIXTURE]);
+    mocks.enabled = true;
+    view();
+    const toggle = await screen.findByRole("button", { name: "OST 설정" });
+    expect(toggle.closest("#workspace-audio-dock")).not.toBeNull();
+    mocks.enabled = false;
+  });
+});
+
 describe("mobile settings cluster entry point", () => {
   afterEach(() => {
     cleanup();

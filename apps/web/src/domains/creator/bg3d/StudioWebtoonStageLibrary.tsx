@@ -1,7 +1,7 @@
 "use no memo";
 // 호스트가 같은 객체에서 모델과 원고 인물의 준비 상태를 갱신한다.
 
-import { Check, Replace, Search, X } from "lucide-react";
+import { Check, Replace, Search, SlidersHorizontal, X } from "lucide-react";
 import { useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
@@ -84,6 +84,8 @@ function WebtoonStageChoices({ h, busy, goal, onAdd, target, cast, onCastChange,
   const title = useId();
   const [includeCast, setIncludeCast] = useState<boolean | null>(null);
   const [previewId, setPreviewId] = useState<string | null>(null);
+  const filterRegion = useId();
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [space, setSpace] = useState<Scenery | "">("");
   const [limit, setLimit] = useState(PAGE_SIZE);
@@ -175,6 +177,32 @@ function WebtoonStageChoices({ h, busy, goal, onAdd, target, cast, onCastChange,
     changeFilter("", "");
     input.current?.focus();
   }
+  // 빈 무대에서는 장면 그림부터 보인다. 이미 놓은 인물이나 배경이 있으면 바꿀 것을 바로 고르게 펼쳐 둔다.
+  const foldable = background && !hasActors && !target && setting === null;
+  const filtersFolded = foldable && !filtersOpen;
+  const filterCount = [includeCast === false, cast && withCast, terms.length > 0, space].filter(Boolean).length;
+  const castControls = background && (
+          <div className="flex flex-wrap gap-0.5 rounded-xl border border-line bg-panel p-0.5" role="group"
+            aria-label={bt("장면에 추가할 요소", "Include in the scene")}>
+            {[true, false].map(value => (
+              <button key={String(value)} type="button" disabled={busy} aria-pressed={!replaceTarget && withCast === value}
+                onClick={() => { setIncludeCast(value); setReplaceSelected(false); setSetting(null); }}
+                className={cn("inline-flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-lg px-2.5 text-xs font-semibold disabled:opacity-50",
+                  STUDIO_FOCUS_RING, !replaceTarget && withCast === value ? "bg-accent text-on-accent" : "text-fg-2 hover:bg-raised")}>
+                {!replaceTarget && withCast === value && <Check size={14} aria-hidden />}
+                {castChoiceLabel(value)}
+              </button>
+            ))}
+            {target && (
+              <button type="button" disabled={busy} aria-pressed={Boolean(replaceTarget)}
+                onClick={() => { setReplaceSelected(true); setSetting(null); }}
+                className={cn("inline-flex min-h-11 items-center justify-center gap-1 rounded-lg px-2 text-xs font-semibold",
+                  STUDIO_FOCUS_RING, replaceTarget ? "bg-accent text-on-accent" : "text-fg-2 hover:bg-raised")}>
+                <Replace size={14} aria-hidden />{bt("선택 교체", "Replace selected")}
+              </button>
+            )}
+          </div>
+        );
   const card = ({ id, thumbnail, layers, label, caption, models }: (typeof cards)[number]) => (
     <StudioStageAddCard key={id} testId={`webtoon-stage-add-${id}`}
       onPreview={active ? () => setPreviewId(id) : undefined}
@@ -211,7 +239,7 @@ function WebtoonStageChoices({ h, busy, goal, onAdd, target, cast, onCastChange,
           <span>{bt("일치하는 장면이 없어요.", "No scenes found.")}</span>
           <button type="button" disabled={busy} onClick={preview.compact ? reset : preview.onClose}
             className={cn("min-h-11 min-w-11 rounded-xl border border-line bg-card px-2 text-xs font-semibold hover:bg-raised", STUDIO_FOCUS_RING)}>
-            {preview.compact ? bt("모두 보기", "Show all") : bt("미리보기 닫기", "Close preview")}
+            {preview.compact ? bt("모두 보기", "Show all") : bt("빈 무대 보기", "Show the empty stage")}
           </button>
         </div>, preview.target,
       )}
@@ -226,30 +254,18 @@ function WebtoonStageChoices({ h, busy, goal, onAdd, target, cast, onCastChange,
             {cards.length === 1 ? bt("1개", "1 result") : bt(`${cards.length}개`, `${cards.length} results`)}
           </span>
         </div>
-        {background && (
-          <div className="flex flex-wrap gap-0.5 rounded-xl border border-line bg-panel p-0.5" role="group"
-            aria-label={bt("장면에 추가할 요소", "Include in the scene")}>
-            {[true, false].map(value => (
-              <button key={String(value)} type="button" disabled={busy} aria-pressed={!replaceTarget && withCast === value}
-                onClick={() => { setIncludeCast(value); setReplaceSelected(false); setSetting(null); }}
-                className={cn("inline-flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-lg px-2.5 text-xs font-semibold disabled:opacity-50",
-                  STUDIO_FOCUS_RING, !replaceTarget && withCast === value ? "bg-accent text-on-accent" : "text-fg-2 hover:bg-raised")}>
-                {!replaceTarget && withCast === value && <Check size={14} aria-hidden />}
-                {castChoiceLabel(value)}
-              </button>
-            ))}
-            {target && (
-              <button type="button" disabled={busy} aria-pressed={Boolean(replaceTarget)}
-                onClick={() => { setReplaceSelected(true); setSetting(null); }}
-                className={cn("inline-flex min-h-11 items-center justify-center gap-1 rounded-lg px-2 text-xs font-semibold",
-                  STUDIO_FOCUS_RING, replaceTarget ? "bg-accent text-on-accent" : "text-fg-2 hover:bg-raised")}>
-                <Replace size={14} aria-hidden />{bt("선택 교체", "Replace selected")}
-              </button>
-            )}
-          </div>
-        )}
+        {foldable ? (
+          <button type="button" data-testid="webtoon-stage-filter-toggle" aria-expanded={filtersOpen} aria-controls={filterRegion}
+            onClick={() => setFiltersOpen(value => !value)}
+            className={cn("inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-xl border bg-panel px-3 text-xs font-semibold hover:bg-raised",
+              STUDIO_FOCUS_RING, filterCount ? "border-accent text-accent" : "border-line text-fg-2")}>
+            <SlidersHorizontal size={15} aria-hidden />{bt("거르기", "Filter")}
+            {filterCount > 0 && <span className="tabular-nums">{filterCount}</span>}
+          </button>
+        ) : castControls}
       </div>
-      {background && withCast && (
+      {foldable && <div hidden={filtersFolded} className={filtersFolded ? "hidden" : "flex"}>{castControls}</div>}
+      {background && withCast && !filtersFolded && (
         <StudioWebtoonCastPicker cast={cast} profile={profile} busy={busy} onChange={onCastChange} />
       )}
       {setOnly && (setting !== null || (h.beginStageImport && hasStudioStageSettingItems(h))) && (
@@ -334,7 +350,8 @@ function WebtoonStageChoices({ h, busy, goal, onAdd, target, cast, onCastChange,
       {linked && <p className="rounded-lg border border-line bg-accent-soft px-3 py-2 text-xs font-semibold text-fg">
         {bt("작업실에서 만든 인물과 포즈를 그대로 두고 장소를 골라요.", "Choose a setting for your character and pose.")}
       </p>}
-      <div role="search" aria-labelledby={title} className="flex min-w-0 items-center gap-1.5">
+      <div role="search" id={filterRegion} hidden={filtersFolded} aria-labelledby={title}
+        className={cn("min-w-0 items-center gap-1.5", filtersFolded ? "hidden" : "flex")}>
         <div className="relative min-w-0 flex-1">
           <Search size={15} aria-hidden className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-fg-2" />
           <input type="search" ref={input} value={query} aria-label={searchLabel}
@@ -396,7 +413,7 @@ function WebtoonStageChoices({ h, busy, goal, onAdd, target, cast, onCastChange,
           {more}
         </details>
       )}
-      {background && !replacing && cards.length > 0 && (
+      {background && !foldable && !replacing && cards.length > 0 && (
         <p className="text-xs leading-relaxed text-fg-2">
           {withCast
             ? bt("배경과 인물을 함께 놓고 각각 움직일 수 있어요.", "Move the set and each character independently.")

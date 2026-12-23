@@ -512,6 +512,7 @@ export function ReferenceAssetsPage() {
         setAdvancedOpen={setAdvancedOpen}
         recent={recent}
         onSubmit={() => runSearch()}
+        onExample={(query) => runSearch({ ...draft, query })}
         onResetFilters={() => setDraft((current) => ({ ...defaultReferenceSearchState(), query: current.query }))}
         onRecent={(entry) => setParams(new URLSearchParams(entry.params))}
         onClearRecent={() => {

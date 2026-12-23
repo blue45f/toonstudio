@@ -7,6 +7,7 @@ import {
 } from "../models/market-resource-taxonomy";
 
 import { MoreMenu } from "@/shared/components/scene/MoreMenu";
+import type { SceneId } from "@/shared/components/scene/scene-media";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 import Link from "@/shared/navigation/router-link";
@@ -31,6 +32,16 @@ export interface MarketFamilyPickerProps {
   readonly labelledBy: string;
   readonly className?: string;
 }
+
+/** 이름보다 빨리 읽히는 그림. 한 목록 안에서 겹치지 않는다. */
+const CHOICE_SCENES: Record<MarketFamilyChoice, SceneId> = {
+  all: "cabinet",
+  template: "ninepanels",
+  "2d": "store",
+  "3d": "model",
+  brush: "brushes",
+  look: "swatchwall",
+};
 
 const CHOICES: ReadonlyArray<{
   readonly id: MarketFamilyChoice;
@@ -82,6 +93,7 @@ export function MarketFamilyPicker({
       id,
       label: family ? bt(family.label, family.labelEn) : bt("전체", "All"),
       icon: family?.icon ?? LayoutGrid,
+      scene: CHOICE_SCENES[id],
       active: selected === id,
       onSelect: () => target.onSelect(family),
     }));

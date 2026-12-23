@@ -63,9 +63,9 @@ import {
   tryWasmRgbaToCmykGcrU8,
   tryWasmStampSoftDabRgbaSimd,
   tryWasmUnsharpMaskRgba,
-  tryWasmWarpMeshRigidMls,
   tryWasmWetPaperCapillaryStep,
 } from "./studio-wasm64-hotpath-accelerators";
+import { tryWasmWarpMeshRigidMls } from "./studio-wasm64-warp-mesh-accelerator";
 import {
   attachStudioWasmFastKernelsFromBytes,
   attachStudioWasmSuiteAcceleratorFromBytes,

@@ -35,12 +35,12 @@ import {
   compileStudioLiveTransformDrawSnapshot,
 } from "./live-transform-draw-compiler";
 import {
-  STUDIO_LIVE_TRANSFORM_EXACT_MAX_BACKING_PIXELS,
   STUDIO_LIVE_TRANSFORM_EXACT_MAX_SCENE_ELEMENTS,
   STUDIO_LIVE_TRANSFORM_EXACT_MAX_SELECTION_MEMBERS,
   STUDIO_LIVE_TRANSFORM_EXACT_MAX_SELECTION_WORK,
   admitStudioLiveTransformExactDraft,
 } from "./live-transform-exact-draft-admission";
+import { STUDIO_LIVE_TRANSFORM_EXACT_MAX_BACKING_PIXELS } from "./live-transform-exact-draft-limits";
 import { studioKonvaDrawTransformIsBusy } from "./live-transform-gesture-konva";
 import { studioLiveTransformPreviewBlockedForElement } from "./live-transform-preview-eligibility";
 import {
@@ -59,11 +59,11 @@ import {
   STUDIO_LIVE_TRANSFORM_PREVIEW_ACTIVE_ATTR,
   findStudioDrawWrapperNode,
 } from "../studio-selection-chrome-mirror";
+import { restoreStudioSingleObjectDragLayer } from "../workspace/single-object-drag-layer";
 import {
   beginStudioSingleDrawTransformChromeLayer,
-  restoreStudioSingleObjectDragLayer,
   studioLiveTransformGroupStackingIsolatable,
-} from "../workspace/single-object-drag-layer";
+} from "../workspace/single-draw-transform-layer";
 
 import type { DrawEl, El } from "../studio-element-model";
 import type { StudioGroupUniformResizeBounds } from "../studio-group-uniform-resize";

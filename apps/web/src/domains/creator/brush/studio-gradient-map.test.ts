@@ -3,16 +3,18 @@ import { describe, expect, it } from "vitest";
 import {
   DEFAULT_GRADIENT_MAP,
   GRADIENT_MAP_PRESETS,
+  normalizeGradientMap,
+  type GradientMap,
+  type GradientStop,
+} from "../workspace/gradient-map";
+import {
   applyGradientMap,
   buildGradientLut,
   flatToGradientMap,
   gradientMapKonvaFilter,
   gradientMapToFlat,
   isDefaultGradientMap,
-  normalizeGradientMap,
-  type GradientMap,
-  type GradientStop,
-} from "../workspace/gradient-map";
+} from "../workspace/gradient-map-filter";
 
 import type { StudioImageDataLike } from "../filter/filters";
 

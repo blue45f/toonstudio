@@ -14,8 +14,10 @@ import { CompetitorAliasChip } from "./command-palette-competitor-ui";
 
 import type { PaletteSelectedItem } from "./command-palette-types";
 
+import { genreEn, PLATFORM_EN, PRICING_SHORT_EN, STATUS_EN, TYPE_EN } from "@/shared/lib/catalog-names-en";
 import { statsAreEstimated } from "@/shared/lib/estimate";
 import { genreBorder, genreTextColor, genreTint } from "@/shared/lib/genre-color";
+import { PLATFORMS, PRICING_LABEL } from "@/shared/lib/platforms";
 import { STATUS_LABEL, TYPE_LABEL } from "@/shared/lib/taxonomy";
 import { cn } from "@/shared/lib/utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -117,11 +119,11 @@ export function CommandPalettePreview({
                       : "bg-accent-soft font-display text-accent"
                   )}
                 >
-                  {TYPE_LABEL[t.type]}
+                  {bi(TYPE_LABEL[t.type], TYPE_EN[t.type])}
                 </span>
                 {t.status && (
                   <span className="rounded border border-line bg-card px-1.5 py-0.5 text-xs text-fg-3">
-                    {STATUS_LABEL[t.status] ?? t.status}
+                    {bi(STATUS_LABEL[t.status], STATUS_EN[t.status])}
                   </span>
                 )}
                 {t.ageRating === "19" && (
@@ -135,7 +137,7 @@ export function CommandPalettePreview({
               </h3>
               <p className="truncate text-xs text-fg-3">
                 {t.author}
-                {t.artist && t.artist !== t.author && ` · 그림 ${t.artist}`}
+                {t.artist && t.artist !== t.author && ` · ${bi("그림", "Art")} ${t.artist}`}
               </p>
               <div className="pt-0.5">
                 <RatingInline
@@ -161,7 +163,7 @@ export function CommandPalettePreview({
                     borderWidth: 1,
                   }}
                 >
-                  #{g}
+                  #{bi(g, genreEn(g))}
                 </span>
               ))}
             </div>
@@ -170,7 +172,7 @@ export function CommandPalettePreview({
           {/* Availability Platforms */}
           {t.availability && t.availability.length > 0 && (
             <div className="space-y-1.5 rounded-xl border border-line bg-card/60 p-3 text-xs">
-              <div className="font-semibold text-fg-2">볼 수 있는 플랫폼</div>
+              <div className="font-semibold text-fg-2">{bi("볼 수 있는 플랫폼", "Where to read")}</div>
               <div className="flex flex-wrap gap-2">
                 {t.availability.map((p) => (
                   <div
@@ -178,9 +180,9 @@ export function CommandPalettePreview({
                     className="flex items-center gap-1.5 rounded-lg border border-line bg-panel px-2.5 py-1 text-xs"
                   >
                     <span className="size-2 rounded-full bg-accent" />
-                    <span className="text-fg-2">{p.platformId}</span>
+                    <span className="text-fg-2">{bi(PLATFORMS[p.platformId].name, PLATFORM_EN[p.platformId])}</span>
                     <span className="text-xs text-fg-3">
-                      ({p.pricing === "free" ? "무료" : p.pricing === "wait-free" ? "기다무" : "유료"})
+                      ({bi(PRICING_LABEL[p.pricing], PRICING_SHORT_EN[p.pricing])})
                     </span>
                   </div>
                 ))}
@@ -191,7 +193,7 @@ export function CommandPalettePreview({
           {/* Synopsis */}
           {t.synopsis && (
             <div className="space-y-1 text-xs">
-              <div className="font-semibold text-fg-3">줄거리</div>
+              <div className="font-semibold text-fg-3">{bi("줄거리", "Story")}</div>
               <p className="line-clamp-4 leading-relaxed text-fg-2">
                 {t.synopsis}
               </p>
@@ -295,11 +297,11 @@ export function CommandPalettePreview({
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="rounded bg-accent-soft px-1.5 py-0.5 text-xs font-semibold text-accent">
-                  스튜디오 도구
+                  {bi("스튜디오 도구", "Studio tool")}
                 </span>
                 {tool.shortcutKey ? (
                   <span className="rounded border border-line bg-card px-1.5 py-0.5 font-mono text-xs text-fg-2">
-                    단축키: {tool.shortcutKey}
+                    {bi("단축키", "Shortcut")}: {tool.shortcutKey}
                   </span>
                 ) : null}
               </div>
@@ -331,8 +333,8 @@ export function CommandPalettePreview({
             </div>
             <p className="mt-1">
               {tool.shortcutKey
-                ? <>스튜디오 캔버스에서 <kbd className="font-mono text-fg">{tool.shortcutKey}</kbd> 키로 바로 바꾸거나 Enter로 바로 실행할 수 있어요.</>
-                : "Enter를 누르면 해당 스튜디오 기능으로 이동하거나 바로 실행해요."}
+                ? <>{bi("스튜디오 캔버스에서", "On the studio canvas, press")} <kbd className="font-mono text-fg">{tool.shortcutKey}</kbd> {bi("키로 바로 바꾸거나 Enter로 바로 실행할 수 있어요.", "to switch to it, or press Enter to run it now.")}</>
+                : bi("Enter를 누르면 해당 스튜디오 기능으로 이동하거나 바로 실행해요.", "Press Enter to open this studio feature or run it now.")}
             </p>
           </div>
         </div>
@@ -370,7 +372,7 @@ export function CommandPalettePreview({
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="rounded bg-accent-soft px-1.5 py-0.5 text-xs font-semibold text-accent">
-                  페이지 이동
+                  {bi("페이지 이동", "Page")}
                 </span>
                 {page.trail ? (
                   <span className="rounded border border-line bg-card px-1.5 py-0.5 text-xs font-medium text-fg-2">
@@ -415,7 +417,7 @@ export function CommandPalettePreview({
           </div>
           <h3 className="text-lg font-bold text-fg">'{selectedItem.query}'</h3>
           <p className="text-xs text-fg-3">
-            이 검색어로 작품과 카탈로그를 다시 검색해요.
+            {bi("이 검색어로 작품과 카탈로그를 다시 검색해요.", "Search titles and the catalog again with this.")}
           </p>
         </div>
 
@@ -424,7 +426,7 @@ export function CommandPalettePreview({
           onClick={onExecute}
           className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-xs font-semibold text-on-accent shrink-0 transition-colors duration-150 hover:bg-accent-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none"
         >
-          <span>검색 실행</span>
+          <span>{bi("검색 실행", "Search")}</span>
           <CornerDownLeft size={13} />
         </button>
       </div>

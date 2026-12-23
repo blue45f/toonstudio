@@ -1,3 +1,4 @@
+import { QueryInput } from "@/shared/components/QueryInput";
 import {
   formatI18nTemplate,
   translateBilingualValueForLocale,
@@ -177,7 +178,7 @@ export function SiteDirectorySearch({ entries, locale }: { entries: readonly Sit
         <p id={`${id}-hint`} className="sr-only">{bi("이름, 하고 싶은 일, 제품 상태를 검색하세요. 예: 학습 기록, 베타 3D, 로그인 필요", "Search a name, task or product state: learning records, beta 3D, sign-in required.")}</p>
         <div className="directory-search__field">
           <Search size={20} aria-hidden="true" />
-          <input ref={inputRef} id={`${id}-query`} type="search" value={query} maxLength={160} onChange={(event) => setQuery(event.target.value)} aria-describedby={`${id}-hint`} autoComplete="off" enterKeyHint="search" placeholder={bi("어떤 공간을 찾으세요?", "Where would you like to go?")} />
+          <QueryInput ref={inputRef} id={`${id}-query`} type="search" value={query} maxLength={160} onChange={(event) => setQuery(event.target.value)} aria-describedby={`${id}-hint`} autoComplete="off" enterKeyHint="search" placeholder={bi("어떤 공간을 찾으세요?", "Where would you like to go?")} />
           {query && <button type="button" onClick={() => { setQuery(""); inputRef.current?.focus(); }} aria-label={bi("메뉴 검색 지우기", "Clear page search")}><X size={18} aria-hidden="true" /></button>}
         </div>
         <details className="directory-search__filters" open={activeFilters || undefined}>

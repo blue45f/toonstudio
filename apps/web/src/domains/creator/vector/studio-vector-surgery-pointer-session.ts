@@ -19,7 +19,8 @@ import {
   type VectorPinchFixEnds,
   type VectorWidthAdjustMode,
 } from "./studio-drawel-vector-correction";
-import { closedShapeOutlinePoints, joinClosedCutPieces, polylineCutParameters } from "./studio-stroke-knife";
+import { joinClosedCutPieces, polylineCutParameters } from "./studio-stroke-knife";
+import { closedShapeOutlinePoints } from "./studio-closed-shape-outline";
 import { offsetStrokePoints, strokeOffsetDistance } from "./studio-stroke-offset";
 
 import type { DrawEl } from "../studio-element-model";

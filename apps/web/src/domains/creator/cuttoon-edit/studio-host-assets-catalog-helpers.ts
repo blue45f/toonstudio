@@ -5,10 +5,7 @@ import type { CreatorAssetReportReason } from "@/shared/lib/creator-asset-contra
 import type { CreatorMarketplaceResourceRecord } from "@/shared/lib/creator-marketplace-resource-contract";
 
 import { collectDialogueItems } from "../lettering/studio-dialogue-batch";
-import {
-  applyDialogueTranslations,
-  switchDialogueLocale,
-} from "../lettering/studio-dialogue-translate";
+import { applyDialogueTranslations, switchDialogueLocale } from "../lettering/studio-dialogue-locales";
 import {
   createStudioAssetFavoriteId,
   type StudioAssetFavoriteId,

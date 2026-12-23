@@ -34,7 +34,7 @@ import {
   studioDiscoverableSearchIndex,
 } from "./studio-command-search-unavailability";
 
-import type { StudioInspectorActionContext } from "../studio-inspector-layout";
+import type { StudioInspectorActionContext } from "../inspector/studio-inspector-actions";
 
 const HANGUL = /[가-힣]/u;
 const { entries } = studioDiscoverableSearchIndex();

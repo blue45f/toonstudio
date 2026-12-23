@@ -1,3 +1,4 @@
+import { QueryInput } from "@/shared/components/QueryInput";
 import {
   ArrowUpRight,
   Check,
@@ -444,7 +445,7 @@ export function MarketComparePage() {
                   <label className="sr-only" htmlFor="market-compare-row-search">
                     {t("비교 항목 필터", "Filter comparison rows")}
                   </label>
-                  <input
+                  <QueryInput
                     id="market-compare-row-search"
                     type="search"
                     data-testid="market-compare-row-search"

@@ -353,19 +353,43 @@ describe("useStudioBg3dLiveSpatialPoseSync", () => {
     expect(camera.fov).toBeCloseTo(120, 4);
     expect(invalidate).toHaveBeenCalledTimes(2);
 
-    act(() =>
-      dispatchRemoteStudioSpatialPose({
-        kind: "camera-orbit",
-        actorId: 404,
-        sequence: 52,
-        position: { x: 2, y: 3, z: 6 },
-        quaternion: identity,
-        scalarParam: 0,
-      }),
-    );
-    expect(camera.position.x).toBeCloseTo(2, 4);
-    expect(camera.fov).toBeCloseTo(120, 4);
-    expect(invalidate).toHaveBeenCalledTimes(3);
+    // 부드러운 보간 대상(이동 거리 1.732m <= 4.0m)이므로 rAF 프레임을 진행해 최종 수렴을 확인한다.
+    let nowRef = Math.ceil(performance.now()) + 1_000;
+    const perfNowSpy = vi.spyOn(performance, "now").mockImplementation(() => nowRef);
+    const rafQueue: Array<(t: number) => void> = [];
+    const origRaf = globalThis.requestAnimationFrame;
+    const origCancelRaf = globalThis.cancelAnimationFrame;
+    globalThis.requestAnimationFrame = ((cb: FrameRequestCallback) => {
+      rafQueue.push(cb);
+      return rafQueue.length;
+    }) as typeof requestAnimationFrame;
+    globalThis.cancelAnimationFrame = (() => {}) as typeof cancelAnimationFrame;
+    try {
+      act(() =>
+        dispatchRemoteStudioSpatialPose({
+          kind: "camera-orbit",
+          actorId: 404,
+          sequence: 52,
+          position: { x: 2, y: 3, z: 6 },
+          quaternion: identity,
+          scalarParam: 0,
+        }),
+      );
+      let steps = 0;
+      while (rafQueue.length > 0 && steps < 40) {
+        const next = rafQueue.shift()!;
+        nowRef += 16;
+        steps += 1;
+        act(() => next(nowRef));
+      }
+      expect(camera.position.x).toBeCloseTo(2, 3);
+      expect(camera.fov).toBeCloseTo(120, 4);
+      expect(invalidate.mock.calls.length).toBeGreaterThanOrEqual(3);
+    } finally {
+      perfNowSpy.mockRestore();
+      globalThis.requestAnimationFrame = origRaf;
+      globalThis.cancelAnimationFrame = origCancelRaf;
+    }
 
     unmount();
     controls.dispose();

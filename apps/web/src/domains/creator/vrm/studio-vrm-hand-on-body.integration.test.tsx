@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-/** 고급 편집의 포즈 카드, 메인 화면의 포즈, 좌우를 뒤집은 카드에서 고른 자세의 손이 실제로 턱과 이마에 닿는지 확인한다. */
+/** 고급 편집의 포즈 카드, 메인 화면의 포즈, 좌우를 뒤집은 카드에서 고른 자세의 손이 실제로 턱 · 이마 · 반대쪽 팔에 닿는지 확인한다. */
 import { act } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
@@ -12,7 +12,7 @@ import { loadBundledCharacter } from "./studio-vrm-bundled-character.test-fixtur
 import { createStudioVrmHandPose } from "./studio-vrm-hand-poses";
 import { differences, openStudio } from "./studio-vrm-pose-history.test-fixture";
 import { applyPoserVisualState } from "./studio-vrm-poser-utils";
-import { handSkinDistance } from "./studio-vrm-skin-distance.test-fixture";
+import { handSkinDistance, handToOtherArm } from "./studio-vrm-skin-distance.test-fixture";
 
 import type { FingerRotationMap, PoseBoneMap } from "./studio-vrm-poser-utils";
 import type { VRM } from "@pixiv/three-vrm";
@@ -64,3 +64,23 @@ describe.each([["머리가 큰", "Jennifer.vrm"], ["목이 짧은", "Jimmy.vrm"]
     expect(gap(vrm, "chin", "leftHand"), "좌우를 뒤집은 카드").toBeLessThan(3);
   });
 });
+
+// 고치기 전에는 두 손이 가슴 앞에서 겹쳐, 반대쪽 팔에서 18cm 넘게 떨어져 있었다.
+it("자기를 안는 자세는 어디서 골라도 두 손이 서로의 반대쪽 팔에 닿는다", async () => {
+  const farther = (vrm: VRM) => Math.max(handToOtherArm(vrm, "leftHand"), handToOtherArm(vrm, "rightHand"));
+  const studio = await openStudio({ withDocument: false, model: "Jimmy.vrm" });
+  act(() => { studio.h().handlePoseSelect("xp_hug_self"); });
+  await studio.settle();
+  const hugging = studio.shown();
+  expect(farther(studio.vrm), "고급 편집").toBeLessThan(2);
+  await studio.undo();
+  await studio.redo();
+  expect(differences(hugging, studio.shown())).toEqual({});
+
+  const vrm = await loadBundledCharacter("Jimmy.vrm");
+  const start = captureCharacterPoseRuntimeV3({ source: vrm, poseId: "start", generationId: 0 });
+  for (const mirror of [false, true]) {
+    applyCharacterPoseRuntimeV3(vrm, resolveCharacterPosePresetDocument(vrm, "xp_hug_self", start, mirror));
+    expect(farther(vrm), `메인 화면${mirror ? " 반전" : ""}`).toBeLessThan(2);
+  }
+}, 60_000);

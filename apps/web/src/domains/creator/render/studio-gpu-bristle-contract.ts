@@ -31,24 +31,8 @@
  * handed (parity gate G2).
  */
 
-import {
-  STUDIO_FLUID_PAINT_BRUSH,
-  STUDIO_FLUID_PAINT_DISPLAY,
-  STUDIO_FLUID_PAINT_PROVENANCE,
-  STUDIO_FLUID_PAINT_RYB_CUBE,
-  STUDIO_FLUID_PAINT_SPLAT,
-  studioFluidPaintRgbToRyb,
-  studioFluidPaintRybToRgb,
-} from "../brush/studio-fluid-paint-reference";
-
-export {
-  STUDIO_FLUID_PAINT_BRUSH,
-  STUDIO_FLUID_PAINT_DISPLAY,
-  STUDIO_FLUID_PAINT_RYB_CUBE,
-  STUDIO_FLUID_PAINT_SPLAT,
-  studioFluidPaintRgbToRyb,
-  studioFluidPaintRybToRgb,
-};
+import { STUDIO_FLUID_PAINT_BRUSH, STUDIO_FLUID_PAINT_PROVENANCE } from "../brush/studio-fluid-paint-reference";
+import { STUDIO_GPU_BRISTLE_DLI_PAINTING, STUDIO_GPU_BRISTLE_LIMITS } from "./studio-gpu-bristle-limits";
 
 export const STUDIO_GPU_BRISTLE_CONTRACT_VERSION = "studio-gpu-bristle-contract-v1" as const;
 
@@ -61,57 +45,6 @@ export const STUDIO_GPU_BRISTLE_PROVENANCE = Object.freeze({
     "brush.js position-based-dynamics bristle chain + shaders/splat.frag capsule + paint.js painting constants",
   adaptation:
     "10-vertex chain solved as one serial Gauss-Seidel loop (compute owns the address, so dli's six ping-ponged fragment passes collapse); deterministic splat slot index instead of atomic append; head depth driven by stylus pressure",
-} as const);
-
-/* -------------------------------------------------------------------------------------------- */
-/* paint.js constants that `studio-fluid-paint-reference.ts` does not already carry               */
-/* -------------------------------------------------------------------------------------------- */
-
-/**
- * `paint.js` painting constants. Only the ones this lane consumes are declared; anything already
- * present in `STUDIO_FLUID_PAINT_BRUSH` / `_SPLAT` / `_DISPLAY` is re-exported above instead.
- */
-export const STUDIO_GPU_BRISTLE_DLI_PAINTING = Object.freeze({
-  /** `BRUSH_HEIGHT` — head height above the canvas plane, in units of the brush scale. */
-  brushHeight: 2.0,
-  /** `Z_THRESHOLD` — a vertex deposits only inside this band above the plane. */
-  zThreshold: 0.13333,
-  /** `SPLAT_RADIUS` — capsule radius in units of the brush scale. */
-  splatRadius: 0.05,
-  /** `SPLAT_VELOCITY_SCALE` — how much head speed widens a capsule. */
-  splatVelocityScale: 0.14,
-  /** `MIN_BRISTLE_COUNT` / `MAX_BRISTLE_COUNT`. */
-  minBristleCount: 10,
-  maxBristleCount: 100,
-  /** `THIN_MIN_ALPHA` / `THIN_MAX_ALPHA` — the deposit alpha band. */
-  thinMinAlpha: 0.002,
-  thinMaxAlpha: 0.08,
-} as const);
-
-/* -------------------------------------------------------------------------------------------- */
-/* Lane limits                                                                                    */
-/* -------------------------------------------------------------------------------------------- */
-
-/**
- * Hard caps for the lane. `bristleCount ≤ 128` because the render lane caps hairs at
- * `BRISTLE_MAX_HAIRS = 44` (`../workspace/fx-brush.ts`), 128 leaves headroom, and 128 is inside the
- * universal `maxComputeInvocationsPerWorkgroup` floor of 256 — so one workgroup holds the whole
- * tuft and the twenty Gauss-Seidel iterations need no barrier.
- */
-export const STUDIO_GPU_BRISTLE_LIMITS = Object.freeze({
-  maxBristleCount: 128,
-  minBristleCount: 1,
-  /** dli `VERTICES_PER_BRISTLE`. Fixed — the layout tables below encode it. */
-  verticesPerBristle: STUDIO_FLUID_PAINT_BRUSH.verticesPerBristle,
-  /** One compute workgroup covers the whole tuft. */
-  workgroupSize: 128,
-  /** Stations uploaded per batch; also the splat-slot stride. */
-  maxStationsPerBatch: 256,
-  /** Guard rails on the per-station timestep so a stalled pointer cannot explode the integrator. */
-  minStationDtMs: 1 / 16,
-  maxStationDtMs: 64,
-  /** Used only when a caller supplies a non-finite `dtMs`; never derived from the station index. */
-  retainedStationDtMs: 1000 / 60,
 } as const);
 
 /* -------------------------------------------------------------------------------------------- */
@@ -551,18 +484,6 @@ export function studioGpuBristleSplatCapacity(
   stationCount: number,
 ): number {
   return bristleCount * stationCount;
-}
-
-/** Clamp a requested hair count into the lane's supported range. */
-export function clampStudioGpuBristleCount(requested: number): number {
-  if (!Number.isFinite(requested)) return STUDIO_GPU_BRISTLE_DLI_PAINTING.minBristleCount;
-  const rounded = Math.round(requested);
-  if (rounded < STUDIO_GPU_BRISTLE_LIMITS.minBristleCount) {
-    return STUDIO_GPU_BRISTLE_LIMITS.minBristleCount;
-  }
-  return rounded > STUDIO_GPU_BRISTLE_LIMITS.maxBristleCount
-    ? STUDIO_GPU_BRISTLE_LIMITS.maxBristleCount
-    : rounded;
 }
 
 /** Clamp a per-station timestep into the integrator's stable window, in milliseconds. */

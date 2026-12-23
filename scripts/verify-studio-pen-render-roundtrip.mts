@@ -107,10 +107,7 @@ try {
     await banner.locator('[data-site-beta-notice-acknowledge="true"]').click();
   });
   await page.goto(new URL("/studio/new", origin).href, { waitUntil: "commit" });
-  await page.getByRole("button", { name: "다음: 작품 이름", exact: true }).click({ timeout: 120_000 });
-  await page.getByRole("textbox", { name: /프로젝트 이름/ }).first().fill("합성 펜 검증 회차");
-  await page.getByRole("button", { name: /다음.*시작 확인/ }).click();
-  await page.getByRole("button", { name: /세로 연재 웹툰 시작|웹툰.*시작/ }).last().click();
+  await page.getByRole("button", { name: /^세로 웹툰 · / }).click({ timeout: 120_000 });
   await page.waitForURL(/\/studio\/p\//u, { waitUntil: "commit" });
   if (new URL(page.url()).pathname.endsWith("/story")) {
     await page.getByRole("link", { name: "이어서 그리기", exact: true }).first().click();

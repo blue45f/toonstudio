@@ -119,6 +119,7 @@ function EventChannelCard({
   readonly what: string;
   readonly cta: { readonly href: string; readonly label: string };
 }) {
+  const t = useBilingual("domains.community.CommunityEventsPage");
   return (
     <article className="flex flex-col rounded-2xl bg-raised/65 p-5 shadow-[inset_0_2px_0_var(--spectrum-pigment-collab)]">
       <div className="flex items-center justify-between gap-2">
@@ -128,11 +129,11 @@ function EventChannelCard({
       <h3 className="mt-3 text-base font-semibold text-fg">{title}</h3>
       <dl className="mt-3 space-y-2 text-sm">
         <div className="flex gap-2">
-          <dt className="shrink-0 font-medium text-fg-3">누가</dt>
+          <dt className="shrink-0 font-medium text-fg-3">{t("누가", "Who")}</dt>
           <dd className="text-fg-2">{who}</dd>
         </div>
         <div className="flex gap-2">
-          <dt className="shrink-0 font-medium text-fg-3">무엇을</dt>
+          <dt className="shrink-0 font-medium text-fg-3">{t("무엇을", "What")}</dt>
           <dd className="text-fg-2">{what}</dd>
         </div>
       </dl>

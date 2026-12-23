@@ -17,10 +17,8 @@ import {
   STUDIO_RASTER_KERNEL,
   type StudioRasterOperationLog,
 } from "@/shared/lib/studio-crdt-raster-ops";
-import {
-  createStudioFilterMaskSurfaceSpec,
-  type StudioFilterMaskSurfaceId,
-} from "@/shared/lib/studio-filter-mask-surface-contract";
+import type { StudioFilterMaskSurfaceId } from "@/shared/lib/studio-filter-mask-surface-contract";
+import { createStudioFilterMaskSurfaceSpec } from "@toonstudio/contracts/studio-filter-mask-surface-spec";
 
 function buildStudioProjectArchive(
   input: Parameters<typeof buildStudioProjectArchiveWithBackend>[0],

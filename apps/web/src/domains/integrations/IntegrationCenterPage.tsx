@@ -190,10 +190,10 @@ export function IntegrationCenterPage() {
         scene="plug"
         title={text("title")}
         screens={[
-          { id: "providers", label: text("services") },
-          { id: "guide", label: text("guide") },
-          { id: "runtime", label: text("runtime") },
-          { id: "content", label: text("content") },
+          { id: "providers", label: text("services"), scene: "magnify" },
+          { id: "guide", label: text("guide"), scene: "signpost" },
+          { id: "runtime", label: text("runtime"), scene: "signallamps" },
+          { id: "content", label: text("content"), scene: "islandmap" },
         ]}
         activeScreen={activeScreen}
         action={activeScreen === "providers" ? { label: text("guide"), icon: Compass, onSelect: () => navigateScreen("guide") } : undefined}

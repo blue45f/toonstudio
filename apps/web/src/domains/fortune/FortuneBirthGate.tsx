@@ -1,6 +1,7 @@
 import { useId, useState } from "react";
 import { ArrowRight } from "lucide-react";
 
+import { TUCKED_FOLD } from "@/shared/components/scene/tucked-fold";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { getCurrentUiLocale, translateAuthoredSourceText } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
@@ -105,7 +106,8 @@ export function FortuneBirthGate({ kind, birthDate, birthTime, onSubmit }: Fortu
         {isMonthly ? tx("이번 달 보기") : tx("올해 보기")}
         <ArrowRight size={18} aria-hidden="true" />
       </button>
-      <FortuneFold title={tx("태어난 시간과 계산 순서")}>
+      {/* 생일을 적기 전에는 머리의 더보기에서 연다. */}
+      <FortuneFold id="fortune-birth-detail" title={tx("태어난 시간과 계산 순서")} className={date || time ? undefined : TUCKED_FOLD}>
         <div className="space-y-1.5">
           <label htmlFor={timeId} className="text-sm font-semibold text-fg-2">{tx("태어난 시간 (선택)")}</label>
           <input id={timeId} type="time" value={time} onChange={(e) => setTime(e.target.value)} className={field} />

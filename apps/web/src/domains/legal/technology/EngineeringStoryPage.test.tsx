@@ -4,6 +4,7 @@ import type { ReactElement } from "react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { choosePicker, pickedOption } from "./engineering-picker-test-helpers";
 import { EngineeringFieldNotesPage } from "./EngineeringFieldNotesPage";
 import { EngineeringGuidesPage } from "./EngineeringGuidesPage";
 import { EngineeringLicensesPage } from "./EngineeringLicensesPage";
@@ -116,9 +117,8 @@ describe("적용 가이드", () => {
     expect(screen.getByRole("heading", { name: /Toss 인증|Toss authentication/u })).toBeTruthy();
     expect(screen.getByRole("heading", { name: /CI와 선택형 Testifly 포털|CI with an optional Testifly portal/u })).toBeTruthy();
 
-    const liveFilter = screen.getByRole("button", { name: /(운영|Live)[^\d]*\d+$/u });
-    fireEvent.click(liveFilter);
-    expect(liveFilter.getAttribute("aria-pressed")).toBe("true");
+    expect(choosePicker("가이드 상태 필터", /^운영 경로 \d+$/u).textContent).toBe("운영 경로");
+    expect(pickedOption("가이드 상태 필터")).toMatch(/^운영 경로 \d+$/u);
     const live = PUBLISHED_ENGINEERING_GUIDES.filter((guide) => guide.status === "live");
     expect(screen.getByText(new RegExp(`${String(live.length)}개 / 전체 ${String(PUBLISHED_ENGINEERING_GUIDES.length)}개 가이드`, "u"))).toBeTruthy();
     expect(screen.getByRole("heading", { name: /성능 예산|Performance budget/u })).toBeTruthy();

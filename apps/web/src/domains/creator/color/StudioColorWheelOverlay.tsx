@@ -9,7 +9,7 @@ import {
   colorWheelSliceOffset,
   hitTestColorWheel,
   isKeyboardActivatedClick,
-} from "./color-wheel";
+} from "./color-wheel-hit-test";
 import { useStudioColorWorkspace } from "./StudioColorWorkspaceContext";
 import { WEBTOON_SWATCH_SECTIONS } from "./webtoon-swatch-sections";
 

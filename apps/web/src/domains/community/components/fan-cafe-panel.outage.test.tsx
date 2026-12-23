@@ -26,6 +26,14 @@ vi.mock("@/shared/components/spatial-campus/CampusObjectSource", () => ({
   CampusObjectSource: () => null,
 }));
 
+/** 이름표를 열어 항목 하나를 고른다. */
+function pick(trigger: RegExp, role: "menuitem" | "menuitemcheckbox", name: string) {
+  fireEvent.keyDown(screen.getByRole("button", { name: trigger }), { key: "Enter" });
+  fireEvent.click(screen.getByRole(role, { name }));
+}
+const FEED = /글 갈래와 정렬/u;
+const TAGS = /태그(: #.+)?$/u;
+
 beforeEach(() => {
   vi.resetAllMocks();
   mocks.state.userId = null;
@@ -73,7 +81,7 @@ describe("목록 복구와 필터 유지", () => {
     renderPanel();
     await screen.findByText(cachedPost.title);
     mocks.get.mockRejectedValueOnce(new Error("offline"));
-    fireEvent.click(screen.getByRole("button", { name: "새로고침" }));
+    pick(FEED, "menuitem", "새로고침");
     await screen.findByText("최신 글을 확인하지 못해 마지막으로 불러온 목록을 표시해요.");
     expect(screen.getByText(cachedPost.title)).toBeTruthy();
     expect(screen.queryByRole("alert")).toBeNull();
@@ -85,11 +93,12 @@ describe("목록 복구와 필터 유지", () => {
     });
     render(<MemoryRouter><FanCafePanel scope="all" targetLabel="통합" compact hideSpaceGuide /></MemoryRouter>);
     await screen.findByText(/불러온 글 2개/u);
-    const tag = screen.getByRole("button", { name: "#구도" });
-    expect(tag.querySelector(".conversation-tag-count")?.textContent).toBe("2");
+    fireEvent.keyDown(screen.getByRole("button", { name: TAGS }), { key: "Enter" });
+    expect(screen.getByRole("menuitemcheckbox", { name: "#구도 2" })).toBeTruthy();
+    fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
     const count = mocks.get.mock.calls.length;
-    fireEvent.click(screen.getByRole("button", { name: "최신순" }));
-    fireEvent.click(within(screen.getByRole("group", { name: "글 종류와 태그" })).getByRole("button", { name: "전체" }));
+    pick(FEED, "menuitemcheckbox", "최신순");
+    pick(FEED, "menuitemcheckbox", "전체");
     expect(screen.getByText(/불러온 글 2개/u)).toBeTruthy();
     expect(mocks.get).toHaveBeenCalledTimes(count);
   });
@@ -97,11 +106,16 @@ describe("목록 복구와 필터 유지", () => {
   it("태그 검색 결과가 비어도 선택을 유지하고 초기화할 수 있다", async () => {
     mocks.get.mockResolvedValueOnce({ items: [cachedPost], hasMore: false, nextCursor: null });
     renderPanel();
-    const tag = await screen.findByRole("button", { name: "#구도" });
+    await screen.findByRole("button", { name: TAGS });
     mocks.get.mockResolvedValueOnce({ items: [], hasMore: false, nextCursor: null });
-    fireEvent.click(tag);
+    pick(TAGS, "menuitemcheckbox", "#구도 1");
     await screen.findByText("조건에 맞는 글이 없어요.");
-    expect(screen.getByRole("button", { name: "#구도" }).getAttribute("aria-pressed")).toBe("true");
+    // 단추에는 고른 태그가 적히고, 목록에서도 켜져 있다.
+    const tags = screen.getByRole("button", { name: TAGS });
+    expect(tags.textContent).toBe("#구도");
+    fireEvent.keyDown(tags, { key: "Enter" });
+    expect(screen.getByRole("menuitemcheckbox", { name: "#구도 0" }).getAttribute("aria-checked")).toBe("true");
+    fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
     const url = new URL(String(mocks.get.mock.calls.at(-1)?.[0]), "https://local.invalid");
     expect(url.searchParams.get("tag")).toBe("구도");
     mocks.get.mockResolvedValueOnce({ items: [cachedPost], hasMore: false, nextCursor: null });
@@ -114,9 +128,9 @@ describe("목록 복구와 필터 유지", () => {
 it("바뀐 필터 요청이 실패하면 이전 조건의 글을 결과처럼 표시하지 않는다", async () => {
   mocks.get.mockResolvedValueOnce({ items: [cachedPost], hasMore: false, nextCursor: null });
   renderPanel();
-  const tag = await screen.findByRole("button", { name: "#구도" });
+  await screen.findByRole("button", { name: TAGS });
   mocks.get.mockRejectedValueOnce(new Error("필터 조회 실패"));
-  fireEvent.click(tag);
+  pick(TAGS, "menuitemcheckbox", "#구도 1");
   await screen.findByRole("alert");
   expect(screen.queryByText(cachedPost.title)).toBeNull();
 });
@@ -222,4 +236,18 @@ describe("통합 커뮤니티 주소 검색", () => {
     expect(screen.queryByText(cachedPost.title)).toBeNull();
   });
 
+});
+
+it("갈래와 정렬은 이름표 하나에서 고르고, 고른 값이 이름표에 적혀 같은 조건으로 요청한다", async () => {
+  mocks.get.mockResolvedValue({ items: [cachedPost], hasMore: false, nextCursor: null });
+  renderPanel();
+  await screen.findByText(cachedPost.title);
+  expect(screen.getByRole("button", { name: FEED }).textContent).toBe("갈래");
+  pick(FEED, "menuitemcheckbox", "코스프레");
+  pick(FEED, "menuitemcheckbox", "인기순");
+  await waitFor(() => {
+    const query = new URL(String(mocks.get.mock.calls.at(-1)?.[0]), "https://local.invalid").searchParams;
+    expect([query.get("kind"), query.get("sort")]).toEqual(["cosplay", "popular"]);
+  });
+  expect(screen.getByRole("button", { name: FEED }).textContent).toBe("코스프레 · 인기순");
 });

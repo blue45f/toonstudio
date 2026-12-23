@@ -29,20 +29,9 @@
  * build if a durable render surface ever reaches it.
  */
 
-import {
-  STUDIO_GPU_BRISTLE_COMPONENTS_PER_BRISTLE,
-  STUDIO_GPU_BRISTLE_COMPONENTS_PER_STATION,
-  STUDIO_GPU_BRISTLE_DLI_PAINTING,
-  STUDIO_GPU_BRISTLE_LIMITS,
-  STUDIO_GPU_BRISTLE_SPLAT_LAYOUT,
-  STUDIO_GPU_BRISTLE_TUFT_LAYOUT,
-  STUDIO_FLUID_PAINT_BRUSH,
-  STUDIO_FLUID_PAINT_DISPLAY,
-  STUDIO_FLUID_PAINT_RYB_CUBE,
-  clampStudioGpuBristleStationDtMs,
-  createStudioGpuBristleTuftUniform,
-  writeStudioGpuBristleTuftUniform,
-} from "./studio-gpu-bristle-contract";
+import { STUDIO_GPU_BRISTLE_COMPONENTS_PER_BRISTLE, STUDIO_GPU_BRISTLE_COMPONENTS_PER_STATION, STUDIO_GPU_BRISTLE_SPLAT_LAYOUT, STUDIO_GPU_BRISTLE_TUFT_LAYOUT, clampStudioGpuBristleStationDtMs, createStudioGpuBristleTuftUniform, writeStudioGpuBristleTuftUniform } from "./studio-gpu-bristle-contract";
+import { STUDIO_GPU_BRISTLE_DLI_PAINTING, STUDIO_GPU_BRISTLE_LIMITS } from "./studio-gpu-bristle-limits";
+import { STUDIO_FLUID_PAINT_BRUSH, STUDIO_FLUID_PAINT_DISPLAY, STUDIO_FLUID_PAINT_RYB_CUBE } from "../brush/studio-fluid-paint-reference";
 import {
   createStudioGpuBristleReference,
   packStudioGpuBristleState,

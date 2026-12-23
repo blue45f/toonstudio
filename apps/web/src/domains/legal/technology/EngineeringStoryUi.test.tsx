@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it } from "vitest";
 
+import { openPageExtras } from "@/shared/components/scene/page-extras.test-support";
 import { hubTrackForPageId, hubTrackItemHref } from "./engineering-hub-tracks";
 import { openDocumentSwitch, openMoreItem } from "./engineering-page-test-helpers";
 import { ENGINEERING_PAGES, type EngineeringPageId } from "./engineering-tech-pages";
@@ -10,7 +11,7 @@ import { EngineeringPageFrame, EngineeringPageIntro } from "./EngineeringStoryUi
 
 afterEach(cleanup);
 
-function renderIntro(pageId: EngineeringPageId) {
+async function renderIntro(pageId: EngineeringPageId) {
   const result = render(
     <MemoryRouter initialEntries={["/about/technology"]}>
       <EngineeringPageFrame pageId={pageId}>
@@ -18,33 +19,32 @@ function renderIntro(pageId: EngineeringPageId) {
       </EngineeringPageFrame>
     </MemoryRouter>,
   );
-  // 소개는 그림 귀퉁이 단추 안에 접혀 있다.
-  const trigger = screen.getByRole("button", { name: "소개·소리·숫자" });
-  expect(trigger.getAttribute("aria-expanded")).toBe("false");
-  fireEvent.click(trigger);
-  expect(trigger.getAttribute("aria-expanded")).toBe("true");
+  // 소개는 더보기 안에 접혀 있다.
+  expect(result.container.querySelector("[data-page-extras-panel]")?.getAttribute("data-open")).toBe("false");
+  const panel = await openPageExtras();
+  expect(panel.getAttribute("data-open")).toBe("true");
   return result;
 }
 
 describe("EngineeringPageIntro 발표 순서", () => {
-  it("발표 동선이 없는 자료 페이지에는 발표 순서를 쓰지 않는다", () => {
-    renderIntro("licenses");
+  it("발표 동선이 없는 자료 페이지에는 발표 순서를 쓰지 않는다", async () => {
+    await renderIntro("licenses");
     expect(screen.getByRole("heading", { level: 1, name: "라이선스" })).toBeTruthy();
     expect(screen.queryByText(/발표 동선 \d|Talk path \d/u)).toBeNull();
   });
 
-  it("발표 동선 페이지는 몇 번째인지 보여준다", () => {
-    renderIntro("story");
+  it("발표 동선 페이지는 몇 번째인지 보여준다", async () => {
+    await renderIntro("story");
     expect(screen.getByText(/발표 동선 1\/5|Talk path 1\/5/u)).toBeTruthy();
   });
 });
 
 describe("EngineeringPageIntro 안내 줄", () => {
-  it.each(ENGINEERING_PAGES.map((page) => page.id))("%s 머리말은 질문·대상·다음에 읽을 것을 레지스트리에서 보여준다", (pageId) => {
+  it.each(ENGINEERING_PAGES.map((page) => page.id))("%s 머리말은 질문·대상·다음에 읽을 것을 레지스트리에서 보여준다", async (pageId) => {
     const index = ENGINEERING_PAGES.findIndex((page) => page.id === pageId);
     const page = ENGINEERING_PAGES[index];
     const next = ENGINEERING_PAGES[index + 1];
-    renderIntro(pageId);
+    await renderIntro(pageId);
 
     const guide = document.querySelector("dl");
     if (!guide || !page) throw new Error(`guide strip missing for ${pageId}`);
@@ -58,8 +58,8 @@ describe("EngineeringPageIntro 안내 줄", () => {
     expect(link.textContent).toBe(next ? next.label.ko : "기술 허브로 돌아가 다른 길 고르기");
   });
 
-  it("안내 줄은 머리말 설명 바로 뒤, 읽기 시간 줄 앞에 있다", () => {
-    renderIntro("story");
+  it("안내 줄은 머리말 설명 바로 뒤, 읽기 시간 줄 앞에 있다", async () => {
+    await renderIntro("story");
     const description = screen.getByText("설명");
     const guide = document.querySelector("dl");
     expect(description.compareDocumentPosition(guide as Node) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -139,11 +139,9 @@ describe("문서 틀의 머리", () => {
     expect(screen.queryByRole("menu")).toBeNull();
   });
 
-  it("소개·설명·덧붙임은 그림 귀퉁이 단추 안에 담는다", () => {
+  it("소개·설명·덧붙임은 더보기 안의 소개에 담는다", async () => {
     renderFrame();
-    const trigger = screen.getByRole("button", { name: "소개·소리·숫자" });
-    const panel = document.getElementById(trigger.getAttribute("aria-controls") ?? "");
-    if (!panel) throw new Error("소개 칸이 없습니다.");
+    const panel = await openPageExtras();
     for (const text of ["검색 안내", "확인한 날", "이 페이지가 답하는 질문"]) expect(within(panel).getByText(text), text).toBeTruthy();
   });
 });

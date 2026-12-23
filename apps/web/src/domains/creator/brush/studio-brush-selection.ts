@@ -9,7 +9,7 @@ import {
   studioBrushDynamicsSettingsForBrushId,
   type NormalizedStudioBrushDynamicsSettings,
 } from "./studio-brush-dynamics";
-import { resolveCanonicalStudioBrushCatalogId } from "./studio-brush-canonical-dedupe";
+import { resolveCanonicalStudioBrushCatalogId } from "./studio-brush-catalog-aliases";
 import { resolveStudioBrushEngineLaneWatercolorMaterial } from "./studio-brush-engine-lane-catalog";
 import { isStudioBrushPackCatalogId } from "./studio-brush-pack-id";
 import { isStudioV6BrushCatalogId } from "./studio-brush-id";

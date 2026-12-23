@@ -31,7 +31,7 @@ const SiteBetaNoticeHost = lazyRetry(
 );
 
 /**
- * 폰 하단 탭은 공개 셸(site-header-mobile-nav)과 한 벌이다: 홈 · 만들기 · 내 작업 · 연재 관리 · 더보기(같은 목록·같은 현재 칸 판정).
+ * 폰 하단 탭은 공개 셸(site-header-mobile-nav)과 한 벌이다: 홈 · 만들기 · 내 작업 · 연재 관리 · 메뉴(같은 목록·같은 현재 칸 판정).
  * 767px 이하에서는 데스크톱의 여섯 항목을 공용 탭으로 바꾼다.
  */
 const WORKSPACE_MOBILE_TABS: readonly SiteNavigationItem[] = SITE_MOBILE_BOTTOM_TABS;
@@ -39,7 +39,7 @@ const MOBILE_TAB_LABELS: Readonly<Record<string, { readonly ko: string; readonly
   home: { ko: "홈", en: "Home" },
   make: { ko: "만들기", en: "Create" },
   production: { ko: "연재 관리", en: "Series" },
-  "all-menu": { ko: "더보기", en: "More" },
+  "all-menu": { ko: "메뉴", en: "Menu" },
 };
 
 /** 넓은 화면 레일 다섯 칸. '전체'는 레일 아래(전체·설정)로 내려갔다. 이름은 폰 하단 탭·화면 제목과 같은 말로 쓴다. */
@@ -151,7 +151,7 @@ export function WorkspaceNavigation({ activeId, studioHref, teamHref, context, o
   const betaNotice = useSiteBetaNoticeRequest();
   useSiteTabInputModality();
   const primaryItems = mobileTabs ? WORKSPACE_MOBILE_TABS : WORKSPACE_RAIL_ITEMS;
-  // 홈, 만들기, 내 작업, 연재 관리, 더보기 탭의 선택 기준은 공개 화면과 같다.
+  // 홈, 만들기, 내 작업, 연재 관리, 메뉴 탭의 선택 기준은 공개 화면과 같다.
   const routeCurrent = !mobileTabs ? selected : siteMobileBottomTabIdForPath(pathname) ?? "all-menu";
   // 누르는 순간 현재 칸이 옮겨 간다. 경로가 바뀌면 경로 판정으로 돌아간다.
   const [pressed, setPressed] = useState<{ readonly id: string; readonly from: string } | null>(null);
@@ -216,6 +216,7 @@ export function WorkspaceNavigation({ activeId, studioHref, teamHref, context, o
                 data-accent-tone={entryRole.accentTone}
                 data-site-mobile-menu-trigger="true"
                 data-workspace-menu-trigger="true"
+                aria-label={siteNavigationText(item.label, locale)}
                 aria-haspopup="dialog"
                 aria-expanded={menuOpen ?? false}
                 aria-controls={menuOpen ? menuId : undefined}
@@ -233,7 +234,7 @@ export function WorkspaceNavigation({ activeId, studioHref, teamHref, context, o
               key={item.id}
               href={href}
               aria-current={isCurrent ? "page" : undefined}
-              aria-label={mobileTabs ? undefined : siteNavigationText(item.label, locale)}
+              aria-label={mobileTabs && item.id !== "all-menu" ? undefined : siteNavigationText(item.label, locale)}
               onPointerDown={() => { if (!isCurrent) setPressed({ id: item.id, from: pathname }); }}
               onClick={(event) => {
                 // Pointerdown moves the visual selection before click. Only the routed

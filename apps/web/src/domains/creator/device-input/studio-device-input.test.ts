@@ -141,6 +141,24 @@ describe("단추", () => {
     expect(new Set(log)).toEqual(new Set(["brush-larger"]));
   });
 
+  it("입력 칸으로 초점이 바뀌면 누른 채인 단추의 반복과 보류 동작을 차단한다", async () => {
+    let accepts = true;
+    const { runner, log, setStroke } = runnerWith(DEFAULT_STUDIO_DEVICE_INPUT, () => accepts);
+    runner.button("pad:5", true);
+    accepts = false;
+    await vi.advanceTimersByTimeAsync(800);
+    expect(log).toEqual(["brush-larger"]);
+    runner.button("pad:5", false);
+    accepts = true;
+    setStroke(true);
+    runner.button("key:F14", true);
+    accepts = false;
+    setStroke(false);
+    await frames(3);
+    expect(log).toEqual(["brush-larger"]);
+    runner.stop();
+  });
+
   it("되돌리기가 화면을 잠깐 멈춰 뗀 신호가 늦게 와도 한 번만 실행한다", () => {
     const { editor, log } = editorStub();
     const queued: FrameRequestCallback[] = [];
@@ -297,6 +315,49 @@ describe("신호 읽기", () => {
     stop();
   });
 
+  it("게임패드 두 개가 같은 단추를 눌러도 한 번만 실행하고 마지막 기기가 분리되면 뗀다", async () => {
+    const button = vi.fn();
+    const other = (pressed: readonly number[]) => ({ ...pad(pressed), index: 1 }) as Gamepad;
+    pads = [pad([6]), other([6])];
+    const stop = listenStudioGamepads(window, { button, stick: vi.fn() });
+    await frames(2);
+    expect(button.mock.calls).toEqual([["pad:6", true]]);
+    pads = [other([6])];
+    await frames(2);
+    expect(button.mock.calls).toEqual([["pad:6", true]]);
+    pads = [pad([])];
+    await frames(2);
+    expect(button.mock.calls).toEqual([["pad:6", true], ["pad:6", false]]);
+    stop();
+  });
+
+  it("MIDI 건반을 누른 채 창을 벗어나거나 연주 중 기기를 분리하면 도구를 되돌린다", async () => {
+    const one = Object.assign(new EventTarget(), { name: "Pedal", state: "connected" });
+    const two = Object.assign(new EventTarget(), { name: "Keyboard", state: "connected" });
+    const access = Object.assign(new EventTarget(), { inputs: new Map([["1", one], ["2", two]]) });
+    Object.defineProperty(navigator, "requestMIDIAccess", { configurable: true, value: () => Promise.resolve(access) });
+    const button = vi.fn(), knob = vi.fn();
+    const stop = await listenStudioMidi(window, { button, knob });
+    const send = (input: typeof one, ...data: number[]) => input.dispatchEvent(Object.assign(new Event("midimessage"), { data: new Uint8Array(data) }));
+    send(one, 0x90, 36, 100);
+    send(two, 0x90, 36, 100);
+    expect(button.mock.calls).toEqual([["note:36", true]]);
+    one.state = "disconnected";
+    access.dispatchEvent(new Event("statechange"));
+    expect(button.mock.calls).toEqual([["note:36", true]]);
+    two.state = "disconnected";
+    access.dispatchEvent(new Event("statechange"));
+    expect(button.mock.calls).toEqual([["note:36", true], ["note:36", false]]);
+    two.state = "connected";
+    access.dispatchEvent(new Event("statechange"));
+    send(two, 0x90, 36, 100);
+    window.dispatchEvent(new Event("blur"));
+    expect(button.mock.calls).toEqual([["note:36", true], ["note:36", false], ["note:36", true], ["note:36", false]]);
+    send(two, 0x80, 36, 0);
+    expect(button).toHaveBeenCalledTimes(4);
+    stop();
+  });
+
   it("MIDI 건반은 단추로, 노브는 돌린 만큼으로 읽는다. 처음 온 노브 값은 기준으로만 쓴다", async () => {
     const input = Object.assign(new EventTarget(), { name: "Knobs", state: "connected" });
     const access = Object.assign(new EventTarget(), { inputs: new Map([["1", input]]) });
@@ -307,11 +368,11 @@ describe("신호 읽기", () => {
     send(0x90, 36, 100); send(0x90, 36, 0); send(0x81, 40, 0);
     send(0xb0, 7, 60); send(0xb0, 7, 63); send(0xb0, 7, 63); send(0xb0, 7, 61); send(0xe0, 0, 64);
     expect(connected).toHaveBeenCalledWith(["Knobs"]);
-    expect(button.mock.calls).toEqual([["note:36", true], ["note:36", false], ["note:40", false]]);
+    expect(button.mock.calls).toEqual([["note:36", true], ["note:36", false]]);
     expect(knob.mock.calls).toEqual([["cc:7", 3], ["cc:7", -2]]);
     stop();
     send(0x90, 36, 100);
-    expect(button).toHaveBeenCalledTimes(3);
+    expect(button).toHaveBeenCalledTimes(2);
   });
 });
 

@@ -1,8 +1,5 @@
-import {
-  BUBBLE_VARIANTS,
-  BUBBLE_VARIANT_GROUPS,
-  type BubbleVariant,
-} from "../studio-assets";
+import { BUBBLE_VARIANTS, type BubbleVariant } from "../studio-assets";
+import { BUBBLE_VARIANT_GROUPS } from "../assets/studio-page-templates";
 
 export const BUBBLE_LIBRARY_PREFERENCES_STORAGE_KEY =
   "toonstudio.studio.bubble-library.v1";

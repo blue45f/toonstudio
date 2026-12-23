@@ -5,7 +5,7 @@ import {
   INITIAL_STUDIO_LIVE_SYNC_SNAPSHOT,
   type StudioLiveSyncSnapshot,
 } from "./studio-live-sync-safety";
-import { studioLiveDisplaySyncSnapshotsEqual } from "./use-studio-live-display-sync";
+import { studioLiveDisplaySyncSnapshotsEqual } from "./studio-live-display-sync-snapshot";
 
 import type {
   StudioLiveChatMessage,

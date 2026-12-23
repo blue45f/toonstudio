@@ -57,20 +57,9 @@
  * no gate here claims to catch their removal.
  */
 
-import {
-  STUDIO_GPU_BRISTLE_BRISTLE_LAYOUT,
-  STUDIO_GPU_BRISTLE_COMPONENTS_PER_BRISTLE,
-  STUDIO_GPU_BRISTLE_COMPONENTS_PER_SPLAT,
-  STUDIO_GPU_BRISTLE_LIMITS,
-  STUDIO_GPU_BRISTLE_PHYSICS_DEFAULTS,
-  STUDIO_FLUID_PAINT_BRUSH,
-  STUDIO_GPU_BRISTLE_DLI_PAINTING,
-  clampStudioGpuBristleCount,
-  clampStudioGpuBristleStationDtMs,
-  studioGpuBristleSplatCapacity,
-  studioGpuBristleSplatSlot,
-  studioGpuBristleUnitHash,
-} from "./studio-gpu-bristle-contract";
+import { STUDIO_GPU_BRISTLE_BRISTLE_LAYOUT, STUDIO_GPU_BRISTLE_COMPONENTS_PER_BRISTLE, STUDIO_GPU_BRISTLE_COMPONENTS_PER_SPLAT, STUDIO_GPU_BRISTLE_PHYSICS_DEFAULTS, clampStudioGpuBristleStationDtMs, studioGpuBristleSplatCapacity, studioGpuBristleSplatSlot, studioGpuBristleUnitHash } from "./studio-gpu-bristle-contract";
+import { STUDIO_GPU_BRISTLE_LIMITS, STUDIO_GPU_BRISTLE_DLI_PAINTING, clampStudioGpuBristleCount } from "./studio-gpu-bristle-limits";
+import { STUDIO_FLUID_PAINT_BRUSH } from "../brush/studio-fluid-paint-reference";
 
 export const STUDIO_GPU_BRISTLE_REFERENCE_VERSION = "studio-gpu-bristle-reference-v1" as const;
 

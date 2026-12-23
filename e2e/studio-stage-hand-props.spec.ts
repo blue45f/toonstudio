@@ -7,7 +7,7 @@ import { selectStudioLayerThroughNavigator } from "../scripts/lib/studio-shell-i
 
 import { waitForStudioPageRestored } from "./helpers/studio-editor-restore-readiness";
 import { verifyStageArtwork } from "./helpers/studio-stage-artwork";
-import {
+import { openStageFilters,
   changedArea, checkStageAssistantLayout, createStudioStageJourney, frameSample, PREPARE, waitForStageAssistant, waitForStageInsertion,
 } from "./helpers/studio-stage-journey";
 import { readStage } from "./helpers/studio-webtoon-scene";
@@ -50,6 +50,7 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
         const url = page.url();
         const editor = await open(page);
         const library = editor.getByTestId("webtoon-stage-library");
+        await openStageFilters(library, activate);
         await library.getByRole("searchbox", { name: "장면 검색" }).fill("아침 창가");
         await activate(library.getByTestId("webtoon-stage-add-window-call"));
         await expect(editor).toHaveAttribute("data-step", "arrange", { timeout: PREPARE });
@@ -304,6 +305,7 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
         const dialog = page.getByTestId("studio-bg3d-dialog").filter({ visible: true });
         const editor = await waitForStageAssistant(dialog, activate);
         const library = editor.getByTestId("webtoon-stage-library");
+        await openStageFilters(library, activate);
         await library.getByRole("searchbox", { name: "장면 검색" }).fill("아침 창가");
         await activate(library.getByTestId("webtoon-stage-add-window-call"));
         await expect(editor).toHaveAttribute("data-step", "arrange", { timeout: PREPARE });

@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { SourcesPage } from "./SourcesPage";
-import { isIntroShown, moreItem, openIntro } from "./scene-test-helpers";
+import { isIntroShown, moreItem, openIntro, openLibrary, pickMore } from "./scene-test-helpers";
 import { RESOURCE_SOURCES } from "./sources";
 
 function renderPage() {
@@ -86,11 +86,11 @@ describe("resource source cost visibility", () => {
     }
   });
 
-  it("소개를 열면 제공처 규모와 수집-판정-활용 흐름을 읽을 수 있다", () => {
+  it("소개를 열면 제공처 규모와 수집-판정-활용 흐름을 읽을 수 있다", async () => {
     const { container } = renderPage();
     const overview = container.querySelector<HTMLElement>("[data-sources-overview]");
     expect(overview).not.toBeNull();
-    openIntro();
+    await openIntro();
     expect(isIntroShown(overview)).toBe(true);
     const scoped = within(overview as HTMLElement);
     expect(scoped.getByText(new RegExp(`제공처 ${RESOURCE_SOURCES.length}곳`))).toBeTruthy();
@@ -119,6 +119,26 @@ describe("resource source cost visibility", () => {
     expect(isIntroShown(band)).toBe(false);
     expect(moreItem("저작권 안내").getAttribute("href")).toBe("/copyright");
     expect(moreItem("서비스 소개").getAttribute("href")).toBe("/about");
+  });
+
+  it("/about/data에서는 자료실이 더보기 안에 있고, 닫으면 더보기로 초점이 돌아온다", async () => {
+    render(
+      <MemoryRouter initialEntries={["/about/data"]}>
+        <SourcesPage />
+      </MemoryRouter>,
+    );
+    expect(screen.queryByRole("button", { name: "자료실, 다른 화면으로" })).toBeNull();
+    pickMore("자료실");
+    const library = await screen.findByRole("dialog", { name: "자료실" });
+    expect(within(library).getByRole("link", { name: "리서치 데스크" }).getAttribute("href")).toBe("/research");
+    fireEvent.keyDown(library, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "자료실" })).toBeNull());
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "더보기" })));
+  });
+
+  it("/insights/resources에서는 자료실 이름표가 그림 귀퉁이에 그대로 있다", () => {
+    renderPage();
+    expect(openLibrary().panel).toBeTruthy();
   });
 
   it("/insights/resources에서는 소개용 투명성 밴드를 보여 주지 않는다", () => {
@@ -154,6 +174,13 @@ describe("resource source cost visibility", () => {
     // 경로가 없는 Google Books는 표지를 추정해 붙이지 않는다.
     const google = screen.getByRole("heading", { name: "Google Books" }).closest("article");
     expect(google?.querySelector("img")).toBeNull();
+  });
+
+  it("소재 도감 단추는 도감으로, ambientCG 단추는 ambientCG 검색으로 간다", () => {
+    renderPage();
+    const link = (name: string) => screen.getByRole("link", { name, hidden: true }).getAttribute("href");
+    expect(link("무료 배경·소품 소재 도감 열기")).toBe("/research/materials");
+    expect(link("ambientCG 소재")).toBe("/research/material-assets");
   });
 
   it("필터와 결과 목록이 설명 섹션보다 먼저 나온다", () => {

@@ -4,8 +4,11 @@ import { depthOnStudioVrmTriangle, STUDIO_VRM_TORSO, visitStudioVrmTrianglesInPo
 
 import type { VRM, VRMHumanBoneName } from "@pixiv/three-vrm";
 
-/** 손을 대는 몸의 자리. 눈썹 끝과 귀는 대는 손과 같은 쪽, 가슴은 앞가슴에서 반대쪽으로 조금 치우친 곳이다. */
-export type StudioVrmBodySpot = "chin" | "mouth" | "brow" | "ear" | "chest";
+/**
+ * 손을 대는 몸의 자리. 눈썹 끝과 귀는 대는 손과 같은 쪽, 가슴은 앞가슴에서 반대쪽으로 조금 치우친 곳이다. 위팔과 팔꿈치는 반대쪽
+ * 팔의 앞면으로, 위팔은 한가운데이고 팔꿈치는 바로 위다.
+ */
+export type StudioVrmBodySpot = "chin" | "mouth" | "brow" | "ear" | "chest" | "upperArm" | "elbow";
 
 type Triangle = readonly [Vector3, Vector3, Vector3];
 
@@ -41,7 +44,7 @@ function findChin(triangles: readonly Triangle[], middle: number): { readonly ch
   return chin && { chin, top };
 }
 
-function findFaceSpot(vrm: VRM, posed: VRM, spot: Exclude<StudioVrmBodySpot, "chest">, side: 1 | -1): Vector3 | null {
+function findFaceSpot(vrm: VRM, posed: VRM, spot: "chin" | "mouth" | "brow" | "ear", side: 1 | -1): Vector3 | null {
   const head = posed.humanoid.getNormalizedBoneNode("head")!;
   // 고개를 어떻게 돌렸든 얼굴이 앞(+Z)을 보는 좌표로 옮겨 찾는다.
   const turn = head.getWorldQuaternion(new Quaternion()).multiply(posed.scene.getWorldQuaternion(new Quaternion()).invert());
@@ -87,6 +90,23 @@ function findChestSpot(vrm: VRM, posed: VRM, side: 1 | -1): Vector3 | null {
   return frontmost(triangles, (left.x + right.x) / 2 - side * Math.abs(left.x - right.x) * 0.1, low + (shoulders - low) * 0.45);
 }
 
+/**
+ * 어깨에서 팔꿈치까지 `along`만큼 내려간 자리에서 위팔의 가장 앞에 나온 곳. 소매는 어깨 뼈에, 팔꿈치 둘레의 살갗은 아래팔 뼈에 묶인
+ * 캐릭터가 있어 함께 본다.
+ */
+function findArmSpot(vrm: VRM, posed: VRM, arm: "left" | "right", along: number): Vector3 | null {
+  const at = (bone: VRMHumanBoneName) => posed.humanoid.getNormalizedBoneNode(bone)!.getWorldPosition(new Vector3());
+  const [shoulder, elbow] = [at(`${arm}UpperArm`), at(`${arm}LowerArm`)];
+  const down = elbow.clone().sub(shoulder).normalize();
+  // 팔을 세로로 세우고 그 팔의 앞면이 앞(+Z)을 보는 좌표로 옮겨 찾는다.
+  const front = new Vector3(0, 0, 1).addScaledVector(down, -down.z).normalize();
+  const toWorld = new Matrix4().makeBasis(down.clone().cross(front), down, front).setPosition(shoulder.lerp(elbow, along));
+  const parts = new Set<VRMHumanBoneName>([`${arm}Shoulder`, `${arm}UpperArm`, `${arm}LowerArm`]);
+  const triangles: Triangle[] = [];
+  visitStudioVrmTrianglesInPose(vrm, posed, parts, (a, b, c) => { triangles.push([a, b, c]); }, toWorld.clone().invert());
+  return frontmost(triangles, 0, 0)?.applyMatrix4(toWorld) ?? null;
+}
+
 /** +Z를 보고 선 `posed`의 자세에서 `hand`를 댈 몸의 자리(장면 좌표). 그 자리에 살갗이 없는 캐릭터는 null이다. */
 export function findStudioVrmBodySpotInPose(
   vrm: VRM,
@@ -95,5 +115,7 @@ export function findStudioVrmBodySpotInPose(
   hand: "leftHand" | "rightHand",
 ): Vector3 | null {
   const side = hand === "leftHand" ? 1 : -1;
-  return spot === "chest" ? findChestSpot(vrm, posed, side) : findFaceSpot(vrm, posed, spot, side);
+  if (spot === "chest") return findChestSpot(vrm, posed, side);
+  if (spot === "upperArm" || spot === "elbow") return findArmSpot(vrm, posed, side === 1 ? "right" : "left", spot === "elbow" ? 0.9 : 0.5);
+  return findFaceSpot(vrm, posed, spot, side);
 }

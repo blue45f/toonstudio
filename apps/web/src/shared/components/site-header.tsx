@@ -29,7 +29,7 @@ import { ToonStudioMark } from "./toonstudio-mark";
 import { ToonStudioWordmark } from "./toonstudio-brand";
 import { isPublicCreativeRoute } from "./site-public-routes";
 import { useSiteHeaderHeight } from "./use-site-header-height";
-import { closeSiteBetaNotice, requestSiteBetaNotice, useSiteBetaNoticeRequest } from "./site-header-beta-notice-store";
+import { useSiteBetaNoticeRequest } from "./site-header-beta-notice-store";
 
 import { isImmersiveMobileRoute } from "@/app/routes/immersive-mobile-route";
 import { usePathname } from "@/shared/navigation/navigation";
@@ -217,26 +217,9 @@ export function SiteHeader({
               </span>
               <span id={`${menuId}-brand-description`} className="sr-only">{brandTagline}</span>
             </Link>
-            {/* 휴대폰에서는 더보기 → 내 공간의 '베타 안내'로 연다. */}
+            {/* 표시일 뿐이다. 안내는 전체 메뉴 → 내 공간의 '베타 안내'로 연다. */}
             {isMobileNavigationViewport ? null : (
-              <button
-                type="button"
-                data-site-beta-trigger="true"
-                aria-label={bi("BETA 안내", "Beta notice")}
-                aria-expanded={betaNotice !== null}
-                onClick={(event) => {
-                  if (betaNotice) closeSiteBetaNotice();
-                  else requestSiteBetaNotice(event.currentTarget, { instant: event.detail === 0 });
-                }}
-                className="site-header__beta-trigger"
-              >
-                <span
-                  data-site-brand-beta="true"
-                  className="site-header__beta"
-                >
-                  BETA
-                </span>
-              </button>
+              <span data-site-brand-beta="true" className="site-header__beta">BETA</span>
             )}
           </div>
 

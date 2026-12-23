@@ -31,7 +31,8 @@ test.describe("ToonStudio 신규 에코시스템 모바일(375px) UI/UX 검증",
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     )).toBeLessThanOrEqual(1);
 
-    await page.getByTestId("collab-view-tab-plaza").click();
+    await page.locator("#collab-view-switch").getByRole("button").click();
+    await page.getByRole("button", { name: "구인 광장", exact: true }).click();
     const plaza = page.getByRole("region", { name: "구인 광장", exact: true });
     await expect(plaza).toBeVisible();
 

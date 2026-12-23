@@ -1,3 +1,4 @@
+import { QueryInput } from "@/shared/components/QueryInput";
 import { ArrowRight, Check, CheckCircle2, Download, Link2, Scale, Target } from "lucide-react";
 import { Suspense, useMemo, useState } from "react";
 import type React from "react";
@@ -279,7 +280,7 @@ export function CompetitorComparisonPage() {
           <section aria-labelledby="compare-decision-guide-heading" className="grid gap-3">
             <h2 id="compare-decision-guide-heading" className="text-lg font-bold text-fg">{copy.guideTitle}</h2>
             <label className="sr-only" htmlFor="compare-scenario-search">{locale === "ko" ? "작업 상황·도구 검색" : "Filter decision scenarios"}</label>
-            <input id="compare-scenario-search" type="search" data-testid="competitor-scenario-search" value={scenarioQuery}
+            <QueryInput id="compare-scenario-search" type="search" data-testid="competitor-scenario-search" value={scenarioQuery}
               onChange={(event) => updateScenarioQuery(event.target.value)} placeholder={locale === "ko" ? "상황·도구 검색" : "Filter scenarios"}
               className="min-h-11 rounded-lg border border-line bg-card px-3.5 text-sm text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70" />
             <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">

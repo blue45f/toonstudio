@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { choosePicker, pickedOption } from "./engineering-picker-test-helpers";
 import { openMoreItem } from "./engineering-page-test-helpers";
 import { EngineeringDeckPage } from "./EngineeringDeckPage";
 import { SEMINAR_LESSONS } from "./engineering-seminar-curriculum";
@@ -109,10 +110,8 @@ describe("발표 모드 기본 화면", () => {
     renderDeck();
     expect(screen.getByRole("heading", { name: /발표 준비|Speaker prep/u })).toBeTruthy();
 
-    const trackGroup = screen.getByRole("group", { name: /발표 트랙|Presentation track/u });
-    const lecture = within(trackGroup).getByRole("button", { name: /심화 강의|Deep lecture/u });
-    fireEvent.click(lecture);
-    expect(lecture.getAttribute("aria-pressed")).toBe("true");
+    expect(choosePicker(/발표 트랙|Presentation track/u, /심화 강의|Deep lecture/u).textContent).toMatch(/심화 강의|Deep lecture/u);
+    expect(pickedOption(/발표 트랙|Presentation track/u)).toMatch(/심화 강의|Deep lecture/u);
     expect(pageSelect().options).toHaveLength(SEMINAR_LESSONS.length);
     expect(stageSlideId()).toBe(SEMINAR_LESSONS[0]?.id);
     expect(window.location.search).toBe("?track=lecture");

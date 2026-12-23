@@ -33,14 +33,14 @@ import { studioLinked3dPassDestructiveEditReason } from "../workspace/linked-3d-
 import { planStudioShared3dStageCollectionRemoval } from "../contracts/studio-shared-3d-stage-collection-eager-ops";
 import { studioShared3dStageCollectionEntries } from "../contracts/studio-shared-3d-stage-collection-normalize";
 
-import { applyStudioLayerClipDrop } from "./studio-layer-drag";
+import { applyStudioLayerClipDrop } from "./studio-layer-clip-drop";
 import { newStudioLayerId } from "./studio-layer-age";
 import { changeStudioLayerGroup } from "./studio-layer-group-change";
 import { withStudioCompositePath } from "./studio-composite-folders";
 import { studioUngroupedEraseNotice } from "./studio-erase-notice";
 import { createStudioLayerMergeSources } from "./studio-layer-merge-source";
 import { studioElementOpacityPatch } from "./studio-layer-opacity";
-import { resolveStudioDrawingTarget, setStudioActiveDrawingGroupId } from "./studio-active-layer-target-store";
+import { refuseLockedDrawingLayer, resolveStudioDrawingTarget, setStudioActiveDrawingGroupId } from "./studio-active-layer-target-store";
 import {
   applyStudioLayerMergePlan,
   planStudioLayerFlattenVisible,
@@ -607,9 +607,9 @@ export function createStudioLayerOperations(
         return;
       }
       case "activate-group": {
-        if (masterEditMode) return;
-        const nextId = action.groupId && groups.some((g) => g.id === action.groupId && g.locked !== true)
-          ? action.groupId : null;
+        const target = groups.find((g) => g.id === action.groupId);
+        if (masterEditMode || refuseLockedDrawingLayer(target, setError)) return;
+        const nextId = target?.id ?? null;
         activeGroupIdRef.current = nextId;
         setActiveGroupId(nextId);
         setStudioActiveDrawingGroupId(nextId);

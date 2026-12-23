@@ -21,7 +21,7 @@ type MoreRole = "menuitem" | "menuitemcheckbox";
 async function moreTrigger() {
   // The loading placeholder is replaced by the actual desktop menu trigger.
   return waitFor(() => {
-    const trigger = screen.getByRole("button", { name: "더보기" });
+    const trigger = screen.getByRole("button", { name: "작업 화면 도구" });
     expect(trigger.getAttribute("aria-expanded")).toBe("false");
     return trigger;
   });

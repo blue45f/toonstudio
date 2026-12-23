@@ -1,3 +1,4 @@
+import { QueryInput } from "@/shared/components/QueryInput";
 import {
   ATELIER_ECOSYSTEM_PAGE_HEROES_24,
   NOTEBOOKLM_ECOSYSTEM_AUDIO_GUIDES_4,
@@ -307,9 +308,9 @@ export function DeveloperPlatformPage() {
       scene="build"
       title={ko ? "개발자" : "Developers"}
       screens={[
-        { id: "contract", label: ko ? "API 계약·다운로드" : "API contract" },
-        { id: "start", label: ko ? "시작 안내" : "Getting started" },
-        { id: "sandbox", label: ko ? "연결 미리보기" : "Connection preview" },
+        { id: "contract", label: ko ? "API 계약·다운로드" : "API contract", scene: "pact" },
+        { id: "start", label: ko ? "시작 안내" : "Getting started", scene: "lesson" },
+        { id: "sandbox", label: ko ? "연결 미리보기" : "Connection preview", scene: "lamproom" },
       ]}
       activeScreen={activeScreen}
       action={manifest ? { label: ko ? "Manifest 받기" : "Get manifest", icon: Download, onSelect: () => downloadIntegrationJson("toonstudio-developer-manifest.json", manifest) } : undefined}
@@ -517,7 +518,7 @@ export function DeveloperPlatformPage() {
               </div>
               <label className="relative block max-w-md">
                 <Search className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-fg-3" aria-hidden />
-                <input
+                <QueryInput
                   type="search"
                   data-testid="developer-contract-search"
                   value={tokenQuery}

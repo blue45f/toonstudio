@@ -2,10 +2,10 @@ import "../scene-3d/viewport-ui/studio-3d-reference-workspace.css";
 // The legacy editor still reuses one mutable host object. Keep this shell out of React Compiler
 // memoization until the remaining document/session controllers stop mutating that identity.
 
-import { SlidersHorizontal, Compass, CirclePlay, X } from "lucide-react";
+import { SlidersHorizontal, Compass, X } from "lucide-react";
 import { useCallback, useLayoutEffect, useMemo, useReducer, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Link, useInRouterContext, useNavigate } from "react-router-dom";
+import { useInRouterContext, useNavigate } from "react-router-dom";
 
 import { StudioToolArtwork } from "../tool-artwork/StudioToolArtwork";
 import { STUDIO_3D_ACTION_LABELS } from "../scene-3d/viewport-ui/studio-3d-terminology";
@@ -28,6 +28,7 @@ import { StudioStageFramingTraceBoundary } from "./StudioStageFramingTrace";
 import { StudioBg3dCaptureInteractionBoundary } from "./StudioBg3dCaptureInteractionBoundary";
 import { StudioBg3dProfessionalWorkspace } from "./StudioBg3dProfessionalWorkspace";
 import { notifyStudioBg3dViewportLayoutChange } from "./studio-bg3d-viewport-layout-events";
+import { StudioBg3dHeaderMenu } from "./StudioBg3dHeaderMenu";
 import { StudioBg3dReadinessBadge } from "./StudioBg3dReadinessBadge";
 import { StudioBg3dSceneAssistantWorkspace } from "./StudioBg3dSceneAssistantWorkspace";
 import { StudioBg3dStoryCamera } from "./StudioBg3dStoryCamera";
@@ -193,10 +194,13 @@ function EditorDialog({ h, children, navigate }: StudioBg3dEditorModalProps & {
     return "build";
   });
   const [initialInspectorRequested, setInitialInspectorRequested] = useState(false);
+  // 정밀 편집에 이미 들어와 있어도 세부 도구를 부르면 간편 속성 대신 전체 속성을 연다.
+  const [detailRequest, setDetailRequest] = useState(0);
   const openDetails = (tab: StudioBg3dDetailTab) => {
     if (h.framingPreviews?.isCaptureOwner?.()) return;
     setActiveUnifiedStage(({ models: "pose", view: "shot", lt: "ink", templates: "build" } as const)[tab]);
     setInitialInspectorRequested(true);
+    setDetailRequest(value => value + 1);
     setExperienceMode("pro");
   };
   const [, refreshViewport] = useReducer((version: number) => version + 1, 0);
@@ -403,17 +407,15 @@ function EditorDialog({ h, children, navigate }: StudioBg3dEditorModalProps & {
         "계층, 재질, 물리, 렌더 출력을 정밀하게 편집해요.",
       );
 
-  const guideToggle = (
-    <details data-testid="bg3d-motion-guide-disclosure" className="group/guide shrink-0" open={guideOpen}
-      onToggle={event => setGuideOpen(event.currentTarget.open)}>
-      <summary aria-controls="bg3d-motion-guide-region" aria-label="3D 배경 스테이지 4초 가이드"
-        title="구도 고정부터 선화 추출까지"
-        className="flex min-h-11 min-w-11 cursor-pointer list-none items-center justify-center gap-1.5 rounded-lg border border-line bg-card px-2 text-xs font-semibold text-fg-2 hover:text-fg group-open/guide:bg-accent-soft group-open/guide:text-accent [&::-webkit-details-marker]:hidden">
-        <CirclePlay size={17} aria-hidden />
-        <span className="hidden whitespace-nowrap min-[365px]:inline">4초 가이드</span>
-      </summary>
-    </details>
-  );
+  const engineReady = h.readinessState?.phase === "ready";
+  // 준비가 끝난 간편 화면에는 엔진 이름을 보이지 않는다. 불러오는 중과 문제가 있을 때, 저화질일 때만 알린다.
+  const quietEngine = experienceMode === "simple" && engineReady && !h.resourceRecovery?.lowQualityActive;
+  const openTemplates = () => {
+    const assistant = h as unknown as StudioBg3dSceneAssistantHost;
+    if (assistant.handlePanelTabChange) assistant.handlePanelTabChange("templates");
+    else assistant.setActivePanelTab("templates");
+    openDetails("templates");
+  };
   return (
     <div
       ref={modalDialogRef}
@@ -457,7 +459,7 @@ function EditorDialog({ h, children, navigate }: StudioBg3dEditorModalProps & {
               >
                 {title}
               </h2>
-              <p id="studio-bg3d-dialog-description" className="mt-0.5 hidden line-clamp-1 text-xs text-fg-3 sm:block">
+              <p id="studio-bg3d-dialog-description" className="sr-only">
                 {description}
               </p>
             </div>
@@ -465,51 +467,26 @@ function EditorDialog({ h, children, navigate }: StudioBg3dEditorModalProps & {
           {h.readinessState ? (
             <div
               data-bg3d-header-status-row="true"
-              className="order-3 flex w-full min-w-0 items-center justify-between gap-1.5 sm:order-2 sm:ml-auto sm:w-auto sm:shrink-0 sm:justify-end"
+              className={quietEngine ? "sr-only"
+                : "order-3 flex w-full min-w-0 items-center justify-between gap-1.5 sm:order-2 sm:ml-auto sm:w-auto sm:shrink-0 sm:justify-end"}
             >
               <StudioBg3dReadinessBadge
                 readiness={h.readinessState}
                 lowQualityActive={Boolean(h.resourceRecovery?.lowQualityActive)}
                 exposeLegacyActiveBackendTestId={experienceMode === "simple"}
                 disableReturnTo2d={isCapturing || deletingModelId !== null}
-                onReturnTo2d={h.resourceRecovery?.returnTo2d ?? requestUserClose}
+                onReturnTo2d={engineReady ? undefined : h.resourceRecovery?.returnTo2d ?? requestUserClose}
               />
-              {guideToggle}
             </div>
-          ) : guideToggle}
+          ) : null}
           <div
             data-bg3d-header-actions="true"
             className={studioBg3dClassNames(
               // 진행률이 모드 선택기를 대신해도 카메라의 뷰포트 높이와 투영 행렬은 유지한다.
               "order-2 flex min-h-[calc(2.75rem+2px)] shrink-0 items-center gap-1.5 sm:order-3 sm:min-h-[calc(3rem+2px)] sm:gap-2",
-              !h.readinessState && "sm:ml-auto",
+              (!h.readinessState || quietEngine) && "sm:ml-auto",
             )}
           >
-            {isBatchRenderingShots ? null : navigate ? (
-              <Link
-                to={modelerPath}
-                data-testid="bg3d-open-hybrid-dcc-link"
-                aria-label={STUDIO_3D_ACTION_LABELS.precisionModeler}
-                inert={framingCaptureOwner || undefined}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-2.5 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent sm:px-3"
-              >
-                <StudioToolArtwork tool="model" className="[--studio-tool-art-size:22px]" />
-                <span className="hidden md:inline">{STUDIO_3D_ACTION_LABELS.precisionModeler}</span>
-                <span className="md:hidden">{STUDIO_3D_ACTION_LABELS.precisionModelerCompact}</span>
-              </Link>
-            ) : (
-              <a
-                href={modelerPath}
-                data-testid="bg3d-open-hybrid-dcc-link"
-                aria-label={STUDIO_3D_ACTION_LABELS.precisionModeler}
-                inert={framingCaptureOwner || undefined}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-2.5 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent sm:px-3"
-              >
-                <StudioToolArtwork tool="model" className="[--studio-tool-art-size:22px]" />
-                <span className="hidden md:inline">{STUDIO_3D_ACTION_LABELS.precisionModeler}</span>
-                <span className="md:hidden">{STUDIO_3D_ACTION_LABELS.precisionModelerCompact}</span>
-              </a>
-            )}
             {!isBatchRenderingShots && <div
               className="flex shrink-0 items-center rounded-lg border border-line bg-card p-0 sm:p-0.5"
               role="group"
@@ -519,9 +496,9 @@ function EditorDialog({ h, children, navigate }: StudioBg3dEditorModalProps & {
                 "3D 편집 모드",
               )}
             >
-              <button
+              {experienceMode === "simple" ? null : <button
                 type="button"
-                aria-pressed={experienceMode === "simple"}
+                aria-pressed={false}
                 disabled={framingCaptureOwner}
                 className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md px-2 text-xs font-bold whitespace-nowrap text-fg-2 hover:text-fg aria-pressed:bg-accent-soft aria-pressed:text-fg sm:px-3"
                 onClick={() => {
@@ -532,7 +509,7 @@ function EditorDialog({ h, children, navigate }: StudioBg3dEditorModalProps & {
                 <Compass size={12} className="mr-1 hidden sm:inline" aria-hidden />
                 <span className="hidden sm:inline">장면 도우미</span>
                 <span className="sm:hidden">간편</span>
-              </button>
+              </button>}
               <button
                 type="button"
                 aria-pressed={experienceMode === "pro"}
@@ -583,6 +560,11 @@ function EditorDialog({ h, children, navigate }: StudioBg3dEditorModalProps & {
                 </button>
               </>
             ) : null}
+            {!isBatchRenderingShots && (
+              <StudioBg3dHeaderMenu modelerPath={modelerPath} routed={Boolean(navigate)}
+                locked={framingCaptureOwner} guideOpen={guideOpen} onGuideOpenChange={setGuideOpen}
+                onOpenTemplates={experienceMode === "simple" ? openTemplates : undefined} />
+            )}
             {!isBatchRenderingShots && (
               <button
                 type="button"
@@ -738,6 +720,7 @@ function EditorDialog({ h, children, navigate }: StudioBg3dEditorModalProps & {
                   />
                 ) : (
                   <StudioUnifiedStageInspector
+                    key={detailRequest}
                     initialFullTabsOpen={initialInspectorRequested}
                     h={h}
                     activeStage={activeUnifiedStage}
@@ -755,7 +738,8 @@ function EditorDialog({ h, children, navigate }: StudioBg3dEditorModalProps & {
             />
           )}
           </StageDialoguePairBoundary>
-          {viewportMount && createPortal(<StudioBg3dEditorViewport h={h as unknown as StudioBg3dEditorHostBag} simplified={experienceMode === "simple"} />, viewportMount)}
+          {viewportMount && createPortal(<StudioBg3dEditorViewport h={h as unknown as StudioBg3dEditorHostBag} simplified={experienceMode === "simple"}
+            onOpenProSuite={() => openDetails("view")} />, viewportMount)}
         </StudioBg3dCaptureInteractionBoundary>
         </StudioStageFramingTraceBoundary>
         </StoryRenderCapture.Provider>

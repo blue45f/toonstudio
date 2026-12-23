@@ -22,7 +22,7 @@ import {
   type WatercolorBrushDab,
   type WatercolorBrushPlanSettings,
 } from "../brush/studio-watercolor-brush";
-import { hash2 } from "./grain";
+import { hash2 } from "./lattice-hash";
 
 const DEFAULT_PRESSURE = 0.55;
 const MAX_COORDINATE_ABS = 1_000_000;

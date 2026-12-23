@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { defaultStudioAppSettings, normalizeStudioAppSettings } from "../studio-app-settings";
 
 import { StudioDrawingClarityMobileHelp } from "./StudioDrawingClarityMobileHelp";
-import { studioTouchGestureHint } from "./studio-touch-gesture-policy";
+import { studioTouchGestureHint } from "./studio-palm-rejection";
 
 import type { StudioTouchTapPreferences } from "./studio-touch-gesture-policy";
 

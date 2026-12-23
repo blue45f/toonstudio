@@ -1,7 +1,5 @@
-import {
-  canonicalStudioRasterJson,
-  type StudioRasterOperationLog,
-} from "@/shared/lib/studio-crdt-raster-ops";
+import type { StudioRasterOperationLog } from "@/shared/lib/studio-crdt-raster-ops";
+import { canonicalStudioRasterJson } from "@toonstudio/contracts/studio-crdt-raster-json";
 
 export interface StudioRasterServerAuthorityEntry {
   readonly surfaceId: string;

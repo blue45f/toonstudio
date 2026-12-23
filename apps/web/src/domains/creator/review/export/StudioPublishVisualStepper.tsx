@@ -1,9 +1,7 @@
 import { Check, Smartphone } from "lucide-react";
 import type { ChangeEvent, ReactNode } from "react";
 
-import { buttonClass } from "@/shared/components/ui/button-utils";
 import { cn } from "@/shared/lib/utils";
-import Link from "@/shared/navigation/router-link";
 
 export type PublishCommandStep = "content" | "distribution" | "review";
 
@@ -117,11 +115,10 @@ export function StudioPublishEmptyDropzone({
   readonly onPickImages: (event: ChangeEvent<HTMLInputElement>) => void;
 }) {
   return (
-    <>
       <label
         data-spectrum-domain="draw"
         className={cn(
-          "flex min-h-52 cursor-pointer flex-col items-center justify-center rounded-2xl border border-dashed border-line-strong px-6 py-7 text-center",
+          "flex min-h-52 lg:min-h-80 cursor-pointer flex-col items-center justify-center rounded-2xl border border-dashed border-line-strong px-6 py-7 text-center",
           mutationLocked && "pointer-events-none opacity-60",
         )}
       >
@@ -143,11 +140,6 @@ export function StudioPublishEmptyDropzone({
         </span>
         <input type="file" accept="image/png,image/jpeg,image/webp" multiple className="sr-only" disabled={mutationLocked} onChange={onPickImages} />
       </label>
-      <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
-        <Link href="/studio" className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11" })}>작업실 열기</Link>
-        <Link href="/create" className={buttonClass({ variant: "ghost", size: "sm", className: "min-h-11" })}>새 작품 만들기</Link>
-      </div>
-    </>
   );
 }
 

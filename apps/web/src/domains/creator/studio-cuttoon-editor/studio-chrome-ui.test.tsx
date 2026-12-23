@@ -7,26 +7,30 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   StudioAppMenubar,
+  StudioHudPill,
+  StudioQuickActionsBar,
+  StudioStatusBar,
+  StudioFloatingToolPopover,
+  StudioToolBelt,
+  StudioToolbarDivider,
+  StudioToolbarCluster,
+} from "../workspace/chrome-ui";
+import {
   StudioContextActionButton,
   StudioDockButton,
   type StudioDockButtonProps,
   StudioDockNavButton,
-  StudioEdgeRailButton,
-  StudioHudPill,
   StudioKbdBadge,
   StudioMenuPopoverHeader,
   StudioMenuSubtabs,
-  StudioQuickActionsBar,
+} from "../workspace/chrome-tool-buttons";
+import {
+  StudioEdgeRailButton,
   StudioRailToolButton,
   type StudioRailToolButtonProps,
-  StudioStatusBar,
-  StudioFloatingToolPopover,
-  StudioToolBelt,
   StudioToolIdentity,
-  StudioToolbarDivider,
-  StudioToolbarCluster,
   StudioVerticalToolRail,
-} from "../workspace/chrome-ui";
+} from "../workspace/chrome-tool-rail";
 import {
   STUDIO_DUAL_COLOR_WELL_HINTS,
   StudioDualColorWell,

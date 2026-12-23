@@ -1,5 +1,5 @@
 import { createStudioEngineSceneSpatialIndex } from "../render/studio-engine-scene-spatial-index";
-import { closedShapeOutlinePoints } from "../vector/studio-stroke-knife";
+import { closedShapeOutlinePoints } from "../vector/studio-closed-shape-outline";
 import { elBounds, type StudioElementBounds } from "../workspace/element-geometry";
 
 import type { El } from "../studio-element-model";

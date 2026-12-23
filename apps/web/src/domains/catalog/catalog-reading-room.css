@@ -44,11 +44,6 @@
   color: var(--folio-muted);
 }
 .discover-hub-page .discover-hub-search-form label:focus-within,
-.explore-page-layout .explore-page-local-search:focus-within {
-  outline: 2px solid var(--folio-action);
-  outline-offset: -2px;
-  box-shadow: none;
-}
 :is(.discover-hub-search-form, .explore-page-local-search) input {
   color: var(--folio-ink);
   font-size: 16px;

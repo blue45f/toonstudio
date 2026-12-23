@@ -32,6 +32,10 @@ describe("레이어를 통째로 골랐는지", () => {
     expect(selected([item("명암", "line", { type: "image", clipBelow: true }), item("b", "line")], [item("바탕", undefined), item("명암", "line", { type: "image", clipBelow: true }), item("b", "line")])).toBeNull();
     // 레이어 안에서만 자르면 합쳐도 같다.
     expect(selected([...line, item("명암", "line", { type: "image", clipBelow: true })])).toBe("line");
+    // 혼합 모드가 섞이거나 다른 레이어가 사이에 끼면 합성 폴더로 옮기지 않는다.
+    expect(selected([...line, item("형광펜", "line", { brush: "highlighter" })])).toBeNull();
+    expect(selected(line, [line[0]!, item("다른 레이어", "other"), line[1]!])).toBeNull();
+    expect(selected([...line, item("유화", "line", { brush: "oil" })])).toBeNull();
     // 컷은 불투명도를 쓰지 않는다.
     expect(selected([...line, item("컷", "line", { type: "frame" })])).toBeNull();
   });

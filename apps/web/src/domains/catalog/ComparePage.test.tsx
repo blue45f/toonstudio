@@ -83,6 +83,7 @@ describe("ComparePage multi-axis comparison & cohort focus wiring", () => {
 
     fireEvent.keyDown(screen.getByRole("button", { name: "More" }), { key: "Enter" });
     expect(screen.getAllByRole("menuitem").map((item) => item.getAttribute("href")))
-      .toEqual([null, "/about/compare#ai-collab-compare", "/compare/studio#ai-collab-compare"]);
+      .toEqual([null, "/about/compare#ai-collab-compare", "/compare/studio#ai-collab-compare", null]);
+    expect(screen.getAllByRole("menuitem").at(-1)?.textContent).toBe("Intro, sound, and numbers");
   });
 });

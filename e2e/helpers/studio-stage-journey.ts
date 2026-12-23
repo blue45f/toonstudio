@@ -22,6 +22,20 @@ export async function waitForStageAssistant(dialog: Locator, activate: (target: 
   return assistant;
 }
 
+/** 빈 무대에서는 배역·검색·공간이 거르기 안에 접혀 있다. 이미 놓은 것이 있으면 처음부터 펼쳐져 단추가 없다. */
+export async function openStageFilters(library: Locator, activate: (target: Locator) => Promise<void>) {
+  const toggle = library.getByTestId("webtoon-stage-filter-toggle");
+  if (await toggle.count() && await toggle.getAttribute("aria-expanded") === "false") await activate(toggle);
+  await expect(library.getByRole("searchbox")).toBeVisible();
+}
+
+/** 첫 화면에서는 배경·인물·소품 갈래가 이름표 하나로 접혀 있다. */
+export async function openStageGoals(assistant: Locator, activate: (target: Locator) => Promise<void>) {
+  const toggle = assistant.locator("[data-scene-goal-toggle]");
+  if (await toggle.count() && await toggle.getAttribute("aria-expanded") === "false") await activate(toggle);
+  await expect(assistant.locator("[data-scene-goal]").first()).toBeVisible();
+}
+
 /** 삽입 오류가 나면 닫히지 않는 창을 기다리는 대신 실제 편집기 안내를 보고한다. */
 export async function waitForStageInsertion(dialog: Locator, assistant: Locator, info: TestInfo) {
   const started = Date.now();

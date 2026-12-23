@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
-import { seedStudioLivingInkReferenceVortex } from "../studio-living-ink-fluid-reference";
+import { seedStudioLivingInkReferenceVortex } from "./studio-living-ink-fluid-measurement";
 
 import {
   createStudioInkwashFluidSession,

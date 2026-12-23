@@ -26,7 +26,6 @@ import type {
 
 import {
   STUDIO_RASTER_CRDT_VERSION,
-  canonicalStudioRasterJson,
   createStudioRasterOperationLog,
   studioRasterUndoneOperationIds,
   type StudioRasterOperation,
@@ -35,6 +34,7 @@ import {
   type StudioRasterUndoAcknowledgement,
   type StudioRasterUndoOperation,
 } from "@/shared/lib/studio-crdt-raster-ops";
+import { canonicalStudioRasterJson } from "@toonstudio/contracts/studio-crdt-raster-json";
 
 const MAX_UINT64_DECIMAL = "18446744073709551615";
 const ZERO_SHA256 = "0".repeat(64);

@@ -2,8 +2,10 @@
 
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { StrictMode } from "react";
+import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
+import { openPageExtras } from "@/shared/components/scene/page-extras.test-support";
 import { useI18n } from "@/shared/lib/i18n";
 
 import { fakePngFile } from "../anchor-test-kit";
@@ -39,7 +41,7 @@ function renderPage(options: { readonly strict?: boolean } = {}) {
   const decoder = createFakeDecoder();
   const exporter = createFakeExport();
   const page = <AnchorLabPage deps={{ candidates: decoder.deps, export: exporter.deps }} />;
-  render(options.strict ? <StrictMode>{page}</StrictMode> : page);
+  render(<MemoryRouter>{options.strict ? <StrictMode>{page}</StrictMode> : page}</MemoryRouter>);
   return { decoder, exporter };
 }
 
@@ -50,7 +52,7 @@ const slotOf = (angle: string): HTMLElement => {
 };
 
 describe("캐릭터 앵커 연구실 — 첫 화면과 한계 안내", () => {
-  it("제목을 보여 주고, 한계 안내 다섯 가지를 쪽 머리 안내에 모두 담는다", () => {
+  it("제목을 보여 주고, 한계 안내 다섯 가지를 쪽 머리 안내에 모두 담는다", async () => {
     renderPage();
     expect(screen.getByRole("heading", { level: 1, name: "캐릭터 닮음 비교" })).toBeTruthy();
     const notice = screen.getByRole("complementary", { name: tk("limits.title") });
@@ -59,8 +61,8 @@ describe("캐릭터 앵커 연구실 — 첫 화면과 한계 안내", () => {
     expect(within(notice).getByText(tk("limits.local"))).toBeTruthy();
     expect(within(notice).getByText(tk("limits.virtualOnly"))).toBeTruthy();
     expect(within(notice).getByText(tk("limits.stage"))).toBeTruthy();
-    const trigger = screen.getByRole("button", { name: "소개·소리·숫자" });
-    expect(document.getElementById(trigger.getAttribute("aria-controls") ?? "")?.contains(notice)).toBe(true);
+    const panel = await openPageExtras();
+    expect(panel.contains(notice)).toBe(true);
   });
 
   it("비교하는 자리에는 참고 점수라는 한 줄이 접히지 않고 남는다", () => {

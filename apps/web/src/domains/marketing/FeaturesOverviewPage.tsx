@@ -1,8 +1,10 @@
+import { QueryInput } from "@/shared/components/QueryInput";
 import { translateBilingualValueForActiveLocale, useBilingualI18nRevision } from "@/shared/lib/i18n-bilingual-copy";
 import { ArrowRight, Check, Download, Headphones, LayoutGrid, Link2, Map as MapIcon, Search, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useSearchParams } from "react-router-dom";
 
+import { PageExtra } from "@/shared/components/scene/PageExtras";
 import { SceneHead } from "@/shared/components/scene/SceneHead";
 import { PictureTile } from "@/shared/components/scene/PictureTile";
 import type { MoreItem } from "@/shared/components/scene/MoreMenu";
@@ -293,7 +295,7 @@ export function FeaturesOverviewPage() {
           <label className="flex min-h-11 min-w-0 items-center gap-2 rounded-lg border border-line bg-panel px-3 text-fg-2 focus-within:border-accent">
             <Search className="shrink-0" size={16} aria-hidden="true" />
             <span className="sr-only">{bi("기능명·경로 검색", "Search features or routes")}</span>
-            <input id="features-overview-search" ref={input} type="search" data-testid="features-overview-search-input" value={rawQuery} maxLength={80}
+            <QueryInput id="features-overview-search" ref={input} type="search" data-testid="features-overview-search-input" value={rawQuery} maxLength={80}
               onChange={(event) => updateFilters(areaFilter, event.target.value)} placeholder={bi("찾기", "Find")}
               className="min-h-11 w-full min-w-0 bg-transparent text-base text-fg placeholder:text-fg-2 focus:outline-none" />
           </label>
@@ -367,6 +369,7 @@ export function FeaturesOverviewPage() {
         }
       />
 
+      <PageExtra>
       <FeatureMapVisualHud
         locale={docLocale}
         visibleCategories={visibleCategories}
@@ -374,6 +377,7 @@ export function FeaturesOverviewPage() {
         matchedFeatureCount={matches}
         totalFeatureCount={totalItems}
       />
+      </PageExtra>
 
       {filtering ? (
         <p role="status" className="text-sm font-semibold text-fg-2">

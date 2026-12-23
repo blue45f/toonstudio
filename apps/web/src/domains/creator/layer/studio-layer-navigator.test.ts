@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { newStudioLayerId } from "./studio-layer-age";
 import { createLayerGroup, type LayerGroup } from "./layers";
 
 import {
@@ -8,9 +9,7 @@ import {
   countActiveStudioLayerFilters,
   countStudioLayerSelectionOutsideResults,
   filterStudioLayerNavigatorItems,
-  normalizeStudioLayerColor,
   normalizeStudioLayerNavigatorFilters,
-  normalizeStudioLayerRole,
   reduceStudioLayerSelection,
   selectStudioLayerRange,
   studioLayerKindForType,
@@ -19,6 +18,7 @@ import {
   type StudioLayerNavigatorFilters,
   type StudioLayerNavigatorItem,
 } from "./studio-layer-navigator";
+import { normalizeStudioLayerColor, normalizeStudioLayerRole } from "./studio-layer-role-color";
 
 function layer(
   id: string,
@@ -265,6 +265,16 @@ describe("safe layer display nodes", () => {
       buildStudioLayerNavigatorNodes([], [empty], { filterActive: false }).map((node) => node.key)
     ).toEqual(["group:empty:empty"]);
     expect(buildStudioLayerNavigatorNodes([], [empty], { filterActive: true })).toEqual([]);
+  });
+
+  it("puts new empty layers on top, newest first, above layers that already hold art", () => {
+    const [oldId, newId] = [newStudioLayerId(), newStudioLayerId()];
+    const groups = [createLayerGroup("ink", "선화"), createLayerGroup(oldId, "레이어 1"), createLayerGroup(newId, "레이어 2")];
+    const entries = filterStudioLayerNavigatorItems(
+      [layer("stroke", "draw", { groupId: "ink", zIndex: 1 }), layer("loose", "text", { zIndex: 0 })], groups, "", noFilters(),
+    );
+    expect(buildStudioLayerNavigatorNodes(entries, groups, { filterActive: false }).map((node) => node.key))
+      .toEqual([`group:${newId}:empty`, `group:${oldId}:empty`, "group:ink:0", "item:loose"]);
   });
 });
 

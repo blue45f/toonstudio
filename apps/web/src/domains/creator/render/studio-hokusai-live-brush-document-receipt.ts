@@ -2,8 +2,8 @@ import {
   STUDIO_HOKUSAI_LIVE_ADAPTER_VERSION,
   STUDIO_HOKUSAI_LIVE_BRUSH_PROTOCOL_VERSION,
   isStudioHokusaiLiveSha256,
-  type StudioHokusaiLiveCanonicalReceipt,
 } from "./studio-hokusai-live-brush-protocol";
+import type { StudioHokusaiLiveCanonicalReceipt } from "./studio-hokusai-live-brush-messages";
 import {
   STUDIO_HOKUSAI_NATURAL_MEDIA_PRESETS,
   studioHokusaiDefaultMaterialProfileId,

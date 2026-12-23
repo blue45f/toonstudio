@@ -1,5 +1,5 @@
 import { builtinAppDictionaries } from "./i18n-built-in-dictionaries";
-import { type Dict } from "./i18n-constants";
+import type { Dict } from "./i18n-constants";
 import { normalizeLocaleCode } from "./i18n-locale-list";
 
 export type DictByLocale = Record<string, Dict>;

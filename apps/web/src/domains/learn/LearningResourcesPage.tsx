@@ -1,3 +1,4 @@
+import { QueryInput } from "@/shared/components/QueryInput";
 import { Box, ChevronDown, Download, GraduationCap, Palette, PanelsTopLeft, PenTool, SlidersHorizontal } from "lucide-react";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
@@ -313,7 +314,7 @@ export function LearningResourcesPage() {
         </div>
         <div className="academy-resource-filters" role="group" aria-label={bt("자료 검색 및 필터", "Search and filter resources")}>
           <label className="academy-wide-filter" htmlFor="academy-resource-search"><span className="sr-only">{bt("자료 검색", "Search resources")}</span>
-            <input id="academy-resource-search" className="min-h-11" type="search" maxLength={200} value={query} placeholder={bt("예: 액션 콘티, 투시, 채색, 포트폴리오", "e.g. action, perspective, color")} onChange={(event) => setFilter("q", event.currentTarget.value, true)} />
+            <QueryInput id="academy-resource-search" className="min-h-11" type="search" maxLength={200} value={query} placeholder={bt("예: 액션 콘티, 투시, 채색, 포트폴리오", "e.g. action, perspective, color")} onChange={(event) => setFilter("q", event.currentTarget.value, true)} />
           </label>
         </div>
         <SiteDisclosure

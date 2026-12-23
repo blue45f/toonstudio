@@ -23,7 +23,8 @@ import type {
   StudioAssetFavoriteState,
 } from "../assets/asset-favorites";
 import type { StudioAsset } from "../assets/asset-library";
-import type { BubbleVariant, TemplateSpec } from "../studio-assets";
+import type { BubbleVariant } from "../studio-assets";
+import type { TemplateSpec } from "../assets/studio-page-templates";
 import type { BgScene } from "../studio-bg-scenes";
 import type { BrandKit } from "../workspace/brand-kit";
 import type { StudioClip } from "../workspace/clips";

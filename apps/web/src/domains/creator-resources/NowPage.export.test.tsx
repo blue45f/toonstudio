@@ -96,7 +96,8 @@ describe("오늘의 영감 URL 프리셋·필터 동기화 및 CSV 내보내기"
     fireEvent.click(screen.getByRole("button", { name: /20\s*MIN.*집중 제작/u }));
     expect(screen.getByTestId("now-location").textContent).not.toContain("preset=");
 
-    fireEvent.click(screen.getByRole("tab", { name: /지난 장면/u }));
+    fireEvent.keyDown(screen.getByRole("button", { name: /^오늘의 영감 작업 영역: /u }), { key: "Enter" });
+    fireEvent.click(screen.getByRole("menuitemcheckbox", { name: /지난 장면/u }));
     fireEvent.click(screen.getByRole("button", { name: /완주\s*0/u }));
     expect(screen.getByTestId("now-location").textContent).toContain("archiveFilter=completed");
 

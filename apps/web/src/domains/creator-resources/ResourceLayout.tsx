@@ -1,4 +1,5 @@
-import type { ReactNode } from "react";
+import { LibraryBig } from "lucide-react";
+import { useState, type ReactNode } from "react";
 import { useLocation } from "react-router-dom";
 
 import { researchNextSteps } from "./research-next-steps";
@@ -39,6 +40,7 @@ export function ResourceLayout({
   heroAside,
   heroStage,
   sourceClassName = "",
+  libraryInMore = false,
 }: {
   /** 10자 이하 한 줄. */
   title: string;
@@ -58,9 +60,15 @@ export function ResourceLayout({
   heroAside?: ReactNode;
   /** 제공처 색을 쓰는 화면의 표시 이름. */
   sourceClassName?: string;
+  /** 다른 영역의 화면(예: 소개의 데이터 출처)에서는 자료실 이동을 이름표 대신 더보기 안에 둔다. */
+  libraryInMore?: boolean;
 }) {
   const bt = useBilingual("ResourceLayout");
   const { pathname } = useLocation();
+  const [libraryOpen, setLibraryOpen] = useState(false);
+  const library: readonly MoreItem[] = libraryInMore
+    ? [{ id: "library", label: bt("자료실", "Library"), icon: LibraryBig, opensPanel: true, onSelect: () => setLibraryOpen(true) }]
+    : [];
   return (
     <Container size={width === "wide" ? "wide" : "default"}>
       <section className={`resource-atelier resource-illustrated py-4 text-fg sm:py-6 ${sourceClassName}`}>
@@ -70,11 +78,12 @@ export function ResourceLayout({
               scene={researchScene(pathname)}
               size="strip"
               title={title}
-              corner={<ResearchNavigation key={pathname} pathname={pathname} />}
+              corner={libraryInMore ? undefined : <ResearchNavigation key={pathname} pathname={pathname} />}
               action={action}
               moreLabel={bt("더보기", "More")}
-              more={[...more, ...researchNextSteps(bt)]}
+              more={[...library, ...more, ...researchNextSteps(bt)]}
             />
+            {libraryInMore ? <ResearchNavigation key={pathname} pathname={pathname} control={{ open: libraryOpen, onOpenChange: setLibraryOpen }} /> : null}
             <PageExtra><p className="m-0 max-w-[60ch] break-keep text-sm leading-relaxed text-fg-2">{intro}</p></PageExtra>
             {heroAside ? <PageExtra>{heroAside}</PageExtra> : null}
             {heroContent ? <div className="resource-first-task">{heroContent}</div> : null}

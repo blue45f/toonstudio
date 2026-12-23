@@ -208,6 +208,8 @@ export function FandomCosplayPage() {
         targetId="creator-ecosystem-fandom"
         targetLabel={bt("코스프레 · 팬덤", "Cosplay · fandom")}
         initialKind="cosplay"
+        feedFirst
+        collapseFilters
         emptyGuide={{
           scene: "pinboard",
           title: bt("아직 올라온 코스프레가 없어요", "No cosplay posts yet"),

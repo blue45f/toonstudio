@@ -15,12 +15,11 @@ import {
   formatStudioCapabilityBytes,
   summarizeStudioCapabilityPlan,
 } from "../workspace/capability-messages";
-import {
-  classifyStudioCapabilityTier,
-  type StudioCapabilityAdapterLimits,
-  type StudioCapabilityClassification,
-  type StudioCapabilitySnapshotInput,
-} from "../studio-capability-tier";
+import { classifyStudioCapabilityTier, type StudioCapabilityClassification } from "../studio-capability-tier";
+import type {
+  StudioCapabilityAdapterLimits,
+  StudioCapabilitySnapshotInput,
+} from "../hardware/studio-capability-snapshot";
 
 const MIB = 1024 * 1024;
 

@@ -24,27 +24,9 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { chromium } from "playwright";
 import { build, preview } from "vite";
 
-import {
-  createFuzzyNeighborhoodGate,
-  DEFAULT_GATE_FUZZY_DELTA,
-  DEFAULT_GATE_MISMATCH_PCT,
-  DEFAULT_HYSTERESIS_MIN_GAIN_PCT,
-  deviceWorkloadPartitionKey,
-  HysteresisPolicy,
-  PromotionRegistry,
-  ProviderCostModel,
-  ProviderQuarantineRegistry,
-  RemoteKillSwitch,
-  runShadowComparison,
-  runTournament,
-  WinnerCache,
-  type DeviceWorkloadProfile,
-  type ProviderCostEvidence,
-  type SceneFingerprint,
-  type ShadowComparisonReport,
-  type TournamentResult,
-  type VisualGateResult,
-} from "../../../packages/studio-engine-registry/src/tournament";
+import { ProviderQuarantineRegistry } from "../../../packages/studio-engine-registry/src/provider-quarantine";
+import { createFuzzyNeighborhoodGate, DEFAULT_GATE_FUZZY_DELTA, DEFAULT_GATE_MISMATCH_PCT, DEFAULT_HYSTERESIS_MIN_GAIN_PCT, deviceWorkloadPartitionKey, HysteresisPolicy, ProviderCostModel, RemoteKillSwitch, WinnerCache, type DeviceWorkloadProfile, type ProviderCostEvidence, type VisualGateResult } from "../../../packages/studio-engine-registry/src/tournament";
+import { PromotionRegistry, runShadowComparison, runTournament, type SceneFingerprint, type ShadowComparisonReport, type TournamentResult } from "../../../packages/studio-engine-registry/src/tournament-execution";
 
 import {
   RENDERER_TOURNAMENT_BROWSER_BOOTSTRAP_ORDER,

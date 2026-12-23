@@ -1,5 +1,5 @@
 import { Check, Shapes, ShieldCheck, SlidersHorizontal, Target, X } from "lucide-react";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 
 import { MARKET_RIGHTS_MARKS } from "../models/market-kind-tiles";
 import { MARKET_BEGINNER_GOALS, type MarketBeginnerGoal, type MarketBeginnerGoalId } from "../models/market-beginner-starter";
@@ -8,6 +8,8 @@ import { MarketHomeSearch } from "./MarketHomeSearch";
 import "./market-home-head.css";
 
 import { MoreMenu, type MoreItem } from "@/shared/components/scene/MoreMenu";
+import { PageExtrasDock } from "@/shared/components/scene/PageExtras";
+import { usePageExtrasMenu } from "@/shared/components/scene/use-page-extras-menu";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import type { MarketEcosystemPresetId } from "@/shared/navigation/webtoon-platform-router-ux-model";
 
@@ -64,7 +66,8 @@ export interface MarketHomeHeadProps {
 }
 
 /**
- * 마켓 머리: 제목 하나, 돋보기 한 칸, 거르기 하나, 더보기 하나.
+ * 마켓 머리: 제목 하나, 돋보기 한 칸, 더보기 하나. 거르기는 더보기의 첫 항목이다.
+ * 한 번 열었거나 켜진 조건이 있으면 거르기 단추가 따로 나와 다음부터 바로 열린다.
  * 켜진 조건만 모양이 다른 작은 표식으로 아래에 남는다.
  */
 export function MarketHomeHead({
@@ -75,7 +78,14 @@ export function MarketHomeHead({
   const activeGoal = MARKET_BEGINNER_GOALS.find((goal) => goal.id === goalId) ?? null;
   const presetMark = presetId === "all" || activeGoal ? null : PRESET_MARKS[presetId];
 
+  const extras = usePageExtrasMenu();
+
   const hasMarks = Boolean(activeRights) || Boolean(activeGoal) || presetMark !== null;
+  // 한 번 나온 거르기 단추는 조건을 모두 지워도 남는다. 목록을 닫을 때 초점이 돌아갈 자리다.
+  const [showFilter, setShowFilter] = useState(hasMarks);
+  const [filterRequested, setFilterRequested] = useState(false);
+  if (hasMarks && !showFilter) setShowFilter(true);
+  const filterEntry: MoreItem = { id: "filter", label: t("거르기", "Filter"), icon: SlidersHorizontal, opensPanel: true, onSelect: () => { setFilterRequested(true); setShowFilter(true); } };
 
   // 한 목록 안에서 무리를 아이콘으로 나눈다: 방패=이용 조건, 도형=종류, 과녁=추천 목표. 켜진 것은 체크.
   const filterItems: MoreItem[] = [
@@ -106,8 +116,8 @@ export function MarketHomeHead({
         <h1 className="market-home-head__title" tabIndex={-1}>{t("소재 마켓", "Materials")}</h1>
         <MarketHomeSearch className="market-home-head__search" queryValue={searchDraft} onQueryChange={onSearchDraft} />
         <div className="market-home-head__tools">
-          <MoreMenu label={t("거르기", "Filter")} icon={SlidersHorizontal} items={filterItems} className="market-home-head__filter" />
-          <MoreMenu label={t("더보기", "More")} items={more} />
+          {showFilter ? <MoreMenu label={t("거르기", "Filter")} icon={SlidersHorizontal} items={filterItems} className="market-home-head__filter" defaultOpen={filterRequested} /> : null}
+          <MoreMenu label={t("더보기", "More")} items={extras.append(showFilter ? more : [filterEntry, ...more])} />
         </div>
       </div>
       {hasMarks ? (
@@ -127,6 +137,7 @@ export function MarketHomeHead({
           ) : null}
         </ul>
       ) : null}
+      <PageExtrasDock control={extras.control} inMenu={more.length > 0} />
     </header>
   );
 }

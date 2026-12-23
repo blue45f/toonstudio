@@ -14,11 +14,11 @@ import {
 import type { StudioAiColorizeCandidateSession } from "../ai/studio-ai-colorize-candidates";
 import type { StudioAiComicComposerHandoff } from "../ai/studio-ai-comic-composer-handoff";
 import type { StudioAiGeneratedAssetProvenance } from "../ai/studio-ai-generated-asset-model";
-import {
-  type SettleStudioAiOperationOptions,
-  type StudioAiObservableResult,
-  type StudioAiOperationProviderContext,
-  type StudioAiPendingOperationInput,
+import type {
+  SettleStudioAiOperationOptions,
+  StudioAiObservableResult,
+  StudioAiOperationProviderContext,
+  StudioAiPendingOperationInput,
 } from "../ai/studio-ai-provenance-recorder";
 import {
   addReferenceAttachment,

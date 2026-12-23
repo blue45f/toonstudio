@@ -11,7 +11,8 @@ import {
 import { useState } from "react";
 import { StudioShrinkSelectionDetails } from "./selection/StudioShrinkSelectionDetails";
 import { StudioRegionToolsPanel } from "./selection/StudioRegionToolsPanel";
-import { COLOR_RANGE_FUZZINESS_DEFAULT, COLOR_RANGE_FUZZINESS_RANGE, type ColorRangeSample } from "./studio-color-range";
+import { COLOR_RANGE_FUZZINESS_RANGE, type ColorRangeSample } from "./studio-color-range";
+import { COLOR_RANGE_FUZZINESS_DEFAULT } from "./selection/studio-color-range-limits";
 import { SelectionFeatherEdgeIcon } from "./components/StudioDrawingConceptIcons";
 import { StudioSliderRow, StudioToggleChip } from "./studio-panel-ui";
 import { QUICK_SELECTION_TOLERANCE_DEFAULT, QUICK_SELECTION_TOLERANCE_RANGE } from "./studio-quick-selection";

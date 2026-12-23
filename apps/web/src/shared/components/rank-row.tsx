@@ -10,10 +10,12 @@ import { ScoreBreakdown } from "./score-breakdown";
 import { GenreChip } from "./ui/chip";
 import { RatingInline } from "./ui/stars";
 
+import { STATUS_EN, TYPE_EN } from "@/shared/lib/catalog-names-en";
 import { buildSafeCoverBackground } from "@/shared/lib/cover-fallback-palette";
 import { coverStandardSrcSet, isRenderableCoverUrl } from "@/shared/lib/cover-proxy";
 import { statsAreEstimated } from "@/shared/lib/estimate";
 import { useT } from "@/shared/lib/i18n";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { type RankedTitle, type RankAxis } from "@/shared/lib/ranking";
 import { TYPE_LABEL, STATUS_LABEL } from "@/shared/lib/taxonomy";
 import { cn, formatCount } from "@/shared/lib/utils";
@@ -75,12 +77,13 @@ export const RANK_ENTRY_STAGGER_CAP = 12;
 export const RANK_ENTRY_STAGGER_STEP_MS = 45;
 
 function Delta({ delta }: { delta: number }) {
+  const bt = useBilingual("RankRow");
   if (delta > 0)
     return (
       <span className="flex items-center text-xs font-semibold text-good tnum">
         <ChevronUp size={12} strokeWidth={3} aria-hidden="true" />
         <span aria-hidden="true">{delta}</span>
-        <span className="sr-only">{`${delta}계단 상승`}</span>
+        <span className="sr-only">{bt(`${delta}계단 상승`, `Up ${delta}`)}</span>
       </span>
     );
   if (delta < 0)
@@ -88,13 +91,13 @@ function Delta({ delta }: { delta: number }) {
       <span className="flex items-center text-xs font-semibold text-bad tnum">
         <ChevronDown size={12} strokeWidth={3} aria-hidden="true" />
         <span aria-hidden="true">{Math.abs(delta)}</span>
-        <span className="sr-only">{`${Math.abs(delta)}계단 하락`}</span>
+        <span className="sr-only">{bt(`${Math.abs(delta)}계단 하락`, `Down ${Math.abs(delta)}`)}</span>
       </span>
     );
   return (
     <span className="flex items-center">
       <Minus size={12} className="text-fg-3" aria-hidden="true" />
-      <span className="sr-only">순위 변동 없음</span>
+      <span className="sr-only">{bt("순위 변동 없음", "No change")}</span>
     </span>
   );
 }
@@ -113,6 +116,7 @@ export const RankRow = memo(function RankRow({
   axis?: RankAxis;
   metric?: (t: RankedTitle["title"]) => {
     label: string;
+    labelEn: string;
     value: string;
     /** 정수 지표(트렌드·몰입·완독률)일 때 진입 카운트업용 원시값. 없으면 문자열 그대로 표시. */
     countTo?: number;
@@ -129,6 +133,7 @@ export const RankRow = memo(function RankRow({
   const m = metric?.(title);
   const live = ranked.evidence?.liveMatched ? ranked.evidence : null;
   const t = useT();
+  const bt = useBilingual("RankRow");
   // 추정 작품의 비-별점 지표(조회·관심·완독률·몰입·트렌드)엔 ≈ 표시.
   // 별점 축(rating·hidden)은 RatingInline이 이미 ≈를 붙이므로 중복 표기를 피한다.
   const estimated = statsAreEstimated(title);
@@ -144,8 +149,8 @@ export const RankRow = memo(function RankRow({
         className
       )}
     >
-      {/* Main Row Content — 1열 48px 이상 + 2열 54px(3:4) 표지 썸네일, 상세 토글은 우측 "왜?" 1곳으로 단일화 */}
-      <div className="grid grid-cols-[3rem_3.375rem_minmax(0,1fr)_auto] items-center gap-2.5 px-2.5 py-2.5 sm:grid-cols-[3.5rem_3.375rem_minmax(0,1fr)_auto] sm:gap-4 sm:px-3">
+      {/* Main Row Content — 1열 48px 이상 + 2열 54px(3:4) 표지 썸네일, 누르는 곳은 작품 링크 하나, 산식 보기는 포인터·초점이 올 때만 */}
+      <div className="relative grid grid-cols-[3rem_3.375rem_minmax(0,1fr)_auto] items-center gap-2.5 px-2.5 py-2.5 sm:grid-cols-[3.5rem_3.375rem_minmax(0,1fr)_auto] sm:gap-4 sm:px-3">
         {/* 순위 배지(표시 전용 — 중복 토글 제거) */}
         <div
           data-rank-row-badge={rank}
@@ -169,27 +174,29 @@ export const RankRow = memo(function RankRow({
           )}
         </div>
 
-        <Link href={`/title/${title.slug}`} className="block w-[54px] shrink-0" aria-label={`${title.title} 작품 상세`} data-app-tooltip-exclude="true">
-          <MiniPoster
-            title={title}
-            priority={entryIndex !== undefined && entryIndex < 6}
-            className="w-full transition-transform group-hover/row:scale-105"
-          />
-        </Link>
+        <MiniPoster
+          title={title}
+          priority={entryIndex !== undefined && entryIndex < 6}
+          className="w-[54px] shrink-0 transition-transform group-hover/row:scale-105"
+        />
 
-        <Link href={`/title/${title.slug}`} className="min-w-0 flex-1">
+        {/* 줄 어디를 눌러도 작품으로 간다. */}
+        <Link
+          href={`/title/${title.slug}`}
+          className="min-w-0 flex-1 outline-none after:absolute after:inset-0 after:rounded-xl focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-accent"
+        >
           <div className="flex items-center gap-2">
             <h3 className="truncate text-sm font-semibold text-fg transition-colors group-hover/row:text-accent">
               {title.title}
             </h3>
             <span className="hidden shrink-0 rounded-full border border-line bg-canvas/45 px-1.5 py-0.5 text-xs font-medium uppercase tracking-wide text-fg-3 sm:inline-flex">
-              {TYPE_LABEL[title.type]}
+              {bt(TYPE_LABEL[title.type], TYPE_EN[title.type])}
             </span>
           </div>
           <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
             <RatingInline value={title.stats.ratingAvg} estimated={statsAreEstimated(title)} size="xs" />
             <span className="hidden text-xs text-fg-3 sm:inline">
-              {title.author} · {STATUS_LABEL[title.status]}
+              {title.author} · {bt(STATUS_LABEL[title.status], STATUS_EN[title.status])}
             </span>
             <PlatformTags availability={title.availability} max={2} />
             {live && (
@@ -207,37 +214,35 @@ export const RankRow = memo(function RankRow({
             ))}
           </div>
           
+          <div className="text-right">
+            <div className="numeral tnum text-sm text-fg font-semibold">
+              {metricEstimated && <span className="text-fg-3" aria-hidden>≈</span>}
+              {/* 정수 지표 + 스태거 구간이면 카운트업(첫 화면만 — 캡 밖 행은 정적 표시). */}
+              {m?.countTo !== undefined && staggered ? (
+                <CountUp value={m.countTo} suffix={m.countSuffix ?? ""} duration={0.85} />
+              ) : m ? (
+                m.value
+              ) : (
+                formatCount(title.stats.views)
+              )}
+            </div>
+            <div className="text-xs text-fg-3">{m ? bt(m.label, m.labelEn) : t("ranking.metric.views")}</div>
+          </div>
+          {/* 줄에 포인터나 초점이 올 때만 나온다. 손가락 화면은 작품 자세히 화면의 산식 분해가 같은 일을 한다. */}
           <button
             type="button"
             data-testid="rank-row-why-btn"
             onClick={() => setExpanded(!expanded)}
             title={t("ranking.detailTitle")}
-            aria-label={`${title.title} · 왜 이 순위? (${t("ranking.why")})`}
+            aria-label={`${title.title} · ${bt("왜 이 순위?", "Why this rank?")}`}
             aria-expanded={expanded}
             aria-controls={detailId}
             className={cn(
-              "flex min-h-11 items-center gap-2 rounded-md border text-right px-2 py-1 transition-colors duration-150 cursor-pointer hover:border-accent hover:bg-accent-soft/20",
-              expanded ? "border-accent/40 bg-accent-soft/20" : "border-line/70 bg-canvas/30"
+              "relative z-10 grid size-11 shrink-0 cursor-pointer place-items-center rounded-full text-fg-2 transition-opacity duration-150 hover:bg-raised hover:text-accent focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-accent group-hover/row:opacity-100 group-focus-within/row:opacity-100 motion-reduce:transition-none [@media(hover:none)]:hidden",
+              expanded ? "text-accent opacity-100" : "opacity-0"
             )}
           >
-            <div className="text-right">
-              <div className="numeral tnum text-sm text-fg font-semibold">
-                {metricEstimated && <span className="text-fg-3" aria-hidden>≈</span>}
-                {/* 정수 지표 + 스태거 구간이면 카운트업(첫 화면만 — 캡 밖 행은 정적 표시). */}
-                {m?.countTo !== undefined && staggered ? (
-                  <CountUp value={m.countTo} suffix={m.countSuffix ?? ""} duration={0.85} />
-                ) : m ? (
-                  m.value
-                ) : (
-                  formatCount(title.stats.views)
-                )}
-              </div>
-              <div className="text-xs text-fg-3">{m ? m.label : t("ranking.metric.views")}</div>
-            </div>
-            <div className="flex flex-col items-center justify-center border-l border-line/50 pl-2 text-fg-3 hover:text-accent">
-              <HelpCircle size={13} className={cn("transition-transform duration-200", expanded && "rotate-180 text-accent")} />
-              <span className="text-xs font-semibold mt-0.5">{t("ranking.why")}</span>
-            </div>
+            <HelpCircle size={18} aria-hidden="true" />
           </button>
         </div>
       </div>

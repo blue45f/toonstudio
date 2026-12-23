@@ -152,7 +152,8 @@ try {
         for (const [name, href] of [["템플릿", "/studio/templates"], ["가져오기", "/studio/import"]]) {
           await go("/create");
           const actionStart = result.actions.length;
-          // 템플릿과 가져오기는 만들기 첫 화면에 바로 놓여 있다.
+          // 템플릿과 가져오기는 '다른 도구'를 펼치면 맨 앞에 있다.
+          await click(page.getByTestId("create-start-toolbox").locator(":scope > summary"), "도구 열기");
           const link = page.locator("main").getByRole("link", { name, exact: true });
           check("자료 진입 주소", await link.getAttribute("href"), href);
           await click(link, `${name} 실제 화면 열기`);

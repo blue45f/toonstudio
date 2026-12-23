@@ -1,11 +1,15 @@
 import type { LucideIcon } from "lucide-react";
 
+import type { SceneId } from "@/shared/components/scene/scene-media";
+
 import "./learn-filter-row.css";
 
 export interface LearnFilterOption<T extends string> {
   readonly id: T;
   readonly label: string;
   readonly icon?: LucideIcon;
+  /** 분야처럼 그림이 이름보다 먼저 읽힐 때만 준다. */
+  readonly scene?: SceneId;
   readonly testId?: string;
 }
 

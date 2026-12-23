@@ -4,7 +4,9 @@ import { Bookmark, Check, SlidersHorizontal, X } from "lucide-react";
 import type { PlatformId } from "@/shared/lib/types";
 import type { ReactNode } from "react";
 
+import { genreEn, PLATFORM_EN, tagEn } from "@/shared/lib/catalog-names-en";
 import { useT } from "@/shared/lib/i18n";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { PLATFORMS } from "@/shared/lib/platforms";
 import { GENRES, TAGS } from "@/shared/lib/taxonomy";
 import {
@@ -118,6 +120,7 @@ export function TitleFilterPanel({
   className?: string;
 }) {
   const t = useT();
+  const bt = useBilingual("TitleFilterPanel");
   const show = (f: FilterFacet) => facets.includes(f);
   const patch = (p: Partial<TitleFilterState>) => onChange({ ...value, ...p });
   const active = countActiveTitleFilters(value);
@@ -259,7 +262,7 @@ export function TitleFilterPanel({
             {platforms.map((p) => (
               <button key={p.id} type="button" onClick={() => patch({ platforms: toggle(value.platforms, p.id) })} aria-pressed={value.platforms.includes(p.id)} className={chip(value.platforms.includes(p.id))}>
                 <span className="size-1.5 rounded-full" style={{ backgroundColor: p.color }} />
-                {p.short}
+                {bt(p.short, PLATFORM_EN[p.id])}
               </button>
             ))}
           </FacetRow>
@@ -269,7 +272,7 @@ export function TitleFilterPanel({
           <FacetRow label={t("titleFilter.facet.genre")} wide>
             {GENRES.map((g) => (
               <button key={g} type="button" onClick={() => patch({ genres: toggle(value.genres, g) })} aria-pressed={value.genres.includes(g)} className={chip(value.genres.includes(g))}>
-                {g}
+                {bt(g, genreEn(g))}
               </button>
             ))}
           </FacetRow>
@@ -279,7 +282,7 @@ export function TitleFilterPanel({
           <FacetRow label={t("titleFilter.facet.tag")} wide>
             {TAGS.slice(0, 18).map((tag) => (
               <button key={tag} type="button" onClick={() => patch({ tags: toggle(value.tags, tag) })} aria-pressed={value.tags.includes(tag)} className={chip(value.tags.includes(tag))}>
-                #{tag}
+                #{bt(tag, tagEn(tag))}
               </button>
             ))}
           </FacetRow>

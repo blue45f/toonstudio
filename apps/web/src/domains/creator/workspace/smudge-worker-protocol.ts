@@ -1,4 +1,5 @@
-import type { SmudgeMixModel, SmudgePixelPoint, SmudgeStrokeOptions } from "./smudge";
+import type { SmudgeMixModel, SmudgeStrokeOptions } from "./smudge";
+import type { SmudgePixelPoint } from "./smudge-path";
 
 export const STUDIO_SMUDGE_WORKER_PROTOCOL_VERSION = 1 as const;
 

@@ -1,5 +1,6 @@
 import { collectDialogueItems } from "../lettering/studio-dialogue-batch";
-import { SOURCE_LOCALE, applyDialogueTranslations, switchDialogueLocale } from "../lettering/studio-dialogue-translate";
+import { applyDialogueTranslations, switchDialogueLocale } from "../lettering/studio-dialogue-locales";
+import { SOURCE_LOCALE } from "../lettering/studio-dialogue-source-locale";
 import type { PageState } from "../project/page-state";
 import { normalizePageReviewState } from "../studio-page-review";
 import { BETA_FEEDBACK_PACKAGE_SCHEMA, type EcosystemRecord, type TranslationDraft } from "./ecosystem-record";

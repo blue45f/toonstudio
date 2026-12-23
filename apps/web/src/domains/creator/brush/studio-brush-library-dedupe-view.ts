@@ -14,10 +14,8 @@ import {
   type VisualDedupeAuditClusterRecord,
 } from "./catalog-uniqueness-audit/brush-fingerprint-synthesizer";
 
-import {
-  STUDIO_BRUSH_CATALOG_ALIAS_ENTRIES,
-  resolveStudioBrushWithAuditFallbackId,
-} from "./studio-brush-canonical-dedupe";
+import { resolveStudioBrushWithAuditFallbackId } from "./studio-brush-canonical-dedupe";
+import { STUDIO_BRUSH_CATALOG_ALIAS_ENTRIES } from "./studio-brush-catalog-aliases";
 
 import type { StudioBrushTrayItem } from "../workspace/creative-ux";
 

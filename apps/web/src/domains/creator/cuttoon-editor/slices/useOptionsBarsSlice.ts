@@ -4,8 +4,9 @@ import { useMemo } from "react";
 import { assignStudioBrushSlot, studioBrushSlotAt } from "../../brush/studio-brush-slots";
 import { confirmStudioDestructiveAction } from "../../workspace/destructive-action-preview";
 import {
-  settleStudioDestructiveCommit, studioClearLivingInkRequest
-} from "../../workspace/destructive-command-catalog";
+  settleStudioDestructiveCommit,
+  studioClearLivingInkRequest,
+} from "../../workspace/destructive-editor-requests";
 import { uid } from "../../workspace/studio-id";
 import { requestStudioInspectorFocus } from "../../studio-inspector-focus";
 import {

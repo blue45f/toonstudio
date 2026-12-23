@@ -1,11 +1,10 @@
-import { NavLink } from "react-router-dom";
+import { useLocation } from "react-router-dom";
 
 import type { MoreItem } from "@/shared/components/scene/MoreMenu";
-import { PictureGrid } from "@/shared/components/scene/PictureTile";
 import { SceneHead } from "@/shared/components/scene/SceneHead";
+import { SceneSwitch } from "@/shared/components/scene/SceneSwitch";
 import type { SceneActionSpec } from "@/shared/components/scene/SceneAction";
 import type { SceneId } from "@/shared/components/scene/scene-media";
-import { spokenName } from "@/shared/components/scene/spoken-name";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 import type { ReactNode } from "react";
@@ -13,34 +12,10 @@ import type { ReactNode } from "react";
 import "./creator-ecosystem-illustrated.css";
 
 const NAV_ITEMS = [
-  {
-    to: "/ecosystem/education",
-    label: "성장 · 교육",
-    short: "성장",
-    description: "학과·학원·교육·지원사업",
-    art: "lesson",
-  },
-  {
-    to: "/ecosystem/collaboration",
-    label: "비즈니스 · 협업",
-    short: "협업",
-    description: "굿즈·영상·브랜드·IP 제안",
-    art: "drying",
-  },
-  {
-    to: "/ecosystem/fandom",
-    label: "팬덤 · 코스프레",
-    short: "팬덤",
-    description: "코스프레·행사·팬 창작",
-    art: "fest",
-  },
-  {
-    to: "/ecosystem/library",
-    label: "라이브러리",
-    short: "서재",
-    description: "소장·읽음·대여·도서관",
-    art: "bookstacks",
-  },
+  { to: "/ecosystem/education", ko: "성장 · 교육", en: "Growth" },
+  { to: "/ecosystem/collaboration", ko: "비즈니스 · 협업", en: "Business" },
+  { to: "/ecosystem/fandom", ko: "팬덤 · 코스프레", en: "Fandom" },
+  { to: "/ecosystem/library", ko: "라이브러리", en: "Library" },
 ] as const;
 
 export function CreatorEcosystemLayout({
@@ -64,26 +39,16 @@ export function CreatorEcosystemLayout({
   children: ReactNode;
 }) {
   const bt = useBilingual("CreatorEcosystemLayout");
+  const { pathname } = useLocation();
+  const branches = (
+    <SceneSwitch
+      label={bt("창작자 생태계 메뉴", "Creator ecosystem menu")}
+      items={NAV_ITEMS.map(({ to, ko, en }) => ({ id: to, label: bt(ko, en), to, active: pathname === to }))}
+    />
+  );
   return (
     <div className="creator-ecosystem-illustrated mx-auto w-full max-w-7xl space-y-4 px-4 py-4 text-fg sm:px-6 sm:py-6">
-      <SceneHead scene={scene} size="strip" title={title} action={action} more={more} corner={corner} moreLabel={bt("더보기", "More")} />
-      <nav aria-label="창작자 생태계 메뉴">
-        <PictureGrid label={bt("창작 활동", "Creator activities")} flow="row" min="7.5rem" className="ecosystem-navigation">
-          {NAV_ITEMS.map(({ to, label, short, description, art }) => (
-            <NavLink
-              key={to}
-              to={to}
-              aria-label={spokenName(short, `${label}. ${description}`)}
-              className="picture-tile ecosystem-navigation-card"
-            >
-              <span className="picture-tile__art" data-ratio="wide">
-                <img className="ecosystem-navigation-art" src={`/brand/ink-tide/scenes/${art}-small.webp`} alt="" aria-hidden="true" width={120} height={140} loading="lazy" onError={(event) => { event.currentTarget.style.display = "none"; }} />
-              </span>
-              <span className="picture-tile__label"><span>{short}</span></span>
-            </NavLink>
-          ))}
-        </PictureGrid>
-      </nav>
+      <SceneHead scene={scene} size="strip" title={title} action={action} more={more} corner={corner ? <div className="flex flex-wrap gap-2">{branches}{corner}</div> : branches} moreLabel={bt("더보기", "More")} />
       {children}
       <details className="rounded-lg border border-line bg-panel">
         <summary className="flex min-h-11 cursor-pointer items-center px-4 text-sm font-bold text-fg-2">{bt("안내", "About")}</summary>

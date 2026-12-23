@@ -14,7 +14,7 @@ import {
 import { normalizeStudioCharacterBible } from "../studio-character-bible";
 import { normalizeStudioCommentsDocument } from "../review/comments";
 import { confirmStudioDestructiveAction, recordStudioDestructiveOutcome } from "../workspace/destructive-action-preview";
-import { studioClearAutosaveRequest } from "../workspace/destructive-command-catalog";
+import { studioClearAutosaveRequest } from "../workspace/destructive-editor-requests";
 import { normalizeDocumentMaster, type DocumentMaster } from "../workspace/master-page";
 import { normalizePageReviewState } from "../studio-page-review";
 import {

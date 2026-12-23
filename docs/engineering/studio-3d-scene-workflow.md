@@ -317,6 +317,8 @@ pnpm exec tsx scripts/generate-character-performance-gallery.mts http://127.0.0.
 pnpm exec tsx scripts/generate-character-performance-gallery.mts http://127.0.0.1:5199 --model sample-vrm --hair --json
 ```
 
+치마를 입은 캐릭터가 다리를 들거나 벌리는 자세는 앞에서 찍으면 속옷이 보인다. 그래서 그 캐릭터의 해당 칸은 새로 찍지 않고 지금 그림을 옮긴다. 치마를 입은 캐릭터를 더하면 촬영 스크립트의 `skirted`에도 적는다.
+
 장면과 배역의 미리보기를 다시 촬영하려면 다음 명령을 사용한다. 장면 하나의 두 기기용 모델 크기, 해시, 삼각형 수 및 사용 범위를 검사한 뒤 로컬 파일로 촬영한다. 2인 장면은 양쪽에 같은 인물을 놓는 검사까지 포함해 484개 조합의 겹침을 확인한다. 기본 실행은 쓰지 않으며 이미지나 그림자가 겹치면 교체를 중단한다. 검토 후 교체할 때만 `--write`를 붙인다.
 
 ```sh

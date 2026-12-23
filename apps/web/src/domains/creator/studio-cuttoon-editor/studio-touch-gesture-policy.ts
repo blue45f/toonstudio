@@ -1,23 +1,4 @@
-import {
-  TouchHoldEyedropperController,
-  computeStylusHoverCursorProjection,
-  evaluateEdgeQuickSlider,
-  snapStrokePointToDrawingAssist,
-} from "../drawing/studio-hover-eyedropper-and-assist";
-import {
-  StudioTouchGestureGuard,
-  type PalmRejectionDecision,
-  type TouchGestureGuardConfig,
-  type TouchPointerSample,
-} from "../drawing/studio-touch-gesture-guard";
 import type { StudioAppSettings } from "../studio-app-settings";
-
-export {
-  TouchHoldEyedropperController,
-  computeStylusHoverCursorProjection,
-  evaluateEdgeQuickSlider,
-  snapStrokePointToDrawingAssist,
-};
 
 /** `twoFingerTap`이 없는 호출(1판 모양)은 `twoFinger: "undo-redo"`에서 톡 동작을 끌어낸다. */
 export type StudioTouchTapPreferences = Pick<StudioAppSettings["touch"], "twoFinger" | "threeFinger">
@@ -92,21 +73,6 @@ export function isStudioMultiTouchTap(sample: StudioMultiTouchTapSample): boolea
     && !isStudioPinchSpreadChange(spread(sample.start), sample.maxSpreadChangePx);
 }
 
-/** 캔버스 포인터 세션용 팜 리젝션·홀드 스크럽 가드 인스턴스를 생성한다 (AC-005). */
-export function createStudioTouchGestureGuard(
-  config?: TouchGestureGuardConfig,
-): StudioTouchGestureGuard {
-  return new StudioTouchGestureGuard(config);
-}
-
-/** 펜 활성·350ms 쿨다운·접촉 면적(>=28px) 기준으로 손바닥 오입력을 차단한다. */
-export function evaluateStudioPalmRejection(
-  guard: StudioTouchGestureGuard,
-  sample: TouchPointerSample,
-): PalmRejectionDecision {
-  return guard.evaluatePalmRejection(sample);
-}
-
 function twoFingerTapOf(preferences: StudioTouchTapPreferences): "undo" | "none" {
   return preferences.twoFingerTap ?? (preferences.twoFinger === "undo-redo" ? "undo" : "none");
 }
@@ -119,27 +85,4 @@ export function resolveStudioTouchTapAction(
   if (count === 2) return twoFingerTapOf(preferences) === "undo" ? "undo" : null;
   if (count === 3) return preferences.threeFinger === "none" ? null : preferences.threeFinger;
   return count === 4 ? "toggle-ui" : null;
-}
-
-type Localize = (ko: string, en: string) => string;
-const koreanOnly: Localize = (ko) => ko;
-
-/** 설정에 켜진 동작만 사람 말로 안내한다. `localize`를 넘기면 영어 화면에서도 맞는 문구가 나온다. */
-export function studioTouchGestureHint(
-  preferences: StudioTouchTapPreferences,
-  localize: Localize = koreanOnly,
-): string {
-  const hints: string[] = [];
-  if (preferences.twoFinger === "pan-zoom") {
-    hints.push(localize("두 손가락으로 캔버스를 이동·확대해요.", "Use two fingers to pan and zoom the canvas."));
-  }
-  if (resolveStudioTouchTapAction(2, preferences) === "undo") {
-    hints.push(localize("두 손가락으로 톡 치면 되돌려요.", "Tap with two fingers to undo."));
-  }
-  const three = resolveStudioTouchTapAction(3, preferences);
-  if (three === "redo") hints.push(localize("세 손가락으로 톡 치면 다시 해요.", "Tap with three fingers to redo."));
-  else if (three === "undo") hints.push(localize("세 손가락으로 톡 치면 되돌려요.", "Tap with three fingers to undo."));
-  else if (three === "toggle-ui") hints.push(localize("세 손가락으로 톡 치면 캔버스만 보기를 켜거나 꺼요.", "Tap with three fingers to turn Canvas only on or off."));
-  hints.push(localize("네 손가락으로 톡 치면 캔버스만 보기를 켜거나 꺼요.", "Tap with four fingers to turn Canvas only on or off."));
-  return hints.join(" ");
 }

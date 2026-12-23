@@ -31,7 +31,9 @@ describe("소개 페이지의 기능·기술 자료 연결", () => {
     expect(ABOUT).not.toMatch(/<h1\b|<IntroActions\b/u);
     expect(ABOUT).toContain('aria-label={bi("더 알아보기", "Learn more")}');
     // 영상 카드와 제품 투어로 가는 항목은 그대로다.
-    expect(ABOUT).toContain("9분 18초 제품 투어 보기");
+    expect(ABOUT).toContain('label: bi("제품 투어", "Product tour"), to: "/product-tour"');
+    expect(ABOUT).toContain('time: "9:18"');
+    expect(ABOUT).toContain("9분 18초 제품 투어");
     expect(ABOUT).toContain('href: "/product-tour"');
   });
 

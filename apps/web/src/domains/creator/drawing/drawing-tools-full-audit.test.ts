@@ -27,7 +27,8 @@ import { applyLiquifyDisplacement, buildLiquifyDisplacementField } from "../stud
 import { clampZoom } from "../project/page-shell-runtime";
 import { computeNextActiveIdAfterBulkDelete, computeNextActiveIdAfterDelete, createBlankPage, deletePagesBulk, duplicateMirroredPage, insertBlankPageAt, movePage, movePagesBulk, reorderPages, type PageLike } from "../workspace/pages";
 import { summarizeStudioHistorySnapshot } from "../workspace/pages-history-command-journal";
-import { blendStudioStandardRgb, compositeStudioFilterResult, STUDIO_STANDARD_BLEND_MODES } from "../workspace/standard-blend";
+import { blendStudioStandardRgb, compositeStudioFilterResult } from "../workspace/standard-blend";
+import { STUDIO_STANDARD_BLEND_MODES } from "../workspace/standard-blend-modes";
 import { constrainStudioTransformBox, studioTransformMinimumDocumentSize } from "../selection/transform-interaction";
 import { captureStudioView, clampStudioViewZoom, fitStudioViewToViewport, fitStudioViewToWidth, planStudioCanvasStageLayout, planStudioViewRestore, planStudioViewRotationTransition, planStudioViewZoomGestureFrame, projectStudioDocumentPointToView, projectStudioDocumentRectToViewRect, projectStudioViewPointToDocument, projectStudioViewRectToDocumentRect, rotateStudioViewLeft, rotateStudioViewRight, stepStudioViewWheelZoom, stepStudioViewZoom, STUDIO_VIEW_ZOOM_MAX, STUDIO_VIEW_ZOOM_MIN } from "../studio-view-controls";
 import { STUDIO_Z, STUDIO_Z_CLASS } from "../workspace/z-index";

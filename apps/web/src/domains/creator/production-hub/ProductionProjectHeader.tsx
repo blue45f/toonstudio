@@ -22,6 +22,7 @@ import { parseRoleLens } from "./use-preferred-role-lens";
 import { LAYOUT_TOKENS } from "@/shared/components/layout/layout-tokens";
 import { MoreMenu, type MoreItem } from "@/shared/components/scene/MoreMenu";
 import { PageExtrasDock } from "@/shared/components/scene/PageExtras";
+import { usePageExtrasMenu } from "@/shared/components/scene/use-page-extras-menu";
 import type { CreatorRoleLens } from "@/shared/lib/creator-role-contract";
 import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
@@ -175,6 +176,7 @@ export function ProductionProjectHeader({
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [viewOpen, setViewOpen] = useState(false);
   const [toolId, setToolId] = useState<string | null>(null);
+  const extras = usePageExtrasMenu();
   const tool = tools.find((entry) => entry.id === toolId);
   const Title = compact ? "p" : "h1";
   const items: readonly MoreItem[] = [
@@ -197,8 +199,8 @@ export function ProductionProjectHeader({
           </div>
           <SaveStatus saveState={saveState} revision={aggregate.revision} isDemo={isDemo} />
           <ProductionProjectNav projectId={aggregate.projectId} surface={surface} currentStageId={currentStageId} />
-          <PageExtrasDock />
-          <MoreMenu label={bt("작품 메뉴", "Project actions")} items={items} className="-me-2" />
+          <PageExtrasDock control={extras.control} inMenu />
+          <MoreMenu label={bt("작품 메뉴", "Project actions")} items={extras.append(items)} className="-me-2" />
         </div>
         {compact ? null : <div className="pb-3"><ProductionProjectStatusStrip aggregate={aggregate} /></div>}
         {compact || processLens === "all" ? null : <div className="pb-2"><ProcessLensSummary aggregate={aggregate} lens={processLens} /></div>}

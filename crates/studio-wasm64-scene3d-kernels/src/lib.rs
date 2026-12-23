@@ -28,6 +28,7 @@ pub(crate) mod scalar_clamp_sort;
 pub mod simd_math;
 pub mod skp_topology_and_hybrid_sculpt;
 pub mod tile_vram_budget;
+pub mod vrm_garment_conform;
 pub mod vrm_springbone_morph;
 
 /// FFI 경계 모듈 (선형 메모리 포인터 검증·슬라이스 변환 전용 최소 `unsafe` 격리).
@@ -41,6 +42,10 @@ pub mod wasm_ffi_extended;
 /// BVH 빌드·Lift3D 마스크/리샘플/사각형·6패스 LT 합성 FFI 경계 모듈.
 #[allow(unsafe_code)]
 pub mod wasm_ffi_bvh_lift3d_lt;
+
+/// VRM 의상 버텍스 컨폼·피부 관통 밀어내기·언더메시 트리밍 FFI 경계 모듈.
+#[allow(unsafe_code)]
+pub mod wasm_ffi_vrm_garment;
 
 #[cfg(test)]
 mod tests;

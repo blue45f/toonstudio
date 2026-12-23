@@ -53,6 +53,11 @@ const publicEntries = [
     functions: ["mergeStudioRasterOperationLogs", "replayStudioRasterOperationLog"],
   },
   {
+    name: "CRDT 래스터 정규 JSON",
+    load: () => import("@toonstudio/contracts/studio-crdt-raster-json"),
+    functions: ["canonicalStudioRasterJson"],
+  },
+  {
     name: "CRDT 래스터 압축",
     load: () => import("@toonstudio/contracts/studio-crdt-raster-compaction"),
     functions: ["createStudioRasterCompactionCheckpoint", "compactStudioRasterOperationLog"],
@@ -65,6 +70,11 @@ const publicEntries = [
   {
     name: "필터 마스크",
     load: () => import("@toonstudio/contracts/studio-filter-mask-surface-contract"),
+    functions: ["isStudioFilterMaskSurfaceId", "isStudioFilterMaskReferenceProps"],
+  },
+  {
+    name: "필터 마스크 화면",
+    load: () => import("@toonstudio/contracts/studio-filter-mask-surface-spec"),
     functions: ["createStudioFilterMaskSurfaceSpec", "isStudioFilterMaskSurfaceSpec"],
   },
   {
@@ -295,7 +305,7 @@ describe("공유 계약 공개 진입점", () => {
 
   it("필터 마스크 공개 스키마는 정상 ID를 보존하고 과대 표면을 거부한다", async () => {
     const { createStudioFilterMaskSurfaceSpec, isStudioFilterMaskSurfaceSpec } =
-      await import("@toonstudio/contracts/studio-filter-mask-surface-contract");
+      await import("@toonstudio/contracts/studio-filter-mask-surface-spec");
     const surfaceId = "filter-mask:v1:11111111-1111-4111-8111-111111111111";
     const surface = createStudioFilterMaskSurfaceSpec({ surfaceId, width: 1024, height: 512 });
 

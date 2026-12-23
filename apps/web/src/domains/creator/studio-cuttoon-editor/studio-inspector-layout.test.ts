@@ -3,13 +3,12 @@ import { describe, expect, it } from "vitest";
 import {
   DEFAULT_STUDIO_INSPECTOR_LAYOUT,
   STUDIO_INSPECTOR_LAYOUT_STORAGE_KEY,
-  filterStudioInspectorActions,
   loadStudioInspectorLayout,
   navigateStudioInspector,
   normalizeStudioInspectorLayout,
   saveStudioInspectorLayout,
-  studioInspectorActions,
 } from "../studio-inspector-layout";
+import { filterStudioInspectorActions, studioInspectorActions } from "../inspector/studio-inspector-actions";
 
 describe("studio inspector layout", () => {
   it("normalizes every route axis independently", () => {

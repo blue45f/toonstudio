@@ -6,12 +6,12 @@ import { studioCalligraphyMaximumNibRadius } from "../brush/brush";
 import {
   STUDIO_LIVE_TRANSFORM_EXACT_MAX_ANGLED_RIBBON_SAMPLES,
   STUDIO_LIVE_TRANSFORM_EXACT_MAX_CALLIGRAPHY_SAMPLES,
-  STUDIO_LIVE_TRANSFORM_EXACT_MAX_BACKING_PIXELS,
   STUDIO_LIVE_TRANSFORM_EXACT_MAX_CAUSAL_DABS,
   STUDIO_LIVE_TRANSFORM_EXACT_MAX_CAUSAL_SAMPLES,
   STUDIO_LIVE_TRANSFORM_EXACT_MAX_SCENE_ELEMENTS,
   admitStudioLiveTransformExactDraft,
 } from "./live-transform-exact-draft-admission";
+import { STUDIO_LIVE_TRANSFORM_EXACT_MAX_BACKING_PIXELS } from "./live-transform-exact-draft-limits";
 import {
   studioPerfectFreehandMaximumPaintRadius,
   studioPerfectFreehandWorkUpperBound,

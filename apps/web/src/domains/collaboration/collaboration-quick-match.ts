@@ -324,10 +324,17 @@ const COLLABORATION_FILTER_KEYS = [
 export function hasActiveCollaborationFilters(
   params: Pick<URLSearchParams, "get">,
 ): boolean {
-  return COLLABORATION_FILTER_KEYS.some((key) => {
+  return countActiveCollaborationFilters(params) > 0;
+}
+
+/** 걸려 있는 조건 수. */
+export function countActiveCollaborationFilters(
+  params: Pick<URLSearchParams, "get">,
+): number {
+  return COLLABORATION_FILTER_KEYS.filter((key) => {
     const value = params.get(key);
     return Boolean(value && value !== "all");
-  });
+  }).length;
 }
 
 /**

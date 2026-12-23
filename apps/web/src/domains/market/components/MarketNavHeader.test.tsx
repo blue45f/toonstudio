@@ -32,6 +32,9 @@ describe("MarketNavHeader", () => {
     expect(screen.queryAllByRole("link")).toHaveLength(0);
     expect(nav.textContent).not.toMatch(/소재 작업실|장면 레퍼런스|제작 강좌|Studio/u);
     const { items } = openMarketSwitch();
+    const pictures = items.map((item) => item.querySelector("img")?.getAttribute("src"));
+    expect(pictures.every(Boolean)).toBe(true);
+    expect(new Set(pictures).size).toBe(items.length);
     expect(items.map((item) => [item.textContent, item.getAttribute("href")])).toEqual([
       ["마켓 홈", "/market"],
       ["찾아보기", "/market/browse"],

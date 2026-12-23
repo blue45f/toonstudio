@@ -13,7 +13,7 @@ import { siteMobilePurposeHref, type SiteMobilePurposeHref } from "./site-mobile
 
 /**
  * 폰 하단 탭은 공개 셸과 작업공간 셸이 같은 다섯 칸을 같은 순서로 쓴다.
- * 홈 · 만들기 · 내 작업 · 연재 관리 · 더보기. 작품 찾기·소재·계정 같은 나머지 목적지는 더보기 판과 ⌘K에서 닿는다.
+ * 홈 · 만들기 · 내 작업 · 연재 관리 · 메뉴. 작품 찾기·소재·계정 같은 나머지 목적지는 메뉴 판과 ⌘K에서 닿는다.
  */
 export const SITE_MOBILE_BOTTOM_TABS: readonly SiteNavigationItem[] = [
   ...UNIFIED_MOBILE_TABS,
@@ -27,7 +27,7 @@ const under = (path: string, prefix: string) => path === prefix || path.startsWi
 /**
  * 두 셸이 함께 쓰는 현재 칸 판정.
  * `/` 홈, `/create` 만들기, 원고와 도구는 내 작업, 공개 일정과 원고 전달은 연재 관리,
- * 그 밖에 더보기 판으로 닿는 화면(작품 찾기 포함)은 더보기. 소개 문서처럼 어느 목적에도 속하지 않으면 없음.
+ * 그 밖에 메뉴 판으로 닿는 화면(작품 찾기 포함)은 메뉴. 소개 문서처럼 어느 목적에도 속하지 않으면 없음.
  */
 export function siteMobileBottomTabIdForPath(
   pathname: string,
@@ -47,7 +47,7 @@ let releaseModality: (() => void) | null = null;
 
 /**
  * 마지막 입력이 키보드인지 포인터인지 :root[data-site-tab-input]에 적는다.
- * 하단 탭의 현재 표시 선과 더보기 판은 키보드로 옮기거나 열면 움직이지 않는다(0ms).
+ * 하단 탭의 현재 표시 선과 메뉴 판은 키보드로 옮기거나 열면 움직이지 않는다(0ms).
  */
 export function useSiteTabInputModality(): void {
   useEffect(() => {

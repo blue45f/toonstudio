@@ -9,18 +9,20 @@ import {
 } from "./linked-ink/linked-ink-barycentric-evaluator";
 import {
   MANGA_NIB_PERSONALITY_PROFILES,
-  computeImpastoReliefNormals,
   createDipPenNibFlexState,
+  evaluateDipPenRailroadingProfile,
+  stepDipPenNibFlex,
+} from "./natural-media/dip-pen-railroading-and-impasto";
+import {
+  computeImpastoReliefNormals,
   createImpastoOilWindow,
   depositImpastoOilWindow,
-  evaluateDipPenRailroadingProfile,
   measureImpastoVolume,
   pushImpastoOilWindow,
   sampleDipPenStrokeCrossSection,
   scrapeImpastoPaletteKnife,
-  stepDipPenNibFlex,
   stepImpastoBinghamLeveling,
-} from "./natural-media/dip-pen-railroading-and-impasto";
+} from "./natural-media/impasto-oil-window";
 import {
   createStudioBrushNaturalMediaWasm64FromBytes,
   getStudioBrushNaturalMediaWasm64,

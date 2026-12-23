@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AtelierPageVisualHero } from "../AtelierPageVisualHero";
 import { PageExtra } from "./PageExtras";
+import { openPageExtras, pageExtrasItem } from "./page-extras.test-support";
 import { SceneHead } from "./SceneHead";
 
 const TRIGGER = { name: "소개·소리·숫자" };
@@ -81,6 +82,61 @@ describe("그림 귀퉁이 단추", () => {
     );
     expect(within(screen.getByRole("dialog")).getByText("작품 숫자")).toBeTruthy();
     expect(screen.queryByRole("button", TRIGGER)).toBeNull();
+  });
+});
+
+describe("더보기가 있는 머리", () => {
+  const more = [{ label: "주소 복사", onSelect: () => undefined }, { label: "인쇄", onSelect: () => undefined }];
+  const CLOSE = { name: "소개·소리·숫자 닫기" };
+
+  it("단추를 따로 두지 않고 더보기의 맨 끝 항목이 된다. 담긴 것이 늦게 오면 그때 생긴다", () => {
+    const view = (extra: boolean) => (
+      <><SceneHead scene="podium" title="랭킹" more={more} />{extra ? <PageExtra><span>숫자</span></PageExtra> : null}</>
+    );
+    const { rerender } = render(view(false));
+    fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    expect(screen.getAllByRole("menuitem").map((item) => item.textContent)).toEqual(["주소 복사", "인쇄"]);
+
+    rerender(view(true));
+    expect(screen.getAllByRole("menuitem").map((item) => item.textContent)).toEqual(["주소 복사", "인쇄", "소개·소리·숫자"]);
+    expect(document.querySelector(".page-extras__trigger")).toBeNull();
+  });
+
+  it("고르면 판이 열려 닫기 단추로 초점이 가고, 닫거나 Esc를 누르면 소리를 멈추고 더보기로 돌아온다", async () => {
+    const pause = vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => undefined);
+    render(
+      <>
+        <SceneHead scene="podium" title="랭킹" more={more} />
+        {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
+        <PageExtra><audio /></PageExtra>
+      </>,
+    );
+    const trigger = screen.getByRole("button", { name: "더보기" });
+    const leave = [
+      () => { fireEvent.click(screen.getByRole("button", CLOSE)); },
+      () => { fireEvent.keyDown(screen.getByRole("button", CLOSE), { key: "Escape" }); },
+    ];
+    for (const [index, act] of leave.entries()) {
+      const panel = await openPageExtras();
+      const close = screen.getByRole("button", CLOSE);
+      expect(document.activeElement).toBe(close);
+      expect(close.getAttribute("aria-controls")).toBe(panel.id);
+      act();
+      expect(panel.dataset.open).toBe("false");
+      expect(screen.queryByRole("button", CLOSE)).toBeNull();
+      expect(document.activeElement).toBe(trigger);
+      expect(pause).toHaveBeenCalledTimes(index + 1);
+    }
+  });
+
+  it("담긴 것이 사라지면 항목도 사라진다", () => {
+    const view = (extra: boolean) => (
+      <><SceneHead scene="podium" title="랭킹" more={more} />{extra ? <PageExtra><span>숫자</span></PageExtra> : null}</>
+    );
+    const { rerender } = render(view(true));
+    expect(pageExtrasItem()).toBeTruthy();
+    rerender(view(false));
+    expect(screen.queryByRole("menuitem", TRIGGER)).toBeNull();
   });
 });
 

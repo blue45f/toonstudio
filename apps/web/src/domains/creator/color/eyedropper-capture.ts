@@ -1,14 +1,8 @@
-import {
-  STUDIO_EYEDROPPER_MAX_AVERAGE_RADIUS,
-  normalizeStudioEyedropperSettings,
-  sampleColorFromImageData,
-} from "./eyedropper";
+import { STUDIO_EYEDROPPER_MAX_AVERAGE_RADIUS, normalizeStudioEyedropperSettings } from "./eyedropper";
+import { sampleColorFromImageData } from "./eyedropper-sampling";
 
-import type {
-  StudioEyedropperReferenceMode,
-  StudioEyedropperSample,
-  StudioEyedropperSettings,
-} from "./eyedropper";
+import type { StudioEyedropperReferenceMode, StudioEyedropperSettings } from "./eyedropper";
+import type { StudioEyedropperSample } from "./eyedropper-sampling";
 
 /** 11 x 11 pixel neighborhood is large enough for a readable CSP-style loupe. */
 export const STUDIO_EYEDROPPER_DEFAULT_LOUPE_RADIUS = 5;

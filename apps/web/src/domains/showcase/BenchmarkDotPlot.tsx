@@ -1,4 +1,4 @@
-import { ExternalLink } from "lucide-react";
+import { Check, ExternalLink } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
 
@@ -9,6 +9,7 @@ import {
 
 import { BenchmarkCodeEvidence } from "./BenchmarkCodeEvidence";
 
+import { MoreMenu } from "@/shared/components/scene/MoreMenu";
 import { cn } from "@/shared/lib/utils";
 
 /** 점 안의 글자. 색이 아닌 글자로도 도구를 가린다. */
@@ -60,9 +61,8 @@ export interface BenchmarkDotPlotProps {
  * 점을 누르면 그 도구의 근거 주소와 기준일이 아래에 열린다.
  */
 export function BenchmarkDotPlot({ axes, activeAxisId, activeToolId, onSelect, locale }: BenchmarkDotPlotProps) {
-  const rowRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const toolRefs = useRef<Array<HTMLButtonElement | null>>([]);
-  const rowsRef = useRef<HTMLDivElement | null>(null);
+  const rowsRef = useRef<HTMLUListElement | null>(null);
   // 그림이 늘어나 점이 찌그러지지 않게 실제 폭으로 좌표를 잡는다.
   const [width, setWidth] = useState(300);
   useEffect(() => {
@@ -78,15 +78,6 @@ export function BenchmarkDotPlot({ axes, activeAxisId, activeToolId, onSelect, l
   const activeAxis = axes.find((axis) => axis.id === activeAxisId) ?? axes[0];
   const ko = locale === "ko";
 
-  const moveRow = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
-    const next = event.key === "ArrowDown" ? index + 1 : event.key === "ArrowUp" ? index - 1 : -2;
-    if (next === -2) return;
-    event.preventDefault();
-    const target = axes[(next + axes.length) % axes.length];
-    if (!target) return;
-    onSelect(target.id, activeToolId);
-    rowRefs.current[(next + axes.length) % axes.length]?.focus();
-  };
   const moveTool = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
     const next = event.key === "ArrowRight" || event.key === "ArrowDown" ? index + 1
       : event.key === "ArrowLeft" || event.key === "ArrowUp" ? index - 1 : -2;
@@ -107,37 +98,39 @@ export function BenchmarkDotPlot({ axes, activeAxisId, activeToolId, onSelect, l
 
   return (
     <section className="bench-plot" data-testid="benchmark-dot-plot" aria-label={ko ? "축별 도구 위치" : "Tools on each axis"}>
-      <div className="bench-plot__scale" aria-hidden="true">
-        <span>{ko ? "없음" : "None"}</span>
-        <span>{ko ? "지원" : "Built in"}</span>
+      <div className="bench-plot__scale">
+        <MoreMenu
+          className="bench-plot__pick"
+          label={ko ? "비교 축" : "Axis"}
+          text={pick(activeAxis.shortLabel, locale)}
+          items={axes.map((axis) => ({
+            id: axis.id,
+            label: pick(axis.shortLabel, locale),
+            icon: axis.id === activeAxis.id ? Check : undefined,
+            active: axis.id === activeAxis.id,
+            onSelect: () => onSelect(axis.id, activeToolId),
+          }))}
+        />
+        <span aria-hidden="true">{ko ? "없음" : "None"}</span>
+        <span aria-hidden="true">{ko ? "지원" : "Built in"}</span>
       </div>
-      <div role="tablist" aria-orientation="vertical" aria-label={ko ? "비교 축" : "Comparison axes"} className="bench-plot__rows" ref={rowsRef}>
-        {axes.map((axis, index) => {
+      <ul aria-label={ko ? "비교 축" : "Comparison axes"} className="bench-plot__rows" ref={rowsRef}>
+        {axes.map((axis) => {
           const selected = axis.id === activeAxis.id;
           const behind = isToonStudioBehind(axis);
           return (
-            <div key={axis.id} className="bench-plot__row" data-selected={selected} data-behind={behind} data-testid={`benchmark-dot-row-${axis.id}`}>
-              <button
-                ref={(node) => { rowRefs.current[index] = node; }}
-                type="button"
-                role="tab"
-                aria-selected={selected}
-                tabIndex={selected ? 0 : -1}
-                data-testid={`benchmark-dot-axis-${axis.id}`}
-                className="bench-plot__axis"
-                onClick={() => onSelect(axis.id, activeToolId)}
-                onKeyDown={(event) => moveRow(event, index)}
-              >
+            <li key={axis.id} className="bench-plot__row" aria-current={selected ? "true" : undefined} data-selected={selected} data-behind={behind} data-testid={`benchmark-dot-row-${axis.id}`}>
+              <div className="bench-plot__axis">
                 <span>{pick(axis.shortLabel, locale)}</span>
                 {behind ? <span className="bench-plot__behind">{ko ? "뒤처짐" : "Behind"}</span> : null}
-              </button>
+              </div>
               <svg viewBox={`0 0 ${width} ${ROW_H}`} className="bench-plot__track" aria-hidden="true">
                 <line x1={PAD_X} x2={width - PAD_X} y1={ROW_H / 2} y2={ROW_H / 2} className="bench-plot__line" />
                 {stackedDots(axis, width).map(({ tool, x, y }) => {
                   const own = tool.id === "toonstudio";
                   const picked = selected && tool.id === activeToolId;
                   return (
-                    // 키보드는 왼쪽 축 단추와 아래 도구 단추로 같은 선택을 한다. 점은 마우스·손가락 지름길이다.
+                    // 키보드는 위 비교 축 단추와 아래 도구 단추로 같은 선택을 한다. 점은 마우스·손가락 지름길이다.
                     <g
                       key={tool.id}
                       className={cn("bench-plot__dot", own && "bench-plot__dot--own", picked && "bench-plot__dot--picked")}
@@ -151,10 +144,10 @@ export function BenchmarkDotPlot({ axes, activeAxisId, activeToolId, onSelect, l
                   );
                 })}
               </svg>
-            </div>
+            </li>
           );
         })}
-      </div>
+      </ul>
 
       <div className="bench-plot__legend" role="group" aria-label={ko ? "도구" : "Tools"}>
         {BENCHMARK_TOOLS.map((tool, index) => (

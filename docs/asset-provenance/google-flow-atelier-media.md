@@ -300,3 +300,16 @@ SHA-256·바이트 잠금이 걸린 자산(`toonstudio-product-tour.mp4`, `toons
 | `plaza-hanok-garden.webp` | `1200×800` · `147.1 KiB` | `42c573167c0c49c2` | `PlazaVirtualWorldLayer.tsx` (`hanok-atelier` 테마 바탕) |
 | `plaza-sunset-terrace.webp` | `1200×800` · `131.0 KiB` | `17544d80e70124af` | `PlazaVirtualWorldLayer.tsx` (`sunset-rooftop` 테마 바탕) |
 | `hero-plaza-atelier-wide.webp` | `1280×720` · `149.5 KiB` | `44c3d8de8cac5dd8` | `PlazaAtelierMediaStrip.tsx` (광장 시청각 아틀리에 띠) |
+
+### 4.18 2026-12-23 구인 광장 6대 직군 2.5D 아틀리에 룸 원화 6종 — Antigravity 내장 Nano Banana
+
+`2026-12-23`에 Antigravity 구독 포함 `image-generator`(Nano Banana, 추가 결제 `$0`, 외부 Flow 영상·음악 지갑 미차감 · 앱 내 `plan-only` 경계 유지)로 구인 광장 6개 직군 구역 전용 2.5D 아틀리에 룸 원화 6종(`16:9`)을 생성했다. Pillow + `cwebp`로 모두 `1280×720` `130 KiB` 이하 WebP로 최적화한 뒤 6장 전량 실물 뷰어로 무문자·무워터마크·아틀리에 화풍 일관성을 검수했다.
+
+| 파일 (`apps/web/public/brand/atelier-plaza-rooms/`) | 규격 / 크기 | SHA-256 앞 16자 | 배선 |
+| --- | --- | --- | --- |
+| `room-story-directing.webp` | `1280×720` · `124.1 KiB` | `a9f58e3caf8b970d` | `PlazaVirtualWorldLayer.tsx` · `PlazaZoneCard` · `PlazaPostsTab.tsx` · `PlazaAtelierMediaStrip.tsx` (`글·콘티`) |
+| `room-character-art.webp` | `1280×720` · `124.1 KiB` | `4ae95ed2733be196` | 위 4곳 (`선화·인물`) |
+| `room-coloring-vfx.webp` | `1280×720` · `125.7 KiB` | `b7138a77b9e00203` | 위 4곳 (`채색·효과`) |
+| `room-bg3d-rigging.webp` | `1280×720` · `125.4 KiB` | `a445c8e8f7bfe1ae` | 위 4곳 (`배경·3D`) |
+| `room-lettering-global.webp` | `1280×720` · `124.5 KiB` | `07de5211d4da3432` | 위 4곳 (`식자·번역`) |
+| `room-production-ip.webp` | `1280×720` · `126.5 KiB` | `2c846f93de20d785` | 위 4곳 (`제작·IP`) |

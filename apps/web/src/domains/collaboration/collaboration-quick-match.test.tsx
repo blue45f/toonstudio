@@ -140,6 +140,9 @@ describe("CollaborationQuickMatchStrip + CollaborationBoardPage integration", ()
   it("1탭으로 type+role 필터를 동시 적용하고 예시 공고 작성·초기화를 제공한다", async () => {
     renderBoard();
 
+    // 상황 카드는 필터를 펼치면 바로 보인다.
+    expect(screen.queryByTestId("collaboration-quick-match-strip")).toBeNull();
+    fireEvent.click(screen.getByTestId("collab-filter-toggle"));
     const strip = screen.getByTestId("collaboration-quick-match-strip");
     expect(screen.queryByTestId("collaboration-quick-match-active-guide")).toBeNull();
 
@@ -241,7 +244,7 @@ describe("CollaborationQuickMatchStrip + CollaborationBoardPage integration", ()
 
     fireEvent.click(plazaRow);
     expect(screen.getByTestId("collab-location").textContent).toBe("/collaborate?view=plaza");
-    expect(screen.getByTestId("collab-view-tab-plaza").getAttribute("aria-pressed")).toBe("true");
+    expect(document.querySelector("#collab-view-switch button")?.textContent).toBe("구인 광장");
     expect(screen.getAllByTestId("plaza-spatial-floor-canvas")).toHaveLength(1);
     expect(screen.queryByTestId("collaboration-quick-match-strip")).toBeNull();
   });

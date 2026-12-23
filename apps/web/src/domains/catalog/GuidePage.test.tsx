@@ -63,8 +63,8 @@ describe("GuidePage i18n", () => {
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Guide");
     expect(document.querySelector("#guide-method > summary")?.textContent).toBe("How rankings are calculated");
     expect(screen.getByText("The four mechanisms behind the rankings")).toBeTruthy();
-    expect(screen.getByText("Real-time popular")).toBeTruthy();
-    expect(screen.getByText("Promising rookies")).toBeTruthy();
+    expect(screen.getByText("Popular now")).toBeTruthy();
+    expect(screen.getByText("Rookies")).toBeTruthy();
     expect(screen.getAllByText("View formula").length).toBe(4);
     expect(screen.getByRole("navigation", { name: "On this page" })).toBeTruthy();
     expect(container.textContent).not.toContain("랭킹은 이렇게");

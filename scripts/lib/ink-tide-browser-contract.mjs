@@ -445,7 +445,9 @@ export async function assertFolioJourney({ browser, origin, output, check, width
     });
     await check(`항구 관찰과 자료 찾기 ${width}`, async () => {
       await open("/research", "main h1");
-      await page.getByRole("main").getByRole("button", { name: "소개·소리·숫자", exact: true }).press("Enter");
+      // 소개는 머리의 더보기 맨 끝에 있다.
+      await page.getByRole("main").locator("header.scene-head").getByRole("button", { name: "더보기", exact: true }).press("Enter");
+      await page.locator(".more-menu__item").filter({ hasText: "소개·소리·숫자" }).press("Enter");
       const study = page.locator(".research-scene-study");
       await expect(study).toBeVisible({ timeout: 25000 });
       const expand = study.locator(".research-study-toggle");

@@ -28,9 +28,9 @@ const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
 
 /** 띠에 이름을 올릴 라이선스. 나머지는 "그 밖"으로 묶는다. */
 const MAIN_LICENSES = [
-  { id: "MIT", tone: "bg-good" },
-  { id: "Apache-2.0", tone: "bg-accent" },
-  { id: "MPL-2.0", tone: "bg-warn" },
+  { id: "MIT", tone: "good" },
+  { id: "Apache-2.0", tone: "accent" },
+  { id: "MPL-2.0", tone: "warn" },
 ] as const;
 type MainLicense = (typeof MAIN_LICENSES)[number]["id"];
 

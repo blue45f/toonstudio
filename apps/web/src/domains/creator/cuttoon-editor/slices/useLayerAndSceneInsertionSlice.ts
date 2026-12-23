@@ -5,7 +5,8 @@ import { bindStudioSavedBg3dInsertion } from "../../studio-cuttoon-editor/studio
 import { bindStudioBg3dRenderedImage } from "../../studio-cuttoon-editor/runtime/loadStudioBg3dInsertRuntime";
 import { isLayerMetadataPatch } from "../../studio-cuttoon-editor/studio-layer-metadata-patch";
 import { useStudioPageManagement } from "../../page/studio-page-management-controller";
-import { BRAND_KIT_LOGO_MASTER_ID, type BrandKit, placeBrandKitLogo } from "../../workspace/brand-kit";
+import type { BrandKit } from "../../workspace/brand-kit";
+import { BRAND_KIT_LOGO_MASTER_ID, placeBrandKitLogo } from "../../workspace/brand-kit-logo-placement";
 import { clampWheelCenter } from "../../color/color-wheel";
 import { createStudioDrawingAssistHandlers } from "../../drawing/drawing-assist-handlers";
 import type { StudioDrawingAssistDocument } from "../../brush/studio-drawing-assist-document";
@@ -15,6 +16,7 @@ import { canStoreStudioLocalVrmCut } from "../../studio-cuttoon-editor/runtime/s
 import { type CanvasImagePlacement, createCanvasImageElement } from "../../studio-image-placement";
 import { clampIsometricCellSize } from "../../studio-isometric-grid";
 import { createStudioLayerOperations } from "../../layer/studio-layer-operations";
+import { useSettledStudioLayerOperations } from "../../layer/useSettledStudioLayerOperations";
 import { isEffectivelyLocked } from "../../layer/layers";
 import { withMasterElements } from "../../workspace/master-page";
 import { reduceStudioMenuSession } from "../../studio-menu-session-model";
@@ -108,7 +110,7 @@ export function useLayerAndSceneInsertionSlice({
   } = artboardMacroSlice;
   const { setMenuSession, menuSessionRef, setMenu } = workspacePanelsSlice;
   const {
-    revokeStudioRasterHandoffRef, setTool, setSelectedId, selectedId, setMarqueeIds, selectedIdRef,
+    revokeStudioRasterHandoffRef, tool, setTool, setSelectedId, selectedId, setMarqueeIds, selectedIdRef,
     marqueeIdsRef, setActiveGroupId, activeGroupIdRef, marqueeStartRef, applyGroupSelectionState,
     currentCanvasSelectionIds
   } = workspacePersistenceSlice;
@@ -380,9 +382,12 @@ export function useLayerAndSceneInsertionSlice({
   // ── 레이어 그룹(폴더) ── 그룹 생성/해제·잠금·정렬·그룹 삭제·요소 그룹 재배치와
   // 공유 3D 장면 병합 충돌 판정은 layer/studio-layer-operations 팩토리로 옮겼다.
 
-  function selectLayersFromNavigator(ids: readonly string[]) {
+  function selectLayersFromNavigator(ids: readonly string[], options?: { readonly keepTool?: boolean }) {
+    // 채우기를 든 채 그리기 대상만 옮길 때는 선택도 두어야 채우기 준비가 풀리지 않는다.
+    if (options?.keepTool === true && tool !== "draw") return;
     const validIds = [...new Set(ids)].filter((id) => elementById.has(id)).slice(0, 500);
-    setTool("select");
+    // 펜을 든 채 그리기 대상만 옮길 때는 펜을 내려놓지 않는다.
+    if (options?.keepTool !== true) setTool("select");
     // 레이어 패널 선택은 명시적인 최상위 선택이다. 캔버스에서 다른 그룹 내부에 들어간
     // activeGroupId를 남기면 이후 클릭이 유령 그룹의 자식 선택 규칙을 계속 사용한다.
     applyGroupSelectionState({
@@ -429,12 +434,12 @@ export function useLayerAndSceneInsertionSlice({
     applyExtendedBlendMergeDown, handleLayerNavigatorAction, deleteLayerElements, addLayerGroup, groupSelectedElements,
     completeSelectedGroupId, ungroupSelectedElements, enterCompleteSelectedGroup, toggleSelectedElementsLocked,
     reorderSelectedElements, assignElementToGroup,
-  } = createStudioLayerOperations({
+  } = useSettledStudioLayerOperations(createStudioLayerOperations({
     elements, groups, elementById, selected, selectedId, activePage, animTimeline, masterEditMode, pageEditLocked, activeSurfaceReviewLocked,
     layerMergeBusy, extendedBlendMode, extendedBlendOpacity, coalesceKeyRef, activeGroupIdRef, marqueeIdsRef, currentCanvasSelectionIds,
     beginLiveResourceEditAsync, endLiveResourceEdit, commit, updateActivePage, patchLayerItems, moveLayer, applyGroupSelectionState,
     markStudioDocumentChanged, setError, setLayerMergeBusy, setSelectedId, setMarqueeIds, setActiveGroupId, announceDrawingShortcut,
-  });
+  }), { elements, activePageId: activePage.id, pendingStrokeCommitsRef, flushPendingStrokeCommitsRef });
   // ── 페이지 관련 명령 조작 (pure studio-pages로 위임 — 동일 동작 유지 + 고도화) ──────────────────────────────────────────────
   const {
     addPage, insertPageBefore, insertPageAfter, duplicatePage, duplicatePageMirrored, deletePage, deletePagesBulk, movePageUp,

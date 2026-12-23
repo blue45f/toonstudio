@@ -14,9 +14,6 @@ import {
   ISOMETRIC_CELL_SIZE_MIN,
   ISOMETRIC_LOCK_MIN_DRAG,
   isometricAxisAngles,
-  hexagonalGridLines,
-  isometricGridLines,
-  MAX_LINES_PER_AXIS,
   projectPointOntoIsometricAxis,
   requestStudioGuideLattice,
   resetStudioGuideLatticeForTests,
@@ -29,6 +26,7 @@ import {
   type IsometricAxisRay,
   type IsometricGridConfig,
 } from "../../studio-isometric-grid";
+import { hexagonalGridLines, isometricGridLines, MAX_LINES_PER_AXIS } from "../../drawing/studio-isometric-grid-lines";
 
 const config = (overrides: Partial<IsometricGridConfig> = {}): IsometricGridConfig => ({
   angleDeg: 30,

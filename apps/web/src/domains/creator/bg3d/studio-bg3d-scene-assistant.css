@@ -328,12 +328,6 @@
   font-weight: 600;
 }
 
-.scene-assistant__goal small {
-  margin-top: 0.25rem;
-  color: var(--color-fg-3);
-  font-size: 0.75rem;
-  line-height: 1.4;
-}
 
 .scene-assistant__section-title {
   display: flex;
@@ -1492,9 +1486,6 @@
     height: 2.25rem;
   }
 
-  .scene-assistant__goal small {
-    display: none;
-  }
 
   .scene-assistant__scene-grid,
   .scene-assistant__camera-grid,

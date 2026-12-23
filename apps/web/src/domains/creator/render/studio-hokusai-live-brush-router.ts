@@ -1,8 +1,8 @@
 import {
   STUDIO_HOKUSAI_LIVE_ADAPTER_VERSION,
-  type StudioHokusaiLiveBrushCapabilities,
   type StudioHokusaiLiveBrushConfig,
 } from "./studio-hokusai-live-brush-protocol";
+import type { StudioHokusaiLiveBrushCapabilities } from "./studio-hokusai-live-brush-messages";
 import {
   STUDIO_HOKUSAI_NATURAL_MEDIA_LIMITS,
   STUDIO_HOKUSAI_RUNTIME_VERSION,

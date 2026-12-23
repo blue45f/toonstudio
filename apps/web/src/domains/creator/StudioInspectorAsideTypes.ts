@@ -34,7 +34,7 @@ import type {
   StudioAdvancedRuler,
   StudioAdvancedRulerDocument,
 } from "./workspace/advanced-ruler-document";
-import type { BgPreset, TemplateSpec } from "./studio-assets";
+import type { BgPreset, TemplateSpec } from "./assets/studio-page-templates";
 import type { BrushPreset } from "./brush/brush";
 import type { ColorRangeSample } from "./studio-color-range";
 import type { CropAspectId, CropRect } from "./selection/crop";
@@ -201,7 +201,7 @@ export interface StudioInspectorAsideHandlers {
   reorder: (dir: "front" | "back" | "forward" | "backward") => void;
   resetIsometricOrigin: () => void;
   resetPageGrade: () => void;
-  selectLayersFromNavigator: (ids: readonly string[]) => void;
+  selectLayersFromNavigator: (ids: readonly string[], options?: { readonly keepTool?: boolean }) => void;
   selectAdvancedRuler: (id: string | null) => void;
   setActiveAdvancedRuler: (id: string | null) => void;
   setBg: (newBg: string | ((prev: string) => string)) => void;

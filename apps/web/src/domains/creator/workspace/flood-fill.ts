@@ -5,7 +5,7 @@
 // scanFloodRegionMask 는 이 BFS 의 핵심 스캔부만 떼어낸 순수 함수다(색을 칠하지 않고 매치된
 // 픽셀만 표시) — studio-magic-wand.ts 가 "칠하기" 대신 "선택 영역 윤곽 추출"에 재사용한다.
 // BFS 자체는 여기 한 곳에만 존재한다(중복 금지).
-import { hexToRgb } from "../filter/filters";
+import { hexToRgb } from "../filter/filter-primitives";
 import { tryWasmScanFloodRegionMask } from "../wasm64/runtime-bridge/studio-wasm64-drawing-tools-bridge";
 import {
   getCachedFastKernelsExtRuntimeSlot,

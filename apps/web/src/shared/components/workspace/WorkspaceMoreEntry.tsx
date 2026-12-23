@@ -30,7 +30,7 @@ export function WorkspaceMoreEntry({ withSearch, withMusic = false }: { readonly
     <button
       type="button"
       className="more-menu__trigger workspace-more-trigger"
-      aria-label={bt("더보기", "More")}
+      aria-label={bt("작업 화면 도구", "Workspace tools")}
       aria-haspopup="menu"
       aria-busy={presses > 0}
       onClick={() => setPresses((count) => count + 1)}

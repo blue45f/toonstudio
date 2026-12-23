@@ -62,7 +62,7 @@ describe("StudioCompetitorBenchmarkPage CSV & URL sync", () => {
 
     const root = screen.getByTestId("studio-benchmark-page");
     expect(screen.getByTestId(`benchmark-axis-panel-${targetAxis}`)).toBeTruthy();
-    expect(screen.getByTestId(`benchmark-dot-axis-${targetAxis}`).getAttribute("aria-selected")).toBe("true");
+    expect(screen.getByTestId(`benchmark-dot-row-${targetAxis}`).getAttribute("aria-current")).toBe("true");
     expect(root.textContent ?? "").not.toMatch(/[\uAC00-\uD7A3]/u);
 
     // 주소 복사·CSV는 더보기 안으로 옮겼다.

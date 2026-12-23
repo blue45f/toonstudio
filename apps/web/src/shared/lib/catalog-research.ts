@@ -142,10 +142,11 @@ export function saveResearchNotebook(storage: Pick<Storage, "getItem" | "setItem
   const raw = JSON.stringify(note); parseResearchNotebook(raw); storage.setItem(key, raw); return raw;
 }
 const markdownText = (value: string): string => value.replace(/[\\`*_[\]{}()<>#+.!|]/gu, "\\$&").replace(/[\r\n]+/gu, " ");
-export function researchMarkdown(note: ResearchNotebook, works: readonly ResearchWork[], snapshot: ResearchSnapshot): string {
-  return ["# ToonStudio 작품 리서치 노트", "", `원본 수집: ${snapshot.collectedAt ?? "미상"} / 색인: ${snapshot.sourceHash}`,
-    "이 자료는 수록 카탈로그 표본이에요. 시장점유율·실시간 인기·성공 확률이 아니며, 작품 내용의 재사용 허락을 의미하지 않아요.", "", "## 비교 작품",
-    ...works.map((work) => `- [${markdownText(work.title)}](https://www.toonstudio.cloud/title/${encodeURIComponent(work.slug)}) — ${markdownText(work.author || "작가 미상")}`), "",
-    "## 조사 질문", note.question, "", "## 원문에서 직접 확인한 관찰", note.observation, "", "## 나의 가설 (사실과 구분)", note.hypothesis, "", "## 나만의 5컷 실험", note.experiment,
-    "", "## 다음 제작 동선", "- 스토리 연구실: https://www.toonstudio.cloud/story-lab", "- 스튜디오: https://www.toonstudio.cloud/studio", ""].join("\n");
+/** `text`로 제목 줄을 다른 언어로 바꾼다. 적은 내용은 그대로 둔다. */
+export function researchMarkdown(note: ResearchNotebook, works: readonly ResearchWork[], snapshot: ResearchSnapshot, text: (ko: string) => string = (ko) => ko): string {
+  return [`# ToonStudio ${text("작품 리서치 노트")}`, "", `${text("원본 수집")}: ${snapshot.collectedAt ?? text("미상")} / ${text("색인")}: ${snapshot.sourceHash}`,
+    text("이 자료는 수록 카탈로그 표본이에요. 시장점유율·실시간 인기·성공 확률이 아니며, 작품 내용의 재사용 허락을 의미하지 않아요."), "", `## ${text("비교 작품")}`,
+    ...works.map((work) => `- [${markdownText(work.title)}](https://www.toonstudio.cloud/title/${encodeURIComponent(work.slug)}) — ${markdownText(work.author || text("작가 미상"))}`), "",
+    `## ${text("조사 질문")}`, note.question, "", `## ${text("원문에서 직접 확인한 관찰")}`, note.observation, "", `## ${text("나의 가설 (사실과 구분)")}`, note.hypothesis, "", `## ${text("나만의 5컷 실험")}`, note.experiment,
+    "", `## ${text("다음 제작 동선")}`, `- ${text("스토리 연구실")}: https://www.toonstudio.cloud/story-lab`, `- ${text("스튜디오")}: https://www.toonstudio.cloud/studio`, ""].join("\n");
 }

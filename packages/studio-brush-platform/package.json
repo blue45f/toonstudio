@@ -25,6 +25,11 @@
       "import": "./src/natural-media/dip-pen-railroading-and-impasto.ts",
       "default": "./src/natural-media/dip-pen-railroading-and-impasto.ts"
     },
+    "./impasto-oil-window": {
+      "types": "./src/natural-media/impasto-oil-window.ts",
+      "import": "./src/natural-media/impasto-oil-window.ts",
+      "default": "./src/natural-media/impasto-oil-window.ts"
+    },
     "./spectral-km": {
       "types": "./src/pigment/spectral-38band-km.ts",
       "import": "./src/pigment/spectral-38band-km.ts",

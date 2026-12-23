@@ -52,22 +52,44 @@ export function listenStudioDeviceKeys(
   };
 }
 
+/** 물리 기기가 여러 개여도 같은 지정 단추가 한 번만 눌리고 마지막에 뗀다. */
+function trackStudioDeviceButtons(button: StudioDeviceInputListener["button"]) {
+  const held = new Map<string, StudioDeviceButton>();
+  const release = (source: string) => {
+    const input = held.get(source);
+    if (!input) return;
+    held.delete(source);
+    if (![...held.values()].includes(input)) button(input, false);
+  };
+  return {
+    press(source: string, input: StudioDeviceButton) {
+      if (held.has(source)) return;
+      const alreadyHeld = [...held.values()].includes(input);
+      held.set(source, input);
+      if (!alreadyHeld) button(input, true);
+    },
+    release,
+    releaseWhere(matches: (source: string) => boolean) {
+      for (const source of [...held.keys()]) if (matches(source)) release(source);
+    },
+    releaseAll() {
+      for (const source of [...held.keys()]) release(source);
+    },
+  };
+}
+
 /** 브라우저는 단추를 한 번 눌러야 게임패드를 보여 준다. 연결된 동안에만 프레임마다 읽고, 다른 창을 쓰는 동안에는 읽지 않는다. */
 export function listenStudioGamepads(
   view: Window,
   { button, stick }: Pick<StudioDeviceInputListener, "button" | "stick">,
   connected: (names: readonly string[]) => void = () => undefined,
 ): () => void {
-  const held = new Map<string, StudioDeviceButton>();
+  const held = trackStudioDeviceButtons(button);
   let frame = 0;
   let readAt = 0;
   let shown = "";
   const pads = () => [...(view.navigator.getGamepads?.() ?? [])].filter((pad): pad is Gamepad => pad?.connected === true);
-  const releaseAll = () => {
-    const inputs = [...held.values()];
-    held.clear();
-    for (const input of inputs) button(input, false);
-  };
+  const releaseAll = held.releaseAll;
   const lean = (input: StudioDeviceStick, x = 0, y = 0, seconds: number) => {
     const length = Math.hypot(x, y);
     if (!(length > STICK_REST)) return;
@@ -86,28 +108,35 @@ export function listenStudioGamepads(
     const seconds = Math.min(0.1, Math.max(0, (now - readAt) / 1000));
     readAt = now;
     if (!view.document.hasFocus()) releaseAll();
-    else for (const pad of current) {
-      const standard = pad.mapping === "standard";
-      pad.buttons.forEach(({ pressed }, index) => {
-        const key = `${pad.index}:${index}`;
-        if (pressed === held.has(key)) return;
-        const input: StudioDeviceButton = `${standard ? "pad" : "joy"}:${index}`;
-        if (pressed) held.set(key, input);
-        else held.delete(key);
-        button(input, pressed);
-      });
-      // 자리가 정해지지 않은 기기는 가만히 있어도 축 값이 끝에 가 있는 일이 있어 스틱으로 읽지 않는다.
-      if (!standard) continue;
-      lean("stick:left", pad.axes[0], pad.axes[1], seconds);
-      lean("stick:right", pad.axes[2], pad.axes[3], seconds);
+    else {
+      const present = new Set(current.map(({ index }) => String(index)));
+      held.releaseWhere((source) => !present.has(source.split(":")[0] ?? ""));
+      for (const pad of current) {
+        const standard = pad.mapping === "standard";
+        pad.buttons.forEach(({ pressed }, index) => {
+          const key = `${pad.index}:${index}`;
+          const input: StudioDeviceButton = `${standard ? "pad" : "joy"}:${index}`;
+          if (pressed) held.press(key, input);
+          else held.release(key);
+        });
+        // 자리가 정해지지 않은 기기는 가만히 있어도 축 값이 끝에 가 있는 일이 있어 스틱으로 읽지 않는다.
+        if (!standard) continue;
+        lean("stick:left", pad.axes[0], pad.axes[1], seconds);
+        lean("stick:right", pad.axes[2], pad.axes[3], seconds);
+      }
     }
     frame = view.requestAnimationFrame(read);
   };
   const wake = () => { if (frame === 0) frame = view.requestAnimationFrame(read); };
+  const onVisibility = () => { if (view.document.hidden) releaseAll(); };
+  view.addEventListener("blur", releaseAll);
+  view.document.addEventListener("visibilitychange", onVisibility);
   view.addEventListener("gamepadconnected", wake);
   view.addEventListener("gamepaddisconnected", wake);
   wake();
   return () => {
+    view.removeEventListener("blur", releaseAll);
+    view.document.removeEventListener("visibilitychange", onVisibility);
     view.removeEventListener("gamepadconnected", wake);
     view.removeEventListener("gamepaddisconnected", wake);
     if (frame !== 0) view.cancelAnimationFrame(frame);
@@ -134,27 +163,60 @@ export async function listenStudioMidi(
   connected: (names: readonly string[]) => void = () => undefined,
 ): Promise<() => void> {
   const access = await view.navigator.requestMIDIAccess();
+  const held = trackStudioDeviceButtons(button);
+  const listeners = new Map<MIDIInput, EventListener>();
   const values = new Map<string, number>();
-  const onMessage = (event: Event) => {
-    const [status = 0, number = 0, value = 0] = (event as MIDIMessageEvent).data ?? [];
-    const kind = status & 0xf0;
-    if (!view.document.hasFocus()) return;
-    if (kind === 0x90 || kind === 0x80) button(`note:${number}`, kind === 0x90 && value > 0);
-    if (kind !== 0xb0) return;
-    const source = `${status}:${number}`;
-    const before = values.get(source);
-    values.set(source, value);
-    if (before !== undefined && value !== before) knob(`cc:${number}`, value - before);
+  let nextPort = 0;
+  const portIds = new Map<MIDIInput, string>();
+  const releaseAll = () => { held.releaseAll(); values.clear(); };
+  const visibility = () => { if (view.document.hidden) releaseAll(); };
+  const detach = (input: MIDIInput) => {
+    const listener = listeners.get(input);
+    if (listener) input.removeEventListener("midimessage", listener);
+    listeners.delete(input);
+    const port = portIds.get(input);
+    portIds.delete(input);
+    if (port !== undefined) {
+      held.releaseWhere((source) => source.startsWith(`${port}:`));
+      for (const source of values.keys()) if (source.startsWith(`${port}:`)) values.delete(source);
+    }
   };
-  const inputs = () => [...access.inputs.values()].filter(({ state }) => state === "connected");
   const attach = () => {
-    for (const input of inputs()) input.addEventListener("midimessage", onMessage);
-    connected(inputs().map(({ name }) => name ?? "MIDI"));
+    const current = [...access.inputs.values()].filter(({ state }) => state === "connected");
+    for (const input of listeners.keys()) if (!current.includes(input)) detach(input);
+    for (const input of current) {
+      if (listeners.has(input)) continue;
+      const port = String(nextPort++);
+      portIds.set(input, port);
+      const onMessage = (event: Event) => {
+        const [status = 0, number = 0, value = 0] = (event as MIDIMessageEvent).data ?? [];
+        const kind = status & 0xf0;
+        if (kind === 0x90 || kind === 0x80) {
+          const source = `${port}:${status & 0x0f}:${number}`;
+          if (kind === 0x90 && value > 0) {
+            if (view.document.hasFocus()) held.press(source, `note:${number}`);
+          } else held.release(source);
+        }
+        if (kind !== 0xb0 || !view.document.hasFocus()) return;
+        const source = `${port}:${status}:${number}`;
+        const before = values.get(source);
+        values.set(source, value);
+        if (before !== undefined && value !== before) knob(`cc:${number}`, value - before);
+      };
+      listeners.set(input, onMessage);
+      input.addEventListener("midimessage", onMessage);
+    }
+    connected(current.map(({ name }) => name ?? "MIDI"));
   };
+  view.addEventListener("blur", releaseAll);
+  view.document.addEventListener("visibilitychange", visibility);
   access.addEventListener("statechange", attach);
   attach();
   return () => {
+    view.removeEventListener("blur", releaseAll);
+    view.document.removeEventListener("visibilitychange", visibility);
     access.removeEventListener("statechange", attach);
-    for (const input of access.inputs.values()) input.removeEventListener("midimessage", onMessage);
+    for (const input of listeners.keys()) detach(input);
+    releaseAll();
   };
 }

@@ -97,6 +97,7 @@ export function ToolchainPageHeader({
     to: withProject(page.path, projectId),
     label: bt(page.ko, page.en),
     icon: page.icon,
+    scene: PAGE_SCENES[page.mode],
     active: page.mode === mode,
   }));
   return (

@@ -22,10 +22,8 @@ import { isStudioSelectionNeedMet, studioSelectionNeedCopy } from "./studio-sett
 import type { StudioCommandExecutionBinding } from "../hardware/command-execution-registry";
 import type { StudioSearchEntry, StudioSearchIndex } from "../studio-command-search";
 import type { StudioInspectorFocusTarget } from "../studio-inspector-focus";
-import type {
-  StudioInspectorActionContext,
-  StudioInspectorRoute,
-} from "../studio-inspector-layout";
+import type { StudioInspectorRoute } from "../studio-inspector-layout";
+import type { StudioInspectorActionContext } from "../inspector/studio-inspector-actions";
 
 export type StudioSearchAlternativeIntent =
   | { readonly type: "execute-command"; readonly commandId: string; readonly label: string }

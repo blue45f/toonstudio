@@ -7,7 +7,7 @@
  * API가 닿지 않거나 시계열이 없으면 위장하지 않는다 — 검색 전은 정직한 빈 상태로,
  * 검색 결과는 기존 카드로 각각 폴백한다.
  */
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -104,7 +104,9 @@ describe("WikimediaInterestPage 대시보드 (S4-09)", () => {
   it("API가 닿지 않으면 대시보드를 위장하지 않고 정직한 빈 상태로 떨어진다", async () => {
     failSearch = true;
     mount("/research/open-data/wikimedia");
-    expect(await screen.findByRole("group", { name: "추천 검색어" }, { timeout: 10000 })).toBeTruthy();
+    await waitFor(() => expect(document.querySelector("[data-resource-pre-search]")).toBeTruthy(), { timeout: 10000 });
+    fireEvent.focus(screen.getByRole("searchbox"));
+    expect(screen.getByRole("group", { name: "추천 검색어" })).toBeTruthy();
     expect(screen.queryByRole("img", { name: /일별 조회수 추이/u })).toBeNull();
   });
 

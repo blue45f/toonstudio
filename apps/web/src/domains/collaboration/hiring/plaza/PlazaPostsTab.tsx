@@ -3,7 +3,7 @@
  * 서버에 삭제·생성 시각이 없으니 순서와 '내 모집'의 범위를 글로 밝힌다.
  */
 
-import { useState } from "react";
+import { createElement, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 
 import { requestAuthModalOpen } from "@/shared/lib/auth-modal-intent";
@@ -11,7 +11,9 @@ import { requestAuthModalOpen } from "@/shared/lib/auth-modal-intent";
 import { PlazaPostComposer } from "./PlazaPostComposer";
 import { PlazaPostDetail } from "./PlazaPostDetail";
 import { usePlazaCopy } from "./plaza-copy";
+import { PLAZA_GUILD_ICONS, PLAZA_ZONE_ORDER, PLAZA_ZONE_PIGMENT } from "./plaza-guild-icons";
 import { plazaPrimaryProps } from "./plaza-primary-action";
+import { PLAZA_ZONE_ROOM_ART } from "./plaza-room-art-catalog";
 import { usePlazaStore } from "./plaza-store";
 import type { PlazaActor, PlazaData, PlazaLiveness, PlazaPerson, PlazaPost, PlazaPrimaryId, PlazaSelf, PostFilter, ProgressStep } from "./plaza-types";
 
@@ -90,7 +92,7 @@ function PostRow(props: {
 
 export function PlazaPostsTab(props: PlazaPostsTabProps) {
   const { posts, liveness } = props;
-  const { pc } = usePlazaCopy();
+  const { pc, zoneLabel } = usePlazaCopy();
   const view = usePlazaStore(useShallow((s) => ({ postView: s.postView, postFilter: s.postFilter, selectedPostId: s.selectedPostId })));
   const { openPostDetail, openComposer, backToPostList, setPostFilter, announce } = usePlazaStore(
     useShallow((s) => ({ openPostDetail: s.openPostDetail, openComposer: s.openComposer, backToPostList: s.backToPostList, setPostFilter: s.setPostFilter, announce: s.announce })),
@@ -187,7 +189,51 @@ export function PlazaPostsTab(props: PlazaPostsTabProps) {
             </li>
           ))}
       </ul>
-      {showEmpty ? <p className="px-3 py-6 text-sm text-fg-2">{pc("posts.empty")}</p> : null}
+      {showEmpty ? (
+        <div className="flex flex-col gap-3 px-3 py-4" data-testid="plaza-posts-empty-atelier">
+          <div className="flex flex-col gap-1">
+            <p className="text-sm font-medium text-fg">{pc("posts.empty")}</p>
+            <p className="text-xs text-fg-2">{pc("posts.quickAreas")}</p>
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            {PLAZA_ZONE_ORDER.map((zoneId) => {
+              const roomArt = PLAZA_ZONE_ROOM_ART[zoneId];
+              const pigment = PLAZA_ZONE_PIGMENT[zoneId];
+              return (
+                <button
+                  key={zoneId}
+                  type="button"
+                  data-testid={`plaza-empty-compose-zone-${zoneId}`}
+                  onClick={() => openComposer(zoneId)}
+                  className="group flex min-h-11 flex-col overflow-hidden rounded-lg border border-line bg-card text-left transition-colors duration-150 hover:border-accent motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)]"
+                >
+                  <div className="w-full overflow-hidden border-b border-line bg-panel [forced-colors:hidden]">
+                    <img
+                      src={roomArt.src}
+                      alt=""
+                      width={320}
+                      height={180}
+                      loading="lazy"
+                      decoding="async"
+                      className="aspect-video w-full object-cover"
+                    />
+                  </div>
+                  <span className="flex items-center gap-1.5 px-2 py-2 text-xs font-semibold text-fg">
+                    <span aria-hidden="true" className="h-3 w-1 shrink-0 rounded-full" style={{ backgroundColor: pigment }} />
+                    {createElement(PLAZA_GUILD_ICONS[zoneId], {
+                      size: 13,
+                      strokeWidth: 1.6,
+                      "aria-hidden": true,
+                      className: "shrink-0 text-fg-2",
+                    })}
+                    <span className="truncate">{zoneLabel(zoneId)}</span>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      ) : null}
       <div className="sticky bottom-[calc(var(--site-bottom-tabs-height,0px)+8px)] mt-auto bg-canvas p-3 lg:bottom-0 lg:bg-panel">
         <button
           type="button"

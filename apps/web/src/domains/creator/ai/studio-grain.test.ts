@@ -9,12 +9,12 @@ import {
   GRAIN_TYPES,
   applyGrain,
   grainKonvaFilter,
-  hash2,
   isIdentityGrain,
   normalizeGrain,
   type Grain,
   type GrainType,
 } from "../workspace/grain";
+import { hash2 } from "../workspace/lattice-hash";
 
 import type { StudioImageDataLike } from "../filter/filters";
 
