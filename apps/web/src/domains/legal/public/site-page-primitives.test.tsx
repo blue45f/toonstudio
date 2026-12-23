@@ -4,7 +4,6 @@ import { Compass } from "lucide-react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { SiteFilterChips } from "./site-filter-chips";
 import { SiteLinkCard } from "./site-link-card";
 import { SiteDisclosure } from "./site-disclosure";
 import { SitePageHeader } from "./site-page-header";
@@ -264,31 +263,6 @@ describe("public page primitives", () => {
     // 설명은 휴대폰에서는 시각적으로 숨기되(sr-only) sm 이상에서 보인다.
     expect(screen.getByText("캔버스·레이어·브러시를 찾아봅니다.").className).toContain("sr-only");
     expect(screen.getByText("캔버스·레이어·브러시를 찾아봅니다.").className).toContain("sm:not-sr-only");
-  });
-
-  it("shows every filter choice with its count and reports the pressed one without relying on color", () => {
-    const picked: string[] = [];
-    render(
-      <SiteFilterChips
-        label="카테고리"
-        value="event"
-        onChange={(next) => picked.push(next)}
-        chips={[
-          { id: "all", label: "전체", count: 20 },
-          { id: "event", label: "공모전", count: 6 },
-          { id: "novel", label: "웹소설", count: 0 },
-        ]}
-      />,
-    );
-    const group = screen.getByRole("group", { name: "카테고리" });
-    expect(group.querySelectorAll("button")).toHaveLength(3);
-    const event = screen.getByRole("button", { name: /공모전/ });
-    expect(event.getAttribute("aria-pressed")).toBe("true");
-    expect(event.querySelector("svg")).not.toBeNull();
-    expect(screen.getByRole("button", { name: /웹소설/ }).textContent).toContain("0");
-    expect(screen.getByRole("button", { name: /전체/ }).getAttribute("aria-pressed")).toBe("false");
-    fireEvent.click(screen.getByRole("button", { name: /전체/ }));
-    expect(picked).toEqual(["all"]);
   });
 
   it("folds secondary guidance behind a one-line disclosure and lists numbered steps in order", () => {

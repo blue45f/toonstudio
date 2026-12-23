@@ -7,6 +7,7 @@
  * immutable checkpoint plus a valid suffix log. Missing tiles in a checkpoint mean transparent.
  */
 
+import { canonicalStudioRasterJson, StudioRasterContractError } from "./studio-crdt-raster-json";
 import {
   STUDIO_RASTER_CRDT_VERSION,
   STUDIO_RASTER_MAX_DOCUMENT_REFERENCED_BYTES,
@@ -16,10 +17,8 @@ import {
   assertStudioRasterAssetReference,
   assertStudioRasterOperationLog,
   assertStudioRasterSurfaceSpec,
-  canonicalStudioRasterJson,
   compareStudioRasterEventOrder,
   createStudioRasterOperationLog,
-  StudioRasterContractError,
   type StudioRasterAssetReference,
   type StudioRasterEventOrder,
   type StudioRasterOperationLog,

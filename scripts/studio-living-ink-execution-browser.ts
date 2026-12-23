@@ -12,17 +12,17 @@ import {
 
 import type { StudioLivingInkDisplayMode } from "../apps/web/src/domains/creator/brush/living-ink-gpu-protocol";
 import type {
+  StudioLivingInkDepositOperation,
+  StudioLivingInkSelectionMask,
+} from "../apps/web/src/domains/creator/brush/studio-living-ink-stroke-operation";
+import type {
   StudioLivingInkExecutionConfig,
   StudioLivingInkExecutionFrame,
   StudioLivingInkExecutionProviderId,
   StudioLivingInkExecutionReceipt,
   StudioLivingInkWorkerRequest,
 } from "../apps/web/src/domains/creator/studio-living-ink-execution-protocol";
-import type {
-  StudioLivingInkDepositOperation,
-  StudioLivingInkOperation,
-  StudioLivingInkSelectionMask,
-} from "../apps/web/src/domains/creator/studio-living-ink-field";
+import type { StudioLivingInkOperation } from "../apps/web/src/domains/creator/studio-living-ink-field";
 
 declare global {
   interface Window {

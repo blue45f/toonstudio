@@ -1,13 +1,7 @@
 import { describe, it, expect } from "vitest";
 
-import {
-  CANVAS_W,
-  TEMPLATES,
-  TEMPLATE_GROUP_ORDER,
-  filterAssetsByLabel,
-  filterBgSceneSections,
-  groupTemplates,
-} from "../studio-assets";
+import { CANVAS_W, filterAssetsByLabel, filterBgSceneSections } from "../studio-assets";
+import { TEMPLATES, TEMPLATE_GROUP_ORDER, groupTemplates } from "./studio-page-templates";
 
 describe("studio canvas template catalog", () => {
   it("provides 30 unique templates across six production-oriented groups", () => {

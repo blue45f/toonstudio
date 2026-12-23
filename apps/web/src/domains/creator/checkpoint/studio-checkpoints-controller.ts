@@ -11,7 +11,7 @@ import {
   settleStudioDestructiveCommit,
   studioDeleteCheckpointRequest,
   studioRestoreCheckpointRequest,
-} from "../workspace/destructive-command-catalog";
+} from "../workspace/destructive-editor-requests";
 import { parseStudioProjectFile, type StudioProjectFile } from "../project/project-file";
 
 import type { PageState } from "../project/page-state";

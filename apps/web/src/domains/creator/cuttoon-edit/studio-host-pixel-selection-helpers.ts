@@ -2,7 +2,8 @@ import type { Dispatch, MutableRefObject, SetStateAction } from "react";
 
 import { invertLayerMaskAlpha } from "../layer/studio-layer-mask";
 import type { AdvancedFillMaskLike } from "../fill/advanced-fill";
-import { COLOR_RANGE_MAX_SAMPLES, type ColorRangeSample } from "../studio-color-range";
+import type { ColorRangeSample } from "../studio-color-range";
+import { COLOR_RANGE_MAX_SAMPLES } from "../selection/studio-color-range-limits";
 import type { StudioEditorMutationTicket } from "../workspace/editor-scope";
 import type { El, ImageEl } from "../studio-element-model";
 import { resolveHistoryBrushSource } from "../workspace/history-brush";

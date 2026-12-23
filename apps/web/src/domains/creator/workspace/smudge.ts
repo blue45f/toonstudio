@@ -20,22 +20,16 @@ import {
   type RetouchStrokeSessionOptions,
 } from "./retouch-stroke-session";
 
-// 픽셀 공간(원본 자연 해상도) 좌표 — SelPoint(정규화 0..1)와는 다른 개념이니 재사용 금지.
-export type SmudgePixelPoint = { x: number; y: number };
+import { resampleSmudgePath, SMUDGE_MAX_RESAMPLED_POINTS, type SmudgePixelPoint } from "./smudge-path";
 
 /** 색 섞기 방식 — "rgb" 는 기존 RGBA 보간, "pigment" 는 자체 7밴드 Kubelka–Munk 물감 혼색. */
 export type SmudgeMixModel = "rgb" | "pigment";
 
 export const SMUDGE_RADIUS_RANGE = { min: 8, max: 120, step: 1 } as const; // 캔버스 표시 px
-// SELECTION_BRUSH_RADIUS_DEFAULT 와 동일값(다른 픽셀 브러시류와 첫 느낌 통일).
-export const SMUDGE_RADIUS_DEFAULT = 28;
 export const SMUDGE_STRENGTH_RANGE = { min: 0, max: 100, step: 1 } as const; // %(UI); 코어엔 /100 한 0..1 로 넘긴다
-export const SMUDGE_STRENGTH_DEFAULT = 45;
 
 // 리샘플 간격 = radiusPx * 이 비율. 촘촘할수록(작을수록) 부드럽지만 스텝(=쓰기 패스) 수가 늘어 느려진다.
 const SMUDGE_STEP_RATIO = 0.35;
-// 병적으로 길거나 루프도는 스트로크 방어 상한 — MAGIC_WAND_MAX_LOOPS 와 같은 정신의 안전판.
-const SMUDGE_MAX_RESAMPLED_POINTS = 2000;
 
 function clampInt(v: number, min: number, max: number): number {
   return v < min ? min : v > max ? max : v;
@@ -51,18 +45,6 @@ function lerpChannel(a: number, b: number, t: number): number {
  * 8비트 알파 한 계단(1/255 ≈ 0.0039)보다 작아, 보이는 픽셀을 0으로 만들지 않는다.
  */
 const SMUDGE_PREMULTIPLY_EPSILON = 1 / 1020;
-
-/**
- * 폴리라인을 일정 간격(step, 픽셀)으로 리샘플 — screentoneDotsForStroke(studio-brush.ts)와 동일 기법.
- * 0/1점 입력은 그대로 반환. 순수, 결정적. 길이 0인(정지된 두 점 사이) 구간은 건너뛰어 중복/NaN
- * 점을 만들지 않는다. 결과는 SMUDGE_MAX_RESAMPLED_POINTS 개로 상한(병적으로 길거나 루프도는 입력 방어).
- */
-export function resampleSmudgePath(points: readonly SmudgePixelPoint[], step: number): SmudgePixelPoint[] {
-  const path = createRetouchDabPath(step, SMUDGE_MAX_RESAMPLED_POINTS);
-  path.extend(points);
-  path.end();
-  return [...path.dabs];
-}
 
 export interface SmudgeFingerPaintColor {
   readonly r: number;

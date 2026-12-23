@@ -39,8 +39,8 @@ import {
   STUDIO_DOCUMENT_INSPECTOR_SECTIONS,
   STUDIO_IMAGE_INSPECTOR_SECTIONS,
   STUDIO_INSPECTOR_PRIMARY_SECTIONS,
-  studioInspectorActions,
 } from "./studio-inspector-layout";
+import { studioInspectorActions } from "./inspector/studio-inspector-actions";
 
 const REPO_ROOT = path.resolve(__dirname, "../../../../..");
 

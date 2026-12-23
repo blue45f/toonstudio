@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import { X } from "lucide-react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
-import { studioTouchGestureHint } from "./studio-touch-gesture-policy";
+import { studioTouchGestureHint } from "./studio-palm-rejection";
 
 import type { StudioTouchTapPreferences } from "./studio-touch-gesture-policy";
 

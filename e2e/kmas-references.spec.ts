@@ -33,9 +33,18 @@ test("no eager API call; explicit search and history restore inputs", async ({ p
   let requests = 0;
   page.on("request", (request) => { if (request.url().includes("/api/kmas/references?")) requests++; });
   await page.goto("/references");
-  // 처음에는 검색 칸과 추천 검색어만 있고 결과는 없다. 안내 글은 읽어 주는 이름으로 남아 있다.
+  // 처음에는 검색 칸만 있고 결과는 없다. 추천 검색어와 찾기 단추는 칸을 쓸 때 나온다. 안내 글은 읽어 주는 이름으로 남아 있다.
   await expect(page.locator('input[name="q"]')).toBeVisible();
-  await expect(page.locator(".ref-suggestions").getByRole("button").first()).toBeVisible();
+  const examples = page.getByRole("group", { name: /^추천 검색어$|^Suggested searches$/u });
+  await expect(examples).toHaveCount(0);
+  await expect(page.locator(".ref-search-form button")).toHaveCount(0);
+  await page.locator('input[name="q"]').focus();
+  await expect(examples.getByRole("button")).toHaveCount(3);
+  await page.keyboard.press("ArrowDown");
+  await expect(examples.getByRole("button").first()).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(examples).toHaveCount(0);
+  await expect(page.locator('input[name="q"]')).toBeFocused();
   await expect(page.locator(".ref-card, .ref-result-section")).toHaveCount(0);
   await expect(page).toHaveTitle(/만화 레퍼런스|Comic references/);
   expect(requests).toBe(0);

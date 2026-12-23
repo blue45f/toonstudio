@@ -2,7 +2,7 @@ import type { TgToTdExportPackage } from "../../ai/story-cut-splitter-suite";
 import type { StudioAiComicComposerHandoff } from "../../ai/studio-ai-comic-composer-handoff";
 import type { StudioAiAssistToolId } from "../../ai/studio-ai-assist-ux";
 import type { El } from "../../studio-element-model";
-import type { TemplateSpec } from "../../studio-assets";
+import type { TemplateSpec } from "../../assets/studio-page-templates";
 import type { PanelLayoutPreset } from "../../canvas/panel-layouts";
 import type { StudioInspectorRoute } from "../../studio-inspector-layout";
 import type { ScenarioPreviewItem } from "../../workspace/scenario-layout";

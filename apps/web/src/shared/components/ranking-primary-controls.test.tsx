@@ -2,64 +2,73 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { RankAxis, RankPeriod } from "@/shared/lib/ranking";
-import type { PlatformId } from "@/shared/lib/types";
-import { RankingPrimaryControls } from "./ranking-primary-controls";
+import { RANK_AXES, type RankAxis, type RankPeriod } from "@/shared/lib/ranking";
+import { RankingPeriodSelect, RankingPrimaryControls } from "./ranking-primary-controls";
 
-vi.mock("@/shared/lib/i18n-bilingual-copy", () => ({
-  useBilingual: () => (ko: string) => ko,
-  translateCurrentStaticSourceText: (_scope: string, _locale: string, value: string) => value,
-}));
+vi.mock("@/shared/lib/i18n-bilingual-copy", () => ({ useBilingual: () => (ko: string) => ko }));
 afterEach(cleanup);
 
-function Controls({ initialAxis = "popular" }: { initialAxis?: RankAxis }) {
+function Controls({ initialAxis = "popular", filterCount = 0 }: { initialAxis?: RankAxis; filterCount?: number }) {
   const [axis, setAxis] = useState<RankAxis>(initialAxis);
   const [period, setPeriod] = useState<RankPeriod>("weekly");
-  const [platform, setPlatform] = useState<PlatformId | "all">("all");
   const [open, setOpen] = useState(false);
-  return <RankingPrimaryControls axis={axis} onAxisChange={setAxis} period={period} onPeriodChange={setPeriod}
-    platform={platform} onPlatformChange={setPlatform} platforms={[{ value: "all", label: "전체 플랫폼" }, { value: "naver-webtoon", label: "네이버" }]}
-    filtersOpen={open} filterCount={platform === "all" ? 0 : 1} onToggleFilters={() => setOpen((value) => !value)} />;
+  return <>
+    <RankingPrimaryControls axis={axis} onAxisChange={setAxis}
+      filtersOpen={open} filterCount={filterCount} onToggleFilters={() => setOpen((value) => !value)} />
+    {open ? <RankingPeriodSelect period={period} onPeriodChange={setPeriod} /> : null}
+  </>;
 }
+const axisButton = () => screen.getByRole("button", { name: /랭킹 기준/u });
+function openAxes() {
+  fireEvent.keyDown(axisButton(), { key: "Enter" });
+  return screen.getAllByRole("menuitemcheckbox");
+}
+const checked = (items: readonly HTMLElement[]) => items.filter((item) => item.getAttribute("aria-checked") === "true").map((item) => item.textContent);
 
 describe("랭킹 1차 조건줄", () => {
-  it("주요 네 기준을 바로 선택하고 여덟 기준을 모바일 선택기에 보존한다", () => {
+  it("기준과 거르기 둘만 밖에 두고 여덟 기준은 그림판에서 고른다", () => {
     render(<Controls />);
-    const axes = screen.getByRole("group", { name: "주요 랭킹 기준" });
-    expect(within(axes).getAllByRole("button")).toHaveLength(4);
-    const select = screen.getByRole("combobox", { name: "랭킹 산식 축" });
-    expect(within(select).getAllByRole("option")).toHaveLength(8);
-    fireEvent.click(within(axes).getByRole("button", { name: "평점 명작" }));
-    expect(select.getAttribute("value") ?? (select instanceof HTMLSelectElement ? select.value : "")).toBe("rating");
-    expect(within(axes).getByRole("button", { name: "평점 명작" }).getAttribute("aria-pressed")).toBe("true");
+    const controls = screen.getByRole("region", { name: "랭킹 조건" });
+    expect(within(controls).getAllByRole("button")).toHaveLength(2);
+    expect(within(controls).queryAllByRole("combobox")).toHaveLength(0);
+    expect(axisButton().textContent).toBe("실시간 인기");
+    const axes = openAxes();
+    expect(axes.map((item) => item.textContent)).toEqual(RANK_AXES.map((entry) => entry.label));
+    expect(checked(axes)).toEqual(["실시간 인기"]);
+    const pictures = axes.map((item) => item.querySelector("img")?.getAttribute("src"));
+    expect(pictures.every(Boolean)).toBe(true);
+    expect(new Set(pictures).size).toBe(RANK_AXES.length);
+    fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "평점 명작" }));
+    expect(axisButton().textContent).toBe("평점 명작");
+    expect(checked(openAxes())).toEqual(["평점 명작"]);
   });
 
-  it("추가 기준과 모바일 선택기가 서로 동기화되고 모든 기준이 도달 가능하다", () => {
+  it("주소로 들어온 뒤쪽 기준도 이름표에 적히고 다른 기준으로 바뀐다", () => {
     render(<Controls initialAxis="completed" />);
-    const more = screen.getByRole("combobox", { name: "더 많은 랭킹 기준" });
-    const mobile = screen.getByRole("combobox", { name: "랭킹 산식 축" });
-    expect(more.getAttribute("data-active")).toBe("true");
-    fireEvent.change(more, { target: { value: "hidden" } });
-    expect(mobile instanceof HTMLSelectElement && mobile.value).toBe("hidden");
-    fireEvent.change(mobile, { target: { value: "trending" } });
-    expect(more instanceof HTMLSelectElement && more.value).toBe("");
-    expect(screen.getByRole("button", { name: "급상승" }).getAttribute("aria-pressed")).toBe("true");
+    const label = (key: RankAxis) => RANK_AXES.find((entry) => entry.key === key)?.label ?? "";
+    expect(axisButton().textContent).toBe(label("completed"));
+    openAxes();
+    fireEvent.click(screen.getByRole("menuitemcheckbox", { name: label("hidden") }));
+    expect(axisButton().textContent).toBe(label("hidden"));
   });
 
-  it("기간·플랫폼 선택과 필터 반복 토글이 다른 선택을 보존한다", () => {
-    render(<Controls />);
-    const period = screen.getByRole("combobox", { name: "랭킹 기간" });
-    const platform = screen.getByRole("combobox", { name: "랭킹 플랫폼" });
-    fireEvent.change(period, { target: { value: "monthly" } });
-    fireEvent.change(platform, { target: { value: "naver-webtoon" } });
-    const filter = screen.getByRole("button", { name: /필터/ });
-    expect(filter.textContent).toContain("1");
+  it("기간 선택과 거르기 반복 토글이 서로 보존되고, 고른 거르기가 있을 때만 개수가 나온다", () => {
+    const view = render(<Controls />);
+    const filter = screen.getByRole("button", { name: /거르기/u });
+    expect(screen.queryByRole("combobox", { name: "랭킹 기간" })).toBeNull();
+    fireEvent.click(filter);
+    fireEvent.change(screen.getByRole("combobox", { name: "랭킹 기간" }), { target: { value: "monthly" } });
+    fireEvent.click(filter);
+    expect(filter.textContent).toBe("거르기");
     expect(filter.getAttribute("aria-controls")).toBe("ranking-client-filters");
     for (let index = 0; index < 3; index += 1) {
       fireEvent.click(filter); expect(filter.getAttribute("aria-expanded")).toBe("true");
       fireEvent.click(filter); expect(filter.getAttribute("aria-expanded")).toBe("false");
     }
+    view.rerender(<Controls filterCount={2} />);
+    expect(filter.textContent).toBe("거르기2");
+    fireEvent.click(filter);
+    const period = screen.getByRole("combobox", { name: "랭킹 기간" });
     expect(period instanceof HTMLSelectElement && period.value).toBe("monthly");
-    expect(platform instanceof HTMLSelectElement && platform.value).toBe("naver-webtoon");
   });
 });

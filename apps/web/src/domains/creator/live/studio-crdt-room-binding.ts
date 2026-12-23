@@ -27,7 +27,7 @@ import {
 import {
   resolveStudioCrdtOutboxError,
   resolveStudioCrdtOutboxErrorFromCause,
-} from "../status-i18n/studio-producer-error-i18n-live-crdt";
+} from "../status-i18n/studio-producer-error-i18n-crdt-outbox";
 import {
   resolveStudioLiveCodeMessage,
   resolveStudioLiveProducerErrorFromCause,

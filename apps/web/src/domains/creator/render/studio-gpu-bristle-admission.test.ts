@@ -1,14 +1,13 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  acceptStudioGpuBristleSurface,
   measureStudioGpuBristleLuminance,
   measureStudioGpuBristleRidgeContrast,
   proveStudioGpuBristleAdmission,
   STUDIO_GPU_BRISTLE_ADMISSION_THRESHOLDS,
-  STUDIO_GPU_BRISTLE_SURFACE_LIMITS,
   type StudioGpuBristleAdmissionSamples,
 } from "./studio-gpu-bristle-admission";
+import { acceptStudioGpuBristleSurface, STUDIO_GPU_BRISTLE_SURFACE_LIMITS } from "./studio-gpu-bristle-surface";
 
 /** A probe that clears every threshold with margin. Each test mutates exactly one field. */
 const PASSING: StudioGpuBristleAdmissionSamples = {

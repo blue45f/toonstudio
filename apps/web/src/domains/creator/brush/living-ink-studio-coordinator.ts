@@ -1,13 +1,12 @@
+import type { StudioLivingInkOperation, StudioLivingInkWaterOperation } from "../studio-living-ink-field";
 import {
   createStudioLivingInkStrokeOperation,
   estimateStudioLivingInkStrokeMarkCount,
   STUDIO_LIVING_INK_LIMITS,
   type StudioLivingInkDepositOperation,
-  type StudioLivingInkOperation,
   type StudioLivingInkSelectionMask,
   type StudioLivingInkStrokeSample,
-  type StudioLivingInkWaterOperation,
-} from "../studio-living-ink-field";
+} from "./studio-living-ink-stroke-operation";
 import {
   createStudioLivingInkExecutionProvider,
 } from "./living-ink-provider";

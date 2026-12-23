@@ -23,8 +23,9 @@ import {
   type RetouchStrokeSession,
   type RetouchStrokeSessionOptions,
 } from "./retouch-stroke-session";
-import type { SmudgePixelPoint } from "./smudge";
+import type { SmudgePixelPoint } from "./smudge-path";
 import { tryWasmDodgeBurnStrokeInPlace } from "../wasm64/runtime-bridge/studio-wasm64-drawing-tools-bridge";
+import { clamp01, dodgeBurnBrushFalloff } from "./dodge-burn-brush";
 
 // 픽셀 공간(원본 자연 해상도) 좌표 — smudge 와 같은 개념이라 타입을 공유한다.
 export type DodgeBurnPixelPoint = SmudgePixelPoint;
@@ -60,11 +61,8 @@ export type DodgeBurnSettings = {
 
 // 표시 px 기준 범위 — HEAL_CLONE_RADIUS_RANGE 와 동일 관례(자연 해상도 환산은 호출자 몫).
 export const DODGE_BURN_RADIUS_RANGE = { min: 6, max: 160, step: 1 } as const;
-export const DODGE_BURN_RADIUS_DEFAULT = 32;
 export const DODGE_BURN_HARDNESS_RANGE = { min: 0, max: 1, step: 0.05 } as const;
-export const DODGE_BURN_HARDNESS_DEFAULT = 0.5;
 export const DODGE_BURN_EXPOSURE_RANGE = { min: 1, max: 100, step: 1 } as const;
-export const DODGE_BURN_EXPOSURE_DEFAULT = 50;
 
 /** 모드 선택 칩 목록 — HEAL_CLONE_MODES 와 동일 관례(패널이 id/라벨/설명으로 사용). */
 export const DODGE_BURN_MODES: { id: DodgeBurnMode; label: string; tip: string }[] = [
@@ -107,11 +105,6 @@ const DODGE_BURN_RANGE_SIGMA = 0.22;
 const GLOW_DODGE_WARM_HUE_DEG = 45;
 const AMBIENT_BURN_COOL_HUE_DEG = 235;
 
-function clamp01(v: number): number {
-  if (!Number.isFinite(v)) return 0;
-  return v < 0 ? 0 : v > 1 ? 1 : v;
-}
-
 function clampInt(v: number, min: number, max: number): number {
   return v < min ? min : v > max ? max : v;
 }
@@ -136,19 +129,6 @@ export function dodgeBurnTonalWeight(lightness: number, range: DodgeBurnRange): 
   const l = clamp01(lightness);
   const d = l - DODGE_BURN_RANGE_CENTER[range];
   return Math.exp(-(d * d) / (2 * DODGE_BURN_RANGE_SIGMA * DODGE_BURN_RANGE_SIGMA));
-}
-
-/**
- * 브러시 중심에서 dist 만큼 떨어진 픽셀의 감쇠(0..1) — stampHealCloneDab 과 동일한 선형 엣지
- * 페더: edgeStart = radius*hardness 까지 1, 그 밖은 radius 까지 1→0. radius 이상이면 0. 순수.
- */
-export function dodgeBurnBrushFalloff(dist: number, radiusPx: number, hardness: number): number {
-  const r = Number.isFinite(radiusPx) && radiusPx > 0 ? radiusPx : 0;
-  if (r <= 0 || !Number.isFinite(dist) || dist > r) return 0;
-  const edgeStart = r * clamp01(hardness);
-  if (dist <= edgeStart) return 1;
-  const span = Math.max(1e-6, r - edgeStart);
-  return Math.max(0, 1 - (dist - edgeStart) / span);
 }
 
 /**

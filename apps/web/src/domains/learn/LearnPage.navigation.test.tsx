@@ -73,14 +73,14 @@ describe("공통 학습 탐색", () => {
     expect(currentHrefs(neighbors)).toEqual(["/learn/trace"]);
   });
 
-  it("접근성 안내 화면은 같은 내비에서 현재 위치로 표시되고 학습 진행 스트립은 얹지 않는다", () => {
+  it("접근성 안내 화면은 같은 내비에서 현재 위치로 표시되고 학습 진행 스트립은 얹지 않는다", async () => {
     render(<MemoryRouter initialEntries={["/learn/accessibility"]}><LearnPage /></MemoryRouter>);
     const neighbors = openLearnNeighbors();
     expect(currentHrefs(neighbors)).toEqual(["/learn/accessibility"]);
     expect(neighbors.getByRole("menuitem", { name: "접근성 있는 웹툰 만들기" }).getAttribute("aria-current")).toBe("page");
     fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
     expect(screen.getByRole("heading", { level: 1, name: "모두의 웹툰" })).toBeTruthy();
-    openPageExtras();
+    await openPageExtras();
     // 학습 진도와 무관한 안내라 자체 진행 표시 없는 화면용 스트립을 얹지 않는다.
     expect(screen.queryByRole("region", { name: "내 학습 진행" })).toBeNull();
   });
@@ -92,26 +92,26 @@ describe("공통 학습 탐색", () => {
     expect(currentHrefs(openLearnNeighbors())).toEqual(["/learn/records"]);
   });
 
-  it.each(["/learn/trace", "/learn/process"])("자체 진행 표시가 없는 %s 화면의 진행은 쪽 머리의 소개 단추에서 열어 본다", (route) => {
+  it.each(["/learn/trace", "/learn/process"])("자체 진행 표시가 없는 %s 화면의 진행은 쪽 머리의 소개 단추에서 열어 본다", async (route) => {
     render(<MemoryRouter initialEntries={[route]}><LearnPage /></MemoryRouter>);
     // 닫혀 있는 동안에는 그림 귀퉁이 칸 안에만 있다.
     const panel = document.querySelector<HTMLElement>(".page-extras__panel");
     expect(panel?.dataset.open).toBe("false");
     expect(panel?.contains(screen.getByRole("region", { name: "내 학습 진행" }))).toBe(true);
-    openPageExtras();
+    await openPageExtras();
     expect(panel?.dataset.open).toBe("true");
     const strip = screen.getByRole("region", { name: "내 학습 진행" });
     expect(within(strip).getByRole("progressbar", { name: "내 학습 진행" })).toBeTruthy();
     expect(within(strip).getByRole("link", { name: "내 학습 기록" }).getAttribute("href")).toBe("/learn/records");
   });
 
-  it("진행을 직접 보여 주는 화면에는 진행 표시를 겹쳐 두지 않는다", () => {
+  it("진행을 직접 보여 주는 화면에는 진행 표시를 겹쳐 두지 않는다", async () => {
     render(<MemoryRouter initialEntries={["/learn"]}><LearnPage /></MemoryRouter>);
     expect(screen.queryByRole("region", { name: "내 학습 진행" })).toBeNull();
     cleanup();
 
     render(<MemoryRouter initialEntries={["/learn/records"]}><LearnPage /></MemoryRouter>);
-    openPageExtras();
+    await openPageExtras();
     expect(screen.queryByRole("region", { name: "내 학습 진행" })).toBeNull();
   });
 });

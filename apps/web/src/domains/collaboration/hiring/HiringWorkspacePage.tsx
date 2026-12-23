@@ -1,3 +1,4 @@
+import { QueryInput } from "@/shared/components/QueryInput";
 import { Check, FileSpreadsheet, FileUser, Link2, Megaphone, RotateCcw, Search } from "lucide-react";
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
@@ -237,7 +238,7 @@ function ResumeWorkspace() {
         <CollabField label={bt("이력서·필명·도구 검색", "Search title, pen name, or tools")}>
           <div className="relative">
             <Search size={15} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 mt-1 -translate-y-1/2 text-fg-3" />
-            <input type="search" data-testid="hiring-resume-search" className={`${collabInput} pl-9`} value={searchQuery} onChange={(event) => updateResumeQuery(event.target.value, blockFilter)} placeholder={bt("이력서 제목, 필명, 역할 검색", "Search resume title, pen name, role")} />
+            <QueryInput type="search" data-testid="hiring-resume-search" className={`${collabInput} pl-9`} value={searchQuery} onChange={(event) => updateResumeQuery(event.target.value, blockFilter)} placeholder={bt("이력서 제목, 필명, 역할 검색", "Search resume title, pen name, role")} />
           </div>
         </CollabField>
         <CollabField label={bt("제출 상태 필터", "Submission readiness")}>

@@ -5,11 +5,10 @@ import {
   type SceneNodeIR,
 } from "@toonstudio/studio-project-model";
 
-import {
-  computeSceneFingerprint,
-  type DeviceWorkloadProfile,
-  type SceneFingerprint,
-} from "../../../packages/studio-engine-registry/src/tournament";
+import { computeSceneFingerprint } from "../../../packages/studio-engine-registry/src/scene-fingerprint";
+
+import type { DeviceWorkloadProfile } from "../../../packages/studio-engine-registry/src/tournament";
+import type { SceneFingerprint } from "../../../packages/studio-engine-registry/src/tournament-execution";
 
 export const RENDERER_TOURNAMENT_BROWSER_RESULT_GLOBAL =
   "__TOONSPECTRUM_RENDERER_TOURNAMENT_BROWSER_RESULT__";

@@ -24,7 +24,7 @@
  * 움직이는 소스)나 텍스처 기반 소스 마스크는 지원하지 않는다.
  */
 
-import { hash2 } from "./grain";
+import { hash2 } from "./lattice-hash";
 import { stepStudioSmoke } from "./smoke-core";
 import { studioSmokeCellIndex, studioSmokeUIndex, studioSmokeVIndex, studioSmokeWIndex } from "./smoke-grid";
 

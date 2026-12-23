@@ -16,7 +16,6 @@ import {
   type StudioLivingInkExecutionReceipt,
 } from "./studio-living-ink-execution-protocol";
 import {
-  studioLivingInkChromaBleedMultipliers,
   studioLivingInkDepositionPathLength,
   studioLivingInkMeanMarkRadius,
   studioLivingInkPigmentCoatFactor,
@@ -27,14 +26,12 @@ import {
   STUDIO_LIVING_INK_WHITE_GOUACHE_EXTINCTION,
   STUDIO_LIVING_INK_WHITE_GOUACHE_LOAD_GAIN,
 } from "./studio-living-ink-field";
+import { studioLivingInkChromaBleedMultipliers } from "./brush/studio-living-ink-stroke-operation";
 import { studioLivingInkVelocityDampingForStep } from "./studio-living-ink-wgsl-shaders";
 import { sha256HexPortable } from "./studio-sha256";
 
-import type {
-  StudioLivingInkBounds,
-  StudioLivingInkOperation,
-  StudioLivingInkSelectionMask,
-} from "./studio-living-ink-field";
+import type { StudioLivingInkOperation } from "./studio-living-ink-field";
+import type { StudioLivingInkBounds, StudioLivingInkSelectionMask } from "./brush/studio-living-ink-stroke-operation";
 import type { StudioLivingInkDisplayMode } from "./brush/living-ink-gpu-protocol";
 
 type GlSurface = Readonly<{

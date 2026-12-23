@@ -1,8 +1,9 @@
 import { fireEvent, screen } from "@testing-library/react";
 
+import { openPageExtras } from "@/shared/components/scene/page-extras.test-support";
 import { useToastStore } from "@/shared/lib/toast-store";
 
-/** 시험에서 쓰는 손동작: 새 화면의 둘째 줄 할 일은 더보기, 소개는 그림 귀퉁이 단추, 자료실 이동은 이름표 안에 있다. */
+/** 시험에서 쓰는 손동작: 새 화면의 둘째 줄 할 일은 더보기, 소개는 더보기의 맨 끝, 자료실 이동은 이름표 안에 있다. */
 
 /** 더보기를 열고 그 안의 할 일을 돌려준다. 켜고 끄는 할 일은 menuitemcheckbox다. */
 export function moreItem(name: string | RegExp): HTMLElement {
@@ -28,9 +29,9 @@ export function isIntroShown(node: Element | null | undefined): boolean {
   return panel.dataset.open === "true";
 }
 
-/** 그림 귀퉁이의 소개를 연다. */
-export function openIntro(): void {
-  fireEvent.click(screen.getAllByRole("button", { name: "소개·소리·숫자" })[0]);
+/** 더보기 안(더보기가 없으면 그림 귀퉁이)의 소개를 연다. */
+export async function openIntro(): Promise<void> {
+  await openPageExtras();
 }
 
 /** 자료실 이름표를 열고 메뉴 창과 그 단추를 돌려준다. */

@@ -3,9 +3,10 @@
 use super::{
     admin_boards, admin_production_changes, admin_workspace, auth, auth_extended, business_inquiry,
     catalog, catalog_cover, collab_hiring, community_participation, corporate_b2b,
-    creator_analytics, creator_ecosystem, creator_resources, creator_studio, creator_support,
-    customer_support, feedback, fortune, health, incidents, integrations_developer_manifest,
-    ip_governance, learning, legal, me, membership_operations, messaging, oauth_unlink_webhooks,
+    creator_analytics, creator_ecosystem, creator_intelligence, creator_resources, creator_studio,
+    creator_support, customer_support, education, feedback, fortune, health, incidents,
+    integration_platform, ip_governance, learning, legal, me, membership_operations,
+    membership_wallet, messaging, oauth_unlink_webhooks,
     operation_policy, personal_cloud, promotion, research, settlement, shared_rate_limit,
     space_access, space_booking, space_decoration, strangler_proxy, studio_ai, studio_music,
     studio_projects, studio_realtime_ticket, studio_strokes_tsh1, studio_team_trash,
@@ -93,6 +94,18 @@ fn will_definitely_handle_natively_in_mixed_mode(
     {
         return true;
     }
+    if !rust_db_auth
+        && matches!(req.method, HttpMethod::Get | HttpMethod::Head)
+        && matches!(
+            path.trim_end_matches('/'),
+            "/api/membership/decorations/catalog"
+                | "/api/membership/growth-milestones"
+                | "/api/membership/catalog"
+        )
+        && !membership_wallet::has_auth_headers(req)
+    {
+        return true;
+    }
     if rust_db_auth {
         return matches_domain(path, "/api/studio/space/access")
             || matches_domain(path, "/api/studio/space/decoration")
@@ -118,7 +131,11 @@ fn will_definitely_handle_natively_in_mixed_mode(
             || studio_realtime_ticket::matches_path(path)
             || personal_cloud::matches_path(path)
             || fortune::matches_path(path)
-            || membership_operations::matches_path(path);
+            || membership_operations::matches_path(path)
+            || education::matches_path(path)
+            || membership_wallet::matches_path(path)
+            || integration_platform::matches_path(path)
+            || creator_intelligence::matches_path(path);
     }
     false
 }
@@ -224,7 +241,12 @@ fn route_native_request(
         }
     }
     if standalone {
-        if let Some(res) = integrations_developer_manifest::handle(req) {
+        if let Some(res) = integration_platform::handle_public_developer_manifest(req) {
+            return Ok(Some(res));
+        }
+    }
+    if !rust_db_auth {
+        if let Some(res) = membership_wallet::handle_public_stateless_catalog(req, ctx) {
             return Ok(Some(res));
         }
     }
@@ -396,6 +418,32 @@ fn route_native_request(
         if membership_operations::matches_path(path) {
             if let Some(res) =
                 membership_operations::handle(state, &state.membership_operations, req, ctx)?
+            {
+                return Ok(Some(res));
+            }
+        }
+        if membership_wallet::matches_path(path) {
+            if let Some(res) =
+                membership_wallet::handle(state, &state.membership_wallet, req, ctx)?
+            {
+                return Ok(Some(res));
+            }
+        }
+        if education::matches_path(path) {
+            if let Some(res) = education::handle(state, &state.education, req, ctx)? {
+                return Ok(Some(res));
+            }
+        }
+        if integration_platform::matches_path(path) {
+            if let Some(res) =
+                integration_platform::handle(state, &state.integration_platform, req, ctx)?
+            {
+                return Ok(Some(res));
+            }
+        }
+        if creator_intelligence::matches_path(path) {
+            if let Some(res) =
+                creator_intelligence::handle(state, &state.creator_intelligence, req, ctx, peer)?
             {
                 return Ok(Some(res));
             }

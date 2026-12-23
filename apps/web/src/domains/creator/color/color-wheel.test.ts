@@ -2,18 +2,20 @@ import { describe, expect, it } from "vitest";
 
 import {
   COLOR_WHEEL_CANCEL_RADIUS_PX,
-  COLOR_WHEEL_INNER_DEADZONE_PX,
   COLOR_WHEEL_MAX_SLICES,
   COLOR_WHEEL_MOVE_CANCEL_PX,
-  COLOR_WHEEL_SWATCH_RADIUS_PX,
   clampWheelCenter,
+  selectWheelColors,
+  shouldCancelLongPress,
+} from "./color-wheel";
+import {
+  COLOR_WHEEL_INNER_DEADZONE_PX,
+  COLOR_WHEEL_SWATCH_RADIUS_PX,
   colorWheelSliceAngle,
   colorWheelSliceOffset,
   hitTestColorWheel,
   isKeyboardActivatedClick,
-  selectWheelColors,
-  shouldCancelLongPress,
-} from "./color-wheel";
+} from "./color-wheel-hit-test";
 
 describe("selectWheelColors", () => {
   it("truncates to max (default 8) and preserves order", () => {

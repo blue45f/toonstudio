@@ -4,7 +4,7 @@
  * 경로별 제목·제공처 정체성·허브 복귀·접근 방식과 기존 검색 동작을 보존한다.
  * 실제 화면 높이와 접힌 영역의 가시성은 통합 번들 브라우저 검증에서 확인한다.
  */
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -62,7 +62,7 @@ describe("공개 데이터 상세 무대 파일럿 (웨이브 15 — 전파 후�
     const stage = screen.getByRole("region", { name: "공개 데이터 제공처 소개" });
     const info = stage.querySelector<HTMLElement>("[data-resource-source-info]");
     expect(isIntroShown(info)).toBe(false);
-    openIntro();
+    await openIntro();
     expect(isIntroShown(info)).toBe(true);
     // 제공처 표지는 소개에서 다시 볼 수 있고 결과 썸네일과 구분한다.
     const art = info?.querySelector<HTMLImageElement>("img");
@@ -75,16 +75,17 @@ describe("공개 데이터 상세 무대 파일럿 (웨이브 15 — 전파 후�
     expect(info?.querySelector('a[href="/research/open-data"]')).toBeTruthy();
     expect(screen.getByRole("link", { name: "공식 사이트 열기" }).getAttribute("href")).toBe("https://images.nasa.gov/");
     // 본문 기능(검색 폼·추천 키워드)은 무대 아래 그대로다.
+    fireEvent.focus(screen.getByRole("searchbox"));
     expect(await screen.findByRole("button", { name: "nebula" })).toBeTruthy();
   });
 
-  it("GBIF 파일럿 상세도 같은 문법으로 생물 장면 무대를 쓴다", () => {
+  it("GBIF 파일럿 상세도 같은 문법으로 생물 장면 무대를 쓴다", async () => {
     const { container } = render(<MemoryRouter initialEntries={["/research/open-data/gbif"]}><OpenDataGbifPage /></MemoryRouter>);
     expect(container.querySelectorAll(".scene-head")).toHaveLength(1);
     const stage = screen.getByRole("region", { name: "공개 데이터 제공처 소개" });
     const info = stage.querySelector<HTMLElement>("[data-resource-source-info]");
     expect(isIntroShown(info)).toBe(false);
-    openIntro();
+    await openIntro();
     expect(isIntroShown(info)).toBe(true);
     expect(info?.querySelector<HTMLImageElement>("img")?.getAttribute("src")).toBe("/brand/research-sources-20261008/gbif.webp");
     expect(stage.contains(screen.getByRole("heading", { level: 1, name: "생물·크리처" }))).toBe(true);
@@ -113,13 +114,13 @@ describe("공개 데이터 상세 무대 전파 (웨이브 16)", () => {
     { provider: "wikimedia", page: <OpenDataWikimediaPage />, path: "/research/open-data/wikimedia", title: "백과 관심도", scene: "wikimedia", keyless: true },
   ] as const;
 
-  it.each(rolloutCases)("$provider 상세는 장면 무대가 머리를 이루고 제목이 무대에 종속된다", ({ page, path, title, scene, keyless }) => {
+  it.each(rolloutCases)("$provider 상세는 장면 무대가 머리를 이루고 제목이 무대에 종속된다", async ({ page, path, title, scene, keyless }) => {
     const { container } = render(<MemoryRouter initialEntries={[path]}>{page}</MemoryRouter>);
     expect(container.querySelectorAll(".scene-head")).toHaveLength(1);
     const stage = screen.getByRole("region", { name: "공개 데이터 제공처 소개" });
     const info = stage.querySelector<HTMLElement>("[data-resource-source-info]");
     expect(isIntroShown(info)).toBe(false);
-    openIntro();
+    await openIntro();
     expect(isIntroShown(info)).toBe(true);
     expect(info?.querySelector<HTMLImageElement>("img")?.getAttribute("src")).toBe(`/brand/research-sources-20261008/${scene}.webp`);
     expect(stage.contains(screen.getByRole("heading", { level: 1, name: title }))).toBe(true);
@@ -130,13 +131,13 @@ describe("공개 데이터 상세 무대 전파 (웨이브 16)", () => {
 });
 
 describe("공개 데이터 상세 무대 완결 (웨이브 17 — 전용 장면 제작으로 마지막 2곳 합류)", () => {
-  it("ambientCG 상세는 전용 장면 무대가 머리를 이루고 제목이 무대에 종속된다", () => {
+  it("ambientCG 상세는 전용 장면 무대가 머리를 이루고 제목이 무대에 종속된다", async () => {
     const { container } = render(<MemoryRouter initialEntries={["/research/open-data/ambientcg"]}><OpenDataAmbientCgPage /></MemoryRouter>);
     expect(container.querySelectorAll(".scene-head")).toHaveLength(1);
     const stage = screen.getByRole("region", { name: "공개 데이터 제공처 소개" });
     const info = stage.querySelector<HTMLElement>("[data-resource-source-info]");
     expect(isIntroShown(info)).toBe(false);
-    openIntro();
+    await openIntro();
     expect(isIntroShown(info)).toBe(true);
     expect(info?.querySelector<HTMLImageElement>("img")?.getAttribute("src")).toBe("/brand/research-sources-20261008/ambientcg.webp");
     expect(stage.contains(screen.getByRole("heading", { level: 1, name: "재질·3D 소재" }))).toBe(true);
@@ -145,13 +146,13 @@ describe("공개 데이터 상세 무대 완결 (웨이브 17 — 전용 장면 
     expect(info?.querySelector('a[href="/research/open-data"]')).toBeTruthy();
   });
 
-  it("NEIS 상세는 전용 장면 무대가 머리를 이루고 제목이 무대에 종속된다", () => {
+  it("NEIS 상세는 전용 장면 무대가 머리를 이루고 제목이 무대에 종속된다", async () => {
     const { container } = render(<MemoryRouter initialEntries={["/research/open-data/neis"]}><OpenDataNeisPage /></MemoryRouter>);
     expect(container.querySelectorAll(".scene-head")).toHaveLength(1);
     const stage = screen.getByRole("region", { name: "공개 데이터 제공처 소개" });
     const info = stage.querySelector<HTMLElement>("[data-resource-source-info]");
     expect(isIntroShown(info)).toBe(false);
-    openIntro();
+    await openIntro();
     expect(isIntroShown(info)).toBe(true);
     expect(info?.querySelector<HTMLImageElement>("img")?.getAttribute("src")).toBe("/brand/research-sources-20261008/neis.webp");
     expect(stage.contains(screen.getByRole("heading", { level: 1, name: "학교 배경" }))).toBe(true);
@@ -171,13 +172,13 @@ describe("전용 경로 무대 적용 (웨이브 19 — 무대 골격 일반화)
   // 상세 라우트가 없는 전용 경로 2곳은 일반화 슬롯으로 자기 소속(리서치
   // 데스크)과 실제 접근 방식을 넘겨 같은 골격을 쓴다. 상세 기본값 계약은
   // 위 describe들이 그대로 고정한다.
-  it("rijksmuseum 전용 경로는 데스크 소속 무대를 쓰고 접근 칩이 실제(키 없음)와 정합한다", () => {
+  it("rijksmuseum 전용 경로는 데스크 소속 무대를 쓰고 접근 칩이 실제(키 없음)와 정합한다", async () => {
     const { container } = render(<MemoryRouter initialEntries={["/research/rijksmuseum"]}><RijksmuseumPage /></MemoryRouter>);
     expect(container.querySelectorAll(".scene-head")).toHaveLength(1);
     const stage = screen.getByRole("region", { name: "자료 제공처 소개" });
     const info = stage.querySelector<HTMLElement>("[data-resource-source-info]");
     expect(isIntroShown(info)).toBe(false);
-    openIntro();
+    await openIntro();
     expect(isIntroShown(info)).toBe(true);
     expect(info?.querySelector<HTMLImageElement>("img")?.getAttribute("src")).toBe("/brand/research-sources-20261008/rijksmuseum.webp");
     expect(stage.contains(screen.getByRole("heading", { level: 1, name: "명화 고증" }))).toBe(true);
@@ -186,13 +187,13 @@ describe("전용 경로 무대 적용 (웨이브 19 — 무대 골격 일반화)
     expect(stage.querySelector('a[href="/research/open-data"]')).toBeNull();
   });
 
-  it("fonts 전용 경로는 데스크 소속 무대를 쓰고 접근 칩이 서버 인증키형과 정합한다", () => {
+  it("fonts 전용 경로는 데스크 소속 무대를 쓰고 접근 칩이 서버 인증키형과 정합한다", async () => {
     const { container } = render(<MemoryRouter initialEntries={["/research/fonts"]}><GoogleFontsPage /></MemoryRouter>);
     expect(container.querySelectorAll(".scene-head")).toHaveLength(1);
     const stage = screen.getByRole("region", { name: "자료 제공처 소개" });
     const info = stage.querySelector<HTMLElement>("[data-resource-source-info]");
     expect(isIntroShown(info)).toBe(false);
-    openIntro();
+    await openIntro();
     expect(isIntroShown(info)).toBe(true);
     expect(info?.querySelector<HTMLImageElement>("img")?.getAttribute("src")).toBe("/brand/research-sources-20261008/googlefonts.webp");
     expect(stage.contains(screen.getByRole("heading", { level: 1, name: "글꼴 찾기" }))).toBe(true);

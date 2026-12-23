@@ -7,6 +7,7 @@ import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 import { openPageExtras, PAGE_EXTRAS_PANEL, usePageExtraPlace } from "./page-extras-host";
 import type { PageExtrasRank } from "./page-extras-host";
+import type { PageExtrasControl } from "./use-page-extras-menu";
 import "./scene.css";
 
 export interface PageExtraProps {
@@ -40,20 +41,45 @@ export interface PageExtrasDockProps {
   readonly rank?: PageExtrasRank;
   /** 다른 곳에서 모여드는 것 말고, 처음부터 담아 둘 내용. */
   readonly children?: ReactNode;
+  /** 더보기와 함께 쓰는 머리에서 usePageExtrasMenu가 주는 상태. */
+  readonly control?: PageExtrasControl;
+  /** 여는 길이 더보기 안에 있다. 단추는 판이 열린 동안 닫기로만 보인다. */
+  readonly inMenu?: boolean;
 }
 
-/** 그림 귀퉁이의 작은 단추 하나. 담긴 것이 없으면 단추도 없다. */
-export function PageExtrasDock({ rank = "head", children }: PageExtrasDockProps) {
+/** 그림 귀퉁이의 작은 단추 하나. 담긴 것이 없으면 단추도 없다. 더보기가 있으면 닫기 단추만 남는다. */
+export function PageExtrasDock({ rank = "head", children, control, inMenu = false }: PageExtrasDockProps) {
   const bt = useBilingual("PageExtrasDock");
   const id = useId();
   const panel = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const [count, setCount] = useState(0);
-  const [open, setOpen] = useState(false);
+  const [ownOpen, setOwnOpen] = useState(false);
+  const open = control ? control.open : ownOpen;
+  const setOpen = control ? control.setOpen : setOwnOpen;
   const filled = count > 0 || Boolean(children);
   const shown = open && filled;
+  const request = control?.request ?? 0;
+  const setFilled = control?.setFilled;
 
   useLayoutEffect(() => (panel.current ? openPageExtras(panel.current, rank, setCount) : undefined), [rank]);
+
+  // 보조 내용은 늦게 들어온다. 담긴 것이 생기는 때 더보기에도 항목이 생긴다.
+  useLayoutEffect(() => { setFilled?.(filled); }, [filled, setFilled]);
+
+  useEffect(() => { if (request > 0) trigger.current?.focus(); }, [request]);
+
+  const close = () => {
+    hush(panel.current);
+    if (control && inMenu) {
+      control.close(panel.current);
+      return;
+    }
+    setOpen(false);
+    trigger.current?.focus();
+  };
+  const closeRef = useRef(close);
+  useEffect(() => { closeRef.current = close; });
 
   useEffect(() => {
     if (!shown) return undefined;
@@ -61,29 +87,30 @@ export function PageExtrasDock({ rank = "head", children }: PageExtrasDockProps)
       const focused = document.activeElement;
       const mine = focused === trigger.current || panel.current?.contains(focused);
       if (event.key !== "Escape" || event.defaultPrevented || !mine) return;
-      hush(panel.current);
-      setOpen(false);
-      trigger.current?.focus();
+      closeRef.current();
     };
     document.addEventListener("keydown", closeOnEscape);
     return () => document.removeEventListener("keydown", closeOnEscape);
   }, [shown]);
 
   const toggle = () => {
-    if (shown) hush(panel.current);
-    setOpen(!shown);
+    if (shown) close();
+    else setOpen(true);
   };
+  const name = inMenu
+    ? bt("소개·소리·숫자 닫기", "Close intro, sound, and numbers")
+    : bt("소개·소리·숫자", "Intro, sound, and numbers");
 
   return (
     <>
-      {filled ? (
+      {filled && (shown || !inMenu) ? (
         <button
           ref={trigger}
           type="button"
           className="page-extras__trigger"
-          aria-expanded={shown}
+          aria-expanded={inMenu ? undefined : shown}
           aria-controls={id}
-          aria-label={bt("소개·소리·숫자", "Intro, sound, and numbers")}
+          aria-label={name}
           onClick={toggle}
         >
           {shown ? <X size={18} aria-hidden="true" /> : <Info size={18} aria-hidden="true" />}

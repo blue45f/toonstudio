@@ -1,15 +1,5 @@
-import {
-  STUDIO_HOKUSAI_LIVE_ADAPTER_VERSION,
-  STUDIO_HOKUSAI_LIVE_BRUSH_PROTOCOL_VERSION,
-  isStudioHokusaiLiveSha256,
-  packStudioHokusaiLiveSamples,
-  studioHokusaiLiveInboundTransfers,
-  type StudioHokusaiLiveBrushCapabilities,
-  type StudioHokusaiLiveBrushConfig,
-  type StudioHokusaiLiveCanonicalReceipt,
-  type StudioHokusaiLiveSampleLike,
-  type StudioHokusaiLiveWorkerInboundMessage,
-} from "./studio-hokusai-live-brush-protocol";
+import { STUDIO_HOKUSAI_LIVE_ADAPTER_VERSION, STUDIO_HOKUSAI_LIVE_BRUSH_PROTOCOL_VERSION, isStudioHokusaiLiveSha256, packStudioHokusaiLiveSamples, studioHokusaiLiveInboundTransfers, type StudioHokusaiLiveBrushConfig, type StudioHokusaiLiveSampleLike, type StudioHokusaiLiveWorkerInboundMessage } from "./studio-hokusai-live-brush-protocol";
+import type { StudioHokusaiLiveBrushCapabilities, StudioHokusaiLiveCanonicalReceipt } from "./studio-hokusai-live-brush-messages";
 import {
   resolveStudioHokusaiLiveRoute,
   studioHokusaiLiveSampleFitsPinnedSegment,

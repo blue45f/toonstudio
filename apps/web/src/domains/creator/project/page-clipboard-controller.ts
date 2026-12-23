@@ -9,7 +9,7 @@ import {
 } from "../studio-edit-controls";
 import { planAtomicSelectionTranslation } from "../workspace/group-selection";
 import { uid } from "../workspace/studio-id";
-import { STUDIO_INSERT_BATCH_MAX_ITEMS } from "../workspace/insert-batch-model";
+import { STUDIO_INSERT_BATCH_MAX_ITEMS } from "../workspace/insert-batch-limits";
 import { createLayerGroup, missingLayerGroupIds, type LayerGroup } from "../layer/layers";
 import {
   isStudioOpenRasterDropFile,

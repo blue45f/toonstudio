@@ -189,7 +189,7 @@ describe("Wave 46A · 드로잉 툴 UI/UX 겹침 해소 회귀 계약", () => {
       + "\n"
       + readRepoFile("apps/web/src/domains/creator/studio-cuttoon-editor/StudioDrawingErgonomicsOverlays.tsx");
     const shortcutHudSrc = readRepoFile("apps/web/src/domains/creator/studio-cuttoon-editor/StudioVisualShortcutHud.tsx");
-    const chromeUiSrc = readRepoFile("apps/web/src/domains/creator/workspace/chrome-ui.tsx");
+    const toolRailSrc = readRepoFile("apps/web/src/domains/creator/workspace/chrome-tool-rail.tsx");
 
     expect(brushSheetSrc).toContain("insetTop={100}");
     expect(brushSheetSrc).toContain("insetLeft={56}");
@@ -201,7 +201,7 @@ describe("Wave 46A · 드로잉 툴 UI/UX 겹침 해소 회귀 계약", () => {
     expect(quickBarSrc).toContain("z-[45]");
     expect(quickBarSrc).toContain("env(safe-area-inset-bottom)");
     expect(shortcutHudSrc).toContain("--studio-canvas-bottom-inset");
-    expect(chromeUiSrc).toContain("relative z-[20]");
+    expect(toolRailSrc).toContain("relative z-[20]");
   });
 });
 

@@ -15,7 +15,7 @@ import {
   sampleStations,
   sanitizePoints,
 } from "../brush/studio-fx-brush-sampling";
-import { hash2 } from "./grain";
+import { hash2 } from "./lattice-hash";
 
 export {
   DEFAULT_FX_BRUSH_SEED,

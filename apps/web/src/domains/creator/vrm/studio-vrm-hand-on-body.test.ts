@@ -9,14 +9,17 @@ import { afterEach, describe, expect, it } from "vitest";
 import { EXTRA_POSE_PRESETS, NATURAL_IDLE_POSES } from "../studio-pose-presets";
 import { findStudioVrmBodySpotInPose, type StudioVrmBodySpot } from "./studio-vrm-body-spots";
 import { loadBundledCharacter } from "./studio-vrm-bundled-character.test-fixture";
+import { keepStudioVrmHandsInView } from "./studio-vrm-hands-in-view";
+import { studioVrmHandSize } from "./studio-vrm-limb-end";
 import { mirrorStudioVrmPoseBones } from "./studio-vrm-pose-editing";
 import { createStudioVrmPoseEvaluationRig } from "./studio-vrm-pose-evaluation-rig";
 import { extractStudioVrmFingerRotations, findPoseById } from "./studio-vrm-poser-helpers";
 import { applyPoserVisualState, POSE_PRESETS, type FingerRotationMap, type PoseBoneMap } from "./studio-vrm-poser-utils";
 import { fitStudioVrmPresetToBody, retargetStudioVrmPresetPose } from "./studio-vrm-preset-retarget";
-import { drawnSkin, handSkin, handSkinDistance, skinOwner } from "./studio-vrm-skin-distance.test-fixture";
+import { rebuildStudioVrmNormalizedHumanoid } from "./studio-vrm-proportion-vrm-adapter";
+import { drawnSkin, handSkin, handSkinDistance, handToOtherArm, skinOwner } from "./studio-vrm-skin-distance.test-fixture";
 
-const TOUCHING = [...POSE_PRESETS, ...NATURAL_IDLE_POSES, ...EXTRA_POSE_PRESETS].filter(({ handOnBody }) => handOnBody).map(({ id }) => id);
+const TOUCHING = [...POSE_PRESETS, ...NATURAL_IDLE_POSES, ...EXTRA_POSE_PRESETS].filter(({ handsOnBody }) => handsOnBody).map(({ id }) => id);
 
 let vrm: VRM;
 afterEach(() => { VRMUtils.deepDispose(vrm.scene); });
@@ -43,12 +46,11 @@ const wear = (id: string, options: { mirrored?: boolean; lockedBones?: readonly 
   show(id, bones, options.mirrored);
   return bones;
 };
-/** 자세가 손을 대려는 자리에서 그 손의 가장 가까운 살갗까지(cm). */
-const gap = (id: string, mirrored = false) => {
-  const { hand, spot } = findPoseById(id)!.handOnBody!;
+/** 자세가 손을 대려는 자리에서 그 손의 가장 가까운 살갗까지(cm). 두 손을 대면 더 먼 쪽이다. */
+const gap = (id: string, mirrored = false) => Math.max(...findPoseById(id)!.handsOnBody!.map(({ hand, spot }) => {
   const used = (hand === "leftHand") !== mirrored ? "leftHand" : "rightHand";
   return handSkinDistance(vrm, used, findStudioVrmBodySpotInPose(vrm, vrm, spot, used)!);
-};
+}));
 
 describe.each([
   ["VRM 1.0", "sample.vrm"], ["VRM 0.x", "AliciaSolid.vrm"], ["입이 큰", "Jimmy.vrm"], ["머리가 큰", "Jennifer.vrm"],
@@ -87,8 +89,11 @@ describe.each([
     vrm = await loadBundledCharacter(file);
     for (const mirrored of [false, true]) {
       wear(id, { mirrored });
-      // 앞머리가 한쪽으로 솟은 제니퍼는 뒤집은 경례에서 손이 앞머리를 비켜 간다.
-      expect(gap(id, mirrored), mirrored ? "반전" : "").toBeLessThan(file === "Jennifer.vrm" && mirrored ? 9 : 5);
+      // 앞머리가 한쪽으로 솟은 제니퍼는 뒤집은 경례에서 손이 앞머리를 비켜 간다. 등에 단 로봇 팔이 가슴 앞을 지나는 Seed_san은 자기를
+      // 안는 오른손이 로봇 팔 앞에 놓인다.
+      const passesHair = file === "Jennifer.vrm" && mirrored;
+      const passesRobotArm = file === "Seed_san.vrm" && id === "xp_hug_self" && !mirrored;
+      expect(gap(id, mirrored), mirrored ? "반전" : "").toBeLessThan(passesHair ? 9 : passesRobotArm ? 11 : 5);
     }
   });
 });
@@ -128,7 +133,7 @@ describe("몸이 두꺼운 캐릭터", () => {
   it.each([["Witch.vrm", "xp_hold_heart"], ["CoolRamen.vrm", "thinking"], ["Teddy.vrm", "xp_hold_heart"]])("%s의 %s 자세에서 손이 몸속에 묻히지 않는다", async (file, id) => {
     vrm = await loadBundledCharacter(file);
     wear(id);
-    expect(hidden(findPoseById(id)!.handOnBody!.hand)).toBeLessThan(25);
+    expect(hidden(findPoseById(id)!.handsOnBody![0]!.hand)).toBeLessThan(25);
     expect(gap(id)).toBeLessThan(9);
   });
 
@@ -141,10 +146,154 @@ describe("몸이 두꺼운 캐릭터", () => {
   it("고개를 숙여 얼굴이 가슴 앞에 와도 손은 가슴에 댄다", async () => {
     vrm = await loadBundledCharacter("Jimmy.vrm");
     const bow = { rotation: [MathUtils.degToRad(55), 0, 0] as const };
-    const { bones, handOnBody } = findPoseById("xp_hold_heart")!;
+    const { bones, handsOnBody } = findPoseById("xp_hold_heart")!;
     const bowed = retargetStudioVrmPresetPose(vrm, { ...bones, neck: bow, head: bow } as PoseBoneMap);
-    show("xp_hold_heart", fitStudioVrmPresetToBody(vrm, { handOnBody }, { bones: bowed }));
+    show("xp_hold_heart", fitStudioVrmPresetToBody(vrm, { handsOnBody }, { bones: bowed }));
     expect(gap("xp_hold_heart")).toBeLessThan(4);
+  });
+});
+
+describe("자기를 안는 자세", () => {
+  const HANDS = ["rightHand", "leftHand"] as const;
+  /** 손 가운데가 반대쪽 어깨(0)에서 팔꿈치(1)까지 어디쯤 있는지. */
+  const alongArm = (hand: "leftHand" | "rightHand") => {
+    const arm = hand === "leftHand" ? "right" : "left";
+    const [shoulder, elbow, skin] = [at(`${arm}UpperArm`), at(`${arm}LowerArm`), handSkin(vrm, hand)];
+    const middle = skin.reduce((sum, point) => sum.add(point), new Vector3()).divideScalar(skin.length);
+    return middle.sub(shoulder).dot(elbow.sub(shoulder)) / elbow.lengthSq();
+  };
+  /** 다 편 팔을 1로 볼 때 어깨에서 손목까지의 거리. */
+  const stretched = (side: "left" | "right") => at(`${side}UpperArm`).distanceTo(at(`${side}Hand`))
+    / (at(`${side}UpperArm`).distanceTo(at(`${side}LowerArm`)) + at(`${side}LowerArm`).distanceTo(at(`${side}Hand`)));
+
+  /** 두 팔의 `bone`을 옮겨 어깨나 팔을 `by`배로 늘인다. 체형을 바꿀 때처럼 원본 뼈를 옮기고 정규화 뼈대를 다시 세운다. */
+  const stretch = (bone: "UpperArm" | "LowerArm" | "Hand", by: number) => {
+    const facing = vrm.scene.quaternion.clone();
+    vrm.scene.quaternion.identity();
+    vrm.humanoid.resetNormalizedPose();
+    vrm.humanoid.update();
+    for (const side of ["left", "right"] as const) vrm.humanoid.getRawBoneNode(`${side}${bone}`)!.position.multiplyScalar(by);
+    expect(rebuildStudioVrmNormalizedHumanoid(vrm)).toBe(true);
+    vrm.scene.quaternion.copy(facing);
+    vrm.scene.updateMatrixWorld(true);
+  };
+
+  // 고치기 전에는 두 손이 가슴 앞에서 겹치고, 반대쪽 팔에서는 7~25cm 떨어져 있었다.
+  it.each([
+    ["소매가 어깨에 묶인", "sample.vrm"], ["어깨가 좁은", "AliciaSolid.vrm"], ["소매가 넓은", "Darkness_Shibu.vrm"], ["VRM 1.0", "Avatar_Orion.vrm"],
+    ["손이 큰", "Jimmy.vrm"], ["우주복을 입은", "Astronaut.vrm"], ["팔이 긴", "Nightmare.vrm"],
+  ])("%s 캐릭터의 오른손은 왼팔 한가운데, 왼손은 오른쪽 팔꿈치 위를 잡는다", async (_kind, file) => {
+    vrm = await loadBundledCharacter(file);
+    for (const mirrored of [false, true]) {
+      wear("xp_hug_self", { mirrored });
+      const [upper, lower] = mirrored ? [...HANDS].reverse() : HANDS;
+      for (const hand of HANDS) expect(handToOtherArm(vrm, hand), hand).toBeLessThan(2);
+      expect(alongArm(upper!)).toBeGreaterThan(0.35);
+      expect(alongArm(upper!)).toBeLessThan(0.65);
+      expect(alongArm(lower!)).toBeGreaterThan(0.75);
+      expect(alongArm(lower!)).toBeLessThan(1.05);
+    }
+  });
+
+  it("팔이 굵어도 두 팔이 서로를 얼굴까지 밀어 올리지 않는다", async () => {
+    vrm = await loadBundledCharacter("Teddy.vrm");
+    wear("xp_hug_self");
+    const chin = findStudioVrmBodySpotInPose(vrm, vrm, "chin", "rightHand")!;
+    for (const hand of HANDS) {
+      expect(handToOtherArm(vrm, hand), hand).toBeLessThan(3);
+      expect(chin.y - at(hand).y, hand).toBeGreaterThan(0.02);
+    }
+  });
+
+  it("어깨가 넓어 반대쪽 팔이 멀어도 팔을 다 펴 어깨 높이까지 들지 않는다", async () => {
+    vrm = await loadBundledCharacter("Avatar_Orion.vrm");
+    stretch("UpperArm", 2);
+    wear("xp_hug_self");
+    for (const hand of HANDS) expect(handToOtherArm(vrm, hand), hand).toBeLessThan(2);
+    for (const side of ["left", "right"] as const) {
+      expect(stretched(side), side).toBeLessThan(0.81);
+      const [shoulder, elbow] = [at(`${side}UpperArm`), at(`${side}LowerArm`)];
+      expect((shoulder.y - elbow.y) / shoulder.distanceTo(elbow), side).toBeGreaterThan(0.5);
+    }
+  });
+
+  it("몸이 넓으면 팔을 앞으로 펴서 돌아 나와, 두 손이 반대쪽 팔에 가까워진다", async () => {
+    vrm = await loadBundledCharacter("CoolRamen.vrm");
+    show("xp_hug_self");
+    const apart = at("leftHand").distanceTo(at("rightHand"));
+    wear("xp_hug_self");
+    expect(at("leftHand").distanceTo(at("rightHand"))).toBeLessThan(apart * 0.5);
+    for (const hand of HANDS) {
+      expect(hidden(hand), hand).toBeLessThan(25);
+      expect(handToOtherArm(vrm, hand), hand).toBeLessThan(20);
+    }
+  });
+
+  it("팔이 짧아 한 번에 몸을 돌아 나오지 못하면 거듭 내민다", async () => {
+    vrm = await loadBundledCharacter("CoolRamen.vrm");
+    stretch("UpperArm", 1.4);
+    stretch("LowerArm", 0.85);
+    stretch("Hand", 0.85);
+    wear("xp_hug_self");
+    // 한 번만 내밀면 손이 그대로 묻혀 있어 받은 자세로 돌아가고, 반대쪽 팔에서 60cm 넘게 떨어진다.
+    for (const hand of HANDS) {
+      expect(hidden(hand), hand).toBeLessThan(25);
+      expect(handToOtherArm(vrm, hand), hand).toBeLessThan(25);
+    }
+  });
+
+  it("한쪽 팔을 옮긴 만큼 다른 손을 다시 옮겨, 팔이 길어도 손목이 정한 자리에 놓인다", async () => {
+    vrm = await loadBundledCharacter("AliciaSolid.vrm");
+    stretch("LowerArm", 1.8);
+    wear("xp_hug_self");
+    const { hand, spot, wrist } = findPoseById("xp_hug_self")!.handsOnBody![0]!;
+    const place = findStudioVrmBodySpotInPose(vrm, vrm, spot, hand)!.addScaledVector(new Vector3(...wrist), studioVrmHandSize(vrm, hand));
+    expect(at(hand).distanceTo(place)).toBeLessThan(0.01);
+  });
+
+  it("고개를 숙여 얼굴이 팔 앞에 와도 손은 팔을 잡는다", async () => {
+    vrm = await loadBundledCharacter("Teddy.vrm");
+    const bow = { rotation: [MathUtils.degToRad(55), 0, 0] as const };
+    const { bones, handsOnBody } = findPoseById("xp_hug_self")!;
+    show("xp_hug_self", fitStudioVrmPresetToBody(vrm, { handsOnBody }, {
+      bones: retargetStudioVrmPresetPose(vrm, { ...bones, neck: bow, head: bow } as PoseBoneMap), fingerEdits: fingers("xp_hug_self"),
+    }));
+    for (const hand of HANDS) expect(handToOtherArm(vrm, hand), hand).toBeLessThan(3);
+  });
+
+  it("한쪽 팔이라도 잠갔으면 그 팔을 옮기지도, 잡으러 가지도 않는다", async () => {
+    vrm = await loadBundledCharacter("AliciaSolid.vrm");
+    const bones = authored("xp_hug_self");
+    for (const lockedBones of [["leftLowerArm"], ["rightHand"]]) {
+      expect(fitStudioVrmPresetToBody(vrm, findPoseById("xp_hug_self")!, { bones }, { lockedBones })).toBe(bones);
+    }
+  });
+});
+
+describe("숨은 손 드러내기", () => {
+  type Out = { right: number; left: number };
+  /** 두 손을 내민 거리(m)에 따라 숨는 비율이 정해지는 몸에서 고른 자세. 받은 자세에서는 두 손이 모두 드러나 있다. */
+  const reveal = async (hides: { right: (out: Out) => boolean; left: (out: Out) => boolean }) => {
+    vrm = createStudioVrmPoseEvaluationRig(await loadBundledCharacter("sample.vrm"));
+    const received: PoseBoneMap = {};
+    const moved: PoseBoneMap = { hips: { rotation: [0, 0.5, 0] } };
+    const out: Out = { right: 0, left: 0 };
+    const hand = (side: keyof Out) => ({
+      measure: () => ({ share: vrm.humanoid.getNormalizedBoneNode("hips")!.quaternion.y !== 0 && hides[side](out) ? 1 : 0, depth: 0.1 }),
+      pushes: 4,
+      push: (by: number) => { out[side] = by; },
+    });
+    return { out, isMoved: keepStudioVrmHandsInView(vrm, { bones: received }, 1, [hand("right"), hand("left")], () => moved) === moved };
+  };
+
+  it("한 손을 내밀어 다른 손이 다시 묻히면 그 손도 더 내민다", async () => {
+    const { out, isMoved } = await reveal({ right: ({ right, left }) => right < (left > 0.15 ? 0.3 : 0.1), left: ({ left }) => left < 0.2 });
+    expect(isMoved).toBe(true);
+    expect(out).toEqual({ right: 0.4, left: 0.2 });
+  });
+
+  it("한 손이라도 끝내 드러나지 않으면 두 손 모두 받은 자세로 둔다", async () => {
+    expect((await reveal({ right: () => true, left: ({ left }) => left < 0.1 })).isMoved).toBe(false);
   });
 });
 
@@ -164,6 +313,19 @@ describe("몸의 자리", () => {
     const chin = find("chin", "rightHand");
     editHead((x) => (Math.abs(x) < 0.02 ? 0 : x));
     expect(find("chin", "rightHand").distanceTo(chin)).toBeLessThan(0.02);
+  });
+
+  it("위팔 자리는 어깨에 묶인 소매 위, 팔에 수직인 앞쪽에 있다", async () => {
+    vrm = await loadBundledCharacter("sample.vrm");
+    show("xp_hug_self");
+    for (const [spot, hand, along] of [["upperArm", "rightHand", 0.5], ["elbow", "leftHand", 0.9]] as const) {
+      const arm = hand === "leftHand" ? "right" : "left";
+      const [shoulder, elbow] = [at(`${arm}UpperArm`), at(`${arm}LowerArm`)];
+      const out = find(spot, hand).sub(shoulder.clone().lerp(elbow, along));
+      expect(out.length(), spot).toBeGreaterThan(0.02);
+      expect(out.z, spot).toBeGreaterThan(0.01);
+      expect(Math.abs(out.dot(elbow.sub(shoulder).normalize())), spot).toBeLessThan(0.001);
+    }
   });
 
   it("귀는 대는 손과 같은 쪽에서 찾는다", async () => {

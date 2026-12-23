@@ -29,7 +29,5 @@ export function currentHrefs(menu: ReturnType<typeof openLearnNeighbors>): (stri
     .map((item) => item.getAttribute("href"));
 }
 
-/** 그림 귀퉁이의 소개 단추를 연다. */
-export function openPageExtras() {
-  fireEvent.click(screen.getByRole("button", { name: "소개·소리·숫자" }));
-}
+/** 더보기 안(더보기가 없으면 그림 귀퉁이)의 소개를 연다. */
+export { openPageExtras } from "@/shared/components/scene/page-extras.test-support";

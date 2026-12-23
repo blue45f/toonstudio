@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, BookOpen, Printer } from "lucide-react";
+import { ArrowLeft, ArrowRight, BookOpen, Layers, Printer, Table2 } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 
@@ -12,12 +12,12 @@ import { EngineeringFindBar } from "./EngineeringFindBar";
 import { EngineeringFold } from "./EngineeringFold";
 import { csvItem } from "./engineering-page-menu";
 import { EngineeringKeySummary, EngineeringMetaChip } from "./EngineeringLongform";
+import { EngineeringPicker } from "./EngineeringPicker";
 import { EngineeringPageFrame, EngineeringPageIntro } from "./EngineeringStoryUi";
 import { useEngineeringLocale } from "./use-engineering-locale";
 import { ATLAS_PAGE_SIZE, useAtlasNavigation, type AtlasCategory, type AtlasStatus, type AtlasView } from "./use-atlas-navigation";
 
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
-import { cx } from "@/shared/lib/cx";
 import { formatI18nTemplate, translateBilingualValueForActiveLocale, useBilingualI18nRevision } from "@/shared/lib/i18n-bilingual-copy";
 
 const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo => translateBilingualValueForActiveLocale("EngineeringAtlasPage", ko, en);
@@ -113,22 +113,25 @@ export function EngineeringAtlasPage() {
         description={bi("필요한 기술을 찾아 서비스에서 쓰인 곳과 예제를 볼 수 있습니다.", "Find a technology, where it is used, and its examples.")}
       />
 
-      <nav aria-label={bi("도감에서 할 일", "Atlas purpose")} className="mt-6 mb-4 flex gap-4 border-b border-line print:hidden">
-        {(["cards", "maps"] as const).map((purpose) => (
-          <button key={purpose} type="button" aria-current={view === purpose ? "page" : undefined} aria-controls={purpose === "cards" ? "atlas-card-results" : "atlas-map-results"}
-            onClick={() => setView(purpose)} className={cx("min-h-11 min-w-11 border-b-2 px-2 text-sm font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent", view === purpose ? "border-accent text-fg" : "border-transparent text-fg-2")}>
-            {purpose === "cards" ? bi("기술", "Technology") : bi("비교 지도", "Maps")}
-          </button>
-        ))}
-      </nav>
-
-      <section aria-label={bi("도감 찾기", "Find in the atlas")} className="mb-6 print:hidden">
+      <section aria-label={bi("도감 찾기", "Find in the atlas")} className="mt-6 mb-6 print:hidden">
         <EngineeringFindBar
           id={searchId}
           label={bi("기술 이름 검색", "Search technology")}
           value={query}
           maxLength={80}
           onChange={(value) => update({ query: value, page: 1 }, true)}
+          leading={(
+            <EngineeringPicker
+              label={bi("도감에서 할 일", "Atlas purpose")}
+              value={view}
+              onSelect={setView}
+              movesFocus
+              options={[
+                { id: "cards", label: bi("기술", "Technology"), icon: Layers },
+                { id: "maps", label: bi("비교 지도", "Maps"), icon: Table2 },
+              ]}
+            />
+          )}
           filtered={category !== "all" || status !== "all"}
         >
           <div className="grid grid-cols-2 gap-3">

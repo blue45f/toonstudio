@@ -745,4 +745,77 @@ describe("StudioLayerNavigator selection interaction", () => {
     fireEvent.keyDown(renameInput, { key: "Delete" });
     expect(onAction).not.toHaveBeenCalledWith(expect.objectContaining({ type: "delete-items" }));
   });
+
+  describe("펜을 든 채 레이어 고르기", () => {
+    const line = createLayerGroup("g-line", "선화");
+    const paint = createLayerGroup("g-paint", "채색");
+    const fixed = { ...createLayerGroup("g-fixed", "밑그림"), locked: true };
+    const blank = createLayerGroup("g-blank", "새 칸");
+    function renderPicker(drawingToolActive: boolean) {
+      const onAction = vi.fn();
+      const onSelectionChange = vi.fn();
+      render(
+        <StudioLayerNavigator
+          items={[
+            { id: "line-1", type: "draw", label: "윤곽", zIndex: 3, groupId: line.id },
+            { id: "paint-1", type: "draw", label: "하늘", zIndex: 2, groupId: paint.id },
+            { id: "paint-2", type: "draw", label: "바다", zIndex: 1, groupId: paint.id },
+            { id: "fixed-1", type: "draw", label: "구도", zIndex: 0, groupId: fixed.id },
+          ]}
+          groups={[line, paint, fixed, blank]} selectedIds={["line-1"]} activeGroupId={line.id}
+          pageKey="pen-pick" localHiddenIds={new Set()} onToggleLocalHidden={() => {}}
+          drawingToolActive={drawingToolActive} onSelectionChange={onSelectionChange} onAction={onAction}
+        />,
+      );
+      return { onAction, onSelectionChange };
+    }
+
+    it.each(["click", "Enter", " "])("%s: 대상만 옮기고 펜을 둔 채 선택을 비운다", (how) => {
+      const { onAction, onSelectionChange } = renderPicker(true);
+      for (const [name, id] of [[/채색, 그룹/, paint.id], [/새 칸, 그룹/, blank.id]] as const) {
+        onAction.mockClear();
+        onSelectionChange.mockClear();
+        if (how === "click") fireEvent.click(row(name));
+        else fireEvent.keyDown(row(name), { key: how });
+        expect(onAction.mock.calls).toEqual([[{ type: "activate-group", groupId: id }]]);
+        expect(onSelectionChange.mock.calls).toEqual([[[], { keepTool: true }]]);
+      }
+    });
+
+    it("선택 도구를 들고 있으면 지금처럼 레이어의 그림을 모두 고른다", () => {
+      const { onAction, onSelectionChange } = renderPicker(false);
+      fireEvent.click(row(/채색, 그룹/));
+      expect(onAction).toHaveBeenCalledWith({ type: "activate-group", groupId: paint.id });
+      expect(onSelectionChange.mock.calls).toEqual([[["paint-1", "paint-2"]]]);
+      fireEvent.keyDown(row(/채색, 그룹/), { key: "Enter" });
+      expect(onAction).toHaveBeenLastCalledWith({ type: "set-group-flag", groupId: paint.id, flag: "collapsed", value: true });
+      onSelectionChange.mockClear();
+      fireEvent.click(row(/새 칸, 그룹/));
+      expect(onSelectionChange).not.toHaveBeenCalled();
+    });
+
+    it("그림 행을 누르거나 ⌘로 더하면 펜을 들고 있어도 선택으로 넘어간다", () => {
+      const { onSelectionChange } = renderPicker(true);
+      fireEvent.click(row(/하늘/));
+      expect(onSelectionChange.mock.calls).toEqual([[["paint-1"]]]);
+      onSelectionChange.mockClear();
+      fireEvent.click(row(/채색, 그룹/), { metaKey: true });
+      expect(onSelectionChange.mock.calls).toEqual([[["line-1", "paint-1", "paint-2"]]]);
+    });
+
+    it.each(["click", "Enter", " "])("%s: 잠긴 레이어를 고르면 편집기가 이유를 알리게 요청만 하고 펜은 놓지 않는다", (how) => {
+      const { onAction, onSelectionChange } = renderPicker(true);
+      if (how === "click") fireEvent.click(row(/밑그림, 그룹/));
+      else fireEvent.keyDown(row(/밑그림, 그룹/), { key: how });
+      // 잠긴 레이어를 대상으로 삼지 않는 판단과 안내는 useSettledStudioLayerOperations.test.tsx가 지킨다.
+      expect(onAction.mock.calls).toEqual([[{ type: "activate-group", groupId: expect.any(String) }]]);
+      expect(onSelectionChange.mock.calls).toEqual([[[], { keepTool: true }]]);
+    });
+
+    it("빈 레이어에는 끌기 손잡이가 없다", () => {
+      renderPicker(true);
+      expect(row(/새 칸, 그룹/).querySelector("[data-studio-layer-drag-handle]")).toBeNull();
+      expect(row(/채색, 그룹/).querySelector('[data-studio-layer-drag-handle="group"]')).not.toBeNull();
+    });
+  });
 });

@@ -21,7 +21,7 @@ import {
   proveStudioGpuBristleAdmission,
   STUDIO_GPU_BRISTLE_PROBE,
 } from "./studio-gpu-bristle-admission";
-import { STUDIO_GPU_BRISTLE_LIMITS } from "./studio-gpu-bristle-contract";
+import { STUDIO_GPU_BRISTLE_LIMITS } from "./studio-gpu-bristle-limits";
 import { createStudioGpuBristleRuntime } from "./studio-gpu-bristle-runtime";
 
 import type { StudioGpuBristleAdmissionVerdict } from "./studio-gpu-bristle-admission";

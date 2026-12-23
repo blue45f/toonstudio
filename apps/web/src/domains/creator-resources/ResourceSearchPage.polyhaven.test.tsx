@@ -155,7 +155,9 @@ describe("검색 전 카테고리 행 (S4-03)", () => {
   it("세 카테고리 모두 자료를 확인하지 못하면 타일을 위장하지 않고 빈 상태로 떨어진다", async () => {
     request.mockImplementation(unavailableFetch);
     mount();
-    expect(await screen.findByRole("group", { name: "추천 검색어" }, { timeout: 10000 })).toBeTruthy();
+    await waitFor(() => expect(document.querySelector("[data-resource-pre-search]")).toBeTruthy(), { timeout: 10000 });
+    fireEvent.focus(screen.getByRole("searchbox"));
+    expect(screen.getByRole("group", { name: "추천 검색어" })).toBeTruthy();
     expect(screen.queryByRole("region", { name: /대표 자료/u })).toBeNull();
     // 카테고리 확인을 시도했으므로 "검색할 때만 호출" 안내는 붙지 않는다
     expect(screen.queryByText(/검색할 때만 제공처에서 결과를 가져와요/u)).toBeNull();

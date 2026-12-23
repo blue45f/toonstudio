@@ -19,7 +19,7 @@ import {
   type StudioAdvancedFillBrowserResult,
 } from "../fill/advanced-fill-browser";
 import { loadFloodFillSourceImage } from "../workspace/flood-fill";
-import { hexToRgb } from "../filter/filters";
+import { hexToRgb } from "../filter/filter-primitives";
 import { applyStudioLassoFill, type StudioLassoFillPoint } from "../studio-lasso-fill";
 
 import type { AdvancedFillImageDataLike, AdvancedFillRgba } from "../fill/advanced-fill";

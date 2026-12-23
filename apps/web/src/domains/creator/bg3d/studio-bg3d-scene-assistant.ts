@@ -26,7 +26,7 @@ export const STUDIO_BG3D_ASSISTANT_STEPS: readonly {
   readonly label: string;
   readonly shortLabel: string;
 }[] = Object.freeze([
-  { id: "choose", number: 1, label: "시작점 선택", shortLabel: "선택" },
+  { id: "choose", number: 1, label: "장면 고르기", shortLabel: "선택" },
   { id: "arrange", number: 2, label: "배치·포즈", shortLabel: "배치" },
   { id: "frame", number: 3, label: "구도 잡기", shortLabel: "구도" },
   { id: "finish", number: 4, label: "작화 적용", shortLabel: "적용" },
@@ -268,4 +268,12 @@ export function resolveStudioBg3dAssistantInsertLineOverride(
   return suppressDefaultLineCrush || refineDefaultLineContour
     ? studioBg3dAssistantLineSettings(style)
     : null;
+}
+
+/** 단계마다 하나뿐인 큰 단추의 이름. */
+export function studioBg3dAssistantStepAction(step: StudioBg3dAssistantStep): string {
+  if (step === "choose") return "다음: 배치하기";
+  if (step === "arrange") return "다음: 구도 잡기";
+  if (step === "frame") return "다음: 작화 스타일";
+  return "현재 컷에 적용";
 }

@@ -30,7 +30,7 @@ import { mixSpectral38BandSrgb8 } from "@toonstudio/studio-brush-platform/spectr
 
 import { mixSrgb8PaintPigmentInto } from "./stroke-sandbox/pigment/paint-pigment-mixer";
 import { mixKm7SpectralSrgb8Into } from "../render/studio-webgpu-km7-spectral-core";
-import { dodgeBurnBrushFalloff } from "../workspace/dodge-burn";
+import { dodgeBurnBrushFalloff } from "../workspace/dodge-burn-brush";
 import {
   resolveStudioHandFeelMediaLoadV1,
   studioHandFeelTravelSpeedV1,
@@ -57,7 +57,7 @@ import {
   preloadPhysicalMediaBridgeRuntime,
 } from "./studio-watercolor-and-bristle-enhancements";
 
-import type { SmudgePixelPoint } from "../workspace/smudge";
+import type { SmudgePixelPoint } from "../workspace/smudge-path";
 import type { StudioWetMixModel } from "./studio-wet-mix-model";
 
 // 픽셀 공간(원본 자연 해상도) 좌표 — smudge/dodge-burn 과 같은 개념이라 타입을 공유한다.

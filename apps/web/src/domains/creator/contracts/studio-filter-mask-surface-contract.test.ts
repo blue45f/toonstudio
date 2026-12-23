@@ -1,16 +1,18 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  STUDIO_FILTER_MASK_SURFACE_MAX_EDGE,
-  STUDIO_FILTER_MASK_SURFACE_TILE_SIZE,
   StudioFilterMaskReferencePropsSchema,
   StudioFilterMaskSurfaceIdSchema,
-  createStudioFilterMaskSurfaceId,
-  createStudioFilterMaskSurfaceSpec,
   isStudioFilterMaskReferenceProps,
   isStudioFilterMaskSurfaceId,
-  isStudioFilterMaskSurfaceSpec,
 } from "./studio-filter-mask-surface-contract";
+import {
+  STUDIO_FILTER_MASK_SURFACE_MAX_EDGE,
+  STUDIO_FILTER_MASK_SURFACE_TILE_SIZE,
+  createStudioFilterMaskSurfaceId,
+  createStudioFilterMaskSurfaceSpec,
+  isStudioFilterMaskSurfaceSpec,
+} from "@toonstudio/contracts/studio-filter-mask-surface-spec";
 
 const UUID = "10000000-0000-4000-8000-000000000001";
 const SURFACE_ID = `filter-mask:v1:${UUID}`;

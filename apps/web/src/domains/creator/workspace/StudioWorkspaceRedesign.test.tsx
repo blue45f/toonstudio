@@ -20,7 +20,7 @@ function project() {
 }
 
 describe("studio-first visual redesign retains real actions", () => {
-  it("내 작업 머리줄은 로고·경량 ⌘K 검색·배경 음악 자리·계정을 두고 본문 입력을 보존한다", () => {
+  it("내 작업 머리줄은 로고·경량 ⌘K 검색·배경 음악 자리·계정을 두고 본문 입력을 보존한다", async () => {
     const { container } = render(<MemoryRouter><StudioWorkspaceLibraryShell><textarea aria-label="기존 원고" defaultValue="보존할 입력" /></StudioWorkspaceLibraryShell></MemoryRouter>);
     const search = screen.getByRole("button", { name: "작품·도구·메뉴 검색 ⌘ K" });
     expect(search.closest("header.workspace-topbar")).not.toBeNull();
@@ -28,6 +28,10 @@ describe("studio-first visual redesign retains real actions", () => {
     // 사이트 OST 플레이어가 음표 단추 하나로 붙는 자리(폰에서는 단추를 숨기고 '더보기' 시트가 같은 플레이어를 연다).
     const dock = container.querySelector(".workspace-topbar #workspace-audio-dock");
     expect(dock).not.toBeNull();
+    // 음표는 소리가 날 때만 보인다. 평소에는 머리의 ⋯에서 배경 음악을 연다.
+    expect(dock?.getAttribute("data-idle")).toBe("hidden");
+    fireEvent.keyDown(await screen.findByRole("button", { name: "작업 화면 도구", expanded: false }), { key: "Enter" });
+    fireEvent.keyDown(screen.getByRole("menuitem", { name: "배경 음악" }), { key: "Escape" });
     expect(dock?.className).toContain("max-md:[&>aside>button]:hidden");
     expect(screen.getByRole("textbox", { name: "기존 원고" })).toHaveProperty("value", "보존할 입력");
   });

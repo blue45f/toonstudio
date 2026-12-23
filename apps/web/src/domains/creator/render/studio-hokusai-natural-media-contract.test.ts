@@ -7,9 +7,9 @@ import {
 import {
   STUDIO_HOKUSAI_NATURAL_MEDIA_CONTRACT_VERSION,
   STUDIO_HOKUSAI_NATURAL_MEDIA_LIMITS,
-  planStudioHokusaiNaturalMediaRender,
   studioHokusaiSourceRevision,
 } from "./studio-hokusai-natural-media-contract";
+import { planStudioHokusaiNaturalMediaRender } from "./studio-hokusai-natural-media-plan";
 
 import type { DrawEl } from "../studio-element-model";
 

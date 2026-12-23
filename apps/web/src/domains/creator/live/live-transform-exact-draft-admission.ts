@@ -16,10 +16,10 @@
 import { studioDrawObjectTransformScale } from "../brush/studio-draw-object-transform";
 
 import type { StudioDrawObjectTransformBounds } from "../brush/studio-draw-object-transform";
+import { STUDIO_LIVE_TRANSFORM_EXACT_MAX_BACKING_PIXELS, STUDIO_LIVE_TRANSFORM_EXACT_MAX_CAUSAL_DAB_AREA } from "./live-transform-exact-draft-limits";
 
 export const STUDIO_LIVE_TRANSFORM_EXACT_MAX_CAUSAL_DABS = 2_048;
 export const STUDIO_LIVE_TRANSFORM_EXACT_MAX_CAUSAL_SAMPLES = 2_048;
-export const STUDIO_LIVE_TRANSFORM_EXACT_MAX_CAUSAL_DAB_AREA = 4_000_000;
 export const STUDIO_LIVE_TRANSFORM_EXACT_MAX_STROKE_WIDTH = 512;
 /** Shared UI-thread path-operation ceiling; one causal dab is the established work primitive. */
 export const STUDIO_LIVE_TRANSFORM_EXACT_MAX_RENDERER_PATH_COMMANDS =
@@ -27,9 +27,6 @@ export const STUDIO_LIVE_TRANSFORM_EXACT_MAX_RENDERER_PATH_COMMANDS =
 /** A quadratic path command serializes at most four numeric coordinate fields. */
 export const STUDIO_LIVE_TRANSFORM_EXACT_MAX_RENDERER_SCALAR_WORK =
   STUDIO_LIVE_TRANSFORM_EXACT_MAX_RENDERER_PATH_COMMANDS * 4 + 2;
-/** Reuse the established 4M backing-pixel paint ceiling rather than introducing a new tuning cap. */
-export const STUDIO_LIVE_TRANSFORM_EXACT_MAX_BACKING_PIXELS =
-  STUDIO_LIVE_TRANSFORM_EXACT_MAX_CAUSAL_DAB_AREA;
 export const STUDIO_LIVE_TRANSFORM_EXACT_MAX_CALLIGRAPHY_SAMPLES = 256;
 export const STUDIO_LIVE_TRANSFORM_EXACT_MAX_PERFECT_SAMPLES = 2_048;
 /**

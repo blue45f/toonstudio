@@ -38,6 +38,7 @@ import {
   VirtualOfficeBenchmarkPage,
 } from "@/domains/showcase/public/domain-tools-benchmarks";
 import { useI18n } from "@/shared/lib/i18n";
+import { openPageExtras } from "@/shared/components/scene/page-extras.test-support";
 
 vi.mock("@/shared/seo/use-document-title", () => ({
   useDocumentTitle: vi.fn(),
@@ -47,8 +48,8 @@ vi.mock("@/shared/seo/use-document-title", () => ({
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../../../..");
 const HANGUL = /[\uAC00-\uD7A3\u3131-\u318E]/u;
 
-/** 메뉴를 열어 이름이 같은 켜고 끄는 항목을 누른다. */
-function choose(trigger: string, item: string): void {
+/** 메뉴(따로 적지 않으면 비교 도구)를 열어 이름이 같은 켜고 끄는 항목을 누른다. */
+function choose(item: string, trigger = "비교 도구"): void {
   fireEvent.keyDown(screen.getByRole("button", { name: (spoken) => spoken.endsWith(trigger) }), { key: "Enter" });
   fireEvent.click(screen.getByRole("menuitemcheckbox", { name: item }));
 }
@@ -320,7 +321,7 @@ describe("10-domain peer-to-peer benchmark data integrity & craft hygiene", () =
 describe("10 dedicated peer-to-peer benchmark pages rendering, radar chart & accessibility", () => {
   it.each(PAGE_CASES)(
     "$name page renders default real-competitor preset, radar + bar SVGs, honesty banner and 6 engine metrics",
-    ({ path: routePath, dataset, Page, pageTestId, defaultPeers, altPresetId, altPeers, optionalPeerId }) => {
+    async ({ path: routePath, dataset, Page, pageTestId, defaultPeers, altPresetId, altPeers, optionalPeerId }) => {
       render(
         <MemoryRouter initialEntries={[routePath]}>
           <Page />
@@ -339,7 +340,7 @@ describe("10 dedicated peer-to-peer benchmark pages rendering, radar chart & acc
 
       // 레이더가 먼저 보이고, 모양을 바꾸면 막대도 함께 나온다
       expect(screen.getByTestId(`${prefix}-peer-radar-svg`)).toBeTruthy();
-      choose("그래프 모양: 레이더", "둘 다");
+      choose("그래프 둘 다");
       for (const svgId of [`${prefix}-peer-svg`, `${prefix}-peer-radar-svg`]) {
         const svg = screen.getByTestId(svgId);
         expect(svg.getAttribute("viewBox")).toBeTruthy();
@@ -352,7 +353,7 @@ describe("10 dedicated peer-to-peer benchmark pages rendering, radar chart & acc
       }
 
       // Honesty banner & Current vs Target self-position boundary
-      fireEvent.click(screen.getByRole("button", { name: "소개·소리·숫자" }));
+      await openPageExtras();
       expect(screen.getByTestId(`${prefix}-honesty-banner`).textContent).toContain("0~5");
       expect(screen.getByTestId(`${prefix}-self-position-section`).textContent).toContain("현재 구현 (Current)");
       expect(screen.getByTestId(`${prefix}-self-position-section`).textContent).toContain("향후 목표 (Target)");
@@ -368,7 +369,7 @@ describe("10 dedicated peer-to-peer benchmark pages rendering, radar chart & acc
 
       // Switch preset
       const altPreset = dataset.presets.find((preset) => preset.id === altPresetId);
-      choose("추천", altPreset?.label.ko ?? "");
+      choose(altPreset?.label.ko ?? "");
       for (const peerId of altPeers) {
         expect(screen.getByTestId(`${prefix}-slot-${peerId}`)).toBeTruthy();
       }
@@ -409,21 +410,21 @@ describe("10 dedicated peer-to-peer benchmark pages rendering, radar chart & acc
     expect(screen.getByTestId(`${prefix}-radar-readout`).textContent).toContain("Plottr 5/5");
 
     // 키보드로는 메뉴에서 같은 항목을 끈다
-    choose("항목별 점수", STORY_BENCHMARK_DATASET.axes[0]?.label.ko ?? "");
+    choose(`${STORY_BENCHMARK_DATASET.axes[0]?.label.ko} 점수`);
     expect(screen.getByTestId(`${prefix}-radar-readout`).textContent).toBe("");
 
     fireEvent.click(plottr);
     expect(screen.getByTestId(`${prefix}-radar-polygon-plottr`).getAttribute("data-spotlight")).toBe("false");
 
-    choose("그래프 모양: 레이더", "막대");
+    choose("막대 그래프");
     expect(screen.getByTestId(`${prefix}-peer-svg`)).toBeTruthy();
     expect(screen.queryByTestId(`${prefix}-peer-radar-svg`)).toBeNull();
 
-    choose("그래프 모양: 막대", "둘 다");
+    choose("그래프 둘 다");
     expect(screen.getByTestId(`${prefix}-peer-radar-svg`)).toBeTruthy();
     expect(screen.getByTestId(`${prefix}-peer-svg`)).toBeTruthy();
 
-    choose("그래프 모양: 둘 다", "레이더");
+    choose("레이더 그래프");
     expect(screen.getByTestId(`${prefix}-peer-radar-svg`)).toBeTruthy();
     expect(screen.queryByTestId(`${prefix}-peer-svg`)).toBeNull();
   });
@@ -442,11 +443,11 @@ describe("10 dedicated peer-to-peer benchmark pages rendering, radar chart & acc
       </MemoryRouter>,
     );
 
-    choose("확인 수준", "실측 (Measured)");
+    choose("실측 (Measured)", "확인 수준");
     expect(screen.getByTestId("engine-metric-card-gpu-vram-ktx2-budget")).toBeTruthy();
     expect(screen.queryByTestId("engine-metric-card-layer-tile-cache")).toBeNull();
 
-    choose("확인 수준", "전체");
+    choose("전체", "확인 수준");
     expect(screen.getByTestId("engine-metric-count").textContent).toBe("6개");
 
     const search = screen.getByTestId("ai-peer-search-input");

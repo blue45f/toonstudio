@@ -13,10 +13,10 @@ import {
   type StudioFxLuminousBrushId,
   type StudioFxLuminousRibbonPassPlan,
 } from "./studio-fx-brush-luminous-geometry";
-import {
-  type StudioFxPressurePathPlan,
-  type StudioFxPressurePathSegment,
-  type StudioIncrementalFxPressurePathBuilder,
+import type {
+  StudioFxPressurePathPlan,
+  StudioFxPressurePathSegment,
+  StudioIncrementalFxPressurePathBuilder,
 } from "./studio-fx-brush-pressure-path";
 import { clamp } from "./studio-fx-brush-sampling";
 

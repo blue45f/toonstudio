@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { studioKonvaRuntime } from "../render/studio-konva-runtime";
-import { STUDIO_LIVE_TRANSFORM_EXACT_MAX_BACKING_PIXELS } from "./live-transform-exact-draft-admission";
+import { STUDIO_LIVE_TRANSFORM_EXACT_MAX_BACKING_PIXELS } from "./live-transform-exact-draft-limits";
 import {
   attachStudioLiveTransformSurface,
   STUDIO_LIVE_TRANSFORM_SURFACE_ATTRIBUTE,

@@ -4,7 +4,7 @@ import {
   createStudioConcentricGuideRadii,
   createStudioParallelGuideSegments,
   createStudioRadialGuideSegments,
-} from "./advanced-ruler-guide-snap";
+} from "./advanced-ruler-guide-lines";
 import { curveArcThroughPoint, sampleThreePointArc } from "../ruler/studio-curve-arc-snap";
 import { sampleStudioCurveParallelOffset } from "./curve-ruler";
 import {

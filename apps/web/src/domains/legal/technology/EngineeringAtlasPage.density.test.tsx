@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { BrowserRouter, MemoryRouter, useLocation, useNavigate } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { choosePicker, openPicker } from "./engineering-picker-test-helpers";
 import { EngineeringAtlasPage } from "./EngineeringAtlasPage";
 import { openDocumentSwitch, openFilters } from "./engineering-page-test-helpers";
 
@@ -43,7 +44,14 @@ function renderPage(url = "/about/technology/atlas") {
 const count = (container: HTMLElement) => container.querySelector("[data-atlas-result-count]")?.textContent ?? "";
 const search = () => screen.getByRole<HTMLInputElement>("searchbox");
 const next = () => screen.getByRole<HTMLButtonElement>("button", { name: /^(다음|Next)$/u });
-const maps = () => screen.getByRole("button", { name: /^(비교 지도|Maps)$/u });
+const PURPOSE = /도감에서 할 일|Atlas purpose/u;
+const openMaps = async () => {
+  choosePicker(PURPOSE, /^(비교 지도|Maps)$/u);
+  await waitFor(() => expect(purposeShown()).toBe("비교 지도"));
+  // 고른 뒤 초점은 단추가 아니라 결과 제목에 있다.
+  await waitFor(() => expect(document.activeElement?.id).toBe("atlas-maps-title"));
+};
+const purposeShown = () => within(screen.getByRole("group", { name: PURPOSE })).getByRole("button").textContent;
 const mapChoice = () => screen.getByRole("button", { name: /무료로 세운 서비스.*지도 열기|Services built on free tiers.*Open map/u });
 const currentUrl = () => JSON.parse(screen.getByTestId("atlas-url").textContent ?? "{}");
 
@@ -51,7 +59,7 @@ describe("기술 도감의 목적 분리와 결과 페이지", () => {
   it("검색·거르기·목적 탭·첫 결과는 접기 밖에 있고 문서 바꾸기를 열고 닫아도 URL을 바꾸지 않는다", () => {
     const { container } = renderPage("/about/technology/atlas?unrelated=keep&q=OPFS");
     openFilters();
-    const purpose = screen.getByRole("navigation", { name: /도감에서 할 일|Atlas purpose/u });
+    const purpose = screen.getByRole("group", { name: PURPOSE });
     const selects = screen.getAllByRole("combobox");
     expect(selects).toHaveLength(2);
     for (const control of [search(), ...selects, ...within(purpose).getAllByRole("button")]) {
@@ -99,11 +107,11 @@ describe("기술 도감의 목적 분리와 결과 페이지", () => {
     expect(search().value).toBe("");
   });
 
-  it("지도는 별도 목적에서 선택한 한 장만 구성하고 목록 복귀 시 열기 버튼으로 초점을 돌린다", () => {
+  it("지도는 별도 목적에서 선택한 한 장만 구성하고 목록 복귀 시 열기 버튼으로 초점을 돌린다", async () => {
     const { container } = renderPage();
     expect(container.querySelector("#map-free-tier")).toBeNull();
-    fireEvent.click(maps());
-    expect(maps().getAttribute("aria-current")).toBe("page");
+    await openMaps();
+    expect(purposeShown()).toBe("비교 지도");
     expect(container.querySelector("#map-free-tier")).toBeNull();
     vi.mocked(HTMLElement.prototype.scrollIntoView).mockClear();
     fireEvent.click(mapChoice());
@@ -150,10 +158,10 @@ describe("기술 도감의 목적 분리와 결과 페이지", () => {
     expect(currentUrl().state).toEqual({ keep: "caller-context" });
   });
 
-  it("Back과 forward는 검색·분야·상태·페이지·목적을 URL에서 복원한다", () => {
+  it("Back과 forward는 검색·분야·상태·페이지·목적을 URL에서 복원한다", async () => {
     const { container } = renderPage("/about/technology/atlas?unrelated=keep&q=OPFS&category=local-first&status=live");
     fireEvent.click(next());
-    fireEvent.click(maps());
+    await openMaps();
     fireEvent.click(screen.getByRole("button", { name: "이전 기록" }));
     expect(container.querySelector("#atlas-card-results")?.hasAttribute("hidden")).toBe(false);
     expect(count(container)).toContain("13–24");
@@ -266,19 +274,21 @@ describe("기술 도감의 목적 분리와 결과 페이지", () => {
     Object.defineProperty(HTMLElement.prototype, "scrollIntoView", { configurable: true, value: vi.fn() });
     window.history.replaceState({ usr: { caller: "purpose" }, key: "purpose", idx: 0 }, "", "/about/technology/atlas?unrelated=keep");
     render(<BrowserRouter><HistoryControls /><EngineeringAtlasPage /></BrowserRouter>);
+    const field = search();
+    openPicker(PURPOSE);
     act(() => {
-      fireEvent.click(maps());
-      fireEvent.change(search(), { target: { value: "OPFS" } });
+      fireEvent.click(screen.getByRole("menuitemcheckbox", { name: /^(비교 지도|Maps)$/u }));
+      fireEvent.change(field, { target: { value: "OPFS" } });
     });
-    expect(maps().getAttribute("aria-current")).toBe("page");
+    await waitFor(() => expect(purposeShown()).toBe("비교 지도"));
     expect(search().value).toBe("OPFS");
     expect(new URLSearchParams(currentUrl().search).get("atlas-view")).toBe("maps");
     expect(new URLSearchParams(currentUrl().search).get("q")).toBe("OPFS");
     expect(currentUrl().state).toEqual({ caller: "purpose" });
     fireEvent.click(screen.getByRole("button", { name: "이전 기록" }));
-    await waitFor(() => expect(maps().getAttribute("aria-current")).toBeNull());
+    await waitFor(() => expect(purposeShown()).toBe("기술"));
     fireEvent.change(search(), { target: { value: "quota ledger" } });
-    expect(maps().getAttribute("aria-current")).toBeNull();
+    expect(purposeShown()).toBe("기술");
     expect(new URLSearchParams(currentUrl().search).get("q")).toBe("quota ledger");
     expect(new URLSearchParams(currentUrl().search).get("atlas-view")).toBeNull();
   });

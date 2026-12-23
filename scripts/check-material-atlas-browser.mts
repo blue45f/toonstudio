@@ -6,6 +6,8 @@ import path from "node:path";
 
 import { chromium, expect } from "@playwright/test";
 
+import { openFoldsAround } from "../e2e/fixtures/open-folds";
+
 import { hasExportedHttpsUrlUnderPath } from "./lib/exported-url-provenance";
 
 // Tests the actual production bundle with production global security headers.
@@ -57,11 +59,14 @@ try {
       if ((request.postData() ?? "").includes("MATERIAL-PRIVATE-NOTE")) noteTransmissions.push(request.url());
     });
     await page.goto(`${origin}/insights/resources`, { waitUntil: "domcontentloaded" });
-    await page.getByRole("link", { name: "무료 배경·소품 소재 도감 열기" }).click();
-    await expect(page.getByRole("heading", { name: "무료 배경·소품 소재 도감", exact: true })).toBeVisible();
+    const atlasLink = page.getByRole("link", { name: "무료 배경·소품 소재 도감 열기", includeHidden: true });
+    await openFoldsAround(atlasLink);
+    await atlasLink.click();
+    await expect(page.getByRole("heading", { name: "무료 소재", exact: true })).toBeVisible();
     await expect(page.locator('[aria-label="소재 검색 결과"] img')).toHaveCount(0);
     assert.equal(providerRequests.length, 0, "No provider request before preview opt-in");
     await page.getByLabel("검색어", { exact: true }).fill("벽돌");
+    await page.getByLabel("검색어", { exact: true }).press("Enter");
     await expect(page.getByRole("button", { name: /소재 담기/ }).first()).toBeVisible();
     await page.getByRole("button", { name: /소재 담기/ }).first().click();
     await page.getByRole("button", { name: /소재 담기/ }).nth(1).click();
@@ -93,15 +98,21 @@ try {
     await expect(page.locator("#material-board [role=alert]")).toBeVisible();
     await expect(page.locator("#material-note")).toHaveValue(board.note);
     await expect(page.getByRole("button", { name: /목록에서 해제/ })).toHaveCount(2);
-    await page.getByRole("button", { name: /골목 배경의 세 가지 질감/ }).click();
+    const studyGuide = page.getByRole("button", { name: /골목 배경의 세 가지 질감/, includeHidden: true });
+    await openFoldsAround(studyGuide);
+    await studyGuide.click();
     await expect(page.getByRole("button", { name: "가이드 필터 해제" })).toBeVisible();
-    await page.getByRole("button", { name: "검색 조건 초기화", exact: true }).click();
+    const resetFilters = page.getByRole("button", { name: "검색 조건 초기화", exact: true, includeHidden: true }).first();
+    await openFoldsAround(resetFilters);
+    await resetFilters.click();
     await page.getByLabel("검색어", { exact: true }).fill("constructor");
+    await page.getByLabel("검색어", { exact: true }).press("Enter");
     await expect(page.getByRole("heading", { name: "조건에 맞는 소재가 없어요" })).toBeVisible();
-    await page.getByRole("button", { name: "검색 조건 초기화", exact: true }).click();
+    await openFoldsAround(resetFilters);
+    await resetFilters.click();
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     assert(overflow <= 1, `Horizontal overflow at ${width}: ${overflow}`);
-    await page.getByRole("heading", { name: "무료 배경·소품 소재 도감", exact: true }).scrollIntoViewIfNeeded();
+    await page.getByRole("heading", { name: "무료 소재", exact: true }).scrollIntoViewIfNeeded();
     await page.screenshot({ path: path.join(artifacts, `atlas-${width}.png`) });
     assert.equal(providerRequests.length, 0, "Search, notes, selection and export must not fetch providers");
     assert.equal(noteTransmissions.length, 0, "Notes must not be posted");

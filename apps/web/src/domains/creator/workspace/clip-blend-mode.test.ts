@@ -4,7 +4,8 @@ import { isStudioBlendPlaneMode } from "../canvas/studio-blend-planes";
 import { STUDIO_LAYER_BLEND_MODE_OPTIONS } from "../studio-blend-preview";
 import { blendExtendedRgb, isStudioExtendedLayerBlendModeId } from "../studio-extended-blend";
 import { bakeClipAlpha, clipBlendMode } from "./clip-blend-mode";
-import { blendStudioStandardRgb, isStudioStandardBlendMode } from "./standard-blend";
+import { blendStudioStandardRgb } from "./standard-blend";
+import { isStudioStandardBlendMode } from "./standard-blend-modes";
 
 /** 판독기가 주는 합성 모드. 일반과 통과는 뺀다. */
 const CSP_MODES = Array.from({ length: 64 }, (_value, raw) => clipCompositeModeId(raw)).filter((mode) => mode !== null && mode !== "normal" && mode !== "pass-through");

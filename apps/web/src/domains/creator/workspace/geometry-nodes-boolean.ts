@@ -47,7 +47,7 @@ import type {
   StudioGeometryMesh,
   StudioGeometryResult,
 } from "./geometry-nodes-mesh";
-import type { StudioPathPolygon, StudioPathRing } from "../studio-path-boolean";
+import type { StudioPathPolygon, StudioPathRing } from "../vector/studio-polygon-union";
 
 // ---------------------------------------------------------------------------
 // 카탈로그 · 백엔드 심

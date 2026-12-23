@@ -4,6 +4,7 @@ import {
   STUDIO_LAYER_NAVIGATOR_COARSE_TARGET as coarseTarget,
   STUDIO_LAYER_NAVIGATOR_FOCUS_RING as focusRing,
 } from "./studio-layer-navigator-row-ui";
+import { studioLayerSyntheticDragEvent } from "./useStudioLayerRowReorderMotion";
 import { studioCompositeFolderLabel, studioGroupCompositeFolder } from "./studio-composite-folders";
 import { isStudioPlainEraseFolder } from "./studio-layer-erase-scope";
 
@@ -44,6 +45,7 @@ export interface StudioLayerNavigatorTreeProps {
   ) => void;
   onGroupDragLeave?: (event: ReactDragEvent<HTMLElement>, key: string) => void;
   onGroupDrop?: (event: ReactDragEvent<HTMLElement>) => void;
+  onItemDragOver?: (event: ReactDragEvent<HTMLElement>, itemId: string, key: string) => void;
   getGroupItemIds: (groupId: string) => readonly string[];
   rowRefs: React.MutableRefObject<Map<string, HTMLElement>>;
   renameTarget: { kind: "item" | "group"; id: string; value: string } | null;
@@ -56,6 +58,8 @@ export interface StudioLayerNavigatorTreeProps {
   handleTreeItemKeyDown: (event: ReactKeyboardEvent<HTMLElement>, target: FocusTarget) => void;
   selectGroupItems: (itemIds: readonly string[]) => void;
   replaceWithGroupItems: (itemIds: readonly string[]) => void;
+  drawingToolActive: boolean;
+  pickDrawingLayer: (group: LayerGroup) => void;
   beginRename: (kind: "item" | "group", id: string, value: string) => void;
   renderRenameInput: (target: { kind: "item" | "group"; id: string; value: string }, focusKey: string) => ReactNode;
   setGroupCollapsed: (groupId: string, collapsed: boolean) => void;
@@ -86,6 +90,7 @@ export function StudioLayerNavigatorTree({
   onGroupDragOver,
   onGroupDragLeave,
   onGroupDrop,
+  onItemDragOver,
   getGroupItemIds,
   rowRefs,
   renameTarget,
@@ -98,6 +103,8 @@ export function StudioLayerNavigatorTree({
   handleTreeItemKeyDown,
   selectGroupItems,
   replaceWithGroupItems,
+  drawingToolActive,
+  pickDrawingLayer,
   beginRename,
   renderRenameInput,
   setGroupCollapsed,
@@ -147,7 +154,48 @@ export function StudioLayerNavigatorTree({
       role="tree"
       aria-label="레이어 트리"
       aria-multiselectable="true"
-      className="flex flex-col gap-0.5"
+      className="flex shrink-0 grow flex-col gap-0.5 pb-5"
+      onDragOver={(event) => {
+        // 목록 끝 아래 빈 곳은 맨 아래 줄 바로 뒤로 친다.
+        const end = event.currentTarget.lastElementChild;
+        const last = nodes.at(-1);
+        if (!end || !last || event.target !== event.currentTarget) return;
+        if (event.clientY < end.getBoundingClientRect().bottom) return;
+        const dropAfter = (
+          key: string,
+          over: (past: ReactDragEvent<HTMLElement>) => void,
+        ): boolean => {
+          const row = rowRefs.current.get(key);
+          if (!row) return false;
+          const past = studioLayerSyntheticDragEvent(row, row.getBoundingClientRect().bottom);
+          over(past);
+          return past.defaultPrevented;
+        };
+        const lastEntry = last.kind === "item" ? last.entry : last.entries.at(-1);
+        const accepted =
+          (last.kind === "group" &&
+            dropAfter(last.key, (past) =>
+              onGroupDragOver?.(past, last.group, last.key, last.entries.map((entry) => entry.item.id)))) ||
+          // 맨 아래 레이어의 자기 그림이면 그 레이어 안에서 맨 끝으로 간다.
+          (lastEntry !== undefined &&
+            dropAfter(
+              last.kind === "item" ? last.key : `${last.key}:item:${lastEntry.item.id}`,
+              (past) => onItemDragOver?.(
+                past,
+                lastEntry.item.id,
+                last.kind === "item" ? last.key : `${last.key}:item:${lastEntry.item.id}`,
+              ),
+            ));
+        if (!accepted) return;
+        event.preventDefault();
+        event.dataTransfer.dropEffect = "move";
+      }}
+      onDragLeave={(event) => {
+        if (event.target === event.currentTarget && dropIntent) onGroupDragLeave?.(event, dropIntent.targetKey);
+      }}
+      onDrop={(event) => {
+        if (event.target === event.currentTarget) onGroupDrop?.(event);
+      }}
       onKeyDown={(event) => {
         if (
           (event.metaKey || event.ctrlKey) &&
@@ -212,14 +260,15 @@ export function StudioLayerNavigatorTree({
             key={key}
             role="none"
             className={cn(
-              "rounded-lg border bg-card/25 transition-[border-color,background-color] duration-150 motion-reduce:transition-none",
-              isActiveDrawingTarget
-                ? "border-accent bg-accent-soft/25"
-                : allChildrenSelected
-                  ? "border-accent/55 bg-accent-soft/20"
-                  : partiallySelected
-                    ? "border-cool/45 bg-cool/5"
-                    : "border-line/65"
+              "relative rounded-lg border bg-card/25 transition-[border-color,background-color] duration-150 motion-reduce:transition-none",
+              allChildrenSelected
+                ? "border-accent/55 bg-accent-soft/20"
+                : partiallySelected
+                  ? "border-cool/45 bg-cool/5"
+                  : "border-line/65",
+              // 그리기 대상은 왼쪽 강조선과 펜으로만 알린다. 바탕색은 «골라진 행»이 쓴다.
+              isActiveDrawingTarget &&
+                "before:pointer-events-none before:absolute before:inset-y-0 before:-left-px before:z-10 before:w-1 before:rounded-l-lg before:bg-accent"
             )}
             data-studio-layer-group-active-target={isActiveDrawingTarget ? "true" : undefined}
             data-studio-layer-group-selection={
@@ -244,13 +293,17 @@ export function StudioLayerNavigatorTree({
               onKeyDown={(event) => handleTreeItemKeyDown(event, target)}
               onClick={(event) => {
                 if (isLayerRowControl(event.target)) return;
+                const additive =
+                  event.shiftKey || event.metaKey || event.ctrlKey || mobileMultiSelect;
+                if (drawingToolActive && !additive) {
+                  pickDrawingLayer(node.group);
+                  return;
+                }
                 if (!mutationDisabled && !node.group.locked) {
                   onAction({ type: "activate-group", groupId: node.group.id });
                 }
                 if (node.empty) return;
                 const itemIds = getGroupItemIds(node.group.id);
-                const additive =
-                  event.shiftKey || event.metaKey || event.ctrlKey || mobileMultiSelect;
                 if (additive) selectGroupItems(itemIds);
                 else replaceWithGroupItems(itemIds);
               }}
@@ -263,7 +316,7 @@ export function StudioLayerNavigatorTree({
               onDrop={(event) => onGroupDrop?.(event)}
               data-studio-layer-group-drop={groupDropPosition ?? undefined}
               className={cn(
-                // 좁은 패널(데스크톱 271px)에서는 개수·선택 수 칩을 접고 '그리기 대상'은 아이콘으로 줄여 '⋯'이 행 밖으로 밀리지 않게 한다.
+                // 좁은 패널(데스크톱 271px)에서는 개수·선택 수 칩을 접어 '⋯'이 행 밖으로 밀리지 않게 한다.
                 "@container/grouprow relative flex min-h-9 items-center gap-1 rounded-lg px-1 py-0.5 @max-[23rem]/grouprow:gap-0 [contain-intrinsic-size:44px] [content-visibility:auto] max-lg:min-h-11 pointer-coarse:min-h-11",
                 allChildrenSelected
                   ? "bg-accent-soft/25 hover:bg-accent-soft/40"
@@ -274,16 +327,6 @@ export function StudioLayerNavigatorTree({
                 focusRing
               )}
             >
-              {groupDropPosition === "front" || groupDropPosition === "back" ? (
-                <span
-                  aria-hidden
-                  data-studio-layer-drop-indicator={groupDropPosition}
-                  className={cn(
-                    "pointer-events-none absolute inset-x-1 z-20 h-0.5 rounded-full bg-accent shadow-[0_0_0_1px_oklch(0.2_0.02_60),0_0_8px_oklch(0.72_0.18_42/0.75)]",
-                    groupDropPosition === "front" ? "-top-0.5" : "-bottom-0.5"
-                  )}
-                />
-              ) : null}
               {node.empty ? (
                 <span className="grid size-7 shrink-0 place-items-center text-fg-3" aria-hidden>
                   <ChevronRight size={14} />
@@ -311,6 +354,10 @@ export function StudioLayerNavigatorTree({
                   {node.expanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
                 </button>
               )}
+              {node.empty ? (
+                // 빈 레이어는 끌 그림이 없다. 줄만 맞춘다.
+                <span aria-hidden className="hidden size-6 shrink-0 [@media(pointer:fine)]:block" />
+              ) : (
               <button
                 type="button"
                 tabIndex={-1}
@@ -333,6 +380,7 @@ export function StudioLayerNavigatorTree({
               >
                 <GripVertical size={13} aria-hidden />
               </button>
+              )}
               <span
                 aria-hidden
                 className={cn(
@@ -353,7 +401,19 @@ export function StudioLayerNavigatorTree({
                 ) : null}
               </span>
               {node.group.locked ? <Lock size={12} aria-hidden data-studio-layer-group-locked-mark="true" className="hidden shrink-0 text-accent @max-[20.25rem]/grouprow:block" /> : null}
-              <Folder size={14} className={cn("shrink-0 text-accent", isActiveDrawingTarget && "@max-[20.25rem]/grouprow:hidden", (allChildrenSelected || partiallySelected) && "@max-[23rem]/grouprow:hidden")} aria-hidden />
+              {isActiveDrawingTarget ? (
+                // 폴더 자리를 펜이 대신해 이름 폭을 줄이지 않고, 좁은 행에서도 접히지 않는다.
+                <span
+                  data-studio-layer-drawing-target-badge="true"
+                  title="그리기 대상"
+                  className="grid size-5 shrink-0 place-items-center rounded-md bg-accent text-on-accent"
+                >
+                  <PenLine size={13} aria-hidden />
+                  <span className="sr-only">그리기 대상</span>
+                </span>
+              ) : (
+                <Folder size={14} className={cn("shrink-0 text-accent", (allChildrenSelected || partiallySelected) && "@max-[23rem]/grouprow:hidden")} aria-hidden />
+              )}
               {editing && renameTarget ? (
                 renderRenameInput(renameTarget, key)
               ) : (
@@ -384,17 +444,6 @@ export function StudioLayerNavigatorTree({
                       className="shrink-0 rounded border border-line/70 px-1 py-0.5 text-xs font-normal tabular-nums text-fg-3 [word-break:keep-all] @max-[22rem]/grouprow:hidden"
                     >
                       {compositeLabel}
-                    </span>
-                  ) : null}
-                  {isActiveDrawingTarget ? (
-                    <span
-                      data-studio-layer-drawing-target-badge="true"
-                      title="그리기 대상"
-                      // 좁은 행에서는 글자 대신 펜 아이콘으로 남겨, 그리기 대상이 테두리 색만으로 구분되지 않게 한다.
-                      className="inline-flex shrink-0 items-center rounded-md bg-accent px-1.5 py-0.5 text-xs font-bold text-on-accent [word-break:keep-all] @max-[22rem]/grouprow:px-1"
-                    >
-                      <PenLine size={12} aria-hidden className="hidden @max-[22rem]/grouprow:block" />
-                      <span className="@max-[22rem]/grouprow:hidden">그리기 대상</span>
                     </span>
                   ) : null}
                 </>
@@ -485,6 +534,17 @@ export function StudioLayerNavigatorTree({
                 <MoreHorizontal size={15} />
               </button>
             </div>
+            {/* «뒤로»는 펼친 그룹의 식구까지 지난 자리다. 머리 줄이 아니라 묶음 전체의 끝에 긋는다. */}
+            {groupDropPosition === "front" || groupDropPosition === "back" ? (
+              <span
+                aria-hidden
+                data-studio-layer-drop-indicator={groupDropPosition}
+                className={cn(
+                  "pointer-events-none absolute inset-x-1 z-20 h-0.5 rounded-full bg-accent shadow-[0_0_0_1px_oklch(0.2_0.02_60),0_0_8px_oklch(0.72_0.18_42/0.75)]",
+                  groupDropPosition === "front" ? "-top-0.5" : "-bottom-0.5"
+                )}
+              />
+            ) : null}
             {node.expanded && node.entries.length > 0 ? (
               <ul
                 role="group"

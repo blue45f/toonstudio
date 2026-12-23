@@ -4,12 +4,12 @@ import {
   computeStudioInsertBatchPlacements,
   selectStudioInsertBatchFiles,
   STUDIO_INSERT_BATCH_MAX_IMAGE_BYTES,
-  STUDIO_INSERT_BATCH_MAX_ITEMS,
   STUDIO_INSERT_BATCH_MAX_OPEN_RASTER_BYTES,
   type StudioInsertBatchFileLike,
   type StudioInsertBatchLayout,
   type StudioInsertBatchPlacement,
 } from "../workspace/insert-batch-model";
+import { STUDIO_INSERT_BATCH_MAX_ITEMS } from "../workspace/insert-batch-limits";
 
 function file(
   name: string,

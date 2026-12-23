@@ -58,6 +58,8 @@ export function markMaterialGuideSeen(): void {
 export interface MaterialSuggestion { value: string; kind: "keyword" | "tag" | "title"; count: number }
 
 const normalize = (value: string) => value.normalize("NFKC").toLowerCase().trim();
+/** 대소문자와 영어 복수형만 다른 말(Bricks·brick)은 같은 말로 본다. */
+const sameWordKey = (value: string) => normalize(value).replace(/(?<=[a-z]{3})s$/u, "");
 const CHOSEONG_ONLY = /^[ㄱ-ㅎ]+$/u;
 
 export function prefersReducedMotion(): boolean {
@@ -72,13 +74,15 @@ export function buildMaterialSuggestions(query: string, assets: readonly Materia
   if (needle.length < 1) return [];
   const isChoseong = CHOSEONG_ONLY.test(needle);
 
+  /** 이 말을 골랐을 때 실제로 나오는 소재 수. */
+  const matchCount = (term: string) => filterMaterials(assets as MaterialAsset[], { query: term, provider: "all", kind: "all" }).length;
   const lexiconCandidates: MaterialSuggestion[] = [];
   for (const koWord of Object.keys(KOREAN_MATERIAL_LEXICON)) {
     const koNorm = normalize(koWord);
     if (koNorm === needle) continue;
     const matchesPrefix = koNorm.startsWith(needle) || (isChoseong && extractMaterialChoseong(koNorm).startsWith(needle));
     if (matchesPrefix) {
-      const hitCount = filterMaterials(assets as MaterialAsset[], { query: koWord, provider: "all", kind: "all" }).length;
+      const hitCount = matchCount(koWord);
       if (hitCount > 0 || TRENDING_MATERIAL_KEYWORDS.includes(koWord as typeof TRENDING_MATERIAL_KEYWORDS[number])) {
         lexiconCandidates.push({ value: koWord, kind: "keyword", count: hitCount });
       }
@@ -86,18 +90,29 @@ export function buildMaterialSuggestions(query: string, assets: readonly Materia
   }
   lexiconCandidates.sort((a, b) => b.count - a.count || a.value.localeCompare(b.value, "ko"));
 
-  const tagCounts = new Map<string, number>();
-  const titleHits = new Map<string, number>();
+  type Hit = { label: string; count: number };
+  const tagCounts = new Map<string, Hit>();
+  const titleHits = new Map<string, Hit>();
+  // 같은 말끼리는 한 줄로 세고, 더 넓게 찾는 짧은 쪽(brick)을 보여 준다.
+  const tally = (hits: Map<string, Hit>, label: string, counted: Set<string>) => {
+    const key = sameWordKey(label);
+    const hit = hits.get(key) ?? { label, count: 0 };
+    if (label.length < hit.label.length) hit.label = label;
+    if (!counted.has(key)) hit.count += 1;
+    counted.add(key);
+    hits.set(key, hit);
+  };
   const englishExpansions = Object.hasOwn(KOREAN_MATERIAL_LEXICON, needle) ? KOREAN_MATERIAL_LEXICON[needle] : [];
 
   for (const asset of assets) {
+    const counted = new Set<string>();
     for (const tag of asset.tags) {
       const tagNorm = normalize(tag);
       if (
         (tagNorm.startsWith(needle) && tagNorm !== needle)
         || englishExpansions.some((exp) => tagNorm.startsWith(exp))
       ) {
-        tagCounts.set(tag, (tagCounts.get(tag) ?? 0) + 1);
+        tally(tagCounts, tag, counted);
       }
     }
     const titleNorm = normalize(asset.title);
@@ -105,27 +120,28 @@ export function buildMaterialSuggestions(query: string, assets: readonly Materia
       (titleNorm.includes(needle) && titleNorm !== needle)
       || englishExpansions.some((exp) => titleNorm.includes(exp))
     ) {
-      titleHits.set(asset.title, (titleHits.get(asset.title) ?? 0) + 1);
+      tally(titleHits, asset.title, new Set());
     }
   }
 
   const seenValues = new Set<string>();
   const merged: MaterialSuggestion[] = [];
   for (const item of lexiconCandidates.slice(0, 4)) {
-    if (!seenValues.has(item.value)) { seenValues.add(item.value); merged.push(item); }
+    if (!seenValues.has(sameWordKey(item.value))) { seenValues.add(sameWordKey(item.value)); merged.push(item); }
   }
-  const tagHits = [...tagCounts.entries()]
-    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+  const byCount = (a: Hit, b: Hit) => b.count - a.count || a.label.localeCompare(b.label);
+  const tagHits = [...tagCounts.values()]
+    .sort(byCount)
     .slice(0, limit);
-  for (const [value, count] of tagHits) {
+  for (const { label } of tagHits) {
     if (merged.length >= limit) break;
-    if (!seenValues.has(value)) { seenValues.add(value); merged.push({ value, kind: "tag", count }); }
+    if (seenValues.has(sameWordKey(label))) continue;
+    seenValues.add(sameWordKey(label));
+    merged.push({ value: label, kind: "tag", count: matchCount(label) });
   }
-  const titleSuggestions = [...titleHits.entries()]
-    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
-  for (const [value, count] of titleSuggestions) {
+  for (const { label, count } of [...titleHits.values()].sort(byCount)) {
     if (merged.length >= limit) break;
-    if (!seenValues.has(value)) { seenValues.add(value); merged.push({ value, kind: "title", count }); }
+    if (!seenValues.has(sameWordKey(label))) { seenValues.add(sameWordKey(label)); merged.push({ value: label, kind: "title", count }); }
   }
   return merged.slice(0, limit);
 }

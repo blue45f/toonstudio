@@ -16,8 +16,6 @@ import {
 } from "./studio-stylus-pressure-profile-store";
 import {
   applyStudioStylusTiltPreset,
-  evaluateStudioLiveStylusOrMouseSample,
-  evaluateStudioStylusTiltCurve,
   getStudioStylusTiltMousePolicyServerSnapshot,
   getStudioStylusTiltMousePolicySnapshot,
   isStudioStylusTiltMousePolicyDefault,
@@ -27,6 +25,10 @@ import {
   type StudioMousePressureFallbackMode,
   type StudioStylusTiltPresetId,
 } from "./studio-stylus-tilt-mouse-policy";
+import {
+  evaluateStudioLiveStylusOrMouseSample,
+  evaluateStudioStylusTiltCurve,
+} from "./studio-stylus-tilt-mouse-evaluation";
 
 const TILT_GRAPH_W = 220;
 const TILT_GRAPH_H = 84;

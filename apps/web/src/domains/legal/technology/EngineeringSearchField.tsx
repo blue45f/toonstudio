@@ -1,5 +1,6 @@
 import { Search } from "lucide-react";
 
+import { QueryInput } from "@/shared/components/QueryInput";
 import { cx } from "@/shared/lib/cx";
 
 /** 찾기 한 줄. 이름은 자리표시 글과 화면 읽기 이름이 함께 맡는다. */
@@ -15,7 +16,7 @@ export function EngineeringSearchField({ id, label, value, onChange, maxLength, 
   return (
     <label className={cx("relative flex items-center print:hidden", className)}>
       <Search size={18} className="pointer-events-none absolute left-3.5 text-fg-3" aria-hidden="true" />
-      <input
+      <QueryInput
         id={id}
         type="search"
         data-testid={testId}

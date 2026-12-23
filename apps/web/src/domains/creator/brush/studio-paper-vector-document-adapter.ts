@@ -7,11 +7,6 @@
  * and commit through StudioPage's canonical mutation path.
  */
 
-import {
-  resolveStudioBrushRenderFamily,
-  type StudioBrushRenderFamily,
-} from "./brush";
-
 import { resolveStudioInkPressureSamples } from "./studio-ink-pressure-model";
 
 import type { DrawEl } from "../studio-element-model";
@@ -20,6 +15,7 @@ import type {
   StudioPaperVectorRefinementResult,
   StudioPaperVectorSmoothCommand,
 } from "./studio-paper-vector-refinement-provider";
+import { studioPaperVectorDocumentIneligibilityReason } from "./studio-paper-vector-eligibility";
 
 export const STUDIO_PAPER_VECTOR_DOCUMENT_ADAPTER_LIMITS = Object.freeze({
   maxInputPoints: 32_768,
@@ -97,16 +93,6 @@ interface ArcLengthTable {
 
 const OUTPUT_DECIMAL_PLACES = 6;
 const OUTPUT_SCALE = 10 ** OUTPUT_DECIMAL_PLACES;
-const SAFE_CONNECTED_PATH_FAMILIES: ReadonlySet<StudioBrushRenderFamily> = new Set([
-  "pen",
-  "gpen",
-  "calligraphy",
-  "perfect",
-  "marker",
-  "highlighter",
-  "neon",
-  "glow",
-]);
 
 function failure(
   reason: StudioPaperVectorDocumentAdapterFailureReason,
@@ -252,48 +238,6 @@ function canonicalOpenPolylinePathData(points: readonly number[]): string {
     previousY = y;
   }
   return tokens.join(" ");
-}
-
-function complexBrushIneligibilityReason(element: DrawEl): string | null {
-  const family = resolveStudioBrushRenderFamily(element.brush ?? "pen");
-  if (!SAFE_CONNECTED_PATH_FAMILIES.has(family)) {
-    return `The ${family} brush family does not have path-stable Paper refinement semantics.`;
-  }
-  if (
-    element.brushDynamics !== undefined
-    || element.stamp !== undefined
-    || element.stampPipeline !== undefined
-    || element.watercolorPipeline !== undefined
-    || element.sketch !== undefined
-  ) {
-    return "Dynamic, stamped, watercolor, or rough brush pipelines cannot be safely resampled.";
-  }
-  return null;
-}
-
-/**
- * Returns null only for an open, connected-path freehand pen whose rendered semantics survive a
- * centerline replacement. Geometry validity and budgets are checked separately by the adapter.
- */
-export function studioPaperVectorDocumentIneligibilityReason(
-  element: DrawEl,
-): string | null {
-  if (!element || element.type !== "draw") return "Only drawing elements can be refined.";
-  if ((element.kind ?? "freehand") !== "freehand") {
-    return "Only freehand drawing elements can be refined.";
-  }
-  if ((element.mode ?? "pen") !== "pen") return "Eraser paths cannot be refined.";
-  if (
-    element.fill !== undefined
-    || element.gradient !== undefined
-    || element.pattern !== undefined
-  ) {
-    return "Filled or patterned paths cannot be refined by the open-polyline adapter.";
-  }
-  if ((element.symmetry?.type ?? "none") !== "none") {
-    return "Active symmetry must be baked before Paper refinement.";
-  }
-  return complexBrushIneligibilityReason(element);
 }
 
 function normalizeLinearSamples(

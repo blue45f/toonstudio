@@ -4,7 +4,7 @@
  * 긋는 동안 보여 주는 계산과, 보여 주지 못했을 때 저장하면서 처음부터 그리는 계산이 같은 설정을 쓴다. 섞는 방식과 질감은 획을
  * 시작할 때 읽어 두므로, 획을 긋거나 저장하는 사이 패널을 바꿔도 그 획은 달라지지 않는다.
  */
-import { hexToRgb } from "../filter/filters";
+import { hexToRgb } from "../filter/filter-primitives";
 import {
   planStudioRasterRetouchRegion,
   translateStudioRasterRetouchPoints,
@@ -25,7 +25,7 @@ import { getStudioSmudgeStrokeMixOptions, smudgeStrokeImage } from "./smudge-bro
 import type { SelPoint } from "../studio-selection-tools";
 import type { DodgeBurnMode, DodgeBurnRange, DodgeBurnSpongeMode } from "./dodge-burn";
 import type { RetouchLiveTool } from "./retouch-live-protocol";
-import type { SmudgePixelPoint } from "./smudge";
+import type { SmudgePixelPoint } from "./smudge-path";
 
 /** 패널이 고른 값. radius 는 문서에서 보이는 픽셀, strength·wetness·pickup·exposure 는 0~100 이다. */
 export type RetouchStrokeSettings =

@@ -39,6 +39,7 @@ import {
   NOTEBOOKLM_HORIZON_VIDEO_OVERVIEWS_4,
   resolveAtelierHorizonHeroLocale,
 } from "@/shared/audio/atelier-horizon-media-packs";
+import { SearchExamples } from "@/shared/components/SearchExamples";
 import type { MoreItem } from "@/shared/components/scene/MoreMenu";
 
 import { PageExtra } from "@/shared/components/scene/PageExtras";
@@ -404,7 +405,8 @@ export function GlobalBooksPage() {
         <h2 id="global-books-search-title" className="sr-only">{tx("도서 검색")}</h2>
         <form role="search" className="space-y-3" onSubmit={(event) => { event.preventDefault(); searchFor(draft); }}>
           <label htmlFor="global-book-query" className="sr-only">{tx("작품명·작가·ISBN 검색")}</label>
-          <div className="open-material-search">
+          <SearchExamples className="open-material-search" filled={draft.trim().length > 0} submitLabel={tx("통합 검색")}
+            examples={EXAMPLES.map((value) => ({ label: value, onPick: () => { setDraft(value); searchFor(value); } }))}>
             <div className="relative min-w-0">
               <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-fg-3" aria-hidden="true" />
               <input
@@ -419,11 +421,7 @@ export function GlobalBooksPage() {
                 onChange={(event) => setDraft(event.target.value)}
               />
             </div>
-            <button className={RESOURCE_BUTTON} type="submit" aria-label={tx("통합 검색")}><Search size={20} aria-hidden="true" /></button>
-          </div>
-          <div className="resource-example-queries" role="group" aria-label={bt("추천 검색어", "Suggested searches")}>
-            {EXAMPLES.map((value) => <button key={value} type="button" className={RESOURCE_BUTTON} onClick={() => searchFor(value)}>{value}</button>)}
-          </div>
+          </SearchExamples>
         </form>
         {query && <TranslatedQueryNotice state={translated} />}
 

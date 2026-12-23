@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { layoutTextInShape } from "../lettering/studio-text-shape-flow";
-import { closedShapeOutlinePoints } from "../vector/studio-stroke-knife";
+import { closedShapeOutlinePoints } from "../vector/studio-closed-shape-outline";
 import { exportPageToSvg, type SvgExportEl } from "./studio-svg-export";
 
 function rect(id: string, points: number[], kind: "rect" | "line" = "rect"): SvgExportEl {

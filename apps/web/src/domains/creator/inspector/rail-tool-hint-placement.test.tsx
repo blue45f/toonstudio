@@ -6,7 +6,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { StudioToolHintBubble } from "../components/StudioToolHintBubble";
-import { StudioRailToolButton } from "../workspace/chrome-ui";
+import { StudioRailToolButton } from "../workspace/chrome-tool-rail";
 
 import type { ReactNode } from "react";
 

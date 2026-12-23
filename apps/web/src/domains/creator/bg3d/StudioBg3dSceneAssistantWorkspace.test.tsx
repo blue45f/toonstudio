@@ -137,7 +137,7 @@ describe("StudioBg3dSceneAssistantWorkspace", () => {
     const placementHost = createHost({ placementSession: { phase: "preview" } });
     const onOpenProfessional = vi.fn();
     const { rerender } = render(<StudioBg3dSceneAssistantWorkspace h={idleHost} onOpenProfessional={onOpenProfessional} />);
-    const statusText = "시작점 선택에서 장면을 골라 주세요";
+    const statusText = "그림을 누르면 장면이 놓여요";
     const status = screen.getByText(statusText);
     expect(status.getAttribute("aria-live")).toBe("polite");
 
@@ -220,28 +220,39 @@ describe("StudioBg3dSceneAssistantWorkspace", () => {
   it("opens with purpose-led choices and no professional DCC terminology", () => {
     render(<StudioBg3dSceneAssistantWorkspace h={createHost()} onOpenProfessional={vi.fn()} />);
 
-    expect(screen.getByText("3D 장면 구성")).toBeDefined();
+    expect(screen.getByRole("heading", { name: "장면 고르기" })).toBeDefined();
+    expect(screen.queryByRole("group", { name: "만들 장면 종류" })).toBeNull();
+    const kinds = screen.getByRole("button", { name: "놓을 것: 배경·구도" });
+    fireEvent.click(kinds);
+    expect(kinds.getAttribute("aria-expanded")).toBe("true");
+    const goals = within(screen.getByRole("group", { name: "만들 장면 종류" }));
     expect(screen.queryByText("무엇을 만들까요?")).toBeNull();
     expect(screen.queryByText("창작 영감을 위한 예시 일러스트")).toBeNull();
-    expect(screen.getByRole("button", { name: /배경·구도/ })).toBeDefined();
-    expect(screen.getByRole("button", { name: /인물·포즈/ })).toBeDefined();
-    expect(screen.getByRole("button", { name: /소품/ })).toBeDefined();
+    expect(goals.getByRole("button", { name: /배경·구도/ })).toBeDefined();
+    expect(goals.getByRole("button", { name: /인물·포즈/ })).toBeDefined();
+    expect(goals.getByRole("button", { name: /소품/ })).toBeDefined();
     expect(screen.queryByText(/글로벌 축|로컬 축|법선 정렬|LT/u)).toBeNull();
     expect(screen.queryByText(/CURATED SCENE COLLECTION|SCENE ASSISTANT/u)).toBeNull();
-    expect((screen.getByRole("button", { name: "다음: 배치하기" }) as HTMLButtonElement).disabled).toBe(true);
+    // 아직 놓은 것이 없으면 누를 수 없는 다음 단추나 단계 단추를 보이지 않는다.
+    expect(screen.queryByRole("button", { name: "다음: 배치하기" })).toBeNull();
+    expect(screen.queryByRole("navigation", { name: "장면 제작 단계" })).toBeNull();
+    fireEvent.click(goals.getByRole("button", { name: /소품/ }));
+    expect(kinds.getAttribute("aria-label")).toBe("놓을 것: 소품");
+    expect(document.activeElement).toBe(kinds);
+    expect(screen.queryByRole("group", { name: "만들 장면 종류" })).toBeNull();
   });
 
 
   it("offers the full location catalog and applies the chosen space only after confirmation", () => {
     const host = createHost({ primitives: [{ id: "artist-prop" }] });
     render(<StudioBg3dSceneAssistantWorkspace h={host} onOpenProfessional={vi.fn()} />);
-    fireEvent.click(screen.getByRole("button", { name: "1. 시작점 선택" }));
+    fireEvent.click(screen.getByRole("button", { name: "1. 장면 고르기" }));
     const select = screen.getByRole("combobox", { name: "모든 공간" });
     expect(new Set(within(select).getAllByRole("option").map((option) => option.getAttribute("value"))))
       .toEqual(new Set(["", ...BG_SCENE_TEMPLATES.map(({ id }) => id)]));
-    const apply = screen.getByRole("button", { name: "공간 적용" });
-    expect((apply as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.queryByRole("button", { name: "공간 적용" })).toBeNull();
     fireEvent.change(select, { target: { value: "forest_path" } });
+    const apply = screen.getByRole("button", { name: "공간 적용" });
     expect(host.addSceneTemplate).not.toHaveBeenCalled();
     vi.mocked(window.confirm).mockReturnValueOnce(false);
     fireEvent.click(apply);
@@ -260,7 +271,7 @@ describe("StudioBg3dSceneAssistantWorkspace", () => {
     };
     const forestNodes = nodesFor("forest_path");
     render(<StudioBg3dSceneAssistantWorkspace h={createHost({ primitives: forestNodes })} onOpenProfessional={vi.fn()} />);
-    fireEvent.click(screen.getByRole("button", { name: "1. 시작점 선택" }));
+    fireEvent.click(screen.getByRole("button", { name: "1. 장면 고르기" }));
     expect((screen.getByRole("combobox", { name: "모든 공간" }) as HTMLSelectElement).value).toBe("forest_path");
     expect(studioBg3dAssistantLocationId([...forestNodes, ...nodesFor("beach")])).toBeNull();
   });
@@ -268,12 +279,12 @@ describe("StudioBg3dSceneAssistantWorkspace", () => {
   it("refreshes asynchronous mutable host state so restored scenes never leave navigation disabled", async () => {
     const host = createHost();
     render(<StudioBg3dSceneAssistantWorkspace h={host} onOpenProfessional={vi.fn()} />);
-    const next = screen.getByRole("button", { name: "다음: 배치하기" }) as HTMLButtonElement;
-    expect(next.disabled).toBe(true);
+    const next = () => screen.queryByRole("button", { name: "다음: 배치하기" }) as HTMLButtonElement | null;
+    expect(next()).toBeNull();
 
     (host as { primitives: readonly { id: string }[] }).primitives = [{ id: "restored-scene" }];
 
-    await waitFor(() => expect(next.disabled).toBe(false), { timeout: 1_000 });
+    await waitFor(() => expect(next()?.disabled).toBe(false), { timeout: 1_000 });
   });
 
   it("blocks scene mutations until the verified source scene has finished restoring", () => {
@@ -281,9 +292,9 @@ describe("StudioBg3dSceneAssistantWorkspace", () => {
     render(<StudioBg3dSceneAssistantWorkspace h={host} onOpenProfessional={vi.fn()} />);
 
     const sceneCard = screen.getByRole("button", { name: /교실/ }) as HTMLButtonElement;
-    const next = screen.getByRole("button", { name: "다음: 배치하기" }) as HTMLButtonElement;
     expect(sceneCard.disabled).toBe(true);
-    expect(next.disabled).toBe(true);
+    expect(screen.queryByRole("button", { name: "다음: 배치하기" })).toBeNull();
+    expect(screen.getByTestId("studio-bg3d-scene-assistant").getAttribute("data-assistant-primary-disabled")).toBe("true");
     fireEvent.click(sceneCard);
     expect(host.addSceneTemplate).not.toHaveBeenCalled();
   });
@@ -393,6 +404,7 @@ describe("StudioBg3dSceneAssistantWorkspace", () => {
     try {
       render(<StudioBg3dSceneAssistantWorkspace h={host} onOpenProfessional={vi.fn()} />);
       const library = within(screen.getByTestId("webtoon-stage-library"));
+      fireEvent.click(library.getByRole("button", { name: "거르기" }));
       if (!withCast) fireEvent.click(library.getByRole("button", { name: "배경만" }));
       fireEvent.click(library.getByTestId("webtoon-stage-add-last-bus"));
       await waitFor(() => expect(screen.getByTestId("studio-bg3d-scene-assistant").dataset.step).toBe("arrange"));
@@ -478,7 +490,7 @@ describe("StudioBg3dSceneAssistantWorkspace", () => {
     });
     render(<StudioBg3dSceneAssistantWorkspace h={host} onOpenProfessional={vi.fn()} />);
 
-    fireEvent.click(within(screen.getByRole("navigation", { name: "장면 제작 단계" })).getByRole("button", { name: "1. 시작점 선택" }));
+    fireEvent.click(within(screen.getByRole("navigation", { name: "장면 제작 단계" })).getByRole("button", { name: "1. 장면 고르기" }));
     fireEvent.click(screen.getByRole("button", { name: /카페/ }));
 
     expect(window.confirm).toHaveBeenCalledWith(expect.stringContaining("인물과 소품은 유지"));
@@ -491,6 +503,7 @@ describe("StudioBg3dSceneAssistantWorkspace", () => {
     });
     render(<StudioBg3dSceneAssistantWorkspace h={host} onOpenProfessional={vi.fn()} />);
 
+    fireEvent.click(screen.getByRole("button", { name: /^놓을 것/ }));
     fireEvent.click(screen.getByRole("button", { name: /인물·포즈/ }));
     expect(screen.getByRole("link", { name: /포즈 편집기/ }).getAttribute("href")).toBe("/studio/canvas/poser");
     expect(screen.getByRole("link", { name: /새 캐릭터 만들기/ }).getAttribute("href")).toBe("/studio/character");
@@ -636,7 +649,7 @@ describe("StudioBg3dSceneAssistantWorkspace", () => {
     const panel = container.querySelector(".scene-assistant__panel-scroll");
     if (!(panel instanceof HTMLElement)) throw new Error("장면 도구 목록이 필요합니다.");
     const steps = within(screen.getByRole("navigation", { name: "장면 제작 단계" }));
-    fireEvent.click(steps.getByRole("button", { name: "1. 시작점 선택" }));
+    fireEvent.click(steps.getByRole("button", { name: "1. 장면 고르기" }));
     panel.scrollTop = 256;
     fireEvent.click(steps.getByRole("button", { name: "4. 작화 적용" }));
     expect(panel.scrollTop).toBe(0);
@@ -755,7 +768,7 @@ describe("StudioBg3dSceneAssistantWorkspace", () => {
 
   it("opens the professional workspace only as an explicit progressive disclosure", () => {
     const openProfessional = vi.fn();
-    const host = createHost();
+    const host = createHost({ primitives: [{ id: "base" }] });
     render(<StudioBg3dSceneAssistantWorkspace h={host} onOpenProfessional={openProfessional} />);
     fireEvent.click(screen.getByRole("button", { name: /^장면 템플릿$/u }));
     expect(host.setActivePanelTab).toHaveBeenCalledWith("templates");
@@ -790,7 +803,8 @@ describe("StudioBg3dSceneAssistantWorkspace", () => {
     const host = createHost();
     const open = vi.fn();
     render(<StudioBg3dSceneAssistantWorkspace h={host} onOpenProfessional={open} />);
-    fireEvent.click(screen.getByRole("button", { name: /소품.*가구와 물건/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^놓을 것/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^소품$/ }));
     fireEvent.click(screen.getByRole("button", { name: "전체 라이브러리 열기" }));
     expect(host.setActivePanelTab).toHaveBeenCalledWith("models");
     expect(host.setModelsPanelActivated).toHaveBeenCalledWith(true);
@@ -804,7 +818,7 @@ describe("StudioBg3dSceneAssistantWorkspace", () => {
     const host = createHost({ primitives: [{ id: "base" }], handlePanelTabChange: changeTab });
     render(<StudioBg3dSceneAssistantWorkspace h={host} onOpenProfessional={open} />);
     const steps = within(screen.getByRole("navigation", { name: "장면 제작 단계" }));
-    fireEvent.click(steps.getByRole("button", { name: "1. 시작점 선택" }));
+    fireEvent.click(steps.getByRole("button", { name: "1. 장면 고르기" }));
     fireEvent.click(screen.getByRole("button", { name: /인물·포즈/ }));
     fireEvent.click(screen.getByRole("button", { name: "모델 라이브러리" }));
     expect(changeTab).toHaveBeenLastCalledWith("models");

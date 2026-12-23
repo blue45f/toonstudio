@@ -6,7 +6,7 @@ import { downloadStudioProjectBackup } from "./studio-project-backup";
 
 export type WebtoonScene = {
   background: { skyPresetId: string; fogEnabled: boolean };
-  shots?: { camera: { fovDegrees: number; target: number[] } }[];
+  shots?: { camera: { fovDegrees: number; target: number[] }; output?: { exportAspectRatio?: number | null } }[];
   lighting: { ambientIntensity: number; key: { intensity: number } };
   camera: { target: number[]; fovDegrees: number };
   output: { exportAspectRatio: number | null };

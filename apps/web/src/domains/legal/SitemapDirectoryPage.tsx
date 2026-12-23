@@ -172,6 +172,7 @@ export function SitemapDirectoryPage() {
   const more: MoreItem[] = [
     { label: copy.projects, to: "/studio", icon: FolderOpen },
     { label: copy.brandFilm, to: "/product-tour", icon: Compass },
+    { label: copy.newProject, to: "/create", icon: SquarePen },
     { label: copy.search, to: "/search", icon: Search },
     { label: bi("디렉터리 주소 복사", "Copy directory link"), icon: Link2, onSelect: () => void handleCopyDirectoryLink() },
     { label: bi("전체 경로 CSV", "Export directory CSV"), icon: Download, onSelect: handleExportDirectoryCsv },
@@ -189,7 +190,6 @@ export function SitemapDirectoryPage() {
             <ArrowLeft size={18} aria-hidden="true" />{bi("전체 메뉴", "All menus")}
           </Link>
         )}
-        action={{ label: copy.newProject, to: "/create", icon: SquarePen }}
         more={more}
         moreLabel={bi("더보기", "More")}
       />

@@ -343,11 +343,9 @@ describe("탐색 · 작품 상세 · 통합 랭킹 비비드 & 초직관 UX 계�
     );
 
     await waitFor(() => expect(apiBoundary.fetch).toHaveBeenCalled());
-    fireEvent.click(
-      within(screen.getByRole("group", { name: "주요 랭킹 기준" })).getByRole("button", {
-        name: "평점 명작",
-      }),
-    );
+    fireEvent.keyDown(screen.getByRole("button", { name: /랭킹 기준/u }), { key: "Enter" });
+    fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "평점 명작" }));
+    fireEvent.click(screen.getByRole("button", { name: "거르기" }));
     fireEvent.change(screen.getByRole("combobox", { name: "랭킹 기간" }), {
       target: { value: "monthly" },
     });
@@ -358,7 +356,7 @@ describe("탐색 · 작품 상세 · 통합 랭킹 비비드 & 초직관 UX 계�
       expect(current).toContain("period=monthly");
     });
 
-    // RankRow 단독 검증: 54px 썸네일 + 우측 "왜?" 단일 토글(좌측 중복 버튼 없음)
+    // RankRow 단독 검증: 54px 썸네일 + 작품 링크 하나 + 포인터·초점이 올 때만 나오는 "왜?" 토글 하나
     cleanup();
     const rowView = render(
       <MemoryRouter>
@@ -372,7 +370,13 @@ describe("탐색 · 작품 상세 · 통합 랭킹 비비드 & 초직관 UX 계�
     expect(rowView.container.querySelector('[data-rank-row-badge="1"]')?.tagName).toBe("DIV");
     expect(rowView.container.querySelectorAll('button[aria-expanded]')).toHaveLength(1);
     expect(rowView.getByTestId("rank-row-why-btn")).toBeTruthy();
-    expect(rowView.container.querySelector('a[href="/title/slug-row-1"]')?.className).toContain("w-[54px]");
+    expect(rowView.container.querySelectorAll("a")).toHaveLength(1);
+    expect(rowView.container.querySelector("a")?.getAttribute("href")).toBe("/title/slug-row-1");
+    expect(rowView.container.querySelector(".w-\\[54px\\]")).toBeTruthy();
+    // 손가락 화면에서는 숨기고(자세히 화면이 맡는다), 포인터 화면에서는 줄 위에서만 보인다.
+    const why = rowView.getByTestId("rank-row-why-btn");
+    expect(why.className).toContain("[@media(hover:none)]:hidden");
+    expect(why.className).toContain("group-hover/row:opacity-100");
 
     // 단독 RankingBoard 호환성 유지
     expect(RankingBoard).toBeTypeOf("function");

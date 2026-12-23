@@ -119,66 +119,6 @@
   outline-offset: 2px;
 }
 
-.ig-tablist {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 0.6rem;
-  padding: 0.5rem;
-  border-radius: 1.2rem;
-  border: 1px solid var(--ig-border);
-  background: var(--ig-panel);
-  box-shadow: var(--ig-shadow-sm), var(--ig-specular);
-}
-
-@media (max-width: 960px) {
-  .ig-tablist {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 580px) {
-  .ig-tablist {
-    grid-template-columns: 1fr;
-  }
-}
-
-.ig-tab {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.2rem;
-  min-height: 44px;
-  border-radius: 0.85rem;
-  border: 1px solid transparent;
-  background: transparent;
-  padding: 0.7rem 0.95rem;
-  text-align: left;
-  color: var(--ig-ink-muted);
-  cursor: pointer;
-  transition:
-    background-color 150ms ease,
-    border-color 150ms ease,
-    color 150ms ease,
-    transform 150ms ease;
-}
-
-.ig-tab:hover {
-  background: color-mix(in oklch, var(--ig-card) 85%, transparent);
-  color: var(--ig-ink);
-}
-
-.ig-tab[aria-selected="true"] {
-  background: var(--ig-card);
-  border-color: color-mix(in oklch, var(--ig-accent) 44%, var(--ig-border));
-  color: var(--ig-ink);
-  box-shadow: var(--ig-shadow-sm), var(--ig-specular);
-}
-
-.ig-tab:active {
-  transform: scale(0.99);
-}
-
-.ig-tab:focus-visible,
 .ig-copy-btn:focus-visible {
   outline: 2px solid var(--ig-accent);
   outline-offset: 2px;
@@ -280,7 +220,6 @@
 }
 
 :root[data-design-theme="contrast"] .ig-card,
-:root[data-design-theme="contrast"] .ig-tablist,
 :root[data-design-theme="contrast"] .ig-scroll-table {
   box-shadow: none;
   border-width: 2px;
@@ -289,7 +228,6 @@
 
 @media (forced-colors: active) {
   .ig-card,
-  .ig-tab[aria-selected="true"],
   .ig-copy-btn {
     border: 2px solid ButtonText;
     box-shadow: none;
@@ -298,13 +236,11 @@
 
 @media (prefers-reduced-motion: reduce) {
   .ig-card,
-  .ig-tab,
   .ig-copy-btn {
     transition: none;
   }
 
-  .ig-card--lift:hover,
-  .ig-tab:active {
+  .ig-card--lift:hover {
     transform: none;
   }
 }

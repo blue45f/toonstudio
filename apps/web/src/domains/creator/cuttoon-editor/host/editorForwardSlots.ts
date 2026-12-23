@@ -17,7 +17,7 @@ import type { StudioCuttoonStagePointersApi } from "../../studio-cuttoon-editor/
 import type { DrawEl, El, ImageEl } from "../../studio-element-model";
 import type { CanvasImagePlacement } from "../../studio-image-placement";
 import type { StudioLivingInkExecutionConfig } from "../../studio-living-ink-execution-protocol";
-import type { StudioLivingInkSelectionMask } from "../../studio-living-ink-field";
+import type { StudioLivingInkSelectionMask } from "../../brush/studio-living-ink-stroke-operation";
 import type { StudioProjectSnapshot } from "../../studio-project-snapshot";
 import type { StudioPublishAiProvenance } from "../../studio-publish-preflight";
 import type { SelectionAdjustPlan } from "../../studio-selection-tools";
@@ -26,6 +26,7 @@ import type { StudioPrimaryCanvasTool } from "../../workspace/primary-canvas-too
 import type { ChangeEvent, Dispatch, SetStateAction } from "react";
 
 export interface EditorForwardSlots {
+  hasPendingReleasedRetouch?: () => boolean;
   activateDrawToolWithProperties: (nextDrawMode?: DrawMode | undefined) => void;
   activatePixelSelectionToolFromInspector: (kind: PixelSelectionActivationKind, intent?: "gap-repair" | undefined) => void;
   activatePrimaryCanvasTool: (nextTool: "draw" | "select", nextDrawMode?: DrawMode | undefined, selectionWillReplaceToolSnapshot?: boolean, source?: "command" | "launch") => { changed: boolean; cancelledActiveStroke: boolean; next: StudioPrimaryCanvasTool; };

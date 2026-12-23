@@ -3,11 +3,9 @@ import { describe, expect, it } from "vitest";
 import {
   applyStudioLivingInkOperation,
   createStudioLivingInkSession,
-  createStudioLivingInkStrokeOperation,
   decodeStudioLivingInkSnapshot,
   encodeStudioLivingInkSnapshot,
   studioLivingInkBrushBleedBoost,
-  studioLivingInkChromaBleedMultipliers,
   studioLivingInkDepositionPathLength,
   studioLivingInkDisplayReflectance,
   studioLivingInkMeanMarkRadius,
@@ -16,14 +14,18 @@ import {
   studioLivingInkPigmentOpticalDensity,
   STUDIO_LIVING_INK_BRUSH_BLEED,
   STUDIO_LIVING_INK_PIGMENT_COAT,
-  STUDIO_LIVING_INK_CHROMA_COEFFS,
-  STUDIO_LIVING_INK_FIELD_VERSION,
   STUDIO_LIVING_INK_WHITE_GOUACHE_EXTINCTION,
   undoStudioLivingInkOperation,
-  type StudioLivingInkDepositOperation,
-  type StudioLivingInkSelectionMask,
   type StudioLivingInkSession,
 } from "../studio-living-ink-field";
+import {
+  createStudioLivingInkStrokeOperation,
+  studioLivingInkChromaBleedMultipliers,
+  STUDIO_LIVING_INK_CHROMA_COEFFS,
+  STUDIO_LIVING_INK_FIELD_VERSION,
+  type StudioLivingInkDepositOperation,
+  type StudioLivingInkSelectionMask,
+} from "./studio-living-ink-stroke-operation";
 
 import type {
   StudioWetMediaTileFieldPaper,

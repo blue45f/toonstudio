@@ -2,6 +2,7 @@ import { SlidersHorizontal, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { MoreMenu } from "@/shared/components/scene/MoreMenu";
+import type { SceneId } from "@/shared/components/scene/scene-media";
 import { TitleFilterPanel } from "@/shared/components/title-filter-panel";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { countActiveTitleFilters, type TitleFilterState } from "@/shared/lib/title-filters";
@@ -9,6 +10,10 @@ import type { PlatformId } from "@/shared/lib/types";
 import { CALENDAR_BM_FILTERS, type CalendarBmFilterId } from "@/shared/navigation/webtoon-platform-router-ux-model";
 
 import "./calendar-page-layout.css";
+
+const BM_SCENE: Readonly<Record<CalendarBmFilterId, SceneId>> = {
+  all: "wall", "wait-free": "wristwatch", free: "door", new: "unveil", completed: "summit",
+};
 
 type PlatformCoverage = { id: PlatformId; label: string; color: string; count: number };
 interface CalendarFiltersProps {
@@ -74,7 +79,7 @@ export function CalendarFilters({ filters, onChange, onPreset, platforms, savedC
           label={extraCount > 0 ? bt(`${menuName}, 필터 ${extraCount}개 적용 중`, `${menuName}, ${extraCount} filters applied`) : menuName}
           text={extraCount > 0 ? `${presetName} +${extraCount}` : presetName}
           items={[
-            ...CALENDAR_BM_FILTERS.map(({ id }) => ({ id, label: bt(...copy[id]), active: activePreset === id, onSelect: () => onPreset(id) })),
+            ...CALENDAR_BM_FILTERS.map(({ id }) => ({ id, label: bt(...copy[id]), scene: BM_SCENE[id], active: activePreset === id, onSelect: () => onPreset(id) })),
             { id: "panel", label: bt("필터 더 보기", "More filters"), icon: SlidersHorizontal, opensPanel: true, onSelect: () => setOpen(true) },
           ]}
         />

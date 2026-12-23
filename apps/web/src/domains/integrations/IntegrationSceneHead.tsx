@@ -1,4 +1,5 @@
 import { Bot, Code2, KeyRound, Plug, Send } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { useLocation } from "react-router-dom";
 
@@ -10,16 +11,18 @@ import type { SceneId } from "@/shared/components/scene/scene-media";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 const NEIGHBORS = [
-  ["/settings/integrations", "서비스 연결", "Service connections", Plug],
-  ["/automation", "자동화", "Automation", Bot],
-  ["/publish", "게시 정보 파일", "Publication details", Send],
-  ["/developers", "개발자", "Developers", Code2],
-  ["/settings/api-keys", "API 키", "API keys", KeyRound],
-] as const;
+  ["/settings/integrations", "서비스 연결", "Service connections", Plug, "plug"],
+  ["/automation", "자동화", "Automation", Bot, "relay"],
+  ["/publish", "게시 정보 파일", "Publication details", Send, "paste"],
+  ["/developers", "개발자", "Developers", Code2, "build"],
+  ["/settings/api-keys", "API 키", "API keys", KeyRound, "lock"],
+] as const satisfies readonly (readonly [string, string, string, LucideIcon, SceneId])[];
 
 export interface IntegrationScreen {
   readonly id: string;
   readonly label: string;
+  /** 이름표의 그림판에 걸 그림. */
+  readonly scene?: SceneId;
 }
 
 export interface IntegrationSceneHeadProps {
@@ -45,11 +48,11 @@ export function IntegrationSceneHead({ scene, title, action, more, screens = [],
     if (index === 0) params.delete("view");
     else params.set("view", screen.id);
     const query = params.toString();
-    return { id: screen.id, label: screen.label, to: `${pathname}${query ? `?${query}` : ""}${hash}`, active: screen.id === activeScreen };
+    return { id: screen.id, label: screen.label, scene: screen.scene, to: `${pathname}${query ? `?${query}` : ""}${hash}`, active: screen.id === activeScreen };
   });
   const neighbors: MoreItem[] = NEIGHBORS
     .filter(([href]) => views.length === 0 || href !== pathname)
-    .map(([href, ko, en, icon]) => ({ id: href, label: bt(ko, en), icon, to: href, active: href === pathname }));
+    .map(([href, ko, en, icon, picture]) => ({ id: href, label: bt(ko, en), icon, scene: picture, to: href, active: href === pathname }));
 
   return (
     <SceneHead

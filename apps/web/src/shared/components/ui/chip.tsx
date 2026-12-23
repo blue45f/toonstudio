@@ -1,5 +1,7 @@
+import { genreEn } from "@/shared/lib/catalog-names-en";
 import { cx } from "@/shared/lib/cx";
 import { genreTint, genreBorder, genreTextColor } from "@/shared/lib/genre-color";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 // 장르 스펙트럼 칩 — 장르별 고유 hue 틴트
 export function GenreChip({
@@ -13,6 +15,7 @@ export function GenreChip({
   active?: boolean;
   size?: "sm" | "md";
 }) {
+  const bt = useBilingual("GenreChip");
   return (
     <span
       data-slot="badge"
@@ -29,7 +32,7 @@ export function GenreChip({
       }}
       {...props}
     >
-      {genre}
+      {bt(genre, genreEn(genre))}
     </span>
   );
 }

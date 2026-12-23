@@ -17,9 +17,13 @@ describe("PlazaAtelierMediaStrip & PlazaInteractiveMinimap", () => {
     expect(container.querySelector("audio")).toBeNull();
     expect(container.querySelector("video")).toBeNull();
 
-    // 6개 작업 구역 빠른 이동 칩 동작
+    // 6개 작업 구역 빠른 이동 칩 동작 + 해당 아틀리에 룸 원화 전환
     fireEvent.click(screen.getByTestId("plaza-quick-zone-character-art"));
     expect(onJumpZone).toHaveBeenCalledWith("character-art");
+    const roomImg = screen.getByTestId("plaza-atelier-showcase-img") as HTMLImageElement;
+    expect(roomImg.getAttribute("src")).toBe("/brand/atelier-plaza-rooms/room-character-art.webp");
+    fireEvent.click(screen.getByTestId("plaza-showcase-reset-btn"));
+    expect(roomImg.getAttribute("src")).toBe("/brand/atelier-plaza-stage/hero-plaza-atelier-wide.webp");
 
     // Flow Music 라디오 버튼 클릭 시에만 <audio preload="none"> 마운트
     fireEvent.click(screen.getByTestId("plaza-radio-btn-ink"));
@@ -49,6 +53,8 @@ describe("PlazaAtelierMediaStrip & PlazaInteractiveMinimap", () => {
       />,
     );
     const minimap = screen.getByTestId("plaza-interactive-minimap");
+    expect(minimap.getAttribute("data-plaza-minimap-open")).toBe("false");
+    fireEvent.click(screen.getByTestId("plaza-minimap-toggle"));
     expect(minimap.getAttribute("data-plaza-minimap-open")).toBe("true");
     fireEvent.click(screen.getByRole("button", { name: /채색/ }));
     expect(onWalkToZone).toHaveBeenCalledWith("coloring-vfx");

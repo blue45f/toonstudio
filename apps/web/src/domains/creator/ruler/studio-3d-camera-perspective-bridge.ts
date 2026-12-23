@@ -8,13 +8,15 @@
  */
 
 import {
-  buildPerspectiveGuideSegments,
   normalizePerspectiveGuide,
   type PerspectiveAuxiliaryGuideKind,
   type PerspectiveGridDensity,
   type PerspectiveGuide,
-  type PerspectiveGuideDisplayMode,
 } from "../drawing/studio-perspective-guide";
+import {
+  buildPerspectiveGuideSegments,
+  type PerspectiveGuideDisplayMode,
+} from "../drawing/studio-perspective-guide-authoring";
 
 import type { StudioBg3dCameraSettings } from "../bg3d/studio-bg3d-scene-document-types";
 import type { StudioPerspectiveAssistDocument } from "../brush/studio-drawing-assist-document";

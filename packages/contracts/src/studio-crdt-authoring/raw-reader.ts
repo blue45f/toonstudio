@@ -2,8 +2,8 @@ import * as Y from "yjs";
 
 import { hasValidStudioLegacyPigmentArchiveStroke, STUDIO_LEGACY_PIGMENT_ARCHIVE_STROKE_VERSION } from "../studio-legacy-pigment-archive";
 
-import type { StudioCrdtProjectionStrokePayload } from "./element-projection";
 import type { StudioCrdtAuthoringGroupRecord, StudioCrdtAuthoringPageRecord, StudioCrdtAuthoringSceneRecord } from "./page-reconcile";
+import type { StudioCrdtProjectionStrokePayload } from "./scene-element-projection";
 
 export interface StudioCrdtDecodedStroke {
   id: string; pageId: string; layerId: string; deleted: boolean; orderIndex: number;

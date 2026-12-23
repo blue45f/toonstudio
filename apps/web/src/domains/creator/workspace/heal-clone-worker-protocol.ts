@@ -1,5 +1,6 @@
 import type { StudioImageDataLike } from "../filter/filters";
-import type { HealCloneDab, HealCloneMode } from "./heal-clone";
+import type { HealCloneMode } from "./heal-clone";
+import type { HealCloneDab } from "./heal-clone-plan";
 
 export const STUDIO_HEAL_CLONE_WORKER_PROTOCOL_VERSION = 1 as const;
 

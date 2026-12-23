@@ -7,7 +7,12 @@ import { STUDIO_CRDT_BG3D_IMAGE_KEYS, validateStudioCrdtBg3dImageReference } fro
 import type { StudioBg3dSixPassBundleState } from "@toonstudio/contracts/studio-bg3d-six-pass-bundle";
 import type { StudioBrushEngineProgramSet } from "../brush/studio-brush-engine-program-set";
 import { createStudioCrdtPageReconciler } from "@toonstudio/contracts/studio-crdt-authoring/page-reconcile";
-import { parseStudioCrdtBrushEraseExtension, projectStudioCrdtDrawStroke, projectStudioCrdtSceneElement, projectStudioCrdtLayerGroup } from "@toonstudio/contracts/studio-crdt-authoring/element-projection";
+import { parseStudioCrdtBrushEraseExtension } from "@toonstudio/contracts/studio-crdt-authoring/element-projection";
+import {
+  projectStudioCrdtDrawStroke,
+  projectStudioCrdtSceneElement,
+  projectStudioCrdtLayerGroup,
+} from "@toonstudio/contracts/studio-crdt-authoring/scene-element-projection";
 import { hasValidStudioBrushEngineProgramExtension, STUDIO_BRUSH_ENGINE_PROGRAM_STROKE_VERSION } from "../../../shared/lib/studio-brush-material-program-contract";
 import {
   isStudioDynamicBrushMinimumDiameterRatio,

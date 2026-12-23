@@ -18,21 +18,21 @@ import {
   type StudioRasterRgbaPixels,
 } from "../live/studio-crdt-raster-patch-publisher";
 
-import {
-  canonicalStudioRasterJson,
-  type StudioRasterAssetReference,
-  type StudioRasterOperation,
-  type StudioRasterOperationLog,
-  type StudioRasterSurfaceSpec,
+import type {
+  StudioRasterAssetReference,
+  StudioRasterOperation,
+  StudioRasterOperationLog,
+  StudioRasterSurfaceSpec,
 } from "@/shared/lib/studio-crdt-raster-ops";
+import { canonicalStudioRasterJson } from "@toonstudio/contracts/studio-crdt-raster-json";
+import type { StudioFilterMaskSurfaceId } from "@/shared/lib/studio-filter-mask-surface-contract";
 import {
   STUDIO_FILTER_MASK_SURFACE_MAX_EDGE,
   STUDIO_FILTER_MASK_SURFACE_TILE_SIZE,
   createStudioFilterMaskSurfaceId,
   createStudioFilterMaskSurfaceSpec,
   isStudioFilterMaskSurfaceSpec,
-  type StudioFilterMaskSurfaceId,
-} from "@/shared/lib/studio-filter-mask-surface-contract";
+} from "@toonstudio/contracts/studio-filter-mask-surface-spec";
 
 const SAFE_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._:@-]*$/u;
 const UUID_PATTERN =

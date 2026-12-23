@@ -5,7 +5,7 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { mkdir, mkdtemp, readFile, rename, rm, writeFile } from "node:fs/promises";
-import { dirname, join, resolve } from "node:path";
+import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 
@@ -50,12 +50,18 @@ const approvedSources = new Map([
   ["ts-vrm-hero-v1-romance-male", "da0fda1a3eda886e85cb1e3ef9c4911f36b1e15cbe3242bbd8e6425ea0cb83b7"],
 ]);
 
+// 치마를 입은 모델. 다리를 들거나 벌리는 자세를 앞에서 찍으면 속옷이 보이므로 그 칸은 새로 찍지 않고 지금 그림을 둔다.
+const skirted = new Set([
+  "shion", "shino", "kage", "vivi", "vita", "rubin",
+  "ts-vrm-hero-v1-academy-female-blazer", "ts-vrm-hero-v1-rofan-empress", "ts-vrm-hero-v1-romance-female",
+]);
+
 type CaptureWindow = Window & {
-  capturePerformance?: (url: string, hands: boolean) =>
+  capturePerformance?: (url: string, hands: boolean, keepLifted: string | null) =>
     ReturnType<typeof renderCharacterPerformanceGallery> | ReturnType<typeof renderCharacterHairGallery>;
 };
 
-async function capture(origin: string, url: string, source: Buffer, hands: boolean, hair: boolean) {
+async function capture(origin: string, url: string, source: Buffer, hands: boolean, hair: boolean, keepLifted: string | null) {
   const browser = await chromium.launch({
     executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH ?? process.env.PLAYWRIGHT_EXECUTABLE_PATH,
     args: ["--enable-unsafe-swiftshader"],
@@ -83,11 +89,11 @@ async function capture(origin: string, url: string, source: Buffer, hands: boole
     const response = await page.goto(entry, { waitUntil: "domcontentloaded", timeout: 120_000 });
     assert.ok(response?.ok() && page.url() === entry, "로컬 촬영 페이지를 불러올 수 없습니다.");
     await page.waitForFunction(() => typeof (window as CaptureWindow).capturePerformance === "function", undefined, { timeout: 120_000 });
-    const sheets = await page.evaluate(async ({ path, portraits }) => {
+    const sheets = await page.evaluate(async ({ path, portraits, kept }) => {
       const render = (window as CaptureWindow).capturePerformance;
       if (!render) throw new Error("작업실 카드 촬영기를 불러오지 못했어요.");
-      return render(path, portraits);
-    }, { path: url, portraits: hands });
+      return render(path, portraits, kept);
+    }, { path: url, portraits: hands, kept: keepLifted });
     assert.equal(reads, 1, "승인된 원본을 한 번만 불러와야 합니다.");
     assert.equal(errors, 0, "콘솔·네트워크 오류가 발생했습니다. 로컬 Vite 상태를 확인하세요.");
     return sheets;
@@ -134,7 +140,9 @@ async function main() {
   assert.ok(sha256(source) === approved, "캐릭터 원본이 변경됐습니다. 이용 조건과 파일 해시를 다시 확인하세요.");
   const stem = characterPerformanceStem(id);
   assert.ok(stem, "작업실에서 승인한 모델과 촬영 대상이 다릅니다.");
-  const gallery = await capture(origin, url, source, Boolean(values.hands), Boolean(values.hair));
+  const keepLifted = skirted.has(id) && !values.hands && !values.hair
+    ? `/${relative(publicRoot, output).replaceAll("\\", "/")}/${stem}-pose.webp` : null;
+  const gallery = await capture(origin, url, source, Boolean(values.hands), Boolean(values.hair), keepLifted);
   const expected = values.hair ? Object.keys(CHARACTER_HAIR_SHEETS)
     : values.hands ? ["hand-left", "hand-right"] : ["pose", "expression"];
   assert.deepEqual(gallery.map(sheet => sheet.kind), expected);
@@ -159,7 +167,7 @@ async function main() {
       name, width, height, columns, rows, byteLength: bytes.length, sha256: sha256(bytes),
       ...("originalHairColors" in sheet ? { originalHairColors: sheet.originalHairColors } : {}),
       cells: cells.map(({ id: entryId, margins, missing }) => ({
-        id: entryId, margins, status: missing.length ? "partial" : "supported", missing,
+        id: entryId, margins, status: margins === null ? "kept" : missing.length ? "partial" : "supported", missing,
       })),
     };
     return { name, bytes, report };
@@ -170,6 +178,8 @@ async function main() {
   } else {
     for (const { name, report } of files) {
       console.log(`${name} · ${report.cells.length}칸 · ${report.width}×${report.height} · ${report.byteLength}바이트 · ${values.write ? "저장" : "검증"} 완료`);
+      const kept = report.cells.filter((cell) => cell.status === "kept").length;
+      if (kept) console.log(`다리를 들거나 벌리는 ${kept}칸은 지금 그림 유지`);
       for (const cell of report.cells) {
         if (cell.missing.length) console.log(`${cell.id} 일부 적용 · 미지원 항목 ${cell.missing.join(", ")}`);
       }

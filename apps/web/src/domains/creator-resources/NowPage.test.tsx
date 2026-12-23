@@ -32,10 +32,15 @@ function renderPage(initialEntry = "/now") {
   );
 }
 
-/** 오늘의 영감은 "미션·연출·변주·지난 장면" 탭으로 나뉜다. */
+/** 오늘의 영감은 "미션·연출·변주·지난 장면" 영역으로 나뉘고, 단추 하나로 고른다. */
 function openTab(name: RegExp) {
-  fireEvent.click(screen.getByRole("tab", { name }));
+  fireEvent.keyDown(screen.getByRole("button", { name: /^오늘의 영감 작업 영역: /u }), { key: "Enter" });
+  fireEvent.click(screen.getByRole("menuitemcheckbox", { name }));
 }
+
+/** 지금 열린 작업 영역의 이름이 적힌 단추. */
+const areaMenu = (current: string) => screen.getByRole("button", { name: `오늘의 영감 작업 영역: ${current}` });
+
 
 beforeEach(() => {
   localStorage.clear();
@@ -63,7 +68,7 @@ describe("daily inspiration dashboard", () => {
 
     expect(screen.getByRole("heading", { name: getThemeForDay(today).title })).toBeTruthy();
     // 첫 탭(오늘 미션): 5컷 미션·진행률과 장면 재료, 자료 찾기.
-    expect(screen.getByRole("tab", { name: /미션/u }).getAttribute("aria-selected")).toBe("true");
+    expect(areaMenu("미션")).toBeTruthy();
     expect(screen.getByRole("progressbar").getAttribute("aria-valuenow")).toBe("0");
     expect(screen.getByRole("heading", { name: "5컷 미션" })).toBeTruthy();
     expect(screen.getByRole("link", { name: /리서치 데스크 열기/u }).getAttribute("href")).toBe("/research");
@@ -137,10 +142,17 @@ describe("daily inspiration dashboard", () => {
   it("records all five workflow checks, completion, and streak", async () => {
     renderPage();
     const progressArticle = screen.getByRole("heading", { name: "진행률" }).closest("article")!;
-    const checks = within(progressArticle).getAllByRole("checkbox");
+    // 지금 할 단계 하나만 밖에 있고, 끝내면 같은 자리에 다음 단계가 온다. 전체 단계는 접힌 칸에 있다.
+    const allSteps = screen.getByText("전체 단계").closest("details")!;
+    expect(allSteps.open).toBe(false);
+    const checks = within(allSteps).getAllByRole("checkbox", { hidden: true });
     expect(checks).toHaveLength(NOW_PROGRESS_STEPS.length);
-
-    for (const checkbox of checks) fireEvent.click(checkbox);
+    for (const step of NOW_PROGRESS_STEPS) {
+      expect(within(progressArticle).getAllByRole("checkbox")).toHaveLength(1);
+      fireEvent.click(within(progressArticle).getByRole("checkbox", { name: `${step.label}: ${step.detail}` }));
+    }
+    expect(within(progressArticle).queryByRole("checkbox")).toBeNull();
+    for (const checkbox of checks) expect((checkbox as HTMLInputElement).checked).toBe(true);
 
     await waitFor(() => {
       expect(screen.getByRole("progressbar").getAttribute("aria-valuenow")).toBe("100");
@@ -216,21 +228,21 @@ describe("daily inspiration dashboard", () => {
 
   it("keeps every section one tab away and routes old anchors and the next-step action to their tab", async () => {
     renderPage("/now#variation-lab");
-    await waitFor(() => expect(screen.getByRole("tab", { name: "변주" }).getAttribute("aria-selected")).toBe("true"));
+    await waitFor(() => expect(areaMenu("변주")).toBeTruthy());
     expect(screen.getByRole("heading", { name: "오늘의 변주 랩" })).toBeTruthy();
     expect(screen.getByTestId("location").textContent).toBe("/now?view=variation");
 
     // 5컷 비트 보드 앵커(#storyboard)는 연출 탭으로 열린다.
     cleanup();
     renderPage("/now#storyboard");
-    await waitFor(() => expect(screen.getByRole("tab", { name: "연출" }).getAttribute("aria-selected")).toBe("true"));
+    await waitFor(() => expect(areaMenu("연출")).toBeTruthy());
     cleanup();
     renderPage("/now#variation-lab");
-    await waitFor(() => expect(screen.getByRole("tab", { name: "변주" }).getAttribute("aria-selected")).toBe("true"));
+    await waitFor(() => expect(areaMenu("변주")).toBeTruthy());
 
     // 더보기의 "다음 단계"는 어느 탭에서든 오늘 미션의 진행률 카드로 이어진다.
     pickMore(/다음 단계/u);
-    expect(screen.getByRole("tab", { name: /미션/u }).getAttribute("aria-selected")).toBe("true");
+    expect(areaMenu("미션")).toBeTruthy();
     expect(screen.getByRole("heading", { name: "진행률" })).toBeTruthy();
     expect(screen.getByTestId("location").textContent).toBe("/now");
 

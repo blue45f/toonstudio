@@ -21,12 +21,9 @@
  * fails the build if any of that stops being true.
  */
 
-import { acceptStudioGpuBristleSurface } from "./studio-gpu-bristle-admission";
-import {
-  clampStudioGpuBristleCount,
-  STUDIO_GPU_BRISTLE_LIMITS,
-  studioFluidPaintRgbToRyb,
-} from "./studio-gpu-bristle-contract";
+import { acceptStudioGpuBristleSurface } from "./studio-gpu-bristle-surface";
+import { clampStudioGpuBristleCount, STUDIO_GPU_BRISTLE_LIMITS } from "./studio-gpu-bristle-limits";
+import { studioFluidPaintRgbToRyb } from "../brush/studio-fluid-paint-reference";
 
 import type {
   StudioGpuBristleStation,

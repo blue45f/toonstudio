@@ -1,4 +1,4 @@
-import { validateStudioExternalToken } from "@/domains/creator/workspace/route-registry";
+import { validateStudioExternalToken } from "@/domains/creator/workspace/route-links";
 
 const EXTERNAL_REVIEW_CONFLICT_KEYS = [
   "scope",

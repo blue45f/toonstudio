@@ -129,8 +129,11 @@ test("artwork failures cannot block search in the current research workspace", a
   await expect(list.locator("a").filter({ hasText: /^제작 강좌$/u })).toHaveAttribute("href", "/learn");
   await page.keyboard.press("Escape");
   await expect(trigger).toBeFocused();
-  // 무엇을 찾을지는 검색창 아래 접힌 칸에서 고른다.
+  // 무엇을 찾을지는 검색창을 쓰기 시작하면 아래에 나오는 접힌 칸에서 고른다.
   const scope = search.locator("details > summary").filter({ hasText: "시각 레퍼런스" });
+  await expect(scope).toBeHidden();
+  await search.getByRole("searchbox", { name: "시각 레퍼런스 검색", exact: true }).focus();
+  await expect(scope).toBeVisible();
   await scope.press("Enter");
   await expect(scope).toBeFocused();
   await search.getByRole("button", { name: /글로벌 판본/u }).click();

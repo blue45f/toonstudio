@@ -13,12 +13,12 @@
 import {
   planCausalWatercolorBrush,
 } from "../workspace/causal-watercolor-brush";
-import { hash2 } from "../workspace/grain";
+import { hash2 } from "../workspace/lattice-hash";
 import {
   resolveStudioHandFeelMediaLoadV1,
   studioHandFeelTravelSpeedV1,
 } from "./hand-feel-media-load";
-import { studioLivingInkChromaBleedMultipliers } from "../studio-living-ink-field";
+import { studioLivingInkChromaBleedMultipliers } from "./studio-living-ink-stroke-operation";
 
 import type { WatercolorBrushDab } from "./studio-watercolor-brush";
 

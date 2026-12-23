@@ -1,6 +1,7 @@
 import { studioPageCanvasSize } from "../canvas/studio-page-canvas-size";
 import type { El } from "../studio-element-model";
-import type { StudioEyedropperSettings, StudioEyedropperSample } from "../color/eyedropper";
+import type { StudioEyedropperSettings } from "../color/eyedropper";
+import type { StudioEyedropperSample } from "../color/eyedropper-sampling";
 import {
   planStudioEyedropperCapture,
   planStudioEyedropperReference,

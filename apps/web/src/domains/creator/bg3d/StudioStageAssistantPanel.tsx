@@ -19,12 +19,14 @@ interface Props {
   readonly title?: string;
   readonly handle: ReactNode;
   readonly detail: string;
-  readonly onDetail: () => void;
+  /** 없으면 세부 단추를 그리지 않는다. */
+  readonly onDetail?: () => void;
+  readonly action?: ReactNode;
   readonly arrange: boolean;
   readonly children: ReactNode;
 }
 
-export function StudioStageAssistantPanel({ title, handle, detail, onDetail, arrange, children }: Props) {
+export function StudioStageAssistantPanel({ title, handle, detail, onDetail, action, arrange, children }: Props) {
   const bt = useBilingual("StudioStageAssistantPanel");
   const [targets, setTargets] = useState<Targets>({});
   const register = useCallback((tool: StageToolName, node: HTMLElement | null) => {
@@ -95,10 +97,11 @@ export function StudioStageAssistantPanel({ title, handle, detail, onDetail, arr
           <span><Compass size={15} aria-hidden /></span>
           <div><h3>{title}</h3></div>
         </div>}
-        <button type="button" className="scene-assistant__precision min-w-11" aria-label={detail}
+        {action}
+        {onDetail && <button type="button" className="scene-assistant__precision min-w-11" aria-label={detail}
           title={detail} onClick={onDetail}>
           <SlidersHorizontal size={15} aria-hidden /><span className={showTools ? "sr-only sm:not-sr-only" : undefined}>{detail}</span>
-        </button>
+        </button>}
       </div>
       {children}
     </aside>

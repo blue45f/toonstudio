@@ -292,82 +292,91 @@ export interface ScoreFactor {
   label: string;
   value: string;
 }
-export function explainScore(t: Title, axis: RankAxis): ScoreFactor[] {
+/** 화면 언어. 계산은 같고 이름과 단위만 달라진다. */
+export type ScoreFactorLang = "ko" | "en";
+
+export function explainScore(t: Title, axis: RankAxis, lang: ScoreFactorLang = "ko"): ScoreFactor[] {
+  const say = (ko: string, en: string) => (lang === "ko" ? ko : en);
   const s = t.stats;
   const bayes = bayesRating(t).toFixed(2);
   const pct = Math.round(typeof s.popularityPercentile === "number" ? s.popularityPercentile : 0);
   const reach = reachWeight(t).toFixed(2);
   const conf = confidenceFactor(t);
-  const confLabel = statsAreEstimated(t) ? `추정 ×${conf.toFixed(2)}` : `실데이터 ×${conf.toFixed(2)}`;
+  const confLabel = `${statsAreEstimated(t) ? say("추정", "Estimated") : say("실데이터", "Actual data")} ×${conf.toFixed(2)}`;
   const fresh = freshnessFactor(t, axis);
-  const freshLabel =
+  const freshName =
     t.status === "ongoing"
       ? t.updateDays && t.updateDays.length > 0
-        ? `연재중(요일 확인) ×${fresh.toFixed(2)}`
-        : `연재중 ×${fresh.toFixed(2)}`
+        ? say("연재중(요일 확인)", "Ongoing (day confirmed)")
+        : say("연재중", "Ongoing")
       : t.status === "hiatus"
-        ? `휴재 ×${fresh.toFixed(2)}`
-        : `완결 ×${fresh.toFixed(2)}`;
+        ? say("휴재", "On hiatus")
+        : say("완결", "Completed");
+  const freshLabel = `${freshName} ×${fresh.toFixed(2)}`;
 
   const platformCount = t.availability.length <= 1 ? t.availability.length : multiPlatformBonus(t);
-  const multiLabel = `${Math.round((platformCount - 1) / 0.02) + 1}개 플랫폼 ×${multiPlatformBonus(t).toFixed(2)}`;
+  const platforms = Math.round((platformCount - 1) / 0.02) + 1;
+  const platformName = platforms > 0
+    ? say(`${platforms}개 플랫폼`, `${platforms} ${platforms === 1 ? "platform" : "platforms"}`)
+    : say("플랫폼 정보 없음", "No platform listed");
+  const multiLabel = `${platformName} ×${multiPlatformBonus(t).toFixed(2)}`;
   const n = (v: number) => Math.round(v).toLocaleString("ko-KR");
   switch (axis) {
     case "popular":
       return [
-        { label: "플랫폼 내 인기 백분위", value: `${pct}%` },
-        { label: "플랫폼 도달 가중", value: `×${reach}` },
-        { label: "데이터 신뢰", value: confLabel },
-        { label: "연재 신선도", value: freshLabel },
-        { label: "멀티플랫폼 유통", value: multiLabel },
-        { label: "베이즈 평점", value: `${bayes} (평가 ${n(s.ratingCount)})` },
+        { label: say("플랫폼 내 인기 백분위", "Popularity percentile on platform"), value: `${pct}%` },
+        { label: say("플랫폼 도달 가중", "Platform reach weight"), value: `×${reach}` },
+        { label: say("데이터 신뢰", "Data confidence"), value: confLabel },
+        { label: say("연재 신선도", "Series freshness"), value: freshLabel },
+        { label: say("멀티플랫폼 유통", "Multi-platform release"), value: multiLabel },
+        { label: say("베이즈 평점", "Bayesian rating"), value: `${bayes} (${say(`평가 ${n(s.ratingCount)}`, `${n(s.ratingCount)} ${Math.round(s.ratingCount) === 1 ? "rating" : "ratings"}`)})` },
       ];
     case "trending":
       return [
-        { label: "실 순위 상승", value: s.rankDelta > 0 ? `+${s.rankDelta}` : "변동 없음" },
-        { label: "트렌드 지수", value: `${Math.round(s.trendingScore)}` },
-        { label: "인기 백분위", value: `${pct}%` },
-        { label: "연재 신선도", value: freshLabel },
-        { label: "데이터 신뢰", value: confLabel },
-        { label: "베이즈 평점", value: bayes },
+        { label: say("실 순위 상승", "Actual rank gain"), value: s.rankDelta > 0 ? `+${s.rankDelta}` : say("변동 없음", "No change") },
+        { label: say("트렌드 지수", "Trend index"), value: `${Math.round(s.trendingScore)}` },
+        { label: say("인기 백분위", "Popularity percentile"), value: `${pct}%` },
+        { label: say("연재 신선도", "Series freshness"), value: freshLabel },
+        { label: say("데이터 신뢰", "Data confidence"), value: confLabel },
+        { label: say("베이즈 평점", "Bayesian rating"), value: bayes },
       ];
     case "rating":
       return [
-        { label: "베이즈 평점", value: bayes },
-        { label: "평가 수", value: n(s.ratingCount) },
+        { label: say("베이즈 평점", "Bayesian rating"), value: bayes },
+        { label: say("평가 수", "Ratings"), value: n(s.ratingCount) },
         {
-          label: "사전값(카탈로그 유도)",
+          label: say("사전값(카탈로그 유도)", "Prior (from the catalog)"),
           value: `C=${activeBayesPrior.c.toFixed(2)} · m=${n(activeBayesPrior.m)}`,
         },
       ];
     case "favorites":
       return [
-        { label: "관심(북마크)", value: n(s.bookmarks) },
-        { label: "좋아요", value: n(s.likes) },
-        { label: "베이즈 평점", value: bayes },
+        { label: say("관심(북마크)", "Bookmarks"), value: n(s.bookmarks) },
+        { label: say("좋아요", "Likes"), value: n(s.likes) },
+        { label: say("베이즈 평점", "Bayesian rating"), value: bayes },
       ];
     case "hidden":
       return [
-        { label: "베이즈 평점", value: bayes },
-        { label: "낮은 조회수 (역가중)", value: n(s.views) },
-        { label: "평가 수", value: n(s.ratingCount) },
+        { label: say("베이즈 평점", "Bayesian rating"), value: bayes },
+        { label: say("낮은 조회수 (역가중)", "Low views (inverse weight)"), value: n(s.views) },
+        { label: say("평가 수", "Ratings"), value: n(s.ratingCount) },
       ];
     case "binge":
       return [
-        { label: "몰입 지수", value: `${Math.round(s.bingeIndex)}` },
-        { label: "완독률", value: `${Math.round(s.completionRate)}%` },
+        { label: say("몰입 지수", "Binge index"), value: `${Math.round(s.bingeIndex)}` },
+        { label: say("완독률", "Completion rate"), value: `${Math.round(s.completionRate)}%` },
       ];
     case "completed":
       return [
-        { label: "완결 여부", value: t.status === "completed" ? "완결 보너스" : "연재중" },
-        { label: "베이즈 평점", value: bayes },
-        { label: "완독률", value: `${Math.round(s.completionRate)}%` },
+        { label: say("완결 여부", "Finished or not"), value: t.status === "completed" ? say("완결 보너스", "Finished bonus") : say("연재중", "Ongoing") },
+        { label: say("베이즈 평점", "Bayesian rating"), value: bayes },
+        { label: say("완독률", "Completion rate"), value: `${Math.round(s.completionRate)}%` },
       ];
     case "rookie":
       return [
-        { label: "데뷔 연차", value: `${t.releaseYear}년` },
-        { label: "트렌드 지수", value: `${Math.round(s.trendingScore)}` },
-        { label: "베이즈 평점", value: bayes },
+        { label: say("데뷔 연차", "Debut year"), value: say(`${t.releaseYear}년`, `${t.releaseYear}`) },
+        { label: say("트렌드 지수", "Trend index"), value: `${Math.round(s.trendingScore)}` },
+        { label: say("베이즈 평점", "Bayesian rating"), value: bayes },
       ];
   }
 }

@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import { createWetMixStrokeSession, wetMixStroke, type WetMixSettings } from "../brush/studio-wet-mix";
 import { createDodgeBurnStrokeSession, dodgeBurnStroke, type DodgeBurnSettings } from "./dodge-burn";
-import { createSmudgeStrokeSession, smudgeStroke, type SmudgePixelPoint, type SmudgeStrokeOptions } from "./smudge";
+import { createSmudgeStrokeSession, smudgeStroke, type SmudgeStrokeOptions } from "./smudge";
+import type { SmudgePixelPoint } from "./smudge-path";
 
 import type { RetouchDirtyRect, RetouchStrokeSession } from "./retouch-stroke-session";
 

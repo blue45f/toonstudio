@@ -2,17 +2,31 @@ import { useEffect } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
-/** 첫 안내는 글 대신 '바닥을 누르는 손' 그림 하나. 한 번 걸으면 저절로 닫힌다. */
+const AUTO_DISMISS_MS = 4500;
+
+/** 첫 진입 이동 안내 알약: 한 번 걷거나 누르거나 4.5초가 지나면 자연스럽게 사라진다. */
 export function SpaceTapHint({ moved, onDone }: { readonly moved: boolean; readonly onDone: () => void }) {
   const bt = useBilingual("SpaceTapHint");
-  useEffect(() => { if (moved) onDone(); }, [moved, onDone]);
-  return <button type="button" className="space-tap-hint" data-space-interactive="true" onClick={onDone}
-    aria-label={bt("바닥을 누르면 걸어가요. 누르면 닫혀요", "Tap the floor to walk. Tap to close")}>
-    <svg viewBox="0 0 96 80" width="96" height="80" aria-hidden focusable="false">
-      <ellipse className="space-tap-hint__ripple" cx="40" cy="60" rx="28" ry="9" fill="none" stroke="currentColor" strokeWidth="2" />
-      <ellipse cx="40" cy="60" rx="12" ry="4" fill="currentColor" fillOpacity=".25" />
-      <path d="M40 58V26a5 5 0 0 1 10 0v16l4-1a5 5 0 0 1 6 4l1 2a5 5 0 0 1 6 3l1 6c1 9-4 16-12 18h-7c-5 0-9-3-11-7l-6-10a4 4 0 0 1 7-4z"
-        fill="var(--color-card)" stroke="currentColor" strokeWidth="2.5" strokeLinejoin="round" />
-    </svg>
-  </button>;
+  useEffect(() => {
+    if (moved) onDone();
+  }, [moved, onDone]);
+  useEffect(() => {
+    const timer = window.setTimeout(onDone, AUTO_DISMISS_MS);
+    return () => window.clearTimeout(timer);
+  }, [onDone]);
+  return (
+    <button
+      type="button"
+      className="space-tap-hint"
+      data-space-interactive="true"
+      onClick={onDone}
+      aria-label={bt("바닥을 눌러 이동하고 방향키도 쓸 수 있어요. 누르면 닫혀요", "Click floor to walk or use arrow keys. Tap to close")}
+    >
+      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden focusable="false">
+        <circle className="space-tap-hint__ripple" cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeWidth="1.8" />
+        <circle cx="12" cy="12" r="3.5" fill="currentColor" />
+      </svg>
+      <span>{bt("바닥을 눌러 이동 · 방향키 지원", "Click floor to walk · Arrow keys")}</span>
+    </button>
+  );
 }

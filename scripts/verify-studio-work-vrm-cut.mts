@@ -199,7 +199,7 @@ async function verify() {
       console.log("팀원이 다섯 채널을 수정한 새 앵커와 원본을 읽었습니다.");
       const save = page.locator('button[data-studio-clarity-save="true"]').filter({visible: true});
       if (await b.dialog.isVisible()) {
-        await b.dialog.getByRole("button", { name: "2D 원고로 복귀", exact:true }).click();
+        await b.dialog.getByRole("button", { name: "닫기", exact:true }).click();
       }
       await expect(b.dialog).toBeHidden({timeout});
       await save.click();

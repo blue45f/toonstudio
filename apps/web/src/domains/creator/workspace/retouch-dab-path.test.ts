@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { createRetouchDabPath } from "./retouch-dab-path";
-import { resampleSmudgePath, type SmudgePixelPoint } from "./smudge";
+import { resampleSmudgePath, type SmudgePixelPoint } from "./smudge-path";
 
 /** 멈춘 구간과 아주 짧은 구간이 섞인 구불구불한 획. */
 function wander(count: number, seed: number): SmudgePixelPoint[] {

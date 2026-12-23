@@ -8,7 +8,9 @@ import { platformTagTextColor } from "./visual-marks-utils";
 import type { Availability } from "@/shared/lib/types";
 
 
+import { PLATFORM_EN, PRICING_EN } from "@/shared/lib/catalog-names-en";
 import { cx } from "@/shared/lib/cx";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { PLATFORMS, PRICING_FULL } from "@/shared/lib/platforms";
 import { comparePlatformCosts, formatWon } from "@/shared/lib/pricing";
 import { useAppConfig } from "@/platform/environment/use-app-config";
@@ -19,6 +21,13 @@ const PRICING_ICON = {
   paid: CreditCard,
   subscription: Ticket,
 } as const;
+
+/** '플랫폼 · 요금' 한 줄을 보이는 언어로 짓는다. */
+function useOfferText() {
+  const bt = useBilingual("availability");
+  return ({ platformId, pricing }: Availability) =>
+    `${bt(PLATFORMS[platformId].name, PLATFORM_EN[platformId])} · ${bt(PRICING_FULL[pricing], PRICING_EN[pricing])}`;
+}
 
 // 컴팩트 — 플랫폼 브랜드 도트 (카드용)
 export function AvailabilityDots({
@@ -31,12 +40,13 @@ export function AvailabilityDots({
   max?: number;
 }) {
   const { showAvailability } = useAppConfig();
+  const offerText = useOfferText();
   if (!showAvailability) return null;
   const shown = availability.slice(0, max);
   const rest = availability.length - shown.length;
   const label = [
     restStatusText("rest.status.availability.platforms", "연재 플랫폼"),
-    shown.map((a) => `${PLATFORMS[a.platformId].name} · ${PRICING_FULL[a.pricing]}`).join(", "),
+    shown.map(offerText).join(", "),
     rest > 0
       ? restStatusText("rest.status.availability.more", "외 {count}곳").replace("{count}", String(rest))
       : "",
@@ -52,7 +62,7 @@ export function AvailabilityDots({
             key={a.platformId}
             platform={p}
             size="sm"
-            title={`${p.name} · ${PRICING_FULL[a.pricing]}`}
+            title={offerText(a)}
           />
         );
       })}
@@ -76,27 +86,29 @@ export function PlatformTags({
   className?: string;
 }) {
   const { showAvailability } = useAppConfig();
+  const offerText = useOfferText();
+  const bt = useBilingual("availability");
   if (!showAvailability) return null;
   const shown = availability.slice(0, max);
   const rest = availability.length - shown.length;
   return (
-    <span className={cx("inline-flex flex-wrap items-center gap-1", className)}>
+    <span className={cx("inline-flex min-w-0 max-w-full flex-wrap items-center gap-1", className)}>
       {shown.map((a) => {
         const p = PLATFORMS[a.platformId];
         const tagTextColor = platformTagTextColor(p.id, p.color);
         return (
           <span
             key={a.platformId}
-            className="inline-flex items-center gap-1.5 rounded-lg border px-1.5 py-1 text-xs font-medium leading-none"
+            className="inline-flex max-w-full items-center gap-1.5 rounded-lg border px-1.5 py-1 text-xs font-medium leading-none"
             style={{
               color: `var(--catalog-platform-tag-fg, ${tagTextColor})`,
               borderColor: `color-mix(in oklch, ${tagTextColor} 34%, transparent)`,
               backgroundColor: `color-mix(in oklch, ${p.color} 12%, transparent)`,
             }}
-            title={`${p.name} · ${PRICING_FULL[a.pricing]}`}
+            title={offerText(a)}
           >
-            <PlatformMark platform={p} size="sm" />
-            {p.short}
+            <PlatformMark platform={p} size="sm" title={bt(p.name, PLATFORM_EN[p.id])} />
+            <span className="min-w-0 break-keep break-words">{bt(p.short, PLATFORM_EN[p.id])}</span>
           </span>
         );
       })}

@@ -1,3 +1,4 @@
+import { QueryInput } from "@/shared/components/QueryInput";
 import { ArrowRight, ArrowUpRight, BookOpen, CalendarDays, ChevronDown, ChevronRight, Heart } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link as RouterLink, useLocation, useNavigate } from "react-router-dom";
@@ -313,7 +314,7 @@ export function TitleEpisodeSection({
         <details className="title-episode-tools" open={initiallyShowTools || undefined}>
           <summary>{bi("회차 찾기 · 보기 설정", "Find episodes and change view")}</summary>
           <div className="title-episode-tools-controls">
-            <input
+            <QueryInput
               type="search"
               ref={episodeSearchRef}
               value={episodeQuery}

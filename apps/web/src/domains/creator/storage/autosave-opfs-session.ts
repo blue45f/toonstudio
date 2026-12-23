@@ -7,12 +7,12 @@ import {
   type StudioAutosavePayload,
   type StudioAutosaveStorage,
 } from "../studio-autosave";
-import {
-  requestStudioAutosaveDocumentLeadership,
-  type StudioAutosaveDocumentLeadershipRegistry,
-  type StudioAutosaveDocumentLease,
-  type StudioAutosaveDocumentRole,
+import type {
+  StudioAutosaveDocumentLeadershipRegistry,
+  StudioAutosaveDocumentLease,
+  StudioAutosaveDocumentRole,
 } from "./autosave-document-leader";
+import { requestStudioAutosaveDocumentLeadership } from "./autosave-document-leadership-lease";
 import {
   selectStudioOpfsFileSystem,
   type StudioOpfsStorageManagerLike,

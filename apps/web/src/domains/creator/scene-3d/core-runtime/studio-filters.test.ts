@@ -12,7 +12,6 @@ import {
   applySharpen,
   applyTemperature,
   drawVignette,
-  hexToRgb,
   imageFilterResetPatch,
   isDefaultPageGrade,
   normalizePageGrade,
@@ -24,6 +23,7 @@ import {
   type StudioImageDataLike,
   type VignetteCtx,
 } from "../../filter/filters";
+import { hexToRgb } from "../../filter/filter-primitives";
 
 // ---- 테스트용 가짜 ImageData 빌더 ----
 

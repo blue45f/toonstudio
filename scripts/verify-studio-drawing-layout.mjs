@@ -62,9 +62,7 @@ async function capture(name) {
 }
 try {
   await page.goto(`${origin}/studio/new`, { waitUntil: "domcontentloaded", timeout: 60000 });
-  await page.getByRole("button", { name: /^일러스트 레이어/ }).click({ timeout: 60000 });
-  await page.getByLabel("프로젝트 이름", { exact: true }).fill("레이아웃 개선 · 격리 검증");
-  await page.getByRole("button", { name: "일러스트 시작", exact: true }).click();
+  await page.getByRole("button", { name: /^일러스트 · / }).click({ timeout: 60000 });
   await page.locator('[data-studio-canvas-viewport]').waitFor({ timeout: 60000 });
   for (const [width, height] of sizes) {
     await page.setViewportSize({ width, height });

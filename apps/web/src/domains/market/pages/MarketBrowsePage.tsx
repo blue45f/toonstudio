@@ -1,5 +1,6 @@
 import {
   AlertTriangle,
+  ArrowRight,
   Box,
   Brush,
   Check,
@@ -384,31 +385,29 @@ export function MarketBrowsePage({ embedded = false }: { readonly embedded?: boo
                       "예: 학교 배경, 고백 장면, G펜 선화",
                       "e.g. school background, confession scene, G-pen ink",
                     )}
-                    className="h-12 w-full appearance-none rounded-[9px] border border-line bg-card pl-10 pr-12 text-base text-fg placeholder:text-fg-3 outline-none transition-colors duration-150 focus:border-accent focus-visible:ring-2 focus-visible:ring-accent/50 sm:text-sm [&::-webkit-search-cancel-button]:hidden"
+                    className="h-12 w-full appearance-none rounded-[9px] border border-line bg-card pl-10 pr-3 [&:not(:placeholder-shown)]:pr-24 text-base text-fg placeholder:text-fg-3 outline-none transition-colors duration-150 focus:border-accent focus-visible:ring-2 focus-visible:ring-accent/50 sm:text-sm [&::-webkit-search-cancel-button]:hidden"
                   />
                   {draftSearch ? (
+                    <>
                     <button
                       type="button"
                       aria-label={t("검색어 지우기", "Clear search")}
                       onClick={() => { clearSearch(); searchInput.current?.focus({ preventScroll: true }); }}
-                      className="absolute right-0 top-1/2 grid size-12 -translate-y-1/2 place-items-center rounded-[8px] text-fg-3 hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
+                      className="absolute right-12 top-1/2 grid size-12 -translate-y-1/2 place-items-center rounded-[8px] text-fg-3 hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
                     >
                       <X className="size-4" aria-hidden="true" />
                     </button>
+                    <button
+                      type="submit"
+                      aria-label={t("검색", "Search")}
+                      title={t("검색", "Search")}
+                      className="absolute right-0 top-1/2 grid size-12 -translate-y-1/2 place-items-center rounded-[8px] text-fg-2 hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
+                    >
+                      <ArrowRight className="size-5" aria-hidden="true" />
+                    </button>
+                    </>
                   ) : null}
                 </div>
-                <button
-                  type="submit"
-                  aria-label={t("검색", "Search")}
-                  title={t("검색", "Search")}
-                  className={buttonClass({
-                    variant: "outline",
-                    size: "md",
-                    className: "size-12 shrink-0 rounded-[9px] p-0",
-                  })}
-                >
-                  <Search className="size-5" aria-hidden="true" />
-                </button>
               </div>
             </form>
   );

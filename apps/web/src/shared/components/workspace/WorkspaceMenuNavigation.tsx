@@ -6,11 +6,12 @@ import { useMediaQuery } from "@/shared/hooks/use-media-query";
 import { canonicalSitePath } from "@/shared/lib/site-route-authority";
 import { loadChunkWithReloadRecovery } from "@/shared/lib/chunk-load-recovery";
 import { siteMobilePurposeHref } from "../site-mobile-purpose";
+import { useCampus } from "../spatial-campus/campus-context";
 import { resolveShellJourneySummary } from "./page-role-journey-shell-lite";
 import { WorkspaceNavigation } from "./WorkspaceNavigation";
 import type { WorkspaceNavigationContext } from "./workspace-navigation-model";
 
-type MenuComponent = typeof import("../site-header-mobile-nav").MobileHeaderNavigation;
+type MenuComponent = typeof import("./WorkspacePhoneMenu").WorkspacePhoneMenu;
 
 /** 셸의 메뉴 상태만 소유한다. 문서·권한·저장·프로젝트 선택은 기존 소유자에 둔다. */
 export function WorkspaceMenuNavigation({ activeId, context }: {
@@ -18,7 +19,10 @@ export function WorkspaceMenuNavigation({ activeId, context }: {
   readonly context?: WorkspaceNavigationContext;
 }) {
   const location = useLocation();
-  const mobile = useMediaQuery("(max-width: 767px)");
+  const campus = useCampus();
+  // 집중 보기에서는 아래 탭이 숨고 머리의 ⋯가 대신한다. 같은 단축키와 창을 두 번 두지 않는다.
+  const tabsHidden = campus?.binding.surface === "room" && campus.mode === "focus";
+  const mobile = useMediaQuery("(max-width: 767px)") && !tabsHidden;
   // 준비 실패 시 기존 전체 기능 링크와 음악 알약을 유지한다.
   const [Menu, setMenu] = useState<MenuComponent | null>(null);
   const [unavailable, setUnavailable] = useState(false);
@@ -36,9 +40,9 @@ export function WorkspaceMenuNavigation({ activeId, context }: {
     if (!mobile || Menu || unavailable) return;
     let active = true;
     void loadChunkWithReloadRecovery(
-      () => import("../site-header-mobile-nav"), "site-header-mobile-nav",
+      () => import("./WorkspacePhoneMenu"), "workspace-phone-menu",
     ).then(
-      (module) => { if (active) setMenu(() => module.MobileHeaderNavigation); },
+      (module) => { if (active) setMenu(() => module.WorkspacePhoneMenu); },
       () => { if (active) setUnavailable(true); },
     );
     return () => { active = false; };

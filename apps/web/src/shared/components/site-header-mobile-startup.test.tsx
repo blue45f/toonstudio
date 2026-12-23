@@ -146,7 +146,7 @@ describe("모바일 헤더의 첫 진입", () => {
 
   it("전체 메뉴를 연 채 폭이 바뀌어도 검색어·현재 초점과 배경 잠금을 유지한다", async () => {
     const { container } = renderHeader();
-    const trigger = screen.getByRole("button", { name: /^전체 메뉴/u });
+    const trigger = within(screen.getByRole("banner")).getByRole("button", { name: /^전체 메뉴/u });
     fireEvent.click(trigger);
     const dialog = await screen.findByRole("dialog", { name: "전체 메뉴" });
     const search = await within(dialog).findByRole("searchbox");

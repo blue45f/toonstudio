@@ -108,11 +108,11 @@ describe("일러스트 리서치 표면", () => {
     for (const image of container.querySelectorAll(".resource-atelier img")) expect(image.closest(".scene-head")).toBeTruthy();
   });
 
-  it("소개는 그림 귀퉁이 단추를 눌러야 나오고 다음에 갈 곳은 더보기에 있다", () => {
+  it("소개는 그림 귀퉁이 단추를 눌러야 나오고 다음에 갈 곳은 더보기에 있다", async () => {
     renderLayout("/research/assets");
     const intro = screen.getByText("현재 작업을 이어갑니다.");
     expect(isIntroShown(intro)).toBe(false);
-    openIntro();
+    await openIntro();
     expect(isIntroShown(intro)).toBe(true);
     expect(moreItem("스튜디오 열기").getAttribute("href")).toBe("/studio");
     expect(moreItem("제작 강좌").getAttribute("href")).toBe("/learn");
@@ -120,7 +120,7 @@ describe("일러스트 리서치 표면", () => {
     expect(moreItem("창작 커뮤니티").getAttribute("href")).toBe("/community");
   });
 
-  it("첫 행동(heroContent)은 제목 바로 아래에, 관찰 도구(heroAside)는 소개 안에 둔다", () => {
+  it("첫 행동(heroContent)은 제목 바로 아래에, 관찰 도구(heroAside)는 소개 안에 둔다", async () => {
     render(<MemoryRouter initialEntries={["/story-lab"]}>
       <ResourceLayout title="데스크" intro="소개" heroContent={<button type="button">통합 검색</button>} heroAside={<aside aria-label="장면 관찰" />}>
         <p>본문</p>
@@ -131,7 +131,7 @@ describe("일러스트 리서치 표면", () => {
     expect(first.compareDocumentPosition(screen.getByText("본문")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     const aside = screen.getByRole("complementary", { name: "장면 관찰" });
     expect(isIntroShown(aside)).toBe(false);
-    openIntro();
+    await openIntro();
     expect(isIntroShown(aside)).toBe(true);
   });
 

@@ -41,13 +41,11 @@ export function bringStudioVrmHandsTogether(
   if (missing.length() < STUDIO_VRM_LIMB_IN_PLACE_M) return bones;
 
   const side = clear === "back" ? -1 : 1;
-  const measure = () => studioVrmHandCoverInPose(vrm, rig, side);
-  return keepStudioVrmHandsInView(rig, { bones, fingerEdits }, { measure, side, pushOut: clear !== undefined }, (out) => {
-    const forward = new Vector3(0, 0, out);
-    return {
-      ...bones,
-      ...moveStudioVrmLimbEnd(rig, "leftHand", left.clone().addScaledVector(missing, 0.5).add(forward)),
-      ...moveStudioVrmLimbEnd(rig, "rightHand", right.clone().addScaledVector(missing, -0.5).add(forward)),
-    };
-  });
+  const forward = new Vector3();
+  const hands = { measure: () => studioVrmHandCoverInPose(vrm, rig, side), pushes: clear ? 1 : 0, push: (out: number) => { forward.setZ(out); } };
+  return keepStudioVrmHandsInView(rig, { bones, fingerEdits }, side, [hands], () => ({
+    ...bones,
+    ...moveStudioVrmLimbEnd(rig, "leftHand", left.clone().addScaledVector(missing, 0.5).add(forward)),
+    ...moveStudioVrmLimbEnd(rig, "rightHand", right.clone().addScaledVector(missing, -0.5).add(forward)),
+  }));
 }

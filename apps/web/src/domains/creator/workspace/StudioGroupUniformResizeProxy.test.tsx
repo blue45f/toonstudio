@@ -43,8 +43,8 @@ vi.mock("react-konva/lib/ReactKonvaCore", async () => {
 // machine has its own Konva integration suite. Give eligible fixtures a successful lift token so
 // these tests cannot accidentally fall back to release-only merely because their tiny node doubles
 // do not implement Konva.Container.moveTo/zIndex/absolutePosition.
-vi.mock("./single-object-drag-layer", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("./single-object-drag-layer")>();
+vi.mock("./single-draw-transform-layer", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("./single-draw-transform-layer")>();
   const successfulLift = (options: {
     elementId: string;
     wrapper: Konva.Node;
@@ -68,6 +68,12 @@ vi.mock("./single-object-drag-layer", async (importOriginal) => {
     beginStudioSingleDrawTransformChromeLayer: vi.fn(successfulLift),
     beginStudioSingleDrawTransformLayer: vi.fn(successfulLift),
     beginStudioSingleDrawTransformSourceLayer: vi.fn(successfulLift),
+  };
+});
+vi.mock("./single-object-drag-layer", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("./single-object-drag-layer")>();
+  return {
+    ...actual,
     restoreStudioSingleObjectDragLayer: vi.fn((session) => {
       if (!session) return false;
       session.restored = true;

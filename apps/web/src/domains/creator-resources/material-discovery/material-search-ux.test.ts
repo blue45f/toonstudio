@@ -54,6 +54,15 @@ describe("material search ux", () => {
     expect(buildMaterialSuggestions("", assets)).toEqual([]);
   });
 
+  it("대소문자와 복수형만 다른 태그는 한 줄로 합치고 고르면 나올 수를 적는다", () => {
+    const suggestions = buildMaterialSuggestions("zin", [
+      asset({ id: "zinc-a", title: "A", tags: ["Zincs", "zincs"] }),
+      asset({ id: "zinc-b", title: "B", tags: ["zinc"] }),
+      asset({ id: "wood-c", title: "C", tags: ["wood"] }),
+    ]);
+    expect(suggestions).toEqual([{ value: "zinc", kind: "tag", count: 2 }]);
+  });
+
   it("인기 키워드도 자동완성에 포함한다", () => {
     const suggestions = buildMaterialSuggestions("나", []);
     expect(suggestions.some((s) => s.kind === "keyword")).toBe(true);

@@ -1,0 +1,13 @@
+/**
+ * 고른 줄이 사라진 뒤(그룹 해제·삭제·선택 해제) 초점을 남은 맨 윗줄에 둔다.
+ * 검색 칸에 두면 바로 누른 ⌘Z가 글자 되돌리기로 가서 방금 한 일이 되돌아가지 않는다.
+ * 줄이 하나도 없으면 새 레이어 단추로 간다.
+ */
+export function focusTopStudioLayerRow(rows: ReadonlyMap<string, HTMLElement>): void {
+  let top: HTMLElement | null = null;
+  for (const row of rows.values()) {
+    if (!row.isConnected) continue;
+    if (!top || top.compareDocumentPosition(row) & Node.DOCUMENT_POSITION_PRECEDING) top = row;
+  }
+  (top ?? document.querySelector<HTMLElement>('[data-studio-layer-quick-create="true"]'))?.focus();
+}

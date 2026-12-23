@@ -5,14 +5,16 @@ import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 
 import {
-  PAPER_GRAIN_KINDS,
-  PAPER_TEXTURE_PRESETS,
   PIGMENT_GRANULATION_PROFILES,
   accumulateEdgeDarkening,
-  createPaperGranulationGain,
-  createPaperHeightField,
   samplePaperHeight,
   settlePigmentOnPaper,
+} from "../../apps/web/src/domains/creator/brush/studio-paper-pigment-settling";
+import {
+  PAPER_GRAIN_KINDS,
+  PAPER_TEXTURE_PRESETS,
+  createPaperGranulationGain,
+  createPaperHeightField,
   type PaperGrainKind,
   type PaperHeightField,
 } from "../../apps/web/src/domains/creator/brush/studio-paper-texture";

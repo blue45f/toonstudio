@@ -53,6 +53,7 @@ describe("3D 배경과 원고 인물 사이 이동", () => {
         <RouteState />
       </MemoryRouter>,
     );
+    fireEvent.click(screen.getByRole("button", { name: /^놓을 것/ }));
     fireEvent.click(screen.getByRole("button", { name: /인물·포즈/ }));
     const tools = screen.getByRole("group", { name: "인물 제작 도구" });
     const link = within(tools).getByRole("link", { name });
@@ -77,6 +78,7 @@ describe("3D 배경과 원고 인물 사이 이동", () => {
         <StudioBg3dSceneAssistantWorkspace h={createHost()} onOpenProfessional={vi.fn()} />
       </MemoryRouter>,
     );
+    fireEvent.click(screen.getByRole("button", { name: /^놓을 것/ }));
     fireEvent.click(screen.getByRole("button", { name: /인물·포즈/ }));
     expect(screen.getByRole("link", { name: /포즈 편집기/ }).getAttribute("href")).toBe(`${base}/poser?page=two#cut-4`);
     expect(screen.getByRole("link", { name: /새 캐릭터 만들기/ }).getAttribute("href")).toBe(`${base}/character?page=two#cut-4`);
@@ -86,7 +88,7 @@ describe("3D 배경과 원고 인물 사이 이동", () => {
     const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
     const h = createHost({ sharedCharacterCaptureElementIds: ["lead"] });
     render(<StudioBg3dSceneAssistantWorkspace h={h} onOpenProfessional={vi.fn()} />);
-    expect(screen.getByText("선택 즉시 3D 장면을 구성해요")).toBeTruthy();
+    expect(screen.queryByText("선택하면 현재 장면을 바꿔요")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: /밤의 방/ }));
     expect(confirm).not.toHaveBeenCalled();
     expect(h.addSceneTemplate).toHaveBeenCalledExactlyOnceWith("bedroom");
@@ -100,7 +102,7 @@ describe("3D 배경과 원고 인물 사이 이동", () => {
     const h = createHost({ sharedCharacterCaptureElementIds: ["lead"], ...overrides });
     render(<StudioBg3dSceneAssistantWorkspace h={h} onOpenProfessional={vi.fn()} />);
     const steps = screen.getByRole("navigation", { name: "장면 제작 단계" });
-    fireEvent.click(within(steps).getByRole("button", { name: "1. 시작점 선택" }));
+    fireEvent.click(within(steps).getByRole("button", { name: "1. 장면 고르기" }));
     expect(screen.getByText("선택하면 현재 장면을 바꿔요")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /밤의 방/ }));
     expect(confirm).toHaveBeenCalledExactlyOnceWith(expect.stringContaining("밤의 방"));

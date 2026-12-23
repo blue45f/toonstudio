@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -83,7 +83,9 @@ describe("IntegrationsGuidePage CSV & URL sync", () => {
     expect(screen.getByRole("menuitem", { name: "Export roundtrip CSV" })).toBeTruthy();
     fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
 
-    fireEvent.click(screen.getByRole("tab", { name: /Skills & CLI/i }));
+    const type = within(screen.getByRole("group", { name: "Integration guide categories" })).getByRole("button");
+    fireEvent.keyDown(type, { key: "Enter" });
+    fireEvent.click(screen.getByRole("menuitemcheckbox", { name: /Skills? & (user )?CLI/i }));
     expect(screen.getByTestId("copy-snippet-cli-quickstart")).toBeTruthy();
   });
 });

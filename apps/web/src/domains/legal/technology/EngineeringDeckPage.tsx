@@ -7,7 +7,7 @@ import { DeckClock, DeckOverview, DeckPresenterPanel, DeckSectionStrip, DeckShor
 import { PresentationLayer, PresenterWindow } from "./EngineeringDeckStages";
 import { DeckSlideIndex, EmptyAtlasState, PrintDeck } from "./EngineeringDeckSubSections";
 import { EngineeringFold } from "./EngineeringFold";
-import { EngineeringFilterRow } from "./EngineeringFilterRow";
+import { EngineeringPicker } from "./EngineeringPicker";
 import { COPY_ADDRESS_ITEM_ID, csvItem } from "./engineering-page-menu";
 import { WorkshopModules } from "./EngineeringDeckWorkshop";
 import { EngineeringKeySummary, EngineeringMetaChip } from "./EngineeringLongform";
@@ -467,10 +467,11 @@ export function EngineeringDeckPage() {
         )}
       />
 
-      <section data-engineering-deck-shell="true" aria-labelledby="deck-preview-title" className="grid gap-4">
+      <section data-engineering-deck-shell="true" aria-labelledby="deck-preview-title" className="mt-4 grid gap-4">
         <h2 id="deck-preview-title" className="sr-only">{bi("발표 미리보기와 조작", "Presentation preview and controls")}</h2>
 
-        <EngineeringFilterRow
+        <EngineeringPicker
+          className="justify-self-start"
           label={bi("발표 트랙", "Presentation track")}
           value={position.track}
           onSelect={(track) => {
@@ -486,7 +487,7 @@ export function EngineeringDeckPage() {
               count: deckTrackSlideCount(track, deckData),
               hint: minutes > 0
                 ? formatI18nTemplate(String(bi("약 {value0}분", "~{value0} min")), { value0: minutes })
-                : bi("부록", "Appendix"),
+                : undefined,
             };
           })}
         />

@@ -9,16 +9,8 @@ import {
   mirrorStudioDrawElementTranslation,
   STUDIO_LIVE_TRANSFORM_PREVIEW_ACTIVE_ATTR,
 } from "../studio-selection-chrome-mirror";
-import {
-  beginStudioSingleDrawTransformChromeLayer,
-  beginStudioSingleDrawTransformLayer,
-  beginStudioSingleDrawTransformSourceLayer,
-  beginStudioSingleObjectDragLayer,
-  restoreStudioSingleObjectDragLayer,
-  studioSingleObjectDragLayerRecoveryPendingForElement,
-  STUDIO_KONVA_DOCUMENT_SHADOW_NAME,
-  STUDIO_LIVE_TRANSFORM_Z_ORDER_EXEMPT_ATTR,
-} from "./single-object-drag-layer";
+import { beginStudioSingleObjectDragLayer, restoreStudioSingleObjectDragLayer, studioSingleObjectDragLayerRecoveryPendingForElement, STUDIO_KONVA_DOCUMENT_SHADOW_NAME } from "./single-object-drag-layer";
+import { beginStudioSingleDrawTransformChromeLayer, beginStudioSingleDrawTransformLayer, beginStudioSingleDrawTransformSourceLayer, STUDIO_LIVE_TRANSFORM_Z_ORDER_EXEMPT_ATTR } from "./single-draw-transform-layer";
 
 import type Konva from "konva";
 

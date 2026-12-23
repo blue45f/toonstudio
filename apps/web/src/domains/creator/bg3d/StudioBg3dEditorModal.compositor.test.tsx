@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { createElement, createRef, useState, type PropsWithChildren, type ReactNode } from "react";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -231,7 +231,9 @@ describe("BG3D modal compositor boundary", () => {
     expect(dialog.getAttribute("data-studio-bg3d-experience")).toBe("simple");
     expect(dialog.getAttribute("data-studio-bg3d-workspace")).toBe("scene-assistant-v1");
     expect(screen.getByTestId("mock-scene-assistant")).toBeDefined();
-    expect(screen.getByRole("button", { name: /간편/ }).getAttribute("aria-pressed")).toBe("true");
+    // 간편 화면에는 지금 있는 자리를 가리키는 단추를 두지 않고 정밀 편집으로 가는 단추만 둔다.
+    expect(screen.queryByRole("button", { name: /간편/ })).toBeNull();
+    expect(screen.getByRole("button", { name: /정밀/ }).getAttribute("aria-pressed")).toBe("false");
     fireEvent.click(screen.getByRole("button", { name: /정밀/ }));
     expect(dialog.getAttribute("data-studio-bg3d-experience")).toBe("pro");
     expect(dialog.getAttribute("data-studio-bg3d-workspace")).toBe("professional-v2");
@@ -318,9 +320,8 @@ describe("BG3D modal compositor boundary", () => {
     }
     render(<StudioRouterContext><Workspace /></StudioRouterContext>);
     if (source === "가이드") {
-      const details = screen.getByTestId("bg3d-motion-guide-disclosure");
-      details.setAttribute("open", "");
-      fireEvent(details, new Event("toggle"));
+      fireEvent.click(screen.getByLabelText("편집기 메뉴"));
+      fireEvent.click(screen.getByTestId("bg3d-motion-guide-toggle"));
     }
     const link = source === "헤더" ? screen.getByTestId("bg3d-open-hybrid-dcc-link")
       : document.querySelector("#bg3d-motion-guide-region a");
@@ -534,14 +535,58 @@ describe("BG3D modal compositor boundary", () => {
     const statusRow = header?.querySelector<HTMLElement>("[data-bg3d-header-status-row]");
     expect(statusRow?.className).toContain("order-3");
     expect(statusRow?.className).toContain("w-full");
-    const disclosure = screen.getByTestId("bg3d-motion-guide-disclosure");
-    expect(statusRow?.contains(disclosure)).toBe(true);
-    expect(disclosure.querySelector("summary")?.getAttribute("aria-controls")).toBe("bg3d-motion-guide-region");
+    const more = screen.getByTestId("bg3d-header-more");
+    expect(statusRow?.contains(more)).toBe(false);
+    expect(more.querySelector("summary")?.className).toContain("min-h-11");
+    expect(screen.getByTestId("bg3d-motion-guide-toggle").getAttribute("aria-controls")).toBe("bg3d-motion-guide-region");
     expect(document.getElementById("bg3d-motion-guide-region")?.hidden).toBe(true);
     expect(screen.getByTestId("studio-bg3d-active-engine-badge").textContent).toContain("WebGPU 사용 불가");
     expect(screen.getByTestId("studio-bg3d-header-return-2d").className).toContain("min-h-11");
-    expect(screen.getByRole("button", { name: /간편/ }).className).toContain("min-h-11");
     expect(screen.getByRole("button", { name: /정밀/ }).className).toContain("min-h-11");
+    fireEvent.click(screen.getByRole("button", { name: /정밀/ }));
+    expect(screen.getByRole("button", { name: /간편/ }).className).toContain("min-h-11");
+  });
+
+  it("준비가 끝나면 엔진 이름과 둘째 복귀 단추를 감추고 닫기 하나만 남긴다", () => {
+    const readinessState = deriveStudioBg3dReadinessState({
+      enginePhase: "ready", planStatus: "available", selectedBackend: "webgpu", hasModelRenderer: true, isRestoringScene: false,
+    });
+    expect(readinessState.phase).toBe("ready");
+    renderModal(host({ readinessState }));
+    const badge = screen.getByTestId("studio-bg3d-active-engine-badge");
+    expect(badge.closest(".sr-only")).not.toBeNull();
+    expect(screen.queryByTestId("studio-bg3d-header-return-2d")).toBeNull();
+    expect(screen.getAllByRole("button", { name: /^닫기$/ })).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: /정밀/ }));
+    expect(badge.closest(".sr-only")).toBeNull();
+  });
+
+  it("⋯에서 장면 템플릿을 열고, Esc와 바깥 누름은 편집기 대신 목록만 닫는다", () => {
+    const h = host({ handlePanelTabChange: vi.fn() });
+    renderModal(h);
+    const menu = screen.getByTestId("bg3d-header-more") as HTMLDetailsElement;
+    const summary = within(menu).getByLabelText("편집기 메뉴");
+    const templates = within(menu).getByText("장면 템플릿");
+    menu.open = true;
+    fireEvent.keyDown(summary, { key: "ArrowDown" });
+    expect(document.activeElement).toBe(templates);
+    fireEvent.keyDown(templates, { key: "Escape" });
+    expect(menu.open).toBe(false);
+    expect(document.activeElement).toBe(summary);
+    expect(h.requestUserClose).not.toHaveBeenCalled();
+    // 고른 항목은 닫힌 목록과 함께 사라지므로 초점은 여는 단추로 돌아온다.
+    const guide = screen.getByTestId("bg3d-motion-guide-toggle");
+    menu.open = true;
+    guide.focus();
+    fireEvent.click(guide);
+    expect(menu.open).toBe(false);
+    expect(document.activeElement).toBe(summary);
+    menu.open = true;
+    fireEvent.pointerDown(document.body);
+    expect(menu.open).toBe(false);
+    fireEvent.click(templates);
+    expect(h.handlePanelTabChange).toHaveBeenCalledExactlyOnceWith("templates");
+    expect(screen.getByRole("dialog", { name: "정밀 3D 편집" })).toBeDefined();
   });
 
   it("모바일에서 중앙 복구 패널이 떠 있을 때 하단 경고 배너 중복을 억제하고 전체 시트 복구 경로는 유지한다", () => {

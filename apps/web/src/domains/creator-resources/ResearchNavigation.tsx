@@ -13,11 +13,20 @@ function normalizeTerm(value: string) {
   return value.normalize("NFKC").toLowerCase().trim();
 }
 
-/** 그림 귀퉁이의 이름표 하나. 누르면 자료실의 모든 화면을 찾아 옮겨 갈 수 있다. */
-export function ResearchNavigation({ pathname }: { readonly pathname: string }) {
+/**
+ * 그림 귀퉁이의 이름표 하나. 누르면 자료실의 모든 화면을 찾아 옮겨 갈 수 있다.
+ * `control`을 주면 이름표 없이 창만 두고, 여는 일은 머리의 더보기가 맡는다.
+ */
+export function ResearchNavigation({ pathname, control }: {
+  readonly pathname: string;
+  readonly control?: { readonly open: boolean; readonly onOpenChange: (open: boolean) => void };
+}) {
   const bt = useBilingual("ResearchNavigation");
   const field = useRef<HTMLInputElement>(null);
-  const [open, setOpen] = useState(false);
+  const opener = useRef<HTMLElement | null>(null);
+  const [ownOpen, setOwnOpen] = useState(false);
+  const open = control ? control.open : ownOpen;
+  const setOpen = control ? control.onOpenChange : setOwnOpen;
   const [query, setQuery] = useState("");
   const tx = (value: string) => translateCurrentStaticSourceText("domains.creator.resources.ResourceLayout", "ko", value);
   const current = RESOURCE_PAGES.filter((page) => pathname === page.path || pathname.startsWith(`${page.path}/`))
@@ -39,7 +48,7 @@ export function ResearchNavigation({ pathname }: { readonly pathname: string }) 
 
   return (
     <Dialog.Root open={open} onOpenChange={setOpen}>
-      <Dialog.Trigger asChild>
+      {control ? null : <Dialog.Trigger asChild>
         <button
           type="button"
           className="more-menu__trigger scene-switch"
@@ -50,12 +59,21 @@ export function ResearchNavigation({ pathname }: { readonly pathname: string }) 
           <span>{bt("자료실", "Library")}</span>
           <ChevronDown size={16} strokeWidth={2.5} aria-hidden="true" />
         </button>
-      </Dialog.Trigger>
+      </Dialog.Trigger>}
       <Dialog.Portal>
         <Dialog.Overlay className="more-menu__scrim" />
         <Dialog.Content
           className="research-menu-panel research-task-menu"
           aria-describedby={undefined}
+          onOpenAutoFocus={() => {
+            opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+          }}
+          onCloseAutoFocus={(event) => {
+            // 이름표가 없으면 Radix가 돌아갈 곳을 모른다. 창을 연 더보기로 돌려준다.
+            if (!control) return;
+            event.preventDefault();
+            opener.current?.focus({ preventScroll: true });
+          }}
           onEscapeKeyDown={(event) => {
             // 한글 조합 중의 Escape는 입력기 몫이고, 찾는 말이 있으면 먼저 그 말만 지운다.
             if (event.isComposing) event.preventDefault();

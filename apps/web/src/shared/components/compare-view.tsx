@@ -221,11 +221,11 @@ export function CompareView({
         />
       ) : null}
       <section aria-label={bi("비교할 작품 선택", "Choose works to compare")} className="grid min-w-0 grid-cols-1 items-start gap-3 sm:grid-cols-[1fr_auto_1fr] sm:gap-6">
-        <Picker value={a} onPick={pickA} onClear={() => setA(null)} />
+        <Picker place={1} value={a} onPick={pickA} onClear={() => setA(null)} />
         <div className={cn("group mx-auto grid size-11 shrink-0 rotate-90 place-items-center rounded-full border border-accent/40 bg-accent-soft text-accent shadow-[0_0_12px_var(--color-accent-soft)] transition-[background-color,border-color,color,transform] duration-200 hover:scale-105 hover:bg-accent hover:text-on-accent motion-reduce:transition-none motion-reduce:transform-none sm:mx-0 sm:rotate-0 sm:hover:rotate-6", (a || b) && "sm:mt-16")}>
           <Swords size={18} aria-hidden="true" />
         </div>
-        <Picker value={b} onPick={pickB} onClear={() => setB(null)} />
+        <Picker place={2} value={b} onPick={pickB} onClear={() => setB(null)} />
       </section>
 
       {nothingLoaded || (a && b) ? null : (

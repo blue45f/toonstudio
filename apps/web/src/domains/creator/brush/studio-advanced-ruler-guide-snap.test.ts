@@ -13,9 +13,6 @@ import {
   canonicalizeStudioConcentricRuler,
   canonicalizeStudioParallelRuler,
   canonicalizeStudioRadialRuler,
-  createStudioConcentricGuideRadii,
-  createStudioParallelGuideSegments,
-  createStudioRadialGuideSegments,
   mirrorStudioConcentricRulerHorizontally,
   mirrorStudioParallelRulerHorizontally,
   mirrorStudioRadialRulerHorizontally,
@@ -24,6 +21,11 @@ import {
   snapStudioParallelPoint,
   snapStudioRadialPoint,
 } from "../workspace/advanced-ruler-guide-snap";
+import {
+  createStudioConcentricGuideRadii,
+  createStudioParallelGuideSegments,
+  createStudioRadialGuideSegments,
+} from "../workspace/advanced-ruler-guide-lines";
 
 describe("canonicalization", () => {
   it("recovers defaults from hostile input without invoking accessors", () => {

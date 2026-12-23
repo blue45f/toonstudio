@@ -55,12 +55,9 @@ import {
   isDialogueElement,
   type DialogueElementLike,
 } from "./studio-dialogue-batch";
-import {
-  DIALOGUE_LOCALE_PRESETS,
-  SOURCE_LOCALE,
-  localeLabel,
-  type DialogueLocaleMap,
-} from "./studio-dialogue-translate";
+import { localeLabel } from "./studio-dialogue-translate";
+import { DIALOGUE_LOCALE_PRESETS, type DialogueLocaleMap } from "./studio-dialogue-locales";
+import { SOURCE_LOCALE } from "./studio-dialogue-source-locale";
 import {
   bubbleLetterSpacing,
   bubbleTextFitsInBox,

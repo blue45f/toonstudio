@@ -11,7 +11,7 @@ import {
   settleStudioDestructiveCommit,
   studioDeleteCheckpointRequest,
   studioRemoveEmeresUnderlaysRequest,
-} from "../workspace/destructive-command-catalog";
+} from "../workspace/destructive-editor-requests";
 import {
   enterStudioSafeMode,
   getStudioReliabilityStatusSnapshot,

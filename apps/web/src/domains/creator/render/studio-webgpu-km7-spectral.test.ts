@@ -16,6 +16,7 @@ import {
   StudioWebGpuKm7FilterComputePipeline,
   packKm7FilterComputeUniforms,
 } from "./studio-webgpu-km-wgsl";
+import { km7SrgbToLinear, mixKm7SpectralSrgb } from "./studio-webgpu-km7-spectral-core";
 import {
   KM7_BASIS_B,
   KM7_BASIS_G,
@@ -30,11 +31,9 @@ import {
   km7LinearRgbToSpectrum7,
   km7ReflectanceFromKs,
   km7Spectrum7ToLinearRgb,
-  km7SrgbToLinear,
   km7SrgbToOklch,
-  mixKm7SpectralSrgb,
   mixKm7SpectralSrgbF32Mirror,
-} from "./studio-webgpu-km7-spectral-core";
+} from "./studio-webgpu-km7-spectral-mirror";
 
 function lcg(seed: number): () => number {
   let state = seed >>> 0;

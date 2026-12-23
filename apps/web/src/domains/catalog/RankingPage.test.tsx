@@ -68,11 +68,13 @@ describe("통합 랭킹 페이지", () => {
     expect(document.querySelector("video")).toBeNull();
   });
 
-  it("탐색·비교·이야기·작품 시작·공유는 더보기 안에 있다", () => {
+  it("이웃 허브와 탐색·비교·이야기·작품 시작·공유는 더보기 안에 있다", () => {
     renderPage();
+    // 사이트 머리글의 '작품 찾기'와 같은 이름표를 쪽 머리에 또 두지 않는다.
+    expect(screen.queryByTestId("catalog-hub-nav")).toBeNull();
     openMore();
     const hrefs = screen.getAllByRole("menuitem").map((item) => item.getAttribute("href")).filter(Boolean);
-    expect(hrefs).toEqual(["/explore", "/compare", "/community", "/create"]);
+    expect(hrefs).toEqual(["/discover", "/explore", "/calendar", "/search", "/compare", "/community", "/create"]);
     expect(screen.getByRole("menuitem", { name: "랭킹 공유" })).toBeTruthy();
   });
 

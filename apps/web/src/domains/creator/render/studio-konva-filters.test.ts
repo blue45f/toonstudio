@@ -5,7 +5,8 @@ import {
   type StudioAdjustmentEngineId,
 } from "../filter/adjustment-stack";
 import { applyColorBalance, type ColorBalance } from "../studio-color-balance";
-import { IMAGE_FILTER_PRESETS, STUDIO_POSTERIZE_MAX_LEVELS, type StudioImageDataLike } from "../filter/filters";
+import { IMAGE_FILTER_PRESETS, type StudioImageDataLike } from "../filter/filters";
+import { STUDIO_POSTERIZE_MAX_LEVELS } from "../filter/filter-primitives";
 
 import {
   hasActiveImageFilters as hasLightweightActiveImageFilters,

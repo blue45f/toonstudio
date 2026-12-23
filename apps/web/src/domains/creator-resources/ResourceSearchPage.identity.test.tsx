@@ -7,7 +7,7 @@
  * 붙고, 같은 제공처는 어느 경로(/research/* · /research/open-data/*)에
  * 실려도 같은 얼굴을 한다. 검색 폼·추천 키워드 같은 기존 기능은 그대로다.
  */
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -59,6 +59,7 @@ describe("소스 정체성", () => {
     // 기존 기능: 페이지 제목과 검색 폼·추천 키워드는 그대로다.
     expect(screen.getByRole("heading", { name: "우주 자료" })).toBeTruthy();
     expect(screen.getByRole("searchbox", { name: `${RESOURCE_LABELS.nasa} 검색` })).toBeTruthy();
+    fireEvent.focus(screen.getByRole("searchbox"));
     expect(await screen.findByRole("button", { name: "nebula" })).toBeTruthy();
   });
 

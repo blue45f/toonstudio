@@ -1,10 +1,6 @@
 import type { LayerGroup } from "./layers";
-import type {
-  StudioLayerColor,
-  StudioLayerKind,
-  StudioLayerNavigatorItem,
-  StudioLayerRole,
-} from "./studio-layer-navigator";
+import type { StudioLayerKind, StudioLayerNavigatorItem } from "./studio-layer-navigator";
+import type { StudioLayerColor, StudioLayerRole } from "./studio-layer-role-color";
 import { normalizeStudioLayerSearchText } from "./studio-layer-smart-views";
 
 const KIND_KEYWORDS: Record<Exclude<StudioLayerKind, "all">, readonly string[]> = {

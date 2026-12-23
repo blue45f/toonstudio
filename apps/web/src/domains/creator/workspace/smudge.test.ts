@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { resampleSmudgePath, smudgeBrushWeight, smudgeStroke, type SmudgePixelPoint } from "./smudge";
+import { smudgeBrushWeight, smudgeStroke } from "./smudge";
+import { resampleSmudgePath, type SmudgePixelPoint } from "./smudge-path";
 
 // ---------------------------------------------------------------------------
 // 테스트 픽스처 — studio-magic-wand.test.ts 의 imageDataFromGrid 와 동일한 기법(색 그리드 → RGBA 버퍼).

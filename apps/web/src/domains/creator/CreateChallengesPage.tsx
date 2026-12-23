@@ -1,4 +1,5 @@
 // 창작 챌린지 — 진행 중 주제 카드(D-day) + 챌린지별 참여작 그리드 + 참여 3단계 안내.
+import { QueryInput } from "@/shared/components/QueryInput";
 import { CalendarClock, ChevronDown, FileSpreadsheet, LayoutGrid, Lightbulb, PenLine, Search, Share2, Trophy } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
@@ -442,7 +443,7 @@ export function CreateChallengesPage() {
           {searchShown ? (
             <div className="relative mb-4 w-full sm:w-72">
               <Search size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fg-3" aria-hidden="true" />
-              <input
+              <QueryInput
                 ref={searchRef}
                 type="search"
                 data-testid="challenge-theme-search"

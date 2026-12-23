@@ -282,6 +282,11 @@
       "import": "./src/studio-crdt-raster-ops.ts",
       "default": "./src/studio-crdt-raster-ops.ts"
     },
+    "./studio-crdt-raster-json": {
+      "types": "./src/studio-crdt-raster-json.ts",
+      "import": "./src/studio-crdt-raster-json.ts",
+      "default": "./src/studio-crdt-raster-json.ts"
+    },
     "./studio-crdt-raster-compaction": {
       "types": "./src/studio-crdt-raster-compaction.ts",
       "import": "./src/studio-crdt-raster-compaction.ts",
@@ -291,6 +296,11 @@
       "types": "./src/studio-filter-mask-surface-contract.ts",
       "import": "./src/studio-filter-mask-surface-contract.ts",
       "default": "./src/studio-filter-mask-surface-contract.ts"
+    },
+    "./studio-filter-mask-surface-spec": {
+      "types": "./src/studio-filter-mask-surface-spec.ts",
+      "import": "./src/studio-filter-mask-surface-spec.ts",
+      "default": "./src/studio-filter-mask-surface-spec.ts"
     },
     "./studio-ink-input-contract": {
       "types": "./src/studio-ink-input-contract.ts",
@@ -436,6 +446,11 @@
       "types": "./src/studio-crdt-authoring/element-projection.ts",
       "import": "./src/studio-crdt-authoring/element-projection.ts",
       "default": "./src/studio-crdt-authoring/element-projection.ts"
+    },
+    "./studio-crdt-authoring/scene-element-projection": {
+      "types": "./src/studio-crdt-authoring/scene-element-projection.ts",
+      "import": "./src/studio-crdt-authoring/scene-element-projection.ts",
+      "default": "./src/studio-crdt-authoring/scene-element-projection.ts"
     },
     "./studio-crdt-authoring/group-key": {
       "types": "./src/studio-crdt-authoring/group-key.ts",

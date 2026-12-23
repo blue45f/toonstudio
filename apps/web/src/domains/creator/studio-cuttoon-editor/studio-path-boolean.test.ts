@@ -15,8 +15,8 @@ import {
   studioPathSignedArea,
   studioShapeToPolygon,
   type StudioPathBooleanShapeSpec,
-  type StudioPathRing,
 } from "../studio-path-boolean";
+import type { StudioPathRing } from "../vector/studio-polygon-union";
 
 import type { DrawEl, El } from "../studio-element-model";
 

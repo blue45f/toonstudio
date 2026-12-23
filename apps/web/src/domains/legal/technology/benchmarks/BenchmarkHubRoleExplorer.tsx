@@ -16,6 +16,7 @@ import { pickBenchmarkText, type BenchmarkLocale } from "./benchmark-types";
 import { DOMAIN_BENCHMARK_NAV_ITEMS } from "@/domains/marketing/public/benchmark-navigation";
 import { MoreMenu } from "@/shared/components/scene/MoreMenu";
 import { PictureGrid, PictureTile } from "@/shared/components/scene/PictureTile";
+import type { SceneId } from "@/shared/components/scene/scene-media";
 import { cn } from "@/shared/lib/utils";
 
 export interface BenchmarkHubRoleExplorerProps {
@@ -23,6 +24,15 @@ export interface BenchmarkHubRoleExplorerProps {
   readonly selectedRoleId: CreatorBenchmarkRoleId;
   readonly onSelectRole: (roleId: CreatorBenchmarkRoleId) => void;
 }
+
+/** 하는 일과 제작 단계는 그림이 이름보다 먼저 읽힌다. 모두 보기에는 그림을 주지 않는다. */
+const ROLE_SCENES: Partial<Record<CreatorBenchmarkRoleId, SceneId>> = {
+  solo: "attic", writer: "story", "line-color": "color", "bg3d-pose": "model", "pd-editor": "pact",
+};
+const STAGE_SCENES: Readonly<Record<ProductionLifecycleStageId, SceneId>> = {
+  "story-script": "story", "draw-3d": "draw", "collab-plaza-sourcing": "crew", "qa-rights-bom": "seal",
+  "lettering-l10n": "types", "delivery-serial-ops": "post", "ops-fandom-auto": "bars",
+};
 
 const COPY = {
   ko: { grid: "서비스 비교", role: "하는 일", stage: "제작 단계", allStages: "모든 단계" },
@@ -48,6 +58,7 @@ export function BenchmarkHubRoleExplorer({ locale, selectedRoleId, onSelectRole 
           items={CREATOR_BENCHMARK_ROLES.map((item) => ({
             id: item.id,
             label: pickBenchmarkText(item.label, locale),
+            scene: ROLE_SCENES[item.id],
             active: item.id === selectedRoleId,
             onSelect: () => onSelectRole(item.id),
           }))}
@@ -60,6 +71,7 @@ export function BenchmarkHubRoleExplorer({ locale, selectedRoleId, onSelectRole 
             ...PRODUCTION_LIFECYCLE_STAGES.map((item) => ({
               id: item.id,
               label: `${item.stepNumber}. ${pickBenchmarkText(item.label, locale)}`,
+              scene: STAGE_SCENES[item.id],
               active: item.id === stageId,
               onSelect: () => setStageId(item.id),
             })),

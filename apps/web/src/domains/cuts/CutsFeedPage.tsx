@@ -8,14 +8,17 @@
  */
 
 import { preferredScrollBehavior } from "@/shared/lib/preferred-scroll-behavior";
-import { BookOpen, Clapperboard, Coins, Eye, Film, Heart, Lightbulb, Settings2, Share2, Shuffle, SmilePlus, X } from "lucide-react";
+import { BookOpen, Clapperboard, Coins, Eye, Film, FolderOpen, Heart, Lightbulb, Megaphone, MonitorPlay, Settings2, Share2, Shuffle, SmilePlus, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
 import Link from "@/shared/navigation/router-link";
 import { SiteContextualSubNav } from "@/shared/components/site-contextual-subnav";
 import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
-import { MoreMenu } from "@/shared/components/scene/MoreMenu";
+import { MoreMenu, type MoreItem } from "@/shared/components/scene/MoreMenu";
+import { SCENE_NARROW } from "@/shared/components/scene/scene-breakpoint";
+import { resolveContextualSubNavForPath } from "@/shared/navigation/webtoon-platform-router-ux-model";
+import { useMediaQuery } from "@/shared/hooks/use-media-query";
 import { ActionableEmptyState } from "@/shared/components/ActionableEmptyState";
 import { ErrorState } from "@/shared/components/feedback/error-state";
 import { LoadingState } from "@/shared/components/LoadingState";
@@ -36,6 +39,11 @@ import { formatClipDuration } from "./cuts-clip-builder";
 import type { CutsClip } from "./cuts-types";
 
 import "./cuts.css";
+
+/** 폰 머리의 ⋯에 잇는 이웃 화면의 그림. */
+const NEIGHBOR_ICONS: Readonly<Record<string, MoreItem["icon"]>> = {
+  "promo-library": FolderOpen, "community-promote": Megaphone, "brand-film": Film, "product-tour": MonitorPlay,
+};
 
 /** 조회수로 인정하는 최소 시청 시간 (ms). */
 const VIEW_MIN_WATCH_MS = 1500;
@@ -247,7 +255,26 @@ export function CutsFeedPage() {
   const [feedCategory, setFeedCategory] = useState<"all" | "reward" | "remixable" | "popular">("all");
   // 피드 위에 펼치는 보조 판. 한 번에 하나만 연다.
   const [openPanel, setOpenPanel] = useState<"suggest" | "playback" | null>(null);
-  const togglePanel = (panel: "suggest" | "playback") => setOpenPanel((current) => (current === panel ? null : panel));
+  const panelRef = useRef<HTMLDivElement>(null);
+  const feedMenuRef = useRef<HTMLDivElement>(null);
+  // 닫으면 판을 연 머리의 ⋯로 초점을 돌려준다.
+  const closePanel = useCallback(() => {
+    setOpenPanel(null);
+    feedMenuRef.current?.querySelector("button")?.focus();
+  }, []);
+  const togglePanel = (panel: "suggest" | "playback") => (openPanel === panel ? closePanel() : setOpenPanel(panel));
+  // 열린 판이 초점을 받고, 어디에 있든 Escape로 닫힌다. 위에 뜬 메뉴·창이 먼저 쓴 Escape는 건드리지 않는다.
+  useEffect(() => {
+    if (!openPanel) return;
+    panelRef.current?.focus();
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || event.defaultPrevented || event.isComposing) return;
+      event.preventDefault();
+      closePanel();
+    };
+    window.addEventListener("keydown", handleEscape);
+    return () => window.removeEventListener("keydown", handleEscape);
+  }, [openPanel, closePanel]);
   const [motionEngine, setMotionEngine] = useState<CutsMotionEngineMode>("rive-statemachine");
   const [dubbingMode, setDubbingMode] = useState<CutsDubbingMode>("rask-heygen-130lang");
   const visibleClips = useMemo(() => {
@@ -275,6 +302,7 @@ export function CutsFeedPage() {
     [fanOf],
   );
 
+  const narrow = useMediaQuery(SCENE_NARROW);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [muted, setMuted] = useState(true);
   // 저장소(IndexedDB) 하이드레이션이 끝나고 시드까지 확인한 뒤에만 피드를 연다.
@@ -451,36 +479,44 @@ export function CutsFeedPage() {
     { id: "remixable", label: t("리믹스 가능", "Remixable") },
     { id: "popular", label: t("인기순", "Popular") },
   ] as const;
+  const feedItems: MoreItem[] = [
+    { id: "make", label: t("만들기", "Create"), icon: Clapperboard, to: "/cuts/studio", group: "do" },
+    { id: "suggest", label: t("다음 연출 고르기", "Suggest next cut"), icon: Lightbulb, active: openPanel === "suggest", opensPanel: true, onSelect: () => togglePanel("suggest"), group: "do" },
+    { id: "playback", label: t("재생·음성 옵션", "Playback & voice"), icon: Settings2, active: openPanel === "playback", opensPanel: true, onSelect: () => togglePanel("playback"), group: "do" },
+    ...feedFilters.map((item) => ({
+      id: `filter-${item.id}`, label: item.label, active: feedCategory === item.id, onSelect: () => setFeedCategory(item.id), group: "filter",
+    })),
+    { id: "rewards", label: t("리워드", "Rewards"), icon: Coins, to: "/cuts/rewards", group: "go" },
+    { id: "promo", label: t("예고편 스튜디오", "Promo studio"), icon: Film, to: "/showcase/promo", group: "go" },
+  ];
+  // 클립의 ⋯는 그 클립의 일만, 머리의 ⋯는 화면의 일만 맡는다. 폰은 머리 단추를 하나로 줄이려고 이웃 화면도 여기 잇는다.
+  const headItems = narrow ? [
+    ...feedItems,
+    ...(resolveContextualSubNavForPath("/cuts")?.items ?? [])
+      .filter((item) => item.href !== "/cuts" && !feedItems.some((own) => own.to === item.href))
+      .map((item): MoreItem => ({ id: item.id, label: t(item.koLabel, item.enLabel), icon: NEIGHBOR_ICONS[item.id], to: item.href, group: "go" })),
+  ] : feedItems;
 
   return (
     <div className="cuts-feed-shell" data-spectrum-domain="draw">
       <header className="cuts-feed__header">
         <h1 className="cuts-feed__title">{t("컷츠", "Cuts")}</h1>
-        <SiteContextualSubNav pathnameOverride="/cuts" />
+        {narrow ? null : <SiteContextualSubNav pathnameOverride="/cuts" />}
         {feedCategory !== "all" ? (
           <button type="button" className="cuts-feed__filter-chip" onClick={() => setFeedCategory("all")} aria-label={t("필터 풀기", "Clear filter")}>
             {feedFilters.find((item) => item.id === feedCategory)?.label}<X size={16} aria-hidden="true" />
           </button>
         ) : null}
-        <div className="cuts-feed__header-actions">
+        <div ref={feedMenuRef} className="cuts-feed__header-actions">
           <MoreMenu
             label={t("더보기", "More")}
-            items={[
-              { id: "make", label: t("만들기", "Create"), icon: Clapperboard, to: "/cuts/studio" },
-              ...feedFilters.map((item) => ({
-                id: `filter-${item.id}`, label: item.label, active: feedCategory === item.id, onSelect: () => setFeedCategory(item.id),
-              })),
-              { id: "rewards", label: t("리워드", "Rewards"), icon: Coins, to: "/cuts/rewards" },
-              { id: "promo", label: t("예고편 스튜디오", "Promo studio"), icon: Film, to: "/showcase/promo" },
-              { id: "suggest", label: t("다음 연출 고르기", "Suggest next cut"), icon: Lightbulb, active: openPanel === "suggest", onSelect: () => togglePanel("suggest") },
-              { id: "playback", label: t("재생·음성 옵션", "Playback & voice"), icon: Settings2, active: openPanel === "playback", onSelect: () => togglePanel("playback") },
-            ]}
+            items={headItems}
           />
         </div>
       </header>
       {openPanel ? (
-        <div className="cuts-feed__toolbar-strip">
-          <button type="button" className="cuts-feed__panel-close" onClick={() => setOpenPanel(null)} aria-label={t("닫기", "Close")}>
+        <div ref={panelRef} tabIndex={-1} role="group" aria-label={openPanel === "suggest" ? t("다음 연출 고르기", "Suggest next cut") : t("재생·음성 옵션", "Playback & voice")} className="cuts-feed__toolbar-strip">
+          <button type="button" className="cuts-feed__panel-close" onClick={closePanel} aria-label={t("닫기", "Close")}>
             <X size={18} aria-hidden="true" />
           </button>
           {openPanel === "suggest" ? <CutsFandomCoCreationBar /> : (

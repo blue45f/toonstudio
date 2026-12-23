@@ -10,7 +10,7 @@ use crate::pg_read::PgReadPool;
 use crate::security_middleware::{ApiError, EDGE_ORIGIN_AUTH_HEADER};
 use crate::storage::CoreStorage;
 
-pub const MIGRATED_RUST_MODULES: [(&str, &str); 52] = [
+pub const MIGRATED_RUST_MODULES: [(&str, &str); 56] = [
     ("health", "/api/health/*"),
     ("auth", "/api/auth/*, /api/webhooks/{kakao,naver}/unlink"),
     ("organization-sso", "/api/auth/sso/*, /api/production/organizations/:id/sso/*"),
@@ -84,17 +84,26 @@ pub const MIGRATED_RUST_MODULES: [(&str, &str); 52] = [
         "/api/customer-support/*, /api/support/*, /api/admin/support/*",
     ),
     ("messaging", "/api/messages/*"),
+    (
+        "education",
+        "/api/education/*, /api/admin/education/licenses",
+    ),
+    (
+        "membership-wallet",
+        "/api/membership/*, /api/admin/membership/*",
+    ),
+    ("integration-platform", "/api/integrations/*"),
+    ("creator-intelligence", "/api/creator-intelligence/*"),
 ];
 
-pub const REMAINING_NEST_MODULES: [(&str, &str); 10] = [
+pub const REMAINING_NEST_MODULES: [(&str, &str); 6] = [
     ("admin", "/api/admin/*"),
     ("community", "/api/community/*"),
-    ("creator-intelligence", "/api/creator-intelligence/*"),
     ("creator-marketplace", "/api/creator/marketplace/*"),
-    ("education", "/api/education/*"),
-    ("education-lti", "/api/education/{lti,lti-platforms,institutions,submissions}/*"),
-    ("integration-platform", "/api/integrations/*"),
-    ("membership-wallet", "/api/membership/*"),
+    (
+        "education-lti",
+        "/api/education/{lti,lti-platforms,institutions,submissions}/*",
+    ),
     ("production-collaboration", "/api/production/*"),
     ("studio-ecosystem", "/api/studio-ecosystem/*"),
 ];

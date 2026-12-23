@@ -4,6 +4,7 @@ import {
   createStudioRasterCompactionCheckpoint,
   type StudioRasterCompactionCheckpoint,
 } from "./studio-crdt-raster-compaction";
+import { canonicalStudioRasterJson } from "./studio-crdt-raster-json";
 import {
   STUDIO_RASTER_CRDT_VERSION,
   STUDIO_RASTER_MAX_DOCUMENT_REFERENCED_BYTES,
@@ -12,7 +13,6 @@ import {
   STUDIO_RASTER_MAX_TOTAL_PATCHES,
   STUDIO_RASTER_MAX_UNDO_OPERATIONS,
   assertStudioRasterSurfaceSpec,
-  canonicalStudioRasterJson,
   compareStudioRasterEventOrder,
   createStudioRasterOperationLog,
   type StudioRasterAssetReference,

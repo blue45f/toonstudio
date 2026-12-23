@@ -2,7 +2,7 @@ import type { StudioColorProofDocument } from "../color/studio-color-proof-docum
 import type { StudioDrawingAssistDocument } from "../brush/studio-drawing-assist-document";
 import type { StudioPaperSurfaceSettings } from "../brush/studio-paper-granulation-runtime";
 import type { DialogueReviewMap } from "../lettering/studio-dialogue-review";
-import type { DialogueLocaleMap } from "../lettering/studio-dialogue-translate";
+import type { DialogueLocaleMap } from "../lettering/studio-dialogue-locales";
 import type { StudioLayerComp } from "../layer/studio-layer-comps";
 import type { AnimationTimelineDoc } from "../timeline/anim-tracks";
 import type { El } from "../studio-element-model";

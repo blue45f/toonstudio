@@ -22,8 +22,9 @@ import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero
 import { SceneEmpty } from "@/domains/community/public/SceneEmpty";
 import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
 import { PageExtra } from "@/shared/components/scene/PageExtras";
-import { PictureGrid, PictureTile } from "@/shared/components/scene/PictureTile";
+import { MoreMenu } from "@/shared/components/scene/MoreMenu";
 import { SceneHead } from "@/shared/components/scene/SceneHead";
+import type { SceneId } from "@/shared/components/scene/scene-media";
 import { toast } from "@/shared/lib/toast-store";
 import { CampusObjectSource } from "@/shared/components/spatial-campus/CampusObjectSource";
 import { LoadingState } from "@/shared/components/LoadingState";
@@ -36,6 +37,11 @@ import { useDocumentTitle } from "@/shared/seo/use-document-title";
 
 const SCOPE = "domains.promotion.PromotionBoardPage";
 const PROMOTION_HERO = ATELIER_DOMAIN_PAGE_HEROES_24["promotion-board"];
+
+type PromotionStage = keyof typeof PROMOTION_STAGES;
+type PromotionKind = keyof typeof PROMOTION_KINDS;
+const STAGE_SCENES: Readonly<Record<PromotionStage, SceneId>> = { amateur: "planes", debut: "press", serializing: "wall" };
+const KIND_SCENES: Readonly<Record<PromotionKind, SceneId>> = { series: "unveil", trailer: "cinema", process: "lapse", feedback: "note" };
 
 export function PromotionBoardPage() {
   const bt = useBilingual(SCOPE);
@@ -85,17 +91,14 @@ export function PromotionBoardPage() {
     }
   };
 
-  /** 그림 타일: 한 번 더 누르면 풀린다. */
-  const selectQuick = (name: "stage" | "kind", value: string) => {
-    setParams((previous) => {
-      const next = new URLSearchParams(previous);
-      if (next.get(name) === value) next.delete(name);
-      else next.set(name, value);
-      next.delete("q");
-      return next;
-    });
-    setSearch("");
-  };
+  /** 활동 단계와 소개 종류를 그림판 하나에서 고른다. 고른 것을 한 번 더 누르면 풀린다. */
+  const setPick = (name: "all" | "stage" | "kind", value = "") => setParams((previous) => {
+    const next = new URLSearchParams(previous);
+    if (name === "all") { next.delete("stage"); next.delete("kind"); }
+    else if (next.get(name) === value) next.delete(name);
+    else next.set(name, value);
+    return next;
+  });
 
   const activeChips: { key: string; label: string }[] = [];
   const kindVal = params.get("kind");
@@ -108,6 +111,12 @@ export function PromotionBoardPage() {
     const koLabel = PROMOTION_STAGES[stageVal as keyof typeof PROMOTION_STAGES];
     activeChips.push({ key: "stage", label: bt(`단계: ${koLabel}`, `Stage: ${STAGE_EN[stageVal as keyof typeof PROMOTION_STAGES] ?? koLabel}`) });
   }
+  const stageEntries = Object.entries(PROMOTION_STAGES) as [PromotionStage, string][];
+  const kindEntries = Object.entries(PROMOTION_KINDS) as [PromotionKind, string][];
+  const picked = [
+    ...stageEntries.filter(([value]) => value === stageVal).map(([value, label]) => bt(label, STAGE_EN[value])),
+    ...kindEntries.filter(([value]) => value === kindVal).map(([value, label]) => bt(label, KIND_EN[value])),
+  ];
   const genreVal = params.get("genre");
   if (genreVal) {
     activeChips.push({ key: "genre", label: bt(`장르: ${genreVal}`, `Genre: ${GENRE_EN[genreVal as keyof typeof GENRE_EN] ?? genreVal}`) });
@@ -233,11 +242,21 @@ export function PromotionBoardPage() {
         {featuredPost ? null : <p className="m-0">{bt("완성 전의 이야기도, 시작하는 작가도 환영해요.", "Unfinished stories and starting creators are welcome.")}</p>}
         <p className="m-0">{bt("유료 상단 노출 없음 · 도용·스팸 신고 지원", "No paid boosts · Report plagiarism or spam")}</p>
       </PageExtra>
-      <PictureGrid min="6rem" className="mt-3 !grid-cols-3 md:max-w-2xl" label={bt("추천 탐색", "Suggested browsing")}>
-        <PictureTile scene="planes" label={bt("아마추어", "Amateurs")} selected={stageVal === "amateur"} onSelect={() => selectQuick("stage", "amateur")} />
-        <PictureTile scene="press" label={bt("첫 작품", "Debuts")} selected={stageVal === "debut"} onSelect={() => selectQuick("stage", "debut")} />
-        <PictureTile scene="cinema" label={bt("트레일러", "Trailers")} selected={kindVal === "trailer"} onSelect={() => selectQuick("kind", "trailer")} />
-      </PictureGrid>
+      <div className="my-3">
+        <MoreMenu
+          label={bt("소개 종류", "Post types")}
+          text={picked.length > 0 ? picked.join(" · ") : bt("골라 보기", "Browse by")}
+          items={[
+            { id: "all", label: bt("전체", "All"), scene: "noticeboard", active: picked.length === 0, onSelect: () => setPick("all") },
+            ...stageEntries.map(([value, label]) => ({
+              id: `stage-${value}`, label: bt(label, STAGE_EN[value]), scene: STAGE_SCENES[value], active: stageVal === value, onSelect: () => setPick("stage", value),
+            })),
+            ...kindEntries.map(([value, label]) => ({
+              id: `kind-${value}`, label: bt(label, KIND_EN[value]), scene: KIND_SCENES[value], active: kindVal === value, onSelect: () => setPick("kind", value),
+            })),
+          ]}
+        />
+      </div>
       {featuredPost ? (
         <Link
           data-testid="promotion-featured"
@@ -277,22 +296,11 @@ export function PromotionBoardPage() {
         <form className="mt-5 flex gap-2" role="search" onSubmit={(event) => { event.preventDefault(); setFilter("q", search.trim()); }}>
           <label className="sr-only" htmlFor="pc-search">{bt("작품명·제목·태그 검색", "Search by work, title, or tags")}</label>
           <input id="pc-search" className="min-h-11 min-w-0 flex-1 rounded-lg border border-line bg-canvas px-3 text-base text-fg" type="search" maxLength={100} value={search} onChange={(event) => setSearch(event.target.value)} placeholder={bt("작품 검색", "Search works")} />
-          <button className="grid size-11 shrink-0 place-items-center rounded-lg border border-line bg-panel text-fg" type="submit" aria-label={bt("검색", "Search")}><Search size={18} aria-hidden="true" /></button>
+          {search.trim() ? <button className="grid size-11 shrink-0 place-items-center rounded-lg border border-line bg-panel text-fg" type="submit" aria-label={bt("검색", "Search")}><Search size={18} aria-hidden="true" /></button> : null}
           <button className="grid size-11 shrink-0 place-items-center rounded-lg border border-line bg-panel text-fg aria-expanded:border-accent" type="button" aria-label={bt("거르기", "Filter")} aria-expanded={filtersOpen} aria-controls="pc-filter-fields" onClick={() => setFiltersOpen((open) => !open)}><SlidersHorizontal size={18} aria-hidden="true" /></button>
         </form>
         <div id="pc-filter-fields" hidden={!filtersOpen} className="mt-3">
-        <div className="pc-tabs" role="group" aria-label={bt("게시물 유형", "Post type")}>
-          {Object.entries({ all: bt("전체", "All"), ...Object.fromEntries(Object.entries(PROMOTION_KINDS).map(([value, label]) => [value, bt(label, KIND_EN[value as keyof typeof PROMOTION_KINDS] ?? label)])) }).map(([value, label]) => (
-            <button key={value} type="button" className={cn("min-h-11 min-w-11 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent", (params.get("kind") ?? "all") === value && "bg-accent text-on-accent")} aria-pressed={(params.get("kind") ?? "all") === value} onClick={() => setFilter("kind", value)}>{label}</button>
-          ))}
-        </div>
         <div className="pc-filters" role="group" aria-label={bt("탐색 상세 필터", "Discovery detail filters")}>
-          <label>{bt("활동 단계", "Creator stage")}
-            <select className="min-h-11 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" value={params.get("stage") ?? "all"} onChange={(event) => setFilter("stage", event.target.value)}>
-              <option value="all">{bt("모든 작가", "All creators")}</option>
-              {Object.entries(PROMOTION_STAGES).map(([value, label]) => <option key={value} value={value}>{bt(label, STAGE_EN[value as keyof typeof PROMOTION_STAGES] ?? label)}</option>)}
-            </select>
-          </label>
           <label>{bt("장르", "Genre")}
             <select className="min-h-11 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" value={params.get("genre") ?? "all"} onChange={(event) => setFilter("genre", event.target.value)}>
               <option value="all">{bt("모든 장르", "All genres")}</option>

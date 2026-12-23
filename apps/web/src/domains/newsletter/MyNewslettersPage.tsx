@@ -6,6 +6,7 @@
  * 게스트에게는 목록 대신 로그인 유도를 보여준다(보호 동작 규칙).
  */
 
+import { QueryInput } from "@/shared/components/QueryInput";
 import { Compass, FileSpreadsheet, Headphones, LogIn, Mail, PenLine, Play, Search, UsersRound, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
@@ -251,7 +252,7 @@ export function MyNewslettersPage() {
             <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
               <label className="relative min-w-0 flex-1 sm:max-w-xs">
                 <Search size={14} aria-hidden className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fg-3" />
-                <input
+                <QueryInput
                   type="search"
                   data-testid="newsletter-author-search"
                   value={searchQuery}

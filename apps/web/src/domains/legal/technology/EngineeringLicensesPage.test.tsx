@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { choosePicker, openPicker, pickedOption } from "./engineering-picker-test-helpers";
 import { EngineeringLicensesPage } from "./EngineeringLicensesPage";
 import { ENGINEERING_LIBRARY_LICENSES } from "./engineering-license-inventory";
 import { foldOf } from "./engineering-page-test-helpers";
@@ -44,17 +45,23 @@ describe("문서 첫 화면", () => {
 
   it("라이선스 구성 띠의 합은 전체 라이브러리 수이고, 누르면 그 라이선스로 찾는다", () => {
     renderLicenses();
-    const bar = screen.getByRole("group", { name: "라이브러리의 라이선스 구성" });
+    const bar = "라이브러리의 라이선스 구성";
     const count = (name: string): number => ENGINEERING_LIBRARY_LICENSES.filter((item) => item.license === name).length;
-    const mit = within(bar).getByRole("button", { name: new RegExp(`^MIT\\s*${String(count("MIT"))}$`, "u") });
     const others = ENGINEERING_LIBRARY_LICENSES.length - count("MIT") - count("Apache-2.0") - count("MPL-2.0");
-    expect(within(bar).getByText(`그 밖 ${String(others)}`)).toBeTruthy();
+    expect(openPicker(bar).map((item) => item.textContent)).toEqual([
+      `전체 ${String(ENGINEERING_LIBRARY_LICENSES.length)}`,
+      ...["MIT", "Apache-2.0", "MPL-2.0"].map((name) => `${name} ${String(count(name))}`),
+      `그 밖 ${String(others)}`,
+    ]);
+    expect(screen.getByRole("menuitemcheckbox", { name: `그 밖 ${String(others)}` }).getAttribute("aria-disabled")).toBe("true");
+    fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
 
-    fireEvent.click(mit);
-    expect(mit.getAttribute("aria-pressed")).toBe("true");
+    const mit = `MIT ${String(count("MIT"))}`;
+    expect(choosePicker(bar, mit).textContent).toBe("MIT");
+    expect(pickedOption(bar)).toBe(mit);
     expect((screen.getByLabelText("라이선스 이름 검색") as HTMLInputElement).value).toBe("MIT");
     expect(foldOf("license-families").open).toBe(true);
-    fireEvent.click(mit);
+    expect(choosePicker(bar, mit).textContent).toBe("전체");
     expect((screen.getByLabelText("라이선스 이름 검색") as HTMLInputElement).value).toBe("");
   });
 });

@@ -1,4 +1,5 @@
-import { CANVAS_W, type FrameSpec, type TemplateSpec } from "../studio-assets";
+import { CANVAS_W } from "../studio-assets";
+import type { FrameSpec, TemplateSpec } from "../assets/studio-page-templates";
 
 export const STUDIO_TEMPLATE_GUTTER_MIN = 8;
 export const STUDIO_TEMPLATE_GUTTER_MAX = 48;

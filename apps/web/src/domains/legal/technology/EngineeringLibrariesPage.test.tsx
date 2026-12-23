@@ -5,6 +5,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { choosePicker } from "./engineering-picker-test-helpers";
 import { EngineeringLibrariesPage } from "./EngineeringLibrariesPage";
 import { externalLinkForName } from "./engineering-external-links";
 import { isLicenseCaution, licenseBasis, mapRowHref, officialLinksForName } from "./engineering-library-card-helpers";
@@ -79,7 +80,7 @@ describe("EngineeringLibrariesPage", () => {
     expect(links).toHaveLength(LIBRARY_GUIDE_OVERVIEW.diagram.kind === "layers" ? LIBRARY_GUIDE_OVERVIEW.diagram.layers.length : 0);
     for (const link of links) expect(document.getElementById(link.hash.slice(1)), link.hash).toBeTruthy();
 
-    fireEvent.click(screen.getByRole("button", { name: /만들고 내보내는 도구/u }));
+    choosePicker("영역 묶음 필터", /^만들고 내보내는 도구/u);
     expect(document.getElementById("brush-engines")).toBeNull();
     fireEvent.click(links[0] as HTMLAnchorElement);
     expect(document.getElementById("brush-engines")).toBeTruthy();

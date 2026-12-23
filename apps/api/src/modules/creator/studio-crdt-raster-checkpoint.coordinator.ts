@@ -16,10 +16,10 @@ import {
 } from "@toonstudio/contracts/studio-crdt-raster-document-contract";
 import {
   STUDIO_RASTER_CRDT_VERSION,
-  canonicalStudioRasterJson,
   compareStudioRasterEventOrder,
   createStudioRasterOperationLog,
 } from "@toonstudio/contracts/studio-crdt-raster-ops";
+import { canonicalStudioRasterJson } from "@toonstudio/contracts/studio-crdt-raster-json";
 
 import {
   STUDIO_CRDT_RASTER_CHECKPOINT_REPOSITORY,

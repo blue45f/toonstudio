@@ -7,7 +7,7 @@ import {
 import type {
   StudioProjectRecord, StudioReviewRecord, StudioReviewSummary, StudioRevisionRecord,
 } from "../project-graph/studio-project-graph-contract";
-import { studioProjectSectionPath } from "../workspace/route-registry";
+import { studioProjectSectionPath } from "../workspace/route-links";
 import { parseStudioVirtualSpaceReviewSubject, type StudioVirtualSpaceReviewSubject } from "./studio-virtual-space-review-subject";
 
 export type { StudioVirtualSpaceReviewSubject } from "./studio-virtual-space-review-subject";

@@ -8,7 +8,7 @@
 import { Plus, Trash2 } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 
-import { DIALOGUE_LOCALE_PRESETS } from "./studio-dialogue-translate";
+import { DIALOGUE_LOCALE_PRESETS } from "./studio-dialogue-locales";
 import {
   CARD_INPUT_CLASS,
   CARD_LABEL_CLASS,

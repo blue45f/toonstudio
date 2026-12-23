@@ -3,11 +3,8 @@ import { resolve } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import {
-  STUDIO_FLUID_PAINT_BRUSH,
-  STUDIO_FLUID_PAINT_DISPLAY,
-  STUDIO_GPU_BRISTLE_LIMITS,
-} from "./studio-gpu-bristle-contract";
+import { STUDIO_GPU_BRISTLE_LIMITS } from "./studio-gpu-bristle-limits";
+import { STUDIO_FLUID_PAINT_BRUSH, STUDIO_FLUID_PAINT_DISPLAY } from "../brush/studio-fluid-paint-reference";
 import {
   studioGpuBristleImpastoResolveWgsl,
   studioGpuBristleSolveWgsl,

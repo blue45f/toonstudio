@@ -5,7 +5,7 @@ import {
   studioExternalPresentationHref,
   studioExternalReviewHref,
   validateStudioExternalToken,
-} from "../workspace/route-registry";
+} from "../workspace/route-links";
 
 describe("Studio external entry links", () => {
   it("accepts URL-safe opaque tokens and rejects malformed values", () => {

@@ -90,6 +90,10 @@ export async function openStudioAllTools(page: Page): Promise<Locator> {
     const trigger = page.locator('[data-studio-rail-all-tools="true"]')
       .or(page.locator('[data-studio-tool-rail-settings="true"]').getByRole("button", { name: "전체 도구", exact: true }))
       .filter({ visible: true });
+    // 머리글이 먼저 뜨고 도구 줄과 메뉴는 조금 뒤에 붙는다. 어느 길이든 보인 뒤에 고른다.
+    await trigger
+      .or(page.locator('[data-studio-clarity-menu-trigger="true"][data-studio-menu-drawer="true"], [data-studio-clarity-more-trigger="true"]'))
+      .filter({ visible: true }).first().waitFor({ state: "visible", timeout: 60_000 });
     if (await trigger.count() > 0) await (await visibleStudioControl(trigger, "전체 도구 열기")).click();
     else if (!await runStudioClarityDrawerQuickAction(page, "all-tools")) await runStudioClarityAction(page, "all");
   }

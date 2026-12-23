@@ -3,13 +3,13 @@ import {
   type StudioLivingInkExecutionApplyOptions,
   type StudioLivingInkExecutionConfig,
 } from "../studio-living-ink-execution-protocol";
+import type { StudioLivingInkOperation } from "../studio-living-ink-field";
 import {
   STUDIO_LIVING_INK_FIELD_VERSION,
   STUDIO_LIVING_INK_LIMITS,
   type StudioLivingInkBounds,
-  type StudioLivingInkOperation,
   type StudioLivingInkSelectionMask,
-} from "../studio-living-ink-field";
+} from "./studio-living-ink-stroke-operation";
 
 import type {
   StudioLivingInkDisplayMode,

@@ -1,24 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import { planStudioRasterRetouchRegion } from "../render/studio-raster-retouch-region";
-import {
-  HEAL_CLONE_HARDNESS_DEFAULT,
-  HEAL_CLONE_HARDNESS_RANGE,
-  HEAL_CLONE_MODES,
-  HEAL_CLONE_OPACITY_DEFAULT,
-  HEAL_CLONE_OPACITY_RANGE,
-  HEAL_CLONE_RADIUS_DEFAULT,
-  HEAL_CLONE_RADIUS_RANGE,
-  applyHealCloneDabs,
-  applyHealCloneDabsFromSeparateRegions,
-  computeHealCloneSourceOffset,
-  healCloneSourcePoint,
-  healLocalMeanRadius,
-  localMeanColor,
-  planHealCloneDabs,
-  stampHealCloneDab,
-  type HealCloneDab,
-} from "./heal-clone";
+import { HEAL_CLONE_HARDNESS_RANGE, HEAL_CLONE_MODES, HEAL_CLONE_OPACITY_RANGE, HEAL_CLONE_RADIUS_RANGE, applyHealCloneDabs, applyHealCloneDabsFromSeparateRegions, healLocalMeanRadius, localMeanColor, stampHealCloneDab } from "./heal-clone";
+import { HEAL_CLONE_HARDNESS_DEFAULT, HEAL_CLONE_OPACITY_DEFAULT, HEAL_CLONE_RADIUS_DEFAULT, computeHealCloneSourceOffset, healCloneSourcePoint, planHealCloneDabs, type HealCloneDab } from "./heal-clone-plan";
 import {
   bakeHealCloneStrokeToCanvas,
   type HealCloneCanvasFactory,

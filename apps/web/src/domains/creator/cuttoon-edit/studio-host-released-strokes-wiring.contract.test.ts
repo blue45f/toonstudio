@@ -37,6 +37,14 @@ describe("뗀 픽셀 획의 저장 줄", () => {
     expect(save.indexOf("if (committed) entered();")).toBeGreaterThan(patched);
   });
 
+  it("아직 문서에 들어가지 않은 획은 탭 종료·업데이트를 막는다", () => {
+    expect(source).toContain("forwardSlots.hasPendingReleasedRetouch = () => releasedStrokes.size() > 0");
+    expect(source).toContain("|| forwardSlots.hasPendingReleasedRetouch?.() === true");
+    const queueStart = source.indexOf("createReleasedStrokeQueue<StudioReleasedStrokeTool>({");
+    expect(queueStart).toBeGreaterThan(0);
+    expect(source.slice(queueStart, source.indexOf("}));", queueStart))).toContain("if (saving) setUnloadGuardArmed(true)");
+  });
+
   it("도구를 끄거나 바꿔도 이미 뗀 획은 끝까지 저장한다", () => {
     const disarm = functionSource("disarmAllPixelTools");
     expect(disarm).toContain("clearPaintRetouchStrokePreview();");

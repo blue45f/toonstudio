@@ -1,7 +1,7 @@
 import "./studio-shell/creator-workflow-surfaces.css";
 import {
   ArrowDown, ArrowLeft, ArrowRight, ArrowUp, CalendarClock, ChevronLeft, ChevronRight,
-  Globe2, ImagePlus, Link2, LockKeyhole, PenLine, RefreshCw, Save, Send,
+  Globe2, ImagePlus, Link2, LockKeyhole, PenLine, Plus, RefreshCw, Save, Send,
   ShieldCheck, Star, Trash2,
 } from "lucide-react";
 import { StudioPublishingPreflightPanel } from "./publishing/StudioPublishingPreflightPanel";
@@ -1528,7 +1528,7 @@ export function StudioPublishingCommandCenter({
         moreLabel="더보기"
         more={[
           ...(pages.length > 0 ? [{ label: "올리기", icon: Send, onSelect: () => setStep(COMMAND_STEPS[COMMAND_STEPS.length - 1]?.id ?? step) }] : []),
-          { label: "작업실로 돌아가기", icon: ArrowLeft, to: "/studio" },
+          { label: "작업실로 돌아가기", icon: ArrowLeft, to: "/studio" }, ...(pages.length === 0 ? [{ label: "새 작품 만들기", icon: Plus, to: "/create" }] : []),
           ...(!workId
             ? [{ label: "컷툰 스튜디오로 전환", icon: PenLine, to: buildStudioHref({ seriesId: linkedSeriesId, challengeId: linkedChallengeId, titleId: linkedTitleId }) }]
             : []),

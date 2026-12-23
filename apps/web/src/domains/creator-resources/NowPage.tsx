@@ -1,4 +1,4 @@
-import { ArrowRight, Bookmark, CalendarDays, Clock3, Copy, Download, Link2, PanelsTopLeft, PenLine, RotateCcw, Shuffle } from "lucide-react";
+import { ArrowRight, Bookmark, Copy, Download, Link2, PenLine, RotateCcw } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
@@ -42,7 +42,8 @@ import { NowVariationLab } from "./now-page/NowVariationLab";
 import { LocalSaveNotice, ResourceLayout } from "./ResourceLayout";
 import { downloadText } from "./workspace";
 
-import { SiteSectionTabs, SiteTabPanel, type SiteSectionTab } from "@/domains/legal/public/site-section-tabs";
+import { SiteTabPanel } from "@/domains/legal/public/site-section-tabs";
+import { ResearchAreaMenu, type ResearchArea } from "./ResearchAreaMenu";
 import { useSiteTabAnchors, useSiteTabs } from "@/domains/legal/public/site-tabs";
 import { PageExtra } from "@/shared/components/scene/PageExtras";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -245,11 +246,11 @@ export function NowPage() {
     { id: "link", label: bt("링크 복사", "Copy link"), icon: Link2, onSelect: copyShareLink },
     { id: "csv", label: bt("진행 CSV 내보내기", "Export progress CSV"), icon: Download, onSelect: exportProgressCsv },
   ];
-  const tabs: readonly SiteSectionTab<NowTab>[] = [
-    { id: "mission", icon: PanelsTopLeft, label: bt("미션", "Mission"), badge: `${progressPercent}%` },
-    { id: "plan", icon: Clock3, label: bt("연출", "Directing") },
-    { id: "variation", icon: Shuffle, label: bt("변주", "Variations") },
-    { id: "archive", icon: CalendarDays, label: bt("지난 장면", "Past"), badge: savedInArchive || undefined },
+  const areas: readonly ResearchArea<NowTab>[] = [
+    { id: "mission", label: bt("미션", "Mission"), scene: "draw", badge: `${progressPercent}%` },
+    { id: "plan", label: bt("연출", "Directing"), scene: "filming" },
+    { id: "variation", label: bt("변주", "Variations"), scene: "twobrushes" },
+    { id: "archive", label: bt("지난 장면", "Past"), scene: "history", badge: savedInArchive || undefined },
   ];
 
   return (
@@ -271,7 +272,7 @@ export function NowPage() {
       />
 
       <section className="scroll-mt-24 space-y-5" aria-label={bt("오늘의 영감 작업 영역", "Daily spark workspace")}>
-        <SiteSectionTabs tabs={tabs} value={activeTab} onChange={selectTab} label={bt("오늘의 영감 작업 영역", "Daily spark workspace")} idPrefix={NOW_TAB_PREFIX} />
+        <ResearchAreaMenu areas={areas} value={activeTab} onChange={selectTab} label={bt("오늘의 영감 작업 영역", "Daily spark workspace")} idPrefix={NOW_TAB_PREFIX} />
 
         <SiteTabPanel idPrefix={NOW_TAB_PREFIX} id="mission" active={activeTab === "mission"} mounted={isMounted("mission")} className="space-y-6">
           <NowCreationBoard

@@ -20,13 +20,8 @@ import {
   type StudioLivingInkExecutionCapabilities, type StudioLivingInkExecutionConfig,
   type StudioLivingInkExecutionFrame, type StudioLivingInkExecutionReceipt,
 } from "../studio-living-ink-execution-protocol";
-import {
-  studioLivingInkChromaBleedMultipliers, studioLivingInkDepositionPathLength,
-  studioLivingInkMeanMarkRadius, studioLivingInkPigmentCoatFactor,
-  studioLivingInkPigmentDiffusionRates, studioLivingInkPigmentOpticalDensity,
-  STUDIO_LIVING_INK_PIGMENT_COAT, STUDIO_LIVING_INK_WHITE_GOUACHE_LOAD_GAIN,
-  type StudioLivingInkBounds, type StudioLivingInkOperation, type StudioLivingInkSelectionMask,
-} from "../studio-living-ink-field";
+import { studioLivingInkDepositionPathLength, studioLivingInkMeanMarkRadius, studioLivingInkPigmentCoatFactor, studioLivingInkPigmentDiffusionRates, studioLivingInkPigmentOpticalDensity, STUDIO_LIVING_INK_PIGMENT_COAT, STUDIO_LIVING_INK_WHITE_GOUACHE_LOAD_GAIN, type StudioLivingInkOperation } from "../studio-living-ink-field";
+import { studioLivingInkChromaBleedMultipliers, type StudioLivingInkBounds, type StudioLivingInkSelectionMask } from "./studio-living-ink-stroke-operation";
 import {
   acquireStudioGpuDevice, onStudioGpuDeviceLost,
   type StudioGpuDeviceLease, type StudioGpuDeviceLossEvent, type StudioGpuFabricOptions,

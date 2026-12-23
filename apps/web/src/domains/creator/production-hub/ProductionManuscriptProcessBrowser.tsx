@@ -1,3 +1,4 @@
+import { QueryInput } from "@/shared/components/QueryInput";
 import "./production-hub-i18n";
 import {
   ArrowRight,
@@ -423,7 +424,7 @@ export function ProductionManuscriptProcessBrowser({
         <label className="relative min-w-0 flex-1">
           <span className="sr-only">{hubText("원고·공정 검색")}</span>
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-fg-3" aria-hidden="true" />
-          <input
+          <QueryInput
             ref={searchRef}
             type="search"
             autoComplete="off"

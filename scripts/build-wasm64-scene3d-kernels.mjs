@@ -90,6 +90,9 @@ export const REQUIRED_WASM_EXPORTS = Object.freeze([
   "wasm_scene3d_lift3d_resample_box_grid",
   "wasm_scene3d_lift3d_refine_mask_and_quads",
   "wasm_scene3d_assemble_six_pass_lt_layers",
+  "wasm_scene3d_conform_vrm_garment_to_body_f32",
+  "wasm_scene3d_resolve_vrm_garment_skin_pushout_f32",
+  "wasm_scene3d_build_vrm_undermesh_trim_mask_u8",
 ]);
 
 function readVarUint32(bytes, offset) {
@@ -216,7 +219,7 @@ function buildToolchainEnv(extraRustFlags) {
 
 function runCargoBuild({ toolchain, target, buildStd, extraRustFlags }) {
   const env = buildToolchainEnv(extraRustFlags);
-  const targetDir = join(CRATE_DIR, "target");
+  const targetDir = process.env.CARGO_TARGET_DIR ? resolve(process.env.CARGO_TARGET_DIR) : join(CRATE_DIR, "target");
   const args = [];
   if (toolchain) args.push(`+${toolchain}`);
   args.push(
@@ -610,6 +613,35 @@ function verifyScene3dKernelsSmoke(exportsObj, expectMemory64) {
     h.free(mkOutPtr, 16);
     h.free(mkBndPtr, 6 * 4);
     h.free(mkQuadPtr, 9);
+  }
+
+  // 9. VRM 의상 버텍스 체형 컨폼 · 피부 관통 밀어내기 · 언더메시 트리밍 마스크 스모크
+  const gPosPtr = h.alloc(6 * 4);
+  const gOutPtr = h.alloc(6 * 4);
+  const gProfPtr = h.alloc(6 * 8);
+  const bP2Ptr = h.alloc(6 * 4);
+  const bN2Ptr = h.alloc(6 * 4);
+  const gSumPtr = h.alloc(3 * 8);
+  const gMaskPtr = h.alloc(16);
+  try {
+    new Float32Array(exportsObj.memory.buffer, h.off(gPosPtr), 6).set([-0.1, 1.3, -0.008, 0.1, 1.3, 0.015]);
+    new Float64Array(exportsObj.memory.buffer, h.off(gProfPtr), 6).set([1.0, 1.2, 1.0, 1.0, 1.0, 1.7]);
+    new Float32Array(exportsObj.memory.buffer, h.off(bP2Ptr), 6).set([-0.1, 1.3, 0.0, 0.1, 1.3, 0.0]);
+    new Float32Array(exportsObj.memory.buffer, h.off(bN2Ptr), 6).set([0.0, 0.0, 1.0, 0.0, 0.0, 1.0]);
+    assert.equal(Number(exportsObj.wasm_scene3d_conform_vrm_garment_to_body_f32(gPosPtr, 2, gProfPtr, gOutPtr)), 2);
+    assert.ok(Math.abs(new Float32Array(exportsObj.memory.buffer, h.off(gOutPtr), 6)[0]) > 0.1);
+    assert.ok(Number(exportsObj.wasm_scene3d_conform_vrm_garment_to_body_f32(gPosPtr, 2, gProfPtr, gPosPtr)) < 0);
+    assert.equal(Number(exportsObj.wasm_scene3d_resolve_vrm_garment_skin_pushout_f32(gPosPtr, 2, bP2Ptr, bN2Ptr, 2, 3.5, 2, 0.12, gOutPtr, gSumPtr)), 2);
+    const gSum = new Float64Array(exportsObj.memory.buffer, h.off(gSumPtr), 3);
+    assert.equal(gSum[0], 1);
+    assert.equal(gSum[1], 0);
+    assert.ok(gSum[2] > 10 && new Float32Array(exportsObj.memory.buffer, h.off(gOutPtr), 6)[2] >= 0.0034);
+    assert.ok(Number(exportsObj.wasm_scene3d_resolve_vrm_garment_skin_pushout_f32(gPosPtr, 2, bP2Ptr, bN2Ptr, 2, Number.NaN, 2, 0.12, gOutPtr, gSumPtr)) < 0);
+    assert.equal(Number(exportsObj.wasm_scene3d_build_vrm_undermesh_trim_mask_u8(bP2Ptr, bN2Ptr, 2, gPosPtr, 2, 0.08, gMaskPtr)), 1);
+    assert.deepEqual(Array.from(new Uint8Array(exportsObj.memory.buffer, h.off(gMaskPtr), 2)), [0, 1]);
+  } finally {
+    h.free(gPosPtr, 6 * 4); h.free(gOutPtr, 6 * 4); h.free(gProfPtr, 6 * 8);
+    h.free(bP2Ptr, 6 * 4); h.free(bN2Ptr, 6 * 4); h.free(gSumPtr, 3 * 8); h.free(gMaskPtr, 16);
   }
 }
 

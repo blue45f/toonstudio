@@ -3,6 +3,8 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { useI18n } from "@/shared/lib/i18n";
+
 import { ThreeDToolsBenchmarkPage } from "./ThreeDToolsBenchmarkPage";
 import { buildThreeDToolsBenchmarkCsv, escapeThreeDBenchmarkCsvCell } from "./three-d-tools-benchmark-csv";
 
@@ -12,6 +14,7 @@ vi.mock("@/shared/seo/use-document-title", () => ({
 }));
 
 afterEach(() => {
+  useI18n.setState({ lang: "ko" });
   cleanup();
   vi.restoreAllMocks();
 });
@@ -31,6 +34,7 @@ describe("ThreeDToolsBenchmarkPage CSV & Share", () => {
     Object.defineProperty(URL, "revokeObjectURL", { configurable: true, value: revokeObjectURL });
     const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => undefined);
 
+    useI18n.setState({ lang: "en" });
     const { container } = render(
       <MemoryRouter initialEntries={["/about/technology/3d-benchmarks"]}>
         <ThreeDToolsBenchmarkPage localeOverride="en" />

@@ -3,7 +3,7 @@ import {
   BRUSH_STUDIO_V6_RECIPES,
   type BrushStudioV6Recipe,
 } from "./brush-studio-engine";
-import { listBrushStudioV6AliasIdsForCanonical } from "./brush-studio-recipe-dedupe";
+import { listBrushStudioV6AliasIdsForCanonical } from "./brush-studio-recipe-duplicate-audit";
 
 export const BRUSH_STUDIO_V6_RECIPE_GROUPS: readonly string[] = Object.freeze(
   [...new Set(BRUSH_STUDIO_V6_RECIPES.map((recipe) => recipe.group))],

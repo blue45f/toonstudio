@@ -9,8 +9,8 @@ import { assertStudioBg3dBundleJsonDocumentInTransaction, assertStudioCrdtBg3dBu
   STUDIO_BG3D_BUNDLE_ACTIVE_ROOT as HEADS } from "./studio-crdt-bg3d-bundle";
 import { hasValidStudioCrdtRootSchema } from "./studio-crdt-root-schema";
 import { STUDIO_CRDT_RASTER_SURFACES_ROOT } from "@toonstudio/contracts/studio-crdt-raster-document-contract";
-import { canonicalStudioRasterJson } from "@toonstudio/contracts/studio-crdt-raster-ops";
-import { createStudioFilterMaskSurfaceSpec } from "@toonstudio/contracts/studio-filter-mask-surface-contract";
+import { canonicalStudioRasterJson } from "@toonstudio/contracts/studio-crdt-raster-json";
+import { createStudioFilterMaskSurfaceSpec } from "@toonstudio/contracts/studio-filter-mask-surface-spec";
 import type { StudioBg3dBundleRecord, StudioBg3dBundleTransaction } from "./studio-bg3d-bundle.repository";
 
 vi.mock("./studio-bg3d-bundle.repository", () => ({ assertStudioBg3dBundleReaderInTransaction: vi.fn(),

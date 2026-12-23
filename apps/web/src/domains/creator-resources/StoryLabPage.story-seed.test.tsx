@@ -166,11 +166,37 @@ describe("스토리 연구실 홈 아이디어 시딩", () => {
   });
 });
 
+/** 폰에서 다른 단계로 가는 길: 더보기를 열고 단계를 고른다. */
+function pickStep(name: RegExp) {
+  fireEvent.click(screen.getByRole("button", { name: "더보기" }));
+  fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name }));
+}
+
 describe("목적별 기획 입력", () => {
+  it("넓은 화면에서는 세 단계가 한 번에 보이고 누르면 바로 옮겨 간다", () => {
+    viewportMock.width = 1440;
+    render(<MemoryRouter initialEntries={["/story-lab"]}><StoryLabPage /></MemoryRouter>);
+    const buttons = within(screen.getByRole("navigation", { name: "기획 입력 단계" })).getAllByRole("button");
+    expect(buttons).toHaveLength(3);
+    expect(buttons[0]?.getAttribute("aria-current")).toBe("step");
+    fireEvent.click(buttons[1]!);
+    expect(buttons[1]?.getAttribute("aria-current")).toBe("step");
+    expect(document.activeElement?.id).toBe("story-step-heading-conflict");
+  });
+
+  it("콘티로 넘기기와 더 다듬기는 한 칸이라도 적은 뒤에 나온다", () => {
+    render(<MemoryRouter initialEntries={["/story-lab"]}><StoryLabPage /></MemoryRouter>);
+    expect(screen.queryByTestId("story-lab-send-storyboard-link")).toBeNull();
+    expect(screen.queryByText("더 다듬기")).toBeNull();
+    fireEvent.change(document.querySelector<HTMLTextAreaElement>("#story-title")!, { target: { value: "별빛 조사단" } });
+    expect(screen.getByTestId("story-lab-send-storyboard-link")).toBeTruthy();
+    expect(screen.getByText("더 다듬기")).toBeTruthy();
+  });
+
   it("단계 끝 조작은 단일 열에서 입력을 가리지 않고 저장 버튼은 같은 워크시트 폼에 연결한다", () => {
     render(<MemoryRouter initialEntries={["/story-lab"]}><StoryLabPage /></MemoryRouter>);
     const form = screen.getByRole("form", { name: "기획 워크시트" });
-    const steps = screen.getByRole("navigation", { name: "기획 입력 단계" });
+    const steps = screen.getByTestId("story-step-progress");
     const save = screen.getByRole("button", { name: "기획서 저장" });
     if (!(save instanceof HTMLButtonElement)) throw new Error("저장 버튼 누락");
     expect(steps.closest("form")).toBeNull();
@@ -197,10 +223,9 @@ describe("목적별 기획 입력", () => {
     const form = screen.getByRole("form", { name: "기획 워크시트" });
     expect(form.querySelectorAll("textarea")).toHaveLength(8);
     expect(screen.getAllByRole("textbox")).toHaveLength(3);
-    const steps = screen.getByRole("navigation", { name: "기획 입력 단계" });
-    const buttons = within(steps).getAllByRole("button");
-    expect(buttons).toHaveLength(3);
-    expect(buttons[0]?.getAttribute("aria-current")).toBe("step");
+    // 폰에서는 지금 단계만 보이고, 세 단계는 더보기에서 고른다. 넓은 화면은 단추 셋이 그대로 있다.
+    expect(screen.getByTestId("story-step-progress").textContent).toBe("인물·목표1/3");
+    expect(screen.queryByRole("navigation", { name: "기획 입력 단계" })).toBeNull();
     expect(screen.getByRole("button", { name: "이전 단계" }).hasAttribute("disabled")).toBe(true);
     expect(screen.getByRole("button", { name: "기획서 저장" }).closest("details")).toBeNull();
     expect(screen.getByText("입력 내용 미리보기", { selector: "summary" }).closest("details")?.open).toBe(false);
@@ -222,7 +247,8 @@ describe("목적별 기획 입력", () => {
       }
     }
     expect(screen.getAllByRole("textbox")).toHaveLength(2);
-    fireEvent.click(screen.getByRole("button", { name: /1\. 인물·목표/u }));
+    pickStep(/^1\. 인물·목표/u);
+    await waitFor(() => expect(document.activeElement?.id).toBe("story-step-heading-character"));
     expect(document.querySelector<HTMLTextAreaElement>("#story-title")?.value).toBe(expected.title);
     fireEvent.click(screen.getByRole("button", { name: "기획서 저장" }));
     await waitFor(() => expect(workspaceMock.saveStory).toHaveBeenCalledTimes(1));
@@ -258,7 +284,8 @@ describe("목적별 기획 입력", () => {
     const world = document.querySelector<HTMLTextAreaElement>("#story-world");
     if (!world) throw new Error("기획 입력 누락");
     fireEvent.change(world, { target: { value: "보존할 세계 규칙" } });
-    fireEvent.click(screen.getByRole("button", { name: /3\. 전환·결말/u }));
+    pickStep(/^3\. 전환·결말/u);
+    await waitFor(() => expect(document.activeElement?.id).toBe("story-step-heading-ending"));
     expect(screen.getByTestId("story-route").textContent).toBe("/story-lab?story-step=ending&keep=1#resume");
     fireEvent.click(screen.getByRole("button", { name: "다른 도구 보기" }));
     fireEvent.click(screen.getByRole("button", { name: "기획으로 돌아가기" }));
@@ -303,11 +330,15 @@ describe("목적별 기획 입력", () => {
   it("영문에서도 같은 단계와 저장 행동을 찾을 수 있다", () => {
     useI18n.setState({ lang: "en" });
     render(<MemoryRouter initialEntries={["/story-lab"]}><StoryLabPage /></MemoryRouter>);
-    expect(screen.getByRole("navigation", { name: "Story planning steps" })).toBeTruthy();
+    expect(screen.getByTestId("story-step-progress").textContent).toMatch(/1\/3$/u);
     fireEvent.click(screen.getByRole("button", { name: "Next: conflict" }));
     expect(screen.getByRole("heading", { name: "What makes the choice difficult?" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Previous" }).hasAttribute("disabled")).toBe(false);
     expect(screen.getByRole("button", { name: "Save story plan" })).toBeTruthy();
+    cleanup();
+    viewportMock.width = 1440;
+    render(<MemoryRouter initialEntries={["/story-lab"]}><StoryLabPage /></MemoryRouter>);
+    expect(screen.getByRole("navigation", { name: "Story planning steps" })).toBeTruthy();
   });
 });
 

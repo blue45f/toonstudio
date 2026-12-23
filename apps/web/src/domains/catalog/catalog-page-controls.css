@@ -7,24 +7,16 @@
   min-block-size: 44px !important;
   align-items: center;
 }
-.ranking-page-layout #ranking-board .group\/row > .grid > a:first-of-type {
-  display: inline-flex;
-  align-items: center;
-  min-inline-size: 54px !important;
-  min-block-size: 44px !important;
-}
+/* 줄 하나는 순위 · 표지 · 작품(줄 전체를 덮는 링크) · 지표 넷이다. */
 .ranking-page-layout #ranking-board .group\/row > .grid {
   grid-template-columns: 48px 54px minmax(0, 1fr) auto;
 }
+.ranking-page-layout #ranking-board .group\/row > .grid > a {
+  display: block;
+  min-block-size: 44px !important;
+}
 @media (max-width: 639px) {
-  .ranking-page-layout #ranking-board .group\/row > .grid {
-    grid-template-columns: 44px 54px minmax(0, 1fr);
-    align-items: start;
-  }
-  .ranking-page-layout #ranking-board .group\/row > .grid > :nth-child(4) {
-    grid-column: 2 / -1;
-    justify-self: end;
-  }
+  .ranking-page-layout #ranking-board .group\/row > .grid { grid-template-columns: 44px 54px minmax(0, 1fr) auto; }
 }
 
 /* 작품 카드의 북마크 버튼·19+ 본인확인 버튼이 stretched <a> 링크와 겹치지 않도록 분리한다. */

@@ -7,7 +7,8 @@ import {
 } from "../../fill/advanced-fill-settings";
 import type { StudioAdvancedFillTapGesture } from "../../studio-advanced-fill-tap";
 import type { ColorDropGestureView, ColorDropSession } from "../../studio-colordrop-gesture";
-import { COLOR_RANGE_FUZZINESS_DEFAULT, type ColorRangeSample } from "../../studio-color-range";
+import type { ColorRangeSample } from "../../studio-color-range";
+import { COLOR_RANGE_FUZZINESS_DEFAULT } from "../../selection/studio-color-range-limits";
 import type { StudioEditorMutationTicket } from "../../workspace/editor-scope";
 import { acquireProductStudioUiPreferencesRepository } from "../../studio-legacy-editor-runtime-helpers";
 import type { StudioLiquifyMode } from "../../filter/liquify-contract";
@@ -21,7 +22,7 @@ import {
   type SelectionOperationMode, type SelectionToolKind
 } from "../../studio-selection-tools";
 import { createReleasedStrokeQueue } from "../../workspace/released-stroke-queue";
-import { SMUDGE_RADIUS_DEFAULT, SMUDGE_STRENGTH_DEFAULT } from "../../workspace/smudge";
+import { SMUDGE_RADIUS_DEFAULT, SMUDGE_STRENGTH_DEFAULT } from "../../workspace/smudge-path";
 import { useStudioGapRepairPen } from "../../selection/use-studio-gap-repair-pen";
 import type { StudioAdvancedFillVirtualTarget } from "../../drawing/vector-fill-reference";
 import type { StudioAdvancedFillPreview } from "../../fill/advanced-fill-preview";
@@ -30,7 +31,7 @@ import { useStudioLiquifySessionStore } from "../../cuttoon-edit/studio-host-liq
 import type { StudioReleasedStrokeTool } from "../../cuttoon-edit/studio-host-released-retouch-stroke";
 import type { StudioRetouchLive } from "../../cuttoon-edit/studio-host-retouch-live";
 import type { StudioLivingInkExecutionConfig } from "../../studio-living-ink-execution-protocol";
-import type { StudioLivingInkSelectionMask } from "../../studio-living-ink-field";
+import type { StudioLivingInkSelectionMask } from "../../brush/studio-living-ink-stroke-operation";
 import type Konva from "konva";
 import type {
   StudioLiquifyPreviewSource
@@ -42,6 +43,7 @@ import type { ArtboardMacroSlice } from "./useArtboardMacroSlice";
 import type { WorkspacePersistenceSlice } from "./useWorkspacePersistenceSlice";
 import type { FilterBrushStateSlice } from "./useFilterBrushStateSlice";
 import type { EditorForwardSlots } from "../host/editorForwardSlots";
+import { refreshStudioUpdateSafety } from "../../studio-update-safety";
 
 type QuickSelectStrokeSession = {
   elId: string;
@@ -63,10 +65,11 @@ export interface FillSelectionStateSliceDeps {
   readonly workspacePersistenceSlice: WorkspacePersistenceSlice;
   readonly filterBrushStateSlice: FilterBrushStateSlice;
   readonly forwardSlots: EditorForwardSlots;
+  readonly setUnloadGuardArmed: (armed: boolean) => void;
 }
 
 export function useFillSelectionStateSlice({
-  editorNavigationCrdtSlice, artboardMacroSlice, workspacePersistenceSlice, filterBrushStateSlice, forwardSlots
+  editorNavigationCrdtSlice, artboardMacroSlice, workspacePersistenceSlice, filterBrushStateSlice, forwardSlots, setUnloadGuardArmed
 }: FillSelectionStateSliceDeps) {
   const {
     setError, setAppSettingsPersistenceState, captureStudioMutationTicket, canApplyStudioMutation,
@@ -270,8 +273,13 @@ export function useFillSelectionStateSlice({
   const [smudgeStrength, setSmudgeStrength] = useState(SMUDGE_STRENGTH_DEFAULT); // %
   // 뗀 리터치 획은 차례대로 끝까지 저장한다. 저장하는 동안에도 도구는 켜 둔다.
   const [releasedStrokes] = useState(() => createReleasedStrokeQueue<StudioReleasedStrokeTool>({
-    onSavingChange: (savingTool, saving) => { if (savingTool === "liquify") setLiquifyBusy(saving); },
+    onSavingChange: (savingTool, saving) => {
+      if (saving) setUnloadGuardArmed(true);
+      if (savingTool === "liquify") setLiquifyBusy(saving);
+      refreshStudioUpdateSafety();
+    },
   }));
+  forwardSlots.hasPendingReleasedRetouch = () => releasedStrokes.size() > 0;
   /** 긋는 동안 문서에 보이는 획. 리터치 도구를 켤 때 불러온다. */
   const retouchLiveRef = useRef<StudioRetouchLive | null>(null);
   const smudgeDragRef = useRef<{

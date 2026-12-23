@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 
 import { PictureGrid, PictureTile } from "@/shared/components/scene/PictureTile";
 import { buttonClass } from "@/shared/components/ui/button-utils";
+import { genreEn } from "@/shared/lib/catalog-names-en";
 import { genreArt } from "@/shared/lib/genre-art";
 import { genreTint } from "@/shared/lib/genre-color";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -49,7 +50,7 @@ export function GenrePictures({ genres, label, selected, onToggle, to, all = fal
           {shown.map((genre) => (
             <PictureTile
               key={genre}
-              label={genre}
+              label={bt(genre, genreEn(genre))}
               ratio="square"
               art={<GenreArt genre={genre} />}
               {...(to ? { to: to(genre) } : { selected: selected?.includes(genre) ?? false, onSelect: () => onToggle?.(genre) })}

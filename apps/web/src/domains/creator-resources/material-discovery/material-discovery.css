@@ -99,6 +99,7 @@
 .md-suggest button { display: flex; width: 100%; align-items: center; gap: 0.6rem; min-height: 2.9rem; padding: 0.55rem 0.9rem; font-size: 0.88rem; text-align: left; color: var(--color-fg); }
 .md-suggest button:hover, .md-suggest button[data-active="true"] { background: var(--color-accent-soft); }
 .md-suggest .md-suggest-kind { margin-left: auto; font-size: 0.75rem; color: var(--color-fg-3); }
+.md-suggest .md-suggest-clear { border-top: 1px solid var(--color-line); color: var(--color-fg-3); }
 .md-suggest-section { padding: 0.5rem 0.9rem 0.15rem; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.08em; color: var(--color-fg-3); }
 
 /* 필터 칩 가로 레일 (8px 반경, 글로우 없음) */

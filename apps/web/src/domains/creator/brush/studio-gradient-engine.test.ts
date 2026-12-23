@@ -2,35 +2,37 @@ import { describe, expect, it } from "vitest";
 
 import {
   DEFAULT_GRADIENT_SPEC,
-  GRADIENT_ANGLE_RANGE,
-  GRADIENT_ENGINE_PRESETS,
   GRADIENT_STOPS_MAX,
   GRADIENT_STOPS_MIN,
-  GRADIENT_TYPES,
-  addGradientStop,
-  applyCanvasGradient,
-  canvasGradientParams,
   estimateTextGradientBBox,
   flattenColorStops,
-  gradientSpecsEqual,
-  gradientToCss,
-  isGradientSpec,
   konvaGradientProps,
   legacyTextGradientToSpec,
   linearGradientPoints,
-  mixHexColors,
   normalizeGradientSpec,
   normalizeHexColor,
   radialGradientGeometry,
-  removeGradientStop,
-  setGradientAngle,
-  setGradientType,
-  updateGradientStop,
   wrapAngleDeg,
   type GradientBBox,
   type StudioGradientSpec,
 } from "../workspace/gradient-engine";
-import { isHexColor } from "../workspace/gradients";
+import {
+  GRADIENT_ANGLE_RANGE,
+  GRADIENT_ENGINE_PRESETS,
+  GRADIENT_TYPES,
+  addGradientStop,
+  applyCanvasGradient,
+  canvasGradientParams,
+  gradientSpecsEqual,
+  gradientToCss,
+  isGradientSpec,
+  mixHexColors,
+  removeGradientStop,
+  setGradientAngle,
+  setGradientType,
+  updateGradientStop,
+} from "../workspace/gradient-editing";
+import { isHexColor } from "../workspace/hex-color-check";
 
 // 좌상단 원점 노드(Rect/Text) 규약의 100×50 로컬 bbox.
 const BOX: GradientBBox = { x: 0, y: 0, width: 100, height: 50 };

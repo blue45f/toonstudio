@@ -237,12 +237,22 @@ export function VirtualSpaceBottomHud({
           moreItems={calmMoreItems}
           dockRef={mobileDockRef}
           characterOpen={overlays.panel === "build"}
+          themeOpen={overlays.panel === "settings"}
+          mapOpen={overlays.mapOpen}
           onPopover={overlays.setDockPopover}
           onEmote={onEmote}
           onTalk={onOpenTalk}
           onCharacter={() => {
             overlays.setDockPopover(null);
             overlays.setPanel(overlays.panel === "build" ? null : "build");
+          }}
+          onTheme={() => {
+            overlays.setDockPopover(null);
+            overlays.setPanel(overlays.panel === "settings" ? null : "settings");
+          }}
+          onMap={() => {
+            overlays.setDockPopover(null);
+            overlays.toggleMap();
           }}
           onInvite={onOpenInvite}
         />

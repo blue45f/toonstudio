@@ -12,6 +12,7 @@ import {
 import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { copyText } from "@/shared/lib/copy-text";
+import { MoreMenu } from "@/shared/components/scene/MoreMenu";
 import type { MoreItem } from "@/shared/components/scene/MoreMenu";
 import { ScenePanel } from "@/shared/components/scene/ScenePanel";
 import type { SceneId } from "@/shared/components/scene/scene-media";
@@ -65,7 +66,8 @@ const KIND_EN: Record<EducationKind, string> = {
   online: "Online · hybrid",
 };
 
-const KIND_SCENE: Record<Exclude<EducationKind, "all">, SceneId> = {
+const KIND_SCENE: Record<EducationKind, SceneId> = {
+  all: "townmap",
   university: "lesson",
   academy: "crew",
   public: "gathering",
@@ -342,7 +344,8 @@ export function EducationHubPage() {
       </AtelierPageVisualHero>
 
       <section className="grid gap-3">
-        <label className="relative block">
+        <div className="flex items-center gap-2">
+        <label className="relative block min-w-0 flex-1">
           <span className="sr-only">{bt("교육기관 검색", "Search institutions")}</span>
           <Search
             size={18}
@@ -357,20 +360,13 @@ export function EducationHubPage() {
             className="min-h-11 w-full rounded-lg border border-line bg-canvas pl-10 pr-3 text-sm text-fg"
           />
         </label>
-        <div className="flex flex-wrap gap-2" role="group" aria-label={bt("교육기관 유형", "Institution type")}>
-          {(Object.keys(KIND_KO) as EducationKind[]).map((value) => (
-            <button
-              key={value}
-              type="button"
-              aria-pressed={kind === value}
-              onClick={() => syncEducationParams(value, query)}
-              className={kind === value
-                ? "min-h-11 rounded-lg border border-accent bg-accent-soft px-4 text-sm font-bold text-accent"
-                : "min-h-11 rounded-lg border border-line px-4 text-sm font-semibold text-fg-2 hover:bg-raised"}
-            >
-              {kindLabel(value)}
-            </button>
-          ))}
+          <MoreMenu
+            label={`${bt("교육기관 유형", "Institution type")}: ${kindLabel(kind)}`}
+            text={kind === "all" ? bt("기관 유형", "Type") : kindLabel(kind)}
+            items={(Object.keys(KIND_KO) as EducationKind[]).map((value) => ({
+              id: value, label: kindLabel(value), scene: KIND_SCENE[value], active: kind === value, onSelect: () => syncEducationParams(value, query),
+            }))}
+          />
         </div>
         {items.length > 0 ? (
           <SurfaceTelemetryAudioHud
@@ -418,16 +414,16 @@ export function EducationHubPage() {
                       </span>
                     ))}
                   </div>
-                </details>
-                <div className="mt-5 flex flex-wrap items-center gap-4 text-sm">
                   <a
                     href={item.sourceUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex min-h-11 items-center gap-1 font-bold text-accent"
+                    className="mt-2 inline-flex min-h-11 items-center gap-1 font-bold text-accent"
                   >
                     {item.sourceLabel}<ArrowUpRight size={15} aria-hidden="true" />
                   </a>
+                </details>
+                <div className="mt-3 flex flex-wrap items-center gap-4 text-sm">
                   <span className="text-xs text-fg-3">{bt("공식 정보 확인", "Official info verified")} {item.verifiedAt}</span>
                 </div>
               </div>

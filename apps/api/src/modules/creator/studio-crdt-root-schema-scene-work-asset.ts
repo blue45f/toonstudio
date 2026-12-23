@@ -6,8 +6,8 @@ import {
   STUDIO_FILTER_MASK_REFERENCE_EDIT_KEYS,
   isStudioFilterMaskReferenceProps,
   isStudioFilterMaskSurfaceId,
-  isStudioFilterMaskSurfaceSpec,
 } from "@toonstudio/contracts/studio-filter-mask-surface-contract";
+import { isStudioFilterMaskSurfaceSpec } from "@toonstudio/contracts/studio-filter-mask-surface-spec";
 import {
   STUDIO_WORK_ASSET_BOOLEAN_EDIT_KEYS,
   STUDIO_WORK_ASSET_REFERENCE_EDIT_KEYS,

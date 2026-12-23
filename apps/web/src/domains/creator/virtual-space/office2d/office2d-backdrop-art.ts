@@ -255,11 +255,15 @@ export function paintOffice2dRoomFloorBackdrops(
     ctx.save();
     office2dRoundRect(ctx, insetX, insetY, insetW, insetH, 16);
     ctx.fillStyle = accent;
-    ctx.globalAlpha = 0.055;
+    ctx.globalAlpha = 0.065;
     ctx.fill();
     ctx.strokeStyle = accent;
-    ctx.globalAlpha = 0.14;
-    ctx.lineWidth = 1.25;
+    ctx.globalAlpha = 0.18;
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+    office2dRoundRect(ctx, insetX + 8, insetY + 8, Math.max(24, insetW - 16), Math.max(24, insetH - 16), 11);
+    ctx.globalAlpha = 0.12;
+    ctx.lineWidth = 1;
     ctx.stroke();
     ctx.restore();
   }

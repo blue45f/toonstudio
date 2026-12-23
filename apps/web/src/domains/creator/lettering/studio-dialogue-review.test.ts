@@ -8,7 +8,7 @@ import {
   updateDialogueTranslationText,
   type DialogueReviewPageLike,
 } from "./studio-dialogue-review";
-import { SOURCE_LOCALE } from "./studio-dialogue-translate";
+import { SOURCE_LOCALE } from "./studio-dialogue-source-locale";
 
 function makePage(over: Partial<DialogueReviewPageLike> = {}): DialogueReviewPageLike {
   return {

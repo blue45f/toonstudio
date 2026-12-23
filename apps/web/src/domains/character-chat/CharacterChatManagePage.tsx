@@ -1,4 +1,5 @@
 /** 캐릭터 챗 관리 — 작가 승인 캐논 편집 및 활동 요약 (`/character-chat/manage`). */
+import { QueryInput } from "@/shared/components/QueryInput";
 import { Eye, EyeOff, FileSpreadsheet, MessageCircle, Pencil, Plus, RotateCcw, Search, Trash2, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
@@ -652,7 +653,7 @@ export function CharacterChatManagePage() {
           <Field label={t("캐릭터·작품 검색", "Search character or work")}>
             <div className="relative">
               <Search size={14} aria-hidden className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fg-3" />
-              <input
+              <QueryInput
                 type="search"
                 data-testid="char-manage-search"
                 value={filterQuery}

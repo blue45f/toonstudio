@@ -8,7 +8,7 @@ import { resetStudioRebelleEnvironmentForTests, setStudioRebelleEnvironment } fr
 import { setStudioTransparentColorActive } from "../brush/studio-transparent-color-store";
 import { createBrushStudioV6Program } from "../brush/stroke-sandbox/brush-studio-engine";
 import { createBrushStudioV6ProductBrush } from "../brush/stroke-sandbox/brush-studio-product-bridge";
-import { createDefaultPerspectiveGuide } from "../drawing/studio-perspective-guide";
+import { createDefaultPerspectiveGuide } from "../drawing/studio-perspective-guide-authoring";
 import { studioDrawElementToCrdtStroke } from "../live/studio-crdt-draw-bridge";
 import type { DrawEl } from "../studio-element-model";
 import { resetStudioReliabilityStatus } from "../studio-reliability-status-store";

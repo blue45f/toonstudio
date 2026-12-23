@@ -3,7 +3,7 @@
 /** 실제 펜 대기·움직임·떼기 경로를 거친 획에 펜 떼기 꼬리가 붙는지, 붙지 말아야 할 때 그대로인지 본다. */
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { createDefaultPerspectiveGuide } from "../drawing/studio-perspective-guide";
+import { createDefaultPerspectiveGuide } from "../drawing/studio-perspective-guide-authoring";
 import { StudioCrdtDocument } from "../live/studio-crdt-document";
 import { StudioCrdtLiveStrokePublisher } from "../live/studio-crdt-live-stroke-publisher";
 import { studioCrdtStrokeToDrawElement } from "../live/studio-crdt-page-bridge";

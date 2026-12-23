@@ -97,9 +97,11 @@ export function MarketHomeSearch({
           }
         }}
       >
-        <button type="submit" className="market-home-search__go" aria-label={bt("검색", "Search")}>
-          <Search size={20} aria-hidden="true" />
-        </button>
+        {query ? (
+          <button type="submit" className="market-home-search__go" aria-label={bt("검색", "Search")}>
+            <Search size={20} aria-hidden="true" />
+          </button>
+        ) : <span className="market-home-search__mark" aria-hidden="true"><Search size={20} /></span>}
         <input
           ref={inputRef}
           type="search"

@@ -2,7 +2,7 @@
  * Oil and acrylic bristle-bed dab planner for continuous ribbon carriers.
  */
 
-import { hash2 } from "../workspace/grain";
+import { hash2 } from "../workspace/lattice-hash";
 
 import {
   DEFAULT_FX_BRUSH_SEED,

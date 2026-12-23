@@ -67,6 +67,7 @@ describe("IrPresentPage ?scene= deep-link, chapter search & cue-sheet CSV export
 
     expect(container.querySelector(".scene.active")?.textContent).toBe("장면 5");
 
+    fireEvent.click(screen.getByRole("button", { name: "발표 도구" }));
     fireEvent.click(screen.getByRole("button", { name: "목차" }));
     const searchInput = screen.getByTestId("ir-present-chapter-search");
     expect(searchInput.className).toContain("min-h-11");

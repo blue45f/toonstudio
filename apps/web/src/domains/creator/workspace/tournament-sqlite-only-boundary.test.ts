@@ -9,9 +9,10 @@ function source(name: string): string {
 describe("Studio tournament product boundary", () => {
   it("has no automatic localStorage or IndexedDB persistence path", () => {
     const runtime = source("../render/renderer-tournament-runtime.ts");
+    const lanes = source("../render/renderer-tournament-lanes.ts");
     const sqlite = source("./tournament-sqlite-persistence.ts");
     const bootstrap = source("./tournament-persistence-bootstrap.ts");
-    const combined = `${runtime}\n${sqlite}\n${bootstrap}`;
+    const combined = `${runtime}\n${lanes}\n${sqlite}\n${bootstrap}`;
 
     expect(combined).not.toMatch(/createLocalStorageTournamentPersistence/u);
     expect(combined).not.toMatch(/resolveDefaultTournamentStorage/u);

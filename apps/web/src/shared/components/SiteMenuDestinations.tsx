@@ -144,7 +144,8 @@ export function SiteMenuDestinations({
   menuId,
   currentPathname,
   reservedDestinationHrefs = [],
-  personalExtra,
+  lead,
+  personalEnd,
   children,
 }: {
   readonly locale: SiteNavigationLocale;
@@ -153,8 +154,10 @@ export function SiteMenuDestinations({
   readonly menuId: string;
   readonly currentPathname?: string;
   readonly reservedDestinationHrefs?: readonly string[];
-  /** '내 공간' 묶음 끝에 붙는 줄. */
-  readonly personalExtra?: ReactNode;
+  /** 찾기 칸보다 먼저 오는 묶음(작업 화면의 도구). */
+  readonly lead?: ReactNode;
+  /** '내 공간' 바로가기 끝에 오는 한 칸(앱 설치). */
+  readonly personalEnd?: ReactNode;
   readonly children?: ReactNode;
 }) {
   const bt = useBilingual("site-menu-destinations");
@@ -283,7 +286,7 @@ export function SiteMenuDestinations({
     </li>;
   };
 
-  const renderShortcuts = (items: readonly SiteNavigationItem[], label: string) => (
+  const renderShortcuts = (items: readonly SiteNavigationItem[], label: string, end?: ReactNode) => (
     <ul className="site-menu-task__subgrid" aria-label={`${label} ${bt("바로가기", "shortcuts")}`}>
       {items.map((item) => {
         const itemLabel = siteNavigationText(item.label, locale);
@@ -299,6 +302,7 @@ export function SiteMenuDestinations({
           </Link>
         </li>;
       })}
+      {end ? <li>{end}</li> : null}
     </ul>
   );
   const renderGroupHead = (id: string, label: string, graphic: ReactNode) => (
@@ -314,6 +318,7 @@ export function SiteMenuDestinations({
 
   return <div ref={stage} className="site-menu-stage">
     <div className="site-menu-root" data-away={openGroupId ? "true" : undefined} inert={openGroupId !== null} aria-hidden={openGroupId ? true : undefined}>
+      {lead}
       <div className="site-menu-search" onFocus={() => setSearchFocused(true)} onBlur={leaveSearch}>
         <label className="sr-only" htmlFor={`${menuId}-search`}>{bt("어떤 작업을 찾으세요?", "What would you like to do?")}</label>
         <div className="site-menu-search__field">
@@ -445,8 +450,7 @@ export function SiteMenuDestinations({
       hidden={openGroupId !== PERSONAL_GROUP_ID}
     >
       {renderGroupHead(PERSONAL_GROUP_ID, personalLabel, null)}
-      {renderShortcuts(personalUtilityItems, personalLabel)}
-      {personalExtra}
+      {renderShortcuts(personalUtilityItems, personalLabel, personalEnd)}
     </section> : null}
   </div>;
 }

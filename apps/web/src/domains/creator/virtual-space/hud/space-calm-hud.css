@@ -8,6 +8,8 @@
   max-width: calc(100vw - 16px);
   margin-inline: auto;
   padding: 5px;
+  overflow-x: auto;
+  scrollbar-width: none;
   border: 1px solid color-mix(in oklch, var(--color-line-strong, var(--space-border)) 78%, var(--color-accent) 22%);
   border-radius: 18px;
   background: color-mix(in oklch, var(--space-surface-solid, var(--color-card)) 96%, var(--color-raised) 4%);
@@ -37,6 +39,22 @@
 .space-calm-dock__slot--more {
   min-width: 48px;
   padding-inline: 8px;
+}
+
+@media (max-width: 480px) {
+  .space-calm-dock {
+    gap: 2px;
+    padding: 4px;
+  }
+  .space-calm-dock__slot {
+    min-width: 44px;
+    padding: 5px 4px;
+    font-size: 11px;
+  }
+  .space-calm-dock__slot--more {
+    min-width: 44px;
+    padding-inline: 4px;
+  }
 }
 
 .space-calm-dock__slot:hover {
@@ -72,16 +90,19 @@
 }
 
 .space-tap-hint {
-  display: grid;
-  place-items: center;
-  min-width: 96px;
-  min-height: 80px;
-  margin-top: 8px;
-  padding: 4px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  max-width: min(280px, calc(100vw - 24px));
+  margin-top: 6px;
+  padding: 6px 12px;
   border: 1px solid var(--space-border);
-  border-radius: 12px;
-  background: var(--space-surface-solid, var(--color-card));
-  color: var(--color-accent);
+  border-radius: 999px;
+  background: color-mix(in oklch, var(--space-surface-solid, var(--color-card)) 94%, var(--color-raised) 6%);
+  color: var(--color-fg);
+  font: 600 12px/1.25 var(--font-sans);
+  word-break: keep-all;
   box-shadow: var(--space-shadow);
   cursor: pointer;
   pointer-events: auto;
@@ -93,8 +114,9 @@
 }
 
 .space-tap-hint__ripple {
-  opacity: 0.45;
-  transform-origin: 40px 60px;
+  color: var(--color-accent);
+  opacity: 0.65;
+  transform-origin: 12px 12px;
 }
 
 @media (prefers-reduced-motion: no-preference) {

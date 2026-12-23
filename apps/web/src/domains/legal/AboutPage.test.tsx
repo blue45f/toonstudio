@@ -13,6 +13,19 @@ function renderPage() {
   return render(<MemoryRouter initialEntries={["/about"]}><AboutPage /></MemoryRouter>);
 }
 
+/** 지금 도구가 적힌 이름표를 열어 그림판에서 도구를 고른다. */
+function pickTool(name: string) {
+  fireEvent.keyDown(screen.getByRole("button", { name: /핵심 기능$/u }), { key: "Enter" });
+  const items = screen.getAllByRole("menuitemcheckbox");
+  expect(items).toHaveLength(5);
+  fireEvent.click(screen.getByRole("menuitemcheckbox", { name }));
+}
+function toolPanel() {
+  const panel = document.querySelector<HTMLElement>("[data-about-feature]");
+  if (!panel) throw new Error("기능 화면이 없습니다.");
+  return panel;
+}
+
 describe("서비스 소개의 반응형 안내 동선", () => {
   it("바로가기 네 개가 초점을 받을 수 있는 실제 섹션 제목을 가리킨다", () => {
     renderPage();
@@ -24,6 +37,16 @@ describe("서비스 소개의 반응형 안내 동선", () => {
       expect(target?.tagName).toBe("H2");
       expect(target?.getAttribute("tabindex")).toBe("-1");
     }
+  });
+
+  it("다른 소개 화면으로 가는 길은 더보기 한 곳에 모여 있다", () => {
+    const { container } = renderPage();
+    expect(container.querySelector(".scene-head__corner")).toBeNull();
+    fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    const href = (name: string) => screen.getByRole("menuitem", { name }).getAttribute("href");
+    expect(href("웹툰 제작 과정")).toBe("/about/workflow");
+    expect(href("기술과 신뢰")).toBe("/about/technology");
+    expect(href("제품 원칙")).toBe("/about/principles");
   });
 
   it("연재 예시에서 회차별로 그림과 할 일을 바꾸고 원고를 보낼 곳은 바꾸지 않는다", () => {
@@ -71,21 +94,20 @@ describe("서비스 소개의 반응형 안내 동선", () => {
     expect(within(screen.getByRole("group", { name: "소개 영상" })).getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual(["/product-tour", "/brand-film"]);
   });
 
-  it("다섯 기능 탭을 반복 전환해도 해당 작업공간 연결과 해요체 어투를 보존한다", () => {
+  it("다섯 기능을 반복 전환해도 해당 작업공간 연결과 해요체 어투를 보존한다", () => {
     renderPage();
-    const tabs = within(screen.getByRole("tablist", { name: "핵심 기능" }));
     const expected = [["3D", "3D 캐릭터 열기", "/studio/assets/characters/new"], ["협업", "연재 관리 열기", "/production"], ["가상 스튜디오", "가상 스튜디오 입장", "/studio/space"], ["AI 보조", "AI 도구 보기", "/studio/ai-lab"], ["드로잉", "캔버스 열기", "/studio/canvas"]] as const;
     for (const [tab, label, href] of expected) {
-      fireEvent.click(tabs.getByRole("tab", { name: tab }));
+      pickTool(tab);
       expect(screen.getByRole("link", { name: label }).getAttribute("href")).toBe(href);
-      expect(tabs.getByRole("tab", { name: tab }).getAttribute("aria-selected")).toBe("true");
+      expect(screen.getByRole("button", { name: /핵심 기능$/u }).textContent).toBe(tab);
       expect(document.body.textContent ?? "").not.toMatch(/다룹니다|연결합니다|작업합니다|결정합니다/u);
     }
   });
 
   it("도구마다 할 일은 하나만 두고, 곁가지 작업공간과 설명은 더보기와 안내 단추에 남긴다", () => {
     const { container } = renderPage();
-    const panel = screen.getByRole("tabpanel");
+    const panel = toolPanel();
     expect(within(panel).getAllByRole("link")).toHaveLength(1);
     expect(within(panel).queryByText("브러시·레이어·선택·보정")).toBeNull();
     const guide = container.querySelector("[data-page-extras-panel]");
@@ -128,8 +150,7 @@ describe("서비스 소개의 반응형 안내 동선", () => {
     expect(worldImg).toBeTruthy();
     expect(worldImg?.getAttribute("srcset")).toContain("creation-world-960.webp");
 
-    const tabs = within(screen.getByRole("tablist", { name: "핵심 기능" }));
-    fireEvent.click(tabs.getByRole("tab", { name: "3D" }));
+    pickTool("3D");
     expect(document.querySelector('img[src="/brand/feature-captures/character-workbench.webp"]')).toBeTruthy();
 
     const pipeline = screen.getByTestId("about-workflow-pipeline");
@@ -153,8 +174,8 @@ describe("핵심 기능의 실제 화면 캡처", () => {
     ["가상 스튜디오", "virtual-studio-lobby.webp", /2D 가상 스튜디오 로비.*초대/u],
   ] as const)("%s는 실제 도구가 담긴 샘플 화면을 설명과 함께 표시한다", (tab, file, alt) => {
     renderPage();
-    fireEvent.click(within(screen.getByRole("tablist", { name: "핵심 기능" })).getByRole("tab", { name: tab }));
-    const panel = screen.getByRole("tabpanel");
+    pickTool(tab);
+    const panel = toolPanel();
     expect(within(panel).getByRole("img", { name: alt }).getAttribute("src"))
       .toBe(`/brand/feature-captures/${file}`);
     expect(within(panel).getByText("실제 작업 화면 · 기본 샘플")).toBeTruthy();

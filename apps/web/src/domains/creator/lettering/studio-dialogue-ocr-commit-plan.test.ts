@@ -25,7 +25,8 @@ import {
   setOcrDraftReviewStatus,
   type OcrImportDraft,
 } from "./studio-dialogue-ocr-import";
-import { SOURCE_LOCALE, switchDialogueLocale } from "./studio-dialogue-translate";
+import { switchDialogueLocale } from "./studio-dialogue-locales";
+import { SOURCE_LOCALE } from "./studio-dialogue-source-locale";
 
 type ImageLayer = Extract<El, { type: "image" }>;
 

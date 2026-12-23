@@ -10,7 +10,7 @@
  * carrier. Persisted legacy watercolor remains on its exact historical representation.
  */
 
-import { STUDIO_LIVING_INK_FIELD_VERSION } from "../studio-living-ink-field";
+import { STUDIO_LIVING_INK_FIELD_VERSION } from "./studio-living-ink-stroke-operation";
 import { STUDIO_LIVING_INK_GPU_PROTOCOL_VERSION } from "../runtime-leaves/studio-living-ink-gpu-constants";
 
 import { isStudioInkwashFluidBrush } from "./studio-inkwash-fluid-brushes";

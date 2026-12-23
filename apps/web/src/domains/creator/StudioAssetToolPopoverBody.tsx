@@ -23,10 +23,10 @@ import { StudioCharmBarToggleButton } from "./charm/StudioCharmBarControls";
 import { StudioCutLayoutList } from "./template/StudioCutLayoutList";
 import { completeStudioAssetInsertion } from "./assets/asset-insertion-outcome";
 import { insertStudioAssetWithBundleCredit } from "./catalog/studio-bundle-source-credit";
-import { TEMPLATES, groupTemplates } from "./studio-assets";
+import { TEMPLATES, groupTemplates } from "./assets/studio-page-templates";
 import { studioPageCanvasWidth } from "./canvas/studio-page-canvas-size";
 import { svgToDataUrl } from "./contracts/character-model";
-import { StudioMenuPopoverHeader, StudioMenuSubtabs } from "./workspace/chrome-ui";
+import { StudioMenuPopoverHeader, StudioMenuSubtabs } from "./workspace/chrome-tool-buttons";
 import { writeStudioInsertDragPayload } from "./workspace/insert-drag-writer";
 import {
   StudioAssetMenuPanel,

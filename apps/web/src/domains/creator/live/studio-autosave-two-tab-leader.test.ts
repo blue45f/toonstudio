@@ -1,13 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  createStudioAutosaveDocumentLeadershipRegistry,
-  presentStudioAutosaveDocumentLeadership,
-  requestStudioAutosaveDocumentLeadership,
-  studioAutosaveDocumentLockName,
-  studioAutosaveLeadershipAllowsLocalEdit,
-  type StudioAutosaveDocumentLockManagerLike,
-} from "../storage/autosave-document-leader";
+import { presentStudioAutosaveDocumentLeadership, studioAutosaveLeadershipAllowsLocalEdit } from "../storage/autosave-document-leader";
+import { createStudioAutosaveDocumentLeadershipRegistry, requestStudioAutosaveDocumentLeadership, studioAutosaveDocumentLockName, type StudioAutosaveDocumentLockManagerLike } from "../storage/autosave-document-leadership-lease";
 import {
   StudioAutosaveDocumentBusyError,
   StudioAutosaveDurabilityError,

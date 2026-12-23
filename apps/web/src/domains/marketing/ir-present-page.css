@@ -430,6 +430,11 @@
 .ir-present .hud-btn.primary { background: var(--color-accent); color: var(--color-on-accent); min-width: 118px; justify-content: center; }
 .ir-present .hud-btn.primary:hover { background: var(--color-accent-2); color: var(--color-on-accent); }
 .ir-present .hud-btn[aria-pressed="true"] { border-color: color-mix(in oklch, var(--color-accent) 60%, transparent); color: var(--ink); background: var(--accent-soft); }
+.ir-present .hud-tools { position: relative; }
+.ir-present .hud-tools__panel { position: absolute; right: 0; bottom: calc(100% + 10px); display: grid; gap: 4px; min-width: 176px; padding: 8px;
+  border: 1px solid var(--line); border-radius: 14px; background: var(--color-panel); }
+.ir-present .hud-tools__panel[hidden] { display: none; }
+.ir-present .hud-tools__panel .hud-btn { width: 100%; justify-content: flex-start; font-size: 14px; }
 .ir-present .hud-center { display: flex; align-items: center; gap: 6px; margin: 0 auto; }
 .ir-present .hud-counter { font-family: var(--grot); font-weight: 700; font-size: 15px; color: var(--ink-2); white-space: nowrap; }
 .ir-present .hud-counter b { color: var(--ink); font-size: 17px; }
@@ -522,6 +527,7 @@
 .ir-present .hud .brand, .ir-present .hud-scene, .ir-present .sound-state .txt { display: none; }
 .ir-present .hud-center { order: 5; flex-basis: 100%; justify-content: center; margin: 2px 0 0; }
 .ir-present .hud-btn { padding: 8px 9px; font-size: 13px; }
+.ir-present .hud-tools { margin-left: auto; }
 .ir-present .hud-btn.primary { min-width: 96px; }
 .ir-present .edge-nav { display: none; }
 .ir-present .toast { bottom: calc(var(--hud-h) + 14px); }

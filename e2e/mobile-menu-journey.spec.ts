@@ -50,7 +50,7 @@ test("목적 선택부터 작품 시작·전문 화면·뒤로가기까지 연�
 test("전체 메뉴는 검색·빈 결과 복구·Escape 초점 복귀를 제공한다", async ({ page }) => {
   await ready(page, "/sitemap");
   const headerTrigger = page.locator('[data-site-menu-entry="available"]');
-  const tabTrigger = page.getByRole("navigation", { name: /^(?:빠른 이동|주 메뉴)$/u }).getByRole("button", { name: "더보기", exact: true });
+  const tabTrigger = page.getByRole("navigation", { name: /^(?:빠른 이동|주 메뉴)$/u }).getByRole("button", { name: "전체 메뉴", exact: true });
   const trigger = (await headerTrigger.isVisible()) ? headerTrigger : tabTrigger;
   await trigger.click();
   const menu = page.locator("[data-site-menu-panel]");

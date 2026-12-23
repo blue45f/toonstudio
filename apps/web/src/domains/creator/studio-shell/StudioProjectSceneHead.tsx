@@ -5,6 +5,7 @@ import { MoreMenu } from "@/shared/components/scene/MoreMenu";
 import type { MoreItem } from "@/shared/components/scene/MoreMenu";
 import { PageExtrasDock } from "@/shared/components/scene/PageExtras";
 import { ScenePanel } from "@/shared/components/scene/ScenePanel";
+import { usePageExtrasMenu } from "@/shared/components/scene/use-page-extras-menu";
 import "@/shared/components/scene/scene.css";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
@@ -36,6 +37,7 @@ export function StudioProjectSceneHead({
   section, title, project, authUserId, locale, showCover, continueHref, continueLabel, continueHint, corner, more,
 }: StudioProjectSceneHeadProps) {
   const bt = useBilingual("StudioProjectSceneHead");
+  const extras = usePageExtrasMenu();
   return (
     <header className="scene-head" data-size={showCover ? "hero" : "strip"} data-studio-project-header-band="true">
       <div className="studio-project-cover">
@@ -68,9 +70,9 @@ export function StudioProjectSceneHead({
           <Brush size={20} aria-hidden="true" />
           <span>{continueLabel}</span>
         </Link>
-        <MoreMenu label={bt("더보기", "More")} items={more} className="scene-head__more" />
+        <MoreMenu label={bt("더보기", "More")} items={extras.append(more)} className="scene-head__more" />
       </div>
-      <PageExtrasDock />
+      <PageExtrasDock control={extras.control} inMenu={more.length > 0} />
     </header>
   );
 }

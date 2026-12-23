@@ -14,7 +14,9 @@ import { RatingInline } from "./ui/stars";
 
 import type { Title } from "@/shared/lib/types";
 
+import { genreEn, STATUS_EN } from "@/shared/lib/catalog-names-en";
 import { statsAreEstimated } from "@/shared/lib/estimate";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useIsBookmarked } from "@/shared/lib/store";
 import { STATUS_LABEL } from "@/shared/lib/taxonomy";
 import { cn } from "@/shared/lib/utils";
@@ -102,11 +104,12 @@ function CoverSheen() {
 // 표지에 손을 올리면(또는 초점이 오면) 연재 상태와 줄거리가 표지 위로 떠오른다.
 // 카드 아래에는 고르는 데 쓰는 한 줄(별점·값·볼 수 있는 곳)만 남긴다. 손가락으로 쓰는 기기에서는 상세 화면이 줄거리를 맡는다.
 function CoverStory({ title }: { title: Title }) {
+  const bt = useBilingual("title-card");
   if (!title.synopsis) return null;
   return (
     <div className="pointer-events-none absolute inset-x-0 top-0 z-[5] hidden flex-col gap-1 bg-scrim/85 px-3 pb-10 pt-11 text-xs text-on-scrim opacity-0 transition-opacity duration-200 [mask-image:linear-gradient(to_bottom,black_72%,transparent)] group-hover:opacity-100 group-focus-within:opacity-100 pointer-fine:flex">
       <span className="tabular-nums">
-        {STATUS_LABEL[title.status]} · {title.releaseYear}
+        {bt(STATUS_LABEL[title.status], STATUS_EN[title.status])} · {title.releaseYear}
       </span>
       <p className="line-clamp-4 leading-relaxed [word-break:keep-all]">{title.synopsis}</p>
     </div>
@@ -140,6 +143,7 @@ export function TitleCard({
 }) {
   const posterRef = useRef<HTMLDivElement>(null);
   const priority = index != null ? coverGridPriority(index) : undefined;
+  const bt = useBilingual("title-card");
   const price = bestPricing(title.availability);
   const artFirst = hideOverlayText ?? size === "sm";
   const primaryGenre = title.genres[0];
@@ -182,7 +186,7 @@ export function TitleCard({
                 estimated={statsAreEstimated(title)}
                 size="xs"
               />
-              <span className={cn("shrink-0 text-xs font-medium", price.tone)}>{price.label}</span>
+              <span className={cn("shrink-0 text-xs font-medium", price.tone)}>{bt(price.label, price.labelEn)}</span>
             </div>
             <GenreSpectrum
               genres={title.genres}
@@ -242,9 +246,9 @@ export function TitleCard({
             </h3>
             <div className="flex items-center justify-between gap-2 text-xs text-fg-2">
               {primaryGenre ? (
-                <span className="min-w-0 truncate text-xs text-fg-2">{primaryGenre}</span>
+                <span className="min-w-0 truncate text-xs text-fg-2">{bt(primaryGenre, genreEn(primaryGenre))}</span>
               ) : (
-                <span className="min-w-0 truncate text-xs text-fg-3">{STATUS_LABEL[title.status]}</span>
+                <span className="min-w-0 truncate text-xs text-fg-3">{bt(STATUS_LABEL[title.status], STATUS_EN[title.status])}</span>
               )}
               <RatingInline value={title.stats.ratingAvg} estimated={statsAreEstimated(title)} size="xs" />
             </div>
@@ -254,9 +258,9 @@ export function TitleCard({
             <span className="flex min-w-0 items-center gap-2">
               <RatingInline value={title.stats.ratingAvg} estimated={statsAreEstimated(title)} size="xs" />
               {title.availability.length > 0 ? (
-                <span className={cn("truncate text-xs font-medium", price.tone)}>{price.label}</span>
+                <span className={cn("truncate text-xs font-medium", price.tone)}>{bt(price.label, price.labelEn)}</span>
               ) : (
-                <span className="truncate text-xs text-fg-2">{STATUS_LABEL[title.status]}</span>
+                <span className="truncate text-xs text-fg-2">{bt(STATUS_LABEL[title.status], STATUS_EN[title.status])}</span>
               )}
             </span>
             <AvailabilityDots availability={title.availability} max={3} className="shrink-0" />
@@ -277,6 +281,7 @@ export function TitleCard({
 
 // 가로 리스트 행 (검색결과/리뷰목록 등 밀도 높은 맥락)
 export function TitleRow({ title, className }: { title: Title; className?: string }) {
+  const bt = useBilingual("title-card");
   const price = bestPricing(title.availability);
   return (
     <Link
@@ -305,7 +310,7 @@ export function TitleRow({ title, className }: { title: Title; className?: strin
             {title.title}
           </h3>
           {title.availability.length > 0 ? (
-            <span className={cn("shrink-0 text-xs font-medium", price.tone)}>{price.label}</span>
+            <span className={cn("shrink-0 text-xs font-medium", price.tone)}>{bt(price.label, price.labelEn)}</span>
           ) : null}
         </div>
         <p className="line-clamp-2 text-xs leading-relaxed text-fg-2">{title.synopsis}</p>

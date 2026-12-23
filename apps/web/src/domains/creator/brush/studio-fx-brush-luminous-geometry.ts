@@ -2,9 +2,9 @@
  * Luminous ribbon pass geometry planner and path tracer for neon, glow, and soft-glow brushes.
  */
 
-import {
-  type StudioFxPressurePathPlan,
-  type StudioFxPressurePathSegment,
+import type {
+  StudioFxPressurePathPlan,
+  StudioFxPressurePathSegment,
 } from "./studio-fx-brush-pressure-path";
 import {
   POINT_EPS,

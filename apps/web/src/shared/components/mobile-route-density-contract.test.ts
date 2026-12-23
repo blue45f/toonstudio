@@ -13,9 +13,10 @@ describe("mobile route density contract", () => {
     const news = source("../../domains/catalog/NewsPage.tsx");
     const cafes = source("../../domains/community/CafesPage.tsx");
 
-    expect(rankingControls).toContain('aria-label={bt("랭킹 산식 축", "Ranking criterion")}');
-    // 작은 화면의 축 선택은 이름 붙은 select로 유지하고 전체 설명 카드는 접어서 보존한다.
-    expect(rankingControls).toMatch(/<select\s+aria-label=\{bt\("랭킹 산식 축"[\s\S]*?<option key=\{entry.key\}/);
+    // 여덟 기준은 지금 기준이 적힌 이름표 하나로 고르고 전체 설명 카드는 접어서 보존한다.
+    expect(rankingControls).toMatch(/<MoreMenu\s[\s\S]*?bt\("랭킹 기준", "Ranking criterion"\)[\s\S]*?items=\{axes\.map/);
+    expect(rankingControls).toContain("const axes = RANK_AXES.map(");
+    expect(rankingControls.match(/<button\b/g)).toHaveLength(1);
     expect(ranking).toMatch(/<details data-testid="ranking-supporting-details"[^>]*>[\s\S]*?RANK_AXES\.map/);
     expect(ranking.match(/<details data-testid="ranking-supporting-details"[^>]*>/)?.[0]).not.toMatch(/\sopen(?:[\s=>])/);
     expect(discovery).not.toContain('min-w-[42rem]');
@@ -104,7 +105,7 @@ describe("mobile route density contract", () => {
     ].map((item) => item.href));
     for (const item of Object.values(SITE_NAVIGATION_ITEMS)) expect(reachable.has(item.href), item.id).toBe(true);
     // 하단 탭 그리드는 탭 수에 맞는 균등 열과 최소 폭 0을 유지해 좁은 화면의 넘침을 막는다.
-    // 두 셸이 같은 다섯 칸 목록(홈·만들기·내 작업·연재 관리·더보기)을 쓰고, 칸 수에 맞는 균등 열과 최소 폭 0으로 좁은 화면 넘침을 막는다.
+    // 두 셸이 같은 다섯 칸 목록(홈·만들기·내 작업·연재 관리·메뉴)을 쓰고, 칸 수에 맞는 균등 열과 최소 폭 0으로 좁은 화면 넘침을 막는다.
     expect(mobileNavigation).toMatch(/const mobileTabs\s*=\s*SITE_MOBILE_BOTTOM_TABS;/u);
     expect(mobileNavigation).toMatch(/className="site-bottom-tabs__grid [^"]*grid-cols-\[repeat\(5,minmax\(0,1fr\)\)\]/u);
     const mobileTabLinkClasses = mobileNavigation.match(/"site-bottom-tabs__link\s+([^"]*)"/u)?.[1]?.split(/\s+/u) ?? [];
@@ -124,30 +125,31 @@ describe("mobile route density contract", () => {
   });
 
   /**
-   * 리서치 데스크의 섹션 이동은 예전의 '이동할 섹션 선택' 셀렉트 + 데스크톱 전용 가로 줄에서
-   * 탭(SiteSectionTabs)으로 바뀌었다. 계약의 의도(휴대폰에서 화면 밖으로 밀려난 조작부가 없고,
-   * 모든 섹션이 이름 붙은 조작부로 닿는다)는 그대로여서 새 구조에 맞춰 검증한다.
+   * 리서치 데스크의 작업 영역은 지금 영역이 적힌 단추 하나(ResearchAreaMenu)로 고른다.
+   * 계약의 의도(휴대폰에서 화면 밖으로 밀려난 조작부가 없고, 모든 영역이 이름 붙은 조작부로 닿는다)는 그대로다.
    */
   it("keeps every research desk section reachable on a phone without hidden offscreen controls", () => {
     const research = source("../../domains/creator-resources/CreatorHubPage.tsx");
-    const tabs = source("../../domains/legal/public/site-section-tabs.tsx");
+    const areaMenu = source("../../domains/creator-resources/ResearchAreaMenu.tsx");
+    const moreMenu = source("./scene/MoreMenu.tsx");
+    const sceneStyles = source("./scene/scene.css");
 
-    expect(research).toContain("<SiteSectionTabs");
+    expect(research).toMatch(/<ResearchAreaMenu areas=\{deskAreas\} value=\{activeTab\} onChange=\{selectTab\}/u);
     expect(research).toContain('label={bt("리서치 데스크 작업 영역", "Research desk workspace")}');
-    expect(tabs).toContain('role="tablist"');
 
-    // 탭이 MAX_SEGMENTED_TABS 이하면 한 줄 분할 버튼이라 전부 보인다. 더 많아지면 스냅 레일이어야 한다.
-    const segmentedLimit = Number(/const MAX_SEGMENTED_TABS = (\d+);/u.exec(tabs)?.[1]);
-    const deskTabs = /const DESK_TABS[^=]*=\s*\[([^\]]*)\]/u.exec(research)?.[1] ?? "";
-    const deskTabCount = deskTabs.split(",").filter((id) => id.trim()).length;
-    expect(segmentedLimit).toBeGreaterThanOrEqual(3);
-    expect(deskTabCount).toBeGreaterThanOrEqual(2);
-    if (deskTabCount > segmentedLimit) {
-      expect(tabs).toContain("snap-x");
-      expect(tabs).toContain("overflow-x-auto");
-    } else {
-      // 분할 줄에는 탭 수와 같은 열 클래스가 있어야 한 줄에 나란히 놓인다.
-      expect(tabs).toContain(`${deskTabCount}: "grid-cols-${deskTabCount}"`);
-    }
+    // 주소(?view=)로 여는 모든 영역이 메뉴에 이름과 함께 한 번씩 있다.
+    const deskTabs = [...(/const DESK_TABS[^=]*=\s*\[([^\]]*)\]/u.exec(research)?.[1] ?? "").matchAll(/"([^"]+)"/gu)].map((match) => match[1]);
+    const deskAreas = /const deskAreas[^=]*=\s*\[([\s\S]*?)\n\s*\];/u.exec(research)?.[1] ?? "";
+    const areaIds = [...deskAreas.matchAll(/\{ id: "([^"]+)", label: bt\("[^"]+", "[^"]+"\)/gu)].map((match) => match[1]);
+    expect(deskTabs.length).toBeGreaterThanOrEqual(2);
+    expect([...areaIds].sort()).toEqual([...deskTabs].sort());
+
+    // 메뉴는 받은 영역을 거르지 않고 모두 고를 수 있게 하고, 지금 영역을 단추와 목록에 표시한다.
+    expect(areaMenu).toMatch(/items=\{areas\.map\(\(area\) => \(\{[\s\S]*?active: area\.id === value,\s*onSelect: \(\) => onChange\(area\.id\),/u);
+    expect(areaMenu).toContain("text={current?.label}");
+    // 휴대폰에서는 아래에서 올라오는 판이라 항목이 화면 옆으로 밀려나지 않고, 길면 판 안에서 스크롤된다.
+    expect(moreMenu).toMatch(/return narrow\s*\? <MoreSheet/u);
+    expect(sceneStyles).toMatch(/\.more-menu__sheet \{[^}]*overflow-y: auto/u);
+    expect(sceneStyles).toMatch(/\.more-menu__sheet \.more-menu__item \{ min-block-size: 3\.5rem; \}/u);
   });
 });

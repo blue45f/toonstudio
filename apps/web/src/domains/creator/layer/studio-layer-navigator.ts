@@ -9,6 +9,7 @@ import { isNewerStudioLayer } from "./studio-layer-age";
 import type { StudioLayerSmartView } from "./studio-layer-intelligence";
 import type { StudioLayerSemanticKind } from "./studio-layer-palette-visual";
 import type { LayerGroup } from "./layers";
+import { includesValue, STUDIO_LAYER_COLORS, STUDIO_LAYER_ROLES, type StudioLayerColor, type StudioLayerRole } from "./studio-layer-role-color";
 
 export {
   STUDIO_LAYER_QUALITY_ISSUES,
@@ -50,23 +51,10 @@ export const STUDIO_LAYER_FLAGS = [
   "clipped",
   "animated",
 ] as const;
-export const STUDIO_LAYER_ROLES = [
-  "storyboard",
-  "rough",
-  "lineart",
-  "color",
-  "tone",
-  "lettering",
-  "effect",
-  "reference",
-] as const;
-export const STUDIO_LAYER_COLORS = ["red", "orange", "yellow", "green", "blue", "violet"] as const;
 export type StudioLayerKind = (typeof STUDIO_LAYER_KINDS)[number];
 export type StudioLayerVisibilityFilter = (typeof STUDIO_LAYER_VISIBILITY_FILTERS)[number];
 export type StudioLayerLockFilter = (typeof STUDIO_LAYER_LOCK_FILTERS)[number];
 export type StudioLayerFlag = (typeof STUDIO_LAYER_FLAGS)[number];
-export type StudioLayerRole = (typeof STUDIO_LAYER_ROLES)[number];
-export type StudioLayerColor = (typeof STUDIO_LAYER_COLORS)[number];
 export type StudioLayerRoleFilter = "all" | "unassigned" | StudioLayerRole;
 export type StudioLayerColorFilter = "all" | "none" | StudioLayerColor;
 
@@ -213,18 +201,6 @@ export const STUDIO_LAYER_COLOR_LABELS: Record<StudioLayerColor, string> = {
   blue: "파랑",
   violet: "보라",
 };
-
-export function normalizeStudioLayerRole(value: unknown): StudioLayerRole | undefined {
-  return includesValue(STUDIO_LAYER_ROLES, value) ? value : undefined;
-}
-
-export function normalizeStudioLayerColor(value: unknown): StudioLayerColor | undefined {
-  return includesValue(STUDIO_LAYER_COLORS, value) ? value : undefined;
-}
-
-function includesValue<Value extends string>(values: readonly Value[], value: unknown): value is Value {
-  return typeof value === "string" && values.includes(value as Value);
-}
 
 export function normalizeStudioLayerNavigatorFilters(value: unknown): StudioLayerNavigatorFilters {
   if (!value || typeof value !== "object") return { ...DEFAULT_STUDIO_LAYER_NAVIGATOR_FILTERS };

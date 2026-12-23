@@ -11,7 +11,6 @@ import { useState, useSyncExternalStore, type ReactElement } from "react";
 import {
   ISOMETRIC_ANGLE_MAX_DEG,
   ISOMETRIC_ANGLE_MIN_DEG,
-  ISOMETRIC_ANGLE_PRESETS_DEG,
   ISOMETRIC_CELL_SIZE_MAX,
   ISOMETRIC_CELL_SIZE_MIN,
   clampIsometricCellSize,
@@ -20,6 +19,7 @@ import {
   subscribeStudioGuideLattice,
   type IsometricGridConfig,
 } from "./studio-isometric-grid";
+import { ISOMETRIC_ANGLE_PRESETS_DEG } from "./drawing/studio-isometric-grid-lines";
 import {
   STUDIO_ISOMETRIC_CYLINDER_SEGMENTS_MAX,
   STUDIO_ISOMETRIC_CYLINDER_SEGMENTS_MIN,

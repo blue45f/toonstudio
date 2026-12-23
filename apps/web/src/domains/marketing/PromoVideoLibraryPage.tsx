@@ -3,6 +3,7 @@ import {
   ArrowLeft,
   ArrowRight,
   Check,
+  CircleHelp,
   Copy,
   ChevronDown, Download,
   FileSpreadsheet,
@@ -10,8 +11,11 @@ import {
   LayoutGrid,
   Link2,
   List,
+  RectangleHorizontal,
+  RectangleVertical,
   RotateCcw,
   Search,
+  Square,
   X,
 } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -21,6 +25,8 @@ import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAu
 import { SiteContextualSubNav } from "@/shared/components/site-contextual-subnav";
 import { SceneHead } from "@/shared/components/scene/SceneHead";
 import type { MoreItem } from "@/shared/components/scene/MoreMenu";
+import { SCENE_NARROW } from "@/shared/components/scene/scene-breakpoint";
+import { useMediaQuery } from "@/shared/hooks/use-media-query";
 import { copyText } from "@/shared/lib/copy-text";
 import { toast } from "@/shared/lib/toast-store";
 import { useBilingualLocalizer } from "@/shared/lib/i18n-bilingual-copy";
@@ -107,7 +113,6 @@ const COPY = {
     conceptNotice: "생성형 AI 개념 영상이에요. 실제 제품 화면과 다를 수 있어요.",
     categoryFilterLabel: "영상 분류",
     categoryAll: "전체 분류",
-    viewOptions: "보기 설정",
     helpLabel: "다운로드·활용 안내",
     referenceLabel: "제작·탐색 참고 자료",
     emptyTitle: "조건에 맞는 영상이 없어요",
@@ -129,7 +134,7 @@ const COPY = {
       "Press play on any item to preview it, and use Download original to take the MP4 with you. Clips already running somewhere on the site are marked with where they are used.",
     factsLabel: "Library at a glance",
     jumpLabel: "Jump to a category",
-    clipsUnit: "clips",
+    clipsUnit: " clips",
     specLabel: "Spec",
     usageLabel: "Used on",
     download: "Download original",
@@ -168,7 +173,6 @@ const COPY = {
     conceptNotice: "AI-generated concept clips. They may differ from the actual product.",
     categoryFilterLabel: "Clip category",
     categoryAll: "All categories",
-    viewOptions: "View settings",
     helpLabel: "Download and usage guide",
     referenceLabel: "Creation and discovery references",
     emptyTitle: "No clips match these filters",
@@ -401,6 +405,13 @@ export function PromoVideoLibraryPage() {
     { id: "square-1-1", label: copy.aspectSquare },
   ];
 
+  // 폰은 분류 칸 하나만 두고 비율은 더보기에서 고른다. 고른 비율은 찾기 칸 아래 표식으로 보이고, 다시 고르면 풀린다.
+  const aspectInMenu = useMediaQuery(SCENE_NARROW);
+  const aspectItems: MoreItem[] = aspectInMenu ? aspectOptions.filter((option) => option.id !== "all").map((option) => ({
+    id: `aspect-${option.id}`, label: option.label, icon: option.id === "vertical-9-16" ? RectangleVertical : option.id === "square-1-1" ? Square : RectangleHorizontal,
+    active: filter.aspectFilter === option.id, onSelect: () => updateAspectFilter(filter.aspectFilter === option.id ? "all" : option.id),
+  })) : [];
+
   const activeCategoryObj = PROMO_VIDEO_CATEGORIES.find((entry) => entry.id === filter.categoryFilter);
   const activeAspectObj = aspectOptions.find((entry) => entry.id === filter.aspectFilter);
 
@@ -412,6 +423,15 @@ export function PromoVideoLibraryPage() {
     } catch {
       toast(bi("복사하지 못했어요", "Could not copy"), { tone: "error" });
     }
+  };
+
+  // 활용 안내는 목록 아래에 접혀 있다. 더보기에서 고르면 펼치고 그 자리로 간다.
+  const openGuide = () => {
+    const guide = rootRef.current?.querySelector<HTMLDetailsElement>("#promo-guide");
+    if (!guide) return;
+    guide.open = true;
+    guide.scrollIntoView({ block: "start" });
+    guide.querySelector("summary")?.focus({ preventScroll: true });
   };
 
   const handleExportCsv = () => {
@@ -443,7 +463,13 @@ export function PromoVideoLibraryPage() {
           corner={<SiteContextualSubNav />}
           action={{ label: bi("재생", "Play"), icon: Film, onSelect: () => rootRef.current?.querySelector("[data-testid^='promo-copy-clip-']")?.closest("article, li")?.scrollIntoView({ block: "start" }) }}
           more={[
+            ...aspectItems,
             { label: copy.closingPromoStudio, to: "/showcase/promo", icon: ArrowRight },
+            ...SERIES_LANDING_VIEW_MODES.map((mode) => ({
+              id: `view-${mode.id}`, label: isKo ? mode.koLabel : mode.enLabel, icon: mode.id === "list" ? List : LayoutGrid,
+              active: filter.viewMode === mode.id, onSelect: () => updateViewMode(mode.id),
+            })),
+            { label: copy.helpLabel, icon: CircleHelp, opensPanel: true, onSelect: openGuide },
             { label: copy.copyFilterLink, icon: Copy, onSelect: () => void handleCopyFilteredUrl() },
             { label: copy.exportCsv, icon: FileSpreadsheet, disabled: resultCount === 0, onSelect: handleExportCsv },
           ] satisfies MoreItem[]}
@@ -473,13 +499,13 @@ export function PromoVideoLibraryPage() {
                 {PROMO_VIDEO_CATEGORIES.map((category) => <option key={category.id} value={category.id}>{`${bi(category.ko, category.en).title} · ${promoVideosByCategory(category.id).length}${copy.clipsUnit}`}</option>)}
               </select>
             </label>
-            <label className="promo-library__select">
+            {aspectInMenu ? null : <label className="promo-library__select">
               <span className="sr-only">{copy.aspectFilterLabel}</span>
               <select data-select-native="true" aria-label={copy.aspectFilterLabel} value={filter.aspectFilter} onChange={(event) => {
                 const aspect = aspectOptions.find((option) => option.id === event.currentTarget.value)?.id;
                 if (aspect) updateAspectFilter(aspect);
               }}>{aspectOptions.map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}</select>
-            </label>
+            </label>}
           </div>
           {hasActiveFilter ? (
             <div
@@ -526,7 +552,69 @@ export function PromoVideoLibraryPage() {
           <div className="promo-library__controls-secondary">
             <p role="status" aria-live="polite" aria-atomic="true" className="promo-library__results-count">{bi(`${resultCount} / ${PROMO_VIDEO_ITEMS.length}편`, `${resultCount} / ${PROMO_VIDEO_ITEMS.length} clips`)}</p>
             {hasActiveFilter && resultCount > 0 ? <button type="button" onClick={() => patchFilter(DEFAULT_PROMO_MEDIA_FILTER_STATE)} className="promo-library__filter-btn min-h-11"><RotateCcw size={14} aria-hidden="true" />{copy.resetFilter}</button> : null}
-            <details className="promo-library__guidance" data-promo-disclosure="true">
+          </div>
+        </form>
+        <SurfaceTelemetryAudioHud
+          testId="promo-library-telemetry-hud"
+          locale={isKo ? "ko" : "en"}
+          title={bi("홍보 영상 클립 비율·표시 분포", "Promo clip ratio & window distribution")}
+          summaryBadge={bi(`${resultCount}/${PROMO_VIDEO_ITEMS.length}편`, `${resultCount}/${PROMO_VIDEO_ITEMS.length} clips`)}
+          className="mt-3"
+          segments={[
+            { id: "shorts", label: bi("세로 쇼츠", "Vertical shorts"), value: matchedItems.filter((item) => item.categoryId === "shorts").length, tone: "accent" },
+            { id: "wide", label: bi("가로·브랜드", "Landscape & brand"), value: matchedItems.filter((item) => item.categoryId !== "shorts").length, tone: "good" },
+            { id: "shown", label: bi("현재 렌더", "Rendered now"), value: renderedPromoCount, tone: "cool" },
+          ]}
+        />
+      </header>
+      {resultCount === 0 ? <section className="mk-shell promo-library__empty" aria-labelledby="promo-library-empty-title"><h2 id="promo-library-empty-title" className="mk-h2">{copy.emptyTitle}</h2><p className="mk-body">{copy.emptyBody}</p><button type="button" className="mk-button mk-button--primary min-h-11" onClick={() => patchFilter(DEFAULT_PROMO_MEDIA_FILTER_STATE)}>{copy.resetFilter}</button></section> : null}
+
+      {windowedCategoryResults.map(({ category, items }) => {
+        const categoryCopy = bi(category.ko, category.en);
+        const fullCategoryCount = categoryResults.find((entry) => entry.category.id === category.id)?.items.length ?? items.length;
+        if (items.length === 0) return null;
+        return (
+          <section
+            key={category.id}
+            id={`promo-category-${category.id}`}
+            tabIndex={-1}
+            className="mk-shell promo-library__section"
+            aria-labelledby={`promo-category-${category.id}-title`}
+          >
+            <div className="promo-library__section-head">
+              <h2 id={`promo-category-${category.id}-title`} className="mk-h2">{categoryCopy.title}</h2>
+              <span className="promo-library__count">{fullCategoryCount}{copy.clipsUnit}</span>
+            </div>
+            <ul className={`promo-library__grid${category.id === "shorts" ? " promo-library__grid--portrait" : ""}`}>
+              {items.map((item) => (
+                <PromoVideoCard key={item.id} item={item} pathname={location.pathname} />
+              ))}
+            </ul>
+          </section>
+        );
+      })}
+
+      {remainingPromoCount > 0 ? (
+        <div className="mk-shell mt-4 flex flex-wrap items-center justify-center gap-3">
+          <button
+            type="button"
+            className="mk-button mk-button--primary min-h-11 min-w-11"
+            onClick={() => setVisibleLimit((prev) => prev + INITIAL_PROMO_VISIBLE)}
+          >
+            {bi(`항목 더보기 (남은 ${remainingPromoCount}개)`, `Show more (${remainingPromoCount} left)`)}
+          </button>
+          <button
+            type="button"
+            className="mk-button min-h-11 min-w-11"
+            onClick={() => setVisibleLimit(PROMO_VIDEO_ITEMS.length)}
+          >
+            {bi("전체 펼치기", "Expand all")}
+          </button>
+        </div>
+      ) : null}
+
+      <div className="mk-shell promo-library__footer">
+            <details id="promo-guide" className="promo-library__guidance" data-promo-disclosure="true">
               <summary>{copy.helpLabel}</summary>
               <div className="promo-library__guidance-panel">
         <p className="promo-library__concept">{copy.conceptNotice}</p>
@@ -591,76 +679,6 @@ export function PromoVideoLibraryPage() {
         </details>
               </div>
             </details>
-            <details className="promo-library__view-options" data-promo-disclosure="true">
-              <summary>{copy.viewOptions}</summary>
-              <div className="promo-library__view-switcher" role="group" aria-label={copy.viewModeLabel}>
-                {SERIES_LANDING_VIEW_MODES.map((mode) => <button key={mode.id} type="button" aria-pressed={filter.viewMode === mode.id} onClick={() => updateViewMode(mode.id)} className="promo-library__filter-btn min-h-11" data-view-switcher={mode.id}>
-                  {mode.id === "list" ? <List size={14} aria-hidden="true" /> : <LayoutGrid size={14} aria-hidden="true" />}<span>{isKo ? mode.koLabel : mode.enLabel}</span>
-                </button>)}
-              </div>
-            </details>
-          </div>
-        </form>
-        <SurfaceTelemetryAudioHud
-          testId="promo-library-telemetry-hud"
-          locale={isKo ? "ko" : "en"}
-          title={bi("홍보 영상 클립 비율·표시 분포", "Promo clip ratio & window distribution")}
-          summaryBadge={bi(`${resultCount}/${PROMO_VIDEO_ITEMS.length}편`, `${resultCount}/${PROMO_VIDEO_ITEMS.length} clips`)}
-          className="mt-3"
-          segments={[
-            { id: "shorts", label: bi("세로 쇼츠", "Vertical shorts"), value: matchedItems.filter((item) => item.categoryId === "shorts").length, tone: "accent" },
-            { id: "wide", label: bi("가로·브랜드", "Landscape & brand"), value: matchedItems.filter((item) => item.categoryId !== "shorts").length, tone: "good" },
-            { id: "shown", label: bi("현재 렌더", "Rendered now"), value: renderedPromoCount, tone: "cool" },
-          ]}
-        />
-      </header>
-      {resultCount === 0 ? <section className="mk-shell promo-library__empty" aria-labelledby="promo-library-empty-title"><h2 id="promo-library-empty-title" className="mk-h2">{copy.emptyTitle}</h2><p className="mk-body">{copy.emptyBody}</p><button type="button" className="mk-button mk-button--primary min-h-11" onClick={() => patchFilter(DEFAULT_PROMO_MEDIA_FILTER_STATE)}>{copy.resetFilter}</button></section> : null}
-
-      {windowedCategoryResults.map(({ category, items }) => {
-        const categoryCopy = bi(category.ko, category.en);
-        const fullCategoryCount = categoryResults.find((entry) => entry.category.id === category.id)?.items.length ?? items.length;
-        if (items.length === 0) return null;
-        return (
-          <section
-            key={category.id}
-            id={`promo-category-${category.id}`}
-            tabIndex={-1}
-            className="mk-shell promo-library__section"
-            aria-labelledby={`promo-category-${category.id}-title`}
-          >
-            <div className="promo-library__section-head">
-              <h2 id={`promo-category-${category.id}-title`} className="mk-h2">{categoryCopy.title}</h2>
-              <span className="promo-library__count">{fullCategoryCount}{copy.clipsUnit}</span>
-            </div>
-            <ul className={`promo-library__grid${category.id === "shorts" ? " promo-library__grid--portrait" : ""}`}>
-              {items.map((item) => (
-                <PromoVideoCard key={item.id} item={item} pathname={location.pathname} />
-              ))}
-            </ul>
-          </section>
-        );
-      })}
-
-      {remainingPromoCount > 0 ? (
-        <div className="mk-shell mt-4 flex flex-wrap items-center justify-center gap-3">
-          <button
-            type="button"
-            className="mk-button mk-button--primary min-h-11 min-w-11"
-            onClick={() => setVisibleLimit((prev) => prev + INITIAL_PROMO_VISIBLE)}
-          >
-            {bi(`항목 더보기 (남은 ${remainingPromoCount}개)`, `Show more (${remainingPromoCount} left)`)}
-          </button>
-          <button
-            type="button"
-            className="mk-button min-h-11 min-w-11"
-            onClick={() => setVisibleLimit(PROMO_VIDEO_ITEMS.length)}
-          >
-            {bi("전체 펼치기", "Expand all")}
-          </button>
-        </div>
-      ) : null}
-
-      <div className="mk-shell promo-library__footer">
         <section className="mk-closing promo-library__closing" aria-labelledby="promo-library-closing-title">
           <div>
             <h2 id="promo-library-closing-title" className="mk-h2">{copy.closingTitle}</h2>

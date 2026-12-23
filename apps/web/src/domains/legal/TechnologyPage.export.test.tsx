@@ -7,6 +7,7 @@ import {
   buildTechnologyHubCsv,
   parseTechHubStatusParam,
 } from "./technology-hub-csv";
+import { choosePicker, pickedOption } from "./technology/engineering-picker-test-helpers";
 import { PUBLISHED_ENGINEERING_CHAPTERS } from "./technology/engineering-story-published-content";
 import { ENGINEERING_PATH_PAGES } from "./technology/engineering-tech-pages";
 import { TechnologyPage } from "./TechnologyPage";
@@ -55,15 +56,13 @@ describe("TechnologyPage CSV & URL status sync", () => {
       </MemoryRouter>,
     );
 
-    const liveBtn = screen.getByTestId("tech-hub-status-live");
-    expect(liveBtn.getAttribute("aria-pressed")).toBe("true");
-    expect(liveBtn.className).toContain("min-h-11");
+    expect(pickedOption("챕터 상태")).toMatch(/^운영 경로 \d+$/u);
     expect(await openMoreItem("기술 허브 주소 복사")).toBeTruthy();
     expect(screen.getByRole("menuitem", { name: "기술 챕터·동선 CSV" })).toBeTruthy();
 
     fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
 
-    fireEvent.click(liveBtn);
-    expect(liveBtn.getAttribute("aria-pressed")).toBe("false");
+    expect(choosePicker("챕터 상태", /^운영 경로 \d+$/u).textContent).toBe("전체");
+    expect(pickedOption("챕터 상태")).toMatch(/^전체 \d+$/u);
   });
 });

@@ -8,7 +8,7 @@ import { Button } from "@/shared/components/ui/button";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 import { ReviewDeliveryPipelineStrip } from "../export/PublishAndReviewVisualCards";
-import { studioProjectSectionPath } from "../../workspace/route-registry";
+import { studioProjectSectionPath } from "../../workspace/route-links";
 
 import { parseStudioReviewProductionRequest, prepareStudioReviewProductionPatch, reviewProductionEligibleUserIds,
   StudioReviewProductionError, type StudioReviewProductionChoice, type StudioReviewProductionReason, type StudioReviewProductionRequest } from "./studio-review-production-model";

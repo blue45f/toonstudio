@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import { Suspense, useCallback, useRef } from "react";
 
-import { StudioMenuPopoverHeader, StudioMenuSubtabs } from "../workspace/chrome-ui";
+import { StudioMenuPopoverHeader, StudioMenuSubtabs } from "../workspace/chrome-tool-buttons";
 import {
   StudioAdvancedAiTools,
   StudioAiAssistHub,

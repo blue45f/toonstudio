@@ -5,12 +5,8 @@ import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { CreateStartPage } from "@/domains/creator/CreateStartPage";
-import {
-  auditStudioRouteRegistry,
-  canonicalStudioRoutePath,
-  resolveStudioRouteRegistration,
-  studioRoutePath,
-} from "@/domains/creator/workspace/route-registry";
+import { resolveStudioRouteRegistration, studioRoutePath } from "@/domains/creator/workspace/route-registry";
+import { auditStudioRouteRegistry, canonicalStudioRoutePath } from "@/domains/creator/workspace/route-links";
 import * as studioExport from "../export/studio-export";
 import { EasyComicSavedWorkspace, EasyComicStudioPage } from "./EasyComicStudioPage";
 import { createEasyComicLibraryController } from "./easy-comic-project-controller";

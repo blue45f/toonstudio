@@ -1,3 +1,4 @@
+import { canonicalStudioRasterJson } from "@toonstudio/contracts/studio-crdt-raster-json";
 import { getTableConfig } from "drizzle-orm/pg-core";
 import { describe, expect, it } from "vitest";
 import * as Y from "yjs";
@@ -26,7 +27,6 @@ import {
 import {
   STUDIO_RASTER_CRDT_VERSION,
   STUDIO_RASTER_KERNEL,
-  canonicalStudioRasterJson,
 } from "../../../../../../apps/web/src/shared/lib/studio-crdt-raster-ops";
 import {
   STUDIO_RASTER_ASSET_MAX_ASSETS_PER_WORK,

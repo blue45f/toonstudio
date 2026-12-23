@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 
 import { expect, test } from "@playwright/test";
 
-import {
+import { openStageFilters,
   changedArea, checkStageAssistantLayout, createStudioStageJourney, frameSample,
   PREPARE, waitForStageAssistant,
 } from "./helpers/studio-stage-journey";
@@ -23,6 +23,7 @@ test("휴대폰에서 고정을 풀고 같은 3D 화면을 연속으로 돌리�
       const dialog = page.getByTestId("studio-bg3d-dialog").filter({ visible: true });
       const editor = await waitForStageAssistant(dialog, activate);
       const library = editor.getByTestId("webtoon-stage-library");
+      await openStageFilters(library, activate);
       await library.getByRole("searchbox", { name: "장면 검색" }).fill("아침 창가");
       await activate(library.getByTestId("webtoon-stage-add-window-call"));
       await expect(editor).toHaveAttribute("data-step", "arrange", { timeout: PREPARE });

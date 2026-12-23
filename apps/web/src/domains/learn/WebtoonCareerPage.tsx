@@ -10,6 +10,7 @@ import {
 } from "@/shared/audio/atelier-saturation-media-packs";
 import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
+import type { SceneId } from "@/shared/components/scene/scene-media";
 import { useI18n } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
@@ -31,6 +32,7 @@ import {
 } from "./webtoon-career-csv";
 
 
+const GOAL_SCENES: Partial<Record<EducationGoal, SceneId>> = { debut: "podium", story: "story", art: "color", production: "crew", pd: "calendar" };
 const ROLE_GOALS: readonly EducationGoal[] = ["debut", "story", "art", "production", "pd"];
 const EDUCATION_GOAL_LABELS_EN: Readonly<Record<EducationGoal, string>> = {
   entrance: "Admission", debut: "Debut", portfolio: "Portfolio", hobby: "Hobby & basics", pd: "Producer",
@@ -247,7 +249,7 @@ export function WebtoonCareerPage() {
             label={bt("직무 목표 필터", "Filter roles by goal")}
             value={goalFilter}
             onChange={selectGoalFilter}
-            options={[{ id: "all", label: bt("전체", "All") }, ...ROLE_GOALS.map((goal) => ({ id: goal, label: goalLabel(goal) }))]}
+            options={[{ id: "all", label: bt("전체", "All") }, ...ROLE_GOALS.map((goal) => ({ id: goal, label: goalLabel(goal), scene: GOAL_SCENES[goal] }))]}
           />
           <label className="flex min-h-11 flex-1 items-center gap-2 rounded-xl border border-line bg-panel px-3 text-sm text-fg-3">
             <Search className="size-4 shrink-0" aria-hidden="true" />

@@ -5,7 +5,7 @@ import {
   validateStudioAdvancedFillRasterDimensions,
 } from "./advanced-fill-raster-safety";
 import { runStudioAdvancedFillWorker } from "./advanced-fill-worker-client";
-import { hexToRgb } from "../filter/filters";
+import { hexToRgb } from "../filter/filter-primitives";
 import { loadFloodFillSourceImage } from "../workspace/flood-fill";
 
 import {

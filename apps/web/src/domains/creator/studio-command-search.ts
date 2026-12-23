@@ -10,7 +10,7 @@ import { TerminologyIndex } from "@toonstudio/studio-command-registry";
 import { STUDIO_COMMAND_CATALOG } from "./studio-command-catalog";
 import { STUDIO_FEATURE_TUTORIALS } from "./workspace/feature-tutorials";
 import { inspectorSectionLabel } from "./studio-inspector-density";
-import { studioInspectorActions } from "./studio-inspector-layout";
+import { studioInspectorActions } from "./inspector/studio-inspector-actions";
 import { STUDIO_SEARCH_CORPUS } from "./workspace/search-corpus";
 import {
   STUDIO_SEARCH_INSPECTOR_NAMES_EN,
@@ -28,10 +28,7 @@ import {
 } from "./workspace/search-text";
 
 import type { StudioSelectionNeed } from "./planning/studio-settings-sections";
-import type {
-  StudioInspectorAction,
-  StudioInspectorActionContext,
-} from "./studio-inspector-layout";
+import type { StudioInspectorAction, StudioInspectorActionContext } from "./inspector/studio-inspector-actions";
 import type {
   StudioSearchKind,
   StudioSearchTarget,

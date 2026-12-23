@@ -7,15 +7,16 @@ const MOBILE_WORKSPACE_LINKS = [
   { name: /^(내 작업|My work)$/u, href: "/studio", destination: "main h1" },
   { name: /^(연재 관리|Series)$/u, href: "/production", destination: ".manuscript-wall" },
 ];
-const MORE_NAME = /^(더보기|More)$/u;
+const MENU_TEXT = /^(메뉴|Menu)$/u;
+const MENU_NAME = /^(전체 메뉴|All menu)$/u;
 const MOBILE_ROUTE_WAIT = { timeout: 15_000 };
 
 async function assertMobileWorkspaceNavigation(page, home, navigation) {
   const homeUrl = new URL(page.url());
-  // 메뉴 청크가 준비된 뒤의 다섯 칸을 검사한다. 준비 전에는 더보기 칸에 링크 폴백이 보인다.
+  // 메뉴 청크가 준비된 뒤의 다섯 칸을 검사한다. 준비 전에는 메뉴 칸에 링크 폴백이 보인다.
   await expect(navigation).toHaveAttribute("data-site-mobile-utilities", "available", MOBILE_ROUTE_WAIT);
   const tabs = navigation.locator(":scope > :is(a, button)");
-  await expect(tabs).toHaveText([...MOBILE_WORKSPACE_LINKS.map(({ name }) => name), MORE_NAME]);
+  await expect(tabs).toHaveText([...MOBILE_WORKSPACE_LINKS.map(({ name }) => name), MENU_TEXT]);
   await expect(navigation.getByRole("link")).toHaveCount(MOBILE_WORKSPACE_LINKS.length);
   for (const tab of await tabs.all()) {
     await expect(tab).toBeVisible();
@@ -27,8 +28,8 @@ async function assertMobileWorkspaceNavigation(page, home, navigation) {
 
   // 메뉴가 열리면 배경이 inert가 되므로 같은 DOM 버튼을 계속 추적한다.
   const menuTrigger = navigation.locator('button[data-navigation-entry="all-menu"][data-workspace-menu-trigger="true"]');
-  const menuPanel = page.getByRole("dialog", { name: /^(전체 메뉴|All menu)$/u });
-  await expect(menuTrigger).toHaveAccessibleName(MORE_NAME);
+  const menuPanel = page.getByRole("dialog", { name: MENU_NAME });
+  await expect(menuTrigger).toHaveAccessibleName(MENU_NAME);
   await expect(navigation.locator('[aria-current="page"]')).toHaveCount(1);
   await expect(menuTrigger).toHaveAttribute("aria-current", "page");
   await expect(menuTrigger).toHaveAttribute("aria-haspopup", "dialog");
@@ -75,7 +76,7 @@ async function assertMobileWorkspaceNavigation(page, home, navigation) {
     await followAndReturn(navigation.getByRole("link", { name }), href, destination);
   }
 
-  // 작품 찾기는 더보기 안에서 묶음 타일을 눌러 열 수 있다.
+  // 작품 찾기는 메뉴 안에서 묶음 타일을 눌러 열 수 있다.
   await menuTrigger.click();
   const discoveryGroup = menuPanel.locator('[data-menu-group="discover"]');
   await menuPanel.locator('[data-menu-opener="discover"]').getByRole("button").click();

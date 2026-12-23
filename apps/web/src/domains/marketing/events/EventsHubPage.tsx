@@ -1,3 +1,4 @@
+import { QueryInput } from "@/shared/components/QueryInput";
 import {
   ArrowRight,
   CalendarDays,
@@ -340,7 +341,7 @@ export function EventsHubPage() {
                     <label className="sr-only" htmlFor="events-hub-search">
                       {text({ ko: "공식 이벤트 검색", en: "Search official events" })}
                     </label>
-                    <input
+                    <QueryInput
                       id="events-hub-search"
                       type="search"
                       data-testid="events-hub-search-input"

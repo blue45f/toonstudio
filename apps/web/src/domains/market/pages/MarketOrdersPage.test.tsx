@@ -269,7 +269,8 @@ describe("MarketOrdersPage", () => {
     expect(
       screen.getByRole("heading", { name: "로그인하면 주문과 영수증이 보여요" }),
     ).toBeTruthy();
-    expect(screen.getByRole("button", { name: "로그인" })).toBeTruthy();
+    // 로그인 단추는 사이트 머리에 늘 있다. 본문에 하나 더 두지 않는다.
+    expect(screen.queryByRole("button", { name: "로그인" })).toBeNull();
     expect(mocks.listMyCommerceOrders).not.toHaveBeenCalled();
   });
 });

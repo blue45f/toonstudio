@@ -1,7 +1,6 @@
 import {
   formatI18nTemplate,
   translateBilingualValueForActiveLocale,
-  translateCurrentStaticSourceText,
 } from "@/shared/lib/i18n-bilingual-copy";
 import {
   BookOpenText,
@@ -89,7 +88,7 @@ function ComposerNotice({ icon: Icon, text, action, children }: ComposerNoticePr
         ) : null}
       </div>
       <div className="flex min-h-11 flex-wrap items-center gap-x-3 px-1 text-xs text-fg-3">
-        <span>{translateCurrentStaticSourceText("domains.community.components.fan.cafe.panel", "ko", "읽기는 누구에게나 열려 있어요.")}</span>
+        <span>{bi("읽기는 누구에게나 열려 있어요.", "Anyone can read.")}</span>
         {children}
       </div>
     </>
@@ -139,7 +138,7 @@ export function FanCafeComposerColumn({
           {pendingDraft ? (
             <div role="status" className="rounded-xl bg-accent-soft p-3">
               <p className="text-xs font-semibold text-accent">
-                {translateCurrentStaticSourceText("domains.community.components.fan.cafe.panel", "ko", "이어서 쓸 임시 글이 있어요")}
+                {bi("이어서 쓸 임시 글이 있어요", "You have a draft to pick up")}
               </p>
               <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-fg-2">
                 {pendingDraft.title || pendingDraft.text.slice(0, 80) || pendingDraft.tags || pendingDraft.attachments?.[0]?.fileName}
@@ -150,20 +149,20 @@ export function FanCafeComposerColumn({
                   onClick={onApplyDraft}
                   className="inline-flex min-h-11 items-center rounded-lg bg-accent px-3 text-xs font-medium text-on-accent transition-colors duration-150 hover:bg-accent-2 motion-reduce:transition-none"
                 >
-                  {translateCurrentStaticSourceText("domains.community.components.fan.cafe.panel", "ko", "이어쓰기")}
+                  {bi("이어쓰기", "Continue")}
                 </button>
                 <button
                   type="button"
                   onClick={onDiscardDraft}
                   className="inline-flex min-h-11 items-center rounded-lg border border-line px-3 text-xs text-fg-2 transition-colors duration-150 hover:text-fg motion-reduce:transition-none"
                 >
-                  {translateCurrentStaticSourceText("domains.community.components.fan.cafe.panel", "ko", "버리기")}
+                  {bi("버리기", "Discard")}
                 </button>
               </div>
             </div>
           ) : null}
           <label className="flex items-center gap-2 text-xs text-fg-2">
-            <span>{translateCurrentStaticSourceText("domains.community.components.fan.cafe.panel", "ko", "카테고리")}</span>
+            <span>{bi("카테고리", "Category")}</span>
             <select
               value={composeKind}
               onChange={(event) => onComposeKindChange(event.target.value as FanCafePostKind)}
@@ -179,21 +178,21 @@ export function FanCafeComposerColumn({
           {previewing ? (
             <div
               className="rounded-xl bg-raised/65 p-4"
-              aria-label={translateCurrentStaticSourceText("domains.community.components.fan.cafe.panel", "ko", "글 미리보기")}
+              aria-label={bi("글 미리보기", "Post preview")}
             >
               <div className="flex flex-wrap items-center gap-2">
                 <span className="rounded-md bg-accent-soft px-1.5 py-0.5 text-xs font-medium text-accent">
                   {KIND_ITEMS.find((item) => item.value === composeKind)?.label ?? composeKind}
                 </span>
                 <span className="text-xs text-fg-2">
-                  {translateCurrentStaticSourceText("domains.community.components.fan.cafe.panel", "ko", "미리보기 · 아직 등록되지 않았어요")}
+                  {bi("미리보기 · 아직 등록되지 않았어요", "Preview · not posted yet")}
                 </span>
               </div>
               <h3 className="mt-2 whitespace-pre-wrap break-words text-sm font-semibold leading-snug text-fg">
-                {title || translateCurrentStaticSourceText("domains.community.components.fan.cafe.panel", "ko", "제목 없음")}
+                {title || bi("제목 없음", "Untitled")}
               </h3>
               <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-relaxed text-fg-2">{text}</p>
-              <FanPostImagesView title={title || "미리보기"} images={[...images]} />
+              <FanPostImagesView title={title || bi("미리보기", "Preview")} images={[...images]} />
               {tags.trim() ? (
                 <div className="mt-3 flex flex-wrap gap-1.5">
                   {tags
@@ -214,8 +213,8 @@ export function FanCafeComposerColumn({
                 value={title}
                 onChange={(event) => onTitleChange(event.target.value.slice(0, FAN_CAFE_POST_TITLE_MAX_LENGTH))}
                 maxLength={FAN_CAFE_POST_TITLE_MAX_LENGTH}
-                aria-label={translateCurrentStaticSourceText("domains.community.components.fan.cafe.panel", "ko", "팬카페 글 제목")}
-                placeholder={translateCurrentStaticSourceText("domains.community.components.fan.cafe.panel", "ko", "팬카페 글 제목")}
+                aria-label={bi("팬카페 글 제목", "Fan café post title")}
+                placeholder={bi("팬카페 글 제목", "Fan café post title")}
                 className="min-h-11 rounded-lg border border-line bg-canvas px-3 text-base sm:text-sm text-fg outline-none placeholder:text-fg-3 focus:border-accent/60"
               />
               <div className="text-right text-xs tabular-nums text-fg-3">
@@ -226,8 +225,8 @@ export function FanCafeComposerColumn({
                 onChange={(event) => onTextChange(event.target.value.slice(0, FAN_CAFE_POST_TEXT_MAX_LENGTH))}
                 maxLength={FAN_CAFE_POST_TEXT_MAX_LENGTH}
                 rows={5}
-                aria-label={translateCurrentStaticSourceText("domains.community.components.fan.cafe.panel", "ko", "팬카페 글 본문")}
-                placeholder={translateCurrentStaticSourceText("domains.community.components.fan.cafe.panel", "ko", "해석, 질문, 응원, 팬아트 메모를 남겨보세요")}
+                aria-label={bi("팬카페 글 본문", "Fan café post body")}
+                placeholder={bi("해석, 질문, 응원, 팬아트 메모를 남겨보세요", "Share a theory, a question, a cheer, or a fan-art note")}
                 className="resize-none rounded-lg border border-line bg-canvas px-3 py-2.5 text-base sm:text-sm leading-relaxed text-fg outline-none placeholder:text-fg-3 focus:border-accent/60"
               />
               <div className="text-right text-xs tabular-nums text-fg-3">
@@ -237,8 +236,8 @@ export function FanCafeComposerColumn({
                 value={tags}
                 onChange={(event) => onTagsChange(event.target.value.slice(0, FAN_CAFE_POST_TAGS_MAX_LENGTH))}
                 maxLength={FAN_CAFE_POST_TAGS_MAX_LENGTH}
-                aria-label={translateCurrentStaticSourceText("domains.community.components.fan.cafe.panel", "ko", "팬카페 글 태그 (선택)")}
-                placeholder={translateCurrentStaticSourceText("domains.community.components.fan.cafe.panel", "ko", "#정주행 #해석 처럼 태그 추가")}
+                aria-label={bi("팬카페 글 태그 (선택)", "Fan café post tags (optional)")}
+                placeholder={bi("#정주행 #해석 처럼 태그 추가", "Add tags such as #binge #theory")}
                 className="min-h-11 rounded-lg border border-line bg-canvas px-3 text-base sm:text-sm text-fg outline-none placeholder:text-fg-3 focus:border-accent/60"
               />
               <input
@@ -264,15 +263,15 @@ export function FanCafeComposerColumn({
                   <ImagePlus size={14} />
                   <span className="tabular-nums">
                     {attachBusy
-                      ? translateCurrentStaticSourceText("domains.community.components.fan.cafe.panel", "ko", "이미지 처리 중...")
+                      ? bi("이미지 처리 중...", "Processing image…")
                       : formatI18nTemplate(
-                          translateCurrentStaticSourceText("domains.community.components.fan.cafe.panel", "ko", "이미지 첨부 {v0}/{v1}"),
+                          bi("이미지 첨부 {v0}/{v1}", "Add images {v0}/{v1}"),
                           { v0: String(images.length), v1: String(ATTACHMENT_MAX_COUNT) },
                         )}
                   </span>
                 </button>
                 <span className="text-xs text-fg-3">
-                  {translateCurrentStaticSourceText("domains.community.components.fan.cafe.panel", "ko", "긴 변 1600px·장당 2MB로 자동 축소")}
+                  {bi("긴 변 1600px·장당 2MB로 자동 축소", "Resized to 1600px on the long side, 2MB each")}
                 </span>
               </div>
               {images.length > 0 && (
@@ -282,7 +281,7 @@ export function FanCafeComposerColumn({
                       <img
                         src={src}
                         alt={formatI18nTemplate(
-                          translateCurrentStaticSourceText("domains.community.components.fan.cafe.panel", "ko", "첨부 미리보기 {v0}"),
+                          bi("첨부 미리보기 {v0}", "Attachment preview {v0}"),
                           { v0: String(index + 1) },
                         )}
                         className="size-16 rounded-lg border border-line object-cover"
@@ -290,7 +289,7 @@ export function FanCafeComposerColumn({
                       <button
                         type="button"
                         aria-label={formatI18nTemplate(
-                          translateCurrentStaticSourceText("domains.community.components.fan.cafe.panel", "ko", "첨부 이미지 {v0} 제거"),
+                          bi("첨부 이미지 {v0} 제거", "Remove attached image {v0}"),
                           { v0: String(index + 1) },
                         )}
                         onClick={() => onRemoveImage(index)}
@@ -315,8 +314,8 @@ export function FanCafeComposerColumn({
             >
               <Eye size={14} />
               {previewing
-                ? translateCurrentStaticSourceText("domains.community.components.fan.cafe.panel", "ko", "작성으로 돌아가기")
-                : translateCurrentStaticSourceText("domains.community.components.fan.cafe.panel", "ko", "미리보기")}
+                ? bi("작성으로 돌아가기", "Back to writing")
+                : bi("미리보기", "Preview")}
             </button>
             <button
               type="button"
@@ -326,14 +325,14 @@ export function FanCafeComposerColumn({
             >
               <Send size={15} />
               {isSubmittingPost
-                ? translateCurrentStaticSourceText("domains.community.components.fan.cafe.panel", "ko", "등록 중...")
-                : translateCurrentStaticSourceText("domains.community.components.fan.cafe.panel", "ko", "글 올리기")}
+                ? bi("등록 중...", "Posting…")
+                : bi("글 올리기", "Post")}
             </button>
           </div>
           <p role="status" aria-live="polite" className="text-right text-xs tabular-nums text-fg-3">
             {draftSavedAt
               ? formatI18nTemplate(
-                  translateCurrentStaticSourceText("domains.community.components.fan.cafe.panel", "ko", "임시저장됨 · {v0}"),
+                  bi("임시저장됨 · {v0}", "Draft saved · {v0}"),
                   { v0: new Date(draftSavedAt).toLocaleTimeString("ko-KR") },
                 )
               : null}
@@ -349,7 +348,7 @@ export function FanCafeComposerColumn({
           }}
         >
           <a className="inline-flex min-h-11 items-center underline underline-offset-4 hover:text-fg" href="/terms">
-            {translateCurrentStaticSourceText("domains.community.components.fan.cafe.panel", "ko", "약관 보기")}
+            {bi("약관 보기", "View terms")}
           </a>
         </ComposerNotice>
       )}
