@@ -2,13 +2,19 @@
 //! PostgreSQL is opt-in, with its own table and credentials (not NestJS tables).
 use super::{
     admin_boards::{Plan, Quality, Submissions},
+    admin_production_changes::ProductionChanges,
+    admin_workspace::AdminWorkspaceLedger,
     auth_extended::AuthExtendedState,
+    collab_hiring::HiringWorkspace,
     commerce::CommerceState,
     creator_ecosystem::Ecosystem,
     creator_studio_store::CreatorStudioState,
     creator_support::Support,
+    fortune::FortuneSnapshotLedger,
     incidents::Monitor,
     ip_governance::Governance,
+    membership_operations::MembershipOperationsLedger,
+    personal_cloud::PersonalCloudLedger,
     promotion::Feed,
     settlement::Settlements,
     space_access::Access,
@@ -138,6 +144,12 @@ pub(super) struct Journal {
     quality: Mutex<i64>,
     submissions: Mutex<i64>,
     creator: Mutex<i64>,
+    hiring_workspace: Mutex<i64>,
+    production_changes: Mutex<i64>,
+    admin_workspace: Mutex<i64>,
+    personal_cloud: Mutex<i64>,
+    fortune_snapshot: Mutex<i64>,
+    membership_operations: Mutex<i64>,
 }
 impl Journal {
     pub fn new(config: &crate::config::ServerConfig) -> Result<Self, String> {
@@ -172,6 +184,12 @@ impl Journal {
             quality: Mutex::new(0),
             submissions: Mutex::new(0),
             creator: Mutex::new(0),
+            hiring_workspace: Mutex::new(0),
+            production_changes: Mutex::new(0),
+            admin_workspace: Mutex::new(0),
+            personal_cloud: Mutex::new(0),
+            fortune_snapshot: Mutex::new(0),
+            membership_operations: Mutex::new(0),
         })
     }
     fn store<'a>(&'a self, state: &'a CoreState) -> Option<&'a dyn DomainStore> {
@@ -285,6 +303,36 @@ impl Journal {
             store,
             state.creator_studio.as_ref(),
             &mut *self.creator.lock().map_err(|_| StoreError)?,
+        )?;
+        self.refresh(
+            store,
+            &state.hiring_workspace,
+            &mut *self.hiring_workspace.lock().map_err(|_| StoreError)?,
+        )?;
+        self.refresh(
+            store,
+            &state.production_changes,
+            &mut *self.production_changes.lock().map_err(|_| StoreError)?,
+        )?;
+        self.refresh(
+            store,
+            &state.admin_workspace,
+            &mut *self.admin_workspace.lock().map_err(|_| StoreError)?,
+        )?;
+        self.refresh(
+            store,
+            &state.personal_cloud,
+            &mut *self.personal_cloud.lock().map_err(|_| StoreError)?,
+        )?;
+        self.refresh(
+            store,
+            &state.fortune_snapshot,
+            &mut *self.fortune_snapshot.lock().map_err(|_| StoreError)?,
+        )?;
+        self.refresh(
+            store,
+            &state.membership_operations,
+            &mut *self.membership_operations.lock().map_err(|_| StoreError)?,
         )
     }
     fn refresh<T: DomainState>(
@@ -304,7 +352,12 @@ impl Journal {
             return Err(StoreError);
         }
         if s.revision != *revision {
-            let payload = if matches!(T::NAME, AuthExtendedState::NAME | Mutex::<Payments>::NAME) {
+            let payload = if matches!(
+                T::NAME,
+                AuthExtendedState::NAME
+                    | Mutex::<Payments>::NAME
+                    | Mutex::<PersonalCloudLedger>::NAME
+            ) {
                 unseal(T::NAME, &s.payload, &self.key)?
             } else {
                 s.payload
@@ -344,6 +397,12 @@ impl Journal {
             Mutex::<Quality>::NAME => &self.quality,
             Mutex::<Submissions>::NAME => &self.submissions,
             CreatorStudioState::NAME => &self.creator,
+            Mutex::<HiringWorkspace>::NAME => &self.hiring_workspace,
+            Mutex::<ProductionChanges>::NAME => &self.production_changes,
+            Mutex::<AdminWorkspaceLedger>::NAME => &self.admin_workspace,
+            Mutex::<PersonalCloudLedger>::NAME => &self.personal_cloud,
+            Mutex::<FortuneSnapshotLedger>::NAME => &self.fortune_snapshot,
+            Mutex::<MembershipOperationsLedger>::NAME => &self.membership_operations,
             _ => return Err(unavailable(StoreError)),
         };
         let mut revision = lock.lock().map_err(|_| unavailable(StoreError))?;
@@ -362,7 +421,12 @@ impl Journal {
                 return Ok(());
             }
             let next = revision.checked_add(1).ok_or(StoreError)?;
-            let payload = if matches!(T::NAME, AuthExtendedState::NAME | Mutex::<Payments>::NAME) {
+            let payload = if matches!(
+                T::NAME,
+                AuthExtendedState::NAME
+                    | Mutex::<Payments>::NAME
+                    | Mutex::<PersonalCloudLedger>::NAME
+            ) {
                 seal(T::NAME, &after, &self.key)?
             } else {
                 after

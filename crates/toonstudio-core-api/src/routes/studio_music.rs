@@ -102,7 +102,14 @@ pub fn handle_with_env(
     match (&req.method, req.path.as_str()) {
         (HttpMethod::Get, "/api/studio-music/status") => {
             let mut res = HttpResponse::json(200, &music_status(env));
-            res.set_header("Cache-Control", "no-store, max-age=0");
+            res.set_header(
+                "Cache-Control",
+                if ctx.auth_user.is_none() {
+                    "public, max-age=15, s-maxage=30, stale-while-revalidate=120"
+                } else {
+                    "private, no-store, max-age=0"
+                },
+            );
             Ok(Some(res))
         }
         (HttpMethod::Post, "/api/studio-music/generate") => {
@@ -471,5 +478,22 @@ mod tests {
         assert_eq!(v["metadata"]["provider"], json!("elevenlabs"));
         assert_eq!(v["metadata"]["songId"], json!("song_abc123"));
         assert!(!String::from_utf8_lossy(&raw).contains("el-secret"));
+
+        let status_req = HttpRequest {
+            method: HttpMethod::Get,
+            raw_target: "/api/studio-music/status".into(),
+            path: "/api/studio-music/status".into(),
+            normalized_lower_path: "/api/studio-music/status".into(),
+            raw_query: String::new(),
+            query: Default::default(),
+            headers: vec![],
+            body: Vec::new().into(),
+        };
+        let anon = RequestContext { request_id: "r0".into(), auth_user: None, auth_source: None };
+        fn cc(r: &HttpResponse) -> Option<&str> { r.headers.iter().find(|(k, _)| k.eq_ignore_ascii_case("cache-control")).map(|(_, v)| v.as_str()) }
+        let anon_res = handle_with_env(&status_req, &anon, &client, &env).unwrap().unwrap();
+        assert_eq!(cc(&anon_res), Some("public, max-age=15, s-maxage=30, stale-while-revalidate=120"));
+        let authed_res = handle_with_env(&status_req, &ctx, &client, &env).unwrap().unwrap();
+        assert_eq!(cc(&authed_res), Some("private, no-store, max-age=0"));
     }
 }

@@ -378,6 +378,33 @@ impl Access {
     }
 }
 
+pub(super) fn verify_guest_permission(
+    state: &CoreState,
+    space_id: &str,
+    credential: &str,
+    permission: &str,
+) -> Result<bool, ApiError> {
+    if permission != "presence" || !state.storage.is_ready() {
+        return Ok(false);
+    }
+    let result = if credential.len() == 43 {
+        invite(
+            state,
+            json!({
+                "token": credential,
+                "context": { "kind": "project-space", "projectId": space_id },
+            }),
+        )?
+    } else if credential.len() == 6 {
+        run_ledger(state, &state.access, false, |a| {
+            a.verify(json!({ "spaceId": space_id, "code": credential }))
+        })?
+    } else {
+        return Ok(false);
+    };
+    Ok(result.get("valid").and_then(Value::as_bool) == Some(true))
+}
+
 pub(super) fn handle(
     req: &HttpRequest,
     ctx: &RequestContext,

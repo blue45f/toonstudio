@@ -99,6 +99,11 @@ pub fn run_websocket_session_with_strokes(
             hub.close_eio_session(&eio_sid);
             return;
         }
+        if send_ws_text(&writer_mtx, "tssp:v1").is_err() {
+            hub.stroke_stream.unregister_raw_ws_subscriber(&eio_sid);
+            hub.close_eio_session(&eio_sid);
+            return;
+        }
     }
 
     if is_eio {
@@ -144,6 +149,25 @@ pub fn run_websocket_session_with_strokes(
                 } else if let Some((work_id, actor_id)) =
                     hub.stroke_stream.subscriber_work_and_actor(&eio_sid)
                 {
+                    if bytes.len() >= 4 && &bytes[0..4] == b"TSSP" {
+                        if is_valid_tssp_spatial_pose(&bytes) {
+                            if let Some(state) = stroke_deps.creator_state {
+                                if crate::routes::studio_stroke_access::require_access(
+                                    state, &actor_id, &work_id, false,
+                                )
+                                .is_ok()
+                                {
+                                    hub.stroke_stream.fanout_raw_ws_tscr(
+                                        &work_id,
+                                        &bytes,
+                                        Some(&eio_sid),
+                                        state,
+                                    );
+                                }
+                            }
+                        }
+                        continue;
+                    }
                     let stored = if let (Some(state), Some(svc), Ok(inner_wire)) = (
                         stroke_deps.creator_state,
                         stroke_deps.stroke_tsh1,
@@ -365,4 +389,83 @@ fn send_ws_pong(writer_mtx: &Arc<Mutex<TcpStream>>, payload: &[u8]) -> std::io::
         return Err(std::io::Error::other("writer mutex poisoned"));
     };
     write_server_frame(&mut *w, OpCode::Pong, payload)
+}
+
+const TSSP_FRAME_BYTES: usize = 36;
+
+fn crc16_ccitt_false(head: &[u8], tail: &[u8]) -> u16 {
+    let mut crc: u16 = 0xffff;
+    for &byte in head.iter().chain(tail.iter()) {
+        crc ^= u16::from(byte) << 8;
+        for _ in 0..8 {
+            if (crc & 0x8000) != 0 {
+                crc = (crc << 1) ^ 0x1021;
+            } else {
+                crc <<= 1;
+            }
+        }
+    }
+    crc
+}
+
+pub(crate) fn is_valid_tssp_spatial_pose(bytes: &[u8]) -> bool {
+    if bytes.len() != TSSP_FRAME_BYTES || &bytes[0..4] != b"TSSP" {
+        return false;
+    }
+    if bytes[4] > 2 || (bytes[5] & 0xfc) != 0 {
+        return false;
+    }
+    let expected = u16::from_be_bytes([bytes[6], bytes[7]]);
+    crc16_ccitt_false(&bytes[0..6], &bytes[8..TSSP_FRAME_BYTES]) == expected
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn build_tssp(kind: u8, flags: u8) -> [u8; TSSP_FRAME_BYTES] {
+        let mut buf = [0u8; TSSP_FRAME_BYTES];
+        buf[0..4].copy_from_slice(b"TSSP");
+        buf[4] = kind;
+        buf[5] = flags;
+        buf[8..12].copy_from_slice(&42u32.to_be_bytes());
+        buf[12..16].copy_from_slice(&7u32.to_be_bytes());
+        buf[16..20].copy_from_slice(&1.5f32.to_be_bytes());
+        buf[20..24].copy_from_slice(&(-2.25f32).to_be_bytes());
+        buf[24..28].copy_from_slice(&3.0f32.to_be_bytes());
+        buf[34..36].copy_from_slice(&4500u16.to_be_bytes());
+        let crc = crc16_ccitt_false(&buf[0..6], &buf[8..TSSP_FRAME_BYTES]);
+        buf[6..8].copy_from_slice(&crc.to_be_bytes());
+        buf
+    }
+
+    #[test]
+    fn tssp_crc16_validation_accepts_valid_and_rejects_tampered_frames() {
+        assert_eq!(crc16_ccitt_false(b"123456", b"789"), 0x29b1);
+        for kind in 0..=2u8 {
+            for flags in 0..=3u8 {
+                let valid = build_tssp(kind, flags);
+                assert!(is_valid_tssp_spatial_pose(&valid));
+            }
+        }
+        let mut tampered_payload = build_tssp(1, 2);
+        tampered_payload[18] ^= 0x01;
+        assert!(!is_valid_tssp_spatial_pose(&tampered_payload));
+
+        let mut tampered_crc = build_tssp(0, 0);
+        tampered_crc[7] ^= 0x80;
+        assert!(!is_valid_tssp_spatial_pose(&tampered_crc));
+
+        let invalid_kind = build_tssp(3, 0);
+        assert!(!is_valid_tssp_spatial_pose(&invalid_kind));
+
+        let invalid_flags = build_tssp(0, 0x04);
+        assert!(!is_valid_tssp_spatial_pose(&invalid_flags));
+
+        let valid = build_tssp(0, 1);
+        assert!(!is_valid_tssp_spatial_pose(&valid[..35]));
+        let mut too_long = valid.to_vec();
+        too_long.push(0);
+        assert!(!is_valid_tssp_spatial_pose(&too_long));
+    }
 }

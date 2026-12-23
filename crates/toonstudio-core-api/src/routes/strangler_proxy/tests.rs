@@ -247,6 +247,20 @@ fn native_ledgers_never_fall_through_to_broad_admin_proxy() {
         ("/api/creator/works/abc/trash", "studio-team-trash"),
         ("/api/creator/works/abc/restore", "studio-team-trash"),
         ("/api/creator/works/abc/permanent", "studio-team-trash"),
+        (
+            "/api/admin/production-changes/captures",
+            "admin-production-changes",
+        ),
+        ("/api/admin/workspaces/toonstudio", "admin-workspace"),
+        ("/api/admin/membership/operations/policy-history", "membership-operations"),
+        ("/api/membership/operations/overview", "membership-operations"),
+        ("/api/collaborations/rooms/42", "meeting"),
+        ("/api/collaborations/career", "recruitment"),
+        ("/api/collaborations/career-confirmations", "recruitment"),
+        ("/api/collaborations/teams", "recruitment"),
+        ("/api/fortune/tarot", "fortune"),
+        ("/api/personal-cloud/status", "personal-cloud"),
+        ("/api/studio-realtime/tickets", "studio-realtime-ticket"),
     ] {
         assert_eq!(identify_remaining_module(path), None, "{path}");
         assert_eq!(
@@ -256,7 +270,7 @@ fn native_ledgers_never_fall_through_to_broad_admin_proxy() {
         );
     }
     assert_eq!(
-        identify_remaining_module("/api/admin/production-changes/captures"),
-        Some("admin-production-changes")
+        identify_remaining_module("/api/admin/audit-logs"),
+        Some("admin")
     );
 }

@@ -10,7 +10,7 @@ use crate::pg_read::PgReadPool;
 use crate::security_middleware::{ApiError, EDGE_ORIGIN_AUTH_HEADER};
 use crate::storage::CoreStorage;
 
-pub const MIGRATED_RUST_MODULES: [(&str, &str); 39] = [
+pub const MIGRATED_RUST_MODULES: [(&str, &str); 47] = [
     ("health", "/api/health/*"),
     ("auth", "/api/auth/*"),
     ("organization-sso", "/api/auth/sso/*, /api/production/organizations/:id/sso/*"),
@@ -53,15 +53,27 @@ pub const MIGRATED_RUST_MODULES: [(&str, &str); 39] = [
         "incident-alerts",
         "/api/admin/{incident-status,incident-monitor,incidents}/*",
     ),
-];
-
-pub const REMAINING_NEST_MODULES: [(&str, &str); 23] = [
-    ("admin", "/api/admin/*"),
     (
         "admin-production-changes",
         "/api/admin/production-changes/*",
     ),
     ("admin-workspace", "/api/admin/workspaces/toonstudio/*"),
+    ("fortune", "/api/fortune/*"),
+    ("meeting", "/api/collaborations/rooms/*"),
+    (
+        "membership-operations",
+        "/api/membership/operations/*, /api/admin/membership/operations/*",
+    ),
+    ("personal-cloud", "/api/personal-cloud/*"),
+    (
+        "recruitment",
+        "/api/collaborations/{career,career-confirmations,teams}/*",
+    ),
+    ("studio-realtime-ticket", "/api/studio-realtime/tickets"),
+];
+
+pub const REMAINING_NEST_MODULES: [(&str, &str); 15] = [
+    ("admin", "/api/admin/*"),
     ("collaboration", "/api/collaborations/*"),
     ("community", "/api/community/*"),
     ("corporate-billing", "/api/organizations/:id/{corporate-billing,tax-invoices,corporate-payments}/*, /api/admin/corporate-billing/*"),
@@ -74,20 +86,11 @@ pub const REMAINING_NEST_MODULES: [(&str, &str); 23] = [
     ),
     ("education", "/api/education/*"),
     ("education-lti", "/api/education/{lti,lti-platforms,institutions,submissions}/*"),
-    ("fortune", "/api/fortune/*"),
     ("integration-platform", "/api/integrations/*"),
-    ("meeting", "/api/collaborations/rooms/*"),
-    ("membership-operations", "/api/membership/operations/*"),
     ("membership-wallet", "/api/membership/*"),
     ("messaging", "/api/messages/*"),
-    ("personal-cloud", "/api/personal-cloud/*"),
     ("production-collaboration", "/api/production/*"),
-    (
-        "recruitment",
-        "/api/collaborations/{career,career-confirmations,teams}/*",
-    ),
     ("studio-ecosystem", "/api/studio-ecosystem/*"),
-    ("studio-realtime-ticket", "/api/studio-realtime/tickets"),
 ];
 pub fn handle(
     req: &HttpRequest,
