@@ -7,11 +7,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { MarketOrdersPage } from "./MarketOrdersPage";
 import { formatMarketDateTime } from "../models/market-kind";
+import { CREATOR_MARKETPLACE_STARTER_RECORDS } from "@/shared/lib/creator-marketplace-starter-catalog";
 
 const mocks = vi.hoisted(() => ({
   useSession: vi.fn(),
   listMyCommerceOrders: vi.fn(),
   getCommerceConfig: vi.fn(),
+  getCreatorMarketplaceResource: vi.fn(),
 }));
 
 vi.mock("@/domains/auth/public/session/auth-session-store", () => ({
@@ -23,6 +25,10 @@ vi.mock("../commerce-api", () => ({
   getCommerceConfig: mocks.getCommerceConfig,
 }));
 
+vi.mock("../remotes/market-resource-remote", () => ({
+  getCreatorMarketplaceResource: mocks.getCreatorMarketplaceResource,
+}));
+
 vi.mock("@/shared/seo/use-document-title", () => ({
   useDocumentTitle: vi.fn(),
   useMetaDescription: vi.fn(),
@@ -30,6 +36,7 @@ vi.mock("@/shared/seo/use-document-title", () => ({
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mocks.getCreatorMarketplaceResource.mockResolvedValue(null);
   mocks.getCommerceConfig.mockResolvedValue({
     operationMode: "paid",
     provider: "toss",
@@ -300,5 +307,30 @@ describe("MarketOrdersPage", () => {
     const missingUuidCard = within(screen.getByRole("heading", { name: "레거시 패키지 주문" }).closest("li")!);
     expect(missingUuidCard.queryByRole("link", { name: "소재 상세" })).toBeNull();
     expect(missingUuidCard.queryByRole("link", { name: "스튜디오에서 적용" })).toBeNull();
+  });
+
+  it("조회된 리소스 종류에 맞는 Studio 적용 CTA·종류 배지와 미리보기 다이얼로그를 제공한다", async () => {
+    const brushRecord = CREATOR_MARKETPLACE_STARTER_RECORDS.find((item) => item.kind === "brush")!;
+    mocks.useSession.mockReturnValue(buyerSession("buyer-brush-order"));
+    mocks.listMyCommerceOrders.mockResolvedValue({
+      items: [
+        {
+          ...buyerOrder("ord-brush-1", brushRecord.name),
+          productId: `${brushRecord.publisher.id}/${brushRecord.packageId}`,
+          resourceId: brushRecord.id,
+        },
+      ],
+    });
+    mocks.getCreatorMarketplaceResource.mockResolvedValue(brushRecord);
+
+    render(ordersPage());
+    const card = within((await screen.findByRole("heading", { name: brushRecord.name })).closest("li")!);
+    const applyLink = await card.findByRole("link", { name: "스튜디오에 브러시 팩 설치" });
+    expect(applyLink.getAttribute("href")).toContain(`installMarketResource=${brushRecord.id}`);
+    expect(applyLink.getAttribute("href")).toContain("marketReturn=%2Fmarket%2Forders");
+    expect(card.getByText(`브러시 · v${brushRecord.resourceVersion}`)).toBeTruthy();
+
+    fireEvent.click(card.getByRole("button", { name: `미리보기 · ${brushRecord.name}` }));
+    expect(await screen.findByRole("dialog")).toBeTruthy();
   });
 });

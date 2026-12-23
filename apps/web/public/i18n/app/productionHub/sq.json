@@ -236,5 +236,6 @@
   "productionHub.voice.trackSummary": "{author} · {duration} · Pozicione: {count}",
   "productionHub.workbench.compareNotFound": "Kopja e shqyrtimit të krahasimit e kërkuar nuk mund të gjendej.",
   "productionHub.workbench.emptyCompare": "Nuk ka kopje shqyrtimi të fiksuara për krahasim.",
-  "productionHub.workbench.paneCannotShow": "Kjo kopje shqyrtimi e fiksuar nuk mund të shfaqet."
+  "productionHub.workbench.paneCannotShow": "Kjo kopje shqyrtimi e fiksuar nuk mund të shfaqet.",
+  "productionHub.integrations.nativeTossUnavailable": "We are preparing a safe production payment settlement transition. You can still view existing payment records."
 }

@@ -63,4 +63,19 @@ describe("VirtualSpaceAmbientLoungeStrip", () => {
     fireEvent.click(screen.getByTestId("space-lounge-radio-lineart-lofi"));
     expect(HANGUL.test(container.textContent ?? "")).toBe(false);
   });
+
+  it("hideAtmosphereControls가 켜지면 중복 분위기 버튼을 숨기고 집중 라디오만 유지한다", () => {
+    render(
+      <VirtualSpaceAmbientLoungeStrip
+        atmosphere="balanced"
+        onChangeAtmosphere={() => undefined}
+        hideAtmosphereControls
+      />,
+    );
+
+    expect(screen.queryByTestId("space-lounge-atmosphere-focus")).toBeNull();
+    expect(screen.queryByTestId("space-lounge-atmosphere-balanced")).toBeNull();
+    fireEvent.click(screen.getByTestId("space-lounge-radio-rain-piano"));
+    expect(screen.getByTestId("space-lounge-radio-audio")).toBeTruthy();
+  });
 });

@@ -1,5 +1,14 @@
+import {
+  STUDIO_BG3D_PROCEDURAL_STARTER_PACK_ID,
+  STUDIO_MARKETPLACE_CC0_ASSETS,
+  STUDIO_ORIGINAL_FREE_ASSETS,
+  findStudioMarketplaceCc0Asset,
+  type StudioCc0Asset,
+} from "@/domains/creator/public/marketplace-asset-access";
 import { sha256Hex } from "./market-authority";
 import {
+  STUDIO_CANONICAL_FILTER_PRESET_SPECS,
+  STUDIO_CANONICAL_TEMPLATE_OPTIONS,
   buildCanonicalBrushSnapshotFromMarketInput,
   buildCanonicalFilterDefinitionFromMarketInput,
   normalizeCanonicalTemplateId,
@@ -51,6 +60,94 @@ export const DEFAULT_MANIFEST_BUILDER_SWATCHES = [
   "#e8590c",
 ];
 
+export const MANIFEST_BUILDER_CC0_LICENSE_URL =
+  "https://creativecommons.org/publicdomain/zero/1.0/" as const;
+
+export const MANIFEST_BUILDER_3D_PRESET_RECIPE_ID =
+  STUDIO_BG3D_PROCEDURAL_STARTER_PACK_ID;
+
+export const MANIFEST_BUILDER_BRUSH_FAMILY_OPTIONS = [
+  { id: "gpen", label: "G펜 선화 (gpen)" },
+  { id: "pencil", label: "연필 스케치 (pencil-2b)" },
+  { id: "marker", label: "마커 채색 (marker)" },
+  { id: "watercolor", label: "수채·먹 번짐 (ink-wash)" },
+  { id: "sparkle", label: "반짝임·효과 (sparkle-star)" },
+] as const;
+
+export const MANIFEST_BUILDER_FILTER_OPTIONS = STUDIO_CANONICAL_FILTER_PRESET_SPECS;
+
+export const MANIFEST_BUILDER_TEMPLATE_OPTIONS = STUDIO_CANONICAL_TEMPLATE_OPTIONS;
+
+export interface ManifestBuilderVerifiedAssetOption {
+  readonly id: string;
+  readonly label: string;
+  readonly provider?: string;
+  readonly sourceUrl?: string;
+}
+
+const PREFERRED_ORIGINAL_2D_IDS = [
+  "original-sunlit-classroom",
+  "original-compact-studio-room",
+  "original-cafe-window-corner",
+  "original-subway-platform",
+  "original-rooftop-greenhouse",
+  "original-adjustable-desk-lamp",
+  "original-indoor-planter",
+  "original-school-backpack",
+  "original-cafe-tray-set",
+  "original-folding-umbrella",
+] as const;
+
+export const MANIFEST_BUILDER_ORIGINAL_2D_OPTIONS: readonly ManifestBuilderVerifiedAssetOption[] = (() => {
+  const byId = new Map(STUDIO_ORIGINAL_FREE_ASSETS.map((asset) => [asset.id, asset]));
+  const ordered = [
+    ...PREFERRED_ORIGINAL_2D_IDS.map((id) => byId.get(id)).filter(
+      (asset): asset is NonNullable<typeof asset> => Boolean(asset),
+    ),
+    ...STUDIO_ORIGINAL_FREE_ASSETS.filter(
+      (asset) => !(PREFERRED_ORIGINAL_2D_IDS as readonly string[]).includes(asset.id),
+    ),
+  ].slice(0, 16);
+  return ordered.map((asset) => ({ id: asset.id, label: asset.name }));
+})();
+
+function eligibleCc0ByModel(model: boolean): readonly StudioCc0Asset[] {
+  const eligible = STUDIO_MARKETPLACE_CC0_ASSETS.filter(
+    (asset) => (asset.kind === "model") === model && findStudioMarketplaceCc0Asset(asset.id) !== null,
+  );
+  if (model) {
+    const preferred = eligible.find((asset) => asset.id === "polyhaven-street-lamp-02");
+    const rest = eligible.filter((asset) => asset.id !== "polyhaven-street-lamp-02");
+    return (preferred ? [preferred, ...rest] : rest).slice(0, 16);
+  }
+  return eligible.slice(0, 16);
+}
+
+export const MANIFEST_BUILDER_CC0_2D_OPTIONS: readonly ManifestBuilderVerifiedAssetOption[] =
+  eligibleCc0ByModel(false).map((asset) => ({
+    id: asset.id,
+    label: asset.name,
+    provider: asset.provider,
+    sourceUrl: asset.sourceUrl,
+  }));
+
+export const MANIFEST_BUILDER_CC0_3D_MODEL_OPTIONS: readonly ManifestBuilderVerifiedAssetOption[] =
+  eligibleCc0ByModel(true).map((asset) => ({
+    id: asset.id,
+    label: asset.name,
+    provider: asset.provider,
+    sourceUrl: asset.sourceUrl,
+  }));
+
+export const DEFAULT_MANIFEST_BUILDER_ORIGINAL_2D_ID =
+  MANIFEST_BUILDER_ORIGINAL_2D_OPTIONS[0]?.id ?? "original-sunlit-classroom";
+
+export const DEFAULT_MANIFEST_BUILDER_CC0_2D_ASSET =
+  MANIFEST_BUILDER_CC0_2D_OPTIONS[0] ?? null;
+
+export const DEFAULT_MANIFEST_BUILDER_CC0_3D_MODEL =
+  MANIFEST_BUILDER_CC0_3D_MODEL_OPTIONS[0] ?? null;
+
 export const MANIFEST_BUILDER_ENGINE_OPTIONS: readonly {
   readonly id: CreatorMarketplaceResourceEngine;
   readonly label: string;
@@ -69,6 +166,96 @@ export function sanitizeManifestBuilderSlug(raw: string, fallback: string): stri
     .replace(/^-+|-+$/gu, "")
     .slice(0, 64);
   return cleaned || fallback;
+}
+
+export function defaultManifestRecipeForKind(
+  kind: CreatorMarketplaceResourceKind,
+  origin: "original" | "permissive",
+): {
+  readonly recipeId: string;
+  readonly origin: "original" | "permissive";
+  readonly license?: CreatorMarketplaceResourceLicense;
+  readonly sourceName?: string;
+  readonly sourceUrl?: string;
+  readonly sourceLicenseUrl?: string;
+  readonly recipeMode?: "procedural-recipe" | "builtin-ref";
+} | null {
+  if (kind === "asset") {
+    if (origin === "permissive" && DEFAULT_MANIFEST_BUILDER_CC0_2D_ASSET) {
+      return {
+        recipeId: DEFAULT_MANIFEST_BUILDER_CC0_2D_ASSET.id,
+        origin: "permissive",
+        license: "cc0-1.0",
+        sourceName: DEFAULT_MANIFEST_BUILDER_CC0_2D_ASSET.provider ?? "Poly Haven",
+        sourceUrl: DEFAULT_MANIFEST_BUILDER_CC0_2D_ASSET.sourceUrl ?? "https://polyhaven.com",
+        sourceLicenseUrl: MANIFEST_BUILDER_CC0_LICENSE_URL,
+      };
+    }
+    return {
+      recipeId: DEFAULT_MANIFEST_BUILDER_ORIGINAL_2D_ID,
+      origin: "original",
+    };
+  }
+  if (kind === "3d-preset") {
+    return {
+      recipeId: MANIFEST_BUILDER_3D_PRESET_RECIPE_ID,
+      origin: "original",
+    };
+  }
+  if (kind === "3d-asset") {
+    const model = DEFAULT_MANIFEST_BUILDER_CC0_3D_MODEL;
+    return {
+      recipeId: model?.id ?? "polyhaven-street-lamp-02",
+      origin: "permissive",
+      license: "cc0-1.0",
+      sourceName: model?.provider ?? "Poly Haven",
+      sourceUrl: model?.sourceUrl ?? "https://polyhaven.com/a/street_lamp_02",
+      sourceLicenseUrl: MANIFEST_BUILDER_CC0_LICENSE_URL,
+      recipeMode: "builtin-ref",
+    };
+  }
+  return null;
+}
+
+function defaultRecipeFallbackForKind(
+  kind: CreatorMarketplaceResourceKind,
+  origin: "original" | "permissive",
+): string {
+  if (kind === "3d-preset") return MANIFEST_BUILDER_3D_PRESET_RECIPE_ID;
+  if (kind === "3d-asset") {
+    return DEFAULT_MANIFEST_BUILDER_CC0_3D_MODEL?.id ?? "polyhaven-street-lamp-02";
+  }
+  if (kind === "asset") {
+    return origin === "permissive" && DEFAULT_MANIFEST_BUILDER_CC0_2D_ASSET
+      ? DEFAULT_MANIFEST_BUILDER_CC0_2D_ASSET.id
+      : DEFAULT_MANIFEST_BUILDER_ORIGINAL_2D_ID;
+  }
+  return "starter-v1";
+}
+
+function isVerifiedCc0Target(
+  kind: CreatorMarketplaceResourceKind,
+  origin: "original" | "permissive",
+  candidateId: string,
+): boolean {
+  if (origin !== "permissive" || (kind !== "asset" && kind !== "3d-asset")) return false;
+  const asset = findStudioMarketplaceCc0Asset(candidateId);
+  return asset !== null && (kind === "3d-asset") === (asset.kind === "model");
+}
+
+function stripKnownRecipeNamespace(raw: string): string {
+  for (const prefix of [
+    "studio-asset:cc0/",
+    "studio-3d-asset:cc0/",
+    "studio-asset:",
+    "studio-3d-asset:",
+    "studio-bg3d-preset:",
+    "studio-scene-template:",
+    "cc0/",
+  ]) {
+    if (raw.startsWith(prefix)) return raw.slice(prefix.length);
+  }
+  return raw;
 }
 
 export interface MarketMultiKindManifestInput {
@@ -158,7 +345,15 @@ export function buildMarketMultiKindManifest(
         CREATOR_MARKETPLACE_BUILTIN_PREFIX_BY_KIND[
           kind as keyof typeof CREATOR_MARKETPLACE_BUILTIN_PREFIX_BY_KIND
         ];
-      const runtimeRef = `${prefix}${sanitizeManifestBuilderSlug(input.recipeId, "starter-v1")}`;
+      const normalizedTarget = kind === "template"
+        ? normalizeCanonicalTemplateId(input.templateId)
+        : sanitizeManifestBuilderSlug(
+            stripKnownRecipeNamespace(input.recipeId),
+            defaultRecipeFallbackForKind(kind, origin),
+          );
+      const runtimeRef = isVerifiedCc0Target(kind, origin, normalizedTarget)
+        ? `${prefix}cc0/${normalizedTarget}`
+        : `${prefix}${normalizedTarget}`;
       entry = {
         id: entryId,
         kind,
@@ -207,8 +402,12 @@ export function buildMarketMultiKindManifest(
           }),
         };
       } else {
+        const normalizedTarget = sanitizeManifestBuilderSlug(
+          stripKnownRecipeNamespace(input.recipeId),
+          defaultRecipeFallbackForKind(kind, origin),
+        );
         definition = {
-          recipeId: sanitizeManifestBuilderSlug(input.recipeId, "procedural-studio-kit-v1"),
+          recipeId: normalizedTarget,
           parameters: {
             detailLevel: Math.max(1, Math.min(5, input.detailLevel)),
           },

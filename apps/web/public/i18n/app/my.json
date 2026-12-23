@@ -2361,6 +2361,7 @@
   "productionHub.workbench.compareNotFound": "တောင်းဆိုထားသော နှိုင်းယှဉ် သုံးသပ် မိတ္တူကို မတွေ့ရှိပါ။",
   "productionHub.workbench.emptyCompare": "နှိုင်းယှဉ်ရန် ပင်တွယ်ထားသော သုံးသပ် မိတ္တူ မရှိပါ။",
   "productionHub.workbench.paneCannotShow": "ဤပင်တွယ်ထားသော သုံးသပ် မိတ္တူကို ပြသ၍ မရပါ။",
+  "productionHub.integrations.nativeTossUnavailable": "We are preparing a safe production payment settlement transition. You can still view existing payment records.",
   "ranking.detailTitle": "အမှတ်ခွဲစိတ်ချက်များကို ကြည့်ရှု",
   "ranking.metric.views": "အမြင်များ",
   "ranking.why": "ဘာကြောင့်လဲ",

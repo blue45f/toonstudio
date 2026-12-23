@@ -236,5 +236,6 @@
   "productionHub.voice.trackSummary": "{author} · {duration} · مقامات: {count}",
   "productionHub.workbench.compareNotFound": "درخواست کردہ موازنہ جائزہ کاپی نہیں ملی۔",
   "productionHub.workbench.emptyCompare": "موازنہ کرنے کے لیے کوئی پن شدہ جائزہ کاپی نہیں ہے۔",
-  "productionHub.workbench.paneCannotShow": "یہ پن شدہ جائزہ کاپی دکھائی نہیں جا سکتی۔"
+  "productionHub.workbench.paneCannotShow": "یہ پن شدہ جائزہ کاپی دکھائی نہیں جا سکتی۔",
+  "productionHub.integrations.nativeTossUnavailable": "We are preparing a safe production payment settlement transition. You can still view existing payment records."
 }

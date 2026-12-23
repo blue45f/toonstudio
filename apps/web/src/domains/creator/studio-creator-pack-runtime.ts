@@ -357,7 +357,7 @@ function validateBuiltinEntry(pack: StudioCreatorPackDefinition, entry: StudioCr
     return resolveStudioMarketplaceCc0Model(entry.delivery.runtimeRef) || validateStudioMarketplaceOfficial3dPack(pack, entry) ? [] : ["검증된 내장 3D 소재 참조가 아니에요."];
   }
   if (entry.kind === "3d-preset") {
-    return entry.delivery.runtimeRef === STUDIO_BG3D_PROCEDURAL_STARTER_PACK_ID || validateStudioMarketplaceOfficial3dPack(pack, entry) ? [] : validateStudioMarketplaceProceduralPack(pack, entry);
+    return entry.delivery.runtimeRef.replace(/^studio-bg3d-preset:/u, "") === STUDIO_BG3D_PROCEDURAL_STARTER_PACK_ID || validateStudioMarketplaceOfficial3dPack(pack, entry) ? [] : validateStudioMarketplaceProceduralPack(pack, entry);
   }
   return ["이 종류는 builtin-ref 설치를 지원하지 않아요."];
 }

@@ -1,14 +1,10 @@
 import { QueryInput } from "@/shared/components/QueryInput";
 import {
-  ArrowUpRight,
-  Edit,
   Eye,
   EyeOff,
   FileSpreadsheet,
-  History,
   LoaderCircle,
   LogIn,
-  Palette,
   Plus,
   RefreshCw,
   Search,
@@ -19,10 +15,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
 import { MarketEditResourceModal } from "../components/MarketEditResourceModal";
-import { MarketplaceAuthoringInstallAction } from "../components/MarketplaceAuthoringInstallAction";
 import { MarketNavHeader } from "../components/MarketNavHeader";
+import { MarketOwnedReleaseRow } from "../components/MarketOwnedReleaseRow";
+import { MarketQuickPreviewDialog } from "../components/MarketQuickPreviewDialog";
 import { marketSellerMoreItems } from "../components/market-seller-more";
-import { MarketResourceCover } from "../components/MarketResourceCover";
 import { marketAuthorityErrorMessage } from "../models/market-authority";
 import type { OwnedBulkAction } from "../models/market-bulk-selection";
 import {
@@ -31,8 +27,7 @@ import {
   runBulkSequential,
   toggleSelectedId,
 } from "../models/market-bulk-selection";
-import { formatMarketByteSize, marketKindMeta, marketLicenseMeta } from "../models/market-kind";
-import { useMarketStudioHandoff } from "../hooks/use-market-studio-handoff";
+import { MARKET_KINDS } from "../models/market-kind";
 import {
   buildOwnedReleasesCsv,
   resolveListingStateKey,
@@ -45,6 +40,7 @@ import { SceneHead } from "@/shared/components/scene/SceneHead";
 import {
   CreatorMarketplaceResourcePublisherQuerySchema,
   type CreatorMarketplaceOwnedRelease,
+  type CreatorMarketplaceResourceKind,
   type CreatorMarketplaceResourceRecord,
 } from "@/shared/lib/creator-marketplace-resource-contract";
 
@@ -53,7 +49,6 @@ import { Container } from "@/shared/components/section";
 import { normalizeLocaleCode, useI18n } from "@/shared/lib/i18n";
 import { LoadingState } from "@/shared/components/LoadingState";
 import { buttonClass } from "@/shared/components/ui/button-utils";
-import { introItemProps } from "@/shared/components/page-intro/page-intro-utils";
 import { cn } from "@/shared/lib/utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useSession } from "@/domains/auth/public/session/auth-session-store";
@@ -70,9 +65,16 @@ import {
 const PAGE_SIZE = 20;
 type LoadState = "idle" | "loading" | "ready" | "error";
 export type { OwnedListingStateFilter } from "../models/market-owned-releases-csv";
+export type OwnedKindFilter = "all" | CreatorMarketplaceResourceKind;
 
 function parseOwnedStateFilter(raw: string | null): OwnedListingStateFilter {
   return raw === "listed" || raw === "unlisted" || raw === "hidden" ? raw : "all";
+}
+
+function parseOwnedKindFilter(raw: string | null): OwnedKindFilter {
+  return MARKET_KINDS.some((entry) => entry.kind === raw)
+    ? (raw as CreatorMarketplaceResourceKind)
+    : "all";
 }
 
 function ErrorBanner({ message }: { message: string }) {
@@ -94,17 +96,6 @@ function LoadingRows() {
   );
 }
 
-function OwnedStudioLink({ record }: { readonly record: CreatorMarketplaceResourceRecord }) {
-  const t = useBilingual("MarketOwnedResourcesPage");
-  const handoff = useMarketStudioHandoff(record);
-  return (
-    <Link href={handoff.href} className={buttonClass({ variant: "ghost", size: "sm", className: "min-h-11" })}>
-      <Palette className="size-3.5" aria-hidden="true" />
-      {t("스튜디오", "Studio")}
-    </Link>
-  );
-}
-
 export function MarketOwnedResourcesPage() {
   const t = useBilingual("MarketOwnedResourcesPage");
   const isKo = normalizeLocaleCode(useI18n((state) => state.lang)) === "ko";
@@ -119,6 +110,7 @@ export function MarketOwnedResourcesPage() {
 
   const [searchParams, setSearchParams] = useSearchParams();
   const stateFilter = parseOwnedStateFilter(searchParams.get("state"));
+  const kindFilter = parseOwnedKindFilter(searchParams.get("kind"));
   const searchQuery = searchParams.get("q") ?? "";
 
   const { data: session, ready, status: sessionStatus } = useSession();
@@ -136,6 +128,8 @@ export function MarketOwnedResourcesPage() {
   const [bulkPending, setBulkPending] = useState<OwnedBulkAction | null>(null);
   const [confirmBulkUnlist, setConfirmBulkUnlist] = useState(false);
   const [releaseTarget, setReleaseTarget] = useState<CreatorMarketplaceResourceRecord | null>(null);
+  const [quickPreviewRecord, setQuickPreviewRecord] =
+    useState<CreatorMarketplaceResourceRecord | null>(null);
   const [openHistoryPkg, setOpenHistoryPkg] = useState<string | null>(null);
   const [historyByPkg, setHistoryByPkg] = useState<Readonly<Record<string, readonly CreatorMarketplaceOwnedRelease[]>>>({});
   const [historyLoadingPkg, setHistoryLoadingPkg] = useState<string | null>(null);
@@ -147,17 +141,20 @@ export function MarketOwnedResourcesPage() {
   const loadMoreControllerRef = useRef<AbortController | null>(null);
 
   const syncFilterParams = useCallback(
-    (patch: { state?: OwnedListingStateFilter; q?: string }) => {
+    (patch: { state?: OwnedListingStateFilter; kind?: OwnedKindFilter; q?: string }) => {
       const next = new URLSearchParams(searchParams);
       const nextState = patch.state ?? stateFilter;
+      const nextKind = patch.kind ?? kindFilter;
       const nextQ = patch.q ?? searchQuery;
       if (nextState === "all") next.delete("state");
       else next.set("state", nextState);
+      if (nextKind === "all") next.delete("kind");
+      else next.set("kind", nextKind);
       if (!nextQ.trim()) next.delete("q");
       else next.set("q", nextQ);
       setSearchParams(next, { replace: true });
     },
-    [searchParams, searchQuery, setSearchParams, stateFilter],
+    [kindFilter, searchParams, searchQuery, setSearchParams, stateFilter],
   );
 
   const invalidateRequests = useCallback(() => {
@@ -181,6 +178,7 @@ export function MarketOwnedResourcesPage() {
     setBulkPending(null);
     setConfirmBulkUnlist(false);
     setReleaseTarget(null);
+    setQuickPreviewRecord(null);
     setOpenHistoryPkg(null);
     setHistoryByPkg({});
     setHistoryLoadingPkg(null);
@@ -225,11 +223,12 @@ export function MarketOwnedResourcesPage() {
     const q = searchQuery.trim().toLowerCase();
     return visibleItems.filter((item) => {
       if (stateFilter !== "all" && resolveListingStateKey(item) !== stateFilter) return false;
+      if (kindFilter !== "all" && item.resource.kind !== kindFilter) return false;
       if (!q) return true;
       const r = item.resource;
       return `${r.name} ${r.packageId} ${r.kind} ${r.description ?? ""}`.toLowerCase().includes(q);
     });
-  }, [searchQuery, stateFilter, visibleItems]);
+  }, [kindFilter, searchQuery, stateFilter, visibleItems]);
 
   const visibleLoadState: LoadState = !userId ? "idle" : loadedUserId === userId ? loadState : "loading";
 
@@ -434,37 +433,81 @@ export function MarketOwnedResourcesPage() {
                   { id: "hidden", label: t("관리자 숨김", "Hidden"), value: visibleItems.filter((i) => resolveListingStateKey(i) === "hidden").length, tone: "warn" },
                 ]}
               />
-              <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-panel px-3 py-2.5">
-                <div role="group" aria-label={t("공개 상태 필터", "Listing status filter")} className="flex flex-wrap gap-1.5">
-                  {filterOptions.map((opt) => (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      data-testid={`market-owned-filter-${opt.id}`}
-                      aria-pressed={stateFilter === opt.id}
-                      onClick={() => syncFilterParams({ state: opt.id })}
-                      className={cn(
-                        "inline-flex min-h-11 items-center rounded-lg border px-3 text-xs font-semibold transition-colors break-keep",
-                        stateFilter === opt.id
-                          ? "border-accent bg-accent-soft text-accent"
-                          : "border-line bg-card text-fg-2 hover:border-line-strong hover:text-fg",
-                      )}
-                    >
-                      {opt.label}
-                    </button>
-                  ))}
+              <div className="mt-4 space-y-2.5 rounded-xl border border-line bg-panel px-3 py-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div role="group" aria-label={t("공개 상태 필터", "Listing status filter")} className="flex flex-wrap gap-1.5">
+                    {filterOptions.map((opt) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        data-testid={`market-owned-filter-${opt.id}`}
+                        aria-pressed={stateFilter === opt.id}
+                        onClick={() => syncFilterParams({ state: opt.id })}
+                        className={cn(
+                          "inline-flex min-h-11 items-center rounded-lg border px-3 text-xs font-semibold transition-colors [word-break:keep-all]",
+                          stateFilter === opt.id
+                            ? "border-accent bg-accent-soft text-accent"
+                            : "border-line bg-card text-fg-2 hover:border-line-strong hover:text-fg",
+                        )}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="relative w-full sm:w-60">
+                    <Search className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-fg-3" aria-hidden="true" />
+                    <QueryInput
+                      type="search"
+                      data-testid="market-owned-search"
+                      aria-label={t("게시 소재 검색", "Search published assets")}
+                      value={searchQuery}
+                      onChange={(event) => syncFilterParams({ q: event.target.value })}
+                      placeholder={t("소재명·패키지 ID 검색", "Search name or package ID")}
+                      className="min-h-11 w-full rounded-lg border border-line bg-card pl-8 pr-3 text-base text-fg placeholder:text-fg-3 focus:border-accent focus:outline-none sm:text-sm"
+                    />
+                  </div>
                 </div>
-                <div className="relative w-full sm:w-60">
-                  <Search className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-fg-3" aria-hidden="true" />
-                  <QueryInput
-                    type="search"
-                    data-testid="market-owned-search"
-                    aria-label={t("게시 소재 검색", "Search published assets")}
-                    value={searchQuery}
-                    onChange={(event) => syncFilterParams({ q: event.target.value })}
-                    placeholder={t("소재명·패키지 ID 검색", "Search name or package ID")}
-                    className="min-h-11 w-full rounded-lg border border-line bg-card pl-8 pr-3 text-base text-fg placeholder:text-fg-3 focus:border-accent focus:outline-none sm:text-sm"
-                  />
+                <div
+                  role="group"
+                  aria-label={t("소재 종류 필터", "Asset kind filter")}
+                  className="flex flex-wrap gap-1.5 border-t border-line/70 pt-2.5"
+                >
+                  <button
+                    type="button"
+                    data-testid="market-owned-kind-all"
+                    aria-pressed={kindFilter === "all"}
+                    onClick={() => syncFilterParams({ kind: "all" })}
+                    className={cn(
+                      "inline-flex min-h-11 items-center rounded-lg border px-3 text-xs font-semibold transition-colors [word-break:keep-all]",
+                      kindFilter === "all"
+                        ? "border-accent bg-accent-soft text-accent"
+                        : "border-line bg-card text-fg-2 hover:border-line-strong hover:text-fg",
+                    )}
+                  >
+                    {t("전체 종류", "All kinds")}
+                  </button>
+                  {MARKET_KINDS.map((meta) => {
+                    const Icon = meta.icon;
+                    const active = kindFilter === meta.kind;
+                    return (
+                      <button
+                        key={meta.kind}
+                        type="button"
+                        data-testid={`market-owned-kind-${meta.kind}`}
+                        aria-pressed={active}
+                        onClick={() => syncFilterParams({ kind: meta.kind })}
+                        className={cn(
+                          "inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition-colors [word-break:keep-all]",
+                          active
+                            ? "border-accent bg-accent-soft text-accent"
+                            : "border-line bg-card text-fg-2 hover:border-line-strong hover:text-fg",
+                        )}
+                      >
+                        <Icon className="size-3.5" aria-hidden="true" />
+                        {meta.label}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 
@@ -560,7 +603,7 @@ export function MarketOwnedResourcesPage() {
               <button
                 type="button"
                 data-testid="market-owned-filter-reset"
-                onClick={() => syncFilterParams({ state: "all", q: "" })}
+                onClick={() => syncFilterParams({ state: "all", kind: "all", q: "" })}
                 className={buttonClass({ variant: "outline", size: "sm", className: "mt-3 min-h-11" })}
               >
                 {t("필터 초기화", "Reset filters")}
@@ -568,133 +611,26 @@ export function MarketOwnedResourcesPage() {
             </div>
           ) : (
             <ul className="mt-6 divide-y divide-line overflow-hidden rounded-xl border border-line bg-card">
-              {filteredItems.map((item, index) => {
-                const record = item.resource;
-                const kind = marketKindMeta(record.kind);
-                const license = marketLicenseMeta(record.license);
-                const state = statusFor(item);
-                const moderated = item.packageModeration.state === "hidden";
-                const publiclyAvailable = !moderated && item.delistedAt === null;
-
-                return (
-                  <li key={record.id} {...introItemProps(index)} className="flex flex-col gap-3 p-4">
-                    <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                      <div className="flex min-w-0 flex-1 items-start gap-2.5">
-                        <label
-                          className={cn(
-                            "flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg",
-                            moderated || bulkBusy ? "cursor-not-allowed" : "cursor-pointer hover:bg-raised",
-                          )}
-                        >
-                          <input
-                            type="checkbox"
-                            className="size-4 shrink-0 accent-accent"
-                            checked={selectedIds.includes(record.id)}
-                            disabled={moderated || bulkBusy}
-                            onChange={() => toggleSelected(record.id)}
-                            aria-label={t(`${record.name} 선택`, `Select ${record.name}`)}
-                            title={moderated ? t("관리자 숨김 상태는 제작자가 변경할 수 없어요.", "A hidden-by-admin state cannot be changed by the creator.") : undefined}
-                          />
-                        </label>
-                        <span className="relative size-11 shrink-0 overflow-hidden rounded-xl" aria-hidden="true">
-                          <MarketResourceCover record={record} />
-                        </span>
-                        <div className="min-w-0 flex-1">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <h2 className="truncate text-sm font-bold text-fg">{record.name}</h2>
-                            <span className="numeral tnum rounded bg-accent/15 px-1.5 py-0.5 text-xs font-bold text-accent">
-                              v{record.resourceVersion}
-                            </span>
-                            <span className={cn("rounded px-1.5 py-0.5 text-xs font-bold", state.className)}>
-                              {state.label}
-                            </span>
-                          </div>
-                          <p className="mt-1 line-clamp-1 text-xs text-fg-3">
-                            {record.description || t("설명 없음", "No description")}
-                          </p>
-                          <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-fg-3">
-                            <span>{kind.label}</span>
-                            <span>{license.label}</span>
-                            <span>{t(`${record.entries.length}개 항목`, `${record.entries.length} entries`)}</span>
-                            <span>{t(`명세 ${formatMarketByteSize(record.manifestByteSize)}`, `manifest ${formatMarketByteSize(record.manifestByteSize)}`)}</span>
-                            <span>{state.detail}</span>
-                          </div>
-                        </div>
-                      </div>
-
-                      <div className="flex shrink-0 flex-wrap items-center gap-2">
-                        <button
-                          type="button"
-                          disabled={moderated || bulkBusy}
-                          onClick={() => setReleaseTarget(record)}
-                          className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11" })}
-                        >
-                          <Edit className="size-3.5" aria-hidden="true" />
-                          {t("새 버전 배포", "New release")}
-                        </button>
-                        <button
-                          type="button"
-                          aria-expanded={openHistoryPkg === record.packageId}
-                          onClick={() => void toggleHistory(record.packageId)}
-                          className={buttonClass({ variant: "ghost", size: "sm", className: "min-h-11" })}
-                        >
-                          <History className="size-3.5" aria-hidden="true" />
-                          {t("릴리스 이력", "History")}
-                        </button>
-                        <button
-                          type="button"
-                          disabled={moderated || pendingId !== null || bulkPending !== null}
-                          onClick={() => void toggleListing(item)}
-                          title={moderated ? t("관리자 숨김 상태는 제작자가 변경할 수 없어요.", "A hidden-by-admin state cannot be changed by the creator.") : undefined}
-                          className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11" })}
-                        >
-                          {pendingId === record.id ? (
-                            <LoaderCircle className="size-3.5 animate-spin motion-reduce:animate-none" aria-hidden="true" />
-                          ) : item.delistedAt ? (
-                            <Eye className="size-3.5" aria-hidden="true" />
-                          ) : (
-                            <EyeOff className="size-3.5" aria-hidden="true" />
-                          )}
-                          {item.delistedAt ? t("재공개", "Relist") : t("공개 목록에서 내리기", "Remove from public list")}
-                        </button>
-
-                        {publiclyAvailable ? (
-                          <>
-                            <Link href={`/market/resource/${encodeURIComponent(record.id)}`} className={buttonClass({ variant: "ghost", size: "sm", className: "min-h-11" })}>
-                              {t("상세", "Details")}
-                              <ArrowUpRight className="size-3.5" aria-hidden="true" />
-                            </Link>
-                            <OwnedStudioLink record={record} />
-                          </>
-                        ) : null}
-                      </div>
-                    </div>
-
-                    {openHistoryPkg === record.packageId ? (
-                      <div className="rounded-xl border border-line bg-panel/70 px-3.5 py-2.5 text-xs">
-                        {historyLoadingPkg === record.packageId ? (
-                          <LoadingState variant="rows" rowCount={2} label={t("버전 이력을 불러오는 중…", "Loading release history…")} />
-                        ) : (
-                          <ul className="space-y-1.5">
-                            {(historyByPkg[record.packageId] ?? []).map((rel) => (
-                              <li key={rel.resource.id} className="flex flex-wrap items-center justify-between gap-2 text-fg-2">
-                                <span className="font-mono font-bold text-fg">
-                                  #{rel.releaseOrdinal} · v{rel.resource.resourceVersion}
-                                </span>
-                                <span className="truncate text-fg-3">{rel.resource.name}</span>
-                                <span className="text-xs text-fg-3">
-                                  {rel.delistedAt ? t("비공개", "Unlisted") : t("기록 유지", "Recorded")} · {rel.resource.createdAt.slice(0, 10)}
-                                </span>
-                              </li>
-                            ))}
-                          </ul>
-                        )}
-                        <MarketplaceAuthoringInstallAction record={record} className="mt-3" />
-                      </div>
-                    ) : null}
-                  </li>
-                );
-              })}
+              {filteredItems.map((item, index) => (
+                <MarketOwnedReleaseRow
+                  key={item.resource.id}
+                  item={item}
+                  index={index}
+                  state={statusFor(item)}
+                  selected={selectedIds.includes(item.resource.id)}
+                  bulkBusy={bulkBusy}
+                  pendingId={pendingId}
+                  bulkPending={bulkPending}
+                  historyOpen={openHistoryPkg === item.resource.packageId}
+                  historyLoading={historyLoadingPkg === item.resource.packageId}
+                  historyItems={historyByPkg[item.resource.packageId] ?? []}
+                  onToggleSelected={toggleSelected}
+                  onOpenPreview={setQuickPreviewRecord}
+                  onOpenReleaseModal={setReleaseTarget}
+                  onToggleHistory={(packageId) => void toggleHistory(packageId)}
+                  onToggleListing={(target) => void toggleListing(target)}
+                />
+              ))}
             </ul>
           )}
 
@@ -726,6 +662,15 @@ export function MarketOwnedResourcesPage() {
                   ),
                 );
               }}
+            />
+          ) : null}
+          {quickPreviewRecord ? (
+            <MarketQuickPreviewDialog
+              record={quickPreviewRecord}
+              onClose={() => setQuickPreviewRecord(null)}
+              items={filteredItems.map((entry) => entry.resource)}
+              onPreview={setQuickPreviewRecord}
+              returnTo="/market/manage"
             />
           ) : null}
         </>

@@ -2361,6 +2361,7 @@
   "productionHub.workbench.compareNotFound": "अनुरोधित तुलना समीक्षा प्रति नहीं मिली।",
   "productionHub.workbench.emptyCompare": "तुलना करने के लिए कोई पिन की गई समीक्षा प्रति नहीं है।",
   "productionHub.workbench.paneCannotShow": "यह पिन की गई समीक्षा प्रति प्रदर्शित नहीं की जा सकती।",
+  "productionHub.integrations.nativeTossUnavailable": "We are preparing a safe production payment settlement transition. You can still view existing payment records.",
   "ranking.detailTitle": "स्कोर का विभाजन देखें",
   "ranking.metric.views": "विचार",
   "ranking.why": "क्यों",

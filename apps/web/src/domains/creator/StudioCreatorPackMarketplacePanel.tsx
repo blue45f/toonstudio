@@ -289,7 +289,7 @@ function PackCard({
                   style={{ backgroundColor: hex }}
                   onClick={() => runDirectApply({ entryId: selectedEntry.id, colorHex: hex })}
                   className={cx(
-                    "size-9 min-h-9 min-w-9 shrink-0 rounded-md border border-line-strong transition-transform hover:scale-105 disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transform-none motion-reduce:transition-none",
+                    "size-11 min-h-11 min-w-11 shrink-0 rounded-md border border-line-strong transition-transform hover:scale-105 disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transform-none motion-reduce:transition-none",
                     FOCUS,
                   )}
                 />

@@ -2361,6 +2361,7 @@
   "productionHub.workbench.compareNotFound": "વિનંતી કરેલી સરખામણી સમીક્ષા નકલ મળી શકી નહીં.",
   "productionHub.workbench.emptyCompare": "સરખામણી કરવા માટે કોઈ પિન કરેલી સમીક્ષા નકલ નથી.",
   "productionHub.workbench.paneCannotShow": "આ પિન કરેલી સમીક્ષા નકલ બતાવી શકાતી નથી.",
+  "productionHub.integrations.nativeTossUnavailable": "We are preparing a safe production payment settlement transition. You can still view existing payment records.",
   "ranking.detailTitle": "સ્કોર વિભાજન જુઓ",
   "ranking.metric.views": "દૃશ્યો",
   "ranking.why": "શા માટે",

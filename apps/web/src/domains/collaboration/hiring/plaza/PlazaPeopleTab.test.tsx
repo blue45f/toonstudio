@@ -109,8 +109,11 @@ describe("PlazaPeopleTab", () => {
   });
 
   it("분야 거르기 칩과 ✕ 로 풀기, 그 분야가 비면 분야 문장", () => {
-    usePlazaStore.setState({ peopleZone: "story-directing" });
     setup();
+    expect(screen.getByTestId("plaza-people-zone-filters")).toBeTruthy();
+    fireEvent.click(screen.getByTestId("plaza-people-filter-story-directing"));
+    expect(usePlazaStore.getState().peopleZone).toBe("story-directing");
+    expect(screen.getByTestId("plaza-people-empty-card")).toBeTruthy();
     expect(screen.getByText("글·콘티에는 지금 사람이 없어요.")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "분야 거르기 풀기" }));
     expect(usePlazaStore.getState().peopleZone).toBeNull();

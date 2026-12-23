@@ -4,19 +4,21 @@
  * 알림 반경 강조(data-alert)는 엔진이 DOM 속성으로 켜고 끈다.
  */
 
-import { Clock } from "lucide-react";
+import { Clock, Users } from "lucide-react";
 import { memo } from "react";
 import type { Ref } from "react";
 
 import { PlazaPersonGlyph } from "../PlazaPersonGlyph";
 import { PlazaAvatarFigure } from "../avatar/PlazaAvatarFigure";
 import { resolveArchetypeForRole } from "../avatar/plaza-avatar-catalog";
+import { PLAZA_ZONE_PIGMENT } from "../plaza-guild-icons";
 import type {
   PlazaAvatarArchetypeId,
   PlazaEmoteId,
   PlazaFacing,
   PlazaPerson,
   PlazaVisualMode,
+  PlazaZoneId,
   Provenance,
   SyncState,
 } from "../plaza-types";
@@ -126,11 +128,22 @@ export interface CrowdTokenProps {
   readonly x: number;
   readonly y: number;
   readonly count: number;
+  readonly visualMode?: PlazaVisualMode;
+  readonly zone?: PlazaZoneId;
   readonly ariaLabel: string;
   readonly onPick: () => void;
 }
 
-export function CrowdToken({ x, y, count, ariaLabel, onPick }: CrowdTokenProps) {
+export function CrowdToken({
+  x,
+  y,
+  count,
+  visualMode = "blueprint",
+  zone = "production-ip",
+  ariaLabel,
+  onPick,
+}: CrowdTokenProps) {
+  const isStudio = visualMode === "studio";
   return (
     <button
       type="button"
@@ -141,13 +154,26 @@ export function CrowdToken({ x, y, count, ariaLabel, onPick }: CrowdTokenProps) 
       className="absolute left-0 top-0 flex size-12 items-center justify-center"
       style={{ transform: `translate(${x - 24}px, ${y - 24}px)` }}
     >
-      <svg aria-hidden="true" focusable="false" width={44} height={40} viewBox="0 0 44 40" className="absolute">
-        <circle cx={18} cy={20} r={15} strokeWidth={1.5} style={{ fill: "var(--color-canvas)", stroke: "var(--color-line-strong)" }} />
-        <circle cx={26} cy={20} r={15} strokeWidth={1.5} style={{ fill: "var(--color-canvas)", stroke: "var(--color-line-strong)" }} />
-      </svg>
-      <span aria-hidden="true" className="relative text-[12px] font-medium tabular-nums text-fg">
-        +{count}
-      </span>
+      {isStudio ? (
+        <span
+          aria-hidden="true"
+          className="inline-flex min-h-7 items-center gap-1 rounded-full border border-line-strong bg-raised px-2 py-0.5 text-[11px] font-semibold tabular-nums text-fg shadow-[var(--elevation-1)]"
+        >
+          <span className="size-2 shrink-0 rounded-full" style={{ backgroundColor: PLAZA_ZONE_PIGMENT[zone] }} />
+          <Users size={11} strokeWidth={1.7} className="shrink-0 text-fg-2" />
+          <span>+{count}</span>
+        </span>
+      ) : (
+        <>
+          <svg aria-hidden="true" focusable="false" width={44} height={40} viewBox="0 0 44 40" className="absolute">
+            <circle cx={18} cy={20} r={15} strokeWidth={1.5} style={{ fill: "var(--color-canvas)", stroke: "var(--color-line-strong)" }} />
+            <circle cx={26} cy={20} r={15} strokeWidth={1.5} style={{ fill: "var(--color-canvas)", stroke: "var(--color-line-strong)" }} />
+          </svg>
+          <span aria-hidden="true" className="relative text-[12px] font-medium tabular-nums text-fg">
+            +{count}
+          </span>
+        </>
+      )}
     </button>
   );
 }

@@ -108,7 +108,7 @@ export function MarketWishlistResource({
                       aria-pressed={assigned}
                       onClick={() => onToggleInCollection(collection.id, resourceId)}
                       className={cn(
-                        "min-h-6 pointer-coarse:min-h-11 rounded-full border px-2 py-0.5 text-xs font-semibold transition-colors",
+                        "inline-flex min-h-11 items-center rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors [word-break:keep-all]",
                         assigned
                           ? "border-accent bg-accent-soft text-accent"
                           : "border-line bg-card text-fg-3 hover:text-fg",
@@ -138,11 +138,11 @@ export function MarketWishlistResource({
                     maxLength={240}
                     aria-label={bt(`${record.name} 제작 메모`, `Production note for ${record.name}`)}
                     placeholder={bt("예: 3화 18컷 주인공 방 창가 앵글용", "e.g. Ep.3 Cut 18 bedroom window angle")}
-                    className="h-8 pointer-coarse:h-11 flex-1 rounded-lg border border-line bg-card px-2.5 text-xs text-fg focus:border-accent focus:outline-none"
+                    className="min-h-11 flex-1 rounded-lg border border-line bg-card px-2.5 text-base text-fg focus:border-accent focus:outline-none sm:text-xs"
                   />
                   <button
                     type="submit"
-                    className={buttonClass({ variant: "solid", size: "sm", className: "min-h-8 pointer-coarse:min-h-11" })}
+                    className={buttonClass({ variant: "solid", size: "sm", className: "min-h-11" })}
                   >
                     {bt("메모 저장", "Save")}
                   </button>
@@ -163,7 +163,7 @@ export function MarketWishlistResource({
                   <button
                     type="button"
                     onClick={() => setEditingMemo(true)}
-                    className="inline-flex min-h-7 pointer-coarse:min-h-11 shrink-0 items-center gap-1 rounded-lg px-2 font-semibold text-accent hover:bg-raised"
+                    className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-lg px-2.5 font-semibold text-accent hover:bg-raised [word-break:keep-all]"
                   >
                     <MessageSquareText className="size-3" aria-hidden="true" />
                     {memo ? bt("메모 수정", "Edit note") : bt("제작 메모 추가", "Add note")}

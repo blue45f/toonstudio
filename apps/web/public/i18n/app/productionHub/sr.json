@@ -236,5 +236,6 @@
   "productionHub.voice.trackSummary": "{author} · {duration} · Позиције: {count}",
   "productionHub.workbench.compareNotFound": "Тражени упоредни примерак за преглед није могао да се пронађе.",
   "productionHub.workbench.emptyCompare": "Нема закачених примерака за преглед за упоређивање.",
-  "productionHub.workbench.paneCannotShow": "Овај закачени примерак за преглед не може да се прикаже."
+  "productionHub.workbench.paneCannotShow": "Овај закачени примерак за преглед не може да се прикаже.",
+  "productionHub.integrations.nativeTossUnavailable": "We are preparing a safe production payment settlement transition. You can still view existing payment records."
 }

@@ -11,7 +11,7 @@ import { requestAuthModalOpen } from "@/shared/lib/auth-modal-intent";
 import { PlazaPostComposer } from "./PlazaPostComposer";
 import { PlazaPostDetail } from "./PlazaPostDetail";
 import { usePlazaCopy } from "./plaza-copy";
-import { PLAZA_GUILD_ICONS, PLAZA_ZONE_ORDER, PLAZA_ZONE_PIGMENT } from "./plaza-guild-icons";
+import { PLAZA_GUILD_ICONS, PLAZA_ZONE_ORDER, PLAZA_ZONE_PIGMENT, zoneOfRole } from "./plaza-guild-icons";
 import { plazaPrimaryProps } from "./plaza-primary-action";
 import { PLAZA_ZONE_ROOM_ART } from "./plaza-room-art-catalog";
 import { usePlazaStore } from "./plaza-store";
@@ -45,6 +45,10 @@ function PostRow(props: {
 }) {
   const { post } = props;
   const { pc, roleShort } = usePlazaCopy();
+  const primaryZone = post.slots[0] ? zoneOfRole(post.slots[0].roleCode) : "production-ip";
+  const roomArt = PLAZA_ZONE_ROOM_ART[primaryZone];
+  const pigment = PLAZA_ZONE_PIGMENT[primaryZone];
+  const GuildIcon = PLAZA_GUILD_ICONS[primaryZone];
   const urgent = post.slots.some((slot) => slot.urgent);
   const guestDraft = post.provenance === "local" && !props.actor.userId;
   const retry = () => {
@@ -58,20 +62,34 @@ function PostRow(props: {
 
   return (
     <li className="flex flex-col border-b border-line" data-provenance={post.provenance} data-plaza-post-row={post.postId}>
-      <button type="button" onClick={props.onOpen} className="flex min-h-16 flex-col items-start gap-1 px-3 py-2.5 text-left hover:bg-card">
-        <span className="flex w-full items-start gap-2">
-          {urgent ? <span aria-hidden="true" className="mt-2 h-0.5 w-3 shrink-0 bg-fg" /> : null}
-          <span className="min-w-0 flex-1 text-sm font-medium text-fg" data-user-content>{post.title}</span>
-          {post.provenance === "example" ? <span className="shrink-0 rounded-md border border-dashed border-line-strong px-1.5 text-xs text-fg-3">{pc("ex.tag")}</span> : null}
+      <button
+        type="button"
+        onClick={props.onOpen}
+        className="relative flex min-h-16 w-full items-start gap-2.5 overflow-hidden px-3 py-2.5 pl-3.5 text-left transition-colors duration-150 hover:bg-card motion-reduce:transition-none"
+      >
+        <span aria-hidden="true" className="absolute inset-y-2 left-1 w-0.5 rounded-full" style={{ backgroundColor: pigment }} />
+        <span
+          aria-hidden="true"
+          data-plaza-post-room-thumb={primaryZone}
+          className="mt-0.5 h-9 w-12 shrink-0 rounded-md border border-line bg-panel bg-cover bg-center [forced-colors:hidden]"
+          style={{ backgroundImage: `url('${roomArt.src}')` }}
+        />
+        <span className="flex min-w-0 flex-1 flex-col gap-1">
+          <span className="flex w-full items-start gap-1.5">
+            {urgent ? <span aria-hidden="true" className="mt-2 h-0.5 w-3 shrink-0 bg-fg" /> : null}
+            <GuildIcon size={13} strokeWidth={1.6} aria-hidden="true" className="mt-0.5 shrink-0 text-fg-2" />
+            <span className="min-w-0 flex-1 text-sm font-medium text-fg" data-user-content>{post.title}</span>
+            {post.provenance === "example" ? <span className="shrink-0 rounded-md border border-dashed border-line-strong px-1.5 text-xs text-fg-3">{pc("ex.tag")}</span> : null}
+          </span>
+          <span className="flex flex-wrap gap-x-2 text-sm tabular-nums text-fg-2">
+            {post.studioName ? <span data-user-content>{post.studioName}</span> : null}
+            {post.slots.map((slot) => (
+              <span key={slot.slotId}>{pc("posts.slotSummary", { role: roleShort(slot.roleCode), filled: slot.filledIds.length, total: slot.requiredCount })}</span>
+            ))}
+            {urgent ? <span className="font-medium text-fg">{pc("posts.urgent")}</span> : null}
+          </span>
+          {syncText ? <span className="text-sm text-fg-2" data-plaza-sync={guestDraft ? "draft" : post.sync}>{syncText}</span> : null}
         </span>
-        <span className="flex flex-wrap gap-x-2 text-sm tabular-nums text-fg-2">
-          {post.studioName ? <span data-user-content>{post.studioName}</span> : null}
-          {post.slots.map((slot) => (
-            <span key={slot.slotId}>{pc("posts.slotSummary", { role: roleShort(slot.roleCode), filled: slot.filledIds.length, total: slot.requiredCount })}</span>
-          ))}
-          {urgent ? <span className="font-medium text-fg">{pc("posts.urgent")}</span> : null}
-        </span>
-        {syncText ? <span className="text-sm text-fg-2" data-plaza-sync={guestDraft ? "draft" : post.sync}>{syncText}</span> : null}
       </button>
       {guestDraft || post.sync === "failed" || post.mine ? (
         <div className="flex flex-wrap gap-2 px-3 pb-2.5">

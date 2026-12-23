@@ -236,5 +236,6 @@
   "productionHub.voice.trackSummary": "{author} · {duration} · ទីតាំង៖ {count}",
   "productionHub.workbench.compareNotFound": "រកមិនឃើញច្បាប់ចម្លងពិនិត្យប្រៀបធៀបដែលបានស្នើទេ។",
   "productionHub.workbench.emptyCompare": "គ្មានច្បាប់ចម្លងពិនិត្យដែលបានខ្ទាស់ដែលត្រូវប្រៀបធៀបទេ។",
-  "productionHub.workbench.paneCannotShow": "ច្បាប់ចម្លងពិនិត្យដែលបានខ្ទាស់នេះមិនអាចបង្ហាញបានទេ។"
+  "productionHub.workbench.paneCannotShow": "ច្បាប់ចម្លងពិនិត្យដែលបានខ្ទាស់នេះមិនអាចបង្ហាញបានទេ។",
+  "productionHub.integrations.nativeTossUnavailable": "We are preparing a safe production payment settlement transition. You can still view existing payment records."
 }

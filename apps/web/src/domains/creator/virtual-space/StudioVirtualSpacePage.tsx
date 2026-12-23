@@ -504,7 +504,7 @@ export function VirtualSpaceExperience({
       node: (
         <StudioVirtualSpacePanelGate active={overlays.panel === "settings"} preserveAfterOpen>
           <div className="space-y-3">
-            <VirtualSpaceAmbientLoungeStrip atmosphere={atmosphere} onChangeAtmosphere={changeAtmosphere} />
+            <VirtualSpaceAmbientLoungeStrip atmosphere={atmosphere} onChangeAtmosphere={changeAtmosphere} hideAtmosphereControls />
             <Suspense fallback={null}>
               <LazyStudioVirtualSpaceAmbientAudio key={projectId} scope={worldRuntime.worldManifest} ready={worldRuntime.worldReady && !authoringMode} focused={atmosphere === "focus" || activity === "focused"} away={activity === "away"} hour={lighting.lightHourOverride ?? lighting.lightHour} />
             </Suspense>

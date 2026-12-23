@@ -31,17 +31,18 @@ vi.mock("@/platform/creator-marketplace-client", () => ({
 }));
 
 function makeOwnedItems(): CreatorMarketplaceOwnedRelease[] {
-  const base = CREATOR_MARKETPLACE_STARTER_RECORDS[0]!;
+  const brush = CREATOR_MARKETPLACE_STARTER_RECORDS.find((item) => item.kind === "brush")!;
+  const palette = CREATOR_MARKETPLACE_STARTER_RECORDS.find((item) => item.kind === "palette")!;
   return [
     {
-      resource: { ...base, id: "res-listed", packageId: "pkg/ink-pen", name: "펜선 브러시 팩", isOwner: true },
+      resource: { ...brush, id: "res-listed", packageId: "pkg/ink-pen", name: "펜선 브러시 팩", isOwner: true },
       releaseOrdinal: 2,
       hidden: false,
       delistedAt: null,
       packageModeration: { state: "active", revision: 0, hiddenAt: null },
     },
     {
-      resource: { ...base, id: "res-unlisted", packageId: "pkg/castle-bg", name: "고성 배경 세트", isOwner: true },
+      resource: { ...palette, id: "res-unlisted", packageId: "pkg/castle-bg", name: "고성 배경 세트", isOwner: true },
       releaseOrdinal: 1,
       hidden: false,
       delistedAt: "2026-10-01T00:00:00.000Z",
@@ -124,5 +125,25 @@ describe("MarketOwnedResourcesPage 상태·검색 URL 필터 및 CSV 내보내�
     const blobArg = createObjectUrlSpy.mock.calls[0]?.[0] as Blob;
     expect(blobArg.type).toBe("text/csv;charset=utf-8;");
     expect(clickSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it("소재 종류 URL 필터(?kind=)와 행 미리보기 다이얼로그가 정상 동작한다", async () => {
+    render(
+      <MemoryRouter initialEntries={["/market/manage"]}>
+        <MarketOwnedResourcesPage />
+        <RouteProbe />
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByRole("heading", { name: "펜선 브러시 팩" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "고성 배경 세트" })).toBeTruthy();
+
+    fireEvent.click(screen.getByTestId("market-owned-kind-palette"));
+    expect(screen.getByTestId("owned-route").textContent).toBe("/market/manage?kind=palette");
+    expect(screen.getByRole("heading", { name: "고성 배경 세트" })).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "펜선 브러시 팩" })).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "미리보기 · 고성 배경 세트" }));
+    expect(await screen.findByRole("dialog")).toBeTruthy();
   });
 });

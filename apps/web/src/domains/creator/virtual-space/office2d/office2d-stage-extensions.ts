@@ -74,13 +74,14 @@ export function office2dDaylight(cycle: StudioDayNightCycleConfig, nowMs: number
   return 0.3 + day * 0.7;
 }
 
-/** 근처 동적 물리 소품(짐볼·의자·카트·휴지통 등)에 방향 충격량과 오프센터 스핀 토크를 가한다. */
+/** 근처 작업실 동적 소품(빈백·화구 이동 카트 등)을 동선 밖으로 부드럽게 밀어내고 훅의 법칙으로 제자리 복귀시킨다. */
 export function kickOffice2dNearbyProp(
   self: Office2dActor,
   physics: Office2dPhysicsWorld,
   scene: Office2dScene,
   particles: Office2dParticles,
   reducedMotion: boolean,
+  soundMuted = false,
 ): boolean {
   let closestId: string | null = null;
   let closestDist = 64;
@@ -102,10 +103,14 @@ export function kickOffice2dNearbyProp(
   const nx = dx / dist;
   const ny = dy / dist;
   const baseMass = body.invMass > 0 ? 1 / body.invMass : 10;
-  const impulseMag = Math.min(2800, Math.max(420, baseMass * 240));
-  physics.applyImpulse(closestId, nx * impulseMag, ny * impulseMag, { rx: -ny * 8, ry: nx * 8 }, baseMass * 12);
-  self.squash = -0.055;
-  if (!reducedMotion) particles.emit("spark", body.x - nx * 8, body.y - ny * 8, 6, 1.1);
+  const impulseMag = Math.min(860, Math.max(260, baseMass * 38));
+  physics.applyImpulse(closestId, nx * impulseMag, ny * impulseMag, { rx: -ny * 5, ry: nx * 5 }, baseMass * 2.2);
+  self.squash = -0.045;
+  if (!reducedMotion) {
+    particles.emit("dust", body.x - nx * 8, body.y - ny * 8, 5, 0.9);
+    particles.emit("ring", body.x, body.y, 1, 0.85);
+  }
+  playOffice2dSpatialCue("knock", { muted: soundMuted });
   return true;
 }
 
@@ -603,6 +608,9 @@ const ROOM_CHORD_HZ: Readonly<Record<string, readonly [number, number]>> = Objec
   "hq-publish-desk": [659.25, 1318.5],
 });
 
+let activeSpatialCueCount = 0;
+const MAX_CONCURRENT_SPATIAL_CUES = 6;
+
 /**
  * Gather LeakyDesks + Kumospace 공간 음향 + WA decreaseAudioPlayerVolumeWhileTalking(ev_c8d86099) +
  * SoWork AudioPool(ev_be107c29)을 결합한 절차적 WebAudio 마이크로 사운드스케이프.
@@ -612,12 +620,16 @@ export function playOffice2dSpatialCue(
   options?: { readonly roomId?: string | null; readonly muted?: boolean; readonly talking?: boolean },
 ): boolean {
   if (options?.muted || typeof window === "undefined") return false;
+  if (activeSpatialCueCount >= MAX_CONCURRENT_SPATIAL_CUES) return false;
   const AudioCtx =
     window.AudioContext ||
     (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
   if (!AudioCtx) return false;
+  let acquired = false;
   try {
     const ctx = new AudioCtx();
+    activeSpatialCueCount += 1;
+    acquired = true;
     const now = ctx.currentTime;
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
@@ -644,10 +656,12 @@ export function playOffice2dSpatialCue(
     osc.start(now);
     osc.stop(now + dur);
     globalThis.setTimeout(() => {
+      activeSpatialCueCount = Math.max(0, activeSpatialCueCount - 1);
       void ctx.close().catch(() => undefined);
     }, 360);
     return true;
   } catch {
+    if (acquired) activeSpatialCueCount = Math.max(0, activeSpatialCueCount - 1);
     return false;
   }
 }

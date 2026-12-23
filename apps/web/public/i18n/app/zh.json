@@ -2361,6 +2361,7 @@
   "productionHub.workbench.compareNotFound": "找不到所请求的比较审阅副本。",
   "productionHub.workbench.emptyCompare": "没有可比较的固定审阅副本。",
   "productionHub.workbench.paneCannotShow": "此固定审阅副本无法显示。",
+  "productionHub.integrations.nativeTossUnavailable": "We are preparing a safe production payment settlement transition. You can still view existing payment records.",
   "ranking.detailTitle": "查看分数明细",
   "ranking.metric.views": "意见",
   "ranking.why": "为什么",

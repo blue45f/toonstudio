@@ -236,5 +236,6 @@
   "productionHub.voice.trackSummary": "{author} · {duration} · Posições: {count}",
   "productionHub.workbench.compareNotFound": "Não foi possível encontrar a cópia de revisão de comparação solicitada.",
   "productionHub.workbench.emptyCompare": "Não há cópias de revisão fixadas para comparar.",
-  "productionHub.workbench.paneCannotShow": "Esta cópia de revisão fixada não pode ser apresentada."
+  "productionHub.workbench.paneCannotShow": "Esta cópia de revisão fixada não pode ser apresentada.",
+  "productionHub.integrations.nativeTossUnavailable": "We are preparing a safe production payment settlement transition. You can still view existing payment records."
 }

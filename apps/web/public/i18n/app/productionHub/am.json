@@ -236,5 +236,6 @@
   "productionHub.voice.trackSummary": "{author} · {duration} · ቦታዎች፦ {count}",
   "productionHub.workbench.compareNotFound": "የተጠየቀው የንጽጽር ግምገማ ቅጂ ሊገኝ አልቻለም።",
   "productionHub.workbench.emptyCompare": "ለማነጻጸር የተሰኩ የግምገማ ቅጂዎች የሉም።",
-  "productionHub.workbench.paneCannotShow": "ይህ የተሰካ የግምገማ ቅጂ ሊታይ አይችልም።"
+  "productionHub.workbench.paneCannotShow": "ይህ የተሰካ የግምገማ ቅጂ ሊታይ አይችልም።",
+  "productionHub.integrations.nativeTossUnavailable": "We are preparing a safe production payment settlement transition. You can still view existing payment records."
 }
