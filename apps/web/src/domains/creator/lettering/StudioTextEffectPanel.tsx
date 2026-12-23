@@ -6,7 +6,9 @@
  */
 import { RotateCcw, Type } from "lucide-react";
 
-import { TEXT_FX_PRESETS, textFxResetPatch, type TextFxPatch } from "./studio-text-effects";
+import { studioTextFxPatch, TEXT_FX_PRESETS, type TextFxPatch } from "./studio-text-effects";
+
+import type { TextEl } from "../studio-element-model";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { cn } from "@/shared/lib/utils";
@@ -54,8 +56,10 @@ function chipLabelStyle(patch: TextFxPatch): React.CSSProperties {
 }
 
 export function StudioTextEffectPanel({
+  text,
   onApply,
 }: {
+  text: Pick<TextEl, "fill" | "stroke" | "shadowColor">;
   onApply: (patch: TextFxPatch) => void;
 }): React.ReactElement {
   return (
@@ -68,7 +72,7 @@ export function StudioTextEffectPanel({
         </p>
         <button
           type="button"
-          onClick={() => onApply(textFxResetPatch())}
+          onClick={() => onApply(studioTextFxPatch({}, text))}
           className={buttonClass({ size: "sm", variant: "quiet" })}
           title="모든 텍스트 효과를 제거하고 원본 스타일로 되돌려요."
           // 고급 조판 디스클로저 안에서만 보이므로 advanced. 선언이 없으면 밀도 감사가
@@ -87,7 +91,7 @@ export function StudioTextEffectPanel({
           <button
             key={preset.id}
             type="button"
-            onClick={() => onApply({ ...textFxResetPatch(), ...preset.patch })}
+            onClick={() => onApply(studioTextFxPatch(preset.patch, text))}
             title={preset.tip}
             data-inspector-control-id={`typography.fx.preset.${preset.id}`}
             data-inspector-priority="advanced"

@@ -212,7 +212,7 @@ describe("advanced typography section — measured on the DOM", () => {
   ) {
     const view = render(
       <StudioInspectorSection sectionId="element.typography-advanced" forceOpen>
-        <StudioTextEffectPanel onApply={() => undefined} />
+        <StudioTextEffectPanel text={{ fill: "#16100c" }} onApply={() => undefined} />
         <StudioTextPathPanel
           value={path}
           onPatch={() => undefined}
