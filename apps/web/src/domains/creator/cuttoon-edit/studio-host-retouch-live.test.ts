@@ -1,0 +1,234 @@
+/** 진짜 Konva 레이어와 진짜 엔진으로, 긋고 떼고 저장하고 취소하는 흐름을 화면 픽셀로 확인한다. */
+import Konva from "konva/napi-backend";
+import { Image as KonvaImage } from "konva/lib/shapes/Image";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { createRetouchLiveEngine } from "../workspace/retouch-live-engine";
+import { createStudioRetouchLive } from "./studio-host-retouch-live";
+
+import type { ImageEl } from "../studio-element-model";
+import type { RetouchLiveWorkerRequest, RetouchLiveWorkerResponse } from "../workspace/retouch-live-protocol";
+import type { RetouchLiveWorker } from "../workspace/retouch-live-surface";
+import type { RetouchStrokeSettings } from "../workspace/retouch-stroke-tools";
+
+const W = 120, H = 80;
+const canvas = (width = W, height = H) => {
+  const made = Konva.Util.createCanvasElement();
+  made.width = width;
+  made.height = height;
+  return made;
+};
+function ground(left = "#0047ab"): HTMLCanvasElement {
+  const made = canvas(), context = made.getContext("2d")!;
+  context.fillStyle = left;
+  context.fillRect(0, 0, 60, H);
+  context.fillStyle = "#ffd300";
+  context.fillRect(60, 0, 60, H);
+  return made;
+}
+const read = (source: HTMLCanvasElement) => source.getContext("2d")!.getImageData(0, 0, source.width, source.height).data;
+const settings: RetouchStrokeSettings = { tool: "wet-mix", radius: 9, hardness: 0.5, strength: 90, wetness: 40, pickup: 45, color: "#e02040" };
+const line = (y: number) => Array.from({ length: 14 }, (_, index) => ({ x: 0.1 + index * 0.05, y }));
+
+const stages: InstanceType<typeof Konva.Stage>[] = [];
+afterEach(() => { for (const stage of stages.splice(0)) stage.destroy(); vi.useRealTimers(); });
+
+function editor(patch: Partial<ImageEl> = {}) {
+  const stage = new Konva.Stage({ width: 200, height: 140 });
+  stages.push(stage);
+  const layer = new Konva.Layer();
+  stage.add(layer);
+  const sources = new Map<string, HTMLCanvasElement>([["원본", ground()]]);
+  const node = new KonvaImage({ image: sources.get("원본"), x: 20, y: 10, width: W, height: H });
+  layer.add(node);
+  layer.draw();
+  let element: ImageEl = { id: "img", type: "image", src: "원본", x: 20, y: 10, width: W, height: H, rotation: 0, ...patch };
+  const engine = createRetouchLiveEngine();
+  const inbox: RetouchLiveWorkerRequest[] = [];
+  const workers: RetouchLiveWorker[] = [];
+  const load = vi.fn(async (src: string) => sources.get(src)!);
+  const onShown = vi.fn();
+  const live = createStudioRetouchLive({
+    nodeOf: (id) => (id === element.id ? node : null),
+    onShown,
+    loadImage: load,
+    platform: {
+      createWorker() {
+        const worker: RetouchLiveWorker = { onmessage: null, onerror: null, postMessage: (message) => { inbox.push(message); }, release: vi.fn() };
+        workers.push(worker);
+        return worker;
+      },
+      createCanvas: canvas,
+      createBitmap: async (source) => source as unknown as ImageBitmap,
+    },
+  });
+  const flush = async () => {
+    for (let turn = 0; turn < 12; turn += 1) await Promise.resolve();
+    for (let message = inbox.shift(); message; message = inbox.shift()) {
+      const frame = engine(message.type === "open" ? { ...message, pixels: read(message.pixels as unknown as HTMLCanvasElement) } : message);
+      if (frame) workers.at(-1)!.onmessage?.({ data: frame } as MessageEvent<RetouchLiveWorkerResponse>);
+    }
+    for (let turn = 0; turn < 12; turn += 1) await Promise.resolve();
+  };
+  /** 문서가 새 그림을 고르고 레이어를 다시 그린다. */
+  const show = (src: string, picture = sources.get(src)!) => {
+    sources.set(src, picture);
+    element = { ...element, src };
+    node.image(picture);
+    layer.draw();
+  };
+  const screen = () => read(layer.getCanvas()._canvas).slice();
+  return { live, flush, show, screen, node, layer, load, workers, onShown, element: () => element };
+}
+
+/** 문서를 그 그림으로 통째로 그렸을 때의 화면. */
+function whole(picture: HTMLCanvasElement) {
+  const h = editor();
+  h.show("비교", picture);
+  return h.screen();
+}
+
+describe("긋는 동안 문서에 보이는 리터치 획", () => {
+  it("긋는 동안 섞인 색이 보이고, 떼면 보이던 그대로 저장할 그림이 된다", async () => {
+    const h = editor(), session = { points: line(0.4).slice(0, 1) };
+    const before = h.screen();
+    h.live.begin(session, h.element(), settings);
+    await h.flush();
+    session.points.push(...line(0.4).slice(1));
+    h.live.update(session);
+    await h.flush();
+    expect(h.onShown).toHaveBeenCalledOnce();
+    const during = h.screen();
+    expect(during).not.toEqual(before);
+
+    const drawing = h.live.finish(session)!;
+    await h.flush();
+    const result = await drawing.on("원본");
+    if (result.status !== "drawn") throw new Error("그려지지 않았다");
+    expect(h.screen()).toEqual(whole(result.canvas));
+    drawing.beforeCommit();
+    drawing.committed("새 그림");
+    h.layer.draw(); // 문서가 새 그림을 고르기 전에 다시 그려져도 앞 그림이 번쩍이지 않는다.
+    expect(h.screen()).toEqual(whole(result.canvas));
+    h.show("새 그림", result.canvas);
+    drawing.done();
+    h.show("원본"); // 되돌리기
+    expect(h.screen()).toEqual(before);
+  });
+
+  it("저장을 기다리지 않고 이어 그은 획은 앞 획 위에 보이고, 앞 획의 저장이 화면을 되돌리지 않는다", async () => {
+    const h = editor(), a = { points: line(0.35) }, b = { points: line(0.6) };
+    h.live.begin(a, h.element(), settings);
+    const first = h.live.finish(a)!;
+    h.live.begin(b, h.element(), settings);
+    await h.flush();
+    const one = await first.on("원본");
+    if (one.status !== "drawn") throw new Error("그려지지 않았다");
+    const together = h.screen();
+    first.beforeCommit();
+    first.committed("획 하나");
+    h.show("획 하나", one.canvas);
+    first.done();
+    expect(h.screen()).toEqual(together);
+
+    const second = h.live.finish(b)!;
+    await h.flush();
+    const two = await second.on("획 하나");
+    if (two.status !== "drawn") throw new Error("그려지지 않았다");
+    expect(h.screen()).toEqual(whole(two.canvas));
+    expect(h.load).toHaveBeenCalledOnce(); // 그림을 다시 읽지 않는다.
+    expect(h.workers).toHaveLength(1);
+  });
+
+  it("긋는 사이 그림이 다른 것으로 바뀌었으면, 보이던 그림을 저장하지 말고 다시 그리라고 답한다", async () => {
+    const h = editor(), session = { points: line(0.4) };
+    h.live.begin(session, h.element(), settings);
+    const drawing = h.live.finish(session)!;
+    await h.flush();
+    expect(await drawing.on("다른 사람이 고친 그림")).toEqual({ status: "failed" });
+    expect(drawing.tool.live(W, W)).toMatchObject({ kind: "wet-mix" });
+  });
+
+  it("취소하면 화면이 획 이전으로 돌아간다: 긋는 중에도, 뗀 뒤 저장하기 전에도", async () => {
+    const h = editor(), before = h.screen();
+    const drawingNow = { points: line(0.4) };
+    h.live.begin(drawingNow, h.element(), settings);
+    await h.flush();
+    expect(h.screen()).not.toEqual(before);
+    h.live.cancel();
+    await h.flush();
+    expect(h.screen()).toEqual(before);
+    expect(h.live.finish(drawingNow)).toBeNull();
+
+    const released = { points: line(0.5) };
+    h.live.begin(released, h.element(), settings);
+    const drawing = h.live.finish(released)!;
+    await h.flush();
+    expect(h.screen()).not.toEqual(before);
+    drawing.dropped();
+    h.layer.draw();
+    expect(h.screen()).toEqual(before);
+
+    const next = { points: line(0.5) };
+    h.live.begin(next, h.element(), settings);
+    const again = h.live.finish(next)!;
+    await h.flush();
+    const result = await again.on("원본");
+    expect(result.status).toBe("drawn");
+  });
+
+  it("도구를 켜면 미리 펼쳐 두고, 되돌리기 등으로 그림이 바뀌면 새 그림을 다시 펼친다", async () => {
+    const h = editor();
+    h.live.prepare(h.element());
+    h.live.prepare(h.element());
+    await h.flush();
+    expect(h.load.mock.calls).toEqual([["원본"]]);
+    h.show("되돌린 그림", ground("#118811"));
+    h.live.prepare(h.element());
+    await h.flush();
+    expect(h.load.mock.calls).toEqual([["원본"], ["되돌린 그림"]]);
+    expect(h.workers[0]!.release).toHaveBeenCalledOnce();
+  });
+
+  it.each<readonly [string, Partial<ImageEl>]>([["필터가 걸린 그림", { brightness: 0.3 }], ["움직이는 그림", { isAnimatedGif: true }]])("%s은 보여 주지 않는다: 저장할 때 그린다", async (_name, patch) => {
+    const h = editor(patch), session = { points: line(0.4) };
+    h.live.prepare(h.element());
+    h.live.begin(session, h.element(), settings);
+    expect([h.live.update(session), h.live.finish(session)]).toEqual([false, null]);
+    expect(h.load).not.toHaveBeenCalled();
+  });
+
+  it("한동안 쓰지 않거나 도구를 끄면 그림이 차지한 메모리를 놓아준다", async () => {
+    vi.useFakeTimers();
+    const h = editor();
+    h.live.prepare(h.element());
+    await h.flush();
+    vi.advanceTimersByTime(59_000);
+    expect(h.workers[0]!.release).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(2_000);
+    expect(h.workers[0]!.release).toHaveBeenCalledOnce();
+    h.live.prepare(h.element());
+    h.live.close();
+    expect(h.workers[1]!.release).toHaveBeenCalledOnce();
+  });
+
+  it("도구를 꺼도 뗀 획은 보이던 그림으로 저장할 수 있고, 저장이 끝날 때까지 화면에 남는다", async () => {
+    const h = editor(), session = { points: line(0.4) };
+    h.live.begin(session, h.element(), settings);
+    const drawing = h.live.finish(session)!;
+    await h.flush();
+    const shown = h.screen();
+    h.live.close();
+    h.layer.draw();
+    expect(h.screen()).toEqual(shown);
+    const result = await drawing.on("원본");
+    expect(result.status).toBe("drawn");
+    drawing.beforeCommit();
+    drawing.committed("새 그림");
+    if (result.status === "drawn") h.show("새 그림", result.canvas);
+    drawing.done();
+    h.layer.draw();
+    expect(h.screen()).toEqual(shown);
+    expect("sceneFunc" in h.node.attrs).toBe(false);
+  });
+});

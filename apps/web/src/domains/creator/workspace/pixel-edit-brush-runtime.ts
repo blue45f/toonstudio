@@ -22,3 +22,5 @@ export {
   translateStudioRasterRetouchPoints,
 } from "../render/studio-raster-retouch-region";
 export { getStudioSmudgeStrokeMixOptions, smudgeStrokeImage } from "./smudge-browser";
+export { createStudioRetouchLive } from "../cuttoon-edit/studio-host-retouch-live";
+export { holdRetouchTool } from "./retouch-stroke-tools";
