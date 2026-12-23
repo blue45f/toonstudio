@@ -25,6 +25,8 @@ export interface StudioInspectorContextRouteSyncProps {
  * Keeps persisted inspector chrome from leaking a stale image-tool subtab into a new context.
  * A layout effect avoids one painted frame of the old Retouch/Mask tab after selection changes.
  * The panel pin pauses only the automatic reset; explicit tool commands still route immediately.
+ * A tool that is already running does not pull the panel back when the artist opens the layers tab,
+ * nor when the panel itself opens on that tab.
  */
 export function StudioInspectorContextRouteSync({
   activeImageTool,
@@ -34,6 +36,7 @@ export function StudioInspectorContextRouteSync({
   onChange,
 }: StudioInspectorContextRouteSyncProps) {
   const previousContextRef = useRef<StudioInspectorContextSnapshot | null>(null);
+  const previousToolRef = useRef<StudioInspectorLayout["image"] | null>(null);
   const panelState = useSyncExternalStore(
     subscribeStudioInspectorPanelState,
     getStudioInspectorPanelState,
@@ -50,8 +53,12 @@ export function StudioInspectorContextRouteSync({
       previousContextRef.current,
       nextContext,
       activeImageTool,
-      { preserveImageSection: panelState.contextPinned },
+      {
+        preserveImageSection: panelState.contextPinned,
+        imageToolOngoing: previousContextRef.current === null || previousToolRef.current === activeImageTool,
+      },
     );
+    previousToolRef.current = activeImageTool ?? null;
     previousContextRef.current = nextContext;
     if (nextLayout !== layout) onChange(nextLayout);
   }, [

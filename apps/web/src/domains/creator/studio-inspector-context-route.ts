@@ -14,6 +14,11 @@ export interface StudioInspectorContextRouteOptions {
    * Explicit tool activation still wins so a user command can never be swallowed by the pin.
    */
   readonly preserveImageSection?: boolean;
+  /**
+   * The active tool was already running before this change. The layers and document tabs then stay
+   * open: the artist went there on purpose, for example to choose the layer the next fill goes into.
+   */
+  readonly imageToolOngoing?: boolean;
 }
 
 const IMAGE_INSPECTOR_SELECTION_TYPES = new Set(["image", "draw"]);
@@ -56,6 +61,7 @@ export function resolveStudioInspectorContextRoute(
   // A tool entry can select its raster target in the same render. Its active panel is an
   // explicit command, so it takes precedence over resetting a stale workspace preference.
   if (activeImageTool) {
+    if (options.imageToolOngoing && layout.primary !== "properties") return layout;
     return layout.primary === "properties" && layout.image === activeImageTool
       ? layout
       : { ...layout, primary: "properties", image: activeImageTool };

@@ -23,6 +23,7 @@ import { studioKonvaDrawTransformRecoveryPendingForElement } from "../transform/
 import { studioLiveTransformPreviewBlockedForElement } from "../live/live-transform-preview-eligibility";
 import { clampFrameIndex, frameIndexOf, onionSkinLayers } from "../timeline/frame-animation";
 import { isEffectivelyHidden, isEffectivelyLocked } from "../layer/layers";
+import { insertStudioFillIntoLayer } from "../layer/studio-layer-fill-place";
 import { MASTER_EDIT_GHOST_OPACITY } from "../workspace/master-page";
 import { StudioOnionSkinImage } from "../studio-page-lazy-ui";
 import { isEligibleForPanelAutoFit } from "./panel-autofit";
@@ -171,18 +172,21 @@ export function StudioCanvasViewportDocumentLayer({
                     ? advancedFillPreview.virtualTarget
                     : null;
                 if (virtualFillPreviewTarget) {
-                  const virtualFillPreviewElement: El = {
+                  const lineArtIndex = Math.max(
+                    0,
+                    Math.min(virtualFillPreviewTarget.insertionIndex, canvasRenderElements.length),
+                  );
+                  // 적용했을 때 들어갈 레이어의 그 자리에 보여야, 불투명도와 겹침이 적용한 뒤와 같다.
+                  const placed = insertStudioFillIntoLayer(canvasRenderElements, {
                     ...materializeStudioAdvancedFillVectorTarget(
                       virtualFillPreviewTarget,
                       advancedFillPreview!.resultSrc,
                     ),
                     locked: true,
                     noClip: true,
-                  };
-                  const insertionIndex = Math.max(
-                    0,
-                    Math.min(virtualFillPreviewTarget.insertionIndex, canvasRenderElements.length),
-                  );
+                  }, lineArtIndex, advancedFillPreview!.layerId ?? undefined);
+                  const insertionIndex = placed.findIndex((element) => element.id === virtualFillPreviewTarget.id);
+                  const virtualFillPreviewElement = placed[insertionIndex]!;
                   canvasRenderElements.splice(insertionIndex, 0, virtualFillPreviewElement);
                 }
                 // 다중 레이어 타임라인 재생 미리보기 — 재생 중에만 계산(커밋 없이 렌더 시점 override).

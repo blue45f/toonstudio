@@ -1,6 +1,7 @@
 import { useEffect, useRef, type Dispatch, type MutableRefObject, type SetStateAction } from "react";
 
 
+import { rememberStudioPickedElement, subscribeStudioActiveDrawingGroupId } from "../layer/studio-active-layer-target-store";
 import type { StudioAdvancedFillPreview } from "../fill/advanced-fill-preview";
 import type { StudioAdvancedFillTapGesture } from "../studio-advanced-fill-tap";
 import type { ColorDropSession } from "../studio-colordrop-gesture";
@@ -50,12 +51,12 @@ function clearStudioAdvancedFillGesture(refs: StudioAdvancedFillRunRefs): void {
 /** 자동 무장 토큰을 꺼내며 비운다 — 정확히 한 번만 통과시키는 원본 계약. */
 function takeStudioAdvancedFillAutoArmTarget(
   ref: MutableRefObject<{
-    targetId: string;
+    targetId: string | null;
     status: string;
     virtualTarget?: StudioAdvancedFillVirtualTarget;
   } | null>,
 ): {
-  targetId: string;
+  targetId: string | null;
   status: string;
   virtualTarget?: StudioAdvancedFillVirtualTarget;
 } | null {
@@ -117,8 +118,10 @@ export interface StudioAdvancedFillContext extends StudioAdvancedFillRunRefs {
   readonly setAdvancedFillStatus: Dispatch<SetStateAction<string | null>>;
   /** 적용하지 않은 채우기를 원고에 넣는다. `keepFilling`이면 그 색 레이어에서 이어서 칠한다. */
   readonly settleAdvancedFill: (keepFilling: boolean) => void;
+  /** 다른 레이어를 골랐다. 칠한 색은 칠할 때의 레이어에 넣고, 채우기를 새로 고른 레이어로 옮긴다. */
+  readonly moveAdvancedFillToChosenLayer: () => void;
   readonly advancedFillAutoArmTargetRef: MutableRefObject<{
-    targetId: string;
+    targetId: string | null;
     status: string;
     virtualTarget?: StudioAdvancedFillVirtualTarget;
   } | null>;
@@ -152,6 +155,7 @@ export function useStudioAdvancedFill(ctx: StudioAdvancedFillContext): void {
     setAdvancedFillVirtualTarget,
     setAdvancedFillStatus,
     settleAdvancedFill,
+    moveAdvancedFillToChosenLayer,
     advancedFillRunIdRef,
     advancedFillAbortRef,
     advancedFillTapGestureRef,
@@ -163,15 +167,17 @@ export function useStudioAdvancedFill(ctx: StudioAdvancedFillContext): void {
     advancedFillColorRef,
     advancedFillVirtualReferenceRef,
   } = ctx;
-  /** 계산하는 동안 다음 색을 골랐다. 계산이 끝나면 앞의 색을 원고에 넣는다. */
-  const settleWhenDoneRef = useRef(false);
+  /** 계산하는 동안 다음 색이나 다른 레이어를 골랐다. 계산이 끝나면 앞의 색을 원고에 넣는다. */
+  const settleWhenDoneRef = useRef<"color" | "layer" | null>(null);
   useEffect(() => {
     void activePageId;
     void selectedId;
     // 다른 것을 고르면 아래에서 미리보기를 치운다. 채운 색은 먼저 원고에 넣는다.
     settleAdvancedFill(false);
-    settleWhenDoneRef.current = false;
+    settleWhenDoneRef.current = null;
     const pendingAutoArm = takeStudioAdvancedFillAutoArmTarget(advancedFillAutoArmTargetRef);
+    // 채우기가 스스로 고른 그림은 작가가 고른 것으로 치지 않는다.
+    rememberStudioPickedElement(pendingAutoArm && pendingAutoArm.targetId === selectedId ? null : selectedId);
     invalidateStudioAdvancedFillRun({
       advancedFillRunIdRef,
       advancedFillAbortRef,
@@ -196,7 +202,7 @@ export function useStudioAdvancedFill(ctx: StudioAdvancedFillContext): void {
     setAdvancedFillVirtualTarget(null);
     clearStudioAdvancedFillVirtualReference(advancedFillVirtualReferenceRef);
     setAdvancedFillStatus(null);
-    if (pendingAutoArm?.targetId === selectedId) {
+    if (pendingAutoArm && pendingAutoArm.targetId === selectedId) {
       if (pendingAutoArm.virtualTarget) {
         setAdvancedFillVirtualTarget(pendingAutoArm.virtualTarget);
       }
@@ -278,14 +284,22 @@ export function useStudioAdvancedFill(ctx: StudioAdvancedFillContext): void {
   useEffect(() => {
     if (!syncStudioAdvancedFillColor(advancedFillColorRef, color)) return;
     // 다음 색을 고른 것이다. 앞에서 칠한 색은 남긴다. 아직 계산하고 있으면 끝난 뒤에 넣는다.
-    if (advancedFillAbortRef.current || advancedFillBusy) settleWhenDoneRef.current = true;
-    else settleAdvancedFill(true);
+    // 레이어도 바꿨으면 채우기를 옮기면서 색도 넣으므로 그대로 둔다.
+    if (advancedFillAbortRef.current || advancedFillBusy) {
+      if (settleWhenDoneRef.current !== "layer") settleWhenDoneRef.current = "color";
+    } else settleAdvancedFill(true);
   }, [color, advancedFillAbortRef, advancedFillBusy, advancedFillColorRef, settleAdvancedFill]);
+  useEffect(() => subscribeStudioActiveDrawingGroupId(() => {
+    if (advancedFillAbortRef.current || advancedFillBusy) settleWhenDoneRef.current = "layer";
+    else moveAdvancedFillToChosenLayer();
+  }), [advancedFillAbortRef, advancedFillBusy, moveAdvancedFillToChosenLayer]);
   useEffect(() => {
     if (advancedFillBusy || !settleWhenDoneRef.current) return;
-    settleWhenDoneRef.current = false;
-    settleAdvancedFill(true);
-  }, [advancedFillBusy, settleAdvancedFill]);
+    const waiting = settleWhenDoneRef.current;
+    settleWhenDoneRef.current = null;
+    if (waiting === "layer") moveAdvancedFillToChosenLayer();
+    else settleAdvancedFill(true);
+  }, [advancedFillBusy, moveAdvancedFillToChosenLayer, settleAdvancedFill]);
   useEffect(
     () => () => {
       abortStudioAdvancedFillOnUnmount({

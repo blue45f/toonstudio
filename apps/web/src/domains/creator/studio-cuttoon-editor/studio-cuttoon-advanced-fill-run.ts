@@ -63,6 +63,8 @@ export function bindStudioAdvancedFillRun(h: StudioAdvancedFillRunHost) {
     if (!rasterTarget && !vectorTarget) return;
     // 가상 채색 레이어는 그리기 대상에 들어간다. 그 레이어가 잠겼거나 숨겨져 있으면 경계 계산부터 하지 않는다.
     if (vectorTarget && host.refuseBlockedFillTarget()) return;
+    // 계산하거나 적용을 기다리는 동안 다른 레이어를 골라도 지금 레이어에 칠한 것이다.
+    const fillLayerId: string | null = vectorTarget ? host.fillLayerId() : null;
     const targetFrame = vectorTarget?.frame ?? frame;
     const displayPoint = canvasPointToNormalized(pos.x, pos.y, targetFrame);
     if (displayPoint.x < 0 || displayPoint.x > 1 || displayPoint.y < 0 || displayPoint.y > 1) {
@@ -87,7 +89,10 @@ export function bindStudioAdvancedFillRun(h: StudioAdvancedFillRunHost) {
       advancedFillPreview?.targetId === targetId &&
       advancedFillPreview.originalSrc === originalSrc &&
       advancedFillPreview.historyIndex === historyIndex &&
-      (!vectorTarget || advancedFillPreview.virtualTarget?.sourceFingerprint === vectorTarget.sourceFingerprint)
+      (!vectorTarget || (
+        advancedFillPreview.virtualTarget?.sourceFingerprint === vectorTarget.sourceFingerprint &&
+        advancedFillPreview.layerId === fillLayerId
+      ))
         ? advancedFillPreview
         : null;
     const workingSrc = previousPreview?.resultSrc ?? originalSrc;
@@ -300,7 +305,7 @@ export function bindStudioAdvancedFillRun(h: StudioAdvancedFillRunHost) {
         message: previewMessage,
         paintedPixelCount: previewSummary.paintedPixelCount,
         regionCount: previewSummary.regionCount,
-        ...(vectorTarget ? { virtualTarget: vectorTarget } : null),
+        ...(vectorTarget ? { virtualTarget: vectorTarget, layerId: fillLayerId } : null),
       });
       setAdvancedFillStatus(previewMessage);
       if (!advancedFillSettings.continuousFill && !advancedFillKeepArmed) setAdvancedFillActive(false);
@@ -421,6 +426,8 @@ export function bindStudioLassoFillRun(h: StudioAdvancedFillRunHost) {
     if (!rasterTarget && !vectorTarget) return;
     // 가상 채색 레이어는 그리기 대상에 들어간다. 그 레이어가 잠겼거나 숨겨져 있으면 경계 계산부터 하지 않는다.
     if (vectorTarget && host.refuseBlockedFillTarget()) return;
+    // 계산하거나 적용을 기다리는 동안 다른 레이어를 골라도 지금 레이어에 칠한 것이다.
+    const fillLayerId: string | null = vectorTarget ? host.fillLayerId() : null;
     const targetFrame = vectorTarget?.frame ?? frame;
     const displayPath = path.map((pos) => canvasPointToNormalized(pos.x, pos.y, targetFrame));
     if (displayPath.some((point) => point.x < 0 || point.x > 1 || point.y < 0 || point.y > 1)) {
@@ -438,7 +445,10 @@ export function bindStudioLassoFillRun(h: StudioAdvancedFillRunHost) {
       advancedFillPreview?.targetId === targetId &&
       advancedFillPreview.originalSrc === originalSrc &&
       advancedFillPreview.historyIndex === historyIndex &&
-      (!vectorTarget || advancedFillPreview.virtualTarget?.sourceFingerprint === vectorTarget.sourceFingerprint)
+      (!vectorTarget || (
+        advancedFillPreview.virtualTarget?.sourceFingerprint === vectorTarget.sourceFingerprint &&
+        advancedFillPreview.layerId === fillLayerId
+      ))
         ? advancedFillPreview
         : null;
     const workingSrc = previousPreview?.resultSrc ?? originalSrc;
@@ -620,7 +630,7 @@ export function bindStudioLassoFillRun(h: StudioAdvancedFillRunHost) {
         message: previewMessage,
         paintedPixelCount: previewSummary.paintedPixelCount,
         regionCount: previewSummary.regionCount,
-        ...(vectorTarget ? { virtualTarget: vectorTarget } : null),
+        ...(vectorTarget ? { virtualTarget: vectorTarget, layerId: fillLayerId } : null),
       });
       setAdvancedFillStatus(previewMessage);
       if (!advancedFillSettings.continuousFill) setAdvancedFillActive(false);

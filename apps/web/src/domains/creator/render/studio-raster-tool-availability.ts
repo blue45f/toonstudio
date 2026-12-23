@@ -266,6 +266,8 @@ export interface StudioRasterToolAvailabilityContext {
   readonly selectedAnimated?: boolean;
   /** Visible, editable raster candidates. A unique one may be safely auto-selected for paint bucket. */
   readonly visibleEditableRasterCount?: number;
+  /** 고른 레이어까지 보고 채우기가 가릴 그림 수. 0이면 새 색 레이어를 만든다. 없으면 보이는 그림 수를 쓴다. */
+  readonly fillRasterChoiceCount?: number;
   /** Visible vector DrawEl count usable as the boundary for a virtual color layer. */
   readonly visibleVectorDrawCount?: number;
   /** Visible items the shared SVG renderer can reproduce exactly. */
@@ -380,7 +382,8 @@ function resolveEntryGate(
   }
 
   if (tool.preparation === "raster-or-vector-fill") {
-    if (visibleRasterCount === 1) {
+    const fillChoiceCount = context.fillRasterChoiceCount ?? visibleRasterCount;
+    if (fillChoiceCount === 1) {
       return {
         enabled: true,
         mode: "auto-select-raster",
@@ -388,13 +391,13 @@ function resolveEntryGate(
         action: action("select-only-raster-layer", "대상 레이어 보기", "read-only"),
       };
     }
-    if (visibleRasterCount > 1) {
+    if (fillChoiceCount > 1) {
       return blocked(
-        `채울 수 있는 이미지가 ${visibleRasterCount}개예요. 대상 레이어를 하나 선택하세요.`,
+        `채울 수 있는 이미지가 ${fillChoiceCount}개예요. 대상 레이어를 하나 선택하세요.`,
         action("select-raster-layer", "채울 레이어 선택", "read-only"),
       );
     }
-    if ((context.visibleVectorDrawCount ?? 0) > 0) {
+    if ((context.visibleVectorDrawCount ?? 0) > 0 || visibleRasterCount > 0) {
       return {
         enabled: true,
         mode: "virtual-vector-fill",
