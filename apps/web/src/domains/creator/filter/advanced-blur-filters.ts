@@ -285,6 +285,7 @@ function applyAdvancedBlur(
     attrs.advancedBlurExecution !== "worker"
     && sourceSamples > STUDIO_ADVANCED_BLUR_DIRECT_MAX_SOURCE_SAMPLES
   ) {
+    noteStudioFilterSkipped();
     return;
   }
   const result = kernel === "lens-blur"

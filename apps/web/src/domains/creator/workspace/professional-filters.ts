@@ -118,6 +118,7 @@ function applyProfessionalFilter(
     attrs.professionalFilterExecution !== "worker"
     && work > STUDIO_PROFESSIONAL_FILTER_DIRECT_MAX_WORK_UNITS
   ) {
+    noteStudioFilterSkipped();
     return;
   }
   const result = engine === "color-to-alpha"

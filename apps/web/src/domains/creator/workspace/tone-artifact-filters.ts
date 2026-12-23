@@ -121,7 +121,7 @@ export function screentoneRemovalKonvaFilter(
       : undefined,
   };
   const normalized = normalizeStudioScreentoneRemovalOptions(options);
-  if (shouldRefuseDirect("screentone-removal", normalized, image, attrs)) return;
+  if (shouldRefuseDirect("screentone-removal", normalized, image, attrs)) { noteStudioFilterSkipped(); return; }
   applyStudioToneArtifactResultInPlace(
     image,
     removeStudioScreentoneArtifacts(image, normalized),
@@ -160,7 +160,7 @@ export function jpegArtifactReductionKonvaFilter(
       : undefined,
   };
   const normalized = normalizeStudioJpegArtifactReductionOptions(options);
-  if (shouldRefuseDirect("jpeg-artifact-reduction", normalized, image, attrs)) return;
+  if (shouldRefuseDirect("jpeg-artifact-reduction", normalized, image, attrs)) { noteStudioFilterSkipped(); return; }
   applyStudioToneArtifactResultInPlace(
     image,
     reduceStudioJpegArtifacts(image, normalized),
@@ -181,7 +181,7 @@ export function edgeAwareDenoiseKonvaFilter(
       : undefined,
   };
   const normalized = normalizeStudioEdgeAwareDenoiseOptions(options);
-  if (shouldRefuseDirect("edge-aware-denoise", normalized, image, attrs)) return;
+  if (shouldRefuseDirect("edge-aware-denoise", normalized, image, attrs)) { noteStudioFilterSkipped(); return; }
   applyStudioToneArtifactResultInPlace(
     image,
     denoiseStudioRgba(image, normalized),
