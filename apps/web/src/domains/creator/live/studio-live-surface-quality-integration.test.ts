@@ -44,17 +44,27 @@ describe("Studio native live-surface quality integration", () => {
     const directStart = start.indexOf("const direct =");
     const directEnd = start.indexOf(";", directStart);
     const directAuthority = start.slice(directStart, directEnd);
-    expect(directAuthority).toContain('strokeSurfaceRoute.kind === "konva"');
+    expect(directAuthority).toContain('strokeSurfaceRoute.kind !== "konva"');
     expect(directAuthority).toContain('next.mode === "eraser"');
     expect(directAuthority).toContain("isDirectLiveDraftEl(next)");
-    expect(directAuthority).toContain('strokeSurfaceRoute.kind === "living-ink"');
-    expect(directAuthority).toContain("|| hokusaiPinned");
     expect(directAuthority).toContain("|| pixelDirect");
-    expect(directAuthority).toContain("|| liveInkOverlayStarted");
-    expect(directAuthority).toContain("|| wetInkOverlayStarted");
-    expect(directAuthority).toContain("|| gpuPin");
-    expect(directAuthority).toContain("|| dynamicBrushDirect");
     expect(directAuthority).not.toContain("overlayCandidate");
+    // 경로는 후보가 아니라 실제로 시작한 표면만 받는다. 시작하지 못하면 konva 본문 초안이 그린다.
+    const routeStart = start.indexOf("const strokeSurfaceRoute = resolveStudioStrokeSurfaceRoute({");
+    expect(routeStart).toBeGreaterThanOrEqual(0);
+    expect(routeStart).toBeLessThan(directStart);
+    const routeAuthority = start.slice(routeStart, start.indexOf("});", routeStart));
+    for (const admission of [
+      "admitted: livingInkAdmitted",
+      "admitted: hokusaiPinned",
+      "stampAdmitted: stampDirect",
+      "gpuAdmitted: gpuPin",
+      "liveInkAdmitted: liveInkOverlayStarted",
+      "wetInkAdmitted: wetInkOverlayStarted",
+      "retainedMediaAdmitted: retainedMediaDirect",
+      "dynamicAdmitted: dynamicBrushDirect",
+    ]) expect(routeAuthority).toContain(admission);
+    expect(routeAuthority).not.toContain("overlayCandidate");
     expect(start).not.toContain(
       "const direct = pixelDirect || overlayCandidate || gpuPin",
     );

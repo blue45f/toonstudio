@@ -59,7 +59,7 @@ describe("자동 명암 선화 참조 — 매핑과 키", () => {
   it("호스트 고급 채우기 참조 목록과 같은 필드(회전·반전·불투명도·그룹 숨김)를 만든다", () => {
     const layer = toStudioFillReferenceLayer(image("x", { x: 4, y: 6, rotation: 30, flipped: true, flippedY: true, opacity: 0.5, fillReference: true, groupId: "hidden-group" }), GROUPS);
     expect(layer).toEqual({
-      id: "x", name: "🖼️ 이미지", src: "data:image/png;base64,x", x: 4, y: 6, width: 100, height: 100,
+      id: "x", name: "이미지", src: "data:image/png;base64,x", x: 4, y: 6, width: 100, height: 100,
       rotation: 30, flipped: true, flippedY: true, opacity: 0.5, hidden: true, fillReference: true,
     });
   });
