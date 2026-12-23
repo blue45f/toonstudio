@@ -145,7 +145,8 @@ async function verify() {
     page = await manuscript(editor, origin, workId, errors);
     await openStudioLayerNavigator(page, timeout);
     const row = page.locator("[data-studio-layer-row]").filter({ hasText: cutName, visible: true });
-    await row.click({ position: { x: 12, y: 18 } });
+    // 좁은 행은 왼쪽 끝이 순서 바꾸기 손잡이라서, 사람이 고르듯 레이어 이름을 누른다.
+    await row.locator("[data-studio-layer-name-cell]").click();
     await expect(row).toHaveAttribute("data-studio-layer-selected", "true");
     const [read, b] = await Promise.all([
       page.waitForResponse(r => new URL(r.url()).pathname === prefix + anchorId && r.request().method() === "GET"),

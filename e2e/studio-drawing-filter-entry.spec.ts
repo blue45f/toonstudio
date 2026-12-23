@@ -428,7 +428,8 @@ test("선택한 펜 레이어의 색 필터는 해당 획만 바꾸고 실행 �
   const strokeId = await stroke.getAttribute("id");
   const sourceRow = page.locator(`[id="${strokeId}"]`);
   const original = await downloadCurrentArtwork(page, info.outputPath("selected-stroke-original.png"), 1);
-  await sourceRow.click({ position: { x: 12, y: 18 } });
+  // 좁은 행은 왼쪽 끝이 순서 바꾸기 손잡이라서, 사람이 고르듯 레이어 이름을 누른다.
+  await sourceRow.locator("[data-studio-layer-name-cell]").click();
   await expect(sourceRow).toHaveAttribute("aria-selected", "true");
   const editor = page.locator("[data-studio-history-undo-depth]");
   const depth = Number(await editor.getAttribute("data-studio-history-undo-depth"));

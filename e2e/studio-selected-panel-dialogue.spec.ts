@@ -39,7 +39,8 @@ test("선택한 두 번째 컷에만 대사를 추가하고 원고 순서와 저
   const baseline = (await archive(page)).payload.data.pagesList;
   await openStudioLayerNavigator(page);
   const frameRow = page.locator("#studio-layer-second:visible");
-  await frameRow.click({ position: { x: 12, y: 18 } });
+  // 좁은 행은 왼쪽 끝이 순서 바꾸기 손잡이라서, 사람이 고르듯 레이어 이름을 누른다.
+  await frameRow.locator("[data-studio-layer-name-cell]").click();
   await expect(frameRow).toHaveAttribute("aria-selected", "true");
   await page.locator('[data-studio-rail-tool-id="panel"]').click();
   await page.getByRole("button", { name: "말풍선", exact: true }).filter({ visible: true }).first().click();
@@ -96,7 +97,8 @@ test.describe("터치 원고의 사선 컷", () => {
     await expect(page.getByRole("heading", { name: "소나기", exact: true }).first()).toBeVisible();
     await openStudioLayerNavigator(page);
     const frame = page.locator("#studio-layer-lower:visible");
-    await frame.tap({ position: { x: 12, y: 18 } });
+    // 좁은 행은 왼쪽 끝이 순서 바꾸기 손잡이라서, 사람이 고르듯 레이어 이름을 누른다.
+    await frame.locator("[data-studio-layer-name-cell]").tap();
     await expect(frame).toHaveAttribute("aria-selected", "true");
     await page.getByRole("dialog", { name: "작업 패널" }).getByRole("button", { name: "설정 닫기" }).tap();
     await page.locator('[data-studio-clarity-more-trigger="true"]:visible').tap();

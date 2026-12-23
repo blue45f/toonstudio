@@ -68,8 +68,15 @@ test("journey fixture remains a no-op when the route has no marketing gate", asy
     }, true);
   });
   await page.goto("/search?q=검증");
-  await page.getByRole("tab", { name: "리스트 보기", exact: true }).click();
-  await expect(page.getByRole("tab", { name: "리스트 보기", exact: true })).toHaveAttribute("aria-selected", "true");
+  // 목록 보기는 화면 머리의 ⋯ 시트 안에 있다. 다시 열면 켜진 표시가 남아 있다.
+  const more = page.locator("main .scene-head__more");
+  const list = page.locator(".more-menu__item").filter({ hasText: /^리스트 보기$/u });
+  await more.click();
+  await list.click();
+  await expect(page).toHaveURL(/view=list/u);
+  await more.click();
+  await expect(list).toHaveAttribute("aria-pressed", "true");
+  await page.keyboard.press("Escape");
   expect(await page.evaluate(() => (window as Window & { betaCloseClicks?: number }).betaCloseClicks)).toBe(0);
   expect(await page.evaluate((key) => localStorage.getItem(key), seenKey)).toBeNull();
   await expect(page.locator(gateSelector)).toHaveCount(0);

@@ -21,7 +21,8 @@ test("원본 마켓의 장바구니·정렬·상세 화면과 키보드 동작�
   await expect(trigger).toHaveAttribute("aria-haspopup", mobile ? "dialog" : "menu");
   if (mobile) await trigger.tap();
   else await trigger.press("Enter");
-  const menu = page.getByRole(mobile ? "dialog" : "menu", menuName);
+  // 폰의 아래 시트는 제목("마켓")이 이름이고, 넓은 화면의 목록은 연 단추의 이름을 그대로 쓴다.
+  const menu = mobile ? page.getByRole("dialog", { name: "마켓", exact: true }) : page.getByRole("menu", menuName);
   await expect(menu).toBeVisible();
   const browse = menu.getByRole(mobile ? "link" : "menuitem", { name: "찾아보기", exact: true });
   await expect(browse).toHaveAttribute("href", "/market/browse");

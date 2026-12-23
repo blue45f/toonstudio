@@ -170,13 +170,14 @@ for (const mode of ["automatic scrolling", "keyboard fallback"] as const) {
     if (mode === "automatic scrolling") {
       expect(await page.evaluate(() => typeof IntersectionObserver)).toBe("function");
     }
-    const monday = page.getByRole("tab", { name: /^월/u });
+    const monday = page.getByRole("tab", { name: /^(?:오늘 )?월/u });
     await monday.click();
     const panel = page.getByRole("tabpanel");
     const cards = panel.locator('a[href^="/title/"]');
     const cardHrefs = () => cards.evaluateAll((links) => links.map((link) => link.getAttribute("href")));
-    await expect(cards).toHaveCount(18);
-    expect(await cardHrefs()).toEqual(mondayHrefs.slice(0, 18));
+    await expect(monday).toHaveAttribute("aria-selected", "true");
+    // 요일마다 첫 묶음이 똑같이 18편이라 개수만으로는 오늘 목록에서 월요일로 넘어갔는지 알 수 없다. 순서 전체가 맞을 때까지 본다.
+    await expect.poll(cardHrefs).toEqual(mondayHrefs.slice(0, 18));
     if (mode === "keyboard fallback") {
       const more = panel.getByRole("button", { name: /월요일 .*더 보기/u });
       await more.focus();
@@ -203,11 +204,10 @@ for (const mode of ["automatic scrolling", "keyboard fallback"] as const) {
     }
     await monday.focus();
     await page.keyboard.press("ArrowRight");
-    const tuesday = page.getByRole("tab", { name: /^화/u });
+    const tuesday = page.getByRole("tab", { name: /^(?:오늘 )?화/u });
     await expect(tuesday).toBeFocused();
     await expect(tuesday).toHaveAttribute("aria-selected", "true");
-    await expect(cards).toHaveCount(18);
-    expect(await cardHrefs()).toEqual(tuesdayItems.slice(0, 18).map(({ slug }) => `/title/${slug}`));
+    await expect.poll(cardHrefs).toEqual(tuesdayItems.slice(0, 18).map(({ slug }) => `/title/${slug}`));
     const downloading = page.waitForEvent("download");
     await page.locator("main .scene-head__more").click();
     await page.locator(".more-menu__item").filter({ hasText: /^내보내기 \(\.ics\)/u }).click();
