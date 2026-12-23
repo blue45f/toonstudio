@@ -423,7 +423,8 @@ export function studio2dSurfaceNavigationHref(
       search: params,
     });
   }
-  return surface === "canvas"
+  // 원고 주소에는 스토리보드·타임라인·브러시 스튜디오의 자리가 없다. 다른 주소로 옮기면 원고를 떠난다.
+  return surface === "canvas" || route.documentWorkspace !== null
     ? studioCanvasReturnHref(route, search)
     : studio2dHref({
         remixSourceWorkId: route.remixSourceWorkId,
@@ -780,6 +781,7 @@ export function studioDocumentToolNavigation(
   }
   return {
     back: target === "canvas" && returnHref !== null,
+    stay: route.documentWorkspace !== null && route.documentWorkspace !== "3d" && !opening && target !== "canvas",
     switchTool: opening && route.documentWorkspace === "3d",
     state,
     href: (target === "canvas" && route.surface === "canvas" && route.documentWorkspace !== null
