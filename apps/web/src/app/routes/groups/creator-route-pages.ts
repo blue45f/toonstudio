@@ -1,4 +1,3 @@
-import { preloadStudioI18nCore } from "@/domains/creator/localization/studio-i18n-priority-loader";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { lazyPage } from "./lazy-page";
 
@@ -6,7 +5,11 @@ import { lazyPage } from "./lazy-page";
 function startStudioI18nCorePreload(): void {
   // Full-catalog compatibility API `loadStudioI18nDictionaries()` remains available for
   // explicit tooling. Route readiness intentionally starts only active-locale core strings.
-  void preloadStudioI18nCore().catch(() => undefined);
+  void import("@/domains/creator/localization/studio-i18n-priority-loader")
+    .then(({ preloadStudioI18nCore }) => {
+      void preloadStudioI18nCore().catch(() => undefined);
+    })
+    .catch(() => undefined);
 }
 
 export const StudioMusicPage = lazyPage(() => import("@/domains/creator/music/StudioMusicPage"), "StudioMusicPage");

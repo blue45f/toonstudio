@@ -6,17 +6,10 @@
 
 import {
   DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT,
-  STUDIO_BG3D_PRIMITIVE_KINDS,
   STUDIO_BG3D_SCENE_DOCUMENT_MAX_ATTACHMENTS,
   STUDIO_BG3D_SCENE_DOCUMENT_MAX_NODES,
   StudioBg3dSceneDocumentBudgetError,
-  normalizeStudioBg3dAnimationPlayback,
-  normalizeStudioBg3dConstraintLayer,
   normalizeStudioBg3dGlbAttachment,
-  normalizeStudioBg3dMaterialOverride,
-  normalizeStudioBg3dModelTexturePaintPayload,
-  normalizeStudioBg3dPoseLayer,
-  normalizeStudioBg3dMorphLayer,
   normalizeStudioBg3dSceneDocument,
   parseStudioBg3dSceneDocument,
   serializeStudioBg3dSceneDocument,
@@ -26,27 +19,29 @@ import {
 } from "./studio-bg3d-scene-document";
 
 import {
-  STUDIO_BG3D_RUNTIME_ADAPTER_MAX_DIAGNOSTICS,
   STUDIO_BG3D_RUNTIME_ADAPTER_MAX_SCAN_ITEMS,
   StudioBg3dRuntimeAdapterError,
   failAdapter,
   type StudioBg3dDocumentToRuntimeInput,
   type StudioBg3dDocumentToRuntimeResult,
-  type StudioBg3dRuntimeAdapterDiagnostic,
-  type StudioBg3dRuntimeAdapterDiagnosticCode,
-  type StudioBg3dRuntimeAdapterDirection,
   type StudioBg3dRuntimeToDocumentAttempt,
   type StudioBg3dRuntimeToDocumentInput,
   type StudioBg3dRuntimeToDocumentResult,
 } from "./studio-bg3d-scene-runtime-contract";
+import {
+  StudioBg3dRuntimeDiagnosticCollector as DiagnosticCollector,
+  bg3dJsonStructuresEqual as jsonStructuresEqual,
+  isFiniteBg3dVec3 as isFiniteVec3,
+  isSafeBg3dNodeId as isSafeNodeId,
+  isSafeBg3dStorageModelId as isSafeStorageModelId,
+  modelNodeFromBg3dRuntime as modelNodeFromRuntime,
+  primitiveNodeFromBg3dRuntime as primitiveNodeFromRuntime,
+} from "./studio-bg3d-scene-runtime-nodes";
 
-import { readStudioBg3dRuntimeNodeExtras, studioBg3dNodeRuntimeExtras } from "./studio-bg3d-runtime-organization";
+import { studioBg3dNodeRuntimeExtras } from "./studio-bg3d-runtime-organization";
 import { studioBg3dMaterialDocumentForNodes } from "../contracts/studio-bg3d-material-dependencies";
 import type { BgCustomModelInstance } from "../workspace/background-3d-model";
-import type {
-  BgPrimitive,
-  BgPrimitiveKind,
-} from "../studio-background-3d-primitives";
+import type { BgPrimitive } from "../studio-background-3d-primitives";
 
 export {
   STUDIO_BG3D_RUNTIME_ADAPTER_MAX_DIAGNOSTICS,
@@ -72,162 +67,6 @@ interface PendingNode {
 interface StrictRoundTrip {
   readonly document: StudioBg3dSceneDocument;
   readonly serialized: string;
-}
-
-type RuntimePayloadNormalization<Value> =
-  | { readonly status: "valid"; readonly value: Value }
-  | { readonly status: "invalid" | "lossy" };
-
-type RuntimeModelNodeResult =
-  | { readonly node: StudioBg3dSceneNode; readonly diagnosticCode?: never }
-  | {
-    readonly node: null;
-    readonly diagnosticCode:
-      | "invalid-custom-model"
-      | "lossy-custom-model-normalization";
-  };
-
-const NODE_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._~-]{0,79}$/u;
-const COLOR_PATTERN = /^#[a-f0-9]{6}$/iu;
-const FORBIDDEN_ID_SET = new Set(["constructor", "prototype", "__proto__"]);
-const PRIMITIVE_KIND_SET = new Set<string>(STUDIO_BG3D_PRIMITIVE_KINDS);
-const UTF8_ENCODER = new TextEncoder();
-
-class DiagnosticCollector {
-  readonly #direction: StudioBg3dRuntimeAdapterDirection;
-  readonly #items: StudioBg3dRuntimeAdapterDiagnostic[] = [];
-  #total = 0;
-
-  constructor(direction: StudioBg3dRuntimeAdapterDirection) {
-    this.#direction = direction;
-  }
-
-  add(
-    code: StudioBg3dRuntimeAdapterDiagnosticCode,
-    source: StudioBg3dRuntimeAdapterDiagnostic["source"],
-    options: { readonly sourceIndex?: number; readonly nodeId?: string; readonly count?: number } = {}
-  ): void {
-    const count = Math.max(1, Math.floor(options.count ?? 1));
-    this.#total += 1;
-    if (this.#items.length >= STUDIO_BG3D_RUNTIME_ADAPTER_MAX_DIAGNOSTICS) return;
-    this.#items.push(Object.freeze({
-      direction: this.#direction,
-      code,
-      source,
-      ...(options.sourceIndex === undefined ? {} : { sourceIndex: options.sourceIndex }),
-      ...(options.nodeId === undefined ? {} : { nodeId: options.nodeId }),
-      count,
-    }));
-  }
-
-  finish(): {
-    readonly diagnostics: readonly StudioBg3dRuntimeAdapterDiagnostic[];
-    readonly omittedDiagnosticCount: number;
-  } {
-    return {
-      diagnostics: Object.freeze([...this.#items]),
-      omittedDiagnosticCount: Math.max(0, this.#total - this.#items.length),
-    };
-  }
-}
-
-function isSafeNodeId(value: unknown): value is string {
-  return (
-    typeof value === "string" &&
-    NODE_ID_PATTERN.test(value) &&
-    !FORBIDDEN_ID_SET.has(value.toLowerCase())
-  );
-}
-
-function isFiniteVec3(value: unknown): value is readonly [number, number, number] {
-  return (
-    Array.isArray(value) &&
-    value.length === 3 &&
-    value.every((component) => typeof component === "number" && Number.isFinite(component))
-  );
-}
-
-function isSafeStorageModelId(value: unknown): value is string {
-  if (typeof value !== "string" || !value || UTF8_ENCODER.encode(value).byteLength > 512) {
-    return false;
-  }
-  for (const character of value) {
-    const point = character.codePointAt(0) ?? 0;
-    if (point <= 0x1f || point === 0x7f) return false;
-  }
-  return true;
-}
-
-function isJsonRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-/**
- * Capture the exact JSON value seen by the persistence normalizers before inspecting it. Besides
- * making getters/toJSON run at most once, this preserves JSON boundary semantics for NaN and
- * Infinity (`null`) and lets us distinguish a valid canonical payload from a lenient repair.
- */
-function snapshotJsonValue(value: unknown):
-  | { readonly ok: true; readonly value: unknown }
-  | { readonly ok: false } {
-  try {
-    const serialized = JSON.stringify(value);
-    if (serialized === undefined) return { ok: false };
-    return { ok: true, value: JSON.parse(serialized) as unknown };
-  } catch {
-    return { ok: false };
-  }
-}
-
-function jsonStructuresEqual(left: unknown, right: unknown): boolean {
-  if (left === right) return true;
-  if (Array.isArray(left) || Array.isArray(right)) {
-    if (!Array.isArray(left) || !Array.isArray(right) || left.length !== right.length) {
-      return false;
-    }
-    return left.every((item, index) => jsonStructuresEqual(item, right[index]));
-  }
-  if (!isJsonRecord(left) || !isJsonRecord(right)) return false;
-  const leftKeys = Object.keys(left).sort();
-  const rightKeys = Object.keys(right).sort();
-  if (leftKeys.length !== rightKeys.length) return false;
-  return leftKeys.every((key, index) => (
-    key === rightKeys[index] && jsonStructuresEqual(left[key], right[key])
-  ));
-}
-
-function normalizeRuntimePayloadLosslessly<Value>(
-  raw: unknown,
-  normalize: (value: unknown) => Value | null,
-  upgrade?: (value: unknown) => unknown,
-): RuntimePayloadNormalization<Value> {
-  const snapshot = snapshotJsonValue(raw);
-  if (!snapshot.ok) return { status: "invalid" };
-  const input = upgrade ? upgrade(snapshot.value) : snapshot.value;
-  let normalized: Value | null;
-  try {
-    normalized = normalize(input);
-  } catch (cause) {
-    // SceneDocument deliberately throws typed budget failures so direct persistence callers can
-    // reject an oversized document. At this per-model adapter boundary the established contract is
-    // to drop the complete lossy model with a bounded diagnostic, never leak an event-loop error.
-    if (cause instanceof StudioBg3dSceneDocumentBudgetError) return { status: "lossy" };
-    throw cause;
-  }
-  if (!normalized) return { status: "invalid" };
-  if (!jsonStructuresEqual(input, normalized)) return { status: "lossy" };
-  return { status: "valid", value: normalized };
-}
-
-function upgradeAimOnlyV2ConstraintLayer(value: unknown): unknown {
-  if (
-    isJsonRecord(value) &&
-    Array.isArray(value.aims) &&
-    !Object.prototype.hasOwnProperty.call(value, "twoBoneIks")
-  ) {
-    return { ...value, twoBoneIks: [] };
-  }
-  return value;
 }
 
 function strictRoundTrip(raw: unknown): StrictRoundTrip | null {
@@ -268,137 +107,6 @@ function readMapValue<Key, Value>(map: ReadonlyMap<Key, Value>, key: Key): Value
   } catch {
     return undefined;
   }
-}
-
-function primitiveNodeFromRuntime(value: BgPrimitive): StudioBg3dSceneNode | null {
-  if (
-    !isSafeNodeId(value?.id) ||
-    typeof value?.kind !== "string" ||
-    !PRIMITIVE_KIND_SET.has(value.kind) ||
-    !isFiniteVec3(value.position) ||
-    !isFiniteVec3(value.rotation) ||
-    !isFiniteVec3(value.scale) ||
-    typeof value.color !== "string" ||
-    !COLOR_PATTERN.test(value.color)
-  ) {
-    return null;
-  }
-  const materialOverride = value.materialOverride === undefined
-    ? undefined
-    : normalizeStudioBg3dMaterialOverride(value.materialOverride);
-  return {
-    id: value.id,
-    name: value.name || value.kind,
-    kind: "primitive",
-    primitiveKind: value.kind as BgPrimitiveKind,
-    color: value.color,
-    ...(materialOverride ? { materialOverride } : {}),
-    transform: {
-      position: [...value.position],
-      rotation: [...value.rotation],
-      scale: [...value.scale],
-    },
-    visible: value.visible !== false,
-    locked: value.locked === true,
-    castsShadow: true,
-    receivesShadow: true,
-    parentId: value.parentId ?? null,
-    ...readStudioBg3dRuntimeNodeExtras(value),
-  };
-}
-
-function modelNodeFromRuntime(
-  value: BgCustomModelInstance,
-  attachmentId: string
-): RuntimeModelNodeResult {
-  if (
-    !isSafeNodeId(value?.id) ||
-    !isFiniteVec3(value.position) ||
-    !isFiniteVec3(value.rotation) ||
-    !isFiniteVec3(value.scale)
-  ) {
-    return { node: null, diagnosticCode: "invalid-custom-model" };
-  }
-
-  const rawMaterialOverride = value.materialOverride;
-  const rawModelTexturePaint = value.modelTexturePaint;
-  const rawAnimation = value.animation;
-  const rawPose = value.pose;
-  const rawMorph = value.morph;
-  const rawConstraints = value.constraints;
-  const payloads = [
-    rawMaterialOverride === undefined
-      ? undefined
-      : normalizeRuntimePayloadLosslessly(
-        rawMaterialOverride,
-        normalizeStudioBg3dMaterialOverride,
-      ),
-    rawModelTexturePaint === undefined
-      ? undefined
-      : normalizeRuntimePayloadLosslessly(
-        rawModelTexturePaint,
-        normalizeStudioBg3dModelTexturePaintPayload,
-      ),
-    rawAnimation === undefined
-      ? undefined
-      : normalizeRuntimePayloadLosslessly(
-        rawAnimation,
-        normalizeStudioBg3dAnimationPlayback,
-      ),
-    rawPose === undefined
-      ? undefined
-      : normalizeRuntimePayloadLosslessly(rawPose, normalizeStudioBg3dPoseLayer),
-    rawMorph === undefined
-      ? undefined
-      : normalizeRuntimePayloadLosslessly(rawMorph, normalizeStudioBg3dMorphLayer),
-    rawConstraints === undefined
-      ? undefined
-      : normalizeRuntimePayloadLosslessly(
-        rawConstraints,
-        normalizeStudioBg3dConstraintLayer,
-        upgradeAimOnlyV2ConstraintLayer,
-      ),
-  ] as const;
-  const invalidPayload = payloads.find((payload) => payload?.status === "invalid");
-  if (invalidPayload) {
-    return { node: null, diagnosticCode: "invalid-custom-model" };
-  }
-  const lossyPayload = payloads.find((payload) => payload?.status === "lossy");
-  if (lossyPayload) {
-    return { node: null, diagnosticCode: "lossy-custom-model-normalization" };
-  }
-
-  const materialOverride = payloads[0]?.status === "valid" ? payloads[0].value : undefined;
-  const modelTexturePaint = payloads[1]?.status === "valid" ? payloads[1].value : undefined;
-  const animation = payloads[2]?.status === "valid" ? payloads[2].value : undefined;
-  const pose = payloads[3]?.status === "valid" ? payloads[3].value : undefined;
-  const morph = payloads[4]?.status === "valid" ? payloads[4].value : undefined;
-  const constraints = payloads[5]?.status === "valid" ? payloads[5].value : undefined;
-  return {
-    node: {
-      id: value.id,
-      name: value.name || "GLB 모델",
-      kind: "model",
-      attachmentId,
-      transform: {
-        position: [...value.position],
-        rotation: [...value.rotation],
-        scale: [...value.scale],
-      },
-      visible: value.visible !== false,
-      locked: value.locked === true,
-      castsShadow: true,
-      receivesShadow: true,
-      parentId: value.parentId ?? null,
-      ...readStudioBg3dRuntimeNodeExtras(value),
-      ...(materialOverride ? { materialOverride } : {}),
-      ...(modelTexturePaint ? { modelTexturePaint } : {}),
-      ...(animation ? { animation } : {}),
-      ...(pose ? { pose } : {}),
-      ...(morph ? { morph } : {}),
-      ...(constraints ? { constraints } : {}),
-    },
-  };
 }
 
 function nodesMatchPrefix(

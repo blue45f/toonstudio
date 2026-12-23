@@ -14,38 +14,19 @@ import {
   HEAD_BONE_SMOOTHER,
   VrmBoneSmoother,
 } from "./studio-vrm-bone-smoother";
-import { turnStudioVrmRotationAround } from "./studio-vrm-pose-bake";
 import {
   applyExpressionWeightsToVrm,
   applyVrmCustomColors,
   applyVrmMaterialFx,
   repairVrmTexturedNearBlackLitFactors,
   applyPoserVisualState,
-  type PoseBoneMap,
-  type FingerRotationMap,
-  type BodyScale,
-  type VrmMaterialFx,
 } from "./studio-vrm-poser-utils";
-import type {
-  StudioVrmPoseTranslations,
-} from "./studio-vrm-scene-document";
-import type { StudioVrmSurfacePaintToolSnapshot } from "./studio-vrm-surface-paint-tool";
 import { beginStudioVrmTexturePaintContact, interruptedStudioVrmTexturePaint } from "./studio-vrm-texture-paint-contacts";
-import type { StudioVrmTexturePaintRuntime } from "./studio-vrm-texture-paint-runtime";
-import type {
-  VrmTrackingData,
-} from "./studio-vrm-webcam-tracking";
 import {
   isStudioVrmTexturePaintBrushProductBlocked,
-  LOOK_EXPRESSION_NAMES,
-  WEBCAM_FADE_HALF_LIFE,
 } from "./StudioVrmPoserTypes";
-import type {
-  StudioVrmTexturePaintPanelSettings,
-} from "./StudioVrmTexturePaintPanel";
 import {
   VRM_FRAME_BASE_PRIORITY,
-  applyLookAtToVrm,
   applyRotationToVrm,
   readVrmWebcamRest,
   studioVrmTexturePaintHit,
@@ -55,14 +36,14 @@ import {
   type StudioVrmTexturePaintPointerCaptureTarget,
   type StudioVrmTexturePaintPendingOneShotTap,
 } from "./StudioVrmViewportUtils";
+import {
+  createStudioVrmActorFrameCache,
+  stepStudioVrmActorFrame,
+  type StudioVrmActorProps,
+} from "./studio-vrm-actor-frame-step";
 
 import { useStudioVrmSurfacePaintTool } from "./useStudioVrmSurfacePaintTool";
 import { vrmBonesFaceBack } from "./vrm-forward-axis-normalizer";
-
-import type {
-  VRM,
-  VRMHumanBoneName,
-} from "@pixiv/three-vrm";
 
 export function VrmActor({
   bodyRotation,
@@ -88,34 +69,7 @@ export function VrmActor({
   onTexturePaintColorSampled,
   onTexturePaintEyedropperComplete,
   onTexturePaintSurfaceStateChange,
-}: {
-  bodyRotation: number;
-  customBones: PoseBoneMap;
-  customYOffset: number;
-  poseTranslations: StudioVrmPoseTranslations;
-  expressionWeights: Record<string, number>;
-  vrm: VRM;
-  customColors: Record<string, string>;
-  materialFx: VrmMaterialFx;
-  webcamActive: boolean;
-  trackingDataRef: React.RefObject<VrmTrackingData | null>;
-  idleAnimation: boolean;
-  /** Freeze the displayed pose without resetting webcam smoothing or authored pose state. */
-  capturePaused?: boolean;
-  fingerEdits: FingerRotationMap;
-  bodyScale: BodyScale;
-  rigRevision: number;
-  texturePaintEnabled: boolean;
-  texturePaintMutationBlockedRef: React.RefObject<boolean>;
-  texturePaintRuntime: StudioVrmTexturePaintRuntime | null;
-  texturePaintSettings: StudioVrmTexturePaintPanelSettings;
-  texturePaintEyedropperActive: boolean;
-  onTexturePaintColorSampled: (color: string) => void;
-  onTexturePaintEyedropperComplete: () => void;
-  onTexturePaintSurfaceStateChange: (
-    snapshot: StudioVrmSurfacePaintToolSnapshot | null,
-  ) => void;
-}) {
+}: StudioVrmActorProps) {
   const gl = useThree((state) => state.gl);
   const camera = useThree((state) => state.camera);
   const invalidate = useThree((state) => state.invalidate);
@@ -515,6 +469,7 @@ export function VrmActor({
   const boneSmootherRef = useRef<VrmBoneSmoother>(new VrmBoneSmoother());
   // head/neck 전용 스무더 — 시선이 머무는 비주얼 채널이라 지터 억제를 우선한 프리셋.
   const headSmootherRef = useRef<VrmBoneSmoother>(new VrmBoneSmoother(HEAD_BONE_SMOOTHER));
+  const frameCacheRef = useRef(createStudioVrmActorFrameCache());
   useEffect(() => {
     const smoother = boneSmootherRef.current;
     const headSmoother = headSmootherRef.current;
@@ -526,100 +481,22 @@ export function VrmActor({
 
   useFrame((state, delta) => {
     if (capturePaused) return;
-    const dVal = delta as number;
-    const humanoid = vrm.humanoid;
-    const expressionManager = vrm.expressionManager;
-
-    if (webcamActive && trackingDataRef.current) {
-      const data = trackingDataRef.current;
-      if (humanoid) {
-        const smoother = boneSmootherRef.current;
-        Object.entries(data.bones).forEach(([boneName, seen]) => {
-          const bone = humanoid.getNormalizedBoneNode(boneName as VRMHumanBoneName);
-          if (!bone) return;
-          const rot = facesBack ? turnStudioVrmRotationAround(seen) : seen;
-          // 몸 관절은 quaternion 슬러프로 스무딩(떨림 제거).
-          // head/neck 은 One-Euro 채널 필터 위에 본 레벨 스무딩을 한 겹 더 —
-          // 시선이 머무는 채널이라 잔여 지터까지 흡수한다.
-          if (webcamRestRef.current.has(boneName)) {
-            bone.quaternion.copy(smoother.smooth(boneName, rot, dVal));
-          } else if (boneName === "head" || boneName === "neck") {
-            bone.quaternion.copy(headSmootherRef.current.smooth(boneName, rot, dVal));
-          } else {
-            bone.rotation.set(rot[0], rot[1], rot[2]);
-          }
-        });
-        // 추적이 끊긴 몸 관절은 얼어붙지 않고 사용자 포즈로 부드럽게 복귀.
-        for (const [boneName, rest] of webcamRestRef.current) {
-          if (data.bones[boneName]) continue;
-          const faded = smoother.fadeToward(boneName, rest, dVal, WEBCAM_FADE_HALF_LIFE);
-          if (faded) humanoid.getNormalizedBoneNode(boneName as VRMHumanBoneName)?.quaternion.copy(faded);
-        }
-
-        // 손가락 추적 결과 적용 — 팔다리와 같은 One-Euro quaternion 스무딩으로 떨림 제거.
-        if (data.fingers) {
-          data.displayedFingers = previewHands(data.fingers, smoother, dVal);
-        }
-      }
-
-      if (expressionManager) {
-        expressionManager.resetValues();
-        // vrm.lookAt 이 있으면 시선은 lookAt 으로 직접 구동 — look* 표정과 이중 적용 방지.
-        const useLookAt = !!vrm.lookAt && !!data.lookAt;
-        Object.entries(data.expressions).forEach(([name, weight]) => {
-          if (useLookAt && LOOK_EXPRESSION_NAMES.has(name)) return;
-          if (expressionManager.getExpression(name)) {
-            expressionManager.setValue(name, weight);
-          }
-        });
-        expressionManager.update();
-      }
-      if (vrm.lookAt && data.lookAt) {
-        applyLookAtToVrm(vrm, data.lookAt);
-      }
-    } else if (idleAnimation) {
-      if (humanoid) {
-        const time = state.clock.elapsedTime;
-        // Breathing animation: chest and spine sine modulation
-        const breath = Math.sin(time * 1.8) * 0.015;
-        const breathSpine = Math.sin(time * 1.8 - 0.2) * 0.008;
-
-        const chestBone = humanoid.getNormalizedBoneNode("chest");
-        if (chestBone) {
-          const baseRot = customBones.chest?.rotation || [0, 0, 0];
-          chestBone.rotation.set(baseRot[0] + breath, baseRot[1], baseRot[2]);
-        }
-        const spineBone = humanoid.getNormalizedBoneNode("spine");
-        if (spineBone) {
-          const baseRot = customBones.spine?.rotation || [0, 0, 0];
-          spineBone.rotation.set(baseRot[0] + breathSpine, baseRot[1], baseRot[2]);
-        }
-
-        // Auto-blink: 200ms blink duration every 4.5 seconds
-        const cycle = time % 4.5;
-        let blinkWeight = 0;
-        if (cycle > 4.3) {
-          const progress = (cycle - 4.3) / 0.2;
-          blinkWeight = Math.sin(progress * Math.PI);
-        }
-
-        if (expressionManager) {
-          expressionManager.resetValues();
-          Object.entries(expressionWeights).forEach(([name, weight]) => {
-            if (expressionManager.getExpression(name)) {
-              expressionManager.setValue(name, weight);
-            }
-          });
-
-          if (blinkWeight > 0) {
-            expressionManager.setValue("blinkLeft", Math.max(blinkWeight, expressionWeights.blinkLeft || 0));
-            expressionManager.setValue("blinkRight", Math.max(blinkWeight, expressionWeights.blinkRight || 0));
-          }
-          expressionManager.update();
-        }
-      }
-    }
-
+    stepStudioVrmActorFrame({
+      cache: frameCacheRef.current,
+      vrm,
+      elapsedTime: state.clock.elapsedTime,
+      deltaSeconds: delta as number,
+      webcamActive,
+      trackingData: trackingDataRef.current,
+      idleAnimation,
+      customBones,
+      expressionWeights,
+      facesBack,
+      webcamRest: webcamRestRef.current,
+      boneSmoother: boneSmootherRef.current,
+      headSmoother: headSmootherRef.current,
+      previewHands,
+    });
   }, VRM_FRAME_BASE_PRIORITY);
 
   const releaseFailedTexturePaintSurfacePointer = (pointerId: number) => {

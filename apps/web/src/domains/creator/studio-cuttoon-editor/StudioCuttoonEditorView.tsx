@@ -25,7 +25,6 @@ import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { StudioOfflineOwnerPreviewVisibility, type StudioOfflinePreviewDisplay } from "../offline/studio-offline-owner-preview-visibility";
 import { StudioCuttoonEditorChrome } from "./StudioCuttoonEditorChrome";
-import { StudioBrushDeleteUndoNotice } from "./StudioBrushDeleteUndoNotice";
 import { StudioHybridDccRouteColdEntryCover } from "./StudioHybridDccRouteColdEntryCover";
 import { StudioCuttoonEditorHosts } from "./StudioCuttoonEditorHosts";
 import { StudioCuttoonEditorWorkspace } from "./StudioCuttoonEditorWorkspace";
@@ -34,7 +33,6 @@ import { StudioLiveCanvasBridgeContext } from "./studio-live-canvas-bridge-conte
 import { StudioDrawingClarityProvider } from "./StudioDrawingClarity";
 import { useStudioDrawingClarity } from "./StudioDrawingClarityContext";
 import { flushRegisteredStudioPendingStrokeCommits } from "./studio-pending-stroke-commit-flusher";
-import { StudioScopedWriteTargetPicker } from "./StudioScopedWriteTargetPicker";
 import { StudioScopedWriteAuthorityContext } from "../team-collab/studio-scoped-write-context";
 import { useStudioClarityTabletShell } from "./use-studio-clarity-tablet-shell";
 import { hasVisibleLegacyMixboxStrokes } from "../brush/stroke-sandbox/brush-studio-legacy-pigment";
@@ -69,6 +67,18 @@ const StudioErgonomicsRuntimeHost = lazy(() =>
   import("../ergonomics/StudioErgonomicsRuntimeHost").then((module) => ({
     default: module.StudioErgonomicsRuntimeHost,
   })),
+);
+const StudioScopedWriteTargetPicker = lazyRetry(
+  () => import("./StudioScopedWriteTargetPicker").then((module) => ({
+    default: module.StudioScopedWriteTargetPicker,
+  })),
+  "StudioScopedWriteTargetPicker",
+);
+const StudioBrushDeleteUndoNotice = lazyRetry(
+  () => import("./StudioBrushDeleteUndoNotice").then((module) => ({
+    default: module.StudioBrushDeleteUndoNotice,
+  })),
+  "StudioBrushDeleteUndoNotice",
 );
 
 export type { StudioCuttoonEditorViewSession };
@@ -340,7 +350,11 @@ function StudioCuttoonEditorViewContent(s: StudioCuttoonEditorViewSession) {
           <LazyStudioCuttoonEditorDialogs {...s} />
         </Suspense>
       )}
-      <StudioBrushDeleteUndoNotice {...s} />
+      {s.pendingBrushDelete ? (
+        <Suspense fallback={null}>
+          <StudioBrushDeleteUndoNotice {...s} />
+        </Suspense>
+      ) : null}
       <Container
         size="wide"
         className={cn(
@@ -397,7 +411,11 @@ function StudioCuttoonEditorViewContent(s: StudioCuttoonEditorViewSession) {
           onExportBackup={() => s.studioMenubarContentHandlers.handleExportProject()}
         />
         </Suspense>
-        {s.scopedWriteRuntime ? <StudioScopedWriteTargetPicker runtime={s.scopedWriteRuntime} currentPageId={s.currentPageId} onPage={s.setCurrentPageId} onLayer={s.onScopedWriteLayer} onDraw={() => { s.activatePrimaryCanvasTool("draw", "pen"); }} /> : null}
+        {s.scopedWriteRuntime ? (
+          <Suspense fallback={null}>
+            <StudioScopedWriteTargetPicker runtime={s.scopedWriteRuntime} currentPageId={s.currentPageId} onPage={s.setCurrentPageId} onLayer={s.onScopedWriteLayer} onDraw={() => { s.activatePrimaryCanvasTool("draw", "pen"); }} />
+          </Suspense>
+        ) : null}
         <StudioOfflineOwnerPreviewVisibility.Provider value={setPreviewDisplay}>
           <StudioCuttoonEditorWorkspace {...s} />
         </StudioOfflineOwnerPreviewVisibility.Provider>
