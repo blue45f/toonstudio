@@ -5,7 +5,7 @@ import {
   subscribeStudioCommandExecutionBindings,
   type StudioCommandExecutionBinding,
 } from "../hardware/command-execution-registry";
-import { studioCommandKeys, type StudioCommandKeyAction } from "../shortcuts/studio-command-key-channel";
+import { studioCommandKeys, subscribeStudioCommandKeys, type StudioCommandKeyAction } from "../shortcuts/studio-command-key-channel";
 import { STUDIO_SHORTCUT_BY_COMMAND } from "../shortcuts/studio-command-shortcut";
 import { STUDIO_COMMAND_CATALOG } from "../studio-command-catalog";
 import { normalizeStudioSearchText, type StudioSearchIndex } from "../studio-command-search";
@@ -28,8 +28,8 @@ const afterSearchCloses = (run: () => void) => requestAnimationFrame(() => reque
  * 메뉴 명령에, 메뉴 없이 단축키로만 쓰던 명령(선택 도구, 스포이드, 새 레이어, 좌우 반전 등)을 더한다.
  * 메뉴에 있는데 실행 목록에 없는 것은 일부러 뺀 것이다(저장, 게시, 삭제).
  */
-export function studioSearchCommandBindings(menu: Bindings): Bindings {
-  if (!studioCommandKeys()) return menu;
+export function studioSearchCommandBindings(menu: Bindings, owner = studioCommandKeys()): Bindings {
+  if (!owner) return menu;
   const all = new Map(menu);
   for (const command of STUDIO_COMMAND_CATALOG) {
     const action = keyActionFor(command.id), duplicate = NEEDS_SELECTION.has(command.id) ? menu.get("edit.duplicate") : undefined;
@@ -37,7 +37,7 @@ export function studioSearchCommandBindings(menu: Bindings): Bindings {
     all.set(command.id, {
       commandId: command.id,
       label: command.labels.find(({ locale }) => locale === "ko")?.label ?? command.id,
-      execute: () => { afterSearchCloses(() => studioCommandKeys()?.(action)); },
+      execute: () => { afterSearchCloses(() => { if (studioCommandKeys() === owner) owner(action); }); },
       disabled: duplicate?.disabled === true,
       ...(duplicate?.unavailableReason ? { unavailableReason: duplicate.unavailableReason } : {}),
     });
@@ -72,5 +72,6 @@ export function useStudioSearchCommandBindings(): Bindings {
   const menu = useSyncExternalStore(
     subscribeStudioCommandExecutionBindings, getStudioCommandExecutionBindings, getStudioCommandExecutionBindings,
   );
-  return useMemo(() => studioSearchCommandBindings(menu), [menu]);
+  const keyOwner = useSyncExternalStore(subscribeStudioCommandKeys, studioCommandKeys, studioCommandKeys);
+  return useMemo(() => studioSearchCommandBindings(menu, keyOwner), [menu, keyOwner]);
 }

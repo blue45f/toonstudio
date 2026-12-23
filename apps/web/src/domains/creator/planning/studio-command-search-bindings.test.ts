@@ -6,7 +6,7 @@ import { STUDIO_GUIDED_HELP_COMMANDS } from "../drawing/guided-help-commands";
 import { STUDIO_MENU_BASE_STATE, STUDIO_MENU_STATES, studioMenuIn } from "../__fixtures__/studio-main-menu.test-fixture";
 import { createStudioDrawingOptionCommandBindings } from "../studio-cuttoon-editor/studio-drawing-option-commands";
 import { createStudioCommandExecutionBindings, type StudioCommandExecutionBinding } from "../hardware/command-execution-registry";
-import { installStudioCommandKeys } from "../shortcuts/studio-command-key-channel";
+import { installStudioCommandKeys, subscribeStudioCommandKeys, studioCommandKeys } from "../shortcuts/studio-command-key-channel";
 import { STUDIO_COMMAND_CATALOG } from "../studio-command-catalog";
 import { searchStudio } from "../studio-command-search";
 import { studioSearchCommandBindings, studioSearchIndexWithMenuNames } from "./studio-command-search-bindings";
@@ -28,6 +28,33 @@ describe("검색에서 실행하는 명령", () => {
     bindings.get("layer.new-raster")?.execute();
     await vi.waitFor(() => expect(run).toHaveBeenLastCalledWith("new-layer"));
     expect(bindings.get("text.add-balloon")?.execute).toBe(bindings.get("insert.balloon")?.execute);
+  });
+
+  it("검색을 닫는 동안 원고가 바뀌면 다음 편집기에 이전 명령을 실행하지 않는다", async () => {
+    const oldOwner = vi.fn(), newOwner = vi.fn();
+    const removeOld = installStudioCommandKeys(oldOwner);
+    const bindings = studioSearchCommandBindings(menu());
+    bindings.get("layer.new-raster")?.execute();
+    stop = installStudioCommandKeys(newOwner);
+    removeOld();
+    await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+    expect(oldOwner).not.toHaveBeenCalled();
+    expect(newOwner).not.toHaveBeenCalled();
+  });
+
+  it("늦게 설치되거나 교체되는 명령 채널을 관찰하고 이전 cleanup은 새 채널을 지우지 않는다", () => {
+    const changed = vi.fn();
+    const unsubscribe = subscribeStudioCommandKeys(changed);
+    const removeOld = installStudioCommandKeys(vi.fn());
+    const next = vi.fn();
+    stop = installStudioCommandKeys(next);
+    removeOld();
+    expect(studioCommandKeys()).toBe(next);
+    expect(changed).toHaveBeenCalledTimes(2);
+    stop();
+    expect(studioCommandKeys()).toBeNull();
+    expect(changed).toHaveBeenCalledTimes(3);
+    unsubscribe();
   });
 
   it("고른 요소가 있어야 하는 명령은 메뉴의 «복제»와 같은 이유로 막는다", () => {
