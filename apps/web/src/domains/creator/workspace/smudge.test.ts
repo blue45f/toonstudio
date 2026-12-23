@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { smudgeBrushWeight, smudgeStroke } from "./smudge";
-import { resampleSmudgePath, type SmudgePixelPoint } from "./smudge-path";
+import type { SmudgePixelPoint } from "./smudge-path";
 
 // ---------------------------------------------------------------------------
 // 테스트 픽스처 — studio-magic-wand.test.ts 의 imageDataFromGrid 와 동일한 기법(색 그리드 → RGBA 버퍼).
@@ -31,74 +31,6 @@ function pixelAt(data: Uint8ClampedArray, w: number, x: number, y: number): [num
   const idx = (y * w + x) * 4;
   return [data[idx]!, data[idx + 1]!, data[idx + 2]!, data[idx + 3]!];
 }
-
-// ---------------------------------------------------------------------------
-// resampleSmudgePath
-// ---------------------------------------------------------------------------
-
-describe("resampleSmudgePath", () => {
-  it("0-point input passes through unchanged", () => {
-    const points: SmudgePixelPoint[] = [];
-    expect(resampleSmudgePath(points, 5)).toEqual([]);
-  });
-
-  it("1-point input passes through unchanged", () => {
-    const points: SmudgePixelPoint[] = [{ x: 1, y: 2 }];
-    expect(resampleSmudgePath(points, 5)).toEqual([{ x: 1, y: 2 }]);
-  });
-
-  it("produces evenly spaced points along a straight horizontal path", () => {
-    const points: SmudgePixelPoint[] = [
-      { x: 0, y: 0 },
-      { x: 10, y: 0 },
-    ];
-    const out = resampleSmudgePath(points, 2.5);
-    expect(out).toEqual([
-      { x: 0, y: 0 },
-      { x: 2.5, y: 0 },
-      { x: 5, y: 0 },
-      { x: 7.5, y: 0 },
-      { x: 10, y: 0 },
-    ]);
-  });
-
-  it("produces evenly spaced points along a diagonal path", () => {
-    const points: SmudgePixelPoint[] = [
-      { x: 0, y: 0 },
-      { x: 6, y: 8 }, // 3-4-5 triangle scaled ×2 → length 10
-    ];
-    const out = resampleSmudgePath(points, 5);
-    expect(out.length).toBeGreaterThanOrEqual(2);
-    // 각 연속 점 사이 거리가 대략 step(5)와 같아야 한다(마지막 구간만 짧을 수 있음).
-    for (let i = 1; i < out.length - 1; i++) {
-      const a = out[i - 1]!;
-      const b = out[i]!;
-      expect(Math.hypot(b.x - a.x, b.y - a.y)).toBeCloseTo(5, 5);
-    }
-    const last = out[out.length - 1]!;
-    expect(last.x).toBeCloseTo(6);
-    expect(last.y).toBeCloseTo(8);
-  });
-
-  it("degenerate zero-length segments do not produce duplicate or NaN points", () => {
-    const points: SmudgePixelPoint[] = [
-      { x: 0, y: 0 },
-      { x: 0, y: 0 }, // 정지 — 길이 0 구간
-      { x: 0, y: 0 }, // 정지 — 길이 0 구간
-      { x: 10, y: 0 },
-    ];
-    const out = resampleSmudgePath(points, 3);
-    expect(out.every((p) => Number.isFinite(p.x) && Number.isFinite(p.y))).toBe(true);
-    // 연속 중복점이 없어야 한다(정지 구간이 그대로 반복 추가되지 않음).
-    for (let i = 1; i < out.length; i++) {
-      const a = out[i - 1]!;
-      const b = out[i]!;
-      expect(a.x === b.x && a.y === b.y).toBe(false);
-    }
-    expect(out[0]).toEqual({ x: 0, y: 0 });
-    expect(out[out.length - 1]).toEqual({ x: 10, y: 0 });
-  });
-});
 
 // ---------------------------------------------------------------------------
 // smudgeBrushWeight
@@ -154,6 +86,19 @@ describe("smudgeStroke", () => {
     const result = smudgeStroke(data, W, H, points, 5, 0);
     expect(result).toBe(data);
     expect(pixelAt(data, W, 11, 5)).toEqual(BLUE);
+  });
+
+  it("빈 곳으로 아주 옅게 끌려간 색도 어두워지지 않는다", () => {
+    const w = 120, h = 60;
+    const data = makeImageData(w, h, (x) => (x < 40 ? [200, 120, 40, 255] : [0, 0, 0, 0]));
+    for (let stroke = 0; stroke < 3; stroke += 1) smudgeStroke(data, w, h, [{ x: 20, y: 30 }, { x: 100, y: 30 }], 20, 0.1);
+    const faint = Array.from({ length: w * h }, (_, at) => pixelAt(data, w, at % w, Math.floor(at / w))).filter(([, , , a]) => a > 0 && a < 8);
+    expect(faint.length).toBeGreaterThan(20);
+    for (const [r, g, b] of faint) {
+      expect(Math.abs(r - 200)).toBeLessThanOrEqual(3);
+      expect(Math.abs(g - 120)).toBeLessThanOrEqual(3);
+      expect(Math.abs(b - 40)).toBeLessThanOrEqual(3);
+    }
   });
 
   it("flat-color image is unchanged after smudge (no-op sanity check)", () => {

@@ -84,9 +84,9 @@ export const DODGE_BURN_SPONGE_MODES: { id: DodgeBurnSpongeMode; label: string; 
   { id: "desaturate", label: "채도 빼기", tip: "지나간 자리의 색을 회색 쪽으로 빼요." },
 ];
 
-// 리샘플 간격 = radiusPx * 이 비율(SMUDGE_STEP_RATIO 와 동일값 — 도장 겹침 밀도 통일).
+// 리샘플 간격 = radiusPx * 이 비율(WET_MIX_STEP_RATIO 와 동일값 — 도장 겹침 밀도 통일).
 const DODGE_BURN_STEP_RATIO = 0.35;
-// 병적으로 긴 스트로크 방어 상한 — SMUDGE_MAX_RESAMPLED_POINTS 와 같은 정신.
+// 병적으로 긴 스트로크 방어 상한.
 const DODGE_BURN_MAX_DABS = 2000;
 // 도장 1개당 최대 보정 비율(노출 100%·브러시 중심·톤 가중 1 기준). 도장이 STEP_RATIO 간격으로
 // 겹쳐 누적되므로(반경당 ~3개) 1보다 훨씬 작아야 한 번 지나가는 스트로크가 즉시 클리핑되지

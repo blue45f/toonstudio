@@ -138,8 +138,8 @@ export const setStudioSmudgeMixSettings = sharedStore.set;
 export const subscribeStudioSmudgeMixSettings = sharedStore.subscribe;
 
 /**
- * 지금 설정을 `smudgeStrokeImage`·`smudgeStroke` 옵션으로 옮긴다. 기본값인 항목은 싣지 않는다 — 단단함 0 % 는
- * `hardness` 를 생략해야 WASM 빠른 경로가 설정이 없던 때와 같은 감쇠 분기를 타고, "rgb" 는 생략이 곧 기존 경로다.
+ * 지금 설정을 `smudgeStrokeImage`·`smudgeStroke` 옵션으로 옮긴다. 기본값인 항목은 싣지 않는다 — 단단함 0 % 와 "rgb" 는 생략한 것과
+ * 결과가 같다.
  */
 export function getStudioSmudgeStrokeMixOptions(): Pick<SmudgeStrokeOptions, "hardness" | "mixModel"> {
   const { mixModel, hardnessPercent } = sharedStore.get();

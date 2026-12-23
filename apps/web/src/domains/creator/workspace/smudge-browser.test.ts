@@ -83,13 +83,14 @@ describe("Studio smudge browser dirty-region orchestration", () => {
     expect(drawImage).toHaveBeenCalledWith(expect.anything(), 0, 0, 2_000, 30_000);
     expect(getImageData).toHaveBeenCalledOnce();
     const [x, y, width, height] = getImageData.mock.calls[0]!;
-    expect({ x, y, width, height }).toEqual({ x: 958, y: 14_948, width: 85, height: 105 });
+    // 도장이 닿는 20 px 에, 꺾인 자리의 바깥에서 읽을 수 있는 5 px 를 더 뗀다.
+    expect({ x, y, width, height }).toEqual({ x: 955, y: 14_945, width: 91, height: 111 });
     expect(width * height).toBeLessThan(2_000 * 30_000 / 1_000);
     expect(mocks.runWorker).toHaveBeenCalledWith(expect.objectContaining({
       w: width,
       h: height,
       radiusPx: 20,
-      points: [{ x: 22, y: 22 }, { x: 62, y: 82 }],
+      points: [{ x: 25, y: 25 }, { x: 65, y: 85 }],
     }), { executionMode: "worker", signal });
     expect(putImageData).toHaveBeenCalledWith(
       expect.objectContaining({ width, height }),
@@ -97,6 +98,16 @@ describe("Studio smudge browser dirty-region orchestration", () => {
       y,
     );
     expect(mocks.encodePng).toHaveBeenCalledWith(canvas, { signal });
+  });
+});
+
+describe("그림에 닿지 않은 획", () => {
+  it("그림 옆을 지나가기만 하면 색을 읽을 자리에는 들어와도 그림을 다시 만들지 않는다", async () => {
+    stubSmudgeHost();
+    // 400×300 그림에 반지름 20 px 붓. 도장은 그림의 왼쪽 가장자리에서 5 px 떨어져 지나간다.
+    await expect(smudgeStrokeImage("data:image/webp;base64,source", [{ x: -25 / 400, y: 0.2 }, { x: -25 / 400, y: 0.8 }], 0.05, 0.5))
+      .resolves.toBe("data:image/webp;base64,source");
+    expect(mocks.runWorker).not.toHaveBeenCalled();
   });
 });
 
