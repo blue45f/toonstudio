@@ -96,7 +96,7 @@ export async function releaseStudioRetouchStroke({ settings, elementId, points, 
   let showing = drawing;
   const stopShowing = () => { showing?.dropped(); showing = null; };
   try {
-    await queue.add(settings.tool, (signal) => saveReleasedRetouchStroke({
+    await queue.add(settings.tool, (signal, entered) => saveReleasedRetouchStroke({
       elementId,
       signal,
       host: {
@@ -104,6 +104,7 @@ export async function releaseStudioRetouchStroke({ settings, elementId, points, 
         commit(target, src) {
           showing?.beforeCommit();
           if (!host.commit(target, src)) return false;
+          entered();
           showing?.committed(src);
           showing?.done();
           showing = null;

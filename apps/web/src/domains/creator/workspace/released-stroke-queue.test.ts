@@ -50,6 +50,23 @@ describe("뗀 획을 차례대로 저장하는 줄", () => {
     expect(waiting).not.toHaveBeenCalled();
   });
 
+  // 문서에 들어간 획을 취소했다고 하면 되돌리기 한 번이 사라진다. 그 획은 문서의 실행 취소가 되돌린다.
+  it("이미 문서에 들어간 획은 취소하지 않는다. 다음 획은 그래도 화면이 다시 그려진 뒤에 시작한다", async () => {
+    const queue = createReleasedStrokeQueue();
+    const redrawn = deferred(), next = vi.fn(async () => undefined);
+    let signal!: AbortSignal;
+    const a = queue.add("혼색", async (given, entered) => { signal = given; entered(); await redrawn.promise; });
+    await Promise.resolve();
+    expect([queue.size(), queue.cancelLatest(), signal.aborted]).toEqual([0, false, false]);
+
+    const b = queue.add("혼색", next);
+    await Promise.resolve();
+    expect([queue.size(), next.mock.calls.length]).toEqual([1, 0]);
+    redrawn.resolve();
+    await Promise.all([a, b]);
+    expect(next).toHaveBeenCalledOnce();
+  });
+
   it("취소하는 순간 바로 알린다: 앞 획의 저장을 기다리지 않는다", async () => {
     const queue = createReleasedStrokeQueue();
     const first = deferred(), cancelled = vi.fn();

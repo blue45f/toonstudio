@@ -28,6 +28,15 @@ describe("뗀 픽셀 획의 저장 줄", () => {
     }
   });
 
+  it("리퀴파이 획도 문서에 들어간 순간 저장 중에서 빠진다", () => {
+    const start = source.indexOf('releasedStrokes.add("liquify", async (signal, entered) => {');
+    expect(start).toBeGreaterThan(0);
+    const save = source.slice(start, source.indexOf("\n    });\n", start));
+    const patched = save.indexOf("forwardSlots.patchEl(id, patch)");
+    expect(patched).toBeGreaterThan(0);
+    expect(save.indexOf("if (committed) entered();")).toBeGreaterThan(patched);
+  });
+
   it("도구를 끄거나 바꿔도 이미 뗀 획은 끝까지 저장한다", () => {
     const disarm = functionSource("disarmAllPixelTools");
     expect(disarm).toContain("clearPaintRetouchStrokePreview();");

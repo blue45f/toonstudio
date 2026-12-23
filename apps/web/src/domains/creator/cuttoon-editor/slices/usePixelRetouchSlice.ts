@@ -405,12 +405,16 @@ export function usePixelRetouchSlice({
     refinement?: StudioLiquifySessionRefineMode,
   ) {
     const held = liquifyCommitDeps();
-    await releasedStrokes.add("liquify", async (signal) => {
+    await releasedStrokes.add("liquify", async (signal, entered) => {
       const { runStudioLiquifyRefinementCommit, runStudioLiquifyStrokeCommit } = await loadStudioLiquifySessionCommitRuntime();
       const before = activeElementsRef.current;
       let committed = false;
       // 저장을 기다리는 동안 다시 그려진 문서 위에서 바꾼다.
-      const patchLatest: StudioLiquifyCommitDeps["patchEl"] = (id, patch) => (committed = forwardSlots.patchEl(id, patch));
+      const patchLatest: StudioLiquifyCommitDeps["patchEl"] = (id, patch) => {
+        committed = forwardSlots.patchEl(id, patch);
+        if (committed) entered();
+        return committed;
+      };
       const deps: StudioLiquifyCommitDeps = { ...held, signal, patchEl: patchLatest };
       if (refinement) await runStudioLiquifyRefinementCommit(deps, elId, refinement);
       else await runStudioLiquifyStrokeCommit(deps, elId, points, strokeMode);

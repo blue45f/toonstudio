@@ -1,8 +1,17 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { saveReleasedRetouchStroke, type ReleasedRetouchStrokeHost } from "./studio-host-released-retouch-stroke";
+import { createReleasedStrokeQueue } from "../workspace/released-stroke-queue";
+import {
+  releaseStudioRetouchStroke, saveReleasedRetouchStroke, type ReleasedRetouchStrokeHost, type StudioReleasedStrokeTool,
+} from "./studio-host-released-retouch-stroke";
 
 import type { El } from "../studio-element-model";
+import type { StudioRetouchDrawing } from "./studio-host-retouch-live";
+
+// 그림을 PNG로 만드는 일은 브라우저가 한다. 여기서는 캔버스가 스스로 든 글자를 그림으로 삼는다.
+vi.mock("../project/page-editor-runtime-loaders", () => ({
+  loadStudioPixelEditBrushRuntime: async () => ({ encodeStudioRetouchCanvasPng: async (canvas: { src: string }) => canvas.src }),
+}));
 
 const image = (src: string, id = "img"): El => ({ id, type: "image", src, x: 0, y: 0, width: 200, height: 100, rotation: 0 });
 
@@ -69,6 +78,27 @@ describe("뗀 리터치 획을 문서에 넣기", () => {
     await saveReleasedRetouchStroke({ elementId: "img", signal: live(), host: gone.host, render: async () => "획" });
     await saveReleasedRetouchStroke({ elementId: "img", signal: live(), host: moved.host, render: async () => { moved.leaveWork(); return "획"; } });
     for (const h of [cancelled, locked, gone, moved]) expect(h.host.commit).not.toHaveBeenCalled();
+  });
+
+  it("문서에 들어간 순간부터는 저장 중인 획이 아니다: 화면이 다시 그려지기 전에 되돌려도 문서의 실행 취소로 간다", async () => {
+    const h = harness(), queue = createReleasedStrokeQueue<StudioReleasedStrokeTool>();
+    const drawing = {
+      tool: { tool: "wetMix" }, on: async (src: string) => ({ status: "drawn", canvas: { src: `${src}+획` } }),
+      beforeCommit: vi.fn(), committed: vi.fn(), done: vi.fn(), dropped: vi.fn(),
+    } as unknown as StudioRetouchDrawing;
+    const seen: unknown[] = [];
+    const commit: ReleasedRetouchStrokeHost["commit"] = (target, src) => {
+      seen.push(queue.size());
+      const done = h.host.commit(target, src);
+      setTimeout(() => seen.push(h.shown()[0], queue.size(), queue.cancelLatest()), 2);
+      return done;
+    };
+    await releaseStudioRetouchStroke({
+      settings: { tool: "wetMix" } as never, elementId: "img", points: [], drawing, queue,
+      host: { ...h.host, commit }, report: vi.fn(), failedMessage: "실패",
+    });
+    expect(seen).toEqual([1, "원본", 0, false]);
+    expect(h.shown()).toEqual(["원본+획"]);
   });
 
   it("바뀐 픽셀이 없으면 실행 취소 기록을 만들지 않는다", async () => {

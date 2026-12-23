@@ -6,12 +6,20 @@
  * 들어간 뒤에 다음 획을 시작한다. 한 획의 실패가 다음 획을 막지 않는다.
  */
 
+/**
+ * 획 하나를 저장한다. 끝나야 다음 획을 시작한다.
+ *
+ * 문서에 넣은 순간 `entered` 를 부른다. 그 뒤로는 화면이 다시 그려지기를 기다리는 중이어도 저장 중인 획이 아니라서, 되돌리기가
+ * 문서의 실행 취소로 간다.
+ */
+export type SaveReleasedStroke = (signal: AbortSignal, entered: () => void) => Promise<void>;
+
 export interface ReleasedStrokeQueue<Tool extends string = string> {
   /**
    * 줄 끝에 넣는다. 저장이 끝나거나 취소되면 풀리고, 저장이 실패하면 거절된다.
    * onCancel 은 취소하는 순간 부른다. 앞 획이 저장되기를 기다리지 않고 화면을 되돌릴 수 있다.
    */
-  readonly add: (tool: Tool, save: (signal: AbortSignal) => Promise<void>, onCancel?: () => void) => Promise<void>;
+  readonly add: (tool: Tool, save: SaveReleasedStroke, onCancel?: () => void) => Promise<void>;
   /** 아직 문서에 들어가지 않은 획 가운데 가장 늦게 뗀 것을 취소한다(되돌리기). 없으면 false. */
   readonly cancelLatest: () => boolean;
   readonly cancelAll: () => void;
@@ -53,7 +61,7 @@ export function createReleasedStrokeQueue<Tool extends string = string>(options:
       const saved = tail.then(async () => {
         if (stroke.controller.signal.aborted) return;
         try {
-          await save(stroke.controller.signal);
+          await save(stroke.controller.signal, () => leave(stroke));
         } finally {
           leave(stroke);
         }
