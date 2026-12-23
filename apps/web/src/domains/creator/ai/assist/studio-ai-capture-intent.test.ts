@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import { captureStudioAiInput } from "../../render/studio-ai-input-capture";
 import { createStudioAiCanvasCaptureIntent, runStudioRasterExportExclusive } from "../../render/useStudioRasterExportOrchestration";
 
+import type { StudioExportStageLike } from "../../canvas/studio-stage-handle-types";
 import type { StudioAiInputCaptureHost } from "../../render/studio-ai-input-capture";
 import type { PageState } from "../../project/page-state";
 import type { StudioAiCanvasCapture, StudioAiCanvasCaptureRequest } from "./assist-canvas-ai-capture";
@@ -19,7 +20,7 @@ function fixture() {
   const input: StudioAiInputCaptureHost = {
     activePage: page, currentPageId: page.id, masterElements: [], masterEditMode: false,
     ensureSharedDocumentAvailableForExport: () => true, preserveStudioViewBeforeCapture: vi.fn(),
-    captureReadyStageForPage: vi.fn(async () => undefined), setIsExporting: vi.fn(),
+    captureReadyStageForPage: vi.fn(async () => ({}) as StudioExportStageLike), setIsExporting: vi.fn(),
   };
   const request: StudioAiCanvasCaptureRequest = {
     pageId: page.id, elements: page.elements, excludedIds: new Set(), scope: "visible",

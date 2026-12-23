@@ -158,7 +158,7 @@ describe("Studio user manual content", () => {
     expect(searchManual("MCP").map((article) => article.id)).toContain("production-tools");
     expect(searchManual("/watch").map((article) => article.id)).toContain("workspace");
     expect(searchManual("스마트워치").map((article) => article.id)).toContain("workspace");
-    expect(searchManual("gpu-pair").map((article) => article.id)).toContain("workspace");
+    expect(searchManual("게임패드").map((article) => article.id)).toContain("workspace");
     expect(searchManual("4단계").map((article) => article.id)).toContain("getting-started");
     expect(searchManual("Rights BOM").map((article) => article.id)).toContain("export");
     expect(searchManual("슬라이서").map((article) => article.id)).toContain("export");
@@ -166,7 +166,7 @@ describe("Studio user manual content", () => {
   });
 
   it("documents 2026-12-07 WASM64 brushes, filters, layer tools, unified 3D props, AI DNA, and zero-credit workflow", () => {
-    expect(MANUAL_UPDATED).toBe("2026-12-22");
+    expect(MANUAL_UPDATED).toBe("2026-12-23");
     expect(searchManual("WASM64").map((article) => article.id)).toContain("brushes");
     expect(searchManual("감산 혼색").map((article) => article.id)).toContain("brushes");
     expect(searchManual("임파스토").map((article) => article.id)).toContain("brushes");

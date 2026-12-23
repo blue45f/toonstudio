@@ -25,6 +25,7 @@ import {
 } from "../../hardware/mobile-history-touch-gesture-host";
 import { preloadStudioTextEditOverlay } from "../../studio-page-lazy-ui";
 import { buildStudioShortcutHandler } from "../../studio-page-shortcut-dispatcher";
+import { useStudioDeviceInput } from "../../device-input/useStudioDeviceInput";
 import type { StudioPublishAiProvenance } from "../../studio-publish-preflight";
 import { studioWorkAssetSourceReplacementReason } from "../../project/work-asset-edit-guard";
 import type { StudioBgScene } from "../../StudioToolBeltContent";
@@ -106,7 +107,8 @@ export function useCanvasInsertionSlice({
   } = editorNavigationCrdtSlice;
   const {
     elements, canvasH, canvasW, groups, activeElementsRef, activeSurfaceReviewLockedRef, setCanvasH,
-    setColorBlindPreview, colorPreviewBeforeGrayscaleRef, toggleCanvasRulers, setStudioCommentPinsHidden
+    setColorBlindPreview, colorPreviewBeforeGrayscaleRef, toggleCanvasRulers, setStudioCommentPinsHidden,
+    setIsSpacePressed, setIsPanning
   } = artboardMacroSlice;
   const {
     mobileImmersive, mobileSheet, dismissActiveMobileSheet, toggleStudioQuickAccessPalette, menu, setMenu,
@@ -140,7 +142,7 @@ export function useCanvasInsertionSlice({
   } = viewportGesturesSlice;
   const {
     advancedFillActive, setAdvancedFillBusy, setAdvancedFillPreview, advancedFillPreview,
-    setAdvancedFillStatus, advancedFillRunIdRef, advancedFillAbortRef, pixelSel, pixelSelectionHistoryRef,
+    setAdvancedFillStatus, advancedFillRunIdRef, advancedFillAbortRef, pixelSel, pixelForceCircle, pixelSelectionHistoryRef,
     pixelSelectionDocumentHistoryOwnsLatestEditRef, pixelTool, setPixelTool, liquifyActive, setLiquifyActive,
     cancelLiquifyPointerSession, pixelBusy, setSmudgeActive, smudgeActive, smudgeDragRef
   } = fillSelectionStateSlice;
@@ -367,14 +369,14 @@ export function useCanvasInsertionSlice({
 
   // 키보드 단축키: Magma식 보기 키 + ⌘Z/⌘⇧Z 실행취소·다시실행 + 편집/그리기 키.
   // 최신 클로저를 ref로 흘려 리스너 재등록 없이(빈 deps) 항상 현재 상태를 참조.
-  const shortcutRef = useRef<(e: KeyboardEvent) => void>(() => {});
+  const shortcutRef = useRef<ReturnType<typeof buildStudioShortcutHandler>>(() => {});
   useEffect(() => {
     // 의도된 변경(2026-08, B-06): keydown 디스패처 본문(~770줄)을 studio-page-shortcut-dispatcher.ts
     // 의 buildStudioShortcutHandler 로 추출했다. 컨텍스트는 렌더마다 한 번(그 렌더의 첫 keydown 때)
     // 조립되고, 단축키 id·우선순위·동작은 추출 전과 동일하다. deps 없는 이 이펙트가 렌더마다 새
     // 클로저를 대입하는 원본 shortcutRef 최신-클로저 계약도 그대로다.
-    let handler: ((e: KeyboardEvent) => void) | null = null;
-    shortcutRef.current = (e: KeyboardEvent) => {
+    let handler: ReturnType<typeof buildStudioShortcutHandler> | null = null;
+    shortcutRef.current = (e, shortcuts) => {
       handler ??= buildStudioShortcutHandler({
       openSmartShapeEditor, activateDrawToolWithProperties, activatePixelSelectionToolFromInspector, activatePrimaryCanvasTool, activeCatalogBrush,
       activeGroupIdRef, activeSurfaceReviewLocked, activeSurfaceReviewLockedRef, addBubble, addLayerGroup, addText, advancedFillActive,
@@ -407,7 +409,7 @@ export function useCanvasInsertionSlice({
       togglePixelMarquee, toggleSmudgeTool, toggleStudioCommentPinPlacement, toggleStudioQuickAccessPalette, toggleWetMixTool, undo,
       ungroupSelectedElements, viewTool, viewTransformSuppressed, wetMixActive, wetMixDragRef, zoomToSelection,
     });
-      handler(e);
+      handler(e, shortcuts);
     };
   });
   useEffect(() => {
@@ -415,6 +417,18 @@ export function useCanvasInsertionSlice({
     globalThis.addEventListener("keydown", onKey);
     return () => globalThis.removeEventListener("keydown", onKey);
   }, []);
+  // 발판 페달·게임패드·MIDI 기기. 단추는 위의 단축키 처리기를 그대로 거친다.
+  useStudioDeviceInput({
+    pressShortcut: (press, shortcuts) => shortcutRef.current(press, shortcuts),
+    currentTool: () => drawingShortcutStateRef.current,
+    armed: { advancedFillActive, smudgeActive, wetMixActive, dodgeBurnActive, liquifyActive, pixelTool, pixelForceCircle },
+    activate: activatePrimaryCanvasTool,
+    activateHand: () => { disarmAllPixelTools(); setTool("hand"); },
+    eyedropperActive, setEyedropperActive,
+    setHandHeld: (held) => { setIsSpacePressed(held); if (!held) setIsPanning(false); },
+    scrollBy: (x, y) => wrapRef.current?.scrollBy(x, y),
+    strokeActive: () => drawingRef.current !== null || Boolean(drawingPointerTransportRef.current?.getSession()),
+  });
 
   function studioInsertState(): StudioPageInsertState {
     return buildStudioInsertState({ elements, canvasW, canvasH, selected, viewCenter: currentCanvasInsertionTarget().center });

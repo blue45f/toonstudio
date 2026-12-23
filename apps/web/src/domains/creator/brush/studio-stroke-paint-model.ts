@@ -153,6 +153,20 @@ export function isStudioStrokePaintModelCompatible(
 }
 
 /**
+ * 100%로 그은 획의 불투명도를 낮출 때 함께 적을 paint model. 바꿀 것이 없으면 undefined다.
+ *
+ * 그런 펜과 마커 획에는 모델을 적지 않는다. 점마다 불투명도를 곱해도 100%에서는 겹친 곳이 같은 색이기 때문이다. 그대로 낮추면 점이 겹친 곳마다
+ * 짙어져 구슬처럼 얼룩지므로, 획 한 줄에 한 번만 거는 모델로 바꾼다. 이미 옅은 예전 획은 작가가 그 모습을 보고 있어 그대로 둔다.
+ */
+export function studioPaintModelForDimming(
+  stroke: StudioStrokePaintModelCompatibilityInput & { readonly opacity?: unknown },
+): typeof STUDIO_STROKE_PAINT_MODEL_LAYERED_FLOW_V1 | undefined {
+  if (stroke.paintModel !== undefined || clampAlpha(stroke.opacity ?? 1) < 1) return undefined;
+  return isStudioStrokePaintModelCompatible({ ...stroke, paintModel: STUDIO_STROKE_PAINT_MODEL_LAYERED_FLOW_V1 })
+    ? STUDIO_STROKE_PAINT_MODEL_LAYERED_FLOW_V1 : undefined;
+}
+
+/**
  * Source alpha deposited by one dab into a `layered-flow-v1` stroke-local surface.
  *
  * Stroke opacity is intentionally absent: applying it here would restore the legacy darkening

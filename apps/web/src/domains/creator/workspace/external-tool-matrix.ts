@@ -53,7 +53,7 @@ export const STUDIO_EXTERNAL_TOOL_MATRIX: readonly StudioExternalToolMatrixRow[]
       fidelity: "preserved",
       existingPath: "studio-openraster-interchange.ts, studio-document-interchange-commit.ts (.ora 분기)",
       gap: "ORA 내보내기는 합성 1레이어 한정이라는 안내 문구 존재",
-      requiredCondition: "요소별 레이어 교환은 PSD 경로 사용",
+      requiredCondition: "레이어를 나눈 교환은 PSD 경로 사용",
     },
     {
       tool: "Krita",

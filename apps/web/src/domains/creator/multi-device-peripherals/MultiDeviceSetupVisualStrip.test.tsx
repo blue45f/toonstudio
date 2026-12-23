@@ -55,7 +55,9 @@ describe("MultiDeviceSetupVisualStrip", () => {
     useI18n.setState({ lang: "ko" });
     const { container } = render(<MultiDeviceSetupVisualStrip />);
 
-    expect(screen.getByText(/액정 태블릿부터 폰 팔레트/u)).toBeTruthy();
+    expect(screen.getByText("펜을 든 채로 발과 왼손을 쓰세요")).toBeTruthy();
+    // 편집기에 연결되지 않는 기기를 연결된다고 하지 않는다.
+    expect(collectAccessibleCopy(container)).not.toMatch(/폰 팔레트|5종/u);
     expect(container.querySelectorAll("audio")).toHaveLength(0);
   });
 });

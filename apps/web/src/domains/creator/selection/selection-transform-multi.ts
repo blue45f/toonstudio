@@ -1,3 +1,4 @@
+import { studioElementOpacityPatch, studioOpacityTargets } from "../layer/studio-layer-opacity";
 import { unionStudioSelectionBounds } from "../workspace/autolayout-selection-ux";
 import { planStudioGroupUniformResize } from "../studio-group-uniform-resize";
 import {
@@ -161,15 +162,16 @@ export function planStudioMultiSelectionLayoutPatch(
   if (finiteNumber(patch.opacity)) {
     if (targets.some((element) => element.type === "frame")) return null;
     const opacity = Math.min(1, Math.max(0, patch.opacity));
+    const dimmedIds = new Set(studioOpacityTargets(targets).map(({ id }) => id));
     next = next.map((element) => {
-      if (!requestedIds.has(element.id)) return element;
+      if (!dimmedIds.has(element.id)) return element;
       const current =
         typeof element.opacity === "number" && Number.isFinite(element.opacity)
           ? Math.min(1, Math.max(0, element.opacity))
           : 1;
       if (nearlyEqual(current, opacity)) return element;
       changed = true;
-      return { ...element, opacity } as El;
+      return { ...element, ...studioElementOpacityPatch(element, opacity) } as El;
     });
   }
 

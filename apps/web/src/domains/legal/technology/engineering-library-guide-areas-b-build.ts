@@ -236,12 +236,12 @@ export const LIBRARY_AREA_BUILD_QUALITY_MEDIA: LibraryGuideArea = {
       package: "ag-psd",
       oneLine: t("Photoshop 파일(PSD)을 읽고 쓰는 JavaScript 라이브러리", "A JavaScript library that reads and writes Photoshop (PSD) files"),
       usedFor: t(
-        "작품을 요소별 레이어 PSD로 내보내 Photoshop에서 다시 만지게 하고, PSD 레이어와 ABR 브러시를 가져옵니다.",
-        "Exports artwork as a per-element layered PSD that can be edited again in Photoshop, and imports PSD layers and ABR brushes.",
+        "작품을 레이어를 나눈 PSD로 내보내 Photoshop에서 다시 만지게 하고, PSD 레이어와 ABR 브러시를 가져옵니다.",
+        "Exports artwork as a layered PSD that can be edited again in Photoshop, and imports PSD layers and ABR brushes.",
       ),
       why: t(
-        "웹툰 작가가 Photoshop에서 요소별로 다시 고칠 수 있는 결과가 필요해, 각 요소를 실제로 그린 픽셀 그대로 레이어에 담아 PSD로 조립합니다. MIT 라이선스의 기존 브라우저 PSD 작성기를 이어 썼습니다.",
-        "Webtoon artists need a result they can edit element by element in Photoshop, so each element is captured as the pixels actually drawn and assembled into a PSD. We kept using the existing MIT-licensed browser PSD writer.",
+        "웹툰 작가가 Photoshop에서 레이어별로 다시 고칠 수 있는 결과가 필요해, 실제로 그린 픽셀 그대로 획은 레이어마다 한 장, 글자·말풍선·이미지는 하나씩 담아 PSD로 조립합니다. MIT 라이선스의 기존 브라우저 PSD 작성기를 이어 썼습니다.",
+        "Webtoon artists need a result they can edit layer by layer in Photoshop, so the pixels actually drawn are assembled into a PSD: one layer for the strokes of each layer, and one each for text, balloons and images. We kept using the existing MIT-licensed browser PSD writer.",
       ),
       alternatives: t(
         "Photoshop 글자 엔진 데이터를 직접 주입하는 방법은 비공개 키가 버전에 묶여 파일이 깨질 수 있어 쓰지 않았고, 루비 글자는 보이는 래스터와 XMP 목록으로 보존합니다.",

@@ -105,7 +105,7 @@ export function StudioStageObjectPicker({ h, busy }: Props) {
         {nodes.length > 1 && <button type="button" aria-label={bt("이전 물체 선택", "Previous object")}
           className={navClass} disabled={busy} onClick={() => cycle(-1)}><ChevronLeft size={17} aria-hidden /></button>}
         <div className="relative min-w-0 flex-1">
-          <select ref={picker} aria-label={bt("장면에서 편집할 물체", "Object to edit")} disabled={busy}
+          <select ref={picker} data-select-native aria-label={bt("장면에서 편집할 물체", "Object to edit")} disabled={busy}
             value={nodes[active]?.id ?? ""} onChange={event => pick(event.currentTarget.value)}
             className={"min-h-11 w-full min-w-0 appearance-none truncate rounded-lg border border-line bg-panel pl-2 pr-7 text-sm font-semibold text-fg " + STUDIO_FOCUS_RING}>
             <option value="" disabled>{count > 1 ? selected : bt("물체 선택", "Choose an object")}</option>

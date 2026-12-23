@@ -16,6 +16,7 @@ import {
   resolveStudioLegacyPerDabAlpha,
   resolveStudioLegacyPerDabOverlapAlpha,
   resolveStudioRepeatedSourceOverAlpha,
+  studioPaintModelForDimming,
 } from "./studio-stroke-paint-model";
 
 describe("studio stroke paint model", () => {
@@ -130,6 +131,19 @@ describe("studio stroke paint model", () => {
     expect(isStudioStrokePaintModelCompatible({ ...base, symmetry: { type: "vertical" } })).toBe(false);
     expect(isStudioStrokePaintModelCompatible({ ...base, sampleSpacing: undefined })).toBe(false);
     expect(isStudioStrokePaintModelCompatible({ ...base, paintModel: undefined })).toBe(false);
+  });
+
+  it("100%로 그은 펜과 마커 획을 낮출 때만 획 한 줄에 한 번 거는 모델로 바꾼다", () => {
+    const pen = { kind: "freehand", mode: "pen", brush: "pen", sampleSpacing: 1, opacity: 1 };
+    expect(studioPaintModelForDimming(pen)).toBe(STUDIO_STROKE_PAINT_MODEL_LAYERED_FLOW_V1);
+    expect(studioPaintModelForDimming({ ...pen, brush: "marker", opacity: undefined })).toBe(STUDIO_STROKE_PAINT_MODEL_LAYERED_FLOW_V1);
+    // 이미 옅은 예전 획은 작가가 보고 있는 모습 그대로 둔다.
+    expect(studioPaintModelForDimming({ ...pen, opacity: 0.6 })).toBeUndefined();
+    // 이 모델로 그리지 못하는 획과, 이미 모델이 있는 획은 바꾸지 않는다.
+    expect(studioPaintModelForDimming({ ...pen, brush: "gpen" })).toBeUndefined();
+    expect(studioPaintModelForDimming({ ...pen, mode: "eraser", brush: undefined })).toBeUndefined();
+    expect(studioPaintModelForDimming({ ...pen, symmetry: { type: "vertical", centerX: 0, centerY: 0 } })).toBeUndefined();
+    expect(studioPaintModelForDimming({ ...pen, paintModel: STUDIO_STROKE_PAINT_MODEL_LAYERED_FLOW_V1 })).toBeUndefined();
   });
 
   it("clamps flow and dab opacity independently before depositing pigment", () => {

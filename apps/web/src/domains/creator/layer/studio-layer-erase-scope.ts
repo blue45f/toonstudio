@@ -47,12 +47,13 @@ export function isStudioEraseStroke(element: StudioEraseLayerElement): boolean {
     && (element.mode === "eraser" || resolveStudioBrushRuntimeContract(element.brush)?.operation === "erase");
 }
 
-function isClipped(element: StudioEraseLayerElement): boolean {
+/** 바로 아래의 것으로 잘리는 요소인지. */
+export function isStudioClippedElement(element: StudioEraseLayerElement): boolean {
   return element.type === "adjustment" ? element.clipToBelow === true : element.clipBelow === true;
 }
 
 /** 요소가 아래 그림과 섞이는 방식. 한 가지로 말할 수 없으면 null이다. */
-function backdropBlend(element: StudioEraseLayerElement): string | null {
+export function studioBackdropBlend(element: StudioEraseLayerElement): string | null {
   if (element.type === "adjustment" || (element.type === "image" && element.adjustmentLayer)) return null;
   const blendMode = element.blendMode;
   if (blendMode !== undefined && blendMode !== NORMAL && blendMode !== "normal") return typeof blendMode === "string" ? blendMode : null;
@@ -67,7 +68,7 @@ function backdropBlend(element: StudioEraseLayerElement): string | null {
 function clipsSomethingOutside(layerId: string, elements: readonly StudioEraseLayerElement[]): boolean {
   let base: StudioEraseLayerElement | null = null;
   for (const element of elements) {
-    if (!isClipped(element)) base = element;
+    if (!isStudioClippedElement(element)) base = element;
     else if (element.groupId !== layerId && base?.groupId === layerId) return true;
   }
   return false;
@@ -90,8 +91,8 @@ function eraseFolder(layer: LayerGroup, elements: readonly StudioEraseLayerEleme
   for (const element of [...elements, ...waiting]) {
     if (element.groupId !== layer.id) continue;
     // 이미 지우개를 쓴 레이어는 작가가 아래까지 지워진 모습으로 보고 있다. 바꾸면 지운 그림이 되살아난다.
-    if (isStudioEraseStroke(element) || isClipped(element)) return null;
-    const blend = backdropBlend(element);
+    if (isStudioEraseStroke(element) || isStudioClippedElement(element)) return null;
+    const blend = studioBackdropBlend(element);
     if (blend === null) return null;
     blends.add(blend);
   }
