@@ -28,6 +28,10 @@ impl Profiles {
     pub fn get(&self, id: &str) -> Option<&Profile> {
         self.0.get(id)
     }
+
+    pub fn insert_if_absent(&mut self, id: String, profile: Profile) {
+        self.0.entry(id).or_insert(profile);
+    }
 }
 impl CoreState {
     pub(super) fn domain_actor(&self, ctx: &RequestContext) -> Result<Option<Actor>, ApiError> {

@@ -18,8 +18,8 @@ use super::types::{
 };
 use super::{
     bounded_integer, bounded_text, enum_value, handle_public_stateless_catalog, new_id,
-    no_store_json, now_iso, optional_bool, optional_text, parse_json_object, require_actor,
-    with_ledger,
+    no_store_json, now_iso, optional_bool, optional_text, parse_json_object,
+    plaza_public_read_json, require_actor, with_ledger,
 };
 use crate::crypto::random_uuid_v4;
 use crate::http_types::{percent_encode_component, HttpRequest, HttpResponse};
@@ -200,11 +200,13 @@ pub(super) fn handle_rbac_audit_logs(
 pub(super) fn handle_list_plaza_parties(
     state: &CoreState,
     ledger: &Mutex<StudioEcosystemLedger>,
+    req: &HttpRequest,
+    ctx: &RequestContext,
 ) -> Result<HttpResponse, ApiError> {
     let val = with_ledger(state, ledger, true, |data| {
         Ok(json!({ "parties": &data.plaza_parties }))
     })?;
-    Ok(no_store_json(200, &val))
+    Ok(plaza_public_read_json(req, ctx, &val))
 }
 
 pub(super) fn handle_create_plaza_party(

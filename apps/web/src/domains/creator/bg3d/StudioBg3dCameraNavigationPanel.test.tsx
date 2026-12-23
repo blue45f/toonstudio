@@ -3,11 +3,19 @@ import { useSyncExternalStore } from "react";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Vector3 } from "three";
+import {
+  isStudioSpatialCameraFollowEnabled,
+  resetStudioSpatialPoseBridgeForTests,
+  setStudioSpatialCameraFollowEnabled,
+} from "../live/studio-live-spatial-pose-bridge";
 import { StudioBg3dCameraNavigationPanel } from "./StudioBg3dCameraNavigationPanel";
 import { createCameraNavigationFixture } from "./studio-bg3d-camera-navigation.test-fixture";
 import type { StudioBg3dCameraNavigation } from "./useStudioBg3dCameraNavigation";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  resetStudioSpatialPoseBridgeForTests();
+});
 function Harness({ navigation }: { readonly navigation: StudioBg3dCameraNavigation }) {
   const state = useSyncExternalStore(navigation.controller.subscribe, navigation.controller.getSnapshot);
   return <StudioBg3dCameraNavigationPanel navigation={{ ...navigation, state }} />;
@@ -99,6 +107,32 @@ describe("키보드·터치로 사용할 수 있는 카메라 지도", () => {
     expect(release).toHaveBeenCalledExactlyOnceWith(1);
     expect(f.controller.getSnapshot().count).toBe(1);
     f.read().position.forEach((value, i) => expect(value).toBeCloseTo(before.position[i], 10));
+    mounted.unmount(); f.dispose();
+  });
+
+  it("시점 따라가기 토글이 44x44px 터치 영역·aria-pressed·외부 브리지 동기화를 정확히 반영한다", () => {
+    const f = createCameraNavigationFixture(); f.controller.connect(f.owner); f.frames();
+    const mounted = render(<Harness navigation={f.navigation} />);
+
+    const toggle = screen.getByRole("button", { name: "시점 따라가기" });
+    expect(toggle.getAttribute("aria-pressed")).toBe("false");
+    expect(toggle.className).toContain("min-h-11");
+    expect(toggle.className).toContain("min-w-11");
+    expect(toggle.className).toContain("[word-break:keep-all]");
+    expect(toggle.className).toContain("motion-reduce:transition-none");
+    expect(toggle.className).not.toContain("transition-all");
+    expect(isStudioSpatialCameraFollowEnabled()).toBe(false);
+
+    fireEvent.click(toggle);
+    expect(isStudioSpatialCameraFollowEnabled()).toBe(true);
+    expect(toggle.getAttribute("aria-pressed")).toBe("true");
+    expect(toggle.className).toContain("border-accent");
+
+    // 외부에서 브리지 상태를 해제하면 useSyncExternalStore로 버튼도 즉시 갱신된다
+    act(() => setStudioSpatialCameraFollowEnabled(false));
+    expect(toggle.getAttribute("aria-pressed")).toBe("false");
+    expect(toggle.className).toContain("border-line");
+
     mounted.unmount(); f.dispose();
   });
 });

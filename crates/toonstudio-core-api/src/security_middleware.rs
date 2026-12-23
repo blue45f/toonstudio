@@ -21,6 +21,7 @@ pub const BODY_LIMIT_ADMIN_AI_OPS: usize = 2 * 1024 * 1024;
 pub const BODY_LIMIT_COMMUNITY_PARTICIPATION: usize = 16 * 1024;
 pub const BODY_LIMIT_CHUNK_UPLOAD: usize = 8 * 1024 * 1024 + 65_536;
 pub const BODY_LIMIT_COMMUNITY_ATTACHMENT: usize = 16 * 1024 * 1024 + 65_536;
+pub const BODY_LIMIT_PRODUCTION_DOCUMENSO: usize = 21 * 1024 * 1024;
 pub const BODY_LIMIT_DEFAULT: usize = 16 * 1024 * 1024;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -139,6 +140,11 @@ pub fn body_limit_for_path(normalized_lower_path: &str) -> usize {
         && path.ends_with("/content")
     {
         return BODY_LIMIT_COMMUNITY_ATTACHMENT;
+    }
+    if path.starts_with("/api/production/projects/")
+        && path.ends_with("/integrations/documenso/envelopes")
+    {
+        return BODY_LIMIT_PRODUCTION_DOCUMENSO;
     }
     BODY_LIMIT_DEFAULT
 }
@@ -605,7 +611,11 @@ fn is_cross_site_form_post_callback(req: &HttpRequest) -> bool {
         return false;
     }
     let p = req.normalized_lower_path.as_str();
-    if p == "/auth/oauth/apple/callback" || p == "/api/auth/oauth/apple/callback" {
+    if p == "/auth/oauth/apple/callback"
+        || p == "/api/auth/oauth/apple/callback"
+        || p == "/education/lti/launch"
+        || p == "/api/education/lti/launch"
+    {
         return true;
     }
     if let Some(rest) = p.strip_prefix("/api/auth/sso/") {

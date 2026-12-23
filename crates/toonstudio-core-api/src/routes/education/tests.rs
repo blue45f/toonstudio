@@ -197,11 +197,15 @@ pub(super) fn join_member(
 }
 
 #[test]
-fn lti_exclusions_and_path_matching_work() {
+fn lti_and_education_path_matching_work() {
     for lti in [
         "/api/education/lti",
         "/api/education/lti/",
-        "/api/education/lti/login",
+        "/api/education/lti/jwks",
+        "/api/education/lti/launch",
+        "/api/education/lti/platforms/p1/login",
+        "/api/education/lti/launches/l1/deep-linking",
+        "/api/education/lti/launches/l1/deep-linking/response",
         "/api/education/lti-platforms",
         "/api/education/lti-platforms/p1",
         "/api/education/institutions/inst-1/lti-platforms",
@@ -210,7 +214,7 @@ fn lti_exclusions_and_path_matching_work() {
         "/api/education/submissions/sub-1/lti-score/",
     ] {
         assert!(is_education_lti_path(lti), "expected LTI path: {lti}");
-        assert!(!matches_path(lti), "LTI path must be excluded: {lti}");
+        assert!(matches_path(lti), "LTI path must now match education router: {lti}");
     }
     for native in [
         "/api/education/institutions",

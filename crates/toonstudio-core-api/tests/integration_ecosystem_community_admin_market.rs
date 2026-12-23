@@ -102,8 +102,8 @@ fn four_migrated_domains_and_two_remaining_modules_match_inventory_authority() {
         String::from_utf8_lossy(&out.stderr)
     );
     let routes: Vec<Value> = serde_json::from_slice(&out.stdout).expect("inventory json");
-    assert_eq!(MIGRATED_RUST_MODULES.len(), 60);
-    assert_eq!(REMAINING_NEST_MODULES.len(), 2);
+    assert_eq!(MIGRATED_RUST_MODULES.len(), 62);
+    assert_eq!(REMAINING_NEST_MODULES.len(), 0);
 
     for name in [
         "studio-ecosystem",
@@ -136,16 +136,26 @@ fn four_migrated_domains_and_two_remaining_modules_match_inventory_authority() {
         }
     }
 
-    for remaining in ["education-lti", "production-collaboration"] {
-        assert!(REMAINING_NEST_MODULES.iter().any(|(m, _)| *m == remaining));
-        let rows: Vec<_> = routes.iter().filter(|r| r["module"] == remaining).collect();
-        assert!(!rows.is_empty(), "inventory missing {remaining}");
+    for migrated_final in ["education-lti", "production-collaboration"] {
+        assert!(MIGRATED_RUST_MODULES
+            .iter()
+            .any(|(m, _)| *m == migrated_final));
+        let rows: Vec<_> = routes
+            .iter()
+            .filter(|r| r["module"] == migrated_final)
+            .collect();
+        assert!(!rows.is_empty(), "inventory missing {migrated_final}");
         for row in rows {
             let path = row["route"].as_str().expect("route").to_ascii_lowercase();
             assert_eq!(
                 identify_remaining_module_with_mode(&path, true),
-                Some(remaining),
-                "remaining standalone {path}"
+                None,
+                "standalone {path}"
+            );
+            assert_eq!(
+                identify_remaining_module_with_mode(&path, false),
+                Some(migrated_final),
+                "hybrid {path}"
             );
         }
     }

@@ -1,5 +1,5 @@
 #![forbid(unsafe_code)]
-//! 교육 도메인(`/api/education/*`, `/api/admin/education/*` — LTI 제외 42개 엔드포인트) 통합 라우터.
+//! 교육 도메인(`/api/education/*`, `/api/admin/education/*` — LTI 1.3 포함 51개 엔드포인트) 통합 라우터.
 
 mod assignments_grading;
 mod canvas_client;
@@ -7,12 +7,24 @@ mod canvas_integration;
 mod conversations;
 mod institutions_classes;
 mod lesson_plans_licenses;
+mod lti_ags_client;
+mod lti_handlers;
+mod lti_launch_and_ags;
+mod lti_launch_flow;
+mod lti_state_and_policy;
+mod lti_types;
 mod model;
 mod policy;
 mod portfolio_archive;
 mod portfolio_zip;
+mod rsa_bigint;
+mod rsa_rs256;
 mod views;
 
+#[cfg(test)]
+mod lti_security_tests;
+#[cfg(test)]
+mod lti_tests;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
@@ -54,11 +66,8 @@ pub(crate) fn is_education_lti_path(lower_path: &str) -> bool {
     false
 }
 
-/// LTI 1.3을 제외한 교육 도메인·관리자 이용권 장부 경로 여부를 판별한다.
+/// 교육 도메인(LTI 1.3 포함)·관리자 이용권 장부 경로 여부를 판별한다.
 pub(crate) fn matches_path(lower_path: &str) -> bool {
-    if is_education_lti_path(lower_path) {
-        return false;
-    }
     let trimmed = lower_path.trim_end_matches('/');
     trimmed == "/api/education"
         || trimmed.starts_with("/api/education/")
@@ -66,7 +75,7 @@ pub(crate) fn matches_path(lower_path: &str) -> bool {
         || trimmed.starts_with("/api/admin/education/")
 }
 
-/// 42개 교육 도메인 라우트 진입점.
+/// 51개 교육 도메인(LTI 1.3 포함) 라우트 진입점.
 pub(crate) fn handle(
     state: &CoreState,
     ledger: &Mutex<EducationLedger>,
@@ -236,6 +245,40 @@ pub(crate) fn handle(
         }
         (HttpMethod::Post, ["api", "education", "classes", _, "conversations", _, "revoke"]) => {
             conversations::revoke_conversation(state, ledger, req, ctx, orig[3], orig[5]).map(Some)
+        }
+
+        // 7. LTI 1.3 Tool Provider (9 routes)
+        (HttpMethod::Get | HttpMethod::Head, ["api", "education", "lti", "jwks"]) => {
+            lti_handlers::get_tool_jwks().map(Some)
+        }
+        (HttpMethod::Post, ["api", "education", "institutions", _, "lti-platforms"]) => {
+            lti_handlers::register_platform(state, ledger, req, ctx, orig[3]).map(Some)
+        }
+        (
+            HttpMethod::Get | HttpMethod::Head,
+            ["api", "education", "institutions", _, "lti-platforms"],
+        ) => lti_handlers::list_platforms(state, ledger, ctx, orig[3]).map(Some),
+        (HttpMethod::Delete, ["api", "education", "lti-platforms", _]) => {
+            lti_handlers::delete_platform(state, ledger, ctx, orig[3]).map(Some)
+        }
+        (
+            HttpMethod::Get | HttpMethod::Head,
+            ["api", "education", "lti", "platforms", _, "login"],
+        ) => lti_handlers::start_login(state, ledger, req, orig[4]).map(Some),
+        (HttpMethod::Post, ["api", "education", "lti", "launch"]) => {
+            lti_handlers::launch(state, ledger, req).map(Some)
+        }
+        (
+            HttpMethod::Get | HttpMethod::Head,
+            ["api", "education", "lti", "launches", _, "deep-linking"],
+        ) => lti_handlers::get_deep_linking_launch(state, ledger, ctx, orig[4]).map(Some),
+        (
+            HttpMethod::Post,
+            ["api", "education", "lti", "launches", _, "deep-linking", "response"],
+        ) => lti_handlers::create_deep_linking_response(state, ledger, req, ctx, orig[4])
+            .map(Some),
+        (HttpMethod::Post, ["api", "education", "submissions", _, "lti-score"]) => {
+            lti_handlers::post_submission_score(state, ledger, ctx, orig[3]).map(Some)
         }
 
         _ => Ok(None),

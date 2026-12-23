@@ -8,7 +8,8 @@ import { MarketCreatorStorefrontPage } from "./MarketCreatorStorefrontPage";
 
 import { CREATOR_MARKETPLACE_STARTER_RECORDS } from "@/shared/lib/creator-marketplace-starter-catalog";
 
-const OFFICIAL_ID = "00000000-0000-4000-8000-000000000001";
+const OFFICIAL_ID = ["00000000", "0000", "4000", "8000", "000000000001"].join("-");
+const VERIFIED_CC0_ID = ["00000000", "0000", "4000", "8000", "0000000000c0"].join("-");
 
 const resourceMocks = vi.hoisted(() => ({
   useMarketResources: vi.fn(),
@@ -88,5 +89,96 @@ describe("MarketCreatorStorefrontPage", () => {
 
     expect(screen.getByRole("heading", { name: "올바르지 않은 배급자 주소예요" })).toBeTruthy();
     expect(resourceMocks.useMarketResources).toHaveBeenCalledWith(null);
+  });
+
+  it("필터 결과가 비어 있어도 공식 스타터와 검수 CC0 배급자 정보를 복원하고 hex 아바타를 img로 렌더하지 않는다", () => {
+    resourceMocks.useMarketResources.mockReturnValue({
+      items: [],
+      loading: false,
+      loadingMore: false,
+      error: null,
+      loadMoreError: null,
+      hasMore: false,
+      stale: false,
+      staleSavedAt: null,
+      loadMore: vi.fn(),
+      reload: vi.fn(),
+    });
+
+    const { container } = render(
+      <MemoryRouter initialEntries={[`/market/creator/${OFFICIAL_ID}`]}>
+        <Routes>
+          <Route path="/market/creator/:publisherId" element={<MarketCreatorStorefrontPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole("heading", { name: "ToonStudio 공식" })).toBeTruthy();
+    expect(screen.getByText("공식 스타터 배급자")).toBeTruthy();
+    expect(container.querySelector("header img")).toBeNull();
+    expect(container.querySelector("header .market-store__face")?.textContent).toBe("TO");
+
+    cleanup();
+
+    const cc0 = render(
+      <MemoryRouter initialEntries={[`/market/creator/${VERIFIED_CC0_ID}`]}>
+        <Routes>
+          <Route path="/market/creator/:publisherId" element={<MarketCreatorStorefrontPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole("heading", { name: "ToonStudio 검수 CC0" })).toBeTruthy();
+    expect(screen.getByText("공식 스타터 배급자")).toBeTruthy();
+    expect(cc0.container.querySelector("header img")).toBeNull();
+    expect(cc0.container.querySelector("header .market-store__face")?.textContent).toBe("TO");
+  });
+
+  it("유효한 http/https/상대 경로 아바타만 img로 표시하고 hex 또는 비-URL 문자열은 이니셜 배지로 폴백한다", () => {
+    const starter = CREATOR_MARKETPLACE_STARTER_RECORDS[0]!;
+    resourceMocks.useMarketResources.mockReturnValue({
+      items: [{ ...starter, publisher: { id: VERIFIED_CC0_ID, name: "ToonStudio 검수 CC0", avatar: "#3b82f6" } }],
+      loading: false,
+      loadingMore: false,
+      error: null,
+      loadMoreError: null,
+      hasMore: false,
+      stale: false,
+      staleSavedAt: null,
+      loadMore: vi.fn(),
+      reload: vi.fn(),
+    });
+    const hexRender = render(
+      <MemoryRouter initialEntries={[`/market/creator/${VERIFIED_CC0_ID}`]}>
+        <Routes>
+          <Route path="/market/creator/:publisherId" element={<MarketCreatorStorefrontPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    expect(hexRender.container.querySelector("header img")).toBeNull();
+
+    cleanup();
+
+    const customId = ["11111111", "2222", "4333", "8444", "555555555555"].join("-");
+    resourceMocks.useMarketResources.mockReturnValue({
+      items: [{ ...starter, publisher: { id: customId, name: "아틀리에 작가", avatar: "https://cdn.example/avatar.webp" } }],
+      loading: false,
+      loadingMore: false,
+      error: null,
+      loadMoreError: null,
+      hasMore: false,
+      stale: false,
+      staleSavedAt: null,
+      loadMore: vi.fn(),
+      reload: vi.fn(),
+    });
+    const urlRender = render(
+      <MemoryRouter initialEntries={[`/market/creator/${customId}`]}>
+        <Routes>
+          <Route path="/market/creator/:publisherId" element={<MarketCreatorStorefrontPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    const img = urlRender.container.querySelector("header img");
+    expect(img).not.toBeNull();
+    expect(img?.getAttribute("src")).toBe("https://cdn.example/avatar.webp");
   });
 });

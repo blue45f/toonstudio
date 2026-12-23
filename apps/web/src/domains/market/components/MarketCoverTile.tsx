@@ -22,11 +22,12 @@ export function MarketCoverTile({ record, returnTo }: MarketCoverTileProps) {
     <Link
       {...{ href: `/market/resource/${encodeURIComponent(record.id)}`, ...(returnTo ? { state: { marketReturnTo: returnTo } } : {}) }}
       className="market-cover-tile"
-      aria-label={t(`${record.name} · ${price.label} 상세 보기`, `View ${record.name} · ${price.label}`)}
     >
       <span className="market-cover-tile__art" aria-hidden="true"><MarketResourceCover record={record} /></span>
       <span className="market-cover-tile__name">{record.name}</span>
+      {" "}
       <span className="market-cover-tile__price" data-market-price={price.kind}>{price.label}</span>
+      <span className="sr-only">{t(" 상세 보기", " details")}</span>
     </Link>
   );
 }

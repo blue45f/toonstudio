@@ -13,6 +13,7 @@ import {
   STUDIO_SPATIAL_POSE_IDLE_SETTLE_MS,
   STUDIO_SPATIAL_POSE_THROTTLE_MS,
   subscribeRemoteStudioSpatialPose,
+  subscribeStudioSpatialCameraFollow,
   type StudioSpatialPosePublishInput,
 } from "./studio-live-spatial-pose-bridge";
 import {
@@ -271,5 +272,50 @@ describe("3D 공간 포즈 리프 중재자 (studio-live-spatial-pose-bridge)", 
     unregisterTscr();
     expect(isLocalStudioSpatialPoseActor(0x3333_4444)).toBe(false);
     unregisterLegacyTscr();
+  });
+
+  it("subscribeStudioSpatialCameraFollow는 상태 변경과 테스트 리셋 시 리스너를 안전하게 통지하고 해제한다", () => {
+    const events: boolean[] = [];
+    const broken = subscribeStudioSpatialCameraFollow(() => {
+      throw new Error("follow listener boom");
+    });
+    const unsub = subscribeStudioSpatialCameraFollow(() => {
+      events.push(isStudioSpatialCameraFollowEnabled());
+    });
+
+    // 동일 값(false -> false)은 중복 통지하지 않는다
+    setStudioSpatialCameraFollowEnabled(false);
+    expect(events).toEqual([]);
+
+    expect(() => setStudioSpatialCameraFollowEnabled(true)).not.toThrow();
+    expect(events).toEqual([true]);
+
+    // 동일 값(true -> true)은 중복 통지하지 않는다
+    setStudioSpatialCameraFollowEnabled(true);
+    expect(events).toEqual([true]);
+
+    setStudioSpatialCameraFollowEnabled(false);
+    expect(events).toEqual([true, false]);
+
+    // 리셋 시 구독자에게 통지한 뒤 리스너 목록을 비운다
+    setStudioSpatialCameraFollowEnabled(true);
+    expect(events).toEqual([true, false, true]);
+    expect(() => resetStudioSpatialPoseBridgeForTests()).not.toThrow();
+    expect(isStudioSpatialCameraFollowEnabled()).toBe(false);
+    expect(events).toEqual([true, false, true, false]);
+
+    // 리셋 이후 변경에는 이전 리스너가 다시 호출되지 않는다
+    setStudioSpatialCameraFollowEnabled(true);
+    expect(events).toEqual([true, false, true, false]);
+
+    // 개별 구독 해제 확인
+    const afterReset = vi.fn();
+    const unsubAfter = subscribeStudioSpatialCameraFollow(afterReset);
+    unsubAfter();
+    setStudioSpatialCameraFollowEnabled(false);
+    expect(afterReset).not.toHaveBeenCalled();
+
+    unsub();
+    broken();
   });
 });

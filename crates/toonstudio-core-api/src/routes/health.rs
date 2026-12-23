@@ -10,7 +10,7 @@ use crate::pg_read::PgReadPool;
 use crate::security_middleware::{ApiError, EDGE_ORIGIN_AUTH_HEADER};
 use crate::storage::CoreStorage;
 
-pub const MIGRATED_RUST_MODULES: [(&str, &str); 60] = [
+pub const MIGRATED_RUST_MODULES: [(&str, &str); 62] = [
     ("health", "/api/health/*"),
     ("auth", "/api/auth/*, /api/webhooks/{kakao,naver}/unlink"),
     ("organization-sso", "/api/auth/sso/*, /api/production/organizations/:id/sso/*"),
@@ -98,15 +98,14 @@ pub const MIGRATED_RUST_MODULES: [(&str, &str); 60] = [
     ("community", "/api/community/*, /api/reviews/*"),
     ("admin", "/api/admin/*"),
     ("creator-marketplace", "/api/creator/marketplace/*"),
-];
-
-pub const REMAINING_NEST_MODULES: [(&str, &str); 2] = [
     (
         "education-lti",
-        "/api/education/{lti,lti-platforms,institutions,submissions}/*",
+        "/api/education/{lti,lti-platforms,institutions/:id/lti-platforms,submissions/:id/lti-score}",
     ),
     ("production-collaboration", "/api/production/*"),
 ];
+
+pub const REMAINING_NEST_MODULES: [(&str, &str); 0] = [];
 pub fn handle(
     req: &HttpRequest,
     config: &ServerConfig,
@@ -319,13 +318,26 @@ pub(super) fn probe(state: &super::CoreState, timeout: u64) -> Result<(bool, Val
 }
 fn capabilities(config: &ServerConfig, ready: bool) -> Value {
     let legacy_up = config.legacy_api_upstream_url.is_some();
-    let wave_bc_state = if legacy_up { "available" } else { "degraded" };
     let db_state = if ready { "available" } else { "unavailable" };
-    let overall_degraded = !ready || !legacy_up;
+    let partial_strangler = !REMAINING_NEST_MODULES.is_empty() && !legacy_up;
+    let wave_bc_state = if REMAINING_NEST_MODULES.is_empty() {
+        db_state
+    } else if legacy_up {
+        "available"
+    } else {
+        "degraded"
+    };
+    let overall_degraded = !ready || partial_strangler;
 
     json!({
         "status": if overall_degraded { "degraded" } else { "available" },
-        "incidentId": if overall_degraded { json!("inc_strangler_partial_migration") } else { Value::Null },
+        "incidentId": if !ready {
+            json!("inc_core_storage_not_ready")
+        } else if partial_strangler {
+            json!("inc_strangler_partial_migration")
+        } else {
+            Value::Null
+        },
         "retryAfterSeconds": if overall_degraded { json!(30) } else { Value::Null },
         "checkedAt": format_iso8601_utc(unix_timestamp_ms()),
         "edgeOriginAuth": config.edge_origin_auth_status(),

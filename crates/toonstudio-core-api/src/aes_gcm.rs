@@ -296,6 +296,63 @@ fn gctr(round_keys: &[u32; 60], icb: [u8; 16], data: &[u8]) -> Vec<u8> {
     out
 }
 
+fn aes128_encrypt_block(round_keys: &[u32; 44], input: &[u8; 16]) -> [u8; 16] {
+    let mut s = *input;
+    add_round_key(&mut s, &round_keys[0..4]);
+    for round in 1..10 {
+        for byte in &mut s {
+            *byte = SBOX[*byte as usize];
+        }
+        shift_rows(&mut s);
+        mix_columns(&mut s);
+        add_round_key(&mut s, &round_keys[round * 4..(round + 1) * 4]);
+    }
+    for byte in &mut s {
+        *byte = SBOX[*byte as usize];
+    }
+    shift_rows(&mut s);
+    add_round_key(&mut s, &round_keys[40..44]);
+    s
+}
+
+fn gctr_128(round_keys: &[u32; 44], icb: [u8; 16], data: &[u8]) -> Vec<u8> {
+    let mut out = Vec::with_capacity(data.len());
+    let mut counter = icb;
+    for chunk in data.chunks(16) {
+        let mask = aes128_encrypt_block(round_keys, &counter);
+        for (&d, &m) in chunk.iter().zip(mask.iter()) {
+            out.push(d ^ m);
+        }
+        let c = u32::from_be_bytes([counter[12], counter[13], counter[14], counter[15]])
+            .wrapping_add(1);
+        counter[12..16].copy_from_slice(&c.to_be_bytes());
+    }
+    out
+}
+
+pub fn aes128_gcm_encrypt(
+    key: &[u8; 16],
+    iv: &[u8; 12],
+    aad: &[u8],
+    plaintext: &[u8],
+) -> (Vec<u8>, [u8; 16]) {
+    let rk = expand_key_128(key);
+    let h = u128::from_be_bytes(aes128_encrypt_block(&rk, &[0_u8; 16]));
+    let mut j0 = [0_u8; 16];
+    j0[..12].copy_from_slice(iv);
+    j0[15] = 1;
+    let mut icb = j0;
+    icb[15] = 2;
+    let ciphertext = gctr_128(&rk, icb, plaintext);
+    let s = ghash(h, aad, &ciphertext);
+    let tag_mask = aes128_encrypt_block(&rk, &j0);
+    let mut tag = [0_u8; 16];
+    for i in 0..16 {
+        tag[i] = s[i] ^ tag_mask[i];
+    }
+    (ciphertext, tag)
+}
+
 pub fn aes256_gcm_encrypt(
     key: &[u8; 32],
     iv: &[u8; 12],
@@ -538,6 +595,12 @@ mod tests {
         let mut bad_tag = tag;
         bad_tag[0] ^= 1;
         assert!(aes256_gcm_decrypt(&key, &iv, &[], &ct, &bad_tag).is_none());
+
+        // NIST SP 800-38D Test Case 2 (AES-128-GCM, 16-byte all-zero key/iv/pt)
+        let k128 = [0_u8; 16];
+        let (ct128, tag128) = aes128_gcm_encrypt(&k128, &iv, &[], &plain);
+        assert_eq!(hex_encode(&ct128), "0388dace60b6a392f328c2b971b2fe78");
+        assert_eq!(hex_encode(&tag128), "ab6e47d42cec13bdf53a67b21257bddf");
     }
 
     #[test]

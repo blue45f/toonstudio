@@ -6,7 +6,7 @@ use std::collections::{HashMap, HashSet};
 use serde_json::{json, Value};
 
 use super::commerce_and_projection::load_verified_purchasers;
-use super::resources_catalog::find_public_visible_resource;
+use super::resources_catalog::resolve_public_visible_resource;
 use super::review_attachments::public_attachments_for_reviews;
 use super::types::{
     package_thread_id, placement_priority, studio_confirmable_kind, MarketCommentRecord,
@@ -260,13 +260,7 @@ pub fn build_social_page_json(
     viewer_is_staff: bool,
     rep: SocialRepresentation,
 ) -> Result<Value, ApiError> {
-    let pub_ids: Vec<&str> = ledger
-        .resources
-        .get(resource_id)
-        .map(|r| vec![r.publisher_id.as_str()])
-        .unwrap_or_default();
-    let pub_profiles = state.domain_profiles(pub_ids, false)?;
-    let resource = find_public_visible_resource(ledger, &pub_profiles, resource_id)
+    let (resource, _) = resolve_public_visible_resource(state, ledger, resource_id)?
         .ok_or_else(|| ApiError::not_found("공유 리소스를 찾을 수 없어요."))?;
     let tid = package_thread_id(&resource.publisher_id, &resource.package_id);
 

@@ -1,4 +1,9 @@
-import { useCallback, useLayoutEffect, useId, useRef, useState, type PointerEvent } from "react";
+import { useCallback, useLayoutEffect, useId, useRef, useState, useSyncExternalStore, type PointerEvent } from "react";
+import {
+  isStudioSpatialCameraFollowEnabled,
+  setStudioSpatialCameraFollowEnabled,
+  subscribeStudioSpatialCameraFollow,
+} from "../live/studio-live-spatial-pose-bridge";
 import { StudioBg3dDollyZoomControls } from "./StudioBg3dDollyZoomControls";
 import type { StudioBg3dDollyZoom } from "./useStudioBg3dDollyZoom";
 import { moveStudioBg3dCameraOnMinimap, pointStudioBg3dCameraOnMinimap, turnStudioBg3dCameraOnMinimap, resolveStudioBg3dMinimapFrame, type StudioBg3dMinimapFrame } from "./studio-bg3d-minimap-geometry";
@@ -7,10 +12,12 @@ import type { StudioBg3dCameraNavigation } from "./useStudioBg3dCameraNavigation
 import type { StudioBg3dCameraSettings } from "./studio-bg3d-scene-document";
 
 const button = "min-h-11 min-w-11 rounded-lg border border-line bg-card px-3 text-xs font-semibold text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-40";
+const followButton = "min-h-11 min-w-11 rounded-lg border px-3 text-xs font-semibold [word-break:keep-all] transition-[background-color,border-color,color,transform] duration-150 enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-40";
 const directions: Readonly<Record<string, readonly [number, number]>> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
 
 export function StudioBg3dCameraNavigationPanel({ navigation, dollyZoom }: { readonly navigation: StudioBg3dCameraNavigation; readonly dollyZoom?: StudioBg3dDollyZoom }) {
   const panelText = useStudioBg3dCameraNavigationText(), id = useId();
+  const cameraFollowEnabled = useSyncExternalStore(subscribeStudioSpatialCameraFollow, isStudioSpatialCameraFollowEnabled, () => false);
   const { controller, state } = navigation;
   const [mode, setMode] = useState<"top" | "height">("top"), [notice, setNotice] = useState("");
   const drag = useRef<{ element: HTMLButtonElement; id: number; frame: StudioBg3dMinimapFrame; placed: StudioBg3dCameraSettings; x: number; y: number } | null>(null);
@@ -63,7 +70,17 @@ export function StudioBg3dCameraNavigationPanel({ navigation, dollyZoom }: { rea
       <button type="button" className={button} aria-label={panelText("back")} title={panelText("back")} disabled={blocked || !state.canBack} onClick={() => controller.step(-1)}>←</button>
       <button type="button" className={button} aria-label={panelText("forward")} title={panelText("forward")} disabled={blocked || !state.canForward} onClick={() => controller.step(1)}>→</button>
       <span className="px-1 text-xs tabular-nums text-fg-2">{Math.max(0, state.index + 1)}/{state.count} · 64</span>
-      <button type="button" className={`${button} ml-auto`} aria-expanded={state.mapOpen} aria-controls={`${id}-map`} disabled={navigation.unavailableReason !== null} onClick={() => controller.setMapOpen(!state.mapOpen)}>{panelText("map")}</button>
+      <div className="ml-auto flex flex-wrap items-center gap-1.5">
+        <button
+          type="button"
+          data-bg3d-camera-follow-toggle="true"
+          className={`${followButton} ${cameraFollowEnabled ? "border-accent bg-accent-soft text-fg" : "border-line bg-card text-fg"}`}
+          aria-pressed={cameraFollowEnabled}
+          disabled={!cameraFollowEnabled && navigation.unavailableReason !== null}
+          onClick={() => setStudioSpatialCameraFollowEnabled(!cameraFollowEnabled)}
+        >{panelText("followView")}</button>
+        <button type="button" className={button} aria-expanded={state.mapOpen} aria-controls={`${id}-map`} disabled={navigation.unavailableReason !== null} onClick={() => controller.setMapOpen(!state.mapOpen)}>{panelText("map")}</button>
+      </div>
     </div>
     {navigation.unavailableReason ? <p className="mt-2 text-xs leading-relaxed text-fg-2">{panelText(navigation.unavailableReason)}</p>
       : !state.ready || state.restoring ? <p role="status" className="mt-2 text-xs leading-relaxed text-fg-2">{panelText(state.restoring ? "restoring" : "waiting")}</p> : null}

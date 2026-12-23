@@ -36,7 +36,10 @@ pub use types::StudioEcosystemLedger;
 const ROOT_PATH: &str = "/api/studio-ecosystem";
 const PUBLIC_ROLES_CACHE_CONTROL: &str =
     "public, max-age=300, s-maxage=1800, stale-while-revalidate=3600, stale-if-error=86400";
+const PUBLIC_PLAZA_CACHE_CONTROL: &str =
+    "public, max-age=15, s-maxage=60, stale-while-revalidate=300, stale-if-error=3600";
 const CACHE_CONTROL_NO_STORE: &str = "private, no-store";
+const CACHE_CONTROL_PRIVATE_NO_STORE_MAX_AGE_ZERO: &str = "private, no-store, max-age=0";
 
 pub fn matches_path(path: &str) -> bool {
     let trimmed = path.trim_end_matches('/');
@@ -119,7 +122,7 @@ pub(in crate::routes) fn handle(
 
         // 3. 구인 광장 (파티·슬롯·메시지·프레즌스·이모트)
         (HttpMethod::Get | HttpMethod::Head, ["plaza", "parties"]) => {
-            rbac_and_plaza::handle_list_plaza_parties(state, ledger).map(Some)
+            rbac_and_plaza::handle_list_plaza_parties(state, ledger, req, ctx).map(Some)
         }
         (HttpMethod::Post, ["plaza", "parties"]) => {
             rbac_and_plaza::handle_create_plaza_party(state, ledger, runtime, req, ctx).map(Some)
@@ -185,7 +188,7 @@ pub(in crate::routes) fn handle(
 
         // 6. 광장 신뢰 배지·인계 팩·프리플라이트·아카데미 합평
         (HttpMethod::Get | HttpMethod::Head, ["plaza", "trust-badges"]) => {
-            academy_and_tools::handle_list_trust_badges(state, ledger).map(Some)
+            academy_and_tools::handle_list_trust_badges(state, ledger, req, ctx).map(Some)
         }
         (HttpMethod::Post, ["plaza", "trust-badges", "record"]) => {
             academy_and_tools::handle_record_verified_handoff(state, ledger, runtime, req, ctx)
@@ -397,6 +400,21 @@ pub(super) fn bounded_integer(
 pub(super) fn no_store_json(status: u16, value: &Value) -> HttpResponse {
     let mut res = HttpResponse::json(status, value);
     res.set_header("Cache-Control", CACHE_CONTROL_NO_STORE);
+    res
+}
+
+pub(super) fn plaza_public_read_json(
+    req: &HttpRequest,
+    ctx: &RequestContext,
+    value: &Value,
+) -> HttpResponse {
+    let mut res = HttpResponse::json(200, value);
+    if ctx.auth_user.is_none() && !has_auth_headers(req) {
+        res.set_header("Cache-Control", PUBLIC_PLAZA_CACHE_CONTROL);
+    } else {
+        res.set_header("Cache-Control", CACHE_CONTROL_PRIVATE_NO_STORE_MAX_AGE_ZERO);
+    }
+    res.set_header("Vary", "Authorization, Cookie, X-User-Id");
     res
 }
 

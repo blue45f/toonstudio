@@ -25,6 +25,7 @@ use super::{
     membership_wallet::MembershipWalletLedger,
     messaging::MessagingLedger,
     personal_cloud::PersonalCloudLedger,
+    production_collaboration::ProductionCollaborationLedger,
     promotion::Feed,
     settlement::Settlements,
     space_access::Access,
@@ -172,6 +173,7 @@ pub(super) struct Journal {
     community: Mutex<i64>,
     admin_console: Mutex<i64>,
     creator_marketplace: Mutex<i64>,
+    production_collaboration: Mutex<i64>,
 }
 impl Journal {
     pub fn new(config: &crate::config::ServerConfig) -> Result<Self, String> {
@@ -223,6 +225,7 @@ impl Journal {
             community: Mutex::new(0),
             admin_console: Mutex::new(0),
             creator_marketplace: Mutex::new(0),
+            production_collaboration: Mutex::new(0),
         })
     }
     fn store<'a>(&'a self, state: &'a CoreState) -> Option<&'a dyn DomainStore> {
@@ -421,6 +424,14 @@ impl Journal {
             store,
             &state.creator_marketplace,
             &mut *self.creator_marketplace.lock().map_err(|_| StoreError)?,
+        )?;
+        self.refresh(
+            store,
+            &state.production_collaboration,
+            &mut *self
+                .production_collaboration
+                .lock()
+                .map_err(|_| StoreError)?,
         )
     }
     fn refresh<T: DomainState>(
@@ -452,6 +463,7 @@ impl Journal {
                     | Mutex::<CommunityLedger>::NAME
                     | Mutex::<AdminConsoleLedger>::NAME
                     | Mutex::<CreatorMarketplaceLedger>::NAME
+                    | Mutex::<ProductionCollaborationLedger>::NAME
             ) {
                 unseal(T::NAME, &s.payload, &self.key)?
             } else {
@@ -509,6 +521,7 @@ impl Journal {
             Mutex::<CommunityLedger>::NAME => &self.community,
             Mutex::<AdminConsoleLedger>::NAME => &self.admin_console,
             Mutex::<CreatorMarketplaceLedger>::NAME => &self.creator_marketplace,
+            Mutex::<ProductionCollaborationLedger>::NAME => &self.production_collaboration,
             _ => return Err(unavailable(StoreError)),
         };
         let mut revision = lock.lock().map_err(|_| unavailable(StoreError))?;
@@ -539,6 +552,7 @@ impl Journal {
                     | Mutex::<CommunityLedger>::NAME
                     | Mutex::<AdminConsoleLedger>::NAME
                     | Mutex::<CreatorMarketplaceLedger>::NAME
+                    | Mutex::<ProductionCollaborationLedger>::NAME
             ) {
                 seal(T::NAME, &after, &self.key)?
             } else {
