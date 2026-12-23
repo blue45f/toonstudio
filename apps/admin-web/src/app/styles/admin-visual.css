@@ -222,4 +222,7 @@
   [data-admin-notice="true"] {
     border: 1px solid CanvasText !important;
   }
+  [data-admin-route-entry][aria-current="page"] {
+    border-color: Highlight;
+  }
 }
