@@ -15,6 +15,7 @@ import type {
 } from "./motion-webtoon-cuesheet-csv";
 import { applyCueSheetCsvToEpisode } from "./motion-webtoon-cuesheet-import";
 import type { MotionEpisode } from "./motion-webtoon-model";
+import { readWrittenText } from "../text-import/read-written-text";
 
 export interface CueSheetAppliedPayload {
   readonly episode: MotionEpisode;
@@ -82,13 +83,13 @@ export function MotionWebtoonCueSheetImportBar(
     event.target.value = "";
     if (!file) return;
     try {
-      const text = await file.text();
+      const text = await readWrittenText(file);
       runCsvImport(text);
     } catch {
       setStatusMessage({
         kind: "error",
-        ko: "CSV 파일을 읽지 못했어요. UTF-8 CSV 파일인지 확인해 주세요.",
-        en: "Couldn't read the CSV file. Check that it is UTF-8 encoded.",
+        ko: "CSV 파일을 읽지 못했어요. 표를 CSV로 저장한 파일인지 확인해 주세요.",
+        en: "Couldn't read the CSV file. Check that the sheet was saved as CSV.",
       });
     }
   };

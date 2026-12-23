@@ -38,6 +38,7 @@ import {
   effectiveParticipantRefs,
   unresolvedMatches,
 } from "./studio-story-plausibility-manuscript-edit";
+import { isWordDocument, readWrittenText, WRITTEN_TEXT_ACCEPT } from "../../text-import/read-written-text";
 
 export interface ManuscriptFlowProps {
   readonly project: StoryworldProject;
@@ -129,12 +130,12 @@ export function StudioStoryPlausibilityManuscript(props: ManuscriptFlowProps) {
     const file = event.target.files?.[0];
     event.target.value = "";
     if (!file) return;
-    if (file.size > MANUSCRIPT_MAX_CHARS * 4) {
+    if (!isWordDocument(file.name) && file.size > MANUSCRIPT_MAX_CHARS * 4) {
       setError("파일이 너무 커요. 100만 자 이하로 나눠서 넣어 주세요.");
       return;
     }
     try {
-      setText(normalizeText(await file.text()));
+      setText(normalizeText(await readWrittenText(file)));
       setError(null);
     } catch {
       setError(t("studio.storyworldStatus.manuscript.fileReadFailed", "파일을 읽지 못했어요. 텍스트(.txt, .md) 파일인지 확인해 주세요."));
@@ -251,7 +252,7 @@ export function StudioStoryPlausibilityManuscript(props: ManuscriptFlowProps) {
             </button>
             <label className="storyworld-button">
               <FileUp aria-hidden size={14} /> 파일로 가져오기
-              <input accept=".txt,.md,text/plain,text/markdown" className="sr-only" onChange={(event) => { void onFile(event); }} type="file" />
+              <input accept={WRITTEN_TEXT_ACCEPT} className="sr-only" onChange={(event) => { void onFile(event); }} type="file" />
             </label>
             {busy ? (
               <span className="plausibility-ms__progress" role="status">
