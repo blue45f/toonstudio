@@ -81,10 +81,10 @@ function moduleEdges(relativePath: string): ModuleEdges {
 const BROWSER_ORCHESTRATORS = [
   "./heal-clone-browser",
   "../studio-magic-wand-browser",
-  "../render/studio-raster-retouch-region",
   "../studio-quick-selection-browser",
   "./retouch-browser",
-  "./smudge-browser",
+  "./retouch-stroke-tools",
+  "../cuttoon-edit/studio-host-retouch-live",
 ] as const;
 
 const PAGE_BROWSER_ORCHESTRATORS = [
@@ -93,7 +93,9 @@ const PAGE_BROWSER_ORCHESTRATORS = [
   "./render/studio-raster-retouch-region",
   "./studio-quick-selection-browser",
   "./workspace/retouch-browser",
+  "./workspace/retouch-stroke-tools",
   "./workspace/smudge-browser",
+  "./cuttoon-edit/studio-host-retouch-live",
 ] as const;
 
 describe("Studio pixel-edit brush runtime boundary", () => {
@@ -130,12 +132,10 @@ describe("Studio pixel-edit brush runtime boundary", () => {
     expect(source).toContain(
       "const { magicWandScanFromImage } = await loadStudioPixelEditBrushRuntime();"
     );
-    expect(source).toContain(
-      "const { smudgeStrokeImage } = await loadStudioPixelEditBrushRuntime();"
-    );
+    // 문지르기·닷지/번·혼색: 긋는 동안 보여 주는 것도, 뗀 획을 저장하는 것도 같은 런타임을 기다린다.
+    expect(source).toContain("void loadStudioPixelEditBrushRuntime().then(({ createStudioRetouchLive }) => {");
+    expect(source).toContain("runtime.then(({ holdRetouchTool }) => holdRetouchTool(settings))");
     expect(source).toContain("bakeHealCloneStrokeToCanvas");
-    expect(source).toContain("runStudioDodgeBurnRetouch");
-    expect(source).toContain("runStudioWetMixRetouch");
     expect(source).toContain("encodeStudioRetouchCanvasPng");
     expect(source).not.toContain('await import("./workspace/dodge-burn")');
     expect(source).not.toContain('await import("./brush/studio-wet-mix")');

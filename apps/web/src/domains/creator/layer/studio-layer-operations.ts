@@ -39,6 +39,7 @@ import { changeStudioLayerGroup } from "./studio-layer-group-change";
 import { withStudioCompositePath } from "./studio-composite-folders";
 import { studioUngroupedEraseNotice } from "./studio-erase-notice";
 import { createStudioLayerMergeSources } from "./studio-layer-merge-source";
+import { studioElementOpacityPatch } from "./studio-layer-opacity";
 import { refuseLockedDrawingLayer, resolveStudioDrawingTarget, setStudioActiveDrawingGroupId } from "./studio-active-layer-target-store";
 import {
   applyStudioLayerMergePlan,
@@ -667,7 +668,7 @@ export function createStudioLayerOperations(
         const opacity = Math.min(1, Math.max(0, action.opacity));
         // 드래그 중 프리뷰(`live`)는 같은 키로 합쳐 ⌘Z 1회로 유지하고, 확정 시 체인을 끊는다.
         const coalesceKey = `opacity:${[...action.ids].join(",")}`;
-        patchLayerItems(action.ids, () => ({ opacity }), { coalesceKey });
+        patchLayerItems(action.ids, (element) => studioElementOpacityPatch(element, opacity), { coalesceKey });
         if (!action.live) coalesceKeyRef.current = null;
         return;
       }

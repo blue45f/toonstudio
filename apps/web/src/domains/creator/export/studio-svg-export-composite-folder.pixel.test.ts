@@ -4,6 +4,8 @@ import { createRequire } from "node:module";
 import { beforeAll, describe, expect, it } from "vitest";
 
 import { exportPageToSvg, type SvgExportEl } from "./studio-svg-export";
+import { projectStudioPendingStrokes } from "../workspace/pending-stroke-durability";
+import { studioErasedLayerPatch } from "../layer/studio-layer-erase-scope";
 
 import type { LayerGroup } from "../layer/layers";
 
@@ -61,6 +63,20 @@ describe("SVG에 옮기는 합성 폴더", () => {
     // 파랑은 첫 지우개보다 나중에 그렸으므로 둘째 지우개만 지운다.
     expect(pixel(24, 6)).toEqual([0, 0, 255]);
     expect(pixel(24, 26)).toEqual([255, 255, 255]);
+  });
+
+  it("첫 지우개 획의 비상 저장 투영도 아래 채색 픽셀을 정상 확정과 똑같이 보존한다", () => {
+    const groups: LayerGroup[] = [{ id: "color", name: "채색" }, { id: "line", name: "선화" }];
+    const elements = [rect("blue", "#0000ff", "color"), rect("black", "#000000", "line")];
+    const pending = eraser("first-erase", "line");
+    const normalGroups = studioErasedLayerPatch(groups, elements, [pending])?.groups;
+    expect(normalGroups).toBeDefined();
+    const normal = exported([...elements, pending], normalGroups!);
+    expect(normal.pixel(16, 16)).toEqual([0, 0, 255]);
+    const projected = projectStudioPendingStrokes([{ id: "p", elements, groups }], { pageId: "p", strokes: [pending] });
+    const recovered = projected.pagesList[0]!;
+    expect(exported(recovered.elements, recovered.groups).pixel(16, 16)).toEqual(normal.pixel(16, 16));
+    expect(recovered.groups).toEqual(normalGroups);
   });
 
   it("보이는 것이 없는 폴더는 적지 않는다", () => {

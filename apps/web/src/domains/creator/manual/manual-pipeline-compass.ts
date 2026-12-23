@@ -314,7 +314,7 @@ export const MANUAL_PIPELINE_STAGES: readonly ManualPipelineStage[] = Object.fre
       { id: "text-mobile-legibility", label: { ko: "휴대폰 크기로 줄여 봤을 때 대사 줄바꿈과 말풍선 여백이 답답하지 않아요", en: "Verified comfortable line breaks and balloon padding at phone scale" } },
     ],
     ecosystemLinks: [
-      { id: "devices-remote", href: "/devices", label: { ko: "보조 기기 · PC GPU 연결", en: "Companion devices & PC GPU" }, detail: { ko: "스마트폰 팔레트·발 페달·워치 연동", en: "Pair phone remotes, pedals & watch" } },
+      { id: "devices-remote", href: "/devices", label: { ko: "보조 기기 연결", en: "Companion devices" }, detail: { ko: "발판 페달·게임패드·MIDI 단추로 편집기 조작", en: "Control the editor with a pedal, gamepad or MIDI" } },
       { id: "learn-courses", href: "/learn", label: { ko: "배우기 · 작화 실습 강좌", en: "Learn & guided lessons" }, detail: { ko: "구도·선화·채색 표현 기법 익히기", en: "Practice composition, ink & color" } },
     ],
   },

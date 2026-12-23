@@ -274,6 +274,7 @@ export function CharacterShaperSummaryBar({
       </label>
       <select
         id={selectId}
+        data-select-native
         aria-label="모델"
         value={activeModelId ?? ""}
         disabled={loading || Boolean(binding.modelSwitchLockReason)}

@@ -289,6 +289,9 @@ export function ManualExportSpecSimulator() {
           : ""}
       </p>
 
+      <p className="manual-sim-note">
+        {bt("저장소를 내려받은 개발자는 아래 CLI 명령으로도 확인할 수 있어요. npm에는 아직 올리지 않았어요.", "Developers with the repository can also check with the CLI below. It is not on npm yet.")}
+      </p>
       <div className="manual-sim-cli">
         <code>{sim.cliCommand}</code>
         <button type="button" onClick={() => { void copyCliCommand(); }} className="manual-pipeline-reset">

@@ -44,6 +44,17 @@ function renderPanel(elements: readonly El[], onChange = vi.fn()) {
 }
 
 describe("StudioFigmaDesignPanel production multi-selection", () => {
+  it("레이어를 통째로 골랐으면 레이어의 이름과, 불투명도가 어디에 걸리는지 말한다", () => {
+    const metrics = resolveStudioInspectorSelectionLayoutMetrics([image("a", 10, 20), image("b", 90, 60)])!;
+    const { rerender } = render(<StudioFigmaDesignPanel pageWidth={720} metrics={{ ...metrics, opacity: 0.3 }} layerName="밑그림" onChange={vi.fn()} />);
+    expect(screen.getByText("밑그림 · 모두 2개")).toBeTruthy();
+    expect(screen.getByText("불투명도는 레이어 전체에 걸려요")).toBeTruthy();
+    expect((screen.getByLabelText("불투명도") as HTMLInputElement).value).toBe("30");
+    rerender(<StudioFigmaDesignPanel pageWidth={720} metrics={metrics} onChange={vi.fn()} />);
+    expect(screen.getByText("2개 선택 · 공통 속성")).toBeTruthy();
+    expect(screen.queryByText("불투명도는 레이어 전체에 걸려요")).toBeNull();
+  });
+
   it("opens total W/H and relative rotation instead of sending the artist back to canvas", () => {
     renderPanel([image("a", 10, 20), image("b", 90, 60)]);
     openGeometry();

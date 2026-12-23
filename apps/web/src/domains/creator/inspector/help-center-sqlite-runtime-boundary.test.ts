@@ -13,7 +13,7 @@ const runtimeSource = readFileSync(
 
 describe("Help Center SQLite product-runtime boundary", () => {
   it("probes the DedicatedWorker runtime instead of Window-side low-level OPFS APIs", () => {
-    expect(helpCenterSource).toContain('import("./studio-local-database-runtime")');
+    expect(helpCenterSource).toContain('import("./workspace/local-database-runtime")');
     expect(helpCenterSource).toContain("probeStudioLocalDatabaseRuntime()");
     expect(helpCenterSource).not.toContain('import("./studio-local-database")');
     expect(helpCenterSource).not.toContain("probeSqliteSupport()");

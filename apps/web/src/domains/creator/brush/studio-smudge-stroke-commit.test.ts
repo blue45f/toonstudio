@@ -1,18 +1,19 @@
 /**
- * 문지르기 획 반영(`runStudioSmudgeStroke`): 패널이 고른 "색 섞기"·"가장자리 단단함"이 획을 반영하는 시점에 읽혀
- * `smudgeStrokeImage` 옵션까지 닿는지 본다.
+ * 문지르기 획 저장(`releaseStudioRetouchStroke`): 패널이 고른 "색 섞기"·"가장자리 단단함"이 펜을 뗀 획의 `smudgeStrokeImage`
+ * 옵션까지 닿는지 본다. 긋는 동안 보여 주지 못한 획이 저장하면서 처음부터 그려지는 길이다.
  *
- * 지연 로드 런타임(`studio-pixel-edit-brush-runtime`)과 설정 모듈은 실제 것을 쓰고, 이미지 디코드와 Worker 가 필요한
- * `smudgeStrokeImage` 만 모의한다. 그래서 런타임이 설정 읽기를 내보내지 않거나, 호스트가 그 값을 옵션에 펼쳐 담지 않으면
- * 실패한다.
+ * 지연 로드 런타임(`pixel-edit-brush-runtime`)과 설정 모듈은 실제 것을 쓰고, 이미지 디코드와 Worker 가 필요한
+ * `smudgeStrokeImage` 만 모의한다. 그래서 설정을 굳히지 않거나 옵션에 펼쳐 담지 않으면 실패한다.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { runStudioSmudgeStroke } from "../cuttoon-edit/studio-host-pixel-stroke-helpers";
-import { loadStudioPixelEditBrushRuntime } from "../project/page-editor-runtime-loaders";
+import {
+  releaseStudioRetouchStroke,
+  type StudioReleasedStrokeTool,
+} from "../cuttoon-edit/studio-host-released-retouch-stroke";
+import { createReleasedStrokeQueue } from "../workspace/released-stroke-queue";
 import {
   DEFAULT_STUDIO_SMUDGE_MIX_SETTINGS,
-  getStudioSmudgeStrokeMixOptions,
   setStudioSmudgeMixSettings,
 } from "./studio-smudge-mix-settings";
 
@@ -35,41 +36,40 @@ function harness() {
   const target: El = {
     id: "img", type: "image", src: BEFORE, x: 0, y: 0, width: 200, height: 100, rotation: 0, flipped: true,
   };
-  const commitUpdatedSrc = vi.fn();
-  const setError = vi.fn();
-  const setSmudgeBusy = vi.fn();
-  const smudgeAbortRef: { current: AbortController | null } = { current: null };
+  const elementsRef: { current: readonly El[] } = { current: [target] };
+  const commit = vi.fn(() => { elementsRef.current = [{ ...target }]; return true; });
+  const report = vi.fn();
+  const saving = vi.fn();
+  const queue = createReleasedStrokeQueue<StudioReleasedStrokeTool>({ onSavingChange: saving });
   mocks.smudgeStrokeImage.mockResolvedValue(AFTER);
 
-  /** 획 하나를 반영하고, 그 호출이 `smudgeStrokeImage` 에 넘긴 인자를 돌려준다. */
+  /** 획 하나를 저장하고, 그 호출이 `smudgeStrokeImage` 에 넘긴 인자를 돌려준다. */
   const stroke = async () => {
     mocks.smudgeStrokeImage.mockClear();
-    await runStudioSmudgeStroke({
-      elId: "img",
+    await releaseStudioRetouchStroke({
+      settings: { tool: "smudge", radius: 28, strength: 45 },
+      elementId: "img",
       points: POINTS,
-      smudgeBusy: false,
-      smudgeAbortRef,
-      activeElementsRef: { current: [target] },
-      activeSurfaceReviewLocked: false,
-      groups: [],
-      smudgeRadius: 28,
-      smudgeStrength: 45,
-      captureStudioMutationTicket: () => ({ authScopeKey: null, workId: null, accessGeneration: 0, documentGeneration: 0 }),
-      canApplyStudioMutation: () => true,
-      isLatestLayerContentMutationLocked: () => false,
-      commitUpdatedSrc,
-      setSmudgeBusy,
-      setError,
-      applyFailedMessage: "문지르기를 적용하지 못했어요.",
+      drawing: null,
+      queue,
+      host: {
+        elementsRef,
+        captureTicket: () => ({ authScopeKey: null, workId: null, accessGeneration: 0, documentGeneration: 0 }),
+        canApply: () => true,
+        isLocked: () => false,
+        commit,
+      },
+      report,
+      failedMessage: "문지르기를 적용하지 못했어요.",
     });
-    expect(setError.mock.calls).toEqual([[null]]);
-    setError.mockClear();
+    expect(report.mock.calls).toEqual([[null]]);
+    report.mockClear();
     expect(mocks.smudgeStrokeImage).toHaveBeenCalledOnce();
     const [src, points, radiusNorm, strength, options] = mocks.smudgeStrokeImage.mock.calls[0]!;
     if (!options) throw new Error("smudgeStrokeImage 에 옵션이 넘어오지 않았어요.");
     return { src, points, radiusNorm, strength, options };
   };
-  return { stroke, target, commitUpdatedSrc, setSmudgeBusy, smudgeAbortRef };
+  return { stroke, target, commit, saving, queue };
 }
 
 afterEach(() => {
@@ -77,13 +77,7 @@ afterEach(() => {
   mocks.smudgeStrokeImage.mockReset();
 });
 
-describe("runStudioSmudgeStroke — 색 섞기·가장자리 단단함 설정", () => {
-  it("지연 로드 런타임이 설정 읽기를 내보낸다", async () => {
-    const runtime = await loadStudioPixelEditBrushRuntime();
-    expect(runtime.getStudioSmudgeStrokeMixOptions).toBe(getStudioSmudgeStrokeMixOptions);
-    expect(runtime.smudgeStrokeImage).toBe(mocks.smudgeStrokeImage);
-  });
-
+describe("뗀 문지르기 획 — 색 섞기·가장자리 단단함 설정", () => {
   it("기본 설정이면 smudgeStrokeImage 옵션이 설정이 생기기 전과 같은 항목뿐이다", async () => {
     const h = harness();
     const call = await h.stroke();
@@ -96,9 +90,9 @@ describe("runStudioSmudgeStroke — 색 섞기·가장자리 단단함 설정", 
     expect(call.options.flipX).toBe(true);
     expect(call.options.flipY).toBeUndefined();
     expect(call.options.signal).toBeInstanceOf(AbortSignal);
-    expect(h.commitUpdatedSrc).toHaveBeenCalledExactlyOnceWith(h.target, AFTER);
-    expect(h.setSmudgeBusy.mock.calls).toEqual([[true], [false]]);
-    expect(h.smudgeAbortRef.current).toBeNull();
+    expect(h.commit).toHaveBeenCalledExactlyOnceWith(h.target, AFTER);
+    expect(h.saving.mock.calls).toEqual([["smudge", true], ["smudge", false]]);
+    expect(h.queue.size()).toBe(0);
   });
 
   it("물감 방식·단단함 40 % 를 고르면 hardness 0.4 와 mixModel pigment 가 옵션에 실린다", async () => {

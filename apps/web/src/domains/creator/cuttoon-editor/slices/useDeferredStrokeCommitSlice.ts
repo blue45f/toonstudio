@@ -442,6 +442,7 @@ export function useDeferredStrokeCommitSlice({
   }>({
     hasUnsavedStudioWorkNow: () =>
       (pendingStrokeAdmissionRef.current?.size ?? 0) > 0
+      || forwardSlots.hasPendingReleasedRetouch?.() === true
       || hasUnpersistedStudioPendingStrokeCheckpoints()
       || hasStudioUnloadPromptWork({
         toolOperationMemoryDirty: toolOperationMemoryPersistenceDirty,

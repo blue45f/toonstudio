@@ -45,6 +45,7 @@ import { appendStudioPendingRasterRetouchGesturePoint } from "../workspace/retou
 import { canvasPointToNormalized } from "../studio-selection-tools";
 import type { StudioKonvaEventLike } from "../canvas/studio-stage-handle-types";
 import type { El } from "../studio-element-model";
+import { createStudioPixelBrushContact } from "./studio-cuttoon-pixel-brush-contact";
 import { isolateStudioPalmTouchIfNeeded } from "./studio-cuttoon-stroke-interruption-guard";
 import { handleStudioStagePointerRetouchAndCursorMove } from "./studio-cuttoon-stage-pointers-move-retouch";
 import type { StudioCuttoonStagePointersHost } from "./studio-cuttoon-stage-pointers-types";
@@ -107,6 +108,8 @@ export function createStudioCuttoonStagePointerMoveHandler(
   const updateActiveShapeEndpoint: StudioCuttoonStagePointersApi["updateActiveShapeEndpoint"] = (
     ...args
   ) => api.updateActiveShapeEndpoint(...args);
+
+  const pixelBrushContact = createStudioPixelBrushContact(h);
 
   function onStageMove(e: StudioKonvaEventLike<MouseEvent | TouchEvent>) {
     const stagePointerEvent = e.evt as PointerEvent;
@@ -381,6 +384,7 @@ export function createStudioCuttoonStagePointerMoveHandler(
       }
       return;
     }
+    if (pixelBrushContact.interceptMove(stagePointerEvent)) return;
     if (handleStudioStagePointerRetouchAndCursorMove(h, api, e)) return;
     if (tool !== "draw" || !drawingRef.current) return;
     const pointerEvent = e.evt as PointerEvent;

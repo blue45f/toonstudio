@@ -386,7 +386,7 @@ pnpm exec vitest run apps/web/src/domains/creator/brush/stroke-sandbox/pigment s
 ### 14.5 제품 연결: 혼색 브러시
 
 아래는 2026-10-29 기록이다. 2026-12-22부터 이 방식은 [물감 혼합기](paint-pigment-mixing.md)의 표를 부르고, 선택은 탭 메모리가
-아니라 브라우저에 기억한다.
+아니라 브라우저에 기억한다. 2026-12-23부터 섞인 색은 [긋는 동안 보인다](retouch-brush-live-display.md).
 
 - `brush/studio-wet-mix.ts`의 `mixModel`에 `latent-pigment`를 더했다. 도장마다 `혼색 = 섞는 방식(현재 색, 머금은 색, 혼색율)`의 섞는 방식으로 표 고속 경로를 부른다(스트로크당 버퍼 1개, 도장마다 할당 없음). 혼색율 0 은 현재 색, 1 은 머금은 색이 그대로 나온다(시험: lerp 와 바이트 단위로 같음 / 평평한 바닥 불변).
 - 표는 리터치 Worker 안에서 첫 `latent-pigment` 획 때 굽는다(시험: 다른 방식만 쓰면 굽지 않음). Worker 가 유휴 45초 뒤 정리되면 다음 잠재 안료 획에서 다시 굽는다(이 환경에서 약 0.7초, 느린 기기에서는 더 길 수 있다). 기본 실행 경로는 Worker 라 굽기가 화면 스레드를 막지 않는다.

@@ -228,7 +228,6 @@
     "test-only-module:apps/web/src/domains/creator/storyworld/plausibility/studio-story-plausibility-golden-fixtures.ts",
     "test-only-module:apps/web/src/domains/creator/storyworld/plausibility/studio-story-plausibility-run.fixtures.ts",
     "test-only-module:apps/web/src/domains/creator/studio-cuttoon-editor/studio-cuttoon-stage-pointers-stability-fixture.ts",
-    "test-only-module:apps/web/src/domains/creator/studio-cuttoon-editor/studio-tool-arming.ts",
     "test-only-module:apps/web/src/domains/creator/studio-cuttoon-editor/StudioDrawingClarityReceipt.tsx",
     "test-only-module:apps/web/src/domains/creator/studio-data-destruction.ts",
     "test-only-module:apps/web/src/domains/creator/studio-editor-document-source.ts",

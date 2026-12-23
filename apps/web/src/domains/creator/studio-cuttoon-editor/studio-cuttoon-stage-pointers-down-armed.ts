@@ -259,6 +259,7 @@ export function bindStudioCuttoonStagePointersDownArmed(
     colorRangePickActive,
     cropDragRef,
     cropRect,
+    beginRetouchStroke,
     dodgeBurnDragRef,
     dodgeBurnRadius,
     filterMaskDragRef,
@@ -551,9 +552,16 @@ export function bindStudioCuttoonStagePointersDownArmed(
     // 노드 편집과 동일한 히트테스트/드래그 개시 로직을 재사용한다. 무장 중엔 핸들 밖 클릭도
     // 다른 제스처를 막는다 — crop/node-edit과 동일 정책.
     if (handleBubbleShapePointerDown(e, stagePointerEvent)) return true;
-    // 문지르기 브러시 무장 중: 스테이지 드래그를 문지르기 스트로크 좌표 누적으로 가로챈다.
+    // 문지르기·닷지/번·혼색 무장 중: 스테이지 드래그를 획 좌표 누적으로 가로챈다. 섞이는 것은 긋는 동안 그림에 바로 보인다.
+    const retouch = smudgeArmed
+      ? { tool: "smudge", dragRef: smudgeDragRef, radius: smudgeRadius }
+      : dodgeBurnArmed
+        ? { tool: "dodge-burn", dragRef: dodgeBurnDragRef, radius: dodgeBurnRadius }
+        : wetMixArmed
+          ? { tool: "wet-mix", dragRef: wetMixDragRef, radius: wetMixRadius }
+          : null;
     if (
-      smudgeArmed &&
+      retouch &&
       selected?.type === "image" &&
       !isSpacePressed &&
       !(e.target.getParent() instanceof KonvaRuntime.Transformer)
@@ -567,69 +575,13 @@ export function bindStudioCuttoonStagePointersDownArmed(
         height: selected.height,
         rotation: selected.rotation,
       };
-      const first = canvasPointToNormalized(pos.x, pos.y, frame);
-      const radiusNorm = smudgeRadius / Math.max(1, frame.width);
-      smudgeDragRef.current = {
+      retouch.dragRef.current = {
         elId: selected.id,
         frame,
-        points: [first],
-        radiusNorm,
+        points: [canvasPointToNormalized(pos.x, pos.y, frame)],
+        radiusNorm: retouch.radius / Math.max(1, frame.width),
       };
-      schedulePaintRetouchStrokePreview(smudgeDragRef.current);
-      return true;
-    }
-    // 닷지/번 무장 중: 스테이지 드래그를 보정 스트로크 좌표 누적으로 가로챈다.
-    if (
-      dodgeBurnArmed &&
-      selected?.type === "image" &&
-      !isSpacePressed &&
-      !(e.target.getParent() instanceof KonvaRuntime.Transformer)
-    ) {
-      const pos = e.target.getStage()?.getRelativePointerPosition();
-      if (!pos) return true;
-      const frame: SelectionFrame = {
-        x: selected.x,
-        y: selected.y,
-        width: selected.width,
-        height: selected.height,
-        rotation: selected.rotation,
-      };
-      const first = canvasPointToNormalized(pos.x, pos.y, frame);
-      const radiusNorm = dodgeBurnRadius / Math.max(1, frame.width);
-      dodgeBurnDragRef.current = {
-        elId: selected.id,
-        frame,
-        points: [first],
-        radiusNorm,
-      };
-      schedulePaintRetouchStrokePreview(dodgeBurnDragRef.current);
-      return true;
-    }
-    // 혼색 브러시 무장 중: 스테이지 드래그를 혼색 스트로크 좌표 누적으로 가로챈다.
-    if (
-      wetMixArmed &&
-      selected?.type === "image" &&
-      !isSpacePressed &&
-      !(e.target.getParent() instanceof KonvaRuntime.Transformer)
-    ) {
-      const pos = e.target.getStage()?.getRelativePointerPosition();
-      if (!pos) return true;
-      const frame: SelectionFrame = {
-        x: selected.x,
-        y: selected.y,
-        width: selected.width,
-        height: selected.height,
-        rotation: selected.rotation,
-      };
-      const first = canvasPointToNormalized(pos.x, pos.y, frame);
-      const radiusNorm = wetMixRadius / Math.max(1, frame.width);
-      wetMixDragRef.current = {
-        elId: selected.id,
-        frame,
-        points: [first],
-        radiusNorm,
-      };
-      schedulePaintRetouchStrokePreview(wetMixDragRef.current);
+      beginRetouchStroke(retouch.tool, retouch.dragRef.current);
       return true;
     }
     // 리퀴파이 — 이미지를 드래그하면 픽셀을 밀어 왜곡한다.
@@ -776,9 +728,11 @@ export function bindStudioCuttoonStagePointersDownArmed(
         healCloneAligned && healCloneOffsetRef.current
           ? healCloneOffsetRef.current
           : computeHealCloneSourceOffset(healCloneSourceAnchor, p);
+      // 거둔 획은 정렬 간격을 정하지 않는다. 되돌릴 수 있게 앞의 간격을 들고 있는다.
+      const previousOffset = healCloneOffsetRef.current;
       healCloneOffsetRef.current = offset;
       const radiusNorm = healCloneRadius / Math.max(1, selected.width);
-      const session = { elId: selected.id, frame, offset, radiusNorm, points: [p] };
+      const session = { elId: selected.id, frame, offset, previousOffset, radiusNorm, points: [p] };
       healCloneDragRef.current = session;
       // 오버레이 마운트는 제스처당 한 번만 React에 알리고, 이후 move는 Line ref만 갱신한다.
       setHealCloneDragPreview({ points: [p], lineRef: healClonePreviewLineRef });

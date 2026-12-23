@@ -9,7 +9,8 @@ const sitewideVisualCss = readFileSync(new URL("../../../app/styles/sitewide-vis
 const responsiveCss = readFileSync(new URL("../inspector/inspector-responsive.css", import.meta.url), "utf8");
 const offlinePanel = readFileSync(new URL("../offline/StudioOfflinePanel.tsx", import.meta.url), "utf8");
 const saveStatusMount = readFileSync(new URL("../StudioSaveStatusChromeMount.tsx", import.meta.url), "utf8");
-const modalErrorNotice = readFileSync(new URL("../studio-cuttoon-editor/StudioModalErrorNotice.tsx", import.meta.url), "utf8");
+const editorChrome = readFileSync(new URL("../studio-cuttoon-editor/StudioCuttoonEditorChrome.tsx", import.meta.url), "utf8");
+const errorNotice = readFileSync(new URL("../studio-cuttoon-editor/StudioModalErrorNotice.tsx", import.meta.url), "utf8");
 const enduranceChip = readFileSync(new URL("../session-endurance/StudioEnduranceGuardChip.tsx", import.meta.url), "utf8");
 const betaNotice = readFileSync(new URL("../../../shared/components/site-header-beta-notice.tsx", import.meta.url), "utf8");
 
@@ -21,7 +22,9 @@ describe("Studio global status overlay stacking", () => {
     );
     // 규칙이 가리키는 두 속성은 실제 마크업에 있어야 한다(이름이 바뀌면 규칙이 조용히 무효가 된다).
     expect(saveStatusMount).toContain('data-studio-first-publish-suggestion-anchor="true"');
-    expect(modalErrorNotice).toContain("data-studio-status-error-dismiss");
+    // 오류 안내는 편집기 껍데기와 열린 창이 함께 쓰는 모듈로 옮겼다.
+    expect(errorNotice).toContain("data-studio-status-error-dismiss");
+    expect(editorChrome).toContain("<StudioEditorErrorFeedback");
   });
 
   it("loads the narrowly scoped Studio overlay boundary", () => {

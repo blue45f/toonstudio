@@ -3,10 +3,13 @@ import { useId, useMemo, useState } from "react";
 
 import { collectStudioDocumentColors } from "./project/document-colors";
 import { isEffectivelyLocked } from "./layer/layers";
+import { studioSelectedLayer } from "./layer/studio-layer-opacity";
 import {
   applyStudioMultiSelectionStrokeColor,
+  applyStudioMultiSelectionStrokeOpacity,
   applyStudioMultiSelectionStrokeWidth,
   resolveStudioMultiSelectionStrokeColor,
+  resolveStudioMultiSelectionStrokeOpacity,
   resolveStudioMultiSelectionStrokeWidth,
   STUDIO_MULTI_SELECTION_STROKE_WIDTH_MIN,
   STUDIO_MULTI_SELECTION_STROKE_WIDTH_STEP,
@@ -67,6 +70,13 @@ export function StudioInspectorMultiSelectionSection({
     () => resolveStudioMultiSelectionStrokeWidth(elements, marqueeIds, targetOptions),
     [elements, marqueeIds, targetOptions],
   );
+  // 레이어를 통째로 고르면 위의 불투명도 칸은 레이어 한 장에 걸린다. 획마다 가진 불투명도는 여기서 바꾼다.
+  const strokeOpacity = useMemo(() => {
+    const selected = new Set(marqueeIds);
+    const isLayer = studioSelectedLayer(elements.filter(({ id }) => selected.has(id)), elements, groups) !== null;
+    return isLayer ? resolveStudioMultiSelectionStrokeOpacity(elements, marqueeIds, targetOptions) : null;
+  }, [elements, groups, marqueeIds, targetOptions]);
+  const strokeOpacityPercent = Math.round((strokeOpacity?.value ?? 1) * 100);
   const selectionKey = [...marqueeIds].sort().join(",");
   // 슬라이더 위쪽 끝은 선택이 바뀔 때(또는 더 굵은 선이 생길 때)만 올려 잡는다. 끌 때마다 "지금 가장 굵은 선"으로 다시
   // 계산하면 끄는 동안 값이 줄어드는 것을 따라 위쪽 끝도 줄어, 굵은 선이 의도보다 가늘어지고 다시 올릴 수도 없게 된다.
@@ -77,6 +87,7 @@ export function StudioInspectorMultiSelectionSection({
     setSliderCap({ key: selectionKey, max: sliderMax });
   }
   const strokeWidthId = useId();
+  const strokeOpacityId = useId();
   const strokeColorHistoryKey = `color:multi:${selectionKey}:stroke`;
   const strokeWidthHistoryKey = `width:multi:${selectionKey}:stroke`;
   const applyStrokeWidth = (width: number): void => {
@@ -87,6 +98,12 @@ export function StudioInspectorMultiSelectionSection({
       return;
     }
     commit(next);
+  };
+  const applyStrokeOpacity = (percent: number): void => {
+    const next = applyStudioMultiSelectionStrokeOpacity(elements, marqueeIds, percent / 100, targetOptions);
+    if (next.every((element, index) => element === elements[index])) return;
+    if (commitCoalesced) commitCoalesced(next, `opacity:multi:${selectionKey}:stroke`);
+    else commit(next);
   };
   const applyStrokeColor = (color: string | null, preview: boolean): void => {
     const next = applyStudioMultiSelectionStrokeColor(elements, marqueeIds, color, targetOptions);
@@ -200,6 +217,32 @@ export function StudioInspectorMultiSelectionSection({
                   />
                   <output htmlFor={strokeWidthId} className="w-14 text-right text-xs tabular-nums text-fg-3">
                     {strokeWidthState.mixed ? "섞임" : strokeWidthState.implicit ? "기본" : `${strokeWidthState.value.toFixed(1)}px`}
+                  </output>
+                </span>
+              </div>
+            ) : null}
+            {strokeOpacity ? (
+              <div className="flex min-h-11 items-center justify-between gap-2" data-testid="studio-multi-selection-stroke-opacity">
+                <label htmlFor={strokeOpacityId} className="text-xs font-semibold text-fg-2">
+                  획 불투명도
+                </label>
+                <span className="flex items-center gap-2">
+                  <input
+                    id={strokeOpacityId}
+                    type="range"
+                    min={0}
+                    max={100}
+                    step={1}
+                    value={strokeOpacityPercent}
+                    aria-valuetext={strokeOpacity.mixed ? "서로 다른 불투명도" : `${strokeOpacityPercent}%`}
+                    onChange={(event) => applyStrokeOpacity(Number(event.target.value))}
+                    onPointerUp={finishPatchElCoalescing}
+                    onKeyUp={finishPatchElCoalescing}
+                    onBlur={finishPatchElCoalescing}
+                    className="h-2 w-24 cursor-pointer accent-accent sm:w-28"
+                  />
+                  <output htmlFor={strokeOpacityId} className="w-14 text-right text-xs tabular-nums text-fg-3">
+                    {strokeOpacity.mixed ? "섞임" : `${strokeOpacityPercent}%`}
                   </output>
                 </span>
               </div>

@@ -131,7 +131,7 @@ export const MANUAL_SECTION_TOOLS: Readonly<Record<string, Readonly<Record<strin
   },
   workspace: {
     "smartwatch-companion": { href: "/watch", label: { ko: "스마트워치 컴패니언 열기", en: "Open smartwatch companion" } },
-    "device-gpu-hub": { href: "/devices", label: { ko: "내 PC GPU·보조 기기 허브 열기", en: "Open GPU & device hub" } },
+    "device-gpu-hub": { href: "/devices", label: { ko: "보조 기기 연결 열기", en: "Open device setup" } },
   },
   brushes: {
     "wasm64-webgpu-engine": { href: "/studio", label: { ko: "WASM64·WebGPU 캔버스 열기", en: "Open WASM64 & WebGPU canvas" } },

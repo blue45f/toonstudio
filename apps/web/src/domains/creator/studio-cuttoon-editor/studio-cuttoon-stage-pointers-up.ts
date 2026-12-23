@@ -38,6 +38,7 @@ import {
   isolateStudioPalmTouchIfNeeded,
   shouldSalvageStudioInterruptedStroke,
 } from "./studio-cuttoon-stroke-interruption-guard";
+import { createStudioPixelBrushContact } from "./studio-cuttoon-pixel-brush-contact";
 import { handleStudioStagePointerRetouchAndMaskUp } from "./studio-cuttoon-stage-pointers-up-retouch";
 import { triggerStudioUiMicroFoleyIfLoaded } from "./studio-foley-tool-gesture";
 import type { StudioCuttoonStagePointersHost } from "./studio-cuttoon-stage-pointers-types";
@@ -111,6 +112,8 @@ export function bindStudioCuttoonStagePointersUp(
   const updateBrushCursor: StudioCuttoonStagePointersApi["updateBrushCursor"] = (
     ...args
   ) => api.updateBrushCursor(...args);
+
+  const pixelBrushContact = createStudioPixelBrushContact(h);
 
   function onStageUp(e: StudioKonvaEventLike<MouseEvent | TouchEvent>) {
     const pointerEvent = e.evt as PointerEvent;
@@ -311,6 +314,7 @@ export function bindStudioCuttoonStagePointersUp(
       }
       return;
     }
+    if (pixelBrushContact.interceptUp(pointerEvent)) return;
     if (handleStudioStagePointerRetouchAndMaskUp(h)) return;
     if (marqueeStartRef.current) {
       const rect = pendingMarqueeRectRef.current;

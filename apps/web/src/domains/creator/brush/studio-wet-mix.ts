@@ -6,7 +6,7 @@
  *
  * studio-smudge.ts / studio-dodge-burn.ts 의 관례를 그대로 따른다:
  *   - 픽셀 공간(원본 자연 해상도) 좌표·in-place 변형·같은 참조 반환(smudgeStroke 계약).
- *   - 경로 리샘플은 resampleSmudgePath 재사용, 하드니스 감쇠는 dodgeBurnBrushFalloff 재사용
+ *   - 도장 자리는 retouch-dab-path 재사용, 하드니스 감쇠는 dodgeBurnBrushFalloff 재사용
  *     (중복 금지 — dodge-burn 이 smudge 헬퍼를 재사용하는 것과 동일 정신).
  *
  * 도장(dab) 1개당 모델:
@@ -36,7 +36,13 @@ import {
   studioHandFeelTravelSpeedV1,
 } from "./hand-feel-media-load";
 import { STUDIO_OSS_OIL_FILM_RECIPE } from "../studio-oss-brush-kernels";
-import { resampleSmudgePath, type SmudgePixelPoint } from "../workspace/smudge-path";
+import { createRetouchDabPath } from "../workspace/retouch-dab-path";
+import {
+  EMPTY_RETOUCH_STROKE_SESSION,
+  trackRetouchTouchedArea,
+  type RetouchStrokeSession,
+  type RetouchStrokeSessionOptions,
+} from "../workspace/retouch-stroke-session";
 import { mixStudioSpectralWgmSrgb8 } from "../workspace/spectral-wgm-mix";
 
 import {
@@ -51,6 +57,7 @@ import {
   preloadPhysicalMediaBridgeRuntime,
 } from "./studio-watercolor-and-bristle-enhancements";
 
+import type { SmudgePixelPoint } from "../workspace/smudge-path";
 import type { StudioWetMixModel } from "./studio-wet-mix-model";
 
 // 픽셀 공간(원본 자연 해상도) 좌표 — smudge/dodge-burn 과 같은 개념이라 타입을 공유한다.
@@ -435,71 +442,51 @@ function blurWetMixFootprint(
 }
 
 /**
- * 혼색 스트로크 적용 — data(RGBA Uint8ClampedArray, w*h*4)를 제자리에서 변형하고 같은 참조를
- * 반환한다(smudgeStroke/dodgeBurnStroke 계약과 동일 — 호출부가 imageData.data 를 그대로 넘기고
- * 그대로 쓴다).
- *
- * points 는 리샘플 전 원시 스트로크(자연 픽셀 좌표, 화면 반전이 이미 걷힌 상태 — 반전 처리는
- * wrapper 책임, smudgeStroke 와 동일 규약). dodge/burn 과 동일하게 점 1개(탭)도 유효하다 —
- * 탭 한 번 = 도장 1개. points 가 비었거나 strength <= 0 이면 무변화로 data 를 그대로 반환한다.
- *
- * 알고리즘: resampleSmudgePath 로 radius*0.35 간격 도장 위치를 얻은 뒤(상한 WET_MIX_MAX_DABS)
- * 각 위치에 파일 헤더의 도장 모델(샘플 → 묻힘 → 혼색 → 소스-오버)을 적용한다. 뒤 도장은 앞
- * 도장이 얹어 놓은 색을 다시 샘플할 수 있다(제자리 누적) — 젖은 물감이 서로 섞이는 감각.
+ * 도장 자리마다 그때의 붓 빠르기. 도장 자리를 이은 거리로 획의 어느 구간에서 찍혔는지 찾는다.
+ * 점이 오는 대로 구간을 재므로, 아직 재지 않은 곳에 닿은 도장은 null 을 돌려준다(획이 끝났으면 마지막 구간으로 친다).
  */
-function speedsAlongResampledPath(
-  original: readonly WetMixPixelPoint[],
-  resampled: readonly WetMixPixelPoint[],
-  radiusPx: number,
-): number[] {
-  if (original.length < 2 || resampled.length === 0) {
-    return resampled.map(() => 0);
-  }
-  const origArc: number[] = [0];
-  const origSpeed: number[] = [0];
-  for (let index = 1; index < original.length; index += 1) {
-    const travel = Math.hypot(
-      original[index]!.x - original[index - 1]!.x,
-      original[index]!.y - original[index - 1]!.y,
-    );
-    origArc.push(origArc[index - 1]! + travel);
-    origSpeed.push(studioHandFeelTravelSpeedV1(travel, radiusPx));
-  }
+function createWetMixDabSpeeds(dabs: readonly WetMixPixelPoint[], radiusPx: number) {
+  const arc: number[] = [];
   const speeds: number[] = [];
+  let from: WetMixPixelPoint | null = null;
   let walked = 0;
+  let measured = 0;
   let segment = 0;
-  for (let index = 0; index < resampled.length; index += 1) {
-    if (index > 0) {
-      walked += Math.hypot(
-        resampled[index]!.x - resampled[index - 1]!.x,
-        resampled[index]!.y - resampled[index - 1]!.y,
-      );
-    }
-    while (
-      segment + 1 < origArc.length
-      && origArc[segment + 1]! < walked
-    ) {
-      segment += 1;
-    }
-    speeds.push(
-      walked <= 1e-6
-        ? 0
-        : origSpeed[Math.min(segment + 1, origSpeed.length - 1)] ?? 0,
-    );
-  }
-  return speeds;
+  return {
+    add(points: readonly WetMixPixelPoint[]): void {
+      for (const point of points) {
+        const travel = from ? Math.hypot(point.x - from.x, point.y - from.y) : 0;
+        arc.push(from ? arc[arc.length - 1]! + travel : 0);
+        speeds.push(from ? studioHandFeelTravelSpeedV1(travel, radiusPx) : 0);
+        from = point;
+      }
+    },
+    /** 도장 순서대로만 부른다. */
+    at(index: number, ended: boolean): number | null {
+      for (; measured < index; measured += 1) {
+        walked += Math.hypot(dabs[measured + 1]!.x - dabs[measured]!.x, dabs[measured + 1]!.y - dabs[measured]!.y);
+      }
+      while (segment + 1 < arc.length && arc[segment + 1]! < walked) segment += 1;
+      if (walked <= 1e-6) return 0;
+      if (segment + 1 >= arc.length && !ended) return null;
+      return speeds[Math.min(segment + 1, speeds.length - 1)] ?? 0;
+    },
+  };
 }
 
-export function wetMixStroke(
+/**
+ * 긋는 동안 이어서 섞는다. 붓이 머금은 색·남은 물감·무작위 순번을 들고 있어, 점을 어떻게 나눠 넣어도 한 번에 그은 것과
+ * 바이트까지 같다. 다음 도장 자리나 빠르기를 아직 모르는 도장만 다음 점이 올 때까지 기다린다.
+ */
+export function createWetMixStrokeSession(
   data: Uint8ClampedArray,
   w: number,
   h: number,
-  points: readonly WetMixPixelPoint[],
   settings: WetMixSettings,
-): Uint8ClampedArray {
-  if (points.length < 1 || w <= 0 || h <= 0) return data;
+  { dabLimit = WET_MIX_MAX_DABS, beforeDab }: RetouchStrokeSessionOptions = {},
+): RetouchStrokeSession {
   const strength = clamp01(settings.strength);
-  if (strength <= 0) return data;
+  if (strength <= 0 || w <= 0 || h <= 0) return EMPTY_RETOUCH_STROKE_SESSION;
   // sanitizePositive(studio-node-edit.ts)와 동일한 정신 — 비양수/NaN 반경은 최소 1px 로.
   const safeRadius = Number.isFinite(settings.radiusPx) ? Math.max(1, settings.radiusPx) : 1;
   const hardness = clamp01(settings.hardness);
@@ -521,15 +508,16 @@ export function wetMixStroke(
   const dilutionScale = 1 - solventDilution * 0.65;
   const blur = clamp01(settings.blur ?? 0), blurJitter = clamp01(settings.blurJitter ?? 0);
   const wetnessJitter = clamp01(settings.wetnessJitter ?? 0);
-  // 무작위는 획 첫 점(1/16 px)과 도장 순번으로 정한다 — 같은 획은 Worker·재시도에서도 같다.
-  const jitterSeed = (Math.imul(Math.round(points[0]!.x * 16), 0x2c1b_3c6d) ^ Math.imul(Math.round(points[0]!.y * 16), 0x297a_2d39)) >>> 0;
+  // 무작위는 획 첫 점(1/16 px)과 도장 순번으로 정한다 — 같은 획은 Worker·재시도에서도 같다. 첫 점을 받을 때 정한다.
+  let jitterSeed = 0;
   const blurSide = Math.ceil(2 * safeRadius) + 2 * wetMixBlurRadius(safeRadius) + 3;
   const blurPlanes = blur > 0 ? new Float32Array(blurSide * blurSide * 4) : null;
   const blurLine = blur > 0 ? new Float32Array(blurSide * 4) : null;
 
   const step = safeRadius * WET_MIX_STEP_RATIO;
-  const resampled = resampleSmudgePath(points, step).slice(0, WET_MIX_MAX_DABS);
-  const resampledSpeeds = speedsAlongResampledPath(points, resampled, safeRadius);
+  const path = createRetouchDabPath(step, dabLimit);
+  const dabs = path.dabs;
+  const speeds = createWetMixDabSpeeds(dabs, safeRadius);
 
   // 붓이 머금은 색(well) — 첫 유효 샘플로 초기화, 이후 도장마다 pickup 비율로 갱신.
   let wellR = 0;
@@ -541,14 +529,14 @@ export function wetMixStroke(
   const dabColor = { r: paintR, g: paintG, b: paintB };
   const sampleOut = new Float64Array(3);
 
-  for (let dabIndex = 0; dabIndex < resampled.length; dabIndex += 1) {
-    const p = resampled[dabIndex]!;
-    const prevP = dabIndex > 0 ? resampled[dabIndex - 1]! : p;
-    const nextP = dabIndex + 1 < resampled.length ? resampled[dabIndex + 1]! : p;
+  const stampDab = (dabIndex: number, speed: number): void => {
+    const p = dabs[dabIndex]!;
+    const prevP = dabIndex > 0 ? dabs[dabIndex - 1]! : p;
+    const nextP = dabs[dabIndex + 1] ?? p;
     const tangentX = nextP.x - prevP.x || 1;
     const tangentY = nextP.y - prevP.y;
     const feel = resolveStudioHandFeelMediaLoadV1({
-      speed: resampledSpeeds[dabIndex] ?? 0,
+      speed,
       family: spectralMix ? "oil" : "wash",
     });
     if (sampleWetMixDabAverageInto(data, w, h, p, safeRadius, hardness, sampleOut)) {
@@ -661,7 +649,7 @@ export function wetMixStroke(
     const dabStrength = settings.alphaThreshold && settings.alphaThreshold > 0
       ? computeSpeedDynamicsSpacingAndAlphaThreshold({
           baseSpacingPx: step,
-          velocityPxPerSec: resampledSpeeds[dabIndex] ?? 0,
+          velocityPxPerSec: speed,
           rawAlpha: baseDabStrength,
           alphaThreshold01: settings.alphaThreshold,
         }).thresholdedAlpha
@@ -684,13 +672,72 @@ export function wetMixStroke(
     if (depletion > 0 && load > 0) {
       load = Math.max(0, load * (1 - depletion));
     }
-  }
+  };
 
-  const vividEdge = clamp01(settings.vividEdgeStrength ?? 0);
-  if (vividEdge > 0) {
-    const edged = applyVividWatercolorEdgeRgba(data, w, h, { strength01: vividEdge });
-    data.set(edged.rgba);
-  }
+  const area = trackRetouchTouchedArea(w, h, safeRadius, beforeDab);
+  let stamped = 0;
+  let ended = false;
+  const stampReady = () => {
+    while (stamped < dabs.length) {
+      // 강모 결은 다음 도장 쪽을 보고 눕는다.
+      if (!ended && bristleStreak > 0 && stamped + 1 >= dabs.length) break;
+      const speed = speeds.at(stamped, ended);
+      if (speed === null) break;
+      area.touch(dabs[stamped]!);
+      stampDab(stamped, speed);
+      stamped += 1;
+    }
+    return area.take();
+  };
 
+  return {
+    extend(added) {
+      const first = added[0];
+      if (!first || ended) return null;
+      if (dabs.length === 0) {
+        jitterSeed = (Math.imul(Math.round(first.x * 16), 0x2c1b_3c6d) ^ Math.imul(Math.round(first.y * 16), 0x297a_2d39)) >>> 0;
+      }
+      speeds.add(added);
+      path.extend(added);
+      return stampReady();
+    },
+    finish() {
+      if (ended) return null;
+      path.end();
+      ended = true;
+      const touched = stampReady();
+      const vividEdge = clamp01(settings.vividEdgeStrength ?? 0);
+      if (vividEdge <= 0 || dabs.length === 0) return touched;
+      const whole = { x: 0, y: 0, width: w, height: h };
+      beforeDab?.(whole);
+      data.set(applyVividWatercolorEdgeRgba(data, w, h, { strength01: vividEdge }).rgba);
+      return whole;
+    },
+  };
+}
+
+/**
+ * 혼색 스트로크 적용 — data(RGBA Uint8ClampedArray, w*h*4)를 제자리에서 변형하고 같은 참조를
+ * 반환한다(smudgeStroke/dodgeBurnStroke 계약과 동일 — 호출부가 imageData.data 를 그대로 넘기고
+ * 그대로 쓴다).
+ *
+ * points 는 리샘플 전 원시 스트로크(자연 픽셀 좌표, 화면 반전이 이미 걷힌 상태 — 반전 처리는
+ * wrapper 책임, smudgeStroke 와 동일 규약). dodge/burn 과 동일하게 점 1개(탭)도 유효하다 —
+ * 탭 한 번 = 도장 1개. points 가 비었거나 strength <= 0 이면 무변화로 data 를 그대로 반환한다.
+ *
+ * 알고리즘: retouch-dab-path 로 radius*0.35 간격 도장 위치를 얻은 뒤(상한 WET_MIX_MAX_DABS)
+ * 각 위치에 파일 헤더의 도장 모델(샘플 → 묻힘 → 혼색 → 소스-오버)을 적용한다. 뒤 도장은 앞
+ * 도장이 얹어 놓은 색을 다시 샘플할 수 있다(제자리 누적) — 젖은 물감이 서로 섞이는 감각.
+ */
+export function wetMixStroke(
+  data: Uint8ClampedArray,
+  w: number,
+  h: number,
+  points: readonly WetMixPixelPoint[],
+  settings: WetMixSettings,
+): Uint8ClampedArray {
+  const session = createWetMixStrokeSession(data, w, h, settings);
+  session.extend(points);
+  session.finish();
   return data;
 }

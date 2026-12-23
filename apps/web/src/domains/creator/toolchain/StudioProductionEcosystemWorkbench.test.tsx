@@ -65,9 +65,7 @@ describe("StudioProductionEcosystemWorkbench (4대 전문 작업대 지연 마�
     const fieldPanel = await screen.findByTestId("studio-field-compatibility-script-panel");
     expect(fieldPanel).toBeTruthy();
     expect(within(fieldPanel).getByTestId("studio-field-device-guard-card")).toBeTruthy();
-    expect(within(fieldPanel).getByTestId("stream-pack-cli-command-output").textContent).toContain(
-      "npx toonstudio stream-pack",
-    );
+    expect(fieldPanel.textContent).not.toContain("npx");
 
     // 7) 비교 검수 · 조명 · 리듬 (StudioVisualQaAndLightingWorkbenchPanel) 지연 마운트 검증
     fireEvent.click(screen.getByTestId("ecosystem-workbench-tab-visual-qa-lighting-rhythm"));

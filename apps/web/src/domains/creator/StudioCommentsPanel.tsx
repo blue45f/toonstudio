@@ -1310,7 +1310,7 @@ export function StudioCommentsPanel({
                   className="pointer-events-none absolute left-1/2 top-1/2 z-10 -translate-x-1/2 -translate-y-1/2 text-fg-2 sm:left-2 sm:translate-x-0 sm:text-fg-3"
                 />
                 <select
-                  aria-label="댓글 정렬"
+                  data-select-native aria-label="댓글 정렬"
                   value={sort}
                   onChange={(event) => setSort(event.target.value as CommentSort)}
                   className="h-11 w-11 appearance-none rounded-lg border border-line bg-card px-0 text-transparent outline-none transition-colors hover:border-line-strong hover:bg-raised focus:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [&>option]:text-fg-2 sm:h-8 sm:w-full sm:pl-7 sm:pr-7 sm:text-xs sm:font-semibold sm:text-fg-2"

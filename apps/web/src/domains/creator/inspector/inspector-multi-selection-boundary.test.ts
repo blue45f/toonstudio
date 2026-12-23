@@ -100,7 +100,8 @@ describe("Studio inspector multi-selection scope", () => {
     expect(applyPatchSource).not.toContain("planStudioInspectorMultiSelectionLayoutPatch(");
     expect(applyPatchSource).toContain("isEffectivelyHidden(element, groups)");
     expect(applyPatchSource).toContain("isEffectivelyLocked(element, groups)");
-    expect(applyPatchSource).toContain("if (!commit(next)) return");
+    // 레이어를 통째로 고르고 불투명도를 바꾸면 레이어 설정만 같은 커밋에 담는다.
+    expect(applyPatchSource).toContain("if (!commit(next, layerPatch)) return");
     expect(applyPatchSource).toContain("setError(null)");
     expect(applyPatchSource.match(/commit\(/gu)?.length).toBe(1);
   });

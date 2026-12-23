@@ -176,13 +176,14 @@ export function useStagePointerBindingSlice({
     advancedFillAbortRef, advancedFillTapGestureRef, advancedFillColorDropRef, setAdvancedFillColorDropView,
     advancedFillColorDropPreviewBusyRef, advancedFillLassoDragRef, advancedFillTapPayloadRef,
     advancedFillTouchPanRef, setPixelSel, pixelSelRef, pixelTool, pixelForceCircle, liquifyRadius, liquifyMode,
-    liquifyDragRef, liquifyCaptureTargetRef, liquifyHandledNativeEndEventsRef, pixelCombine, gapPen,
+    cancelLiquifyPointerSession, liquifyDragRef, liquifyCaptureTargetRef, liquifyHandledNativeEndEventsRef, pixelCombine, gapPen,
     pixelBrushRadius, quickSelectDragRef, colorRangePickActive, smudgeActive, smudgeRadius, smudgeDragRef
   } = fillSelectionStateSlice;
   const {
     smudgeCursorRef, schedulePaintRetouchStrokePreview, clearPaintRetouchStrokePreview, dodgeBurnActive,
     dodgeBurnRadius, dodgeBurnDragRef, wetMixActive, wetMixRadius, wetMixDragRef, pixelDragRef,
-    pixelSelectionAutoTargetRef, pixelSelectionCaptureTargetRef, pixelSelectionHandledNativeEndEventsRef,
+    pixelBrushContactRef, pixelSelectionAutoTargetRef, pixelSelectionCaptureTargetRef,
+    pixelSelectionHandledNativeEndEventsRef,
     polyLassoSessionRef, polyLassoOperationRef, setPolyLassoSession, setPolyLassoHover,
     schedulePixelDragPreview
   } = rasterRetouchGestureSlice;
@@ -228,7 +229,7 @@ export function useStagePointerBindingSlice({
   const {
     scheduleLiquifyLivePreview, finishLiquifyPointerSession, finishPendingRasterRetouchGesture,
     finishPixelSelectionPointerSession, applySmudgeStroke, applyDodgeBurnStroke, refreshQuickMaskTint,
-    applyWetMixStroke, bakeLayerMaskPaintStroke
+    applyWetMixStroke, beginRetouchStroke, bakeLayerMaskPaintStroke
   } = pixelRetouchSlice;
   const { bakeFilterMaskPaintStroke, bakeHealCloneDragStroke, bakeHistoryBrushDragStroke } = layerMaskSlice;
   const {
@@ -318,6 +319,7 @@ export function useStagePointerBindingSlice({
     autoColorScribbleCanvasArmed,
     autoColorScribbleStrokeRef,
     bakeFilterMaskPaintStroke,
+    beginRetouchStroke,
     bakeHealCloneDragStroke,
     bakeHistoryBrushDragStroke,
     bakeLayerMaskPaintStroke,
@@ -441,6 +443,7 @@ export function useStagePointerBindingSlice({
     layerMaskCursorRef,
     layerMaskDragRef,
     layerMaskRadius,
+    cancelLiquifyPointerSession,
     liquifyCaptureTargetRef,
     liquifyDragRef,
     liquifyHandledNativeEndEventsRef,
@@ -515,6 +518,7 @@ export function useStagePointerBindingSlice({
     pixelMarqueeRasterPreparationActivationRef,
     pixelSelRef,
     pixelSelectionAutoTargetRef,
+    pixelBrushContactRef,
     pixelSelectionCaptureTargetRef,
     pixelSelectionHandledNativeEndEventsRef,
     pixelTool,

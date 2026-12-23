@@ -31,7 +31,7 @@ export function StudioCompositeFolderGroup({ composite, opacity = 1, children }:
   readonly children: ReactNode;
 }) {
   return (
-    <Group isolated globalCompositeOperation={composite as GlobalCompositeOperation}>
+    <Group isolated studioCompositeFolder globalCompositeOperation={composite as GlobalCompositeOperation}>
       {children}
       {/* 그룹의 `opacity`를 쓰지 않는다. 레이어를 하나씩 떼어 내보낼 때는 요소마다 조상의 불투명도까지 걸려, 폴더의 불투명도가 두 번 들어간다. */}
       {opacity < 1 ? <Shape listening={false} sceneFunc={(context) => fade(context, opacity)} /> : null}

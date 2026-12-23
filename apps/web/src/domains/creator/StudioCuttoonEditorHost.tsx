@@ -124,7 +124,8 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     webGpuRecoverySlice, liveDraftFlushSlice, forwardSlots
   });
   const fillSelectionStateSlice = useFillSelectionStateSlice({
-    editorNavigationCrdtSlice, artboardMacroSlice, workspacePersistenceSlice, filterBrushStateSlice, forwardSlots
+    editorNavigationCrdtSlice, artboardMacroSlice, workspacePersistenceSlice, filterBrushStateSlice, forwardSlots,
+    setUnloadGuardArmed: deferredStrokeCommitSlice.setUnloadGuardArmed
   });
   const rasterRetouchGestureSlice = useRasterRetouchGestureSlice({ editorNavigationCrdtSlice, workspacePersistenceSlice, filterBrushStateSlice, fillSelectionStateSlice });
   const canvasToolsAndExportSlice = useCanvasToolsAndExportSlice({

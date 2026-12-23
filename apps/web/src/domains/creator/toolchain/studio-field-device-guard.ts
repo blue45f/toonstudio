@@ -63,7 +63,7 @@ export const FIELD_DEVICE_TIER_POLICIES: Readonly<Record<FieldDeviceTierId, Fiel
       policiesKo: Object.freeze([
         "5패스 툰 셰이더 · 4K 내보내기 · 전체 레이어 개방(기능 제한 해제)",
         "단일 256 MiB 이하 .skp/.glb/.psd 파일 브라우저 직접 로드 허용",
-        "단일 256 MiB 초과 초대형 파일만 `toonstudio stream-pack` 로컬 컴패니언 스트리밍 안내",
+        "256 MiB를 넘는 파일은 레이어나 모델을 줄이거나 나눠서 넣도록 안내",
       ]),
       earlyWarnMiB: 256,
       directBudgetMiB: 256,
@@ -77,7 +77,7 @@ export const FIELD_DEVICE_TIER_POLICIES: Readonly<Record<FieldDeviceTierId, Fiel
       policiesKo: Object.freeze([
         "OPFS 가상 타일 페이징 자동 활성화로 장편 원고 RAM 사용량 안정화",
         "3D 배경 텍스처 해상도 자동 절감으로 프레임 드롭 방지",
-        "128~192 MiB 구간 조기 경고 및 로컬 컴패니언 분할 로드 권장",
+        "128 MiB부터 미리 알리고, 192 MiB를 넘으면 줄이거나 나눠서 넣도록 안내",
       ]),
       earlyWarnMiB: 128,
       directBudgetMiB: 192,
@@ -91,7 +91,7 @@ export const FIELD_DEVICE_TIER_POLICIES: Readonly<Record<FieldDeviceTierId, Fiel
       policiesKo: Object.freeze([
         "초대형 .skp · 하이폴리 3D 직로딩 잠금(탭 강제 종료 방지 · PC 핸드오프 안내)",
         "검수 · 대사 식자 · 콘티 · 소싱 광장 작업은 지연 없이 쾌적하게 보장",
-        "대용량 배경은 데스크톱 `toonstudio stream-pack` 경량 프록시로 인계",
+        "대용량 배경은 PC에서 열도록 안내",
       ]),
       earlyWarnMiB: 48,
       directBudgetMiB: 64,
@@ -360,7 +360,7 @@ export function evaluateAssetAgainstDeviceTier(
       level: "block",
       headlineKo: "모바일·저메모리 안전 모드에서 대형 3D(.skp/.glb) 직로딩을 잠갔어요.",
       actionKo:
-        "탭 강제 종료(Jetsam)를 막기 위해 PC에서 `toonstudio stream-pack`으로 분할·경량화한 뒤 핸드오프하세요. 검수·대사 식자·콘티 작업은 그대로 진행할 수 있어요.",
+        "탭이 갑자기 닫히지 않게 PC에서 열어 주세요. 검수·대사 식자·콘티 작업은 그대로 진행할 수 있어요.",
     };
   }
 
@@ -369,7 +369,7 @@ export function evaluateAssetAgainstDeviceTier(
       level: "block",
       headlineKo: `파일 크기(${inspection.fileSizeMiB} MiB)가 현재 기기 직접 로드 한도(${policy.directBudgetMiB} MiB)를 넘었어요.`,
       actionKo:
-        "`toonstudio stream-pack`으로 64 MiB 단위 청크를 만든 뒤 `toonstudio gpu-pair --serve` 로컬 컴패니언으로 스트리밍 로드하세요.",
+        "쓰지 않는 레이어나 텍스처를 줄이거나, 원고를 여러 파일로 나눠 다시 넣어 주세요.",
     };
   }
 
@@ -378,7 +378,7 @@ export function evaluateAssetAgainstDeviceTier(
       level: "warn",
       headlineKo: `파일 크기(${inspection.fileSizeMiB} MiB)가 표준 기기 조기 경고 구간(${policy.earlyWarnMiB}~${policy.directBudgetMiB} MiB)에 들었어요.`,
       actionKo:
-        "OPFS 가상 타일 페이징과 3D 텍스처 절감을 유지하거나, 편집이 무거워지면 로컬 컴패니언 분할 로드로 전환하세요.",
+        "편집이 무거워지면 쓰지 않는 레이어나 텍스처를 줄이거나, 원고를 여러 파일로 나눠 주세요.",
     };
   }
 

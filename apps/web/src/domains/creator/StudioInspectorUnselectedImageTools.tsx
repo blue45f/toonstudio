@@ -36,7 +36,6 @@ export function StudioInspectorUnselectedImageTools({
     advancedFillVisibleRasterCount,
     color,
     cropBusy,
-    dodgeBurnBusy,
     filterMaskBusy,
     handleRasterRecovery,
     healCloneBusy,
@@ -52,11 +51,9 @@ export function StudioInspectorUnselectedImageTools({
     setColor,
     setUnselectedImageToolsVisible,
     shouldMountImageInspectorTab,
-    smudgeBusy,
     studioFilterPreparationBusy,
     toggleAdvancedFill,
     updateAdvancedFillSettings,
-    wetMixBusy,
   } = model;
   const preparationHeadingRef = useRef<HTMLParagraphElement>(null);
   const previousRouteVisibleRef = useRef(imageInspectorRouteWithoutImageSelection);
@@ -162,9 +159,9 @@ export function StudioInspectorUnselectedImageTools({
                   />
                   <StudioRasterToolRecoveryPanel
                     entries={[
-                      rasterAvailability("smudge", smudgeBusy),
-                      rasterAvailability("dodge-burn", dodgeBurnBusy),
-                      rasterAvailability("wet-mix", wetMixBusy),
+                      rasterAvailability("smudge"),
+                      rasterAvailability("dodge-burn"),
+                      rasterAvailability("wet-mix"),
                       rasterAvailability("liquify", liquifyBusy),
                       rasterAvailability("heal", healCloneBusy),
                     ]}
