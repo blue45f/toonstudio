@@ -36,6 +36,7 @@ import type {
 } from "./StudioCommandSearchDialog";
 import type { StudioInspectorFocusTarget } from "./studio-inspector-focus";
 import type { StudioInspectorRoute } from "./studio-inspector-layout";
+import { studioFocusTakesKey } from "./shortcuts/studio-quick-launcher-key";
 import type { StudioExpandedEcosystemCommand } from "./shortcuts/studio-expanded-ecosystem-commands";
 import type { StudioEcosystemLoadedModule } from "./studio-cuttoon-editor/studio-ecosystem-lazy-registry";
 import type { ReactNode } from "react";
@@ -83,18 +84,6 @@ export type StudioCommandSearchHostProps = Omit<
    */
   standby?: boolean;
 };
-
-
-/**
- * 편집 중인 입력 요소 안에서는 F1 을 가로채지 않는다 — 텍스트 편집기 안에서
- * 브라우저 기본 도움말을 막아 버리면 그게 더 나쁜 놀람이다.
- */
-function isEditingTarget(target: EventTarget | null): boolean {
-  if (!(target instanceof HTMLElement)) return false;
-  if (target.isContentEditable) return true;
-  const tag = target.tagName;
-  return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
-}
 
 /** 전역 명령 검색에서 고르면 키를 흉내 내거나 다른 명령을 부르지 않고 바로 열 인스펙터 자리(탭과 펼칠 칸). */
 const PLACE_BY_PALETTE_TOOL: Readonly<Record<string, readonly [StudioInspectorRoute, StudioInspectorFocusTarget?]>> = {
@@ -212,7 +201,8 @@ export function StudioCommandSearchHost({
       if (event.key !== "F1") return;
       if (event.defaultPrevented) return;
       if (!open && yieldsToInspectorHost()) return;
-      if (!open && isEditingTarget(event.target)) return;
+      // 글자를 넣는 칸에서는 브라우저의 F1 도움말을 막지 않는다.
+      if (!open && studioFocusTakesKey(event.target, event)) return;
       event.preventDefault();
       if (open) close();
       else openSearch();

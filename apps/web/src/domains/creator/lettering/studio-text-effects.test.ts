@@ -1,14 +1,15 @@
 import { describe, expect, it } from "vitest";
 
+import { validateStudioCrdtSceneElementPayload } from "../live/studio-crdt-scene-schema";
 import {
+  studioTextFxPatch,
   TEXT_FX_PRESETS,
   textFxResetPatch,
   type TextFxPatch,
 } from "./studio-text-effects";
 
-// TextFxPatch의 전체 키 집합(textFxResetPatch가 빠짐없이 채워야 하는 키들).
+// textFxResetPatch가 빠짐없이 지워야 하는 키들. 글자색(fill)은 글자에 꼭 있어야 해서 지우지 않는다.
 const ALL_PATCH_KEYS = [
-  "fill",
   "stroke",
   "strokeWidth",
   "fontStyle",
@@ -51,7 +52,7 @@ describe("textFxResetPatch", () => {
 });
 
 describe("TEXT_FX_PRESETS", () => {
-  const RESET_KEYS = new Set(Object.keys(textFxResetPatch()));
+  const PRESET_KEYS = new Set(["fill", ...ALL_PATCH_KEYS]);
 
   it("has unique ids and the plain reset preset first", () => {
     const ids = TEXT_FX_PRESETS.map((p) => p.id);
@@ -74,7 +75,7 @@ describe("TEXT_FX_PRESETS", () => {
       const entries = Object.entries(preset.patch) as [keyof TextFxPatch, unknown][];
       expect(entries.length).toBeGreaterThan(0);
       for (const [key, value] of entries) {
-        expect(RESET_KEYS.has(key)).toBe(true);
+        expect(PRESET_KEYS.has(key)).toBe(true);
         if (value === undefined) continue;
         if (key === "fontStyle") {
           expect(FONT_STYLES.has(value as string)).toBe(true);
@@ -105,5 +106,34 @@ describe("TEXT_FX_PRESETS", () => {
       expect(HEX_RE.test(preset.patch.gradientColorStart!)).toBe(true);
       expect(HEX_RE.test(preset.patch.gradientColorEnd!)).toBe(true);
     }
+  });
+});
+
+describe("글자에 효과 얹기", () => {
+  type Styled = TextFxPatch & { fill: string };
+  const plain: Styled = { fill: "#16100c" };
+  const wear = (style: Styled, preset: TextFxPatch): Styled =>
+    Object.fromEntries(Object.entries({ ...style, ...studioTextFxPatch(preset, style) }).filter(([, value]) => value !== undefined)) as Styled;
+  const preset = (id: string) => TEXT_FX_PRESETS.find((candidate) => candidate.id === id)!.patch;
+
+  it.each(TEXT_FX_PRESETS.map(({ label, patch }) => [label, patch] as const))("«%s»은 저장할 수 있는 글자를 만든다", (_label, patch) => {
+    const props = { text: "쾅", x: 0, y: 0, width: 100, fontSize: 40, rotation: 0, ...wear(plain, patch) };
+    expect(() => validateStudioCrdtSceneElementPayload({ version: 1, type: "text", props })).not.toThrow();
+  });
+
+  it("«기본»은 효과를 지우고, 작가가 고른 색은 남긴다", () => {
+    const neon = wear(plain, preset("neon"));
+    expect(wear(neon, {})).toEqual({ fill: neon.fill });
+    expect(wear(wear({ fill: "#1144aa" }, preset("metal")), {})).toEqual({ fill: "#1144aa" });
+    // 사용자가 효과와 똑같은 색/외곽선을 직접 정했어도 색은 추정해서 바꾸지 않는다.
+    expect(wear({ ...wear(plain, preset("neon")) }, {})).toEqual({ fill: neon.fill });
+    // 효과 없이 흰색을 고른 글자는 효과에서 온 흰색이 아니다.
+    expect(wear({ fill: "#ffffff" }, {})).toEqual({ fill: "#ffffff" });
+  });
+
+  it("그라디언트를 고르면 앞선 효과의 외곽선과 그림자가 남지 않는다", () => {
+    const neon = wear(plain, preset("neon"));
+    expect(wear(neon, preset("sunset"))).toEqual({ fill: neon.fill, ...preset("sunset") });
+    expect(wear(wear(neon, preset("sunset")), {})).toEqual({ fill: neon.fill });
   });
 });

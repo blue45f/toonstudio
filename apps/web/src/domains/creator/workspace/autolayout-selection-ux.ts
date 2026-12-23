@@ -13,7 +13,6 @@ import {
 } from "../brush/studio-draw-object-transform";
 import { studioOpacityTargets } from "../layer/studio-layer-opacity";
 import { elBounds, type StudioElementBounds } from "./element-geometry";
-import { clampSkewDeg } from "./skew";
 import {
   normalizeStudioViewRotation,
   planStudioViewScrollToDocumentPoint,
@@ -22,7 +21,7 @@ import {
   type StudioViewRotation,
 } from "../studio-view-controls";
 
-import type { DrawEl, El } from "../studio-element-model";
+import type { DrawEl, El, FrameEl } from "../studio-element-model";
 
 /** Design-panel edit: only the fields the creator actually typed into. */
 export interface StudioFigmaSelectionLayoutPatch {
@@ -314,104 +313,17 @@ export function planStudioZoomToSelection(
 
 export type StudioSelectionFlipAxis = "horizontal" | "vertical";
 
-function quarterTurnClockwise(x: number, y: number, centerX: number, centerY: number) {
-  return { x: centerX + (y - centerY), y: centerY - (x - centerX) };
-}
-
-/**
- * Turns every selected element 90° clockwise around the selection center.
- * Strokes turn their points. Placed elements turn about their own center and then orbit the selection.
- */
-export function planStudioSelectionQuarterTurn(
-  elements: readonly El[],
-  selectedIds: readonly string[],
-): El[] | null {
-  const selected = new Set(selectedIds);
-  const targets = elements.filter((element) => selected.has(element.id));
-  if (targets.length === 0) return null;
-  const bounds = unionStudioSelectionBounds(targets);
-  if (!bounds) return null;
-  const centerX = bounds.x + bounds.w / 2;
-  const centerY = bounds.y + bounds.h / 2;
-  return elements.map((element) => {
-    if (!selected.has(element.id)) return element;
-    if (element.type === "draw") {
-      const points: number[] = [];
-      for (let index = 0; index < element.points.length; index += 2) {
-        const turned = quarterTurnClockwise(
-          element.points[index] ?? 0,
-          element.points[index + 1] ?? 0,
-          centerX,
-          centerY,
-        );
-        points.push(turned.x, turned.y);
-      }
-      return { ...element, points } as El;
-    }
-    if (!("x" in element) || !("y" in element) || !("width" in element) || !("height" in element)) {
-      return element;
-    }
-    const box = elBounds(element);
-    const ownCenterX = box.x + box.w / 2;
-    const ownCenterY = box.y + box.h / 2;
-    const moved = quarterTurnClockwise(ownCenterX, ownCenterY, centerX, centerY);
-    const spun = rotateBoxOriginAboutCentre(
-      { x: element.x, y: element.y, width: box.w, height: box.h },
-      90,
-    );
-    const rotation = normalizeSignedDegrees(("rotation" in element ? element.rotation : 0) + 90);
-    return {
-      ...element,
-      x: spun.x + (moved.x - ownCenterX),
-      y: spun.y + (moved.y - ownCenterY),
-      rotation,
-    } as El;
-  });
-}
-
-const SELECTION_SHEAR_STEP_DEG = 15;
-
-/**
- * Shears the selection sideways around its center. Strokes move their points.
- * Placed layers gain horizontal skew and slide with the same center.
- */
-export function planStudioSelectionShear(
-  elements: readonly El[],
-  selectedIds: readonly string[],
-  stepDeg = SELECTION_SHEAR_STEP_DEG,
-): El[] | null {
-  if (!Number.isFinite(stepDeg) || stepDeg === 0) return null;
-  const selected = new Set(selectedIds);
-  const targets = elements.filter((element) => selected.has(element.id));
-  if (targets.length === 0) return null;
-  const bounds = unionStudioSelectionBounds(targets);
-  if (!bounds) return null;
-  const centerY = bounds.y + bounds.h / 2;
-  const slope = Math.tan((stepDeg * Math.PI) / 180);
-  return elements.map((element) => {
-    if (!selected.has(element.id)) return element;
-    if (element.type === "draw") {
-      const points = element.points.map((value, index, all) => {
-        if (index % 2 === 1) return value;
-        const y = all[index + 1] ?? 0;
-        return value + slope * (y - centerY);
-      });
-      return { ...element, points } as El;
-    }
-    if (!("x" in element) || !("y" in element)) return element;
-    const current = "skewX" in element && typeof element.skewX === "number" ? element.skewX : 0;
-    const nextSkew = clampSkewDeg(current + stepDeg);
-    const applied = nextSkew - current;
-    if (applied === 0) return element;
-    const box = elBounds(element);
-    const ownCenterY = box.y + box.h / 2;
-    const shift = Math.tan((applied * Math.PI) / 180) * (ownCenterY - centerY);
-    return {
-      ...element,
-      x: element.x + shift,
-      ...(nextSkew === 0 ? { skewX: undefined } : { skewX: nextSkew }),
-    } as El;
-  });
+function mirrorFrame(frame: FrameEl, axis: StudioSelectionFlipAxis, centerX: number, centerY: number): FrameEl {
+  const across = axis === "horizontal";
+  const vertex = (x: number, y: number) => ({ x: across ? frame.width - x : x, y: across ? y : frame.height - y });
+  return {
+    ...frame,
+    ...(across ? { x: centerX * 2 - (frame.x + frame.width) } : { y: centerY * 2 - (frame.y + frame.height) }),
+    points: frame.points?.map((value, index) => (index % 2 === 0 ? vertex(value, 0).x : vertex(0, value).y)),
+    ...(frame.editableFrame
+      ? { editableFrame: { ...frame.editableFrame, vertices: frame.editableFrame.vertices.map((point) => ({ ...point, ...vertex(point.x, point.y) })) } }
+      : {}),
+  };
 }
 
 /**
@@ -466,6 +378,8 @@ export function planStudioSelectionFlip(
     }
     if (!("x" in element) || !("y" in element)) return element;
     const box = elBounds(element);
+    // 사선 컷은 꼭짓점을 뒤집는다. 네모난 컷은 뒤집어도 같은 모양이다.
+    if (element.type === "frame" && element.points) return mirrorFrame(element, axis, centerX, centerY);
     const mirrorable = element.type === "image";
     // The flip flags mirror the bitmap in its own local space, so rotation and skew — which
     // Konva applies on top of that — have to reverse too or the result is off by 2θ.

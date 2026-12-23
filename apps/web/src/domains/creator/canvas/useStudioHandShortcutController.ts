@@ -5,6 +5,7 @@ import {
   type StudioAppSettings,
 } from "../studio-app-settings";
 import { publishStudioShortcuts } from "../shortcuts/studio-command-shortcut";
+import { studioFocusTakesKey } from "../shortcuts/studio-quick-launcher-key";
 import {
   isStudioPersistentHandShortcut,
   planStudioHandShortcutMigration,
@@ -16,17 +17,6 @@ interface StudioHandShortcutControllerOptions {
   readonly settingsReady: boolean;
   readonly commitAppSettings: (next: StudioAppSettings) => void;
   readonly onToggleHandTool: () => void;
-}
-
-function isStudioTypingTarget(target: EventTarget | null) {
-  if (!(target instanceof HTMLElement)) return false;
-  return (
-    target.tagName === "INPUT" ||
-    target.tagName === "TEXTAREA" ||
-    target.tagName === "SELECT" ||
-    target.isContentEditable ||
-    target.getAttribute("role") === "textbox"
-  );
 }
 
 function isInsideStudioShortcutBoundary(target: EventTarget | null) {
@@ -97,7 +87,7 @@ export function useStudioHandShortcutController({
           isComposing: event.isComposing,
           keyCode: event.keyCode,
           repeat: event.repeat,
-          typing: isStudioTypingTarget(event.target),
+          typing: studioFocusTakesKey(event.target, event),
           insideShortcutBoundary: isInsideStudioShortcutBoundary(event.target),
           openModal: hasVisibleStudioModal(),
         })

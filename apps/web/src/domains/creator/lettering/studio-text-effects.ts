@@ -25,10 +25,9 @@ export type TextFxPatch = {
   gradientDirection?: "vertical" | "horizontal";
 };
 
-/** 모든 텍스트 연출 키를 명시적으로 undefined로 채운 패치 — 기존 스타일 제거(원본 복귀)용. */
+/** 효과가 얹은 것을 모두 지우는 패치. 글자색(fill)은 글자에 꼭 있어야 하므로 지우지 않는다. */
 export function textFxResetPatch(): TextFxPatch {
   return {
-    fill: undefined,
     stroke: undefined,
     strokeWidth: undefined,
     fontStyle: undefined,
@@ -50,7 +49,7 @@ export type TextFxPreset = { id: string; label: string; tip: string; patch: Text
 // 값 범위: strokeWidth 0..20, shadowBlur 0..40, shadowOffsetX/Y -20..20, shadowOpacity 0..1.
 // gradient 프리셋은 fillType:"gradient" + gradientColorStart/End를 함께 지정한다. 색은 #rrggbb.
 export const TEXT_FX_PRESETS: TextFxPreset[] = [
-  { id: "plain", label: "기본", tip: "모든 텍스트 효과를 제거하고 원본 스타일로 되돌려요.", patch: textFxResetPatch() },
+  { id: "plain", label: "기본", tip: "텍스트 효과를 제거하되 현재 글자색은 유지해요.", patch: textFxResetPatch() },
   {
     id: "outline-bold",
     label: "외곽선 굵게",
@@ -227,3 +226,8 @@ export const TEXT_FX_PRESETS: TextFxPreset[] = [
     patch: { fill: "#e9d8a6", stroke: "#5c4326", strokeWidth: 3, fontStyle: "italic" },
   },
 ];
+
+/** 색을 정하지 않는 효과와 기본은 현재 글자색을 보존한다. 색을 정하는 효과 이전의 색은 실행 취소로 복원한다. */
+export function studioTextFxPatch(preset: TextFxPatch, current: { readonly fill: string }): TextFxPatch {
+  return { ...textFxResetPatch(), fill: current.fill, ...preset };
+}

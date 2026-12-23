@@ -21,7 +21,7 @@ export function StudioAdvancedTypographyControls({ text, patchEl }: {
       loadingLabel={t("studio.canvas.panelLoading.advancedTypesetting", "고급 조판을 여는 중...")}
     >
       <Suspense fallback={<StudioPanelLoading label={t("studio.canvas.panelLoading.textEffectsPanel", "글자 효과 패널을 여는 중...")} />}>
-        <StudioTextEffectPanel onApply={(patch) => patchEl(text.id, patch as Partial<El>)} />
+        <StudioTextEffectPanel text={text} onApply={(patch) => patchEl(text.id, patch as Partial<El>)} />
       </Suspense>
       <div className="border-t border-line/40 pt-2.5">
         <Suspense fallback={<StudioPanelLoading label={t("studio.canvas.panelLoading.curvedTextPanel", "곡선 텍스트 패널을 여는 중...")} />}>
