@@ -17,6 +17,7 @@ mod client_limits;
 mod collab_hiring;
 pub mod commerce;
 pub mod community_participation;
+mod corporate_b2b;
 pub mod creator_analytics;
 mod creator_ecosystem;
 pub mod creator_resources;
@@ -34,6 +35,7 @@ pub mod creator_studio_social;
 pub mod creator_studio_store;
 pub mod creator_studio_team;
 mod creator_support;
+mod customer_support;
 pub mod domain_store;
 mod domain_users;
 pub mod feedback;
@@ -48,8 +50,10 @@ pub mod me;
 pub mod me_canon_world;
 pub mod me_validation;
 mod membership_operations;
+mod messaging;
 pub mod music_composition;
 mod native_dispatch;
+mod oauth_unlink_webhooks;
 pub mod operation_policy;
 mod personal_cloud;
 mod promotion;
@@ -117,6 +121,9 @@ pub struct CoreState {
     personal_cloud: std::sync::Mutex<personal_cloud::PersonalCloudLedger>,
     fortune_snapshot: std::sync::Mutex<fortune::FortuneSnapshotLedger>,
     membership_operations: std::sync::Mutex<membership_operations::MembershipOperationsLedger>,
+    corporate_b2b: std::sync::Mutex<corporate_b2b::CorporateB2bLedger>,
+    customer_support: std::sync::Mutex<customer_support::CustomerSupportLedger>,
+    messaging: std::sync::Mutex<messaging::MessagingLedger>,
     pub config: ServerConfig,
     pub storage: Arc<dyn CoreStorage>,
     pub catalog: CatalogStore,
@@ -214,6 +221,9 @@ impl CoreState {
             personal_cloud: Default::default(),
             fortune_snapshot: Default::default(),
             membership_operations: Default::default(),
+            corporate_b2b: Default::default(),
+            customer_support: Default::default(),
+            messaging: Default::default(),
             config,
             storage,
             catalog: CatalogStore::new(),

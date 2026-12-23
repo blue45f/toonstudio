@@ -10,9 +10,9 @@ use crate::pg_read::PgReadPool;
 use crate::security_middleware::{ApiError, EDGE_ORIGIN_AUTH_HEADER};
 use crate::storage::CoreStorage;
 
-pub const MIGRATED_RUST_MODULES: [(&str, &str); 47] = [
+pub const MIGRATED_RUST_MODULES: [(&str, &str); 52] = [
     ("health", "/api/health/*"),
-    ("auth", "/api/auth/*"),
+    ("auth", "/api/auth/*, /api/webhooks/{kakao,naver}/unlink"),
     ("organization-sso", "/api/auth/sso/*, /api/production/organizations/:id/sso/*"),
     ("commerce", "/api/commerce/*, /api/admin/commerce/*"),
     ("creator", "/api/creator/*"),
@@ -20,7 +20,7 @@ pub const MIGRATED_RUST_MODULES: [(&str, &str); 47] = [
     ("catalog", "/api/{config,titles,search,home,explore,tags,authors,random,calendar,insights,ranking,recommend,go,cover,kmas/references}"),
     ("studio-project-library", "/api/studio-project-library"),
     ("studio-project-graph", "/api/studio-project-graph/*"),
-    ("studio-chunked-upload", "/api/creator/uploads/*"),
+    ("studio-chunked-upload", "/api/creator/uploads/*, /api/admin/chunked-uploads/purge-expired"),
     ("studio-ai", "/api/studio-ai/*, /api/studio/ai/*"),
     ("traffic-analytics", "/api/analytics/traffic/*"),
     ("og", "/api/og"),
@@ -70,25 +70,31 @@ pub const MIGRATED_RUST_MODULES: [(&str, &str); 47] = [
         "/api/collaborations/{career,career-confirmations,teams}/*",
     ),
     ("studio-realtime-ticket", "/api/studio-realtime/tickets"),
-];
-
-pub const REMAINING_NEST_MODULES: [(&str, &str); 15] = [
-    ("admin", "/api/admin/*"),
     ("collaboration", "/api/collaborations/*"),
-    ("community", "/api/community/*"),
-    ("corporate-billing", "/api/organizations/:id/{corporate-billing,tax-invoices,corporate-payments}/*, /api/admin/corporate-billing/*"),
-    ("corporate-quotation", "/api/organizations/:id/quotations/*, /api/admin/corporate-quotations/*"),
-    ("creator-intelligence", "/api/creator-intelligence/*"),
-    ("creator-marketplace", "/api/creator/marketplace/*"),
+    (
+        "corporate-billing",
+        "/api/organizations/:id/{corporate-billing,tax-invoices,corporate-payments}/*, /api/admin/corporate-billing/*",
+    ),
+    (
+        "corporate-quotation",
+        "/api/organizations/:id/quotations/*, /api/admin/corporate-quotations/*",
+    ),
     (
         "customer-support",
-        "/api/customer-support/*, /api/support/*",
+        "/api/customer-support/*, /api/support/*, /api/admin/support/*",
     ),
+    ("messaging", "/api/messages/*"),
+];
+
+pub const REMAINING_NEST_MODULES: [(&str, &str); 10] = [
+    ("admin", "/api/admin/*"),
+    ("community", "/api/community/*"),
+    ("creator-intelligence", "/api/creator-intelligence/*"),
+    ("creator-marketplace", "/api/creator/marketplace/*"),
     ("education", "/api/education/*"),
     ("education-lti", "/api/education/{lti,lti-platforms,institutions,submissions}/*"),
     ("integration-platform", "/api/integrations/*"),
     ("membership-wallet", "/api/membership/*"),
-    ("messaging", "/api/messages/*"),
     ("production-collaboration", "/api/production/*"),
     ("studio-ecosystem", "/api/studio-ecosystem/*"),
 ];

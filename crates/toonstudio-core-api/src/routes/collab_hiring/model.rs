@@ -13,6 +13,14 @@ use crate::routes::me_validation::is_valid_uuid;
 use crate::routes::CoreState;
 use crate::security_middleware::{database_unavailable_503, ApiError, RequestContext};
 
+use super::lifecycle::redact_career_copy_snapshots;
+use super::records::{
+    CollabApplicationRecord, CollabPostRecord, CollabReportRecord,
+    HiringApplicationSnapshotRecord, HiringAvailabilityRecord, HiringCampaignJobRecord,
+    HiringCampaignRecord, HiringCommitmentRecord, HiringInvitationRecord, HiringOfferRecord,
+    HiringOutboxRecord, HiringSlotRecord, WriteRateGate,
+};
+
 pub const HIRING_ROLES: &[&str] = &[
     "story",
     "storyboard",
@@ -251,6 +259,36 @@ pub struct HiringWorkspace {
     pub blocked_pairs: BTreeSet<String>,
     #[serde(default)]
     pub interview_applications: BTreeMap<String, InterviewApplicationRef>,
+    #[serde(default)]
+    pub collab_posts: BTreeMap<String, CollabPostRecord>,
+    #[serde(default)]
+    pub collab_applications: BTreeMap<String, CollabApplicationRecord>,
+    #[serde(default)]
+    pub collab_bookmarks: BTreeSet<String>,
+    #[serde(default)]
+    pub collab_reports: BTreeMap<String, CollabReportRecord>,
+    #[serde(default)]
+    pub application_snapshots: BTreeMap<String, HiringApplicationSnapshotRecord>,
+    #[serde(default)]
+    pub hiring_slots: BTreeMap<String, HiringSlotRecord>,
+    #[serde(default)]
+    pub hiring_capacities: BTreeMap<String, u32>,
+    #[serde(default)]
+    pub hiring_availabilities: BTreeMap<String, HiringAvailabilityRecord>,
+    #[serde(default)]
+    pub hiring_offers: BTreeMap<String, HiringOfferRecord>,
+    #[serde(default)]
+    pub hiring_commitments: BTreeMap<String, HiringCommitmentRecord>,
+    #[serde(default)]
+    pub hiring_outbox: BTreeMap<String, HiringOutboxRecord>,
+    #[serde(default)]
+    pub hiring_campaigns: BTreeMap<String, HiringCampaignRecord>,
+    #[serde(default)]
+    pub hiring_invitations: BTreeMap<String, HiringInvitationRecord>,
+    #[serde(default)]
+    pub hiring_campaign_jobs: BTreeMap<String, HiringCampaignJobRecord>,
+    #[serde(skip)]
+    pub write_rate_gates: WriteRateGate,
 }
 
 impl Ledger for HiringWorkspace {
@@ -278,6 +316,19 @@ impl Ledger for HiringWorkspace {
                         || (c.snapshot.is_none()
                             && c.redacted_at_ms.is_some()
                             && c.redaction_reason.is_some()))
+            })
+            && self
+                .collab_posts
+                .iter()
+                .all(|(id, p)| p.id == *id && p.version > 0)
+            && self.hiring_slots.iter().all(|(id, s)| {
+                s.id == *id && s.revision > 0 && s.due_at_ms > s.starts_at_ms
+            })
+            && self.application_snapshots.iter().all(|(id, s)| {
+                s.id == *id
+                    && s.resume_revision > 0
+                    && ((s.content.is_some() && s.redacted_at_ms.is_none())
+                        || (s.content.is_none() && s.redacted_at_ms.is_some()))
             })
     }
 }
@@ -339,6 +390,7 @@ impl HiringWorkspace {
                 res.source_invalidated_at_ms.get_or_insert(now_ms);
             }
         }
+        redact_career_copy_snapshots(self, career_id, now_ms);
     }
 
     pub fn revoke_member_rooms(&mut self, team_id: &str, user_id: &str) {
@@ -430,7 +482,7 @@ pub fn is_blocked_between(
             .map_err(|_| database_unavailable_503(HiringWorkspace::NAME))?;
         return Ok(!rows.is_empty());
     }
-    Ok(false)
+    crate::routes::messaging::is_blocked_in_ledger(state, a, b)
 }
 
 pub fn display_name_of(profiles: &crate::routes::domain_users::Profiles, id: &str) -> String {

@@ -70,6 +70,9 @@ impl CoreStorage for InMemoryStorage {
     fn unlink_provider(&self, user_id: &str, provider: &str) -> Result<(bool, u64), StorageError> {
         crate::storage_inner::unlink_provider(&self.inner, user_id, provider)
     }
+    fn force_unlink_provider(&self, user_id: &str, provider: &str) -> Result<bool, StorageError> {
+        crate::storage_inner::force_unlink_provider(&self.inner, user_id, provider)
+    }
     fn issue_one_time_token(
         &self,
         purpose: &str,
@@ -317,6 +320,12 @@ impl CoreStorage for InMemoryStorage {
         session_id: &str,
     ) -> Result<(UploadSessionRecord, Vec<u32>, u64), StorageError> {
         crate::storage_uploads::abort_upload_session(&self.inner, owner, session_id)
+    }
+    fn purge_expired_upload_sessions(
+        &self,
+        now_ms: u64,
+    ) -> Result<(Vec<String>, usize), StorageError> {
+        crate::storage_uploads::purge_expired_upload_sessions(&self.inner, now_ms)
     }
 
     fn record_traffic_event(&self, event: TrafficEventRecord) -> Result<(), StorageError> {

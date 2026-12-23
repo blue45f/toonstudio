@@ -58,6 +58,14 @@ impl RustDbStorage {
             crate::rust_db_uploads::abort_upload_session_db(db, f, c, owner, session_id)
         })
     }
+    pub(super) fn db_purge_expired_upload_sessions(
+        &self,
+        now_ms: u64,
+    ) -> Result<(Vec<String>, usize), StorageError> {
+        self.write_domain(|db, f, c| {
+            crate::rust_db_uploads::purge_expired_upload_sessions_db(db, f, c, now_ms)
+        })
+    }
     pub(super) fn db_record_traffic_event(
         &self,
         event: TrafficEventRecord,

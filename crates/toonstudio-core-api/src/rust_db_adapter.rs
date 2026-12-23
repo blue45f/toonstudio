@@ -154,6 +154,9 @@ impl CoreStorage for RustDbStorage {
     fn unlink_provider(&self, user_id: &str, provider: &str) -> Result<(bool, u64), StorageError> {
         self.db_unlink_provider(user_id, provider)
     }
+    fn force_unlink_provider(&self, user_id: &str, provider: &str) -> Result<bool, StorageError> {
+        self.db_force_unlink_provider(user_id, provider)
+    }
     fn issue_one_time_token(
         &self,
         purpose: &str,
@@ -383,6 +386,12 @@ impl CoreStorage for RustDbStorage {
         session_id: &str,
     ) -> Result<(UploadSessionRecord, Vec<u32>, u64), StorageError> {
         self.db_abort_upload_session(owner, session_id)
+    }
+    fn purge_expired_upload_sessions(
+        &self,
+        now_ms: u64,
+    ) -> Result<(Vec<String>, usize), StorageError> {
+        self.db_purge_expired_upload_sessions(now_ms)
     }
     fn record_traffic_event(&self, event: TrafficEventRecord) -> Result<(), StorageError> {
         self.db_record_traffic_event(event)

@@ -135,8 +135,9 @@ fn title_reviews_and_module_prefixes_fail_closed() {
         identify_remaining_module("/socket.io/"),
         Some("studio-live")
     );
+    assert_eq!(identify_remaining_module("/api/collaborations/hiring"), None);
     assert_eq!(
-        identify_remaining_module("/api/collaborations/hiring"),
+        identify_remaining_module_with_mode("/api/collaborations/hiring", false),
         Some("collaboration")
     );
     assert_eq!(identify_remaining_module("/api/auth/login"), None);
@@ -258,6 +259,36 @@ fn native_ledgers_never_fall_through_to_broad_admin_proxy() {
         ("/api/collaborations/career", "recruitment"),
         ("/api/collaborations/career-confirmations", "recruitment"),
         ("/api/collaborations/teams", "recruitment"),
+        ("/api/collaborations/posts", "collaboration"),
+        ("/api/collaborations/hiring/positions", "collaboration"),
+        ("/api/organizations/org-1/quotations", "corporate-quotation"),
+        ("/api/admin/corporate-quotations", "corporate-quotation"),
+        (
+            "/api/organizations/org-1/corporate-billing/report",
+            "corporate-billing",
+        ),
+        (
+            "/api/organizations/org-1/tax-invoices",
+            "corporate-billing",
+        ),
+        (
+            "/api/organizations/org-1/corporate-payments",
+            "corporate-billing",
+        ),
+        (
+            "/api/admin/corporate-billing/payments",
+            "corporate-billing",
+        ),
+        ("/api/customer-support/ai-chat", "customer-support"),
+        ("/api/support/conversations", "customer-support"),
+        ("/api/admin/support/conversations", "customer-support"),
+        ("/api/messages/threads", "messaging"),
+        ("/api/webhooks/kakao/unlink", "webhooks"),
+        ("/api/webhooks/naver/unlink", "webhooks"),
+        (
+            "/api/admin/chunked-uploads/purge-expired",
+            "studio-chunked-upload",
+        ),
         ("/api/fortune/tarot", "fortune"),
         ("/api/personal-cloud/status", "personal-cloud"),
         ("/api/studio-realtime/tickets", "studio-realtime-ticket"),
@@ -273,4 +304,21 @@ fn native_ledgers_never_fall_through_to_broad_admin_proxy() {
         identify_remaining_module("/api/admin/audit-logs"),
         Some("admin")
     );
+    for empty_org_path in [
+        "/api/organizations//quotations",
+        "/api/organizations//corporate-billing/report",
+        "/api/organizations//tax-invoices",
+        "/api/organizations//corporate-payments",
+    ] {
+        assert_eq!(
+            identify_remaining_module(empty_org_path),
+            Some("organizations"),
+            "{empty_org_path}"
+        );
+        assert_eq!(
+            identify_remaining_module_with_mode(empty_org_path, false),
+            Some("organizations"),
+            "{empty_org_path}"
+        );
+    }
 }

@@ -341,3 +341,165 @@ pub(crate) fn abort_upload_session_db(
     }
     Ok(out)
 }
+
+pub(crate) fn purge_expired_upload_sessions_db(
+    db: &mut DbHandle,
+    fail: &AtomicUsize,
+    cache: &InMemoryStorage,
+    now_ms: u64,
+) -> Result<(Vec<String>, usize), StorageError> {
+    let backup: Vec<(UploadSessionRecord, Vec<(u32, UploadChunkRecord)>)> = {
+        let g = cache
+            .inner
+            .read()
+            .map_err(|_| StorageError::Unavailable("cache lock".into()))?;
+        g.upload_sessions
+            .values()
+            .filter(|s| {
+                (s.state == "uploading" && s.expires_at_ms <= now_ms)
+                    || (s.state == "expired"
+                        && g.upload_chunks.keys().any(|(sid, _)| sid == &s.id))
+            })
+            .map(|s| {
+                let chunks: Vec<(u32, UploadChunkRecord)> = g
+                    .upload_chunks
+                    .iter()
+                    .filter(|((sid, _), _)| sid == &s.id)
+                    .map(|((_, idx), chunk)| (*idx, chunk.clone()))
+                    .collect();
+                (s.clone(), chunks)
+            })
+            .collect()
+    };
+    if backup.is_empty() {
+        return Ok((Vec::new(), 0));
+    }
+    let (purged_ids, purged_chunks) = cache.purge_expired_upload_sessions(now_ms)?;
+    let updated_sessions: Vec<UploadSessionRecord> = {
+        let g = cache
+            .inner
+            .read()
+            .map_err(|_| StorageError::Unavailable("cache lock".into()))?;
+        purged_ids
+            .iter()
+            .filter_map(|sid| g.upload_sessions.get(sid).cloned())
+            .collect()
+    };
+    if let Err(err) = db.with_txn(fail, |h, txn| {
+        for sess in &updated_sessions {
+            persist_upload_session_txn(h, txn, sess)?;
+            remove_upload_chunks_txn(h, txn, &sess.id)?;
+        }
+        Ok(())
+    }) {
+        if let Ok(mut g) = cache.inner.write() {
+            for (prev_sess, prev_chunks) in backup {
+                let sid = prev_sess.id.clone();
+                g.upload_sessions.insert(sid.clone(), prev_sess);
+                for (idx, chunk) in prev_chunks {
+                    g.upload_chunks.insert((sid.clone(), idx), chunk);
+                }
+            }
+        }
+        return Err(err);
+    }
+    Ok((purged_ids, purged_chunks))
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::rust_db_adapter::RustDbStorage;
+    use crate::storage::CoreStorage;
+    use crate::storage_types::UploadSessionRecord;
+
+    #[test]
+    fn purge_expired_upload_sessions_db_rolls_back_on_failure_and_commits_cleanly() {
+        let db = RustDbStorage::open_in_memory().unwrap();
+        db.create_upload_session(UploadSessionRecord {
+            id: "s-exp".into(),
+            owner_user_id: "u1".into(),
+            file_name: "a.bin".into(),
+            content_type: "application/octet-stream".into(),
+            total_bytes: 4,
+            chunk_size_bytes: 4,
+            total_chunks: 1,
+            expected_sha256: None,
+            state: "uploading".into(),
+            expires_at_ms: 100,
+        })
+        .unwrap();
+        db.put_upload_chunk("u1", "s-exp", 0, bytes::Bytes::from_static(b"1234"), 50, 50)
+            .unwrap();
+
+        db.set_fail_next_writes(1);
+        assert!(db.purge_expired_upload_sessions(200).is_err());
+        let (rolled_back, idxs, _) = db.get_upload_session("u1", "s-exp", 90).unwrap();
+        assert_eq!(rolled_back.state, "uploading");
+        assert_eq!(idxs, vec![0]);
+
+        let (ids, count) = db.purge_expired_upload_sessions(200).unwrap();
+        assert_eq!(ids, vec!["s-exp".to_string()]);
+        assert_eq!(count, 1);
+        let (after, after_idxs, _) = db.get_upload_session("u1", "s-exp", 200).unwrap();
+        assert_eq!(after.state, "expired");
+        assert!(after_idxs.is_empty());
+    }
+
+    #[test]
+    fn purge_expired_upload_sessions_db_cleans_lazily_expired_session_with_chunks() {
+        let db = RustDbStorage::open_in_memory().unwrap();
+        db.create_upload_session(UploadSessionRecord {
+            id: "s-lazy".into(),
+            owner_user_id: "u1".into(),
+            file_name: "lazy.bin".into(),
+            content_type: "application/octet-stream".into(),
+            total_bytes: 4,
+            chunk_size_bytes: 4,
+            total_chunks: 1,
+            expected_sha256: None,
+            state: "uploading".into(),
+            expires_at_ms: 100,
+        })
+        .unwrap();
+        db.put_upload_chunk("u1", "s-lazy", 0, bytes::Bytes::from_static(b"abcd"), 50, 50)
+            .unwrap();
+
+        let (touched, touched_idxs, _) = db.get_upload_session("u1", "s-lazy", 200).unwrap();
+        assert_eq!(touched.state, "expired");
+        assert_eq!(touched_idxs, vec![0]);
+
+        db.set_fail_next_writes(1);
+        assert!(db.purge_expired_upload_sessions(200).is_err());
+        let (rolled_back, rb_idxs, _) = db.get_upload_session("u1", "s-lazy", 200).unwrap();
+        assert_eq!(rolled_back.state, "expired");
+        assert_eq!(rb_idxs, vec![0]);
+
+        let (ids, count) = db.purge_expired_upload_sessions(200).unwrap();
+        assert_eq!(ids, vec!["s-lazy".to_string()]);
+        assert_eq!(count, 1);
+
+        let (after, after_idxs, _) = db.get_upload_session("u1", "s-lazy", 200).unwrap();
+        assert_eq!(after.state, "expired");
+        assert!(after_idxs.is_empty());
+
+        let sess_rows = db
+            .execute_sql(
+                "SELECT state FROM studio_chunk_upload_session WHERE id = $1",
+                &[super::DbValue::Text("s-lazy".into())],
+            )
+            .unwrap();
+        assert_eq!(
+            sess_rows.rows[0].first().and_then(super::DbValue::as_str),
+            Some("expired")
+        );
+        let chunk_rows = db
+            .execute_sql(
+                "SELECT session_id FROM core_state_chunks WHERE session_id = $1",
+                &[super::DbValue::Text("s-lazy".into())],
+            )
+            .unwrap();
+        assert!(chunk_rows.rows.is_empty());
+
+        assert_eq!(db.purge_expired_upload_sessions(200).unwrap(), (vec![], 0));
+    }
+}

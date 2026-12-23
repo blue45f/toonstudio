@@ -2,12 +2,13 @@
 
 use super::{
     admin_boards, admin_production_changes, admin_workspace, auth, auth_extended, business_inquiry,
-    catalog, catalog_cover, collab_hiring, community_participation, creator_analytics,
-    creator_ecosystem, creator_resources, creator_studio, creator_support, feedback, fortune, health,
-    incidents, integrations_developer_manifest, ip_governance, learning, legal, me,
-    membership_operations, operation_policy, personal_cloud, promotion, research, settlement,
-    shared_rate_limit, space_access, space_booking, space_decoration, strangler_proxy, studio_ai,
-    studio_music, studio_projects, studio_realtime_ticket, studio_strokes_tsh1, studio_team_trash,
+    catalog, catalog_cover, collab_hiring, community_participation, corporate_b2b,
+    creator_analytics, creator_ecosystem, creator_resources, creator_studio, creator_support,
+    customer_support, feedback, fortune, health, incidents, integrations_developer_manifest,
+    ip_governance, learning, legal, me, membership_operations, messaging, oauth_unlink_webhooks,
+    operation_policy, personal_cloud, promotion, research, settlement, shared_rate_limit,
+    space_access, space_booking, space_decoration, strangler_proxy, studio_ai, studio_music,
+    studio_projects, studio_realtime_ticket, studio_strokes_tsh1, studio_team_trash,
     studio_uploads, supporter_payment, team_billing, traffic_og, CoreState,
 };
 use crate::http_types::{HttpMethod, HttpRequest, HttpResponse};
@@ -105,8 +106,13 @@ fn will_definitely_handle_natively_in_mixed_mode(
             || matches_domain(path, "/api/supporter-payments")
             || matches_domain(path, "/api/admin/supporter-payments")
             || path == studio_team_trash::PURGE
+            || path == studio_uploads::ADMIN_PURGE_EXPIRED_PATH
             || space_booking::matches(path)
             || collab_hiring::matches_path(path)
+            || corporate_b2b::matches_path(path)
+            || customer_support::matches_path(path)
+            || messaging::matches_path(path)
+            || oauth_unlink_webhooks::matches_path(path)
             || admin_production_changes::matches_path(path)
             || admin_workspace::matches_path(path)
             || studio_realtime_ticket::matches_path(path)
@@ -329,6 +335,38 @@ fn route_native_request(
         }
         if let Some(res) = collab_hiring::handle(state, &state.hiring_workspace, req, ctx)? {
             return Ok(Some(res));
+        }
+        if corporate_b2b::matches_path(path) {
+            if let Some(res) = corporate_b2b::handle(state, &state.corporate_b2b, req, ctx)? {
+                return Ok(Some(res));
+            }
+        }
+        if customer_support::matches_path(path) {
+            if let Some(res) =
+                customer_support::handle(state, &state.customer_support, req, ctx, peer)?
+            {
+                return Ok(Some(res));
+            }
+        }
+        if messaging::matches_path(path) {
+            if let Some(res) = messaging::handle(state, &state.messaging, req, ctx)? {
+                return Ok(Some(res));
+            }
+        }
+        if oauth_unlink_webhooks::matches_path(path) {
+            if let Some(res) = state
+                .journal
+                .run(state, state.auth_extended.as_ref(), false, || {
+                    oauth_unlink_webhooks::handle(req, state)
+                })?
+            {
+                return Ok(Some(res));
+            }
+        }
+        if path == studio_uploads::ADMIN_PURGE_EXPIRED_PATH {
+            if let Some(res) = studio_uploads::handle_admin_purge(req, ctx, state)? {
+                return Ok(Some(res));
+            }
         }
         if let Some(res) =
             admin_production_changes::handle(state, &state.production_changes, req, ctx)?
