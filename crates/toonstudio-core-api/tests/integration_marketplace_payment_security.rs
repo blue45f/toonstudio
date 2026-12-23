@@ -223,6 +223,73 @@ fn marketplace_paid_toss_orders_require_verified_provider_and_cancel_cannot_rest
         client.send("POST", &acquire_path, &buyer, b"{}").status,
         200
     );
+    // Authenticated but older provider states cannot regress a verified payment.
+    for (state, balance) in [("READY", 300), ("ABORTED", 0)] {
+        *fake.response.lock().unwrap() = Some(payment(state, 300, balance));
+        let stale = client.send(
+            "POST",
+            "/api/commerce/webhooks/toss",
+            &[("Origin", "http://localhost:5173")],
+            webhook(state).as_bytes(),
+        );
+        assert_eq!(stale.status, 409);
+        assert_eq!(stale.json()["code"], "ORDER_STATE_REGRESSION");
+        assert_eq!(
+            client
+                .send("GET", "/api/commerce/orders", &buyer, &[])
+                .json()["orders"][0]["status"],
+            "DONE"
+        );
+        assert_eq!(
+            client.send("POST", &acquire_path, &buyer, b"{}").status,
+            200
+        );
+    }
+    *fake.response.lock().unwrap() = Some(payment("PARTIAL_CANCELED", 300, 200));
+    assert_eq!(
+        client
+            .send(
+                "POST",
+                "/api/commerce/webhooks/toss",
+                &[("Origin", "http://localhost:5173")],
+                webhook("PARTIAL_CANCELED").as_bytes()
+            )
+            .status,
+        200
+    );
+    for (state, balance) in [("DONE", 300), ("PARTIAL_CANCELED", 250)] {
+        *fake.response.lock().unwrap() = Some(payment(state, 300, balance));
+        let stale = client.send(
+            "POST",
+            "/api/commerce/webhooks/toss",
+            &[("Origin", "http://localhost:5173")],
+            webhook(state).as_bytes(),
+        );
+        assert_eq!(stale.status, 409);
+        assert_eq!(stale.json()["code"], "ORDER_STATE_REGRESSION");
+        let order = client
+            .send("GET", "/api/commerce/orders", &buyer, &[])
+            .json()["orders"][0]
+            .clone();
+        assert_eq!(order["status"], "PARTIAL_CANCELED");
+        assert_eq!(order["balanceAmount"], 200);
+    }
+    *fake.response.lock().unwrap() = Some(payment("PARTIAL_CANCELED", 300, 100));
+    assert_eq!(
+        client
+            .send(
+                "POST",
+                "/api/commerce/webhooks/toss",
+                &[("Origin", "http://localhost:5173")],
+                webhook("PARTIAL_CANCELED").as_bytes()
+            )
+            .status,
+        200
+    );
+    assert_eq!(
+        client.send("POST", &acquire_path, &buyer, b"{}").status,
+        200
+    );
     *fake.response.lock().unwrap() = Some(payment("CANCELED", 300, 0));
     assert_eq!(
         client

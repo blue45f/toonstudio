@@ -521,6 +521,30 @@ pub(super) fn apply_verified_payment(
             None,
         ));
     }
+    // Even authenticated provider responses can arrive stale. Once verified,
+    // payment balance and terminal settlement must not move backwards.
+    let regresses = existing.provider_verified
+        && match existing.status.as_str() {
+            "DONE" => !matches!(
+                payment.status.as_str(),
+                "DONE" | "PARTIAL_CANCELED" | "CANCELED"
+            ),
+            "PARTIAL_CANCELED" => {
+                !matches!(payment.status.as_str(), "PARTIAL_CANCELED" | "CANCELED")
+                    || payment.balance > existing.balance_amount.unwrap_or(existing.amount)
+            }
+            "ABORTED" | "EXPIRED" => {
+                payment.status != existing.status && payment.status != "CANCELED"
+            }
+            _ => false,
+        };
+    if regresses {
+        return Err(ApiError::conflict(
+            "ORDER_STATE_REGRESSION",
+            "이전 결제 상태는 현재 정산 상태를 되돌릴 수 없어요.",
+            None,
+        ));
+    }
     let now_iso = format_iso8601_utc(unix_timestamp_ms());
     let order = guard
         .orders
