@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { useI18n } from "@/shared/lib/i18n";
 
 import { createProductionDemoProject } from "./production-demo";
 import { ProductionIntegrationsPanel } from "./ProductionIntegrationsPanel";
@@ -226,6 +228,21 @@ describe("ProductionIntegrationsPanel zero-cost integration UI", () => {
     expect(screen.getByText(/안전한 제작 결제 정산 전환/)).toBeTruthy();
     fireEvent.click(button);
     expect(api.toss).not.toHaveBeenCalled();
+  });
+
+  it("제작 결제 중단 사유는 언어 전환 후 실제 영어 문구로 표시된다", async () => {
+    const previousLanguage = useI18n.getState().lang;
+    try {
+      act(() => useI18n.setState({ lang: "ko" }));
+      await renderReady({ payments: { tossConfigured: false, mode: "disabled", disabledReason: "production_native_toss_unavailable" } });
+      expect(screen.getByText("안전한 제작 결제 정산 전환을 준비 중이에요. 기존 지급 기록은 확인할 수 있어요.")).toBeTruthy();
+
+      act(() => useI18n.setState({ lang: "en" }));
+      expect(await screen.findByText("We are preparing a safe production payment settlement transition. You can still view existing payment records.")).toBeTruthy();
+      expect(screen.queryByText(/안전한 제작 결제 정산 전환/u)).toBeNull();
+    } finally {
+      act(() => useI18n.setState({ lang: previousLanguage }));
+    }
   });
 
   it("소수·거대 금액으로는 테스트 결제 검증을 열지 않는다", async () => {
