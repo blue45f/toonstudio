@@ -1215,6 +1215,7 @@ apps/web/src/domains/creator/vrm/studio-vrm-webcam-tracking.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-webtoon-preset-adapter.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-xpbd-skirt-attachment-boundary.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-xpbd-skirt.test.ts
+apps/web/src/domains/creator/vrm/useStudioVrmPoserPoseLibrary.test.tsx
 apps/web/src/domains/creator/vrm/vrm-action-silhouette-presets.test.ts
 apps/web/src/domains/creator/vrm/vrm-rights-derived-assets.test.ts
 apps/web/src/domains/creator/work-session
