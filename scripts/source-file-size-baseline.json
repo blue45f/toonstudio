@@ -149,7 +149,7 @@
     "apps/web/src/domains/creator/brush/studio-wet-media-tile-field.ts": 1799,
     "apps/web/src/domains/creator/brush/studio-wet-ribbon-carrier.ts": 1298,
     "apps/web/src/domains/creator/canvas/StudioCanvasGuideLayers.tsx": 827,
-    "apps/web/src/domains/creator/canvas/StudioCanvasViewportDocumentLayer.tsx": 832,
+    "apps/web/src/domains/creator/canvas/StudioCanvasViewportDocumentLayer.tsx": 827,
     "apps/web/src/domains/creator/canvas/StudioCanvasViewportStageHost.tsx": 870,
     "apps/web/src/domains/creator/canvas/studio-canvas-viewport-live-surfaces.ts": 809,
     "apps/web/src/domains/creator/canvas/studio-pointer-input.ts": 874,

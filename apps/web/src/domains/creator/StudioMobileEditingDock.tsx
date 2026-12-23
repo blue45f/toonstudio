@@ -1459,8 +1459,7 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
                   onClick={() => { setColorToolsOpen(false); colorToolsButtonRef.current?.focus(); }}><X size={18} aria-hidden /></button>
               </div>
               <StudioDualColorWell compact primary={color} secondary={colorWorkspace?.secondary} className="justify-center border-0! bg-transparent! p-0! [&_button]:min-h-[44px] [&_button]:min-w-[44px]"
-                brushEraseAvailable={penModeActive} onPrimaryChange={setColor} onSecondaryChange={colorWorkspace?.onSecondaryChange}
-                onCanvasSampleStart={() => { setColorToolsOpen(false); colorToolsButtonRef.current?.focus(); }}
+                brushEraseAvailable={penModeActive} onPrimaryChange={setColor} onSecondaryChange={colorWorkspace?.onSecondaryChange} onCanvasSampleStart={() => { setColorToolsOpen(false); colorToolsButtonRef.current?.focus(); }}
                 onSwap={colorWorkspace ? () => { colorWorkspace.onPrimaryChange(colorWorkspace.secondary); colorWorkspace.onSecondaryChange(colorWorkspace.primary); } : undefined} />
               {colorToolsOpen ? <StudioMobileQuickSwatches color={color} onPick={setColor} /> : null}
             </section>
