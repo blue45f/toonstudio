@@ -22,6 +22,8 @@ const CONTEXTS_PER_WAVE = 3;
 const CONTEXT_SLOTS = 16;
 /** 확률을 배우는 속도의 바닥. 처음에는 본 대로 따르고 이만큼 보고 나면 천천히 바꾼다. */
 const SLOWEST_LEARNING = 60;
+/** 네모 사이의 계단으로 보는 높이(간격의 비율). 두 배를 넘으면 그림의 윤곽으로 보고 그대로 둔다. */
+const JOIN = 0.15;
 
 /** cos(n·π/16). */
 const COSINES = [
@@ -107,12 +109,30 @@ function readLevels(bytes: string, levels: Int32Array, across: number): void {
   });
 }
 
+/**
+ * `first`부터 `stride`씩 떨어진 `count`칸 한 줄에서 네모와 네모 사이의 계단을 잇는다. 네모마다 세기를 따로 반올림하므로
+ * 매끈한 결에는 8칸마다 계단이 생긴다. 무늬는 되풀이되므로 줄의 끝과 처음도 잇는다.
+ */
+function joinBlocks(values: Float64Array, first: number, stride: number, count: number, limit: number): void {
+  for (let edge = 0; edge < count; edge += 8) {
+    const a = first + (edge + count - 2) % count * stride, b = first + (edge + count - 1) % count * stride;
+    const c = first + edge * stride, d = first + (edge + 1) % count * stride;
+    const jump = (values[a]! - 4 * values[b]! + 4 * values[c]! - values[d]!) / 8, size = Math.abs(jump);
+    const move = Math.sign(jump) * Math.max(0, Math.min(size, 2 * limit - size));
+    const lean = Math.min(Math.abs(move) / 2, Math.max(-Math.abs(move) / 2, (values[a]! - values[d]!) / 4));
+    values[a]! -= lean;
+    values[b]! += move;
+    values[c]! -= move;
+    values[d]! += lean;
+  }
+}
+
 /** 0(검정)..255(흰색) 회색 바이트. 글자가 망가졌어도 그림의 크기는 지킨다. */
 export function decodeStudioBrushPicture({ width, height, data }: StudioBrushPicture): Uint8Array {
   const bytes = atob(data), step = studioPictureStep(bytes.charCodeAt(0) || 0);
   const across = Math.ceil(width / 8), levels = new Int32Array(across * Math.ceil(height / 8) * 64);
   readLevels(bytes, levels, across);
-  const gray = new Uint8Array(width * height), half = new Float64Array(64);
+  const values = new Float64Array(width * height), half = new Float64Array(64);
   for (let first = 0; first < levels.length; first += 64) {
     for (let index = 0; index < 64; index += 1) {
       let sum = 0;
@@ -125,8 +145,10 @@ export function decodeStudioBrushPicture({ width, height, data }: StudioBrushPic
       if (x >= width || y >= height) continue;
       let sum = 128;
       for (let wave = 0; wave < 8; wave += 1) sum += half[wave * 8 + (index & 7)]! * STUDIO_PICTURE_WAVES[wave * 8 + (index >> 3)]!;
-      gray[y * width + x] = Math.min(255, Math.max(0, Math.round(sum)));
+      values[y * width + x] = sum;
     }
   }
-  return gray;
+  for (let y = 0; y < height; y += 1) joinBlocks(values, y * width, 1, width, step * JOIN);
+  for (let x = 0; x < width; x += 1) joinBlocks(values, x, width, height, step * JOIN);
+  return new Uint8Array(new Uint8ClampedArray(values).buffer);
 }
