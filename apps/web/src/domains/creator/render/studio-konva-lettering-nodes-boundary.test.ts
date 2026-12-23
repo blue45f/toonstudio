@@ -228,6 +228,8 @@ describe("Studio Konva lettering node boundary", () => {
       "./workspace/gradient-engine",
       "./workspace/node-props",
       "./workspace/skew",
+      // 글꼴이 늦게 도착하면 폭을 다시 재게 한다.
+      "./workspace/studio-font-epoch",
     ]);
     expect(nodes.allImports).toContain("./studio-element-model");
     expect(nodes.allImports).toContain("konva");
@@ -304,6 +306,7 @@ describe("Studio Konva lettering node boundary", () => {
       "../lettering/studio-text-box-style",
       "./gradient-engine",
       "./node-props",
+      "./studio-font-epoch",
     ]);
     expect(bubbleNode.allImports).toContain("../studio-element-model");
     expect(bubbleNode.allImports).toContain("konva");

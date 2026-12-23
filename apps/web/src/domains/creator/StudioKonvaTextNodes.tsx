@@ -30,6 +30,7 @@ import {
 } from "./workspace/gradient-engine";
 import { textNodeProps } from "./workspace/node-props";
 import { toKonvaSkewAttrs } from "./workspace/skew";
+import { useStudioCanvasFontFamily } from "./workspace/studio-font-epoch";
 
 import type { El } from "./studio-element-model";
 import type Konva from "konva";
@@ -151,6 +152,7 @@ function StudioKonvaWordsNode({
   onInteractionEnd,
   onCommitTransform,
 }: StudioKonvaTextNodeProps) {
+  const fontFamily = useStudioCanvasFontFamily(el.font ?? "Pretendard, sans-serif");
   const interactionProps = textNodeProps<Partial<El>>({
     id: el.id,
     draggable,
@@ -168,7 +170,7 @@ function StudioKonvaWordsNode({
     const pathAdvance = textPathAdvanceWidth({
       text: el.text,
       fontSize: el.fontSize,
-      fontFamily: el.font ?? "Pretendard, sans-serif",
+      fontFamily,
       fontStyle: el.fontStyle ?? "bold",
       letterSpacing: el.letterSpacing ?? 0,
     });
@@ -197,7 +199,7 @@ function StudioKonvaWordsNode({
         lineJoin="round"
         rotation={el.rotation}
         opacity={el.opacity ?? 1}
-        fontFamily={el.font ?? "Pretendard, sans-serif"}
+        fontFamily={fontFamily}
         fontStyle={el.fontStyle ?? "bold"}
         align={el.align ?? "left"}
         letterSpacing={el.letterSpacing ?? 0}
@@ -231,11 +233,10 @@ function StudioKonvaWordsNode({
   const shapeOutline = rubySpans ? undefined : readShapeFlowOutline(el);
   const shapeLayout = shapeOutline
     ? layoutTextInShape(el.text, shapeOutline, el.fontSize, letterSpacingForWrap, el.lineHeight ?? 1, {
-        fontFamily: el.font, fontStyle: el.fontStyle,
+        fontFamily, fontStyle: el.fontStyle,
       })
     : null;
   if (shapeLayout) {
-    const fontFamily = el.font ?? "Pretendard, sans-serif";
     const fontStyle = el.fontStyle ?? "bold";
     const gradient = el.fillType === "gradient"
       ? el.gradient ?? legacyTextGradientToSpec(el.gradientColorStart, el.gradientColorEnd, el.gradientDirection)
@@ -300,7 +301,6 @@ function StudioKonvaWordsNode({
     : el.wrapInBox && !rubySpans
       ? wrapTextInBox(el.text, el.width, el.fontSize, letterSpacingForWrap)
       : el.text;
-  const fontFamily = el.font ?? "Pretendard, sans-serif";
   const fontStyle = el.fontStyle ?? "bold";
   const letterSpacing = el.letterSpacing ?? 0;
   const lineHeight = el.lineHeight ?? 1;
@@ -556,7 +556,7 @@ function StudioKonvaVerticalTextNode({
   interactionProps: Record<string, unknown>;
   onCommitTransform: StudioKonvaTextInteractionProps["onCommitTransform"];
 }) {
-  const fontFamily = el.font ?? "Pretendard, sans-serif";
+  const fontFamily = useStudioCanvasFontFamily(el.font ?? "Pretendard, sans-serif");
   const fontStyle = el.fontStyle ?? "bold";
   const lineHeight = el.lineHeight ?? 1.4;
   const letterSpacing = el.letterSpacing ?? 0;

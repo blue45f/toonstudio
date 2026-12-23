@@ -62,6 +62,7 @@ import { bubbleBoxBeforeRatio } from "../lettering/studio-bubble-glyph-ratio";
 import { computeTextScaleTransform, readStudioTextBoxStyleFromElement } from "../lettering/studio-text-box-style";
 import { konvaGradientProps } from "./gradient-engine";
 import { withStudioNodeInteractionGuards } from "./node-props";
+import { useStudioCanvasFontFamily } from "./studio-font-epoch";
 
 import type { El } from "../studio-element-model";
 import type Konva from "konva";
@@ -187,7 +188,7 @@ export function StudioKonvaBubbleNode({
   // 타이포: 한글 가독성을 위한 테마별 줄간격 + 약한 자간(세로쓰기는 넉넉히). 기본값은 전부
   // studio-bubble-text-fit 의 단일 소스에서 온다 — 커밋 측정(StudioPage.commitEditText)과
   // 높이 맞춤(studio-fit)이 예전에 각각 1.1 / 1.2 를 쓰다가 대사를 잘라먹은 결함의 재발 방지.
-  const bubbleFontFamily = resolveBubbleFontFamily(el.font);
+  const bubbleFontFamily = useStudioCanvasFontFamily(resolveBubbleFontFamily(el.font));
   const bubbleFontStyle = resolveBubbleFontStyle(el.fontStyle);
   const bubbleLineHeight = resolveBubbleLineHeight({
     lineHeight: el.lineHeight,

@@ -37,7 +37,7 @@ export interface StudioPresetFontSpec {
 /**
  * 스튜디오 프리셋 8종. 목록과 무게는 예전 `STUDIO_FONTS_CSS2_URL` 한 줄과 **정확히 같아야** 한다
  * — 이 표가 그 URL 을 대체하기 때문이다. `BRAND_KIT_FONTS` 의 9개 중 Pretendard 는 구글폰트가
- * 아니라 jsDelivr 이고 index.html 이 이미 받으므로 여기 없다.
+ * 아니라 앱이 함께 싣는 글꼴이라 여기 없다. 원고가 쓰는 이름은 `registerPretendardFamily`가 등록한다.
  */
 export const STUDIO_PRESET_FONT_SPECS: readonly StudioPresetFontSpec[] = [
   { family: "Black Han Sans" },

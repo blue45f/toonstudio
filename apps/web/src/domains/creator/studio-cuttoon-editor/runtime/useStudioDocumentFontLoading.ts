@@ -6,6 +6,9 @@ import {
   ensureStudioDocumentFontStylesheet,
   type StudioFontBearingElementLike,
 } from "../../workspace/preset-font-loading";
+import { advanceStudioFontEpoch } from "../../workspace/studio-font-epoch";
+
+import { registerPretendardFamily } from "@/shared/lib/pretendard-family";
 
 interface StudioDocumentFontLoadingOptions {
   elements: readonly StudioFontBearingElementLike[];
@@ -18,8 +21,14 @@ export function useStudioDocumentFontLoading({
   stageRef,
 }: StudioDocumentFontLoadingOptions): void {
   useEffect(() => {
-    const redrawStage = () => stageRef.current?.batchDraw();
+    // 글꼴이 도착하면 폭부터 다시 잰 뒤에 칠한다.
+    const redrawStage = () => {
+      advanceStudioFontEpoch();
+      stageRef.current?.batchDraw();
+    };
     document.fonts.addEventListener("loadingdone", redrawStage);
+    // 등록만으로는 받지 않는다. 한 번 더 칠해 지금 보이는 글자가 쓰는 조각을 부르게 한다.
+    if (registerPretendardFamily()) stageRef.current?.batchDraw();
     return () => document.fonts.removeEventListener("loadingdone", redrawStage);
   }, [stageRef]);
 

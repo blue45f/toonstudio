@@ -9,13 +9,13 @@ import type { DrawEl, El, FrameEl, ImageEl, TextEl } from "../studio-element-mod
 import { buildStudioLiveAdjustmentRenderTree, type StudioLiveAdjustmentRenderTree } from "../live/live-adjustment";
 import type { LayerGroup } from "../layer/layers";
 import { studioCompositePathOf } from "../layer/studio-clip-base";
-import { hasStudioTextBoxStyle } from "../lettering/studio-text-box-style";
 import { createStudioPanelResolver } from "../workspace/element-geometry";
 import { skewDegToKonva } from "../workspace/skew";
 import { isStudioStandardBlendMode } from "../workspace/standard-blend-modes";
 import { hasActiveImageFilters } from "./studio-konva-filter-fields";
 import { resolveStudioSkiaDocumentFontSource } from "./studio-skia-document-font-contract";
 import { isStudioSkiaProceduralSvgImage, requiresStudioSkiaSpecialistRaster } from "./studio-skia-specialist-raster-contract";
+import { studioSkiaTextDrawsAlike } from "./studio-skia-text-parity";
 import type { StudioSkiaPreparedImageProjection } from "./studio-skia-specialist-document-projection";
 import { isStudioVelloDocumentVectorElement, lowerStudioElementsToRenderScene, parseSupportedCssColorToIR } from "./studio-document-scene-lower";
 
@@ -62,7 +62,7 @@ function isStudioSkiaDocumentText(element: El): element is TextEl & El {
   if (element.fillType === "gradient" || element.gradient || element.gradientColorStart || element.gradientColorEnd) return false;
   if (element.stroke && (element.strokeWidth ?? 0) > 0) return false;
   if (element.shadowColor && (element.shadowOpacity ?? 0) > 0) return false;
-  if (element.stickyNotePresetId || element.stickyNoteFill || hasStudioTextBoxStyle(element)) return false;
+  if (element.stickyNotePresetId || element.stickyNoteFill || !studioSkiaTextDrawsAlike(element)) return false;
   if ((element.skewX ?? 0) !== 0 || (element.skewY ?? 0) !== 0) return false;
   const opacity = element.opacity ?? 1;
   const lineHeight = element.lineHeight ?? 1;
