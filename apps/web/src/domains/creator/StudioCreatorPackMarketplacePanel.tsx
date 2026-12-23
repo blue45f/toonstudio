@@ -151,7 +151,7 @@ function PackCard({
       .catch((caught: unknown) => ({
         status: "invalid" as const,
         installedCount: 0,
-        message: `${pack.metadata.name} · ${caught instanceof Error && caught.message.trim() ? caught.message : "바로 적용하지 못했어요."}`,
+        message: `${pack.metadata.name} · ${caught instanceof Error && caught.message.trim() ? caught.message : r3c07StatusText("studio.panelStatus.r3c07.creatorPack.applyFailed", "바로 적용하지 못했어요.")}`,
       }))
       .then(onApplyStatus)
       .finally(() => setApplying(false));

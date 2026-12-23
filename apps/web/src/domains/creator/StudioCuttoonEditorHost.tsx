@@ -1,5 +1,6 @@
 "use no memo";
 import "./studio-host-status-i18n";
+import { translateNow } from "@/shared/lib/i18n";
 import { StudioColorProofProvider } from "./color/StudioColorProofContext";
 import { sanitizeBrushSnapshot } from "./brush/studio-brush-library";
 import { Suspense, useEffect, useMemo } from "react";
@@ -325,7 +326,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
         openStudioFilter: (kind, draft) => openStudioFilter(kind, draft),
       }, options);
       if (result.status === "applied") { setError(null); setStatusNotice(result.message); announceDrawingShortcut(result.message); return result; }
-      if (result.status === "skipped") { return { status: "error" as const, message: "필터 미리보기를 열지 못했어요. 상단 오류 안내를 확인해 주세요." }; }
+      if (result.status === "skipped") { return { status: "error" as const, message: translateNow("studio.hostStatus.marketplaceFilterPreviewFailed", "필터 미리보기를 열지 못했어요. 상단 오류 안내를 확인해 주세요.") }; }
       setError(result.message);
       return result;
     },
@@ -343,7 +344,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
       return result;
     },
     placeCc0ModelIn3d: (_instance: import("./assets/cc0-asset-delivery").StudioCc0SceneObjectInstance, asset: import("./assets/cc0-asset-delivery").StudioCc0Asset) => {
-      setStatusNotice(`“${asset.name}” 3D 모델을 편집기에 불러오고 있어요…`);
+      setStatusNotice(translateNow("studio.hostStatus.marketplace3dModelOpening", { name: asset.name }, "“{name}” 3D 모델을 편집기에 불러오고 있어요…"));
       void import("./assets/marketplace-cc0-model")
         .then(({ prepareStudioMarketplaceCc0ModelScene }) =>
           prepareStudioMarketplaceCc0ModelScene(asset.id, { isCurrent: () => true }),
@@ -352,10 +353,10 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
           openBackground3dFromMenu();
           setBg3dInitialScene(scene);
           setError(null);
-          setStatusNotice(`“${asset.name}” 3D 모델을 편집기에 열었어요. 구도를 맞춘 뒤 컷에 삽입하세요.`);
+          setStatusNotice(translateNow("studio.hostStatus.marketplace3dModelOpened", { name: asset.name }, "“{name}” 3D 모델을 편집기에 열었어요. 구도를 맞춘 뒤 컷에 삽입하세요."));
         })
         .catch((caught: unknown) => {
-          setError(caught instanceof Error && caught.message.trim() ? caught.message : "3D 모델을 열지 못했어요.");
+          setError(caught instanceof Error && caught.message.trim() ? caught.message : translateNow("studio.hostStatus.marketplace3dModelOpenFailed", "3D 모델을 열지 못했어요."));
         });
       return true;
     },
