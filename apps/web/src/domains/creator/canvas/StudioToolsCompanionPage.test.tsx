@@ -1934,32 +1934,4 @@ describe("StudioToolsCompanionPage", () => {
     });
     expect(moveTo).not.toHaveBeenCalled();
   });
-
-  it("renders interactive QR palette mode when opened via #session=...&mode=qr-palette", () => {
-    renderCompanion("/studio/tools-companion#session=qr-abcd1234ef56&mode=qr-palette");
-
-    expect(screen.queryByRole("alert")).toBeNull();
-    expect(screen.getByTestId("studio-companion-qr-palette-view")).toBeTruthy();
-    const channel = FakeBroadcastChannel.instances.find(
-      (item) => item.name === "toonstudio-hardware-remote-v1:qr-abcd1234ef56",
-    );
-    expect(channel).toBeTruthy();
-
-    fireEvent.click(screen.getByRole("button", { name: "노을 강조색" }));
-    expect(channel?.postMessage).toHaveBeenCalledWith(expect.objectContaining({
-      kind: "palette-swatch",
-      sessionId: "qr-abcd1234ef56",
-      labelKo: "노을 강조색",
-    }));
-  });
-
-  it("renders zero-motion monochrome E-Ink redline mode for /studio/companion/review?view=eink-redline", () => {
-    renderCompanion("/studio/companion/review?view=eink-redline&contrast=mono&motion=none&episode=ep-14&page=3");
-
-    expect(screen.queryByRole("alert")).toBeNull();
-    const view = screen.getByTestId("studio-companion-eink-review-view");
-    expect(view.textContent).toContain("ep-14");
-    expect(view.textContent).toContain("3쪽");
-    expect(screen.getByTestId("studio-tools-companion-root").getAttribute("data-motion")).toBe("none");
-  });
 });

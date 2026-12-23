@@ -13,5 +13,6 @@ export {
   loadStudioRetouchSourceImage,
   studioRetouchSourceDimensions,
 } from "./retouch-browser";
+export { createStudioLiquifyLive } from "../cuttoon-edit/studio-host-liquify-live";
 export { createStudioRetouchLive } from "../cuttoon-edit/studio-host-retouch-live";
 export { holdRetouchTool } from "./retouch-stroke-tools";

@@ -1,13 +1,13 @@
 /**
- * 스튜디오 하드웨어 · 웨어러블 · QR 모바일 리모컨 실캔버스 커맨드 버스.
+ * 기기 패널이 편집기에 명령을 보내는 통로.
  *
- * - 기기 패널이 정규화한 Watch BLE·WebHID 명령과 QR 모바일 리모컨 입력을 실캔버스로 전달한다.
+ * - 기기 패널이 정리한 왼손 다이얼(WebHID)과 워치 예제의 명령을 같은 탭의 편집기로 전달한다.
  * - 펜 다운 스트로크 중 파괴적 명령(Undo/Redo/레이어 가시성/스포이드/도구 전환)은 큐에 보류하고
  *   스트로크 종료(`notifyHardwareBusStrokeState(false)`) 시 FIFO 순서로 즉시 플러시한다.
  * - 초기 진입 번들 비대화를 막기 위해 타입 전용(`import type`) 의존성만 사용한다.
  */
 
-export type HardwareCommandSource = "watch-ble" | "webhid-left-hand" | "qr-mobile-remote" | "companion-bridge";
+export type HardwareCommandSource = "watch-ble" | "webhid-left-hand";
 export type StudioHardwareToolId = "select" | "pen" | "eraser";
 
 export type StudioHardwareCommand =
@@ -19,9 +19,7 @@ export type StudioHardwareCommand =
   | { readonly kind: "history-undo"; readonly source: HardwareCommandSource }
   | { readonly kind: "history-redo"; readonly source: HardwareCommandSource }
   | { readonly kind: "activate-eyedropper"; readonly source: HardwareCommandSource }
-  | { readonly kind: "activate-tool"; readonly tool: StudioHardwareToolId; readonly source: HardwareCommandSource }
-  | { readonly kind: "palette-swatch"; readonly cssOklch: string; readonly labelKo: string; readonly l: number; readonly c: number; readonly h: number; readonly source: HardwareCommandSource }
-  | { readonly kind: "light-angle"; readonly azimuthDeg: number; readonly elevationDeg: number; readonly intensity: number; readonly source: HardwareCommandSource };
+  | { readonly kind: "activate-tool"; readonly tool: StudioHardwareToolId; readonly source: HardwareCommandSource };
 
 export type StudioHardwareCommandKind = StudioHardwareCommand["kind"];
 export type StudioHardwareDispatchStatus = "executed" | "queued-stroke-active" | "no-subscribers";
@@ -52,13 +50,6 @@ export interface StudioHardwareBusSnapshot {
 
 const MAX_COMMAND_LOG_ENTRIES = 64;
 const MAX_QUEUED_STROKE_COMMANDS = 32;
-const MAX_QR_PAYLOAD_BYTES = 1024;
-const DEFAULT_QR_BROADCAST_CHANNEL = "toonstudio-hardware-remote-v1";
-
-const VALID_TOOLS = new Set<string>(["select", "pen", "eraser"]);
-const VALID_QR_SOURCES = new Set<string>(["qr-mobile-remote", "companion-bridge"]);
-const FORBIDDEN_OBJECT_KEYS = new Set<string>(["__proto__", "constructor", "prototype"]);
-const VALID_OKLCH_PATTERN = /^oklch\(\s*[0-9.]+%?\s+[0-9.]+\s+[0-9.]+(?:\s*\/\s*[0-9.]+%?)?\s*\)$/u;
 
 const subscribers = new Set<StudioHardwareCommandSubscriber>();
 const stateListeners = new Set<() => void>();
@@ -73,31 +64,6 @@ let cachedSnapshot: StudioHardwareBusSnapshot = Object.freeze({
   queuedCount: 0,
   lastEntry: null,
 });
-
-function isPlainRecord(value: unknown): value is Record<string, unknown> {
-  if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
-  const proto = Object.getPrototypeOf(value) as unknown;
-  return proto === Object.prototype || proto === null;
-}
-
-function hasForbiddenOwnKeys(record: Record<string, unknown>): boolean {
-  for (const key of Object.keys(record)) {
-    if (FORBIDDEN_OBJECT_KEYS.has(key)) return true;
-  }
-  return false;
-}
-
-function readStrictFiniteNumber(record: Record<string, unknown>, keys: readonly string[], min: number, max: number, allowZero = false): number | null {
-  for (const key of keys) {
-    if (Object.prototype.hasOwnProperty.call(record, key)) {
-      const candidate = record[key];
-      if (typeof candidate !== "number" || !Number.isFinite(candidate)) return null;
-      if ((!allowZero && candidate === 0) || candidate < min || candidate > max) return null;
-      return Math.round(candidate * 100) / 100;
-    }
-  }
-  return null;
-}
 
 /** 스트로크 중 즉시 실행 시 획이 끊기거나 상태가 어긋날 수 있는 파괴적·모달 명령 여부를 판별한다. */
 export function isDestructiveHardwareCommand(command: StudioHardwareCommand): boolean {
@@ -125,112 +91,6 @@ export function formatHardwareCommandSummaryKo(command: StudioHardwareCommand): 
       return "스포이드 전환";
     case "activate-tool":
       return `${command.tool === "select" ? "선택" : command.tool === "pen" ? "펜" : "지우개"} 도구 전환`;
-    case "palette-swatch":
-      return `팔레트 ${command.labelKo}`;
-    case "light-angle":
-      return `3D 조명 ${command.azimuthDeg}°`;
-  }
-}
-
-/**
- * QR 페어링 모바일·아이패드·워치 리모컨(WebRTC DataChannel / BroadcastChannel) 페이로드를
- * 엄격 검증해 정규 커맨드로 복호화한다. 형식 오류·범위 초과·미등록 opcode는 fail-closed(`null`)로 차단한다.
- */
-export function parseQrMobileRemoteMessage(rawPayload: unknown): StudioHardwareCommand | null {
-  let parsed: unknown = rawPayload;
-  if (typeof rawPayload === "string") {
-    if (rawPayload.length === 0 || rawPayload.length > MAX_QR_PAYLOAD_BYTES) return null;
-    try {
-      parsed = JSON.parse(rawPayload) as unknown;
-    } catch {
-      return null;
-    }
-  }
-  if (!isPlainRecord(parsed) || hasForbiddenOwnKeys(parsed)) return null;
-
-  const versionCandidate = parsed["v"] ?? parsed["version"];
-  if (versionCandidate !== undefined && versionCandidate !== 1) return null;
-
-  const rawSource = parsed["source"];
-  let source: HardwareCommandSource = "qr-mobile-remote";
-  if (rawSource !== undefined) {
-    if (typeof rawSource !== "string" || !VALID_QR_SOURCES.has(rawSource)) return null;
-    source = rawSource as HardwareCommandSource;
-  }
-
-  const rawOp = parsed["kind"] ?? parsed["op"];
-  if (typeof rawOp !== "string") return null;
-
-  switch (rawOp) {
-    case "brush-size-delta":
-    case "brush":
-    case "bs": {
-      const deltaPx = readStrictFiniteNumber(parsed, ["deltaPx", "delta", "d"], -200, 200);
-      return deltaPx === null ? null : Object.freeze({ kind: "brush-size-delta", deltaPx, source });
-    }
-    case "canvas-zoom-delta":
-    case "zoom":
-    case "zm": {
-      const deltaPercent = readStrictFiniteNumber(parsed, ["deltaPercent", "delta", "d"], -500, 500);
-      return deltaPercent === null ? null : Object.freeze({ kind: "canvas-zoom-delta", deltaPercent, source });
-    }
-    case "canvas-rotate-delta":
-    case "rotate":
-    case "rt": {
-      const deltaDeg = readStrictFiniteNumber(parsed, ["deltaDeg", "delta", "d"], -360, 360);
-      return deltaDeg === null ? null : Object.freeze({ kind: "canvas-rotate-delta", deltaDeg, source });
-    }
-    case "layer-opacity-delta":
-    case "opacity":
-    case "op": {
-      const deltaPercent = readStrictFiniteNumber(parsed, ["deltaPercent", "delta", "d"], -100, 100);
-      return deltaPercent === null ? null : Object.freeze({ kind: "layer-opacity-delta", deltaPercent, source });
-    }
-    case "toggle-layer-visibility":
-    case "layer-vis":
-    case "lv":
-      return Object.freeze({ kind: "toggle-layer-visibility", source });
-    case "history-undo":
-    case "undo":
-    case "u":
-      return Object.freeze({ kind: "history-undo", source });
-    case "history-redo":
-    case "redo":
-    case "r":
-      return Object.freeze({ kind: "history-redo", source });
-    case "activate-eyedropper":
-    case "eyedropper":
-    case "ed":
-      return Object.freeze({ kind: "activate-eyedropper", source });
-    case "activate-tool":
-    case "tool":
-    case "tl": {
-      const rawTool = parsed["tool"] ?? parsed["t"];
-      if (typeof rawTool !== "string" || !VALID_TOOLS.has(rawTool)) return null;
-      return Object.freeze({ kind: "activate-tool", tool: rawTool as StudioHardwareToolId, source });
-    }
-    case "palette-swatch": {
-      const cssOklch = typeof parsed["cssOklch"] === "string" ? parsed["cssOklch"].trim() : "";
-      const labelKo = typeof parsed["labelKo"] === "string" ? parsed["labelKo"].trim() : "";
-      const l = readStrictFiniteNumber(parsed, ["l"], 0, 1, true);
-      const c = readStrictFiniteNumber(parsed, ["c"], 0, 0.5, true);
-      const h = readStrictFiniteNumber(parsed, ["h"], 0, 360, true);
-      const hasControlChar = Array.from(labelKo).some((ch) => {
-        const code = ch.charCodeAt(0);
-        return code < 0x20 || code === 0x7f;
-      });
-      if (cssOklch.length > 64 || !VALID_OKLCH_PATTERN.test(cssOklch) || labelKo.length === 0 || labelKo.length > 48 || hasControlChar || l === null || c === null || h === null) return null;
-      return Object.freeze({ kind: "palette-swatch", cssOklch, labelKo, l, c, h, source });
-    }
-    case "light-angle": {
-      const azimuthDeg = readStrictFiniteNumber(parsed, ["azimuthDeg"], -180, 180, true);
-      const elevationDeg = readStrictFiniteNumber(parsed, ["elevationDeg"], -90, 90, true);
-      const intensity = readStrictFiniteNumber(parsed, ["intensity"], 0, 1, true);
-      if (azimuthDeg === null || elevationDeg === null || intensity === null) return null;
-      return Object.freeze({ kind: "light-angle", azimuthDeg, elevationDeg, intensity, source });
-    }
-    default:
-      return null;
   }
 }
 
@@ -328,31 +188,6 @@ export function getRecentHardwareCommandLog(limit = MAX_COMMAND_LOG_ENTRIES): re
 
 export function getQueuedHardwareCommands(): readonly StudioHardwareCommand[] {
   return Object.freeze([...pendingStrokeQueue]);
-}
-
-/** QR 페어링 모바일 리모컨 BroadcastChannel 수신을 커맨드 버스에 연결한다. */
-export function attachQrMobileRemoteBroadcastChannel(channelName = DEFAULT_QR_BROADCAST_CHANNEL): () => void {
-  if (typeof BroadcastChannel === "undefined") return () => undefined;
-  const channel = new BroadcastChannel(channelName);
-  const handleMessage = (event: MessageEvent<unknown>): void => {
-    const data = event.data;
-    if (isPlainRecord(data) && !hasForbiddenOwnKeys(data) && data["kind"] === "qr-remote-ping") {
-      const sessionId = typeof data["sessionId"] === "string" ? data["sessionId"].slice(0, 64) : null;
-      try { if (typeof channel.postMessage === "function") channel.postMessage({ kind: "qr-remote-pong", sessionId, source: "companion-bridge" }); } catch { /* ignore closed */ }
-      return;
-    }
-    const command = parseQrMobileRemoteMessage(data);
-    if (!command) return;
-    dispatchStudioHardwareCommand(command);
-    if (isPlainRecord(data) && typeof data["sessionId"] === "string" && typeof channel.postMessage === "function") {
-      try { channel.postMessage({ kind: "qr-remote-ack", sessionId: data["sessionId"].slice(0, 64), seq: typeof data["seq"] === "number" ? data["seq"] : undefined, source: "companion-bridge" }); } catch { /* ignore closed */ }
-    }
-  };
-  channel.addEventListener("message", handleMessage);
-  return () => {
-    channel.removeEventListener("message", handleMessage);
-    channel.close();
-  };
 }
 
 /** 테스트 격리용으로 구독자·보류 큐·로그·스트로크 가드 상태를 초기화한다. */

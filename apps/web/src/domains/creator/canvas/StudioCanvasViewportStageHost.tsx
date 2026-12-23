@@ -362,7 +362,6 @@ export function StudioCanvasViewportStageHost({
     layerMaskPaintMode: viewport.layerMaskPaintMode,
     layerMaskRadius: viewport.layerMaskRadius,
     liquifyArmed: viewport.liquifyArmed,
-    liquifyPreviewImageRef: viewport.liquifyPreviewImageRef,
     liquifyRadius: viewport.liquifyRadius,
     liveDraftDirectRef: viewport.liveDraftDirectRef,
     liveDraftLayerRef: viewport.liveDraftLayerRef,

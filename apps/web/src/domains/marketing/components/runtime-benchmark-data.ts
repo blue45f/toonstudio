@@ -66,7 +66,7 @@ export const RUNTIME_BENCHMARK_DATASET: DomainBenchmarkDataset = {
       id: "multi-device-handoff",
       label: { ko: "멀티기기·보조 화면 연동", en: "Multi-Device & Companion Sync" },
       shortLabel: { ko: "여러 기기", en: "Devices" },
-      description: { ko: "PC·태블릿·스마트폰 QR 팔레트·스마트워치 간 실시간 보조 연동", en: "Seamless companion linking across desktop, tablet, phone palettes and watches" },
+      description: { ko: "보조 모니터 창, 휴대폰 리모컨, 기기를 바꿔 이어 그리기 지원 범위", en: "Second-monitor windows, phone remotes and picking work up on another device" },
     },
     {
       id: "local-gpu-ai",
@@ -82,9 +82,9 @@ export const RUNTIME_BENCHMARK_DATASET: DomainBenchmarkDataset = {
     },
     {
       id: "hardware-input-bus",
-      label: { ko: "MIDI·풋페달·워치·입력 장치 버스", en: "MIDI, Foot Pedal & Peripheral Bus" },
+      label: { ko: "MIDI·풋페달·입력 장치 버스", en: "MIDI, Foot Pedal & Peripheral Bus" },
       shortLabel: { ko: "입력 장치", en: "Inputs" },
-      description: { ko: "MIDI 다이얼, 풋 페달, 게임패드, 워치 크라운 등 보조 입력기 통합", en: "Native mapping for MIDI dials, foot pedals, watch crowns and pen shortcuts" },
+      description: { ko: "MIDI 다이얼, 풋 페달, 게임패드 등 보조 입력기 통합", en: "Mapping for MIDI dials, foot pedals, gamepads and pen shortcuts" },
     },
   ],
   services: RUNTIME_BENCHMARK_SERVICES,
@@ -132,10 +132,10 @@ export const RUNTIME_BENCHMARK_DATASET: DomainBenchmarkDataset = {
     {
       id: "runtime-current-devices",
       maturity: "current",
-      title: { ko: "멀티기기 에코시스템 허브 · 하드웨어 입력 버스 · 개인 Ollama 런타임", en: "Multi-Device Hub, Hardware Input Bus & Local Ollama Runtime" },
+      title: { ko: "발판 페달·게임패드·MIDI 입력 · 개인 Ollama 런타임", en: "Pedal, Gamepad & MIDI Input · Local Ollama Runtime" },
       detail: {
-        ko: "태블릿·스마트워치 컴패니언, MIDI/풋페달 명령 버스, 내 PC 유휴 GPU(Ollama) 연결 설정을 제공합니다.",
-        en: "Provides companion tablet/watch views, a unified hardware command bus and opt-in personal Ollama GPU runtime links.",
+        ko: "발판 페달·게임패드·MIDI 단추에 편집기 동작을 잇고, 내 PC 유휴 GPU(Ollama) 연결 설정을 제공합니다. 휴대폰 리모컨은 아직 없습니다.",
+        en: "Maps pedal, gamepad and MIDI buttons to editor actions and offers opt-in personal Ollama GPU links. There is no phone remote yet.",
       },
     },
     {
@@ -187,14 +187,14 @@ export const RUNTIME_BENCHMARK_DATASET: DomainBenchmarkDataset = {
     {
       id: "insight-devices-bus",
       sourceService: "Clip Studio Paint Companion · Procreate",
-      title: { ko: "멀티기기 에코시스템 허브와 범용 하드웨어 명령 버스", en: "Multi-Device Ecosystem Hub & Hardware Command Bus" },
+      title: { ko: "펜을 쥔 채 쓰는 보조 입력", en: "Extra Inputs While You Hold the Pen" },
       takeaway: {
-        ko: "스마트폰·태블릿·워치 보조 화면과 MIDI 다이얼·풋 페달 입력을 표준 명령 버스로 통합해 한 손 조작 피로를 줄였습니다.",
-        en: "Unifies companion screens, watch dials, MIDI controllers and foot pedals through one Studio hardware command bus.",
+        ko: "발판 페달, 게임패드, MIDI 단추에 지우개·되돌리기·확대를 이어 펜을 놓지 않고 조작합니다. 휴대폰을 리모컨으로 쓰는 기능은 아직 없습니다.",
+        en: "Pedal, gamepad and MIDI buttons run eraser, undo and zoom without putting the pen down. There is no phone remote yet.",
       },
       evidencePaths: [
-        "apps/web/src/domains/creator/multi-device-ecosystem/StudioMultiDeviceEcosystemHub.tsx",
-        "apps/web/src/domains/creator/hardware-command-bus/studio-hardware-command-bus.ts",
+        "apps/web/src/domains/creator/device-input/studio-device-input-source.ts",
+        "apps/web/src/domains/creator/device-input/studio-device-input-editor.ts",
       ],
     },
   ],

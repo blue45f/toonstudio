@@ -29,13 +29,10 @@ import type { StudioAdvancedFillPreview } from "../../fill/advanced-fill-preview
 import type { El, ImageEl } from "../../studio-element-model";
 import { useStudioLiquifySessionStore } from "../../cuttoon-edit/studio-host-liquify-session-store";
 import type { StudioReleasedStrokeTool } from "../../cuttoon-edit/studio-host-released-retouch-stroke";
+import type { StudioLiquifyLive } from "../../cuttoon-edit/studio-host-liquify-live";
 import type { StudioRetouchLive } from "../../cuttoon-edit/studio-host-retouch-live";
 import type { StudioLivingInkExecutionConfig } from "../../studio-living-ink-execution-protocol";
 import type { StudioLivingInkSelectionMask } from "../../brush/studio-living-ink-stroke-operation";
-import type Konva from "konva";
-import type {
-  StudioLiquifyPreviewSource
-} from "../../cuttoon-edit/studio-host-liquify-and-selection-pointer-helpers";
 import { deriveStudioLivingInkSelectionSnapshot } from "../../cuttoon-edit/studio-host-live-ink-helpers";
 import { runStudioLiquifyGlobalEndEffect } from "../../cuttoon-edit/studio-host-pixel-and-retouch-helpers";
 import type { EditorNavigationCrdtSlice } from "./useEditorNavigationCrdtSlice";
@@ -208,12 +205,8 @@ export function useFillSelectionStateSlice({
   const [liquifyBusy, setLiquifyBusy] = useState(false);
   const liquifySessionStore = useStudioLiquifySessionStore();
   const liquifyDragRef = useRef<StudioLiquifyPointerSession | null>(null);
-  /** Live warp overlay (Konva.Image); updated outside React during drag. */
-  const liquifyPreviewImageRef = useRef<Konva.Image>(null);
-  const liquifyPreviewBusyRef = useRef(false);
-  const liquifyPreviewPendingRef = useRef(false);
-  const liquifyPreviewTokenRef = useRef(0);
-  const liquifyPreviewSourceRef = useRef<StudioLiquifyPreviewSource | null>(null);
+  /** 긋는 동안 문서에 보이는 리퀴파이 획. 리퀴파이를 켤 때 불러온다. */
+  const liquifyLiveRef = useRef<StudioLiquifyLive | null>(null);
   const liquifyCaptureTargetRef = useRef<Element | null>(null);
   const liquifyHandledNativeEndEventsRef = useRef(new WeakSet<Event>());
   const liquifyPointerGlobalEndRef = useRef<(event: PointerEvent, cancelled: boolean) => boolean>(
@@ -233,14 +226,7 @@ export function useFillSelectionStateSlice({
     const session = liquifyDragRef.current;
     liquifyDragRef.current = null;
     releaseLiquifyPointerCapture(session);
-    liquifyPreviewTokenRef.current += 1;
-    liquifyPreviewPendingRef.current = false;
-    const preview = liquifyPreviewImageRef.current;
-    if (preview) {
-      preview.visible(false);
-      preview.image(undefined);
-      preview.getLayer()?.batchDraw();
-    }
+    liquifyLiveRef.current?.cancel();
   }, [releaseLiquifyPointerCapture]);
   useEffect(() => runStudioLiquifyGlobalEndEffect({
     liquifyPointerGlobalEndRef, liquifyHandledNativeEndEventsRef, cancelLiquifyPointerSession,
@@ -303,8 +289,7 @@ export function useFillSelectionStateSlice({
     pixelSelectionDocumentHistoryOwnsLatestEditRef, pixelTool, setPixelTool, setPixelForceCircle,
     pixelForceCircle, liquifyActive, setLiquifyActive, liquifyRadius, setLiquifyRadius, liquifyStrength,
     setLiquifyStrength, liquifyMode, setLiquifyMode, liquifyBusy,
-    liquifySessionStore, liquifyDragRef, liquifyPreviewImageRef, liquifyPreviewBusyRef,
-    liquifyPreviewPendingRef, liquifyPreviewTokenRef, liquifyPreviewSourceRef, liquifyCaptureTargetRef,
+    liquifySessionStore, liquifyDragRef, liquifyLiveRef, liquifyCaptureTargetRef,
     liquifyHandledNativeEndEventsRef, liquifyPointerGlobalEndRef, releaseLiquifyPointerCapture,
     cancelLiquifyPointerSession, pixelCombine, setPixelCombine, gapPen, pixelBusy, pixelBrushRadius,
     setPixelBrushRadius, wandTolerance, setWandTolerance, pixelWandRunIdRef, pixelWandActiveRunIdRef,

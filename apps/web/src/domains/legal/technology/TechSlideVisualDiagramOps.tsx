@@ -371,7 +371,7 @@ export function FiveDeviceEcosystemDiagram({ locale }: DiagramProps) {
     { x: 30, name: t(locale, "데스크톱", "Desktop"), role: t(locale, "3D · 선화 · 편집", "3D · Ink · Master"), status: t(locale, "구현", "Live"), accent: FOREST },
     { x: 188, name: t(locale, "태블릿", "Tablet"), role: t(locale, "펜 필압 · 채색", "Stylus · Color"), status: t(locale, "구현", "Live"), accent: FOREST },
     { x: 346, name: t(locale, "스마트폰", "Phone"), role: t(locale, "이동 중 검수·알림", "Review · Alerts"), status: t(locale, "구현", "Live"), accent: SAGE },
-    { x: 504, name: t(locale, "스마트워치", "Watch"), role: t(locale, "단축 리모컨 · 타이머", "Shortcuts · Timer"), status: t(locale, "구현", "Live"), accent: SLATE },
+    { x: 504, name: t(locale, "스마트워치", "Watch"), role: t(locale, "타이머 · 짧은 메모", "Timer · Notes"), status: t(locale, "구현", "Live"), accent: SLATE },
     { x: 662, name: t(locale, "E-Ink 리더", "E-Ink Reader"), role: t(locale, "대본 · 콘티 집중 검토", "Script & Board"), status: t(locale, "목표", "Target"), accent: OCHRE },
   ];
 
@@ -385,7 +385,7 @@ export function FiveDeviceEcosystemDiagram({ locale }: DiagramProps) {
   return (
     <g>
       <text x={32} y={36} fontSize={13} fontWeight={800} fill={FOREST} letterSpacing="0.06em">
-        {t(locale, "5-디바이스 연속성 스펙트럼 & 개방형 생태계 버스", "FIVE-DEVICE CONTINUITY & OPEN ECOSYSTEM BUS")}
+        {t(locale, "기기별 쓰임 & 개방형 생태계 버스", "DEVICE ROLES & OPEN ECOSYSTEM BUS")}
       </text>
 
       {devices.map((device, idx) => (
@@ -412,7 +412,7 @@ export function FiveDeviceEcosystemDiagram({ locale }: DiagramProps) {
       {/* 하단 개방형 생태계 버스 */}
       <rect x={30} y={248} width={776} height={140} rx={18} fill={LINEN} stroke={FOREST} strokeWidth={1.8} />
       <text x={50} y={278} fontSize={12.5} fontWeight={800} fill={FOREST} letterSpacing="0.04em">
-        {t(locale, "개방형 생태계 연동 버스 (/devices · /watch · /integrations)", "OPEN ECOSYSTEM BUS (/devices · /watch · /integrations)")}
+        {t(locale, "개방형 생태계 연동 버스 (/devices · /integrations)", "OPEN ECOSYSTEM BUS (/devices · /integrations)")}
       </text>
 
       {openBus.map((item) => (
