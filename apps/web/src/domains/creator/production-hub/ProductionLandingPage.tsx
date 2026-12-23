@@ -66,6 +66,7 @@ import {
 import { AtelierFoldedPageGuide } from "@/shared/components/AtelierFoldedPageGuide";
 import { MoreMenu, type MoreItem } from "@/shared/components/scene/MoreMenu";
 import { PageExtrasDock } from "@/shared/components/scene/PageExtras";
+import { usePageExtrasMenu } from "@/shared/components/scene/use-page-extras-menu";
 import "@/shared/components/scene/scene.css";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { CampusObjectSource } from "@/shared/components/spatial-campus/CampusObjectSource";
@@ -313,6 +314,7 @@ function SeriesHome({ userId }: { readonly userId: string | null }) {
   const qualityToolAnchorId =
     hash.startsWith("#") && QUALITY_TOOL_ANCHOR_IDS.has(hash.slice(1)) ? hash.slice(1) : null;
   const bt = useBilingual("ProductionLandingPage");
+  const extras = usePageExtrasMenu();
   const [projects, setProjects] = useState<readonly ProductionProjectSummary[]>([]);
   const [inboxItems, setInboxItems] = useState<readonly ProductionPersonalInboxItem[]>([]);
   const [projectsLoading, setProjectsLoading] = useState(Boolean(userId));
@@ -616,8 +618,8 @@ function SeriesHome({ userId }: { readonly userId: string | null }) {
         <header className="production-home__head">
           <h1 className="production-home__title">{directoryMode ? bt("팀 프로젝트", "Team projects") : bt("연재 관리", "Series")}</h1>
           {wallIsExample ? <ProductionSampleBadge label={bt("예시", "Sample")} /> : null}
-          <MoreMenu label={bt("더보기", "More")} items={more} icon={MoreHorizontal} />
-          <PageExtrasDock />
+          <MoreMenu label={bt("더보기", "More")} items={extras.append(more)} icon={MoreHorizontal} />
+          <PageExtrasDock control={extras.control} inMenu={more.length > 0} />
         </header>
         {/* 폰에서는 엄지가 닿도록 벽 아래로 내려간다. */}
         <div className="production-home__action">{action}</div>

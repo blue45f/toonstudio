@@ -14,6 +14,7 @@ import {
   useEngineeringFieldNotesData,
   useEngineeringStoryData,
 } from "./engineering-technology-hooks";
+import type { EngineeringTone } from "./engineering-status-icons";
 import { EngineeringFreeAiTokenGuide } from "./EngineeringFreeAiTokenGuide";
 import { EngineeringSeminarResources } from "./EngineeringSeminarResources";
 import { EngineeringFold } from "./EngineeringFold";
@@ -53,11 +54,11 @@ function parseRelationFilter(raw: string | null): RelationFilter {
 
 const RELATIONS: readonly EngineeringReferenceRelation[] = ["used", "evaluated", "inspired", "alternative"];
 
-const RELATION_TONES: Record<EngineeringReferenceRelation, string> = {
-  used: "bg-good",
-  evaluated: "bg-warn",
-  inspired: "bg-accent",
-  alternative: "bg-line-strong",
+const RELATION_TONES: Record<EngineeringReferenceRelation, EngineeringTone> = {
+  used: "good",
+  evaluated: "warn",
+  inspired: "accent",
+  alternative: "neutral",
 };
 
 const EVIDENCE_ICONS: Record<EngineeringEvidenceKind, typeof FileCode2> = {

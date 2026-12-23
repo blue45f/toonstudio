@@ -69,7 +69,8 @@ describe("장면 도우미의 검토 소품 선택", () => {
     for (const asset of STUDIO_BG3D_REVIEWED_PROPS) {
       expect(screen.queryByRole("button", { name: new RegExp(asset.name, "u") })).toBeNull();
     }
-    fireEvent.click(screen.getByRole("button", { name: /소품.*가구와 물건/u }));
+    fireEvent.click(screen.getByRole("button", { name: /^놓을 것/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^소품$/u }));
     for (const asset of STUDIO_BG3D_REVIEWED_PROPS) {
       expect(screen.getByRole("button", { name: new RegExp(asset.name, "u") })).toBeTruthy();
     }

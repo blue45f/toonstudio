@@ -27,7 +27,28 @@ function pageSlideSelect(page: Page) {
   return page.locator("[data-engineering-deck-shell]").getByRole("combobox", { name: "발표 슬라이드 선택" });
 }
 
-/** 트랙 버튼의 이름 뒤에 적힌 장수를 읽는다. 걸리는 시간은 버튼의 설명(title)에 있다. 장수를 스펙에 적어 두면 덱이 바뀔 때마다 낡는다(15분 12장·30분 25장 → 11분 11장·30분 19장·45분 30장). */
+/** 발표 트랙 단추를 열어 항목 줄을 돌려준다. 넓은 화면은 목록, 폰은 아래 시트다. */
+async function openTracks(page: Page): Promise<Locator> {
+  const trigger = page.locator("[data-engineering-deck-shell]").getByRole("group", { name: "발표 트랙" }).getByRole("button");
+  await expect(trigger).toHaveCount(1);
+  await trigger.click();
+  const items = page.locator(".more-menu__item");
+  await expect(items.first()).toBeVisible();
+  return items;
+}
+
+/** 지금 트랙의 장수를 읽고 목록을 닫는다. */
+async function currentTrackSlides(page: Page, name: string): Promise<number> {
+  const active = (await openTracks(page)).and(page.locator('[data-active="true"]'));
+  await expect(active).toHaveCount(1);
+  await expect(active).toContainText(name);
+  const slides = await slidesShownOn(active);
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".more-menu__item")).toHaveCount(0);
+  return slides;
+}
+
+/** 트랙 항목의 이름 뒤에 적힌 장수를 읽는다. 걸리는 시간은 이름과 장수 사이에 있다. 장수를 스펙에 적어 두면 덱이 바뀔 때마다 낡는다(15분 12장·30분 25장 → 11분 11장·30분 19장·45분 30장). */
 async function slidesShownOn(button: Locator): Promise<number> {
   const shown = await button.textContent();
   const slides = Number(shown?.match(/(\d+)$/u)?.[1]);
@@ -39,7 +60,6 @@ test("발표 링크·트랙 구성·키보드·해시 이동을 복원한다", a
   await page.goto("/about/technology/deck?track=talk#slide-3", { waitUntil: "domcontentloaded" });
   const shell = page.locator("[data-engineering-deck-shell]");
   const select = pageSlideSelect(page);
-  const tracks = shell.getByRole("group", { name: "발표 트랙" });
 
   // 정본 주소의 #slide-3 은 세 번째 슬라이드(0부터 세면 2)이고, 무대에는 선택 상자와 같은 제목이 놓인다.
   await expect(select).toHaveValue("2");
@@ -47,12 +67,12 @@ test("발표 링크·트랙 구성·키보드·해시 이동을 복원한다", a
   expect(selectedTitle.length).toBeGreaterThan(0);
   await expect(shell.locator("[data-deck-stage] [data-deck-slide] .deck-slide__title")).toContainText(selectedTitle);
 
-  // 기본 트랙은 30분 세미나 발표다. 트랙은 네 가지(세미나·요약·강의·도감 부록)이고 선택 상자의 장수는 버튼에 적힌 장수와 같다.
-  await expect(tracks.getByRole("button")).toHaveCount(4);
-  const talk = tracks.getByRole("button", { name: /세미나 발표/u });
-  await expect(talk).toHaveAttribute("aria-pressed", "true");
-  await expect(talk).toHaveAttribute("title", "약 30분");
-  const talkSlides = await slidesShownOn(talk);
+  // 기본 트랙은 30분 세미나 발표다. 트랙은 네 가지(세미나·요약·강의·도감 부록)이고 선택 상자의 장수는 목록에 적힌 장수와 같다.
+  const items = await openTracks(page);
+  await expect(items).toHaveCount(4);
+  await expect(items.filter({ hasText: "세미나 발표" })).toContainText("약 30분");
+  await page.keyboard.press("Escape");
+  const talkSlides = await currentTrackSlides(page, "세미나 발표");
   await expect(select.locator("option")).toHaveCount(talkSlides);
 
   // 선택 상자나 버튼에 초점이 없으면 ←/→·Home/End 로 넘기고 주소의 #slide-N 이 따라온다.
@@ -73,23 +93,20 @@ test("발표 링크·트랙 구성·키보드·해시 이동을 복원한다", a
 
   // 트랙을 바꾸면 첫 슬라이드부터 그 트랙의 장수로 열리고 주소가 따라온다.
   for (const [name, track] of [["핵심 요약", "brief"], ["심화 강의", "lecture"], ["세미나 발표", "talk"]] as const) {
-    const button = tracks.getByRole("button", { name: new RegExp(name, "u") });
-    await button.click();
-    await expect(button).toHaveAttribute("aria-pressed", "true");
-    await expect(select.locator("option")).toHaveCount(await slidesShownOn(button));
+    await (await openTracks(page)).filter({ hasText: name }).click();
+    await expect(select.locator("option")).toHaveCount(await currentTrackSlides(page, name));
     await expect(select).toHaveValue("0");
     await expect(page).toHaveURL(new RegExp(`\\?track=${track}#slide-1$`, "u"));
   }
 
   // 도감 부록 트랙은 카드 단위로 이동한다: 슬라이드 선택 상자 대신 도감 카드 선택 상자가 나오고 시간 배정이 없다.
-  const atlas = tracks.getByRole("button", { name: /도감 부록/u });
-  await atlas.click();
-  await expect(atlas).toHaveAttribute("aria-pressed", "true");
+  await (await openTracks(page)).filter({ hasText: "도감 부록" }).click();
+  await currentTrackSlides(page, "도감 부록");
   // 도감 부록은 슬라이드가 수백 장이라 번호 대신 슬라이드 id(atlas-<카드 id>-<면>)가 해시에 들어간다.
   await expect(page).toHaveURL(/\?track=atlas#slide-atlas-[a-z0-9-]+$/u);
   await expect(shell.getByRole("combobox", { name: "도감 카드 선택" }).locator("option")).not.toHaveCount(0);
   await expect(shell.getByRole("combobox", { name: "발표 슬라이드 선택" })).toHaveCount(0);
-  await tracks.getByRole("button", { name: /세미나 발표/u }).click();
+  await (await openTracks(page)).filter({ hasText: "세미나 발표" }).click();
 });
 
 test("예전에 공유한 발표 주소도 같은 위치의 정본 주소로 열린다", async ({ page }) => {
@@ -151,7 +168,7 @@ test("모바일 발표와 참고 자료는 가로 넘침 없이 탐색한다", a
 test("발표 백업은 네트워크 없이 열리고 키보드로 진행한다", async ({ page, context }) => {
   // 짧은 핵심 요약 트랙으로 백업을 만든다. 오프라인 발표본은 현재 트랙의 슬라이드만 담는다.
   await page.goto("/about/technology/deck?track=brief", { waitUntil: "domcontentloaded" });
-  const slides = await slidesShownOn(page.getByRole("group", { name: "발표 트랙" }).getByRole("button", { pressed: true }));
+  const slides = await currentTrackSlides(page, "핵심 요약");
   const downloadPromise = page.waitForEvent("download");
   // 인쇄·내려받기는 머리의 더보기에 모여 있다.
   await page.locator("main .scene-head__more").click();

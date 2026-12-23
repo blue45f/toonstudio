@@ -3,7 +3,7 @@ import {
   useBilingualI18nRevision,
 } from "@/shared/lib/i18n-bilingual-copy";
 import { Info, LayoutGrid, LifeBuoy, X } from "lucide-react";
-import { startTransition, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
+import { startTransition, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
 import { useLocation } from "react-router-dom";
 
 import {
@@ -82,6 +82,8 @@ interface MobileHeaderNavigationProps {
   /** Responsive gate: the bottom tab bar renders only on the mobile viewport,
    * even if the CSS `md:hidden` rule were ever lost in a build. */
   isMobileViewport?: boolean;
+  /** 작업공간 머리의 ⋯가 하던 일 한 묶음. 베타 안내도 이 안에 있어 내 공간에는 다시 두지 않는다. */
+  workspaceTools?: ReactNode;
 }
 
 const FOCUSABLE_SELECTOR = [
@@ -166,6 +168,7 @@ export function MobileHeaderNavigation({
   currentPurposeHref,
   hideBottomTabs = false,
   isMobileViewport = true,
+  workspaceTools,
 }: MobileHeaderNavigationProps) {
   useBilingualI18nRevision();
   const { pathname, key: locationKey } = useLocation();
@@ -443,12 +446,13 @@ export function MobileHeaderNavigation({
                 currentPathname={pathname} isActive={isActive} menuId={menuId}
                 reservedDestinationHrefs={["/sitemap/all", "/settings", "/help"]}
                 personalExtra={
-                  // 베타 안내는 사라지면 안 되는 정보다. BETA 칩이 없는 작업공간 머리에서도 여기서 다시 연다.
-                  <button
+                  // 베타 안내는 사라지면 안 되는 정보다. 머리의 BETA는 표시일 뿐이라 여기서 다시 연다.
+                  workspaceTools ? null : <button
                     type="button"
                     data-site-menu-beta-notice="true"
                     onClick={() => {
-                      const opener = openerRef.current;
+                      // 넓은 화면에서는 이 판이 첫 누름 뒤에 내려와 누른 단추를 보지 못한다. 그때는 머리의 메뉴 단추로 돌아간다.
+                      const opener = openerRef.current ?? document.querySelector<HTMLElement>('[data-site-menu-entry="available"]');
                       (closeForUtility ?? closeMenu)();
                       requestSiteBetaNotice(opener, { instant: siteTabInputIsKeyboard() });
                     }}
@@ -463,6 +467,7 @@ export function MobileHeaderNavigation({
                 </Link>
 
                 <SiteMenuUtilities onOpenMusic={openMusic} onLeave={closeForUtility ?? closeMenu} settingsActive={isActive("/settings")} />
+                {workspaceTools}
               </SiteMenuDestinations> : <div data-site-menu-loading className="space-y-3 p-4">
                 {menuLoadFailed
                   ? <LoadErrorLine title={bi("메뉴를 불러오지 못했어요.", "Couldn't load the menu.")} onRetry={() => {

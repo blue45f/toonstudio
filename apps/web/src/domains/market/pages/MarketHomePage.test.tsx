@@ -299,7 +299,9 @@ it.each(["buy", "explore", "sell", "guide"] as const)("명시적 ?section=%s 목
     return;
   }
   expect(screen.getByRole("link", { name: "소재 찾기로" }).getAttribute("href")).toBe("/market");
-  const others = openSheet("다른 화면").getAllByRole("button").map((button) => button.textContent);
+  const others = openSheet("다른 화면").getAllByRole("button").map((button) => button.textContent)
+    // 소개·소리·숫자는 다른 화면이 아니라 이 화면의 소개 판을 연다.
+    .filter((label) => label !== "소개·소리·숫자");
   expect(others).toHaveLength(2);
   expect(others).not.toContain(({ explore: "소재 둘러보기", sell: "소재 공유", guide: "이용 안내" } as const)[section]);
   if (section === "sell") {

@@ -15,6 +15,7 @@ import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 import {
   COLLABORATION_QUICK_MATCH_SCENARIOS,
+  countActiveCollaborationFilters,
   hasActiveCollaborationFilters,
   resolveActiveQuickMatchScenario,
   type CollaborationQuickMatchId,
@@ -43,6 +44,8 @@ export interface CollaborationQuickMatchStripProps {
   readonly params: URLSearchParams;
   readonly onSelectScenario: (scenario: CollaborationQuickMatchScenario) => void;
   readonly onResetFilters: () => void;
+  /** 필터를 펼쳤을 때만 상황 카드를 보인다. 고른 상황이 있으면 접어도 남는다. */
+  readonly picking: boolean;
   /** "필터된 공고 보기"가 데려갈 공고 목록의 id */
   readonly listAnchorId?: string;
 }
@@ -56,20 +59,23 @@ export function CollaborationQuickMatchStrip({
   params,
   onSelectScenario,
   onResetFilters,
+  picking,
   listAnchorId = "collaboration-list",
 }: CollaborationQuickMatchStripProps) {
   const bt = useBilingual(SCOPE);
   const activeScenario = resolveActiveQuickMatchScenario(params);
-  const hasFilters = hasActiveCollaborationFilters(params);
+  // 조건이 하나뿐이면 그 조건의 이름표에서 풀면 된다. 한 번에 푸는 단추는 둘부터 나온다.
+  const canReset = activeScenario ? hasActiveCollaborationFilters(params) : countActiveCollaborationFilters(params) > 1;
+  if (!picking && !activeScenario && !canReset) return null;
 
   return (
     <section
       aria-label={bt("상황으로 찾기", "Find by situation")}
       data-testid="collaboration-quick-match-strip"
-      className="mt-6"
+      className="mt-3"
     >
       <div className="flex justify-end">
-        {hasFilters ? (
+        {canReset ? (
           <button
             type="button"
             data-testid="collaboration-quick-match-reset"
@@ -82,7 +88,8 @@ export function CollaborationQuickMatchStrip({
         ) : null}
       </div>
 
-      <SiteDisclosure title={bt("상황으로 찾기", "Find by situation")} badge={COLLABORATION_QUICK_MATCH_SCENARIOS.length} defaultOpen={activeScenario !== null && activeScenario !== undefined}>
+      {picking || activeScenario ? (
+      <SiteDisclosure title={bt("상황으로 찾기", "Find by situation")} badge={COLLABORATION_QUICK_MATCH_SCENARIOS.length} defaultOpen>
       <div
         role="group"
         aria-label={bt("상황 고르기", "Pick a situation")}
@@ -124,6 +131,7 @@ export function CollaborationQuickMatchStrip({
         })}
       </div>
       </SiteDisclosure>
+      ) : null}
 
       {activeScenario && (
         <div

@@ -1,13 +1,13 @@
-import { BookOpen, ExternalLink, Film, Headphones, Link2, Newspaper, Play, Search, X } from "lucide-react";
+import { BookOpen, ExternalLink, Film, Headphones, Library, Link2, Newspaper, Play, Search, X } from "lucide-react";
 import { QueryInput } from "@/shared/components/QueryInput";
 import { PageExtra } from "@/shared/components/scene/PageExtras";
 import { PictureGrid, PictureTile } from "@/shared/components/scene/PictureTile";
+import { MoreMenu } from "@/shared/components/scene/MoreMenu";
 import type { MoreItem } from "@/shared/components/scene/MoreMenu";
 import { SceneHead } from "@/shared/components/scene/SceneHead";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
-import { SiteFilterChips, type SiteFilterChip } from "@/domains/legal/public/site-filter-chips";
 import { SiteShowMoreButton } from "@/domains/legal/public/site-rail";
 import { useShowMore } from "@/domains/legal/public/site-show-more";
 import { useApiResource } from "@/platform/use-api-resource";
@@ -115,16 +115,15 @@ function NewsRow({ item, categoryLabel, dateLabel, openLabel }: {
         <ExternalLink size={15} className="mt-1 shrink-0 text-fg-3 transition-colors group-hover:text-accent" aria-hidden="true" />
       </a>
       {related.length > 0 ? (
-        <div className="flex flex-wrap gap-1.5 px-4 pb-3.5 sm:pl-[4.5rem]">
+        <div className="flex flex-wrap gap-x-4 gap-y-1.5 px-4 pb-3.5 pl-[4.25rem]">
           {related.map((entry) => (
-            <Link
+            <span
               key={entry.slug}
-              href={`/title/${encodeURIComponent(entry.slug)}`}
-              className="inline-flex min-h-11 max-w-full items-center gap-1.5 rounded-full border border-accent/25 bg-accent-soft/40 px-3 text-sm font-medium text-accent transition-colors hover:border-accent/50 hover:bg-accent-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
+              className="inline-flex max-w-full items-center gap-1.5 text-sm font-medium text-fg-2"
             >
               <BookOpen size={13} className="shrink-0" aria-hidden="true" />
               <span className="truncate">{entry.title}</span>
-            </Link>
+            </span>
           ))}
         </div>
       ) : null}
@@ -205,10 +204,15 @@ export function NewsPage() {
 
   const filterActive = tab !== "all" || query.length > 0 || relatedOnly;
   const generatedAtLabel = data?.generatedAt ? fmtGeneratedAt(data.generatedAt) : "";
-  const chips: readonly SiteFilterChip<CategoryFilter>[] = [
-    { id: "all", label: bt("전체", "All"), count: items.length },
-    ...CATEGORY_ORDER.map((id) => ({ id, label: bt(...CATEGORY_LABEL[id]), count: countByCategory[id] ?? 0 })),
+  const categoryItems: MoreItem[] = [
+    { id: "all", label: `${bt("전체", "All")} ${items.length}`, active: tab === "all", onSelect: () => syncNewsParams({ cat: "all" }) },
+    ...CATEGORY_ORDER.map((id) => ({
+      id, label: `${bt(...CATEGORY_LABEL[id])} ${countByCategory[id] ?? 0}`, active: tab === id, onSelect: () => syncNewsParams({ cat: id }),
+    })),
   ];
+  const tabLabel = tab === "all" ? bt("전체", "All") : bt(...CATEGORY_LABEL[tab]);
+  // 소식 카드는 원문 하나로만 이어지므로, 소식에 나온 작품은 목록 아래에 모아 둔다.
+  const relatedTitles = [...new Map(filtered.flatMap((item) => item.related ?? []).map((entry) => [entry.slug, entry])).values()];
   const resetFilters = () => {
     setTab("all");
     setRelatedOnly(false);
@@ -239,6 +243,9 @@ export function NewsPage() {
           active: relatedOnly,
           onSelect: () => syncNewsParams({ withWorks: !relatedOnly }),
         }]
+      : []),
+    ...(relatedTitles.length > 0
+      ? [{ id: "related-titles", label: bt("소식 속 작품", "Stories in the news"), icon: Library, href: "#news-stories" }]
       : []),
     { id: "copy-link", label: bt("링크 복사", "Copy link"), icon: Link2, onSelect: () => void handleCopyNewsLink() },
   ];
@@ -376,14 +383,9 @@ export function NewsPage() {
             ]}
           />
           </PageExtra>
-          <SiteFilterChips
-            chips={chips}
-            value={tab}
-            onChange={(nextCat) => syncNewsParams({ cat: nextCat })}
-            label={bt("소식 카테고리", "News categories")}
-          />
           <div className="flex flex-wrap items-center gap-2">
-            <label className="flex min-h-12 min-w-[15rem] flex-1 max-w-md items-center gap-2.5 rounded-2xl border border-line bg-canvas px-4 transition-colors focus-within:border-accent/60 focus-within:ring-2 focus-within:ring-accent/25">
+            <MoreMenu label={`${bt("소식 카테고리", "News categories")}: ${tabLabel}`} text={tabLabel} items={categoryItems} />
+            <label className="flex min-h-12 min-w-[12rem] flex-1 max-w-md items-center gap-2.5 rounded-2xl border border-line bg-canvas px-4 transition-colors focus-within:border-accent/60 focus-within:ring-2 focus-within:ring-accent/25">
               <Search size={16} className="shrink-0 text-fg-3" aria-hidden="true" />
               <span className="sr-only">{bt("뉴스 키워드 검색", "Search the news")}</span>
               <QueryInput
@@ -471,6 +473,25 @@ export function NewsPage() {
           </>
         )}
       </section>
+
+      {!loading && !error && relatedTitles.length > 0 ? (
+        <section id="news-stories" tabIndex={-1} className="mt-8 scroll-mt-24" aria-labelledby="news-stories-title">
+          <h2 id="news-stories-title" className="text-lg font-bold text-fg sm:text-xl">{bt("소식 속 작품", "Stories in the news")}</h2>
+          <ul className="mt-3 flex flex-wrap gap-2">
+            {relatedTitles.map((entry) => (
+              <li key={entry.slug} className="max-w-full">
+                <Link
+                  href={`/title/${encodeURIComponent(entry.slug)}`}
+                  className="inline-flex min-h-11 max-w-full items-center gap-1.5 rounded-full border border-accent/25 bg-accent-soft/40 px-3 text-sm font-medium text-accent transition-colors hover:border-accent/60 hover:bg-accent-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
+                >
+                  <BookOpen size={13} className="shrink-0" aria-hidden="true" />
+                  <span className="truncate">{entry.title}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
 
       <section className="mt-10 sm:mt-12" aria-labelledby="news-next-title">
         <h2 id="news-next-title" className="text-lg font-bold text-fg sm:text-xl">{bt("소식을 읽은 다음엔", "After the news")}</h2>

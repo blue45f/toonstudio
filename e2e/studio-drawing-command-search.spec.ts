@@ -61,20 +61,23 @@ test.describe("터치 휴대폰", () => {
     const stage = suite.getByRole("link", { name: "3D 배경 편집기" });
     await stage.tap();
     await expect(page).toHaveURL(/\/studio\/bg3d\?project=art-navigation/u);
-    await expect(page.locator('[data-scene-goal="background"]')).toBeVisible({ timeout: 100_000 });
+    // 첫 화면은 장면 그림이 먼저다. 배경·인물·소품은 이름표 하나로 접혀 있다.
+    const kinds = page.locator("[data-scene-goal-toggle]");
+    await expect(kinds).toBeVisible({ timeout: 100_000 });
     const goals = page.locator("[data-scene-goal]");
-    await expect(goals.locator('.studio-tool-art > svg')).toHaveCount(3);
+    await expect(goals).toHaveCount(0);
     const badge = page.getByTestId("studio-bg3d-active-engine-badge");
     await expect(badge).toHaveAttribute("data-readiness", "ready", { timeout: 120_000 });
-    const steps = page.getByRole("navigation", { name: "장면 제작 단계" });
-    for (const label of ["선택", "배치", "구도", "적용"]) {
-      await expect(steps.getByText(label, { exact: true })).toBeVisible();
-    }
+    // 아직 놓은 것이 없으면 갈 수 없는 단계 단추 대신 장면을 시작하는 단추 하나만 보인다.
+    await expect(page.getByRole("navigation", { name: "장면 제작 단계" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /^이 장면으로 시작/u })).toHaveCount(1);
     await testInfo.attach("배경-작업대-390", { body: await page.screenshot(), contentType: "image/png" });
     const handle = page.locator(".scene-assistant__sheet-handle");
     if (await handle.isVisible() && (await handle.getAttribute("aria-label"))?.includes("펼치기")) await handle.tap();
-    await goals.first().scrollIntoViewIfNeeded();
-    await goals.locator('.studio-tool-art > svg').first().waitFor();
+    await kinds.tap();
+    await expect(goals).toHaveCount(3);
+    await expect(goals.locator("img")).toHaveCount(3);
+    await expect(goals.first()).toBeVisible();
     await testInfo.attach("배경-소재-390", { body: await page.screenshot(), contentType: "image/png" });
   });
 

@@ -7,7 +7,7 @@ import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { siteBgmSuspension } from "@/shared/lib/site-bgm-suspension";
 import { useMediaQuery } from "@/shared/hooks/use-media-query";
 import { setTopNoticeSlot } from "../site-header-beta-notice-store";
-import { WorkspaceBetaChip, WorkspaceAccountAction, WorkspaceBrand, WorkspaceSidebar } from "./WorkspaceChrome";
+import { WorkspaceAccountAction, WorkspaceBrand, WorkspaceSidebar } from "./WorkspaceChrome";
 import { workspaceNavigationContext, workspaceNavigationHref } from "./workspace-navigation-model";
 import type { WorkspaceTaskRoute } from "./workspace-task-route";
 import { useWorkspaceScrollRestoration } from "./useWorkspaceScrollRestoration";
@@ -21,7 +21,7 @@ const registerWorkspaceNoticeSlot = (element: HTMLDivElement | null) => setTopNo
 
 /**
  * Stable child ancestry keeps AppRouter and editor lifetime independent of chrome changes.
- * 머리는 한 줄이다: 로고 · (넓은 화면) 검색 · ⋯ · 계정. 위치 줄은 화면 읽기용으로만 남고, 깊은 쪽은 ‹ 하나로 돌아간다.
+ * 머리는 한 줄이다: 로고 · (넓은 화면) 검색 · ⋯ · 계정. 폰의 ⋯는 아래 탭의 더보기에 있다. 위치 줄은 화면 읽기용으로만 남고, 깊은 쪽은 ‹ 하나로 돌아간다.
  * 공간 보기·공개 화면 같은 예전 둘째 줄 조작은 ⋯ 안에 있다.
  */
 export function WorkspaceTaskFrame({ route, owner = "local", children, campusMode, campusScene }: {
@@ -83,7 +83,7 @@ export function WorkspaceTaskFrame({ route, owner = "local", children, campusMod
       <header className="workspace-topbar" data-slot="workspace-topbar" key="header">
         <span className="workspace-identity">
           <WorkspaceBrand href={homeHref} />
-          {narrow ? null : <WorkspaceBetaChip />}
+          {narrow ? null : <span className="site-header__beta" data-site-brand-beta="true">BETA</span>}
         </span>
         <nav className="sr-only focus-within:not-sr-only focus-within:fixed focus-within:left-3 focus-within:top-3 focus-within:z-[300] focus-within:flex focus-within:min-h-11 focus-within:items-center focus-within:gap-2 focus-within:rounded-xl focus-within:border focus-within:border-line-strong focus-within:bg-raised focus-within:px-4 focus-within:text-sm focus-within:font-semibold" data-slot="breadcrumb" aria-label={bt("현재 위치", "Current location")}>
           <Link href={route.section === "explore" ? "/hub" : route.section === "support" ? homeHref : "/studio"}>{route.section === "explore" ? bt("둘러보기", "Explore") : route.section === "support" ? bt("작업 홈", "Work home") : bt("내 작업", "My work")}</Link>
@@ -102,9 +102,10 @@ export function WorkspaceTaskFrame({ route, owner = "local", children, campusMod
               <Search size={20} aria-hidden="true" />
             </button>
           )}
-          {/* 폰에서는 배경 음악도 ⋯ 안에서 연다. 음악이 멈추는 화면에는 열 판이 없어 넣지 않는다. */}
-          {narrow ? null : <div id="workspace-audio-dock" className="relative flex shrink-0 items-center" />}
-          <WorkspaceMoreEntry withSearch={narrow} withMusic={narrow && siteBgmSuspension(pathname) === null} />
+          {/* 음표는 소리가 날 때만 보인다. 평소에는 ⋯ 안에서 연다(음악이 멈추는 화면에는 열 판이 없어 넣지 않는다). */}
+          {narrow ? null : <div id="workspace-audio-dock" data-idle="hidden" className="relative flex shrink-0 items-center" />}
+          {/* 폰은 아래 '더보기'가 같은 일을 한다. 집중 보기는 아래 탭이 없어 ⋯를 남긴다. */}
+          {narrow && campusMode !== "focus" ? null : <WorkspaceMoreEntry withSearch={narrow} withMusic={siteBgmSuspension(pathname) === null} />}
           <WorkspaceAccountAction showCampusControls={false} />
         </div>
       </header>

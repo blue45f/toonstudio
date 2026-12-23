@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -25,6 +25,16 @@ function renderGuide() {
       <IntegrationsGuidePage />
     </MemoryRouter>,
   );
+}
+
+const typeGroup = () => screen.getByRole("group", { name: /연동 안내 카테고리|Integration guide categories/u });
+function openTypes(): HTMLElement[] {
+  fireEvent.keyDown(within(typeGroup()).getByRole("button"), { key: "Enter" });
+  return screen.getAllByRole("menuitemcheckbox");
+}
+function chooseType(name: string): void {
+  openTypes();
+  fireEvent.click(screen.getByRole("menuitemcheckbox", { name }));
 }
 
 describe("IntegrationsGuidePage (/integrations)", () => {
@@ -54,25 +64,25 @@ describe("IntegrationsGuidePage (/integrations)", () => {
     expect(screen.getByRole("status").textContent).toContain("복사");
 
     // Tab 2: 공식 스킬(toonstudio-creator) + 유저 CLI
-    const cliTab = screen.getByRole("tab", { name: /스킬 · 유저 CLI/u });
-    fireEvent.click(cliTab);
-    expect(cliTab.getAttribute("aria-selected")).toBe("true");
+    chooseType("스킬 · 유저 CLI");
+    expect(within(typeGroup()).getByRole("button").textContent).toBe("스킬 · 유저 CLI");
+    expect(screen.getByRole("region", { name: "스킬 · 유저 CLI" })).toBeTruthy();
     expect(screen.getByTestId("copy-snippet-toonstudio-agent-skill")).toBeTruthy();
     expect(screen.getByTestId("copy-snippet-cli-quickstart")).toBeTruthy();
 
     // Tab 3: 내 PC 유휴 GPU · Ollama 로컬 AI · /devices · /watch
-    const gpuTab = screen.getByRole("tab", { name: /내 PC GPU · 로컬 AI/u });
-    fireEvent.click(gpuTab);
-    expect(gpuTab.getAttribute("aria-selected")).toBe("true");
+    chooseType("내 PC GPU · 로컬 AI");
+    expect(within(typeGroup()).getByRole("button").textContent).toBe("내 PC GPU · 로컬 AI");
+    expect(screen.getByRole("region", { name: "내 PC GPU · 로컬 AI" })).toBeTruthy();
     expect(screen.getByTestId("copy-snippet-ollama-local-ai")).toBeTruthy();
     const watchLinks = screen.getAllByRole("link", { name: /스마트워치/u });
     expect(watchLinks.length).toBeGreaterThanOrEqual(1);
     expect(watchLinks.every((link) => link.getAttribute("href") === "/watch")).toBe(true);
 
     // Tab 4: 플러그인 · 파일 왕복
-    const pluginsTab = screen.getByRole("tab", { name: /플러그인 · 파일 왕복/u });
-    fireEvent.click(pluginsTab);
-    expect(pluginsTab.getAttribute("aria-selected")).toBe("true");
+    chooseType("플러그인 · 파일 왕복");
+    expect(within(typeGroup()).getByRole("button").textContent).toBe("플러그인 · 파일 왕복");
+    expect(screen.getByRole("region", { name: "플러그인 · 파일 왕복" })).toBeTruthy();
     expect(screen.getByText("PSD (Photoshop)")).toBeTruthy();
     expect(screen.getByText("VRM 1.0")).toBeTruthy();
     expect(screen.getByTestId("copy-snippet-rights-bom-sample")).toBeTruthy();
@@ -81,10 +91,12 @@ describe("IntegrationsGuidePage (/integrations)", () => {
   it("영어 로케일에서 모든 탭에 한글 누출 없이 현재 지원/베타 구분을 유지한다", () => {
     useI18n.getState().setLang("en");
     const { container } = renderGuide();
-    const tabs = screen.getAllByRole("tab");
-    expect(tabs).toHaveLength(4);
-    for (const tab of tabs) {
-      fireEvent.click(tab);
+    const names = openTypes().map((item) => item.textContent ?? "");
+    expect(names).toHaveLength(4);
+    fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
+    for (const name of names) {
+      chooseType(name);
+      expect(within(typeGroup()).getByRole("button").textContent).toBe(name);
       expect(container.textContent).not.toMatch(/[가-힣]/u);
     }
     expect(screen.getAllByText(/Live now|Beta target/u).length).toBeGreaterThan(0);

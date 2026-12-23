@@ -1,7 +1,7 @@
 import { PictureGrid } from "@/shared/components/scene/PictureTile";
 import { JobTile } from "../JobTile";
 import { ArrowLeft, BriefcaseBusiness, Calculator, Check, FileSpreadsheet, Headphones, Link2, Plus, RefreshCw, SlidersHorizontal, Volume2, X } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useLocation, useSearchParams } from "react-router-dom";
 
 import {
@@ -33,6 +33,7 @@ import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero
 import { AudioSpectrumMeter } from "@/shared/components/AudioSpectrumMeter";
 import { Container } from "@/shared/components/section";
 import { getCurrentUiLocale, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { cn } from "@/shared/lib/utils";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
 import { api, getApiErrorMessage } from "@/platform/api";
 import { type HiringCutBudget, type HiringRateRoleKey, buildHiringEscrowBudgetCsv, buildHiringPositionsCsv } from "./hiring-positions-csv";
@@ -91,7 +92,8 @@ export function HiringPublicPositions({ postId }: { postId?: string }) {
 function PublicPositionsContent({ postId }: { postId?: string }) {
   const bt = useBilingual(SCOPE);
   const [filters, setFilters] = useState<Record<string, string>>({});
-  const [moreFiltersOpen, setMoreFiltersOpen] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const filterPanelId = useId();
   const [cursors, setCursors] = useState<(string | null)[]>([null]);
   const [retry, setRetry] = useState(0);
   const [result, setResult] = useState<{ key: string; page: HiringPositionPage | null; error: string } | null>(null);
@@ -123,8 +125,8 @@ function PublicPositionsContent({ postId }: { postId?: string }) {
   ] as const;
   const optionLabel = (ko: string) => bt(ko, EN_OPTION_LABELS[ko] ?? ko);
   function resetFilters() { setFilters({}); setCursors([null]); }
-  const extraFilterActive = Boolean(filters.compensation || filters.tool || filters.format);
-  const showExtraFilters = moreFiltersOpen || extraFilterActive;
+  // 협업 형태는 늘 보이니, 접힌 판 안에서 고른 것만 센다.
+  const panelFilterCount = Object.keys(filters).filter((key) => key !== "model").length;
   const renderChoice = ([key, label, options]: (typeof choices)[number]) => <CollabField key={key} label={bt(label, EN_CHOICE_LABELS[label] ?? label)}><select className={collabInput} value={filters[key] ?? ""} onChange={(event) => {
     const updated = { ...filters };
     if (event.target.value) updated[key] = event.target.value; else delete updated[key];
@@ -150,8 +152,15 @@ function PublicPositionsContent({ postId }: { postId?: string }) {
 
   return <section data-own-control-size="" className="space-y-5" aria-label={bt("공개 모집 조건", "Open positions")} aria-busy={loading}>
     {!postId && <div>
-      {choices.slice(1, 2).map(renderChoice)}
-      <SiteDisclosure className="mt-3" title={bt("역할", "Role")} badge={Object.keys(CREATOR_HIRING_ROLES).length} defaultOpen={Boolean(filters.role)}>
+      <div className="flex flex-wrap items-end gap-2" role="group" aria-label={bt("조건 필터 동작", "Filter actions")}>
+        <div className="min-w-0 flex-1 sm:max-w-xs">{choices.slice(1, 2).map(renderChoice)}</div>
+        <button type="button" className={cn(collabButton, "min-w-11", (filtersOpen || panelFilterCount > 0) && "border-accent")} aria-expanded={filtersOpen} aria-controls={filterPanelId} onClick={() => setFiltersOpen((open) => !open)}>
+          <SlidersHorizontal size={16} aria-hidden="true" />{bt("거르기", "Filters")}
+          {panelFilterCount > 0 ? <span className="tabular-nums text-accent"><span className="sr-only">{bt("적용 ", "applied ")}</span>{panelFilterCount}</span> : null}
+        </button>
+        {hasFilters ? <button type="button" className={`${collabButton} min-w-11`} onClick={resetFilters}>{bt("검색 조건 초기화", "Reset filters")}</button> : null}
+      </div>
+      <div id={filterPanelId} hidden={!filtersOpen} className="mt-3 rounded-2xl border border-line bg-panel p-4">
         <PictureGrid min="6.5rem" label={bt("역할로 거르기", "Filter by role")}>
           {Object.entries(CREATOR_HIRING_ROLES).map(([value, name]) => (
             <JobTile key={value} job={name} label={optionLabel(name)} selected={filters.role === value} onSelect={() => {
@@ -161,11 +170,7 @@ function PublicPositionsContent({ postId }: { postId?: string }) {
             }} />
           ))}
         </PictureGrid>
-      </SiteDisclosure>
-      {showExtraFilters && <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{choices.slice(2).map(renderChoice)}</div>}
-      <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label={bt("조건 필터 동작", "Filter actions")}>
-        <button type="button" className={`${collabButton} min-w-11`} aria-expanded={showExtraFilters} onClick={() => setMoreFiltersOpen((open) => !open)}><SlidersHorizontal size={16} aria-hidden="true" />{showExtraFilters ? bt("조건 접기", "Fewer conditions") : bt("조건 더 고르기", "More conditions")}</button>
-        {hasFilters ? <button type="button" className={`${collabButton} min-w-11`} onClick={resetFilters}>{bt("검색 조건 초기화", "Reset filters")}</button> : null}
+        <div className="mt-4 grid gap-3 border-t border-line pt-4 sm:grid-cols-3">{choices.slice(2).map(renderChoice)}</div>
       </div>
     </div>}
     {error && (postId || page

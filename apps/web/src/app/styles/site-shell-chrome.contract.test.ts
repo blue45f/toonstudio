@@ -65,6 +65,7 @@ describe("사이트 셸 크롬 계약: 머리·하단 탭·베타 안내", () =>
       expect(source, `${name}: 화면의 채움 강조는 주 행동 하나라 베타 안내는 채우지 않는다`).not.toMatch(/(?:^|[\s"'`])bg-accent(?:[\s"'`/]|$)/mu);
       expect(source, `${name}: 베타 안내는 엄지 영역(화면 아래)에 고정하지 않는다`).not.toMatch(/(?:^|[\s"'`:])bottom-(?:\[|\d)/mu);
     }
-    expect(siteHeader, "머리의 BETA 칩은 안내를 다시 여는 단추다").toMatch(/<button[\s\S]*?data-site-beta-trigger="true"/u);
+    expect(siteHeader, "머리의 BETA는 눌리지 않는 표시다").toMatch(/<span data-site-brand-beta="true"/u);
+    expect(siteHeader, "머리의 BETA는 눌리지 않는 표시다").not.toContain("data-site-beta-trigger");
   });
 });

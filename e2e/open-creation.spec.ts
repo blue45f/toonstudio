@@ -47,7 +47,9 @@ test("search, provenance, six briefs, backups and reload cache work without send
   await expect(page.getByRole("button", { name: "재료 보드 1/60", exact: true })).toBeVisible();
   await page.getByLabel("작품·콘텐츠 주제").fill("갑옷의 비밀");
   for (const title of ["4컷 만화 콘티", "캐릭터 설정집", "세계관·배경 시트", "숏폼 홍보 구성안", "드로잉 연습 과제", "자료 큐레이션 초안"]) {
-    await page.getByRole("button", { name: title }).click();
+    await page.getByRole("button", { name: /^브리프 형식: /u }).press("Enter");
+    await page.locator('.more-menu__popover[role="menu"], .more-menu__sheet[role="dialog"]').getByText(title, { exact: true }).click();
+    await expect(page.getByRole("button", { name: `브리프 형식: ${title}`, exact: true })).toBeVisible();
     await page.getByRole("button", { name: "무료 제작 브리프 만들기", exact: true }).click();
     const output = page.getByLabel("제작 브리프 (직접 수정 가능)");
     await expect(output).toHaveValue(new RegExp(title, "u"));

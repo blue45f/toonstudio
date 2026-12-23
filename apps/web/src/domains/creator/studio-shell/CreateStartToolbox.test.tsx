@@ -54,13 +54,14 @@ beforeEach(() => useI18n.setState({ lang: "ko" }));
 afterEach(cleanup);
 
 describe("CreateStartToolbox", () => {
-  it("기본 화면에는 그림 단추 한 줄과 접힌 ⋯ 하나만 두고 바로가기·가이드·입력 도구를 열기 전까지 마운트하지 않는다", () => {
+  it("기본 화면에는 형식 고르기와 접힌 ⋯ 하나만 두고 바로가기·가이드·입력 도구를 열기 전까지 마운트하지 않는다", () => {
     render(tree());
     expect(disclosure("create-start-toolbox").open).toBe(false);
     const row = screen.getByRole("group", { name: "바로 시작" });
     expect(within(row).getAllByRole("link").map((link) => [link.textContent, link.getAttribute("href")])).toEqual([
-      ["형식 고르기", "/studio/new"], ["템플릿", "/studio/templates"], ["가져오기", "/studio/import"],
+      ["형식 고르기", "/studio/new"],
     ]);
+    expect(screen.queryByRole("link", { name: "템플릿" })).toBeNull();
     // ⋯의 이름은 '다른 도구'다. 접힌 동안 안쪽 바로가기는 그리지 않는다.
     expect(disclosure("create-start-toolbox").querySelector(":scope > summary")?.textContent).toBe("다른 도구");
     expect(screen.queryByRole("navigation")).toBeNull();
@@ -82,7 +83,7 @@ describe("CreateStartToolbox", () => {
     ]);
     expect(disclosure("create-atelier-disclosure").open).toBe(false);
     expect(screen.queryByLabelText("규격 메모")).toBeNull();
-    const link = within(screen.getByRole("group", { name: "바로 시작" })).getByRole("link", { name });
+    const link = within(screen.getByRole("group", { name: "준비된 것으로 시작" })).getByRole("link", { name });
     expect(link.getAttribute("href")).toBe(destination);
     // /create → /studio 경계는 정본 Link의 reloadDocument 경로다. 실제 도착은 브라우저 감사에서 검증한다.
     let nativeNavigationAllowed = false;

@@ -33,6 +33,16 @@ describe("FortuneBirthProfileFields (LOW-2 삭제 동선)", () => {
     expect(screen.queryByRole("button", { name: /저장된 생년월일 지우기/ })).toBeNull();
   });
 
+  it("시간·성별은 생일이나 저장된 값이 있을 때만 줄로 나온다", () => {
+    const { rerender } = render(<FortuneBirthProfileFields {...baseProps} birthDate="" birthTime="" hasSavedBirthProfile={false} />);
+    const fold = () => document.getElementById("fortune-birth-detail")?.className;
+    expect(fold()).toContain("[&:not([open])]:hidden");
+    rerender(<FortuneBirthProfileFields {...baseProps} birthTime="" hasSavedBirthProfile={false} />);
+    expect(fold()).not.toContain("[&:not([open])]:hidden");
+    rerender(<FortuneBirthProfileFields {...baseProps} birthDate="" birthTime="" gender="female" hasSavedBirthProfile={false} />);
+    expect(fold()).not.toContain("[&:not([open])]:hidden");
+  });
+
   it("지우기는 확인 단계를 거쳐야 호출되고, 취소하면 호출되지 않는다", () => {
     const onClearBirthProfile = vi.fn();
     render(

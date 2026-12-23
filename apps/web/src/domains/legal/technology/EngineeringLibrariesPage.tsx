@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
-import { EngineeringFilterRow } from "./EngineeringFilterRow";
+import { EngineeringPicker } from "./EngineeringPicker";
 import { EngineeringLibrariesOverview } from "./EngineeringLibrariesOverview";
 import { EngineeringLibraryArea } from "./EngineeringLibraryArea";
 import { EngineeringLongformLayout, type EngineeringTocGroup } from "./EngineeringLongform";
@@ -90,7 +90,7 @@ export function EngineeringLibrariesPage() {
         onOpenArea={() => { if (selectedGroup !== "all") updateGroup("all"); }}
       />
 
-      <EngineeringFilterRow
+      <EngineeringPicker
         className="mt-6"
         label={bi("영역 묶음 필터", "Area group filter")}
         value={selectedGroup}

@@ -379,7 +379,7 @@ describe("모바일의 공통 다섯 행동 현재 위치", () => {
     expect(document.querySelector("[data-site-menu-overlay]")?.getAttribute("data-menu-origin")).toBe("top");
   });
 
-  it("전체 메뉴에 베타 안내를 다시 여는 줄이 있다(BETA 칩이 없는 작업공간 머리에서도 닿는다)", async () => {
+  it("전체 메뉴에 베타 안내를 다시 여는 줄이 있다(머리의 BETA는 표시일 뿐이다)", async () => {
     await renderReadyMenu(true, vi.fn(), "/studio");
     const dialog = screen.getByRole("dialog");
     fireEvent.click(within(dialog).getByRole("button", { name: "내 공간" }));

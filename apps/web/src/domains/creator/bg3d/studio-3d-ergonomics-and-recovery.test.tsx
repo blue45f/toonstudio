@@ -220,6 +220,7 @@ describe("3D workspaces ergonomics, Escape scoping, WebGL context, and unified p
       </MemoryRouter>,
     );
 
+    fireEvent.click(screen.getByRole("button", { name: /^놓을 것/ }));
     fireEvent.click(screen.getByRole("button", { name: /인물·포즈/ }));
     fireEvent.click(screen.getByRole("link", { name: /새 캐릭터 만들기/ }));
     expect(screen.getByTestId("assistant-route").textContent).toBe("/studio/character");

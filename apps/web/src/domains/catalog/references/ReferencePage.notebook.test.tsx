@@ -44,9 +44,13 @@ describe("ReferencePage recent searches & notebook curation tools", () => {
     expect(screen.getAllByRole("searchbox")).toHaveLength(1);
     expect(screen.getAllByRole("combobox")).toHaveLength(1);
     openMenu("더보기");
-    expect(screen.getAllByRole("menuitem").map((item) => item.getAttribute("href"))).toEqual(["/studio", "/studio?tool=fresh-ideas", null]);
+    expect(screen.getAllByRole("menuitem").map((item) => item.getAttribute("href"))).toEqual(["/studio", "/studio?tool=fresh-ideas", null, null]);
+    // 소개는 머리의 더보기 맨 끝에 있다.
+    expect(screen.getAllByRole("menuitem").at(-1)?.textContent).toBe("소개·소리·숫자");
     fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
 
+    expect(screen.queryByRole("button", { name: /대원씨아이/ })).toBeNull();
+    fireEvent.focus(screen.getByRole("searchbox"));
     fireEvent.click(screen.getByRole("button", { name: /대원씨아이/ }));
     expect(screen.getByTestId("reference-recent-searches")).toBeTruthy();
     expect(screen.getByTestId("reference-recent-chip-0").textContent).toContain("대원씨아이");

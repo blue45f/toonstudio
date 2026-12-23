@@ -37,7 +37,7 @@ import { lazyRetry } from "@/shared/lib/lazy-retry";
 const StudioBg3dTurntableController = lazyRetry(() => import("./StudioBg3dTurntableController").then((m) => ({ default: m.StudioBg3dTurntableController })), "StudioBg3dTurntableController");
 const StudioBg3dTurntableMotion = lazyRetry(() => import("./StudioBg3dTurntableMotion").then((m) => ({ default: m.StudioBg3dTurntableMotion })), "StudioBg3dTurntableMotion");
 
-export function StudioBg3dEditorViewport({ h, simplified = false }: { h: StudioBg3dEditorHostBag; simplified?: boolean }) {
+export function StudioBg3dEditorViewport({ h, simplified = false, onOpenProSuite }: { h: StudioBg3dEditorHostBag; simplified?: boolean; onOpenProSuite?: () => void }) {
   const proSuiteHint = useStudioBg3dProSuiteHint();
   const {
     THREE, OrbitControls, OrthographicCamera, View, Canvas, Aperture, Boxes, Crosshair, LayoutTemplate,
@@ -607,7 +607,7 @@ export function StudioBg3dEditorViewport({ h, simplified = false }: { h: StudioB
                     </button>
                   </StudioToolHintTarget>
                   <StudioToolHintTarget hint={proSuiteHint} preferredSide="left">
-                    <button type="button" aria-label="웹툰 프로 툴 열기" data-testid="bg3d-prosuite-quick-open" className={cx(VIEWPORT_BTN, activePanelTab === "view" && viewEditorSection === "prosuite" && "border-accent/60 bg-accent text-on-accent hover:bg-accent/90 hover:text-on-accent")} onClick={() => { handlePanelTabChange("view"); setViewEditorSection("prosuite"); }}>
+                    <button type="button" aria-label="웹툰 프로 툴 열기" data-testid="bg3d-prosuite-quick-open" className={cx(VIEWPORT_BTN, activePanelTab === "view" && viewEditorSection === "prosuite" && "border-accent/60 bg-accent text-on-accent hover:bg-accent/90 hover:text-on-accent")} onClick={() => { handlePanelTabChange("view"); setViewEditorSection("prosuite"); onOpenProSuite?.(); }}>
                       <SlidersVertical size={16} aria-hidden />
                     </button>
                   </StudioToolHintTarget>

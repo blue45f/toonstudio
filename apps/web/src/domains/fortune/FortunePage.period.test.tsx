@@ -150,6 +150,16 @@ afterEach(() => {
 });
 
 describe("FortunePage 월간/연간 기간 패널 (F-B10-2)", () => {
+  it.each([["today", "시간·성별"], ["saju", "시간·성별·음력"], ["monthly", "태어난 시간과 계산 순서"], ["yearly", "태어난 시간과 계산 순서"]] as const)(
+    "%s 화면의 더보기에서 생일을 적기 전에도 자세한 입력을 연다", async (tool, label) => {
+      render(<MemoryRouter><FortunePage tool={tool} /></MemoryRouter>);
+      fireEvent.keyDown(screen.getAllByRole("button", { name: "더보기" })[0]!, { key: "Enter" });
+      fireEvent.click(screen.getByRole("menuitem", { name: label }));
+      await waitFor(() => expect(document.getElementById("fortune-birth-detail")).toHaveProperty("open", true));
+      await waitFor(() => expect(document.activeElement).toBe(document.querySelector("#fortune-birth-detail summary")));
+    },
+  );
+
   it("월간: 캐릭터를 고르고 생년월일을 넣어 단추를 누르면 결과 패널이 렌더된다", () => {
     renderFortuneTool("monthly");
     selectFirstCharacter();

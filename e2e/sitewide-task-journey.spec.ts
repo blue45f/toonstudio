@@ -127,6 +127,9 @@ test("좁은 발표 화면에서는 진행 표시와 키보드 목차를 분리�
   await expect(progress).toBeVisible();
   await expect(page.getByRole("button", { name: /번 씬 —/u })).toHaveCount(0);
 
+  const tools = page.getByRole("button", { name: "발표 도구", exact: true });
+  await tools.focus();
+  await page.keyboard.press("Enter");
   const chapters = page.getByRole("button", { name: "목차", exact: true });
   await chapters.focus();
   await page.keyboard.press("Enter");
@@ -138,7 +141,9 @@ test("좁은 발표 화면에서는 진행 표시와 키보드 목차를 분리�
   await page.keyboard.press("Enter");
   await expect(dialog).toBeHidden();
   await expect(progress).toHaveAttribute("value", "2");
-  await expect(chapters).toBeFocused();
+  // 도구 모음은 닫히고, 초점은 그것을 연 단추로 돌아온다.
+  await expect(chapters).toBeHidden();
+  await expect(tools).toBeFocused();
   await bounded(page);
 });
 

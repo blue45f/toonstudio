@@ -9,6 +9,7 @@ import { MarketOwnedResourcesPage } from "./MarketOwnedResourcesPage";
 import type { CreatorMarketplaceOwnedRelease } from "@/shared/lib/creator-marketplace-resource-contract";
 
 import { CREATOR_MARKETPLACE_STARTER_RECORDS } from "@/shared/lib/creator-marketplace-starter-catalog";
+import { openPageExtras } from "@/shared/components/scene/page-extras.test-support";
 
 function openMore() {
   fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
@@ -205,16 +206,14 @@ describe("MarketOwnedResourcesPage bulk processing", () => {
 });
 
 
-it("패키지 관리 조작이 화면에 바로 보이고 판매 안내·이동은 머리 단추 안에 둔다", async () => {
+it("패키지 관리 조작이 화면에 바로 보이고 판매 안내·이동은 더보기 안에 둔다", async () => {
   mocks.list.mockResolvedValue(page(false));
   render(view());
   const unlist = await screen.findByRole("button", { name: "공개 목록에서 내리기" });
   expect(unlist.closest("details")).toBeNull();
-  const guide = screen.getByRole("button", { name: "소개·소리·숫자" });
-  expect(guide.getAttribute("aria-expanded")).toBe("false");
   const notes = screen.getByText(/immutable 버전을 변경하지 않아요/).closest("[data-page-extras-panel]");
   expect(notes?.getAttribute("data-open")).toBe("false");
-  fireEvent.click(guide);
+  expect(await openPageExtras()).toBe(notes);
   expect(notes?.getAttribute("data-open")).toBe("true");
   expect(screen.getByRole("link", { name: "새로 게시" }).getAttribute("href")).toBe("/market/publish?section=publish");
   openMore();

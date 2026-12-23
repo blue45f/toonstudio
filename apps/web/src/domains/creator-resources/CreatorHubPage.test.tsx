@@ -55,8 +55,13 @@ function openSourceTools() {
 }
 
 function openDeskTab(name: RegExp | string) {
-  fireEvent.click(screen.getByRole("tab", { name }));
+  fireEvent.keyDown(screen.getByRole("button", { name: /^리서치 데스크 작업 영역: /u }), { key: "Enter" });
+  fireEvent.click(screen.getByRole("menuitemcheckbox", { name }));
 }
+
+/** 지금 열린 작업 영역의 이름이 적힌 단추. */
+const areaMenu = (current: string) => screen.getByRole("button", { name: `리서치 데스크 작업 영역: ${current}` });
+
 
 beforeEach(() => {
   localStorage.clear();
@@ -88,7 +93,7 @@ describe("research command center", () => {
   });
   it.each(["#%E0%A4%A", "#missing-research-target", "#saved-board"])("%s 는 도구 밖이거나 잘못된 앵커이므로 안내를 열지 않는다", async (hash) => {
     const { container } = renderPage(`/research?view=board${hash}`);
-    await waitFor(() => expect(screen.getByRole("tab", { name: /저장 보드/u }).getAttribute("aria-selected")).toBe("true"));
+    await waitFor(() => expect(areaMenu("저장 보드")).toBeTruthy());
     expect(container.querySelector<HTMLDetailsElement>("[data-research-tools-disclosure]")?.open).toBe(false);
     if (hash !== "#saved-board") expect(screen.getByTestId("location").textContent).toBe(`/research?view=board${hash}`);
   });
@@ -104,13 +109,14 @@ describe("research command center", () => {
     expect(alert.textContent).toContain("저장 보드를 읽을 수 없어요");
     expect(alert.closest("details")).toBeNull();
     expect(localStorage.getItem(GUEST_WORKSPACE_KEY)).toBe("invalid-synthetic-backup");
-    expect(screen.getAllByRole("tab")).toHaveLength(5);
+    fireEvent.keyDown(areaMenu("진행 현황"), { key: "Enter" });
+    expect(screen.getAllByRole("menuitemcheckbox")).toHaveLength(5);
   });
 
   it.each(["research-categories", "research-recipes", "research-recipe-bg3d", "%72esearch%2Drecipes", "research%2Drecipe-bg3d"])("%s 앵커는 자료 도구만 열고 저장 보드 탭과 URL을 보존한다", async (anchor) => {
     const { container } = renderPage(`/research?view=board#${anchor}`);
     await waitFor(() => expect(container.querySelector<HTMLDetailsElement>("[data-research-tools-disclosure]")?.open).toBe(true));
-    expect(screen.getByRole("tab", { name: /저장 보드/u }).getAttribute("aria-selected")).toBe("true");
+    expect(areaMenu("저장 보드")).toBeTruthy();
     expect(screen.getByTestId("location").textContent).toBe(`/research?view=board#${anchor}`);
     expect(document.getElementById(decodeURIComponent(anchor))).toBeTruthy();
   });
@@ -122,7 +128,7 @@ describe("research command center", () => {
     fireEvent.click(screen.getByRole("link", { name: "자료 범주로 이동" }));
     await waitFor(() => expect(tools.open).toBe(true));
     expect(screen.getByRole("list", { name: "리서치 자료 범주" })).toBeTruthy();
-    expect(screen.getByRole("tab", { name: /저장 보드/u }).getAttribute("aria-selected")).toBe("true");
+    expect(areaMenu("저장 보드")).toBeTruthy();
     expect(screen.getByTestId("location").textContent).toBe("/research?view=board#research-categories");
   });
 
@@ -137,9 +143,8 @@ describe("research command center", () => {
     const guide = screen.getByTestId("research-visual-starter-card");
     expect(within(guide).getAllByRole("listitem")).toHaveLength(3);
     expect(guide.closest("details")).toBeNull();
-    const tabs = screen.getByRole("tablist", { name: "리서치 데스크 작업 영역" });
-    expect(tabs.compareDocumentPosition(guide) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(screen.getAllByRole("tab")).toHaveLength(5);
+    const areas = areaMenu("진행 현황");
+    expect(areas.compareDocumentPosition(guide) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     openDeskTab("리서치 초점");
     const title = screen.getByLabelText<HTMLInputElement>("리서치 이름");
     fireEvent.change(title, { target: { value: "합성 리서치 초점" } });
@@ -164,6 +169,11 @@ describe("research command center", () => {
     expect(steps.map((step) => step.textContent)).toEqual([
       expect.stringContaining("장면 고르기"), expect.stringContaining("자료 찾기"), expect.stringContaining("노트에 붙이기"),
     ]);
+    // 저장한 것이 없으면 출처 점검은 더보기에서 연다.
+    expect(screen.queryByText("데이터 제공처 연결 상태와 한계 확인")).toBeNull();
+    fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    fireEvent.click(screen.getByRole("menuitem", { name: "출처 점검" }));
+    expect(screen.getByText("출처 점검").closest("details")?.open).toBe(true);
     expect(screen.queryByText("provider-status-loaded")).toBeNull();
 
     const query = screen.getByRole("searchbox", { name: "시각 레퍼런스 검색" });
@@ -173,6 +183,11 @@ describe("research command center", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /글로벌 판본/u }));
     expect(screen.getByRole("searchbox", { name: "글로벌 판본 검색" }).getAttribute("placeholder")).toContain("Alice");
+    // 추천 검색어는 빈 검색 칸에 초점이 올 때만 나온다.
+    const bookQuery = screen.getByRole("searchbox", { name: "글로벌 판본 검색" });
+    expect(screen.queryByRole("button", { name: "Alice in Wonderland" })).toBeNull();
+    fireEvent.focus(bookQuery);
+    fireEvent.change(bookQuery, { target: { value: "" } });
     fireEvent.click(screen.getByRole("button", { name: "Alice in Wonderland" }));
     fireEvent.submit(screen.getByRole("searchbox", { name: "글로벌 판본 검색" }).closest("form")!);
     expect(screen.getByTestId("location").textContent).toBe("/research/books?q=Alice+in+Wonderland&page=1");
@@ -324,19 +339,17 @@ describe("research command center", () => {
     expect(screen.queryByText("제작 연결 흐름")).toBeNull();
 
     // 예전 섹션 앵커(#saved-board)로 들어오면 저장 보드 탭이 열린다.
-    const boardTab = await screen.findByRole("tab", { name: /저장 보드/u });
-    await waitFor(() => expect(boardTab.getAttribute("aria-selected")).toBe("true"));
+    await waitFor(() => expect(areaMenu("저장 보드")).toBeTruthy());
     expect(screen.getByRole("heading", { name: "저장한 자료 찾기" })).toBeTruthy();
+    // 화면이 바뀌어도 패널은 자기 영역의 이름으로 읽힌다.
+    expect(screen.getByRole("tabpanel", { name: "저장 보드" })).toBeTruthy();
 
-    // 탭은 ←/→·Home·End로 이동하며 선택과 초점이 함께 움직인다.
-    fireEvent.keyDown(boardTab, { key: "Home" });
-    const sceneTab = screen.getByRole("tab", { name: "장면으로 찾기" });
-    expect(sceneTab.getAttribute("aria-selected")).toBe("true");
-    expect(document.activeElement).toBe(sceneTab);
-    fireEvent.keyDown(sceneTab, { key: "ArrowLeft" });
-    expect(screen.getByRole("tab", { name: /저장 보드/u }).getAttribute("aria-selected")).toBe("true");
-    fireEvent.keyDown(document.activeElement ?? document.body, { key: "ArrowRight" });
-    expect(screen.getByRole("tab", { name: "장면으로 찾기" }).getAttribute("aria-selected")).toBe("true");
+    openDeskTab("장면으로 찾기");
+    expect(areaMenu("장면으로 찾기")).toBeTruthy();
+    // 지금 영역은 목록에서 하나만 켜져 있다.
+    fireEvent.keyDown(areaMenu("장면으로 찾기"), { key: "Enter" });
+    expect(screen.getAllByRole("menuitemcheckbox", { checked: true }).map((item) => item.textContent)).toEqual(["장면으로 찾기"]);
+    fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
 
     // 한 번 연 패널은 숨김 상태로 유지되어 입력값을 잃지 않는다.
     expect(screen.getByRole("heading", { name: "저장한 자료 찾기", hidden: true }).closest("[role=tabpanel]")?.hasAttribute("hidden")).toBe(true);
@@ -403,14 +416,14 @@ describe("research command center", () => {
     }
   });
 
-  it("인터랙티브 장면 관찰 무대, 비주얼 스타터 카드, 6색 공정별 16:9 추천 카드와 압축 표면 안내를 렌더링한다", () => {
+  it("인터랙티브 장면 관찰 무대, 비주얼 스타터 카드, 6색 공정별 16:9 추천 카드와 압축 표면 안내를 렌더링한다", async () => {
     renderPage("/research");
 
     const studyStage = screen.getByTestId("research-scene-study-stage");
     expect(studyStage.className).toContain("atelier-chromatic-card");
     // 관찰 무대는 그림 귀퉁이의 소개 안에 있다.
     expect(isIntroShown(studyStage)).toBe(false);
-    openIntro();
+    await openIntro();
     expect(isIntroShown(studyStage)).toBe(true);
     expect(studyStage.getAttribute("data-spectrum-domain")).toBe("3d");
     expect(studyStage.querySelector("img")).toBeNull();

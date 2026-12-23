@@ -9,7 +9,6 @@ import {
   Copy,
   ExternalLink,
   Link2,
-  Search,
   Compass,
   Trash2,
   X,
@@ -38,6 +37,7 @@ import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero
 import { useT } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
+import { SearchExamples } from "@/shared/components/SearchExamples";
 import { MoreMenu } from "@/shared/components/scene/MoreMenu";
 import { SceneHead } from "@/shared/components/scene/SceneHead";
 import { ScenePanel } from "@/shared/components/scene/ScenePanel";
@@ -156,18 +156,18 @@ function SearchForm({
           {FIELDS.map((value) => <option key={value} value={value}>{t(REFERENCE_FIELD_LABEL_KEYS[value])}</option>)}
         </select>
       </label>
+      <SearchExamples filled={draft.trim().length > 0} submitLabel={t("ref.search")} examples={[
+        { label: t("ref.suggestionTitle"), onPick: () => onSearch("title", "원피스") },
+        { label: t("ref.suggestionPublisher"), onPick: () => onSearch("publisher", "대원씨아이") },
+        { label: t("ref.suggestionPlatform"), onPick: () => onSearch("platform", "네이버웹툰") },
+      ]}>
       <label className="ref-search-input"><span>{t("ref.query")}</span>
         <input name="q" value={draft} onChange={(event) => setDraft(event.target.value)} maxLength={120} required
           type="search" autoComplete="off" placeholder={t("ref.placeholder")} aria-describedby="ref-search-help" />
       </label>
-      <button type="submit" className="ref-button ref-primary min-h-11"><Search size={18} aria-hidden="true" />{t("ref.search")}</button>
+      </SearchExamples>
     </form>
     <p className="sr-only" id="ref-search-help">{t("ref.searchHelp")}</p>
-    <div className="ref-suggestions"><span className="sr-only">{t("ref.suggestion")}</span>
-      <button type="button" className="min-h-11" onClick={() => onSearch("title", "원피스")}>{t("ref.suggestionTitle")}</button>
-      <button type="button" className="min-h-11" onClick={() => onSearch("publisher", "대원씨아이")}>{t("ref.suggestionPublisher")}</button>
-      <button type="button" className="min-h-11" onClick={() => onSearch("platform", "네이버웹툰")}>{t("ref.suggestionPlatform")}</button>
-    </div>
     {recentSearches.length > 0 && (
       <div
         data-testid="reference-recent-searches"

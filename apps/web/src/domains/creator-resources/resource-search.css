@@ -2,18 +2,13 @@
 .resource-search-page .resource-search-header { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; min-width: 0; }
 .resource-search-page :is(button, select, input, summary, a.fx-press) { min-height: 2.75rem; }
 .resource-search-page :is(input, select) { min-width: 0; font-size: 1rem; }
-.open-material-search { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .5rem; max-width: 44rem; }
-.resource-search-page .resource-search-submit { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: .5rem; max-width: 44rem; }
-.open-material-search :is(input, button),
-.resource-search-submit :is(input, button) { min-block-size: 3.25rem; }
-.open-material-search button[type="submit"],
-.resource-search-submit button[type="submit"] { border-color: var(--color-accent); background: var(--color-accent); color: var(--color-on-accent); font-weight: 750; padding-inline: 1.25rem; }
-.open-material-search button[type="submit"]:hover,
-.resource-search-submit button[type="submit"]:hover { background: var(--color-accent-2); }
+.open-material-search { max-width: 44rem; }
+.resource-search-page .resource-search-submit { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .5rem; max-width: 44rem; }
+.resource-search-submit > button { min-block-size: 3.25rem; }
 .resource-saved-toggle { gap: .35rem; min-width: 3.25rem; }
 .resource-saved-toggle[aria-pressed="true"] { border-color: var(--color-accent); color: var(--color-accent); background: var(--color-accent-soft); }
 
-/* 추천 검색어: 폰에서는 옆으로 민다. */
+/* 결과가 없을 때 권하는 말: 폰에서는 옆으로 민다. */
 .resource-example-queries { display: flex; gap: .5rem; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; padding: 3px; margin: -3px; }
 .resource-example-queries::-webkit-scrollbar { display: none; }
 .resource-example-queries > button { flex: none; white-space: nowrap; border-radius: 999px; padding-inline: 1rem; }

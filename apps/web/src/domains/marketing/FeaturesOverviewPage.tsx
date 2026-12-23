@@ -4,6 +4,7 @@ import { ArrowRight, Check, Download, Headphones, LayoutGrid, Link2, Map as MapI
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useSearchParams } from "react-router-dom";
 
+import { PageExtra } from "@/shared/components/scene/PageExtras";
 import { SceneHead } from "@/shared/components/scene/SceneHead";
 import { PictureTile } from "@/shared/components/scene/PictureTile";
 import type { MoreItem } from "@/shared/components/scene/MoreMenu";
@@ -368,6 +369,7 @@ export function FeaturesOverviewPage() {
         }
       />
 
+      <PageExtra>
       <FeatureMapVisualHud
         locale={docLocale}
         visibleCategories={visibleCategories}
@@ -375,6 +377,7 @@ export function FeaturesOverviewPage() {
         matchedFeatureCount={matches}
         totalFeatureCount={totalItems}
       />
+      </PageExtra>
 
       {filtering ? (
         <p role="status" className="text-sm font-semibold text-fg-2">

@@ -1,4 +1,4 @@
-import { ChevronDown, Database, Download, ExternalLink, Headphones, Link2, Search, X } from "lucide-react";
+import { ChevronDown, Database, Download, ExternalLink, Headphones, Link2, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 
@@ -41,6 +41,8 @@ import {
 import { toast } from "@/shared/lib/toast-store";
 import { MotionEmptyState } from "@/shared/motion-assets";
 
+import { SearchExamples } from "@/shared/components/SearchExamples";
+import { MoreMenu } from "@/shared/components/scene/MoreMenu";
 import type { MoreItem } from "@/shared/components/scene/MoreMenu";
 import type { SceneId } from "@/shared/components/scene/scene-media";
 
@@ -294,16 +296,15 @@ export function OpenCreationPage() {
       <p className="m-0 [word-break:keep-all]">{tx("신규 외부 API 사용료와 생성형 모델 비용은 없어요. 기존 호스팅·도메인·전송량의 비용과 무료 한도는 별도예요. 호출 한도 초과 시 자동 업그레이드·유료 대체·우회 호출을 하지 않아요.")}</p>
     </AtelierPageVisualHero>
     <form role="search" aria-label={tx("무료 자료 검색")} className="grid gap-3" onSubmit={(event) => { event.preventDefault(); void search(); }}>
-      <div className="open-material-search">
+      <SearchExamples className="open-material-search" filled={query.trim().length > 0} submitLabel={tx("무료 자료 검색")} disabled={pending}
+        examples={OPEN_TOPICS.map((topic) => ({ label: tx(topic), onPick: () => { invalidateSearch(); setQuery(topic); syncUrlParams({ q: topic }); } }))}>
         <label className="sr-only" htmlFor="open-material-query">{tx("찾을 소재")}</label>
         <input id="open-material-query" className={RESOURCE_INPUT} type="search" onKeyDown={(event) => { if (event.key === "Enter" && event.nativeEvent.isComposing) event.preventDefault(); }} value={query} required minLength={1} maxLength={80} placeholder={tx("한복, 갑옷, 도자기, architecture…")} onChange={(event) => { invalidateSearch(); setQuery(event.target.value); }} />
-        <button className={RESOURCE_BUTTON} type="submit" disabled={pending} aria-label={tx("무료 자료 검색")}><Search size={20} aria-hidden="true" /></button>
-      </div>
+      </SearchExamples>
       <details className="resource-refine">
         <summary>{tx(providerInfo?.name ?? "")}<ChevronDown size={16} aria-hidden="true" /></summary>
         <div className="grid gap-3">
           <label className="text-sm font-semibold sm:max-w-xs">{tx("무료 제공처")}<select className={`${RESOURCE_INPUT} mt-2`} value={provider} onChange={(event) => { const nextProvider = event.target.value as OpenProvider; invalidateSearch(); setProvider(nextProvider); syncUrlParams({ provider: nextProvider }); }}>{OPEN_PROVIDERS.map((item) => <option key={item.id} value={item.id}>{tx(item.name)}</option>)}</select></label>
-          <div className="flex flex-wrap gap-2">{OPEN_TOPICS.map((topic) => <button key={topic} className={RESOURCE_BUTTON} type="button" onClick={() => { invalidateSearch(); setQuery(topic); syncUrlParams({ q: topic }); }}>{tx(topic)}</button>)}</div>
         </div>
       </details>
     </form>
@@ -348,7 +349,11 @@ export function OpenCreationPage() {
     {tab === "results" && resultKey && <nav className="flex items-center justify-center gap-3" aria-label={tx("무료 자료 검색 페이지")}><button type="button" className={RESOURCE_BUTTON} disabled={pending || page <= 1} onClick={() => void search(page - 1)}>{tx("이전")}</button><span>{formatI18nTemplate(tx("{v0} / 최대 10페이지"), { v0: page })}</span><button type="button" className={RESOURCE_BUTTON} disabled={pending || page >= 10} onClick={() => void search(page + 1)}>{tx("다음 페이지 확인")}</button></nav>}
     <section aria-labelledby="creation-kit-title" className="grid gap-4 border-t border-line pt-6">
       <h2 id="creation-kit-title" className="break-keep text-xl font-bold">{bt("제작 브리프", "Creation brief")}</h2>
-      <div className="grid grid-cols-2 gap-2 lg:grid-cols-6">{KIT_FORMATS.map((item) => <button type="button" className={`${RESOURCE_BUTTON} ${format === item.id ? "border-accent bg-accent-soft text-accent" : ""}`} key={item.id} title={tx(item.detail)} aria-pressed={format === item.id} onClick={() => { setFormat(item.id); setCopyStatus(""); syncUrlParams({ format: item.id }); }}>{tx(item.title)}</button>)}</div>
+      <div className="flex" title={tx(KIT_FORMATS.find((item) => item.id === format)?.detail ?? "")}><MoreMenu
+        label={`${bt("브리프 형식", "Brief format")}: ${tx(KIT_FORMATS.find((item) => item.id === format)?.title ?? "")}`}
+        text={tx(KIT_FORMATS.find((item) => item.id === format)?.title ?? "")}
+        items={KIT_FORMATS.map((item) => ({ id: item.id, label: tx(item.title), active: format === item.id, onSelect: () => { setFormat(item.id); setCopyStatus(""); syncUrlParams({ format: item.id }); } }))}
+      /></div>
       <label className="block text-sm font-semibold">{tx("작품·콘텐츠 주제")}<input className={`${RESOURCE_INPUT} mt-2`} value={subject} maxLength={120} placeholder={tx("예: 잊힌 도자기를 고치는 소녀")} onChange={(event) => setSubject(event.target.value)} /></label>
       <SiteDisclosure title={bt("더 적기", "Add more")} badge={2} bodyClassName="grid gap-4">
       <label className="block text-sm font-semibold">{tx("작가 메모 (외부 전송 안 함)")}<textarea className={`${RESOURCE_INPUT} mt-2 min-h-24`} value={notes} maxLength={2000} placeholder={tx("장르, 주인공의 목표, 넣고 싶은 장면…")} onChange={(event) => setNotes(event.target.value)} /></label>

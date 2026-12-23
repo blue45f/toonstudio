@@ -1,4 +1,4 @@
-import { BookOpen, ChevronDown, Download, Link2, NotebookPen, Search, X } from "lucide-react";
+import { BookOpen, ChevronDown, Download, Link2, NotebookPen, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { CatalogResearchNotebook } from "./CatalogResearchNotebook";
@@ -24,6 +24,7 @@ import { StaggerReveal } from "@/shared/components/stagger-reveal";
 import { GenreSpectrum } from "@/shared/components/ui/spectrum-bar";
 import { genreColor, spectrumGradient } from "@/shared/lib/genre-color";
 import { PLATFORM_LIST } from "@/shared/lib/platforms";
+import { SearchExamples } from "@/shared/components/SearchExamples";
 import { MoreMenu } from "@/shared/components/scene/MoreMenu";
 import type { MoreItem } from "@/shared/components/scene/MoreMenu";
 import type { LoadedResearch } from "./catalog-research-data";
@@ -92,6 +93,15 @@ function WorkMetadata({ work }: { work: ResearchWork }) {
     <div><dt className="inline text-fg-3">{tx("장르")} </dt><dd className="inline">{work.genres.join(" · ") || tx("미상")}</dd></div>
     <div><dt className="inline text-fg-3">{tx("플랫폼")} </dt><dd className="inline">{work.platforms.length ? work.platforms.map((id, index) => <span key={`${id}-${index}`}>{index > 0 ? " · " : null}<span aria-hidden="true" className="mr-1.5 inline-block h-2 w-2 rounded-full align-middle" style={{ background: platformColor(id) }} />{platformName(id)}</span>) : tx("미상")}</dd></div></dl>;
 }
+function CatalogSearch({ query, onSearch }: { query: string; onSearch: (q: string) => void }) {
+  const [draft, setDraft] = useState(query);
+  return <form role="search" onSubmit={(event) => { event.preventDefault(); onSearch(draft.trim().slice(0, 100)); }}>
+    <SearchExamples className="open-material-search" filled={draft.trim().length > 0} submitLabel={tx("작품 검색")} examples={[]}>
+      <label className="block min-w-0"><span className="sr-only">{tx("작품명·작가·장르·태그 검색")}</span><input name="q" type="search" maxLength={100} value={draft} onChange={(event) => setDraft(event.target.value)} placeholder={tx("예: 회귀 학원, 작가명, 작품명")} className={`${RESOURCE_INPUT} w-full`} /></label>
+    </SearchExamples>
+  </form>;
+}
+
 export function CatalogResearchPage() {
   useBilingualI18nRevision();
   const bt = useBilingual(SCOPE);
@@ -209,9 +219,7 @@ export function CatalogResearchPage() {
       />
       </PageExtra>
       {!notebookView && <>
-        <section className="space-y-2" aria-label={tx("작품 검색 조건")}><form key={filters.q} role="search" className="open-material-search" onSubmit={(event) => { event.preventDefault(); update("q", String(new FormData(event.currentTarget).get("q") ?? "").trim().slice(0, 100)); }}>
-          <label className="min-w-0"><span className="sr-only">{tx("작품명·작가·장르·태그 검색")}</span><input name="q" type="search" maxLength={100} defaultValue={filters.q} placeholder={tx("예: 회귀 학원, 작가명, 작품명")} className={`${RESOURCE_INPUT} w-full`} /></label>
-          <button type="submit" className={RESOURCE_BUTTON} aria-label={tx("작품 검색")}><Search size={20} aria-hidden="true" /></button></form>
+        <section className="space-y-2" aria-label={tx("작품 검색 조건")}><CatalogSearch key={filters.q} query={filters.q} onSearch={(q) => update("q", q)} />
           <details className="resource-refine"><summary>{bt("거르기", "Filter")}{activeFilters ? <span className="tabular-nums text-accent">{activeFilters}</span> : null}<ChevronDown size={16} aria-hidden="true" /></summary>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
             <label className="text-sm font-semibold">{tx("장르")}<select value={filters.genre} onChange={(event) => update("genre", event.target.value)} className={`${RESOURCE_INPUT} mt-2`}><option value="">{tx("모든 장르")}</option>{filters.genre && !allGenres.some((row) => row.name === filters.genre) && <option value={filters.genre}>{formatI18nTemplate(tx("{v0} (수록 없음)"), { v0: filters.genre })}</option>}{allGenres.map((row) => <option key={row.name}>{row.name}</option>)}</select></label>
@@ -264,7 +272,7 @@ export function CatalogResearchPage() {
         <div className="mt-5 grid gap-4 md:grid-cols-2 xl:grid-cols-4">{selected.map((work) => <article key={work.id} className="min-w-0 rounded-xl bg-raised/65 p-4"><h3 className="break-words font-bold"><Link to={`/title/${encodeURIComponent(work.slug)}`} className="inline-flex min-h-11 items-center hover:underline">{work.title}</Link></h3><WorkMetadata work={work} /><p className="mt-3 break-words text-sm leading-7 text-fg-2">{work.tags.join(" · ") || tx("태그 미상")}</p><button type="button" className={`${RESOURCE_BUTTON} mt-4`} aria-label={formatI18nTemplate(tx("{v0} 비교에서 제거"), { v0: work.title })} onClick={() => toggle(work)}>{tx("선택 해제")}</button></article>)}</div>
         {!selected.length && <p className="mt-5 text-sm text-fg-2">{tx("작품 탐색에서 비교에 담기를 누르세요. 작품을 선택하지 않고도 기획 노트를 작성할 수 있어요.")}</p>}
         {ids.length > selected.length && <p role="status" className="mt-4 text-sm text-fg-2">{formatI18nTemplate(tx("선택 중 {v0}편은 현재 색인에 없거나 연령 필터로 숨겨져 있어요. 선택 비우기로 정리하거나 검색 화면에서 연령 필터를 확인하세요."), { v0: ids.length - selected.length })}</p>}
-        <div className="mt-5 flex flex-wrap gap-2"><button type="button" className={RESOURCE_BUTTON} onClick={() => void share()}>{tx("검색·비교 링크 복사")}</button><button type="button" className={RESOURCE_BUTTON} disabled={!selected.length} onClick={exportSelected}>{tx("비교 목록 CSV 내보내기")}</button><button type="button" className={RESOURCE_BUTTON} disabled={!ids.length} onClick={() => setSelection([])}>{tx("선택 비우기")}</button></div>
+        <div className="mt-5 flex flex-wrap gap-2">{selected.length ? <><button type="button" className={RESOURCE_BUTTON} onClick={() => void share()}>{tx("검색·비교 링크 복사")}</button><button type="button" className={RESOURCE_BUTTON} onClick={exportSelected}>{tx("비교 목록 CSV 내보내기")}</button></> : null}{ids.length ? <button type="button" className={RESOURCE_BUTTON} onClick={() => setSelection([])}>{tx("선택 비우기")}</button> : null}</div>
         {message && <p role="status" className="mt-4 text-sm leading-7">{message}</p>}
       </section>
       ) : selected.length > 0 ? (
@@ -298,7 +306,7 @@ export function CatalogResearchPage() {
           <p className="pb-3 text-sm leading-7 text-fg-2">{tx("비교에 담긴 작품이 없어요. 작품 탐색에서 비교에 담기를 누르면 하단 고정 바에서 바로 기획으로 이어져요. 작품을 선택하지 않고도 기획 노트를 작성할 수 있어요.")}</p>
         </details>
         {ids.length > selected.length && <p role="status" className="mt-4 text-sm text-fg-2">{formatI18nTemplate(tx("선택 중 {v0}편은 현재 색인에 없거나 연령 필터로 숨겨져 있어요. 선택 비우기로 정리하거나 검색 화면에서 연령 필터를 확인하세요."), { v0: ids.length - selected.length })}</p>}
-        <div className="mt-5 flex flex-wrap gap-2"><button type="button" className={RESOURCE_BUTTON} onClick={() => void share()}>{tx("검색·비교 링크 복사")}</button><button type="button" className={RESOURCE_BUTTON} disabled={!selected.length} onClick={exportSelected}>{tx("비교 목록 CSV 내보내기")}</button><button type="button" className={RESOURCE_BUTTON} disabled={!ids.length} onClick={() => setSelection([])}>{tx("선택 비우기")}</button><Link to={`/research/catalog/notebook${suffix}`} className={`${RESOURCE_BUTTON} bg-accent text-on-accent`}>{tx("비교로 기획 시작")}</Link></div>
+        <div className="mt-5 flex flex-wrap gap-2">{selected.length ? <><button type="button" className={RESOURCE_BUTTON} onClick={() => void share()}>{tx("검색·비교 링크 복사")}</button><button type="button" className={RESOURCE_BUTTON} onClick={exportSelected}>{tx("비교 목록 CSV 내보내기")}</button></> : null}{ids.length ? <button type="button" className={RESOURCE_BUTTON} onClick={() => setSelection([])}>{tx("선택 비우기")}</button> : null}<Link to={`/research/catalog/notebook${suffix}`} className={`${RESOURCE_BUTTON} bg-accent text-on-accent`}>{tx("비교로 기획 시작")}</Link></div>
         {message && <p role="status" className="mt-4 text-sm leading-7">{message}</p>}
       </section>
       )}

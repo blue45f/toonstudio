@@ -26,6 +26,7 @@ import {
 import { ThreeDToolsBenchmarkPage } from "@/domains/showcase/public/three-d-tools-benchmark";
 import { isPublicCreativeRoute } from "@/shared/components/site-public-routes";
 import { resolveSeoRoutePolicy } from "@/shared/lib/seo-route-policy";
+import { openPageExtras } from "@/shared/components/scene/page-extras.test-support";
 
 vi.mock("@/shared/seo/use-document-title", () => ({
   useDocumentTitle: vi.fn(),
@@ -211,7 +212,7 @@ describe("3D 전용 서비스 상호 비교 데이터 무결성 · 네이밍·�
 });
 
 describe("ThreeDToolsBenchmarkPage — 상호 비교 인터랙션·접근성·로케일", () => {
-  it("추천 비교를 바꾸고 서비스를 넣고 빼며, 찾기 조건을 지우면 검색칸으로 돌아온다", () => {
+  it("추천 비교를 바꾸고 서비스를 넣고 빼며, 찾기 조건을 지우면 검색칸으로 돌아온다", async () => {
     const { container } = render(
       <MemoryRouter initialEntries={["/about/technology/3d-benchmarks"]}>
         <ThreeDToolsBenchmarkPage />
@@ -269,7 +270,7 @@ describe("ThreeDToolsBenchmarkPage — 상호 비교 인터랙션·접근성·�
     expect(official.getAttribute("target")).toBe("_blank");
     expect(official.textContent).toContain("새 탭에서 열림");
 
-    fireEvent.click(screen.getByRole("button", { name: "소개·소리·숫자" }));
+    await openPageExtras();
     expect(screen.getByTestId("three-d-peer-honesty-banner").textContent).toContain("오프라인 배치");
     expect(screen.getByTestId("three-d-peer-self-position-section")).toBeTruthy();
     expect(screen.getByTestId("three-d-peer-position-note").textContent).toContain("0원");

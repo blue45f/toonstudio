@@ -1,4 +1,4 @@
-import { BookOpen, ChevronDown, Headphones, Play, X } from "lucide-react";
+import { BookOpen, ChevronDown, Headphones, Play, ShieldCheck, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import type { ChangeEvent, SyntheticEvent } from "react";
@@ -34,7 +34,8 @@ import { useResearchDeskSession } from "./useResearchDeskSession";
 import { useResearchNotebook } from "./useResearchNotebook";
 import { downloadText, useCreatorWorkspace } from "./workspace";
 
-import { SiteSectionTabs, SiteTabPanel, type SiteSectionTab } from "@/domains/legal/public/site-section-tabs";
+import { SiteTabPanel } from "@/domains/legal/public/site-section-tabs";
+import { ResearchAreaMenu, type ResearchArea } from "./ResearchAreaMenu";
 import { useSiteTabAnchors, useSiteTabs } from "@/domains/legal/public/site-tabs";
 import { SiteRail } from "@/domains/legal/public/site-rail";
 import {
@@ -73,7 +74,7 @@ const HASH_TABS: Readonly<Record<string, DeskTab>> = {
   "#research-export": "board",
 };
 
-/** 처음 온 사람에게 보여 주는 세 칸. 누르는 곳은 바로 위 작업 탭이 맡는다. */
+/** 처음 온 사람에게 보여 주는 세 칸. 누르는 곳은 바로 위 작업 영역 단추가 맡는다. */
 const FIRST_STEPS = [
   { scene: "panel", ko: "장면 고르기", en: "Pick a scene", detailKo: "장면 이름과 이번에 확인할 질문 하나를 적어요", detailEn: "Name the scene and write one question you want to answer" },
   { scene: "seek", ko: "자료 찾기", en: "Find sources", detailKo: "장면을 한 문장으로 검색하고, 출처와 이용조건을 확인한 자료를 저장해요", detailEn: "Describe the scene in a sentence. Check the source and usage terms before saving" },
@@ -145,6 +146,8 @@ export function CreatorHubPage({ refineMaterialSentence }: CreatorHubPageProps =
   const [providerStatusOpen, setProviderStatusOpen] = useState(false);
   // 예전 공유 링크(#research-coverage)는 접힌 "자세히" 안의 근거 공백 지도를 가리키므로 펼친 채로 연다.
   const [checksOpen, setChecksOpen] = useState(() => hash === "#research-coverage");
+  // 저장한 것이 없으면 점검할 출처도 없다. 그때는 ⋯에서 열 때만 보인다.
+  const [checksAsked, setChecksAsked] = useState(checksOpen);
   const [heroAudioOpen, setHeroAudioOpen] = useState(false);
   const [restoreMode, setRestoreMode] = useState<"merge" | "replace">("merge");
   const [restoring, setRestoring] = useState(false);
@@ -201,7 +204,7 @@ export function CreatorHubPage({ refineMaterialSentence }: CreatorHubPageProps =
     }
   };
 
-  const deskTabs: readonly SiteSectionTab<DeskTab>[] = [
+  const deskAreas: readonly ResearchArea<DeskTab>[] = [
     { id: "materials", label: bt("장면으로 찾기", "Find a scene") },
     { id: "overview", label: bt("진행 현황", "Progress") },
     { id: "focus", label: bt("리서치 초점", "Focus") },
@@ -213,7 +216,10 @@ export function CreatorHubPage({ refineMaterialSentence }: CreatorHubPageProps =
     title={bt("리서치", "Research")}
     intro={bt("장면에 맞는 자료를 찾고, 출처와 함께 저장하세요.", "Find materials for your scene and save them with their sources.")}
     width="wide"
-    more={[{ id: "research-assets", label: bt("고증 자료실 열기", "Open reference archive"), icon: BookOpen, to: "/research/assets" }]}
+    more={[
+      { id: "research-assets", label: bt("고증 자료실 열기", "Open reference archive"), icon: BookOpen, to: "/research/assets" },
+      { id: "source-checks", label: bt("출처 점검", "Source checks"), icon: ShieldCheck, onSelect: () => { setChecksAsked(true); setChecksOpen(true); openAnchor("#research-coverage"); } },
+    ]}
     heroContent={<div hidden={activeTab === "materials"}><ResearchSearchPanel active={activeTab !== "materials"} session={researchSession} onSessionChange={updateResearchSession} onSearch={launchSearch} /></div>}
     heroAside={<ResearchSceneStudy />}
   >
@@ -286,7 +292,7 @@ export function CreatorHubPage({ refineMaterialSentence }: CreatorHubPageProps =
 
     <section id="research-workspace" data-spectrum-domain="3d" className="scroll-mt-24 space-y-5" aria-labelledby="research-workspace-title">
       <h2 id="research-workspace-title" className="sr-only">{bt("내 리서치 작업공간", "My research workspace")}</h2>
-      <SiteSectionTabs tabs={deskTabs} value={activeTab} onChange={selectTab} label={bt("리서치 데스크 작업 영역", "Research desk workspace")} idPrefix={TAB_PREFIX} className="research-desk-tabs" />
+      <ResearchAreaMenu areas={deskAreas} value={activeTab} onChange={selectTab} label={bt("리서치 데스크 작업 영역", "Research desk workspace")} idPrefix={TAB_PREFIX} />
       <SiteTabPanel idPrefix={TAB_PREFIX} id="materials" active={activeTab === "materials"} mounted={isMounted("materials")}>
         <div className={activeTab === "materials" ? "ink-cascade" : undefined}>
           <MaterialSentencePanel saved={workspace.saved} saveDisabled={!ready || !writable || saving} onToggleSaved={toggleSavedResource} refineSentence={refineMaterialSentence} />
@@ -326,7 +332,7 @@ export function CreatorHubPage({ refineMaterialSentence }: CreatorHubPageProps =
             })}</div>
           </section> : null}
         </>}
-        <details className="group border-t border-line pt-1" open={checksOpen} onToggle={(event: SyntheticEvent<HTMLDetailsElement>) => setChecksOpen(event.currentTarget.open)}>
+        {briefIsEmpty && !checksAsked ? null : <details className="group border-t border-line pt-1" open={checksOpen} onToggle={(event: SyntheticEvent<HTMLDetailsElement>) => setChecksOpen(event.currentTarget.open)}>
           <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 py-2 text-sm font-medium text-fg-2 hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
             {bt("출처 점검", "Source checks")}
             <ChevronDown size={17} aria-hidden="true" className="shrink-0 text-fg-3 transition-transform motion-reduce:transition-none group-open:rotate-180" />
@@ -372,7 +378,7 @@ export function CreatorHubPage({ refineMaterialSentence }: CreatorHubPageProps =
               {providerStatusOpen && <div className="mt-4"><ProviderStatus /></div>}
             </details>
           </div>
-        </details>
+        </details>}
         </div>
       </SiteTabPanel>
 

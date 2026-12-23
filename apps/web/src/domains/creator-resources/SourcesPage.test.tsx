@@ -86,11 +86,11 @@ describe("resource source cost visibility", () => {
     }
   });
 
-  it("소개를 열면 제공처 규모와 수집-판정-활용 흐름을 읽을 수 있다", () => {
+  it("소개를 열면 제공처 규모와 수집-판정-활용 흐름을 읽을 수 있다", async () => {
     const { container } = renderPage();
     const overview = container.querySelector<HTMLElement>("[data-sources-overview]");
     expect(overview).not.toBeNull();
-    openIntro();
+    await openIntro();
     expect(isIntroShown(overview)).toBe(true);
     const scoped = within(overview as HTMLElement);
     expect(scoped.getByText(new RegExp(`제공처 ${RESOURCE_SOURCES.length}곳`))).toBeTruthy();

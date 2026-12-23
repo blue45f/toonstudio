@@ -252,9 +252,33 @@ async function open3d() {
   await go("/studio/bg3d");
   if (gpu !== "enabled") throw new Blocked("GPU-disabled 관측에서는 실제 3D 공정 실행 전제를 충족하지 않습니다. AUDIT_GPU=enabled에서 별도 검증하세요.");
   const open = page.getByTestId("bg3d-prosuite-quick-open");
-  if (!await open.isVisible() && await page.getByTestId("bg3d-viewport-more-tools-btn").isVisible()) await click(page.getByTestId("bg3d-viewport-more-tools-btn"), "3D 추가 도구");
-  await visible(open, "웹툰 프로 툴 열기", 30000);
-  await click(open, "웹툰 프로 툴 열기");
+  const more = page.getByTestId("bg3d-viewport-more-tools-btn");
+  const dialog = page.getByTestId("studio-bg3d-dialog");
+  const badge = dialog.locator('[data-testid="studio-bg3d-active-engine-badge"][data-readiness="ready"]');
+  const useWebgl = dialog.getByRole("button", { name: "WebGL2로 계속", exact: true }).filter({ visible: true }).first();
+  // WebGPU가 없는 브라우저는 WebGL2로 계속할지 먼저 묻는다. 준비가 끝나거나 그 물음이 보일 때까지 기다린다.
+  await page.waitForFunction(() => {
+    const root = document.querySelector('[data-testid="studio-bg3d-dialog"]');
+    return Boolean(root?.querySelector('[data-readiness="ready"]'))
+      || [...(root?.querySelectorAll("button") ?? [])].some((element) => element.textContent?.trim() === "WebGL2로 계속" && element.checkVisibility());
+  }, undefined, { timeout: 120000 });
+  if (!await badge.count()) await click(useWebgl, "WebGL2로 계속");
+  await badge.waitFor({ state: "attached", timeout: 120000 });
+  // 도구 줄은 정밀 편집에만 있다.
+  await click(dialog.getByRole("group", { name: "3D 편집 모드", exact: true }).getByRole("button", { name: /^정밀(?: 편집)?/u }), "정밀 편집");
+  await dialog.and(page.locator('[data-studio-bg3d-experience="pro"]')).waitFor({ state: "visible", timeout: 30000 });
+  const expand = dialog.getByTestId("unified-stage-open-full-pro-tabs");
+  await visible(more.or(open).or(expand).filter({ visible: true }).first(), "3D 편집기 도구 줄", 60000);
+  if (await more.isVisible() || await open.isVisible()) {
+    if (!await open.isVisible()) await click(more, "3D 추가 도구");
+    await visible(open, "웹툰 프로 툴 열기", 30000);
+    await click(open, "웹툰 프로 툴 열기");
+  } else {
+    // 휴대폰에서는 화면 위 도구 줄 대신 속성의 세부 도구에서 같은 묶음을 연다.
+    await click(dialog.getByTestId("unified-inspector-stage-shot"), "카메라 컷 단계");
+    await click(expand, "세부 도구 열기");
+    await click(dialog.locator("#bg3d-view-tab-prosuite"), "웹툰 프로 툴 열기");
+  }
   await click(page.getByRole("tab", { name: "컷 디렉터", exact: true }), "컷 디렉터");
   const scope = page.getByTestId("studio-bg3d-production-workflow-director");
   await visible(scope, "실제 3D 제작 공정");

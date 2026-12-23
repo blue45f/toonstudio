@@ -240,6 +240,44 @@ describe("MoreMenu", () => {
     expect(screen.getByRole("menuitemcheckbox", { name: "집중 보기" }).getAttribute("aria-checked")).toBe("true");
   });
 
+  it("항목 절반 이상에 그림이 있으면 그림판으로 열리고, 그림 없는 항목은 이름만 남는다", () => {
+    render(<MemoryRouter><MoreMenu label="공고 종류" text="전체" defaultOpen items={[
+      { label: "전체", active: true, onSelect: () => undefined },
+      { label: "팀원 모집", scene: "crew", onSelect: () => undefined },
+      { label: "작업 의뢰", scene: "baton", active: false, onSelect: () => undefined },
+    ]} /></MemoryRouter>);
+    expect(screen.getByRole("menu").getAttribute("data-pictures")).toBe("true");
+    const picture = screen.getByRole("menuitem", { name: "팀원 모집" }).querySelector("img");
+    expect(picture?.getAttribute("src")).toBe(sceneMedia("crew").wide.small);
+    expect(picture?.closest("[aria-hidden='true']")).not.toBeNull();
+    expect(screen.getByRole("menuitemcheckbox", { name: "전체" }).querySelector("img")).toBeNull();
+  });
+
+  it("그림이 하나뿐이면 그림을 빼고 한 줄 목록으로 연다", () => {
+    render(<MemoryRouter><MoreMenu label="더보기" defaultOpen items={[
+      { label: "카페", scene: "crew", to: "/community/cafes" }, { label: "주소 복사", onSelect: () => undefined },
+    ]} /></MemoryRouter>);
+    expect(screen.getByRole("menu").hasAttribute("data-pictures")).toBe(false);
+    expect(screen.getByRole("menu").querySelector("img")).toBeNull();
+  });
+
+  it("그림판에서는 화살표가 눈에 보이는 방향의 칸으로 간다", () => {
+    const names = ["가", "나", "다", "라", "마", "바"];
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function place(this: HTMLElement) {
+      const at = Math.max(0, names.indexOf(this.textContent ?? ""));
+      const left = (at % 3) * 100; const top = Math.floor(at / 3) * 80;
+      return { left, top, right: left + 96, bottom: top + 76, width: 96, height: 76, x: left, y: top, toJSON: () => ({}) };
+    });
+    const scenes = ["crew", "baton", "brushes", "shelf", "cabinet", "wall"] as const satisfies readonly SceneId[];
+    render(<MemoryRouter><MoreMenu label="고르기" defaultOpen items={names.map((label, index) => ({ label, scene: scenes[index] ?? "crew", onSelect: () => undefined }))} /></MemoryRouter>);
+    const press = (key: string) => { fireEvent.keyDown(document.activeElement ?? document.body, { key }); return document.activeElement?.textContent; };
+    act(() => screen.getByRole("menuitem", { name: "가" }).focus());
+    expect(press("ArrowRight")).toBe("나");
+    expect(press("ArrowDown")).toBe("마");
+    expect(press("ArrowLeft")).toBe("라");
+    expect(press("ArrowUp")).toBe("가");
+  });
+
   it("담을 것이 없으면 단추도 없다", () => {
     const { container } = render(<MoreMenu label="더보기" items={[]} />);
     expect(container.innerHTML).toBe("");

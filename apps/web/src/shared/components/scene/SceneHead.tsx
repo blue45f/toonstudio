@@ -11,6 +11,7 @@ import { SceneAction } from "./SceneAction";
 import type { SceneActionSpec } from "./SceneAction";
 import { ScenePanel } from "./ScenePanel";
 import type { SceneId } from "./scene-media";
+import { usePageExtrasMenu } from "./use-page-extras-menu";
 import "./scene.css";
 
 export interface SceneHeadProps {
@@ -31,11 +32,13 @@ export interface SceneHeadProps {
   readonly className?: string;
 }
 
-/** 쪽 머리: 장면 한 장, 제목 하나, 할 일 하나. 나머지 할 일은 더보기에, 소개·소리·숫자는 그림 귀퉁이 단추에 있다. */
+/** 쪽 머리: 장면 한 장, 제목 하나, 할 일 하나. 나머지 할 일과 소개·소리·숫자는 더보기에 있다(더보기가 없으면 그림 귀퉁이 단추). */
 export function SceneHead({
   scene, title, action, more, moreLabel, size = "hero", priority = true, titleId, children, corner, className,
 }: SceneHeadProps) {
   const bt = useBilingual("SceneHead");
+  const extras = usePageExtrasMenu();
+  const hasMore = Boolean(more && more.length > 0);
   return (
     <header className={cn("scene-head", className)} data-size={size}>
       <ScenePanel scene={scene} ratio="fill" priority={priority} className="scene-head__scene" />
@@ -44,11 +47,11 @@ export function SceneHead({
         <h1 id={titleId} className="scene-head__title">{title}</h1>
         {children ? <div className="scene-head__aside">{children}</div> : null}
         {action ? <SceneAction {...action} /> : null}
-        {more && more.length > 0 ? (
-          <MoreMenu label={moreLabel ?? bt("더보기", "More")} items={more} icon={MoreHorizontal} className="scene-head__more" />
+        {more && hasMore ? (
+          <MoreMenu label={moreLabel ?? bt("더보기", "More")} items={extras.append(more)} icon={MoreHorizontal} className="scene-head__more" />
         ) : null}
       </div>
-      <PageExtrasDock />
+      <PageExtrasDock control={extras.control} inMenu={hasMore} />
     </header>
   );
 }

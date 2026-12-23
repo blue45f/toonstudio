@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test";
 
+import { openPageExtras } from "./helpers/page-extras";
+
 const WIDTHS = [320, 390, 768, 1024, 1440, 1920] as const;
 const PROJECT = `project-${"long-material-library-".repeat(4)}`;
 
@@ -20,8 +22,8 @@ for (const language of ["ko", "en"] as const) {
     await page.goto(`/studio/assets?project=${PROJECT}`, { waitUntil: "domcontentloaded" });
     const hub = page.locator("[data-studio-asset-hub]");
     await expect(hub).toBeVisible();
-    // 소개·소리·숫자(ⓘ)를 열면 활용 예시 접기가 나온다.
-    await page.locator("main .page-extras__trigger").click();
+    // 더보기의 소개·소리·숫자를 열면 활용 예시 접기가 나온다.
+    await openPageExtras(page, language);
     const guide = hub.locator("details").filter({ has: page.locator(".studio-asset-visual-intro") });
     await expect(guide).not.toHaveAttribute("open", "");
     await guide.locator("summary").click();

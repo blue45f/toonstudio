@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { pickedOption } from "./engineering-picker-test-helpers";
 import { EngineeringGuidesPage } from "./EngineeringGuidesPage";
 import { buildEngineeringGuidesCsv, escapeEngineeringGuidesCsvCell } from "./engineering-guides-csv";
 import { PUBLISHED_ENGINEERING_GUIDES } from "./engineering-story-published-content";
@@ -36,8 +37,7 @@ describe("EngineeringGuidesPage URL Sync & CSV", () => {
       </MemoryRouter>,
     );
 
-    const liveBtn = screen.getByRole("button", { name: /(운영|Live)[^\d]*\d+$/u });
-    expect(liveBtn.getAttribute("aria-pressed")).toBe("true");
+    expect(pickedOption("가이드 상태 필터")).toMatch(/^운영 경로 \d+$/u);
 
     const exportBtn = openMoreItem("CSV 받기");
     fireEvent.click(exportBtn);

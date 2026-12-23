@@ -63,6 +63,7 @@ describe("IR 내레이션 문안 검증", () => {
     expect(container.querySelectorAll("audio")).toHaveLength(1);
     expect(container.querySelector("audio")?.getAttribute("src")).toContain("product-tour-bgm.m4a");
     fireEvent.click(screen.getByRole("button", { name: "재생" }));
+    fireEvent.click(screen.getByRole("button", { name: "발표 도구" }));
     fireEvent.click(screen.getByRole("button", { name: "소리 켜기/끄기 (M)" }));
     fireEvent.click(screen.getByRole("button", { name: "소리 켜기/끄기 (M)" }));
     for (let i = 1; i < SCENE_META.length; i += 1) fireEvent.keyDown(window, { key: "ArrowRight" });
@@ -114,6 +115,7 @@ describe("IR 내레이션 문안 검증", () => {
 
   it("배경음 토글을 내레이션 검증과 별개로 유지한다", () => {
     render(<IrPresentPage />);
+    fireEvent.click(screen.getByRole("button", { name: "발표 도구" }));
     const bgmButton = screen.getByRole("button", { name: "배경음 켜기/끄기 (B)" });
     fireEvent.click(screen.getByRole("button", { name: "재생" }));
     fireEvent.click(bgmButton);

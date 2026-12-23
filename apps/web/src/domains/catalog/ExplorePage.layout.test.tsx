@@ -11,6 +11,7 @@ import type { TitleFilterState } from "@/shared/lib/title-filters";
 import type { SortKey } from "@/shared/lib/search";
 import { GENRES } from "@/shared/lib/taxonomy";
 import { ExplorePage } from "./ExplorePage";
+import { openPageExtras } from "@/shared/components/scene/page-extras.test-support";
 
 const boundary = vi.hoisted(() => ({
   data: null as unknown,
@@ -425,7 +426,7 @@ describe("/explore 결과 우선 레이아웃", () => {
     expect(emptyState.querySelector("img")?.getAttribute("src")).toBe("/assets/studio/vibrant-sprites/emblem-discover.webp");
   });
 
-  it("장르 그림과 ExploreSpectrumVisualStrip(컬러 바·디오라마·3컷 브리지 SVG)을 렌더링한다", () => {
+  it("장르 그림과 ExploreSpectrumVisualStrip(컬러 바·디오라마·3컷 브리지 SVG)을 렌더링한다", async () => {
     page("/explore?genres=판타지");
     openFilters();
     const genres = screen.getByRole("region", { name: "장르 선택" });
@@ -433,7 +434,7 @@ describe("/explore 결과 우선 레이아웃", () => {
     expect(fantasyBtn.getAttribute("aria-pressed")).toBe("true");
     expect(fantasyBtn.querySelector("img")?.getAttribute("src")).toBe(genreArt("판타지"));
     fireEvent.click(screen.getByRole("button", { name: "필터 닫기" }));
-    fireEvent.click(screen.getByRole("button", { name: "소개·소리·숫자" }));
+    await openPageExtras();
 
     const strip = screen.getByTestId("explore-spectrum-visual-strip");
     expect(strip.className).toContain("atelier-chromatic-card");

@@ -8,12 +8,12 @@ import {
   Download,
   FileCheck2,
   Link2,
-  Plug,
   Settings2,
   Terminal,
   Watch,
+  type LucideIcon,
 } from "lucide-react";
-import { useCallback, useId, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useCallback, useState, type ReactNode } from "react";
 import { useSearchParams } from "react-router-dom";
 
 import { PageExtra } from "@/shared/components/scene/PageExtras";
@@ -76,14 +76,23 @@ function Note({ ko, children }: { readonly ko: boolean; readonly children: React
   );
 }
 
+const TAB_ICONS: Readonly<Record<IntegrationGuideTabId, LucideIcon>> = {
+  mcp: Boxes,
+  cli: Terminal,
+  "local-gpu": Cpu,
+  plugins: Blocks,
+};
+
 interface CopyableSnippetCardProps {
   readonly snippet: IntegrationSnippet;
   readonly ko: boolean;
   readonly copiedId: string | null;
   readonly onCopy: (id: string, text: string) => void;
+  /** 이 화면의 할 일 하나일 때만 색을 채운다. */
+  readonly primary?: boolean;
 }
 
-function CopyableSnippetCard({ snippet, ko, copiedId, onCopy }: CopyableSnippetCardProps) {
+function CopyableSnippetCard({ snippet, ko, copiedId, onCopy, primary = false }: CopyableSnippetCardProps) {
   const copied = copiedId === snippet.id;
   const pick = (text: BilingualCopy) => (ko ? text.ko : text.en);
   return (
@@ -94,7 +103,7 @@ function CopyableSnippetCard({ snippet, ko, copiedId, onCopy }: CopyableSnippetC
         </div>
         <button
           type="button"
-          className="ig-copy-btn min-h-11"
+          className={primary ? "ig-copy-btn min-h-11 border-accent! bg-accent! text-on-accent!" : "ig-copy-btn min-h-11"}
           data-copied={copied ? "true" : "false"}
           data-testid={`copy-snippet-${snippet.id}`}
           onClick={() => onCopy(snippet.id, snippet.code)}
@@ -136,7 +145,6 @@ export function IntegrationsGuidePage() {
   );
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [copiedGuideLink, setCopiedGuideLink] = useState(false);
-  const tabBaseId = useId();
 
   const syncUrlParams = useCallback(
     (nextTab: IntegrationGuideTabId, nextClient: McpClientSnippetId) => {
@@ -209,22 +217,7 @@ export function IntegrationsGuidePage() {
     downloadIntegrationsCsv(`toonstudio-integrations-formats-${ko ? "ko" : "en"}.csv`, csv);
   };
 
-  const handleTabKeyDown = useCallback((event: KeyboardEvent<HTMLButtonElement>, index: number) => {
-    const count = INTEGRATION_GUIDE_TABS.length;
-    let nextIndex: number | null = null;
-    if (event.key === "ArrowRight") nextIndex = (index + 1) % count;
-    else if (event.key === "ArrowLeft") nextIndex = (index - 1 + count) % count;
-    else if (event.key === "Home") nextIndex = 0;
-    else if (event.key === "End") nextIndex = count - 1;
-    if (nextIndex === null) return;
-    event.preventDefault();
-    const target = INTEGRATION_GUIDE_TABS[nextIndex];
-    if (!target) return;
-    selectTab(target.id);
-    const el = document.getElementById(`${tabBaseId}-tab-${target.id}`);
-    el?.focus();
-  }, [selectTab, tabBaseId]);
-
+  const currentTab = INTEGRATION_GUIDE_TABS.find((tab) => tab.id === activeTab) ?? INTEGRATION_GUIDE_TABS[0];
   const activeSnippet =
     MCP_CLIENT_SNIPPETS.find((item) => item.clientId === activeMcpClient) ?? MCP_CLIENT_SNIPPETS[0];
 
@@ -241,7 +234,6 @@ export function IntegrationsGuidePage() {
         size="strip"
         title={ko ? "연동" : "Connect"}
         titleId="integrations-title"
-        action={{ label: ko ? "연결" : "Connect", href: "#integrations-tabs-heading", icon: Plug }}
         more={more}
         moreLabel={ko ? "더보기" : "More"}
       />
@@ -359,48 +351,24 @@ export function IntegrationsGuidePage() {
         </h2>
 
 
-        <div
-          role="tablist"
-          aria-label={ko ? "연동 안내 카테고리" : "Integration guide categories"}
-          className="ig-tablist max-sm:grid! max-sm:grid-cols-2!"
-        >
-          {INTEGRATION_GUIDE_TABS.map((tab, index) => {
-            const selected = activeTab === tab.id;
-            const Icon = tab.id === "mcp"
-              ? Boxes
-              : tab.id === "cli"
-                ? Terminal
-                : tab.id === "local-gpu"
-                  ? Cpu
-                  : Blocks;
-            return (
-              <button
-                key={tab.id}
-                id={`${tabBaseId}-tab-${tab.id}`}
-                type="button"
-                role="tab"
-                aria-selected={selected}
-                aria-controls={`${tabBaseId}-panel-${tab.id}`}
-                tabIndex={selected ? 0 : -1}
-                className="ig-tab min-h-11"
-                title={pick(tab.caption)}
-                onClick={() => selectTab(tab.id)}
-                onKeyDown={(event) => handleTabKeyDown(event, index)}
-              >
-                <span className="inline-flex items-center gap-2 text-sm font-bold text-fg">
-                  <Icon size={16} strokeWidth={1.75} className="shrink-0 text-accent" aria-hidden="true" />
-                  {pick(tab.label)}
-                </span>
-              </button>
-            );
-          })}
+        <div role="group" aria-label={ko ? "연동 안내 카테고리" : "Integration guide categories"}>
+          <MoreMenu
+            label={ko ? "연동 방식" : "Connection type"}
+            text={pick(currentTab.label)}
+            items={INTEGRATION_GUIDE_TABS.map((tab) => ({
+              id: tab.id,
+              label: pick(tab.label),
+              icon: TAB_ICONS[tab.id],
+              active: tab.id === activeTab,
+              onSelect: () => selectTab(tab.id),
+            }))}
+          />
         </div>
 
         {activeTab === "mcp" ? (
           <div
-            id={`${tabBaseId}-panel-mcp`}
-            role="tabpanel"
-            aria-labelledby={`${tabBaseId}-tab-mcp`}
+            role="region"
+            aria-label={pick(currentTab.label)}
             className="space-y-6"
           >
             <article className="ig-card p-5 sm:p-6 space-y-4">
@@ -429,6 +397,7 @@ export function IntegrationsGuidePage() {
 
               <CopyableSnippetCard
                 snippet={activeSnippet}
+                primary
                 ko={ko}
                 copiedId={copiedId}
                 onCopy={handleCopy}
@@ -470,9 +439,8 @@ export function IntegrationsGuidePage() {
 
         {activeTab === "cli" ? (
           <div
-            id={`${tabBaseId}-panel-cli`}
-            role="tabpanel"
-            aria-labelledby={`${tabBaseId}-tab-cli`}
+            role="region"
+            aria-label={pick(currentTab.label)}
             className="grid gap-6 lg:grid-cols-2"
           >
             <article className="ig-card p-5 sm:p-6 space-y-4">
@@ -519,9 +487,8 @@ export function IntegrationsGuidePage() {
 
         {activeTab === "local-gpu" ? (
           <div
-            id={`${tabBaseId}-panel-local-gpu`}
-            role="tabpanel"
-            aria-labelledby={`${tabBaseId}-tab-local-gpu`}
+            role="region"
+            aria-label={pick(currentTab.label)}
             className="space-y-6"
           >
             <article className="ig-card p-5 sm:p-6 space-y-4">
@@ -592,9 +559,8 @@ export function IntegrationsGuidePage() {
 
         {activeTab === "plugins" ? (
           <div
-            id={`${tabBaseId}-panel-plugins`}
-            role="tabpanel"
-            aria-labelledby={`${tabBaseId}-tab-plugins`}
+            role="region"
+            aria-label={pick(currentTab.label)}
             className="space-y-6"
           >
             <article className="space-y-3">

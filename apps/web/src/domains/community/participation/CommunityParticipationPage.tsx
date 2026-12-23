@@ -7,6 +7,8 @@ import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAu
 import { PageExtra } from "@/shared/components/scene/PageExtras";
 import { PictureGrid, PictureTile } from "@/shared/components/scene/PictureTile";
 import { SceneHead } from "@/shared/components/scene/SceneHead";
+import { TUCKED_FOLD, openTuckedFold } from "@/shared/components/scene/tucked-fold";
+import { cn } from "@/shared/lib/utils";
 import { SCENE_NARROW } from "@/shared/components/scene/scene-breakpoint";
 import { SiteContextualSubNav } from "@/shared/components/site-contextual-subnav";
 import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
@@ -87,7 +89,8 @@ export function CommunityParticipationPage() {
   return <Container size="standard" className="py-6 text-fg [word-break:keep-all] sm:py-10">
     <SceneHead scene="bonfire" size="strip" title={t("참여하기", "Take part")} className="mb-5"
       corner={<SiteContextualSubNav pathnameOverride="/community/participate" />}
-      moreLabel={t("더보기", "More")} more={[{ label: t("커뮤니티", "Community"), icon: ArrowLeft, to: "/community" }]} />
+      moreLabel={t("더보기", "More")} more={[{ label: t("커뮤니티", "Community"), icon: ArrowLeft, to: "/community" },
+        ...(teamFocusOpen ? [] : [{ label: t("철회증", "Receipts"), icon: ReceiptText, opensPanel: true, onSelect: () => openTuckedFold("participation-receipts") }])]} />
 
     <PageExtra>
       <ShareDialog payload={{ title: t("툰스튜디오 참여 제안", "Participate in ToonStudio"), text: t("독자와 작가의 경험으로 다음 참여 공간을 함께 준비해요.", "Help shape a participation space with your experiences as a reader or creator."), url: "https://www.toonstudio.cloud/community/participate" }}
@@ -169,7 +172,7 @@ export function CommunityParticipationPage() {
       </>}
     </section>}
 
-    {!teamFocusOpen && <SiteDisclosure title={t("철회증", "Receipts")} icon={ReceiptText} badge={model.receipts.length} className="mt-8" open={receiptsOpen} onToggle={setReceiptsOpen}>
+    {!teamFocusOpen && <SiteDisclosure title={t("철회증", "Receipts")} icon={ReceiptText} badge={model.receipts.length || undefined} id="participation-receipts" className={cn("mt-8", receiptsNeedCare ? undefined : TUCKED_FOLD)} open={receiptsOpen} onToggle={setReceiptsOpen}>
       <ParticipationReceipts receipts={model.receipts} storageFailed={model.receiptStorageFailed} onImport={model.addReceipt} onWithdrawn={model.removeReceipt} onBackupConfirmation={model.confirmReceiptBackup} />
     </SiteDisclosure>}
   </Container>;

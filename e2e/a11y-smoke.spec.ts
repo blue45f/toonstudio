@@ -171,6 +171,7 @@ for (const route of DESKTOP_A11Y_ROUTES) {
 
 test("작업 바로가기와 소재 검색은 세 폭에서 겹치지 않고 포인터·키보드로 열린다", async ({ page }) => {
   // 작업공간 머리는 한 줄이다(검색 · 더보기 · 계정). 예전 둘째 줄(역할 여정 바)은 없고, 소재 검색·공간 지도는 더보기 안에 있다.
+  // 767px 이하에서는 머리의 더보기 대신 아래 탭의 더보기(전체 메뉴)가 같은 일을 연다.
   await page.goto("/production", { waitUntil: "domcontentloaded" });
   const topbar = page.locator('[data-slot="workspace-topbar"]');
   await expect(topbar).toBeVisible();
@@ -178,16 +179,20 @@ test("작업 바로가기와 소재 검색은 세 폭에서 겹치지 않고 포
   await page.evaluate(async () => { await document.fonts.ready; });
 
   const dialog = page.getByTestId("global-asset-search-dialog");
-  const moreTrigger = topbar.locator("button.workspace-more-trigger");
+  const headMore = topbar.locator("button.workspace-more-trigger");
+  const tabMore = page.locator('button[data-workspace-menu-trigger="true"]');
   const searchTrigger = topbar.locator("button.workspace-search-trigger");
-  const moreItems = page.locator(".more-menu__item");
+  const moreItems = page.locator(".more-menu__item, [data-site-menu-panel] .site-menu-dock__item");
 
   for (const viewport of [{ width: 1280, height: 720 }, { width: 1024, height: 768 }, { width: 390, height: 844 }]) {
     const at = `${viewport.width}px`;
     await page.setViewportSize(viewport);
+    const wide = viewport.width >= 768;
+    const moreTrigger = wide ? headMore : tabMore;
     await expect(moreTrigger).toBeVisible();
+    await expect(headMore).toHaveCount(wide ? 1 : 0);
     await expect(moreTrigger).toHaveAccessibleName("더보기");
-    // 검색 단추는 768px 이상에서만 머리에 있고, 그보다 좁으면 더보기 안의 "검색" 항목이 된다.
+    // 검색 단추는 768px 이상에서만 머리에 있고, 그보다 좁으면 전체 메뉴의 찾기 칸이 맡는다.
     await expect(searchTrigger).toHaveCount(viewport.width >= 768 ? 1 : 0);
 
     const geometry = await topbar.evaluate((bar) => {
@@ -196,7 +201,8 @@ test("작업 바로가기와 소재 검색은 세 폭에서 겹치지 않고 포
         const style = getComputedStyle(element);
         return box.width > 0 && box.height > 0 && style.visibility !== "hidden" && style.display !== "none";
       };
-      const controls = Array.from(bar.querySelectorAll<HTMLElement>("button.workspace-more-trigger, button.workspace-search-trigger")).filter(visible);
+      const tab = document.querySelector<HTMLElement>('button[data-workspace-menu-trigger="true"]');
+      const controls = [...bar.querySelectorAll<HTMLElement>("button.workspace-more-trigger, button.workspace-search-trigger"), ...(tab ? [tab] : [])].filter(visible);
       const boxes = controls.map((control) => control.getBoundingClientRect());
       const overlaps: string[] = [];
       boxes.forEach((box, index) => boxes.slice(index + 1).forEach((other, offset) => {
@@ -210,7 +216,7 @@ test("작업 바로가기와 소재 검색은 세 폭에서 겹치지 않고 포
           const top = document.elementFromPoint(box.left + x, box.top + y);
           return top !== null && control.contains(top);
         }));
-        return { name: control.className, width: box.width, height: box.height, inViewport: box.left >= 0 && box.right <= window.innerWidth, hits };
+        return { name: control.className || "아래 탭 더보기", width: box.width, height: box.height, inViewport: box.left >= 0 && box.right <= window.innerWidth, hits };
       });
       return { overflow: bar.scrollWidth - bar.clientWidth, overlaps, targets };
     });

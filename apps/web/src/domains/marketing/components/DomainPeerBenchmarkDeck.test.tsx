@@ -38,6 +38,7 @@ import {
   VirtualOfficeBenchmarkPage,
 } from "@/domains/showcase/public/domain-tools-benchmarks";
 import { useI18n } from "@/shared/lib/i18n";
+import { openPageExtras } from "@/shared/components/scene/page-extras.test-support";
 
 vi.mock("@/shared/seo/use-document-title", () => ({
   useDocumentTitle: vi.fn(),
@@ -320,7 +321,7 @@ describe("10-domain peer-to-peer benchmark data integrity & craft hygiene", () =
 describe("10 dedicated peer-to-peer benchmark pages rendering, radar chart & accessibility", () => {
   it.each(PAGE_CASES)(
     "$name page renders default real-competitor preset, radar + bar SVGs, honesty banner and 6 engine metrics",
-    ({ path: routePath, dataset, Page, pageTestId, defaultPeers, altPresetId, altPeers, optionalPeerId }) => {
+    async ({ path: routePath, dataset, Page, pageTestId, defaultPeers, altPresetId, altPeers, optionalPeerId }) => {
       render(
         <MemoryRouter initialEntries={[routePath]}>
           <Page />
@@ -352,7 +353,7 @@ describe("10 dedicated peer-to-peer benchmark pages rendering, radar chart & acc
       }
 
       // Honesty banner & Current vs Target self-position boundary
-      fireEvent.click(screen.getByRole("button", { name: "소개·소리·숫자" }));
+      await openPageExtras();
       expect(screen.getByTestId(`${prefix}-honesty-banner`).textContent).toContain("0~5");
       expect(screen.getByTestId(`${prefix}-self-position-section`).textContent).toContain("현재 구현 (Current)");
       expect(screen.getByTestId(`${prefix}-self-position-section`).textContent).toContain("향후 목표 (Target)");

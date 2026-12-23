@@ -18,6 +18,7 @@ import {
 import "./resource-search.css";
 import type { ResearchDeskSession } from "./research-desk-session";
 
+import { SearchExamples } from "@/shared/components/SearchExamples";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 const SEARCH_DATE_FORMATTER = new Intl.DateTimeFormat("ko-KR", {
@@ -31,8 +32,6 @@ const SEARCH_DATE_FORMATTER = new Intl.DateTimeFormat("ko-KR", {
 /** 추천 검색어·최근 검색을 한 줄에 보여 줄 최대 개수 — 모바일 첫 화면을 넘기지 않게. */
 const MAX_SUGGESTIONS = 6;
 const MAX_RECENT = 6;
-
-const CHIP_CLASS = "inline-flex min-h-11 max-w-full shrink-0 items-center rounded-lg border border-line bg-panel px-3 text-xs font-medium text-fg-2 transition-colors hover:border-line-strong hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent";
 
 function searchModeLabel(mode: ResearchSearchMode): string {
   return RESEARCH_SEARCH_MODES.find((entry) => entry.id === mode)?.label ?? RESEARCH_SEARCH_MODES[0].label;
@@ -132,7 +131,11 @@ export function ResearchSearchPanel({
   return <section id="research-command" className="space-y-4" aria-label={bt("리서치 통합 검색", "Research search")}>
     <form className="space-y-3" onSubmit={submitSearch} noValidate role="search">
       <label htmlFor="research-command-query" className="sr-only">{currentSearchMode.label} 검색</label>
-      <div className="open-material-search">
+      <SearchExamples className="open-material-search" filled={searchQuery.trim().length > 0} submitLabel={bt("검색", "Search")}
+        examples={suggestions.map((suggestion) => ({
+          label: suggestion,
+          onPick: () => { setSearchQuery(suggestion); setSearchError(""); },
+        }))}>
         <div className="relative min-w-0">
           <Search size={17} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fg-3" />
           <input
@@ -159,11 +162,10 @@ export function ResearchSearchPanel({
             }}
           />
         </div>
-        <button className={RESOURCE_BUTTON} type="submit">{bt("검색", "Search")}</button>
-      </div>
+      </SearchExamples>
       {searchError
         ? <p id="research-command-error" role="alert" className="text-sm font-semibold text-fg">{searchError}</p>
-        : <p id="research-command-help" className="sr-only">{bt("추천 검색어를 누르면 검색창에 채워져요. 검색어를 입력하면 다른 근거 경로와 함께 비교할 수 있어요.", "Tap a suggestion to fill the field. Once you type, you can compare other evidence routes.")}</p>}
+        : <p id="research-command-help" className="sr-only">{bt("추천 검색어를 누르면 검색 칸에 채워져요. 검색어를 입력하면 다른 근거 경로와 함께 비교할 수 있어요.", "Tap a suggestion to fill the field. Once you type, you can compare other evidence routes.")}</p>}
       <details className="resource-refine">
         <summary>{currentSearchMode.label}<ChevronDown size={16} aria-hidden="true" /></summary>
         <div className="grid gap-3">
@@ -180,17 +182,6 @@ export function ResearchSearchPanel({
         >
           <span className="block break-keep">{mode.label}</span>
         </button>)}
-      </div>
-      <div className="flex flex-wrap gap-2" aria-label={`${currentSearchMode.label} 추천 검색어`} role="group">
-        {suggestions.map((suggestion) => <button
-          key={suggestion}
-          type="button"
-          className={CHIP_CLASS}
-          onClick={() => {
-            setSearchQuery(suggestion);
-            setSearchError("");
-          }}
-        >{suggestion}</button>)}
       </div>
         </div>
       </details>

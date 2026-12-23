@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { useState } from "react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -9,6 +10,9 @@ import { WorkspaceSidebar } from "./WorkspaceChrome";
 
 import { SITE_OST_PANEL_OPEN_EVENT } from "@/shared/lib/site-background-music";
 import { useI18n } from "@/shared/lib/i18n";
+import { campusDistrict, type CampusMode } from "@/shared/lib/spatial-campus/campus-model";
+import { CampusContext } from "../spatial-campus/campus-context";
+import { SiteBetaNoticeHost } from "../site-header-beta-notice";
 
 const loading = vi.hoisted(() => ({ fail: false }));
 vi.mock("@/shared/lib/chunk-load-recovery", () => ({
@@ -170,6 +174,76 @@ describe("Workspace의 공통 전체 메뉴", () => {
       fireEvent.click(await within(await screen.findByRole("dialog")).findByRole("button", { name: /배경 음악/u }));
       await waitFor(() => expect(received).toBe(1));
     } finally { window.removeEventListener(SITE_OST_PANEL_OPEN_EVENT, open); }
+  });
+
+  function CampusView({ privacySensitive = true }: { readonly privacySensitive?: boolean }) {
+    const [mode, setMode] = useState<CampusMode>("task");
+    const [privacyMode, setPrivacyMode] = useState(false);
+    const context = {
+      binding: { districtId: "library", surface: "room", private: privacySensitive } as const, district: campusDistrict("library"),
+      mode, setMode, privacyMode, setPrivacyMode, privacySensitive, returnHref: "/studio/p/a/d/b",
+    };
+    return <MemoryRouter initialEntries={["/library"]}><CampusContext.Provider value={context}>
+      {mode === "focus" ? <button type="button" className="workspace-more-trigger">머리 더보기</button> : null}
+      <output>{mode}</output>
+      {/* 집중 보기에서는 CSS가 아래 탭을 감춘다. */}
+      <div hidden={mode === "focus"}><WorkspaceMenuNavigation /></div><SiteBetaNoticeHost />
+    </CampusContext.Provider></MemoryRouter>;
+  }
+  const openTools = async () => {
+    const trigger = await menuTrigger();
+    fireEvent.click(trigger);
+    const tools = await within(await screen.findByRole("dialog", { name: "전체 메뉴" })).findByRole("region", { name: "작업 화면" });
+    return { trigger, tools };
+  };
+
+  it("머리의 ⋯에 있던 일이 짧은 한 묶음으로 들어 있고 베타 안내는 한 곳에만 있다", async () => {
+    render(<CampusView />);
+    const { tools } = await openTools();
+    expect(Array.from(tools.querySelectorAll("a, button"), (item) => item.textContent))
+      .toEqual(["소재 검색", "공간 지도", "공간 보기", "업무 보기", "집중 보기", "공개 화면", "원고로", "베타 안내"]);
+    expect(within(tools).getByRole("link", { name: "원고로" }).getAttribute("href")).toBe("/studio/p/a/d/b");
+    expect(within(tools).getByRole("button", { name: "업무 보기" }).getAttribute("aria-pressed")).toBe("true");
+    const dialog = screen.getByRole("dialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: "내 공간" }));
+    expect(document.querySelectorAll("[data-site-menu-beta-notice]")).toHaveLength(0);
+  });
+
+  it("소재 검색과 베타 안내는 메뉴를 닫고 열리며, 닫으면 아래 더보기로 초점이 돌아온다", async () => {
+    render(<CampusView />);
+    let { trigger, tools } = await openTools();
+    fireEvent.click(within(tools).getByRole("button", { name: "소재 검색" }));
+    const palette = await screen.findByTestId("global-asset-search-dialog", {}, { timeout: 10_000 });
+    expect(screen.queryByRole("dialog", { name: "전체 메뉴" })).toBeNull();
+    expect(palette.closest("[inert]")).toBeNull();
+    fireEvent.keyDown(document.activeElement ?? palette, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByTestId("global-asset-search-dialog")).toBeNull());
+    await waitFor(() => expect(document.activeElement).toBe(trigger));
+
+    ({ trigger, tools } = await openTools());
+    fireEvent.click(within(tools).getByRole("button", { name: "베타 안내" }));
+    const notice = await screen.findByRole("region", { name: "툰스튜디오는 현재 베타 테스트 중이에요" });
+    await waitFor(() => expect(document.activeElement).toBe(notice));
+    fireEvent.keyDown(notice, { key: "Escape" });
+    await waitFor(() => expect(document.activeElement).toBe(trigger));
+  });
+
+  it("⌘⇧K는 메뉴를 열지 않아도 소재 검색을 연다", async () => {
+    render(<CampusView />);
+    await menuTrigger();
+    fireEvent.keyDown(window, { key: "k", metaKey: true, shiftKey: true });
+    expect(await screen.findByTestId("global-asset-search-dialog", {}, { timeout: 10_000 })).toBeTruthy();
+  });
+
+  it("집중 보기를 고르면 아래 메뉴는 물러나고 초점은 머리의 ⋯로 간다", async () => {
+    render(<CampusView />);
+    const { tools } = await openTools();
+    fireEvent.click(within(tools).getByRole("button", { name: "집중 보기" }));
+    expect(screen.getByRole("status").textContent).toBe("focus");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "머리 더보기" })));
+    fireEvent.keyDown(window, { key: "k", metaKey: true, shiftKey: true });
+    expect(screen.queryByTestId("global-asset-search-dialog")).toBeNull();
   });
 
   it("데스크톱으로 넓어지면 drawer를 닫고 레일 아래 '전체' 단추로 초점이 돌아온다", async () => {

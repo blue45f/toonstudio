@@ -89,6 +89,7 @@ describe("global book search and saved sources", () => {
       .mockResolvedValueOnce(response("googlebooks", { items: [] }))
       .mockResolvedValueOnce(new Response(null, { status: 429 }));
     renderPage();
+    fireEvent.focus(screen.getByRole("searchbox"));
     fireEvent.click(screen.getByRole("button", { name: "9784088820118" }));
     expect(await screen.findByRole("heading", { name: "Drawing reference" })).toBeTruthy();
     expect(screen.getByText(/일부 제공처는 응답하지 않았지만/u)).toBeTruthy();

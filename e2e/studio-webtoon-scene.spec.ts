@@ -6,7 +6,7 @@ import { selectStudioLayerThroughNavigator } from "../scripts/lib/studio-shell-i
 
 import { waitForStudioPageRestored } from "./helpers/studio-editor-restore-readiness";
 import { verifyStageArtwork, withRestoredStageArchive } from "./helpers/studio-stage-artwork";
-import { changedArea, checkStageAssistantLayout, createStudioStageJourney, frameSample, PREPARE, renderedStageSample, waitForStageAssistant, waitForStageInsertion } from "./helpers/studio-stage-journey";
+import { openStageFilters, changedArea, checkStageAssistantLayout, createStudioStageJourney, frameSample, PREPARE, renderedStageSample, waitForStageAssistant, waitForStageInsertion } from "./helpers/studio-stage-journey";
 import { readStage, type WebtoonScene } from "./helpers/studio-webtoon-scene";
 
 async function dialogueShots(
@@ -158,6 +158,7 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
             await card.scrollIntoViewIfNeeded();
             await activate(card);
           };
+          await openStageFilters(library, activate);
           await activate(library.getByRole("button", { name: "인물과 함께", exact: true }));
           await pick(blocked ? "첫차가 오기 전" : "오후의 커피", blocked ? "before-sunrise" : "coffee-break");
           await expect(assistant).toHaveAttribute("data-step", "arrange", { timeout: PREPARE });
@@ -249,7 +250,7 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
           await checkStageAssistantLayout(page, info, "preview");
           await activate(preview.getByRole("button", { name: "이전 장면 보기" }));
           await expect(preview.getByRole("img", { name: "막차를 기다리며" })).toBeVisible();
-          await activate(preview.getByRole("button", { name: "미리보기 닫기" }));
+          await activate(preview.getByRole("button", { name: "빈 무대 보기" }));
           await expect(preview).toBeHidden();
           await activate(assistant.getByRole("button", { name: "미리보기 열기", exact: true }));
           await expect(preview).toBeVisible();
@@ -258,6 +259,7 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
             await activate(assistant.getByRole("button", { name: "도구 패널 펼치기" }));
             await expect(preview).toBeHidden();
           }
+          await openStageFilters(library, activate);
           const cast = library.getByRole("button", { name: "출연 인물 바꾸기" });
           await activate(cast);
           const left = library.getByRole("combobox", { name: "왼쪽 인물" });

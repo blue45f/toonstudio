@@ -420,6 +420,18 @@
 }
 
 .more-menu__sheet .more-menu__item { min-block-size: 3.5rem; }
+
+/* 그림판: 그림이 있는 항목은 칸으로, 없는 항목은 아래 한 줄로 놓는다. */
+.more-menu__list[data-pictures="true"],
+.more-menu__popover[data-pictures="true"] { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.25rem; }
+.more-menu__popover[data-pictures="true"] { inline-size: min(34rem, calc(100vw - 1.5rem)); max-inline-size: none; max-block-size: min(36rem, var(--radix-dropdown-menu-content-available-height, 80svh)); grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.more-menu__list[data-pictures="true"] > li:not(:has(> [data-picture="true"])),
+.more-menu__popover[data-pictures="true"] > .more-menu__item:not([data-picture="true"]) { grid-column: 1 / -1; }
+.more-menu__item[data-picture="true"] { flex-direction: column; align-items: stretch; gap: 0.375rem; padding: 0.375rem; font-size: 0.9375rem; line-height: 1.3; }
+.more-menu__picture { position: relative; display: block; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 0.375rem; background: var(--color-raised); }
+.more-menu__picture > img { display: block; inline-size: 100%; block-size: 100%; object-fit: cover; transition: scale 260ms var(--ease-out-expo); }
+.more-menu__item[data-picture="true"][data-active="true"] .more-menu__picture { outline: 3px solid var(--color-accent); outline-offset: -3px; }
+.more-menu__item[data-picture="true"][data-highlighted] img { scale: 1.05; }
 .more-menu__blank { inline-size: 1.25rem; }
 .more-menu__item[data-active="true"] { color: var(--color-accent); }
 .more-menu__item[data-danger="true"] { color: var(--color-bad); }
@@ -437,6 +449,7 @@
   .page-extras__trigger,
   .scene-action,
   .picture-tile__art,
+  .more-menu__picture > img,
   .more-menu__sheet { transition: none; }
   .page-extras__panel,
   .picture-tile__check,

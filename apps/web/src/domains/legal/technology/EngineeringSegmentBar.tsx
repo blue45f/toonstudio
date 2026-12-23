@@ -1,70 +1,72 @@
-import type { ReactNode } from "react";
+import type { LucideIcon } from "lucide-react";
+
+import { EngineeringPicker } from "./EngineeringPicker";
+import { ENGINEERING_TONE_BAND, engineeringToneDot, type EngineeringTone } from "./engineering-status-icons";
 
 import { cx } from "@/shared/lib/cx";
+import { translateBilingualValueForActiveLocale, useBilingualI18nRevision } from "@/shared/lib/i18n-bilingual-copy";
+
+const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
+  translateBilingualValueForActiveLocale("EngineeringSegmentBar", ko, en);
 
 export interface EngineeringSegment<Id extends string> {
   readonly id: Id;
-  readonly label: ReactNode;
+  readonly label: string;
   readonly count: number;
-  /** 띠 조각의 배경 토큰 클래스. */
-  readonly tone: string;
+  readonly tone: EngineeringTone;
+  readonly icon?: LucideIcon;
 }
 
-/** 전체가 어떻게 나뉘는지 보여 주는 띠 하나. 띠 아래 이름을 누르면 그것만 남고, 다시 누르면 전체로 돌아간다. */
-export function EngineeringSegmentBar<Id extends string>({ label, segments, value, onSelect, rest, testIdPrefix, className }: {
+/** 전체가 어떻게 나뉘는지 보여 주는 띠와, 그중 하나만 남기는 단추 하나. 고른 것을 다시 고르면 전체로 돌아간다. */
+export function EngineeringSegmentBar<Id extends string>({ label, segments, value, onSelect, rest, className }: {
   readonly label: string;
   readonly segments: readonly EngineeringSegment<Id>[];
   readonly value: Id | "all";
   readonly onSelect: (next: Id | "all") => void;
   /** 고를 수 없는 나머지. 띠와 숫자만 보인다. */
   readonly rest?: { readonly label: string; readonly count: number };
-  readonly testIdPrefix?: string;
   readonly className?: string;
 }) {
+  useBilingualI18nRevision();
+  const restCount = rest?.count ?? 0;
+  const total = segments.reduce((sum, segment) => sum + segment.count, restCount);
   return (
-    <div role="group" aria-label={label} className={cx("grid gap-2 print:hidden", className)}>
-      <div aria-hidden="true" className="flex h-8 gap-0.5 overflow-hidden rounded-full">
+    <div className={cx("flex items-center gap-3 print:hidden", className)}>
+      <EngineeringPicker<string>
+        label={label}
+        value={value}
+        onSelect={(id) => {
+          const next = segments.find((segment) => segment.id === id)?.id;
+          onSelect(next === undefined || next === value ? "all" : next);
+        }}
+        options={[
+          { id: "all", label: bi("전체", "All"), count: total },
+          ...segments.map((segment) => ({
+            id: segment.id,
+            label: segment.label,
+            count: segment.count,
+            icon: segment.icon ?? engineeringToneDot(segment.tone),
+            disabled: segment.count === 0 && value !== segment.id,
+          })),
+          ...(rest && restCount > 0 ? [{ id: "rest", label: rest.label, count: restCount, icon: engineeringToneDot("neutral"), disabled: true }] : []),
+        ]}
+      />
+      <div aria-hidden="true" className="flex h-8 min-w-0 flex-1 gap-0.5 overflow-hidden rounded-full">
         {segments.map((segment) => (
           <span
             key={segment.id}
             data-segment={segment.id}
-            className={cx("min-w-0 transition-opacity motion-reduce:transition-none", segment.tone, value !== "all" && value !== segment.id && "opacity-25")}
+            className={cx(
+              "@container grid min-w-0 items-center transition-opacity motion-reduce:transition-none",
+              ENGINEERING_TONE_BAND[segment.tone],
+              value !== "all" && value !== segment.id && "opacity-25",
+            )}
             style={{ flexGrow: segment.count, flexBasis: 0 }}
-          />
-        ))}
-        {rest && rest.count > 0 ? <span className="min-w-0 bg-line-strong" style={{ flexGrow: rest.count, flexBasis: 0 }} /> : null}
-      </div>
-      <div className="flex flex-wrap gap-x-3">
-        {segments.map((segment) => {
-          const active = value === segment.id;
-          return (
-            <button
-              key={segment.id}
-              type="button"
-              data-testid={testIdPrefix ? `${testIdPrefix}${segment.id}` : undefined}
-              aria-pressed={active}
-              onClick={() => onSelect(active ? "all" : segment.id)}
-              className={cx(
-                "inline-flex min-h-11 items-center gap-1.5 rounded-xl text-sm font-bold tabular-nums transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent motion-reduce:transition-none",
-                value !== "all" && !active ? "text-fg-3 opacity-60" : "text-fg",
-              )}
-            >
-              {typeof segment.label === "string" ? (
-                <>
-                  <span aria-hidden="true" className={cx("size-3 rounded-full", segment.tone, active && "ring-2 ring-fg ring-offset-2 ring-offset-canvas")} />
-                  {segment.label}
-                </>
-              ) : segment.label}
-              <span className="text-fg-3">{segment.count}</span>
-            </button>
-          );
-        })}
-        {rest && rest.count > 0 ? (
-          <span className="inline-flex min-h-11 items-center gap-1.5 text-sm font-bold tabular-nums text-fg-3">
-            <span aria-hidden="true" className="size-3 rounded-full bg-line-strong" />
-            {rest.label} {rest.count}
+          >
+            <span className="hidden truncate px-2 text-center text-xs font-bold @min-[4.75rem]:block">{segment.label}</span>
           </span>
-        ) : null}
+        ))}
+        {restCount > 0 ? <span className="min-w-0 bg-line-strong" style={{ flexGrow: restCount, flexBasis: 0 }} /> : null}
       </div>
     </div>
   );

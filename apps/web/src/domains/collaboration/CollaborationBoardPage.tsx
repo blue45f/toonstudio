@@ -1,4 +1,4 @@
-import { ArrowRight, ArrowUp, Bookmark, Check, ChevronDown, Compass, FileText, LayoutList, Paintbrush, PenLine, Plus, RefreshCw, Search, Send, ShieldCheck, SlidersHorizontal, Table2, UsersRound } from "lucide-react";
+import { ArrowRight, ArrowUp, Bookmark, Check, ChevronDown, Compass, FileText, Handshake, LayoutList, Megaphone, Paintbrush, PenLine, Plus, RefreshCw, Search, Send, ShieldCheck, SlidersHorizontal, Table2, UsersRound } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 
 import type { CSSProperties } from "react";
@@ -39,16 +39,17 @@ import { collaborationClient } from "@/platform/collaboration-client";
 import { getApiErrorMessage } from "@/platform/api";
 import { Container } from "@/shared/components/section";
 import { HorizontalScrollRail } from "@/shared/components/HorizontalScrollRail";
-import { PictureGrid, PictureTile } from "@/shared/components/scene/PictureTile";
+import { MoreMenu, type MoreItem } from "@/shared/components/scene/MoreMenu";
+import { PictureGrid } from "@/shared/components/scene/PictureTile";
 import { useApp } from "@/shared/lib/store";
 import { cn } from "@/shared/lib/utils";
 
 const SCOPE = "domains.collaboration.CollaborationBoardPage";
 
 const categories = [
-  { type: "team", label: "팀원 모집", enLabel: "Hire teammates", scene: "crew" },
-  { type: "commission", label: "작업 의뢰", enLabel: "Commission work", scene: "baton" },
-  { type: "available", label: "작업자 홍보", enLabel: "Promote yourself", scene: "brushes" },
+  { type: "team", label: "팀원 모집", enLabel: "Hire teammates", icon: UsersRound },
+  { type: "commission", label: "작업 의뢰", enLabel: "Commission work", icon: Handshake },
+  { type: "available", label: "작업자 홍보", enLabel: "Promote yourself", icon: Megaphone },
 ] as const;
 const templates = [
   { kind: "ink", label: "선화 보조 의뢰", enLabel: "Line-art help" },
@@ -96,6 +97,8 @@ const EN_LABELS: Record<string, string> = {
   "모집 상태": "Status",
 };
 
+const isBoardView = (value: string): value is keyof typeof views => value in views;
+
 const VIEW_SWITCH_ID = "collab-view-switch";
 const PLAZA_VIEW_ID = "collab-suite-plaza";
 const LIST_ID = "collaboration-list";
@@ -110,12 +113,8 @@ const SKELETON_STYLE = { "--animate-shimmer": "shimmer 2.2s cubic-bezier(0.4, 0,
 // 진입 스크롤은 보기 전환 줄을 사이트 머리 바로 아래(0.75rem)에 세운다. 전역 규칙
 // `[data-site-experience] #main-content [id]`가 scroll-margin-top을 머리 높이 + 20px로 덮으므로 인라인으로 이긴다.
 const VIEW_SWITCH_STYLE: CSSProperties = { scrollMarginTop: "0.75rem" };
-// 광장 작업대 높이 식의 --plaza-top-offset = 위 여백(0.75rem) + 보기 전환 줄(2.75rem + 아래 선 1px) + 광장 위 간격(0.75rem).
+// 광장 작업대 높이 식의 --plaza-top-offset = 위 여백(0.75rem) + 보기 줄(2.75rem + 안 보이는 아래 선 1px) + 광장 위 간격(0.75rem).
 const PLAZA_VIEW_STYLE = { "--plaza-top-offset": "calc(4.25rem + 1px)" } as CSSProperties;
-
-const TAB_BASE = "inline-flex min-h-11 shrink-0 items-center gap-2 border-b-2 px-3 text-sm font-semibold transition-colors motion-reduce:transition-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent [word-break:keep-all]";
-const TAB_ON = "border-accent text-fg";
-const TAB_OFF = "border-transparent text-fg-2 hover:border-line-strong hover:text-fg";
 
 function scrollToAnchor(anchorId: string) {
   if (typeof document === "undefined") return;
@@ -185,9 +184,6 @@ export function CollaborationBoardPage() {
     }
     change("view", "plaza");
   }
-  function handleBrowsePosts() {
-    change("view", "all");
-  }
   function handleToggleSuite(suiteId: CollaborationAdvancedSuiteId, open: boolean) {
     setOpenSuites((prev) => (prev[suiteId] === open ? prev : { ...prev, [suiteId]: open }));
   }
@@ -211,9 +207,35 @@ export function CollaborationBoardPage() {
     prevIsPlazaViewRef.current = isPlazaView;
     if (enteredPlaza) scrollPlazaViewIntoPlace();
   }, [isPlazaView]);
-  const visibleViews = userId
-    ? Object.entries(views)
-    : Object.entries(views).filter(([key]) => key === "all" || key === "plaza");
+  // 볼 공고와 종류를 한 목록에서 고른다. 고른 종류를 다시 누르면 풀린다.
+  const activeCategory = isPlazaView ? undefined : categories.find((category) => category.type === type);
+  const activeView = isPlazaView ? "plaza" : isBoardView(view) ? view : "all";
+  const viewText = activeCategory
+    ? [...(activeView === "all" ? [] : [viewLabel(activeView)]), bt(activeCategory.label, activeCategory.enLabel)].join(" · ")
+    : viewLabel(activeView);
+  function browseAll() {
+    const next = new URLSearchParams(params);
+    for (const key of ["view", "type", "cursor", ...(view === "all" ? [] : ["status"])]) next.delete(key);
+    setParams(next);
+  }
+  function chooseCategory(category: string) {
+    const next = new URLSearchParams(params); next.delete("cursor");
+    if (isPlazaView) next.delete("view");
+    if (activeCategory?.type === category) next.delete("type");
+    else next.set("type", category);
+    setParams(next);
+  }
+  const viewItems: MoreItem[] = [
+    { id: "all", label: viewLabel("all"), icon: VIEW_ICONS.all, active: activeView === "all" && !activeCategory, onSelect: browseAll },
+    ...categories.map((category) => ({
+      id: category.type, label: bt(category.label, category.enLabel), icon: category.icon,
+      active: activeCategory?.type === category.type, onSelect: () => chooseCategory(category.type),
+    })),
+    { id: "plaza", label: viewLabel("plaza"), icon: VIEW_ICONS.plaza, active: isPlazaView, onSelect: handleOpenPlazaView },
+    ...(userId ? (["mine", "applied", "saved"] as const).map((key) => ({
+      id: key, label: viewLabel(key), icon: VIEW_ICONS[key], active: activeView === key, onSelect: () => change("view", key),
+    })) : []),
+  ];
 
   const renderSuiteDisclosure = (
     suite: (typeof COLLABORATION_ADVANCED_SUITES)[number],
@@ -279,12 +301,7 @@ export function CollaborationBoardPage() {
         : { label: bt("올리기", "Post"), icon: Plus, to: "/collaborate/new" }}
       moreLabel={bt("더보기", "More")}
       more={[
-        ...(isPlazaView
-          ? [
-              { label: bt("공고 둘러보기", "Browse posts"), icon: Search, onSelect: handleBrowsePosts },
-              { label: bt("올리기", "Post"), icon: Plus, to: "/collaborate/new" },
-            ]
-          : [{ label: bt("구인 광장", "Plaza"), icon: Compass, onSelect: handleOpenPlazaView }]),
+        ...(isPlazaView ? [{ label: bt("올리기", "Post"), icon: Plus, to: "/collaborate/new" }] : []),
         { label: bt("조건 검색", "Advanced search"), icon: SlidersHorizontal, to: "/collaborate/positions" },
         { label: bt("구인 관리", "Recruiting"), icon: UsersRound, to: "/team/recruiting" },
         { label: bt("작가 찾기", "Portfolios"), icon: Paintbrush, to: "/collaborate/gallery" },
@@ -294,41 +311,16 @@ export function CollaborationBoardPage() {
     {isPlazaView ? <p className="mb-0 mt-3 text-sm text-fg-2">{bt("대화는 광장 전체 또는 공고에 공개돼요.", "Messages are visible to the whole plaza or the listing.")}</p> : null}
     <CollaborationVisualHeroStrip variant="board" activeFilterCount={activeFilterCount} />
     <section id="collaboration-results" className="mt-6 scroll-mt-24" aria-label={isPlazaView ? bt("구인·의뢰 보기", "Gigs views") : bt("공고 검색과 필터", "Post search and filters")}>
-      {visibleViews.length > 1 ? (
-        <div id={VIEW_SWITCH_ID} style={VIEW_SWITCH_STYLE} className={`border-b border-line ${VIEW_SWITCH_SCROLL_MARGIN}`} role="group" aria-label={bt("협업 보기 전환", "Switch collaboration view")}>
-          <div data-scroll-chips className="flex gap-1 overflow-x-auto [scrollbar-width:none]">
-            {visibleViews.map(([key]) => {
-              const pressed = key === "plaza" ? isPlazaView : view === key && !isPlazaView;
-              const Icon = VIEW_ICONS[key as keyof typeof VIEW_ICONS];
-              return (
-                <button key={key} type="button" data-testid={`collab-view-tab-${key}`} aria-pressed={pressed} onClick={() => (key === "plaza" ? handleOpenPlazaView() : change("view", key))} className={cn(TAB_BASE, pressed ? TAB_ON : TAB_OFF)}>
-                  <Icon size={16} aria-hidden="true" className={pressed ? "text-accent" : "text-fg-3"} />
-                  {viewLabel(key as keyof typeof views)}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      ) : null}
+      <div id={VIEW_SWITCH_ID} style={VIEW_SWITCH_STYLE} className={`border-b border-transparent ${VIEW_SWITCH_SCROLL_MARGIN}`}>
+        <MoreMenu label={bt("공고 보기", "Browse")} text={viewText} items={viewItems} className="h-11!" />
+      </div>
       {isPlazaView ? (
         <div id={PLAZA_VIEW_ID} data-testid="collab-plaza-view" className="mt-3" style={PLAZA_VIEW_STYLE}><div id="plaza"><MmorpgRecruitmentPlazaPanel /></div></div>
       ) : (
         <>
-          <PictureGrid flow="row" min="7rem" label={bt("공고 종류", "Post type")} className="gig-types-tiles mt-3">
-            {categories.map(({ type: category, label, enLabel, scene }) => (
-              <PictureTile
-                key={category}
-                scene={scene}
-                ratio="wide"
-                label={bt(label, enLabel)}
-                selected={type === category}
-                onSelect={() => change("type", type === category ? "all" : category)}
-              />
-            ))}
-          </PictureGrid>
           <form role="search" className="mt-3 flex gap-2" onSubmit={(event) => { event.preventDefault(); change("q", String(new FormData(event.currentTarget).get("q") || "").trim()); }}>
-            <label className="relative min-w-0 flex-1"><span className="sr-only">{bt("공고 검색어", "Post search keyword")}</span><Search size={16} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fg-3" /><input key={params.get("q") || ""} name="q" type="search" maxLength={100} defaultValue={params.get("q") || ""} placeholder={bt("제목·작업 소개 검색", "Search titles and descriptions")} className={cn(collabInput, "mt-0 pl-9")} /></label>
-            <button className={cn(collabButton, "w-11 shrink-0 px-0")} type="submit" aria-label={bt("검색", "Search")}><ArrowRight size={17} aria-hidden="true" /></button>
+            <div className="relative min-w-0 flex-1"><Search size={16} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fg-3" /><input key={params.get("q") || ""} name="q" type="search" aria-label={bt("공고 검색어", "Post search keyword")} maxLength={100} defaultValue={params.get("q") || ""} placeholder={bt("제목·작업 소개 검색", "Search titles and descriptions")} className={cn(collabInput, "peer mt-0 pl-9 pr-11")} />
+              <button className="absolute right-0 top-0 grid size-11 place-items-center rounded-xl text-fg-2 hover:text-fg focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent peer-placeholder-shown:hidden" type="submit" aria-label={bt("검색", "Search")}><ArrowRight size={17} aria-hidden="true" /></button></div>
             <button ref={filterButtonRef} type="button" aria-expanded={filtersOpen} aria-controls={FILTER_SHEET_ID} data-testid="collab-filter-toggle" onClick={() => setFiltersOpen((open) => !open)} className={cn(collabButton, "shrink-0 px-3", filtersOpen || activeFilterCount > 0 ? "border-accent" : "")}>
               <SlidersHorizontal size={17} aria-hidden="true" className={activeFilterCount > 0 ? "text-accent" : undefined} />
               <span>{bt("필터", "Filters")}</span>
@@ -362,7 +354,7 @@ export function CollaborationBoardPage() {
         </>
       )}
     </section>
-    {isPlazaView ? null : <CollaborationQuickMatchStrip params={params} onSelectScenario={handleSelectQuickMatch} onResetFilters={handleResetQuickMatch} listAnchorId={LIST_ID} />}
+    {isPlazaView ? null : <CollaborationQuickMatchStrip params={params} picking={filtersOpen} onSelectScenario={handleSelectQuickMatch} onResetFilters={handleResetQuickMatch} listAnchorId={LIST_ID} />}
     {isPlazaView ? null : view !== "all" && !userId ? <CollabLogin /> : (
       <CollaborationResults
         key={`${(() => { const base = new URLSearchParams(params); base.delete("cursor"); return base.toString(); })()}:${userId || "guest"}`}

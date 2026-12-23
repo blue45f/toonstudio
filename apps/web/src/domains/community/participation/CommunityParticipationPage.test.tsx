@@ -92,6 +92,16 @@ describe("참여 화면의 명시적 입력·접수·철회", () => {
     expect(submitParticipation).not.toHaveBeenCalled();
   });
 
+  it("철회증이 없을 때는 더보기에서 열어 예전 파일을 불러올 수 있다", async () => {
+    await renderPage();
+    const fold = document.getElementById("participation-receipts");
+    expect(fold?.className).toContain("[&:not([open])]:hidden");
+    fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    fireEvent.click(screen.getByRole("menuitem", { name: "철회증" }));
+    await waitFor(() => expect(fold).toHaveProperty("open", true));
+    expect(screen.getByLabelText("철회증 파일 불러오기")).toBeTruthy();
+  });
+
   it("만 14세 미만에게 연락 입력을 열지 않으며 저장 동의 없이 보내지 않는다", async () => {
     await renderPage(); openReader();
     fireEvent.click(screen.getByRole("radio", { name: "만 14세 미만" }));

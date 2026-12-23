@@ -191,7 +191,7 @@ describe("단일 창작 헤더", () => {
     await waitFor(() => expect(screen.queryByRole("dialog", { name: "전체 메뉴" })).toBeNull());
   });
 
-  it("주 메뉴 1차 표시는 고유한 아이콘과 글자 링크를 두고 브랜드 옆 BETA 칩은 베타 안내를 여는 단추다", () => {
+  it("주 메뉴 1차 표시는 고유한 아이콘과 글자 링크를 두고 브랜드 옆 BETA는 눌리지 않는 표시다", () => {
     const { container } = render(<HeaderWithAppearance />);
     const header = screen.getByRole("banner");
     const betaBadge = container.querySelector(".site-header__beta");
@@ -199,10 +199,8 @@ describe("단일 창작 헤더", () => {
     expect(betaBadge?.textContent).toBe("BETA");
     expect(betaBadge?.getAttribute("data-site-brand-beta")).toBe("true");
     expect(within(header).getByText("BETA")).toBe(betaBadge);
-    const betaTrigger = within(header).getByRole("button", { name: "BETA 안내" });
-    expect(betaTrigger.contains(betaBadge)).toBe(true);
-    expect(betaTrigger.closest("a")).toBeNull();
-    expect(betaTrigger.getAttribute("aria-expanded")).toBe("false");
+    expect(betaBadge?.closest("a, button")).toBeNull();
+    expect(within(header).queryByRole("button", { name: /BETA|베타/u })).toBeNull();
     const brand = within(header).getByRole("link", { name: /^Toon\s*Studio/u });
     expect(brand.textContent).toContain("웹툰 제작과 연재 관리");
     expect(brand.textContent).not.toContain("BETA");
@@ -228,18 +226,22 @@ describe("단일 창작 헤더", () => {
     expect(togetherList.querySelector("a")?.getAttribute("href")).toBe("/production#review-inbox");
   });
 
-  it("BETA 칩을 누르면 베타 안내 말풍선이 열리고, Esc로 닫으면 칩으로 초점이 돌아온다", async () => {
+  it("전체 메뉴의 베타 안내를 누르면 말풍선이 열리고, Esc로 닫으면 메뉴 단추로 초점이 돌아온다", async () => {
     render(<HeaderWithAppearance pathname="/discover" />);
-    const chip = screen.getByRole("button", { name: "BETA 안내" });
-    chip.focus();
-    fireEvent.click(chip);
+    const menu = within(screen.getByRole("banner")).getByRole("button", { name: /^전체 메뉴/u });
+    menu.focus();
+    fireEvent.pointerDown(menu);
+    fireEvent.click(menu);
+    const dialog = await screen.findByRole("dialog", { name: "전체 메뉴" });
+    fireEvent.click(await within(dialog).findByRole("button", { name: "내 공간" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "베타 안내" }));
     const region = await screen.findByRole("region", { name: "툰스튜디오는 현재 베타 테스트 중이에요" });
     expect(region.getAttribute("data-site-beta-notice")).toBe("true");
-    expect(chip.getAttribute("aria-expanded")).toBe("true");
+    expect(screen.queryByRole("dialog", { name: "전체 메뉴" })).toBeNull();
+    await waitFor(() => expect(document.activeElement).toBe(region));
     fireEvent.keyDown(document, { key: "Escape" });
     await waitFor(() => expect(screen.queryByRole("region", { name: "툰스튜디오는 현재 베타 테스트 중이에요" })).toBeNull());
-    expect(document.activeElement).toBe(chip);
-    expect(chip.getAttribute("aria-expanded")).toBe("false");
+    expect(document.activeElement).toBe(menu);
   });
 
   it("5축 드롭다운은 각각 핵심 4~6개 목적지로 정돈하고 canonical 목적지로 연결한다", () => {

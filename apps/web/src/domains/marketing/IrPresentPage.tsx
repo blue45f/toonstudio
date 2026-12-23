@@ -56,6 +56,8 @@ export function IrPresentPage() {
   const [bgmOn, setBgmOn] = useState<boolean>(readBgmPref);
   const [soundMode, setSoundMode] = useState<"on" | "narr" | "off">("on");
   const [chaptersOpen, setChaptersOpen] = useState(false);
+  const [toolsOpen, setToolsOpen] = useState(false);
+  const toolsRef = useRef<HTMLDivElement>(null);
   const [chapterQuery, setChapterQuery] = useState("");
   const [copiedSceneLink, setCopiedSceneLink] = useState(false);
   const [toastState, setToastState] = useState<{ id: number; msg: string } | null>(null);
@@ -403,6 +405,25 @@ export function IrPresentPage() {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
+  // 도구 모음은 Esc나 바깥을 누르면 닫힌다. Esc로 닫으면 연 단추로 초점을 돌린다.
+  useEffect(() => {
+    if (!toolsOpen) return;
+    const onEscape = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      setToolsOpen(false);
+      toolsRef.current?.querySelector("button")?.focus();
+    };
+    const onOutside = (event: PointerEvent) => {
+      if (event.target instanceof Node && !toolsRef.current?.contains(event.target)) setToolsOpen(false);
+    };
+    window.addEventListener("keydown", onEscape);
+    window.addEventListener("pointerdown", onOutside);
+    return () => {
+      window.removeEventListener("keydown", onEscape);
+      window.removeEventListener("pointerdown", onOutside);
+    };
+  }, [toolsOpen]);
+
   const onStageStartClick = useEffectEvent((event: MouseEvent) => {
     if (!(event.target instanceof Element) || !event.target.closest(".js-start")) return;
     unlockAudio();
@@ -487,10 +508,6 @@ export function IrPresentPage() {
 
         <footer className="hud">
           <span className="brand">Toon<b>Studio</b></span>
-          <button className="hud-btn min-h-11" type="button" aria-haspopup="dialog" aria-expanded={chaptersOpen} onClick={() => { setChaptersOpen((open) => !open); }}>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M4 7h16M4 12h16M4 17h10" /></svg>
-            {bi("목차", "Chapters")}
-          </button>
           <span className="hud-counter"><b>{idx + 1}</b> / <span>{TOTAL}</span></span>
           <span className="hud-scene">{meta.title}</span>
           <div className="hud-center">
@@ -510,18 +527,30 @@ export function IrPresentPage() {
             </button>
           </div>
           <span className={`sound-state ${soundMode}`} title={narrationAvailable ? undefined : bi("내레이션은 화면 문안과의 일치 확인 후 제공됩니다.", "Narration will be provided after it is checked against the on-screen text.")}><span className="led" /><span className="txt">{soundMode === "off" ? bi("소리 꺼짐", "Sound off") : !narrationAvailable ? bi("화면 문안으로 진행", "Following on-screen text") : soundMode === "narr" ? bi("내레이션 재생 중", "Narration playing") : bi("소리 켜짐", "Sound on")}</span></span>
-          <button className="hud-btn min-h-11" type="button" aria-pressed={soundOn} aria-label={bi("소리 켜기/끄기 (M)", "Toggle sound (M)")} onClick={() => { unlockAudio(); const next = !soundOnRef.current; applySound(next); showToast(next ? bi("소리를 켰습니다", "Sound on") : bi("소리를 껐습니다 (M)", "Sound off (M)")); }}>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor" stroke="none" /><path className="sw" style={{ display: soundOn ? undefined : "none" }} d="M15.5 8.5a5 5 0 0 1 0 7" /><path className="sw" style={{ display: soundOn ? undefined : "none" }} d="M18 6a8.5 8.5 0 0 1 0 12" /></svg>
-            {bi("소리", "Sound")}
-          </button>
-          <button className="hud-btn min-h-11" type="button" aria-pressed={bgmOn} aria-label={bi("배경음 켜기/끄기 (B)", "Toggle music (B)")} onClick={() => { unlockAudio(); const next = !bgmOnRef.current; applyBgm(next); showToast(next ? bi("배경음을 켰습니다", "Music on") : bi("배경음을 껐습니다 (B)", "Music off (B)")); }}>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 18.5v-13L19 3.5v13" /><circle cx="6.5" cy="18.5" r="2.5" /><circle cx="16.5" cy="16.5" r="2.5" /><path style={{ display: bgmOn ? "none" : undefined }} d="M4 4l16 16" /></svg>
-            {bi("배경음", "Music")}
-          </button>
-          <button className="hud-btn min-h-11" type="button" aria-label={bi("전체화면 (F)", "Fullscreen (F)")} onClick={() => { toggleFullscreen(); }}>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></svg>
-            {bi("전체화면", "Fullscreen")}
-          </button>
+          {/* 전체화면에서는 무대 밖 목록이 보이지 않으므로, 도구 모음을 무대 안에 둔다. */}
+          <div className="hud-tools" ref={toolsRef}>
+            <button className="hud-btn min-h-11 min-w-11 justify-center" type="button" aria-label={bi("발표 도구", "Presentation tools")} aria-expanded={toolsOpen} aria-controls="ir-present-tools" onClick={() => setToolsOpen((open) => !open)}>
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2" /><circle cx="12" cy="12" r="2" /><circle cx="19" cy="12" r="2" /></svg>
+            </button>
+            <div id="ir-present-tools" className="hud-tools__panel" role="group" aria-label={bi("발표 도구", "Presentation tools")} hidden={!toolsOpen}>
+              <button className="hud-btn min-h-11" type="button" aria-haspopup="dialog" aria-expanded={chaptersOpen} onClick={() => { toolsRef.current?.querySelector("button")?.focus(); setToolsOpen(false); setChaptersOpen((open) => !open); }}>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M4 7h16M4 12h16M4 17h10" /></svg>
+                {bi("목차", "Chapters")}
+              </button>
+              <button className="hud-btn min-h-11" type="button" aria-pressed={soundOn} aria-label={bi("소리 켜기/끄기 (M)", "Toggle sound (M)")} onClick={() => { unlockAudio(); const next = !soundOnRef.current; applySound(next); showToast(next ? bi("소리를 켰습니다", "Sound on") : bi("소리를 껐습니다 (M)", "Sound off (M)")); }}>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor" stroke="none" /><path className="sw" style={{ display: soundOn ? undefined : "none" }} d="M15.5 8.5a5 5 0 0 1 0 7" /><path className="sw" style={{ display: soundOn ? undefined : "none" }} d="M18 6a8.5 8.5 0 0 1 0 12" /></svg>
+                {bi("소리", "Sound")}
+              </button>
+              <button className="hud-btn min-h-11" type="button" aria-pressed={bgmOn} aria-label={bi("배경음 켜기/끄기 (B)", "Toggle music (B)")} onClick={() => { unlockAudio(); const next = !bgmOnRef.current; applyBgm(next); showToast(next ? bi("배경음을 켰습니다", "Music on") : bi("배경음을 껐습니다 (B)", "Music off (B)")); }}>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 18.5v-13L19 3.5v13" /><circle cx="6.5" cy="18.5" r="2.5" /><circle cx="16.5" cy="16.5" r="2.5" /><path style={{ display: bgmOn ? "none" : undefined }} d="M4 4l16 16" /></svg>
+                {bi("배경음", "Music")}
+              </button>
+              <button className="hud-btn min-h-11" type="button" aria-label={bi("전체화면 (F)", "Fullscreen (F)")} onClick={() => { toggleFullscreen(); }}>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></svg>
+                {bi("전체화면", "Fullscreen")}
+              </button>
+            </div>
+          </div>
           <span className="hud-keys"><b>←</b> <b>→</b> {bi("이동", "move")} · <b>Space</b> {bi("재생", "play")} · <b>F</b> {bi("전체화면", "fullscreen")} · <b>M</b> {bi("소리", "sound")} · <b>B</b> {bi("배경음", "music")} · <b>C</b> {bi("목차", "chapters")}</span>
         </footer>
 

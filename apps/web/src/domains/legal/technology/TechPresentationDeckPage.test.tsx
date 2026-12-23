@@ -139,8 +139,15 @@ describe("TechPresentationDeckPage 상호작용 및 발표 제어", () => {
     vi.useFakeTimers();
     renderPresentationDeck();
 
-    const playButton = screen.getByRole("button", { name: /자동 넘김 재생|Auto-advance/u });
-    expect(playButton.getAttribute("aria-pressed")).toBe("false");
+    const autoAdvance = () => {
+      fireEvent.keyDown(screen.getByRole("button", { name: /^(더보기|More)$/u }), { key: "Enter" });
+      const checked = screen.getByRole("menuitemcheckbox", { name: /^(자동 넘김|Auto-advance)$/u }).getAttribute("aria-checked");
+      fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
+      return checked;
+    };
+    expect(autoAdvance()).toBe("false");
+    // 멈춰 있을 때는 더보기에만 있고, 넘기는 동안에는 멈춤 단추가 밖에 나온다.
+    expect(screen.queryByRole("button", { name: /자동 넘김|advance/u })).toBeNull();
 
     // Space 키로 자동 넘김 시작
     fireEvent.keyDown(document, { key: " " });
@@ -153,11 +160,16 @@ describe("TechPresentationDeckPage 상호작용 및 발표 제어", () => {
 
     // 다시 Space로 정지
     fireEvent.keyDown(document, { key: " " });
-    expect(screen.getByRole("button", { name: /자동 넘김 재생|Auto-advance/u }).getAttribute("aria-pressed")).toBe("false");
+    expect(screen.queryByRole("button", { name: /자동 넘김|advance/u })).toBeNull();
+    expect(autoAdvance()).toBe("false");
 
     // F 키로 전체 화면 폴백 진입 & Esc로 종료
     fireEvent.keyDown(document, { key: "f" });
     expect(document.querySelector('[data-tech-ppt-fullscreen="true"]')).toBeTruthy();
+    // 전체 화면에서는 더보기가 가려지므로 세 도구가 도구 줄에 모두 나온다.
+    for (const name of [/자동 넘김 재생|Auto-advance/u, /Remotion 16:9/u, /발표자 노트|Speaker notes/u]) {
+      expect(screen.getByRole("button", { name }).getAttribute("aria-pressed"), String(name)).toBe("false");
+    }
 
     fireEvent.keyDown(document, { key: "Escape" });
     expect(document.querySelector('[data-tech-ppt-fullscreen="false"]')).toBeTruthy();

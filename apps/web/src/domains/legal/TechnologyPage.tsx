@@ -177,7 +177,6 @@ export function TechnologyPage() {
                   counts={statusCounts}
                   value={activeStatus}
                   onSelect={handleSelectStatus}
-                  testIdPrefix="tech-hub-status-"
                 />
                 <p className="mt-2 text-sm leading-7 text-fg-2">
                   {bi("코드가 있다는 이유만으로 운영 기능이라고 부르지 않습니다.", "Code existence alone does not make a capability live.")}

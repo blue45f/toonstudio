@@ -6,6 +6,7 @@ import { resolveReferenceQuery } from "@toonstudio/contracts/reference-query-lan
 import { RESOURCE_BUTTON, RESOURCE_INPUT } from "./navigation";
 
 import "./resource-search.css";
+import { SearchExamples } from "@/shared/components/SearchExamples";
 import { PictureGrid, PictureTile } from "@/shared/components/scene/PictureTile";
 import type { SceneId } from "@/shared/components/scene/scene-media";
 
@@ -19,6 +20,8 @@ const LENS_SCENES: Readonly<Record<string, SceneId>> = {
 const LENS_LABELS: Readonly<Record<string, string>> = {
   costume: "복식", armor: "갑주", interior: "실내", korea: "한국", ornament: "문양", architecture: "건축", vessels: "그릇", gesture: "자세",
 };
+/** 검색 칸 자리 글이 권하는 말과 같다. */
+const REFERENCE_EXAMPLES = ["중세갑옷", "손 포즈", "한복", "숲"] as const;
 export function SearchLensGrid({ onSelect }: { onSelect: (search: ReferenceSearchState) => void }) {
   return (
     <section aria-labelledby="reference-lenses-title" className="space-y-4">
@@ -35,10 +38,10 @@ export function SearchLensGrid({ onSelect }: { onSelect: (search: ReferenceSearc
     </section>
   );
 }
-export function SearchWorkspace({ draft, setDraft, advancedOpen, setAdvancedOpen, recent, onSubmit, onResetFilters, onRecent, onClearRecent }: {
+export function SearchWorkspace({ draft, setDraft, advancedOpen, setAdvancedOpen, recent, onSubmit, onExample, onResetFilters, onRecent, onClearRecent }: {
   draft: ReferenceSearchState; setDraft: React.Dispatch<React.SetStateAction<ReferenceSearchState>>;
   advancedOpen: boolean; setAdvancedOpen: React.Dispatch<React.SetStateAction<boolean>>;
-  recent: RecentReferenceSearch[]; onSubmit: () => void; onResetFilters: () => void;
+  recent: RecentReferenceSearch[]; onSubmit: () => void; onExample: (query: string) => void; onResetFilters: () => void;
   onRecent: (entry: RecentReferenceSearch) => void; onClearRecent: () => void;
 }) {
   const hintId = useId();
@@ -50,15 +53,15 @@ export function SearchWorkspace({ draft, setDraft, advancedOpen, setAdvancedOpen
       <form onSubmit={(event) => { event.preventDefault(); if (!composing.current) onSubmit(); }}>
         <div className="space-y-3">
           <h2 id="asset-search-title" className="sr-only">공개 미술 자료 검색</h2>
-          <div className="open-material-search">
+          <SearchExamples className="open-material-search" filled={draft.query.trim().length > 0} submitLabel="레퍼런스 찾기"
+            examples={REFERENCE_EXAMPLES.map((value) => ({ label: value, onPick: () => onExample(value) }))}>
             <label className="relative block"><span className="sr-only">레퍼런스 검색어</span><Search className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-fg-3" aria-hidden="true" />
               <input className={`${RESOURCE_INPUT} pl-12 pr-4 text-base`} type="search" required minLength={1} maxLength={80} autoComplete="off" value={draft.query} placeholder="예: 중세갑옷, 손 포즈, 한복, 숲" aria-describedby={hintId}
                 onCompositionStart={() => { composing.current = true; }} onCompositionEnd={() => { composing.current = false; }}
                 onKeyDown={(event) => { if (event.key === "Enter" && (composing.current || event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229)) event.preventDefault(); }}
                 onChange={(event) => setDraft((current) => ({ ...current, query: event.target.value }))} />
             </label>
-            <button type="submit" className={RESOURCE_BUTTON} aria-label="레퍼런스 찾기"><Search size={20} aria-hidden="true" /></button>
-          </div>
+          </SearchExamples>
           <button type="button" className={`${RESOURCE_BUTTON} gap-2`} aria-expanded={advancedOpen} aria-controls="reference-advanced-filters" onClick={() => setAdvancedOpen((open) => !open)}><SlidersHorizontal size={16} aria-hidden="true" />거르기{activeAdvanced > 0 ? <span className="rounded-full bg-accent px-2 py-0.5 text-xs text-on-accent">{activeAdvanced}</span> : null}</button>
           <p id={hintId} className={resolution.status === "translated" || resolution.status === "partial" ? "text-xs leading-5 text-fg-2" : "sr-only"}>{resolution.status === "translated" || resolution.status === "partial" ? <>Met 검색어: <strong>{resolution.providerQuery}</strong>{resolution.unresolved.length ? ` · 사전 밖 단어는 그대로 유지: ${resolution.unresolved.join(", ")}` : ""}</> : "한글·영어 검색을 지원해요. 등록된 소재 용어만 연결하며 입력한 원문은 유지해요."}</p>
           {recent.length > 0 ? <div className="flex flex-wrap items-center gap-2" aria-label="최근 검색"><span className="text-xs font-semibold text-fg-3">최근</span>{recent.map((entry) => <button key={entry.key} type="button" className="min-h-9 max-w-full truncate rounded-full border border-line bg-canvas px-3 text-xs font-semibold text-fg-2 transition hover:border-accent/50 hover:text-accent" onClick={() => onRecent(entry)} title={entry.label}>{entry.label}</button>)}<button type="button" className="min-h-9 px-2 text-xs font-semibold text-fg-3 underline" onClick={onClearRecent}>지우기</button></div> : null}
