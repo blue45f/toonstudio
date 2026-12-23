@@ -81,7 +81,6 @@ export function StudioBg3dPhysicsPanel({
       data-testid="bg3d-physics-panel"
       className="relative overflow-hidden rounded-2xl border border-accent/35 bg-gradient-to-br from-accent-soft via-card to-panel p-3.5 shadow-[0_12px_36px_-28px_var(--color-accent)]"
     >
-      <div className="pointer-events-none absolute -right-10 -top-12 size-28 rounded-full bg-accent/10 blur-2xl" aria-hidden />
       <div className="relative flex items-start justify-between gap-3">
         <div className="flex min-w-0 items-start gap-2.5">
           <span className="grid size-9 shrink-0 place-items-center rounded-xl border border-accent/35 bg-accent/10 text-accent shadow-inner">

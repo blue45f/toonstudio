@@ -50,11 +50,11 @@ export const BETA_OPEN_EVENT: MarketingEvent = {
   id: "beta-open-2026",
   slug: "beta-open",
   // 베타 오픈 상세 페이지(/events/beta-open) 히어로가 쓰는 바로 그 스튜디오 아트다.
-  image: "/images/hero-studio.webp",
+  image: "/brand/ink-tide/scenes/crate.webp",
   startsAt: "2026-09-18T00:00:00+09:00",
   endsAt: null,
   firstVisitExposure: true,
-  eyebrow: { ko: "BETA OPEN · 창작자 첫 혜택", en: "BETA OPEN · FOUNDING CREATOR BENEFIT" },
+  eyebrow: { ko: "베타 가입 혜택", en: "Beta sign-up gift" },
   // 제목과 단추가 같은 숫자를 말한다: 가입 6개월, 공개 작품이 있으면 가입일부터 최대 1년(합산 아님).
   title: {
     ko: "지금 가입하면 6개월 무료, 작품을 공개하면 1년까지.",

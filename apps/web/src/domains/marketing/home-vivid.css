@@ -23,5 +23,4 @@
 .home-vivid :is(a, button, summary):focus-visible { outline: 2px solid var(--color-accent); outline-offset: 3px; }
 @media (prefers-reduced-motion: reduce) {
   .home-vivid *, .home-vivid *::before, .home-vivid *::after { animation: none !important; transition: none !important; transform: none !important; }
-  .home-reel__scene[data-state="todo"] .home-reel__fill { opacity: 0; }
 }

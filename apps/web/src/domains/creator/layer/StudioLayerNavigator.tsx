@@ -68,6 +68,7 @@ import {
 import { StudioLayerNavigatorTree } from "./StudioLayerNavigatorTree";
 import { StudioLayerMaintenancePanel } from "./StudioLayerTrashList";
 import { StudioLayerQuickCreateBar } from "./StudioLayerQuickCreateBar";
+import { useCreatedStudioLayerReveal } from "./use-created-studio-layer-reveal";
 import { getStudioActiveDrawingGroupId, subscribeStudioActiveDrawingGroupId } from "./studio-active-layer-target-store";
 import { studioLayerReorderBlockedMessage, studioLayerReorderEdges } from "./studio-layer-reorder-edges";
 import { EMPTY_STUDIO_LAYER_SOLO_STATE, applyLayerSoloToggle, commonLayerFieldValue, computeMergeGroupFallbackNote, createRecentlyDeletedLedger, isLayerRowControlTarget, layerSelectionModeFromPointer, purgeRecentlyDeletedEntry, recordRecentlyDeletedEntry, resolveStudioLayerMaintenanceView, restoreRecentlyDeletedEntry, stableFrontToBackItems, uniqueLayerGroups, type LayerMaintenanceItem, type RecentlyDeletedLedger, type RecentlyDeletedTrashEntry, type StudioLayerSoloState } from "./studio-layer-quick-maintenance";
@@ -290,6 +291,7 @@ export function StudioLayerNavigator({
   const actionFallbackKeyRef = useRef<string | null>(null);
   const renameInputRef = useRef<HTMLInputElement>(null);
   const rowRefs = useRef(new Map<string, HTMLElement>());
+  const expectCreatedLayer = useCreatedStudioLayerReveal({ groups, pageKey, rowRefs });
   const keyboardRangeAnchorRef = useRef<string | null>(null);
   const typeaheadRef = useRef<StudioLayerTypeaheadState | null>(null);
   const dragPayloadRef = useRef<StudioLayerDragPayload | null>(null);
@@ -1252,10 +1254,8 @@ export function StudioLayerNavigator({
           </button>
         </div>
 
-        <StudioLayerQuickCreateBar
-          groups={availableGroups}
-          disabled={readOnly || groupingDisabled || filterActive}
-          onCreateLayer={(name) => onAction({ type: "create-group", seedIds: [], name, activateForDrawing: true })}
+        <StudioLayerQuickCreateBar groups={availableGroups} disabled={readOnly || groupingDisabled || filterActive}
+          onCreateLayer={(name) => { expectCreatedLayer(name); onAction({ type: "create-group", seedIds: [], name, activateForDrawing: true }); }}
         />
 
         {selectionOwnership.bannerLabel ? (

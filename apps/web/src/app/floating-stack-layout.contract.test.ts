@@ -59,7 +59,7 @@ describe("하단 플로팅 스택 배치 계약", () => {
 
   it("고정 배너는 웜업 안내와 렌더링이 교체되는 전이에서도 점유 높이를 다시 잰다", () => {
     expect(degradedBanner).toContain(
-      "`${state.status}:${state.warmingUp === true}:${compact}`",
+      "`${state.status}:${state.warmingUp === true}:${compact}:${floatingCollapsed}`",
     );
   });
 

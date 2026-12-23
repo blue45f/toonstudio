@@ -190,8 +190,8 @@ describe("DiscoverHubPage", () => {
       </MemoryRouter>,
     );
     expect(screen.queryByRole("region", { name: "오늘의 작품" })).toBeNull();
-    const scene = screen.getByRole("img", { name: sceneMedia("gallery").ko });
-    expect(scene.querySelector("img")?.getAttribute("src")).toBe(sceneMedia("gallery").wide.src);
+    const scene = screen.getByRole("img", { name: sceneMedia("lantern").ko });
+    expect(scene.querySelector("img")?.getAttribute("src")).toBe(sceneMedia("lantern").wide.src);
   });
 
   it("does not call a stale snapshot weekday 'today'", async () => {
@@ -221,10 +221,11 @@ describe("DiscoverHubPage", () => {
     renderPage();
     const genres = screen.getByRole("navigation", { name: "장르로 바로 찾기" });
     expect(genres.closest("details")).toBeNull();
-    expect(within(genres).getByRole("link", { name: "전체" }).getAttribute("href")).toBe("/explore");
-    // 장르마다 모양이 달라 색만으로 가르지 않는다.
-    const shapes = within(genres).getAllByRole("link").map((link) => link.getAttribute("data-shape"));
-    expect(new Set(shapes.slice(0, 4)).size).toBe(4);
+    expect(within(genres).getByRole("button", { name: "장르 더보기" }).getAttribute("aria-expanded")).toBe("false");
+    // 글자 칩 대신 장르마다 다른 그림을 보여 준다.
+    const pictures = Array.from(genres.querySelectorAll("img"), (image) => image.getAttribute("src"));
+    expect(pictures).toHaveLength(4);
+    expect(new Set(pictures).size).toBe(4);
     const input = screen.getByRole("searchbox");
     fireEvent.compositionStart(input);
     fireEvent.change(input, { target: { value: "판타지" } });

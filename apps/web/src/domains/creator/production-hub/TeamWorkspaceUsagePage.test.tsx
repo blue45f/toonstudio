@@ -37,6 +37,13 @@ beforeEach(() => {
 });
 afterEach(() => { cleanup(); });
 
+/** 자세한 내용은 '더보기'에서 고른다. */
+async function openMore(name: string) {
+  fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+  fireEvent.click(screen.getByRole("menuitem", { name }));
+  await screen.findByRole("dialog", { name });
+}
+
 describe("workspace usage screen (F-R1-B08-1)", () => {
   it("renders counters against policy limits on the team usage route", async () => {
     render(<App path="/team/people/qa-team-ws-1/usage" />);
@@ -46,18 +53,23 @@ describe("workspace usage screen (F-R1-B08-1)", () => {
     const projectsBar = screen.getByRole("progressbar", { name: "연결한 작품" });
     expect(projectsBar.getAttribute("aria-valuenow")).toBe("20");
     expect(screen.getByText("1 / 5 · 20%")).toBeTruthy();
-    expect(screen.getByText(/구성원 3명, 대기 초대 0건/)).toBeTruthy();
     expect(screen.getByText("3 / 10 · 30%")).toBeTruthy();
     expect(screen.getByText("1 / 2 · 50%")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "워크스페이스 상세" }).getAttribute("href")).toBe("/team/people/qa-team-ws-1");
+    await openMore("공통 이용 한도");
+    expect(await screen.findByRole("dialog", { name: "공통 이용 한도" })).toBeTruthy();
+    expect(screen.getByText(/구성원 3명, 대기 초대 0건/)).toBeTruthy();
     // 정책 한도와 정직한 미측정 표기, 정책 식별자.
     expect(screen.getByText(/워크스페이스당 2GB · 소유자 전체 4GB/)).toBeTruthy();
     expect(screen.getByText(/측정하지 않은 사용량을 0으로 표시하지 않아요/)).toBeTruthy();
-    expect(screen.getByText(/free-operations-v1\.1 · revision 3/)).toBeTruthy();
     expect(screen.getByText(/다음 초기화/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "닫기" }));
+    await openMore("운영 정책");
+    expect(await screen.findByText(/free-operations-v1\.1 · revision 3/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "닫기" }));
     // 전용 화면이므로 상세의 구성원 관리·초대 UI는 없어야 한다.
     expect(screen.queryByRole("heading", { name: "구성원" })).toBeNull();
     expect(screen.queryByRole("heading", { name: "구성원 초대" })).toBeNull();
-    expect(screen.getByRole("link", { name: "워크스페이스 상세" }).getAttribute("href")).toBe("/team/people/qa-team-ws-1");
   });
 
   it("shows zero counters as a normal empty state, not an error", async () => {

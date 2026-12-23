@@ -11,6 +11,8 @@ import {
 
 import { createProductionDemoProject } from "../apps/web/src/domains/creator/production-hub/production-demo";
 
+import { closeDeskPanel, openDeskRow } from "./fixtures/production-desk";
+
 import type { ProductionProjectRecord } from "../apps/web/src/domains/creator/production-hub/production-api";
 import type { HydratePayload } from "../apps/web/src/shared/lib/store-types";
 
@@ -56,7 +58,9 @@ async function inspectNewUi(page: Page, info: TestInfo, surface: Locator, label:
   await surface.scrollIntoViewIfNeeded({ timeout: 10_000 });
   // 실제 확인한 새 UI의 CSS 경로를 읽기만 한다. Axe 범위를 위해 DOM 속성이나 앱 상태를 주입하지 않는다.
   const selector = await surface.evaluate(element => {
-    const anchor = element.closest('[data-route-ready="production-project"]');
+    // 줄을 누르면 뜨는 판은 화면 밖(dialog)에 그려진다. 그 판도 같은 제작 화면의 일부로 본다.
+    const base = ['[data-route-ready="production-project"]', '[role="dialog"]', "dialog[open]"].find(query => element.closest(query));
+    const anchor = base ? element.closest(base) : null;
     if (!anchor) throw new Error("새 제작 UI의 정본 화면 범위가 없습니다.");
     const segments: string[] = [];
     let current: Element = element;
@@ -67,7 +71,7 @@ async function inspectNewUi(page: Page, info: TestInfo, surface: Locator, label:
       segments.unshift(`${current.tagName.toLowerCase()}:nth-child(${index})`);
       current = parent;
     }
-    const query = '[data-route-ready="production-project"] > ' + segments.join(" > ");
+    const query = segments.length ? `${base} > ${segments.join(" > ")}` : String(base);
     if (document.querySelectorAll(query).length !== 1 || document.querySelector(query) !== element) {
       throw new Error("색 대비 검사 범위가 실제 UI 요소 하나와 일치하지 않습니다.");
     }
@@ -523,16 +527,12 @@ async function installProjectHttpFixture(page: Page, png: { dataUrl: string; byt
 }
 
 async function navigateToPlanning(page: Page): Promise<void> {
+  // 화면 이동은 지금 화면의 이름표를 눌러 여는 판에서 고른다.
   const nav = page.getByRole("navigation", { name: "프로젝트 메뉴", exact: true });
-  const selector = `a[href="/production/projects/${PROJECT_ID}/planning"]`;
-  const link = nav.locator(selector);
+  await clickVisible(nav.getByRole("button", { name: /, 화면 고르기$/u }));
+  const link = page.getByRole("dialog", { name: "화면 고르기", exact: true })
+    .locator(`a[href="/production/projects/${PROJECT_ID}/planning"]`);
   await expect(link).toHaveCount(1, { timeout: 10_000 });
-  // 모바일 최상위 메뉴와 단계 그룹은 실제 summary를 차례로 연다.
-  for (let depth = 0; depth < 3; depth += 1) {
-    const collapsed = nav.locator("details:not([open])").filter({ has: page.locator(selector) });
-    if (!await collapsed.count()) break;
-    await clickVisible(collapsed.first().locator(":scope > summary"));
-  }
   await clickVisible(link);
   await expect(page).toHaveURL(new RegExp(`/production/projects/${PROJECT_ID}/planning$`, "u"));
 }
@@ -553,9 +553,9 @@ for (const width of [1440, 375]) {
         await page.goto(`/production/projects/${PROJECT_ID}/settings`, { waitUntil: "domcontentloaded" });
         const root = page.locator('[data-route-ready="production-project"]');
         await expect(root).toBeVisible({ timeout: 120_000 });
-        const cover = root.locator("section").filter({ has: page.getByRole("heading", { name: "프로젝트 표지", exact: true }) });
-        await expect(cover).toBeVisible({ timeout: 10_000 });
-        const headerCover = root.locator("header.creator-workflow-topbar img");
+        const cover = await openDeskRow(page, "작품 표지");
+        await expect(cover.getByRole("heading", { name: "프로젝트 표지", exact: true })).toBeVisible({ timeout: 10_000 });
+        const headerCover = root.locator("header img").first();
         await expect(headerCover).toHaveCount(0);
         await expect(cover.getByRole("button", { name: "표지 저장", exact: true })).toBeDisabled();
         const fileInput = cover.getByLabel("표지 이미지 파일", { exact: true });
@@ -575,7 +575,7 @@ for (const width of [1440, 375]) {
         await inspectNewUi(page, info, cover, "production-cover-preview", preview);
         await clickVisible(cover.getByRole("button", { name: "표지 저장", exact: true }));
         await expect.poll(() => fixture.writes.length, { timeout: 10_000 }).toBe(1);
-        await expect(root.getByRole("status").filter({ hasText: "프로젝트 표지를 저장했어요." })).toBeVisible();
+        await expect(page.getByRole("status").filter({ hasText: "프로젝트 표지를 저장했어요." })).toBeVisible();
         await expect(headerCover).toHaveAttribute("src", png.dataUrl);
         await assertCoverPixels(headerCover);
         await expect(preview).toHaveCount(0);
@@ -588,10 +588,11 @@ for (const width of [1440, 375]) {
         await expect(root).toBeVisible({ timeout: 60_000 });
         await expect.poll(fixture.projectReads, { timeout: 10_000 }).toBeGreaterThan(readsBeforeReload);
         await expect(headerCover).toHaveAttribute("src", png.dataUrl);
+        await openDeskRow(page, "작품 표지");
         await expect(cover.getByText("저장된 표지 이미지", { exact: true })).toBeVisible();
+        await closeDeskPanel(page, cover);
         await navigateToPlanning(page);
-        const brief = root.locator("section").filter({ has: page.getByRole("heading", { name: "작품 개요", exact: true }) });
-        await expect(brief).toBeVisible({ timeout: 30_000 });
+        const brief = await openDeskRow(page, "작품 개요");
         await expect(headerCover).toHaveAttribute("src", png.dataUrl);
         await assertButtonTouchTarget(brief.getByRole("button", { name: "장르·독자 편집", exact: true }), info, "brief-edit");
         await clickVisible(brief.getByRole("button", { name: "장르·독자 편집", exact: true }));
@@ -610,7 +611,7 @@ for (const width of [1440, 375]) {
         await inspectNewUi(page, info, editor, "production-planning-edit");
         await clickVisible(brief.getByRole("button", { name: "장르·독자 저장", exact: true }));
         await expect.poll(() => fixture.writes.length, { timeout: 10_000 }).toBe(2);
-        await expect(root.getByRole("status").filter({ hasText: "장르와 대상 독자를 새 기획 초안에 저장했어요." })).toBeVisible();
+        await expect(page.getByRole("status").filter({ hasText: "장르와 대상 독자를 새 기획 초안에 저장했어요." })).toBeVisible();
         await expect(brief).toContainText([...AUDIENCE, ...GENRES].join(" · "));
         await expect(brief).toContainText("4번째 버전");
         const after = fixture.current().aggregate;
@@ -623,7 +624,7 @@ for (const width of [1440, 375]) {
         });
         const readsBeforePlanningReload = fixture.projectReads();
         await page.reload({ waitUntil: "domcontentloaded" });
-        await expect(brief).toBeVisible({ timeout: 60_000 });
+        await openDeskRow(page, "작품 개요");
         await expect.poll(fixture.projectReads, { timeout: 10_000 }).toBeGreaterThan(readsBeforePlanningReload);
         await expect(brief).toContainText([...AUDIENCE, ...GENRES].join(" · "));
         await expect(headerCover).toHaveAttribute("src", png.dataUrl);

@@ -72,14 +72,14 @@ describe("ManuscriptPinFeedback", () => {
   it("이미지가 없으면 기존 빈 상태 일러스트 에셋을 재활용한다", () => {
     const { container } = renderFeedback({ imageSrc: null });
     const art = container.querySelector<HTMLImageElement>(".manuscript-pin-empty-art");
-    expect(art?.getAttribute("src")).toBe("/images/empty-generic.webp");
+    expect(art?.getAttribute("src")).toBe("/brand/ink-tide/states/blank.webp");
     expect(art?.getAttribute("aria-hidden")).toBe("true");
   });
 
   it("핀이 없으면 사이드바 빈 목록에 일러스트를 보여준다", () => {
     const { container } = renderFeedback({ pins: [] });
     const art = container.querySelector<HTMLImageElement>(".manuscript-pin-empty-list-art");
-    expect(art?.getAttribute("src")).toBe("/images/empty-generic.webp");
+    expect(art?.getAttribute("src")).toBe("/brand/ink-tide/states/blank.webp");
   });
 
   it("핀을 숫자 뱃지와 상태로 렌더한다", () => {

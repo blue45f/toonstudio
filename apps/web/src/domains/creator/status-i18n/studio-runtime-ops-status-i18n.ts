@@ -403,7 +403,7 @@ registerI18nLocaleEntries("en", {
   "studio.frozenStatus6.pageSave.cleanupIncomplete": "The save was stopped, but cleanup of the uploaded 3D pass did not complete. It will be rechecked with the same receipt on the next save.",
 });
 
-// ── character-platform/sculpt-workspace/useCharacterShaperBinding.ts
+// ── character-platform/sculpt-workspace/useCharacterSculptBinding.ts
 registerI18nLocaleEntries("ko", {
   "studio.frozenStatus6.shaper.capturing": "캡처가 끝난 뒤에 다시 적용할 수 있어요.",
   "studio.frozenStatus6.shaper.thumbnailing": "썸네일을 만드는 중이에요. 잠시 뒤 다시 시도해 주세요.",

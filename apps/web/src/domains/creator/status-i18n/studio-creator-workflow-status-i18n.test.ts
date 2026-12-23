@@ -320,13 +320,15 @@ const EXPECTED_KO: Readonly<Record<string, string>> = {
 };
 
 const CONSUMERS = [
-  "character-platform/sculpt-workspace/CharacterShaperBlenderPackage.tsx",
-  "character-platform/sculpt-workspace/CharacterShaperOutputDock.tsx",
-  "character-platform/sculpt-workspace/CharacterShaperShelf.tsx",
-  "character-platform/sculpt-workspace/CharacterShaperSummaryBar.tsx",
-  "character-platform/sculpt-workspace/CharacterShaperViewportHud.tsx",
-  "character-platform/sculpt-workspace/character-shaper-lt-capture.ts",
-  "character-platform/sculpt-workspace/StudioCharacterShaperDialog.tsx",
+  // 프리셋 불러오는 중 키는 대화상자에서 분리된 뼈대 화면이 소비한다.
+  "character-platform/sculpt-workspace/CharacterPresetShelfSkeleton.tsx",
+  "character-platform/sculpt-workspace/CharacterSculptBlenderPackage.tsx",
+  "character-platform/sculpt-workspace/CharacterSculptOutputDock.tsx",
+  "character-platform/sculpt-workspace/CharacterSculptShelf.tsx",
+  "character-platform/sculpt-workspace/CharacterSculptSummaryBar.tsx",
+  "character-platform/sculpt-workspace/CharacterSculptViewportHud.tsx",
+  "character-platform/sculpt-workspace/character-sculpt-lt-capture.ts",
+  "character-platform/sculpt-workspace/StudioCharacterSculptDialog.tsx",
   "character-platform/sculpt-workspace/StudioStcGuidedFlowPanel.tsx",
   "planning/StudioCharacterAppearanceList.tsx",
   "planning/StudioCharacterCoverageMap.tsx",
@@ -365,7 +367,7 @@ const CONSUMERS = [
 
 /** 이관하지 않은 잔여 파일(본문·헤더만 보유) — 탐지기 위반 0만 고정한다. */
 const RESIDUAL_FILES = [
-  "character-platform/sculpt-workspace/CharacterShaperFramingControls.tsx",
+  "character-platform/sculpt-workspace/CharacterSculptFramingControls.tsx",
   "production-workflow/CreatorRoleToolkit.tsx",
   "production-workflow/CreatorRoleWorkloadPanel.tsx",
 ] as const;

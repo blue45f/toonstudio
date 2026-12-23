@@ -104,7 +104,8 @@ describe("WatchCompanionPage interactive smartwatch flows", () => {
     expect(
       container.querySelector('[data-bezel-shape="rounded-square"]'),
     ).not.toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "원형 화면" }));
+    fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "원형 화면" }));
     expect(container.querySelector('[data-bezel-shape="circular"]')).not.toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: /피드백·마감 현황/u }));

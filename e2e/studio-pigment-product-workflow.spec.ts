@@ -20,6 +20,7 @@ import {
 import { enabledStudioHistoryControl } from "../scripts/lib/studio-verify-history-controls.mts";
 
 import { expect, test } from "./fixtures/non-studio-test";
+import { openFoldsAround } from "./fixtures/open-folds";
 import { waitForStudioCaptureDownload } from "./helpers/studio-capture-download";
 import { installGuestOfflineEnvironment } from "./helpers/studio-editor-a11y";
 import { restoreIfPrompted, waitForStudioPageRestored } from "./helpers/studio-editor-restore-readiness";
@@ -140,6 +141,7 @@ async function closeExportPanel(page: Page): Promise<void> {
 async function downloadSvg(page: Page, testInfo: TestInfo, name: string): Promise<void> {
   await openStudioExportPanel(page);
   const exchange = page.locator('[data-studio-export-section="exchange"]');
+  await openFoldsAround(exchange);
   await exchange.locator("summary").click();
   await expect(exchange).toHaveAttribute("open", "");
   const pending = page.waitForEvent("download");
@@ -162,6 +164,7 @@ async function downloadClippedAppearanceSvg(page: Page, testInfo: TestInfo, name
   await expect(summary.getByText("배경 유지", { exact: true })).toBeVisible();
   await expect(summary.getByText("서명 · 사용 안 함", { exact: true })).toBeVisible();
   const exchange = panel.locator('[data-studio-export-section="exchange"]');
+  await openFoldsAround(exchange);
   await exchange.locator("summary").click();
   await expect(exchange).toHaveAttribute("open", "");
 
@@ -313,10 +316,9 @@ test("기본 권리 차단과 자체 안료 선택·SQLite 저장·재열기·�
   const pageErrors: string[] = [];
   page.on("pageerror", (error) => pageErrors.push(error.message));
   await page.goto("/studio/assets/brushes/new", { waitUntil: "domcontentloaded" });
-  const adjustBrush = page.getByRole("navigation", { name: "브러시 작업 선택", exact: true })
-    .getByRole("link", { name: "브러시 조절", exact: true });
-  await adjustBrush.click();
-  await expect(adjustBrush).toHaveAttribute("aria-current", "page");
+  // 첫 화면의 할 일은 하나다. 들어간 뒤에는 작업 이름표가 지금 자리를 말한다.
+  await page.getByRole("link", { name: "브러시 조절", exact: true }).click();
+  await expect(page.getByRole("button", { name: "브러시 조절, 브러시 작업 선택", exact: true })).toBeVisible();
   await page.getByRole("searchbox", { name: "브러시 레시피 검색", exact: true }).fill(BLOCKED_RECIPE_ID);
   await page.getByRole("button", { name: /^자체 안료 팔레트 나이프/u }).click();
   const save = page.getByRole("button", { name: "브러시로 저장", exact: true });
@@ -801,6 +803,7 @@ async function verifyClipSemanticExportSettings(page: Page, scale: ClipSemanticS
   const panel = page.locator('[data-studio-export-menu-panel="true"]');
   const print = panel.locator('[data-studio-export-section="print"]');
   const openPrint = async () => {
+    await openFoldsAround(print);
     if (await print.getAttribute("open") === null) await print.locator("summary").click();
     await expect(print).toHaveAttribute("open", "");
   };
@@ -895,6 +898,7 @@ async function countClipSemanticPixels(page: Page, pngs: Record<ClipSemanticVari
 // 교차 시험의 기존 helper를 재사용하며 투명 배경도 공개 UI로만 선택한다.
 async function setClipSemanticTransparencyInPanel(panel: ReturnType<Page["locator"]>, transparent: boolean): Promise<void> {
   const appearance = panel.locator('[data-studio-export-section="appearance"]');
+  await openFoldsAround(appearance);
   if (await appearance.getAttribute("open") === null) await appearance.locator("summary").click();
   const checkbox = appearance.getByRole("checkbox", { name: "투명 배경 (PNG·WebP)", exact: true });
   await expect(checkbox).toBeEnabled();

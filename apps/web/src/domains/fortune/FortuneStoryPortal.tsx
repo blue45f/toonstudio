@@ -15,7 +15,7 @@ export function FortuneStoryPortal({ onNavigate, compact = false, cast = "ara", 
   return <header className="fo-cinema-hero" data-theme={intent.theme} data-compact={compact}>
     <div className="fo-cinema-heading">
       <p className="fo-issue-label">오늘의 나를 위한 짧은 에피소드 <span>{fortuneKstDate().slice(5).replace("-", ".")}</span></p>
-      <h1>나의 다음 장면,<br /><em>운세 관측소</em></h1>
+      <h2 className="fo-cinema-title">나의 다음 장면,<br /><em>운세 관측소</em></h2>
       <p className="fo-cinema-lead">운명을 정하는 대신, 이야기를 펼쳐요.<br />사주부터 타로까지, 나를 발견하는 웹툰 같은 시간.</p>
       <div className="fo-hero-actions">
         <button type="button" className="fo-button fo-primary" onClick={() => onNavigate("today")}>오늘의 웹툰 운세 <ArrowRight size={17} /></button>

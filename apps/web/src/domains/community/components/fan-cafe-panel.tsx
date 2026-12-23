@@ -5,12 +5,10 @@ import {
 } from "@/shared/lib/i18n-bilingual-copy";
 import {
   Bell,
-  MessageCircle,
   RefreshCw,
   Search,
   SlidersHorizontal,
   X,
-  type LucideIcon,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
@@ -44,7 +42,9 @@ import { useCommunityUploads } from "../attachments/use-community-uploads";
 import type { FanCafePost, FanCafeScopeFilter } from "@/shared/lib/types";
 
 import { api, getApiErrorMessage } from "@/platform/api";
-import { ActionableEmptyState } from "@/shared/components/ActionableEmptyState";
+import type { SceneId } from "@/shared/components/scene/scene-media";
+
+import { SceneEmpty } from "../public/SceneEmpty";
 import { CampusObjectSource } from "@/shared/components/spatial-campus/CampusObjectSource";
 import { getAuthUserId } from "@/domains/auth/public/session/auth-session-state";
 import { getMemberBlockVisibilityKey } from "@/domains/community/public/member-block-visibility";
@@ -69,13 +69,11 @@ const POSTS_LOAD_ERROR = () => bi("커뮤니티 글을 불러오지 못했어요
 const MORE_POSTS_LOAD_ERROR = () => bi("글을 더 불러오지 못했어요.", "Couldn't load more posts.");
 const SORT_ORDER = ["recent", "popular"] as const;
 
-/** 빈 목록일 때 보여줄 안내 카드 — 전달한 페이지에서만 ActionableEmptyState로 렌더링된다. */
+/** 빈 목록일 때 보여 줄 그림과 한 줄. 쪽 머리에 같은 단추가 있으면 primary를 넘기지 않는다. */
 export type FanCafeEmptyGuide = {
-  readonly icon: LucideIcon;
+  readonly scene?: SceneId;
   readonly title: string;
-  readonly description: string;
-  readonly primary: { readonly href: string; readonly label: string };
-  readonly secondary?: { readonly href: string; readonly label: string };
+  readonly primary?: { readonly href: string; readonly label: string };
 };
 
 type FanCafePanelProps = {
@@ -408,7 +406,9 @@ function FanCafePanelContent({
     setRefreshTick((current) => current + 1);
   }
 
-  const headingTitle = scope === "cafe" || scope === "pencafe" || scope === "all" ? targetLabel : `${targetLabel} ${bi("대화방", "Board")}`;
+  // 모임 화면은 머리에 이미 이름이 있어 상자에서는 되풀이하지 않는다.
+  const headingTitle = scope === "cafe" && compact ? bi("글", "Posts")
+    : scope === "cafe" || scope === "pencafe" || scope === "all" ? targetLabel : `${targetLabel} ${bi("대화방", "Board")}`;
   const composer = canComposePost ? (
     <div className="space-y-3">
       {incomingDraft && userId && !composeLock && <FanCafeIncomingDraft key={incomingDraft.id}
@@ -451,10 +451,12 @@ function FanCafePanelContent({
   ) : error ? (
     <p role="alert" className="text-xs text-bad">{error}</p>
   ) : null;
+  // 거를 글도 켜 둔 조건도 없으면 거르기 단추를 내놓지 않는다.
+  const filtersTouched = hasActiveFilters || sort !== "recent";
   return (
     <section
       className={cn(
-        isUnifiedFlat
+        isUnifiedFlat || (feedFirst && scope === "pencafe")
           ? "space-y-4"
           : "space-y-4 rounded-2xl border border-line bg-panel/35 p-4 sm:p-5",
       )}
@@ -490,12 +492,12 @@ function FanCafePanelContent({
       {/* 단일 통합 필터 툴바: 검색 + 8px 세그먼트 정렬(최신순 | 인기순) + 새로고침 + 평면 분류/태그 칩 */}
       <div className="conversation-controls space-y-2.5">
         <div className="flex flex-wrap items-center gap-2">
-          {collapseFilters ? (
+          {collapseFilters && (filtersOpen || filtersTouched || posts.length > 0) ? (
             <button type="button" aria-expanded={filtersOpen} aria-controls="fan-cafe-filters" onClick={() => setFiltersOpen((open) => !open)}
               className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-panel px-3 text-sm font-medium text-fg-2 aria-expanded:border-accent/55 aria-expanded:text-fg">
               <SlidersHorizontal size={16} aria-hidden="true" />
               {bi("거르기", "Filter")}
-              {queryText || filterKind !== "all" || selectedTag || sort !== "recent" ? <span aria-hidden="true" className="size-2 rounded-full bg-accent" /> : null}
+              {filtersTouched ? <span aria-hidden="true" className="size-2 rounded-full bg-accent" /> : null}
             </button>
           ) : null}
           {showFilters ? <div id="fan-cafe-filters" className="relative min-w-0 flex-1 basis-full sm:basis-60">
@@ -681,50 +683,20 @@ function FanCafePanelContent({
               <FanPostCardSkeleton />
             </>
           ) : loadError && posts.length === 0 ? (
-            <div
-              role="alert"
-              className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-panel/50 px-4 py-4 sm:px-5"
-            >
-              <div className="min-w-0 flex-1">
-                <p className="text-sm font-medium text-fg">{POSTS_LOAD_ERROR()}</p>
-                <p className="mt-1 text-xs leading-relaxed text-fg-2">
-                  {`${loadError} ${bi("현재 글이 없다는 뜻은 아닙니다.", "This doesn't mean there are no posts.")}`}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={refreshNow}
-                className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg border border-line bg-raised px-3.5 text-xs font-medium text-fg transition-colors duration-150 hover:border-accent/50 motion-reduce:transition-none"
-              >
-                <RefreshCw size={14} aria-hidden="true" />
-                {bi("다시 시도", "Retry")}
-              </button>
-            </div>
+            <SceneEmpty role="alert" scene="lost" text={POSTS_LOAD_ERROR()}
+              action={{ label: bi("다시 시도", "Retry"), icon: RefreshCw, onSelect: refreshNow }}>
+              <p className="sr-only">{`${loadError} ${bi("현재 글이 없다는 뜻은 아닙니다.", "This doesn't mean there are no posts.")}`}</p>
+            </SceneEmpty>
           ) : posts.length === 0 ? (
             scope === "all" && filterKind === "all" && !selectedTag && !queryText && !showOnlyMine ? (
               <FanCafeStarterEmpty />
             ) : emptyGuide && !hasActiveFilters ? (
-              <ActionableEmptyState
-                icon={emptyGuide.icon}
-                title={emptyGuide.title}
-                description={emptyGuide.description}
-                primary={emptyGuide.primary}
-                secondary={emptyGuide.secondary}
-                art="generic"
-              />
+              <SceneEmpty scene={emptyGuide.scene ?? "pinboard"} text={emptyGuide.title}
+                {...(emptyGuide.primary ? { action: { label: emptyGuide.primary.label, to: emptyGuide.primary.href } } : {})} />
             ) : (
-              <div className="rounded-xl border border-dashed border-line bg-panel/35 px-5 py-8 text-center">
-                <MessageCircle className="mx-auto mb-2.5 text-fg-3" size={20} aria-hidden="true" />
-                <p className="text-sm font-medium text-fg">
-                  {hasActiveFilters
-                    ? bi("검색 조건에 맞는 글이 없어요.", "No posts match your filters.")
-                    : translateCurrentStaticSourceText("domains.community.components.fan.cafe.panel", "ko", "아직 팬카페 글이 없어요.")}
-                </p>
-                <p className="mt-1 text-xs text-fg-3">
-                  {hasActiveFilters
-                    ? bi("검색어나 필터를 바꿔 다른 대화를 찾아보세요.", "Try another keyword or reset your filters.")
-                    : translateCurrentStaticSourceText("domains.community.components.fan.cafe.panel", "ko", "첫 해석이나 응원을 남겨보세요.")}
-                </p>
+              <SceneEmpty scene="seek" text={hasActiveFilters
+                ? bi("조건에 맞는 글이 없어요.", "No posts match your filters.")
+                : translateCurrentStaticSourceText("domains.community.components.fan.cafe.panel", "ko", "아직 팬카페 글이 없어요.")}>
                 {hasActiveFilters ? (
                   <button
                     type="button"
@@ -734,12 +706,12 @@ function FanCafePanelContent({
                       setSelectedTagFilter(null);
                       setShowMyPostsOnly(false);
                     }}
-                    className="mt-4 min-h-11 rounded-lg border border-line bg-raised px-4 text-xs font-medium text-fg-2 transition-colors duration-150 hover:text-fg motion-reduce:transition-none"
+                    className="min-h-11 rounded-lg border border-line bg-raised px-4 text-sm font-medium text-fg-2 transition-colors duration-150 hover:text-fg motion-reduce:transition-none"
                   >
                     {bi("검색 조건 초기화", "Reset filters")}
                   </button>
                 ) : null}
-              </div>
+              </SceneEmpty>
             )
           ) : scope === "cafe" && targetId ? (
             <CafeBoardFeed key={requestSignature} slug={targetId} userId={userId} posts={posts} compact={compact}

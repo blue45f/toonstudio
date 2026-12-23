@@ -2,11 +2,13 @@ import {
   CheckCircle2,
   CircleAlert,
   FileSpreadsheet,
+  GitCompareArrows,
   Layers,
   RefreshCw,
   Search,
   ShieldCheck,
   ShieldX,
+  SlidersHorizontal,
   X,
 } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
@@ -35,6 +37,11 @@ import {
   readActiveProjectContext,
   resolveActiveProjectStudioTarget,
 } from "@/domains/creator/public/active-project-context";
+import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
+import { StatePicture } from "@/domains/auth/public/StatePicture";
+import { MoreMenu } from "@/shared/components/scene/MoreMenu";
+import { PageExtra } from "@/shared/components/scene/PageExtras";
+import { SceneHead } from "@/shared/components/scene/SceneHead";
 import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { Container } from "@/shared/components/section";
 import { useCampus } from "@/shared/components/spatial-campus/campus-context";
@@ -46,11 +53,7 @@ import {
 import { useI18n, useT } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
-import {
-  useDocumentTitle,
-  useMetaDescription,
-  usePageSocialMeta,
-} from "@/shared/seo/use-document-title";
+import { useDocumentTitle, useMetaDescription, usePageSocialMeta } from "@/shared/seo/use-document-title";
 
 const PAGE_SIZE = 20;
 
@@ -62,7 +65,7 @@ function parseFitFilter(raw: string | null): FitFilter {
 
 function filterClass(active: boolean): string {
   return cn(
-    "inline-flex min-h-11 items-center gap-1.5 rounded-[8px] border px-3 text-xs font-medium transition-colors duration-150",
+    "inline-flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[8px] border px-3 text-xs font-medium transition-colors duration-150",
     "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70",
     active
       ? "border-accent/60 bg-accent-soft text-fg"
@@ -209,36 +212,45 @@ export function MarketFitLabPage() {
     node.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
   };
 
+  const activeFilterLabel = `${FILTERS.find((filter) => filter.id === fitFilter)?.label ?? ""} ${counts[fitFilter]}`;
+  // 불러온 소재가 하나도 없으면 찾거나 거를 것도 없다.
+  const nothingToSift = !page.loading && !page.error && counts.all === 0 && !search && fitFilter === "all";
+
   return (
     <div>
-      <section>
-        <div className="border-b border-line bg-canvas">
-          <Container size="wide" className="py-6 sm:py-9">
-            <MarketNavHeader />
-            <p className="inline-flex items-center gap-1.5 text-xs font-medium text-fg-3">
-              <span className="size-1.5 rounded-full bg-accent" aria-hidden="true" />
-              {t("사전 호환성 점검", "Production fit check")}
-            </p>
-            <h1 className="mt-2 text-pretty text-2xl font-semibold leading-tight text-fg [word-break:keep-all] sm:text-3xl">
-              {t("제작 적합성 랩", "Production Fit Lab")}
-            </h1>
-            <p className="mt-1.5 max-w-2xl text-sm text-fg-2 [word-break:keep-all]">
-              {t(
-                "내 원고 환경과 서버 manifest를 대조해 조건 일치 · 확인 필요 · 차단 순으로 검증해요.",
-                "Verify resources against your studio environment and server manifest before importing.",
-              )}
-            </p>
-          </Container>
-        </div>
-      </section>
-
-      <Container size="wide" className="py-6 sm:py-8">
+      <Container size="wide" className="py-4 sm:py-6">
+        <SceneHead
+          scene="figure"
+          size="strip"
+          title={t("소재 맞춤", "Material fit")}
+          corner={<MarketNavHeader className="mb-0" />}
+          moreLabel={t("더보기", "More")}
+          more={[
+            { label: t("소재 찾기", "Find materials"), icon: Search, to: "/market/browse" },
+            { label: t("나란히 비교", "Compare"), icon: GitCompareArrows, to: "/market/compare" },
+            { id: "export-csv", label: t("CSV 받기", "Download CSV"), icon: FileSpreadsheet, onSelect: handleExportCsv, disabled: visible.length === 0 },
+          ]}
+        />
         <MarketFitVisualHeroStrip
           variant="fit-lab"
           totalCount={counts.all}
           readyCount={counts.ready}
         />
-        <MarketFitVisualSummaryBar counts={counts} isKo={isKo} />
+        <PageExtra>
+          <p className="m-0 text-sm leading-6 text-fg-2">
+            {t(
+              "내 원고 환경과 서버 manifest를 대조해 조건 일치 · 확인 필요 · 차단 순으로 검증해요.",
+              "Verify resources against your studio environment and server manifest before importing.",
+            )}
+          </p>
+          <MarketFitVisualSummaryBar counts={counts} isKo={isKo} />
+          <p className="m-0 text-sm leading-6 text-fg-2">
+            {t(
+              "서버의 최신순 페이지 안에서 제작 적합성을 다시 계산해요. 더 보기를 누르면 다음 서버 페이지도 같은 기준으로 재정렬해요.",
+              "Production fit is recalculated within the server's newest-first page. Pressing “load more” re-sorts the next server page by the same criteria.",
+            )}
+          </p>
+        </PageExtra>
         <SurfaceTelemetryAudioHud
           testId="market-fit-telemetry-hud"
           locale={isKo ? "ko" : "en"}
@@ -252,11 +264,18 @@ export function MarketFitLabPage() {
           ]}
         />
 
+        <SiteDisclosure
+          title={t("내 조건", "My setup")}
+          icon={SlidersHorizontal}
+          badge={<span className="numeral tnum text-sm font-semibold text-fg-3">7</span>}
+          className="mt-5"
+        >
         <MarketProductionProfileEditor
           profile={profile}
           onChange={updateProfile}
           onReset={resetProfile}
           persistenceAvailable={persistenceAvailable}
+          className="border-0 bg-transparent p-0 sm:p-0"
         />
 
         <section
@@ -313,6 +332,7 @@ export function MarketFitLabPage() {
             ))}
           </div>
         </section>
+        </SiteDisclosure>
 
         {!page.loading && selectedFit ? (
           <div ref={previewSectionRef} className="mt-6 scroll-mt-6">
@@ -326,49 +346,17 @@ export function MarketFitLabPage() {
           </div>
         ) : null}
 
-        <section aria-labelledby="market-fit-results-title" className="mt-8">
-          <div className="flex flex-wrap items-end justify-between gap-3">
-            <div>
-              <p className="text-xs font-medium text-accent">
-                {t("서버 검증 목록", "Server-verified results")}
-              </p>
-              <h2
-                id="market-fit-results-title"
-                data-ink="line"
-                className="mt-1 text-xl font-semibold text-fg [word-break:keep-all]"
-              >
-                {t("현재 불러온 서버 결과", "Currently loaded server results")}
-              </h2>
-              <p className="mt-3 text-xs leading-relaxed text-fg-3 [word-break:keep-all]">
-                {t(
-                  "서버의 최신순 페이지 안에서 제작 적합성을 다시 계산해요. 더 보기를 누르면 다음 서버 페이지도 같은 기준으로 재정렬해요.",
-                  "Production fit is recalculated within the server's newest-first page. Pressing “load more” re-sorts the next server page by the same criteria.",
-                )}
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <p className="text-xs tabular-nums text-fg-3" aria-live="polite">
-                {t(
-                  `${visible.length}개 표시 · 서버 결과 ${counts.all}개`,
-                  `Showing ${visible.length} · ${counts.all} server results`,
-                )}
-              </p>
-              {evaluated.length > 0 ? (
-                <button
-                  type="button"
-                  data-testid="market-fit-export-csv"
-                  disabled={visible.length === 0}
-                  onClick={handleExportCsv}
-                  className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5 text-xs" })}
-                >
-                  <FileSpreadsheet className="size-3.5" aria-hidden="true" />
-                  {t("적합성 리포트 CSV", "Export fit CSV")}
-                </button>
-              ) : null}
-            </div>
-          </div>
+        <section aria-labelledby="market-fit-results-title" className="mt-5">
+          <h2 id="market-fit-results-title" className="sr-only">{t("맞춤 결과", "Fit results")}</h2>
+          <p className="sr-only" aria-live="polite">
+            {t(
+              `${visible.length}개 표시 · 서버 결과 ${counts.all}개`,
+              `Showing ${visible.length} · ${counts.all} server results`,
+            )}
+          </p>
 
-          <div className="mt-4 grid gap-3 rounded-[14px] border border-line bg-panel p-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+          {nothingToSift ? null : (
+          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
             <div className="relative">
               <label htmlFor="market-fit-search" className="sr-only">
                 {t("불러온 마켓 결과 안에서 검색", "Search within the loaded market results")}
@@ -388,8 +376,8 @@ export function MarketFitLabPage() {
                 }}
                 maxLength={CREATOR_MARKETPLACE_RESOURCE_QUERY_SEARCH_MAX_CHARACTERS}
                 placeholder={t(
-                  "이름·태그·배급자·렌더러·전달 방식 검색",
-                  "Search by name, tag, publisher, renderer, or delivery method",
+                  "이름·태그·렌더러",
+                  "Name, tag, renderer",
                 )}
                 className="min-h-11 w-full appearance-none rounded-[9px] border border-line bg-card pl-9 pr-11 text-sm text-fg outline-none transition-colors duration-150 placeholder:text-fg-3 focus:border-accent focus-visible:ring-2 focus-visible:ring-accent/70 [&::-webkit-search-cancel-button]:hidden"
               />
@@ -408,37 +396,22 @@ export function MarketFitLabPage() {
               ) : null}
             </div>
 
-            <div
-              data-scroll-chips className="flex max-w-full gap-1.5 overflow-x-auto py-0.5"
-              role="group"
-              aria-label={t("제작 적합성 상태 필터", "Production fit status filter")}
-            >
-              {FILTERS.map((filter) => {
-                const Icon = filter.icon;
-                const active = fitFilter === filter.id;
-                const count = counts[filter.id];
-                return (
-                  <button
-                    key={filter.id}
-                    type="button"
-                    aria-label={`${filter.label} ${count}`}
-                    aria-pressed={active}
-                    onClick={() => {
-                      setFitFilter(filter.id);
-                      syncUrlParams({ status: filter.id });
-                    }}
-                    className={filterClass(active)}
-                  >
-                    <Icon className="size-3.5" aria-hidden="true" />
-                    <span>{filter.label}</span>
-                    <span className="numeral tnum tabular-nums opacity-80" aria-hidden="true">
-                      {count}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
+            <MoreMenu
+              label={`${t("제작 적합성 상태 필터", "Production fit status filter")}: ${activeFilterLabel}`}
+              text={`${activeFilterLabel}`}
+              items={FILTERS.map((filter) => ({
+                id: filter.id,
+                label: `${filter.label} ${counts[filter.id]}`,
+                icon: filter.icon,
+                active: fitFilter === filter.id,
+                onSelect: () => {
+                  setFitFilter(filter.id);
+                  syncUrlParams({ status: filter.id });
+                },
+              }))}
+            />
           </div>
+          )}
 
           {page.stale ? (
             <StaleNoticeBar
@@ -495,18 +468,11 @@ export function MarketFitLabPage() {
               </button>
             </div>
           ) : visible.length === 0 ? (
-            <div className="mt-5 rounded-[16px] border border-dashed border-line bg-panel p-8 text-center">
-              <ShieldCheck size={28} className="mx-auto text-fg-3" aria-hidden="true" />
-              <p className="mt-3 text-sm font-semibold text-fg">
-                {t("선택한 조건의 결과가 없어요", "No results for the selected conditions")}
-              </p>
-              <p className="mx-auto mt-1 max-w-md text-sm leading-relaxed text-fg-2">
-                {t(
-                  "검색어 또는 상태 필터를 바꾸거나 더 많은 서버 결과를 불러오세요.",
-                  "Change the search term or status filter, or load more server results.",
-                )}
-              </p>
-              <button
+            <div className="mt-8 text-center">
+              {counts.all === 0
+                ? <StatePicture art="search" title={t("아직 맞춰 볼 소재가 없어요", "No materials to check yet")} />
+                : <h3 className="m-0 text-base font-semibold text-fg-2">{t("맞는 소재가 없어요", "Nothing matches")}</h3>}
+              {search || fitFilter !== "all" ? <button
                 type="button"
                 onClick={() => {
                   setSearch("");
@@ -519,8 +485,8 @@ export function MarketFitLabPage() {
                   className: "mt-4 min-h-11 rounded-[8px]",
                 })}
               >
-                {t("로컬 필터 초기화", "Reset local filters")}
-              </button>
+                {t("조건 지우기", "Clear filters")}
+              </button> : null}
             </div>
           ) : (
             <div

@@ -247,8 +247,8 @@ export function SupportPage() {
     { id: "chat", label: bi("AI 고객센터 · 1:1 문의", "AI help center · Private chat"), href: "#support-chat", icon: LifeBuoy },
     { id: "question", label: bi("공개 이용 질문", "Public usage questions"), to: "/feedback?type=question", icon: MessageCircleQuestion },
     { id: "bug", label: bi("버그 제보", "Report a bug"), to: "/feedback?type=bug", icon: Wrench },
-    { id: "copy", label: copiedShareLink ? bi("주소 복사됨", "Link copied") : bi("해결 경로 주소 복사", "Copy topic link"), icon: copiedShareLink ? Check : Link2, onSelect: () => void copySupportShareLink() },
-    { id: "csv", label: bi("해결 경로 CSV", "Export paths CSV"), icon: Download, onSelect: exportPathsCsv },
+    { id: "copy", label: copiedShareLink ? bi("주소 복사됨", "Link copied") : bi("주소 복사", "Copy link"), icon: copiedShareLink ? Check : Link2, onSelect: () => void copySupportShareLink() },
+    { id: "csv", label: bi("도움말 CSV", "Help topics CSV"), icon: Download, onSelect: exportPathsCsv },
   ];
 
   return (
@@ -273,7 +273,7 @@ export function SupportPage() {
 
       <section className="support-center__finder" aria-labelledby="support-finder-title">
         <h2 id="support-finder-title" className="sr-only">{bi("어떤 문제를 해결하고 있나요?", "What problem are you solving?")}</h2>
-        <p className="support-center__result-count" role="status">{bi(`${matches.length}개의 해결 경로`, `${matches.length} resolution paths`)}</p>
+        <p className={query.trim() ? "support-center__result-count" : "sr-only"} role="status">{bi(`도움말 ${matches.length}개`, `${matches.length} help topics`)}</p>
         {matches.length ? (
           <>
             <div className="support-center__path-grid">
@@ -292,7 +292,7 @@ export function SupportPage() {
               className="sm:hidden"
               remaining={mobilePaths.remaining}
               onClick={mobilePaths.expand}
-              label={bi(`해결 경로 ${mobilePaths.remaining}개 더 보기`, `Show ${mobilePaths.remaining} more paths`)}
+              label={bi(`도움말 ${mobilePaths.remaining}개 더 보기`, `Show ${mobilePaths.remaining} more topics`)}
             />
           </>
         ) : (

@@ -6,13 +6,16 @@ import {
   GitFork,
   Library,
   RotateCcw,
+  Star, SlidersHorizontal
 } from "lucide-react";
 import { Suspense, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { useLocation, useParams, useSearchParams } from "react-router-dom";
 
+import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
+import { PageExtra } from "@/shared/components/scene/PageExtras";
+import { SceneHead } from "@/shared/components/scene/SceneHead";
 import { useI18n } from "@/shared/lib/i18n";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
-import Link from "@/shared/navigation/router-link";
 
 import { registerStudioBrushGrainSourcesV1 } from "../studio-brush-grain-source-catalog";
 import {
@@ -40,6 +43,7 @@ import {
   type KernelModeId,
   type StylusCurveId,
 } from "./BrushLabVisualPreviews";
+import { brushLabTaskItems } from "./brush-lab-task-items";
 import { BrushLabPigmentHeroStrip } from "./BrushLabPigmentHeroStrip";
 import {
   BrushKernelLiveOscilloscopeSvg,
@@ -262,64 +266,53 @@ export function StudioBrushLabPage() {
         ),
       };
 
+  const pageTitle = isRemixContext
+    ? pickLang("리믹스 브러시", "Remix brush")
+    : editingSavedBrush
+      ? pickLang("브러시 편집", "Edit brush")
+      : scopedDraft ? pickLang("원고 브러시", "Manuscript brush") : pickLang("새 브러시", "New brush");
+
+  // 첫 화면은 붓 고르기다. 다른 일은 단추와 더보기에 있고, 들어간 뒤에만 이름표로 자리를 알린다.
+  const choosing = activeTask === "presets";
   const pinNeedsAttention = pinError || pinResult?.status === "memory-only";
 
   return (
-    <div className="mx-auto min-h-dvh w-full max-w-[1920px] px-4 py-5 sm:px-6 lg:px-8">
-      <header className="relative overflow-hidden rounded-[1.75rem] border border-accent/25 bg-card p-4 shadow-sm sm:p-5">
-        <div className="relative z-10 flex flex-wrap items-start justify-between gap-4">
-          <div className="max-w-4xl">
-            <span className="inline-flex items-center gap-2 rounded-full border border-accent/30 bg-accent-soft/45 px-3 py-1 text-xs font-bold tracking-wide text-accent">
-              <img
-                src="/brand/atelier-scenes/icon-studio-pen-ink.webp"
-                alt=""
-                width={20}
-                height={20}
-                aria-hidden="true"
-                className="size-5 shrink-0 rounded-md object-cover"
-              />
-              {pickLang("브러시 스튜디오", "BRUSH STUDIO")}
-            </span>
-            <h1 className="mt-2 text-pretty text-2xl font-bold tracking-tight text-fg sm:text-4xl">
-              {isKo ? <>{context.workspaceTitle}</> : contextEn.title}
-            </h1>
-            <span className="mt-2.5 inline-flex rounded-full border border-line bg-panel px-3 py-1 text-xs font-bold text-fg-3">
-              {isKo ? <>{context.contextLabel}</> : contextEn.badge}
-            </span>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <Link
-              href={STUDIO_BRUSH_LIBRARY_ROUTE}
-              className={`inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-line bg-card px-4 py-2 text-sm font-bold text-fg transition-colors hover:border-line-strong hover:bg-raised ${STUDIO_FOCUS_RING}`}
-            >
-              <Library size={15} aria-hidden />
-              {pickLang(STUDIO_BRUSH_LABELS.choose, "Choose Brush")}
-            </Link>
-            <Link
-              href={context.returnHref}
-              className={`inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-line bg-card px-4 py-2 text-sm font-bold text-fg transition-colors hover:border-line-strong hover:bg-raised ${STUDIO_FOCUS_RING}`}
-            >
-              <ArrowLeft size={15} aria-hidden />
-              {isKo ? context.returnLabel : contextEn.ret}
-            </Link>
-          </div>
-        </div>
-
-        {isRemixContext ? (
-          <div className="relative z-10 mt-4 flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-2xl border border-accent/35 bg-accent/10 px-4 py-3" role="status">
-            <span className="inline-flex items-center gap-1.5 text-xs font-bold text-accent">
-              <GitFork size={14} aria-hidden />
-              {pickLang("리믹스 작업 중", "Remix in progress")}
-            </span>
-            <span className="text-xs leading-5 text-fg-2">
+    <div className="mx-auto min-h-dvh w-full max-w-[1920px] px-4 py-4 sm:px-6 lg:px-8">
+      <SceneHead
+        scene="brushes"
+        size="strip"
+        title={pageTitle}
+        corner={choosing ? undefined : <BrushLabTaskNav activeTask={activeTask} taskHref={taskHref} isKo={isKo} />}
+        action={!choosing ? undefined : { label: pickLang("브러시 조절", "Adjust brush"), icon: SlidersHorizontal, to: taskHref("edit") }}
+        moreLabel={pickLang("더보기", "More")}
+        more={[
+          { id: "library", label: pickLang(STUDIO_BRUSH_LABELS.choose, "Choose Brush"), icon: Library, to: STUDIO_BRUSH_LIBRARY_ROUTE },
+          { id: "return", label: isKo ? context.returnLabel : contextEn.ret, icon: ArrowLeft, to: context.returnHref },
+          ...(choosing ? brushLabTaskItems(taskHref, isKo, ["engine", "texture"]) : []),
+        ]}
+      />
+      <PageExtra>
+        <p className="m-0 text-sm font-bold text-fg">{isKo ? <>{context.workspaceTitle}</> : contextEn.title}</p>
+        <p className="m-0 text-sm text-fg-2">{isKo ? <>{context.contextLabel}</> : contextEn.badge}</p>
+      </PageExtra>
+      {isRemixContext ? (
+        <>
+          <p className="m-0 mt-3 flex items-center gap-1.5 text-sm font-bold text-fg" role="status">
+            <GitFork size={16} className="shrink-0" aria-hidden />
+            {pickLang("리믹스 작업 중 · 원본은 그대로", "Remix in progress · original untouched")}
+          </p>
+          <PageExtra>
+            <p className="m-0 text-sm text-fg-2">
               {pickLang(
                 "이 작업 공간은 원본 작품에서 갈라져 나온 리믹스 전용이에요. 여기서 만든 브러시는 리믹스 원고에만 적용되고, 원본 작품은 바뀌지 않아요.",
                 "This workspace belongs to a forked remix. Brushes saved here apply only to your remix draft without altering the original work.",
               )}
-            </span>
-          </div>
-        ) : null}
+            </p>
+          </PageExtra>
+        </>
+      ) : null}
 
+      <PageExtra headOnly>
         <BrushLabPigmentHeroStrip
           isKo={isKo}
           isRemixContext={isRemixContext}
@@ -420,9 +413,8 @@ export function StudioBrushLabPage() {
             </div>
           }
         />
-      </header>
-      <BrushLabTaskNav activeTask={activeTask} taskHref={taskHref} isKo={isKo} />
-      <h2 ref={taskHeading} tabIndex={-1} className="mb-4 text-lg font-bold text-fg">{pickLang(({ presets: "브러시 고르기", edit: "브러시 조절", engine: "입력·엔진", texture: "질감·톤" } as Record<string, string>)[activeTask], ({ presets: "Choose a brush", edit: "Adjust brush", engine: "Input and engine", texture: "Texture and tone" } as Record<string, string>)[activeTask])}</h2>
+      </PageExtra>
+      <h2 ref={taskHeading} tabIndex={-1} className="sr-only">{pickLang(({ presets: "브러시 고르기", edit: "브러시 조절", engine: "입력·엔진", texture: "질감·톤" } as Record<string, string>)[activeTask], ({ presets: "Choose a brush", edit: "Adjust brush", engine: "Input and engine", texture: "Texture and tone" } as Record<string, string>)[activeTask])}</h2>
 
       <section hidden={activeTask !== "engine"}
         data-testid="brush-lab-rea-wetmix-wgsl-bar"
@@ -508,129 +500,6 @@ export function StudioBrushLabPage() {
         </output>
       </section>
 
-      <section hidden={activeTask !== "presets"}
-        data-testid="brush-lab-wave37-stroke-refinement-panel"
-        aria-label={pickLang(
-          "대표 브러시 곡률 보간 및 필선 미리보기 바",
-          "Flagship Brush Curvature & Taper Preview Bar",
-        )}
-        className="mb-5 rounded-2xl border border-line bg-card p-4"
-      >
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <span className="font-mono text-xs font-semibold text-accent">
-            {pickLang(
-              "드로잉 캔버스 직결 · 곡률 적응 스탬프 & 서브픽셀 필선 보정",
-              "LIVE CANVAS READY · ADAPTIVE CURVATURE STAMP & SUBPIXEL AA",
-            )}
-          </span>
-          <svg
-            viewBox="0 0 212 48"
-            className="h-11 w-52 shrink-0 rounded-xl border border-line bg-panel/80"
-            aria-label={pickLang("구심 곡률 보간 스탬프 프리뷰", "Centripetal adaptive stamp preview")}
-          >
-            <polyline
-              points="14,38 56,8 98,40 152,10 198,28"
-              fill="none"
-              stroke="currentColor"
-              strokeOpacity={0.28}
-              strokeDasharray="3 2"
-              strokeWidth={1}
-            />
-            {flagshipRefinement.stamps.map((s, idx) => (
-              <circle
-                key={idx}
-                cx={s.x}
-                cy={s.y}
-                r={Math.max(0.6, s.radiusPx * 0.65)}
-                className="text-accent"
-                fill="currentColor"
-                fillOpacity={0.34}
-              />
-            ))}
-          </svg>
-        </div>
-        <BrushLabFlagshipRecipeToolbar
-          recipes={FLAGSHIP_RECIPES}
-          selectedId={flagshipRecipeId}
-          isKo={isKo}
-          onSelect={setFlagshipRecipeId}
-          onNavigateKey={(event, idx) => {
-            const nav = resolveToolbarNextIndex(event, idx, FLAGSHIP_RECIPES.length, true);
-            const next = nav ? FLAGSHIP_RECIPES[nav.nextIndex] : undefined;
-            if (!nav || !next) return;
-            event.preventDefault();
-            setFlagshipRecipeId(next.id);
-            focusToolbarButtonAt(event.currentTarget, nav.nextIndex);
-          }}
-        />
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              disabled={isPinningFavorites}
-              aria-busy={isPinningFavorites || undefined}
-              data-testid="brush-lab-pin-favorites-btn"
-              onClick={() => {
-                void runPinFavorites(false);
-              }}
-              className={`inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-accent bg-accent-soft px-3 py-2 text-xs font-bold text-accent hover:bg-accent/20 disabled:opacity-60 ${STUDIO_FOCUS_RING}`}
-            >
-              {pickLang(
-                `원고 캔버스 빠른 선반에 대표 ${STUDIO_COMPETITOR_FAVORITE_SLOT_SPECS.length}종 고정 배치`,
-                `Pin ${STUDIO_COMPETITOR_FAVORITE_SLOT_SPECS.length} Flagships to Canvas Quick Shelf`,
-              )}
-            </button>
-            <button
-              type="button"
-              disabled={isPinningFavorites}
-              data-testid="brush-lab-restore-favorites-order-btn"
-              onClick={() => {
-                void runPinFavorites(true);
-              }}
-              className={`inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-panel px-3 py-2 text-xs font-semibold text-fg-2 hover:border-line-strong hover:bg-raised disabled:opacity-60 ${STUDIO_FOCUS_RING}`}
-            >
-              <RotateCcw size={13} aria-hidden />
-              {pickLang("기본값·1~6 순서 복원", "Restore Default 1-6 Order")}
-            </button>
-          </div>
-          {pinError || pinResult !== null ? (
-            <span
-              role={pinNeedsAttention ? "alert" : "status"}
-              aria-live="polite"
-              aria-atomic="true"
-              data-testid="brush-lab-pin-favorites-status"
-              className={`font-mono text-xs font-semibold ${pinNeedsAttention ? "text-bad" : "text-accent"}`}
-            >
-              {pinNeedsAttention
-                ? pickLang(
-                    "저장소 제한으로 영구 저장하지 못하고 현재 화면 복구본만 준비했어요. 공간 확인 후 다시 시도해 주세요.",
-                    "Storage unavailable: prepared in-memory recovery slots only. Check storage and retry.",
-                  )
-                : pinResult?.status === "pinned-memory-session"
-                  ? pickLang(
-                      `현재 세션 빠른 선반에 ${pinResult.pinnedCount}종 고정 완료 (비영속 세션${pinResult.collapsedDuplicateCount > 0 ? ` · 중복 ${pinResult.collapsedDuplicateCount}개 병합` : ""})`,
-                      `Pinned ${pinResult.pinnedCount} flagships to active session quick shelf (non-persistent${pinResult.collapsedDuplicateCount > 0 ? ` · merged ${pinResult.collapsedDuplicateCount} duplicates` : ""})`,
-                    )
-                  : pickLang(
-                      `원고 캔버스 즐겨찾기 빠른 선반에 ${pinResult?.pinnedCount ?? 0}종 고정 완료${(pinResult?.collapsedDuplicateCount ?? 0) > 0 ? ` (중복 ${pinResult?.collapsedDuplicateCount}개 병합)` : ""}`,
-                      `Pinned ${pinResult?.pinnedCount ?? 0} flagship brushes to canvas quick shelf${(pinResult?.collapsedDuplicateCount ?? 0) > 0 ? ` (merged ${pinResult?.collapsedDuplicateCount} duplicates)` : ""}`,
-                    )}
-            </span>
-          ) : null}
-        </div>
-        <BrushNibAcousticAuditionBar recipeId={flagshipRecipeId} isKo={isKo} />
-        <output
-          data-testid="brush-lab-wave37-metrics"
-          aria-live="polite"
-          aria-atomic="true"
-          className="mt-2.5 block rounded-xl border border-line bg-panel px-3 py-1.5 font-mono text-xs text-fg-2 tabular-nums"
-        >
-          {pickLang(
-            `레시피: ${activeFlagshipRecipe.ko} · 적응 스탬프 ${flagshipRefinement.stamps.length}개 · 코너 꺾임 감소 -${(flagshipRefinement.kinkReductionRatio01 * 100).toFixed(1)}% · 콩알자국 이득 -${(flagshipRefinement.scallopReductionGain01 * 100).toFixed(1)}% · 출필 끝선 반경 ${flagshipRefinement.terminalTaperRadiusPx.toFixed(2)}px`,
-            `Recipe: ${activeFlagshipRecipe.en} · Stamps ${flagshipRefinement.stamps.length} · Kink -${(flagshipRefinement.kinkReductionRatio01 * 100).toFixed(1)}% · Scallop -${(flagshipRefinement.scallopReductionGain01 * 100).toFixed(1)}% · Tip ${flagshipRefinement.terminalTaperRadiusPx.toFixed(2)}px`,
-          )}
-        </output>
-      </section>
 
       <StudioBrushLabLiveStrokePad lang={lang} />
 
@@ -646,15 +515,7 @@ export function StudioBrushLabPage() {
             aria-label={pickLang("질감·톤 실험실", "Texture & Tone Lab")}
             className="overflow-hidden rounded-[1.75rem] border border-line bg-card/55 p-5 shadow-sm sm:p-7"
           >
-            <div className="max-w-4xl">
-              <span className="block text-xs font-bold uppercase tracking-wide text-accent">
-                {pickLang("질감 · 톤 실험실", "TEXTURE · TONE LAB")}
-              </span>
-              <h2 className="mt-1 text-xl font-bold tracking-tight text-fg sm:text-2xl">
-                {pickLang("질감·톤 실험실", "Texture & Tone Lab")}
-              </h2>
-            </div>
-            <div className="mt-5">
+            <div>
               <Suspense fallback={<span role="status" className="block text-xs text-fg-2">{pickLang("질감·톤 실험실을 불러오는 중…", "Loading Texture & Tone Lab…")}</span>}>
                 <LazyStudioTextureToneLab />
               </Suspense>
@@ -662,6 +523,135 @@ export function StudioBrushLabPage() {
           </section>
         ) : null}
       </div>
+      <section hidden={activeTask !== "presets"}
+        className="mt-3"
+        data-testid="brush-lab-wave37-stroke-refinement-panel"
+        aria-label={pickLang(
+          "대표 브러시 곡률 보간 및 필선 미리보기 바",
+          "Flagship Brush Curvature & Taper Preview Bar",
+        )}
+      >
+        <SiteDisclosure
+          title={pickLang("대표 브러시", "Flagship brushes")}
+          icon={Star}
+          badge={<span className="text-sm tabular-nums text-fg-2">{FLAGSHIP_RECIPES.length}</span>}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <span className="font-mono text-xs font-semibold text-accent">
+              {pickLang(
+                "드로잉 캔버스 직결 · 곡률 적응 스탬프 & 서브픽셀 필선 보정",
+                "LIVE CANVAS READY · ADAPTIVE CURVATURE STAMP & SUBPIXEL AA",
+              )}
+            </span>
+            <svg
+              viewBox="0 0 212 48"
+              className="h-11 w-52 shrink-0 rounded-xl border border-line bg-panel/80"
+              aria-label={pickLang("구심 곡률 보간 스탬프 프리뷰", "Centripetal adaptive stamp preview")}
+            >
+              <polyline
+                points="14,38 56,8 98,40 152,10 198,28"
+                fill="none"
+                stroke="currentColor"
+                strokeOpacity={0.28}
+                strokeDasharray="3 2"
+                strokeWidth={1}
+              />
+              {flagshipRefinement.stamps.map((s, idx) => (
+                <circle
+                  key={idx}
+                  cx={s.x}
+                  cy={s.y}
+                  r={Math.max(0.6, s.radiusPx * 0.65)}
+                  className="text-accent"
+                  fill="currentColor"
+                  fillOpacity={0.34}
+                />
+              ))}
+            </svg>
+          </div>
+          <BrushLabFlagshipRecipeToolbar
+            recipes={FLAGSHIP_RECIPES}
+            selectedId={flagshipRecipeId}
+            isKo={isKo}
+            onSelect={setFlagshipRecipeId}
+            onNavigateKey={(event, idx) => {
+              const nav = resolveToolbarNextIndex(event, idx, FLAGSHIP_RECIPES.length, true);
+              const next = nav ? FLAGSHIP_RECIPES[nav.nextIndex] : undefined;
+              if (!nav || !next) return;
+              event.preventDefault();
+              setFlagshipRecipeId(next.id);
+              focusToolbarButtonAt(event.currentTarget, nav.nextIndex);
+            }}
+          />
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                disabled={isPinningFavorites}
+                aria-busy={isPinningFavorites || undefined}
+                data-testid="brush-lab-pin-favorites-btn"
+                onClick={() => {
+                  void runPinFavorites(false);
+                }}
+                className={`inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-accent bg-accent-soft px-3 py-2 text-xs font-bold text-accent hover:bg-accent/20 disabled:opacity-60 ${STUDIO_FOCUS_RING}`}
+              >
+                {pickLang(
+                  `원고 캔버스 빠른 선반에 대표 ${STUDIO_COMPETITOR_FAVORITE_SLOT_SPECS.length}종 고정 배치`,
+                  `Pin ${STUDIO_COMPETITOR_FAVORITE_SLOT_SPECS.length} Flagships to Canvas Quick Shelf`,
+                )}
+              </button>
+              <button
+                type="button"
+                disabled={isPinningFavorites}
+                data-testid="brush-lab-restore-favorites-order-btn"
+                onClick={() => {
+                  void runPinFavorites(true);
+                }}
+                className={`inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-panel px-3 py-2 text-xs font-semibold text-fg-2 hover:border-line-strong hover:bg-raised disabled:opacity-60 ${STUDIO_FOCUS_RING}`}
+              >
+                <RotateCcw size={13} aria-hidden />
+                {pickLang("기본값·1~6 순서 복원", "Restore Default 1-6 Order")}
+              </button>
+            </div>
+            {pinError || pinResult !== null ? (
+              <span
+                role={pinNeedsAttention ? "alert" : "status"}
+                aria-live="polite"
+                aria-atomic="true"
+                data-testid="brush-lab-pin-favorites-status"
+                className={`font-mono text-xs font-semibold ${pinNeedsAttention ? "text-bad" : "text-accent"}`}
+              >
+                {pinNeedsAttention
+                  ? pickLang(
+                      "저장소 제한으로 영구 저장하지 못하고 현재 화면 복구본만 준비했어요. 공간 확인 후 다시 시도해 주세요.",
+                      "Storage unavailable: prepared in-memory recovery slots only. Check storage and retry.",
+                    )
+                  : pinResult?.status === "pinned-memory-session"
+                    ? pickLang(
+                        `현재 세션 빠른 선반에 ${pinResult.pinnedCount}종 고정 완료 (비영속 세션${pinResult.collapsedDuplicateCount > 0 ? ` · 중복 ${pinResult.collapsedDuplicateCount}개 병합` : ""})`,
+                        `Pinned ${pinResult.pinnedCount} flagships to active session quick shelf (non-persistent${pinResult.collapsedDuplicateCount > 0 ? ` · merged ${pinResult.collapsedDuplicateCount} duplicates` : ""})`,
+                      )
+                    : pickLang(
+                        `원고 캔버스 즐겨찾기 빠른 선반에 ${pinResult?.pinnedCount ?? 0}종 고정 완료${(pinResult?.collapsedDuplicateCount ?? 0) > 0 ? ` (중복 ${pinResult?.collapsedDuplicateCount}개 병합)` : ""}`,
+                        `Pinned ${pinResult?.pinnedCount ?? 0} flagship brushes to canvas quick shelf${(pinResult?.collapsedDuplicateCount ?? 0) > 0 ? ` (merged ${pinResult?.collapsedDuplicateCount} duplicates)` : ""}`,
+                      )}
+              </span>
+            ) : null}
+          </div>
+          <BrushNibAcousticAuditionBar recipeId={flagshipRecipeId} isKo={isKo} />
+          <output
+            data-testid="brush-lab-wave37-metrics"
+            aria-live="polite"
+            aria-atomic="true"
+            className="mt-2.5 block rounded-xl border border-line bg-panel px-3 py-1.5 font-mono text-xs text-fg-2 tabular-nums"
+          >
+            {pickLang(
+              `레시피: ${activeFlagshipRecipe.ko} · 적응 스탬프 ${flagshipRefinement.stamps.length}개 · 코너 꺾임 감소 -${(flagshipRefinement.kinkReductionRatio01 * 100).toFixed(1)}% · 콩알자국 이득 -${(flagshipRefinement.scallopReductionGain01 * 100).toFixed(1)}% · 출필 끝선 반경 ${flagshipRefinement.terminalTaperRadiusPx.toFixed(2)}px`,
+              `Recipe: ${activeFlagshipRecipe.en} · Stamps ${flagshipRefinement.stamps.length} · Kink -${(flagshipRefinement.kinkReductionRatio01 * 100).toFixed(1)}% · Scallop -${(flagshipRefinement.scallopReductionGain01 * 100).toFixed(1)}% · Tip ${flagshipRefinement.terminalTaperRadiusPx.toFixed(2)}px`,
+            )}
+          </output>
+        </SiteDisclosure>
+      </section>
     </div>
   );
 }

@@ -24,10 +24,14 @@ import {
 import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
+import type { MoreItem } from "@/shared/components/scene/MoreMenu";
+import { PageExtra } from "@/shared/components/scene/PageExtras";
+import type { SceneActionSpec } from "@/shared/components/scene/SceneAction";
+import { SceneHead } from "@/shared/components/scene/SceneHead";
+import type { SceneId } from "@/shared/components/scene/scene-media";
+import { SceneSwitch } from "@/shared/components/scene/SceneSwitch";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
-
-import { PillTabNav } from "../ai/PillTabNav";
 
 import { STUDIO_TOOLCHAIN_PROFILES, type StudioToolchainProfileId } from "./studio-production-toolchain";
 import { profileEnglish, TOOL_STATE_LABELS, type StudioToolState } from "./studio-production-toolchain-labels";
@@ -66,48 +70,48 @@ const STATE_ICONS: Readonly<Record<StudioToolState, LucideIcon>> = {
   blocked: Ban,
 };
 
-/** 제작 도구 영역 공통 머리말과 세 화면(제작 흐름·설치·라이선스·작업 큐) 사이 이동 막대. */
+const PAGE_SCENES: Readonly<Record<ToolchainPageMode, SceneId>> = { overview: "press", engines: "key", jobs: "relay", mcp: "engine" };
+
+/** 제작 도구 네 화면의 공통 쪽 머리. 이웃 화면은 이름표 하나, 설명은 그림 귀퉁이 단추 안에 둔다. */
 export function ToolchainPageHeader({
   mode,
   projectId,
-  eyebrow,
   title,
   lede,
-  actions,
+  action,
+  more = [],
+  siblingsInMore = false,
 }: {
   readonly mode: ToolchainPageMode;
   readonly projectId: string | null;
-  readonly eyebrow: string;
-  readonly title: ReactNode;
+  readonly title: string;
   readonly lede: ReactNode;
-  readonly actions?: ReactNode;
-  readonly art?: string;
+  readonly action?: SceneActionSpec;
+  readonly more?: readonly MoreItem[];
+  /** 접힌 묶음이 많은 화면에서 이웃 화면을 이름표 대신 더보기에 둔다. */
+  readonly siblingsInMore?: boolean;
 }) {
   const bt = useBilingual("ToolchainPageHeader");
+  const siblings: MoreItem[] = PAGES.map((page) => ({
+    id: page.mode,
+    to: withProject(page.path, projectId),
+    label: bt(page.ko, page.en),
+    icon: page.icon,
+    active: page.mode === mode,
+  }));
   return (
-    <header className="relative overflow-hidden rounded-[1.5rem] border border-line bg-panel p-4 shadow-sm sm:p-7">
-      <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
-        <div className="min-w-0 max-w-3xl">
-          <p className="font-display text-xs font-bold uppercase tracking-wide text-accent">{eyebrow}</p>
-          <h1 className="mt-2 break-keep text-balance font-display text-[1.75rem] font-bold leading-tight tracking-[-0.03em] text-fg sm:text-[2.4rem]">{title}</h1>
-          <p className="mt-3 break-keep text-[0.9375rem] leading-7 text-fg-2 sm:text-base">{lede}</p>
-        </div>
-        {actions ? <div className="flex shrink-0 flex-wrap gap-2">{actions}</div> : null}
-      </div>
-      <div className="mt-4 sm:mt-6">
-        <PillTabNav
-          label={bt("제작 도구 화면", "Toolchain pages")}
-          surface="canvas"
-          items={PAGES.map((page) => ({
-            id: page.mode,
-            href: withProject(page.path, projectId),
-            label: bt(page.ko, page.en),
-            icon: page.icon,
-            active: page.mode === mode,
-          }))}
-        />
-      </div>
-    </header>
+    <>
+      <SceneHead
+        scene={PAGE_SCENES[mode]}
+        size="strip"
+        title={title}
+        corner={siblingsInMore ? undefined : <SceneSwitch label={bt("제작 도구 화면", "Toolchain pages")} items={siblings} />}
+        action={action}
+        moreLabel={bt("더보기", "More")}
+        more={siblingsInMore ? [...more, ...siblings] : more}
+      />
+      <PageExtra><p className="m-0 text-sm leading-6 text-fg-2">{lede}</p></PageExtra>
+    </>
   );
 }
 

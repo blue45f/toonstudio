@@ -121,8 +121,13 @@ html:has(.home-cover) { scrollbar-gutter: stable; }
 }
 
 .home-cover .home-cover__team {
-  background: var(--home-cover-paper);
-  color: var(--home-cover-ink);
+  border-color: transparent;
+  background: transparent;
+  color: var(--color-on-scrim);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.3em;
+  text-shadow: 0 0 0.5rem var(--color-scrim), 0 0 0.125rem var(--color-scrim);
 }
 
 .home-cover .scene-action:focus-visible {

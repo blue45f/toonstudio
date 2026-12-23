@@ -12,6 +12,7 @@ import {
   DRAWING_TOOL_PROFILES,
 } from "./drawing-tool-comparison-data";
 import { DrawingToolComparisonPage } from "./DrawingToolComparisonPage";
+import { openMoreItem } from "./engineering-page-test-helpers";
 
 import { useI18n } from "@/shared/lib/i18n";
 
@@ -49,8 +50,10 @@ describe("DrawingToolComparisonPage CSV & URL tool focus", () => {
     );
 
     expect(screen.getByTestId("drawing-profile-krita").getAttribute("data-focused")).toBe("true");
-    expect(screen.getByTestId("drawing-compare-copy-link").className).toContain("min-h-11");
-    expect(screen.getByTestId("drawing-compare-export-csv").className).toContain("min-h-11");
+    expect(screen.getByTestId("drawing-support-bar-krita").getAttribute("aria-pressed")).toBe("true");
     expect(container.textContent).not.toMatch(/[가-힣]/u);
+    expect(openMoreItem("Copy link")).toBeTruthy();
+    expect(openMoreItem("Download CSV")).toBeTruthy();
+    expect(document.body.textContent).not.toMatch(/[가-힣]/u);
   });
 });

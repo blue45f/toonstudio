@@ -1,6 +1,6 @@
 import type { EpisodeSortOrder } from "./title-episodes";
 
-export const EPISODE_WINDOW_SIZE = 8;
+export const EPISODE_WINDOW_SIZE = 5;
 export const MAX_EPISODE_QUERY_LENGTH = 120;
 type EpisodeViewMode = "list" | "compact";
 

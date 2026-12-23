@@ -45,9 +45,6 @@ vi.mock("./components/fan-cafe-panel", () => ({
 vi.mock("@/shared/components/share-page-button", () => ({
   SharePageButton: () => null,
 }));
-vi.mock("@/shared/motion-assets", () => ({
-  MotionIllustration: () => null,
-}));
 
 const memberCafe: CommunityCafe = {
   id: "cafe-1",
@@ -113,13 +110,17 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
+async function chooseMore(name: string) {
+  fireEvent.keyDown(await screen.findByRole("button", { name: "더보기" }), { key: "Enter" });
+  fireEvent.click(await screen.findByRole("menuitem", { name }));
+}
+
 describe("CafeDetailPage 카페 탈퇴 (F-B15-1)", () => {
   it("탈퇴하기를 누르면 확인 절차가 먼저 열리고 DELETE는 아직 나가지 않는다", async () => {
     mockCafeLoad(memberCafe);
     renderPage();
 
-    const leaveButton = await screen.findByRole("button", { name: "탈퇴하기" });
-    fireEvent.click(leaveButton);
+    await chooseMore("탈퇴하기");
 
     const dialog = await screen.findByRole("dialog");
     expect(
@@ -133,7 +134,7 @@ describe("CafeDetailPage 카페 탈퇴 (F-B15-1)", () => {
     mocks.delete.mockResolvedValue(leftCafe);
     renderPage();
 
-    fireEvent.click(await screen.findByRole("button", { name: "탈퇴하기" }));
+    await chooseMore("탈퇴하기");
     const dialog = await screen.findByRole("dialog");
     fireEvent.click(within(dialog).getByRole("button", { name: "탈퇴하기" }));
 
@@ -155,7 +156,7 @@ describe("CafeDetailPage 카페 탈퇴 (F-B15-1)", () => {
     mockCafeLoad(memberCafe);
     renderPage();
 
-    fireEvent.click(await screen.findByRole("button", { name: "탈퇴하기" }));
+    await chooseMore("탈퇴하기");
     const dialog = await screen.findByRole("dialog");
     fireEvent.click(within(dialog).getByRole("button", { name: "취소" }));
 
@@ -163,7 +164,8 @@ describe("CafeDetailPage 카페 탈퇴 (F-B15-1)", () => {
       expect(screen.queryByRole("dialog")).toBeNull();
     });
     expect(mocks.delete).not.toHaveBeenCalled();
-    expect(screen.getByRole("button", { name: "탈퇴하기" })).toBeTruthy();
+    fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    expect(await screen.findByRole("menuitem", { name: "탈퇴하기" })).toBeTruthy();
   });
 
   it("DELETE가 실패하면 오류를 표시하고 멤버 상태와 재시도 버튼을 유지한다", async () => {
@@ -171,7 +173,7 @@ describe("CafeDetailPage 카페 탈퇴 (F-B15-1)", () => {
     mocks.delete.mockRejectedValue(new Error("network down"));
     renderPage();
 
-    fireEvent.click(await screen.findByRole("button", { name: "탈퇴하기" }));
+    await chooseMore("탈퇴하기");
     const dialog = await screen.findByRole("dialog");
     fireEvent.click(within(dialog).getByRole("button", { name: "탈퇴하기" }));
 
@@ -180,6 +182,7 @@ describe("CafeDetailPage 카페 탈퇴 (F-B15-1)", () => {
       "탈퇴 또는 요청 취소를 처리하지 못했어요.",
     );
     expect(screen.queryByRole("dialog")).toBeNull();
-    expect(screen.getByRole("button", { name: "탈퇴하기" })).toBeTruthy();
+    fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    expect(await screen.findByRole("menuitem", { name: "탈퇴하기" })).toBeTruthy();
   });
 });

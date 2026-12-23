@@ -24,7 +24,6 @@
 | `apps/web/src/domains/market/components/MarketFilterPreview.tsx` | 29 | 필터 미리보기 SVG 일러스트 아트워크 — 하늘·별·캐릭터 색은 그림 데이터 |
 | `apps/web/src/shared/components/virtual-studio/VirtualStudioMasterWorld.tsx` | 29 | 가상스튜디오 월드 SVG 아트워크 — 지형·건물·소품 색은 월드 렌더 데이터 |
 | `apps/web/src/domains/market/components/MarketWebtoon3dViewerModal.tsx` | 26 | 3D 뷰어 조명 프리셋(sky·amber·rose·indigo 등) — 프리셋 색 자체가 데이터이고 스테이지 배경도 렌더 표면 |
-| `apps/web/src/shared/motion-assets/motion-assets-illustrations.tsx` | 14 | 모션 일러스트 SVG 아트워크 |
 | `apps/web/src/shared/components/virtual-studio/StudioChibiSprite.tsx` | 10 | 치비 캐릭터 스프라이트 SVG 아트워크 — 작화 데이터 |
 | `apps/web/src/domains/market/components/MarketScene3dPreview.tsx` | 8 | 조명 프리셋으로 구동되는 3D 장면 미리보기 SVG 일러스트 — 장면 렌더 데이터 |
 | `apps/web/src/domains/creator/bg3d/StudioBg3dSceneNodes.tsx` | 4 | R3F 장면 노드의 three.js 재질 색(지면 원반·눈금 안내·라인아트 채움 흰색과 선 검정) — CSS 색이 아니라 렌더 데이터. 2026-10-16 이 파일을 고치다 훅(경고 0)에 걸려 등재했고, 경고 4건은 이전부터 있던 것이다 |
@@ -35,8 +34,6 @@
 | --- | --- | --- |
 | `apps/web/src/shared/components/share-dialog.tsx` (인스타그램 버튼 구간) | 3 | 외부 서비스(인스타그램) 브랜드 그라디언트 — 브랜드 표현 자체라 토큰 교체 불가 |
 | `apps/web/src/shared/components/share-dialog.tsx` (QR 섹션 구간) | 2 | QR 카드는 스캔용 고정 화이트 표면 — 의미 토큰(fg)은 다크 테마에서 반전돼 QR 영역 글자가 읽히지 않는다 |
-| `apps/web/src/domains/marketing/events/BetaOpenEventPage.tsx` (파일 전체) | 10 | 베타 오픈 캠페인 고정 강조 팔레트(amber·emerald) — `beta-open-event.css`의 `--campaign-bg` 어두운 캠페인 표면 위 시각 정체성이라 앱 의미 토큰으로 치환하면 대비가 깨진다 |
-| `apps/web/src/domains/marketing/events/BetaOpenEventGate.tsx` (파일 전체) | 6 | 위 캠페인 페이지와 같은 고정 팔레트 — 같은 표면과 같은 사유 |
 | `apps/web/src/shared/pwa/PwaOfflinePage.tsx` (히어로 SVG 구간) | 4 | 오프라인 안내 히어로 아트워크(브랜드 그라디언트 마크 `#818cf8→#c084fc` 포함) |
 | `apps/web/src/shared/pwa/PwaInstallShowcase.tsx` (히어로 SVG 구간) | 3 | 설치 안내 히어로 아트워크(브랜드 그라디언트 마크 포함) |
 | `apps/web/src/shared/pwa/PwaInstallWelcome.tsx` ("home" 아트 SVG 구간) | 2 | 웰컴 투어 아트워크 — 그라디언트 원 위 흰 체크는 그림 데이터 |

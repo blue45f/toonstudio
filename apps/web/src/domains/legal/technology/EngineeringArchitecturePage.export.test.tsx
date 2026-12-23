@@ -9,6 +9,7 @@ import {
 } from "./engineering-architecture-csv";
 import { ARCHITECTURE_GUIDE_SECTIONS } from "./engineering-architecture-guide-content";
 import { EngineeringArchitecturePage } from "./EngineeringArchitecturePage";
+import { openMoreItem } from "./engineering-page-test-helpers";
 
 vi.mock("@/shared/seo/use-document-title", () => ({ useDocumentTitle: vi.fn() }));
 vi.mock("./engineering-atlas-content", () => ({
@@ -33,7 +34,7 @@ describe("EngineeringArchitecturePage CSV & URL filter", () => {
     expect(csv).toContain("'=ARCH()");
   });
 
-  it("hydrates ?q= for jump cards while keeping all body sections mounted", () => {
+  it("hydrates ?q= to the matching sections and restores every section when cleared", () => {
     const targetTitle = ARCHITECTURE_GUIDE_SECTIONS[0]!.title.ko;
     const { container } = render(
       <MemoryRouter initialEntries={[`/about/technology/architecture?q=${encodeURIComponent(targetTitle)}`]}>
@@ -41,13 +42,16 @@ describe("EngineeringArchitecturePage CSV & URL filter", () => {
       </MemoryRouter>,
     );
 
-    expect(screen.getByTestId("architecture-copy-link").className).toContain("min-h-11");
-    expect(screen.getByTestId("architecture-export-csv").className).toContain("min-h-11");
-    expect(container.querySelectorAll("#engineering-architecture-body section[id]")).toHaveLength(
-      ARCHITECTURE_GUIDE_SECTIONS.length,
-    );
+    expect(openMoreItem("주소 복사")).toBeTruthy();
+    expect(openMoreItem("CSV 받기")).toBeTruthy();
+    fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
+    const sections = () => [...container.querySelectorAll("#engineering-architecture-body section[id]")].map((element) => element.id);
+    expect(sections()).toContain(ARCHITECTURE_GUIDE_SECTIONS[0]!.id);
+    expect(sections().length).toBeLessThan(ARCHITECTURE_GUIDE_SECTIONS.length);
+    expect(container.querySelector(`#${ARCHITECTURE_GUIDE_SECTIONS[0]!.id} details`)?.hasAttribute("open")).toBe(true);
 
     fireEvent.change(screen.getByTestId("architecture-map-search"), { target: { value: "" } });
     expect((screen.getByTestId("architecture-map-search") as HTMLInputElement).value).toBe("");
+    expect(sections()).toEqual(ARCHITECTURE_GUIDE_SECTIONS.map((section) => section.id));
   });
 });

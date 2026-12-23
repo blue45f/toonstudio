@@ -549,14 +549,14 @@ export function StudioAiJobQueuePanel({
                     <button
                       type="button"
                       disabled={safetyBlocked || candidates.length > 1}
-                      title={candidates.length > 1 ? "후보를 먼저 채택해 주세요" : undefined}
+                      title={!safetyBlocked && candidates.length > 1 ? "후보를 먼저 채택해 주세요" : undefined}
                       onClick={() =>
                         approveJob(job, reviewState?.approvalCandidateId ?? null)
                       }
                       className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-accent px-3.5 text-xs font-semibold text-on-accent transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       <CheckCircle2 size={13} aria-hidden="true" />
-                      {candidates.length > 1 ? "후보를 먼저 채택하세요" : "결과 승인"}
+                      {!safetyBlocked && candidates.length > 1 ? "후보를 먼저 채택하세요" : "결과 승인"}
                     </button>
                   )}
 

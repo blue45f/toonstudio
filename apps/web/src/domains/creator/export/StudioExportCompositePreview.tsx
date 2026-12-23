@@ -44,7 +44,7 @@ function describeBackground(page: StudioExportPreviewPageLike, effectiveTranspar
 }
 
 /**
- * 내보낼 모습: 처음에는 썸네일 한 줄로 접어 두고, 누르면 크게 본다.
+ * 내보낼 모습: 처음부터 크게 보이고, 누르면 썸네일 한 줄로 접는다. 긴 웹툰은 폭을 채워 위에서부터 굴려 본다.
  * 큰 그림과 작은 그림은 같은 합성 규칙을 쓴다(숨김 레이어·안내선 제외).
  */
 export function StudioExportCompositePreview({
@@ -56,13 +56,18 @@ export function StudioExportCompositePreview({
   exportTransparent,
   watermark,
 }: StudioExportCompositePreviewProps) {
-  const [expanded, setExpanded] = useState(false);
+  const [expanded, setExpanded] = useState(true);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const imageCacheRef = useRef<Map<string, HTMLImageElement>>(new Map());
   const visibility = useMemo(
     () => summarizeStudioExportLayerVisibility(page, exportFormat, exportTransparent),
     [page, exportFormat, exportTransparent],
   );
+
+  const heightRatio = (page.canvasH || canvasHeight) / Math.max(1, canvasWidth);
+  const tall = heightRatio > 2.5;
+  // 긴 원고는 폭 160px 자리에 또렷하게 보이도록 두 배로 그리되, 캔버스 한 변은 4096px를 넘기지 않는다.
+  const previewEdge = expanded && tall ? Math.min(4096, Math.round(320 * heightRatio)) : undefined;
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -75,6 +80,7 @@ export function StudioExportCompositePreview({
         exportFormat,
         exportTransparent,
         watermark,
+        maxPreviewEdge: previewEdge,
         imageCache: imageCacheRef.current,
       });
     };
@@ -91,7 +97,7 @@ export function StudioExportCompositePreview({
     }
     draw();
     // 펼침에 따라 캔버스가 다른 자리에 새로 붙으므로 다시 그린다.
-  }, [page, canvasWidth, canvasHeight, exportFormat, exportTransparent, watermark, expanded]);
+  }, [page, canvasWidth, canvasHeight, exportFormat, exportTransparent, watermark, expanded, previewEdge]);
 
   const background = describeBackground(page, visibility.effectiveTransparent);
   const empty = visibility.visibleElementCount === 0;
@@ -100,7 +106,7 @@ export function StudioExportCompositePreview({
       ref={canvasRef}
       data-testid="studio-export-preview-canvas"
       aria-label={expanded ? bi("숨김 레이어와 안내선을 뺀 실제 내보낼 모습", "What will be exported, without hidden layers or guides") : undefined}
-      className={cx("max-w-full rounded-sm object-contain", expanded ? "max-h-64" : "max-h-full")}
+      className={cx("max-w-full rounded-sm object-contain", expanded ? (tall ? "w-40" : "max-h-64") : "max-h-full")}
     />
   );
   const detailId = `${previewId}-detail`;
@@ -149,8 +155,10 @@ export function StudioExportCompositePreview({
         <div id={detailId} className="border-t border-line/60 px-2.5 pb-2.5">
           <div
             data-transparent-backdrop={visibility.effectiveTransparent ? "checkerboard" : "solid"}
+            data-tall={tall ? "true" : undefined}
             className={cx(
-              "mt-2 flex min-h-24 items-center justify-center overflow-hidden rounded-lg p-1.5",
+              "mt-2 flex min-h-24 justify-center rounded-lg p-1.5",
+              tall ? "items-start overflow-y-auto overscroll-contain" : "items-center overflow-hidden",
               visibility.effectiveTransparent ? "studio-export-checkerboard" : "bg-panel/60",
             )}
           >

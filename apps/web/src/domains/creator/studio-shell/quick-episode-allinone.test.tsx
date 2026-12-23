@@ -276,9 +276,9 @@ describe("TooningPlusAllInOneSection UI & Workbench Integration", () => {
 
   it("enforces OKLCH tokens, reduced-motion, keep-all, and zero hex or forbidden animation slop in CSS", () => {
     const dir = path.resolve(process.cwd(), "apps/web/src/domains/creator/studio-shell");
-    const css = readFileSync(path.join(dir, "tooning-plus-allinone.css"), "utf8");
-    const svgCode = readFileSync(path.join(dir, "TooningPlusCutStagePreview.tsx"), "utf8");
-    const catalogCode = readFileSync(path.join(dir, "tooning-plus-allinone-catalog.ts"), "utf8");
+    const css = readFileSync(path.join(dir, "quick-episode-allinone.css"), "utf8");
+    const svgCode = readFileSync(path.join(dir, "QuickEpisodeCutStagePreview.tsx"), "utf8");
+    const catalogCode = readFileSync(path.join(dir, "quick-episode-allinone-catalog.ts"), "utf8");
 
     expect(css).toContain("@media (prefers-reduced-motion: reduce)");
     expect(css).toContain("@media (forced-colors: active)");

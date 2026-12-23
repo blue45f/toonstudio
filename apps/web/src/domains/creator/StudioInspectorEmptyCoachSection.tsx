@@ -45,7 +45,7 @@ export function StudioInspectorEmptyCoachSection({
         >
           <div className="flex items-center justify-between gap-2">
             <p className="text-xs font-bold tracking-tight text-fg">바로 시작</p>
-            <div aria-hidden="true" className="flex items-center gap-1 font-mono text-[10px] text-fg-3">
+            <div aria-hidden="true" className="flex items-center gap-1 font-mono text-[11px] text-fg-3">
               <kbd className="rounded border border-line bg-card px-1.5 py-0.5 font-semibold text-fg-2">B</kbd>
               <span>펜</span>
               <kbd className="ml-1 rounded border border-line bg-card px-1.5 py-0.5 font-semibold text-fg-2">V</kbd>

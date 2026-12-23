@@ -978,7 +978,7 @@ export function StudioCuttoonEditorInspectorColumn(s: StudioCuttoonEditorViewSes
           useVelocityPressure={useVelocityPressure}
           velocitySensitivity={velocitySensitivity}
           workspaceState={workspaceState}
-          zoom={zoom}
+          zoom={zoom} viewScale={effScale}
               stableHandlers={studioMobileEditingDockHandlers}
             />
           </Suspense>

@@ -239,7 +239,8 @@ for (const { width, dpr, imageWidth } of [
   { width: 375, dpr: 2, imageWidth: 960 },
   { width: 375, dpr: 3, imageWidth: 960 },
   { width: 390, dpr: 2, imageWidth: 960 },
-  { width: 1440, dpr: 1, imageWidth: 640 },
+  { width: 1440, dpr: 1, imageWidth: 320 },
+  { width: 1440, dpr: 2, imageWidth: 640 },
 ]) {
   test.describe("대표 표지 선택 " + width + "px DPR " + dpr, () => {
     test.use({ deviceScaleFactor: dpr });

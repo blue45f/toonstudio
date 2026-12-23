@@ -30,9 +30,9 @@ afterEach(() => {
 });
 
 describe("IntegrationsGuidePage CSV & URL sync", () => {
-  it("exposes 48 MCP tools, valid verify-plugin manifest path, and TOONSTUDIO_ZERO_BILL_GUARD on all client snippets", () => {
+  it("exposes 49 MCP tools, valid verify-plugin manifest path, and TOONSTUDIO_ZERO_BILL_GUARD on all client snippets", () => {
     const mcpKpi = INTEGRATION_HERO_KPIS.find((item) => item.id === "mcp-tools");
-    expect(mcpKpi?.value).toEqual({ ko: "48종", en: "48" });
+    expect(mcpKpi?.value).toEqual({ ko: "49종", en: "49" });
     expect(AGENT_SKILL_SNIPPET.code).toContain(
       "node tools/toonstudio-mcp/cli.mjs verify-plugin tools/toonstudio-mcp/plugin.json",
     );
@@ -42,8 +42,8 @@ describe("IntegrationsGuidePage CSV & URL sync", () => {
       expect(snippet.note.en).not.toMatch(/[가-힣]/u);
     }
     const mcpLink = INTEGRATION_RELATED_LINKS.find((item) => item.href === "/studio/mcp");
-    expect(mcpLink?.caption.ko).toContain("48종");
-    expect(mcpLink?.caption.en).toContain("48 tools");
+    expect(mcpLink?.caption.ko).toContain("49종");
+    expect(mcpLink?.caption.en).toContain("49 tools");
     expect(mcpLink?.caption.en).not.toMatch(/[가-힣]/u);
   });
 

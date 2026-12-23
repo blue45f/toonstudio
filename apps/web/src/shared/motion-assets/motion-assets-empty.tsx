@@ -3,10 +3,6 @@ import type { JSX, ReactNode } from "react";
 import "./motion-assets-effects.css";
 import { motionAssetClass, resolveAssetSize, useMotionAssetLang, type MotionAssetSize } from "./motion-assets-engine";
 import {
-  MotionIllustration,
-  type MotionIllustrationName,
-} from "./motion-assets-illustrations";
-import {
   getMotionAssetLabels,
 } from "./motion-assets-labels";
 
@@ -17,11 +13,11 @@ import {
 
 export type MotionEmptyKind = "search" | "empty" | "error" | "loading";
 
-const KIND_ILLUSTRATION: Record<MotionEmptyKind, MotionIllustrationName> = {
-  search: "eye",
-  empty: "webtoon-panels",
-  error: "shout-bubble",
-  loading: "magic-wand",
+const KIND_PICTURE: Record<MotionEmptyKind, string> = {
+  search: "/brand/ink-tide/states/search.webp",
+  empty: "/brand/ink-tide/states/blank.webp",
+  error: "/brand/ink-tide/states/lost.webp",
+  loading: "/brand/ink-tide/states/wait.webp",
 };
 
 export interface MotionEmptyStateProps {
@@ -80,8 +76,16 @@ export function MotionEmptyState({
         gap: 6,
       }}
     >
-      <div className="ma-empty-figure" style={{ marginBottom: 10, opacity: 0.9 }}>
-        <MotionIllustration name={KIND_ILLUSTRATION[kind]} size={illustrationSize} />
+      <div className="ma-empty-figure" style={{ marginBottom: 10 }}>
+        <img
+          src={KIND_PICTURE[kind]}
+          alt=""
+          width={resolveAssetSize(illustrationSize)}
+          height={resolveAssetSize(illustrationSize)}
+          loading="lazy"
+          decoding="async"
+          style={{ display: "block", borderRadius: 16, objectFit: "cover" }}
+        />
       </div>
       {/* .motion-asset은 일러스트 여백 제거용으로 line-height: 0을 걸어 두므로, 제목은 줄 높이를 직접 지정해 높이 0으로 접히지 않게 한다. */}
       <h3 style={{ margin: 0, fontSize: 17, fontWeight: 800, lineHeight: 1.35 }}>{title ?? defaultTitle}</h3>

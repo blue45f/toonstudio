@@ -1,5 +1,6 @@
-import { ExternalLink } from "lucide-react";
+import { ExternalLink, LibraryBig } from "lucide-react";
 
+import { EngineeringFold } from "./EngineeringFold";
 import { ENGINEERING_GLOSSARY_TERM_COUNT } from "./engineering-glossary-count";
 
 import Link from "@/shared/navigation/router-link";
@@ -77,19 +78,21 @@ export function EngineeringSeminarResources({ query = "" }: { readonly query?: s
   useBilingualI18nRevision();
   const normalized = query.normalize("NFKC").trim().toLocaleLowerCase();
   const resources = SEMINAR_RESOURCES.filter((item) => item.join(" ").toLocaleLowerCase().includes(normalized));
-  return <section className="mt-8 rounded-3xl border border-line/70 bg-panel/60 p-5 sm:p-7" aria-labelledby="seminar-resource-title" id="seminar-resources">
-    <p className="text-xs font-bold tracking-wide text-accent">{bi("발표 후 더 알아보기", "GO DEEPER AFTER THE TALK")}</p>
-    <h2 id="seminar-resource-title" className="mt-3 text-2xl font-bold text-fg">{bi("기술 공구함과 참고 자료", "Technology toolbox and references")}</h2>
-    <p className="mt-3 text-sm leading-7 text-fg-2">{bi("공식 문서는 역할과 한계를 이해하는 자료입니다. 외부 참고 사이트는 내장 연동·사용 권리·오프라인 동작을 보장하지 않습니다. 현재 적용 상태는 각 슬라이드의 코드 근거와 기술 스토리에서 확인하십시오.", "Official documentation explains roles and limitations. External references do not guarantee embedded integration, usage rights or offline availability. Inspect each slide's source evidence and engineering story for implementation status.")}</p>
-    <details className="mt-5 rounded-2xl border border-line bg-card p-4" open={normalized ? true : undefined}>
-      <summary className="cursor-pointer py-2 text-base font-bold text-fg">{bi("공식 문서·생성 도구·자산 사이트", "Documentation, generation tools and asset resources")} · {resources.length}</summary>
-      <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{resources.map(([category, name, href, ko, en]) => <li key={name} className="min-w-0 rounded-xl border border-line p-4" data-seminar-resource={category}>
+  return <EngineeringFold
+    id="seminar-resources"
+    titleId="seminar-resource-title"
+    title={bi("공식 문서와 도구", "Official docs and tools")}
+    badge={resources.length}
+    icon={LibraryBig}
+    open={normalized !== "" && resources.length > 0}
+  >
+    <p className="text-sm leading-7 text-fg-2">{bi("공식 문서는 역할과 한계를 이해하는 자료입니다. 외부 참고 사이트는 내장 연동·사용 권리·오프라인 동작을 보장하지 않습니다. 현재 적용 상태는 각 슬라이드의 코드 근거와 기술 스토리에서 확인하십시오.", "Official documentation explains roles and limitations. External references do not guarantee embedded integration, usage rights or offline availability. Inspect each slide's source evidence and engineering story for implementation status.")}</p>
+      <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{resources.map(([category, name, href, ko, en]) => <li key={name} className="min-w-0" data-seminar-resource={category}>
         <span className="text-xs font-bold tracking-wider text-fg-3">{category}</span>
         <a href={href} target="_blank" rel="noopener noreferrer" className="mt-2 flex min-h-11 items-center justify-between gap-2 break-words text-sm font-bold text-accent">{name}<ExternalLink size={14} className="shrink-0" aria-hidden="true" /></a>
         <p className="mt-2 text-xs leading-6 text-fg-2">{bi(ko, en)}</p>
       </li>)}</ul>
       {resources.length === 0 ? <p className="mt-3 text-sm text-fg-3">{bi("검색어와 일치하는 추가 참고 자료가 없습니다.", "No additional resources match this query.")}</p> : null}
-    </details>
     <p className="mt-4 text-sm leading-7 text-fg-2">
       {bi("발표 용어는 ", "Talk terms are explained with analogies in the ")}
       <Link href="/about/technology/glossary" className="font-bold text-accent hover:underline">
@@ -97,5 +100,5 @@ export function EngineeringSeminarResources({ query = "" }: { readonly query?: s
       </Link>
       {bi("에서 쉬운 비유와 실제 적용 위치로 설명합니다.", ", together with where each is used.")}
     </p>
-  </section>;
+  </EngineeringFold>;
 }

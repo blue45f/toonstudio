@@ -5,6 +5,7 @@ import {
 } from "@/shared/lib/i18n-bilingual-copy";
 import {
   ArrowRight,
+  BookOpenText,
   Box,
   Brush,
   Camera,
@@ -20,6 +21,7 @@ import {
   Link2,
   MonitorSmartphone,
   Move3d,
+  Plus,
   RefreshCcw,
   ShieldCheck,
   Upload,
@@ -28,12 +30,13 @@ import {
 import { useEffect, useMemo, useRef, useState, type ComponentType } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 
-import { StudioImmersiveTaskNavigation } from "./StudioImmersiveTaskNavigation";
+import { StudioImmersiveTaskGrid, StudioImmersiveTaskSwitch } from "./StudioImmersiveTaskNavigation";
 import { STUDIO_IMMERSIVE_TASKS } from "./studio-immersive-tasks";
 
 import Link from "@/shared/navigation/router-link";
 import { XrWebtoonStudioHost } from "@/domains/creator/xr-webtoon/XrWebtoonStudioHost";
-import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
+import { PageExtra } from "@/shared/components/scene/PageExtras";
+import { SceneHead } from "@/shared/components/scene/SceneHead";
 import { Container } from "@/shared/components/section";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { copyText } from "@/shared/lib/copy-text";
@@ -207,68 +210,30 @@ export function StudioImmersiveHubPage() {
   const capabilityState = capabilities?.readiness === "ready"
     ? bt("이 기기에서 몰입형 검수를 시작할 수 있어요.", "Immersive review is available on this device.")
     : bt("2D 제작과 감상은 그대로 사용할 수 있으며, 지원되는 기기에서 AR/VR을 추가로 시작해요.", "2D creation and reading remain available; AR/VR is added on supported devices.");
-  const xrReady =
-    capabilities?.immersiveAr === "supported" || capabilities?.immersiveVr === "supported";
 
   return (
     <div data-studio-immersive-hub="true" className="min-h-[calc(100dvh-4rem)] break-keep bg-canvas [word-break:keep-all]">
-      <Container size="wide" className="pb-[calc(6.5rem+env(safe-area-inset-bottom))] pt-6 sm:py-10">
-        <section aria-labelledby="immersive-hub-title" className="grid gap-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <h1
-              id="immersive-hub-title"
-              className="text-balance text-3xl font-bold tracking-[-0.03em] text-fg [word-break:keep-all] sm:text-4xl"
-            >
-              {bt("공간에서 읽고 만들기", "Read and create in space")}
-            </h1>
-            <Link href="/studio/manual" className={buttonClass({ variant: "quiet", className: "min-h-11 shrink-0 gap-1.5" })}>
-              {bt("스튜디오 사용 설명서", "Studio manual")}
-              <ArrowRight size={14} className="pointer-events-none shrink-0" aria-hidden />
-            </Link>
-          </div>
-
-          <AtelierPageVisualHero
-            imageSrc="/brand/atelier-page-heroes/hero-immersive-hub.webp"
-            imageAlt={bt("햇살이 드는 목조 작업실 책상 위 한옥 모형과 공중에 떠오른 원근 도면 일러스트", "Illustration of a traditional wooden house scale model and floating perspective sketches in a sunlit timber studio")}
-            eyebrow={bt("툰스튜디오 공간 작업실", "ToonStudio Spatial")}
-            title={bt("2D 원고에서 3D·XR 검수까지", "From 2D pages to 3D and XR review")}
-            subtitle={bt("표준 2D 폴백을 유지한 채 필요한 단계만 골라 열어요.", "Keep 2D fallback ready and open only the stage you need.")}
-            chips={[
-              { label: bt("제작 단계", "Stages"), value: String(STUDIO_IMMERSIVE_STAGES.length) },
-              { label: bt("WebGL2", "WebGL2"), value: studioImmersiveSupportLabel(capabilities?.webgl2 ?? unknown, locale) },
-              { label: bt("AR/VR", "AR/VR"), value: xrReady ? bt("가능", "Ready") : bt("2D 폴백", "2D fallback") },
-            ]}
-            actions={
-              <>
-                <Link href="/studio/new" className={buttonClass({ size: "lg", className: "min-h-11 gap-2" })}>
-                  {bt("새 프로젝트 시작", "Start a project")}
-                  <ArrowRight size={17} className="pointer-events-none shrink-0" aria-hidden />
-                </Link>
-                <Link href={`${location.pathname}${location.search}#spatial-reader`} className={buttonClass({ variant: "outline", size: "lg", className: "min-h-11 gap-2" })}>
-                  <Glasses size={17} className="pointer-events-none shrink-0" aria-hidden />
-                  {bt("내 원고 공간에서 보기", "Preview my pages")}
-                </Link>
-                <button
-                  type="button"
-                  onClick={() => void handleCopyImmersiveLink()}
-                  className={buttonClass({ variant: "quiet", className: "min-h-11 gap-1.5" })}
-                >
-                  <Link2 size={15} className="pointer-events-none shrink-0" aria-hidden />
-                  {copiedLink ? bt("공간 동선 링크 복사됨", "Copied link") : bt("공간 동선 링크 복사", "Copy hub link")}
-                </button>
-                <button
-                  type="button"
-                  onClick={handleExportImmersiveCsv}
-                  className={buttonClass({ variant: "quiet", className: "min-h-11 gap-1.5" })}
-                >
-                  <Download size={15} className="pointer-events-none shrink-0" aria-hidden />
-                  {bt("공간 제작·진단 CSV", "Export spatial CSV")}
-                </button>
-              </>
-            }
-            disclosureLabel={bt("안내 · 공간 시야각 도식과 보호 원칙", "Details · Spatial FOV diagram and safeguards")}
-            disclosureCount={3}
-          >
+      <Container size="wide" className="pb-[calc(6.5rem+env(safe-area-inset-bottom))] pt-5 sm:py-8">
+        <SceneHead
+          scene="goggles"
+          size="strip"
+          titleId="immersive-hub-title"
+          title={bt("공간에서 보기", "Read in space")}
+          {...(activeTask === "overview" ? {} : { corner: <StudioImmersiveTaskSwitch active={activeTask} /> })}
+          {...(activeTask === "reader" ? {} : { action: {
+            label: bt("내 원고 보기", "Open my pages"), icon: Glasses, to: `${location.pathname}${location.search}#spatial-reader`,
+          } })}
+          moreLabel={bt("더보기", "More")}
+          more={[
+            { label: bt("새 작품", "New project"), icon: Plus, to: "/studio/new" },
+            { label: bt("주소 복사", "Copy link"), icon: Link2, onSelect: () => void handleCopyImmersiveLink() },
+            { label: bt("작업·진단 표 받기", "Download table (CSV)"), icon: Download, onSelect: handleExportImmersiveCsv },
+            { label: bt("사용 설명서", "Studio manual"), icon: BookOpenText, to: "/studio/manual" },
+          ]}
+        />
+        {copiedLink ? <p role="status" className="mb-0 mt-3 text-center text-sm text-fg-2">{bt("주소를 복사했어요.", "Copied the link.")}</p> : null}
+        <PageExtra>
+          <div className="grid gap-3 text-sm text-fg-2">
             <p className="m-0">
               {bt("2D 원고에서 캐릭터·포즈·3D·모션을 거쳐 AR/VR 검수까지 잇고, 모든 기기에서 2D 폴백을 보장해요.", "Connect 2D pages through 3D and motion to AR/VR review with full 2D fallback on any device.")}
             </p>
@@ -283,22 +248,23 @@ export function StudioImmersiveHubPage() {
               </span>
             </div>
             <ImmersiveSpatialVisualHud capabilities={capabilities} className="mt-1" />
-          </AtelierPageVisualHero>
-        </section>
-
-        <StudioImmersiveTaskNavigation active={activeTask} />
+              <p className="m-0">
+                {bt("몰입형 프리뷰는 제작 보조 기능이에요. 실제 배포 전에는 표준 2D 원고, 자막, 키보드 동선을 함께 검수하세요.", "Immersive preview is an assistive production mode. Review the standard 2D pages, captions and keyboard flow before delivery.")}
+              </p>
+          </div>
+        </PageExtra>
+        {activeTask === "overview" ? <StudioImmersiveTaskGrid /> : null}
 
         <section
           style={taskVisibility("device")}
           data-immersive-task="device"
-          className="mt-10 rounded-[2rem] border border-line bg-panel/70 p-5 shadow-sm sm:p-7"
+          className="mt-6"
           aria-labelledby="immersive-capability-title"
         >
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <span className="text-xs font-bold tracking-wide text-accent">{bt("기기 사전 확인", "Device preflight")}</span>
-              <h2 id="immersive-capability-title" className="mt-1.5 text-2xl font-bold text-fg">
-                {bt("권한 없이 먼저 확인했어요", "Checked before asking for permissions")}
+              <h2 id="immersive-capability-title" className="m-0 text-xl font-bold text-fg">
+                {bt("기기 확인", "Device support")}
               </h2>
             </div>
             <button
@@ -375,11 +341,10 @@ export function StudioImmersiveHubPage() {
           </details>
         </section>
 
-        <section style={taskVisibility("workflow")} data-immersive-task="workflow" className="mt-12" aria-labelledby="immersive-workflow-title">
+        <section style={taskVisibility("workflow")} data-immersive-task="workflow" className="mt-6" aria-labelledby="immersive-workflow-title">
           <div className="max-w-3xl">
-            <span className="text-xs font-bold tracking-wide text-accent">{bt("제작 흐름", "Production flow")}</span>
-            <h2 id="immersive-workflow-title" className="mt-1.5 text-3xl font-bold tracking-tight text-fg">
-              {bt("도구 목록이 아니라 하나의 제작 동선", "One production flow, not a pile of tools")}
+            <h2 id="immersive-workflow-title" className="m-0 text-xl font-bold tracking-tight text-fg">
+              {bt("만드는 순서", "How it is made")}
             </h2>
             <details className="group mt-3 rounded-xl border border-line bg-panel/70 px-3 py-1">
               <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-xs font-semibold text-fg-2 [&::-webkit-details-marker]:hidden">
@@ -440,12 +405,11 @@ export function StudioImmersiveHubPage() {
           </ol>
         </section>
 
-        <section style={taskVisibility("kits")} data-immersive-task="kits" className="mt-12" aria-labelledby="immersive-kit-title">
+        <section style={taskVisibility("kits")} data-immersive-task="kits" className="mt-6" aria-labelledby="immersive-kit-title">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <span className="text-xs font-bold tracking-wide text-accent">{bt("스타터 키트", "Starter content")}</span>
-              <h2 id="immersive-kit-title" className="mt-1.5 text-3xl font-bold tracking-tight text-fg">
-                {bt("빈 화면 대신 제작 목적에서 시작", "Start from an outcome, not a blank screen")}
+              <h2 id="immersive-kit-title" className="m-0 text-xl font-bold tracking-tight text-fg">
+                {bt("시작 묶음", "Starter kits")}
               </h2>
             </div>
             <Link href="/studio/assets" className={buttonClass({ variant: "quiet", className: "min-h-11 gap-2 self-start sm:self-auto" })}>
@@ -539,12 +503,11 @@ export function StudioImmersiveHubPage() {
           )}
         </section>
 
-        <section style={taskVisibility("reader")} data-immersive-task="reader" id="spatial-reader" className="mt-12 scroll-mt-24 rounded-[2rem] border border-line bg-panel p-5 shadow-sm sm:p-8" aria-labelledby="spatial-reader-title">
+        <section style={taskVisibility("reader")} data-immersive-task="reader" id="spatial-reader" className="mt-6 scroll-mt-24" aria-labelledby="spatial-reader-title">
           <div className="grid gap-6 lg:grid-cols-[0.9fr_1.1fr] lg:items-center">
             <div>
-              <span className="text-xs font-bold tracking-wide text-accent">{bt("로컬 공간 미리보기", "Local spatial preview")}</span>
-              <h2 id="spatial-reader-title" className="mt-1.5 text-3xl font-bold tracking-tight text-fg">
-                {bt("내 원고를 업로드 없이 바로 펼치기", "Open your pages in space without uploading")}
+              <h2 id="spatial-reader-title" className="m-0 text-xl font-bold tracking-tight text-fg">
+                {bt("내 원고 보기", "Open my pages")}
               </h2>
               <details className="group mt-3 rounded-xl border border-line bg-card px-3 py-1">
                 <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-xs font-semibold text-fg-2 [&::-webkit-details-marker]:hidden">
@@ -572,11 +535,10 @@ export function StudioImmersiveHubPage() {
           </div>
         </section>
 
-        <section style={taskVisibility("xr")} data-immersive-task="xr" id="xr-webtoon-studio" className="mt-12 scroll-mt-24" aria-labelledby="xr-webtoon-studio-title">
+        <section style={taskVisibility("xr")} data-immersive-task="xr" id="xr-webtoon-studio" className="mt-6 scroll-mt-24" aria-labelledby="xr-webtoon-studio-title">
           <div className="max-w-3xl">
-            <span className="text-xs font-bold tracking-wide text-accent">{bt("XR 웹툰 스튜디오", "XR webtoon studio")}</span>
-            <h2 id="xr-webtoon-studio-title" className="mt-1.5 text-3xl font-bold tracking-tight text-fg">
-              {bt("웹툰을 입체로 읽고 AR·VR로 감상", "Read webtoons in depth, enjoy in AR and VR")}
+            <h2 id="xr-webtoon-studio-title" className="m-0 text-xl font-bold tracking-tight text-fg">
+              {bt("XR 작업대", "XR workbench")}
             </h2>
             <details className="group mt-3 rounded-xl border border-line bg-panel/70 px-3 py-1">
               <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-xs font-semibold text-fg-2 [&::-webkit-details-marker]:hidden">
@@ -588,28 +550,11 @@ export function StudioImmersiveHubPage() {
               </p>
             </details>
           </div>
-          <div className="mt-5 rounded-[2rem] border border-accent/25 bg-canvas p-3 shadow-lg sm:p-5">
+          <div className="mt-5 rounded-[2rem] border border-line bg-canvas p-3 sm:p-5">
             <XrWebtoonStudioHost />
           </div>
         </section>
 
-        <footer className="mt-10 border-t border-line pt-5 text-xs leading-5 text-fg-3">
-          <details className="group rounded-xl border border-line bg-panel/55 px-3 py-1">
-            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-xs font-semibold text-fg-2 [&::-webkit-details-marker]:hidden">
-              <span>{bt("몰입형 프리뷰 검수 안내", "Immersive preview note")}</span>
-              <ChevronDown size={15} className="pointer-events-none shrink-0 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" aria-hidden />
-            </summary>
-            <div className="flex flex-col gap-3 border-t border-line/70 py-3 sm:flex-row sm:items-center sm:justify-between">
-              <p className="m-0">
-                {bt("몰입형 프리뷰는 제작 보조 기능이에요. 실제 배포 전에는 표준 2D 원고, 자막, 키보드 동선을 함께 검수하세요.", "Immersive preview is an assistive production mode. Review the standard 2D pages, captions and keyboard flow before delivery.")}
-              </p>
-              <Link href="/studio/manual" className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl px-3 font-bold text-accent hover:bg-accent-soft">
-                {bt("스튜디오 사용 설명서", "Studio manual")}
-                <ArrowRight size={14} className="pointer-events-none shrink-0" aria-hidden />
-              </Link>
-            </div>
-          </details>
-        </footer>
       </Container>
     </div>
   );

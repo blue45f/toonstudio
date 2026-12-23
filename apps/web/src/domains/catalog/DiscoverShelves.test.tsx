@@ -75,7 +75,8 @@ describe("탐색의 간결한 오류 안내", () => {
     const retry = vi.fn();
     render(<DiscoverShelves snapshot={null} loading={false} error="offline" onRetry={retry} />);
     const alert = screen.getByRole("alert");
-    expect(alert.classList.contains("discover-hub-error")).toBe(true);
+    expect(alert.querySelector("svg")).not.toBeNull();
+    expect(within(alert).getAllByRole("button")).toHaveLength(1);
     expect(alert.textContent).toContain("추천 작품을 불러오지 못했어요");
     expect(alert.textContent).toContain("검색과 아래 탐색 도구는 그대로 쓸 수 있어요");
     fireEvent.click(within(alert).getByRole("button", { name: "재시도" }));

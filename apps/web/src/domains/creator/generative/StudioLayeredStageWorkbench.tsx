@@ -1,4 +1,4 @@
-import { Brush, Download, FileUp, Image, Info, Palette, PenTool, Plus, RotateCcw, SplitSquareHorizontal } from "lucide-react";
+import { Brush, Download, FileUp, Image, Info, Palette, PenTool, Plus, RotateCcw, SplitSquareHorizontal, Wand2 } from "lucide-react";
 import { useEffect, useId, useLayoutEffect, useRef, useState, type PointerEvent } from "react";
 
 import {
@@ -15,6 +15,7 @@ import { LAYERED_PSD_LIMITS } from "@toonstudio/studio-format-gateway/layered-ps
 
 import { getAuthSessionRevision, getAuthUserId } from "@/domains/auth/public/session/auth-session-state";
 import { useAuthActorId } from "@/domains/auth/public/session/use-auth-actor-id";
+import { MoreMenu } from "@/shared/components/scene/MoreMenu";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 import { useApp } from "@/shared/lib/store";
@@ -73,6 +74,7 @@ import { LayeredStageProjectSession } from "./LayeredStageProjectSession";
 import { layeredProjectDocumentId, useLayeredStageDocument } from "./use-layered-stage-document";
 import { useLayeredStageGeneration, type LayeredStageOperation } from "./use-layered-stage-generation";
 
+const ICON_BUTTON = "inline-flex size-11 shrink-0 items-center justify-center rounded-lg text-fg-2 hover:bg-raised hover:text-fg focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-40";
 const BUTTON = "inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-xl border border-line bg-panel px-3 text-xs font-semibold text-fg-2 hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45";
 const STAGE_ICONS = [Brush, PenTool, Palette, Image];
 
@@ -135,6 +137,7 @@ function LayeredStageWorkspace({ actorId, documentId, handoffId, projectId, onAc
   const sceneInstruction = sceneDraft?.identity === documentIdentity ? sceneDraft.text : "선택 영역의 구도와 캐릭터를 유지하며 선과 색을 정리";
   const [moodId, setMoodId] = useState<MoodLightingId>("sunlit-station");
   const [compare, setCompare] = useState(false);
+  const [filesOpen, setFilesOpen] = useState(false);
   const [compareSplit, setCompareSplit] = useState(50);
   const [localError, setLocalError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -525,28 +528,37 @@ function LayeredStageWorkspace({ actorId, documentId, handoffId, projectId, onAc
 
   return (
     <section aria-labelledby={uid + "-heading"} data-layered-stage-workbench="true"
-      className="min-w-0 rounded-3xl border border-line bg-card/90 p-4 sm:p-6 [word-break:keep-all]">
-      <header className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-4">
+      className="min-w-0 [word-break:keep-all]">
+      <header className="flex items-center justify-between gap-3">
         <div className="min-w-0">
-          <h2 id={uid + "-heading"} className="text-xl font-bold text-fg">
+          <h2 id={uid + "-heading"} className="sr-only">
             {bt("레이어 작화", "Layered artwork")}
           </h2>
-          <p role="status" aria-label={bt("원고 저장 상태", "Document save status")} className="mt-2 text-xs text-fg-2">
-            {documentId === "local-layered-document" ? bt("기본 원고", "Default artwork") : bt("작품별 원고", "Project artwork")} · {doc.canvasWidth}×{doc.canvasHeight}px · {documentState.hydrating ? bt("원고 불러오는 중", "Loading artwork")
+          <p role="status" aria-label={bt("원고 저장 상태", "Document save status")} className="m-0 text-sm text-fg-2">
+            {documentId === "local-layered-document" ? bt("기본 원고", "Default artwork") : bt("작품별 원고", "Project artwork")} · {documentState.hydrating ? bt("원고 불러오는 중", "Loading artwork")
               : documentState.storageError ? bt("자동 저장 확인 필요", "Autosave needs attention")
                 : documentState.saved ? bt("자동 저장됨", "Saved automatically") : bt("저장 중", "Saving")}
           </p>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <input ref={fileInputRef} type="file" accept=".psd,.psb,image/png,image/jpeg,image/webp" hidden
-            onChange={(event) => { const file = event.target.files?.[0]; if (file) importFile(file); event.currentTarget.value = ""; }} />
-          <button type="button" className={BUTTON} disabled={illustrationBusy} aria-expanded={panel === "local"}
-            onClick={() => setPanel(panel === "local" ? null : "local")}>{bt("기기에서 작화", "On-device illustration")}</button>
-          <button type="button" className={BUTTON} disabled={illustrationBusy} aria-expanded={panel === "tools"}
-            onClick={() => setPanel(panel === "tools" ? null : "tools")}>{bt("작화 도구 15종", "15 illustration tools")}</button>
-          <button type="button" className={BUTTON} disabled={locked} onClick={() => fileInputRef.current?.click()}>
-            <FileUp size={16} aria-hidden="true" />{bt("가져오기", "Import")}</button>
-          <StudioDetailSection title={bt("내보내기", "Export")} icon={<Download size={16} />} className="border-0">
+        <input ref={fileInputRef} type="file" accept=".psd,.psb,image/png,image/jpeg,image/webp" hidden
+          onChange={(event) => { const file = event.target.files?.[0]; if (file) importFile(file); event.currentTarget.value = ""; }} />
+        <MoreMenu
+          label={bt("원고 더보기", "Artwork more")}
+          items={[
+            { id: "local", label: bt("기기에서 작화", "On-device illustration"), icon: Brush, active: panel === "local", disabled: illustrationBusy, onSelect: () => setPanel(panel === "local" ? null : "local") },
+            { id: "tools", label: bt("작화 도구 15종", "15 illustration tools"), icon: Wand2, active: panel === "tools", disabled: illustrationBusy, onSelect: () => setPanel(panel === "tools" ? null : "tools") },
+            { id: "compare", label: bt("전후 비교", "Compare"), icon: SplitSquareHorizontal, active: compare, onSelect: () => setCompare((value) => !value) },
+            { id: "import", label: bt("가져오기", "Import"), icon: FileUp, disabled: locked, onSelect: () => fileInputRef.current?.click() },
+            { id: "files", label: bt("내보내기·원고 되살리기", "Export and restore"), icon: Download, active: filesOpen, onSelect: () => setFilesOpen((value) => !value) },
+          ]}
+        />
+      </header>
+      <LayeredStageIllustrationPanels actorId={actorId} sessionRevision={sessionRevision} session={documentState}
+        panel={panel} region={region} generation={generation} handoffId={handoffId} editorBusy={editorBusy}
+        illustrationBusy={illustrationBusy} onIllustrationBusy={setIllustrationBusy}
+        manuscriptBusy={manuscriptBusy} onManuscriptBusy={setManuscriptBusy} />
+      {/* 내보내기와 되살리기는 메뉴에서 펼친다. 접어 두어도 진행 중 작업과 알림은 살아 있다. */}
+      <div hidden={!filesOpen && !incomingPsd} data-layered-files="true" className="mt-3 space-y-3 border-y border-line py-3">
             <div className="flex flex-wrap gap-2">
               <button type="button" className={BUTTON} disabled={documentState.hydrating} onClick={() => void exportFile("psd")}>{bt("레이어 PSD", "Layered PSD")}</button>
               <button type="button" className={BUTTON} disabled={documentState.hydrating} onClick={() => void exportFile("psb")}>{bt("PSB 저장", "Save PSB")}</button>
@@ -571,22 +583,15 @@ function LayeredStageWorkspace({ actorId, documentId, handoffId, projectId, onAc
                 onError={(msg) => setLocalError(msg)}
               />
             </div>
-          </StudioDetailSection>
           <LayeredStageControlNetGuideActions layout={balloonSafeZoneLayout} disabled={documentState.hydrating}
             buttonClass={BUTTON} onChangeLayout={setBalloonSafeZoneLayout} onSend={sendActiveLayerToControlNet} />
-        </div>
-      </header>
-      <LayeredStageIllustrationPanels actorId={actorId} sessionRevision={sessionRevision} session={documentState}
-        panel={panel} region={region} generation={generation} handoffId={handoffId} editorBusy={editorBusy}
-        illustrationBusy={illustrationBusy} onIllustrationBusy={setIllustrationBusy}
-        manuscriptBusy={manuscriptBusy} onManuscriptBusy={setManuscriptBusy} />
       <LayeredStageDocumentTransferControls actorId={actorId} documentState={documentState} locked={locked}
         buttonClass={BUTTON} layerRecipes={layerRecipes} onRestoreRecipes={restoreRecipes}
         incomingPsd={incomingPsd} onDismissPsd={onDismissPsd} onDownloadBlob={download} />
+      </div>
       {documentState.storageError ? <div role="alert" className="mt-3 rounded-xl border border-bad/40 p-3 text-xs text-fg">
         <p>{documentState.storageError}</p>
-        <button type="button" className={cn(BUTTON, "mt-2")} disabled={locked || !documentState.canRetryLoad} onClick={documentState.retryStorage}>
-          {bt("저장소 다시 확인", "Check storage again")}</button>
+        <button type="button" className={cn(BUTTON, "mt-2")} disabled={locked || !documentState.canRetryLoad} onClick={documentState.retryStorage}>{bt("저장소 다시 확인", "Check storage again")}</button>
       </div> : null}
       <LayeredStageIncomingContiBanner
         packet={incomingConti}
@@ -648,8 +653,8 @@ function LayeredStageWorkspace({ actorId, documentId, handoffId, projectId, onAc
           }}
         />
       ) : null}
-      <div className="mt-4 flex flex-wrap items-center gap-2">
-        <div role="tablist" aria-label={bt("4단계 작화 공정", "Four drawing stages")} className="grid w-full min-w-0 grid-cols-2 gap-1.5 sm:w-auto sm:flex-1 sm:grid-cols-4">
+      <div className="mt-2 flex items-center gap-1">
+        <div role="tablist" aria-label={bt("4단계 작화 공정", "Four drawing stages")} className="grid min-w-0 flex-1 grid-cols-4 gap-1 sm:max-w-md">
           {LAYERED_DRAWING_STAGES.map((stage, index) => {
             const Icon = STAGE_ICONS[index] ?? Brush;
             return <button key={stage} type="button" role="tab" id={uid + "-tab-" + stage}
@@ -661,16 +666,14 @@ function LayeredStageWorkspace({ actorId, documentId, handoffId, projectId, onAc
               if (!next) return;
               event.preventDefault(); selectStage(next);
               document.getElementById(uid + "-tab-" + next)?.focus();
-            }} className={cn(BUTTON, doc.activeStage === stage ? "border-accent bg-accent-soft text-fg" : "")}>
-            <Icon size={18} aria-hidden="true" />
+            }} className={cn("flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 border-b-2 text-xs font-bold focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-55",
+              doc.activeStage === stage ? "border-accent text-fg" : "border-transparent text-fg-2 hover:text-fg")}>
+            <Icon size={20} aria-hidden="true" />
             {bt(STAGE_METADATA[stage].labelKo, STAGE_METADATA[stage].labelEn)}
           </button>; })}
         </div>
-        <button type="button" className={BUTTON} disabled={locked} onClick={addBlankLayer}><Plus size={14} aria-hidden="true" />{bt("새 레이어", "New layer")}</button>
-        <button type="button" className={BUTTON} aria-pressed={compare} onClick={() => setCompare((value) => !value)}>
-          <SplitSquareHorizontal size={14} aria-hidden="true" />{bt("전후 비교", "Compare")}</button>
-        <button type="button" className={BUTTON} disabled={locked || !documentState.canUndo} onClick={documentState.undo}>
-          <RotateCcw size={14} aria-hidden="true" />{bt("실행 취소", "Undo")}</button>
+        <button type="button" className={ICON_BUTTON} disabled={locked} onClick={addBlankLayer} aria-label={bt("새 레이어", "New layer")}><Plus size={20} aria-hidden="true" /></button>
+        <button type="button" className={ICON_BUTTON} disabled={locked || !documentState.canUndo} onClick={documentState.undo} aria-label={bt("실행 취소", "Undo")}><RotateCcw size={20} aria-hidden="true" /></button>
       </div>
       {localError || generation.error ? <p role="alert" className="mt-3 rounded-xl border border-bad/40 p-3 text-xs text-fg">{localError ?? generation.error}</p> : null}
       <div className="mt-4 grid gap-4 xl:grid-cols-[240px_minmax(0,1fr)_310px]">
@@ -683,7 +686,7 @@ function LayeredStageWorkspace({ actorId, documentId, handoffId, projectId, onAc
             onPressureThicknessChange={setPressureThickness} onPressureCurveChange={setPressureCurveId} onColorChange={setSelectedColorHex} />
         </fieldset>
         <div id={uid + "-canvas-panel"} role="tabpanel" aria-labelledby={uid + "-tab-" + doc.activeStage}
-          className="order-first flex min-w-0 flex-col items-center justify-start gap-3 rounded-2xl bg-panel p-3 xl:order-none">
+          className="order-first flex min-w-0 flex-col items-center justify-start gap-3 xl:order-none">
           <div className="relative w-full overflow-hidden rounded-xl border border-line bg-white"
             style={{ aspectRatio: doc.canvasWidth + "/" + doc.canvasHeight, maxWidth: Math.min(640, 520 * doc.canvasWidth / doc.canvasHeight) }}>
             <LayeredStageArtworkCanvas document={doc} canvasRef={canvasRef}

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it } from "vitest";
 
@@ -57,18 +57,20 @@ function renderRail(aggregate: ProductionProjectAggregate) {
 describe("EpisodePipelineRail", () => {
   it("7단계를 한 줄로 그리고 지금 단계와 다음 행동을 한 번의 탭으로 잇는다", () => {
     renderRail(fixture("thumbnailing"));
+    expect(screen.queryByRole("link")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /제작 흐름, 완료 \d+\/7단계/u }));
     const stages = screen.getAllByRole("link");
     // 단계 링크 7개 + 다음 행동 버튼 1개
     expect(stages.length).toBeGreaterThanOrEqual(8);
     const current = stages.find((link) => link.getAttribute("aria-current") === "step");
     expect(current?.textContent).toContain("콘티");
-    expect(screen.getByRole("progressbar")).toBeTruthy();
-    expect(screen.getByText(/완료 \d+\/7단계/u)).toBeTruthy();
+    expect(screen.getByRole("progressbar").getAttribute("aria-valuetext")).toMatch(/완료 \d+\/7단계/u);
   });
 
   it("근거가 없으면 상태를 지어내지 않고 확인 불가로만 보인다", () => {
     renderRail(fixture(null));
+    fireEvent.click(screen.getByRole("button", { name: /제작 흐름, 확인 불가/u }));
     expect(screen.queryByRole("progressbar")).toBeNull();
-    expect(screen.getAllByLabelText(/확인 불가/u).length).toBe(7);
+    expect(screen.getAllByRole("link", { name: /확인 불가/u }).length).toBe(7);
   });
 });

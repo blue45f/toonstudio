@@ -25,7 +25,7 @@ interface Props {
   readonly onBulkEdit: () => void;
 }
 
-/** 여러 카드를 골라 한 번에 옮기거나 고치는 줄. 선택이 없을 때는 조용히 접혀 있는 한 줄이다. */
+/** 여러 카드를 골라 한 번에 옮기거나 고치는 줄. 고른 카드가 있을 때만 화면 아래에 붙는다. */
 export function BoardSelectionBar({ selectedIds, canBulkEdit, busy, target, onTargetChange, onSelectAll, onClear, onMove, onBulkEdit }: Props) {
   useProductionCopy();
   const bt = useBilingual("ProductionBoardSelectionBar");
@@ -34,8 +34,8 @@ export function BoardSelectionBar({ selectedIds, canBulkEdit, busy, target, onTa
   return (
     <div
       className={cn(
-        "flex flex-wrap items-center gap-2 rounded-2xl border bg-card px-3 py-2",
-        count > 0 ? "border-accent/60 bg-accent-soft/40" : "border-line",
+        "sticky bottom-20 z-20 lg:bottom-4 flex flex-wrap items-center gap-2 rounded-2xl border bg-card px-3 py-2 shadow-lg",
+        count > 0 ? "border-accent/60" : "border-line",
       )}
     >
       <button type="button" disabled={busy} className={cn(buttonClass({ variant: "outline" }), "min-h-11 text-xs")} onClick={onSelectAll}>
@@ -73,11 +73,9 @@ export function BoardSelectionBar({ selectedIds, canBulkEdit, busy, target, onTa
       <button type="button" disabled={busy || !canBulkEdit} className={cn(buttonClass({ variant: "outline" }), "min-h-11 text-xs")} onClick={onBulkEdit}>
         {productionText("선택 작업 일괄 편집")}
       </button>
-      {count > 0 ? (
-        <button type="button" className={cn(buttonClass({ variant: "ghost" }), "min-h-11 text-xs")} onClick={onClear}>
-          {productionText("선택 해제")}
-        </button>
-      ) : null}
+      <button type="button" className={cn(buttonClass({ variant: "ghost" }), "min-h-11 text-xs")} onClick={onClear}>
+        {productionText("선택 해제")}
+      </button>
       <p id={noteId} className={cn("w-full text-xs leading-5 text-fg-3", count === 0 && "sr-only")}>
         {count > 0 && !canBulkEdit ? (
           <span className="text-warn">{productionText("일괄 편집하려면 승인, 완료, 보관된 작업의 선택을 해제하세요.")} </span>

@@ -73,7 +73,7 @@ export const THREE_D_CORE_WEBTOON_PROFILES: readonly ThreeDServiceProfile[] = [
     id: "csp-3d",
     name: "Clip Studio Paint EX 4.x",
     koSubtitle: "클립스튜디오 3D·LT",
-    shortName: "CSP 3D (4.x)",
+    shortName: "CSP 3D",
     category: "webtoon-assist",
     tier: "webtoon-core",
     role: t(

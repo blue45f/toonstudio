@@ -68,18 +68,17 @@ export interface MultiDeviceTestPadCardProps {
 
 const FOCUS_RING = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
 const BTN_BASE = `inline-flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold [word-break:keep-all] transition-[background-color,border-color,color,transform] duration-150 enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none ${FOCUS_RING}`;
-const BTN_PRIMARY = `${BTN_BASE} border-accent bg-accent text-on-accent hover:bg-accent-2`;
 const BTN_OUTLINE = `${BTN_BASE} border-line bg-card text-fg hover:border-line-strong hover:bg-raised`;
 const BTN_LIT = `${BTN_BASE} border-accent bg-accent-soft text-accent`;
 
 function badgeClassForStatus(compatibility: DeviceBrowserCompatibility): string {
   if (compatibility.experimental && !compatibility.worksInCurrentBrowser) {
-    return "border-line bg-warning-soft text-warn";
+    return "text-warn";
   }
   if (compatibility.worksInAllBrowsers || compatibility.worksInCurrentBrowser) {
-    return "border-good bg-good-soft text-good";
+    return "text-good";
   }
-  return "border-line bg-warning-soft text-warn";
+  return "text-warn";
 }
 
 export function MultiDeviceTestPadCard({
@@ -138,19 +137,19 @@ export function MultiDeviceTestPadCard({
       className="rounded-2xl border border-line bg-card p-5 shadow-sm"
     >
       <header className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0 flex-1 space-y-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center rounded-md border border-line bg-panel px-2 py-0.5 text-xs font-semibold tabular-nums text-fg-2">
+        <div className="min-w-0 flex-1 space-y-1 max-sm:basis-full">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span className="text-xs font-semibold tabular-nums text-fg-2">
               {spec.difficultyBadgeKo}
             </span>
-            <span className={`inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-semibold ${badgeClassForStatus(compatibility)}`}>
+            <span className={`text-xs font-semibold ${badgeClassForStatus(compatibility)}`}>
               {compatibility.badgeTextKo}
             </span>
-            <span className={`inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-semibold ${compatibility.worksInCurrentBrowser ? "border-good/50 bg-good-soft text-good" : "border-line bg-panel text-fg-2"}`}>
+            <span className={`text-xs font-semibold ${compatibility.worksInCurrentBrowser ? "text-good" : "text-fg-2"}`}>
               {compatibility.worksInCurrentBrowser ? "실시간 연결 가능" : "현재 환경 미지원 (연습용 패드)"}
             </span>
             {spec.experimental ? (
-              <span className="inline-flex items-center rounded-md border border-line bg-warning-soft px-2 py-0.5 text-xs font-semibold text-warn">
+              <span className="text-xs font-semibold text-warn">
                 실험적
               </span>
             ) : null}
@@ -176,13 +175,13 @@ export function MultiDeviceTestPadCard({
         <details
           open={!compactMobile}
           data-device-guide-disclosure={spec.id}
-          className="rounded-xl border border-line bg-panel p-3.5"
+          className="min-w-0"
         >
           <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-xs font-bold text-fg [word-break:keep-all] [&::-webkit-details-marker]:hidden">
             <span>3단계 연결 방법 · 안 될 때 점검</span>
             <span className="text-xs font-semibold text-fg-3">6개 항목</span>
           </summary>
-          <div className="mt-3 space-y-3 border-t border-line pt-3">
+          <div className="mt-1 space-y-4">
             <div>
               <h3 className="text-xs font-bold text-fg">3단계 연결 방법</h3>
               <ol className="mt-2 list-decimal space-y-1.5 pl-4 text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
@@ -191,7 +190,7 @@ export function MultiDeviceTestPadCard({
                 ))}
               </ol>
             </div>
-            <div className="rounded-lg border border-line bg-canvas p-3">
+            <div className="border-t border-line pt-3">
               <h3 className="text-xs font-bold text-fg">안 될 때 3줄 점검</h3>
               <ul className="mt-2 list-disc space-y-1 pl-4 text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
                 {spec.troubleshootingKo.map((tip) => (
@@ -202,10 +201,10 @@ export function MultiDeviceTestPadCard({
           </div>
         </details>
 
-        <div className="space-y-3 rounded-xl border border-line bg-panel p-3.5">
+        <div className="min-w-0 space-y-3 border-t border-line pt-4 lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="text-xs font-bold text-fg">라이브 테스트 패드 · 가상 샌드박스</h3>
-            <span className="inline-flex items-center rounded-md border border-line bg-card px-2 py-1 text-xs font-semibold tabular-nums text-fg-2">
+            <span className="text-xs font-semibold tabular-nums text-fg-2">
               {lastLatencyMs === null ? "지연 측정 대기" : `입력 지연 ${lastLatencyMs.toFixed(1)} ms`}
             </span>
           </div>
@@ -220,7 +219,7 @@ export function MultiDeviceTestPadCard({
                   data-qr-modules={qrSize}
                   viewBox={`-2 -2 ${qrSize + 4} ${qrSize + 4}`}
                   shapeRendering="crispEdges"
-                  className="size-24 shrink-0 rounded-lg border border-line bg-card p-1"
+                  className="size-24 shrink-0"
                 >
                   <rect x={-2} y={-2} width={qrSize + 4} height={qrSize + 4} className="fill-card" />
                   <path d={qrPathD} className="fill-fg" />
@@ -274,7 +273,7 @@ export function MultiDeviceTestPadCard({
                 <button type="button" className={BTN_OUTLINE} onClick={() => onNudgeQrLight(30)}>
                   조명 각도 +30°
                 </button>
-                <button type="button" className={BTN_PRIMARY} onClick={onRefreshQr}>
+                <button type="button" className={BTN_OUTLINE} onClick={onRefreshQr}>
                   QR 새로 발급
                 </button>
               </div>
@@ -283,14 +282,14 @@ export function MultiDeviceTestPadCard({
 
           {spec.id === "foot-pedal-clutch" ? (
             <div className="space-y-2.5">
-              <div className="flex flex-wrap items-center gap-2 text-xs text-fg-2">
-                <span className="rounded-md border border-line bg-card px-2 py-1 font-semibold text-fg">
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-fg-2">
+                <span className="font-semibold text-fg">
                   현재 도구: {footPedalState.activeTool === "eraser" ? "지우개(임시)" : "펜(기본)"}
                 </span>
-                <span className="rounded-md border border-line bg-card px-2 py-1 font-semibold text-fg">
+                <span className="font-semibold text-fg">
                   스포이드: {footPedalState.eyedropperClutchActive ? "켜짐" : "대기"}
                 </span>
-                <span className="rounded-md border border-line bg-card px-2 py-1 font-semibold text-fg">
+                <span className="font-semibold text-fg">
                   음성 디렉터: {footPedalState.voiceDirectorPttActive ? "말하는 중" : "대기"}
                 </span>
               </div>
@@ -402,7 +401,7 @@ export function MultiDeviceTestPadCard({
                 </button>
                 <button
                   type="button"
-                  className={litControlIds.includes("watch-haptic") ? BTN_LIT : BTN_PRIMARY}
+                  className={litControlIds.includes("watch-haptic") ? BTN_LIT : BTN_OUTLINE}
                   onClick={onVirtualWatchDeadlinePulse}
                 >
                   마감 타이머 알림 진동 테스트
@@ -425,7 +424,7 @@ export function MultiDeviceTestPadCard({
 
           {spec.id === "eink-redline-board" ? (
             <div className="space-y-2.5">
-              <div className="space-y-2 rounded-lg border border-line bg-card p-2.5 text-xs">
+              <div className="space-y-2 text-xs">
                 <p className="font-semibold text-fg">무애니메이션 흑백 교정 주소</p>
                 <div className="flex flex-wrap items-center gap-1.5">
                   <a
@@ -433,7 +432,7 @@ export function MultiDeviceTestPadCard({
                     target="_blank"
                     rel="noopener noreferrer"
                     data-testid="eink-redline-url-link"
-                    className={`inline-flex min-h-11 max-w-full flex-1 items-center break-all rounded-lg border border-line bg-panel px-2.5 py-1.5 text-xs font-medium text-accent underline underline-offset-2 hover:border-accent ${FOCUS_RING}`}
+                    className={`inline-flex min-h-11 max-w-full flex-1 items-center break-all text-xs font-medium text-accent underline underline-offset-2 ${FOCUS_RING}`}
                   >
                     {einkUrl}
                   </a>
@@ -450,7 +449,7 @@ export function MultiDeviceTestPadCard({
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <button
                   type="button"
-                  className={litControlIds.includes("eink-redline") ? BTN_LIT : BTN_PRIMARY}
+                  className={litControlIds.includes("eink-redline") ? BTN_LIT : BTN_OUTLINE}
                   onClick={onRunEinkRedlineSample}
                 >
                   교정 레드라인 패킷 압축 시험

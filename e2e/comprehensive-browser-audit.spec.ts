@@ -54,7 +54,7 @@ test.describe("스튜디오 & 마켓 mock 브라우저 상호작용 감사", () 
 
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto("/studio", { waitUntil: "domcontentloaded" });
-    const example = page.getByRole("link", { name: "예제 · 첫 웹툰 한 컷 이어서 작업", exact: true });
+    const example = page.getByRole("link", { name: "이어서 작업: 예제 · 첫 웹툰 한 컷", exact: true });
     await expect(example).toBeVisible({ timeout: 20_000 });
     await expect(example).toHaveAttribute("href", /^\/studio\/p\/example-first-webtoon\/d\/example-ep01(?:\?|$)/u);
     await example.click();
@@ -72,12 +72,13 @@ test.describe("스튜디오 & 마켓 mock 브라우저 상호작용 감사", () 
     const consoleErrors: string[] = [];
     page.on("pageerror", (err) => consoleErrors.push(err.message));
 
-    await page.goto("/studio?assetMarket=community");
+    await page.goto("/studio/canvas?assetMarket=community");
     await expect(page.locator("body")).toBeVisible();
 
     // 커뮤니티 마켓플레이스 영역 확인
-    const communityPanel = page.locator("[data-studio-community-marketplace], [data-studio-asset-marketplace-lazy-boundary], [role='tablist']").first();
-    await expect(communityPanel).toBeVisible({ timeout: 20_000 });
+    const communityPanel = page.locator("[data-studio-community-marketplace]");
+    await expect(communityPanel).toBeVisible({ timeout: 40_000 });
+    await expect(communityPanel.getByRole("tab", { name: "자료 게시", exact: true })).toBeVisible();
 
     expect(consoleErrors).toHaveLength(0);
   });
@@ -218,6 +219,8 @@ test.describe("스튜디오 & 마켓 mock 브라우저 상호작용 감사", () 
 
     await page.goto(`/market/resource/${scene3dId}`);
     await expect(page.getByRole("heading", { name: "사이버펑크 거리 3D" })).toBeVisible({ timeout: 15_000 });
+    // 3D 소재의 미리보기는 접혀 있다. 머리 그림이 먼저 보인다.
+    await page.locator("details#market-contents > summary").click();
     await expect(
       page.getByRole("heading", { name: "3D 프리셋 참고 일러스트 (사이버펑크 거리)" }),
     ).toBeVisible();

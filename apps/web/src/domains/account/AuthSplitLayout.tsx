@@ -61,16 +61,20 @@ export function AuthSplitLayout({
       <AuthManuscript />
       <div className="relative flex min-w-0 flex-col justify-center px-5 py-6 sm:px-10 sm:py-10 lg:px-14 lg:py-16 xl:px-20">
         <div className="mx-auto w-full max-w-[26.5rem]">
-          {showBrand ? (
-            <Link
-              to="/"
-              aria-label={bt("ToonStudio 홈으로", "ToonStudio home")}
-              className="mb-5 inline-flex min-h-11 sm:mb-8 items-center gap-2.5 rounded-lg text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
-            >
-              <ToonStudioMark className="size-8 rounded-lg" />
-              <span className="font-display text-base font-bold tracking-tight">ToonStudio</span>
-            </Link>
-          ) : null}
+          <header className={showBrand ? "mb-5 flex items-center justify-between gap-3 sm:mb-8" : "flex justify-end"}>
+            {showBrand ? (
+              <Link
+                to="/"
+                aria-label={bt("ToonStudio 홈으로", "ToonStudio home")}
+                className="inline-flex min-h-11 items-center gap-2.5 rounded-lg text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
+              >
+                <ToonStudioMark className="size-8 rounded-lg" />
+                <span className="font-display text-base font-bold tracking-tight">ToonStudio</span>
+              </Link>
+            ) : null}
+            {/* 온라인 기능 알림이 폼 위에 뜨지 않고 이 줄에 붙는다. */}
+            <span data-service-status-anchor="" className="contents" />
+          </header>
           {children}
         </div>
       </div>

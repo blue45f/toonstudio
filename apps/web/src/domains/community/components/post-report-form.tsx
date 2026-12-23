@@ -1,10 +1,14 @@
 import { translateCurrentStaticSourceText } from "@/shared/lib/i18n-bilingual-copy";
 import { Flag } from "lucide-react";
 import { useState } from "react";
+import { TUCKED_FOLD } from "@/shared/components/scene/tucked-fold";
+import { cn } from "@/shared/lib/utils";
 
 import { api } from "@/platform/api";
 
 interface PostReportFormProps {
+  /** 더보기에서 여는 자리. 있으면 닫힌 동안 보이지 않는다. */
+  id?: string;
   postId: string;
   sessionToken: string | null;
 }
@@ -14,7 +18,7 @@ const tx = (text: string) =>
 
 // 글 신고 폼 — 홍보 상세의 신고 폼과 같은 구조·문구·길이 검증을 쓴다.
 // 접수 결과는 운영 신고 큐로 넘어가며, 중복 신고도 같은 완료 문구로 응답한다(서버 멱등).
-export function PostReportForm({ postId, sessionToken }: PostReportFormProps) {
+export function PostReportForm({ id, postId, sessionToken }: PostReportFormProps) {
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
@@ -42,7 +46,7 @@ export function PostReportForm({ postId, sessionToken }: PostReportFormProps) {
   }
 
   return (
-    <details className="mt-6 rounded-2xl border border-line bg-card px-5 py-4">
+    <details id={id} className={cn("rounded-2xl border border-line bg-panel/60 px-4 py-2", id && TUCKED_FOLD)}>
       <summary className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 text-sm font-semibold text-fg-2">
         <Flag size={15} aria-hidden />
         {tx("도용·스팸·부적절한 게시물 신고")}

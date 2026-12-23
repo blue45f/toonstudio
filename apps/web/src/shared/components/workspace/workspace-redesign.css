@@ -158,7 +158,9 @@
     }
   }
 }
-@media(prefers-reduced-motion:reduce){.workspace-shell *,.workspace-destination-list>a,.workspace-recent-grid>button{transition:none!important;animation:none!important;animation-timeline:auto!important;transform:none!important;scroll-behavior:auto!important}}
+@media(prefers-reduced-motion:reduce){.workspace-shell *,.workspace-destination-list>a,.workspace-recent-grid>button{transition:none!important;animation:none!important;animation-timeline:auto!important;scroll-behavior:auto!important}
+/* style로 길이를 나타내는 막대(scaleX)는 움직임이 아니라 값이다. 지우면 0%도 꽉 차 보인다. */
+.workspace-shell :not([style*="scale"]),.workspace-destination-list>a,.workspace-recent-grid>button{transform:none!important}}
 .workspace-library-shell .workspace-main>[data-route-ready]{min-height:0;background:transparent}
 .workspace-library-shell [data-route-ready]>div:first-child{max-width:none;padding:0}
 .workspace-library-personalize{margin-top:8px;border:1px solid var(--color-line);border-radius:var(--ts-radius-mid,12px);padding:0;font-size:13px;color:var(--color-fg-2);background:var(--color-panel)}

@@ -53,16 +53,15 @@ describe("IrPitchPage ?presentScene= deep-link & IR metrics CSV export", () => {
     expect(screen.getByRole("dialog", { name: "IR 발표 모드" }).textContent).toContain("3 / 10");
     fireEvent.keyDown(window, { key: "Escape" });
 
-    const copyBtn = screen.getByTestId("ir-pitch-copy-link");
-    const exportBtn = screen.getByTestId("ir-pitch-export-csv");
-    expect(copyBtn.className).toContain("min-h-11");
-    expect(exportBtn.className).toContain("min-h-11");
-
-    fireEvent.click(copyBtn);
+    const openMoreItem = (name: string) => {
+      fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+      return screen.getByRole("menuitem", { name });
+    };
+    fireEvent.click(openMoreItem("주소 복사"));
     await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
     expect(String(writeText.mock.calls[0]?.[0])).toContain("presentScene=3");
 
-    fireEvent.click(exportBtn);
+    fireEvent.click(openMoreItem("IR 요약 CSV"));
     expect(createObjectURL).toHaveBeenCalledTimes(1);
     expect(clickSpy).toHaveBeenCalledTimes(1);
   });

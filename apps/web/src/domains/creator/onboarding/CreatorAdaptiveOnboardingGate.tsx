@@ -22,6 +22,7 @@ import {
   type CreatorRoleLocale,
 } from "@/shared/lib/creator-role-contract";
 import { creatorRoleExperience } from "@/shared/lib/creator-role-experience";
+import { creatorRoleArt } from "./creator-role-art";
 import { completionActionForGoals } from "./creator-onboarding-completion-action";
 import {
   CREATOR_ACCOUNT_CONTEXTS,
@@ -51,6 +52,7 @@ import { useCreatorRoleWorkspace } from "@/shared/lib/use-creator-role-workspace
 
 import { CreatorOnboardingPreviewSettings } from "./CreatorOnboardingPreviewSettings";
 
+import { PictureTile } from "@/shared/components/scene/PictureTile";
 import { cn } from "@/shared/lib/utils";
 
 const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
@@ -172,6 +174,13 @@ function toggleDistinct<T>(values: readonly T[], value: T, maximum: number): T[]
   if (values.includes(value)) return values.filter((entry) => entry !== value);
   if (values.length >= maximum) return [...values];
   return [...values, value];
+}
+
+/** 창 바깥에서 초점을 쥐고 있던 요소. 창을 닫으면 이 자리로 돌려준다. */
+function focusedOutside(dialog: HTMLElement | null): HTMLElement | null {
+  const active = document.activeElement;
+  if (!(active instanceof HTMLElement) || active === document.body || dialog?.contains(active)) return null;
+  return active;
 }
 
 export function CreatorAdaptiveOnboardingGate({ enabled = true }: { readonly enabled?: boolean }) {
@@ -340,7 +349,10 @@ function CreatorAdaptiveOnboardingDialog({ userId }: { readonly userId: string }
   // The Next button can become disabled after changing steps. Move focus to
   // the dialog before tabbing resumes instead of retaining a disabled target.
   useEffect(() => {
-    if (visible) dialogRef.current?.focus({ preventScroll: true });
+    if (!visible) return;
+    // 창이 스스로 초점을 가져가기 전에 이 효과가 먼저 돌므로, 돌아갈 자리를 여기서 적어 둔다.
+    if (!returnFocusRef.current) returnFocusRef.current = focusedOutside(dialogRef.current);
+    dialogRef.current?.focus({ preventScroll: true });
   }, [step, visible]);
 
   const canContinue = step === 0
@@ -429,12 +441,13 @@ function CreatorAdaptiveOnboardingDialog({ userId }: { readonly userId: string }
         aria-busy={saving || undefined}
         onOpenAutoFocus={(event) => {
           event.preventDefault();
-          returnFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+          if (!returnFocusRef.current) returnFocusRef.current = focusedOutside(dialogRef.current);
           dialogRef.current?.focus();
         }}
         onCloseAutoFocus={(event) => {
           event.preventDefault();
           const target = returnFocusRef.current;
+          returnFocusRef.current = null;
           if (target?.isConnected && !target.closest('[inert], [hidden], [aria-hidden="true"]')
             && !document.querySelector('[aria-modal="true"], dialog[open]')) target.focus({ preventScroll: true });
         }}
@@ -599,23 +612,19 @@ function CreatorAdaptiveOnboardingDialog({ userId }: { readonly userId: string }
                   {rolesUndecided ? <Check size={16} aria-hidden="true" className="shrink-0 text-accent" /> : null}
                 </button>
               ) : null}
-              <div className="mt-5 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="mt-5 grid grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-5">
                 {CREATOR_ROLE_DEFINITIONS.map((definition) => {
                   const selected = roles.includes(definition.id);
                   return (
-                    <button
+                    <PictureTile
                       key={definition.id}
-                      type="button"
-                      aria-pressed={selected}
-                      onClick={() => toggleRole(definition.id)}
-                      className={cn(
-                        "min-h-24 rounded-2xl border p-4 text-left transition-colors",
-                        selected ? "border-accent bg-accent-soft" : "border-line bg-panel hover:border-accent/35",
-                      )}
-                    >
-                      <span className={cn("text-sm font-bold", selected ? "text-accent" : "text-fg")}>{creatorText(definition.label, locale)}</span>
-                      <span className="mt-1.5 block text-xs leading-5 text-fg-2">{creatorText(definition.description, locale)}</span>
-                    </button>
+                      label={creatorText(definition.shortLabel, locale)}
+                      description={`${creatorText(definition.label, locale)}. ${creatorText(definition.description, locale)}`}
+                      ratio="square"
+                      art={<img src={creatorRoleArt(definition.id)} alt="" loading="lazy" decoding="async" />}
+                      selected={selected}
+                      onSelect={() => toggleRole(definition.id)}
+                    />
                   );
                 })}
               </div>
@@ -630,6 +639,11 @@ function CreatorAdaptiveOnboardingDialog({ userId }: { readonly userId: string }
                     {roles.map((role) => <option key={role} value={role}>{selectedRoleLabel(role, locale)}</option>)}
                   </select>
                 </label>
+              ) : null}
+              {primaryRole ? (
+                <p className="mt-1.5 text-xs leading-5 text-fg-2">
+                  {creatorText(creatorRoleDefinition(primaryRole)?.description ?? { ko: "", en: "" }, locale)}
+                </p>
               ) : null}
             </section>
           ) : null}

@@ -42,6 +42,7 @@ import { StudioNextGenInnovationsStrip } from "./StudioGenInnovationsStrip";
 
 import { UiUxDesignComparisonSection } from "@/domains/marketing/public/ui-ux-design-comparison";
 import type { MoreItem } from "@/shared/components/scene/MoreMenu";
+import { PageExtra } from "@/shared/components/scene/PageExtras";
 import { SceneHead } from "@/shared/components/scene/SceneHead";
 import { Container } from "@/shared/components/section";
 import { buttonClass } from "@/shared/components/ui/button-utils";
@@ -229,7 +230,7 @@ export function StudioCompetitorBenchmarkPage() {
         className="ts-showcase-root bench-scene [word-break:keep-all] tabular-nums"
       >
         <SceneHead
-          scene="drawer"
+          scene="twobrushes"
           size="strip"
           title={ko ? "도구 비교" : "Compare tools"}
           action={{ label: ko ? "무료로 시작" : "Start free", icon: ArrowRight, to: "/studio/new" }}
@@ -299,11 +300,13 @@ export function StudioCompetitorBenchmarkPage() {
           ) : null}
         </AtelierPageVisualHero>
 
-        <BenchmarkAdvantageVisualHud
-          axes={visibleAxes}
-          locale={locale}
-          personaLabel={activePersona ? pick(activePersona.label, locale) : copy.personaAll}
-        />
+        <PageExtra>
+          <BenchmarkAdvantageVisualHud
+            axes={visibleAxes}
+            locale={locale}
+            personaLabel={activePersona ? pick(activePersona.label, locale) : copy.personaAll}
+          />
+        </PageExtra>
 
         <BenchmarkDotPlot
           axes={visibleAxes}

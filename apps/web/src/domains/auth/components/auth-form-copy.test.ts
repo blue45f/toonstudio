@@ -11,7 +11,7 @@ import { AUTH_SERVICE_UNAVAILABLE_MESSAGE } from "@/shared/lib/auth-service-avai
 import { useI18n } from "@/shared/lib/i18n";
 
 const SCOPE = "domains.auth.components.auth.modal";
-const FORM_SOURCE = ["auth-form.tsx", "auth-mode-tabs.tsx"]
+const FORM_SOURCE = ["auth-form.tsx", "auth-form-schema.ts", "auth-mode-tabs.tsx"]
   .map((file) => readFileSync(resolve(__dirname, file), "utf8"))
   .join("\n");
 

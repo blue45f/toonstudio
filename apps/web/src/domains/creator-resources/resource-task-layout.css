@@ -1,16 +1,37 @@
-/* 리서치의 모든 세부 화면에서 자료·검색·편집이 메뉴보다 먼저 읽히게 한다. */
+/* 리서치의 모든 세부 화면에서 장면·제목 바로 아래에 작업이 오게 한다. */
 .resource-illustrated .resource-task-content { min-width: 0; }
 .resource-illustrated .resource-task-content > :where(* + *) { margin-top: 1.5rem; }
-.resource-illustrated .research-task-menu summary:focus-visible,
-.resource-illustrated .resource-follow-up summary:focus-visible { outline-offset: 3px; }
-.resource-illustrated .resource-follow-up .resource-next-work { margin-top: .75rem; border-top: 0; }
-.resource-illustrated .resource-masthead-copy .resource-context { display: none; }
-.resource-illustrated .resource-masthead > figure { max-height: 9rem; }
-.resource-illustrated .resource-masthead > figure img { height: 9rem; }
-@media (max-width: 640px) {
-  .resource-illustrated .resource-masthead { padding: .85rem; gap: .65rem; }
-  .resource-illustrated .resource-masthead-copy > p:not(.resource-context) { line-height: 1.6; }
-  .resource-illustrated .resource-masthead > figure,
-  .resource-illustrated .resource-masthead > figure img { height: 5rem; }
-  .resource-illustrated .resource-masthead-copy h1 { margin-top: .15rem; }
+.resource-illustrated .resource-first-task { min-width: 0; }
+
+/* 자료실 이름표를 누르면 열리는 찾기 판. 폰에서는 아래에서, 넓은 화면에서는 이름표 곁에서 열린다. */
+.research-menu-panel {
+  --desk-fg: var(--color-fg);
+  --desk-paper: var(--color-canvas);
+  --desk-muted: var(--color-fg-2);
+  --desk-rule: var(--color-line);
+  --desk-action: var(--color-accent);
+  position: fixed;
+  z-index: 185;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  inset-inline: 0;
+  inset-block-end: 0;
+  max-block-size: 86svh;
+  padding: 1rem 1rem calc(1rem + env(safe-area-inset-bottom, 0px));
+  border: 1px solid var(--color-line);
+  border-radius: 1rem 1rem 0 0;
+  background: var(--color-panel);
+  color: var(--color-fg);
+  animation: research-menu-in var(--motion-sheet) var(--ease-out);
 }
+.research-menu-panel__close { position: absolute; inset-block-start: 1rem; inset-inline-end: .75rem; display: grid; place-items: center; inline-size: 2.75rem; block-size: 2.75rem; border: 0; border-radius: 999px; background: transparent; color: var(--color-fg); cursor: pointer; }
+.research-menu-panel :is(button, a, input):focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+.research-menu-panel [role="group"] > button { min-block-size: 2.75rem; padding: .45rem .5rem; border: 1px solid var(--color-line); border-radius: .5rem; font-size: .875rem; font-weight: 600; word-break: keep-all; cursor: pointer; }
+.research-menu-panel [role="group"] > button[aria-pressed="true"] { border-color: var(--color-accent); background: var(--color-accent-soft); color: var(--color-accent); }
+
+@media (min-width: 48rem) {
+  .research-menu-panel { inset: 50% auto auto 50%; translate: -50% -50%; inline-size: min(46rem, calc(100vw - 2rem)); max-block-size: 80svh; padding: 1.25rem; border-radius: 1rem; }
+}
+
+@keyframes research-menu-in { from { opacity: 0; transform: translateY(1.5rem); } }
+@media (prefers-reduced-motion: reduce) { .research-menu-panel { animation: none; } }

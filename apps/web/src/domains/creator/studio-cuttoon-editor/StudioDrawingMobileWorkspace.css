@@ -253,14 +253,7 @@
   }
 }
 
-/* 다시 할 기록이 없으면 '다시 하기' 칸을 접는다(폰 첫 화면 조작 수 −1). 되돌리면 같은 자리에 다시 나타난다. */
-/* 쓸 수 없는 단추는 안내용 칸(span)에 싸여 있으므로 그 칸째 접는다. */
-#studio-app-shell[data-studio-drawing-clarity-mobile=true] [data-studio-mobile-primary-actions]:has([data-studio-primary-action="redo"]:disabled) {
-  grid-template-columns: repeat(auto-fit, minmax(max(44px, 2.75rem), 1fr));
-}
-#studio-app-shell[data-studio-drawing-clarity-mobile=true] [data-studio-mobile-primary-actions] > :is([data-studio-primary-action="redo"]:disabled, :has(> [data-studio-primary-action="redo"]:disabled)) {
-  display: none;
-}
+/* '다시 하기'는 쓸 수 없을 때도 흐린 채 자리를 지킨다. 접었다 펴면 되돌리기가 옆으로 밀려 같은 자리를 두 번 누를 때 다시 실행된다. */
 
 #studio-app-shell[data-studio-drawing-clarity-mobile=true] [data-studio-mobile-primary-actions] {
   --studio-tool-art-size: 24px;

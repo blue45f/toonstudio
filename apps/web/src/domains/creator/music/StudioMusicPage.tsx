@@ -1,64 +1,60 @@
-import { formatI18nTemplate, translateCurrentStaticSourceText, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
-import { ArrowLeft, ChevronDown, Headphones, Music4, Compass, Square, Layers, X } from "lucide-react";
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { ArrowLeft, FileAudio, Headphones, Link2, PlugZap } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
 
-import { StudioMusicPageError } from "./studio-music-page-error";
+import { useSession } from "@/domains/auth/public/session/auth-session-store";
+import { completeAutomaticFreeText } from "@/domains/creator/workspace/server-ai-client";
+import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
+import { getApiErrorMessage } from "@/platform/api";
+import { Container } from "@/shared/components/section";
+import { useI18n } from "@/shared/lib/i18n";
+import { translateCurrentStaticSourceText, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+
+import { resolveStudioMusicPageError } from "../status-i18n/studio-producer-error-i18n";
+import { WorkbenchSheet } from "../studio-shell/WorkbenchSheet";
 import { frozenStatus4Text } from "../studio-media-poser-status-i18n";
+import type { FlowImportableItem } from "./flow-sound-brief";
+import { importFlowSound } from "./import-flow-sound";
+import { musicEntryFromHash } from "./music-entry";
+import { LINE_BUTTON } from "./music-form-styles";
+import { musicOstFlow } from "./music-ost-flow";
+import type { MusicOstStepId } from "./music-ost-flow";
+import { MusicBriefStep } from "./MusicBriefStep";
+import { MusicCreateStep } from "./MusicCreateStep";
+import { MusicExternalImportPanel } from "./MusicExternalImportPanel";
+import { MusicListeningRoom } from "./MusicListeningRoom";
 import { MusicOstFlow } from "./MusicOstFlow";
-import {
-  StudioMusicAudiovisualDeck,
-  StudioMusicServiceStatusBanner,
-  StudioMusicTempoArcPreview,
-  StudioMusicVisualHero,
-} from "./StudioMusicAudiovisualDeck";
-import { StudioMusicAlternativesSection, StudioMusicLibrarySection, StudioMusicModeAndStarterSections } from "./StudioMusicPageSections";
+import { MusicProviderToolkit } from "./MusicProviderToolkit";
+import { MusicPublicationHint, MusicPublicationPanel } from "./MusicPublicationPanel";
 import { ANIME_OST_STARTERS } from "./studio-anime-ost-presets";
 import { generateMusic, getMusicStatus } from "./studio-music-client";
+import type { LocalMusicTrack } from "./studio-music-client";
 import { deleteMusicTrack, loadMusicTracks, saveMusicTrack } from "./studio-music-library";
 import {
   buildMusicLyricsUserPrompt,
   MUSIC_LYRICS_SYSTEM_PROMPT,
   normalizeGeneratedLyrics,
 } from "./studio-music-lyrics";
-import { musicOstFlow } from "./music-ost-flow";
-import { jumpToMusicSection } from "./music-section-jump";
+import { StudioMusicPageError } from "./studio-music-page-error";
 import { createMusicRecovery } from "./studio-music-recovery";
-import {
-  readMusicEpisodeId,
-  readMusicWorkId,
-  scopeMusicBrief,
-} from "./studio-music-work-scope";
-
-import type { LocalMusicTrack } from "./studio-music-client";
+import { readMusicEpisodeId, readMusicWorkId, scopeMusicBrief } from "./studio-music-work-scope";
+import { StudioMusicServiceStatusBanner, StudioMusicVisualHero } from "./StudioMusicAudiovisualDeck";
+import { StudioMusicLibrarySection, StudioMusicStatusLines } from "./StudioMusicPageSections";
 
 import {
   applyMusicThemePack,
   buildMusicPrompt,
   defaultMusicBrief,
-  MUSIC_ARCS,
-  MUSIC_DURATIONS,
-  MUSIC_INSTRUMENTS,
-  MUSIC_INTENSITIES,
-  MUSIC_LYRIC_LANGUAGES,
   MUSIC_MOODS,
-  MUSIC_PURPOSES,
-  MUSIC_SONG_STRUCTURES,
-  MUSIC_VOCAL_STYLES,
   parseMusicBrief,
   type MusicBrief,
   type MusicStatus,
 } from "@toonstudio/contracts/studio-music";
-import { useSession } from "@/domains/auth/public/session/auth-session-store";
-import { getApiErrorMessage } from "@/platform/api";
-import { completeAutomaticFreeText } from "@/domains/creator/workspace/server-ai-client";
-import { cn } from "@/shared/lib/utils";
-
-const inputClass = "w-full rounded-xl border border-line bg-canvas px-3 py-2.5 text-sm text-fg outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-50";
-const buttonClass = "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-line px-4 py-2 text-sm transition-colors hover:bg-panel focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50";
 
 function StudioMusicWorkspace({ ownerId }: { readonly ownerId: string }) {
   const bt = useBilingual("StudioMusicPage");
+  const ko = useI18n((state) => state.lang).toLowerCase().startsWith("ko");
+  const navigate = useNavigate();
   const [params] = useSearchParams();
   const workId = readMusicWorkId(params.get("workId"));
   const episodeId = readMusicEpisodeId(params.get("episodeId"), workId);
@@ -101,7 +97,13 @@ function StudioMusicWorkspace({ ownerId }: { readonly ownerId: string }) {
   const pending = useRef<AbortController | null>(null);
   const lyricsPending = useRef<AbortController | null>(null);
   const lyricsDraft = useRef("");
-  const formRef = useRef<HTMLFormElement>(null);
+  const sheetTop = useRef<HTMLDivElement>(null);
+  const [entry] = useState(() => musicEntryFromHash(window.location.hash));
+  // 작품에서 들어왔거나 안내서가 자리를 짚어 주면 만들기 판을 바로 연다.
+  const [sheetOpen, setSheetOpen] = useState(Boolean(entry || workId));
+  const [step, setStep] = useState<MusicOstStepId>(entry?.step ?? "brief");
+  const [otherWay, setOtherWay] = useState<"" | "import" | "tools">(entry?.otherWay ?? "");
+  const [keepingId, setKeepingId] = useState<string | null>(null);
   const unsavedCount = tracks.filter((track) => !savedIds.includes(track.metadata.id)).length;
   const needsLeaveWarning = busy || lyricsBusy || pendingIds.length > 0 || unsavedCount > 0;
 
@@ -154,6 +156,14 @@ function StudioMusicWorkspace({ ownerId }: { readonly ownerId: string }) {
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
   }, [needsLeaveWarning]);
+
+  const openStep = (next: MusicOstStepId, way?: "import" | "tools") => {
+    setStep(next);
+    if (way) setOtherWay(way);
+    setSheetOpen(true);
+    sheetTop.current?.closest<HTMLElement>("[role=dialog]")?.scrollTo?.({ top: 0 });
+  };
+  const closeSheet = useCallback(() => setSheetOpen(false), []);
 
   const patch = (next: Partial<MusicBrief>) => {
     setBrief((previous) => ({ ...previous, ...next }));
@@ -263,6 +273,7 @@ function StudioMusicWorkspace({ ownerId }: { readonly ownerId: string }) {
       parsed = parseMusicBrief({ ...brief, workId, episodeId });
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : frozenStatus4Text("studio.frozenStatus4.music.checkInput", "입력을 확인해 주세요."));
+      if (!brief.title.trim() || !brief.scene.trim()) openStep("brief");
       return;
     }
     if (currentLibrary.tracks.length >= 20) {
@@ -284,6 +295,7 @@ function StudioMusicWorkspace({ ownerId }: { readonly ownerId: string }) {
       setQuery("");
       setOnlyWork(false);
       setOnlyEpisode(false);
+      openStep("listen");
       setSavingTrack(true);
       try {
         await recovery.save(track.metadata.id);
@@ -394,350 +406,166 @@ function StudioMusicWorkspace({ ownerId }: { readonly ownerId: string }) {
       : frozenStatus4Text("studio.frozenStatus4.music.scopeLinked", { work: workId }, "새 음악 연결 작품: {work}")
     : frozenStatus4Text("studio.frozenStatus4.music.scopeUnlinked", "새 음악은 특정 작품에 연결하지 않아요.");
 
+  const leave = () => {
+    if (needsLeaveWarning && !window.confirm(bt("생성·저장이 진행 중이거나 저장 확인이 필요한 음원이 있어요. MP3를 먼저 보관해 주세요. 그래도 나갈까요?", "Audio is still generating or waiting for save confirmation. Keep your MP3 first. Leave anyway?"))) return;
+    void navigate(workId ? `/showcase/work/${encodeURIComponent(workId)}` : "/studio");
+  };
+
+  const alerts = { onNotice: (message: string) => { setError(""); setNotice(message); }, onError: (message: string) => { setNotice(""); setError(message); } };
+  const importLocked = busy || lyricsBusy || libraryLoading || Boolean(library.loadError) || pendingIds.length > 0;
+  const keepBlocked = !ownerId
+    ? bt("로그인하면 내 음악에 담을 수 있어요.", "Sign in to keep this in My music.")
+    : tracks.length >= 20 ? bt("보관함이 20곡으로 가득 찼어요.", "Your library is full (20 tracks).") : "";
+
+  const keepSound = async (item: FlowImportableItem) => {
+    if (keepingId || importLocked || keepBlocked) return;
+    setKeepingId(item.data.id);
+    alerts.onError("");
+    try {
+      await importExternalTrack(await importFlowSound(item, brief, ownerId, ko));
+      alerts.onNotice(bt(`내 음악에 담았어요 · ${item.data.labelKo}`, `Added ${item.data.labelEn} to my music.`));
+    } catch (reason) {
+      alerts.onError(resolveStudioMusicPageError(reason)
+        ?? (reason instanceof Error ? reason.message : bt("내 음악에 담지 못했어요.", "Couldn't add this to my music.")));
+    } finally {
+      setKeepingId(null);
+    }
+  };
+
+  const statusLines = (
+    <StudioMusicStatusLines busy={busy} savingTrack={savingTrack} lyricsBusy={lyricsBusy} notice={notice} error={error} />
+  );
+  const making = step === "brief" || step === "create";
+
   return (
-    <div className="mx-auto w-full max-w-[92rem] space-y-7 break-keep px-4 py-6 text-fg sm:px-6 lg:py-10" data-testid="studio-music-page">
-      <header className="relative overflow-hidden rounded-[2rem] border border-line bg-[radial-gradient(circle_at_0%_0%,color-mix(in_oklch,var(--color-accent)_20%,transparent),transparent_46%),radial-gradient(circle_at_100%_0%,color-mix(in_oklch,var(--color-accent-2)_14%,transparent),transparent_40%),var(--color-card)] p-5 sm:p-8">
-        <Link
-          to={workId ? formatI18nTemplate(translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "en", "/showcase/work/{v0}"), { v0: String(encodeURIComponent(workId)) }) : "/studio"}
-          reloadDocument={!workId}
-          onClick={(event) => {
-            if (needsLeaveWarning && !window.confirm(bt("생성·저장이 진행 중이거나 저장 확인이 필요한 음원이 있어요. MP3를 먼저 보관해 주세요. 그래도 나갈까요?", "Audio is still generating or waiting for save confirmation. Keep your MP3 first. Leave anyway?"))) {
-              event.preventDefault();
-            }
-          }}
-          className="relative mb-5 inline-flex min-h-11 items-center gap-2 text-sm text-fg-2 hover:text-accent"
+    <Container size="wide" className="break-keep py-4 text-fg sm:py-6">
+      <div data-testid="studio-music-page">
+        <MusicListeningRoom
+          onMake={() => openStep(making ? step : "brief")}
+          onKeep={(item) => void keepSound(item)}
+          keepingId={keepingId}
+          keepBlocked={keepBlocked}
+          keepDisabled={keepingId !== null || importLocked}
+          more={[
+            { id: "library", label: bt(`내 음악 ${tracks.length}`, `My music ${tracks.length}`), icon: Headphones, opensPanel: true, onSelect: () => openStep("listen") },
+            { id: "import", label: bt("파일 가져오기", "Import a file"), icon: FileAudio, opensPanel: true, onSelect: () => openStep("create", "import") },
+            { id: "tools", label: bt("다른 도구로 만들기", "Use another tool"), icon: PlugZap, opensPanel: true, onSelect: () => openStep("create", "tools") },
+            { id: "connect", label: bt("작품에 연결", "Link to a work"), icon: Link2, opensPanel: true, onSelect: () => openStep("connect") },
+            { id: "leave", label: workId ? bt("작품으로 돌아가기", "Back to the work") : bt("툰스튜디오로", "Back to ToonStudio"), icon: ArrowLeft, onSelect: leave },
+          ]}
         >
-          <ArrowLeft size={16} aria-hidden />
-          {workId ? bt("작품으로 돌아가기", "Back to the work") : bt("툰스튜디오로", "Back to ToonStudio")}
-        </Link>
-        <div className="relative space-y-4">
-          <div className="min-w-0">
-            <span className="mb-2 inline-flex items-center gap-2 text-xs font-semibold tracking-wide text-accent">
-              <Headphones size={16} aria-hidden />TOONSTUDIO ORIGINAL ANIME OST
-            </span>
-            <h1 className="text-[1.75rem] font-bold leading-tight sm:text-4xl">
-              {bt("웹툰을 한 편의 애니처럼,", "Score your webtoon like an anime,")}<br className="sm:hidden" /> {bt("나만의 보컬 OST로.", "with your own vocal OST.")}
-            </h1>
-          </div>
           <StudioMusicVisualHero starterCount={ANIME_OST_STARTERS.length} />
-        </div>
-        <MusicOstFlow steps={flow} workLinked={Boolean(workId)} />
-      </header>
+          {sheetOpen ? null : <div className="mt-4 empty:hidden">{statusLines}</div>}
+        </MusicListeningRoom>
 
-      <StudioMusicAudiovisualDeck />
+        <WorkbenchSheet title={bt("음악 만들기", "Make music")} open={sheetOpen} onClose={closeSheet}>
+          <div ref={sheetTop} className="grid grid-cols-[minmax(0,1fr)] gap-5">
+            <MusicOstFlow steps={flow} active={step} onSelect={openStep} />
+            <div className="empty:hidden">{statusLines}</div>
 
-      <StudioMusicServiceStatusBanner
-        status={status}
-        statusError={statusError}
-        ownerId={ownerId}
-        buttonClass={buttonClass}
-        onRetryStatus={() => setStatusAttempt((value) => value + 1)}
-        onJumpImport={(event) => jumpToMusicSection(event, "music-import")}
-      />
-
-      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1.15fr)_minmax(24rem,0.85fr)]">
-        <form
-          id="music-brief"
-          tabIndex={-1}
-          ref={formRef}
-          onSubmit={(event) => void submit(event)}
-          className="min-w-0 space-y-6 rounded-2xl border border-line bg-card p-5 sm:p-6"
-          aria-label={translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "오리지널 애니 OST 만들기")}
-        >
-          <div>
-            <h2 className="flex items-center gap-2 text-xl font-semibold">
-              <Compass size={20} aria-hidden />{translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "오리지널 애니 OST 만들기")}</h2>
-            <div className="mt-2 break-all text-xs text-fg-3" aria-live="polite">{routeScope}</div>
-          </div>
-
-          <fieldset disabled={busy} className="space-y-6 disabled:opacity-70">
-            <StudioMusicModeAndStarterSections
-              vocals={brief.vocals}
-              onChooseCreationMode={chooseCreationMode}
-              onApplyAnimeOstStarter={applyAnimeOstStarter}
-              onApplyTheme={applyTheme}
-            />
-
-            <section className="space-y-5 rounded-2xl border border-line bg-panel/30 p-4" aria-labelledby="music-detail-heading">
-              <h3 id="music-detail-heading" className="text-sm font-semibold">{brief.vocals ? translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "4. 장면과 곡 세부 설정") : translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "3. 장면과 음악 세부 설정")}</h3>
-              <label className="block space-y-2 text-sm font-medium">
-                {translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "음악 제목")}<input className={inputClass} required maxLength={80} value={brief.title} onChange={(event) => patch({ title: event.target.value })} />
-              </label>
-
-              <div className="grid gap-3 sm:grid-cols-2">
-                <label className="space-y-2 text-sm font-medium">
-                  {translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "장면 분위기")}<select
-                    aria-label={translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "장면 분위기")}
-                    className={inputClass}
-                    value={brief.mood}
-                    onChange={(event) => {
-                      const mood = MUSIC_MOODS.find((entry) => entry.id === event.target.value)!;
-                      patch({ mood: mood.id, bpm: mood.bpm });
-                    }}
-                  >
-                    {MUSIC_MOODS.map((mood) => <option key={mood.id} value={mood.id}>{mood.label} · {mood.hint}</option>)}
-                  </select>
-                </label>
-                <label className="space-y-2 text-sm font-medium">
-                  {translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "음악 용도")}<select className={inputClass} value={brief.purpose} onChange={(event) => patch({ purpose: event.target.value })}>
-                    {MUSIC_PURPOSES.map((purpose) => <option key={purpose.id} value={purpose.id}>{purpose.label}</option>)}
-                  </select>
-                </label>
-              </div>
-
-              <label className="block space-y-2 text-sm font-medium">
-                {translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "장면 설명")}<textarea
-                  className={formatI18nTemplate(translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "en", "{v0} min-h-32 resize-y leading-relaxed"), { v0: String(inputClass) })}
-                  required
-                  maxLength={600}
-                  value={brief.scene}
-                  onChange={(event) => patch({ scene: event.target.value })}
-                  placeholder={translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "어디에서, 누가, 어떤 감정을 느끼나요? 장면 후반에 감정이 어떻게 바뀌는지도 알려 주세요.")}
-                />
-              </label>
-              <div className="-mt-3 flex items-center justify-between gap-2 text-xs text-fg-3">
-                <button
-                  type="button"
-                  className="min-h-11 rounded-md px-1 text-accent underline underline-offset-4"
-                  onClick={() => patch({ scene: MUSIC_MOODS.find((mood) => mood.id === brief.mood)!.scene })}
-                >
-                  {translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "선택한 분위기의 예시 넣기")}</button>
-                <span>{brief.scene.length}/600</span>
-              </div>
-
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                <label className="space-y-2 text-sm font-medium">
-                  {translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "길이")}<select className={inputClass} value={brief.seconds} onChange={(event) => patch({ seconds: Number(event.target.value) })}>
-                    {MUSIC_DURATIONS.map((seconds) => <option key={seconds} value={seconds}>{seconds}{translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "초")}</option>)}
-                  </select>
-                </label>
-                <label className="space-y-2 text-sm font-medium">
-                  {translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "음악 강도")}<select className={inputClass} value={brief.intensity} onChange={(event) => patch({ intensity: event.target.value })}>
-                    {MUSIC_INTENSITIES.map((entry) => <option key={entry.id} value={entry.id}>{entry.label}</option>)}
-                  </select>
-                </label>
-                <label className="space-y-2 text-sm font-medium">
-                  {translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "감정 곡선")}<select className={inputClass} value={brief.arc} onChange={(event) => patch({ arc: event.target.value })}>
-                    {MUSIC_ARCS.map((entry) => <option key={entry.id} value={entry.id}>{entry.label}</option>)}
-                  </select>
-                </label>
-                <label className="space-y-2 text-sm font-medium">
-                  {translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "템포 · ")}{brief.bpm} {translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "en", "BPM")}<input type="range" min={60} max={180} step={1} className="mt-3 w-full accent-[var(--color-accent)]" value={brief.bpm} onChange={(event) => patch({ bpm: Number(event.target.value) })} />
-                </label>
-              </div>
-
-              <StudioMusicTempoArcPreview bpm={brief.bpm} seconds={brief.seconds} arc={brief.arc} busy={busy} />
-
-              <fieldset>
-                <legend className="mb-2 text-sm font-medium">{translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "주요 악기 ")}<span className="text-xs font-normal text-fg-3">{translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "1–4개")}</span></legend>
-                <div className="flex flex-wrap gap-2">
-                  {MUSIC_INSTRUMENTS.map((instrument) => {
-                    const selected = brief.instruments.includes(instrument.id);
-                    return (
-                      <button
-                        key={instrument.id}
-                        type="button"
-                        aria-pressed={selected}
-                        disabled={!selected && brief.instruments.length >= 4}
-                        className={cn(buttonClass, selected && "border-accent bg-accent/10")}
-                        onClick={() => patch({
-                          instruments: selected
-                            ? brief.instruments.filter((id) => id !== instrument.id)
-                            : [...brief.instruments, instrument.id],
-                        })}
-                      >
-                        {instrument.label}
-                      </button>
-                    );
-                  })}
-                </div>
-              </fieldset>
-            </section>
-
-            <section className="space-y-4 rounded-2xl border border-line bg-panel/30 p-4" aria-labelledby="music-lyrics-heading">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <h3 id="music-lyrics-heading" className="text-sm font-semibold">{brief.vocals ? translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "5. 보컬 캐릭터·AI 가사") : translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "4. 보컬 옵션")}</h3>
-                <label className="flex min-h-11 items-center gap-3 text-sm">
-                  <input
-                    type="checkbox"
-                    checked={brief.vocals}
-                    onChange={(event) => chooseCreationMode(event.target.checked)}
-                  />
-                  {translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "보컬이 있는 주제가 만들기")}</label>
-              </div>
-
-              <div className="grid gap-3 sm:grid-cols-2">
-                <label className="space-y-2 text-sm font-medium">
-                  {translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "보컬 캐릭터")}<select className={inputClass} value={brief.vocalStyle} onChange={(event) => patch({ vocalStyle: event.target.value, rightsConfirmed: false })} disabled={!brief.vocals}>
-                    {MUSIC_VOCAL_STYLES.map((entry) => <option key={entry.id} value={entry.id}>{entry.label}</option>)}
-                  </select>
-                </label>
-                <label className="space-y-2 text-sm font-medium">
-                  {translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "가사 언어")}<select className={inputClass} value={brief.lyricsLanguage} onChange={(event) => patch({ lyricsLanguage: event.target.value, rightsConfirmed: false })}>
-                    {MUSIC_LYRIC_LANGUAGES.map((entry) => <option key={entry.id} value={entry.id}>{entry.label}</option>)}
-                  </select>
-                </label>
-              </div>
-
-              <div className="grid gap-3 sm:grid-cols-2">
-                <label className="space-y-2 text-sm font-medium">
-                  {translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "곡 구조")}<select className={inputClass} value={brief.songStructure} onChange={(event) => patch({ songStructure: event.target.value, rightsConfirmed: false })} disabled={!brief.vocals}>
-                    {MUSIC_SONG_STRUCTURES.map((entry) => <option key={entry.id} value={entry.id}>{entry.label}</option>)}
-                  </select>
-                </label>
-                <label className="space-y-2 text-sm font-medium">
-                  {translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "가사 핵심 주제 · 후렴 아이디어")}<input className={inputClass} maxLength={180} value={brief.lyricTheme} onChange={(event) => patch({ lyricTheme: event.target.value, rightsConfirmed: false })} disabled={!brief.vocals} placeholder={translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "예: 넘어져도 함께라면 다음 페이지를 열 수 있다")} />
-                  <span className="block text-right text-xs font-normal text-fg-3">{brief.lyricTheme.length}/180</span>
-                </label>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  className={cn(buttonClass, "border-accent/50 text-accent")}
-                  disabled={lyricsBusy || busy || !brief.scene.trim()}
-                  onClick={() => void generateLyrics()}
-                >
-                  <Layers size={17} aria-hidden />
-                  {lyricsBusy ? translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "AI 가사 작성 중…") : translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "장면으로 AI 가사 초안")}
-                </button>
-                {lyricsBusy ? (
-                  <button type="button" className={buttonClass} onClick={cancelLyrics}>
-                    <X size={16} aria-hidden />{translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "가사 생성 취소")}</button>
-                ) : null}
-              </div>
-
-              {brief.vocals ? (
-                <label className="block space-y-2 text-sm font-medium">
-                  {translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "직접 작성한 가사 또는 AI 초안")}<textarea
-                    className={formatI18nTemplate(translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "en", "{v0} min-h-40 resize-y leading-relaxed"), { v0: String(inputClass) })}
-                    required
-                    maxLength={1200}
-                    value={brief.lyrics}
-                    onChange={(event) => {
-                      lyricsDraft.current = event.target.value;
-                      patch({ lyrics: event.target.value });
-                    }}
-                    placeholder={translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "[Verse]\\n우리의 이야기가 시작되는 밤...\\n\\n[Chorus]\\n")}
-                  />
-                  <span className="block text-right text-xs font-normal text-fg-3 tabular-nums">{brief.lyrics.length}/1200</span>
-                </label>
-              ) : null}
-              <details className="group rounded-xl border border-line bg-canvas/70 px-3 py-0.5 text-xs text-fg-3">
-                <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 font-semibold text-fg-2 [&::-webkit-details-marker]:hidden focus-visible:outline-2 focus-visible:outline-accent">
-                  <span>{bt("가사 · 보컬 작성 안내", "Lyrics & vocal guide")}</span>
-                  <ChevronDown size={14} aria-hidden="true" className="shrink-0 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
-                </summary>
-                <div className="space-y-1 border-t border-line/70 py-2 leading-5">
-                  <p className="m-0">{bt("장면을 바탕으로 독창적인 가사 초안을 만들거나 직접 적을 수 있어요.", "Generate an original lyric draft from your scene or write your own.")}</p>
-                  {MUSIC_SONG_STRUCTURES.find((entry) => entry.id === brief.songStructure)?.hint ? (
-                    <p className="m-0">{MUSIC_SONG_STRUCTURES.find((entry) => entry.id === brief.songStructure)?.hint}</p>
-                  ) : null}
-                  <p className="m-0">{bt("AI 초안도 직접 검토·수정해 주세요. 기존 노래 가사나 특정 가수 모사 요청은 금지돼요.", "Review and edit AI drafts directly; copying existing lyrics or imitating specific artists is prohibited.")}</p>
-                  {!brief.vocals ? (
-                    <p className="m-0">{bt("현재는 순수 연주곡으로 생성해요. AI 가사 초안을 만들면 보컬 옵션이 자동으로 켜져요.", "Currently generating an instrumental track; generating AI lyrics turns vocals on automatically.")}</p>
-                  ) : null}
-                </div>
-              </details>
-            </section>
-
-            <section className="space-y-4 rounded-2xl border border-line bg-panel/30 p-4" aria-labelledby="music-output-heading">
-              <h3 id="music-output-heading" className="text-sm font-semibold">{brief.vocals ? translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "6. 출력·프롬프트·권리 확인") : translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "5. 반복·프롬프트·권리 확인")}</h3>
-              <label className="flex min-h-11 items-center gap-3 text-sm">
-                <input type="checkbox" checked={brief.loop} onChange={(event) => patch({ loop: event.target.checked })} />
-                {translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "반복 감상에 어울리는 루프 구성 요청")}</label>
-              <details className="rounded-xl border border-line p-3">
-                <summary className="cursor-pointer text-sm font-medium">{translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "생성 프롬프트 확인")}</summary>
-                <p className="mt-2 text-xs leading-relaxed text-fg-3">{translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "끊김 없는 루프, 정확한 BPM과 길이, 가사 그대로의 재현은 보장하지 않아요. 생성 후 미리듣기로 확인해 주세요.")}</p>
-                <p className="mt-1 text-xs leading-relaxed text-fg-3">{translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "중복 클릭은 1회만 접수되며 자동 재시도하지 않아요.")}</p>
-                <pre className="mt-3 whitespace-pre-wrap break-words text-xs leading-relaxed text-fg-2">{preview}</pre>
-              </details>
-              <label className="flex items-start gap-3 rounded-xl border border-line bg-canvas p-3 text-xs leading-relaxed">
-                <input type="checkbox" className="mt-1" required checked={brief.rightsConfirmed} onChange={(event) => patch({ rightsConfirmed: event.target.checked })} />
-                <span>{translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "입력한 장면과 가사를 쓸 권한이 있고, 음악을 만들기 위해 외부 공급자 ElevenLabs로 보내는 데 동의해요. 유료 생성과 이용 조건을 확인했어요.")}</span>
-              </label>
-            </section>
-          </fieldset>
-
-          <div id="music-generate" tabIndex={-1} className="flex scroll-mt-24 gap-2 focus:outline-none">
-            <button
-              type="submit"
-              className={formatI18nTemplate(translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "en", "{v0} flex-1 border-accent bg-accent font-semibold text-on-accent hover:bg-accent/90"), { v0: String(buttonClass) })}
-              disabled={
-                busy
-                || lyricsBusy
-                || libraryLoading
-                || Boolean(library.loadError)
-                || pendingIds.length > 0
-                || brief.workId !== workId
-                || brief.episodeId !== episodeId
-                || !ownerId
-                || !status?.enabled
-                || !brief.rightsConfirmed
-              }
+            <form
+              id="music-brief"
+              noValidate
+              hidden={!making}
+              onSubmit={(event) => void submit(event)}
+              aria-label={translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "오리지널 애니 OST 만들기")}
             >
-              <Music4 size={18} aria-hidden />
-              {savingTrack ? translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "OST 저장 중…") : busy ? translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "OST 생성 중…") : brief.vocals ? translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "AI 오리지널 OST 생성") : translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "AI 장면 BGM 생성")}
-            </button>
-            {busy && !savingTrack ? (
-              <button type="button" className={buttonClass} onClick={cancel}>
-                <Square size={14} aria-hidden />{translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "취소")}</button>
-            ) : null}
+              <div hidden={step !== "brief"}>
+                <MusicBriefStep
+                  brief={brief}
+                  busy={busy}
+                  routeScope={routeScope}
+                  patch={patch}
+                  onChooseCreationMode={chooseCreationMode}
+                  onApplyAnimeOstStarter={applyAnimeOstStarter}
+                  onApplyTheme={applyTheme}
+                  onNext={() => openStep("create")}
+                />
+              </div>
+              <div hidden={step !== "create"}>
+                <MusicCreateStep
+                  brief={brief}
+                  busy={busy}
+                  savingTrack={savingTrack}
+                  lyricsBusy={lyricsBusy}
+                  ready={!libraryLoading && !library.loadError && pendingIds.length === 0
+                    && brief.workId === workId && brief.episodeId === episodeId
+                    && Boolean(ownerId) && status?.enabled === true && brief.rightsConfirmed}
+                  prompt={preview}
+                  serviceStatus={(
+                    <StudioMusicServiceStatusBanner
+                      status={status}
+                      statusError={statusError}
+                      ownerId={ownerId}
+                      buttonClass={LINE_BUTTON}
+                      onRetryStatus={() => setStatusAttempt((value) => value + 1)}
+                      onJumpImport={() => setOtherWay("import")}
+                    />
+                  )}
+                  patch={patch}
+                  onLyricsTyped={(lyrics) => { lyricsDraft.current = lyrics; patch({ lyrics }); }}
+                  onChooseCreationMode={chooseCreationMode}
+                  onGenerateLyrics={() => void generateLyrics()}
+                  onCancelLyrics={cancelLyrics}
+                  onCancel={cancel}
+                />
+              </div>
+            </form>
+
+            <div hidden={step !== "create"} className="grid gap-3">
+              <SiteDisclosure id="music-import" title={bt("가진 파일 가져오기", "Import my own file")} icon={FileAudio}
+                open={otherWay === "import"} onToggle={(open) => setOtherWay((now) => (open ? "import" : now === "import" ? "" : now))}>
+                <MusicExternalImportPanel brief={brief} ownerId={ownerId} trackCount={tracks.length} disabled={importLocked}
+                  onImport={async (track) => { await importExternalTrack(track); openStep("listen"); }} {...alerts} />
+              </SiteDisclosure>
+              <SiteDisclosure title={bt("다른 도구로 만들기", "Use another tool")} icon={PlugZap}
+                open={otherWay === "tools"} onToggle={(open) => setOtherWay((now) => (open ? "tools" : now === "tools" ? "" : now))}>
+                <MusicProviderToolkit brief={brief} prompt={preview} {...alerts} />
+              </SiteDisclosure>
+            </div>
+
+            <div hidden={step !== "listen"}>
+              <StudioMusicLibrarySection
+                ownerId={ownerId}
+                workId={workId}
+                episodeId={episodeId}
+                tracks={tracks}
+                visibleTracks={visibleTracks}
+                savedIds={savedIds}
+                pendingIds={pendingIds}
+                unsavedCount={unsavedCount}
+                busy={busy}
+                libraryLoading={libraryLoading}
+                loadError={library.loadError}
+                query={query}
+                onlyWork={onlyWork}
+                onlyEpisode={onlyEpisode}
+                onQueryChange={setQuery}
+                onOnlyWorkChange={setOnlyWork}
+                onOnlyEpisodeChange={setOnlyEpisode}
+                onRefresh={refresh}
+                onSaveAgain={saveAgain}
+                onRemove={remove}
+                onReuseTrack={(track) => {
+                  lyricsDraft.current = track.metadata.brief.lyrics;
+                  setBrief(scopeMusicBrief(track.metadata.brief, workId, episodeId));
+                  setNotice(frozenStatus4Text("studio.frozenStatus4.music.previousSettingsLoaded", "이전 설정을 불러왔어요. 내용을 수정한 뒤 생성하면 새로운 유료 요청이 접수돼요."));
+                  openStep("brief");
+                }}
+              />
+            </div>
+
+            <div hidden={step !== "connect"}>
+              {workId && publicationTracks.length > 0 ? (
+                <MusicPublicationPanel key={`${workId}:${episodeId ?? ""}`} workId={workId} tracks={publicationTracks} onLinked={setBgmLinkedTrackId} />
+              ) : (
+                <MusicPublicationHint workLinked={Boolean(workId)} />
+              )}
+            </div>
           </div>
-        </form>
-
-        <StudioMusicLibrarySection
-          ownerId={ownerId}
-          workId={workId}
-          episodeId={episodeId}
-          tracks={tracks}
-          visibleTracks={visibleTracks}
-          publicationTracks={publicationTracks}
-          savedIds={savedIds}
-          pendingIds={pendingIds}
-          unsavedCount={unsavedCount}
-          busy={busy}
-          savingTrack={savingTrack}
-          lyricsBusy={lyricsBusy}
-          libraryLoading={libraryLoading}
-          loadError={library.loadError}
-          notice={notice}
-          error={error}
-          query={query}
-          onlyWork={onlyWork}
-          onlyEpisode={onlyEpisode}
-          onQueryChange={setQuery}
-          onOnlyWorkChange={setOnlyWork}
-          onOnlyEpisodeChange={setOnlyEpisode}
-          onRefresh={refresh}
-          onSaveAgain={saveAgain}
-          onRemove={remove}
-          onReuseTrack={(track) => {
-            lyricsDraft.current = track.metadata.brief.lyrics;
-            setBrief(scopeMusicBrief(track.metadata.brief, workId, episodeId));
-            setNotice(frozenStatus4Text("studio.frozenStatus4.music.previousSettingsLoaded", "이전 설정을 불러왔어요. 내용을 수정한 뒤 생성하면 새로운 유료 요청이 접수돼요."));
-            formRef.current?.scrollIntoView({ block: "start" });
-          }}
-          onBgmLinked={setBgmLinkedTrackId}
-        />
+        </WorkbenchSheet>
       </div>
-
-      <StudioMusicAlternativesSection
-        brief={brief}
-        ownerId={ownerId}
-        trackCount={tracks.length}
-        disabled={busy || lyricsBusy || libraryLoading || Boolean(library.loadError) || pendingIds.length > 0}
-        prompt={preview}
-        onImport={importExternalTrack}
-        onNotice={(message) => {
-          setError("");
-          setNotice(message);
-        }}
-        onError={(message) => {
-          setNotice("");
-          setError(message);
-        }}
-      />
-    </div>
+    </Container>
   );
 }
 

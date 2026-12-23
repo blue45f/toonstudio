@@ -25,6 +25,12 @@ beforeEach(() => {
   window.history.replaceState({}, "", "/studio/pdf-workbench");
 });
 
+const openMore = (item: string, trigger = "더보기") => {
+  fireEvent.keyDown(screen.getByRole("button", { name: trigger }), { key: "Enter" });
+  fireEvent.click(screen.getByRole("menuitem", { name: item }));
+};
+const openSpec = async () => { openMore("인쇄 규격"); await screen.findByRole("dialog"); };
+
 afterEach(() => {
   cleanup();
   useI18n.setState({ lang: "ko" });
@@ -66,21 +72,23 @@ describe("PdfWorkbenchPage URL sync & CSV export (router-less safe)", () => {
 
     window.history.replaceState({}, "", "/studio/pdf-workbench?trim=a5-tankobon-spread");
     render(<PdfWorkbenchPage />);
+    await openSpec();
 
     expect(screen.getByTestId("pdf-rea-trim-a5-tankobon-spread").getAttribute("aria-pressed")).toBe("true");
 
     fireEvent.click(screen.getByTestId("pdf-rea-ink-pdfx4-font-outline"));
     expect(window.location.search).toBe("?trim=a5-tankobon-spread&ink=pdfx4-font-outline");
 
-    fireEvent.click(screen.getByRole("button", { name: "규격 링크 복사" }));
+    fireEvent.click(screen.getByRole("button", { name: "닫기" }));
+    openMore("규격 링크 복사");
     await waitFor(() => {
       expect(copyTextMock).toHaveBeenCalledWith(
         `${window.location.origin}/studio/pdf-workbench?trim=a5-tankobon-spread&ink=pdfx4-font-outline`,
       );
     });
-    expect(screen.getByRole("button", { name: "규격 링크 복사됨" })).toBeTruthy();
+    expect((await screen.findByRole("status")).textContent).toBe("규격 링크를 복사했어요.");
 
-    fireEvent.click(screen.getByRole("button", { name: "페이지·인쇄 규격 CSV" }));
+    openMore("페이지·규격 표 받기");
     expect(createObjectUrlSpy).toHaveBeenCalledOnce();
     expect(clickSpy).toHaveBeenCalledOnce();
 

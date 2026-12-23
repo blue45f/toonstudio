@@ -46,7 +46,7 @@ export function ParticipationReceipts({ receipts, storageFailed, onImport, onWit
     }
   };
 
-  return <section className="mt-8 rounded-2xl border border-line bg-card p-4 sm:p-6" aria-labelledby="participation-receipts-title">
+  return <section aria-labelledby="participation-receipts-title">
     <h2 id="participation-receipts-title" className="text-lg font-semibold">{t("내 접수·철회증", "My receipts and withdrawal")}</h2>
     <p className="mt-2 text-sm leading-6 text-fg-2">{t(
       "접수증에는 답변·이메일이 없고 철회 권한이 담겨 있어요. 이 탭에만 보관되므로 닫기 전에 내려받아 주세요. 파일을 가진 사람은 참여를 철회할 수 있으니 공개하지 마세요.",

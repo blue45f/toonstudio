@@ -99,6 +99,15 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+function openMore() {
+  fireEvent.keyDown(screen.getByRole("button", { name: /^(더보기|More)$/u }), { key: "Enter" });
+}
+
+/** 남은 조작이 없으면 더보기 단추도 없다. */
+function openMoreIfAny() {
+  if (screen.queryByRole("button", { name: "더보기" })) openMore();
+}
+
 describe("PromotionPostPage filter bridges, series search & share gating", () => {
   it("links kind, stage, genre, and series lookup and copies public spotlight URL in ko and en", async () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
@@ -125,7 +134,8 @@ describe("PromotionPostPage filter bridges, series search & share gating", () =>
       "/search?q=%EB%B3%84%EB%B9%9B%EC%9D%98%20%EC%97%B0%EB%8C%80%EA%B8%B0",
     );
 
-    fireEvent.click(screen.getByTestId("promotion-post-copy-link"));
+    openMore();
+    fireEvent.click(await screen.findByRole("menuitem", { name: "링크 복사" }));
     await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
     expect(String(writeText.mock.calls[0]?.[0])).toContain("/community/promote/promo-99");
 
@@ -153,6 +163,7 @@ describe("PromotionPostPage filter bridges, series search & share gating", () =>
     );
 
     await screen.findByRole("heading", { level: 1 });
-    expect(screen.queryByTestId("promotion-post-copy-link")).toBeNull();
+    openMoreIfAny();
+    expect(screen.queryByRole("menuitem", { name: "링크 복사" })).toBeNull();
   });
 });

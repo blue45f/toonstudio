@@ -14,8 +14,11 @@ import { ATELIER_DOMAIN_PAGE_HEROES_24 } from "@/shared/audio/atelier-saturation
 import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { RecommendView } from "@/shared/components/recommend-view";
+import { PageExtra } from "@/shared/components/scene/PageExtras";
 import { SceneHead } from "@/shared/components/scene/SceneHead";
 import { Container } from "@/shared/components/section";
+import { GENRES } from "@/shared/lib/taxonomy";
+import { GenrePictures } from "./GenrePictures";
 import { RecommendSwipeDeck } from "./RecommendSwipeDeck";
 import { parseCatalogDiscoveryState } from "@/shared/lib/catalog-discovery-state";
 import { copyText } from "@/shared/lib/copy-text";
@@ -83,6 +86,7 @@ export function RecommendPage() {
     <Container size="wide" className="py-4 sm:py-6">
       <SceneHead
         scene="cards"
+        size="strip"
         title={bt("추천", "For you")}
         titleId="recommend-title"
         action={{ label: bt("뽑기", "Draw"), icon: Layers, onSelect: () => setRound((value) => value + 1) }}
@@ -124,25 +128,15 @@ export function RecommendPage() {
         </AtelierPageVisualHero>
       </div>
 
-      <div role="group" aria-label={bt("장르", "Genres")} className="mt-4 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]">
-        {RECOMMEND_QUICK_GENRES.map((genre) => {
-          const active = state.tasteGenres.includes(genre);
-          return (
-            <button
-              key={genre}
-              type="button"
-              aria-pressed={active}
-              onClick={() => handleToggleQuickGenre(genre)}
-              className={`inline-flex min-h-11 shrink-0 items-center rounded-lg border px-3 text-sm font-semibold transition-[background-color,transform] duration-150 active:scale-95 motion-reduce:transform-none ${
-                active ? "border-accent bg-accent-soft text-accent" : "border-line bg-canvas text-fg-2 hover:bg-raised hover:text-fg"
-              }`}
-            >
-              {genre}
-            </button>
-          );
-        })}
-      </div>
+      <GenrePictures
+        className="mt-4"
+        genres={GENRES}
+        label={bt("장르", "Genres")}
+        selected={state.tasteGenres}
+        onToggle={handleToggleQuickGenre}
+      />
 
+      <PageExtra>
       <SurfaceTelemetryAudioHud
         className="mt-4"
         testId="recommend-telemetry-hud"
@@ -156,6 +150,7 @@ export function RecommendPage() {
           { id: "pool", label: bt("빠른 장르 풀", "Quick genre pool"), value: RECOMMEND_QUICK_GENRES.length, tone: "cool" },
         ]}
       />
+      </PageExtra>
 
       <section aria-label={bt("카드 넘기기", "Swipe cards")} className="mt-5">
         <RecommendSwipeDeck genres={initialGenres} round={round} />

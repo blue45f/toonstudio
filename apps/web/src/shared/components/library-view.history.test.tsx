@@ -95,17 +95,29 @@ function renderLibrary(url = "/library?tab=shelf", options: { initialTab?: Tab; 
   return render(<MemoryRouter initialEntries={entries} initialIndex={entries.length - 1}><TestApp initialTab={options.initialTab} /></MemoryRouter>);
 }
 const currentUrl = () => new URL(screen.getByTestId("current-url").textContent ?? "", "http://localhost");
-const selected = (name: string) => expect(screen.getByRole("tab", { name }).getAttribute("aria-selected")).toBe("true");
+const selected = (name: string) => expect(screen.getByRole("button", { name: `읽기 상태: ${name}` })).toBeTruthy();
+/** 지금 상태가 적힌 단추를 열고 목록에서 다른 상태를 고른다. */
+const choose = (name: string) => {
+  fireEvent.keyDown(screen.getByRole("button", { name: /^읽기 상태:/u }), { key: "Enter" });
+  fireEvent.click(screen.getByRole("menuitemcheckbox", { name }));
+};
+
+const sectionPicker = () => screen.getByRole("button", { name: /^서재 갈래: / });
+function openSection(name: RegExp) {
+  fireEvent.keyDown(sectionPicker(), { key: "Enter" });
+  fireEvent.click(screen.getByRole("menuitemcheckbox", { name }));
+}
+const sectionSelected = (name: string) => expect(sectionPicker().textContent).toBe(name);
 
 describe("서재 읽기 상태와 기존 history 복귀", () => {
   it("실제 다른 경로에 도착한 뒤 POP하면 읽기 상태·원래 CTA 초점·스크롤을 복원한다", async () => {
     renderLibrary("/library?tab=shelf&project=work%2Fone&tag=a&tag=b");
-    fireEvent.click(screen.getByRole("tab", { name: "보류" }));
+    choose("보류");
     selected("보류");
     act(() => { position = 620; fireEvent.scroll(window); });
     fireEvent.click(screen.getByRole("link", { name: "작품 탐색하기" }));
     expect(await screen.findByRole("heading", { name: "작품 탐색 화면" })).toBeTruthy();
-    expect(screen.queryByRole("tab", { name: "보류" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^읽기 상태:/u })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "이전 화면" }));
     await waitFor(() => selected("보류"));
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("link", { name: "작품 탐색하기" })));
@@ -118,11 +130,11 @@ describe("서재 읽기 상태와 기존 history 복귀", () => {
 
   it("주 탭도 다른 화면에서 돌아오면 사용자가 고른 평가 탭을 유지한다", async () => {
     renderLibrary();
-    fireEvent.click(screen.getByRole("tab", { name: "평가" }));
+    openSection(/^평가/);
     fireEvent.click(screen.getByRole("link", { name: "평가하러 가기" }));
     expect(await screen.findByRole("heading", { name: "랭킹 화면" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "이전 화면" }));
-    await waitFor(() => selected("평가"));
+    await waitFor(() => sectionSelected("평가"));
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("link", { name: "평가하러 가기" })));
   });
 
@@ -145,7 +157,7 @@ describe("서재 읽기 상태와 기존 history 복귀", () => {
 
   it("선택 시 다른 query·중복 값·hash·경로를 유지하고 브라우저 뒤로 기록을 늘리지 않는다", () => {
     renderLibrary("/library?tab=shelf&project=work%2Fone&tag=a&tag=b#memo", { entries: ["/explore", "/library?tab=shelf&project=work%2Fone&tag=a&tag=b#memo"] });
-    fireEvent.click(screen.getByRole("tab", { name: "보류" }));
+    choose("보류");
     const url = currentUrl();
     expect(url.pathname).toBe("/library"); expect(url.hash).toBe("#memo");
     expect(url.searchParams.get("libraryRead")).toBe("paused");
@@ -232,9 +244,9 @@ describe("서재 읽기 상태와 기존 history 복귀", () => {
     expect(seenIds).toEqual(["drop,keep", "keep", "keep,pending", "keep"]);
     expect(screen.getByRole("link", { name: keep.title })).toBeTruthy();
     expect(screen.queryByText("늦은 조회의 작품명")).toBeNull();
-    fireEvent.click(screen.getByRole("tab", { name: /연재 알림/ }));
+    openSection(/^연재 알림/);
     expect(screen.getAllByRole("link", { name: new RegExp(keep.title) }).map((link) => link.getAttribute("href"))).toContain("/title/kept-story");
-    fireEvent.click(screen.getByRole("tab", { name: "컬렉션" }));
+    openSection(/^컬렉션/);
     expect(screen.getByText("컬렉션 내용 keep")).toBeTruthy();
   });
 
@@ -263,14 +275,14 @@ describe("서재 읽기 상태와 기존 history 복귀", () => {
   });
 
   it("기존 initialTab 호출 계약을 쿼리가 없는 진입에서 유지한다", () => {
-    renderLibrary("/library", { initialTab: "rated" }); selected("평가");
+    renderLibrary("/library", { initialTab: "rated" }); sectionSelected("평가");
   });
 
   it("화면 선택은 기존 history state와 작품 데이터를 바꾸지 않는다", () => {
     const state = { currentProject: { id: "work-one" }, returnTo: "/home" };
     const originalReads = { ...mocks.store.reads };
     render(<MemoryRouter initialEntries={[{ pathname: "/library", search: "?tab=shelf&project=work-one", state }]}><TestApp /></MemoryRouter>);
-    fireEvent.click(screen.getByRole("tab", { name: "보류" }));
+    choose("보류");
     expect(JSON.parse(screen.getByTestId("current-state").textContent ?? "null")).toEqual(state);
     expect(mocks.store.reads).toEqual(originalReads);
     expect(mocks.store.createCollection).not.toHaveBeenCalled();

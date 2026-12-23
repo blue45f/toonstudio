@@ -16,11 +16,6 @@
   --rd-on-art-2: oklch(0.88 0.012 78);
   --rd-art-card: oklch(0.18 0.008 65 / 0.92);
   --rd-art-scrim: oklch(0.12 0.006 65);
-  /* 홈 히어로 원고 무대: 따뜻한 원고 용지와 먹. 테마와 무관한 고정색이다(시작 카드 SVG 파일에도 같은 값). */
-  --home-stage-paper: oklch(0.955 0.012 85);
-  --home-stage-paper-shade: oklch(0.885 0.016 80);
-  --home-stage-ink: oklch(0.17 0.01 60);
-  --home-stage-desk: var(--rd-art-scrim);
   /* 위 미디어 전용 색에서 파생한 보조 면: 밝은 종이·입력, 그 위 글자, 삽화 위 선과 패널. */
   --rd-paper: color-mix(in oklch, var(--rd-on-art) 95%, var(--rd-art-scrim));
   --rd-on-paper: color-mix(in oklch, var(--rd-art-scrim) 80%, var(--rd-on-art));

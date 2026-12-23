@@ -10,10 +10,6 @@ export const RUNTIME_BENCHMARK_DATASET: DomainBenchmarkDataset = {
   path: "/about/technology/runtime-benchmarks",
   routeSlug: "runtime-benchmarks",
   testIdPrefix: "runtime-peer",
-  eyebrow: {
-    ko: "PERFORMANCE, OFFLINE, MULTI-DEVICE & LOCAL GPU · PEER-TO-PEER",
-    en: "PERFORMANCE, OFFLINE, MULTI-DEVICE & LOCAL GPU · PEER-TO-PEER",
-  },
   title: {
     ko: "성능 · 오프라인 · 멀티기기 · 로컬 GPU 런타임 8종 상호 비교",
     en: "8 Runtime Performance, Offline, Multi-Device & Local GPU Benchmarks",
@@ -45,49 +41,49 @@ export const RUNTIME_BENCHMARK_DATASET: DomainBenchmarkDataset = {
     {
       id: "zero-install-web",
       label: { ko: "무설치 웹·PWA 즉시 진입", en: "Zero-Install Web & PWA" },
-      shortLabel: { ko: "무설치 웹·PWA", en: "Zero-Install Web" },
+      shortLabel: { ko: "무설치", en: "No install" },
       description: { ko: "설치 파일·드라이버 없이 브라우저 링크로 3초 안에 작업실 진입", en: "Launching straight in the browser or PWA without desktop installers" },
     },
     {
       id: "offline-durability",
       label: { ko: "오프라인 보존·충돌 복구", en: "Offline Durability & Recovery" },
-      shortLabel: { ko: "오프라인 보존", en: "Offline Safety" },
+      shortLabel: { ko: "오프라인", en: "Offline" },
       description: { ko: "비행기 모드·강제 종료 후에도 로컬 원본(OPFS/SQLite/파일) 무손실 복구", en: "Surviving offline work and abrupt crashes via local authoritative storage" },
     },
     {
       id: "large-canvas-memory",
       label: { ko: "대용량 캔버스·WASM64 메모리", en: "Large Canvas & WASM64 Memory" },
-      shortLabel: { ko: "대용량 메모리", en: "Large Canvas Mem" },
+      shortLabel: { ko: "큰 원고", en: "Big files" },
       description: { ko: "수만 px 세로 원고·다중 레이어·대형 3D 에셋 적재 내성", en: "Headroom for very tall webtoon strips, deep layer stacks and large 3D scenes" },
     },
     {
       id: "gpu-render-ceiling",
       label: { ko: "GPU 렌더·필압 저지연 상한", en: "GPU Render & Stylus Latency" },
-      shortLabel: { ko: "GPU·필압 상한", en: "GPU Ceiling" },
+      shortLabel: { ko: "필압", en: "Pressure" },
       description: { ko: "Metal/CUDA/WebGPU 파이프라인 기반 브러시·3D·필터 연산 상한", en: "Peak brush, filter and 3D viewport responsiveness on device GPUs" },
     },
     {
       id: "multi-device-handoff",
       label: { ko: "멀티기기·보조 화면 연동", en: "Multi-Device & Companion Sync" },
-      shortLabel: { ko: "멀티기기 연동", en: "Multi-Device" },
+      shortLabel: { ko: "여러 기기", en: "Devices" },
       description: { ko: "PC·태블릿·스마트폰 QR 팔레트·스마트워치 간 실시간 보조 연동", en: "Seamless companion linking across desktop, tablet, phone palettes and watches" },
     },
     {
       id: "local-gpu-ai",
       label: { ko: "로컬 GPU·Ollama·ONNX 연결", en: "Local GPU, Ollama & ONNX Bridge" },
-      shortLabel: { ko: "로컬 GPU·AI", en: "Local GPU AI" },
+      shortLabel: { ko: "내 GPU", en: "Local GPU" },
       description: { ko: "클라우드 과금 없이 내 PC 유휴 GPU(Ollama/ONNX/Comfy)를 작업실에 연결", en: "Connecting personal workstation GPUs (Ollama/ONNX/Comfy) at zero API cost" },
     },
     {
       id: "cross-os-parity",
       label: { ko: "Windows·macOS·iPad·Linux 동등성", en: "Cross-OS Feature Parity" },
-      shortLabel: { ko: "크로스OS 동등성", en: "Cross-OS Parity" },
+      shortLabel: { ko: "운영체제", en: "Any OS" },
       description: { ko: "운영체제를 바꿔도 동일한 단축키·파일·기능으로 이어 작업", en: "Consistent workspace and file fidelity across Windows, macOS, Linux and tablets" },
     },
     {
       id: "hardware-input-bus",
       label: { ko: "MIDI·풋페달·워치·입력 장치 버스", en: "MIDI, Foot Pedal & Peripheral Bus" },
-      shortLabel: { ko: "하드웨어 입력 버스", en: "Peripheral Bus" },
+      shortLabel: { ko: "입력 장치", en: "Inputs" },
       description: { ko: "MIDI 다이얼, 풋 페달, 게임패드, 워치 크라운 등 보조 입력기 통합", en: "Native mapping for MIDI dials, foot pedals, watch crowns and pen shortcuts" },
     },
   ],
@@ -119,10 +115,6 @@ export const RUNTIME_BENCHMARK_DATASET: DomainBenchmarkDataset = {
     },
   ],
   defaultPresetId: "runtime-core-four",
-  selfPositionHeading: {
-    ko: "런타임·성능 영역에서 ToonStudio의 현재 구현(Current)과 향후 목표(Target)",
-    en: "ToonStudio Current vs Target Boundary in Runtime & Hardware",
-  },
   selfPositionIntro: {
     ko: "웹 브라우저의 즉시 접근성을 유지하면서 네이티브 앱 수준의 오프라인 원본 보존과 보조 기기·로컬 GPU 확장을 결합했습니다.",
     en: "Balances browser zero-install accessibility with crash-safe local storage, companion peripherals and personal GPU offload.",
@@ -165,10 +157,6 @@ export const RUNTIME_BENCHMARK_DATASET: DomainBenchmarkDataset = {
       },
     },
   ],
-  insightsHeading: {
-    ko: "런타임·하드웨어 비교에서 도출한 내재화 인사이트",
-    en: "Internalization Insights From Runtime & Hardware Peers",
-  },
   insights: [
     {
       id: "insight-wasm64-webgpu",

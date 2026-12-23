@@ -82,7 +82,6 @@ afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 describe("검색 전 큐레이션 타일 (S4-02)", () => {
   it("대표 검색의 실제 결과로 타일을 만들고, 클릭하면 같은 검색을 실행한다", async () => {
     mount("met");
-    expect(await screen.findByRole("heading", { name: "검색 전에 둘러보기" }, { timeout: 10000 })).toBeTruthy();
     const tile = await screen.findByRole("button", { name: /met 대표 자료 1/u }, { timeout: 10000 });
     expect(searchCalls().filter((url) => url.includes("provider=met")).length).toBe(1);
     fireEvent.click(tile);
@@ -103,20 +102,18 @@ describe("검색 전 큐레이션 타일 (S4-02)", () => {
 
   it("API 미설정이면 타일을 위장하지 않고 추천 키워드 빈 상태로 떨어진다", async () => {
     mount("nasa");
-    expect(await screen.findByText(/추천 키워드로 바로 검색해 보세요/u, undefined, { timeout: 10000 })).toBeTruthy();
-    expect(screen.queryByRole("heading", { name: "검색 전에 둘러보기" })).toBeNull();
+    expect(await screen.findByRole("group", { name: "추천 검색어" }, { timeout: 10000 })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /대표 자료/u })).toBeNull();
     expect(screen.queryByText(/검색할 때만 제공처에서 결과를 가져와요/u)).toBeNull();
-    // 폼의 예시 칩과 빈 상태 칩이 같은 이름이라, 빈 상태 쪽(뒤쪽) 칩을 누른다
-    const moonChips = screen.getAllByRole("button", { name: "moon" });
-    fireEvent.click(moonChips[moonChips.length - 1]);
+    fireEvent.click(screen.getByRole("button", { name: "moon" }));
     await waitFor(() => expect(searchCalls().some((url) => url.includes("provider=nasa") && url.includes("q=moon"))).toBe(true), { timeout: 10000 });
   });
 
   it("featured가 없는 제공처는 검색 전에 검색 요청을 보내지 않고 기존 안내를 유지한다", async () => {
     mount("musicbrainz");
-    expect(await screen.findByText(/추천 키워드로 바로 검색해 보세요/u, undefined, { timeout: 10000 })).toBeTruthy();
+    expect(await screen.findByRole("group", { name: "추천 검색어" }, { timeout: 10000 })).toBeTruthy();
     expect(screen.getByText(/검색할 때만 제공처에서 결과를 가져와요/u)).toBeTruthy();
-    expect(screen.queryByRole("heading", { name: "검색 전에 둘러보기" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /대표 자료/u })).toBeNull();
     expect(searchCalls()).toHaveLength(0);
   });
 });

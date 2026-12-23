@@ -6,6 +6,7 @@ import {
   STUDIO_CRAFT_AUDIOVISUAL_PRESETS_6,
 } from "@/shared/audio/studio-craft-visual-packs";
 import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
+import { PageExtra } from "@/shared/components/scene/PageExtras";
 import { useI18n } from "@/shared/lib/i18n";
 
 export interface TraceDirectionVisualStripProps {
@@ -243,41 +244,43 @@ export function TraceDirectionVisualStrip({
         </div>
       </AtelierPageVisualHero>
 
-      {activeAudio ? (
-        <div
-          data-testid="trace-direction-audio-slot"
-          className="grid gap-2 rounded-xl border border-accent/40 bg-panel p-3"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-            <span className="font-semibold text-fg">
-              {pick(activeAudio.titleKo, activeAudio.titleEn)}
-            </span>
-            <span className="rounded-md border border-line bg-card px-2 py-0.5 font-mono text-[11px] text-accent tabular-nums">
-              {pick(activeAudio.badgeKo, activeAudio.badgeEn)}
-            </span>
-          </div>
-          <audio
-            key={activeAudio.id}
-            data-testid={`trace-direction-audio-player-${activeAudio.id}`}
-            controls
-            preload="none"
-            src={activeAudio.src}
-            aria-label={pick(activeAudio.titleKo, activeAudio.titleEn)}
-            className="w-full"
+      <PageExtra>
+        {activeAudio ? (
+          <div
+            data-testid="trace-direction-audio-slot"
+            className="grid gap-2 rounded-xl border border-accent/40 bg-panel p-3"
           >
-            <track
-              kind="captions"
-              src={buildFocusCaptionsDataUrl(
-                pick(activeAudio.titleKo, activeAudio.titleEn),
-                pick(activeAudio.badgeKo, activeAudio.badgeEn),
-              )}
-              srcLang={ko ? "ko" : "en"}
-              label={pick("집중 사운드 안내 자막", "Focus audio cue captions")}
-              default
-            />
-          </audio>
-        </div>
-      ) : null}
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span className="font-semibold text-fg">
+                {pick(activeAudio.titleKo, activeAudio.titleEn)}
+              </span>
+              <span className="rounded-md border border-line bg-card px-2 py-0.5 font-mono text-[11px] text-accent tabular-nums">
+                {pick(activeAudio.badgeKo, activeAudio.badgeEn)}
+              </span>
+            </div>
+            <audio
+              key={activeAudio.id}
+              data-testid={`trace-direction-audio-player-${activeAudio.id}`}
+              controls
+              preload="none"
+              src={activeAudio.src}
+              aria-label={pick(activeAudio.titleKo, activeAudio.titleEn)}
+              className="w-full"
+            >
+              <track
+                kind="captions"
+                src={buildFocusCaptionsDataUrl(
+                  pick(activeAudio.titleKo, activeAudio.titleEn),
+                  pick(activeAudio.badgeKo, activeAudio.badgeEn),
+                )}
+                srcLang={ko ? "ko" : "en"}
+                label={pick("집중 사운드 안내 자막", "Focus audio cue captions")}
+                default
+              />
+            </audio>
+          </div>
+        ) : null}
+      </PageExtra>
     </div>
   );
 }

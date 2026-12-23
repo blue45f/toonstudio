@@ -6,7 +6,7 @@
  * 게스트에게는 목록 대신 로그인 유도를 보여준다(보호 동작 규칙).
  */
 
-import { Compass, FileSpreadsheet, Headphones, Mail, PenLine, Play, Search, X } from "lucide-react";
+import { Compass, FileSpreadsheet, Headphones, LogIn, Mail, PenLine, Play, Search, UsersRound, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
@@ -16,7 +16,8 @@ import {
   NOTEBOOKLM_HORIZON_AUDIO_GUIDES_4,
   resolveAtelierHorizonHeroLocale,
 } from "@/shared/audio/atelier-horizon-media-packs";
-import { ActionableEmptyState } from "@/shared/components/ActionableEmptyState";
+import { SceneEmpty } from "@/domains/community/public/SceneEmpty";
+import { PageExtra } from "@/shared/components/scene/PageExtras";
 import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { Container } from "@/shared/components/section";
@@ -108,11 +109,19 @@ export function MyNewslettersPage() {
 
   return (
     <Container size="wide" className="py-10">
-      <SceneHead scene="letters" title={t("소식지", "Newsletter")} titleId="newsletter-title" className="mb-6"
-        action={{ label: t("쓰기", "Write"), icon: PenLine, to: "/newsletter/compose" }}
-        more={[{ label: t("내 구독", "My subscriptions"), icon: Mail, to: "/newsletter", active: true }]} moreLabel={t("더보기", "More")} />
+      <SceneHead scene="letters" size="strip" title={t("소식지", "Newsletter")} titleId="newsletter-title" className="mb-6"
+        action={actorId
+          ? { label: t("쓰기", "Write"), icon: PenLine, to: "/newsletter/compose" }
+          : { label: t("로그인", "Sign in"), icon: LogIn, onSelect: () => requestAuthModalOpen({ reason: "protected-action", mode: "login" }) }}
+        more={[
+          { label: t("내 구독", "My subscriptions"), icon: Mail, to: "/newsletter", active: true },
+          ...(actorId ? [] : [{ label: t("쓰기", "Write"), icon: PenLine, to: "/newsletter/compose" }]),
+          { label: t("작가 둘러보기", "Browse authors"), icon: UsersRound, to: "/authors" },
+          ...(actorId && instantCount > 0 ? [{ label: t("전체 주 1회 묶음으로 전환", "Switch all to weekly digest"), icon: Compass, onSelect: handleBatchWeekly }] : []),
+          ...(actorId && mySubscriptions.length > 0 ? [{ label: t("구독 목록 CSV 저장", "Export CSV"), icon: FileSpreadsheet, onSelect: handleExportCsv, disabled: filteredSubscriptions.length === 0 }] : []),
+        ]} moreLabel={t("더보기", "More")} />
 
-      <div className="mb-6">
+      <div>
         <AtelierPageVisualHero
           {...heroCopy}
           testId="my-newsletters-atelier-hero"
@@ -188,42 +197,20 @@ export function MyNewslettersPage() {
       </div>
 
       {!actorId ? (
-        <section className="rounded-2xl border border-line bg-panel/50 p-6">
-          <h2 className="text-base font-semibold text-fg">
-            {t("로그인하면 구독을 관리할 수 있어요", "Sign in to manage your subscriptions")}
-          </h2>
-          <p className="mt-2 text-sm leading-relaxed text-fg-2">
-            {t(
-              "구독·해지는 계정에 연동되며 작품 둘러보기는 로그인 없이 가능해요.",
-              "Subscriptions sync to your account; browsing works without signing in.",
-            )}
-          </p>
-          <button
-            type="button"
-            onClick={() => requestAuthModalOpen({ reason: "protected-action", mode: "login" })}
-            className="mt-4 inline-flex min-h-11 items-center rounded-xl bg-accent px-4 py-2.5 text-sm font-medium text-on-accent transition-opacity hover:opacity-90"
-          >
-            {t("로그인하기", "Sign in")}
-          </button>
-        </section>
+        <PageExtra><p className="m-0">{t(
+          "구독·해지는 계정에 연동되며 작품 둘러보기는 로그인 없이 가능해요.",
+          "Subscriptions sync to your account; browsing works without signing in.",
+        )}</p></PageExtra>
       ) : !hydrated ? (
         <p role="status" className="text-sm text-fg-2">
           {t("구독 목록을 불러오는 중이에요…", "Loading your subscriptions…")}
         </p>
       ) : mySubscriptions.length === 0 ? (
-        <ActionableEmptyState
-          icon={Mail}
-          title={t("아직 구독 중인 작가가 없어요", "No author subscriptions yet")}
-          description={t(
-            "작가 페이지나 작품 상세에서 '작가 뉴스레터 구독'을 누르면 새 화 소식을 메일로 받아 볼 수 있어요.",
-            "Tap “Subscribe to the newsletter” on an author page or a title page to get new-episode news by email.",
-          )}
-          primary={{ href: "/authors", label: t("작가 둘러보기", "Browse authors") }}
-          secondary={{ href: "/newsletter/compose", label: t("뉴스레터 보내기", "Send a newsletter") }}
-          art="library"
-        />
+        <SceneEmpty scene="bell" text={t("아직 구독 중인 작가가 없어요", "No author subscriptions yet")}
+          action={{ label: t("작가 둘러보기", "Browse authors"), to: "/authors" }} />
       ) : (
         <div className="space-y-4">
+          <PageExtra>
           <SurfaceTelemetryAudioHud
             testId="my-newsletters-telemetry-hud"
             title={t("구독 발송 주기 분포", "Subscription cadence mix")}
@@ -235,7 +222,8 @@ export function MyNewslettersPage() {
               { id: "shown", label: t("필터 표시", "Filtered"), value: filteredSubscriptions.length, tone: "cool" },
             ]}
           />
-          <div className="rounded-2xl border border-line bg-panel/50 p-4">
+          </PageExtra>
+          <div>
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div role="group" aria-label={t("발송 주기 필터", "Filter by cadence")} className="flex flex-wrap gap-1.5">
                 {([
@@ -258,29 +246,6 @@ export function MyNewslettersPage() {
                     {label}
                   </button>
                 ))}
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
-                {instantCount > 0 && (
-                  <button
-                    type="button"
-                    data-testid="newsletter-batch-weekly-btn"
-                    onClick={handleBatchWeekly}
-                    className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card px-3 text-xs font-semibold text-fg-2 transition-colors hover:border-accent/45 hover:text-fg"
-                  >
-                    <Compass size={14} className="text-accent" aria-hidden />
-                    {t("전체 주 1회 묶음으로 전환", "Switch all to weekly digest")}
-                  </button>
-                )}
-                <button
-                  type="button"
-                  data-testid="newsletter-export-csv"
-                  disabled={filteredSubscriptions.length === 0}
-                  onClick={handleExportCsv}
-                  className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card px-3 text-xs font-semibold text-fg-2 transition-colors hover:border-accent/45 hover:text-fg disabled:opacity-45"
-                >
-                  <FileSpreadsheet size={14} aria-hidden />
-                  {t("구독 목록 CSV 저장", "Export CSV")}
-                </button>
               </div>
             </div>
             <div className="mt-3 flex flex-wrap items-center justify-between gap-2">

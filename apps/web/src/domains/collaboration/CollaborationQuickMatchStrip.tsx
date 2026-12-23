@@ -1,3 +1,4 @@
+import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
 import {
   ArrowDown,
   Box,
@@ -63,18 +64,11 @@ export function CollaborationQuickMatchStrip({
 
   return (
     <section
-      aria-labelledby="collaboration-quick-match-title"
+      aria-label={bt("상황으로 찾기", "Find by situation")}
       data-testid="collaboration-quick-match-strip"
-      className="collab-qm-shell mt-6 pt-4"
+      className="mt-6"
     >
-      <div className="flex min-h-11 items-center justify-between gap-3">
-        <h2
-          id="collaboration-quick-match-title"
-          className="text-base font-semibold text-fg [word-break:keep-all]"
-        >
-          {bt("상황으로 찾기", "Find by situation")}
-        </h2>
-
+      <div className="flex justify-end">
         {hasFilters ? (
           <button
             type="button"
@@ -88,6 +82,7 @@ export function CollaborationQuickMatchStrip({
         ) : null}
       </div>
 
+      <SiteDisclosure title={bt("상황으로 찾기", "Find by situation")} badge={COLLABORATION_QUICK_MATCH_SCENARIOS.length} defaultOpen={activeScenario !== null && activeScenario !== undefined}>
       <div
         role="group"
         aria-label={bt("상황 고르기", "Pick a situation")}
@@ -128,6 +123,7 @@ export function CollaborationQuickMatchStrip({
           );
         })}
       </div>
+      </SiteDisclosure>
 
       {activeScenario && (
         <div

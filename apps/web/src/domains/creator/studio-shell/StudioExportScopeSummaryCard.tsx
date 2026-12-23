@@ -72,23 +72,9 @@ export function StudioExportScopeSummaryCard({
     <section
       data-testid="studio-export-scope-summary"
       aria-label={bt("내보내기 전 범위 요약", "Pre-export scope summary")}
-      className="mt-4 rounded-2xl border border-line bg-panel/45 p-4"
+      className="min-w-0"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h3 className="text-sm font-bold text-fg">
-            {bt(
-              "내보내기 전 범위 요약 · 실측 / 플랫폼 추천치 / 추정치 구분",
-              "Pre-export scope summary · Actual vs Platform spec vs Estimate",
-            )}
-          </h3>
-          <p className="mt-0.5 text-xs text-fg-3">
-            {bt(
-              "실제 원고 해상도·선택 순서와 플랫폼 권장 기준, 인코딩 전 용량 추정치를 섞지 않고 각각 보여 드려요.",
-              "Actual manuscript resolution and selection order are separated from platform specs and file-size estimates.",
-            )}
-          </p>
-        </div>
+      <div className="flex flex-wrap items-center gap-2">
         <span className="rounded-full border border-line bg-card px-2.5 py-1 text-xs font-bold text-fg-2">
           {actual.sourceAuthority === "manuscript-snapshot"
             ? bt("실제 편집 원고 연결됨", "Live manuscript linked")
@@ -98,11 +84,11 @@ export function StudioExportScopeSummaryCard({
         </span>
       </div>
 
-      <div className="mt-3 grid gap-3 lg:grid-cols-3">
+      <div className="mt-3 grid gap-4 lg:grid-cols-3 lg:gap-6">
         {/* 1. 실제 해상도 · 페이지 범위 · 선택 순서 */}
         <div
           data-testid="studio-export-scope-actual"
-          className="rounded-xl border border-accent/35 bg-card p-3.5"
+          className="min-w-0"
         >
           <div className="flex items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-fg">
@@ -190,7 +176,7 @@ export function StudioExportScopeSummaryCard({
                   aria-pressed={actual.selectionMode === "all"}
                   onClick={() => onChangeSelectionMode("all")}
                   className={cn(
-                    "min-h-8 rounded-lg border px-2.5 text-xs font-bold transition-colors",
+                    "min-h-11 rounded-lg border px-2.5 text-xs font-bold transition-colors",
                     actual.selectionMode === "all"
                       ? "border-accent bg-accent-soft text-accent"
                       : "border-line bg-panel text-fg-2 hover:bg-raised",
@@ -204,7 +190,7 @@ export function StudioExportScopeSummaryCard({
                   aria-pressed={actual.selectionMode === "custom"}
                   onClick={() => onChangeSelectionMode("custom")}
                   className={cn(
-                    "min-h-8 rounded-lg border px-2.5 text-xs font-bold transition-colors",
+                    "min-h-11 rounded-lg border px-2.5 text-xs font-bold transition-colors",
                     actual.selectionMode === "custom"
                       ? "border-accent bg-accent-soft text-accent"
                       : "border-line bg-panel text-fg-2 hover:bg-raised",
@@ -225,7 +211,7 @@ export function StudioExportScopeSummaryCard({
                     value={actual.selectionExpression}
                     onChange={(event) => onChangeSelectionExpression(event.target.value)}
                     placeholder={bt("예: 1, 3–5", "e.g. 1, 3–5")}
-                    className="min-h-9 w-full rounded-lg border border-line bg-panel px-2.5 text-xs text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+                    className="min-h-11 w-full rounded-lg border border-line bg-panel px-2.5 text-xs text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
                   />
                   {!actual.selectionValid && actual.selectionError ? (
                     <p
@@ -255,7 +241,7 @@ export function StudioExportScopeSummaryCard({
         {/* 2. 플랫폼 추천치 · 규격 */}
         <div
           data-testid="studio-export-scope-recommended"
-          className="rounded-xl border border-line bg-card p-3.5"
+          className="min-w-0 border-t border-line/60 pt-4 lg:border-s lg:border-t-0 lg:ps-6 lg:pt-0"
         >
           <div className="flex items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-fg">
@@ -302,7 +288,7 @@ export function StudioExportScopeSummaryCard({
         {/* 3. 추정치 (용량 · 분할 수) */}
         <div
           data-testid="studio-export-scope-estimate"
-          className="rounded-xl border border-line bg-card p-3.5"
+          className="min-w-0 border-t border-line/60 pt-4 lg:border-s lg:border-t-0 lg:ps-6 lg:pt-0"
         >
           <div className="flex items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-fg">

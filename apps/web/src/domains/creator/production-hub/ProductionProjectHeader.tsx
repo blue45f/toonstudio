@@ -1,14 +1,15 @@
-import { ChevronDown, ChevronRight, CloudOff, PenLine, Plus, SlidersHorizontal } from "lucide-react";
-import { useMemo } from "react";
-import { Link } from "react-router-dom";
+import { Compass, Eye, FolderKanban, PenLine, Plus, Search, type LucideIcon } from "lucide-react";
+import { Suspense, useMemo, useState, type ReactNode } from "react";
 
 import type { ProductionProjectAggregate } from "@toonstudio/contracts/production";
 
 import { ProductionCommandPalette } from "./ProductionCommandPalette";
+import { ProductionProjectNav } from "./ProductionProjectNav";
 import { ProductionProjectStatusStrip } from "./ProductionProjectStatusStrip";
+import { ProductionWorkspaceDialog } from "./ProductionWorkspaceDialog";
 import type { ProductionProjectAccess } from "./production-dashboard-api";
 import { projectAccessRoleLabel } from "./production-labels";
-import { ProductionPill, ProductionSampleBadge } from "./production-ui";
+import type { EpisodeStageId, ProductionProjectSurface } from "./production-project-surfaces";
 import type { ProductionSaveState } from "./use-production-project-session";
 import {
   parseProcessLens,
@@ -19,9 +20,11 @@ import {
 import { parseRoleLens } from "./use-preferred-role-lens";
 
 import { LAYOUT_TOKENS } from "@/shared/components/layout/layout-tokens";
-import { buttonClass } from "@/shared/components/ui/button-utils";
+import { MoreMenu, type MoreItem } from "@/shared/components/scene/MoreMenu";
+import { PageExtrasDock } from "@/shared/components/scene/PageExtras";
 import type { CreatorRoleLens } from "@/shared/lib/creator-role-contract";
 import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { cn } from "@/shared/lib/utils";
 
 const ROLE_LENS_OPTIONS: readonly { readonly value: CreatorRoleLens; readonly ko: string; readonly en: string }[] = [
   { value: "story", ko: "스토리 작가", en: "Story writer" },
@@ -82,6 +85,7 @@ function ProcessLensSummary({ aggregate, lens }: { readonly aggregate: Productio
   );
 }
 
+/** 저장 상태. 평소에는 화면 읽기에만 있고, 저장하는 동안과 끝난 뒤에만 눈에 보인다. */
 function SaveStatus({ saveState, revision, isDemo }: { readonly saveState: ProductionSaveState; readonly revision: number; readonly isDemo: boolean }) {
   const bt = useBilingual("ProductionProjectHeader");
   const text = saveState === "saving"
@@ -91,147 +95,138 @@ function SaveStatus({ saveState, revision, isDemo }: { readonly saveState: Produ
       : saveState === "error"
         ? bt("저장 실패", "Save failed")
         : isDemo ? bt("샘플 · 서버 저장 안 함", "Sample · not saved to server") : formatI18nTemplate(bt("버전 {v0}", "Version {v0}"), { v0: revision });
+  const quiet = saveState !== "saving" && saveState !== "saved" && saveState !== "error";
   return (
-    <span className="inline-flex min-h-11 items-center gap-1.5 text-xs tabular-nums text-fg-3" role="status">
-      {isDemo ? <CloudOff className="size-3.5" aria-hidden="true" /> : null}
-      {text}
-    </span>
+    <span className={cn("shrink-0 text-xs tabular-nums", quiet ? "sr-only" : saveState === "error" ? "font-semibold text-bad" : "text-fg-3")} role="status">{text}</span>
   );
 }
 
-/**
- * 프로젝트 표지 타일 — 16개 제작 표면이 공유하는 공통 헤더의 첫 화면 주인공.
- * aggregate.coverImageUrl이 채워졌을 때만 실물 이미지를 쓰고, 없으면 제목 이니셜
- * 타이포 폴백을 같은 크기로 유지해 레이아웃이 흔들리지 않는다.
- */
+/** 표지. 없으면 제목 첫 글자를 같은 크기로 세워 머리 줄이 흔들리지 않게 한다. */
 function ProductionProjectCoverTile({ aggregate }: { readonly aggregate: ProductionProjectAggregate }) {
-  const coverImageUrl = aggregate.coverImageUrl ?? null;
-  if (coverImageUrl) {
-    return (
-      <img
-        src={coverImageUrl}
-        alt=""
-        className="h-16 w-12 shrink-0 rounded-lg border border-line object-cover shadow-sm sm:h-[4.5rem] sm:w-[3.375rem]"
-        loading="lazy"
-      />
-    );
+  const size = "h-11 w-[2.0625rem] shrink-0 rounded-md";
+  if (aggregate.coverImageUrl) {
+    return <img src={aggregate.coverImageUrl} alt="" className={cn(size, "object-cover")} />;
   }
   return (
-    <span
-      aria-hidden="true"
-      className="studio-texture-paper flex h-16 w-12 shrink-0 select-none items-center justify-center rounded-lg border border-line bg-accent-soft text-xl font-semibold text-accent sm:h-[4.5rem] sm:w-[3.375rem]"
-    >
+    <span aria-hidden="true" className={cn(size, "flex select-none items-center justify-center bg-accent-soft text-lg font-semibold text-accent")}>
       {aggregate.title.trim().charAt(0) || "?"}
     </span>
   );
 }
 
+function LensSelect<Value extends string>({ label, value, options, onChange }: {
+  readonly label: string;
+  readonly value: Value;
+  readonly options: readonly { readonly value: Value; readonly ko: string; readonly en: string }[];
+  readonly onChange: (raw: string) => void;
+}) {
+  const bt = useBilingual("ProductionProjectHeader");
+  return (
+    <label className="grid gap-1.5 text-sm font-semibold text-fg-2">
+      <span>{label}</span>
+      <select className="min-h-12 rounded-lg border border-line-strong bg-card px-3 text-base text-fg outline-none focus-visible:ring-2 focus-visible:ring-accent" value={value} onChange={(event) => onChange(event.target.value)}>
+        {options.map((option) => <option key={option.value} value={option.value}>{bt(option.ko, option.en)}</option>)}
+      </select>
+    </label>
+  );
+}
+
+/** 머리의 ⋯ 안에 더 넣을 것. panel을 주면 고를 때 판으로 열린다. */
+export interface ProductionHeaderTool {
+  readonly id: string;
+  readonly label: string;
+  readonly icon: LucideIcon;
+  readonly to?: string;
+  readonly onSelect?: () => void;
+  readonly panel?: { readonly wide?: boolean; readonly children: ReactNode };
+}
+
+/**
+ * 작품 제작 화면의 머리. 한 줄(표지·작품 이름·지금 화면 이름표·⋯)과 도식 한 줄(회차 길·다음 할 일)뿐이다.
+ * 빠른 이동, 보는 역할과 공정, 내 권한은 ⋯ 안에 있다.
+ */
 export function ProductionProjectHeader({
   aggregate,
   access,
+  surface = null,
+  currentStageId,
   roleLens,
   onRoleLensChange,
   saveState,
   isDemo,
+  tools = [],
   compact = false,
 }: {
   readonly aggregate: ProductionProjectAggregate;
   readonly access: ProductionProjectAccess;
+  /** 지금 면. 회차 방처럼 면 바깥이면 비운다(이름표는 회차가 된다). */
+  readonly surface?: ProductionProjectSurface | null;
+  readonly currentStageId?: EpisodeStageId | null;
   readonly roleLens: CreatorRoleLens;
   readonly onRoleLensChange: (value: CreatorRoleLens) => void;
   readonly saveState: ProductionSaveState;
   readonly isDemo: boolean;
-  /** 회차 방처럼 그림이 주인공인 쪽: 진행 띠·공정 요약을 빼고 한 줄로 줄인다(작품 개요에 그대로 있다). */
+  readonly tools?: readonly ProductionHeaderTool[];
+  /** 회차 방처럼 그림이 주인공인 쪽: 도식 줄을 뺀다. 제목은 그 쪽이 갖는다. */
   readonly compact?: boolean;
 }) {
   const bt = useBilingual("ProductionProjectHeader");
   const [processLens, setProcessLens] = usePreferredProcessLens(aggregate.projectId);
-  const roleOption = ROLE_LENS_OPTIONS.find((option) => option.value === roleLens);
-  const processOption = PROCESS_LENS_OPTIONS.find((option) => option.value === processLens);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [viewOpen, setViewOpen] = useState(false);
+  const [toolId, setToolId] = useState<string | null>(null);
+  const tool = tools.find((entry) => entry.id === toolId);
+  const Title = compact ? "p" : "h1";
+  const items: readonly MoreItem[] = [
+    ...tools.map(({ id, label, icon, to, onSelect, panel }) => ({ id, label, icon, to, onSelect, ...(panel ? { opensPanel: true, onSelect: () => setToolId(id) } : {}) })),
+    { id: "jump", label: bt("빠른 이동", "Quick jump"), icon: Search, opensPanel: true, onSelect: () => setPaletteOpen(true) },
+    { id: "view", label: bt("보기·권한", "View and access"), icon: Eye, opensPanel: true, onSelect: () => setViewOpen(true) },
+    isDemo
+      ? { id: "start", label: bt("내 작품으로 시작", "Start my own work"), icon: Plus, to: "/studio/new" }
+      : { id: "canvas", label: bt("원고 작업 열기", "Open manuscript editor"), icon: PenLine, to: `/studio/work/${encodeURIComponent(aggregate.workId)}/canvas` },
+    { id: "all", label: bt("연재 관리", "Manage series"), icon: FolderKanban, to: "/production" },
+  ];
   return (
-    <header className="creator-workflow-topbar border-b border-line bg-panel px-4 py-3 sm:px-6">
-      <div className={`mx-auto flex ${LAYOUT_TOKENS.width.app} flex-wrap items-center justify-between gap-3`}>
-        <div className="flex min-w-0 max-w-full items-start gap-3">
+    <header className="bg-canvas pt-2 px-4 sm:px-6">
+      <div className={cn("relative mx-auto", LAYOUT_TOKENS.width.app)}>
+        <div className="production-bar flex min-h-16 flex-wrap items-center gap-3">
           <ProductionProjectCoverTile aggregate={aggregate} />
-          <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2 text-xs">
-            <Link className="inline-flex min-h-11 min-w-11 items-center px-1 font-semibold text-accent hover:underline" to="/production">
-              {bt("연재 관리", "Manage series")}
-            </Link>
-            <ChevronRight className="size-3.5 text-fg-3" aria-hidden="true" />
-            {isDemo ? <ProductionSampleBadge label={bt("샘플 프로젝트", "Sample project")} /> : null}
-            <ProductionPill tone={access.owner || access.manage ? "accent" : "neutral"}>
-              {bt("내 권한", "My access")}: {projectAccessRoleLabel(access.role, bt)}
-            </ProductionPill>
+          <div className="min-w-0 flex-1">
+            <Title className="truncate text-base font-bold tracking-tight text-fg sm:text-xl" title={aggregate.title}>{aggregate.title}</Title>
+            {isDemo ? <span className="flex items-center gap-1 text-xs text-fg-3"><Compass className="size-3" aria-hidden="true" />{bt("샘플", "Sample")}</span> : null}
           </div>
-          <h1 className="mt-1 truncate text-xl font-semibold tracking-tight text-fg sm:text-2xl" title={aggregate.title}>{aggregate.title}</h1>
-          </div>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <ProductionCommandPalette aggregate={aggregate} />
-          <details className="group/view min-w-0 rounded-xl border border-line bg-card">
-            <summary className="flex min-h-11 cursor-pointer list-none flex-wrap items-center gap-2 rounded-xl px-3 text-xs text-fg-2 outline-none focus-visible:ring-2 focus-visible:ring-accent [&::-webkit-details-marker]:hidden">
-              <SlidersHorizontal className="size-4 shrink-0" aria-hidden="true" />
-              <span className="font-semibold">{bt("보기", "View")}</span>
-              <span>{roleOption ? bt(roleOption.ko, roleOption.en) : roleLens}{processLens !== "all" && processOption ? ` · ${bt(processOption.ko, processOption.en)}` : ""}</span>
-              <ChevronDown className="size-4 shrink-0 transition-transform group-open/view:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
-            </summary>
-            <div className="flex flex-wrap gap-2 border-t border-line p-2">
-              <label className="flex min-h-11 items-center gap-2 rounded-xl border border-line bg-card px-3 text-xs text-fg-2 focus-within:ring-2 focus-within:ring-accent">
-                <span>{bt("내 역할", "My role")}</span>
-                <select
-                  className="min-h-11 bg-transparent font-semibold text-fg outline-none"
-                  value={roleLens}
-                  onChange={(event) => {
-                    const next = parseRoleLens(event.target.value);
-                    if (next) onRoleLensChange(next);
-                  }}
-                >
-                  {ROLE_LENS_OPTIONS.map((option) => (
-                    <option key={option.value} value={option.value}>{bt(option.ko, option.en)}</option>
-                  ))}
-                </select>
-              </label>
-              <label className="flex min-h-11 items-center gap-2 rounded-xl border border-line bg-card px-3 text-xs text-fg-2 focus-within:ring-2 focus-within:ring-accent">
-                <span>{bt("내 공정", "My process")}</span>
-                <select
-                  className="min-h-11 bg-transparent font-semibold text-fg outline-none"
-                  value={processLens}
-                  onChange={(event) => {
-                    const next = parseProcessLens(event.target.value);
-                    if (next) setProcessLens(next);
-                  }}
-                >
-                  {PROCESS_LENS_OPTIONS.map((option) => (
-                    <option key={option.value} value={option.value}>{bt(option.ko, option.en)}</option>
-                  ))}
-                </select>
-              </label>
-            </div>
-          </details>
-          {compact ? null : <ProcessLensSummary aggregate={aggregate} lens={processLens} />}
           <SaveStatus saveState={saveState} revision={aggregate.revision} isDemo={isDemo} />
-          {isDemo ? (
-            <Link className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5" })} to="/studio/new">
-              <Plus className="size-4" aria-hidden="true" />
-              {bt("내 작품으로 시작", "Start my own work")}
-            </Link>
-          ) : (
-            <Link
-              className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5" })}
-              to={`/studio/work/${encodeURIComponent(aggregate.workId)}/canvas`}
-            >
-              <PenLine className="size-4" aria-hidden="true" />
-              {bt("원고 작업 열기", "Open manuscript editor")}
-            </Link>
-          )}
+          <ProductionProjectNav projectId={aggregate.projectId} surface={surface} currentStageId={currentStageId} />
+          <PageExtrasDock />
+          <MoreMenu label={bt("작품 메뉴", "Project actions")} items={items} className="-me-2" />
         </div>
+        {compact ? null : <div className="pb-3"><ProductionProjectStatusStrip aggregate={aggregate} /></div>}
+        {compact || processLens === "all" ? null : <div className="pb-2"><ProcessLensSummary aggregate={aggregate} lens={processLens} /></div>}
       </div>
-      {compact ? null : (
-        <div className={`mx-auto mt-3 ${LAYOUT_TOKENS.width.app} border-t border-line pt-3`}>
-          <ProductionProjectStatusStrip aggregate={aggregate} />
-        </div>
-      )}
+      <ProductionCommandPalette aggregate={aggregate} open={paletteOpen} onOpenChange={setPaletteOpen} />
+      {viewOpen ? (
+        <ProductionWorkspaceDialog
+          title={bt("보기·권한", "View and access")}
+          description={formatI18nTemplate(bt("내 권한: {v0}", "My access: {v0}"), { v0: projectAccessRoleLabel(access.role, bt) })}
+          onClose={() => setViewOpen(false)}
+        >
+          <div className="grid gap-4 sm:grid-cols-2">
+            <LensSelect label={bt("내 역할", "My role")} value={roleLens} options={ROLE_LENS_OPTIONS} onChange={(raw) => {
+              const next = parseRoleLens(raw);
+              if (next) onRoleLensChange(next);
+            }} />
+            <LensSelect label={bt("내 공정", "My process")} value={processLens} options={PROCESS_LENS_OPTIONS} onChange={(raw) => {
+              const next = parseProcessLens(raw);
+              if (next) setProcessLens(next);
+            }} />
+          </div>
+        </ProductionWorkspaceDialog>
+      ) : null}
+      {tool?.panel ? (
+        <ProductionWorkspaceDialog title={tool.label} description={aggregate.title} wide={tool.panel.wide} onClose={() => setToolId(null)}>
+          <Suspense fallback={<div className="h-32 rounded-xl bg-raised" role="status" />}>{tool.panel.children}</Suspense>
+        </ProductionWorkspaceDialog>
+      ) : null}
     </header>
   );
 }

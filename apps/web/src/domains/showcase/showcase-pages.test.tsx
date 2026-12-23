@@ -278,6 +278,12 @@ describe("StudioCompetitorBenchmarkPage (/compare/studio)", () => {
     }
     expect(plot.querySelectorAll('[data-behind="true"]').length).toBeGreaterThan(0);
 
+    // 파일 경로는 닫힌 근거 접기 안에만 있다.
+    const codeSource = within(screen.getByTestId("benchmark-dot-detail")).getByTestId("benchmark-dot-source");
+    expect(codeSource.closest("details")?.open).toBe(false);
+    expect(codeSource.textContent).toContain("apps/web/src/");
+    expect(screen.getByTestId("benchmark-dot-detail").textContent).toContain("코드에서 확인");
+
     // 점(도구)을 누르면 근거 주소와 기준일이 열린다.
     fireEvent.click(screen.getByTestId("benchmark-dot-axis-brush-tactile-perf"));
     fireEvent.click(screen.getByTestId("benchmark-dot-tool-procreate"));
@@ -399,16 +405,15 @@ describe("ToonStudioTechShowcasePage (/tech)", () => {
     expect(screen.getByTestId("research-paper-yata-yjs-2016")).toBeTruthy();
 
     // 고대비 토글
-    fireEvent.click(screen.getByText("비교·공유·화면 설정", { selector: "summary" }));
-    const hcButton = screen.getByTestId("tech-high-contrast-toggle");
-    fireEvent.click(hcButton);
+    fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    fireEvent.click(within(screen.getByRole("menu")).getByText("고대비로 보기"));
     expect(root.getAttribute("data-showcase-high-contrast")).toBe("true");
 
     // 영문 전환 시 전 탭 한글 잔류 0건
     act(() => {
       useI18n.getState().setLang("en");
     });
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toContain("The web technology behind ToonStudio");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Our technology");
     expect(root.textContent).not.toMatch(/[\uAC00-\uD7A3]/u);
     fireEvent.click(screen.getByTestId("tech-tab-llm-mcp-api"));
     expect(root.textContent).not.toMatch(/[\uAC00-\uD7A3]/u);

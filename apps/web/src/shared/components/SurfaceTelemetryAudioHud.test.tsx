@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { SceneHead } from "./scene/SceneHead";
 import { SurfaceTelemetryAudioHud } from "./SurfaceTelemetryAudioHud";
 
 afterEach(() => {
@@ -111,6 +112,21 @@ describe("SurfaceTelemetryAudioHud", () => {
     expect(fold?.contains(screen.getByTestId("surface-telemetry-audio-btn"))).toBe(true);
     fireEvent.click(summary!);
     expect(fold?.open).toBe(true);
+  });
+
+  it("쪽 머리가 있는 화면에서는 한 줄도 차지하지 않고 그림 귀퉁이 단추 안으로 들어간다", () => {
+    const { container } = render(
+      <>
+        <SceneHead scene="lesson" title="배우기" />
+        <SurfaceTelemetryAudioHud title="학습 진도 분포" segments={[{ id: "done", label: "완료", value: 6, tone: "good" }]} />
+      </>,
+    );
+    expect(container.querySelector("[data-surface-telemetry-fold]")).toBeNull();
+    const panel = container.querySelector<HTMLElement>("[data-page-extras-panel]");
+    expect(panel?.contains(screen.getByTestId("surface-telemetry-audio-btn"))).toBe(true);
+    expect(panel?.dataset.open).toBe("false");
+    fireEvent.click(screen.getByRole("button", { name: "소개·소리·숫자" }));
+    expect(panel?.dataset.open).toBe("true");
   });
 
   it("영문(en) 로케일과 0값 세그먼트에서도 한글 노출 및 NaN 없이 안전하게 렌더링한다", () => {

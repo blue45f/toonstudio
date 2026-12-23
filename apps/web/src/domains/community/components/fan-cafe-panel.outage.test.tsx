@@ -100,7 +100,7 @@ describe("목록 복구와 필터 유지", () => {
     const tag = await screen.findByRole("button", { name: "#구도" });
     mocks.get.mockResolvedValueOnce({ items: [], hasMore: false, nextCursor: null });
     fireEvent.click(tag);
-    await screen.findByText("검색 조건에 맞는 글이 없어요.");
+    await screen.findByText("조건에 맞는 글이 없어요.");
     expect(screen.getByRole("button", { name: "#구도" }).getAttribute("aria-pressed")).toBe("true");
     const url = new URL(String(mocks.get.mock.calls.at(-1)?.[0]), "https://local.invalid");
     expect(url.searchParams.get("tag")).toBe("구도");

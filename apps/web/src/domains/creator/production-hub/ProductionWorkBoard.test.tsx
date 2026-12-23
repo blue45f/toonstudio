@@ -68,12 +68,20 @@ afterEach(async () => {
   localStorage.clear();
   await flushBoardGestureTimers();
 });
+/** 보기 방식과 거르기는 접힌 판 안에 있다. */
+const openFilters = () => fireEvent.click(screen.getByRole("button", { name: "상세 필터와 팀 보기" }));
+/** 보드 ⋯에서 항목을 고른다. */
+const chooseBoardMenu = (name: string) => {
+  fireEvent.keyDown(screen.getByRole("button", { name: "보드 메뉴" }), { key: "Enter" });
+  fireEvent.click(screen.getByRole("menuitem", { name }));
+};
 describe("제작 팀 작업 보드", () => {
   it("검색과 목록 전환으로 작업을 찾는다", () => {
     mount();
     fireEvent.change(screen.getByRole("searchbox", { name: "작업 검색" }), { target: { value: "콘티" } });
     expect(screen.getByTestId("production-card-board-ready")).toBeTruthy();
     expect(screen.queryByTestId("production-card-board-draft")).toBeNull();
+    openFilters();
     fireEvent.click(screen.getByRole("button", { name: "목록 보기" }));
     expect(screen.getByRole("region", { name: "제작 작업 목록" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "필터 초기화" }));
@@ -98,7 +106,7 @@ describe("제작 팀 작업 보드", () => {
     const base = fixture();
     const aggregate = { ...base, tasks: base.tasks.map((task) => ({ ...task, status: "ready" as const })) };
     const execute = mount({ aggregate });
-    fireEvent.click(screen.getByRole("button", { name: "현재 결과 선택 (최대 200개)" }));
+    chooseBoardMenu("현재 결과 선택 (최대 200개)");
     fireEvent.change(screen.getByRole("combobox", { name: "선택한 작업 이동 상태" }), {
       target: { value: "in-progress" },
     });
@@ -118,7 +126,10 @@ describe("제작 팀 작업 보드", () => {
     mount();
     fireEvent.click(screen.getByRole("checkbox", { name: "콘티 작업 선택" }));
     fireEvent.change(screen.getByRole("searchbox", { name: "작업 검색" }), { target: { value: "배경" } });
-    expect((screen.getByRole("button", { name: "선택 작업 이동" }) as HTMLButtonElement).disabled).toBe(true);
+    // 고른 카드가 없으면 옮기는 줄 자체가 없고, 필터를 풀어도 예전 선택이 되살아나지 않는다.
+    expect(screen.queryByRole("button", { name: "선택 작업 이동" })).toBeNull();
+    fireEvent.change(screen.getByRole("searchbox", { name: "작업 검색" }), { target: { value: "" } });
+    expect((screen.getByRole("checkbox", { name: "콘티 작업 선택" }) as HTMLInputElement).checked).toBe(false);
   });
   it("블록 설명과 우선순위를 포함한 작업을 생성한다", async () => {
     const execute = mount();
@@ -173,8 +184,8 @@ describe("제작 팀 작업 보드", () => {
   });
   it("관리자는 공정과 팀 보기를 저장한다", async () => {
     const execute = mount();
-    fireEvent.click(screen.getByRole("button", { name: "공정 설정" }));
-    const designer = screen.getByRole("dialog", { name: "우리 팀의 제작 프로세스" });
+    chooseBoardMenu("공정 설정");
+    const designer = await screen.findByRole("dialog", { name: "우리 팀의 제작 프로세스" });
     fireEvent.change(within(designer).getByRole("textbox", { name: "프로세스 이름" }), {
       target: { value: "편집부 프로세스" },
     });
@@ -214,7 +225,7 @@ describe("제작 팀 작업 보드", () => {
 describe("작업 보드 일괄 필드 편집", () => {
   it("미리 보기 전에는 저장하지 않고 명시적 확인 후 선택 필드만 변경한다", async () => {
     const aggregate = fixture(); const execute = mount({ aggregate });
-    fireEvent.click(screen.getByRole("button", { name: "현재 결과 선택 (최대 200개)" }));
+    chooseBoardMenu("현재 결과 선택 (최대 200개)");
     fireEvent.click(screen.getByRole("button", { name: "선택 작업 일괄 편집" }));
     const dialog = screen.getByRole("dialog", { name: "선택 작업 일괄 편집" });
     fireEvent.change(within(dialog).getByRole("combobox", { name: "우선순위" }), { target: { value: "urgent" } });
@@ -224,7 +235,9 @@ describe("작업 보드 일괄 필드 편집", () => {
     fireEvent.click(within(dialog).getByRole("button", { name: "2개 작업 변경" }));
     await waitFor(() => expect(execute).toHaveBeenCalledWith({ type: "upsert-task-batch", tasks: aggregate.tasks.map((task) => ({ ...task, priority: "urgent" })), expectedTasks: aggregate.tasks }, expect.any(String)));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    expect((screen.getByRole("button", { name: "선택 작업 일괄 편집" }) as HTMLButtonElement).disabled).toBe(true);
+    // 저장하면 선택이 풀리고, 고른 카드가 없으면 일괄 편집 줄도 사라진다.
+    expect(screen.queryByRole("button", { name: "선택 작업 일괄 편집" })).toBeNull();
+    for (const box of screen.getAllByRole("checkbox", { name: / 선택$/u })) expect((box as HTMLInputElement).checked).toBe(false);
   });
   it("실패 시 일괄 편집 내용을 보존하고 미리 보기를 다시 확인할 수 있다", async () => {
     mount({ execute: vi.fn(async () => { throw new Error("동시 수정 충돌"); }) });
@@ -282,13 +295,13 @@ describe("검증된 드래그와 맞춤 보드", () => {
   });
   it("열 배치와 접힘 설정을 팀 보기로 저장한다", async () => {
     const execute = mount();
+    openFilters();
     fireEvent.click(screen.getByText("보드 열 맞춤 설정"));
     fireEvent.click(screen.getByRole("button", { name: "제작 중 열 앞으로" }));
     fireEvent.click(screen.getByRole("checkbox", { name: "검수" }));
     const columns = [...document.querySelectorAll<HTMLElement>("[data-production-drop-column]")];
     expect(columns[0]?.dataset.productionDropColumn).toBe("working");
     expect(within(screen.getByRole("region", { name: "검수 열" })).getByRole("button", { name: "열 펼치기" })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "상세 필터와 팀 보기" }));
     fireEvent.click(screen.getByRole("button", { name: "현재 보기 저장" }));
     fireEvent.change(screen.getByRole("textbox", { name: "보기 이름" }), { target: { value: "내 검수 동선" } });
     fireEvent.click(screen.getByRole("button", { name: "팀 보기 저장" }));
@@ -298,8 +311,8 @@ describe("검증된 드래그와 맞춤 보드", () => {
   });
   it("프리셋 교체는 확인을 요구하고 공정 복제는 새 키로 저장한다", async () => {
     const execute = mount();
-    fireEvent.click(screen.getByRole("button", { name: "공정 설정" }));
-    const dialog = screen.getByRole("dialog", { name: "우리 팀의 제작 프로세스" });
+    chooseBoardMenu("공정 설정");
+    const dialog = await screen.findByRole("dialog", { name: "우리 팀의 제작 프로세스" });
     fireEvent.change(within(dialog).getByRole("textbox", { name: "프로세스 이름" }), { target: { value: "유지할 구성" } });
     fireEvent.click(within(dialog).getByRole("button", { name: /스튜디오 제작/ }));
     expect(within(dialog).getByRole("region", { name: "프리셋 교체 확인" })).toBeTruthy();
@@ -316,8 +329,8 @@ describe("검증된 드래그와 맞춤 보드", () => {
   });
   it("작품 유형 프리셋을 적용하면 유형 전용 공정이 저장된다", async () => {
     const execute = mount();
-    fireEvent.click(screen.getByRole("button", { name: "공정 설정" }));
-    const dialog = screen.getByRole("dialog", { name: "우리 팀의 제작 프로세스" });
+    chooseBoardMenu("공정 설정");
+    const dialog = await screen.findByRole("dialog", { name: "우리 팀의 제작 프로세스" });
     fireEvent.click(within(dialog).getByRole("button", { name: /흑백 만화/ }));
     expect(within(dialog).getByRole("region", { name: "프리셋 교체 확인" })).toBeTruthy();
     fireEvent.click(within(dialog).getByRole("button", { name: "프리셋으로 바꾸기" }));
@@ -331,10 +344,10 @@ describe("검증된 드래그와 맞춤 보드", () => {
       }),
     }), expect.any(String)));
   });
-  it("미종결 작업이 있는 공정은 삭제 전에 경고하고 보류할 수 있다", () => {
+  it("미종결 작업이 있는 공정은 삭제 전에 경고하고 보류할 수 있다", async () => {
     mount();
-    fireEvent.click(screen.getByRole("button", { name: "공정 설정" }));
-    const dialog = screen.getByRole("dialog", { name: "우리 팀의 제작 프로세스" });
+    chooseBoardMenu("공정 설정");
+    const dialog = await screen.findByRole("dialog", { name: "우리 팀의 제작 프로세스" });
     fireEvent.click(within(dialog).getByRole("button", { name: "선택한 공정 삭제" }));
     const warning = within(dialog).getByRole("region", { name: "공정 삭제 확인" });
     expect(warning.textContent).toContain("2개");
@@ -385,6 +398,7 @@ describe("드래그 입력 경계", () => {
 
 it("검색 필터를 초기화해도 사용자의 열 배치와 접힘을 유지한다", () => {
   mount();
+  openFilters();
   fireEvent.click(screen.getByText("보드 열 맞춤 설정"));
   fireEvent.click(screen.getByRole("button", { name: "제작 중 열 앞으로" }));
   fireEvent.click(screen.getByRole("checkbox", { name: "검수" }));
@@ -397,6 +411,7 @@ it("검색 필터를 초기화해도 사용자의 열 배치와 접힘을 유지
 
 it("flow.team 스타일 4단계 상태 필터와 1줄 AI 회차 셋업 마법사가 동작한다", async () => {
   const execute = mount();
+  openFilters();
   expect(screen.getByTestId("production-flow-stage-strip")).toBeTruthy();
   fireEvent.click(screen.getByTestId("flow-stage-filter-request"));
   expect(screen.getByTestId("production-card-board-ready")).toBeTruthy();
@@ -407,8 +422,8 @@ it("flow.team 스타일 4단계 상태 필터와 1줄 AI 회차 셋업 마법사
   fireEvent.click(screen.getByTestId("flow-stage-filter-feedback"));
   expect(screen.getByTestId("production-card-board-ready")).toBeTruthy();
 
-  fireEvent.click(screen.getByTestId("production-ai-episode-wizard-trigger"));
-  fireEvent.change(screen.getByLabelText("한 줄 회차 주제"), { target: { value: "옥상 추격전" } });
+  chooseBoardMenu("한 줄 회차 공정 자동 셋업");
+  fireEvent.change(await screen.findByLabelText("한 줄 회차 주제"), { target: { value: "옥상 추격전" } });
   fireEvent.submit(screen.getByTestId("production-ai-episode-wizard-form"));
 
   await waitFor(() =>

@@ -1,18 +1,9 @@
-import { Suspense, useId, useState, type CSSProperties } from "react";
-import { lazyRetry } from "@/shared/lib/lazy-retry";
+import { useId, type CSSProperties } from "react";
 import { studioCharacterStaticAsset } from "./studio-virtual-space-character-assets";
 import { studioCharacterBustFrame, studioCharacterPreviewFrame } from "./studio-virtual-space-character-preview";
 import type { StudioCharacterMotionState, StudioCharacterSkin } from "./studio-virtual-space-character-skins";
 import type { StudioVirtualSpaceFacing } from "./studio-virtual-space-model";
 import "./studio-virtual-space-character-preview.css";
-
-const LazyStudioScene3dExpansionPanel = lazyRetry(
-  () =>
-    import("../scene-3d/decal-lens-pose/StudioScene3dExpansionPanel").then((module) => ({
-      default: module.StudioScene3dExpansionPanel,
-    })),
-  "StudioScene3dExpansionPanel",
-);
 
 interface StudioVirtualCharacterPreviewProps {
   readonly skin: StudioCharacterSkin;
@@ -57,37 +48,4 @@ export function StudioVirtualCharacterPortrait({ skin, facing = "down", motion =
         <image href={previewHref} x="0" y="0" width={asset.atlas.width} height={asset.atlas.height} preserveAspectRatio="none" clipPath={`url(#${clipId})`} />
       </> : null}
     </svg>;
-}
-
-export function StudioVirtualCharacterPreview(props: StudioVirtualCharacterPreviewProps) {
-  const [expansionOpen, setExpansionOpen] = useState(false);
-  return (
-    <>
-      <StudioVirtualCharacterPortrait {...props} />
-      <details
-        data-testid="studio-scene3d-expansion-disclosure"
-        className="mt-2 rounded-xl border border-line bg-panel p-2 text-left"
-        onToggle={(event) => setExpansionOpen(event.currentTarget.open)}
-      >
-        <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 text-xs font-semibold text-fg">
-          <span className="min-w-0 [word-break:keep-all]">
-            3D 웹툰 확장 7선: 선화 추출 · 히어로 렌즈 · 커플 자석 포즈 · Face SDF · 계절/데칼 · 사진 포즈 복제
-          </span>
-        </summary>
-        {expansionOpen ? (
-          <div className="mt-2 border-t border-line pt-2">
-            <Suspense
-              fallback={
-                <div role="status" className="rounded-lg border border-line bg-card p-3 text-xs text-fg-2">
-                  3D 웹툰 확장 7선 작업실을 불러오는 중이에요.
-                </div>
-              }
-            >
-              <LazyStudioScene3dExpansionPanel />
-            </Suspense>
-          </div>
-        ) : null}
-      </details>
-    </>
-  );
 }

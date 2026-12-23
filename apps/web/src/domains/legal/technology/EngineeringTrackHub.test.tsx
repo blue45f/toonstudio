@@ -5,9 +5,8 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { ArchitectureSectionStrip, type ArchitectureNavItem } from "./EngineeringArchitectureNav";
 import { EngineeringPageFrame } from "./EngineeringStoryUi";
-import { EngineeringTrackHub, EngineeringTrackSiblingBar } from "./EngineeringTrackHub";
+import { EngineeringTrackHub } from "./EngineeringTrackHub";
 import {
   ENGINEERING_HUB_TRACKS,
   ENGINEERING_QUICK_COURSES,
@@ -18,6 +17,7 @@ import {
   hubTrackForPath,
   hubTrackItemHref,
 } from "./engineering-hub-tracks";
+import { openDocumentSwitch, openMoreItem } from "./engineering-page-test-helpers";
 import { ENGINEERING_PAGES } from "./engineering-tech-pages";
 
 import { useI18n } from "@/shared/lib/i18n-core";
@@ -138,13 +138,16 @@ describe("EngineeringTrackHub UI 및 역할별 빠른 점프", () => {
     expect(screen.getByText("15분 세미나")).toBeTruthy();
     expect(screen.getByText("30분 아키텍처 심화")).toBeTruthy();
 
-    const tracksList = screen.getByRole("list", { name: "4개 기술 트랙" });
+    const tracksList = screen.getByRole("list", { name: "주제별 문서" });
     expect(within(tracksList).getAllByRole("heading", { level: 3 }).map((el) => el.textContent)).toEqual([
       "개요와 비교",
       "아키텍처와 실무 코드",
       "기술 세미나 발표",
       "신뢰와 참고 자료",
     ]);
+
+    // 문서를 묶은 순서 번호는 화면에 내지 않는다.
+    expect(container.textContent).not.toMatch(/트랙\s*\d|Track\s*\d/iu);
 
     const compareLink = within(tracksList).getByRole("link", { name: /경쟁 비교/u });
     expect(compareLink.getAttribute("href")).toBe("/about/compare");
@@ -182,20 +185,19 @@ describe("EngineeringTrackHub UI 및 역할별 빠른 점프", () => {
     expect(screen.queryByRole("region", { name: "선택한 역할 추천 바로가기" })).toBeNull();
   });
 
-  it("영어 로케일에서는 4-트랙 허브와 트랙 전환 바에 한글이 섞이지 않는다", () => {
+  it("영어 로케일에서는 4-트랙 허브에 한글이 섞이지 않는다", () => {
     useI18n.getState().setLang("en");
     const { container } = render(
       <MemoryRouter initialEntries={["/about/technology"]}>
         <EngineeringTrackHub />
-        <EngineeringTrackSiblingBar currentId="architecture" />
       </MemoryRouter>,
     );
     expect(HANGUL.test(container.textContent ?? "")).toBe(false);
   });
 });
 
-describe("하위 페이지 4-트랙 목차·전환 바 및 구간 이동 키보드 탐색", () => {
-  it("EngineeringPageFrame 은 4-트랙 빠른 전환 바와 4-트랙 목차를 제공하고 자기 자신 중복 링크를 만들지 않는다", () => {
+describe("하위 문서의 이웃 문서 이동", () => {
+  it("머리 그림의 문서 바꾸기에 같은 주제의 문서와 모든 문서로 가는 길이 있고, 지금 쪽에만 표시가 붙는다", () => {
     const { container } = render(
       <MemoryRouter initialEntries={["/about/technology/guides"]}>
         <EngineeringPageFrame pageId="guides">
@@ -203,46 +205,28 @@ describe("하위 페이지 4-트랙 목차·전환 바 및 구간 이동 키보�
         </EngineeringPageFrame>
       </MemoryRouter>,
     );
+    expect(container.textContent).not.toMatch(/트랙\s*\d/u);
+    // 접힌 동안 이웃 문서 목록은 화면을 차지하지 않는다.
+    expect(container.querySelectorAll('a[href="/about/technology/guides"]')).toHaveLength(0);
 
-    const trackBar = screen.getByRole("navigation", { name: "현재 트랙 빠른 이동" });
-    expect(trackBar.textContent).toContain("트랙 2 · 아키텍처와 실무 코드");
-    const barHrefs = within(trackBar).getAllByRole("link").map((link) => link.getAttribute("href"));
-    expect(barHrefs).toEqual([
-      "/about/technology/architecture",
-      "/about/technology/atlas",
-      "/about/technology/playbook",
-      "/about/technology",
-    ]);
-    // 현재 페이지(guides)는 메뉴 목차 안에만 1개 링크로 존재한다.
-    expect(container.querySelectorAll('a[href="/about/technology/guides"]')).toHaveLength(1);
+    const menu = openDocumentSwitch();
+    const items = within(menu).getAllByRole("menuitem");
+    const hrefs = items.map((item) => item.getAttribute("href"));
+    expect(hrefs).toEqual([...hubTrackForPageId("guides").items.map((item) => hubTrackItemHref(item)), "/about/technology"]);
+    expect(items.filter((item) => item.getAttribute("aria-current") === "page").map((item) => item.getAttribute("href"))).toEqual(["/about/technology/guides"]);
   });
 
-  it("ArchitectureSectionStrip 은 현재 구간 진행도와 방향키·Home·End 탐색을 지원한다", () => {
-    const items: readonly ArchitectureNavItem[] = [
-      { id: "sec-1", number: 1, title: "첫 구간", groupId: "g1" },
-      { id: "sec-2", number: 2, title: "둘째 구간", groupId: "g1" },
-      { id: "sec-3", number: 3, title: "셋째 구간", groupId: "g2" },
-    ];
+  it("더보기에는 주소 복사와 소개 문서가 있고 문서 바꾸기의 항목을 되풀이하지 않는다", () => {
     render(
-      <MemoryRouter initialEntries={["/about/technology/architecture"]}>
-        <div id="test-arch-body">
-          <ArchitectureSectionStrip items={items} bodyId="test-arch-body" />
-        </div>
+      <MemoryRouter initialEntries={["/about/technology/guides"]}>
+        <EngineeringPageFrame pageId="guides">
+          <p>본문</p>
+        </EngineeringPageFrame>
       </MemoryRouter>,
     );
-
-    const strip = screen.getByRole("navigation", { name: "구간 이동" });
-    expect(within(strip).getByText("1/3")).toBeTruthy();
-
-    const links = within(strip).getAllByRole("link");
-    links[0]?.focus();
-    fireEvent.keyDown(links[0] as HTMLElement, { key: "ArrowRight" });
-    expect(document.activeElement).toBe(links[1]);
-    fireEvent.keyDown(links[1] as HTMLElement, { key: "End" });
-    expect(document.activeElement).toBe(links[2]);
-    fireEvent.keyDown(links[2] as HTMLElement, { key: "Home" });
-    expect(document.activeElement).toBe(links[0]);
-    fireEvent.keyDown(links[0] as HTMLElement, { key: "ArrowLeft" });
-    expect(document.activeElement).toBe(links[2]);
+    expect(openMoreItem(/주소 복사/u)).toBeTruthy();
+    const hrefs = within(screen.getByRole("menu")).getAllByRole("menuitem").map((item) => item.getAttribute("href"));
+    for (const href of ["/about", "/about/workflow", "/about/principles", "/about/compare"]) expect(hrefs).toContain(href);
+    for (const item of hubTrackForPageId("guides").items) expect(hrefs).not.toContain(hubTrackItemHref(item));
   });
 });

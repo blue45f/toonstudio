@@ -1,8 +1,9 @@
-import { LibraryBig, ListFilter, PackageSearch, Search, SearchX, X } from "lucide-react";
+import { LibraryBig, ListFilter, Search, X } from "lucide-react";
 import { useId } from "react";
 
 import type { MarketEmptyRecoverySuggestion } from "../models/market-search-operators";
 
+import { ScenePanel } from "@/shared/components/scene/ScenePanel";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import Link from "@/shared/navigation/router-link";
@@ -32,7 +33,7 @@ export function MarketBrowseEmptyState({
   const t = useBilingual("MarketBrowsePage");
   const titleId = useId();
   const filtered = filterCount > 0;
-  const Icon = keyword ? SearchX : filtered ? ListFilter : PackageSearch;
+  const scene = keyword ? "seek" : filtered ? "adjust" : "crate";
   const title = keyword
     ? t(`“${keyword}” 검색 결과가 없어요`, `No results for “${keyword}”`)
     : filtered
@@ -53,15 +54,13 @@ export function MarketBrowseEmptyState({
     <section
       data-market-empty=""
       aria-labelledby={titleId}
-      className="mt-6 grid gap-3 rounded-2xl border border-line bg-panel px-5 py-6 sm:grid-cols-[auto_minmax(0,1fr)] sm:gap-x-4 sm:px-7"
+      className="mt-6 grid gap-3 rounded-2xl border border-line bg-panel px-5 py-6 sm:grid-cols-[11rem_minmax(0,1fr)] sm:gap-x-4 sm:px-7"
     >
-      <div className="grid size-11 place-items-center rounded-xl bg-raised text-fg-2">
-        <Icon className="size-5" aria-hidden="true" />
-      </div>
+      <ScenePanel scene={scene} ratio="photo" playback="still" decorative className="overflow-hidden rounded-xl" />
       <div className="min-w-0">
         <div aria-live="polite">
           <h2 id={titleId} className="text-base font-semibold text-fg [overflow-wrap:anywhere] [word-break:keep-all]">{title}</h2>
-          <p className="mt-1 text-sm leading-relaxed text-fg-2 [word-break:keep-all]">{description}</p>
+          <p className={keyword || filtered ? "mt-1 text-sm leading-relaxed text-fg-2 [word-break:keep-all]" : "sr-only"}>{description}</p>
         </div>
 
         {onApplyRecovery && recoveryActions.length > 0 ? (

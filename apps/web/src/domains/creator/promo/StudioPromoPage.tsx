@@ -1,10 +1,13 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
+import { PageExtra } from "@/shared/components/scene/PageExtras";
+import { SceneHead } from "@/shared/components/scene/SceneHead";
+import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
 import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { EmptyTeach } from "@/shared/components/library-view-empty";
 import { copyText } from "@/shared/lib/copy-text";
-import { ChevronDown, Clapperboard, Download, Link2 } from "lucide-react";
+import { ArrowLeft, ChevronDown, Clapperboard, Download, Film, ImagePlus, Link2, Music, NotebookPen } from "lucide-react";
 
 import { recordNaturalBrowserSpeechSequence } from "../../../shared/lib/natural-browser-speech";
 import { completeAutomaticFreeText } from "../workspace/server-ai-client";
@@ -33,7 +36,8 @@ import { promoPreflight } from "./promo-preflight";
 import { PromoPreview } from "./PromoPreview";
 import { subStatusText } from "../status-i18n/studio-sub-status-i18n";
 import { PROMO_STEP_ANCHOR, promoStepStatuses } from "./promo-steps";
-import { PromoStepNav } from "./PromoStepNav";
+import type { PromoStepId } from "./promo-steps";
+import { PromoStepMark, PromoStepNav } from "./PromoStepNav";
 import {
   PromoVoiceDirector,
   type PromoVoiceGenerationRequest,
@@ -55,6 +59,7 @@ import { SHOWCASE_HOME_PATH } from "../publishing/showcase-links";
 import { SiteContextualSubNav } from "@/shared/components/site-contextual-subnav";
 import { useI18n } from "@/shared/lib/i18n";
 import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { toast } from "@/shared/lib/toast-store";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { PromoHookVisualDiagram, PromoSoundtrackQuickAudition } from "./PromoVisualAudioHud";
 import Link from "@/shared/navigation/router-link";
@@ -85,7 +90,7 @@ export function StudioPromoPage() {
   const [seekRequest, setSeekRequest] = useState<{ frame: number; token: number }>();
   const draft = usePromoDraft(project, setProject);
   const [phase, setPhase] = useState<"idle" | "import" | "ai" | "record" | "poster" | "voice" | "voice-cloud" | "voice-apply">("idle");
-  const [message, setMessage] = useState("컷을 추가하고 원하는 분위기를 골라보세요.");
+  const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [progress, setProgress] = useState(0);
   const [quality, setQuality] = useState<720 | 1080>(() => parsePromoQualityParam(searchParams.get("quality")));
@@ -277,11 +282,19 @@ export function StudioPromoPage() {
   };
   const issues = useMemo(() => promoPreflight(project), [project]);
   const steps = useMemo(() => promoStepStatuses(project, issues), [project, issues]);
+  const panelInput = useRef<HTMLInputElement>(null);
+  const openPromoStep = (id: PromoStepId) => {
+    const step = document.getElementById(PROMO_STEP_ANCHOR[id]);
+    const fold = step?.closest("details");
+    if (fold) fold.open = true;
+    (fold ?? step)?.scrollIntoView?.({ block: "start" });
+  };
   const handleCopyPromoConfigLink = async () => {
     const suffix = searchParams.toString();
     const url = `${window.location.origin}/showcase/promo${suffix ? `?${suffix}` : ""}`;
     const ok = await copyText(url);
     setCopiedLink(ok);
+    toast(ok ? bt("링크를 복사했어요", "Link copied") : bt("링크를 복사하지 못했어요", "Couldn't copy the link"), { tone: ok ? "success" : "error" });
   };
   const handleExportPromoCsv = () => {
     const csv = buildStudioPromoTimelineCsv(project, hookArchetype, quality, issues);
@@ -327,15 +340,25 @@ export function StudioPromoPage() {
       data-own-control-size=""
       aria-labelledby="promo-title"
     >
-      <SiteContextualSubNav pathnameOverride="/showcase/promo" />
-      <header className="promo-header [word-break:keep-all]">
-        <div className="min-w-0">
-          <Link href={SHOWCASE_HOME_PATH} className="promo-back min-h-11 min-w-11 rounded-lg px-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">← {bt("창작 갤러리", "Creator gallery")}</Link>
-          <h1 id="promo-title" className="[overflow-wrap:anywhere] break-words">{bt("당신의 웹툰을, 움직이는 예고편으로.", "Turn your webtoon into a moving trailer.")}</h1>
-        </div>
-        <span className="promo-badge tabular-nums">{bt("10 / 15 / 30 / 60초", "10 / 15 / 30 / 60 s")}</span>
-      </header>
-      <div className="my-4">
+      <SceneHead
+        scene="sailscreen"
+        size="strip"
+        title={bt("예고편 만들기", "Make a trailer")}
+        titleId="promo-title"
+        corner={<SiteContextualSubNav pathnameOverride="/showcase/promo" />}
+        action={project.panels.length && mime
+          ? { label: bt("영상 저장", "Save video"), icon: Download, disabled: busy, onSelect: () => { void exportVideo(); } }
+          : project.panels.length
+            ? { label: bt("내보내기", "Export"), icon: Download, onSelect: () => openPromoStep("export") }
+            : { label: bt("컷 추가", "Add panels"), icon: ImagePlus, disabled: busy, onSelect: () => { openPromoStep("cuts"); panelInput.current?.click(); } }}
+        moreLabel={bt("더보기", "More")}
+        more={[
+          { id: "gallery", label: bt("창작 갤러리", "Creator gallery"), icon: ArrowLeft, to: SHOWCASE_HOME_PATH },
+          { id: "copy-link", label: copiedLink ? bt("훅·해상도 링크 복사됨", "Copied link") : bt("훅·해상도 링크 복사", "Copy trailer link"), icon: Link2, onSelect: () => { void handleCopyPromoConfigLink(); } },
+          { id: "export-csv", label: bt("콘티 타임라인 CSV", "Export timeline CSV"), icon: Download, onSelect: handleExportPromoCsv },
+        ]}
+      />
+      <div>
         <AtelierPageVisualHero
           testId="studio-promo-visual-hero"
           imageSrc="/brand/atelier-page-heroes/hero-studio-promo.webp"
@@ -351,105 +374,49 @@ export function StudioPromoPage() {
           disclosureLabel={bt("제작 안내 · 홍보 경로 바로가기", "Guide & promotion pathways")}
           disclosureCount={5}
         >
+          <p className="m-0 tabular-nums">{bt("10 / 15 / 30 / 60초", "10 / 15 / 30 / 60 s")}</p>
           <p className="m-0">{bt("컷을 올리고 분위기를 고르면 예고편, 쇼츠, 모션툰을 이 브라우저에서 바로 만들어 저장해요.", "Add panels, pick a mood, and make trailers, shorts or motion comics right in this browser.")}</p>
           <nav className="promo-button-row" aria-label={bt("영상 홍보 관련 경로", "Video promotion pathways")}>
-            <Link href="/community/promote" className="promo-back min-h-11 min-w-11 rounded-lg px-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">{bt("신작·작가 홍보 게시판", "Creator promotion board")} →</Link>
-            <Link href="/promo-library" className="promo-back min-h-11 min-w-11 rounded-lg px-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">{bt("홍보 영상 자료실 (219편)", "Promo video library (219 clips)")} →</Link>
+            <Link href="/community/promote" className="promo-back min-h-11 min-w-11 rounded-lg px-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">{bt("작품 홍보", "Promote")} →</Link>
+            <Link href="/promo-library" className="promo-back min-h-11 min-w-11 rounded-lg px-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">{bt("홍보 영상 자료실", "Promo video library")} →</Link>
             <Link href="/cuts/studio" className="promo-back min-h-11 min-w-11 rounded-lg px-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">{bt("숏폼 컷츠 만들기", "Create a Cuts clip")} →</Link>
             <Link href="/studio/motion-webtoon" className="promo-back min-h-11 min-w-11 rounded-lg px-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">{bt("모션 웹툰 스튜디오", "Motion webtoon studio")} →</Link>
             <Link href="/studio" className="promo-back min-h-11 min-w-11 rounded-lg px-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">{bt("내 작업실", "My studio")} →</Link>
           </nav>
         </AtelierPageVisualHero>
       </div>
-      <div className="my-2 flex flex-wrap items-center justify-between gap-2">
-        <p className="promo-draft-status" role="status">{draft.status}</p>
-        <div role="group" aria-label={bt("예고편 설정 공유 및 콘티 표 저장", "Share trailer config and export shot CSV")} className="flex flex-wrap items-center gap-2">
-          <button type="button" className="inline-flex min-h-11 min-w-11 items-center gap-1.5 rounded-xl border border-line bg-card px-3 py-2 text-xs font-semibold text-fg-2 hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" onClick={() => void handleCopyPromoConfigLink()}>
-            <Link2 size={14} aria-hidden="true" />
-            {copiedLink ? bt("훅·해상도 링크 복사됨", "Copied link") : bt("훅·해상도 링크 복사", "Copy trailer link")}
-          </button>
-          <button type="button" className="inline-flex min-h-11 min-w-11 items-center gap-1.5 rounded-xl border border-line bg-card px-3 py-2 text-xs font-semibold text-fg-2 hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" onClick={handleExportPromoCsv}>
-            <Download size={14} aria-hidden="true" />
-            {bt("콘티 타임라인 CSV", "Export timeline CSV")}
-          </button>
-        </div>
-      </div>
-      <section
-        data-testid="studio-promo-rea-hook-director-bar"
-        aria-label={bt("웹툰 예고편 첫 3초 오프닝 훅 연출 프리셋", "Webtoon trailer 3-second opening hook presets")}
-        className="my-3 rounded-2xl border border-line bg-card/90 p-3.5 text-xs"
-      >
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <strong className="font-extrabold text-accent">
-            {bt("첫 3초 오프닝 훅 연출 프리셋", "First 3-second opening hook presets")}
-          </strong>
-          <span data-testid="studio-promo-rea-retention-badge" className="rounded-full bg-accent-soft px-2.5 py-0.5 font-mono text-xs font-bold text-accent">
-            {bt(
-              `비율 ${project.ratio} · ${project.seconds}초 · ${project.panels.length}/${maxPanels}컷 · 권장 오프닝 기준 ${hookArchetype === "cliffhanger-0to3s" ? "88.4%" : hookArchetype === "action-beat-drop" ? "86.1%" : "83.7%"}`,
-              `Ratio ${project.ratio} · ${project.seconds}s · ${project.panels.length}/${maxPanels} cuts · Target 3s hold ${hookArchetype === "cliffhanger-0to3s" ? "88.4%" : hookArchetype === "action-beat-drop" ? "86.1%" : "83.7%"}`,
-            )}
-          </span>
-        </div>
-        <div className="mt-2.5 grid grid-cols-1 gap-2 sm:flex sm:flex-wrap" role="group" aria-label={bt("예고편 첫 3초 훅 아키타입", "Trailer first 3-second hook archetype")}>
-          {([
-            { id: "cliffhanger-0to3s", ko: "① 클리프행어 결말 선공개 (0~3초 반전)", en: "1. Cliffhanger cold-open (0–3s)" },
-            { id: "worldview-lore-reveal", ko: "② 세계관·배경 시네마틱 타이틀", en: "2. Worldbuilding cinematic title" },
-            { id: "character-voice-tease", ko: "③ 캐릭터 핵심 대사·내레이션 오프닝", en: "3. Character voiceover opening" },
-            { id: "action-beat-drop", ko: "④ BGM 비트 드롭 & 0.6초 빠른 컷 전환", en: "4. Beat-drop & 0.6s rapid cuts" },
-          ] as const).map((hook) => (
-            <button
-              key={hook.id}
-              type="button"
-              aria-pressed={hookArchetype === hook.id}
-              data-testid={`studio-promo-rea-hook-${hook.id}`}
-              onClick={() => { setHookArchetype(hook.id); syncPromoUrl({ hook: hook.id }); }}
-              className={`inline-flex min-h-11 min-w-11 items-center justify-start rounded-xl border px-3.5 py-2 text-left text-xs transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:justify-center sm:text-center ${hookArchetype === hook.id ? "border-accent bg-accent-soft font-bold text-fg" : "border-line bg-panel text-fg-2 hover:border-accent/50 hover:text-fg"}`}
-            >
-              {bt(hook.ko, hook.en)}
-            </button>
-          ))}
-        </div>
-        <PromoHookVisualDiagram
-          ratio={project.ratio}
-          seconds={project.seconds}
-          panelCount={project.panels.length}
-          maxPanels={maxPanels}
-          hookArchetype={hookArchetype}
-          isKo={isKo}
-        />
-        <p data-testid="studio-promo-rea-hook-status" className="mt-2 rounded-xl border border-line bg-panel/70 px-3 py-1.5 text-xs text-fg-2">
-          {hookArchetype === "cliffhanger-0to3s"
-            ? bt("0.0~1.8초 하이라이트 컷 + 질문형 자막", "0.0–1.8s highlight cut + hook question")
-            : hookArchetype === "worldview-lore-reveal"
-              ? bt("배경 → 주인공 2.5D 줌인 + 세계관 한 줄", "Wide-to-close 2.5D zoom + world tagline")
-              : hookArchetype === "character-voice-tease"
-                ? bt("0.3초 여운 + 캐릭터 대표 대사 동기화", "0.3s beat + synced character line")
-                : bt("120BPM 비트 드롭 + 0.6~0.9초 하드 컷", "120BPM beat-drop + 0.6–0.9s hard cuts")}
-        </p>
-      </section>
-      <PromoStepNav steps={steps} panelCount={project.panels.length} />
+      <PageExtra>
+        <p className="promo-muted m-0" role="status">{draft.status}</p>
+        <p className="promo-muted m-0">컷에 카메라·전환·입자·자막을 입혀요. 투명 전경을 얹으면 2.5D로 움직여요. 인물 동작·립싱크·새 프레임은 만들지 않아요.</p>
+        <PromoStepNav steps={steps} panelCount={project.panels.length} onSelect={openPromoStep} />
+      </PageExtra>
       <div className="promo-workspace">
+        <aside className="promo-output">
+          <PromoPreview project={project} disabled={busy} seekRequest={seekRequest} />
+          <div className="promo-feedback" aria-live="polite" aria-atomic="true">
+            {phase === "ai" ? <p>{subStatusText("studio.subStatus.promoPage.phaseAi", "AI가 홍보 문구와 컷 순서를 구성하고 있어요.")}</p> : null}
+            {phase === "poster" ? <p>{subStatusText("studio.subStatus.promoPage.phasePoster", "썸네일과 콘티를 렌더링하고 있어요.")}</p> : null}
+            {phase === "import" ? <p>{subStatusText("studio.subStatus.promoPage.phaseImport", "파일을 검사하고 불러오는 중이에요.")}</p> : null}
+            {phase === "record" ? <><p>{subStatusText("studio.subStatus.promoPage.phaseRecord", { percent: Math.round(progress * 100) }, "영상 저장 중 · {percent}%")}</p><progress value={progress} max={1} aria-label="영상 저장 진행률" /></> : null}
+            {phase === "voice" ? <p>{subStatusText("studio.subStatus.promoPage.phaseVoiceLocal", "무료 시스템 음성을 로컬 오디오 파일로 만들고 있어요. 공유창에서는 현재 탭과 탭 오디오를 선택해 주세요.")}</p> : null}
+            {phase === "voice-cloud" || phase === "voice-apply" ? <>
+              <p>{phase === "voice-cloud"
+                ? subStatusText("studio.subStatus.promoPage.phaseVoiceProgress", { percent: Math.round(progress * 100) }, "클라우드 AI 음성을 자막 타임라인에 맞춰 만드는 중 · {percent}%")
+                : formatI18nTemplate(bt("보관한 음성 적용 중 · 추가 생성 없음 · {percent}%", "Applying retained audio · no new generation · {percent}%"), { percent: Math.round(progress * 100) })}</p>
+              <progress value={progress} max={1} aria-label={bt("클라우드 음성 작업 진행률", "Cloud audio task progress")} />
+            </> : null}
+            {!busy ? (message ? <p>{message}</p> : null) : phase !== "idle" ? <button type="button" className="min-h-11 min-w-11 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" onClick={() => operation.current?.abort()}>작업 취소</button> : <p role="status">{cloudVoice.running ? bt("이전 음성 작업을 마무리하는 중이에요…", "Finishing the previous audio task…") : subStatusText("studio.subStatus.promoPage.draftLoading", "초안을 불러오는 중이에요…")}</p>}
+          </div>
+          {error ? <p className="promo-error" role="alert">{error}</p> : null}
+          <PromoPreflight issues={issues} disabled={busy} onSeek={(frame) => setSeekRequest({ frame, token: Date.now() })} />
+        </aside>
         <div className="promo-editing">
-          <fieldset className="promo-card" id={PROMO_STEP_ANCHOR.plan} disabled={busy}>
-            <legend>01 · 영상 기획</legend>
-            <label htmlFor="promo-work-title">작품 제목</label><input id="promo-work-title" value={project.title} maxLength={80} onChange={(event) => patch({ title: event.target.value }, "field:title")} />
-            <label htmlFor="promo-synopsis">줄거리와 홍보 방향</label><textarea id="promo-synopsis" value={project.synopsis} maxLength={2000} rows={3} placeholder="어떤 독자에게, 어떤 매력을 보여주고 싶나요? 스포일러 제외 범위도 적어주세요." onChange={(event) => patch({ synopsis: event.target.value }, "field:synopsis")} />
-            <label htmlFor="promo-cta">마지막 2초의 안내 문구</label><input id="promo-cta" value={project.cta} maxLength={80} onChange={(event) => patch({ cta: event.target.value }, "field:cta")} />
-            <div className="promo-inline-grid">
-              <label htmlFor="promo-ratio">화면 비율<select id="promo-ratio" value={project.ratio} onChange={(event) => patch({ ratio: event.target.value as PromoProject["ratio"] })}><option value="9:16">세로 9:16 · 쇼츠/릴스</option><option value="16:9">가로 16:9 · 예고편</option><option value="1:1">정사각형 1:1 · 피드</option></select></label>
-              <label htmlFor="promo-seconds">전체 길이<select id="promo-seconds" aria-describedby="promo-seconds-note" value={project.seconds} onChange={(event) => changeSeconds(Number(event.target.value))}>{promoSecondsOptions(project.panels.length).map((option) => <option key={option.seconds} value={option.seconds} disabled={!option.allowed && option.seconds !== project.seconds}>{option.seconds}초{option.seconds === PROMO_SHORT_SECONDS ? " · 틱톡·쇼츠" : ""}{!option.allowed ? ` · 컷 ${option.maxPanels}개까지` : ""}</option>)}</select></label>
-              <label htmlFor="promo-style">연출 분위기<select id="promo-style" value={project.style} onChange={(event) => patch({ style: event.target.value as PromoProject["style"] })}>{PROMO_STYLES.map((style) => <option key={style} value={style}>{PROMO_STYLE_LABELS[style]}</option>)}</select></label>
-            </div>
-            <p id="promo-seconds-note" className="promo-muted">{project.seconds === PROMO_SHORT_SECONDS
-              ? `10초 쇼츠: 본편 ${PROMO_SHORT_SECONDS - PROMO_ENDING_SECONDS}초 + 마지막 ${PROMO_ENDING_SECONDS}초 안내 카드 · 컷은 최대 ${PROMO_SHORT_MAX_PANELS}개 · 컷마다 최소 0.5초를 보장하고 1초 이상을 권장해요.`
-              : `전체 길이에 마지막 ${PROMO_ENDING_SECONDS}초 안내 카드가 포함돼요. 컷은 최대 ${maxPanels}개까지 담을 수 있어요.`}</p>
-          </fieldset>
-          <PromoDirectorControls project={project} disabled={busy} onApply={(next) => { apply(next); setError(""); setMessage("연출 프리셋을 적용했어요. 컷별 카메라·자막·효과를 추가로 조절할 수 있어요."); }} onShortPreset={applyShortPreset} onPatch={(value, field) => patch(value, scopedPromoCoalesceKey("presentation", field))} />
+          <SiteDisclosure className="promo-fold" title={bt("컷과 장면", "Panels & scenes")} icon={Film} badge={<PromoStepMark step={steps.find((step) => step.id === "cuts")} />}>
           <section className="promo-card" id={PROMO_STEP_ANCHOR.cuts} aria-labelledby="promo-cuts-title">
             <div className="promo-section-head"><h2 id="promo-cuts-title">02 · 컷과 장면 구성</h2><span>{project.panels.length} / {maxPanels}컷</span></div>
             <label htmlFor="promo-split">세로 원고 분할<select id="promo-split" value={splitParts} disabled={busy} onChange={(event) => setSplitParts(event.target.value === "auto" ? "auto" : Number(event.target.value))}><option value="auto">흰 여백 자동 감지 · 원본 보존</option>{[1, 2, 3, 4, 6, 12].map((parts) => <option value={parts} key={parts}>{parts === 1 ? "파일 1개 = 컷 1개" : `파일마다 세로 ${parts}등분`}</option>)}</select></label>
             <label htmlFor="promo-panels" className="promo-upload-label">웹툰 컷 추가 · PNG, JPEG, WebP · 컷당 10MB 이하</label>
-            <input id="promo-panels" type="file" accept="image/png,image/jpeg,image/webp" multiple disabled={busy} onChange={(event) => { void uploadPanels(event.target.files); event.target.value = ""; }} />
+            <input ref={panelInput} id="promo-panels" type="file" accept="image/png,image/jpeg,image/webp" multiple disabled={busy} onChange={(event) => { void uploadPanels(event.target.files); event.target.value = ""; }} />
             <PromoDocumentCuts project={project} disabled={busy} onApply={(panels, summary) => { apply({ ...project, panels }); setError(""); setMessage(summary); }} />
             <Suspense fallback={null}>
               <LazyPromoImageJobControls project={project} disabled={busy} onApply={(expected, next, notice, guard) => {
@@ -485,6 +452,91 @@ export function StudioPromoPage() {
               const panels = [...project.panels]; panels.splice(index + 1, 0, { ...scene.panel, id: crypto.randomUUID() }); patch({ panels });
             }} onChange={(value, field) => patch({ panels: project.panels.map((panel) => panel.id === scene.panel.id ? { ...panel, ...value } : panel) }, scopedPromoCoalesceKey(`panel:${scene.panel.id}`, field))} onMove={(direction) => movePanel(index, direction)} onRemove={() => patch({ panels: project.panels.filter((panel) => panel.id !== scene.panel.id) })} />)}</div>
           </section>
+          <Suspense fallback={null}>
+            <LazyPromoGoogleFlowBridge
+              project={project}
+              hookArchetype={hookArchetype}
+              maxPanels={maxPanels}
+              disabled={busy}
+              onAttachPanel={attachGoogleFlowPanel}
+              onImportAudioFile={(file) => { void uploadAudio(file); }}
+              onStatusMessage={(nextMessage) => setMessage(nextMessage)}
+            />
+          </Suspense>
+          </SiteDisclosure>
+          <SiteDisclosure className="promo-fold" title={bt("영상 기획", "Plan")} icon={NotebookPen} badge={<PromoStepMark step={steps.find((step) => step.id === "plan")} />}>
+          <fieldset className="promo-card" id={PROMO_STEP_ANCHOR.plan} disabled={busy}>
+            <legend>01 · 영상 기획</legend>
+            <label htmlFor="promo-work-title">작품 제목</label><input id="promo-work-title" value={project.title} maxLength={80} onChange={(event) => patch({ title: event.target.value }, "field:title")} />
+            <label htmlFor="promo-synopsis">줄거리와 홍보 방향</label><textarea id="promo-synopsis" value={project.synopsis} maxLength={2000} rows={3} placeholder="어떤 독자에게, 어떤 매력을 보여주고 싶나요? 스포일러 제외 범위도 적어주세요." onChange={(event) => patch({ synopsis: event.target.value }, "field:synopsis")} />
+            <label htmlFor="promo-cta">마지막 2초의 안내 문구</label><input id="promo-cta" value={project.cta} maxLength={80} onChange={(event) => patch({ cta: event.target.value }, "field:cta")} />
+            <div className="promo-inline-grid">
+              <label htmlFor="promo-ratio">화면 비율<select id="promo-ratio" value={project.ratio} onChange={(event) => patch({ ratio: event.target.value as PromoProject["ratio"] })}><option value="9:16">세로 9:16 · 쇼츠/릴스</option><option value="16:9">가로 16:9 · 예고편</option><option value="1:1">정사각형 1:1 · 피드</option></select></label>
+              <label htmlFor="promo-seconds">전체 길이<select id="promo-seconds" aria-describedby="promo-seconds-note" value={project.seconds} onChange={(event) => changeSeconds(Number(event.target.value))}>{promoSecondsOptions(project.panels.length).map((option) => <option key={option.seconds} value={option.seconds} disabled={!option.allowed && option.seconds !== project.seconds}>{option.seconds}초{option.seconds === PROMO_SHORT_SECONDS ? " · 틱톡·쇼츠" : ""}{!option.allowed ? ` · 컷 ${option.maxPanels}개까지` : ""}</option>)}</select></label>
+              <label htmlFor="promo-style">연출 분위기<select id="promo-style" value={project.style} onChange={(event) => patch({ style: event.target.value as PromoProject["style"] })}>{PROMO_STYLES.map((style) => <option key={style} value={style}>{PROMO_STYLE_LABELS[style]}</option>)}</select></label>
+            </div>
+            <p id="promo-seconds-note" className="promo-muted">{project.seconds === PROMO_SHORT_SECONDS
+              ? `10초 쇼츠: 본편 ${PROMO_SHORT_SECONDS - PROMO_ENDING_SECONDS}초 + 마지막 ${PROMO_ENDING_SECONDS}초 안내 카드 · 컷은 최대 ${PROMO_SHORT_MAX_PANELS}개 · 컷마다 최소 0.5초를 보장하고 1초 이상을 권장해요.`
+              : `전체 길이에 마지막 ${PROMO_ENDING_SECONDS}초 안내 카드가 포함돼요. 컷은 최대 ${maxPanels}개까지 담을 수 있어요.`}</p>
+          </fieldset>
+          </SiteDisclosure>
+          <SiteDisclosure className="promo-fold" title={bt("연출", "Direction")} icon={Clapperboard}>
+          <PromoDirectorControls project={project} disabled={busy} onApply={(next) => { apply(next); setError(""); setMessage("연출 프리셋을 적용했어요. 컷별 카메라·자막·효과를 추가로 조절할 수 있어요."); }} onShortPreset={applyShortPreset} onPatch={(value, field) => patch(value, scopedPromoCoalesceKey("presentation", field))} />
+        <section
+          data-testid="studio-promo-rea-hook-director-bar"
+          aria-label={bt("웹툰 예고편 첫 3초 오프닝 훅 연출 프리셋", "Webtoon trailer 3-second opening hook presets")}
+          className="text-xs"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <strong className="font-extrabold text-accent">
+              {bt("첫 3초 오프닝 훅 연출 프리셋", "First 3-second opening hook presets")}
+            </strong>
+            <span data-testid="studio-promo-rea-retention-badge" className="rounded-full bg-accent-soft px-2.5 py-0.5 font-mono text-xs font-bold text-accent">
+              {bt(
+                `비율 ${project.ratio} · ${project.seconds}초 · ${project.panels.length}/${maxPanels}컷 · 권장 오프닝 기준 ${hookArchetype === "cliffhanger-0to3s" ? "88.4%" : hookArchetype === "action-beat-drop" ? "86.1%" : "83.7%"}`,
+                `Ratio ${project.ratio} · ${project.seconds}s · ${project.panels.length}/${maxPanels} cuts · Target 3s hold ${hookArchetype === "cliffhanger-0to3s" ? "88.4%" : hookArchetype === "action-beat-drop" ? "86.1%" : "83.7%"}`,
+              )}
+            </span>
+          </div>
+          <div className="mt-2.5 grid grid-cols-1 gap-2 sm:flex sm:flex-wrap" role="group" aria-label={bt("예고편 첫 3초 훅 아키타입", "Trailer first 3-second hook archetype")}>
+            {([
+              { id: "cliffhanger-0to3s", ko: "① 클리프행어 결말 선공개 (0~3초 반전)", en: "1. Cliffhanger cold-open (0–3s)" },
+              { id: "worldview-lore-reveal", ko: "② 세계관·배경 시네마틱 타이틀", en: "2. Worldbuilding cinematic title" },
+              { id: "character-voice-tease", ko: "③ 캐릭터 핵심 대사·내레이션 오프닝", en: "3. Character voiceover opening" },
+              { id: "action-beat-drop", ko: "④ BGM 비트 드롭 & 0.6초 빠른 컷 전환", en: "4. Beat-drop & 0.6s rapid cuts" },
+            ] as const).map((hook) => (
+              <button
+                key={hook.id}
+                type="button"
+                aria-pressed={hookArchetype === hook.id}
+                data-testid={`studio-promo-rea-hook-${hook.id}`}
+                onClick={() => { setHookArchetype(hook.id); syncPromoUrl({ hook: hook.id }); }}
+                className={`inline-flex min-h-11 min-w-11 items-center justify-start rounded-xl border px-3.5 py-2 text-left text-xs transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:justify-center sm:text-center ${hookArchetype === hook.id ? "border-accent bg-accent-soft font-bold text-fg" : "border-line bg-panel text-fg-2 hover:border-accent/50 hover:text-fg"}`}
+              >
+                {bt(hook.ko, hook.en)}
+              </button>
+            ))}
+          </div>
+          <PromoHookVisualDiagram
+            ratio={project.ratio}
+            seconds={project.seconds}
+            panelCount={project.panels.length}
+            maxPanels={maxPanels}
+            hookArchetype={hookArchetype}
+            isKo={isKo}
+          />
+          <p data-testid="studio-promo-rea-hook-status" className="mt-2 rounded-xl border border-line bg-panel/70 px-3 py-1.5 text-xs text-fg-2">
+            {hookArchetype === "cliffhanger-0to3s"
+              ? bt("0.0~1.8초 하이라이트 컷 + 질문형 자막", "0.0–1.8s highlight cut + hook question")
+              : hookArchetype === "worldview-lore-reveal"
+                ? bt("배경 → 주인공 2.5D 줌인 + 세계관 한 줄", "Wide-to-close 2.5D zoom + world tagline")
+                : hookArchetype === "character-voice-tease"
+                  ? bt("0.3초 여운 + 캐릭터 대표 대사 동기화", "0.3s beat + synced character line")
+                  : bt("120BPM 비트 드롭 + 0.6~0.9초 하드 컷", "120BPM beat-drop + 0.6–0.9s hard cuts")}
+          </p>
+        </section>
+          </SiteDisclosure>
+          <SiteDisclosure className="promo-fold" title={bt("음악·내레이션", "Music & narration")} icon={Music} badge={<PromoStepMark step={steps.find((step) => step.id === "sound")} />}>
           <fieldset className="promo-card" id={PROMO_STEP_ANCHOR.sound} disabled={busy}>
             <legend>03 · 배경음악과 내레이션</legend>
             <PromoSoundtrackQuickAudition disabled={busy} isKo={isKo} />
@@ -511,10 +563,8 @@ export function StudioPromoPage() {
               <button type="button" className="min-h-11 min-w-11 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" onClick={() => patch({ voiceover: null })}>내레이션 제거</button>
             </> : null}
           </fieldset>
-        </div>
-        <aside className="promo-output">
-          <PromoPreview project={project} disabled={busy} seekRequest={seekRequest} />
-          <PromoPreflight issues={issues} disabled={busy} onSeek={(frame) => setSeekRequest({ frame, token: Date.now() })} />
+          </SiteDisclosure>
+          <SiteDisclosure className="promo-fold" title={bt("내보내기", "Export")} icon={Download} badge={<PromoStepMark step={steps.find((step) => step.id === "export")} />}>
           <section className="promo-card" id={PROMO_STEP_ANCHOR.export} aria-labelledby="promo-export-title">
             <h2 id="promo-export-title">04 · 내보내기</h2>
             <label htmlFor="promo-quality">브라우저 영상 해상도<select id="promo-quality" value={quality} disabled={busy} onChange={(event) => { const nextQ = Number(event.target.value) as 720 | 1080; setQuality(nextQ); syncPromoUrl({ quality: nextQ }); }}><option value={720}>720p · 빠른 저장</option><option value={1080}>1080p · 높은 해상도</option></select></label>
@@ -543,19 +593,10 @@ export function StudioPromoPage() {
             </details>
             <div className="promo-button-row" role="group" aria-label={bt("완성 영상 배포 동선", "Next steps after exporting")}>
               <Link href="/community/promote/new" className="promo-link-button min-h-11 min-w-11 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">{bt("완성한 트레일러 홍보 글 올리기", "Post your finished trailer")}</Link>
-              <Link href="/cuts" className="promo-link-button min-h-11 min-w-11 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">{bt("숏폼 컷츠 피드 둘러보기", "Browse the Cuts feed")}</Link>
+              <Link href="/cuts" className="promo-link-button min-h-11 min-w-11 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">{bt("컷츠 둘러보기", "Browse Cuts")}</Link>
             </div>
           </section>
           <Suspense fallback={null}>
-            <LazyPromoGoogleFlowBridge
-              project={project}
-              hookArchetype={hookArchetype}
-              maxPanels={maxPanels}
-              disabled={busy}
-              onAttachPanel={attachGoogleFlowPanel}
-              onImportAudioFile={(file) => { void uploadAudio(file); }}
-              onStatusMessage={(nextMessage) => setMessage(nextMessage)}
-            />
             <LazyPromoCardNewsBridge
               project={project}
               hookArchetype={hookArchetype}
@@ -571,22 +612,8 @@ export function StudioPromoPage() {
               </Suspense>
             ) : null}
           </details>
-          <div className="promo-feedback" aria-live="polite" aria-atomic="true">
-            {phase === "ai" ? <p>{subStatusText("studio.subStatus.promoPage.phaseAi", "AI가 홍보 문구와 컷 순서를 구성하고 있어요.")}</p> : null}
-            {phase === "poster" ? <p>{subStatusText("studio.subStatus.promoPage.phasePoster", "썸네일과 콘티를 렌더링하고 있어요.")}</p> : null}
-            {phase === "import" ? <p>{subStatusText("studio.subStatus.promoPage.phaseImport", "파일을 검사하고 불러오는 중이에요.")}</p> : null}
-            {phase === "record" ? <><p>{subStatusText("studio.subStatus.promoPage.phaseRecord", { percent: Math.round(progress * 100) }, "영상 저장 중 · {percent}%")}</p><progress value={progress} max={1} aria-label="영상 저장 진행률" /></> : null}
-            {phase === "voice" ? <p>{subStatusText("studio.subStatus.promoPage.phaseVoiceLocal", "무료 시스템 음성을 로컬 오디오 파일로 만들고 있어요. 공유창에서는 현재 탭과 탭 오디오를 선택해 주세요.")}</p> : null}
-            {phase === "voice-cloud" || phase === "voice-apply" ? <>
-              <p>{phase === "voice-cloud"
-                ? subStatusText("studio.subStatus.promoPage.phaseVoiceProgress", { percent: Math.round(progress * 100) }, "클라우드 AI 음성을 자막 타임라인에 맞춰 만드는 중 · {percent}%")
-                : formatI18nTemplate(bt("보관한 음성 적용 중 · 추가 생성 없음 · {percent}%", "Applying retained audio · no new generation · {percent}%"), { percent: Math.round(progress * 100) })}</p>
-              <progress value={progress} max={1} aria-label={bt("클라우드 음성 작업 진행률", "Cloud audio task progress")} />
-            </> : null}
-            {!busy ? <p>{message}</p> : phase !== "idle" ? <button type="button" className="min-h-11 min-w-11 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" onClick={() => operation.current?.abort()}>작업 취소</button> : <p role="status">{cloudVoice.running ? bt("이전 음성 작업을 마무리하는 중이에요…", "Finishing the previous audio task…") : subStatusText("studio.subStatus.promoPage.draftLoading", "초안을 불러오는 중이에요…")}</p>}
-          </div>
-          {error ? <p className="promo-error" role="alert">{error}</p> : null}
-        </aside>
+          </SiteDisclosure>
+        </div>
       </div>
     </div>
   );

@@ -1,6 +1,6 @@
-import { ArrowRight, BookOpen, Check, Compass, Copy, Download, ExternalLink, FileCode2, Search, ShieldCheck, TestTube2, Workflow } from "lucide-react";
+import { BookOpen, Compass, ExternalLink, FileCode2, Search, ShieldCheck, TestTube2, Workflow } from "lucide-react";
 import { useMemo, useState } from "react";
-import { useLocation, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 
 import { externalLinkForName } from "./engineering-external-links";
 import { ENGINEERING_REFERENCE_ROLE_META } from "./engineering-field-notes-content";
@@ -16,7 +16,11 @@ import {
 } from "./engineering-technology-hooks";
 import { EngineeringFreeAiTokenGuide } from "./EngineeringFreeAiTokenGuide";
 import { EngineeringSeminarResources } from "./EngineeringSeminarResources";
+import { EngineeringFold } from "./EngineeringFold";
 import { EngineeringKeySummary, EngineeringMetaChip } from "./EngineeringLongform";
+import { EngineeringSearchField } from "./EngineeringSearchField";
+import { EngineeringSegmentBar } from "./EngineeringSegmentBar";
+import { csvItem } from "./engineering-page-menu";
 import {
   EngineeringPageFrame,
   EngineeringPageIntro,
@@ -47,11 +51,13 @@ function parseRelationFilter(raw: string | null): RelationFilter {
   return (RELATION_FILTERS as readonly string[]).includes(raw) ? (raw as RelationFilter) : "all";
 }
 
-const RELATION_STYLES: Record<EngineeringReferenceRelation, string> = {
-  used: "border-good/40 bg-good/12 text-good",
-  evaluated: "border-warn/40 bg-warn/12 text-warn",
-  inspired: "border-accent/40 bg-accent-soft text-accent",
-  alternative: "border-line-strong bg-raised text-fg-2",
+const RELATIONS: readonly EngineeringReferenceRelation[] = ["used", "evaluated", "inspired", "alternative"];
+
+const RELATION_TONES: Record<EngineeringReferenceRelation, string> = {
+  used: "bg-good",
+  evaluated: "bg-warn",
+  inspired: "bg-accent",
+  alternative: "bg-line-strong",
 };
 
 const EVIDENCE_ICONS: Record<EngineeringEvidenceKind, typeof FileCode2> = {
@@ -68,11 +74,9 @@ function normalized(value: string): string {
 export function EngineeringReferencesPage() {
   useBilingualI18nRevision();
   const locale = useEngineeringLocale();
-  const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
   const [relation, setRelation] = useState<RelationFilter>(() => parseRelationFilter(searchParams.get("relation")));
   const [query, setQuery] = useState(() => searchParams.get("q") ?? "");
-  const [copied, setCopied] = useState(false);
   const search = normalized(query);
 
   const syncUrl = (nextQuery: string, nextRelation: RelationFilter) => {
@@ -92,11 +96,6 @@ export function EngineeringReferencesPage() {
   const updateRelation = (nextRelation: RelationFilter) => {
     setRelation(nextRelation);
     syncUrl(query, nextRelation);
-  };
-
-  const copyFilterLink = async () => {
-    await navigator.clipboard?.writeText(`${window.location.origin}${location.pathname}${location.search}${location.hash}`);
-    setCopied(true);
   };
 
   useDocumentTitle(bi("ToonStudio 기술 참고 자료 · 쓴 것, 검토한 것, 참고한 것", "ToonStudio technical references · Used, evaluated and inspired"));
@@ -131,178 +130,134 @@ export function EngineeringReferencesPage() {
   );
 
   return (
-    <EngineeringPageFrame pageId="references">
+    <EngineeringPageFrame pageId="references" more={[csvItem(() => downloadEngineeringReferencesCsv(references, locale))]}>
       <EngineeringPageIntro
         pageId="references"
-        eyebrow={bi("참고 자료 · 채택 · 검증 · 영감", "REFERENCES · USED · EVALUATED · INSPIRED")}
         title={bi("사용한 기술과 참고한 제품을 같은 말로 소개하지 않습니다.", "Used technology and referenced products are never described the same way.")}
         description={bi(
           "설치해 쓰는 기술, 검토만 한 후보, 제품·UX 참고와 대안을 구분하고 저장소 근거를 연결합니다. 장애와 교훈은 심화 노트에서 이어집니다.",
           "Installed technology, evaluated candidates, product or UX inspiration and alternatives stay separate, each linked to repository evidence. Incidents and lessons continue in the field notes.",
         )}
         aside={(
-          <div className="rounded-3xl border border-warn/30 bg-warn/8 p-5">
-            <ShieldCheck size={20} className="text-warn" aria-hidden="true" />
-            <p className="mt-3 text-sm font-bold text-fg">{bi("비교는 영감이지 동등성 주장이 아닙니다.", "A comparison is inspiration, not a parity claim.")}</p>
-            <p className="mt-2 text-xs leading-6 text-fg-2">
-              {bi("기능 동등성은 실제 벤치마크, 파일 왕복과 사용자 흐름 검증이 있을 때만 따로 주장합니다.", "Feature parity is claimed separately only with benchmarks, file round trips and verified user journeys.")}
-            </p>
-            <div className="mt-4 flex flex-wrap gap-2">
-              <button
-                type="button"
-                data-testid="references-copy-link"
-                onClick={() => void copyFilterLink()}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card px-3 text-xs font-bold text-fg-2 transition-colors hover:border-accent/45 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-              >
-                {copied ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
-                {copied ? bi("링크 복사됨", "Link copied") : bi("검색 링크 복사", "Copy filter link")}
-              </button>
-              <button
-                type="button"
-                data-testid="references-export-csv"
-                onClick={() => downloadEngineeringReferencesCsv(references, locale)}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card px-3 text-xs font-bold text-fg-2 transition-colors hover:border-accent/45 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-              >
-                <Download size={14} aria-hidden="true" />
-                {bi("참고자료 CSV", "References CSV")}
-              </button>
-            </div>
-          </div>
-        )}
-      />
-
-      <EngineeringKeySummary
-        className="mb-8"
-        points={[
-          bi("설치해 쓰는 기술, 검토만 한 후보, 제품·UX에서 참고한 것, 대안으로 남긴 것을 같은 말로 소개하지 않고 관계로 구분합니다.", "Installed technology, evaluated candidates, product or UX inspiration and alternatives are never described the same way — each entry is labelled by its relationship."),
-          bi("모든 항목에 가져온 원칙과 과장 방지 경계, 저장소 근거인 코드와 테스트, 문서 경로를 함께 붙입니다.", "Every entry pairs the applied lesson and a caution boundary with repository evidence — code, test and document paths."),
-          bi("참고한 제품은 가져온 원칙, 실제로 적용한 패턴, 채택하지 않은 이유를 나눠 적어 비교가 동등성 주장으로 번지지 않게 합니다.", "Reference products record the lesson, the pattern actually applied and why the rest was not adopted, so a comparison never inflates into a parity claim."),
-        ]}
-        meta={(
           <>
-            <EngineeringMetaChip>{formatI18nTemplate(String(bi("참고 항목 {value0}", "{value0} references")), { value0: allReferences.length })}</EngineeringMetaChip>
-            <EngineeringMetaChip>{formatI18nTemplate(String(bi("참고 제품 {value0}", "{value0} products")), { value0: referenceProducts.length })}</EngineeringMetaChip>
+            <p className="flex items-start gap-2">
+              <ShieldCheck size={18} className="mt-1 shrink-0 text-warn" aria-hidden="true" />
+              <span>
+                <strong className="text-fg">{bi("비교는 영감이지 동등성 주장이 아닙니다.", "A comparison is inspiration, not a parity claim.")}</strong>{" "}
+                {bi("기능 동등성은 실제 벤치마크, 파일 왕복과 사용자 흐름 검증이 있을 때만 따로 주장합니다.", "Feature parity is claimed separately only with benchmarks, file round trips and verified user journeys.")}
+              </span>
+            </p>
+            <EngineeringKeySummary
+              points={[
+                bi("설치해 쓰는 기술, 검토만 한 후보, 제품·UX에서 참고한 것, 대안으로 남긴 것을 같은 말로 소개하지 않고 관계로 구분합니다.", "Installed technology, evaluated candidates, product or UX inspiration and alternatives are never described the same way — each entry is labelled by its relationship."),
+                bi("모든 항목에 가져온 원칙과 과장 방지 경계, 저장소 근거인 코드와 테스트, 문서 경로를 함께 붙입니다.", "Every entry pairs the applied lesson and a caution boundary with repository evidence — code, test and document paths."),
+                bi("참고한 제품은 가져온 원칙, 실제로 적용한 패턴, 채택하지 않은 이유를 나눠 적어 비교가 동등성 주장으로 번지지 않게 합니다.", "Reference products record the lesson, the pattern actually applied and why the rest was not adopted, so a comparison never inflates into a parity claim."),
+              ]}
+              meta={(
+                <>
+                  <EngineeringMetaChip>{formatI18nTemplate(String(bi("참고 항목 {value0}", "{value0} references")), { value0: allReferences.length })}</EngineeringMetaChip>
+                  <EngineeringMetaChip>{formatI18nTemplate(String(bi("참고 제품 {value0}", "{value0} products")), { value0: referenceProducts.length })}</EngineeringMetaChip>
+                </>
+              )}
+            />
           </>
         )}
       />
 
-      <section aria-labelledby="reference-filter-title">
-        <h2 id="reference-filter-title" className="sr-only">{bi("참고 자료 검색과 분류", "Search and classify references")}</h2>
-        <div className="grid gap-3 rounded-3xl border border-line/70 bg-panel/55 p-3 lg:grid-cols-[minmax(16rem,1fr)_auto] lg:items-center">
-          <label className="relative block">
-            <Search size={17} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-fg-3" aria-hidden="true" />
-            <span className="sr-only">{bi("기술·제품 검색", "Search technology and products")}</span>
-            <input
-              type="search"
-              value={query}
-              onChange={(event) => updateQuery(event.currentTarget.value)}
-              placeholder={bi("예: Worker, Blender, Phaser, Yjs", "e.g. Worker, Blender, Phaser, Yjs")}
-              className="min-h-11 w-full rounded-2xl border border-line bg-card py-2.5 pl-10 pr-4 text-sm text-fg outline-none placeholder:text-fg-3 focus:border-accent focus-visible:ring-2 focus-visible:ring-accent/40"
-            />
-          </label>
-          <div className="flex flex-wrap gap-2" role="group" aria-label={bi("참고 관계 필터", "Reference relationship filter")}>
-            {RELATION_FILTERS.map((item) => {
-              const copy = item === "all" ? { ko: "전체", en: "All" } : ENGINEERING_REFERENCE_RELATION_META[item].label;
-              return (
-                <button
-                  key={item}
-                  type="button"
-                  aria-pressed={relation === item}
-                  onClick={() => updateRelation(item)}
-                  className={cx(
-                    "min-h-11 rounded-2xl border px-4 py-2 text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
-                    relation === item ? "border-accent bg-accent text-on-accent" : "border-line bg-card text-fg-2 hover:border-accent/40 hover:text-accent",
-                  )}
-                >
-                  {bi(copy.ko, copy.en)}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      </section>
+      <EngineeringSegmentBar
+        className="mt-6"
+        label={bi("참고 관계 필터", "Reference relationship filter")}
+        value={relation}
+        onSelect={updateRelation}
+        segments={RELATIONS.map((item) => ({
+          id: item,
+          label: bi(ENGINEERING_REFERENCE_RELATION_META[item].label.ko, ENGINEERING_REFERENCE_RELATION_META[item].label.en),
+          count: allReferences.filter((reference) => reference.relation === item).length,
+          tone: RELATION_TONES[item],
+        }))}
+      />
+      <EngineeringSearchField className="mt-3" label={bi("기술·제품 검색", "Search technology and products")} value={query} onChange={updateQuery} />
 
-      <section className="mt-9" aria-labelledby="reference-map-title">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <p className="eyebrow text-accent">{bi("채택 · 검증 · 영감 · 대안", "USED · EVALUATED · INSPIRED · ALTERNATIVE")}</p>
-            <h2 id="reference-map-title" className="mt-3 text-2xl font-bold tracking-tight text-fg sm:text-3xl">
-              {bi("기술과 제품, 자료의 참고 지도", "Technology, product and source-reference map")}
-            </h2>
-          </div>
-          <p className="rounded-full border border-line bg-card px-3 py-1.5 text-xs font-bold text-fg-3" role="status">
+      <div className="mt-6 grid gap-3">
+        <EngineeringFold
+          id="reference-map"
+          titleId="reference-map-title"
+          title={bi("기술과 자료", "Technology and sources")}
+          badge={references.length}
+          icon={BookOpen}
+          open={search !== "" || relation !== "all"}
+        >
+          <p className="sr-only" role="status">
             {formatI18nTemplate(String(bi("{value0}개 결과", "{value0} results")), { value0: references.length })}
           </p>
-        </div>
-
-        {references.length ? (
-          <div className="mt-6 grid gap-4 lg:grid-cols-2">
-            {references.map((reference) => (
-              <article key={reference.id} id={reference.id} data-reference-card="true" className="scroll-mt-32 rounded-4xl border border-line/70 bg-panel/55 p-5 shadow-sm sm:p-6">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <span className={cx("inline-flex min-h-7 items-center rounded-full border px-2.5 py-1 text-xs font-bold", RELATION_STYLES[reference.relation])}>
-                    {bi(ENGINEERING_REFERENCE_RELATION_META[reference.relation].label.ko, ENGINEERING_REFERENCE_RELATION_META[reference.relation].label.en)}
-                  </span>
-                  <EngineeringStatusBadge status={reference.status} />
+          {references.length ? references.map((reference) => (
+            <EngineeringFold
+              key={reference.id}
+              as="article"
+              nested
+              id={reference.id}
+              titleId={`${reference.id}-title`}
+              level={3}
+              title={<span data-reference-card="true">{reference.title}</span>}
+              open={search !== "" && references.length <= 3}
+              badge={(
+                <span className="inline-flex items-center gap-1.5 text-xs font-bold text-fg-3">
+                  <span aria-hidden="true" className={cx("size-2.5 rounded-full", RELATION_TONES[reference.relation])} />
+                  {bi(ENGINEERING_REFERENCE_RELATION_META[reference.relation].label.ko, ENGINEERING_REFERENCE_RELATION_META[reference.relation].label.en)}
+                </span>
+              )}
+            >
+              <EngineeringStatusBadge status={reference.status} className="mb-3" />
+              <p className="text-xs font-bold text-fg-3">{bi(reference.category.ko, reference.category.en)}</p>
+              <p className="mt-2 text-sm leading-7 text-fg-2">{bi(reference.summary.ko, reference.summary.en)}</p>
+              {reference.linkNames?.length ? (
+                <ul className="mt-3 flex flex-wrap gap-1.5" aria-label={bi("공식 링크", "Official links")}>
+                  {reference.linkNames.map((name) => {
+                    const url = externalLinkForName(name);
+                    if (!url) return null;
+                    return (
+                      <li key={name}>
+                        <a
+                          href={url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line bg-card px-3 py-1 text-xs font-bold text-fg-2 transition-colors hover:border-accent/50 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                        >
+                          {name}
+                          <ExternalLink size={11} aria-hidden="true" className="shrink-0 opacity-70" />
+                        </a>
+                      </li>
+                    );
+                  })}
+                </ul>
+              ) : null}
+              <dl className="mt-4 grid gap-3 sm:grid-cols-2">
+                <div>
+                  <dt className="text-xs font-bold tracking-[0.025em] text-good">{bi("가져온 원칙", "Applied lesson")}</dt>
+                  <dd className="mt-2 text-xs leading-6 text-fg-2">{bi(reference.applied.ko, reference.applied.en)}</dd>
                 </div>
-                <p className="mt-4 font-display text-xs font-bold tracking-[0.025em] text-fg-3">{bi(reference.category.ko, reference.category.en)}</p>
-                <h3 className="mt-2 text-xl font-bold tracking-tight text-fg">{reference.title}</h3>
-                <p className="mt-2 text-sm leading-7 text-fg-2">{bi(reference.summary.ko, reference.summary.en)}</p>
-                {reference.linkNames?.length ? (
-                  <ul className="mt-3 flex flex-wrap gap-1.5" aria-label={bi("공식 링크", "Official links")}>
-                    {reference.linkNames.map((name) => {
-                      const url = externalLinkForName(name);
-                      if (!url) return null;
-                      return (
-                        <li key={name}>
-                          <a
-                            href={url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line bg-card px-3 py-1 text-xs font-bold text-fg-2 transition-colors hover:border-accent/50 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-                          >
-                            {name}
-                            <ExternalLink size={11} aria-hidden="true" className="shrink-0 opacity-70" />
-                          </a>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                ) : null}
-                <dl className="mt-4 grid gap-3 sm:grid-cols-2">
-                  <div className="rounded-2xl border border-good/30 bg-good/8 p-4">
-                    <dt className="text-xs font-bold tracking-[0.025em] text-good">{bi("가져온 원칙", "Applied lesson")}</dt>
-                    <dd className="mt-2 text-xs leading-6 text-fg-2">{bi(reference.applied.ko, reference.applied.en)}</dd>
-                  </div>
-                  <div className="rounded-2xl border border-warn/30 bg-warn/8 p-4">
-                    <dt className="text-xs font-bold tracking-[0.025em] text-warn">{bi("과장 방지", "Caution")}</dt>
-                    <dd className="mt-2 text-xs leading-6 text-fg-2">{bi(reference.caution.ko, reference.caution.en)}</dd>
-                  </div>
-                </dl>
-                <details className="group mt-4 rounded-2xl border border-line/70 bg-card/55 open:bg-card/75">
-                  <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-2xl px-4 py-2.5 text-xs font-bold text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent [&::-webkit-details-marker]:hidden">
-                    <span>{bi("저장소 근거", "Repository evidence")}</span>
-                    <ArrowRight size={14} className="text-accent transition-transform group-open:rotate-90 motion-reduce:transition-none" aria-hidden="true" />
-                  </summary>
-                  <ul className="grid gap-2 border-t border-line/70 p-3">
-                    {reference.evidence.map((item) => {
-                      const Icon = EVIDENCE_ICONS[item.kind];
-                      return (
-                        <li key={`${item.kind}-${item.path}`} className="flex min-w-0 items-start gap-3 rounded-xl bg-panel/75 p-3">
-                          <Icon size={14} className="mt-0.5 shrink-0 text-accent" aria-hidden="true" />
-                          <span className="min-w-0">
-                            <span className="block text-xs font-bold text-fg">{bi(item.label.ko, item.label.en)}</span>
-                            <code className="eng-code mt-1 block max-w-full break-all rounded-lg px-2 py-1 font-mono text-xs">{item.path}</code>
-                          </span>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </details>
-              </article>
-            ))}
-          </div>
-        ) : (
+                <div>
+                  <dt className="text-xs font-bold tracking-[0.025em] text-warn">{bi("과장 방지", "Caution")}</dt>
+                  <dd className="mt-2 text-xs leading-6 text-fg-2">{bi(reference.caution.ko, reference.caution.en)}</dd>
+                </div>
+              </dl>
+              <h4 className="mt-5 text-xs font-bold text-fg">{bi("저장소 근거", "Repository evidence")}</h4>
+              <ul className="mt-2 grid gap-3">
+                {reference.evidence.map((item) => {
+                  const Icon = EVIDENCE_ICONS[item.kind];
+                  return (
+                    <li key={`${item.kind}-${item.path}`} className="flex min-w-0 items-start gap-3">
+                      <Icon size={14} className="mt-0.5 shrink-0 text-accent" aria-hidden="true" />
+                      <span className="min-w-0">
+                        <span className="block text-xs font-bold text-fg">{bi(item.label.ko, item.label.en)}</span>
+                        <code className="eng-code mt-1 block max-w-full break-all rounded-lg px-2 py-1 font-mono text-xs">{item.path}</code>
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+            </EngineeringFold>
+          )) : (
           <ActionableEmptyState
             className="mt-6"
             icon={Search}
@@ -319,36 +274,35 @@ export function EngineeringReferencesPage() {
               {bi("검색·필터 초기화", "Reset search & filters")}
             </button>
           </ActionableEmptyState>
-        )}
-      </section>
+          )}
+        </EngineeringFold>
 
-      <section id="reference-products" className="scroll-mt-32 py-14 sm:py-16" aria-labelledby="reference-products-title">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <p className="eyebrow text-accent">{bi("참고 제품 · 채택 경계", "REFERENCE PRODUCTS · ADOPTION BOUNDARIES")}</p>
-            <h2 id="reference-products-title" className="mt-3 text-balance text-2xl font-bold tracking-tight text-fg sm:text-3xl">
-              {bi("참고한 제품과 실제로 채택한 패턴, 채택하지 않은 이유", "Reference products, applied patterns and why others were not adopted")}
-            </h2>
-          </div>
-          <p className="rounded-full border border-line bg-card px-3 py-1.5 text-xs font-bold text-fg-3" role="status">
-            {formatI18nTemplate(String(bi("{value0}개 제품", "{value0} products")), { value0: products.length })}
+        <EngineeringFold
+          id="reference-products"
+          titleId="reference-products-title"
+          title={bi("참고한 제품", "Reference products")}
+          badge={products.length}
+          icon={Compass}
+          open={search !== "" && products.length > 0}
+        >
+          <p className="text-sm leading-7 text-fg-2">
+            {bi("실제로 채택한 패턴과 채택하지 않은 이유를 나눠 적었습니다.", "Applied patterns are kept apart from what was not adopted, and why.")}
           </p>
-        </div>
-        <div className="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {products.map((product) => {
             const role = ENGINEERING_REFERENCE_ROLE_META[product.role];
             return (
-              <article key={product.id} className="flex flex-col rounded-section border border-line/70 bg-panel/60 p-5 shadow-sm">
-                <div className="flex items-start justify-between gap-4">
-                  <span className="grid size-10 place-items-center rounded-2xl border border-line bg-card text-accent">
-                    <Compass size={18} aria-hidden="true" />
-                  </span>
-                  <span className="rounded-full border border-line bg-card px-3 py-1.5 text-xs font-bold text-fg-2" title={bi(role.description.ko, role.description.en)}>
-                    {bi(role.label.ko, role.label.en)}
-                  </span>
-                </div>
-                <h3 className="mt-4 text-lg font-bold text-fg">{product.name}</h3>
-                <dl className="mt-3 flex-1 space-y-3 text-xs leading-6">
+              <EngineeringFold
+                key={product.id}
+                as="article"
+                nested
+                id={`product-${product.id}`}
+                titleId={`product-${product.id}-title`}
+                level={3}
+                title={product.name}
+                open={search !== "" && products.length <= 3}
+                badge={<span className="text-xs font-bold text-fg-3" title={bi(role.description.ko, role.description.en)}>{bi(role.label.ko, role.label.en)}</span>}
+              >
+                <dl className="mt-3 grid gap-3 text-sm leading-6">
                   <div>
                     <dt className="font-bold text-accent">{bi("참고한 점", "Lesson")}</dt>
                     <dd className="mt-1 text-fg-2">{bi(product.lesson.ko, product.lesson.en)}</dd>
@@ -371,16 +325,16 @@ export function EngineeringReferencesPage() {
                   {bi("공식 사이트", "Official site")}
                   <ExternalLink size={13} aria-hidden="true" />
                 </a>
-              </article>
+              </EngineeringFold>
             );
           })}
-        </div>
-      </section>
+        </EngineeringFold>
 
-      <EngineeringSeminarResources query={query} />
-      <EngineeringFreeAiTokenGuide query={query} />
+        <EngineeringSeminarResources query={query} />
+        <EngineeringFreeAiTokenGuide query={query} />
+      </div>
 
-      <p className="mt-8 text-sm text-fg-2">
+      <p className="mt-6 text-sm text-fg-2">
         {bi("실제 장애와 교훈은 ", "Real incidents and lessons are in ")}
         <Link href="/about/technology/field-notes#incidents" className="font-bold text-accent hover:underline">{bi("심화 노트의 장애 기록", "the field-notes incident log")}</Link>
         {bi("에서 이어집니다.", ".")}

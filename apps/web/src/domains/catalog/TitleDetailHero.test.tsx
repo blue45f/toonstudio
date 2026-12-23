@@ -71,12 +71,17 @@ function renderHero(title: Title, firstEpisodeHref: string | null = "/title/fog-
         reviewAvg={9.8}
         reviewCount={4210}
         estimated={false}
-        showSynopsis
         showAvailability={showAvailability}
         firstEpisodeHref={firstEpisodeHref}
       />
     </MemoryRouter>,
   );
+}
+
+/** 회차·소개·리뷰·감상처로 가는 길은 읽기 단추 옆 더보기에 모여 있다. */
+function openMore() {
+  fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+  return screen.getAllByRole("menuitem");
 }
 
 beforeEach(() => {
@@ -125,22 +130,17 @@ describe("TitleDetailHero", () => {
     expect(screen.queryByText(/공식 감상 링크/u)).toBeNull();
   });
 
-  it("제목·작가·평점·장르 칩·스펙트럼 엣지·짧은 소개와 실제 읽기 행동을 보여준다", () => {
+  it("제목·작가·평점·장르·스펙트럼 엣지와 실제 읽기 행동을 보여준다", () => {
     const { container } = renderHero(makeTitle());
     expect(screen.getByRole("heading", { level: 1, name: "안개 속의 신호" })).toBeTruthy();
     const genreRow = screen.getByTestId("title-detail-hero-genres");
     expect(within(genreRow).getByText("미스터리")).toBeTruthy();
     expect(within(genreRow).getByText("스릴러")).toBeTruthy();
     expect(container.querySelector(".title-detail-spectrum-edge")).not.toBeNull();
-    const introduction = screen.getByRole("link", { name: "소개 더 보기" });
-    const introductionUrl = new URL(introduction.getAttribute("href") ?? "", "https://example.test");
-    expect(introductionUrl.hash).toBe("#title-introduction");
-    expect(introductionUrl.searchParams.getAll("source")).toEqual(["library", "discover"]);
     expect(screen.getByRole("link", { name: "김작가" }).getAttribute("href")).toBe(
       "/author/%EA%B9%80%EC%9E%91%EA%B0%80",
     );
     expect(screen.getByText("9.8")).toBeTruthy();
-    expect(screen.getAllByText(/안개 낀 항구 도시에서/)).toHaveLength(1);
     const readLink = screen.getByRole("link", { name: /회차 안내 보기/ });
     expect(readLink.getAttribute("href")).toBe("/title/fog-signal/read/1");
   });
@@ -160,8 +160,6 @@ describe("TitleDetailHero", () => {
     expect(author.classList.contains("focus-visible:outline-accent")).toBe(true);
     author.focus();
     expect(document.activeElement).toBe(author);
-    expect(screen.getByRole("link", { name: "소개 더 보기" }).getAttribute("href")).toContain("#title-introduction");
-    expect(screen.getAllByText(title.synopsis)).toHaveLength(1);
   });
 
   it("서재에 담기는 읽기 상태를 토글하고 눌림 상태를 알린다", () => {
@@ -190,64 +188,33 @@ describe("TitleDetailHero", () => {
     expect(screen.queryByRole("link", { name: /회차 안내 보기/ })).toBeNull();
   });
 
-  it("킬스위치가 꺼지면 줄거리를 그리지 않는다", () => {
-    render(
-      <MemoryRouter>
-        <TitleDetailHero
-          title={makeTitle()}
-          reviewAvg={9.8}
-          reviewCount={4210}
-          estimated={false}
-          showSynopsis={false}
-          firstEpisodeHref="/title/fog-signal/read/1"
-        />
-      </MemoryRouter>,
-    );
+  it("줄거리는 머리에서 되풀이하지 않는다", () => {
+    renderHero(makeTitle());
     expect(screen.queryByText(/안개 낀 항구 도시에서/)).toBeNull();
   });
 
-  it("회차·소개·리뷰·더 보기의 네 목적을 구분하고 기존 query를 유지한다", () => {
+  it("더보기에서 회차·소개·리뷰·감상처 네 구간으로 가고 주소의 query는 건드리지 않는다", () => {
     renderHero(makeTitle());
-    const nav = screen.getByTestId("title-detail-section-nav");
-    const links = within(nav).getAllByRole("link");
-    expect(links).toHaveLength(4);
-    expect(links.map((link) => link.textContent)).toEqual(["회차", "작품 소개", "리뷰", "더 보기"]);
-    expect(links.map((link) => new URL(link.getAttribute("href") ?? "", "https://example.test").hash)).toEqual(["#title-episodes-anchor", "#title-introduction", "#title-reviews", "#title-detail-secondary-tools"]);
-    for (const link of links) {
-      const url = new URL(link.getAttribute("href") ?? "", "https://example.test");
-      expect(url.pathname).toBe("/title/fog-signal");
-      expect(url.searchParams.getAll("source")).toEqual(["library", "discover"]);
-      expect(link.classList.contains("min-h-12")).toBe(true);
-      link.focus();
-      expect(document.activeElement).toBe(link);
-    }
-    fireEvent.click(within(nav).getByRole("link", { name: "작품 소개" }));
-    expect(within(nav).getByRole("link", { name: "작품 소개" }).getAttribute("aria-current")).toBe("location");
+    const items = openMore();
+    expect(items.map((item) => item.textContent)).toEqual(["회차", "작품 소개", "리뷰", "감상처·기록·창작"]);
+    // 같은 문서 안의 해시만 바꾸므로 ?source=… 가 그대로 남는다.
+    expect(items.map((item) => item.getAttribute("href"))).toEqual(["#title-episodes-anchor", "#title-introduction", "#title-reviews", "#title-detail-secondary-tools"]);
   });
 
-});
-
-describe("TitleDetailHero — 소개와 읽기 목적 분리", () => {
-  it("소개는 목적 링크로 연결하고 시놉시스 미리보기는 보조기기에서 읽히며 읽기·저장·제목을 별도로 유지한다", () => {
-    renderHero(makeTitle());
-    const preview = screen.getByText(makeTitle().synopsis);
-    expect(preview.getAttribute("aria-hidden")).toBeNull();
-    expect(preview.closest("details")).toBeNull();
-    expect(screen.getByRole("heading", { level: 1 }).closest("details")).toBeNull();
-    expect(screen.getByRole("link", { name: /회차 안내 보기/ }).closest("details")).toBeNull();
-    const save = screen.getByRole("button", { name: /서재에 담기/ });
-    expect(save.closest("details")).toBeNull();
-    fireEvent.click(save);
-    fireEvent.click(screen.getByRole("link", { name: "소개 더 보기" }));
-    expect(screen.getByRole("button", { name: /서재에 담김/ }).getAttribute("aria-pressed")).toBe("true");
-    expect(screen.getByRole("link", { name: /회차 안내 보기/ }).getAttribute("href")).toBe("/title/fog-signal/read/1");
+  it("공식 감상 링크가 있으면 회차 안내는 더보기로 간다", () => {
+    renderHero(makeTitle({ availability: [{ platformId: "naver-webtoon", pricing: "free", url: "https://comic.naver.com/webtoon/list?titleId=1" }] }));
+    expect(screen.queryByRole("link", { name: "회차 안내 보기" })).toBeNull();
+    const items = openMore();
+    expect(items[0]?.textContent).toBe("회차 안내 보기");
+    expect(items[0]?.getAttribute("href")).toBe("/title/fog-signal/read/1");
   });
 });
 
-it("저장 버튼은 전역 데스크톱 바닥보다 48px 논리 최소크기를 우선하고 작가 링크는 인라인으로 남긴다 (실측 아님)", () => {
+it("저장 버튼은 표지 귀퉁이에서 48px를 지키고 작가 링크는 인라인으로 남긴다 (실측 아님)", () => {
   renderHero(makeTitle());
   const save = screen.getByRole("button", { name: /서재에 담기/ });
-  expect(save.classList.contains("[min-block-size:3rem]!")).toBe(true);
+  expect(save.closest(".title-detail-cover")).not.toBeNull();
+  expect(heroStyleText).toMatch(/\.title-detail-save \{[^}]*width: 3rem;[^}]*height: 3rem;/u);
   expect(screen.getByRole("link", { name: "김작가" }).classList.contains("min-h-11")).toBe(false);
 });
 
@@ -284,29 +251,19 @@ describe("TitleDetailHero — 빈 작가·미상·다중 작가·초장문 이�
 });
 
 
-it("공식 읽기는 전체 행, 보조 행동은 같은 트랙이며 목적 메뉴는 표지 무대 밖에 둔다 (실측 아님)", () => {
+it("채운 단추는 공식 읽기 하나이고 곁에는 더보기만 둔다 (실측 아님)", () => {
   mountHeroStyles();
   renderHero(makeTitle({ availability: [{ platformId: "naver-webtoon", pricing: "free", url: "https://comic.naver.com/webtoon/list?titleId=1" }] }));
-  const nav = screen.getByTestId("title-detail-section-nav");
-  const actions = screen.getByRole("link", { name: /회차 안내 보기/ }).parentElement;
   const official = screen.getByTestId("title-official-read-link");
+  const actions = official.parentElement;
   if (!actions) throw new Error("읽기 행동 영역이 없습니다.");
-  expect(nav.closest(".title-detail-hero-stage")).toBeNull();
-  expect(nav.parentElement).toBe(actions.closest(".title-detail-hero"));
-  expect(getComputedStyle(nav).display).toBe("flex");
-  expect(getComputedStyle(nav).overflowX).toBe("auto");
-  expect(getComputedStyle(actions).display).toBe("grid");
-  expect(getComputedStyle(actions).gridTemplateColumns.replace(/\s/gu, "")).toBe("repeat(2,minmax(0,1fr))");
-  expect(getComputedStyle(official).gridColumn.replace(/\s/gu, "")).toBe("1/-1");
-  expect(within(actions).getAllByRole("link")).toHaveLength(2);
-  expect(within(actions).getByRole("button", { name: /서재에 담기/ })).toBeTruthy();
-  for (const target of [...within(actions).getAllByRole("link"), within(actions).getByRole("button")]) {
-    expect(getComputedStyle(target).minHeight).toBe("3rem");
-    target.focus();
-    expect(document.activeElement).toBe(target);
-  }
-  expect(within(nav).getAllByRole("link").map((link) => link.textContent)).toEqual(["회차", "작품 소개", "리뷰", "더 보기"]);
-  expect(screen.getByText(makeTitle().synopsis, { selector: "p" }).getAttribute("aria-hidden")).toBeNull();
+  expect(getComputedStyle(actions).display).toBe("flex");
+  expect(within(actions).getAllByRole("link")).toEqual([official]);
+  expect(within(actions).getAllByRole("button").map((button) => button.getAttribute("aria-label"))).toEqual(["더보기"]);
+  expect(official.classList.contains("title-detail-action-primary")).toBe(true);
+  expect(getComputedStyle(official).minHeight).toMatch(/^(?:3rem|48px)$/u);
+  official.focus();
+  expect(document.activeElement).toBe(official);
 });
 
 describe("TitleDetailHero — 깨진 KMAS 표지 및 블러 배경 오류 방어", () => {
@@ -361,7 +318,6 @@ describe("TitleDetailHero — 독자 트러스트 배지", () => {
           reviewAvg={9.8}
           reviewCount={4210}
           estimated={false}
-          showSynopsis
           firstEpisodeHref="/title/fog-signal/read/1"
           trustSeal={trustSeal}
         />

@@ -1,4 +1,4 @@
-import { AlertTriangle, Globe2, Layers, Search, Wrench } from "lucide-react";
+import { AlertTriangle, Layers, Search, Wrench } from "lucide-react";
 import { useMemo, useState, type ReactElement } from "react";
 
 import type { BenchmarkLocale } from "./benchmark-types";
@@ -235,24 +235,15 @@ export function GlobalCompetitorLandscapeSection({
     <section
       data-testid="global-competitor-landscape-section"
       aria-labelledby="global-competitor-landscape-title"
-      className={`rounded-4xl border border-line/75 bg-panel/80 p-5 text-fg shadow-sm [word-break:keep-all] sm:p-7 ${className}`.trim()}
+      className={`text-fg [word-break:keep-all] ${className}`.trim()}
     >
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="max-w-3xl">
-          <p className="inline-flex items-center gap-2 font-display text-xs font-bold tracking-[0.025em] text-accent">
-            <Globe2 className="size-4 shrink-0" aria-hidden="true" />
-            {isEn
-              ? `GLOBAL & KOREAN LANDSCAPE · ${GLOBAL_COMPETITOR_LANDSCAPE.length} PEERS & MODELS`
-              : `국내외 ${GLOBAL_COMPETITOR_LANDSCAPE.length}개 경쟁 제품·사이트·AI 모델 전수 비교`}
-          </p>
-          <h2
-            id="global-competitor-landscape-title"
-            className="mt-2 font-display text-2xl font-bold tracking-tight text-fg [text-wrap:balance] sm:text-3xl"
-          >
+          <h3 id="global-competitor-landscape-title" className="text-base font-bold text-fg">
             {isEn
               ? "Compare 159 domestic/global tools & AI models — plus our 16 honest gaps"
               : "미리캔버스·Canva·원툰·투닝·CSP·AI 모델 159종 전수 비교 및 부재·열세 기능 공개"}
-          </h2>
+          </h3>
           <p className="mt-2 text-sm leading-7 text-fg-2">
             {isEn
               ? `Covers ${krCount} Korean, ${globalCount} global, and ${ossCount} open-source/local tools & models across 4 production domains, alongside ${COMPETITOR_GAP_INTERNALIZATION_ITEMS.length} candidly audited missing or weaker areas and our internalization roadmap.`

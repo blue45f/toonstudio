@@ -1,0 +1,76 @@
+/* 글쓰기: 휴대폰은 그림 아래 지금 채울 칸, 넓은 화면은 그림 옆. */
+.write-steps { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+.write-steps__body { display: grid; align-content: start; justify-items: start; gap: 1rem; min-inline-size: 0; }
+.write-steps__panel { display: grid; gap: 1rem; inline-size: 100%; min-inline-size: 0; }
+.write-steps__panel[hidden] { display: none; }
+
+.write-steps__picture figure {
+  position: relative;
+  overflow: hidden;
+  margin: 0;
+  block-size: clamp(10rem, 25svh, 14rem);
+  border-radius: clamp(0.625rem, 1.7vw, 1.25rem);
+  outline: 1px solid var(--color-line);
+  outline-offset: -1px;
+  background: var(--color-raised);
+}
+.write-steps__picture figure > img { display: block; inline-size: 100%; block-size: 100%; object-fit: cover; }
+.write-steps__picture figcaption {
+  position: absolute;
+  inset-inline: 0.75rem;
+  inset-block-end: 0.75rem;
+  display: grid;
+  justify-self: start;
+  gap: 0.125rem;
+  inline-size: fit-content;
+  max-inline-size: calc(100% - 1.5rem);
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.75rem;
+  background: var(--color-card);
+  color: var(--color-fg);
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.write-steps__picture figcaption > span:first-child { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.write-steps__picture figcaption > span + span { color: var(--color-fg-2); font-size: 0.8125rem; font-weight: 600; }
+
+.write-steps__move { display: flex; gap: 0.5rem; inline-size: 100%; }
+.write-steps__button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  min-block-size: 3rem;
+  padding: 0.5rem 1.25rem;
+  border: 1px solid var(--color-line-strong);
+  border-radius: 0.75rem;
+  background: var(--color-card);
+  color: var(--color-fg);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  transition: transform var(--motion-fast, 150ms) var(--ease-out);
+}
+.write-steps__button[data-main] { flex: 1; border-color: var(--color-accent); background: var(--color-accent); color: var(--color-on-accent); }
+.write-steps__button:active { transform: scale(0.98); }
+.write-steps__button:disabled { opacity: 0.6; }
+.write-steps__button:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+.write-steps__status { color: var(--color-fg-3); font-size: 0.75rem; line-height: 1.6; }
+.write-steps__status p { margin: 0; }
+
+.write-steps__picture { position: relative; min-inline-size: 0; }
+
+.write-head { display: flex; align-items: center; gap: 0.5rem; margin-block-end: 0.75rem; }
+.write-head h1 { flex: 1 0 auto; margin: 0; font-size: clamp(1.375rem, 3vw, 2rem); font-weight: 800; line-height: 1.25; white-space: nowrap; }
+/* 쓰기·미리보기 고르개는 채운 단추가 아니라 조용한 이름표다. */
+.write-views { flex: 0 1 auto; min-inline-size: 0; }
+.write-views > nav { margin: 0; }
+.write-views label { gap: 0; font-size: 0; }
+.write-steps .write-steps__panel label { margin: 0; }
+
+@media (min-width: 48rem) {
+  .write-steps { grid-template-columns: minmax(16rem, 5fr) minmax(0, 6fr); gap: 2rem; }
+  .write-steps__picture figure { block-size: clamp(22rem, 58svh, 34rem); }
+}
+@media (prefers-reduced-motion: reduce) { .write-steps__button { transition: none; } }

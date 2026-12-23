@@ -6,7 +6,9 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { chromium, expect } from "@playwright/test";
 import { installBetaEventDismissal } from "./lib/public-page-event-gate.mjs";
 
-import { assertHomeIllustratedTour, assertPublicHomeReelPause, assertPublicHomeStage, assertPublicHomeTitleClearsSheet } from "./lib/public-home-browser-contract.mjs";
+import {
+  PUBLIC_HOME_BANDS, assertHomeStoryJourney, assertPublicHomeCoverLayout, assertPublicHomeSceneRest, assertPublicHomeStage,
+} from "./lib/public-home-browser-contract.mjs";
 
 const origin = process.env.CREATOR_HOME_ORIGIN || "http://127.0.0.1:4173";
 const output = "artifacts/creator-home";
@@ -99,9 +101,23 @@ try {
       headlineBounds && headlineBounds.x >= 0 && headlineBounds.x + headlineBounds.width <= width + 1,
       `Clipped headline: ${name}`,
     );
-    // 소개는 여섯 장면을 스크롤로 읽고, 작업실의 다섯 영역은 키보드로 직접 고른다.
-    await expect(page.locator('.cf-hero a[href="/create"]')).toBeVisible();
-    await expect(page.locator('.cf-hero a[href="/studio"]')).toBeVisible();
+    // 첫 화면은 장면 하나다. 단계를 밀면 그림과 할 일이 함께 바뀌고, 새 작품·내 작업은 ⋯ 안에 있다.
+    const stage = page.locator(".stage-cut");
+    const slider = stage.getByRole("slider");
+    await slider.press("Home");
+    const firstCut = await stage.getAttribute("data-stage-cut");
+    await expect(stage.locator('a[href^="/"]').first()).toBeVisible();
+    await slider.press("End");
+    await expect(stage).toHaveAttribute("data-stage-cut", "release");
+    assert.notEqual(firstCut, "release", `Stage slider must change the scene: ${name}`);
+    await expect(stage.locator('a[href="/production"]')).toBeVisible();
+    const more = stage.locator(".more-menu__trigger");
+    await more.press("Enter");
+    for (const href of ["/create", "/studio"]) await expect(page.locator(`.more-menu__item[href="${href}"]`)).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(more).toBeFocused();
+    // 여섯 컷과 작업실의 다섯 영역은 '연습·도움'을 펼쳐 키보드로 직접 고른다.
+    await page.locator(".stage-cut-more > summary").press("Enter");
     await expect(page.locator("#creator-start .cf-intent-visual-nav a")).toHaveCount(6);
     await expect(page.locator(".studio-strip__link")).toHaveCount(6);
     const regions = page.locator("#creator-tour").getByRole("group", {
@@ -135,7 +151,7 @@ try {
     assert.equal(await page.locator("h1").count(), 1, `Home must keep one h1: ${name}`);
     assert.deepEqual(
       await page.locator("[data-home-band]").evaluateAll((bands) => bands.map((band) => band.getAttribute("data-home-band"))),
-      ["hero", "start", "try", "proof", "finale"],
+      PUBLIC_HOME_BANDS,
       `Home bands: ${name}`,
     );
     for (let y = 0; y < await page.evaluate(() => document.documentElement.scrollHeight); y += height) {
@@ -146,17 +162,13 @@ try {
     assert.equal(videoRequests.length, 0, `Reduced-motion home must not download video: ${name}`);
     await page.evaluate(() => document.fonts.ready);
     await assertPublicHomeStage(page);
-    await assertPublicHomeTitleClearsSheet(page);
-    await expect(page.locator(".home-reel__pause")).toHaveCount(0);
-    assert.deepEqual(
-      [...new Set(await page.locator("[data-reveal]").evaluateAll((bands) => bands.map((band) => band.getAttribute("data-reveal"))))],
-      ["static"],
-      `Reduced-motion home bands must render their end state: ${name}`,
-    );
+    await assertPublicHomeCoverLayout(page);
+    assert.equal(await page.locator('.scene-panel[data-running="true"]').count(), 0, `Reduced-motion home scenes must stay still: ${name}`);
+    await expect(page.locator('[data-home-band="try"]')).toHaveAttribute("data-home-motion", "off");
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1), false, `Home overflow: ${name}`);
     await page.evaluate(() => window.scrollTo(0, 0));
     await page.screenshot({ path: `${output}/home-${name}.png`, fullPage: true, animations: "disabled" });
-    await assertHomeIllustratedTour(page, {
+    await assertHomeStoryJourney(page, {
       name, output, videoRequests, tour: name === "desktop" || name === "phone" || name === "english-mobile",
     });
     assert.deepEqual(errors, [], `Uncaught page errors: ${name}`);
@@ -164,16 +176,16 @@ try {
     await context.close();
     currentPage = undefined;
   }
-  // 움직임을 켠 방문자: 멈춤을 누르면 장면 하나 길이보다 오래 기다려도 장면이 넘어가지 않는다.
-  currentName = "motion-pause";
+  // 움직임을 켠 방문자: 장면은 5초 안에 한 번만 움직이고, 기다려도 다시 움직이지 않는다.
+  currentName = "motion-rest";
   const motionContext = await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: "ko-KR", reducedMotion: "no-preference" });
   const motionPage = await motionContext.newPage();
   currentPage = motionPage;
   await motionPage.goto(`${origin}/`, { waitUntil: "domcontentloaded", timeout: 60000 });
-  await motionPage.locator(".home-reel__stage").waitFor({ state: "attached", timeout: 60000 });
+  await motionPage.locator(".home-cover__art").waitFor({ state: "attached", timeout: 60000 });
   await assertPublicHomeStage(motionPage);
-  await assertPublicHomeReelPause(motionPage);
-  results.push({ check: "motion-pause", viewport: [1440, 900], pausedSceneHeld: true });
+  await assertPublicHomeSceneRest(motionPage);
+  results.push({ check: "motion-rest", viewport: [1440, 900], sceneRested: true });
   await motionContext.close();
   currentPage = undefined;
 } catch (error) {

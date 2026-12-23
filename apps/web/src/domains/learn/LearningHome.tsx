@@ -4,9 +4,12 @@ import {
   BookOpen,
   ChevronDown,
   GraduationCap,
+  History,
   Library,
+  PenLine,
   PenTool,
   Play,
+  Route,
   Telescope,
   type LucideIcon,
 } from "lucide-react";
@@ -21,11 +24,12 @@ import { SiteTabPanel } from "@/domains/legal/public/site-section-tabs";
 import { useShowMore } from "@/domains/legal/public/site-show-more";
 import { useSiteTabAnchors, useSiteTabs } from "@/domains/legal/public/site-tabs";
 import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
+import { PageExtra } from "@/shared/components/scene/PageExtras";
 import { PageIntro } from "@/shared/components/page-intro";
 import { RevealOnScroll } from "@/shared/components/reveal-on-scroll";
 import { SiteArtSurfaceSpotlight } from "@/shared/components/site-experience/SiteArtSurfaceSpotlight";
 import { useT } from "@/shared/lib/i18n";
-import { defineBilingualText, useBilingualI18nRevision } from "@/shared/lib/i18n-bilingual-copy";
+import { defineBilingualText, useBilingual, useBilingualI18nRevision } from "@/shared/lib/i18n-bilingual-copy";
 import { LEARN_CURRICULUM_ROADMAP_TRACKS } from "@/shared/navigation/webtoon-platform-router-ux-model";
 
 import { LESSONS, TERMS } from "./learning-content";
@@ -38,6 +42,7 @@ import { LearningLibrarySection, LearningPlanDisclosure } from "./LearningHomePa
 import { LearningProcessStudy } from "./LearningProcessStudy";
 import { LearningRoadmapVisualGrid, LearningVisualProgressHeader } from "./LearningVisualProgressHeader";
 import { LearnUnderlineTabs, type LearnUnderlineTabItem } from "./LearnUnderlineTabs";
+import { LearnSceneHead } from "./LearnSceneHead";
 import { LearnSceneHome } from "./LearnSceneHome";
 import { isLearnSceneHome, LEARN_LIBRARY_FILTER_KEYS } from "./learn-home-mode";
 import { learnStatusText } from "./learn-status-i18n";
@@ -548,7 +553,15 @@ export function LearningHome() {
   );
 }
 
+/** 경로 상세의 영어 이름표. 한국어 원문은 learning-home-constants와 SKILLS가 갖는다. */
+const LEVEL_LABELS_EN: Readonly<Record<keyof typeof LEVEL_LABELS, string>> = { starter: "Starting out", growing: "After the basics", advanced: "Finishing & publishing" };
+const STATUS_LABELS_EN: Readonly<Record<keyof typeof STATUS_LABELS, string>> = { "not-started": "Not started", "in-progress": "In progress", completed: "Done" };
+const SKILL_LABELS_EN: Readonly<Record<(typeof SKILL_IDS)[number], string>> = {
+  story: "Story design", direction: "Panel direction", drawing: "Drawing", color: "Color", lettering: "Dialogue & balloons", workflow: "Workflow",
+};
+
 export function LearningPathPage({ pathId }: { readonly pathId: string }) {
+  const bt = useBilingual("LearningPathPage");
   const store = useLearningProgress();
   const path = LEARNING_PATHS.find((candidate) => candidate.id === pathId);
   const lessons = path ? getPathLessons(path) : [];
@@ -562,8 +575,8 @@ export function LearningPathPage({ pathId }: { readonly pathId: string }) {
       <div className="learn-page learn-path-page" lang="ko">
         <section className="learn-empty">
           <h1>{learnStatusText("learn.status.home.pathNotFound", "학습 경로를 찾을 수 없어요.")}</h1>
-          <p>주소가 변경되었거나 존재하지 않는 경로예요.</p>
-          <Link className="learn-primary" to="/learn#learning-paths">학습 경로 보기</Link>
+          <p>{bt("주소가 변경되었거나 존재하지 않는 경로예요.", "The address has changed or this path does not exist.")}</p>
+          <Link className="learn-primary" to="/learn#learning-paths">{bt("학습 경로 보기", "See learning paths")}</Link>
         </section>
       </div>
     );
@@ -579,31 +592,36 @@ export function LearningPathPage({ pathId }: { readonly pathId: string }) {
       style={learningPathTintStyle(path.id)}
     >
       {store.warning && <p className="learn-caution" role="status">{store.warning}</p>}
-      <header className="learn-path-hero">
-        <div>
-          <Link className="learn-back" to="/learn#learning-paths">← 모든 학습 경로</Link>
-          <p className="learn-eyebrow">단계별 학습 경로 · {LEVEL_LABELS[path.level]}</p>
-          <h1>{path.title}</h1>
-          <p className="learn-intro">{path.summary}</p>
-          <div className="learn-actions">
-            {stats.completed === stats.total
-              ? <><Link className="learn-primary ink-arrow" to="/create">배운 흐름으로 첫 회차 만들기<ArrowRight size={16} aria-hidden="true" /></Link><Link className="learn-secondary" to="/learn#learning-paths">다른 학습 경로 보기</Link></>
-              : <><Link className="learn-primary ink-arrow" to={lessonUrlInPath(nextLesson.id, path.id)}>{stats.completed ? "이어서 학습하기" : "경로 시작하기"}<ArrowRight size={16} aria-hidden="true" /></Link><Link className="learn-secondary" to="/learn#learn-library">전체 강좌 보기</Link></>}
-          </div>
-        </div>
-        <aside className="learn-path-hero-card" aria-label="경로 진행 현황">
-          <span>경로 결과물</span>
-          <strong>{path.outcome}</strong>
-          <div className="tabular-nums"><span>완료 {stats.completed}/{stats.total}</span><span>{stats.percent}%</span></div>
-          <progress className="sr-only" value={stats.completed} max={Math.max(stats.total, 1)} aria-label={`${path.title} 완료율`} />
-          <div className="learn-meter-track" aria-hidden="true"><span className="learn-meter-fill ink-bar-fill" style={{ width: `${stats.percent}%` }} /></div>
-          <p className="tabular-nums">총 약 {stats.totalMinutes}분 · 남은 강좌 약 {stats.remainingMinutes}분</p>
-        </aside>
-      </header>
+      <LearnSceneHead
+        scene="lesson"
+        title={path.title}
+        action={stats.completed === stats.total
+          ? { label: bt("회차 만들기", "Create an episode"), icon: PenLine, to: "/create" }
+          : { label: stats.completed ? bt("이어서 배우기", "Continue") : bt("시작", "Start"), icon: Play, to: lessonUrlInPath(nextLesson.id, path.id) }}
+        more={[
+          { id: "path-all", label: bt("모든 학습 경로", "All learning paths"), icon: Route, to: "/learn#learning-paths" },
+          { id: "path-library", label: bt("전체 강좌 보기", "All lessons"), icon: BookOpen, to: "/learn#learn-library" },
+          { id: "path-records", label: bt("내 학습 기록 보기", "My records"), icon: History, to: "/learn/records" },
+        ]}
+      >
+        <span className="learn-path-cuts" role="progressbar" aria-label={bt(`${path.title} 완료율`, `${path.title} progress`)} aria-valuemin={0} aria-valuemax={stats.total} aria-valuenow={stats.completed}>
+          {lessons.map((lesson) => <span key={lesson.id} data-state={getLessonState(store.progress, lesson.id)} />)}
+        </span>
+      </LearnSceneHead>
+      <PageExtra>
+        <section className="grid gap-1.5 text-sm leading-6 text-fg-2" aria-label={bt("경로 진행 현황", "Path progress")}>
+          <p>{path.summary}</p>
+          <p><strong className="text-fg">{bt("경로 결과물", "You will make")}</strong> {path.outcome}</p>
+          <p className="tabular-nums">{bt(
+            `${LEVEL_LABELS[path.level]} · 완료 ${stats.completed}/${stats.total} · ${stats.percent}% · 총 약 ${stats.totalMinutes}분 · 남은 강좌 약 ${stats.remainingMinutes}분`,
+            `${LEVEL_LABELS_EN[path.level]} · ${stats.completed}/${stats.total} done · ${stats.percent}% · about ${stats.totalMinutes} min in total · ${stats.remainingMinutes} min left`,
+          )}</p>
+        </section>
+      </PageExtra>
 
       <div className="learn-path-detail-layout">
         <section aria-labelledby="learn-path-course-title">
-          <div className="learn-section-heading"><div><p className="learn-eyebrow">단계별 실습 순서</p><h2 id="learn-path-course-title">결과물을 쌓는 순서</h2></div><p className="learn-small">완료 조건은 각 강좌의 실습 체크리스트와 확인 퀴즈예요</p></div>
+          <h2 id="learn-path-course-title" className="sr-only">{bt("결과물을 쌓는 순서", "Lessons in order")}</h2>
           <div className="learn-path-course-stage">
             <svg className="learn-path-spine" viewBox="0 0 4 800" preserveAspectRatio="none" aria-hidden="true">
               <line x1="2" y1="0" x2="2" y2="800" className="learn-path-spine__rail" />
@@ -613,6 +631,7 @@ export function LearningPathPage({ pathId }: { readonly pathId: string }) {
               {lessons.map((lesson, index) => {
                 const meta = getLessonMeta(lesson.id);
                 const state = getLessonState(store.progress, lesson.id);
+                const stepAction = state === "completed" ? bt("복습", "Review") : state === "in-progress" ? bt("계속", "Continue") : bt("시작", "Start");
                 return (
                   <li
                     key={lesson.id}
@@ -621,12 +640,12 @@ export function LearningPathPage({ pathId }: { readonly pathId: string }) {
                   >
                     <span className="learn-path-step tabular-nums">{String(index + 1).padStart(2, "0")}</span>
                     <div>
-                      <div className="learn-card-chips"><span>{STATUS_LABELS[state]}</span><span>{LEVEL_LABELS[meta.level]}</span><span className="tabular-nums">약 {lesson.minutes}분</span></div>
+                      <div className="learn-card-chips"><span>{bt(STATUS_LABELS[state], STATUS_LABELS_EN[state])}</span><span>{bt(LEVEL_LABELS[meta.level], LEVEL_LABELS_EN[meta.level])}</span><span className="tabular-nums">{bt(`약 ${lesson.minutes}분`, `${lesson.minutes} min`)}</span></div>
                       <h3><Link to={lessonUrlInPath(lesson.id, path.id)}>{lesson.title}</Link></h3>
                       <p>{lesson.summary}</p>
-                      <strong>결과물 · {meta.outcome}</strong>
+                      <strong>{bt("결과물", "Outcome")} · {meta.outcome}</strong>
                     </div>
-                    <Link className="ink-arrow" to={lessonUrlInPath(lesson.id, path.id)}>{state === "completed" ? "복습" : state === "in-progress" ? "계속" : "시작"}<ArrowRight size={14} aria-hidden="true" /></Link>
+                    <Link className="ink-arrow" aria-label={`${lesson.title} ${stepAction}`} to={lessonUrlInPath(lesson.id, path.id)}>{stepAction}<ArrowRight size={14} aria-hidden="true" /></Link>
                   </li>
                 );
               })}
@@ -634,23 +653,20 @@ export function LearningPathPage({ pathId }: { readonly pathId: string }) {
           </div>
         </section>
         <aside className="learn-path-side">
-          {stats.completed === stats.total
-            ? <section><p className="learn-eyebrow">경로 완료</p><h2>이 경로를 모두 마쳤어요</h2><p>결과물을 실제 작품으로 이어 가거나, 다른 경로로 실력을 넓혀 보세요.</p><Link className="learn-primary ink-arrow" to="/create">첫 회차 만들기<ArrowRight size={15} aria-hidden="true" /></Link></section>
-            : <section><p className="learn-eyebrow">다음 수업</p><h2>{nextLesson.title}</h2><p>{getLessonMeta(nextLesson.id).outcome}</p><Link className="learn-primary ink-arrow" to={lessonUrlInPath(nextLesson.id, path.id)}>다음 강좌 열기<ArrowRight size={15} aria-hidden="true" /></Link></section>}
-          <section><h2>이 경로가 다루는 역량</h2><div className="learn-card-skills">{[...new Set(lessons.flatMap((lesson) => getLessonMeta(lesson.id).skills))].map((skillId) => <span key={skillId}>{SKILLS.find((skill) => skill.id === skillId)?.label}</span>)}</div></section>
+          <section><h2>{bt("다루는 역량", "Skills")}</h2><div className="learn-card-skills">{[...new Set(lessons.flatMap((lesson) => getLessonMeta(lesson.id).skills))].map((skillId) => <span key={skillId}>{bt(SKILLS.find((skill) => skill.id === skillId)?.label ?? skillId, SKILL_LABELS_EN[skillId])}</span>)}</div></section>
         </aside>
       </div>
 
       <details className="group mt-6 rounded-2xl border border-line bg-panel px-4 py-1 [word-break:keep-all]">
         <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-sm font-semibold text-fg-2 [&::-webkit-details-marker]:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
-          <span>경로 이용 안내 · 로컬 저장</span>
+          <span>{bt("경로 이용 안내 · 로컬 저장", "About this path · saved locally")}</span>
           <ChevronDown size={15} aria-hidden="true" className="shrink-0 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
         </summary>
         <div className="grid gap-3 border-t border-line py-3 text-xs leading-relaxed text-fg-2">
-          <p className="m-0"><strong className="text-fg">기억할 점:</strong> 경로는 권장 순서예요. 이미 아는 강좌는 건너뛰고, 필요한 강좌만 골라 학습해도 기록은 정상적으로 저장돼요.</p>
-          <p className="m-0"><strong className="text-fg">결과물 중심 학습:</strong> 각 강좌의 체크리스트는 스스로 작업을 검수하기 위한 도구예요. 자동 채점이나 작품 품질 인증으로 사용하지 않아요.</p>
-          <p className="m-0"><strong className="text-fg">로컬 저장:</strong> 학습 경로와 진행률은 현재 브라우저에서 계산돼요. 계정·다른 기기로 자동 동기화되지 않아요.</p>
-          <Link className="learn-secondary ink-arrow min-h-11 w-fit" to="/learn/records">내 학습 기록 보기<ArrowRight size={15} aria-hidden="true" /></Link>
+          <p className="m-0"><strong className="text-fg">{bt("완료 조건:", "To finish:")}</strong> {bt("각 강좌의 실습 체크리스트와 확인 퀴즈예요.", "complete each lesson's practice checklist and quiz.")}</p>
+          <p className="m-0"><strong className="text-fg">{bt("기억할 점:", "Good to know:")}</strong> {bt("경로는 권장 순서예요. 이미 아는 강좌는 건너뛰고, 필요한 강좌만 골라 학습해도 기록은 정상적으로 저장돼요.", "the order is a suggestion. Skip lessons you already know and pick what you need. Your records are still saved.")}</p>
+          <p className="m-0"><strong className="text-fg">{bt("결과물 중심 학습:", "Learning by making:")}</strong> {bt("각 강좌의 체크리스트는 스스로 작업을 검수하기 위한 도구예요. 자동 채점이나 작품 품질 인증으로 사용하지 않아요.", "checklists help you review your own work. They are not automatic grading or a quality certificate.")}</p>
+          <p className="m-0"><strong className="text-fg">{bt("로컬 저장:", "Saved locally:")}</strong> {bt("학습 경로와 진행률은 현재 브라우저에서 계산돼요. 계정·다른 기기로 자동 동기화되지 않아요.", "paths and progress are worked out in this browser. They do not sync to your account or other devices.")}</p>
         </div>
       </details>
     </div>

@@ -6,6 +6,7 @@ import {
   STUDIO_CRAFT_AUDIOVISUAL_PRESETS_6,
 } from "@/shared/audio/studio-craft-visual-packs";
 import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
+import { PageExtra } from "@/shared/components/scene/PageExtras";
 import { useI18n } from "@/shared/lib/i18n";
 
 export interface MarketFitVisualHeroStripProps {
@@ -204,38 +205,40 @@ export function MarketFitVisualHeroStrip({
         </div>
       </AtelierPageVisualHero>
 
-      {audioOpen ? (
-        <div
-          data-testid="market-fit-audio-slot"
-          className="grid gap-2 rounded-xl border border-accent/40 bg-panel p-3"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-            <span className="font-semibold text-fg">{audioTitle}</span>
-            <span className="rounded-md border border-line bg-card px-2 py-0.5 font-mono text-[11px] text-accent tabular-nums">
-              {audioBadge}
-            </span>
-          </div>
-          <audio
-            data-testid="market-fit-audio-player"
-            controls
-            preload="none"
-            src={MARKET_AUDIO_PRESET.audioSrc}
-            aria-label={audioTitle}
-            className="w-full"
+      <PageExtra>
+        {audioOpen ? (
+          <div
+            data-testid="market-fit-audio-slot"
+            className="grid gap-2 rounded-xl border border-accent/40 bg-panel p-3"
           >
-            <track
-              kind="captions"
-              src={
-                MARKET_AUDIO_PRESET.captionsSrc ??
-                "/audio/notebooklm-guides/guide-market-fit-collab.vtt"
-              }
-              srcLang="ko"
-              label={pick("한국어 오디오 브리핑 자막", "Audio briefing captions")}
-              default
-            />
-          </audio>
-        </div>
-      ) : null}
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span className="font-semibold text-fg">{audioTitle}</span>
+              <span className="rounded-md border border-line bg-card px-2 py-0.5 font-mono text-[11px] text-accent tabular-nums">
+                {audioBadge}
+              </span>
+            </div>
+            <audio
+              data-testid="market-fit-audio-player"
+              controls
+              preload="none"
+              src={MARKET_AUDIO_PRESET.audioSrc}
+              aria-label={audioTitle}
+              className="w-full"
+            >
+              <track
+                kind="captions"
+                src={
+                  MARKET_AUDIO_PRESET.captionsSrc ??
+                  "/audio/notebooklm-guides/guide-market-fit-collab.vtt"
+                }
+                srcLang="ko"
+                label={pick("한국어 오디오 브리핑 자막", "Audio briefing captions")}
+                default
+              />
+            </audio>
+          </div>
+        ) : null}
+      </PageExtra>
     </div>
   );
 }

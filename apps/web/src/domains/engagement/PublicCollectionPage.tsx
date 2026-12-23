@@ -1,13 +1,13 @@
 import { engagementStatusText } from "./engagement-status-i18n";
 import { apiFetch } from "@/platform/api";
 import {
-  BookOpenCheck,
   CheckCircle2,
   Copy,
   FileSpreadsheet,
+  Link2,
   ListChecks,
   Search,
-  Share2,
+  SlidersHorizontal,
   TriangleAlert,
   X,
 } from "lucide-react";
@@ -25,6 +25,9 @@ import type { Title } from "@/shared/lib/types";
 
 import Link from "@/shared/navigation/router-link";
 import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
+import { MoreMenu } from "@/shared/components/scene/MoreMenu";
+import { PageExtra } from "@/shared/components/scene/PageExtras";
+import { SceneHead } from "@/shared/components/scene/SceneHead";
 import { Container } from "@/shared/components/section";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { CollectionIcon } from "@/shared/components/visual-marks";
@@ -34,6 +37,7 @@ import { buildPublicCollectionShareDescriptor } from "@/shared/lib/public-collec
 import { useDocumentTitle, useMetaRobots, usePageSocialMeta } from "@/shared/seo/use-document-title";
 import { NOINDEX_PRIVATE_ROBOTS } from "@/shared/lib/seo-route-policy";
 import { useApp } from "@/shared/lib/store";
+import { toast } from "@/shared/lib/toast-store";
 
 import { useCollectionText } from "./public-collection-i18n";
 import { filterCollectionWorks, parseReadFilter } from "./public-collection-view";
@@ -110,6 +114,7 @@ function SharedCollection({ token }: { token: string }) {
   const searchBox = useRef<HTMLInputElement>(null);
   const readFilter = parseReadFilter(searchParams.get("readFilter"));
   const queryText = searchParams.get("q") ?? "";
+  const [searchOpen, setSearchOpen] = useState(false);
 
   const snapshot = useMemo<PublicCollectionSnapshot | null>(() => {
     try {
@@ -146,7 +151,7 @@ function SharedCollection({ token }: { token: string }) {
   const [loadError, setLoadError] = useState(false);
   const [cloned, setCloned] = useState(false);
   const [cloneFailed, setCloneFailed] = useState(false);
-  const [copyResult, setCopyResult] = useState<boolean | null>(null);
+  const [copyFailed, setCopyFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const createCollection = useApp((state) => state.createCollection);
   const toggleInCollection = useApp((state) => state.toggleInCollection);
@@ -224,6 +229,12 @@ function SharedCollection({ token }: { token: string }) {
     window.setTimeout(() => URL.revokeObjectURL(url), 500);
   };
 
+  const openSearch = () => {
+    setSearchOpen(true);
+    // 메뉴가 닫히며 초점을 돌려준 뒤에 찾기 칸으로 옮긴다.
+    window.setTimeout(() => searchBox.current?.focus(), 0);
+  };
+
   const clone = () => {
     if (!snapshot || cloned) return;
     const id = createCollection(text("cloneName", { name: snapshot.name }), snapshot.emoji);
@@ -251,89 +262,89 @@ function SharedCollection({ token }: { token: string }) {
   // 읽기 상태와 검색어는 이 화면에서만 유지한다. 복사하는 주소에는 원래 목록만 담는다.
   const publicAddress = typeof window === "undefined" ? liveSharePath : window.location.origin + liveSharePath;
   const missing = snapshot.titleIds.length - titles.length;
+  const copyAddress = async () => {
+    const copied = await copyText(publicAddress);
+    setCopyFailed(!copied);
+    if (copied) toast(text("copied"), { tone: "success" });
+  };
   return (
     <Container size="standard" className="collection-shelf">
-      <header className="collection-shelf-head" data-site-page-header-size="default">
-        <div className="collection-shelf-title">
-          <CollectionIcon value={snapshot.emoji} size="lg" />
-          <div>
-            <p>{text("publicList")} <span aria-hidden>·</span> {text(snapshot.titleIds.length === 1 ? "countOne" : "count", { total: snapshot.titleIds.length })}</p>
-            <h1>{snapshot.name}</h1>
-            {snapshot.description && <p>{snapshot.description}</p>}
-          </div>
-        </div>
+      <SceneHead
+        scene="nightgarden"
+        size="strip"
+        title={snapshot.name}
+        action={{ label: text(cloned ? "saved" : "clone"), icon: cloned ? CheckCircle2 : Copy, disabled: cloned, onSelect: clone }}
+        more={[
+          { id: "copy", label: text("copy"), icon: Link2, onSelect: () => { void copyAddress(); } },
+          { id: "search", label: text("search"), icon: Search, opensPanel: true, disabled: titles.length === 0, onSelect: openSearch },
+          { id: "csv", label: text("csv"), icon: FileSpreadsheet, disabled: filteredTitles.length === 0, onSelect: handleExportCsv },
+        ]}
+      />
+      <PageExtra>
+        <CollectionIcon value={snapshot.emoji} size="lg" />
+        <p>{text("publicList")} · {text(snapshot.titleIds.length === 1 ? "countOne" : "count", { total: snapshot.titleIds.length })}</p>
+        {snapshot.description ? <p>{snapshot.description}</p> : null}
+      </PageExtra>
+      {titles.length > 0 ? (
+        <PageExtra>
+          <SurfaceTelemetryAudioHud
+            testId="public-collection-telemetry-hud"
+            title={isKo ? "공개 리스트 열람 상태 분포" : "Shared collection reading status"}
+            summaryBadge={isKo ? `확인 작품 ${titles.length}편` : `${titles.length} works`}
+            locale={isKo ? "ko" : "en"}
+            segments={[
+              { id: "done", label: isKo ? "완독" : "Completed", value: completionSummary.done, tone: "good" },
+              { id: "reading", label: isKo ? "보는 중" : "Reading", value: completionSummary.reading, tone: "accent" },
+              { id: "want", label: isKo ? "찜·대기" : "Saved", value: completionSummary.want, tone: "cool" },
+              { id: "unread", label: isKo ? "미열람" : "Unread", value: Math.max(0, completionSummary.total - completionSummary.done - completionSummary.reading - completionSummary.want), tone: "muted" },
+            ]}
+          />
+        </PageExtra>
+      ) : null}
+      <PageExtra>
         <div className="collection-shelf-share">
-          <div className="collection-shelf-actions">
-            <button type="button" disabled={cloned} onClick={clone} className="collection-primary">
-              {cloned ? <CheckCircle2 size={17} aria-hidden /> : <Copy size={17} aria-hidden />}
-              <span aria-live="polite">{text(cloned ? "saved" : "clone")}</span>
-            </button>
-            <button type="button" onClick={async () => setCopyResult(await copyText(publicAddress))}>
-              <Share2 size={16} aria-hidden />
-              <span aria-live="polite">{text(copyResult ? "copied" : "copy")}</span>
-            </button>
-            <button type="button" data-testid="public-collection-export-csv"
-              disabled={filteredTitles.length === 0} onClick={handleExportCsv}>
-              <FileSpreadsheet size={16} aria-hidden /> {text("csv")}
-            </button>
-          </div>
-          {cloneFailed && <p role="alert">{text("cloneError")}</p>}
-          {copyResult === false && (
-            <label className="collection-shelf-manual">
-              <span role="status">{text("manual")}</span>
-              <input aria-label={text("address")} value={publicAddress} readOnly onFocus={(event) => event.currentTarget.select()} />
-            </label>
-          )}
-          <details>
-            <summary>{text("note")}</summary>
-            <p>{text("sharing")}</p>
-            <code data-testid="public-collection-share-url">{liveSharePath}</code>
-          </details>
+          <h2>{text("note")}</h2>
+          <p>{text("sharing")}</p>
+          <code data-testid="public-collection-share-url">{liveSharePath}</code>
         </div>
-      </header>
+      </PageExtra>
 
-      <div className="collection-shelf-progress" data-testid="public-collection-progress">
-        <div>
-          <strong><BookOpenCheck size={17} aria-hidden /> {text("progress", completionSummary)}</strong>
-          <span>{text("readingTotals", completionSummary)}</span>
-        </div>
-        <div role="progressbar" aria-label={text("progressLabel")}
-          aria-valuemin={0} aria-valuemax={100} aria-valuenow={completionSummary.percent}>
-          <div style={{ width: completionSummary.percent + "%" }} />
-        </div>
-      </div>
+      {cloneFailed && <p role="alert">{text("cloneError")}</p>}
+      {copyFailed && (
+        <label className="collection-shelf-manual">
+          <span role="status">{text("manual")}</span>
+          <input aria-label={text("address")} value={publicAddress} readOnly onFocus={(event) => event.currentTarget.select()} />
+        </label>
+      )}
 
-      {titles.length > 0 && (
-        <>
-        <SurfaceTelemetryAudioHud
-          testId="public-collection-telemetry-hud"
-          title={isKo ? "공개 리스트 열람 상태 분포" : "Shared collection reading status"}
-          summaryBadge={isKo ? `확인 작품 ${titles.length}편` : `${titles.length} works`}
-          locale={isKo ? "ko" : "en"}
-          className="my-3"
-          segments={[
-            { id: "done", label: isKo ? "완독" : "Completed", value: completionSummary.done, tone: "good" },
-            { id: "reading", label: isKo ? "보는 중" : "Reading", value: completionSummary.reading, tone: "accent" },
-            { id: "want", label: isKo ? "찜·대기" : "Saved", value: completionSummary.want, tone: "cool" },
-            { id: "unread", label: isKo ? "미열람" : "Unread", value: Math.max(0, completionSummary.total - completionSummary.done - completionSummary.reading - completionSummary.want), tone: "muted" },
-          ]}
-        />
-        <div className="collection-shelf-tools">
-          <div role="group" aria-label={text("statuses")}>
-            {(["all", "unread", "reading", "done"] as const).map((key) => (
-              <button type="button" key={key} data-testid={"public-collection-filter-" + key}
-                aria-pressed={readFilter === key} onClick={() => updateListFilter("readFilter", key)}>
-                {text(key)}
-              </button>
-            ))}
+      <div className="collection-shelf-tools">
+        {titles.length > 0 ? (
+          <MoreMenu
+            label={text("statuses")}
+            text={text(readFilter)}
+            icon={SlidersHorizontal}
+            items={(["all", "unread", "reading", "done"] as const).map((key) => ({
+              id: key, label: text(key), active: readFilter === key, onSelect: () => updateListFilter("readFilter", key),
+            }))}
+          />
+        ) : null}
+        <div className="collection-shelf-progress" data-testid="public-collection-progress">
+          <span className="sr-only">{text("progress", completionSummary)} {text("readingTotals", completionSummary)}</span>
+          <div role="progressbar" aria-label={text("progressLabel")}
+            aria-valuemin={0} aria-valuemax={100} aria-valuenow={completionSummary.percent}>
+            <div style={{ transform: `scaleX(${completionSummary.percent / 100})` }} />
           </div>
+          <strong aria-hidden="true">{completionSummary.done}/{completionSummary.total}</strong>
+        </div>
+        {titles.length > 0 && (searchOpen || queryText) ? (
           <div className="collection-shelf-search">
             <Search size={18} aria-hidden />
             <input type="search" ref={searchBox} value={queryText} autoComplete="off"
               aria-label={text("search")} placeholder={text("search")} data-testid="public-collection-search"
-              onChange={(event) => updateListFilter("q", event.currentTarget.value)} />
+              onChange={(event) => { setSearchOpen(true); updateListFilter("q", event.currentTarget.value); }} />
             {queryText && (
               <button type="button" aria-label={text("clear")} onClick={() => {
+                setSearchOpen(true);
                 updateListFilter("q");
                 searchBox.current?.focus();
               }}>
@@ -341,9 +352,8 @@ function SharedCollection({ token }: { token: string }) {
               </button>
             )}
           </div>
-        </div>
-        </>
-      )}
+        ) : null}
+      </div>
 
       {loading ? (
         <div role="status" aria-label={text("loading")} aria-busy="true" className="collection-works-grid">
@@ -370,6 +380,7 @@ function SharedCollection({ token }: { token: string }) {
             <div className="collection-shelf-empty">
               <p>{text("empty")}</p>
               <button type="button" onClick={() => {
+                setSearchOpen(true);
                 updateListFilter("reset");
                 searchBox.current?.focus();
               }}>{text("reset")}</button>

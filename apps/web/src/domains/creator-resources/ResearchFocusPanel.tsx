@@ -31,12 +31,11 @@ export function ResearchNextActionCard({
 }) {
   const bt = useBilingual("ResearchNextActionCard");
   const progress = Math.round((summary.completedStages / summary.stages.length) * 100);
-  const className = `${RESOURCE_BUTTON} ink-arrow gap-2 border-accent bg-accent text-on-accent hover:bg-accent-2`;
-  return <article className="grid gap-4 rounded-xl border border-line bg-panel p-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center" aria-labelledby="next-research-action-title">
+  const className = `${RESOURCE_BUTTON} ink-arrow gap-2`;
+  return <article className="grid gap-4 border-b border-line pb-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center" aria-labelledby="next-research-action-title">
     <div className="min-w-0">
-      <p className="text-xs font-medium text-accent">{action.eyebrow}</p>
       <h2 id="next-research-action-title" className="mt-1 text-lg font-semibold break-keep">{action.title}</h2>
-      <p className="mt-1.5 text-sm leading-6 text-fg-2 break-keep">{action.description}</p>
+      <p className="sr-only">{action.eyebrow}. {action.description}</p>
       <div className="mt-3 flex items-center gap-3">
         <progress className="sr-only" max={100} value={progress} aria-label={`리서치 흐름 ${progress}%`} />
         <div className="h-1.5 w-full max-w-56 overflow-hidden rounded-full bg-raised" aria-hidden="true">

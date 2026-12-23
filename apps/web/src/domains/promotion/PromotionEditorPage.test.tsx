@@ -27,6 +27,10 @@ function editField(label: string, value: string) {
   selectPromotionScreen("write");
   fireEvent.change(screen.getByLabelText(label), { target: { value } });
 }
+function openStep(name: string) {
+  fireEvent.keyDown(screen.getByRole("button", { name: /작성 단계$/u }), { key: "Enter" });
+  fireEvent.click(screen.getByRole("menuitemcheckbox", { name }));
+}
 function view(entry = "/community/promote/new") {
   return render(<MemoryRouter initialEntries={[entry]}><Routes>
     <Route path="/community/promote/new" element={<PromotionEditorPage />} />
@@ -41,6 +45,7 @@ describe("promotion authoring recovery", () => {
     savePromotionDraft("artist", { draft: draft(), tags: "첫연재" });
     view();
     expect((screen.getByLabelText("작품명") as HTMLInputElement).value).toBe("별의 여행");
+    openStep("공개");
     expect((screen.getByRole("checkbox") as HTMLInputElement).checked).toBe(false);
     editField("소개 제목", "새로 작성한 소개 제목");
     fireEvent(window, new Event("pagehide"));
@@ -50,6 +55,7 @@ describe("promotion authoring recovery", () => {
     savePromotionDraft("artist", { draft: draft(), tags: "첫연재" });
     mocks.create.mockRejectedValueOnce(new Error("unavailable"));
     const rendered = view();
+    openStep("공개");
     fireEvent.click(screen.getByRole("checkbox"));
     fireEvent.submit(rendered.container.querySelector("form")!);
     await waitFor(() => expect(screen.getByRole("alert").textContent).toContain("등록 실패"));
@@ -61,6 +67,7 @@ describe("promotion authoring recovery", () => {
     savePromotionDraft("other", { draft: draft(), tags: "다른 계정" });
     mocks.create.mockResolvedValueOnce({ id: "11111111-1111-4111-8111-111111111111" });
     const rendered = view();
+    openStep("공개");
     fireEvent.click(screen.getByRole("checkbox"));
     fireEvent.submit(rendered.container.querySelector("form")!);
     await screen.findByText("공개 결과");
@@ -118,6 +125,7 @@ it("홍보 미리보기는 제출 버튼과 필수 입력을 함께 숨기고 UR
   expect(screen.getByLabelText("작품명")).toBe(title);
   expect(title.required).toBe(true);
   expect(title.value).toBe("미저장 작품명");
+  openStep("공개");
   expect((screen.getByRole("checkbox") as HTMLInputElement).checked).toBe(false);
   fireEvent.click(screen.getByRole("button", { name: "테스트 앞으로" }));
   expect(form?.hidden).toBe(true);

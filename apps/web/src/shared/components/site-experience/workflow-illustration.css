@@ -8,7 +8,6 @@
 @media print { .workflow-illustration { break-inside: avoid; } }
 
 /* 원고 그림 시트는 자르지 않는다(시트 바깥이 투명). */
-.site-artwork[data-artwork-collection="workflow-20260928"] > img { object-fit: contain; background: transparent; }
 .workspace-task-purpose > .workspace-task-illustration { flex: 0 0 112px; width: 112px; border-radius: 9px; }
 .workspace-task-purpose > p { flex: 1; }
 .cf-intent-card-media .workflow-illustration { height: 100%; border: 0; border-radius: inherit; }

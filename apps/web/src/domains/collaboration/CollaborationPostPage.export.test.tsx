@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+import { readFileSync } from "node:fs";
+import { useToastStore } from "@/shared/lib/toast-store";
 
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
@@ -108,20 +110,26 @@ describe("CollaborationPostPage spec export and link actions", () => {
 
     expect(await screen.findByRole("heading", { name: "주간 판타지 배경 어시 모집" })).toBeTruthy();
 
-    const copyBtn = screen.getByTestId("collab-post-copy-link");
-    const exportBtn = screen.getByTestId("collab-post-export-csv");
-    expect(copyBtn.className).toContain("min-h-11");
-    expect(exportBtn.className).toContain("min-h-11");
-
-    fireEvent.click(copyBtn);
+    // 더보기 항목의 44px 높이는 scene.css의 .more-menu__item이 정한다.
+    const sceneCss = readFileSync(`${process.cwd()}/apps/web/src/shared/components/scene/scene.css`, "utf8");
+    expect(/\.more-menu__item \{[^}]*min-block-size: 2\.75rem/u.test(sceneCss)).toBe(true);
+    const openMore = async (name: string) => {
+      fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+      return screen.findByRole("menuitem", { name });
+    };
+    const copyItem = await openMore("공고 주소 복사");
+    expect(copyItem.className).toContain("more-menu__item");
+    fireEvent.click(copyItem);
     await waitFor(() =>
       expect(copyText).toHaveBeenCalledWith(expect.stringContaining("/collaborate/post-77")),
     );
-    expect(await screen.findByText("공고 주소 복사됨")).toBeTruthy();
+    await waitFor(() => expect(useToastStore.getState().toasts.some((item) => item.message === "공고 주소 복사됨")).toBe(true));
 
     const createObjectURL = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:collab-post-csv");
     vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => undefined);
-    fireEvent.click(exportBtn);
+    const exportItem = await openMore("협업 조건 사양서 CSV");
+    expect(exportItem.className).toContain("more-menu__item");
+    fireEvent.click(exportItem);
     expect(createObjectURL).toHaveBeenCalledTimes(1);
   });
 });

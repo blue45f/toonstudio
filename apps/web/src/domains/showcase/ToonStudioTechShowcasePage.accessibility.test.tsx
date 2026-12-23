@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
@@ -47,6 +47,7 @@ describe("기술 쇼케이스 탭과 펼침 접근성", () => {
 
   it("방향키·Home·End가 하나의 탭 정지점과 URL을 함께 옮긴다", () => {
     renderShowcase();
+    fireEvent.click(screen.getByTestId("tech-topic-picker"));
     tab("architecture").focus();
     fireEvent.keyDown(tab("architecture"), { key: "ArrowRight" });
     expect(document.activeElement).toBe(tab("remotion"));
@@ -122,5 +123,16 @@ describe("기술 쇼케이스 탭과 펼침 접근성", () => {
 
     fireEvent.click(tab("chrome-apis"));
     expect(screen.getByTestId("tech-chrome-api-spectrum-bar")).toBeTruthy();
+  });
+
+  it("주제 줄은 접혀 있다가 단추로 펼치고, 고르면 접히며 초점이 단추로 돌아온다", () => {
+    renderShowcase();
+    const picker = screen.getByRole("button", { name: /^주제 고르기, 지금 아키텍처 지도 \d+\/\d+$/u });
+    expect(screen.queryByRole("tablist")).toBeNull();
+    fireEvent.click(picker);
+    fireEvent.click(within(screen.getByRole("tablist")).getByRole("tab", { name: "Remotion 파이프라인" }));
+    expect(screen.queryByRole("tablist")).toBeNull();
+    expect(document.activeElement).toBe(picker);
+    assertPanelRelations("remotion");
   });
 });

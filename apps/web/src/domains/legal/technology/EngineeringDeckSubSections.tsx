@@ -1,4 +1,4 @@
-import { LibraryBig } from "lucide-react";
+import { LibraryBig, ListOrdered } from "lucide-react";
 import { memo } from "react";
 
 import { EngineeringDeckSlide } from "./EngineeringDeckSlide";
@@ -8,6 +8,7 @@ import {
   type DeckSlide,
   type DeckTrackModel,
 } from "./engineering-deck-model";
+import { EngineeringFold } from "./EngineeringFold";
 import { CONTROL_BUTTON, deckPageBi as bi } from "./engineering-deck-ui";
 
 import { cx } from "@/shared/lib/cx";
@@ -91,14 +92,11 @@ export function DeckSlideIndex({
 }) {
   useBilingualI18nRevision();
   return (
-    <section aria-labelledby="deck-slide-index-title" className="ux-deferred-section mt-8 rounded-3xl border border-line/70 bg-panel/60 p-5 sm:p-6">
+    <EngineeringFold id="deck-slide-index" titleId="deck-slide-index-title" title={bi("슬라이드 목차", "Slide index")} badge={model.slides.length} icon={ListOrdered}>
       <div className="flex flex-wrap items-end justify-between gap-2">
-        <div>
-          <h2 id="deck-slide-index-title" className="text-lg font-bold text-fg">{bi("슬라이드 목차", "Slide index")}</h2>
-          <p className="mt-1 text-sm leading-6 text-fg-2">
-            {bi("구간별로 묶은 전체 슬라이드입니다. 누르면 그 슬라이드로 이동합니다.", "Every slide grouped by section. Select one to jump straight to it.")}
-          </p>
-        </div>
+        <p className="text-sm leading-6 text-fg-2">
+          {bi("구간별로 묶은 전체 슬라이드입니다. 누르면 그 슬라이드로 이동합니다.", "Every slide grouped by section. Select one to jump straight to it.")}
+        </p>
         <p className="font-display text-sm font-bold tabular-nums text-fg-3">
           {formatI18nTemplate(String(bi("{value0}개 구간 · {value1}장 · {value2}", "{value0} sections · {value1} slides · {value2}")), {
             value0: model.sections.length,
@@ -148,6 +146,6 @@ export function DeckSlideIndex({
           </div>
         ))}
       </div>
-    </section>
+    </EngineeringFold>
   );
 }

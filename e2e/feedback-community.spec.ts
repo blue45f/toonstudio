@@ -74,9 +74,11 @@ const composer = (page: Page) => page.getByRole("form", { name: "공개 제보 �
 test("guest can read but not write/vote, and no false private-inquiry claim", async ({ page }) => {
   const state = await setup(page);
   await open(page, "?viewer=guest");
-  await expect(page.getByRole("heading", { level: 1, name: "제보와 제안" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "의견", exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "제보 목록" })).toBeVisible();
-  await expect(page.getByText("읽기는 누구나,")).toBeVisible();
+  await expect(page.locator(".fb-post").first()).toBeVisible();
+  await page.getByRole("button", { name: "보내기", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "로그인하면 보낼 수 있어요" })).toBeVisible();
   await expect(page.getByRole("button", { name: /필터 적용 후 브러시가 멈춰요 공감/ })).toBeDisabled();
   await expect(composer(page)).toHaveCount(0);
   await expect(page.getByText("운영팀에 비공개 문의")).toHaveCount(0);
@@ -122,8 +124,10 @@ test("search, type filtering, pagination and reset use the server contract", asy
   await page.getByLabel("제보 검색").fill("레이어"); await page.getByRole("button", { name: "검색", exact: true }).click();
   await expect(page.locator(".fb-post")).toHaveCount(8);
   await page.getByRole("button", { name: "필터 초기화" }).click(); await expect(page.locator(".fb-post")).toHaveCount(20);
+  await page.locator("summary").filter({ hasText: /^거르기$/u }).press("Enter");
   await page.getByRole("group", { name: "제보 유형 필터" }).getByRole("button", { name: "아이디어" }).click();
   await expect(page.locator(".fb-post")).toHaveCount(8);
+  await expect(page.locator(".fb-more-filters > summary")).toHaveText("아이디어");
 });
 
 test("vote and retract show acknowledged server counts", async ({ page }) => {
@@ -232,7 +236,11 @@ for (const width of [320, 390, 768, 1440]) {
     await page.setViewportSize({ width, height: 900 }); const state = await setup(page); await open(page);
     await expect(page.locator(".fb-post")).toHaveCount(3);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
-    await page.getByRole("button", { name: /이 기능이 필요해요/ }).click();
+    await page.getByRole("button", { name: "보내기", exact: true }).click();
+    await expect(composer(page)).toBeVisible();
+    const request = page.getByRole("group", { name: "제보 유형 선택" }).getByRole("button", { name: /^기능 요청/u });
+    await request.click();
+    await expect(request).toHaveAttribute("aria-pressed", "true");
     await expect(composer(page)).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
     expect(state.errors).toEqual([]);

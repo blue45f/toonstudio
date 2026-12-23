@@ -292,17 +292,15 @@
   border-color: var(--folio-ink);
   color: var(--folio-ink);
 }
+/* 전체 메뉴는 보조 단추다. 검색과 같은 무게로 둬야 화면마다 하나뿐인 채운 단추가 눈에 띈다. */
 :root .site-header[data-site-chrome][data-site-product] .site-header__utilities > [data-site-mobile-menu-trigger] {
-  background: var(--folio-ink);
-  color: var(--folio-paper);
+  border-color: transparent;
+  background: transparent;
+  color: var(--folio-ink);
 }
 :root .site-header[data-site-chrome][data-site-product] .site-header__utilities > :is(button, a):hover {
   border-color: var(--folio-action);
   color: var(--folio-action);
-}
-:root .site-header[data-site-chrome][data-site-product] .site-header__utilities > [data-site-mobile-menu-trigger]:hover {
-  background: var(--folio-action);
-  color: var(--folio-on-action);
 }
 .site-header .site-header__create::after { content: none; }
 /* 이 서비스의 첫 행동. 자리가 있으면 이름을 보이고, 좁으면 아이콘과 이름 풍선으로 남는다. */
@@ -319,16 +317,6 @@
   background: transparent;
   color: currentColor;
   box-shadow: none;
-}
-
-.site-menu-group[data-current-group="true"] > .site-menu-task[data-current-journey="true"] {
-  color: var(--folio-action);
-}
-.site-menu-group__current {
-  margin-inline-start: auto;
-  font-size: 0.75rem;
-  font-weight: 650;
-  word-break: keep-all;
 }
 
 .public-support-panel { scroll-margin-top: calc(var(--site-header-sticky-offset, 4.5rem) + 0.75rem); }

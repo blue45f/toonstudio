@@ -6,36 +6,29 @@ import {
   Copy,
   Download,
   FlaskConical,
-  GitCompareArrows,
   Heart,
   Link2,
   Palette,
   Plus,
+  Search,
   Trash2,
 } from "lucide-react";
 import { useMemo, useRef, useState, type CSSProperties } from "react";
 import { useLocation, useSearchParams } from "react-router-dom";
 
 import { MarketCompareReadinessVisualHud } from "../components/MarketCompareReadinessVisualHud";
-import {
-  MarketCompareEmptyState,
-  MarketCompareSpecMatrix,
-} from "../components/MarketCompareSpecMatrix";
+import { MarketCompareEmptyState, MarketCompareSpecMatrix } from "../components/MarketCompareSpecMatrix";
+import { MarketNavHeader } from "../components/MarketNavHeader";
 import { MarketResourceCover } from "../components/MarketResourceCover";
-import {
-  MARKET_COMPARE_MAX_ITEMS,
-  useMarketCompare,
-} from "../hooks/use-market-compare";
+import { MARKET_COMPARE_MAX_ITEMS, useMarketCompare } from "../hooks/use-market-compare";
 import { useMarketWishlist } from "../hooks/use-market-wishlist";
 import {
   createMarketComparisonRows,
   summarizeMarketComparison,
   type MarketComparisonRow,
 } from "../models/market-comparison";
-import {
-  marketKindMeta,
-  marketLicenseMeta,
-} from "../models/market-kind";
+import { copyWithNotice } from "../models/market-copy-notice";
+import { marketKindMeta, marketLicenseMeta } from "../models/market-kind";
 import {
   DEFAULT_MARKET_PRODUCTION_PROFILE,
   MARKET_PRODUCTION_PROFILE_STORAGE_KEY,
@@ -54,6 +47,7 @@ import {
 } from "./market-compare-csv";
 
 import { MarketCompareSummaryDisclosure } from "./MarketCompareSummaryDisclosure";
+import { SceneHead } from "@/shared/components/scene/SceneHead";
 import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { introItemProps } from "@/shared/components/page-intro/page-intro-utils";
 import { Container } from "@/shared/components/section";
@@ -61,10 +55,7 @@ import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 import Link from "@/shared/navigation/router-link";
-import {
-  useDocumentTitle,
-  useMetaDescription,
-} from "@/shared/seo/use-document-title";
+import { useDocumentTitle, useMetaDescription } from "@/shared/seo/use-document-title";
 
 function readStoredProductionProfile() {
   if (typeof window === "undefined") return DEFAULT_MARKET_PRODUCTION_PROFILE;
@@ -178,24 +169,21 @@ export function MarketComparePage() {
       visibleRows,
       t("비교 항목", "Compared items"),
     );
-    try {
-      await navigator.clipboard?.writeText(md);
-      setCopiedMarkdown(true);
-    } catch {
-      setCopiedMarkdown(false);
-    }
+    setCopiedMarkdown(await copyWithNotice(
+      md,
+      t("표를 복사했어요", "Table copied"),
+      t("표를 복사하지 못했어요. CSV로 받아 주세요.", "Could not copy the table. Download the CSV instead."),
+    ));
   }
 
   async function handleCopyCompareLink(): Promise<void> {
-    try {
-      await navigator.clipboard?.writeText(
-        `${window.location.origin}${location.pathname}${location.search}${location.hash}`,
-      );
-      setCopiedLink(true);
-      window.setTimeout(() => setCopiedLink(false), 1800);
-    } catch {
-      setCopiedLink(false);
-    }
+    const copied = await copyWithNotice(
+      `${window.location.origin}${location.pathname}${location.search}${location.hash}`,
+      t("주소를 복사했어요", "Link copied"),
+      t("복사하지 못했어요. 주소창에서 직접 복사해 주세요.", "Could not copy. Copy the link from the address bar."),
+    );
+    setCopiedLink(copied);
+    if (copied) window.setTimeout(() => setCopiedLink(false), 1800);
   }
 
   function handleExportCsv(): void {
@@ -217,49 +205,26 @@ export function MarketComparePage() {
 
   return (
     <div>
-      <section>
-        <div className="border-b border-line bg-canvas">
-          <Container size="wide" className="space-y-4 py-6 sm:py-8 [word-break:keep-all]">
-            <header className="flex flex-wrap items-center justify-between gap-3">
-              <div data-ink-enter="rise" className="flex items-center gap-2.5">
-                <GitCompareArrows className="size-5 text-accent" aria-hidden="true" />
-                <h1 className="m-0 text-2xl font-semibold tracking-tight text-fg sm:text-3xl">
-                  {t("소재 비교", "Compare assets")}
-                </h1>
-                <span className="numeral tnum rounded-[6px] border border-line bg-panel px-2 py-0.5 text-xs font-medium text-fg-2 tabular-nums">
-                  {compareCount}/{MARKET_COMPARE_MAX_ITEMS}
-                </span>
-              </div>
-
-              {compareCount > 0 ? (
-                <div className="flex flex-wrap items-center gap-2">
-                  <Link
-                    href="/market/fit-lab"
-                    className={buttonClass({
-                      variant: "outline",
-                      size: "sm",
-                      className: "min-h-11 min-w-11 gap-1.5 rounded-[8px] text-fg-2",
-                    })}
-                  >
-                    <FlaskConical className="size-3.5 text-accent" aria-hidden="true" />
-                    {t("적합성 프로필 설정", "Configure fit profile")}
-                  </Link>
-                  <button
-                    type="button"
-                    onClick={clearCompare}
-                    className={buttonClass({
-                      variant: "outline",
-                      size: "sm",
-                      className: "min-h-11 min-w-11 gap-1.5 rounded-[8px] text-fg-2",
-                    })}
-                  >
-                    <Trash2 className="size-3.5" aria-hidden="true" />
-                    {t("전체 비우기", "Clear all")}
-                  </button>
-                </div>
-              ) : null}
-            </header>
-
+      <Container size="wide" className="py-4 sm:py-6">
+        <SceneHead
+          scene="weigh"
+          size="strip"
+          title={t("소재 비교", "Compare assets")}
+          corner={<MarketNavHeader className="mb-0" />}
+          action={compareCount === 0
+            ? { label: t("소재 찾기", "Find assets"), icon: Search, to: "/market/browse" }
+            : undefined}
+          moreLabel={t("더보기", "More")}
+          more={[
+            { label: t("내 조건 맞추기", "Set my fit profile"), icon: FlaskConical, to: "/market/fit-lab" },
+            ...(compareCount > 0 ? [
+              { id: "copy-markdown", label: copiedMarkdown ? t("표 복사됨", "Table copied") : t("표 복사", "Copy table"), icon: copiedMarkdown ? Check : Copy, onSelect: () => void handleCopyMarkdown() },
+              { id: "copy-link", label: copiedLink ? t("주소 복사됨", "Link copied") : t("주소 복사", "Copy link"), icon: copiedLink ? Check : Link2, onSelect: () => void handleCopyCompareLink() },
+              { id: "export-csv", label: t("CSV 받기", "Download CSV"), icon: Download, onSelect: handleExportCsv },
+              { label: t("전체 비우기", "Clear all"), icon: Trash2, onSelect: clearCompare, danger: true },
+            ] : []),
+          ]}
+        />
             <AtelierPageVisualHero
               imageSrc="/brand/atelier-page-heroes/hero-market-compare.webp"
               imageAlt={t(
@@ -316,18 +281,13 @@ export function MarketComparePage() {
                 )}
               </p>
             </AtelierPageVisualHero>
-          </Container>
-        </div>
-      </section>
-
-      <Container size="wide" className="py-7 sm:py-10">
         {compareCount === 0 ? (
           <MarketCompareEmptyState />
         ) : (
           <>
             <ul
               data-ink-stagger="panel"
-              className="grid gap-3.5 sm:grid-cols-2 xl:grid-cols-4"
+              className="mt-6 grid gap-3.5 sm:grid-cols-2 xl:grid-cols-4"
             >
               {evaluations.map(({ record, evaluation, ratioPercent }, index) => {
                 const kind = marketKindMeta(record.kind);
@@ -507,56 +467,6 @@ export function MarketComparePage() {
                     {onlyDiffs
                       ? t("전체 항목 보기", "Show all rows")
                       : t("차이점만 강조 보기", "Show differences only")}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => void handleCopyMarkdown()}
-                    className={buttonClass({
-                      variant: "outline",
-                      size: "sm",
-                      className: "min-h-11 min-w-11 gap-1.5 rounded-[8px] text-xs",
-                    })}
-                  >
-                    {copiedMarkdown ? (
-                      <Check className="size-3.5 text-good" aria-hidden="true" />
-                    ) : (
-                      <Copy className="size-3.5" aria-hidden="true" />
-                    )}
-                    {copiedMarkdown
-                      ? t("비교표 복사됨", "Table copied")
-                      : t("비교표 Markdown 복사", "Copy Markdown table")}
-                  </button>
-                  <button
-                    type="button"
-                    data-testid="market-compare-copy-link"
-                    onClick={() => void handleCopyCompareLink()}
-                    className={buttonClass({
-                      variant: "outline",
-                      size: "sm",
-                      className: "min-h-11 min-w-11 gap-1.5 rounded-[8px] text-xs",
-                    })}
-                  >
-                    {copiedLink ? (
-                      <Check className="size-3.5 text-good" aria-hidden="true" />
-                    ) : (
-                      <Link2 className="size-3.5" aria-hidden="true" />
-                    )}
-                    {copiedLink
-                      ? t("주소 복사됨", "Link copied")
-                      : t("비교 주소 복사", "Copy compare link")}
-                  </button>
-                  <button
-                    type="button"
-                    data-testid="market-compare-export-csv"
-                    onClick={handleExportCsv}
-                    className={buttonClass({
-                      variant: "outline",
-                      size: "sm",
-                      className: "min-h-11 min-w-11 gap-1.5 rounded-[8px] text-xs",
-                    })}
-                  >
-                    <Download className="size-3.5" aria-hidden="true" />
-                    {t("비교표 CSV 저장", "Export CSV")}
                   </button>
                 </div>
                 <div className="flex gap-2">

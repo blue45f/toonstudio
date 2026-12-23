@@ -55,14 +55,6 @@ export function StudioQuickShapePanel({
         className
       )}
     >
-      {/* soft ambient wash — warm-ink only, no cool blues */}
-      {active ? (
-        <div
-          aria-hidden
-          className="pointer-events-none absolute -right-6 -top-8 size-24 rounded-full bg-accent/10 blur-2xl"
-        />
-      ) : null}
-
       <div className="relative space-y-3 p-3">
         <div className="flex items-start justify-between gap-2.5">
           <div className="flex min-w-0 items-start gap-2.5">

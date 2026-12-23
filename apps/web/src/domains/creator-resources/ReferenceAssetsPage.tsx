@@ -46,6 +46,7 @@ import { useTranslatedResearchQuery } from "./use-translated-research-query";
 import { downloadText, useCreatorWorkspace } from "./workspace";
 
 import type { CreatorResource, ResourceSearchResult } from "@/shared/lib/creator-resources";
+import type { MoreItem } from "@/shared/components/scene/MoreMenu";
 import type { ReferenceSearchState, ReferenceViewState } from "@/shared/lib/reference-assets";
 
 import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
@@ -55,6 +56,7 @@ import {
   ATELIER_ECOSYSTEM_SHOWCASE_8,
   NOTEBOOKLM_ECOSYSTEM_AUDIO_GUIDES_4,
 } from "@/shared/audio/atelier-ecosystem-media-packs";
+import { PageExtra } from "@/shared/components/scene/PageExtras";
 import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { copyText } from "@/shared/lib/copy-text";
 import { attributionMarkdown, parseSearchResult } from "@/shared/lib/creator-resources";
@@ -121,7 +123,6 @@ export function ReferenceAssetsPage() {
   useBilingualI18nRevision();
   const bt = useBilingual(SCOPE);
   const [params, setParams] = useSearchParams();
-  const [copiedSearchLink, setCopiedSearchLink] = useState(false);
   const [heroAudioOpen, setHeroAudioOpen] = useState(false);
   const paramKey = params.toString();
   const parsed = useMemo(() => parseReferenceUrlParams(new URLSearchParams(paramKey)), [paramKey]);
@@ -171,7 +172,6 @@ export function ReferenceAssetsPage() {
 
   useEffect(() => {
     setDraft(requestSearch);
-    setCopiedSearchLink(false);
     if (requestSearch.field !== "all" || requestSearch.departmentId || requestSearch.medium || requestSearch.geoLocation || requestSearch.dateBegin || requestSearch.dateEnd || requestSearch.highlightOnly) {
       setAdvancedOpen(true);
     }
@@ -360,7 +360,7 @@ export function ReferenceAssetsPage() {
   const handleCopySearchLink = async () => {
     const url = `${window.location.origin}/research/assets${paramKey ? `?${paramKey}` : ""}`;
     const ok = await copyText(url);
-    setCopiedSearchLink(ok);
+    toast(ok ? bt("검색 조건 링크를 복사했어요.", "Search link copied.") : bt("링크를 복사하지 못했어요.", "Could not copy the link."), { tone: ok ? "success" : "error" });
   };
 
   const showControls = Boolean(search.query || view.mode === "saved" || savedItems.length);
@@ -374,21 +374,19 @@ export function ReferenceAssetsPage() {
     return pool.find((item) => item.asset?.isHighlight && item.imageUrl) ?? null;
   }, [view.mode, savedItems, result]);
 
+  const more: readonly MoreItem[] = showControls ? [
+    { id: "copy-search", label: "검색 조건 링크 복사", icon: Link2, onSelect: () => void handleCopySearchLink() },
+    { id: "export-csv", label: "레퍼런스 출처 CSV", icon: Download, disabled: !csvTargets.length, onSelect: exportReferenceCsv },
+  ] : [];
+
   return (
     <ResourceLayout
       width="wide"
-      title="창작 레퍼런스 아틀라스"
+      title={bt("레퍼런스", "References")}
+      more={more}
       intro={bt(
         "The Met의 CC0·공개 도메인 미술 자료를 장면 목적에 맞게 찾고 출처와 함께 비교·보관해요.",
         "Search, compare, and save verified CC0 public-domain artworks from The Met with sources.",
-      )}
-      heroContent={(
-        <ul className="flex flex-wrap gap-2" aria-label="레퍼런스 아틀라스 특징">
-          <li><CountBadge><ShieldCheck size={14} aria-hidden="true" /> 공개 이용 검증</CountBadge></li>
-          <li><CountBadge><Filter size={14} aria-hidden="true" /> 장면 목적 필터</CountBadge></li>
-          <li><CountBadge><Scale size={14} aria-hidden="true" /> 최대 4개 비교</CountBadge></li>
-          <li><CountBadge><Tags size={14} aria-hidden="true" /> 저장 자료 {savedItems.length}개</CountBadge></li>
-        </ul>
       )}
       heroAside={heroItem ? (
         <figure className="relative min-h-60 self-stretch overflow-hidden rounded-3xl border border-line bg-panel">
@@ -497,9 +495,15 @@ export function ReferenceAssetsPage() {
         </div>
       </AtelierPageVisualHero>
 
-      <AtelierReferenceMoodboardGallery />
-
-      <ProviderStatus provider="met" />
+      <PageExtra>
+        <ul className="m-0 flex list-none flex-wrap gap-2 p-0" aria-label="레퍼런스 아틀라스 특징">
+          <li><CountBadge><ShieldCheck size={14} aria-hidden="true" /> 공개 이용 검증</CountBadge></li>
+          <li><CountBadge><Filter size={14} aria-hidden="true" /> 장면 목적 필터</CountBadge></li>
+          <li><CountBadge><Scale size={14} aria-hidden="true" /> 최대 4개 비교</CountBadge></li>
+          <li><CountBadge><Tags size={14} aria-hidden="true" /> 저장 자료 {savedItems.length}개</CountBadge></li>
+        </ul>
+      </PageExtra>
+      <PageExtra><ProviderStatus provider="met" /></PageExtra>
 
       <SearchWorkspace
         draft={draft}
@@ -532,21 +536,6 @@ export function ReferenceAssetsPage() {
             onExportMarkdown={() => downloadText("toonstudio-reference-sources.md", attributionMarkdown(savedItems))}
             onExportJson={exportJson}
           />
-          <div className="flex flex-wrap items-center justify-end gap-2">
-            <button type="button" className={`${RESOURCE_BUTTON} gap-2`} onClick={() => void handleCopySearchLink()}>
-              <Link2 size={15} aria-hidden="true" />
-              {copiedSearchLink ? "검색 조건 링크 복사됨" : "검색 조건 링크 복사"}
-            </button>
-            <button
-              type="button"
-              className={`${RESOURCE_BUTTON} gap-2`}
-              disabled={!csvTargets.length}
-              onClick={exportReferenceCsv}
-            >
-              <Download size={15} aria-hidden="true" />
-              레퍼런스 출처 CSV
-            </button>
-          </div>
         </>
       ) : null}
 
@@ -604,11 +593,13 @@ export function ReferenceAssetsPage() {
         />
       ) : null}
 
+      {!search.query && view.mode === "results" ? <AtelierReferenceMoodboardGallery /> : null}
+
       {!search.query && view.mode === "results" ? (
         <SiteDisclosure
           icon={ShieldCheck}
-          title="이 자료는 어떻게 고르나요?"
-          summary="권리 상태를 먼저 확인하고, 메타데이터로 좁히고, 비교한 뒤 저장해요."
+          title="고르는 기준"
+          badge={3}
         >
           <div className="grid gap-4 md:grid-cols-3">
             <div>

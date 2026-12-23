@@ -327,24 +327,17 @@ export function StudioAiSupportCenterChat({
       <div className="border-b border-line bg-panel px-4 py-4 sm:px-6 sm:py-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0 flex-1">
-            <p className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-accent">
-              <Headphones size={14} aria-hidden="true" />
-              AI SUPPORT CENTER · ₩0
-            </p>
             <h2
               id="ai-support-center-title"
-              className="mt-1.5 text-xl font-bold tracking-tight text-fg sm:text-2xl"
+              className="m-0 text-xl font-bold tracking-tight text-fg"
             >
-              AI 고객센터 · 1:1 실시간 채팅상담
+              무엇이 막혔나요?
             </h2>
-            <p className="mt-1 text-xs leading-6 text-fg-2 sm:text-sm">
-              막힌 작업을 편하게 한 줄로 물어보세요. 바로 이동하는 해결 버튼과 함께 안내하고, 필요하면 문의 한 줄만으로 담당자에게 넘겨 드려요.
-            </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <span className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card px-3 text-xs font-semibold text-fg-2">
               <ShieldCheck size={15} className="shrink-0 text-success" aria-hidden="true" />
-              ₩0 무료 · 개인정보 자동 마스킹
+              무료 · 개인정보 가림
             </span>
             <button
               type="button"
@@ -358,8 +351,7 @@ export function StudioAiSupportCenterChat({
         </div>
 
         <div className="mt-4" aria-label="빠른 질문 선택">
-          <p className="text-xs font-bold text-fg-2">자주 막히는 문제 바로 묻기</p>
-          <div className="mt-2 flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-2">
             {SUPPORT_AI_QUICK_PROMPTS.map((chip) => (
               <button
                 key={chip.id}

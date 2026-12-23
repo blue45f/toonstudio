@@ -1,11 +1,11 @@
 import {
+  ArrowLeft,
   Eye,
   EyeOff,
   FileSpreadsheet,
-  Inbox,
+  LogIn,
   RefreshCw,
   Search,
-  ShieldCheck,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
@@ -16,7 +16,9 @@ import type { PromotionReport } from "@toonstudio/contracts/promotion";
 
 import { promotionClient } from "@/platform/promotion-client";
 import { getApiErrorMessage } from "@/platform/api";
-import { ActionableEmptyState } from "@/shared/components/ActionableEmptyState";
+import { SceneEmpty } from "@/domains/community/public/SceneEmpty";
+import { PageExtra } from "@/shared/components/scene/PageExtras";
+import { SceneHead } from "@/shared/components/scene/SceneHead";
 import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useI18n } from "@/shared/lib/i18n-core";
@@ -146,26 +148,18 @@ function PromotionReports({ userId }: { userId: string | null }) {
 
   return (
     <div className="pc-shell pc-narrow">
-      <Link to="/community/promote" className="inline-flex min-h-11 items-center">
-        {bt("← 홍보 커뮤니티", "← Promotion community")}
-      </Link>
-      <h1>{bt("홍보 신고 관리", "Promotion report moderation")}</h1>
-      <p className="pc-caption">
-        {bt(
-          "운영자 전용 · 최근 신고 100개. 각 신고에서 바로 비공개·복구할 수 있어요.",
-          "Moderator-only · latest 100 reports. Hide or restore right from each report.",
-        )}
-      </p>
-
-      {!userId && (
-        <ActionableEmptyState
-          art="none"
-          icon={ShieldCheck}
-          title={bt("운영자 계정으로 로그인해 주세요", "Sign in with a moderator account")}
-          description={bt("신고 관리 기능은 운영자 권한이 필요해요.", "Report moderation requires moderator access.")}
-          primary={{ href: "/auth/login", label: bt("로그인", "Sign in") }}
-        />
-      )}
+      <SceneHead scene="magnify" size="strip" title={bt("홍보 신고", "Promo reports")} className="mb-5"
+        {...(userId ? {} : { action: { label: bt("로그인", "Sign in"), icon: LogIn, to: "/auth/login" } })}
+        moreLabel={bt("더보기", "More")}
+        more={[
+          { label: bt("홍보 커뮤니티", "Promotion community"), icon: ArrowLeft, to: "/community/promote" },
+          ...(userId ? [{ label: bt("새로고침", "Refresh"), icon: RefreshCw, onSelect: retry, disabled: !items }] : []),
+          ...(userId && items && items.length > 0 ? [{ label: bt("신고 목록 CSV 저장", "Export CSV"), icon: FileSpreadsheet, onSelect: handleExportCsv, disabled: !filteredItems || filteredItems.length === 0 }] : []),
+        ]} />
+      <PageExtra><p className="m-0">{bt(
+        "운영자 전용 · 최근 신고 100개. 각 신고에서 바로 비공개·복구할 수 있어요.",
+        "Moderator-only · latest 100 reports. Hide or restore right from each report.",
+      )}</p></PageExtra>
 
       {userId && error && (
         <div className="pc-error" role="alert">
@@ -177,27 +171,8 @@ function PromotionReports({ userId }: { userId: string | null }) {
         </div>
       )}
 
-      <div className="pc-actions">
-        <button className="pc-button min-h-11" type="button" disabled={!userId || !items} onClick={retry}>
-          <RefreshCw size={15} aria-hidden="true" />
-          {bt("새로고침", "Refresh")}
-        </button>
-        {userId && items && items.length > 0 && (
-          <button
-            className="pc-button min-h-11"
-            type="button"
-            data-testid="promo-mod-export-csv"
-            disabled={!filteredItems || filteredItems.length === 0}
-            onClick={handleExportCsv}
-          >
-            <FileSpreadsheet size={15} aria-hidden="true" />
-            {bt("신고 목록 CSV 저장", "Export CSV")}
-          </button>
-        )}
-      </div>
-
       {userId && items && items.length > 0 ? (
-        <SurfaceTelemetryAudioHud
+        <PageExtra><SurfaceTelemetryAudioHud
           testId="promotion-moderation-telemetry-hud"
           audioButtonTestId="promotion-moderation-audio-btn"
           locale={isKo ? "ko" : "en"}
@@ -209,7 +184,7 @@ function PromotionReports({ userId }: { userId: string | null }) {
             { id: "hidden", label: bt("비공개 전환", "Hidden"), value: counts.hidden, tone: "warn" },
             { id: "filtered", label: bt("필터 일치", "Filtered"), value: filteredItems?.length ?? 0, tone: "accent" },
           ]}
-        />
+        /></PageExtra>
       ) : null}
 
       {userId && items && items.length > 0 && (
@@ -256,7 +231,7 @@ function PromotionReports({ userId }: { userId: string | null }) {
       )}
 
       <section aria-labelledby="pc-reports-title">
-        <h2 id="pc-reports-title" className="pc-form-section-title">
+        <h2 id="pc-reports-title" className={items && items.length > 0 ? "pc-form-section-title" : "sr-only"}>
           {bt("접수된 신고", "Received reports")}
         </h2>
 
@@ -280,15 +255,7 @@ function PromotionReports({ userId }: { userId: string | null }) {
         )}
 
         {items?.length === 0 && (
-          <ActionableEmptyState
-            icon={Inbox}
-            title={bt("접수된 신고가 없어요", "No reports yet")}
-            description={bt(
-              "현재 검토 대기 중인 신고가 없어요. 새로운 신고가 접수되면 여기에 표시돼요.",
-              "There are no reports waiting for review. New reports will appear here.",
-            )}
-            primary={{ href: "/community/promote", label: bt("홍보 커뮤니티 보기", "View promotion community") }}
-          />
+          <SceneEmpty scene="harbor" text={bt("접수된 신고가 없어요", "No reports yet")} />
         )}
 
         {items && items.length > 0 && filteredItems?.length === 0 && (

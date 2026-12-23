@@ -42,7 +42,7 @@ describe("참여 전송의 응답 유실 복구", () => {
     const showPage = () => render(<MemoryRouter><CommunityParticipationPage /></MemoryRouter>);
     showPage();
     await screen.findByText("서버 접수를 이용할 수 있어요");
-    fireEvent.click(screen.getByRole("button", { name: "소식만 받기" }));
+    fireEvent.click(screen.getByRole("button", { name: /^소식\./ }));
     fireEvent.change(screen.getByLabelText("연령대"), { target: { value: "18-29" } });
     fireEvent.click(screen.getByRole("checkbox", { name: /연락 정보를 별도로 제공/ }));
     fireEvent.change(screen.getByLabelText("이메일"), { target: { value: "private@example.test" } });

@@ -1,6 +1,6 @@
 import {
   MARKET_CART_SCOPE, MARKET_NAV_SELECTOR, captureMarket, cartRow, expect, marketNavigation, openMarket,
-  seedCarts, test, waitForMarketSettled,
+  openMarketGet, openMarketSort, seedCarts, test, waitForMarketSettled,
 } from "./fixtures/market-cart-browser";
 
 test("원본 마켓의 장바구니·정렬·상세 화면과 키보드 동작을 확인한다", async ({ context, page, market }, info) => {
@@ -21,12 +21,13 @@ test("원본 마켓의 장바구니·정렬·상세 화면과 키보드 동작�
   await expect(trigger).toHaveAttribute("aria-haspopup", mobile ? "dialog" : "menu");
   if (mobile) await trigger.tap();
   else await trigger.press("Enter");
-  const menu = page.getByRole(mobile ? "dialog" : "menu", menuName);
+  // 폰의 아래 시트는 제목("마켓")이 이름이고, 넓은 화면의 목록은 연 단추의 이름을 그대로 쓴다.
+  const menu = mobile ? page.getByRole("dialog", { name: "마켓", exact: true }) : page.getByRole("menu", menuName);
   await expect(menu).toBeVisible();
   const browse = menu.getByRole(mobile ? "link" : "menuitem", { name: "찾아보기", exact: true });
   await expect(browse).toHaveAttribute("href", "/market/browse");
   await browse.click();
-  await page.getByRole("combobox", { name: "정렬 기준", exact: true }).selectOption("helpfulCount");
+  await (await openMarketSort(page)).selectOption("helpfulCount");
   const cards = page.locator(".market-browse-results > li");
   await expect(cards.first()).toContainText("인기 색감 팔레트");
   await waitForMarketSettled(page);
@@ -52,6 +53,7 @@ test("원본 마켓의 장바구니·정렬·상세 화면과 키보드 동작�
 
   await cards.first().getByRole("link", { name: "인기 색감 팔레트 상세 보기", exact: true }).first().click();
   await expect(page.getByRole("heading", { name: "인기 색감 팔레트", exact: true }).first()).toBeVisible();
+  await openMarketGet(page);
   await expect(page.getByRole("link", { name: "인기 색감 팔레트 담김 · 장바구니 보기", exact: true })).toBeVisible();
   await waitForMarketSettled(page);
   await captureMarket(page, info, "resource-detail", [

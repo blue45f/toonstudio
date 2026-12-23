@@ -6,6 +6,7 @@ import { Link } from "react-router-dom";
 import { productionAssignmentName } from "./production-labels";
 import { productionManuscriptRevisionLabel, type ProductionManuscriptProcess } from "./production-manuscript-model";
 import { productionSurfacePath } from "./production-project-surfaces";
+import { ProductionFold } from "./ProductionFold";
 import { ProductionPill } from "./production-ui";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { cn } from "@/shared/lib/utils";
@@ -36,7 +37,6 @@ export function ProductionEpisodeFileBoxDrawer({
   compareProcesses,
   bt,
 }: ProductionEpisodeFileBoxDrawerProps) {
-  const [fileBoxOpen, setFileBoxOpen] = useState(false);
   const [fileBoxFilter, setFileBoxFilter] = useState<EpisodeFileBoxFilter>("all");
   const currentEpisodeScope = episodeScope(aggregate.projectId, episodeId);
   const episodeDeliverableFiles = aggregate.deliverables.filter((item) =>
@@ -44,27 +44,13 @@ export function ProductionEpisodeFileBoxDrawer({
   );
 
   return (
-    <details
-      data-testid="episode-file-box-drawer"
-      className="rounded-2xl border border-line bg-card"
-      onToggle={(event) => {
-        if (event.currentTarget.open) setFileBoxOpen(true);
-      }}
+    <ProductionFold
+      icon={FolderOpen}
+      label={bt("회차 파일함", "Episode files")}
+      count={compareProcesses.length + episodeDeliverableFiles.length}
+      testId="episode-file-box-drawer"
     >
-      <summary
-        onClick={() => setFileBoxOpen(true)}
-        className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-2xl px-4 py-2 text-sm font-bold text-fg outline-none transition-colors duration-150 hover:bg-raised motion-reduce:transition-none [word-break:keep-all] focus-visible:ring-2 focus-visible:ring-accent [&::-webkit-details-marker]:hidden"
-      >
-        <span className="flex items-center gap-2">
-          <FolderOpen className="size-4 text-accent" aria-hidden="true" />
-          {bt("회차 파일함 (원고 · 납품 파일 한곳 보기)", "Episode File Box (Manuscripts & Deliverables)")}
-        </span>
-        <span className="text-xs font-normal tabular-nums text-fg-3">
-          {formatI18nTemplate(bt("공정 아티팩트 {v0}건 · 납품 {v1}건", "{v0} artifact(s) · {v1} deliverable(s)"), { v0: compareProcesses.length, v1: episodeDeliverableFiles.length })}
-        </span>
-      </summary>
-      {fileBoxOpen ? (
-        <div className="space-y-3 border-t border-line p-4">
+        <div className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap gap-1.5" role="group" aria-label={bt("파일함 분류", "File box category")}>
               {([
@@ -143,7 +129,6 @@ export function ProductionEpisodeFileBoxDrawer({
             </ul>
           )}
         </div>
-      ) : null}
-    </details>
+    </ProductionFold>
   );
 }

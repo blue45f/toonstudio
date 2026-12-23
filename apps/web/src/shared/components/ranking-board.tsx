@@ -31,9 +31,10 @@ import {
   RANK_ENTRY_STAGGER_STEP_MS,
 } from "./rank-row";
 import { SignalWorkbench } from "./ranking-board-signal";
+import { completeRankingInsights } from "./ranking-insights";
 import { RankingPrimaryControls } from "./ranking-primary-controls";
 import { RankingSkeleton } from "./ranking-board-skeleton";
-import { ErrorState } from "./feedback/error-state";
+import { LoadErrorLine } from "./feedback/load-error-line";
 import { metricFor, formatUpdatedAt } from "./ranking-board-utils";
 import { StaggerReveal } from "./stagger-reveal";
 import { TitleCard } from "./title-card";
@@ -235,7 +236,7 @@ export function RankingBoard({
         if (!alive) return;
         setRanked(data.items);
         setRankingMeta(data.meta);
-        setInsights(data.insights);
+        setInsights(completeRankingInsights(data.insights));
         // 스냅샷 산식 운영 — 폴링 주기는 서버 refreshSeconds 기준(외부 실시간 TTL 없음).
         // 주기가 바뀌어도 첫 로드 직후 스켈레톤으로 재요청하지 않고 다음 백그라운드 갱신에만 반영한다.
         const pollMs = Math.max(30_000, Math.min(300_000, data.meta.refreshSeconds * 1000));
@@ -503,10 +504,11 @@ export function RankingBoard({
       {isLoading ? (
         <RankingSkeleton />
       ) : state === "error" ? (
-        <ErrorState
+        <LoadErrorLine
           title={restStatusText("rest.status.ranking.loadFailed", "랭킹을 불러오지 못했어요.")}
-          message={restStatusText("rest.status.ranking.loadFailedMessage", "연결 상태를 확인한 뒤 다시 시도해 주세요.")}
+          detail={restStatusText("rest.status.ranking.loadFailedMessage", "연결 상태를 확인한 뒤 다시 시도해 주세요.")}
           onRetry={retry}
+          className="py-4"
         />
       ) : visibleRanked.length === 0 ? (
         <div className="rounded-xl border border-line bg-panel/30 px-5 py-14 text-center">
@@ -585,8 +587,7 @@ export function RankingBoard({
                   <span className="block truncate text-sm font-medium text-fg group-hover:text-accent">
                     {r.title.title}
                   </span>
-                  <span className="mt-0.5 block truncate text-xs text-fg-3">{r.title.synopsis}</span>
-                  <span className="flex items-center gap-1.5">
+                  <span className="mt-1 flex items-center gap-1.5">
                     <RatingInline value={r.title.stats.ratingAvg} estimated={statsAreEstimated(r.title)} size="xs" />
                     <PlatformTags availability={r.title.availability} max={1} />
                   </span>

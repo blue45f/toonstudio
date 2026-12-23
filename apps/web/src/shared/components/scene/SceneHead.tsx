@@ -1,10 +1,12 @@
 import { MoreHorizontal } from "lucide-react";
 import type { ReactNode } from "react";
 
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 import { MoreMenu } from "./MoreMenu";
 import type { MoreItem } from "./MoreMenu";
+import { PageExtrasDock } from "./PageExtras";
 import { SceneAction } from "./SceneAction";
 import type { SceneActionSpec } from "./SceneAction";
 import { ScenePanel } from "./ScenePanel";
@@ -29,22 +31,24 @@ export interface SceneHeadProps {
   readonly className?: string;
 }
 
-/** 쪽 머리: 장면 한 장, 제목 하나, 할 일 하나. 나머지는 더보기에 있다. */
+/** 쪽 머리: 장면 한 장, 제목 하나, 할 일 하나. 나머지 할 일은 더보기에, 소개·소리·숫자는 그림 귀퉁이 단추에 있다. */
 export function SceneHead({
-  scene, title, action, more, moreLabel = "⋯", size = "hero", priority = true, titleId, children, corner, className,
+  scene, title, action, more, moreLabel, size = "hero", priority = true, titleId, children, corner, className,
 }: SceneHeadProps) {
+  const bt = useBilingual("SceneHead");
   return (
     <header className={cn("scene-head", className)} data-size={size}>
       <ScenePanel scene={scene} ratio="fill" priority={priority} className="scene-head__scene" />
       {corner ? <div className="scene-head__corner">{corner}</div> : null}
       <div className="scene-head__bar">
         <h1 id={titleId} className="scene-head__title">{title}</h1>
-        {children}
+        {children ? <div className="scene-head__aside">{children}</div> : null}
         {action ? <SceneAction {...action} /> : null}
         {more && more.length > 0 ? (
-          <MoreMenu label={moreLabel} items={more} icon={MoreHorizontal} className="scene-head__more" />
+          <MoreMenu label={moreLabel ?? bt("더보기", "More")} items={more} icon={MoreHorizontal} className="scene-head__more" />
         ) : null}
       </div>
+      <PageExtrasDock />
     </header>
   );
 }

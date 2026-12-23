@@ -39,8 +39,8 @@ describe("MarketFamilyPicker", () => {
   });
 
   it("keeps each label on one line so narrow grids never break words letter by letter", () => {
-    picker(<MarketFamilyPicker labelledBy="picker-title" selected="all" target={{ kind: "button", onSelect: vi.fn() }} />);
-    for (const button of screen.getAllByRole("button")) {
+    picker(<MarketFamilyPicker labelledBy="picker-title" selected="all" target={{ kind: "link", hrefFor: () => "/market/browse" }} />);
+    for (const button of screen.getAllByRole("link")) {
       expect(button.className).toContain("whitespace-nowrap");
       expect(button.className).toContain("shrink-0");
       expect(button.className).toContain("min-h-11");
@@ -52,15 +52,19 @@ describe("MarketFamilyPicker", () => {
     expect(group.className).not.toContain("overflow-x-auto");
   });
 
-  it("reports the chosen family to the page filter and marks the selection as pressed", () => {
+  it("reports the chosen family to the page filter and marks the selection as checked", async () => {
     const onSelect = vi.fn();
     picker(<MarketFamilyPicker labelledBy="picker-title" selected="3d" target={{ kind: "button", onSelect }} />);
-    expect(screen.getByRole("button", { name: "3D" }).getAttribute("aria-pressed")).toBe("true");
-    expect(screen.getByRole("button", { name: "전체" }).getAttribute("aria-pressed")).toBe("false");
+    const openPicker = () => fireEvent.keyDown(screen.getByRole("button", { name: "소재 종류: 3D" }), { key: "Enter" });
+    expect(screen.getAllByRole("button")).toHaveLength(1);
+    openPicker();
+    expect((await screen.findByRole("menuitemcheckbox", { name: "3D" })).getAttribute("aria-checked")).toBe("true");
+    expect(screen.getByRole("menuitemcheckbox", { name: "전체" }).getAttribute("aria-checked")).toBe("false");
 
-    fireEvent.click(screen.getByRole("button", { name: "색·보정" }));
+    fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "색·보정" }));
     expect(onSelect).toHaveBeenLastCalledWith(expect.objectContaining({ id: "look" }));
-    fireEvent.click(screen.getByRole("button", { name: "전체" }));
+    openPicker();
+    fireEvent.click(await screen.findByRole("menuitemcheckbox", { name: "전체" }));
     expect(onSelect).toHaveBeenLastCalledWith(null);
   });
 });

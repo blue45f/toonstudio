@@ -12,10 +12,6 @@ export const COLLAB_BENCHMARK_DATASET: DomainBenchmarkDataset = {
   path: "/about/technology/collab-benchmarks",
   routeSlug: "collab-benchmarks",
   testIdPrefix: "collab-peer",
-  eyebrow: {
-    ko: "REALTIME COLLABORATION & REVIEW · PEER-TO-PEER",
-    en: "REALTIME COLLABORATION & REVIEW · PEER-TO-PEER",
-  },
   title: {
     ko: "웹툰·콘텐츠 실시간 협업·리뷰 서비스 6종 상호 비교",
     en: "6 Webtoon & Content Collaboration Services Peer-to-Peer Benchmark",
@@ -46,49 +42,49 @@ export const COLLAB_BENCHMARK_DATASET: DomainBenchmarkDataset = {
     {
       id: "vertical-pin-review",
       label: { ko: "세로 스크롤 컷·핀 리뷰", en: "Vertical Scroll & Pin Review" },
-      shortLabel: { ko: "세로 컷·핀 리뷰", en: "Pin Review" },
+      shortLabel: { ko: "핀 검수", en: "Pins" },
       description: { ko: "세로 장편 원고 위 좌표 핀 댓글과 수정 지시 정밀도", en: "Pinned spatial comments on tall vertical webtoon strips" },
     },
     {
       id: "crdt-realtime",
       label: { ko: "동시 편집·CRDT 동기화", en: "Realtime Sync & CRDT" },
-      shortLabel: { ko: "동시 편집·동기화", en: "Realtime Sync" },
+      shortLabel: { ko: "동시 편집", en: "Live edit" },
       description: { ko: "다중 접속자 동시 편집 시 충돌 방지와 상태 반영 속도", en: "Conflict-free concurrent editing across multiple cursors" },
     },
     {
       id: "version-compare",
       label: { ko: "버전 비교·어니언 스킨", en: "Version Diff & Overlay" },
-      shortLabel: { ko: "버전 비교·차분", en: "Version Diff" },
+      shortLabel: { ko: "버전", en: "Versions" },
       description: { ko: "수정 전·후 컷 나란히 비교, 슬라이더 및 투명도 대조", en: "Side-by-side, swipe and onion-skin revision comparison" },
     },
     {
       id: "rbac-division",
       label: { ko: "역할 권한(RBAC)·분업 배정", en: "RBAC & Division Roles" },
-      shortLabel: { ko: "역할 권한·분업", en: "RBAC & Roles" },
+      shortLabel: { ko: "권한", en: "Roles" },
       description: { ko: "콘티·선화·밑색·배경·식자 담당자별 접근·레이어 잠금", en: "Role-scoped access for ink, flatting, 3D and lettering" },
     },
     {
       id: "schedule-tracking",
       label: { ko: "회차 일정·공정 트래킹", en: "Episode & Shot Tracking" },
-      shortLabel: { ko: "일정·공정 관리", en: "Scheduling" },
+      shortLabel: { ko: "일정", en: "Schedule" },
       description: { ko: "마감 캘린더, 병목 공정 상태, 다작 동시 진척 파악", en: "Deadline tracking, stage statuses and bottleneck visibility" },
     },
     {
       id: "offline-local-authority",
       label: { ko: "오프라인 복원·로컬 권위", en: "Offline Local Authority" },
-      shortLabel: { ko: "오프라인·로컬 원본", en: "Offline Safety" },
+      shortLabel: { ko: "오프라인", en: "Offline" },
       description: { ko: "인터넷 단절 시 로컬 원본 유지와 안전한 재동기화", en: "Local draft safety offline with reliable resynchronization" },
     },
     {
       id: "large-file-handoff",
       label: { ko: "대용량 PSD·에셋 핸드오프", en: "Large PSD & Asset Handoff" },
-      shortLabel: { ko: "대용량 파일 전달", en: "File Handoff" },
+      shortLabel: { ko: "파일", en: "Files" },
       description: { ko: "수백 MB 원고·3D 파일의 링크 공유 및 버전 덮어쓰기 방지", en: "Reliable transfer of heavy layered files without overwrites" },
     },
     {
       id: "team-onboarding-cost",
       label: { ko: "소규모 팀 도입·비용 부담", en: "Small-Team Cost & Onboarding" },
-      shortLabel: { ko: "도입·비용 부담", en: "Team Cost" },
+      shortLabel: { ko: "비용", en: "Cost" },
       description: { ko: "외주 어시스턴트 초대 편의성과 좌석당 과금 장벽", en: "Guest assistant invite friction and per-seat cost" },
     },
   ],
@@ -304,10 +300,6 @@ export const COLLAB_BENCHMARK_DATASET: DomainBenchmarkDataset = {
     },
   ],
   defaultPresetId: "collab-core-four",
-  selfPositionHeading: {
-    ko: "협업·리뷰 영역에서 ToonStudio의 현재 구현(Current)과 향후 목표(Target)",
-    en: "ToonStudio Current vs Target Boundary in Collaboration",
-  },
   selfPositionIntro: {
     ko: "파일을 내려받고 다시 올리는 분절된 검수 루프를 줄이기 위해 로컬 우선 CRDT와 분업 OS 계약을 먼저 구현했습니다.",
     en: "Built local-first CRDT syncing and division RBAC contracts first to cut repetitive export-and-reupload review loops.",
@@ -350,10 +342,6 @@ export const COLLAB_BENCHMARK_DATASET: DomainBenchmarkDataset = {
       },
     },
   ],
-  insightsHeading: {
-    ko: "협업 서비스 비교에서 도출한 내재화 인사이트",
-    en: "Internalization Insights From Collaboration Peers",
-  },
   insights: [
     {
       id: "insight-pin-diff",

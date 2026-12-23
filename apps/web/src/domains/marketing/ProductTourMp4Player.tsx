@@ -402,7 +402,7 @@ export function ProductTourMp4Player({
 
         <div className="product-tour-player__layout">
           <div className="product-tour-player__main">
-            <div className="product-tour-player__screen" aria-busy={loading || undefined}>
+            <div className="product-tour-player__screen" role="group" aria-label={copy.videoTitle} tabIndex={-1} aria-busy={loading || undefined}>
               {fallbackNotice ? (
                 <div className="product-tour-player__fallback-notice" role="status">
                   <RotateCcw size={14} aria-hidden="true" />

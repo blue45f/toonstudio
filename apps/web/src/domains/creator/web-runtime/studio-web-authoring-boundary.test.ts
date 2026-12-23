@@ -9,8 +9,8 @@ const CREATOR = resolve(HERE, "..");
 
 const PRODUCTION_FILES = [
   resolve(HERE, "studio-web-authoring-runtime.ts"),
-  resolve(HERE, "studio-web-authoring-project-v3.ts"),
-  resolve(HERE, "studio-web-authoring-project-v3-repository.ts"),
+  resolve(HERE, "studio-web-authoring-project.ts"),
+  resolve(HERE, "studio-web-authoring-project-repository.ts"),
   resolve(CREATOR, "character-platform/application/character-authoring-authority.ts"),
   resolve(CREATOR, "character-platform/document/character-document-document.ts"),
   resolve(CREATOR, "character-platform/document/character-document-repository.ts"),

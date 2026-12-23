@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import {
   createStudioProject,
@@ -123,6 +123,22 @@ describe("syncStudioProjectLibrary", () => {
     const result = await syncStudioProjectLibrary({ storage, transport });
 
     expect(result.kind).toBe("failed");
+    expect(readStudioProjectLibrary(storage).projects.map((project) => project.id)).toEqual(["mine"]);
+  });
+
+  it("작품 목록이 빠진 응답이 와도 멈추지 않고 로컬을 지킨다", async () => {
+    const storage = memoryStorage();
+    createStudioProject(storage, { id: "mine", title: "내 작품", kind: "webtoon" });
+    const pushServer = vi.fn<StudioProjectLibraryTransport["pushServer"]>();
+    const transport: StudioProjectLibraryTransport = {
+      fetchServer: async () => ({}) as Awaited<ReturnType<StudioProjectLibraryTransport["fetchServer"]>>,
+      pushServer,
+    };
+
+    const result = await syncStudioProjectLibrary({ storage, transport });
+
+    expect(result.kind).toBe("failed");
+    expect(pushServer).not.toHaveBeenCalled();
     expect(readStudioProjectLibrary(storage).projects.map((project) => project.id)).toEqual(["mine"]);
   });
 });

@@ -134,9 +134,8 @@ describe("PromotionBoardPage deep-link simulator sync & public feed CSV export",
       "channel=pixiv-comic-pv-reel",
     );
 
-    const exportBtn = screen.getByTestId("promotion-export-csv");
-    expect(exportBtn.className).toContain("min-h-11");
-    fireEvent.click(exportBtn);
+    fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    fireEvent.click(screen.getByRole("menuitem", { name: "공개 피드 CSV" }));
     expect(createObjectURL).toHaveBeenCalledTimes(1);
     expect(clickSpy).toHaveBeenCalledTimes(1);
   });

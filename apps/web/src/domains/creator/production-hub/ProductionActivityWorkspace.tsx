@@ -1,4 +1,4 @@
-import { Activity, Camera, Link2Off, Share2, Compass } from "lucide-react";
+import { Activity, Camera, Compass, History, Link2Off, Share2, SquareKanban, TrafficCone } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 
@@ -22,12 +22,18 @@ import { ProductionMonitoringSuite } from "./ProductionMonitoringSuite";
 import { ProductionJiraAgileWorkflowSuite } from "./ProductionJiraAgileWorkflowSuite";
 import { ProductionStudioErpBottleneckSuite } from "./ProductionStudioErpBottleneckSuite";
 
+import { MoreMenu } from "@/shared/components/scene/MoreMenu";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
-import { cn } from "@/shared/lib/utils";
-import { formatProductionDateTime } from "./production-format";
+import { formatProductionDateTime, formatProductionDay, formatProductionRelative } from "./production-format";
+import { ActivityArt } from "./ProductionDeskArt";
+import { ProductionDesk, type DeskPanel } from "./ProductionDesk";
+import { ProductionAvatar } from "./production-ui";
 
 const PAGE_SIZE = 30;
+const RECENT_ROWS = 4;
+const ART_DOTS = 12;
+const ART_LANES = 3;
 
 type BilingualText = (ko: string, en: string) => string;
 
@@ -72,6 +78,7 @@ export function ProductionActivityWorkspace({
 }) {
   const bt = useBilingual("ProductionActivityWorkspace");
   const [filter, setFilter] = useState<ProductionActivityFilter>("all");
+  const [now] = useState(() => Date.now());
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
 
   const entries = useMemo(
@@ -105,65 +112,186 @@ export function ProductionActivityWorkspace({
   const visible = feed.slice(0, visibleCount);
   const totalCount = entries.length + versionEntries.length;
 
-  const filters: readonly { readonly id: ProductionActivityFilter; readonly label: string; readonly count: number }[] = [
-    { id: "all", label: bt("전체", "All"), count: totalCount },
-    { id: "mine", label: bt("내 관련", "Related to me"), count: mineCount },
-  ];
-
-  return (
-    <section aria-label={bt("프로젝트 활동", "Project activity")} className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap gap-2" role="group" aria-label={bt("활동 범위 선택", "Choose activity scope")}>
-          {filters.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              aria-pressed={filter === item.id}
-              className={buttonClass({ variant: filter === item.id ? "solid" : "outline", className: "min-h-11" })}
-              onClick={() => {
-                setFilter(item.id);
-                setVisibleCount(PAGE_SIZE);
-              }}
-            >
-              {item.label}
-              <span className={cn("ml-1.5 text-xs", filter === item.id ? "text-current/70" : "text-fg-3")}>{item.count}</span>
-            </button>
-          ))}
-        </div>
-        <p className="text-xs text-fg-3">
-          {versionEntries.length > 0
-            ? formatI18nTemplate(bt("총 {v0}건의 활동이 기록돼 있어요.", "Recorded activities: {v0}."), { v0: totalCount })
-            : formatI18nTemplate(bt("총 {v0}건의 변경이 기록돼 있어요.", "{v0} change(s) recorded."), { v0: entries.length })}
-        </p>
-      </div>
-
-      {versionActivity.state.status === "loading" ? (
-        <p role="status" className="rounded-xl border border-line bg-card px-3 py-2 text-xs text-fg-3">
-          {bt("버전·공유 활동을 불러오는 중…", "Loading version and share activity…")}
-        </p>
-      ) : null}
-      {versionActivity.state.status === "error" ? (
-        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-bad/30 bg-bad/10 px-3 py-2">
-          <p className="text-xs text-fg-2">
-            {bt("버전·공유 활동을 불러오지 못했어요. 프로젝트 변경 기록은 아래에서 볼 수 있어요.", "Couldn't load version and share activity. Project changes are still shown below.")}
+  const renderItem = (item: ActivityFeedItem) => {
+    if (item.type === "version") {
+      const entry = item.version;
+      const meta = VERSION_KIND_META[entry.kind];
+      const KindIcon = meta.icon;
+      return (
+        <li
+          key={entry.id}
+          className="flex items-start gap-3 rounded-xl border border-line bg-panel p-3"
+        >
+          <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-raised text-fg-3">
+            <KindIcon className="size-4" aria-hidden="true" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="text-xs leading-5 text-fg">
+              {/* 회수 항목은 서버가 회수자를 기록하지 않아 행위자 대신 시스템으로 표시한다. */}
+              <span className="font-bold">{entry.actorName ?? bt("시스템", "System")}</span>
+              {entry.actorIsViewer ? (
+                <span className="ml-1.5 rounded-full bg-accent-soft px-1.5 py-0.5 text-xs font-bold text-accent">
+                  {bt("나", "You")}
+                </span>
+              ) : null}
+              <span className="text-fg-2"> · {bt(meta.label.ko, meta.label.en)}</span>
+            </p>
+            <p className="mt-0.5 truncate text-xs text-fg-3">
+              {bt("원고", "Manuscript")}
+              {" · "}
+              {entry.artifactTitle}
+              {" — "}
+              {entry.snapshotName}
+              {entry.permission ? ` · ${sharePermissionLabel(bt, entry.permission)}` : ""}
+            </p>
+            <p className="mt-1 flex flex-wrap items-center gap-x-2 text-xs text-fg-3">
+              <span>{formatProductionDateTime(entry.occurredAt, entry.occurredAt)}</span>
+              <Link
+                to={entry.href}
+                className="inline-flex min-h-11 items-center font-bold text-accent underline-offset-2 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-accent"
+              >
+                {bt("버전 보기", "View versions")}
+              </Link>
+            </p>
+          </div>
+        </li>
+      );
+    }
+    const entry = item.audit;
+    const { event } = entry;
+    return (
+      <li
+        key={event.id}
+        className="flex items-start gap-3 rounded-xl border border-line bg-panel p-3"
+      >
+        <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-raised text-fg-3">
+          <Activity className="size-4" aria-hidden="true" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="text-xs leading-5 text-fg">
+            <span className="font-bold">{entry.actorName ?? bt("시스템", "System")}</span>
+            {entry.actorIsViewer ? (
+              <span className="ml-1.5 rounded-full bg-accent-soft px-1.5 py-0.5 text-xs font-bold text-accent">
+                {bt("나", "You")}
+              </span>
+            ) : null}
+            <span className="text-fg-2"> · {productionActivityLabel(event.action, bt)}</span>
           </p>
+          <p className="mt-0.5 truncate text-xs text-fg-3">
+            {bt(entry.targetKindLabel.ko, entry.targetKindLabel.en)}
+            {" · "}
+            {entry.targetTitle ?? shortenProductionActivityId(event.targetId)}
+          </p>
+          {event.reason ? (
+            <p className="mt-1 text-xs leading-4 text-fg-2">{event.reason}</p>
+          ) : null}
+          <p className="mt-1 text-xs text-fg-3">
+            {formatI18nTemplate(bt("{v0}번째 변경", "Change #{v0}"), { v0: event.aggregateRevision })}
+            {" · "}
+            {formatProductionDateTime(event.occurredAt, event.occurredAt)}
+          </p>
+        </div>
+      </li>
+    );
+  };
+
+  const chooseFilter = (next: ProductionActivityFilter) => {
+    setFilter(next);
+    setVisibleCount(PAGE_SIZE);
+  };
+  const filterLabel = (id: ProductionActivityFilter) => (id === "all" ? bt("전체", "All") : bt("내 관련", "Related to me"));
+  const system = bt("시스템", "System");
+  const summary = (item: ActivityFeedItem) => item.type === "version"
+    ? { id: item.version.id, actor: item.version.actorName ?? system, mine: item.version.actorIsViewer, what: bt(VERSION_KIND_META[item.version.kind].label.ko, VERSION_KIND_META[item.version.kind].label.en), target: item.version.artifactTitle }
+    : { id: item.audit.event.id, actor: item.audit.actorName ?? system, mine: item.audit.actorIsViewer, what: productionActivityLabel(item.audit.event.action, bt), target: item.audit.targetTitle };
+  // 도식은 오래된 것이 왼쪽, 최근이 오른쪽이다. 최근 활동이 많은 사람 셋까지 줄을 세운다.
+  const recent = feed.slice(0, ART_DOTS).toReversed();
+  const lanes = [...new Set(feed.slice(0, ART_DOTS).map((item) => summary(item).actor))].slice(0, ART_LANES);
+  const dots = recent.map((item) => summary(item)).filter((entry) => lanes.includes(entry.actor));
+  const day = (item: ActivityFeedItem | undefined) => (item ? formatProductionDay(item.occurredAt, "") : "");
+  const total = versionEntries.length > 0
+    ? formatI18nTemplate(bt("총 {v0}건의 활동이 기록돼 있어요.", "Recorded activities: {v0}."), { v0: totalCount })
+    : formatI18nTemplate(bt("총 {v0}건의 변경이 기록돼 있어요.", "{v0} change(s) recorded."), { v0: entries.length });
+
+  const allRecords = () => (
+    <div className="space-y-3">
+      <p className="text-sm text-fg-2">{total}</p>
+      <ul className="space-y-2">
+        {visible.map(renderItem)}
+      </ul>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-xs text-fg-3">
+          {formatI18nTemplate(bt("{v0}건 중 {v1}건 표시", "Showing {v1} of {v0}"), { v0: feed.length, v1: visible.length })}
+        </p>
+        {visibleCount < feed.length ? (
           <button
             type="button"
             className={buttonClass({ variant: "outline", className: "min-h-11" })}
-            onClick={versionActivity.retry}
+            onClick={() => setVisibleCount((count) => count + PAGE_SIZE)}
           >
-            {bt("다시 시도", "Retry")}
+            {bt("더 보기", "Show more")}
           </button>
-        </div>
-      ) : null}
-      {versionActivity.state.status === "ready" && versionActivity.state.result.failedArtifactCount > 0 ? (
-        <p role="status" className="rounded-xl border border-line bg-card px-3 py-2 text-xs text-fg-3">
-          {formatI18nTemplate(bt("원고 {v0}건의 버전 활동을 불러오지 못해 일부만 표시해요.", "Version activity for {v0} manuscript(s) couldn't be loaded, so this list is partial."), { v0: versionActivity.state.result.failedArtifactCount })}
-        </p>
-      ) : null}
+        ) : null}
+      </div>
+    </div>
+  );
+  const recordRows: readonly DeskPanel[] = feed.slice(0, RECENT_ROWS).map((item) => {
+    const entry = summary(item);
+    return {
+      id: `record:${entry.id}`, label: entry.what, note: entry.target ? `${entry.actor} · ${entry.target}` : entry.actor, title: bt("활동 기록", "Activity log"),
+      leading: <ProductionAvatar name={entry.actor} size="lg" className="mx-1" />, value: formatProductionRelative(item.occurredAt, now, bt),
+      content: () => <ul className="space-y-2">{renderItem(item)}</ul>,
+    };
+  });
+  const panels: readonly DeskPanel[] = [
+    ...recordRows,
+    { id: "monitoring", label: bt("진행 살펴보기", "Monitoring"), icon: Activity, wide: true, content: () => <ProductionMonitoringSuite /> },
+    { id: "bottleneck", label: bt("막힌 공정 찾기", "Bottlenecks"), icon: TrafficCone, wide: true, content: () => <ProductionStudioErpBottleneckSuite /> },
+    { id: "workflow", label: bt("작업 흐름판", "Workflow board"), icon: SquareKanban, wide: true, content: () => <ProductionJiraAgileWorkflowSuite /> },
+    { id: "all", label: bt("모든 기록", "All records"), title: bt("프로젝트 활동", "Project activity"), icon: History, content: allRecords },
+  ];
+  const picker = (
+    <MoreMenu
+      label={formatI18nTemplate(bt("활동 범위: {v0}", "Activity scope: {v0}"), { v0: filterLabel(filter) })}
+      text={filterLabel(filter)}
+      items={(["all", "mine"] as const).map((id) => ({ id, label: `${filterLabel(id)} ${id === "all" ? totalCount : mineCount}`, active: filter === id, onSelect: () => chooseFilter(id) }))}
+    />
+  );
 
-      {feed.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-line bg-card p-8 text-center">
+  return (
+    <ProductionDesk
+      label={bt("프로젝트 활동", "Project activity")}
+      notice={(
+        <div className="mb-3 space-y-2 empty:hidden">
+          {versionActivity.state.status === "loading" ? (
+            <p role="status" className="rounded-xl border border-line bg-card px-3 py-2 text-xs text-fg-3">
+              {bt("버전·공유 활동을 불러오는 중…", "Loading version and share activity…")}
+            </p>
+          ) : null}
+          {versionActivity.state.status === "error" ? (
+            <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-bad/30 bg-bad/10 px-3 py-2">
+              <p className="text-xs text-fg-2">
+                {bt("버전·공유 활동을 불러오지 못했어요. 프로젝트 변경 기록은 아래에서 볼 수 있어요.", "Couldn't load version and share activity. Project changes are still shown below.")}
+              </p>
+              <button
+                type="button"
+                className={buttonClass({ variant: "outline", className: "min-h-11" })}
+                onClick={versionActivity.retry}
+              >
+                {bt("다시 시도", "Retry")}
+              </button>
+            </div>
+          ) : null}
+          {versionActivity.state.status === "ready" && versionActivity.state.result.failedArtifactCount > 0 ? (
+            <p role="status" className="rounded-xl border border-line bg-card px-3 py-2 text-xs text-fg-3">
+              {formatI18nTemplate(bt("원고 {v0}건의 버전 활동을 불러오지 못해 일부만 표시해요.", "Version activity for {v0} manuscript(s) couldn't be loaded, so this list is partial."), { v0: versionActivity.state.result.failedArtifactCount })}
+            </p>
+          ) : null}
+
+        </div>
+      )}
+      art={feed.length === 0 ? (
+        <div className="p-4 text-center">
           <Compass className="mx-auto size-6 text-fg-3" aria-hidden="true" />
           <p className="mt-2 text-sm font-bold text-fg">
             {filter === "mine"
@@ -177,111 +305,17 @@ export function ProductionActivityWorkspace({
           </p>
         </div>
       ) : (
-        <>
-          <ul className="space-y-2">
-            {visible.map((item) => {
-              if (item.type === "version") {
-                const entry = item.version;
-                const meta = VERSION_KIND_META[entry.kind];
-                const KindIcon = meta.icon;
-                return (
-                  <li
-                    key={entry.id}
-                    className="flex items-start gap-3 rounded-xl border border-line bg-panel p-3"
-                  >
-                    <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-raised text-fg-3">
-                      <KindIcon className="size-4" aria-hidden="true" />
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <p className="text-xs leading-5 text-fg">
-                        {/* 회수 항목은 서버가 회수자를 기록하지 않아 행위자 대신 시스템으로 표시한다. */}
-                        <span className="font-bold">{entry.actorName ?? bt("시스템", "System")}</span>
-                        {entry.actorIsViewer ? (
-                          <span className="ml-1.5 rounded-full bg-accent-soft px-1.5 py-0.5 text-xs font-bold text-accent">
-                            {bt("나", "You")}
-                          </span>
-                        ) : null}
-                        <span className="text-fg-2"> · {bt(meta.label.ko, meta.label.en)}</span>
-                      </p>
-                      <p className="mt-0.5 truncate text-xs text-fg-3">
-                        {bt("원고", "Manuscript")}
-                        {" · "}
-                        {entry.artifactTitle}
-                        {" — "}
-                        {entry.snapshotName}
-                        {entry.permission ? ` · ${sharePermissionLabel(bt, entry.permission)}` : ""}
-                      </p>
-                      <p className="mt-1 flex flex-wrap items-center gap-x-2 text-xs text-fg-3">
-                        <span>{formatProductionDateTime(entry.occurredAt, entry.occurredAt)}</span>
-                        <Link
-                          to={entry.href}
-                          className="inline-flex min-h-11 items-center font-bold text-accent underline-offset-2 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-accent"
-                        >
-                          {bt("버전 보기", "View versions")}
-                        </Link>
-                      </p>
-                    </div>
-                  </li>
-                );
-              }
-              const entry = item.audit;
-              const { event } = entry;
-              return (
-                <li
-                  key={event.id}
-                  className="flex items-start gap-3 rounded-xl border border-line bg-panel p-3"
-                >
-                  <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-raised text-fg-3">
-                    <Activity className="size-4" aria-hidden="true" />
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-xs leading-5 text-fg">
-                      <span className="font-bold">{entry.actorName ?? bt("시스템", "System")}</span>
-                      {entry.actorIsViewer ? (
-                        <span className="ml-1.5 rounded-full bg-accent-soft px-1.5 py-0.5 text-xs font-bold text-accent">
-                          {bt("나", "You")}
-                        </span>
-                      ) : null}
-                      <span className="text-fg-2"> · {productionActivityLabel(event.action, bt)}</span>
-                    </p>
-                    <p className="mt-0.5 truncate text-xs text-fg-3">
-                      {bt(entry.targetKindLabel.ko, entry.targetKindLabel.en)}
-                      {" · "}
-                      {entry.targetTitle ?? shortenProductionActivityId(event.targetId)}
-                    </p>
-                    {event.reason ? (
-                      <p className="mt-1 text-xs leading-4 text-fg-2">{event.reason}</p>
-                    ) : null}
-                    <p className="mt-1 text-xs text-fg-3">
-                      {formatI18nTemplate(bt("{v0}번째 변경", "Change #{v0}"), { v0: event.aggregateRevision })}
-                      {" · "}
-                      {formatProductionDateTime(event.occurredAt, event.occurredAt)}
-                    </p>
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="text-xs text-fg-3">
-              {formatI18nTemplate(bt("{v0}건 중 {v1}건 표시", "Showing {v1} of {v0}"), { v0: feed.length, v1: visible.length })}
-            </p>
-            {visibleCount < feed.length ? (
-              <button
-                type="button"
-                className={buttonClass({ variant: "outline", className: "min-h-11" })}
-                onClick={() => setVisibleCount((count) => count + PAGE_SIZE)}
-              >
-                {bt("더 보기", "Show more")}
-              </button>
-            ) : null}
-          </div>
-        </>
+        <ActivityArt
+          label={formatI18nTemplate(bt("최근 활동 {v0}건의 시간 줄", "Timeline of the latest {v0} activities"), { v0: dots.length })}
+          lanes={lanes.map((name) => ({ id: name, name }))}
+          dots={dots.map((entry) => ({ id: entry.id, lane: entry.actor, title: `${entry.actor} · ${entry.what}`, mine: entry.mine }))}
+          from={day(recent[0]) === day(recent.at(-1)) ? "" : day(recent[0])}
+          to={day(recent.at(-1))}
+        />
       )}
-
-      <ProductionMonitoringSuite />
-      <ProductionStudioErpBottleneckSuite />
-      <ProductionJiraAgileWorkflowSuite />
-    </section>
+      action={feed.length ? { label: formatI18nTemplate(bt("기록 {v0}건 모두 보기", "See all {v0} records"), { v0: feed.length }), icon: History, panel: "all" } : null}
+      picker={picker}
+      panels={panels}
+    />
   );
 }

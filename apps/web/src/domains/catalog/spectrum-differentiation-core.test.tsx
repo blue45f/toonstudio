@@ -153,7 +153,7 @@ describe("Spectrum 차별화 코어 카탈로그·공용 UI 검증 (AC-013)", ()
     );
 
     expect(screen.getByTestId("read-state-btn-hiatus").getAttribute("aria-pressed")).toBe("true");
-    expect(screen.getByRole("tab", { name: /휴재 대기 1/u })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "읽기 상태: 휴재 대기 1" })).toBeTruthy();
     expect(await screen.findByRole("heading", { name: "휴재 대기 테스트작" })).toBeTruthy();
   });
 

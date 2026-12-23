@@ -3,6 +3,7 @@ import { useState } from "react";
 
 import { FLOW_MUSIC_16_CUES } from "@/shared/audio/flow-music-cue-catalog";
 import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
+import { PageExtra } from "@/shared/components/scene/PageExtras";
 import { AudioSpectrumMeter } from "@/shared/components/AudioSpectrumMeter";
 import { Container } from "@/shared/components/section";
 import { useI18n } from "@/shared/lib/i18n";
@@ -125,92 +126,94 @@ export function StudioProjectCustomHeroStrip({
           </p>
         </AtelierPageVisualHero>
 
-        <section
-          aria-label={bt("장르 캔버스 분위기와 작업 BGM 미리보기", "Canvas mood previews and BGM audition")}
-          className="grid gap-3 rounded-2xl border border-line bg-card p-3 sm:p-4"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-xs font-bold text-fg">
-              {bt("장르별 캔버스 분위기 미리보기", "Genre canvas mood strip")}
-            </span>
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                data-testid="studio-custom-bgm-toggle"
-                aria-pressed={audioOpen}
-                onClick={() => setAudioOpen((prev) => !prev)}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-panel px-3 py-1.5 text-xs font-semibold text-fg transition-colors hover:border-accent/55 hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-              >
-                {audioOpen ? <Pause size={14} aria-hidden="true" /> : <Volume2 size={14} aria-hidden="true" />}
-                <span>
-                  {audioOpen
-                    ? bt("무드 BGM 닫기", "Hide mood BGM")
-                    : bt(`${cueTitle} 미리 듣기`, `Audition ${cueTitle}`)}
-                </span>
-              </button>
-              <AudioSpectrumMeter active={audioOpen} bpm={108} bars={7} mode="ost" size="compact" />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
-            {GENRE_MOOD_CARDS.map((card) => {
-              const active = card.id === activeGenre.id;
-              return (
+        <PageExtra>
+          <section
+            aria-label={bt("장르 캔버스 분위기와 작업 BGM 미리보기", "Canvas mood previews and BGM audition")}
+            className="grid gap-3 rounded-2xl border border-line bg-card p-3 sm:p-4"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs font-bold text-fg">
+                {bt("장르별 캔버스 분위기 미리보기", "Genre canvas mood strip")}
+              </span>
+              <div className="flex flex-wrap items-center gap-2">
                 <button
-                  key={card.id}
                   type="button"
-                  data-testid={`studio-custom-mood-${card.id}`}
-                  aria-pressed={active}
-                  onClick={() => setSelectedGenreId(card.id)}
-                  className={`flex min-h-11 flex-col overflow-hidden rounded-xl border text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
-                    active
-                      ? "border-accent bg-accent-soft/40 text-fg"
-                      : "border-line bg-panel text-fg-2 hover:border-accent/45 hover:text-fg"
-                  }`}
+                  data-testid="studio-custom-bgm-toggle"
+                  aria-pressed={audioOpen}
+                  onClick={() => setAudioOpen((prev) => !prev)}
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-panel px-3 py-1.5 text-xs font-semibold text-fg transition-colors hover:border-accent/55 hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                 >
-                  <span className="block aspect-video w-full overflow-hidden border-b border-line/70 bg-canvas">
-                    <img
-                      src={card.previewSrc}
-                      alt=""
-                      aria-hidden="true"
-                      width={320}
-                      height={180}
-                      loading="lazy"
-                      decoding="async"
-                      className="h-full w-full object-cover"
-                    />
-                  </span>
-                  <span className="flex flex-col gap-0.5 px-2.5 py-1.5">
-                    <strong className="truncate text-xs font-bold text-fg">{bt(card.labelKo, card.labelEn)}</strong>
-                    <span className="truncate font-mono text-xs text-fg-3 tabular-nums">{bt(card.specKo, card.specEn)}</span>
+                  {audioOpen ? <Pause size={14} aria-hidden="true" /> : <Volume2 size={14} aria-hidden="true" />}
+                  <span>
+                    {audioOpen
+                      ? bt("무드 BGM 닫기", "Hide mood BGM")
+                      : bt(`${cueTitle} 미리 듣기`, `Audition ${cueTitle}`)}
                   </span>
                 </button>
-              );
-            })}
-          </div>
-
-          {audioOpen ? (
-            <div className="rounded-xl border border-accent/40 bg-panel p-2.5">
-              <audio
-                key={matchedCue.id}
-                data-testid="studio-custom-bgm-audio"
-                controls
-                preload="none"
-                src={matchedCue.src}
-                aria-label={`${cueTitle} ${bt("미리 듣기", "audio audition")}`}
-                className="w-full"
-              >
-                <track
-                  kind="captions"
-                  src={buildCaptionDataUrl(cueTitle, cueInstruments)}
-                  srcLang={isKo ? "ko" : "en"}
-                  label={bt("트랙 구성 자막", "Track description captions")}
-                  default
-                />
-              </audio>
+                <AudioSpectrumMeter active={audioOpen} bpm={108} bars={7} mode="ost" size="compact" />
+              </div>
             </div>
-          ) : null}
-        </section>
+
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+              {GENRE_MOOD_CARDS.map((card) => {
+                const active = card.id === activeGenre.id;
+                return (
+                  <button
+                    key={card.id}
+                    type="button"
+                    data-testid={`studio-custom-mood-${card.id}`}
+                    aria-pressed={active}
+                    onClick={() => setSelectedGenreId(card.id)}
+                    className={`flex min-h-11 flex-col overflow-hidden rounded-xl border text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+                      active
+                        ? "border-accent bg-accent-soft/40 text-fg"
+                        : "border-line bg-panel text-fg-2 hover:border-accent/45 hover:text-fg"
+                    }`}
+                  >
+                    <span className="block aspect-video w-full overflow-hidden border-b border-line/70 bg-canvas">
+                      <img
+                        src={card.previewSrc}
+                        alt=""
+                        aria-hidden="true"
+                        width={320}
+                        height={180}
+                        loading="lazy"
+                        decoding="async"
+                        className="h-full w-full object-cover"
+                      />
+                    </span>
+                    <span className="flex flex-col gap-0.5 px-2.5 py-1.5">
+                      <strong className="truncate text-xs font-bold text-fg">{bt(card.labelKo, card.labelEn)}</strong>
+                      <span className="truncate font-mono text-xs text-fg-3 tabular-nums">{bt(card.specKo, card.specEn)}</span>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {audioOpen ? (
+              <div className="rounded-xl border border-accent/40 bg-panel p-2.5">
+                <audio
+                  key={matchedCue.id}
+                  data-testid="studio-custom-bgm-audio"
+                  controls
+                  preload="none"
+                  src={matchedCue.src}
+                  aria-label={`${cueTitle} ${bt("미리 듣기", "audio audition")}`}
+                  className="w-full"
+                >
+                  <track
+                    kind="captions"
+                    src={buildCaptionDataUrl(cueTitle, cueInstruments)}
+                    srcLang={isKo ? "ko" : "en"}
+                    label={bt("트랙 구성 자막", "Track description captions")}
+                    default
+                  />
+                </audio>
+              </div>
+            ) : null}
+          </section>
+        </PageExtra>
       </div>
     </Container>
   );

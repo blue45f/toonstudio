@@ -94,7 +94,7 @@ export function WebtoonProcessToolchain() {
         {stages.map((stage) => (
           <li className="rounded-2xl border border-line bg-panel p-4" data-process-toolchain-stage={stage.id} key={stage.id}>
             <div className="flex items-baseline gap-2">
-              <span aria-hidden="true" className="text-xs font-bold text-accent">
+              <span aria-hidden="true" className="shrink-0 whitespace-nowrap text-xs font-bold text-accent">
                 {String(stage.index + 1).padStart(2, "0")}
               </span>
               <h3 className="text-base font-bold text-ink">{stage.title}</h3>

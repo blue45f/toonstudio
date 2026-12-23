@@ -6,6 +6,7 @@ import {
   STUDIO_CRAFT_AUDIOVISUAL_PRESETS_6,
 } from "@/shared/audio/studio-craft-visual-packs";
 import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
+import { PageExtra } from "@/shared/components/scene/PageExtras";
 import { useI18n } from "@/shared/lib/i18n";
 
 type StoryAudioChoiceId = "ambient" | "briefing";
@@ -148,58 +149,60 @@ export function StoryToolsPacingAudioStrip() {
         ) : null}
       </AtelierPageVisualHero>
 
-      {activeAudio ? (
-        <div
-          data-testid="story-tools-audio-dock"
-          className="grid gap-2 rounded-2xl border border-line bg-panel p-3 sm:p-4"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-            <span className="inline-flex items-center gap-1.5 font-semibold text-fg">
-              <Play size={14} aria-hidden="true" className="text-accent" />
-              {ambientOpen ? ambientTitle : briefingTitle}
-            </span>
-            <span className="rounded-full border border-line bg-card px-2.5 py-0.5 font-mono text-xs text-fg-2 tabular-nums">
-              {ambientOpen ? "-14 LUFS · MP3" : "-16 LUFS · MP3 + VTT"}
-            </span>
+      <PageExtra>
+        {activeAudio ? (
+          <div
+            data-testid="story-tools-audio-dock"
+            className="grid gap-2 rounded-2xl border border-line bg-panel p-3 sm:p-4"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span className="inline-flex items-center gap-1.5 font-semibold text-fg">
+                <Play size={14} aria-hidden="true" className="text-accent" />
+                {ambientOpen ? ambientTitle : briefingTitle}
+              </span>
+              <span className="rounded-full border border-line bg-card px-2.5 py-0.5 font-mono text-xs text-fg-2 tabular-nums">
+                {ambientOpen ? "-14 LUFS · MP3" : "-16 LUFS · MP3 + VTT"}
+              </span>
+            </div>
+            {ambientOpen ? (
+              <audio
+                key="story-ambient"
+                data-testid="story-tools-mounted-audio"
+                controls
+                preload="none"
+                src={AMBIENT_AUDIO_SRC}
+                aria-label={ambientTitle}
+                className="w-full"
+              >
+                <track
+                  kind="captions"
+                  src={EMPTY_CAPTIONS_VTT}
+                  srcLang={ko ? "ko" : "en"}
+                  label={t("연주 트랙 자막", "Instrumental track captions")}
+                />
+              </audio>
+            ) : (
+              <audio
+                key="story-briefing"
+                data-testid="story-tools-mounted-audio"
+                controls
+                preload="none"
+                src={BRIEFING_AUDIO_SRC}
+                aria-label={briefingTitle}
+                className="w-full"
+              >
+                <track
+                  kind="captions"
+                  src={BRIEFING_CAPTIONS_SRC}
+                  srcLang="ko"
+                  label={t("한국어 자막", "Korean captions")}
+                  default
+                />
+              </audio>
+            )}
           </div>
-          {ambientOpen ? (
-            <audio
-              key="story-ambient"
-              data-testid="story-tools-mounted-audio"
-              controls
-              preload="none"
-              src={AMBIENT_AUDIO_SRC}
-              aria-label={ambientTitle}
-              className="w-full"
-            >
-              <track
-                kind="captions"
-                src={EMPTY_CAPTIONS_VTT}
-                srcLang={ko ? "ko" : "en"}
-                label={t("연주 트랙 자막", "Instrumental track captions")}
-              />
-            </audio>
-          ) : (
-            <audio
-              key="story-briefing"
-              data-testid="story-tools-mounted-audio"
-              controls
-              preload="none"
-              src={BRIEFING_AUDIO_SRC}
-              aria-label={briefingTitle}
-              className="w-full"
-            >
-              <track
-                kind="captions"
-                src={BRIEFING_CAPTIONS_SRC}
-                srcLang="ko"
-                label={t("한국어 자막", "Korean captions")}
-                default
-              />
-            </audio>
-          )}
-        </div>
-      ) : null}
+        ) : null}
+      </PageExtra>
     </div>
   );
 }

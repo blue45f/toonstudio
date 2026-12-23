@@ -51,7 +51,8 @@ describe("search URL transitions", () => {
 
   it("keeps a native fragment link and a focusable filter destination", () => {
     mount("/search?q=first");
-    const link = screen.getByRole("link", { name: /검색·조건으로 이동|Jump to search and filters/ });
+    fireEvent.keyDown(screen.getByRole("button", { name: /^(더보기|More)$/ }), { key: "Enter" });
+    const link = screen.getByRole("menuitem", { name: /검색·조건으로 이동|Jump to search and filters/ });
     expect(link.getAttribute("href")).toBe("#toonstudio-search-explorer-top");
     expect(document.getElementById("toonstudio-search-explorer-top")?.getAttribute("tabindex")).toBe("-1");
   });

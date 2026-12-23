@@ -94,7 +94,7 @@ export function RuntimeRecoveryPanel({ analysis, reloading, studio, onRetry, onB
                 {bt("브라우저 업데이트 안내 보기", "Browser update guide")}
               </button> : null}
               <button type="button" onClick={onRetry} className={`${ACTION_CLASS} ${compatibility ? "border border-line-strong bg-panel text-fg hover:bg-raised" : "bg-accent text-on-accent hover:bg-accent-2"}`}>
-                {network ? bt("새로고침해 다시 연결", "Refresh to reconnect") : chunk || compatibility ? bt("새로고침", "Refresh") : restStatusText("rest.status.common.retry", "다시 시도")}
+                {network ? bt("연결 재시도", "Retry connection") : chunk || compatibility ? bt("새로고침", "Refresh") : restStatusText("rest.status.common.retry", "다시 시도")}
               </button>
               <a href={studio ? "/studio" : "/"} className={`${ACTION_CLASS} border border-line bg-panel text-fg hover:bg-raised`}>
                 {studio ? bt("내 작업으로", "My work") : bt("홈으로", "Home")}

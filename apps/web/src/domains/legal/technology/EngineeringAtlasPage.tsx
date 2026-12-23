@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, Check, Copy, Download, Printer, Search } from "lucide-react";
+import { ArrowLeft, ArrowRight, BookOpen, Printer } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 
@@ -8,7 +8,10 @@ import { downloadEngineeringAtlasCsv } from "./engineering-atlas-csv";
 import { ENGINEERING_ATLAS_CATEGORIES } from "./engineering-atlas-types";
 import { ENGINEERING_MAPS } from "./engineering-map-content";
 import { filterMapRows } from "./engineering-map-filter";
-import { EngineeringDisclosure, EngineeringKeySummary, EngineeringMetaChip } from "./EngineeringLongform";
+import { EngineeringFindBar } from "./EngineeringFindBar";
+import { EngineeringFold } from "./EngineeringFold";
+import { csvItem } from "./engineering-page-menu";
+import { EngineeringKeySummary, EngineeringMetaChip } from "./EngineeringLongform";
 import { EngineeringPageFrame, EngineeringPageIntro } from "./EngineeringStoryUi";
 import { useEngineeringLocale } from "./use-engineering-locale";
 import { ATLAS_PAGE_SIZE, useAtlasNavigation, type AtlasCategory, type AtlasStatus, type AtlasView } from "./use-atlas-navigation";
@@ -69,7 +72,6 @@ export function EngineeringAtlasPage() {
   const categoryId = useId();
   const statusId = useId();
   const [printing, setPrinting] = useState(false);
-  const [copied, setCopied] = useState(false);
   useAtlasPrint(setPrinting);
   const resultsHeading = useRef<HTMLHeadingElement>(null);
   const moveFocus = useRef(false);
@@ -97,62 +99,53 @@ export function EngineeringAtlasPage() {
   const setView = (next: AtlasView) => { if (next === view) return; moveFocus.current = true; update({ view: next }); };
   const changePage = (next: number) => { moveFocus.current = true; update({ page: next }); };
   const reset = () => update({ category: "all", status: "all", query: "", page: 1 }, true);
-  const copyLink = async () => {
-    const href = `${window.location.origin}${window.location.pathname}${window.location.search}${window.location.hash}`;
-    await navigator.clipboard?.writeText(href);
-    setCopied(true);
-  };
-
   return (
-    <EngineeringPageFrame pageId="atlas" variant="catalog">
-      <EngineeringPageIntro variant="catalog" eyebrow={bi("기술 도감", "TECH ATLAS")} title={bi("기술 도감", "Technology atlas")}
+    <EngineeringPageFrame
+      pageId="atlas"
+      more={[
+        csvItem(() => downloadEngineeringAtlasCsv(visible, locale)),
+        { label: bi("전체 인쇄", "Print all"), icon: Printer, onSelect: () => window.print() },
+      ]}
+    >
+      <EngineeringPageIntro
+        pageId="atlas"
+        title={bi("쓰인 기술을 한 장씩", "One card per technology")}
         description={bi("필요한 기술을 찾아 서비스에서 쓰인 곳과 예제를 볼 수 있습니다.", "Find a technology, where it is used, and its examples.")}
-        aside={
-          <div className="flex flex-wrap gap-2 lg:justify-end">
-            <button type="button" data-testid="atlas-copy-link" className={`${controlClass} inline-flex items-center gap-2`} onClick={() => void copyLink()}>
-              {copied ? <Check size={16} aria-hidden="true" /> : <Copy size={16} aria-hidden="true" />}
-              {copied ? bi("링크 복사됨", "Link copied") : bi("검색 링크 복사", "Copy filter link")}
-            </button>
-            <button type="button" data-testid="atlas-export-csv" className={`${controlClass} inline-flex items-center gap-2`} onClick={() => downloadEngineeringAtlasCsv(visible, locale)}>
-              <Download size={16} aria-hidden="true" />
-              {bi("도감 CSV", "Atlas CSV")}
-            </button>
-            <button type="button" className={controlClass} onClick={() => window.print()}><Printer size={16} className="mr-2 inline" aria-hidden="true" />{bi("전체 인쇄", "Print all")}</button>
-          </div>
-        } />
+      />
 
-      <nav aria-label={bi("도감에서 할 일", "Atlas purpose")} className="mb-4 flex gap-4 border-b border-line print:hidden">
+      <nav aria-label={bi("도감에서 할 일", "Atlas purpose")} className="mt-6 mb-4 flex gap-4 border-b border-line print:hidden">
         {(["cards", "maps"] as const).map((purpose) => (
           <button key={purpose} type="button" aria-current={view === purpose ? "page" : undefined} aria-controls={purpose === "cards" ? "atlas-card-results" : "atlas-map-results"}
-            onClick={() => setView(purpose)} className={cx("min-h-11 border-b-2 px-2 text-sm font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent", view === purpose ? "border-accent text-fg" : "border-transparent text-fg-2")}>
-            {purpose === "cards" ? bi("기술 찾기", "Find technology") : bi("기술 비교 지도", "Technology maps")}
+            onClick={() => setView(purpose)} className={cx("min-h-11 min-w-11 border-b-2 px-2 text-sm font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent", view === purpose ? "border-accent text-fg" : "border-transparent text-fg-2")}>
+            {purpose === "cards" ? bi("기술", "Technology") : bi("비교 지도", "Maps")}
           </button>
         ))}
       </nav>
 
-      <section aria-label={bi("도감 찾기", "Find in the atlas")} className="mb-6 grid gap-4 rounded-3xl border border-line/70 bg-panel/70 p-4 shadow-sm sm:p-5 print:hidden">
-        <label htmlFor={searchId} className="grid gap-2 text-sm font-bold text-fg">
-          {bi("기술·기능 이름으로 검색", "Search by technology or feature")}
-          <span className="relative block">
-            <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fg-3" aria-hidden="true" />
-            <input id={searchId} type="search" value={query} maxLength={80} onChange={(event) => update({ query: event.target.value, page: 1 }, true)}
-              placeholder={bi("예: OPFS, WebRTC, 드래그, Yjs", "e.g. OPFS, WebRTC, drag, Yjs")} className={`${controlClass} w-full pl-10`} />
-          </span>
-        </label>
-        <div className="grid grid-cols-2 gap-3">
-          <label htmlFor={categoryId} className="grid min-w-0 gap-2 text-xs font-bold text-fg-2">{bi("분야", "Category")}
-            <select id={categoryId} value={category} onChange={(event) => update({ category: event.target.value as AtlasCategory, page: 1 }, true)} className={`${controlClass} w-full min-w-0`}>
-              <option value="all">{bi("전체 분야", "All categories")}</option>
-              {ENGINEERING_ATLAS_CATEGORIES.map((item) => <option key={item.id} value={item.id}>{bi(item.label.ko, item.label.en)}</option>)}
-            </select>
-          </label>
-          <label htmlFor={statusId} className="grid min-w-0 gap-2 text-xs font-bold text-fg-2">{bi("현재 상태", "Current status")}
-            <select id={statusId} value={status} onChange={(event) => update({ status: event.target.value as AtlasStatus, page: 1 }, true)} className={`${controlClass} w-full min-w-0`}>
-              {STATUS_FILTERS.map((item) => <option key={item.id} value={item.id}>{bi(item.ko, item.en)}</option>)}
-            </select>
-          </label>
-        </div>
-        <p role="status" aria-live="polite" data-atlas-result-count="" className="text-xs font-bold text-fg-2">
+      <section aria-label={bi("도감 찾기", "Find in the atlas")} className="mb-6 print:hidden">
+        <EngineeringFindBar
+          id={searchId}
+          label={bi("기술 이름 검색", "Search technology")}
+          value={query}
+          maxLength={80}
+          onChange={(value) => update({ query: value, page: 1 }, true)}
+          filtered={category !== "all" || status !== "all"}
+        >
+          <div className="grid grid-cols-2 gap-3">
+            <label htmlFor={categoryId} className="grid min-w-0 gap-2 text-xs font-bold text-fg-2">{bi("분야", "Category")}
+              <select id={categoryId} value={category} onChange={(event) => update({ category: event.target.value as AtlasCategory, page: 1 }, true)} className={`${controlClass} w-full min-w-0`}>
+                <option value="all">{bi("전체 분야", "All categories")}</option>
+                {ENGINEERING_ATLAS_CATEGORIES.map((item) => <option key={item.id} value={item.id}>{bi(item.label.ko, item.label.en)}</option>)}
+              </select>
+            </label>
+            <label htmlFor={statusId} className="grid min-w-0 gap-2 text-xs font-bold text-fg-2">{bi("현재 상태", "Current status")}
+              <select id={statusId} value={status} onChange={(event) => update({ status: event.target.value as AtlasStatus, page: 1 }, true)} className={`${controlClass} w-full min-w-0`}>
+                {STATUS_FILTERS.map((item) => <option key={item.id} value={item.id}>{bi(item.ko, item.en)}</option>)}
+              </select>
+            </label>
+          </div>
+        </EngineeringFindBar>
+        <p role="status" aria-live="polite" data-atlas-result-count="" className="sr-only">
           {view === "cards"
             ? formatI18nTemplate(String(bi("{value0}–{value1} / 검색 결과 {value2}개 · 도감 전체 {value3}개", "{value0}–{value1} / {value2} matching cards · {value3} in the atlas")), { value0: start, value1: end, value2: total, value3: atlasEntries.length })
             : formatI18nTemplate(String(bi("지도 {value0}개 · 조건에 맞는 항목 {value1}개", "{value0} maps · {value1} matching rows")), { value0: visibleMaps.length, value1: visibleMaps.reduce((sum, item) => sum + item.rows.length, 0) })}
@@ -161,18 +154,18 @@ export function EngineeringAtlasPage() {
 
       <div id={BODY_ID} className="grid min-w-0 gap-6">
         <section id="atlas-card-results" hidden={!printing && view !== "cards"} aria-labelledby="atlas-cards-title">
-          <h2 id="atlas-cards-title" ref={view === "cards" ? resultsHeading : undefined} tabIndex={-1} className="mb-4 scroll-mt-32 text-xl font-bold text-fg">{bi("기술 카드", "Technology cards")}</h2>
-          {entries.length ? <div className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
+          <h2 id="atlas-cards-title" ref={view === "cards" ? resultsHeading : undefined} tabIndex={-1} className="sr-only">{bi("기술 카드", "Technology cards")}</h2>
+          {entries.length ? <div className="grid">
             {entries.map((entry, index) => <EngineeringAtlasCard key={entry.id} entry={entry} locale={locale} printing={printing} hashTarget={targetId} categoryAnchor={entries.findIndex((item) => item.category === entry.category) === index} />)}
-          </div> : <div className="rounded-3xl border border-dashed border-line-strong bg-card/50 p-6 text-sm leading-7 text-fg-2">
+          </div> : <div className="py-8 text-center text-sm leading-7 text-fg-2">
             <p>{bi("조건에 맞는 카드가 없습니다. 검색어를 줄이거나 분야와 상태를 '전체'로 바꾸면 다시 찾을 수 있습니다.", "No cards match. Shorten the search or reset category and status to All.")}</p>
             {visibleMaps.length ? <button type="button" className={`${controlClass} mt-3`} onClick={() => setView("maps")}>{bi("관련 지도 보기", "View matching maps")}</button> : null}
             <button type="button" className={`${controlClass} mt-3 ml-2`} onClick={reset}>{bi("검색 조건 초기화", "Reset filters")}</button>
           </div>}
           {!printing && total > ATLAS_PAGE_SIZE ? <nav aria-label={bi("기술 카드 페이지", "Technology card pages")} className="mt-5 flex flex-wrap items-center justify-center gap-3 print:hidden">
-            <button type="button" disabled={page <= 1} className={`${controlClass} inline-flex items-center gap-2 disabled:opacity-45`} onClick={() => changePage(page - 1)}><ArrowLeft size={16} aria-hidden="true" />{bi("이전 12개", "Previous 12")}</button>
+            <button type="button" disabled={page <= 1} className={`${controlClass} inline-flex items-center gap-2 disabled:opacity-45`} onClick={() => changePage(page - 1)}><ArrowLeft size={16} aria-hidden="true" />{bi("이전", "Previous")}</button>
             <span className="text-sm tabular-nums text-fg-2">{page} / {pages}</span>
-            <button type="button" disabled={page >= pages} className={`${controlClass} inline-flex items-center gap-2 disabled:opacity-45`} onClick={() => changePage(page + 1)}>{bi("다음 12개", "Next 12")}<ArrowRight size={16} aria-hidden="true" /></button>
+            <button type="button" disabled={page >= pages} className={`${controlClass} inline-flex items-center gap-2 disabled:opacity-45`} onClick={() => changePage(page + 1)}>{bi("다음", "Next")}<ArrowRight size={16} aria-hidden="true" /></button>
           </nav> : null}
         </section>
         <section id="atlas-map-results" hidden={!printing && view !== "maps"} aria-labelledby="atlas-maps-title">
@@ -181,7 +174,7 @@ export function EngineeringAtlasPage() {
           {printing || view === "maps" ? <EngineeringAtlasMaps maps={maps} selected={map} printing={printing} visibleAtlas={visibleAtlas} onSelect={(id) => update({ map: id })} /> : null}
           {!maps.length ? <p className="rounded-3xl border border-dashed border-line p-5 text-sm text-fg-2">{bi("조건에 맞는 지도가 없습니다. 지도는 분야를 '전체'로 바꿔야 보입니다.", "No maps match. Set category to All to find maps.")} <button type="button" className={`${controlClass} mt-3`} onClick={reset}>{bi("검색 조건 초기화", "Reset filters")}</button></p> : null}
         </section>
-        <EngineeringDisclosure summary={bi("도감 읽는 법과 출처", "How to read the atlas and its sources")}>
+        <EngineeringFold titleId="atlas-guide-title" title={bi("도감 읽는 법", "How to read the atlas")} icon={BookOpen}>
           <EngineeringKeySummary
             points={[
               bi("기술 이름이 아니라 '어느 기능에서 어떻게 쓰였는가'로 정리했습니다. 카드의 '쓰인 곳'은 사용자가 보는 기능, 그 안에서 맡은 일, 근거 파일 순서로 적었습니다.", "Cards are organized by 'which feature uses it and how', not by technology name: user-facing feature, the job it does there, then evidence files."),
@@ -200,7 +193,7 @@ export function EngineeringAtlasPage() {
               </>
             )}
           />
-        </EngineeringDisclosure>
+        </EngineeringFold>
       </div>
     </EngineeringPageFrame>
   );

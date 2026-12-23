@@ -195,11 +195,14 @@ test.describe("스튜디오 & 창작 마켓 mock 브라우저 검증", () => {
 
   test("3. 스튜디오 자산 메뉴 및 커뮤니티 마켓플레이스 탭 계층 검증", async ({ page }) => {
     // 딥링크 파라미터로 자산 커뮤니티 탭 직행
-    await page.goto("/studio?assetMarket=community");
+    await page.goto("/studio/canvas?assetMarket=community");
 
     // 자산 메뉴 및 커뮤니티 패널 영역 확인
     await expect(page.locator("body")).toBeVisible();
-    await expect(page.getByText(/커뮤니티|내 소재|내 에셋|소재|자산|에셋/).first()).toBeVisible({ timeout: 15_000 });
+    const community = page.locator("[data-studio-community-marketplace]");
+    await expect(community).toBeVisible({ timeout: 40_000 });
+    await expect(community.getByText("온라인 Creator 공유").first()).toBeVisible();
+    await expect(community.getByRole("tab", { name: "자료 게시", exact: true })).toBeVisible();
   });
 
   test("4. 창작 마켓 -> 유효 패키지 다운로드 -> Studio 설치 -> 마켓 설치 증거 재확인", async ({ page }) => {
@@ -255,17 +258,16 @@ test.describe("스튜디오 & 창작 마켓 mock 브라우저 검증", () => {
 
     // 1) 마켓 홈 방문
     await page.goto("/market");
-    await expect(page.getByRole("heading", {
-      name: /웹툰의 한 컷을/u,
-    })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "소재 마켓", exact: true })).toBeVisible();
 
     // 2) 현재 소재 중심 탐색 언어로 마켓 찾기 화면 이동
-    await page.getByRole("link", { name: "소재 찾기", exact: true }).click();
+    await page.locator("main .market-home-head .more-menu__trigger, main .scene-head__more").last().click();
+    await page.locator(".more-menu__item").filter({ hasText: /^둘러보기$/u }).click();
     await expect(page).toHaveURL(/market\/browse/);
-    await expect(page.getByRole("heading", { name: "리소스 찾기" })).toBeVisible();
 
     // 3) 브러시 작업군 선택
-    await page.getByRole("button", { name: "브러시", exact: true }).click();
+    await page.getByRole("button", { name: "소재 종류: 전체", exact: true }).click();
+    await page.locator(".more-menu__item").filter({ hasText: /^브러시$/u }).click();
     await expect(page).toHaveURL(/market\/browse\?kind=brush/);
     await expect(page.getByRole("heading", { name: "브러시 찾기" })).toBeVisible();
 
@@ -282,7 +284,10 @@ test.describe("스튜디오 & 창작 마켓 mock 브라우저 검증", () => {
 
     await page.goto(`/market/resource/${mockResourceId}`);
     await expect(page.getByRole("heading", { name: "마스터 잉크 펜" })).toBeVisible({ timeout: 15_000 });
-    await expect(page.getByText("웹툰 콘티 및 메인 펜선 작업을 위한 프로급 잉크 브러시")).toBeVisible();
+    const fold = (title: string) => page.locator("details.market-fold").filter({ has: page.locator("summary > strong", { hasText: new RegExp(`^${title}$`, "u") }) });
+    await fold("소개·숫자").locator(":scope > summary").click();
+    await expect(fold("소개·숫자").getByText("웹툰 콘티 및 메인 펜선 작업을 위한 프로급 잉크 브러시")).toBeVisible();
+    await fold("받기·보관").locator(":scope > summary").click();
 
     // 브러시 실시간 드로잉 캔버스 인터랙션
     const brushCanvas = page.getByRole("application", {
@@ -357,6 +362,7 @@ test.describe("스튜디오 & 창작 마켓 mock 브라우저 검증", () => {
     // 같은 브라우저로 마켓 상세에 돌아오면 계정 이력과 별개인 기기 설치 증거를 읽는다.
     await page.goto(`/market/resource/${mockResourceId}`);
     await expect(page.getByRole("heading", { name: "마스터 잉크 펜" })).toBeVisible();
+    await fold("받기·보관").locator(":scope > summary").click();
     await expect(page.locator('[data-market-device-install-state="installed-current"]'))
       .toContainText("이 기기·브라우저에 v1.0.0 설치 확인됨");
     await expect(page.getByRole("link", { name: "Studio에서 설치 관리" }))

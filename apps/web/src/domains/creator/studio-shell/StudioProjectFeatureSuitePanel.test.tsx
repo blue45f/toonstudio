@@ -25,7 +25,7 @@ describe("StudioProjectFeatureSuitePanel", () => {
       />,
     );
 
-    await screen.findByRole("heading", { name: "대본에서 컷 계획 만들기" });
+    await screen.findByRole("heading", { name: "컷 계획" });
     fireEvent.change(screen.getByPlaceholderText("장면에서 일어나는 핵심 사건"), {
       target: { value: "새로운 장면을 발견한다" },
     });
@@ -48,8 +48,8 @@ describe("StudioProjectFeatureSuitePanel", () => {
       />,
     );
 
-    await screen.findByRole("heading", { name: "웹툰용 3D 분리 출력" });
-    expect(screen.getByRole("heading", { name: "대사와 장면 타이밍 연결" })).toBeTruthy();
+    await screen.findByRole("heading", { name: "3D 나눠 뽑기" });
+    expect(screen.getByRole("heading", { name: "대사와 움직임" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "color" })).toBeTruthy();
     expect(screen.getByLabelText("대표 대사")).toBeTruthy();
   });
@@ -64,7 +64,7 @@ describe("StudioProjectFeatureSuitePanel", () => {
       />,
     );
 
-    await screen.findByRole("heading", { name: "안전한 작업은 자동으로, 외부 작업은 확인 후" });
+    await screen.findByRole("heading", { name: "자동으로 할 일" });
     const allow = screen.getByRole("button", { name: "이 단계 허용" });
     fireEvent.click(allow);
 
@@ -72,5 +72,18 @@ describe("StudioProjectFeatureSuitePanel", () => {
       expect(screen.queryByRole("button", { name: "이 단계 허용" })).toBeNull();
       expect(screen.getByRole("button", { name: "허용 취소" })).toBeTruthy();
     });
+  });
+
+  it("소재 화면에서는 템플릿 입력을 접어 두고, 펼치면 제목을 고치고 검사 결과를 본다", async () => {
+    render(<StudioProjectFeatureSuitePanel projectId="project-assets" section="assets" view="project" locale="ko" />);
+    const input = await screen.findByLabelText<HTMLInputElement>("작품 제목");
+    const fold = input.closest("details");
+    expect(fold?.open).toBe(false);
+    expect(fold?.querySelector("summary strong")?.textContent).toBe("템플릿");
+    fireEvent.click(fold!.querySelector("summary")!);
+    expect(fold?.open).toBe(true);
+    expect(fold?.contains(screen.getByRole("group", { name: "검사 결과" }))).toBe(true);
+    fireEvent.change(input, { target: { value: "바뀐 제목" } });
+    await waitFor(() => expect(screen.getByLabelText<HTMLInputElement>("작품 제목").value).toBe("바뀐 제목"));
   });
 });

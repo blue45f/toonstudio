@@ -17,7 +17,7 @@
  *   템플릿 (배치 2 잔여 2건 + 같은 묶음의 actionLabel·안내 라벨). 동사·범위
  *   라벨을 키로 분리하고 본문은 {action}·{scope} 보간으로 조립해, ko 조립
  *   결과가 이관 전 템플릿과 글자 단위로 같아지게 한다.
- * - `studio.hostError.*` — throw 생산자 채널 10건 (호스트 9 + Production
+ * - `studio.hostError.*` — 생산자 채널 14건 (호스트 13 + Production
  *   OperationsControlWorkspace 1). 생산자는 훅이 아니라 생산 시점에 현재
  *   로케일로 해석하는 `hostErrorText`로 문구를 만든다 (AI 이관 T1의
  *   `aiErrorText` 선례 — 설계 rem-item4-ai-throw-design §3.2 안 3).
@@ -75,6 +75,9 @@ registerI18nLocaleEntries("ko", {
   "studio.hostLivingInk.lockedSaveFailed": "문서가 잠겨 Living Ink {action}를 저장하지 못했어요.",
   "studio.hostLivingInk.announce": "수채 번짐 · {scope} {action}",
   "studio.hostLivingInk.actionFailed": "수채 번짐 {action}를 완료하지 못했어요.",
+  "studio.hostError.liveStrokeSyncStartFailed": "실시간 획 동기화를 시작하지 못했어요.",
+  "studio.hostError.liveStrokeSyncCloseFailed": "실시간 획 동기화를 닫지 못했어요.",
+  "studio.hostError.liveStrokeSyncSendFailed": "실시간 획 동기화에 실패했어요.",
   "studio.hostError.rasterAuthorityScopeChanged": "래스터 서버 승인 범위가 변경됐어요.",
   "studio.hostError.commentReplyDraftBlocksResolution": "작성 중인 답글을 등록하거나 내용을 비운 뒤 해결 상태를 변경해 주세요.",
   "studio.hostError.sharedDocRequiredCapture": "공동 문서를 불러온 뒤 캡처할 수 있어요.",
@@ -132,6 +135,9 @@ registerI18nLocaleEntries("en", {
   "studio.hostLivingInk.lockedSaveFailed": "The document is locked, so the Living Ink {action} could not be saved.",
   "studio.hostLivingInk.announce": "Watercolor bleed · {scope} {action}",
   "studio.hostLivingInk.actionFailed": "The watercolor bleed {action} could not be completed.",
+  "studio.hostError.liveStrokeSyncStartFailed": "Could not start live stroke sync.",
+  "studio.hostError.liveStrokeSyncCloseFailed": "Could not close live stroke sync.",
+  "studio.hostError.liveStrokeSyncSendFailed": "Live stroke sync failed.",
   "studio.hostError.rasterAuthorityScopeChanged": "The raster server approval scope has changed.",
   "studio.hostError.commentReplyDraftBlocksResolution": "Post the reply you are writing, or clear its content, before changing the resolved state.",
   "studio.hostError.sharedDocRequiredCapture": "You can capture after loading the shared document.",

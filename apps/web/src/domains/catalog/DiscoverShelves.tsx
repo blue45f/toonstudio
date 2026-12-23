@@ -1,6 +1,5 @@
 import { useCallback, useMemo, useRef, useState, type KeyboardEvent } from "react";
 
-import { ErrorState } from "@/shared/components/feedback/error-state";
 import { Rail, Section } from "@/shared/components/section";
 import { TitleCard } from "@/shared/components/title-card";
 import { useInfiniteScrollSentinel } from "@/shared/hooks/use-infinite-scroll-sentinel";
@@ -9,6 +8,7 @@ import { cn } from "@/shared/lib/utils";
 import Link from "@/shared/navigation/router-link";
 
 import { DiscoverBelowFold } from "./DiscoverBelowFold";
+import { LoadErrorLine } from "@/shared/components/feedback/load-error-line";
 import { buildDiscoverShelves, type DiscoverHomeSnapshot, type DiscoverShelfId } from "./discover-home";
 import { discoverShelfCopies } from "./discover-shelf-copy";
 import { useCatalogInkIndicator } from "./use-catalog-ink-indicator";
@@ -122,14 +122,13 @@ export function DiscoverShelves({ snapshot, loading, error, onRetry }: DiscoverS
   if (!snapshot) {
     if (error) {
       return (
-        <ErrorState
+        <LoadErrorLine
           title={bt("추천 작품을 불러오지 못했어요", "Couldn't load the story picks")}
-          message={bt(
+          detail={bt(
             "검색과 아래 탐색 도구는 그대로 쓸 수 있어요. 잠시 뒤 다시 시도해 주세요.",
             "Search and the discovery tools below still work. Please try again in a moment.",
           )}
           onRetry={onRetry}
-          className="discover-hub-error"
         />
       );
     }

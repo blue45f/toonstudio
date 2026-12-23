@@ -1,111 +1,51 @@
-import { ArrowUpRight, FlaskConical, PackageSearch } from "lucide-react";
-import { useState, type CSSProperties } from "react";
+import { useState } from "react";
 
 import { MARKET_COMPARE_MAX_ITEMS } from "../hooks/use-market-compare";
 
-import { MarketNavHeader } from "./MarketNavHeader";
 
 import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
-import { buttonClass } from "@/shared/components/ui/button-utils";
+import { StatePicture } from "@/domains/auth/public/StatePicture";
+import { PageExtra } from "@/shared/components/scene/PageExtras";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
-import Link from "@/shared/navigation/router-link";
+
+const COMPARED_FIELDS = [
+  {
+    labelKo: "내 작업 프로필 적합성",
+    labelEn: "Production profile fit",
+    descKo: "Studio 버전 · 렌더러 · 상업 이용 · AI 공개 일치 비율",
+    descEn: "Studio version, engine, commercial & AI disclosure pass rate",
+  },
+  {
+    labelKo: "사용권 · 저작자 표기 조건",
+    labelEn: "License & attribution",
+    descKo: "CC0 · CC BY · 표준 사용권 및 재배포 제한 대조",
+    descEn: "CC0, CC BY, standard license & redistribution rules",
+  },
+  {
+    labelKo: "호환 엔진 · 패키지 구성",
+    labelEn: "Compatible engines & entries",
+    descKo: "Canvas2D · WebGL2 · WebGPU · Three.js 지원 범위",
+    descEn: "Canvas2D, WebGL2, WebGPU & Three.js engine support",
+  },
+] as const;
 
 export function MarketCompareEmptyState() {
   const t = useBilingual("MarketComparePage");
 
   return (
-    <section className="rounded-[16px] border border-line bg-panel p-6 sm:p-10">
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:items-center lg:gap-10">
-        <div>
-          <div className="inline-flex size-11 items-center justify-center rounded-[10px] border border-line bg-card text-fg-2">
-            <PackageSearch className="size-5" aria-hidden="true" />
-          </div>
-          <h2 className="mt-3.5 text-lg font-semibold text-fg [word-break:keep-all]">
-            {t("비교할 소재를 담아 주세요", "Add assets to compare")}
-          </h2>
-          <p className="mt-1.5 max-w-md text-sm leading-6 text-fg-2 [word-break:keep-all]">
-            {t(
-              `소재 미리보기나 상세 화면에서 비교에 담으면 최대 ${MARKET_COMPARE_MAX_ITEMS}개까지 라이선스와 호환 렌더러, 패키지 항목을 나란히 비교할 수 있어요.`,
-              `Add assets to compare from the quick preview or detail page to compare up to ${MARKET_COMPARE_MAX_ITEMS} items — licenses, engines, and package entries side by side.`,
-            )}
-          </p>
-          <div className="mt-5 flex flex-wrap items-center gap-2.5">
-            <Link
-              href="/market/browse"
-              className={buttonClass({
-                variant: "solid",
-                size: "md",
-                className: "min-h-11 min-w-11 gap-1.5 rounded-[9px] font-medium",
-              })}
-            >
-              {t("소재 탐색", "Explore assets")}
-              <ArrowUpRight className="size-4" aria-hidden="true" />
-            </Link>
-            <Link
-              href="/market/fit-lab"
-              className={buttonClass({
-                variant: "outline",
-                size: "md",
-                className: "min-h-11 min-w-11 gap-1.5 rounded-[9px] font-medium",
-              })}
-            >
-              <FlaskConical className="size-4 text-fg-3" aria-hidden="true" />
-              {t("제작 조건 먼저 설정", "Set production rules")}
-            </Link>
-          </div>
-        </div>
-
-        <div className="rounded-[12px] border border-line bg-card p-4">
-          <p className="text-xs font-medium text-fg-3">
-            {t("대조하는 공개 manifest 항목", "Compared public manifest fields")}
-          </p>
-          <div className="mt-3 space-y-3">
-            {[
-              {
-                labelKo: "내 작업 프로필 적합성",
-                labelEn: "Production profile fit",
-                descKo: "Studio 버전 · 렌더러 · 상업 이용 · AI 공개 일치 비율",
-                descEn: "Studio version, engine, commercial & AI disclosure pass rate",
-                width: "86%",
-              },
-              {
-                labelKo: "사용권 · 저작자 표기 조건",
-                labelEn: "License & attribution",
-                descKo: "CC0 · CC BY · 표준 사용권 및 재배포 제한 대조",
-                descEn: "CC0, CC BY, standard license & redistribution rules",
-                width: "72%",
-              },
-              {
-                labelKo: "호환 엔진 · 패키지 구성",
-                labelEn: "Compatible engines & entries",
-                descKo: "Canvas2D · WebGL2 · WebGPU · Three.js 지원 범위",
-                descEn: "Canvas2D, WebGL2, WebGPU & Three.js engine support",
-                width: "64%",
-              },
-            ].map((preview, idx) => (
-              <div
-                key={preview.labelKo}
-                className="border-t border-line/70 pt-2.5 first:border-t-0 first:pt-0"
-              >
-                <div className="flex items-center justify-between gap-2 text-xs">
-                  <span className="font-medium text-fg">{t(preview.labelKo, preview.labelEn)}</span>
-                  <span className="text-fg-3">{t("실데이터 검증", "Manifest fact")}</span>
-                </div>
-                <p className="mt-0.5 text-xs text-fg-2 [word-break:keep-all]">
-                  {t(preview.descKo, preview.descEn)}
-                </p>
-                <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-panel">
-                  <div
-                    className="ink-bar-fill h-full rounded-full bg-accent/65"
-                    style={{ width: preview.width, "--ink-i": idx } as CSSProperties}
-                  />
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-    </section>
+    <>
+      <StatePicture className="mt-8" art="basket" title={t(`비교할 소재를 ${MARKET_COMPARE_MAX_ITEMS}개까지 담아 주세요`, `Add up to ${MARKET_COMPARE_MAX_ITEMS} assets to compare`)} />
+      <PageExtra>
+        <dl className="m-0 grid gap-2 text-sm leading-6">
+          {COMPARED_FIELDS.map((field) => (
+            <div key={field.labelKo}>
+              <dt className="font-semibold text-fg">{t(field.labelKo, field.labelEn)}</dt>
+              <dd className="m-0 text-fg-2">{t(field.descKo, field.descEn)}</dd>
+            </div>
+          ))}
+        </dl>
+      </PageExtra>
+    </>
   );
 }
 
@@ -118,10 +58,9 @@ export function MarketCompareSpecMatrix({ compareCount }: { readonly compareCoun
 
   return (
     <SiteDisclosure
-      title={t("비교 전문 도구 · 마켓 이동", "Advanced comparison tools and market navigation")}
+      title={t("시트·스펙 더 보기", "Seats and specs")}
       className="mt-6"
     >
-      <MarketNavHeader />
       <section
         data-testid="market-compare-rea-spec-matrix-bar"
         aria-label={t(

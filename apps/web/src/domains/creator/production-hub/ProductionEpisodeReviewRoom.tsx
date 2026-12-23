@@ -1,4 +1,4 @@
-import { BadgeCheck, Columns2, Info, LockKeyhole, MessageSquareMore, Mic, ShieldAlert } from "lucide-react";
+import { BadgeCheck, Columns2, GitBranch, Info, LockKeyhole, MessageSquareMore, Mic, ShieldAlert, Users } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 
@@ -33,6 +33,7 @@ import {
 } from "./observe-follow-model";
 import { CompareReviewRoom } from "./CompareReviewRoom";
 import { EpisodeStageHandoffSection } from "./EpisodeStageHandoffSection";
+import { ProductionFold } from "./ProductionFold";
 import { buildCompareSeedPoolFromProcesses } from "./compare-review-seed-pool";
 import type { ComparePinGateSummary, ComparePoolItem } from "./compare-review-model";
 import { ManuscriptPinFeedbackBridge } from "./ManuscriptPinFeedback";
@@ -820,9 +821,9 @@ function ScopedProductionEpisodeReviewRoom({
     <section
       aria-labelledby="episode-review-room-title"
       data-production-episode-review-room="true"
-      className="rounded-3xl border border-line bg-card p-4 shadow-sm sm:p-5"
+      className="min-w-0"
     >
-      <header className="flex flex-wrap items-start justify-between gap-3">
+      <header className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <h2 id="episode-review-room-title" className="text-lg font-bold tracking-tight text-fg">
@@ -830,12 +831,6 @@ function ScopedProductionEpisodeReviewRoom({
             </h2>
             {isDemo ? <ProductionSampleBadge label={bt("예시 원고·코멘트", "Sample pages & comments")} /> : null}
           </div>
-          <p className="mt-1 max-w-3xl text-xs leading-5 text-fg-2">
-            {bt(
-              "원고 위를 눌러 핀을 꽂고 의견을 남기세요. '긴급'으로 표시한 핀은 필수 수정이 되어, 해결될 때까지 내 역할의 승인이 잠겨요.",
-              "Click the page to drop a pin. Pins marked urgent become required fixes and lock your approval until they are resolved.",
-            )}
-          </p>
         </div>
         <div className="flex rounded-xl border border-line bg-panel p-1" role="tablist" aria-label={bt("검수 보기", "Review view")}>
           {([
@@ -869,36 +864,6 @@ function ScopedProductionEpisodeReviewRoom({
           ))}
         </div>
       </header>
-
-      {/* 단계 인계: 검수를 시작하는 화면 상단에 앞 단계(기획·콘티) 산출을 자동 인용한다. */}
-      <div className="mt-4">
-        <EpisodeStageHandoffSection aggregate={aggregate} episodeId={episodeId} targetStage="review" />
-      </div>
-
-      <div className="mt-4">
-        <ReviewSessionBar
-          session={reviewSession}
-          selfActorId={selfActorId}
-          canHost={canEdit}
-          error={null}
-          onStart={handleStartSession}
-          onJoin={handleJoinSession}
-          onLeave={handleLeaveSession}
-          onToggleFocus={handleToggleFocus}
-          onEnd={handleEndSession}
-          now={liveNow}
-        />
-      </div>
-
-      <div className="mt-4">
-        <ProductionPagePresence
-          lock={pageLock}
-          selfActorId={selfActorId}
-          canAcquire={canEdit}
-          onAcquire={handleAcquirePageLock}
-          onRelease={handleReleasePageLock}
-        />
-      </div>
 
       <div className="mt-4 grid gap-4 xl:grid-cols-[minmax(0,1fr)_17rem]">
         <div
@@ -1021,18 +986,15 @@ function ScopedProductionEpisodeReviewRoom({
           )}
         </div>
 
-        <aside aria-labelledby="episode-approval-gate-title" className="rounded-2xl border border-line bg-panel p-4">
+        <aside aria-labelledby="episode-approval-gate-title" className="min-w-0">
           <h3 id="episode-approval-gate-title" className="flex items-center gap-2 text-sm font-bold text-fg">
             <BadgeCheck className="size-4 text-accent" aria-hidden="true" />
             {bt("승인 게이트", "Approval gate")}
           </h3>
-          <p className="mt-1 text-xs leading-5 text-fg-2">
-            {bt("모든 필수 역할이 승인해야 다음 공정과 게시로 넘어가요.", "Every required role must approve before the next step or publishing.")}
-          </p>
           {gate.lanes.length ? (
             <ul className="mt-3 space-y-2">
               {gate.lanes.map((lane) => (
-                <li key={lane.lane} className={cn("flex items-center justify-between gap-2 rounded-xl border px-3 py-2", lane.lane === myLane ? "border-accent/40 bg-accent-soft" : "border-line bg-card")}>
+                <li key={lane.lane} className={"flex items-center justify-between gap-2 border-b border-line py-2"}>
                   <span className="min-w-0">
                     <span className="block text-xs font-bold text-fg">
                       {reviewLaneLabel(lane.lane, bt)}
@@ -1095,7 +1057,34 @@ function ScopedProductionEpisodeReviewRoom({
         </aside>
       </div>
 
-      <div className="mt-4 rounded-2xl border border-line bg-panel p-4">
+      <ProductionFold icon={Users} label={bt("함께 보기", "Review together")} testId="episode-review-together" openSignal={reviewSession ? "live" : null} className="mt-6 border-t">
+        <div className="space-y-4">
+        <ReviewSessionBar
+          session={reviewSession}
+          selfActorId={selfActorId}
+          canHost={canEdit}
+          error={null}
+          onStart={handleStartSession}
+          onJoin={handleJoinSession}
+          onLeave={handleLeaveSession}
+          onToggleFocus={handleToggleFocus}
+          onEnd={handleEndSession}
+          now={liveNow}
+        />
+        <ProductionPagePresence
+          lock={pageLock}
+          selfActorId={selfActorId}
+          canAcquire={canEdit}
+          onAcquire={handleAcquirePageLock}
+          onRelease={handleReleasePageLock}
+        />
+        </div>
+      </ProductionFold>
+      {/* 단계 인계: 검수를 시작하는 화면에 앞 단계(기획·콘티) 산출을 자동 인용한다. */}
+      <ProductionFold icon={GitBranch} label={bt("앞 단계에서 넘어온 것", "From earlier stages")} testId="episode-review-handoff">
+        <EpisodeStageHandoffSection aggregate={aggregate} episodeId={episodeId} targetStage="review" />
+      </ProductionFold>
+      <div className="border-b border-line py-1">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="flex items-center gap-2 text-sm font-bold text-fg">
             <Mic className="size-4 text-accent" aria-hidden="true" />
@@ -1105,7 +1094,7 @@ function ScopedProductionEpisodeReviewRoom({
             type="button"
             aria-expanded={voicePanelOpen}
             onClick={() => setVoicePanelOpen((open) => !open)}
-            className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11" })}
+            className={buttonClass({ variant: "quiet", size: "sm", className: "min-h-11" })}
           >
             {voicePanelOpen ? bt("해설 닫기", "Close commentary") : bt("해설 열기", "Open commentary")}
           </button>
@@ -1143,14 +1132,7 @@ function ScopedProductionEpisodeReviewRoom({
               </ul>
             ) : null}
           </div>
-        ) : (
-          <p className="mt-1 text-xs leading-5 text-fg-2">
-            {bt(
-              "화면을 이동하며 말로 남기는 비동기 검수 해설이에요. 해설이 없어도 핀 검수는 종전대로 동작해요. 음성은 1건 최대 5MB, 서버 보관 기본 14일·최대 30일이에요.",
-              "Asynchronous voice commentary recorded while moving around the review surface. Pins keep working as before, with or without commentary. Audio is capped at 5MB per track and kept on the server for 14 days by default, up to 30 days.",
-            )}
-          </p>
-        )}
+        ) : null}
       </div>
     </section>
   );

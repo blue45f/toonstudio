@@ -30,7 +30,7 @@ describe("CollaborationVisualHeroStrip", () => {
 
     const heroImg = screen.getByTestId("hero-collab-board").querySelector("img");
     expect(heroImg?.getAttribute("src")).toBe(
-      "/brand/atelier-page-heroes/hero-collab-recruiting.webp",
+      "/brand/ink-tide/scenes/pinboard.webp",
     );
 
     const fitBtn = screen.getByTestId("collab-audio-toggle-market-fit-collab");

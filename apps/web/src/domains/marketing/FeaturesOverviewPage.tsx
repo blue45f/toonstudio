@@ -46,10 +46,10 @@ import "./public/intro-panels.css";
 
 /** 첫 화면의 도구 칸. 모두 기능 지도에 실린 실제 경로다. */
 const FEATURE_TILES: readonly { href: string; scene: SceneId; ko: string; en: string }[] = [
-  { href: "/studio/canvas", scene: "draw", ko: "캔버스", en: "Canvas" },
+  { href: "/studio/canvas", scene: "attic", ko: "캔버스", en: "Canvas" },
   { href: "/studio/comic", scene: "panel", ko: "컷 나누기", en: "Panels" },
   { href: "/studio/assets/brushes/new", scene: "brushes", ko: "브러시", en: "Brushes" },
-  { href: "/story-lab", scene: "story", ko: "콘티", en: "Storyboard" },
+  { href: "/story-lab", scene: "puppets", ko: "콘티", en: "Storyboard" },
   { href: "/studio/poser", scene: "pose", ko: "포즈", en: "Pose" },
   { href: "/studio/bg3d", scene: "model", ko: "3D 배경", en: "3D sets" },
   { href: "/studio/ai-lab", scene: "wand", ko: "AI 보조", en: "AI assist" },

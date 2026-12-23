@@ -119,7 +119,7 @@ export function Scene3dInteractiveDecalPoseTabs({
     return (
       <div className="s3e-panel" data-testid="s3e-tab-scene-props">
         <div className="s3e-card">
-          <h3 className="s3e-card-title">5. 배경 소품 상태 & 계절·파괴 1클릭 전환</h3>
+          <h3 className="s3e-card-title">소품과 계절 바꾸기</h3>
           <p className="s3e-card-desc">{sceneState.moodSummaryKo}</p>
           <div className="s3e-pill-row" role="group" aria-label="계절 및 파괴 환경 프리셋">
             {INTERACTIVE_ENVIRONMENT_PRESETS.map((preset) => (
@@ -186,7 +186,7 @@ export function Scene3dInteractiveDecalPoseTabs({
           </div>
         </div>
         <div className="s3e-card">
-          <h4 className="s3e-card-title">OKLCH 조명·파티클 전환 상태</h4>
+          <h4 className="s3e-card-title">빛과 날씨</h4>
           <div className="s3e-env-swatch" data-testid="s3e-env-swatches">
             {swatches.map((swatch) => (
               <div key={swatch.label} className="s3e-swatch-chip">
@@ -237,11 +237,7 @@ export function Scene3dInteractiveDecalPoseTabs({
     return (
       <div className="s3e-panel" data-testid="s3e-tab-wall-decal">
         <div className="s3e-card">
-          <h3 className="s3e-card-title">6. 3D 벽면·간판 위 2D 브러시 직접 투영 데칼</h3>
-          <p className="s3e-card-desc">
-            한글 간판, 포스터, 2D 낙서를 3D 벽면 법선과 UV 평면에 투시 호모그래피로 밀착 투영하며,
-            경계 클리핑과 사선 왜곡 보정을 자동 계산해요.
-          </p>
+          <h3 className="s3e-card-title">벽에 글자 붙이기</h3>
           <div className="s3e-field">
             <label htmlFor={`${baseId}-decal-text`}>투영할 한글 간판·문구</label>
             <input
@@ -283,7 +279,7 @@ export function Scene3dInteractiveDecalPoseTabs({
           </div>
         </div>
         <div className="s3e-card">
-          <h4 className="s3e-card-title">투시 호모그래피 투영 미리보기</h4>
+          <h4 className="s3e-card-title">미리보기</h4>
           <div className="s3e-preview-stage">
             <svg
               className="s3e-svg"
@@ -348,7 +344,7 @@ export function Scene3dInteractiveDecalPoseTabs({
   return (
     <div className="s3e-panel" data-testid="s3e-tab-photo-pose">
       <div className="s3e-card">
-        <h3 className="s3e-card-title">7. 사진 1장 → 3D 전신·손 포즈 + 카메라 각도 복제</h3>
+        <h3 className="s3e-card-title">사진 속 자세 따라 하기</h3>
         <p className="s3e-card-desc">{photoSample.descriptionKo}</p>
         <div className="s3e-pill-row" role="group" aria-label="사진 포즈 샘플 선택">
           {PHOTO_POSE_PRESET_LIST.map((item) => (
@@ -404,7 +400,7 @@ export function Scene3dInteractiveDecalPoseTabs({
         </ul>
       </div>
       <div className="s3e-card">
-        <h4 className="s3e-card-title">2D 관절 랜드마크 → 3D 리깅 매핑</h4>
+        <h4 className="s3e-card-title">사진 속 관절</h4>
         <div className="s3e-preview-stage">
           <svg
             className="s3e-svg"

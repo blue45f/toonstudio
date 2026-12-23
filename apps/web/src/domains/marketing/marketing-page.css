@@ -97,41 +97,6 @@
   }
 }
 
-.mk-eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  color: var(--mk-accent);
-  font-size: 12px;
-  font-weight: 800;
-  letter-spacing: 0.06em;
-  line-height: 1.5;
-  text-transform: uppercase;
-}
-
-.mk-title {
-  max-width: 17ch;
-  color: var(--mk-fg);
-  font-size: clamp(34px, 4.4vw, 58px);
-  font-weight: 800;
-  letter-spacing: -0.035em;
-  line-height: 1.14;
-  text-wrap: balance;
-}
-
-.mk-title :is(em, span) {
-  display: inline;
-  font-style: normal;
-  color: var(--mk-accent);
-}
-
-.mk-lead {
-  max-width: 62ch;
-  color: var(--mk-fg-2);
-  font-size: clamp(15px, 1.25vw, 18px);
-  line-height: 1.8;
-}
-
 .mk-h2 {
   color: var(--mk-fg);
   font-size: clamp(26px, 2.8vw, 38px);
@@ -350,9 +315,7 @@
 }
 
 @media (max-width: 560px) {
-  .mk-title { font-size: clamp(30px, 8.4vw, 38px); }
   .mk-actions > .mk-button { flex: 1 1 100%; }
-  .mk-lead { font-size: 15px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -377,7 +340,6 @@
 @media (prefers-contrast: more), (forced-colors: active) {
   .mk-page { background: Canvas; color: CanvasText; }
   .mk-shell .mk-rail { -webkit-mask-image: none; mask-image: none; }
-  .mk-title :is(em, span) { background: none; color: CanvasText; }
   .mk-page .mk-condition { border: 1px solid CanvasText; color: CanvasText; }
   .mk-page :is(.mk-button, .mk-card, .mk-chip, .mk-closing, .mk-badge, .mk-fold) {
     border: 2px solid CanvasText;

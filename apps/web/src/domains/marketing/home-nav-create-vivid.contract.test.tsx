@@ -33,8 +33,7 @@ function extractOklchHues(css: string): number[] {
 }
 
 const OWNED_CSS_FILES = [
-  "apps/web/src/domains/marketing/home-scene-reel/home-scene-reel.css",
-  "apps/web/src/domains/marketing/home-scene-reel/home-scene-stage.css",
+  "apps/web/src/domains/marketing/home-scene-reel/home-cover.css",
   "apps/web/src/domains/marketing/home-bands/home-bands.css",
   "apps/web/src/app/styles/mobile-first-shell.css",
   "apps/web/src/shared/components/public-site-shell.css",
@@ -72,7 +71,7 @@ describe("홈·전역 셸·만들기·투어·쇼케이스 비비드 브랜드 &
     expect(readRepo("apps/web/src/shared/components/site-contextual-subnav.tsx")).not.toMatch(/MAX_PRIMARY_RIBBON_ITEMS|site-contextual-subnav\.css/u);
   });
 
-  it("전역 헤더는 불투명 면·한 색 밑줄이고 전체 메뉴 2열 그리드와 data-current-journey 일치가 유지된다", () => {
+  it("전역 헤더는 불투명 면·한 색 밑줄이고 전체 메뉴의 타일 격자와 현재 묶음 표시 하나가 유지된다", () => {
     const mobileShellCss = stripComments(readRepo("apps/web/src/app/styles/mobile-first-shell.css"));
     const publicShellCss = stripComments(readRepo("apps/web/src/shared/components/public-site-shell.css"));
     const menuProgressiveCss = stripComments(readRepo("apps/web/src/shared/components/site-menu-progressive.css"));
@@ -87,9 +86,9 @@ describe("홈·전역 셸·만들기·투어·쇼케이스 비비드 브랜드 &
     expect(publicShellCss).not.toMatch(/backdrop-filter\s*:\s*blur/u);
     expect(mobileShellCss).not.toMatch(/\.site-header\s*\{[^}]*backdrop-filter/u);
     expect(publicShellCss).toContain(".site-header[data-site-home]:not([data-scrolled])");
-    expect(publicShellCss).toContain("data-current-group=\"true\"");
-    expect(publicShellCss).toContain("data-current-journey=\"true\"");
-    expect(menuProgressiveCss).toMatch(/@media\s*\(\s*min-width\s*:\s*768px\s*\)[\s\S]*grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)/u);
+    expect(menuProgressiveCss).toMatch(/\.site-menu-tiles\s*\{\s*grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)/u);
+    expect(menuProgressiveCss).toMatch(/@media\s*\(\s*min-width\s*:\s*768px\s*\)[^@]*\.site-menu-tiles\s*\{\s*grid-template-columns:\s*repeat\(3,\s*minmax\(0,\s*1fr\)\)/u);
+    expect(menuProgressiveCss).toMatch(/\.site-menu-tile\[aria-current\] \.picture-tile__art\s*\{[^}]*var\(--color-accent\)/u);
 
     const { container } = render(
       <MemoryRouter initialEntries={["/market"]}>
@@ -102,11 +101,12 @@ describe("홈·전역 셸·만들기·투어·쇼케이스 비비드 브랜드 &
         />
       </MemoryRouter>,
     );
-    const currentGroup = container.querySelector('details.site-menu-group[data-current-group="true"]');
-    const currentSummary = container.querySelectorAll('[data-current-journey="true"]');
-    expect(currentGroup?.getAttribute("data-menu-group")).toBe("grow");
-    expect(currentSummary).toHaveLength(1);
-    expect(currentSummary[0]?.closest("details")).toBe(currentGroup);
+    const currentGroup = container.querySelectorAll('.site-menu-group[data-current-group="true"]');
+    const currentTile = container.querySelectorAll(".site-menu-tile[aria-current]");
+    expect(currentGroup).toHaveLength(1);
+    expect(currentGroup[0]?.getAttribute("data-menu-group")).toBe("grow");
+    expect(currentTile).toHaveLength(1);
+    expect(currentTile[0]?.getAttribute("data-menu-opener")).toBe("grow");
     expect(container.querySelectorAll(".site-purpose-graphic[data-spectrum-domain]")).toHaveLength(6);
   });
 
@@ -192,7 +192,7 @@ describe("홈·전역 셸·만들기·투어·쇼케이스 비비드 브랜드 &
     expect(showcaseCss).not.toMatch(/\.grid\s*>\s*a:hover\s*\{[^}]*transform:\s*none/u);
   });
 
-  it("소유 CSS 12종 모두 원시 HEX·보라(270~320°)·transition: all 0건이며 backdrop-filter는 -webkit-와 1:1 페어링된다", () => {
+  it("소유 CSS 모두 원시 HEX·보라(270~320°)·transition: all 0건이며 backdrop-filter는 -webkit-와 1:1 페어링된다", () => {
     for (const file of OWNED_CSS_FILES) {
       const css = stripComments(readRepo(file));
       expect(css.match(/#[0-9a-fA-F]{3,8}\b/gu) ?? [], `${file} raw HEX`).toEqual([]);

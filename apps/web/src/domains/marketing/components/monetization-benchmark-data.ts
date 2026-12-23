@@ -10,10 +10,6 @@ export const MONETIZATION_BENCHMARK_DATASET: DomainBenchmarkDataset = {
   path: "/about/technology/monetization-benchmarks",
   routeSlug: "monetization-benchmarks",
   testIdPrefix: "monetization-peer",
-  eyebrow: {
-    ko: "CREATOR MONETIZATION, FEES, IP DEALROOM & FANDOM · PEER-TO-PEER",
-    en: "CREATOR MONETIZATION, FEES, IP DEALROOM & FANDOM · PEER-TO-PEER",
-  },
   title: {
     ko: "창작자 수익화 · 수수료 · IP 딜룸 · 팬덤 생태계 8종 비교",
     en: "8 Creator Monetization, Fees, IP Dealroom & Fandom Ecosystems Benchmark",
@@ -45,49 +41,49 @@ export const MONETIZATION_BENCHMARK_DATASET: DomainBenchmarkDataset = {
     {
       id: "fee-transparency",
       label: { ko: "수수료 투명성·정산 구조", en: "Fee Transparency & Split Clarity" },
-      shortLabel: { ko: "수수료 투명성", en: "Fee Clarity" },
+      shortLabel: { ko: "수수료", en: "Fees" },
       description: { ko: "플랫폼·결제 수수료 예측 가능성과 수익 시뮬레이션 투명도", en: "Clarity of platform/payment cuts and predictable net creator payout" },
     },
     {
       id: "membership-early-access",
       label: { ko: "정기 멤버십·유료 선공개", en: "Memberships & Early Access" },
-      shortLabel: { ko: "멤버십·선공개", en: "Tiers & Paywall" },
+      shortLabel: { ko: "멤버십", en: "Members" },
       description: { ko: "월정액 후원 티어, 차기 화 선공개(Early Access), 회차 후원 지원", en: "Recurring supporter tiers, early-access windows and episode tipping" },
     },
     {
       id: "asset-digital-commerce",
       label: { ko: "브러시·3D 소재·디지털 직판", en: "Brush, 3D & Digital Commerce" },
-      shortLabel: { ko: "소재·디지털 직판", en: "Asset Commerce" },
+      shortLabel: { ko: "판매", en: "Selling" },
       description: { ko: "제작 중 만든 브러시·배경·3D 소품과 PDF를 상업 판매하는 구조", en: "Selling brushes, 3D sets, props and artbooks directly to peers" },
     },
     {
       id: "ip-dealroom-rights",
       label: { ko: "IP 딜룸·판권 VDR 권리 증빙", en: "IP Dealroom & Rights VDR" },
-      shortLabel: { ko: "IP 딜룸·VDR", en: "IP Dealroom VDR" },
+      shortLabel: { ko: "IP 계약", en: "IP deals" },
       description: { ko: "2차 판권·영상화·해외 수출 시 권리 무결성 증빙과 데이터룸 제공", en: "Rights-verified data room for licensing, adaptation and global deals" },
     },
     {
       id: "fandom-retention",
       label: { ko: "팬덤 데이터 분석·리텐션 도구", en: "Fandom Analytics & Retention" },
-      shortLabel: { ko: "팬덤 분석·리텐션", en: "Fandom Analytics" },
+      shortLabel: { ko: "팬 분석", en: "Fans" },
       description: { ko: "회차 리텐션·구독 전환 애널리틱스, 소식지, 숏폼 컷츠, 캐릭터 소통", en: "Episode retention analytics, newsletters, highlight clips and fan loops" },
     },
     {
       id: "discovery-traffic",
       label: { ko: "기존 독자·구매자 유입 트래픽", en: "Built-In Discovery Traffic" },
-      shortLabel: { ko: "기존 유입 트래픽", en: "Built-In Traffic" },
+      shortLabel: { ko: "유입", en: "Traffic" },
       description: { ko: "외부 홍보 없이 플랫폼 자체 랭킹·검색에서 발생하는 발견 규모", en: "Organic platform reader or buyer demand without external marketing" },
     },
     {
       id: "studio-workflow-link",
       label: { ko: "제작 툴→수익화 원클릭 연계", en: "Studio-to-Monetization Link" },
-      shortLabel: { ko: "제작→수익 연계", en: "Studio Link" },
+      shortLabel: { ko: "제작 연결", en: "Studio" },
       description: { ko: "작화·슬라이싱·소재 패키징에서 유료 발행·판매로 이어지는 단축", en: "Moving straight from finished canvas/assets to paywall or storefront" },
     },
     {
       id: "global-payout-fx",
       label: { ko: "글로벌 결제·다국어 정산", en: "Global Checkout & Multi-Currency" },
-      shortLabel: { ko: "글로벌 결제·정산", en: "Global Payout" },
+      shortLabel: { ko: "정산", en: "Payout" },
       description: { ko: "해외 카드·통화 결제, VAT/원천세 대응과 국경 간 정산 편의", en: "Multi-currency buyer checkout, VAT handling and cross-border payouts" },
     },
   ],
@@ -119,10 +115,6 @@ export const MONETIZATION_BENCHMARK_DATASET: DomainBenchmarkDataset = {
     },
   ],
   defaultPresetId: "monetization-core-four",
-  selfPositionHeading: {
-    ko: "창작자 수익화·IP 영역에서 ToonStudio의 현재 구현(Current)과 향후 목표(Target)",
-    en: "ToonStudio Current vs Target Boundary in Monetization & IP",
-  },
   selfPositionIntro: {
     ko: "작품 제작과 수익화·판권 증빙을 한 계정에 묶되, 투명한 랭킹과 광고 슬롯의 완전 분리 원칙을 코드 수준에서 강제합니다.",
     en: "Connects studio production with transparent revenue modeling and IP dealrooms while keeping rankings strictly separate from sponsored slots.",
@@ -165,10 +157,6 @@ export const MONETIZATION_BENCHMARK_DATASET: DomainBenchmarkDataset = {
       },
     },
   ],
-  insightsHeading: {
-    ko: "수익화·생태계 비교에서 도출한 내재화 인사이트",
-    en: "Internalization Insights From Monetization & Ecosystem Peers",
-  },
   insights: [
     {
       id: "insight-unified-revenue",

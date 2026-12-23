@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { useImperativeHandle } from "react";
+import type { Ref } from "react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -13,8 +15,17 @@ import {
 } from "./product-tour-csv";
 import { ProductTourPage } from "./ProductTourPage";
 
+const playback = vi.hoisted(() => ({ playFrom: vi.fn() }));
+
 vi.mock("./ProductTourPlayer", () => ({
-  ProductTourPlayer: () => <div data-testid="product-tour-player" />,
+  ProductTourPlayer: ({ controllerRef }: { controllerRef?: Ref<{ playFrom: (seconds: number) => void }> }) => {
+    useImperativeHandle(controllerRef, () => ({ playFrom: playback.playFrom }));
+    return (
+      <section id="product-tour-video">
+        <div className="product-tour-player__screen" data-testid="product-tour-player" tabIndex={-1} />
+      </section>
+    );
+  },
 }));
 
 vi.mock("./ProductTourAdditions", () => ({
@@ -87,17 +98,72 @@ describe("ProductTourPage ?visual= deep-link filter & chapters CSV export", () =
     expect(conceptChip.getAttribute("aria-pressed")).toBe("true");
     expect(conceptChip.className).toContain("min-h-11");
 
-    const copyBtn = screen.getByTestId("product-tour-copy-link");
-    const exportBtn = screen.getByTestId("product-tour-export-csv");
-    expect(copyBtn.className).toContain("min-h-11");
-    expect(exportBtn.className).toContain("min-h-11");
-
-    fireEvent.click(copyBtn);
+    const openMoreItem = (name: string) => {
+      fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+      return screen.getByRole("menuitem", { name });
+    };
+    fireEvent.click(openMoreItem("주소 복사"));
     await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
     expect(String(writeText.mock.calls[0]?.[0])).toContain("visual=concept");
 
-    fireEvent.click(exportBtn);
+    fireEvent.click(openMoreItem("챕터 목록 CSV"));
     expect(createObjectURL).toHaveBeenCalledTimes(1);
     expect(clickSpy).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("ProductTourPage folded player", () => {
+  const open = (entry: string) => render(
+    <MemoryRouter initialEntries={[entry]}>
+      <ProductTourPage />
+    </MemoryRouter>,
+  );
+
+  beforeEach(() => {
+    playback.playFrom.mockClear();
+    Element.prototype.scrollIntoView = vi.fn();
+    act(() => {
+      useI18n.getState().setLang("ko");
+    });
+  });
+  afterEach(cleanup);
+
+  it("opens the player inside the same click, plays the pressed scene, moves focus, and folds back", () => {
+    open("/product-tour");
+    expect(screen.queryByTestId("product-tour-player")).toBeNull();
+    const scenes = screen.getByRole("list", { name: "제품 투어 챕터" });
+    const links = [...scenes.querySelectorAll("a")];
+    expect(links).toHaveLength(PRODUCT_TOUR.chapters.length);
+
+    const third = PRODUCT_TOUR.chapters[2];
+    expect(links[2]!.getAttribute("href")).toBe(`/product-tour?t=${third.start}#product-tour-video`);
+    fireEvent.click(links[2]!);
+    expect(playback.playFrom).toHaveBeenCalledTimes(1);
+    expect(playback.playFrom.mock.calls[0]?.[0]).toBe(third.start);
+    // 누른 입력이 재생기까지 가야 소리가 막히지 않는다.
+    expect(playback.playFrom.mock.calls[0]?.[1]).toMatchObject({ type: "click" });
+    expect(document.activeElement).toBe(screen.getByTestId("product-tour-player"));
+    expect(Element.prototype.scrollIntoView).toHaveBeenCalled();
+    // 재생기 안에 같은 장면 목록이 있어 그림 목록은 물러난다.
+    expect(screen.queryByRole("list", { name: "제품 투어 챕터" })).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "접기" }));
+    expect(screen.queryByTestId("product-tour-player")).toBeNull();
+    expect(document.activeElement).toBe(screen.getByRole("link", { name: "재생" }));
+  });
+
+  it("plays from the head button and leaves new-tab clicks to the browser", () => {
+    open("/product-tour");
+    const play = screen.getByRole("link", { name: "재생" });
+    fireEvent.click(play, { metaKey: true });
+    expect(screen.queryByTestId("product-tour-player")).toBeNull();
+    fireEvent.click(play);
+    expect(playback.playFrom.mock.calls[0]?.[0]).toBe(0);
+  });
+
+  it.each(["/product-tour?t=228", "/product-tour?player=mp4", "/product-tour#product-tour-video"])("starts open for %s", (entry) => {
+    open(entry);
+    expect(screen.getByTestId("product-tour-player")).toBeTruthy();
+    expect(playback.playFrom).not.toHaveBeenCalled();
   });
 });

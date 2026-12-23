@@ -3,7 +3,6 @@ import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from "re
 import { Link, useLocation } from "react-router-dom";
 
 import { useCampus } from "./spatial-campus/campus-context";
-import { WorkflowTrustBadge } from "./WorkflowTrustBadge";
 import { supportsRoutePurposeScene } from "./site-experience/site-experience-policy";
 
 import { defineBilingualText } from "@/shared/lib/i18n-bilingual-copy";
@@ -22,8 +21,8 @@ const COPY = {
   desktopTitle: defineBilingualText(
     "siteRouteBoundary",
     "desktopTitle",
-    "정밀 편집은 큰 화면에서 지원돼요.",
-    "Precision editing requires a larger screen.",
+    "큰 화면에서 편집해요",
+    "Edit on a larger screen",
   ),
   desktopBody: defineBilingualText(
     "siteRouteBoundary",
@@ -34,8 +33,14 @@ const COPY = {
   viewSupport: defineBilingualText(
     "siteRouteBoundary",
     "viewSupport",
-    "지원 범위 보기",
-    "View support",
+    "자세히",
+    "Details",
+  ),
+  offlineTitle: defineBilingualText(
+    "siteRouteBoundary",
+    "offlineTitle",
+    "오프라인 · 저장 상태를 확인하세요",
+    "Offline · check the save status",
   ),
   offlineBody: defineBilingualText(
     "siteRouteBoundary",
@@ -44,6 +49,9 @@ const COPY = {
     "Check the workspace save status to confirm whether current changes are stored on this device. Supported work can sync after reconnection.",
   ),
 } as const;
+
+/** 큰 화면·오프라인 안내는 아이콘과 한 문장, 필요하면 링크 하나로 끝나는 한 줄이다. */
+const NOTICE_CLASS = "mx-auto mt-2 flex min-h-11 w-[calc(100%-2rem)] max-w-[100rem] min-w-0 items-center gap-2.5 rounded-xl border border-line bg-panel ps-3 pe-1 text-sm text-fg";
 
 function useNarrowViewport() {
   const [narrow, setNarrow] = useState(false);
@@ -148,19 +156,16 @@ export function SiteRouteExperienceBoundary({
 
       {desktopRequired ? (
         <aside
-          className="mx-auto mt-3 flex w-[calc(100%-2rem)] max-w-[100rem] min-w-0 flex-wrap items-start gap-3 rounded-2xl border border-warn/35 bg-warn/10 p-3 text-sm text-fg"
+          className={NOTICE_CLASS}
           role="note"
+          title={t(COPY.desktopBody)}
           data-slot="route-notice"
           data-route-device-guidance="desktop-required"
         >
-          <MonitorUp className="mt-0.5 size-5 shrink-0 text-warn" aria-hidden="true" />
-          <div className="min-w-0 flex-1">
-            <strong className="block break-words">{t(COPY.desktopTitle)}</strong>
-            <p className="mt-1 break-words text-xs leading-5 text-fg-2">
-              {t(COPY.desktopBody)}
-            </p>
-          </div>
-          <Link className="inline-flex min-h-11 shrink-0 items-center rounded-xl border border-line px-3 text-xs font-semibold text-fg hover:bg-raised" to={experience.helpPath}>
+          <MonitorUp className="size-5 shrink-0 text-warn" aria-hidden="true" />
+          <strong className="min-w-0 flex-1 font-semibold [word-break:keep-all]">{t(COPY.desktopTitle)}</strong>
+          <span className="sr-only">{t(COPY.desktopBody)}</span>
+          <Link className="inline-flex min-h-11 shrink-0 items-center px-3 text-sm font-semibold text-accent hover:underline" to={experience.helpPath}>
             {t(COPY.viewSupport)}
           </Link>
         </aside>
@@ -169,18 +174,15 @@ export function SiteRouteExperienceBoundary({
       {showOfflineGuidance ? (
         <aside
           data-slot="route-notice"
-          className="mx-auto mt-3 flex w-[calc(100%-2rem)] max-w-[100rem] min-w-0 flex-wrap items-start gap-3 rounded-2xl border border-warn/35 bg-panel p-3 text-sm text-fg"
+          className={NOTICE_CLASS}
           role="status"
           aria-live="polite"
+          title={t(COPY.offlineBody)}
           data-route-recovery-guidance="offline"
         >
-          <WifiOff className="mt-0.5 size-5 shrink-0 text-warn" aria-hidden="true" />
-          <div className="min-w-0 flex-1">
-            <WorkflowTrustBadge state="offline-pending" />
-            <p className="mt-2 break-words text-xs leading-5 text-fg-2">
-              {t(COPY.offlineBody)}
-            </p>
-          </div>
+          <WifiOff className="size-5 shrink-0 text-warn" aria-hidden="true" />
+          <strong className="min-w-0 flex-1 py-2.5 font-semibold [word-break:keep-all]">{t(COPY.offlineTitle)}</strong>
+          <span className="sr-only">{t(COPY.offlineBody)}</span>
         </aside>
       ) : null}
 

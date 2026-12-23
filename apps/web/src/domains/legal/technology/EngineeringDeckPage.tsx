@@ -1,4 +1,4 @@
-import { ArrowRight, Copy, Download, Eye, EyeOff, Keyboard, LayoutGrid, MonitorUp, Play, Presentation, Printer, RotateCcw, Undo2, X } from "lucide-react";
+import { Copy, Download, Eye, EyeOff, Film, Keyboard, LayoutGrid, MonitorUp, Play, Presentation, Printer, RotateCcw, Route, Undo2, X } from "lucide-react";
 import { Suspense, lazy, useCallback, useEffect, useEffectEvent, useId, useMemo, useRef, useState } from "react";
 
 import { SlideNavigator, ToolbarButton } from "./EngineeringDeckControls";
@@ -6,6 +6,9 @@ import { EngineeringDeckSlide } from "./EngineeringDeckSlide";
 import { DeckClock, DeckOverview, DeckPresenterPanel, DeckSectionStrip, DeckShortcutList, DeckTimerControls } from "./EngineeringDeckPresenter";
 import { PresentationLayer, PresenterWindow } from "./EngineeringDeckStages";
 import { DeckSlideIndex, EmptyAtlasState, PrintDeck } from "./EngineeringDeckSubSections";
+import { EngineeringFold } from "./EngineeringFold";
+import { EngineeringFilterRow } from "./EngineeringFilterRow";
+import { COPY_ADDRESS_ITEM_ID, csvItem } from "./engineering-page-menu";
 import { WorkshopModules } from "./EngineeringDeckWorkshop";
 import { EngineeringKeySummary, EngineeringMetaChip } from "./EngineeringLongform";
 import { EngineeringSeminarPrep } from "./EngineeringSeminarPrep";
@@ -55,15 +58,11 @@ import { useEngineeringLocale } from "./use-engineering-locale";
 import "./engineering-deck.css";
 
 import { ServiceStoryJourney } from "@/shared/components/service-story-journey";
-import Link from "@/shared/navigation/router-link";
 import { cx } from "@/shared/lib/cx";
 import { formatI18nTemplate, translateBilingualValueForLocale, useBilingualI18nRevision } from "@/shared/lib/i18n-bilingual-copy";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
 
 const TechSeminarShowcaseStudio = lazy(() => import("./seminar-showcase/TechSeminarShowcaseStudio"));
-
-const PRIMARY_BUTTON =
-  "inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-accent px-5 text-sm font-bold text-on-accent transition-colors hover:bg-accent-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas";
 
 /* ── 페이지 ────────────────────────────────────────────────── */
 
@@ -109,7 +108,7 @@ export function EngineeringDeckPage() {
 
   const [presenting, setPresenting] = useState(false);
   const [notesOpen, setNotesOpen] = useState(false);
-  const [sidePanelOpen, setSidePanelOpen] = useState(true);
+  const [sidePanelOpen, setSidePanelOpen] = useState(false);
   const [overviewOpen, setOverviewOpen] = useState(false);
   const [blackout, setBlackout] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
@@ -402,76 +401,68 @@ export function EngineeringDeckPage() {
   }
 
   return (
-    <EngineeringPageFrame pageId="deck">
+    <EngineeringPageFrame
+      pageId="deck"
+      action={{ label: bi("발표 시작", "Start presenting"), icon: Play, onSelect: enterPresentation, disabled: empty }}
+      more={[
+        { label: bi("발표자 창 열기", "Open presenter window"), icon: MonitorUp, onSelect: openPresenterWindow, disabled: empty },
+        { label: bi("PPT 발표", "PPT deck"), icon: Presentation, to: "/about/technology/deck/ppt" },
+        { id: COPY_ADDRESS_ITEM_ID, label: bi("슬라이드 링크", "Slide link"), icon: Copy, onSelect: () => void copyCurrentSlideLink(), disabled: empty },
+        { label: bi("인쇄·PDF", "Print · PDF"), icon: Printer, onSelect: () => window.print(), disabled: empty },
+        { label: bi("오프라인 발표본", "Offline deck"), icon: Download, onSelect: downloadOfflineDeck, disabled: empty },
+        { ...csvItem(downloadDeckCueSheetCsv), label: bi("큐시트 CSV", "Cue-sheet CSV"), disabled: empty },
+      ]}
+    >
       <EngineeringPageIntro
         pageId="deck"
-        eyebrow={bi("발표 슬라이드 모드", "PRESENTATION MODE")}
         title={bi("기술 발표 모드", "Engineering presentation mode")}
         description={bi(pageCopy.description.ko, pageCopy.description.en)}
-        aside={
-          <div className="flex flex-wrap gap-2 lg:justify-end">
-            <button type="button" className={PRIMARY_BUTTON} onClick={enterPresentation} disabled={empty}>
-              <Play size={17} aria-hidden="true" />
-              {bi("발표 시작", "Start presenting")}
-              <kbd className="deck-kbd" aria-hidden="true">F</kbd>
-            </button>
-            <button type="button" className={CONTROL_BUTTON} onClick={openPresenterWindow} disabled={empty}>
-              <MonitorUp size={16} aria-hidden="true" />
-              {bi("발표자 창 열기", "Open presenter window")}
-            </button>
-          </div>
-        }
-      />
-
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-accent/35 bg-accent-soft/25 px-4 py-3">
-        <div className="flex min-w-0 items-center gap-2.5">
-          <Presentation size={18} className="shrink-0 text-accent" aria-hidden="true" />
-          <p className="break-keep text-xs font-bold leading-5 text-fg sm:text-sm">
-            {bi(
-              "10장 비주얼 아키텍처 다이어그램 · Remotion 16:9 PPT 발표 덱이 별도 모드로 준비돼 있습니다.",
-              "A 10-slide visual architecture & Remotion 16:9 PPT deck is available in its dedicated mode.",
-            )}
-          </p>
-        </div>
-        <Link
-          href="/about/technology/deck/ppt"
-          className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl bg-accent px-3.5 py-2 text-xs font-bold text-on-accent transition-colors hover:bg-accent-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-        >
-          <span>{bi("10슬라이드 PPT 발표 모드 열기", "Open 10-slide PPT deck")}</span>
-          <ArrowRight size={14} aria-hidden="true" />
-        </Link>
-      </div>
-
-      <EngineeringKeySummary
-        className="mb-6"
-        points={[
-          bi(
-            "슬라이드는 기술 문서 챕터와 연결돼 있습니다. engineering-deck-model이 챕터 id와 근거 목록을 슬라이드에 함께 실어, 발표 중 질문이 나와도 원문 위치로 되짚을 수 있습니다.",
-            "Slides stay linked to the engineering chapters. engineering-deck-model carries each slide's chapter id and evidence list, so a question mid-talk can be traced back to the source text.",
-          ),
-          bi(
-            "발표자 창은 BroadcastChannel로 청중 화면과 같은 슬라이드를 유지합니다. 타이머는 슬라이드별 계획 시간과 실제 경과를 비교해 구간 예산 대비 페이스를 알려 줍니다.",
-            "The presenter window keeps the same slide as the audience screen over BroadcastChannel. The timer compares each slide's planned time with the actual pace against the section budget.",
-          ),
-          bi(
-            "오프라인 발표본과 인쇄 덱은 영상과 외부 링크, 서비스 기능을 빼고 내보냅니다. 네트워크가 없는 발표장에서도 같은 슬라이드를 보여 주려는 제약입니다.",
-            "The offline deck and the print deck are exported without videos, external links or service capabilities — a deliberate constraint so the same slides work in a venue with no network.",
-          ),
-        ]}
-        meta={(
+        aside={(
           <>
-            <EngineeringMetaChip>
-              {formatI18nTemplate(String(bi("트랙 {value0}종", "{value0} tracks")), { value0: DECK_TRACKS.length })}
-            </EngineeringMetaChip>
-            <EngineeringMetaChip>
-              {formatI18nTemplate(String(bi("현재 트랙 {value0}장 · {value1}", "Current track: {value0} slides · {value1}")), {
-                value0: model.slides.length,
-                value1: formatClock(model.totalSeconds),
-              })}
-            </EngineeringMetaChip>
-            <EngineeringMetaChip>
-              {formatI18nTemplate(String(bi("워크숍 모듈 {value0}개", "{value0} workshop modules")), { value0: seminarModules.length })}
-            </EngineeringMetaChip>
+            <p className="text-sm leading-7 text-fg-2">
+              {bi(trackMeta.description.ko, trackMeta.description.en)}
+              {scope.section ? (
+                <>
+                  {" "}
+                  {formatI18nTemplate(String(bi("인쇄·오프라인 발표본은 현재 구간 “{value0}” {value1}장만 담습니다.", "Print and the offline deck include only the current section “{value0}” ({value1} slides).")), {
+                    value0: scope.section.title,
+                    value1: scope.slides.length,
+                  })}
+                </>
+              ) : null}
+            </p>
+            <EngineeringKeySummary
+              points={[
+                bi(
+                  "슬라이드는 기술 문서 챕터와 연결돼 있습니다. engineering-deck-model이 챕터 id와 근거 목록을 슬라이드에 함께 실어, 발표 중 질문이 나와도 원문 위치로 되짚을 수 있습니다.",
+                  "Slides stay linked to the engineering chapters. engineering-deck-model carries each slide's chapter id and evidence list, so a question mid-talk can be traced back to the source text.",
+                ),
+                bi(
+                  "발표자 창은 BroadcastChannel로 청중 화면과 같은 슬라이드를 유지합니다. 타이머는 슬라이드별 계획 시간과 실제 경과를 비교해 구간 예산 대비 페이스를 알려 줍니다.",
+                  "The presenter window keeps the same slide as the audience screen over BroadcastChannel. The timer compares each slide's planned time with the actual pace against the section budget.",
+                ),
+                bi(
+                  "오프라인 발표본과 인쇄 덱은 영상과 외부 링크, 서비스 기능을 빼고 내보냅니다. 네트워크가 없는 발표장에서도 같은 슬라이드를 보여 주려는 제약입니다.",
+                  "The offline deck and the print deck are exported without videos, external links or service capabilities — a deliberate constraint so the same slides work in a venue with no network.",
+                ),
+              ]}
+              meta={(
+                <>
+                  <EngineeringMetaChip>
+                    {formatI18nTemplate(String(bi("트랙 {value0}종", "{value0} tracks")), { value0: DECK_TRACKS.length })}
+                  </EngineeringMetaChip>
+                  <EngineeringMetaChip>
+                    {formatI18nTemplate(String(bi("현재 트랙 {value0}장 · {value1}", "Current track: {value0} slides · {value1}")), {
+                      value0: model.slides.length,
+                      value1: formatClock(model.totalSeconds),
+                    })}
+                  </EngineeringMetaChip>
+                  <EngineeringMetaChip>
+                    {formatI18nTemplate(String(bi("워크숍 모듈 {value0}개", "{value0} workshop modules")), { value0: seminarModules.length })}
+                  </EngineeringMetaChip>
+                </>
+              )}
+            />
           </>
         )}
       />
@@ -479,80 +470,26 @@ export function EngineeringDeckPage() {
       <section data-engineering-deck-shell="true" aria-labelledby="deck-preview-title" className="grid gap-4">
         <h2 id="deck-preview-title" className="sr-only">{bi("발표 미리보기와 조작", "Presentation preview and controls")}</h2>
 
-        <div className="grid gap-3 rounded-3xl border border-line/70 bg-panel/65 p-3 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center">
-          <div role="group" aria-label={bi("발표 트랙", "Presentation track")} className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-            {DECK_TRACKS.map((track) => {
-              const meta = DECK_TRACK_META[track];
-              const selected = track === position.track;
-              const trackSeconds = deckTrackTotalSeconds(track, deckData);
-              const trackTimed = trackSeconds > 0;
-              const minutes = Math.round(trackSeconds / 60);
-              return (
-                <button
-                  key={track}
-                  type="button"
-                  aria-pressed={selected}
-                  onClick={() => {
-                    position.setTrack(track);
-                    setReturnTo(null);
-                    setNotice("");
-                  }}
-                  className={cx(
-                    "flex min-h-14 min-w-0 flex-col items-start justify-center rounded-2xl border px-3 py-2 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent sm:px-4",
-                    selected
-                      ? "border-accent bg-accent text-on-accent"
-                      : "border-line bg-card text-fg-2 hover:border-accent/45 hover:text-fg",
-                  )}
-                >
-                  <span className="text-sm font-bold">{bi(meta.label.ko, meta.label.en)}</span>
-                  {/* 좁은 화면에서도 "19장"이 쪼개지지 않도록 시간과 장수를 따로 줄바꿈한다. */}
-                  <span className={cx("flex flex-wrap gap-x-1 text-xs font-bold", selected ? "text-on-accent/80" : "text-fg-3")}>
-                    {trackTimed ? (
-                      <span className="whitespace-nowrap">
-                        {formatI18nTemplate(String(bi("약 {value0}분 ·", "~{value0} min ·")), { value0: minutes })}
-                      </span>
-                    ) : (
-                      <span className="whitespace-nowrap">{bi("부록 ·", "Appendix ·")}</span>
-                    )}
-                    <span className="whitespace-nowrap">
-                      {formatI18nTemplate(String(bi("{value0}장", "{value0} slides")), { value0: deckTrackSlideCount(track, deckData) })}
-                    </span>
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <button type="button" className={CONTROL_BUTTON} onClick={() => void copyCurrentSlideLink()} disabled={empty}>
-              <Copy size={15} aria-hidden="true" />
-              {bi("슬라이드 링크", "Slide link")}
-            </button>
-            <button type="button" className={CONTROL_BUTTON} onClick={() => window.print()} disabled={empty}>
-              <Printer size={15} aria-hidden="true" />
-              {bi("인쇄·PDF", "Print · PDF")}
-            </button>
-            <button type="button" className={CONTROL_BUTTON} onClick={downloadOfflineDeck} disabled={empty}>
-              <Download size={15} aria-hidden="true" />
-              {bi("오프라인 발표본", "Offline deck")}
-            </button>
-            <button type="button" data-testid="engineering-deck-export-csv" className={CONTROL_BUTTON} onClick={downloadDeckCueSheetCsv} disabled={empty}>
-              <Download size={15} aria-hidden="true" />
-              {bi("큐시트 CSV", "Cue-sheet CSV")}
-            </button>
-          </div>
-        </div>
-        <p className="px-1 text-xs leading-6 text-fg-3">
-          {bi(trackMeta.description.ko, trackMeta.description.en)}
-          {scope.section ? (
-            <>
-              {" "}
-              {formatI18nTemplate(String(bi("인쇄·오프라인 발표본은 현재 구간 “{value0}” {value1}장만 담습니다.", "Print and the offline deck include only the current section “{value0}” ({value1} slides).")), {
-                value0: scope.section.title,
-                value1: scope.slides.length,
-              })}
-            </>
-          ) : null}
-        </p>
+        <EngineeringFilterRow
+          label={bi("발표 트랙", "Presentation track")}
+          value={position.track}
+          onSelect={(track) => {
+            position.setTrack(track);
+            setReturnTo(null);
+            setNotice("");
+          }}
+          options={DECK_TRACKS.map((track) => {
+            const minutes = Math.round(deckTrackTotalSeconds(track, deckData) / 60);
+            return {
+              id: track,
+              label: bi(DECK_TRACK_META[track].label.ko, DECK_TRACK_META[track].label.en),
+              count: deckTrackSlideCount(track, deckData),
+              hint: minutes > 0
+                ? formatI18nTemplate(String(bi("약 {value0}분", "~{value0} min")), { value0: minutes })
+                : bi("부록", "Appendix"),
+            };
+          })}
+        />
 
         {position.resumeIndex !== null && position.resumeIndex !== index ? (
           <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-accent/30 bg-accent-soft/25 px-4 py-3 text-sm text-fg-2" role="status">
@@ -602,17 +539,17 @@ export function EngineeringDeckPage() {
               <div className="flex flex-wrap items-center gap-2">
                 <SlideNavigator model={model} index={index} onGo={goTo} onGoCard={goToCard} />
                 <div className="flex flex-wrap gap-2">
-                  <ToolbarButton label={bi("개요", "Overview")} shortcut="O" pressed={overviewOpen} onClick={toggleOverview}><LayoutGrid size={16} aria-hidden="true" /></ToolbarButton>
-                  <ToolbarButton label={bi("발표자 노트", "Speaker notes")} shortcut="N" pressed={sidePanelOpen} onClick={() => setSidePanelOpen((open) => !open)}>
+                  <ToolbarButton iconOnly label={bi("개요", "Overview")} shortcut="O" pressed={overviewOpen} onClick={toggleOverview}><LayoutGrid size={16} aria-hidden="true" /></ToolbarButton>
+                  <ToolbarButton iconOnly label={bi("발표자 노트", "Speaker notes")} shortcut="N" pressed={sidePanelOpen} onClick={() => setSidePanelOpen((open) => !open)}>
                     {sidePanelOpen ? <Eye size={16} aria-hidden="true" /> : <EyeOff size={16} aria-hidden="true" />}
                   </ToolbarButton>
-                  <ToolbarButton label={bi("단축키", "Shortcuts")} shortcut="?" pressed={helpOpen} onClick={toggleHelp}><Keyboard size={16} aria-hidden="true" /></ToolbarButton>
+                  <ToolbarButton iconOnly label={bi("단축키", "Shortcuts")} shortcut="?" pressed={helpOpen} onClick={toggleHelp}><Keyboard size={16} aria-hidden="true" /></ToolbarButton>
                 </div>
               </div>
-              <p className="px-1 text-xs font-semibold text-fg-3">
+              <p className="sr-only">
                 {bi("슬라이드를 좌우로 밀거나 ← → 키로 이동합니다.", "Swipe the slide or use the ← → keys to move.")}
               </p>
-              <div className="grid gap-2 rounded-2xl border border-line/70 bg-card/50 px-4 py-3">
+              <div className="grid gap-2">
                 <p className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-fg-3">
                   <span>
                     {section ? `${String(section.order).padStart(2, "0")} · ${section.title}` : bi(trackMeta.label.ko, trackMeta.label.en)}
@@ -662,6 +599,7 @@ export function EngineeringDeckPage() {
         ) : null}
       </section>
 
+      <div className="mt-8 grid gap-3">
       {timed ? (
         <DeckSlideIndex
           model={model}
@@ -673,21 +611,25 @@ export function EngineeringDeckPage() {
         />
       ) : null}
 
-      <ServiceStoryJourney current="deck" className="mt-8" />
-
-      {position.track === "talk" ? <EngineeringSeminarPrep model={model} onJump={goTo} onOpenAtlas={openAtlasCard} /> : null}
+            {position.track === "talk" ? <EngineeringSeminarPrep model={model} onJump={goTo} onOpenAtlas={openAtlasCard} /> : null}
       <WorkshopModules />
       <EngineeringSeminarResources />
       <Suspense
         fallback={(
-          <div className="mt-10 rounded-3xl border border-line/60 bg-panel/40 px-6 py-5 text-xs font-bold text-fg-3" aria-busy="true">
+          <div className="px-4 py-3 text-xs font-bold text-fg-3" aria-busy="true">
             {bi("Remotion 모션 도식과 실무 레시피 6가지를 불러오는 중입니다…", "Loading Remotion motion diagrams and reusable recipes…")}
           </div>
         )}
       >
-        <TechSeminarShowcaseStudio />
+        <EngineeringFold id="seminar-showcase" titleId="seminar-showcase-fold-title" title={bi("움직이는 도식과 레시피", "Motion diagrams and recipes")} icon={Film}>
+          <TechSeminarShowcaseStudio />
+        </EngineeringFold>
       </Suspense>
       <EngineeringFreeAiTokenGuide />
+      <EngineeringFold titleId="deck-journey-title" title={bi("이어 보기", "Watch and read next")} icon={Route}>
+        <ServiceStoryJourney current="deck" />
+      </EngineeringFold>
+      </div>
 
       <PrintDeck slides={scope.slides} firstIndex={scope.firstIndex} total={model.slides.length} sections={model.sections} />
 

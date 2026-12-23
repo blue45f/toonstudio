@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { EngineeringLicensesPage } from "./EngineeringLicensesPage";
 import { ENGINEERING_LIBRARY_LICENSES } from "./engineering-license-inventory";
 import { buildEngineeringLicensesCsv, escapeEngineeringLicensesCsvCell } from "./engineering-licenses-csv";
+import { openMoreItem } from "./engineering-page-test-helpers";
 
 vi.mock("@/shared/seo/use-document-title", () => ({ useDocumentTitle: vi.fn() }));
 
@@ -38,8 +39,7 @@ describe("EngineeringLicensesPage URL Sync & CSV", () => {
     const searchInput = screen.getByLabelText(/라이선스 이름 검색|Search by license name/u) as HTMLInputElement;
     expect(searchInput.value).toBe("MIT");
 
-    const exportBtn = screen.getByTestId("licenses-export-csv");
-    expect(exportBtn.className).toContain("min-h-11");
+    const exportBtn = openMoreItem("CSV 받기");
     fireEvent.click(exportBtn);
     expect(createObjectURL).toHaveBeenCalledTimes(1);
     expect(clickSpy).toHaveBeenCalledTimes(1);

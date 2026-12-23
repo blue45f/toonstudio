@@ -1,4 +1,4 @@
-import { Compass, Film, Headphones, Play, X } from "lucide-react";
+import { ChevronDown, Compass, Download, Film, Headphones, Play, Search, X } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
@@ -39,10 +39,11 @@ import {
   useBilingual,
   useBilingualI18nRevision,
 } from "@/shared/lib/i18n-bilingual-copy";
-import { MotionIllustration } from "@/shared/motion-assets";
 import Link from "@/shared/navigation/router-link";
+import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
 import { SiteContextualSubNav } from "@/shared/components/site-contextual-subnav";
 import { SiteArtSurfaceSpotlight } from "@/shared/components/site-experience/SiteArtSurfaceSpotlight";
+import { ScenePanel } from "@/shared/components/scene/ScenePanel";
 import { STORY_TO_WEBTOON_PIPELINE_MODES } from "@/shared/navigation/webtoon-platform-router-ux-model";
 
 const SCOPE = "domains.creator.resources.StoryLabPage";
@@ -68,6 +69,14 @@ const STORY_STEPS: readonly StoryWorksheetStep[] = [
   { id: "conflict", label: ["갈등·세계", "Conflict & world"], hint: ["장애물 · 대가 · 규칙", "Obstacle · stakes · rules"], heading: ["무엇이 선택을 어렵게 하나요?", "What makes the choice difficult?"], fields: ["obstacle", "stakes", "world"] },
   { id: "ending", label: ["전환·결말", "Turn & ending"], hint: ["첫 화 · 변화 · 검토", "First episode · change · review"], heading: ["처음과 끝은 어떻게 달라지나요?", "What changes between the beginning and end?"], fields: ["turn", "ending"] },
 ];
+
+/** 미리보기 그림의 네 칸: 누가, 무엇을, 무엇에 막혀, 무엇을 걸고. */
+const STORY_CORE = [
+  { field: "protagonist", label: ["누가", "Who"] },
+  { field: "desire", label: ["원하는 것", "Wants"] },
+  { field: "obstacle", label: ["막는 것", "Blocked by"] },
+  { field: "stakes", label: ["잃는 것", "At stake"] },
+] as const;
 
 function focusStoryElement(id: string) {
   const element = document.getElementById(id);
@@ -284,20 +293,10 @@ export function StoryLabPage() {
     if (desktopPreview || previewExpanded || conflicts.length) { focusStoryElement("story-preview-title"); return; }
     pendingFocus.current = "story-preview-title"; setPreviewExpanded(true);
   };
-  return <ResourceLayout compact title={tx("스토리 연구실")} intro={tx("인물, 욕망, 장애물과 선택을 차근차근 정리하세요. 외부 AI 호출 없이 직접 작성하는 기획 워크시트예요.")}>
-    <details open={desktopPreview || pipelineExpanded} className="rounded-xl border border-line bg-panel px-3 lg:border-0 lg:bg-transparent lg:px-0" onToggle={(event) => {
-      if (event.target !== event.currentTarget || desktopPreview) return;
-      setPipelineExpanded(event.currentTarget.open);
-      const focused = document.activeElement;
-      if (!event.currentTarget.open && ((focused && pipelineBody.current?.contains(focused)) || (pipelineOwnedFocus.current && (focused === document.body || focused?.id === "main-content")))) { pipelineSummary.current?.focus(); pipelineOwnedFocus.current = false; }
-    }}>
-      <summary ref={pipelineSummary} className="flex min-h-11 cursor-pointer flex-wrap items-center justify-between gap-2 py-3 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent lg:hidden">
-        {bt("다른 제작 도구로 이동", "Other creation tools")}<span className="text-xs font-normal text-fg-2">{bt("원고 편집·게시 등", "Editing, publishing and more")}</span>
-      </summary>
-      <div ref={pipelineBody} id="story-related-tools" role="region" aria-label={bt("다른 제작 도구", "Other creation tools")} tabIndex={-1} onFocusCapture={() => { pipelineOwnedFocus.current = true; }} onBlurCapture={(event) => { if (event.relatedTarget instanceof Node && !event.currentTarget.contains(event.relatedTarget)) pipelineOwnedFocus.current = false; }} className="focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
-        <SiteContextualSubNav pathnameOverride="/story-lab" />
-      </div>
-    </details>
+  return <ResourceLayout title={bt("이야기 짜기", "Plan a story")} more={[
+    { id: "export-plan", label: tx("현재 기획서 내보내기"), icon: Download, onSelect: () => downloadText("webtoon-story-plan.md", storyMarkdown(story)) },
+    { id: "find-references", label: bt("리서치 데스크로 자료 찾기", "Find references in Research"), icon: Search, to: "/research?view=focus" },
+  ]} intro={tx("인물, 욕망, 장애물과 선택을 차근차근 정리하세요. 외부 AI 호출 없이 직접 작성하는 기획 워크시트예요.")}>
     <AtelierPageVisualHero
       testId="story-lab-visual-hero"
       imageSrc={STORY_HERO.src}
@@ -390,6 +389,11 @@ export function StoryLabPage() {
         ) : null}
       </div>
     </AtelierPageVisualHero>
+    <nav aria-label={bt("기획 입력 단계", "Story planning steps")} className="grid grid-cols-3 gap-2">
+      {STORY_STEPS.map((step, index) => <button key={step.id} type="button" aria-current={stepIndex === index ? "step" : undefined} aria-controls={`story-step-${step.id}`} onClick={() => openStep(index)} className={cn(RESOURCE_BUTTON, "min-w-0 flex-col px-1 text-xs [word-break:keep-all] motion-reduce:transition-none sm:px-2 sm:text-sm", stepIndex === index ? "border-accent bg-accent-soft text-accent" : "bg-canvas text-fg-2")}>
+        <span>{`${index + 1}. ${bt(...step.label)}`}</span><span className="sr-only">. {bt(...step.hint)}</span>
+      </button>)}
+    </nav>
     <details
       open={aiHelperOpen}
       onToggle={(event) => {
@@ -397,17 +401,18 @@ export function StoryLabPage() {
           setAiHelperOpen(event.currentTarget.open);
         }
       }}
-      className="rounded-xl border border-accent/35 bg-accent-soft/30 px-3.5 py-1"
+      className="border-b border-line"
     >
       <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 py-2.5 text-sm font-bold text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
         <span className="inline-flex items-center gap-1.5">
           <Compass size={15} aria-hidden="true" className="shrink-0 text-accent" />
-          <span>{bt("한 줄 아이디어로 빈 항목 자동 초안 채우기", "Auto-fill empty worksheet fields from a 1-line idea")}</span>
+          <span>{bt("한 줄로 초안 채우기", "Draft from one line")}</span>
         </span>
-        <span className="text-xs font-semibold text-accent">{bt("작성한 칸은 보존", "Keeps written fields")}</span>
+        <ChevronDown size={16} aria-hidden="true" />
       </summary>
       {aiHelperOpen ? (
       <div className="space-y-2.5 pb-3 pt-1">
+        <p className="m-0 text-xs text-fg-2">{bt("작성한 칸은 보존", "Keeps written fields")}</p>
         <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={bt("초안 장르·분위기 선택", "Select draft tone")}>
           {([
             { id: "romance", ko: "로맨스·감성", en: "Romance" },
@@ -471,7 +476,7 @@ export function StoryLabPage() {
                 );
               }
             }}
-            className={cn(RESOURCE_BUTTON, "shrink-0 border-accent bg-accent text-on-accent hover:bg-accent-2")}
+            className={cn(RESOURCE_BUTTON, "shrink-0")}
           >
             <Compass size={14} aria-hidden="true" />
             {bt("빈 항목 자동 채우기", "Fill empty fields")}
@@ -495,13 +500,8 @@ export function StoryLabPage() {
       </div>
       ) : null}
     </details>
-    <nav aria-label={bt("기획 입력 단계", "Story planning steps")} className="grid grid-cols-3 gap-2">
-      {STORY_STEPS.map((step, index) => <button key={step.id} type="button" aria-current={stepIndex === index ? "step" : undefined} aria-controls={`story-step-${step.id}`} onClick={() => openStep(index)} className={cn(RESOURCE_BUTTON, "min-w-0 flex-col px-1 text-xs [word-break:keep-all] motion-reduce:transition-none sm:px-2 sm:text-sm", stepIndex === index ? "border-accent bg-accent-soft text-accent" : "bg-canvas text-fg-2")}>
-        <span>{`${index + 1}. ${bt(...step.label)}`}</span><span className="mt-1 text-xs font-normal text-fg-2">{bt(...step.hint)}</span>
-      </button>)}
-    </nav>
     <div className="grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,.85fr)]">
-      <form id="story-worksheet" aria-label={bt("기획 워크시트", "Story worksheet")} className="min-w-0 space-y-5 rounded-2xl border border-line bg-panel p-4 sm:p-5" onSubmit={(event) => { event.preventDefault(); void submit(); }} onInvalid={(event) => {
+      <form id="story-worksheet" aria-label={bt("기획 워크시트", "Story worksheet")} className="min-w-0 space-y-5" onSubmit={(event) => { event.preventDefault(); void submit(); }} onInvalid={(event) => {
         const input = event.target;
         if (!(input instanceof HTMLTextAreaElement)) return;
         event.preventDefault();
@@ -513,7 +513,7 @@ export function StoryLabPage() {
         setInputError({ field, message: input.validationMessage });
         openStep(STORY_STEPS.findIndex((step) => step.fields.some((candidate) => candidate === field)), input.id);
       }}>
-        <p className="text-sm text-fg-2">{formatI18nTemplate(tx("작성한 항목 {v0}/8 · 미저장 변경 {v1}개"), { v0: completedCount, v1: dirty })}</p>
+        <p className="sr-only">{formatI18nTemplate(tx("작성한 항목 {v0}/8 · 미저장 변경 {v1}개"), { v0: completedCount, v1: dirty })}</p>
         {STORY_STEPS.map((step, index) => <fieldset key={step.id} id={`story-step-${step.id}`} hidden={stepIndex !== index} disabled={!ready || !draftReady || saving || corruptDraft} className="min-w-0 space-y-5">
           <legend className="sr-only">{bt(...step.label)}</legend>
           <h2 id={`story-step-heading-${step.id}`} tabIndex={-1} className="scroll-mt-4 text-lg font-bold [word-break:keep-all] focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">{bt(...step.heading)}</h2>
@@ -531,10 +531,16 @@ export function StoryLabPage() {
         <summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent lg:hidden">{bt("입력 내용 미리보기", "Preview your story")}</summary>
         <section className="space-y-5" aria-labelledby="story-preview-title">
         <div className="flex items-center gap-3">
-          <MotionIllustration name="lightbulb" size="md" className="shrink-0 text-accent" title={tx("이야기의 중심 질문 일러스트")} />
+          <ScenePanel scene="story" ratio="photo" playback="still" decorative className="w-24 shrink-0 overflow-hidden rounded-xl" />
           <h2 id="story-preview-title" tabIndex={-1} className="scroll-mt-4 text-xl font-bold [word-break:keep-all] focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">{tx("내 이야기의 중심 질문")}</h2>
         </div>
-        <p className="whitespace-pre-wrap break-keep rounded-xl bg-accent-soft p-5 text-lg leading-9">{formatI18nTemplate(tx("{v0}은(는) {v1}을(를) 얻으려 하지만, {v2} 때문에 선택을 해야 한다. 실패하면 {v3}이(가) 걸려 있다."), {
+        <dl className="m-0 grid grid-cols-2 gap-px overflow-hidden rounded-xl bg-line">
+          {STORY_CORE.map((core) => <div key={core.field} className="min-w-0 bg-panel p-3">
+            <dt className="text-xs font-semibold text-accent">{bt(core.label[0], core.label[1])}</dt>
+            <dd className="m-0 mt-1 line-clamp-3 min-h-6 break-words font-semibold">{story[core.field] || <span className="block h-1 w-8 translate-y-3 rounded-full bg-line" aria-hidden="true" />}</dd>
+          </div>)}
+        </dl>
+        <p className={STORY_CORE.some((core) => story[core.field]) ? "m-0 whitespace-pre-wrap break-keep leading-7" : "sr-only"}>{formatI18nTemplate(tx("{v0}은(는) {v1}을(를) 얻으려 하지만, {v2} 때문에 선택을 해야 한다. 실패하면 {v3}이(가) 걸려 있다."), {
           v0: story.protagonist || tx("[주인공]"),
           v1: story.desire || tx("[원하는 것]"),
           v2: story.obstacle || tx("[장애물]"),
@@ -553,11 +559,7 @@ export function StoryLabPage() {
             </div>
           </div>)}
         </section>}
-        <h3 className="font-bold">{tx("첫 화를 점검하는 세 가지 질문")}</h3>
-        <p className="leading-8 text-fg-2 [word-break:keep-all]">{tx("주인공이 지금 무엇을 원하나요?")}<br />{tx("그 선택에 어떤 대가가 따르나요?")}<br />{tx("마지막 장면 뒤에 독자가 궁금해할 것은 무엇인가요?")}</p>
         <div className="flex flex-wrap gap-2" data-testid="story-lab-handoff-actions">
-          <button type="button" className={RESOURCE_BUTTON} onClick={() => downloadText("webtoon-story-plan.md", storyMarkdown(story))}>{tx("현재 기획서 내보내기")}</button>
-          <Link href="/research?view=focus" className={RESOURCE_BUTTON}>{bt("리서치 데스크로 자료 찾기", "Find references in Research")} →</Link>
           <Link
             href={(() => {
               const params = new URLSearchParams({ lane: "storyboard", handoff: "story-lab" });
@@ -595,19 +597,36 @@ export function StoryLabPage() {
             {bt("콘티 스튜디오로 넘기기", "Open storyboard studio")} →
           </Link>
         </div>
+        <SiteDisclosure title={bt("더 다듬기", "Refine further")} badge={3} bodyClassName="grid gap-5">
+        <h3 className="font-bold">{tx("첫 화를 점검하는 세 가지 질문")}</h3>
+        <p className="leading-8 text-fg-2 [word-break:keep-all]">{tx("주인공이 지금 무엇을 원하나요?")}<br />{tx("그 선택에 어떤 대가가 따르나요?")}<br />{tx("마지막 장면 뒤에 독자가 궁금해할 것은 무엇인가요?")}</p>
         <StoryLabPlotCoachCard story={story} locale={blueprintLocale} disabled={!ready || !draftReady || saving || corruptDraft} onFillSuggestedBeat={(field, value) => { setInputError(null); remember(editStoryDraft(draft, workspace.story, field, value)); }} />
         <StoryLabFiveLensRemixer story={story} locale={blueprintLocale} disabled={!ready || !draftReady || saving || corruptDraft} onApplyFields={(updates, mode) => { setInputError(null); let next = draft; for (const [field, val] of Object.entries(updates) as [StoryField, string][]) { if (!val || (mode === "empty-only" && story[field]?.trim())) continue; next = editStoryDraft(next, workspace.story, field, val); } if (next) remember(next); }} />
+        </SiteDisclosure>
       </section>
       </details>
     </div>
-    {/* 단일 열에서는 첫 입력을 가리지 않도록 단계 끝에 두고, 두 열부터 하단 고정을 유지한다. */}
-    <div data-story-worksheet-actions="true" className="static bottom-[var(--site-float-base,1rem)] z-10 grid grid-cols-3 gap-2 rounded-xl border border-line bg-panel p-2 shadow-lg sm:flex sm:flex-wrap sm:items-center sm:justify-end sm:p-3 lg:sticky">
-      <p className="mr-auto hidden text-sm text-fg-2 sm:block">{`${stepIndex + 1} / ${STORY_STEPS.length} · ${bt("모든 항목은 위 단계에서 다시 열 수 있어요", "Revisit any field from the steps above")}`}</p>
+    {/* 화면 아래에 붙이면 입력 칸을 덮는다. 폭과 상관없이 입력 칸 뒤에 둔다. */}
+    <div data-story-worksheet-actions="true" className="static grid grid-cols-3 gap-2 rounded-xl border border-line bg-panel p-2 sm:flex sm:flex-wrap sm:items-center sm:justify-end sm:p-3">
+      <p className="sr-only">{`${stepIndex + 1} / ${STORY_STEPS.length} · ${bt("모든 항목은 위 단계에서 다시 열 수 있어요", "Revisit any field from the steps above")}`}</p>
       <button type="button" className={cn(RESOURCE_BUTTON, "min-w-0 px-1 text-xs [word-break:keep-all] sm:px-3 sm:text-sm")} disabled={stepIndex === 0} onClick={() => openStep(stepIndex - 1)}>{bt("이전 단계", "Previous")}</button>
       <button type="submit" form="story-worksheet" className={cn(RESOURCE_BUTTON, "min-w-0 px-1 text-xs [word-break:keep-all] sm:px-3 sm:text-sm")} disabled={!ready || !draftReady || !writable || saving || !dirty || conflicts.length > 0 || corruptDraft}>{saving ? bt("저장 중…", "Saving…") : bt("기획서 저장", "Save story plan")}</button>
       <button type="button" className={cn(RESOURCE_BUTTON, "min-w-0 border-accent bg-accent px-1 text-xs text-on-accent [word-break:keep-all] hover:bg-accent-2 sm:px-3 sm:text-sm")} onClick={() => stepIndex < STORY_STEPS.length - 1 ? openStep(stepIndex + 1) : reviewStory()}>{stepIndex === 0 ? bt("다음: 갈등 정리", "Next: conflict") : stepIndex === 1 ? bt("다음: 전환과 결말", "Next: ending") : bt("기획 검토하기", "Review plan")}</button>
     </div>
     <LocalSaveNotice error={error} writable={writable} saving={saving} />
+    <details open={desktopPreview || pipelineExpanded} className="border-t border-line pt-2" onToggle={(event) => {
+      if (event.target !== event.currentTarget || desktopPreview) return;
+      setPipelineExpanded(event.currentTarget.open);
+      const focused = document.activeElement;
+      if (!event.currentTarget.open && ((focused && pipelineBody.current?.contains(focused)) || (pipelineOwnedFocus.current && (focused === document.body || focused?.id === "main-content")))) { pipelineSummary.current?.focus(); pipelineOwnedFocus.current = false; }
+    }}>
+      <summary ref={pipelineSummary} className="flex min-h-11 cursor-pointer flex-wrap items-center justify-between gap-2 py-3 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent lg:hidden">
+        {bt("다른 제작 도구로 이동", "Other creation tools")}<span className="text-xs font-normal text-fg-2">{bt("원고 편집·게시 등", "Editing, publishing and more")}</span>
+      </summary>
+      <div ref={pipelineBody} id="story-related-tools" role="region" aria-label={bt("다른 제작 도구", "Other creation tools")} tabIndex={-1} onFocusCapture={() => { pipelineOwnedFocus.current = true; }} onBlurCapture={(event) => { if (event.relatedTarget instanceof Node && !event.currentTarget.contains(event.relatedTarget)) pipelineOwnedFocus.current = false; }} className="focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
+        <SiteContextualSubNav pathnameOverride="/story-lab" />
+      </div>
+    </details>
     <details className="mt-6 rounded-2xl border border-line bg-panel/70 p-4">
       <summary className="min-h-11 cursor-pointer py-2 text-sm font-semibold text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
         {bt("다음 작업·제작 도구", "Next steps and creation tools")}

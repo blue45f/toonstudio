@@ -59,7 +59,7 @@ describe("CafesPage remote-data states", () => {
     renderPage();
 
     await waitFor(() => {
-      expect(screen.getByText("조건에 맞는 커뮤니티가 없어요.")).toBeTruthy();
+      expect(screen.getByText("첫 카페를 기다려요")).toBeTruthy();
     });
     expect(screen.queryByRole("alert")).toBeNull();
   });

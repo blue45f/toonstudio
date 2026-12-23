@@ -24,7 +24,7 @@ afterEach(() => {
 describe("공개 첫 화면의 보조 기능", () => {
   it.each(["load", "error"])("원화를 읽거나 대체 그림으로 전환한 뒤에만 함께 준비한다 · %s", async (event) => {
     const { afterPublicFirstPaint } = await import("./after-public-first-paint");
-    document.body.innerHTML = '<div id="root"><div class="home-reel__stage"><img alt=""></div></div>';
+    document.body.innerHTML = '<div id="root"><div class="home-cover__scene"><img alt=""></div></div>';
     const photo = document.querySelector("img")!;
     Object.defineProperty(photo, "complete", { value: false });
     const load = vi.fn(async () => "ready");

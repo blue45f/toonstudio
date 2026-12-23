@@ -1,5 +1,5 @@
 import { SITE_URL } from "@toonstudio/contracts/business";
-import { Download, Link2 } from "lucide-react";
+import { Boxes, Download, Link2 } from "lucide-react";
 import { Suspense, useMemo, useState } from "react";
 import { Navigate, useSearchParams } from "react-router-dom";
 
@@ -13,7 +13,6 @@ import {
   CHARACTER_SHAPER_LANDING_PATH,
   probeCharacterShaperWebGl,
 } from "./character-platform/sculpt-workspace/character-sculpt-entry";
-import { CharacterShaperLandingClosing } from "./character-platform/sculpt-workspace/landing/CharacterSculptLandingClosing";
 import { CharacterShaperLandingFaq } from "./character-platform/sculpt-workspace/landing/CharacterSculptLandingFaq";
 import { CharacterShaperLandingGuide } from "./character-platform/sculpt-workspace/landing/CharacterSculptLandingGuide";
 import { CharacterShaperLandingHero } from "./character-platform/sculpt-workspace/landing/CharacterSculptLandingHero";
@@ -24,6 +23,7 @@ import { CharacterSculptCraftHeroStrip } from "./character-platform/CharacterScu
 import "./scene-3d/viewport-ui/studio-3d-illustrated-chrome.css";
 
 import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
+import { PageExtra } from "@/shared/components/scene/PageExtras";
 import { SiteContextualSubNav } from "@/shared/components/site-contextual-subnav";
 import { copyText } from "@/shared/lib/copy-text";
 import { getActiveI18nLocale, useBilingual, useBilingualLocalizer } from "@/shared/lib/i18n-bilingual-copy";
@@ -131,52 +131,32 @@ export function CharacterShaperLandingPage() {
 
   return (
     <div className="studio-character-guide pb-16 sm:pb-0">
-      <div className="mx-auto max-w-7xl px-4 pt-3 sm:px-6">
-        <SiteContextualSubNav pathnameOverride="/studio/assets/characters/new" />
-      </div>
       <CharacterShaperLandingHero
         editor={{ ...editor, webglBlocked: editor.webglBlocked || webglStatus === "unsupported", close: handleCloseEditor }}
+        corner={<SiteContextualSubNav pathnameOverride="/studio/assets/characters/new" />}
+        more={[
+          { id: "assets-3d", label: bt("3D 소재 둘러보기", "Browse 3D assets"), icon: Boxes, to: "/market/browse?kind=3d-asset" },
+          { id: "copy-link", label: copiedLink ? bt("작업실 링크 복사됨", "Copied studio link") : bt("작업실 링크 복사", "Copy studio link"), icon: Link2, onSelect: () => { void handleCopyStudioLink(); } },
+          { id: "export-csv", label: bt("입출력 규격표 CSV", "Export pipeline spec CSV"), icon: Download, onSelect: () => downloadCharacterShaperCsv("toonstudio-character-studio-spec.csv", buildCharacterShaperSpecCsv()) },
+        ]}
       />
       <CharacterShaperLandingSteps />
       <CharacterSculptCraftHeroStrip />
       <section className="mx-auto max-w-7xl space-y-4 px-4 pb-6 pt-4 sm:px-6">
-        <SurfaceTelemetryAudioHud
-          testId="character-sculpt-telemetry-hud"
-          audioButtonTestId="character-sculpt-telemetry-audio-btn"
-          locale={getActiveI18nLocale().startsWith("ko") ? "ko" : "en"}
-          title={bt("3D 캐릭터 작업실 파이프라인 구성", "3D character studio pipeline readiness")}
-          summaryBadge={webglStatus === "unsupported" || editor.webglBlocked ? bt("WebGL 점검 필요", "Check WebGL") : bt("브라우저 즉시 실행", "Zero-install WebGL")}
-          segments={[
-            { id: "steps", label: bt("제작 단계", "Workflow steps"), value: 5, tone: "accent" },
-            { id: "exports", label: bt("출고 포맷", "Layer formats"), value: 2, tone: "good" },
-            { id: "quick", label: bt("빠른 초안 도구", "Quick setup"), value: unifiedWorkbenchOpen || activeSection === "quick-setup" ? 1 : 0, tone: "cool" },
-          ]}
-        />
-        <div className="flex flex-wrap items-center justify-end gap-2">
-          <button
-            type="button"
-            onClick={() => void handleCopyStudioLink()}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-panel px-3.5 text-xs font-semibold text-fg transition-colors hover:bg-raised"
-          >
-            <Link2 size={14} aria-hidden="true" />
-            {copiedLink
-              ? bt("작업실 링크 복사됨", "Copied studio link")
-              : bt("작업실 링크 복사", "Copy studio link")}
-          </button>
-          <button
-            type="button"
-            onClick={() =>
-              downloadCharacterShaperCsv(
-                "toonstudio-character-studio-spec.csv",
-                buildCharacterShaperSpecCsv(),
-              )
-            }
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-panel px-3.5 text-xs font-semibold text-fg transition-colors hover:bg-raised"
-          >
-            <Download size={14} aria-hidden="true" />
-            {bt("입출력 규격표 CSV", "Export pipeline spec CSV")}
-          </button>
-        </div>
+        <PageExtra>
+          <SurfaceTelemetryAudioHud
+            testId="character-sculpt-telemetry-hud"
+            audioButtonTestId="character-sculpt-telemetry-audio-btn"
+            locale={getActiveI18nLocale().startsWith("ko") ? "ko" : "en"}
+            title={bt("3D 캐릭터 작업실 파이프라인 구성", "3D character studio pipeline readiness")}
+            summaryBadge={webglStatus === "unsupported" || editor.webglBlocked ? bt("WebGL 점검 필요", "Check WebGL") : bt("브라우저 즉시 실행", "Zero-install WebGL")}
+            segments={[
+              { id: "steps", label: bt("제작 단계", "Workflow steps"), value: 5, tone: "accent" },
+              { id: "exports", label: bt("출고 포맷", "Layer formats"), value: 2, tone: "good" },
+              { id: "quick", label: bt("빠른 초안 도구", "Quick setup"), value: unifiedWorkbenchOpen || activeSection === "quick-setup" ? 1 : 0, tone: "cool" },
+            ]}
+          />
+        </PageExtra>
         <details
           data-testid="character-shaper-guide-disclosure"
           open={activeSection === "guide"}
@@ -187,7 +167,7 @@ export function CharacterShaperLandingPage() {
           className="rounded-2xl border border-line bg-panel p-4"
         >
           <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-3 text-sm font-semibold text-fg [word-break:keep-all]">
-            <span>{bt("기능 · 5단계 사용법 · 학습 · 조작법 가이드", "Features, 5-step guide, tutorials & controls")}</span>
+            <span>{bt("사용법", "How to use")}</span>
           </summary>
           <div className="mt-4 border-t border-line pt-4">
             <CharacterShaperLandingGuide />
@@ -203,15 +183,13 @@ export function CharacterShaperLandingPage() {
           className="rounded-2xl border border-line bg-panel p-4"
         >
           <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-3 text-sm font-semibold text-fg [word-break:keep-all]">
-            <span>{bt("지원 범위 · 한계 · 자주 묻는 질문", "Scope, limits & FAQ")}</span>
+            <span>{bt("자주 묻는 질문", "FAQ")}</span>
           </summary>
           <div className="mt-4 border-t border-line pt-4">
             <CharacterShaperLandingFaq />
           </div>
         </details>
       </section>
-      <CharacterShaperLandingClosing editor={editor} />
-
       <section className="mx-auto max-w-7xl px-4 pb-12 sm:px-6">
         <details
           data-testid="studio-character-shaper-unified-disclosure"

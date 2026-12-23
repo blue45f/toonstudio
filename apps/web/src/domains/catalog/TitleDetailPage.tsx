@@ -215,7 +215,7 @@ export function TitleDetailPage() {
   if (loading) {
     return (
       <PageEntrance variant="pop">
-      <Container size="wide" className="relative py-8 lg:py-10">
+      <Container size="wide" className="relative py-4 lg:py-6">
         <TitleDetailBreadcrumb />
         {/* 로딩 골격도 무대 구도(포스터 + 카피 열)를 따라 첫 화면이 흔들리지 않게 한다. */}
         <div role="status" aria-label={bi("작품 정보를 불러오는 중", "Loading title details")} aria-busy="true" className="flex flex-col gap-7 lg:flex-row lg:gap-10">
@@ -297,11 +297,40 @@ export function TitleDetailPage() {
 
   return (
     <PageEntrance variant="pop">
-    <Container size="wide" className="relative py-8 lg:py-10">
+    <Container size="wide" className="relative py-4 lg:py-6">
       <TitleDetailBreadcrumb title={title.title} />
-      <TitleDetailHero title={title} reviewAvg={reviewAvg} reviewCount={reviewCount} estimated={estimated} showSynopsis={showSynopsis} showAvailability={showAvailability} firstEpisodeHref={firstEpisodeHref} trustSeal={trustSeal} />
+      <TitleDetailHero title={title} reviewAvg={reviewAvg} reviewCount={reviewCount} estimated={estimated} showAvailability={showAvailability} firstEpisodeHref={firstEpisodeHref} trustSeal={trustSeal} />
       <PersonalContentPreferenceNotice title={title} />
       <TitleEarlyAccessNotice titleId={title.id} />
+
+      <div id="title-episodes-anchor" tabIndex={-1} className="title-primary-episodes">
+        <TitleEpisodeSection title={title} episodes={episodes} />
+      </div>
+
+      <details id="title-introduction" className="title-purpose-section">
+        <summary>
+          <span>{bi("작품 소개", "About this story")}</span>
+          {title.genres.length > 0 ? (
+            <span className="title-purpose-summary-meta">
+              {title.genres.slice(0, 2).map((genre) => <GenreChip key={genre} genre={genre} size="sm" />)}
+            </span>
+          ) : null}
+        </summary>
+        <div className="title-introduction-body">
+          {showSynopsis && title.synopsis ? (
+            <>
+              <TitleSynopsisAudioBar titleName={title.title} synopsis={title.synopsis} genres={title.genres} />
+              <p>{title.synopsis}</p>
+            </>
+          ) : <p className="text-fg-2">{bi("현재 제공되는 작품 소개가 없어요.", "A synopsis isn't available right now.")}</p>}
+          <dl className="title-introduction-facts">
+            {title.altTitles && title.altTitles.length > 0 && <div><dt>{bi("다른 제목", "Other titles")}</dt><dd>{title.altTitles.join(" · ")}</dd></div>}
+            <div><dt>{bi("장르", "Genres")}</dt><dd>{title.genres.join(" · ") || bi("미정", "Unspecified")}</dd></div>
+            <div><dt>{bi("발표 연도", "Release year")}</dt><dd>{title.releaseYear}</dd></div>
+            {title.updateDays && title.updateDays.length > 0 && <div><dt>{bi("연재 일정", "Release days")}</dt><dd>{title.updateDays.join(" · ")}</dd></div>}
+          </dl>
+        </div>
+      </details>
 
       <details id="title-at-a-glance" data-testid="title-at-a-glance" className="title-purpose-section">
         <summary><span>{bi("한눈에 보기", "At a glance")}</span></summary>
@@ -359,35 +388,6 @@ export function TitleDetailPage() {
           </section>
         );
       })()}
-      </details>
-
-      <div id="title-episodes-anchor" tabIndex={-1} className="title-primary-episodes">
-        <TitleEpisodeSection title={title} episodes={episodes} />
-      </div>
-
-      <details id="title-introduction" className="title-purpose-section">
-        <summary>
-          <span>{bi("작품 소개", "About this story")}</span>
-          {title.genres.length > 0 ? (
-            <span className="title-purpose-summary-meta">
-              {title.genres.slice(0, 2).map((genre) => <GenreChip key={genre} genre={genre} size="sm" />)}
-            </span>
-          ) : null}
-        </summary>
-        <div className="title-introduction-body">
-          {showSynopsis && title.synopsis ? (
-            <>
-              <TitleSynopsisAudioBar titleName={title.title} synopsis={title.synopsis} genres={title.genres} />
-              <p>{title.synopsis}</p>
-            </>
-          ) : <p className="text-fg-2">{bi("현재 제공되는 작품 소개가 없어요.", "A synopsis isn't available right now.")}</p>}
-          <dl className="title-introduction-facts">
-            {title.altTitles && title.altTitles.length > 0 && <div><dt>{bi("다른 제목", "Other titles")}</dt><dd>{title.altTitles.join(" · ")}</dd></div>}
-            <div><dt>{bi("장르", "Genres")}</dt><dd>{title.genres.join(" · ") || bi("미정", "Unspecified")}</dd></div>
-            <div><dt>{bi("발표 연도", "Release year")}</dt><dd>{title.releaseYear}</dd></div>
-            {title.updateDays && title.updateDays.length > 0 && <div><dt>{bi("연재 일정", "Release days")}</dt><dd>{title.updateDays.join(" · ")}</dd></div>}
-          </dl>
-        </div>
       </details>
 
       <details id="title-reviews" className="title-purpose-section">

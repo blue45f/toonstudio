@@ -1,4 +1,3 @@
-import { restStatusText } from "../rest-status-i18n";
 import { FunctionSquare, ShieldAlert, ShieldCheck } from "lucide-react";
 
 import { CountUp } from "./count-up";
@@ -19,8 +18,10 @@ export function SignalWorkbench({
   insights: RankingInsights | null;
   meta: RankingMeta | null;
 }) {
-  const genres = insights?.topGenres.map((g) => g.name) ?? [];
-  const gradient = spectrumGradient(genres);
+  const topGenres = insights?.topGenres ?? [];
+  const platformMix = insights?.platformMix ?? [];
+  const basis = meta?.reliability?.basis ?? [];
+  const gradient = spectrumGradient(topGenres.map((genre) => genre.name));
   const reliability = meta?.reliability;
   const TrustIcon = reliability?.level === "low" ? ShieldAlert : ShieldCheck;
   const trustTone = confidenceTone(reliability?.level);
@@ -52,79 +53,78 @@ export function SignalWorkbench({
           <p className="mt-1 truncate text-sm font-semibold text-fg">스냅샷 산식</p>
           <p className="mt-0.5 text-xs text-fg-3">{reliability?.fallbackReason ?? "산식 기반 폴백"}</p>
         </div>
-        <div className="min-w-0">
-          <p className="eyebrow text-xs text-fg-3">급상승</p>
-          <p className="mt-1 truncate text-sm font-semibold text-fg">{insights?.rising?.title ?? restStatusText("rest.status.rankingSignal.waiting", "대기 중")}</p>
-          <p className="mt-0.5 text-xs text-fg-3">
-            {insights?.rising ? `#${insights.rising.rank} · ${insights.rising.delta > 0 ? "+" : ""}${insights.rising.delta}` : "상승 신호 없음"}
-          </p>
-        </div>
-        <div className="min-w-0">
-          <p className="eyebrow text-xs text-fg-3">점수 간격</p>
-          <p className="mt-1 font-display text-xl font-bold text-fg tnum">
-            <CountUp value={insights?.scoreSpread ?? 0} duration={0.9} />
-          </p>
-          <p className="mt-0.5 text-xs text-fg-3">1위와 하위권 점수 간격</p>
-        </div>
-      </div>
-
-      <div className="mt-4 border-t border-line pt-4">
-        <p className="eyebrow mb-2 text-xs text-fg-3">근거</p>
-        <div className="flex flex-wrap gap-1.5">
-          {(reliability?.basis ?? ["랭킹 신호 계산 대기"]).map((item) => (
-            <span
-              key={item}
-              className="rounded-md border border-line/80 bg-canvas/55 px-2 py-1 text-xs text-fg-2"
-            >
-              {item}
-            </span>
-          ))}
-        </div>
-      </div>
-
-      <div className="mt-4 grid gap-3 lg:grid-cols-[1.15fr_0.85fr]">
-        <div>
-          <div className="flex h-2 overflow-hidden rounded-full bg-raised">
-            {(insights?.topGenres.length ? insights.topGenres : [{ name: "판타지", share: 100, count: 0 }]).map(
-              (genre, index) => (
-              <span
-                key={`${genre.name}-${index}`}
-                className="h-full"
-                style={{
-                  width: `${Math.max(genre.share, 6)}%`,
-                  backgroundColor: genreColor(genre.name, 0.72),
-                }}
-              />
-              )
-            )}
+        {insights?.rising ? (
+          <div className="min-w-0">
+            <p className="eyebrow text-xs text-fg-3">급상승</p>
+            <p className="mt-1 truncate text-sm font-semibold text-fg">{insights.rising.title}</p>
+            <p className="mt-0.5 text-xs text-fg-3">
+              {`#${insights.rising.rank} · ${insights.rising.delta > 0 ? "+" : ""}${insights.rising.delta}`}
+            </p>
           </div>
-          <div className="mt-2 flex flex-wrap gap-1.5">
-            {insights?.topGenres.slice(0, 5).map((genre, index) => (
-              <span
-                key={`${genre.name}-${index}`}
-                className="rounded-md border px-2 py-1 text-xs text-fg-2"
-                style={{
-                  borderColor: genreColor(genre.name, 0.42),
-                  backgroundColor: genreTint(genre.name, 0.14),
-                }}
-              >
-                {genre.name} {genre.share}%
+        ) : null}
+        {insights?.scoreSpread != null ? (
+          <div className="min-w-0">
+            <p className="eyebrow text-xs text-fg-3">점수 간격</p>
+            <p className="mt-1 font-display text-xl font-bold text-fg tnum">
+              <CountUp value={insights.scoreSpread} duration={0.9} />
+            </p>
+            <p className="mt-0.5 text-xs text-fg-3">1위와 하위권 점수 간격</p>
+          </div>
+        ) : null}
+      </div>
+
+      {basis.length > 0 ? (
+        <div className="mt-4 border-t border-line pt-4">
+          <p className="eyebrow mb-2 text-xs text-fg-3">근거</p>
+          <div className="flex flex-wrap gap-1.5">
+            {basis.map((item) => (
+              <span key={item} className="rounded-md border border-line/80 bg-canvas/55 px-2 py-1 text-xs text-fg-2">
+                {item}
               </span>
             ))}
           </div>
         </div>
-        <div className="mt-1 flex flex-wrap items-start gap-1.5 lg:justify-end">
-          {insights?.platformMix.map((platform) => (
-            <span
-              key={platform.id}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-canvas/50 px-2 py-1 text-xs text-fg-2"
-            >
-              <PlatformMark platform={PLATFORMS[platform.id]} size="sm" />
-              {platform.label} {platform.share}%
-            </span>
-          ))}
+      ) : null}
+
+      {topGenres.length > 0 || platformMix.length > 0 ? (
+        <div className="mt-4 grid gap-3 lg:grid-cols-[1.15fr_0.85fr]">
+          {topGenres.length > 0 ? (
+            <div>
+              <div className="flex h-2 overflow-hidden rounded-full bg-raised">
+                {topGenres.map((genre) => (
+                  <span
+                    key={genre.name}
+                    className="h-full"
+                    style={{ width: `${Math.max(genre.share, 6)}%`, backgroundColor: genreColor(genre.name, 0.72) }}
+                  />
+                ))}
+              </div>
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {topGenres.slice(0, 5).map((genre) => (
+                  <span
+                    key={genre.name}
+                    className="rounded-md border px-2 py-1 text-xs text-fg-2"
+                    style={{ borderColor: genreColor(genre.name, 0.42), backgroundColor: genreTint(genre.name, 0.14) }}
+                  >
+                    {genre.name} {genre.share}%
+                  </span>
+                ))}
+              </div>
+            </div>
+          ) : null}
+          <div className="mt-1 flex flex-wrap items-start gap-1.5 lg:justify-end">
+            {platformMix.map((platform) => (
+              <span
+                key={platform.id}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-canvas/50 px-2 py-1 text-xs text-fg-2"
+              >
+                <PlatformMark platform={PLATFORMS[platform.id]} size="sm" />
+                {platform.label} {platform.share}%
+              </span>
+            ))}
+          </div>
         </div>
-      </div>
+      ) : null}
     </section>
   );
 }

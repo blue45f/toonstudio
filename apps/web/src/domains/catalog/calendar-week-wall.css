@@ -38,10 +38,19 @@
 .week-wall__col.is-selected .week-wall__cover { transform: rotate(var(--hang, 0deg)); }
 .week-wall__col.is-selected .week-wall__cover:nth-child(1) { --hang: -2deg; }
 .week-wall__col.is-selected .week-wall__cover:nth-child(3) { --hang: 2deg; }
+@media (max-width: 63.99rem) {
+  .week-wall__col:not(.is-selected) .week-wall__cover:nth-child(n + 2) { display: none; }
+}
+/* 넓은 화면: 요일마다 표지 세 장을 비스듬히 겹쳐 한 장처럼 보인다. */
 @media (min-width: 64rem) {
   .week-wall { overflow-x: visible; cursor: default; }
-  .week-wall__col { flex: 1 1 0; }
+  .week-wall__col { flex: 1 1 0; min-height: 19rem; }
   .week-wall__col.is-selected { flex: 2.6 1 0; }
+  .week-wall__covers { grid-auto-flow: row; grid-template-columns: minmax(0, 1fr); }
+  .week-wall__cover { --depth: 0; grid-area: 1 / 1; inline-size: 78%; z-index: 3; translate: calc(var(--depth) * 14%) calc(var(--depth) * -22%); outline: 2px solid var(--color-panel); }
+  .week-wall__cover:nth-child(2) { --depth: 1; z-index: 2; }
+  .week-wall__cover:nth-child(3) { --depth: 2; z-index: 1; }
+  .week-wall__col.is-selected .week-wall__cover { inline-size: 50%; translate: calc(var(--depth) * 48%) 0; }
 }
 @media (prefers-reduced-motion: reduce) {
   .week-wall__col { transition: none; }

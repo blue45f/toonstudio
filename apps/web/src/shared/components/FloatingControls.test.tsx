@@ -109,7 +109,12 @@ describe("FloatingControls 휴대폰 설정 묶음", () => {
       const row = root?.firstElementChild;
 
       act(() => { vi.advanceTimersByTime(4_100); });
-      expect(row?.getAttribute("aria-hidden")).toBe("true");
+      expect(row?.classList.contains("opacity-0")).toBe(true);
+      expect(row?.classList.contains("pointer-events-none")).toBe(true);
+      // 흐려져도 키보드와 화면 낭독기로는 들어올 수 있어야 한다(초점이 들어오면 focus-within으로 다시 보인다).
+      expect(row?.hasAttribute("inert")).toBe(false);
+      expect(row?.hasAttribute("aria-hidden")).toBe(false);
+      expect(row?.classList.contains("focus-within:opacity-100")).toBe(true);
 
       // 렌더·타이머 중 다른 코드가 부른 프레임 요청과 섞이지 않도록 포인터를 보내기 직전에 감시를 시작한다.
       const frames: FrameRequestCallback[] = [];
@@ -120,7 +125,9 @@ describe("FloatingControls 휴대폰 설정 묶음", () => {
       expect(raf).toHaveBeenCalledTimes(1);
 
       act(() => { frames.shift()?.(0); });
-      expect(row?.hasAttribute("aria-hidden")).toBe(false);
+      expect(row?.classList.contains("opacity-100")).toBe(true);
+      expect(row?.classList.contains("opacity-0")).toBe(false);
+      expect(row?.classList.contains("pointer-events-none")).toBe(false);
     } finally {
       vi.useRealTimers();
       vi.restoreAllMocks();

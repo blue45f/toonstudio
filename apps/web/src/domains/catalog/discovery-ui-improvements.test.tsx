@@ -110,12 +110,19 @@ function makeTitle(id: string, overrides: Partial<Title> = {}): Title {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  // jsdom에는 창을 여닫는 메서드가 없다.
+  Object.assign(HTMLDialogElement.prototype, {
+    showModal(this: HTMLDialogElement) { this.setAttribute("open", ""); },
+    close(this: HTMLDialogElement) { this.removeAttribute("open"); this.dispatchEvent(new Event("close")); },
+  });
   resetLocalCatalogFallbackCache();
 });
 
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  Reflect.deleteProperty(HTMLDialogElement.prototype, "showModal");
+  Reflect.deleteProperty(HTMLDialogElement.prototype, "close");
   resetLocalCatalogFallbackCache();
 });
 
@@ -362,6 +369,7 @@ describe("탐색 페이지 간격·검색·카드 밀도·이미지 fallback 및
     expect(results?.getAttribute("data-density")).toBe("comfortable");
     expect(screen.getAllByTestId("title-card")).toHaveLength(2);
 
+    fireEvent.click(screen.getByRole("button", { name: "상세 필터·태그" }));
     fireEvent.click(within(screen.getByTestId("explore-page-view")).getByText("보기 설정", { selector: "summary" }));
     const densityGroup = screen.getByRole("group", { name: "카드 밀도" });
     fireEvent.click(within(densityGroup).getByRole("button", { name: "조밀" }));
@@ -478,7 +486,7 @@ describe("탐색 페이지 간격·검색·카드 밀도·이미지 fallback 및
     expect(screen.queryByTestId("discover-local-matches")).toBeNull();
 
     expect(container.querySelector("#discover-track-panel")).toBeNull();
-    fireEvent.click(screen.getByText("더 많은 탐색 도구"));
+    fireEvent.click(screen.getByText("탐색 도구"));
     const panel = await screen.findByRole("tabpanel");
     const trackImg = panel.querySelector("img");
     if (!trackImg) throw new Error("연재 방식의 그림이 없습니다.");
@@ -489,7 +497,7 @@ describe("탐색 페이지 간격·검색·카드 밀도·이미지 fallback 및
     expect(screen.getAllByTestId("discover-art-fallback").length).toBe(fallbackCountBefore + 1);
   });
 
-  it("SearchPage, AuthorsPage, AuthorPage, TagsPage의 이미지 404 fallback 및 빈 검색 복구 동선이 동작한다", () => {
+  it("SearchPage, AuthorsPage, AuthorPage, TagsPage의 이미지 404 fallback 및 빈 검색 복구 동선이 동작한다", async () => {
     const { unmount: unmountSearch } = render(
       <MemoryRouter initialEntries={["/search?q=판타지"]}>
         <SearchPage />
@@ -536,10 +544,9 @@ describe("탐색 페이지 간격·검색·카드 밀도·이미지 fallback 및
       </MemoryRouter>,
     );
 
-    const sectionArtImg = authorsContainer.querySelector('img[src="/images/section-community.webp"]') as HTMLImageElement;
-    expect(sectionArtImg).not.toBeNull();
-    fireEvent.error(sectionArtImg);
-    expect(screen.getByTestId("catalog-section-art-fallback")).toBeTruthy();
+    // 쪽 머리는 장면 그림 하나뿐이고, 옛 생성형 그림은 되살리지 않는다.
+    expect(screen.getByRole("heading", { level: 1 }).closest("header")?.querySelector("img, video")).not.toBeNull();
+    expect(authorsContainer.querySelector('img[src="/images/section-community.webp"]')).toBeNull();
 
     const authorSearch = screen.getByRole("searchbox");
     fireEvent.change(authorSearch, { target: { value: "추ㄱ" } });
@@ -578,7 +585,9 @@ describe("탐색 페이지 간격·검색·카드 밀도·이미지 fallback 및
         </Routes>
       </MemoryRouter>,
     );
-    const workSearch = screen.getByPlaceholderText("참여작 제목·장르·태그 검색");
+    fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    fireEvent.click(screen.getByRole("menuitem", { name: "작품 안에서 찾기" }));
+    const workSearch = await screen.findByPlaceholderText("참여작 제목·장르·태그 검색");
     fireEvent.change(workSearch, { target: { value: "없는참여작" } });
     expect(screen.getByTestId("author-works-search-empty")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "참여작 검색 초기화" }));

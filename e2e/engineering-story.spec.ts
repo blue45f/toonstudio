@@ -20,6 +20,13 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
+/** 접힌 구역의 이름표 옆 숫자(담긴 개수). */
+async function countOnFold(page: Page, name: string): Promise<number> {
+  const summary = page.getByRole("region", { name, exact: true }).locator("summary").first();
+  await expect(summary, `${name} 구역에 적힌 개수`).toHaveText(/[1-9]\d*\s*$/u);
+  return Number((await summary.textContent())?.match(/(\d+)\s*$/u)?.[1]);
+}
+
 /** 화면에 적힌 "… N …" 문구에서 첫 숫자를 읽는다. 개수를 스펙에 적어 두면 콘텐츠가 늘 때마다 낡는다(챕터 31 → 40, 참고 카드 13 → 15). */
 async function numberShownIn(page: Page, text: RegExp, pick: RegExp): Promise<number> {
   const shown = await page.getByText(text).first().textContent();
@@ -32,23 +39,29 @@ test("mobile engineering hub leads to every evidence-backed chapter", async ({ p
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/about/technology");
 
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("브라우저에서 웹툰 제작 스튜디오");
-  await expect(page.getByRole("link", { name: "전체 제작 과정 보기" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "발표 모드 열기" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("기술");
+  const documents = page.getByRole("group", { name: "기술 문서", exact: true });
+  const story = documents.getByRole("link", { name: "제작 스토리", exact: true });
+  await expect(story).toBeVisible();
+  await expect(page.getByRole("main").getByRole("link", { name: "발표 모드", exact: true })).toHaveAttribute("href", "/about/technology/deck");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2)).toBe(true);
 
   // 허브가 약속한 챕터 수를 먼저 읽고, 제작 스토리의 본문·목차가 그 수와 같은지 본다.
-  const promised = await numberShownIn(page, /^챕터 \d+개 · 전체 읽기 약 \d+분$/u, /챕터 (\d+)개/u);
+  const promised = await countOnFold(page, "제작 기록");
 
-  await page.getByRole("link", { name: "전체 제작 과정 보기" }).click();
+  await story.click();
   await expect(page).toHaveURL(/\/about\/technology\/story$/u);
   await expect(page.locator("article[id]")).toHaveCount(promised);
-  // 넓은 화면 목차와 좁은 화면 목차가 모두 DOM에 있으므로 첫 목차의 링크 수로 대조한다.
   await expect(page.locator('nav[aria-label="기술 스토리 목차"]').first().locator('a[href^="#"]')).toHaveCount(promised);
 
-  const firstDetails = page.locator("article[id] details").first();
-  await firstDetails.locator("summary").click();
-  await expect(firstDetails.locator("code").first()).toBeVisible();
+  // 묶음 → 챕터 → 근거 순으로 펼치면 코드 경로까지 읽을 수 있다.
+  const firstChapter = page.locator("article[id]").first();
+  await page.locator("section").filter({ has: firstChapter }).locator("summary").first().click();
+  const chapterSummary = firstChapter.locator("summary").first();
+  await chapterSummary.click();
+  const evidence = firstChapter.locator("details details").filter({ has: page.locator("code") }).first();
+  if (await evidence.count()) await evidence.locator("summary").first().click();
+  await expect(firstChapter.locator("code").first()).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2)).toBe(true);
 });
 
@@ -56,20 +69,24 @@ test("engineering hub shows where to start and three reading routes before the l
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/about/technology");
 
-  // 처음이라면: 구조(아키텍처 해설)와 재료(라이브러리 해설) 두 해설이 첫 구역이다.
-  const start = page.getByRole("region", { name: /처음이라면 여기서 시작/u });
-  await expect(start.getByRole("link")).toHaveCount(2);
+  // 처음이라면: 구조(아키텍처)와 재료(라이브러리) 두 해설이 문서 묶음의 맨 앞이다.
+  const start = page.getByRole("group", { name: "기술 문서", exact: true });
   await expect(start.getByRole("link").first()).toHaveAttribute("href", "/about/technology/architecture");
   await expect(start.getByRole("link").nth(1)).toHaveAttribute("href", "/about/technology/libraries");
 
   // 읽는 길은 세 가지다. 길마다 대상·단계 링크·시작 단추가 있다.
-  const routes = page.getByRole("region", { name: /맞는 길 고르기/u });
+  const reading = page.getByRole("region", { name: "읽는 길", exact: true });
+  const readingToggle = reading.locator("summary").first();
+  await readingToggle.focus();
+  await page.keyboard.press("Enter");
+  await expect(readingToggle).toBeFocused();
+  const routes = reading.locator("section").filter({ has: page.getByRole("heading", { level: 3, name: "훑어보기", exact: true }) }).last();
   await expect(routes.getByRole("article")).toHaveCount(3);
   await expect(routes.getByRole("heading", { level: 3 })).toHaveText(["훑어보기", "이해하기", "깊이 파고들기"]);
 
   // 챕터 도서관(카드가 길게 이어진다)은 시작점과 읽는 길 뒤에 온다.
   const startTop = await start.evaluate((element) => element.getBoundingClientRect().top + window.scrollY);
-  const libraryTop = await page.locator("#engineering-library-title").evaluate((element) => element.getBoundingClientRect().top + window.scrollY);
+  const libraryTop = await page.locator("#engineering-library").evaluate((element) => element.getBoundingClientRect().top + window.scrollY);
   expect(libraryTop).toBeGreaterThan(startTop);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2)).toBe(true);
 
@@ -77,7 +94,7 @@ test("engineering hub shows where to start and three reading routes before the l
   await start.getByRole("link").first().click();
   await expect(page).toHaveURL(/\/about\/technology\/architecture$/u);
   const guide = page.locator("dl").filter({ hasText: "이 페이지가 답하는 질문" });
-  const guideToggle = page.getByText("문서 안내와 예시 이미지", { exact: true });
+  const guideToggle = page.getByRole("main").getByRole("button", { name: "소개·소리·숫자", exact: true });
   await guideToggle.focus();
   await page.keyboard.press("Enter");
   await expect(guideToggle).toBeFocused();
@@ -97,10 +114,11 @@ test("guide filters and deck shortcuts preserve control keyboard behavior", asyn
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/about/technology/guides");
 
-  const liveFilter = page.getByRole("button", { name: "운영", exact: true });
+  const liveFilter = page.getByRole("group", { name: "가이드 상태 필터", exact: true }).getByRole("button", { name: /^운영 경로/u });
   await liveFilter.click();
   await expect(liveFilter).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByRole("heading", { name: "성능 예산" })).toBeVisible();
+  // 거르면 해당 구역이 스스로 펼쳐져 결과가 바로 보인다.
+  await expect(page.getByRole("heading", { name: "작업 중심 성능 예산" })).toBeVisible();
 
   await page.goto("/about/technology/deck");
   const previous = page.getByRole("button", { name: "이전", exact: true });
@@ -124,9 +142,9 @@ test("reference search and the incident log it points to remain usable on mobile
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/about/technology/references");
 
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("사용한 기술");
-  // 카드 수는 머리말 칩("참고 항목 N")이 말하는 수와 같아야 한다.
-  const references = await numberShownIn(page, /^참고 항목 \d+$/u, /(\d+)/u);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("참고 자료");
+  // 카드 수는 접힌 구역 이름표가 말하는 수와 같아야 한다.
+  const references = await countOnFold(page, "기술과 자료");
   await expect(page.locator("[data-reference-card]")).toHaveCount(references);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2)).toBe(true);
 
@@ -156,26 +174,37 @@ test("field notes expose workers, PWA, free-first AI, Blender, Open APIs and tro
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/about/technology/field-notes");
 
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("실제 구현에서 남은 기술 판단");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("심화 노트");
+  expect(await countOnFold(page, "심화 노트")).toBe(await page.locator("[data-engineering-field-note]").count());
+  // 네 묶음은 접혀 있고, 펼치면 안의 글이 나온다.
+  for (const name of ["장애와 교훈", "Open API 어댑터", "심화 노트"]) {
+    await page.getByRole("region", { name, exact: true }).locator("summary").first().press("Enter");
+  }
   // 노트 수는 검색 결과 줄("N개 / 전체 M개 노트")의 전체 수와 같아야 한다.
   const totalNotes = await numberShownIn(page, /^\d+개 \/ 전체 \d+개 노트$/u, /전체 (\d+)개/u);
   await expect(page.locator("[data-engineering-field-note]")).toHaveCount(totalNotes);
-  await expect(page.getByRole("heading", { name: /Open API마다/u })).toBeVisible();
-  await expect(page.getByRole("heading", { name: /실패를 숨기지 않고/u })).toBeVisible();
+  await expect(page.locator("#open-api article").first()).toBeVisible();
+  await expect(page.locator("#service-worker-update-race")).toBeVisible();
   // 참고한 제품과 채택 경계는 참고 자료로 옮겼으므로 이 페이지에는 제목이 아니라 이동 링크가 있다.
+  await page.getByRole("region", { name: "기준일과 이어 볼 자료", exact: true }).locator("summary").first().press("Enter");
   await expect(page.getByRole("link", { name: "참고한 제품 보기" })).toHaveAttribute(
     "href",
     "/about/technology/references#reference-products",
   );
 
-  const blenderFilter = page.getByRole("button", { name: "Blender · 3D", exact: true });
+  await page.getByRole("button", { name: "거르기", exact: true }).click();
+  const filters = page.getByRole("group", { name: "노트 분야 필터", exact: true });
+  const blenderFilter = filters.getByRole("button", { name: /^Blender · 3D/u });
   await blenderFilter.click();
   await expect(blenderFilter).toHaveAttribute("aria-pressed", "true");
   const threeDNotes = page.locator('[data-engineering-field-note="three-d-dcc"]');
+  // 거르면 묶음이 펼쳐지고 노트마다 제목 줄이 보인다. 본문은 노트를 펼치면 나온다.
+  await expect(page.locator("#field-notes article").filter({ has: threeDNotes }).first()).toBeVisible();
+  await page.locator("#field-notes article").filter({ has: threeDNotes }).first().locator("summary").first().press("Enter");
   await expect(threeDNotes.first()).toBeVisible();
   await expect(page.locator("[data-engineering-field-note]")).toHaveCount(await threeDNotes.count());
 
-  await page.getByRole("button", { name: "전체", exact: true }).click();
+  await filters.getByRole("button", { name: /^전체/u }).click();
   await page.getByRole("searchbox", { name: "기술 노트 검색" }).fill("MediaPipe");
   await expect(page.locator('[data-engineering-field-note-id="browser-local-ai"]')).toHaveCount(1);
   await expect(page.locator("[data-engineering-field-note]")).toHaveCount(1);
@@ -185,6 +214,11 @@ test("field notes expose workers, PWA, free-first AI, Blender, Open APIs and tro
   // 공식 문서 링크는 Open API 제공처 카드마다 하나씩 있다. 제품 비교 링크("공식 사이트")는 참고 자료 페이지로 옮겼으므로 여기서 세지 않는다.
   const providerCards = await page.locator("#open-api article").count();
   expect(providerCards).toBeGreaterThan(0);
+  // 카드는 접혀 있다. 하나씩 펼치면 그 제공처의 공식 문서로 나간다.
+  for (const card of await page.locator("#open-api article").all()) {
+    await card.locator("summary").first().press("Enter");
+    await expect(card.getByRole("link", { name: /공식 API 문서/u })).toHaveAttribute("href", /^https:\/\//u);
+  }
   await expect(page.getByRole("link", { name: /공식 API 문서/u })).toHaveCount(providerCards);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2)).toBe(true);
 });

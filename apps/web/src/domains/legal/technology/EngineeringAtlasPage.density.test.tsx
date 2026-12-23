@@ -4,6 +4,7 @@ import { BrowserRouter, MemoryRouter, useLocation, useNavigate } from "react-rou
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { EngineeringAtlasPage } from "./EngineeringAtlasPage";
+import { openDocumentSwitch, openFilters } from "./engineering-page-test-helpers";
 
 vi.mock("@/shared/seo/use-document-title", () => ({ useDocumentTitle: vi.fn() }));
 vi.mock("./engineering-atlas-content", async () => {
@@ -41,33 +42,26 @@ function renderPage(url = "/about/technology/atlas") {
 }
 const count = (container: HTMLElement) => container.querySelector("[data-atlas-result-count]")?.textContent ?? "";
 const search = () => screen.getByRole<HTMLInputElement>("searchbox");
-const next = () => screen.getByRole<HTMLButtonElement>("button", { name: /다음 12개|Next 12/u });
-const maps = () => screen.getByRole("button", { name: /^(기술 비교 지도|Technology maps)$/u });
+const next = () => screen.getByRole<HTMLButtonElement>("button", { name: /^(다음|Next)$/u });
+const maps = () => screen.getByRole("button", { name: /^(비교 지도|Maps)$/u });
 const mapChoice = () => screen.getByRole("button", { name: /무료로 세운 서비스.*지도 열기|Services built on free tiers.*Open map/u });
 const currentUrl = () => JSON.parse(screen.getByTestId("atlas-url").textContent ?? "{}");
 
 describe("기술 도감의 목적 분리와 결과 페이지", () => {
-  it("문서 메뉴를 접어도 검색·분야·상태·목적 탭·첫 결과는 메뉴 밖에 남고 닫기에서 URL을 바꾸지 않는다", () => {
+  it("검색·거르기·목적 탭·첫 결과는 접기 밖에 있고 문서 바꾸기를 열고 닫아도 URL을 바꾸지 않는다", () => {
     const { container } = renderPage("/about/technology/atlas?unrelated=keep&q=OPFS");
-    const menu = container.querySelector<HTMLDetailsElement>("[data-engineering-catalog-menu]");
-    const summary = menu?.querySelector("summary");
-    if (!menu || !summary) throw new Error("도감 전용 메뉴가 필요합니다.");
-    expect(menu.open).toBe(false);
+    openFilters();
     const purpose = screen.getByRole("navigation", { name: /도감에서 할 일|Atlas purpose/u });
-    for (const control of [search(), ...screen.getAllByRole("combobox"), ...within(purpose).getAllByRole("button")]) {
+    const selects = screen.getAllByRole("combobox");
+    expect(selects).toHaveLength(2);
+    for (const control of [search(), ...selects, ...within(purpose).getAllByRole("button")]) {
       expect(control.closest("details")).toBeNull();
     }
-    expect(container.querySelector("[data-atlas-card]")?.closest("[data-engineering-catalog-menu]")).toBeNull();
     const before = screen.getByTestId("atlas-url").textContent;
-    fireEvent.click(summary);
-    expect(menu.open).toBe(true);
-    const links = within(menu).getAllByRole("link");
-    const last = links[links.length - 1];
-    if (!last) throw new Error("문서 메뉴 링크가 필요합니다.");
-    last.focus();
-    fireEvent.keyDown(last, { key: "Escape" });
-    expect(menu.open).toBe(false);
-    expect(document.activeElement).toBe(summary);
+    const menu = openDocumentSwitch();
+    expect(within(menu).getAllByRole("menuitem").length).toBeGreaterThan(1);
+    fireEvent.keyDown(menu, { key: "Escape" });
+    expect(screen.queryByRole("menu")).toBeNull();
     expect(search().value).toBe("OPFS");
     expect(screen.getByTestId("atlas-url").textContent).toBe(before);
     expect(container.querySelectorAll("[data-atlas-card]")).toHaveLength(12);
@@ -87,7 +81,7 @@ describe("기술 도감의 목적 분리와 결과 페이지", () => {
     expect(container.querySelectorAll("[data-atlas-card]")).toHaveLength(1);
     expect(next().disabled).toBe(true);
     expect(container.querySelector("#fixture-free-budget")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: /이전 12개|Previous 12/u }));
+    fireEvent.click(screen.getByRole("button", { name: /^(이전|Previous)$/u }));
     expect(count(container)).toContain("13–24");
   });
 
@@ -164,6 +158,7 @@ describe("기술 도감의 목적 분리와 결과 페이지", () => {
     expect(container.querySelector("#atlas-card-results")?.hasAttribute("hidden")).toBe(false);
     expect(count(container)).toContain("13–24");
     expect(search().value).toBe("OPFS");
+    openFilters();
     expect(screen.getByRole<HTMLSelectElement>("combobox", { name: /^(분야|Category)$/u }).value).toBe("local-first");
     expect(screen.getByRole<HTMLSelectElement>("combobox", { name: /현재 상태|Current status/u }).value).toBe("live");
     fireEvent.click(screen.getByRole("button", { name: "이전 기록" }));
@@ -199,6 +194,7 @@ describe("기술 도감의 목적 분리와 결과 페이지", () => {
     expect(container.querySelector("#fixture-sample-14-samples")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "이전 기록" }));
     expect(search().value).toBe("cloudflare");
+    openFilters();
     expect(screen.getByRole<HTMLSelectElement>("combobox", { name: /현재 상태|Current status/u }).value).toBe("live");
     expect(currentUrl().hash).toBe("#map-free-tier-cloudflare-workers");
     expect(container.querySelectorAll("#map-free-tier table tbody tr")).toHaveLength(1);
@@ -207,6 +203,7 @@ describe("기술 도감의 목적 분리와 결과 페이지", () => {
 
   it("지도에 다른 행이 남아도 해시가 가리킨 행이 제외됐으면 조건을 복구해 그 행을 제공한다", () => {
     const { container } = renderPage("/about/technology/atlas?status=configured#map-free-tier-cloudflare-workers");
+    openFilters();
     expect(screen.getByRole<HTMLSelectElement>("combobox", { name: /현재 상태|Current status/u }).value).toBe("all");
     expect(container.querySelector("#map-free-tier-cloudflare-workers")).toBeTruthy();
     expect(container.querySelectorAll("#map-free-tier table tbody tr")).toHaveLength(2);
@@ -248,6 +245,7 @@ describe("기술 도감의 목적 분리와 결과 페이지", () => {
     Object.defineProperty(HTMLElement.prototype, "scrollIntoView", { configurable: true, value: vi.fn() });
     window.history.replaceState({ usr: { caller: "rapid" }, key: "rapid", idx: 0 }, "", "/about/technology/atlas?q=일치없음&unrelated=keep#outside-section");
     render(<BrowserRouter><HistoryControls /><EngineeringAtlasPage /></BrowserRouter>);
+    openFilters();
     act(() => {
       fireEvent.click(screen.getByRole("button", { name: /검색 조건 초기화|Reset filters/u }));
       fireEvent.change(search(), { target: { value: "OPFS" } });
@@ -290,10 +288,6 @@ describe("기술 도감의 목적 분리와 결과 페이지", () => {
     const first = container.querySelector<HTMLDetailsElement>("[data-atlas-card] details");
     if (!first) throw new Error("첫 카드 접기 요소가 필요합니다.");
     act(() => { first.open = true; fireEvent(first, new Event("toggle")); });
-    const menu = container.querySelector<HTMLDetailsElement>("[data-engineering-catalog-menu]");
-    if (!menu) throw new Error("접힌 문서 메뉴가 필요합니다.");
-    fireEvent.click(menu.querySelector("summary") as HTMLElement);
-    expect(menu.open).toBe(true);
     const before = screen.getByTestId("atlas-url").textContent;
     act(() => window.dispatchEvent(new Event("beforeprint")));
     expect(container.querySelectorAll("[data-atlas-card]")).toHaveLength(25);
@@ -308,7 +302,6 @@ describe("기술 도감의 목적 분리와 결과 페이지", () => {
     expect(screen.getByTestId("atlas-url").textContent).toBe(before);
     expect(container.querySelector<HTMLDetailsElement>("[data-atlas-card] details")?.open).toBe(true);
     expect(container.querySelectorAll<HTMLDetailsElement>("[data-atlas-card] details")[1]?.open).toBe(false);
-    expect(menu.open).toBe(true);
   });
 
   it.each(["?atlas-page=-4", "?atlas-page=999999", "?atlas-page=NaN", "#%E0", "#unknown-card"])("잘못된 경계 %s에서도 유효한 범위로 읽고 예외를 던지지 않는다", (suffix) => {

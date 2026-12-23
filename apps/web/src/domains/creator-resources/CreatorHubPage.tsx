@@ -1,4 +1,4 @@
-import { ArrowRight, BookOpen, ChevronDown, Compass, Focus, Headphones, Play, X } from "lucide-react";
+import { BookOpen, ChevronDown, Headphones, Play, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import type { ChangeEvent, SyntheticEvent } from "react";
@@ -42,6 +42,7 @@ import {
   NOTEBOOKLM_ECOSYSTEM_AUDIO_GUIDES_4,
 } from "@/shared/audio/atelier-ecosystem-media-packs";
 import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
+import { ScenePanel } from "@/shared/components/scene/ScenePanel";
 import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { useI18n } from "@/shared/lib/i18n";
 import {
@@ -72,7 +73,13 @@ const HASH_TABS: Readonly<Record<string, DeskTab>> = {
   "#research-export": "board",
 };
 
-const STARTER_ART_SRC = "/assets/site-experience/site-art-v1/cards/nb-planning-storylab-640.webp";
+/** 처음 온 사람에게 보여 주는 세 칸. 누르는 곳은 바로 위 작업 탭이 맡는다. */
+const FIRST_STEPS = [
+  { scene: "panel", ko: "장면 고르기", en: "Pick a scene", detailKo: "장면 이름과 이번에 확인할 질문 하나를 적어요", detailEn: "Name the scene and write one question you want to answer" },
+  { scene: "seek", ko: "자료 찾기", en: "Find sources", detailKo: "장면을 한 문장으로 검색하고, 출처와 이용조건을 확인한 자료를 저장해요", detailEn: "Describe the scene in a sentence. Check the source and usage terms before saving" },
+  { scene: "note", ko: "노트에 붙이기", en: "Attach it to a note", detailKo: "저장한 자료를 붙이고 구도나 소품에 어떻게 쓸지 남겨요", detailEn: "Attach a saved source and note how it will shape your framing or props" },
+] as const;
+
 const RESEARCH_HUB_HERO = ATELIER_ECOSYSTEM_PAGE_HEROES_24["research-hub"];
 const ECOSYSTEM_AUDIO_GUIDE = NOTEBOOKLM_ECOSYSTEM_AUDIO_GUIDES_4.find(
   (guide) => guide.id === "guide-ecosystem-research-fandom",
@@ -138,10 +145,7 @@ export function CreatorHubPage({ refineMaterialSentence }: CreatorHubPageProps =
   const [providerStatusOpen, setProviderStatusOpen] = useState(false);
   // 예전 공유 링크(#research-coverage)는 접힌 "자세히" 안의 근거 공백 지도를 가리키므로 펼친 채로 연다.
   const [checksOpen, setChecksOpen] = useState(() => hash === "#research-coverage");
-  // 첫 방문 안내는 작업 탭을 가리지 않도록 접고, 사용자가 펼친 선택은 유지한다.
-  const [guideOpen, setGuideOpen] = useState(false);
   const [heroAudioOpen, setHeroAudioOpen] = useState(false);
-  const [starterArtFailed, setStarterArtFailed] = useState(false);
   const [restoreMode, setRestoreMode] = useState<"merge" | "replace">("merge");
   const [restoring, setRestoring] = useState(false);
   const [importNotice, setImportNotice] = useState("");
@@ -206,10 +210,10 @@ export function CreatorHubPage({ refineMaterialSentence }: CreatorHubPageProps =
   ];
 
   return <ResourceLayout
-    title={tx("창작 리서치 데스크")}
+    title={bt("리서치", "Research")}
     intro={bt("장면에 맞는 자료를 찾고, 출처와 함께 저장하세요.", "Find materials for your scene and save them with their sources.")}
     width="wide"
-    menu={false}
+    more={[{ id: "research-assets", label: bt("고증 자료실 열기", "Open reference archive"), icon: BookOpen, to: "/research/assets" }]}
     heroContent={<div hidden={activeTab === "materials"}><ResearchSearchPanel active={activeTab !== "materials"} session={researchSession} onSessionChange={updateResearchSession} onSearch={launchSearch} /></div>}
     heroAside={<ResearchSceneStudy />}
   >
@@ -283,33 +287,6 @@ export function CreatorHubPage({ refineMaterialSentence }: CreatorHubPageProps =
     <section id="research-workspace" data-spectrum-domain="3d" className="scroll-mt-24 space-y-5" aria-labelledby="research-workspace-title">
       <h2 id="research-workspace-title" className="sr-only">{bt("내 리서치 작업공간", "My research workspace")}</h2>
       <SiteSectionTabs tabs={deskTabs} value={activeTab} onChange={selectTab} label={bt("리서치 데스크 작업 영역", "Research desk workspace")} idPrefix={TAB_PREFIX} className="research-desk-tabs" />
-      {briefIsEmpty && <details className="group border-b border-line pb-1" open={guideOpen} onToggle={(event: SyntheticEvent<HTMLDetailsElement>) => setGuideOpen(event.currentTarget.open)}>
-        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 py-2 text-sm font-medium text-fg-2 hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
-          {bt("장면으로 시작하기 · 처음이면 이 3단계로", "Start from a scene · first time? Follow these 3 steps")}
-          <ChevronDown size={17} aria-hidden="true" className="shrink-0 text-fg-3 transition-transform motion-reduce:transition-none group-open:rotate-180" />
-        </summary>
-        <ol data-own-control-size="" className="research-first-steps grid gap-3 pt-2 pb-4 sm:grid-cols-3">
-          <li className="rounded-xl border border-line bg-panel p-4">
-            <p className="text-xs font-medium text-accent tabular-nums">01</p>
-            <p className="mt-1 font-semibold">{bt("장면 고르기", "Pick a scene")}</p>
-            <p className="mt-1 text-sm leading-6 text-fg-2 break-keep">{bt("장면 이름과 이번에 확인할 질문 하나를 적어요.", "Name the scene and write one question you want to answer.")}</p>
-            <button type="button" className="mt-2 inline-flex min-h-11 items-center text-sm font-medium text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent" onClick={() => selectTab("focus")}>{bt("리서치 초점 적기 →", "Write your research focus →")}</button>
-          </li>
-          <li className="rounded-xl border border-line bg-panel p-4">
-            <p className="text-xs font-medium text-accent tabular-nums">02</p>
-            <p className="mt-1 font-semibold">{bt("자료 찾기", "Find sources")}</p>
-            <p className="mt-1 text-sm leading-6 text-fg-2 break-keep">{bt("장면을 한 문장으로 검색하고, 출처와 이용조건을 확인한 자료를 저장해요.", "Describe the scene in a sentence. Check the source and usage terms before saving.")}</p>
-            <button type="button" className="mt-2 inline-flex min-h-11 items-center text-sm font-medium text-accent" onClick={() => selectTab("materials")}>{bt("장면으로 자료 찾기 →", "Find material by scene →")}</button>
-          </li>
-          <li className="rounded-xl border border-line bg-panel p-4">
-            <p className="text-xs font-medium text-accent tabular-nums">03</p>
-            <p className="mt-1 font-semibold">{bt("노트에 붙이기", "Attach it to a note")}</p>
-            <p className="mt-1 text-sm leading-6 text-fg-2 break-keep">{bt("저장한 자료를 붙이고 구도나 소품에 어떻게 쓸지 남겨요.", "Attach a saved source and note how it will shape your framing or props.")}</p>
-            <button type="button" className="mt-2 inline-flex min-h-11 items-center text-sm font-medium text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent" onClick={() => selectTab("notes")}>{bt("판단 노트 열기 →", "Open judgement notes →")}</button>
-          </li>
-        </ol>
-      </details>}
-
       <SiteTabPanel idPrefix={TAB_PREFIX} id="materials" active={activeTab === "materials"} mounted={isMounted("materials")}>
         <div className={activeTab === "materials" ? "ink-cascade" : undefined}>
           <MaterialSentencePanel saved={workspace.saved} saveDisabled={!ready || !writable || saving} onToggleSaved={toggleSavedResource} refineSentence={refineMaterialSentence} />
@@ -317,85 +294,18 @@ export function CreatorHubPage({ refineMaterialSentence }: CreatorHubPageProps =
       </SiteTabPanel>
       <SiteTabPanel idPrefix={TAB_PREFIX} id="overview" active={activeTab === "overview"} mounted={isMounted("overview")} className="space-y-5">
         <div className={activeTab === "overview" ? "ink-cascade space-y-5" : "space-y-5"}>
-        <ResearchNextActionCard action={nextAction} summary={summary} onAnchor={openAnchor} />
+        {briefIsEmpty ? null : <ResearchNextActionCard action={nextAction} summary={summary} onAnchor={openAnchor} />}
         {briefIsEmpty ? (
-          <section
-            id="workspace-overview"
-            data-testid="research-visual-starter-card"
-            data-spectrum-domain="3d"
-            aria-label={bt("리서치 시작 카드", "Research starter card")}
-            className="atelier-chromatic-card scroll-mt-24 grid gap-4 p-4 sm:grid-cols-[minmax(0,13.5rem)_minmax(0,1fr)] sm:items-center sm:p-5"
-          >
-            <div className="atelier-emblem-stage relative aspect-video w-full overflow-hidden">
-              {starterArtFailed ? (
-                <div className="flex h-full w-full items-center justify-center bg-panel text-fg-2">
-                  <Compass size={22} aria-hidden="true" />
-                </div>
-              ) : (
-                <img
-                  src={STARTER_ART_SRC}
-                  alt={bt("창작 리서치 데스크 스타터 아트워크", "Creative research desk starter artwork")}
-                  width={640}
-                  height={360}
-                  loading="lazy"
-                  decoding="async"
-                  onError={() => setStarterArtFailed(true)}
-                  className="h-full w-full object-cover"
-                />
-              )}
-            </div>
-            <div className="min-w-0 space-y-3">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-panel px-2.5 py-0.5 text-xs font-semibold text-fg-2 [word-break:keep-all]">
-                <span aria-hidden="true" className="size-2 rounded-full bg-[var(--spectrum-domain-pigment,var(--color-accent))]" />
-                {bt("첫 리서치 스타터", "First research starter")}
-              </span>
-              <p className="text-sm leading-6 text-fg-2 [word-break:keep-all]">
-                {bt("자료를 저장하거나 리서치 초점·기획을 적으면 저장 자료·기획·마감 현황이 여기에 쌓여요.", "Save a source or write a focus or plan and your progress will build up here.")}
-              </p>
-              <div className="flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  data-spectrum-domain="draw"
-                  onClick={() => selectTab("materials")}
-                  className="atelier-kinetic-pill min-h-11 px-3.5 text-xs font-semibold [word-break:keep-all]"
-                >
-                  <Compass size={14} aria-hidden="true" />
-                  <span>{bt("장면 문장으로 찾기", "Find by scene sentence")}</span>
-                </button>
-                <button
-                  type="button"
-                  data-spectrum-domain="character"
-                  onClick={() => selectTab("focus")}
-                  className="atelier-kinetic-pill min-h-11 px-3.5 text-xs font-semibold [word-break:keep-all]"
-                >
-                  <Focus size={14} aria-hidden="true" />
-                  <span>{bt("리서치 초점 고정", "Pin research focus")}</span>
-                </button>
-                <Link
-                  to="/research/assets"
-                  data-spectrum-domain="3d"
-                  className="atelier-kinetic-pill ink-arrow min-h-11 px-3.5 text-xs font-semibold [word-break:keep-all]"
-                >
-                  <BookOpen size={14} aria-hidden="true" />
-                  <span>{bt("고증 자료실 열기", "Open reference archive")}</span>
-                  <ArrowRight size={13} aria-hidden="true" />
-                </Link>
-              </div>
-            </div>
+          <section id="workspace-overview" data-testid="research-visual-starter-card" className="scroll-mt-24" aria-labelledby="research-first-steps-title">
+            <h3 id="research-first-steps-title" className="sr-only">{nextAction.title}</h3>
+            <ol className="research-first-steps">
+              {FIRST_STEPS.map((step) => <li key={step.scene}>
+                <ScenePanel scene={step.scene} ratio="square" decorative />
+                <p>{bt(step.ko, step.en)}<span className="sr-only">. {bt(step.detailKo, step.detailEn)}</span></p>
+              </li>)}
+            </ol>
           </section>
         ) : <>
-          <SurfaceTelemetryAudioHud
-            testId="creator-hub-telemetry-hud"
-            title={bt("리서치 근거·권리 분포", "Research evidence & rights mix")}
-            summaryBadge={bt(`제공처 ${summary.providerCount}곳`, `${summary.providerCount} providers`)}
-            locale={isKo ? "ko" : "en"}
-            segments={[
-              { id: "cc0", label: bt("CC0 확인", "CC0 verified"), value: summary.publicDomainCount, tone: "good" },
-              { id: "review", label: bt("조건 확인", "Terms check"), value: summary.rightsReviewCount, tone: "warn" },
-              { id: "story", label: bt("기획 항목", "Story fields"), value: summary.storyCompleted, tone: "accent" },
-              { id: "notes", label: bt("작성 노트", "Desk notes"), value: researchNotebook.entries.length, tone: "cool" },
-            ]}
-          />
           <section id="workspace-overview" className="scroll-mt-24" aria-labelledby="workspace-overview-title">
             <h3 id="workspace-overview-title" className="sr-only">{tx("리서치 상태 요약")}</h3>
             <dl className="grid grid-cols-2 gap-3 xl:grid-cols-4">
@@ -418,10 +328,22 @@ export function CreatorHubPage({ refineMaterialSentence }: CreatorHubPageProps =
         </>}
         <details className="group border-t border-line pt-1" open={checksOpen} onToggle={(event: SyntheticEvent<HTMLDetailsElement>) => setChecksOpen(event.currentTarget.open)}>
           <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 py-2 text-sm font-medium text-fg-2 hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
-            {bt("리서치 흐름·근거 공백·출처 점검 자세히", "Flow, evidence gaps and source checks")}
+            {bt("출처 점검", "Source checks")}
             <ChevronDown size={17} aria-hidden="true" className="shrink-0 text-fg-3 transition-transform motion-reduce:transition-none group-open:rotate-180" />
           </summary>
           <div className="space-y-6 pt-3 pb-4">
+            {briefIsEmpty ? null : <SurfaceTelemetryAudioHud
+            testId="creator-hub-telemetry-hud"
+            title={bt("리서치 근거·권리 분포", "Research evidence & rights mix")}
+            summaryBadge={bt(`제공처 ${summary.providerCount}곳`, `${summary.providerCount} providers`)}
+            locale={isKo ? "ko" : "en"}
+            segments={[
+              { id: "cc0", label: bt("CC0 확인", "CC0 verified"), value: summary.publicDomainCount, tone: "good" },
+              { id: "review", label: bt("조건 확인", "Terms check"), value: summary.rightsReviewCount, tone: "warn" },
+              { id: "story", label: bt("기획 항목", "Story fields"), value: summary.storyCompleted, tone: "accent" },
+              { id: "notes", label: bt("작성 노트", "Desk notes"), value: researchNotebook.entries.length, tone: "cool" },
+            ]}
+          />}
             <SiteRail label={tx("리서치 권장 흐름")} columns="sm:grid-cols-2 xl:grid-cols-4">
               {summary.stages.map((stage, index) => <article key={stage.id} className={`flex w-full flex-col rounded-xl border p-4 ${stage.status === "current" ? "border-accent bg-accent-soft" : "border-line bg-panel"}`}>
                 <div className="flex items-center justify-between gap-3"><span className="text-xs font-medium text-accent tabular-nums">0{index + 1}</span><span className="text-xs font-medium text-fg-2">{stage.status === "complete" ? tx("완료") : stage.status === "current" ? tx("지금 단계") : tx("다음 단계")}</span></div>
@@ -519,7 +441,7 @@ export function CreatorHubPage({ refineMaterialSentence }: CreatorHubPageProps =
 
     <details className="group border-t border-line pt-2" data-research-tools-disclosure="true" ref={sourceToolsRef}>
       <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 py-2 text-sm font-medium text-fg-2 hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
-        {bt("자료 도구·공정별 추천 펼치기", "Browse source tools and stage recommendations")}
+        {bt("자료 도구", "Source tools")}
         <ChevronDown size={17} aria-hidden="true" className="shrink-0 text-fg-3 transition-transform motion-reduce:transition-none motion-safe:transition-transform group-open:rotate-180" />
       </summary>
       <div className="space-y-8 pt-4 pb-2">

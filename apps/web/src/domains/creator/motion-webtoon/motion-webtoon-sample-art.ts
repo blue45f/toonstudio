@@ -1,11 +1,16 @@
 /**
- * 모션 웹툰 샘플 컷 아트.
+ * 모션 웹툰·공간 웹툰의 샘플 컷.
  *
- * 히어로 CTA·맛보기 버튼에서 쓰는 샘플 회차의 컷 이미지.
- * 외부 플레이스홀더(picsum) 대신 SVG 데이터 URI로 내장한다:
- * 오프라인에서도 동작하고, 대사 분위기(고백·긴장·축하)와 어울리는
- * 시네마틱 무드를 제공한다.
+ * 새 샘플 회차는 직접 그린 원고 그림을 쓴다. 아래 SVG 세 장은 예전 샘플 회차가 저장해 둔
+ * 주소라서, 그때 저장한 원고가 계속 열리도록 저장 검증에서만 쓴다.
  */
+
+/** 샘플 회차의 컷 그림 — 대사(고백·위기·축하)와 짝이 맞는다. */
+export const SAMPLE_CUT_PICTURES: readonly string[] = [
+  "/assets/studio/samples/rain-letter-colour.webp",
+  "/assets/studio/samples/rain-harbour-colour.webp",
+  "/assets/studio/samples/reply-colour.webp",
+];
 
 /** SVG 문자열 → 이미지 URL(data URI). */
 function svgDataUri(svg: string): string {
@@ -146,15 +151,15 @@ function joyScene(): string {
   );
 }
 
-/** 샘플 회차의 컷 이미지 3종 — 대사 분위기와 매칭. */
+/** 예전 샘플 회차가 저장한 컷 주소. 저장된 원고를 알아보는 데만 쓴다. */
 export const SAMPLE_CUT_IMAGE_URIS: readonly string[] = [
   svgDataUri(romanceScene()),
   svgDataUri(tensionScene()),
   svgDataUri(joyScene()),
 ];
 
-/** 인덱스에 맞는 샘플 컷 이미지 (순환). */
+/** 인덱스에 맞는 샘플 컷 그림 (순환). */
 export function sampleCutImageUri(index: number): string {
-  const normalized = ((index % SAMPLE_CUT_IMAGE_URIS.length) + SAMPLE_CUT_IMAGE_URIS.length) % SAMPLE_CUT_IMAGE_URIS.length;
-  return SAMPLE_CUT_IMAGE_URIS[normalized];
+  const count = SAMPLE_CUT_PICTURES.length;
+  return SAMPLE_CUT_PICTURES[((index % count) + count) % count] ?? "";
 }

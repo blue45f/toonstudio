@@ -1,7 +1,10 @@
-import { ArrowRight, ChevronDown, Cpu, Library, Search, SlidersHorizontal, Compass } from "lucide-react";
+import { ArrowRight, ChevronDown, Cpu, Library, Search, SlidersHorizontal } from "lucide-react";
 import { Suspense, useMemo, useState } from "react";
 import { useLocation } from "react-router-dom";
 
+import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
+import { MoreMenu } from "@/shared/components/scene/MoreMenu";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import Link from "@/shared/navigation/router-link";
 import { useT } from "@/shared/lib/i18n";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
@@ -12,6 +15,7 @@ import {
   BRUSH_QUALITY_CATALOG,
   brushQualityCatalogGroups,
 } from "./brush-studio-quality-catalog";
+import { StarterBrushStroke } from "./StarterBrushStroke";
 import { BRUSH_STUDIO_V6_RECIPES } from "./brush-studio-engine";
 import { resolveProductBrushV6RecipeId } from "./brush-studio-version-integration";
 
@@ -73,6 +77,8 @@ function pickerHref(productBrushId: string): string {
   return `/studio/assets/brushes?selected=${encodeURIComponent(productBrushId)}`;
 }
 
+const FIRST_BRUSHES = 8;
+
 /** Shows the single curated product catalogue shared by the picker and Brush Editor. */
 export function StudioBrushProductCataloguePanel({
   baseHref,
@@ -85,10 +91,12 @@ export function StudioBrushProductCataloguePanel({
     () => new URLSearchParams(location.search).get("productBrush"),
     [location.search],
   );
-  const [open, setOpen] = useState(true);
+  const bt = useBilingual("StudioBrushProductCataloguePanel");
+  const [showDetail, setShowDetail] = useState(false);
   const [proAtelierOpen, setProAtelierOpen] = useState(false);
   const [query, setQuery] = useState("");
-  const [selectedGroup, setSelectedGroup] = useState<string>("all");
+  const [selectedGroup, setSelectedGroup] = useState<string>(selectedProductBrush ? "all" : "essential");
+  const [expanded, setExpanded] = useState(Boolean(selectedProductBrush));
   const groups = useMemo(() => brushQualityCatalogGroups(), []);
   const recipeNames = useMemo(
     () =>
@@ -100,7 +108,8 @@ export function StudioBrushProductCataloguePanel({
   const filtered = useMemo(() => {
     const normalized = query.trim().toLocaleLowerCase("ko-KR");
     return BRUSH_QUALITY_CATALOG.filter((entry) => {
-      if (selectedGroup === "essential" && !entry.quick) return false;
+      // 이름을 찾을 때는 고른 묶음에 가두지 않고 기본 추천 밖도 함께 찾는다.
+      if (!normalized && selectedGroup === "essential" && !entry.quick) return false;
       if (
         selectedGroup !== "all" &&
         selectedGroup !== "essential" &&
@@ -114,31 +123,133 @@ export function StudioBrushProductCataloguePanel({
         .includes(normalized);
     });
   }, [query, selectedGroup]);
+  const filters = [
+    { id: "essential", label: bt(`입문자 필수 추천 (${BRUSH_QUALITY_CATALOG.filter((entry) => entry.quick).length})`, `Essentials (${BRUSH_QUALITY_CATALOG.filter((entry) => entry.quick).length})`) },
+    { id: "all", label: bt(`전체 (${BRUSH_QUALITY_CATALOG.length})`, `All (${BRUSH_QUALITY_CATALOG.length})`) },
+    ...groups.map((group) => ({ id: group, label: group })),
+  ].map((item) => ({ ...item, active: selectedGroup === item.id, onSelect: () => { setSelectedGroup(item.id); setExpanded(false); } }));
+  // 찾는 중이거나 이미 고른 붓이 있으면 모두 보인다. 처음에는 몇 자루만 꺼내 둔다.
+  const shown = expanded || query.trim() ? filtered : filtered.slice(0, FIRST_BRUSHES);
+  const activeFilter = filters.find((item) => item.active) ?? { label: selectedGroup };
 
   return (
-    <section className="rounded-3xl border border-line bg-card/35 p-4 sm:p-5">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-accent">
-            <Library size={15} aria-hidden="true" /> STARTING BRUSHES
-          </p>
-          <h2 className="mt-1 text-sm font-bold text-fg">시작 브러시 {BRUSH_QUALITY_CATALOG.length}종</h2>
+    <section aria-label={bt("시작 브러시", "Starter brushes")}>
+      <SiteDisclosure
+        title={bt("시작 브러시", "Starter brushes")}
+        icon={Library}
+        badge={<span className="text-sm tabular-nums text-fg-2">{BRUSH_QUALITY_CATALOG.length}</span>}
+        defaultOpen
+      >
+        <div className="flex flex-wrap items-center gap-2">
+          <div role="group" aria-label={bt("브러시 용도별 빠른 필터", "Filter brushes by use")}>
+            <MoreMenu label={bt("브러시 용도", "Brush use")} text={activeFilter.label} items={filters} />
+          </div>
+          <button
+            type="button"
+            aria-pressed={showDetail}
+            onClick={() => setShowDetail((current) => !current)}
+            className="inline-flex min-h-11 items-center rounded-xl border border-line bg-panel px-3 text-sm font-semibold text-fg-2 hover:bg-raised aria-pressed:border-accent/60 aria-pressed:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
+          >
+            {bt("설명", "Details")}
+          </button>
+          <label className="relative block min-w-40 flex-1">
+            <span className="sr-only">제품 브러시 검색</span>
+            <Search
+              size={16}
+              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fg-3"
+              aria-hidden="true"
+            />
+            <input
+              value={query}
+              onChange={(event) => setQuery(event.currentTarget.value)}
+              placeholder="이름·재질·엔진·그룹 검색"
+              className="min-h-11 w-full rounded-xl border border-line bg-panel pl-10 pr-3 text-sm text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
+            />
+          </label>
+        </div>
+        <p className="sr-only" aria-live="polite">
+          {filtered.length} / {BRUSH_QUALITY_CATALOG.length}종
+        </p>
+        <div className="mt-4">
+          <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
+            {shown.map((entry) => {
+              const recipeId = resolveProductBrushV6RecipeId(entry);
+              const href = recipeId
+                ? editorHref(baseHref, entry.id, recipeId)
+                : pickerHref(entry.id);
+              const isSelected = selectedProductBrush === entry.id;
+              return (
+                <Link
+                  key={entry.id}
+                  href={href}
+                  aria-current={isSelected ? "true" : undefined}
+                  data-studio-brush-product-target={entry.id}
+                  className={`group rounded-2xl border p-3.5 transition-colors hover:border-accent/45 hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70 ${
+                    isSelected
+                      ? "border-accent/65 bg-accent/10"
+                      : "border-line bg-panel/55"
+                  }`}
+                >
+                  <StarterBrushStroke brushId={entry.id} erase={entry.group === "지우개"} />
+                  <span className="mt-2 flex items-start justify-between gap-3">
+                    <span>
+                      <strong className="block text-sm text-fg">{entry.name}</strong>
+                      {showDetail ? <span className="mt-1 block text-xs font-semibold text-fg-2">{entry.group}</span> : null}
+                    </span>
+                  </span>
+                  {showDetail ? (
+                    <>
+                      <span className="mt-2 block text-xs font-bold text-fg-3">{entry.quick ? "기본" : "전문"}</span>
+                      <span className="mt-2 block text-xs leading-5 text-fg-3">
+                        {entry.signature}
+                      </span>
+                      <span className="mt-2 block rounded-lg border border-line bg-card/70 px-2.5 py-1.5 text-xs font-semibold text-fg-2">
+                        {entry.engine}
+                      </span>
+                      <span className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-accent">
+                        {recipeId
+                          ? `${recipeNames.get(recipeId) ?? recipeId} 기반으로 시작`
+                          : "브러시 선택에서 사용하기"}
+                        <ArrowRight
+                          size={13}
+                          className="transition-transform group-hover:translate-x-1"
+                          aria-hidden="true"
+                        />
+                      </span>
+                    </>
+                  ) : null}
+                </Link>
+              );
+            })}
+          </div>
+          {filtered.length > shown.length ? (
+            <button type="button" onClick={() => setExpanded(true)}
+              className="mt-3 flex min-h-11 w-full items-center justify-center rounded-xl border border-line bg-transparent px-4 text-sm font-bold text-fg hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent">
+              {bt(`${filtered.length - shown.length}개 더`, `${filtered.length - shown.length} more`)}
+            </button>
+          ) : null}
+          {filtered.length === 0 ? (
+            <p
+              className="mt-4 rounded-xl border border-line bg-panel/55 px-3 py-5 text-center text-sm text-fg-3"
+              role="status"
+            >
+              {t("studio.brushCanvasStatus.brushLab.catalogueEmpty", "일치하는 제품 브러시가 없어요.")}
+            </p>
+          ) : null}
+        </div>
+      </SiteDisclosure>
+
+      <SiteDisclosure
+        className="mt-3"
+        title={bt("브러시 엔진", "Brush engines")}
+        icon={Cpu}
+        badge={<span className="text-sm tabular-nums text-fg-2">{INTERNALIZED_ENGINE_BADGES.length}</span>}
+      >
           <p className="mt-1 max-w-4xl text-xs leading-5 text-fg-3">
             실제 렌더 결과·손맛·재질이 구분되는 대표만 남겼어요. 비슷한 구현 변형과 이전
             설계명은 별도 브러시로 노출하지 않으며, 브러시 선택과 전체 편집이 같은 목록·엔진 설명·특성 정보를
             사용해요.
           </p>
-        </div>
-        <button
-          type="button"
-          aria-expanded={open}
-          onClick={() => setOpen((current) => !current)}
-          className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-xl border border-line bg-card px-4 py-2 text-sm font-bold text-fg hover:border-line-strong hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
-        >
-          {open ? "시작 브러시 숨기기" : `${BRUSH_QUALITY_CATALOG.length}종 보기`}
-        </button>
-      </div>
-
       <div
         data-testid="brush-catalogue-engine-summary"
         className="mt-4 grid gap-2 sm:grid-cols-2 xl:grid-cols-4"
@@ -158,134 +269,9 @@ export function StudioBrushProductCataloguePanel({
         ))}
       </div>
 
-      {open ? (
-        <div className="mt-5">
-          <div
-            role="group"
-            aria-label="브러시 용도별 빠른 필터"
-            className="mb-3 flex flex-wrap gap-1.5"
-          >
-            <button
-              type="button"
-              aria-pressed={selectedGroup === "all"}
-              onClick={() => setSelectedGroup("all")}
-              className={`inline-flex min-h-9 items-center gap-1 rounded-full border px-3 py-1 text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70 ${
-                selectedGroup === "all"
-                  ? "border-accent/60 bg-accent-soft text-accent"
-                  : "border-line bg-panel text-fg-2 hover:bg-raised"
-              }`}
-            >
-              전체 ({BRUSH_QUALITY_CATALOG.length})
-            </button>
-            <button
-              type="button"
-              aria-pressed={selectedGroup === "essential"}
-              onClick={() => setSelectedGroup("essential")}
-              className={`inline-flex min-h-9 items-center gap-1 rounded-full border px-3 py-1 text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70 ${
-                selectedGroup === "essential"
-                  ? "border-accent/60 bg-accent-soft text-accent"
-                  : "border-line bg-panel text-fg-2 hover:bg-raised"
-              }`}
-            >
-              <Compass size={12} aria-hidden="true" />
-              입문자 필수 추천 ({BRUSH_QUALITY_CATALOG.filter((b) => b.quick).length})
-            </button>
-            {groups.map((group) => (
-              <button
-                key={group}
-                type="button"
-                aria-pressed={selectedGroup === group}
-                onClick={() => setSelectedGroup(group)}
-                className={`inline-flex min-h-9 items-center rounded-full border px-3 py-1 text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70 ${
-                  selectedGroup === group
-                    ? "border-accent/60 bg-accent-soft text-accent"
-                    : "border-line bg-panel text-fg-2 hover:bg-raised"
-                }`}
-              >
-                {group}
-              </button>
-            ))}
-          </div>
+      </SiteDisclosure>
 
-          <label className="relative block max-w-xl">
-            <span className="sr-only">제품 브러시 검색</span>
-            <Search
-              size={16}
-              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fg-3"
-              aria-hidden="true"
-            />
-            <input
-              value={query}
-              onChange={(event) => setQuery(event.currentTarget.value)}
-              placeholder="이름·재질·엔진·그룹 검색"
-              className="min-h-11 w-full rounded-xl border border-line bg-panel pl-10 pr-3 text-sm text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
-            />
-          </label>
-          <p className="mt-2 text-xs text-fg-3">
-            {filtered.length} / {BRUSH_QUALITY_CATALOG.length}종
-          </p>
-          <div className="mt-4 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
-            {filtered.map((entry) => {
-              const recipeId = resolveProductBrushV6RecipeId(entry);
-              const href = recipeId
-                ? editorHref(baseHref, entry.id, recipeId)
-                : pickerHref(entry.id);
-              const isSelected = selectedProductBrush === entry.id;
-              return (
-                <Link
-                  key={entry.id}
-                  href={href}
-                  aria-current={isSelected ? "true" : undefined}
-                  data-studio-brush-product-target={entry.id}
-                  className={`group rounded-2xl border p-3.5 transition-colors hover:border-accent/45 hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70 ${
-                    isSelected
-                      ? "border-accent/65 bg-accent/10"
-                      : "border-line bg-panel/55"
-                  }`}
-                >
-                  <span className="flex items-start justify-between gap-3">
-                    <span>
-                      <strong className="block text-sm text-fg">{entry.name}</strong>
-                      <span className="mt-1 block text-xs font-semibold text-accent">
-                        {entry.group}
-                      </span>
-                    </span>
-                    <span className="rounded-full border border-line px-2 py-1 text-xs font-bold text-fg-3">
-                      {entry.quick ? "기본" : "전문"}
-                    </span>
-                  </span>
-                  <span className="mt-2 block text-xs leading-5 text-fg-3">
-                    {entry.signature}
-                  </span>
-                  <span className="mt-2 block rounded-lg border border-line bg-card/70 px-2.5 py-1.5 text-xs font-semibold text-fg-2">
-                    {entry.engine}
-                  </span>
-                  <span className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-accent">
-                    {recipeId
-                      ? `${recipeNames.get(recipeId) ?? recipeId} 기반으로 시작`
-                      : "브러시 선택에서 사용하기"}
-                    <ArrowRight
-                      size={13}
-                      className="transition-transform group-hover:translate-x-1"
-                      aria-hidden="true"
-                    />
-                  </span>
-                </Link>
-              );
-            })}
-          </div>
-          {filtered.length === 0 ? (
-            <p
-              className="mt-4 rounded-xl border border-line bg-panel/55 px-3 py-5 text-center text-sm text-fg-3"
-              role="status"
-            >
-              {t("studio.brushCanvasStatus.brushLab.catalogueEmpty", "일치하는 제품 브러시가 없어요.")}
-            </p>
-          ) : null}
-        </div>
-      ) : null}
-
-      <div className="mt-5 border-t border-line pt-4">
+      <div className="mt-3">
         <details
           data-testid="studio-pro-atelier-style-sync-disclosure"
           className="group/pro-atelier rounded-2xl border border-line bg-panel/65"

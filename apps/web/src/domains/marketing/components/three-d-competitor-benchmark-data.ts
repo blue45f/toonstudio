@@ -9,8 +9,6 @@
  */
 
 export const THREE_D_BENCHMARK_SNAPSHOT_DATE = "2026-12-01" as const;
-export const THREE_D_MIN_COMPARE_SLOTS = 2;
-export const THREE_D_MAX_COMPARE_SLOTS = 4;
 
 export type ThreeDBenchmarkLocale = "ko" | "en";
 
@@ -110,13 +108,6 @@ export interface ThreeDInternalizationTakeaway {
   readonly evidencePaths: readonly string[];
 }
 
-export interface ThreeDBenchmarkHubNavItem {
-  readonly id: string;
-  readonly href: string;
-  readonly label: ThreeDBilingualText;
-  readonly badge: ThreeDBilingualText;
-}
-
 export interface ThreeDSlotStyle {
   readonly slotIndex: 0 | 1 | 2 | 3;
   readonly colorVar: string;
@@ -132,36 +123,11 @@ export const THREE_D_SLOT_STYLES: readonly ThreeDSlotStyle[] = [
   { slotIndex: 3, colorVar: "var(--tdb-amber)", softVar: "var(--tdb-amber-soft)", badgeClass: "tdb-slot-3", glyph: "▲" },
 ] as const;
 
-export const THREE_D_TIER_LABELS: Readonly<
-  Record<ThreeDServiceTier, { readonly label: ThreeDBilingualText; readonly badgeClass: string }>
-> = {
-  "webtoon-core": {
-    label: { ko: "웹툰 3D 보조 핵심", en: "Webtoon 3D Assist Core" },
-    badgeClass: "tdb-badge tdb-badge-forest",
-  },
-  "ai-factory": {
-    label: { ko: "AI 3D 에셋 공장군", en: "AI 3D Factory Peer" },
-    badgeClass: "tdb-badge tdb-badge-slate",
-  },
-  "dcc-reference": {
-    label: { ko: "전문 DCC·CAD 참고군", en: "Reference DCC / CAD" },
-    badgeClass: "tdb-badge tdb-badge-neutral",
-  },
-  "self-reference": {
-    label: { ko: "자체 포지션 · 선택 비교", en: "Self Position (Optional)" },
-    badgeClass: "tdb-badge tdb-badge-amber",
-  },
-};
-
-export const THREE_D_SCORE_META: Readonly<
-  Record<ThreeDScoreLevel, { readonly label: ThreeDBilingualText; readonly badgeClass: string }>
-> = {
-  5: { label: { ko: "5 · 업계 기준", en: "5 · Benchmark" }, badgeClass: "tdb-badge tdb-badge-forest" },
-  4: { label: { ko: "4 · 전문 강점", en: "4 · Strong" }, badgeClass: "tdb-badge tdb-badge-forest" },
-  3: { label: { ko: "3 · 실무 지원", en: "3 · Solid" }, badgeClass: "tdb-badge tdb-badge-slate" },
-  2: { label: { ko: "2 · 기본/연동", en: "2 · Basic" }, badgeClass: "tdb-badge tdb-badge-amber" },
-  1: { label: { ko: "1 · 제한적", en: "1 · Limited" }, badgeClass: "tdb-badge tdb-badge-terracotta" },
-  0: { label: { ko: "0 · 미지원", en: "0 · None" }, badgeClass: "tdb-badge tdb-badge-neutral" },
+export const THREE_D_TIER_LABELS: Readonly<Record<ThreeDServiceTier, ThreeDBilingualText>> = {
+  "webtoon-core": { ko: "웹툰 3D 보조 핵심", en: "Webtoon 3D Assist Core" },
+  "ai-factory": { ko: "AI 3D 에셋 공장군", en: "AI 3D Factory Peer" },
+  "dcc-reference": { ko: "전문 DCC·CAD 참고군", en: "Reference DCC / CAD" },
+  "self-reference": { ko: "자체 포지션 · 선택 비교", en: "Self Position (Optional)" },
 };
 
 export const THREE_D_SERVICE_CATEGORIES: readonly ThreeDServiceCategoryMeta[] = [
@@ -210,61 +176,61 @@ export const THREE_D_SERVICE_CATEGORIES: readonly ThreeDServiceCategoryMeta[] = 
 export const THREE_D_BENCHMARK_AXES: readonly ThreeDBenchmarkAxisMeta[] = [
   {
     id: "bgSkp",
-    shortLabel: { ko: "3D 배경·SKP", en: "3D Sets & SKP" },
+    shortLabel: { ko: "배경", en: "Sets" },
     label: { ko: "3D 배경 · SKP 호환", en: "3D Backgrounds & SKP Support" },
     description: { ko: "`.skp`·`.glb` 배경 불러오기, 씬 탭 복원, 건축·실내 컷 배치 편의성", en: "`.skp`/`.glb` background intake, saved scene cameras and set staging" },
   },
   {
     id: "characterVrm",
-    shortLabel: { ko: "캐릭터·VRM", en: "Char & VRM" },
+    shortLabel: { ko: "캐릭터", en: "Characters" },
     label: { ko: "3D 캐릭터 · VRM 지원", en: "3D Characters & VRM Support" },
     description: { ko: "VRM 1.0/0.x 캐릭터 운용, 다인 배치, 웹툰풍 두상·인체 호환성", en: "VRM avatar handling, multi-character staging and stylized head/body support" },
   },
   {
     id: "posingMotion",
-    shortLabel: { ko: "포징·모션", en: "Posing & Motion" },
+    shortLabel: { ko: "포즈", en: "Pose" },
     label: { ko: "포징 · 손 관절 · 모션", en: "Posing, Hands & Motion" },
     description: { ko: "IK 관절 조작, 원탭 액션·커플 포즈, 손 포즈, BVH/`.vrma` 모션 반영", en: "IK manipulation, 1-tap action/couple poses, articulated hands and BVH/`.vrma` motion" },
   },
   {
     id: "ltLineart",
-    shortLabel: { ko: "LT 선화·톤", en: "LT & Lineart" },
+    shortLabel: { ko: "선화", en: "Line art" },
     label: { ko: "LT 선화 · 스크린톤 변환", en: "LT Lineart & Screentone" },
     description: { ko: "3D 메시에서 만화용 외곽선·내부선·톤·멀티패스 PSD/벡터 추출 품질", en: "Extracting clean manga outlines, creases, halftones and multi-pass PSD/vector layers" },
   },
   {
     id: "hairBodySculpt",
-    shortLabel: { ko: "헤어·체형 조형", en: "Hair & Sculpt" },
+    shortLabel: { ko: "체형", en: "Body" },
     label: { ko: "헤어 · 체형 커스터마이징", en: "Hair & Body Customization" },
     description: { ko: "가닥 헤어 브러시, 얼굴·체형 슬라이더, 의상·소품 직접 조형 깊이", en: "Strand hair brushes, face/body proportion sliders and direct prop/costume shaping" },
   },
   {
     id: "cameraForeshortening",
-    shortLabel: { ko: "카메라·강원근", en: "Camera & Lens" },
+    shortLabel: { ko: "카메라", en: "Camera" },
     label: { ko: "카메라 · 극단 강원근", en: "Camera & Comic Foreshortening" },
     description: { ko: "광각/망원·어안 과장 원근, 컷 북마크, 2D 투시자 연동 여부", en: "Dramatic perspective/fisheye exaggeration, cut bookmarks and 2D perspective sync" },
   },
   {
     id: "lightingNpr",
-    shortLabel: { ko: "조명·NPR", en: "Light & NPR" },
+    shortLabel: { ko: "조명", en: "Light" },
     label: { ko: "조명 · 그림자 · NPR 셰이딩", en: "Lighting, Shadows & NPR" },
     description: { ko: "셀/툰 셰이딩, 상호 그림자, 시간대·날씨 프리셋, 3D 표면 채색", en: "Toon shading, inter-object shadows, weather/time-of-day presets and surface painting" },
   },
   {
     id: "ai3dGen",
-    shortLabel: { ko: "AI 3D 생성", en: "AI 3D Gen" },
+    shortLabel: { ko: "AI 생성", en: "AI gen" },
     label: { ko: "AI 3D 생성 · 리토폴로지", en: "AI 3D Generation & Retopo" },
     description: { ko: "텍스트·이미지→3D 생성, 파츠 자동 분할, De-lit 리텍스처, 자동 리깅", en: "Text/image-to-3D generation, auto part segmentation, de-lit retexture and auto-rig" },
   },
   {
     id: "webLightweight",
-    shortLabel: { ko: "웹·경량성", en: "Web & Light" },
+    shortLabel: { ko: "가벼움", en: "Light app" },
     label: { ko: "웹 무설치 · 저사양 경량성", en: "Zero-Install Web & Light Footprint" },
     description: { ko: "별도 설치·고사양 GPU 없이 브라우저나 모바일에서 바로 여는 접근성", en: "Instant browser or lightweight mobile access without heavy desktop installs" },
   },
   {
     id: "teamWorldRights",
-    shortLabel: { ko: "팀·세계관·권리", en: "Team & Rights" },
+    shortLabel: { ko: "팀·권리", en: "Team" },
     label: { ko: "팀 공유 · 세계관 · 권리 관리", en: "Team Sharing, Lore & Rights BOM" },
     description: { ko: "에피소드·조직 단위 3D 에셋 공유, 버전 이력, 상업 라이선스 출처 추적", en: "Shared series/team 3D library, versioning and commercial license provenance tracking" },
   },
@@ -477,139 +443,10 @@ export const THREE_D_INTERNALIZATION_TAKEAWAYS: readonly ThreeDInternalizationTa
   },
 ];
 
-export const THREE_D_BENCHMARK_HUB_LINKS: readonly ThreeDBenchmarkHubNavItem[] = [
-  {
-    id: "hub-benchmarks",
-    href: "/about/technology/benchmarks",
-    label: { ko: "5대 기술 벤치마크 허브", en: "5-Domain Tech Benchmarks" },
-    badge: { ko: "종합 허브", en: "Hub" },
-  },
-  {
-    id: "hub-3d-peers",
-    href: "/about/technology/3d-benchmarks",
-    label: { ko: "3D 보조 서비스 상호 비교", en: "3D Assist Peer Benchmarks" },
-    badge: { ko: "19종 상호 비교", en: "19 Peers" },
-  },
-  {
-    id: "hub-3d-code",
-    href: "/about/technology/benchmarks/3d-studio",
-    label: { ko: "3D·CAD 코드 15항목 실측", en: "3D/CAD 15-Item Code Audit" },
-    badge: { ko: "코드 근거", en: "Code Audit" },
-  },
-  {
-    id: "hub-exclusive",
-    href: "/about/technology/exclusive-capabilities",
-    label: { ko: "독자 기술 · 신기능", en: "Exclusive Capabilities" },
-    badge: { ko: "5계층 구조", en: "5 Layers" },
-  },
-  {
-    id: "hub-drawing",
-    href: "/about/technology/drawing-compare",
-    label: { ko: "드로잉 툴 8종 비교", en: "8-Tool Drawing Matrix" },
-    badge: { ko: "드로잉 37항목", en: "37 Criteria" },
-  },
-];
-
-export function pickThreeDText(text: ThreeDBilingualText, locale: ThreeDBenchmarkLocale): string {
-  return locale === "en" ? text.en : text.ko;
-}
-
 export function deriveOfficialHostname(url: string): string {
   try {
     return new URL(url).hostname.replace(/^www\./u, "");
   } catch {
     return "";
   }
-}
-
-export function filterThreeDServices(
-  services: readonly ThreeDServiceProfile[],
-  category: ThreeDServiceCategoryId,
-  query: string,
-): readonly ThreeDServiceProfile[] {
-  const normalized = query.trim().toLowerCase();
-  return services.filter((service) => {
-    if (category !== "all" && service.category !== category) {
-      return false;
-    }
-    if (!normalized) return true;
-    const haystack = [
-      service.name,
-      service.koSubtitle,
-      service.shortName,
-      service.officialDomain,
-      service.role.ko,
-      service.role.en,
-      service.keyStrengths.ko,
-      service.keyStrengths.en,
-      service.honestTradeoffs.ko,
-      service.honestTradeoffs.en,
-    ]
-      .join(" ")
-      .toLowerCase();
-    return haystack.includes(normalized);
-  });
-}
-
-export function computeServiceAverageScore(service: ThreeDServiceProfile): number {
-  const values = THREE_D_BENCHMARK_AXES.map((axis) => service.axes[axis.id].score);
-  const sum = values.reduce<number>((acc, value) => acc + value, 0);
-  return Math.round((sum / values.length) * 10) / 10;
-}
-
-export function computePeerAxisLeaders(
-  selectedServices: readonly ThreeDServiceProfile[],
-): Readonly<Record<ThreeDBenchmarkAxisId, readonly string[]>> {
-  const result = {} as Record<ThreeDBenchmarkAxisId, readonly string[]>;
-  for (const axis of THREE_D_BENCHMARK_AXES) {
-    let maxScore = -1;
-    for (const service of selectedServices) {
-      const score = service.axes[axis.id].score;
-      if (score > maxScore) maxScore = score;
-    }
-    result[axis.id] =
-      maxScore <= 0
-        ? []
-        : selectedServices
-            .filter((service) => service.axes[axis.id].score === maxScore)
-            .map((service) => service.id);
-  }
-  return result;
-}
-
-export interface ThreeDSelectionUpdateResult {
-  readonly nextIds: readonly string[];
-  readonly event: "added" | "removed" | "replaced-oldest" | "min-locked";
-  readonly replacedId?: string;
-}
-
-export function toggleServiceSelection(
-  currentIds: readonly string[],
-  targetId: string,
-  validIds: ReadonlySet<string>,
-): ThreeDSelectionUpdateResult {
-  if (!validIds.has(targetId)) {
-    return { nextIds: currentIds, event: "min-locked" };
-  }
-  if (currentIds.includes(targetId)) {
-    if (currentIds.length <= THREE_D_MIN_COMPARE_SLOTS) {
-      return { nextIds: currentIds, event: "min-locked" };
-    }
-    return {
-      nextIds: currentIds.filter((id) => id !== targetId),
-      event: "removed",
-    };
-  }
-  if (currentIds.length >= THREE_D_MAX_COMPARE_SLOTS) {
-    const [oldest, ...rest] = currentIds;
-    return {
-      nextIds: [...rest, targetId],
-      event: "replaced-oldest",
-      replacedId: oldest,
-    };
-  }
-  return {
-    nextIds: [...currentIds, targetId],
-    event: "added",
-  };
 }

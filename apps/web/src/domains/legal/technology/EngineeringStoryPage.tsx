@@ -1,6 +1,6 @@
-import { Check, CheckCircle2, Code2, Copy, Download, ExternalLink, FileCode2, FileText, GitBranch, ListChecks, TestTube2, Workflow } from "lucide-react";
+import { CheckCircle2, Code2, ExternalLink, FileCode2, FileText, ListChecks, TestTube2, Workflow } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import { useLocation, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 
 import { externalLinkForName } from "./engineering-external-links";
 import { downloadEngineeringStoryCsv } from "./engineering-story-csv";
@@ -13,8 +13,11 @@ import {
 import { ENGINEERING_STORY_GROUPS } from "./engineering-story-groups";
 import { usePublishedEngineeringChapters } from "./engineering-technology-hooks";
 import { isTechnologyTestEnvironment, loadTechnologyDataset } from "./engineering-technology-loader";
+import { EngineeringFold } from "./EngineeringFold";
+import { EngineeringStatusBar } from "./EngineeringStatusBar";
+import { countByStatus } from "./engineering-status-counts";
+import { csvItem } from "./engineering-page-menu";
 import {
-  EngineeringDisclosure,
   EngineeringKeySummary,
   EngineeringLongformLayout,
   EngineeringMetaChip,
@@ -24,12 +27,12 @@ import {
   EngineeringPageFrame,
   EngineeringPageIntro,
   EngineeringStatusBadge,
+  EngineeringStatusMark,
 } from "./EngineeringStoryUi";
 import { useEngineeringLocale } from "./use-engineering-locale";
 
 import Link from "@/shared/navigation/router-link";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
-import { cx } from "@/shared/lib/cx";
 import {
   formatI18nTemplate,
   translateBilingualValueForActiveLocale,
@@ -119,14 +122,19 @@ function StoryChapter({
   useBilingualI18nRevision();
   const marker = String(position).padStart(2, "0");
   return (
-    <article id={chapter.id} className="scroll-mt-32 rounded-4xl border border-line/70 bg-panel/55 p-5 shadow-sm sm:p-7">
+    <EngineeringFold
+      as="article"
+      nested
+      id={chapter.id}
+      titleId={`${chapter.id}-title`}
+      level={3}
+      title={<><span className="mr-2 tabular-nums text-accent">{marker}</span>{bi(chapter.title.ko, chapter.title.en)}</>}
+      badge={<EngineeringStatusMark status={chapter.status} />}
+    >
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="font-display text-xs font-bold tracking-[0.025em] text-accent-2">
-          {marker} · {stripOrder(chapter.eyebrow)}
-        </p>
+        <p className="text-xs font-bold text-fg-3">{stripOrder(chapter.eyebrow)}</p>
         <EngineeringStatusBadge status={chapter.status} />
       </div>
-      <h3 className="mt-4 text-balance break-keep text-2xl font-bold tracking-tight text-fg">{bi(chapter.title.ko, chapter.title.en)}</h3>
       <p className="mt-3 max-w-4xl text-base leading-8 text-fg-2">{bi(chapter.thesis.ko, chapter.thesis.en)}</p>
       <ul className="mt-4 flex flex-wrap gap-2" aria-label={bi("관련 기술", "Related technologies")}>
         {chapter.technologies.map((technology) => {
@@ -167,25 +175,16 @@ function StoryChapter({
         </p>
       ) : null}
 
-      <EngineeringDisclosure
-        className="mt-6"
-        summary={(
-          <>
-            <GitBranch size={17} className="shrink-0 text-accent" aria-hidden="true" />
-            <span>{bi("문제, 선택, 가치, 대가와 근거", "Problem, decision, value, trade-off and evidence")}</span>
-          </>
-        )}
-      >
-        <dl className="grid gap-3 md:grid-cols-2">
+        <dl className="mt-6 grid gap-x-8 gap-y-5 md:grid-cols-2">
           {([
             ["problem", bi("문제", "Problem"), "text-bad", chapter.problem],
             ["decision", bi("선택", "Decision"), "text-accent", chapter.decision],
             ["value", bi("사용자 가치", "User value"), "text-good", chapter.userValue],
             ["tradeoff", bi("대가와 한계", "Trade-off"), "text-warn", chapter.tradeoff],
           ] as const).map(([key, label, tone, text]) => (
-            <div key={key} className="rounded-3xl border border-line/65 bg-card/65 p-5">
+            <div key={key}>
               <dt className={`font-display text-xs font-bold tracking-[0.025em] ${tone}`}>{label}</dt>
-              <dd className="mt-3 text-sm leading-7 text-fg-2">{bi(text.ko, text.en)}</dd>
+              <dd className="mt-1.5 text-sm leading-7 text-fg-2">{bi(text.ko, text.en)}</dd>
             </div>
           ))}
         </dl>
@@ -199,7 +198,7 @@ function StoryChapter({
               {chapter.evidence.map((item) => {
                 const Icon = EVIDENCE_ICONS[item.kind];
                 return (
-                  <li key={`${item.kind}-${item.path}`} className="flex items-start gap-3 rounded-2xl border border-line/65 bg-panel/65 p-3.5">
+                  <li key={`${item.kind}-${item.path}`} className="flex items-start gap-3">
                     <span className="grid size-8 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent">
                       <Icon size={15} aria-hidden="true" />
                     </span>
@@ -219,26 +218,23 @@ function StoryChapter({
             </h4>
             <ol className="mt-3 grid gap-2.5">
               {chapter.reuseSteps.map((step, index) => (
-                <li key={step.ko} className="flex items-start gap-3 rounded-2xl border border-line/65 bg-panel/65 p-3.5">
-                  <span className="grid size-7 shrink-0 place-items-center rounded-full bg-accent text-xs font-bold text-on-accent">{index + 1}</span>
+                <li key={step.ko} className="flex items-start gap-3">
+                  <span className="grid size-7 shrink-0 place-items-center rounded-full bg-accent-soft text-xs font-bold text-accent">{index + 1}</span>
                   <span className="pt-0.5 text-xs leading-6 text-fg-2">{bi(step.ko, step.en)}</span>
                 </li>
               ))}
             </ol>
           </section>
         </div>
-      </EngineeringDisclosure>
-    </article>
+    </EngineeringFold>
   );
 }
 
 export function EngineeringStoryPage() {
   useBilingualI18nRevision();
   const locale = useEngineeringLocale();
-  const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
   const [statusFilter, setStatusFilter] = useState<"all" | EngineeringStatus>(() => parseStoryStatus(searchParams.get("status")));
-  const [copied, setCopied] = useState(false);
   const atlasByChapter = useAtlasCardsByChapter();
   const publishedChapters = usePublishedEngineeringChapters();
   const storySections = useMemo(
@@ -252,11 +248,6 @@ export function EngineeringStoryPage() {
     if (nextStatus === "all") next.delete("status");
     else next.set("status", nextStatus);
     setSearchParams(next, { replace: true });
-  };
-
-  const copyFilterLink = async () => {
-    await navigator.clipboard?.writeText(`${window.location.origin}${location.pathname}${location.search}${location.hash}`);
-    setCopied(true);
   };
 
   const filteredSections = storySections.map(({ group, chapters }) => ({
@@ -281,124 +272,80 @@ export function EngineeringStoryPage() {
   }));
 
   return (
-    <EngineeringPageFrame pageId="story">
+    <EngineeringPageFrame pageId="story" more={[csvItem(() => downloadEngineeringStoryCsv(visibleChapters, locale))]}>
       <EngineeringPageIntro
         pageId="story"
-        eyebrow={formatI18nTemplate(
-          String(bi("엔지니어링 스토리 · {value0}개 챕터", "ENGINEERING STORY · {value0} CHAPTERS")),
-          { value0: publishedChapters.length },
-        )}
         title={bi("기술 이름이 아니라, 문제와 판단의 순서로 설명합니다.", "The story follows problems and decisions, not a list of technology names.")}
         description={bi(
           "왜, 어떻게 만들었는지를 문제, 선택, 사용자 가치, 대가의 순서로 읽습니다. 펼치면 코드와 테스트 근거, 다른 프로젝트에 옮기는 순서가 나옵니다.",
           "Read why and how it was built in the order problem → decision → user value → trade-off. Expand a chapter for code and test evidence and a reuse sequence.",
         )}
-        aside={
-          <div className="flex flex-wrap gap-2 lg:justify-end">
-            <button
-              type="button"
-              data-testid="story-copy-link"
-              onClick={() => void copyFilterLink()}
-              className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-line bg-card px-3.5 text-xs font-bold text-fg-2 transition-colors hover:border-accent/45 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-            >
-              {copied ? <Check size={15} aria-hidden="true" /> : <Copy size={15} aria-hidden="true" />}
-              {copied ? bi("링크 복사됨", "Link copied") : bi("상태 링크 복사", "Copy status link")}
-            </button>
-            <button
-              type="button"
-              data-testid="story-export-csv"
-              onClick={() => downloadEngineeringStoryCsv(visibleChapters, locale)}
-              className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-line bg-card px-3.5 text-xs font-bold text-fg-2 transition-colors hover:border-accent/45 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-            >
-              <Download size={15} aria-hidden="true" />
-              {bi("스토리 CSV", "Story CSV")}
-            </button>
-          </div>
-        }
-      />
-
-      <EngineeringKeySummary
-        points={[
-          bi("브라우저 한 곳에서 기획과 드로잉, 3D, 협업, AI, 발행이 이어지도록 제작 맥락을 연결했습니다.", "Planning, drawing, 3D, collaboration, AI and publishing stay connected in one browser workspace."),
-          bi("원칙은 하나입니다. 데이터마다 권위를 하나만 둡니다. 작품 원본은 기기에, 원장은 서버에, 실시간은 엣지에 둡니다.", "One principle: each kind of data has one authority (sources on the device, ledgers on the server, realtime at the edge)."),
-          bi("챕터마다 주장의 근거를 함께 적습니다. 실제 파일 경로와 문서 위치를 근거로 붙여, 읽은 내용을 코드에서 바로 되짚을 수 있습니다.", "Every chapter states its evidence alongside its claims — real file paths and document locations, so what you read can be traced straight back to the code."),
-          bi("상태 배지로 운영 중, 설정 필요, 실험, 문서화를 나누고, 실험을 운영 기능처럼 말하지 않습니다.", "Status badges separate live, configured, experimental and documented work; experiments are never presented as live."),
-        ]}
-        meta={(
-          <>
-            {LEGEND_STATUSES.map((status) => (
-              <EngineeringStatusBadge key={status} status={status} className="min-h-6" />
-            ))}
-            <EngineeringMetaChip>
-              {formatI18nTemplate(String(bi("{value0}개 챕터", "{value0} chapters")), { value0: publishedChapters.length })}
-            </EngineeringMetaChip>
-            <EngineeringMetaChip>
-              {formatI18nTemplate(String(bi("근거 {value0}건", "{value0} evidence items")), {
-                value0: publishedChapters.reduce((sum, chapter) => sum + chapter.evidence.length, 0),
-              })}
-            </EngineeringMetaChip>
-          </>
+        aside={(
+          <EngineeringKeySummary
+            points={[
+              bi("브라우저 한 곳에서 기획과 드로잉, 3D, 협업, AI, 발행이 이어지도록 제작 맥락을 연결했습니다.", "Planning, drawing, 3D, collaboration, AI and publishing stay connected in one browser workspace."),
+              bi("원칙은 하나입니다. 데이터마다 권위를 하나만 둡니다. 작품 원본은 기기에, 원장은 서버에, 실시간은 엣지에 둡니다.", "One principle: each kind of data has one authority (sources on the device, ledgers on the server, realtime at the edge)."),
+              bi("챕터마다 주장의 근거를 함께 적습니다. 실제 파일 경로와 문서 위치를 근거로 붙여, 읽은 내용을 코드에서 바로 되짚을 수 있습니다.", "Every chapter states its evidence alongside its claims — real file paths and document locations, so what you read can be traced straight back to the code."),
+              bi("상태 배지로 운영 중, 설정 필요, 실험, 문서화를 나누고, 실험을 운영 기능처럼 말하지 않습니다.", "Status badges separate live, configured, experimental and documented work; experiments are never presented as live."),
+            ]}
+            meta={(
+              <>
+                <EngineeringMetaChip>
+                  {formatI18nTemplate(String(bi("{value0}개 챕터", "{value0} chapters")), { value0: publishedChapters.length })}
+                </EngineeringMetaChip>
+                <EngineeringMetaChip>
+                  {formatI18nTemplate(String(bi("근거 {value0}건", "{value0} evidence items")), {
+                    value0: publishedChapters.reduce((sum, chapter) => sum + chapter.evidence.length, 0),
+                  })}
+                </EngineeringMetaChip>
+              </>
+            )}
+          />
         )}
       />
 
-      <div className="mb-6 flex flex-wrap gap-2 print:hidden" role="group" aria-label={bi("챕터 상태 필터", "Chapter status filter")}>
-        <button
-          type="button"
-          aria-pressed={statusFilter === "all"}
-          onClick={() => updateStatus("all")}
-          className={cx(
-            "min-h-11 rounded-full border px-4 py-2 text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
-            statusFilter === "all" ? "border-accent bg-accent text-on-accent" : "border-line bg-card text-fg-2 hover:border-accent/40 hover:text-fg",
-          )}
-        >
-          {bi("전체 상태", "All statuses")}
-        </button>
-        {LEGEND_STATUSES.map((status) => (
-          <button
-            key={status}
-            type="button"
-            aria-pressed={statusFilter === status}
-            onClick={() => updateStatus(statusFilter === status ? "all" : status)}
-            className={cx(
-              "min-h-11 rounded-full border px-4 py-2 text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
-              statusFilter === status ? "border-accent bg-accent text-on-accent" : "border-line bg-card text-fg-2 hover:border-accent/40 hover:text-fg",
-            )}
-          >
-            {bi(ENGINEERING_STATUS_META[status].label.ko, ENGINEERING_STATUS_META[status].label.en)}
-          </button>
-        ))}
-      </div>
+      <EngineeringStatusBar
+        className="mt-6"
+        label={bi("챕터 상태 필터", "Chapter status filter")}
+        statuses={LEGEND_STATUSES}
+        counts={countByStatus(publishedChapters)}
+        value={statusFilter}
+        onSelect={updateStatus}
+      />
 
       <EngineeringLongformLayout groups={tocGroups} bodyId={BODY_ID} tocLabel={bi("기술 스토리 목차", "Engineering story table of contents")}>
-        <div className="grid gap-12">
+        <div className="grid gap-3">
           {filteredSections.map(({ group, chapters }) => (
-            <section key={group.id} id={`story-group-${group.id}`} aria-labelledby={`story-group-${group.id}-title`} className="grid gap-4">
-              <header className="flex flex-wrap items-end justify-between gap-2 border-b border-line/70 pb-3">
-                <h2 id={`story-group-${group.id}-title`} className="text-xl font-bold tracking-tight text-fg sm:text-2xl">
-                  {bi(group.title.ko, group.title.en)}
-                </h2>
-                <p className="text-sm text-fg-3">{bi(group.intro.ko, group.intro.en)}</p>
-              </header>
+            <EngineeringFold
+              key={group.id}
+              id={`story-group-${group.id}`}
+              titleId={`story-group-${group.id}-title`}
+              title={bi(group.title.ko, group.title.en)}
+              badge={chapters.length}
+              open={statusFilter !== "all"}
+            >
+              <p className="text-sm text-fg-3">{bi(group.intro.ko, group.intro.en)}</p>
               {chapters.map(({ chapter, position }) => (
-                <StoryChapter key={chapter.id} chapter={chapter} position={position} atlasCards={atlasByChapter?.get(chapter.id) ?? []} />
+                <StoryChapter
+                  key={chapter.id}
+                  chapter={chapter}
+                  position={position}
+                  atlasCards={atlasByChapter?.get(chapter.id) ?? []}
+                />
               ))}
-            </section>
+            </EngineeringFold>
           ))}
+          <EngineeringFold titleId="story-status-guide-title" title={bi("상태 배지 읽는 법", "How to read status badges")} icon={CheckCircle2}>
+            <dl className="grid gap-4 sm:grid-cols-2">
+              {LEGEND_STATUSES.map((status) => (
+                <div key={status} className="grid gap-1.5">
+                  <dt><EngineeringStatusBadge status={status} /></dt>
+                  <dd className="text-xs leading-6 text-fg-2">{bi(ENGINEERING_STATUS_META[status].description.ko, ENGINEERING_STATUS_META[status].description.en)}</dd>
+                </div>
+              ))}
+            </dl>
+          </EngineeringFold>
         </div>
-        <aside className="mt-10 rounded-3xl border border-accent/25 bg-accent-soft/20 p-5" aria-labelledby="story-status-guide-title">
-          <h2 id="story-status-guide-title" className="flex items-center gap-2 text-sm font-bold text-fg">
-            <CheckCircle2 size={18} className="text-accent" aria-hidden="true" />
-            {bi("상태 배지 읽는 법", "How to read status badges")}
-          </h2>
-          <dl className="mt-3 grid gap-3 sm:grid-cols-2">
-            {LEGEND_STATUSES.map((status) => (
-              <div key={status} className="grid gap-1.5">
-                <dt><EngineeringStatusBadge status={status} /></dt>
-                <dd className="text-xs leading-6 text-fg-2">{bi(ENGINEERING_STATUS_META[status].description.ko, ENGINEERING_STATUS_META[status].description.en)}</dd>
-              </div>
-            ))}
-          </dl>
-        </aside>
       </EngineeringLongformLayout>
     </EngineeringPageFrame>
   );

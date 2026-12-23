@@ -38,6 +38,11 @@ function selectEditorScreen(value: "write" | "preview") {
   if (select.value !== value) fireEvent.change(select, { target: { value } });
 }
 
+function openStep(name: string) {
+  fireEvent.keyDown(screen.getByRole("button", { name: /작성 단계$/u }), { key: "Enter" });
+  fireEvent.click(screen.getByRole("menuitemcheckbox", { name }));
+}
+
 function previewRoot(): HTMLElement {
   selectEditorScreen("preview");
   return screen.getByRole("complementary");
@@ -45,6 +50,7 @@ function previewRoot(): HTMLElement {
 
 function titleInput(): HTMLInputElement {
   selectEditorScreen("write");
+  openStep("소개");
   const input = screen.getByRole("textbox", { name: /공고 제목/u });
   if (!(input instanceof HTMLInputElement)) throw new Error("공고 제목 입력칸이 없습니다.");
   return input;
@@ -89,6 +95,8 @@ describe("공고 작성 시작", () => {
 
     expect(titleInput().value).toBe("내가 쓰던 공고");
     expect(screen.getByText(/쓰던 초안이 있어 초안을 먼저 열었어요/u)).toBeTruthy();
+    // 안내가 가리키는 예시 단추는 펼쳐진 채로 보인다.
+    expect(screen.getByRole("button", { name: "배경 작업 의뢰" }).closest("details")?.open).toBe(true);
   });
 });
 
@@ -115,7 +123,11 @@ describe("공고 실시간 미리 보기", () => {
     expect(within(previewRoot()).getByRole("heading", { name: "주 2회 배경 보조 구합니다" })).toBeTruthy();
 
     selectEditorScreen("write");
-    fireEvent.change(screen.getByRole("combobox", { name: /작업 분야/u }), { target: { value: "background" } });
+    openStep("분야");
+    const roles = within(screen.getByRole("group", { name: "작업 분야" }));
+    expect(roles.getAllByRole("button")).toHaveLength(10);
+    fireEvent.click(roles.getByRole("button", { name: "배경" }));
+    expect(roles.getByRole("button", { name: "배경" }).getAttribute("aria-pressed")).toBe("true");
     expect(within(previewRoot()).getByText("배경")).toBeTruthy();
     expect(within(previewRoot()).queryByText("선화")).toBeNull();
   });
@@ -125,6 +137,7 @@ describe("공고 실시간 미리 보기", () => {
     const { container } = renderEditor("/collaborate/new");
 
     selectEditorScreen("write");
+    openStep("보수");
     fireEvent.change(screen.getByRole("spinbutton", { name: /최소 보수/u }), { target: { value: "50000" } });
     expect(within(previewRoot()).getByText("50,000원부터 / 회차")).toBeTruthy();
 
@@ -137,6 +150,7 @@ describe("공고 실시간 미리 보기", () => {
     expect(within(previewRoot()).queryByText("상시 접수")).toBeNull();
 
     selectEditorScreen("write");
+    openStep("소개");
     fireEvent.change(screen.getByRole("textbox", { name: /사용 도구/u }), { target: { value: "Clip Studio, , Blender" } });
     expect(within(previewRoot()).getByText("Clip Studio")).toBeTruthy();
     expect(within(previewRoot()).getByText("Blender")).toBeTruthy();
@@ -181,6 +195,8 @@ describe("공고 실시간 미리 보기", () => {
     vi.mocked(collaborationClient.detail).mockResolvedValue({ post, application: null, canManage: true, canModerate: false });
     renderEditor("/collaborate/post-1/edit");
 
+    await screen.findByRole("button", { name: /작성 단계$/u });
+    openStep("소개");
     const title = await screen.findByRole("textbox", { name: /공고 제목/u });
     if (!(title instanceof HTMLInputElement)) throw new Error("공고 제목 입력칸이 없습니다.");
     expect(title.value).toBe("마감한 선화 공고");

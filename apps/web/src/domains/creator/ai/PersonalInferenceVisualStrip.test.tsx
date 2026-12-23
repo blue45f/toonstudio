@@ -33,7 +33,7 @@ describe("PersonalInferenceVisualStrip", () => {
     const { container } = render(<PersonalInferenceVisualStrip />);
 
     expect(
-      container.querySelector('img[src="/brand/atelier-page-heroes/hero-personal-inference.webp"]'),
+      container.querySelector('img[src="/brand/ink-tide/scenes/lock.webp"]'),
     ).toBeTruthy();
     expect(
       container.querySelector('img[src="/brand/gemini-ultra-studio-craft/craft-local-ai-workbench.webp"]'),

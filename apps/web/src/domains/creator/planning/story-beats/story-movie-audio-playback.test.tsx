@@ -56,6 +56,9 @@ describe("무비 사운드트랙 재생", () => {
     expect(screen.getByText(/120초 이하/)).toBeTruthy();
     const exportButton = screen.getByRole<HTMLButtonElement>("button", { name: /사운드트랙/ });
     expect(exportButton.disabled).toBe(true);
+    expect(screen.queryByTestId("story-movie-ear-fatigue-badge")).toBeNull();
+    expect(screen.getByTestId<HTMLButtonElement>("story-movie-export-earsafe-wav-btn").disabled).toBe(true);
+    expect(screen.getByTestId<HTMLButtonElement>("story-movie-export-earsafe-json-btn").disabled).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: "미리보기 재생" }));
     expect(screen.getByRole("button", { name: "일시정지" })).toBeTruthy();
     expect(play).not.toHaveBeenCalled();

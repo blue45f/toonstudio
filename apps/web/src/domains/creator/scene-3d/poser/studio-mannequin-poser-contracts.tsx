@@ -1,5 +1,7 @@
+import type { MoreItem } from "@/shared/components/scene/MoreMenu";
+import type { StudioPoserPageTool } from "../StudioPoserToolRow";
 import { Camera, Move3d, PersonStanding, Sliders, UserRound, Wand2 } from "lucide-react";
-import type { ReactElement } from "react";
+import type { ReactElement, ReactNode } from "react";
 
 import type { Studio3dPoseQuickGizmoBarProps } from "../Studio3dPoseQuickGizmoBar";
 import type { AnatomicalPinState, GizmoManipulationMode, HandGripQuickPresetId, QuickBodyRegionId, QuickCameraLensPresetId } from "../studio-3d-tactile-pose-controls";
@@ -24,7 +26,15 @@ export interface Studio3dQuickPoseHandle {
 export type StudioMannequinPoserPanelProps = StudioMannequinPoserPanelContract<StudioMannequinApplyBody, Studio3dQuickPoseHandle> & {
   /** 독립 화면의 도구도 현재 인형과 편집 기록에서 바로 읽는다. */
   readonly renderPageQuickGizmoBar?: (controls: Studio3dPoseQuickGizmoBarProps) => ReactElement;
+  /** 독립 화면의 머리 한 줄과 아래 이름표 줄. 주면 인형을 크게 두고 고른 도구 하나만 펼친다. */
+  readonly pageChrome?: StudioPoserPageChrome;
 };
+
+export interface StudioPoserPageChrome {
+  readonly leading: ReactNode;
+  readonly more: readonly MoreItem[];
+  readonly tools: readonly StudioPoserPageTool[];
+}
 
 export type MannequinTabId = "shaper" | "body" | "pose" | "magic" | "joint" | "camera";
 export type StudioMannequinPersistenceStatus = "idle" | "loading" | "ready" | "saving" | "memory-only";
@@ -46,3 +56,5 @@ export const TABS: readonly { id: MannequinTabId; label: string; icon: ReactElem
   { id: "joint", label: "관절", icon: <Sliders size={13} aria-hidden /> },
   { id: "camera", label: "카메라·캡처", icon: <Camera size={13} aria-hidden /> },
 ]);
+
+export const isMannequinTab = (id: string | null): id is MannequinTabId => TABS.some((tab) => tab.id === id);

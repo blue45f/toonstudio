@@ -24,7 +24,8 @@ export async function checkPublicOpening({ browser, origin, output, check, width
         if (path.startsWith("/brand/ink-tide/scenes/courier-cover-")) seen.add(path);
         if (/\/assets\/(?:FloatingControls|public-site-wayfinder|DiscoverMoreTools)-[^/]+\.js$/u.test(path)) unused.add(path);
       });
-      await page.route(/\/assets\/index-[\w-]+\.js(?:\?|$)/u, async (route) => {
+      // 빌드에서는 진입 묶음, 개발 서버에서는 진입 원본이 앱의 시작이다.
+      await page.route(/\/(?:assets\/index-[\w-]+\.js|src\/app\/main\.tsx)(?:\?|$)/u, async (route) => {
         held = true;
         await paused;
         await route.continue().catch(() => undefined);
@@ -178,7 +179,7 @@ async function checkSeriesNavigation({ browser, origin, output, width, height })
     const page = await context.newPage();
     await installBetaEventDismissal(page);
     await page.goto(origin + "/", { waitUntil: "domcontentloaded" });
-    const cover = page.locator(".comic-plate__art");
+    const cover = page.locator(".home-cover__art");
     await expect(cover).toBeVisible({ timeout: 25000 });
     await expect.poll(() => cover.evaluate((node) => node.naturalWidth)).toBeGreaterThan(0);
     await dismissBetaEvent(page);
@@ -216,7 +217,7 @@ async function checkSeriesNavigation({ browser, origin, output, width, height })
         }
       });
       await page.keyboard.press("ArrowDown");
-      const firstChild = menu.locator('.site-header__panel a[href="/create"]').first();
+      const firstChild = menu.locator('.site-header__panel a[href="/production#review-inbox"]');
       await expect(studio).toHaveAttribute("aria-expanded", "true");
       await expect(firstChild).toBeVisible();
       await expect(firstChild.locator('xpath=ancestor::*[@data-keyboard-open="true"]')).toHaveCount(1);
@@ -241,8 +242,8 @@ async function checkSeriesNavigation({ browser, origin, output, width, height })
       await series.press("Enter");
     }
     await expect(page).toHaveURL(origin + "/production");
-    await expect(page.locator(".production-front-intro .series-week")).toBeVisible({ timeout: 30000 });
-    await expect(page.locator(".series-week__open")).toHaveAttribute("href", "/production/projects/sample-project/episodes/episode-12");
+    const wall = page.getByRole("region", { name: "이번 주 원고 벽", exact: true });
+    await expect(wall.locator('a[href="/production/projects/sample-project/episodes/episode-12"]')).toBeVisible({ timeout: 30000 });
     await page.goBack();
     await expect(cover).toBeVisible({ timeout: 25000 });
   } finally {

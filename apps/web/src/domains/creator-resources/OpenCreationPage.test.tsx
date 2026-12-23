@@ -35,10 +35,16 @@ test("board tab shows moodboard order badges on tiles", async () => {
   expect(screen.getByText("보드 순서")).toBeTruthy();
 });
 test("empty board shows a collage placeholder with guidance", () => {
-  mount();
-  fireEvent.click(screen.getByRole("button", { name: /재료 보드 0\/60/u }));
+  render(<MemoryRouter initialEntries={["/research/open-creation?tab=board"]}><OpenCreationPage /></MemoryRouter>);
+  expect(screen.getByRole("button", { name: /재료 보드 0\/60/u }).getAttribute("aria-pressed")).toBe("true");
   expect(screen.getByText("아직 담은 재료가 없어요")).toBeTruthy();
   expect(screen.getByText(/담은 순서가 무드보드의 번호 배지/u)).toBeTruthy();
+});
+test("the board and saved tabs stay out of the way until there is something to switch between", async () => {
+  mount();
+  expect(screen.queryByRole("group", { name: "자료 보기" })).toBeNull();
+  fireEvent.change(screen.getByLabelText("찾을 소재"), { target: { value: "갑옷" } }); search();
+  expect(await screen.findByRole("group", { name: "자료 보기" })).toBeTruthy();
 });
 test("Commons search sends the browser API user agent", async () => {
   request.mockResolvedValueOnce(Response.json({ query: { pages: [] } }));

@@ -22,6 +22,8 @@ export interface ExclusiveCapabilityItem {
   readonly domainId: Exclude<ExclusiveCapabilityDomainId, "all">;
   readonly status: ToonStudioDeliveryStatus;
   readonly badge: BilingualText;
+  /** 목록 줄에 보이는 짧은 이름. */
+  readonly name: BilingualText;
   readonly title: BilingualText;
   readonly whyUnique: BilingualText;
   readonly legacyFragmentation: BilingualText;
@@ -39,6 +41,8 @@ export interface ExclusiveDomainTab {
 
 export interface ExclusiveArchitectureLayer {
   readonly id: string;
+  /** 그림 안에 적는 짧은 이름. */
+  readonly name: BilingualText;
   readonly title: BilingualText;
   readonly detail: BilingualText;
   readonly status: ToonStudioDeliveryStatus;
@@ -57,30 +61,35 @@ export const EXCLUSIVE_DOMAIN_TABS: readonly ExclusiveDomainTab[] = [
 export const EXCLUSIVE_ARCHITECTURE_LAYERS: readonly ExclusiveArchitectureLayer[] = [
   {
     id: "layer-authority",
+    name: bi("저장 · 색", "Files · paint"),
     title: bi("1층 · 로컬 OPFS SQLite 정본 + WebGPU KM7 분광", "Layer 1 · Local OPFS SQLite + WebGPU KM7 Spectral"),
     detail: bi("설치 0초 · 오프라인 크래시 복구 · 7밴드 안료 혼색", "Zero-install · offline crash recovery · 7-band pigment"),
     status: "current",
   },
   {
     id: "layer-3d-cad",
+    name: bi("3D · 선화", "3D · line art"),
     title: bi("2층 · OpenSKP .skp 변환 + HLR 벡터 선화 + 다이렉트 CAD", "Layer 2 · OpenSKP .skp + HLR Vector Lineart + Direct CAD"),
     detail: bi("256 MiB 가드 · VRM 포즈 · 3D↔2D 컷 직결", "256 MiB guard · VRM posing · direct 3D-to-2D cut"),
     status: "current",
   },
   {
     id: "layer-rights-qa",
+    name: bi("권리 · 기기", "Rights · devices"),
     title: bi("3층 · 비학습 로컬 보조 + Rights BOM + /devices 보조기기 버스", "Layer 3 · Zero-Training Assist + Rights BOM + /devices Bus"),
     detail: bi("Watershed · PatchMatch · 출고 전 라이선스 감사 · WebHID/QR", "Watershed · PatchMatch · pre-export license audit · WebHID/QR"),
     status: "current",
   },
   {
     id: "layer-office-crdt",
+    name: bi("가상 작업실", "Virtual studio"),
     title: bi("4층 · 원고 직결 2D 가상 스튜디오 + 역할별 레이어 CRDT", "Layer 4 · Canvas-Linked 2D Virtual Studio + Role-Seat CRDT"),
     detail: bi("공간 캠퍼스·원고 핀 구현 · 대규모 팀 상주 실증 확장 중", "Spatial campus & pins live · scaling large-team validation"),
     status: "in-progress",
   },
   {
     id: "layer-p2p-gpu-cap",
+    name: bi("내 GPU", "Home GPU"),
     title: bi("5층 · E2EE P2P 개인 GPU 오프로드 + 월 기본 크레딧 안전핀", "Layer 5 · E2EE P2P Home GPU Offload + Monthly Credit Cap"),
     detail: bi("WebRTC STUN · MLS/SFrame E2EE · 64 KB FastCDC 타일 · 초과 청구 차단", "WebRTC STUN · MLS/SFrame E2EE · 64 KB FastCDC tiles · overage cap"),
     status: "target",
@@ -93,6 +102,7 @@ export const EXCLUSIVE_CAPABILITY_ITEMS: readonly ExclusiveCapabilityItem[] = [
     domainId: "engine-paint",
     status: "current",
     badge: bi("7-Band KM + OPFS SQLite", "7-Band KM + OPFS SQLite"),
+    name: bi("물감처럼 섞이는 색과 내 기기 저장", "Paint-like mixing, saved on device"),
     title: bi("브라우저 네이티브 7밴드 분광 혼색 + 로컬 OPFS SQLite 정본", "Browser-Native 7-Band Spectral Mixing + Local OPFS SQLite Authority"),
     whyUnique: bi(
       "설치 없는 웹 브라우저 안에서 자체 7밴드 Kubelka-Munk 분광 혼색(비상업 mixbox 의존성 0건)과 크래시 내성 OPFS SQLite 로컬 정본을 동시에 결합한 웹툰 작업대는 경쟁 도구에 없습니다.",
@@ -122,6 +132,7 @@ export const EXCLUSIVE_CAPABILITY_ITEMS: readonly ExclusiveCapabilityItem[] = [
     domainId: "spatial-3d",
     status: "current",
     badge: bi("OpenSKP + HLR + CAD", "OpenSKP + HLR + CAD"),
+    name: bi("SKP 바로 열기와 벡터 선화", "Open SKP, get vector lines"),
     title: bi("`.skp` 브라우저 직접 변환 + HLR 벡터 선화 + 다이렉트 CAD 브리지", "In-Browser `.skp` Conversion + HLR Vector Lineart + Direct CAD Bridge"),
     whyUnique: bi(
       "한국 웹툰 표준 `.skp` 배경 파일을 별도 SketchUp 설치 없이 브라우저에서 바로 열어 HLR 벡터 선화를 뽑고, 소품 모서리를 CAD 제스처로 즉시 수정해 2D 컷에 삽입하는 단일 흐름은 독자적입니다.",
@@ -152,6 +163,7 @@ export const EXCLUSIVE_CAPABILITY_ITEMS: readonly ExclusiveCapabilityItem[] = [
     domainId: "pipeline-rights",
     status: "current",
     badge: bi("Fail-Closed Rights BOM", "Fail-Closed Rights BOM"),
+    name: bi("내보내기 전 권리 검사", "Rights check before export"),
     title: bi("출고 직전 Fail-Closed 상업 권리 감사 (`Rights BOM`) + 다국어 식자 출고", "Fail-Closed Pre-Export Commercial Rights BOM + Multilingual Slicing"),
     whyUnique: bi(
       "원고 컷에 실제 투입된 3D 모델·브러시·폰트·배경의 상업 라이선스 출처를 자동 집계해 충돌 시 출고 전 경고·차단하고, 다국어 말풍선과 플랫폼 세로 슬라이스를 한 번에 묶습니다.",
@@ -182,6 +194,7 @@ export const EXCLUSIVE_CAPABILITY_ITEMS: readonly ExclusiveCapabilityItem[] = [
     domainId: "pipeline-rights",
     status: "current",
     badge: bi("비학습 로컬 결정적 보조", "Zero-Training Local Assist"),
+    name: bi("내 기기에서 도는 밑색 보조", "On-device flatting assist"),
     title: bi("학습 배제 ₩0 로컬 결정적 보조 (Watershed 밑색 · PatchMatch · 10단계 핸드오프)", "Zero-Training Local Deterministic Assist (Watershed, PatchMatch & 10-Stage Handoff)"),
     whyUnique: bi(
       "작가 원고를 외부 AI 서버로 보내 학습시키지 않고, 브라우저 로컬 결정적 알고리즘으로 밑색 채우기·배경 정리·대사 배치·한국 웹툰 10단계 공정 핸드오프를 처리합니다.",
@@ -213,6 +226,7 @@ export const EXCLUSIVE_CAPABILITY_ITEMS: readonly ExclusiveCapabilityItem[] = [
     domainId: "collab-p2p",
     status: "current",
     badge: bi("/devices 보조기기 버스", "/devices Peripheral Bus"),
+    name: bi("다이얼·MIDI·페달·QR 리모컨", "Dials, MIDI, pedals, QR remote"),
     title: bi("웹 보조기기 통합 커맨드 버스 (WebHID 다이얼 · MIDI · 풋 페달 · QR 리모컨)", "Web Peripheral Command Bus (WebHID Dials, MIDI, Foot Pedals & QR Remote)"),
     whyUnique: bi(
       "별도 드라이버 설치 없이 브라우저 `/devices` 허브 한 곳에서 왼손 다이얼·MIDI 노브·풋 페달·스마트폰 QR 리모컨을 감지하고 캔버스 단축키 버스에 즉시 바인딩합니다.",
@@ -242,6 +256,7 @@ export const EXCLUSIVE_CAPABILITY_ITEMS: readonly ExclusiveCapabilityItem[] = [
     domainId: "collab-p2p",
     status: "in-progress",
     badge: bi("2D 캠퍼스 + 원고 핀 CRDT", "2D Campus + Canvas Pins"),
+    name: bi("원고와 이어진 가상 작업실", "Virtual studio tied to your pages"),
     title: bi("원고 좌표 직결 2D 가상 스튜디오 + 역할별 레이어 좌석 CRDT 협업", "Canvas-Linked 2D Virtual Studio + Role-Seat Layer CRDT Collaboration"),
     whyUnique: bi(
       "Gather·ZEP 같은 2D 가상 오피스 공간과 CRECO형 좌표 핀 검수, Yjs 오프라인 CRDT 원고 편집을 하나의 브라우저 세션으로 묶어 회의실에서 곧바로 레이어를 수정합니다.",
@@ -273,6 +288,7 @@ export const EXCLUSIVE_CAPABILITY_ITEMS: readonly ExclusiveCapabilityItem[] = [
     domainId: "collab-p2p",
     status: "target",
     badge: bi("E2EE 홈 GPU + 안전핀", "E2EE Home GPU + Cap"),
+    name: bi("내 GPU 나눠 쓰기", "Share your home GPU"),
     title: bi("E2EE P2P 개인 GPU 오프로드 + 월 기본 크레딧 안전핀 (향후 목표)", "E2EE P2P Personal GPU Offload + Monthly Base-Credit Safety Cap (Target)"),
     whyUnique: bi(
       "미공개 NDA 원고를 제3자 렌더 팜에 올리지 않고, 본인 소유 데스크톱 GPU로 WebRTC STUN + MLS/SFrame E2EE·64 KB FastCDC 타일 패스를 직접 주고받으며 클라우드 초과 청구를 차단하는 목표 설계입니다.",

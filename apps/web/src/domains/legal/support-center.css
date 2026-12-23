@@ -57,3 +57,8 @@
   .support-center__lower-grid > section,
   .support-center__search { border-color: CanvasText; background: Canvas; }
 }
+
+/* 좁은 화면: 제목과 더보기가 한 줄, 그 아래 검색칸과 찾기가 한 줄씩. */
+@media (max-width: 47.99rem) {
+  .support-center__search { flex: 1 1 100%; order: 2; }
+}

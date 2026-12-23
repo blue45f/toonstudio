@@ -1,4 +1,5 @@
 import { expect, test } from "./fixtures/non-studio-test";
+import { openFoldsAround } from "./fixtures/open-folds";
 
 import type { Page } from "@playwright/test";
 
@@ -311,7 +312,7 @@ test.describe("ToonStudio 전체 제작 여정 E2E (프로덕션 프리뷰)", ()
       await expect(page.locator("#main-content, main").first()).toBeVisible({
         timeout: 20_000,
       });
-      await expect(page.getByText(/무료 제작 소재 48종|브러시|소재/u).first()).toBeVisible({
+      await expect(page.getByText(/브러시|소재/u).first()).toBeVisible({
         timeout: 20_000,
       });
 
@@ -379,16 +380,24 @@ test.describe("ToonStudio 전체 제작 여정 E2E (프로덕션 프리뷰)", ()
       const exportPanel = page.getByTestId("studio-export-panel");
       await expect(exportPanel).toBeVisible({ timeout: 25_000 });
 
+      const openExportFold = (name: string) => exportPanel
+        .locator("details[data-site-disclosure] > summary")
+        .filter({ has: page.locator("strong", { hasText: new RegExp(`^${name}$`, "u") }) })
+        .click();
+      await openExportFold("연재 규격과 순서");
       const profileGroup = page.getByTestId("studio-export-publish-profiles");
       await expect(profileGroup).toBeVisible();
 
+      await expect(page.getByTestId("studio-export-signal")).toBeVisible();
+      await openExportFold("점검");
       const runPreflightButton = exportPanel.getByRole("button", {
-        name: /현재 상태 검사/u,
+        name: /^현재 상태 검사$/u,
       });
       await expect(runPreflightButton).toBeVisible();
       await runPreflightButton.click();
 
       await expect(page.getByTestId("studio-export-commercial-gate-summary")).toBeVisible();
+      await openExportFold("파일 형식");
       await expect(page.getByTestId("studio-export-psd-timelapse-spec")).toBeVisible();
       await expect(page.getByTestId("studio-export-finalize-link")).toBeVisible();
     });
@@ -423,7 +432,7 @@ test.describe("ToonStudio 전체 제작 여정 E2E (프로덕션 프리뷰)", ()
 
       // 8-b. 다른 편집기용 파일 섹션 열기 -> PSD(레이어별) 다운로드 경로 검증
       const exchangeDetails = exportMenu.locator('details[data-studio-export-section="exchange"]');
-      await expect(exchangeDetails).toBeVisible({ timeout: 10_000 });
+      await openFoldsAround(exchangeDetails);
       const exchangeOpen = await exchangeDetails.evaluate((el) => el.hasAttribute("open"));
       if (!exchangeOpen) {
         await exchangeDetails.locator("summary").click();
@@ -442,6 +451,7 @@ test.describe("ToonStudio 전체 제작 여정 E2E (프로덕션 프리뷰)", ()
       const exchangeDetailsForArchive = exportMenu.locator(
         'details[data-studio-export-section="exchange"]',
       );
+      await openFoldsAround(exchangeDetailsForArchive);
       if (await exchangeDetailsForArchive.isVisible().catch(() => false)) {
         const stillOpen = await exchangeDetailsForArchive.evaluate((el) =>
           el.hasAttribute("open"),

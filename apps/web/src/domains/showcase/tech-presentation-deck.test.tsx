@@ -425,7 +425,7 @@ describe("ToonStudioTechShowcasePage presentation tab integration", () => {
     expect(screen.getByTestId("tech-panel-architecture")).toBeTruthy();
 
     // 히어로 최우선 CTA 클릭 시 실전 발표 덱 탭으로 즉시 전환
-    fireEvent.click(screen.getByTestId("tech-hero-open-deck"));
+    fireEvent.click(screen.getByRole("button", { name: "발표 자료 보기" }));
     expect(screen.getByTestId("tech-panel-presentation")).toBeTruthy();
     expect(screen.getByTestId("tech-deck-counter").textContent).toBe("01 / 18");
 

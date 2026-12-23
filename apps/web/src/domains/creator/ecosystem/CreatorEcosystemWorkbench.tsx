@@ -1,6 +1,8 @@
 import { ArrowRight, CheckCircle2, Download, Languages, LockKeyhole, Compass } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
+import { PageExtra } from "@/shared/components/scene/PageExtras";
 import { creatorSub2StatusText } from "../status-i18n/studio-sub-extended-status-i18n";
 
 import { completeAutomaticFreeText } from "../workspace/server-ai-client";
@@ -44,7 +46,7 @@ function parseAiArray(value: string): unknown {
   return JSON.parse(value.slice(start, end + 1)) as unknown;
 }
 
-export function CreatorEcosystemWorkbench() {
+export function CreatorEcosystemWorkbench({ active }: { readonly active: boolean }) {
   const [sampleId, setSampleId] = useState(SAMPLE_WORKS[0]!.id);
   const [pages, setPages] = useState(() => [samplePage(SAMPLE_WORKS[0]!.id)]);
   const [locale, setLocale] = useState("en");
@@ -191,39 +193,38 @@ export function CreatorEcosystemWorkbench() {
     downloadEcosystemJson(`${sampleId}-process-showcase.json`, pack);
     setNotice("콘티·선화·채색·완성 제작 과정 패키지를 만들었어요.");
   };
-  return <section className="mt-12 rounded-3xl border border-line bg-panel/50 p-5 sm:p-7" aria-labelledby="ecosystem-workbench-heading">
-    <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-      <div><p className="text-xs font-bold text-accent">LIVE WORKBENCH</p>
-        <h2 id="ecosystem-workbench-heading" className="mt-1 text-2xl font-bold text-fg">설명에서 끝나지 않는 제작 워크플로</h2>
-        <p className="mt-2 max-w-3xl text-sm leading-6 text-fg-2">예제 사본에서 번역 승인, 설정 영향 변경, 베타 독자 패키지와 제작 과정 공개 파일을 실제로 만들어 보세요.</p></div>
-      <label className="min-w-64 text-sm font-bold text-fg-2">작업할 예제
+  return <section aria-label="원고 작업대">
+    {active ? <PageExtra>
+      <p className="m-0 text-sm leading-6 text-fg-2">예제 사본에서 번역 승인, 설정 바꾸기, 베타 독자 파일과 제작 과정 파일을 실제로 만들어 보세요. 자동 무료 AI를 먼저 쓰고, 한도가 끝나면 AI 설정의 개인 무료 키나 내 컴퓨터 AI로 이어져요.</p>
+      <p className="m-0 text-sm leading-6 text-fg-2">베타 독자 파일에는 편집 원본 대신 축소 미리보기, 변경 확인값, 질문만 들어가요. 확인값은 바뀐 곳을 알아보는 용도이고 서명이나 권한 증명이 아니에요.</p>
+    </PageExtra> : null}
+    <div>
+      <label className="block max-w-sm text-sm font-bold text-fg-2">작업할 예제
         <select className={`${CONTROL} mt-1`} value={sampleId} onChange={event => resetSample(event.target.value)}>
           {SAMPLE_WORKS.map(work => <option key={work.id} value={work.id}>{work.genre} · {work.title}</option>)}
         </select>
       </label>
     </div>
-    <div className="mt-6 grid gap-6 xl:grid-cols-[22rem_minmax(0,1fr)]">
+    <div className="mt-4 grid gap-6 lg:grid-cols-[20rem_minmax(0,1fr)]">
       <aside className="space-y-3">
         {preview ? <img src={preview} alt={`${page.name ?? "예제 작품"} 현재 원고 미리보기`} className="max-h-[34rem] w-full rounded-2xl border border-line bg-card object-contain" /> : <div className="grid min-h-64 place-items-center rounded-2xl border border-line bg-card text-sm text-fg-3">{creatorSub2StatusText("studio.creatorSub2.status.ecosystem.workbench.previewUnavailable", "미리보기를 만들 수 없어요.")}</div>}
         <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-1">
-          <Link to={`/studio/canvas?sample=${encodeURIComponent(sampleId)}&tutorial=bubble`} className={`${BUTTON} bg-accent text-on-accent`}>편집기에서 안내 실습 <Compass size={15} /></Link>
-          <Link to="/studio/ecosystem/viewer" className={BUTTON}>검토·과정 패키지 열기 <ArrowRight size={15} /></Link>
+          <Link to={`/studio/canvas?sample=${encodeURIComponent(sampleId)}&tutorial=bubble`} className={`${BUTTON} border-accent bg-accent text-on-accent hover:bg-accent-2`}>편집기에서 해 보기 <Compass size={15} /></Link>
+          <Link to="/studio/ecosystem/viewer" className={BUTTON}>받은 원고 보기 <ArrowRight size={15} /></Link>
         </div>
         <p className="text-xs leading-5 text-fg-3">{page.note}</p>
       </aside>
-      <div className="min-w-0 space-y-6">
+      <div className="min-w-0 space-y-3">
         {error ? <p role="alert" className="rounded-xl border border-bad/35 bg-bad/10 p-3 text-sm text-bad">{error}</p> : null}
-        <p role="status" className="rounded-xl border border-line bg-card p-3 text-sm text-fg-2">{notice}</p>
-        <section className="rounded-2xl border border-line bg-card p-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div><h3 className="flex items-center gap-2 text-lg font-bold text-fg"><Languages size={18} className="text-accent" /> 언어별 원고</h3>
-              <p className="mt-1 text-xs text-fg-3">원문이 바뀌면 초안을 오래된 상태로 표시하고 승인된 항목만 적용해요.</p></div>
+        <p role="status" className="m-0 text-sm text-fg-2">{notice}</p>
+        <SiteDisclosure icon={Languages} title="언어별 원고" summary="승인한 번역만 원고에 들어가요" defaultOpen badge={<span className="text-sm font-semibold tabular-nums text-fg-2">{rows.length}</span>}>
+          <div>
             <div className="flex flex-wrap gap-2"><input className={`${CONTROL} w-24`} value={locale} maxLength={20} aria-label="번역 대상 로케일" onChange={event => setLocale(event.target.value.trim())} />
               <button type="button" className={BUTTON} disabled={busy} onClick={() => void runAiTranslation()}><Compass size={15} /> 자동 무료 AI 초안</button>
               {busy ? <button type="button" data-testid="workbench-translate-cancel-btn" className={BUTTON} onClick={cancelAiTranslation}>취소</button> : null}
               <button type="button" className={BUTTON} onClick={applyTranslations}><CheckCircle2 size={15} /> 승인본 적용</button></div>
           </div>
-          <p className="mt-3 text-xs text-fg-3">자동 무료 풀을 먼저 사용해요. 무료 한도 또는 요청 제한으로 사용할 수 없으면 <Link className="text-accent" to="/settings/ai">통합 AI 설정</Link>의 개인 무료 키 또는 로컬 AI로 이어져요.</p>
+          <p className="mt-3 text-sm text-fg-2">무료 · 한도가 끝나면 <Link className="inline-flex min-h-11 items-center font-semibold text-accent" to="/settings/ai">AI 설정</Link></p>
           <div className="mt-4 max-h-[34rem] space-y-3 overflow-y-auto pr-1">
             {rows.map(row => {
               const draft = drafts.find(item => item.elementId === row.elementId && item.locale === locale);
@@ -235,11 +236,9 @@ export function CreatorEcosystemWorkbench() {
               </article>;
             })}
           </div>
-        </section>
-        <section className="rounded-2xl border border-line bg-card p-4">
-          <h3 className="flex items-center gap-2 text-lg font-bold text-fg"><LockKeyhole size={18} className="text-accent" /> 설정 변경 영향</h3>
-          <p className="mt-1 text-xs text-fg-3">캐릭터 의상·소품처럼 이름이 붙은 설정의 사용 위치를 찾아 선택한 페이지에만 반영해요.</p>
-          <div className="mt-4 grid gap-3 sm:grid-cols-[minmax(0,1fr)_9rem_auto]">
+        </SiteDisclosure>
+        <SiteDisclosure icon={LockKeyhole} title="설정 바꾸기" summary="의상·소품 색을 쓰인 곳에만 바꿔요">
+          <div className=" grid gap-3 sm:grid-cols-[minmax(0,1fr)_9rem_auto]">
             <select className={CONTROL} value={worldEntity} onChange={event => setWorldEntity(event.target.value)}>
               {choices.map(item => <option key={`${item.entity}:${item.value}`} value={item.entity}>{formatWorldEntityLabel(item.entity)} ({item.value})</option>)}
             </select>
@@ -248,18 +247,15 @@ export function CreatorEcosystemWorkbench() {
           </div>
           <label className="mt-3 flex min-h-11 items-center gap-2 text-sm text-fg-2"><input type="checkbox" checked={released.includes(page.id)} onChange={event => setReleased(event.target.checked ? [page.id] : [])} /> 이 페이지를 공개 완료로 잠그기</label>
           <p className="mt-2 text-xs text-fg-3">현재 영향 위치 {impacts.length}개 · 변경 가능 {impacts.filter(item => !item.locked).length}개 · 잠금 {impacts.filter(item => item.locked).length}개</p>
-        </section>
-
-        <section className="rounded-2xl border border-line bg-card p-4">
-          <h3 className="text-lg font-bold text-fg">베타 독자 검토와 제작 과정 공개</h3>
-          <p className="mt-1 text-xs leading-5 text-fg-3">편집 원본 대신 축소 미리보기·변경 확인값·질문만 전달해요. 확인값은 변경 감지용이며 서명이나 권한 증명이 아니에요.</p>
+        </SiteDisclosure>
+        <SiteDisclosure icon={Download} title="검토·과정 파일 만들기">
           <label className="mt-3 flex min-h-11 items-start gap-2 text-sm leading-6 text-fg-2"><input className="mt-1.5" type="checkbox" checked={rightsAcknowledged} onChange={event => setRightsAcknowledged(event.target.checked)} /> 이 예제 또는 내가 권리를 가진 작품만 검토·쇼케이스 패키지로 내보내요.</label>
           <div className="mt-3 flex flex-wrap gap-2">
             <button type="button" className={BUTTON} disabled={!rightsAcknowledged || !preview} onClick={exportBeta}><Download size={15} /> 베타 검토 패키지</button>
             <button type="button" className={BUTTON} disabled={!rightsAcknowledged} onClick={exportProcess}><Download size={15} /> 4단계 제작 과정</button>
-            <Link to="/studio/ecosystem/viewer" className={BUTTON}>패키지 검토·감상 열기</Link>
+            <Link to="/studio/ecosystem/viewer" className={BUTTON}>받은 원고 보기</Link>
           </div>
-        </section>
+        </SiteDisclosure>
       </div>
     </div>
   </section>;

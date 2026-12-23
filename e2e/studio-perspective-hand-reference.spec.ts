@@ -7,6 +7,8 @@ import { expect, test, type Locator, type Page, type TestInfo } from "@playwrigh
 import { openStudioMainMenu } from "../scripts/lib/studio-shell-interactions";
 import { studioHistoryControlSelector } from "../scripts/lib/studio-verify-history-controls.mts";
 
+import { choosePoseFileOutput } from "./fixtures/poser-output";
+import { isPoserPage, openPoserPageTool, openPoserTool, poserPageFileItem } from "./fixtures/poser-page";
 import { closeDrawingInspector } from "./helpers/studio-ai-drawing-layer-ui";
 import { installGuestOfflineEnvironment, warmUpEditor } from "./helpers/studio-editor-a11y";
 import { restoreIfPrompted, waitForStudioPageRestored } from "./helpers/studio-editor-restore-readiness";
@@ -124,13 +126,11 @@ async function outputFixture(page: Page) {
     context.fillStyle = "#3178cc"; context.fillRect(0, 0, 256, 256); return canvas.toDataURL("image/png");
   });
 }
-async function cameraTab(poser: Locator) {
-  await activate(poser.locator('nav[aria-label="데생 인형 설정 탭"] button').filter({ hasText: /^카메라·캡처$/u }));
-}
 async function importPose(poser: Locator, file: JsonRecord) {
   const page = poser.page();
   let action = poser.getByRole("button", { name: "가져오기", exact: true });
-  if (mobile(page)) {
+  if (await isPoserPage(poser)) action = await poserPageFileItem(page, "import", activate);
+  else if (mobile(page)) {
     await activate(poser.getByRole("button", { name: FILE_MENU, exact: true }));
     const menu = page.getByRole("menu", { name: FILE_MENU, exact: true });
     action = menu.getByRole("menuitem", { name: /^가져오기/u });
@@ -158,6 +158,7 @@ async function verifyDuoTarget(poser: Locator, info: TestInfo, original: JsonRec
     const box = element.getBoundingClientRect();
     return !!document.elementFromPoint(box.x + box.width / 2, box.y + 34)?.closest("[data-studio-mannequin-viewport]");
   })).toBe(true);
+  if (surface === "page") await openPoserPageTool(poser, "빠른 조절", activate);
   const bar = page.getByTestId("studio-3d-pose-quick-gizmo-bar").filter({ visible: true });
   const handMenu = bar.locator("summary").filter({ hasText: /손 파지/u });
   if (surface === "page") await activate(handMenu);
@@ -188,8 +189,7 @@ async function verifyDuoTarget(poser: Locator, info: TestInfo, original: JsonRec
   const hands = record(record(authored.partner).hands);
   expect(record(record(hands.fingerPose).left).index).toEqual([62, 62, 62]);
   await test.step("상대의 왼손 검지만 고정한 채 양손을 펴고 한 단계로 되돌린다", async () => {
-    const tabs = poser.getByRole("navigation", { name: "데생 인형 설정 탭" });
-    await activate(tabs.getByRole("button", { name: "포즈", exact: true }));
+    await openPoserTool(poser, "포즈", activate);
     const toggle = poser.getByRole("button", { name: "손가락 고정과 쥐기" });
     await activate(toggle);
     const lock = poser.getByRole("button", { name: "상대 왼손 검지 고정" });
@@ -221,7 +221,7 @@ async function verifyDuoTarget(poser: Locator, info: TestInfo, original: JsonRec
     await expect(lock).toHaveAttribute("aria-pressed", "true");
     await activate(lock);
     await activate(toggle);
-    await cameraTab(poser);
+    await openPoserTool(poser, "카메라", activate);
   });
   await importPose(poser, original);
   await expect(group).toHaveCount(0);
@@ -282,8 +282,14 @@ async function assertViewport(poser: Locator, info: TestInfo) {
     return rect.width >= 100 && rect.height >= 100 && element.width >= 100 && element.height >= 100;
   }), { timeout: 10_000 }).toBe(true);
   expect(await canvas.evaluate(element => element instanceof HTMLCanvasElement && Boolean(element.getContext("webgl2")))).toBe(true);
-  const viewport = await canvas.boundingBox();
   const controls = poser.getByRole("group", { name: "선택 관절 회전", exact: true });
+  if (await isPoserPage(poser)) {
+    // 독립 화면의 회전 버튼은 돌릴 관절을 고른 뒤에 나타난다.
+    await openPoserTool(poser, "관절", activate);
+    await poser.getByRole("combobox", { name: "편집할 관절 선택", exact: true }).selectOption("leftUpperArm");
+  }
+  await expect(controls).toBeVisible();
+  const viewport = await canvas.boundingBox();
   const rotation = await controls.boundingBox();
   if (!viewport || !rotation) throw new Error("인형 뷰포트나 관절 회전 버튼을 찾지 못했습니다.");
   // 기본 전신 구도에서 화면 가운데 1/3은 다리와 발끝까지 비워 둔다.
@@ -299,7 +305,8 @@ async function assertViewport(poser: Locator, info: TestInfo) {
 }
 async function exportPose(page: Page, poser: Locator, info: TestInfo, label: string) {
   let action: Locator;
-  if (mobile(page)) {
+  if (await isPoserPage(poser)) action = await poserPageFileItem(page, "export", activate);
+  else if (mobile(page)) {
     await activate(poser.getByRole("button", { name: FILE_MENU, exact: true }));
     const menu = page.getByRole("menu", { name: FILE_MENU, exact: true });
     await expect(menu).toBeVisible({ timeout: 10_000 });
@@ -362,7 +369,7 @@ async function openModalPoser(page: Page, info: TestInfo, initialPose?: JsonReco
   await expect(poser).toBeVisible({ timeout: 120_000 });
   await assertViewport(poser, info);
   if (initialPose) await auditPoseTools(poser, info, initialPose);
-  await cameraTab(poser);
+  await openPoserTool(poser, "카메라", activate);
   const assist = poser.getByTestId("composition-image-assist"); await assist.scrollIntoViewIfNeeded();
   const hands = assist.getByRole("checkbox", { name: "좌우 손 확대 참조 추가", exact: true });
   await expect(hands).toBeEnabled({ timeout: 30_000 });
@@ -401,8 +408,7 @@ for (const [width, height] of [[1440, 900], [375, 812]]) {
           pose: source.pose, handPresetId: "hand-fist", offset: [0.68, 0, 0.85], yawRad: -2.7,
         },
       });
-      const tabs = poser.getByRole("navigation", { name: "데생 인형 설정 탭" });
-      await activate(tabs.getByRole("button", { name: "포즈", exact: true }));
+      await openPoserTool(poser, "포즈", activate);
       const gaze = poser.getByRole("button", { name: "서로 바라보기", exact: true });
       await expect(gaze).toBeEnabled();
       const initial = await exportPose(page, poser, info, "before-gaze");
@@ -456,7 +462,7 @@ for (const [width, height] of [[1440, 900], [375, 812]]) {
           }, { timeout: 15_000 }).toBeGreaterThan(0.57);
         }
       }
-      await assertViewport(poser, info); await activate(page.getByTestId("studio-poser-capture-mode-download")); await cameraTab(poser);
+      await assertViewport(poser, info); await choosePoseFileOutput(page, activate); await openPoserTool(poser, "카메라", activate);
       const controls = poser.locator('[data-studio-mannequin-perspective="true"]');
       await controls.scrollIntoViewIfNeeded();
       const profile = controls.getByRole("combobox", { name: "원근 과장 방식", exact: true });

@@ -4,7 +4,9 @@ import { MemoryRouter, useLocation, useNavigate } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ReactNode } from "react";
 import { DiscoverHubPage } from "./DiscoverHubPage";
+import { genreArt } from "@/shared/lib/genre-art";
 import { useApp } from "@/shared/lib/store";
+import { GENRES } from "@/shared/lib/taxonomy";
 import { DISCOVER_SERIALIZATION_TRACKS } from "@/shared/navigation/webtoon-platform-router-ux-model";
 
 const resource = vi.hoisted(() => ({ read: vi.fn(), reload: vi.fn(), memory: vi.fn() }));
@@ -63,8 +65,8 @@ describe("탐색 허브 작품 우선 배치", () => {
 
   it.each([
     ["loading", null, true, null, "loading"],
-    ["error", null, false, "offline", "empty"],
-    ["empty", empty, false, null, "empty"],
+    ["error", null, false, "offline", null],
+    ["empty", empty, false, null, null],
     ["success", { ...empty, spotlight: { id: "qa-lead", slug: "qa-lead", title: "대표작", type: "webtoon", genres: [] } }, false, null, "reel"],
   ])("%s 상태의 표지 자리와 읽기 순서를 보존한다", async (_label, data, loading, error, reelState) => {
     resource.read.mockReturnValue({ data, loading, error, reload: resource.reload });
@@ -74,14 +76,19 @@ describe("탐색 허브 작품 우선 배치", () => {
     const search = screen.getByRole("search");
     expect(container.querySelector(".discover-hub-hero > header")?.contains(search)).toBe(true);
     const reel = container.querySelector(".discover-reel");
-    expect(reel?.getAttribute("data-state") ?? "reel").toBe(reelState);
-    expect(hero?.contains(reel)).toBe(true);
-    expect(search.compareDocumentPosition(reel as Node) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    if (reelState === "reel") {
-      expect(within(reel as HTMLElement).getByRole("link", { name: "대표작" }).getAttribute("href")).toBe("/title/qa-lead");
+    if (reelState === null) {
+      // 작품이 없으면 가짜 표지도 빈 자리도 두지 않고, 쪽 머리의 그림이 대신한다.
+      expect(reel).toBeNull();
+      expect(screen.getByRole("heading", { level: 1 }).closest("header")?.querySelector("img, video")).not.toBeNull();
     } else {
-      // 작품이 없을 때는 가짜 표지를 만들지 않는다.
-      expect(within(reel as HTMLElement).queryByRole("link")).toBeNull();
+      expect(reel?.getAttribute("data-state") ?? "reel").toBe(reelState);
+      expect(hero?.contains(reel)).toBe(true);
+      expect(search.compareDocumentPosition(reel as Node) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      if (reelState === "reel") {
+        expect(within(reel as HTMLElement).getByRole("link", { name: "대표작" }).getAttribute("href")).toBe("/title/qa-lead");
+      } else {
+        expect(within(reel as HTMLElement).queryByRole("link")).toBeNull();
+      }
     }
     fireEvent.click(screen.getByText("탐색 도구"));
     await act(() => vi.dynamicImportSettled());
@@ -90,7 +97,7 @@ describe("탐색 허브 작품 우선 배치", () => {
     expect(hero?.contains(summary)).toBe(false);
     const recent = await screen.findByTestId("recent-history");
     expect(hero?.contains(recent)).toBe(true);
-    expect((reel as Node).compareDocumentPosition(recent) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect((reel ?? search).compareDocumentPosition(recent) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     const shelves = container.querySelector(".discover-hub-shelves");
     expect(shelves).toBeTruthy();
     if (hero && shelves) expect(hero.compareDocumentPosition(shelves) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -139,7 +146,7 @@ describe("탐색 허브 작품 우선 배치", () => {
     resource.read.mockReturnValue({ data: empty, loading: false, error: null, reload: resource.reload });
     view.rerender(<MemoryRouter><DiscoverHubPage /></MemoryRouter>);
     expect(screen.queryByRole("status", { name: "작품을 불러오는 중" })).toBeNull();
-    expect(document.querySelector('.discover-reel[data-state="empty"]')).toBeTruthy();
+    expect(document.querySelector(".discover-reel")).toBeNull();
     fireEvent.click(screen.getByText("탐색 도구"));
     expect(await screen.findByText("60,229")).toBeTruthy();
     expect(screen.getByRole("link", { name: "데이터 출처" }).getAttribute("href")).toBe("/about/data");
@@ -172,7 +179,7 @@ describe("탐색 허브 작품 우선 배치", () => {
     expect(headings).toHaveLength(1);
     expect((headings[0].textContent ?? "").length).toBeLessThanOrEqual(10);
   });
-  it("장르 바로가기는 OKLCH 스펙트럼 안료 칩 한 줄로 두고 보조 도구를 열거나 닫아도 전체 장르로 갈 수 있다", () => {
+  it("장르 바로가기는 그림 한 줄로 두고 보조 도구를 열거나 닫아도 전체 장르로 갈 수 있다", () => {
     page();
     const disclosure = screen.getByText("탐색 도구").closest("details");
     if (!disclosure) throw new Error("탐색 도구 접기가 없습니다.");
@@ -180,22 +187,26 @@ describe("탐색 허브 작품 우선 배치", () => {
     expect(disclosure.open).toBe(false);
     expect(genres.closest("details")).toBeNull();
     expect(genres.closest(".discover-hub-hero")).not.toBeNull();
-    expect(genres.querySelector("ul")?.className).toBe("discover-hub-quick-genres");
-    const genreItems = genres.querySelectorAll(".discover-hub-quick-genre");
-    expect(genreItems).toHaveLength(7);
-    for (const item of genreItems) {
-      const link = item.querySelector("a");
-      expect(link?.className).toContain("discover-hub-genre");
-      expect(link?.style.getPropertyValue("--genre-pigment")).toMatch(/oklch\(/u);
+    const pictures = within(genres).getByRole("group", { name: "장르" });
+    expect(within(pictures).getAllByRole("link")).toHaveLength(4);
+    for (const link of within(pictures).getAllByRole("link")) {
+      expect(link.getAttribute("href")).toBe(`/explore?genre=${encodeURIComponent(link.textContent ?? "")}`);
+      expect(link.querySelector("img")?.getAttribute("src")).toBe(genreArt(link.textContent ?? ""));
     }
-    const allGenres = within(genres).getByRole("link", { name: "전체" });
-    expect(allGenres.getAttribute("href")).toBe("/explore");
-    expect(allGenres.closest("li")?.classList.contains("discover-hub-quick-genre")).toBe(false);
+    // 나머지 장르는 더보기로 편다.
+    fireEvent.click(within(genres).getByRole("button", { name: "장르 더보기" }));
+    expect(within(pictures).getAllByRole("link").map((link) => link.textContent)).toEqual([...GENRES]);
+    fireEvent.click(within(genres).getByRole("button", { name: "장르 접기" }));
+    expect(within(pictures).getAllByRole("link")).toHaveLength(4);
+    // 전체 장르로 가는 길은 머리의 더보기 하나다.
+    expect(within(genres).queryByRole("link", { name: "전체" })).toBeNull();
     for (const open of [true, false]) {
       fireEvent.click(screen.getByText("탐색 도구"));
       expect(disclosure.open).toBe(open);
       expect(screen.getByRole("navigation", { name: "장르로 바로 찾기" })).toBe(genres);
-      expect(genres.contains(allGenres)).toBe(true);
+      fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+      expect(screen.getByRole("menuitem", { name: "장르·조건" }).getAttribute("href")).toBe("/explore");
+      fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
     }
     fireEvent.change(screen.getByRole("searchbox"), { target: { value: "달" } });
     const clear = screen.getByRole("button", { name: "검색어 지우기" });
@@ -273,10 +284,13 @@ describe("탐색 허브 작품 우선 배치", () => {
       ["장르·조건", "/explore"], ["인기", "/ranking"], ["요일별", "/calendar"], ["검색", "/search"], ["3컷 시작", "/create?intent=my-story"],
     ]);
     fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
-    expect(container.querySelectorAll(".discover-hub-hero .discover-hub-quick-genres")).toHaveLength(1);
-    expect(container.querySelector("details .discover-hub-quick-genres")).toBeNull();
+    expect(container.querySelectorAll('.discover-hub-hero [data-slot="genre-pictures"]')).toHaveLength(1);
+    expect(container.querySelector('details [data-slot="genre-pictures"]')).toBeNull();
     expect(screen.getByText("탐색 도구").closest("details")?.open).toBe(false);
     expect(container.querySelector(".discover-hub-genres")).toBeNull();
+    // 찾을 말을 적으면 검색 단추가 나온다.
+    expect(screen.queryByRole("button", { name: "작품 검색" })).toBeNull();
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "달" } });
     expect(screen.getByRole("button", { name: "작품 검색" }).closest("details")).toBeNull();
   });
 

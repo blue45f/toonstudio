@@ -103,18 +103,17 @@ export const MOTION_WEBTOON_UI_LABELS = {
   emptyEpisode: label("컷을 추가해 모션 웹툰을 만들어 보세요.", "Add cuts to create your motion webtoon."),
   endedMessage: label("끝까지 감상해 주셔서 감사합니다.", "Thanks for watching to the end."),
   // 히어로
-  heroBadge: label("모션 웹툰", "Motion Webtoon"),
-  heroTitle: label("컷이, 영상이 되는 순간", "The moment cuts become cinema"),
+  heroTitle: label("모션 웹툰", "Motion webtoon"),
   heroSubtitle: label(
     "컷 이미지를 올리면 AI가 카메라, BGM, 대사 음성을 입혀 줘요. 클릭 한 번으로 완성하세요.",
     "Upload your cuts and AI adds camera work, BGM, and dialogue voices. Finish it in one click.",
   ),
-  heroCta: label("AI 자동 연출로 완성하기", "Finish with AI auto-direction"),
+  heroCta: label("자동 연출", "Auto-direct"),
   heroCtaHint: label(
     "컷이 없어도 괜찮아요. 샘플 컷으로 바로 시작해요.",
     "No cuts yet? We'll start you with sample cuts.",
   ),
-  heroSecondary: label("샘플 컷으로 맛보기", "Try with sample cuts"),
+  heroSecondary: label("샘플 컷 열기", "Open sample cuts"),
   // 3단계 안내
   step1Title: label("컷 올리기", "Upload cuts"),
   step1Desc: label("웹툰 컷 이미지 URL을 순서대로 등록하세요.", "Register your webtoon cut image URLs in order."),

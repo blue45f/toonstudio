@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it } from "vitest";
 
@@ -34,11 +34,17 @@ function withTaskStatuses(
   };
 }
 
+/** 회차 길을 눌러 지금 상황 판을 연다. */
+function openStatus() {
+  fireEvent.click(screen.getByRole("button", { name: /지금 상황/u }));
+}
+
 describe("ProductionProjectStatusStrip", () => {
   it("대시보드 모델이 계산한 진행률을 그대로 보여준다", () => {
     const aggregate = createProductionDemoProject();
     const progress = deriveDashboardProgress(aggregate);
     renderStrip(aggregate);
+    openStatus();
     const bar = screen.getByRole("progressbar", { name: "전체 작업 진행률" });
     expect(bar.getAttribute("aria-valuenow")).toBe(String(progress.percent));
     expect(screen.getByText(new RegExp(`${progress.completed}/${progress.total} 완료`))).toBeTruthy();
@@ -47,9 +53,10 @@ describe("ProductionProjectStatusStrip", () => {
   it("막힌 작업과 검수 대기 수를 모델 값으로 표시한다", () => {
     const aggregate = withTaskStatuses(createProductionDemoProject(), ["done", "blocked", "internal-review"]);
     renderStrip(aggregate);
+    openStatus();
     expect(screen.getByRole("progressbar").getAttribute("aria-valuenow")).toBe("33");
-    expect(screen.getByText("막힌 작업 1")).toBeTruthy();
-    expect(screen.getByText("검수 대기 1")).toBeTruthy();
+    expect(screen.getByRole("link", { name: /막힌 작업\s*1/u })).toBeTruthy();
+    expect(screen.getByRole("link", { name: /검수 대기\s*1/u })).toBeTruthy();
   });
 
   it("다음 행동 링크가 파생된 다음 단계와 같은 목적지를 가리킨다", () => {

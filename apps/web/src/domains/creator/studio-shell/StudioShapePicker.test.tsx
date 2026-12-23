@@ -34,7 +34,7 @@ afterEach(cleanup);
 describe("새 작품: 모양 고르기", () => {
   it("다섯 형식을 실제 비율의 종이로 보여 주고 설명 줄은 두지 않는다", () => {
     show();
-    expect(screen.getByRole("heading", { level: 1, name: "어떤 형식으로 그릴까요?" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "무엇을 그릴까요?" })).toBeTruthy();
     const stage = screen.getByRole("group", { name: "형식" });
     const shapes = within(stage).getAllByRole("button");
     expect(shapes.map((shape) => shape.getAttribute("data-shape"))).toEqual([
@@ -90,7 +90,7 @@ describe("새 작품: 모양 고르기", () => {
   it("영어 화면에는 한글이 없다", () => {
     useI18n.setState({ lang: "en" });
     const { container } = show();
-    expect(screen.getByRole("heading", { level: 1, name: "Which format will you draw?" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "What will you draw?" })).toBeTruthy();
     expect(container.textContent).not.toMatch(/[가-힣]/u);
     for (const shape of within(screen.getByRole("group", { name: "Format" })).getAllByRole("button")) {
       expect(shape.getAttribute("aria-label")).not.toMatch(/[가-힣]/u);

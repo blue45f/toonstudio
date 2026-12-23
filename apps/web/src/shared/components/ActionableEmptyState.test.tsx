@@ -28,7 +28,7 @@ describe("빈 상태에서 다음 행동 찾기", () => {
     expect(screen.queryByRole("img")).toBeNull();
     const image = view.container.querySelector("img");
     if (!image) throw new Error("빈 상태 목적 그림이 없습니다.");
-    expect(image.getAttribute("src")).toBe("/brand/empty-states/empty-library.webp");
+    expect(image.getAttribute("src")).toBe("/brand/ink-tide/states/shelf.webp");
     expect(image.getAttribute("alt")).toBe("");
     fireEvent.error(image);
     // 그림이 실패하면 아이콘으로 대신하고 다음 행동 경로는 그대로 둔다.
@@ -59,7 +59,7 @@ describe("빈 상태에서 다음 행동 찾기", () => {
     const paths = entries.map(([, src]) => src);
     expect(new Set(paths).size).toBe(6);
     for (const src of paths) {
-      expect(src).toMatch(/^\/brand\/empty-states\/empty-[a-z-]+\.webp$/u);
+      expect(src).toMatch(/^\/brand\/ink-tide\/states\/[a-z-]+\.webp$/u);
       expect(fs.existsSync(path.join(PUBLIC_ROOT, src.slice(1)))).toBe(true);
     }
   });

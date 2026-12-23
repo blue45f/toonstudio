@@ -3,6 +3,8 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { useToastStore } from "@/shared/lib/toast-store";
+
 import { MotionWebtoonPage } from "./MotionWebtoonPage";
 import {
   buildMotionEpisodeCueSheetCsv,
@@ -110,12 +112,8 @@ describe("MotionWebtoonPage rig query sync, share link, and cue-sheet CSV", () =
       screen.getByTestId("mw-aspect-preset-9x16").getAttribute("aria-pressed"),
     ).toBe("true");
 
-    const copyBtn = screen.getByTestId("motion-webtoon-copy-share-link");
-    const exportBtn = screen.getByTestId("motion-webtoon-export-csv");
-    expect(copyBtn.className).toContain("min-h-11");
-    expect(exportBtn.className).toContain("min-h-11");
-
-    fireEvent.click(copyBtn);
+    fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    fireEvent.click(screen.getByRole("menuitem", { name: "회차 공유 링크 복사" }));
     await waitFor(() =>
       expect(copyText).toHaveBeenCalledWith(
         expect.stringContaining("aspect=9%3A16#motion-episode="),
@@ -124,7 +122,15 @@ describe("MotionWebtoonPage rig query sync, share link, and cue-sheet CSV", () =
 
     const createObjectURL = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:motion-csv");
     vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => undefined);
-    fireEvent.click(exportBtn);
+    fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    expect(await screen.findByRole("menuitem", { name: "공유 링크 복사됨" })).toBeTruthy();
+    expect(useToastStore.getState().toasts.at(-1)).toMatchObject({ message: "링크를 복사했어요", tone: "success" });
+    // 막힌 클립보드도 조용히 끝나지 않는다.
+    vi.mocked(copyText).mockResolvedValueOnce(false);
+    fireEvent.click(screen.getByRole("menuitem", { name: /링크 복사/u }));
+    await waitFor(() => expect(useToastStore.getState().toasts.at(-1)).toMatchObject({ message: "링크를 복사하지 못했어요", tone: "error" }));
+    fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    fireEvent.click(screen.getByRole("menuitem", { name: "연출 큐시트 CSV" }));
     expect(createObjectURL).toHaveBeenCalledTimes(1);
 
     act(() => {

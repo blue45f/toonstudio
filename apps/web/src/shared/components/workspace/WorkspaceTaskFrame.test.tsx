@@ -63,6 +63,18 @@ describe("common task frame", () => {
     expect(document.querySelector("[data-site-beta-trigger]")?.textContent).toBe("BETA");
   });
 
+  it.each([
+    ["/settings", false],
+    ["/studio/assets", true],
+  ])("폰의 %s 더보기에는 음악을 열 수 있을 때만 배경 음악이 있다", async (path, shown) => {
+    vi.stubGlobal("matchMedia", (query: string) => ({ matches: query.includes("max-width"), media: query, addEventListener: () => undefined, removeEventListener: () => undefined }));
+    render(<MemoryRouter initialEntries={[path]}><WorkspaceTaskFrame route={workspaceTaskRoute("/studio/assets")}><div /></WorkspaceTaskFrame></MemoryRouter>);
+    const more = screen.getByRole("button", { name: "더보기" });
+    fireEvent.click(more);
+    await waitFor(() => expect(screen.getAllByText("검색").length).toBeGreaterThan(0));
+    expect(screen.queryAllByText("배경 음악").length > 0).toBe(shown);
+  });
+
   it("does not remount or lose the router child when chrome changes", () => {
     const mount = vi.fn();
     function Document() { const [value, setValue] = useState("draft"); useEffect(() => { mount(); }, []);

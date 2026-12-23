@@ -1,298 +1,396 @@
 {
   "schema": "toonstudio-asset-provenance/v1",
   "assetDirectory": "apps/web/public/images/tarot",
-  "recordedOn": "2026-10-14",
-  "recordedFrom": "Repository main branch, per-file measurement (bytes, SHA-256, dimensions, embedded metadata, git history)",
+  "recordedOn": "2026-12-23",
+  "recordedFrom": "Per-file measurement of the files in this commit (bytes, SHA-256, dimensions) and of the original sheets",
   "consumerCode": "apps/web/src/domains/fortune/tarot-art.ts",
-  "auditReference": "License audit REPORT issue 10 (tarot art 25, provenance missing)",
-  "fileCount": 25,
+  "auditReference": "License audit REPORT issue 10 (tarot art 25, provenance missing) — closed for the whole deck by the 2026-12-23 redraw",
+  "fileCount": 27,
   "files": [
     {
       "file": "major-00.webp",
       "group": "major-arcana",
-      "bytes": 68316,
+      "bytes": 90708,
       "dimensions": "640x960",
-      "sha256": "0c98a48c230a24ddb6d7d04d0b4cbb85afe7ba8840154ae5b742cb32cae1e92d",
-      "gitBlobSha": "71906ad7f71134c95b4ab94c1fe69f30e811e31c",
-      "provenanceStatus": "first-party-generated-tool-unrecorded",
-      "embeddedMetadata": "WebP VP8 chunk only; no EXIF, XMP, or C2PA metadata"
+      "sha256": "044c24deffdf9388a0771ef16df91408ff5290bb9819fe0d43615695487cc0f0",
+      "gitBlobSha": "154d19bc383634fa8bcc9b42da0a922242b66a49",
+      "provenanceStatus": "first-party-generated-gemini-image-tool",
+      "embeddedMetadata": "WebP VP8 chunk only after web conversion; the original JPEG sheet carried a C2PA manifest"
     },
     {
       "file": "major-01.webp",
       "group": "major-arcana",
-      "bytes": 91256,
+      "bytes": 78252,
       "dimensions": "640x960",
-      "sha256": "934f53b9a32f3479e17b50c402cf59570d51839ee746ffb0d3c7007cbdcc221e",
-      "gitBlobSha": "00ff0ccad1743db112637fe003b2c8ed6345dc71",
-      "provenanceStatus": "first-party-generated-tool-unrecorded",
-      "embeddedMetadata": "WebP VP8 chunk only; no EXIF, XMP, or C2PA metadata"
+      "sha256": "e46ec8a52e11217f3df93c94e8076e27562e828af38daeca2e7e52fb51ab7ba3",
+      "gitBlobSha": "afc4fcc715f2728a138f4c487749ec49a0eb1c34",
+      "provenanceStatus": "first-party-generated-gemini-image-tool",
+      "embeddedMetadata": "WebP VP8 chunk only after web conversion; the original JPEG sheet carried a C2PA manifest"
     },
     {
       "file": "major-02.webp",
       "group": "major-arcana",
-      "bytes": 106922,
+      "bytes": 135544,
       "dimensions": "640x960",
-      "sha256": "6fe28e38f79809fd6ab3ba58b2d722b897c2597ca85ba6f7934962b2c2fe47e7",
-      "gitBlobSha": "a44898c7e2effe62ba8b5c472657aaa4d929d520",
-      "provenanceStatus": "first-party-generated-tool-unrecorded",
-      "embeddedMetadata": "WebP VP8 chunk only; no EXIF, XMP, or C2PA metadata"
+      "sha256": "646db34ced418be5923002bd7e073c1ca0eeda356884b5809f5b6890ec292c4f",
+      "gitBlobSha": "cd0dcf424a2514cf130e3a62bdbc78cee2384d54",
+      "provenanceStatus": "first-party-generated-gemini-image-tool",
+      "embeddedMetadata": "WebP VP8 chunk only after web conversion; the original JPEG sheet carried a C2PA manifest"
     },
     {
       "file": "major-03.webp",
       "group": "major-arcana",
-      "bytes": 126288,
+      "bytes": 146842,
       "dimensions": "640x960",
-      "sha256": "b8a24c931ef0b0a31bf720f27ffc4c9e6a235876aa57aabbe0aa21e9f7940c71",
-      "gitBlobSha": "93fbc49506c4510cf66ff70554ebe092c8c70920",
-      "provenanceStatus": "first-party-generated-tool-unrecorded",
-      "embeddedMetadata": "WebP VP8 chunk only; no EXIF, XMP, or C2PA metadata"
+      "sha256": "a3cd2f5a35711a8640257d178495fc2f3e2877ead25f74f83e32a8940e033e98",
+      "gitBlobSha": "e67b88911978b9892248a5763a69ade24c399278",
+      "provenanceStatus": "first-party-generated-gemini-image-tool",
+      "embeddedMetadata": "WebP VP8 chunk only after web conversion; the original JPEG sheet carried a C2PA manifest"
     },
     {
       "file": "major-04.webp",
       "group": "major-arcana",
-      "bytes": 111056,
+      "bytes": 113222,
       "dimensions": "640x960",
-      "sha256": "66c5754543e3871a462c05eda3f590f050d9f36161eaabb38a333be38158ccae",
-      "gitBlobSha": "434e0c36ee39088ca5f78eea26352e96a695641e",
-      "provenanceStatus": "first-party-generated-tool-unrecorded",
-      "embeddedMetadata": "WebP VP8 chunk only; no EXIF, XMP, or C2PA metadata"
+      "sha256": "126210f097691952c04d737691af25c85d29ef782d793c0a42332abdc8794fcd",
+      "gitBlobSha": "de878bdd04254e9c8a8ebdca06bdf546ad1563ab",
+      "provenanceStatus": "first-party-generated-gemini-image-tool",
+      "embeddedMetadata": "WebP VP8 chunk only after web conversion; the original JPEG sheet carried a C2PA manifest"
     },
     {
       "file": "major-05.webp",
       "group": "major-arcana",
-      "bytes": 113936,
+      "bytes": 132788,
       "dimensions": "640x960",
-      "sha256": "eef9e9b193d85eb7cc075aa2f03f837a12bc1bc439a5bebaf0acef88ef47fb59",
-      "gitBlobSha": "4374764d40aa862c532568bdbf806a93f060163c",
-      "provenanceStatus": "first-party-generated-tool-unrecorded",
-      "embeddedMetadata": "WebP VP8 chunk only; no EXIF, XMP, or C2PA metadata"
+      "sha256": "33fea0a36f4d266dbf07ce484aa204517b472e815f9f73bf94430c83aca926c6",
+      "gitBlobSha": "2e84ac5087275ad0b374e03bd06ca65e130a062d",
+      "provenanceStatus": "first-party-generated-gemini-image-tool",
+      "embeddedMetadata": "WebP VP8 chunk only after web conversion; the original JPEG sheet carried a C2PA manifest"
     },
     {
       "file": "major-06.webp",
       "group": "major-arcana",
-      "bytes": 105882,
+      "bytes": 119142,
       "dimensions": "640x960",
-      "sha256": "92d7c9c444797b5caef98277a89441b5512091a65b6e24b19ac191a30012092e",
-      "gitBlobSha": "b7c01bb64d85830537abbdbe28143cdcbe70d13a",
-      "provenanceStatus": "first-party-generated-tool-unrecorded",
-      "embeddedMetadata": "WebP VP8 chunk only; no EXIF, XMP, or C2PA metadata"
+      "sha256": "b93a1ad9c16c91168850807a429d2f4c43de5e2c235d10d3177edacf4ee14818",
+      "gitBlobSha": "42251844d7095364ca95b61bb98c48a87fce583d",
+      "provenanceStatus": "first-party-generated-gemini-image-tool",
+      "embeddedMetadata": "WebP VP8 chunk only after web conversion; the original JPEG sheet carried a C2PA manifest"
     },
     {
       "file": "major-07.webp",
       "group": "major-arcana",
-      "bytes": 131206,
+      "bytes": 130414,
       "dimensions": "640x960",
-      "sha256": "0ef1b0bec6c5dc20c452a71a7a778d9cbba86be3d6983e388f27457242a8e587",
-      "gitBlobSha": "3031e5c17372c00c1ef0ad4c902d1e69a3ae0223",
-      "provenanceStatus": "first-party-generated-tool-unrecorded",
-      "embeddedMetadata": "WebP VP8 chunk only; no EXIF, XMP, or C2PA metadata"
+      "sha256": "cb3f9e968d730936f5cd0e9ddab2798a1d0880b5b7520043aa13f60e67838352",
+      "gitBlobSha": "d1b633ba5a8f0e630292b958f804b1332468d635",
+      "provenanceStatus": "first-party-generated-gemini-image-tool",
+      "embeddedMetadata": "WebP VP8 chunk only after web conversion; the original JPEG sheet carried a C2PA manifest"
     },
     {
       "file": "major-08.webp",
       "group": "major-arcana",
-      "bytes": 70082,
+      "bytes": 121956,
       "dimensions": "640x960",
-      "sha256": "83ad82f66352470596e9cd0d56675cd0fa4fb3970413482fd4027a442a953607",
-      "gitBlobSha": "d2b07ea462d6f2526013be88bdb033d2723c2eae",
-      "provenanceStatus": "first-party-generated-tool-unrecorded",
-      "embeddedMetadata": "WebP VP8 chunk only; no EXIF, XMP, or C2PA metadata"
+      "sha256": "703b4f3468c0079effc4b9493914bc73b1d0a8927560d9faa25ee0a46df1254c",
+      "gitBlobSha": "ec0cfb40a1523407c6bc98ba63fa1cd369e3b641",
+      "provenanceStatus": "first-party-generated-gemini-image-tool",
+      "embeddedMetadata": "WebP VP8 chunk only after web conversion; the original JPEG sheet carried a C2PA manifest"
     },
     {
       "file": "major-09.webp",
       "group": "major-arcana",
-      "bytes": 84568,
+      "bytes": 86418,
       "dimensions": "640x960",
-      "sha256": "afe640ad926608d9892edbdbc1eb07ba1b5d2578c5ce857daf866fee451700b8",
-      "gitBlobSha": "b5c2ec03ab5818aad157981274983b51c2780dea",
-      "provenanceStatus": "first-party-generated-tool-unrecorded",
-      "embeddedMetadata": "WebP VP8 chunk only; no EXIF, XMP, or C2PA metadata"
+      "sha256": "94db678378ed0d763fee75f7d9ebde6397d7a9fe3bb36b15e71e2a5e4b701f1d",
+      "gitBlobSha": "5cc09c10257be5ec61b236d6ce837e991da57b8d",
+      "provenanceStatus": "first-party-generated-gemini-image-tool",
+      "embeddedMetadata": "WebP VP8 chunk only after web conversion; the original JPEG sheet carried a C2PA manifest"
     },
     {
       "file": "major-10.webp",
       "group": "major-arcana",
-      "bytes": 149530,
+      "bytes": 123418,
       "dimensions": "640x960",
-      "sha256": "d486cc8fc7a709af3f780e639aeccf0f4603124a6fb7c631d2157323129f70de",
-      "gitBlobSha": "817083d3d450e2c4ff95d146dbfae4c2a883cd67",
-      "provenanceStatus": "first-party-generated-tool-unrecorded",
-      "embeddedMetadata": "WebP VP8 chunk only; no EXIF, XMP, or C2PA metadata"
+      "sha256": "8e21df1c6c99a5c3592533eade989dd224d54b0bb578d7f4295d2c8506e7a77d",
+      "gitBlobSha": "473cec4954a3c7474e66091abe2d8a96ebf591f6",
+      "provenanceStatus": "first-party-generated-gemini-image-tool",
+      "embeddedMetadata": "WebP VP8 chunk only after web conversion; the original JPEG sheet carried a C2PA manifest"
     },
     {
       "file": "major-11.webp",
       "group": "major-arcana",
-      "bytes": 94996,
+      "bytes": 114092,
       "dimensions": "640x960",
-      "sha256": "3ae3df21044c371cad8c6dbe29ea958cb359f20acf817d0533f290e24c3dd912",
-      "gitBlobSha": "c272ccff3c4a53c73d1418c4c0c3e6f02fdc95e8",
-      "provenanceStatus": "first-party-generated-tool-unrecorded",
-      "embeddedMetadata": "WebP VP8 chunk only; no EXIF, XMP, or C2PA metadata"
+      "sha256": "cab2c6358e22ef6ca2a4c691f92fbdd03ec3248e0674800a721d6eeddacf687e",
+      "gitBlobSha": "c9750084068180e76925529d1471c300d24f2854",
+      "provenanceStatus": "first-party-generated-gemini-image-tool",
+      "embeddedMetadata": "WebP VP8 chunk only after web conversion; the original JPEG sheet carried a C2PA manifest"
+    },
+    {
+      "file": "major-12.webp",
+      "group": "major-arcana",
+      "bytes": 85594,
+      "dimensions": "640x960",
+      "sha256": "12be09b8a5671f6f23d3d52661886384fa85999cd2241f72ae155b983d1aea40",
+      "gitBlobSha": "069d7e5e591ad3704b52a3b38b6e259f8d6a335c",
+      "provenanceStatus": "first-party-generated-gemini-image-tool",
+      "embeddedMetadata": "WebP VP8 chunk only after web conversion; the original JPEG sheet carried a C2PA manifest"
     },
     {
       "file": "major-13.webp",
       "group": "major-arcana",
-      "bytes": 54802,
+      "bytes": 149362,
       "dimensions": "640x960",
-      "sha256": "f6792a2ed3060bb4c2bd02fe98ddb64e63d3a807b338813ad0038c7843fd604d",
-      "gitBlobSha": "25ba1c93c8bb5db2b4dfb6363cca2392dd12435d",
-      "provenanceStatus": "first-party-generated-tool-unrecorded",
-      "embeddedMetadata": "WebP VP8 chunk only; no EXIF, XMP, or C2PA metadata"
+      "sha256": "a0f80872bc1a7148e97ee080b33133a5478bf6b87984e62051b13ce6c59b15d7",
+      "gitBlobSha": "e5a5c86b06facf5ddeba43915c0c2174a85fc7f0",
+      "provenanceStatus": "first-party-generated-gemini-image-tool",
+      "embeddedMetadata": "WebP VP8 chunk only after web conversion; the original JPEG sheet carried a C2PA manifest"
     },
     {
       "file": "major-14.webp",
       "group": "major-arcana",
-      "bytes": 100198,
+      "bytes": 139808,
       "dimensions": "640x960",
-      "sha256": "6df5fedccf77e93c66f00069a8317e0cac29734c48d22055ad54142bce972d2f",
-      "gitBlobSha": "020fbd6fc7d3aa037141ef6b718d3fa62ff40e02",
-      "provenanceStatus": "first-party-generated-tool-unrecorded",
-      "embeddedMetadata": "WebP VP8 chunk only; no EXIF, XMP, or C2PA metadata"
+      "sha256": "b157458f92f67f3d9ed94de0c43350f5f345cc9eed0c8a13af25d535d6050d06",
+      "gitBlobSha": "598b830e3d23ee0857331fc11ca021df12566a69",
+      "provenanceStatus": "first-party-generated-gemini-image-tool",
+      "embeddedMetadata": "WebP VP8 chunk only after web conversion; the original JPEG sheet carried a C2PA manifest"
+    },
+    {
+      "file": "major-15.webp",
+      "group": "major-arcana",
+      "bytes": 54100,
+      "dimensions": "640x960",
+      "sha256": "7249d7f3a72f52c92bcd4c0776e59c4928def5568e93ffe478da98fa84531846",
+      "gitBlobSha": "e3e53565cb8d2ed42e892fe7d0e1d627659b42fe",
+      "provenanceStatus": "first-party-generated-gemini-image-tool",
+      "embeddedMetadata": "WebP VP8 chunk only after web conversion; the original JPEG sheet carried a C2PA manifest"
     },
     {
       "file": "major-16.webp",
       "group": "major-arcana",
-      "bytes": 88584,
+      "bytes": 129414,
       "dimensions": "640x960",
-      "sha256": "432c930b139e2a929b1413cf00e5fb621947c46a24d20a9ba539fa1a06761d3c",
-      "gitBlobSha": "8994ffc183869a3cc8fb316093fc9b4e10c348b4",
-      "provenanceStatus": "first-party-generated-tool-unrecorded",
-      "embeddedMetadata": "WebP VP8 chunk only; no EXIF, XMP, or C2PA metadata"
+      "sha256": "48e7c5e1131109fdf4238460164f2071917361fd5dcd83656ce7c9f320195ea6",
+      "gitBlobSha": "b4bba48cdca23560bba57bf5510ea9c9b9acee86",
+      "provenanceStatus": "first-party-generated-gemini-image-tool",
+      "embeddedMetadata": "WebP VP8 chunk only after web conversion; the original JPEG sheet carried a C2PA manifest"
     },
     {
       "file": "major-17.webp",
       "group": "major-arcana",
-      "bytes": 108150,
+      "bytes": 115610,
       "dimensions": "640x960",
-      "sha256": "cf1011593dabd7e2a57ecb7b77a410bb36d6de90504fabb7d02cf2e8733cdcb4",
-      "gitBlobSha": "971fae96b8d4ed10e224beb83ddd254d3dadeb2d",
-      "provenanceStatus": "first-party-generated-tool-unrecorded",
-      "embeddedMetadata": "WebP VP8 chunk only; no EXIF, XMP, or C2PA metadata"
+      "sha256": "bd9c7d47f787308c41ef69e5031ab4c14b4db90d941ca9c0f8504538bcddfaeb",
+      "gitBlobSha": "2c6c5498d55cdd1b5ffcc7c4060fe7c2b2ef28ed",
+      "provenanceStatus": "first-party-generated-gemini-image-tool",
+      "embeddedMetadata": "WebP VP8 chunk only after web conversion; the original JPEG sheet carried a C2PA manifest"
     },
     {
       "file": "major-18.webp",
       "group": "major-arcana",
-      "bytes": 102558,
+      "bytes": 144994,
       "dimensions": "640x960",
-      "sha256": "699ef4ed234c9f50cb33a79bcb4b20600a24b6b85e7ceda0b0db68c3539a79f0",
-      "gitBlobSha": "e961994159d9ae97519e7ba74b0447bbd552baff",
-      "provenanceStatus": "first-party-generated-tool-unrecorded",
-      "embeddedMetadata": "WebP VP8 chunk only; no EXIF, XMP, or C2PA metadata"
+      "sha256": "01bcbae3c1b27d1d40d969c84cbb18a9866905d83f42fe46dc3ae8a0a09297bd",
+      "gitBlobSha": "c4769891e482084e385f609d532a097e25f92ec3",
+      "provenanceStatus": "first-party-generated-gemini-image-tool",
+      "embeddedMetadata": "WebP VP8 chunk only after web conversion; the original JPEG sheet carried a C2PA manifest"
     },
     {
       "file": "major-19.webp",
       "group": "major-arcana",
-      "bytes": 99236,
+      "bytes": 141394,
       "dimensions": "640x960",
-      "sha256": "f967d88c86708a3a71b4aacac82fac90c2d8d74151f926f23ff6cdba7167530c",
-      "gitBlobSha": "8f50a906349e838193d0f26ffd81828d67c57bda",
-      "provenanceStatus": "first-party-generated-tool-unrecorded",
-      "embeddedMetadata": "WebP VP8 chunk only; no EXIF, XMP, or C2PA metadata"
+      "sha256": "91886f27bc90a6cd66275c5c9273aab2d1853e55063769eb76d847e762d160b8",
+      "gitBlobSha": "8dac10de1a656050c215314d3dcfaba99716d74c",
+      "provenanceStatus": "first-party-generated-gemini-image-tool",
+      "embeddedMetadata": "WebP VP8 chunk only after web conversion; the original JPEG sheet carried a C2PA manifest"
     },
     {
       "file": "major-20.webp",
       "group": "major-arcana",
-      "bytes": 87258,
+      "bytes": 110976,
       "dimensions": "640x960",
-      "sha256": "f9a7859e337de89d8aaee85345acf937aba0b997d73428de833a0ca5be309c21",
-      "gitBlobSha": "f5038c3b4201516afec3a304d6ea9dbf3721abb0",
-      "provenanceStatus": "first-party-generated-tool-unrecorded",
-      "embeddedMetadata": "WebP VP8 chunk only; no EXIF, XMP, or C2PA metadata"
+      "sha256": "71ce62efcdf273238076d7b3275b7c16b4d4675a27e6458663b25d42061a950c",
+      "gitBlobSha": "611625b6b1fe069265f1c46282a56758f00bed82",
+      "provenanceStatus": "first-party-generated-gemini-image-tool",
+      "embeddedMetadata": "WebP VP8 chunk only after web conversion; the original JPEG sheet carried a C2PA manifest"
     },
     {
       "file": "major-21.webp",
       "group": "major-arcana",
-      "bytes": 127016,
+      "bytes": 135522,
       "dimensions": "640x960",
-      "sha256": "dabdaab62f83a7f97ea9786367f9ba5f61b1ee8921a4a672aea79d9d5a5e5ec8",
-      "gitBlobSha": "f756bbeadca906cd29efc3d33df3f6d436bdc850",
-      "provenanceStatus": "first-party-generated-tool-unrecorded",
-      "embeddedMetadata": "WebP VP8 chunk only; no EXIF, XMP, or C2PA metadata"
-    },
-    {
-      "file": "suit-cups.webp",
-      "group": "minor-suit-representative",
-      "bytes": 104348,
-      "dimensions": "640x960",
-      "sha256": "1b8698d799d59a30bb80e05d5b64adf228760683ec6d76fab8b0e039d07a9c3b",
-      "gitBlobSha": "85af079f1bf92d522093ed12b469ffdb6259233f",
-      "provenanceStatus": "first-party-generated-tool-unrecorded",
-      "embeddedMetadata": "WebP VP8 chunk only; no EXIF, XMP, or C2PA metadata"
-    },
-    {
-      "file": "suit-pentacles.webp",
-      "group": "minor-suit-representative",
-      "bytes": 135600,
-      "dimensions": "640x960",
-      "sha256": "be7579207be6873eef6c363dd62f7af9edb88bcf324bda0308524c2e478b84a2",
-      "gitBlobSha": "c3c5c71ebe33f134a2c4183131169ee4136c1412",
-      "provenanceStatus": "first-party-generated-tool-unrecorded",
-      "embeddedMetadata": "WebP VP8 chunk only; no EXIF, XMP, or C2PA metadata"
-    },
-    {
-      "file": "suit-swords.webp",
-      "group": "minor-suit-representative",
-      "bytes": 68114,
-      "dimensions": "640x960",
-      "sha256": "aa06110e109cacbe23ee782186eb0aef81c710825ada6db1ec19604c4282fa19",
-      "gitBlobSha": "f11860169c8ff0c987573a8cb8ab763d3627df29",
-      "provenanceStatus": "first-party-generated-tool-unrecorded",
-      "embeddedMetadata": "WebP VP8 chunk only; no EXIF, XMP, or C2PA metadata"
+      "sha256": "bd93f05ec7da86580a29f13872d7156fdd70937d9131831ff1fce27de966d5fb",
+      "gitBlobSha": "0a94209542740c625b7046342f98c16ca44171ea",
+      "provenanceStatus": "first-party-generated-gemini-image-tool",
+      "embeddedMetadata": "WebP VP8 chunk only after web conversion; the original JPEG sheet carried a C2PA manifest"
     },
     {
       "file": "suit-wands.webp",
       "group": "minor-suit-representative",
-      "bytes": 58736,
+      "bytes": 59788,
       "dimensions": "640x960",
-      "sha256": "65a75a16fa514346d5c0a25f5a348f2e455f7fc238f455a405f4e4f42bfb9380",
-      "gitBlobSha": "4533e8e8d45c06138b22aef30fb96f24fe4373ca",
-      "provenanceStatus": "first-party-generated-tool-unrecorded",
-      "embeddedMetadata": "WebP VP8 chunk only; no EXIF, XMP, or C2PA metadata"
+      "sha256": "de5bae560debd67abc2bd157df4c750406ecbc41adc9d3fb1b8d4c0fa3ec499d",
+      "gitBlobSha": "092a7b214fbb6403a2539877470909d07eb7794f",
+      "provenanceStatus": "first-party-generated-gemini-image-tool",
+      "embeddedMetadata": "WebP VP8 chunk only after web conversion; the original JPEG sheet carried a C2PA manifest"
     },
     {
-      "file": "tarot-back.jpg",
+      "file": "suit-cups.webp",
+      "group": "minor-suit-representative",
+      "bytes": 87300,
+      "dimensions": "640x960",
+      "sha256": "1c59ab485dd553e3ad31ffae1ee7229e3000d399b304b64a0776faff36b84a82",
+      "gitBlobSha": "a632cea59c0c361c2e984f570dfaf75adf5b4608",
+      "provenanceStatus": "first-party-generated-gemini-image-tool",
+      "embeddedMetadata": "WebP VP8 chunk only after web conversion; the original JPEG sheet carried a C2PA manifest"
+    },
+    {
+      "file": "suit-swords.webp",
+      "group": "minor-suit-representative",
+      "bytes": 111652,
+      "dimensions": "640x960",
+      "sha256": "d68c1b29174fad56ab3f8034601cdeb8cb25c200338c9e4cd5acfaa304863dbc",
+      "gitBlobSha": "b93325e4af1c18171f007d736306c0c418908de4",
+      "provenanceStatus": "first-party-generated-gemini-image-tool",
+      "embeddedMetadata": "WebP VP8 chunk only after web conversion; the original JPEG sheet carried a C2PA manifest"
+    },
+    {
+      "file": "suit-pentacles.webp",
+      "group": "minor-suit-representative",
+      "bytes": 119688,
+      "dimensions": "640x960",
+      "sha256": "39f5dbbde4f84e20377396b4a9cf48c172c77d3e428a0b8db6116f716ec28420",
+      "gitBlobSha": "c1f2ab960ba4d2bb8914fe4c80a9be1bf319e734",
+      "provenanceStatus": "first-party-generated-gemini-image-tool",
+      "embeddedMetadata": "WebP VP8 chunk only after web conversion; the original JPEG sheet carried a C2PA manifest"
+    },
+    {
+      "file": "tarot-back.webp",
       "group": "card-back",
-      "bytes": 189466,
-      "dimensions": "768x1344",
-      "sha256": "60ded2fd7a6aa998eb9c9991a8751ba207e847588cb07fbf3b51834925ca6ab1",
-      "gitBlobSha": "9486c68c678644b3368783aee535d28984fe9d54",
-      "provenanceStatus": "first-party-generated-tool-unrecorded",
-      "embeddedMetadata": "JPEG, no EXIF/XMP/C2PA metadata. Replaced 2026-12-16 with an in-house generated card back (moon and stars, symmetric); generation model not recorded."
+      "bytes": 117230,
+      "dimensions": "640x960",
+      "sha256": "53f4c0945ffc19c6009b9e79f3ae0ad36ab9eb99e2b13df924be65d97b33e7a3",
+      "gitBlobSha": "c78be6f585ebfa96a2b5db935f687605503ccfa7",
+      "provenanceStatus": "first-party-generated-gemini-image-tool",
+      "embeddedMetadata": "WebP VP8 chunk only after web conversion; the original JPEG sheet carried a C2PA manifest"
     }
   ],
   "generation": {
-    "webp24": {
-      "addedInCommit": "64a0f92dad (2026-10-06) feat(fortune): 사진풍 타로 카드 아트 24종 추가",
-      "descriptionInRepo": "사진풍 타로 카드 아트 — 달빛 관측소 무드로 생성한 래스터 아트 (tarot-art.ts header)",
-      "tool": "not recorded in repository or file metadata",
-      "prompt": "not recorded"
-    },
-    "cardBack": {
-      "replacedOn": "2026-12-16",
-      "descriptionInRepo": "달·별 대칭 문양 카드 뒷면 (in-house generated)",
-      "tool": "not recorded in repository or file metadata",
-      "prompt": "not recorded",
-      "previousFile": "Google C2PA-evidenced card back (848x1264, 1286465 bytes) remains in git history"
+    "deck": {
+      "replacedOn": "2026-12-23",
+      "tool": "Google Gemini web app, 'Create image' tool",
+      "model": "Nano Banana 3 (model name shown by the Gemini web app while drawing)",
+      "plan": "Included in the project owner's Google AI Ultra subscription; no metered API call",
+      "postProcessing": "Four cards per sheet; cut at the white gutters, cropped to 2:3, 640x960, cwebp -q 80",
+      "sheets": [
+        {
+          "sheet": "sheet-1",
+          "cards": [
+            "major-00",
+            "major-01",
+            "major-02",
+            "major-03"
+          ],
+          "originalSha256": "758e4ae7e55d00e8b396d1c91cc5cdedf0d9da6c1b3f9a67fcfef0438df7895c",
+          "originalDimensions": "1664x2496",
+          "originalMetadata": "C2PA manifest present",
+          "prompt": "Create one image, portrait 2:3, high resolution. It is a sheet with a perfectly regular grid of 2 columns by 2 rows, four equal portrait panels, separated by straight pure white gutters, with a white outer margin and no frames. Each panel is a full Korean webtoon illustration composed like a tarot card, starring the same grown woman webtoon artist in her twenties: short messy black hair, two silver hairpins, vermilion hooded raincoat. Top left: she strides happily off the end of a wooden pier with a small bundle on a stick and a white rose, a seagull at her heels, a huge sun behind her. Top right: she stands behind a drawing table with one arm raised holding a brush like a wand, on the table an ink cup, a cutter knife and a round coin, a loop of ink shaped like an infinity sign floats above her head. Bottom left: she sits calmly between one dark and one pale pillar of stacked books, a closed scroll on her lap, a crescent moon at her feet. Bottom right: she rests in a big armchair in a garden of ripe wheat and sunflowers beside a stream, a ring of stars above her head. Bold black brush outlines, light hatching, flat gouache colours in ultramarine, vermilion and cream, strong shadows. No text, letters, numbers, speech balloons, logos or watermark."
+        },
+        {
+          "sheet": "sheet-2",
+          "cards": [
+            "major-04",
+            "major-05",
+            "major-06",
+            "major-07"
+          ],
+          "originalSha256": "9edb5a4d21a8fcaf3bdfbaee3d8246d5a92bbf42b211cb4e0a522c15c1ba2f93",
+          "originalDimensions": "1664x2496",
+          "originalMetadata": "C2PA manifest present",
+          "prompt": "Create one image, portrait 2:3, high resolution. It is a sheet with a perfectly regular grid of 2 columns by 2 rows, four equal portrait panels, separated by straight pure white gutters, with a white outer margin and no frames. Each panel is a full Korean webtoon illustration composed like a tarot card, starring the same grown woman webtoon artist in her twenties: short messy black hair, two silver hairpins, vermilion hooded raincoat. Top left: she sits upright on a massive stone throne carved with ram heads, a crown on her head, holding a tall paintbrush like a sceptre, red cliffs behind. Top right: she sits as a teacher on a raised chair under a stone arch, one hand raised in blessing, two big crossed keys at her feet, two grown students with sketchbooks seen from behind. Bottom left: she and a grown man in an ultramarine raincoat stand hand in hand under a blossoming tree, a great winged sun above them. Bottom right: she stands proudly in a small chariot drawn by one black horse and one white horse, a canopy of stars overhead, a city wall behind. Bold black brush outlines, light hatching, flat gouache colours in ultramarine, vermilion and cream, strong shadows. No text, letters, numbers, speech balloons, logos or watermark."
+        },
+        {
+          "sheet": "sheet-3",
+          "cards": [
+            "major-08",
+            "major-09",
+            "major-10",
+            "major-11"
+          ],
+          "originalSha256": "38b6906ea69685eb109978e3ea0cf6f6e5a3603454c382cb14a47f58bb667bb7",
+          "originalDimensions": "1664x2496",
+          "originalMetadata": "C2PA manifest present",
+          "prompt": "Create one image, portrait 2:3, high resolution. It is a sheet with a perfectly regular grid of 2 columns by 2 rows, four equal portrait panels, separated by straight pure white gutters, with a white outer margin and no frames. Each panel is a full Korean webtoon illustration composed like a tarot card, starring the same grown woman webtoon artist in her twenties: short messy black hair, two silver hairpins, vermilion hooded raincoat. Top left: she calmly strokes a huge friendly lion, a wreath of flowers floats above her head, flat warm yellow sky. Top right: she stands on a snowy peak at night, hood up, holding out a glowing lantern and a long walking stick, flat ultramarine sky. Bottom left: she climbs up one side of a gigantic wooden wheel, a black cat slides down the other side, flat cream sky. Bottom right: she sits upright between two stone pillars in front of a vermilion curtain and holds old brass scales. Very bold rough black brush outlines, black ink hatching, flat gouache colours limited to ultramarine, vermilion, warm yellow and cream, strong black shadows. No text, letters, numbers, speech balloons, logos or watermark."
+        },
+        {
+          "sheet": "sheet-4",
+          "cards": [
+            "major-12",
+            "major-13",
+            "major-14",
+            "major-15"
+          ],
+          "originalSha256": "66804a7248fb0d2ea99c3dc1f8ab968801400a55fdb7983017cd0abdbcc42568",
+          "originalDimensions": "1664x2496",
+          "originalMetadata": "C2PA manifest present",
+          "prompt": "Create one image, portrait 2:3, high resolution. It is a sheet with a perfectly regular grid of 2 columns by 2 rows, four equal portrait panels, separated by straight pure white gutters, with a white outer margin and no frames. Each panel is a full Korean webtoon illustration composed like a tarot card, starring the same grown woman webtoon artist in her twenties: short messy black hair, two silver hairpins, vermilion hooded raincoat. Top left: like a calm acrobat she hangs upside down by one knee from a blossoming branch, arms folded, a soft round glow behind her head, loose sheets of paper drifting down, flat cream sky. Top right: a knight in black armour on a calm white horse carries a black flag with one white rose, she stands in front and holds out a flower, flat warm yellow dawn sky. Bottom left: she has big white wings and pours ink from one cup into another cup, one foot in a stream, flat ultramarine sky. Bottom right: she sits on the floor staring at a glowing phone, a giant horned shadow on the wall behind her holds a thin loose chain, flat vermilion wall. Very bold rough black brush outlines, black ink hatching, flat gouache colours limited to ultramarine, vermilion, warm yellow and cream, strong black shadows. No text, letters, numbers, speech balloons, logos or watermark."
+        },
+        {
+          "sheet": "sheet-5",
+          "cards": [
+            "major-16",
+            "major-17",
+            "major-18",
+            "major-19"
+          ],
+          "originalSha256": "0ad4dddd366f96a605e0e4753304dca893848708078f3b91c393c030debdea46",
+          "originalDimensions": "1664x2496",
+          "originalMetadata": "C2PA manifest present",
+          "prompt": "Create one image, portrait 2:3, high resolution. It is a sheet with a perfectly regular grid of 2 columns by 2 rows, four equal portrait panels, separated by straight pure white gutters, with a white outer margin and no frames. Each panel is a full Korean webtoon illustration composed like a tarot card, starring the same grown woman webtoon artist in her twenties: short messy black hair, two silver hairpins, vermilion hooded raincoat. Top left: lightning strikes the top of a tall crooked tower built of stacked paper, sheets fly off in the wind, she floats down beside it holding a small umbrella, flat dark ultramarine stormy sky. Top right: at night she kneels at the edge of a pond and pours water from two jugs, one huge star and seven small stars above her, flat ultramarine sky. Bottom left: seen from behind she walks along a winding path between two stone towers toward an enormous full moon, a dog and a wolf sit on both sides of the path, flat cream sky with ink clouds. Bottom right: she rides a white horse with both arms wide open in front of a wall of tall sunflowers under a huge sun, flat warm yellow sky. Very bold rough black brush outlines, black ink hatching, flat gouache colours limited to ultramarine, vermilion, warm yellow and cream, strong black shadows. No text, letters, numbers, speech balloons, logos or watermark."
+        },
+        {
+          "sheet": "sheet-6",
+          "cards": [
+            "major-20",
+            "unused",
+            "suit-wands",
+            "suit-cups"
+          ],
+          "originalSha256": "e87aa352cc6cb5089fa45c6ed48e84d54305a9f656dd575ca1e8136b083fa39f",
+          "originalDimensions": "1664x2496",
+          "originalMetadata": "C2PA manifest present",
+          "prompt": "Create one image, portrait 2:3, high resolution. It is a sheet with a perfectly regular grid of 2 columns by 2 rows, four equal portrait panels, separated by straight pure white gutters, with a white outer margin and no frames. Each panel is a full Korean webtoon illustration composed like a tarot card. The two top panels star the same grown woman webtoon artist in her twenties: short messy black hair, two silver hairpins, vermilion hooded raincoat. Top left: a winged musician leans out of a cloud and blows a long golden trumpet, below she and three grown people in plain clothes stand up happily out of big open paper boxes with raised arms, flat cream sky. Top right: she dances lightly in the middle of a big oval laurel wreath holding a brush in each hand, an eagle, a lion, a bull and a small angel look in from the four corners, flat ultramarine sky. Bottom left: no person, one large hand comes out of a cloud and holds up a thick wooden paintbrush that sprouts young leaves, hills and a small castle far below, flat warm yellow sky. Bottom right: no person, one large hand comes out of a cloud and holds a golden goblet overflowing with five streams of blue water into a lily pond, a white dove above it, flat vermilion sky. Very bold rough black brush outlines, black ink hatching, flat gouache colours limited to ultramarine, vermilion, warm yellow and cream, strong black shadows. No text, letters, numbers, speech balloons, logos or watermark."
+        },
+        {
+          "sheet": "sheet-7",
+          "cards": [
+            "suit-swords",
+            "suit-pentacles",
+            "tarot-back",
+            "major-21"
+          ],
+          "originalSha256": "6b090a426ca78a67ca4325dbd5ff961eb566f2d4234065e6066abd81f1ce5cbb",
+          "originalDimensions": "1664x2496",
+          "originalMetadata": "C2PA manifest present",
+          "prompt": "Create one image, portrait 2:3, high resolution. It is a sheet with a perfectly regular grid of 2 columns by 2 rows, four equal portrait panels, separated by straight pure white gutters, with a white outer margin and no frames. Each panel is a full Korean webtoon illustration composed like a tarot card. Top left: no person, one large hand comes out of a cloud and holds an upright shining sword whose blade is shaped like a giant pen nib, a small laurel crown hangs on its tip, rocky hills far below, flat dark ultramarine sky. Top right: no person, one large hand comes out of a cloud and holds a big golden coin with a five-pointed star on it, below it a garden arch of red roses and a winding path, flat cream sky. Bottom left: the back of a playing card, no person, an ornamental pattern that looks the same when turned upside down, a big eight-pointed star in the exact middle, one crescent moon above it and one crescent moon below it, crossed paintbrushes and many small stars around, cream and warm yellow on a flat dark ultramarine background. Bottom right: a grown woman webtoon artist in her twenties with short messy black hair, two silver hairpins and a vermilion hooded raincoat dances lightly in the middle of a big oval laurel wreath holding a brush in each hand, an eagle, a lion, a bull and a small angel look in from the four corners, flat dark ultramarine sky. Very bold rough black brush outlines, black ink hatching, flat gouache colours limited to ultramarine, vermilion, warm yellow and cream, strong black shadows. No text, letters, numbers, speech balloons, logos or watermark."
+        }
+      ],
+      "previousFiles": "The 2026-10-06 photo-style deck (24 WebP) and the 2026-12-16 card back (JPEG) remain in git history"
     }
   },
   "rights": {
-    "cardBack": {
-      "basis": "first-party-creation-record",
-      "effect": "Generated in-house and committed directly to this repository; no third-party source, stock asset, or commercial deck is recorded or referenced for this file",
+    "deck": {
+      "basis": "provider-terms-and-first-party-creation-record",
+      "effect": "Generated by the project owner with their own Google account from text prompts only; no third-party picture, stock asset, or commercial deck was used as input. Google's terms state that Google won't claim ownership over original content its services generate.",
+      "termsReference": "https://policies.google.com/terms (the paragraph on services that generate original content), read 2026-12-23",
       "caveats": [
-        "The generation tool/model is not recorded, so no provider-terms basis can be cited yet. If the owner identifies the tool, append its name and terms to this record.",
-        "Copyright subsistence in purely AI-generated material varies by jurisdiction; this record states the creation basis, not a copyright registration."
-      ]
-    },
-    "webp24": {
-      "basis": "first-party-creation-record",
-      "effect": "Committed directly to this repository by the project owner as project-generated raster art; no third-party source, stock asset, or commercial deck is recorded or referenced anywhere in the repository for these files",
-      "caveats": [
-        "The generation tool/model is not recorded, so no provider-terms basis can be cited for these 24 files yet. If the owner identifies the tool, append its name and the terms in effect on 2026-10-06 to this record.",
-        "Tarot iconography itself (arcana subjects, suit symbols) is traditional/public-domain subject matter; this does not by itself clear any specific artwork — the basis here is the first-party generation record above."
+        "Copyright subsistence in purely AI-generated material varies by jurisdiction; this record states the creation basis, not a copyright registration.",
+        "The provider may produce similar output for other users."
       ]
     }
   },
-  "knownGaps": [
-    "Major arcana 12 and 15 have no art files by design; getTarotArtPath returns null and consumers fall back to the vector face (fixed by tarot-art.test.ts).",
-    "tarot-back.jpg is not referenced by tarot-art.ts; it is a standalone card-back asset in the same directory."
-  ]
+  "knownGaps": []
 }

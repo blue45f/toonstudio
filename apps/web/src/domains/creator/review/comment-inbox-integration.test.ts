@@ -2,6 +2,8 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
+import { COMMENT_FILTERS } from "./comments-panel-helpers";
+
 const commentsPanelSource = readFileSync(
   new URL("../StudioCommentsPanel.tsx", import.meta.url),
   "utf8"
@@ -13,8 +15,11 @@ const threadPopoverSource = readFileSync(
 
 describe("Studio focused comment inbox integration", () => {
   it("keeps assigned and mentioned quick views wired to the review rail", () => {
-    expect(commentsPanelSource).toContain('{ value: "assigned", label: "내 담당" }');
-    expect(commentsPanelSource).toContain('{ value: "mentioned", label: "나를 멘션" }');
+    // 고르기 목록의 정본은 comments-panel-helpers 하나이고, 패널은 그 목록을 그대로 그린다.
+    expect(COMMENT_FILTERS).toContainEqual({ value: "assigned", label: "내 담당" });
+    expect(COMMENT_FILTERS).toContainEqual({ value: "mentioned", label: "나를 멘션" });
+    expect(commentsPanelSource).toContain("COMMENT_FILTERS as FILTERS");
+    expect(commentsPanelSource).toContain("FILTERS.filter((item)");
     expect(commentsPanelSource).toContain("studioCommentThreadAssignedToActor(thread, currentActor)");
     expect(commentsPanelSource).toContain("studioCommentThreadMentionsActor(thread, currentActor)");
   });

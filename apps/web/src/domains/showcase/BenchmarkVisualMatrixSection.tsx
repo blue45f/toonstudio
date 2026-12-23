@@ -10,6 +10,7 @@
 import { ArrowLeftRight, CheckCircle2, ShieldCheck, Star } from "lucide-react";
 import { useState, type ReactElement } from "react";
 
+import { BenchmarkCodeEvidence } from "./BenchmarkCodeEvidence";
 import { BenchmarkCoverageAndWorkflowPanels } from "./BenchmarkCoverageAndWorkflowPanels";
 import {
   BENCHMARK_HEATMAP_LEGEND,
@@ -348,8 +349,8 @@ export function BenchmarkVisualMatrixSection(
             <p className="font-semibold text-fg">{pick(inspectedData.badge, locale)}</p>
             <p className="leading-5 text-fg-2">{pick(inspectedData.note, locale)}</p>
           </div>
-          <div className="max-w-md font-mono text-xs text-fg-3">
-            {inspectedTool.id === "toonstudio" ? inspectedAxis.evidencePaths[0]
+          <div className="max-w-md text-xs text-fg-3">
+            {inspectedTool.id === "toonstudio" ? <BenchmarkCodeEvidence key={inspectedAxis.id} paths={inspectedAxis.evidencePaths} locale={locale} />
               : inspectedAxis.documentation?.[inspectedTool.id] ? (
                 <a className="underline underline-offset-2" href={inspectedAxis.documentation[inspectedTool.id]} target="_blank" rel="noreferrer">
                   {locale === "en" ? "Official documentation" : "공식 설명서"}

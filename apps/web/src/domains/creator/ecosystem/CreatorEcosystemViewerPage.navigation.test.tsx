@@ -35,6 +35,11 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+function chooseMore(name: string) {
+  fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+  fireEvent.click(screen.getByRole("menuitem", { name }));
+}
+
 describe("CreatorEcosystemViewerPage page stepper, summary copy & bilingual parity", () => {
   it("steps between beta pages, copies package summary, and resets package cleanly without extra feedback regions", async () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
@@ -61,15 +66,15 @@ describe("CreatorEcosystemViewerPage page stepper, summary copy & bilingual pari
     expect(screen.getByAltText("다중 페이지 검토본 2페이지 검토 미리보기")).toBeTruthy();
 
     Object.assign(navigator, { clipboard: undefined });
-    fireEvent.click(screen.getByTestId("ecosystem-viewer-copy-summary"));
+    chooseMore("파일 요약 복사");
     await screen.findByText(/요약을 복사하지 못했어요\./u);
     Object.assign(navigator, { clipboard: { writeText } });
-    fireEvent.click(screen.getByTestId("ecosystem-viewer-copy-summary"));
+    chooseMore("파일 요약 복사");
     await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(screen.queryByText(/요약을 복사하지 못했어요\./u)).toBeNull());
     expect(String(writeText.mock.calls[0]?.[0])).toContain("다중 페이지 검토본");
 
-    fireEvent.click(screen.getByTestId("ecosystem-viewer-reset"));
+    chooseMore("파일 닫기");
     expect(screen.queryByTestId("ecosystem-viewer-summary")).toBeNull();
   });
 
@@ -84,7 +89,7 @@ describe("CreatorEcosystemViewerPage page stepper, summary copy & bilingual pari
     expect(
       screen.getByRole("heading", {
         level: 1,
-        name: "Open review and process packages from a single file.",
+        name: "Open a review file",
       }),
     ).toBeTruthy();
     expect(container.textContent).not.toMatch(/[\uAC00-\uD7A3]/u);

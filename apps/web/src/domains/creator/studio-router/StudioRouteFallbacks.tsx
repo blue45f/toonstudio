@@ -1,6 +1,7 @@
 import type { StudioWorkspaceRouteErrorCode } from "../project/workspace-route";
 import type { StudioPlaceholderRouteId } from "./studio-route-manifest";
 
+import { ScenePanel } from "@/shared/components/scene/ScenePanel";
 import { useT } from "@/shared/lib/i18n";
 import Link from "@/shared/navigation/router-link";
 
@@ -78,7 +79,8 @@ export function StudioRouteFailure({
       aria-labelledby="studio-route-error-title"
       className="grid min-h-dvh place-items-center bg-bg px-5 py-12 text-fg"
     >
-      <div className="max-w-xl text-center">
+      <div className="w-full max-w-3xl text-center">
+        <ScenePanel scene="lost" ratio="wide" priority decorative className="mb-6" />
         <h1
           id="studio-route-error-title"
           className="text-balance text-2xl font-bold tracking-tight sm:text-3xl"

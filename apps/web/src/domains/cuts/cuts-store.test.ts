@@ -12,7 +12,7 @@ import {
   remixTitlePolicyKey,
   resolveRemixAllowed,
 } from "./cuts-remix";
-import { DEMO_EPISODES } from "./cuts-seed";
+import { buildSeedClips, DEMO_EPISODES } from "./cuts-seed";
 import { formatCutsCount, useCutsStore } from "./cuts-store";
 import type { CutsClip } from "./cuts-types";
 
@@ -102,6 +102,53 @@ describe("cuts store", () => {
     const queue = useCutsStore.getState().pendingSync;
     expect(queue).toContainEqual({ kind: "view", clipId: clip.id });
     expect(queue).toContainEqual({ kind: "like", clipId: clip.id });
+  });
+});
+
+describe("견본 클립", () => {
+  it("비어 있으면 견본을 받은 순서대로 채운다", () => {
+    const samples = buildSeedClips();
+    useCutsStore.getState().ensureSamples(samples);
+    expect(useCutsStore.getState().clips.map((clip) => clip.id)).toEqual(samples.map((clip) => clip.id));
+  });
+
+  it("예전 견본은 그림과 대사만 바꾸고 조회·좋아요·순서는 지킨다", () => {
+    const samples = buildSeedClips();
+    const older = samples.map((clip, index) => ({
+      ...clip,
+      shots: clip.shots.slice(0, 1).map((shot) => ({ ...shot, imageUrl: "data:image/svg+xml,old" })),
+      thumbnailUrl: "data:image/svg+xml,old",
+      views: 1000 + index,
+      likes: 10 + index,
+      createdAt: "2026-01-01T00:00:00.000Z",
+      publishedAt: "2026-01-01T00:00:00.000Z",
+    })).reverse();
+    useCutsStore.setState({ clips: older });
+
+    useCutsStore.getState().ensureSamples(samples);
+
+    const { clips } = useCutsStore.getState();
+    expect(clips.map((clip) => clip.id)).toEqual(older.map((clip) => clip.id));
+    for (const [index, clip] of clips.entries()) {
+      const sample = samples.find((candidate) => candidate.id === clip.id);
+      expect(clip.shots).toEqual(sample?.shots);
+      expect(clip.thumbnailUrl).toBe(sample?.thumbnailUrl);
+      expect([clip.views, clip.likes, clip.publishedAt]).toEqual([older[index]?.views, older[index]?.likes, "2026-01-01T00:00:00.000Z"]);
+    }
+  });
+
+  it("사람이 올린 클립과 이미 최신인 견본은 그대로 둔다", () => {
+    const samples = buildSeedClips();
+    const [first] = samples;
+    if (!first) throw new Error("견본이 있어야 한다");
+    const mine = { ...first, createdBy: "user-1", title: "내가 고친 제목" };
+    useCutsStore.setState({ clips: [mine, ...samples.slice(1)] });
+    const before = useCutsStore.getState().clips;
+
+    useCutsStore.getState().ensureSamples(buildSeedClips());
+
+    expect(useCutsStore.getState().clips).toBe(before);
+    expect(useCutsStore.getState().clips[0]).toBe(mine);
   });
 });
 

@@ -30,6 +30,7 @@ import { GoogleIdentityButton } from "./google-identity-button";
 import { SsoLoginCard } from "./sso-login-card";
 import { DemoTag } from "./auth-demo-tag";
 import { AuthModeTabs } from "./auth-mode-tabs";
+import { StatePicture } from "../public/StatePicture";
 import { AuthInAppBrowserNotice } from "./in-app-browser-notice";
 import { GuestEntryButton } from "./guest-entry-button";
 import { authSchema, type AuthFormValues } from "./auth-form-schema";
@@ -47,6 +48,9 @@ import { cn } from "@/shared/lib/utils";
 import { signIn } from "@/domains/auth/public/session/auth-session-store";
 import { readFileAsDataUrl } from "./auth-file-reader";
 import { apiFetch, apiPath } from "@/platform/api";
+
+/** 메일 인증이 끝나지 않은 계정에 서버가 보내는 오류 코드(auth.controller.ts). */
+const VERIFICATION_REQUIRED_CODE = "EMAIL_VERIFICATION_REQUIRED";
 
 export interface AuthFormProps {
   initialMode?: "login" | "signup";
@@ -84,6 +88,7 @@ export function AuthForm({
   >("loading");
   const [providerAttempt, setProviderAttempt] = useState(0);
   const [err, setErr] = useState("");
+  const [needsVerification, setNeedsVerification] = useState(false);
   const [notice, setNotice] = useState("");
   const [emailAction, setEmailAction] = useState<"reset" | "resend" | null>(
     null
@@ -216,6 +221,7 @@ export function AuthForm({
     async ({ email, password, name, avatar, image }) => {
       setErr("");
       setNotice("");
+      setNeedsVerification(false);
       try {
         if (mode === "signup") {
           if (emailAvailable === false) return;
@@ -248,6 +254,7 @@ export function AuthForm({
           redirect: false,
         });
         if (result?.error) {
+          setNeedsVerification("code" in result && result.code === VERIFICATION_REQUIRED_CODE);
           setErr(
             result.error === "auth-failed"
               ? "이메일 또는 비밀번호를 확인해 주세요."
@@ -332,6 +339,23 @@ export function AuthForm({
 
   const TitleTag = variant === "page" ? "h1" : "h2";
 
+  // 인증 때문에 막힌 순간에는 오류 바로 아래로 올리고, 평소에는 "다른 방법" 안에 둔다.
+  const resendButton = mode === "login" ? (
+    <button
+      type="button"
+      disabled={emailAction !== null || emailAvailable === false}
+      onClick={() => void requestEmailAction("resend")}
+      className={cn(
+        "min-h-11 text-xs font-semibold outline-none transition-colors hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-wait disabled:opacity-50",
+        needsVerification ? "rounded-xl border border-line-strong px-4 text-fg" : "justify-self-start rounded-md text-fg-3 underline-offset-4 hover:underline",
+      )}
+    >
+      {emailAction === "resend"
+        ? authFormCopy("domains.auth.components.auth.modal", "ko", "전송 중…")
+        : authFormCopy("domains.auth.components.auth.modal", "ko", "인증 메일 다시 보내기")}
+    </button>
+  ) : null;
+
   return (
     <div data-auth-form="true" data-auth-mode={mode} className="relative">
       <div className={variant === "dialog" ? "px-5 pb-5 sm:px-7 sm:pb-7" : undefined}>
@@ -376,6 +400,7 @@ export function AuthForm({
           panelId={modePanelId}
           onSelect={(next) => {
             setMode(next);
+            setNeedsVerification(false);
             setPasswordVisible(false);
             setErr("");
             setNotice("");
@@ -390,36 +415,219 @@ export function AuthForm({
             </button>
           </div> : null}
           <form className="flex flex-col gap-3.5" noValidate onSubmit={submit}>
-            {mode === "signup" && (
-              <>
-                <label
-                  htmlFor={nameId}
-                  className="block text-xs font-semibold text-fg-2"
-                >
+            <label
+              htmlFor={emailId}
+              className="block text-xs font-semibold text-fg-2"
+            >
+              {authFormCopy(
+                "domains.auth.components.auth.modal",
+                "ko",
+                "이메일"
+              )}
+              <span className="relative mt-1.5 block">
+                <Mail
+                  size={16}
+                  aria-hidden="true"
+                  className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-fg-3"
+                />
+                <input
+                  id={emailId}
+                  {...emailField}
+                  ref={(el) => {
+                    emailField.ref(el);
+                    emailRef.current = el;
+                  }}
+                  type="email"
+                  autoComplete="email"
+                  inputMode="email"
+                  enterKeyHint="next"
+                  placeholder={authFormCopy(
+                    "domains.auth.components.auth.modal",
+                    "ko",
+                    "name@example.com"
+                  )}
+                  aria-invalid={Boolean(errors.email)}
+                  aria-describedby={
+                    errors.email ? "auth-email-error" : undefined
+                  }
+                  className="h-12 w-full rounded-xl border border-line bg-canvas pl-11 pr-3.5 text-base sm:text-sm font-normal text-fg outline-none transition-[border-color,box-shadow] placeholder:text-fg-3 focus:border-accent/70 focus:ring-2 focus:ring-accent/15"
+                />
+              </span>
+            </label>
+            {errors.email?.message && (
+              <p
+                id="auth-email-error"
+                className="text-xs text-bad"
+                role="alert"
+              >
+                {authFormMessage(errors.email.message)}
+              </p>
+            )}
+            <div>
+              <label
+                htmlFor={passwordId}
+                className="flex items-center justify-between gap-3 text-xs font-semibold text-fg-2"
+              >
+                <span>
                   {authFormCopy(
                     "domains.auth.components.auth.modal",
                     "ko",
-                    "닉네임 (선택)"
+                    "비밀번호"
                   )}
-                  <span className="relative mt-1.5 block">
-                    <UserRound
-                      size={16}
-                      aria-hidden="true"
-                      className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-fg-3"
-                    />
-                    <input
-                      id={nameId}
-                      {...register("name")}
-                      autoComplete="nickname"
-                      placeholder={authFormCopy(
-                        "domains.auth.components.auth.modal",
-                        "ko",
-                        "표시할 이름을 입력하세요"
-                      )}
-                      className="h-12 w-full rounded-xl border border-line bg-canvas pl-11 pr-3.5 text-base sm:text-sm font-normal text-fg outline-none transition-[border-color,box-shadow] placeholder:text-fg-3 focus:border-accent/70 focus:ring-2 focus:ring-accent/15"
-                    />
+                </span>
+                {mode === "signup" ? (
+                  <span
+                    id="auth-password-help"
+                    className="font-medium text-fg-3"
+                  >
+                    {authFormCopy(
+                      "domains.auth.components.auth.modal",
+                      "ko",
+                      "15자 이상"
+                    )}
                   </span>
-                </label>
+                ) : null}
+              </label>
+              <div className="relative mt-1.5">
+                <LockKeyhole
+                  size={16}
+                  aria-hidden="true"
+                  className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-fg-3"
+                />
+                <input
+                  id={passwordId}
+                  {...register("password")}
+                  type={passwordVisible ? "text" : "password"}
+                  autoComplete={
+                    mode === "signup" ? "new-password" : "current-password"
+                  }
+                  enterKeyHint="go"
+                  placeholder={
+                    mode === "signup"
+                      ? authFormCopy(
+                          "domains.auth.components.auth.modal",
+                          "ko",
+                          "안전한 비밀번호를 입력하세요"
+                        )
+                      : authFormCopy(
+                          "domains.auth.components.auth.modal",
+                          "ko",
+                          "비밀번호를 입력하세요"
+                        )
+                  }
+                  aria-invalid={Boolean(errors.password)}
+                  aria-describedby={
+                    errors.password
+                      ? "auth-password-error"
+                      : mode === "signup"
+                      ? "auth-password-help"
+                      : undefined
+                  }
+                  className="h-12 w-full rounded-xl border border-line bg-canvas pl-11 pr-14 text-base sm:text-sm text-fg outline-none transition-[border-color,box-shadow] placeholder:text-fg-3 focus:border-accent/70 focus:ring-2 focus:ring-accent/15"
+                />
+                <button
+                  type="button"
+                  aria-label={
+                    passwordVisible
+                      ? authFormCopy(
+                          "domains.auth.components.auth.modal",
+                          "ko",
+                          "비밀번호 숨기기"
+                        )
+                      : authFormCopy(
+                          "domains.auth.components.auth.modal",
+                          "ko",
+                          "비밀번호 표시"
+                        )
+                  }
+                  aria-pressed={passwordVisible}
+                  onClick={() => setPasswordVisible((visible) => !visible)}
+                  className="absolute right-0.5 top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-xl text-fg-3 outline-none transition-colors hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent"
+                >
+                  {passwordVisible ? (
+                    <EyeOff size={17} aria-hidden="true" />
+                  ) : (
+                    <Eye size={17} aria-hidden="true" />
+                  )}
+                </button>
+              </div>
+            </div>
+            {errors.password?.message && (
+              <p
+                id="auth-password-error"
+                className="text-xs text-bad"
+                role="alert"
+              >
+                {authFormMessage(errors.password.message)}
+              </p>
+            )}
+            {mode === "login" && (
+              <div className="flex flex-wrap gap-x-4">
+                <button
+                  type="button"
+                  disabled={emailAction !== null || emailAvailable === false}
+                  onClick={() => {
+                    void requestEmailAction("reset");
+                  }}
+                  className="min-h-11 rounded-md text-xs font-semibold text-fg-3 underline-offset-4 outline-none transition-colors hover:text-fg hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-wait disabled:opacity-50"
+                >
+                  {emailAction === "reset"
+                    ? authFormCopy("domains.auth.components.auth.modal", "ko", "전송 중…")
+                    : authFormCopy("domains.auth.components.auth.modal", "ko", "비밀번호를 잊으셨나요?")}
+                </button>
+              </div>
+            )}
+            {notice && (
+              <div role="status" aria-live="polite">
+                <StatePicture art="send"><p className="m-0 text-sm leading-6 text-fg-2">{notice}</p></StatePicture>
+              </div>
+            )}
+            {err && (
+              <p
+                className="rounded-xl border border-bad/35 bg-bad/5 px-3.5 py-3 text-xs leading-relaxed text-bad"
+                role="alert"
+              >
+                {authFormMessage(err)}
+              </p>
+            )}
+            {needsVerification ? resendButton : null}
+            <button
+              type="submit"
+              disabled={isSubmitting || (mode === "signup" && emailAvailable === false)}
+              className="group mt-0.5 flex h-12 items-center justify-center gap-2 rounded-xl border border-accent bg-accent text-sm font-semibold text-on-accent shadow-sm outline-none transition-[background-color,transform] hover:bg-accent-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent active:scale-[0.99] disabled:cursor-wait disabled:opacity-60"
+            >
+              {mode === "login" ? (
+                <LogIn
+                  size={17}
+                  aria-hidden="true"
+                  className="transition-transform group-hover:translate-x-0.5"
+                />
+              ) : (
+                <UserPlus
+                  size={17}
+                  aria-hidden="true"
+                  className="transition-transform group-hover:scale-105"
+                />
+              )}
+              {isSubmitting
+                ? authFormCopy(
+                    "domains.auth.components.auth.modal",
+                    "ko",
+                    "처리 중…"
+                  )
+                : mode === "login"
+                ? authFormCopy(
+                    "domains.auth.components.auth.modal",
+                    "ko",
+                    "로그인"
+                  )
+                : authFormCopy(
+                    "domains.auth.components.auth.modal",
+                    "ko",
+                    "가입하고 시작"
+                  )}
+            </button>
+            {mode === "signup" && (
                 <details className="group overflow-hidden rounded-2xl border border-line bg-canvas/70 open:border-line-strong">
                   <summary className="flex min-h-12 cursor-pointer list-none items-center gap-3 px-3 py-2 outline-none marker:hidden focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
                     <span
@@ -442,14 +650,7 @@ export function AuthForm({
                         {authFormCopy(
                           "domains.auth.components.auth.modal",
                           "ko",
-                          "프로필 이미지 꾸미기"
-                        )}
-                      </span>
-                      <span className="mt-0.5 block truncate text-xs text-fg-3">
-                        {authFormCopy(
-                          "domains.auth.components.auth.modal",
-                          "ko",
-                          "선택 사항 · 색상 또는 이미지 업로드"
+                          "프로필 꾸미기"
                         )}
                       </span>
                     </span>
@@ -468,7 +669,35 @@ export function AuthForm({
                       )}
                     </span>
                   </summary>
-                  <div className="border-t border-line p-3">
+                  <div className="grid gap-4 border-t border-line p-3">
+                <label
+                  htmlFor={nameId}
+                  className="block text-xs font-semibold text-fg-2"
+                >
+                  {authFormCopy(
+                    "domains.auth.components.auth.modal",
+                    "ko",
+                    "닉네임"
+                  )}
+                  <span className="relative mt-1.5 block">
+                    <UserRound
+                      size={16}
+                      aria-hidden="true"
+                      className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-fg-3"
+                    />
+                    <input
+                      id={nameId}
+                      {...register("name")}
+                      autoComplete="nickname"
+                      placeholder={authFormCopy(
+                        "domains.auth.components.auth.modal",
+                        "ko",
+                        "표시할 이름을 입력하세요"
+                      )}
+                      className="h-12 w-full rounded-xl border border-line bg-canvas pl-11 pr-3.5 text-base sm:text-sm font-normal text-fg outline-none transition-[border-color,box-shadow] placeholder:text-fg-3 focus:border-accent/70 focus:ring-2 focus:ring-accent/15"
+                    />
+                  </span>
+                </label>
                     <Controller
                       control={control}
                       name="avatar"
@@ -628,251 +857,7 @@ export function AuthForm({
                     />
                   </div>
                 </details>
-              </>
             )}
-            <label
-              htmlFor={emailId}
-              className="block text-xs font-semibold text-fg-2"
-            >
-              {authFormCopy(
-                "domains.auth.components.auth.modal",
-                "ko",
-                "이메일"
-              )}
-              <span className="relative mt-1.5 block">
-                <Mail
-                  size={16}
-                  aria-hidden="true"
-                  className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-fg-3"
-                />
-                <input
-                  id={emailId}
-                  {...emailField}
-                  ref={(el) => {
-                    emailField.ref(el);
-                    emailRef.current = el;
-                  }}
-                  type="email"
-                  autoComplete="email"
-                  inputMode="email"
-                  enterKeyHint="next"
-                  placeholder={authFormCopy(
-                    "domains.auth.components.auth.modal",
-                    "ko",
-                    "name@example.com"
-                  )}
-                  aria-invalid={Boolean(errors.email)}
-                  aria-describedby={
-                    errors.email ? "auth-email-error" : undefined
-                  }
-                  className="h-12 w-full rounded-xl border border-line bg-canvas pl-11 pr-3.5 text-base sm:text-sm font-normal text-fg outline-none transition-[border-color,box-shadow] placeholder:text-fg-3 focus:border-accent/70 focus:ring-2 focus:ring-accent/15"
-                />
-              </span>
-            </label>
-            {errors.email?.message && (
-              <p
-                id="auth-email-error"
-                className="text-xs text-bad"
-                role="alert"
-              >
-                {authFormMessage(errors.email.message)}
-              </p>
-            )}
-            <div>
-              <label
-                htmlFor={passwordId}
-                className="flex items-center justify-between gap-3 text-xs font-semibold text-fg-2"
-              >
-                <span>
-                  {authFormCopy(
-                    "domains.auth.components.auth.modal",
-                    "ko",
-                    "비밀번호"
-                  )}
-                </span>
-                {mode === "signup" ? (
-                  <span
-                    id="auth-password-help"
-                    className="font-medium text-fg-3"
-                  >
-                    {authFormCopy(
-                      "domains.auth.components.auth.modal",
-                      "ko",
-                      "15자 이상"
-                    )}
-                  </span>
-                ) : null}
-              </label>
-              <div className="relative mt-1.5">
-                <LockKeyhole
-                  size={16}
-                  aria-hidden="true"
-                  className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-fg-3"
-                />
-                <input
-                  id={passwordId}
-                  {...register("password")}
-                  type={passwordVisible ? "text" : "password"}
-                  autoComplete={
-                    mode === "signup" ? "new-password" : "current-password"
-                  }
-                  enterKeyHint="go"
-                  placeholder={
-                    mode === "signup"
-                      ? authFormCopy(
-                          "domains.auth.components.auth.modal",
-                          "ko",
-                          "안전한 비밀번호를 입력하세요"
-                        )
-                      : authFormCopy(
-                          "domains.auth.components.auth.modal",
-                          "ko",
-                          "비밀번호를 입력하세요"
-                        )
-                  }
-                  aria-invalid={Boolean(errors.password)}
-                  aria-describedby={
-                    errors.password
-                      ? "auth-password-error"
-                      : mode === "signup"
-                      ? "auth-password-help"
-                      : undefined
-                  }
-                  className="h-12 w-full rounded-xl border border-line bg-canvas pl-11 pr-14 text-base sm:text-sm text-fg outline-none transition-[border-color,box-shadow] placeholder:text-fg-3 focus:border-accent/70 focus:ring-2 focus:ring-accent/15"
-                />
-                <button
-                  type="button"
-                  aria-label={
-                    passwordVisible
-                      ? authFormCopy(
-                          "domains.auth.components.auth.modal",
-                          "ko",
-                          "비밀번호 숨기기"
-                        )
-                      : authFormCopy(
-                          "domains.auth.components.auth.modal",
-                          "ko",
-                          "비밀번호 표시"
-                        )
-                  }
-                  aria-pressed={passwordVisible}
-                  onClick={() => setPasswordVisible((visible) => !visible)}
-                  className="absolute right-0.5 top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-xl text-fg-3 outline-none transition-colors hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent"
-                >
-                  {passwordVisible ? (
-                    <EyeOff size={17} aria-hidden="true" />
-                  ) : (
-                    <Eye size={17} aria-hidden="true" />
-                  )}
-                </button>
-              </div>
-            </div>
-            {errors.password?.message && (
-              <p
-                id="auth-password-error"
-                className="text-xs text-bad"
-                role="alert"
-              >
-                {authFormMessage(errors.password.message)}
-              </p>
-            )}
-            {mode === "login" && (
-              <div className="flex flex-wrap gap-x-4">
-                <button
-                  type="button"
-                  disabled={emailAction !== null || emailAvailable === false}
-                  onClick={() => {
-                    void requestEmailAction("resend");
-                  }}
-                  className="min-h-11 rounded-md text-xs font-semibold text-fg-3 underline-offset-4 outline-none transition-colors hover:text-fg hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-wait disabled:opacity-50"
-                >
-                  {emailAction === "resend"
-                    ? authFormCopy(
-                        "domains.auth.components.auth.modal",
-                        "ko",
-                        "전송 중…"
-                      )
-                    : authFormCopy(
-                        "domains.auth.components.auth.modal",
-                        "ko",
-                        "인증 메일 다시 보내기"
-                      )}
-                </button>
-                <button
-                  type="button"
-                  disabled={emailAction !== null || emailAvailable === false}
-                  onClick={() => {
-                    void requestEmailAction("reset");
-                  }}
-                  className="min-h-11 rounded-md text-xs font-semibold text-fg-3 underline-offset-4 outline-none transition-colors hover:text-fg hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-wait disabled:opacity-50"
-                >
-                  {emailAction === "reset"
-                    ? authFormCopy(
-                        "domains.auth.components.auth.modal",
-                        "ko",
-                        "전송 중…"
-                      )
-                    : authFormCopy(
-                        "domains.auth.components.auth.modal",
-                        "ko",
-                        "비밀번호를 잊으셨나요?"
-                      )}
-                </button>
-              </div>
-            )}
-            {notice && (
-              <p
-                className="rounded-xl border border-good/35 bg-good/5 px-3.5 py-3 text-xs leading-relaxed text-good"
-                role="status"
-                aria-live="polite"
-              >
-                {notice}
-              </p>
-            )}
-            {err && (
-              <p
-                className="rounded-xl border border-bad/35 bg-bad/5 px-3.5 py-3 text-xs leading-relaxed text-bad"
-                role="alert"
-              >
-                {authFormMessage(err)}
-              </p>
-            )}
-            <button
-              type="submit"
-              disabled={isSubmitting || (mode === "signup" && emailAvailable === false)}
-              className="group mt-0.5 flex h-12 items-center justify-center gap-2 rounded-xl border border-accent bg-accent text-sm font-semibold text-on-accent shadow-sm outline-none transition-[background-color,transform] hover:bg-accent-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent active:scale-[0.99] disabled:cursor-wait disabled:opacity-60"
-            >
-              {mode === "login" ? (
-                <LogIn
-                  size={17}
-                  aria-hidden="true"
-                  className="transition-transform group-hover:translate-x-0.5"
-                />
-              ) : (
-                <UserPlus
-                  size={17}
-                  aria-hidden="true"
-                  className="transition-transform group-hover:scale-105"
-                />
-              )}
-              {isSubmitting
-                ? authFormCopy(
-                    "domains.auth.components.auth.modal",
-                    "ko",
-                    "처리 중…"
-                  )
-                : mode === "login"
-                ? authFormCopy(
-                    "domains.auth.components.auth.modal",
-                    "ko",
-                    "로그인"
-                  )
-                : authFormCopy(
-                    "domains.auth.components.auth.modal",
-                    "ko",
-                    "가입하고 시작"
-                  )}
-            </button>
           </form>
         </div>
 
@@ -1030,10 +1015,25 @@ export function AuthForm({
           <details className="group mt-4 border-t border-line pt-1">
             <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-md text-sm font-semibold text-fg-2 outline-none hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
               <ChevronDown size={16} aria-hidden="true" className="shrink-0 text-fg-3 transition-transform group-open:rotate-180 motion-reduce:transition-none" />
-              {authFormCopy("domains.auth.components.auth.modal", "ko", "회사 계정으로 로그인")}
+              {authFormCopy("domains.auth.components.auth.modal", "ko", "다른 방법")}
             </summary>
             <div className="grid gap-3 pb-1 pt-2">
               <SsoLoginCard />
+              {needsVerification ? null : resendButton}
+              <div className="flex items-start gap-2 text-xs leading-relaxed text-fg-3">
+                <LockKeyhole
+                  size={15}
+                  aria-hidden="true"
+                  className="mt-0.5 shrink-0 text-fg-3"
+                />
+                <p>
+                  {authFormCopy(
+                    "domains.auth.components.auth.modal",
+                    "ko",
+                    "공용 기기에서는 작업이 끝나면 로그아웃해 주세요."
+                  )}
+                </p>
+              </div>
             </div>
           </details>
           {variant === "dialog" ? (
@@ -1041,20 +1041,6 @@ export function AuthForm({
               <GuestEntryButton next={guestNext} onDone={onSignedIn} />
             </div>
           ) : null}
-          <div className="mt-4 flex items-start gap-2 text-xs leading-relaxed text-fg-3">
-            <LockKeyhole
-              size={15}
-              aria-hidden="true"
-              className="mt-0.5 shrink-0 text-fg-3"
-            />
-            <p>
-              {authFormCopy(
-                "domains.auth.components.auth.modal",
-                "ko",
-                "공용 기기에서는 작업이 끝나면 로그아웃해 주세요."
-              )}
-            </p>
-          </div>
       </div>
     </div>
   );

@@ -8,10 +8,10 @@ import { BetaOpenEventGate } from "./BetaOpenEventGate";
 import { BETA_OPEN_EVENT } from "./event-catalog";
 import { eventSeenStorageKey } from "./event-seen";
 
-const session = {
+const session: { data: { user: { id: string } } | null; ready: boolean; status: "authenticated" | "unauthenticated"; update: () => Promise<null> } = {
   data: null,
   ready: true,
-  status: "unauthenticated" as const,
+  status: "unauthenticated",
   update: async () => null,
 };
 
@@ -27,8 +27,10 @@ vi.mock("@/platform/service-capability-state", async (importOriginal) => ({
 
 beforeEach(() => {
   service.status = "available";
-  vi.useFakeTimers();
-  vi.setSystemTime(new Date("2026-09-26T05:00:00+09:00"));
+  session.data = null;
+  session.status = "unauthenticated";
+  // 시계를 나중에 되돌리면 가짜 프레임 간격이 실행 시각을 따라 16~31ms로 흔들린다. 처음부터 이 시각에서 시작한다.
+  vi.useFakeTimers({ now: new Date("2026-09-26T05:00:00+09:00") });
   window.localStorage.clear();
   window.sessionStorage.clear();
 });
@@ -76,24 +78,175 @@ describe("BetaOpenEventGate", () => {
       const region = screen.getByRole("region", { name: "베타 오픈 혜택" });
       expect(region.dataset.betaOpenVariant).toBe("collapsed");
       fireEvent.click(within(region).getByRole("button", { name: "가입 혜택 펼치기" }));
-      expect(screen.getByRole("region", { name: "베타 오픈 혜택" }).dataset.betaOpenVariant).toBe("full");
-      expect(screen.getByRole("button", { name: "가입하고 6개월 무료 받기" })).toBeTruthy();
+      expect(screen.getByRole("region", { name: "베타 오픈 혜택" }).dataset.betaOpenVariant).toBe("compact");
+      expect(screen.getByRole("link", { name: "받기" }).getAttribute("href")).toBe("/events/beta-open");
+      // 눌렀던 칩은 사라지므로 초점이 펼친 알약 안으로 이어진다.
+      expect(document.activeElement).toBe(screen.getByRole("link", { name: "받기" }));
     } finally {
       vi.unstubAllGlobals();
     }
   });
 
-  it("keeps benefit details collapsed and persists dismissal", () => {
+  it("그림·혜택·받기·닫기 한 줄만 보이고 닫으면 다시 뜨지 않는다", () => {
     renderGate();
     act(() => vi.advanceTimersByTime(32_000));
 
-    expect(screen.queryByText("주요 서비스 이용료 무료 · 공정 사용 한도 적용")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "혜택·조건" }));
-    expect(screen.getByText("주요 서비스 이용료 무료 · 공정 사용 한도 적용")).toBeTruthy();
+    const region = screen.getByRole("region", { name: "베타 오픈 혜택" });
+    expect(region.textContent).toBe("6개월 무료받기");
+    expect(region.querySelectorAll("a, button")).toHaveLength(2);
+    expect(region.querySelector("img")?.getAttribute("alt")).toBe("");
+    expect(region.className).toMatch(/(?:^|\s)h-14(?:\s|$)/u);
+    expect(region.style.maxWidth).toContain("20rem");
 
     fireEvent.click(screen.getByRole("button", { name: "베타 혜택 닫기" }));
     expect(screen.queryByRole("region", { name: "베타 오픈 혜택" })).toBeNull();
     expect(window.localStorage.getItem(eventSeenStorageKey(BETA_OPEN_EVENT.id))).toBe("1");
+    fireEvent.click(screen.getByRole("button", { name: "작품 둘러보기" }));
+    expect(screen.queryByRole("region", { name: "베타 오픈 혜택" })).toBeNull();
+  });
+
+  it("로그인한 사람에게는 받을 동작이 없으니 보기라고 적고, 저절로 뜰 때 초점을 빼앗지 않는다", () => {
+    session.data = { user: { id: "member-1" } };
+    session.status = "authenticated";
+    renderGate();
+    act(() => vi.advanceTimersByTime(32_000));
+    const region = screen.getByRole("region", { name: "베타 오픈 혜택" });
+    expect(within(region).getByRole("link", { name: "보기" }).getAttribute("href")).toBe("/events/beta-open");
+    expect(within(region).queryByRole("link", { name: "받기" })).toBeNull();
+    expect(region.contains(document.activeElement)).toBe(false);
+  });
+
+  it("아래로 읽어 내려가는 동안 숨고, 위로 가거나 멈추면 돌아온다", () => {
+    const scrollTo = (y: number) => {
+      Object.defineProperty(window, "scrollY", { configurable: true, value: y });
+      fireEvent.scroll(window);
+    };
+    try {
+      renderGate();
+      act(() => vi.advanceTimersByTime(32_000));
+      const region = screen.getByRole("region", { name: "베타 오픈 혜택" });
+      expect(region.hasAttribute("inert")).toBe(false);
+      scrollTo(200);
+      expect(region.style.opacity).toBe("0");
+      expect(region.hasAttribute("inert")).toBe(true);
+      scrollTo(150);
+      expect(region.hasAttribute("inert")).toBe(false);
+      scrollTo(400);
+      expect(region.hasAttribute("inert")).toBe(true);
+      act(() => vi.advanceTimersByTime(500));
+      expect(region.hasAttribute("inert")).toBe(false);
+      expect(region.style.opacity).toBe("");
+      // 안의 단추에 초점이 있으면 발밑에서 사라지지 않는다.
+      screen.getByRole("button", { name: "베타 혜택 닫기" }).focus();
+      scrollTo(900);
+      expect(region.hasAttribute("inert")).toBe(false);
+    } finally {
+      Object.defineProperty(window, "scrollY", { configurable: true, value: 0 });
+    }
+  });
+
+  it("설 자리에 단추나 글이 있으면 비켜 주고, 그림 위에서는 다시 선다", () => {
+    const below = document.createElement("button");
+    below.textContent = "이전";
+    const picture = document.createElement("img");
+    let under: Element = below;
+    Object.defineProperty(document, "elementsFromPoint", { configurable: true, value: () => [under] });
+    try {
+      renderGate();
+      act(() => vi.advanceTimersByTime(32_000));
+      const region = screen.getByRole("region", { name: "베타 오픈 혜택" });
+      expect(region.hasAttribute("inert")).toBe(true);
+      expect(region.style.opacity).toBe("0");
+      under = picture;
+      fireEvent(window, new Event("resize"));
+      act(() => vi.advanceTimersByTime(200));
+      expect(region.hasAttribute("inert")).toBe(false);
+      expect(region.style.opacity).toBe("");
+    } finally {
+      Reflect.deleteProperty(document, "elementsFromPoint");
+    }
+  });
+
+  it("요금 그릇처럼 큰 타일 위라도 숫자나 이름표에 걸리면 비켜 준다", () => {
+    const tile = document.createElement("a");
+    tile.href = "/pricing#free";
+    tile.innerHTML = "<svg></svg><strong>10GB</strong>";
+    const tileBox = vi.spyOn(tile, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 80, 220));
+    let under: Element = tile.querySelector("strong")!;
+    Object.defineProperty(document, "elementsFromPoint", { configurable: true, value: () => [under] });
+    try {
+      renderGate();
+      act(() => vi.advanceTimersByTime(32_000));
+      const region = screen.getByRole("region", { name: "베타 오픈 혜택" });
+      expect(region.hasAttribute("inert"), "숫자를 덮지 않는다").toBe(true);
+      under = tile.querySelector("svg")!;
+      fireEvent(window, new Event("resize"));
+      act(() => vi.advanceTimersByTime(200));
+      expect(region.hasAttribute("inert"), "그림 위에는 서도 된다").toBe(false);
+    } finally {
+      tileBox.mockRestore();
+      Reflect.deleteProperty(document, "elementsFromPoint");
+    }
+  });
+
+  it("투명한 링크가 표지 전체를 덮어도 그 밑의 제목은 가리지 않는다", () => {
+    const link = document.createElement("a");
+    link.href = "/title/1";
+    const linkBox = vi.spyOn(link, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 300, 388));
+    const title = document.createElement("div");
+    title.textContent = "작품 제목";
+    const cover = document.createElement("img");
+    let stack: Element[] = [link, title, cover];
+    Object.defineProperty(document, "elementsFromPoint", { configurable: true, value: () => stack });
+    try {
+      renderGate();
+      act(() => vi.advanceTimersByTime(32_000));
+      const region = screen.getByRole("region", { name: "베타 오픈 혜택" });
+      expect(region.hasAttribute("inert"), "제목을 덮지 않는다").toBe(true);
+      // 그림 뒤에 숨은 글은 보이지 않으므로 피하지 않는다.
+      stack = [link, cover, title];
+      fireEvent(window, new Event("resize"));
+      act(() => vi.advanceTimersByTime(200));
+      expect(region.hasAttribute("inert"), "그림 위에는 서도 된다").toBe(false);
+    } finally {
+      linkBox.mockRestore();
+      Reflect.deleteProperty(document, "elementsFromPoint");
+    }
+  });
+
+  it("스크롤하는 동안에는 프레임마다 짚지 않고, 멈추면 마지막 자리를 다시 본다", () => {
+    const heading = document.createElement("h2");
+    heading.textContent = "강의";
+    let under: Element[] = [];
+    let looks = 0;
+    Object.defineProperty(document, "elementsFromPoint", {
+      configurable: true,
+      value: () => {
+        looks += 1;
+        return under;
+      },
+    });
+    try {
+      renderGate();
+      act(() => vi.advanceTimersByTime(32_000));
+      const region = screen.getByRole("region", { name: "베타 오픈 혜택" });
+      act(() => vi.advanceTimersByTime(500));
+      looks = 0;
+      fireEvent(window, new Event("resize"));
+      act(() => vi.advanceTimersByTime(16));
+      const once = looks;
+      expect(once).toBeGreaterThan(0);
+      under = [heading];
+      for (let step = 0; step < 4; step += 1) {
+        fireEvent(window, new Event("resize"));
+        act(() => vi.advanceTimersByTime(16));
+      }
+      expect(looks, "0.12초 안에는 한 번만 짚는다").toBe(once);
+      act(() => vi.advanceTimersByTime(200));
+      expect(region.hasAttribute("inert"), "멈춘 자리의 제목은 비켜 준다").toBe(true);
+    } finally {
+      Reflect.deleteProperty(document, "elementsFromPoint");
+    }
   });
 
   it("포인터를 누르고 떼는 사이에는 안내를 표시하지 않고 원래 클릭을 완료한다", () => {
@@ -127,8 +280,7 @@ describe("BetaOpenEventGate", () => {
 
     const region = screen.getByRole("region", { name: "베타 오픈 혜택" });
     expect(region.dataset.betaOpenVariant).toBe("compact");
-    expect(screen.queryByRole("button", { name: "혜택·조건" })).toBeNull();
-    expect(screen.queryByText("주요 서비스 이용료 무료 · 공정 사용 한도 적용")).toBeNull();
+    expect(within(region).getByText("6개월 무료")).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "베타 혜택 닫기" }));
     expect(screen.queryByRole("region", { name: "베타 오픈 혜택" })).toBeNull();
@@ -267,11 +419,11 @@ describe("BetaOpenEventGate", () => {
     const chip = screen.getByRole("button", { name: "가입 혜택 펼치기" });
     expect(chip.className).toContain("min-h-11");
     expect(chip.className).toContain("min-w-11");
-    expect(screen.queryByText(BETA_OPEN_EVENT.title.ko)).toBeNull();
+    expect(screen.queryByText("6개월 무료")).toBeNull();
 
     fireEvent.click(chip);
     expect(screen.getByRole("region", { name: "베타 오픈 혜택" }).dataset.betaOpenVariant).not.toBe("collapsed");
-    expect(screen.getByText(BETA_OPEN_EVENT.title.ko)).toBeTruthy();
+    expect(screen.getByText("6개월 무료")).toBeTruthy();
   });
 
   it("광장의 접힌 칩은 무대 바닥 줄(걷기 안내 글)과 겹치면 그 줄 위로 비켜선다", () => {
@@ -334,7 +486,7 @@ describe("BetaOpenEventGate", () => {
     const chip = within(region).getByRole("button", { name: "가입 혜택 펼치기" });
     expect(chip.className).toContain("min-h-11");
     fireEvent.click(chip);
-    // 내용은 지우지 않았다: 칩을 누르면 펼친 카드로 돌아간다.
+    // 내용은 지우지 않았다: 칩을 누르면 알약으로 펼쳐진다.
     expect(screen.getByRole("region", { name: "베타 오픈 혜택" }).dataset.betaOpenVariant).not.toBe("collapsed");
   });
 
@@ -342,7 +494,7 @@ describe("BetaOpenEventGate", () => {
     renderGate();
     act(() => vi.advanceTimersByTime(32_000));
     const region = screen.getByRole("region", { name: "베타 오픈 혜택" });
-    const cta = within(region).getByRole("button", { name: /가입하고 6개월 무료 받기/u });
+    const cta = within(region).getByRole("link", { name: "받기" });
     expect(cta.className).toContain("border-line-strong");
     expect(region.innerHTML).not.toMatch(/(?:^|\s|")bg-accent(?:\s|"|\/|$)/u);
     expect(region.className, "떠 있는 면은 불투명 면 하나다").toContain("bg-panel");

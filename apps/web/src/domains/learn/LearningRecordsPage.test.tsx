@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { MemoryRouter } from "react-router-dom";
 
@@ -17,11 +17,11 @@ describe("LearningRecordsPage", () => {
     );
 
     expect(
-      screen.getByRole("heading", { name: "배운 과정도,내 기록으로 남기세요." }),
+      screen.getByRole("heading", { level: 1, name: "학습 기록" }),
     ).toBeTruthy();
-    expect(screen.getByRole("region", { name: "학습 현황 요약" })).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "아직 기록된 학습이 없어요" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: "강좌 보러 가기" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: "← 강좌로 돌아가기" })).toBeTruthy();
+    const stats = within(screen.getByRole("group", { name: "학습 지표 보기 필터" }));
+    expect(stats.getAllByRole("button").map((button) => button.textContent)).toEqual(["0끝냄", "0하는 중", "0메모", "0북마크"]);
+    expect(screen.getByText("아직 기록된 학습이 없어요")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "강좌 보기" }).getAttribute("href")).toBe("/learn");
   });
 });

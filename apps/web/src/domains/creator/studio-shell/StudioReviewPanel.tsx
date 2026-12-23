@@ -1,5 +1,4 @@
 import {
-  translateCurrentStaticSourceText,
   useBilingual,
   type BilingualText,
 } from "@/shared/lib/i18n-bilingual-copy";
@@ -11,7 +10,6 @@ import {
   MessageSquarePlus,
   RefreshCcw,
   Send,
-  ShieldCheck,
 } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 
@@ -51,6 +49,7 @@ import {
   type StudioReviewHistoryDocument,
 } from "../review/review-history-store";
 
+import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 
 import { cn } from "@/shared/lib/utils";
@@ -445,17 +444,8 @@ export function StudioReviewPanel({
       className="rounded-3xl border border-line bg-card p-4 shadow-sm sm:p-6"
       aria-labelledby="review-workspace-title"
     >
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-        <div>
-          <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-accent">
-            <ShieldCheck size={14} aria-hidden="true" /> {translateCurrentStaticSourceText("domains.creator.studio.shell.StudioReviewPanel", "en", "REVIEW")}</p>
-          <h2 id="review-workspace-title" className="mt-2 text-2xl font-bold tracking-tight text-fg">
-            {bt("댓글·수정·승인을 한 흐름으로", "Comments, changes and approval in one flow")}
-          </h2>
-          <p className="mt-2 max-w-3xl text-sm leading-6 text-fg-2">
-            {bt("승인된 결과는 자동으로 보호돼요. 다시 수정할 때는 승인본을 보관하고 새 초안을 시작해요.", "Approved work is protected automatically. Editing starts a new draft while the approved version stays archived.")}
-          </p>
-        </div>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 id="review-workspace-title" className="text-lg font-bold text-fg">{bt("고칠 곳 모으기", "Collect fixes")}</h2>
         <span className={cn(
           "inline-flex min-h-9 items-center rounded-full px-3 text-xs font-bold",
           statusTone(session.status),
@@ -475,16 +465,11 @@ export function StudioReviewPanel({
         </p>
       ) : null}
 
-      <div className="mt-5 grid gap-3 sm:grid-cols-4">
-        <ReviewStat label={bt("버전", "Version")} value={session.versionId} />
+      <div className="mt-3 grid max-w-md grid-cols-2 gap-3">
         <ReviewStat label={bt("열린 항목", "Open items")} value={openThreads} />
         <ReviewStat
           label={bt("승인", "Approvals")}
           value={`${session.decisions.filter((item) => item.decision === "approved").length}/${session.requiredReviewerIds.length || 1}`}
-        />
-        <ReviewStat
-          label={bt("보관된 승인본", "Archived approvals")}
-          value={history?.sessions.length ?? 0}
         />
       </div>
 
@@ -494,7 +479,7 @@ export function StudioReviewPanel({
             type="button"
             disabled={!permissions.canDecide}
             onClick={submit}
-            className={buttonClass({ className: "gap-1.5" })}
+            className={buttonClass({ variant: "outline", className: "gap-1.5" })}
           >
             <Send size={15} aria-hidden="true" />
             {bt("검토 시작", "Start review")}
@@ -548,63 +533,6 @@ export function StudioReviewPanel({
       </div>
 
       <StudioReviewPlacementExample />
-      <StudioReviewThirtySecBriefCard
-        session={session} activeRole={activeRole} locale={locale}
-        onSelectCut={(nextCutId) => { setSelectedCutId(nextCutId); const nextPin = { cutId: nextCutId, xPercent: pinCoordinate.xPercent, yPercent: pinCoordinate.yPercent }; setPinCoordinate(nextPin); setTargetId(formatCutPinTargetId(nextPin)); }}
-      />
-      <StudioReviewResubmitSection
-        session={session}
-        selectedCutId={selectedCutId}
-        canEditManuscript={permissions.canEditManuscript}
-        noteValue={resubmitNote}
-        onNoteChange={setResubmitNote}
-        onSelectCut={(nextCutId) => {
-          setSelectedCutId(nextCutId);
-          const nextPin = { cutId: nextCutId, xPercent: pinCoordinate.xPercent, yPercent: pinCoordinate.yPercent };
-          setPinCoordinate(nextPin);
-          setTargetId(formatCutPinTargetId(nextPin));
-        }}
-        onResubmit={resubmitRevision}
-      />
-
-      <StudioReviewRoleAndPinBoard
-        activeRole={activeRole}
-        permissions={permissions}
-        selectedCutId={selectedCutId}
-        pinCoordinate={pinCoordinate}
-        threads={session.threads}
-        highlightedThreadId={highlightedThreadId}
-        immutable={immutable}
-        roleTransition={roleTransition}
-        preservedDraftEntries={(
-          [
-            { label: "검토 내용", value: body, locked: immutable || !permissions.canComment },
-            { label: "승인 메모", value: decisionNote, locked: !permissions.canDecide },
-            { label: "스튜디오 재제출 메모", value: resubmitNote, locked: !permissions.canEditManuscript },
-          ] satisfies readonly PreservedDraftEntry[]
-        ).filter((entry) => entry.value.trim().length > 0)}
-        onDismissRoleTransition={() => setRoleTransition(null)}
-        onSelectRole={handleSelectRole}
-        onSelectCut={(nextCutId) => {
-          setSelectedCutId(nextCutId);
-          const nextPin = { cutId: nextCutId, xPercent: pinCoordinate.xPercent, yPercent: pinCoordinate.yPercent };
-          setPinCoordinate(nextPin);
-          setTargetId(formatCutPinTargetId(nextPin));
-        }}
-        onPickCoordinate={(nextPin) => {
-          setSelectedCutId(nextPin.cutId);
-          setPinCoordinate(nextPin);
-          setTargetId(formatCutPinTargetId(nextPin));
-        }}
-        onSelectThreadPin={(thread) => {
-          setHighlightedThreadId(thread.id);
-          if (thread.pinCoordinate) {
-            setSelectedCutId(thread.pinCoordinate.cutId);
-            setPinCoordinate(thread.pinCoordinate);
-          }
-        }}
-      />
-
       {(readiness?.openChangeRequestCount ?? 0) > 0 ? (
         <div className="mt-4 rounded-xl bg-warning-soft/15 p-3 text-xs leading-5 text-warning">
           {bt(`승인 전에 열린 수정 요청 ${readiness?.openChangeRequestCount ?? 0}개를 해결해 주세요.`, `Resolve ${readiness?.openChangeRequestCount ?? 0} open change requests before approval.`)}
@@ -662,7 +590,7 @@ export function StudioReviewPanel({
             data-testid="review-add-thread-btn"
             disabled={immutable || !permissions.canComment}
             onClick={addThread}
-            className={buttonClass({ size: "sm", className: "mt-2 w-full gap-1.5" })}
+            className={buttonClass({ variant: "outline", size: "sm", className: "mt-2 w-full gap-1.5" })}
           >
             <MessageSquarePlus size={14} aria-hidden="true" />
             {bt("추가", "Add")}
@@ -784,12 +712,78 @@ export function StudioReviewPanel({
         </div>
       </div>
 
+      <SiteDisclosure className="mt-4" title={bt("컷에 핀 찍기", "Pin a panel")}>
+      <StudioReviewRoleAndPinBoard
+        activeRole={activeRole}
+        permissions={permissions}
+        selectedCutId={selectedCutId}
+        pinCoordinate={pinCoordinate}
+        threads={session.threads}
+        highlightedThreadId={highlightedThreadId}
+        immutable={immutable}
+        roleTransition={roleTransition}
+        preservedDraftEntries={(
+          [
+            { label: "검토 내용", value: body, locked: immutable || !permissions.canComment },
+            { label: "승인 메모", value: decisionNote, locked: !permissions.canDecide },
+            { label: "스튜디오 재제출 메모", value: resubmitNote, locked: !permissions.canEditManuscript },
+          ] satisfies readonly PreservedDraftEntry[]
+        ).filter((entry) => entry.value.trim().length > 0)}
+        onDismissRoleTransition={() => setRoleTransition(null)}
+        onSelectRole={handleSelectRole}
+        onSelectCut={(nextCutId) => {
+          setSelectedCutId(nextCutId);
+          const nextPin = { cutId: nextCutId, xPercent: pinCoordinate.xPercent, yPercent: pinCoordinate.yPercent };
+          setPinCoordinate(nextPin);
+          setTargetId(formatCutPinTargetId(nextPin));
+        }}
+        onPickCoordinate={(nextPin) => {
+          setSelectedCutId(nextPin.cutId);
+          setPinCoordinate(nextPin);
+          setTargetId(formatCutPinTargetId(nextPin));
+        }}
+        onSelectThreadPin={(thread) => {
+          setHighlightedThreadId(thread.id);
+          if (thread.pinCoordinate) {
+            setSelectedCutId(thread.pinCoordinate.cutId);
+            setPinCoordinate(thread.pinCoordinate);
+          }
+        }}
+      />
+      </SiteDisclosure>
+      <SiteDisclosure className="mt-3" title={bt("회의 요약·다시 내기·이력", "Brief, resubmit and history")}>
+      <div className="mb-4 grid max-w-md grid-cols-2 gap-3">
+        <ReviewStat label={bt("버전", "Version")} value={session.versionId} />
+        <ReviewStat
+          label={bt("보관된 승인본", "Archived approvals")}
+          value={history?.sessions.length ?? 0}
+        />
+      </div>
+      <StudioReviewThirtySecBriefCard
+        session={session} activeRole={activeRole} locale={locale}
+        onSelectCut={(nextCutId) => { setSelectedCutId(nextCutId); const nextPin = { cutId: nextCutId, xPercent: pinCoordinate.xPercent, yPercent: pinCoordinate.yPercent }; setPinCoordinate(nextPin); setTargetId(formatCutPinTargetId(nextPin)); }}
+      />
+      <StudioReviewResubmitSection
+        session={session}
+        selectedCutId={selectedCutId}
+        canEditManuscript={permissions.canEditManuscript}
+        noteValue={resubmitNote}
+        onNoteChange={setResubmitNote}
+        onSelectCut={(nextCutId) => {
+          setSelectedCutId(nextCutId);
+          const nextPin = { cutId: nextCutId, xPercent: pinCoordinate.xPercent, yPercent: pinCoordinate.yPercent };
+          setPinCoordinate(nextPin);
+          setTargetId(formatCutPinTargetId(nextPin));
+        }}
+        onResubmit={resubmitRevision}
+      />
       <StudioReviewHistoryRestoreSection
         history={history}
         permissions={permissions}
         onSaveCheckpoint={saveCheckpoint}
         onRestoreVersion={restoreHistoryVersion}
       />
+      </SiteDisclosure>
     </section>
   );
 }

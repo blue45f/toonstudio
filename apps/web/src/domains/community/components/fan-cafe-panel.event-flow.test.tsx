@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { CalendarDays } from "lucide-react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
@@ -46,7 +45,7 @@ const event = {
 function renderFeed(feedFirst = true) {
   return render(<MemoryRouter initialEntries={["/community/events"]}>
     <FanCafePanel scope="pencafe" targetId="community-events" targetLabel="이벤트 게시판" initialKind="event" feedFirst={feedFirst}
-      emptyGuide={{ icon: CalendarDays, title: "행사 글 없음 안내", description: "행사 날짜와 장소를 적어 주세요.", primary: { href: "#fan-cafe-composer", label: "작성 조건 보기" } }} />
+      emptyGuide={{ title: "행사 글 없음 안내", primary: { href: "#fan-cafe-composer", label: "작성 조건 보기" } }} />
   </MemoryRouter>);
 }
 

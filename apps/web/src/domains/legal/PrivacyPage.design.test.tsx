@@ -48,7 +48,9 @@ describe("개인정보 안내의 문서 우선 디자인", () => {
       expect(container.querySelector(href)?.getAttribute("tabindex")).toBe("-1");
     }
     const clauses = Array.from(container.querySelectorAll<HTMLDetailsElement>("details.policy-clause"));
-    expect(clauses).toHaveLength(expected.length);
+    // 번호 붙은 조항 전부와, 맨 앞의 시행 안내 한 칸.
+    expect(clauses).toHaveLength(expected.length + 1);
+    expect(clauses[0]?.querySelector("summary")?.textContent).toBe("시행 안내");
     expect(clauses.every((node) => !node.open)).toBe(true);
   });
 

@@ -1,10 +1,16 @@
-import { Download, Link2 } from "lucide-react";
+import { Box, Brush, Coins, Cpu, Download, Layers, Link2, PenTool } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 
-import { SectionArt } from "@/shared/components/section-art";
+import { SceneEmpty } from "@/domains/community/public/SceneEmpty";
+import { Container } from "@/shared/components/container";
+import { PageExtra } from "@/shared/components/scene/PageExtras";
+import { SceneHead } from "@/shared/components/scene/SceneHead";
+import { SceneSwitch } from "@/shared/components/scene/SceneSwitch";
 import { copyText } from "@/shared/lib/copy-text";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { toast } from "@/shared/lib/toast-store";
+import { cn } from "@/shared/lib/utils";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
 
 import { formatStudio3dByteLimit, resolveStudio3dUploadLimitPolicy } from "../import-safety/studio-3d-upload-limit-policy";
@@ -66,7 +72,7 @@ const QUALITY_PROFILE_LABELS_EN: Record<keyof typeof QUALITY_PROFILES, string> =
 
 const BUTTON = "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-raised px-4 py-2 text-sm font-semibold ring-1 ring-fg/15 hover:opacity-80 disabled:cursor-not-allowed disabled:opacity-40";
 const FIELD = "mt-1 block min-h-11 w-full rounded-lg bg-bg px-3 py-2 text-sm text-fg ring-1 ring-fg/20";
-const CARD = "studio-character-conversion__card rounded-2xl bg-raised p-5 ring-1 ring-fg/10";
+const PRIMARY = "inline-flex min-h-12 items-center justify-center gap-1.5 rounded-lg bg-accent px-6 text-base font-bold text-on-accent hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-40";
 function PreviewPng({ bytes, label }: { bytes: Uint8Array; label: string }) {
   const [url, setUrl] = useState<string>();
   useEffect(() => { const next = URL.createObjectURL(new Blob([new Uint8Array(bytes)], { type: "image/png" })); setUrl(next); return () => URL.revokeObjectURL(next); }, [bytes]);
@@ -91,7 +97,7 @@ export function StudioCharacterConversionPage() {
   const [renders, setRenders] = useState<CharacterRender[]>([]); const [modelSha, setModelSha] = useState<string>();
   const [pass, setPass] = useState<RenderPass>("beauty");
   const [copiedLink, setCopiedLink] = useState(false);
-  const [busy, setBusy] = useState(false); const [status, setStatus] = useState(bt("원화 또는 GLB를 선택해 주세요.", "Select original art or a GLB file.")); const [error, setError] = useState<string>();
+  const [busy, setBusy] = useState(false); const [status, setStatus] = useState(""); const [error, setError] = useState<string>();
   const active = useRef<AbortController | null>(null);
   useEffect(() => () => { const previous = active.current; active.current = null; previous?.abort(); }, []);
 
@@ -141,18 +147,18 @@ export function StudioCharacterConversionPage() {
       signal.throwIfAborted(); validateReferenceSet(engine, result); setImages(result);
     } else {
       if (!model) throw new Error(bt("캐릭터 GLB를 먼저 선택해 주세요.", "Select a character GLB first."));
-      setStatus(bt("GLB 무결성·메모리 예산을 검사하고 있어요.", "Checking GLB integrity and the memory budget…"));
+      setStatus(bt("3D 파일을 확인하고 있어요.", "Checking GLB integrity and the memory budget…"));
       const { renderCharacterGlb } = await import("./conversion-renderer"); signal.throwIfAborted();
-      const result = await renderCharacterGlb(model, QUALITY_PROFILES[settings.quality].size, fourViews ? CHARACTER_VIEWS : ["front"], camera, signal, (view) => setStatus(bt(`${VIEW_LABELS[view]} 렌더 패스를 만들고 있어요.`, `Building the ${VIEW_LABELS_EN[view]} render passes…`)));
+      const result = await renderCharacterGlb(model, QUALITY_PROFILES[settings.quality].size, fourViews ? CHARACTER_VIEWS : ["front"], camera, signal, (view) => setStatus(bt(`${VIEW_LABELS[view]} 그림을 뽑고 있어요.`, `Building the ${VIEW_LABELS_EN[view]} render passes…`)));
       signal.throwIfAborted(); setRenders(result.renders); setModelSha(result.sha256);
     }
-    setStatus(bt("준비 완료 · AI 추론은 아직 실행하지 않았어요.", "Ready — AI inference has not run yet."));
+    setStatus(bt("준비됐어요. AI는 아직 돌리지 않았어요.", "Ready — AI inference has not run yet."));
   }
   async function exportKit(signal: AbortSignal) {
     setStatus(bt("원화, 렌더, 설정, 실행기를 키트 하나로 묶고 있어요.", "Packing artwork, renders, settings, and the runner into one kit…"));
     const bytes = await buildCharacterKit({ kind, engine, settings, images, renders, modelSha256: modelSha, camera: kind === "image" ? camera : undefined }, signal);
     signal.throwIfAborted(); downloadConversion(bytes, "toonstudio-character-ai-kit.zip", "application/zip");
-    setStatus(bt("AI 실행 키트 저장 완료 · README의 사전 검사 후 로컬에서 추론을 실행해 주세요.", "AI kit saved — run inference locally after the README pre-checks."));
+    setStatus(bt("AI 실행 키트 저장 완료 · README의 사전 검사 후 내 컴퓨터에서 AI를 돌려 주세요.", "AI kit saved — run inference locally after the README pre-checks."));
   }
   const ready = kind === "shape" ? images.length > 0 : renders.length > 0;
   const copyConversionLink = async () => {
@@ -160,6 +166,7 @@ export function StudioCharacterConversionPage() {
     const url = `${window.location.origin}/studio/character-convert${suffix ? `?${suffix}` : ""}`;
     const ok = await copyText(url);
     setCopiedLink(ok);
+    toast(ok ? bt("링크를 복사했어요", "Link copied") : bt("링크를 복사하지 못했어요", "Couldn't copy the link"), { tone: ok ? "success" : "error" });
   };
   const exportManifestCsv = () => {
     const preparedViews = (Object.keys(files) as CharacterView[]).filter((v) => Boolean(files[v]));
@@ -173,64 +180,78 @@ export function StudioCharacterConversionPage() {
     });
     downloadCharacterConversionCsv("toonstudio-character-conversion-manifest.csv", csv);
   };
-  return <section aria-labelledby="character-conversion-title" className="studio-character-conversion min-h-dvh bg-bg px-4 py-8 text-fg sm:px-8">
-    <div className="mx-auto max-w-6xl space-y-6">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div className="max-w-2xl min-w-0 flex-1"><p className="text-xs font-semibold tracking-wide text-fg-3">TOONSTUDIO · CHARACTER LAB</p>
-          <h1 id="character-conversion-title" className="mt-2 text-3xl font-bold">{bt("캐릭터 2D ↔ 3D", "Character 2D ↔ 3D")}</h1>
-          <p className="mt-2 text-sm text-fg-2">{bt("원화 실루엣과 3D 렌더 패스를 브라우저에서 준비하고 로컬 AI 키트로 내보내요.", "Prepare 2D silhouettes and 3D render passes locally, then export a local AI kit.")}</p>
-        </div>
-        <div className="hidden w-52 shrink-0 self-center xl:block" aria-hidden="true">
-          <SectionArt image="studio-lobby" className="aspect-[16/10] w-full rounded-2xl border border-line object-cover" />
-        </div>
-        <nav aria-label={bt("관련 스튜디오 도구", "Related studio tools")} className="flex flex-wrap gap-2"><Link className={BUTTON} to="/studio/lift3d">{bt("설치 없이 기하 입체화", "Lift 2D to 3D, no install")}</Link><Link className={BUTTON} to="/studio">{bt("스튜디오로", "To Studio")}</Link></nav>
-      </header>
+  const step = ready ? 2 : (kind === "shape" ? files.front : model) ? 1 : 0;
+  const steps = [bt("고르기", "Pick"), bt("준비", "Prepare"), bt("저장", "Save")];
+  const switchKind = (next: ConversionDirection) => {
+    if (busy || next === kind) return;
+    setKind(next); syncUrlParams({ kind: next }); reset();
+  };
+  return <section aria-label={bt("캐릭터 2D ↔ 3D", "Character 2D ↔ 3D")} className="studio-character-conversion min-h-dvh bg-bg text-fg">
+    <Container size="wide" className="space-y-5 pb-10 pt-3 sm:pt-6">
+      <SceneHead
+        scene="puppets"
+        size="strip"
+        title={bt("캐릭터 2D ↔ 3D", "Character 2D ↔ 3D")}
+        corner={<SceneSwitch label={bt("변환 방향", "Conversion direction")} items={[
+          { id: "shape", label: bt("그림을 3D로", "Art to 3D"), icon: Box, active: kind === "shape", disabled: busy, onSelect: () => switchKind("shape") },
+          { id: "image", label: bt("3D를 그림으로", "3D to art"), icon: Brush, active: kind === "image", disabled: busy, onSelect: () => switchKind("image") },
+        ]} />}
+        moreLabel={bt("더보기", "More")}
+        more={[
+          { id: "lift", label: bt("설치 없이 입체로 만들기", "Lift 2D to 3D, no install"), icon: Layers, to: "/studio/lift3d" },
+          { id: "studio", label: bt("스튜디오로", "To Studio"), icon: PenTool, to: "/studio" },
+          { id: "copy", label: copiedLink ? bt("설정 링크 복사됨", "Copied link") : bt("설정 링크 복사", "Copy config link"), icon: Link2, onSelect: () => void copyConversionLink() },
+          { id: "csv", label: bt("변환 설정표 CSV", "Export manifest CSV"), icon: Download, onSelect: exportManifestCsv },
+        ]}
+      />
       <CharacterConvertVisualStrip kind={kind} engine={engine} qualitySizePx={QUALITY_PROFILES[settings.quality].size} />
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div role="group" aria-label={bt("변환 방향", "Conversion direction")} className="flex flex-wrap gap-2">
-          {([["shape", bt("2D 원화 → AI 3D", "2D art → AI 3D")], ["image", bt("3D 모델 → 2D / AI 일러스트", "3D model → 2D / AI illustration")]] as const).map(([value, label]) => <button key={value} type="button" disabled={busy} aria-pressed={kind === value} className={BUTTON} onClick={() => { setKind(value); syncUrlParams({ kind: value }); reset(); }}>{label}</button>)}
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <button type="button" className={BUTTON} onClick={() => void copyConversionLink()}>
-            <Link2 size={14} aria-hidden="true" />
-            {copiedLink ? bt("설정 링크 복사됨", "Copied link") : bt("설정 링크 복사", "Copy config link")}
-          </button>
-          <button type="button" className={BUTTON} onClick={exportManifestCsv}>
-            <Download size={14} aria-hidden="true" />
-            {bt("변환 설정표 CSV", "Export manifest CSV")}
-          </button>
-        </div>
-      </div>
-      <div className="grid gap-6 lg:grid-cols-[23rem_1fr]">
-        <fieldset disabled={busy} className="space-y-4"><legend className="sr-only">{bt("변환 입력과 설정", "Conversion input and settings")}</legend>
-          <div className={CARD}><h2 className="mb-4 font-semibold">{bt("1. 원본 준비", "1. Prepare the source")}</h2>
+      <PageExtra>
+        <p className="m-0 text-sm text-fg-2">{bt("원화 실루엣과 3D 렌더 패스를 브라우저에서 준비하고 로컬 AI 키트로 내보내요.", "Prepare 2D silhouettes and 3D render passes locally, then export a local AI kit.")}</p>
+        <Studio3dIllustration compact />
+      </PageExtra>
+
+      <div className="grid gap-8 lg:grid-cols-2">
+        <div className="space-y-4">
+          <ol aria-label={bt("변환 순서", "Conversion steps")} className="m-0 grid list-none grid-cols-3 gap-1 p-0">
+            {steps.map((label, index) => <li key={label} aria-current={index === step ? "step" : undefined}
+              className={cn("border-t-4 pt-1.5 text-sm font-bold", index <= step ? "border-accent text-fg" : "border-line text-fg-2")}>{label}</li>)}
+          </ol>
+          <p className="m-0 flex flex-wrap gap-x-4 gap-y-1 text-sm font-semibold text-fg-2">
+            <span className="inline-flex items-center gap-1.5"><Coins size={16} aria-hidden="true" />{bt("무료", "Free")}</span>
+            <span className="inline-flex items-center gap-1.5"><Cpu size={16} aria-hidden="true" />{bt("AI는 내 컴퓨터에서", "AI on my computer")}</span>
+          </p>
+          <fieldset disabled={busy} className="space-y-4"><legend className="sr-only">{bt("변환 입력과 설정", "Conversion input and settings")}</legend>
             {kind === "shape" ? <div className="space-y-4">
-              <label className="block text-sm">{bt("AI 엔진", "AI engine")}<select className={FIELD} value={engine} onChange={(event) => { const nextEng = event.target.value as ShapeEngine; setEngine(nextEng); syncUrlParams({ engine: nextEng }); reset(); }}><option value="triposr">{bt("TripoSR · 정면 1장 · MIT", "TripoSR · front view only · MIT")}</option><option value="trellis">{bt("TRELLIS · 1~4장 · MIT · CUDA 필요", "TRELLIS · 1–4 views · MIT · CUDA required")}</option></select></label>
               {(engine === "triposr" ? ["front" as const] : CHARACTER_VIEWS).map((view) => <ConversionFilePicker key={view}
                 label={`${bt(VIEW_LABELS[view], VIEW_LABELS_EN[view])} ${bt("원화", "artwork")} ${view === "front" ? bt("(필수)", "(required)") : bt("(선택)", "(optional)")}`}
                 accept="image/png,image/jpeg,image/webp" fileName={files[view]?.name}
                 hint={bt("PNG · JPEG · WebP / 최대 16MiB", "PNG · JPEG · WebP / up to 16MiB")}
                 onFile={(file) => { setFiles((previous) => ({ ...previous, [view]: file })); reset(); }} />)}
-              <label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" checked={crop} onChange={(event) => { setCrop(event.target.checked); reset(); }} />{bt("투명 영역을 정리하고 10% 여백 보존", "Trim transparent areas and keep a 10% margin")}</label>
-            </div> : <div className="space-y-4">
+            </div> : 
               <ConversionFilePicker label={bt("캐릭터 GLB", "Character GLB")} accept=".glb,model/gltf-binary" fileName={model?.name}
                 hint={bt(`로컬 최대 ${local3dLimitLabel} · 내장 텍스처 GLB 2.0`, `Up to ${local3dLimitLabel} locally · embedded-texture GLB 2.0`)}
                 onFile={(file) => { setModel(file); reset(); }} />
+            }
+            <details className="border-y border-line">
+              <summary className="flex min-h-11 cursor-pointer items-center text-sm font-bold text-fg-2">{bt("세부 조절", "Fine controls")}</summary>
+              <div className="space-y-4 pb-4">
+              {kind === "shape" ? <>
+              <label className="block text-sm">{bt("AI 종류", "AI engine")}<select className={FIELD} value={engine} onChange={(event) => { const nextEng = event.target.value as ShapeEngine; setEngine(nextEng); syncUrlParams({ engine: nextEng }); reset(); }}><option value="triposr">{bt("TripoSR · 정면 1장 · MIT", "TripoSR · front view only · MIT")}</option><option value="trellis">{bt("TRELLIS · 1~4장 · MIT · CUDA 필요", "TRELLIS · 1–4 views · MIT · CUDA required")}</option></select></label>
+              <label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" checked={crop} onChange={(event) => { setCrop(event.target.checked); reset(); }} />{bt("투명 영역을 정리하고 10% 여백 보존", "Trim transparent areas and keep a 10% margin")}</label>
+              </> : <>
               <CharacterCameraOrbitCompass yaw={camera.yaw} pitch={camera.pitch} fourViews={fourViews} />
               <label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" checked={fourViews} onChange={(event) => { setFourViews(event.target.checked); reset(); }} />{bt("정면·좌·후면·우 4방향 만들기", "Build front, left, back, and right views")}</label>
               <label className="block text-sm">{bt("기준 회전", "Base rotation")} {camera.yaw}°<input className="mt-2 min-h-11 w-full" type="range" min={-180} max={180} step={5} value={camera.yaw} onChange={(event) => { setCamera({ ...camera, yaw: Number(event.target.value) }); reset(); }} /></label>
               <label className="block text-sm">{bt("카메라 높이", "Camera height")} {camera.pitch}°<input className="mt-2 min-h-11 w-full" type="range" min={-60} max={60} step={5} value={camera.pitch} onChange={(event) => { setCamera({ ...camera, pitch: Number(event.target.value) }); reset(); }} /></label>
               <label className="block text-sm">{bt("첫 애니메이션 시점 (초, 0은 기본 포즈)", "First animation frame (seconds, 0 = default pose)")}<input className={FIELD} type="number" min={0} max={60} step={0.1} value={camera.animationTime} onChange={(event) => { setCamera({ ...camera, animationTime: Number(event.target.value) }); reset(); }} /></label>
-            </div>}
-          </div>
-          <div className={CARD}><h2 className="mb-4 font-semibold">{bt("2. 품질과 AI 설정", "2. Quality and AI settings")}</h2><div className="space-y-4">
+              </>}
             <label className="block text-sm">{bt("품질", "Quality")}<select className={FIELD} value={settings.quality} onChange={(event) => updateSettings({ quality: event.target.value as ConversionSettings["quality"] })}>{Object.entries(QUALITY_PROFILES).map(([key, value]) => <option key={key} value={key}>{bt(value.label, QUALITY_PROFILE_LABELS_EN[key as keyof typeof QUALITY_PROFILE_LABELS_EN])} · {value.size}px</option>)}</select></label>
-            <label className="block text-sm">{bt("고정 시드", "Fixed seed")}<input className={FIELD} type="number" min={0} max={2147483647} step={1} value={settings.seed} onChange={(event) => updateSettings({ seed: Number(event.target.value) })} /></label>
+            <label className="block text-sm">{bt("같은 결과 번호", "Fixed seed")}<input className={FIELD} type="number" min={0} max={2147483647} step={1} value={settings.seed} onChange={(event) => updateSettings({ seed: Number(event.target.value) })} /></label>
             {kind === "image" ? <>
               <label className="block text-sm">{bt("AI 그림 스타일", "AI illustration style")}<select className={FIELD} value={settings.style} onChange={(event) => updateSettings({ style: event.target.value as ConversionSettings["style"] })}>{Object.entries(CONVERSION_STYLES).map(([key, value]) => <option key={key} value={key}>{bt(value.label, CONVERSION_STYLE_LABELS_EN[key as keyof typeof CONVERSION_STYLE_LABELS_EN])}</option>)}</select></label>
-              <label className="block text-sm">{bt("재해석 강도", "Reinterpretation strength")} {settings.strength.toFixed(2)}<input type="range" min={0.15} max={0.75} step={0.05} className="mt-2 min-h-11 w-full" value={settings.strength} onChange={(event) => updateSettings({ strength: Number(event.target.value) })} /></label>
+              <label className="block text-sm">{bt("바꾸는 정도", "Reinterpretation strength")} {settings.strength.toFixed(2)}<input type="range" min={0.15} max={0.75} step={0.05} className="mt-2 min-h-11 w-full" value={settings.strength} onChange={(event) => updateSettings({ strength: Number(event.target.value) })} /></label>
               <details className="rounded-xl bg-bg/60 px-3 py-2 ring-1 ring-fg/10">
-                <summary className="min-h-11 cursor-pointer py-2 text-xs font-semibold text-fg-2">{bt("프롬프트 · 로컬 체크포인트 고급 설정", "Advanced prompts & local checkpoint")}</summary>
+                <summary className="min-h-11 cursor-pointer py-2 text-xs font-semibold text-fg-2">{bt("추가 지시 · 설치한 모델", "Advanced prompts & local checkpoint")}</summary>
                 <div className="space-y-3 pb-2 pt-1">
                   <label className="block text-sm">{bt("추가 지시", "Extra instructions")}<textarea className={FIELD} rows={3} maxLength={1200} value={settings.prompt} onChange={(event) => updateSettings({ prompt: event.target.value })} /></label>
                   <label className="block text-sm">{bt("제외할 요소", "Elements to exclude")}<textarea className={FIELD} rows={2} maxLength={800} value={settings.negative} onChange={(event) => updateSettings({ negative: event.target.value })} /></label>
@@ -240,30 +261,34 @@ export function StudioCharacterConversionPage() {
                 </div>
               </details>
             </> : null}
-          </div></div>
-        </fieldset>
+              </div>
+            </details>
+          </fieldset>
+          <div className="flex flex-wrap items-center gap-3">
+            <button type="button" className={ready ? BUTTON : PRIMARY} disabled={busy} onClick={() => { void perform(prepare); }}>{kind === "shape" ? bt("원화 준비", "Prepare artwork") : bt("그림으로 뽑기", "Render to art")}</button>
+            {ready ? <button type="button" className={PRIMARY} disabled={busy || Boolean(error)} onClick={() => { void perform(exportKit); }}>{bt("AI 실행 키트 저장", "Save AI kit")}</button> : null}
+            {busy ? <button type="button" className={BUTTON} onClick={() => { active.current?.abort(); setStatus(bt("안전하게 취소하고 있어요.", "Cancelling safely…")); }}>{bt("취소", "Cancel")}</button> : null}
+          </div>
+          <p role="status" aria-live="polite" className="m-0 text-sm text-fg-2">{status}</p>
+          {error ? <p role="alert" className="m-0 border-l-4 border-bad pl-3 text-sm">{error}</p> : null}
+          <details className="border-y border-line" aria-labelledby="character-local-ai-guide">
+            <summary id="character-local-ai-guide" className="flex min-h-11 cursor-pointer items-center text-sm font-bold text-fg-2">{bt("키트 쓰는 법", "How to use the kit")}</summary>
+            <p className="mt-1 text-sm leading-relaxed text-fg-2">{bt("원화·모델은 서버로 업로드되지 않아요. 키트 압축 해제 후 사전 검사를 먼저 실행하세요.", "Artwork and models never leave your device. Run pre-checks first after unzipping the kit.")}</p>
+            <pre className="mb-4 mt-2 overflow-x-auto rounded-lg bg-bg p-3 text-xs"><code>python3 run-character-ai.py . --check</code></pre>
+          </details>
+        </div>
         <div className="space-y-4">
-          <section className={CARD}><h2 className="font-semibold">{bt("3. 미리보기와 실행 준비", "3. Preview and run")}</h2>
-            <div className="mt-4 flex flex-wrap gap-2"><button type="button" className={BUTTON} disabled={busy} onClick={() => { void perform(prepare); }}>{kind === "shape" ? bt("원화 준비", "Prepare artwork") : bt("로컬 렌더 만들기", "Render locally")}</button><button type="button" className={BUTTON} disabled={busy || !ready || Boolean(error)} onClick={() => { void perform(exportKit); }}>{bt("AI 실행 키트 저장", "Save AI kit")}</button>{busy ? <button type="button" className={BUTTON} onClick={() => { active.current?.abort(); setStatus(bt("안전하게 취소하고 있어요.", "Cancelling safely…")); }}>{bt("취소", "Cancel")}</button> : null}</div>
-            <p role="status" aria-live="polite" className="mt-4 text-sm text-fg-2">{status}</p>
-            {error ? <p role="alert" className="mt-3 rounded-lg bg-bg p-3 text-sm">{error}</p> : null}
-          </section>
-          {kind === "shape" && images.length > 0 ? <section className={CARD}><h3 className="mb-4 font-semibold">{bt("비율과 여백을 보존한 입력", "Aspect-ratio-safe inputs")}</h3>
+          {kind === "shape" && images.length > 0 ? <section><h3 className="mb-4 font-semibold">{bt("비율과 여백을 보존한 입력", "Aspect-ratio-safe inputs")}</h3>
             <div className="grid grid-cols-2 gap-4">{images.map((image) => <figure key={image.view}><PreviewPng bytes={image.png} label={bt(`${VIEW_LABELS[image.view]} AI 입력 원화`, `${VIEW_LABELS_EN[image.view]} AI input artwork`)} /><figcaption className="mt-2 flex flex-wrap items-center justify-between gap-2 text-sm">{bt(VIEW_LABELS[image.view], VIEW_LABELS_EN[image.view])} · {image.width}px<button type="button" className={BUTTON} onClick={() => downloadConversion(image.png, `character-${image.view}.png`, "image/png")}>{bt("PNG 저장", "Save PNG")}</button></figcaption></figure>)}</div>
             {Array.from(new Set(images.flatMap((image) => image.notices))).map((notice) => <p key={notice} className="mt-3 text-xs leading-relaxed text-fg-3">{notice}</p>)}
           </section> : null}
-          {kind === "image" && renders.length > 0 ? <section className={CARD}><h3 className="font-semibold">{bt("브라우저 렌더 · AI 생성 결과 아님", "Browser render — not AI output")}</h3>
-            <div role="group" aria-label={bt("렌더 패스", "Render passes")} className="my-4 flex flex-wrap gap-2">{(Object.keys(PASS_LABELS) as RenderPass[]).map((value) => <button key={value} type="button" className={BUTTON} aria-pressed={pass === value} onClick={() => setPass(value)}><CharacterPassVisualDot pass={value} />{bt(PASS_LABELS[value], PASS_LABELS_EN[value])}</button>)}</div>
+          {kind === "image" && renders.length > 0 ? <section><h3 className="font-semibold">{bt("브라우저 렌더 · AI 생성 결과 아님", "Browser render — not AI output")}</h3>
+            <div role="group" aria-label={bt("그림 종류", "Render passes")} className="my-4 flex flex-wrap gap-2">{(Object.keys(PASS_LABELS) as RenderPass[]).map((value) => <button key={value} type="button" className={BUTTON} aria-pressed={pass === value} onClick={() => setPass(value)}><CharacterPassVisualDot pass={value} />{bt(PASS_LABELS[value], PASS_LABELS_EN[value])}</button>)}</div>
             <div className="grid gap-4 sm:grid-cols-2">{renders.map((render) => <figure key={render.view}><PreviewPng bytes={render.passes[pass]} label={bt(`${VIEW_LABELS[render.view]} ${PASS_LABELS[pass]}`, `${VIEW_LABELS_EN[render.view]} ${PASS_LABELS_EN[pass]}`)} /><figcaption className="mt-2 flex flex-wrap items-center justify-between gap-2 text-sm">{bt(VIEW_LABELS[render.view], VIEW_LABELS_EN[render.view])}<button type="button" className={BUTTON} onClick={() => downloadConversion(render.passes[pass], `character-${render.view}-${pass}.png`, "image/png")}>{bt("PNG 저장", "Save PNG")}</button></figcaption></figure>)}</div>
           </section> : null}
-          {!ready && !busy ? <Studio3dIllustration compact /> : null}
-          <details className={CARD} aria-labelledby="character-local-ai-guide">
-            <summary id="character-local-ai-guide" className="min-h-11 cursor-pointer font-semibold">{bt("로컬 AI 실행 안내", "Local AI run guide")}</summary>
-            <p className="mt-3 text-xs leading-relaxed text-fg-2">{bt("원화·모델은 서버로 업로드되지 않아요. 키트 압축 해제 후 사전 검사를 먼저 실행하세요.", "Artwork and models never leave your device. Run pre-checks first after unzipping the kit.")}</p>
-            <pre className="mt-2 overflow-x-auto rounded-lg bg-bg p-3 text-xs"><code>python3 run-character-ai.py . --check</code></pre>
-          </details>
+          {ready ? null : <SceneEmpty scene="model" text={bt("만든 그림이 여기에 나와요", "Your images appear here")} className="hidden lg:flex" />}
         </div>
       </div>
-    </div>
+    </Container>
   </section>;
 }

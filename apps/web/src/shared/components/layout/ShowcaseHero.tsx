@@ -38,7 +38,7 @@ export interface SpectacleHeroProps {
 }
 
 /**
- * 스펙터클 히어로 (BLUEPRINT §6.2 (2), S3-15) — HeroBlock의 아트 변형.
+ * 스펙터클 히어로 (BLUEPRINT §6.2 (2), S3-15) — 그림이 앞서는 히어로.
  * 3층 표준: 배경 아트 → --art-scrim 스크림 → 카피/글래스 패널.
  * 색은 표현 토큰(--spectacle-*·--domain-tint)만으로 조립하고, 표면은 자기 색을
  * 발명하지 않고 tint로 --domain-tint 하나만 정한다.

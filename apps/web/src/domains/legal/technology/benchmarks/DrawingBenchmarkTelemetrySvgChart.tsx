@@ -1,5 +1,5 @@
 import { Activity, Cpu, Layers3 } from "lucide-react";
-import { useState, type ReactElement } from "react";
+import { useRef, useState, type KeyboardEvent, type ReactElement } from "react";
 
 import type { BilingualText } from "../drawing-tool-comparison-profiles";
 import {
@@ -42,7 +42,6 @@ const TABS: readonly {
 
 const COPY = {
   ko: {
-    eyebrow: "VERIFIED RUNTIME TELEMETRY · SVG",
     heading: "실측 성능 · 메모리 · 에셋 정합 인터랙티브 차트",
     subtitle:
       "Node 헤드리스/Vitest 실측치와 파일별 정합 검증 결과를 SVG로 시각화했습니다. 미실측 FPS나 추정 배수 없이 현재 실측과 향후 목표를 분리해 표시합니다.",
@@ -52,7 +51,6 @@ const COPY = {
     parityHint: "194종 감사 브러시 중복 16→3 클러스터, 24종 Meshy+glbforge 100/100, 6단계 원클릭 인계 연결 완료",
   },
   en: {
-    eyebrow: "VERIFIED RUNTIME TELEMETRY · SVG",
     heading: "Interactive Measured Latency, Memory & Asset Parity Charts",
     subtitle:
       "Visualizes headless Node/Vitest benchmarks and asset audits with zero invented FPS multipliers, keeping Current Measured and Target Roadmap boundaries separate.",
@@ -69,7 +67,22 @@ function pick(text: BilingualText, locale: "ko" | "en"): string {
 
 export function DrawingBenchmarkTelemetrySvgChart({ locale }: DrawingBenchmarkTelemetrySvgChartProps): ReactElement {
   const [activeTab, setActiveTab] = useState<TelemetryChartTabId>("cumulative-stroke");
+  const tabsRef = useRef<HTMLDivElement>(null);
   const copy = COPY[locale];
+
+  const moveTab = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
+    const target = {
+      ArrowRight: (index + 1) % TABS.length,
+      ArrowLeft: (index - 1 + TABS.length) % TABS.length,
+      Home: 0,
+      End: TABS.length - 1,
+    }[event.key];
+    const next = target === undefined ? undefined : TABS[target];
+    if (target === undefined || !next) return;
+    event.preventDefault();
+    setActiveTab(next.id);
+    tabsRef.current?.querySelectorAll<HTMLButtonElement>("[role='tab']")[target]?.focus();
+  };
 
   const hint =
     activeTab === "cumulative-stroke"
@@ -86,14 +99,13 @@ export function DrawingBenchmarkTelemetrySvgChart({ locale }: DrawingBenchmarkTe
     >
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0 max-w-3xl">
-          <p className="eyebrow text-accent">{copy.eyebrow}</p>
-          <h2 id="drawing-telemetry-heading" className="mt-1.5 break-keep text-xl font-bold tracking-tight text-fg sm:text-2xl">
+          <h2 id="drawing-telemetry-heading" className="break-keep text-xl font-bold tracking-tight text-fg sm:text-2xl">
             {copy.heading}
           </h2>
           <p className="mt-1.5 break-keep text-xs leading-6 text-fg-2 sm:text-sm">{copy.subtitle}</p>
         </div>
-        <div role="group" aria-label={copy.tabGroupAria} className="flex flex-wrap gap-2">
-          {TABS.map((tab) => {
+        <div ref={tabsRef} role="tablist" aria-label={copy.tabGroupAria} className="flex flex-wrap gap-2">
+          {TABS.map((tab, index) => {
             const Icon = tab.icon;
             const selected = activeTab === tab.id;
             return (
@@ -101,10 +113,13 @@ export function DrawingBenchmarkTelemetrySvgChart({ locale }: DrawingBenchmarkTe
                 key={tab.id}
                 type="button"
                 id={`telemetry-tab-${tab.id}`}
-                aria-pressed={selected}
+                role="tab"
+                aria-selected={selected}
+                tabIndex={selected ? 0 : -1}
                 aria-controls="telemetry-tabpanel"
                 data-testid={`telemetry-tab-${tab.id}`}
                 onClick={() => setActiveTab(tab.id)}
+                onKeyDown={(event) => moveTab(event, index)}
                 className={cx(
                   "inline-flex min-h-11 items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-bold transition-colors duration-150 motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent forced-colors:focus-visible:outline forced-colors:focus-visible:outline-2 forced-colors:focus-visible:outline-[Highlight]",
                   selected
@@ -122,6 +137,7 @@ export function DrawingBenchmarkTelemetrySvgChart({ locale }: DrawingBenchmarkTe
 
       <div
         id="telemetry-tabpanel"
+        role="tabpanel"
         aria-labelledby={`telemetry-tab-${activeTab}`}
         className="mt-5 overflow-hidden rounded-2xl border border-line/75 bg-card p-3 sm:p-5"
       >

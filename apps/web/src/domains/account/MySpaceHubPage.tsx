@@ -28,6 +28,7 @@ import { useDocumentTitle } from "@/shared/seo/use-document-title";
 import { MySpaceFinder } from "./MySpaceFinder";
 import { MySpaceRecords } from "./MySpaceRecords";
 import { buildMySpaceDailyPulse } from "./my-space-daily-pulse";
+import { ObjectArt } from "./ObjectArt";
 import {
   MY_SPACE_DESTINATIONS,
   MY_SPACE_TILES,
@@ -270,7 +271,7 @@ export function MySpaceHubPage() {
         <PictureGrid min="9.5rem" label={bt("바로가기", "Shortcuts")} className="my-space__tiles">
           {MY_SPACE_TILES.map((tile) => {
             const entry = findMySpaceDestination(tile.href);
-            return <PictureTile key={tile.href} to={tile.href} scene={tile.scene} label={bt(entry.ko, entry.en)} />;
+            return <PictureTile key={tile.href} to={tile.href} {...("art" in tile ? { art: <ObjectArt name={tile.art} /> } : { scene: tile.scene })} label={bt(entry.ko, entry.en)} />;
           })}
         </PictureGrid>
         <MySpaceRecords

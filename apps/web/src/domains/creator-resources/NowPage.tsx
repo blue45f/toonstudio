@@ -1,4 +1,4 @@
-import { CalendarDays, Clock3, Download, PanelsTopLeft, ShieldCheck, Shuffle } from "lucide-react";
+import { ArrowRight, Bookmark, CalendarDays, Clock3, Copy, Download, Link2, PanelsTopLeft, PenLine, RotateCcw, Shuffle } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
@@ -24,7 +24,6 @@ import {
   parseSessionPresetParam,
 } from "./now-mission-progress-csv";
 import {
-  ACTION_BUTTON,
   ARCHIVE_DAYS,
   makeShareUrl,
   SESSION_PRESETS,
@@ -43,13 +42,15 @@ import { NowVariationLab } from "./now-page/NowVariationLab";
 import { LocalSaveNotice, ResourceLayout } from "./ResourceLayout";
 import { downloadText } from "./workspace";
 
-import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
 import { SiteSectionTabs, SiteTabPanel, type SiteSectionTab } from "@/domains/legal/public/site-section-tabs";
 import { useSiteTabAnchors, useSiteTabs } from "@/domains/legal/public/site-tabs";
+import { PageExtra } from "@/shared/components/scene/PageExtras";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { toast } from "@/shared/lib/toast-store";
+
+import type { MoreItem } from "@/shared/components/scene/MoreMenu";
 import { resourceStatusText } from "./resource-status-i18n";
 
-type CopyStatus = "idle" | "copied" | "error";
 type NowTab = "mission" | "plan" | "variation" | "archive";
 const NOW_TABS: readonly NowTab[] = ["mission", "plan", "variation", "archive"];
 const NOW_TAB_PREFIX = "now-desk";
@@ -69,8 +70,6 @@ const NOW_HASH_TABS: Readonly<Record<string, NowTab>> = {
   "#spark-archive": "archive",
 };
 
-const COPY_STATUS_RESET_MS = 1800;
-
 function readStoredState(): NowState {
   if (typeof window === "undefined") return createEmptyNowState();
   try {
@@ -78,30 +77,6 @@ function readStoredState(): NowState {
   } catch {
     return createEmptyNowState();
   }
-}
-
-/** 복사 결과 표시 — 잠깐 "복사됨"을 보여 준 뒤 원래 라벨로 돌아간다(언마운트 시 타이머 정리). */
-function useCopyFeedback(): readonly [CopyStatus, (text: string) => Promise<void>] {
-  const [status, setStatus] = useState<CopyStatus>("idle");
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(() => () => {
-    if (timerRef.current) clearTimeout(timerRef.current);
-  }, []);
-
-  const copy = async (text: string) => {
-    try {
-      if (!navigator.clipboard?.writeText) throw new Error("Clipboard unavailable");
-      await navigator.clipboard.writeText(text);
-      setStatus("copied");
-      if (timerRef.current) clearTimeout(timerRef.current);
-      timerRef.current = setTimeout(() => setStatus("idle"), COPY_STATUS_RESET_MS);
-    } catch {
-      setStatus("error");
-    }
-  };
-
-  return [status, copy] as const;
 }
 
 /**
@@ -124,8 +99,6 @@ export function NowPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [state, setState] = useState<NowState>(readStoredState);
   const [storageError, setStorageError] = useState("");
-  const [briefCopyStatus, copyBriefText] = useCopyFeedback();
-  const [linkCopyStatus, copyLinkText] = useCopyFeedback();
   const archiveFilter = parseArchiveFilterParam(searchParams.get("archiveFilter"));
   const sessionPresetId = parseSessionPresetParam(searchParams.get("preset"));
   const { value: activeTab, select: selectTab, isMounted } = useSiteTabs({ ids: NOW_TABS, fallback: "mission", param: "view" });
@@ -238,8 +211,17 @@ export function NowPage() {
     });
   }
 
-  const copyBrief = () => void copyBriefText(makeBriefText(selected.day, theme, mode));
-  const copyShareLink = () => void copyLinkText(makeShareUrl(selected.day.iso, today.iso));
+  const copyWithToast = async (text: string, done: string) => {
+    try {
+      if (!navigator.clipboard?.writeText) throw new Error("Clipboard unavailable");
+      await navigator.clipboard.writeText(text);
+      toast(done, { tone: "success" });
+    } catch {
+      toast(resourceStatusText("resources.status.nowHero.copyFailed", "클립보드에 복사하지 못했어요. 브라우저 권한을 확인하세요."), { tone: "error" });
+    }
+  };
+  const copyBrief = () => void copyWithToast(makeBriefText(selected.day, theme, mode), bt("브리프를 복사했어요.", "Brief copied."));
+  const copyShareLink = () => void copyWithToast(makeShareUrl(selected.day.iso, today.iso), bt("영감 링크를 복사했어요.", "Spark link copied."));
   const exportProgressCsv = () => {
     const csv = buildNowMissionProgressCsv({
       selectedDay: selected.day,
@@ -255,19 +237,28 @@ export function NowPage() {
     downloadText(`toonstudio-now-mission-${selected.day.iso}.csv`, csv, "text/csv;charset=utf-8");
   };
 
+  const more: readonly MoreItem[] = [
+    { id: "next-step", label: `${bt("다음 단계", "Next step")} · ${nextStepLabel}`, icon: ArrowRight, onSelect: () => openAnchor("#creation-loop") },
+    ...(selectedOffset > 0 ? [{ id: "today", label: bt("오늘로 돌아가기", "Back to today"), icon: RotateCcw, onSelect: () => selectArchiveOffset(0) }] : []),
+    { id: "save", label: bt("영감 저장", "Save spark"), icon: Bookmark, active: isSaved, onSelect: toggleSaved },
+    { id: "brief", label: bt("브리프 복사", "Copy brief"), icon: Copy, onSelect: copyBrief },
+    { id: "link", label: bt("링크 복사", "Copy link"), icon: Link2, onSelect: copyShareLink },
+    { id: "csv", label: bt("진행 CSV 내보내기", "Export progress CSV"), icon: Download, onSelect: exportProgressCsv },
+  ];
   const tabs: readonly SiteSectionTab<NowTab>[] = [
-    { id: "mission", icon: PanelsTopLeft, label: bt("오늘 미션", "Today's mission"), badge: `${progressPercent}%` },
-    { id: "plan", icon: Clock3, label: bt("시간·연출", "Time & directing") },
-    { id: "variation", icon: Shuffle, label: bt("변주 실험", "Variations") },
-    { id: "archive", icon: CalendarDays, label: bt("지난 영감", "Past sparks"), badge: savedInArchive || undefined },
+    { id: "mission", icon: PanelsTopLeft, label: bt("미션", "Mission"), badge: `${progressPercent}%` },
+    { id: "plan", icon: Clock3, label: bt("연출", "Directing") },
+    { id: "variation", icon: Shuffle, label: bt("변주", "Variations") },
+    { id: "archive", icon: CalendarDays, label: bt("지난 장면", "Past"), badge: savedInArchive || undefined },
   ];
 
   return (
     <ResourceLayout
-      title={bt("지금", "Now")}
+      title={selectedOffset === 0 ? bt("오늘의 장면", "Today") : bt("지난 장면", "Past scene")}
       intro={bt("한 장면, 다섯 컷", "One scene, five panels")}
       width="wide"
-      compact
+      action={{ label: bt("그리기 시작", "Start drawing"), icon: PenLine, href: "/studio" }}
+      more={more}
     >
       <NowSceneHero
         selectedOffset={selectedOffset}
@@ -277,15 +268,6 @@ export function NowPage() {
         completedThisWeek={completedThisWeek}
         savedInArchive={savedInArchive}
         progressPercent={progressPercent}
-        nextStepLabel={nextStepLabel}
-        isSaved={isSaved}
-        briefCopyStatus={briefCopyStatus}
-        linkCopyStatus={linkCopyStatus}
-        onCopyBrief={copyBrief}
-        onToggleSaved={toggleSaved}
-        onCopyShareLink={copyShareLink}
-        onOpenNextStep={() => openAnchor("#creation-loop")}
-        onBackToToday={selectedOffset > 0 ? () => selectArchiveOffset(0) : undefined}
       />
 
       <section className="scroll-mt-24 space-y-5" aria-label={bt("오늘의 영감 작업 영역", "Daily spark workspace")}>
@@ -299,7 +281,6 @@ export function NowPage() {
             sessionPreset={sessionPreset}
             selectedProgress={selectedProgress}
             progressPercent={progressPercent}
-            nextStepLabel={nextStepLabel}
             onToggleProgress={toggleProgress}
           />
           <ResearchLaunchpad assetHref={assetHref} bookHref={bookHref} />
@@ -333,31 +314,16 @@ export function NowPage() {
         </SiteTabPanel>
       </section>
 
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-panel px-5 py-4">
-        <p className="text-sm text-fg-2">
-          {bt("선택한 날짜의 5컷 비트와 14일 완주·저장 기록을 표 파일로 보관할 수 있어요.", "Save the selected day's five beats and 14-day progress log as a spreadsheet.")}
-        </p>
-        <button type="button" className={ACTION_BUTTON} onClick={exportProgressCsv}>
-          <Download size={15} aria-hidden="true" />
-          {bt("미션·진행 CSV 내보내기", "Export mission & progress CSV")}
-        </button>
-      </div>
-
-      <SiteDisclosure
-        icon={ShieldCheck}
-        title={bt("기록·출처 안내", "Records & sources")}
-        summary={`${bt("기준일", "Issue date")}: ${selected.day.iso} · ${bt("기록은 이 브라우저에만 저장돼요.", "Records stay in this browser.")}`}
-      >
-        <p className="break-keep text-sm leading-6 text-fg-2">
+      <PageExtra>
+        <p className="m-0 max-w-[60ch] break-keep text-sm leading-6 text-fg-2">
+          {`${bt("기준일", "Issue date")}: ${selected.day.iso} · ${bt("기록은 이 브라우저에만 저장돼요.", "Records stay in this browser.")}`}{" "}
           {bt(
             "주제·미션·연출 가이드는 ToonStudio 오리지널 에디토리얼이에요. 외부 자료는 Studio에 자동으로 넣지 않으니 원문·출처·이용조건을 확인한 뒤 쓰세요.",
             "Themes, missions and directing guides are ToonStudio originals. External sources are never inserted into Studio automatically — check the source and its terms first.",
           )}
         </p>
-        <div className="mt-3">
-          <LocalSaveNotice error={storageError || undefined} writable={!storageError} />
-        </div>
-      </SiteDisclosure>
+      </PageExtra>
+      <LocalSaveNotice error={storageError || undefined} writable={!storageError} />
     </ResourceLayout>
   );
 }

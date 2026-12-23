@@ -1,4 +1,4 @@
-import { Search, X } from "lucide-react";
+import { ChevronDown, Search, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import type { ChangeEvent, FormEvent, KeyboardEvent as ReactKeyboardEvent } from "react";
@@ -15,6 +15,7 @@ import {
   researchIntentById,
   updateResearchDeskFocus,
 } from "./research-desk-session";
+import "./resource-search.css";
 import type { ResearchDeskSession } from "./research-desk-session";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -130,26 +131,9 @@ export function ResearchSearchPanel({
 
   return <section id="research-command" className="space-y-4" aria-label={bt("리서치 통합 검색", "Research search")}>
     <form className="space-y-3" onSubmit={submitSearch} noValidate role="search">
-      <div className="grid grid-cols-3 gap-1.5" role="group" aria-label="리서치 검색 유형">
-        {RESEARCH_SEARCH_MODES.map((mode, index) => <button
-          key={mode.id}
-          ref={(node: HTMLButtonElement | null) => { modeButtonRefs.current[index] = node; }}
-          type="button"
-          aria-pressed={searchMode === mode.id}
-          className={`${RESOURCE_BUTTON} min-w-0 flex-col px-2.5 py-2 text-center ${searchMode === mode.id ? "border-accent bg-accent-soft font-semibold text-fg" : "bg-panel text-fg-2"}`}
-          onClick={() => selectMode(mode.id)}
-          onKeyDown={(event: ReactKeyboardEvent<HTMLButtonElement>) => moveMode(index, event)}
-        >
-          <span className="block break-keep">{mode.label}</span>
-          <span className="hidden text-xs font-normal text-fg-3 sm:block">{mode.description}</span>
-        </button>)}
-      </div>
-      <div className="flex items-end justify-between gap-2 max-sm:contents">
-        <label htmlFor="research-command-query" className="block text-sm font-medium max-sm:sr-only">{currentSearchMode.label} 검색</label>
-        <span className="hidden text-xs text-fg-3 sm:inline"><kbd className="rounded border border-line bg-panel px-1.5 py-0.5 font-mono text-xs">⌘/Ctrl K</kbd> · <kbd className="rounded border border-line bg-panel px-1.5 py-0.5 font-mono text-xs">/</kbd></span>
-      </div>
-      <div className="flex gap-2">
-        <div className="relative min-w-0 flex-1">
+      <label htmlFor="research-command-query" className="sr-only">{currentSearchMode.label} 검색</label>
+      <div className="open-material-search">
+        <div className="relative min-w-0">
           <Search size={17} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fg-3" />
           <input
             ref={searchInputRef}
@@ -160,7 +144,7 @@ export function ResearchSearchPanel({
             enterKeyHint="search"
             value={searchQuery}
             placeholder={currentSearchMode.placeholder}
-            className={`${RESOURCE_INPUT} min-h-11 bg-panel pl-10`}
+            className={`${RESOURCE_INPUT} bg-panel pl-10`}
             aria-keyshortcuts="Control+K Meta+K /"
             aria-describedby={searchError ? "research-command-error" : "research-command-help"}
             onChange={(event: ChangeEvent<HTMLInputElement>) => {
@@ -175,13 +159,29 @@ export function ResearchSearchPanel({
             }}
           />
         </div>
-        <button className={`${RESOURCE_BUTTON} min-h-11 shrink-0 border-accent bg-accent font-semibold text-on-accent hover:bg-accent-2`} type="submit">{bt("검색", "Search")}</button>
+        <button className={RESOURCE_BUTTON} type="submit">{bt("검색", "Search")}</button>
       </div>
       {searchError
         ? <p id="research-command-error" role="alert" className="text-sm font-semibold text-fg">{searchError}</p>
         : <p id="research-command-help" className="sr-only">{bt("추천 검색어를 누르면 검색창에 채워져요. 검색어를 입력하면 다른 근거 경로와 함께 비교할 수 있어요.", "Tap a suggestion to fill the field. Once you type, you can compare other evidence routes.")}</p>}
-      <div className="-mx-1 flex items-center gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none] sm:flex-wrap [&::-webkit-scrollbar]:hidden" aria-label={`${currentSearchMode.label} 추천 검색어`} role="group">
-        <span className="shrink-0 text-xs font-semibold text-fg-2">{bt("추천", "Try")}</span>
+      <details className="resource-refine">
+        <summary>{currentSearchMode.label}<ChevronDown size={16} aria-hidden="true" /></summary>
+        <div className="grid gap-3">
+      <div className="flex flex-wrap gap-2" role="group" aria-label="리서치 검색 유형">
+        {RESEARCH_SEARCH_MODES.map((mode, index) => <button
+          key={mode.id}
+          ref={(node: HTMLButtonElement | null) => { modeButtonRefs.current[index] = node; }}
+          type="button"
+          title={mode.description}
+          aria-pressed={searchMode === mode.id}
+          className={`${RESOURCE_BUTTON} ${searchMode === mode.id ? "border-accent bg-accent-soft font-semibold text-fg" : "bg-panel text-fg-2"}`}
+          onClick={() => selectMode(mode.id)}
+          onKeyDown={(event: ReactKeyboardEvent<HTMLButtonElement>) => moveMode(index, event)}
+        >
+          <span className="block break-keep">{mode.label}</span>
+        </button>)}
+      </div>
+      <div className="flex flex-wrap gap-2" aria-label={`${currentSearchMode.label} 추천 검색어`} role="group">
         {suggestions.map((suggestion) => <button
           key={suggestion}
           type="button"
@@ -192,6 +192,8 @@ export function ResearchSearchPanel({
           }}
         >{suggestion}</button>)}
       </div>
+        </div>
+      </details>
     </form>
 
     {canBuildPlan ? <section className="space-y-2" aria-labelledby="cross-search-title">

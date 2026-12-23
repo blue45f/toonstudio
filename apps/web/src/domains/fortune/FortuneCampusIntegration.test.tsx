@@ -50,6 +50,8 @@ describe("observatory campus adapter", () => {
   it("운세 카드의 제목·설명·분류를 보이는 순서 그대로 단추 이름으로 읽는다", () => {
     render(<MemoryRouter initialEntries={["/fortune"]}><FortuneObservatory /></MemoryRouter>);
     const cards = screen.getByRole("region", { name: "오늘은 무엇이 궁금한가요?" });
+    expect(within(cards).getAllByRole("heading", { level: 3 })).toHaveLength(7);
+    fireEvent.click(within(cards).getByRole("button", { name: /개 더보기$/ }));
     for (const { title, subtitle, group } of FORTUNE_EXPERIENCES) {
       expect(within(cards).getByRole("button", { name: `${title} ${subtitle} ${group}` })).toBeTruthy();
     }
@@ -85,9 +87,13 @@ it("switches saved notebook scope along with the actor without deleting their re
   const notes = { favorites: ["tarot"], notebook: [{ id: "saved-A", title: "Account A only", text: "Private note", savedAt: "2026-09-22" }] };
   writeFortunePreferences(notes, "actor-A");
   render(<Observatory />);
-  expect(screen.getByRole("button", { name: "나의 보관함 1" })).toBeTruthy();
+  fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+  expect(screen.getByRole("menuitemcheckbox", { name: "나의 보관함 1" })).toBeTruthy();
+  fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
   act(() => { actor.switch("actor-B"); });
-  expect(screen.getByRole("button", { name: "나의 보관함 0" })).toBeTruthy();
+  fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+  expect(screen.getByRole("menuitemcheckbox", { name: "나의 보관함 0" })).toBeTruthy();
+  fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
   expect(readFortunePreferences("actor-A")).toEqual(notes);
   expect(readFortunePreferences("actor-B").notebook).toHaveLength(0);
 });

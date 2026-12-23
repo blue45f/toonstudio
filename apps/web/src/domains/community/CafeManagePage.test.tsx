@@ -18,7 +18,6 @@ vi.mock("@/shared/lib/store", () => ({
   useApp: (select: (state: typeof mocks.state) => unknown) => select(mocks.state),
 }));
 vi.mock("@/shared/seo/use-document-title", () => ({ useDocumentTitle: () => undefined }));
-vi.mock("@/shared/motion-assets", () => ({ MotionIllustration: () => null }));
 
 const allowedCafe: CommunityCafe = {
   id: "allowed", slug: "allowed", name: "권한이 있는 검증 카페", description: "", genre: "", kind: "genre",

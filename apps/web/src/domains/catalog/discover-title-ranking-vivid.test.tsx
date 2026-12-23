@@ -295,7 +295,7 @@ describe("탐색 · 작품 상세 · 통합 랭킹 비비드 & 초직관 UX 계�
     expect(thrillUrl.searchParams.get("status")).toBe("completed");
   });
 
-  it("TitleDetailHero와 QuickDecisionRibbon은 스펙트럼 3px 복구·단일 주 CTA·접근성 시놉시스를 충족한다", () => {
+  it("TitleDetailHero와 QuickDecisionRibbon은 스펙트럼 3px 복구·단일 주 CTA를 충족한다", () => {
     const sample = makeTitle("detail");
     const remixBlueprint = buildThreeCutRemixBlueprint({ slug: sample.slug, genres: sample.genres });
 
@@ -306,7 +306,6 @@ describe("탐색 · 작품 상세 · 통합 랭킹 비비드 & 초직관 UX 계�
           reviewAvg={4.8}
           reviewCount={310}
           estimated={false}
-          showSynopsis
           firstEpisodeHref="/title/slug-detail/read/1"
         />
         <TitleDetailQuickDecisionRibbon
@@ -319,7 +318,8 @@ describe("탐색 · 작품 상세 · 통합 랭킹 비비드 & 초직관 UX 계�
       </MemoryRouter>,
     );
 
-    expect(screen.getByText(sample.synopsis).getAttribute("aria-hidden")).toBeNull();
+    // 줄거리는 머리에서 되풀이하지 않고 아래 "작품 소개" 구간에만 있다.
+    expect(screen.queryByText(sample.synopsis)).toBeNull();
     expect(container.querySelector(".title-detail-spectrum-edge")).not.toBeNull();
     expect(screen.getByTestId("title-detail-hero-genres").textContent).toContain("액션");
 

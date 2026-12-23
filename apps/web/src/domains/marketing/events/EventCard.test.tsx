@@ -143,7 +143,7 @@ describe("EventCard", () => {
     const img = container.querySelector("img");
     // 베타 오픈 상세 페이지 히어로와 같은 자체 아트다. 공용 섹션 이미지로
     // 되돌아가면 이 단언이 깨진다.
-    expect(img?.getAttribute("src")).toBe("/images/hero-studio.webp");
+    expect(img?.getAttribute("src")).toBe("/brand/ink-tide/scenes/crate.webp");
   });
 
   it("자체 아트가 없는 이벤트는 공용 이미지 대신 타이포그래픽 커버를 쓴다", () => {

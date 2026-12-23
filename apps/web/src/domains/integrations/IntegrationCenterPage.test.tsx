@@ -50,6 +50,11 @@ beforeEach(() => {
 
 afterEach(() => cleanup());
 
+function chooseScreen(name: string) {
+  fireEvent.keyDown(screen.getByRole("button", { name: /(외부 연동|External integrations)$/u }), { key: "Enter" });
+  fireEvent.click(screen.getByRole("menuitem", { name }));
+}
+
 describe("연동 센터 빈 상태와 로딩", () => {
   it("검색 결과가 없으면 빈 상태와 필터 초기화 행동을 보여주고, 초기화하면 목록이 돌아온다", () => {
     render(
@@ -79,13 +84,13 @@ describe("연동 센터 빈 상태와 로딩", () => {
     fireEvent.change(input, { target: { value: "드라이브" } });
     expect(screen.getByRole("region", { name: "외부 연동 목록" })).toBeTruthy();
     expect(screen.queryByRole("region", { name: "연동 실행 상태" })).toBeNull();
-    fireEvent.click(screen.getByRole("link", { name: "실행 상태" }));
+    chooseScreen("실행 상태");
     expect(screen.getByRole("region", { name: "연동 실행 상태" })).toBeTruthy();
     expect(screen.queryByRole("region", { name: "외부 연동 목록" })).toBeNull();
-    fireEvent.click(screen.getByRole("link", { name: "서비스 찾기" }));
+    chooseScreen("서비스 찾기");
     expect(screen.getByPlaceholderText("이름·기능·공급자 검색")).toBe(input);
     expect(input).toHaveProperty("value", "드라이브");
-    fireEvent.click(screen.getByRole("link", { name: "연결 안내" }));
+    chooseScreen("연결 안내");
     expect(screen.getByRole("region", { name: "연동 상태 요약" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "안전한 연동 원칙" })).toBeTruthy();
   });

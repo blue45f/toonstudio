@@ -29,9 +29,10 @@ class FakeIntersectionObserver {
   private readonly callback: IntersectionObserverCallback;
   readonly targets: Element[] = [];
 
-  constructor(callback: IntersectionObserverCallback) {
+  constructor(callback: IntersectionObserverCallback, options?: IntersectionObserverInit) {
     this.callback = callback;
-    FakeIntersectionObserver.instances.push(this);
+    // 쪽 머리 그림도 화면에 들어왔는지 살핀다. 여기서는 목록 끝을 보는 것만 센다.
+    if (options?.rootMargin === "600px") FakeIntersectionObserver.instances.push(this);
   }
 
   observe(target: Element): void {

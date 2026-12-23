@@ -202,7 +202,8 @@ async function selectBalloon(page: Page, id: 'A' | 'B') {
     await select.click();
     await openStudioLayerNavigator(page);
   }
-  await row.click({ position: { x: 12, y: 18 } });
+  // 좁은 행은 왼쪽 끝이 순서 바꾸기 손잡이라서, 사람이 고르듯 레이어 이름을 누른다.
+  await row.locator("[data-studio-layer-name-cell]").click();
   await expect(row).toHaveAttribute('aria-selected', 'true');
 }
 async function dialoguePanel(page: Page) {

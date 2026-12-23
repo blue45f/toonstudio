@@ -56,9 +56,20 @@ function Harness({ initial = "/music?workId=work-a" }: { initial?: string }) {
     <Route path="/showcase/work/:id" element={<p>작품으로 이동함</p>} />
   </Routes></MemoryRouter></StrictMode>;
 }
-const consent = () => screen.getByRole("checkbox", { name: /입력한 장면과 가사를 쓸 권한/ });
-const submit = () => screen.getByRole("form", { name: "오리지널 애니 OST 만들기" });
-const generateButton = () => screen.getByRole("button", { name: /AI (?:오리지널 OST|장면 BGM) 생성/u });
+/** 만들기 판이 닫혀 있으면 열고, 그 단계만 보이게 한다. */
+function step(name: "정하기" | "만들기" | "듣기" | "연결") {
+  if (!screen.queryByRole("dialog", { name: "음악 만들기" })) fireEvent.click(screen.getByRole("button", { name: "만들기" }));
+  fireEvent.click(within(screen.getByRole("navigation", { name: "OST 만들기 순서" })).getByRole("button", { name: new RegExp(`^${name}`, "u") }));
+}
+const travel = (name: string) => fireEvent.click(screen.getByRole("button", { name, hidden: true }));
+const consent = () => screen.getByRole("checkbox", { hidden: true, name: /입력한 장면과 가사를 쓸 권한/ });
+// 다른 단계를 보는 동안 폼은 가려져 이름으로 찾을 수 없다.
+const submit = () => {
+  const form = document.querySelector('form[aria-label="오리지널 애니 OST 만들기"]');
+  if (!form) throw new Error("음악 만들기 폼이 없다");
+  return form;
+};
+const generateButton = () => screen.getByRole("button", { hidden: true, name: /AI (?:오리지널 OST|장면 BGM) 생성/u });
 function fillBrief() {
   fireEvent.change(screen.getByLabelText("음악 제목"), { target: { value: "새 음악" } });
   fireEvent.change(screen.getByLabelText("장면 설명"), { target: { value: "조용한 역에서 두 사람이 재회한다." } });
@@ -67,6 +78,7 @@ function fillBrief() {
   fireEvent.click(consent());
 }
 async function ready() {
+  step("만들기");
   await screen.findByText("Eleven Music 연결 설정됨");
   await waitFor(() => expect(screen.queryByText("기기 보관함을 여는 중…")).toBeNull());
 }
@@ -129,6 +141,30 @@ beforeEach(() => {
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
 describe("music workspace rendered recovery and route regression", () => {
+  it("opens as a listening page and keeps a built-in sound without paid generation", async () => {
+    vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue(undefined);
+    const fetchMock = vi.fn(async () => ({ ok: true, status: 200, arrayBuffer: async () => new Uint8Array([73, 68, 51]).buffer }));
+    vi.stubGlobal("fetch", fetchMock);
+    render(<Harness initial="/music" />);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /^무협 대결/u }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "담기" })).toHaveProperty("disabled", false));
+    fireEvent.click(screen.getByRole("button", { name: "담기" }));
+    await screen.findByText("내 음악에 담았어요 · 무협 비무 대결");
+    expect(fetchMock).toHaveBeenCalledWith("/audio/flow-cues/murim-duel.mp3");
+    expect(mocks.save).toHaveBeenCalledTimes(1);
+    expect(mocks.generate).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
+  });
+
+  it("opens the import step when a guide links to it", async () => {
+    window.location.hash = "#music-import";
+    render(<Harness initial="/music" />);
+    const file = await screen.findByLabelText(/MP3 또는 WAV/u);
+    expect(file.closest("details")).toHaveProperty("open", true);
+    window.location.hash = "";
+  });
+
   it("exports a provider review handoff without dispatching paid generation", async () => {
     render(<Harness />);
     await ready();
@@ -172,14 +208,14 @@ describe("music workspace rendered recovery and route regression", () => {
 
   it("does not dispatch a paid request when the provider is disabled", async () => {
     mocks.status.mockResolvedValue({ enabled: false, reason: "disabled", provider: "elevenlabs", maxSeconds: 60 });
-    render(<Harness />); await screen.findByText("음악 생성 연결 준비 중"); fillBrief();
+    render(<Harness />); step("만들기"); await screen.findByText("음악 생성 연결 준비 중"); fillBrief();
     expect(generateButton()).toHaveProperty("disabled", true);
     fireEvent.submit(submit()); expect(mocks.generate).not.toHaveBeenCalled();
   });
 
   it("retries a failed library read explicitly without presenting a false empty library", async () => {
     mocks.load.mockRejectedValueOnce(new Error("OPFS temporarily unavailable"));
-    render(<Harness />); await ready(); fillBrief();
+    render(<Harness />); await ready(); fillBrief(); step("듣기");
     await screen.findByText("OPFS temporarily unavailable");
     expect(screen.queryByText("아직 만들어진 음악이 없어요")).toBeNull();
     expect(generateButton()).toHaveProperty("disabled", true);
@@ -240,7 +276,7 @@ describe("music workspace rendered recovery and route regression", () => {
 
   it("keeps the audio and its confirmation dialog when deletion fails", async () => {
     mocks.load.mockResolvedValue([output()]); mocks.remove.mockRejectedValue(new Error("delete failed"));
-    render(<Harness />); await ready();
+    render(<Harness />); await ready(); step("듣기");
     const card = await screen.findByRole("article", { name: "저장된 음악 1 음원" });
     fireEvent.click(within(card).getByRole("button", { name: "삭제" }));
     fireEvent.click(within(card).getByRole("button", { name: "삭제 확인" }));
@@ -251,7 +287,7 @@ describe("music workspace rendered recovery and route regression", () => {
 
   it("switches the current work without reloading storage or losing the creative draft", async () => {
     render(<Harness />); await ready(); fillBrief();
-    fireEvent.click(screen.getByRole("button", { name: "작품 B로 이동" }));
+    travel("작품 B로 이동");
     await screen.findByText("새 음악 연결 작품: work-b");
     await waitFor(() => expect(consent()).toHaveProperty("checked", false));
     expect(screen.getByLabelText("장면 설명")).toHaveProperty("value", "조용한 역에서 두 사람이 재회한다.");
@@ -263,7 +299,7 @@ describe("music workspace rendered recovery and route regression", () => {
 
   it("does not resurrect a saved track's work when reusing it from unbound /music", async () => {
     mocks.load.mockResolvedValue([output(1, "owner-a", "previous-work")]);
-    render(<Harness initial="/music" />); await ready();
+    render(<Harness initial="/music" />); await ready(); step("듣기");
     fireEvent.click(screen.getByRole("button", { name: "설정 다시 사용" }));
     expect(consent()).toHaveProperty("checked", false);
     fireEvent.click(consent()); fireEvent.submit(submit());
@@ -276,7 +312,7 @@ describe("music workspace rendered recovery and route regression", () => {
     render(<Harness />); await ready(); fillBrief(); fireEvent.submit(submit());
     await generatedCard();
     await waitFor(() => expect(generateButton()).toHaveProperty("disabled", false));
-    fireEvent.click(screen.getByRole("button", { name: "작품 B로 이동" }));
+    travel("작품 B로 이동");
     await screen.findByText("새 음악 연결 작품: work-b");
     expect(screen.getByText(/저장 확인이 필요한 음원이 1곡/)).toBeTruthy();
     fireEvent.click(screen.getByRole("checkbox", { name: "현재 작품에 연결해 만든 음악만 보기" }));
@@ -285,7 +321,8 @@ describe("music workspace rendered recovery and route regression", () => {
   });
 
   it("applies a complete webtoon theme pack without sending a paid request", async () => {
-    render(<Harness />); await ready();
+    render(<Harness />); await ready(); step("정하기");
+    fireEvent.click(screen.getByRole("button", { name: "배경 음악. 대사를 방해하지 않는 장면 음악" }));
     fireEvent.click(screen.getByRole("button", { name: /헌터 레이드/u }));
     expect(screen.getByLabelText("장면 분위기")).toHaveProperty("value", "hunter");
     expect(screen.getByLabelText("음악 용도")).toHaveProperty("value", "trailer");
@@ -325,7 +362,7 @@ describe("music workspace rendered recovery and route regression", () => {
       isOwner: true,
       revision: 3,
     });
-    render(<Harness />); await ready();
+    render(<Harness />); await ready(); step("연결");
     const publication = await screen.findByRole("complementary", { name: "독자용 BGM 게시 연결" });
     fireEvent.change(within(publication).getByLabelText("연결할 보안 웹 주소 (HTTPS MP3)"), {
       target: { value: "https://cdn.example.test/work-a-opening.mp3" },
@@ -399,7 +436,7 @@ describe("music workspace rendered recovery and route regression", () => {
 
   it("preserves existing audio during refresh failure and blocks new paid requests", async () => {
     mocks.load.mockResolvedValueOnce([output()]).mockRejectedValue(new Error("read failed"));
-    render(<Harness />); await ready(); fillBrief();
+    render(<Harness />); await ready(); fillBrief(); step("듣기");
     const card = screen.getByRole("article", { name: "저장된 음악 1 음원" });
     fireEvent.click(screen.getByRole("button", { name: "보관함 다시 확인" }));
     await screen.findByText("read failed");
@@ -420,8 +457,8 @@ describe("music workspace rendered recovery and route regression", () => {
     const steps = () => within(flow).getAllByRole("listitem");
     expect(steps()).toHaveLength(4);
     expect(steps()[0]?.getAttribute("aria-current")).toBe("step");
-    expect(within(flow).getAllByRole("link").map((link) => link.getAttribute("href")))
-      .toEqual(["#music-brief", "#music-generate", "#music-library", "#music-publish"]);
+    expect(within(flow).getAllByRole("button").map((button) => button.textContent))
+      .toEqual(["정하기 · 지금 할 일", "만들기 · 다음", "듣기 · 다음", "연결 · 다음"]);
 
     fillBrief();
     expect(steps()[1]?.getAttribute("aria-current")).toBe("step");
@@ -429,6 +466,7 @@ describe("music workspace rendered recovery and route regression", () => {
     await generatedCard();
     await waitFor(() => expect(steps()[3]?.getAttribute("aria-current")).toBe("step"));
 
+    step("연결");
     const publication = await screen.findByRole("complementary", { name: "독자용 BGM 게시 연결" });
     fireEvent.change(within(publication).getByLabelText("연결할 보안 웹 주소 (HTTPS MP3)"), {
       target: { value: "https://cdn.example.test/work-a-opening.mp3" },

@@ -10,7 +10,6 @@ import {
   LoaderCircle,
   RotateCcw,
   SendHorizontal,
-  Compass,
   Square,
   UserRound,
   Layers,
@@ -22,6 +21,7 @@ import { useNavigate } from "react-router-dom";
 import { useSession } from "@/domains/auth/public/session/auth-session-store";
 import { userAiAutomaticExternalConnectionsForCapability, useUserAi } from "@/shared/ai/user-ai-store";
 import { useI18n } from "@/shared/lib/i18n";
+import { MoreMenu } from "@/shared/components/scene/MoreMenu";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 import Link from "@/shared/navigation/router-link";
@@ -56,7 +56,7 @@ import {
   DirectorStatusBadge,
   DirectorUnavailableNotice,
 } from "./AiCreativeDirectorSupportCards";
-import { AI_DIRECTOR_ANCHOR, LUNA_ART_BASE } from "./ai-studio-hub";
+import { AI_DIRECTOR_ANCHOR, LUNA_ART } from "./ai-studio-hub";
 import {
   applyAnswerTuningToSystemPrompt,
   DEFAULT_ANSWER_TUNING,
@@ -400,10 +400,10 @@ export function AiCreativeDirectorPanel({ className }: { readonly className?: st
   };
 
   const bubble = availability.state === "checking"
-    ? bt("AI 연결을 확인하고 있어요. 그동안 무엇을 할지 골라 두세요.", "Checking the AI connection. Pick what you'd like to do meanwhile.")
+    ? bt("AI 연결을 확인하고 있어요.", "Checking the AI connection.")
     : availability.canSubmit
-      ? bt("안녕하세요! 저는 당신의 AI 크리에이티브 디렉터, 루나예요. 어떤 이야기를 함께 만들어 볼까요?", "Hello! I'm Luna, your AI creative director. What story shall we build together?")
-      : bt("지금은 AI 연결이 준비되지 않았어요. 할 일을 고르면 바로 쓸 수 있는 도구로 안내할게요.", "AI isn't connected right now. Pick a task and I'll point you to a tool you can use today.");
+      ? bt("어떤 이야기를 함께 만들까요?", "What story shall we build together?")
+      : bt("AI가 없어도 쓸 수 있는 도구를 알려 줄게요.", "I'll point you to tools that work without AI.");
 
   const answerSuggestion = answer ? findAiDirectorSuggestion(answer.suggestionId) : undefined;
   const localCoachSuggestion = localCoachBrief ? findAiDirectorSuggestion(localCoachBrief.suggestionId) : undefined;
@@ -413,30 +413,26 @@ export function AiCreativeDirectorPanel({ className }: { readonly className?: st
       id={AI_DIRECTOR_ANCHOR}
       aria-labelledby={`${formId}-title`}
       className={cn(
-        "relative scroll-mt-24 overflow-hidden rounded-[2rem] border border-line bg-panel p-4 shadow-sm sm:p-6",
+        "relative scroll-mt-24 outline-none!",
         className,
       )}
     >
       <div className="grid gap-5 lg:grid-cols-[minmax(0,0.78fr)_minmax(0,1.22fr)] lg:gap-7">
-        <div className="grid min-w-0 grid-cols-1 items-start gap-3 min-[431px]:grid-cols-[6.5rem_minmax(0,1fr)] min-[431px]:items-end lg:sticky lg:top-4 lg:grid-cols-1 lg:items-stretch lg:self-start">
-          <div className="h-44 overflow-hidden rounded-2xl bg-canvas min-[431px]:h-32 sm:h-40 lg:h-[21rem] lg:rounded-[1.5rem]">
+        <div className="grid min-w-0 grid-cols-[5rem_minmax(0,1fr)] items-center gap-3 sm:grid-cols-[6.5rem_minmax(0,1fr)] lg:sticky lg:top-4 lg:grid-cols-1 lg:items-stretch lg:self-start">
+          <div className="h-20 overflow-hidden rounded-xl bg-canvas sm:h-28 lg:h-[21rem]">
             <img
-              src={`${LUNA_ART_BASE}-640.webp`}
-              srcSet={`${LUNA_ART_BASE}-320.webp 320w, ${LUNA_ART_BASE}-640.webp 640w`}
-              sizes="(min-width: 1024px) 24rem, (min-width: 431px) 7rem, 90vw"
-              width={640}
-              height={637}
+              src={LUNA_ART}
+              width={480}
+              height={480}
               decoding="async"
               fetchPriority="high"
-              alt={bt("은보라색 머리의 AI 크리에이티브 디렉터 Luna 일러스트", "Illustration of Luna, the AI creative director with silver-lilac hair")}
-              className="size-full object-cover object-[center_18%]"
+              alt={bt("콘티를 벽에 붙여 보는 AI 창작 디렉터 루나", "Luna, the AI creative director, pinning storyboards to a wall")}
+              className="size-full object-cover object-[center_24%]"
             />
           </div>
-          <div className="min-w-0 rounded-2xl bg-card p-3.5">
+          <div className="min-w-0">
             <p className="flex flex-wrap items-baseline gap-x-2 text-sm font-bold text-fg">
-              <Compass size={14} className="self-center text-accent" aria-hidden="true" />
-              Luna
-              <span className="text-xs font-semibold text-fg-3 [word-break:keep-all]">{bt("AI 창작 디렉터", "AI Creative Director")}</span>
+              {bt("루나", "Luna")}
             </p>
             <p className="mt-1.5 text-sm leading-6 text-fg-2 [word-break:keep-all]" aria-live="polite">{bubble}</p>
           </div>
@@ -445,8 +441,7 @@ export function AiCreativeDirectorPanel({ className }: { readonly className?: st
         <div className="min-w-0">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="min-w-0">
-              <p className="text-xs font-bold tracking-wide text-accent">{bt("AI 창작 디렉터 루나", "AI Creative Director")}</p>
-              <h2 id={`${formId}-title`} className="mt-1 text-2xl font-extrabold tracking-[-0.03em] text-fg [text-wrap:balance] [word-break:keep-all] sm:text-[1.75rem]">
+              <h2 id={`${formId}-title`} className="m-0 text-xl font-bold text-fg [text-wrap:balance] [word-break:keep-all]">
                 {bt("무엇을 함께 만들까요?", "What shall we make together?")}
               </h2>
             </div>
@@ -457,48 +452,24 @@ export function AiCreativeDirectorPanel({ className }: { readonly className?: st
             />
           </div>
 
-          <ul className="mt-4 grid gap-2 sm:grid-cols-2" aria-label={bt("제안 목록", "Suggestions")}>
-            {AI_DIRECTOR_SUGGESTIONS.map((suggestion) => {
-              const Icon = SUGGESTION_ICONS[suggestion.icon];
-              const active = suggestion.id === selected.id;
-              return (
-                <li key={suggestion.id} className="min-w-0">
-                  <button
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() => chooseSuggestion(suggestion)}
-                    className={cn(
-                      "flex min-h-14 w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
-                      active ? "bg-accent-soft ring-1 ring-inset ring-accent" : "bg-raised/65 hover:bg-raised",
-                    )}
-                  >
-                    <span className={cn("grid size-9 shrink-0 place-items-center rounded-xl", active ? "bg-accent text-on-accent" : "bg-panel text-accent")}>
-                      <Icon size={17} aria-hidden="true" />
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-sm font-bold text-fg">{bt(suggestion.title.ko, suggestion.title.en)}</span>
-                      <span className="mt-0.5 block text-xs leading-5 text-fg-3">{bt(suggestion.description.ko, suggestion.description.en)}</span>
-                    </span>
-                    <ChevronRight size={16} className={active ? "text-accent" : "text-fg-3"} aria-hidden="true" />
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-
-          <div className="mt-4">
-            <AnswerTuningControls
-              value={answerTuning}
-              onChange={setAnswerTuning}
-              disabled={busy}
-              locale={language.toLowerCase().startsWith("ko") ? "ko" : "en"}
-            />
-          </div>
+          <MoreMenu
+            className="mt-3"
+            label={bt(`${selected.title.ko}, 제안 목록`, `${selected.title.en}, suggestions`)}
+            text={bt(selected.title.ko, selected.title.en)}
+            items={AI_DIRECTOR_SUGGESTIONS.map((suggestion) => ({
+              id: suggestion.id,
+              label: bt(suggestion.title.ko, suggestion.title.en),
+              icon: SUGGESTION_ICONS[suggestion.icon],
+              active: suggestion.id === selected.id,
+              onSelect: () => chooseSuggestion(suggestion),
+            }))}
+          />
 
           <form className="mt-4" onSubmit={(event) => void submit(event)} aria-labelledby={`${formId}-title`}>
-            <label htmlFor={`${formId}-idea`} className="text-sm font-bold text-fg">
+            <label htmlFor={`${formId}-idea`} className="sr-only">
               {bt(`${selected.title.ko} · 요청 내용`, `${selected.title.en} · your request`)}
             </label>
+            <p className="m-0 mt-1 text-sm text-fg-2 [word-break:keep-all]">{bt(selected.description.ko, selected.description.en)}</p>
             <div className="mt-2 rounded-2xl bg-card ring-1 ring-inset ring-line focus-within:ring-2 focus-within:ring-accent">
               <textarea
                 id={`${formId}-idea`}
@@ -551,6 +522,18 @@ export function AiCreativeDirectorPanel({ className }: { readonly className?: st
               </div>
             </div>
           </form>
+
+          <details className="mt-3 border-y border-line">
+            <summary className="flex min-h-11 cursor-pointer items-center text-sm font-bold text-fg-2">{bt("답 다듬기", "Tune the answer")}</summary>
+            <div className="pb-4">
+              <AnswerTuningControls
+                value={answerTuning}
+                onChange={setAnswerTuning}
+                disabled={busy}
+                locale={language.toLowerCase().startsWith("ko") ? "ko" : "en"}
+              />
+            </div>
+          </details>
 
           {availability.canSubmit ? (
             <p className="mt-2 text-xs leading-5 text-fg-3 [word-break:keep-all]">

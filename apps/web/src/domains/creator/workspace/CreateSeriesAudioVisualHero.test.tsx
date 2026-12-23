@@ -26,7 +26,7 @@ describe("CreateSeriesAudioVisualHero", () => {
 
     const hero = screen.getByTestId("hero-create-series");
     expect(hero.querySelector("img")?.getAttribute("src")).toBe(
-      "/brand/atelier-page-heroes/hero-create-series.webp",
+      "/brand/ink-tide/scenes/pile.webp",
     );
     expect(container.querySelector("h1")).toBeNull();
     expect(container.querySelector("audio")).toBeNull();

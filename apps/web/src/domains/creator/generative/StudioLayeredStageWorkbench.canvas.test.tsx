@@ -34,6 +34,12 @@ vi.mock("./layered-stage-storage-and-psd", async (importOriginal) => {
 const canvasMethods = ["getContext", "setPointerCapture", "hasPointerCapture", "releasePointerCapture"] as const;
 const originalDescriptors = new Map(canvasMethods.map((name) => [name, Object.getOwnPropertyDescriptor(HTMLCanvasElement.prototype, name)]));
 const captures = new WeakMap<HTMLCanvasElement, Set<number>>();
+/** 원고 메뉴를 열어 항목을 고른다. */
+function pickArtworkMenu(name: string) {
+  fireEvent.keyDown(screen.getByRole("button", { name: "원고 더보기" }), { key: "Enter" });
+  fireEvent.click(screen.getByRole("menuitemcheckbox", { name }));
+}
+
 beforeEach(() => {
   vi.clearAllMocks();
   vi.stubGlobal("indexedDB", new IDBFactory());
@@ -90,7 +96,7 @@ const event = (pointerId: number, x: number, y = x) => ({
 describe("레이어 캔버스 합성과 포인터 소유권", () => {
   it.each([false, true])("선택 영역 이동은 기존 원고와 비교 합성을 재실행하지 않는다 (compare=%s)", async (compare) => {
     const canvas = await ready();
-    if (compare) fireEvent.click(screen.getByRole("button", { name: "전후 비교" }));
+    if (compare) pickArtworkMenu("전후 비교");
     const before = observed.composite.mock.calls.length;
     fireEvent.click(screen.getByRole("button", { name: "영역 지정" }));
     fireEvent.pointerDown(canvas, event(1, 3));
@@ -102,7 +108,7 @@ describe("레이어 캔버스 합성과 포인터 소유권", () => {
 
   it("비교 분할 위치 변경은 캐시된 두 캔버스의 표시 범위만 바꾼다", async () => {
     await ready();
-    fireEvent.click(screen.getByRole("button", { name: "전후 비교" }));
+    pickArtworkMenu("전후 비교");
     const before = observed.composite.mock.calls.length;
     fireEvent.change(screen.getByLabelText(/스케치 전후 비교 분할/u), { target: { value: "75" } });
     expect(observed.composite).toHaveBeenCalledTimes(before);

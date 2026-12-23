@@ -27,12 +27,12 @@ describe("Studio production toolchain pages", () => {
   it("renders the integrated production overview without exposing NC tools in Open profile", () => {
     renderRoute(<StudioProductionToolchainPage />, "/studio/toolchain?projectId=project-a");
 
-    expect(screen.getByRole("heading", { name: /그리기 이후의 제작/u })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "제작 도구" })).toBeTruthy();
     expect(screen.getByTestId("toolchain-rea-pipeline-receipt-bar")).toBeTruthy();
     fireEvent.click(screen.getByText("전문 실행 트랙과 영수증 안내"));
     fireEvent.click(screen.getByTestId("toolchain-rea-track-comfy-deterministic-seed"));
     expect(screen.getByTestId("toolchain-rea-pipeline-receipt-status").textContent).toContain("ComfyUI");
-    expect(screen.getByRole("link", { name: /제작 작업 시작/u }).getAttribute("href"))
+    expect(screen.getByRole("link", { name: "작업 시작" }).getAttribute("href"))
       .toBe("/studio/jobs?projectId=project-a");
     expect(screen.queryByText("Mixbox")).not.toBeTruthy();
     expect(screen.getByRole("button", { name: /^Open 기본/u }).getAttribute("aria-pressed"))
@@ -46,8 +46,9 @@ describe("Studio production toolchain pages", () => {
     expect(within(steps).getByText("연결 필요")).toBeTruthy();
     expect(within(steps).getByRole("link", { name: /실행기 연결하기/u }).getAttribute("href")).toBe("/studio/engines?projectId=project-a");
     const pages = screen.getByRole("navigation", { name: "제작 도구 화면" });
-    expect(within(pages).getByRole("link", { name: /제작 흐름/u }).getAttribute("aria-current")).toBe("page");
-    expect(within(pages).getByRole("link", { name: /작업 큐/u }).getAttribute("href")).toBe("/studio/jobs?projectId=project-a");
+    fireEvent.keyDown(within(pages).getByRole("button"), { key: "Enter" });
+    expect(screen.getByRole("menuitem", { name: /제작 흐름/u }).getAttribute("aria-current")).toBe("page");
+    expect(screen.getByRole("menuitem", { name: /작업 큐/u }).getAttribute("href")).toBe("/studio/jobs?projectId=project-a");
   });
 
   it("filters engines by status and search without hiding the reason", async () => {
@@ -68,7 +69,7 @@ describe("Studio production toolchain pages", () => {
   it("renders every reviewed engine with an honest disconnected state", () => {
     renderRoute(<StudioEngineCenterPage />, "/studio/engines");
 
-    expect(screen.getByRole("heading", { name: "설치·라이선스 상태" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "설치 상태" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Tesseract OCR" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Mixbox" })).toBeTruthy();
     expect(screen.getAllByText("프로필 제한").length).toBeGreaterThan(0);
@@ -78,7 +79,7 @@ describe("Studio production toolchain pages", () => {
   it("renders the job workspace without claiming durable storage or a live runner prematurely", async () => {
     renderRoute(<StudioProductionJobsPage />, "/studio/jobs?projectId=project-a");
 
-    expect(screen.getByRole("heading", { name: "제작 작업 큐" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "작업 큐" })).toBeTruthy();
     expect(screen.getByText("연결 안 됨")).toBeTruthy();
     expect(screen.getByRole("heading", { name: "처리 중 작업" })).toBeTruthy();
     expect(screen.getByText("아직 제작 작업이 없어요.")).toBeTruthy();

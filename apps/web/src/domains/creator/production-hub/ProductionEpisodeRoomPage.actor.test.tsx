@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, expect, it, vi } from "vitest";
 
+import { openProductionFold } from "./production-fold-test-utils";
 import { ProductionEpisodeRoomPage } from "./ProductionEpisodeRoomPage";
 import { createProductionDemoProject } from "./production-demo";
 import { useProductionProjectSession } from "./use-production-project-session";
@@ -75,6 +76,7 @@ it.each([
   );
 
   expect(screen.queryByText("이전 인계의 질문")).toBeNull();
+  await openProductionFold("episode-room-questions");
   const question = (await screen.findByText(thread.question, { selector: "p" })).closest("li");
   if (!question) throw new Error("회차 질문을 찾지 못했어요.");
   const form = within(question);

@@ -7,6 +7,7 @@
 import { useMemo } from "react";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
+import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
 import { useT } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
 
@@ -19,6 +20,7 @@ import {
   resolveCopy,
 } from "../anchor-lab-copy";
 import { AnchorDropZone } from "./AnchorDropZone";
+import { AnchorRightsCheck } from "./AnchorIdentityPanel";
 import { AnchorSlotCard } from "./AnchorSlotCard";
 import type { AnchorSetBuilder } from "./use-anchor-set-builder";
 
@@ -53,23 +55,15 @@ export function AnchorSetPanel({ builder, previewUrls }: AnchorSetPanelProps) {
   };
 
   return (
-    <section aria-labelledby="anchor-lab-set-title" className="space-y-4 rounded-3xl border border-line bg-panel p-4 sm:p-6">
-      <header className="space-y-1">
-        <h2 id="anchor-lab-set-title" className="text-xl font-bold text-fg">{t("anchorLab.set.title")}</h2>
-        <p className="text-sm leading-relaxed text-fg-2">{t("anchorLab.set.lead")}</p>
-        <p className="text-xs text-fg-3">
-          {t("anchorLab.set.accept", { max: formatMegabytes(ANCHOR_LIMITS.maxImageBytes) })}
-          {" · "}
-          {t("anchorLab.set.recommend", { width: ANCHOR_CAPTURE_CONVENTION.frame.width, height: ANCHOR_CAPTURE_CONVENTION.frame.height })}
-        </p>
-      </header>
+    <section aria-labelledby="anchor-lab-set-title" className="space-y-4">
+      <h2 id="anchor-lab-set-title" className="sr-only">{t("anchorLab.set.title")}</h2>
+      <AnchorRightsCheck builder={builder} />
 
       <AnchorDropZone
         multiple
         disabled={!acceptsFiles}
         reason={builder.rightsConfirmed ? undefined : t("anchorLab.rights.locked")}
         zoneLabel={t("anchorLab.set.dropAll.zone")}
-        hint={t("anchorLab.set.dropAll.hint")}
         chooseLabel={t("anchorLab.set.dropAll.choose")}
         inputLabel={t("anchorLab.set.dropAll.inputLabel")}
         onFiles={builder.assignMany}
@@ -95,7 +89,7 @@ export function AnchorSetPanel({ builder, previewUrls }: AnchorSetPanelProps) {
             value={summary.settled}
           />
         ) : null}
-        <p role="status" className="min-h-5 text-sm text-fg-2">{progressText}</p>
+        <p role="status" className="text-sm text-fg-2">{progressText}</p>
         <div className="flex flex-wrap gap-2">
           {running ? (
             <button type="button" onClick={builder.cancel} className={buttonClass({ variant: "outline", size: "sm" })}>
@@ -134,22 +128,30 @@ export function AnchorSetPanel({ builder, previewUrls }: AnchorSetPanelProps) {
         })}
       </ul>
 
-      <section aria-labelledby="anchor-lab-completeness-title" className="space-y-2 rounded-2xl border border-line bg-card p-4">
+      <SiteDisclosure title={t("anchorLab.set.prepare")}>
+        <div className="space-y-2 text-sm leading-relaxed text-fg-2">
+          <p className="m-0">{t("anchorLab.set.lead")}</p>
+          <p className="m-0">{t("anchorLab.set.dropAll.hint")}</p>
+          <p className="m-0">
+            {t("anchorLab.set.accept", { max: formatMegabytes(ANCHOR_LIMITS.maxImageBytes) })}
+            {" · "}
+            {t("anchorLab.set.recommend", { width: ANCHOR_CAPTURE_CONVENTION.frame.width, height: ANCHOR_CAPTURE_CONVENTION.frame.height })}
+          </p>
+        </div>
+      </SiteDisclosure>
+
+      {completeness.status === "empty" ? null : <section aria-labelledby="anchor-lab-completeness-title" className="space-y-2 rounded-2xl border border-line bg-card p-4">
         <h3 id="anchor-lab-completeness-title" className="font-semibold text-fg">{t("anchorLab.completeness.title")}</h3>
         <p className="text-sm text-fg-2">
-          {completeness.status === "empty"
-            ? t("anchorLab.completeness.empty")
-            : completeness.clean
+          {completeness.clean
               ? t("anchorLab.completeness.clean")
               : completeness.status === "complete"
                 ? t("anchorLab.completeness.complete")
                 : t("anchorLab.completeness.partial", { present: completeness.present.length, total: ANCHOR_ANGLE_IDS.length })}
         </p>
-        {completeness.status !== "empty" ? (
-          <p className="text-sm text-fg-2">
-            {completeness.usableForReferencePack ? t("anchorLab.completeness.usable") : t("anchorLab.completeness.notUsable")}
-          </p>
-        ) : null}
+        <p className="text-sm text-fg-2">
+          {completeness.usableForReferencePack ? t("anchorLab.completeness.usable") : t("anchorLab.completeness.notUsable")}
+        </p>
         {completeness.issues.length > 0 ? (
           <ul className="space-y-1.5">
             {completeness.issues.map((issue) => (
@@ -188,7 +190,7 @@ export function AnchorSetPanel({ builder, previewUrls }: AnchorSetPanelProps) {
             {t("anchorLab.set.invalid")}
           </p>
         ) : null}
-      </section>
+      </section>}
     </section>
   );
 }

@@ -42,6 +42,14 @@ const productionHubPage = readFileSync(
   new URL("../../domains/creator/production-hub/ProductionHubPage.tsx", import.meta.url),
   "utf8",
 );
+const productionProjectHeader = readFileSync(
+  new URL("../../domains/creator/production-hub/ProductionProjectHeader.tsx", import.meta.url),
+  "utf8",
+);
+const productionProjectNav = readFileSync(
+  new URL("../../domains/creator/production-hub/ProductionProjectNav.tsx", import.meta.url),
+  "utf8",
+);
 const explorePage = readFileSync(
   new URL("../../domains/catalog/ExplorePage.tsx", import.meta.url),
   "utf8",
@@ -277,7 +285,8 @@ describe("작업공간+프로젝트 레이아웃 계약 (L2)", () => {
     expect(workspaceRedesign).toContain("grid-template-columns:var(--layout-rail-icon) minmax(0,1fr)}");
     expect(workspaceTaskFrame).toContain("minmax(var(--layout-workspace-topbar),auto)");
     expect(workspaceTaskFrame).toContain(".workspace-task-shell .workspace-topbar{min-height:var(--layout-workspace-topbar)}");
-    expect(workspaceTaskFrame).not.toContain("68px");
+    // 768px 분기점의 뒷자리가 아니라 68px 값 자체만 잡는다.
+    expect(workspaceTaskFrame).not.toMatch(/(?<!\d)68px/u);
   });
 
   it("스냅샷: 상단바 높이는 64px 토큰으로 고정된다 (v3의 72px 상향 되돌림)", () => {
@@ -303,11 +312,15 @@ describe("작업공간+프로젝트 레이아웃 계약 (L2)", () => {
     expect(workspaceV3).not.toContain("grid-template-columns:216px");
   });
 
-  it("프로젝트(ProductionHubPage) 레일은 240px(15rem)에서 216px(13.5rem)으로 통일된다", () => {
-    expect(productionHubPage).toContain("lg:grid-cols-[13.5rem_minmax(0,1fr)]");
-    expect(productionHubPage).not.toContain("lg:grid-cols-[15rem_minmax(0,1fr)]");
-    // 루트 폭은 폭 4단의 app(100rem) 선언 표면(LAYOUT_TOKENS.width.app)을 그대로 유지한다.
-    expect(productionHubPage).toMatch(/max-w-\[100rem\]|LAYOUT_TOKENS\.width\.app/u);
+  it("프로젝트(ProductionHubPage)는 옆 메뉴 없이 app 폭을 다 쓰고, 화면 이동은 머리의 고르기 판 한 곳이다", () => {
+    expect(productionHubPage).toContain("LAYOUT_TOKENS.width.app");
+    for (const source of [productionHubPage, productionProjectHeader]) {
+      expect(source).not.toMatch(/lg:grid-cols-\[(?:15|13\.5)rem/u);
+      expect(source).not.toContain("<aside");
+    }
+    expect(productionHubPage).not.toContain("<ProductionProjectNav");
+    expect(productionProjectHeader.match(/<ProductionProjectNav\b/gu)).toHaveLength(1);
+    expect(productionProjectNav.match(/<ProductionPickerSheet\b/gu)).toHaveLength(1);
   });
 });
 

@@ -9,8 +9,7 @@ import {
   GuideLinkRow,
   GuidePathList,
   GuidePitfall,
-  GuideSectionHeader,
-  GuideSectionShell,
+  GuideSectionFold,
   GuideSteps,
 } from "./EngineeringGuideBlocks";
 import { ARCHITECTURE_GUIDE_REVIEWED_AT } from "./engineering-architecture-guide-overview";
@@ -64,25 +63,27 @@ export function EngineeringArchitectureSection({
   section,
   groupLabel,
   headingLevel = 3,
+  open,
 }: {
   readonly section: ArchitectureGuideSection;
   readonly groupLabel: string;
   readonly headingLevel?: 2 | 3;
+  /** 찾아온 구간은 펼친 채로 보여 준다. */
+  readonly open?: boolean;
 }) {
   useBilingualI18nRevision();
-  const titleId = `${section.id}-title`;
   return (
-    <GuideSectionShell id={section.id} titleId={titleId}>
-      <GuideSectionHeader
+    <GuideSectionFold
+        id={section.id}
         number={section.number}
-        titleId={titleId}
         title={text(section.title)}
         kicker={groupLabel}
         question={text(section.question)}
         oneLine={text(section.oneLine)}
         status={section.status}
         headingLevel={headingLevel}
-      />
+        open={open}
+      >
 
       <div className="mt-6 grid gap-6">
         <GuideEasyBox>{text(section.easy)}</GuideEasyBox>
@@ -150,6 +151,6 @@ export function EngineeringArchitectureSection({
           <GuideLinkRow atlasIds={section.atlasIds} chapterIds={section.chapterIds} glossaryIds={section.glossaryIds} contextLabel={text(section.title)} />
         </div>
       </div>
-    </GuideSectionShell>
+    </GuideSectionFold>
   );
 }

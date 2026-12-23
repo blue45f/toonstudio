@@ -1,5 +1,8 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { existsSync } from "node:fs";
+import { join, resolve } from "node:path";
+
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { Play } from "lucide-react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -11,6 +14,8 @@ import { ScenePanel } from "./ScenePanel";
 import { SceneSwitch } from "./SceneSwitch";
 import { SCENES, sceneMedia } from "./scene-media";
 import type { SceneId } from "./scene-media";
+
+const PUBLIC_DIR = ["apps/web/public", "public"].map((path) => resolve(process.cwd(), path)).find((path) => existsSync(path)) ?? "public";
 
 function media(matching: readonly string[]) {
   vi.stubGlobal("matchMedia", (query: string) => ({
@@ -33,6 +38,19 @@ describe("장면 목록", () => {
       expect(scene.wide.width * scene.wide.height, id).toBeGreaterThan(0);
     }
   });
+
+  it("목록에 적힌 그림과 영상이 모두 공개 폴더에 있고, 두 장면이 한 그림을 나눠 쓰지 않는다", () => {
+    const owners = new Map<string, string>();
+    for (const id of Object.keys(SCENES) as SceneId[]) {
+      const { wide, tall, clip } = sceneMedia(id);
+      const files = [wide.src, wide.small, tall?.src, tall?.small, clip?.small, clip?.wide, clip?.tall];
+      for (const file of files.filter((entry): entry is string => Boolean(entry))) {
+        expect(existsSync(join(PUBLIC_DIR, file)), `${id}: ${file}`).toBe(true);
+      }
+      expect(owners.get(wide.src), `${id}: ${wide.src}`).toBeUndefined();
+      owners.set(wide.src, id);
+    }
+  });
 });
 
 describe("ScenePanel", () => {
@@ -44,14 +62,6 @@ describe("ScenePanel", () => {
     expect(container.querySelector("video, button")).toBeNull();
   });
 
-  it("그림이 아직 없는 장면은 실제 그림과 그 설명만 보여 준다", () => {
-    const { container } = render(<ScenePanel scene="pinboard" />);
-    expect(screen.getByRole("img", { name: SCENES.crew.ko })).toBeTruthy();
-    expect(container.querySelector("img")?.getAttribute("src")).toBe(SCENES.crew.wide.src);
-    expect(container.querySelector("video")).toBeNull();
-    expect(SCENES.pinboard.clip).toBeUndefined();
-  });
-
   it("그림을 이름과 함께 보여 주고, 곁에 이름표가 있으면 화면 읽기에서 건너뛴다", () => {
     const { rerender, container } = render(<ScenePanel scene="draw" />);
     expect(screen.getByRole("img", { name: SCENES.draw.ko })).toBeTruthy();
@@ -60,13 +70,39 @@ describe("ScenePanel", () => {
     expect(container.querySelector(".scene-panel__still")?.getAttribute("src")).toBe(SCENES.draw.wide.src);
   });
 
-  it("정지로 두면 영상 자리도 멈춤 단추도 만들지 않는다", () => {
+  it("쪽 그림은 보이면 한 번만 움직이고 쉰다. 5초 안에 멈추므로 단추를 달지 않는다", async () => {
+    const seen: Array<(entries: Array<{ isIntersecting: boolean; intersectionRatio: number }>) => void> = [];
+    vi.stubGlobal("IntersectionObserver", class {
+      constructor(callback: (typeof seen)[number]) { seen.push(callback); }
+      observe() {}
+      disconnect() {}
+    });
+    vi.spyOn(HTMLMediaElement.prototype, "pause").mockReturnValue(undefined);
+    const play = vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue(undefined);
+    const { container } = render(<ScenePanel scene="chase" />);
+    act(() => { for (const report of seen) report([{ isIntersecting: true, intersectionRatio: 1 }]); });
+    const video = container.querySelector("video");
+    if (!video) throw new Error("영상 자리가 없다");
+    await waitFor(() => expect(container.querySelector('[data-running="true"]')).not.toBeNull());
+    expect(screen.queryByRole("button")).toBeNull();
+    const started = play.mock.calls.length;
+    fireEvent.ended(video);
+    expect(container.querySelector('[data-running="false"]')).not.toBeNull();
+    expect(play.mock.calls.length).toBe(started);
+    const frame = container.querySelector(".scene-panel__frame");
+    if (!frame) throw new Error("그림 틀이 없다");
+    fireEvent.pointerEnter(frame);
+    await waitFor(() => expect(play.mock.calls.length).toBeGreaterThan(started));
+    vi.unstubAllGlobals();
+  });
+
+  it("정지로 두면 영상 자리도 단추도 만들지 않는다", () => {
     const { container } = render(<ScenePanel scene="chase" playback="still" />);
     expect(container.querySelector("video")).toBeNull();
     expect(screen.queryByRole("button")).toBeNull();
   });
 
-  it("가리키면 작은 영상이 붙고, 링크 안에는 멈춤 단추를 넣지 않는다", () => {
+  it("가리키면 작은 영상이 붙고, 링크 안에는 단추를 넣지 않는다", () => {
     vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue(undefined);
     vi.spyOn(HTMLMediaElement.prototype, "pause").mockReturnValue(undefined);
     render(<MemoryRouter><PictureTile to="/learn" scene="brush" label="붓" /></MemoryRouter>);
@@ -75,6 +111,41 @@ describe("ScenePanel", () => {
     fireEvent.pointerEnter(tile);
     expect(tile.querySelector("video")?.getAttribute("src")).toBe(SCENES.brush.clip?.small);
     expect(tile.querySelector("button")).toBeNull();
+  });
+
+  it("손가락으로 넘기다 닿은 타일은 영상을 받지 않고, 초점이 오면 받는다", () => {
+    vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue(undefined);
+    vi.spyOn(HTMLMediaElement.prototype, "pause").mockReturnValue(undefined);
+    render(<MemoryRouter><PictureTile to="/learn" scene="brush" label="붓" /></MemoryRouter>);
+    const tile = screen.getByRole("link", { name: "붓" });
+    const touch = new Event("pointerenter");
+    Object.defineProperty(touch, "pointerType", { value: "touch" });
+    act(() => { tile.dispatchEvent(touch); });
+    expect(tile.querySelector("video")).toBeNull();
+    act(() => tile.focus());
+    expect(tile.querySelector("video")).not.toBeNull();
+  });
+
+  it.each([
+    [512, 1, "small"],
+    [512, 2, "wide"],
+    [1100, 1, "wide"],
+  ] as const)("너비 %ipx 자리를 %i배 화면에서 보면 %s 영상을 받는다", (width, ratio, file) => {
+    const seen: Array<(entries: Array<{ isIntersecting: boolean; intersectionRatio: number }>) => void> = [];
+    vi.stubGlobal("IntersectionObserver", class {
+      constructor(callback: (typeof seen)[number]) { seen.push(callback); }
+      observe() {}
+      disconnect() {}
+    });
+    vi.stubGlobal("devicePixelRatio", ratio);
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(width);
+    vi.spyOn(HTMLMediaElement.prototype, "pause").mockReturnValue(undefined);
+    vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue(undefined);
+    const { container } = render(<ScenePanel scene="chase" ratio="photo" />);
+    act(() => { for (const report of seen) report([{ isIntersecting: true, intersectionRatio: 1 }]); });
+    expect(container.querySelector("video")?.getAttribute("src")).toBe(SCENES.chase.clip?.[file]);
+    expect(container.querySelector("img")?.getAttribute("sizes")).toMatch(/^auto, /u);
+    vi.unstubAllGlobals();
   });
 
   it("play()가 약속을 돌려주지 않거나 바로 던져도 터지지 않고 정지 그림이 남는다", async () => {
@@ -119,6 +190,15 @@ describe("SceneHead", () => {
     expect(screen.queryByText("주소 복사")).toBeNull();
     expect(screen.getByRole("button", { name: "더보기" })).toBeTruthy();
   });
+
+  it("곁에 둔 것은 한 묶음이라 제목과 ⋯가 같은 줄에 남고, 없으면 빈 묶음도 없다", () => {
+    const view = render(<MemoryRouter><SceneHead scene="lesson" title="기능"><input aria-label="찾기" /></SceneHead></MemoryRouter>);
+    const aside = screen.getByLabelText("찾기").parentElement;
+    expect(aside?.className).toBe("scene-head__aside");
+    expect(aside?.parentElement?.className).toBe("scene-head__bar");
+    view.rerender(<MemoryRouter><SceneHead scene="lesson" title="기능">{null}</SceneHead></MemoryRouter>);
+    expect(document.querySelector(".scene-head__aside")).toBeNull();
+  });
 });
 
 describe("MoreMenu", () => {
@@ -141,6 +221,19 @@ describe("MoreMenu", () => {
     expect(copy).toHaveBeenCalledTimes(1);
   });
 
+  it("같은 쪽 안으로 가는 항목은 닫힌 뒤 도착한 칸에 초점을 준다", async () => {
+    media(["max-width: 47.99rem"]);
+    render(
+      <>
+        <MoreMenu label="더보기" items={[{ label: "결과로", href: "#results" }]} />
+        <section id="results" tabIndex={-1}>결과</section>
+      </>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "더보기" }));
+    fireEvent.click(await screen.findByText("결과로"));
+    await waitFor(() => expect(document.activeElement?.id).toBe("results"));
+  });
+
   it("켜고 끄는 항목은 켜진 상태를 화면 읽기에 알린다", () => {
     render(<MemoryRouter><MoreMenu label="더보기" items={[{ label: "집중 보기", active: true, onSelect: () => undefined }]} /></MemoryRouter>);
     fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
@@ -150,6 +243,23 @@ describe("MoreMenu", () => {
   it("담을 것이 없으면 단추도 없다", () => {
     const { container } = render(<MoreMenu label="더보기" items={[]} />);
     expect(container.innerHTML).toBe("");
+  });
+
+  it.each([false, true])("창을 여는 항목은 메뉴가 닫힌 뒤에 열고 초점을 돌려받지 않는다 (narrow=%s)", async (narrow) => {
+    if (narrow) media(["max-width: 47.99rem"]);
+    const field = document.createElement("input");
+    document.body.append(field);
+    // 새 창은 열릴 때의 초점을 기억했다가 닫을 때 돌려준다. 그 자리는 사라진 항목이 아니라 단추여야 한다.
+    let focusedBeforeOpen: Element | null = null;
+    const openPanel = vi.fn(() => { focusedBeforeOpen = document.activeElement; field.focus(); });
+    render(<MemoryRouter><MoreMenu label="더보기" defaultOpen items={[{ label: "배경 음악", opensPanel: true, onSelect: openPanel }]} /></MemoryRouter>);
+    fireEvent.click(narrow ? screen.getByRole("button", { name: "배경 음악" }) : screen.getByRole("menuitem", { name: "배경 음악" }));
+    expect(openPanel).not.toHaveBeenCalled();
+    await waitFor(() => expect(openPanel).toHaveBeenCalledOnce());
+    expect(screen.queryByRole(narrow ? "dialog" : "menu")).toBeNull();
+    expect(focusedBeforeOpen).toBe(screen.getByRole("button", { name: "더보기" }));
+    expect(document.activeElement).toBe(field);
+    field.remove();
   });
 
   it.each([false, true])("빈 메뉴가 다시 나타나도 닫힌 상태를 유지한다 (narrow=%s)", (narrow) => {

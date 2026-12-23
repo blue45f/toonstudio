@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { RESOURCE_MENU_GROUPS, resourceMenuGroupPages } from "./navigation";
 import { ResourceSearchPage } from "./ResourceSearchPage";
+import { isIntroShown, openIntro, openLibrary } from "./scene-test-helpers";
 import type { ResourceSearchProvider } from "./resource-search-config";
 import { RESOURCE_LABELS, type CreatorResource } from "@/shared/lib/creator-resources";
 
@@ -31,55 +32,50 @@ function providerQuery(provider: ResourceSearchProvider) {
   return screen.getByRole<HTMLInputElement>("searchbox", { name: `${RESOURCE_LABELS[provider]} 검색` });
 }
 
-function disclosure(selector: string) {
-  const element = document.querySelector<HTMLDetailsElement>(selector);
-  const summary = element?.querySelector("summary");
-  if (!element || !summary) throw new Error(`접이식 도구가 필요합니다: ${selector}`);
-  return { element, summary };
-}
-
 describe("기관 자료 검색의 모바일 우선 동선", () => {
   it("큰 제공처 소개·전체 메뉴보다 검색과 현재 제공처를 먼저 두며 소개는 다시 열 수 있다", async () => {
     const { container } = mount("nasa", "/research/open-data/nasa");
     const input = providerQuery("nasa");
-    const info = disclosure("[data-resource-source-info]");
-    const menu = disclosure("[data-resource-search-menu]");
-    expect(input.closest("details")).toBeNull();
-    expect(input.compareDocumentPosition(info.element) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(info.element.open).toBe(false); expect(menu.element.open).toBe(false);
-    expect(screen.getByText(/현재 제공처/u).textContent).toContain("NASA");
+    const info = container.querySelector<HTMLElement>("[data-resource-source-info]");
+    if (!info) throw new Error("제공처 소개가 필요합니다.");
+    expect(input.closest("details, [hidden]")).toBeNull();
+    // 소개는 그림 귀퉁이 단추 안, 전체 메뉴는 이름표 안에 닫혀 있다.
+    expect(isIntroShown(info)).toBe(false);
+    expect(screen.queryByRole("navigation", { name: "창작 리서치 메뉴" })).toBeNull();
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("우주 자료");
     expect(container.querySelectorAll("h1")).toHaveLength(1);
-    fireEvent.click(info.summary);
-    expect(info.element.open).toBe(true);
-    expect(within(info.element).getByRole("link", { name: "공식 사이트 열기" }).getAttribute("href")).toBe("https://images.nasa.gov/");
-    expect(info.element.querySelector("img")?.getAttribute("src")).toBe("/brand/research-sources-20261008/nasa.webp");
-    expect(info.element.textContent).toContain("표장·인물·제3자 권리");
+    openIntro();
+    expect(isIntroShown(info)).toBe(true);
+    expect(info.textContent).toContain("NASA");
+    expect(within(info).getByRole("link", { name: "공식 사이트 열기" }).getAttribute("href")).toBe("https://images.nasa.gov/");
+    expect(info.querySelector("img")?.getAttribute("src")).toBe("/brand/research-sources-20261008/nasa.webp");
+    expect(info.textContent).toContain("표장·인물·제3자 권리");
     await waitFor(() => expect(request).toHaveBeenCalled());
   });
 
-  it("메뉴의 원래 목적지를 유지하며 Escape는 검색·현재 URL을 바꾸지 않고 summary로 돌아간다", () => {
-    const { container } = mount("musicbrainz", "/research/music-metadata?q=Nujabes");
-    const menu = disclosure("[data-resource-search-menu]");
+  it("메뉴의 원래 목적지를 유지하며 Escape는 검색·현재 URL을 바꾸지 않고 메뉴 단추로 돌아간다", async () => {
+    mount("musicbrainz", "/research/music-metadata?q=Nujabes");
     const before = screen.getByTestId("resource-location").textContent;
-    fireEvent.click(menu.summary);
+    const { trigger, panel } = openLibrary();
     const reached = new Set<string>();
     // 목적지 그룹을 그대로 유지하되 현재 제공처의 핀보드 바로가기도 포함한다.
     const pinboardHref = "/research?category=costume-props&source=music-metadata";
-    expect(within(menu.element).getByTestId("research-pinboard-projection-link").getAttribute("href")).toBe(pinboardHref);
+    expect(within(panel).getByTestId("research-pinboard-projection-link").getAttribute("href")).toBe(pinboardHref);
     const menuHomeHrefs = ["/research", pinboardHref];
     for (const group of RESOURCE_MENU_GROUPS) {
-      fireEvent.click(within(menu.element).getByRole("button", { name: group.title[0] }));
-      const hrefs = within(menu.element).getAllByRole("link").map(link => link.getAttribute("href"));
+      fireEvent.click(within(panel).getByRole("button", { name: group.title[0] }));
+      const hrefs = within(panel).getAllByRole("link").map(link => link.getAttribute("href"));
       expect(hrefs).toEqual([...menuHomeHrefs, ...resourceMenuGroupPages(group).map(page => page.path)]);
       for (const href of hrefs) if (href) reached.add(href);
     }
     expect([...reached].sort()).toEqual([...menuHomeHrefs, ...RESOURCE_MENU_GROUPS.flatMap(group => group.paths)].sort());
-    const links = within(menu.element).getAllByRole("link");
+    const links = within(panel).getAllByRole("link");
     const last = links[links.length - 1]; if (!last) throw new Error("마지막 링크가 필요합니다.");
     last.focus(); fireEvent.keyDown(last, { key: "Escape" });
-    expect(menu.element.open).toBe(false); expect(document.activeElement).toBe(menu.summary);
+    expect(screen.queryByRole("dialog", { name: "자료실" })).toBeNull();
+    await waitFor(() => expect(document.activeElement).toBe(trigger));
     expect(screen.getByTestId("resource-location").textContent).toBe(before);
-    expect(container.querySelector<HTMLInputElement>('input[type="search"]')?.value).toBe("Nujabes");
+    expect(providerQuery("musicbrainz").value).toBe("Nujabes");
   });
 
   it("검색어를 바꿔도 원고 복귀용 query·hash·history state를 유지한다", async () => {

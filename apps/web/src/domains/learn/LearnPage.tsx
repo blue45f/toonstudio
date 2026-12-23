@@ -11,7 +11,7 @@ import { LearningContractChecklistPage } from "./LearningContractChecklistPage";
 import { LearningResourcesPage } from "./LearningResourcesPage";
 import { LearningRecordsPage } from "./LearningRecordsPage";
 import { LearnSectionShell } from "./LearnSectionShell";
-import { isLearnLessonPath, isLearnSceneHome } from "./learn-home-mode";
+import { hasLearnSceneHead, isLearnLessonPath, isLearnSceneHome } from "./learn-home-mode";
 import { useLearnShareActions } from "./use-learn-share-actions";
 import { TracePracticePage } from "./TracePracticePage";
 import { WebtoonCareerPage } from "./WebtoonCareerPage";
@@ -38,8 +38,9 @@ export function LearnPage() {
   const location = useLocation();
   const share = useLearnShareActions();
   const normalizedPath = trimTrailingSlashes(location.pathname) || "/";
-  // 장면 홈과 강좌 한 편은 같은 두 단추를 ⋯ 안에 둔다.
-  const shareInMore = isLearnSceneHome(location.pathname, location.search, location.hash) || isLearnLessonPath(location.pathname);
+  // 탭 허브 말고는 같은 두 단추를 ⋯ 안에 둔다.
+  const shareInMore = isLearnSceneHome(location.pathname, location.search, location.hash)
+    || isLearnLessonPath(location.pathname) || hasLearnSceneHead(location.pathname);
 
   const isHome = normalizedPath === "/learn";
   const pathMatch = normalizedPath.match(/^\/learn\/paths\/([^/]+)$/u);
@@ -84,18 +85,15 @@ export function LearnPage() {
             {bt("복사하지 못했어요. 주소 표시줄에서 학습 링크를 복사하세요.", "Couldn’t copy the link. Copy it from the address bar.")}
           </p>
         ) : null}
-        {/* 강의실에서 보낸 일회성 연결 주소는 공유 대상에 넣지 않는다. */}
-        {!isLtiDeepLinking && (
-          <button
-            type="button"
-            data-testid="learn-copy-route-link"
-            onClick={() => void share.copy()}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card px-3.5 text-xs font-bold text-fg-2 transition-colors hover:border-accent/45 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-          >
-            {share.copied ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
-            {share.copied ? bt("학습 링크 복사됨", "Link copied") : bt("현재 학습 링크 복사", "Copy learning link")}
-          </button>
-        )}
+        <button
+          type="button"
+          data-testid="learn-copy-route-link"
+          onClick={() => void share.copy()}
+          className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card px-3.5 text-xs font-bold text-fg-2 transition-colors hover:border-accent/45 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        >
+          {share.copied ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
+          {share.copied ? bt("학습 링크 복사됨", "Link copied") : bt("현재 학습 링크 복사", "Copy learning link")}
+        </button>
         <button
           type="button"
           data-testid="learn-export-curriculum-csv"

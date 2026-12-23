@@ -46,7 +46,7 @@ describe("approved immutable review showcase", () => {
     vi.stubGlobal("URL", { ...URL, createObjectURL, revokeObjectURL: vi.fn() });
     const { container } = render(<MemoryRouter><StudioPinnedReviewShowcasePage /></MemoryRouter>);
     expect(await screen.findByRole("heading", { name: first.title })).toBeTruthy();
-    await waitFor(() => expect(container.querySelector("img")?.getAttribute("src")).toBe("blob:cover-url"));
+    await waitFor(() => expect(container.querySelector("article img")?.getAttribute("src")).toBe("blob:cover-url"));
     expect(mocks.page).toHaveBeenCalledWith({ publicId: first.id }, 0);
     vi.unstubAllGlobals();
   });
@@ -76,7 +76,8 @@ describe("approved immutable review showcase", () => {
     mocks.list.mockResolvedValue({ items: [], nextCursor: null });
     render(<MemoryRouter><StudioPinnedReviewShowcasePage /></MemoryRouter>);
     expect(await screen.findByRole("heading", { name: "현재 공개 중인 승인본이 없어요" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: "일반 작품 전시로 돌아가기" }).getAttribute("href")).toBe("/showcase");
+    fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    expect(screen.getByRole("menuitem", { name: "일반 작품 전시로 돌아가기" }).getAttribute("href")).toBe("/showcase");
   });
 
   it("경쟁사 상표와 미연결 비교 바 없이 공개 승인본에 집중하며 영어 로케일을 지원한다", async () => {
@@ -96,7 +97,8 @@ describe("approved immutable review showcase", () => {
     mocks.list.mockResolvedValue({ items: [first], nextCursor: null });
     render(<MemoryRouter><StudioPinnedReviewShowcasePage /></MemoryRouter>);
     await screen.findByRole("heading", { name: first.title });
-    expect(screen.getByRole("link", { name: "Back to the main showcase" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "View snapshot" })).toBeTruthy();
+    fireEvent.keyDown(screen.getByRole("button", { name: "More" }), { key: "Enter" });
+    expect(screen.getByRole("menuitem", { name: "Back to the main showcase" })).toBeTruthy();
   });
 });

@@ -1,10 +1,11 @@
 import { Suspense } from "react";
 import { useSearchParams } from "react-router-dom";
-import { buttonClass } from "@/shared/components/ui/button-utils";
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { MoreMenu } from "@/shared/components/scene/MoreMenu";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { ProductionProjectLoading } from "./ProductionProjectLoading";
 import type { ProductionSurfaceProps as SurfaceProps } from "./production-surface-props";
+import { ProductionTaskStacks } from "./ProductionTaskStacks";
 import { ProductionTaskOutputRefreshContext } from "./production-task-output-refresh-context";
 
 const EpisodeStageHandoffSection = lazyRetry(() => import("./EpisodeStageHandoffSection").then((module) => ({ default: module.EpisodeStageHandoffSection })), "EpisodeStageHandoffSection");
@@ -21,35 +22,39 @@ export function ProductionBoardSurface({ aggregate, access, roleLens, executeStr
   const boardEpisode = boardEpisodeId
     ? aggregate.episodes.find((episode) => episode.episodeId === boardEpisodeId) ?? null
     : null;
-  const roleView = params.get("productionView") === "roles" || (params.has("task") && params.get("productionView") !== "board");
+  const requested = params.get("productionView");
+  // 보드 거르기·묶기 값이나 작업 상세를 실은 주소는 그 값을 읽는 전체 보드로 연다.
+  const boardLink = params.has("openTask") || params.has("handoffEpisode") || [...params.keys()].some((key) => key.startsWith("board"));
+  const mode = requested === "roles" || (params.has("task") && requested !== "board")
+    ? "roles"
+    : requested === "board" || (boardLink && requested !== "glance") ? "board" : "glance";
   const views = [
-    { id: "board", label: bt("팀 제작 보드", "Team board"), active: !roleView },
-    { id: "roles", label: bt("역할별 작업", "Role workspace"), active: roleView },
+    { id: "glance", label: bt("한눈에", "At a glance") },
+    { id: "board", label: bt("팀 제작 보드", "Team board") },
+    { id: "roles", label: bt("역할별 작업", "Role workspace") },
   ] as const;
+  const current = views.find((view) => view.id === mode) ?? views[0];
   return (
     <ProductionTaskOutputRefreshContext.Provider value={refresh ?? null}><div className="min-w-0 space-y-4">
-      <div className="flex flex-wrap gap-2" role="group" aria-label={bt("제작 작업 공간 선택", "Choose a workspace")}>
-        {views.map((view) => (
-          <button
-            key={view.id}
-            type="button"
-            aria-pressed={view.active}
-            className={buttonClass({ variant: view.active ? "solid" : "outline", className: "min-h-11" })}
-            onClick={() => setParams((previous) => {
-              const next = new URLSearchParams(previous);
-              next.set("productionView", view.id);
-              return next;
-            })}
-          >
-            {view.label}
-          </button>
-        ))}
-      </div>
+      <MoreMenu
+        label={formatI18nTemplate(bt("{v0}, 제작 작업 공간 선택", "{v0}, choose a workspace"), { v0: current.label })}
+        text={current.label}
+        items={views.map((view) => ({
+          id: view.id,
+          label: view.label,
+          active: view.id === mode,
+          onSelect: () => setParams((previous) => {
+            const next = new URLSearchParams(previous);
+            next.set("productionView", view.id);
+            return next;
+          }),
+        }))}
+      />
       <Suspense fallback={<ProductionProjectLoading />}>
       {boardEpisode ? (
         <EpisodeStageHandoffSection aggregate={aggregate} episodeId={boardEpisode.episodeId} targetStage="storyboard" />
       ) : null}
-      {roleView
+      {mode === "glance" ? <ProductionTaskStacks aggregate={aggregate} canEdit={access.edit} execute={executeStrict} /> : mode === "roles"
         ? <ProductionRoleWorkspace key={aggregate.projectId} aggregate={aggregate} execute={executeStrict} canEdit={access.edit} roleLens={roleLens} />
         : (
           <ProductionWorkBoard

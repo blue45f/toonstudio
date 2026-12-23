@@ -3,7 +3,6 @@ import {
   ExternalLink,
   FileJson2,
   PlugZap,
-  ShieldCheck,
   TerminalSquare,
 } from "lucide-react";
 
@@ -94,25 +93,9 @@ export function MusicProviderToolkit({
   return (
     <section
       aria-label="외부 AI 음악 툴킷"
-      className="space-y-5 rounded-3xl border border-line bg-card p-5 sm:p-6"
+      className="grid gap-3"
     >
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="max-w-3xl">
-          <p className="flex items-center gap-2 text-xs font-bold tracking-wide text-accent">
-            <PlugZap size={16} aria-hidden /> FREE MUSIC PROVIDER TOOLKIT
-          </p>
-          <h2 className="mt-2 text-xl font-bold [word-break:keep-all]">무료 크레딧·외부 도구로 제작 이어가기</h2>
-          <p className="mt-2 text-sm leading-6 text-fg-2">
-            현재 장면 프롬프트를 외부 서비스로 가져가거나 검수용 JSON으로 보관하세요.
-            외부 결과는 자동 게시하지 않으며, 생성 당시 라이선스와 원본을 확인한 뒤 작품에 연결해요.
-          </p>
-        </div>
-        <span className="rounded-full border border-line px-3 py-1.5 text-xs text-fg-3">
-          정보 확인 {MUSIC_PROVIDER_VERIFIED_AT}
-        </span>
-      </div>
-
-      <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-3 sm:grid-cols-2">
         {MUSIC_PROVIDER_CATALOG.map((provider) => (
           <div
             key={provider.id}
@@ -122,13 +105,16 @@ export function MusicProviderToolkit({
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <h3 className="truncate font-bold">{provider.name}</h3>
-                <p className="mt-1 text-xs leading-5 text-fg-3">{provider.freeAccess}</p>
+                
               </div>
               <span className="shrink-0 rounded-full border border-accent/30 bg-accent/5 px-2 py-1 text-xs font-bold text-accent">
                 {policyLabels[provider.publicationPolicy]}
               </span>
             </div>
 
+            <details className="mt-1 flex-1 text-xs text-fg-2">
+              <summary className="min-h-11 cursor-pointer content-center font-semibold">어떤 도구인가요</summary>
+              <p className="m-0 leading-5">{provider.freeAccess}</p>
             <div className="mt-3 flex flex-wrap gap-1.5" aria-label={`${provider.name} 연동 방식`}>
               {provider.capabilities.map((capability) => (
                 <span
@@ -141,7 +127,7 @@ export function MusicProviderToolkit({
             </div>
 
             <p className="mt-3 text-xs leading-5 text-fg-2">{provider.recommendedFor}</p>
-            <p className="mt-2 flex-1 text-xs leading-5 text-fg-3">{provider.rightsNote}</p>
+            <p className="mt-2 text-xs leading-5 text-fg-3">{provider.rightsNote}</p>
 
             {provider.mcp ? (
               <p className="mt-3 flex items-center gap-1.5 text-xs text-fg-2">
@@ -152,25 +138,27 @@ export function MusicProviderToolkit({
                 <TerminalSquare size={13} aria-hidden /> 터미널 도구 지원
               </p>
             ) : null}
-            <div className="mt-4 grid grid-cols-2 gap-2">
+            </details>
+
+            <div className="mt-2 grid grid-cols-2 gap-2">
               <a
                 href={provider.homeUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg border border-line px-2 text-xs font-semibold hover:bg-panel focus-visible:outline-2 focus-visible:outline-accent"
+                className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-line px-2 text-xs font-semibold hover:bg-panel focus-visible:outline-2 focus-visible:outline-accent"
               >
                 <ExternalLink size={14} aria-hidden /> 열기
               </a>
               <button
                 type="button"
-                className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg border border-line px-2 text-xs font-semibold hover:bg-panel focus-visible:outline-2 focus-visible:outline-accent"
+                className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-line px-2 text-xs font-semibold hover:bg-panel focus-visible:outline-2 focus-visible:outline-accent"
                 onClick={() => void copyPrompt(provider.name)}
               >
                 <ClipboardCopy size={14} aria-hidden /> 프롬프트
               </button>
               <button
                 type="button"
-                className="col-span-2 inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg border border-accent/40 px-2 text-xs font-semibold text-accent hover:bg-accent/5 focus-visible:outline-2 focus-visible:outline-accent"
+                className="col-span-2 inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-accent/40 px-2 text-xs font-semibold text-accent hover:bg-accent/5 focus-visible:outline-2 focus-visible:outline-accent"
                 onClick={() => downloadHandoff(provider.id)}
               >
                 <FileJson2 size={14} aria-hidden /> 검수 인계 JSON
@@ -179,22 +167,14 @@ export function MusicProviderToolkit({
           </div>
         ))}
       </div>
-      <div className="grid gap-3 rounded-2xl border border-line bg-panel/30 p-4 sm:grid-cols-2">
-        <div className="flex gap-3">
-          <ShieldCheck className="mt-0.5 shrink-0 text-accent" size={18} aria-hidden />
-          <p className="text-xs leading-5 text-fg-2">
-            <strong className="text-fg">게시 경계:</strong> 무료 크레딧이 곧 상업 이용권을 뜻하지 않아요.
-            시안 전용 공급자의 결과는 사이트 BGM으로 자동 승격하지 않아요.
-          </p>
-        </div>
-        <div className="flex gap-3">
-          <TerminalSquare className="mt-0.5 shrink-0 text-accent" size={18} aria-hidden />
-          <p className="text-xs leading-5 text-fg-2 [word-break:keep-all]">
-            <strong className="text-fg">계정·보안 경계:</strong> 외부 연동 인증은 각 서비스 로그인이나
-            내 PC 환경에서 진행하며, 작업 화면에 개인 키를 저장하지 않아요.
-          </p>
-        </div>
-      </div>
+      <details className="rounded-xl border border-line px-3 text-xs text-fg-2 [word-break:keep-all]">
+        <summary className="min-h-11 cursor-pointer content-center font-semibold">가져가기 전에 볼 것 · 정보 확인 {MUSIC_PROVIDER_VERIFIED_AT}</summary>
+        <ul className="m-0 grid gap-2 pb-3 pl-4 leading-5">
+          <li>외부 결과는 자동 게시하지 않으며, 생성 당시 라이선스와 원본을 확인한 뒤 작품에 연결해요.</li>
+          <li><strong className="text-fg">게시 경계:</strong> 무료 크레딧이 곧 상업 이용권을 뜻하지 않아요. 시안 전용 공급자의 결과는 사이트 BGM으로 자동 승격하지 않아요.</li>
+          <li><strong className="text-fg">계정·보안 경계:</strong> 외부 연동 인증은 각 서비스 로그인이나 내 PC 환경에서 진행하며, 작업 화면에 개인 키를 저장하지 않아요.</li>
+        </ul>
+      </details>
     </section>
   );
 }

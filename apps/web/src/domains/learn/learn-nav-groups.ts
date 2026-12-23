@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 
 import { defineBilingualText } from "@/shared/lib/i18n-bilingual-copy";
+import { trimTrailingSlashes } from "@/shared/lib/trim-trailing-slashes";
 
 type LearnNavLabel = ReturnType<typeof defineBilingualText>;
 
@@ -90,3 +91,20 @@ export const LEARN_NAV_GROUPS: readonly LearnNavGroupSpec[] = [
     ],
   },
 ];
+
+export const LEARN_PROGRESS_LABELS = {
+  label: defineBilingualText("learnProgressStrip", "label", "내 학습 진행", "My learning progress"),
+  done: defineBilingualText("learnProgressStrip", "done", "레슨 완료", "lessons completed"),
+  records: defineBilingualText("learnProgressStrip", "records", "내 학습 기록", "My records"),
+} as const;
+
+/**
+ * 목적지 하나만 현재로 표시한다. 학습 홈은 정확히 일치할 때와 강좌 한 편에서,
+ * 학습 경로는 경로 상세(/learn/paths/*)와 홈의 앵커(#learning-paths)에서 현재다.
+ */
+export function isCurrentLearnNav(path: string, pathname: string, hash: string): boolean {
+  const here = trimTrailingSlashes(pathname) || "/";
+  if (path === "/learn#learning-paths") return here.startsWith("/learn/paths/") || (here === "/learn" && hash === "#learning-paths");
+  if (path === "/learn") return (here === "/learn" && hash !== "#learning-paths") || here.startsWith("/learn/lessons/");
+  return here === path || here.startsWith(`${path}/`);
+}

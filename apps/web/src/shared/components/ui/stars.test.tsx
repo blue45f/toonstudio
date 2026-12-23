@@ -22,11 +22,15 @@ describe("RatingInline", () => {
     expect(screen.getByText("(1,820)")).toBeTruthy();
   });
 
-  it("합성 지표(estimated)면 별을 보여주지 않고 별점 정보 없음을 표기한다", () => {
+  it("목록용(xs)은 별 하나와 숫자로 줄이고 읽는 이름을 남긴다", () => {
+    const { container } = render(<RatingInline value={4.7} size="xs" />);
+    expect(container.querySelectorAll("svg")).toHaveLength(1);
+    expect(container.textContent).toBe("별점 4.7");
+  });
+
+  it("합성 지표(estimated)면 별도 숫자도 빈말도 그리지 않는다", () => {
     const { container } = render(<RatingInline value={4.2} count={300} estimated />);
-    expect(container.querySelectorAll("svg")).toHaveLength(0);
-    expect(screen.getByText("별점 정보가 없어요")).toBeTruthy();
-    expect(screen.queryByText("4.2")).toBeNull();
-    expect(screen.queryByText(/300/)).toBeNull();
+    expect(container.childElementCount).toBe(0);
+    expect(container.textContent).toBe("");
   });
 });

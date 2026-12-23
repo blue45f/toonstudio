@@ -15,8 +15,12 @@ for (const width of [390, 1440]) {
     await page.goto("/studio/p/board-script/story?view=script&uiMode=focus", { waitUntil: "domcontentloaded" });
     await body.fill(original);
     await expect(saved).toBeVisible();
-    await page.locator("summary").filter({ hasText: "프로젝트 메뉴" }).click();
-    await page.getByRole("link", { name: "아이디어 보드", exact: true }).click();
+    // 대본과 아이디어 보드를 오가는 길은 작품 머리의 더보기에 있다.
+    const openBoard = async () => {
+      await page.locator("main .scene-head__more").click();
+      await page.locator(".more-menu__item").filter({ hasText: /^아이디어 보드$/u }).click();
+    };
+    await openBoard();
     const form = board.getByRole("form", { name: "카드 더하기" }).first();
     for (const card of cards) {
       await form.getByLabel("내용").fill(card);
@@ -43,9 +47,7 @@ for (const width of [390, 1440]) {
     await expect(body).toHaveValue(expected);
     await expect(append).toBeDisabled();
     await testInfo.attach("카드에서 대본까지", { body: await excerpt.screenshot(), contentType: "image/png" });
-    const returnToBoard = page.getByRole("link", { name: "아이디어 보드", exact: true });
-    if (!await returnToBoard.isVisible()) await page.locator("summary").filter({ hasText: "프로젝트 메뉴" }).click();
-    await returnToBoard.click();
+    await openBoard();
     await expect(board).toBeVisible();
     for (const card of cards) await expect(board.getByText(card, { exact: true }).first()).toBeVisible();
   });

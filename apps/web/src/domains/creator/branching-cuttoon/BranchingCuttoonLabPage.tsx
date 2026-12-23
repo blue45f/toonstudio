@@ -8,12 +8,15 @@ import {
   type BranchingCuttoonGraph,
   type BranchingIssue,
 } from "./model";
-import { FileJson, FileSpreadsheet, FlaskConical, Pencil, Play } from "lucide-react";
+import { ArrowDownUp, ClipboardCheck, FileJson, FilePlus2, FileSpreadsheet, Pencil, Play, SlidersHorizontal } from "lucide-react";
 import { useMemo, useState, type ReactElement } from "react";
 
 import { resolveAtelierHorizonHeroLocale } from "@/shared/audio/atelier-horizon-media-packs";
+import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
 import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { Container } from "@/shared/components/container";
+import { PageExtra } from "@/shared/components/scene/PageExtras";
+import { SceneHead } from "@/shared/components/scene/SceneHead";
 import { useI18n } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
 
@@ -23,7 +26,6 @@ import { createSampleBranchingGraph } from "./branching-cuttoon-sample";
 import { browserLocalStorage, readDraft, writeDraft } from "./branching-cuttoon-storage";
 import {
   BC_DANGER_BUTTON,
-  BC_FOCUS_RING,
   BC_HEADING,
   BC_HINT,
   BC_PRIMARY_BUTTON,
@@ -42,6 +44,9 @@ import type { StorageResolver } from "@/shared/lib/browser-preferences";
 
 /** 읽던 위치를 저장하는 작품 식별자. 이 화면의 초안은 작품이 하나뿐이다. */
 const DRAFT_WORK_ID = "draft";
+
+/** 접기 안에서는 카드 테두리와 겹치는 제목을 뺀다. */
+const FOLDED_SURFACE = "[&>section]:rounded-none [&>section]:border-0 [&>section]:bg-transparent [&>section]:p-0 [&>section]:shadow-none [&>section>h3]:sr-only";
 
 const TOPOLOGY_MODES = [
   { id: "diamond-convergence", labelKey: "branchingCuttoon.rea.topology.diamondConvergence" },
@@ -75,9 +80,10 @@ export interface BranchingCuttoonLabPageProps {
   readonly storage?: StorageResolver;
 }
 
-/** 아무것도 만들지 않은 초안인지: 장면이 시작 하나뿐이고 컷·선택지가 없다. */
-function isPristine(graph: BranchingCuttoonGraph): boolean {
-  return graph.cuts.length === 0 && graph.nodes.length <= 1 && graph.nodes.every((node) => node.cutIds.length === 0 && node.choices.length === 0);
+/** 아무것도 만들지 않은 초안인지: 장면이 시작 하나뿐이고 컷·선택지가 없으며, 제목도 새 초안 그대로다. */
+function isPristine(graph: BranchingCuttoonGraph, blank: BranchingCuttoonGraph): boolean {
+  return graph.cuts.length === 0 && graph.nodes.length <= 1 && graph.title === blank.title
+    && graph.nodes.every((node) => node.cutIds.length === 0 && node.choices.length === 0 && node.title === blank.nodes[0]?.title);
 }
 
 /**
@@ -111,7 +117,10 @@ export function BranchingCuttoonLabPage({ storage }: BranchingCuttoonLabPageProp
   const [draftUnreadable, setDraftUnreadable] = useState(initial.unreadable);
   const [pending, setPending] = useState<PendingReplace | null>(null);
   const [applied, setApplied] = useState<AppliedNotice | null>(null);
+  const [editorOpen, setEditorOpen] = useState(false);
   const report = useMemo(() => validateBranchingCuttoon(graph), [graph]);
+
+  const pristine = isPristine(graph, createBranchingGraph({ title: t("branchingCuttoon.page.newGraphTitle"), startTitle: t("branchingCuttoon.page.newStartTitle") }));
 
   const commitGraph = (next: BranchingCuttoonGraph): void => {
     setGraph(next);
@@ -121,11 +130,13 @@ export function BranchingCuttoonLabPage({ storage }: BranchingCuttoonLabPageProp
   };
 
   const nextJump = (request: Omit<BranchingJumpRequest, "nonce">): void => {
+    setEditorOpen(true);
     setJump((current) => ({ ...request, nonce: (current?.nonce ?? 0) + 1 }));
   };
 
   const selectNode = (nodeId: string, focus: boolean): void => {
     setSelectedNodeId(nodeId);
+    setEditorOpen(true);
     if (focus) nextJump({ nodeId });
   };
 
@@ -145,7 +156,7 @@ export function BranchingCuttoonLabPage({ storage }: BranchingCuttoonLabPageProp
 
   /** 지금 초안을 다른 그래프로 바꾼다. 만들어 둔 내용이 있으면 먼저 확인한다. */
   const requestReplace = (replacement: PendingReplace): void => {
-    if (isPristine(graph)) applyReplace(replacement);
+    if (pristine) applyReplace(replacement);
     else setPending(replacement);
   };
 
@@ -155,6 +166,10 @@ export function BranchingCuttoonLabPage({ storage }: BranchingCuttoonLabPageProp
     graph: createBranchingGraph({ title: t("branchingCuttoon.page.newGraphTitle"), startTitle: t("branchingCuttoon.page.newStartTitle") }),
     ignoredFieldCount: 0,
   });
+
+  // 아직 만든 것이 없으면 빈 지도 대신 샘플이 갈라지는 모습을 보여 주고, 누르면 그 샘플을 연다.
+  const mapGraph = useMemo(() => (pristine ? createSampleBranchingGraph(t) : graph), [graph, pristine, t]);
+  const mapReport = useMemo(() => (pristine ? validateBranchingCuttoon(mapGraph) : report), [mapGraph, pristine, report]);
 
   const exportNodesCsv = (): void => {
     const csv = buildBranchingCuttoonNodesCsv(graph, report, topologyMode, auditRule);
@@ -169,21 +184,11 @@ export function BranchingCuttoonLabPage({ storage }: BranchingCuttoonLabPageProp
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
-  const modeButton = (value: Mode, label: string, Icon: typeof Pencil): ReactElement => (
-    <button
-      type="button"
-      aria-pressed={mode === value}
-      onClick={() => setMode(value)}
-      className={cn(
-        "inline-flex min-h-11 items-center gap-2 rounded-xl border px-4 text-sm font-bold transition-colors duration-150 motion-reduce:transition-none",
-        BC_FOCUS_RING,
-        mode === value ? "border-accent/60 bg-accent-soft text-fg" : "border-line bg-card text-fg-2 hover:border-line-strong hover:text-fg",
-      )}
-    >
-      <Icon size={16} aria-hidden="true" />
-      {label}
-    </button>
-  );
+  const sampleItem = { label: t("branchingCuttoon.page.loadSample"), icon: FileJson, onSelect: loadSample };
+  // 할 일은 하나만 앞에 둔다. 아직 읽을 것이 없으면 샘플, 만들었으면 미리 읽기, 읽는 중이면 만들기로 돌아간다.
+  const readItem = { label: t("branchingCuttoon.mode.play"), icon: Play, onSelect: () => setMode("play") };
+  const editItem = { label: t("branchingCuttoon.mode.edit"), icon: Pencil, onSelect: () => setMode("edit") };
+  const sampleFirst = mode === "edit" && graph.nodes.length <= 1;
 
   const appliedMessage = applied === null
     ? null
@@ -195,38 +200,129 @@ export function BranchingCuttoonLabPage({ storage }: BranchingCuttoonLabPageProp
 
   return (
     <div data-branching-cuttoon-lab="true" className="min-h-[calc(100dvh-4rem)] break-keep">
-      <Container size="standard" className="py-7 sm:py-10">
-        <header aria-labelledby="branching-cuttoon-title">
-          <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-accent">
-            <FlaskConical size={14} aria-hidden="true" />
-            {t("branchingCuttoon.page.eyebrow")}
-          </p>
-          <h1 id="branching-cuttoon-title" className="mt-3 text-balance text-3xl font-bold tracking-[-0.03em] text-fg sm:text-4xl">
-            {t("branchingCuttoon.page.title")}
-          </h1>
-          <ul className="mt-4 flex flex-wrap gap-2 text-xs font-bold text-fg-2">
+      <Container size="standard" className="py-4 sm:py-6">
+        <SceneHead
+          scene="stairs"
+          size="strip"
+          title={t("branchingCuttoon.page.title")}
+          titleId="branching-cuttoon-title"
+          action={sampleFirst ? sampleItem : mode === "edit" ? readItem : editItem}
+          moreLabel={`${t("branchingCuttoon.mode.groupLabel")} · ${t("branchingCuttoon.page.startNew")} · CSV`}
+          more={[
+            sampleFirst ? readItem : sampleItem,
+            { label: t("branchingCuttoon.page.startNew"), icon: FilePlus2, onSelect: startNew },
+            { label: `${t("branchingCuttoon.transfer.exportHeading")} CSV`, icon: FileSpreadsheet, onSelect: exportNodesCsv },
+          ]}
+        />
+        <PageExtra>
+          <p className={BC_HINT}>{t("branchingCuttoon.page.eyebrow")}</p>
+          <ul className="flex flex-wrap gap-2 text-xs font-bold text-fg-2">
             <li className="inline-flex min-h-7 items-center rounded-full border border-warn/50 bg-warn/10 px-3">{t("branchingCuttoon.page.badgeExperimental")}</li>
             <li className="inline-flex min-h-7 items-center rounded-full border border-line bg-card px-3">{t("branchingCuttoon.page.badgeLocal")}</li>
           </ul>
-        </header>
+          <p className={BC_HINT}>{mode === "edit" ? t("branchingCuttoon.editor.intro") : t("branchingCuttoon.player.intro")}</p>
+        </PageExtra>
+        <AtelierPageVisualHero
+          {...heroCopy}
+          disclosureCount={2}
+          testId="branching-cuttoon-hero"
+        >
+          <p className="m-0 text-sm leading-6 text-fg-2 [word-break:keep-all]">
+            {t("branchingCuttoon.page.intro")}
+          </p>
+          <BranchingNotice tone="info">{t("branchingCuttoon.page.limitsNote")}</BranchingNotice>
+        </AtelierPageVisualHero>
 
-        <div className="my-5">
-          <AtelierPageVisualHero
-            {...heroCopy}
-            disclosureCount={2}
-            testId="branching-cuttoon-hero"
-          >
-            <p className="m-0 text-sm leading-6 text-fg-2 [word-break:keep-all]">
-              {t("branchingCuttoon.page.intro")}
-            </p>
-            <BranchingNotice tone="info">{t("branchingCuttoon.page.limitsNote")}</BranchingNotice>
-          </AtelierPageVisualHero>
+
+        <div className="mt-4 grid gap-3 empty:hidden">
+          {draftUnreadable ? <BranchingNotice tone="warn">{t("branchingCuttoon.storage.draftUnreadable")}</BranchingNotice> : null}
+          {saveFailed ? <BranchingNotice tone="warn">{t("branchingCuttoon.storage.saveFailed")}</BranchingNotice> : null}
+          {appliedMessage ? (
+            <BranchingNotice tone="good">
+              {appliedMessage}
+              {applied !== null && applied.ignoredFieldCount > 0 ? ` ${t("branchingCuttoon.page.appliedIgnored", { count: applied.ignoredFieldCount })}` : ""}
+            </BranchingNotice>
+          ) : null}
         </div>
 
-        <details className="rounded-2xl border border-line bg-card px-4"><summary className="min-h-12 cursor-pointer py-3 text-sm font-semibold text-fg">{t("branchingCuttoon.rea.advancedSettings")}</summary>        <section
+
+        {pending ? (
+          <section role="group" aria-label={t("branchingCuttoon.page.replaceLabel")} className={cn(BC_SURFACE, "mt-4 grid gap-3")}>
+            <p className="text-sm leading-6 text-fg-2">{t("branchingCuttoon.page.replaceConfirm", { count: graph.nodes.length })}</p>
+            <div className="flex flex-wrap gap-2">
+              <button type="button" onClick={() => applyReplace(pending)} className={BC_DANGER_BUTTON}>{t("branchingCuttoon.page.replaceAction")}</button>
+              <button type="button" onClick={() => setPending(null)} className={BC_SMALL_BUTTON}>{t("branchingCuttoon.common.cancel")}</button>
+            </div>
+          </section>
+        ) : null}
+
+        {mode === "edit" ? (
+          <section aria-labelledby="branching-cuttoon-edit-heading" className="mt-4 grid gap-3">
+            <h2 id="branching-cuttoon-edit-heading" className="sr-only">{t("branchingCuttoon.editor.heading")}</h2>
+
+            {graph.nodes.length === 0 ? (
+              <section role="status" className={BC_SURFACE}>
+                <h3 className={BC_HEADING}>{t("branchingCuttoon.editor.emptyTitle")}</h3>
+                <p className="mt-2 text-sm leading-6 text-fg-2">{t("branchingCuttoon.editor.emptyBody")}</p>
+                <div className="mt-4 flex flex-wrap gap-2">
+                  <button type="button" onClick={startNew} className={BC_PRIMARY_BUTTON}>{t("branchingCuttoon.editor.emptyCreate")}</button>
+                  <button type="button" onClick={loadSample} className={BC_SMALL_BUTTON}>{t("branchingCuttoon.page.loadSample")}</button>
+                </div>
+              </section>
+            ) : (
+              <>
+                <BranchingGraphVisualMap
+                  graph={mapGraph}
+                  report={mapReport}
+                  selectedNodeId={pristine ? mapGraph.startNodeId : selectedNodeId}
+                  onSelectNode={pristine ? loadSample : selectNode}
+                />
+                <SiteDisclosure
+                  title={t("branchingCuttoon.editor.heading")}
+                  icon={Pencil}
+                  badge={<span className="text-sm tabular-nums text-fg-2">{graph.nodes.length}</span>}
+                  open={editorOpen}
+                  onToggle={setEditorOpen}
+                >
+                  <BranchingCuttoonEditor
+                    graph={graph}
+                    report={report}
+                    selectedNodeId={selectedNodeId}
+                    onSelectNode={selectNode}
+                    onChange={commitGraph}
+                    jump={jump}
+                    onJumpHandled={() => setJump(null)}
+                  />
+                </SiteDisclosure>
+                <SiteDisclosure
+                  title={t("branchingCuttoon.issues.heading")}
+                  icon={ClipboardCheck}
+                  badge={<span className={cn("text-sm font-bold tabular-nums", report.valid ? "text-fg-2" : "text-bad")}>{report.issues.length}</span>}
+                  bodyClassName={FOLDED_SURFACE}
+                >
+                  <BranchingIssuePanel graph={graph} report={report} onJump={jumpToIssue} />
+                </SiteDisclosure>
+              </>
+            )}
+
+            <SiteDisclosure title={t("branchingCuttoon.transfer.heading")} icon={ArrowDownUp} bodyClassName={FOLDED_SURFACE}>
+              <BranchingTransferPanel
+                graph={graph}
+                onImport={(imported, ignoredFieldCount) => requestReplace({ kind: "import", graph: imported, ignoredFieldCount })}
+              />
+            </SiteDisclosure>
+          </section>
+        ) : (
+          <section aria-labelledby="branching-cuttoon-play-heading" className="mt-4 grid gap-3">
+            <h2 id="branching-cuttoon-play-heading" className="sr-only">{t("branchingCuttoon.player.heading")}</h2>
+            <BranchingCuttoonPlayer graph={graph} workId={DRAFT_WORK_ID} storage={resolve} onOpenEditor={() => setMode("edit")} />
+          </section>
+        )}
+
+        <SiteDisclosure className="mt-4" title={t("branchingCuttoon.rea.advancedSettings")} icon={SlidersHorizontal}>
+        <section
           data-testid="branching-cuttoon-rea-graph-bar"
           aria-label={t("branchingCuttoon.rea.label")}
-          className="mt-3 mb-5 rounded-2xl border border-line bg-card p-4"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
@@ -296,99 +392,8 @@ export function BranchingCuttoonLabPage({ storage }: BranchingCuttoonLabPageProp
               count: graph.nodes.length,
             })}
           </p>
-        </section></details>
-
-        <div className="mt-6 grid gap-3">
-          {draftUnreadable ? <BranchingNotice tone="warn">{t("branchingCuttoon.storage.draftUnreadable")}</BranchingNotice> : null}
-          {saveFailed ? <BranchingNotice tone="warn">{t("branchingCuttoon.storage.saveFailed")}</BranchingNotice> : null}
-          {appliedMessage ? (
-            <BranchingNotice tone="good">
-              {appliedMessage}
-              {applied !== null && applied.ignoredFieldCount > 0 ? ` ${t("branchingCuttoon.page.appliedIgnored", { count: applied.ignoredFieldCount })}` : ""}
-            </BranchingNotice>
-          ) : null}
-        </div>
-
-        <div role="group" aria-label={t("branchingCuttoon.mode.groupLabel")} className="mt-6 flex flex-wrap gap-2">
-          {modeButton("edit", t("branchingCuttoon.mode.edit"), Pencil)}
-          {modeButton("play", t("branchingCuttoon.mode.play"), Play)}
-        </div>
-
-        {pending ? (
-          <section role="group" aria-label={t("branchingCuttoon.page.replaceLabel")} className={cn(BC_SURFACE, "mt-4 grid gap-3")}>
-            <p className="text-sm leading-6 text-fg-2">{t("branchingCuttoon.page.replaceConfirm", { count: graph.nodes.length })}</p>
-            <div className="flex flex-wrap gap-2">
-              <button type="button" onClick={() => applyReplace(pending)} className={BC_DANGER_BUTTON}>{t("branchingCuttoon.page.replaceAction")}</button>
-              <button type="button" onClick={() => setPending(null)} className={BC_SMALL_BUTTON}>{t("branchingCuttoon.common.cancel")}</button>
-            </div>
-          </section>
-        ) : null}
-
-        {mode === "edit" ? (
-          <section aria-labelledby="branching-cuttoon-edit-heading" className="mt-6 grid gap-4">
-            <div className="flex flex-wrap items-end justify-between gap-3">
-              <div className="min-w-0">
-                <h2 id="branching-cuttoon-edit-heading" className={BC_HEADING}>{t("branchingCuttoon.editor.heading")}</h2>
-                <p className={cn(BC_HINT, "mt-1")}>{t("branchingCuttoon.editor.intro")}</p>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                <button type="button" onClick={loadSample} className={BC_SMALL_BUTTON}>
-                  <FileJson size={15} aria-hidden="true" />
-                  {t("branchingCuttoon.page.loadSample")}
-                </button>
-                <button type="button" onClick={startNew} className={BC_SMALL_BUTTON}>{t("branchingCuttoon.page.startNew")}</button>
-                <button type="button" data-testid="branching-cuttoon-export-csv" onClick={exportNodesCsv} className={BC_SMALL_BUTTON}>
-                  <FileSpreadsheet size={15} aria-hidden="true" />
-                  <span>{t("branchingCuttoon.transfer.exportHeading")} CSV</span>
-                </button>
-              </div>
-            </div>
-
-            <BranchingIssuePanel graph={graph} report={report} onJump={jumpToIssue} />
-
-            {graph.nodes.length === 0 ? (
-              <section role="status" className={BC_SURFACE}>
-                <h3 className={BC_HEADING}>{t("branchingCuttoon.editor.emptyTitle")}</h3>
-                <p className="mt-2 text-sm leading-6 text-fg-2">{t("branchingCuttoon.editor.emptyBody")}</p>
-                <div className="mt-4 flex flex-wrap gap-2">
-                  <button type="button" onClick={startNew} className={BC_PRIMARY_BUTTON}>{t("branchingCuttoon.editor.emptyCreate")}</button>
-                  <button type="button" onClick={loadSample} className={BC_SMALL_BUTTON}>{t("branchingCuttoon.page.loadSample")}</button>
-                </div>
-              </section>
-            ) : (
-              <>
-                <BranchingGraphVisualMap
-                  graph={graph}
-                  report={report}
-                  selectedNodeId={selectedNodeId}
-                  onSelectNode={selectNode}
-                />
-                <BranchingCuttoonEditor
-                  graph={graph}
-                  report={report}
-                  selectedNodeId={selectedNodeId}
-                  onSelectNode={selectNode}
-                  onChange={commitGraph}
-                  jump={jump}
-                  onJumpHandled={() => setJump(null)}
-                />
-              </>
-            )}
-
-            <BranchingTransferPanel
-              graph={graph}
-              onImport={(imported, ignoredFieldCount) => requestReplace({ kind: "import", graph: imported, ignoredFieldCount })}
-            />
-          </section>
-        ) : (
-          <section aria-labelledby="branching-cuttoon-play-heading" className="mt-6 grid gap-4">
-            <div>
-              <h2 id="branching-cuttoon-play-heading" className={BC_HEADING}>{t("branchingCuttoon.player.heading")}</h2>
-              <p className={cn(BC_HINT, "mt-1")}>{t("branchingCuttoon.player.intro")}</p>
-            </div>
-            <BranchingCuttoonPlayer graph={graph} workId={DRAFT_WORK_ID} storage={resolve} onOpenEditor={() => setMode("edit")} />
-          </section>
-        )}
+        </section>
+        </SiteDisclosure>
       </Container>
     </div>
   );

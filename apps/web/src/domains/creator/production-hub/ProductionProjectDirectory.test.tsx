@@ -87,7 +87,7 @@ it("목록에서 연 로그인 창을 닫으면 원래 목록 버튼으로 초�
     <header><AuthMenuShell /></header>
     <ProductionProjectDirectory />
   </SessionContext.Provider></MemoryRouter>);
-  const directoryLogin = within(screen.getByRole("region", { name: "로그인하면 팀 제작 프로젝트를 볼 수 있어요" }))
+  const directoryLogin = within(screen.getByRole("heading", { level: 1, name: "제작 프로젝트" }).closest<HTMLElement>("header")!)
     .getByRole("button", { name: "로그인" });
   fireEvent.click(directoryLogin);
   const dialog = await screen.findByRole("dialog", {}, { timeout: 5000 });

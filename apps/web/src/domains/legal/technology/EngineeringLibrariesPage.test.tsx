@@ -73,14 +73,26 @@ function patchedDependencyCount(): number {
 }
 
 describe("EngineeringLibrariesPage", () => {
+  it("한 장 스택의 층은 모두 실제 영역으로 가는 링크이고, 묶음 필터에 가려진 영역도 다시 보인다", () => {
+    const { container } = renderPage();
+    const links = [...container.querySelectorAll<HTMLAnchorElement>("#libraries-overview .eng-dia__layer-link")];
+    expect(links).toHaveLength(LIBRARY_GUIDE_OVERVIEW.diagram.kind === "layers" ? LIBRARY_GUIDE_OVERVIEW.diagram.layers.length : 0);
+    for (const link of links) expect(document.getElementById(link.hash.slice(1)), link.hash).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: /만들고 내보내는 도구/u }));
+    expect(document.getElementById("brush-engines")).toBeNull();
+    fireEvent.click(links[0] as HTMLAnchorElement);
+    expect(document.getElementById("brush-engines")).toBeTruthy();
+  });
+
   it("한 장 스택·고르는 원칙·상태와 라이선스 읽는 법·읽는 법과 모든 영역을 번호 순서대로 그린다", () => {
     const { container } = renderPage();
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toMatch(/무엇으로 만들었고, 왜 그것을 골랐는지/u);
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toMatch(/^라이브러리$/u);
 
     const overview = container.querySelector("#libraries-overview") as HTMLElement;
     expect(overview).toBeTruthy();
     expect(overview.querySelector(`figure[data-diagram="${LIBRARY_GUIDE_OVERVIEW.diagram.id}"]`)).toBeTruthy();
-    const principles = within(overview).getByRole("heading", { level: 3, name: /원칙/u }).parentElement as HTMLElement;
+    const principles = within(overview).getByRole("heading", { level: 2, name: /원칙/u }).closest("section") as HTMLElement;
     expect(principles.querySelectorAll("li")).toHaveLength(LIBRARY_GUIDE_OVERVIEW.principles.length);
     for (const principle of LIBRARY_GUIDE_OVERVIEW.principles) expect(principles.textContent).toContain(principle.title.ko);
     expect(overview.querySelector(".eng-legend")).toBeTruthy();
@@ -252,33 +264,35 @@ describe("EngineeringLibrariesPage", () => {
 
   it("영역 이동 띠는 영역마다 링크를 두고, 모두 펼치기·접기가 라이브러리 카드를 한꺼번에 바꾼다", () => {
     const { container } = renderPage();
-    const strip = screen.getByRole("navigation", { name: "구간 이동" });
-    const links = within(strip).getAllByRole("link");
+    const strip = screen.getByRole("navigation", { name: "영역 이동", hidden: true });
+    const links = within(strip).getAllByRole("link", { hidden: true });
     expect(links.map((link) => link.getAttribute("href"))).toEqual(LIBRARY_GUIDE_AREAS.map((area) => `#${area.id}`));
     for (const [index, link] of links.entries()) {
       const area = LIBRARY_GUIDE_AREAS[index];
-      expect(link.getAttribute("aria-label")).toBe(`${area?.number}. ${area?.title.ko}`);
+      expect(link.textContent).toContain(String(area?.number));
+      expect(link.textContent).toContain(area?.title.ko);
     }
 
     const all = () => [...container.querySelectorAll<HTMLDetailsElement>(`${BODY} details[data-eng-disclosure]`)];
     expect(all()).toHaveLength(allCards().length);
     expect(all().every((item) => !item.open)).toBe(true);
-    fireEvent.click(within(strip).getByRole("button", { name: "모두 펼치기" }));
+    fireEvent.click(within(strip).getByRole("button", { name: "모두 펼치기", hidden: true }));
     expect(all().every((item) => item.open)).toBe(true);
-    fireEvent.click(within(strip).getByRole("button", { name: "모두 접기" }));
+    fireEvent.click(within(strip).getByRole("button", { name: "모두 접기", hidden: true }));
     expect(all().every((item) => !item.open)).toBe(true);
   });
 
-  it("영역 바로가기는 묶음 이름과 영역의 질문·라이브러리 수를 보여 주고 모든 영역이 정확히 한 묶음에 속한다", () => {
-    renderPage();
-    const map = screen.getAllByRole("navigation", { name: "영역 바로가기" })[0] as HTMLElement;
+  it("목차는 묶음 이름과 영역 제목을, 본문은 영역의 질문과 라이브러리 수를 보여 주고 모든 영역이 정확히 한 묶음에 속한다", () => {
+    const { container } = renderPage();
+    const map = screen.getByRole("navigation", { name: "영역 이동", hidden: true });
     for (const group of LIBRARY_AREA_GROUPS) expect(map.textContent).toContain(group.label.ko);
     for (const area of LIBRARY_GUIDE_AREAS) {
       const link = map.querySelector(`a[href="#${area.id}"]`) as HTMLElement;
       expect(link, area.id).toBeTruthy();
       expect(link.textContent).toContain(area.title.ko);
-      expect(link.textContent).toContain(area.question.ko);
-      expect(link.textContent).toContain(`라이브러리 ${area.libraries.length}개`);
+      const section = container.querySelector(`#${area.id}`) as HTMLElement;
+      expect(section.textContent).toContain(area.question.ko);
+      expect(section.textContent).toContain(`라이브러리 ${area.libraries.length}개`);
     }
     const grouped = LIBRARY_AREA_GROUPS.flatMap((group) => group.areaIds);
     expect(grouped).toEqual(LIBRARY_GUIDE_AREAS.map((area) => area.id));
@@ -318,7 +332,7 @@ describe("EngineeringLibrariesPage", () => {
   it("영어 화면에서는 한 장 요약과 모든 영역(카드를 펼친 상태)에 한글이 섞이지 않는다", async () => {
     useI18n.getState().setLang("en");
     const { container } = renderPage();
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toMatch(/What it is built with, and why we chose it/u);
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toMatch(/^Libraries$/u);
     for (const element of container.querySelectorAll<HTMLElement>(`#libraries-overview, ${BODY}`)) {
       for (const details of element.querySelectorAll<HTMLDetailsElement>("details[data-eng-disclosure]")) details.open = true;
     }

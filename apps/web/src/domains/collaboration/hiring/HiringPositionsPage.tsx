@@ -1,4 +1,6 @@
-import { ArrowLeft, BriefcaseBusiness, Check, CloudOff, FileSpreadsheet, Headphones, Link2, Plus, RefreshCw, SlidersHorizontal, Volume2, X } from "lucide-react";
+import { PictureGrid } from "@/shared/components/scene/PictureTile";
+import { JobTile } from "../JobTile";
+import { ArrowLeft, BriefcaseBusiness, Calculator, Check, FileSpreadsheet, Headphones, Link2, Plus, RefreshCw, SlidersHorizontal, Volume2, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useLocation, useSearchParams } from "react-router-dom";
 
@@ -8,7 +10,7 @@ import {
   HIRING_FORMATS,
   HIRING_TOOLS,
 } from "../../../../../../packages/contracts/src/creator-hiring";
-import { CollabField, CollabNotice, collabButton, collabInput, collabPrimary } from "../collaboration-ui";
+import { CollabField, CollabNotice, collabButton, collabInput } from "../collaboration-ui";
 import { compensationLabels, optionsOf } from "./hiring-form-values";
 import { HiringTermsView } from "./HiringSlotEditor";
 import { parseHiringPositionPage } from "./hiring-position-response";
@@ -22,7 +24,11 @@ import {
   NOTEBOOKLM_HORIZON_AUDIO_GUIDES_4,
   resolveAtelierHorizonHeroLocale,
 } from "@/shared/audio/atelier-horizon-media-packs";
-import { ActionableEmptyState } from "@/shared/components/ActionableEmptyState";
+import { SceneEmpty } from "@/domains/community/public/SceneEmpty";
+import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
+import { PageExtra } from "@/shared/components/scene/PageExtras";
+import { SceneHead } from "@/shared/components/scene/SceneHead";
+import { SiteContextualSubNav } from "@/shared/components/site-contextual-subnav";
 import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { AudioSpectrumMeter } from "@/shared/components/AudioSpectrumMeter";
 import { Container } from "@/shared/components/section";
@@ -143,16 +149,24 @@ function PublicPositionsContent({ postId }: { postId?: string }) {
   };
 
   return <section data-own-control-size="" className="space-y-5" aria-label={bt("공개 모집 조건", "Open positions")} aria-busy={loading}>
-    {!postId && <div className="rounded-2xl border border-line bg-panel/70 p-4 sm:p-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="flex items-center gap-2 text-sm font-bold text-fg"><SlidersHorizontal size={16} className="text-accent" aria-hidden="true" />{bt("조건 고르기", "Choose conditions")}</h2>
-        <div className="flex flex-wrap gap-2" role="group" aria-label={bt("조건 필터 동작", "Filter actions")}>
-          <button type="button" className={`${collabButton} min-w-11`} aria-expanded={showExtraFilters} onClick={() => setMoreFiltersOpen((open) => !open)}>{showExtraFilters ? bt("조건 접기", "Fewer conditions") : bt("조건 더 고르기", "More conditions")}</button>
-          <button type="button" className={`${collabButton} min-w-11`} disabled={!hasFilters} onClick={resetFilters}>{bt("검색 조건 초기화", "Reset filters")}</button>
-        </div>
-      </div>
-      <div className="mt-1 grid gap-3 sm:grid-cols-2">{choices.slice(0, 2).map(renderChoice)}</div>
+    {!postId && <div>
+      {choices.slice(1, 2).map(renderChoice)}
+      <SiteDisclosure className="mt-3" title={bt("역할", "Role")} badge={Object.keys(CREATOR_HIRING_ROLES).length} defaultOpen={Boolean(filters.role)}>
+        <PictureGrid min="6.5rem" label={bt("역할로 거르기", "Filter by role")}>
+          {Object.entries(CREATOR_HIRING_ROLES).map(([value, name]) => (
+            <JobTile key={value} job={name} label={optionLabel(name)} selected={filters.role === value} onSelect={() => {
+              const updated = { ...filters };
+              if (filters.role === value) delete updated.role; else updated.role = value;
+              setCursors([null]); setFilters(updated);
+            }} />
+          ))}
+        </PictureGrid>
+      </SiteDisclosure>
       {showExtraFilters && <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{choices.slice(2).map(renderChoice)}</div>}
+      <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label={bt("조건 필터 동작", "Filter actions")}>
+        <button type="button" className={`${collabButton} min-w-11`} aria-expanded={showExtraFilters} onClick={() => setMoreFiltersOpen((open) => !open)}><SlidersHorizontal size={16} aria-hidden="true" />{showExtraFilters ? bt("조건 접기", "Fewer conditions") : bt("조건 더 고르기", "More conditions")}</button>
+        {hasFilters ? <button type="button" className={`${collabButton} min-w-11`} onClick={resetFilters}>{bt("검색 조건 초기화", "Reset filters")}</button> : null}
+      </div>
     </div>}
     {error && (postId || page
       ? <CollabNotice error>{error}<button type="button" className={`${collabButton} ml-3 min-w-11`} onClick={() => setRetry((value) => value + 1)}>{bt("다시 불러오기", "Reload")}</button></CollabNotice>
@@ -160,7 +174,7 @@ function PublicPositionsContent({ postId }: { postId?: string }) {
     {loading && <div role="status" aria-label={bt("모집 조건을 불러오는 중", "Loading positions")} className="grid gap-4 md:grid-cols-2"><div className="skeleton h-44 rounded-xl" /><div className="skeleton h-44 rounded-xl" /></div>}
     {page && (
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p role="status" className="text-sm text-fg-3">{bt(`${cursors.length}페이지 · 이 페이지 ${page.items.length}개 · 한 번에 최대 30개`, `Page ${cursors.length} · ${page.items.length} items on this page · up to 30 per page`)}</p>
+        <p role="status" className={page.items.length > 0 ? "text-sm text-fg-3" : "sr-only"}>{bt(`${cursors.length}페이지 · 이 페이지 ${page.items.length}개 · 한 번에 최대 30개`, `Page ${cursors.length} · ${page.items.length} items on this page · up to 30 per page`)}</p>
         {page.items.length > 0 ? (
           <button
             type="button"
@@ -175,18 +189,10 @@ function PublicPositionsContent({ postId }: { postId?: string }) {
       </div>
     )}
     {page?.items.length === 0 && (
-      <ActionableEmptyState
-        icon={BriefcaseBusiness}
-        art="search"
-        title={bt("이 조건에 맞는 공개 모집 자리가 없어요.", "No open positions match these filters.")}
-        description={postId
-          ? bt("이 공고에는 아직 공개된 모집 자리가 없어요. 게시판에서 다른 공고를 둘러보거나 직접 공고를 올려 보세요.", "This post has no public seats yet. Browse other posts on the board, or post your own gig.")
-          : bt("조건을 완화하거나 직접 공고를 올려 필요한 작업자를 찾아보세요.", "Try loosening the filters, or post your own gig to find the collaborator you need.")}
-        primary={{ href: "/collaborate/new", label: bt("공고 등록하기", "Post a gig") }}
-        secondary={{ href: "/collaborate", label: bt("게시판 전체 공고 보기", "Browse all posts") }}
-      >
-        {hasFilters ? <button type="button" className={`${collabButton} min-w-11`} onClick={resetFilters}>{bt("조건 모두 풀고 다시 보기", "Clear all conditions")}</button> : null}
-      </ActionableEmptyState>
+      <SceneEmpty scene="seat" text={bt("이 조건에 맞는 공개 모집 자리가 없어요.", "No open positions match these filters.")}
+        action={hasFilters
+          ? { label: bt("조건 모두 풀고 다시 보기", "Clear all conditions"), onSelect: resetFilters }
+          : { label: bt("게시판 전체 공고 보기", "Browse all posts"), to: "/collaborate" }} />
     )}
     {page && page.items.length > 0 && <div className="grid gap-4 lg:grid-cols-2">{page.items.map((position) => <article key={position.id} className="flex min-w-0 flex-col gap-3 rounded-2xl border border-line bg-panel p-5 transition-colors hover:border-accent/45">
       <p className="text-xs font-semibold text-accent">{bt(`1명 모집 · 조건 버전 ${position.revision}`, `Hiring 1 · terms v${position.revision}`)}</p>
@@ -204,16 +210,12 @@ function PublicPositionsContent({ postId }: { postId?: string }) {
 
 function PositionsUnavailable({ message, onRetry }: { message: string; onRetry: () => void }) {
   const bt = useBilingual(SCOPE);
-  return <section role="alert" aria-labelledby="positions-unavailable-title" className="rounded-3xl border border-warn/35 bg-panel p-6 sm:p-8">
-    <CloudOff size={28} className="text-warn" aria-hidden="true" />
-    <h2 id="positions-unavailable-title" className="mt-3 text-lg font-bold text-fg">{bt("모집 자리를 지금 불러올 수 없어요", "Can't load open seats right now")}</h2>
-    <p className="mt-2 max-w-2xl text-sm leading-7 text-fg-2">{message}</p>
-    <p className="mt-1 max-w-2xl text-sm leading-7 text-fg-3">{bt("고른 조건은 그대로 두었어요. 연결되면 같은 조건으로 다시 찾을 수 있어요.", "Your conditions are kept. Retry with the same conditions once connected.")}</p>
-    <div className="mt-5 flex flex-wrap gap-3" role="group" aria-label={bt("복구 및 이동 동작", "Recovery and navigation actions")}>
-      <button type="button" onClick={onRetry} className={`${collabPrimary} min-w-11`}><RefreshCw size={16} aria-hidden="true" />{bt("다시 불러오기", "Reload")}</button>
-      <Link href="/collaborate" className={`${collabButton} min-w-11`}>{bt("게시판으로 돌아가기", "Back to the board")}</Link>
-    </div>
-  </section>;
+  return <SceneEmpty role="alert" scene="lost" text={bt("모집 자리를 지금 불러올 수 없어요", "Can't load open seats right now")}
+    action={{ label: bt("다시 불러오기", "Reload"), icon: RefreshCw, onSelect: onRetry }}>
+    <p className="sr-only">{message}</p>
+    <p className="sr-only">{bt("고른 조건은 그대로 두었어요. 연결되면 같은 조건으로 다시 찾을 수 있어요.", "Your conditions are kept. Retry with the same conditions once connected.")}</p>
+    <Link href="/collaborate" className="inline-flex min-h-11 items-center px-3 text-sm text-fg-2 underline underline-offset-4 hover:text-fg">{bt("게시판으로 돌아가기", "Back to the board")}</Link>
+  </SceneEmpty>;
 }
 
 function playSplitSettlementTone(): void {
@@ -358,13 +360,13 @@ export function HiringPositionsPage() {
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
-  return <Container className="space-y-6 py-8 sm:py-12 [&_button]:min-h-11 [&_button]:min-w-11 [&_input:not([type=checkbox]):not([type=radio]):not([type=range])]:min-h-11 [&_select]:min-h-11">
-    <header data-own-control-size="" className="rounded-3xl border border-accent/25 bg-panel p-6 sm:p-8">
-      <Link href="/collaborate" className="inline-flex min-h-11 min-w-11 items-center gap-1.5 rounded-lg px-2 text-sm font-semibold text-accent underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"><ArrowLeft size={16} aria-hidden="true" />{bt("구인·의뢰 게시판", "Gigs board")}</Link>
-      <h1 className="mt-2 text-3xl font-bold tracking-tight text-fg sm:text-4xl [overflow-wrap:anywhere]">{bt("모집 조건으로 찾기", "Find by hiring terms")}</h1>
-      <p className="mt-3 max-w-2xl text-sm leading-7 text-fg-2 sm:text-base">{bt("공개 중인 모집 자리를 역할·도구·보수 기준으로 검색하고 원공고에서 지원해요.", "Search public seats by role, tools, and compensation, then apply on the original post.")}</p>
-      <div className="mt-5 flex flex-wrap gap-3"><Link href="/collaborate/new" className={`${collabPrimary} min-w-11`}><Plus size={17} aria-hidden="true" />{bt("공고 올리기", "Post a gig")}</Link></div>
-    </header>
+  return <Container className="space-y-5 py-6 sm:py-8 [&_button]:min-h-11 [&_button]:min-w-11 [&_input:not([type=checkbox]):not([type=radio]):not([type=range])]:min-h-11 [&_select]:min-h-11">
+    <SceneHead scene="signpost" size="strip" title={bt("조건 검색", "Find by terms")}
+      corner={<SiteContextualSubNav pathnameOverride="/collaborate" />}
+      action={{ label: bt("공고 올리기", "Post a gig"), icon: Plus, to: "/collaborate/new" }}
+      moreLabel={bt("더보기", "More")}
+      more={[{ label: bt("구인·의뢰 게시판", "Gigs board"), icon: ArrowLeft, to: "/collaborate" }]} />
+    <PageExtra><p className="m-0">{bt("공개 중인 모집 자리를 역할·도구·보수 기준으로 검색하고 원공고에서 지원해요.", "Search public seats by role, tools, and compensation, then apply on the original post.")}</p></PageExtra>
     <AtelierPageVisualHero
       {...heroCopy}
       disclosureCount={2}
@@ -418,11 +420,14 @@ export function HiringPositionsPage() {
         {bt("아래 직무·컷수 예시 계산은 착수 30%·검수 30%·납품 40% 기준 참고용이며, 실제 조건은 양측 합의로 정해요.", "The role and cut-count calculator below is a 30%/30%/40% split reference; actual terms are agreed directly.")}
       </p>
     </AtelierPageVisualHero>
+    <HiringPublicPositions />
+    <div className="border-t border-line pt-2">
+      <SiteDisclosure title={bt("정산 계산", "Payment split")} icon={Calculator} badge="30·30·40" defaultOpen={searchParams.has("rateRole") || searchParams.has("cuts")}>
     <section
       data-own-control-size=""
       aria-label={bt("직접 정산 예시 계산기", "Direct settlement example calculator")}
       data-testid="hiring-rate-escrow-bar"
-      className="rounded-2xl border border-line bg-card/85 p-3.5 sm:p-4 [word-break:keep-all]"
+      className="[word-break:keep-all]"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-xs font-extrabold text-fg">
@@ -526,8 +531,9 @@ export function HiringPositionsPage() {
         </svg>
       </div>
     </section>
-    <HiringPublicPositions />
-    <WebtoonAssistantOutsourcingSuite />
-    <CollaborationStepConfirmSpecSuite />
+      </SiteDisclosure>
+      <SiteDisclosure title={bt("외주 단가·계약 도구", "Outsourcing rates and terms")} icon={BriefcaseBusiness}><WebtoonAssistantOutsourcingSuite /></SiteDisclosure>
+      <SiteDisclosure title={bt("단계별 확인서", "Step-by-step sign-off")} icon={Check}><CollaborationStepConfirmSpecSuite /></SiteDisclosure>
+    </div>
   </Container>;
 }

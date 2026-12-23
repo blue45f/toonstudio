@@ -319,30 +319,34 @@ describe("PageRoleAndJourneyNavigator 컴포넌트", () => {
     const menu = within(menuView.container);
     expect(menuView.container.querySelector(".site-menu-journey")).toBeNull();
     expect(menuView.container.querySelector(".site-menu-journey__grid")).toBeNull();
-    expect(menuView.container.querySelectorAll("details[open]")).toHaveLength(1);
-    expect(menuView.container.querySelector("details[open]")?.getAttribute("data-menu-group")).toBe("grow");
+    const openGroups = () => menuView.container.querySelectorAll<HTMLElement>("[data-menu-group]:not([hidden])");
+    const currentTile = menuView.container.querySelector<HTMLElement>(".site-menu-tile[aria-current]");
+    expect(currentTile?.getAttribute("data-menu-opener")).toBe("grow");
+    expect(openGroups()).toHaveLength(0);
+    fireEvent.click(within(currentTile as HTMLElement).getByRole("button"));
+    expect(openGroups()).toHaveLength(1);
+    expect(openGroups()[0]?.getAttribute("data-menu-group")).toBe("grow");
     const currentLinks = menu.getAllByRole("link").filter((link) => link.hasAttribute("aria-current"));
     expect(currentLinks).toHaveLength(1);
     expect(currentLinks[0]?.getAttribute("href")).toBe("/market");
     expect(currentLinks[0]?.getAttribute("aria-current")).toBe("page");
 
-    // 접힌 DOM의 존재만 세지 않고 각 목적을 펼친 뒤 실제 접근 가능한 링크를 모은다.
+    fireEvent.click(menu.getByRole("button", { name: "뒤로" }));
+
+    // 숨은 DOM의 존재만 세지 않고 각 목적을 연 뒤 실제 접근 가능한 링크를 모은다.
     const reachableHrefs = new Set(menu.getAllByRole("link").map((link) => link.getAttribute("href")));
-    const groups = menuView.container.querySelectorAll<HTMLDetailsElement>("details[data-menu-group]");
-    expect(groups).toHaveLength(6);
-    for (const group of groups) {
-      const summary = group.querySelector("summary");
-      if (!summary) throw new Error("목적별 메뉴의 펼침 버튼이 필요합니다.");
-      if (!group.open) {
-        expect(summary.getAttribute("aria-expanded")).toBe("false");
-        expect(within(group).queryAllByRole("link")).toHaveLength(0);
-        fireEvent.click(summary);
-      }
-      expect(group.open).toBe(true);
-      expect(summary.getAttribute("aria-expanded")).toBe("true");
-      expect(group.querySelector("[id]")?.id).toBe(summary.getAttribute("aria-controls"));
-      expect(menuView.container.querySelectorAll("details[open]")).toHaveLength(1);
+    const openers = [...menuView.container.querySelectorAll<HTMLElement>("[data-menu-opener]")];
+    expect(openers.map((opener) => opener.dataset.menuOpener)).toEqual([
+      ...resolveNavigationGroupsFor().map((group) => group.id), "personal",
+    ]);
+    for (const opener of openers) {
+      fireEvent.click(within(opener).getByRole("button"));
+      expect(openGroups()).toHaveLength(1);
+      const group = openGroups()[0] as HTMLElement;
+      expect(group.dataset.menuGroup).toBe(opener.dataset.menuOpener);
       for (const link of within(group).getAllByRole("link")) reachableHrefs.add(link.getAttribute("href"));
+      fireEvent.click(within(group).getByRole("button", { name: "뒤로" }));
+      expect(document.activeElement).toBe(within(opener).getByRole("button"));
     }
     for (const href of menuHrefs) expect(reachableHrefs.has(href), href).toBe(true);
 

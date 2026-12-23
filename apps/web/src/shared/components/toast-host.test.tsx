@@ -19,9 +19,18 @@ afterEach(() => {
 });
 
 describe("ToastHost", () => {
-  it("토스트가 없으면 아무것도 그리지 않는다", () => {
+  it("토스트가 없으면 말풍선은 없고, 첫 알림부터 읽히도록 빈 알림 영역만 미리 둔다", () => {
     const { container } = render(<ToastHost />);
-    expect(container.innerHTML).toBe("");
+    const region = screen.getByRole("status");
+    expect(container.children).toHaveLength(1);
+    expect(container.firstElementChild).toBe(region);
+    expect(region.getAttribute("aria-live")).toBe("polite");
+    expect(region.className).toContain("pointer-events-none");
+    expect(region.innerHTML).toBe("");
+
+    act(() => { toast("저장했어요", { durationMs: 60_000 }); });
+    expect(screen.getByRole("status")).toBe(region);
+    expect(region.textContent).toContain("저장했어요");
   });
 
   it("알림 닫기 버튼 이름을 현재 언어로 알리고, 누르면 토스트를 거둔다", async () => {

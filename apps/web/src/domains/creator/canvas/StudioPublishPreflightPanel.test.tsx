@@ -18,7 +18,18 @@ afterEach(() => {
   cleanup();
   document.body.replaceChildren();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
+
+/** 화면을 덮는 창은 휴대폰 배치에서만 쓴다. 넓은 화면에서는 떠 있는 창이 제목과 닫기를 맡는다. */
+function showPhoneLayout() {
+  vi.stubGlobal("matchMedia", (media: string) => ({
+    media,
+    matches: false,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  }));
+}
 
 function props(overrides: Partial<StudioPublishPreflightPanelProps> = {}): StudioPublishPreflightPanelProps {
   const compliance = normalizeStudioPublishCompliance(null);
@@ -41,6 +52,8 @@ function props(overrides: Partial<StudioPublishPreflightPanelProps> = {}): Studi
 }
 
 describe("StudioPublishPreflightPanel keyboard ownership", () => {
+  beforeEach(showPhoneLayout);
+
   it("contains focus, isolates the editor and restores the publish trigger on close", () => {
     const trigger = document.createElement("button");
     trigger.textContent = "수정 게시";

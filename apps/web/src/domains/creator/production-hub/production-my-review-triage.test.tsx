@@ -133,7 +133,7 @@ describe("production-my-review-triage (Item 24)", () => {
     expect(targetLink).not.toBeNull();
     fireEvent.click(targetLink!);
 
-    const workspace = container.querySelector("[data-production-review-workspace]");
+    const workspace = document.querySelector("[data-production-review-workspace]");
     expect(workspace?.getAttribute("data-review-cut-id")).toBe("cut-12-002");
 
     fireEvent.click(screen.getByTestId("go-back"));
