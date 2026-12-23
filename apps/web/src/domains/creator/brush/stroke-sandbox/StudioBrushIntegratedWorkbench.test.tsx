@@ -6,14 +6,19 @@ import { StudioBrushIntegratedWorkbench } from "./StudioBrushIntegratedWorkbench
 import { serializeBrushStudioV6Authoring } from "./brush-studio-authoring-document";
 import { createBrushStudioV6Program, type BrushStudioV6Program } from "./brush-studio-engine";
 
-const { load } = vi.hoisted(() => ({ load: vi.fn() }));
+const { load, bridgeProps } = vi.hoisted(() => ({ load: vi.fn(), bridgeProps: vi.fn() }));
 vi.mock("./brush-studio-saved-material-loader", () => ({ loadBrushStudioSavedMaterial: load }));
-vi.mock("../../assets/MarketplaceBrushStudioBridge", () => ({ MarketplaceBrushStudioBridge: () => null }));
+vi.mock("../../assets/MarketplaceBrushStudioBridge", () => ({
+  MarketplaceBrushStudioBridge: (props: { snapshot?: unknown; visible?: boolean }) => {
+    bridgeProps(props);
+    return null;
+  },
+}));
 vi.mock("./StudioBrushWorkbench", () => ({
   StudioBrushV6Workbench: ({ scope, initialProgram }: { scope: string; initialProgram?: BrushStudioV6Program }) =>
     <output data-testid="editor">{scope} · {initialProgram?.name ?? "stored-draft"}</output>,
 }));
-beforeEach(() => { localStorage.clear(); load.mockReset(); });
+beforeEach(() => { localStorage.clear(); load.mockReset(); bridgeProps.mockReset(); });
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 const view = (scope: string) => <MemoryRouter><StudioBrushIntegratedWorkbench scope={scope} /></MemoryRouter>;
 
@@ -164,5 +169,28 @@ describe("saved material editor routing", () => {
     fireEvent.click(card);
     expect(localStorage.getItem("toonstudio.brush-program-v6:new")).not.toBe("modified-by-user");
     expect(localStorage.getItem("toonstudio.brush-program-v6:new")).toContain(recipeId);
+  });
+
+  it("MarketplaceBrushStudioBridge에 V6 레시피에서 변환한 18키 StudioBrushSnapshot을 전달한다", () => {
+    render(
+      <MemoryRouter initialEntries={["/studio/assets/brushes/new?applyRecipe=1&recipe=csp-real-gpen-aa"]}>
+        <StudioBrushIntegratedWorkbench scope="new" />
+      </MemoryRouter>,
+    );
+    const lastVisibleCall = [...bridgeProps.mock.calls]
+      .reverse()
+      .find(([props]) => props?.visible === true)?.[0] as
+      | { snapshot?: Record<string, unknown>; visible?: boolean }
+      | undefined;
+
+    expect(lastVisibleCall?.visible).toBe(true);
+    expect(lastVisibleCall?.snapshot).toBeTruthy();
+    expect(lastVisibleCall?.snapshot?.brushId).toBe("brush");
+    expect(typeof lastVisibleCall?.snapshot?.strokeWidth).toBe("number");
+    expect(typeof lastVisibleCall?.snapshot?.brushOpacity).toBe("number");
+    expect(typeof lastVisibleCall?.snapshot?.color).toBe("string");
+    expect(lastVisibleCall?.snapshot?.brushDynamics).toBeTruthy();
+    expect(lastVisibleCall?.snapshot?.enginePrograms).toBeTruthy();
+    expect(String(lastVisibleCall?.snapshot?.sourcePresetId ?? "")).not.toContain(":");
   });
 });

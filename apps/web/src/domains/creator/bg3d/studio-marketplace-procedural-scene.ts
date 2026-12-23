@@ -1,3 +1,7 @@
+import {
+  findCreatorMarketplaceOfficial3dRecipeByRef,
+  type CreatorMarketplaceOfficial3dRecipe,
+} from "@toonstudio/contracts/creator-marketplace-official-3d-recipes";
 import { findCreatorMarketplaceProceduralRecipe } from "@toonstudio/contracts/creator-marketplace-procedural-recipes";
 import { Box3, Euler, Matrix4, Quaternion, Vector3, type BufferGeometry } from "three";
 
@@ -61,7 +65,8 @@ export function prepareStudioMarketplaceProceduralScene(
   scope: StudioMarketplaceProceduralSceneScope,
 ): StudioBg3dSceneDocument {
   assertCurrent(scope);
-  const recipe = findCreatorMarketplaceProceduralRecipe(runtimeRef);
+  const recipe: Pick<CreatorMarketplaceOfficial3dRecipe, "name" | "placements"> & { key?: string; cameraPosition?: readonly [number, number, number] } | null =
+    findCreatorMarketplaceProceduralRecipe(runtimeRef) ?? findCreatorMarketplaceOfficial3dRecipeByRef(runtimeRef);
   if (!recipe) throw new Error("승인되지 않은 마켓 절차형 소재예요.");
   const base = createDefaultStudioBg3dSceneDocument();
   const limits: SceneLimits = {
@@ -98,9 +103,11 @@ export function prepareStudioMarketplaceProceduralScene(
   const bounds = readPrimitiveBounds(nodes);
   // 승강장은 역사 벽 반대편에서, 복도는 열린 입구에서 바라본다.
   // 승인된 두 레시피의 시작 방향만 다르게 하고 거리·중심은 실제 경계로 맞춘다.
-  const position: [number, number, number] = recipe.key === "space/subway-platform"
-    ? [-8, 8, -15]
-    : recipe.key === "space/scifi-corridor" ? [0, 1, 9] : [7, 5, 9];
+  const position: [number, number, number] = recipe.cameraPosition
+    ? [recipe.cameraPosition[0], recipe.cameraPosition[1], recipe.cameraPosition[2]]
+    : recipe.key === "space/subway-platform"
+      ? [-8, 8, -15]
+      : recipe.key === "space/scifi-corridor" ? [0, 1, 9] : [7, 5, 9];
   const camera = fitStudioBg3dCameraToBounds({
     camera: { ...base.camera, projection: "perspective", position, target: [0, 1, 0] },
     bounds: { min: bounds.min.toArray(), max: bounds.max.toArray() },

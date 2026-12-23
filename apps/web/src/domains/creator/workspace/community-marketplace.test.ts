@@ -16,7 +16,7 @@ import {
 } from "./community-marketplace";
 import { validateStudioCreatorPack } from "../studio-creator-pack-runtime";
 import { STUDIO_MARKETPLACE_CC0_ASSETS } from "../assets/marketplace-cc0-catalog.generated";
-import { CREATOR_MARKETPLACE_GPT25_STARTER_RECORDS } from "@/shared/lib/creator-marketplace-gpt25-starter.generated";
+import { CREATOR_MARKETPLACE_GPT25_STARTER_RECORDS } from "@toonstudio/contracts/creator-marketplace-gpt25-starter.generated";
 
 import type {
   CreatorMarketplaceJsonValue,
@@ -691,6 +691,60 @@ describe("studio community marketplace projection", () => {
       creatorOwnsRights: true,
       recognizableMarketplaceDerivative: false,
     })).rejects.toThrow("다시 공유할 수 없어요");
+  });
+
+  it("콜론이 든 V6 sourcePresetId 브러시는 안전 치환해 게시하고 대용량 사용자 PNG 펜촉은 명확히 안내한다", async () => {
+    const colonBrushCandidate = {
+      id: "local-v6-brush",
+      kind: "brush" as const,
+      name: "V6 리얼 G펜",
+      definition: {
+        snapshot: {
+          ...DEFAULT_STUDIO_BRUSH_SNAPSHOT,
+          sourcePresetId: "v6:csp-real-gpen-aa",
+          sourcePresetName: "리얼 G펜",
+        } as unknown as CreatorMarketplaceJsonValue,
+      },
+    };
+    const manifest = await createStudioCommunityPublishManifest(colonBrushCandidate, {
+      resourceVersion: "1.0.0",
+      license: "toonstudio-standard",
+      containsAi: false,
+      creatorOwnsRights: true,
+      recognizableMarketplaceDerivative: false,
+    });
+    const entryDelivery = manifest.entries[0]?.delivery;
+    expect(entryDelivery?.mode).toBe("portable-json");
+    if (entryDelivery?.mode === "portable-json") {
+      expect(
+        (entryDelivery.payload.definition.snapshot as Record<string, unknown>).sourcePresetId,
+      ).toBe("v6--csp-real-gpen-aa");
+    }
+
+    const customPngTipCandidate = {
+      id: "local-png-tip-brush",
+      kind: "brush" as const,
+      name: "PNG 펜촉 브러시",
+      definition: {
+        snapshot: {
+          ...DEFAULT_STUDIO_BRUSH_SNAPSHOT,
+          brushDynamics: {
+            ...DEFAULT_STUDIO_BRUSH_SNAPSHOT.brushDynamics,
+            tip: {
+              ...DEFAULT_STUDIO_BRUSH_SNAPSHOT.brushDynamics.tip,
+              alphaMapBase64: "A".repeat(950),
+            },
+          },
+        } as unknown as CreatorMarketplaceJsonValue,
+      },
+    };
+    await expect(createStudioCommunityPublishManifest(customPngTipCandidate, {
+      resourceVersion: "1.0.0",
+      license: "toonstudio-standard",
+      containsAi: false,
+      creatorOwnsRights: true,
+      recognizableMarketplaceDerivative: false,
+    })).rejects.toThrow("사용자 PNG 펜촉이 포함된 브러시는 내장 펜촉으로 바꾼 뒤 마켓에 게시해 주세요.");
   });
 });
 

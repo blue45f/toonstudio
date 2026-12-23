@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
 
-const creatorDir = dirname(fileURLToPath(import.meta.url));
+const creatorDir = dirname(dirname(fileURLToPath(import.meta.url)));
 const source = (name: string): string => readFileSync(join(creatorDir, name), "utf8");
 
 describe("studio long-lived tool popover audit", () => {

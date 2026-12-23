@@ -17,6 +17,7 @@ import {
   readAllProductBrushes,
   type ProductBrushLibraryRepository,
 } from "../project/page-editor-runtime-loaders";
+import { STUDIO_BRUSH_LIBRARY_CHANGED_EVENT } from "../brush/studio-brush-library-events";
 import type { PendingBrushDelete } from "../project/page-editor-ui-contracts";
 import { studioTimelineClockMs } from "../project/page-shell-runtime";
 import type { PageState } from "../project/page-state";
@@ -36,22 +37,27 @@ export function runStudioSavedBrushesHydrationEffect({
   readonly openFailedMessage?: string;
 }): () => void {
   let active = true;
-  const generation = brushProjectionGenerationRef.current + 1;
-  brushProjectionGenerationRef.current = generation;
-  void productBrushRepository()
-    .then(async (product) => {
-      const next = await readAllProductBrushes(product);
-      if (active && brushProjectionGenerationRef.current === generation) {
-        setSavedBrushes(next);
-      }
-    })
-    .catch(() => {
-      if (active) {
-        setError(openFailedMessage ?? "브러시 라이브러리를 열지 못했어요. 저장소 권한과 여유 공간을 확인해주세요.");
-      }
-    });
+  const loadBrushes = () => {
+    const generation = brushProjectionGenerationRef.current + 1;
+    brushProjectionGenerationRef.current = generation;
+    void productBrushRepository()
+      .then(async (product) => {
+        const next = await readAllProductBrushes(product);
+        if (active && brushProjectionGenerationRef.current === generation) {
+          setSavedBrushes(next);
+        }
+      })
+      .catch(() => {
+        if (active) {
+          setError(openFailedMessage ?? "브러시 라이브러리를 열지 못했어요. 저장소 권한과 여유 공간을 확인해주세요.");
+        }
+      });
+  };
+  loadBrushes();
+  globalThis.addEventListener?.(STUDIO_BRUSH_LIBRARY_CHANGED_EVENT, loadBrushes);
   return () => {
     active = false;
+    globalThis.removeEventListener?.(STUDIO_BRUSH_LIBRARY_CHANGED_EVENT, loadBrushes);
   };
 }
 

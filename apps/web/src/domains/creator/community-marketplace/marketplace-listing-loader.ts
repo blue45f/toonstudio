@@ -168,6 +168,7 @@ export function useMarketplaceBrowseController({
   const [compatibilityContext, setCompatibilityContext] =
     useState<StudioMarketplaceRuntimeCompatibilityContext | null>(null);
   const [compatibilityIssue, setCompatibilityIssue] = useState<string | null>(null);
+  const [externalLibraryRefreshToken, setExternalLibraryRefreshToken] = useState(0);
   const listingRequestGenerationRef = useRef(0);
   const listingRequestControllerRef = useRef<AbortController | null>(null);
   const loadMoreRequestControllerRef = useRef<AbortController | null>(null);
@@ -201,6 +202,24 @@ export function useMarketplaceBrowseController({
     else restoreButtonFocusIfUnclaimed(button);
     libraryFocusRestoreRef.current = null;
   }, [libraryEntries, libraryMutationId, libraryView, status]);
+
+  useEffect(() => {
+    if (!open || view !== "library" || typeof window === "undefined") return;
+    const onLibraryChanged = () => {
+      setExternalLibraryRefreshToken((value) => value + 1);
+    };
+    const onStorage = (event: StorageEvent) => {
+      if (event.key == null || /market|library|creator-pack|toonstudio|toonspectrum/iu.test(event.key)) {
+        setExternalLibraryRefreshToken((value) => value + 1);
+      }
+    };
+    window.addEventListener("toonspectrum:market:library-changed", onLibraryChanged);
+    window.addEventListener("storage", onStorage);
+    return () => {
+      window.removeEventListener("toonspectrum:market:library-changed", onLibraryChanged);
+      window.removeEventListener("storage", onStorage);
+    };
+  }, [open, view]);
 
   useEffect(() => {
     if (!open || view === "share") return;
@@ -283,7 +302,7 @@ export function useMarketplaceBrowseController({
       if (loadMoreRequestControllerRef.current === loadMoreController) loadMoreRequestControllerRef.current = null;
       if (listingRequestGenerationRef.current === requestGeneration) listingRequestGenerationRef.current += 1;
     };
-  }, [kind, libraryView, open, query, reloadToken, view]);
+  }, [externalLibraryRefreshToken, kind, libraryView, open, query, reloadToken, view]);
 
   async function loadMore() {
     const cursor = nextCursor;

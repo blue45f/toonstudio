@@ -34,10 +34,8 @@ import {
 import { createPortal } from "react-dom";
 
 import { MarketplaceBrushStudioBridge } from "../assets/MarketplaceBrushStudioBridge";
-import {
-  broadcastStudioExclusiveSurfaceOpen,
-  subscribeStudioExclusiveSurfaceOpen,
-} from "../studio-cuttoon-editor/StudioDrawingClarityContext";
+import { useMarketplaceBrushStudioImportEffect } from "./useMarketplaceBrushStudioImportEffect";
+import { broadcastStudioExclusiveSurfaceOpen, subscribeStudioExclusiveSurfaceOpen } from "../studio-cuttoon-editor/StudioDrawingClarityContext";
 import { frozenStatus5Text } from "../status-i18n/studio-viewport-chrome-status-i18n";
 import { BRUSH_PRESETS, resolveStudioBrushRenderFamily } from "./brush";
 import { STUDIO_FOCUS_RING, StudioSectionHeader } from "../studio-panel-ui";
@@ -499,6 +497,7 @@ export function StudioBrushStudio({
   useEffect(() => subscribeStudioExclusiveSurfaceOpen((owner) => {
     if (owner !== "brush-studio") setOpen(false);
   }), []);
+  useMarketplaceBrushStudioImportEffect({ onSettingsChange, onUseVelocityPressureChange, onVelocitySensitivityChange, onPressureCurveChange, onPressureMinSizeChange, onTiltEnabledChange, onTipAngleChange, onTipRoundnessChange, onEngineProgramsChange, onOpen: () => setOpen(true) });
   const [category, setCategory] = useState<BrushStudioCategory>("presets");
   const [tipImporting, setTipImporting] = useState(false);
   const [restoreLoading, setRestoreLoading] = useState(false);

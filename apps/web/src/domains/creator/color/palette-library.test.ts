@@ -6,12 +6,16 @@ import {
   importPaletteFromGpl,
   listPalettes,
   MAX_COLORS_PER_PALETTE,
+  MAX_PALETTE_ID_LENGTH,
   MAX_PALETTES,
   paletteFileName,
+  parseCanonicalStudioPaletteLibrary,
   parseGplPalette,
   PALETTE_LIBRARY_KEY,
   renamePalette,
   savePalette,
+  serializeStudioPaletteLibrary,
+  StudioPaletteLibraryError,
   writeGplPalette,
   type StudioNamedPalette,
 } from "./palette-library";
@@ -194,6 +198,31 @@ describe("savePalette", () => {
     const s = fakeStorage();
     savePalette(s, palette("a"));
     expect(listPalettes(s).map((p) => p.id)).toEqual(["a"]);
+  });
+
+  it("163자 커뮤니티 v2 팔레트 ID와 최대 248자 ID를 invalid-palette 오류 없이 저장·복원한다", () => {
+    const communityV2Id = `creator-pack:community:${"a".repeat(64)}:palette/v2-${"b".repeat(64)}`;
+    expect(communityV2Id).toHaveLength(163);
+    expect(MAX_PALETTE_ID_LENGTH).toBe(256);
+
+    const longId = `creator-pack:community:${"c".repeat(64)}:palette/v2-${"d".repeat(149)}`;
+    expect(longId).toHaveLength(248);
+
+    const serialized = serializeStudioPaletteLibrary([
+      { ...palette(communityV2Id, 10), name: "커뮤니티 v2 팔레트" },
+      { ...palette(longId, 20), name: "긴 ID 커뮤니티 팔레트" },
+    ]);
+    expect(parseCanonicalStudioPaletteLibrary(serialized).map((p) => p.id)).toEqual([
+      communityV2Id,
+      longId,
+    ]);
+
+    const tooLongId = "x".repeat(MAX_PALETTE_ID_LENGTH + 1);
+    expect(() =>
+      serializeStudioPaletteLibrary([{ ...palette(tooLongId, 30), name: "초과 ID 팔레트" }]),
+    ).toThrow(
+      StudioPaletteLibraryError,
+    );
   });
 });
 

@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { CREATOR_MARKETPLACE_GPT25_STARTER_RECORDS } from "@/shared/lib/creator-marketplace-gpt25-starter.generated";
+import { CREATOR_MARKETPLACE_GPT25_STARTER_RECORDS } from "@toonstudio/contracts/creator-marketplace-gpt25-starter.generated";
 
 import { GENERATED_GPT25_ASSET_METADATA } from "../workspace/studio-2d-generated-backgrounds";
 import {
@@ -33,7 +33,7 @@ describe("reviewed GPT25 marketplace assets", () => {
 
   it("verifies bytes, sha256 and decoded dimensions before returning an insertable Studio asset", async () => {
     const asset = GENERATED_GPT25_ASSET_METADATA[0]!;
-    const bytes = readFileSync(new URL(`../../../public${asset.src}`, import.meta.url));
+    const bytes = readFileSync(new URL(`../../../../public${asset.src}`, import.meta.url));
     vi.stubGlobal("fetch", vi.fn(async () => new Response(bytes, {
       status: 200,
       headers: { "content-length": String(bytes.byteLength) },

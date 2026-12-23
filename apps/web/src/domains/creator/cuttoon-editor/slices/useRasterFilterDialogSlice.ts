@@ -424,15 +424,15 @@ export function useRasterFilterDialogSlice({
       sourceId ? { sourceIds: [sourceId] } : undefined);
   }
 
-  async function openStudioFilter(kind: StudioFilterKind, initialDraft?: StudioFilterDraft) {
+  async function openStudioFilter(kind: StudioFilterKind, initialDraft?: StudioFilterDraft): Promise<boolean> {
     if (studioFilterPreparationBusy) {
       announceDrawingShortcut("현재 페이지 필터 미리보기를 준비하고 있어요");
-      return;
+      return false;
     }
     if (selected?.type === "image" && selected.adjustmentLayer) {
       openSelectedLayerAdjustments();
       announceDrawingShortcut("보정 레이어의 필터 관리에서 효과를 추가하거나 편집하세요.");
-      return;
+      return false;
     }
     // Keyboard commands can bypass menu intent; fetch the dialog alongside raster preparation.
     preloadStudioFilterDialog();
@@ -445,7 +445,7 @@ export function useRasterFilterDialogSlice({
     if (directImageTarget) {
       if (timelinePlaying) {
         setError("타임라인 재생을 멈춘 뒤 선택 이미지에 필터를 적용해 주세요.");
-        return;
+        return false;
       }
       // Selection replay publishes to the owner-scoped ref before React exposes the next render.
       // Capture that event-time authority so opening a filter from the menu on the same frame does
@@ -463,11 +463,11 @@ export function useRasterFilterDialogSlice({
           ? { selection: selectionAtOpen }
           : {}),
       });
-      return;
+      return true;
     }
     disarmAllPixelTools();
     setTool("select");
-    if (!prepareStudioDocumentReplacement("필터 미리보기를 준비", { flushPending: true })) return;
+    if (!prepareStudioDocumentReplacement("필터 미리보기를 준비", { flushPending: true })) return false;
 
     const mutationTicket = captureStudioMutationTicket();
     const historyIndex = pagesHiRef.current;
@@ -493,7 +493,7 @@ export function useRasterFilterDialogSlice({
     try {
       const rasterRuntime = await import("../../render/studio-raster-edit-preparation");
       const { resolveStudioRasterEditReason } = await import("../../status-i18n/studio-producer-error-i18n-exports-raster");
-      if (runId !== studioFilterPreparationRunIdRef.current || controller.signal.aborted) return;
+      if (runId !== studioFilterPreparationRunIdRef.current || controller.signal.aborted) return false;
       const initialContext = currentStudioFilterPageRasterContext(layerName, rasterRuntime, studioSelectedFilterLayerId);
       const prepared = await rasterRuntime.prepareAndRenderStudioEditableRasterCopy(
         initialContext.input,
@@ -508,7 +508,7 @@ export function useRasterFilterDialogSlice({
         pagesHiRef.current !== historyIndex ||
         currentPageIdRef.current !== pageId ||
         !canApplyStudioMutation(mutationTicket)
-      ) return;
+      ) return false;
       const latestContext = currentStudioFilterPageRasterContext(layerName, rasterRuntime, studioSelectedFilterLayerId);
       if (!rasterRuntime.isStudioEditableRasterCopyPlanCurrent(prepared.plan, latestContext.input)) {
         throw new Error(t("studio.hostStatus.filterPreviewPageChanged", "필터 미리보기 준비 중 페이지가 바뀌었어요. 최신 화면에서 다시 시도해 주세요."));
@@ -541,11 +541,13 @@ export function useRasterFilterDialogSlice({
           ? "원본 레이어를 보존한 선택 레이어 필터 미리보기를 열었어요"
           : "원본을 보존한 페이지 필터 미리보기를 열었어요",
       );
+      return true;
     } catch (filterError) {
-      if (controller.signal.aborted || runId !== studioFilterPreparationRunIdRef.current) return;
+      if (controller.signal.aborted || runId !== studioFilterPreparationRunIdRef.current) return false;
       const { resolveStudioRasterEditErrorFromCause } = await import("../../status-i18n/studio-producer-error-i18n-exports-raster");
       setError(filterError instanceof Error
         ? (resolveStudioRasterEditErrorFromCause(filterError) ?? filterError.message) : t("studio.hostStatus.filterPreviewPrepareFailed", "현재 페이지의 필터 미리보기를 준비하지 못했어요."));
+      return false;
     } finally {
       if (runId === studioFilterPreparationRunIdRef.current) {
         studioFilterPreparationAbortRef.current = null;
@@ -558,7 +560,9 @@ export function useRasterFilterDialogSlice({
   forwardSlots.ensurePixelToolTarget = ensurePixelToolTarget;
   forwardSlots.executeQuickAction = executeQuickAction;
   forwardSlots.openPixelSelectionTransform = openPixelSelectionTransform;
-  forwardSlots.openStudioFilter = openStudioFilter;
+  forwardSlots.openStudioFilter = async (kind, initialDraft) => {
+    await openStudioFilter(kind, initialDraft);
+  };
   forwardSlots.toggleDodgeBurnTool = toggleDodgeBurnTool;
   forwardSlots.toggleLiquifyTool = toggleLiquifyTool;
   forwardSlots.toggleSmudgeTool = toggleSmudgeTool;

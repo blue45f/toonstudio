@@ -148,6 +148,17 @@ export function useBrushMenuAndSceneAdmissionSlice({
     // The section is collapsed by default; the bus opens and reveals it.
     requestStudioInspectorFocus("tool.brush-studio");
   }
+  const brushLaunchHandledRef = useRef<string | null>(null);
+  useEffect(() => {
+    const wantsBrushStudio = params.get("workspace") === "brush-studio"
+      || params.has("marketAuthoring")
+      || (params.has("marketResource") && params.get("assetKind") === "brush");
+    if (!wantsBrushStudio) return;
+    const key = `${params.get("workspace") ?? ""}:${params.get("marketAuthoring") ?? ""}:${params.get("marketResource") ?? ""}:${params.get("assetKind") ?? ""}`;
+    if (brushLaunchHandledRef.current === key) return;
+    brushLaunchHandledRef.current = key;
+    openBrushStudioFromMenu();
+  });
 
   /** 그리기 ▸ 자연 매체 · 안료 — §15.3 Brush ▸ Natural Media/Pigment. */
   function openNaturalMediaBrushesFromMenu() {

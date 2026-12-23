@@ -118,6 +118,16 @@ const UI_ASSETS: readonly AssetDescriptor[] = [
 ];
 
 const EMOTION_ASSETS: readonly AssetDescriptor[] = [
+  {
+    id: "comic-speech-bubble-emphasis",
+    name: "감정 말풍선 컬렉션",
+    category: "atmosphere-fx",
+    tags: ["에셋", "말풍선", "집중선", "효과", "벡터"],
+    width: 360,
+    height: 240,
+    body: `<path d="M180 18l16 32 34-18-4 36 38-2-24 28 32 20-36 10 18 32-36-8-4 36-26-26-24 28-8-34-36 12 16-32-36-10 30-20-26-26 38 2-6-36 34 18z" fill="${PAPER}" stroke="${INK}" stroke-width="6" stroke-linejoin="round"/><path d="M108 164l-32 42 54-16c18 8 40 12 62 10" fill="${PAPER}" stroke="${INK}" stroke-width="6" stroke-linejoin="round"/><path d="M118 96h124M132 126h96" stroke="${ACCENT}" stroke-width="8" stroke-linecap="round"/><path d="M52 52L22 22M308 52l30-30M48 188l-28 28M312 188l28 28" stroke="${INK}" stroke-width="5" stroke-linecap="round"/>`,
+    placement: ["pointer", "current-view"],
+  },
   { id: "original-fx-shock-burst", name: "충격 번쩍 효과", category: "atmosphere-fx", tags: ["오버레이", "충격", "번쩍", "감정"], body: `<path d="M160 16l22 68 58-40-18 70 76 6-70 34 50 56-72-18-6 38-28-32-44 46-4-62-72 22 48-58-74-20 72-26-36-56 64 30z" fill="${WARN}" stroke="${INK}" stroke-width="6" stroke-linejoin="round"/>`, placement: ["background-cover", "pointer"] },
   { id: "original-fx-heart-flutter", name: "두근 하트 군집", category: "atmosphere-fx", tags: ["오버레이", "하트", "로맨스", "두근"], body: Array.from({ length: 16 }, (_, i) => { const x=30+((i*67)%260); const y=24+((i*43)%182); const s=8+(i%5)*3; return `<path d="M${x} ${y+s}c-${s*1.4}-${s} -${s*1.8}-${s*2.2} 0-${s*2.7} ${s*1.5}-.5 ${s*2} ${s} ${s*2} ${s*1.6} 0-${s*.6} ${s*.5}-${s*2.1} ${s*2}-${s*1.6} ${s*1.8}.${s*.5} ${s*1.4} ${s*1.7} 0 ${s*2.7}z" fill="${PINK}" opacity="${0.5+(i%4)*0.12}"/>`; }).join("") },
   { id: "original-fx-anger-veins", name: "분노 혈관 마크", category: "atmosphere-fx", tags: ["오버레이", "분노", "화남", "감정"], body: `<path d="M160 34v64M160 142v64M56 120h68M196 120h68M92 54l46 46M182 142l46 46M228 54l-46 46M138 142l-46 46" stroke="${ACCENT}" stroke-width="20" stroke-linecap="round"/><circle cx="160" cy="120" r="28" fill="none" stroke="${INK}" stroke-width="7"/>` },

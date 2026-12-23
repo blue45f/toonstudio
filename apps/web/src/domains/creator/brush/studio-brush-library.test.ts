@@ -146,6 +146,19 @@ describe("sanitizeBrushSnapshot", () => {
     expect(adjustedFields).toEqual(["sourcePresetId", "sourcePresetName"]);
   });
 
+  it("163자 커뮤니티 v2 sourcePresetId를 자르지 않고 그대로 보존한다", () => {
+    const communityId = `creator-pack:community:${"a".repeat(64)}:brush/v2-${"b".repeat(64)}`;
+    expect(communityId.length).toBeGreaterThan(160);
+    expect(BRUSH_SOURCE_PRESET_ID_MAX_LENGTH).toBe(256);
+
+    const { snapshot, adjustedFields } = sanitizeBrushSnapshot({
+      ...validSnapshot,
+      sourcePresetId: communityId,
+    });
+    expect(snapshot.sourcePresetId).toBe(communityId);
+    expect(adjustedFields).toEqual([]);
+  });
+
   it("누락된 v1 출처 메타데이터는 undefined 키를 새로 만들지 않는다", () => {
     const { snapshot, adjustedFields } = sanitizeBrushSnapshot(validSnapshot);
     expect(snapshot).not.toHaveProperty("sourcePresetId");

@@ -120,6 +120,7 @@ export function StudioAssetToolPopoverBody({
     rasterFavoriteOnly,
     renamingAssetId,
     renamingAssetName,
+    sceneSimilarAnchor,
     sceneTemplates,
     sceneTemplatesError,
     sceneTemplatesLoading,
@@ -450,7 +451,8 @@ export function StudioAssetToolPopoverBody({
               {menu === "scene" && (
                 <Suspense fallback={<StudioPanelLoading label={t("studio.canvas.panelLoading.sceneTemplates", "장면 템플릿을 여는 중…")} />}>
                   <StudioSceneTemplateBrowser templates={sceneTemplates.templates} categories={sceneTemplates.categories}
-                    loading={sceneTemplatesLoading} error={sceneTemplatesError} onAdd={addSceneTemplate} />
+                    loading={sceneTemplatesLoading} error={sceneTemplatesError} onAdd={addSceneTemplate}
+                    highlightedTemplateId={sceneSimilarAnchor?.id ?? null} />
                 </Suspense>
               )}
               {menu === "clip" && (

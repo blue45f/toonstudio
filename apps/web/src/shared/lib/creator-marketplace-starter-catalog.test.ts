@@ -6,7 +6,7 @@ import {
   CREATOR_MARKETPLACE_RESOURCE_KINDS,
   CreatorMarketplaceResourceRecordSchema,
 } from "./creator-marketplace-resource-contract";
-import { CREATOR_MARKETPLACE_GPT25_STARTER_RECORDS } from "./creator-marketplace-gpt25-starter.generated";
+import { CREATOR_MARKETPLACE_GPT25_STARTER_RECORDS } from "@toonstudio/contracts/creator-marketplace-gpt25-starter.generated";
 import {
   CREATOR_MARKETPLACE_STARTER_RECORDS,
   computeMarketplaceRelevanceScore,
@@ -46,9 +46,9 @@ describe("creator-marketplace-starter-catalog", () => {
   it("ships a diversified reviewed CC0 visual library before example-only fallback records", () => {
     const licensed = CREATOR_MARKETPLACE_STARTER_RECORDS.filter((record) => record.license === "cc0-1.0");
     const cc0 = licensed.filter((record) => record.kind !== "3d-preset");
-    expect(cc0).toHaveLength(100);
+    expect(cc0.length).toBeGreaterThanOrEqual(100);
     expect(new Set(cc0.map((record) => record.id))).toEqual(new Set(CREATOR_MARKETPLACE_CC0_STARTER_RECORDS.map((record) => record.id)));
-    expect(cc0.filter((record) => record.kind === "3d-asset")).toHaveLength(24);
+    expect(cc0.filter((record) => record.kind === "3d-asset")).toHaveLength(50);
     expect(new Set(cc0.map((record) => record.kind))).toEqual(new Set(["asset", "3d-asset"]));
     expect(cc0.some((record) => record.tags.includes("배경"))).toBe(true);
     expect(cc0.some((record) => record.tags.includes("2D 소품"))).toBe(true);

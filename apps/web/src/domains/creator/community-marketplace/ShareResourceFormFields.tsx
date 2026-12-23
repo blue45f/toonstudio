@@ -1,6 +1,9 @@
-import { LoaderCircle, RefreshCw, Send, ShieldCheck } from "lucide-react";
+import { ExternalLink, LoaderCircle, LogIn, RefreshCw, Send, ShieldCheck } from "lucide-react";
 import type { FormEvent } from "react";
 
+import { requestAuthModalOpen } from "@/domains/auth/public/session/auth-modal-intent";
+import { stageCreatorMarketplaceAuthoringHandoff } from "@/shared/lib/creator-marketplace-authoring-workshop";
+import { createMarketplaceAuthoringDraftFromStudioCandidate } from "@/shared/lib/creator-marketplace-studio-draft-handoff";
 import type {
   CreatorMarketplaceOwnedRelease,
   CreatorMarketplaceResourceLicense,
@@ -28,6 +31,7 @@ import {
 
 export interface ShareResourceFormFieldsProps {
   readonly t: StudioCommunityT;
+  readonly isAuthenticated: boolean;
   readonly releaseVersionInputId: string;
   readonly refreshToken: number;
   readonly filterLoadError: string | null;
@@ -70,6 +74,7 @@ export interface ShareResourceFormFieldsProps {
 
 export function ShareResourceFormFields({
   t,
+  isAuthenticated,
   releaseVersionInputId,
   refreshToken,
   filterLoadError,
@@ -111,6 +116,25 @@ export function ShareResourceFormFields({
 }: ShareResourceFormFieldsProps) {
   return (
     <form onSubmit={onSubmit} className="space-y-2">
+      {!isAuthenticated ? (
+        <div className="space-y-2 rounded-lg border border-accent/25 bg-accent-soft/60 p-2.5">
+          <p className="text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
+            로그인하면 내가 만든 브러시·팔레트·필터를 커뮤니티 마켓에 바로 게시하고 버전을 관리할 수 있어요.
+          </p>
+          <button
+            type="button"
+            onClick={() => requestAuthModalOpen({
+              reason: "protected-action",
+              source: "studio-community-publish",
+              mode: "login",
+            })}
+            className={cx("inline-flex w-full items-center justify-center gap-1.5", PRIMARY)}
+          >
+            <LogIn size={14} aria-hidden />
+            로그인하고 게시하기
+          </button>
+        </div>
+      ) : null}
       <div className="flex items-start gap-2 rounded-lg border border-warn/25 bg-warn/10 p-2.5">
         <ShieldCheck size={15} className="mt-0.5 shrink-0 text-warn" aria-hidden />
         <p className="text-xs leading-relaxed text-fg-2">
@@ -280,6 +304,22 @@ export function ShareResourceFormFields({
         {publishing ? <LoaderCircle size={14} className="mr-1 inline animate-spin" aria-hidden /> : <Send size={14} className="mr-1 inline" aria-hidden />}
         {t("studio.community.share.submit")}
       </button>
+      {selectedCandidate ? (
+        <button
+          type="button"
+          onClick={() => {
+            const draft = createMarketplaceAuthoringDraftFromStudioCandidate(selectedCandidate);
+            stageCreatorMarketplaceAuthoringHandoff(draft);
+            if (typeof window !== "undefined") {
+              window.location.assign("/market/publish?source=studio");
+            }
+          }}
+          className={cx("inline-flex w-full items-center justify-center gap-1.5", CONTROL)}
+        >
+          <ExternalLink size={14} aria-hidden />
+          마켓 워크숍에서 상세 편집
+        </button>
+      ) : null}
       {status ? (
         <p role={status.error ? "alert" : "status"} className={cx("rounded-lg border px-2.5 py-2 text-xs leading-relaxed", status.error ? "border-bad/25 bg-bad/10 text-bad" : "border-good/25 bg-good/10 text-good")}>
           {status.message}

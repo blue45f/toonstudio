@@ -322,8 +322,8 @@ export const MARKET_ECOSYSTEM_PRESETS: readonly MarketEcosystemPreset[] = Object
     badge: "3D STAGE",
     categoryCode: "3D_BG",
     description: "실내, 도시, 판타지 3D 배경을 카메라 앵글과 조명까지 맞춰 원고에 배치해요.",
-    studioMountRoute: "/research/scene-3d",
-    studioMountLabel: "3D 씬 랩에서 열기",
+    studioMountRoute: "/studio/bg3d",
+    studioMountLabel: "3D 배경 편집기에서 열기",
     derivedFrom: ["sketchfab-3d", "acon3d", "clip-studio"],
   },
   {

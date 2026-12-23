@@ -292,7 +292,7 @@ describe("StudioPage page-composite filter integration boundary", () => {
     expect(matchedDirectBranch).not.toBeNull();
     const directBranchText = matchedDirectBranch?.getText(pageFile) ?? "";
     expect(directBranchText).toMatch(/target\s*:\s*["']image["']/u);
-    expect(directBranchText).toMatch(/\breturn\s*;/u);
+    expect(directBranchText).toMatch(/\breturn(?:\s+(?:true|false))?\s*;/u);
     expect(directBranchText).not.toContain("currentStudioFilterPageRasterContext");
     expect(matchedDirectBranch?.getStart(pageFile)).toBeLessThan(
       open.getText(pageFile).includes("currentStudioFilterPageRasterContext")

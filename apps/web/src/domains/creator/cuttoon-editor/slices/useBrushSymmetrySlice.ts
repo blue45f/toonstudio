@@ -451,6 +451,7 @@ export function useBrushSymmetrySlice({
   function resolveBrushMenuLauncher(): HTMLButtonElement | null {
     return findStudioBrushMenuLauncher(studioRootRef.current);
   }
+  forwardSlots.applySavedBrush = applySavedBrush;
   return {
     stabilizer, setStabilizer, stabilizerMode, setStabilizerMode, postCorrection, setPostCorrection,
     preserveCorners, setPreserveCorners, pressureMinSize, setPressureMinSize, useVelocityPressure,

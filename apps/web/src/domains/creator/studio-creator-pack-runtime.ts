@@ -1,3 +1,4 @@
+import { validateStudioMarketplaceOfficial3dPack } from "./bg3d/studio-marketplace-official-3d-reference";
 import { validateStudioMarketplaceProceduralPack } from "./bg3d/studio-marketplace-procedural-reference";
 import {
   STUDIO_BG3D_PROCEDURAL_STARTER_PACK,
@@ -353,13 +354,10 @@ function validateBuiltinEntry(pack: StudioCreatorPackDefinition, entry: StudioCr
       : ["알 수 없는 내장 장면 템플릿 참조예요."];
   }
   if (entry.kind === "3d-asset") {
-    const approvedModel = resolveStudioMarketplaceCc0Model(entry.delivery.runtimeRef);
-    return approvedModel ? [] : ["검증된 내장 3D 소재 참조가 아니에요."];
+    return resolveStudioMarketplaceCc0Model(entry.delivery.runtimeRef) || validateStudioMarketplaceOfficial3dPack(pack, entry) ? [] : ["검증된 내장 3D 소재 참조가 아니에요."];
   }
   if (entry.kind === "3d-preset") {
-    return entry.delivery.runtimeRef === STUDIO_BG3D_PROCEDURAL_STARTER_PACK_ID
-      ? []
-      : validateStudioMarketplaceProceduralPack(pack, entry);
+    return entry.delivery.runtimeRef === STUDIO_BG3D_PROCEDURAL_STARTER_PACK_ID || validateStudioMarketplaceOfficial3dPack(pack, entry) ? [] : validateStudioMarketplaceProceduralPack(pack, entry);
   }
   return ["이 종류는 builtin-ref 설치를 지원하지 않아요."];
 }

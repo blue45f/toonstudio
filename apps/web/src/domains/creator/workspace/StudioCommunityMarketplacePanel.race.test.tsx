@@ -47,11 +47,25 @@ const mocks = vi.hoisted(() => ({
   publishResource: vi.fn(),
   relistResource: vi.fn(),
   reportResource: vi.fn(),
+  requestAuthModalOpen: vi.fn(),
   runtimeCompatibility: vi.fn(),
   setLibraryArchived: vi.fn(),
+  stageHandoff: vi.fn(),
   storage: {},
   uninstallPack: vi.fn(),
 }));
+
+vi.mock("@/domains/auth/public/session/auth-modal-intent", () => ({
+  requestAuthModalOpen: mocks.requestAuthModalOpen,
+}));
+
+vi.mock("@/shared/lib/creator-marketplace-authoring-workshop", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/shared/lib/creator-marketplace-authoring-workshop")>();
+  return {
+    ...actual,
+    stageCreatorMarketplaceAuthoringHandoff: mocks.stageHandoff,
+  };
+});
 
 vi.mock("@/platform/creator-marketplace-client", () => ({
   acquireCreatorMarketplaceCloudLibraryRelease: mocks.acquireLibrary,
@@ -498,7 +512,11 @@ describe("StudioCommunityMarketplacePanel request races", () => {
     mocks.listMine.mockResolvedValue(page([]));
     mocks.publishResource.mockResolvedValue(resource("published-1", "새 릴리스", true));
 
-    render(<StudioCommunityMarketplacePanel initialOpen initialView="share" />);
+    render(
+      <SessionContext.Provider value={authenticatedSessionValue()}>
+        <StudioCommunityMarketplacePanel initialOpen initialView="share" />
+      </SessionContext.Provider>,
+    );
     fireEvent.click(screen.getByLabelText("제가 직접 제작했으며 게시·재배포할 권리를 보유해요."));
     fireEvent.click(screen.getByLabelText("다른 마켓 상품을 복제하거나 알아보기 어렵게 변형한 자료가 아니에요."));
     const versionInput = screen.getByLabelText("릴리스 버전 (SemVer)");
@@ -519,6 +537,7 @@ describe("StudioCommunityMarketplacePanel request races", () => {
     await waitFor(() => expect(mocks.createPublishManifest).toHaveBeenCalledWith(
       expect.anything(),
       expect.objectContaining({
+        license: "toonstudio-standard",
         resourceVersion: "1.1.0+build.7",
         releaseNotes: "  압력 곡선 개선  ",
         resolvedIdentity: expect.objectContaining({ scheme: "v2" }),
@@ -546,7 +565,11 @@ describe("StudioCommunityMarketplacePanel request races", () => {
       )));
     mocks.publishResource.mockResolvedValue(exact);
 
-    render(<StudioCommunityMarketplacePanel initialOpen initialView="share" />);
+    render(
+      <SessionContext.Provider value={authenticatedSessionValue()}>
+        <StudioCommunityMarketplacePanel initialOpen initialView="share" />
+      </SessionContext.Provider>,
+    );
 
     expect(await screen.findByText("현재 헤드 v1.2.3-01")).toBeTruthy();
     expect((screen.getByLabelText("릴리스 버전 (SemVer)") as HTMLInputElement).value)
@@ -574,7 +597,11 @@ describe("StudioCommunityMarketplacePanel request races", () => {
     mocks.listOwnedHistory
       .mockReturnValueOnce(pendingHead.promise)
       .mockResolvedValueOnce(ownedHistoryPage("community/brush/legacy-brush-1"));
-    render(<StudioCommunityMarketplacePanel initialOpen initialView="share" />);
+    render(
+      <SessionContext.Provider value={authenticatedSessionValue()}>
+        <StudioCommunityMarketplacePanel initialOpen initialView="share" />
+      </SessionContext.Provider>,
+    );
     const versionInput = screen.getByLabelText("릴리스 버전 (SemVer)");
     fireEvent.change(versionInput, { target: { value: "7.0.0" } });
 
@@ -618,7 +645,9 @@ describe("StudioCommunityMarketplacePanel request races", () => {
       }]))
       .mockResolvedValueOnce(ownedHistoryPage("community/brush/legacy-brush-1"));
     const rendered = render(
-      <StudioCommunityMarketplacePanel initialOpen initialView="share" />,
+      <SessionContext.Provider value={authenticatedSessionValue()}>
+        <StudioCommunityMarketplacePanel initialOpen initialView="share" />
+      </SessionContext.Provider>,
     );
     expect(await screen.findByText(/관리자 검수로 숨겨진 패키지는/u)).toBeTruthy();
     fireEvent.click(screen.getByLabelText("제가 직접 제작했으며 게시·재배포할 권리를 보유해요."));
@@ -645,7 +674,11 @@ describe("StudioCommunityMarketplacePanel request races", () => {
         packageModeration: { state: "active", revision: 2, hiddenAt: null },
       }]))
       .mockResolvedValueOnce(ownedHistoryPage("community/brush/legacy-brush-1"));
-    render(<StudioCommunityMarketplacePanel initialOpen initialView="share" />);
+    render(
+      <SessionContext.Provider value={authenticatedSessionValue()}>
+        <StudioCommunityMarketplacePanel initialOpen initialView="share" />
+      </SessionContext.Provider>,
+    );
     expect(await screen.findByText(/목록에서 내린 현재 헤드여도/u)).toBeTruthy();
     fireEvent.click(screen.getByLabelText("제가 직접 제작했으며 게시·재배포할 권리를 보유해요."));
     fireEvent.click(screen.getByLabelText("다른 마켓 상품을 복제하거나 알아보기 어렵게 변형한 자료가 아니에요."));
@@ -680,7 +713,11 @@ describe("StudioCommunityMarketplacePanel request races", () => {
         packageModeration: { state: "active", revision: 0, hiddenAt: null },
       }]));
 
-    render(<StudioCommunityMarketplacePanel initialOpen initialView="share" />);
+    render(
+      <SessionContext.Provider value={authenticatedSessionValue()}>
+        <StudioCommunityMarketplacePanel initialOpen initialView="share" />
+      </SessionContext.Provider>,
+    );
     expect((await screen.findByRole("alert")).textContent)
       .toContain("v2와 legacy package 이력이 모두 있어");
     fireEvent.click(screen.getByLabelText("제가 직접 제작했으며 게시·재배포할 권리를 보유해요."));
@@ -692,7 +729,11 @@ describe("StudioCommunityMarketplacePanel request races", () => {
 
   it("409 latest-version message를 일반 오류로 바꾸지 않고 그대로 알린다", async () => {
     mocks.publishResource.mockRejectedValue(new Error("현재 최신 버전은 2.0.0입니다."));
-    render(<StudioCommunityMarketplacePanel initialOpen initialView="share" />);
+    render(
+      <SessionContext.Provider value={authenticatedSessionValue()}>
+        <StudioCommunityMarketplacePanel initialOpen initialView="share" />
+      </SessionContext.Provider>,
+    );
     fireEvent.click(screen.getByLabelText("제가 직접 제작했으며 게시·재배포할 권리를 보유해요."));
     fireEvent.click(screen.getByLabelText("다른 마켓 상품을 복제하거나 알아보기 어렵게 변형한 자료가 아니에요."));
     const submit = screen.getByRole("button", { name: "마켓에 게시" });
@@ -707,7 +748,7 @@ describe("StudioCommunityMarketplacePanel request races", () => {
     mocks.listPublic.mockResolvedValue(page([packRecord]));
     mocks.projectPack.mockReturnValue({
       status: "installable",
-      pack: { metadata: { kind: "brush" } },
+      pack: { metadata: { kind: "brush" }, entries: [] },
     });
     mocks.inspectInstallState.mockRejectedValue(new Error("SQLite receipt corrupt"));
 
@@ -836,7 +877,11 @@ describe("StudioCommunityMarketplacePanel request races", () => {
     mocks.listMine.mockReturnValue(mineResponse.promise);
     mocks.publishResource.mockResolvedValue(publishedRecord);
 
-    render(<StudioCommunityMarketplacePanel initialOpen />);
+    render(
+      <SessionContext.Provider value={authenticatedSessionValue()}>
+        <StudioCommunityMarketplacePanel initialOpen />
+      </SessionContext.Provider>,
+    );
     expect(await screen.findByText(publicRecord.name)).toBeTruthy();
 
     fireEvent.click(screen.getByRole("tab", { name: "자료 게시" }));
@@ -873,7 +918,11 @@ describe("StudioCommunityMarketplacePanel request races", () => {
     mocks.listPublic.mockResolvedValue(page([]));
     mocks.publishResource.mockReturnValue(pendingPublish.promise);
 
-    render(<StudioCommunityMarketplacePanel initialOpen initialView="share" />);
+    render(
+      <SessionContext.Provider value={authenticatedSessionValue()}>
+        <StudioCommunityMarketplacePanel initialOpen initialView="share" />
+      </SessionContext.Provider>,
+    );
     fireEvent.click(screen.getByLabelText("제가 직접 제작했으며 게시·재배포할 권리를 보유해요."));
     fireEvent.click(screen.getByLabelText("다른 마켓 상품을 복제하거나 알아보기 어렵게 변형한 자료가 아니에요."));
     const submit = screen.getByRole("button", { name: "마켓에 게시" });
@@ -1649,5 +1698,102 @@ describe("StudioCommunityMarketplacePanel request races", () => {
       "계정 잉크 브러시의 현재 공개 릴리스 증거가 이 카드와 달라 로컬 설치를 중단했어요. 공개 목록을 새로고침한 뒤 정확한 최신 릴리스에서 다시 시도해 주세요.",
     );
     expect(mocks.installPack).not.toHaveBeenCalled();
+  });
+
+  it("게스트는 자료 게시 탭에서 owned history 조회를 건너뛰고 로그인 안내와 워크숍 핸드오프를 제공한다", async () => {
+    render(
+      <SessionContext.Provider value={{
+        data: null,
+        ready: true,
+        status: "unauthenticated",
+        update: async () => null,
+      }}>
+        <StudioCommunityMarketplacePanel initialOpen initialView="share" />
+      </SessionContext.Provider>,
+    );
+
+    const signIn = screen.getByRole("button", { name: "로그인하고 게시하기" });
+    fireEvent.click(signIn);
+    expect(mocks.requestAuthModalOpen).toHaveBeenCalledWith({
+      reason: "protected-action",
+      source: "studio-community-publish",
+      mode: "login",
+    });
+    expect(mocks.listOwnedHistory).not.toHaveBeenCalled();
+
+    const workshopBtn = screen.getByRole("button", { name: "마켓 워크숍에서 상세 편집" });
+    fireEvent.click(workshopBtn);
+    expect(mocks.stageHandoff).toHaveBeenCalledWith(
+      expect.objectContaining({ kind: "brush", title: "게시 후보" }),
+    );
+  });
+
+  it("브러시 SQLite 비가용 시 팔레트 로딩을 유지하고 브러시 변경 이벤트를 즉시 반영한다", async () => {
+    mocks.openBrushRepository
+      .mockResolvedValueOnce({ authority: "memory", repository: {} })
+      .mockResolvedValueOnce({ authority: "sqlite", repository: {} });
+    mocks.listPalettes.mockResolvedValue([
+      { id: "pal-1", name: "야간 팔레트", createdAt: 1, updatedAt: 1, colors: ["#111827"] },
+    ]);
+    mocks.listBrushes.mockResolvedValue([
+      { id: "br-new", name: "새 브러시" },
+    ]);
+
+    render(
+      <SessionContext.Provider value={authenticatedSessionValue()}>
+        <StudioCommunityMarketplacePanel initialOpen initialView="share" />
+      </SessionContext.Provider>,
+    );
+
+    await waitFor(() => expect(mocks.listCandidates).toHaveBeenCalledWith(
+      expect.objectContaining({
+        palettes: [expect.objectContaining({ id: "pal-1" })],
+      }),
+    ));
+
+    act(() => {
+      window.dispatchEvent(new Event("toonstudio-studio-v12-brush-library-changed"));
+    });
+
+    await waitFor(() => expect(mocks.listCandidates).toHaveBeenCalledWith(
+      expect.objectContaining({
+        brushes: [expect.objectContaining({ id: "br-new" })],
+        palettes: [expect.objectContaining({ id: "pal-1" })],
+      }),
+    ));
+  });
+
+  it("계정 보관함은 library-changed 이벤트로 새로고침하고 3d-asset 카드에 바로 열기 안내를 표시한다", async () => {
+    const asset3dRecord: CreatorMarketplaceResourceRecord = {
+      ...cloudBrushRecord(),
+      id: "523e4567-e89b-42d3-a456-426614174099",
+      packageId: "original/3d-asset/street-lamp",
+      name: "가로등 3D 모델",
+      kind: "3d-asset",
+    };
+    const item = cloudLibraryItem(asset3dRecord, "none");
+    mocks.listLibrary.mockResolvedValue({
+      items: [item],
+      limit: 12,
+      hasMore: false,
+      nextCursor: null,
+    });
+    mocks.getResource.mockResolvedValue(asset3dRecord);
+
+    render(
+      <SessionContext.Provider value={authenticatedSessionValue()}>
+        <StudioCommunityMarketplacePanel initialOpen initialView="library" />
+      </SessionContext.Provider>,
+    );
+
+    expect(await screen.findByText(asset3dRecord.name)).toBeTruthy();
+    expect(screen.getByText(/Studio에서 바로 열기 가능/u)).toBeTruthy();
+    expect(screen.queryByText(/확인된 Studio 설치 없음/u)).toBeNull();
+    expect(mocks.listLibrary).toHaveBeenCalledTimes(1);
+
+    act(() => {
+      window.dispatchEvent(new Event("toonspectrum:market:library-changed"));
+    });
+    await waitFor(() => expect(mocks.listLibrary).toHaveBeenCalledTimes(2));
   });
 });

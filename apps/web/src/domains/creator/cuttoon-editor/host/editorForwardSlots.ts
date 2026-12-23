@@ -1,5 +1,6 @@
 // Latest-render forward slots: lets earlier slices call functions declared in later slices.
 // Each slot is reassigned during render by its declaring slice (same latest-ref pattern as the original host).
+import type { StudioSavedBrush } from "../../brush/studio-brush-library";
 import type { StudioPageCanvasSize } from "../../canvas/studio-page-canvas-size";
 import type { StudioPixelSelectionActivationKind as PixelSelectionActivationKind } from "../../cuttoon-edit/studio-host-pixel-selection-helpers";
 import type { StudioFilterDraft, StudioFilterKind } from "../../filter/studio-filter-menu";
@@ -38,6 +39,7 @@ export interface EditorForwardSlots {
   alignSelected: (mode: StudioAlignMode) => void;
   announceDrawingShortcut: (message: string) => void;
   applyPixelSelectionAdjust: (plan: SelectionAdjustPlan) => Promise<void>;
+  applySavedBrush: (saved: StudioSavedBrush) => void;
   applyStudioArtboardSize: (size: StudioPageCanvasSize) => boolean;
   applyStudioWorkspaceLaunchSurface: (workspaceId: string) => void;
   cancelAdvancedFillPreview: () => void;
@@ -131,6 +133,7 @@ export function createEditorForwardSlots(): EditorForwardSlots {
     alignSelected: pendingSlot("alignSelected"),
     announceDrawingShortcut: pendingSlot("announceDrawingShortcut"),
     applyPixelSelectionAdjust: pendingSlot("applyPixelSelectionAdjust"),
+    applySavedBrush: pendingSlot("applySavedBrush"),
     applyStudioArtboardSize: pendingSlot("applyStudioArtboardSize"),
     applyStudioWorkspaceLaunchSurface: pendingSlot("applyStudioWorkspaceLaunchSurface"),
     cancelAdvancedFillPreview: pendingSlot("cancelAdvancedFillPreview"),
