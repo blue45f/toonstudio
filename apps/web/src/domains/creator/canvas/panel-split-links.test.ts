@@ -38,6 +38,14 @@ describe("컷을 나눈 뒤의 연결", () => {
     });
   });
 
+  it("컷 밖에 있는 요소는 변의 연장선이 아니라 변까지의 거리로 고르고, 거리가 같으면 앞쪽에 연결한다", () => {
+    const upper: FrameEl = { ...panel, id: "upper", width: 40, height: 40 };
+    const lower: FrameEl = { ...panel, id: "lower", x: 150, y: 60, width: 40, height: 40 };
+    // 위쪽 컷의 아랫변을 늘이면 (140, 42)를 지나지만, 가까운 것은 아래쪽 컷이다.
+    const elements = [at("beside-line", 140, 42), at("middle", 95, 50)];
+    expect(linksOf(relinkStudioSplitPanel(elements, "panel", upper, lower))).toEqual({ "beside-line": "lower", middle: "upper" });
+  });
+
   it("캔버스에 선을 그어 나누면 같은 커밋에서 다시 연결한다", () => {
     const elements: El[] = [panel, at("top", 100, 30), at("bottom", 100, 170)];
     const commit = vi.fn((_next: El[]) => true);

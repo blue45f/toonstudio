@@ -137,5 +137,9 @@ describe("컷에 담긴 레이어의 복사와 병합", () => {
     expect(isCurrent([clearPanel({ points: [0, 0, 100, 0, 100, 80] }), other, inside()])).toBe(false);
     expect(isCurrent([other, inside()])).toBe(false);
     expect(isCurrent([panel(), { ...other, x: 150 }, inside()])).toBe(true);
+    const loose = copy([clearPanel(), stroke("loose", { noClip: true })], { sourceIds: ["loose"] });
+    const free = planStudioEditableRasterCopy(loose);
+    if (!free.ok) throw new Error(free.code);
+    expect(isStudioEditableRasterCopyPlanCurrent(free.plan, { ...loose, elements: [clearPanel({ x: 21 }), stroke("loose", { noClip: true })] })).toBe(true);
   });
 });
