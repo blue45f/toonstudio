@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   dispatchRemoteStudioSpatialPose,
   registerSpatialPoseTscrPublisher,
+  registerSpatialPoseWebTransportSink,
   resetStudioSpatialPoseBridgeForTests,
   STUDIO_SPATIAL_POSE_THROTTLE_MS,
   type StudioSpatialPosePublishInput,
@@ -436,6 +437,73 @@ describe("useStudioBg3dLiveGizmoPoseSync", () => {
       }
       unmount();
       raf.restore();
+    }
+  });
+
+  it("localActorId 미전달 상태에서도 브리지 등록 WebTransport/TSCR 로컬 액터의 셀프 에코를 차단한다", () => {
+    const proxy = new Group();
+    const draggingRef = { current: false };
+    const invalidate = vi.fn();
+    const entityKey = "shared-char-self-echo-bridge";
+    const entityTag16 = computeStudioSpatialEntityTag16(entityKey);
+    const identity = { x: 0, y: 0, z: 0, w: 1 };
+
+    const unregisterWt = registerSpatialPoseWebTransportSink({
+      actorId: 0xabcd_1001,
+      sendBinaryPose: () => true,
+    });
+    const unregisterTscr = registerSpatialPoseTscrPublisher(() => true, 0xabcd_2002);
+
+    const { unmount } = renderHook(() =>
+      useStudioBg3dLiveGizmoPoseSync({
+        entityKey,
+        placementHash: "sha256:self-echo",
+        proxyObject: proxy,
+        draggingRef,
+        invalidate,
+        enabled: true,
+      }),
+    );
+
+    try {
+      act(() => {
+        dispatchRemoteStudioSpatialPose({
+          kind: "gizmo-transform",
+          actorId: 0xabcd_1001,
+          sequence: 1,
+          position: { x: 3, y: 1, z: -2 },
+          quaternion: identity,
+          scalarParam: entityTag16,
+        });
+        dispatchRemoteStudioSpatialPose({
+          kind: "gizmo-transform",
+          actorId: 0xabcd_2002,
+          sequence: 2,
+          position: { x: -4, y: 2, z: 1 },
+          quaternion: identity,
+          scalarParam: entityTag16,
+        });
+      });
+      expect(proxy.position.toArray()).toEqual([0, 0, 0]);
+      expect(invalidate).not.toHaveBeenCalled();
+
+      act(() =>
+        dispatchRemoteStudioSpatialPose({
+          kind: "gizmo-transform",
+          actorId: 0xabcd_9999,
+          sequence: 3,
+          position: { x: 2.25, y: 0.5, z: -1.5 },
+          quaternion: identity,
+          scalarParam: entityTag16,
+        }),
+      );
+      expect(proxy.position.x).toBeCloseTo(2.25, 5);
+      expect(proxy.position.z).toBeCloseTo(-1.5, 5);
+      expect(invalidate).toHaveBeenCalledTimes(1);
+    } finally {
+      unregisterWt();
+      unregisterTscr();
+      unmount();
     }
   });
 });

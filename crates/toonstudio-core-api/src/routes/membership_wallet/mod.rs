@@ -9,6 +9,9 @@ mod wallet_and_admin;
 mod wallet_ledger;
 
 #[cfg(test)]
+pub(crate) use wallet_ledger::GrantLotInput;
+
+#[cfg(test)]
 mod tests;
 
 use std::collections::{BTreeMap, BTreeSet};

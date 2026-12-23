@@ -237,7 +237,7 @@ describe("MarketFitLabPage", () => {
     expect(screen.getByRole("img", { name: /Blocked 리소스를 겹친 합성 미리보기/ }))
       .toBeTruthy();
     expect(
-      screen.getByRole("button", { name: "Blocked 장면에 올려보기" })
+      screen.getByRole("button", { name: "Blocked 장면에 올려보는 중" })
         .getAttribute("aria-pressed"),
     ).toBe("true");
   });

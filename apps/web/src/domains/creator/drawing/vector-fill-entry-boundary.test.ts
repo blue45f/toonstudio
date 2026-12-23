@@ -149,10 +149,16 @@ describe("Studio vector line-art advanced fill entry boundary", () => {
 
     expect(apply).toContain("planStudioAdvancedFillVectorTarget(vectorInput)");
     expect(apply).toContain("materializeStudioAdvancedFillVectorTarget(currentPlan.target, preview.resultSrc)");
-    // 자리는 layer/studio-layer-fill-place.test.ts 가 본다.
-    expect(apply).toMatch(/insertStudioFillIntoLayer\(\s*vectorInput\.elements as El\[\], materialized, currentPlan\.target\.insertionIndex,/u);
+    // 넣을 자리는 insertStudioFillIntoLayer가 정한다(studio-layer-fill-place.test.ts). 여기서는 선화 자리와 채색 하나만 넘긴다.
+    expect(apply.match(/insertStudioFillIntoLayer\(\s*vectorInput\.elements as El\[\], materialized, currentPlan\.target\.insertionIndex,/gu)).toHaveLength(1);
+
     expect(apply.match(/\bcommit\(/gu)).toHaveLength(1);
     expect(apply).toContain("if (!commit(nextElements)) return");
+    // 미리보기를 본 뒤 숨긴 레이어로 대상을 바꿔도, 보이지 않는 채색을 저장하지 않는다.
+    expect(apply).toMatch(/if \(refuseBlockedDrawingTarget\(fillLayers\(\), setError, preview\.layerId\)\) \{[\s\S]*insertStudioFillIntoLayer\(/);
+    // 그리기 대상은 화면을 다시 그리지 않고도 바뀐다. 칠한 레이어에 넣고, 그 레이어가 없을 때만 적용하는 순간의 레이어를 쓴다.
+    expect(apply).toMatch(/insertStudioFillIntoLayer\([^;]*resolveStudioFillLayerId\(preview\.layerId, fillLayers\(\), findAdvancedFillLayer\(\)\?\.id\),/u);
+    expect(apply).toMatch(/isEffectivelyHidden\(current, activeGroupsRef\.current\)[\s\S]*patchEl\(preview.targetId/u);
     expect(cancel).not.toContain("commit(");
     expect(cancel).not.toContain("patchEl(");
   });

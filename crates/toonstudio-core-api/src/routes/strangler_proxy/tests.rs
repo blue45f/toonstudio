@@ -305,9 +305,15 @@ fn native_ledgers_never_fall_through_to_broad_admin_proxy() {
         identify_remaining_module_with_mode("/api/admin/audit-logs", false),
         Some("admin")
     );
+    assert_eq!(identify_remaining_module("/api/production/projects"), None);
     assert_eq!(
-        identify_remaining_module("/api/production/projects"),
+        identify_remaining_module_with_mode("/api/production/projects", false),
         Some("production-collaboration")
+    );
+    assert_eq!(identify_remaining_module("/api/education/lti/jwks"), None);
+    assert_eq!(
+        identify_remaining_module_with_mode("/api/education/lti/jwks", false),
+        Some("education-lti")
     );
     for empty_org_path in [
         "/api/organizations//quotations",

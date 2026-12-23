@@ -27,6 +27,7 @@ import { Office2dCoworkerCrowd } from "./office2d-coworkers";
 import { applyOffice2dActorEmote, office2dEmoteBurstLabel } from "./office2d-emote-motion";
 import { computeOffice2dCornerSlideVelocity, Office2dFootstepFx, resolveOffice2dFootstepSurface } from "./office2d-footstep-fx";
 import { createOffice2dNpc, stepOffice2dNpc, type Office2dNpcState } from "./office2d-npc";
+import { resolveOffice2dDaylightForPreference } from "./office2d-lighting-and-portals";
 import { Office2dParticles } from "./office2d-particles";
 import { syncOffice2dRemotePeers } from "./office2d-peer-sync";
 import { OFFICE2D_CATEGORY, Office2dPhysicsWorld } from "./office2d-physics";
@@ -629,7 +630,8 @@ export class Office2dRuntime {
       this.ambientTimer += dt;
       if (this.ambientTimer >= 0.22) {
         this.ambientTimer = 0;
-        stepOffice2dAmbientParticles({ scene: this.scene, camera: this.camera, particles: this.particles, self: this.self, daylight: this.daylight() });
+        const weather = this.options.getStageProps?.()?.environmentPreference?.weather;
+        stepOffice2dAmbientParticles({ scene: this.scene, camera: this.camera, particles: this.particles, self: this.self, daylight: this.daylight(), weather });
       }
     }
     this.particles.update(dt);
@@ -719,7 +721,8 @@ export class Office2dRuntime {
   }
 
   daylight(): number {
-    return office2dDaylight(this.options.bridge.getDayNightCycle(), this.now());
+    const dayPhase = this.options.getStageProps?.()?.environmentPreference?.dayPhase;
+    return resolveOffice2dDaylightForPreference(dayPhase, office2dDaylight(this.options.bridge.getDayNightCycle(), this.now()));
   }
 
   draw(ctx: Office2dCanvas2D, pixelRatio: number): void {
@@ -741,7 +744,7 @@ export class Office2dRuntime {
       selfId: this.self.id, props, nearbyInteractionId: this.signalTracker.lastInteractionId ?? null, destination: this.destination, waypoints: this.path,
       locateTarget: this.locateTarget(), daylight: this.daylight(), reducedMotion: this.options.getReducedMotion(),
       language: this.options.getLanguage(), particles: this.particles, ghost: this.options.bridge.isGhostMode(),
-      atmosphere: stageProps?.atmosphere, spaceTheme: stageProps?.spaceTheme, tileEffects: stageProps?.tileEffects,
+      atmosphere: stageProps?.atmosphere, spaceTheme: stageProps?.spaceTheme, dayPhase: stageProps?.environmentPreference?.dayPhase, tileEffects: stageProps?.tileEffects,
       placedFixtures: stageProps?.placedFixtures, decorations: stageProps?.decorations,
       activeObjectStates: this.extensions.activeObjectStates, extensions: this.extensions,
       hoveredTarget: this.hoveredTarget,

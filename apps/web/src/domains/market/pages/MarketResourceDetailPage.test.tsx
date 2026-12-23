@@ -171,10 +171,10 @@ describe("MarketResourceDetailPage", () => {
     expect(screen.queryByRole("article", { name: "펜촉" })).toBeNull();
     expect(screen.getByRole("heading", { level: 1, name: "펜촉" })).toBeTruthy();
     expect(screen.getByText("2,500원")).toBeTruthy();
-    fireEvent.click(screen.getByRole("link", { name: "이용 조건 확인" }));
+    fireEvent.click(screen.getByRole("link", { name: /이용 조건 확인/u }));
     expect(screen.getByRole("article", { name: "펜촉" })).toBeTruthy();
     expect(document.activeElement).toBe(screen.getByRole("heading", { name: "사용권" }));
-    expect(screen.getByRole("link", { name: "탐색 결과로 돌아가기" }).getAttribute("href"))
+    expect(screen.getByRole("link", { name: /탐색 결과로 돌아가기/u }).getAttribute("href"))
       .toBe("/market/browse?q=nib&layout=list");
   });
 
@@ -216,7 +216,7 @@ describe("MarketResourceDetailPage", () => {
     expect(navigation.getByRole("link", { name: `${cart} 1` }).getAttribute("href")).toBe("/market/cart");
 
     const actions = screen.getByTestId("market-detail-quick-actions");
-    expect(within(actions).getByRole("link", { name: locale === "ko" ? "이용 조건 확인" : "Check usage terms" }).getAttribute("href"))
+    expect(within(actions).getByRole("link", { name: locale === "ko" ? /이용 조건 확인/u : /Check usage terms/iu }).getAttribute("href"))
       .toBe("/market/resource/brush-ink-pro#market-trust-guarantee-heading");
     expect(actions.textContent).not.toContain("Rights BOM");
     // 주 행동은 실제 Studio 적용 경로다.

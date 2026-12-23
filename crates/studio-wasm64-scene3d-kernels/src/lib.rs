@@ -31,6 +31,7 @@ pub mod tile_vram_budget;
 pub mod vrm_garment_conform;
 pub mod vrm_springbone_morph;
 pub mod xpbd_cloth_capsules;
+pub mod xpbd_self_and_finalize;
 
 /// FFI 경계 모듈 (선형 메모리 포인터 검증·슬라이스 변환 전용 최소 `unsafe` 격리).
 #[allow(unsafe_code)]

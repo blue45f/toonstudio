@@ -111,7 +111,7 @@ export const PlazaAtelierMediaStrip = memo(function PlazaAtelierMediaStrip({
                 type="button"
                 data-testid="plaza-showcase-reset-btn"
                 onClick={() => setSelectedZoneId(null)}
-                className={`shrink-0 rounded-md px-1.5 py-0.5 text-[11px] font-medium text-accent underline-offset-4 hover:underline ${FOCUS}`}
+                className={`inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg px-2.5 text-xs font-medium text-accent underline-offset-4 hover:underline ${FOCUS}`}
               >
                 {pc("media.allPlaza")}
               </button>

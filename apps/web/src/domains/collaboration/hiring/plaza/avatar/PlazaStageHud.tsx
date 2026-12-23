@@ -6,7 +6,8 @@
  * - 제목 태그(h1~h3)와 `data-plaza-primary`를 쓰지 않는다(셸의 주 단추 규칙).
  */
 
-import { Check, MessageSquareText, Moon, SlidersHorizontal, SmilePlus, Sun, Sunset, X } from "lucide-react";
+import { Award, Check, Coffee, Compass, Heart, MessageSquareText, Moon, PenTool, SlidersHorizontal, SmilePlus, Stamp, Sun, Sunset, X } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 
@@ -15,6 +16,7 @@ import { usePlazaStore } from "../plaza-store";
 import type { PlazaAvatarArchetypeId, PlazaEmoteId, PlazaLightingId, PlazaStageThemeId, PlazaVisualMode } from "../plaza-types";
 
 import { PLAZA_EMOTE_SPECS, PLAZA_STAGE_THEMES, getArchetypeSpec } from "./plaza-avatar-catalog";
+import { PLAZA_CAST_IDLE_URL } from "./plaza-cast-sprites";
 import { openPlazaTalkInput, usePlazaStageStore } from "./plaza-stage-store";
 
 export interface PlazaStageHudProps {
@@ -47,6 +49,15 @@ const LIGHTING_OPTIONS = [
   { id: "golden" as const, copyKey: "lighting.golden" as const, Icon: Sunset },
   { id: "night" as const, copyKey: "lighting.night" as const, Icon: Moon },
 ] as const;
+
+const EMOTE_ICONS: Readonly<Record<PlazaEmoteId, LucideIcon>> = Object.freeze({
+  "sparkle-focus": Compass,
+  "ink-slash": PenTool,
+  "coffee-cheers": Coffee,
+  "heart-synergy": Heart,
+  "victory-jump": Award,
+  "pd-stamp": Stamp,
+});
 
 const SHOUTOUT_PRESETS = [
   { id: "ink", chipKey: "shout.chip1", textKey: "shout.preset1" },
@@ -235,9 +246,17 @@ export function PlazaStageHud(props: PlazaStageHudProps) {
                 </>
               ) : null}
               <Field label={pc("hud.look")}>
-                <p className="text-sm text-fg" data-testid="plaza-stage-look">
-                  {archetypeLabel} · <span data-user-content={props.headline ? "true" : undefined}>{props.headline || pc("hud.noSign")}</span>
-                </p>
+                <div className="flex items-center gap-2.5 rounded-lg border border-line bg-canvas p-2">
+                  <span
+                    aria-hidden="true"
+                    data-plaza-stage-look-sprite={props.archetypeId}
+                    className="size-10 shrink-0 rounded-md border border-line bg-panel bg-contain bg-bottom bg-no-repeat [forced-colors:hidden]"
+                    style={{ backgroundImage: `url('${PLAZA_CAST_IDLE_URL[props.archetypeId]}')` }}
+                  />
+                  <p className="min-w-0 flex-1 text-sm text-fg" data-testid="plaza-stage-look">
+                    {archetypeLabel} · <span data-user-content={props.headline ? "true" : undefined}>{props.headline || pc("hud.noSign")}</span>
+                  </p>
+                </div>
                 <button
                   type="button"
                   data-testid="plaza-stage-edit-look"
@@ -261,12 +280,18 @@ export function PlazaStageHud(props: PlazaStageHudProps) {
             <>
               <div role="group" aria-label={pc("emote.label")} className="flex flex-col gap-1.5">
                 <div className="grid grid-cols-2 gap-1.5">
-                  {PLAZA_EMOTE_SPECS.map((emote) => (
-                    <button key={emote.id} type="button" data-testid={`plaza-emote-btn-${emote.id}`} onClick={() => props.onTriggerEmote(emote.id)} className={`${ITEM} justify-between`}>
-                      <span>{pc(emote.copyKey)}</span>
-                      <kbd className="font-mono text-xs text-fg-3 pointer-coarse:hidden">⇧{emote.shortcut}</kbd>
-                    </button>
-                  ))}
+                  {PLAZA_EMOTE_SPECS.map((emote) => {
+                    const EmoteIcon = EMOTE_ICONS[emote.id];
+                    return (
+                      <button key={emote.id} type="button" data-testid={`plaza-emote-btn-${emote.id}`} onClick={() => props.onTriggerEmote(emote.id)} className={`${ITEM} justify-between`}>
+                        <span className="inline-flex min-w-0 items-center gap-1.5">
+                          <EmoteIcon aria-hidden="true" size={14} strokeWidth={1.7} className="shrink-0" style={{ color: emote.toneVar }} />
+                          <span className="truncate">{pc(emote.copyKey)}</span>
+                        </span>
+                        <kbd className="font-mono text-xs text-fg-3 pointer-coarse:hidden">⇧{emote.shortcut}</kbd>
+                      </button>
+                    );
+                  })}
                 </div>
                 <p className="text-xs text-fg-2" data-testid="plaza-react-scope">{pc(guest ? "hud.reactGuest" : "hud.reactScope")}</p>
               </div>

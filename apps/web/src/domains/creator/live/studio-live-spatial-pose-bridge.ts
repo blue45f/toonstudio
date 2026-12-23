@@ -87,6 +87,7 @@ interface RegisteredTscrPublisher {
 const webTransportSinks: StudioSpatialPoseWebTransportSink[] = [];
 const tscrPublishers: RegisteredTscrPublisher[] = [];
 const remoteListeners = new Set<StudioRemoteSpatialPoseListener>();
+const cameraFollowListeners = new Set<() => void>();
 
 function normalizeOptionalActorId(actorId: number | undefined): number | null {
   if (
@@ -206,12 +207,33 @@ export function hasActiveStudioSpatialPoseTransport(): boolean {
   return webTransportSinks.length > 0 || tscrPublishers.length > 0;
 }
 
+function notifyCameraFollowListeners(): void {
+  if (cameraFollowListeners.size === 0) return;
+  for (const listener of [...cameraFollowListeners]) {
+    try {
+      listener();
+    } catch {
+      // 개별 리스너 예외가 다른 시점 따라가기 구독자 통지를 중단하지 않는다.
+    }
+  }
+}
+
 export function isStudioSpatialCameraFollowEnabled(): boolean {
   return cameraFollowEnabled;
 }
 
 export function setStudioSpatialCameraFollowEnabled(enabled: boolean): void {
-  cameraFollowEnabled = Boolean(enabled);
+  const next = Boolean(enabled);
+  if (cameraFollowEnabled === next) return;
+  cameraFollowEnabled = next;
+  notifyCameraFollowListeners();
+}
+
+export function subscribeStudioSpatialCameraFollow(listener: () => void): () => void {
+  cameraFollowListeners.add(listener);
+  return () => {
+    cameraFollowListeners.delete(listener);
+  };
 }
 
 /**
@@ -334,4 +356,13 @@ export function resetStudioSpatialPoseBridgeForTests(): void {
   cameraFollowEnabled = false;
   webTransportSequence = 0;
   resetAllPublishStates();
+  const listeners = [...cameraFollowListeners];
+  cameraFollowListeners.clear();
+  for (const listener of listeners) {
+    try {
+      listener();
+    } catch {
+      // 테스트 리셋 중 개별 리스너 예외를 격리한다.
+    }
+  }
 }

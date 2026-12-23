@@ -13,7 +13,7 @@ import {
 import { requireStudioDrawingPointerTransport } from "../../brush/studio-drawing-pointer-transport";
 import { useStudioCanvasEyedropper } from "../../drawing/useStudioCanvasEyedropper";
 import type { FixedRateStrokeFramePump } from "../../workspace/fixed-rate-stroke-frame-pump";
-import { isEffectivelyLocked } from "../../layer/layers";
+import { isEffectivelyHidden, isEffectivelyLocked } from "../../layer/layers";
 import { refuseBlockedDrawingTarget, resolveStudioDrawingTarget } from "../../layer/studio-active-layer-target-store";
 import { insertStudioFillIntoLayer, resolveStudioFillLayerId } from "../../layer/studio-layer-fill-place";
 import { persistStudioPrimaryTool } from "../../project/page-workspace-persistence";
@@ -188,9 +188,9 @@ export function useDrawingSessionSlice({
    * 채우기 결과가 들어갈 레이어. 전체 페이지 공통 편집에서는 페이지 레이어를 쓰지 않는다.
    * 그리기 대상은 화면을 다시 그리지 않고도 바뀌므로 쓰는 순간에 찾는다.
    */
-  const fillLayers = masterEditMode ? undefined : groups;
-  const findAdvancedFillLayer = () => resolveStudioDrawingTarget(fillLayers);
-  const refuseBlockedFillTarget = () => refuseBlockedDrawingTarget(fillLayers, setError);
+  const fillLayers = () => masterEditMode ? undefined : activeGroupsRef.current;
+  const findAdvancedFillLayer = () => resolveStudioDrawingTarget(fillLayers());
+  const refuseBlockedFillTarget = () => refuseBlockedDrawingTarget(fillLayers(), setError);
 
   const applyAdvancedFillPreview = () => settleAdvancedFill(true);
   /**
@@ -224,7 +224,7 @@ export function useDrawingSessionSlice({
         advancedFillPreviewRef.current = preview;
         return;
       }
-      if (refuseBlockedDrawingTarget(fillLayers, setError, preview.layerId)) {
+      if (refuseBlockedDrawingTarget(fillLayers(), setError, preview.layerId)) {
         advancedFillPreviewRef.current = preview;
         return;
       }
@@ -243,7 +243,7 @@ export function useDrawingSessionSlice({
       }
       const nextElements = insertStudioFillIntoLayer(
         vectorInput.elements as El[], materialized, currentPlan.target.insertionIndex,
-        resolveStudioFillLayerId(preview.layerId, fillLayers, findAdvancedFillLayer()?.id),
+        resolveStudioFillLayerId(preview.layerId, fillLayers(), findAdvancedFillLayer()?.id),
       );
       let added = false;
       advancedFillApplyingRef.current = true;
@@ -280,10 +280,17 @@ export function useDrawingSessionSlice({
       setAdvancedFillStatus("문서나 대상 레이어가 바뀌어서 오래된 채우기 미리보기를 취소했어요.");
       return;
     }
-    if (pageEditLocked || isEffectivelyLocked(current, groups)) {
-      const message = pageEditLocked
+    if (pageEditLocked || activeSurfaceReviewLockedRef.current || isEffectivelyLocked(current, activeGroupsRef.current)) {
+      const message = pageEditLocked || activeSurfaceReviewLockedRef.current
         ? "검토 잠금을 해제한 뒤 채우기 미리보기를 적용하세요."
         : "레이어 잠금을 해제한 뒤 채우기 미리보기를 적용하세요.";
+      setAdvancedFillStatus(message);
+      setError(message);
+      advancedFillPreviewRef.current = preview;
+      return;
+    }
+    if (isEffectivelyHidden(current, activeGroupsRef.current) || localHiddenElementIdsRef.current.has(current.id)) {
+      const message = t("studio.hostReason.fillLayerHidden", "숨긴 레이어를 표시한 뒤 채울 수 있어요.");
       setAdvancedFillStatus(message);
       setError(message);
       advancedFillPreviewRef.current = preview;

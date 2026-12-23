@@ -6,7 +6,7 @@
  */
 
 import { Minus, Plus } from "lucide-react";
-import { useEffect, useId, useState } from "react";
+import { createElement, useEffect, useId, useState } from "react";
 import type { FormEvent } from "react";
 
 import type { CollaborationMode } from "@toonstudio/contracts/collaboration";
@@ -14,7 +14,9 @@ import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 import { PlazaRolePicker } from "./PlazaRolePicker";
 import { GENRE_ORDER, PLAZA_COPY_SCOPE, usePlazaCopy } from "./plaza-copy";
+import { PLAZA_GUILD_ICONS, PLAZA_ZONE_PIGMENT, zoneOfRole } from "./plaza-guild-icons";
 import { plazaPrimaryProps } from "./plaza-primary-action";
+import { PLAZA_ZONE_ROOM_ART } from "./plaza-room-art-catalog";
 import { usePlazaStore } from "./plaza-store";
 import type { ExtendedWebtoonRoleCode, PlazaLiveness, PlazaPostOpeningInput, PlazaPrimaryId, PlazaZoneId, WebtoonGenreTag } from "./plaza-types";
 import { publishPlazaOpeningToBoard } from "./use-plaza-board-bridge";
@@ -36,7 +38,7 @@ const labelCls = "text-sm font-medium text-fg";
 const errorCls = "text-sm text-[var(--color-bad)]";
 
 export function PlazaPostComposer(props: PlazaPostComposerProps) {
-  const { pc, genreLabel } = usePlazaCopy();
+  const { pc, genreLabel, zoneLabel } = usePlazaCopy();
   const bt = useBilingual(PLAZA_COPY_SCOPE);
   const ids = useId();
   // 칸 카드에서 왔으면 그 분야를 펼친다. 읽은 뒤 스토어 값은 비운다(다음 폼에 남지 않게).
@@ -105,9 +107,35 @@ export function PlazaPostComposer(props: PlazaPostComposerProps) {
   };
 
   const stepButton = "inline-flex size-11 shrink-0 items-center justify-center rounded-lg border border-line-strong bg-panel text-fg hover:bg-card disabled:opacity-40";
+  const activeZone: PlazaZoneId = roleCode ? zoneOfRole(roleCode) : (initialZone ?? "character-art");
+  const activeRoomArt = PLAZA_ZONE_ROOM_ART[activeZone];
+  const activePigment = PLAZA_ZONE_PIGMENT[activeZone];
 
   return (
     <form className="flex flex-col gap-4 p-3 [word-break:keep-all]" onSubmit={submit} noValidate data-plaza-composer>
+      <div
+        data-testid="plaza-composer-room-banner"
+        data-plaza-zone={activeZone}
+        className="relative overflow-hidden rounded-xl border border-line bg-canvas"
+      >
+        <span
+          aria-hidden="true"
+          className="block h-16 w-full bg-card bg-cover bg-center [forced-colors:hidden]"
+          style={{ backgroundImage: `url('${activeRoomArt.src}')` }}
+        />
+        <span
+          aria-hidden="true"
+          className="absolute inset-x-0 top-0 h-1"
+          style={{ backgroundColor: activePigment }}
+        />
+        <div className="flex items-center gap-2 border-t border-line bg-panel px-2.5 py-2">
+          {createElement(PLAZA_GUILD_ICONS[activeZone], { size: 14, strokeWidth: 1.6, "aria-hidden": true, className: "shrink-0 text-fg-2" })}
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-xs font-semibold text-fg">{zoneLabel(activeZone)}</p>
+            <p className="truncate text-[11px] text-fg-2">{pc(activeRoomArt.craftSummaryKey)}</p>
+          </div>
+        </div>
+      </div>
       <p className="text-sm text-fg-2" data-plaza-compose-where>{pc(syncBoard ? "compose.onlyBoard" : "compose.only")}</p>
       <div className={field}>
         <label htmlFor={`${ids}-title`} className={labelCls}>{pc("compose.title")}</label>

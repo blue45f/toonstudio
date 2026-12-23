@@ -15,7 +15,7 @@
   "entryTotals": {
     "apps/web/src/app/main.tsx": {
       "modules": 237,
-      "bytes": 1090051
+      "bytes": 1088751
     },
     "apps/web/src/domains/creator/studio-legacy-editor-adapter.tsx": {
       "modules": 1671,
@@ -315,7 +315,7 @@
     },
     "apps/web/src/domains/creator/cuttoon-edit": {
       "modules": 41,
-      "bytes": 586031
+      "bytes": 578723
     },
     "apps/web/src/domains/creator/cuttoon-editor": {
       "modules": 52,
@@ -338,8 +338,8 @@
       "bytes": 52926
     },
     "apps/web/src/domains/creator/filter": {
-      "modules": 23,
-      "bytes": 189324
+      "modules": 22,
+      "bytes": 182111
     },
     "apps/web/src/domains/creator/generative": {
       "modules": 1,
@@ -355,7 +355,7 @@
     },
     "apps/web/src/domains/creator/hardware-command-bus": {
       "modules": 2,
-      "bytes": 25276
+      "bytes": 16767
     },
     "apps/web/src/domains/creator/history": {
       "modules": 1,
@@ -383,7 +383,7 @@
     },
     "apps/web/src/domains/creator/liquify": {
       "modules": 1,
-      "bytes": 3219
+      "bytes": 1477
     },
     "apps/web/src/domains/creator/live": {
       "modules": 66,
@@ -467,7 +467,7 @@
     },
     "apps/web/src/domains/creator/studio-router": {
       "modules": 5,
-      "bytes": 40224
+      "bytes": 40033
     },
     "apps/web/src/domains/creator/studio-shell": {
       "modules": 10,
@@ -547,7 +547,7 @@
     },
     "apps/web/src/shared/components": {
       "modules": 52,
-      "bytes": 211606
+      "bytes": 210427
     },
     "apps/web/src/shared/hooks": {
       "modules": 2,
@@ -1312,7 +1312,6 @@
     "apps/web/src/domains/creator/filter/filter-dialog-intent.ts": 2,
     "apps/web/src/domains/creator/filter/gallery/studio-filter-gallery-lazy.ts": 2,
     "apps/web/src/domains/creator/filter/liquify-contract.ts": 2,
-    "apps/web/src/domains/creator/filter/liquify-live-preview.ts": 2,
     "apps/web/src/domains/creator/filter/liquify-pointer.ts": 2,
     "apps/web/src/domains/creator/filter/liquify-stroke-sampling.ts": 2,
     "apps/web/src/domains/creator/filter/studio-applied-filter-context.ts": 2,
@@ -1410,7 +1409,6 @@
     "apps/web/src/domains/creator/lettering/studio-text-shape-layout.ts": 2,
     "apps/web/src/domains/creator/lettering/studio-text-style-clipboard.ts": 2,
     "apps/web/src/domains/creator/lettering/studio-text-style-presets.ts": 2,
-    "apps/web/src/domains/creator/liquify/studio-liquify-stroke-dynamics-store.ts": 2,
     "apps/web/src/domains/creator/live/StudioLiveCollaborationProviderLazy.tsx": 2,
     "apps/web/src/domains/creator/live/StudioLiveCollaborationQuickControlsGate.tsx": 2,
     "apps/web/src/domains/creator/live/StudioLiveTransformDraftNode.tsx": 2,
@@ -1833,7 +1831,6 @@
     "apps/web/src/domains/creator/studio-cuttoon-editor/stylus-input-guard.ts": 2,
     "apps/web/src/domains/creator/studio-cuttoon-editor/use-studio-clarity-tablet-shell.ts": 2,
     "apps/web/src/domains/creator/studio-cuttoon-editor/use-studio-editor-status-notices.ts": 2,
-    "apps/web/src/domains/creator/studio-cuttoon-editor/use-watch-remote-canvas-bridge.ts": 2,
     "apps/web/src/domains/creator/studio-cuttoon-editor/useStudioCanvasBudget.ts": 2,
     "apps/web/src/domains/creator/studio-cuttoon-editor/useStudioPerSurfaceSelectionContinuity.ts": 2,
     "apps/web/src/domains/creator/studio-cuttoon-editor/useStudioSheetRequestsAsPanes.ts": 2,

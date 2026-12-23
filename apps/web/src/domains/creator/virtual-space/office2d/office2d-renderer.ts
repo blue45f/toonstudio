@@ -7,6 +7,7 @@
 import type { StudioBuildPlacedFixture } from "../studio-virtual-space-build-mode-vitality";
 import type { StudioVirtualDecorationState } from "../studio-virtual-space-customization";
 import { studioVirtualAvatarProfile, type StudioVirtualAvatarProfile, type StudioVirtualSpacePoint } from "../studio-virtual-space-model";
+import type { StudioVirtualDayPhasePreference } from "../studio-virtual-space-environment-preference";
 import type { StudioSpaceThemeKey } from "../studio-virtual-space-theme";
 import type { StudioTileEffectDefinition } from "../studio-virtual-space-tile-effects";
 import { isStudioCrewKey } from "../studio-virtual-space-crew-characters";
@@ -144,6 +145,7 @@ export interface Office2dRenderFrame {
   readonly ghost: boolean;
   readonly atmosphere?: string | undefined;
   readonly spaceTheme?: StudioSpaceThemeKey | null | undefined;
+  readonly dayPhase?: StudioVirtualDayPhasePreference | null | undefined;
   readonly tileEffects?: readonly StudioTileEffectDefinition[] | undefined;
   readonly placedFixtures?: readonly StudioBuildPlacedFixture[] | undefined;
   readonly decorations?: StudioVirtualDecorationState | undefined;
@@ -244,7 +246,7 @@ export class Office2dRenderer {
       (sprite, x, y, width, tone) => this.drawObjectSprite(ctx, sprite, undefined, x, y, width, undefined, tone, false));
     this.drawGuides(ctx, frame, selfActor);
     if (!frame.reducedMotion) frame.particles.draw(ctx);
-    paintOffice2dLighting(ctx, this.scene, frame.daylight, frame.time, frame.reducedMotion, visible, frame.spaceTheme);
+    paintOffice2dLighting(ctx, this.scene, frame.daylight, frame.time, frame.reducedMotion, visible, frame.spaceTheme, frame.dayPhase);
     paintOffice2dPrivateRoomFocus(ctx, this.scene, selfActor, visible, frame.reducedMotion);
     if (schematic) {
       paintOffice2dSchematicOverlay(ctx, this.scene, frame.actors, frame.selfId, frame.language, frame.extensions?.claimedSeatId ?? null);

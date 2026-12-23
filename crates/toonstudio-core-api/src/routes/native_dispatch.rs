@@ -7,7 +7,8 @@ use super::{
     creator_resources, creator_studio, creator_support, customer_support, education, feedback,
     fortune, health, incidents, integration_platform, ip_governance, learning, legal, me,
     membership_operations, membership_wallet, messaging, oauth_unlink_webhooks, operation_policy,
-    personal_cloud, promotion, research, settlement, shared_rate_limit, space_access,
+    personal_cloud, production_collaboration, promotion, research, settlement, shared_rate_limit,
+    space_access,
     space_booking, space_decoration, strangler_proxy, studio_ai, studio_ecosystem, studio_music,
     studio_projects, studio_realtime_ticket, studio_strokes_tsh1, studio_team_trash,
     studio_uploads, supporter_payment, team_billing, traffic_og, CoreState,
@@ -161,7 +162,8 @@ fn will_definitely_handle_natively_in_mixed_mode(
             || studio_ecosystem::matches_path(path)
             || community::matches_path(path)
             || creator_marketplace::matches_path(path)
-            || admin_console::matches_path(path);
+            || admin_console::matches_path(path)
+            || production_collaboration::matches_path(path);
     }
     false
 }
@@ -544,7 +546,7 @@ fn route_native_request(
                 state,
                 state.commerce.as_ref(),
                 req.method.is_read_only(),
-                || super::commerce::handle(req, ctx, &state.config, db, &state.commerce),
+                || super::commerce::handle_with_core(state, req, ctx),
             )? {
                 return Ok(Some(res));
             }
@@ -572,6 +574,17 @@ fn route_native_request(
         }
         if let Some(res) = operation_policy::handle(req, ctx, db)? {
             return Ok(Some(res));
+        }
+        if production_collaboration::matches_path(path) {
+            if let Some(res) = production_collaboration::handle(
+                state,
+                &state.production_collaboration,
+                &state.production_presence,
+                req,
+                ctx,
+            )? {
+                return Ok(Some(res));
+            }
         }
         if let Some(res) = business_inquiry::handle(req, ctx, db)? {
             return Ok(Some(res));

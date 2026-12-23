@@ -47,6 +47,7 @@ import { Container } from "@/shared/components/section";
 import { normalizeLocaleCode, useI18n } from "@/shared/lib/i18n";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { cn } from "@/shared/lib/utils";
 import Link from "@/shared/navigation/router-link";
 import { useDocumentTitle, useMetaDescription } from "@/shared/seo/use-document-title";
 import { buildStorefrontCatalogCsv } from "./market-storefront-catalog-csv";
@@ -57,6 +58,13 @@ const OFFICIAL_PUBLISHER_ID = [
   "4000",
   "8000",
   "000000000001",
+].join("-");
+const VERIFIED_CC0_PUBLISHER_ID = [
+  "00000000",
+  "0000",
+  "4000",
+  "8000",
+  "0000000000c0",
 ].join("-");
 const PAGE_SIZE = 12;
 
@@ -110,6 +118,7 @@ export function MarketCreatorStorefrontPage({
   const [searchOpen, setSearchOpen] = useState(false);
   const [numbersOpen, setNumbersOpen] = useState(false);
   const [detailedCards, setDetailedCards] = useState(false);
+  const [failedAvatarUrl, setFailedAvatarUrl] = useState<string | null>(null);
   const copyTimerRef = useRef<number | undefined>(undefined);
   const [quickPreviewRecord, setQuickPreviewRecord] =
     useState<CreatorMarketplaceResourceRecord | null>(null);
@@ -158,7 +167,14 @@ export function MarketCreatorStorefrontPage({
         return {
           id: OFFICIAL_PUBLISHER_ID,
           name: "ToonStudio 공식",
-          avatar: null,
+          avatar: "#b4532a",
+        };
+      }
+      if (parsedPublisher === VERIFIED_CC0_PUBLISHER_ID) {
+        return {
+          id: VERIFIED_CC0_PUBLISHER_ID,
+          name: "ToonStudio 검수 CC0",
+          avatar: "#3b82f6",
         };
       }
     }
@@ -169,7 +185,9 @@ export function MarketCreatorStorefrontPage({
     };
   }, [followedCreators, page.items, parsedPublisher, t]);
 
-  const isOfficial = parsedPublisher === OFFICIAL_PUBLISHER_ID;
+  const isOfficial =
+    parsedPublisher === OFFICIAL_PUBLISHER_ID ||
+    parsedPublisher === VERIFIED_CC0_PUBLISHER_ID;
   const following = parsedPublisher ? isFollowingCreator(parsedPublisher) : false;
 
   useDocumentTitle(
@@ -255,7 +273,9 @@ export function MarketCreatorStorefrontPage({
   }
 
   const hasValidImageAvatar = Boolean(
-    resolvedPublisher.avatar && /^(?:https?:\/\/|\/|data:image\/)/iu.test(resolvedPublisher.avatar),
+    resolvedPublisher.avatar
+      && failedAvatarUrl !== resolvedPublisher.avatar
+      && /^(?:https?:\/\/|\/(?!\/))/iu.test(resolvedPublisher.avatar),
   );
 
   const kindLabel = activeKind ? marketKindMeta(activeKind).label : t("전체", "All");
@@ -311,7 +331,7 @@ export function MarketCreatorStorefrontPage({
   return (
     <Container size="wide" className="market-store py-2 sm:py-5">
       <nav className="market-detail-head__bar" aria-label={t("마켓", "Market")}>
-        <Link href="/market/browse" className="market-detail-head__back" aria-label={t("전체 마켓 목록으로 돌아가기", "Back to all market resources")}>
+        <Link href="/market/browse" className="market-detail-head__back" aria-label={t("목록 · 전체 마켓으로 돌아가기", "List · Back to all market resources")}>
           <ArrowLeft size={20} aria-hidden="true" />
           <span aria-hidden="true">{t("목록", "List")}</span>
         </Link>
@@ -320,9 +340,23 @@ export function MarketCreatorStorefrontPage({
 
       <header className="market-store__head">
         {hasValidImageAvatar && resolvedPublisher.avatar ? (
-          <img src={resolvedPublisher.avatar} alt="" className="market-store__face" />
+          <img
+            src={resolvedPublisher.avatar}
+            alt=""
+            className="market-store__face"
+            onError={() => setFailedAvatarUrl(resolvedPublisher.avatar)}
+          />
         ) : (
-          <span aria-hidden="true" className="market-store__face">{resolvedPublisher.name.slice(0, 2).toUpperCase()}</span>
+          <span
+            aria-hidden="true"
+            className={cn(
+              "market-store__face",
+              parsedPublisher === OFFICIAL_PUBLISHER_ID && "market-store__face--official bg-accent/15 text-accent",
+              parsedPublisher === VERIFIED_CC0_PUBLISHER_ID && "market-store__face--cc0 bg-cool/15 text-cool",
+            )}
+          >
+            {resolvedPublisher.name.slice(0, 2).toUpperCase()}
+          </span>
         )}
         <h1>
           {resolvedPublisher.name}

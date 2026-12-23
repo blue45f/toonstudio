@@ -2,7 +2,7 @@ import { registerI18nLocaleEntries, useT } from "@/shared/lib/i18n";
 
 const labels = {
   title: ["카메라 이동", "Camera navigation"], back: ["이전 시점 · Alt+X", "Previous view · Alt+X"], forward: ["다음 시점 · Alt+Shift+X", "Next view · Alt+Shift+X"],
-  map: ["미니맵", "Minimap"], plane: ["미니맵 표시 범위", "Minimap view"], top: ["상단 · 모든 높이", "Top · all heights"], height: ["현재 카메라 높이", "Current camera height"],
+  map: ["미니맵", "Minimap"], followView: ["시점 따라가기", "Follow View"], plane: ["미니맵 표시 범위", "Minimap view"], top: ["상단 · 모든 높이", "Top · all heights"], height: ["현재 카메라 높이", "Current camera height"],
   mapLabel: ["카메라 위치 지도. 클릭으로 이동하고 이어서 드래그해 방향을 정하세요.", "Camera map. Click to move, then drag to choose a viewing direction."],
   help: ["클릭으로 이동 · 드래그로 시선 방향 · 화살표 이동 · Q/E 방향 회전 · Shift 미세 조절 · Enter/Space 중앙 · Esc 취소", "Click to move · Drag to aim · Arrows move · Q/E turn · Shift for small steps · Enter/Space centers · Esc cancels"],
   outline: ["윤곽은 실제 보이는 객체의 경계예요. 카메라 높이와 기울기를 유지하며, 높이 고정은 지도의 표시 높이만 고정해요.", "Outlines show visible object bounds. Camera height and pitch stay fixed. Height lock only fixes the map’s display plane."],
