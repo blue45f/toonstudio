@@ -86,6 +86,7 @@ import {
   type ClipLayerPixelOutcome,
   type ClipPixelDecodeSetup,
 } from "./chunked-sqlite-pixels";
+import { readClipRulers } from "./chunked-sqlite-rulers";
 import { readClipLayerTexts } from "./chunked-sqlite-text";
 import { decodeClipTextLayerPixels, placeClipTextImage, type ClipTextLayerTarget } from "./chunked-sqlite-text-glyphs";
 import { readClipTimeline } from "./chunked-sqlite-timeline";
@@ -443,6 +444,8 @@ export async function importChunkedSqliteDocument(
       flat.flatMap((entry, index) => (entry.row.effectsAttached ? [{ index, id: entry.row.id, path: layerPath(entry, index) }] : [])),
     );
     const gradients = await readClipLayerGradients(layerCtx, unsupported, settingTargets("fill"));
+    const rulers = options.specialRulers !== true ? null : await readClipRulers(ctx, canvas.id, flat.map(({ row }, index) => (
+      { index, manager: row.rulerManager, range: row.rulerRange, visibility: row.visibility, offsetX: row.offsetX, offsetY: row.offsetY })));
 
     if (decodePixels) {
       const pathOf = (index: number): string => layerPath(flat[index]!, index);
@@ -490,6 +493,7 @@ export async function importChunkedSqliteDocument(
       brushPictures,
       fillStyles,
       timeline: timeline.timeline,
+      rulers,
     };
   } finally {
     try {
