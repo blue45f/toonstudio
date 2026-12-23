@@ -348,6 +348,28 @@ describe("Studio Creator Pack runtime", () => {
     const bg3dPack = STUDIO_CREATOR_PACK_CATALOG.find(
       (candidate) => candidate.metadata.kind === "3d-preset",
     )!;
+    const prefixedBg3d = {
+      ...bg3dPack,
+      entries: [{
+        ...bg3dPack.entries[0]!,
+        delivery: {
+          mode: "builtin-ref" as const,
+          runtimeRef: "studio-bg3d-preset:toonstudio-bg3d-procedural-starter-v1",
+        },
+      }],
+    } as StudioCreatorPackDefinition;
+    expect(validateStudioCreatorPack(prefixedBg3d)).toMatchObject({
+      valid: true,
+      issues: [],
+    });
+    expect(resolveStudioCreatorBundledCatalogTarget(prefixedBg3d)).toMatchObject({
+      status: "supported",
+      target: {
+        kind: "bg3d-procedural-catalog",
+        runtimeRef: "studio-bg3d-preset:toonstudio-bg3d-procedural-starter-v1",
+      },
+    });
+
     const unknownBg3d = {
       ...bg3dPack,
       entries: [{

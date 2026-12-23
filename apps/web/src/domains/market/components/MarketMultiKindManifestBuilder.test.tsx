@@ -7,6 +7,7 @@ import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { MARKET_KINDS } from "../models/market-kind";
+import { DEFAULT_MANIFEST_BUILDER_ORIGINAL_2D_ID } from "../models/market-multi-kind-manifest";
 
 import { MarketMultiKindManifestBuilder } from "./MarketMultiKindManifestBuilder";
 
@@ -100,5 +101,56 @@ describe("MarketMultiKindManifestBuilder", () => {
     const permissiveOptionValues = Array.from(licenseSelect.options).map((opt) => opt.value);
     expect(permissiveOptionValues).not.toContain("toonstudio-standard");
     expect(permissiveOptionValues).not.toContain("toonspectrum-standard");
+  });
+
+  it("emits Studio-verified references for asset, 3d-preset, and 3d-asset with CC0 provenance auto-sync", () => {
+    const onApply = vi.fn();
+    render(
+      <MemoryRouter>
+        <MarketMultiKindManifestBuilder onApplyManifest={onApply} />
+      </MemoryRouter>,
+    );
+
+    const labelFor = (kind: string) => MARKET_KINDS.find((meta) => meta.kind === kind)!.label;
+
+    // 1. 2D asset (original verified asset)
+    fireEvent.click(screen.getByRole("button", { name: labelFor("asset") }));
+    fireEvent.click(screen.getByRole("button", { name: "공개 Manifest JSON에 반영" }));
+
+    // 2. 3D preset (verified procedural starter kit)
+    fireEvent.click(screen.getByRole("button", { name: labelFor("3d-preset") }));
+    fireEvent.click(screen.getByRole("button", { name: "공개 Manifest JSON에 반영" }));
+
+    // 3. 3D asset (auto-switches to permissive CC0 verified 3D model + builtin-ref)
+    fireEvent.click(screen.getByRole("button", { name: labelFor("3d-asset") }));
+    fireEvent.click(screen.getByRole("button", { name: "공개 Manifest JSON에 반영" }));
+
+    expect(onApply).toHaveBeenCalledTimes(3);
+    const [assetManifest, presetManifest, modelManifest] = (onApply.mock.calls as [string, string][]).map(
+      ([raw]) => CreatorMarketplaceResourceManifestSchema.parse(JSON.parse(raw)),
+    );
+
+    expect(assetManifest.kind).toBe("asset");
+    expect(assetManifest.entries[0]?.delivery.mode).toBe("procedural-recipe");
+    if (assetManifest.entries[0]?.delivery.mode === "procedural-recipe") {
+      expect(assetManifest.entries[0].delivery.payload.definition.recipeId).toBe(
+        DEFAULT_MANIFEST_BUILDER_ORIGINAL_2D_ID,
+      );
+    }
+
+    expect(presetManifest.kind).toBe("3d-preset");
+    if (presetManifest.entries[0]?.delivery.mode === "procedural-recipe") {
+      expect(presetManifest.entries[0].delivery.payload.definition.recipeId).toBe(
+        "toonstudio-bg3d-procedural-starter-v1",
+      );
+    }
+
+    expect(modelManifest.kind).toBe("3d-asset");
+    expect(modelManifest.license).toBe("cc0-1.0");
+    expect(modelManifest.provenance.origin).toBe("permissive");
+    expect(modelManifest.entries[0]?.delivery.mode).toBe("builtin-ref");
+    if (modelManifest.entries[0]?.delivery.mode === "builtin-ref") {
+      expect(modelManifest.entries[0].delivery.runtimeRef).toMatch(/^studio-3d-asset:cc0\//u);
+    }
   });
 });

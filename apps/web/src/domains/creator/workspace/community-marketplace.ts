@@ -226,6 +226,7 @@ function portableDefinition(
 }
 
 function projectEntry(
+  record: CreatorMarketplaceResourceRecord,
   kind: StudioCreatorPackKind,
   entry: CreatorMarketplaceResourceRecord["entries"][number],
 ): StudioCreatorPackEntry | null {
@@ -285,17 +286,24 @@ function projectEntry(
     };
   }
   const definition = portableDefinition(entry);
-  return typeof definition?.recipeId === "string" && definition.recipeId.trim().length > 0
-    ? {
-        id: entry.id,
-        name: entry.name,
-        kind,
-        delivery: {
-          mode: "builtin-ref",
-          runtimeRef: definition.recipeId,
-        },
-      }
-    : null;
+  if (typeof definition?.recipeId !== "string" || definition.recipeId.trim().length === 0) {
+    return null;
+  }
+  const cc0Model =
+    kind === "3d-asset" ? resolveStudioMarketplaceCc0Entry(record, entry) : null;
+  const runtimeRef =
+    cc0Model && !definition.recipeId.startsWith("studio-3d-asset:")
+      ? `studio-3d-asset:cc0/${cc0Model.id}`
+      : definition.recipeId;
+  return {
+    id: entry.id,
+    name: entry.name,
+    kind,
+    delivery: {
+      mode: "builtin-ref",
+      runtimeRef,
+    },
+  };
 }
 
 function metadataForRecord(
@@ -422,7 +430,7 @@ export function projectCreatorMarketplaceRecordToStudioPack(
       reason: "검증된 CC0 3D 모델 참조와 원본 출처가 서로 맞지 않아요.",
     };
   }
-  const entries = record.entries.map((entry) => projectEntry(kind, entry));
+  const entries = record.entries.map((entry) => projectEntry(record, kind, entry));
   if (entries.some((entry) => entry === null)) {
     return {
       status: "unsupported",
