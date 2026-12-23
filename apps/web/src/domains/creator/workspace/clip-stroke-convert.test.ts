@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 import type { ClipBrushStyle, ClipVectorObject } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-document";
-import { strokeOf } from "../../../../../../tests/corpus/formats/chunked-sqlite-stroke-fixtures";
+import { strokeOf, strokeStyle } from "../../../../../../tests/corpus/formats/chunked-sqlite-stroke-fixtures";
 import { CLIP_PLAIN_PAINT, CLIP_SIZE_BY_PRESSURE, CLIP_SUBTRACT_TEXTURE, clipBox, clipBrushStyle, clipFaintBrushStyle, clipFill, clipFillStyle, clipFlatTexture, clipRibbonStyle, clipStroke, clipTipImage, clipTipPictures, type ClipPointSpec } from "./clip-convert-test-kit";
 import { convertClipStrokes, createClipVectorBudget, type ClipConvertedStrokes, type ClipStrokeContext, type ClipVectorBudget } from "./clip-stroke-convert";
 
 const ERASER = 27;
 const TEXTURE = "브러시 질감은 복원되지 않고 일반 선으로 가져왔어요.";
 const ERASED = "지우개로 지운 자리는 앞선 획을 잘라서 가져왔어요.";
-const PAINTED = "브러시 질감이나 지우개 자국이 있는 획은 보이는 모양 그대로 이미지로 가져왔어요. 획을 하나씩 고칠 수는 없어요.";
+const PAINTED = "브러시 질감, 지우개 자국 또는 합성 방식이 있는 획은 이미지로 가져왔어요. 획을 하나씩 고칠 수는 없어요.";
 
 const line = (fromX: number, fromY: number, toX: number, toY: number): readonly ClipPointSpec[] => [{ x: fromX, y: fromY }, { x: toX, y: toY }];
 
@@ -29,6 +29,20 @@ const extents = (converted: ClipConvertedStrokes): number[][] =>
   linesOf(converted).map(({ ink }) => [Math.round(ink.x[0]!), Math.round(ink.x.at(-1)!), Math.max(...ink.radius)]);
 
 describe("convertClipStrokes", () => {
+  it("알파 바꾸기 획은 앞선 불투명 획과 함께 칠하고 불투명도를 실제로 줄인다", async () => {
+    const brushStyles = new Map([[1, strokeStyle()], [3, strokeStyle({ CompositeMode: 31 })]]);
+    const objects = [strokeOf([{ x: 30, y: 30 }], { brushSize: 10, opacity: 1, mainColor: { r: 200, g: 0, b: 0 } }), strokeOf([{ x: 30, y: 30 }], { brushSize: 5, brushStyleId: 3, opacity: 0.5, mainColor: { r: 0, g: 0, b: 200 } })];
+    const converted = await convert(objects, { brushStyles });
+    expect(converted.strokes).toHaveLength(1);
+    const result = converted.strokes[0]!;
+    expect("picture" in result).toBe(true);
+    if (!("picture" in result)) throw new Error("picture expected");
+    const { x, y, width, data } = result.picture;
+    expect([...data.subarray(((30-y)*width + 30-x)*4, ((30-y)*width + 30-x)*4+4)]).toEqual([0, 0, 200, 127]);
+    expect(converted.notes).toContain(PAINTED);
+    expect((await convert(objects, { brushStyles, budget: lineBudget() })).notes).toContain("브러시의 합성 모드는 Studio 획에 없어 일반 합성으로 가져왔어요.");
+  });
+
   it("획을 페이지 좌표의 폭 있는 선으로 옮긴다", async () => {
     const object = clipStroke(line(0, 0, 100, 40), 12);
     expect(await convert([object], { scale: 0.5, offsetX: 10, offsetY: 20 })).toEqual({
@@ -177,11 +191,11 @@ describe("convertClipStrokes", () => {
     expect((await convert(objects)).notes).toEqual(["브러시 설정을 찾지 못한 획은 굵기만 맞춰 가져왔어요."]);
   });
 
-  it("일반과 알파 바꾸기가 아닌 브러시 합성 모드는 일반으로 바꿨다고 알린다", async () => {
+  it("알파 바꾸기는 이미지로 옮기고 다른 합성 모드는 일반으로 바꿨다고 알린다", async () => {
     const notesFor = async (CompositeMode: number): Promise<readonly string[]> =>
       (await convert([clipStroke(line(0, 0, 100, 0))], { brushStyles: styles([1, clipBrushStyle({ CompositeMode })]) })).notes;
     expect(await notesFor(0)).toEqual([]);
-    expect(await notesFor(31)).toEqual([]);
+    expect(await notesFor(31)).toEqual([PAINTED]);
     expect(await notesFor(2)).toEqual(["브러시의 합성 모드는 Studio 획에 없어 일반 합성으로 가져왔어요."]);
   });
 

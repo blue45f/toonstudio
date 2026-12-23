@@ -7,6 +7,7 @@
  */
 import type { ClipVectorObject } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-vector-types";
 import { isClipVectorPathFinite } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-vector-path";
+import { CLIP_STROKE_COMPOSITE } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-stroke-sheet";
 import { isClipEraserStyle } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-vector-stroke";
 import { CLIP_PAGE_TOLERANCE, clipInkBounds, clipInkStroke, isClipInkPieceVisible, simplifyClipInk, type ClipInk, type ClipInkBounds } from "./clip-ink";
 import type { ClipEraseBudget } from "./clip-ink-erase";
@@ -138,6 +139,7 @@ export async function convertClipStrokes(objects: readonly ClipVectorObject[], c
       }
       notes.add(NOTE.ribbon);
       for (const note of clipStrokeNotes(style, context, false)) notes.add(note);
+      if (style?.integers.CompositeMode === CLIP_STROKE_COMPOSITE.replaceAlpha) notes.add(NOTE.composite);
       drawn.push({ opacity: object.opacity, bounds, picture });
       return;
     }

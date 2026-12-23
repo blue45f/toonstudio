@@ -78,7 +78,7 @@ describe("clipVectorArt", () => {
     const fill = clipVectorList("fill", [clipFill(clipBox(0, 0, 90, 90), { mainColor: { r: 0, g: 255, b: 0 } })]);
     const { pieces, notes } = await clipVectorArt([eraser, fill, clipVectorList("stroke", [clipStroke(horizontal)])], CONTEXT);
     expect(pieces).toMatchObject([{ kind: "picture", picture: { x: 0, y: 0, width: 90, height: 90, pixel: 1 }, opacity: 1 }, { kind: "ink" }]);
-    expect(notes).toEqual(["브러시 질감이나 지우개 자국이 있는 획은 보이는 모양 그대로 이미지로 가져왔어요. 획을 하나씩 고칠 수는 없어요."]);
+    expect(notes).toEqual(["브러시 질감, 지우개 자국 또는 합성 방식이 있는 획은 이미지로 가져왔어요. 획을 하나씩 고칠 수는 없어요."]);
   });
 
   it("칠할 양이 모자라 채움을 지우지 못하면 알린다", async () => {

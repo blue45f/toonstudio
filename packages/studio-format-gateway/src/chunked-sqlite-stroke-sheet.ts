@@ -380,21 +380,33 @@ export function createClipStrokeSheet(area: ClipStrokeArea, { brushPictures, off
     latest = null;
   };
 
-  /** 외곽선으로 그리는 펜의 획을 판에 채운다. 채울 수 없으면 false다. */
-  const fillOutline = (object: ClipVectorObject, style: ClipBrushStyle): boolean => {
+  /** 외곽선으로 그리는 펜도 겹쳐 칠하는 양을 문서 예산에서 센다. */
+  const fillOutline = (object: ClipVectorObject, style: ClipBrushStyle): ClipStampedStroke => {
     const path = clipVectorPolyline(object, OUTLINE_LINE.tolerance, OUTLINE_LINE.maxVertices);
     const line = path === null ? null : clipVectorStrokeLine(object, path, style, object.brushSize ?? 0, OUTLINE_LINE);
-    if (line === null) return false;
-    layClipOutline({ x: line.x.map((x) => x + offsetX), y: line.y.map((y) => y + offsetY), radius: line.radius }, clip, (from, to, y) => {
-      for (let column = from; column <= to; ) {
-        const tile = tileFor(column, to, y, false);
-        const last = Math.min(to, tile.left + CLIP_STAMP_TILE - 1);
-        const start = (y - tile.top) * CLIP_STAMP_TILE - tile.left;
-        tile.cover.fill(CLIP_STAMP_FULL, start + column, start + last + 1);
-        column = last + 1;
-      }
-    });
-    return true;
+    if (line === null) return "unsupported";
+    const limit = new Error("outline pixel budget exceeded");
+    try {
+      layClipOutline({ x: line.x.map((x) => x + offsetX), y: line.y.map((y) => y + offsetY), radius: line.radius }, clip, (from, to, y) => {
+        const cost = to - from + 1;
+        if (cost > budget.stampedPixels) throw limit;
+        budget.stampedPixels -= cost;
+        for (let column = from; column <= to; ) {
+          const tile = tileFor(column, to, y, false);
+          const last = Math.min(to, tile.left + CLIP_STAMP_TILE - 1);
+          const start = (y - tile.top) * CLIP_STAMP_TILE - tile.left;
+          tile.cover.fill(CLIP_STAMP_FULL, start + column, start + last + 1);
+          column = last + 1;
+        }
+      });
+    } catch (error) {
+      if (error !== limit) throw error;
+      // 획은 레이어에 아직 얹지 않았다. 부분적으로 칠한 임시 조각도 버린다.
+      tiles.clear();
+      latest = null;
+      return "over-budget";
+    }
+    return "stamped";
   };
 
   const stampedPixels = ({ x, y, value: { size, thickness } }: Stamp): number => {
@@ -408,9 +420,10 @@ export function createClipStrokeSheet(area: ClipStrokeArea, { brushPictures, off
     data,
     stamp: async (object, style) => {
       const { StyleFlag, PatternStyle, CompositeMode } = style.integers;
-      if (isClipOutlinedStroke(object, style, isAliased) && fillOutline(object, style)) {
-        layStroke(object, CompositeMode, null);
-        return "stamped";
+      if (isClipOutlinedStroke(object, style, isAliased)) {
+        const result = fillOutline(object, style);
+        if (result === "stamped") layStroke(object, CompositeMode, null);
+        if (result !== "unsupported") return result;
       }
       const tips = brushPictures?.tips.get(PatternStyle) ?? null;
       const stamps: Stamp[] = [];

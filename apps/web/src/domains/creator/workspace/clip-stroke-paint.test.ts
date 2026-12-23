@@ -84,7 +84,7 @@ describe("선으로 나타낼 수 없는 브러시", () => {
     const read = { brushStyles: new Map<number, ClipBrushStyle>(), brushPictures: PICTURES };
     const soft = strokeStyle({ CompositeMode: 2 }, { Hardness: 0.5 });
     expect([clipStrokeNotes(soft, read, true), clipStrokeNotes(soft, read, false)]).toEqual([[texture, composite], [composite]]);
-    expect([0, ERASER, 31, 5].map((CompositeMode) => clipStrokeNotes(strokeStyle({ CompositeMode }), read, true))).toEqual([[], [], [], [composite]]);
+    expect([0, ERASER, 31, 5].map((CompositeMode) => clipStrokeNotes(strokeStyle({ CompositeMode }), read, true))).toEqual([[], [], [composite], [composite]]);
     expect([1, 2].map((PatternStyle) => clipStrokeNotes(strokeStyle({ StyleFlag: 0x10, PatternStyle }), read, true))).toEqual([[texture], []]);
     expect([clipStrokeNotes(null, read, true), clipStrokeNotes(null, { ...read, brushStyles: null }, true), clipStrokeNotes(null, read, false)]).toEqual([[missingStyle], [texture], []]);
   });
@@ -290,7 +290,7 @@ describe("paintClipStrokes", () => {
       return { ...object, points: { ...object.points, details: null } };
     };
     const soft = await paint([bare(2, { opacity: 0.5 })]);
-    expect([soft.notes, at(soft.picture, 40, 40).slice(0, 3)]).toEqual([[CLIP_STROKE_NOTE.texture], [200, 20, 10]]);
+    expect([soft.notes, at(soft.picture, 40, 40).slice(0, 3)]).toEqual([[CLIP_STROKE_NOTE.texture, CLIP_STROKE_NOTE.painted], [200, 20, 10]]);
     expect(Math.abs(at(soft.picture, 40, 40)[3]! - 127.5)).toBeLessThanOrEqual(1);
     const plain = await paint([bare(1), bare(3, { brushSize: 6 })]);
     expect([plain.notes, plain.picture]).toEqual([[], null]);
@@ -299,14 +299,19 @@ describe("paintClipStrokes", () => {
     const density = (at((await paint([bare(1)], { brushStyles: new Map([[1, strokeStyle({}, { FlowBase: 0.05 }, { FlowEffector: manual({ flags: 1 }) })]]) })).picture, 40, 40)[3] ?? 0) / 255;
     expect(density).toBeLessThan(0.5);
     expect(Math.abs(at(faint.picture, 40, 40)[3]! - 255 * density * 0.5)).toBeLessThanOrEqual(2);
-    expect((await paint([bare(77)])).notes).toEqual([CLIP_STROKE_NOTE.missingStyle]);
-    expect((await paint([bare(1)], { brushStyles: null })).notes).toEqual([CLIP_STROKE_NOTE.texture]);
+    expect((await paint([bare(77)])).notes).toEqual([CLIP_STROKE_NOTE.missingStyle, CLIP_STROKE_NOTE.painted]);
+    expect((await paint([bare(1)], { brushStyles: null })).notes).toEqual([CLIP_STROKE_NOTE.texture, CLIP_STROKE_NOTE.painted]);
     expect((await paint([bare(1, { brushSize: 0 })])).notes).toEqual([]);
   });
 
   it("좌표가 잘못된 획은 빼고, 보이지 않는 획은 조용히 뺀다", async () => {
     const { picture, notes } = await paint([strokeOf([{ x: Number.NaN, y: 0 }, { x: 20, y: 20 }], { brushSize: 4 }), stroke([20, 20], [60, 20], { opacity: 0 }), stroke([20, 60], [60, 60])]);
     expect([at(picture, 40, 20)[3], at(picture, 40, 60)[3], notes]).toEqual([0, 255, [CLIP_STROKE_NOTE.broken, CLIP_STROKE_NOTE.painted]]);
+  });
+
+  it("잘못된 좌표만 있어도 가져오지 못한 원인을 알린다", async () => {
+    const invalid = strokeOf([{ x: Number.NaN, y: Number.NaN }], { brushSize: 4 });
+    expect(await paint([invalid])).toEqual({ picture: null, notes: [CLIP_STROKE_NOTE.broken] });
   });
 
   it("합성 모드를 알리고, 레이어를 어차피 그림으로 옮길 때는 칠했다고 알리지 않는다", async () => {
@@ -332,6 +337,9 @@ describe("paintClipStrokes", () => {
     // 획의 네모에 끝이 닿는 6px과 여유 1px을 더한 칸이다.
     expect(used).toBe((60 - 20 + 2 * 6 + 2) * (2 * 6 + 2));
     expect(enough.stampedPixels).toBeLessThan(1e9);
+    const failed = { pixels: used, stampedPixels: 10 };
+    expect(await run(failed)).toBeNull();
+    expect(failed.pixels).toBe(0);
     expect([await run({ pixels: used, stampedPixels: 1e9 }) === null, await run({ pixels: used - 1, stampedPixels: 1e9 }), await run({ pixels: used, stampedPixels: 10 })]).toEqual([false, null, null]);
     // 한 장의 한도(6700만 화소)를 넘는 캔버스는 칠하지 않는다.
     expect(await paintClipStrokes([stroke([0, 0], [9000, 9000])], [], contextWith({ canvas: { width: 9000, height: 9000 } }))).toBeNull();

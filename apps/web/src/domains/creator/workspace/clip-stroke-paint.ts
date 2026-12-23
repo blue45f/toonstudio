@@ -49,7 +49,7 @@ export interface ClipPaintedStrokes {
 
 /** 획을 옮길 때 알리는 말. */
 export const CLIP_STROKE_NOTE = {
-  painted: "브러시 질감이나 지우개 자국이 있는 획은 보이는 모양 그대로 이미지로 가져왔어요. 획을 하나씩 고칠 수는 없어요.",
+  painted: "브러시 질감, 지우개 자국 또는 합성 방식이 있는 획은 이미지로 가져왔어요. 획을 하나씩 고칠 수는 없어요.",
   texture: "브러시 질감은 복원되지 않고 일반 선으로 가져왔어요.",
   missingStyle: "브러시 설정을 찾지 못한 획은 굵기만 맞춰 가져왔어요.",
   composite: "브러시의 합성 모드는 Studio 획에 없어 일반 합성으로 가져왔어요.",
@@ -110,8 +110,8 @@ export function hasClipBrushTexture(style: ClipBrushStyle, brushPictures: ClipBr
 export function clipStrokeNotes(style: ClipBrushStyle | null, { brushStyles, brushPictures }: Pick<ClipStrokePaintContext, "brushStyles" | "brushPictures">, isLine: boolean): readonly string[] {
   if (style === null) return isLine ? [brushStyles === null ? CLIP_STROKE_NOTE.texture : CLIP_STROKE_NOTE.missingStyle] : [];
   const { CompositeMode } = style.integers;
-  // 알파 바꾸기는 불투명한 획에서 일반 합성과 같다.
-  const isPlain = CompositeMode === 0 || CompositeMode === CLIP_STROKE_COMPOSITE.replaceAlpha || CompositeMode === CLIP_STROKE_COMPOSITE.erase;
+  // 알파 바꾸기는 찍어서 칠할 때만 지원한다. 선으로 돌아가면 일반 합성으로 바뀐다.
+  const isPlain = CompositeMode === 0 || (!isLine && CompositeMode === CLIP_STROKE_COMPOSITE.replaceAlpha) || CompositeMode === CLIP_STROKE_COMPOSITE.erase;
   return [...(isLine && hasClipBrushTexture(style, brushPictures) ? [CLIP_STROKE_NOTE.texture] : []), ...(isPlain ? [] : [CLIP_STROKE_NOTE.composite])];
 }
 
@@ -153,7 +153,8 @@ export function splitClipStrokes(
     if (style === undefined || !(object.opacity > 0)) return false;
     const isOwn = gainsFromStamps(object, style, brushPictures);
     const flow = isEnabled(style.effectors.FlowEffector) ? style.values.FlowBase * pointOpacities(object, style).least : 1;
-    if (isClipEraserStyle(style) && (hasFill || hasStamps || isOwn || object.opacity * flow < FULL_FLOW)) erased = index + 1;
+    if (style.integers.CompositeMode === CLIP_STROKE_COMPOSITE.replaceAlpha ||
+        (isClipEraserStyle(style) && (hasFill || hasStamps || isOwn || object.opacity * flow < FULL_FLOW))) erased = index + 1;
     hasStamps ||= isOwn;
     return isOwn;
   });
@@ -170,12 +171,14 @@ function strokeArea(objects: readonly ClipVectorObject[], { canvas, offsetX, off
   const area = { left: Infinity, top: Infinity, right: -Infinity, bottom: -Infinity };
   const reach = (left: number, top: number, right: number, bottom: number): void => {
     // 유한하지 않은 자리는 넓히지 않는다.
-    area.left = Math.min(area.left, left || 0);
-    area.top = Math.min(area.top, top || 0);
-    area.right = Math.max(area.right, right || 0);
-    area.bottom = Math.max(area.bottom, bottom || 0);
+    if (Number.isFinite(left)) area.left = Math.min(area.left, left);
+    if (Number.isFinite(top)) area.top = Math.min(area.top, top);
+    if (Number.isFinite(right)) area.right = Math.max(area.right, right);
+    if (Number.isFinite(bottom)) area.bottom = Math.max(area.bottom, bottom);
   };
-  for (const { bounds, points, brushSize } of objects) {
+  for (const object of objects) {
+    if (!isClipVectorPathFinite(object)) continue;
+    const { bounds, points, brushSize } = object;
     reach(bounds.left, bounds.top, bounds.right, bounds.bottom);
     const { stride, width } = CLIP_VECTOR_POINT_VALUE;
     for (let index = 0; index < points.count; index += 1) {
@@ -237,9 +240,11 @@ export async function paintClipStrokes(objects: readonly ClipVectorObject[], fil
   const { brushStyles, brushPictures, fillStyles, budget, scale, offsetX, offsetY, isAliased, isCoverageOnly, needsPicture, pace } = context;
   const notes = new Set<string>();
   const area = strokeArea([...fills, ...objects], context);
-  if (area === null) return { picture: null, notes: [] };
+  if (area === null) return { picture: null, notes: objects.some((object) => object.opacity > 0 && !isClipVectorPathFinite(object)) ? [CLIP_STROKE_NOTE.broken] : [] };
   const pixels = area.width * area.height;
   if (pixels > MAX_CLIP_PAINTED_PIXELS || pixels > budget.sheet.pixels) return null;
+  // 실패 후 선으로 돌아가더라도 이미 할당한 화소는 문서 예산에서 센다.
+  budget.sheet.pixels -= pixels;
   const sheet = createClipStrokeSheet(area, { brushPictures, offsetX, offsetY, isAliased, isCoverageOnly, budget: budget.sheet, pace });
   /** 캔버스의 화소 그대로 옮기는 자리. 색은 다 칠한 뒤에 한 번만 바꾼다. */
   const placement = { scale: 1, offsetX, offsetY };
@@ -270,6 +275,7 @@ export async function paintClipStrokes(objects: readonly ClipVectorObject[], fil
       if (stamped === "stamped") {
         if (needsPicture !== true) notes.add(CLIP_STROKE_NOTE.painted);
         for (const note of clipStrokeNotes(style, context, false)) notes.add(note);
+        if (ribbon !== null && style.integers.CompositeMode === CLIP_STROKE_COMPOSITE.replaceAlpha) notes.add(CLIP_STROKE_NOTE.composite);
         continue;
       }
     }
@@ -286,9 +292,9 @@ export async function paintClipStrokes(objects: readonly ClipVectorObject[], fil
     layPlane(sheet, clipInkBounds(stroke.ink), (r << 16) | (g << 8) | b, { opacity: object.opacity * stroke.density, isEraser }, (plane, grid, x, y) =>
       paintClipInk(plane, grid, { x: stroke.ink.x.map((value) => value - x), y: stroke.ink.y.map((value) => value - y), radius: stroke.ink.radius }, 1));
   }
-  budget.sheet.pixels -= pixels;
   const shown = trimSheet(sheet);
   if (shown === null) return { picture: null, notes: [...notes] };
+  if (needsPicture !== true) notes.add(CLIP_STROKE_NOTE.painted);
   context.recolor(shown.data);
   return { picture: { ...shown, x: shown.x * scale, y: shown.y * scale, pixel: scale }, notes: [...notes] };
 }

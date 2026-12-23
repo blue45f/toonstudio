@@ -290,6 +290,21 @@ describe("칠하는 칸", () => {
 });
 
 describe("남은 양과 쉬기", () => {
+  it("외곽선 획도 예산을 사용하고 한도를 넘으면 부분 그림을 남기지 않는다", async () => {
+    const budget = { stampedPixels: 25 };
+    const sheet = sheetOf({}, { budget });
+    const outlined = strokeStyle({ StyleFlag: 0x4000 });
+    const wide = strokeOf([{ x: 5, y: 10.5 }, { x: 25, y: 10.5 }], { brushSize: 2 });
+    expect(await sheet.stamp(wide, outlined)).toBe("over-budget");
+    expect(sheet.data.every((value) => value === 0)).toBe(true);
+    expect(budget.stampedPixels).toBeLessThan(25);
+    budget.stampedPixels = 1000;
+    expect(await sheet.stamp(dot(20.5, 25.5, { brushSize: 2 }), outlined)).toBe("stamped");
+    expect(at(sheet, 10, 10)[3]).toBe(0);
+    expect(at(sheet, 20, 25)[3]).toBe(255);
+    expect(budget.stampedPixels).toBeLessThan(1000);
+  });
+
   it("찍을 수 없는 획은 아무것도 얹지 않는다", async () => {
     const sheet = sheetOf();
     expect(await sheet.stamp(dot(10, 10), strokeStyle({ SprayFlag: 1 }))).toBe("unsupported");
