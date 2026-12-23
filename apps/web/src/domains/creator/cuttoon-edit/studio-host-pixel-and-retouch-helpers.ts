@@ -9,6 +9,7 @@ import type { ColorDropSession } from "../studio-colordrop-gesture";
 import { bindStudioAdvancedFillRun } from "../studio-cuttoon-editor/studio-cuttoon-advanced-fill-run";
 import type { El } from "../studio-element-model";
 import { isEffectivelyHidden, isEffectivelyLocked, type LayerGroup } from "../layer/layers";
+import { isStudioElementClipped, studioClipPatch } from "../layer/studio-clip-base";
 import { studioLinked3dPassDestructiveEditReason } from "../workspace/linked-3d-raster-edit-policy";
 import { acquireProductStudioUiPreferencesRepository } from "../studio-legacy-editor-runtime-helpers";
 import type { StudioLiquifyMode } from "../filter/liquify-contract";
@@ -584,8 +585,8 @@ export function runStudioToggleSelectedClippingMask({
     setError(translateBilingualPair("studio.shortcutNotice", "클리핑할 레이어를 먼저 선택하세요.", "Select a layer to clip first."));
     return;
   }
-  const clipped = selected.clipBelow === true;
-  if (!patchEl(selected.id, { clipBelow: !clipped } as Partial<El>)) {
+  const clipped = isStudioElementClipped(selected);
+  if (!patchEl(selected.id, studioClipPatch(selected, !clipped))) {
     setError(lockedMessage);
     return;
   }

@@ -33,6 +33,7 @@ import { studioLinked3dPassDestructiveEditReason } from "../workspace/linked-3d-
 import { planStudioShared3dStageCollectionRemoval } from "../contracts/studio-shared-3d-stage-collection-eager-ops";
 import { studioShared3dStageCollectionEntries } from "../contracts/studio-shared-3d-stage-collection-normalize";
 
+import { studioClipPatch } from "./studio-clip-base";
 import { applyStudioLayerClipDrop } from "./studio-layer-clip-drop";
 import { newStudioLayerId } from "./studio-layer-age";
 import { changeStudioLayerGroup } from "./studio-layer-group-change";
@@ -691,7 +692,7 @@ export function createStudioLayerOperations(
           const prevRefs = elements.filter((el) => el.id !== action.id && "fillReference" in el && Boolean(el.fillReference)).map((el) => el.id);
           if (prevRefs.length > 0) patchLayerItems(prevRefs, () => ({ fillReference: false } as Partial<El>));
         }
-        patchLayerItems([action.id], () => ({ [action.flag]: action.value } as Partial<El>));
+        patchLayerItems([action.id], (element) => action.flag === "clipBelow" ? studioClipPatch(element, action.value) : { [action.flag]: action.value } as Partial<El>);
         return;
       }
       case "assign-items-to-group": {
@@ -764,8 +765,7 @@ export function createStudioLayerOperations(
       }
       case "clip-items-to-target": {
         const next = applyStudioLayerClipDrop(elements, groups, action.ids, action.targetId, action.targetGroupId) as El[];
-        if (next === elements || !commit(next)) return;
-        announceDrawingShortcut(`${action.ids.length}개 레이어 클리핑 마스크 연결`);
+        if (next !== elements && commit(next)) announceDrawingShortcut(`${action.ids.length}개 레이어 클리핑 마스크 연결`);
         return;
       }
       case "move-item":

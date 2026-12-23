@@ -9,6 +9,7 @@ import { initialCropRect } from "../../selection/crop";
 import { resolveStudioEditAvailability } from "../../studio-edit-controls";
 import { uid } from "../../workspace/studio-id";
 import { isEffectivelyHidden, isEffectivelyLocked } from "../../layer/layers";
+import { isStudioElementClipped } from "../../layer/studio-clip-base";
 import { studioWebtoonCanvasMagicResizePresetForId } from "../../studio-webtoon-canvas-presets";
 import type { StudioMainMenuSurfaceHandlerBundle } from "../../studio-main-menu-surface-bindings";
 import { expectStudioRasterImagePresentation } from "../../render/studio-raster-image-presentation";
@@ -535,7 +536,7 @@ export function useMainMenuSlice({
   const menuHasLocallyHiddenLayers = localHiddenElementIds.size > 0;
   // Layer ▸ Mask/Clipping + Filter ▸ Adjustment Layer gating. Booleans, not the
   // element, so the menubar memo below survives selection-object churn.
-  const menuClippingMaskActive = selected?.type !== "frame" && selected?.clipBelow === true;
+  const menuClippingMaskActive = Boolean(selected && selected.type !== "frame" && isStudioElementClipped(selected));
   const menuClippingMaskDisabled =
     !menuHasSingleElementSelection || !selected || selected.type === "frame";
   const menuImageLayerSelected = selected?.type === "image";

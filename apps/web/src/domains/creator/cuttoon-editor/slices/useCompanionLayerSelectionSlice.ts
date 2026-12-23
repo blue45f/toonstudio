@@ -13,6 +13,7 @@ import {
 import type { StudioLayerNavigatorItem } from "../../layer/studio-layer-navigator";
 import { normalizeStudioLayerColor, normalizeStudioLayerRole } from "../../layer/studio-layer-role-color";
 import { isEffectivelyLocked } from "../../layer/layers";
+import { isStudioElementClipped } from "../../layer/studio-clip-base";
 import { studioLinked3dPassDestructiveEditReason } from "../../workspace/linked-3d-raster-edit-policy";
 import { useStudioCompanionRuntime } from "../../studio-page-companion-runtime";
 import { studioPaperVectorDocumentIneligibilityReason } from "../../brush/studio-paper-vector-eligibility";
@@ -619,7 +620,7 @@ export function useCompanionLayerSelectionSlice({
         aiGenerated:
           ((element.type === "image" || element.type === "frame") && Boolean(element.aiProvenance)) ||
           (element.type === "frame" && Boolean(element.storyBeat?.textAiProvenance)),
-        clipBelow: element.clipBelow,
+        clipBelow: isStudioElementClipped(element),
         animated:
           element.type === "image" &&
           (element.isAnimatedGif === true || (element.frames?.length ?? 0) > 1 || hasTrack(animTimeline, element.id)),

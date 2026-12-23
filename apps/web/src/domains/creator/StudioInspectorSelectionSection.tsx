@@ -21,6 +21,7 @@ import { containingPanel } from "./workspace/element-geometry";
 import { elementLabel } from "./workspace/element-label";
 import { executeStudioInspectorArmedToggle } from "./inspector/inspector-tool-transition";
 import { groupOfItem } from "./layer/layers";
+import { isStudioElementClipped, studioClipPatch } from "./layer/studio-clip-base";
 import {
   StudioBubbleTailControls,
   StudioBubbleAnchorPanel,
@@ -52,6 +53,7 @@ import type { StudioInspectorTabA11y } from "./inspector/inspector-tab-a11y";
 
 
 import { useT } from "@/shared/lib/i18n";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 const StudioAuthoringSourceInspector = lazyRetry(() => import("./inspector/StudioAuthoringSourceInspector").then((module) => ({ default: module.StudioAuthoringSourceInspector })), "StudioAuthoringSourceInspector");
 
@@ -63,6 +65,7 @@ export function StudioInspectorSelectionSection({
   tabA11y: StudioInspectorTabA11y;
 }) {
   const tPanelLoading = useT();
+  const bt = useBilingual("studio.inspectorSelection");
   const {
     activeImageInspectorTab,
     activeSurfaceReviewLocked,
@@ -513,13 +516,19 @@ export function StudioInspectorSelectionSection({
                 </StudioInspectorSection>
               )}
 
-              <label className="mt-2 flex min-h-11 items-center justify-between gap-2 text-sm text-fg-2" title="바로 아래 레이어 영역 안에서만 보이게 잘라요. 채색이나 톤을 가둘 때 써요.">
+              <label
+                className="mt-2 flex min-h-11 items-center justify-between gap-2 text-sm text-fg-2"
+                title={selected.type === "frame"
+                  ? bt("컷은 다른 레이어를 담는 틀이라 아래 레이어에 클리핑할 수 없어요.", "A panel holds other layers, so it can't be clipped to the layer below.")
+                  : "바로 아래 레이어 영역 안에서만 보이게 잘라요. 채색이나 톤을 가둘 때 써요."}
+              >
                 아래 레이어에 클리핑
                 <input
                   type="checkbox"
-                  checked={!!selected.clipBelow}
-                  onChange={(e) => patchEl(selected.id, { clipBelow: e.target.checked } as Partial<El>)}
-                  className="size-4 accent-accent cursor-pointer"
+                  disabled={selected.type === "frame"}
+                  checked={selected.type !== "frame" && isStudioElementClipped(selected)}
+                  onChange={(e) => patchEl(selected.id, studioClipPatch(selected, e.target.checked))}
+                  className="size-4 accent-accent cursor-pointer disabled:cursor-default disabled:opacity-40"
                 />
               </label>
 
