@@ -39,6 +39,7 @@ import {
   type SelPoint,
 } from "../studio-selection-tools";
 
+import { refreshStudioRasterPresentationCaches } from "../render/studio-raster-presentation-cache";
 import type { DrawEl } from "../studio-element-model";
 import type { OnionSkinLayer } from "../timeline/frame-animation";
 import type Konva from "konva";
@@ -492,6 +493,10 @@ export interface StudioOnionSkinImageProps {
 /** Previous/next animation frame reference that never participates in hit testing. */
 export function StudioOnionSkinImage({ el, layer }: StudioOnionSkinImageProps) {
   const [image, setImage] = useState<HTMLImageElement>();
+  const imageNode = useRef<Konva.Image>(null);
+  useLayoutEffect(() => {
+    if (image && imageNode.current) refreshStudioRasterPresentationCaches(imageNode.current);
+  }, [image, layer.opacity, layer.tint, el.x, el.y, el.width, el.height]);
 
   useEffect(() => {
     const nextImage = new globalThis.Image();
@@ -506,6 +511,7 @@ export function StudioOnionSkinImage({ el, layer }: StudioOnionSkinImageProps) {
   return (
     <Group opacity={layer.opacity} listening={false}>
       <KonvaImage
+        ref={imageNode}
         image={image}
         x={el.x}
         y={el.y}

@@ -76,9 +76,8 @@ describe("blend modes composite once per element", () => {
     expect(group).toContain("[cacheKey, clipKey]");
     expect(group).toContain("const clipKey = JSON.stringify(clip)");
     expect(group).toContain("useLayoutEffect(() => { clipRef.current = clip; }, [clip])");
-    expect(viewport).toMatch(
-      /\[\s*el\.id,\s*studioLiveAdjustmentObjectRevision\(el\),\s*nodeEditDraft\s*&&\s*nodeEditDraft\.elId\s*===\s*el\.id\s*\?\s*studioLiveAdjustmentObjectRevision\(nodeEditDraft\)\s*:\s*"authoritative",\s*composite,\s*pagesHi,\s*previewSequence\s*\?\?\s*"authoritative",\s*JSON\.stringify\(elBounds\(el\)\),\s*\]\.join\("\|"\)/u,
-    );
+    // 무엇이 바뀌면 다시 만드는지는 `studio-blend-cache-key.test.ts`가 확인한다.
+    expect(viewport).toMatch(/const blendCacheKey = isolatedComposite\s+\? studioBlendCacheKey\(el, \{/u);
   });
 
   it("페이지의 요소는 렌더 트리로 그리고, 클리핑 기준과 묶음에 든 요소도 자기 마스크까지 적용한 그림을 쓴다", () => {
