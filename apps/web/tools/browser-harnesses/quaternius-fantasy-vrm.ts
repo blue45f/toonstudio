@@ -6,6 +6,8 @@ import { QUATERNIUS_FANTASY_VRMS } from "../../src/domains/creator/vrm/quaterniu
 import { QUATERNIUS_MODULAR_VRMS } from "../../src/domains/creator/vrm/quaternius-modular-catalog";
 import { applyPoserVisualState, POSE_PRESETS } from "../../src/domains/creator/vrm/studio-vrm-poser-utils";
 
+import { prepareStudioVrmHarnessPreset } from "./studio-vrm-harness-preset";
+
 const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
 renderer.setSize(768, 768);
 renderer.setPixelRatio(1);
@@ -107,7 +109,7 @@ async function review(id: string) {
     for (const poseId of ["default", "wave", "sit", "run"]) {
       const preset = POSE_PRESETS.find((pose) => pose.id === poseId);
       if (!preset) throw new Error(`Missing production preset ${poseId}`);
-      applyPoserVisualState(vrm, { bones: preset.bones, yOffset: 0 });
+      applyPoserVisualState(vrm, prepareStudioVrmHarnessPreset(vrm, preset));
       vrm.update(0);
       vrm.scene.updateMatrixWorld(true);
       const points = sampledPositions(meshes);
@@ -122,7 +124,7 @@ async function review(id: string) {
       builtinPoses.push({ poseId, maxVertexDelta: delta, rightHand: hand.toArray(), rightShoulder: shoulder.toArray(), ...await captureModel(vrm) });
     }
     const neutral = POSE_PRESETS.find((pose) => pose.id === "default")!;
-    applyPoserVisualState(vrm, { bones: neutral.bones, yOffset: 0 });
+    applyPoserVisualState(vrm, prepareStudioVrmHarnessPreset(vrm, neutral));
     vrm.update(0);
     vrm.scene.updateMatrixWorld(true);
     const capture = await captureModel(vrm);

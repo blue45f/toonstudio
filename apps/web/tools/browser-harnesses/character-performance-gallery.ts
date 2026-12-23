@@ -11,10 +11,10 @@ import { EXTRA_POSE_PRESETS, NATURAL_IDLE_POSES } from "../../src/domains/creato
 import { prepareStudioVrmExpressionContours } from "../../src/domains/creator/vrm/studio-vrm-expression-contours";
 import { prepareStudioVrmPortraitSurface } from "../../src/domains/creator/vrm/studio-vrm-portrait-surface";
 import { applyExpressionWeightsToVrm, applyPoseToVrm } from "../../src/domains/creator/vrm/studio-vrm-poser-utils";
-import { retargetStudioVrmPresetPose } from "../../src/domains/creator/vrm/studio-vrm-preset-retarget";
 import { resolveVrmForwardAxisFromVrm } from "../../src/domains/creator/vrm/vrm-forward-axis-normalizer";
 
 import { collectFingerSurface, frameCharacterHand, inkCharacterHand } from "./character-hand-portraits";
+import { prepareStudioVrmHarnessPreset } from "./studio-vrm-harness-preset";
 
 const WIDTH = 160;
 const HEIGHT = 200;
@@ -32,7 +32,8 @@ const UP = new THREE.Vector3(0, 1, 0);
 
 function poseModel(vrm: VRM, id: string) {
   const pose = POSES.get(id);
-  if (!pose || !applyPoseToVrm(vrm, retargetStudioVrmPresetPose(vrm, pose.bones), 0)) {
+  const prepared = pose ? prepareStudioVrmHarnessPreset(vrm, pose) : null;
+  if (!prepared || !applyPoseToVrm(vrm, prepared.bones, prepared.yOffset)) {
     throw new Error(`작업실 포즈를 적용할 수 없어요 (${id}).`);
   }
   vrm.springBoneManager?.reset();

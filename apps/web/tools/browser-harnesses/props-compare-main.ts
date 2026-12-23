@@ -7,6 +7,7 @@ import { VRMLoaderPlugin, VRMUtils, type VRM } from "@pixiv/three-vrm";
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 
+import { prepareStudioVrmHarnessPreset } from "./studio-vrm-harness-preset";
 import { handReviewDirection } from "./vrm-hand-review-camera";
 import { measureReviewPropPixels, type ReviewPropPixelCount } from "./vrm-prop-review-visibility";
 
@@ -23,7 +24,6 @@ import {
   stripFingerBones,
   type PoseBoneMap,
 } from "@/domains/creator/vrm/studio-vrm-poser-utils";
-import { retargetStudioVrmPresetPose } from "@/domains/creator/vrm/studio-vrm-preset-retarget";
 import { acquireStudioVrmPropAsset } from "@/domains/creator/vrm/studio-vrm-prop-asset-runtime";
 import {
   createAutoGripFingerOverrides,
@@ -301,7 +301,8 @@ async function selectCharacter(id: string, url: string, name: string) {
     const bones = pose.bones as PoseBoneMap;
 
     // Production order: stripped body pose → metrics → auto-grip → finger authority → palm twist.
-    applyPoseToVrm(vrm, retargetStudioVrmPresetPose(vrm, stripFingerBones(bones)), 0, undefined, {
+    const prepared = prepareStudioVrmHarnessPreset(vrm, pose, stripFingerBones(bones));
+    applyPoseToVrm(vrm, prepared.bones, prepared.yOffset, undefined, {
       skipPalmCorrect: true,
     });
     const metrics = measureVrmPropRigMetrics(vrm);
