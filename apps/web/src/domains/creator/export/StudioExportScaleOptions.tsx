@@ -18,7 +18,7 @@ export function StudioExportScaleOptions({
   readonly canvasWidth: number;
   readonly canvasHeight: number;
   readonly exportScale: number;
-  readonly setExportScale: (scale: number) => void;
+  readonly setExportScale: (scale: number | null) => void;
   readonly setExportPresetId: (presetId: string | null) => void;
   readonly locked: boolean;
   readonly describedBy?: string;
@@ -42,7 +42,7 @@ export function StudioExportScaleOptions({
               key={scale}
               type="button"
               disabled={locked}
-              onClick={() => { if (!locked) { setExportScale(scale); setExportPresetId(null); } }}
+              onClick={() => { if (!locked) { setExportScale(scale === chosenScale ? null : scale); setExportPresetId(null); } }}
               aria-pressed={exportScale === scale}
               className={cx(
                 "min-h-11 min-w-11 rounded-lg border px-2.5 text-xs font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50",
@@ -51,7 +51,7 @@ export function StudioExportScaleOptions({
               )}
             >
               {scale === chosenScale
-                ? <>{bi("고른 크기", "Chosen size")} {Math.round(canvasWidth * scale)}×{Math.round(canvasHeight * scale)}px</>
+                ? <>{bi("고른 크기", "Chosen size")} {Math.max(1, Math.round(canvasWidth * scale))}×{Math.max(1, Math.round(canvasHeight * scale))}px</>
                 : exportScaleLabel(scale)}
             </button>
           ))}

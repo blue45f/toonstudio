@@ -12,6 +12,11 @@ export function studioWorkPageHeight(width: number, height: number): number {
   return Math.min(STUDIO_CANVAS_MAX_HEIGHT, Math.max(STUDIO_CANVAS_MIN_HEIGHT, Math.round(STUDIO_CANVAS_WIDTH * height / width)));
 }
 
+/** 정수 편집 좌표에서 실제 내보내기에 사용되는 높이. */
+export function studioWorkOutputHeight(width: number, height: number): number {
+  return Math.max(1, Math.round(studioWorkPageHeight(width, height) * width / STUDIO_CANVAS_WIDTH));
+}
+
 /** 그 너비에서 비율을 지키며 만들 수 있는 높이(px). */
 export function studioWorkHeightRange(width: number): { readonly min: number; readonly max: number } {
   return {

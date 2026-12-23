@@ -32,7 +32,7 @@ export function StudioExportBasicOptions({
   const instanceId = useId(), summaryId = `${instanceId}-output`, formatHelpId = `${instanceId}-format-help`, summaryRef = useRef<HTMLElement>(null);
   const busyHelpId = `${instanceId}-busy-help`, transparencyHelpId = `${instanceId}-transparency-help`, signatureHelpId = `${instanceId}-signature-help`;
   const locked = busy || isExporting;
-  const outputWidth = Math.round(canvasWidth * exportScale), outputHeight = Math.round(canvasHeight * exportScale);
+  const outputWidth = Math.max(1, Math.round(canvasWidth * exportScale)), outputHeight = Math.max(1, Math.round(canvasHeight * exportScale));
   const formatHelp = exportMenuText(exportFormat === "png" ? "pngHelp" : exportFormat === "jpg" ? "jpgHelp" : "webpHelp");
 
   const returnToDownload = () => { const button = downloadRef?.current; if (button && !button.disabled) button.focus(); else summaryRef.current?.focus(); };

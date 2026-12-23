@@ -114,6 +114,7 @@ export function buildStudioExportFinalizeHref(input: {
     params.set("exportFormat", rasterFormat);
   }
   params.delete("exportScale");
+  params.delete("exportWidth");
   if (exportOutputWidth(input.outputWidth) !== null) {
     params.set("exportWidth", String(input.outputWidth));
   }
@@ -397,8 +398,8 @@ export function useStudioExportUrlHandoffSync(options: {
 
   useEffect(() => {
     if (typeof document === "undefined" || !exportMenuOpen) return;
-    const markInteracted = () => {
-      if (document.querySelector("[data-studio-export-menu-panel]")) {
+    const markInteracted = (event: Event) => {
+      if (event.target instanceof Element && event.target.closest("[data-studio-export-menu-panel]")) {
         userInteractedWhileOpenRef.current = true;
       }
     };
@@ -415,6 +416,10 @@ export function useStudioExportUrlHandoffSync(options: {
     const search = window.location.search;
     if (lastSearchRef.current !== search) {
       lastSearchRef.current = search;
+      appliedParamsRef.current = null;
+      appliedWidthRef.current = null;
+      pageSwitchAppliedRef.current = null;
+      focusTargetAppliedRef.current = null;
       userInteractedWhileOpenRef.current = false;
     }
 

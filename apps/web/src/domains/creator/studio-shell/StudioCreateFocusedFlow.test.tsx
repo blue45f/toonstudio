@@ -87,6 +87,17 @@ describe("새 프로젝트의 필수 선택·주 행동·추가 설정 위계", 
     expect(readStudioProjectDocuments(window.localStorage, project.id).documents[0]?.width).toBe(1440);
   });
 
+  it("정수 좌표로 인해 높이가 달라지는 직접 입력 크기는 생성 전에 실제 결과를 알린다", () => {
+    const { container } = renderCreate("/studio/new?lane=blank");
+    advanced(container).open = true;
+    const height = container.querySelectorAll<HTMLInputElement>('[data-studio-create-custom-size] input[type="number"]')[1]!;
+    fireEvent.change(widthInput(container), { target: { value: "6071" } });
+    fireEvent.change(height, { target: { value: "8598" } });
+    const notice = container.querySelector('[data-studio-create-output-rounding="true"]');
+    expect(notice?.textContent).toContain("6071 × 8601 px");
+    expect(startButton(container).disabled).toBe(false);
+  });
+
   it("접힌 잘못된 크기에서 수정 동작이 입력란을 펼치고 너비로 포커스를 옮긴다", () => {
     const { container } = renderCreate();
     advanced(container).open = true;

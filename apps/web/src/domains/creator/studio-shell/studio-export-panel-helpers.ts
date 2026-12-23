@@ -55,8 +55,8 @@ export function computeManuscriptBasis(
     documentId: manuscript.documentId,
     sourceWidth,
     sourceHeight,
-    defaultWidth: Math.round(sourceWidth * scale),
-    defaultHeight: Math.round(sourceHeight * scale),
+    defaultWidth: Math.max(1, Math.round(sourceWidth * scale)),
+    defaultHeight: Math.max(1, Math.round(sourceHeight * scale)),
   };
 }
 

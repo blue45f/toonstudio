@@ -162,10 +162,10 @@ function splitHeight(height: number, maximum: number | undefined): readonly numb
   return Object.freeze(segments);
 }
 
-/** 폭 720 좌표의 원고를 이모티콘 크기부터 브라우저 그림 한도(16,384px)까지 내보낼 수 있다. */
+/** 원고 폭(레거시 최대 1,000,000px)과 요청 폭(1~16,384px)의 비율을 줄이지 않는다. */
 export function clampStudioExportScale(rawScale: number): number {
   if (!Number.isFinite(rawScale) || rawScale <= 0) return 1;
-  return Math.min(24, Math.max(0.02, rawScale));
+  return Math.min(163.84, Math.max(0.000001, rawScale));
 }
 
 /**

@@ -133,7 +133,7 @@ export interface StudioExportMenuPanelProps {
     import("../lettering/studio-dialogue-batch").DialoguePageLike
     & Partial<Omit<import("./studio-export-composite-preview").StudioExportPreviewPageLike, "id" | "elements" | "groups">>
   )[] | null;
-  setExportScale: (scale: number) => void;
+  setExportScale: (scale: number | null) => void;
   setExportFormat: Dispatch<SetStateAction<ExportFormat>>;
   setExportTransparent: Dispatch<SetStateAction<boolean>>;
   setExportPresetId: Dispatch<SetStateAction<string | null>>;
@@ -719,8 +719,8 @@ export function StudioExportMenuPanel({
     }
   }
 
-  const outW = Math.round(canvasWidth * exportScale);
-  const outH = Math.round(canvasHeight * exportScale);
+  const outW = Math.max(1, Math.round(canvasWidth * exportScale));
+  const outH = Math.max(1, Math.round(canvasHeight * exportScale));
   const validation = selectedPreset
     ? validateExport({ width: outW, height: outH, format: exportFormat }, selectedPreset)
     : null;
@@ -1380,7 +1380,7 @@ export function StudioExportMenuPanel({
             {printPlan
               ? `실제 저장: ${exportScaleLabel(exportScale)} → 약 ${printPlan.currentWidthPx}×${printPlan.currentHeightPx}px `
                 + `· 약 ${Math.round(printPlan.currentDpi)}DPI 기록`
-              : `실제 저장: ${exportScaleLabel(exportScale)} → ${Math.floor(canvasWidth * exportScale)}×${Math.floor(canvasHeight * exportScale)}px `
+              : `실제 저장: ${exportScaleLabel(exportScale)} → ${outW}×${outH}px `
                 + `· ${Math.round(geometryDpi)}DPI 기록`}
           </p>
           <p className="text-xs leading-snug text-fg-3">

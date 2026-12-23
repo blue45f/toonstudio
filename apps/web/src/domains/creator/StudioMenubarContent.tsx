@@ -1012,7 +1012,7 @@ export interface StudioMenubarContentProps {
   setExportFormat: Dispatch<SetStateAction<ExportFormat>>;
   setExportMenuOpen: Dispatch<SetStateAction<boolean>>; setStudioStatusNotice?: Dispatch<SetStateAction<string | null>>;
   setExportPresetId: Dispatch<SetStateAction<string | null>>;
-  setExportScale: (scale: number) => void;
+  setExportScale: (scale: number | null) => void;
   setExportTransparent: Dispatch<SetStateAction<boolean>>;
   setMenu: Dispatch<SetStateAction<StudioMenu | null>>;
   setProductionInsightsOpen: Dispatch<SetStateAction<boolean>>;

@@ -667,8 +667,8 @@ export function StudioModeProjectCreatePage() {
               <p className="mt-1.5 text-xs leading-5 text-fg-2">
                 {sizeOverride
                   ? bt(
-                    "직접 지정한 크기로 첫 문서를 만들고, 내보낼 때도 이 크기로 나가요.",
-                    "The first document uses your custom size, and exports at that size too.",
+                    "직접 지정한 크기로 첫 문서를 만들어요. 실제 기본 내보내기 크기는 시작 설정에서 확인해 주세요.",
+                    "The first document uses your custom size. Check the actual default export size in the start summary.",
                   )
                   : bt(
                     "템플릿 기본 크기가 표시되어 있어요. 자체 규격(출판·해외 플랫폼 등)이 있을 때만 숫자를 바꾸세요.",

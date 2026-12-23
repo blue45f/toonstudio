@@ -13,9 +13,9 @@ export function StudioChosenSizeNote({ canvasWidth, canvasHeight, className }: {
   if (scale === 1) return null;
   return (
     <p data-studio-chosen-size-note="true" className={className ?? "text-xs leading-5 text-fg-3 [word-break:keep-all]"}>
-      {bt("그릴 때 쓰는 좌표예요. 내보내면", "These are drawing coordinates. It exports at")}{" "}
+      {bt("그릴 때 쓰는 좌표예요. 이 기기의 기본 내보내기 크기는", "These are drawing coordinates. The default export size on this device is")}{" "}
       <strong className="whitespace-nowrap tabular-nums text-fg-2">{Math.round(canvasWidth * scale)}×{Math.round(canvasHeight * scale)}px</strong>
-      {bt("로 나가요.", ".")}
+      {bt("예요.", ".")}
     </p>
   );
 }

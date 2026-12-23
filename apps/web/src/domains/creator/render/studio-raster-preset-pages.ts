@@ -1,4 +1,5 @@
 import { studioPageCanvasWidth } from "../canvas/studio-page-canvas-size";
+import { fitsStudioRasterCapture } from "./studio-raster-capture-budget";
 import {
   exportPresetSlices,
   type PresetExportPage,
@@ -32,9 +33,9 @@ export async function exportRasterPresetPages(
   try {
     for (const page of selected) {
       checkCancellation();
-      const width = Math.round(studioPageCanvasWidth(page) * exportScale);
-      const height = Math.round(page.canvasH * exportScale);
-      if (width <= 16_384 && height <= 16_384
+      const width = Math.max(1, Math.round(studioPageCanvasWidth(page) * exportScale));
+      const height = Math.max(1, Math.round(page.canvasH * exportScale));
+      if (width <= 16_384 && height <= 16_384 && fitsStudioRasterCapture(width, height)
         && planVipsExportRoute(width, height, options.vipsLimits).route !== "out-of-core") {
         const canvas = await capture.captureCanvas(page);
         owned.push(canvas);

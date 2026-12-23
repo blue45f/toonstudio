@@ -8,7 +8,7 @@ import { STUDIO_CANVAS_WIDTH } from "../canvas/studio-canvas-constants";
  */
 export function studioChosenSizeScale(workWidth: number | null | undefined, canvasWidth: number): number | null {
   if (canvasWidth !== STUDIO_CANVAS_WIDTH) return 1;
-  return workWidth ? workWidth / canvasWidth : null;
+  return typeof workWidth === "number" && Number.isSafeInteger(workWidth) && workWidth > 0 ? workWidth / canvasWidth : null;
 }
 
 /** 지금 열려 있는 편집기의 작품 너비. 내보내기 창과 크기 칸이 함께 읽는다. */
@@ -30,8 +30,8 @@ export function useStudioWorkWidth(): number | null {
 }
 
 /** 내보내기 배율. 배율을 고르기 전에는 고른 크기로, 크기를 고른 적이 없는 원고는 2배로 나간다. */
-export function useStudioExportScale(workWidth: number | null, canvasWidth: number): readonly [number, (scale: number) => void] {
-  const [picked, setPicked] = useState<number>();
+export function useStudioExportScale(workWidth: number | null, canvasWidth: number): readonly [number, (scale: number | null) => void] {
+  const [picked, setPicked] = useState<number | null>(null);
   useEffect(() => {
     announce(workWidth);
     return () => announce(null);

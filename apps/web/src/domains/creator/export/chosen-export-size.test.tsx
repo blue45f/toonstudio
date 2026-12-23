@@ -43,6 +43,10 @@ describe("작품을 만들 때 고른 크기", () => {
     act(() => result.current[1](3));
     rerender({ work: 1080, page: 720 });
     expect(result.current[0]).toBe(3);
+    act(() => result.current[1](null));
+    expect(result.current[0]).toBe(1.5);
+    rerender({ work: 1080, page: 1600 });
+    expect(result.current[0]).toBe(1);
   });
 
   it("편집기가 열 수 있는 비율을 넘는 작품도 버리지 않고 가장 긴 페이지로 연다", () => {
@@ -65,7 +69,7 @@ describe("내보내기 창", () => {
   const size = (name: string) => screen.getByRole("button", { name, hidden: true });
 
   it("고른 크기를 첫 선택지로 보여 주고, 다른 배율을 골랐다가 돌아올 수 있다", () => {
-    const { container } = render(<Editor work={2048} />);
+    const { container, rerender } = render(<Editor work={2048} />);
     container.querySelector<HTMLDetailsElement>("[data-studio-export-resolution]")!.open = true;
     expect(chosen()?.textContent).toBe("고른 크기 2048×2560px");
     expect(chosen()?.getAttribute("aria-pressed")).toBe("true");
@@ -73,13 +77,16 @@ describe("내보내기 창", () => {
     expect(chosen()?.getAttribute("aria-pressed")).toBe("false");
     act(() => chosen()!.click());
     expect(chosen()?.getAttribute("aria-pressed")).toBe("true");
+    rerender(<Editor work={2048} page={1600} />);
+    expect(chosen()?.textContent).toBe("고른 크기 1600×900px");
+    expect(chosen()?.getAttribute("aria-pressed")).toBe("true");
   });
 
   it("편집기의 크기 칸은 숫자가 그릴 때 쓰는 좌표임을 알리고 나가는 크기를 적는다", () => {
     const page = (work: number | null, width: number) => <><Editor work={work} page={width} /><StudioChosenSizeNote canvasWidth={width} canvasHeight={5333} /></>;
     const { container, rerender } = render(page(1080, 720));
     const note = () => container.querySelector("[data-studio-chosen-size-note]")?.textContent;
-    expect(note()).toBe("그릴 때 쓰는 좌표예요. 내보내면 1080×8000px로 나가요.");
+    expect(note()).toBe("그릴 때 쓰는 좌표예요. 이 기기의 기본 내보내기 크기는 1080×8000px예요.");
     rerender(page(1080, 1600));
     expect(note()).toBeUndefined();
     rerender(page(null, 720));
@@ -119,6 +126,28 @@ describe("내보내기 화면에서 편집기로", () => {
     expect(setExportScale).toHaveBeenCalledTimes(2);
   });
 
+  it("같은 내보내기 링크를 다시 열면 사용자 배율 수정 이후에도 요청 폭을 다시 적용한다", () => {
+    const url = href(800);
+    const setExportScale = vi.fn();
+    window.history.replaceState(null, "", url);
+    const { rerender } = renderHook(() => useStudioExportUrlHandoffSync({
+      pages: [{ id: "p-1" }], currentPageId: "p-1", exportMenuOpen: true, workHydrated: true,
+      setExportScale, setExportFormat: vi.fn(), setExportPresetId: vi.fn(), setExportMenuOpen: vi.fn(),
+    }));
+    expect(setExportScale).toHaveBeenCalledTimes(1);
+    window.history.replaceState(null, "", "/studio/p/a/d/b");
+    rerender();
+    window.history.replaceState(null, "", url);
+    rerender();
+    expect(setExportScale).toHaveBeenCalledTimes(2);
+    expect(setExportScale).toHaveBeenLastCalledWith(800 / 720);
+  });
+
+  it("잘못된 새 너비는 전에 들어있던 exportWidth를 재사용하지 않는다", () => {
+    const url = buildStudioExportFinalizeHref({ baseEditorHref: "/studio/p/a/d/b?exportWidth=800", target: "webtoon-platform", format: "png", outputWidth: 99_999, sourceWidth: 720, selectionMode: "all", selectedPageIndices: [] });
+    expect(parseStudioExportUrlHandoff(search(url))?.outputWidth).toBeNull();
+  });
+
   it("배율만 적힌 예전 링크도 그대로 받는다", () => {
     expect(parseStudioExportUrlHandoff("?exportPanel=1&exportScale=1.5")).toMatchObject({ scale: 1.5, outputWidth: null });
     expect(parseStudioExportUrlHandoff("?exportWidth=99999")).toBeNull();
@@ -150,5 +179,6 @@ describe("내보내기 화면에서 편집기로", () => {
     expect(scope(800, 800)).toMatchObject({ plannedOutputWidth: 800, plannedFirstPageOutputHeight: 20_000, plannedExportScale: 1.111 });
     // 600DPI 인쇄 원고처럼 4배가 넘는 너비도 줄이지 않는다.
     expect(scope(6071, 6071).plannedOutputWidth).toBe(6071);
+    expect(scope(1, 1).plannedOutputWidth).toBe(1);
   });
 });

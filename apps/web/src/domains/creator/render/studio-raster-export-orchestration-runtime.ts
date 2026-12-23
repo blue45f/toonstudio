@@ -4,6 +4,7 @@ import type { StudioImageLayerExportOptions, StudioImageLayerExportResult } from
 import { readStudioStageInDocumentView } from "../canvas/studio-stage-document-view";
 import { BrushStudioV6LegacyPigmentMigrationRequiredError, hasVisibleLegacyMixboxStrokes } from "../brush/stroke-sandbox/brush-studio-legacy-pigment";
 import { studioPageCanvasWidth } from "../canvas/studio-page-canvas-size";
+import { assertStudioRasterCaptureBudget, studioRasterCaptureBudget } from "./studio-raster-capture-budget";
 import { beginStudioCaptureDiagnostics, type StudioCaptureDiagnostics } from "./studio-capture-diagnostics";
 import { confirmStudioDestructiveAction } from "../workspace/destructive-action-preview";
 import {
@@ -162,9 +163,14 @@ export function createStudioRasterExportOrchestration({
     transparent: boolean,
     diagnostics: StudioCaptureDiagnostics | undefined = import.meta.env.DEV ? beginStudioCaptureDiagnostics("raster-export") : undefined,
   ): Promise<{ canvas: HTMLCanvasElement; page: PageState }> {
+    const assertPageBudget = (source: PageState) => assertStudioRasterCaptureBudget(
+      Math.max(1, Math.round(studioPageCanvasWidth(source) * scale)), Math.max(1, Math.round(source.canvasH * scale)),
+    );
+    assertPageBudget(page);
     if (import.meta.env.DEV) diagnostics?.mark("readiness-wait");
     try {
       const captured = await capturePage(page);
+      assertPageBudget(captured.page);
       if (import.meta.env.DEV) diagnostics?.mark("readiness-ready");
       try {
         let capture = captureSkiaDocumentForExport;
@@ -448,6 +454,22 @@ export function createStudioRasterExportOrchestration({
     const transparent = exportTransparent && exportFormat !== "jpg";
 
     try {
+      const budget = studioRasterCaptureBudget();
+      const sizes = pages.map((page) => ({ width: Math.max(1, Math.round(studioPageCanvasWidth(page) * scale)), height: Math.max(1, Math.round(page.canvasH * scale)) }));
+      for (const size of sizes) assertStudioRasterCaptureBudget(size.width, size.height, budget);
+      const gap = Math.round(spacing * scale);
+      const plannedChunks = split ? splitPagesForExport(sizes.map((size) => size.height), gap, 1) : [sizes.map((_, index) => index)];
+      const maxCompositePixels = plannedChunks.reduce((largest, chunk) => {
+        const width = Math.max(1, ...chunk.map((index) => sizes[index]!.width));
+        const height = chunk.reduce((total, index) => total + sizes[index]!.height, 0) + gap * Math.max(0, chunk.length - 1);
+        if (chunk.length > 0) assertStudioRasterCaptureBudget(width, height, budget);
+        return Math.max(largest, width * height);
+      }, 0);
+      // Existing strip flow retains source canvases until encoding. Bound their combined footprint
+      // before acquiring any surface, not just each single page.
+      if (sizes.reduce((total, size) => total + size.width * size.height, 0) + maxCompositePixels > budget.maxPixels) {
+        throw new Error("여러 페이지를 붙이는 데 필요한 메모리 한도를 넘었어요. 이미지 크기를 낮추거나 규격 분할 내보내기를 선택해 주세요.");
+      }
       try {
         for (const page of pages) {
           setCurrentPageId(page.id);
@@ -463,7 +485,7 @@ export function createStudioRasterExportOrchestration({
       const chunks = split
         ? splitPagesForExport(
             pageCanvases.map((canvas) => canvas.height),
-            spacing * scale,
+            gap,
             1
           )
         : [pageCanvases.map((_, index) => index)];
@@ -475,12 +497,13 @@ export function createStudioRasterExportOrchestration({
         const compositeCanvas = document.createElement("canvas");
         const firstPageIndex = chunk[0];
         if (firstPageIndex === undefined) continue;
-        const width = pageCanvases[firstPageIndex]!.width;
+        const width = Math.max(...chunk.map((index) => pageCanvases[index]!.width));
         let totalHeight = 0;
         for (let index = 0; index < chunk.length; index += 1) {
           totalHeight += pageCanvases[chunk[index]!]!.height;
-          if (index < chunk.length - 1) totalHeight += spacing * scale;
+          if (index < chunk.length - 1) totalHeight += gap;
         }
+        assertStudioRasterCaptureBudget(width, totalHeight, budget);
         compositeCanvas.width = width;
         compositeCanvas.height = totalHeight;
         const context = compositeCanvas.getContext("2d");
@@ -495,7 +518,7 @@ export function createStudioRasterExportOrchestration({
         for (const pageIndex of chunk) {
           const pageCanvas = pageCanvases[pageIndex]!;
           context.drawImage(pageCanvas, 0, currentY);
-          currentY += pageCanvas.height + spacing * scale;
+          currentY += pageCanvas.height + gap;
         }
         drawWatermarkOnCanvas(compositeCanvas, watermarkForExport);
         try {
@@ -624,7 +647,7 @@ export function createStudioRasterExportOrchestration({
           }
           currentCapture.assertCurrent();
           const { stage, page: capturedPage } = currentCapture;
-          if (Math.round(capturedPage.canvasH * exportScale) !== height || Math.round(studioPageCanvasWidth(capturedPage) * exportScale) !== width) {
+          if (Math.max(1, Math.round(capturedPage.canvasH * exportScale)) !== height || Math.max(1, Math.round(studioPageCanvasWidth(capturedPage) * exportScale)) !== width) {
             throw new Error("캡처 준비 중 페이지 크기가 바뀌어 내보내기를 중단했어요.");
           }
           const raw = readStudioStageInDocumentView(stage, {
