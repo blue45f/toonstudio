@@ -353,4 +353,32 @@ describe("Studio BG3D Three WebGPU renderer", () => {
     await runtime.dispose();
     expect(rendererMock.dispose).toHaveBeenCalledOnce();
   });
+
+  it("실제 WebGPU GPUDevice 초기화 시 파이프라인 유휴 예열을 예약하고 dispose 시 취소한다", async () => {
+    const cancelIdleCallback = vi.fn();
+    let idleCallback: (() => void) | null = null;
+    vi.stubGlobal("requestIdleCallback", vi.fn((cb: () => void) => {
+      idleCallback = cb;
+      return 41;
+    }));
+    vi.stubGlobal("cancelIdleCallback", cancelIdleCallback);
+
+    const createShaderModule = vi.fn(() => ({}));
+    const createComputePipelineAsync = vi.fn(async () => ({}));
+    const ownedDevice = {
+      destroy: vi.fn(),
+      lost: new Promise<never>(() => undefined),
+      createShaderModule,
+      createComputePipelineAsync,
+      limits: { maxStorageBuffersPerShaderStage: 9 },
+    } as unknown as GPUDevice;
+    const admission = await admitDevice(async () => ownedDevice);
+
+    const runtime = await createStudioBg3dThreeWebGpuRenderer(stubCanvas(), { admission });
+    expect(idleCallback).not.toBeNull();
+
+    await runtime.dispose();
+    expect(cancelIdleCallback).toHaveBeenCalledWith(41);
+    expect(createShaderModule).not.toHaveBeenCalled();
+  });
 });
