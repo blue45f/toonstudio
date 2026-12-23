@@ -222,6 +222,7 @@ export interface StudioToolBeltContentHandlers {
   toggleAssetFavorite: (id: StudioAssetFavoriteId) => void;
   toggleFullscreen: () => void;
   toggleMaximize: () => void;
+  splitFrameSelected: (orientation: "horizontal" | "vertical") => void;
   toggleSelectedFrameDiagonal: () => void;
   undo: () => void;
   updateAiSettings: (next: StudioAiSettings) => void;

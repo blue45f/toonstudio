@@ -536,13 +536,13 @@ describe("convertClipDocumentToStudioElements", () => {
     expect(result.elements[0]).toMatchObject({ maskSrc: "data:image/png;base64,STUB-4x4-64" });
   });
 
-  it("3D·키프레임은 그린 이미지로 가져오고 용지·작품 정보는 건너뜀으로 기록한다", async () => {
+  it("3D·키프레임은 그린 이미지로 가져오고, 용지는 배경으로 옮기며 작품 정보는 건너뜀으로 기록한다", async () => {
     const pixels = new Uint8Array(4 * 4 * 4).fill(255);
     const document = clipDocument([
       clipLayer({ index: 0, kind: "keyframe", extent: { x: 0, y: 0, width: 4, height: 4 }, pixels, storedBlocks: 1 }),
-      clipLayer({ index: 1, kind: "paper" }),
-      clipLayer({ index: 2, kind: "story-info" }),
-      clipLayer({ index: 3, kind: "raster" }),
+      clipLayer({ index: 1, kind: "story-info" }),
+      clipLayer({ index: 2, kind: "raster" }),
+      clipLayer({ index: 3, kind: "paper" }),
     ]);
     const result = await convertClipDocumentToStudioElements(document, {
       canvasWidth: 1000,
@@ -551,8 +551,7 @@ describe("convertClipDocumentToStudioElements", () => {
       encodeRgba: stubEncoder,
     });
     expect(result.elements).toHaveLength(1);
-    expect(result.skipped.map((entry) => entry.kind)).toEqual(
-      expect.arrayContaining(["타임라인", "용지", "작품 정보", "래스터"]),
-    );
+    expect(result.paper).toEqual({ color: "#ffffff", element: null });
+    expect(result.skipped.map((entry) => entry.kind)).toEqual(["타임라인", "래스터", "작품 정보"]);
   });
 });

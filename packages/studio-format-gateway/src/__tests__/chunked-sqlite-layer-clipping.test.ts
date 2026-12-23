@@ -38,6 +38,11 @@ describe("클리핑 기준", () => {
     expect(layerNamed(result, "기준")).toMatchObject({ clipToBelow: false, clipBase: null });
   });
 
+  it("문서의 맨 아래 레이어도 기준이 된다", async () => {
+    const result = await importSpec({ layers: [{ id: FIXTURE_ROOT_ID, children: [2, 3] }, raster(2, "바닥"), clipped(3, "위")] });
+    expect(bases(result)).toEqual({ 위: "바닥" });
+  });
+
   it("맨 아래의 클리핑 레이어는 기준이 없고, 폴더 밖의 레이어를 기준으로 삼지 않는다", async () => {
     const result = await importSpec({
       layers: [

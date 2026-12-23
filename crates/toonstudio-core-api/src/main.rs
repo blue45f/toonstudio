@@ -3,6 +3,7 @@
 #![forbid(unsafe_code)]
 
 use serde_json::json;
+use std::io::Read;
 use std::net::TcpListener;
 use std::sync::Arc;
 use toonstudio_core_api::config::ServerConfig;
@@ -91,6 +92,47 @@ fn main() {
             "workerThreads": workers,
         })
     );
+
+    let shutdown_on_stdin_eof =
+        std::env::var("CORE_API_SHUTDOWN_ON_STDIN_EOF").as_deref() == Ok("1");
+    if shutdown_on_stdin_eof {
+        let server_handle = match toonstudio_core_api::http_server::start_with_listener(
+            listener,
+            Arc::clone(app.state()),
+        ) {
+            Ok(handle) => handle,
+            Err(err) => {
+                eprintln!(
+                    "{}",
+                    json!({
+                        "level": "error",
+                        "event": "server_exit_error",
+                        "message": err.to_string(),
+                    })
+                );
+                std::process::exit(1);
+            }
+        };
+        let mut buf = [0u8; 1];
+        let mut stdin = std::io::stdin();
+        loop {
+            match stdin.read(&mut buf) {
+                Ok(0) => break,
+                Ok(_) => continue,
+                Err(err) if err.kind() == std::io::ErrorKind::Interrupted => continue,
+                Err(_) => break,
+            }
+        }
+        server_handle.shutdown();
+        println!(
+            "{}",
+            json!({
+                "level": "info",
+                "event": "toonstudio_core_api_shutdown_complete",
+            })
+        );
+        return;
+    }
 
     if let Err(err) = app.serve_listener(listener) {
         eprintln!(

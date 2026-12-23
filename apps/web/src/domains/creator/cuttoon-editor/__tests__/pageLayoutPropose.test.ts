@@ -144,7 +144,7 @@ describe("page.layout.propose unified transaction (5 entrypoints)", () => {
 
     const panelRes = editor.commands.dispatch("page.layout.propose", {
       source: "panel-layout",
-      layout: { id: "grid-2", label: "2분할", hint: "세로 2분할", canvasH: 1500, frames: [] },
+      layout: { id: "grid-2", label: "2분할", labelEn: "Layout", hint: "세로 2분할", hintEn: "", canvasH: 1500, frames: [] },
       elements: [],
       canvasH: 1500,
     });

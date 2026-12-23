@@ -11,7 +11,6 @@ import {
   type StudioDynamicBrushDab,
 } from "../brush/studio-brush-dynamics";
 import { isStudioBrushEraseStroke, studioBrushEraseStrokePaintView } from "../brush/studio-brush-erase-stroke";
-import { studioBrushGrainSamplesImage } from "../brush/studio-brush-material-dynamics";
 import {
   planStudioDynamicBrushRenderBudget,
   STUDIO_DYNAMIC_BRUSH_CAUSAL_CONTINUATION_MARK_BUDGET,
@@ -346,9 +345,6 @@ function serializeDrawMarkup(ctx: ExportCtx, el: SvgDrawElLike): string {
             baseDabs,
             symmetryTransforms,
           );
-        const dabVariations = continuationSegments
-          ? null
-          : ordinaryDabVariations;
         const coverageDabVariations = continuationSegments
           ? svgSegmentedDynamicDabVariations(
               continuationSegments,
@@ -357,7 +353,7 @@ function serializeDrawMarkup(ctx: ExportCtx, el: SvgDrawElLike): string {
           : ordinaryDabVariations;
         // Causal-v3 serializes exact coverage marks below; keeping this null prevents a hidden
         // whole-stroke flatten merely to satisfy the legacy fallback parameter.
-        let causalCoverageMarksByVariation:
+        let coverageMarksByVariation:
           readonly (readonly StudioDynamicBrushCoverageMark[])[] | null = null;
         let r8CoverageMarkupByVariation: readonly string[] | null = null;
         if (streamsR8Grain) {
@@ -378,12 +374,9 @@ function serializeDrawMarkup(ctx: ExportCtx, el: SvgDrawElLike): string {
             dynamicPlanFailed = true;
             return null;
           }
-        } else if (
-          usesCausalDepositPlan
-          || materialIdentity.dryMediaPresetId !== null
-          || studioBrushGrainSamplesImage(dynamics.grain)
-        ) {
-          // Canvas(`studio-dynamic-brush-render-plan`)와 **같은 순서로 같은 값**을 해석한다.
+        } else {
+          // Canvas(`studio-dynamic-brush-render-plan`)와 **같은 순서로 같은 값**을 해석한다. 도장을 여기서 따로 그리면
+          // 화면과 어긋난다: 예전에는 일부 브러시의 도장을 작은 원으로 나눠 적으며 굵기를 두 번 곱했다.
           // 획이 들고 있는 키만 읽으므로, 키 없는 획의 SVG는 예전과 비트 단위로 같다.
           const paperModel = normalizeStudioPaperSubstrateModel(el.paperModel);
           const paperMedium = studioPaperUsesContactTooth(paperModel)
@@ -452,15 +445,13 @@ function serializeDrawMarkup(ctx: ExportCtx, el: SvgDrawElLike): string {
             dynamicPlanFailed = true;
             return null;
           }
-          causalCoverageMarksByVariation = partitions;
+          coverageMarksByVariation = partitions;
         }
         return {
           dynamics,
           materialIdentity,
           seed,
-          renderBudget,
-          dabVariations,
-          causalCoverageMarksByVariation,
+          coverageMarksByVariation,
           r8CoverageMarkupByVariation,
         };
       })()
@@ -474,7 +465,6 @@ function serializeDrawMarkup(ctx: ExportCtx, el: SvgDrawElLike): string {
     );
     return "";
   }
-  const dynamicDabVariations = dynamicPlan?.dabVariations ?? null;
   const parts: string[] = [];
   for (const [variationIndex, points] of variations.entries()) {
     if (kind !== "freehand" && sketchStyle?.enabled) {
@@ -612,11 +602,7 @@ function serializeDrawMarkup(ctx: ExportCtx, el: SvgDrawElLike): string {
           strokeWidth,
           opacityAttr,
           opacity,
-          dynamicDabVariations?.[variationIndex],
-          dynamicPlan?.dynamics,
-          dynamicPlan?.seed,
-          dynamicPlan?.renderBudget.stampGrid,
-          dynamicPlan?.causalCoverageMarksByVariation?.[variationIndex],
+          dynamicPlan?.coverageMarksByVariation?.[variationIndex],
           dynamicPlan?.materialIdentity,
         ));
     }

@@ -31,6 +31,12 @@ import {
   StudioTscrBidirectionalStream,
 } from "./studio-tscr-bidirectional-stream";
 
+import {
+  encodeStudioSpatialPoseDatagram,
+  isStudioSpatialPoseDatagram,
+  STUDIO_SPATIAL_POSE_DATAGRAM_BYTES,
+  type StudioSpatialPoseDatagram,
+} from "./studio-live-spatial-pose-datagram";
 import { enqueueStudioCommittedStrokesTsh1Sync, StudioTsh1StrokeSyncClient } from "./studio-tsh1-stroke-sync-service";
 
 const MEM64_WORKFLOW_PATH = path.join(
@@ -82,6 +88,11 @@ class MockBinaryWebSocket implements BinaryWebSocketLike {
 
   send(data: ArrayBuffer | Uint8Array): void {
     if (this.readyState !== 1) throw new Error("socket closed");
+    const bytes = data instanceof Uint8Array ? data : new Uint8Array(data);
+    if (isStudioSpatialPoseDatagram(bytes)) {
+      this.bus.broadcastExcept(this, bytes);
+      return;
+    }
     if (this.acknowledgeWrites) {
       this.bus.broadcastExcept(this, data);
       this.onmessage?.({ data: "tscr:stored" });
@@ -386,5 +397,259 @@ describe("실시간 양방향 TSCR 바이너리 WebSocket 스트림 & 로컬 Web
     peerInOrder.ingestTscrBinaryFrame(earlyOutOfOrderTscr);
     const pInOrderFinal = peerInOrder.ingestTscrBinaryFrame(lateTscr);
     expect(pReplay.canonicalTileDigestHex).toBe(pInOrderFinal.canonicalTileDigestHex);
+  });
+
+  it("TSSP 36바이트 공간 포즈 데이터그램을 동일 바이너리 소켓으로 다중화하고 TSCR 획 텔레메트리를 오염시키지 않는다", async () => {
+    const bus = new InMemoryBinaryWsBus();
+    const fetchFn = vi.fn<typeof fetch>();
+    const receivedPosesB: StudioSpatialPoseDatagram[] = [];
+
+    const socketA = bus.connectPeer();
+    const socketB = bus.connectPeer();
+    const streamA = new StudioTscrBidirectionalStream({
+      roomId: "work-spatial-mux",
+      actorKey: "artist-alpha",
+      activePageId: "cut-01",
+      wsBaseUrl: "https://toonstudio.local",
+      createWebSocket: () => socketA,
+      httpFallbackClient: new StudioTsh1StrokeSyncClient({ fetchFn }),
+    });
+    const streamB = new StudioTscrBidirectionalStream({
+      roomId: "work-spatial-mux",
+      actorKey: "artist-beta",
+      activePageId: "cut-01",
+      wsBaseUrl: "https://toonstudio.local",
+      createWebSocket: () => socketB,
+      onRemoteSpatialPose: (pose) => receivedPosesB.push(pose),
+    });
+
+    // 소켓 연결 전에는 false 반환, HTTP 폴백 호출 0건
+    expect(
+      streamA.publishSpatialPoseDatagram({
+        kind: "camera-orbit",
+        position: { x: 1, y: 2, z: 3 },
+        quaternion: { x: 0, y: 0, z: 0, w: 1 },
+        scalarParam: 4_500,
+      }),
+    ).toBe(false);
+    expect(fetchFn).not.toHaveBeenCalled();
+
+    streamA.connect();
+    streamB.connect();
+
+    // tssp:v1 협상 전에는 열린 소켓이어도 TSSP 프레임을 전송하지 않는다
+    const sendSpyA = vi.spyOn(socketA, "send");
+    expect(
+      streamA.publishSpatialPoseDatagram({
+        kind: "camera-orbit",
+        position: { x: 2.5, y: 1.25, z: -4.0 },
+        quaternion: { x: 0, y: 0.70710678, z: 0, w: 0.70710678 },
+        scalarParam: 5_200,
+      }),
+    ).toBe(false);
+    expect(sendSpyA).not.toHaveBeenCalled();
+    expect(receivedPosesB).toHaveLength(0);
+    sendSpyA.mockRestore();
+
+    socketA.onmessage?.({ data: "tssp:v1" });
+
+    // 1) 정상 송수신 및 시퀀스 단조 증가
+    expect(
+      streamA.publishSpatialPoseDatagram({
+        kind: "camera-orbit",
+        position: { x: 2.5, y: 1.25, z: -4.0 },
+        quaternion: { x: 0, y: 0.70710678, z: 0, w: 0.70710678 },
+        scalarParam: 5_200,
+      }),
+    ).toBe(true);
+    expect(
+      streamA.publishSpatialPoseDatagram({
+        kind: "gizmo-transform",
+        position: { x: 5.0, y: 0.5, z: 1.0 },
+        quaternion: { x: 0, y: 0, z: 0, w: 1 },
+        scalarParam: 1_000,
+      }),
+    ).toBe(true);
+    expect(receivedPosesB).toHaveLength(2);
+    expect(receivedPosesB.map((p) => p.sequence)).toEqual([1, 2]);
+    expect(receivedPosesB[0]!.actorId).toBe(streamA.localActorId);
+    expect(receivedPosesB[0]!.kind).toBe("camera-orbit");
+    expect(receivedPosesB[1]!.kind).toBe("gizmo-transform");
+
+    // 2) 역순·중복·CRC 손상 TSSP 패킷과 자기 에코는 조용히 폐기한다
+    const stalePose = encodeStudioSpatialPoseDatagram({
+      kind: "camera-orbit",
+      actorId: streamA.localActorId,
+      sequence: 1,
+      position: { x: 9, y: 9, z: 9 },
+      quaternion: { x: 0, y: 0, z: 0, w: 1 },
+      scalarParam: 4_500,
+    });
+    expect(stalePose.byteLength).toBe(STUDIO_SPATIAL_POSE_DATAGRAM_BYTES);
+    socketB.onmessage?.({ data: stalePose.buffer });
+
+    const corruptedPose = encodeStudioSpatialPoseDatagram({
+      kind: "light-rig",
+      actorId: streamA.localActorId,
+      sequence: 99,
+      position: { x: 0, y: 4, z: 0 },
+      quaternion: { x: 0, y: 0, z: 0, w: 1 },
+      scalarParam: 8_000,
+    });
+    corruptedPose[35] ^= 0xff;
+    socketB.onmessage?.({ data: corruptedPose.buffer });
+
+    const selfEchoPose = encodeStudioSpatialPoseDatagram({
+      kind: "camera-orbit",
+      actorId: streamB.localActorId,
+      sequence: 1,
+      position: { x: 0, y: 0, z: 0 },
+      quaternion: { x: 0, y: 0, z: 0, w: 1 },
+      scalarParam: 4_500,
+    });
+    socketB.onmessage?.({ data: selfEchoPose.buffer });
+    expect(receivedPosesB).toHaveLength(2);
+
+    // 3) TSCR 획 텔레메트리가 전혀 오염되지 않았는지 확인
+    expect(streamA.getStats().wsSentFrames).toBe(0);
+    expect(streamB.getStats().remoteStrokesMerged).toBe(0);
+    expect(streamB.getStats().duplicatesSkipped).toBe(0);
+    expect(streamB.getStats().selfEchoesSkipped).toBe(0);
+
+    // 4) 리스너가 없는 스트림에서도 TSSP 수신 시 예외 없이 안전하게 무시된다
+    const silentStream = new StudioTscrBidirectionalStream({
+      roomId: "work-spatial-mux",
+      actorKey: "artist-gamma",
+      activePageId: "cut-01",
+      wsBaseUrl: "https://toonstudio.local",
+      createWebSocket: () => bus.connectPeer(),
+    });
+    silentStream.connect();
+    expect(
+      streamA.publishSpatialPoseDatagram({
+        kind: "light-rig",
+        position: { x: 0, y: 3, z: 0 },
+        quaternion: { x: 0, y: 0, z: 0, w: 1 },
+        scalarParam: 4_096,
+      }),
+    ).toBe(true);
+    expect(silentStream.getStats().remoteStrokesMerged).toBe(0);
+
+    streamA.close();
+    streamB.close();
+    silentStream.close();
+  });
+
+  it("tssp:v1 협상 전에는 TSSP 송신을 차단하고, 협상 후에는 동시 TSCR 영수증 FIFO와 탈동기 없이 공존한다", async () => {
+    const bus = new InMemoryBinaryWsBus();
+    const sentFrames: Uint8Array[] = [];
+    const socket = bus.connectPeer();
+    socket.acknowledgeWrites = false;
+    const originalSend = socket.send.bind(socket);
+    socket.send = (data) => {
+      const bytes = data instanceof Uint8Array ? data.slice() : new Uint8Array(data).slice();
+      sentFrames.push(bytes);
+      originalSend(data);
+    };
+
+    const receivedPosesB: StudioSpatialPoseDatagram[] = [];
+    const socketB = bus.connectPeer();
+    const fetchFn = vi.fn<typeof fetch>().mockResolvedValue(
+      new Response(JSON.stringify({ ingestedCount: 1 }), { status: 200 }),
+    );
+    const stream = new StudioTscrBidirectionalStream({
+      roomId: "work-spatial-fifo",
+      actorKey: "artist-alpha",
+      activePageId: "cut-01",
+      wsBaseUrl: "https://toonstudio.local",
+      createWebSocket: () => socket,
+      httpFallbackClient: new StudioTsh1StrokeSyncClient({ fetchFn }),
+      nowFn: () => 1_770_000_002_000,
+    });
+    const streamB = new StudioTscrBidirectionalStream({
+      roomId: "work-spatial-fifo",
+      actorKey: "artist-beta",
+      activePageId: "cut-01",
+      wsBaseUrl: "https://toonstudio.local",
+      createWebSocket: () => socketB,
+      onRemoteSpatialPose: (pose) => receivedPosesB.push(pose),
+    });
+
+    stream.connect();
+    streamB.connect();
+    socket.onmessage?.({ data: "tscr:receipts-v1" });
+
+    // 1) tssp:v1 수신 전: TSSP 호출이 false를 반환하고 WS 프레임을 0건 보내며 pendingWrites에 영향을 주지 않는다
+    const write0 = stream.publishCommittedBatch({
+      roomId: "work-spatial-fifo",
+      pageId: "cut-01",
+      actorKey: "artist-alpha",
+      strokes: [makeDrawEl("st-fifo-0", "v6:v10-extreme-razor-gpen-ink", 10, 20, 8)],
+      fencingEpoch: 1,
+    });
+    expect(sentFrames).toHaveLength(1);
+    expect(
+      stream.publishSpatialPoseDatagram({
+        kind: "camera-orbit",
+        position: { x: 1, y: 2, z: 3 },
+        quaternion: { x: 0, y: 0, z: 0, w: 1 },
+        scalarParam: 4_500,
+      }),
+    ).toBe(false);
+    expect(sentFrames).toHaveLength(1);
+    expect(receivedPosesB).toHaveLength(0);
+    socket.onmessage?.({ data: "tscr:stored" });
+    await expect(write0).resolves.toBe("ws-tscr");
+
+    // 2) tssp:v1 수신 후: 동시 진행 중인 TSCR 배치 2건 사이에 TSSP 36바이트 프레임을 끼워 보내도
+    //    tscr:stored / tscr:retry 영수증이 정확한 FIFO 순서로 매칭된다
+    socket.onmessage?.({ data: "tssp:v1" });
+    const write1 = stream.publishCommittedBatch({
+      roomId: "work-spatial-fifo",
+      pageId: "cut-01",
+      actorKey: "artist-alpha",
+      strokes: [makeDrawEl("st-fifo-1", "v6:v10-extreme-razor-gpen-ink", 40, 50, 8)],
+      fencingEpoch: 1,
+    });
+    expect(
+      stream.publishSpatialPoseDatagram({
+        kind: "gizmo-transform",
+        position: { x: 3, y: 4, z: 5 },
+        quaternion: { x: 0, y: 0, z: 0, w: 1 },
+        scalarParam: 1_200,
+      }),
+    ).toBe(true);
+    const write2 = stream.publishCommittedBatch({
+      roomId: "work-spatial-fifo",
+      pageId: "cut-01",
+      actorKey: "artist-alpha",
+      strokes: [makeDrawEl("st-fifo-2", "v6:v10-extreme-razor-gpen-ink", 80, 90, 8)],
+      fencingEpoch: 1,
+    });
+
+    expect(sentFrames).toHaveLength(4);
+    expect(sentFrames[2]!.byteLength).toBe(STUDIO_SPATIAL_POSE_DATAGRAM_BYTES);
+    expect(isStudioSpatialPoseDatagram(sentFrames[2]!)).toBe(true);
+    expect(receivedPosesB).toHaveLength(1);
+
+    socket.onmessage?.({ data: "tscr:stored" });
+    socket.onmessage?.({ data: "tscr:retry" });
+    await expect(write1).resolves.toBe("ws-tscr");
+    await expect(write2).resolves.toBe("http-tshb");
+    expect(fetchFn).toHaveBeenCalledTimes(1);
+
+    // 3) 소켓이 닫히면 spatialPoseCapableSocket 능력도 초기화된다
+    socket.close();
+    expect(
+      stream.publishSpatialPoseDatagram({
+        kind: "camera-orbit",
+        position: { x: 0, y: 0, z: 0 },
+        quaternion: { x: 0, y: 0, z: 0, w: 1 },
+        scalarParam: 4_500,
+      }),
+    ).toBe(false);
+
+    stream.close();
+    streamB.close();
   });
 });

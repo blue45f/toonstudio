@@ -30,11 +30,8 @@ import {
 } from "./studio-live-sync-safety";
 import type { StudioCrdtDocument } from "./studio-crdt-document";
 import type { StudioOfflineBranchRuntime } from "../offline/branch-merge/studio-offline-branch-runtime";
-import type {
-  StudioCrdtAuthoritativeAckBarrierResult,
-  StudioCrdtDraftProtectionBarrierResult,
-  StudioCrdtRoomBinding,
-} from "./studio-crdt-room-binding";
+import type { StudioCrdtRoomBinding } from "./studio-crdt-room-binding";
+import type { StudioCrdtAuthoritativeSaveBarrier, StudioCrdtSceneGraphRuntime } from "./studio-crdt-scene-graph-runtime";
 import type {
   StudioLiveRoom,
   StudioLiveChatMessage,
@@ -48,30 +45,7 @@ import type {
 
 const StudioP2pHuddleLauncher = lazy(() => import("./huddle/StudioP2pHuddleLauncher"));
 
-export type StudioCrdtAuthoritativeSaveBarrier = (
-  timeoutMs?: number
-) => Promise<StudioCrdtAuthoritativeAckBarrierResult>;
-
-export interface StudioCrdtSceneGraphRuntime {
-  offlineBranch?: StudioOfflineBranchRuntime | null;
-  flushAndWaitForDelivery: (timeoutMs?: number) => Promise<void>;
-  flushAndWaitForDraftProtection: (
-    timeoutMs?: number
-  ) => Promise<StudioCrdtDraftProtectionBarrierResult>;
-  acknowledgeDraftProtection: (
-    protectedUpdateIds: readonly string[]
-  ) => Promise<void>;
-  admitNativePageMutation: typeof import("./studio-crdt-frontier-reconciliation-binding").admitNativePageMutation;
-  bindFrontierReconciliation: typeof import("./studio-crdt-frontier-reconciliation-binding").bindStudioCrdtFrontierReconciliation;
-  publish: typeof import("./studio-crdt-scene-publisher").publishStudioCrdtSceneGraphDiff;
-  reconcileHistory: typeof import( "./studio-crdt-history").reconcileStudioCrdtSceneGraphHistory;
-  reconcilePages: typeof import("./studio-crdt-page-bridge").reconcileStudioCrdtSceneGraphPages;
-  nextRasterLogicalClock: typeof import( "./studio-crdt-raster-ui-bridge").nextStudioRasterLogicalClock;
-  planRasterDrawPromotion: typeof import( "./studio-crdt-raster-ui-bridge").planStudioRasterDrawPromotion;
-  rasterDrawPromotionSourceMatches: typeof import( "./studio-crdt-raster-ui-bridge").studioRasterDrawPromotionSourceMatches;
-  publishRasterHistoryTransition: typeof import( "./studio-crdt-raster-ui-bridge").publishStudioRasterHistoryTransition;
-  sha256RasterSemanticParameters: typeof import( "./studio-crdt-raster-ui-bridge").sha256StudioRasterSemanticParameters;
-}
+export type { StudioCrdtAuthoritativeSaveBarrier, StudioCrdtSceneGraphRuntime } from "./studio-crdt-scene-graph-runtime";
 
 export interface StudioLiveCollaborationProviderProps {
   children: ReactNode;
@@ -789,6 +763,7 @@ export function StudioLiveCollaborationProvider({
               admitNativePageMutation: frontierBindingModule.admitNativePageMutation,
               bindFrontierReconciliation: frontierBindingModule.bindStudioCrdtFrontierReconciliation,
               publish: scenePublisherModule.publishStudioCrdtSceneGraphDiff,
+              assertRestorableRemovals: scenePublisherModule.assertStudioCrdtRestorableRemovals,
               reconcileHistory: sceneHistoryModule.reconcileStudioCrdtSceneGraphHistory,
               reconcilePages: scenePageBridgeModule.reconcileStudioCrdtSceneGraphPages,
               nextRasterLogicalClock: rasterUiBridgeModule.nextStudioRasterLogicalClock,

@@ -12,6 +12,7 @@ import {
   createStudioClipImportLossPreview,
   importStudioClipBytes,
 } from "./clip-interchange";
+import type { DrawEl } from "../studio-element-model";
 import type { StudioClipConvertResult } from "./clip-convert";
 import { summarizeStudioInterchangeLoss } from "./interchange-loss-preview";
 import { clipDocument, clipLayer, stubEncoder } from "./clip-convert-test-kit";
@@ -34,7 +35,7 @@ function stubDocument(layers: readonly ClipLayer[]): ClipDocumentImportResult {
 
 describe("importStudioClipBytes", () => {
   it("pixelSink으로 받은 픽셀을 이미지 요소로 바꾸고 손실 미리보기를 함께 돌려준다", async () => {
-    const document = stubDocument([rasterLayer(0)]);
+    const document = stubDocument([rasterLayer(0), clipLayer({ index: 1, kind: "paper" })]);
     const deliveries: ClipPixelDelivery[] = [];
     const result = await importStudioClipBytes(new Uint8Array([1, 2, 3]), "작업.clip", {
       canvasWidth: 100,
@@ -65,7 +66,8 @@ describe("importStudioClipBytes", () => {
     });
     expect(result.fileName).toBe("작업.clip");
     expect(result.sourceWidth).toBe(100);
-    expect(result.summary).toMatchObject({ layers: 1, raster: 1 });
+    expect(result.paper).toEqual({ color: "#ffffff", element: null });
+    expect(result.summary).toMatchObject({ layers: 2, raster: 1 });
     expect(result.lossPreview.format).toBe("clip");
     expect(result.lossPreview.fileName).toBe("작업.clip");
     expect(result.codecWarnings).toEqual(["해상도가 없어 72dpi로 읽었어요."]);
@@ -90,7 +92,8 @@ describe("importStudioClipBytes", () => {
 describe("createStudioClipImportLossPreview", () => {
   it("코덱 진단·건너뜀·원본 미보관 안내를 손실 미리보기에 담는다", () => {
     const document = stubDocument([rasterLayer(0)]);
-    const converted: Pick<StudioClipConvertResult, "elements" | "skipped" | "summary"> = {
+    const converted: Pick<StudioClipConvertResult, "paper" | "elements" | "skipped" | "summary"> = {
+      paper: null,
       elements: [],
       skipped: [{ layerName: "효과 레이어", kind: "레이어 효과", reason: "테두리 효과는 적용하지 않았어요." }],
       summary: { layers: 1, converted: 0, skipped: 1, raster: 0, vector: 0, text: 0, adjustment: 0, fill: 0, frame: 0 },
@@ -113,7 +116,8 @@ describe("createStudioClipImportLossPreview", () => {
 
   it("포함 예산을 넘으면 blocking 제약을 넣는다", () => {
     const document = stubDocument([rasterLayer(0)]);
-    const converted: Pick<StudioClipConvertResult, "elements" | "skipped" | "summary"> = {
+    const converted: Pick<StudioClipConvertResult, "paper" | "elements" | "skipped" | "summary"> = {
+      paper: null,
       elements: [{ id: "id-1", type: "image", src: "x".repeat(100), x: 0, y: 0, width: 4, height: 4, rotation: 0 } as never],
       skipped: [],
       summary: { layers: 1, converted: 1, skipped: 0, raster: 1, vector: 0, text: 0, adjustment: 0, fill: 0, frame: 0 },
@@ -126,16 +130,40 @@ describe("createStudioClipImportLossPreview", () => {
   });
 });
 
+/** 획 `count`개를 옮긴 원고의 손실 미리보기. */
+function previewOf(count: number, paper: StudioClipConvertResult["paper"] = null) {
+  const elements = Array.from({ length: count }, (_, index) => ({
+    id: `clip-${index}`, type: "draw" as const, points: [0, 0, 10, 10],
+    stroke: "#000000", strokeWidth: 2, hidden: index % 2 === 0,
+  }));
+  return createStudioClipImportLossPreview("작업.clip", stubDocument([rasterLayer(0)]), {
+    paper, elements, skipped: [],
+    summary: { layers: 1, converted: count, skipped: 0, raster: 0, vector: 1, text: 0, adjustment: 0, fill: 0, frame: 0 },
+  }, { canvasWidth: 100, maxEmbeddedBytes: 128 * 1024 * 1024 });
+}
+const PAPER_ELEMENT: DrawEl = { id: "paper", type: "draw", kind: "rect", points: [0, 0, 100, 80], fill: "#faf0dc", stroke: "transparent", strokeWidth: 1 };
+
+describe("CLIP 용지 미리보기", () => {
+  const notesOf = (paper: StudioClipConvertResult["paper"]): readonly string[] => (previewOf(1, paper).constraints ?? []).map(({ message }) => message).filter((message) => message.includes("용지"));
+
+  it("색이 있거나 사각형으로도 놓는 용지만 알린다", () => {
+    expect(notesOf(null)).toEqual([]);
+    expect(notesOf({ color: "#ffffff", element: null })).toEqual([]);
+    expect(notesOf({ color: "#faf0dc", element: null })).toEqual([expect.stringMatching(/^용지의 색은 페이지 배경으로 옮겨요\..*지금 페이지에 얹을 때는 용지를 가져오지 않아요\.$/u)]);
+    expect(notesOf({ color: "#ffffff", element: PAPER_ELEMENT })).toEqual([expect.stringMatching(/잠긴 사각형을 맨 아래에 놓아요\..*지금 페이지에 얹을 때는/u)]);
+  });
+
+  it("용지의 사각형도 요소 수에 넣는다", () => {
+    const preview = previewOf(10_000, { color: "#ffffff", element: PAPER_ELEMENT });
+    expect(preview.result.layerCount).toBe(10_001);
+    expect(preview.constraints?.find(({ gate }) => gate === "blocking")?.message).toContain("10,001개");
+    expect(summarizeStudioInterchangeLoss(previewOf(10_000, { color: "#ffffff", element: null })).canConfirm).toBe(true);
+  });
+});
+
 describe("CLIP 요소 수 미리보기", () => {
   it.each([9_999, 10_000, 10_001, 13_821])("%i개 요소의 저장 가능 여부를 확인 전에 표시한다", (count) => {
-    const elements = Array.from({ length: count }, (_, index) => ({
-      id: `clip-${index}`, type: "draw" as const, points: [0, 0, 10, 10],
-      stroke: "#000000", strokeWidth: 2, hidden: index % 2 === 0,
-    }));
-    const preview = createStudioClipImportLossPreview("작업.clip", stubDocument([rasterLayer(0)]), {
-      elements, skipped: [],
-      summary: { layers: 1, converted: count, skipped: 0, raster: 0, vector: 1, text: 0, adjustment: 0, fill: 0, frame: 0 },
-    }, { canvasWidth: 100, maxEmbeddedBytes: 128 * 1024 * 1024 });
+    const preview = previewOf(count);
     expect(preview.result.layerCount).toBe(count);
     expect(summarizeStudioInterchangeLoss(preview).canConfirm).toBe(count <= 10_000);
     expect(preview.constraints?.some((constraint) => constraint.gate === "blocking")).toBe(count > 10_000);

@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   REALTIME_PROTOCOL_VERSION,
@@ -7,6 +7,7 @@ import {
 } from "../../../../../../deploy/cloudflare-realtime/src/protocol";
 import { StudioRealtimeProviderFallbackRequiredError } from "./realtime-provider-runtime";
 import {
+  STUDIO_REALTIME_CAPABILITIES,
   STUDIO_REALTIME_PROVIDER_PROTOCOL_VERSION,
   type StudioRealtimeConnectionRequest,
   type StudioRealtimeOutboundEvent,
@@ -19,10 +20,21 @@ import {
 import {
   createStudioWebTransportSocketFactory,
   isStudioRealtimeVolatileFrame,
+  StudioWebTransportSocket,
   studioWebTransportUrl,
   type StudioWebTransportCloseInfoLike,
   type StudioWebTransportLike,
 } from "./realtime-webtransport-socket";
+import type { StudioLiveEnvelope } from "./studio-live-collaboration-protocol";
+import type {
+  StudioLiveTransport,
+  StudioLiveTransportContext,
+} from "./studio-live-collaboration-transport";
+import {
+  canonicalValue,
+  mergedFingerprint,
+} from "./studio-live-purpose-fingerprint";
+import { applyStudioRealtimePurposeRouting } from "./studio-live-socket-connection-factory";
 
 const scope = { workId: "work-1", roomId: "room-1" } as const;
 const LOCAL_SESSION = "00000000-0000-4000-8000-000000000001";
@@ -379,37 +391,133 @@ describe("WebTransport 소켓: 레인 구분과 종료", () => {
 });
 
 describe("휘발성 프레임 분류", () => {
-  it("presence 커서 발행만 휘발성이고 나머지는 전부 reliable이다", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("presence 커서·뷰포트·공간 포즈 발행만 휘발성이고 O(1) 사전 필터가 불필요한 JSON.parse를 차단한다", () => {
     const frame = (value: unknown) => JSON.stringify(value);
-    expect(
-      isStudioRealtimeVolatileFrame(
-        frame({
-          type: "publish",
-          channel: "presence",
-          payload: { kind: "presence.cursor" },
-        }),
-      ),
-    ).toBe(true);
-    expect(
-      isStudioRealtimeVolatileFrame(
-        frame({
-          type: "publish",
-          channel: "presence",
-          payload: { kind: "presence.update" },
-        }),
-      ),
-    ).toBe(false);
-    expect(
-      isStudioRealtimeVolatileFrame(
-        frame({
-          type: "publish",
-          channel: "comments",
-          payload: { kind: "presence.cursor" },
-        }),
-      ),
-    ).toBe(false);
+    for (const kind of ["presence.cursor", "presence.viewport", "presence.spatial-pose"]) {
+      expect(isStudioRealtimeVolatileFrame(frame({ type: "publish", channel: "presence", payload: { kind } }))).toBe(true);
+    }
+    const parseSpy = vi.spyOn(JSON, "parse");
+    const huge = frame({ type: "publish", channel: "presence", payload: { kind: "presence.cursor", blob: "x".repeat(65_536) } });
+    expect(isStudioRealtimeVolatileFrame("")).toBe(false);
+    expect(isStudioRealtimeVolatileFrame(huge)).toBe(false);
+    expect(isStudioRealtimeVolatileFrame(frame({ type: "publish", channel: "presence", payload: { kind: "presence.update" } }))).toBe(false);
+    expect(isStudioRealtimeVolatileFrame(frame({ type: "publish", channel: "comments", payload: { kind: "presence.cursor" } }))).toBe(false);
     expect(isStudioRealtimeVolatileFrame('{"type":"hello"}')).toBe(false);
     expect(isStudioRealtimeVolatileFrame("not-json")).toBe(false);
+    expect(parseSpy).not.toHaveBeenCalled();
+
+    // 마커를 모두 포함하지만 스키마 불일치·깨진 JSON인 경우에만 파싱 후 안전하게 false 반환
+    expect(isStudioRealtimeVolatileFrame('{"type":"ack","channel":"presence","payload":{"kind":"presence.cursor","note":"publish"}}')).toBe(false);
+    expect(isStudioRealtimeVolatileFrame('{"type":"publish","channel":"presence","payload":{"kind":"presence.cursor"')).toBe(false);
+    expect(parseSpy).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("WebTransport 데이터그램 텔레메트리 및 목적별 라우팅 연결", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  it("송신·합치기 드롭·크기 초과 스트림 폴백 카운터를 정확히 집계한다", async () => {
+    const transport = new FakeWebTransport();
+    const socket = new StudioWebTransportSocket(
+      "https://realtime.example.com/v1/rooms/work-1/room-1",
+      [REALTIME_WEBSOCKET_PROTOCOL, `${REALTIME_TICKET_PROTOCOL_PREFIX}${TICKET}`],
+      { createTransport: () => transport, datagramCursorLane: true },
+    );
+    transport.open();
+    await flush();
+
+    const makeVolatile = (kind: string, seq: number) =>
+      JSON.stringify({ version: 1, type: "publish", channel: "presence", payload: { kind, seq } });
+    transport.blockDatagrams();
+    socket.send(makeVolatile("presence.cursor", 1));
+    socket.send(makeVolatile("presence.viewport", 2));
+    socket.send(makeVolatile("presence.spatial-pose", 3));
+    socket.send(makeVolatile("presence.cursor", 4));
+    transport.releaseDatagrams();
+    await flush();
+    expect(socket.getDatagramTelemetry()).toEqual({ sentDatagrams: 2, coalescedDrops: 2, oversizeStreamFallbacks: 0 });
+
+    transport.setMaxDatagramSize(48);
+    socket.send(makeVolatile("presence.spatial-pose", 5));
+    socket.send(JSON.stringify({ version: 1, type: "publish", channel: "presence", payload: { kind: "presence.update", seq: 6 } }));
+    await flush();
+    expect(socket.getDatagramTelemetry()).toEqual({ sentDatagrams: 2, coalescedDrops: 2, oversizeStreamFallbacks: 1 });
+    expect(deframe(transport.streamSent)).toHaveLength(2);
+  });
+
+  it("분리된 지문 유틸리티가 키 순서 무관 해시를 만들고 applyStudioRealtimePurposeRouting이 WT·데이터그램 레인을 연결한다", async () => {
+    expect(canonicalValue({ b: 2, a: [1, { d: 4, c: 3 }] })).toBe(canonicalValue({ a: [1, { c: 3, d: 4 }], b: 2 }));
+    const makeEnvelope = (
+      payload: StudioLiveEnvelope<"cursor:update">["payload"],
+    ): StudioLiveEnvelope<"cursor:update"> => ({
+      version: 1, workId: "work-1", sequence: 1, sentAt: 1_770_000_000_000,
+      sender: { sessionId: LOCAL_SESSION, displayName: "작가", role: "editor" },
+      targetSessionId: null, kind: "cursor:update", payload,
+    });
+    expect(mergedFingerprint(makeEnvelope({ x: 10, y: 20, pageId: "p1", tool: "pen" }))).toBe(
+      mergedFingerprint(makeEnvelope({ tool: "pen", pageId: "p1", y: 20, x: 10 })),
+    );
+
+    const primary: StudioLiveTransport = {
+      mode: "server", canvasLockPolicy: "cooperative", ready: true,
+      connect: async () => undefined, close: () => undefined, send: () => true, subscribe: () => () => undefined,
+    };
+    const context: StudioLiveTransportContext = {
+      workId: "work-1", roomName: "work-1",
+      participant: { sessionId: LOCAL_SESSION, displayName: "작가", role: "editor" },
+    };
+    const wtUrls: string[] = [];
+    const fakeTransport = new FakeWebTransport();
+    vi.stubGlobal("isSecureContext", true);
+    vi.stubGlobal("WebTransport", class {
+      readonly ready = fakeTransport.ready;
+      readonly closed = fakeTransport.closed;
+      readonly protocol = fakeTransport.protocol;
+      readonly datagrams = fakeTransport.datagrams;
+      constructor(url: string) { wtUrls.push(url); }
+      createBidirectionalStream() { return fakeTransport.createBidirectionalStream(); }
+      close(info?: StudioWebTransportCloseInfoLike) { fakeTransport.close(info); }
+    });
+    const nowMs = Date.now();
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({
+      version: 1, providerId: "cloudflare-realtime-v1", scope: { workId: "work-1", roomId: "work-1" },
+      ticket: TICKET, issuedAt: new Date(nowMs - 1_000).toISOString(), expiresAt: new Date(nowMs + 30_000).toISOString(),
+      workloads: ["presence", "comments", "screen-signaling"],
+      capabilities: [...STUDIO_REALTIME_CAPABILITIES],
+    }), { status: 200, headers: { "Content-Type": "application/json" } })));
+
+    const wsOnly = applyStudioRealtimePurposeRouting(() => primary, {
+      realtimeOrigin: "https://realtime.example.com", webTransportOrigin: "http://insecure.example.com", webTransportDatagrams: true,
+    })(context);
+    expect(wsOnly.mode).toBe("server");
+    wsOnly.close();
+    expect(wtUrls).toHaveLength(0);
+
+    const wtRouted = applyStudioRealtimePurposeRouting(() => primary, {
+      realtimeOrigin: "https://realtime.example.com", webTransportOrigin: "https://wt.example.com", webTransportDatagrams: true,
+    })(context);
+    await wtRouted.connect();
+    await flush();
+    expect(wtUrls[0]).toMatch(/^https:\/\/wt\.example\.com\/v1\/rooms\/work-1\/work-1/u);
+    fakeTransport.open();
+    await flush();
+    fakeTransport.pushStream(frameJson({ ...welcome(), roomId: "work-1", scopes: ["presence", "comments", "screen-signaling"] }));
+    fakeTransport.pushStream(frameJson(presenceSnapshot()));
+    fakeTransport.pushStream(frameJson(replay()));
+    fakeTransport.pushStream(frameJson({ ...replay(), channel: "comments" }));
+    fakeTransport.pushStream(frameJson({ ...replay(), channel: "screen-signaling" }));
+    await flush();
+    wtRouted.send(makeEnvelope({ x: 0.4, y: 0.6, pageId: "p1", tool: "pen", drawing: true }));
+    await flush();
+    expect(fakeTransport.datagramSent).toHaveLength(1);
+    wtRouted.close();
   });
 });
 
@@ -431,24 +539,90 @@ describe("WebTransport 어댑터 팩토리: 능력 감지와 체인", () => {
     );
   });
 
-  it("체인 합성: 엔드포인트가 없으면 기존 WebSocket 단일, 있으면 WT가 앞", () => {
+  it("체인 합성: 단일 providerId를 유지하면서 WT 실패 시 동일 티켓으로 WebSocket 폴백한다", async () => {
     const without = createStudioRealtimeAdapterFactories({
       providerId: "cloudflare-realtime",
       realtimeOrigin: "https://realtime.example.com",
       clientSupported: () => false,
     });
     expect(without).toHaveLength(1);
+
+    const wtFail = new FakeWebTransport();
+    const wsOpened: string[] = [];
     const withWt = createStudioRealtimeAdapterFactories({
       providerId: "cloudflare-realtime",
       realtimeOrigin: "https://realtime.example.com",
-      webTransportEndpoint: "https://realtime.example.com",
-      clientSupported: () => false,
+      webTransportEndpoint: "https://wt.example.com",
+      datagramCursorLane: true,
+      clientSupported: () => true,
+      createTransport: () => wtFail,
+      createWebSocket: (url, protocols) => {
+        wsOpened.push(url);
+        const wsTransport = new FakeWebTransport();
+        const sock = createStudioWebTransportSocketFactory({ createTransport: () => wsTransport })(url, protocols);
+        wsTransport.open();
+        setTimeout(() => {
+          wsTransport.pushStream(frameJson(welcome()));
+          wsTransport.pushStream(frameJson(presenceSnapshot()));
+          wsTransport.pushStream(frameJson(replay()));
+        }, 0);
+        return sock;
+      },
     });
-    expect(withWt).toHaveLength(2);
-    expect(() => withWt[0]!.create()).toThrow(
-      StudioRealtimeProviderFallbackRequiredError,
+    expect(withWt).toHaveLength(1);
+    const adapter = await withWt[0]!.create();
+    const connecting = adapter.connect(
+      connectionRequest(),
+      TICKET,
+      { onEvent: vi.fn(), onDisconnect: vi.fn() },
+      new AbortController().signal,
     );
-    expect(withWt[1]!.create()).toBeDefined();
+    wtFail.failReady();
+    await expect(connecting).resolves.toMatchObject({ providerId: "cloudflare-realtime", providerSessionId: "connection-1" });
+    expect(wsOpened).toEqual(["wss://realtime.example.com/v1/rooms/work-1/room-1"]);
+    await adapter.close();
+  });
+
+  it("close()가 대기 중인 WT·WS 연결과 경합해도 폴백 소켓을 열지 않고 열린 전송을 모두 닫는다", async () => {
+    const noopHandlers = { onEvent: vi.fn(), onDisconnect: vi.fn() };
+    const wtPending = new FakeWebTransport();
+    const wsCreated = vi.fn(() => {
+      throw new Error("fallback WebSocket must not be created after close()");
+    });
+    const [wtFactory] = createStudioRealtimeAdapterFactories({
+      providerId: "cloudflare-realtime", realtimeOrigin: "https://realtime.example.com",
+      webTransportEndpoint: "https://wt.example.com", clientSupported: () => true,
+      createTransport: () => wtPending, createWebSocket: wsCreated,
+    });
+    const adapter = await wtFactory!.create();
+    const connecting = adapter.connect(connectionRequest(), TICKET, noopHandlers, new AbortController().signal);
+    await flush();
+    await adapter.close();
+    await expect(connecting).rejects.toMatchObject({ name: "AbortError" });
+    expect(wsCreated).not.toHaveBeenCalled();
+    expect(wtPending.closeCalls.length).toBeGreaterThanOrEqual(1);
+    await expect(
+      adapter.connect(connectionRequest(), TICKET, noopHandlers, new AbortController().signal),
+    ).rejects.toMatchObject({ name: "AbortError" });
+    expect(wsCreated).not.toHaveBeenCalled();
+
+    // WT 실패 후 폴백 WS 대기 중에 close()가 호출되면 WS 전송도 누수 없이 닫힌다
+    const wtFail = new FakeWebTransport();
+    const wsPending = new FakeWebTransport();
+    const [wsRaceFactory] = createStudioRealtimeAdapterFactories({
+      providerId: "cloudflare-realtime", realtimeOrigin: "https://realtime.example.com",
+      webTransportEndpoint: "https://wt.example.com", clientSupported: () => true,
+      createTransport: () => wtFail,
+      createWebSocket: (url, protocols) =>
+        createStudioWebTransportSocketFactory({ createTransport: () => wsPending })(url, protocols),
+    });
+    const wsRaceAdapter = await wsRaceFactory!.create();
+    const wsConnecting = wsRaceAdapter.connect(connectionRequest(), TICKET, noopHandlers, new AbortController().signal);
+    wtFail.failReady();
+    await flush();
+    await wsRaceAdapter.close();
+    await expect(wsConnecting).rejects.toMatchObject({ name: "AbortError" });
+    expect(wsPending.closeCalls.length).toBeGreaterThanOrEqual(1);
   });
 
   it("엔드포인트 검증은 https origin만 허용한다", () => {

@@ -1,3 +1,4 @@
+import { studioBrushTipAlphaMapAt } from "../brush/studio-brush-deferred-alpha-map";
 import { STUDIO_BRUSH_SOFT_FALLOFF_STAMP_RESOLUTION } from "../brush/studio-brush-soft-falloff-stamp";
 
 import {
@@ -19,6 +20,7 @@ import {
 } from "./studio-svg-r8-streaming-export";
 
 import type { NormalizedStudioBrushDynamicsSettings } from "../brush/studio-brush-dynamics";
+import type { StudioBrushTipAlphaMap } from "../brush/studio-brush-tip-stamp";
 import type { StudioDynamicBrushMaterialIdentity } from "../brush/studio-dry-media-dynamic-bridge";
 import type { StudioDynamicBrushCoverageMark } from "../studio-dynamic-brush-coverage-renderer";
 import type { ExportCtx } from "./studio-svg-export-types";
@@ -30,6 +32,20 @@ import type { ExportCtx } from "./studio-svg-export-types";
 const SHARED_TEXTURE_UTF16_BYTE_LIMIT = 8 * 1_024 * 1_024;
 /** 질감 PNG는 압축하지 않은 RGBA라 텍셀마다 4바이트고, base64 글자는 2바이트로 센다. */
 const UTF16_BYTES_PER_TEXEL = 4 * (4 / 3) * 2;
+
+/** 이 칸 수까지는 도장의 크기와 상관없이 한 그림을 나눠 쓴다. */
+const ALWAYS_SHARED_SIDE = 128;
+
+/**
+ * 도장이 읽을 촉 그림. 큰 촉으로 작게 찍은 도장에 256칸을 그대로 실으면 파일이 커지고, SVG를 그리는 쪽이 칸을 건너뛰어 무늬가
+ * 거칠어진다. 문서 1px에 두 칸이 남는 만큼만 줄인다.
+ */
+function svgStampAlphaMap(alphaMap: StudioBrushTipAlphaMap, radiusX: number, radiusY: number): StudioBrushTipAlphaMap {
+  if (alphaMap.size <= ALWAYS_SHARED_SIDE || alphaMap.deferred || alphaMap.revision === undefined) return alphaMap;
+  let size = alphaMap.size;
+  while (Math.ceil(size / 2) >= Math.max(32, 4 * Math.max(radiusX, radiusY))) size = Math.ceil(size / 2);
+  return studioBrushTipAlphaMapAt(alphaMap, size);
+}
 
 function svgMaterialAttributes(materialIdentity: StudioDynamicBrushMaterialIdentity | undefined): string {
   if (!materialIdentity) return "";
@@ -147,7 +163,7 @@ export function serializeStudioDynamicCoverageMark(
   if (mark.texture?.kind === "alpha-map" && !ctx.census) {
     const asset = svgAlphaMapTextureAsset(
       ctx,
-      mark.texture.alphaMap,
+      svgStampAlphaMap(mark.texture.alphaMap, mark.radiusX, mark.radiusY),
       retainAlphaMapIdentity,
     );
     if (!asset) return null;
@@ -210,9 +226,9 @@ export function serializeStudioDynamicCoverageMark(
 function exceedsSharedTextures(ctx: ExportCtx, marks: readonly StudioDynamicBrushCoverageMark[]): boolean {
   const fresh = new Map<unknown, number>();
   let deferred = false;
-  for (const { texture } of marks) {
+  for (const { texture, radiusX, radiusY } of marks) {
     if (!texture) return false;
-    const { alphaMap } = texture;
+    const alphaMap = svgStampAlphaMap(texture.alphaMap, radiusX, radiusY);
     deferred ||= alphaMap.deferred === true;
     if (!ctx.brushTextureAssetsByAlphaMap.has(alphaMap)) fresh.set(alphaMap.revision ?? alphaMap, alphaMap.size ** 2);
   }

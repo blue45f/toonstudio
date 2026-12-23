@@ -38,6 +38,41 @@ describe("federated Cloudflare gateway", () => {
       "https://www.toonstudio.cloud/api/fortune/today",
     ))).toBe("playground");
     expect(classifyFederatedRoute(new Request(
+      "https://www.toonstudio.cloud/api/fortune/capabilities",
+    ))).toBe("public-read");
+    expect(classifyFederatedRoute(new Request(
+      "https://www.toonstudio.cloud/api/fortune/calendar?month=2026-12",
+    ))).toBe("public-read");
+    expect(classifyFederatedRoute(new Request(
+      "https://www.toonstudio.cloud/api/fortune/capabilities",
+      { headers: { cookie: "session=member-1" } },
+    ))).toBe("playground");
+    expect(classifyFederatedRoute(new Request(
+      "https://www.toonstudio.cloud/api/fortune/tarot",
+      { method: "POST" },
+    ))).toBe("playground");
+    expect(classifyFederatedRoute(new Request(
+      "https://www.toonstudio.cloud/api/collaborations/career/gallery",
+    ))).toBe("core");
+    expect(classifyFederatedRoute(new Request(
+      "https://www.toonstudio.cloud/api/collaborations/career",
+    ))).toBe("core");
+    expect(classifyFederatedRoute(new Request(
+      "https://www.toonstudio.cloud/api/legal/policies",
+    ))).toBe("public-read");
+    expect(classifyFederatedRoute(new Request(
+      "https://www.toonstudio.cloud/api/studio-ai/status",
+    ))).toBe("public-read");
+    expect(classifyFederatedRoute(new Request(
+      "https://www.toonstudio.cloud/api/studio-music/status",
+    ))).toBe("public-read");
+    expect(classifyFederatedRoute(new Request(
+      "https://www.toonstudio.cloud/api/research/status",
+    ))).toBe("public-read");
+    expect(classifyFederatedRoute(new Request(
+      "https://www.toonstudio.cloud/api/personal-cloud/status",
+    ))).toBe("core");
+    expect(classifyFederatedRoute(new Request(
       "https://www.toonstudio.cloud/api/admin/members",
     ))).toBe("admin");
     expect(classifyFederatedRoute(new Request(

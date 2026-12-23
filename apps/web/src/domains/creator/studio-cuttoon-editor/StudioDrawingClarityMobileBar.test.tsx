@@ -26,7 +26,7 @@ import type { StudioDrawingClarityMobileSession } from "./StudioDrawingClarityMo
 import type { StudioCuttoonEditorViewSession } from "./StudioCuttoonEditorViewSession";
 
 vi.mock("../team-collab/studio-scoped-draft-save", () => ({ useStudioScopedDraftSaveState: () => ({ available: false, pendingConfirmation: false }) }));
-vi.mock("../workspace/tool-belt-lazy-ui", () => ({ preloadStudioAssetToolPopoverBody: vi.fn() }));
+vi.mock("../workspace/tool-belt-lazy-ui", () => ({ preloadStudioAssetToolPopoverBody: vi.fn(), preloadStudioCutToolPopoverBody: vi.fn() }));
 vi.mock("../runtime-loopback-extensions", () => new Promise(() => {}));
 afterEach(() => { cleanup(); closeStudioSupergapRuntimeHub(); vi.unstubAllGlobals(); });
 
@@ -443,6 +443,7 @@ describe("웹 모바일 기본 상단", () => {
     more(); fireEvent.click(screen.getByRole("button", { name: "소재 찾기" })); expect(value.setMenu).toHaveBeenLastCalledWith("asset");
     more(); fireEvent.click(screen.getByRole("button", { name: "저장 기록" })); expect(value.setHistoryPanelOpen).toHaveBeenCalledWith(true);
     more("drawing"); fireEvent.click(screen.getByRole("button", { name: "말풍선·대사" })); expect(value.setMenu).toHaveBeenCalledWith("bubble");
+    more("drawing"); fireEvent.click(screen.getByRole("button", { name: "컷 넣기·나누기" })); expect(value.setMenu).toHaveBeenLastCalledWith("cut");
     more("output"); fireEvent.click(screen.getByRole("button", { name: "원고 내보내기" })); expect(value.setExportMenuOpen).toHaveBeenCalledWith(true);
   });
   it("첫 검색 탭을 실제 검색창이 준비될 때 한 번 전달하고 열린 인스펙터를 닫지 않는다", () => {

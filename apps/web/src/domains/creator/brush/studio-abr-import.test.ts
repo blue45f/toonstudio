@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 
-import { decodeStudioBrushTipAlphaMapBase64 } from "./studio-brush-tip-stamp";
 import {
   STUDIO_ABR_IMPORT_LIMITS,
   StudioAbrImportError,
@@ -109,9 +108,8 @@ describe("Studio ABR envelope and sample conversion", () => {
   });
 
   it("letterboxes rectangular samples and emits a bounded square alpha payload", () => {
-    const result = convertStudioAbrSampleToTip(sample());
-    expect(result.alphaMapSize).toBe(8);
-    const alpha = decodeStudioBrushTipAlphaMapBase64(result.alphaMapBase64)!;
+    const { alpha, size } = convertStudioAbrSampleToTip(sample());
+    expect(size).toBe(8);
     expect(alpha).toHaveLength(64);
     expect(Math.max(...alpha)).toBe(255);
     expect(alpha.slice(0, 8)).toEqual(new Uint8Array(8));
@@ -153,7 +151,7 @@ describe("Studio ABR document conversion", () => {
     expect(candidate.snapshot.brushDynamics.angle.mappings[0]?.source).toBe("tilt-magnitude");
   });
 
-  it("keeps computed brushes with a procedural hard tip and skips missing sampled data", () => {
+  it("keeps the hardness of computed brushes and skips missing sampled data", () => {
     const document: Abr = {
       brushes: [computedBrush("하드 원형"), sampledBrush("누락", "absent")],
       samples: [],
@@ -163,7 +161,9 @@ describe("Studio ABR document conversion", () => {
     expect(result.brushes).toHaveLength(1);
     expect(result.skippedBrushCount).toBe(1);
     expect(result.brushes[0]?.snapshot.brushDynamics.tip).toMatchObject({
-      shape: "hard",
+      shape: "round",
+      edge: "hard-center",
+      softness: expect.closeTo(0.06, 6),
       alphaMapBase64: null,
     });
   });
@@ -174,14 +174,10 @@ describe("Studio ABR document conversion", () => {
     expect(() => convertStudioAbrDocument(document)).toThrowError(/안전하게 처리할 수 있는 한도/u);
   });
 
-  it("raises tip resolution to 512~1024px with R8 MIP pyramid and raises width cap to 500px", () => {
+  it("carries a large tip into the brush at 256 cells and allows strokes up to 500px wide", () => {
     const hiResSample = sample("tip-512", 512, 512);
-    const tip = convertStudioAbrSampleToTip(hiResSample);
-    expect(STUDIO_ABR_IMPORT_LIMITS.outputTipMax).toBe(1024);
     expect(STUDIO_ABR_IMPORT_LIMITS.maxStrokeWidth).toBe(500);
-    expect(tip.alphaMapSize).toBe(512);
-    expect(tip.documentAlphaMapSize).toBe(64);
-    expect(tip.mipLevels.map((lvl) => lvl.size)).toEqual([512, 256, 128, 64]);
+    expect(convertStudioAbrSampleToTip(hiResSample).size).toBe(256);
 
     const wideBrush = sampledBrush("대형 브러시", "tip-512");
     wideBrush.shape.size = 420;
@@ -193,10 +189,7 @@ describe("Studio ABR document conversion", () => {
     const candidate = result.brushes[0]!;
     expect(candidate.snapshot.strokeWidth).toBe(420);
     expect(candidate.snapshot.brushDynamics.width.base).toBe(420);
-    expect(candidate.snapshot.brushDynamics.tip.alphaMapBase64).toBeTruthy();
-    expect(candidate.snapshot.brushDynamics.tip.alphaMapSize).toBe(64);
-    expect(candidate.highResTip?.alphaMapSize).toBe(512);
-    expect(candidate.highResTip?.mipLevels).toHaveLength(4);
+    expect(candidate.snapshot.brushDynamics.tip).toMatchObject({ alphaMapBase64: expect.any(String), alphaMapSize: 32, alphaPicture: { size: 256 } });
   });
 
   it("preserves Photopea ABR descriptors (dualBrush, useTexture, useColorDynamics, Wtdg, Transfer, Scatter, BrushPose)", () => {

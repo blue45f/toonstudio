@@ -314,6 +314,24 @@ describe("StudioAssetToolPopoverWorkspace", () => {
     );
   });
 
+  it("넣을 자리를 페이지로 고르면 그 페이지 폭의 가운데에 놓는다", async () => {
+    const source = {
+      kind: "local" as const,
+      value: { id: "local", name: "내 에셋", dataUrl: "data:image/png;base64,AA==", width: 200, height: 100, createdAt: 1 },
+    };
+    const item = createItem(source);
+    mocks.catalog = [item];
+    const { toolBelt, stableHandlers } = createToolBelt({ activePage: { id: "page", canvasW: 1_200, canvasH: 1_200, elements: [] } });
+    render(<StudioAssetToolPopoverWorkspace toolBelt={toolBelt} />);
+    // 놓을 자리는 소재를 고르면 나오는 자세히 칸에 있다.
+    fireEvent.click(await screen.findByRole("button", { name: `${item.title} 상세 미리보기` }));
+    fireEvent.click(await screen.findByRole("button", { name: "페이지 맞춤" }));
+    await clickAssetUseButton(item);
+    await waitFor(() => expect(stableHandlers.addRenderedImage).toHaveBeenCalledWith(
+      source.value.dataUrl, 200, 100, undefined, undefined, expect.objectContaining({ x: 500, width: 200 }),
+    ));
+  });
+
   it("routes semantic native assets to their owned editor", async () => {
     const source = {
       kind: "native-tool" as const,

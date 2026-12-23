@@ -123,6 +123,19 @@ describe("clipRibbon: 선을 따라 그림을 잇기", () => {
     expect(bent.pieces.map(({ to }) => [to.x, to.y, to.direction].map(rounded))).toEqual([[0, 0, 0], [4, 0, 0], [6, 2, 90], [6, 4, 90], [6, 8, 90]]);
   });
 
+  it("굽은 획에서는 찍는 자리마다 곡선의 접선을 방향으로 쓴다", () => {
+    const straight = strokeOf([{ x: 0, y: 0 }, { x: 40, y: 40 }]);
+    // 조종점이 (0, 40)인 2차 베지에. x = 40t², y = 40(2t − t²)이고 접선은 (t, 1 − t) 쪽이다.
+    const { pieces } = walk({ ...straight, curve: "quadratic-bezier", points: { ...straight.points, controls: Float64Array.of(0, 40, 0, 0) } });
+    expect([pieces[0]!.from.x, pieces[0]!.from.y]).toEqual([0, 0]);
+    expect(pieces.length).toBeGreaterThan(12);
+    for (const { to } of pieces) {
+      const t = Math.sqrt(to.x / 40);
+      expect(to.y).toBeCloseTo(40 * (2 * t - t * t), 6);
+      expect(to.direction).toBeCloseTo((Math.atan2(1 - t, t) * 180) / Math.PI, 4);
+    }
+  });
+
   it("띠의 폭과 그림의 배율은 크기를 따르고, 첫 단면의 방향은 둘째 찍기의 방향이다", () => {
     const { pieces } = walk(strokeOf([{ x: 0, y: 0 }, { x: 0, y: 30 }]), styleOf(), TALL, { size: 6 });
     // 폭 12px에 4화소가 들어 화소 하나가 3px이다.
@@ -187,6 +200,9 @@ describe("clipRibbon: 선을 따라 그림을 잇기", () => {
     const { pieces } = walk(strokeOf(square, true));
     const last = pieces.at(-1)!;
     expect([last.to.x, last.to.y, last.to.direction].map(rounded)).toEqual([0, 0, 0]);
+    // 그 찍기의 펜 값은 첫 점의 것이다.
+    const narrowing = square.map((point, index) => ({ ...point, width: index === 0 ? 1 : 0.5 }));
+    expect(rounded(walk(strokeOf(narrowing, true)).pieces.at(-1)!.to.halfWidth)).toBe(2);
     // 열린 획은 마지막 점에 찍지 않는다.
     expect(walk(strokeOf(square)).pieces.at(-1)!.to.y).toBe(10);
     expect(rounded(walk(strokeOf(square)).pieces.at(-1)!.to.x)).toBeGreaterThan(0);

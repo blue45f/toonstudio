@@ -115,7 +115,7 @@ describe("pointer admission host wiring", () => {
     const host = {
       nodeEditDragRef: { current: null }, liquifyDragRef: { current: null },
       pixelDragRef: { current: null }, pendingPixelSelectionRasterGestureRef: { current: null },
-      pendingRasterRetouchGestureRef: { current: null }, bubbleShapeDragRef: { current: null },
+      pendingRasterRetouchGestureRef: { current: null }, bubbleShapeDragRef: { current: null }, marqueeStartRef: { current: null },
       handleStudioPointCommentStageDown: () => false,
       capturePendingCatalogInput,
     } as unknown as StudioCuttoonStagePointersHost;

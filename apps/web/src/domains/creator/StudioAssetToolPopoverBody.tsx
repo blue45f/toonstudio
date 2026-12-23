@@ -20,9 +20,11 @@ import { Suspense } from "react";
 
 import { StudioSceneTemplateBrowser } from "./catalog/studio-catalog-lazy-ui";
 import { StudioCharmBarToggleButton } from "./charm/StudioCharmBarControls";
+import { StudioCutLayoutList } from "./template/StudioCutLayoutList";
 import { completeStudioAssetInsertion } from "./assets/asset-insertion-outcome";
 import { insertStudioAssetWithBundleCredit } from "./catalog/studio-bundle-source-credit";
-import { CANVAS_W, TEMPLATES, groupTemplates } from "./studio-assets";
+import { TEMPLATES, groupTemplates } from "./studio-assets";
+import { studioPageCanvasWidth } from "./canvas/studio-page-canvas-size";
 import { svgToDataUrl } from "./contracts/character-model";
 import { StudioMenuPopoverHeader, StudioMenuSubtabs } from "./workspace/chrome-ui";
 import { writeStudioInsertDragPayload } from "./workspace/insert-drag-writer";
@@ -156,6 +158,7 @@ export function StudioAssetToolPopoverBody({
     studioStickerAssetsLoaded,
     studioStickerAssetsLoading,
   } = toolBelt;
+  const pageWidth = studioPageCanvasWidth(toolBelt.activePage);
   const {
     addBuiltinRasterAsset,
     addCatalogElement,
@@ -243,30 +246,17 @@ export function StudioAssetToolPopoverBody({
                   {/* 코미Po!식 정형 컷 레이아웃 — 프레임(+말풍선)을 한 번에 배치 */}
                   <div className="grid gap-1 border-t border-line pt-1.5">
                     <p className="px-1 text-xs font-semibold uppercase tracking-wide text-fg-3">컷 템플릿 · 정형 레이아웃</p>
-                    {panelLayoutsLoading && panelLayoutPresets.length === 0 && (
-                      <p className="rounded-lg border border-line bg-card px-2 py-2 text-xs text-fg-3">{t("studio.canvas.panelLoading.cutLayout", "컷 레이아웃을 불러오는 중...")}</p>
-                    )}
-                    {panelLayoutsError && (
-                      <p className="rounded-lg border border-bad/40 bg-bad/10 px-2 py-2 text-xs text-bad">{panelLayoutsError}</p>
-                    )}
-                    {panelLayoutPresets.map((layout) => (
-                      <button
-                        key={layout.id}
-                        type="button"
-                        onClick={() => void applyPanelLayout(layout)}
-                        className="flex min-h-11 items-center justify-between gap-2 rounded-lg px-3 text-left text-xs hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                      >
-                        <span className="font-medium text-fg">{layout.label}</span>
-                        <span className="text-fg-3">{layout.hint}</span>
-                      </button>
-                    ))}
+                    <StudioCutLayoutList
+                      label="컷 템플릿 · 정형 레이아웃" layouts={panelLayoutPresets} loading={panelLayoutsLoading} error={panelLayoutsError}
+                      onApply={(layout) => { void applyPanelLayout(layout); }}
+                    />
                   </div>
                 </div>
               )}
               {menu === "collage" && (
                 <Suspense fallback={<StudioPanelLoading label={t("studio.canvas.panelLoading.collagePanel", "콜라주 패널을 여는 중...")} />}>
                   <StudioCollagePanel
-                    canvasW={CANVAS_W}
+                    canvasW={pageWidth}
                     availableImages={elements
                       .filter((el): el is ImageEl => el.type === "image" && !el.hidden)
                       .map((el) => ({
@@ -285,7 +275,7 @@ export function StudioAssetToolPopoverBody({
                       addCatalogElement(item);
                     }}
                     onOpenBubbles={() => setMenu("bubble")}
-                    canvasWidth={CANVAS_W}
+                    canvasWidth={pageWidth}
                     canvasHeight={1_200}
                     onOpenObjectInsert={({ plan }) => {
                       // Canva-style Elements → production 3D tools with one-shot seed.

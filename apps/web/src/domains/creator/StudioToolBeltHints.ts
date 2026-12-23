@@ -22,6 +22,10 @@ export const TOOL_BELT_HINTS = {
     "panel-layout",
     "add"
   ),
+  panelTools: studioToolHintFromLabel(
+    "컷 나누기·템플릿",
+    "컷 창에서 고른 컷을 나누거나 컷 템플릿을 골라요.",
+  ),
   panelSplit: studioToolHintFromLabel(
     "사선 컷 추가",
     "비스듬한 경계로 나뉜 패널 두 개를 한 번에 넣어요.",

@@ -35,6 +35,10 @@ import type {
   StudioLiveTransportControlEvent,
   StudioLiveTransportFactory,
 } from "./studio-live-collaboration-transport";
+import {
+  mergedFingerprint,
+  type StudioLiveAnyEnvelope,
+} from "./studio-live-purpose-fingerprint";
 import type { StudioLiveInkWireMessage } from "./studio-live-ink-protocol";
 
 type StudioRealtimeCoordinatorPort = Pick<
@@ -56,6 +60,7 @@ export interface StudioCloudflarePurposeRoutedFactoryOptions {
   readonly primaryFactory: StudioLiveTransportFactory;
   readonly realtimeOrigin: string;
   readonly webTransportEndpoint?: string;
+  readonly datagramCursorLane?: boolean;
   readonly providerId?: string;
   readonly roomId?: (context: StudioLiveTransportContext) => string;
   /** 멀티 윈도우 리더 중계 등으로 코디네이터를 감싼다(리더 창만 `create`로 업스트림 `ws_ticket`을 연다). */
@@ -67,10 +72,6 @@ const MAX_RECENT_MERGED_FINGERPRINTS = 1_024;
 const MERGED_DUPLICATE_TTL_MS = 12_000;
 
 type StudioPurposeEventSource = "primary" | "provider";
-
-type StudioLiveAnyEnvelope = {
-  [Kind in StudioLiveMessageKind]: StudioLiveEnvelope<Kind>;
-}[StudioLiveMessageKind];
 
 interface RecentMergedFingerprint {
   readonly source: StudioPurposeEventSource;
@@ -114,41 +115,6 @@ function fallbackParticipant(sessionId: string): StudioLiveParticipant {
     displayName: "팀원",
     role: "viewer",
   };
-}
-
-function canonicalValue(value: unknown): string {
-  if (value === undefined) return "undefined";
-  if (value === null || typeof value !== "object") {
-    return JSON.stringify(value) ?? String(value);
-  }
-  if (Array.isArray(value)) {
-    return `[${value.map(canonicalValue).join(",")}]`;
-  }
-  const record = value as Record<string, unknown>;
-  return `{${Object.keys(record)
-    .sort()
-    .map((key) => `${JSON.stringify(key)}:${canonicalValue(record[key])}`)
-    .join(",")}}`;
-}
-
-function mergedFingerprint(envelope: StudioLiveAnyEnvelope): string {
-  const canonical = canonicalValue({
-    workId: envelope.workId,
-    senderSessionId: envelope.sender.sessionId,
-    targetSessionId: envelope.targetSessionId,
-    kind: envelope.kind,
-    payload: envelope.payload,
-  });
-  let first = 2_166_136_261;
-  let second = 2_246_822_519;
-  for (let index = 0; index < canonical.length; index += 1) {
-    const code = canonical.charCodeAt(index);
-    first = Math.imul(first ^ code, 16_777_619);
-    second = Math.imul(second ^ code, 3_266_489_917);
-  }
-  return `${canonical.length}:${(first >>> 0).toString(16)}:${(
-    second >>> 0
-  ).toString(16)}`;
 }
 
 /**
@@ -1031,6 +997,9 @@ export function createStudioCloudflarePurposeRoutedLiveTransportFactory(
               providerId: options.providerId ?? "cloudflare-realtime-v1",
               realtimeOrigin: options.realtimeOrigin,
               webTransportEndpoint: options.webTransportEndpoint,
+              ...(options.datagramCursorLane !== undefined
+                ? { datagramCursorLane: options.datagramCursorLane }
+                : {}),
             }),
           },
         ],

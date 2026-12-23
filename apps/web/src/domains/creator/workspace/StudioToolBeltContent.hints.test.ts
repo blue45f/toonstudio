@@ -74,7 +74,8 @@ describe("Studio ToolBelt rich hint coverage", () => {
     const buttons = nativeControls("button", sourceFiles);
 
     // Four direct 3D launchers moved behind the shared lazy 3D Studio popover.
-    expect(buttons).toHaveLength(36);
+    // 컷 묶음의 «컷 나누기·템플릿»이 더해져 37개다.
+    expect(buttons).toHaveLength(37);
     expect(buttons.filter((button) => nearestHintTarget(button) === null)).toEqual([]);
     expect(allSource).toContain('<StudioToolHintTarget preferredSide="bottom" {...props} />');
     expect(allSource).not.toContain('role="tooltip"');

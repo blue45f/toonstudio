@@ -206,6 +206,28 @@ pub struct ShipReport {
     pub manifest_etag: Option<String>,
 }
 
+#[derive(Debug, Clone)]
+struct PreparedSegmentPayload {
+    seq: u64,
+    frame_count: usize,
+    first_lsn: Lsn,
+    last_lsn: Lsn,
+    first_txn_id: TxnId,
+    last_txn_id: TxnId,
+    min_clock_ms: u64,
+    max_clock_ms: u64,
+    payload_crc32: u32,
+    seg_sha_hex: String,
+    seg_bytes: Vec<u8>,
+}
+
+#[derive(Debug, Clone)]
+pub struct PreparedWalSegment {
+    timeline_id_hex: String,
+    floor_lsn: Lsn,
+    payload: Option<PreparedSegmentPayload>,
+}
+
 pub struct WalShipper {
     state_path: Option<PathBuf>,
     state: WalShipperState,
@@ -258,6 +280,139 @@ impl WalShipper {
         self.persist_state()
     }
 
+    pub fn load_remote_floor<T: WalArchiveTransport>(
+        &self,
+        transport: &T,
+        prefix: &str,
+    ) -> Result<(Option<ArchiveManifest>, Option<String>, Lsn), ToonDbError> {
+        let manifest_key = manifest_object_key(prefix);
+        let (remote_manifest, etag) = match transport.get_object_with_etag(&manifest_key)? {
+            Some((raw, etag)) => {
+                let m: ArchiveManifest = serde_json::from_slice(&raw).map_err(|e| {
+                    ToonDbError::Serialization(format!("매니페스트 디코딩 실패: {e}"))
+                })?;
+                (Some(m), Some(etag))
+            }
+            None => (None, None),
+        };
+        let remote_lsn = remote_manifest
+            .as_ref()
+            .map_or(0, |m| m.confirmed_shipped_lsn);
+        let floor_lsn = remote_lsn.max(self.state.confirmed_shipped_lsn);
+        Ok((remote_manifest, etag, floor_lsn))
+    }
+
+    pub fn prepare_pending_segment<D: PageDevice>(
+        &self,
+        engine: &mut MvccStorageEngine<D, WalJournal>,
+        remote_manifest: Option<&ArchiveManifest>,
+        floor_lsn: Lsn,
+        now_ms: u64,
+    ) -> Result<PreparedWalSegment, ToonDbError> {
+        let timeline_id = ensure_active_timeline(engine)?;
+        let tid_hex = hex_encode(&timeline_id);
+        if let Some(manifest) = remote_manifest {
+            verify_timeline_match(manifest, &tid_hex)?;
+        }
+        let frames = build_segment_frames(engine.wal(), floor_lsn, now_ms)?;
+        if frames.is_empty() {
+            return Ok(PreparedWalSegment {
+                timeline_id_hex: tid_hex,
+                floor_lsn,
+                payload: None,
+            });
+        }
+        let remote_next_seq = remote_manifest.map_or(1, |m| m.next_segment_seq);
+        let seq = remote_next_seq.max(self.state.next_segment_seq).max(1);
+        let (seg_hdr, seg_bytes) = encode_wal_segment(timeline_id, seq, &frames)?;
+        let seg_sha_hex = sha256_hex(&seg_bytes);
+        Ok(PreparedWalSegment {
+            timeline_id_hex: tid_hex,
+            floor_lsn,
+            payload: Some(PreparedSegmentPayload {
+                seq,
+                frame_count: frames.len(),
+                first_lsn: seg_hdr.first_lsn,
+                last_lsn: seg_hdr.last_lsn,
+                first_txn_id: seg_hdr.first_txn_id,
+                last_txn_id: seg_hdr.last_txn_id,
+                min_clock_ms: seg_hdr.min_clock_ms,
+                max_clock_ms: seg_hdr.max_clock_ms,
+                payload_crc32: seg_hdr.payload_crc32,
+                seg_sha_hex,
+                seg_bytes,
+            }),
+        })
+    }
+
+    pub fn ship_prepared_segment<T: WalArchiveTransport>(
+        &mut self,
+        prepared: PreparedWalSegment,
+        remote: (Option<ArchiveManifest>, Option<String>),
+        transport: &mut T,
+        prefix: &str,
+        now_ms: u64,
+    ) -> Result<ShipReport, ToonDbError> {
+        let (remote_manifest, manifest_etag) = remote;
+        let tid_hex = prepared.timeline_id_hex;
+        let Some(payload) = prepared.payload else {
+            self.state.timeline_id_hex = tid_hex;
+            self.state.confirmed_shipped_lsn = prepared.floor_lsn;
+            self.state.manifest_etag = manifest_etag.clone();
+            self.persist_state()?;
+            return Ok(ShipReport {
+                shipped_frames: 0,
+                segment_key: None,
+                confirmed_shipped_lsn: prepared.floor_lsn,
+                manifest_etag,
+            });
+        };
+
+        let mut manifest =
+            remote_manifest.unwrap_or_else(|| ArchiveManifest::new(tid_hex.clone()));
+        verify_timeline_match(&manifest, &tid_hex)?;
+        let manifest_key = manifest_object_key(prefix);
+        let seg_key = segment_object_key(prefix, &tid_hex, payload.seq);
+        let put_res = upload_segment_idempotent(
+            transport,
+            &seg_key,
+            &payload.seg_bytes,
+            &payload.seg_sha_hex,
+        )?;
+
+        let entry = ArchiveSegmentEntry {
+            seq: payload.seq,
+            key: seg_key.clone(),
+            first_lsn: payload.first_lsn,
+            last_lsn: payload.last_lsn,
+            first_txn_id: payload.first_txn_id,
+            last_txn_id: payload.last_txn_id,
+            min_clock_ms: payload.min_clock_ms,
+            max_clock_ms: payload.max_clock_ms,
+            sha256_hex: put_res.sha256_hex,
+            crc32: payload.payload_crc32,
+            byte_len: put_res.byte_len,
+        };
+        manifest.segments.push(entry);
+        manifest.confirmed_shipped_lsn = payload.last_lsn;
+        manifest.next_segment_seq = payload.seq + 1;
+        let next_etag = store_manifest_cas(transport, &manifest_key, &manifest, manifest_etag)?;
+
+        self.state.timeline_id_hex = tid_hex;
+        self.state.confirmed_shipped_lsn = payload.last_lsn;
+        self.state.next_segment_seq = payload.seq + 1;
+        self.state.manifest_etag = Some(next_etag.clone());
+        self.state.last_shipped_at_ms = now_ms;
+        self.persist_state()?;
+
+        Ok(ShipReport {
+            shipped_frames: payload.frame_count,
+            segment_key: Some(seg_key),
+            confirmed_shipped_lsn: payload.last_lsn,
+            manifest_etag: Some(next_etag),
+        })
+    }
+
     pub fn ship_pending<D: PageDevice, T: WalArchiveTransport>(
         &mut self,
         engine: &mut MvccStorageEngine<D, WalJournal>,
@@ -265,74 +420,21 @@ impl WalShipper {
         prefix: &str,
         now_ms: u64,
     ) -> Result<ShipReport, ToonDbError> {
-        let timeline_id = ensure_active_timeline(engine)?;
-        let tid_hex = hex_encode(&timeline_id);
-        let manifest_key = manifest_object_key(prefix);
-        let (mut manifest, manifest_etag) =
-            load_or_init_manifest(transport, &manifest_key, &tid_hex)?;
-        verify_timeline_match(&manifest, &tid_hex)?;
-
-        let floor_lsn = manifest
-            .confirmed_shipped_lsn
-            .max(self.state.confirmed_shipped_lsn);
-        let frames = build_segment_frames(engine.wal(), floor_lsn, now_ms)?;
-        if frames.is_empty() {
-            engine.wal_mut().set_shipped_retention_lsn(Some(floor_lsn));
-            self.state.timeline_id_hex = tid_hex;
-            self.state.confirmed_shipped_lsn = floor_lsn;
-            self.state.manifest_etag = manifest_etag.clone();
-            self.persist_state()?;
-            return Ok(ShipReport {
-                shipped_frames: 0,
-                segment_key: None,
-                confirmed_shipped_lsn: floor_lsn,
-                manifest_etag,
-            });
-        }
-
-        let seq = manifest
-            .next_segment_seq
-            .max(self.state.next_segment_seq)
-            .max(1);
-        let seg_key = segment_object_key(prefix, &tid_hex, seq);
-        let (seg_hdr, seg_bytes) = encode_wal_segment(timeline_id, seq, &frames)?;
-        let seg_sha_hex = sha256_hex(&seg_bytes);
-        let put_res = upload_segment_idempotent(transport, &seg_key, &seg_bytes, &seg_sha_hex)?;
-
-        let entry = ArchiveSegmentEntry {
-            seq,
-            key: seg_key.clone(),
-            first_lsn: seg_hdr.first_lsn,
-            last_lsn: seg_hdr.last_lsn,
-            first_txn_id: seg_hdr.first_txn_id,
-            last_txn_id: seg_hdr.last_txn_id,
-            min_clock_ms: seg_hdr.min_clock_ms,
-            max_clock_ms: seg_hdr.max_clock_ms,
-            sha256_hex: put_res.sha256_hex,
-            crc32: seg_hdr.payload_crc32,
-            byte_len: put_res.byte_len,
-        };
-        manifest.segments.push(entry);
-        manifest.confirmed_shipped_lsn = seg_hdr.last_lsn;
-        manifest.next_segment_seq = seq + 1;
-        let next_etag = store_manifest_cas(transport, &manifest_key, &manifest, manifest_etag)?;
-
+        let (remote_manifest, manifest_etag, floor_lsn) =
+            self.load_remote_floor(transport, prefix)?;
+        let prepared =
+            self.prepare_pending_segment(engine, remote_manifest.as_ref(), floor_lsn, now_ms)?;
+        let report = self.ship_prepared_segment(
+            prepared,
+            (remote_manifest, manifest_etag),
+            transport,
+            prefix,
+            now_ms,
+        )?;
         engine
             .wal_mut()
-            .set_shipped_retention_lsn(Some(seg_hdr.last_lsn));
-        self.state.timeline_id_hex = tid_hex;
-        self.state.confirmed_shipped_lsn = seg_hdr.last_lsn;
-        self.state.next_segment_seq = seq + 1;
-        self.state.manifest_etag = Some(next_etag.clone());
-        self.state.last_shipped_at_ms = now_ms;
-        self.persist_state()?;
-
-        Ok(ShipReport {
-            shipped_frames: frames.len(),
-            segment_key: Some(seg_key),
-            confirmed_shipped_lsn: seg_hdr.last_lsn,
-            manifest_etag: Some(next_etag),
-        })
+            .set_shipped_retention_lsn(Some(report.confirmed_shipped_lsn));
+        Ok(report)
     }
 
     fn persist_state(&self) -> Result<(), ToonDbError> {

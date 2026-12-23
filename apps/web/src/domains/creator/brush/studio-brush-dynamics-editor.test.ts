@@ -14,6 +14,7 @@ import {
   studioBrushDynamicsPresetMatch,
   updateStudioBrushDynamicsGrain,
   updateStudioBrushDynamicsLiftTail,
+  updateStudioBrushDynamicsDualBrush,
   updateStudioBrushDynamicsJitter,
   updateStudioBrushDynamicsMapping,
   updateStudioBrushDynamicsPropertyBase,
@@ -21,6 +22,8 @@ import {
   updateStudioBrushDynamicsTaper,
   updateStudioBrushDynamicsTip,
 } from "./studio-brush-dynamics-editor";
+import { encodeStudioBrushTip } from "./studio-brush-tip-picture-encoder";
+import { studioDottedTip } from "../__fixtures__/studio-imported-tip.test-support";
 
 describe("studio brush dynamics editor", () => {
   it("recognizes detached presets and marks an edited recipe as custom", () => {
@@ -181,6 +184,26 @@ describe("studio brush dynamics editor", () => {
       space: "stroke-fixed",
     });
     expect(before.grain.amount).not.toBe(1);
+  });
+
+  it("큰 촉을 작은 촉이나 기본 모양으로 바꾸면 앞 촉의 큰 그림이 남지 않는다", () => {
+    const large = updateStudioBrushDynamicsTip(studioBrushDynamicsPresetSettings("ink-particle"), encodeStudioBrushTip(studioDottedTip(256), 256));
+    expect(large.tip.alphaPicture?.size).toBe(256);
+    for (const patch of [encodeStudioBrushTip(studioDottedTip(48), 48), { shape: "star", alphaMapBase64: null } as const]) {
+      expect(updateStudioBrushDynamicsTip(large, patch).tip).not.toHaveProperty("alphaPicture");
+    }
+  });
+
+  it("두 촉을 어느 차례로 바꿔도 두 그림이 모두 큰 채로 남는다", () => {
+    const before = studioBrushDynamicsPresetSettings("ink-particle"), first = encodeStudioBrushTip(studioDottedTip(256), 256);
+    const second = { shape: "round", softness: 0, ...encodeStudioBrushTip(studioDottedTip(200), 200) } as const;
+    const tipFirst = updateStudioBrushDynamicsDualBrush(updateStudioBrushDynamicsTip(before, first), { enabled: true, tip: second });
+    const dualFirst = updateStudioBrushDynamicsTip(updateStudioBrushDynamicsDualBrush(before, { enabled: true, tip: second }), first);
+    for (const { tip, dualBrush } of [tipFirst, dualFirst]) {
+      expect([tip.alphaPicture?.size, dualBrush?.tip.alphaPicture?.size]).toEqual([256, 200]);
+      expect(dualBrush?.enabled).toBe(true);
+    }
+    expect(normalizeStudioBrushDynamicsSettings(tipFirst)).toEqual(tipFirst);
   });
 
   it("펜 떼기 꼬리는 0~1 로 저장하고 0 이면 키를 지운다", () => {

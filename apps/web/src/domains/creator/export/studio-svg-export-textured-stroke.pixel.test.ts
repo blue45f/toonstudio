@@ -11,8 +11,12 @@ import { createRequire } from "node:module";
 import { beforeAll, describe, expect, it } from "vitest";
 
 import { studioCatalogStroke, studioCommittedMarks, studioStraightPoints } from "../__fixtures__/studio-catalog-stroke.test-support";
+import { studioDottedTip } from "../__fixtures__/studio-imported-tip.test-support";
 import { normalizeStudioBrushDynamicsSettings } from "../brush/studio-brush-dynamics";
 import { toStudioBrushEraseStroke } from "../brush/studio-brush-erase-stroke";
+import { studioHardCenterTip } from "../brush/studio-brush-hard-center-tip";
+import { linearizeStudioBrushSoftFalloffCoverageAlpha } from "../brush/studio-brush-soft-falloff-stamp";
+import { encodeStudioBrushTip } from "../brush/studio-brush-tip-picture-encoder";
 import { sampleStudioBrushTipAlphaMap, type StudioBrushTipAlphaMap } from "../brush/studio-brush-tip-stamp";
 import { STUDIO_VECTOR_REFERENCE_MAX_SVG_BYTES } from "../drawing/vector-fill-reference";
 
@@ -54,15 +58,29 @@ function draw(svg: string): (column: number, row: number) => readonly [red: numb
   };
 }
 
+/** 도장 안의 한 점(가운데 0, 가장자리 ±1)이 받는 잉크. 그림으로 찍는 촉, 가장자리가 옅어지는 촉, 꽉 찬 타원 세 가지다. */
+function coverOf({ texture, falloff }: StudioDynamicBrushCoverageMark): (across: number, down: number) => number {
+  if (texture) {
+    const { size, alphas } = texture.alphaMap, snapshot = { ...texture.alphaMap, size, alphas };
+    return (across, down) => sampleStudioBrushTipAlphaMap(snapshot, (across + 1) / 2 * size - 0.5, (down + 1) / 2 * size - 0.5);
+  }
+  return (across, down) => {
+    const away = Math.hypot(across, down);
+    if (away >= 1) return 0;
+    const cover = falloff ? (1 - away) ** falloff.exponent : 1;
+    return falloff?.tone ? linearizeStudioBrushSoftFalloffCoverageAlpha(cover) : cover;
+  };
+}
+
 /**
  * 칸마다 남는 잉크: 자국을 그린 순서대로 겹친다. 도장 하나가 칸을 덮는 만큼은 칸 안의 64점에서 읽어 평균한다. 느리지만
  * 어림이 없는 기준이다.
  */
 function inkOf(marks: readonly StudioDynamicBrushCoverageMark[]): Float64Array {
   const ink = new Float64Array(WIDTH * CELLS * HEIGHT * CELLS), points = 8;
-  for (const { x, y, radiusX, radiusY, angleRadians, alpha, texture } of marks) {
-    const cosine = Math.cos(angleRadians), sine = Math.sin(angleRadians), reach = Math.hypot(radiusX, radiusY);
-    const { size, alphas } = texture!.alphaMap, snapshot = { ...texture!.alphaMap, size, alphas };
+  for (const stamp of marks) {
+    const { x, y, radiusX, radiusY, angleRadians, alpha } = stamp;
+    const cosine = Math.cos(angleRadians), sine = Math.sin(angleRadians), reach = Math.hypot(radiusX, radiusY), coverAt = coverOf(stamp);
     for (let row = Math.floor((y - reach) * CELLS); row <= (y + reach) * CELLS; row += 1) {
       for (let column = Math.floor((x - reach) * CELLS); column <= (x + reach) * CELLS; column += 1) {
         let cover = 0;
@@ -71,7 +89,7 @@ function inkOf(marks: readonly StudioDynamicBrushCoverageMark[]): Float64Array {
           const dy = (row + (Math.floor(point / points) + 0.5) / points) / CELLS - y;
           const across = (dx * cosine + dy * sine) / radiusX, down = (dy * cosine - dx * sine) / radiusY;
           if (Math.abs(across) >= 1 || Math.abs(down) >= 1) continue;
-          cover += sampleStudioBrushTipAlphaMap(snapshot, (across + 1) / 2 * size - 0.5, (down + 1) / 2 * size - 0.5);
+          cover += coverAt(across, down);
         }
         const cell = row * WIDTH * CELLS + column;
         ink[cell] = ink[cell]! + (1 - ink[cell]!) * cover / (points * points) * alpha;
@@ -81,8 +99,11 @@ function inkOf(marks: readonly StudioDynamicBrushCoverageMark[]): Float64Array {
   return ink;
 }
 
-/** 내보낸 그림의 칸마다 남은 잉크가 기준과 같은지 본다. */
-function expectSameInk(element: DrawEl, svg: string, opacity: number): void {
+/**
+ * 내보낸 그림의 칸마다 남은 잉크가 기준과 같은지 본다. 획 한 장으로 겹친 그림은 `average` 1 안에 든다. 도장마다 `<use>`로 싣는
+ * 획은 SVG를 그리는 쪽이 그림을 줄이고 가장자리를 다듬으므로 조금 더 다르다.
+ */
+function expectSameInk(element: DrawEl, svg: string, opacity: number, { average = 1, most = 24 } = {}): void {
   const ink = inkOf(studioCommittedMarks(element)), pixel = draw(svg);
   let inked = 0, difference = 0, worst = 0;
   for (const [cell, expected] of ink.entries()) {
@@ -92,8 +113,8 @@ function expectSameInk(element: DrawEl, svg: string, opacity: number): void {
     worst = Math.max(worst, Math.abs(255 * opacity * expected - actual));
   }
   expect(inked).toBeGreaterThan(3_000);
-  expect(difference / inked).toBeLessThan(1);
-  expect(worst).toBeLessThan(24);
+  expect(difference / inked).toBeLessThan(average);
+  expect(worst).toBeLessThan(most);
 }
 
 function map(size: number, alphaAt: (column: number, row: number) => number): StudioBrushTipAlphaMap {
@@ -171,6 +192,41 @@ describe("질감이 든 획의 SVG", () => {
     }
     expect(erased).toBeGreaterThan(300);
     expect(difference / ink.length).toBeLessThan(0.5);
+  });
+});
+
+describe("질감을 입히지 않는 도장 브러시의 SVG", () => {
+  const points = studioStraightPoints(60, 60, 120);
+
+  it.each([["web-multi-agent", 40], ["web-soft-cloud", 40], ["web-rainbow-flow", 30], ["web-cel-flat", 10]] as const)(
+    "%s %dpx: 화면과 같은 크기의 도장으로 같은 잉크가 남는다", async (brush, strokeWidth) => {
+      const element = await studioCatalogStroke(brush, { points, strokeWidth, opacity: 0.8 });
+      expectSameInk(element, exported([element]), 0.8, { average: 4, most: 64 });
+    },
+  );
+
+  it.each([
+    ["둥근 단단한 촉", studioHardCenterTip(1)], ["둥근 부드러운 촉", studioHardCenterTip(0.3)],
+    ["가져온 큰 촉", { shape: "round", softness: 0, ...encodeStudioBrushTip(studioDottedTip(256), 256) }],
+  ] as const)("%s: 내 브러시로 그은 획도 같다", async (_name, tip) => {
+    const element = await studioCatalogStroke("web-cel-flat", { points, strokeWidth: 44, opacity: 0.8 });
+    const imported: DrawEl = { ...element, brush: "ink-particle", brushCatalogId: undefined, brushDynamics: normalizeStudioBrushDynamicsSettings({ tip, spacingRatio: 0.25, width: { base: 44, mappings: [] } }) };
+    expectSameInk(imported, exported([imported]), 0.8, { average: 4, most: 64 });
+  });
+
+  it("큰 촉으로 찍은 작은 도장에는 그만큼 작은 그림을 싣는다", async () => {
+    const tip = { shape: "round", softness: 0, ...encodeStudioBrushTip(studioDottedTip(256), 256) } as const;
+    const exportedAt = async (strokeWidth: number) => {
+      const element = await studioCatalogStroke("web-cel-flat", { points, strokeWidth });
+      const svg = exported([{ ...element, brush: "ink-particle", brushCatalogId: undefined, brushDynamics: normalizeStudioBrushDynamicsSettings({ tip, spacingRatio: 0.25, width: { base: strokeWidth, mappings: [] } }) }]);
+      return { sizes: [...svg.matchAll(/viewBox="0 0 (\d+) \1"/gu)].map((found) => Number(found[1])), characters: svg.length };
+    };
+    expect((await exportedAt(12)).sizes).toEqual([32]);
+    expect((await exportedAt(50)).sizes).toEqual([128]);
+    const large = await exportedAt(90);
+    expect(large.sizes).toEqual([256]);
+    // 압축하지 않은 256칸 그림은 혼자 35만 자다.
+    expect(large.characters).toBeLessThan(60_000);
   });
 });
 

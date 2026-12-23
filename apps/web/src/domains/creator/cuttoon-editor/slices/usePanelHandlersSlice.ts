@@ -396,6 +396,7 @@ export function usePanelHandlersSlice({
     toggleAssetFavorite,
     toggleFullscreen,
     toggleMaximize,
+    splitFrameSelected,
     toggleSelectedFrameDiagonal,
     undo,
     updateAiSettings,

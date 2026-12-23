@@ -13,11 +13,13 @@ import {
   Clapperboard,
   Grid2x2,
   Images,
+  LayoutPanelLeft,
   MessageCircle,
   PersonStanding,
   Plus,
   Settings2,
   Shapes,
+  SquarePlus,
   Type as TypeIcon,
   Wand2,
   Bot,
@@ -34,6 +36,7 @@ export function buildStudioVectorMenuItems({
     {
       id: "elements",
       commandId: "insert.elements",
+      searchActivation: "execute",
       legacyPath: "insert/elements",
       label: "요소 · 도형",
       icon: Shapes,
@@ -63,6 +66,7 @@ export function buildStudioTextMenuItems({
     {
       id: "text",
       commandId: "insert.text",
+      searchActivation: "execute",
       legacyPath: "insert/text",
       label: "텍스트",
       icon: TypeIcon,
@@ -101,6 +105,29 @@ export function buildStudioComicMenuItems({
       separatorAfter: true,
       onSelect: () => {
         ui.togglePageSequence();
+      },
+    },
+    {
+      id: "add-cut",
+      commandId: "insert.cut",
+      searchActivation: "execute",
+      label: "컷 추가",
+      labelEn: "Add cut",
+      icon: SquarePlus,
+      disabled: state.collaborationDocumentLocked || state.masterEditMode,
+      onSelect: () => {
+        editor.addCut();
+      },
+    },
+    {
+      id: "cut-tools",
+      commandId: "insert.cut-tools",
+      searchActivation: "execute",
+      label: "컷 나누기 · 컷 템플릿…",
+      labelEn: "Split cuts · cut layouts…",
+      icon: LayoutPanelLeft,
+      onSelect: () => {
+        ui.openStudioMenu("cut");
       },
     },
     {

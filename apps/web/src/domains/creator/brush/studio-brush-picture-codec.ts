@@ -128,7 +128,12 @@ function joinBlocks(values: Float64Array, first: number, stride: number, count: 
 }
 
 /** 0(검정)..255(흰색) 회색 바이트. 글자가 망가졌어도 그림의 크기는 지킨다. */
-export function decodeStudioBrushPicture({ width, height, data }: StudioBrushPicture): Uint8Array {
+export function decodeStudioBrushPicture(picture: StudioBrushPicture): Uint8Array {
+  return new Uint8Array(new Uint8ClampedArray(decodeStudioBrushPictureValues(picture)).buffer);
+}
+
+/** 바이트로 반올림하기 전의 밝기. 0보다 작거나 255보다 큰 값도 나온다. */
+export function decodeStudioBrushPictureValues({ width, height, data }: StudioBrushPicture): Float64Array {
   const bytes = atob(data), step = studioPictureStep(bytes.charCodeAt(0) || 0);
   const across = Math.ceil(width / 8), levels = new Int32Array(across * Math.ceil(height / 8) * 64);
   readLevels(bytes, levels, across);
@@ -150,5 +155,5 @@ export function decodeStudioBrushPicture({ width, height, data }: StudioBrushPic
   }
   for (let y = 0; y < height; y += 1) joinBlocks(values, y * width, 1, width, step * JOIN);
   for (let x = 0; x < width; x += 1) joinBlocks(values, x, width, height, step * JOIN);
-  return new Uint8Array(new Uint8ClampedArray(values).buffer);
+  return values;
 }

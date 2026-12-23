@@ -288,7 +288,7 @@ function studioBrushTipMarkCount(
     ) {
       const secondaryTip = dualBrush.tip;
       const secondaryMarks =
-        (secondaryTip.shape === "soft" && secondaryTip.alphaMapBase64 === null)
+        studioBrushTipUsesAnalyticSoftFalloff(secondaryTip, false, undefined, false)
         || studioBrushTipUsesSolidEllipse(secondaryTip)
           ? 1
           : countStudioBrushTipStampSamples(secondaryTip, { grid });

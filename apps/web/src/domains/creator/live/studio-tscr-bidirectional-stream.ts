@@ -26,6 +26,14 @@ import type { DrawEl } from "../studio-element-model";
 import type { StudioWebGpuCanvasHandle } from "../workspace/StudioWebGpuCanvas";
 import type { StudioLiveSocketLike } from "./studio-live-socket-connection-factory";
 import {
+  decodeStudioSpatialPoseDatagram,
+  encodeStudioSpatialPoseDatagram,
+  isStudioSpatialPoseDatagram,
+  SpatialPoseSequenceWindow,
+  STUDIO_SPATIAL_POSE_DATAGRAM_BYTES,
+  type StudioSpatialPoseDatagram,
+} from "./studio-live-spatial-pose-datagram";
+import {
   deriveDeterministicActorIdU32,
   encodeDrawElementsToTshbBatch,
   getSharedStudioTsh1StrokeSyncClient,
@@ -67,6 +75,7 @@ export interface StudioTscrBidirectionalStreamOptions {
   readonly getWebGpuCanvasHandle?: () => StudioWebGpuCanvasHandle | null;
   readonly onRemoteSceneMutation?: (mutation: DeferredRemoteSceneMutation) => void;
   readonly onTilePatchMerged?: (patch: RemoteTscrTileMergePatch) => void;
+  readonly onRemoteSpatialPose?: (pose: StudioSpatialPoseDatagram) => void;
   readonly nowFn?: () => number;
   readonly totalCanvasTiles?: number;
 }
@@ -123,21 +132,28 @@ export class StudioTscrBidirectionalStream {
   private getWebGpuCanvasHandleFn: () => StudioWebGpuCanvasHandle | null;
   private onRemoteSceneMutationFn: ((mutation: DeferredRemoteSceneMutation) => void) | undefined;
   private onTilePatchMergedFn: ((patch: RemoteTscrTileMergePatch) => void) | undefined;
+  private onRemoteSpatialPoseFn: ((pose: StudioSpatialPoseDatagram) => void) | undefined;
   private readonly nowFn: () => number;
 
   private ws: BinaryWebSocketLike | null = null;
   private receiptCapableSocket: BinaryWebSocketLike | null = null;
+  private spatialPoseCapableSocket: BinaryWebSocketLike | null = null;
   private closed = false;
   private readonly pendingWrites: Array<(stored: boolean) => void> = [];
   private wsSentFrames = 0;
   private httpFallbackBatches = 0;
   private tombstoneLogicalCounter = 0;
+  private readonly spatialPoseScratch = new Uint8Array(STUDIO_SPATIAL_POSE_DATAGRAM_BYTES);
+  private spatialPoseSequence = 0;
+  private readonly spatialPoseWindow = new SpatialPoseSequenceWindow();
   private readonly deferredAdded: DrawEl[] = [];
   private readonly deferredRemoved = new Set<string>();
 
   private readonly boundOnSioTscr = (payload: unknown): void => {
     const bytes = extractBinaryBytesFromEvent(payload);
-    if (bytes) this.ingestInboundTscrBytes(bytes);
+    if (!bytes) return;
+    if (this.tryHandleInboundSpatialPose(bytes)) return;
+    this.ingestInboundTscrBytes(bytes);
   };
 
   constructor(options: StudioTscrBidirectionalStreamOptions) {
@@ -151,6 +167,7 @@ export class StudioTscrBidirectionalStream {
     this.getWebGpuCanvasHandleFn = options.getWebGpuCanvasHandle ?? (() => null);
     this.onRemoteSceneMutationFn = options.onRemoteSceneMutation;
     this.onTilePatchMergedFn = options.onTilePatchMerged;
+    this.onRemoteSpatialPoseFn = options.onRemoteSpatialPose;
     this.liveSocket = options.liveSocket ?? null;
 
     this.tileMerger = new StudioWebGpuRemoteTscrTileMerger({
@@ -183,17 +200,24 @@ export class StudioTscrBidirectionalStream {
             this.receiptCapableSocket = socket;
             return;
           }
+          if (ev.data === "tssp:v1") {
+            this.spatialPoseCapableSocket = socket;
+            return;
+          }
           if (ev.data === "tscr:stored" || ev.data === "tscr:retry") {
             this.pendingWrites.shift()?.(ev.data === "tscr:stored");
             return;
           }
           const bytes = extractBinaryBytesFromEvent(ev.data);
-          if (bytes) this.ingestInboundTscrBytes(bytes);
+          if (!bytes) return;
+          if (this.tryHandleInboundSpatialPose(bytes)) return;
+          this.ingestInboundTscrBytes(bytes);
         };
         socket.onclose = () => {
           if (this.ws !== socket) return;
           this.ws = null;
           this.receiptCapableSocket = null;
+          this.spatialPoseCapableSocket = null;
           this.releaseUnconfirmedWrites();
         };
         socket.onerror = () => {
@@ -212,12 +236,16 @@ export class StudioTscrBidirectionalStream {
     readonly isLocalPenDown?: () => boolean;
     readonly getWebGpuCanvasHandle?: () => StudioWebGpuCanvasHandle | null;
     readonly onRemoteSceneMutation?: (mutation: DeferredRemoteSceneMutation) => void;
+    readonly onRemoteSpatialPose?: (pose: StudioSpatialPoseDatagram) => void;
   }): void {
     this.activePageId = bindings.activePageId;
     this.tileMerger.setLocalContext(this.localActorId, bindings.activePageId);
     if (bindings.isLocalPenDown) this.isLocalPenDownFn = bindings.isLocalPenDown;
     if (bindings.getWebGpuCanvasHandle) this.getWebGpuCanvasHandleFn = bindings.getWebGpuCanvasHandle;
     if (bindings.onRemoteSceneMutation) this.onRemoteSceneMutationFn = bindings.onRemoteSceneMutation;
+    if (bindings.onRemoteSpatialPose !== undefined) {
+      this.onRemoteSpatialPoseFn = bindings.onRemoteSpatialPose;
+    }
     if (bindings.liveSocket !== undefined && bindings.liveSocket !== this.liveSocket) {
       this.liveSocket?.off(STUDIO_STROKES_TSCR_SIO_EVENT, this.boundOnSioTscr);
       this.liveSocket = bindings.liveSocket;
@@ -252,6 +280,7 @@ export class StudioTscrBidirectionalStream {
     if (this.ws !== socket) return;
     this.ws = null;
     this.receiptCapableSocket = null;
+    this.spatialPoseCapableSocket = null;
     this.releaseUnconfirmedWrites();
     try {
       socket.close();
@@ -328,10 +357,54 @@ export class StudioTscrBidirectionalStream {
   }
 
   /**
+   * 휘발성 36바이트 `TSSP` 공간 포즈 데이터그램을 재사용 버퍼로 인코딩해 열려 있는
+   * 바이너리 소켓으로 즉시 전송한다(JSON 변환 및 HTTP 폴백 없음).
+   */
+  publishSpatialPoseDatagram(
+    input: Omit<StudioSpatialPoseDatagram, "actorId" | "sequence">,
+  ): boolean {
+    if (this.closed) return false;
+    const socket = this.ws;
+    if (!socket || this.spatialPoseCapableSocket !== socket || socket.readyState !== 1) return false;
+    const nextSequence = (this.spatialPoseSequence + 1) >>> 0;
+    try {
+      const encoded = encodeStudioSpatialPoseDatagram(
+        {
+          ...input,
+          actorId: this.localActorId,
+          sequence: nextSequence,
+        },
+        this.spatialPoseScratch,
+      );
+      socket.send(encoded);
+      this.spatialPoseSequence = nextSequence;
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  private tryHandleInboundSpatialPose(bytes: Uint8Array): boolean {
+    if (!isStudioSpatialPoseDatagram(bytes)) return false;
+    const pose = decodeStudioSpatialPoseDatagram(bytes);
+    if (!pose) return true;
+    if (pose.actorId === this.localActorId) return true;
+    if (!this.spatialPoseWindow.accept(pose.actorId, pose.sequence)) return true;
+    try {
+      this.onRemoteSpatialPoseFn?.(pose);
+    } catch {
+      // 원격 공간 포즈 리스너 예외가 바이너리 스트림 처리를 중단하지 않는다.
+    }
+    return true;
+  }
+
+  /**
    * 원격 동료의 `TSCR` 바이너리 프레임을 즉시 로컬 `64KB` CoW/WebGPU 타일 캐시에 반영한다.
    */
   ingestInboundTscrBytes(rawSource: ArrayBuffer | Uint8Array): RemoteTscrTileMergePatch | null {
     if (this.closed) return null;
+    const bytes = rawSource instanceof Uint8Array ? rawSource : new Uint8Array(rawSource);
+    if (this.tryHandleInboundSpatialPose(bytes)) return null;
     try {
       const patch = this.tileMerger.ingestTscrBinaryFrame(rawSource);
       if (patch.replayMode === "noop") return patch;
@@ -381,6 +454,7 @@ export class StudioTscrBidirectionalStream {
     if (this.closed) return;
     this.closed = true;
     this.receiptCapableSocket = null;
+    this.spatialPoseCapableSocket = null;
     this.releaseUnconfirmedWrites();
     this.liveSocket?.off(STUDIO_STROKES_TSCR_SIO_EVENT, this.boundOnSioTscr);
     if (this.ws) {
@@ -398,6 +472,7 @@ export class StudioTscrBidirectionalStream {
     }
     this.deferredAdded.length = 0;
     this.deferredRemoved.clear();
+    this.spatialPoseWindow.reset();
   }
 }
 
@@ -425,6 +500,7 @@ export function ensureStudioLiveTscrBidirectionalStream(
       isLocalPenDown: options.isLocalPenDown,
       getWebGpuCanvasHandle: options.getWebGpuCanvasHandle,
       onRemoteSceneMutation: options.onRemoteSceneMutation,
+      onRemoteSpatialPose: options.onRemoteSpatialPose,
     });
   }
   return activeSharedStream;

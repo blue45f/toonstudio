@@ -4,13 +4,7 @@ impl RustDbStorage {
         &self,
         session: UploadSessionRecord,
     ) -> Result<UploadSessionRecord, StorageError> {
-        let mut db = self.lock_db()?;
-        crate::rust_db_uploads::create_upload_session_db(
-            &mut db,
-            &self.fail_next_writes,
-            &self.cache,
-            session,
-        )
+        self.write_domain(|db, f, c| crate::rust_db_uploads::create_upload_session_db(db, f, c, session))
     }
     pub(super) fn db_get_upload_session(
         &self,
@@ -29,20 +23,21 @@ impl RustDbStorage {
         now_ms: u64,
         ttl_ms: u64,
     ) -> Result<(bool, usize, u32, String), StorageError> {
-        let mut db = self.lock_db()?;
-        crate::rust_db_uploads::put_upload_chunk_db(
-            &mut db,
-            &self.fail_next_writes,
-            &self.cache,
-            crate::rust_db_uploads::PutUploadChunkCmd {
-                owner,
-                session_id,
-                chunk_index,
-                bytes,
-                now_ms,
-                ttl_ms,
-            },
-        )
+        self.write_domain(|db, f, c| {
+            crate::rust_db_uploads::put_upload_chunk_db(
+                db,
+                f,
+                c,
+                crate::rust_db_uploads::PutUploadChunkCmd {
+                    owner,
+                    session_id,
+                    chunk_index,
+                    bytes,
+                    now_ms,
+                    ttl_ms,
+                },
+            )
+        })
     }
     pub(super) fn db_complete_upload_session(
         &self,
@@ -50,56 +45,46 @@ impl RustDbStorage {
         session_id: &str,
         now_ms: u64,
     ) -> Result<Value, StorageError> {
-        let mut db = self.lock_db()?;
-        crate::rust_db_uploads::complete_upload_session_db(
-            &mut db,
-            &self.fail_next_writes,
-            &self.cache,
-            owner,
-            session_id,
-            now_ms,
-        )
+        self.write_domain(|db, f, c| {
+            crate::rust_db_uploads::complete_upload_session_db(db, f, c, owner, session_id, now_ms)
+        })
     }
     pub(super) fn db_abort_upload_session(
         &self,
         owner: &str,
         session_id: &str,
     ) -> Result<(UploadSessionRecord, Vec<u32>, u64), StorageError> {
-        let mut db = self.lock_db()?;
-        crate::rust_db_uploads::abort_upload_session_db(
-            &mut db,
-            &self.fail_next_writes,
-            &self.cache,
-            owner,
-            session_id,
-        )
+        self.write_domain(|db, f, c| {
+            crate::rust_db_uploads::abort_upload_session_db(db, f, c, owner, session_id)
+        })
     }
     pub(super) fn db_record_traffic_event(
         &self,
         event: TrafficEventRecord,
     ) -> Result<(), StorageError> {
-        let mut db = self.lock_db()?;
-        let id = format!(
-            "tr_{}_{}",
-            unix_timestamp_ms(),
-            self.cache.traffic_event_count() + 1
-        );
-        db.with_txn(&self.fail_next_writes, |h, txn| {
-            upsert_kv_txn(h, txn, "traffic_event", &id, &event)?;
-            h.execute_in_txn(
-                txn,
-                "INSERT OR REPLACE INTO traffic_analytics_event (id, occurredAt, visitorHash, sessionHash, path, source, medium, deviceType, isBot) VALUES ($1, $2, $3, $4, $5, 'web', 'direct', 'desktop', 0)",
-                &[
-                    DbValue::Text(id.clone()),
-                    DbValue::Text(event.occurred_at.clone()),
-                    DbValue::Text(event.visitor_hash.clone()),
-                    DbValue::Text(event.session_hash.clone()),
-                    DbValue::Text(event.path.clone()),
-                ],
-            )?;
-            Ok(())
-        })?;
-        self.cache.record_traffic_event(event)
+        self.write_with_db(|db| {
+            let id = format!(
+                "tr_{}_{}",
+                unix_timestamp_ms(),
+                self.cache.traffic_event_count() + 1
+            );
+            db.with_txn(&self.fail_next_writes, |h, txn| {
+                upsert_kv_txn(h, txn, "traffic_event", &id, &event)?;
+                h.execute_in_txn(
+                    txn,
+                    "INSERT OR REPLACE INTO traffic_analytics_event (id, occurredAt, visitorHash, sessionHash, path, source, medium, deviceType, isBot) VALUES ($1, $2, $3, $4, $5, 'web', 'direct', 'desktop', 0)",
+                    &[
+                        DbValue::Text(id.clone()),
+                        DbValue::Text(event.occurred_at.clone()),
+                        DbValue::Text(event.visitor_hash.clone()),
+                        DbValue::Text(event.session_hash.clone()),
+                        DbValue::Text(event.path.clone()),
+                    ],
+                )?;
+                Ok(())
+            })?;
+            self.cache.record_traffic_event(event)
+        })
     }
     pub(super) fn db_traffic_event_count(&self) -> usize {
         self.cache.traffic_event_count()
@@ -132,7 +117,7 @@ impl RustDbStorage {
                 .cloned()
         });
         if let Some(chunk) = chunk_snap {
-            return db
+            let ok = db
                 .with_txn(&self.fail_next_writes, |h, txn| {
                     crate::rust_db_uploads::persist_upload_chunk_txn(
                         h,
@@ -144,6 +129,11 @@ impl RustDbStorage {
                     )
                 })
                 .is_ok();
+            drop(db);
+            if ok {
+                self.notify_r2_dirty();
+            }
+            return ok;
         }
         false
     }

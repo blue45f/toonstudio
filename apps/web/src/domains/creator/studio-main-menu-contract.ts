@@ -109,6 +109,8 @@ export interface StudioMainMenuEditorActions {
   /** Flips `clipBelow` on the selected layer — the inspector checkbox's command path. */
   toggleClippingMask: () => unknown;
   addText: () => unknown;
+  /** 맨 아래 컷 다음에 페이지 너비 컷을 하나 놓고 고른다. */
+  addCut: () => unknown;
   addPage: () => unknown;
   toggleHorizontalCanvasView: () => unknown;
   rotateCanvasView: (direction: StudioCanvasRotationDirection) => unknown;

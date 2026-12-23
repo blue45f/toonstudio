@@ -7,8 +7,86 @@ export NODE_OPTIONS="${NODE_OPTIONS:---max-old-space-size=320}"
 export MALLOC_ARENA_MAX="${MALLOC_ARENA_MAX:-2}"
 
 ROLE="${API_RUNTIME_ROLE:-full}"
+RUNTIME_MODE="${CORE_API_RUNTIME_MODE:-mixed}"
 NEST_ENTRY="$APP_ROOT/apps/api/dist/apps/api/src/main.js"
 CORE_API_BIN="${CORE_API_BIN:-/usr/local/bin/toonstudio-core-api-server}"
+
+case "$RUNTIME_MODE" in
+  mixed|rust-standalone)
+    ;;
+  *)
+    echo "error: unsupported CORE_API_RUNTIME_MODE='$RUNTIME_MODE' (expected 'mixed' or 'rust-standalone')" >&2
+    exit 1
+    ;;
+esac
+
+RUST_EOF_OPEN=0
+
+open_rust_shutdown_fifo() {
+  local shutdown_dir shutdown_fifo
+  shutdown_dir="$(mktemp -d "${TMPDIR:-/tmp}/core-api-shutdown.XXXXXX")"
+  shutdown_fifo="$shutdown_dir/eof.fifo"
+  mkfifo "$shutdown_fifo"
+  exec 3<>"$shutdown_fifo"
+  exec 4<"$shutdown_fifo"
+  exec 5>"$shutdown_fifo"
+  exec 3>&-
+  rm -rf "$shutdown_dir"
+  RUST_EOF_OPEN=1
+}
+
+close_rust_shutdown_fifo() {
+  if [ "$RUST_EOF_OPEN" -eq 1 ]; then
+    RUST_EOF_OPEN=0
+    exec 5>&-
+  fi
+}
+
+if [ "$RUNTIME_MODE" = "rust-standalone" ]; then
+  if [ ! -x "$CORE_API_BIN" ]; then
+    echo "error: toonstudio-core-api-server binary not executable: $CORE_API_BIN" >&2
+    exit 1
+  fi
+  if [ -n "${DATABASE_URL:-}" ] && [ -n "${TOONSTUDIO_RUST_DB_PATH:-}" ]; then
+    echo "error: TOONSTUDIO_RUST_DB_PATH must not be set alongside DATABASE_URL (split-brain guard)" >&2
+    exit 1
+  fi
+  if [ -n "${TOONSTUDIO_RUST_DB_PATH:-}" ]; then
+    DB_PARENT_DIR="$(dirname "$TOONSTUDIO_RUST_DB_PATH")"
+    if [ -n "$DB_PARENT_DIR" ] && [ "$DB_PARENT_DIR" != "." ]; then
+      mkdir -p "$DB_PARENT_DIR"
+    fi
+  fi
+  unset LEGACY_API_UPSTREAM_URL
+  export PORT="${PORT:-3000}"
+  export CORE_API_HOST="${CORE_API_HOST:-0.0.0.0}"
+
+  open_rust_shutdown_fifo
+  RUST_PID=""
+  SIGNAL_FIRED=0
+  on_standalone_signal() {
+    SIGNAL_FIRED=1
+    close_rust_shutdown_fifo
+  }
+  trap on_standalone_signal TERM INT
+
+  CORE_API_SHUTDOWN_ON_STDIN_EOF=1 "$CORE_API_BIN" <&4 4<&- 5>&- &
+  RUST_PID=$!
+  exec 4<&-
+
+  EXIT_CODE=0
+  while true; do
+    SIGNAL_FIRED=0
+    EXIT_CODE=0
+    wait "$RUST_PID" || EXIT_CODE=$?
+    if [ "$SIGNAL_FIRED" -eq 1 ]; then
+      continue
+    fi
+    break
+  done
+  close_rust_shutdown_fifo
+  exit "$EXIT_CODE"
+fi
 
 if [ ! -f "$NEST_ENTRY" ]; then
   echo "error: NestJS runtime entry not found: $NEST_ENTRY" >&2
@@ -48,7 +126,11 @@ stop_pid() {
 }
 
 cleanup() {
-  stop_pid "$RUST_PID"
+  if [ "$RUST_EOF_OPEN" -eq 1 ]; then
+    close_rust_shutdown_fifo
+  else
+    stop_pid "$RUST_PID"
+  fi
   stop_pid "$NEST_PID"
   local i
   for i in $(seq 1 40); do
@@ -105,12 +187,15 @@ if [ "$READY" -ne 1 ]; then
   exit 1
 fi
 
+open_rust_shutdown_fifo
 env \
   PORT="$PUBLIC_PORT" \
   CORE_API_HOST="0.0.0.0" \
+  CORE_API_SHUTDOWN_ON_STDIN_EOF=1 \
   LEGACY_API_UPSTREAM_URL="http://127.0.0.1:${INTERNAL_PORT}" \
-  "$CORE_API_BIN" &
+  "$CORE_API_BIN" <&4 4<&- 5>&- &
 RUST_PID=$!
+exec 4<&-
 
 if [ "${BASH_VERSINFO[0]:-0}" -ge 5 ]; then
   wait -n "$NEST_PID" "$RUST_PID" || true

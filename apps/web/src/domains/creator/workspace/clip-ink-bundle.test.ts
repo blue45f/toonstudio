@@ -90,11 +90,19 @@ describe("bundleClipInk", () => {
     expect(inkOf(pieces[1]).opacity).toBe(0.5);
   });
 
+  it("꺾인 반투명한 선은 모든 구간을 본다", async () => {
+    const bent = line([[10, 10, 1], [30, 10, 1], [30, 40, 1], [60, 40, 1]], 0.5);
+    for (const crossing of [line([[20, 0, 1], [20, 20, 1]], 0.5), line([[20, 25, 1], [40, 25, 1]], 0.5), line([[45, 30, 1], [45, 50, 1]], 0.5)]) expect(await bundle([bent, crossing])).toHaveLength(2);
+    expect(await bundle([bent, line([[80, 0, 1], [80, 50, 1]], 0.5)])).toHaveLength(1);
+  });
+
   it("비스듬한 반투명한 선이 만나는 곳도 놓치지 않는다", async () => {
     expect(await bundle([line([[0, 0, 0.3], [100, 73, 0.3]], 0.4), line([[0, 73, 0.3], [100, 0, 0.3]], 0.4)])).toHaveLength(2);
     // 끝만 굵어 거기에서 닿는 선이다.
     expect(await bundle([line([[0, 0, 1], [40, 0, 9]], 0.4), line([[48, -20, 1], [48, 20, 1]], 0.4)])).toHaveLength(2);
     expect(await bundle([line([[0, 0, 1], [40, 0, 9]], 0.4), line([[60, -20, 1], [60, 20, 1]], 0.4)])).toHaveLength(1);
+    // 제자리에서 굵어지기만 한 선도 굵어진 만큼 덮는다.
+    expect(await bundle([line([[40, 0, 1], [40, 0, 9]], 0.4), line([[48, -20, 1], [48, 20, 1]], 0.4)])).toHaveLength(2);
   });
 
   it("진하기가 비슷하면 한 단계로 맞추고, 가는 선은 칠하는 양이 그대로가 되게 폭을 고친다", async () => {

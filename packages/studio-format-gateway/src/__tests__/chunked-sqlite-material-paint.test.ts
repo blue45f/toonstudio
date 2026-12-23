@@ -63,6 +63,15 @@ describe("바로 놓은 원본", () => {
     expect(await reds({ transform: { position: { x: 1.5, y: -0.5 } }, qualityCode: BICUBIC, area: [0, -1, 5, 2] })).toEqual([". . 0 1 2", ". . 10 11 12"]);
   });
 
+  it("네 채널을 모두 제자리에 옮긴다. 섞어 뽑을 때도 같다", async () => {
+    const picture = pictureOf(2, 1, (x) => (x === 0 ? [10, 20, 30, 255] : [50, 80, 110, 255]));
+    expect([...(await paint({ picture, area: [0, 0, 2, 1] }))]).toEqual([10, 20, 30, 255, 50, 80, 110, 255]);
+    // 두 배로 늘이면 가운데 두 칸이 4분의 1씩 섞인다. 두 끝은 원본 밖의 투명한 화소와 섞여 색은 그대로다.
+    const stretched = [...(await paint({ picture, transform: { scaleX: 2 }, qualityCode: BILINEAR, area: [0, 0, 4, 1] }))];
+    expect(stretched.slice(4, 12)).toEqual([20, 35, 50, 255, 40, 65, 90, 255]);
+    expect([stretched.slice(0, 3), stretched.slice(12, 15)]).toEqual([[10, 20, 30], [50, 80, 110]]);
+  });
+
   it("음수 배율은 뒤집는다", async () => {
     expect(await reds({ transform: { scaleX: -1 }, area: [-4, 0, 5, 2] })).toEqual([". 2 1 0 .", ". 12 11 10 ."]);
     expect(await reds({ transform: { scaleY: -1 }, area: [0, -2, 3, 2] })).toEqual(["10 11 12", "0 1 2"]);
@@ -135,6 +144,11 @@ describe("뽑는 법", () => {
   it("면적 평균은 칸이 덮는 원본의 몫만큼 섞는다", async () => {
     expect(await row({ picture, qualityCode: AVERAGE, transform: { scaleX: 0.75 }, area: [0, 0, 3, 1] })).toEqual([[50, 255], [120, 255], [100, 255]]);
     expect(await row({ picture, qualityCode: AVERAGE, transform: { scaleX: -0.75 }, area: [-3, 0, 3, 1] })).toEqual([[100, 255], [120, 255], [50, 255]]);
+  });
+
+  it("면적 평균은 불투명도도 덮는 몫만큼 섞는다", async () => {
+    const faint = pictureOf(4, 1, (x) => [80, 0, 0, [100, 200, 0, 50][x]!]);
+    expect(await row({ picture: faint, transform: { scaleX: 0.5 }, qualityCode: AVERAGE, area: [0, 0, 2, 1] })).toEqual([[80, 150], [80, 25]]);
   });
 
   it("자동 품질은 원본과 결과의 크기 비로 정하고, 뒤집거나 되풀이하면 양선형이다", async () => {

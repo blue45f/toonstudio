@@ -47,6 +47,10 @@ export function createStudioCrdtTransitionPublisher(
       next: nextPages, reportError: input.reportError })) return false;
     const document = input.getDocument();
     const runtime = input.getRuntime();
+    try { runtime?.assertRestorableRemovals?.(previousPages, nextPages); } catch (cause) {
+      input.reportError(resolveStudioCrdtScenePublishNotice(cause));
+      return false;
+    }
     const stagedOffline = stageStudioOfflineSceneTransition(
       runtime,
       previousPages,

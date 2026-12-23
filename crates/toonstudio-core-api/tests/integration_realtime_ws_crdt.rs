@@ -24,11 +24,24 @@ struct WsTestClient {
 
 impl WsTestClient {
     fn connect(addr: std::net::SocketAddr, target: &str, origin: &str) -> Result<Self, String> {
+        Self::connect_with_headers(addr, target, origin, &[])
+    }
+
+    fn connect_with_headers(
+        addr: std::net::SocketAddr,
+        target: &str,
+        origin: &str,
+        extra_headers: &[(&str, &str)],
+    ) -> Result<Self, String> {
         let mut stream = TcpStream::connect(addr).map_err(|e| e.to_string())?;
         let _ = stream.set_read_timeout(Some(Duration::from_secs(5)));
         let _ = stream.set_write_timeout(Some(Duration::from_secs(5)));
+        let mut extra = String::new();
+        for (k, v) in extra_headers {
+            extra.push_str(&format!("{k}: {v}\r\n"));
+        }
         let req = format!(
-            "GET {target} HTTP/1.1\r\nHost: {addr}\r\nOrigin: {origin}\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n\r\n"
+            "GET {target} HTTP/1.1\r\nHost: {addr}\r\nOrigin: {origin}\r\n{extra}Upgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n\r\n"
         );
         stream
             .write_all(req.as_bytes())
@@ -290,6 +303,105 @@ fn socketio_v5_native_rooms_locks_webrtc_signal_and_crdt_binary_sync() {
         &[],
     );
     assert!(poll_drain.text().contains("40/studio-live-collab,"));
+
+    handle.shutdown();
+}
+
+#[test]
+fn raw_stroke_ws_greets_tssp_and_fans_out_valid_spatial_pose_without_tscr_receipts() {
+    use common::signup_and_login;
+    use toonstudio_core_api::routes::creator_studio_store::{TeamMemberRecord, WorkRecord};
+
+    let (app, handle) = spawn_server(base_config());
+    let mut http = KeepAliveClient::connect(handle.addr());
+    let (owner_cookie, owner_id) = signup_and_login(&mut http, "tssp-owner@toonstudio.test");
+    let (viewer_cookie, viewer_id) = signup_and_login(&mut http, "tssp-viewer@toonstudio.test");
+
+    {
+        let mut guard = app.state().creator_studio.inner.write().expect("creator write");
+        guard.works.insert(
+            "work-tssp-1".into(),
+            WorkRecord {
+                id: "work-tssp-1".into(),
+                author_id: owner_id.clone(),
+                series_id: None,
+                title: "TSSP 테스트".into(),
+                synopsis: String::new(),
+                format: "webtoon".into(),
+                status: "draft".into(),
+                visibility: "private".into(),
+                tags: vec![],
+                content: json!({}),
+                likes: Default::default(),
+                bookmarks: Default::default(),
+                current_revision: 0,
+                scheduled_publish_at: None,
+                created_at: String::new(),
+                updated_at: String::new(),
+            },
+        );
+        guard.team_members.insert(
+            "work-tssp-1".into(),
+            vec![TeamMemberRecord {
+                work_id: "work-tssp-1".into(),
+                user_id: viewer_id,
+                role: "viewer".into(),
+                status: "accepted".into(),
+                invited_by: owner_id,
+                invited_at: String::new(),
+                responded_at: None,
+            }],
+        );
+    }
+
+    let mut peer_a = WsTestClient::connect_with_headers(
+        handle.addr(),
+        "/api/studio/strokes/ws?roomId=work-tssp-1",
+        "http://localhost:5173",
+        &[("Cookie", &owner_cookie)],
+    )
+    .expect("peer A connect");
+    assert_eq!(peer_a.read_text(), "tscr:receipts-v1");
+    assert_eq!(peer_a.read_text(), "tssp:v1");
+
+    let mut peer_b = WsTestClient::connect_with_headers(
+        handle.addr(),
+        "/api/studio/strokes/ws?roomId=work-tssp-1",
+        "http://localhost:5173",
+        &[("Cookie", &viewer_cookie)],
+    )
+    .expect("peer B connect");
+    assert_eq!(peer_b.read_text(), "tscr:receipts-v1");
+    assert_eq!(peer_b.read_text(), "tssp:v1");
+
+    let mut valid_tssp = [0u8; 36];
+    valid_tssp[0..4].copy_from_slice(b"TSSP");
+    valid_tssp[4] = 1;
+    valid_tssp[5] = 3;
+    valid_tssp[8..12].copy_from_slice(&99u32.to_be_bytes());
+    valid_tssp[12..16].copy_from_slice(&1u32.to_be_bytes());
+    let mut crc: u16 = 0xffff;
+    for &b in valid_tssp[0..6].iter().chain(valid_tssp[8..36].iter()) {
+        crc ^= u16::from(b) << 8;
+        for _ in 0..8 {
+            crc = if (crc & 0x8000) != 0 {
+                (crc << 1) ^ 0x1021
+            } else {
+                crc << 1
+            };
+        }
+    }
+    valid_tssp[6..8].copy_from_slice(&crc.to_be_bytes());
+
+    peer_a.send_binary(&valid_tssp);
+    assert_eq!(peer_b.read_binary(), valid_tssp.to_vec());
+
+    // Invalid TSSP must also be dropped silently without emitting tscr:stored or tscr:retry.
+    let mut bad_tssp = valid_tssp;
+    bad_tssp[7] ^= 0xff;
+    peer_a.send_binary(&bad_tssp);
+    peer_a.send_text("ping");
+    assert_eq!(peer_a.read_text(), "pong");
 
     handle.shutdown();
 }

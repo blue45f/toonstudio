@@ -26,16 +26,21 @@ function axisTaps(from: number, to: number): AxisTaps {
   });
 }
 
-const RESIZED_TIPS = new WeakMap<StudioBrushTipAlphaMap, Map<number, Float32Array>>();
+const RESIZED_TIPS = new WeakMap<StudioBrushTipAlphaMap, Map<number, StudioBrushTipAlphaMap>>();
 
-/** 촉 그림을 자국 크기로 옮긴다. 이름(revision)이 없는 촉은 고쳐질 수 있어 기억하지 않는다. */
+/** 촉 그림을 자국 크기로 옮긴다. */
 export function studioBrushTipAlphasAt(tip: StudioBrushTipAlphaMap, size: number): Float32Array {
-  if (tip.size === size) return tip.alphas;
-  const known = tip.revision === undefined ? undefined : RESIZED_TIPS.get(tip) ?? new Map<number, Float32Array>();
+  return tip.size === size ? tip.alphas : studioBrushTipAlphaMapAt(tip, size).alphas;
+}
+
+/** 같은 촉을 `size`칸으로 옮긴 그림. 이름(revision)이 없는 촉은 고쳐질 수 있어 기억하지 않는다. */
+export function studioBrushTipAlphaMapAt(tip: StudioBrushTipAlphaMap, size: number): StudioBrushTipAlphaMap {
+  if (tip.size === size) return tip;
+  const known = tip.revision === undefined ? undefined : RESIZED_TIPS.get(tip) ?? new Map<number, StudioBrushTipAlphaMap>();
   const cached = known?.get(size);
   if (cached) return cached;
   const taps = axisTaps(tip.size, size), source = tip.alphas;
-  const rows = new Float32Array(tip.size * size), resized = new Float32Array(size * size);
+  const rows = new Float32Array(tip.size * size), alphas = new Float32Array(size * size);
   for (let y = 0; y < tip.size; y += 1) {
     for (let x = 0; x < size; x += 1) {
       let sum = 0;
@@ -47,9 +52,10 @@ export function studioBrushTipAlphasAt(tip: StudioBrushTipAlphaMap, size: number
     for (let x = 0; x < size; x += 1) {
       let sum = 0;
       for (const [index, weight] of taps[y]!) sum += rows[index * size + x]! * weight;
-      resized[y * size + x] = sum;
+      alphas[y * size + x] = sum;
     }
   }
+  const resized = { ...tip, size, alphas, ...(tip.revision === undefined ? {} : { revision: `${tip.revision}@${size}` }) };
   if (known) RESIZED_TIPS.set(tip, known.set(size, resized));
   return resized;
 }

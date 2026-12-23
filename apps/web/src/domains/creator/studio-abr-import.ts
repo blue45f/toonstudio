@@ -12,38 +12,30 @@ import {
   type StudioBrushEngineProgramSet,
 } from "./brush/studio-brush-engine-program-set";
 import { fitStudioBrushGrainTile } from "./brush/studio-brush-grain-tile-fit";
+import { studioHardCenterTip } from "./brush/studio-brush-hard-center-tip";
 import {
   DEFAULT_STUDIO_BRUSH_SNAPSHOT,
   type StudioBrushSnapshot,
 } from "./brush/studio-brush-library";
 import {
   buildAbrProgramIr,
-  buildStudioAbrR8MipChain,
   mapAbrTextureBlendMode,
   normalizedAbrId,
   normalizedAbrUnitFraction,
   resampleStudioAbrR8Alpha,
   type StudioAbrDescriptorSummary,
-  type StudioAbrHighResTip,
-  type StudioAbrR8MipLevel,
 } from "./brush/studio-brush-pack-abr-helpers";
 import {
   DEFAULT_STUDIO_CSP_BRUSH_EXTENSIONS,
   normalizeStudioCspBrushExtensions,
 } from "./brush/studio-brush-stroke-color-dynamics";
-import { STUDIO_BRUSH_CUSTOM_TIP_ALPHA_MAP_MAX_SIZE } from "./brush/studio-brush-tip-stamp";
+import { encodeStudioBrushTip } from "./brush/studio-brush-tip-picture-encoder";
 
 import type { StudioBrushTextureDepthControlSourceV1 } from "./brush/studio-brush-texture-combine";
 import type { BrushProgramIR } from "@toonstudio/studio-project-model";
 import type { Abr, Brush, BrushDynamics, BrushShape, SampleInfo } from "ag-psd";
 
-export {
-  buildStudioAbrR8MipChain,
-  resampleStudioAbrR8Alpha,
-  type StudioAbrDescriptorSummary,
-  type StudioAbrHighResTip,
-  type StudioAbrR8MipLevel,
-} from "./brush/studio-brush-pack-abr-helpers";
+export { resampleStudioAbrR8Alpha, type StudioAbrDescriptorSummary } from "./brush/studio-brush-pack-abr-helpers";
 
 export const STUDIO_ABR_IMPORT_LIMITS = Object.freeze({
   maxBytes: 32 * 1024 * 1024,
@@ -53,10 +45,8 @@ export const STUDIO_ABR_IMPORT_LIMITS = Object.freeze({
   maxTotalSamplePixels: 64 * 1024 * 1024,
   maxNameLength: 96,
   outputTipMin: 8,
-  /** High-resolution R8 tip cap (Photopea/Photoshop parity; previously 64px). */
-  outputTipMax: 1024,
-  /** Compact in-document tip MIP cap matching `STUDIO_BRUSH_CUSTOM_TIP_ALPHA_MAP_MAX_SIZE`. */
-  documentTipMax: STUDIO_BRUSH_CUSTOM_TIP_ALPHA_MAP_MAX_SIZE,
+  /** 획이 담을 수 있는 가장 큰 촉(`studio-brush-tip-picture`). 더 큰 촉은 여기까지 줄인다. */
+  outputTipMax: 256,
   /** Brush stroke width cap (previously 80px). */
   maxStrokeWidth: 500,
 });
@@ -105,7 +95,6 @@ export interface StudioAbrBrushCandidate {
   readonly sourceShape: BrushShape["type"];
   readonly sourceSampleId: string | null;
   readonly approximatedFeatures: readonly string[];
-  readonly highResTip?: StudioAbrHighResTip;
   readonly program?: BrushProgramIR;
   readonly descriptors?: StudioAbrDescriptorSummary;
 }
@@ -151,11 +140,8 @@ function sampleLookup(samples: readonly SampleInfo[]): Map<string, SampleInfo> {
   return result;
 }
 
-/**
- * Convert an arbitrary rectangular ABR sample into a high-resolution square R8 alpha
- * payload (up to 1024px) plus a downsampled MIP chain ending at the 64px document boundary.
- */
-export function convertStudioAbrSampleToTip(sample: SampleInfo): StudioAbrHighResTip {
+/** Centres an arbitrary rectangular ABR sample in a square R8 alpha of at most `outputTipMax` cells. */
+export function convertStudioAbrSampleToTip(sample: SampleInfo): { readonly alpha: Uint8Array; readonly size: number } {
   const { w: width, h: height } = sample.bounds;
   if (
     !Number.isInteger(width) ||
@@ -190,19 +176,7 @@ export function convertStudioAbrSampleToTip(sample: SampleInfo): StudioAbrHighRe
     }
   }
   if (maximum < 8 || total < 32) throw new StudioAbrImportError("parse");
-  const mipLevels: readonly StudioAbrR8MipLevel[] = buildStudioAbrR8MipChain(
-    alpha,
-    size,
-    STUDIO_ABR_IMPORT_LIMITS.documentTipMax,
-  );
-  const docLevel = mipLevels[mipLevels.length - 1]!;
-  return {
-    alphaMapBase64: mipLevels[0]!.alphaMapBase64,
-    alphaMapSize: size,
-    documentAlphaMapBase64: docLevel.alphaMapBase64,
-    documentAlphaMapSize: docLevel.size,
-    mipLevels,
-  };
+  return { alpha, size };
 }
 
 function dynamicsSource(value: BrushDynamics["control"]): StudioBrushDynamicsSource | null {
@@ -265,38 +239,31 @@ function proceduralTipFor(shape: BrushShape): NormalizedStudioBrushDynamicsSetti
   const flat = shape.type === "dynamic" || shape.type === "tips"
     ? shape.shape.startsWith("flat")
     : false;
-  return {
-    shape: flat ? "bristle" : hardness > 0.78 ? "hard" : hardness < 0.28 ? "soft" : "round",
-    softness: 1 - hardness,
-    alphaMapBase64: null,
-    alphaMapSize: 24,
-  };
+  return flat
+    ? { shape: "bristle", softness: 1 - hardness, alphaMapBase64: null, alphaMapSize: 24 }
+    : studioHardCenterTip(hardness);
+}
+
+/** 두 촉이 모두 그림이면 한 획의 몫을 나눠 쓴다. */
+function hasPictureTips(brush: Brush): boolean {
+  return brush.shape.type !== "computed" && brush.dualBrush !== undefined && brush.dualBrush.shape.type !== "computed";
 }
 
 function resolveBrushShapeTip(
   shape: BrushShape,
   samples: ReadonlyMap<string, SampleInfo>,
   approximated: string[],
+  paired: boolean,
 ): {
   readonly tip: NormalizedStudioBrushDynamicsSettings["tip"];
   readonly sampleId: string | null;
-  readonly highResTip?: StudioAbrHighResTip;
 } | null {
   if (shape.type === "sampled") {
     const sample = samples.get(normalizedAbrId(shape.sampledData));
     if (!sample) return null;
     try {
-      const tip = convertStudioAbrSampleToTip(sample);
-      return {
-        tip: {
-          shape: "round",
-          softness: 0,
-          alphaMapBase64: tip.documentAlphaMapBase64,
-          alphaMapSize: tip.documentAlphaMapSize,
-        },
-        sampleId: sample.id,
-        highResTip: tip,
-      };
+      const { alpha, size } = convertStudioAbrSampleToTip(sample);
+      return { tip: { shape: "round", softness: 0, ...encodeStudioBrushTip(alpha, size, { paired }) }, sampleId: sample.id };
     } catch {
       return null;
     }
@@ -305,7 +272,7 @@ function resolveBrushShapeTip(
     const grid = Math.trunc(shape.tipsGridSize);
     if (grid > 0 && shape.tipsErodibleTipHeightMap.length === grid * grid) {
       try {
-        const tip = convertStudioAbrSampleToTip({
+        const { alpha, size } = convertStudioAbrSampleToTip({
           id: "tips-heightmap",
           bounds: { x: 0, y: 0, w: grid, h: grid },
           alpha: Uint8Array.from(shape.tipsErodibleTipHeightMap, (value) => clamp(value, 0, 255)),
@@ -314,11 +281,9 @@ function resolveBrushShapeTip(
           tip: {
             shape: "bristle",
             softness: 1 - clamp(shape.tipsHardness, 0, 1),
-            alphaMapBase64: tip.documentAlphaMapBase64,
-            alphaMapSize: tip.documentAlphaMapSize,
+            ...encodeStudioBrushTip(alpha, size, { paired }),
           },
           sampleId: null,
-          highResTip: tip,
         };
       } catch {
         approximated.push("침식형 펜촉 높이맵");
@@ -380,7 +345,7 @@ function brushSnapshot(
   const dualBrushSettings = brush.dualBrush
     ? {
         enabled: true,
-        tip: resolveBrushShapeTip(brush.dualBrush.shape, samples, approximated)?.tip
+        tip: resolveBrushShapeTip(brush.dualBrush.shape, samples, approximated, hasPictureTips(brush))?.tip
           ?? proceduralTipFor(brush.dualBrush.shape),
         blendMode: (/screen|lighten|dodge/iu.test(brush.dualBrush.blendMode ?? "") ? "screen" : "multiply") as "screen" | "multiply",
         sizeRatio: clamp(brush.dualBrush.shape.size / Math.max(1, shape.size), 0.25, 2),
@@ -624,7 +589,7 @@ export function convertStudioAbrDocument(document: Abr): StudioAbrImportResult {
   for (let index = 0; index < document.brushes.length; index++) {
     const brush = document.brushes[index]!;
     const approximated: string[] = [];
-    const shape = resolveBrushShapeTip(brush.shape, samples, approximated);
+    const shape = resolveBrushShapeTip(brush.shape, samples, approximated, hasPictureTips(brush));
     if (!shape) {
       skippedBrushCount++;
       continue;
@@ -649,7 +614,6 @@ export function convertStudioAbrDocument(document: Abr): StudioAbrImportResult {
       sourceShape: brush.shape.type,
       sourceSampleId: shape.sampleId,
       approximatedFeatures: Object.freeze(uniqueApproximations),
-      ...(shape.highResTip ? { highResTip: shape.highResTip } : {}),
       program,
       descriptors: built.descriptors,
     }));

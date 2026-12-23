@@ -1,7 +1,8 @@
 /**
  * `.clip` 채움 레이어를 Studio 요소로 바꾼다.
  *
- * 채움 레이어는 캔버스 전체를 한 색이나 그라데이션으로 칠하고, 보이는 모양은 마스크와 클리핑이 정한다. 가리는 것이 없으면 페이지를 덮는 사각형으로 옮겨
+ * 채움 레이어는 캔버스 전체를 한 색이나 그라데이션으로 칠하고, 보이는 모양은 마스크와 클리핑이 정한다. 페이지의 배경으로 옮기지 못하는 용지도 한 색
+ * 채움으로 본다. 가리는 것이 없으면 페이지를 덮는 사각형으로 옮겨
  * Studio에서 색을 고칠 수 있게 한다. Studio의 그라데이션은 불투명하고, 색 단계가 다섯 개까지이며, 사각형의 한쪽 끝에서 맞은편 끝까지 이어진다. 그것으로
  * 같은 색이 나오지 않는 그라데이션은 칠한 그림으로 옮긴다. 마스크는 이미지에만 걸리므로, 가려진 채움도 보이는 곳만 오려 낸 이미지가 된다.
  *
@@ -13,6 +14,7 @@ import type { DrawEl, ImageEl } from "../studio-element-model";
 import { clipCutout, clipCutoutImage, type ClipCutout } from "./clip-art-cover";
 import { clipHexColor } from "./clip-element-meta";
 import type { StudioClipRgbaEncoder } from "./clip-image-convert";
+import { clipPaperColor } from "./clip-layer-color";
 import type { ClipPlane, ClipPlaneGrid } from "./clip-plane";
 import { GRADIENT_STOPS_MAX, linearGradientPoints, type GradientStop, type StudioGradientSpec } from "./gradient-engine";
 
@@ -46,8 +48,13 @@ const NOTE_FITTED = "채움 그라데이션은 Studio의 그라데이션으로 �
 const NOTE_PICTURE = "채움 그라데이션은 Studio의 그라데이션으로 같은 색을 낼 수 없어 이미지로 가져왔어요. 색과 방향은 Studio에서 바꿀 수 없어요.";
 const NOTE_PATCH = "마스크나 클리핑으로 가린 단색 채움은 보이는 모양의 이미지로 가져왔어요. 도형처럼 채움 색을 고를 수는 없어요.";
 
-/** 채움 레이어를 칠할 준비를 한다. 설정을 읽지 못했으면 null이다. */
-export function clipFillPainter({ gradient, placement }: Pick<ClipLayer, "gradient" | "placement">): ClipFillPainter | null {
+/** 채움 레이어나 용지를 칠할 준비를 한다. 설정을 읽지 못했으면 null이다. */
+export function clipFillPainter(layer: ClipLayer): ClipFillPainter | null {
+  if (layer.kind === "paper") {
+    const { r, g, b } = clipPaperColor(layer);
+    return { colors: Uint8Array.of(r, g, b, 255), indexAt: () => 0, detail: Infinity, line: null };
+  }
+  const { gradient, placement } = layer;
   return gradient === null ? null : createClipFillPainter(gradient, { x: placement.layerOffsetX, y: placement.layerOffsetY });
 }
 

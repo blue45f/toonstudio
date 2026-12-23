@@ -3,9 +3,11 @@
 use serde::Serialize;
 use serde_json::Value;
 use std::path::Path;
-use std::sync::atomic::{AtomicUsize, Ordering};
-use std::sync::Mutex;
-use toonstudio_rust_db::{CheckpointStats, DbValue, ExecuteOutput, ToonDb, ToonDbError, TxnId};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex};
+use toonstudio_rust_db::{
+    CheckpointStats, DbValue, ExecuteOutput, ToonDb, ToonDbConfig, ToonDbError, TxnId,
+};
 
 use crate::crypto::{parse_iso8601_ms, unix_timestamp_ms};
 use crate::rust_db_graph_sync::{
@@ -26,10 +28,12 @@ use crate::storage_types::{
 };
 
 pub struct RustDbStorage {
-    db: Mutex<DbHandle>,
+    db: Arc<Mutex<DbHandle>>,
     cache: InMemoryStorage,
     backend_label: String,
     fail_next_writes: AtomicUsize,
+    poisoned: AtomicBool,
+    r2_durability: Option<r2_durability::R2DurabilityHandle>,
 }
 
 impl RustDbStorage {
@@ -38,33 +42,43 @@ impl RustDbStorage {
         let cache = InMemoryStorage::new();
         init_and_hydrate(&mut handle, &cache)?;
         Ok(Self {
-            db: Mutex::new(handle),
+            db: Arc::new(Mutex::new(handle)),
             cache,
             backend_label: "toonstudio-rust-db (in-memory-wal)".to_string(),
             fail_next_writes: AtomicUsize::new(0),
+            poisoned: AtomicBool::new(false),
+            r2_durability: None,
         })
     }
 
     pub fn open_file(path: impl AsRef<Path>) -> Result<Self, ToonDbError> {
-        let mut handle = DbHandle::File(ToonDb::open(path)?);
+        let cfg = ToonDbConfig {
+            buffer_frames: r2_durability::cache_budget_pages_from_env(),
+            ..ToonDbConfig::default()
+        };
+        let mut handle = DbHandle::File(ToonDb::open_with_config(path, cfg)?);
         let cache = InMemoryStorage::new();
         init_and_hydrate(&mut handle, &cache)?;
         Ok(Self {
-            db: Mutex::new(handle),
+            db: Arc::new(Mutex::new(handle)),
             cache,
             backend_label: "toonstudio-rust-db (file-wal)".to_string(),
             fail_next_writes: AtomicUsize::new(0),
+            poisoned: AtomicBool::new(false),
+            r2_durability: None,
         })
     }
 
     pub fn open_from_env() -> Result<Self, ToonDbError> {
-        if let Ok(path) = std::env::var("TOONSTUDIO_RUST_DB_PATH") {
-            let trimmed = path.trim();
-            if !trimmed.is_empty() {
-                return Self::open_file(trimmed);
-            }
-        }
-        Self::open_in_memory()
+        Self::open_from_env_impl()
+    }
+
+    pub fn flush_r2_durability(&self) -> Result<Option<r2_durability::R2FlushStats>, String> {
+        self.r2_durability.as_ref().map(|h| h.flush_and_stop()).transpose()
+    }
+
+    pub(super) fn notify_r2_dirty(&self) {
+        if let Some(h) = &self.r2_durability { h.notify_dirty(); }
     }
 
     pub fn backend_label(&self) -> &str {
@@ -76,23 +90,24 @@ impl RustDbStorage {
     }
 
     pub fn execute_sql(&self, sql: &str, params: &[DbValue]) -> Result<ExecuteOutput, ToonDbError> {
-        let mut db = self
-            .db
-            .lock()
-            .map_err(|_| ToonDbError::Io("db lock poisoned".into()))?;
+        let mut db = self.db.lock().map_err(|_| {
+            self.poisoned.store(true, Ordering::SeqCst);
+            ToonDbError::Io("db lock poisoned".into())
+        })?;
         db.execute(sql, params)
     }
 
     pub fn checkpoint(&self) -> Result<CheckpointStats, ToonDbError> {
-        let mut db = self
-            .db
-            .lock()
-            .map_err(|_| ToonDbError::Io("db lock poisoned".into()))?;
+        let mut db = self.db.lock().map_err(|_| {
+            self.poisoned.store(true, Ordering::SeqCst);
+            ToonDbError::Io("db lock poisoned".into())
+        })?;
         db.checkpoint()
     }
 }
 
 mod accounts_and_library;
+pub mod r2_durability;
 mod snapshots;
 mod transactions;
 mod uploads_and_traffic;
@@ -101,18 +116,22 @@ impl CoreStorage for RustDbStorage {
     fn domain_store(&self) -> Option<&dyn crate::routes::domain_store::DomainStore> {
         Some(self)
     }
+    fn flush_durability(&self) {
+        let _ = self.flush_r2_durability();
+    }
     fn is_ready(&self) -> bool {
-        self.db.lock().is_ok() && self.cache.is_ready()
+        !self.poisoned.load(Ordering::Relaxed) && self.cache.is_ready()
     }
     fn get_app_config(&self) -> AppConfigRecord {
         self.cache.get_app_config()
     }
     fn set_app_config(&self, config: AppConfigRecord) -> Result<(), StorageError> {
-        let mut db = self.lock_db()?;
-        db.with_txn(&self.fail_next_writes, |h, txn| {
-            upsert_kv_txn(h, txn, "app_config", "singleton", &config)
-        })?;
-        self.cache.set_app_config(config)
+        self.write_with_db(|db| {
+            db.with_txn(&self.fail_next_writes, |h, txn| {
+                upsert_kv_txn(h, txn, "app_config", "singleton", &config)
+            })?;
+            self.cache.set_app_config(config)
+        })
     }
     fn is_session_allowed(&self, user_id: &str, session_version: u64) -> bool {
         self.cache.is_session_allowed(user_id, session_version)
@@ -397,54 +416,19 @@ impl CoreStorage for RustDbStorage {
         uid: &str,
         patch: UserProfilePatch,
     ) -> Result<UserRecord, StorageError> {
-        let mut db = self.lock_db()?;
-        crate::rust_db_domains::update_user_profile_db(
-            &mut db,
-            &self.fail_next_writes,
-            &self.cache,
-            uid,
-            patch,
-        )
+        self.write_domain(|db, f, c| crate::rust_db_domains::update_user_profile_db(db, f, c, uid, patch))
     }
     fn soft_delete_user(&self, uid: &str, now_iso: &str) -> Result<String, StorageError> {
-        let mut db = self.lock_db()?;
-        crate::rust_db_domains::soft_delete_user_db(
-            &mut db,
-            &self.fail_next_writes,
-            &self.cache,
-            uid,
-            now_iso,
-        )
+        self.write_domain(|db, f, c| crate::rust_db_domains::soft_delete_user_db(db, f, c, uid, now_iso))
     }
     fn upsert_me_review(&self, uid: &str, input: MeReviewInput) -> Result<(), StorageError> {
-        let mut db = self.lock_db()?;
-        crate::rust_db_domains::upsert_me_review_db(
-            &mut db,
-            &self.fail_next_writes,
-            &self.cache,
-            uid,
-            input,
-        )
+        self.write_domain(|db, f, c| crate::rust_db_domains::upsert_me_review_db(db, f, c, uid, input))
     }
     fn delete_me_review(&self, uid: &str, title_id: &str) -> Result<(), StorageError> {
-        let mut db = self.lock_db()?;
-        crate::rust_db_domains::delete_me_review_db(
-            &mut db,
-            &self.fail_next_writes,
-            &self.cache,
-            uid,
-            title_id,
-        )
+        self.write_domain(|db, f, c| crate::rust_db_domains::delete_me_review_db(db, f, c, uid, title_id))
     }
     fn toggle_me_review_like(&self, uid: &str, review_id: &str) -> Result<bool, StorageError> {
-        let mut db = self.lock_db()?;
-        crate::rust_db_domains::toggle_me_review_like_db(
-            &mut db,
-            &self.fail_next_writes,
-            &self.cache,
-            uid,
-            review_id,
-        )
+        self.write_domain(|db, f, c| crate::rust_db_domains::toggle_me_review_like_db(db, f, c, uid, review_id))
     }
     fn upsert_me_rating(
         &self,
@@ -453,16 +437,7 @@ impl CoreStorage for RustDbStorage {
         value_x10: Option<i32>,
         now_iso: &str,
     ) -> Result<(), StorageError> {
-        let mut db = self.lock_db()?;
-        crate::rust_db_domains::upsert_me_rating_db(
-            &mut db,
-            &self.fail_next_writes,
-            &self.cache,
-            uid,
-            title_id,
-            value_x10,
-            now_iso,
-        )
+        self.write_domain(|db, f, c| crate::rust_db_domains::upsert_me_rating_db(db, f, c, uid, title_id, value_x10, now_iso))
     }
     fn upsert_me_read(
         &self,
@@ -470,25 +445,10 @@ impl CoreStorage for RustDbStorage {
         title_id: &str,
         state: Option<String>,
     ) -> Result<(), StorageError> {
-        let mut db = self.lock_db()?;
-        crate::rust_db_domains::upsert_me_read_db(
-            &mut db,
-            &self.fail_next_writes,
-            &self.cache,
-            uid,
-            title_id,
-            state,
-        )
+        self.write_domain(|db, f, c| crate::rust_db_domains::upsert_me_read_db(db, f, c, uid, title_id, state))
     }
     fn toggle_me_subscription(&self, uid: &str, title_id: &str) -> Result<bool, StorageError> {
-        let mut db = self.lock_db()?;
-        crate::rust_db_domains::toggle_me_subscription_db(
-            &mut db,
-            &self.fail_next_writes,
-            &self.cache,
-            uid,
-            title_id,
-        )
+        self.write_domain(|db, f, c| crate::rust_db_domains::toggle_me_subscription_db(db, f, c, uid, title_id))
     }
     fn mutate_me_collection(
         &self,
@@ -496,15 +456,7 @@ impl CoreStorage for RustDbStorage {
         cmd: CollectionMutationCommand,
         now_iso: &str,
     ) -> Result<Value, StorageError> {
-        let mut db = self.lock_db()?;
-        crate::rust_db_domains::mutate_me_collection_db(
-            &mut db,
-            &self.fail_next_writes,
-            &self.cache,
-            uid,
-            cmd,
-            now_iso,
-        )
+        self.write_domain(|db, f, c| crate::rust_db_domains::mutate_me_collection_db(db, f, c, uid, cmd, now_iso))
     }
     fn merge_me_data(
         &self,
@@ -512,15 +464,7 @@ impl CoreStorage for RustDbStorage {
         input: MeMergeInput,
         now_iso: &str,
     ) -> Result<Value, StorageError> {
-        let mut db = self.lock_db()?;
-        crate::rust_db_domains::merge_me_data_db(
-            &mut db,
-            &self.fail_next_writes,
-            &self.cache,
-            uid,
-            input,
-            now_iso,
-        )
+        self.write_domain(|db, f, c| crate::rust_db_domains::merge_me_data_db(db, f, c, uid, input, now_iso))
     }
     fn get_canon_characters(&self, owner_id: &str) -> Result<CanonSnapshotRecord, StorageError> {
         self.cache.get_canon_characters(owner_id)
@@ -532,16 +476,7 @@ impl CoreStorage for RustDbStorage {
         doc: Value,
         now_iso: &str,
     ) -> Result<CanonSnapshotRecord, StorageError> {
-        let mut db = self.lock_db()?;
-        crate::rust_db_domains::save_canon_characters_db(
-            &mut db,
-            &self.fail_next_writes,
-            &self.cache,
-            owner_id,
-            base_rev,
-            doc,
-            now_iso,
-        )
+        self.write_domain(|db, f, c| crate::rust_db_domains::save_canon_characters_db(db, f, c, owner_id, base_rev, doc, now_iso))
     }
     fn get_comic_world(&self, owner_id: &str) -> Result<ComicWorldSnapshotRecord, StorageError> {
         self.cache.get_comic_world(owner_id)
@@ -553,16 +488,7 @@ impl CoreStorage for RustDbStorage {
         doc: Value,
         now_iso: &str,
     ) -> Result<ComicWorldSnapshotRecord, StorageError> {
-        let mut db = self.lock_db()?;
-        crate::rust_db_domains::save_comic_world_db(
-            &mut db,
-            &self.fail_next_writes,
-            &self.cache,
-            owner_id,
-            base_rev,
-            doc,
-            now_iso,
-        )
+        self.write_domain(|db, f, c| crate::rust_db_domains::save_comic_world_db(db, f, c, owner_id, base_rev, doc, now_iso))
     }
     fn list_feedback_posts(&self, filter: FeedbackListFilter) -> Result<Value, StorageError> {
         self.cache.list_feedback_posts(filter)
@@ -580,15 +506,7 @@ impl CoreStorage for RustDbStorage {
         input: NewFeedbackPostInput,
         now_iso: &str,
     ) -> Result<Value, StorageError> {
-        let mut db = self.lock_db()?;
-        crate::rust_db_community_ops::create_feedback_post_db(
-            &mut db,
-            &self.fail_next_writes,
-            &self.cache,
-            uid,
-            input,
-            now_iso,
-        )
+        self.write_domain(|db, f, c| crate::rust_db_community_ops::create_feedback_post_db(db, f, c, uid, input, now_iso))
     }
     fn list_feedback_replies(&self, post_id: &str) -> Result<Vec<Value>, StorageError> {
         self.cache.list_feedback_replies(post_id)
@@ -598,14 +516,7 @@ impl CoreStorage for RustDbStorage {
         input: NewFeedbackReplyInput,
         now_iso: &str,
     ) -> Result<Value, StorageError> {
-        let mut db = self.lock_db()?;
-        crate::rust_db_community_ops::create_feedback_reply_db(
-            &mut db,
-            &self.fail_next_writes,
-            &self.cache,
-            input,
-            now_iso,
-        )
+        self.write_domain(|db, f, c| crate::rust_db_community_ops::create_feedback_reply_db(db, f, c, input, now_iso))
     }
     fn set_feedback_vote(
         &self,
@@ -613,38 +524,17 @@ impl CoreStorage for RustDbStorage {
         uid: &str,
         voted: bool,
     ) -> Result<(bool, usize), StorageError> {
-        let mut db = self.lock_db()?;
-        crate::rust_db_community_ops::set_feedback_vote_db(
-            &mut db,
-            &self.fail_next_writes,
-            &self.cache,
-            post_id,
-            uid,
-            voted,
-        )
+        self.write_domain(|db, f, c| crate::rust_db_community_ops::set_feedback_vote_db(db, f, c, post_id, uid, voted))
     }
     fn update_feedback_progress(
         &self,
         input: FeedbackProgressUpdateInput,
         now_iso: &str,
     ) -> Result<Value, StorageError> {
-        let mut db = self.lock_db()?;
-        crate::rust_db_community_ops::update_feedback_progress_db(
-            &mut db,
-            &self.fail_next_writes,
-            &self.cache,
-            input,
-            now_iso,
-        )
+        self.write_domain(|db, f, c| crate::rust_db_community_ops::update_feedback_progress_db(db, f, c, input, now_iso))
     }
     fn accept_participation(&self, rec: ParticipationRecord) -> Result<bool, StorageError> {
-        let mut db = self.lock_db()?;
-        crate::rust_db_community_ops::accept_participation_db(
-            &mut db,
-            &self.fail_next_writes,
-            &self.cache,
-            rec,
-        )
+        self.write_domain(|db, f, c| crate::rust_db_community_ops::accept_participation_db(db, f, c, rec))
     }
     fn withdraw_participation(
         &self,
@@ -652,15 +542,7 @@ impl CoreStorage for RustDbStorage {
         withdrawal_hash: &str,
         now_ms: u64,
     ) -> Result<bool, StorageError> {
-        let mut db = self.lock_db()?;
-        crate::rust_db_community_ops::withdraw_participation_db(
-            &mut db,
-            &self.fail_next_writes,
-            &self.cache,
-            submission_id,
-            withdrawal_hash,
-            now_ms,
-        )
+        self.write_domain(|db, f, c| crate::rust_db_community_ops::withdraw_participation_db(db, f, c, submission_id, withdrawal_hash, now_ms))
     }
     fn summarize_participation(&self, now_ms: u64) -> Result<Value, StorageError> {
         self.cache.summarize_participation(now_ms)
@@ -710,15 +592,7 @@ impl CoreStorage for RustDbStorage {
         fingerprint: Option<&str>,
         now_ms: u64,
     ) -> Result<Value, StorageError> {
-        let mut db = self.lock_db()?;
-        crate::rust_db_community_ops::apply_operation_policy_db(
-            &mut db,
-            &self.fail_next_writes,
-            &self.cache,
-            input,
-            fingerprint,
-            now_ms,
-        )
+        self.write_domain(|db, f, c| crate::rust_db_community_ops::apply_operation_policy_db(db, f, c, input, fingerprint, now_ms))
     }
     fn create_business_inquiry(
         &self,
@@ -726,15 +600,7 @@ impl CoreStorage for RustDbStorage {
         now_ms: u64,
         now_iso: &str,
     ) -> Result<(), StorageError> {
-        let mut db = self.lock_db()?;
-        crate::rust_db_community_ops::create_business_inquiry_db(
-            &mut db,
-            &self.fail_next_writes,
-            &self.cache,
-            input,
-            now_ms,
-            now_iso,
-        )
+        self.write_domain(|db, f, c| crate::rust_db_community_ops::create_business_inquiry_db(db, f, c, input, now_ms, now_iso))
     }
     fn list_business_inquiries_admin(
         &self,
@@ -752,15 +618,6 @@ impl CoreStorage for RustDbStorage {
         status: &str,
         now_iso: &str,
     ) -> Result<Value, StorageError> {
-        let mut db = self.lock_db()?;
-        crate::rust_db_community_ops::set_business_inquiry_status_db(
-            &mut db,
-            &self.fail_next_writes,
-            &self.cache,
-            actor_id,
-            inquiry_id,
-            status,
-            now_iso,
-        )
+        self.write_domain(|db, f, c| crate::rust_db_community_ops::set_business_inquiry_status_db(db, f, c, actor_id, inquiry_id, status, now_iso))
     }
 }

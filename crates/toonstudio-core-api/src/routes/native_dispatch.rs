@@ -1,0 +1,442 @@
+//! 네이티브 도메인 라우트 디스패치 및 Strangler Fig 혼합 모드 분기 모듈.
+
+use super::{
+    admin_boards, admin_production_changes, admin_workspace, auth, auth_extended, business_inquiry,
+    catalog, catalog_cover, collab_hiring, community_participation, creator_analytics,
+    creator_ecosystem, creator_resources, creator_studio, creator_support, feedback, fortune, health,
+    incidents, integrations_developer_manifest, ip_governance, learning, legal, me,
+    membership_operations, operation_policy, personal_cloud, promotion, research, settlement,
+    shared_rate_limit, space_access, space_booking, space_decoration, strangler_proxy, studio_ai,
+    studio_music, studio_projects, studio_realtime_ticket, studio_strokes_tsh1, studio_team_trash,
+    studio_uploads, supporter_payment, team_billing, traffic_og, CoreState,
+};
+use crate::http_types::{HttpMethod, HttpRequest, HttpResponse};
+use crate::pg_read_queries::PgAuthUser;
+use crate::security_middleware::{verify_upstream_session, ApiError, RequestContext};
+
+fn needs_live_upstream_session(req: &HttpRequest) -> bool {
+    req.method == HttpMethod::Post
+        && (req.path.starts_with("/api/studio-ai/chat")
+            || req.path.starts_with("/api/research/")
+            || req.path == "/api/studio-music/generate")
+}
+
+fn resolve_live_auth_ctx<'a>(
+    req: &HttpRequest,
+    ctx: &'a RequestContext,
+    state: &CoreState,
+    owned: &'a mut Option<RequestContext>,
+) -> &'a RequestContext {
+    if state.rust_db_authoritative() || state.pg_read.is_some() || !needs_live_upstream_session(req)
+    {
+        return ctx;
+    }
+    let Some(candidate) = ctx.auth_user.as_ref() else {
+        return ctx;
+    };
+    if verify_upstream_session(
+        req,
+        candidate,
+        &state.config,
+        state.trusted_upstream_outbound.as_ref(),
+        &ctx.request_id,
+    ) {
+        return ctx;
+    }
+    let mut cleared = ctx.clone();
+    cleared.auth_user = None;
+    *owned = Some(cleared);
+    owned.as_ref().unwrap_or(ctx)
+}
+
+pub(super) fn matches_domain(path: &str, root: &str) -> bool {
+    path == root
+        || path
+            .strip_prefix(root)
+            .is_some_and(|suffix| suffix.starts_with('/'))
+}
+
+fn will_definitely_handle_natively_in_mixed_mode(
+    req: &HttpRequest,
+    state: &CoreState,
+    rust_db_auth: bool,
+) -> bool {
+    let path = req.normalized_lower_path.as_str();
+    if state.pg_read.is_some()
+        && req.method == HttpMethod::Get
+        && matches!(path, "/api/auth/session" | "/api/auth/accounts")
+    {
+        return true;
+    }
+    if req.method == HttpMethod::Get && req.path == "/api/kmas/references" {
+        return true;
+    }
+    if catalog_cover::will_handle_natively(req, &state.config) {
+        return true;
+    }
+    if (state.pg_read.is_some() || rust_db_auth)
+        && req.method == HttpMethod::Get
+        && req
+            .path
+            .strip_prefix("/api/titles/")
+            .and_then(|s| s.strip_suffix("/reviews"))
+            .is_some_and(|id| !id.is_empty() && !id.contains('/'))
+    {
+        return true;
+    }
+    if studio_ai::matches_route(req, rust_db_auth) {
+        return true;
+    }
+    if crate::realtime::is_native_realtime_path(path, &state.config)
+        && (req.query.contains_key("EIO") || req.query_first("transport") == Some("polling"))
+    {
+        return true;
+    }
+    if rust_db_auth {
+        return matches_domain(path, "/api/studio/space/access")
+            || matches_domain(path, "/api/studio/space/decoration")
+            || matches_domain(path, "/api/studio/space/furniture")
+            || matches_domain(path, "/api/team-subscriptions")
+            || matches_domain(path, "/api/marketplace/settlements")
+            || matches_domain(path, "/api/admin/marketplace/settlements")
+            || matches_domain(path, "/api/admin/incident-status")
+            || matches_domain(path, "/api/admin/incidents")
+            || matches_domain(path, "/api/admin/incident-monitor")
+            || matches_domain(path, "/api/supporter-payments")
+            || matches_domain(path, "/api/admin/supporter-payments")
+            || path == studio_team_trash::PURGE
+            || space_booking::matches(path)
+            || collab_hiring::matches_path(path)
+            || admin_production_changes::matches_path(path)
+            || admin_workspace::matches_path(path)
+            || studio_realtime_ticket::matches_path(path)
+            || personal_cloud::matches_path(path)
+            || fortune::matches_path(path)
+            || membership_operations::matches_path(path);
+    }
+    false
+}
+
+pub(super) fn route_request(
+    req: &HttpRequest,
+    ctx: &RequestContext,
+    pg_auth_user: Option<&PgAuthUser>,
+    peer: Option<std::net::IpAddr>,
+    state: &CoreState,
+) -> Result<HttpResponse, ApiError> {
+    let rust_db_auth = state.rust_db_authoritative();
+    let standalone = state.config.legacy_api_upstream_url.is_none();
+    let auth_user_id = ctx.auth_user.as_ref().map(|u| u.user_id.as_str());
+    let client_ip = shared_rate_limit::resolve_rate_limit_client_ip(req, peer, &state.config);
+
+    let may_proxy_to_legacy = !standalone
+        && strangler_proxy::identify_remaining_module_with_mode(
+            &req.normalized_lower_path,
+            rust_db_auth,
+        )
+        .is_some();
+    if !may_proxy_to_legacy
+        || will_definitely_handle_natively_in_mixed_mode(req, state, rust_db_auth)
+    {
+        if let Some(limited) = state.rate_limiter.check_authenticated_request_now(
+            req,
+            auth_user_id,
+            client_ip.as_deref(),
+        ) {
+            return Ok(limited);
+        }
+        if let Some(res) =
+            route_native_request(req, ctx, pg_auth_user, peer, state, rust_db_auth)?
+        {
+            return Ok(res);
+        }
+        return strangler_proxy::handle_with_mode(req, ctx, &state.config, rust_db_auth);
+    }
+
+    if rust_db_auth {
+        if let Some(limited) = state.rate_limiter.peek_authenticated_request_now(
+            req,
+            auth_user_id,
+            client_ip.as_deref(),
+        ) {
+            return Ok(limited);
+        }
+    }
+
+    match route_native_request(req, ctx, pg_auth_user, peer, state, rust_db_auth) {
+        Ok(Some(res)) => {
+            if let Some(limited) = state.rate_limiter.check_authenticated_request_now(
+                req,
+                auth_user_id,
+                client_ip.as_deref(),
+            ) {
+                return Ok(limited);
+            }
+            Ok(res)
+        }
+        Err(err) => {
+            if let Some(limited) = state.rate_limiter.check_authenticated_request_now(
+                req,
+                auth_user_id,
+                client_ip.as_deref(),
+            ) {
+                return Ok(limited);
+            }
+            Err(err)
+        }
+        Ok(None) => strangler_proxy::handle_with_mode(req, ctx, &state.config, rust_db_auth),
+    }
+}
+
+fn route_native_request(
+    req: &HttpRequest,
+    ctx: &RequestContext,
+    pg_auth_user: Option<&PgAuthUser>,
+    peer: Option<std::net::IpAddr>,
+    state: &CoreState,
+    rust_db_auth: bool,
+) -> Result<Option<HttpResponse>, ApiError> {
+    let db = state.storage.as_ref();
+    let outbound = state.outbound.as_ref();
+    let pg_read = state.pg_read.as_deref();
+    let standalone = state.config.legacy_api_upstream_url.is_none();
+
+    if let Some(res) = health::handle(
+        req,
+        &state.config,
+        db,
+        pg_read,
+        &state.rust_db_backend,
+        rust_db_auth,
+        state.trusted_upstream_outbound.as_ref(),
+    )? {
+        return Ok(Some(res));
+    }
+    if let Some(pg) = pg_read {
+        if let Some(res) = auth::handle_pg_read(req, ctx, &state.config, pg, pg_auth_user)? {
+            return Ok(Some(res));
+        }
+    }
+    if standalone {
+        if let Some(res) = integrations_developer_manifest::handle(req) {
+            return Ok(Some(res));
+        }
+    }
+    let path = req.normalized_lower_path.as_str();
+    let in_domain = |root: &str| matches_domain(path, root);
+    if rust_db_auth && (in_domain("/api/auth") || strangler_proxy::is_org_sso(path)) {
+        let response = state
+            .journal
+            .run(state, state.auth_extended.as_ref(), false, || {
+                if let Some(res) =
+                    auth::handle_with_ext(req, ctx, &state.config, db, Some(&state.auth_extended))?
+                {
+                    return Ok(Some(res));
+                }
+                auth_extended::handle(req, ctx, &state.config, db, &state.auth_extended)
+            })?;
+        if let Some(res) = response {
+            return Ok(Some(res));
+        }
+    }
+    if let Some(res) = catalog::handle(
+        req,
+        &catalog::CatalogDeps {
+            ctx,
+            config: &state.config,
+            storage: db,
+            catalog: &state.catalog,
+            episodes: &state.episodes,
+            kmas: &state.kmas,
+            pg_read,
+            outbound,
+            rust_db_authoritative: rust_db_auth,
+        },
+    )? {
+        return Ok(Some(res));
+    }
+    if let Some(res) = learning::handle(req, &state.learning, outbound)? {
+        return Ok(Some(res));
+    }
+    if let Some(res) = creator_resources::handle(req, outbound, &state.creator_resources)? {
+        return Ok(Some(res));
+    }
+    if let Some(res) = traffic_og::handle(req, &state.config, db, &state.catalog, rust_db_auth)? {
+        return Ok(Some(res));
+    }
+    if let Some(res) = legal::handle(req)? {
+        return Ok(Some(res));
+    }
+
+    let mut owned_ctx = None;
+    let verified_ctx = resolve_live_auth_ctx(req, ctx, state, &mut owned_ctx);
+
+    if let Some(res) = research::handle(req, verified_ctx, &state.research, outbound)? {
+        return Ok(Some(res));
+    }
+    if let Some(res) = studio_music::handle(req, verified_ctx, outbound)? {
+        return Ok(Some(res));
+    }
+    if let Some(res) = studio_ai::handle(
+        req,
+        verified_ctx,
+        &state.config,
+        db,
+        &state.ai,
+        rust_db_auth,
+    )? {
+        return Ok(Some(res));
+    }
+
+    if rust_db_auth {
+        if in_domain("/api/studio/space/access") {
+            return space_access::handle(req, ctx, state).map(Some);
+        }
+        if in_domain("/api/studio/space/decoration") || in_domain("/api/studio/space/furniture") {
+            return space_decoration::handle(req, ctx, state).map(Some);
+        }
+        if in_domain("/api/team-subscriptions") {
+            return team_billing::handle(req, ctx, state).map(Some);
+        }
+        if in_domain("/api/marketplace/settlements")
+            || in_domain("/api/admin/marketplace/settlements")
+        {
+            return settlement::handle(req, ctx, state).map(Some);
+        }
+        if in_domain("/api/admin/incident-status")
+            || in_domain("/api/admin/incidents")
+            || in_domain("/api/admin/incident-monitor")
+        {
+            return incidents::handle(req, ctx, state).map(Some);
+        }
+        if in_domain("/api/supporter-payments") || in_domain("/api/admin/supporter-payments") {
+            return supporter_payment::handle(req, ctx, state, peer).map(Some);
+        }
+        if let Some(res) = promotion::handle(req, ctx, state)? {
+            return Ok(Some(res));
+        }
+        if let Some(res) = creator_support::handle(req, ctx, state)? {
+            return Ok(Some(res));
+        }
+        if let Some(res) = creator_ecosystem::handle(req, ctx, state, peer)? {
+            return Ok(Some(res));
+        }
+        if let Some(res) = ip_governance::handle(req, ctx, state)? {
+            return Ok(Some(res));
+        }
+        if let Some(res) = admin_boards::handle(req, ctx, state)? {
+            return Ok(Some(res));
+        }
+        if let Some(res) = collab_hiring::handle(state, &state.hiring_workspace, req, ctx)? {
+            return Ok(Some(res));
+        }
+        if let Some(res) =
+            admin_production_changes::handle(state, &state.production_changes, req, ctx)?
+        {
+            return Ok(Some(res));
+        }
+        if let Some(res) = admin_workspace::handle(state, &state.admin_workspace, req, ctx)? {
+            return Ok(Some(res));
+        }
+        if studio_realtime_ticket::matches_path(path) {
+            if let Some(res) = studio_realtime_ticket::handle(state, req, ctx, |s, cred, perm| {
+                space_access::verify_guest_permission(state, s, cred, perm)
+            })? {
+                return Ok(Some(res));
+            }
+        }
+        if personal_cloud::matches_path(path) {
+            if let Some(res) = personal_cloud::handle(state, &state.personal_cloud, req, ctx)? {
+                return Ok(Some(res));
+            }
+        }
+        if fortune::matches_path(path) {
+            if let Some(res) = fortune::handle(state, &state.fortune_snapshot, req, ctx)? {
+                return Ok(Some(res));
+            }
+        }
+        if membership_operations::matches_path(path) {
+            if let Some(res) =
+                membership_operations::handle(state, &state.membership_operations, req, ctx)?
+            {
+                return Ok(Some(res));
+            }
+        }
+        if let Some(res) = studio_projects::handle(req, ctx, db)? {
+            return Ok(Some(res));
+        }
+        if let Some(res) = studio_strokes_tsh1::handle(
+            req,
+            ctx,
+            &state.stroke_tsh1,
+            state.realtime_plane.as_ref(),
+            Some(&state.realtime_hub),
+            &state.creator_studio,
+        )? {
+            return Ok(Some(res));
+        }
+        if let Some(res) = studio_uploads::handle(req, ctx, db)? {
+            return Ok(Some(res));
+        }
+        if let Some(res) = me::handle(req, ctx, &state.config, db)? {
+            return Ok(Some(res));
+        }
+        if let Some(res) = feedback::handle(req, ctx, db)? {
+            return Ok(Some(res));
+        }
+        if let Some(res) = community_participation::handle(req, ctx, db)? {
+            return Ok(Some(res));
+        }
+        if let Some(res) = creator_analytics::handle(req, ctx, db, &state.catalog)? {
+            return Ok(Some(res));
+        }
+        if in_domain("/api/commerce") || in_domain("/api/admin/commerce") {
+            if let Some(res) = state.journal.run(
+                state,
+                state.commerce.as_ref(),
+                req.method.is_read_only(),
+                || super::commerce::handle(req, ctx, &state.config, db, &state.commerce),
+            )? {
+                return Ok(Some(res));
+            }
+        }
+        if in_domain("/api/creator")
+            || path == studio_team_trash::PURGE
+            || space_booking::matches(path)
+        {
+            if let Some(res) = state.journal.run(
+                state,
+                state.creator_studio.as_ref(),
+                req.method.is_read_only(),
+                || {
+                    if space_booking::matches(path) {
+                        return space_booking::handle(req, ctx, state).map(Some);
+                    }
+                    if let Some(res) = studio_team_trash::handle(req, ctx, state)? {
+                        return Ok(Some(res));
+                    }
+                    creator_studio::handle(req, ctx, db, &state.creator_studio)
+                },
+            )? {
+                return Ok(Some(res));
+            }
+        }
+        if let Some(res) = operation_policy::handle(req, ctx, db)? {
+            return Ok(Some(res));
+        }
+        if let Some(res) = business_inquiry::handle(req, ctx, db)? {
+            return Ok(Some(res));
+        }
+    }
+
+    if crate::realtime::is_native_realtime_path(&req.normalized_lower_path, &state.config)
+        && (req.query.contains_key("EIO") || req.query_first("transport") == Some("polling"))
+    {
+        return Ok(Some(crate::realtime::handle_polling_request(
+            &state.realtime_hub,
+            req,
+        )));
+    }
+
+    Ok(None)
+}

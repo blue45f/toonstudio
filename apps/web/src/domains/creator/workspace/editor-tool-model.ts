@@ -16,6 +16,7 @@ export type StudioMenu =
   | "template"
   | "collage"
   | "bubble"
+  | "cut"
   | "sticker"
   | "elements"
   | "char"

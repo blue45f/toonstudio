@@ -232,7 +232,7 @@ export function measureStudioBrushSubPixelGridDispersion(
   };
 }
 
-/** 고해상도 사용자 알파맵(>=32px) 또는 파라미터 절차적 팁은 풀해상도 텍스처 스탬프를 우선한다. */
+/** 고해상도 사용자 알파맵(>=32px), 파라미터 절차적 팁, 경도로 정한 둥근 팁은 풀해상도 텍스처 스탬프를 우선한다. */
 export function studioBrushTipRequestsFullTextureAuthority(
   tip: NormalizedStudioBrushTipSettings,
 ): boolean {
@@ -240,6 +240,7 @@ export function studioBrushTipRequestsFullTextureAuthority(
     (tip.alphaMapBase64 !== null
       && tip.alphaMapSize >= STUDIO_BRUSH_HIGH_RES_FULL_TEXTURE_MIN_SIZE)
     || tip.parametric !== undefined
+    || tip.edge !== undefined
   );
 }
 
@@ -282,6 +283,7 @@ export function studioBrushTipUsesAnalyticSoftFalloff(
   const activeDual = primary && studioBrushDualBrushIsActive(dualBrush);
   return tip.shape === "soft"
     && tip.alphaMapBase64 === null
+    && tip.edge === undefined
     && (
       !activeDual
       || (!fullTextureAuthority && dualBrush?.blendMode === "screen")

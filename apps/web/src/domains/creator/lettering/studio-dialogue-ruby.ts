@@ -56,8 +56,10 @@ type DialogueRubyElement = DialogueElementLike & {
   }[];
 };
 
-const MAX_RUBY_CODE_UNITS = 80;
-const MAX_SPANS_PER_ELEMENT = 64;
+/** 읽기 하나의 길이. */
+export const DIALOGUE_RUBY_LIMIT = 80;
+/** 글자 요소 하나에 적을 수 있는 루비와 구간 서식의 수. 저마다 센다. */
+export const DIALOGUE_SPAN_LIMIT = 64;
 
 function finiteOffset(value: unknown, textLength: number): number | null {
   if (typeof value !== "number" || !Number.isFinite(value)) return null;
@@ -74,7 +76,7 @@ function sanitizeRuby(value: string): string | null {
     if (code <= 31 || (code >= 127 && code <= 159)) continue;
     safe += character;
   }
-  safe = safe.normalize("NFKC").trim().slice(0, MAX_RUBY_CODE_UNITS);
+  safe = safe.normalize("NFKC").trim().slice(0, DIALOGUE_RUBY_LIMIT);
   return safe || null;
 }
 
@@ -122,7 +124,7 @@ export function applyDialogueRubySpan(
       const existing = [...(rich.rubySpans ?? [])].filter(
         (candidate) => !spansOverlap(candidate, span)
       );
-      if (existing.length >= MAX_SPANS_PER_ELEMENT) return element;
+      if (existing.length >= DIALOGUE_SPAN_LIMIT) return element;
       existing.push(span);
       existing.sort((left, right) => left.start - right.start || left.end - right.end);
       changed = true;
@@ -201,7 +203,7 @@ export function applyDialogueRangeFormat(
       const existing = [...(rich.rangeFormats ?? [])].filter(
         (candidate) => !spansOverlap(candidate, { start, end })
       );
-      if (existing.length >= MAX_SPANS_PER_ELEMENT) return element;
+      if (existing.length >= DIALOGUE_SPAN_LIMIT) return element;
       existing.push({
         start,
         end,

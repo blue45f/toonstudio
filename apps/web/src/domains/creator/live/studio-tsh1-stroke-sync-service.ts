@@ -10,6 +10,11 @@
  *   네트워크 단절 시 상한(128개 배치) 오프라인 큐에 보존한 뒤 자동 재전송한다.
  */
 
+import {
+  compressBinaryPayloadIfSmaller,
+  decompressBinaryPayloadBounded,
+  type CompressedBinaryPayload,
+} from "./studio-binary-payload-compression";
 import { studioBinaryStrokeSyncEnabled } from "./studio-binary-stroke-sync-feature";
 import {
   BRUSH_XYTP_STRIDE,
@@ -251,7 +256,15 @@ export function encodeDrawElementsToTshbBatch(
 
 interface QueuedBinaryUpload {
   readonly url: string;
-  readonly tshbBytes: Uint8Array;
+  payload: CompressedBinaryPayload;
+  compactionAttempted: boolean;
+}
+
+export interface StudioOfflineQueueMemoryStats {
+  readonly queuedBatches: number;
+  readonly storedBytes: number;
+  readonly originalBytes: number;
+  readonly compressedCount: number;
 }
 
 export interface StudioTsh1StrokeSyncClientOptions {
@@ -278,6 +291,25 @@ export class StudioTsh1StrokeSyncClient {
 
   get queuedBatchCount(): number {
     return this.offlineQueue.length;
+  }
+
+  getOfflineQueueMemoryStats(): StudioOfflineQueueMemoryStats {
+    let storedBytes = 0;
+    let originalBytes = 0;
+    let compressedCount = 0;
+    for (const entry of this.offlineQueue) {
+      storedBytes += entry.payload.bytes.byteLength;
+      originalBytes += entry.payload.originalBytes;
+      if (entry.payload.encoding === "deflate-raw") {
+        compressedCount += 1;
+      }
+    }
+    return {
+      queuedBatches: this.offlineQueue.length,
+      storedBytes,
+      originalBytes,
+      compressedCount,
+    };
   }
 
   private buildHeaders(contentType?: string): Record<string, string> {
@@ -309,7 +341,15 @@ export class StudioTsh1StrokeSyncClient {
       layerKind: input.layerKind ?? "coloring",
     });
     const url = `${this.baseUrl}${STUDIO_STROKES_TSH1_ENDPOINT}?${params.toString()}`;
-    this.enqueueUpload({ url, tshbBytes: encoded.tshbBytes });
+    this.enqueueUpload({
+      url,
+      payload: {
+        encoding: "raw",
+        bytes: encoded.tshbBytes,
+        originalBytes: encoded.tshbBytes.byteLength,
+      },
+      compactionAttempted: false,
+    });
     return this.flushOfflineQueue();
   }
 
@@ -320,23 +360,47 @@ export class StudioTsh1StrokeSyncClient {
     this.offlineQueue.push(entry);
   }
 
+  private async compactOfflineQueueEntries(): Promise<void> {
+    for (;;) {
+      const pending = this.offlineQueue.find(
+        (entry) => entry.payload.encoding === "raw" && !entry.compactionAttempted,
+      );
+      if (!pending) break;
+      pending.compactionAttempted = true;
+      const sourceBytes = pending.payload.bytes;
+      const compacted = await compressBinaryPayloadIfSmaller(sourceBytes);
+      if (pending.payload.bytes === sourceBytes) {
+        pending.payload = compacted;
+      }
+    }
+  }
+
   async flushOfflineQueue(): Promise<StudioStrokeSyncServerReceipt | null> {
     if (this.inflightFlush) return this.inflightFlush;
     const run = (async (): Promise<StudioStrokeSyncServerReceipt | null> => {
       let lastReceipt: StudioStrokeSyncServerReceipt | null = null;
       while (this.offlineQueue.length > 0) {
         const head = this.offlineQueue[0]!;
+        let restoredBytes: Uint8Array;
         try {
-          const bodyCopy = new Uint8Array(head.tshbBytes.byteLength);
-          bodyCopy.set(head.tshbBytes);
+          restoredBytes = await decompressBinaryPayloadBounded(head.payload);
+        } catch {
+          // 손상되거나 상한을 초과한 오프라인 항목은 큐 고착을 막기 위해 폐기
+          if (this.offlineQueue[0] === head) this.offlineQueue.shift();
+          continue;
+        }
+        try {
+          const requestBytes = new Uint8Array(restoredBytes.byteLength);
+          requestBytes.set(restoredBytes);
           const response = await this.fetchFn(head.url, {
             method: "POST",
             credentials: "include",
             headers: this.buildHeaders("application/octet-stream"),
-            body: bodyCopy.buffer,
+            body: requestBytes.buffer,
           });
           if (!response.ok) {
             if (response.status >= 500 || response.status === 429) {
+              await this.compactOfflineQueueEntries();
               break;
             }
             // 4xx 영구 거절 페이로드는 큐 고착을 막기 위해 폐기
@@ -346,7 +410,8 @@ export class StudioTsh1StrokeSyncClient {
           if (this.offlineQueue[0] === head) this.offlineQueue.shift();
           lastReceipt = (await response.json()) as StudioStrokeSyncServerReceipt;
         } catch {
-          // 오프라인/네트워크 오류: 큐 선두에 그대로 유지하고 다음 플러시 때 재전송
+          // 오프라인/네트워크 오류: 대기 중인 배치를 네이티브 deflate-raw로 압축해 메모리를 절감한 뒤 보존
+          await this.compactOfflineQueueEntries();
           break;
         }
       }

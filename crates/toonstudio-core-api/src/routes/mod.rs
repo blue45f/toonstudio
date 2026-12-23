@@ -1,6 +1,8 @@
 //! Core HTTP/1.1 라우터, 보안 미들웨어 파이프라인, Strangler Fig 통합 디스패처.
 
 mod admin_boards;
+mod admin_production_changes;
+mod admin_workspace;
 pub mod auth;
 pub mod auth_extended;
 pub mod auth_extended_oauth;
@@ -12,6 +14,7 @@ pub mod catalog_discovery;
 pub mod catalog_kmas;
 pub mod catalog_stateless;
 mod client_limits;
+mod collab_hiring;
 pub mod commerce;
 pub mod community_participation;
 pub mod creator_analytics;
@@ -34,7 +37,7 @@ mod creator_support;
 pub mod domain_store;
 mod domain_users;
 pub mod feedback;
-pub mod fortune_source;
+mod fortune;
 pub mod health;
 pub mod incidents;
 pub mod integrations_developer_manifest;
@@ -44,8 +47,11 @@ pub mod legal;
 pub mod me;
 pub mod me_canon_world;
 pub mod me_validation;
+mod membership_operations;
 pub mod music_composition;
+mod native_dispatch;
 pub mod operation_policy;
+mod personal_cloud;
 mod promotion;
 pub mod research;
 pub mod research_provider;
@@ -59,6 +65,7 @@ mod strangler_proxy_upstream;
 pub mod studio_ai;
 pub mod studio_music;
 pub mod studio_projects;
+mod studio_realtime_ticket;
 pub mod studio_strokes_tsh1;
 pub(crate) mod studio_stroke_access;
 mod studio_team_trash;
@@ -74,17 +81,15 @@ use crate::catalog_episodes::TitleEpisodesStore;
 use crate::catalog_store::CatalogStore;
 use crate::config::ServerConfig;
 use crate::crypto::unix_timestamp_ms;
-use crate::http_types::{HttpMethod, HttpRequest, HttpResponse};
+use crate::http_types::{HttpRequest, HttpResponse};
 use crate::outbound_http::{OutboundHttpClient, SystemOutboundHttpClient};
 use crate::pg_read::PgReadPool;
-use crate::pg_read_queries::PgAuthUser;
 use crate::routes::studio_ai::StudioAiRuntime;
 use crate::rust_db_adapter::RustDbStorage;
 use crate::security_middleware::{
     apply_cors_headers, apply_security_headers, authenticate_session_with_pg,
     check_csrf_protection, check_edge_origin_auth, check_runtime_role_guard,
-    format_exception_response, handle_cors_preflight, resolve_request_id, verify_upstream_session,
-    ApiError, RequestContext,
+    format_exception_response, handle_cors_preflight, resolve_request_id, RequestContext,
 };
 use crate::storage::{CoreStorage, InMemoryStorage};
 
@@ -106,6 +111,12 @@ pub struct CoreState {
     checking: std::sync::Mutex<()>,
     payments: std::sync::Mutex<supporter_payment::Payments>,
     boards: admin_boards::Boards,
+    hiring_workspace: std::sync::Mutex<collab_hiring::HiringWorkspace>,
+    production_changes: std::sync::Mutex<admin_production_changes::ProductionChanges>,
+    admin_workspace: std::sync::Mutex<admin_workspace::AdminWorkspaceLedger>,
+    personal_cloud: std::sync::Mutex<personal_cloud::PersonalCloudLedger>,
+    fortune_snapshot: std::sync::Mutex<fortune::FortuneSnapshotLedger>,
+    membership_operations: std::sync::Mutex<membership_operations::MembershipOperationsLedger>,
     pub config: ServerConfig,
     pub storage: Arc<dyn CoreStorage>,
     pub catalog: CatalogStore,
@@ -133,13 +144,21 @@ impl CoreState {
         let explicit_wal = std::env::var("TOONSTUDIO_RUST_DB_PATH")
             .ok()
             .is_some_and(|v| !v.trim().is_empty());
+        let any_r2_env = [
+            "TOONSTUDIO_RUST_DB_R2_ENDPOINT",
+            "TOONSTUDIO_RUST_DB_R2_BUCKET",
+            "TOONSTUDIO_RUST_DB_R2_ACCESS_KEY_ID",
+            "TOONSTUDIO_RUST_DB_R2_SECRET_ACCESS_KEY",
+        ]
+        .iter()
+        .any(|k| std::env::var(k).ok().is_some_and(|v| !v.trim().is_empty()));
         match RustDbStorage::open_from_env() {
             Ok(db) => {
                 let label = db.backend_label().to_string();
                 Self::try_with_storage(config, Arc::new(db), label)
             }
-            Err(err) if explicit_wal => Err(format!(
-                "TOONSTUDIO_RUST_DB_PATH failed to open (fail-closed): {err}"
+            Err(err) if explicit_wal || any_r2_env => Err(format!(
+                "TOONSTUDIO_RUST_DB_PATH/R2 durability failed to open (fail-closed): {err}"
             )),
             Err(_) => Self::try_with_storage(
                 config,
@@ -189,6 +208,12 @@ impl CoreState {
             checking: Default::default(),
             payments: Default::default(),
             boards: Default::default(),
+            hiring_workspace: Default::default(),
+            production_changes: Default::default(),
+            admin_workspace: Default::default(),
+            personal_cloud: Default::default(),
+            fortune_snapshot: Default::default(),
+            membership_operations: Default::default(),
             config,
             storage,
             catalog: CatalogStore::new(),
@@ -303,7 +328,7 @@ pub(crate) fn dispatch_from_peer(
         return res;
     }
 
-    match route_request(req, &ctx, resolved.pg_user.as_ref(), peer, state) {
+    match native_dispatch::route_request(req, &ctx, resolved.pg_user.as_ref(), peer, state) {
         Ok(mut res) => {
             apply_security_headers(&mut res, &state.config, &ctx.request_id);
             apply_cors_headers(req, &mut res, &state.config);
@@ -315,398 +340,6 @@ pub(crate) fn dispatch_from_peer(
             res
         }
     }
-}
-
-fn needs_live_upstream_session(req: &HttpRequest) -> bool {
-    req.method == HttpMethod::Post
-        && (req.path.starts_with("/api/studio-ai/chat")
-            || req.path.starts_with("/api/research/")
-            || req.path == "/api/studio-music/generate")
-}
-
-fn resolve_live_auth_ctx<'a>(
-    req: &HttpRequest,
-    ctx: &'a RequestContext,
-    state: &CoreState,
-    owned: &'a mut Option<RequestContext>,
-) -> &'a RequestContext {
-    if state.rust_db_authoritative() || state.pg_read.is_some() || !needs_live_upstream_session(req)
-    {
-        return ctx;
-    }
-    let Some(candidate) = ctx.auth_user.as_ref() else {
-        return ctx;
-    };
-    if verify_upstream_session(
-        req,
-        candidate,
-        &state.config,
-        state.trusted_upstream_outbound.as_ref(),
-        &ctx.request_id,
-    ) {
-        return ctx;
-    }
-    let mut cleared = ctx.clone();
-    cleared.auth_user = None;
-    *owned = Some(cleared);
-    owned.as_ref().unwrap_or(ctx)
-}
-
-fn matches_domain(path: &str, root: &str) -> bool {
-    path == root
-        || path
-            .strip_prefix(root)
-            .is_some_and(|suffix| suffix.starts_with('/'))
-}
-
-fn will_definitely_handle_natively_in_mixed_mode(
-    req: &HttpRequest,
-    state: &CoreState,
-    rust_db_auth: bool,
-) -> bool {
-    let path = req.normalized_lower_path.as_str();
-    if state.pg_read.is_some()
-        && req.method == HttpMethod::Get
-        && matches!(path, "/api/auth/session" | "/api/auth/accounts")
-    {
-        return true;
-    }
-    if req.method == HttpMethod::Get && req.path == "/api/kmas/references" {
-        return true;
-    }
-    if catalog_cover::will_handle_natively(req, &state.config) {
-        return true;
-    }
-    if (state.pg_read.is_some() || rust_db_auth)
-        && req.method == HttpMethod::Get
-        && req
-            .path
-            .strip_prefix("/api/titles/")
-            .and_then(|s| s.strip_suffix("/reviews"))
-            .is_some_and(|id| !id.is_empty() && !id.contains('/'))
-    {
-        return true;
-    }
-    if studio_ai::matches_route(req, rust_db_auth) {
-        return true;
-    }
-    if crate::realtime::is_native_realtime_path(path, &state.config)
-        && (req.query.contains_key("EIO") || req.query_first("transport") == Some("polling"))
-    {
-        return true;
-    }
-    if rust_db_auth {
-        return matches_domain(path, "/api/studio/space/access")
-            || matches_domain(path, "/api/studio/space/decoration")
-            || matches_domain(path, "/api/studio/space/furniture")
-            || matches_domain(path, "/api/team-subscriptions")
-            || matches_domain(path, "/api/marketplace/settlements")
-            || matches_domain(path, "/api/admin/marketplace/settlements")
-            || matches_domain(path, "/api/admin/incident-status")
-            || matches_domain(path, "/api/admin/incidents")
-            || matches_domain(path, "/api/admin/incident-monitor")
-            || matches_domain(path, "/api/supporter-payments")
-            || matches_domain(path, "/api/admin/supporter-payments")
-            || path == studio_team_trash::PURGE
-            || space_booking::matches(path);
-    }
-    false
-}
-
-fn route_request(
-    req: &HttpRequest,
-    ctx: &RequestContext,
-    pg_auth_user: Option<&PgAuthUser>,
-    peer: Option<std::net::IpAddr>,
-    state: &CoreState,
-) -> Result<HttpResponse, ApiError> {
-    let rust_db_auth = state.rust_db_authoritative();
-    let standalone = state.config.legacy_api_upstream_url.is_none();
-    let auth_user_id = ctx.auth_user.as_ref().map(|u| u.user_id.as_str());
-    let client_ip = shared_rate_limit::resolve_rate_limit_client_ip(req, peer, &state.config);
-
-    let may_proxy_to_legacy = !standalone
-        && strangler_proxy::identify_remaining_module_with_mode(
-            &req.normalized_lower_path,
-            rust_db_auth,
-        )
-        .is_some();
-    if !may_proxy_to_legacy || will_definitely_handle_natively_in_mixed_mode(req, state, rust_db_auth)
-    {
-        if let Some(limited) = state.rate_limiter.check_authenticated_request_now(
-            req,
-            auth_user_id,
-            client_ip.as_deref(),
-        ) {
-            return Ok(limited);
-        }
-        if let Some(res) =
-            route_native_request(req, ctx, pg_auth_user, peer, state, rust_db_auth)?
-        {
-            return Ok(res);
-        }
-        return strangler_proxy::handle_with_mode(req, ctx, &state.config, rust_db_auth);
-    }
-
-    if rust_db_auth {
-        if let Some(limited) = state.rate_limiter.peek_authenticated_request_now(
-            req,
-            auth_user_id,
-            client_ip.as_deref(),
-        ) {
-            return Ok(limited);
-        }
-    }
-
-    match route_native_request(req, ctx, pg_auth_user, peer, state, rust_db_auth) {
-        Ok(Some(res)) => {
-            if let Some(limited) = state.rate_limiter.check_authenticated_request_now(
-                req,
-                auth_user_id,
-                client_ip.as_deref(),
-            ) {
-                return Ok(limited);
-            }
-            Ok(res)
-        }
-        Err(err) => {
-            if let Some(limited) = state.rate_limiter.check_authenticated_request_now(
-                req,
-                auth_user_id,
-                client_ip.as_deref(),
-            ) {
-                return Ok(limited);
-            }
-            Err(err)
-        }
-        Ok(None) => strangler_proxy::handle_with_mode(req, ctx, &state.config, rust_db_auth),
-    }
-}
-
-fn route_native_request(
-    req: &HttpRequest,
-    ctx: &RequestContext,
-    pg_auth_user: Option<&PgAuthUser>,
-    peer: Option<std::net::IpAddr>,
-    state: &CoreState,
-    rust_db_auth: bool,
-) -> Result<Option<HttpResponse>, ApiError> {
-    let db = state.storage.as_ref();
-    let outbound = state.outbound.as_ref();
-    let pg_read = state.pg_read.as_deref();
-    let standalone = state.config.legacy_api_upstream_url.is_none();
-
-    if let Some(res) = health::handle(
-        req,
-        &state.config,
-        db,
-        pg_read,
-        &state.rust_db_backend,
-        rust_db_auth,
-        state.trusted_upstream_outbound.as_ref(),
-    )? {
-        return Ok(Some(res));
-    }
-    if let Some(pg) = pg_read {
-        if let Some(res) = auth::handle_pg_read(req, ctx, &state.config, pg, pg_auth_user)? {
-            return Ok(Some(res));
-        }
-    }
-    if standalone {
-        if let Some(res) = integrations_developer_manifest::handle(req) {
-            return Ok(Some(res));
-        }
-        if let Some(res) = fortune_source::handle(req) {
-            return Ok(Some(res));
-        }
-    }
-    let path = req.normalized_lower_path.as_str();
-    let in_domain = |root: &str| {
-        path == root
-            || path
-                .strip_prefix(root)
-                .is_some_and(|suffix| suffix.starts_with('/'))
-    };
-    if rust_db_auth && (in_domain("/api/auth") || strangler_proxy::is_org_sso(path)) {
-        let response = state
-            .journal
-            .run(state, state.auth_extended.as_ref(), false, || {
-                if let Some(res) =
-                    auth::handle_with_ext(req, ctx, &state.config, db, Some(&state.auth_extended))?
-                {
-                    return Ok(Some(res));
-                }
-                auth_extended::handle(req, ctx, &state.config, db, &state.auth_extended)
-            })?;
-        if let Some(res) = response {
-            return Ok(Some(res));
-        }
-    }
-    if let Some(res) = catalog::handle(
-        req,
-        &catalog::CatalogDeps {
-            ctx,
-            config: &state.config,
-            storage: db,
-            catalog: &state.catalog,
-            episodes: &state.episodes,
-            kmas: &state.kmas,
-            pg_read,
-            outbound,
-            rust_db_authoritative: rust_db_auth,
-        },
-    )? {
-        return Ok(Some(res));
-    }
-    if let Some(res) = learning::handle(req, &state.learning, outbound)? {
-        return Ok(Some(res));
-    }
-    if let Some(res) = creator_resources::handle(req, outbound, &state.creator_resources)? {
-        return Ok(Some(res));
-    }
-    if let Some(res) = traffic_og::handle(req, &state.config, db, &state.catalog, rust_db_auth)? {
-        return Ok(Some(res));
-    }
-    if let Some(res) = legal::handle(req)? {
-        return Ok(Some(res));
-    }
-
-    let mut owned_ctx = None;
-    let verified_ctx = resolve_live_auth_ctx(req, ctx, state, &mut owned_ctx);
-
-    if let Some(res) = research::handle(req, verified_ctx, &state.research, outbound)? {
-        return Ok(Some(res));
-    }
-    if let Some(res) = studio_music::handle(req, verified_ctx, outbound)? {
-        return Ok(Some(res));
-    }
-    if let Some(res) = studio_ai::handle(
-        req,
-        verified_ctx,
-        &state.config,
-        db,
-        &state.ai,
-        rust_db_auth,
-    )? {
-        return Ok(Some(res));
-    }
-
-    if rust_db_auth {
-        if in_domain("/api/studio/space/access") {
-            return space_access::handle(req, ctx, state).map(Some);
-        }
-        if in_domain("/api/studio/space/decoration") || in_domain("/api/studio/space/furniture") {
-            return space_decoration::handle(req, ctx, state).map(Some);
-        }
-        if in_domain("/api/team-subscriptions") {
-            return team_billing::handle(req, ctx, state).map(Some);
-        }
-        if in_domain("/api/marketplace/settlements")
-            || in_domain("/api/admin/marketplace/settlements")
-        {
-            return settlement::handle(req, ctx, state).map(Some);
-        }
-        if in_domain("/api/admin/incident-status")
-            || in_domain("/api/admin/incidents")
-            || in_domain("/api/admin/incident-monitor")
-        {
-            return incidents::handle(req, ctx, state).map(Some);
-        }
-        if in_domain("/api/supporter-payments") || in_domain("/api/admin/supporter-payments") {
-            return supporter_payment::handle(req, ctx, state, peer).map(Some);
-        }
-        if let Some(res) = promotion::handle(req, ctx, state)? {
-            return Ok(Some(res));
-        }
-        if let Some(res) = creator_support::handle(req, ctx, state)? {
-            return Ok(Some(res));
-        }
-        if let Some(res) = creator_ecosystem::handle(req, ctx, state, peer)? {
-            return Ok(Some(res));
-        }
-        if let Some(res) = ip_governance::handle(req, ctx, state)? {
-            return Ok(Some(res));
-        }
-        if let Some(res) = admin_boards::handle(req, ctx, state)? {
-            return Ok(Some(res));
-        }
-        if let Some(res) = studio_projects::handle(req, ctx, db)? {
-            return Ok(Some(res));
-        }
-        if let Some(res) = studio_strokes_tsh1::handle(
-            req,
-            ctx,
-            &state.stroke_tsh1,
-            state.realtime_plane.as_ref(),
-            Some(&state.realtime_hub),
-            &state.creator_studio,
-        )? {
-            return Ok(Some(res));
-        }
-        if let Some(res) = studio_uploads::handle(req, ctx, db)? {
-            return Ok(Some(res));
-        }
-        if let Some(res) = me::handle(req, ctx, &state.config, db)? {
-            return Ok(Some(res));
-        }
-        if let Some(res) = feedback::handle(req, ctx, db)? {
-            return Ok(Some(res));
-        }
-        if let Some(res) = community_participation::handle(req, ctx, db)? {
-            return Ok(Some(res));
-        }
-        if let Some(res) = creator_analytics::handle(req, ctx, db, &state.catalog)? {
-            return Ok(Some(res));
-        }
-        if in_domain("/api/commerce") || in_domain("/api/admin/commerce") {
-            if let Some(res) = state.journal.run(
-                state,
-                state.commerce.as_ref(),
-                req.method.is_read_only(),
-                || commerce::handle(req, ctx, &state.config, db, &state.commerce),
-            )? {
-                return Ok(Some(res));
-            }
-        }
-        if in_domain("/api/creator")
-            || path == studio_team_trash::PURGE
-            || space_booking::matches(path)
-        {
-            if let Some(res) = state.journal.run(
-                state,
-                state.creator_studio.as_ref(),
-                req.method.is_read_only(),
-                || {
-                    if space_booking::matches(path) {
-                        return space_booking::handle(req, ctx, state).map(Some);
-                    }
-                    if let Some(res) = studio_team_trash::handle(req, ctx, state)? {
-                        return Ok(Some(res));
-                    }
-                    creator_studio::handle(req, ctx, db, &state.creator_studio)
-                },
-            )? {
-                return Ok(Some(res));
-            }
-        }
-        if let Some(res) = operation_policy::handle(req, ctx, db)? {
-            return Ok(Some(res));
-        }
-        if let Some(res) = business_inquiry::handle(req, ctx, db)? {
-            return Ok(Some(res));
-        }
-    }
-
-    if crate::realtime::is_native_realtime_path(&req.normalized_lower_path, &state.config)
-        && (req.query.contains_key("EIO") || req.query_first("transport") == Some("polling"))
-    {
-        return Ok(Some(crate::realtime::handle_polling_request(
-            &state.realtime_hub,
-            req,
-        )));
-    }
-
-    Ok(None)
 }
 
 #[allow(clippy::too_many_arguments)]

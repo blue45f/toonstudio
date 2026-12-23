@@ -8,7 +8,10 @@ impl RustDbStorage {
         db.with_txn(&self.fail_next_writes, |h, txn| {
             persist_user_txn(h, txn, &user)
         })?;
-        self.cache.create_user(user)
+        let out = self.cache.create_user(user)?;
+        drop(db);
+        self.notify_r2_dirty();
+        Ok(out)
     }
     pub(super) fn db_verify_user_email(
         &self,
@@ -26,7 +29,10 @@ impl RustDbStorage {
         db.with_txn(&self.fail_next_writes, |h, txn| {
             persist_user_txn(h, txn, &u)
         })?;
-        self.cache.verify_user_email(user_id, verified_at)
+        let out = self.cache.verify_user_email(user_id, verified_at)?;
+        drop(db);
+        self.notify_r2_dirty();
+        Ok(out)
     }
     pub(super) fn db_revoke_user_sessions(&self, user_id: &str) -> Result<u64, StorageError> {
         if user_id.starts_with("demo-") {
@@ -43,6 +49,8 @@ impl RustDbStorage {
             persist_user_txn(h, txn, &u)
         })?;
         let _ = self.cache.revoke_user_sessions(user_id)?;
+        drop(db);
+        self.notify_r2_dirty();
         Ok(next_ver)
     }
     pub(super) fn db_unlink_provider(
@@ -73,7 +81,10 @@ impl RustDbStorage {
         db.with_txn(&self.fail_next_writes, |h, txn| {
             persist_user_txn(h, txn, &u)
         })?;
-        self.cache.unlink_provider(user_id, provider)
+        let out = self.cache.unlink_provider(user_id, provider)?;
+        drop(db);
+        self.notify_r2_dirty();
+        Ok(out)
     }
     pub(super) fn db_issue_one_time_token(
         &self,
@@ -102,7 +113,10 @@ impl RustDbStorage {
             )
         })?;
         self.cache
-            .issue_one_time_token(purpose, user_id, token_hash, expires_at_ms)
+            .issue_one_time_token(purpose, user_id, token_hash, expires_at_ms)?;
+        drop(db);
+        self.notify_r2_dirty();
+        Ok(())
     }
     pub(super) fn db_consume_one_time_token(
         &self,
@@ -137,8 +151,12 @@ impl RustDbStorage {
                 &tok,
             )
         })?;
-        self.cache
-            .consume_one_time_token(purpose, token_hash, now_ms)
+        let out = self
+            .cache
+            .consume_one_time_token(purpose, token_hash, now_ms)?;
+        drop(db);
+        self.notify_r2_dirty();
+        Ok(out)
     }
     pub(super) fn db_get_project_library(&self, user_id: &str) -> Vec<StudioProjectLibraryEntry> {
         self.cache.get_project_library(user_id)
@@ -201,6 +219,8 @@ impl RustDbStorage {
             }
             return Err(err);
         }
+        drop(db);
+        self.notify_r2_dirty();
         Ok(merged)
     }
 }

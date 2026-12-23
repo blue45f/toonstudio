@@ -472,7 +472,7 @@ export function buildStudioMenuAssetLoaderEntries({
 }): readonly StudioMenuAssetLoaderEntry[] {
   return [
     {
-      active: menu === "template",
+      active: menu === "template" || menu === "cut",
       loaded: panelLayoutPresetsLength > 0,
       setLoading: setPanelLayoutsLoading,
       setError: setPanelLayoutsError,

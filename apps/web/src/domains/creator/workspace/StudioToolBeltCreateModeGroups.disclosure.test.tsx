@@ -36,11 +36,15 @@ vi.mock("./tool-belt-lazy-ui", () => ({
   LazyStudioStyleToolPopoverBody: () => <div>Style body</div>,
   preloadStudioAiToolPopoverBody: vi.fn(),
   preloadStudioAssetToolPopoverBody: vi.fn(),
+  preloadStudioCutToolPopoverBody: vi.fn(),
   preloadStudioSceneToolPopoverBody: vi.fn(),
   preloadStudioStyleToolPopoverBody: vi.fn(),
 }));
 vi.mock("../StudioLazySurfaceFallback", () => ({ StudioPanelLoading: () => null }));
-vi.mock("../StudioToolBeltCreateModeInsertTools", () => ({ StudioToolBeltCreateModeInsertTools: () => <div data-testid="core-insert-tools">삽입·말풍선·이미지</div> }));
+vi.mock("../StudioToolBeltCreateModeInsertTools", () => ({
+  StudioToolBeltCreateModeInsertTools: () => <div data-testid="core-insert-tools">삽입·말풍선·이미지</div>,
+  StudioToolBeltInsertWindows: () => null,
+}));
 vi.mock("../inspector/StudioToolHint", () => ({ StudioToolHintTarget: ({ children }: Children) => <>{children}</> }));
 
 afterEach(cleanup);

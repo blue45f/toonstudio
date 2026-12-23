@@ -120,7 +120,7 @@ pub fn handle(
     rust_db_authoritative: bool,
 ) -> Result<Option<HttpResponse>, ApiError> {
     match (&req.method, req.path.as_str()) {
-        (HttpMethod::Get, "/api/studio-ai/status") => Ok(Some(ai_status(ai))),
+        (HttpMethod::Get, "/api/studio-ai/status") => Ok(Some(ai_status(ai, ctx))),
         (HttpMethod::Post, "/api/studio-ai/chat") => chat(req, ctx, ai).map(Some),
         (HttpMethod::Post, "/api/studio-ai/chat/stream") => chat_stream(req, ctx, ai).map(Some),
         (HttpMethod::Get, "/api/studio/ai/free-quota-status")
@@ -207,9 +207,14 @@ fn text_embedding_16(text: &str) -> Vec<f32> {
     }
     vec
 }
-fn ai_status(ai: &StudioAiRuntime) -> HttpResponse {
+fn ai_status(ai: &StudioAiRuntime, ctx: &RequestContext) -> HttpResponse {
+    let cache_control = if ctx.auth_user.is_none() {
+        "public, max-age=15, s-maxage=30, stale-while-revalidate=120"
+    } else {
+        "private, no-store, max-age=0"
+    };
     let Some(gw) = ai.gateway.as_deref() else {
-        return HttpResponse::json(
+        let mut res = HttpResponse::json(
             200,
             &json!({
                 "enabled": false,
@@ -219,6 +224,8 @@ fn ai_status(ai: &StudioAiRuntime) -> HttpResponse {
                 "paidBillingBlocked": true,
             }),
         );
+        res.set_header("Cache-Control", cache_control);
+        return res;
     };
     let configured_providers: Vec<&str> = gw
         .providers
@@ -252,7 +259,7 @@ fn ai_status(ai: &StudioAiRuntime) -> HttpResponse {
             })),
         }),
     );
-    res.set_header("Cache-Control", "no-store, max-age=0");
+    res.set_header("Cache-Control", cache_control);
     res
 }
 

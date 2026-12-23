@@ -35,6 +35,8 @@ const COARSE_POINTER_TOUCH_TARGET_PX = 52;
 const DEFAULT_ROTATION_DEGREES_PER_PIXEL = 0.38;
 const DEFAULT_TOUCH_ROTATION_DEGREES_PER_PIXEL = 0.26;
 const ROTATION_EPSILON_DEGREES = 0.01;
+/** 단추를 감싼 상자는 누름을 받지 않는다. 받으면 겹친 단추가 비켜도 그 밑의 핸들을 누를 수 없다. */
+const PASS_THROUGH: CSSProperties = { pointerEvents: "none" };
 
 export type StudioVrmJointHandleBone =
   | "hips"
@@ -785,7 +787,7 @@ function RotationHandle({
 
   return (
     <group ref={groupRef}>
-      <Html center transform={false} zIndexRange={[80, 10]} pointerEvents="none">
+      <Html center transform={false} zIndexRange={[80, 10]} style={PASS_THROUGH}>
         <button
           type="button"
           aria-label={controlLabel}
@@ -1269,7 +1271,7 @@ function Handle({
 
   return (
     <group ref={groupRef}>
-      <Html center transform={false} zIndexRange={[80, 10]} pointerEvents="none">
+      <Html center transform={false} zIndexRange={[80, 10]} style={PASS_THROUGH}>
         <button
           type="button"
           aria-label={controlLabel}

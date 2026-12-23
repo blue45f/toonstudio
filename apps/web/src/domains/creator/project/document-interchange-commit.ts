@@ -322,7 +322,10 @@ export async function prepareStudioDocumentInterchangeCommit(
 
   if (pending.kind === "clip") {
     // 미리보기 이후 선택한 배치와 현재 문서의 요소 수를 함께 검사한다. 숨긴 요소도 저장해야 한다.
-    const importedCount = pending.result.elements.length;
+    // 지금 페이지에는 이미 배경이 있으므로 용지는 새 페이지에만 깐다.
+    const paper = options.choice === "current-page" ? null : pending.result.paper;
+    const imported = [...(paper?.element ? [paper.element] : []), ...pending.result.elements];
+    const importedCount = imported.length;
     const elementCount = importedCount
       + (options.choice === "current-page" ? options.pages[index].elements.length : 0);
     if (elementCount > STUDIO_PROJECT_MAX_ELEMENTS_PER_PAGE_OR_MASTER) {
@@ -342,7 +345,7 @@ export async function prepareStudioDocumentInterchangeCommit(
         ? {
             ...page,
             canvasH: Math.max(page.canvasH, importedHeight),
-            elements: [...page.elements, ...pending.result.elements] as El[],
+            elements: [...page.elements, ...imported],
             groups: [...(page.groups ?? []), ...pending.result.groups],
           }
         : page);
@@ -350,7 +353,8 @@ export async function prepareStudioDocumentInterchangeCommit(
       const page: PageState = {
         ...options.createBlankPage(options.createId, importedHeight),
         name: pending.fileName.replace(/\.clip$/iu, "") || "CLIP 가져오기",
-        elements: [...pending.result.elements] as El[],
+        ...(paper === null ? {} : { bg: paper.color }),
+        elements: imported,
         groups: [...pending.result.groups],
       };
       pages = [...options.pages];

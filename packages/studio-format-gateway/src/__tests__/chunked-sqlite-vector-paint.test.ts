@@ -206,6 +206,11 @@ describe("보이는 테두리", () => {
     expect(places(pieces[1]![0]!)).toEqual([[0, 1 / 3], [1, 0], [2, 0], [2, 2 / 3]].map(([segment, t]) => [segment, expect.closeTo(t!, 12)]));
   });
 
+  it("한 꼭짓점만 다른 말풍선 안으로 들어가도 끊는다", () => {
+    const pieces = clipBalloonOutlinePieces([balloon([[0, 0], [60, 30], [0, 60]]), square(50, 20, 30)], { tolerance: 0.1 })!;
+    expect(pieces[0]!.map(corners)).toEqual([[[50, expect.closeTo(35, 12)], [0, 60], [0, 0], [50, expect.closeTo(25, 12)]]]);
+  });
+
   it("다른 말풍선 안에 든 테두리는 모두 감추고, 테두리가 없는 객체는 비운다", () => {
     const pieces = clipBalloonOutlinePieces([square(0, 0, 100), square(20, 20, 10), square(200, 0, 10, { balloonFlags: 0x120 })], { tolerance: 0.1 })!;
     expect(pieces.map((lines) => lines.length)).toEqual([1, 0, 0]);

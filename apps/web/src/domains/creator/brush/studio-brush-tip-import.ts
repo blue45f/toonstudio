@@ -1,11 +1,11 @@
-import { encodeStudioBrushTipAlphaMapBase64 } from "./studio-brush-tip-stamp";
+import { encodeStudioBrushTip, type EncodedStudioBrushTip } from "./studio-brush-tip-picture-encoder";
 
 export const STUDIO_BRUSH_TIP_IMPORT_LIMITS = {
   maxBytes: 4 * 1024 * 1024,
   maxSourceDimension: 4096,
   maxSourcePixels: 16 * 1024 * 1024,
-  minOutputSize: 8,
-  maxOutputSize: 64,
+  minOutputSize: 32,
+  maxOutputSize: 256,
 } as const;
 
 export type StudioBrushTipImportErrorCode =
@@ -67,9 +67,7 @@ export interface StudioBrushTipAlphaMask {
   source: StudioBrushTipMaskSource;
 }
 
-export interface ImportedStudioBrushTip {
-  alphaMapBase64: string;
-  alphaMapSize: number;
+export interface ImportedStudioBrushTip extends EncodedStudioBrushTip {
   sourceWidth: number;
   sourceHeight: number;
   source: StudioBrushTipMaskSource;
@@ -345,8 +343,7 @@ export async function importStudioBrushTipPng(
   const pixels = await (options.decode ?? decodeStudioBrushTipInBrowser)(file, header, outputSize);
   const mask = buildStudioBrushTipAlphaMask(pixels);
   return {
-    alphaMapBase64: encodeStudioBrushTipAlphaMapBase64(mask.bytes),
-    alphaMapSize: mask.size,
+    ...encodeStudioBrushTip(mask.bytes, mask.size),
     sourceWidth: header.width,
     sourceHeight: header.height,
     source: mask.source,

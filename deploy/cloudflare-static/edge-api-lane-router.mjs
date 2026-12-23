@@ -84,6 +84,9 @@ const SENSITIVE_CORE_PREFIXES = Object.freeze([
   "/api/studio/ai/credits",
   "/api/studio-ai/billing",
   "/api/studio-ai/credits",
+  "/api/personal-cloud",
+  "/api/membership/operations",
+  "/api/studio-realtime",
 ]);
 
 const AI_ASSIST_PREFIXES = Object.freeze([
@@ -147,6 +150,14 @@ export const PUBLIC_READ_ROUTE_POLICIES = Object.freeze([
   routePolicy("commerce-config", "exact", "/api/commerce/config", 300, 3600, 1800, 604800),
   routePolicy("creator-resources", "exact", "/api/creator-resources/providers", 300, 3600, 1800, 604800),
   routePolicy("fortune-characters", "exact", "/api/fortune/characters", 300, 3600, 1800, 604800),
+  routePolicy("fortune-capabilities", "exact", "/api/fortune/capabilities", 60, 1800, 300, 86400),
+  routePolicy("fortune-calendar", "exact", "/api/fortune/calendar", 60, 1800, 300, 86400),
+  routePolicy("fortune-special-days", "exact", "/api/fortune/special-days", 60, 1800, 300, 86400),
+  routePolicy("fortune-horoscope", "exact", "/api/fortune/horoscope", 60, 1800, 300, 86400),
+  routePolicy("legal-policies", "prefix", "/api/legal/policies", 300, 1800, 300, 86400),
+  routePolicy("studio-ai-status", "exact", "/api/studio-ai/status", 15, 120, 30, 3600),
+  routePolicy("studio-music-status", "exact", "/api/studio-music/status", 15, 120, 30, 3600),
+  routePolicy("research-status", "exact", "/api/research/status", 15, 120, 30, 3600),
 ]);
 
 const EXACT_PUBLIC_READ_POLICY_MAP = new Map(

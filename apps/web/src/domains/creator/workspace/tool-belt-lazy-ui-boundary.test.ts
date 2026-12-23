@@ -39,6 +39,13 @@ const BODY_SPECS = [
     preload: "preloadStudioBubbleToolPopoverBody",
     importPath: "../lettering/StudioBubbleToolPopoverBody",
   },
+  {
+    id: "cut-menu",
+    module: "template/StudioCutToolPopoverBody",
+    lazyComponent: "LazyStudioCutToolPopoverBody",
+    preload: "preloadStudioCutToolPopoverBody",
+    importPath: "../template/StudioCutToolPopoverBody",
+  },
 ] as const;
 
 const DEFAULT_LEAF_MODULES = [
@@ -108,11 +115,11 @@ function namedImportIsTypeOnly(file: ts.SourceFile, module: string): boolean {
 }
 
 describe("Studio ToolBelt intent-lazy popover boundary", () => {
-  it("keeps exactly five literal body chunks behind retryable intent loaders", () => {
+  it("keeps exactly six literal body chunks behind retryable intent loaders", () => {
     const registry = sourceFile("./tool-belt-lazy-ui.ts");
 
-    expect(callCount(registry, "createStudioIntentLazyLoader")).toBe(5);
-    expect(callCount(registry, "lazyRetry")).toBe(5);
+    expect(callCount(registry, "createStudioIntentLazyLoader")).toBe(6);
+    expect(callCount(registry, "lazyRetry")).toBe(6);
     expect(dynamicImports(registry).toSorted()).toEqual(
       [
         ...BODY_SPECS.map(({ importPath }) => importPath),
@@ -142,14 +149,14 @@ describe("Studio ToolBelt intent-lazy popover boundary", () => {
     }
   });
 
-  it("keeps the five portal roots in ToolBelt while only their children suspend", () => {
+  it("keeps the six portal roots in ToolBelt while only their children suspend", () => {
     const toolBelt =
       read("../StudioToolBeltContent.tsx") +
       read("../StudioToolBeltCreateModeGroups.tsx") +
       read("../StudioToolBeltCreateModeInsertTools.tsx");
 
-    expect(toolBelt.match(/<StudioFloatingToolPopover\b/gu)).toHaveLength(5);
-    expect(toolBelt.match(/<LazyStudio\w+ToolPopoverBody\b/gu)).toHaveLength(5);
+    expect(toolBelt.match(/<StudioFloatingToolPopover\b/gu)).toHaveLength(6);
+    expect(toolBelt.match(/<LazyStudio\w+ToolPopoverBody\b/gu)).toHaveLength(6);
 
     for (const { id, module, lazyComponent, preload } of BODY_SPECS) {
       expect(toolBelt).toContain(`id="${id}"`);

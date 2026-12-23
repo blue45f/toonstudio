@@ -53,7 +53,14 @@ pub fn handle_with_env(
                     "creditsPerFetch": per_fetch,
                 }),
             );
-            res.set_header("Cache-Control", "no-store, max-age=0");
+            res.set_header(
+                "Cache-Control",
+                if ctx.auth_user.is_none() {
+                    "public, max-age=15, s-maxage=30, stale-while-revalidate=120"
+                } else {
+                    "private, no-store, max-age=0"
+                },
+            );
             Ok(Some(res))
         }
         (HttpMethod::Post, "/api/research/brief") => {
@@ -455,5 +462,21 @@ mod tests {
         assert_eq!(val["credits"], json!(1));
         assert_eq!(val["charged"], json!(false));
         assert_eq!(val["result"]["overview"], json!("연출 요약"));
+
+        let status_req = HttpRequest {
+            method: HttpMethod::Get,
+            raw_target: "/api/research/status".into(),
+            path: "/api/research/status".into(),
+            normalized_lower_path: "/api/research/status".into(),
+            raw_query: String::new(),
+            query: Default::default(),
+            headers: vec![],
+            body: Vec::new().into(),
+        };
+        fn cc(r: &HttpResponse) -> Option<&str> { r.headers.iter().find(|(k, _)| k.eq_ignore_ascii_case("cache-control")).map(|(_, v)| v.as_str()) }
+        let anon_res = handle_with_env(&status_req, &anon, &state, &client, &env).unwrap().unwrap();
+        assert_eq!(cc(&anon_res), Some("public, max-age=15, s-maxage=30, stale-while-revalidate=120"));
+        let authed_res = handle_with_env(&status_req, &authed, &state, &client, &env).unwrap().unwrap();
+        assert_eq!(cc(&authed_res), Some("private, no-store, max-age=0"));
     }
 }

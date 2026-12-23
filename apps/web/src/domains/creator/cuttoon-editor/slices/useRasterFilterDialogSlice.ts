@@ -152,7 +152,7 @@ export function useRasterFilterDialogSlice({
         announceDrawingShortcut(t("studio.tutorialTry.brush"));
         break;
       case "template":
-        setMenu("template");
+        setMenu("cut");
         break;
       case "layers":
         setLeftPanelOpenWithOverride(true);

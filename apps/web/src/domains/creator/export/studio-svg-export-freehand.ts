@@ -5,19 +5,7 @@ import {
   resolveStudioBrushAliasPencilPasses,
   studioBrushAliasEffectiveDiameter,
 } from "../brush/studio-brush-alias-profile";
-import {
-  normalizeStudioBrushDynamicsSettings,
-  resolveStudioCapturedBrushDynamicsPresetId,
-  studioReplaySafeBrushDynamicsSettingsForBrushId,
-  studioBrushDynamicsSeedFromKey,
-  type NormalizedStudioBrushDynamicsSettings,
-  type StudioDynamicBrushDab,
-} from "../brush/studio-brush-dynamics";
-import {
-  resolveNormalizedStudioBrushDabColor,
-  resolveNormalizedStudioBrushGrainAlphaMultiplier,
-  studioBrushGrainIsActive,
-} from "../brush/studio-brush-material-dynamics";
+import { resolveStudioCapturedBrushDynamicsPresetId } from "../brush/studio-brush-dynamics";
 import { resolveStudioBrushSinglePointRoute } from "../brush/studio-brush-runtime-contract";
 import {
   planStudioStampBrushDabs,
@@ -27,18 +15,6 @@ import {
   type StudioStampBrushDab,
   type StudioStampBrushStyle,
 } from "../brush/studio-brush-stamp-engine";
-import { createStudioBrushDabGrainResolver } from "../brush/studio-brush-texture-pen-depth";
-import {
-  composeStudioBrushDualTipAlphaMap,
-  planNormalizedStudioBrushTipComposition,
-  studioBrushDualTipUsesSolidEllipse,
-} from "../brush/studio-brush-tip-composition";
-import { flipStudioBrushTipAlphaMap } from "../brush/studio-brush-tip-flip";
-import {
-  buildStudioBrushTipAlphaMap,
-  planStudioBrushTipStampWorldSamples,
-  studioBrushTipUsesSolidEllipse,
-} from "../brush/studio-brush-tip-stamp";
 import {
   resolveStudioInkPressure,
   studioInkFallbackPressure,
@@ -95,7 +71,6 @@ import {
 import { nextId } from "./studio-svg-export-png";
 
 import type { ExportCtx, SvgDrawElLike } from "./studio-svg-export-types";
-import type { StudioDynamicBrushRenderStampGrid } from "../brush/studio-brush-render-budget";
 import type { StudioDynamicBrushMaterialIdentity } from "../brush/studio-dry-media-dynamic-bridge";
 import type { StudioDynamicBrushCoverageMark } from "../studio-dynamic-brush-coverage-renderer";
 
@@ -237,11 +212,7 @@ export function serializeFreehand(
   strokeWidth: number,
   opacityAttr: string,
   strokeOpacity: number,
-  dynamicDabs?: readonly StudioDynamicBrushDab[],
-  dynamics?: NormalizedStudioBrushDynamicsSettings,
-  dynamicSeed?: number,
-  dynamicStampGrid: StudioDynamicBrushRenderStampGrid = 7,
-  causalCoverageMarks?: readonly StudioDynamicBrushCoverageMark[],
+  coverageMarks?: readonly StudioDynamicBrushCoverageMark[],
   dynamicMaterialIdentity?: StudioDynamicBrushMaterialIdentity,
 ): string {
   if (el.brushEnginePrograms?.material && el.mode !== "eraser") {
@@ -423,124 +394,22 @@ export function serializeFreehand(
     );
   }
 
-  if (
-    dynamicBrush &&
-    dynamicsPresetId &&
-    ((causalCoverageMarks !== undefined && causalCoverageMarks.length > 0) || (dynamicDabs !== undefined && dynamicDabs.length > 0))
-  ) {
-    const normalizedDynamics = dynamics ?? normalizeStudioBrushDynamicsSettings(
-      // Same replay fail-safe as serializeDraw and the canvas planner.
-      el.brushDynamics
-        ?? studioReplaySafeBrushDynamicsSettingsForBrushId(brush)
-        ?? studioReplaySafeBrushDynamicsSettingsForBrushId(dynamicsPresetId)
+  if (dynamicBrush && coverageMarks && coverageMarks.length > 0) {
+    const exactCoverage = serializeStudioDynamicCoverageMarks(
+      ctx,
+      coverageMarks,
+      strokeOpacity,
+      isStudioBoundedFlowPaintModelCompatible(el),
+      dynamicMaterialIdentity,
     );
-    if (causalCoverageMarks) {
-      const exactCoverage = serializeStudioDynamicCoverageMarks(
-        ctx,
-        causalCoverageMarks,
-        strokeOpacity,
-        isStudioBoundedFlowPaintModelCompatible(el),
-        dynamicMaterialIdentity,
-      );
-      if (exactCoverage !== null) {
-        return exactCoverage;
-      }
-      addSkip(
-        ctx,
-        el,
-        "skipped",
-        "동적 브러시의 전체 해상도 팁을 SVG에 무손실로 직렬화하지 못해 제외했어요.",
-      );
-      return "";
-    }
-    const strokeSeed = dynamicSeed
-      ?? studioBrushDynamicsSeedFromKey(`${el.id}:${normalizedDynamics.seed}`);
-    const dabs = dynamicDabs ?? [];
-    const grainActive = studioBrushGrainIsActive(normalizedDynamics.grain);
-    const tipDefinitions = [
-      normalizedDynamics.tip,
-      ...normalizedDynamics.tipLayers.map((layer) => layer.tip),
-    ];
-    // 듀얼 브러시는 1차 팁(index 0)에만 합성 — 비활성 시 기존 함수와 동일 반환(바이트 불변).
-    const dualBrush = normalizedDynamics.dualBrush;
-    const tipUsesEllipse = tipDefinitions.map((tip, tipIndex) => (
-      !grainActive && (tipIndex === 0
-        ? studioBrushDualTipUsesSolidEllipse(tip, dualBrush)
-        : studioBrushTipUsesSolidEllipse(tip))
-    ));
-    const tipAlphaMaps = tipDefinitions.map((tip, tipIndex) => (
-      tipUsesEllipse[tipIndex]
-        ? null
-        : tipIndex === 0
-          ? composeStudioBrushDualTipAlphaMap(tip, dualBrush)
-          : buildStudioBrushTipAlphaMap(tip)
-    ));
-    const strokeOriginX = dabs[0]?.sourceX ?? dabs[0]?.x ?? 0;
-    const strokeOriginY = dabs[0]?.sourceY ?? dabs[0]?.y ?? 0;
-    const boundedFlow = isStudioBoundedFlowPaintModelCompatible(el);
-    const marks: string[] = [];
-    const grainForDab = createStudioBrushDabGrainResolver(normalizedDynamics.grain, strokeSeed);
-
-    const dabScale = aliasStrokeWidth / 16;
-    for (const dab of dabs) {
-      const dabGrain = grainForDab(dab);
-      const grainAt = (x: number, y: number) => resolveNormalizedStudioBrushGrainAlphaMultiplier({
-        x,
-        y,
-        strokeOriginX,
-        strokeOriginY,
-        strokeSeed,
-      }, dabGrain);
-      const dabColor = escapeXml(resolveNormalizedStudioBrushDabColor(
-        stroke,
-        dab.index,
-        strokeSeed,
-        normalizedDynamics.colorDynamics,
-        dab,
-      ));
-      const composed = planNormalizedStudioBrushTipComposition(
-        dab,
-        normalizedDynamics.tip,
-        normalizedDynamics.tipLayers
-      );
-      for (const composedTip of composed) {
-        const composedDab = composedTip.dab;
-        const tipIndex = composedTip.role === "primary" ? 0 : composedTip.layerIndex + 1;
-        const baseOpacity = Math.min(
-          1,
-          Math.max(
-            0,
-            composedDab.opacity * composedDab.flow * (boundedFlow ? 1 : strokeOpacity)
-          )
-        );
-        const alphaMap = flipStudioBrushTipAlphaMap(tipAlphaMaps[tipIndex] ?? null, composedDab);
-        if (tipUsesEllipse[tipIndex] || !alphaMap) {
-          // Canvas clamps the circular radius and then scales its Y axis by roundness.
-          const radius = Math.max(0.25, (composedDab.size * dabScale) / 2);
-          const opacity = Math.min(
-            1,
-            Math.max(0, baseOpacity * grainAt(composedDab.x, composedDab.y))
-          );
-          marks.push(`<ellipse cx="${fmt(composedDab.x)}" cy="${fmt(composedDab.y)}" rx="${fmt(radius)}" ry="${fmt(radius * composedDab.roundness)}" fill="${dabColor}" opacity="${fmtDabOpacity(opacity)}" transform="rotate(${fmt(composedDab.angle)} ${fmt(composedDab.x)} ${fmt(composedDab.y)})"/>`);
-          continue;
-        }
-
-        for (const sample of planStudioBrushTipStampWorldSamples(
-          composedDab,
-          composedTip.tip,
-          { alphaMap, grid: dynamicStampGrid }
-        )) {
-          const opacity = Math.min(
-            1,
-            Math.max(0, baseOpacity * sample.alpha * grainAt(sample.x, sample.y))
-          );
-          marks.push(`<circle cx="${fmt(sample.x)}" cy="${fmt(sample.y)}" r="${fmt(sample.radius * dabScale)}" fill="${dabColor}" opacity="${fmtDabOpacity(opacity)}"/>`);
-        }
-      }
-    }
-    return boundedFlow
-      ? `<g opacity="${fmtDabOpacity(strokeOpacity)}">${marks.join("")}</g>`
-      : `<g>${marks.join("")}</g>`;
+    if (exactCoverage !== null) return exactCoverage;
+    addSkip(
+      ctx,
+      el,
+      "skipped",
+      "동적 브러시의 전체 해상도 팁을 SVG에 무손실로 직렬화하지 못해 제외했어요.",
+    );
+    return "";
   }
   return serializeFreehandMedia(
     ctx,

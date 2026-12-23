@@ -287,4 +287,135 @@ describe("실서비스 WASM64 브러시 커널 스트리밍 부트 & TSHB 바이
     expect(heavy.decision.spectralBands).toBe(8);
     expect(heavy.pipeline).toBe(dual.pipeline8BandFast);
   });
+
+  it("오프라인 적재 배치를 네이티브 deflate-raw로 압축 보관하고 온라인 복구 시 원본 TSHB 바이트 그대로 전송한다", async () => {
+    // 1024B 초과·반복 패턴이 풍부한 다중 스트로크 배치를 생성해 실제 오프라인 메모리 절감을 검증한다.
+    const denseStrokes = Array.from({ length: 12 }, (_, idx) =>
+      makeSampleDrawEl(`st-offline-${String(idx)}`, "gpen", 64, 80 + idx * 18),
+    );
+    const input = {
+      roomId: "work-offline-compaction",
+      pageId: "cut-07",
+      actorKey: "artist-offline-01",
+      strokes: denseStrokes,
+      fencingEpoch: 9,
+    } as const;
+
+    const reference = encodeDrawElementsToTshbBatch(input, () => 1_760_000_100_000);
+    expect(reference).not.toBeNull();
+    expect(reference!.tshbBytes.byteLength).toBeGreaterThan(2048);
+
+    let offline = true;
+    const receivedBodies: Uint8Array[] = [];
+    const mockFetch = vi.fn(async (_url: RequestInfo | URL, init?: RequestInit) => {
+      if (offline) {
+        throw new TypeError("Offline network unavailable");
+      }
+      const raw = new Uint8Array(init?.body as ArrayBuffer);
+      receivedBodies.push(raw);
+      const parsed = decodeTshbStrokeBatch(raw);
+      return new Response(
+        JSON.stringify({
+          roomId: input.roomId,
+          materialDomainId: reference!.primaryDomainId,
+          wireFormat: "tshb",
+          ingestedCount: parsed.items.length,
+          totalSamples: reference!.totalSamples,
+          committedWalRecords: parsed.items.length,
+          orderedDomainCount: parsed.items.length,
+          stateVersion: receivedBodies.length,
+          canonicalDigestHex: "f0e1d2c3b4a59687",
+          durableFileBacked: true,
+        }),
+        { status: 200, headers: { "content-type": "application/json" } },
+      );
+    });
+
+    const client = new StudioTsh1StrokeSyncClient({
+      baseUrl: "https://toonstudio.local",
+      fetchFn: mockFetch as unknown as typeof fetch,
+      nowFn: () => 1_760_000_100_000,
+    });
+
+    const queuedFirst = await client.syncEncodedCommittedBatch(input, reference!);
+    const queuedSecond = await client.syncEncodedCommittedBatch(input, reference!);
+    expect(queuedFirst).toBeNull();
+    expect(queuedSecond).toBeNull();
+
+    const statsWhileOffline = client.getOfflineQueueMemoryStats();
+    expect(statsWhileOffline.queuedBatches).toBe(2);
+    expect(statsWhileOffline.compressedCount).toBe(2);
+    expect(statsWhileOffline.originalBytes).toBe(reference!.tshbBytes.byteLength * 2);
+    expect(statsWhileOffline.storedBytes).toBeLessThan(statsWhileOffline.originalBytes * 0.6);
+
+    offline = false;
+    const receipt = await client.flushOfflineQueue();
+    expect(receipt?.wireFormat).toBe("tshb");
+    expect(receipt?.ingestedCount).toBe(12);
+    expect(receivedBodies).toHaveLength(2);
+    expect(receivedBodies[0]).toEqual(reference!.tshbBytes);
+    expect(receivedBodies[1]).toEqual(reference!.tshbBytes);
+
+    expect(client.getOfflineQueueMemoryStats()).toEqual({
+      queuedBatches: 0,
+      storedBytes: 0,
+      originalBytes: 0,
+      compressedCount: 0,
+    });
+  });
+
+  it("503 일시 오류 시에도 오프라인 큐 배치를 압축 보관했다가 재시도 성공 시 무손실 전송한다", async () => {
+    const strokes = Array.from({ length: 10 }, (_, idx) =>
+      makeSampleDrawEl(`st-retry503-${String(idx)}`, "gpen", 56, 60 + idx * 14),
+    );
+    const input = {
+      roomId: "work-retry-503",
+      pageId: "cut-08",
+      actorKey: "artist-retry-02",
+      strokes,
+      fencingEpoch: 2,
+    } as const;
+    const reference = encodeDrawElementsToTshbBatch(input, () => 1_760_000_200_000);
+    expect(reference).not.toBeNull();
+
+    let attempts = 0;
+    let delivered: Uint8Array | null = null;
+    const mockFetch = vi.fn(async (_url: RequestInfo | URL, init?: RequestInit) => {
+      attempts += 1;
+      if (attempts === 1) {
+        return new Response("upstream busy", { status: 503 });
+      }
+      delivered = new Uint8Array(init?.body as ArrayBuffer);
+      return new Response(
+        JSON.stringify({
+          roomId: input.roomId,
+          materialDomainId: reference!.primaryDomainId,
+          wireFormat: "tshb",
+          ingestedCount: 10,
+          totalSamples: reference!.totalSamples,
+          committedWalRecords: 10,
+          orderedDomainCount: 10,
+          stateVersion: 1,
+          canonicalDigestHex: "0011223344556677",
+        }),
+        { status: 200, headers: { "content-type": "application/json" } },
+      );
+    });
+
+    const client = new StudioTsh1StrokeSyncClient({
+      baseUrl: "https://toonstudio.local",
+      fetchFn: mockFetch as unknown as typeof fetch,
+      nowFn: () => 1_760_000_200_000,
+    });
+
+    expect(await client.syncEncodedCommittedBatch(input, reference!)).toBeNull();
+    const midStats = client.getOfflineQueueMemoryStats();
+    expect(midStats.queuedBatches).toBe(1);
+    expect(midStats.compressedCount).toBe(1);
+    expect(midStats.storedBytes).toBeLessThan(midStats.originalBytes);
+
+    const recovered = await client.flushOfflineQueue();
+    expect(recovered?.ingestedCount).toBe(10);
+    expect(delivered).toEqual(reference!.tshbBytes);
+  });
 });

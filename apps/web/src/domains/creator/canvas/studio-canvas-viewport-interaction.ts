@@ -27,6 +27,7 @@ import {
 import { stepStudioViewZoom, toggleStudioCanvasWheelMode } from "../studio-view-controls";
 
 import { studioCanvasCursorClassName, studioCanvasViewportCursorClassName } from "./studio-canvas-cursor";
+import { isStudioMarqueeRelease } from "./studio-marquee-press";
 import {
   recordStudioHotPathRender,
   studioElementIdOf,
@@ -655,6 +656,7 @@ export function useStudioCanvasViewportInteraction(props: StudioCanvasViewportPr
     event: StudioKonvaEventLike<MouseEvent | TouchEvent>
   ) => {
     if (
+      isStudioMarqueeRelease(event) ||
       canvasInteractionBlocked ||
       tool !== "select" ||
       commentPinArmed ||
