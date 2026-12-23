@@ -153,7 +153,7 @@ function publishDrawRecords(
   for (const { id, next: nextInput, previous: previousInput, added } of touched) {
     const current = document.getStroke(id, true);
     // 보낼 수 없던 획을 고친 것이면 견줄 옛 값이 없으므로, 실시간 문서에 남은 값과 견준다.
-    const baseline = previousInput ?? (added ? null : current);
+    const baseline = previousInput ?? current;
     const changedPayloadKeys = baseline
       ? diffStrokePayloadKeys(baseline.payload, nextInput.payload)
       : [];
@@ -382,7 +382,7 @@ function publishSceneOrderForPage(
   nextElements: readonly StudioCrdtCompatibleElement[],
   draws: StudioCrdtDrawTransition,
   scenes: StudioCrdtSceneTransition,
-  recordedIds: Set<string>,
+  recordedIds: ReadonlySet<string>,
 ): { mutations: number; moves: number } {
   let mutations = 0;
 
@@ -397,15 +397,15 @@ function publishSceneOrderForPage(
         changedProps: [],
       });
     } else continue; // 보낼 수 없는 형제는 저장본의 자리에 둔다. 상대에게도 같은 저장본의 것이 있다.
-    recordedIds.add(id);
     mutations += 1;
   }
 
-  const live = [...document.getStrokes(), ...document.getSceneElements()];
+  // 상대가 이미 다른 페이지로 옮긴 요소는 넣지 않는다. 넣으면 옮긴 페이지에서 맨 위로 올라온다.
+  const live = [...document.getStrokes({ pageId }), ...document.getSceneElements({ pageId })];
   const liveIds = new Set(live.map(({ id }) => id));
   const desiredIds = nextElements.map((element) => element.id).filter((id) => liveIds.has(id));
   const desiredSet = new Set(desiredIds);
-  const currentIds = live.filter((record) => record.pageId === pageId && desiredSet.has(record.id))
+  const currentIds = live.filter((record) => desiredSet.has(record.id))
     .sort((left, right) => left.orderIndex - right.orderIndex || left.id.localeCompare(right.id))
     .map((record) => record.id);
   const moves = planStudioCrdtOrderMoves(currentIds, desiredIds);
