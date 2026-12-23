@@ -173,8 +173,8 @@ export const RUNTIME_BENCHMARK_SERVICES: readonly DomainServiceProfile[] = [
       en: "Free offline workstation power, high bit-depth painting and thriving local GPU ComfyUI plugin workflows.",
     },
     limits: {
-      ko: "무설치 브라우저·iPadOS 실행을 지원하지 않으며 보조 기기(스마트워치·QR 팔레트) 통합 허브는 별도 구성이 필요합니다.",
-      en: "No zero-install browser or iPadOS release, and companion-device handoff requires external tools.",
+      ko: "무설치 브라우저와 iPadOS에서는 실행할 수 없습니다.",
+      en: "No zero-install browser or iPadOS release.",
     },
     bestPairing: {
       ko: "개인 고사양 PC에서 무료 로컬 GPU 페인팅·로컬 AI 실험을 병행하는 작가",
@@ -203,7 +203,7 @@ export const RUNTIME_BENCHMARK_SERVICES: readonly DomainServiceProfile[] = [
       en: "Runs smoothly on modest phones/tablets with easy mobile-first sync and huge casual creator reach.",
     },
     limits: {
-      ko: "대형 전문 연재 원고 메모리 상한, WASM64/로컬 Ollama GPU 연동, MIDI·풋페달·E-Ink 같은 프로 입력 장치 버스는 제한적입니다.",
+      ko: "대형 전문 연재 원고 메모리 상한, WASM64/로컬 Ollama GPU 연동, MIDI·풋페달 같은 입력 장치 연결은 제한적입니다.",
       en: "Not built for workstation-scale memory ceilings, local Ollama GPU bridges or pro MIDI/pedal hardware buses.",
     },
     bestPairing: {
@@ -227,11 +227,11 @@ export const RUNTIME_BENCHMARK_SERVICES: readonly DomainServiceProfile[] = [
     isSelfPosition: true,
     roleBadge: { ko: "WASM64 · WebGPU · OPFS/SQLite · 로컬 GPU 허브", en: "WASM64 · WebGPU · OPFS/SQLite · Local GPU" },
     summary: {
-      ko: "무설치 브라우저/PWA 위에서 WebGPU 제로카피 타일 링, WASM64 어댑터, SQLite WASM+OPFS 자가치유 저장, 멀티기기·하드웨어 입력 버스와 개인 Ollama 로컬 GPU 연결을 통합합니다.",
-      en: "Pairs zero-install browser/PWA access with WebGPU tile rings, WASM64 adapters, SQLite/OPFS self-healing storage, companion devices and opt-in local Ollama GPU bridges.",
+      ko: "무설치 브라우저/PWA 위에서 WebGPU 제로카피 타일 링, WASM64 어댑터, SQLite WASM+OPFS 자가치유 저장, 하드웨어 입력과 개인 Ollama 로컬 GPU 연결을 통합합니다.",
+      en: "Pairs zero-install browser/PWA access with WebGPU tile rings, WASM64 adapters, SQLite/OPFS self-healing storage, hardware input and opt-in local Ollama GPU bridges.",
     },
     strengths: {
-      ko: "OS 제약 없이 즉시 실행되면서도 오프라인 SQLite/OPFS 원본을 지키고, 태블릿·워치·MIDI/풋페달·개인 로컬 GPU까지 하나의 런타임 허브로 묶습니다.",
+      ko: "OS 제약 없이 즉시 실행되면서도 오프라인 SQLite/OPFS 원본을 지키고, 발판 페달·게임패드·MIDI 입력과 개인 로컬 GPU를 브라우저에서 바로 잇습니다.",
       en: "Combines zero-install cross-OS parity with crash-safe local OPFS/SQLite storage, companion hardware inputs and personal GPU bridges.",
     },
     limits: {
@@ -247,7 +247,7 @@ export const RUNTIME_BENCHMARK_SERVICES: readonly DomainServiceProfile[] = [
     officialUrl: "https://www.toonstudio.cloud",
     scores: {
       "zero-install-web": 5, "offline-durability": 5, "large-canvas-memory": 4, "gpu-render-ceiling": 4,
-      "multi-device-handoff": 5, "local-gpu-ai": 5, "cross-os-parity": 5, "hardware-input-bus": 5,
+      "multi-device-handoff": 3, "local-gpu-ai": 5, "cross-os-parity": 5, "hardware-input-bus": 5,
     },
   },
 ];
