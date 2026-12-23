@@ -136,6 +136,63 @@ function orchestrationInput(
 }
 
 describe("raster export renderer migration", () => {
+  it("whole raster export blocks a giant chosen resolution before a Stage or backing surface is acquired", async () => {
+    const h = stageHarness();
+    const capture = vi.fn(async () => ({ status: "unsupported" as const, reason: "gradient-page-background" }));
+    const page = { ...exportPage(), canvasH: 30_000 };
+    const input = orchestrationInput(h.stage, capture);
+    const prepare = vi.fn(input.captureReadyStageForPage);
+    const runtime = createStudioRasterExportOrchestration({ ...input, activePage: page, pages: [page], exportScale: 24, captureReadyStageForPage: prepare });
+    await runtime.handleDownload();
+    expect(prepare).not.toHaveBeenCalled();
+    expect(capture).not.toHaveBeenCalled();
+    expect(h.stage.toCanvas).not.toHaveBeenCalled();
+    expect(input.setError).toHaveBeenCalledWith(expect.stringContaining("규격 분할 내보내기"));
+  });
+
+  it("strip export sizes its composite to the widest page rather than cutting off the next page", async () => {
+    const { stage } = stageHarness();
+    const pages = [exportPage(), { ...exportPage(), id: "wide", canvasW: 1200 }];
+    const capture = vi.fn(async ({ page }: { page: PageState }) => {
+      const canvas = document.createElement("canvas");
+      canvas.width = page.canvasW ?? 720; canvas.height = page.canvasH;
+      return { status: "captured" as const, canvas, ownedDocumentIds: [] as string[] };
+    });
+    const input = orchestrationInput(stage, capture);
+    const exported = await import("../export/studio-export");
+    let output: [number, number] | undefined;
+    const drawImage = vi.fn();
+    const ctx = vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(() => ({ fillRect: vi.fn(), drawImage }) as unknown as GPUCanvasContext);
+    const blob = vi.spyOn(exported, "canvasToBlob").mockImplementation(async (canvas) => {
+      output = [canvas.width, canvas.height]; return new Blob(["ok"], { type: "image/png" });
+    });
+    const download = vi.spyOn(exported, "downloadBlob").mockImplementation(() => undefined);
+    try {
+      await createStudioRasterExportOrchestration({ ...input, pages }).handleDownloadAll(24);
+      expect(output).toEqual([1200, 224]);
+      expect(drawImage).toHaveBeenCalledTimes(2);
+      expect(download).toHaveBeenCalledOnce();
+    } finally { ctx.mockRestore(); blob.mockRestore(); download.mockRestore(); }
+  });
+
+  it("strip export rejects combined backing allocations before acquiring its first page", async () => {
+    const h = stageHarness();
+    const capture = vi.fn(async () => ({ status: "unsupported" as const, reason: "gradient-page-background" }));
+    const page = { ...exportPage(), canvasW: 4000, canvasH: 10_000 };
+    const input = orchestrationInput(h.stage, capture);
+    const prepare = vi.fn(input.captureReadyStageForPage);
+    // Use a low-memory desktop: a 20MP individual page fits its 32MP budget; the combined source
+    // and strip output do not. Avoid a dimension-based split prompt by using one page.
+    const smallerPage = { ...page, canvasH: 5000 };
+    const memory = vi.spyOn(globalThis, "navigator", "get").mockReturnValue({ userAgent: "Chrome/130", deviceMemory: 4 } as unknown as Navigator);
+    try {
+      await createStudioRasterExportOrchestration({ ...input, activePage: smallerPage, pages: [smallerPage], exportScale: 1, captureReadyStageForPage: prepare }).handleDownloadAll();
+      expect(prepare).not.toHaveBeenCalled();
+      expect(capture).not.toHaveBeenCalled();
+      expect(input.setError).toHaveBeenCalledWith(expect.stringContaining("여러 페이지를 붙이는 데 필요한 메모리"));
+    } finally { memory.mockRestore(); }
+  });
+
   it("규격 분할을 중간에 취소하면 다음 장을 캡처하지 않고 이미 만든 캔버스를 해제한다", async () => {
     const { findExportPreset } = await import("../export/studio-export-presets");
     const preset = findExportPreset("original");

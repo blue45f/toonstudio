@@ -1,3 +1,5 @@
+import { getLang, resolveTranslationForDisplay } from "@/shared/lib/i18n-core";
+
 import {
   createStudioCommandExecutionBindings,
   type StudioCommandExecutionBinding,
@@ -30,11 +32,31 @@ export function studioDrawingCommandDestination(id: string | undefined, ui: Stud
   }
 }
 
+/** 여는 이름. 언어 파일에는 «숨기기»와 짝을 이룬 이름이 이미 있다. */
+const OPENING_NAMES: Readonly<Record<string, readonly [key: string, ko: string, en: string]>> = {
+  "window.left-panel": ["view.left-panel", "왼쪽 패널 보이기", "Show left panel"],
+  "window.right-panel": ["view.right-panel", "속성 패널 보이기", "Show properties panel"],
+  "window.page-sequence": ["view.page-sequence", "페이지 시퀀스 열기", "Open page sequence"],
+  "window.command-bar": ["window.command-bar", "명령 바 표시", "Show command bar"],
+};
+
+/**
+ * 간단한 화면의 패널은 닫혀 있다가 이 명령으로 열린다. 저장된 배치에서 패널이 열려 있으면 메뉴가 «숨기기»라고 적는데,
+ * 그대로 두면 이름과 반대로 패널이 열린다. 늘 여는 이름으로 적는다.
+ */
+export function studioDrawingCommandItem<Item extends { readonly commandId?: string; readonly label: string; readonly disabled?: boolean }>(item: Item): Item {
+  const name = item.disabled ? undefined : OPENING_NAMES[item.commandId ?? ""];
+  if (!name) return item;
+  const lang = getLang(), [key, ko, en] = name;
+  return { ...item, checked: undefined, label: resolveTranslationForDisplay(lang, `studio.mainMenu.item.${key}`, undefined, lang === "ko" ? ko : en) };
+}
+
 export function createStudioDrawingClarityCommandBindings(
   groups: readonly StudioCommandExecutionMenuGroup[],
   presentation: StudioDrawingCommandPresentation,
 ): readonly StudioCommandExecutionBinding[] {
-  return createStudioCommandExecutionBindings(groups).map((binding) => {
+  const named = groups.map((group) => ({ ...group, items: group.items.map(studioDrawingCommandItem) }));
+  return createStudioCommandExecutionBindings(named).map((binding) => {
     const reveal = studioDrawingCommandDestination(binding.commandId, presentation);
     return reveal && !binding.disabled ? { ...binding, execute: () => { reveal(); binding.execute(); } } : binding;
   });

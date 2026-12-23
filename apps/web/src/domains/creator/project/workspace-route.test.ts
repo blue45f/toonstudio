@@ -556,6 +556,46 @@ describe("editor surface navigation boundary", () => {
     },
   );
 
+  it.each(["/studio/p/project-1/d/document-1", "/studio/draft/draft-1"])(
+    "%s에서 연 스토리보드·타임라인·브러시 스튜디오는 원고 위에 열리고 주소를 옮기지 않는다", (pathname) => {
+      const search = "?workspace=comic&uiMode=basic&room=team-a";
+      const route = parseStudioWorkspaceRoute({ pathname, search });
+      if (!route.valid) throw new Error("원고 경로 오류");
+      const location = { pathname, search, key: "first", state: null };
+      for (const tool of ["comic", "animation", "brushes"] as const) {
+        const next = studioDocumentToolNavigation(route, tool, location);
+        expect(next.stay, tool).toBe(true);
+        const href = new URL(next.href, "https://studio.test");
+        expect(href.pathname).toBe(pathname);
+        expect([...href.searchParams].sort()).toEqual([...new URLSearchParams(search)].sort());
+      }
+      expect(studioDocumentToolNavigation(route, "canvas", location).stay).toBe(true);
+      expect(studioDocumentToolNavigation(route, "bg3d", location).stay).toBe(false);
+      // 3D 화면에서 브러시 스튜디오를 부르면 같은 원고의 캔버스로 돌아가서 연다.
+      const in3d = parseStudioWorkspaceRoute({ pathname, search: "?workspace=3d&room=team-a" });
+      if (!in3d.valid) throw new Error("3D 경로 오류");
+      expect(studioDocumentToolNavigation(in3d, "brushes", { ...location, search: "?workspace=3d&room=team-a" }))
+        .toMatchObject({ stay: false, href: `${pathname}?room=team-a&workspace=draw` });
+    },
+  );
+
+  it.each(["storyboard", "localization", "animation", "motion", "audio", "design"] as const)(
+    "%s 원고의 추가 도구가 원래 작업공간과 기록 단서를 그대로 유지한다", workspace => {
+      const pathname = "/studio/p/project-a/d/document-a";
+      const search = `?workspace=${workspace}&room=team-a&version=v1&focus=cut%3A8`;
+      const route = parseStudioWorkspaceRoute({ pathname, search });
+      if (!route.valid) throw new Error("원고 경로 오류");
+      const location = { pathname, search, hash: "#panel-4", key: "existing", state: { handoff: true } };
+      for (const tool of ["comic", "animation", "brushes"] as const) {
+        expect(studioDocumentToolNavigation(route, tool, location)).toMatchObject({
+          stay: true, back: false, href: pathname + search + location.hash,
+        });
+      }
+      // Only canvas-owned in-place panels close without replacing their history entry.
+      expect(studioDocumentToolNavigation(route, "canvas", location).stay).toBe(route.surface === "canvas");
+    },
+  );
+
   it("새 원고에서 VRM 포저를 열고 닫으면 같은 방의 캔버스로 돌아온다", () => {
     const draft = parseStudioWorkspaceRoute({ pathname: "/studio/canvas" });
     if (!draft.valid) throw new Error("원고 경로 오류");

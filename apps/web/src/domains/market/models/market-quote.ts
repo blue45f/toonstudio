@@ -22,6 +22,15 @@ export function paymentMethodLabel(method: CommercePaymentMethod, t: BilingualFn
   return paymentMethodLabels[method](t);
 }
 
+/** 결제 중단 사유 코드를 화면 문구로 안전하게 변환한다. */
+export function isNativePurchaseUnavailable(quote: MarketplaceCommerceQuote): boolean {
+  return !quote.checkoutEnabled && quote.disabledReason === "commerce_native_purchase_unavailable";
+}
+
+export function nativePurchaseUnavailableMessage(t: BilingualFn): string {
+  return t("안전한 결제 정산 전환을 준비 중이에요. 현재 새 유료 구매를 시작할 수 없어요.", "We are preparing a safe payment settlement transition. New paid purchases are temporarily unavailable.");
+}
+
 /** 장바구니와 결제 화면에서 다시 받은 견적을 같은 기준으로 검증한다. */
 export function isMarketQuoteForRecord(
   quote: MarketplaceCommerceQuote | null,

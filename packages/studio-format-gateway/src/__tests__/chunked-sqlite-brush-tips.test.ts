@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { CLIP_BRUSH_TIP_FLIP, CLIP_BRUSH_TIP_ORDER, clipBrushTipRatio, createClipBrushTipPicker, type ClipBrushTipImage, type ClipBrushTips } from "../chunked-sqlite-brush-tips";
+import { CLIP_BRUSH_TIP_FLIP, CLIP_BRUSH_TIP_ORDER, clipBrushTipRatio, createClipBrushTipPicker, isClipSolidBrushTip, type ClipBrushTipImage, type ClipBrushTips } from "../chunked-sqlite-brush-tips";
 import { CLIP_BRUSH_INTEGER_DEFAULTS } from "../chunked-sqlite-document";
 import { halveClipPicture, type ClipPicture } from "../chunked-sqlite-picture";
 
@@ -151,6 +151,51 @@ describe("clipBrushTipRatio", () => {
     expect([clipBrushTipRatio(styleOf(7), null), clipBrushTipRatio(styleOf(8), tips), clipBrushTipRatio(null, tips), clipBrushTipRatio(undefined, tips)]).toEqual([undefined, undefined, undefined, undefined]);
     // 같은 묶음은 다시 재지 않아도 값이 같다.
     expect(clipBrushTipRatio(styleOf(7), tips)).toBe(clipBrushTipRatio(styleOf(7), tips));
+  });
+});
+
+describe("isClipSolidBrushTip", () => {
+  /** 화소마다 [밝기, 알파]를 주는 그림. */
+  const drawn = (width: number, height: number, pixelAt: (x: number, y: number) => readonly [gray: number, alpha: number], isColored = false): ClipBrushTipImage => {
+    const data = new Uint8Array(width * height * 4);
+    for (let index = 0; index < width * height; index += 1) {
+      const [gray, alpha] = pixelAt(index % width, Math.floor(index / width));
+      data.set([gray, gray, gray, alpha], index * 4);
+    }
+    return { id: 1, width, height, isColored, data };
+  };
+  const isSolid = (...images: readonly (ClipBrushTipImage | null)[]): boolean => isClipSolidBrushTip({ ...tipsOf(0, repeat), images });
+  /** 반지름이 (`a`, `b`)인 타원 안을 칠한다. 구멍의 반지름은 `hole`이다. */
+  const oval = (a: number, b: number, { hole = 0, gray = 0, rim = 255 } = {}) =>
+    drawn(60, 60, (x, y) => {
+      const reach = Math.hypot((x + 0.5 - 30) / a, (y + 0.5 - 30) / b);
+      if (reach > 1 || Math.hypot(x + 0.5 - 30, y + 0.5 - 30) < hole) return [0, 0];
+      return [gray, reach > 0.9 ? rim : 255];
+    });
+
+  it("검은 원과 조금 납작한 끝은 속이 찬 끝이다", () => {
+    expect([isSolid(oval(28, 28)), isSolid(oval(28, 18)), isSolid(drawn(10, 10, () => [0, 255]))]).toEqual([true, true, true]);
+    // 가장자리만 옅은 것은 괜찮다.
+    expect(isSolid(oval(28, 28, { rim: 90 }))).toBe(true);
+  });
+
+  it("길쭉하거나, 비었거나, 옅거나, 검지 않은 끝은 아니다", () => {
+    expect([isSolid(oval(28, 16)), isSolid(oval(16, 28)), isSolid(oval(28, 28, { hole: 17 })), isSolid(oval(28, 28, { gray: 1 }))]).toEqual([false, false, false, false]);
+    expect(isSolid(drawn(10, 10, () => [0, 254]))).toBe(false);
+    expect(isSolid(drawn(10, 10, () => [0, 255], true))).toBe(false);
+    // 칠한 넓이가 감싼 타원의 0.7배보다 작다: 대각선 아래의 삼각형에서 한 줄 더 뺀 것.
+    expect([isSolid(drawn(20, 20, (x, y) => [0, x <= y + 1 ? 255 : 0])), isSolid(drawn(20, 20, (x, y) => [0, x <= y - 1 ? 255 : 0]))]).toEqual([true, false]);
+  });
+
+  it("꽉 찬 화소가 칠한 화소의 0.8배보다 적으면 아니다", () => {
+    const share = (solid: number) => isSolid(drawn(10, 10, (x, y) => [0, y * 10 + x < solid ? 255 : 240]));
+    expect([share(80), share(79)]).toEqual([true, false]);
+  });
+
+  it("그림이 여럿이면 모두 그래야 하고, 찾은 그림이 없으면 아니다", () => {
+    expect([isSolid(oval(28, 28), null, oval(28, 20)), isSolid(oval(28, 28), oval(28, 10)), isSolid(null), isSolid(), isSolid(drawn(4, 4, () => [0, 0]))]).toEqual([true, false, false, false, false]);
+    const tips = { ...tipsOf(0, repeat), images: [oval(28, 28)] };
+    expect([isClipSolidBrushTip(tips), isClipSolidBrushTip(tips)]).toEqual([true, true]);
   });
 });
 

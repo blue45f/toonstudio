@@ -55,11 +55,23 @@ describe("clipLineEraser", () => {
     expect(made(clipLineEraser(across, 1, PLACE, { checks: 1 })).eraseInk({ ...LINE, x: [0, 200] })).toBeNull();
   });
 
-  it("진하기가 절반이 안 되는 자리는 지우지 않고 알린다", () => {
+  it("진하기가 절반이 안 되는 자리는 지우지 않고, 지우는 양의 절반 넘게가 그러면 알린다", () => {
     expect(clipLineEraser(across, 1, PLACE, budget()).isFaint).toBe(false);
     expect(clipLineEraser(across, 0.4, PLACE, budget())).toEqual({ eraser: null, isFaint: true });
-    // 폭이 없는 꼭짓점은 연해도 세지 않는다.
+    // 점 하나로 찍은 지우개도 같다.
+    expect(clipLineEraser(lineOf([[0, 0, 5, 0.4]]), 1, PLACE, budget())).toEqual({ eraser: null, isFaint: true });
+    expect(clipLineEraser(lineOf([[0, 0, 0], [9, 0, 0]]), 1, PLACE, budget())).toEqual({ eraser: null, isFaint: false });
+    // 페이지에서 반지름 × 진하기가 0.05px도 안 되는 지우개는 지우지 않아도 눈에 띄지 않는다.
+    const hair = lineOf([[0, 0, 0.5, 0.4], [90, 0, 0.5, 0.4]]);
+    expect([1, 0.25, 0.24].map((scale) => clipLineEraser(hair, 1, { ...PLACE, scale }, budget()).isFaint)).toEqual([true, true, false]);
+    // 폭이 없는 꼭짓점과 가늘어진 끝은 연해도 세지 않는다.
     expect(clipLineEraser(lineOf([[0, 0, 0, 0], [9, 0, 5]]), 1, PLACE, budget()).isFaint).toBe(false);
+    const tapered = clipLineEraser(lineOf([[0, 0, 0.4, 0.3], [9, 0, 5], [18, 0, 0.4, 0.3]]), 1, PLACE, budget());
+    expect(tapered.isFaint).toBe(false);
+    expect(made(tapered).eraseInk({ x: [9, 9], y: [-20, 20], radius: [1, 1] })).toHaveLength(2);
+    // 지우는 양은 이웃까지의 길이와 반지름과 진하기로 잰다: 연한 쪽 5 × 0.4 × (5 + 20), 진한 쪽 5 × 1 × (5 + 길이의 절반).
+    const half = (length: number): boolean => clipLineEraser(lineOf([[0, 0, 5, 0.4], [40, 0, 5, 0.4], [40 + length, 0, 5]]), 1, PLACE, budget()).isFaint;
+    expect([half(4), half(80)]).toEqual([true, false]);
   });
 });
 

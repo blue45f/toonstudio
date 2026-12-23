@@ -41,7 +41,10 @@ fn m6_commerce_direct_read_lookup_colon_key_and_active_admin_gate() {
     seed_user(&storage, susp_admin_id, "admin", "suspended");
 
     let state = CoreState::with_storage(
-        ServerConfig::from_env_map(|_| None).expect("cfg"),
+        ServerConfig::from_env_map(|key| {
+            (key == "COMMERCE_MOCK_PAYMENTS_ENABLED").then(|| "true".into())
+        })
+        .expect("cfg"),
         storage,
         "in-memory",
     );
@@ -106,7 +109,9 @@ fn m6_commerce_direct_read_lookup_colon_key_and_active_admin_gate() {
         resolve_resource_price_krw(&state, &policy, pub_id, pkg, &v1_id),
         1500
     );
-    assert!(!has_commerce_entitlement(&state, buyer_id, pub_id, pkg, &v1_id));
+    assert!(!has_commerce_entitlement(
+        &state, buyer_id, pub_id, pkg, &v1_id
+    ));
 
     // 주문 생성 + 결제 승인 ({pub}:{pkg} 경로) -> v1.0.0 및 후속 v1.1.0 모두 권한 유지
     let ord = commerce::handle(
@@ -127,12 +132,16 @@ fn m6_commerce_direct_read_lookup_colon_key_and_active_admin_gate() {
         .as_str()
         .expect("orderId")
         .to_string();
+    let mock_key = body_json(&ord)["mockPaymentKey"]
+        .as_str()
+        .unwrap()
+        .to_string();
     commerce::handle(
         &make_req(
             HttpMethod::Post,
             "/api/commerce/confirm",
             vec![],
-            Some(json!({ "orderId": order_id, "paymentKey": "pk_live_1", "amount": 1500 })),
+            Some(json!({ "orderId": order_id, "paymentKey": mock_key, "amount": 1500 })),
         ),
         &user_ctx(buyer_id),
         &state.config,
@@ -149,8 +158,12 @@ fn m6_commerce_direct_read_lookup_colon_key_and_active_admin_gate() {
         brush_manifest(pkg, "슬래시 없는 브러시 개선", "1.1.0"),
     );
     let v2_id = v2["id"].as_str().expect("v2 id").to_string();
-    assert!(has_commerce_entitlement(&state, buyer_id, pub_id, pkg, &v1_id));
-    assert!(has_commerce_entitlement(&state, buyer_id, pub_id, pkg, &v2_id));
+    assert!(has_commerce_entitlement(
+        &state, buyer_id, pub_id, pkg, &v1_id
+    ));
+    assert!(has_commerce_entitlement(
+        &state, buyer_id, pub_id, pkg, &v2_id
+    ));
     let acq_v2 = handle(
         &state,
         &ledger,
@@ -171,6 +184,7 @@ fn m6_commerce_direct_read_lookup_colon_key_and_active_admin_gate() {
     let mut snap = DomainState::snapshot(state.commerce.as_ref()).expect("snap");
     assert!(load_verified_purchasers(&state, pub_id, pkg, &v2_id, &[buyer_id.into()]).is_empty());
     snap["orders"][&order_id]["provider"] = json!("toss");
+    snap["orders"][&order_id]["providerVerified"] = json!(true);
     DomainState::restore(state.commerce.as_ref(), snap).expect("restore toss");
     let verified = load_verified_purchasers(&state, pub_id, pkg, &v2_id, &[buyer_id.into()]);
     assert!(verified.contains(buyer_id));
@@ -190,8 +204,8 @@ fn m9a_creator_marketplace_ledger_sealed_at_rest() {
     seed_rust_db_user(&db, pub_id, "user", "active");
 
     let cfg = ServerConfig::from_env_map(|_| None).expect("cfg");
-    let state = CoreState::try_with_storage(cfg.clone(), db.clone(), db.backend_label())
-        .expect("state");
+    let state =
+        CoreState::try_with_storage(cfg.clone(), db.clone(), db.backend_label()).expect("state");
     let rec = publish_one(
         &state,
         &state.creator_marketplace,
@@ -218,8 +232,8 @@ fn m9a_creator_marketplace_ledger_sealed_at_rest() {
     assert!(CoreState::try_with_storage(wrong_cfg, db.clone(), db.backend_label()).is_err());
 
     // 올바른 시크릿으로 재수화 시 게시 리소스 복원 확인
-    let restored = CoreState::try_with_storage(cfg, db.clone(), db.backend_label())
-        .expect("rehydrate ok");
+    let restored =
+        CoreState::try_with_storage(cfg, db.clone(), db.backend_label()).expect("rehydrate ok");
     let fetched = handle(
         &restored,
         &restored.creator_marketplace,

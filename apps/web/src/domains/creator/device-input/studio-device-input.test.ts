@@ -22,6 +22,7 @@ import {
   type StudioDeviceInputSettings,
 } from "./studio-device-input-settings";
 import { listenStudioDeviceKeys, listenStudioGamepads, listenStudioMidi } from "./studio-device-input-source";
+import { studioCommandKeys } from "../shortcuts/studio-command-key-channel";
 import { attachStudioDeviceInput, type StudioDeviceInputHost } from "./studio-device-input-editor";
 import {
   holdStudioTool,
@@ -511,8 +512,25 @@ describe("편집기 연결", () => {
     pressShortcut: () => undefined, currentTool: () => ({ tool: "draw", drawMode: "pen" }), armed: nothingArmed, otherToolActive: false,
     activate: () => undefined, activateHand: () => undefined, eyedropperActive: false, setEyedropperActive: () => undefined,
     setHandHeld: () => undefined, scrollBy: () => undefined, strokeActive: () => false, calculating: () => false,
-    settings: defaultStudioAppSettings, onCanvas: () => false,
+    settings: defaultStudioAppSettings, onCanvas: () => false, createDrawingLayer: () => undefined,
     ...host,
+  });
+
+  it("검색에서 고른 단축키 명령을 편집기가 받고, 편집기를 떠나면 받지 않는다", () => {
+    const pressed: string[] = [], createDrawingLayer = vi.fn(), activateHand = vi.fn();
+    const host = editorHost({
+      pressShortcut: (press, shortcuts) => { pressed.push(...Object.entries(shortcuts).filter(([, keys]) => keys === press.key).map(([id]) => id)); },
+      createDrawingLayer, activateHand,
+    });
+    const stop = attachStudioDeviceInput(window, () => host);
+    studioCommandKeys()?.("tool-eyedropper");
+    studioCommandKeys()?.("new-layer");
+    studioCommandKeys()?.("tool-hand");
+    expect(pressed).toEqual(["tool-eyedropper"]);
+    expect(createDrawingLayer).toHaveBeenCalledOnce();
+    expect(activateHand).toHaveBeenCalledOnce();
+    stop();
+    expect(studioCommandKeys()).toBeNull();
   });
 
   it("도구 단축키를 누르고 있다가 떼면 쓰던 붓으로 돌아오고, 설정을 끄면 돌아오지 않는다", async () => {

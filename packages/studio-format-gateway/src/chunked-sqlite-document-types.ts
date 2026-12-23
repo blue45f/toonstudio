@@ -14,6 +14,7 @@ import type { ClipFillStyle } from "./chunked-sqlite-fill-style";
 import type { ClipTimelineTransform } from "./chunked-sqlite-keyframe";
 import type { ClipPreviewColor, ClipRgb } from "./chunked-sqlite-layer-color";
 import type { ClipLayerMaterial } from "./chunked-sqlite-material";
+import type { ClipRuler } from "./chunked-sqlite-rulers";
 import type { ClipTextContent } from "./chunked-sqlite-text-types";
 import type { ClipTimeline, ClipTimelineItem } from "./chunked-sqlite-timeline";
 import type { ClipVectorContent } from "./chunked-sqlite-vector-types";
@@ -225,6 +226,9 @@ export interface ClipDocumentImportOptions {
    * 3.13절). 기본은 false(null).
    */
   readonly vectorFillStyles?: boolean;
+  /** 참이면 레이어의 특수 자(원근·평행선·방사선 등)를 읽어 결과의 `rulers`에 싣는다(38차 개정, 3.27절). 기본은 false(null). */
+  readonly specialRulers?: boolean;
+  readonly rulerTraversalBudget?: import("./chunked-sqlite-rulers").ClipRulerTraversalBudget;
 }
 
 /** 레이어를 하나씩 넘겨받을 때 `maxWorkBytes`의 기본값(16 GiB). 호출자는 이보다 낮게만 정할 수 있다. */
@@ -727,4 +731,6 @@ export interface ClipDocumentImportResult {
   readonly fillStyles: ReadonlyMap<number, ClipFillStyle> | null;
   /** 현재 타임라인과 현재 프레임(31차 개정). 타임라인이 없거나 꺼져 있으면 null이다. 레이어의 상태는 `ClipLayer.timeline`에 있다. */
   readonly timeline: ClipTimeline | null;
+  /** 레이어의 특수 자(38차 개정). 가져오기의 `specialRulers`가 참일 때만 만들고 아니면 null이다. 자리는 캔버스 좌표다. */
+  readonly rulers: readonly ClipRuler[] | null;
 }

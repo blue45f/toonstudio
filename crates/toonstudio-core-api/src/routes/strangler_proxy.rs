@@ -173,6 +173,18 @@ pub fn identify_remaining_module_with_mode(
     if super::education::is_education_lti_path(path) {
         return (!rust_db_authoritative).then_some("education-lti");
     }
+    // Operation policy is a separate domain: production_collaboration deliberately
+    // excludes it. Keep the existing PostgreSQL-backed Nest authority in mixed mode.
+    // Match exact controller routes, not arbitrary /api/production/* subpaths.
+    if matches!(
+        path.trim_end_matches('/'),
+        "/api/production/operation-policy"
+            | "/api/admin/production/operation-policy"
+            | "/api/admin/production/operation-policy/preview"
+            | "/api/admin/production/operation-policy/apply"
+    ) {
+        return (!rust_db_authoritative).then_some("production-operation-policy");
+    }
     if super::production_collaboration::matches_path(path) {
         return (!rust_db_authoritative).then_some("production-collaboration");
     }

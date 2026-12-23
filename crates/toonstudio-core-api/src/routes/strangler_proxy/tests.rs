@@ -135,7 +135,10 @@ fn title_reviews_and_module_prefixes_fail_closed() {
         identify_remaining_module("/socket.io/"),
         Some("studio-live")
     );
-    assert_eq!(identify_remaining_module("/api/collaborations/hiring"), None);
+    assert_eq!(
+        identify_remaining_module("/api/collaborations/hiring"),
+        None
+    );
     assert_eq!(
         identify_remaining_module_with_mode("/api/collaborations/hiring", false),
         Some("collaboration")
@@ -253,8 +256,14 @@ fn native_ledgers_never_fall_through_to_broad_admin_proxy() {
             "admin-production-changes",
         ),
         ("/api/admin/workspaces/toonstudio", "admin-workspace"),
-        ("/api/admin/membership/operations/policy-history", "membership-operations"),
-        ("/api/membership/operations/overview", "membership-operations"),
+        (
+            "/api/admin/membership/operations/policy-history",
+            "membership-operations",
+        ),
+        (
+            "/api/membership/operations/overview",
+            "membership-operations",
+        ),
         ("/api/collaborations/rooms/42", "meeting"),
         ("/api/collaborations/career", "recruitment"),
         ("/api/collaborations/career-confirmations", "recruitment"),
@@ -267,18 +276,12 @@ fn native_ledgers_never_fall_through_to_broad_admin_proxy() {
             "/api/organizations/org-1/corporate-billing/report",
             "corporate-billing",
         ),
-        (
-            "/api/organizations/org-1/tax-invoices",
-            "corporate-billing",
-        ),
+        ("/api/organizations/org-1/tax-invoices", "corporate-billing"),
         (
             "/api/organizations/org-1/corporate-payments",
             "corporate-billing",
         ),
-        (
-            "/api/admin/corporate-billing/payments",
-            "corporate-billing",
-        ),
+        ("/api/admin/corporate-billing/payments", "corporate-billing"),
         ("/api/customer-support/ai-chat", "customer-support"),
         ("/api/support/conversations", "customer-support"),
         ("/api/admin/support/conversations", "customer-support"),
@@ -304,6 +307,34 @@ fn native_ledgers_never_fall_through_to_broad_admin_proxy() {
     assert_eq!(
         identify_remaining_module_with_mode("/api/admin/audit-logs", false),
         Some("admin")
+    );
+    for path in [
+        "/api/production/operation-policy",
+        "/api/admin/production/operation-policy",
+        "/api/admin/production/operation-policy/preview",
+        "/api/admin/production/operation-policy/apply",
+    ] {
+        assert_eq!(
+            identify_remaining_module_with_mode(path, true),
+            None,
+            "{path}"
+        );
+        assert_eq!(
+            identify_remaining_module_with_mode(path, false),
+            Some("production-operation-policy"),
+            "{path}"
+        );
+    }
+    assert_eq!(
+        identify_remaining_module_with_mode("/api/production/operation-policy/not-a-route", false),
+        None
+    );
+    assert_eq!(
+        identify_remaining_module_with_mode(
+            "/api/admin/production/operation-policy/not-a-route",
+            false
+        ),
+        None
     );
     assert_eq!(identify_remaining_module("/api/production/projects"), None);
     assert_eq!(

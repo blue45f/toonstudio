@@ -3,7 +3,7 @@
 
 use std::sync::Mutex;
 
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 
 use super::catalog_and_pricing::{
     credits_for_krw, decoration_catalog_json, estimate_credits, find_decoration_credit_item,
@@ -12,15 +12,15 @@ use super::catalog_and_pricing::{
 use super::wallet_and_admin::user_created_at_ms;
 use super::wallet_ledger::GrantLotInput;
 use super::{
-    bounded_text, catalog_cache_json, coded_error, no_store_json, parse_body_object,
-    parse_safe_i64, require_user_actor, require_user_actor_coded, MarketplaceEntitlementRecord,
-    MembershipWalletLedger, PAID_OPERATIONS_DISABLED,
+    MarketplaceEntitlementRecord, MembershipWalletLedger, PAID_OPERATIONS_DISABLED, bounded_text,
+    catalog_cache_json, coded_error, no_store_json, parse_body_object, parse_safe_i64,
+    require_user_actor, require_user_actor_coded,
 };
 use crate::crypto::random_uuid_v4;
 use crate::http_types::{HttpMethod, HttpRequest, HttpResponse};
-use crate::routes::domain_store::run_ledger;
 use crate::routes::CoreState;
-use crate::security_middleware::{database_unavailable_503, ApiError, RequestContext};
+use crate::routes::domain_store::run_ledger;
+use crate::security_middleware::{ApiError, RequestContext, database_unavailable_503};
 
 pub(crate) fn handle(
     state: &CoreState,
@@ -56,9 +56,11 @@ fn check_entry_paid_operations_gate(
     ledger: &Mutex<MembershipWalletLedger>,
     denied_message: &str,
 ) -> Result<(), ApiError> {
-    let enabled = run_ledger(state, ledger, true, |d| Ok(json!(d.paid_operations_enabled)))?
-        .as_bool()
-        .unwrap_or(false);
+    let enabled = run_ledger(state, ledger, true, |d| {
+        Ok(json!(d.paid_operations_enabled))
+    })?
+    .as_bool()
+    .unwrap_or(false);
     if !enabled {
         return Err(coded_error(
             403,
@@ -205,7 +207,7 @@ fn resolve_market_decision_pg(
     pg: &crate::pg_read::PgReadPool,
     release_id: &str,
     buyer_id: &str,
-) -> Result<MarketCheckoutDecision, ApiError> {
+) -> Result<Option<MarketCheckoutDecision>, ApiError> {
     let unavail = || database_unavailable_503("marketplace.credit-payment");
     let row = pg
         .query_opt(
@@ -215,12 +217,7 @@ fn resolve_market_decision_pg(
         )
         .map_err(|_| unavail())?;
     let Some(row) = row else {
-        return Err(coded_error(
-            404,
-            "commerce_market_resource_unavailable",
-            "구매할 수 있는 마켓 리소스를 찾을 수 없어요.",
-            None,
-        ));
+        return Ok(None);
     };
     let publisher_id: String = row.try_get(1).map_err(|_| unavail())?;
     let package_id: String = row.try_get(2).map_err(|_| unavail())?;
@@ -235,11 +232,25 @@ fn resolve_market_decision_pg(
         ));
     }
 
+    if pg
+        .query_opt(
+            r#"SELECT id::text FROM "user" WHERE id::text = $1 AND status = 'active' LIMIT 1"#,
+            &[&publisher_id],
+        )
+        .map_err(|_| unavail())?
+        .is_none()
+    {
+        return Err(coded_error(
+            404,
+            "commerce_market_resource_unavailable",
+            "구매할 수 있는 마켓 리소스를 찾을 수 없어요.",
+            None,
+        ));
+    }
     let head = pg
         .query_opt(
             r#"SELECT id::text FROM creator_marketplace_resource
                WHERE "publisherId"::text = $1 AND "packageId"::text = $2
-                 AND hidden = false AND "delistedAt" IS NULL
                ORDER BY "releaseOrdinal" DESC LIMIT 1"#,
             &[&publisher_id, &package_id],
         )
@@ -275,13 +286,13 @@ fn resolve_market_decision_pg(
         .and_then(Value::as_u64)
         .unwrap_or(0);
     if operation_mode == "free" {
-        return Ok(MarketCheckoutDecision {
+        return Ok(Some(MarketCheckoutDecision {
             publisher_id,
             product_id,
             price_krw: 0,
             operation_mode,
             already_entitled: false,
-        });
+        }));
     }
 
     let price_row = pg
@@ -314,13 +325,13 @@ fn resolve_market_decision_pg(
         .map_err(|_| unavail())?
         .is_some();
 
-    Ok(MarketCheckoutDecision {
+    Ok(Some(MarketCheckoutDecision {
         publisher_id,
         product_id,
         price_krw,
         operation_mode,
         already_entitled: has_legacy || has_entitlement,
-    })
+    }))
 }
 
 fn resolve_market_decision_standalone(
@@ -398,12 +409,9 @@ fn handle_marketplace_credit_payment(
         ));
     }
 
+    let _checkout = state.commerce.lock_checkout()?;
     let pg_decision = if let Some(pg) = &state.pg_read {
-        match resolve_market_decision_pg(pg, &release_id, &actor.id) {
-            Ok(dec) => Some(dec),
-            Err(err) if err.status == 404 => None,
-            Err(err) => return Err(err),
-        }
+        resolve_market_decision_pg(pg, &release_id, &actor.id)?
     } else {
         None
     };
@@ -433,9 +441,6 @@ fn handle_marketplace_credit_payment(
 
         let mut decision = match pg_decision {
             Some(dec) => dec,
-            None if d.market_releases.contains_key(&release_id) => {
-                resolve_market_decision_standalone(d, &release_id, &actor.id)?
-            }
             None => match rust_market_target {
                 Some(crate::routes::creator_marketplace::MarketplaceCheckoutTarget::Available(
                     info,
@@ -454,6 +459,11 @@ fn handle_marketplace_credit_payment(
                         "현재 공개된 최신 버전에서 결제를 시작해 주세요.",
                         Some(json!({ "currentReleaseId": current_head_id })),
                     ));
+                }
+                Some(crate::routes::creator_marketplace::MarketplaceCheckoutTarget::NotFound)
+                    if d.market_releases.contains_key(&release_id) && state.pg_read.is_none() =>
+                {
+                    resolve_market_decision_standalone(d, &release_id, &actor.id)?
                 }
                 _ => {
                     return Err(coded_error(
@@ -490,6 +500,17 @@ fn handle_marketplace_credit_payment(
                 None,
             ));
         }
+        if state
+            .commerce
+            .has_pending_market_order(&actor.id, &decision.product_id, &release_id)
+        {
+            return Err(coded_error(
+                409,
+                "marketplace_card_order_pending",
+                "진행 중인 결제 주문을 확인하거나 취소해 주세요.",
+                None,
+            ));
+        }
         if decision.operation_mode == "free" || decision.price_krw == 0 {
             return Err(coded_error(
                 400,
@@ -498,6 +519,9 @@ fn handle_marketplace_credit_payment(
                 None,
             ));
         }
+        super::super::commerce_payment_provider::require_new_native_purchase(
+            state.config.is_production(),
+        )?;
         let price_credits = credits_for_krw(decision.price_krw);
         if price_credits == 0 || price_credits > 1_000_000 {
             return Err(coded_error(
@@ -508,105 +532,131 @@ fn handle_marketplace_credit_payment(
             ));
         }
 
-        let platform_fee_credits = marketplace_fee_credits(price_credits);
-        let seller_credits = marketplace_seller_credits(price_credits);
-        let idem_key = format!("marketplace-credit:{request_id}");
+        // 영속 원장에는 Journal rollback이 적용된다. 순수 메모리 원장에도 동일한 원자성을 보장한다.
+        let before = (!state.journal.has_store(state)).then(|| d.clone());
+        let result = (|| -> Result<Value, ApiError> {
+            let platform_fee_credits = marketplace_fee_credits(price_credits);
+            let seller_credits = marketplace_seller_credits(price_credits);
+            let idem_key = format!("marketplace-credit:{request_id}");
 
-        let reservation = d.reserve_studio_credits(
-            &actor.id,
-            created_ms,
-            "market.purchase",
-            price_credits,
-            &idem_key,
-            json!({ "releaseId": release_id, "marketplaceRequestId": request_id }),
-            now_ms,
-        )?;
-        if reservation.status == "captured" {
-            return Err(coded_error(
-                409,
-                "marketplace_settlement_ambiguous",
-                "이미 확정된 결제 요청 식별자예요. 대조 후 새 요청 식별자로 다시 요청하세요.",
-                None,
-            ));
-        }
-        if reservation.status != "reserved" {
-            return Err(coded_error(
-                409,
-                "marketplace_request_reused_after_release",
-                "이미 종료된 결제 요청 식별자예요. 새 요청 식별자로 다시 요청하세요.",
-                None,
-            ));
-        }
+            let reservation = d.reserve_studio_credits(
+                &actor.id,
+                created_ms,
+                "market.purchase",
+                price_credits,
+                &idem_key,
+                json!({ "releaseId": release_id, "marketplaceRequestId": request_id }),
+                now_ms,
+            )?;
+            if reservation.status == "captured" {
+                return Err(coded_error(
+                    409,
+                    "marketplace_settlement_ambiguous",
+                    "이미 확정된 결제 요청 식별자예요. 대조 후 새 요청 식별자로 다시 요청하세요.",
+                    None,
+                ));
+            }
+            if reservation.status != "reserved" {
+                return Err(coded_error(
+                    409,
+                    "marketplace_request_reused_after_release",
+                    "이미 종료된 결제 요청 식별자예요. 새 요청 식별자로 다시 요청하세요.",
+                    None,
+                ));
+            }
 
-        let settled = d.settle_reservation(&reservation.id, None, "captured", now_ms)?;
-        if settled.status != "captured" {
-            return Err(coded_error(
-                409,
-                "marketplace_settlement_failed",
-                "마켓 크레딧 결제 확정에 실패했어요.",
-                None,
-            ));
-        }
+            if reservation.feature_key.as_deref() != Some("market.purchase")
+                || reservation.requested_amount != price_credits
+                || reservation.metadata["releaseId"] != release_id
+                || reservation.metadata["marketplaceRequestId"] != request_id
+            {
+                return Err(coded_error(
+                    409,
+                    "marketplace_request_mismatch",
+                    "다른 상품이나 크레딧 작업의 요청 식별자는 재사용할 수 없어요.",
+                    None,
+                ));
+            }
+            let settled = d.settle_reservation(&reservation.id, None, "captured", now_ms)?;
+            if settled.status != "captured" {
+                return Err(coded_error(
+                    409,
+                    "marketplace_settlement_failed",
+                    "마켓 크레딧 결제 확정에 실패했어요.",
+                    None,
+                ));
+            }
 
-        let grant = d.grant_lot(
-            GrantLotInput {
-                user_id: &decision.publisher_id,
-                asset: "studio_credit",
-                amount: seller_credits,
-                source: "marketplace",
-                source_key: &idem_key,
-                source_ref: Some(idem_key.clone()),
-                expires_at_ms: None,
-                reason: "마켓 크레딧 판매자 정산",
-                metadata: json!({
-                    "releaseId": release_id,
-                    "buyerId": actor.id,
-                    "priceCredits": price_credits,
-                    "platformFeeCredits": platform_fee_credits,
-                }),
-                entry_type: None,
-            },
-            now_ms,
-        );
-        if !grant.granted {
-            return Err(coded_error(
-                409,
-                "marketplace_seller_credit_failed",
-                "판매자 크레딧 적립에 실패했어요. 관리자 대조가 필요해요.",
-                None,
-            ));
-        }
+            // 구매자별 요청 키는 판매자 계정에서 충돌할 수 있다. 실제 구매 예약 UUID로 정산 키를 구분한다.
+            let settlement_key = format!("marketplace-credit-sale:{}", settled.id);
+            let grant = d.grant_lot(
+                GrantLotInput {
+                    user_id: &decision.publisher_id,
+                    asset: "studio_credit",
+                    amount: seller_credits,
+                    source: "marketplace",
+                    source_key: &settlement_key,
+                    source_ref: Some(settlement_key.clone()),
+                    expires_at_ms: None,
+                    reason: "마켓 크레딧 판매자 정산",
+                    metadata: json!({
+                        "releaseId": release_id,
+                        "buyerId": actor.id,
+                        "priceCredits": price_credits,
+                        "platformFeeCredits": platform_fee_credits,
+                        "marketplaceRequestId": request_id,
+                        "buyerPaymentId": settled.id,
+                    }),
+                    entry_type: None,
+                },
+                now_ms,
+            );
+            if !grant.granted {
+                return Err(coded_error(
+                    409,
+                    "marketplace_seller_credit_failed",
+                    "판매자 크레딧 적립에 실패했어요. 관리자 대조가 필요해요.",
+                    None,
+                ));
+            }
 
-        if let Some(existing) = d.entitlements.iter_mut().find(|e| {
-            e.user_id == actor.id
-                && e.product_type == "market-resource"
-                && e.product_id == decision.product_id
-        }) {
-            existing.granted_at_ms = now_ms;
-            existing.revoked_at_ms = None;
-        } else {
-            d.entitlements.push(MarketplaceEntitlementRecord {
-                id: random_uuid_v4(),
-                user_id: actor.id.clone(),
-                product_type: "market-resource".to_string(),
-                product_id: decision.product_id.clone(),
-                granted_at_ms: now_ms,
-                revoked_at_ms: None,
-            });
-        }
+            if let Some(existing) = d.entitlements.iter_mut().find(|e| {
+                e.user_id == actor.id
+                    && e.product_type == "market-resource"
+                    && e.product_id == decision.product_id
+            }) {
+                existing.granted_at_ms = now_ms;
+                existing.revoked_at_ms = None;
+            } else {
+                d.entitlements.push(MarketplaceEntitlementRecord {
+                    id: random_uuid_v4(),
+                    user_id: actor.id.clone(),
+                    product_type: "market-resource".to_string(),
+                    product_id: decision.product_id.clone(),
+                    granted_at_ms: now_ms,
+                    revoked_at_ms: None,
+                });
+            }
 
-        Ok(json!({
-            "buyerPaymentId": settled.id,
-            "buyerId": actor.id,
-            "sellerId": decision.publisher_id,
-            "releaseId": release_id,
-            "priceCredits": price_credits,
-            "sellerCredits": seller_credits,
-            "platformFeeCredits": platform_fee_credits,
-            "entitled": true,
-            "productId": decision.product_id,
-            "krwAmount": decision.price_krw,
-        }))
+            Ok(json!({
+                "buyerPaymentId": settled.id,
+                "buyerId": actor.id,
+                "sellerId": decision.publisher_id,
+                "releaseId": release_id,
+                "priceCredits": price_credits,
+                "sellerCredits": seller_credits,
+                "platformFeeCredits": platform_fee_credits,
+                "entitled": true,
+                "productId": decision.product_id,
+                "krwAmount": decision.price_krw,
+            }))
+        })();
+        if result.is_err() {
+            if let Some(before) = before {
+                *d = before;
+            }
+        }
+        result
     })?;
     Ok(no_store_json(201, &val))
 }

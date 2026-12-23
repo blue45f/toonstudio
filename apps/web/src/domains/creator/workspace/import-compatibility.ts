@@ -4,6 +4,7 @@ export const STUDIO_IMPORT_FORMATS = [
   "psd",
   "psb",
   "clip",
+  "cmc",
   "ora",
   "png",
   "jpg",
@@ -108,6 +109,10 @@ function importProfile(
   });
 }
 
+const CLIP_PRESERVED = ["layers", "vector strokes", "editable text", "adjustments", "masks", "layer effects"];
+/** 보이는 모양은 그대로지만 이미지로 바뀌어 따로 고칠 수 없는 것과, 근사하는 것. */
+const CLIP_LOSSES = ["textured stroke editing", "some blend modes", "3D/material/keyframe editing", "original file retention"];
+
 const PROFILE_BY_FORMAT: Readonly<Record<StudioImportFormat, StudioImportFormatProfile>> =
   Object.freeze({
     toonstudio: importProfile("toonstudio", "preserved", "project", ["documents", "assets", "history", "rights"]),
@@ -139,9 +144,8 @@ const PROFILE_BY_FORMAT: Readonly<Record<StudioImportFormat, StudioImportFormatP
     gif: importProfile("gif", "converted", "media", ["frames", "timing", "transparency"], ["original color depth"]),
     wav: importProfile("wav", "preserved", "media", ["audio", "sample rate", "bit depth"]),
     mp3: importProfile("mp3", "preserved", "media", ["audio", "timing", "metadata"]),
-    clip: importProfile("clip", "converted", "document", ["layers", "vector strokes", "editable text", "adjustments", "masks"], ["layer effects", "some blend modes", "3D/material/keyframe editing", "original file retention"], [
-      STUDIO_CLIP_IMPORT_CONVERSION_NOTICE,
-    ]),
+    clip: importProfile("clip", "converted", "document", CLIP_PRESERVED, CLIP_LOSSES, [STUDIO_CLIP_IMPORT_CONVERSION_NOTICE]),
+    cmc: importProfile("cmc", "converted", "project", ["page order", ...CLIP_PRESERVED], CLIP_LOSSES, [STUDIO_CLIP_IMPORT_CONVERSION_NOTICE]),
     unknown: importProfile("unknown", "unsupported", "none", [], ["format is not supported"]),
   });
 

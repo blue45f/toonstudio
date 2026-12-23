@@ -83,6 +83,7 @@ export function buildStudioFileMenuItems({
     {
       id: "import-json",
       commandId: "file.import-project",
+      searchActivation: "execute",
       label: "프로젝트 가져오기…",
       icon: FileUp,
       disabled: state.collaborationDocumentLocked,
@@ -93,6 +94,7 @@ export function buildStudioFileMenuItems({
     {
       id: "import-psd",
       commandId: "file.import-psd",
+      searchActivation: "execute",
       label: "PSD 가져오기…",
       icon: FileUp,
       disabled: state.psdImportBusy || state.collaborationDocumentLocked,
@@ -104,7 +106,7 @@ export function buildStudioFileMenuItems({
       id: "import-ora-cbz",
       commandId: "file.import-interchange",
       searchActivation: "execute",
-      label: "ORA · CBZ · WILL 가져오기…",
+      label: "ORA · CBZ · WILL · CLIP 가져오기…",
       icon: Package,
       disabled: state.interchangeImportBusy || state.collaborationDocumentLocked,
       unavailableReason: state.interchangeImportBusy
@@ -149,6 +151,7 @@ export function buildStudioFileMenuItems({
     {
       id: "export-json",
       commandId: "file.export-backup",
+      searchActivation: "execute",
       label: "백업 (.json)",
       icon: Download,
       disabled: Boolean(state.projectBackupUnavailableReason),
@@ -159,6 +162,7 @@ export function buildStudioFileMenuItems({
     {
       id: "export-archive",
       commandId: "file.export-archive",
+      searchActivation: "execute",
       label: "아카이브 백업",
       icon: Package,
       disabled: state.projectArchiveBusy || Boolean(state.projectBackupUnavailableReason),
@@ -207,6 +211,7 @@ export function buildStudioEditMenuItems({
     {
       ...STUDIO_EDIT_MENU_COMMANDS.cut,
       commandId: "edit.cut",
+      searchActivation: "execute",
       icon: Scissors,
       disabled: state.edit.cutDisabled,
       onSelect: () => {
@@ -225,6 +230,7 @@ export function buildStudioEditMenuItems({
     {
       ...STUDIO_EDIT_MENU_COMMANDS.paste,
       commandId: "edit.paste",
+      searchActivation: "execute",
       icon: ClipboardPaste,
       disabled: state.edit.pasteDisabled,
       onSelect: () => {
@@ -234,6 +240,7 @@ export function buildStudioEditMenuItems({
     {
       ...STUDIO_EDIT_MENU_COMMANDS["paste-in-place"],
       commandId: "edit.paste-in-place",
+      searchActivation: "execute",
       icon: ClipboardCheck,
       disabled: state.edit.pasteDisabled,
       onSelect: () => {
@@ -243,6 +250,7 @@ export function buildStudioEditMenuItems({
     {
       ...STUDIO_EDIT_MENU_COMMANDS["paste-file"],
       commandId: "edit.paste-file",
+      searchActivation: "execute",
       icon: ImagePlus,
       disabled: state.edit.pasteDisabled,
       separatorAfter: true,
@@ -263,6 +271,7 @@ export function buildStudioEditMenuItems({
     {
       ...STUDIO_EDIT_MENU_COMMANDS.duplicate,
       commandId: "edit.duplicate",
+      searchActivation: "execute",
       icon: Files,
       disabled: state.edit.duplicateDisabled,
       separatorAfter: true,

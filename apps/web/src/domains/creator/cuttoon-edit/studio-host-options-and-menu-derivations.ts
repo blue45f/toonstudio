@@ -212,6 +212,7 @@ export function deriveStudioMainMenuSurfaceState(input: {
   readonly commandBarVisible: boolean;
   readonly masterEditMode: boolean;
   readonly pixelArtEnabled: boolean;
+  readonly uiDensityMode: StudioMainMenuSurfaceState["uiDensityMode"];
 }): StudioMainMenuSurfaceState {
   return {
     pixelSelectionTool: input.pixelSelectionTool,
@@ -225,6 +226,7 @@ export function deriveStudioMainMenuSurfaceState(input: {
     commandBarVisible: input.commandBarVisible,
     masterEditMode: input.masterEditMode,
     pixelArtEnabled: input.pixelArtEnabled,
+    uiDensityMode: input.uiDensityMode,
   };
 }
 

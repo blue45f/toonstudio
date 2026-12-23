@@ -87,6 +87,17 @@ describe("새 프로젝트의 필수 선택·주 행동·추가 설정 위계", 
     expect(readStudioProjectDocuments(window.localStorage, project.id).documents[0]?.width).toBe(1440);
   });
 
+  it("정수 좌표로 인해 높이가 달라지는 직접 입력 크기는 생성 전에 실제 결과를 알린다", () => {
+    const { container } = renderCreate("/studio/new?lane=blank");
+    advanced(container).open = true;
+    const height = container.querySelectorAll<HTMLInputElement>('[data-studio-create-custom-size] input[type="number"]')[1]!;
+    fireEvent.change(widthInput(container), { target: { value: "6071" } });
+    fireEvent.change(height, { target: { value: "8598" } });
+    const notice = container.querySelector('[data-studio-create-output-rounding="true"]');
+    expect(notice?.textContent).toContain("6071 × 8601 px");
+    expect(startButton(container).disabled).toBe(false);
+  });
+
   it("접힌 잘못된 크기에서 수정 동작이 입력란을 펼치고 너비로 포커스를 옮긴다", () => {
     const { container } = renderCreate();
     advanced(container).open = true;
@@ -100,7 +111,22 @@ describe("새 프로젝트의 필수 선택·주 행동·추가 설정 위계", 
     expect(document.activeElement).toBe(width);
     const reason = width.getAttribute("aria-describedby");
     expect(reason).toBeTruthy();
-    expect(document.getElementById(reason ?? "")?.textContent).toMatch(/1,000,000/u);
+    expect(document.getElementById(reason ?? "")?.textContent).toMatch(/16,384/u);
+  });
+
+  it("편집기가 열 수 없는 비율이면 만들기 전에 가능한 높이를 알린다", () => {
+    const { container } = renderCreate();
+    advanced(container).open = true;
+    const height = container.querySelectorAll<HTMLInputElement>('[data-studio-create-custom-size] input[type="number"]')[1];
+    if (!height) throw new Error("높이 입력란이 없습니다.");
+    fireEvent.change(widthInput(container), { target: { value: "800" } });
+    fireEvent.change(height, { target: { value: "50000" } });
+    expect(startButton(container).disabled).toBe(true);
+    expect(height.getAttribute("aria-invalid")).toBe("true");
+    expect(widthInput(container).getAttribute("aria-invalid")).toBeNull();
+    expect(document.getElementById(height.getAttribute("aria-describedby") ?? "")?.textContent).toMatch(/800px.*112[~–]33,333px/u);
+    fireEvent.change(height, { target: { value: "33333" } });
+    expect(startButton(container).disabled).toBe(false);
   });
 
   it("너비가 정상이면 오류 복구는 잘못된 높이로 이동한다", () => {

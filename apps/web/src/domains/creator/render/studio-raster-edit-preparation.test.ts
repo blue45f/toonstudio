@@ -29,7 +29,7 @@ import type { El } from "../studio-element-model";
 import type { StudioVectorReferencePreparedExport } from "../drawing/vector-fill-reference";
 
 const PNG = "data:image/png;base64,iVBORw0KGgo=";
-const PAGE_COMPOSITE_MAX_BYTES = 4 * 1024 * 1024;
+const PNG_MAX_BYTES = 32 * 1024 * 1024;
 
 function preparedVectorExport(input: {
   readonly svg?: string;
@@ -205,40 +205,28 @@ function fullPageComposite(
 }
 
 function oversizedPngDataUrl(): string {
-  const minimumPayloadLength = Math.ceil((PAGE_COMPOSITE_MAX_BYTES + 1) * 4 / 3);
+  const minimumPayloadLength = Math.ceil((PNG_MAX_BYTES + 1) * 4 / 3);
   const alignedPayloadLength = Math.ceil(minimumPayloadLength / 4) * 4;
   const signature = "iVBORw0KGgo";
   return `data:image/png;base64,${signature}${"A".repeat(alignedPayloadLength - signature.length)}`;
 }
 
 describe("editable raster copy planning", () => {
-  it("caps page-composite pixel and PNG budgets at exactly 4 Mi units", () => {
-    const defaults = pageRasterContext();
-    const clamped = pageRasterContext({
-      budgets: {
-        maxPixelCount: 64 * 1024 * 1024,
-        maxPngBytes: 64 * 1024 * 1024,
-      },
-    });
-    const stricter = pageRasterContext({
-      budgets: {
-        maxPixelCount: 1_000_000,
-        maxPngBytes: 2_000_000,
-      },
-    });
-
-    expect(defaults.input.budgets).toMatchObject({
-      maxPixelCount: PAGE_COMPOSITE_MAX_BYTES,
-      maxPngBytes: PAGE_COMPOSITE_MAX_BYTES,
-    });
-    expect(clamped.input.budgets).toMatchObject({
-      maxPixelCount: PAGE_COMPOSITE_MAX_BYTES,
-      maxPngBytes: PAGE_COMPOSITE_MAX_BYTES,
-    });
-    expect(stricter.input.budgets).toMatchObject({
-      maxPixelCount: 1_000_000,
-      maxPngBytes: 2_000_000,
-    });
+  it("필터도 픽셀 편집과 같은 기기 한도를 쓰고, 넘으면 이 기기에서 되는 높이를 알린다", () => {
+    const plan = (height: number, maxPixelCount?: number) => {
+      const context = pageRasterContext(maxPixelCount === undefined ? {} : { budgets: { maxPixelCount } });
+      return planStudioEditableRasterCopy({ ...context.input, width: 720, height });
+    };
+    // 연재 규격(8,000px)과 긴 페이지에서도 필터를 쓸 수 있다.
+    for (const height of [5_333, 8_000, 16_384]) expect(plan(height).ok, `${height}`).toBe(true);
+    // 그림으로 바꾸는 Worker가 받는 한 변은 16,384px까지다.
+    expect(plan(20_000)).toMatchObject({ ok: false, code: "invalid-dimensions",
+      reason: { code: "invalidDimensions.source", params: { height: "20,000", maxHeight: "16,384" } } });
+    // 휴대폰은 픽셀 한도가 절반이다.
+    expect(plan(12_000, 8 * 1024 * 1024)).toMatchObject({ ok: false,
+      reason: { params: { height: "12,000", maxHeight: "11,650" } } });
+    expect(planStudioEditableRasterCopy({ ...pageRasterContext().input, width: 20_000, height: 20 })).toMatchObject({ ok: false, code: "invalid-dimensions", reason: { code: "invalidDimensions.width", params: { width: "20,000", maxWidth: "16,384" } } });
+    expect(plan(Number.NaN)).toMatchObject({ ok: false, reason: { code: "invalidDimensions.page" } });
   });
 
   it("keeps the general render budget and hides originals for pixel-selection preparation", () => {
@@ -266,7 +254,7 @@ describe("editable raster copy planning", () => {
   });
 
   it("rejects a page-composite pixel budget before the injected renderer can run", () => {
-    const context = pageRasterContext({ width: 2_048, height: 2_049 });
+    const context = pageRasterContext({ width: 4_000, height: 4_195 });
     const renderer = vi.fn();
 
     expect(planStudioEditableRasterCopy(context.input)).toMatchObject({
@@ -1231,7 +1219,7 @@ describe("editable raster copy rendering", () => {
         width: planned.plan.width,
         height: planned.plan.height,
         svgByteLength: 1,
-        pngByteLength: 4 * 1024 * 1024 + 1,
+        pngByteLength: PNG_MAX_BYTES + 1,
         execution: "direct",
       }),
     )).rejects.toThrow("filterPngTooLarge");

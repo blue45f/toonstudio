@@ -26,6 +26,7 @@ const CONTEXT: ClipVectorContext = {
   scale: 1,
   offsetX: 0,
   offsetY: 0,
+  canvas: { width: 200, height: 100 },
   brushStyles: new Map([[1, clipBrushStyle()], [2, clipBrushStyle({ CompositeMode: 27 })], [3, clipFaintBrushStyle(0.5)]]),
   fillStyles: new Map([[1, clipFillStyle()]]),
   ...CLIP_PLAIN_PAINT,
@@ -72,13 +73,22 @@ describe("clipVectorArt", () => {
     for (const element of elements) expect(element).toMatchObject({ name: "선", hidden: false, locked: false, blendMode: "multiply" });
   });
 
-  it("지우개가 있는 레이어에 채움이 있으면 채움은 지우지 못했다고 알린다", async () => {
+  it("지우개가 있는 레이어의 채움은 획과 함께 그림 한 장이 된다", async () => {
+    const eraser = clipVectorList("stroke", [clipStroke(vertical, 10, { brushStyleId: 2 })]);
+    const fill = clipVectorList("fill", [clipFill(clipBox(0, 0, 90, 90), { mainColor: { r: 0, g: 255, b: 0 } })]);
+    const { pieces, notes } = await clipVectorArt([eraser, fill, clipVectorList("stroke", [clipStroke(horizontal)])], CONTEXT);
+    expect(pieces).toMatchObject([{ kind: "picture", picture: { x: 0, y: 0, width: 90, height: 90, pixel: 1 }, opacity: 1 }, { kind: "ink" }]);
+    expect(notes).toEqual(["브러시 질감, 지우개 자국 또는 합성 방식이 있는 획은 이미지로 가져왔어요. 획을 하나씩 고칠 수는 없어요."]);
+  });
+
+  it("칠할 양이 모자라 채움을 지우지 못하면 알린다", async () => {
     const strokes = clipVectorList("stroke", [clipStroke(vertical, 10, { brushStyleId: 2 })]);
-    const note = "지우개가 채움을 지운 자리는 가져오지 못했어요.";
-    expect((await convert([strokes, clipVectorList("fill", [clipFill(clipBox(0, 0, 9, 9))])])).notes).toEqual([note]);
-    expect((await convert([strokes])).notes).toEqual([]);
+    const notesWith = async (...fills: Parameters<typeof clipVectorList>[1]): Promise<readonly string[]> =>
+      (await convert([strokes, clipVectorList("fill", fills)], { budget: { ...createClipVectorBudget(), sheet: { pixels: 0, stampedPixels: 0 } } })).notes;
+    expect(await notesWith(clipFill(clipBox(0, 0, 9, 9)))).toEqual(["지우개가 채움을 지운 자리는 가져오지 못했어요."]);
+    expect(await notesWith()).toEqual([]);
     // 칠하지 않는 채움은 지울 것이 없다.
-    expect((await convert([strokes, clipVectorList("fill", [clipFill(clipBox(0, 0, 9, 9), { opacity: 0 })])])).notes).toEqual([]);
+    expect(await notesWith(clipFill(clipBox(0, 0, 9, 9), { opacity: 0 }))).toEqual([]);
   });
 
   it("여러 목록의 안내를 겹치지 않게 모은다", async () => {

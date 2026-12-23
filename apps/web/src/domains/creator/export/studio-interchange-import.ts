@@ -1,6 +1,7 @@
 import { studioPageCanvasWidth } from "../canvas/studio-page-canvas-size";
 import { uid } from "../workspace/studio-id";
 import { createBlankPage } from "../workspace/pages";
+import { studioClipWorkFiles } from "../workspace/clip-work-files";
 import { STUDIO_PROJECT_MAX_PAGES } from "../project/project-file";
 
 import { loadStudioPsdImportModule } from "./studio-document-export-loaders";
@@ -62,7 +63,8 @@ export function createStudioInterchangeImportOrchestration(
   }
 
   async function handleImportInterchangeArchive(e: ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
+    const files = Array.from(e.target.files ?? []);
+    const file = files[0];
     e.target.value = "";
     if (
       !file ||
@@ -70,19 +72,24 @@ export function createStudioInterchangeImportOrchestration(
       psdImportBusy ||
       documentImportOperationRef.current !== null
     ) return;
-    const extension = file.name.slice(file.name.lastIndexOf(".")).toLowerCase();
+    const clipWork = studioClipWorkFiles(files);
+    if (files.length > 1 && clipWork === null) {
+      setInterchangeImportStatus({ tone: "bad", text: "한 번에 파일 하나만 가져와요. 여러 쪽짜리 CLIP 작품만 .cmc와 .clip 파일을 함께 고를 수 있어요." });
+      return;
+    }
+    const extension = clipWork === null ? file.name.slice(file.name.lastIndexOf(".")).toLowerCase() : ".clip";
     if (extension !== ".ora" && extension !== ".cbz" && extension !== ".will" && extension !== ".clip") {
       setInterchangeImportStatus({
         tone: "bad",
-        text: "이 경로에서는 OpenRaster(.ora), Comic Book ZIP(.cbz), bounded WILL v1(.will), CLIP STUDIO PAINT(.clip)만 가져올 수 있어요.",
+        text: "이 경로에서는 OpenRaster(.ora), Comic Book ZIP(.cbz), bounded WILL v1(.will), CLIP STUDIO PAINT(.clip·.cmc)만 가져올 수 있어요.",
       });
       return;
     }
 
-    if (extension === ".cbz" && pages.length >= STUDIO_PROJECT_MAX_PAGES) {
+    if ((extension === ".cbz" || clipWork !== null) && pages.length >= STUDIO_PROJECT_MAX_PAGES) {
       setInterchangeImportStatus({
         tone: "bad",
-        text: `프로젝트 저장 한도 ${STUDIO_PROJECT_MAX_PAGES}페이지에 도달했어요. 기존 페이지를 정리한 뒤 CBZ를 가져와 주세요.`,
+        text: `프로젝트 저장 한도 ${STUDIO_PROJECT_MAX_PAGES}페이지에 도달했어요. 기존 페이지를 정리한 뒤 ${clipWork === null ? "CBZ를" : "CLIP 원고를"} 가져와 주세요.`,
       });
       return;
     }
@@ -134,13 +141,23 @@ export function createStudioInterchangeImportOrchestration(
       }
       const [
         { studioDocumentImportDeviceProfile },
-        { inspectStudioDocumentInterchangeArchive },
+        { inspectStudioClipWork, inspectStudioDocumentInterchangeArchive },
       ] = await Promise.all([
         import("../project/document-import-device-profile"),
         import("../project/document-interchange-commit"),
       ]);
       const deviceProfile = studioDocumentImportDeviceProfile(isMobile, pages.length);
-      const inspected = await inspectStudioDocumentInterchangeArchive(file, {
+      const inspected = clipWork !== null ? await inspectStudioClipWork(clipWork, {
+        signal: controller.signal,
+        canvasWidth: studioPageCanvasWidth(activePage),
+        createId: uid,
+        maxEmbeddedBytes: deviceProfile.maxEmbeddedBytes,
+        maxPages: deviceProfile.remainingPageCapacity,
+        onProgress: ({ page, total }) => {
+          if (controller.signal.aborted || documentImportEpochRef.current !== importEpoch) return;
+          setInterchangeImportStatus({ tone: "warn", text: `CLIP 원고 ${page}/${total}페이지를 편집 가능 요소로 바꾸는 중…` });
+        },
+      }) : await inspectStudioDocumentInterchangeArchive(file, {
         extension,
         signal: controller.signal,
         canvasWidth: studioPageCanvasWidth(activePage),
@@ -302,8 +319,9 @@ export function createStudioInterchangeImportOrchestration(
     const applyChoice: StudioInterchangeImportChoice =
       requestedChoice ?? interchangeImportChoice;
     const anchorPageId = activePage.id;
+    const addedPageCount = pending.kind === "cbz" || pending.kind === "clip-work" ? pending.result.pages.length : null;
     if (
-      pending.kind !== "cbz" &&
+      addedPageCount === null &&
       applyChoice === "new-page" &&
       pages.length >= STUDIO_PROJECT_MAX_PAGES
     ) {
@@ -313,13 +331,10 @@ export function createStudioInterchangeImportOrchestration(
       });
       return;
     }
-    if (
-      pending.kind === "cbz" &&
-      pages.length > STUDIO_PROJECT_MAX_PAGES - pending.result.pages.length
-    ) {
+    if (addedPageCount !== null && pages.length > STUDIO_PROJECT_MAX_PAGES - addedPageCount) {
       setInterchangeImportStatus({
         tone: "bad",
-        text: `CBZ를 추가하면 프로젝트 저장 한도 ${STUDIO_PROJECT_MAX_PAGES}페이지를 넘어요. 파일을 나누거나 기존 페이지를 정리해 주세요.`,
+        text: `${pending.kind === "cbz" ? "CBZ를" : "CLIP 원고를"} 추가하면 프로젝트 저장 한도 ${STUDIO_PROJECT_MAX_PAGES}페이지를 넘어요. 파일을 나누거나 기존 페이지를 정리해 주세요.`,
       });
       return;
     }

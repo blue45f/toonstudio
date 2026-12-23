@@ -7,7 +7,7 @@ import { useMarketResourceDetail } from "../hooks/use-market-resource-detail";
 import { useMarketStudioHandoff } from "../hooks/use-market-studio-handoff";
 import { resolveCurrentMarketAcquisitionRecord } from "../models/market-acquisition-target";
 import { marketKindMeta, marketLicenseMeta } from "../models/market-kind";
-import { isMarketQuoteForRecord } from "../models/market-quote";
+import { isMarketQuoteForRecord, isNativePurchaseUnavailable, nativePurchaseUnavailableMessage } from "../models/market-quote";
 import { MarketAcquisitionModal } from "./MarketAcquisitionModal";
 import { MarketResourceCover } from "./MarketResourceCover";
 
@@ -172,7 +172,7 @@ export function MarketCartResource({ resourceId, ownerKey, onRemove, onQuoteChan
           ) : ready.quote.checkoutRequired ? (
             ready.quote.checkoutEnabled ? (
               <Link href={`/market/checkout/${encodeURIComponent(ready.record.id)}`} className={controlClass} onClick={(event) => { if (getMarketCartOwnerKey() !== ownerKey) event.preventDefault(); }}>{bt("이 소재 결제하기", "Checkout this material")}</Link>
-            ) : <p role="status" className="rounded-lg border border-line bg-panel p-3 text-sm text-fg-2">{bt("현재 이 소재의 결제를 진행할 수 없어요. 잠시 후 다시 확인해 주세요.", "Checkout is currently unavailable for this material. Try again later.")}</p>
+            ) : <p role="status" className="rounded-lg border border-line bg-panel p-3 text-sm text-fg-2">{isNativePurchaseUnavailable(ready.quote) ? nativePurchaseUnavailableMessage(bt) : bt("현재 이 소재의 결제를 진행할 수 없어요. 잠시 후 다시 확인해 주세요.", "Checkout is currently unavailable for this material. Try again later.")}</p>
           ) : (
             <button type="button" className={controlClass} onClick={() => { if (getMarketCartOwnerKey() === ownerKey) setAcquisitionOpen(true); }}>{ready.quote.alreadyEntitled ? bt("내 소재에 추가하고 Studio 열기", "Add to My assets and open Studio") : bt("무료로 받고 Studio 열기", "Acquire for free and open Studio")}</button>
           )}

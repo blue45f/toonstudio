@@ -187,6 +187,9 @@ export const CLIP_LAYER_COLUMNS: readonly ClipSqliteColumn[] = Object.freeze([
   numeric("AnimationFolder"),
   numeric("OutputAttribute"),
   numeric("DraftLayer"),
+  // 특수 자(38차 개정, 3.27절).
+  numeric("SpecialRulerManager"),
+  numeric("RulerRange"),
   numeric("SelectAreaLayerInfo"),
   numeric("AudioLayer"),
   lengthOf("VoiceSpeakParam"),
@@ -366,6 +369,10 @@ export interface ClipLayerRow {
   readonly original: ClipLayerOriginal;
   /** `AnimationFolder`가 0이 아닌지: 바로 아래 레이어들이 애니메이션 셀이다. */
   readonly animationFolder: boolean;
+  /** `SpecialRulerManager`: 이 레이어의 특수 자를 묶은 행의 번호(38차 개정). 자가 없으면 0이다. */
+  readonly rulerManager: number;
+  /** `RulerRange`: 자가 듣는 범위의 번호(38차 개정). 칸이 없으면 null이다. */
+  readonly rulerRange: number | null;
   /** 출력 속성(31차 개정, R1): 0 보통, 1 밑그림, 그 밖은 특수. `OutputAttribute`가 없으면 옛 열 `DraftLayer`가 0이 아닌지로 정한다. */
   readonly outputAttribute: number;
   /** 값이 있지만 안전 정수가 아니라 기본값으로 읽은 정수 열의 이름(행 투영이 정한 기본값을 쓴 열). 없으면 빈 배열. */
@@ -546,6 +553,8 @@ export function projectClipLayerRow(cells: ClipRowCells, maxTextCharacters: numb
       maskOffsetY: integer("TimeLineMaskOriginalOffsetY") ?? 0,
     },
     animationFolder: (integer("AnimationFolder") ?? 0) !== 0,
+    rulerManager: integer("SpecialRulerManager") ?? 0,
+    rulerRange: integer("RulerRange"),
     outputAttribute: integer("OutputAttribute") ?? ((integer("DraftLayer") ?? 0) !== 0 ? 1 : 0),
     invalidColumns: invalid.length === 0 ? NO_COLUMNS : invalid,
     visibilityMissing: visibilityCell === null || visibilityCell === undefined,

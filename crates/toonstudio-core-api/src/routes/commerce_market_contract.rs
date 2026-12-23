@@ -11,8 +11,8 @@ use super::creator_marketplace::{
     resolve_marketplace_checkout_target, MarketplaceCheckoutInfo, MarketplaceCheckoutTarget,
     DEFAULT_PAID_MARKET_PRICE_KRW_BRIDGE,
 };
-use super::me_validation::is_valid_uuid;
 use super::CoreState;
+use crate::config::ServerConfig;
 use crate::crypto::{format_iso8601_utc, unix_timestamp_ms};
 use crate::http_types::{HttpRequest, HttpResponse};
 use crate::security_middleware::{ApiError, RequestContext};
@@ -30,10 +30,8 @@ pub const COMMERCE_PAYMENT_METHODS: [&str; 9] = [
     "mobile",
 ];
 
-pub const DEFAULT_COMMERCE_FREE_POLICY_NOTICE: &str =
-    "현재 사이트는 무료 운영 모드예요. 서비스 이용료는 받지 않으며, 마켓 리소스의 GPL·CC·ToonStudio 등 개별 라이선스 조건은 각 리소스 표기를 따라요.";
-pub const DEFAULT_COMMERCE_PAID_POLICY_NOTICE: &str =
-    "현재 사이트는 유료 운영 모드예요. 유료 마켓 리소스는 결제 후 계정 이용 권한이 부여되며, 결제 여부와 별개로 각 리소스의 라이선스·출처 조건은 계속 적용돼요.";
+pub const DEFAULT_COMMERCE_FREE_POLICY_NOTICE: &str = "현재 사이트는 무료 운영 모드예요. 서비스 이용료는 받지 않으며, 마켓 리소스의 GPL·CC·ToonStudio 등 개별 라이선스 조건은 각 리소스 표기를 따라요.";
+pub const DEFAULT_COMMERCE_PAID_POLICY_NOTICE: &str = "현재 사이트는 유료 운영 모드예요. 유료 마켓 리소스는 결제 후 계정 이용 권한이 부여되며, 결제 여부와 별개로 각 리소스의 라이선스·출처 조건은 계속 적용돼요.";
 pub const DEFAULT_COMMERCE_TERMS_VERSION: &str = "commerce-2026-09-18";
 
 pub struct CommerceRuntimePolicy {
@@ -49,17 +47,20 @@ pub struct CommerceRuntimePolicy {
     pub policy_notice: &'static str,
 }
 
-pub fn resolve_runtime_policy(storage: &dyn CoreStorage) -> CommerceRuntimePolicy {
+pub fn resolve_runtime_policy(
+    storage: &dyn CoreStorage,
+    config: &ServerConfig,
+) -> CommerceRuntimePolicy {
     let app_cfg = storage.get_app_config();
-    let client_key = std::env::var("TOSS_CLIENT_KEY")
-        .ok()
-        .map(|s| s.trim().to_string())
-        .filter(|s| !s.is_empty());
-    let (provider, provider_mode) = match client_key.as_deref() {
-        Some(key) if key.starts_with("live_") => ("toss", "live"),
-        Some(_) => ("toss", "test"),
-        None => ("mock", "mock"),
+    let settings = &config.commerce_payment;
+    let client_key = if config.is_production() {
+        None
+    } else {
+        settings.client_key(false)
     };
+    let provider = settings.provider();
+    let provider_mode = settings.mode();
+    let provider_ready = settings.checkout_enabled(config.is_production());
     let paid = app_cfg.monetization_enabled && app_cfg.billing_mode != "free";
     let operation_mode = if paid { "paid" } else { "free" };
     let default_market_price_krw = if paid {
@@ -79,15 +80,23 @@ pub fn resolve_runtime_policy(storage: &dyn CoreStorage) -> CommerceRuntimePolic
         provider,
         provider_mode,
         client_key,
-        checkout_enabled: paid,
-        disabled_reason: (!paid).then_some("현재 무료 운영 모드예요."),
+        checkout_enabled: paid && provider_ready && !config.is_production(),
+        disabled_reason: if !paid {
+            Some("현재 무료 운영 모드예요.")
+        } else if config.is_production() {
+            Some(super::commerce_payment_provider::NATIVE_PURCHASE_DISABLED_CODE)
+        } else if !provider_ready {
+            Some("결제 설정이 아직 준비되지 않았어요.")
+        } else {
+            None
+        },
         default_market_price_krw,
         policy_notice,
     }
 }
 
-pub fn public_config_json(storage: &dyn CoreStorage) -> Value {
-    let pol = resolve_runtime_policy(storage);
+pub fn public_config_json(storage: &dyn CoreStorage, config: &ServerConfig) -> Value {
+    let pol = resolve_runtime_policy(storage, config);
     json!({
         "monetizationEnabled": pol.monetization_enabled,
         "billingMode": pol.billing_mode,
@@ -115,8 +124,9 @@ pub fn market_quote_json(
     owned: bool,
     reason: Option<&'static str>,
     storage: &dyn CoreStorage,
+    config: &ServerConfig,
 ) -> Value {
-    let pol = resolve_runtime_policy(storage);
+    let pol = resolve_runtime_policy(storage, config);
     let resource_id = market_info
         .map(|m| m.resource_id.as_str())
         .unwrap_or(title_id);
@@ -155,31 +165,30 @@ pub fn market_quote_json(
 }
 
 pub fn project_order_public_entry(order: &CommerceOrderRecord) -> Value {
-    let provider_mode = if order.provider == "toss" {
-        if std::env::var("TOSS_CLIENT_KEY")
-            .ok()
-            .is_some_and(|k| k.trim().starts_with("live_"))
-        {
-            "live"
+    let provider_mode = order
+        .provider_mode
+        .as_deref()
+        .unwrap_or(if order.provider == "mock" {
+            "mock"
         } else {
             "test"
-        }
-    } else {
-        "mock"
-    };
+        });
     let product_id = order.product_id.as_deref().unwrap_or(&order.title_id);
     let resource_id = order.resource_id.as_deref().unwrap_or(&order.title_id);
     let product_name = order.product_name.as_deref().unwrap_or(&order.title_id);
     let balance_amount = if order.status == "CANCELED" {
         0
     } else {
-        order.amount
+        order.balance_amount.unwrap_or(order.amount)
     };
-    let method = order.method.as_deref().unwrap_or(if order.provider == "mock" {
-        "mock"
-    } else {
-        "card"
-    });
+    let method = order
+        .method
+        .as_deref()
+        .unwrap_or(if order.provider == "mock" {
+            "mock"
+        } else {
+            "card"
+        });
     json!({
         "orderId": order.id,
         "productType": "market-resource",
@@ -203,8 +212,9 @@ pub fn market_order_created_json(
     order: &CommerceOrderRecord,
     storage: &dyn CoreStorage,
     idempotent_replay: bool,
+    config: &ServerConfig,
 ) -> Value {
-    let pol = resolve_runtime_policy(storage);
+    let pol = resolve_runtime_policy(storage, config);
     let mut entry = project_order_public_entry(order);
     let mock_key = (order.provider == "mock").then(|| format!("mock_pay_{}", order.id));
     if let Value::Object(ref mut map) = entry {
@@ -263,7 +273,7 @@ pub(super) fn resolve_optional_market_info(
             }),
         )),
         MarketplaceCheckoutTarget::NotFound => {
-            if is_valid_uuid(title_id) && state.lookup_market_price(&[title_id]).is_none() {
+            if state.lookup_market_price(&[title_id]).is_none() {
                 return Err(ApiError::new(
                     404,
                     json!({
@@ -368,6 +378,8 @@ pub(super) fn admin_list_orders(
 }
 
 pub(super) fn admin_cancel_order(
+    core: Option<&CoreState>,
+    config: &ServerConfig,
     order_id: &str,
     ctx: &RequestContext,
     storage: &dyn CoreStorage,
@@ -378,11 +390,59 @@ pub(super) fn admin_cancel_order(
         .inner
         .write()
         .map_err(|_| ApiError::new(500, json!({ "error": "Commerce state poisoned" })))?;
+    let existing = guard
+        .orders
+        .get(order_id)
+        .cloned()
+        .ok_or_else(|| ApiError::not_found("주문을 찾을 수 없어요."))?;
+    if existing.status == "CANCELED" {
+        return Ok(no_store_json(
+            200,
+            &json!({ "ok": true, "order": existing }),
+        ));
+    }
+    if existing.provider == "mock" {
+        config
+            .commerce_payment
+            .require_mock(config.is_production())?;
+    } else if let Some(key) = existing.payment_key.as_deref() {
+        let core = core.ok_or_else(super::commerce_payment_provider::unavailable)?;
+        // 구 원장은 결제 환경이 기록되지 않았다. 현재 키로 주문을 인증 조회한 후에만 취소한다.
+        let mut verified_order = existing.clone();
+        if verified_order.provider_mode.is_none() {
+            let verified = super::commerce_payment_provider::verify_payment(
+                &config.commerce_payment,
+                core.outbound.as_ref(),
+                config.is_production(),
+                &existing,
+                key,
+                super::commerce_payment_provider::Action::Query,
+            )?;
+            if verified.status == "CANCELED" {
+                let updated =
+                    super::commerce::apply_verified_payment(&mut guard, &existing, verified)?;
+                return Ok(no_store_json(200, &json!({ "ok": true, "order": updated })));
+            }
+            verified_order.provider_mode = verified.provider_mode;
+        }
+        let payment = super::commerce_payment_provider::verify_payment(
+            &config.commerce_payment,
+            core.outbound.as_ref(),
+            config.is_production(),
+            &verified_order,
+            key,
+            super::commerce_payment_provider::Action::Cancel,
+        )?;
+        super::commerce::apply_verified_payment(&mut guard, &existing, payment)?;
+    } else {
+        // READY/no-key is not proof that money was never captured: provider approval
+        // may have succeeded before the local ledger commit failed. Reconcile with
+        // the provider payment key before attempting cancellation.
+        return Err(super::commerce_payment_provider::unavailable());
+    }
     let now_iso = format_iso8601_utc(unix_timestamp_ms());
-    let Some(updated) = cancel_order_and_reconcile_entitlement(&mut guard, order_id, &now_iso)
-    else {
-        return Err(ApiError::not_found("주문을 찾을 수 없어요."));
-    };
+    let updated = cancel_order_and_reconcile_entitlement(&mut guard, order_id, &now_iso)
+        .ok_or_else(|| ApiError::not_found("주문을 찾을 수 없어요."))?;
     Ok(no_store_json(200, &json!({ "ok": true, "order": updated })))
 }
 

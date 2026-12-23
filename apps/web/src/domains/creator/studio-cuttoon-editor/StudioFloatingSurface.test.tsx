@@ -5,6 +5,7 @@ import {
   fireEvent,
   render,
   screen,
+  waitFor,
   within,
 } from "@testing-library/react";
 import { useState } from "react";
@@ -122,6 +123,34 @@ describe("StudioFloatingSurface", () => {
       .toBeTruthy();
     expect(screen.getByRole("button", { name: "테스트 팔레트 왼쪽 크기 조절" }))
       .toBeTruthy();
+  });
+
+  it("keeps the full active desktop error band above floating windows without saving a new position", async () => {
+    Object.defineProperty(globalThis, "innerWidth", { configurable: true, value: 1440 });
+    const onLayoutChange = vi.fn();
+    const original = HTMLElement.prototype.getBoundingClientRect;
+    const bounds = vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+      return this.getAttribute("role") === "alert" ? new DOMRect(8, 90, 1424, 58) : original.call(this);
+    });
+    const view = (notice: boolean, hidden = false) => <div id="studio-app-shell">
+      <div data-studio-global-status-rail>{notice ? <div role="alert" aria-hidden={hidden || undefined}>잠긴 레이어예요.</div> : null}</div>
+      <Harness onLayoutChange={onLayoutChange} />
+    </div>;
+    try {
+      const { rerender } = render(view(false));
+      const surface = screen.getByRole("dialog", { name: "테스트 팔레트" });
+      expect(surface.style.top).toBe("60px");
+      rerender(view(true));
+      await waitFor(() => expect(surface.style.top).toBe("156px"));
+      expect(surface.style.height).toBe("400px");
+      rerender(view(true, true));
+      await waitFor(() => expect(surface.style.top).toBe("60px"));
+      rerender(view(true));
+      await waitFor(() => expect(surface.style.top).toBe("156px"));
+      rerender(view(false));
+      await waitFor(() => expect(surface.style.top).toBe("60px"));
+      expect(onLayoutChange).not.toHaveBeenCalled();
+    } finally { bounds.mockRestore(); }
   });
 
   it("uses an 8px activation threshold and commits a snapped pointer move once", () => {

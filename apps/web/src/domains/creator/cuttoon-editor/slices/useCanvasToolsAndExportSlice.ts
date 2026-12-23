@@ -6,6 +6,7 @@ import { useStudioCropPanelSplitTools } from "../../canvas/studio-crop-panel-spl
 import {
   installStudioCanvasSpacePanInput, installStudioCanvasTouchInput, installStudioCanvasWheelInput
 } from "../../canvas/studio-canvas-viewport-input";
+import { useStudioExportScale } from "../../export/chosen-export-size";
 import type { ExportFormat } from "../../export/studio-export";
 import { useStudioRetouchMaskTools } from "../../filter/studio-retouch-mask-tools-controller";
 import type { SelectionFrame } from "../../studio-selection-tools";
@@ -59,7 +60,7 @@ export function useCanvasToolsAndExportSlice({
     studioProjectDocumentSessionScopeKey, studioProjectDocumentSessionRef, previousMutationScopeRef,
     sharedDocumentSaveAbortRef, sharedDocumentRestoreAbortRef, ownerDetailAbortRef, documentRevalidateAbortRef,
     serverRevisionAbortRef, documentSaveInFlightRef, pagesHistory, pagesHi, master, masterEditMode, activePage,
-    drawingRef, drawingPointerTransportRef
+    drawingRef, drawingPointerTransportRef, localCanvasSeed
   } = editorNavigationCrdtSlice;
   const { canvasH, canvasW, isSpacePressed, setIsSpacePressed, setIsPanning, isPanningRef } = artboardMacroSlice;
   const { setMobileSheet, setQuickActionsOpen, setQuickAccessPaletteOpen, setMenu } = workspacePanelsSlice;
@@ -293,7 +294,7 @@ export function useCanvasToolsAndExportSlice({
   }, [canvasH, canvasW, effScale]);
   // 내보내기 옵션(배율·포맷·투명 배경) — 다운로드 버튼 옆 팝오버에서 조정.
   // 배율은 플랫폼 규격(폭 690·800·1440…)에 맞추면 소수가 될 수 있어 number로 둔다.
-  const [exportScale, setExportScale] = useState<number>(2);
+  const [exportScale, setExportScale] = useStudioExportScale(localCanvasSeed?.workWidth ?? null, canvasW);
   const [exportFormat, setExportFormat] = useState<ExportFormat>("png");
   const [exportTransparent, setExportTransparent] = useState(false);
   // 선택한 플랫폼 내보내기 규격(없으면 null = 자유 배율).

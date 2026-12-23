@@ -15,6 +15,7 @@ import {
   type StudioImageFilterWorkerSourceSuccessMessage,
   type StudioImageFilterWorkerSuccessMessage,
 } from "./workspace/image-filter-worker-protocol";
+import { studioFilterSkippedDuring } from "./filter/studio-filter-skipped";
 
 interface StudioImageFilterWorkerScope {
   onmessage: ((event: MessageEvent<StudioImageFilterWorkerRequestMessage>) => void) | null;
@@ -139,7 +140,7 @@ workerScope.onmessage = (event) => {
         height: source.imageData.height,
       };
       const { filters, attrs } = buildImageFilters(message.el, workerFilterRegistry, "worker");
-      applyImageFilters(imageData, filters, attrs);
+      const skipped = studioFilterSkippedDuring(() => { applyImageFilters(imageData, filters, attrs); });
       const response: StudioImageFilterWorkerSourceSuccessMessage = {
         type: "studio-image-filter/source-success",
         version: STUDIO_IMAGE_FILTER_WORKER_PROTOCOL_VERSION,
@@ -147,6 +148,7 @@ workerScope.onmessage = (event) => {
         sourceGeneration: message.sourceGeneration,
         requestId: message.requestId,
         imageData,
+        skipped,
       };
       workerScope.postMessage(response, studioImageFilterSourceSuccessTransfers(response));
     } catch (error) {
@@ -166,11 +168,12 @@ workerScope.onmessage = (event) => {
     const { imageData, el } = message.request;
     assertStudioImageFilterImageData(imageData);
     const { filters, attrs } = buildImageFilters(el, workerFilterRegistry, "worker");
-    applyImageFilters(imageData, filters, attrs);
+    const skipped = studioFilterSkippedDuring(() => { applyImageFilters(imageData, filters, attrs); });
     const response: StudioImageFilterWorkerSuccessMessage = {
       type: "studio-image-filter/success",
       version: STUDIO_IMAGE_FILTER_WORKER_PROTOCOL_VERSION,
       imageData,
+      skipped,
     };
     workerScope.postMessage(response, studioImageFilterSuccessTransfers(response));
   } catch (error) {

@@ -12,6 +12,7 @@ import {
 } from "../export/studio-svg-export";
 import { isEffectivelyHidden, isEffectivelyLocked } from "../layer/layers";
 import { createStudioVectorReferenceSourceBudgetReceipt } from "../studio-vector-reference-source-budget-receipt";
+import { STUDIO_OFFSCREEN_RASTER_MAX_DIMENSION } from "../workspace/offscreen-raster-worker-protocol";
 
 import type { SvgExportResult, SvgExportTheme } from "../export/studio-svg-export-types";
 import type { El, ImageEl } from "../studio-element-model";
@@ -40,10 +41,7 @@ const PNG_DATA_URL_PREFIX = "data:image/png;base64,iVBORw0KGgo";
 const EDITABLE_RASTER_COPY_MAX_SOURCE_BYTES = 16 * 1024 * 1024;
 const EDITABLE_RASTER_COPY_MAX_SVG_BYTES = 16 * 1024 * 1024;
 const EDITABLE_RASTER_COPY_MAX_PNG_BYTES = 32 * 1024 * 1024;
-// General merge callers keep the established browser hard cap. Page filters clamp to 4MP below.
 const EDITABLE_RASTER_COPY_MAX_PIXELS = 16 * 1024 * 1024;
-const PAGE_COMPOSITE_FILTER_MAX_PIXELS = 4 * 1024 * 1024;
-const PAGE_COMPOSITE_FILTER_MAX_PNG_BYTES = 4 * 1024 * 1024;
 const UTF8_ENCODER = new TextEncoder();
 
 function svgExportElements(elements: readonly El[]): readonly Exclude<El, { type: "adjustment" }>[] {
@@ -727,19 +725,6 @@ export function createStudioEditablePageRasterContext(
                 : context.viewTransformSuppressed
                   ? "저장·내보내기·타임랩스 캡처가 끝난 뒤 현재 페이지에 필터를 적용해 주세요."
                   : null);
-  const budgets = purpose === "page-filter"
-    ? {
-        ...context.budgets,
-        maxPixelCount: Math.min(
-          context.budgets?.maxPixelCount ?? PAGE_COMPOSITE_FILTER_MAX_PIXELS,
-          PAGE_COMPOSITE_FILTER_MAX_PIXELS,
-        ),
-        maxPngBytes: Math.min(
-          context.budgets?.maxPngBytes ?? PAGE_COMPOSITE_FILTER_MAX_PNG_BYTES,
-          PAGE_COMPOSITE_FILTER_MAX_PNG_BYTES,
-        ),
-      }
-    : context.budgets;
 
   return {
     input: {
@@ -761,7 +746,7 @@ export function createStudioEditablePageRasterContext(
         ? page.elements.map((element) => element.id)
         : [],
       documentMutationBlockedReason,
-      budgets,
+      budgets: context.budgets,
     },
     destinationElements: page.elements,
   };
@@ -1006,15 +991,21 @@ function preflightStudioEditableRasterCopy(
     input.budgets?.maxPixelCount,
     EDITABLE_RASTER_COPY_MAX_PIXELS,
   );
-  if (!validDimensions(input.width, input.height, maxPixelCount)) {
-    const requestedPixels = Number.isSafeInteger(input.width) && Number.isSafeInteger(input.height)
-      ? input.width * input.height
-      : null;
+  // Worker는 양쪽 변을 모두 제한한다. 픽셀 수가 적어도 초과 폭은 사전 거절한다.
+  if (Number.isSafeInteger(input.width) && input.width > STUDIO_OFFSCREEN_RASTER_MAX_DIMENSION) {
+    return { ok: false, code: "invalid-dimensions", reason: { code: "invalidDimensions.width", params: {
+      width: input.width.toLocaleString("en-US"), maxWidth: STUDIO_OFFSCREEN_RASTER_MAX_DIMENSION.toLocaleString("en-US"),
+    } } };
+  }
+  // 시작하기 전에 이 기기에서 되는 높이를 알려 준다.
+  if (!validDimensions(input.width, input.height, maxPixelCount) || input.height > STUDIO_OFFSCREEN_RASTER_MAX_DIMENSION) {
+    const { width, height } = input;
+    const maxHeight = Math.min(STUDIO_OFFSCREEN_RASTER_MAX_DIMENSION, Math.floor(maxPixelCount / width));
     return {
       ok: false,
       code: "invalid-dimensions",
-      reason: requestedPixels && requestedPixels > 0
-        ? { code: "invalidDimensions.source", params: { requestedPixels: String(requestedPixels), maxPixelCount: String(maxPixelCount) } }
+      reason: Number.isSafeInteger(width) && Number.isSafeInteger(height) && width > 0 && height > maxHeight
+        ? { code: "invalidDimensions.source", params: { height: height.toLocaleString("en-US"), maxHeight: maxHeight.toLocaleString("en-US") } }
         : { code: "invalidDimensions.page" },
     };
   }

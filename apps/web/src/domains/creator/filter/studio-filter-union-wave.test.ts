@@ -21,6 +21,7 @@ import {
   STUDIO_FILTER_UNION_WAVE_EDGE_POLICY,
   STUDIO_FILTER_UNION_WAVE_KINDS,
   STUDIO_FILTER_UNION_WAVE_MAX_PIXELS,
+  studioFilterUnionWaveMaxPixels,
   applyStudioFilterUnionWave,
   isIdentityStudioFilterUnionWave,
   normalizeStudioFilterUnionWave,
@@ -68,6 +69,12 @@ function defaultEffect(kind: StudioFilterUnionWaveKind) {
 }
 
 describe("studio filter union wave", () => {
+  it("모든 필터가 픽셀 한도까지 계산한다", () => {
+    // 무거운 필터의 한도가 더 낮으면, 긴 페이지에서 그 필터만 «적용»해도 아무 일이 없다.
+    const smaller = STUDIO_FILTER_UNION_WAVE_KINDS.filter((kind) => studioFilterUnionWaveMaxPixels(kind) < STUDIO_FILTER_UNION_WAVE_MAX_PIXELS);
+    expect(smaller).toEqual([]);
+  });
+
   it("adds twenty-six real engines with schema-driven defaults and active non-destructive patches", () => {
     expect(STUDIO_FILTER_UNION_WAVE_KINDS).toHaveLength(26);
     expect(new Set(STUDIO_FILTER_UNION_WAVE_KINDS).size).toBe(26);

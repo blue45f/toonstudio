@@ -350,14 +350,14 @@ export function StudioCuttoonEditorDialogs(s: StudioCuttoonEditorViewSession) {
           psdResult={pendingInterchangeImport.kind === "psd" ? pendingInterchangeImport.result : undefined}
           busy={interchangeImportBusy}
           confirmLabel={
-            pendingInterchangeImport.kind === "cbz"
+            pendingInterchangeImport.kind === "cbz" || pendingInterchangeImport.kind === "clip-work"
               ? `${pendingInterchangeImport.result.pages.length}페이지 추가`
               : pendingInterchangeImport.kind === "will-v1"
                 ? "선택한 위치에 WILL v1 추가"
               : "선택한 위치로 가져오기"
           }
           choices={
-            pendingInterchangeImport.kind === "cbz"
+            pendingInterchangeImport.kind === "cbz" || pendingInterchangeImport.kind === "clip-work"
               ? undefined
               : pendingInterchangeImport.kind === "will-v1"
                 ? STUDIO_WILL_V1_IMPORT_PLACEMENT_CHOICES.map((choice) => {
@@ -386,7 +386,7 @@ export function StudioCuttoonEditorDialogs(s: StudioCuttoonEditorViewSession) {
                   )
           }
           selectedChoiceId={
-            pendingInterchangeImport.kind === "cbz"
+            pendingInterchangeImport.kind === "cbz" || pendingInterchangeImport.kind === "clip-work"
               ? undefined
               : pendingInterchangeImport.kind === "will-v1"
                 ? willImportChoice ?? undefined

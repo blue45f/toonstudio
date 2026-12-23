@@ -4,7 +4,7 @@
  * - 백그라운드 지연 예열(`warmStudioWasmDrawingToolsRuntime`) 시 `preferMemory64: true`를 기본 적용해
  *   `/wasm/studio-wasm64-extended-suite-memory64.wasm`(`flags = 0x04`)을 최우선 로드하고,
  *   미지원 단말에서는 `wasm32` 확장 스위트 또는 결정론적 JS 참조 경로로 즉시 무중단 폴백(Fail-Closed)한다.
- * - 예열 완료 후에는 동기식 캐시 런타임으로 문지르기(Smudge)·닷지/번/스펀지·복구/도장·리퀴파이·
+ * - 예열 완료 후에는 동기식 캐시 런타임으로 닷지/번/스펀지·복구/도장·리퀴파이·
  *   유클리드 플러드/마술봉 스캔·래스터 보정 9종 + 3D LUT·손떨림 보정·퍼펫 워프 들로네 삼각분할을 가속한다.
  */
 
@@ -19,7 +19,6 @@ import type {
   WasmHealCloneOptions,
   WasmLiquifyFieldOptions,
   WasmRasterAdjustmentKind,
-  WasmSmudgeStrokeOptions,
   WasmStabilizerMode,
 } from "./wasm64-extended-suite-types";
 
@@ -521,21 +520,6 @@ export function tryWasmScanFloodRegionMask(
 ): Uint8Array | null {
   return runWithSuiteOrNull("scan-flood-region", (suite) =>
     suite.scanFloodRegionMask(rgba, width, height, startX, startY, tolerance).mask,
-  );
-}
-
-export function tryWasmSmudgeStrokeInPlace(
-  rgba: Uint8Array | Uint8ClampedArray,
-  width: number,
-  height: number,
-  pointsXy: Float32Array,
-  options: Omit<WasmSmudgeStrokeOptions, "mutateInPlace">,
-): boolean {
-  return (
-    runWithSuiteOrNull("smudge-stroke", (suite) => {
-      suite.smudgeStrokeRgba(rgba, width, height, pointsXy, { ...options, mutateInPlace: true });
-      return true;
-    }) === true
   );
 }
 

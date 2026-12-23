@@ -184,7 +184,7 @@ const NATURE_ASSETS: readonly AssetDescriptor[] = [
 
 export const STUDIO_ORIGINAL_2D_EXPANSION_PACKAGES: readonly StudioOriginalFreeAssetPackage[] = Object.freeze([
   makePackage({ id: "original-webtoon-ui-kit", name: "웹툰 UI·메신저 키트", summary: "휴대폰 대화, 상태창, 알림, 지도 등 현대·판타지 장면에 바로 쓰는 GUI 8종.", category: "GUI·그래픽", tags: ["GUI", "메신저", "상태창", "웹툰"], assets: UI_ASSETS }),
-  makePackage({ id: "original-emotion-fx-kit", name: "감정·코믹 효과 키트", summary: "충격·설렘·분노·당황·침울·반짝이·속도감을 즉시 더하는 오버레이 8종.", category: "감정·효과", tags: ["감정", "오버레이", "코믹", "효과"], assets: EMOTION_ASSETS }),
+  makePackage({ id: "original-emotion-fx-kit", name: "감정·코믹 효과 키트", summary: "충격·설렘·분노·당황·침울·반짝이·속도감을 즉시 더하는 오버레이 9종.", category: "감정·효과", tags: ["감정", "오버레이", "코믹", "효과"], assets: EMOTION_ASSETS }),
   makePackage({ id: "original-urban-props-kit", name: "도시 생활 소품 키트", summary: "거리·학교·카페·현관 장면에 반복 사용하기 좋은 현대 소품 8종.", category: "현대 소품", tags: ["도시", "거리", "생활", "소품"], assets: CITY_ASSETS }),
   makePackage({ id: "original-food-cafe-kit", name: "음식·카페 소품 키트", summary: "카페, 학교, 일상 대화 컷을 채우는 음식·음료·주방 소품 8종.", category: "음식·카페", tags: ["음식", "카페", "소품", "일상"], assets: FOOD_ASSETS }),
   makePackage({ id: "original-fantasy-props-kit", name: "판타지 모험 소품 키트", summary: "검·방패·포션·마도서·마법진·퀘스트 UI를 묶은 장르 소품 8종.", category: "판타지 소품", tags: ["판타지", "마법", "모험", "소품"], assets: FANTASY_ASSETS }),

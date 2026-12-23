@@ -12,7 +12,9 @@
  * - 흐름은 불투명도를 넘지 않게 쌓인다. 색은 이번 토막이 더한 몫만큼 섞인다.
  */
 
-import { halveClipPicture, type ClipPicture } from "./chunked-sqlite-picture";
+import { clipSineAt } from "./chunked-sqlite-degree-sine";
+import { reduceClipPicture, type ClipPicture } from "./chunked-sqlite-picture";
+import { scanClipQuad, type ClipQuad, type ClipQuadCrossing, type ClipQuadSpan } from "./chunked-sqlite-quad-rows";
 import { clipRibbonSides, type ClipRibbon, type ClipRibbonPiece, type ClipRibbonSection } from "./chunked-sqlite-ribbon";
 
 import type { ClipRgb } from "./chunked-sqlite-layer-color";
@@ -37,60 +39,23 @@ export interface ClipRibbonPicture extends ClipPicture {
 
 /** 그림 한 장의 화소 수 한도. 넘으면 줄여 칠한다. */
 const MAX_PIXELS = 2 ** 24;
-/** 줄인 단계의 최대(25 %). */
-const MAX_REDUCTIONS = 2;
 /** 그림의 자리를 세는 고정 소수점의 단위. */
 const SOURCE_UNIT = 32_768;
-/** 가로로 누운 변과 겹친 자리를 가리는 여유(R1). */
-const TOLERANCE = 1e-8;
 /** 흐름과 불투명도를 세는 단위(R1). */
 const LEVELS = 32_768;
 /** 이만큼 칠할 때마다 다른 일에 차례를 넘긴다. */
 const PACE_PIECES = 16;
 
-const EDGES = [0, 1, 2, 3] as const;
-
-const reducedPictures = new WeakMap<ClipPicture, ClipPicture>();
-
-/** 그리는 배율보다 작지 않은 가장 작은 단계. 같은 그림의 단계는 한 번만 만든다. */
-function reducedTo(image: ClipPicture, ratio: number): { readonly picture: ClipPicture; readonly share: number } {
-  let picture = image;
-  let share = 1;
-  for (let step = 0; step < MAX_REDUCTIONS && ratio <= share / 2 && picture.width > 1 && picture.height > 1; step += 1) {
-    const reduced = reducedPictures.get(picture) ?? halveClipPicture(picture);
-    reducedPictures.set(picture, reduced);
-    picture = reduced;
-    share /= 2;
-  }
-  return { picture, share };
-}
-
-/** 토막의 네 모서리(시작 오른쪽, 시작 왼쪽, 끝 왼쪽, 끝 오른쪽)와 그 모서리에 놓이는 그림의 자리. 변 i는 모서리 i에서 다음 모서리로 가고, 1과 3이 띠의 옆선이다. */
-interface Quad {
-  readonly x: readonly number[];
-  readonly y: readonly number[];
-  readonly u: readonly number[];
-  readonly v: readonly number[];
-}
-
-/** 1도마다의 사인(451도까지). 90도의 배수에서는 정확히 0이거나 ±1이다. */
-const SINES = Float64Array.from({ length: 452 }, (_value, degrees) => (degrees % 180 === 0 ? 0 : Math.sin((degrees * Math.PI) / 180)));
-
-/** 각도(0~361도)의 사인. CSP는 1도마다의 값 사이를 곧게 잇는다(R1). */
-function sineAt(degrees: number): number {
-  const at = Math.floor(degrees);
-  return SINES[at]! + (SINES[at + 1]! - SINES[at]!) * (degrees - at);
-}
-
 /** 단면에서 선의 진행 방향으로 본 오른쪽(`side` 1)과 왼쪽(−1) 끝. */
 function sectionEnd({ x, y, direction, halfWidth }: ClipRibbonSection, side: 1 | -1): readonly [x: number, y: number] {
-  return [x - side * halfWidth * sineAt(direction), y + side * halfWidth * sineAt(direction + 90)];
+  return [x - side * halfWidth * clipSineAt(direction), y + side * halfWidth * clipSineAt(direction + 90)];
 }
 
+/** 토막의 네 모서리(시작 오른쪽, 시작 왼쪽, 끝 왼쪽, 끝 오른쪽). 변 1과 3이 띠의 옆선이다. */
 const cornersOf = ({ from, to }: ClipRibbonPiece): readonly (readonly [x: number, y: number])[] => [sectionEnd(from, 1), sectionEnd(from, -1), sectionEnd(to, -1), sectionEnd(to, 1)];
 
 /** 모서리마다 그림의 자리(R1). `share`는 줄인 단계의 배율이다. */
-function sourceCorners({ from, to, turn, isMirrored }: ClipRibbonPiece, { width, height }: ClipPicture, share: number): Pick<Quad, "u" | "v"> {
+function sourceCorners({ from, to, turn, isMirrored }: ClipRibbonPiece, { width, height }: ClipPicture, share: number): Pick<ClipQuad, "u" | "v"> {
   const along = [from.source, from.source, to.source, to.source].map((source) => source * share);
   // 방향 0·3은 오른쪽이 그림의 처음(0)이고, 1·2는 오른쪽이 끝이다.
   const { across } = clipRibbonSides({ width, height }, turn);
@@ -102,51 +67,6 @@ function sourceCorners({ from, to, turn, isMirrored }: ClipRibbonPiece, { width,
   return { u: along.map((value) => width - value), v: sides };
 }
 
-/** 변이 가로줄과 만난 자리와, 거기에 놓이는 그림의 자리. */
-interface Crossing {
-  readonly edge: number;
-  readonly x: number;
-  readonly u: number;
-  readonly v: number;
-}
-
-type Span = readonly [left: Crossing, right: Crossing];
-
-function meets({ y }: Quad, edge: number, row: number): boolean {
-  const [start, end] = [y[edge]!, y[(edge + 1) % 4]!];
-  return Math.abs(end - start) > TOLERANCE && row >= Math.min(start, end) && row <= Math.max(start, end);
-}
-
-/** 변을 잇는 직선이 가로줄 `row`와 만나는 자리. 변이 거기까지 닿지 않으면 곧게 늘인 자리다. */
-function crossingAt({ x, y, u, v }: Quad, edge: number, row: number): Crossing {
-  const next = (edge + 1) % 4;
-  const share = (row - y[edge]!) / (y[next]! - y[edge]!);
-  const at = (values: readonly number[]): number => values[edge]! + (values[next]! - values[edge]!) * share;
-  return { edge, x: at(x), u: at(u), v: at(v) };
-}
-
-const isSame = (one: Crossing, other: Crossing): boolean => Math.abs(one.x - other.x) <= TOLERANCE;
-const inOrder = (one: Crossing, other: Crossing): Span => (one.x <= other.x ? [one, other] : [other, one]);
-
-/** 가로줄이 사각형 안을 지나는 구간. 꼬인 사각형이면 둘일 수 있다(R1). */
-function spansAt(crossings: readonly Crossing[]): readonly Span[] {
-  const [first, second, third] = crossings;
-  if (first === undefined || second === undefined) return [];
-  if (crossings.length < 4) return [inOrder(first, third !== undefined && isSame(first, second) ? third : second)];
-  const [a, b, c, d] = crossings.toSorted((one, other) => one.x - other.x);
-  if (a === undefined || b === undefined || c === undefined || d === undefined) return [];
-  return isSame(a, b) && isSame(c, d) ? [[a, d]] : [[a, b], [c, d]];
-}
-
-/** 같은 구간을 반 화소 아래에서 다시 잰다. 거기까지 닿지 않는 변은 다른 변으로 잇는다(R1). */
-function lowerSpan(quad: Quad, [left, right]: Span, row: number, isCrossed: boolean): Span {
-  const others = EDGES.filter((edge) => edge !== left.edge && edge !== right.edge && meets(quad, edge, row))
-    .map((edge) => crossingAt(quad, edge, row))
-    .sort((one, other) => one.x - other.x);
-  const follow = (side: Crossing, other: Crossing | undefined): Crossing => (isCrossed || meets(quad, side.edge, row) ? crossingAt(quad, side.edge, row) : (other ?? side));
-  return [follow(left, others[0]), follow(right, others.at(-1))];
-}
-
 /** 줄 하나에서 칸마다 그림의 자리(고정 소수점). `du`·`dv`는 표본 하나만큼의 걸음이다. */
 interface SourceRow {
   readonly u: number;
@@ -156,7 +76,7 @@ interface SourceRow {
 }
 
 /** 구간의 두 끝에서 그림의 자리를 잇는다. 폭이 없는 구간이면 null이다. `samples`는 화소 하나에서 뽑는 자리의 수다. */
-function sourceRow([left, right]: Span, column: number, samples: number): SourceRow | null {
+function sourceRow([left, right]: ClipQuadSpan, column: number, samples: number): SourceRow | null {
   const width = right.x - left.x;
   if (!(width > 0)) return null;
   const [du, dv] = [(right.u - left.u) / width, (right.v - left.v) / width];
@@ -177,18 +97,18 @@ interface Canvas {
 }
 
 /** 토막 하나를 칠한다. `quad`는 그림의 화소 좌표다. */
-function paintPiece(canvas: Canvas, quad: Quad, piece: ClipRibbonPiece, picture: ClipPicture, { antiAlias, buildsUp }: ClipRibbon, { main, sub, isCoverageOnly }: ClipRibbonColors): void {
+function paintPiece(canvas: Canvas, quad: ClipQuad, piece: ClipRibbonPiece, picture: ClipPicture, { antiAlias, buildsUp }: ClipRibbon, { main, sub, isCoverageOnly }: ClipRibbonColors): void {
   const { width: columns, height: rows, data } = picture;
   const isAlongX = piece.turn % 2 === 1;
   const samples = antiAlias === 0 ? 1 : 2;
   const [flow, opacity] = [quantized(piece.flow), quantized(piece.opacity)];
   const lastRow = Math.min(canvas.height, Math.ceil(Math.max(...quad.y)));
+  const scan = scanClipQuad(quad);
   for (let y = Math.max(0, Math.floor(Math.min(...quad.y))); y < lastRow; y += 1) {
-    const crossings = EDGES.filter((edge) => meets(quad, edge, y)).map((edge) => crossingAt(quad, edge, y));
-    for (const span of spansAt(crossings)) {
-      const lower = samples === 1 ? span : lowerSpan(quad, span, y + 0.5, crossings.length === 4);
+    for (const span of scan.spansAt(y)) {
+      const lower = samples === 1 ? span : scan.spanBelow(span, y + 0.5);
       const [left, right] = span;
-      const isSide = ({ edge }: Crossing): boolean => samples === 2 && edge % 2 === 1;
+      const isSide = ({ edge }: ClipQuadCrossing): boolean => samples === 2 && edge % 2 === 1;
       const from = isSide(left) ? Math.min(left.x, lower[0].x) : left.x;
       const to = isSide(right) ? Math.max(right.x, lower[1].x) : right.x;
       if (!(to > from)) continue;
@@ -275,9 +195,9 @@ export async function paintClipRibbon(ribbon: ClipRibbon, colors: ClipRibbonColo
     painted += 1;
     const { across } = clipRibbonSides(piece.image, piece.turn);
     const ratio = (2 * Math.max(piece.from.halfWidth, piece.to.halfWidth) * scale) / across;
-    const { picture, share } = ribbon.antiAlias < 2 ? { picture: piece.image, share: 1 } : reducedTo(piece.image, ribbon.antiAlias === 3 ? ratio / 2 : ratio);
+    const { picture, share } = ribbon.antiAlias < 2 ? { picture: piece.image, share: 1 } : reduceClipPicture(piece.image, ribbon.antiAlias === 3 ? ratio / 2 : ratio);
     const corners = cornersOf(piece);
-    const quad: Quad = { x: corners.map(([x]) => x * scale - originX), y: corners.map(([, y]) => y * scale - originY), ...sourceCorners(piece, picture, share) };
+    const quad: ClipQuad = { x: corners.map(([x]) => x * scale - originX), y: corners.map(([, y]) => y * scale - originY), ...sourceCorners(piece, picture, share) };
     paintPiece(canvas, quad, piece, picture, ribbon, colors);
   }
   const data = new Uint8Array(width * height * 4);

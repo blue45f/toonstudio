@@ -49,6 +49,7 @@ export function buildStudioProductionMenuItems({
     {
       id: "writer-room",
       commandId: "comic.writer-room",
+      searchActivation: "execute",
       label: "Writer Room · 대본…",
       labelEn: "Writer Room…",
       icon: NotebookPen,
@@ -59,6 +60,7 @@ export function buildStudioProductionMenuItems({
     {
       id: "storyboard",
       commandId: "comic.storyboard",
+      searchActivation: "execute",
       label: "스토리보드 그리드…",
       labelEn: "Storyboard grid…",
       icon: Clapperboard,
@@ -69,6 +71,7 @@ export function buildStudioProductionMenuItems({
     {
       id: "story-bible",
       commandId: "comic.story-bible",
+      searchActivation: "execute",
       label: "제작 바이블…",
       labelEn: "Production bible…",
       icon: BookOpenCheck,
@@ -80,6 +83,7 @@ export function buildStudioProductionMenuItems({
     {
       id: "continuity",
       commandId: "comic.continuity",
+      searchActivation: "execute",
       label: "마감·품질 검사…",
       labelEn: "Finishing quality inspection…",
       icon: ScanEye,
@@ -100,6 +104,7 @@ export function buildStudioProductionMenuItems({
     {
       id: "animatic",
       commandId: "comic.animatic",
+      searchActivation: "execute",
       label: "애니매틱 타임라인…",
       labelEn: "Animatic timeline…",
       icon: PlaySquare,
@@ -110,6 +115,7 @@ export function buildStudioProductionMenuItems({
     {
       id: "webtoon-assistant",
       commandId: "comic.webtoon-assistant",
+      searchActivation: "execute",
       label: "웹툰 창작 보조 센터…",
       labelEn: "Webtoon Creator Assistant…",
       icon: Bot,
@@ -120,6 +126,7 @@ export function buildStudioProductionMenuItems({
     {
       id: "ai-super-suite",
       commandId: "comic.ai-super-suite",
+      searchActivation: "execute",
       label: "AI 웹툰 생성 슈퍼 스위트…",
       labelEn: "AI + Smart Webtoon Suite…",
       icon: Bot,

@@ -585,6 +585,9 @@ export function ProductionIntegrationsPanel({
                 {busy === "toss" ? hubText("결제 검증 중…") : capabilities?.payments.mode === "test" ? hubText("테스트 결제 검증") : hubText("결제 검증")}
               </button>
               <p className="text-xs text-fg-3">{formatI18nTemplate(hubText("현재 모드: {v0}"), { v0: capabilities?.payments.mode ?? "disabled" })}</p>
+              {capabilities?.payments.disabledReason === "production_native_toss_unavailable" ? (
+                <p role="status" className="text-xs leading-relaxed text-fg-2">{t("productionHub.integrations.nativeTossUnavailable", "안전한 제작 결제 정산 전환을 준비 중이에요. 기존 지급 기록은 확인할 수 있어요.")}</p>
+              ) : null}
             </div>
           ) : <p className="text-xs text-fg-3">{t("productionHub.integrations.emptyInvoices", "검증할 청구서가 없어요.")}</p>}
         </Card>

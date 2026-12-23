@@ -4,6 +4,7 @@ import type {
   StudioExportFindingLocation,
   StudioExportTargetId,
 } from "./export-preflight";
+import { studioPageCanvasWidth } from "../canvas/studio-page-canvas-size";
 import { resolveStudioExportPageSelection } from "./studio-export-page-selection";
 import type { ExportFormat } from "./studio-export-presets";
 
@@ -22,6 +23,8 @@ export interface StudioExportUrlHandoff {
   readonly openPanel: boolean;
   readonly format: ExportFormat | null;
   readonly scale: number | null;
+  /** 저장할 너비(px). 배율은 편집기가 지금 페이지의 폭으로 구한다. */
+  readonly outputWidth: number | null;
   readonly presetId: string | null;
   readonly pageSelection: string | null;
   readonly firstSelectedPageIndex: number | null;
@@ -87,11 +90,16 @@ export function resolveEditorExportPresetId(
   return null;
 }
 
+/** 편집기가 받을 수 있는 저장 너비. 그림 한 장의 브라우저 한도를 넘거나 정수가 아니면 null이다. */
+function exportOutputWidth(value: number): number | null {
+  return Number.isSafeInteger(value) && value >= 1 && value <= 16_384 ? value : null;
+}
+
 export function buildStudioExportFinalizeHref(input: {
   readonly baseEditorHref: string;
   readonly target: StudioExportTargetId;
   readonly format: string;
-  readonly scale: number;
+  /** 배율은 편집기의 페이지 폭에 따라 달라지므로 넘기지 않고, 저장할 너비(px)를 넘긴다. */
   readonly outputWidth: number;
   readonly sourceWidth: number | null;
   readonly selectionMode: "all" | "custom";
@@ -105,11 +113,10 @@ export function buildStudioExportFinalizeHref(input: {
   if (rasterFormat) {
     params.set("exportFormat", rasterFormat);
   }
-  if (Number.isFinite(input.scale) && input.scale > 0) {
-    params.set(
-      "exportScale",
-      String(Math.round(Math.min(4, Math.max(0.25, input.scale)) * 1000) / 1000),
-    );
+  params.delete("exportScale");
+  params.delete("exportWidth");
+  if (exportOutputWidth(input.outputWidth) !== null) {
+    params.set("exportWidth", String(input.outputWidth));
   }
   const presetId = resolveEditorExportPresetId(input.target, input.outputWidth, input.sourceWidth);
   if (presetId) {
@@ -284,6 +291,7 @@ export function parseStudioExportUrlHandoff(search: string): StudioExportUrlHand
     params.has("exportScale") && Number.isFinite(rawScale) && rawScale >= 0.25 && rawScale <= 4
       ? Math.round(rawScale * 1000) / 1000
       : null;
+  const outputWidth = exportOutputWidth(Number(params.get("exportWidth") ?? NaN));
   const rawPreset = params.get("exportPreset")?.trim() ?? "";
   const presetId = rawPreset.length > 0 ? rawPreset : null;
   const rawPages = params.get("exportPages")?.trim() ?? "";
@@ -302,6 +310,7 @@ export function parseStudioExportUrlHandoff(search: string): StudioExportUrlHand
     !openPanel &&
     format === null &&
     scale === null &&
+    outputWidth === null &&
     presetId === null &&
     pageSelection === null
   ) {
@@ -311,6 +320,7 @@ export function parseStudioExportUrlHandoff(search: string): StudioExportUrlHand
     openPanel,
     format,
     scale,
+    outputWidth,
     presetId,
     pageSelection,
     firstSelectedPageIndex,
@@ -354,7 +364,7 @@ export function readInitialExportPageSelectionFromSearch(
 }
 
 export function useStudioExportUrlHandoffSync(options: {
-  readonly pages: readonly { readonly id: string }[];
+  readonly pages: readonly { readonly id: string; readonly canvasW?: number }[];
   readonly currentPageId?: string;
   readonly exportMenuOpen?: boolean;
   readonly workHydrated?: boolean;
@@ -380,6 +390,7 @@ export function useStudioExportUrlHandoffSync(options: {
     onScopedWriteLayer,
   } = options;
   const appliedParamsRef = useRef<string | null>(null);
+  const appliedWidthRef = useRef<string | null>(null);
   const userInteractedWhileOpenRef = useRef(false);
   const lastSearchRef = useRef<string | null>(null);
   const pageSwitchAppliedRef = useRef<string | null>(null);
@@ -387,8 +398,8 @@ export function useStudioExportUrlHandoffSync(options: {
 
   useEffect(() => {
     if (typeof document === "undefined" || !exportMenuOpen) return;
-    const markInteracted = () => {
-      if (document.querySelector("[data-studio-export-menu-panel]")) {
+    const markInteracted = (event: Event) => {
+      if (event.target instanceof Element && event.target.closest("[data-studio-export-menu-panel]")) {
         userInteractedWhileOpenRef.current = true;
       }
     };
@@ -405,6 +416,10 @@ export function useStudioExportUrlHandoffSync(options: {
     const search = window.location.search;
     if (lastSearchRef.current !== search) {
       lastSearchRef.current = search;
+      appliedParamsRef.current = null;
+      appliedWidthRef.current = null;
+      pageSwitchAppliedRef.current = null;
+      focusTargetAppliedRef.current = null;
       userInteractedWhileOpenRef.current = false;
     }
 
@@ -453,6 +468,13 @@ export function useStudioExportUrlHandoffSync(options: {
       if (handoff.format !== null) setExportFormat(handoff.format);
       if (handoff.scale !== null) setExportScale(handoff.scale);
       if (handoff.presetId !== null) setExportPresetId(handoff.presetId);
+    }
+    // 원고를 불러오면 페이지 폭이 바뀔 수 있어, 작가가 배율을 만지기 전까지는 폭에 맞춰 다시 구한다.
+    const pageWidth = studioPageCanvasWidth(pageList.find((page) => page.id === currentPageId) ?? pageList[0]);
+    const widthKey = `${search}:${pageWidth}`;
+    if (handoff.outputWidth !== null && appliedWidthRef.current !== widthKey && !userInteractedWhileOpenRef.current) {
+      appliedWidthRef.current = widthKey;
+      setExportScale(handoff.outputWidth / pageWidth);
     }
 
     if (

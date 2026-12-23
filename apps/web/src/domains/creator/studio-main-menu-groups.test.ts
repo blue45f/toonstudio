@@ -1,4 +1,4 @@
-import { createStudioCommandExecutionBindings } from "./hardware/command-execution-registry";
+import { canStudioCommandExecuteFromSearch, createStudioCommandExecutionBindings } from "./hardware/command-execution-registry";
 import { describe, expect, it, vi } from "vitest";
 
 import { resolveTranslationForDisplay } from "@/shared/lib/i18n-core";
@@ -410,6 +410,14 @@ describe("buildStudioMainMenuGroups", () => {
     ).toEqual([]);
     expect(items).toHaveLength(STUDIO_MENU_ITEM_INVENTORY.length);
     expect(items.map((item) => item.id)).toEqual([...STUDIO_MENU_ITEM_INVENTORY]);
+  });
+
+  it("메뉴의 명령은 검색에서도 실행되고, 저장·게시·삭제·보내기만 메뉴에 남긴다", () => {
+    const rows = buildMenu().groups.flatMap(({ items, legacyCommands = [] }) => [...items, ...legacyCommands]);
+    const menuOnly = rows.filter((item) => !canStudioCommandExecuteFromSearch(item)).map(({ commandId }) => commandId);
+    expect(new Set(menuOnly)).toEqual(new Set([
+      "file.save-draft", "file.publish", "edit.clear-selection", "collaboration.send-to-compare", "help.command-search",
+    ]));
   });
 
   it("projects document, collaboration, edit, and view state without changing semantics", () => {

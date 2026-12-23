@@ -347,6 +347,8 @@ export function createStudioDrawingAssistHandlers({
       isometric: id ? { ...current.isometric, active: false } : current.isometric,
       advanced: normalizeStudioAdvancedRulerDocument({
         ...current.advanced,
+        // 숨은 자에 획이 붙으면 선이 왜 한쪽으로 끌리는지 알 수 없다.
+        rulers: current.advanced.rulers.map((ruler) => (ruler.id === id ? { ...ruler, visible: true } : ruler)),
         activeSnapRulerId: id,
       }),
     }));

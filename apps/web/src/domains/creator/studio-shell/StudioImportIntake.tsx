@@ -36,6 +36,7 @@ import {
   subscribeStudioPwaInbox,
   type StudioPwaInboxFile,
 } from "./studio-pwa-file-inbox";
+import { CLIP_WORK_EXTENSION, hasClipExtension, studioClipWorkFiles } from "../workspace/clip-work-files";
 import { ImportCompatibilityVisualBar } from "./ImportCompatibilityVisualBar";
 
 const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
@@ -65,12 +66,14 @@ const INTAKE_SOUND_REASON = "sound files are not imported on this screen";
 /** 오디오 화면(/studio/assets/audio)의 외부 음원 가져오기가 받는 형식(MusicExternalImportPanel accept=.mp3,.wav)에만 붙인다. */
 const INTAKE_SOUND_GUIDANCE = "Add MP3 or WAV files from Audio below.";
 const INTAKE_OTHER_REASON = "this format is not imported on this screen";
+const INTAKE_PAGES_REASON = "the page files (.clip) are not selected";
+const INTAKE_PAGES_GUIDANCE = "Choose the .cmc file together with all the .clip files in the same folder.";
 const INTAKE_VIDEO_FORMATS: ReadonlySet<StudioImportPlanItem["format"]> = new Set(["mp4", "webm"]);
 const INTAKE_SOUND_FORMATS: ReadonlySet<StudioImportPlanItem["format"]> = new Set(["wav", "mp3"]);
 
 /** 편집기로 넘길 길이 없는 형식마다 사용자가 다음에 할 수 있는 일. 3D 안내는 정밀 3D 모델링의 가져오기가 실제로 받는 형식(glb·gltf·vrm·obj)에만 붙인다. */
 const INTAKE_NEXT_STEP: Readonly<Partial<Record<StudioImportPlanItem["format"], string>>> = Object.freeze({
-  clip: "Keep your original .clip file. Export a layered PSD copy to keep editing, or a PNG copy if you only need the image.",
+  cmc: INTAKE_PAGES_GUIDANCE,
   psb: "Keep your original .psb file. Save a copy as PSD, then import that copy.",
   pdf: "Export each page as a PNG image, then import that image.",
   epub: "Save the pictures you need from the book as PNG images, then import them.",
@@ -84,7 +87,7 @@ const INTAKE_NEXT_STEP: Readonly<Partial<Record<StudioImportPlanItem["format"], 
 });
 
 function intakeBlockedReason(format: StudioImportPlanItem["format"]): string {
-  if (format === "clip") return "direct .clip import is not available";
+  if (format === "cmc") return INTAKE_PAGES_REASON;
   if (INTAKE_VIDEO_FORMATS.has(format)) return INTAKE_VIDEO_REASON;
   return INTAKE_SOUND_FORMATS.has(format) ? INTAKE_SOUND_REASON : INTAKE_OTHER_REASON;
 }
@@ -93,8 +96,10 @@ function intakeBlockedReason(format: StudioImportPlanItem["format"]): string {
  * 이 화면은 편집기로 넘길 길(handoff 대상)이 있는 형식만 이어서 연다. 길이 없는 형식을 "확인 필요"나
  * "바로 가져올 수 있음"으로 두면 단추가 이유 없이 꺼진 막다른 길이 되므로, 차단으로 바꾸고 이유와 다음 할 일을 붙인다.
  */
-function withIntakeHandoffGuidance(item: StudioImportPlanItem): StudioImportPlanItem {
-  if (item.status === "blocked" || item.format === "toonstudio" || studioImportHandoffTargetForFormat(item.format) !== null) return item;
+function withIntakeHandoffGuidance(item: StudioImportPlanItem, companions: readonly File[]): StudioImportPlanItem {
+  // 작품 파일에는 그림이 없어 페이지 파일 없이는 가져올 것이 없다.
+  const lacksPages = item.format === "cmc" && companions.length === 0;
+  if (item.status === "blocked" || item.format === "toonstudio" || (studioImportHandoffTargetForFormat(item.format) !== null && !lacksPages)) return item;
   const nextStep = INTAKE_NEXT_STEP[item.format];
   return Object.freeze({
     ...item,
@@ -116,6 +121,8 @@ function currentImportFileAccept(): string | undefined {
 
 type Selection = Readonly<{
   file: File;
+  /** `file`과 한 작품으로 읽을 파일들. */
+  companions: readonly File[];
   item: StudioImportPlanItem;
   pwaScope?: StudioPwaImportScope;
 }>;
@@ -143,6 +150,7 @@ const importDetailKo: Readonly<Record<string, string>> = Object.freeze({
   "editable text": "편집 가능한 텍스트",
   adjustments: "보정 레이어",
   "layer effects": "레이어 효과",
+  "textured stroke editing": "질감 있는 획을 선으로 고치기",
   "3D/material/keyframe editing": "3D·소재·키프레임 편집",
   "original file retention": "원본 파일 보관",
   layers: "레이어",
@@ -217,9 +225,8 @@ const importDetailKo: Readonly<Record<string, string>> = Object.freeze({
   rigging: "리깅",
   "PBR material data": "PBR 재질 데이터",
   "original color depth": "원본 색 심도",
-  "direct .clip import is not available": ".clip 직접 가져오기는 아직 지원하지 않아요",
-  "Keep your original .clip file. Export a layered PSD copy to keep editing, or a PNG copy if you only need the image.":
-    "원본 .clip은 그대로 보관하세요. 기존 만화 작업 프로그램에서 레이어를 계속 편집하려면 PSD 사본을, 그림만 필요하면 PNG 사본을 내보낸 뒤 선택하세요.",
+  [INTAKE_PAGES_REASON]: "페이지 파일(.clip)을 고르지 않음",
+  [INTAKE_PAGES_GUIDANCE]: "같은 폴더의 .clip 파일을 모두 .cmc와 함께 골라 주세요.",
   [INTAKE_OTHER_REASON]: "이 화면에서는 가져오지 않는 형식",
   "Export each page as a PNG image, then import that image.": "쪽마다 PNG 이미지로 내보낸 뒤 그 이미지를 가져오세요.",
   "Save the pictures you need from the book as PNG images, then import them.": "책에서 필요한 그림을 PNG 이미지로 저장한 뒤 가져오세요.",
@@ -326,7 +333,7 @@ export function StudioImportIntake({ locale }: { readonly locale: StudioImportIn
     return () => window.clearTimeout(timer);
   }, [selection, importing]);
 
-  const chooseFile = (file: File, pwaScope?: StudioPwaImportScope) => {
+  const chooseFile = (file: File, companions: readonly File[], pwaScope?: StudioPwaImportScope) => {
     setMessage("");
     setFailedSelectionFile(null);
     try {
@@ -337,8 +344,8 @@ export function StudioImportIntake({ locale }: { readonly locale: StudioImportIn
       }]);
       const planned = plan.items[0];
       if (!planned) throw new Error("Import preflight failed.");
-      const item = withIntakeHandoffGuidance(planned);
-      setSelection(Object.freeze({ file, item, ...(pwaScope ? { pwaScope } : {}) }));
+      const item = withIntakeHandoffGuidance(planned, companions);
+      setSelection(Object.freeze({ file, companions, item, ...(pwaScope ? { pwaScope } : {}) }));
     } catch (error) {
       setSelection(null);
       setMessage(error instanceof Error ? error.message : "Import preflight failed.");
@@ -346,13 +353,24 @@ export function StudioImportIntake({ locale }: { readonly locale: StudioImportIn
   };
 
   const selectFile = (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.currentTarget.files?.[0] ?? null;
+    const files = Array.from(event.currentTarget.files ?? []);
     event.currentTarget.value = "";
-    if (!file) return;
+    if (!files[0]) return;
     pwaRead.current?.controller.abort();
     pwaRead.current = null;
     setReading(null);
-    chooseFile(file);
+    const work = studioClipWorkFiles(files);
+    if (files.length > 1 && work === null) {
+      setSelection(null);
+      setFailedSelectionFile(null);
+      setMessage(bi(
+        "한 번에 파일 하나만 가져와요. 여러 쪽짜리 CLIP 작품만 .cmc와 .clip 파일을 함께 고를 수 있어요.",
+        "Import one file at a time. Only a multi-page CLIP work can be chosen as several files: the .cmc file and its .clip files.",
+      ));
+      return;
+    }
+    const lead = work?.find((file) => hasClipExtension(file, CLIP_WORK_EXTENSION)) ?? files[0];
+    chooseFile(lead, (work ?? []).filter((file) => file !== lead));
   };
 
   const reviewReceivedFile = async (entry: StudioPwaInboxFile) => {
@@ -376,7 +394,7 @@ export function StudioImportIntake({ locale }: { readonly locale: StudioImportIn
         setMessage(bi("받은 파일이 바뀌었어요. 파일 선택으로 다시 열어 주세요.", "The received file changed. Use the file picker to open it again."));
         return;
       }
-      chooseFile(file, entry.scope);
+      chooseFile(file, [], entry.scope);
     } catch {
       if (!operation.signal.aborted && isStudioPwaImportScopeCurrent(entry.scope, getAuthUserId())
         && removeStudioPwaInboxFile(entry)) {
@@ -448,7 +466,7 @@ export function StudioImportIntake({ locale }: { readonly locale: StudioImportIn
       try {
         const href = pwaScope
           ? registerStudioPwaImportHandoff(selection.file, selection.item.format, pwaScope, getAuthUserId()).href
-          : studioImportHandoffHref(registerStudioImportHandoff(selection.file, selection.item.format));
+          : studioImportHandoffHref(registerStudioImportHandoff(selection.file, selection.item.format, Date.now(), selection.companions));
         consumeStudioPwaEditorReturn(state);
         navigate(href);
       } catch (error) {
@@ -499,6 +517,7 @@ export function StudioImportIntake({ locale }: { readonly locale: StudioImportIn
             <input
               ref={fileInputRef}
               type="file"
+              multiple
               accept={currentImportFileAccept()}
               aria-describedby="studio-import-intake-help"
               disabled={importing}
@@ -508,7 +527,7 @@ export function StudioImportIntake({ locale }: { readonly locale: StudioImportIn
           </label>
         </div>
         <p id="studio-import-intake-help" className="m-0 text-center text-sm text-fg-2 sm:text-start">
-          {bi("원고 · PSD · ORA · 그림", "Projects, PSD, ORA, images")}
+          {bi("원고 · PSD · CLIP · ORA · 그림", "Projects, PSD, CLIP, ORA, images")}
         </p>
       </div>
 
@@ -570,7 +589,7 @@ export function StudioImportIntake({ locale }: { readonly locale: StudioImportIn
       <PageExtra>
         <details className="mt-3 text-xs leading-5 text-fg-2">
           <summary className="min-h-12 cursor-pointer content-center font-semibold">{bi("지원 파일 형식", "Supported file formats")}</summary>
-          <p>{bi("ToonStudio 프로젝트(.toonstudio), 아카이브(.toonproject.zip), JSON, PSD, ORA, CBZ, 브러시 팩과 이미지 파일을 확인할 수 있어요. 실제 보존 내용과 제한은 파일을 선택한 뒤 표시돼요. 기존 .clip 원고는 PSD나 PNG 사본으로 내보낸 뒤 선택해 주세요.", "You can preview ToonStudio projects (.toonstudio), archives (.toonproject.zip), JSON, PSD, ORA, CBZ, brush packs and image files. Preservation details and limitations appear after you select a file. For .clip files, export a PSD or PNG copy first.")}</p>
+          <p>{bi("ToonStudio 프로젝트(.toonstudio), 아카이브(.toonproject.zip), JSON, PSD, CLIP, ORA, CBZ, 브러시 팩과 이미지 파일을 확인할 수 있어요. 실제 보존 내용과 제한은 파일을 선택한 뒤 표시돼요. 여러 쪽짜리 CLIP 작품은 .cmc와 같은 폴더의 .clip 파일을 모두 함께 선택해 주세요.", "You can preview ToonStudio projects (.toonstudio), archives (.toonproject.zip), JSON, PSD, CLIP, ORA, CBZ, brush packs and image files. Preservation details and limitations appear after you select a file. For a multi-page CLIP work, choose the .cmc file together with all the .clip files in its folder.")}</p>
         </details>
       </PageExtra>
 
@@ -591,6 +610,9 @@ export function StudioImportIntake({ locale }: { readonly locale: StudioImportIn
                     : statusLabel(selection.item.status, locale)}
                 </span>
                 <strong className="truncate text-sm text-fg">{selection.file.name}</strong>
+                {selection.companions.length > 0 ? (
+                  <span className="text-xs text-fg-2">{bi(`외 ${selection.companions.length}개`, `and ${selection.companions.length} more`)}</span>
+                ) : null}
                 <span className="text-xs uppercase text-fg-3">{selection.item.format}</span>
               </div>
               <dl className="mt-4 grid gap-3 text-xs sm:grid-cols-2">

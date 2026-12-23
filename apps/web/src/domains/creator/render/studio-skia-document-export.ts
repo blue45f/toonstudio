@@ -188,8 +188,9 @@ export async function captureStudioSkiaDocumentForExport(
     || rect.x + rect.width > documentWidth || rect.y + rect.height > page.canvasH)) {
     return { status: "unsupported", reason: "invalid-capture-rect" };
   }
-  const width = Math.ceil(rect.width * input.exportScale);
-  const height = Math.ceil(rect.height * input.exportScale);
+  // 고른 크기에 맞춘 배율은 소수라서 720 × (1760 / 720)이 1760.0000000000002가 된다. 내보내기 창에 적은 크기와 같게 반올림한다.
+  const width = Math.max(1, Math.round(rect.width * input.exportScale));
+  const height = Math.max(1, Math.round(rect.height * input.exportScale));
   if (width > 8192 || height > 8192 || width * height > 16 * 1024 * 1024) {
     return { status: "unsupported", reason: "document-export-backing-budget" };
   }

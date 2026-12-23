@@ -258,7 +258,8 @@ describe("StudioExportPanel", () => {
     fireEvent.click(screen.getByRole("button", { name: "2페이지 규격 확인" }));
     expect(screen.queryByText("1페이지 · 1컷 배치")).toBeNull();
     expect(diagram.querySelector("details[open]")).toBeNull();
-    expect(diagram.textContent).toContain("1080 × 4800 px");
+    // 첫 쪽이 작품을 만들 때 고른 1080px로 나가는 배율(1.5배)이 모든 쪽에 똑같이 걸린다.
+    expect(diagram.textContent).toContain("1620 × 7200 px");
     expect(screen.getByTestId("studio-export-mixed-widths").textContent).toContain("페이지마다 폭이 달라요");
     expect(screen.getByTestId("studio-export-scope-total-px").textContent).not.toContain("720 ×");
     expect(screen.getByText("2페이지 · 2컷 배치")).toBeTruthy();
@@ -283,7 +284,7 @@ describe("StudioExportPanel", () => {
     expect(screen.queryByTestId("studio-export-mixed-widths")).toBeNull();
     expect(diagram.querySelector(".studio-export-map-strip")).toBeNull();
     const selectedLink = screen.getByTestId("studio-export-finalize-link").getAttribute("href");
-    expect(new URL(selectedLink ?? "", "https://example.test").searchParams.get("exportScale")).toBe("1");
+    expect(new URL(selectedLink ?? "", "https://example.test").searchParams.get("exportWidth")).toBe("1080");
     fireEvent.change(screen.getByTestId("studio-export-scope-page-input"), {
       target: { value: "3, 1, 3" },
     });
@@ -307,7 +308,7 @@ describe("StudioExportPanel", () => {
     const href = screen.getByTestId("studio-export-finalize-link").getAttribute("href") ?? "";
     expect(href).toContain("exportPanel=1");
     expect(href).toContain("exportFormat=jpg");
-    expect(href).toContain("exportScale=1.111");
+    expect(href).toContain("exportWidth=800");
     expect(href).toContain("exportPreset=webtoon-canvas");
     expect(href).toContain("exportPages=1%2C3");
   });

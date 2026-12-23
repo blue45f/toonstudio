@@ -63,7 +63,8 @@ describe("Studio import compatibility", () => {
       requiresConfirmation: true,
     });
     expect(plan.items[0]?.preservedFeatures).toContain("layers");
-    expect(plan.items[0]?.losses).toContain("layer effects");
+    expect(plan.items[0]?.preservedFeatures).toContain("layer effects");
+    expect(plan.items[0]?.losses).toContain("textured stroke editing");
     expect(plan.items[0]?.warnings).toEqual([expect.stringContaining("손실은 가져오기 전에 확인")]);
     expect(plan.items[1]).toMatchObject({ format: "psd", status: "review", safeAction: "convert-copy" });
   });

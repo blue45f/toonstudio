@@ -51,6 +51,7 @@ import {
   paletteBody,
   studioDrawingPaletteOverlayId,
   useStudioDrawingPaletteOverlay,
+  useStudioDrawingPalettePresentationSync,
   type StudioDrawingPaletteOverlay,
   type StudioDrawingPalettePresentation,
 } from "./StudioDrawingPaletteOptions";
@@ -180,12 +181,7 @@ export function StudioDrawingPaletteStack({
     onLayoutChange(normalizeStudioDrawingPaletteLayout(next));
   }, [onLayoutChange]);
 
-  useEffect(() => {
-    if (controlledPresentation === undefined) {
-      setUncontrolledPresentation(defaultPresentation);
-    }
-    dismissPaletteOverlay();
-  }, [controlledPresentation, defaultPresentation, dismissPaletteOverlay]);
+  useStudioDrawingPalettePresentationSync(controlledPresentation, defaultPresentation, setUncontrolledPresentation, dismissPaletteOverlay);
 
   useEffect(() => {
     if (!pendingFocusRequest) return;

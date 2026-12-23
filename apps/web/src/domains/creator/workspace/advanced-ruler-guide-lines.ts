@@ -1,5 +1,6 @@
 /** 평행선·방사선·동심원 자의 안내선을 만든다. 자에 붙이는 계산은 `advanced-ruler-guide-snap.ts`에 있다. */
 
+import { guideRaysTowardCanvas, type StudioGuideCanvas } from "../ruler/studio-guide-rays";
 import {
   canonicalizeStudioConcentricRuler,
   canonicalizeStudioParallelRuler,
@@ -93,6 +94,8 @@ export function createStudioConcentricGuideRadii(
 export interface StudioRadialGuideOptions {
   readonly length?: number;
   readonly rayCount?: number;
+  /** 있으면, 중심이 캔버스 밖에 있을 때 캔버스를 지나는 선만 긋는다. */
+  readonly canvas?: StudioGuideCanvas;
 }
 
 /** Deterministic display-only rays from the authored center, evenly spaced over a full turn. */
@@ -107,6 +110,10 @@ export function createStudioRadialGuideSegments(
   const rayCount = finiteNumber(options.rayCount)
     ? clamp(Math.round(options.rayCount), 1, 64)
     : STUDIO_RADIAL_GUIDE_RAY_COUNT;
+  const outside = options.canvas === undefined
+    ? null
+    : guideRaysTowardCanvas(ruler.centerX, ruler.centerY, options.canvas, (Math.PI * 2) / rayCount);
+  if (outside !== null) return outside;
   const segments: StudioGuideSegment[] = [];
   for (let index = 0; index < rayCount; index += 1) {
     const angle = (index / rayCount) * Math.PI * 2;

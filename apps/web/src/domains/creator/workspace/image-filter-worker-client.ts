@@ -13,6 +13,7 @@ import {
   type StudioImageFilterWorkerRunMessage,
   type StudioImageFilterWorkerRunRequest,
   type StudioImageFilterWorkerRunSourceMessage,
+  type StudioImageFilterWorkerSuccessMessage,
 } from "./image-filter-worker-protocol";
 import {
   StudioProfessionalFilterWorkerRequiredError,
@@ -28,6 +29,7 @@ import {
   studioImageFilterWorkerErrorParams,
   type StudioImageFilterWorkerErrorCode,
 } from "./image-filter-worker-error";
+import { studioFilterSkippedDuring } from "../filter/studio-filter-skipped";
 import type { ImageFilterFields } from "../render/studio-konva-filter-fields";
 import type { StudioImageDataLike } from "../filter/filters";
 
@@ -58,9 +60,8 @@ export interface StudioImageFilterWorkerClientOptions {
   workerFactory?: StudioImageFilterWorkerFactory | null;
 }
 
-export interface StudioImageFilterWorkerClientResult {
+export interface StudioImageFilterWorkerClientResult extends Pick<StudioImageFilterWorkerSuccessMessage, "imageData" | "skipped"> {
   execution: "worker" | "direct";
-  imageData: StudioImageDataLike;
 }
 
 export interface StudioImageFilterWorkerSession {
@@ -275,8 +276,7 @@ function runImageFilterDirect(
     throw new StudioFilterGalleryWorkerRequiredError();
   }
   const { filters, attrs } = buildImageFilters(el, directFilterRegistry);
-  applyImageFilters(imageData, filters, attrs);
-  return { execution: "direct", imageData };
+  return { execution: "direct", imageData, skipped: studioFilterSkippedDuring(() => { applyImageFilters(imageData, filters, attrs); }) };
 }
 
 function deserializeWorkerError(response: { readonly error?: unknown }): Error {
@@ -384,7 +384,7 @@ function runImageFilterWithWorker(
         finish(() => reject(error));
         return;
       }
-      finish(() => resolve({ execution: "worker", imageData: response.imageData }));
+      finish(() => resolve({ execution: "worker", imageData: response.imageData, skipped: response.skipped === true }));
     };
     worker.onerror = (event) => {
       event.preventDefault?.();
@@ -625,7 +625,7 @@ export function createStudioImageFilterWorkerSession(
       }
       completeCurrent((pending) => settle(
         pending,
-        () => pending.resolve({ execution: "worker", imageData: response.imageData }),
+        () => pending.resolve({ execution: "worker", imageData: response.imageData, skipped: response.skipped === true }),
       ));
     };
     worker.onerror = (event) => {
@@ -1094,7 +1094,7 @@ export function createStudioImageFilterResidentWorkerSession(
       }
       completeCurrent((pending) => settle(
         pending,
-        () => pending.resolve({ execution: "worker", imageData: response.imageData }),
+        () => pending.resolve({ execution: "worker", imageData: response.imageData, skipped: response.skipped === true }),
       ));
     };
     worker.onerror = (event) => {

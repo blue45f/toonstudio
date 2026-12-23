@@ -397,12 +397,10 @@ registerI18nLocaleEntries("en", {
 // ── StudioContextHelpDialog
 registerI18nLocaleEntries("ko", {
   "studio.frozenStatus5.contextHelp.toolUnknown": "현재 도구를 확인할 수 없어요",
-  "studio.frozenStatus5.contextHelp.guideInPreparation": "핵심 도구 가이드를 준비 중이에요",
   "studio.frozenStatus5.contextHelp.noRecipes": "일치하는 해결 레시피가 없어요",
 });
 registerI18nLocaleEntries("en", {
   "studio.frozenStatus5.contextHelp.toolUnknown": "Cannot identify the current tool",
-  "studio.frozenStatus5.contextHelp.guideInPreparation": "Core tool guides are being prepared",
   "studio.frozenStatus5.contextHelp.noRecipes": "No matching solution recipes",
 });
 

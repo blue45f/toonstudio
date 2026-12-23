@@ -6,10 +6,11 @@
  * (status-i18n/studio-producer-error-i18n-vector.ts의 vectorFill 구간)로만
  * 해석한다.
  *
- * 패스스루 명시: detail "invalidDimensionsDetail"과 "offscreenWorkerIncomplete"의
- * params.detail은 하위 엔진·Worker가 만든 동적 원문이라 로케일 대상이 아닌
- * 패스스루다. 계획 실패(StudioAdvancedFillVectorTargetPlan)도 같은 detail
- * 체계를 공유한다 — 계획의 code는 기존 계획 실패 코드를 그대로 쓴다.
+ * 패스스루 명시: detail "invalidDimensionsDetail"의 params.detail은 하위 엔진이
+ * 만든 동적 원문이라 로케일 대상이 아닌 패스스루다. "offscreenWorkerIncomplete"의
+ * params.detail은 진단용이며 화면에는 적지 않는다. 계획 실패
+ * (StudioAdvancedFillVectorTargetPlan)도 같은 detail 체계를 공유한다 — 계획의
+ * code는 기존 계획 실패 코드를 그대로 쓴다.
  */
 export type StudioVectorFillDetailCode =
   | "aborted"

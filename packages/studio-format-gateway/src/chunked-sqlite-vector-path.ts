@@ -150,6 +150,45 @@ export function clipVectorSegmentCurve(object: ClipVectorPath, segment: number):
   return (t) => ({ x: x0 + (x1 - x0) * t, y: y0 + (y1 - y0) * t });
 }
 
+/** 접선의 제곱이 이보다 작으면 CSP는 두 끝 점을 잇는 방향을 쓴다(R1). */
+const TANGENT_EPSILON = 1e-8;
+
+/** 스플라인의 접선(길이는 정하지 않는다). 절반마다의 2차식을 미분한 것이다(R1). */
+function splineTangent(points: readonly ClipVectorPosition[], t: number): ClipVectorPosition {
+  const isBack = t >= 0.5;
+  const u = isBack ? 1 - t : t;
+  let [x, y] = [0, 0];
+  for (let at = 0; at < SPLINE_WEIGHTS.length; at += 1) {
+    const [square, linear] = SPLINE_WEIGHTS[at]!;
+    const rate = (2 * square * u + linear) * (isBack ? -1 : 1);
+    const point = points[isBack ? points.length - 1 - at : at]!;
+    x += rate * point.x;
+    y += rate * point.y;
+  }
+  return { x: x / SPLINE_WEIGHT_SUM, y: y / SPLINE_WEIGHT_SUM };
+}
+
+/** 구간 `segment`의 자리 t에서 선이 나아가는 방향(R1). 길이는 정하지 않는다. 접선이 없는 자리에서는 두 끝 점을 잇는 방향이다. */
+export function clipVectorSegmentTangent(object: ClipVectorPath, segment: number): ClipVectorSegmentCurve {
+  const { count, x, y, controls } = object.points;
+  const end = (segment + 1) % count;
+  const chord = { x: x[end]! - x[segment]!, y: y[end]! - y[segment]! };
+  const orChord = (tangent: ClipVectorPosition): ClipVectorPosition => (tangent.x ** 2 + tangent.y ** 2 > TANGENT_EPSILON ? tangent : chord);
+  if (object.curve === "spline") {
+    const points = splinePoints(object, segment);
+    return (t) => orChord(splineTangent(points, t));
+  }
+  if (controls === null || object.curve === "polyline") return () => chord;
+  const inner = object.curve === "cubic-bezier" ? 2 : 1;
+  const stops = [{ x: x[segment]!, y: y[segment]! }, ...Array.from({ length: inner }, (_value, at) => ({ x: controls[(segment * inner + at) * 2]!, y: controls[(segment * inner + at) * 2 + 1]! })), { x: x[end]!, y: y[end]! }];
+  // 이웃한 조종점의 차를 한 차수 낮은 베지에로 섞는다.
+  return (t) => {
+    let steps = stops.slice(1).map((stop, at) => ({ x: stop.x - stops[at]!.x, y: stop.y - stops[at]!.y }));
+    while (steps.length > 1) steps = steps.slice(1).map((step, at) => ({ x: steps[at]!.x * (1 - t) + step.x * t, y: steps[at]!.y * (1 - t) + step.y * t }));
+    return orChord(steps[0]!);
+  };
+}
+
 /** 구간의 길이를 어림하고 휘어진 정도를 재는 자리. */
 const QUARTERS = [0, 0.25, 0.5, 0.75, 1] as const;
 

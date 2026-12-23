@@ -64,12 +64,17 @@ function editor(patch: Partial<ImageEl> = {}) {
       createBitmap: async (source) => source as unknown as ImageBitmap,
     },
   });
+  /** Worker 가 받은 말 하나를 처리한다. */
+  const step = () => {
+    const message = inbox.shift();
+    if (!message) return false;
+    const frame = engine(message.type === "open" ? { ...message, pixels: read(message.pixels as unknown as HTMLCanvasElement) } : message);
+    if (frame) workers.at(-1)!.onmessage?.({ data: frame } as MessageEvent<RetouchLiveWorkerResponse>);
+    return true;
+  };
   const flush = async () => {
     for (let turn = 0; turn < 12; turn += 1) await Promise.resolve();
-    for (let message = inbox.shift(); message; message = inbox.shift()) {
-      const frame = engine(message.type === "open" ? { ...message, pixels: read(message.pixels as unknown as HTMLCanvasElement) } : message);
-      if (frame) workers.at(-1)!.onmessage?.({ data: frame } as MessageEvent<RetouchLiveWorkerResponse>);
-    }
+    while (step());
     for (let turn = 0; turn < 12; turn += 1) await Promise.resolve();
   };
   /** 문서가 새 그림을 고르고 레이어를 다시 그린다. */
@@ -80,7 +85,7 @@ function editor(patch: Partial<ImageEl> = {}) {
     layer.draw();
   };
   const screen = () => read(layer.getCanvas()._canvas).slice();
-  return { live, flush, show, screen, node, layer, load, workers, sent, onShown, element: () => element };
+  return { live, flush, step, show, screen, node, layer, load, workers, sent, onShown, element: () => element };
 }
 
 /** 문서를 그 그림으로 통째로 그렸을 때의 화면. */
@@ -91,6 +96,34 @@ function whole(picture: HTMLCanvasElement) {
 }
 
 describe("긋는 동안 문서에 보이는 리터치 획", () => {
+  it("계산이 오래 걸려도 답이 이어서 오는 동안에는 기다린다", async () => {
+    vi.useFakeTimers();
+    const h = editor(), session = { points: line(0.4) };
+    h.live.begin(session, h.element(), settings);
+    const result = h.live.finish(session)!.on("원본");
+    let answers = 0;
+    for (let answered = true; answered; answers += 1) { // 답 하나에 4초씩 걸리는 붓
+      await vi.advanceTimersByTimeAsync(4_000);
+      answered = h.step();
+    }
+    expect(answers * 4).toBeGreaterThan(20);
+    await expect(result).resolves.toMatchObject({ status: "drawn" });
+  });
+
+  it("답이 15초 동안 끊기면 기다리지 않고, 저장할 때 다시 그리게 한다", async () => {
+    vi.useFakeTimers();
+    const h = editor(), session = { points: line(0.4).slice(0, 1) };
+    h.live.begin(session, h.element(), settings);
+    await h.flush();
+    session.points.push(...line(0.4).slice(1));
+    const settled = vi.fn();
+    void h.live.finish(session)!.on("원본").then(settled);
+    await vi.advanceTimersByTimeAsync(14_000);
+    expect(settled).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1_500);
+    expect(settled).toHaveBeenCalledWith({ status: "failed" });
+  });
+
   it("긋는 동안 섞인 색이 보이고, 떼면 보이던 그대로 저장할 그림이 된다", async () => {
     const h = editor(), session = { points: line(0.4).slice(0, 1) };
     const before = h.screen();

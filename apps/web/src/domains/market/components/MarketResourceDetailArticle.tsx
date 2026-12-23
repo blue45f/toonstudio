@@ -133,6 +133,8 @@ export interface MarketResourceDetailArticleProps {
   children?: ReactNode;
   /** 상위 화면에서 획득 모달을 공유할 때 전달한다. */
   onOpenAcquisition?: () => void;
+  /** 페이지 머리말에 동일한 장바구니 알림이 있을 때만 실시간 중복 낭독을 생략한다. */
+  announceCartStorageError?: boolean;
 }
 
 /** 로딩이 끝난 단건 리소스 본문 — 상태 분기는 페이지가, 렌더는 이 컴포넌트가 맡는다. */
@@ -146,6 +148,7 @@ export function MarketResourceDetailArticle({
   about,
   children,
   onOpenAcquisition,
+  announceCartStorageError = true,
 }: MarketResourceDetailArticleProps) {
   const bt = useBilingual("MarketResourceDetailArticle");
   const kind = marketKindMeta(record.kind);
@@ -390,7 +393,7 @@ export function MarketResourceDetailArticle({
             </button>
             <MarketCompareToggle record={currentRecord} className="w-full" />
             {!acquired ? (
-              <MarketCartButton resourceId={currentRecord.id} resourceName={currentRecord.name} />
+              <MarketCartButton resourceId={currentRecord.id} resourceName={currentRecord.name} announceStorageError={announceCartStorageError} />
             ) : null}
             {/* 추가 버튼 중복을 피하고, 이미 소장한 로그인 계정에서만 보관·복원 관리를 보여준다. */}
             {!guestMustLogin && acquired ? <CreatorMarketplaceCloudLibraryAction record={record} /> : null}

@@ -10,6 +10,7 @@ import { resolveStudioPsdExportErrorFromCause, resolveSvgExportSkipLabel } from 
 import { resolveStudioPdfVectorErrorFromCause } from "../status-i18n/studio-producer-error-i18n-exports-raster";
 import { loadStudioPsdExportModule, loadStudioSvgExportModule, preloadStudioPsdExportModule, preloadStudioSvgExportModule } from "./studio-document-export-loaders";
 import { canvasToBlob, downloadBlob, blobWithProvenance, exportQuality, safeExportBaseName, type ExportFormat } from "./studio-export";
+import { exportScaleLabel } from "./export-scale-label";
 import { readStudioExportGeometryDraft, writeStudioExportGeometryDraft } from "./studio-export-geometry-draft";
 import { StudioExportEpubAndShieldHost } from "./StudioExportEpubAndShieldHost";
 import {
@@ -132,7 +133,7 @@ export interface StudioExportMenuPanelProps {
     import("../lettering/studio-dialogue-batch").DialoguePageLike
     & Partial<Omit<import("./studio-export-composite-preview").StudioExportPreviewPageLike, "id" | "elements" | "groups">>
   )[] | null;
-  setExportScale: Dispatch<SetStateAction<number>>;
+  setExportScale: (scale: number | null) => void;
   setExportFormat: Dispatch<SetStateAction<ExportFormat>>;
   setExportTransparent: Dispatch<SetStateAction<boolean>>;
   setExportPresetId: Dispatch<SetStateAction<string | null>>;
@@ -717,9 +718,8 @@ export function StudioExportMenuPanel({
       if (mountedRef.current) setArchiveBusy(null);
     }
   }
-
-  const outW = Math.round(canvasWidth * exportScale);
-  const outH = Math.round(canvasHeight * exportScale);
+  const outW = Math.max(1, Math.round(canvasWidth * exportScale));
+  const outH = Math.max(1, Math.round(canvasHeight * exportScale));
   const validation = selectedPreset
     ? validateExport({ width: outW, height: outH, format: exportFormat }, selectedPreset)
     : null;
@@ -1377,9 +1377,9 @@ export function StudioExportMenuPanel({
           </p>
           <p data-testid="export-geometry-actual" className="text-xs leading-snug text-fg-2">
             {printPlan
-              ? `실제 저장: ${exportScale}× → 약 ${printPlan.currentWidthPx}×${printPlan.currentHeightPx}px `
+              ? `실제 저장: ${exportScaleLabel(exportScale)} → 약 ${printPlan.currentWidthPx}×${printPlan.currentHeightPx}px `
                 + `· 약 ${Math.round(printPlan.currentDpi)}DPI 기록`
-              : `실제 저장: ${exportScale}× → ${Math.floor(canvasWidth * exportScale)}×${Math.floor(canvasHeight * exportScale)}px `
+              : `실제 저장: ${exportScaleLabel(exportScale)} → ${outW}×${outH}px `
                 + `· ${Math.round(geometryDpi)}DPI 기록`}
           </p>
           <p className="text-xs leading-snug text-fg-3">

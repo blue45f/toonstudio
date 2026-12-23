@@ -206,25 +206,25 @@ describe("6) 실연결 AST 감사 CLI (`scripts/audit-wasm64-live-wiring.mjs`) �
         "apps/web/src/app/main.tsx",
         [
           `import { runEditor } from "../domains/creator/editor-host";`,
-          `export const boot = () => [runEditor(), import("../domains/creator/studio-supergap-runtime-hub")];`,
+          `export const boot = () => [runEditor(), import("../domains/creator/runtime-loopback-extensions")];`,
         ].join("\n"),
       );
       write(
         "apps/web/src/domains/creator/editor-host.ts",
         [
-          `import type { TypeOnlyUnused } from "./wasm64-wave3-type-only";`,
+          `import type { TypeOnlyUnused } from "./wasm64/type-only";`,
           `export async function runEditor(): Promise<TypeOnlyUnused | unknown> {`,
-          `  return import("./wasm64-wave1-direct");`,
+          `  return import("./wasm64/direct");`,
           `}`,
         ].join("\n"),
       );
       write(
         "apps/web/src/domains/creator/runtime-loopback-extensions/index.ts",
-        `export const loadHub = () => import("../wasm64-wave2-hub-only");\n`,
+        `export const loadHub = () => import("../wasm64/hub-only");\n`,
       );
-      write("apps/web/src/domains/creator/wasm64-wave1-direct/index.ts", "export const w1 = 1;\n");
-      write("apps/web/src/domains/creator/wasm64-wave2-hub-only/index.ts", "export const w2 = 2;\n");
-      write("apps/web/src/domains/creator/wasm64-wave3-type-only/index.ts", "export type TypeOnlyUnused = string;\n");
+      write("apps/web/src/domains/creator/wasm64/direct/index.ts", "export const w1 = 1;\n");
+      write("apps/web/src/domains/creator/wasm64/hub-only/index.ts", "export const w2 = 2;\n");
+      write("apps/web/src/domains/creator/wasm64/type-only/index.ts", "export type TypeOnlyUnused = string;\n");
 
       const stdout = execFileSync(
         process.execPath,
@@ -238,9 +238,9 @@ describe("6) 실연결 AST 감사 CLI (`scripts/audit-wasm64-live-wiring.mjs`) �
       };
 
       expect(parsed.summary).toEqual({ totalWaves: 3, tierA: 1, tierB: 1, tierC: 1 });
-      expect(parsed.tiers.tierA).toEqual(["wasm64-wave1-direct"]);
-      expect(parsed.tiers.tierB).toEqual(["wasm64-wave2-hub-only"]);
-      expect(parsed.tiers.tierC).toEqual(["wasm64-wave3-type-only"]);
+      expect(parsed.tiers.tierA).toEqual(["direct"]);
+      expect(parsed.tiers.tierB).toEqual(["hub-only"]);
+      expect(parsed.tiers.tierC).toEqual(["type-only"]);
       expect(parsed.gate).toEqual({ minTierA: 1, passed: true });
 
       // --min-tier-a 2 지정 시 종료 코드 1로 회귀 차단

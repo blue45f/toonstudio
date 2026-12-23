@@ -74,6 +74,7 @@ import {
 
 import { cn } from "@/shared/lib/utils";
 import { useFloatingSurfaceReturnFocus } from "./use-floating-surface-return-focus";
+import { useStudioFloatingSurfaceViewport } from "./use-studio-floating-surface-viewport";
 
 const KEYBOARD_MOVE_STEP = 10;
 const KEYBOARD_LARGE_STEP = 40;
@@ -193,27 +194,6 @@ export interface StudioFloatingSurfaceProps {
   readonly rootDataAttributes?: Readonly<Record<`data-${string}`, string | undefined>>;
 }
 
-function readViewport(
-  insets: Pick<
-    StudioFloatingSurfaceProps,
-    "insetTop" | "insetRight" | "insetBottom" | "insetLeft"
-  >,
-): StudioFloatingSurfaceViewport {
-  const visualViewport = typeof window !== "undefined"
-    ? window.visualViewport
-    : null;
-  const offsetLeft = visualViewport?.offsetLeft ?? 0;
-  const offsetTop = visualViewport?.offsetTop ?? 0;
-  return {
-    width: offsetLeft + (visualViewport?.width ?? globalThis.innerWidth ?? 1),
-    height: offsetTop + (visualViewport?.height ?? globalThis.innerHeight ?? 1),
-    insetTop: offsetTop + (insets.insetTop ?? 0),
-    insetRight: insets.insetRight ?? 0,
-    insetBottom: insets.insetBottom ?? 0,
-    insetLeft: offsetLeft + (insets.insetLeft ?? 0),
-  };
-}
-
 function assignRef<T>(ref: ForwardedRef<T>, value: T | null): void {
   if (typeof ref === "function") ref(value);
   else if (ref) ref.current = value;
@@ -317,7 +297,7 @@ export const StudioFloatingSurface = forwardRef<
     () => ({ insetTop, insetRight, insetBottom, insetLeft }),
     [insetTop, insetRight, insetBottom, insetLeft],
   );
-  const [viewport, setViewport] = useState(() => readViewport(viewportInsets));
+  const viewport = useStudioFloatingSurfaceViewport(viewportInsets);
   const constraints: StudioFloatingSurfaceConstraints = {
     minWidth,
     minHeight,
@@ -352,18 +332,6 @@ export const StudioFloatingSurface = forwardRef<
       return studioFloatingSurfaceLayoutsEqual(current, next) ? current : next;
     });
   }, [layout, normalizedDefault]);
-
-  useEffect(() => {
-    const syncViewport = () => setViewport(readViewport(viewportInsets));
-    globalThis.addEventListener("resize", syncViewport);
-    window.visualViewport?.addEventListener("resize", syncViewport);
-    window.visualViewport?.addEventListener("scroll", syncViewport);
-    return () => {
-      globalThis.removeEventListener("resize", syncViewport);
-      window.visualViewport?.removeEventListener("resize", syncViewport);
-      window.visualViewport?.removeEventListener("scroll", syncViewport);
-    };
-  }, [viewportInsets]);
 
   useEffect(() => {
     if (!menuOpen) return;

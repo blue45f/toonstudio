@@ -13,6 +13,7 @@ import {
   studioFilterGalleryStackCost,
 } from "./studio-filter-gallery-registry";
 import { STUDIO_FILTER_GALLERY_WORK_BUDGET } from "./studio-filter-gallery-types";
+import { noteStudioFilterSkipped } from "../studio-filter-skipped";
 
 import type { StudioFilterGalleryImage, StudioFilterGalleryStack } from "./studio-filter-gallery-types";
 
@@ -111,5 +112,5 @@ export function studioFilterGalleryKonvaFilter(
   const serialized = this?.attrs?.filterGallery;
   if (typeof serialized !== "string" || serialized.length === 0) return;
   const stack = parseSerializedStack(serialized);
-  if (stack) applyStudioFilterGalleryStack(imageData, stack);
+  if (stack && applyStudioFilterGalleryStack(imageData, stack) === "over-budget") noteStudioFilterSkipped();
 }

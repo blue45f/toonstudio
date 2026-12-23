@@ -16,6 +16,7 @@ import {
   exportMimeType,
   exportQuality,
 } from "./studio-export";
+import { exportScaleLabel } from "./export-scale-label";
 import { drawWatermarkOnSlice } from "./studio-export-presets";
 import {
   PublishSpecAutoOptimizeSection,
@@ -357,7 +358,7 @@ export function StudioEnhancedExportMenuPanel(
             <span>ZIP 안에 SHA-256 무결성 정보가 포함된 manifest.json이 함께 저장돼요.</span>
           </details>
           <p className="mt-1 text-xs tabular-nums text-fg-2">
-            {context.rangeLabel} · {exportFormatLabel(props.exportFormat)} · {props.exportScale}×
+            {context.rangeLabel} · {exportFormatLabel(props.exportFormat)} · {exportScaleLabel(props.exportScale)}
           </p>
         <label className="mt-2 block rounded-lg border border-line/70 bg-panel/70 px-2 py-1.5">
           <span className="flex items-center justify-between gap-2 text-xs font-semibold text-fg-2">

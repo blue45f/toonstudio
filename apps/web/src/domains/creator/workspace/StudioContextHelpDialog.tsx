@@ -22,6 +22,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { buildStudioToolHelp } from "../studio-current-tool-help";
+import { StudioCommandWhereHelp } from "./StudioCommandWhereHelp";
 import { frozenStatus5Text } from "../status-i18n/studio-viewport-chrome-status-i18n";
 import {
   filterStudioHelpRecipes,
@@ -349,8 +350,7 @@ function ToolPanel({
     <div className="mx-auto w-full max-w-4xl space-y-6 px-5 py-6 sm:px-8 sm:py-8">
       <header className="rounded-3xl border border-accent/20 bg-gradient-to-br from-accent/10 via-card to-card p-6 sm:p-8">
         <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-fg-2">
-          <span className="rounded-full bg-accent/10 px-2.5 py-1 text-accent">{guide?.eyebrow ?? "현재 도구"}</span>
-          <span>{help.commandId}</span>
+          <span className="rounded-full bg-accent/10 px-2.5 py-1 text-accent">{guide?.eyebrow ?? (help.commandId.startsWith("tool.") ? "현재 도구" : "명령")}</span>
           {help.shortcut ? <kbd className="rounded-md border border-line bg-canvas px-2 py-1 font-mono text-xs text-fg">{help.shortcut}</kbd> : null}
         </div>
         <h2 className="mt-4 text-2xl font-bold tracking-tight text-fg sm:text-3xl">
@@ -446,24 +446,7 @@ function ToolPanel({
           </section>
         </>
       ) : (
-        <section className="rounded-2xl border border-dashed border-line bg-card/50 p-6">
-          <h3 className="text-base font-bold text-fg">{frozenStatus5Text("studio.frozenStatus5.contextHelp.guideInPreparation", "핵심 도구 가이드를 준비 중이에요")}</h3>
-          <p className="mt-2 text-sm leading-6 text-fg-2">
-            명령 설명과 다른 이름은 볼 수 있어요. 자세한 가이드가 없는 도구는 기능·설정 검색과 진단으로 안내해요.
-          </p>
-          {help.aliases.length > 0 ? (
-            <div className="mt-4 flex flex-wrap gap-2">
-              {help.aliases.map((alias) => (
-                <span
-                  key={`${alias.vendor}:${alias.term}`}
-                  className="rounded-full border border-line bg-canvas px-2.5 py-1 text-xs text-fg-2"
-                >
-                  {alias.term}
-                </span>
-              ))}
-            </div>
-          ) : null}
-        </section>
+        <StudioCommandWhereHelp help={help} />
       )}
 
       <div className="flex flex-wrap gap-2 border-t border-line pt-5">

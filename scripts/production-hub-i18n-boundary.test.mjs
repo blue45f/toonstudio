@@ -67,7 +67,7 @@ describe("productionHub 도메인 사전 경계", () => {
     );
     for (const locale of ["en", "ko"]) {
       const authored = readJson("apps/web/public/i18n/app/productionHub/" + locale + ".json");
-      assert.equal(Object.keys(authored).length, 238);
+      assert.equal(Object.keys(authored).length, 239);
       assert.ok(Object.keys(authored).every((key) => key.startsWith("productionHub.")));
       assert.deepEqual(dictionaries[locale], authored);
       assert.deepEqual(Object.keys(shell[locale]).filter((key) => key.startsWith("productionHub.")), []);

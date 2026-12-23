@@ -7,6 +7,7 @@ import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { CREATE_DISABLED_REASON_ID, CREATE_SIZE_REASON_ID } from "./studio-mode-project-create-helpers";
 import { useStudioCreateStepReturn } from "./useStudioCreateStepFlow";
 import { DisabledReason } from "./StudioTaskFlow";
+import { studioWorkOutputHeight } from "../workspace/local-canvas-seed";
 
 const SUMMARY_ID = "studio-create-launch-summary";
 const BUTTON_ID = "studio-create-primary-action";
@@ -19,7 +20,8 @@ interface StudioCreateLaunchSummaryProps {
   readonly height: number;
   readonly dpi: number;
   readonly titleReady: boolean;
-  readonly sizeReady: boolean;
+  /** 이 크기로 만들 수 없는 까닭. 만들 수 있으면 null이다. */
+  readonly sizeReason: string | null;
   readonly structuredWebtoon: boolean;
   readonly creating: boolean;
   readonly startLabel: string;
@@ -49,10 +51,12 @@ export function StudioCreateReturnToStart() {
 
 /** 주 행동·다음 화면·기기 저장 범위와 오류 복구를 한 구역에 모은다. */
 export function StudioCreateLaunchSummary({
-  projectTitle, targetTitle, width, height, dpi, titleReady, sizeReady, structuredWebtoon,
+  projectTitle, targetTitle, width, height, dpi, titleReady, sizeReason, structuredWebtoon,
   creating, startLabel, nextStepLabel, error, onFixName, onFixSize,
 }: StudioCreateLaunchSummaryProps) {
   const bt = useBilingual("StudioCreateLaunchSummary");
+  const sizeReady = sizeReason === null;
+  const outputHeight = sizeReady ? studioWorkOutputHeight(width, height) : height;
   const failureRef = useRef<HTMLParagraphElement>(null);
   useEffect(() => { if (error) failureRef.current?.focus(); }, [error]);
   const reasons = [!titleReady ? CREATE_DISABLED_REASON_ID : null, !sizeReady ? CREATE_SIZE_REASON_ID : null, error ? ERROR_ID : null].filter(Boolean).join(" ") || undefined;
@@ -66,16 +70,22 @@ export function StudioCreateLaunchSummary({
         {targetTitle} · {sizeReady ? `${width} × ${height} px · ${dpi} DPI` : bt("크기 확인 필요", "Check the size")}
         {structuredWebtoon ? bt(" · 제작 계획 포함", " · Production plan included") : null}
       </p>
+      {sizeReady && outputHeight !== height ? (
+        <p data-studio-create-output-rounding="true" className="mb-3 text-xs leading-5 text-fg-2">
+          {bt("그리기 좌표를 정수로 유지하므로 기본 내보내기 크기는", "Integer drawing coordinates make the default export size")} <strong className="tabular-nums text-fg">{width} × {outputHeight} px</strong>{bt("예요.", ".")}
+        </p>
+      ) : null}
       <p data-studio-create-next-step="true" role="status" aria-atomic="true" className="mb-3 text-sm font-semibold text-fg">{creating ? bt("프로젝트 만드는 중…", "Creating project…") : nextStepLabel}</p>
       <p className="rounded-xl bg-panel/60 px-3 py-2.5 text-xs leading-5 text-fg-2">
         {bt("작업은 이 기기에 자동 저장돼요. 팀 공유와 클라우드 백업은 작업 중 언제든 연결할 수 있어요.", "Your work is autosaved on this device. Team sharing and cloud backup can be connected later.")}
       </p>
+      <p className="mt-2 text-xs leading-5 text-fg-3">{bt("기본 내보내기 크기는 이 기기의 작품 정보를 이용해요. 다른 기기나 원고 파일에서는 작품 정보가 없으면 배율을 다시 설정해 주세요.", "The default export size uses this device's project information. Set the scale again on another device or in a document file without that information.")}</p>
       <DisabledReason id={CREATE_DISABLED_REASON_ID} visible={!titleReady} className="mt-3">
         {bt("프로젝트 이름을 입력해 주세요.", "Enter a project name.")}
         <button type="button" onClick={onFixName} className="ml-2 min-h-11 rounded-lg px-2 font-bold underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">{bt("이름 입력하기", "Enter a name")}</button>
       </DisabledReason>
       <DisabledReason id={CREATE_SIZE_REASON_ID} visible={!sizeReady} className="mt-3">
-        {bt("캔버스 너비와 높이는 1부터 1,000,000 사이의 정수로 입력해 주세요.", "Enter canvas width and height as whole numbers between 1 and 1,000,000.")}
+        {sizeReason}
         <button type="button" onClick={onFixSize} className="ml-2 min-h-11 rounded-lg px-2 font-bold underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">{bt("크기 수정하기", "Fix the size")}</button>
       </DisabledReason>
       <button id={BUTTON_ID} type="submit" disabled={creating || !titleReady || !sizeReady}

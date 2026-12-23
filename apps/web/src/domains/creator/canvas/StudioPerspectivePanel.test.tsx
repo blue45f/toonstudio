@@ -48,6 +48,35 @@ describe("StudioPerspectivePanel", () => {
     expect(onAlignToEyeLevel).toHaveBeenCalledOnce();
   });
 
+  it("아주 먼 소실점은 자리 대신 각도로 보이고 고친다", () => {
+    const onPreviewPoint = vi.fn();
+    const onCommitPoint = vi.fn();
+    render(
+      <StudioPerspectivePanel
+        {...baseProps({
+          points: [{ id: "vp-1", x: 100, y: 200 }, { id: "세로", x: 400, y: 9_000_600 }],
+          canvasWidth: 800,
+          canvasHeight: 1200,
+          lockHorizon: true,
+          onPreviewPoint,
+          onCommitPoint,
+          onMovePoint: undefined,
+        })}
+      />
+    );
+    // 눈높이를 잠그면 가까운 소실점은 높이만 고칠 수 없다.
+    expect(["소실점 1 X", "소실점 1 Y"].map((name) => screen.getByRole<HTMLInputElement>("textbox", { name }).disabled)).toEqual([false, true]);
+    expect(screen.queryByRole("textbox", { name: "소실점 2 X" })).toBeNull();
+    const angle = screen.getByRole<HTMLInputElement>("textbox", { name: "소실점 2 각도" });
+    expect([angle.value, angle.disabled]).toEqual(["90", false]);
+    expect(screen.getAllByText("나란한 선")).toHaveLength(1);
+    fireEvent.focus(angle);
+    fireEvent.change(angle, { target: { value: "180" } });
+    expect(onPreviewPoint).toHaveBeenLastCalledWith("세로", -8_999_600, 600);
+    fireEvent.keyDown(angle, { key: "Enter" });
+    expect(onCommitPoint).toHaveBeenCalledExactlyOnceWith("세로", -8_999_600, 600);
+  });
+
   it("previews valid coordinate text but commits it only once on Enter", () => {
     const onPreviewPoint = vi.fn();
     const onCommitPoint = vi.fn();

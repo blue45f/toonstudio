@@ -98,6 +98,7 @@ export function buildStudioLayerMenuItems({
     {
       id: "image",
       commandId: "insert.image",
+      searchActivation: "execute",
       legacyPath: "insert/image",
       label: "이미지…",
       icon: ImagePlus,
@@ -117,6 +118,7 @@ export function buildStudioLayerMenuItems({
     {
       ...STUDIO_EDIT_MENU_COMMANDS["bring-front"],
       commandId: "layer.bring-front",
+      searchActivation: "execute",
       legacyPath: "edit/bring-front",
       icon: ArrowUpToLine,
       disabled: state.edit.reorderDisabled,
@@ -127,6 +129,7 @@ export function buildStudioLayerMenuItems({
     {
       ...STUDIO_EDIT_MENU_COMMANDS["bring-forward"],
       commandId: "layer.bring-forward",
+      searchActivation: "execute",
       legacyPath: "edit/bring-forward",
       icon: ChevronUp,
       disabled: state.edit.reorderDisabled,
@@ -137,6 +140,7 @@ export function buildStudioLayerMenuItems({
     {
       ...STUDIO_EDIT_MENU_COMMANDS["send-back"],
       commandId: "layer.send-back",
+      searchActivation: "execute",
       legacyPath: "edit/send-back",
       icon: ArrowDownToLine,
       disabled: state.edit.reorderDisabled,
@@ -147,6 +151,7 @@ export function buildStudioLayerMenuItems({
     {
       ...STUDIO_EDIT_MENU_COMMANDS["send-backward"],
       commandId: "layer.send-backward",
+      searchActivation: "execute",
       legacyPath: "edit/send-backward",
       icon: ChevronDown,
       disabled: state.edit.reorderDisabled,
@@ -158,6 +163,7 @@ export function buildStudioLayerMenuItems({
     {
       ...STUDIO_EDIT_MENU_COMMANDS["crop-layer"],
       commandId: "edit.crop-layer",
+      searchActivation: "execute",
       legacyPath: "edit/crop-layer",
       icon: Crop,
       disabled: state.edit.cropLayerDisabled,
@@ -203,6 +209,7 @@ export function buildStudioLayerMenuItems({
     {
       id: "border-effect",
       commandId: "layer.border-effect",
+      searchActivation: "execute",
       label: "경계 효과…",
       icon: Square,
       disabled: !state.imageLayerSelected,
@@ -233,6 +240,7 @@ export function buildStudioLayerMenuItems({
     {
       id: "reset-local-visibility",
       commandId: "layer.show-locally-hidden",
+      searchActivation: "execute",
       legacyPath: "view/reset-local-visibility",
       label: "나만 숨긴 레이어 모두 표시",
       icon: Layers,

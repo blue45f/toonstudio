@@ -256,6 +256,7 @@ async function defaultApplyFilters(
     },
     el: source,
   }, { signal });
+  if (result.skipped) throw new Error("Image too large for all selected filters.");
   return {
     bytes: result.imageData.data,
     execution: result.execution,

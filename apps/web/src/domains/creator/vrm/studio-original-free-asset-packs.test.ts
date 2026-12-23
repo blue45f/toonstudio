@@ -13,7 +13,7 @@ import {
 describe("ToonStudio original free starter asset packs", () => {
   it("preserves the starter catalog and adds 24 reviewed architectural illustrations", () => {
     expect(STUDIO_ORIGINAL_FREE_ASSET_PACKAGES).toHaveLength(11);
-    expect(STUDIO_ORIGINAL_FREE_ASSETS).toHaveLength(96);
+    expect(STUDIO_ORIGINAL_FREE_ASSETS).toHaveLength(97);
     expect(new Set(STUDIO_ORIGINAL_FREE_ASSET_PACKAGES.map((pkg) => pkg.id)).size)
       .toBe(STUDIO_ORIGINAL_FREE_ASSET_PACKAGES.length);
     expect(new Set(STUDIO_ORIGINAL_FREE_ASSETS.map((asset) => asset.id)).size)
@@ -36,7 +36,9 @@ describe("ToonStudio original free starter asset packs", () => {
         cloudSync: "unavailable",
       });
       expect(pkg.license).toBe(STUDIO_ORIGINAL_FREE_ASSET_LICENSE);
-      expect(pkg.includedItems).toHaveLength(pkg.id === "original-quality-20260913-street-and-living" ? 16 : 8);
+      // 설명이 말하는 개수(「오버레이 9종」)와 실제 개수가 같아야 한다. 개수를 말하지 않는 묶음은 여덟 개다.
+      const stated = /(\d+)(?:종|개)/u.exec(pkg.summary)?.[1] ?? "8";
+      expect(pkg.includedItems, pkg.id).toHaveLength(Number(stated));
       for (const asset of pkg.includedItems) {
         expect(asset.packageId).toBe(pkg.id);
         expect(asset.origin).toBe("original-procedural");

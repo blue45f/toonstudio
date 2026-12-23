@@ -7,11 +7,8 @@
 import { useRef, useState, type ReactElement } from "react";
 import { Circle as KCircle, Group, Line } from "react-konva/lib/ReactKonvaCore";
 
-import {
-  defaultPerspectiveEyeLevelY,
-  perspectiveFanRays,
-  type VanishingPoint,
-} from "../studio-perspective-guide";
+import { perspectiveFanRays } from "../ruler/studio-guide-rays";
+import { defaultPerspectiveEyeLevelY, type VanishingPoint } from "../studio-perspective-guide";
 
 import type Konva from "konva";
 

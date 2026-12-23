@@ -464,16 +464,12 @@ describe("runStudioSmudgeWorker — 색 섞기 방식별 제한 시간", () => {
     await expect(outcome).resolves.toMatchObject({ name: "TimeoutError" });
   }
 
-  it("물감 방식은 제한 시간을 따로 주지 않으면 30초를 넘겨도 기다리고 120초에 끊는다", async () => {
-    // 물감 혼색은 기본 방식보다 몇 배 느려 큰 그림의 긴 획이 30초를 넘길 수 있다(그대로 끊으면 획이 버려진다).
-    await expectTimeoutAt({ ...request(), mixModel: "pigment" }, [30_000, 119_999], 120_000);
+  it.each([undefined, "rgb", "pigment"] as const)("색 섞기 방식 %s: 제한 시간을 따로 주지 않으면 120초까지 기다린다", async (mixModel) => {
+    // 아주 큰 그림에서 가장 큰 붓으로 길게 그으면 30초를 넘길 수 있다. 그때 끊으면 획이 버려진다.
+    await expectTimeoutAt(mixModel === undefined ? request() : { ...request(), mixModel }, [30_000, 119_999], 120_000);
   });
 
-  it.each([undefined, "rgb"] as const)("색 섞기 방식 %s 는 예전처럼 30초에 끊는다", async (mixModel) => {
-    await expectTimeoutAt(mixModel === undefined ? request() : { ...request(), mixModel }, [29_999], 30_000);
-  });
-
-  it("호출부가 정한 제한 시간은 물감 방식에도 그대로 쓴다", async () => {
+  it("호출부가 정한 제한 시간은 그대로 쓴다", async () => {
     await expectTimeoutAt({ ...request(), mixModel: "pigment" }, [4], 5, { operationTimeoutMilliseconds: 5 });
   });
 });

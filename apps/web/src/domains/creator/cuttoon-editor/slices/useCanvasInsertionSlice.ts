@@ -25,6 +25,7 @@ import {
 import { preloadStudioTextEditOverlay } from "../../studio-page-lazy-ui";
 import { buildStudioShortcutHandler } from "../../studio-page-shortcut-dispatcher";
 import { useStudioDeviceInput } from "../../device-input/useStudioDeviceInput";
+import { resolveNextArtistLayerName } from "../../layer/studio-drawing-layer-name";
 import type { StudioPublishAiProvenance } from "../../studio-publish-preflight";
 import { studioWorkAssetSourceReplacementReason } from "../../project/work-asset-edit-guard";
 import type { StudioBgScene } from "../../StudioToolBeltContent";
@@ -424,6 +425,13 @@ export function useCanvasInsertionSlice({
       || quickMaskActive || puppetWarpActive || panelSplitActive || bubbleShapeEditActive || nodeEditTool !== null || commentPinArmed,
     activate: activatePrimaryCanvasTool,
     activateHand: () => { disarmAllPixelTools(); setTool("hand"); },
+    // 패널의 «새 레이어»와 같은 길로 만든다.
+    createDrawingLayer: () => {
+      if (masterEditMode) return;
+      handleLayerNavigatorAction({
+        type: "create-group", seedIds: [], activateForDrawing: true, name: resolveNextArtistLayerName(groups, "선화"),
+      });
+    },
     eyedropperActive, setEyedropperActive,
     setHandHeld: (held) => { setIsSpacePressed(held); if (!held) setIsPanning(false); },
     scrollBy: (x, y) => wrapRef.current?.scrollBy(x, y),

@@ -16,7 +16,7 @@ import { installStudioCommandExecutionBindings } from "../hardware/command-execu
 import { StudioDocumentLayoutContext } from "../studio-router/studio-document-layout-context";
 import { StudioMobileExpandedToolsDialog } from "./StudioMobileExpandedToolsDialog";
 import { useStudioDrawingCommandPresentation } from "./useStudioDrawingCommandPresentation";
-import { createStudioDrawingClarityCommandBindings, studioDrawingCommandDestination } from "./StudioDrawingClarityCommands";
+import { createStudioDrawingClarityCommandBindings, studioDrawingCommandDestination, studioDrawingCommandItem } from "./StudioDrawingClarityCommands";
 import { hasStudioCommandSearchHost, openStudioHelpCenter, requestStudioCommandSearch, subscribeStudioCommandSearchHostReadiness } from "../studio-help-center-channel";
 import { requestStudioAllTools } from "../inspector/toolbar-channel";
 import { preloadStudioAssetToolPopoverBody, preloadStudioBubbleToolPopoverBody, preloadStudioCutToolPopoverBody } from "../workspace/tool-belt-lazy-ui";
@@ -251,7 +251,7 @@ function StudioDrawingClarityDesktopBar({
       ...group,
       items: group.items.map((item) => {
         const reveal = commandPresentation && studioDrawingCommandDestination(item.commandId, commandPresentation);
-        return reveal && !item.disabled ? { ...item, onSelect: () => { reveal(); item.onSelect(); } } : item;
+        return reveal && !item.disabled ? { ...studioDrawingCommandItem(item), onSelect: () => { reveal(); item.onSelect(); } } : item;
       }),
     }));
     return projectStudioMainMenuToSevenStandardGroups(revealed, { lang: langCode });

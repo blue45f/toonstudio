@@ -91,8 +91,8 @@ export type LiquifyDisplacementOptions = StudioLiquifyBrushDynamics & {
   signal?: AbortSignal;
 };
 
-// 리샘플 간격 = radiusPx * 이 비율(studio-smudge.ts의 SMUDGE_STEP_RATIO와 동일한 정신 — 촘촘할수록
-// 부드럽지만 세그먼트 수가 늘어 느려진다). 병적으로 길거나 루프 도는 스트로크 방어 상한도 동일.
+// 리샘플 간격 = radiusPx * 이 비율(촘촘할수록 부드럽지만 세그먼트 수가 늘어 느려진다). 그 아래는
+// 병적으로 길거나 루프 도는 스트로크 방어 상한.
 const LIQUIFY_STEP_RATIO = 0.35;
 export const LIQUIFY_MAX_RESAMPLED_POINTS = 2_000;
 /** 병적 장거리/반복 경로가 Worker 한 작업에서 만드는 최대 dab×셀 방문 추정치. */
@@ -149,9 +149,8 @@ function clampFloat(v: number, min: number, max: number): number {
 // ---------------------------------------------------------------------------
 
 /**
- * 폴리라인을 일정 간격(step, px)으로 리샘플 — studio-smudge.ts의 resampleSmudgePath와 동일 기법
- * (독립 구현 — 위 모듈 docstring 참고). 0/1점 입력은 그대로 반환. 순수, 결정적. 길이 0인(정지된 두
- * 점 사이) 구간은 건너뛴다. 결과는 LIQUIFY_MAX_RESAMPLED_POINTS 개로 상한.
+ * 폴리라인을 일정 간격(step, px)으로 리샘플(독립 구현 — 위 모듈 docstring 참고). 0/1점 입력은 그대로
+ * 반환. 순수, 결정적. 길이 0인(정지된 두 점 사이) 구간은 건너뛴다. 결과는 LIQUIFY_MAX_RESAMPLED_POINTS 개로 상한.
  *
  * 비유한(NaN/Infinity) 좌표를 가진 점은 입력 단계에서 걸러낸다(방어적 — 정상 입력에선 발생하지
  * 않는다) — 그런 점을 그대로 흘려보내면 세그먼트 길이/누적 이월(carried)이 NaN으로 오염되고,

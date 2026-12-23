@@ -1,3 +1,5 @@
+import { STUDIO_CANVAS_MAX_HEIGHT, STUDIO_CANVAS_MIN_HEIGHT } from "@toonstudio/contracts/studio-authoring-geometry";
+
 import { STUDIO_CANVAS_WIDTH } from "../canvas/studio-canvas-constants";
 import { readStudioProjectDocuments, type StudioProjectDocumentStorage } from "../project/project-document-store";
 import { readStudioProjectLibrary } from "../project/project-library-store";
@@ -5,8 +7,28 @@ import { readStudioProjectLibrary } from "../project/project-library-store";
 import type { PageState } from "../project/page-state";
 import type { StudioWorkspaceRoute } from "../project/workspace-route";
 
+/** 고른 크기와 비율이 같은 페이지 높이. 편집기가 열 수 있는 범위를 넘으면 가장 가까운 높이로 맞춘다. */
+export function studioWorkPageHeight(width: number, height: number): number {
+  return Math.min(STUDIO_CANVAS_MAX_HEIGHT, Math.max(STUDIO_CANVAS_MIN_HEIGHT, Math.round(STUDIO_CANVAS_WIDTH * height / width)));
+}
+
+/** 정수 편집 좌표에서 실제 내보내기에 사용되는 높이. */
+export function studioWorkOutputHeight(width: number, height: number): number {
+  return Math.max(1, Math.round(studioWorkPageHeight(width, height) * width / STUDIO_CANVAS_WIDTH));
+}
+
+/** 그 너비에서 비율을 지키며 만들 수 있는 높이(px). */
+export function studioWorkHeightRange(width: number): { readonly min: number; readonly max: number } {
+  return {
+    min: Math.ceil(width * STUDIO_CANVAS_MIN_HEIGHT / STUDIO_CANVAS_WIDTH),
+    max: Math.floor(width * STUDIO_CANVAS_MAX_HEIGHT / STUDIO_CANVAS_WIDTH),
+  };
+}
+
 export interface StudioLocalCanvasSeed {
   readonly canvasH: number;
+  /** 작품을 만들 때 고른 너비. 내보낼 때 이 너비로 키운다. */
+  readonly workWidth: number;
   readonly title: string;
   readonly primaryLocale: string;
   readonly pageCount: number;
@@ -25,8 +47,7 @@ export function readStudioLocalCanvasSeed(
       (entry) => entry.id === route.documentId && entry.status === "active",
     );
     if (!document?.width || !document.height) return null;
-    const canvasH = Math.round(STUDIO_CANVAS_WIDTH * document.height / document.width);
-    if (!Number.isSafeInteger(canvasH) || canvasH < 64 || canvasH > 32_000) return null;
+    const canvasH = studioWorkPageHeight(document.width, document.height);
     const project = readStudioProjectLibrary(source).projects.find((entry) => entry.id === route.projectId);
     const templateId = project?.templateId ?? "";
     const initialLayout: StudioLocalCanvasSeed["initialLayout"] = templateId === "webtoon-four-cut"
@@ -38,6 +59,7 @@ export function readStudioLocalCanvasSeed(
           : "blank";
     return {
       canvasH,
+      workWidth: document.width,
       title: document.title,
       primaryLocale: project?.primaryLocale ?? "ko-KR",
       pageCount: Math.min(Math.max(1, document.pageCount), 200),

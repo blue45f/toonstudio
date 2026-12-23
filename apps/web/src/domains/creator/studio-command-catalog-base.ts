@@ -577,7 +577,7 @@ export const STUDIO_COMMAND_CATALOG: readonly StudioCommandCatalogEntry[] =
     defineCommand({
       id: "file.save-draft",
       labels: [ko("초안 저장", "지금 원고를 서버에 초안으로 저장해요."), en("Save draft")],
-      aliases: [csp("저장"), cspEn("Save"), ps("Save"), krita("Save"), procreate("자동 저장", "Procreate saves continuously; no explicit command."), ours("지금 저장")],
+      aliases: [csp("저장"), cspEn("Save"), ps("Save"), krita("Save"), procreate("자동 저장", "Procreate saves continuously; no explicit command."), ours("지금 저장"), ours("저장하기")],
       shortcut: "⌘S",
       origins: [
         menu("file/save-draft", {
@@ -608,7 +608,7 @@ export const STUDIO_COMMAND_CATALOG: readonly StudioCommandCatalogEntry[] =
     }),
     defineCommand({
       id: "file.import-interchange",
-      labels: [ko("ORA · CBZ · WILL 가져오기…"), en("Import ORA · CBZ · WILL…")],
+      labels: [ko("ORA · CBZ · WILL · CLIP 가져오기…"), en("Import ORA · CBZ · WILL · CLIP…")],
       aliases: [krita("Open ORA"), csp("파일 가져오기")],
       origins: [menu("file/import-ora-cbz")],
     }),

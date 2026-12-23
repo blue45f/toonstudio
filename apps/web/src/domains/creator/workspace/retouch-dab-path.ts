@@ -33,6 +33,9 @@ export interface RetouchDabPath {
   end: () => void;
 }
 
+/** 긋는 동안 한 획이 찍을 수 있는 도장 수. 그 사이에는 새 도장만 계산하므로 아주 긴 획도 받는다. */
+export const RETOUCH_MOST_DABS = 100_000;
+
 /** 아주 작아진 도장도 이보다 촘촘히 찍지 않는다(px). */
 const FINEST_GAP = 0.5;
 

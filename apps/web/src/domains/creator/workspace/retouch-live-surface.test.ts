@@ -1,6 +1,6 @@
 /** 진짜 캔버스(`konva/napi-backend`)와 진짜 엔진으로 시험한다. Worker 만 시험이 직접 답을 건네는 것으로 바꾼다. */
 import Konva from "konva/napi-backend";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { wetMixStroke, type WetMixSettings } from "../brush/studio-wet-mix";
 import { createRetouchLiveEngine } from "./retouch-live-engine";
@@ -79,6 +79,8 @@ async function open(options: { flipX?: boolean; image?: HTMLCanvasElement; load?
   return { ...stub, stub, surface, patches, onFailure, settle, screen: () => read(shown), begin: () => surface.beginStroke({ tool: wetMix, margin: () => 3 }) };
 }
 
+afterEach(() => { vi.restoreAllMocks(); });
+
 describe("긋는 동안 보이는 픽셀 획", () => {
   it("화면에 붙은 그림과 획이 끝난 그림이, 한 번에 그은 그림과 같다", async () => {
     const h = await open();
@@ -123,6 +125,7 @@ describe("긋는 동안 보이는 픽셀 획", () => {
   });
 
   it("Worker 가 바쁘면 점을 모아 한 번에 보낸다: 보낸 점이 쌓이지 않는다", async () => {
+    vi.spyOn(performance, "now").mockReturnValue(0); // 답이 바로 오는 가벼운 붓
     const h = await open();
     h.step(); // open
     const stroke = h.begin(), points: SelPoint[] = [];
@@ -132,6 +135,46 @@ describe("긋는 동안 보이는 픽셀 획", () => {
     expect(h.inbox).toHaveLength(1);
     expect(h.inbox[0]).toMatchObject({ type: "points" });
     expect(h.inbox[0]!.type === "points" && h.inbox[0]!.samples.length / 4).toBe(points.length - 1);
+  });
+
+  it("계산이 느린 붓에서는 점을 조금씩 나눠 보낸다: 뒤처져도 화면이 이어서 바뀌고, 결과는 한 번에 그은 것과 같다", async () => {
+    let clock = 0;
+    vi.spyOn(performance, "now").mockImplementation(() => clock);
+    const h = await open();
+    h.drain();
+    const stroke = h.begin(), points = line(0.4, 17), sent: number[] = [];
+    stroke.update(points);
+    const finished = stroke.finish(points);
+    for (let message = h.inbox[0]; message; message = h.inbox[0]) {
+      if (message.type === "points") {
+        sent.push(message.samples.length / 4);
+        clock += sent.at(-1)! * 30; // 점 하나에 30ms 가 걸리는 붓
+      }
+      h.step();
+    }
+    const result = await finished;
+    expect(sent.reduce((sum, count) => sum + count, 0)).toBe(points.length);
+    expect(sent.length).toBeGreaterThan(5);
+    expect(Math.max(...sent.slice(1))).toBeLessThanOrEqual(2);
+    expect(h.patches.length).toBeGreaterThanOrEqual(sent.length);
+    expect(result.status === "drawn" && read(result.canvas)).toEqual(wetMixStroke(read(ground()), W, H, pixelsOf(points), settings));
+  });
+
+  it("아무것도 칠하지 않아 금방 온 답으로는 붓의 빠르기를 재지 않는다", async () => {
+    let clock = 0;
+    vi.spyOn(performance, "now").mockImplementation(() => clock);
+    const h = await open();
+    h.drain();
+    const smudge = (): RetouchLiveTool => ({ kind: "smudge", radiusPx: 20, strength: 0.5, options: {} });
+    const stroke = h.surface.beginStroke({ tool: smudge, margin: () => 3 }), points = line(0.4, 17);
+    stroke.update(points.slice(0, 1)); // 문지르기의 첫 점은 방향이 없어 아무것도 칠하지 않는다.
+    stroke.update(points); // 답을 기다리는 사이 열여섯 점이 밀렸다.
+    h.step();
+    clock += 1;
+    h.step();
+    expect(h.patches).toHaveLength(0);
+    const next = h.inbox[0];
+    expect(next?.type === "points" && next.samples.length / 4).toBe(8); // 아직 빠르기를 모른다.
   });
 
   it("앞 획이 저장되기 전에 이어 그은 획은 앞 획의 그림 위에 그려지고, 앞 획의 그림은 그대로 남는다", async () => {

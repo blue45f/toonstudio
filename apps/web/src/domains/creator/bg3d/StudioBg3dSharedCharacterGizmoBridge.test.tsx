@@ -92,7 +92,8 @@ describe("StudioBg3dSharedCharacterGizmoBridge", () => {
       gl,
       scene,
       size: { width: 320, height: 180, top: 0, left: 0 },
-      frameloop: "demand",
+      // 화면 라이브러리의 자체 프레임을 끈다. 켜 두면 끝나지 않은 프레임이 다음 시험의 예약·취소 횟수에 섞인다.
+      frameloop: "never",
       dpr: 1,
     });
 
@@ -185,7 +186,7 @@ describe("StudioBg3dSharedCharacterGizmoBridge", () => {
       gl,
       scene,
       size: { width: 320, height: 180, top: 0, left: 0 },
-      frameloop: "demand",
+      frameloop: "never",
       dpr: 1,
     });
 

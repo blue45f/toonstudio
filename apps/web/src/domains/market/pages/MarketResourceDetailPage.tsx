@@ -348,6 +348,7 @@ function MarketResourceDetailLoaded({
       {showArticle ? (
         <MarketResourceDetailArticle
           headingId="market-detail-name"
+          announceCartStorageError={acquired}
           record={record}
           relatedItems={relatedItems}
           publisherItems={publisherItems}

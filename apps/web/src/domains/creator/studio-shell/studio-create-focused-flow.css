@@ -172,6 +172,7 @@
 [data-studio-outcome-create="true"] [data-studio-create-dimensions] {
   display: grid;
   grid-template-columns: minmax(0, 9rem) auto minmax(0, 9rem);
+  justify-content: start;
   gap: .75rem;
   align-items: end;
 }

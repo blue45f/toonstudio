@@ -1,0 +1,22 @@
+/** 길잡이 글(`guided-help.ts`)이 있는 명령. 글을 불러오기 전에 어느 도움말을 열지 고르는 데 쓴다. */
+export const STUDIO_GUIDED_HELP_COMMANDS: ReadonlySet<string> = new Set([
+  "tool.pen",
+  "tool.eraser",
+  "tool.pixel-pen",
+  "tool.fill",
+  "tool.smart-shape",
+  "tool.eyedropper",
+  "tool.select",
+  "tool.transform",
+  "tool.crop",
+  "tool.hand",
+  "tool.marquee-rect",
+  "tool.marquee-ellipse",
+  "tool.lasso",
+  "select.quick-mask",
+  "tool.smudge",
+  "tool.wet-mix",
+  "tool.dodge-burn",
+  "tool.liquify",
+  "tool.comment",
+]);

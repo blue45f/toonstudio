@@ -2,14 +2,18 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { archiveInspectionErrorMessage } from "./studio-archive-inspection-error";
 import { importCommitErrorMessage } from "./studio-import-commit-error";
+import { createLazyStudioInterchangeImportOrchestration } from "../runtime-leaves/studio-interchange-import-cancel";
 import { createStudioInterchangeImportOrchestration, type StudioInterchangeImportOrchestrationInput } from "./studio-interchange-import";
 import type { StudioEditorMutationTicket } from "../workspace/editor-scope";
 import type { PageState } from "../project/page-state";
 import type { PsdImportResult } from "../studio-psd-import";
 import type { StudioPsdImportOptions } from "./psd-import-progress";
+import type { StudioClipWorkImportOptions, StudioClipWorkImportResult } from "../workspace/clip-work-import";
 import type { ChangeEvent } from "react";
 
-const { importPsd } = vi.hoisted(() => ({ importPsd: vi.fn() }));
+const { importPsd, importClip, importClipWork } = vi.hoisted(() => ({ importPsd: vi.fn(), importClip: vi.fn(), importClipWork: vi.fn() }));
+vi.mock("../workspace/clip-interchange", async (importOriginal) => ({ ...await importOriginal<typeof import("../workspace/clip-interchange")>(), importStudioClipToFit: importClip }));
+vi.mock("../workspace/clip-work-import", () => ({ importStudioClipWork: importClipWork }));
 vi.mock("./studio-document-export-loaders", () => ({
   loadStudioPsdImportModule: async () => ({ importPsdFile: importPsd, psdImportResultMessage: () => "원본 레이어 1개" }),
 }));
@@ -41,6 +45,134 @@ function setup() {
 }
 
 beforeEach(() => { importPsd.mockReset().mockResolvedValue(result); });
+
+describe("여러 쪽짜리 CLIP 작품", () => {
+  const lossPreview = { format: "clip", source: { pageCount: 3 }, result: { pageCount: 2 } } as const;
+  const clipPage = (name: string) => ({ name, pageWidth: null, result: { canvasHeight: 500, paper: null, drawingAssist: null, elements: [], groups: [] } });
+  const work = (count = 2): StudioClipWorkImportResult => ({ fileName: "책.cmc", nextFileName: null, lossPreview, pages: Array.from({ length: count }, (_value, index) => clipPage(`${index + 1}쪽`)) }) as unknown as StudioClipWorkImportResult;
+  const event = (...names: readonly string[]) => ({ target: { files: names.map((name) => new File(["x"], name)), value: "x" } }) as unknown as ChangeEvent<HTMLInputElement>;
+  const texts = (input: StudioInterchangeImportOrchestrationInput): readonly (string | undefined)[] => vi.mocked(input.setInterchangeImportStatus).mock.calls.map(([status]) => status?.text);
+
+  beforeEach(() => { importClipWork.mockReset().mockResolvedValue(work()); });
+
+  it("고른 파일을 모두 넘기고, 바꾸는 동안 몇 번째 페이지인지 보인다", async () => {
+    const { input, handlers } = setup();
+    importClipWork.mockImplementation(async (_files: readonly File[], { onProgress }: StudioClipWorkImportOptions) => {
+      onProgress?.({ page: 2, total: 3 });
+      return work();
+    });
+    await handlers.handleImportInterchangeArchive(event("책.cmc", "메모.txt", "page1.clip", "page2.clip"));
+    const [files, options] = importClipWork.mock.calls[0]!;
+    expect(files.map(({ name }: File) => name)).toEqual(["책.cmc", "page1.clip", "page2.clip"]);
+    expect(options).toMatchObject({ canvasWidth: 720, maxPages: 199, signal: expect.any(AbortSignal) });
+    expect(texts(input)).toContain("CLIP 원고 2/3페이지를 편집 가능 요소로 바꾸는 중…");
+    expect(input.setPendingInterchangeImport).toHaveBeenCalledWith({ kind: "clip-work", fileName: "책.cmc", result: work(), preview: lossPreview });
+    expect(input.setInterchangeImportChoice).toHaveBeenCalledWith("new-page");
+    expect(texts(input).at(-1)).toBe("CLIP 원고 2페이지를 검증했어요. 적용 전 손실을 확인해 주세요.");
+    expect(input.setInterchangeImportBusy).toHaveBeenLastCalledWith(false);
+  });
+
+  it("취소한 뒤에 온 진행 알림과 결과는 버린다", async () => {
+    const { input, handlers } = setup();
+    let finish!: (value: StudioClipWorkImportResult) => void;
+    importClipWork.mockImplementation(() => new Promise<StudioClipWorkImportResult>((resolve) => { finish = resolve; }));
+    const pending = handlers.handleImportInterchangeArchive(event("a.clip", "b.clip"));
+    await vi.waitFor(() => expect(importClipWork).toHaveBeenCalledTimes(1));
+    handlers.cancelInterchangeImport();
+    const shown = texts(input).length;
+    (importClipWork.mock.calls[0]![1] as StudioClipWorkImportOptions).onProgress?.({ page: 2, total: 2 });
+    finish(work());
+    await pending;
+    expect(texts(input)).toHaveLength(shown);
+    expect(input.setPendingInterchangeImport).not.toHaveBeenCalled();
+  });
+
+  it("페이지가 가득 찬 원고에는 읽기 전에 알린다", async () => {
+    const { input } = setup();
+    const full = { ...input, pages: Array.from({ length: 200 }, (_value, index) => ({ ...input.activePage, id: `page-${index}` })) };
+    await createStudioInterchangeImportOrchestration(full).handleImportInterchangeArchive(event("책.cmc"));
+    expect(importClipWork).not.toHaveBeenCalled();
+    expect(texts(input).at(-1)).toContain("기존 페이지를 정리한 뒤 CLIP 원고를 가져와 주세요");
+    await createStudioInterchangeImportOrchestration(full).handleImportInterchangeArchive(event("책.cbz"));
+    expect(texts(input).at(-1)).toContain("기존 페이지를 정리한 뒤 CBZ를 가져와 주세요");
+    // 지금 페이지에 얹을 수 있는 형식은 일단 읽는다.
+    await createStudioInterchangeImportOrchestration(full).handleImportInterchangeArchive(event("그림.ora"));
+    expect(texts(input).at(-1)).not.toContain("저장 한도");
+  });
+
+  it("페이지가 가득 차면 한 장짜리도 새 페이지로 넣지 않는다", async () => {
+    const { input } = setup();
+    const pages = Array.from({ length: 200 }, (_value, index) => ({ ...input.activePage, id: index === 0 ? "page" : `page-${index}` }));
+    const pending = { kind: "clip", fileName: "그림.clip", result: clipPage("1쪽").result, preview: lossPreview } as unknown as NonNullable<StudioInterchangeImportOrchestrationInput["pendingInterchangeImport"]>;
+    await createStudioInterchangeImportOrchestration({ ...input, pages, pendingInterchangeImport: pending }).applyPendingInterchangeImport("new-page");
+    expect(texts(input).at(-1)).toContain("현재 페이지 위에 배치하거나 기존 페이지를 정리해 주세요");
+    expect(input.commitPages).not.toHaveBeenCalled();
+  });
+
+  it("검증한 결과의 손실에 따라 상태의 색을 고른다", async () => {
+    const tones: (string | undefined)[] = [];
+    for (const severity of ["notice", "warning"]) {
+      const { input, handlers } = setup();
+      importClipWork.mockResolvedValue({ ...work(), lossPreview: { ...lossPreview, constraints: [{ category: "pages", severity, message: "알림" }] } });
+      await handlers.handleImportInterchangeArchive(event("책.cmc"));
+      tones.push(vi.mocked(input.setInterchangeImportStatus).mock.calls.at(-1)?.[0]?.tone);
+    }
+    expect(tones).toEqual(["good", "warn"]);
+  });
+
+  it("바꾼 페이지를 지금 페이지 뒤에 넣고, 저장 한도를 넘으면 넣지 않는다", async () => {
+    const { input } = setup();
+    const pending = { kind: "clip-work", fileName: "책.cmc", result: work(3), preview: lossPreview } as const;
+    await createStudioInterchangeImportOrchestration({ ...input, pendingInterchangeImport: pending }).applyPendingInterchangeImport(null);
+    const [pages] = vi.mocked(input.commitPages).mock.calls[0]!;
+    expect(pages.map(({ id, name }) => name ?? id)).toEqual(["page", "1쪽", "2쪽", "3쪽"]);
+    expect(input.setCurrentPageId).toHaveBeenCalledWith(pages[1]!.id);
+    expect(input.setPendingInterchangeImport).toHaveBeenLastCalledWith(null);
+
+    vi.mocked(input.commitPages).mockClear();
+    const crowded = Array.from({ length: 198 }, (_value, index) => ({ ...input.activePage, id: index === 0 ? "page" : `page-${index}` }));
+    await createStudioInterchangeImportOrchestration({ ...input, pages: crowded, pendingInterchangeImport: pending }).applyPendingInterchangeImport(null);
+    expect(input.commitPages).not.toHaveBeenCalled();
+    expect(texts(input).at(-1)).toContain("CLIP 원고를 추가하면 프로젝트 저장 한도 200페이지를 넘어요");
+  });
+
+  it("다른 형식을 여럿 고르면 하나만 고르라고 알린다", async () => {
+    const { input, handlers } = setup();
+    await handlers.handleImportInterchangeArchive(event("a.ora", "b.cbz"));
+    expect(texts(input)).toEqual([expect.stringContaining("한 번에 파일 하나만 가져와요")]);
+    expect(input.setInterchangeImportBusy).not.toHaveBeenCalled();
+  });
+
+  it("먼저 읽는 쪽도 고른 파일을 모두 넘긴다", async () => {
+    const { input } = setup();
+    const picked = event("a.clip", "b.clip");
+    await createLazyStudioInterchangeImportOrchestration(input).handleImportInterchangeArchive(picked);
+    expect(importClipWork.mock.calls[0]![0]).toHaveLength(2);
+    expect(picked.target.value).toBe("");
+    // 고르지 않고 창을 닫으면 아무 일도 하지 않는다.
+    const { input: untouched } = setup();
+    await createLazyStudioInterchangeImportOrchestration(untouched).handleImportInterchangeArchive(event());
+    expect(untouched.setInterchangeImportBusy).not.toHaveBeenCalled();
+    expect(untouched.setInterchangeImportStatus).not.toHaveBeenCalled();
+  });
+});
+
+describe(".clip 한 장", () => {
+  it("이 기기의 한도에 맞춰 바꾸고, 빠지거나 읽지 못한 것이 있으면 경고한다", async () => {
+    const lossPreview = { format: "clip", source: {}, result: {} } as const;
+    const notice = (isUnsupported: boolean) => ({ code: "code", message: "알림", count: 1, isUnsupported });
+    const statuses: (readonly [string | undefined, string | undefined])[] = [];
+    for (const [skipped, codecNotices] of [[[], [notice(false)]], [[{ layerName: "선", kind: "벡터", reason: "까닭" }], []], [[], [notice(false), notice(true)]]]) {
+      importClip.mockResolvedValue({ skipped, codecNotices, summary: { layers: 3 }, lossPreview });
+      const { input, handlers } = setup();
+      await handlers.handleImportInterchangeArchive({ target: { files: [new File(["x"], "그림.clip")], value: "x" } } as unknown as ChangeEvent<HTMLInputElement>);
+      const status = vi.mocked(input.setInterchangeImportStatus).mock.calls.at(-1)?.[0];
+      statuses.push([status?.tone, status?.text]);
+    }
+    expect(importClip.mock.calls[0]![1]).toMatchObject({ canvasWidth: 720, maxEmbeddedBytes: 128 * 1024 * 1024, signal: expect.any(AbortSignal) });
+    expect(statuses).toEqual(["good", "warn", "warn"].map((tone) => [tone, "CLIP 레이어 3개를 검증했어요. 적용 전 손실과 배치 방식을 확인해 주세요."]));
+  });
+});
 
 describe("PSD import operation ownership", () => {
   it("uses native-pixel import with a signal and retains the existing loss preview confirmation", async () => {

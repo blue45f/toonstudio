@@ -68,6 +68,8 @@ export interface StudioManuscriptExportFacts {
   readonly documentTitle: string;
   readonly localEditorHref: string;
   readonly pages: readonly StudioExportPageFact[];
+  /** 작품을 만들 때 고른 너비(px). */
+  readonly workWidth?: number;
 }
 
 export interface StudioRecommendedManuscriptBasis {
@@ -160,10 +162,10 @@ function splitHeight(height: number, maximum: number | undefined): readonly numb
   return Object.freeze(segments);
 }
 
+/** 원고 폭(레거시 최대 1,000,000px)과 요청 폭(1~16,384px)의 비율을 줄이지 않는다. */
 export function clampStudioExportScale(rawScale: number): number {
   if (!Number.isFinite(rawScale) || rawScale <= 0) return 1;
-  const clamped = Math.min(4, Math.max(0.25, rawScale));
-  return Math.round(clamped * 1000) / 1000;
+  return Math.min(163.84, Math.max(0.000001, rawScale));
 }
 
 /**
@@ -472,17 +474,17 @@ export function summarizeStudioExportPreExportScope(input: {
       ? selectedPages.reduce((sum, page) => sum + page.height, 0)
       : null;
 
-  const plannedExportScale =
+  const exportScale =
     sourceCanvasWidth !== null && sourceCanvasWidth > 0
       ? clampStudioExportScale(input.draft.width / sourceCanvasWidth)
       : 1;
   const plannedOutputWidth =
     sourceCanvasWidth !== null && sourceCanvasWidth > 0
-      ? Math.max(1, Math.round(sourceCanvasWidth * plannedExportScale))
+      ? Math.max(1, Math.round(sourceCanvasWidth * exportScale))
       : input.draft.width;
   const plannedFirstPageOutputHeight =
     sourceFirstPageHeight !== null && sourceFirstPageHeight > 0
-      ? Math.max(1, Math.round(sourceFirstPageHeight * plannedExportScale))
+      ? Math.max(1, Math.round(sourceFirstPageHeight * exportScale))
       : input.draft.height;
   const plannedTotalOutputHeight = input.draft.height;
   const segmentHeights = splitHeight(plannedTotalOutputHeight, profile.maxSegmentHeight);
@@ -505,7 +507,8 @@ export function summarizeStudioExportPreExportScope(input: {
       sourceCanvasWidth,
       sourceFirstPageHeight,
       sourceSelectedTotalHeight,
-      plannedExportScale,
+      // 화면에 적는 값이다. 크기는 반올림하지 않은 배율로 구해야 긴 원고에서 어긋나지 않는다.
+      plannedExportScale: Math.round(exportScale * 1000) / 1000,
       plannedOutputWidth,
       plannedFirstPageOutputHeight,
       plannedTotalOutputHeight,

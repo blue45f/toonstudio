@@ -16,6 +16,7 @@ import type { MarketplaceCommerceQuote } from "@toonstudio/contracts/commerce";
 import { getMarketplaceCommerceQuote } from "../commerce-api";
 import { MarketPointPurchaseOption } from "./MarketPointPurchaseOption";
 import { useMarketCardPrice } from "./use-market-card-price";
+import { isNativePurchaseUnavailable, nativePurchaseUnavailableMessage } from "../models/market-quote";
 import { useMarketCart } from "../hooks/use-market-cart";
 import { useMarketLibrary } from "../hooks/use-market-library";
 import {
@@ -217,7 +218,7 @@ function MarketAcquisitionSessionModal({
       setQuoteError(null);
       if (currentQuote.checkoutRequired) {
         if (!currentQuote.checkoutEnabled) {
-          setError("현재 유료 운영 중이지만 결제 공급자 설정이 아직 준비되지 않았어요.");
+          setError(isNativePurchaseUnavailable(currentQuote) ? nativePurchaseUnavailableMessage((ko) => ko) : "현재 유료 운영 중이지만 결제 공급자 설정이 아직 준비되지 않았어요.");
           return;
         }
         closeModal();
@@ -517,6 +518,12 @@ function MarketAcquisitionSessionModal({
               ) : null}
             </div>
           </div>
+
+          {quote?.checkoutRequired && isNativePurchaseUnavailable(quote) && !quoteLoading ? (
+            <p role="status" className="rounded-xl border border-warn/40 bg-warn/10 p-3 text-xs leading-relaxed text-fg">
+              {nativePurchaseUnavailableMessage((ko) => ko)}
+            </p>
+          ) : null}
 
           {(quote?.checkoutRequired || pointSpendRecorded) && !quoteLoading ? (
             <MarketPointPurchaseOption

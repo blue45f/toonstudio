@@ -3,6 +3,7 @@
  * 그 도구를 쓰게 한다. 편집기가 열린 뒤에 불러온다.
  */
 import { studioActionKeyPress } from "../shortcuts/studio-action-key-press";
+import { installStudioCommandKeys } from "../shortcuts/studio-command-key-channel";
 import { studioInputGoesElsewhere } from "../shortcuts/studio-quick-launcher-key";
 import type { StudioAppSettings } from "../studio-app-settings";
 import { createStudioDeviceInputRunner, type StudioDeviceInputEditor } from "./studio-device-input-runner";
@@ -28,6 +29,8 @@ export interface StudioDeviceInputHost extends StudioHeldToolEditor, Pick<Studio
   readonly pressShortcut: (press: KeyboardEvent, shortcuts: StudioAppSettings["shortcuts"]) => void;
   readonly settings: () => StudioAppSettings;
   readonly onCanvas: (target: Node) => boolean;
+  /** 선화 레이어를 새로 만들어 그리기 대상으로 삼는다. */
+  readonly createDrawingLayer: () => void;
   /** 뗀 뒤에도 채우기나 픽셀 선택을 계산하고 있다. 이때 도구를 바꾸면 결과가 사라진다. */
   readonly calculating: () => boolean;
 }
@@ -83,6 +86,11 @@ export function attachStudioDeviceInput(view: Window, host: () => StudioDeviceIn
     calculating: () => host().calculating(),
     run,
   });
+  const stopCommandKeys = installStudioCommandKeys((action) => {
+    if (action === "new-layer") host().createDrawingLayer();
+    else if (action === "tool-hand") host().activateHand();
+    else run(action);
+  });
   const stopSettings = subscribeStudioDeviceInput(view, () => {
     settings = readStudioDeviceInput();
     void connectMidi();
@@ -91,6 +99,7 @@ export function attachStudioDeviceInput(view: Window, host: () => StudioDeviceIn
   return () => {
     stopped = true;
     stopSettings();
+    stopCommandKeys();
     stopKeys();
     stopGamepads();
     stopToolKeys();
