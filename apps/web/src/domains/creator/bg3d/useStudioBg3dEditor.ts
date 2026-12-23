@@ -57,6 +57,7 @@ import {
 import { buildStudioBg3dOrganizationView } from "./studio-bg3d-scene-organization";
 import { collectStudioBg3dSkpSources } from "./studio-bg3d-skp-sidecar";
 import { readStudioBg3dUnappliedDraft, resolveStudioBg3dPropsWithUnappliedDraft, studioBg3dUnappliedDraftScopeKey } from "./studio-bg3d-draft-session";
+import { scheduleStudioScene3dIdlePrewarm } from "../scene-3d/studio-scene3d-idle-prewarm";
 
 import type { StudioBg3dOutlinerMutationAction } from "./studio-bg3d-outliner-mutation";
 
@@ -622,5 +623,6 @@ export function useStudioBg3dEditor(props: StudioBackground3DProps) {
     setViewportBoxSize: h.setViewportBoxSize,
     setDeviceSignals: h.setDeviceSignals,
   });
+  R.useEffect(() => scheduleStudioScene3dIdlePrewarm({ prewarmGpuPool: true }), []);
   return h;
 }

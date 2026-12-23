@@ -13,6 +13,7 @@
 use alloc::vec;
 use alloc::vec::Vec;
 
+use crate::scalar_clamp_sort::clamp_f64;
 use crate::simd_math::{ceil_f64, hypot_f64, sqrt_f64};
 use crate::{
     clamp01_f64, floor_f64, round_js_f64, sin_cos_f64, Scene3dKernelError,
@@ -261,7 +262,7 @@ pub fn extract_lt_normal_edges(
         );
         let len_prod = sqrt_f64((ax * ax + ay * ay + az * az) * (bx * bx + by * by + bz * bz));
         if len_prod == 0.0 { return; }
-        let cosine = ((ax * bx + ay * by + az * bz) / len_prod).clamp(-1.0, 1.0);
+        let cosine = clamp_f64((ax * bx + ay * by + az * bz) / len_prod, -1.0, 1.0);
         if cosine < threshold {
             response[if za <= zb { a } else { b }] = 255;
         }

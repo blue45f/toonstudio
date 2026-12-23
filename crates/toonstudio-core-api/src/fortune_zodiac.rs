@@ -1,5 +1,7 @@
-//! 별자리 출처 응답의 로컬 결정문. Nest의 HTTP 라우트에는 아직 연결하지 않는다.
-//! 기존 TypeScript 원고와 대조하며 라우팅·요청 제한의 동작 일치는 별도로 증명한다.
+//! 별자리 출처 응답의 로컬 결정문.
+//! 단독 Rust 컷오버 모드(`LEGACY_API_UPSTREAM_URL` 미설정)에서 `routes::fortune_source`가
+//! `SharedRateLimiter` 뒤에서 `POST /api/fortune/source/zodiac` 요청을 직접 처리하며,
+//! 혼합 Strangler 모드에서는 NestJS 프록시를 유지한다.
 
 use crate::crypto::{format_iso8601_utc, utc_day_key};
 use crate::http_types::HttpResponse;
@@ -58,8 +60,8 @@ pub fn local_reading(sign: &str, now_ms: u64) -> Option<LocalZodiacReading<'_>> 
     })
 }
 
-/// 격리된 라우트 대조 테스트에 사용하는 응답 어댑터.
-/// HTTP 엔트리에서 기존 Nest 요청 한도·미들웨어 경계를 검증하기 전에는 호출하지 않는다.
+/// `POST /api/fortune/source/zodiac` 단독 컷오버 라우트(`routes::fortune_source`)와
+/// 대조 테스트에서 공유하는 HTTP 응답 어댑터.
 pub fn local_response(body: &[u8], now_ms: u64) -> HttpResponse {
     let input = serde_json::from_slice::<Value>(body).ok();
     let sign = input

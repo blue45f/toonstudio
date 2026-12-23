@@ -686,7 +686,7 @@ async function buildAndVerifyAll() {
       toolchain: NIGHTLY_TOOLCHAIN,
       target: "wasm64-unknown-unknown",
       buildStd: true,
-      extraRustFlags: "-C target-feature=+simd128,+bulk-memory",
+      extraRustFlags: "-Z unstable-options -C panic=immediate-abort -C target-feature=+simd128,+bulk-memory",
     });
     const optWasm64 = join(scratchDir, "studio-wasm64-scene3d-kernels-memory64.wasm");
     const opt64Info = maybeRunWasmOpt({ input: rawWasm64, output: optWasm64, enableMemory64: true });

@@ -542,4 +542,70 @@ describe("SharedArrayBuffer 제로카피 워커 풀 전송 및 폴백 계약", (
       vi.resetModules();
     }
   });
+
+  it("crossOriginIsolated에서 maxWorkers=1 풀에 4개 샷을 동시 큐잉해도 전량 render-shared 제로카피와 단일 슬랩 재사용을 유지한다", async () => {
+    vi.stubGlobal("crossOriginIsolated", true);
+    const created: PoolFakeWorker[] = [];
+    const pool = createStudioBg3dLtWorkerPool({
+      maxWorkers: 1,
+      transport: "auto",
+      workerFactory: () => {
+        const w = new PoolFakeWorker();
+        w.autoRespond = false;
+        created.push(w);
+        return w;
+      },
+    });
+
+    const config: StudioBg3dLtRenderSettings = {
+      ...sampleSettings(),
+      line: { ...sampleSettings().line, depthEnabled: true, creaseAngleDegrees: 30, depthOutlineOnly: false },
+    };
+    const shots = [0, 1, 2, 3].map((idx) => {
+      const input = sampleInputWithDepthAndNormal(8, 6);
+      const mutableRgba = new Uint8ClampedArray(input.rgba);
+      mutableRgba[0] = (40 + idx * 50) & 255;
+      mutableRgba[1] = (90 + idx * 30) & 255;
+      mutableRgba[2] = (180 - idx * 25) & 255;
+      mutableRgba[3] = 255;
+      return { ...input, rgba: mutableRgba };
+    });
+    const expected = shots.map((shot) => renderStudioBg3dLtLayers(shot, config));
+
+    const promises = shots.map((shot) => pool.render(shot, config));
+    // 대기 중인 샷의 원본 버퍼를 호출자가 즉시 변경해도 큐 스냅샷이 손상되지 않아야 한다.
+    for (const shot of shots) {
+      shot.rgba.fill(0);
+    }
+
+    // 잘못된 요청은 큐에 쌓이지 않고 즉시 invalid-request로 거부된다.
+    await expect(pool.render({ width: 0, height: 6, rgba: new Uint8ClampedArray(0) }, config))
+      .rejects.toMatchObject({ code: "invalid-request" });
+
+    expect(created).toHaveLength(1);
+    expect(pool.getStats()).toMatchObject({ activeWorkers: 1, queuedTasks: 3, sharedSlabs: 1 });
+
+    const worker = created[0]!;
+    for (let i = 0; i < 4; i += 1) {
+      expect(worker.manualPending).toHaveLength(1);
+      worker.flushOne();
+    }
+
+    const results = await Promise.all(promises);
+    for (let i = 0; i < 4; i += 1) {
+      expect(results[i]).toEqual(expected[i]);
+    }
+    expect(worker.requests).toHaveLength(4);
+    expect(worker.requests.every((req) => req.kind === "render-shared")).toBe(true);
+    expect(worker.transfers).toEqual([[], [], [], []]);
+    const sharedReqs = worker.requests as StudioBg3dLtRenderWorkerSharedRequest[];
+    const residentSlab = sharedReqs[0]!.shared.buffer;
+    expect(residentSlab).toBeInstanceOf(SharedArrayBuffer);
+    expect(sharedReqs.every((req) => req.shared.buffer === residentSlab)).toBe(true);
+    expect(pool.getStats()).toMatchObject({ activeWorkers: 0, idleWorkers: 1, queuedTasks: 0, sharedSlabs: 1 });
+    expect(pool.getStats().sharedSlabBytes).toBe(residentSlab.byteLength);
+
+    pool.dispose();
+    expect(pool.getStats()).toMatchObject({ idleWorkers: 0, sharedSlabs: 0, sharedSlabBytes: 0 });
+  });
 });

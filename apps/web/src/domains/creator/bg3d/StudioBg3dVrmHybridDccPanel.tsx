@@ -145,10 +145,8 @@ export function StudioBg3dVrmHybridDccPanel({
 
   useEffect(() => {
     mountedRef.current = true;
-    const cancelPrewarm = scheduleStudioScene3dIdlePrewarm();
     return () => {
       mountedRef.current = false;
-      cancelPrewarm();
       const owned = ownedGpuDeviceRef.current;
       ownedGpuDeviceRef.current = null;
       ownedGpuLostRef.current = false;
@@ -158,6 +156,12 @@ export function StudioBg3dVrmHybridDccPanel({
       }
     };
   }, []);
+
+  useEffect(() => (
+    gpuDevice
+      ? scheduleStudioScene3dIdlePrewarm({ gpuDevice, prewarmGpuPipelines: true })
+      : scheduleStudioScene3dIdlePrewarm()
+  ), [gpuDevice]);
 
   const handleRunXpbdGpuBake = async () => {
     if (disabled || gpuBakeRunning) return;

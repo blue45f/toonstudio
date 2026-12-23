@@ -271,3 +271,57 @@ def test_local_dino_tokenizer_works_with_transformers_5(tmp_path, monkeypatch):
         assert out.pooler_output.shape == (1, 32)
     finally:
         sys.modules.pop('local_dino', None)
+
+
+def test_normalize_image_rejects_signed_32bit_tiff(tmp_path, client, runtime):
+    """GHSA-rr9w-vmjp-9cg9 진입 벡터(mode-I TIFF)를 디코더 단계에서 차단하고 임시 파일을 남기지 않는다."""
+    from contracts import normalize_image
+
+    tiff_buffer = io.BytesIO()
+    crafted = Image.new('I', (1, 1))
+    crafted.putpixel((0, 0), -2147483648)
+    crafted.save(tiff_buffer, format='TIFF')
+    tiff_bytes = tiff_buffer.getvalue()
+
+    tiff_path = tmp_path / 'crafted.tiff'
+    output_path = tmp_path / 'normalized.png'
+    tiff_path.write_bytes(tiff_bytes)
+    with pytest.raises(ValueError, match='PNG, JPEG, and WebP'):
+        normalize_image(tiff_path, output_path)
+    assert not output_path.exists()
+
+    init = client.post(
+        '/uploads',
+        json={'mime': 'image/png', 'bytes': len(tiff_bytes), 'sha256': hashlib.sha256(tiff_bytes).hexdigest()},
+        headers=HEADERS,
+    )
+    assert init.status_code == 200, init.text
+    resource = init.json()['id']
+    chunk = client.put(
+        f'/uploads/{resource}/chunks/0',
+        json={'data': base64.b64encode(tiff_bytes).decode()},
+        headers=HEADERS,
+    )
+    assert chunk.status_code == 200, chunk.text
+    completed = client.post(f'/uploads/{resource}/complete', headers=HEADERS)
+    assert completed.status_code == 400
+    assert not (runtime.root / resource / 'input.tmp').exists()
+    assert not (runtime.root / resource / 'input.png').exists()
+
+
+def test_inference_service_never_uses_pillow_imagemath():
+    """추론 서비스 Python 소스에서 Pillow ImageMath/_imagingmath를 사용하지 않음을 고정한다."""
+    import ast
+
+    service_root = Path(__file__).parent
+    for source_path in sorted(service_root.glob('*.py')):
+        tree = ast.parse(source_path.read_text(encoding='utf8'), filename=str(source_path))
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Import):
+                for alias in node.names:
+                    assert 'ImageMath' not in alias.name and '_imagingmath' not in alias.name, str(source_path)
+            elif isinstance(node, ast.ImportFrom):
+                module = node.module or ''
+                assert 'ImageMath' not in module and '_imagingmath' not in module, str(source_path)
+                for alias in node.names:
+                    assert alias.name not in {'ImageMath', '_imagingmath'}, str(source_path)

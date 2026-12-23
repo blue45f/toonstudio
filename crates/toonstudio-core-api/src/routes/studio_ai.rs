@@ -95,6 +95,22 @@ fn build_provider_registry() -> Vec<ProviderEndpointSpec> {
         },
     ]
 }
+pub fn matches_route(req: &HttpRequest, rust_db_authoritative: bool) -> bool {
+    matches!(
+        (&req.method, req.path.as_str()),
+        (HttpMethod::Get, "/api/studio-ai/status")
+            | (HttpMethod::Post, "/api/studio-ai/chat")
+            | (HttpMethod::Post, "/api/studio-ai/chat/stream")
+            | (HttpMethod::Get, "/api/studio/ai/free-quota-status")
+            | (
+                HttpMethod::Get,
+                "/api/studio-ai/openai-assist/free-quota-status"
+            )
+    ) || (rust_db_authoritative
+        && req.method == HttpMethod::Get
+        && req.path == "/api/studio/ai/monthly-credits/status")
+}
+
 pub fn handle(
     req: &HttpRequest,
     ctx: &RequestContext,

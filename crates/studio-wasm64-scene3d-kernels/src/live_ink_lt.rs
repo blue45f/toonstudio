@@ -11,6 +11,7 @@
 
 use alloc::vec;
 
+use crate::scalar_clamp_sort::{clamp_f32, clamp_f64};
 use crate::simd_math::{decode_rec709_luma_4px, decode_three_rgba_depth_4px};
 use crate::{
     clamp01_f32, clamp01_f64, floor_f64, pow_unit_f64, round_clamp_u8_f64, round_js_f64,
@@ -284,7 +285,7 @@ pub fn extract_gbuffer_live_ink_u8(
     let strength = clamp01_f64(f64::from(config.line_strength));
     let depth_thr = f64::from(config.depth_threshold).max(0.0);
     let depth_soft = f64::from(config.depth_softness).max(1e-4);
-    let crease_cos = f64::from(config.crease_cos).clamp(-1.0, 1.0);
+    let crease_cos = clamp_f64(f64::from(config.crease_cos), -1.0, 1.0);
     let luma_weight = clamp01_f64(f64::from(config.luma_weight));
     let needs_dilation = config.near_width_px.max(config.far_width_px) > 1.05;
 
@@ -424,7 +425,7 @@ pub fn extract_gbuffer_live_ink_u8(
                     if prod <= 0.0 {
                         continue;
                     }
-                    let cosine = ((ax * bx + ay * by + az * bz) / prod).clamp(-1.0, 1.0);
+                    let cosine = clamp_f64((ax * bx + ay * by + az * bz) / prod, -1.0, 1.0);
                     if cosine < crease_cos - 0.0001 {
                         let target = if za <= zb { a } else { b };
                         if crease_byte > thin_buf[target] {
@@ -438,8 +439,8 @@ pub fn extract_gbuffer_live_ink_u8(
 
     if needs_dilation {
         out_ink.fill(0);
-        let near_w = config.near_width_px.clamp(0.25, 8.0);
-        let far_w = config.far_width_px.clamp(0.25, 8.0);
+        let near_w = clamp_f32(config.near_width_px, 0.25, 8.0);
+        let far_w = clamp_f32(config.far_width_px, 0.25, 8.0);
         for y in 0..height {
             let row = y * width;
             for x in 0..width {
@@ -450,7 +451,7 @@ pub fn extract_gbuffer_live_ink_u8(
                 }
                 let d = clamp01_f32(depth[idx]);
                 let width_px = near_w + (far_w - near_w) * d;
-                let radius = ((width_px - 1.0) * 0.5).clamp(0.0, 4.0);
+                let radius = clamp_f32((width_px - 1.0) * 0.5, 0.0, 4.0);
                 if radius <= 0.05 {
                     if base_ink > out_ink[idx] {
                         out_ink[idx] = base_ink;
@@ -593,8 +594,8 @@ pub fn render_cel_and_screentone_rgba(
     let steps = f64::from(config.levels - 1);
     let opacity = f64::from(config.opacity);
     let ink_strength = clamp01_f64(f64::from(config.ink_strength));
-    let period = (600.0 / f64::from(config.frequency)).clamp(2.0, 256.0);
-    let aa_width = (1.0 / period).clamp(0.03, 0.2);
+    let period = clamp_f64(600.0 / f64::from(config.frequency), 2.0, 256.0);
+    let aa_width = clamp_f64(1.0 / period, 0.03, 0.2);
     let angle_rad = f64::from(config.angle_degrees) * core::f64::consts::PI / 180.0;
     let (sine, cosine) = sin_cos_f64(angle_rad);
     let wave_amount = f64::from(config.wave_amount);

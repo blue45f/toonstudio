@@ -82,13 +82,18 @@ jobs:
             /crates/rust-toolchain.toml
             /crates/studio-wasm64-drawing-core/
             /crates/studio-wasm64-fast-kernels/
+            /crates/studio-wasm64-scene3d-kernels/
             /crates/studio-wasm64-workflow-kernels/
             /crates/studio-wasm-ffi-core/
+            /apps/web/public/wasm/studio-wasm64-scene3d-kernels-memory64.wasm
+            /apps/web/public/wasm/studio-wasm64-scene3d-kernels.wasm
             /packages/studio-hokusai-wasm/
             /config/studio-wasm-artifacts.json
             /scripts/materialize-studio-wasm.mjs
             /scripts/materialize-studio-wasm.test.mjs
             /scripts/build-wasm64-fast-kernels.mjs
+            /scripts/build-wasm64-scene3d-kernels.mjs
+            /scripts/build-wasm64-scene3d-kernels.test.mjs
             /scripts/build-wasm64-workflow-kernels.mjs
             /scripts/build-wasm64-drawing-core.mjs
             /scripts/build-wasm64-extended-suite.mjs
@@ -158,6 +163,8 @@ jobs:
           set -euo pipefail
           node --test scripts/materialize-studio-wasm.test.mjs
           node scripts/materialize-studio-wasm.mjs
+          node --test scripts/build-wasm64-scene3d-kernels.test.mjs
+          node scripts/build-wasm64-scene3d-kernels.mjs --check
           node scripts/prepare-vello-text-font.mjs --check
           node --test scripts/build-vello-artifacts.test.mjs scripts/vello-text-compatibility.test.mjs
           node scripts/build-vello-artifacts.mjs --check

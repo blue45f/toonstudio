@@ -18,6 +18,10 @@
 import { WebGPURenderer } from "three/webgpu";
 import { GPUFeatureName as ThreeGpuFeatures } from "three/src/renderers/webgpu/utils/WebGPUConstants.js";
 import { disposeStudioScene3dResourceOwner } from "../scene-3d/core-runtime/studio-scene3d-resource-owner";
+import {
+  scheduleStudioScene3dIdlePrewarm,
+  type StudioScene3dIdlePrewarmOptions,
+} from "../scene-3d/studio-scene3d-idle-prewarm";
 
 import {
   STUDIO_BG3D_WEBGPU_MIN_BUFFER_SIZE,
@@ -278,6 +282,16 @@ async function initializeStudioBg3dThreeWebGpuRenderer(
     try { await renderer.dispose(); } finally { destroyOwnedDevice(); }
     throw new StudioBg3dWebGpuRendererError("backend-unavailable");
   }
+  const activeGpuDevice = device ?? lifecycle.backend.device ?? lifecycle.backend.parameters?.device;
+  const cancelIdlePrewarm = typeof activeGpuDevice === "object"
+    && activeGpuDevice !== null
+    && "createShaderModule" in activeGpuDevice
+    && typeof (activeGpuDevice as { readonly createShaderModule?: unknown }).createShaderModule === "function"
+    ? scheduleStudioScene3dIdlePrewarm({
+      gpuDevice: activeGpuDevice as NonNullable<StudioScene3dIdlePrewarmOptions["gpuDevice"]>,
+      prewarmGpuPipelines: true,
+    })
+    : undefined;
   let disposed = false;
   if (options.onRenderError || options.onFirstSceneFrame) {
     const notify = options.onRenderError;
@@ -325,6 +339,7 @@ async function initializeStudioBg3dThreeWebGpuRenderer(
     value: (): unknown => {
       if (disposed) return;
       disposed = true;
+      cancelIdlePrewarm?.();
       disposeStudioScene3dResourceOwner(renderer);
       try {
         return device ? Promise.resolve(rendererDispose()).finally(destroyOwnedDevice) : rendererDispose();
@@ -338,6 +353,7 @@ async function initializeStudioBg3dThreeWebGpuRenderer(
   });
   Object.defineProperty(renderer, "forceContextLoss", { value: () => renderer.dispose() });
   observeDeviceLoss(lifecycle.backend, () => disposed, (loss) => {
+    cancelIdlePrewarm?.();
     disposeStudioScene3dResourceOwner(renderer);
     options.onDeviceLost?.(loss);
   });

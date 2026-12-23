@@ -27,7 +27,8 @@ export const VRM_XPBD_GARMENT_MIN_STORAGE_BUFFERS = 7 as const;
 export const VRM_XPBD_GARMENT_EDGE_KIND = Object.freeze({ STRUCTURAL: 0, BEND: 1 } as const);
 export const VRM_XPBD_GARMENT_BUDGETS = Object.freeze({ maxParticles: 8_192, maxCapsules: 8, maxSubsteps: 64, maxIterations: 32, maxDirectedEdges: 262_144, maxCoordinateMagnitude: 50, maxSpeed: 32 } as const);
 
-const SHADER_CACHE_KEY = "studio-vrm-xpbd-garment-compute-shader";
+export const VRM_XPBD_GARMENT_SHADER_CACHE_KEY = "studio-vrm-xpbd-garment-compute-shader" as const;
+export const VRM_XPBD_GARMENT_PIPELINE_CACHE_PREFIX = "studio-vrm-xpbd-garment" as const;
 const EXPECTED_BINDINGS = Object.freeze([
   [0, "uniform", "u_sim"], [1, "read", "pos_in"], [2, "read_write", "pos_out"], [3, "read_write", "kinematics"],
   [4, "read", "pin_states"], [5, "read", "csr_offsets"], [6, "read", "csr_edges"], [7, "read", "body_capsules"],
@@ -453,7 +454,7 @@ export async function dispatchStudioVrmXpbdGarmentWebGpu(options: StudioVrmXpbdG
   const releaseAll = (): void => { if (pool) { for (const lease of leases) lease.release(failed); leases.length = 0; } else { for (const buf of rawBuffers) { try { buf.destroy(); } catch { /* noop */ } } rawBuffers.length = 0; } };
   try {
     const acquireEp = async (ep: (typeof VRM_XPBD_GARMENT_ENTRY_POINTS)[number]) => {
-      if (pool) { const res = await pool.acquirePipeline(device, `studio-vrm-xpbd-garment::${ep}`, { wgsl: WGSL_VRM_XPBD_GARMENT_COMPUTE, entryPoint: ep, label: `${label}:${ep}`, shaderKey: SHADER_CACHE_KEY }); return { pipeline: res.pipeline, warm: res.warmPipelineHit }; }
+      if (pool) { const res = await pool.acquirePipeline(device, `${VRM_XPBD_GARMENT_PIPELINE_CACHE_PREFIX}::${ep}`, { wgsl: WGSL_VRM_XPBD_GARMENT_COMPUTE, entryPoint: ep, label: `${label}:${ep}`, shaderKey: VRM_XPBD_GARMENT_SHADER_CACHE_KEY }); return { pipeline: res.pipeline, warm: res.warmPipelineHit }; }
       const mod = device.createShaderModule({ label: `${label}:${ep}:shader`, code: WGSL_VRM_XPBD_GARMENT_COMPUTE });
       const desc = { label: `${label}:${ep}`, layout: "auto" as const, compute: { module: mod, entryPoint: ep } };
       return { pipeline: device.createComputePipelineAsync ? await device.createComputePipelineAsync(desc) : device.createComputePipeline!(desc), warm: false };
