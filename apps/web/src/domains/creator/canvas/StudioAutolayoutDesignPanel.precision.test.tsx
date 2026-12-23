@@ -45,6 +45,7 @@ function draw(id: string): DrawEl {
 function renderPrecisionPanel(elements: readonly El[], onChange = vi.fn()) {
   const view = render(
     <StudioFigmaDesignPanel
+      pageWidth={720}
       metrics={resolveStudioFigmaSelectionLayoutMetrics(elements)}
       defaultGeometryOpen
       onChange={onChange}
@@ -144,6 +145,7 @@ describe("StudioFigmaDesignPanel precision transform", () => {
     const second = [draw("s2"), image("i2", { x: 120 })] as const;
     const { rerender } = render(
       <StudioFigmaDesignPanel
+        pageWidth={720}
         metrics={resolveStudioFigmaSelectionLayoutMetrics(first)}
         defaultGeometryOpen
         onChange={vi.fn()}
@@ -156,6 +158,7 @@ describe("StudioFigmaDesignPanel precision transform", () => {
 
     rerender(
       <StudioFigmaDesignPanel
+        pageWidth={720}
         metrics={resolveStudioFigmaSelectionLayoutMetrics(second)}
         defaultGeometryOpen
         onChange={vi.fn()}
@@ -169,6 +172,7 @@ describe("StudioFigmaDesignPanel precision transform", () => {
   it("explains every globally disabled precision control to the density audit", () => {
     const { container } = render(
       <StudioFigmaDesignPanel
+        pageWidth={720}
         metrics={resolveStudioFigmaSelectionLayoutMetrics([draw("s"), image("i", { x: 80 })])}
         defaultGeometryOpen
         disabled

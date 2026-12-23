@@ -746,7 +746,7 @@ function round2(v: number): number {
 }
 
 /** 요소 지오메트리를 균일 스케일(s)로 보정한 사본. s=1 이면 사본만 반환. */
-function scaleElement(el: ClipboardElementLike, s: number): ClipboardElementLike {
+export function scaleStudioLooseElement(el: ClipboardElementLike, s: number): ClipboardElementLike {
   const next: ClipboardElementLike = { ...el };
   if (s === 1) return next;
   for (const key of SCALE_KEYS) {
@@ -829,7 +829,7 @@ export function planClipboardPaste(
   const scale = isPositiveFinite(tgtW / srcW) ? tgtW / srcW : 1;
 
   // 1) 깊은 복사 + 스케일 보정
-  const scaled = payload.els.map((el) => scaleElement(deepCopyJson(el), scale));
+  const scaled = payload.els.map((el) => scaleStudioLooseElement(deepCopyJson(el), scale));
   // External source metadata can claim a tiny canvas and force a huge target scale. Reject the
   // resulting allocation before any Image/Konva filter path can create a browser canvas.
   if (scaled.some((el) => el.type === "image" && !hasSafeClipboardImageDimensions(el))) {

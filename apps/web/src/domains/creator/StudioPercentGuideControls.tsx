@@ -1,7 +1,6 @@
 import { r3c07StatusText } from "./studio-panel-extended-status-i18n";
 import { useId, useState } from "react";
 
-import { CANVAS_W } from "./studio-assets";
 import {
   parseStudioGuidePercent,
   STUDIO_GUIDE_PERCENT_PRESETS,
@@ -11,6 +10,7 @@ import {
 import { cn } from "@/shared/lib/utils";
 
 export interface StudioPercentGuideControlsProps {
+  readonly canvasWidth: number;
   readonly canvasHeight: number;
   readonly disabled: boolean;
   readonly onAddGuide: (type: "v" | "h", position: number) => void;
@@ -21,6 +21,7 @@ export interface StudioPercentGuideControlsProps {
  * Native radios keep arrow-key navigation, while every pointer target remains at least 44px.
  */
 export function StudioPercentGuideControls({
+  canvasWidth,
   canvasHeight,
   disabled,
   onAddGuide,
@@ -29,11 +30,11 @@ export function StudioPercentGuideControls({
   const [guideType, setGuideType] = useState<"v" | "h">("v");
   const [input, setInput] = useState("50");
   const parsedPercent = parseStudioGuidePercent(input);
-  const dimension = guideType === "v" ? CANVAS_W : canvasHeight;
+  const dimension = guideType === "v" ? canvasWidth : canvasHeight;
   const directPosition = studioGuidePercentToPx(input, dimension);
 
   function addGuide(type: "v" | "h", percent: string | number) {
-    const targetDimension = type === "v" ? CANVAS_W : canvasHeight;
+    const targetDimension = type === "v" ? canvasWidth : canvasHeight;
     const position = studioGuidePercentToPx(percent, targetDimension);
     if (position === null || disabled) return;
     onAddGuide(type, position);

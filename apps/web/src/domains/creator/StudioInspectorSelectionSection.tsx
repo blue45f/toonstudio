@@ -14,7 +14,6 @@ import { normalizeExtraTails } from "./lettering/studio-bubble-path";
 import { listTextFlowShapes } from "./lettering/studio-text-shape-flow";
 import { localizeStudioRasterToolAvailability } from "./render/studio-raster-tool-reason-localization";
 import { StudioSelectionBrushControl } from "./brush/StudioSelectionBrushControl";
-import { CANVAS_W } from "./studio-assets";
 import { collectStudioDocumentColors } from "./project/document-colors";
 import { containingPanel } from "./workspace/element-geometry";
 import { elementLabel } from "./workspace/element-label";
@@ -220,6 +219,7 @@ export function StudioInspectorSelectionSection({
                   paperVectorRefinementBusy={paperVectorRefinementBusy}
                   paperVectorRefinementUnavailableReason={paperVectorRefinementUnavailableReason}
                   color={color}
+                  canvasW={canvasW}
                   canvasH={canvasH}
                   currentPageId={currentPageId}
                   masterEditMode={masterEditMode}
@@ -678,7 +678,7 @@ export function StudioInspectorSelectionSection({
                               if (collaborationDocumentLocked) return;
                               patchEl(
                                 selected.id,
-                                planWebtoonCutQuickAlign(selected, mode, CANVAS_W, panelGutter) as Partial<El>,
+                                planWebtoonCutQuickAlign(selected, mode, canvasW, panelGutter) as Partial<El>,
                               );
                             }
                           : undefined

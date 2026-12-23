@@ -34,6 +34,8 @@ import { cn } from "@/shared/lib/utils";
 
 export interface StudioFigmaDesignPanelProps {
   readonly metrics: StudioFigmaSelectionLayoutMetrics | null;
+  /** 길이를 «페이지 너비 %»로 볼 때의 기준. */
+  readonly pageWidth: number;
   readonly disabled?: boolean;
   readonly disabledReason?: string | null;
   readonly onChange: (patch: StudioFigmaSelectionLayoutPatch) => void;
@@ -48,6 +50,7 @@ export interface StudioFigmaDesignPanelProps {
 
 export function StudioFigmaDesignPanel({
   metrics,
+  pageWidth,
   disabled = false,
   disabledReason = null,
   onChange,
@@ -212,6 +215,7 @@ export function StudioFigmaDesignPanel({
             ) : null}
             <StudioTransformGeometryFields
               metrics={metrics}
+              pageWidth={pageWidth}
               disabled={disabled}
               interactionDisabledReason={interactionDisabledReason}
               precisionControls={precisionControls}

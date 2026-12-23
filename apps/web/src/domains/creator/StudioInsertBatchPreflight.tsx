@@ -28,7 +28,7 @@ import {
   loadImageFileForCanvas,
   STUDIO_CANVAS_IMAGE_ACCEPT,
 } from "./canvas/studio-canvas-image-io";
-import { CANVAS_W } from "./studio-assets";
+import { studioPageCanvasWidth } from "./canvas/studio-page-canvas-size";
 import { elBounds } from "./workspace/element-geometry";
 import {
   computeStudioInsertBatchPlacements,
@@ -327,7 +327,7 @@ export function StudioInsertBatchPreflight({
       : {
           x: 0,
           y: 0,
-          width: CANVAS_W,
+          width: studioPageCanvasWidth(toolBelt.activePage),
           height: toolBelt.canvasH,
         };
   const canInsert =

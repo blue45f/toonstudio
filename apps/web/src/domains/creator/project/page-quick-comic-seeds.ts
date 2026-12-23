@@ -1,4 +1,7 @@
+import { CANVAS_W } from "../studio-assets";
+import { scaleStudioLooseElement } from "../studio-page-meta";
 import { uid } from "../workspace/studio-id";
+import { studioTemplateHeightForWidth } from "./template-gutter-layout";
 
 // Under `verbatimModuleSyntax` an inline-type specifier list still emits a side-effect import,
 // which re-anchors the whole comipo assembly/template graph into the eager Studio chunk. A
@@ -89,4 +92,25 @@ export function comipoSeedsToEls(seeds: ComipoAssemblySeed[]): El[] {
       rotation: seed.rotation,
     };
   });
+}
+
+/** 말풍선이 값을 적지 않으면 이 크기로 그려진다. 함께 키우려면 숫자로 적어야 한다. */
+const BUBBLE_FONT_SIZE = 24;
+const BUBBLE_TAIL_HEIGHT = 30;
+
+/** 빠른 웹툰은 기본 너비로 짜인다. 페이지 너비가 다르면 컷과 글자, 꼬리, 효과선을 같은 비율로 옮긴다. */
+export function comipoSeedsToPage(
+  seeds: ComipoAssemblySeed[],
+  canvasH: number,
+  canvasWidth: number,
+): { readonly elements: El[]; readonly canvasH: number } {
+  const elements = comipoSeedsToEls(seeds);
+  if (canvasWidth === CANVAS_W) return { elements, canvasH };
+  return {
+    elements: elements.map((el) => scaleStudioLooseElement(
+      el.type === "bubble" ? { ...el, fontSize: el.fontSize ?? BUBBLE_FONT_SIZE, tailHeight: el.tailHeight ?? BUBBLE_TAIL_HEIGHT } : { ...el },
+      canvasWidth / CANVAS_W,
+    ) as unknown as El),
+    canvasH: studioTemplateHeightForWidth(canvasH, canvasWidth),
+  };
 }

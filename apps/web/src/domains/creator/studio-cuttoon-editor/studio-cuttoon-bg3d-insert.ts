@@ -12,7 +12,6 @@ import type { StudioBg3dSceneDocument } from "../contracts/studio-bg3d-scene-doc
 import { expectStudioRasterImagePresentation } from "../render/studio-raster-image-presentation";
 import type { StudioBackground3DInsertResult } from "../scene-3d/studio-3d-insert-contract";
 import { mapStudioBg3dPerspectiveGuidesToAnchor } from "../contracts/studio-3d-insert-controller";
-import { CANVAS_W } from "../studio-assets";
 import type { El } from "../studio-element-model";
 import type { PageState } from "../project/page-state";
 import { uid } from "../workspace/studio-id";
@@ -37,6 +36,7 @@ export function bindStudioBg3dRenderedImage(h: StudioBg3dInsertHost) {
     elementById,
     groups,
     patchEl,
+    canvasW,
     canvasH,
     addEl,
     isRealtimeTeamSession,
@@ -94,7 +94,7 @@ export function bindStudioBg3dRenderedImage(h: StudioBg3dInsertHost) {
         const scoped = scopedWriteRuntime?.authority;
         const writeContext = scoped && (!scoped.snapshot?.fullEdit || scoped.mappedFullEdit) ? scoped.purposeContext() : undefined;
         const { publishTeamVrmCutLayer } = await import("../scene-3d/core-runtime/studio-team-vrm-cut-publish");
-        const added = await publishTeamVrmCutLayer({ workId, pageId: activePage.id, session: ticket, canvasHeight: canvasH,
+        const added = await publishTeamVrmCutLayer({ workId, pageId: activePage.id, session: ticket, canvasWidth: canvasW, canvasHeight: canvasH,
           current, existing: id => host.activeElementsRef.current.find((el: { id: string }) => el.id === id), add: addEl, result, writeContext, previous });
         if (added) setStatusNotice("모델과 채색을 작품에 저장하고 고정 컷 레이어를 추가했어요.");
         return added;
@@ -190,7 +190,7 @@ export function bindStudioBg3dRenderedImage(h: StudioBg3dInsertHost) {
       const mergedImage = createCanvasImageElement({
         id: uid(),
         src: result.compositePngDataUrl,
-        canvasWidth: CANVAS_W,
+        canvasWidth: canvasW,
         canvasHeight: canvasH,
         sourceWidth: result.width,
         sourceHeight: result.height,
@@ -227,6 +227,7 @@ export function bindStudioBg3dRenderedImage(h: StudioBg3dInsertHost) {
         groups,
         shared3dStage: activePage.shared3dStage,
         targetElementId,
+        canvasWidth: canvasW,
         canvasHeight: canvasH,
         newElementId: uid(),
         allocatedBundleId: uid(),
@@ -321,7 +322,7 @@ export function bindStudioBg3dRenderedImage(h: StudioBg3dInsertHost) {
     const template = createCanvasImageElement({
       id: uid(),
       src: anchorLayer.pngDataUrl,
-      canvasWidth: CANVAS_W,
+      canvasWidth: canvasW,
       canvasHeight: canvasH,
       sourceWidth: renderResult.width,
       sourceHeight: renderResult.height,

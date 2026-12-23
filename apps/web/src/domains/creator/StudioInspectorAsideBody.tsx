@@ -155,6 +155,7 @@ export function StudioInspectorAsideBody(props: StudioInspectorAsideProps) {
             <div>
               <StudioFigmaDesignPanel
                 metrics={figmaSelectionMetrics}
+                pageWidth={model.canvasW}
                 disabled={inspectorInteractionPolicy.selection.disabled}
                 disabledReason={inspectorInteractionPolicy.selection.reason}
                 onChange={applyFigmaSelectionLayoutPatch}
