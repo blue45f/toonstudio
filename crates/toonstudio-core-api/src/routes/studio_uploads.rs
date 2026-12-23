@@ -5,10 +5,12 @@ use serde_json::{json, Value};
 
 use crate::crypto::{format_iso8601_utc, random_uuid_v4, sha256_hex, unix_timestamp_ms};
 use crate::http_types::{extract_multipart_chunk, HttpMethod, HttpRequest, HttpResponse};
-use crate::security_middleware::{ApiError, RequestContext};
+use crate::routes::CoreState;
+use crate::security_middleware::{database_unavailable_503, ApiError, RequestContext};
 use crate::storage::CoreStorage;
 use crate::storage_types::{StorageError, UploadSessionRecord};
 
+pub const ADMIN_PURGE_EXPIRED_PATH: &str = "/api/admin/chunked-uploads/purge-expired";
 pub const STUDIO_CHUNK_SIZE_BYTES: u64 = 8 * 1024 * 1024;
 pub const STUDIO_CHUNKED_UPLOAD_MAX_TOTAL_BYTES: u64 = 512 * 1024 * 1024;
 pub const STUDIO_CHUNKED_UPLOAD_MAX_CHUNKS: u32 = 64;
@@ -262,4 +264,166 @@ fn abort_session(
         200,
         &format_session_response(&sess, &indexes, bytes),
     ))
+}
+
+pub(super) fn handle_admin_purge(
+    req: &HttpRequest,
+    ctx: &RequestContext,
+    state: &CoreState,
+) -> Result<Option<HttpResponse>, ApiError> {
+    if req.method != HttpMethod::Post || req.normalized_lower_path != ADMIN_PURGE_EXPIRED_PATH {
+        return Ok(None);
+    }
+    if ctx.auth_user.is_none() {
+        return Err(ApiError::forbidden("로그인이 필요해요."));
+    }
+    if !state.storage.is_ready() {
+        return Err(database_unavailable_503("studio_chunked_upload"));
+    }
+    let actor = state
+        .domain_actor(ctx)?
+        .ok_or_else(|| ApiError::forbidden("로그인이 필요해요."))?;
+    if !actor.staff() {
+        return Err(ApiError::forbidden("관리자 전용 페이지예요."));
+    }
+    if actor.role != "admin" {
+        return Err(ApiError::new(
+            403,
+            json!({ "error": "이 고위험 변경은 관리자만 실행할 수 있어요." }),
+        ));
+    }
+    let (purged_session_ids, purged_chunk_count) = state
+        .storage
+        .purge_expired_upload_sessions(unix_timestamp_ms())
+        .map_err(map_upload_err)?;
+    let mut res = HttpResponse::json(
+        201,
+        &json!({
+            "purgedSessionIds": purged_session_ids,
+            "purgedChunkCount": purged_chunk_count,
+        }),
+    );
+    res.set_header("Cache-Control", "private, no-store, max-age=0");
+    Ok(Some(res))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::aes_gcm::VerifiedSession;
+    use crate::config::ServerConfig;
+    use crate::http_types::ResponseBody;
+    use crate::storage::InMemoryStorage;
+    use crate::storage_types::UserRecord;
+    use std::collections::{BTreeSet, HashMap};
+    use std::sync::Arc;
+
+    fn seed_user(store: &InMemoryStorage, id: &str, role: &str) {
+        store
+            .create_user(UserRecord {
+                id: id.into(),
+                email: format!("{id}@example.test"),
+                name: Some(id.into()),
+                image: None,
+                avatar: "#1F4435".into(),
+                role: role.into(),
+                password_hash: None,
+                email_verified_at: None,
+                status: "active".into(),
+                session_version: 1,
+                linked_providers: BTreeSet::new(),
+                created_at: "2026-12-01T00:00:00.000Z".into(),
+                bio: None,
+                creator_role_profile: None,
+                region_settings: None,
+                deleted_at: None,
+            })
+            .unwrap();
+    }
+
+    fn purge_req() -> HttpRequest {
+        HttpRequest {
+            method: HttpMethod::Post,
+            raw_target: ADMIN_PURGE_EXPIRED_PATH.into(),
+            path: ADMIN_PURGE_EXPIRED_PATH.into(),
+            normalized_lower_path: ADMIN_PURGE_EXPIRED_PATH.into(),
+            raw_query: String::new(),
+            query: HashMap::new(),
+            headers: Vec::new(),
+            body: bytes::Bytes::new(),
+        }
+    }
+
+    fn ctx_for(uid: Option<&str>) -> RequestContext {
+        RequestContext {
+            request_id: "req_test".into(),
+            auth_user: uid.map(|u| VerifiedSession {
+                user_id: u.into(),
+                session_version: 1,
+                expires_at_ms: u64::MAX,
+            }),
+            auth_source: None,
+        }
+    }
+
+    #[test]
+    fn admin_purge_enforces_admin_mutation_guard_and_returns_201() {
+        let store = Arc::new(InMemoryStorage::new());
+        seed_user(&store, "u-user", "user");
+        seed_user(&store, "u-op", "operator");
+        seed_user(&store, "u-admin", "admin");
+        store
+            .create_upload_session(UploadSessionRecord {
+                id: "exp-1".into(),
+                owner_user_id: "u-user".into(),
+                file_name: "p.bin".into(),
+                content_type: "application/octet-stream".into(),
+                total_bytes: 3,
+                chunk_size_bytes: 3,
+                total_chunks: 1,
+                expected_sha256: None,
+                state: "uploading".into(),
+                expires_at_ms: 100,
+            })
+            .unwrap();
+        store
+            .put_upload_chunk("u-user", "exp-1", 0, bytes::Bytes::from_static(b"abc"), 10, 10)
+            .unwrap();
+
+        let state = CoreState::with_storage(
+            ServerConfig::from_env_map(|_| None).unwrap(),
+            store,
+            "in-memory",
+        );
+        let req = purge_req();
+
+        let unauth = handle_admin_purge(&req, &ctx_for(None), &state).err().unwrap();
+        assert_eq!(unauth.status, 403);
+        assert_eq!(unauth.body["message"], "로그인이 필요해요.");
+
+        let user_err = handle_admin_purge(&req, &ctx_for(Some("u-user")), &state).err().unwrap();
+        assert_eq!(user_err.status, 403);
+
+        let op_err = handle_admin_purge(&req, &ctx_for(Some("u-op")), &state).err().unwrap();
+        assert_eq!(op_err.status, 403);
+        assert_eq!(
+            op_err.body["error"],
+            "이 고위험 변경은 관리자만 실행할 수 있어요."
+        );
+
+        let res = handle_admin_purge(&req, &ctx_for(Some("u-admin")), &state)
+            .unwrap()
+            .unwrap();
+        assert_eq!(res.status, 201);
+        assert!(res
+            .headers
+            .iter()
+            .any(|(k, v)| k.eq_ignore_ascii_case("cache-control") && v == "private, no-store, max-age=0"));
+        let ResponseBody::Bytes(bytes) = res.body else {
+            panic!("expected json bytes");
+        };
+        let payload: Value = serde_json::from_slice(&bytes).unwrap();
+        assert_eq!(payload["purgedSessionIds"], json!(["exp-1"]));
+        assert_eq!(payload["purgedChunkCount"], json!(1));
+    }
 }

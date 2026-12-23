@@ -26,6 +26,10 @@ import type { DrawEl } from "../studio-element-model";
 import type { StudioWebGpuCanvasHandle } from "../workspace/StudioWebGpuCanvas";
 import type { StudioLiveSocketLike } from "./studio-live-socket-connection-factory";
 import {
+  dispatchRemoteStudioSpatialPose,
+  registerSpatialPoseTscrPublisher,
+} from "./studio-live-spatial-pose-bridge";
+import {
   decodeStudioSpatialPoseDatagram,
   encodeStudioSpatialPoseDatagram,
   isStudioSpatialPoseDatagram,
@@ -146,10 +150,13 @@ export class StudioTscrBidirectionalStream {
   private readonly spatialPoseScratch = new Uint8Array(STUDIO_SPATIAL_POSE_DATAGRAM_BYTES);
   private spatialPoseSequence = 0;
   private readonly spatialPoseWindow = new SpatialPoseSequenceWindow();
+  private forwardSpatialPoseToBridge = false;
+  private unregisterSpatialPoseBridge: (() => void) | null = null;
   private readonly deferredAdded: DrawEl[] = [];
   private readonly deferredRemoved = new Set<string>();
 
   private readonly boundOnSioTscr = (payload: unknown): void => {
+    if (this.closed) return;
     const bytes = extractBinaryBytesFromEvent(payload);
     if (!bytes) return;
     if (this.tryHandleInboundSpatialPose(bytes)) return;
@@ -195,7 +202,7 @@ export class StudioTscrBidirectionalStream {
         const socket = this.createWebSocket(this.wsUrl);
         socket.binaryType = "arraybuffer";
         socket.onmessage = (ev) => {
-          if (this.ws !== socket) return;
+          if (this.closed || this.ws !== socket) return;
           if (ev.data === "tscr:receipts-v1") {
             this.receiptCapableSocket = socket;
             return;
@@ -384,7 +391,17 @@ export class StudioTscrBidirectionalStream {
     }
   }
 
+  /** 공유 스트림이 열려 있는 동안 공간 포즈 브리지에 퍼블리셔와 원격 수신 전달을 연결한다. */
+  attachSharedSpatialPoseBridge(): void {
+    if (this.closed || this.unregisterSpatialPoseBridge) return;
+    this.forwardSpatialPoseToBridge = true;
+    this.unregisterSpatialPoseBridge = registerSpatialPoseTscrPublisher((input) =>
+      this.publishSpatialPoseDatagram(input),
+    );
+  }
+
   private tryHandleInboundSpatialPose(bytes: Uint8Array): boolean {
+    if (this.closed) return false;
     if (!isStudioSpatialPoseDatagram(bytes)) return false;
     const pose = decodeStudioSpatialPoseDatagram(bytes);
     if (!pose) return true;
@@ -394,6 +411,10 @@ export class StudioTscrBidirectionalStream {
       this.onRemoteSpatialPoseFn?.(pose);
     } catch {
       // 원격 공간 포즈 리스너 예외가 바이너리 스트림 처리를 중단하지 않는다.
+    }
+    if (this.closed) return true;
+    if (this.forwardSpatialPoseToBridge) {
+      dispatchRemoteStudioSpatialPose(pose);
     }
     return true;
   }
@@ -453,6 +474,13 @@ export class StudioTscrBidirectionalStream {
   close(): void {
     if (this.closed) return;
     this.closed = true;
+    const unregisterBridge = this.unregisterSpatialPoseBridge;
+    this.unregisterSpatialPoseBridge = null;
+    this.forwardSpatialPoseToBridge = false;
+    unregisterBridge?.();
+    if (activeSharedStream === this) {
+      activeSharedStream = null;
+    }
     this.receiptCapableSocket = null;
     this.spatialPoseCapableSocket = null;
     this.releaseUnconfirmedWrites();
@@ -493,6 +521,7 @@ export function ensureStudioLiveTscrBidirectionalStream(
   if (!activeSharedStream) {
     activeSharedStream = new StudioTscrBidirectionalStream(options);
     activeSharedStream.connect();
+    activeSharedStream.attachSharedSpatialPoseBridge();
   } else {
     activeSharedStream.updateEditorBindings({
       activePageId: options.activePageId,
@@ -502,6 +531,7 @@ export function ensureStudioLiveTscrBidirectionalStream(
       onRemoteSceneMutation: options.onRemoteSceneMutation,
       onRemoteSpatialPose: options.onRemoteSpatialPose,
     });
+    activeSharedStream.attachSharedSpatialPoseBridge();
   }
   return activeSharedStream;
 }

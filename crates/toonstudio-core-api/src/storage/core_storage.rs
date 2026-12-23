@@ -15,6 +15,7 @@ pub trait CoreStorage: Send + Sync {
     fn verify_user_email(&self, user_id: &str, verified_at: &str) -> Result<bool, StorageError>;
     fn revoke_user_sessions(&self, user_id: &str) -> Result<u64, StorageError>;
     fn unlink_provider(&self, user_id: &str, provider: &str) -> Result<(bool, u64), StorageError>;
+    fn force_unlink_provider(&self, user_id: &str, provider: &str) -> Result<bool, StorageError>;
     fn issue_one_time_token(
         &self,
         purpose: &str,
@@ -158,6 +159,10 @@ pub trait CoreStorage: Send + Sync {
         owner: &str,
         session_id: &str,
     ) -> Result<(UploadSessionRecord, Vec<u32>, u64), StorageError>;
+    fn purge_expired_upload_sessions(
+        &self,
+        now_ms: u64,
+    ) -> Result<(Vec<String>, usize), StorageError>;
 
     fn record_traffic_event(&self, event: TrafficEventRecord) -> Result<(), StorageError>;
     fn traffic_event_count(&self) -> usize;

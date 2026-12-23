@@ -86,6 +86,26 @@ impl RustDbStorage {
         self.notify_r2_dirty();
         Ok(out)
     }
+    pub(super) fn db_force_unlink_provider(
+        &self,
+        user_id: &str,
+        provider: &str,
+    ) -> Result<bool, StorageError> {
+        let mut db = self.lock_db()?;
+        let Some(mut u) = self.cache.find_user_by_id(user_id) else {
+            return Ok(false);
+        };
+        if !u.linked_providers.remove(provider) {
+            return Ok(false);
+        }
+        db.with_txn(&self.fail_next_writes, |h, txn| {
+            persist_user_txn(h, txn, &u)
+        })?;
+        let out = self.cache.force_unlink_provider(user_id, provider)?;
+        drop(db);
+        self.notify_r2_dirty();
+        Ok(out)
+    }
     pub(super) fn db_issue_one_time_token(
         &self,
         purpose: &str,

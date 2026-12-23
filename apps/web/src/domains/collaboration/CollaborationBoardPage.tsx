@@ -291,7 +291,7 @@ export function CollaborationBoardPage() {
   );
   return <Container size="wide" className="gig-board py-6 sm:py-8">
     <SceneHead
-      scene="pinboard"
+      scene={isPlazaView ? "crew" : "pinboard"}
       size="strip"
       title={bt("구인", "Gigs")}
       titleId="collaboration-title"
@@ -309,7 +309,7 @@ export function CollaborationBoardPage() {
       ]}
     />
     {isPlazaView ? <p className="mb-0 mt-3 text-sm text-fg-2">{bt("대화는 광장 전체 또는 공고에 공개돼요.", "Messages are visible to the whole plaza or the listing.")}</p> : null}
-    <CollaborationVisualHeroStrip variant="board" activeFilterCount={activeFilterCount} />
+    <CollaborationVisualHeroStrip variant={isPlazaView ? "plaza" : "board"} activeFilterCount={activeFilterCount} />
     <section id="collaboration-results" className="mt-6 scroll-mt-24" aria-label={isPlazaView ? bt("구인·의뢰 보기", "Gigs views") : bt("공고 검색과 필터", "Post search and filters")}>
       <div id={VIEW_SWITCH_ID} style={VIEW_SWITCH_STYLE} className={`border-b border-transparent ${VIEW_SWITCH_SCROLL_MARGIN}`}>
         <MoreMenu label={bt("공고 보기", "Browse")} text={viewText} items={viewItems} className="h-11!" />

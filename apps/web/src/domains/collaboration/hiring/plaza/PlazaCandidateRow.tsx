@@ -12,6 +12,7 @@ import { PlazaDayBand } from "./PlazaDayBand";
 import { PlazaFitMeter } from "./PlazaFitMeter";
 import { PlazaPersonGlyph } from "./PlazaPersonGlyph";
 import { PlazaAvatarFigure } from "./avatar/PlazaAvatarFigure";
+import { PlazaCastPortrait } from "./avatar/PlazaCastPortrait";
 import { resolveArchetypeForRole } from "./avatar/plaza-avatar-catalog";
 import { availabilityCopyKey, reasonCopyKey, usePlazaCopy, worstCopyKey } from "./plaza-copy";
 import { pickRowReasons, showsTrust } from "./plaza-people-model";
@@ -162,6 +163,14 @@ export function PlazaCandidateRow({
       <div id={detailsId} hidden={!expanded} className="flex flex-col gap-3 pb-3 pl-10">
         {expanded ? (
           <>
+            {isStudio ? (
+              <div className="flex items-center gap-2.5">
+                <PlazaCastPortrait archetypeId={archetypeId} size={44} />
+                <span className="text-xs text-fg-2 [word-break:keep-all]">
+                  {roleLabel(person.roleCode)} · {status}
+                </span>
+              </div>
+            ) : null}
             {person.utcOffsetHours !== undefined ? <PlazaDayBand utcOffsetHours={person.utcOffsetHours} example={isExample} /> : null}
             {trust ? (
               <div data-plaza-trust="" className="flex flex-col gap-0.5">

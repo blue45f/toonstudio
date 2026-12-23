@@ -3,6 +3,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { StudioBuildPlacedFixture } from "../studio-virtual-space-build-mode-vitality";
 import { studioVirtualDecorationPreset, type StudioVirtualDecorationState } from "../studio-virtual-space-customization";
+import { STUDIO_CURATED_SPACE_THEME_KEYS } from "../studio-virtual-space-theme";
+import { studioSpaceThemeArtworkUrl } from "../studio-virtual-space-theme-artwork";
 import { studioOfficeEnvironmentManifest } from "../studio-virtual-space-office-environments";
 import { studioVirtualToonHqManifest } from "./hq/toon-hq-manifest";
 import { office2dBackdropAssetUrls, OFFICE2D_ROOM_ART_SPECS } from "./office2d-backdrop-art";
@@ -28,10 +30,13 @@ function deferredImage() {
 }
 
 describe("Office2D 꾸미기 이미지 준비", () => {
-  it("본사에서는 벽화와 방 소품만 이어 받고 바닥 캐시는 바닥 레이어 이미지로만 갱신한다", () => {
+  it("본사에서는 벽화·방 소품·핵심 5종 테마 아트워크를 이어 받고 바닥 캐시는 바닥 레이어 이미지로만 갱신한다", () => {
     const scene = office2dSceneFor(studioVirtualToonHqManifest(false));
-    const expected = Object.values(OFFICE2D_ROOM_ART_SPECS).flatMap((spec) =>
-      spec.propUrl ? [spec.backdropUrl, spec.propUrl] : [spec.backdropUrl]);
+    const expected = [
+      ...STUDIO_CURATED_SPACE_THEME_KEYS.map((key) => studioSpaceThemeArtworkUrl(key)),
+      ...Object.values(OFFICE2D_ROOM_ART_SPECS).flatMap((spec) =>
+        spec.propUrl ? [spec.backdropUrl, spec.propUrl] : [spec.backdropUrl]),
+    ];
     expect(new Set(office2dBackdropAssetUrls(scene.kind))).toEqual(new Set(expected));
     const floor = office2dFloorAssetUrls(scene);
     expect(floor.has(office2dObjectUrl("rug-rect"))).toBe(true);

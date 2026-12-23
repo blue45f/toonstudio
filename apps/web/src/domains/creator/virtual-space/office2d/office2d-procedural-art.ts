@@ -122,23 +122,39 @@ function tiles(ctx: Office2dCanvas2D, region: Office2dFloorRegion, size: number,
 }
 
 /** 방 바닥 한 칸을 그린다. 렌더러가 청크 단위로 잘라(clip) 호출한다. */
-export function paintOffice2dFloor(ctx: Office2dCanvas2D, region: Office2dFloorRegion, genericTone = "#e9e1d2"): void {
+export function paintOffice2dFloor(
+  ctx: Office2dCanvas2D,
+  region: Office2dFloorRegion,
+  genericTone = "#e9e1d2",
+  themeBase?: string | null,
+  themeAccent?: string | null,
+): void {
   const random = office2dRandom(region.seed);
+  const themedPlanks = (fallback: PlankPalette): PlankPalette => {
+    if (!themeBase) return fallback;
+    const accent = themeAccent ?? shade(themeBase, -0.14);
+    return {
+      base: themeBase,
+      alt: shade(themeBase, -0.055),
+      seam: accent,
+      grain: shade(accent, -0.12),
+    };
+  };
   ctx.save();
   ctx.beginPath();
   ctx.rect(region.x, region.y, region.width, region.height);
   ctx.clip();
   switch (region.floor) {
-    case "oak": planks(ctx, region, { base: "#dcbb92", alt: "#d4b086", seam: "#b38b63", grain: "#9c7650" }, random); break;
-    case "walnut": planks(ctx, region, { base: "#b48861", alt: "#aa7d57", seam: "#7c5638", grain: "#6b472c" }, random); break;
-    case "herringbone": herringbone(ctx, region, { base: "#d7af82", alt: "#cda477", seam: "#a57b54", grain: "#8d6744" }, random); break;
-    case "carpet-sage": speckle(ctx, region, "#a9bf9f", ["#a2b898", "#b1c6a7", "#a5bb9b"], 14, random); break;
-    case "carpet-navy": speckle(ctx, region, "#4d5d82", ["#48587c", "#55668b", "#506186"], 14, random); break;
-    case "terrazzo": speckle(ctx, region, "#ebe5da", ["#ddd3c4", "#e4cfc6", "#d3dccf", "#d8d5e2", "#eadcbf"], 3.2, random, 3); break;
-    case "concrete": tiles(ctx, region, 96, "#cfccc6", "#c7c3bc", "#b7b2aa", random); speckleOverlay(ctx, region, random); break;
-    case "tile-cream": tiles(ctx, region, 48, "#f2e9d7", "#ebe0ca", "#d8cbb2", random); break;
-    case "cork": speckle(ctx, region, "#c99d6b", ["#c09363", "#d2a774", "#b98c5c"], 16, random); break;
-    case "generic": ctx.fillStyle = genericTone; ctx.fillRect(region.x, region.y, region.width, region.height); break;
+    case "oak": planks(ctx, region, themedPlanks({ base: "#dcbb92", alt: "#d4b086", seam: "#b38b63", grain: "#9c7650" }), random); break;
+    case "walnut": planks(ctx, region, themedPlanks({ base: "#b48861", alt: "#aa7d57", seam: "#7c5638", grain: "#6b472c" }), random); break;
+    case "herringbone": herringbone(ctx, region, themedPlanks({ base: "#d7af82", alt: "#cda477", seam: "#a57b54", grain: "#8d6744" }), random); break;
+    case "carpet-sage": speckle(ctx, region, themeBase ?? "#a9bf9f", themeBase ? [shade(themeBase, -0.05), shade(themeBase, 0.05), themeAccent ?? shade(themeBase, -0.09)] : ["#a2b898", "#b1c6a7", "#a5bb9b"], 14, random); break;
+    case "carpet-navy": speckle(ctx, region, themeBase ?? "#4d5d82", themeBase ? [shade(themeBase, -0.06), shade(themeBase, 0.06), themeAccent ?? shade(themeBase, 0.1)] : ["#48587c", "#55668b", "#506186"], 14, random); break;
+    case "terrazzo": speckle(ctx, region, themeBase ?? "#ebe5da", themeBase ? [shade(themeBase, -0.08), shade(themeBase, 0.06), themeAccent ?? shade(themeBase, -0.12), shade(themeBase, -0.04)] : ["#ddd3c4", "#e4cfc6", "#d3dccf", "#d8d5e2", "#eadcbf"], 3.2, random, 3); break;
+    case "concrete": tiles(ctx, region, 96, themeBase ?? "#cfccc6", themeBase ? shade(themeBase, -0.05) : "#c7c3bc", themeAccent ?? "#b7b2aa", random); speckleOverlay(ctx, region, random); break;
+    case "tile-cream": tiles(ctx, region, 48, themeBase ?? "#f2e9d7", themeBase ? shade(themeBase, -0.05) : "#ebe0ca", themeAccent ?? "#d8cbb2", random); break;
+    case "cork": speckle(ctx, region, themeBase ?? "#c99d6b", themeBase ? [shade(themeBase, -0.06), shade(themeBase, 0.06), themeAccent ?? shade(themeBase, -0.1)] : ["#c09363", "#d2a774", "#b98c5c"], 16, random); break;
+    case "generic": ctx.fillStyle = themeBase ?? genericTone; ctx.fillRect(region.x, region.y, region.width, region.height); break;
   }
   ctx.restore();
 }
@@ -175,10 +191,14 @@ const WALL_CAP = "#5f4c3d";
 const WALL_CAP_LIGHT = "#7a6352";
 
 /** 옆벽·남쪽 낮은 벽(위에서 본 윗면). 바닥 패스에서 그린다. */
-export function paintOffice2dLowWall(ctx: Office2dCanvas2D, wall: Office2dWall): void {
-  ctx.fillStyle = WALL_CAP;
+export function paintOffice2dLowWall(
+  ctx: Office2dCanvas2D,
+  wall: Office2dWall,
+  capPalette?: { readonly cap: string; readonly capLight: string },
+): void {
+  ctx.fillStyle = capPalette?.cap ?? WALL_CAP;
   ctx.fillRect(wall.x, wall.y, wall.width, wall.height);
-  ctx.fillStyle = WALL_CAP_LIGHT;
+  ctx.fillStyle = capPalette?.capLight ?? WALL_CAP_LIGHT;
   if (wall.side === "south") {
     ctx.fillRect(wall.x, wall.y, wall.width, 3);
     ctx.fillStyle = "rgba(0, 0, 0, 0.18)";
@@ -199,12 +219,16 @@ function shade(hex: string, amount: number): string {
  * 북쪽 정면 벽(3/4 시점 벽면). 윗면 캡 + 그라데이션 벽면 + 걸레받이 + 패널 줄눈.
  * 벽 장식 이미지는 렌더러가 이 위에 얹는다.
  */
-export function paintOffice2dNorthWall(ctx: Office2dCanvas2D, wall: Office2dWall): void {
+export function paintOffice2dNorthWall(
+  ctx: Office2dCanvas2D,
+  wall: Office2dWall,
+  capPalette?: { readonly cap: string; readonly capLight: string },
+): void {
   const cap = 12;
   const baseboard = 8;
-  ctx.fillStyle = WALL_CAP;
+  ctx.fillStyle = capPalette?.cap ?? WALL_CAP;
   ctx.fillRect(wall.x, wall.y, wall.width, cap);
-  ctx.fillStyle = WALL_CAP_LIGHT;
+  ctx.fillStyle = capPalette?.capLight ?? WALL_CAP_LIGHT;
   ctx.fillRect(wall.x, wall.y + cap - 3, wall.width, 3);
   const face = ctx.createLinearGradient(0, wall.y + cap, 0, wall.y + wall.height);
   face.addColorStop(0, shade(wall.tone, 0.04));

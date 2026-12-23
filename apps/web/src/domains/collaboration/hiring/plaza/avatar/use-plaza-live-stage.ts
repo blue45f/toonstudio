@@ -22,6 +22,7 @@ import type {
   PlazaEmoteId,
   PlazaFacing,
   PlazaLandmarkId,
+  PlazaLightingId,
   PlazaLiveness,
   PlazaSelf,
   PlazaStageThemeId,
@@ -51,6 +52,7 @@ export const SELF_SPEAKER_KEY = "__self__";
 interface StoredStagePrefs {
   readonly visualMode: PlazaVisualMode;
   readonly themeId: PlazaStageThemeId;
+  readonly lightingId: PlazaLightingId;
   readonly archetypeId: PlazaAvatarArchetypeId | null;
   readonly headline: string;
   readonly soundEnabled: boolean;
@@ -59,10 +61,13 @@ interface StoredStagePrefs {
 const DEFAULT_PREFS: StoredStagePrefs = Object.freeze({
   visualMode: "studio",
   themeId: "creator-plaza",
+  lightingId: "daylight",
   archetypeId: null,
   headline: "",
   soundEnabled: false,
 });
+
+const LIGHTING_IDS: readonly PlazaLightingId[] = ["daylight", "golden", "night"];
 
 function readStagePrefs(): StoredStagePrefs {
   const raw = readPlazaStorage("local", PLAZA_STORAGE_KEYS.stagePrefs);
@@ -70,10 +75,11 @@ function readStagePrefs(): StoredStagePrefs {
   const rec = raw as Record<string, unknown>;
   const visualMode: PlazaVisualMode = rec.visualMode === "blueprint" ? "blueprint" : "studio";
   const themeId = PLAZA_STAGE_THEMES.some((t) => t.id === rec.themeId) ? (rec.themeId as PlazaStageThemeId) : "creator-plaza";
+  const lightingId: PlazaLightingId = LIGHTING_IDS.includes(rec.lightingId as PlazaLightingId) ? (rec.lightingId as PlazaLightingId) : "daylight";
   const archetypeId = PLAZA_AVATAR_ARCHETYPES.some((a) => a.id === rec.archetypeId) ? (rec.archetypeId as PlazaAvatarArchetypeId) : null;
   const headline = typeof rec.headline === "string" ? rec.headline.trim().slice(0, 48) : "";
   const soundEnabled = rec.soundEnabled === true;
-  return { visualMode, themeId, archetypeId, headline, soundEnabled };
+  return { visualMode, themeId, lightingId, archetypeId, headline, soundEnabled };
 }
 
 let lastChimeAtMs = 0;
@@ -150,6 +156,7 @@ export interface UsePlazaLiveStageOptions {
 export interface PlazaLiveStageState {
   readonly visualMode: PlazaVisualMode;
   readonly themeId: PlazaStageThemeId;
+  readonly lightingId: PlazaLightingId;
   readonly archetypeId: PlazaAvatarArchetypeId;
   readonly headline: string;
   readonly soundEnabled: boolean;
@@ -167,6 +174,7 @@ export interface PlazaLiveStageState {
   readonly emotesBySpeaker: ReadonlyMap<string, EmoteBurstEntry>;
   readonly setVisualMode: (mode: PlazaVisualMode) => void;
   readonly setThemeId: (themeId: PlazaStageThemeId) => void;
+  readonly setLightingId: (lightingId: PlazaLightingId) => void;
   readonly setArchetypeId: (id: PlazaAvatarArchetypeId) => void;
   readonly setHeadline: (headline: string) => void;
   readonly toggleSound: () => void;
@@ -414,6 +422,7 @@ export function usePlazaLiveStage(options: UsePlazaLiveStageOptions): PlazaLiveS
   return {
     visualMode: prefs.visualMode,
     themeId: prefs.themeId,
+    lightingId: prefs.lightingId,
     archetypeId: resolvedArchetype,
     headline: prefs.headline,
     soundEnabled: prefs.soundEnabled,
@@ -427,6 +436,7 @@ export function usePlazaLiveStage(options: UsePlazaLiveStageOptions): PlazaLiveS
     emotesBySpeaker: emoteMap,
     setVisualMode: (visualMode) => updatePrefs({ visualMode }),
     setThemeId: (themeId) => updatePrefs({ themeId }),
+    setLightingId: (lightingId) => updatePrefs({ lightingId }),
     setArchetypeId: (archetypeId) => updatePrefs({ archetypeId }),
     setHeadline: (headline) => updatePrefs({ headline: headline.trim().slice(0, 48) }),
     toggleSound: () => updatePrefs({ soundEnabled: !prefs.soundEnabled }),

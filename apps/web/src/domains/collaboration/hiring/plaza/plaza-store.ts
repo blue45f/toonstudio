@@ -21,10 +21,13 @@ export interface PlazaTalkDraft {
   readonly nonce: number;
 }
 
-export type PlazaWalkTarget = { readonly personId: string } | { readonly postId: string };
+export type PlazaWalkTarget =
+  | { readonly personId: string }
+  | { readonly postId: string }
+  | { readonly zoneId: PlazaZoneId };
 
 export interface PlazaWalkRequest {
-  readonly kind: "person" | "post";
+  readonly kind: "person" | "post" | "zone";
   readonly id: string;
   readonly nonce: number;
 }
@@ -138,7 +141,9 @@ export const usePlazaStore = create<PlazaStore>()((set, get) => ({
       walkRequest:
         "personId" in target
           ? { kind: "person", id: target.personId, nonce: state.nonce + 1 }
-          : { kind: "post", id: target.postId, nonce: state.nonce + 1 },
+          : "postId" in target
+            ? { kind: "post", id: target.postId, nonce: state.nonce + 1 }
+            : { kind: "zone", id: target.zoneId, nonce: state.nonce + 1 },
     })),
   announce: (text) => set((state) => ({ nonce: state.nonce + 1, announcement: { text, nonce: state.nonce + 1 } })),
   setExampleMode: (on) => set({ exampleMode: on }),

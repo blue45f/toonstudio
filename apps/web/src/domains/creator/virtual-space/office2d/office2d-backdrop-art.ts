@@ -9,7 +9,11 @@ import {
   ILLUSTRATED_2D_WORKSTATIONS,
   type Illustrated2dWorkstationPlacement,
 } from "../studio-virtual-space-illustrated-2d-runtime";
-import type { StudioSpaceThemeKey } from "../studio-virtual-space-theme";
+import {
+  STUDIO_CURATED_SPACE_THEME_KEYS,
+  type StudioSpaceThemeKey,
+} from "../studio-virtual-space-theme";
+import { studioSpaceThemeArtworkUrl } from "../studio-virtual-space-theme-artwork";
 import { TOON_HQ_ROOMS, type ToonHqRoom } from "./hq/toon-hq-blueprint";
 import type { Office2dActor } from "./office2d-actors";
 import type { Office2dCamera } from "./office2d-camera";
@@ -17,6 +21,7 @@ import { CAMPUS_MURAL_SLOTS, CAMPUS_SPACE_ART_V16_SLOTS, paintCampusFloorMedalli
 import { office2dRoundRect, type Office2dCanvas2D } from "./office2d-procedural-art";
 import type { Office2dDrawable } from "./office2d-renderer";
 import type { Office2dScene, Office2dSceneObject, Office2dWall } from "./office2d-scene";
+import { office2dThemeRoomAccent } from "./office2d-theme-tint";
 
 const HQ_ROOM_BY_ID: ReadonlyMap<string, ToonHqRoom> = new Map(
   TOON_HQ_ROOMS.map((room) => [room.id, room] as const),
@@ -65,9 +70,9 @@ export const OFFICE2D_ROOM_ART_SPECS: Readonly<Record<string, Office2dRoomArtSpe
     workstationId: "nb-studio-main-cintiq",
     badgeKo: "🎨 HDR 컬러·역광 랩",
     badgeEn: "HDR Color Lab",
-    sfxKo: "반짝— ✨",
-    sfxEn: "GLOW— ✨",
-    accent: "#f472b6",
+    sfxKo: "채색 ON 🎨",
+    sfxEn: "COLOR ON 🎨",
+    accent: "#0d9488",
   },
   "hq-bg3d-lab": {
     roomId: "hq-bg3d-lab",
@@ -179,11 +184,17 @@ export const OFFICE2D_ROOM_ART_SPECS: Readonly<Record<string, Office2dRoomArtSpe
 
 
 
-/** 벽화와 방 연출을 그리는 본사·캠퍼스 원화를 지연 적재한다. */
+/** 벽화와 방 연출을 그리는 본사·캠퍼스 원화와 핵심 테마 파노라마를 지연 적재한다. */
 export function office2dBackdropAssetUrls(kind: Office2dScene["kind"]): readonly string[] {
-  if (kind === "campus") return Object.values(CAMPUS_SPACE_ART_V16_SLOTS);
-  if (kind !== "toon-hq") return [];
   const urls = new Set<string>();
+  for (const themeKey of STUDIO_CURATED_SPACE_THEME_KEYS) {
+    urls.add(studioSpaceThemeArtworkUrl(themeKey));
+  }
+  if (kind === "campus") {
+    for (const url of Object.values(CAMPUS_SPACE_ART_V16_SLOTS)) urls.add(url);
+    return [...urls];
+  }
+  if (kind !== "toon-hq") return [];
   for (const spec of Object.values(OFFICE2D_ROOM_ART_SPECS)) {
     urls.add(spec.backdropUrl);
     if (spec.propUrl) urls.add(spec.propUrl);
@@ -214,7 +225,7 @@ function findStation(id: string): Illustrated2dWorkstationPlacement {
 
 /**
  * 바닥 청크에 방별 건축 존 매트(톤 인레이와 얇은 경계선)를 차분하게 합성한다.
- * 원근감 있는 일러스트를 평면 바닥에 흐리게 겹치면 가구·아바타 가독성을 해치므로 절제된 컬러 매트만 표현한다.
+ * 선택한 공간 테마의 악센트를 반영해 바닥과 벽·가구가 한 세트로 어우러지게 한다.
  */
 export function paintOffice2dRoomFloorBackdrops(
   ctx: Office2dCanvas2D,
@@ -223,10 +234,10 @@ export function paintOffice2dRoomFloorBackdrops(
   originY: number,
   chunkSize: number,
   getImage: (url: string) => Office2dDrawable | null,
-  _spaceTheme?: StudioSpaceThemeKey | null,
+  spaceTheme?: StudioSpaceThemeKey | null,
 ): void {
   if (scene.kind === "campus") {
-    paintCampusFloorMedallions(ctx, originX, originY, chunkSize, getImage);
+    paintCampusFloorMedallions(ctx, originX, originY, chunkSize, getImage, spaceTheme);
     return;
   }
   if (scene.kind !== "toon-hq") return;
@@ -240,14 +251,21 @@ export function paintOffice2dRoomFloorBackdrops(
     if (insetX >= originX + chunkSize || insetX + insetW <= originX || insetY >= originY + chunkSize || insetY + insetH <= originY) {
       continue;
     }
+    const accent = office2dThemeRoomAccent(spaceTheme, spec.accent);
     ctx.save();
     office2dRoundRect(ctx, insetX, insetY, insetW, insetH, 16);
-    ctx.fillStyle = spec.accent;
-    ctx.globalAlpha = 0.04;
+    ctx.fillStyle = accent;
+    ctx.globalAlpha = 0.055;
     ctx.fill();
+    ctx.strokeStyle = accent;
+    ctx.globalAlpha = 0.14;
+    ctx.lineWidth = 1.25;
+    ctx.stroke();
     ctx.restore();
   }
 }
+
+const THEME_WINDOW_MURAL_ROOMS = new Set(["hq-lobby", "hq-lounge", "hq-ink-bay", "hq-meeting-room", "skyport", "creator-plaza"]);
 
 /**
  * 북쪽 벽에 고해상도 스튜디오 콘셉트 아트 윈도우(액자형 파노라마 뮤럴)를 그린다.
@@ -258,11 +276,16 @@ export function paintOffice2dNorthWallArtMural(
   getImage: (url: string) => Office2dDrawable | null,
   time: number,
   reducedMotion: boolean,
+  spaceTheme?: StudioSpaceThemeKey | null,
 ): void {
   const campusSpec = CAMPUS_MURAL_SLOTS[wall.roomId];
   const spec = OFFICE2D_ROOM_ART_SPECS[wall.roomId] ?? (campusSpec ? { backdropUrl: campusSpec.url, accent: campusSpec.accent } : undefined);
   if (!spec || wall.width < 220) return;
-  const img = getImage(spec.backdropUrl);
+  const themedUrl =
+    spaceTheme && spaceTheme !== "modern-office" && THEME_WINDOW_MURAL_ROOMS.has(wall.roomId)
+      ? studioSpaceThemeArtworkUrl(spaceTheme)
+      : null;
+  const img = (themedUrl ? getImage(themedUrl) : null) ?? getImage(spec.backdropUrl);
   if (!img) return;
   const muralW = Math.min(136, wall.width * 0.26);
   const muralH = Math.min(52, wall.height - 26);
@@ -270,6 +293,7 @@ export function paintOffice2dNorthWallArtMural(
   const my = wall.y + 14;
   if (wall.signX !== undefined && Math.abs(mx + muralW / 2 - wall.signX) < muralW * 0.85) return;
 
+  const accent = office2dThemeRoomAccent(spaceTheme, spec.accent);
   ctx.save();
   ctx.fillStyle = "#181512";
   office2dRoundRect(ctx, mx - 3, my - 3, muralW + 6, muralH + 6, 8);
@@ -280,9 +304,9 @@ export function paintOffice2dNorthWallArtMural(
   ctx.drawImage(img, mx, my, muralW, muralH);
   ctx.restore();
 
-  const glow = reducedMotion ? 0.45 : 0.4 + Math.sin(time * 2.2 + wall.x * 0.01) * 0.15;
+  const glow = reducedMotion ? 0.42 : 0.36 + Math.sin(time * 1.8 + wall.x * 0.01) * 0.1;
   ctx.save();
-  ctx.strokeStyle = spec.accent;
+  ctx.strokeStyle = accent;
   ctx.globalAlpha = glow;
   ctx.lineWidth = 1.6;
   office2dRoundRect(ctx, mx - 2, my - 2, muralW + 4, muralH + 4, 7);
@@ -291,15 +315,17 @@ export function paintOffice2dNorthWallArtMural(
 }
 
 /**
- * 각 방의 제작 파이프라인 성격을 살리는 실시간 공간 배경 이펙트(홀로그램·프리즘·타로 오라클·사운드 파형)를 렌더링한다.
+ * 북쪽 벽 채광창에서 각 작업실 바닥으로 드리우는 차분한 아틀리에 자연광을 그린다.
+ * (바닥 한가운데 네온 링·타로 원·이퀄라이저·코너 홀로그램 스탬프 등 장식 슬롭을 배제하고 작업실 가독성을 유지한다.)
  */
 export function paintOffice2dRoomAmbientEffects(
   ctx: Office2dCanvas2D,
   scene: Office2dScene,
   visible: { readonly minX: number; readonly minY: number; readonly maxX: number; readonly maxY: number },
-  time: number,
-  reducedMotion: boolean,
-  getImage: (url: string) => Office2dDrawable | null,
+  _time: number,
+  _reducedMotion: boolean,
+  _getImage: (url: string) => Office2dDrawable | null,
+  spaceTheme?: StudioSpaceThemeKey | null,
 ): void {
   if (scene.kind !== "toon-hq") return;
   for (const room of TOON_HQ_ROOMS) {
@@ -308,116 +334,20 @@ export function paintOffice2dRoomAmbientEffects(
     }
     const spec = OFFICE2D_ROOM_ART_SPECS[room.id];
     if (!spec) continue;
-    const cx = room.x + room.width * 0.5;
-    const cy = room.y + room.height * 0.56;
-    const pulse = reducedMotion ? 0.5 : 0.5 + Math.sin(time * 2.4 + room.x * 0.02) * 0.25;
 
+    const accent = office2dThemeRoomAccent(spaceTheme, spec.accent);
     ctx.save();
-    if (room.id === "hq-bg3d-lab") {
-      // 3D 배경 랩: 회전하는 홀로그램 투영 링 + 아이소메트릭 와이어프레임 큐브
-      ctx.strokeStyle = `rgba(56, 189, 248, ${0.24 + pulse * 0.18})`;
-      ctx.lineWidth = 1.6;
-      ctx.setLineDash([6, 5]);
-      ctx.beginPath();
-      ctx.ellipse(cx, cy + 16, 56, 24, 0, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.setLineDash([]);
-      const angle = reducedMotion ? 0.4 : time * 0.9;
-      const r = 18;
-      ctx.strokeStyle = `rgba(251, 191, 36, ${0.35 + pulse * 0.2})`;
-      ctx.beginPath();
-      for (let i = 0; i < 4; i += 1) {
-        const a = angle + (i * Math.PI) / 2;
-        const px = cx + Math.cos(a) * r;
-        const py = cy - 6 + Math.sin(a) * (r * 0.45);
-        if (i === 0) ctx.moveTo(px, py);
-        else ctx.lineTo(px, py);
-      }
-      ctx.closePath();
-      ctx.stroke();
-    } else if (room.id === "hq-story-room") {
-      // 콘티·시나리오 룸: 황금빛 타로·플롯 성좌 링
-      ctx.strokeStyle = `rgba(192, 132, 252, ${0.22 + pulse * 0.15})`;
-      ctx.lineWidth = 1.4;
-      ctx.beginPath();
-      ctx.ellipse(cx, cy + 10, 52, 22, 0, 0, Math.PI * 2);
-      ctx.stroke();
-    } else if (room.id === "hq-color-lab") {
-      // 채색 랩: 프리즘 오로라 글로우
-      const grad = ctx.createRadialGradient(cx, cy, 4, cx, cy, 74);
-      grad.addColorStop(0, `rgba(244, 114, 182, ${0.14 + pulse * 0.08})`);
-      grad.addColorStop(0.5, `rgba(56, 189, 248, ${0.1 + pulse * 0.06})`);
-      grad.addColorStop(1, "rgba(56, 189, 248, 0)");
-      ctx.fillStyle = grad;
-      ctx.beginPath();
-      ctx.arc(cx, cy, 74, 0, Math.PI * 2);
-      ctx.fill();
-    } else if (room.id === "hq-lettering-desk") {
-      // 식자·사운드실: 폴리 사운드 이퀄라이저 파형
-      ctx.fillStyle = `rgba(168, 85, 247, ${0.28 + pulse * 0.2})`;
-      for (let i = -3; i <= 3; i += 1) {
-        const barH = reducedMotion ? 10 : 6 + Math.abs(Math.sin(time * 4.5 + i * 0.9)) * 14;
-        ctx.fillRect(cx + i * 8 - 2, cy + 20 - barH, 4, barH);
-      }
-    } else if (room.id === "hq-war-room") {
-      // 마감 워룸: 레이더 스윕 링
-      ctx.strokeStyle = `rgba(249, 115, 22, ${0.22 + pulse * 0.16})`;
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      ctx.ellipse(cx, cy + 12, 48, 20, 0, 0, Math.PI * 2);
-      ctx.stroke();
-    } else if (room.id === "hq-ink-bay") {
-      // 펜선·원고실: 듀얼 신티크 크로스헤어 & G펜 집중선 링
-      ctx.strokeStyle = `rgba(56, 189, 248, ${0.22 + pulse * 0.16})`;
-      ctx.lineWidth = 1.4;
-      ctx.setLineDash([8, 4]);
-      ctx.beginPath();
-      ctx.ellipse(cx, cy + 12, 54, 21, 0, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.setLineDash([]);
-    } else if (room.id === "hq-review-room" || room.id === "hq-publish-desk") {
-      // 시사회·송고 데스크: 글로벌 업링크 & 시네마 스포트라이트 오라
-      ctx.strokeStyle = room.id === "hq-publish-desk"
-        ? `rgba(236, 72, 153, ${0.24 + pulse * 0.16})`
-        : `rgba(96, 165, 250, ${0.24 + pulse * 0.16})`;
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      ctx.ellipse(cx, cy + 10, 50, 20, 0, 0, Math.PI * 2);
-      ctx.stroke();
-    } else if (room.id === "hq-lounge") {
-      // 에스프레소 라운지: 따뜻한 골든 아로마 파동
-      ctx.strokeStyle = `rgba(245, 158, 11, ${0.2 + pulse * 0.14})`;
-      ctx.lineWidth = 1.4;
-      ctx.beginPath();
-      ctx.ellipse(cx, cy + 14, 44, 18, 0, 0, Math.PI * 2);
-      ctx.stroke();
-    }
-
-    // 북쪽 벽 창문에서 바닥으로 드리우는 대각선 볼류메트릭 채광(Sunbeam / Neon Light Shaft)
-    const beamGrad = ctx.createLinearGradient(room.x + 28, room.y + 72, room.x + 124, room.y + 216);
-    beamGrad.addColorStop(0, `${spec.accent}1f`);
+    const beamGrad = ctx.createLinearGradient(room.x + 28, room.y + 72, room.x + 124, room.y + 212);
+    beamGrad.addColorStop(0, `${accent}18`);
     beamGrad.addColorStop(1, "rgba(255, 255, 255, 0)");
     ctx.fillStyle = beamGrad;
     ctx.beginPath();
     ctx.moveTo(room.x + 24, room.y + 74);
-    ctx.lineTo(room.x + 106, room.y + 74);
-    ctx.lineTo(room.x + 150, room.y + 214);
-    ctx.lineTo(room.x + 48, room.y + 214);
+    ctx.lineTo(room.x + 104, room.y + 74);
+    ctx.lineTo(room.x + 144, room.y + 210);
+    ctx.lineTo(room.x + 48, room.y + 210);
     ctx.closePath();
     ctx.fill();
-
-    // 2.5D 특화 소품 아이콘 배지(방 우하단 코너 홀로그램 스탬프)
-    if (spec.propUrl) {
-      const propImg = getImage(spec.propUrl);
-      if (propImg) {
-        const pw = 54;
-        const ph = 48;
-        const px = room.x + room.width - pw - 18;
-        const py = room.y + room.height - ph - 22;
-        ctx.globalAlpha = 0.86;
-        ctx.drawImage(propImg, px, py, pw, ph);
-      }
-    }
     ctx.restore();
   }
 }

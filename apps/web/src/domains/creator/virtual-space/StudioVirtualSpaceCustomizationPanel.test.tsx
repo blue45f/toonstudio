@@ -145,7 +145,7 @@ describe("StudioVirtualSpaceCustomizationPanel", () => {
     expect(onDecorations).not.toHaveBeenCalled();
   });
 
-  it("오피스 직군 원클릭 코디 프리셋과 웰니스·댄스 모션 즉시 실행 버튼을 지원한다", () => {
+  it("오피스 직군 원클릭 코디 프리셋과 작업 중 스트레칭 즉시 실행 버튼을 지원한다", () => {
     const onCharacter = vi.fn();
     const onTriggerEmote = vi.fn();
     render(<StudioVirtualSpaceCustomizationPanel
@@ -167,11 +167,12 @@ describe("StudioVirtualSpaceCustomizationPanel", () => {
       nameplateKey: "sky",
     }));
 
+    fireEvent.click(screen.getByRole("button", { name: /목·어깨 풀기/u }));
+    expect(onTriggerEmote).toHaveBeenCalledWith("neck-stretch");
+
     fireEvent.click(screen.getByRole("button", { name: /아침 체조/u }));
     expect(onTriggerEmote).toHaveBeenCalledWith("calisthenics");
-
-    fireEvent.click(screen.getByRole("button", { name: /아이돌 군무/u }));
-    expect(onTriggerEmote).toHaveBeenCalledWith("kpop-dance");
+    expect(screen.queryByRole("button", { name: /아이돌 군무/u })).toBeNull();
   });
 
   it("다중 가구를 한 번에 이동·회전한 뒤 배경 밀도를 바꿔도 실행 취소·다시 실행 이력이 보존되고 1작업 1이력 단위로 복원된다", () => {

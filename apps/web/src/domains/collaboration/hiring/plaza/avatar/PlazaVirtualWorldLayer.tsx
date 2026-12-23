@@ -1,17 +1,20 @@
 /**
- * 광장 세계 바닥 아래층: 캐릭터 보기의 바탕 무늬(손으로 그린 원고 재료 SVG) · 명소 넷 · 내 다른 탭 표지.
- * 원고 도면 보기에서는 바탕 무늬 없이 칸 무늬와 명소만 그린다.
- * 명소는 칸 사이 세로 길 위(자리 격자·간판·출발점과 겹치지 않는 곳)에 테두리 단추 + 선 아이콘으로 놓는다.
- * 키보드는 상태 줄 [⋯] 메뉴의 같은 항목으로 닿는다(바닥 단추는 탭 정지점이 아니다).
+ * 광장 세계 바닥 아래층: 캐릭터 보기의 2.5D 아틀리에 원화 바탕(CSS background-image) · 원고 재료 패턴 · 6구역 건축·가구·채광 SVG · 4대 건축 미니어처 명소 · 내 다른 탭 표지.
+ * - 원고 도면 보기에서는 건축 장식과 원화 없이 순수 원고 칸 무늬와 단색 아이콘 명소만 그린다.
+ * - `<img>` 태그를 두지 않고 순수 CSS 배경과 인라인 SVG로만 그려 무대 DOM 경량성과 정직성 계약을 지킨다.
+ * - 명소는 칸 사이 세로 길 위(자리 격자·간판·출발점과 겹치지 않는 곳)에 놓으며 키보드는 상태 줄 [⋯] 메뉴로 닿는다.
  */
 
 import { memo, useId, useMemo } from "react";
 
 import { usePlazaCopy } from "../plaza-copy";
 import { PlazaFloorPatterns } from "../floor/PlazaFloorPatterns";
+import { PlazaZoneArchitectureSvg } from "../floor/PlazaZoneArchitectureSvg";
+import type { PlazaArchitectureSeatPoint } from "../floor/PlazaZoneArchitectureSvg";
 import type { FloorWorld } from "../floor/plaza-floor-world";
-import type { PlazaLandmarkId, PlazaStageThemeId, PlazaVisualMode, PlazaZoneId } from "../plaza-types";
+import type { PlazaLandmarkId, PlazaLightingId, PlazaStageThemeId, PlazaVisualMode, PlazaZoneId } from "../plaza-types";
 
+import { PlazaLandmarkMiniatureSvg } from "./PlazaLandmarkMiniatureSvg";
 import { PlazaStageLink } from "./PlazaLandmarkMenuItems";
 import {
   LANDMARK_BOX_PX,
@@ -29,6 +32,8 @@ export interface PlazaVirtualWorldLayerProps {
   readonly activeZone: PlazaZoneId | null;
   readonly visualMode: PlazaVisualMode;
   readonly themeId: PlazaStageThemeId;
+  readonly lightingId?: PlazaLightingId;
+  readonly seats?: readonly PlazaArchitectureSeatPoint[];
   /** 같은 브라우저의 내 다른 탭(사람이 아니다). */
   readonly peers: readonly PlazaOtherTab[];
   /** 받기만 한다. 다른 탭은 말을 주고받지 않는다. */
@@ -36,9 +41,19 @@ export interface PlazaVirtualWorldLayerProps {
   readonly onInteractLandmark: (id: PlazaLandmarkId, origin?: Element | null) => void;
 }
 
+/** 테마별 2.5D 아틀리에 원화 배경 매핑(CSS background-image 전용 · `PLAZA_STAGE_THEMES` 순수 패턴 카탈로그와 분리). */
+const STAGE_THEME_BACKDROP_URLS: Readonly<Record<PlazaStageThemeId, string>> = Object.freeze({
+  "creator-plaza": "/brand/atelier-plaza-stage/plaza-courtyard-day.webp",
+  "seoul-editorial": "/assets/virtual-studio/studio-art-v11/themes/seoul-editorial-hq.webp",
+  "cyber-neon": "/assets/virtual-studio/studio-art-v13/themes/abyssal-bioluminescent-worldlab.webp",
+  "hanok-atelier": "/brand/atelier-plaza-stage/plaza-hanok-garden.webp",
+  "romance-conservatory": "/assets/virtual-studio/studio-art-v12/themes/romance-palace-conservatory.webp",
+  "sunset-rooftop": "/brand/atelier-plaza-stage/plaza-sunset-terrace.webp",
+});
+
 const FOCUS = "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)]";
-const ICON_BOX = "inline-flex size-11 shrink-0 items-center justify-center rounded-[var(--site-control-radius,0.625rem)] border border-line-strong bg-canvas text-fg-2 transition-colors duration-150 group-hover:border-fg-3 group-hover:text-fg motion-reduce:transition-none";
-const CAPTION = "max-w-20 truncate text-xs leading-4 text-fg-2 [paint-order:stroke_fill] [-webkit-text-stroke:2px_var(--color-canvas)] group-hover:text-fg";
+const ICON_BOX = "inline-flex size-11 shrink-0 items-center justify-center rounded-[var(--site-control-radius,0.625rem)] border border-line-strong bg-canvas text-fg-2 transition-colors duration-150 group-hover:border-accent group-hover:bg-card group-hover:text-fg motion-reduce:transition-none";
+const CAPTION = "max-w-20 truncate text-xs font-medium leading-4 text-fg-2 [paint-order:stroke_fill] [-webkit-text-stroke:2px_var(--color-canvas)] group-hover:text-fg";
 
 /** 바탕 무늬 한 장. 선·점 색은 글자 색을 아주 옅게(테마를 따라간다). */
 function StageBackdrop({ pattern, width, height }: { readonly pattern: PlazaStagePattern; readonly width: number; readonly height: number }) {
@@ -75,7 +90,6 @@ function StageBackdrop({ pattern, width, height }: { readonly pattern: PlazaStag
   })();
 
   if (pattern === "speed") {
-    // 집중선: 가운데를 비우고 바깥으로 뻗는 선. 무대 크기에 맞춰 각도만 고르게 나눈다.
     const cx = width / 2;
     const cy = height / 2;
     const reach = Math.hypot(cx, cy);
@@ -93,7 +107,6 @@ function StageBackdrop({ pattern, width, height }: { readonly pattern: PlazaStag
   }
 
   if (pattern === "gradient") {
-    // 그러데이션 톤: 위에서 아래로 망점이 커지는 세 띠.
     const bands = [0.7, 1.2, 1.8];
     return (
       <svg aria-hidden="true" focusable="false" width={width} height={height} className="absolute inset-0 text-fg opacity-[0.1]">
@@ -125,6 +138,8 @@ export const PlazaVirtualWorldLayer = memo(function PlazaVirtualWorldLayer({
   activeZone,
   visualMode,
   themeId,
+  lightingId = "daylight",
+  seats,
   peers,
   onInteractLandmark,
 }: PlazaVirtualWorldLayerProps) {
@@ -135,16 +150,38 @@ export const PlazaVirtualWorldLayer = memo(function PlazaVirtualWorldLayer({
   const portrait = world.layout === "portrait";
   const width = world.width * scale;
   const height = world.height * scale;
+  const isStudio = visualMode === "studio";
+  const backdropUrl = STAGE_THEME_BACKDROP_URLS[theme.id];
 
   return (
     <>
-      {visualMode === "studio" ? (
-        <div aria-hidden="true" data-plaza-studio-backdrop={theme.id} data-plaza-pattern={theme.pattern} className="pointer-events-none absolute inset-0 overflow-hidden">
+      {isStudio ? (
+        <div
+          aria-hidden="true"
+          data-plaza-studio-backdrop={theme.id}
+          data-plaza-pattern={theme.pattern}
+          data-plaza-lighting={lightingId}
+          className="pointer-events-none absolute inset-0 overflow-hidden"
+        >
+          <div
+            className="absolute inset-0 bg-cover bg-center opacity-25 [forced-colors:hidden]"
+            style={{ backgroundImage: `url('${backdropUrl}')` }}
+          />
           <StageBackdrop pattern={theme.pattern} width={width} height={height} />
         </div>
       ) : null}
 
-      <PlazaFloorPatterns world={world} scale={scale} activeZone={activeZone} />
+      <PlazaFloorPatterns world={world} scale={scale} activeZone={activeZone} translucent={isStudio} />
+
+      {isStudio ? (
+        <PlazaZoneArchitectureSvg
+          world={world}
+          scale={scale}
+          activeZone={activeZone}
+          lightingId={lightingId}
+          seats={seats}
+        />
+      ) : null}
 
       {landmarks.map((landmark) => {
         const Icon = PLAZA_LANDMARK_ICONS[landmark.id];
@@ -159,7 +196,7 @@ export const PlazaVirtualWorldLayer = memo(function PlazaVirtualWorldLayer({
         const body = (
           <>
             <span aria-hidden="true" className={ICON_BOX}>
-              <Icon size={18} strokeWidth={1.5} />
+              {isStudio ? <PlazaLandmarkMiniatureSvg id={landmark.id} /> : <Icon size={18} strokeWidth={1.5} />}
             </span>
             {portrait ? null : (
               <span aria-hidden="true" className={CAPTION}>

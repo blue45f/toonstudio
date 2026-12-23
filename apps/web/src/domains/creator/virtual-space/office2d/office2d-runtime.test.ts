@@ -283,21 +283,25 @@ describe("Office2dRuntime", () => {
     expect(callbacks.onPortal.mock.calls[0]?.[0]).toMatchObject({ id: TOON_HQ_CAMPUS_PORTAL.id, href: TOON_HQ_CAMPUS_PORTAL.href });
   });
 
-  it("라운지 짐볼을 밀면 물리로 굴러가고 충돌을 알린다", () => {
-    const { runtime, bridge, callbacks, run } = setup();
+  it("장난감 짐볼과 날아다니는 휴지통이 제거되고, 스튜디오 가구 소품은 높은 감쇠로 조용히 비켜 준 뒤 제자리로 복귀한다", () => {
+    const { runtime, bridge, run } = setup();
     runtime.start();
-    const ball = TOON_HQ_PHYSICS_PROPS.find((prop) => prop.id === "hq-lounge-ball");
-    expect(ball).toBeDefined();
-    if (!ball) return;
-    const ballIndex = TOON_HQ_PHYSICS_PROPS.indexOf(ball);
-    bridge.requestTeleport({ x: ball.x - 70, y: ball.y });
+    expect(TOON_HQ_PHYSICS_PROPS.some((prop) => prop.sprite === "exercise-ball" || prop.sprite === "paper-bin")).toBe(false);
+    expect(TOON_HQ_PHYSICS_PROPS.every((prop) => prop.returnHome && prop.rolls !== true)).toBe(true);
+    const beanbag = TOON_HQ_PHYSICS_PROPS.find((prop) => prop.id === "hq-lounge-beanbag-1");
+    expect(beanbag).toBeDefined();
+    if (!beanbag) return;
+    const propIndex = TOON_HQ_PHYSICS_PROPS.indexOf(beanbag);
+    bridge.requestTeleport({ x: beanbag.x - 56, y: beanbag.y });
     run(0.1);
-    runtime.keyDown("ShiftLeft");
     runtime.keyDown("KeyD");
-    run(0.8);
-    const moved = runtime.debugState().props[ballIndex];
-    expect(moved && moved.x - ball.x).toBeGreaterThan(20);
-    expect(callbacks.onSelfImpact).toHaveBeenCalled();
+    run(0.3);
+    runtime.keyUp("KeyD");
+    // 살짝 비켜 준 뒤 캐릭터가 물러나면 returnHome 스프링으로 제자리에 복귀한다.
+    bridge.requestTeleport({ x: beanbag.x - 140, y: beanbag.y });
+    run(10);
+    const settled = runtime.debugState().props[propIndex];
+    expect(settled && Math.abs(settled.x - beanbag.x)).toBeLessThan(6);
   });
 
   it("클릭한 곳까지 경로를 따라 걸어간다", () => {
@@ -547,19 +551,19 @@ describe("Office2dRuntime", () => {
     expect(runtime.daylight()).toBeCloseTo(0.3);
   });
 
-  it("근처 물리 소품 앞에서 Space를 누르면 방향 충격량과 스핀으로 소품을 찬다", () => {
+  it("스튜디오 가구 앞에서 Space를 눌러도 가구를 발로 차 날리지 않는다", () => {
     const { runtime, bridge, run } = setup();
     runtime.start();
-    const ball = TOON_HQ_PHYSICS_PROPS.find((prop) => prop.id === "hq-lounge-ball");
-    expect(ball).toBeDefined();
-    if (!ball) return;
-    const ballIndex = TOON_HQ_PHYSICS_PROPS.indexOf(ball);
-    bridge.requestTeleport({ x: ball.x - 36, y: ball.y });
+    const prop = TOON_HQ_PHYSICS_PROPS[0];
+    expect(prop).toBeDefined();
+    if (!prop) return;
+    bridge.requestTeleport({ x: prop.x - 42, y: prop.y });
     run(0.1);
+    const before = runtime.debugState().props[0]!;
     runtime.keyDown("Space");
-    run(0.6);
-    const moved = runtime.debugState().props[ballIndex];
-    expect(moved && moved.x - ball.x).toBeGreaterThan(25);
+    run(0.4);
+    const after = runtime.debugState().props[0]!;
+    expect(Math.hypot(after.x - before.x, after.y - before.y)).toBeLessThan(2);
   });
 
   it("8프레임 연속 보행 주기와 정지 수렴·기울기·스쿼시 애니메이션이 자연스럽게 작동한다", () => {

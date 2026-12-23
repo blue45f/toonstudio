@@ -23,41 +23,27 @@ use crate::security_middleware::{
 
 const STRANGLER_PREFIXES: &[(&str, &str)] = &[
     ("/socket.io", "studio-live"),
-    ("/api/webhooks", "webhooks"),
     ("/api/cover", "catalog-cover"),
     ("/api/kmas", "catalog-kmas"),
     ("/api/studio-ai", "studio-ai"),
     ("/api/studio/ai", "studio-ai"),
     ("/api/studio-project-graph", "studio-project-graph"),
-    (
-        "/api/admin/chunked-uploads/purge-expired",
-        "studio-chunked-upload",
-    ),
     ("/api/admin/commerce", "commerce"),
-    ("/api/admin/corporate-billing", "corporate-billing"),
-    ("/api/admin/corporate-quotations", "corporate-quotation"),
-    ("/api/admin/support", "customer-support"),
     ("/api/admin/education", "education"),
     ("/api/admin/membership", "membership-wallet"),
     ("/api/admin", "admin"),
-    ("/api/collaborations", "collaboration"),
     ("/api/community", "community"),
-    ("/api/corporate-billing", "corporate-billing"),
-    ("/api/corporate-quotation", "corporate-quotation"),
     ("/api/organizations", "organizations"),
     ("/api/creator-intelligence", "creator-intelligence"),
     ("/api/creator-marketplace", "creator-marketplace"),
     ("/api/creator/marketplace", "creator-marketplace"),
     ("/api/creator/dashboard", "creator"),
     ("/api/creator/keepalive-check", "creator"),
-    ("/api/customer-support", "customer-support"),
-    ("/api/support", "customer-support"),
     ("/api/education/lti", "education-lti"),
     ("/api/education/lti-platforms", "education-lti"),
     ("/api/education", "education"),
     ("/api/integrations", "integration-platform"),
     ("/api/membership", "membership-wallet"),
-    ("/api/messages", "messaging"),
     ("/api/production", "production-collaboration"),
     ("/api/reviews", "community"),
     ("/api/studio-ecosystem", "studio-ecosystem"),
@@ -66,6 +52,13 @@ const STRANGLER_PREFIXES: &[(&str, &str)] = &[
 // These native domains are still upstream-owned in hybrid Postgres mode.
 // Match before the broad /api/admin and /api/creator legacy prefixes.
 const NATIVE_LEDGER_PREFIXES: &[(&str, &str)] = &[
+    (
+        "/api/admin/chunked-uploads/purge-expired",
+        "studio-chunked-upload",
+    ),
+    ("/api/admin/corporate-billing", "corporate-billing"),
+    ("/api/admin/corporate-quotations", "corporate-quotation"),
+    ("/api/admin/support", "customer-support"),
     ("/api/admin/production-changes", "admin-production-changes"),
     ("/api/admin/workspaces/toonstudio", "admin-workspace"),
     ("/api/admin/membership/operations", "membership-operations"),
@@ -74,6 +67,13 @@ const NATIVE_LEDGER_PREFIXES: &[(&str, &str)] = &[
     ("/api/collaborations/career-confirmations", "recruitment"),
     ("/api/collaborations/career", "recruitment"),
     ("/api/collaborations/teams", "recruitment"),
+    ("/api/collaborations", "collaboration"),
+    ("/api/corporate-billing", "corporate-billing"),
+    ("/api/corporate-quotation", "corporate-quotation"),
+    ("/api/customer-support", "customer-support"),
+    ("/api/support", "customer-support"),
+    ("/api/messages", "messaging"),
+    ("/api/webhooks", "webhooks"),
     ("/api/fortune", "fortune"),
     ("/api/personal-cloud", "personal-cloud"),
     ("/api/studio-realtime", "studio-realtime-ticket"),
@@ -190,16 +190,18 @@ pub fn identify_remaining_module_with_mode(
             return (!rust_db_authoritative).then_some("studio-team-trash");
         }
     }
-    if let Some((_, sub)) = path
+    if let Some((org_id, sub)) = path
         .strip_prefix("/api/organizations/")
         .and_then(|p| p.split_once('/'))
     {
-        match sub.split('/').next()? {
-            "quotations" => return Some("corporate-quotation"),
-            "corporate-billing" | "tax-invoices" | "corporate-payments" => {
-                return Some("corporate-billing")
+        if !org_id.is_empty() {
+            match sub.split('/').next()? {
+                "quotations" => return (!rust_db_authoritative).then_some("corporate-quotation"),
+                "corporate-billing" | "tax-invoices" | "corporate-payments" => {
+                    return (!rust_db_authoritative).then_some("corporate-billing")
+                }
+                _ => {}
             }
-            _ => {}
         }
     }
     if (path.starts_with("/api/education/institutions/") && path.ends_with("/lti-platforms"))

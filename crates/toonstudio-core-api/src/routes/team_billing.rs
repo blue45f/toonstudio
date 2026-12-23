@@ -270,6 +270,72 @@ impl Subscriptions {
     }
 }
 
+#[derive(Debug, Clone)]
+pub(super) struct DoneTeamCharge {
+    pub organization_id: String,
+    pub order_id: String,
+    pub order_name: String,
+    pub amount_krw: i64,
+    pub method: String,
+    pub approved_at_ms: Option<u64>,
+}
+
+const TEAM_LEDGER_ORDER_NAME: &str = "ToonStudio 팀 요금제 월 이용료(장부)";
+
+pub(super) fn list_done_charges_in_range(
+    state: &CoreState,
+    org: &str,
+    from_ms: u64,
+    to_ms: u64,
+) -> Result<Vec<DoneTeamCharge>, ApiError> {
+    state
+        .journal
+        .run(state, &state.subscriptions, true, || {
+            let ledger = state.subscriptions.lock().map_err(|_| unavailable())?;
+            let mut items: Vec<DoneTeamCharge> = ledger
+                .0
+                .get(org)
+                .into_iter()
+                .flat_map(|sub| sub.charges.iter())
+                .filter(|c| c.at >= from_ms && c.at < to_ms)
+                .map(|c| DoneTeamCharge {
+                    organization_id: org.to_string(),
+                    order_id: c.id.clone(),
+                    order_name: TEAM_LEDGER_ORDER_NAME.to_string(),
+                    amount_krw: i64::from(c.amount),
+                    method: "ledger".to_string(),
+                    approved_at_ms: Some(c.at),
+                })
+                .collect();
+            items.sort_by_key(|c| c.approved_at_ms.unwrap_or(0));
+            Ok(items)
+        })
+}
+
+pub(super) fn find_done_charge_by_order_id(
+    state: &CoreState,
+    order_id: &str,
+) -> Result<Option<DoneTeamCharge>, ApiError> {
+    state
+        .journal
+        .run(state, &state.subscriptions, true, || {
+            let ledger = state.subscriptions.lock().map_err(|_| unavailable())?;
+            for (org, sub) in &ledger.0 {
+                if let Some(c) = sub.charges.iter().find(|c| c.id == order_id) {
+                    return Ok(Some(DoneTeamCharge {
+                        organization_id: org.clone(),
+                        order_id: c.id.clone(),
+                        order_name: TEAM_LEDGER_ORDER_NAME.to_string(),
+                        amount_krw: i64::from(c.amount),
+                        method: "ledger".to_string(),
+                        approved_at_ms: Some(c.at),
+                    }));
+                }
+            }
+            Ok(None)
+        })
+}
+
 fn unavailable() -> ApiError {
     database_unavailable_503(Subscriptions::NAME)
 }

@@ -22,15 +22,23 @@ import {
   resetStudioBrushWorkflowWasm64BootForTests,
 } from "../wasm64/runtime-bridge/studio-wasm64-brush-workflow-boot";
 import type { StudioWebGpuCanvasHandle } from "../workspace/StudioWebGpuCanvas";
+import type { StudioLiveSocketLike } from "./studio-live-socket-connection-factory";
 import {
   type BinaryWebSocketLike,
   closeSharedStudioTscrBidirectionalStream,
   ensureStudioLiveTscrBidirectionalStream,
   publishOrEnqueueStudioStrokesTscr,
+  STUDIO_STROKES_TSCR_SIO_EVENT,
   type DeferredRemoteSceneMutation,
   StudioTscrBidirectionalStream,
 } from "./studio-tscr-bidirectional-stream";
 
+import {
+  hasActiveStudioSpatialPoseTransport,
+  publishLocalStudioSpatialPose,
+  resetStudioSpatialPoseBridgeForTests,
+  subscribeRemoteStudioSpatialPose,
+} from "./studio-live-spatial-pose-bridge";
 import {
   encodeStudioSpatialPoseDatagram,
   isStudioSpatialPoseDatagram,
@@ -152,6 +160,7 @@ function makeRawTsh1Frame(
 
 afterEach(() => {
   closeSharedStudioTscrBidirectionalStream();
+  resetStudioSpatialPoseBridgeForTests();
   resetStudioBrushWorkflowWasm64BootForTests();
   vi.restoreAllMocks();
   vi.unstubAllEnvs();
@@ -424,14 +433,9 @@ describe("실시간 양방향 TSCR 바이너리 WebSocket 스트림 & 로컬 Web
     });
 
     // 소켓 연결 전에는 false 반환, HTTP 폴백 호출 0건
-    expect(
-      streamA.publishSpatialPoseDatagram({
-        kind: "camera-orbit",
-        position: { x: 1, y: 2, z: 3 },
-        quaternion: { x: 0, y: 0, z: 0, w: 1 },
-        scalarParam: 4_500,
-      }),
-    ).toBe(false);
+    expect(streamA.publishSpatialPoseDatagram({
+      kind: "camera-orbit", position: { x: 1, y: 2, z: 3 }, quaternion: { x: 0, y: 0, z: 0, w: 1 }, scalarParam: 4_500,
+    })).toBe(false);
     expect(fetchFn).not.toHaveBeenCalled();
 
     streamA.connect();
@@ -439,14 +443,11 @@ describe("실시간 양방향 TSCR 바이너리 WebSocket 스트림 & 로컬 Web
 
     // tssp:v1 협상 전에는 열린 소켓이어도 TSSP 프레임을 전송하지 않는다
     const sendSpyA = vi.spyOn(socketA, "send");
-    expect(
-      streamA.publishSpatialPoseDatagram({
-        kind: "camera-orbit",
-        position: { x: 2.5, y: 1.25, z: -4.0 },
-        quaternion: { x: 0, y: 0.70710678, z: 0, w: 0.70710678 },
-        scalarParam: 5_200,
-      }),
-    ).toBe(false);
+    const orbitPose = {
+      kind: "camera-orbit" as const, position: { x: 2.5, y: 1.25, z: -4.0 },
+      quaternion: { x: 0, y: 0.70710678, z: 0, w: 0.70710678 }, scalarParam: 5_200,
+    };
+    expect(streamA.publishSpatialPoseDatagram(orbitPose)).toBe(false);
     expect(sendSpyA).not.toHaveBeenCalled();
     expect(receivedPosesB).toHaveLength(0);
     sendSpyA.mockRestore();
@@ -454,22 +455,10 @@ describe("실시간 양방향 TSCR 바이너리 WebSocket 스트림 & 로컬 Web
     socketA.onmessage?.({ data: "tssp:v1" });
 
     // 1) 정상 송수신 및 시퀀스 단조 증가
-    expect(
-      streamA.publishSpatialPoseDatagram({
-        kind: "camera-orbit",
-        position: { x: 2.5, y: 1.25, z: -4.0 },
-        quaternion: { x: 0, y: 0.70710678, z: 0, w: 0.70710678 },
-        scalarParam: 5_200,
-      }),
-    ).toBe(true);
-    expect(
-      streamA.publishSpatialPoseDatagram({
-        kind: "gizmo-transform",
-        position: { x: 5.0, y: 0.5, z: 1.0 },
-        quaternion: { x: 0, y: 0, z: 0, w: 1 },
-        scalarParam: 1_000,
-      }),
-    ).toBe(true);
+    expect(streamA.publishSpatialPoseDatagram(orbitPose)).toBe(true);
+    expect(streamA.publishSpatialPoseDatagram({
+      kind: "gizmo-transform", position: { x: 5.0, y: 0.5, z: 1.0 }, quaternion: { x: 0, y: 0, z: 0, w: 1 }, scalarParam: 1_000,
+    })).toBe(true);
     expect(receivedPosesB).toHaveLength(2);
     expect(receivedPosesB.map((p) => p.sequence)).toEqual([1, 2]);
     expect(receivedPosesB[0]!.actorId).toBe(streamA.localActorId);
@@ -478,34 +467,22 @@ describe("실시간 양방향 TSCR 바이너리 WebSocket 스트림 & 로컬 Web
 
     // 2) 역순·중복·CRC 손상 TSSP 패킷과 자기 에코는 조용히 폐기한다
     const stalePose = encodeStudioSpatialPoseDatagram({
-      kind: "camera-orbit",
-      actorId: streamA.localActorId,
-      sequence: 1,
-      position: { x: 9, y: 9, z: 9 },
-      quaternion: { x: 0, y: 0, z: 0, w: 1 },
-      scalarParam: 4_500,
+      kind: "camera-orbit", actorId: streamA.localActorId, sequence: 1,
+      position: { x: 9, y: 9, z: 9 }, quaternion: { x: 0, y: 0, z: 0, w: 1 }, scalarParam: 4_500,
     });
     expect(stalePose.byteLength).toBe(STUDIO_SPATIAL_POSE_DATAGRAM_BYTES);
     socketB.onmessage?.({ data: stalePose.buffer });
 
     const corruptedPose = encodeStudioSpatialPoseDatagram({
-      kind: "light-rig",
-      actorId: streamA.localActorId,
-      sequence: 99,
-      position: { x: 0, y: 4, z: 0 },
-      quaternion: { x: 0, y: 0, z: 0, w: 1 },
-      scalarParam: 8_000,
+      kind: "light-rig", actorId: streamA.localActorId, sequence: 99,
+      position: { x: 0, y: 4, z: 0 }, quaternion: { x: 0, y: 0, z: 0, w: 1 }, scalarParam: 8_000,
     });
     corruptedPose[35] ^= 0xff;
     socketB.onmessage?.({ data: corruptedPose.buffer });
 
     const selfEchoPose = encodeStudioSpatialPoseDatagram({
-      kind: "camera-orbit",
-      actorId: streamB.localActorId,
-      sequence: 1,
-      position: { x: 0, y: 0, z: 0 },
-      quaternion: { x: 0, y: 0, z: 0, w: 1 },
-      scalarParam: 4_500,
+      kind: "camera-orbit", actorId: streamB.localActorId, sequence: 1,
+      position: { x: 0, y: 0, z: 0 }, quaternion: { x: 0, y: 0, z: 0, w: 1 }, scalarParam: 4_500,
     });
     socketB.onmessage?.({ data: selfEchoPose.buffer });
     expect(receivedPosesB).toHaveLength(2);
@@ -518,21 +495,13 @@ describe("실시간 양방향 TSCR 바이너리 WebSocket 스트림 & 로컬 Web
 
     // 4) 리스너가 없는 스트림에서도 TSSP 수신 시 예외 없이 안전하게 무시된다
     const silentStream = new StudioTscrBidirectionalStream({
-      roomId: "work-spatial-mux",
-      actorKey: "artist-gamma",
-      activePageId: "cut-01",
-      wsBaseUrl: "https://toonstudio.local",
-      createWebSocket: () => bus.connectPeer(),
+      roomId: "work-spatial-mux", actorKey: "artist-gamma", activePageId: "cut-01",
+      wsBaseUrl: "https://toonstudio.local", createWebSocket: () => bus.connectPeer(),
     });
     silentStream.connect();
-    expect(
-      streamA.publishSpatialPoseDatagram({
-        kind: "light-rig",
-        position: { x: 0, y: 3, z: 0 },
-        quaternion: { x: 0, y: 0, z: 0, w: 1 },
-        scalarParam: 4_096,
-      }),
-    ).toBe(true);
+    expect(streamA.publishSpatialPoseDatagram({
+      kind: "light-rig", position: { x: 0, y: 3, z: 0 }, quaternion: { x: 0, y: 0, z: 0, w: 1 }, scalarParam: 4_096,
+    })).toBe(true);
     expect(silentStream.getStats().remoteStrokesMerged).toBe(0);
 
     streamA.close();
@@ -651,5 +620,136 @@ describe("실시간 양방향 TSCR 바이너리 WebSocket 스트림 & 로컬 Web
 
     stream.close();
     streamB.close();
+  });
+
+  it("공유 TSCR 스트림은 공간 포즈 브리지에 자동 등록·해제되며 수신 TSSP를 콜백과 브리지 양쪽으로 전달한다", () => {
+    vi.stubEnv("VITE_STUDIO_TSH1_STROKE_SYNC_ENABLED", "true");
+    const bus = new InMemoryBinaryWsBus();
+    const sharedSocket = bus.connectPeer();
+    const peerSocket = bus.connectPeer();
+    const directReceived: StudioSpatialPoseDatagram[] = [];
+    const bridgeReceived: StudioSpatialPoseDatagram[] = [];
+    const peerReceived: StudioSpatialPoseDatagram[] = [];
+    const unsubscribeBridge = subscribeRemoteStudioSpatialPose((pose) => {
+      bridgeReceived.push(pose);
+    });
+
+    const peerStream = new StudioTscrBidirectionalStream({
+      roomId: "work-shared-bridge",
+      actorKey: "artist-peer",
+      activePageId: "cut-01",
+      wsBaseUrl: "https://toonstudio.local",
+      createWebSocket: () => peerSocket,
+      onRemoteSpatialPose: (pose) => peerReceived.push(pose),
+    });
+    peerStream.connect();
+    peerSocket.onmessage?.({ data: "tssp:v1" });
+
+    expect(hasActiveStudioSpatialPoseTransport()).toBe(false);
+    const sharedStream = ensureStudioLiveTscrBidirectionalStream({
+      roomId: "work-shared-bridge",
+      actorKey: "artist-local",
+      activePageId: "cut-01",
+      wsBaseUrl: "https://toonstudio.local",
+      createWebSocket: () => sharedSocket,
+      onRemoteSpatialPose: (pose) => directReceived.push(pose),
+    });
+    expect(sharedStream).not.toBeNull();
+    expect(hasActiveStudioSpatialPoseTransport()).toBe(true);
+
+    // tssp:v1 협상 전에는 브리지 송신이 false를 반환해 미협상 송신을 차단한다
+    const samplePose = { kind: "camera-orbit" as const, position: { x: 2, y: 4, z: 6 }, quaternion: { x: 0, y: 0, z: 0, w: 1 }, scalarParam: 4_800 };
+    expect(publishLocalStudioSpatialPose(samplePose, 10)).toBe(false);
+    expect(peerReceived).toHaveLength(0);
+
+    // tssp:v1 협상 후에는 브리지를 통해 공유 TSCR 소켓으로 36바이트 TSSP가 송신된다
+    sharedSocket.onmessage?.({ data: "tssp:v1" });
+    expect(publishLocalStudioSpatialPose(samplePose, 50)).toBe(true);
+    expect(peerReceived).toHaveLength(1);
+    expect(peerReceived[0]?.actorId).toBe(sharedStream!.localActorId);
+
+    // 원격 동료가 송신한 TSSP는 onRemoteSpatialPose와 브리지 구독자 양쪽에 전달된다
+    expect(peerStream.publishSpatialPoseDatagram({
+      kind: "camera-orbit", position: { x: -3, y: 1.5, z: 8 },
+      quaternion: { x: 0, y: 0.70710678, z: 0, w: 0.70710678 }, scalarParam: 5_500,
+    })).toBe(true);
+    expect(directReceived).toHaveLength(1);
+    expect(bridgeReceived).toHaveLength(1);
+    expect(bridgeReceived[0]?.actorId).toBe(peerStream.localActorId);
+
+    // 손상·자기 에코 프레임은 양쪽 모두에 전달되지 않는다
+    const selfEcho = encodeStudioSpatialPoseDatagram({
+      kind: "camera-orbit", actorId: sharedStream!.localActorId, sequence: 99,
+      position: { x: 0, y: 0, z: 0 }, quaternion: { x: 0, y: 0, z: 0, w: 1 }, scalarParam: 4_800,
+    });
+    sharedSocket.onmessage?.({ data: selfEcho.buffer });
+    expect(directReceived).toHaveLength(1);
+    expect(bridgeReceived).toHaveLength(1);
+
+    // 공유 스트림을 닫으면 브리지 퍼블리셔 등록이 즉시 해제된다
+    closeSharedStudioTscrBidirectionalStream("work-shared-bridge");
+    expect(hasActiveStudioSpatialPoseTransport()).toBe(false);
+
+    unsubscribeBridge();
+    peerStream.close();
+  });
+
+  it("close() 이후 후행 TSSP 프레임은 리스너를 호출하거나 spatialPoseWindow를 재오염시키지 않는다", () => {
+    const bus = new InMemoryBinaryWsBus();
+    const socket = bus.connectPeer();
+    const sioHandlers = new Map<string, Set<(...args: unknown[]) => void>>();
+    const liveSocket: StudioLiveSocketLike = {
+      connected: true, auth: {},
+      connect() { return this; }, disconnect() { return this; }, emit() { return this; },
+      on(event, listener) {
+        let set = sioHandlers.get(event);
+        if (!set) { set = new Set(); sioHandlers.set(event, set); }
+        set.add(listener);
+        return this;
+      },
+      off(event, listener) { sioHandlers.get(event)?.delete(listener); return this; },
+    };
+    const directPoses: StudioSpatialPoseDatagram[] = [];
+    const bridgePoses: StudioSpatialPoseDatagram[] = [];
+    const unsubscribe = subscribeRemoteStudioSpatialPose((pose) => bridgePoses.push(pose));
+    const stream = new StudioTscrBidirectionalStream({
+      roomId: "work-closed-tssp", actorKey: "artist-local", activePageId: "cut-01",
+      wsBaseUrl: "https://toonstudio.local", createWebSocket: () => socket,
+      liveSocket, onRemoteSpatialPose: (pose) => directPoses.push(pose),
+    });
+    stream.connect();
+    stream.attachSharedSpatialPoseBridge();
+    const retainedSioHandlers = [...(sioHandlers.get(STUDIO_STROKES_TSCR_SIO_EVENT) ?? [])];
+    const retainedOnMessage = socket.onmessage;
+
+    const liveFrame = encodeStudioSpatialPoseDatagram({
+      kind: "camera-orbit", actorId: 9_100, sequence: 1,
+      position: { x: 1, y: 2, z: 3 }, quaternion: { x: 0, y: 0, z: 0, w: 1 }, scalarParam: 5_000,
+    });
+    socket.onmessage?.({ data: liveFrame.buffer });
+    expect(directPoses).toHaveLength(1);
+    expect(bridgePoses).toHaveLength(1);
+    const internal = stream as unknown as {
+      readonly spatialPoseWindow: { readonly size: number };
+      tryHandleInboundSpatialPose(bytes: Uint8Array): boolean;
+    };
+    expect(internal.spatialPoseWindow.size).toBe(1);
+
+    stream.close();
+    expect(internal.spatialPoseWindow.size).toBe(0);
+
+    const trailingFrame = encodeStudioSpatialPoseDatagram({
+      kind: "camera-orbit", actorId: 9_101, sequence: 2,
+      position: { x: 4, y: 5, z: 6 }, quaternion: { x: 0, y: 0, z: 0, w: 1 }, scalarParam: 5_200,
+    });
+    expect(internal.tryHandleInboundSpatialPose(trailingFrame)).toBe(false);
+    expect(stream.ingestInboundTscrBytes(trailingFrame)).toBeNull();
+    for (const handler of retainedSioHandlers) handler(trailingFrame);
+    retainedOnMessage?.({ data: trailingFrame.buffer });
+
+    expect(directPoses).toHaveLength(1);
+    expect(bridgePoses).toHaveLength(1);
+    expect(internal.spatialPoseWindow.size).toBe(0);
+    unsubscribe();
   });
 });

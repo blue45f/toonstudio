@@ -71,7 +71,12 @@ import {
   resolveOffice2dCanvasDynamicPose,
 } from "./office2d-dynamic-pose-draw";
 import { office2dOutsideColor, type Office2dStageExtensions } from "./office2d-stage-extensions";
-import { OFFICE2D_THEME_FLOOR_ALPHA, office2dThemeFloorColor, office2dThemeWallTone } from "./office2d-theme-tint";
+import {
+  office2dThemeFloorAccentColor,
+  office2dThemeFloorColor,
+  office2dThemeLowWallPalette,
+  office2dThemeWallTone,
+} from "./office2d-theme-tint";
 import {
   computeOffice2dObjectOcclusion,
   findOffice2dActionableObjectAhead,
@@ -155,7 +160,6 @@ export interface Office2dRenderFrame {
 const CHUNK = 512;
 const ACTOR_HEIGHT = OFFICE2D_ACTOR_HEIGHT;
 const FOOT_RATIO = OFFICE2D_FOOT_RATIO;
-const OUTSIDE = "#2b2420";
 const TELEPORT_VEIL_COLOR = "#0f1218";
 const SIGN_FONT = "700 13px Pretendard, 'Apple SD Gothic Neo', 'Noto Sans KR', system-ui, sans-serif";
 
@@ -227,7 +231,7 @@ export class Office2dRenderer {
     this.actorSmoothing.beginFrame(frame.time, frame.now, frame.reducedMotion);
     const overlay = planOffice2dOverlay(ctx, frame);
     this.drawFloor(ctx, visible, scale, viewport, pixelRatio, camera, frame.language, frame.spaceTheme);
-    paintOffice2dRoomAmbientEffects(ctx, this.scene, visible, frame.time, frame.reducedMotion, (url) => this.host.image(url));
+    paintOffice2dRoomAmbientEffects(ctx, this.scene, visible, frame.time, frame.reducedMotion, (url) => this.host.image(url), frame.spaceTheme);
     frame.extensions?.drawFloorTileEffects(ctx, frame.tileEffects, visible, frame.time, frame.reducedMotion);
     paintOffice2dPortals(ctx, this.scene, frame.time, frame.reducedMotion);
     if (!schematic && frame.destination && selfActor) {
@@ -240,7 +244,7 @@ export class Office2dRenderer {
       (sprite, x, y, width, tone) => this.drawObjectSprite(ctx, sprite, undefined, x, y, width, undefined, tone, false));
     this.drawGuides(ctx, frame, selfActor);
     if (!frame.reducedMotion) frame.particles.draw(ctx);
-    paintOffice2dLighting(ctx, this.scene, frame.daylight, frame.time, frame.reducedMotion, visible);
+    paintOffice2dLighting(ctx, this.scene, frame.daylight, frame.time, frame.reducedMotion, visible, frame.spaceTheme);
     paintOffice2dPrivateRoomFocus(ctx, this.scene, selfActor, visible, frame.reducedMotion);
     if (schematic) {
       paintOffice2dSchematicOverlay(ctx, this.scene, frame.actors, frame.selfId, frame.language, frame.extensions?.claimedSeatId ?? null);
@@ -307,25 +311,31 @@ export class Office2dRenderer {
     language: "ko" | "en" = "ko",
     spaceTheme?: StudioSpaceThemeKey | null,
   ): void {
-    ctx.fillStyle = OUTSIDE;
+    ctx.fillStyle = office2dOutsideColor(spaceTheme);
     ctx.fillRect(originX, originY, CHUNK, CHUNK);
     const intersects = (rect: { x: number; y: number; width: number; height: number }) =>
       rect.x < originX + CHUNK && rect.x + rect.width > originX && rect.y < originY + CHUNK && rect.y + rect.height > originY;
     const background = this.scene.backgroundUrl ? this.host.image(this.scene.backgroundUrl) : null;
-    if (background) ctx.drawImage(background, 0, 0, this.scene.width, this.scene.height);
-    else for (const floor of this.scene.floors) if (intersects(floor)) {
-      paintOffice2dFloor(ctx, floor);
-      const tint = office2dThemeFloorColor(spaceTheme, floor.floor);
-      if (tint) {
-        ctx.save();
-        ctx.beginPath();
-        ctx.rect(floor.x, floor.y, floor.width, floor.height);
-        ctx.clip();
-        ctx.globalAlpha = OFFICE2D_THEME_FLOOR_ALPHA;
-        ctx.fillStyle = tint;
-        ctx.fillRect(floor.x, floor.y, floor.width, floor.height);
-        ctx.restore();
+    if (background) {
+      ctx.drawImage(background, 0, 0, this.scene.width, this.scene.height);
+      if (spaceTheme && spaceTheme !== "modern-office") {
+        for (const floor of this.scene.floors) if (intersects(floor)) {
+          const tint = office2dThemeFloorColor(spaceTheme, floor.floor);
+          if (!tint) continue;
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(floor.x, floor.y, floor.width, floor.height);
+          ctx.clip();
+          ctx.globalAlpha = 0.34;
+          ctx.fillStyle = tint;
+          ctx.fillRect(floor.x, floor.y, floor.width, floor.height);
+          ctx.restore();
+        }
       }
+    } else for (const floor of this.scene.floors) if (intersects(floor)) {
+      const themeBase = office2dThemeFloorColor(spaceTheme, floor.floor);
+      const themeAccent = office2dThemeFloorAccentColor(spaceTheme, floor.floor);
+      paintOffice2dFloor(ctx, floor, "#e9e1d2", themeBase, themeAccent);
     }
     paintOffice2dRoomFloorBackdrops(ctx, this.scene, originX, originY, CHUNK, (url) => this.host.image(url), spaceTheme);
     for (const object of this.scene.objects) {
@@ -333,10 +343,11 @@ export class Office2dRenderer {
       this.drawObjectSprite(ctx, object.sprite, object.imageUrl, object.x, object.y, object.width, object.height, object.tone, object.flip);
     }
     paintOffice2dFloorDetails(ctx, this.scene, originX, originY, CHUNK, language);
+    const wallCaps = office2dThemeLowWallPalette(spaceTheme);
     for (const wall of this.scene.walls) {
       if (!intersects({ x: wall.x - 20, y: wall.y - 20, width: wall.width + 40, height: wall.height + 60 })) continue;
       paintOffice2dWallShade(ctx, wall);
-      if (wall.side !== "north") paintOffice2dLowWall(ctx, wall);
+      if (wall.side !== "north") paintOffice2dLowWall(ctx, wall, wallCaps);
     }
   }
 
@@ -455,8 +466,9 @@ export class Office2dRenderer {
 
   private drawNorthWall(ctx: Office2dCanvas2D, wall: Office2dWall, frame: Office2dRenderFrame, labelBoxes: readonly Office2dLabelBox[]): void {
     const language = frame.language;
-    paintOffice2dNorthWall(ctx, { ...wall, tone: office2dThemeWallTone(frame.spaceTheme, wall.tone) });
-    paintOffice2dNorthWallArtMural(ctx, wall, (url) => this.host.image(url), frame.time, frame.reducedMotion);
+    const wallCaps = office2dThemeLowWallPalette(frame.spaceTheme);
+    paintOffice2dNorthWall(ctx, { ...wall, tone: office2dThemeWallTone(frame.spaceTheme, wall.tone) }, wallCaps);
+    paintOffice2dNorthWallArtMural(ctx, wall, (url) => this.host.image(url), frame.time, frame.reducedMotion, frame.spaceTheme);
     const faceTop = wall.y + 12;
     const faceBottom = wall.y + wall.height - 8;
     for (const decor of wall.decor) {

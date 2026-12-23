@@ -12,6 +12,7 @@ import {
   createStudioWebTransportSocketFactory,
   type StudioWebTransportFactory,
 } from "./realtime-webtransport-socket";
+import type { StudioSpatialPoseDatagram } from "./studio-live-spatial-pose-datagram";
 
 /**
  * WebTransport 우선 · WebSocket 폴백의 실시간 어댑터 합성.
@@ -49,6 +50,8 @@ export interface StudioWebTransportRealtimeAdapterFactoryOptions {
   readonly datagramCursorLane?: boolean;
   readonly createTransport?: StudioWebTransportFactory;
   readonly clientSupported?: () => boolean;
+  readonly spatialPoseActorId?: number;
+  readonly onSpatialPoseDatagram?: (pose: StudioSpatialPoseDatagram) => void;
 }
 
 export function createStudioWebTransportRealtimeAdapterFactory(
@@ -61,6 +64,8 @@ export function createStudioWebTransportRealtimeAdapterFactory(
       endpoint: options.webTransportEndpoint,
       datagramCursorLane: options.datagramCursorLane ?? false,
       createTransport: options.createTransport,
+      spatialPoseActorId: options.spatialPoseActorId,
+      onSpatialPoseDatagram: options.onSpatialPoseDatagram,
     }),
   });
   const clientSupported =
@@ -87,6 +92,8 @@ export interface StudioRealtimeAdapterFactoriesOptions {
   readonly createTransport?: StudioWebTransportFactory;
   readonly createWebSocket?: StudioCloudflareRealtimeWebSocketFactory;
   readonly clientSupported?: () => boolean;
+  readonly spatialPoseActorId?: number;
+  readonly onSpatialPoseDatagram?: (pose: StudioSpatialPoseDatagram) => void;
 }
 
 function createAbortError(): Error {
@@ -115,6 +122,8 @@ function createWebTransportWithWebSocketFallbackFactory(
     datagramCursorLane: options.datagramCursorLane,
     createTransport: options.createTransport,
     clientSupported: options.clientSupported,
+    spatialPoseActorId: options.spatialPoseActorId,
+    onSpatialPoseDatagram: options.onSpatialPoseDatagram,
   });
   const clientSupported =
     options.clientSupported ?? studioWebTransportClientSupported;

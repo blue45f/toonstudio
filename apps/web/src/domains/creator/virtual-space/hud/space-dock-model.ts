@@ -298,7 +298,7 @@ export const SPACE_ACTIVE_DCC_OPTIONS: readonly SpaceActiveDccOption[] = [
   { id: "none", badge: "", labelKo: "작업 툴 숨김", labelEn: "Hide active app" },
   { id: "clip-studio", badge: "🎨", labelKo: "클립스튜디오 EX", labelEn: "Clip Studio Paint" },
   { id: "blender-3d", badge: "🧊", labelKo: "블렌더·스케치업 3D", labelEn: "Blender & SketchUp" },
-  { id: "photoshop", badge: "✨", labelKo: "포토샵·후보정", labelEn: "Photoshop & LUT" },
+  { id: "photoshop", badge: "🎞️", labelKo: "포토샵·후보정", labelEn: "Photoshop & LUT" },
   { id: "storyboard", badge: "📝", labelKo: "콘티·대본", labelEn: "Storyboard & Script" },
 ];
 

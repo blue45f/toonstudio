@@ -1,10 +1,11 @@
-import { CloudRain, Flower2, MoonStar, Snowflake, Compass, SunMedium, Sunrise, Sunset } from "lucide-react";
+import { CloudRain, Contrast, Flower2, MoonStar, Snowflake, Compass, SunMedium, Sunrise, Sunset } from "lucide-react";
 
 import "./studio-virtual-space-environment-panel.css";
 import { StudioAtmospherePresets } from "./experience/StudioAtmospherePresets";
 import { StudioVirtualSpaceThemePicker } from "./StudioVirtualSpaceThemePicker";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { useTheme } from "@/shared/lib/theme";
 import { DEFAULT_STUDIO_VIRTUAL_ART_STYLE, type StudioVirtualArtStyleKey } from "./studio-virtual-space-art-style";
 import type { StudioSpaceThemeKey } from "./studio-virtual-space-theme";
 import {
@@ -22,7 +23,7 @@ export interface StudioVirtualSpaceEnvironmentPanelProps {
   readonly artStyle?: StudioVirtualArtStyleKey;
   readonly value: StudioVirtualEnvironmentPreference;
   readonly onChange: (value: StudioVirtualEnvironmentPreference) => void;
-  /** 공간 테마(트랙 H). 둘 다 있을 때만 테마 선택을 보여 준다. */
+  /** 공간 테마. 둘 다 있을 때만 테마 선택을 보여 준다. */
   readonly spaceTheme?: StudioSpaceThemeKey;
   readonly onSpaceThemeChange?: (value: StudioSpaceThemeKey) => void;
 }
@@ -41,6 +42,12 @@ const WEATHER_COPY: Readonly<Record<StudioVirtualWeather, readonly [string, stri
   clear: ["맑음", "Clear"], rain: ["비", "Rain"], petals: ["꽃잎", "Petals"], snow: ["눈", "Snow"],
 });
 
+const SITE_APPEARANCE_OPTIONS = [
+  { id: "light", labelKo: "라이트", labelEn: "Light" },
+  { id: "dark", labelKo: "다크", labelEn: "Dark" },
+  { id: "contrast", labelKo: "고대비", labelEn: "High contrast" },
+] as const;
+
 function DayIcon({ phase }: { readonly phase: StudioVirtualDayPhasePreference }) {
   if (phase === "dawn") return <Sunrise size={15} aria-hidden />;
   if (phase === "day") return <SunMedium size={15} aria-hidden />;
@@ -58,35 +65,38 @@ function WeatherIcon({ weather }: { readonly weather: StudioVirtualWeather }) {
 
 export function StudioVirtualSpaceEnvironmentPanel({ value, onChange, artStyle = DEFAULT_STUDIO_VIRTUAL_ART_STYLE, spaceTheme, onSpaceThemeChange }: StudioVirtualSpaceEnvironmentPanelProps) {
   const bt = useBilingual("domains.creator.virtual-space.StudioVirtualSpaceEnvironmentPanel");
+  const resolvedTheme = useTheme((state) => state.resolvedTheme);
+  const setStudioPreference = useTheme((state) => state.setStudioPreference);
   const patch = (next: Partial<Omit<StudioVirtualEnvironmentPreference, "version">>) => onChange({ ...value, ...next, version: 1 });
   return (
     <section className="studio-environment-panel" aria-labelledby="studio-environment-title">
       <div className="studio-environment-panel__heading">
-        <p><Compass size={14} aria-hidden />{bt("나만의 공간 연출", "Your studio atmosphere")}</p>
-        <h2 id="studio-environment-title">{bt("배경과 환경", "Backdrop & environment")}</h2>
-        <span>{bt("장소 배경, 시간대와 날씨를 분리해 같은 공간을 다른 분위기로 연출해요.", "Combine a backdrop, time of day and weather without changing the workspace layout.")}</span>
-        <span>{bt("이 설정은 모든 장소에 함께 적용되어 이 브라우저에만 저장돼요. 장소마다 다른 배경을 쓰려면 꾸미기의 배경 장소를 고르세요.",
-          "These settings apply across every place and are stored in this browser only. To use a different backdrop per place, choose a background district in the customization panel.")}</span>
+        <p><Compass size={14} aria-hidden />{bt("작업실 테마 · 화면 외관", "Studio theme & display")}</p>
+        <h2 id="studio-environment-title">{bt("공간 테마와 조도", "Studio theme & lighting")}</h2>
+        <span>{bt("핵심 5종 작업실 테마와 화면 외관(라이트·다크·고대비), 시간대를 한곳에서 맞춥니다.", "Configure one of 5 studio themes, UI appearance (light/dark/contrast), and time of day in one place.")}</span>
       </div>
       {spaceTheme && onSpaceThemeChange ? (
         <StudioVirtualSpaceThemePicker value={spaceTheme} onChange={onSpaceThemeChange} />
       ) : null}
-      <StudioAtmospherePresets value={value} onChange={onChange} artStyle={artStyle} />
-      <fieldset className="studio-environment-panel__backdrops">
-        <legend>{bt("배경", "Backdrop")}</legend>
-        <div>
-          {STUDIO_VIRTUAL_BACKDROPS.map((backdrop) => {
-            const [ko, en, detailKo, detailEn] = BACKDROP_COPY[backdrop];
-            return (
-              <button key={backdrop} type="button" aria-pressed={value.backdrop === backdrop} onClick={() => patch({ backdrop })}>
-                <img src={studioVirtualBackdropUrl(backdrop, artStyle)} alt="" loading="lazy" decoding="async" draggable={false} />
-                <span><strong>{bt(ko, en)}</strong><small>{bt(detailKo, detailEn)}</small></span>
-              </button>
-            );
-          })}
-        </div>
-      </fieldset>
       <div className="studio-environment-panel__options">
+        <fieldset>
+          <legend>{bt("화면 외관 (UI 패널)", "UI appearance")}</legend>
+          <div>
+            {SITE_APPEARANCE_OPTIONS.map((option) => (
+              <button
+                key={option.id}
+                type="button"
+                className="min-h-11"
+                data-studio-ui-theme={option.id}
+                aria-pressed={resolvedTheme === option.id}
+                onClick={() => setStudioPreference(option.id)}
+              >
+                {option.id === "light" ? <SunMedium size={15} aria-hidden /> : option.id === "dark" ? <MoonStar size={15} aria-hidden /> : <Contrast size={15} aria-hidden />}
+                {bt(option.labelKo, option.labelEn)}
+              </button>
+            ))}
+          </div>
+        </fieldset>
         <fieldset>
           <legend>{bt("시간대", "Time of day")}</legend>
           <div>
@@ -97,17 +107,41 @@ export function StudioVirtualSpaceEnvironmentPanel({ value, onChange, artStyle =
             ))}
           </div>
         </fieldset>
-        <fieldset>
-          <legend>{bt("날씨", "Weather")}</legend>
-          <div>
-            {STUDIO_VIRTUAL_WEATHERS.map((weather) => (
-              <button key={weather} type="button" aria-pressed={value.weather === weather} onClick={() => patch({ weather })}>
-                <WeatherIcon weather={weather} />{bt(...WEATHER_COPY[weather])}
-              </button>
-            ))}
-          </div>
-        </fieldset>
       </div>
+      <details className="rounded-xl border border-line bg-card/60 p-2.5 [word-break:keep-all]">
+        <summary className="cursor-pointer select-none text-xs font-semibold text-fg">
+          {bt("세부 분위기 프리셋 · 날씨", "Additional atmosphere presets & weather")}
+        </summary>
+        <div className="mt-2.5 space-y-3">
+          <StudioAtmospherePresets value={value} onChange={onChange} artStyle={artStyle} />
+          <div className="studio-environment-panel__options">
+            <fieldset>
+              <legend>{bt("날씨", "Weather")}</legend>
+              <div>
+                {STUDIO_VIRTUAL_WEATHERS.map((weather) => (
+                  <button key={weather} type="button" aria-pressed={value.weather === weather} onClick={() => patch({ weather })}>
+                    <WeatherIcon weather={weather} />{bt(...WEATHER_COPY[weather])}
+                  </button>
+                ))}
+              </div>
+            </fieldset>
+          </div>
+          <fieldset className="studio-environment-panel__backdrops">
+            <legend>{bt("원경 배경 (호환 모드)", "Horizon backdrop (legacy mode)")}</legend>
+            <div>
+              {STUDIO_VIRTUAL_BACKDROPS.map((backdrop) => {
+                const [ko, en, detailKo, detailEn] = BACKDROP_COPY[backdrop];
+                return (
+                  <button key={backdrop} type="button" aria-pressed={value.backdrop === backdrop} onClick={() => patch({ backdrop })}>
+                    <img src={studioVirtualBackdropUrl(backdrop, artStyle)} alt="" loading="lazy" decoding="async" draggable={false} />
+                    <span><strong>{bt(ko, en)}</strong><small>{bt(detailKo, detailEn)}</small></span>
+                  </button>
+                );
+              })}
+            </div>
+          </fieldset>
+        </div>
+      </details>
     </section>
   );
 }

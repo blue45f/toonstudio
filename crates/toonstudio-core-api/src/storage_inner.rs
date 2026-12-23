@@ -205,6 +205,20 @@ pub(crate) fn unlink_provider(
     Ok((true, u.session_version))
 }
 
+pub(crate) fn force_unlink_provider(
+    inner: &RwLock<StoreInner>,
+    user_id: &str,
+    provider: &str,
+) -> Result<bool, StorageError> {
+    let mut g = inner
+        .write()
+        .map_err(|_| StorageError::Unavailable("lock".into()))?;
+    let Some(u) = g.users_by_id.get_mut(user_id) else {
+        return Ok(false);
+    };
+    Ok(u.linked_providers.remove(provider))
+}
+
 pub(crate) fn issue_one_time_token(
     inner: &RwLock<StoreInner>,
     purpose: &str,

@@ -7,13 +7,16 @@ use super::{
     auth_extended::AuthExtendedState,
     collab_hiring::HiringWorkspace,
     commerce::CommerceState,
+    corporate_b2b::CorporateB2bLedger,
     creator_ecosystem::Ecosystem,
     creator_studio_store::CreatorStudioState,
     creator_support::Support,
+    customer_support::CustomerSupportLedger,
     fortune::FortuneSnapshotLedger,
     incidents::Monitor,
     ip_governance::Governance,
     membership_operations::MembershipOperationsLedger,
+    messaging::MessagingLedger,
     personal_cloud::PersonalCloudLedger,
     promotion::Feed,
     settlement::Settlements,
@@ -150,6 +153,9 @@ pub(super) struct Journal {
     personal_cloud: Mutex<i64>,
     fortune_snapshot: Mutex<i64>,
     membership_operations: Mutex<i64>,
+    corporate_b2b: Mutex<i64>,
+    customer_support: Mutex<i64>,
+    messaging: Mutex<i64>,
 }
 impl Journal {
     pub fn new(config: &crate::config::ServerConfig) -> Result<Self, String> {
@@ -190,6 +196,9 @@ impl Journal {
             personal_cloud: Mutex::new(0),
             fortune_snapshot: Mutex::new(0),
             membership_operations: Mutex::new(0),
+            corporate_b2b: Mutex::new(0),
+            customer_support: Mutex::new(0),
+            messaging: Mutex::new(0),
         })
     }
     fn store<'a>(&'a self, state: &'a CoreState) -> Option<&'a dyn DomainStore> {
@@ -333,6 +342,21 @@ impl Journal {
             store,
             &state.membership_operations,
             &mut *self.membership_operations.lock().map_err(|_| StoreError)?,
+        )?;
+        self.refresh(
+            store,
+            &state.corporate_b2b,
+            &mut *self.corporate_b2b.lock().map_err(|_| StoreError)?,
+        )?;
+        self.refresh(
+            store,
+            &state.customer_support,
+            &mut *self.customer_support.lock().map_err(|_| StoreError)?,
+        )?;
+        self.refresh(
+            store,
+            &state.messaging,
+            &mut *self.messaging.lock().map_err(|_| StoreError)?,
         )
     }
     fn refresh<T: DomainState>(
@@ -357,6 +381,7 @@ impl Journal {
                 AuthExtendedState::NAME
                     | Mutex::<Payments>::NAME
                     | Mutex::<PersonalCloudLedger>::NAME
+                    | Mutex::<CorporateB2bLedger>::NAME
             ) {
                 unseal(T::NAME, &s.payload, &self.key)?
             } else {
@@ -403,6 +428,9 @@ impl Journal {
             Mutex::<PersonalCloudLedger>::NAME => &self.personal_cloud,
             Mutex::<FortuneSnapshotLedger>::NAME => &self.fortune_snapshot,
             Mutex::<MembershipOperationsLedger>::NAME => &self.membership_operations,
+            Mutex::<CorporateB2bLedger>::NAME => &self.corporate_b2b,
+            Mutex::<CustomerSupportLedger>::NAME => &self.customer_support,
+            Mutex::<MessagingLedger>::NAME => &self.messaging,
             _ => return Err(unavailable(StoreError)),
         };
         let mut revision = lock.lock().map_err(|_| unavailable(StoreError))?;
@@ -426,6 +454,7 @@ impl Journal {
                 AuthExtendedState::NAME
                     | Mutex::<Payments>::NAME
                     | Mutex::<PersonalCloudLedger>::NAME
+                    | Mutex::<CorporateB2bLedger>::NAME
             ) {
                 seal(T::NAME, &after, &self.key)?
             } else {

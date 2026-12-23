@@ -7,7 +7,8 @@ import "./studio-virtual-space-theme-picker.css";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import {
-  STUDIO_SPACE_THEMES,
+  STUDIO_CURATED_SPACE_THEMES,
+  resolveCuratedStudioSpaceTheme,
   studioSpaceThemeSwatch,
   type StudioSpaceThemeKey,
 } from "./studio-virtual-space-theme";
@@ -18,11 +19,12 @@ export interface StudioVirtualSpaceThemePickerProps {
 }
 
 /**
- * 공간 테마 선택 (트랙 H + 2.5D 아이소메트릭 테마·캐릭터 하모니).
- * 선택 즉시 공간에 적용되고 이 브라우저에 저장돼 재입장 시 유지된다.
+ * 핵심 작업실 테마 5종 선택기.
+ * 바닥·벽·채광·외곽 배경을 한 세트로 즉시 전환하며 이 브라우저에 저장한다.
  */
 export function StudioVirtualSpaceThemePicker({ value, onChange }: StudioVirtualSpaceThemePickerProps) {
   const bt = useBilingual("domains.creator.virtual-space.StudioVirtualSpaceThemePicker");
+  const activeKey = resolveCuratedStudioSpaceTheme(value);
   return (
     <fieldset className="studio-theme-picker">
       <legend>
@@ -30,14 +32,14 @@ export function StudioVirtualSpaceThemePicker({ value, onChange }: StudioVirtual
         {bt("공간 테마", "Space theme")}
       </legend>
       <p className="studio-theme-picker__note">
-        {bt("바닥, 벽, 배경의 스타일을 통째로 바꿔요. 이 기기에 저장돼 다시 들어와도 유지돼요.",
-          "Restyles floors, walls and the backdrop as one set. Saved on this device and kept when you return.")}
+        {bt("바닥 재질, 동서남북 벽체, 실내 채광과 배경을 작업실 분위기에 맞춰 한 번에 바꿔요.",
+          "Restyles floor materials, walls, daylighting and backdrop together as one cohesive studio theme.")}
       </p>
       <div className="studio-theme-picker__grid">
-        {STUDIO_SPACE_THEMES.map((theme) => {
+        {STUDIO_CURATED_SPACE_THEMES.map((theme) => {
           const swatch = studioSpaceThemeSwatch(theme);
           const themeUrl = studioSpaceThemeArtworkUrl(theme.key);
-          const selected = value === theme.key;
+          const selected = activeKey === theme.key;
           const recommended = theme.recommendedCharacterKeys.flatMap((key) => {
             const skin = STUDIO_CHARACTER_SKINS.find((item) => item.key === key);
             return skin ? [skin] : [];
