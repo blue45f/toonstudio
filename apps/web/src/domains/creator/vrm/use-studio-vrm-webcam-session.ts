@@ -15,7 +15,7 @@ import {
   type TrackingCalibration,
 } from "./studio-vrm-tracking-calibration";
 import { AdaptiveQualityController } from "./studio-vrm-tracking-quality";
-import { standsInWebcamView, withoutLockedBones, type VrmTrackingData } from "./studio-vrm-webcam-frame";
+import { showsBodyInWebcamView, standsInWebcamView, withoutLockedBones, type VrmTrackingData } from "./studio-vrm-webcam-frame";
 import {
   initFaceLandmarker,
   disposeFaceLandmarker,
@@ -190,8 +190,9 @@ export function useStudioVrmWebcamSession({
   videoRef,
   webcamActive,
   webcamActiveRef,
-}: StudioVrmWebcamSessionContext): boolean {
+}: StudioVrmWebcamSessionContext): { bodyDetected: boolean; handDetected: boolean } {
   const [handDetected, setHandDetected] = useState(false);
+  const [bodyDetected, setBodyDetected] = useState(false);
   // 아래 의존성 중 setter/ref 는 useState·useRef 산출물이라 참조가 고정이다 —
   // 배열에 넣어도 원본(StudioVrmPoser.tsx) 과 재실행 시점이 동일하다.
   // Synchronize options to a ref for the frame loop
@@ -258,6 +259,7 @@ export function useStudioVrmWebcamSession({
       trackingDataRef.current = null;
       setFaceDetected(false);
       setHandDetected(false);
+      setBodyDetected(false);
       setFaceLostLong(false);
       setCalibrating(false);
       return;
@@ -495,7 +497,9 @@ export function useStudioVrmWebcamSession({
                 { ...smoothed, blinkLeft: blink.left, blinkRight: blink.right },
                 options
               );
-              vrmData.bones = withoutLockedBones({ ...vrmData.bones, ...poseBones }, lockedPoseBonesRef.current);
+              // 고개는 얼굴이 보이는 동안 얼굴을 따르고, 얼굴을 놓치면 몸에서 읽은 코·귀를 따른다.
+              const bones = held === NEUTRAL_CHANNELS ? { ...vrmData.bones, ...poseBones } : { ...poseBones, ...vrmData.bones };
+              vrmData.bones = withoutLockedBones(bones, lockedPoseBonesRef.current);
               vrmData.standing = standing && movesStudioVrmLegs(Object.keys(vrmData.bones));
 
               // 손가락 추적: 티어에 따라 격프레임/비활성(스킵 프레임은 직전 결과 재사용).
@@ -503,6 +507,8 @@ export function useStudioVrmWebcamSession({
               // 프레임에도 예외 없이 빈 기여로 버려 루프가 멈추지 않는다.
               const handLm = handLandmarkerRef.current;
               vrmData.faceDetected = Boolean(rawChannels);
+              vrmData.bodyDetected = showsBodyInWebcamView(bodyLandmarks);
+              setBodyDetected(vrmData.bodyDetected);
               if (handLm && options.fingerTracking && quality?.tier !== "minimal") {
                 if (!quality || quality.shouldRunHands(frameIndex, options.fingerTracking)) {
                   const handResult = handLm.detectForVideo(currentVideo, timestamp);
@@ -520,13 +526,14 @@ export function useStudioVrmWebcamSession({
 
               trackingDataRef.current = vrmData;
               clearTimeout(detectionExpiry);
-              if (vrmData.faceDetected || handVisible) {
-                // 영상 자체가 끊겨 다음 미검출 프레임도 오지 않으면 이전 손을 고정하지 않는다.
+              if (vrmData.faceDetected || vrmData.bodyDetected || handVisible) {
+                // 영상 자체가 끊겨 다음 미검출 프레임도 오지 않으면 이전 자세와 손을 고정하지 않는다.
                 detectionExpiry = setTimeout(() => {
                   trackingDataRef.current = null;
                   lastFingersRef.current = null;
                   setFaceDetected(false);
                   setHandDetected(false);
+                  setBodyDetected(false);
                 }, 1000);
               }
               qualityRef.current?.recordFrame(performance.now() - timestamp, performance.now());
@@ -614,5 +621,5 @@ export function useStudioVrmWebcamSession({
       disposeHandLandmarker();
     };
   }, []);
-  return handDetected;
+  return { bodyDetected, handDetected };
 }

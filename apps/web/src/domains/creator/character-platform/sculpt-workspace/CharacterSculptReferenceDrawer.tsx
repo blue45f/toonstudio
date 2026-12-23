@@ -12,6 +12,7 @@
  * and restores the previous tab when the drawer closes.
  */
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { StudioVrmWebcamDetectionStatus } from "../../vrm/StudioVrmWebcamDetectionStatus";
 import { StudioVrmWebcamFreezeButton } from "../../vrm/StudioVrmWebcamFreezeButton";
 import { ImagePlus, Info, LoaderCircle, PersonStanding, TriangleAlert, Video, VideoOff, X } from "lucide-react";
 import { Suspense, lazy, useEffect, useId, useRef, useState } from "react";
@@ -552,8 +553,7 @@ export function CharacterShaperReferenceDrawer({
   const webcamRecoveryHint = h.webcamErrorStage === "engine"
     ? t("studio.character.reference.webcamEngineRecovery", "추적 모델을 준비하지 못했어요. 연결을 확인한 뒤 다시 시도하거나 사진 포즈를 사용해 주세요.")
     : t("studio.character.reference.webcamCameraRecovery", "브라우저의 사이트 설정에서 카메라 권한을 확인하고, 카메라를 사용하는 다른 앱을 닫은 뒤 다시 시도해 주세요. 카메라 없이 사진 포즈도 사용할 수 있어요.");
-  const faceDetected = Boolean(h.faceDetected);
-  const handDetected = Boolean(h.handDetected);
+  const detected = { face: Boolean(h.faceDetected), body: Boolean(h.bodyDetected), hand: Boolean(h.handDetected) };
   const showConsent = Boolean(h.showConsent);
   const tracking = (h.trackingOptions ?? {}) as Partial<TrackingOptions>;
   const setTracking = (patch: Partial<TrackingOptions>) => {
@@ -578,7 +578,7 @@ export function CharacterShaperReferenceDrawer({
       ) : (
         <>
           <p className="text-xs leading-relaxed text-fg-3">
-            {bt("카메라 영상은 기기 안에서만 분석합니다. 손만 보이면 그 손의 모양만 고정할 수 있습니다.", "Camera video is processed on your device. Show just a hand to freeze its pose on its own.")}
+            {bt("카메라 영상은 기기 안에서만 분석해요. 몸이 다 보이게 물러서면 얼굴이 작아 인식되지 않을 수 있는데, 그때는 표정을 그대로 두고 포즈만 고정해요. 손만 보이면 그 손의 모양만 고정해요.", "Camera video is processed on your device. When you step back to show your whole body, your face may be too small to detect; only the pose is frozen then, and the expression stays as it is. Show just a hand to freeze its pose on its own.")}
           </p>
 
           {webcamActive ? (
@@ -591,16 +591,7 @@ export function CharacterShaperReferenceDrawer({
                 aria-label="웹캠 미리 보기"
                 className={cn("aspect-video w-full object-cover", tracking.mirrorMode ? "scale-x-[-1]" : "")}
               />
-              <p
-                role="status"
-                className="absolute left-2 top-2 inline-flex items-center gap-1.5 rounded-full border border-line/60 bg-panel/85 px-2 py-0.5 text-xs font-semibold text-fg-2"
-              >
-                <span
-                  aria-hidden
-                  className={cn("size-1.5 rounded-full", faceDetected || handDetected ? "bg-good" : "bg-warn")}
-                />
-                {handDetected ? (faceDetected ? bt("얼굴과 손 감지됨", "Face and hands detected") : bt("손 감지됨", "Hand detected")) : faceDetected ? frozenStatus3Text("studio.frozenStatus3.refDrawer.faceDetected", "얼굴 감지됨") : frozenStatus3Text("studio.frozenStatus3.refDrawer.faceSearching", "얼굴을 찾는 중")}
-              </p>
+              <StudioVrmWebcamDetectionStatus {...detected} />
             </div>
           ) : null}
 
@@ -663,7 +654,7 @@ export function CharacterShaperReferenceDrawer({
                     : webcamError ? t("studio.character.reference.retryWebcam", "카메라 다시 시도") : "트래킹 시작"}
               </button>
               {webcamActive ? (
-                <StudioVrmWebcamFreezeButton face={faceDetected} hand={handDetected}
+                <StudioVrmWebcamFreezeButton {...detected}
                   className={cn(PRIMARY_BUTTON, "flex-1")} onClick={() => h.handleCapturePose?.()} />
               ) : null}
             </div>

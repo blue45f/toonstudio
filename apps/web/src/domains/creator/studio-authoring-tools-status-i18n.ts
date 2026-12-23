@@ -417,8 +417,6 @@ registerI18nLocaleEntries("ko", {
   "studio.frozenStatus3.refDrawer.gradePresetApplied": "참고 이미지 프리셋 추천을 적용했어요.",
   "studio.frozenStatus3.refDrawer.irisBlockedReason": "이 모델에서는 홍채 메시를 찾지 못했어요.",
   "studio.frozenStatus3.refDrawer.notFoundValue": "찾지 못했어요",
-  "studio.frozenStatus3.refDrawer.faceDetected": "얼굴 감지됨",
-  "studio.frozenStatus3.refDrawer.faceSearching": "얼굴을 찾는 중",
   "studio.frozenStatus3.refDrawer.webcamPreparing": "카메라와 트래킹 모델을 준비하는 중",
 });
 registerI18nLocaleEntries("en", {
@@ -433,8 +431,6 @@ registerI18nLocaleEntries("en", {
   "studio.frozenStatus3.refDrawer.gradePresetApplied": "Applied the reference image preset recommendation.",
   "studio.frozenStatus3.refDrawer.irisBlockedReason": "The iris mesh was not found in this model.",
   "studio.frozenStatus3.refDrawer.notFoundValue": "Not found",
-  "studio.frozenStatus3.refDrawer.faceDetected": "Face detected",
-  "studio.frozenStatus3.refDrawer.faceSearching": "Looking for a face",
   "studio.frozenStatus3.refDrawer.webcamPreparing": "Preparing the camera and tracking model",
 });
 

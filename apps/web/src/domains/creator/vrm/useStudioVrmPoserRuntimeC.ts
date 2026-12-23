@@ -703,7 +703,7 @@ export function useStudioVrmPoserRuntimeC(h: StudioVrmPoserAfterBroadcast) {
 
   // 웹캠 트래킹 세션(getUserMedia + MediaPipe rVFC 루프 + 캘리브레이션) —
   // use-studio-vrm-webcam-session 이 소유한다. 동작은 동일하고 상태는 여기 남는다.
-  const handDetected = useStudioVrmWebcamSession({
+  const { bodyDetected, handDetected } = useStudioVrmWebcamSession({
     blinkStabilizerRef,
     calibrating,
     calibrationCountdown,
@@ -774,6 +774,7 @@ export function useStudioVrmPoserRuntimeC(h: StudioVrmPoserAfterBroadcast) {
     handleStartCalibration,
     handleClearCalibration,
     handleCapturePose,
+    bodyDetected,
     handDetected,
     vrmCreativeReadOnly,
   });
