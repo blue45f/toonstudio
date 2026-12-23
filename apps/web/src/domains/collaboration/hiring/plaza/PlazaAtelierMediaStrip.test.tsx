@@ -61,4 +61,20 @@ describe("PlazaAtelierMediaStrip & PlazaInteractiveMinimap", () => {
     fireEvent.click(screen.getByRole("button", { name: /채색/ }));
     expect(onWalkToZone).toHaveBeenCalledWith("coloring-vfx");
   });
+  it("세로형 미니맵은 무대 안에 펼쳐져 전체 보기보다 위에 있고 구역 이동 뒤 다시 접힌다", () => {
+    const onWalkToZone = vi.fn();
+    render(<PlazaInteractiveMinimap portrait activeZone="story-directing" people={[]} posts={[]} onWalkToZone={onWalkToZone} />);
+    const minimap = screen.getByTestId("plaza-interactive-minimap");
+    fireEvent.click(screen.getByTestId("plaza-minimap-toggle"));
+    expect(minimap.className).toContain("left-2 right-14");
+    expect(minimap.className).toContain("z-[7]");
+    expect(screen.getByRole("group").className).toContain("w-full max-w-[312px]");
+    fireEvent.click(screen.getByTestId("plaza-minimap-toggle"));
+    expect(minimap.getAttribute("data-plaza-minimap-open")).toBe("false");
+    fireEvent.click(screen.getByTestId("plaza-minimap-toggle"));
+    fireEvent.click(screen.getByTestId("plaza-minimap-zone-coloring-vfx"));
+    expect(onWalkToZone).toHaveBeenCalledWith("coloring-vfx");
+    expect(minimap.getAttribute("data-plaza-minimap-open")).toBe("false");
+  });
+
 });

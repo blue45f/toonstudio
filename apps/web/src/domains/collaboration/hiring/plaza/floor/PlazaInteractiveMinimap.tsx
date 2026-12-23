@@ -1,6 +1,6 @@
 /**
  * 구인 광장 인터랙티브 6구역 공간 미니맵.
- * - 가로형 무대에서는 좌상단에 바로 펼쳐 보이고, 세로형(모바일)에서는 44×44px 지도 단추로 접어 두어 간판·[전체 보기]와 겹치지 않게 한다.
+ * - 세로형(모바일)은 실제 무대 폭 안에 펼치고 오른쪽 [전체 보기] 44px 단추와 여백을 남겨 닫기 조작이 겹치지 않게 한다.
  * - 구역 칸을 누르면 해당 직군 분야 중심으로 바로 걸어간다. 모든 인터랙션 버튼은 44×44px 이상이다.
  */
 
@@ -54,7 +54,9 @@ export const PlazaInteractiveMinimap = memo(function PlazaInteractiveMinimap({
       data-plaza-minimap-open={open ? "true" : "false"}
       className={
         portrait
-          ? "absolute left-2 top-2 z-[6] flex flex-col items-start gap-1.5"
+          ? open
+            ? "absolute left-2 right-14 top-2 z-[7] flex flex-col items-start gap-1.5"
+            : "absolute left-2 top-2 z-[6] flex flex-col items-start gap-1.5"
           : "absolute bottom-2.5 right-2.5 z-[6] flex flex-col-reverse items-end gap-1.5"
       }
     >
@@ -74,7 +76,7 @@ export const PlazaInteractiveMinimap = memo(function PlazaInteractiveMinimap({
         <div
           role="group"
           aria-label={pc("minimap.title")}
-          className="flex w-[min(312px,calc(100vw-24px))] flex-col gap-1.5 rounded-xl border border-line-strong bg-panel p-2 shadow-[var(--elevation-1)] [word-break:keep-all]"
+          className={`flex ${portrait ? "w-full max-w-[312px]" : "w-[min(312px,calc(100vw-24px))]"} flex-col gap-1.5 rounded-xl border border-line-strong bg-panel p-2 shadow-[var(--elevation-1)] [word-break:keep-all]`}
         >
           <div className="flex items-center justify-between gap-2 pl-1">
             <span className="inline-flex items-center gap-1 text-xs font-semibold text-fg">
