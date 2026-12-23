@@ -25,6 +25,7 @@ import { listenStudioDeviceKeys, listenStudioGamepads, listenStudioMidi } from "
 import { attachStudioDeviceInput, type StudioDeviceInputHost } from "./studio-device-input-editor";
 import {
   holdStudioTool,
+  rememberStudioTool,
   studioArmedToolShortcut,
   studioToolComesBack,
   studioToolShortcut,
@@ -417,6 +418,32 @@ describe("누르는 동안만 쓰는 도구", () => {
     const { editor, log, run } = heldEditor(tool, drawMode, armed);
     holdStudioTool("hold-eraser", () => editor, run)();
     expect(log).toEqual(expected);
+  });
+
+  it.each([
+    ["select", "pen", "select", "pen"],
+    ["select", "eraser", "select", "eraser"],
+    ["select", "pen", "draw", "eraser"],
+    ["draw", "pen", "select", "pen"],
+    ["draw", "eraser", "draw", "pen"],
+    ["hand", "pen", "select", "pen"],
+    ["hand", "pen", "draw", "eraser"],
+  ] as const)("%s·%s로 돌아올 때, 화면이 다시 그려지기 전에 도구를 두 번 바꿔도 끝이 맞다(누르던 도구 %s·%s)", (tool, drawMode, heldTool, heldMode) => {
+    // 편집기의 도구 바꾸기는 화면에 그려진 도구와 비교해, 같으면 아무것도 하지 않는다.
+    let shown: { tool: Tool; drawMode: DrawMode } = { tool, drawMode };
+    const next = { ...shown };
+    const { editor } = heldEditor(tool, drawMode);
+    const live: StudioHeldToolEditor = {
+      ...editor,
+      currentTool: () => shown,
+      activate: (to, mode) => { if (to !== shown.tool) next.tool = to; if (to === "draw" && mode) next.drawMode = mode; },
+      activateHand: () => { next.tool = "hand"; },
+    };
+    const back = rememberStudioTool(() => live, () => undefined);
+    shown = { tool: heldTool, drawMode: heldMode };
+    Object.assign(next, shown);
+    back();
+    expect(next).toEqual({ tool, drawMode });
   });
 
   it("투명색으로 칠하던 중이면 돌아온 뒤에도 투명색이다", () => {

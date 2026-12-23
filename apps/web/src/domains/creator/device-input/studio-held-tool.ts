@@ -69,8 +69,9 @@ export function rememberStudioTool(
   const armedTool = studioArmedToolShortcut(armed);
   const transparent = isStudioTransparentColorActive();
   return () => {
-    // 선택이나 화면 이동을 쓰던 중이었어도 그 아래에 기억된 붓을 먼저 되돌린다. 안 그러면 다음에 그릴 때 지우개가 나온다.
-    editor().activate("draw", before.drawMode);
+    // 선택이나 화면 이동을 쓰던 중이었어도 그 아래에 기억된 붓이 바뀌었으면 먼저 되돌린다. 안 그러면 다음에 그릴 때 지우개가 나온다.
+    // 바뀌지 않았으면 건드리지 않는다. 채우기처럼 선택 도구 위에 켜지는 도구에서는 붓으로 바꾼 뒤 선택으로 돌아오지 못한다.
+    if (before.tool === "draw" || editor().currentTool().drawMode !== before.drawMode) editor().activate("draw", before.drawMode);
     if (before.tool === "select") editor().activate("select");
     if (before.tool === "hand") editor().activateHand();
     if (transparent) setStudioTransparentColorActive(true);

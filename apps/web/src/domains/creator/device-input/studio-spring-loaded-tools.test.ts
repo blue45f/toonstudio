@@ -14,16 +14,21 @@ let restorable: boolean;
 let stop: () => void;
 const canvas = document.createElement("div");
 const seen = vi.fn();
+/** 도구를 켜는 데 걸리는 시간. */
+let slow = 0;
 
 /** 편집기의 단축키 처리기 대신, 키에 맞는 도구로 바꾼다. 채우기처럼 켜고 끄는 도구는 다시 누르면 꺼진다. */
 const KEYS: Record<string, StudioShortcutActionId> = { KeyV: "tool-select", KeyB: "tool-pen", KeyE: "tool-eraser", KeyG: "tool-fill", KeyI: "tool-eyedropper" };
 const editor = (event: KeyboardEvent) => {
   seen(event.code);
+  vi.advanceTimersByTime(slow);
   const next = KEYS[event.code];
   if (next) tool = (next === "tool-fill" || next === "tool-eyedropper") && tool === next ? "tool-pen" : next;
 };
 
+/** `at`은 키를 누르거나 뗀 시각이다. 화면의 시계도 그때로 맞춘다. */
 function key(type: "keydown" | "keyup", code: string, at: number, repeat = false, init: KeyboardEventInit = {}) {
+  vi.advanceTimersByTime(Math.max(0, at - performance.now()));
   const event = new KeyboardEvent(type, { key: code.slice(3).toLowerCase(), code, repeat, bubbles: true, cancelable: true, ...init });
   Object.defineProperty(event, "timeStamp", { value: at });
   document.body.dispatchEvent(event);
@@ -47,7 +52,7 @@ const listen = (shortcuts = defaultStudioShortcuts()) => listenStudioSpringLoade
 
 beforeEach(() => {
   vi.useFakeTimers();
-  tool = "tool-pen"; calculating = false; stroke = false; enabled = true; typing = false; restorable = true;
+  tool = "tool-pen"; slow = 0; calculating = false; stroke = false; enabled = true; typing = false; restorable = true;
   document.body.append(canvas);
   window.addEventListener("keydown", editor);
   stop = listen();
@@ -81,6 +86,15 @@ describe("도구 단축키를 누르는 동안만 쓰기", () => {
     key("keydown", "KeyE", 1000); key("keyup", "KeyE", 1400); await frames();
     expect(tool).toBe("tool-eraser");
     key("keydown", "KeyV", 2000); key("keyup", "KeyV", 2600); await frames();
+    expect(tool).toBe("tool-eraser");
+  });
+
+  it("도구를 켜는 데 오래 걸린 시간은 누르고 있던 시간으로 치지 않는다", async () => {
+    slow = 700;
+    key("keydown", "KeyG", 1000); key("keyup", "KeyG", 1750); await frames();
+    expect(tool).toBe("tool-fill");
+    // 켜지는 동안 이미 뗐으면 뗀 신호의 시각이 더 앞선다.
+    key("keydown", "KeyE", 3000); key("keyup", "KeyE", 3080); await frames();
     expect(tool).toBe("tool-eraser");
   });
 
@@ -194,7 +208,7 @@ describe("도구 단축키를 누르는 동안만 쓰기", () => {
   });
 
   it("누른 채 창을 벗어나도 쓰던 도구로 돌아온다", async () => {
-    key("keydown", "KeyE", performance.now() - 900);
+    key("keydown", "KeyE", 1000); vi.advanceTimersByTime(900);
     window.dispatchEvent(new Event("blur")); await frames();
     expect(tool).toBe("tool-pen");
   });

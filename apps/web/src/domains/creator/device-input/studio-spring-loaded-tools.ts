@@ -46,7 +46,8 @@ const SPRING_LOADED: ReadonlySet<StudioShortcutActionId> = new Set([
 interface PressedTool {
   readonly code: string;
   readonly action: StudioShortcutActionId;
-  readonly at: number;
+  /** 이 도구를 쓸 수 있게 된 시각. */
+  at: number;
   readonly back: (() => void) | null;
   /** 이 도구로 원고를 건드렸다. */
   used: boolean;
@@ -105,6 +106,11 @@ export function listenStudioSpringLoadedTools(view: Window, host: StudioSpringLo
     switchWhen(() => !host.strokeActive(), () => host.run(action));
   };
 
+  /** 편집기가 키를 처리한 뒤에 온다. 도구를 켜는 데 걸린 시간은 그 도구를 쓸 수 없었으니 누른 시간에서 뺀다. */
+  const onHandled = (event: KeyboardEvent) => {
+    if (pressed && !event.repeat && event.code === pressed.code) pressed.at = view.performance.now();
+  };
+
   const release = (at: number) => {
     if (!pressed) return;
     const tool = pressed;
@@ -135,6 +141,7 @@ export function listenStudioSpringLoadedTools(view: Window, host: StudioSpringLo
 
   // 편집기의 처리기보다 먼저 받아야 바뀌기 전의 도구를 기억할 수 있다.
   view.addEventListener("keydown", onKeyDown, true);
+  view.addEventListener("keydown", onHandled);
   view.addEventListener("keyup", onKeyUp, true);
   view.addEventListener("pointerdown", onPointerDown, true);
   view.addEventListener("pointerup", onPointerUp, true);
@@ -142,6 +149,7 @@ export function listenStudioSpringLoadedTools(view: Window, host: StudioSpringLo
   view.addEventListener("blur", onBlur);
   return () => {
     view.removeEventListener("keydown", onKeyDown, true);
+    view.removeEventListener("keydown", onHandled);
     view.removeEventListener("keyup", onKeyUp, true);
     view.removeEventListener("pointerdown", onPointerDown, true);
     view.removeEventListener("pointerup", onPointerUp, true);
