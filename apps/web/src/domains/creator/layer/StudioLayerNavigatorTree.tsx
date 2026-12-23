@@ -6,6 +6,7 @@ import {
 } from "./studio-layer-navigator-row-ui";
 import { studioLayerSyntheticDragEvent } from "./useStudioLayerRowReorderMotion";
 import { studioCompositeFolderLabel, studioGroupCompositeFolder } from "./studio-composite-folders";
+import { isStudioPlainEraseFolder } from "./studio-layer-erase-scope";
 
 import type { LayerGroup } from "./layers";
 import type { StudioLayerDropIntent } from "./studio-layer-drag";
@@ -244,7 +245,7 @@ export function StudioLayerNavigatorTree({
               ? `${node.entries.length}개 · 획 ${drawStrokeCount}개`
               : `${node.entries.length}개`;
         const compositeFolder = studioGroupCompositeFolder(node.group);
-        const compositeLabel = compositeFolder && studioCompositeFolderLabel(compositeFolder);
+        const compositeLabel = compositeFolder && !isStudioPlainEraseFolder(compositeFolder) ? studioCompositeFolderLabel(compositeFolder) : null;
         const groupStatus = [
           isActiveDrawingTarget ? "그리기 대상" : null,
           compositeLabel ? `폴더 합성 ${compositeLabel}` : null,

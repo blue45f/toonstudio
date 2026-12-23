@@ -119,7 +119,7 @@ describe("live wet-ink product boundary", () => {
     );
     const discard = finish.indexOf("discardDrawingPointerSession();", sealGuard);
     const deferredCommit = finish.indexOf("queueDeferredStrokeCommit(finished)", seal);
-    const immediateCommit = finish.indexOf("commit(committedElements, undefined, activePage.id)", seal);
+    const immediateCommit = finish.indexOf("commit(committedElements, layerPatch, activePage.id)", seal);
     const mergeCompleted = finish.indexOf("const completedStrokes = [...(merged?.strokes ?? []), finished]", seal);
     expect(mergeCompleted).toBeGreaterThan(discard);
     expect(immediateCommit).toBeGreaterThan(mergeCompleted);

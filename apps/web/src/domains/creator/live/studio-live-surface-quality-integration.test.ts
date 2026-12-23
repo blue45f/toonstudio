@@ -76,17 +76,16 @@ describe("Studio native live-surface quality integration", () => {
     const flushStart = page.indexOf("const flushDirectLiveDraft =");
     const flushEnd = page.indexOf("const flushDirectLiveDraftNow =", flushStart);
     const flush = page.slice(flushStart, flushEnd);
-    const mainLayerStart = viewport.indexOf("<Layer ref={mainLayerRef}>");
-    const mainLayer = viewport.slice(
-      mainLayerStart,
-      viewport.indexOf("</Layer>", mainLayerStart),
-    );
+    const draft = source("../canvas/StudioEraseLiveDraft.tsx");
 
     expect(flush).toContain(
       '(next.mode === "eraser" ? mainLayerRef.current : liveDraftLayerRef.current)?.batchDraw();',
     );
-    expect(mainLayer).toContain('el.mode !== "eraser"');
-    expect(mainLayer).toContain("drawLiveFreehandDraftToContext(context, el);");
+    // 본문 레이어가 문서와 함께 그린다. 어느 레이어 안에 놓이는지는 `studio-document-tree.test.tsx`가 픽셀로 확인한다.
+    expect(viewport).toContain("<StudioEraseLiveDraft ");
+    expect(viewport).toContain("eraseDraft, eraseScope,");
+    expect(draft).toContain('element.mode !== "eraser"');
+    expect(draft).toContain("drawLiveFreehandDraftToContext(context, element);");
   });
 
   it("does not admit prediction or block the exact dynamic fallback from a mere candidate", () => {

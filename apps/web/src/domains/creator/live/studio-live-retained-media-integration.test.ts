@@ -23,7 +23,7 @@ describe("Studio live retained-media overlay integration", () => {
     // then re-expands that snapshot into per-stroke history. The authority order is unchanged:
     // retained-media seal/rejection must happen before either commit path.
     const immediateCommit = finish.indexOf(
-      "const committed = commit(committedElements, undefined, activePage.id)",
+      "const committed = commit(committedElements, layerPatch, activePage.id)",
       seal,
     );
     const immediateGranularity = finish.indexOf("expandDeferredStrokeCommitHistory({", immediateCommit);

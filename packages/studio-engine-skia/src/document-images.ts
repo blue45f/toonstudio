@@ -27,7 +27,7 @@ export type SkiaDocumentImageBitmapLoader = (
   signal: AbortSignal,
 ) => Promise<ImageBitmap>;
 
-function resolveBlendMode(
+export function resolveSkiaDocumentBlendMode(
   ck: CanvasKit,
   mode: SkiaDocumentBlendMode,
 ): BlendMode {
@@ -195,7 +195,7 @@ export function createSkiaDocumentImageCache(
         if (item.shadow && layerPaint) {
           layerPaint.setAntiAlias(true);
           layerPaint.setAlphaf(item.opacity);
-          layerPaint.setBlendMode(resolveBlendMode(ck, item.blendMode));
+          layerPaint.setBlendMode(resolveSkiaDocumentBlendMode(ck, item.blendMode));
           const alpha = item.shadow.color.a * item.shadow.opacity;
           shadowFilter = ck.ImageFilter.MakeDropShadow(
             item.shadow.offsetX,
@@ -229,7 +229,7 @@ export function createSkiaDocumentImageCache(
           }
         } else {
           sourcePaint.setAlphaf(item.opacity);
-          sourcePaint.setBlendMode(resolveBlendMode(ck, item.blendMode));
+          sourcePaint.setBlendMode(resolveSkiaDocumentBlendMode(ck, item.blendMode));
           drawTexture(ck, target, texture, item, sourcePaint);
         }
       } finally {

@@ -11,6 +11,11 @@ type Input = { readonly owner: AccessOwner; readonly reportError: (message: stri
 const equal = (a: unknown, b: unknown) => canonicalJson(a) === canonicalJson(b);
 const kind = (value: { type: string }) => value.type === "draw" ? "stroke" as const : "element" as const;
 
+/** 획을 더하면서 레이어 설정도 함께 바꿀 수 있는지. 맡은 범위에만 쓰는 참여자가 설정을 바꾸면 획까지 거절된다. */
+export function canPatchStudioLayers(owner: AccessOwner | null | undefined): boolean {
+  return !owner || (!owner.current.locked && studioScopedWriteAuthority(owner)?.mappedFullEdit !== true);
+}
+
 /** 전역 잠금을 유지한 채 실제 before/after의 모든 변경 ID가 명시 대상에 속하는지 확인한다. */
 export function admitStudioScopedElementCommit(input: Input & { readonly pageId: string; readonly previous: readonly El[]; readonly next: readonly El[]; readonly patch?: Partial<Omit<PageState, "id" | "elements">> }): boolean {
   if (!input.owner.current.locked) {

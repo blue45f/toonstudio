@@ -17,6 +17,11 @@ export interface StudioDrawingShortcutNoticeStore {
   readonly clear: (expectedId: number) => boolean;
 }
 
+/** 안내를 띄워 둘 시간(ms). 도구 이름처럼 짧은 것은 금방 걷고, 긴 문장은 읽을 만큼 남긴다. */
+export function studioDrawingShortcutNoticeMs(message: string): number {
+  return Math.max(1_400, message.length * 80);
+}
+
 export function createStudioDrawingShortcutNoticeStore(): StudioDrawingShortcutNoticeStore {
   let sequence = 0;
   let snapshot: StudioDrawingShortcutNotice | null = null;

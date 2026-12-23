@@ -1,4 +1,7 @@
+import { studioClipTree, type StudioClipNode } from "@toonstudio/contracts/studio-clip-run";
+
 import { isEffectivelyHidden, type LayerGroup } from "../layer/layers";
+import { studioCompositePathOf } from "../layer/studio-clip-base";
 import {
   drawVignette,
   isDefaultPageGrade,
@@ -307,26 +310,26 @@ export function renderStudioExportCompositePreviewToCanvas(
   contentCtx.save();
   contentCtx.scale(outW / docW, outH / docH);
 
-  for (const el of page.elements) {
-    if (isEffectivelyHidden(el, groups)) continue;
+  const drawElement = (el: ThumbElement, onto: CanvasRenderingContext2D): void => {
+    if (isEffectivelyHidden(el, groups)) return;
     if (el.type === "draw" && el.mode === "eraser" && contentCanvas) {
       const pts = Array.isArray(el.points) ? el.points : [];
       if (pts.length >= 4) {
-        contentCtx.save();
-        contentCtx.globalCompositeOperation = "destination-out";
-        contentCtx.strokeStyle = "#000000";
-        contentCtx.lineWidth = Math.max(1, el.strokeWidth ?? 8);
-        contentCtx.lineCap = "round";
-        contentCtx.lineJoin = "round";
-        contentCtx.beginPath();
-        contentCtx.moveTo(pts[0] ?? 0, pts[1] ?? 0);
+        onto.save();
+        onto.globalCompositeOperation = "destination-out";
+        onto.strokeStyle = "#000000";
+        onto.lineWidth = Math.max(1, el.strokeWidth ?? 8);
+        onto.lineCap = "round";
+        onto.lineJoin = "round";
+        onto.beginPath();
+        onto.moveTo(pts[0] ?? 0, pts[1] ?? 0);
         for (let i = 2; i + 1 < pts.length; i += 2) {
-          contentCtx.lineTo(pts[i] ?? 0, pts[i + 1] ?? 0);
+          onto.lineTo(pts[i] ?? 0, pts[i + 1] ?? 0);
         }
-        contentCtx.stroke();
-        contentCtx.restore();
+        onto.stroke();
+        onto.restore();
       }
-      continue;
+      return;
     }
     const normalizedEl =
       el.type === "frame" && !el.bgColor && el.fill ? { ...el, bgColor: el.fill } : el;
@@ -343,9 +346,39 @@ export function renderStudioExportCompositePreviewToCanvas(
       { maxNodes: 4, minStroke: 1, maxTextLines: 6, maxLineChars: 48 },
     );
     for (const node of built.nodes) {
-      drawThumbNodeTo2dContext(contentCtx, node, imageCache);
+      drawThumbNodeTo2dContext(onto, node, imageCache);
     }
-  }
+  };
+  /** 합성 폴더는 빈 장에 먼저 합친 뒤 한 장으로 얹는다. 폴더 안에서 지운 것은 폴더 밖의 그림에 닿지 않는다. */
+  const drawNodes = (nodes: readonly StudioClipNode[], onto: CanvasRenderingContext2D): void => {
+    for (const node of nodes) {
+      if (node.kind === "item") {
+        drawElement(page.elements[node.index]!, onto);
+        continue;
+      }
+      const sheet = typeof document === "undefined" ? null : document.createElement("canvas");
+      const sheetCtx = sheet?.getContext("2d");
+      if (!sheet || !sheetCtx) {
+        drawNodes(node.children, onto);
+        continue;
+      }
+      sheet.width = outW;
+      sheet.height = outH;
+      sheetCtx.scale(outW / docW, outH / docH);
+      drawNodes(node.children, sheetCtx);
+      onto.save();
+      onto.setTransform(1, 0, 0, 1, 0, 0);
+      onto.globalAlpha = node.folder.opacity ?? 1;
+      // 캔버스에 없는 혼합 모드는 무시되고 보통으로 얹힌다.
+      onto.globalCompositeOperation = (node.folder.blendMode ?? "source-over") as GlobalCompositeOperation;
+      onto.drawImage(sheet, 0, 0);
+      onto.restore();
+    }
+  };
+  const folders = new Map(groups.map((group) => [group.id, studioCompositePathOf(group)]));
+  drawNodes(studioClipTree(page.elements.map(({ groupId }) => ({
+    clipped: false, groupId: groupId ?? null, folders: groupId === undefined ? undefined : folders.get(groupId),
+  }))).roots, contentCtx);
   contentCtx.restore();
 
   if (contentCanvas && contentCtx !== targetCtx) {

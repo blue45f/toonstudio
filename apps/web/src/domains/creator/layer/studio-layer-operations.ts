@@ -37,6 +37,7 @@ import { applyStudioLayerClipDrop } from "./studio-layer-drag";
 import { newStudioLayerId } from "./studio-layer-age";
 import { changeStudioLayerGroup } from "./studio-layer-group-change";
 import { withStudioCompositePath } from "./studio-composite-folders";
+import { studioUngroupedEraseNotice } from "./studio-erase-notice";
 import { createStudioLayerMergeSources } from "./studio-layer-merge-source";
 import { refuseLockedDrawingLayer, resolveStudioDrawingTarget, setStudioActiveDrawingGroupId } from "./studio-active-layer-target-store";
 import {
@@ -280,7 +281,7 @@ export function createStudioLayerOperations(
       ...selectionShapeForIds(selectedIds.filter((id) => elementById.has(id))),
       activeGroupId: null,
     });
-    announceDrawingShortcut("그룹 해제 완료");
+    announceDrawingShortcut(studioUngroupedEraseNotice({ groups, elements }, groupId) ?? "그룹 해제 완료");
     return true;
   }
   function enterCompleteSelectedGroup(): boolean {
@@ -344,6 +345,8 @@ export function createStudioLayerOperations(
       elements: ungroupItems(elements, groupId) as El[],
       groups: groups.filter((g) => g.id !== groupId),
     });
+    const eraseNotice = studioUngroupedEraseNotice({ groups, elements }, groupId);
+    if (eraseNotice) announceDrawingShortcut(eraseNotice);
     if (activeGroupIdRef.current === groupId) {
       activeGroupIdRef.current = null;
       setActiveGroupId(null);

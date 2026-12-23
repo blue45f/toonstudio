@@ -52,6 +52,7 @@ import { parseSceneProps, type SerializedSceneProps } from "./studio-vrm-scene-p
 import { studioVrmThumbFromReference, studioVrmThumbToReference } from "./studio-vrm-thumb-rest";
 import { vrmBonesFaceBack } from "./vrm-forward-axis-normalizer";
 
+import type { StudioVrmHandOnBody } from "./studio-vrm-hand-on-body";
 import type { StudioVrmHandsTogether } from "./studio-vrm-hands-together";
 import type { VRM, VRMHumanBoneName } from "@pixiv/three-vrm";
 
@@ -78,6 +79,8 @@ export type PosePreset = {
   bodyOnFloor?: boolean;
   /** 두 손이 서로 만나는 자세. 고를 때 캐릭터의 어깨너비와 손 크기에 맞춰 모은다. */
   handsTogether?: StudioVrmHandsTogether;
+  /** 한 손을 얼굴이나 가슴에 대는 자세. 고를 때 캐릭터의 몸에서 그 자리를 찾아 손을 댄다. */
+  handOnBody?: StudioVrmHandOnBody;
   bones: PoseBoneMap;
 };
 
@@ -180,15 +183,16 @@ export const POSE_PRESETS: PosePreset[] = [
     id: "think",
     label: "생각",
     tone: "고민 컷",
+    handOnBody: { hand: "rightHand", spot: "chin", wrist: [0.07, -1.07, 0.29] },
     bones: naturalPose({
       hips: rotate([0, d(2), 0]),
       spine: rotate([d(3), d(-3), 0]),
       chest: rotate([d(1), d(-4), 0]),
       neck: rotate([d(1), d(3), 0]),
       head: rotate([d(6), d(-4), d(-4)]),
-      rightUpperArm: aim(0.38, -0.25, 0.25),
-      rightLowerArm: aim(-0.28, 0.55, 0.78),
-      rightHand: rotate([d(15), d(10), d(-15)]),
+      rightUpperArm: aim(0.12, -0.82, 0.56),
+      rightLowerArm: aim(-0.6, 0.8, -0.03),
+      rightHand: rotate([d(-49), d(14), d(-4)]),
     }),
   },
   {
@@ -446,21 +450,23 @@ export const POSE_PRESETS: PosePreset[] = [
     id: "phone",
     label: "통화",
     tone: "전화 연출",
+    handOnBody: { hand: "rightHand", spot: "ear", wrist: [-0.6, -1.21, 0.95] },
     bones: naturalPose({
-      rightUpperArm: aim(0.36, -0.24, 0.34),
-      rightLowerArm: aim(-0.18, 0.72, 0.66),
-      rightHand: rotate([d(10), d(-15), d(-10)]),
+      rightUpperArm: aim(0.39, -0.45, 0.81),
+      rightLowerArm: rotate([d(67), d(76), d(-92)]),
+      rightHand: rotate([d(-34), d(4), d(-15)]),
     }),
   },
   {
     id: "salute",
     label: "경례",
     tone: "절제된 인사",
+    handOnBody: { hand: "rightHand", spot: "brow", wrist: [-1.72, -1.39, -0.11] },
     bones: naturalPose({
       head: rotate([d(-2), d(-5), 0]),
-      rightUpperArm: aim(0.45, 0.28, 0.35),
-      rightLowerArm: aim(-0.45, 0.58, 0.68),
-      rightHand: rotate([d(5), d(15), d(-15)]),
+      rightUpperArm: aim(0.97, -0.06, 0.24),
+      rightLowerArm: rotate([d(52), d(101), d(-62)]),
+      rightHand: rotate([d(-52), d(1), d(-1)]),
     }),
   },
   {
@@ -488,15 +494,16 @@ export const POSE_PRESETS: PosePreset[] = [
     id: "thinking",
     label: "생각중",
     tone: "턱을 괴고 생각",
+    handOnBody: { hand: "rightHand", spot: "chin", wrist: [-0.05, -0.95, 0.37] },
     bones: naturalPose({
       hips: rotate([0, d(5), 0]),
       spine: rotate([d(4), d(-5), 0]),
       chest: rotate([d(2), d(-4), 0]),
       neck: rotate([d(2), d(4), 0]),
       head: rotate([d(8), d(-6), d(-5)]),
-      rightUpperArm: aim(-0.13, -0.73, 0.67),
-      rightLowerArm: aim(-0.36, 0.75, 0.55),
-      rightHand: rotate([d(-36), d(35), d(-12)]),
+      rightUpperArm: aim(-0.02, -0.91, 0.41),
+      rightLowerArm: aim(-0.42, 0.9, 0.14),
+      rightHand: rotate([d(-36), d(-11), d(24)]),
       leftUpperArm: aim(0.17, -0.79, 0.58),
       leftLowerArm: aim(-0.98, -0.09, 0.19),
       leftHand: rotate([d(-16), d(-7), d(7)]),

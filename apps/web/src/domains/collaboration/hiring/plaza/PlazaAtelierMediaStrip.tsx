@@ -13,6 +13,7 @@ import { getFlowFocusRadioById, getFlowStingerById, getFlowVeoMusicVideoById } f
 
 import { usePlazaCopy } from "./plaza-copy";
 import { PLAZA_GUILD_ICONS, PLAZA_ZONE_ORDER, PLAZA_ZONE_PIGMENT } from "./plaza-guild-icons";
+import { PLAZA_ZONE_ROOM_ART } from "./plaza-room-art-catalog";
 import type { PlazaZoneId } from "./plaza-types";
 
 export interface PlazaAtelierMediaStripProps {
@@ -62,13 +63,19 @@ export const PlazaAtelierMediaStrip = memo(function PlazaAtelierMediaStrip({
   onJumpZone,
 }: PlazaAtelierMediaStripProps) {
   const { pc, zoneLabel } = usePlazaCopy();
-  const [heroSrc, setHeroSrc] = useState(HERO_ART_PRIMARY);
+  const [selectedZoneId, setSelectedZoneId] = useState<PlazaZoneId | null>(null);
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const [activeRadioId, setActiveRadioId] = useState<PlazaRadioPresetId | null>(null);
   const [guideOpen, setGuideOpen] = useState(false);
   const [reelOpen, setReelOpen] = useState(false);
   const [briefingOpen, setBriefingOpen] = useState(false);
 
   const activeRadio = RADIO_PRESETS.find((item) => item.id === activeRadioId) ?? null;
+  const activeRoomArt = selectedZoneId ? PLAZA_ZONE_ROOM_ART[selectedZoneId] : null;
+  const preferredSrc = activeRoomArt ? activeRoomArt.src : HERO_ART_PRIMARY;
+  const fallbackSrc = activeRoomArt ? activeRoomArt.fallbackSrc : HERO_ART_FALLBACK;
+  const showcaseSrc = failedSrc === preferredSrc ? fallbackSrc : preferredSrc;
+  const showcaseAlt = activeRoomArt ? pc(activeRoomArt.altKey) : pc("media.heroAlt");
 
   return (
     <div
@@ -77,20 +84,39 @@ export const PlazaAtelierMediaStrip = memo(function PlazaAtelierMediaStrip({
       data-testid="plaza-atelier-media-strip"
       className="flex flex-col gap-3 rounded-xl border border-line bg-panel p-3 text-fg [word-break:keep-all]"
     >
-      <div className="grid items-center gap-3 md:grid-cols-[minmax(0,240px)_minmax(0,1fr)]">
-        <div className="overflow-hidden rounded-lg border border-line bg-card">
-          <img
-            src={heroSrc}
-            alt={pc("media.heroAlt")}
-            width={1280}
-            height={720}
-            loading="lazy"
-            decoding="async"
-            onError={() => {
-              if (heroSrc !== HERO_ART_FALLBACK) setHeroSrc(HERO_ART_FALLBACK);
-            }}
-            className="aspect-video w-full object-cover"
-          />
+      <div className="grid items-center gap-3 md:grid-cols-[minmax(0,264px)_minmax(0,1fr)]">
+        <div className="flex flex-col gap-1.5">
+          <div className="overflow-hidden rounded-lg border border-line bg-card">
+            <img
+              src={showcaseSrc}
+              alt={showcaseAlt}
+              width={1280}
+              height={720}
+              loading="lazy"
+              decoding="async"
+              data-testid="plaza-atelier-showcase-img"
+              data-showcase-zone={selectedZoneId ?? "plaza"}
+              onError={() => {
+                if (failedSrc !== preferredSrc) setFailedSrc(preferredSrc);
+              }}
+              className="aspect-video w-full object-cover"
+            />
+          </div>
+          {activeRoomArt ? (
+            <div className="flex items-center justify-between gap-2 px-0.5 text-xs">
+              <span className="truncate font-medium text-fg-2">
+                {zoneLabel(activeRoomArt.zoneId)} · {pc(activeRoomArt.craftSummaryKey)}
+              </span>
+              <button
+                type="button"
+                data-testid="plaza-showcase-reset-btn"
+                onClick={() => setSelectedZoneId(null)}
+                className={`shrink-0 rounded-md px-1.5 py-0.5 text-[11px] font-medium text-accent underline-offset-4 hover:underline ${FOCUS}`}
+              >
+                {pc("media.allPlaza")}
+              </button>
+            </div>
+          ) : null}
         </div>
 
         <div className="flex min-w-0 flex-col gap-2.5">
@@ -122,31 +148,42 @@ export const PlazaAtelierMediaStrip = memo(function PlazaAtelierMediaStrip({
             data-testid="plaza-zone-quick-walk"
             className="flex flex-wrap gap-1.5"
           >
-            {PLAZA_ZONE_ORDER.map((zoneId, index) => (
-              <button
-                key={zoneId}
-                type="button"
-                data-testid={`plaza-quick-zone-${zoneId}`}
-                onClick={() => onJumpZone(zoneId)}
-                className={`${CHIP_BTN} border-line bg-canvas text-fg-2 hover:border-line-strong hover:bg-card hover:text-fg`}
-              >
-                <span
-                  aria-hidden="true"
-                  className="size-2 shrink-0 rounded-full"
-                  style={{ backgroundColor: PLAZA_ZONE_PIGMENT[zoneId] }}
-                />
-                {createElement(PLAZA_GUILD_ICONS[zoneId], {
-                  size: 13,
-                  strokeWidth: 1.6,
-                  "aria-hidden": true,
-                  className: "shrink-0 text-fg-2",
-                })}
-                <span>{zoneLabel(zoneId)}</span>
-                <span aria-hidden="true" className="text-[11px] text-fg-3 tabular-nums">
-                  {index + 1}
-                </span>
-              </button>
-            ))}
+            {PLAZA_ZONE_ORDER.map((zoneId, index) => {
+              const selected = selectedZoneId === zoneId;
+              return (
+                <button
+                  key={zoneId}
+                  type="button"
+                  data-testid={`plaza-quick-zone-${zoneId}`}
+                  aria-pressed={selected}
+                  onClick={() => {
+                    setSelectedZoneId(zoneId);
+                    onJumpZone(zoneId);
+                  }}
+                  className={`${CHIP_BTN} ${
+                    selected
+                      ? "border-accent bg-accent-soft font-semibold text-fg"
+                      : "border-line bg-canvas text-fg-2 hover:border-line-strong hover:bg-card hover:text-fg"
+                  }`}
+                >
+                  <span
+                    aria-hidden="true"
+                    className="size-2 shrink-0 rounded-full"
+                    style={{ backgroundColor: PLAZA_ZONE_PIGMENT[zoneId] }}
+                  />
+                  {createElement(PLAZA_GUILD_ICONS[zoneId], {
+                    size: 13,
+                    strokeWidth: 1.6,
+                    "aria-hidden": true,
+                    className: "shrink-0 text-fg-2",
+                  })}
+                  <span>{zoneLabel(zoneId)}</span>
+                  <span aria-hidden="true" className="text-[11px] text-fg-3 tabular-nums">
+                    {index + 1}
+                  </span>
+                </button>
+              );
+            })}
           </div>
 
           <div

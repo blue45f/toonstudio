@@ -626,6 +626,9 @@ export interface StudioCanvasViewportProps {
  * 본체 props(StudioCanvasViewportProps)의 부분집합 + 레이어 전용 필드로 구성된다.
  */
 export interface StudioCanvasViewportDocumentLayerProps {
+  /** 지우는 중인 획과, 그 획이 지울 레이어. 레이어를 고르지 않았으면 본문 전체를 지운다. */
+  eraseDraft?: import("react").ReactNode;
+  eraseScope?: import("../layer/studio-layer-erase-scope").StudioEraseScope | null;
   activeGroupId: StudioCanvasViewportProps["activeGroupId"];
   activePage: StudioCanvasViewportProps["activePage"];
   activeSurfaceReviewLocked: StudioCanvasViewportProps["activeSurfaceReviewLocked"];

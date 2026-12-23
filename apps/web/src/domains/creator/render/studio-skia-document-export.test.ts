@@ -216,16 +216,38 @@ describe("detached Skia document export", () => {
     }
   });
 
-  it("폴더를 한 장으로 합쳐야 하는 페이지는 맡지 않고, 그 폴더를 숨기면 맡는다", async () => {
+  it.each([
+    { name: "보통 폴더", folder: {}, paper: "first" },
+    { name: "섞이는 폴더", folder: { blendMode: "multiply" }, paper: "last" },
+  ])("$name는 한 장으로 합쳐 내보내고, 섞이는 폴더 밑에는 화면처럼 종이를 나중에 깐다", async ({ folder, paper }) => {
+    const deps = dependencies();
+    const paperPass = vi.fn();
+    Object.defineProperty(deps.output, "getContext", { value: () => ({ save: vi.fn(), restore: vi.fn(), fillRect: paperPass }) });
+    const result = await captureStudioSkiaDocumentForExport({
+      page: page({
+        elements: [frame("page-frame", 120), { ...frame("folded-frame"), groupId: "sheet" } as El],
+        groups: [{ id: "sheet", name: "폴더", compositePath: [{ id: "folder", ...folder }] }],
+      }),
+      exportScale: 1,
+      transparent: false,
+    }, deps.value);
+    expect(result).toMatchObject({ status: "captured", ownedDocumentIds: ["page-frame", "folded-frame"] });
+    const items = deps.harness.presented?.items ?? [];
+    expect(items.at(-1)?.folder?.items.map(({ id }) => id)).toEqual(["folded-frame"]);
+    expect(items.some(({ id }) => id === "__toonspectrum_skia_export_background__")).toBe(paper === "first");
+    expect(paperPass.mock.calls.length > 0).toBe(paper === "last");
+  });
+
+  it("아래에 클리핑한 폴더가 있는 페이지는 맡지 않고, 그 폴더를 숨기면 맡는다", async () => {
     const capture = (hidden: boolean) => captureStudioSkiaDocumentForExport({
       page: page({
         elements: [frame("page-frame", 120), { ...frame("folded-frame"), groupId: "sheet" } as El],
-        groups: [{ id: "sheet", name: "폴더", hidden, compositePath: [{ id: "folder", blendMode: "multiply" }] }],
+        groups: [{ id: "sheet", name: "폴더", hidden, compositePath: [{ id: "folder", clipBelow: true }] }],
       }),
       exportScale: 1,
       transparent: false,
     }, dependencies().value);
-    expect(await capture(false)).toEqual({ status: "unsupported", reason: "composite-folder" });
+    expect(await capture(false)).toEqual({ status: "unsupported", reason: "unsupported-composite-folder" });
     expect((await capture(true)).status).toBe("captured");
   });
 

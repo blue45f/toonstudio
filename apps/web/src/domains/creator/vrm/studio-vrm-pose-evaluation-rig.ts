@@ -1,5 +1,5 @@
 import { VRM, VRMHumanoid } from "@pixiv/three-vrm";
-import { Group, Object3D } from "three";
+import { Group, Object3D, Quaternion, Vector3 } from "three";
 
 import { STUDIO_HUMANOID_BONE_NAMES } from "./humanoid-bones";
 import { STUDIO_VRM_BASE_ROTATION_Y_KEY } from "./studio-vrm-asset-runtime";
@@ -64,4 +64,10 @@ export function createStudioVrmPoseEvaluationRig(
   // 앞을 보는 각도를 함께 넘겨야 몸을 돌려 둔 캐릭터에서도 앞을 보고 선 자세로 푼다.
   scene.userData[STUDIO_VRM_BASE_ROTATION_Y_KEY] = source.scene.userData[STUDIO_VRM_BASE_ROTATION_Y_KEY];
   return new VRM({ scene, humanoid, meta: source.meta });
+}
+
+/** 몸을 돌려 두었거나 옮겨 둔 캐릭터도 제자리에서 앞(+Z)을 보고 서게 한 뼈대. 앞뒤 · 좌우를 화면 방향으로 셀 수 있다. */
+export function createStudioVrmFrontRig(vrm: VRM): VRM {
+  const front = new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), Number(vrm.scene.userData[STUDIO_VRM_BASE_ROTATION_Y_KEY] ?? 0));
+  return createStudioVrmPoseEvaluationRig(vrm, { position: [0, 0, 0], rotation: front.toArray() });
 }

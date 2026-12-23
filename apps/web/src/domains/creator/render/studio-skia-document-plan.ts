@@ -6,6 +6,9 @@ import { isDirectLiveDraftEl, resolveStudioCausalInkDrawContract } from "../brus
 import { resolveStudioBrushRenderFamily } from "../brush/brush";
 import { planStudioCausalInk } from "../workspace/causal-ink";
 import type { DrawEl, El, FrameEl, ImageEl, TextEl } from "../studio-element-model";
+import { buildStudioLiveAdjustmentRenderTree, type StudioLiveAdjustmentRenderTree } from "../live/live-adjustment";
+import type { LayerGroup } from "../layer/layers";
+import { studioCompositePathOf } from "../layer/studio-clip-base";
 import { createStudioPanelResolver } from "../workspace/element-geometry";
 import { skewDegToKonva } from "../workspace/skew";
 import { isStudioStandardBlendMode } from "../workspace/standard-blend";
@@ -317,6 +320,20 @@ export function compileStudioSkiaDocumentItem(
   return { id: element.id, revision: element, nodes: nodes as SceneNodeIR[] };
 }
 
+export interface StudioSkiaDocumentFolders {
+  /** 합성 폴더를 적은 레이어 그룹. */
+  readonly groups: readonly LayerGroup[];
+  /** 숨긴 것까지 담은 원래 차례. 사이에 숨긴 것이 끼어도 폴더를 화면과 같은 토막으로 나눈다. */
+  readonly order?: readonly El[];
+}
+
+/** 합성 폴더를 GPU 화면이 그릴 수 있는지. 아래에 클리핑한 폴더와, 캔버스에 없는 혼합 모드는 그리지 못한다. */
+export function areStudioSkiaFoldersSupported(elements: readonly El[], groups: readonly LayerGroup[]): boolean {
+  const used = new Set(elements.map(({ groupId }) => groupId));
+  return groups.every((group) => !used.has(group.id)
+    || (studioCompositePathOf(group) ?? []).every(({ blendMode, clipBelow }) => !clipBelow && resolveImageBlendMode(blendMode) !== null));
+}
+
 /** One cache per editor: unchanged strokes are not replanned after every commit or camera move. */
 export function createStudioSkiaDocumentProjector() {
   type CachedProjection = {
@@ -327,14 +344,47 @@ export function createStudioSkiaDocumentProjector() {
     item: SkiaDocumentItem;
   };
   let compiled = new Map<string, CachedProjection>();
+  let folders = new Map<string, SkiaDocumentItem>();
   const inkBudget = 64 * 1024 * 1024;
+
+  /** 합성 폴더에 든 항목을 폴더마다 하나로 묶는다. 그대로인 폴더는 같은 것을 돌려주어 다시 그리지 않게 한다. 묶지 못하면 null이다. */
+  function fold(tree: readonly StudioLiveAdjustmentRenderTree[], drawn: ReadonlyMap<string, CachedProjection>): SkiaDocumentItem[] | null {
+    const kept = new Map<string, SkiaDocumentItem>();
+    const place = (nodes: readonly StudioLiveAdjustmentRenderTree[]): SkiaDocumentItem[] | null => {
+      const placed: SkiaDocumentItem[] = [];
+      for (const node of nodes) {
+        if (node.kind === "content") {
+          placed.push(drawn.get(node.id)!.item);
+          continue;
+        }
+        if (node.kind !== "folder" || node.clipBase) return null;
+        const blendMode = resolveImageBlendMode(node.folder.blendMode);
+        const items = place(node.children);
+        if (!blendMode || !items) return null;
+        const id = `composite-folder:${node.id}`;
+        const opacity = node.folder.opacity ?? 1;
+        const before = folders.get(id);
+        const isSame = before?.folder?.blendMode === blendMode && before.folder.opacity === opacity
+          && before.folder.items.length === items.length && before.folder.items.every((item, index) => item === items[index]);
+        const item = before && isSame ? before : { id, revision: items, folder: { items, blendMode, opacity } };
+        kept.set(id, item);
+        placed.push(item);
+      }
+      return placed;
+    };
+    const placed = place(tree);
+    folders = kept;
+    return placed;
+  }
+
   return {
-    clear() { compiled.clear(); },
+    clear() { compiled.clear(); folders.clear(); },
     project(
       elements: readonly El[],
       frameTheme: StudioSkiaFrameTheme = "classic",
       preparedImages: ReadonlyMap<string, StudioSkiaPreparedImageProjection> = new Map(),
       frameClipElements: readonly El[] = elements,
+      { groups, order = elements }: StudioSkiaDocumentFolders = { groups: [] },
     ): StudioSkiaDocumentPlan {
       const unsupportedFrame = frameClipElements.find((element) => element.type === "frame" && !element.hidden && !isStudioSkiaDocumentFrame(element));
       if (unsupportedFrame) {
@@ -378,7 +428,12 @@ export function createStudioSkiaDocumentProjector() {
         next.set(element.id, entry); items.push(entry.item);
       }
       compiled = next;
-      return { supported: true, items, ownedDocumentIds: items.map((item) => item.id), reason: null };
+      const ownedDocumentIds = items.map((item) => item.id);
+      if (!groups.some(studioCompositePathOf)) return { supported: true, items, ownedDocumentIds, reason: null };
+      const folded = fold(buildStudioLiveAdjustmentRenderTree(order, (element) => next.has(element.id), { groups }), next);
+      return folded
+        ? { supported: true, items: folded, ownedDocumentIds, reason: null }
+        : { supported: false, items: [], ownedDocumentIds: [], reason: "unsupported-composite-folder" };
     },
   };
 }

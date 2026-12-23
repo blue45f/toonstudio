@@ -53,7 +53,7 @@ describe("Studio live dynamic brush integration boundary", () => {
       seal,
     );
     const deferredCommit = finish.indexOf("queueDeferredStrokeCommit(finished)", seal);
-    const immediateCommit = finish.indexOf("const committed = commit(committedElements, undefined, activePage.id)", seal);
+    const immediateCommit = finish.indexOf("const committed = commit(committedElements, layerPatch, activePage.id)", seal);
     expect(seal).toBeGreaterThan(0);
     expect(reject).toBeGreaterThan(seal);
     expect(deferredCommit).toBeGreaterThan(reject);

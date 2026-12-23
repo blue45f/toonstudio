@@ -1,6 +1,6 @@
 import { SKIA_DOCUMENT_MAX_BACKING_DIMENSION, SKIA_DOCUMENT_MAX_BACKING_PIXELS } from "@toonstudio/studio-engine-skia/document-contract";
 import { isStudioSkiaDocumentFrontierReady } from "../render/studio-skia-document-frontier";
-import { isStudioSkiaDocumentElement } from "../render/studio-skia-document-plan";
+import { areStudioSkiaFoldersSupported, isStudioSkiaDocumentElement } from "../render/studio-skia-document-plan";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 
 import { resolveStudioPaperGrainVisibleV1 } from "../brush/studio-paper-grain-visibility";
@@ -575,7 +575,7 @@ export function useStudioCanvasViewportLiveSurfaces(props: StudioCanvasViewportP
     && !masterEditMode
     && (activePage.hideMaster || masterRenderEls.length === 0)
     && hasNoStudioCanvasOverlayPreview(studioBlendPreview, studioFilterPreview, studioFilterPageComposite, advancedFillPreview)
-    && !hasStudioCompositeFolder(velloDocumentElements.filter((element) => !element.hidden), groups)
+    && areStudioSkiaFoldersSupported(velloDocumentElements.filter((element) => !element.hidden), groups)
     && !timelineOpen && !timelinePlaying && !frameAnimOpen
     && nodeEditDraft === null
     && studioWorkAssetRenderPlaceholders.length === 0
@@ -608,7 +608,7 @@ export function useStudioCanvasViewportLiveSurfaces(props: StudioCanvasViewportP
       pageId: activePage.id,
       projectGeneration: studioRevisionProjectGeneration ?? 0,
       documentHeight: canvasH, documentWidth: canvasW,
-      elements: velloDocumentElements,
+      elements: velloDocumentElements, groups,
       cameraScaleX: velloSceneDocumentTransform.scaleX,
       cameraScaleY: velloSceneDocumentTransform.scaleY,
       cameraRotation: velloSceneDocumentTransform.rotation,
@@ -621,7 +621,7 @@ export function useStudioCanvasViewportLiveSurfaces(props: StudioCanvasViewportP
       activePage.id,
       canvasH, canvasW,
       studioRevisionProjectGeneration,
-      velloDocumentElements,
+      velloDocumentElements, groups,
       velloSceneDocumentTransform.rotation,
       velloSceneDocumentTransform.scaleX,
       velloSceneDocumentTransform.scaleY,

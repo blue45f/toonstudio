@@ -1,11 +1,14 @@
 import { isStudioHumanoidBoneName, getStudioHumanoidBoneDescriptor } from "./humanoid-bones";
 import { restStudioVrmBodyOnFloor } from "./studio-vrm-body-on-floor";
+import { putStudioVrmHandOnBody } from "./studio-vrm-hand-on-body";
 import { bringStudioVrmHandsTogether } from "./studio-vrm-hands-together";
 import { turnStudioVrmRotationAround } from "./studio-vrm-pose-bake";
 import { vrmBonesFaceBack } from "./vrm-forward-axis-normalizer";
 
 import type { FingerRotationMap, PoseBoneMap, PosePreset } from "./studio-vrm-poser-utils";
 import type { VRM, VRMHumanBoneName } from "@pixiv/three-vrm";
+
+const isFinger = (bone: string) => isStudioHumanoidBoneName(bone) && getStudioHumanoidBoneDescriptor(bone).region === "finger";
 
 /**
  * 프리셋의 회전은 앞을 +Z로 보고 적었다. 관절이 -Z를 앞으로 여기는 VRM 0.x 캐릭터에는 같은 동작이 되도록 옮겨 준다.
@@ -20,28 +23,39 @@ export function retargetStudioVrmPresetPose(
   if (!vrmBonesFaceBack(vrm)) return bones;
   const result = { ...bones };
   for (const [name, bone] of Object.entries(bones)) {
-    if (!isStudioHumanoidBoneName(name) || !bone?.rotation || (appliedBones && !appliedBones.includes(name))) continue;
-    if (getStudioHumanoidBoneDescriptor(name).region === "finger") continue;
+    if (!isStudioHumanoidBoneName(name) || !bone?.rotation || isFinger(name) || (appliedBones && !appliedBones.includes(name))) continue;
     result[name] = { ...bone, rotation: turnStudioVrmRotationAround(bone.rotation) };
   }
   return result;
 }
 
+/** 몸 관절과 함께 적힌 손가락 회전. */
+function fingersIn(bones: PoseBoneMap): FingerRotationMap {
+  return Object.fromEntries(Object.entries(bones).flatMap(([bone, { rotation }]) => (rotation && isFinger(bone) ? [[bone, rotation]] : [])));
+}
+
 /**
- * 캐릭터 기준으로 옮긴 프리셋을 지금 캐릭터의 몸에 맞춘다. 두 손이 만나는 자세는 손을 모으고, 몸을 바닥에 대는 자세는 바닥에 붙인다.
- * 좌우를 뒤집은 자세면 `mirrored`를 켠다. 잠근 관절은 그대로 둔다.
+ * 캐릭터 기준으로 옮긴 프리셋을 지금 캐릭터의 몸에 맞춘다. 두 손이 만나는 자세는 손을 모으고, 한 손을 얼굴이나 가슴에 대는 자세는
+ * 그 자리에 대고, 몸을 바닥에 대는 자세는 바닥에 붙인다.
+ * 좌우를 뒤집은 자세면 `mirrored`를 켠다. 잠근 관절은 그대로 둔다. 손가락을 따로 주지 않으면 `bones`에 적힌 것을 쓴다.
  */
 export function fitStudioVrmPresetToBody(
   vrm: VRM | null | undefined,
-  { bodyOnFloor, handsTogether }: Pick<PosePreset, "bodyOnFloor" | "handsTogether">,
-  pose: { readonly bones: PoseBoneMap; readonly fingerEdits?: FingerRotationMap },
+  { bodyOnFloor, handsTogether, handOnBody }: Pick<PosePreset, "bodyOnFloor" | "handsTogether" | "handOnBody">,
+  { bones: authored, fingerEdits = fingersIn(authored) }: { readonly bones: PoseBoneMap; readonly fingerEdits?: FingerRotationMap },
   { lockedBones = [], mirrored = false }: { readonly lockedBones?: readonly string[]; readonly mirrored?: boolean } = {},
 ): PoseBoneMap {
-  let { bones } = pose;
+  let bones = authored;
   if (handsTogether) {
     const [x, y, z] = handsTogether.apart;
     // 뒤집으면 두 손이 자리를 맞바꾼다. 옆으로 벌어진 만큼은 같고, 위아래와 앞뒤의 차이만 반대가 된다.
-    bones = bringStudioVrmHandsTogether(vrm, pose, mirrored ? { ...handsTogether, apart: [x, -y, -z] } : handsTogether, lockedBones);
+    const contact = mirrored ? { ...handsTogether, apart: [x, -y, -z] as const } : handsTogether;
+    bones = bringStudioVrmHandsTogether(vrm, { bones, fingerEdits }, contact, lockedBones);
   }
-  return bodyOnFloor ? restStudioVrmBodyOnFloor(vrm, { ...pose, bones }, lockedBones) : bones;
+  if (handOnBody) {
+    const { hand, wrist: [x, y, z] } = handOnBody;
+    const contact = mirrored ? { ...handOnBody, hand: hand === "leftHand" ? "rightHand" as const : "leftHand" as const, wrist: [-x, y, z] as const } : handOnBody;
+    bones = putStudioVrmHandOnBody(vrm, { bones, fingerEdits }, contact, lockedBones);
+  }
+  return bodyOnFloor ? restStudioVrmBodyOnFloor(vrm, { bones, fingerEdits }, lockedBones) : bones;
 }

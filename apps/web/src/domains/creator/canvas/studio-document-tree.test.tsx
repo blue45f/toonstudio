@@ -252,6 +252,60 @@ describe("합성 폴더", () => {
   });
 });
 
+describe("지우는 중인 획", () => {
+  const color = image("color", { color: BLUE, alpha: 1 }, 2, 10);
+  const line = (id: string, extra: Partial<ImageEl> = {}) => image(id, { color: RED, alpha: 1 }, 2, 10, { groupId: "line", ...extra });
+  const node = <Rect id="draft" x={6} y={1} width={3} height={3} fill="#000" globalCompositeOperation="destination-out" />;
+  const layer = sheet("line", { id: "scope" });
+
+  it("폴더 안에 놓여 그 레이어의 그림만 지우고, 아래 레이어는 그대로 보인다", () => {
+    const page = drawPage([color, line("ink")], [layer], { eraseDraft: { node, folderId: "scope" } });
+    near(page.pixel(7, 2), BLUE);
+    near(page.pixel(3, 2), RED);
+  });
+
+  it("폴더를 정하지 않으면 맨 위에 놓여 아래 그림까지 지운다", () => {
+    const page = drawPage([color, line("ink")], [layer], { eraseDraft: { node, folderId: undefined } });
+    expect(page.pixel(7, 2)[3]).toBe(0);
+    near(page.pixel(3, 2), RED);
+  });
+
+  it("그림이 없는 레이어를 지우는 동안에는 아무것도 지워 보이지 않는다", () => {
+    const page = drawPage([color], [layer], { eraseDraft: { node, folderId: "scope" } });
+    near(page.pixel(7, 2), BLUE);
+  });
+
+  it("겹친 폴더 가운데 가장 안쪽을 가리키면 그 안의 것만 지운다", () => {
+    const nested = [sheet("color", { id: "outer" }), sheet("line", { id: "outer" }, { id: "scope" })];
+    const page = drawPage([{ ...color, groupId: "color" }, line("ink")], nested, { eraseDraft: { node, folderId: "scope" } });
+    near(page.pixel(7, 2), BLUE);
+  });
+
+  it("같은 폴더가 여러 토막이면, 획을 확정했을 때처럼 맨 위 토막에 놓인다", () => {
+    const page = drawPage([line("under"), color, line("over")], [layer], { eraseDraft: { node, folderId: "scope" } });
+    near(page.pixel(7, 2), BLUE);
+    near(page.pixel(3, 2), RED);
+  });
+
+  it("아래에 클리핑한 폴더도 그 폴더의 그림만 지운다", () => {
+    const page = drawPage([color, line("shade")], [sheet("line", { id: "scope", clipBelow: true })], { eraseDraft: { node, folderId: "scope" } });
+    near(page.pixel(7, 2), BLUE);
+    near(page.pixel(3, 2), RED);
+  });
+
+  it("클리핑의 기준인 폴더를 지우면 그 위에 클리핑한 것도 함께 가려진다", () => {
+    const page = drawPage([color, line("base"), clippedImage("shade", { color: GRAY, alpha: 1 }, 2, 10)], [layer], { eraseDraft: { node, folderId: "scope" } });
+    near(page.pixel(7, 2), BLUE);
+    near(page.pixel(3, 2), GRAY);
+  });
+
+  it("그려 둔 그림을 다시 쓰는 폴더에는 넣지 않는다. 넣으면 확정할 때까지 보이지 않는다", () => {
+    const clipped = sheet("line", { id: "scope", clipBelow: true });
+    const page = drawPage([color, erasing(1), line("ink")], [clipped], { eraseDraft: { node, folderId: "scope" } });
+    expect(page.pixel(7, 2)[3]).toBe(0);
+  });
+});
+
 describe("캔버스에 없는 합성 모드", () => {
   const inSheet = { groupId: "내용" };
   const [below, burn]: readonly Layer[] = [{ color: GRAY, alpha: 0.6 }, { color: RED, alpha: 0.7, mode: "linear-burn" }];

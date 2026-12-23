@@ -5,7 +5,6 @@ import { waitForStudioSkiaPresentationFence } from "../render/studio-skia-presen
 import { Profiler, Suspense, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentProps, type ComponentRef, type RefObject } from "react";
 import { Stage, Layer, Rect, Shape, Group } from "react-konva/lib/ReactKonvaCore";
 
-import { drawLiveFreehandDraftToContext } from "../brush/studio-draw-rendering";
 import { STUDIO_AUTOMATIC_RASTER_PUBLICATION_ENABLED } from "../render/studio-raster-publication-feature";
 import { studioPageCanvasWidth } from "./studio-page-canvas-size";
 import { studioBackgroundGradientColorStops } from "../workspace/background-gradient-color-stops";
@@ -31,7 +30,8 @@ import {
   STUDIO_STAGE_CLIPPED_STYLE,
   STUDIO_STAGE_DOCUMENT_STYLE,
 } from "./studio-canvas-viewport-primitives";
-import { StudioBrushEraseLiveDraft } from "./StudioBrushEraseLiveDraft";
+import { StudioEraseLiveDraft } from "./StudioEraseLiveDraft";
+import { useStudioEraseScope } from "./use-studio-erase-scope";
 import { StudioCanvasGuideUnderlay } from "./StudioCanvasGuideLayers";
 import { StudioDrawingPracticeGuide } from "./StudioDrawingPracticeGuide";
 import { StudioPanelPaperBackdrops } from "./StudioPanelPaperBackdrops";
@@ -222,6 +222,12 @@ export function StudioCanvasViewportStageHost({
     },
     [liveTransformDraftScope, liveTransformDraftStore],
   );
+  const eraseScope = useStudioEraseScope({
+    tool, drawMode, canPatchLayers: !masterEditMode && !viewport.collaborationDocumentLocked, groups, elements, practice: viewport.drawingPractice,
+  });
+  const eraseDraft = tool === "draw" ? (
+    <StudioEraseLiveDraft draftStore={viewport.draftPreviewStore} directDraftRef={liveDraftVisualRef} directRef={liveDraftDirectRef} paperSurface={live.paperSurfaceForPreview} />
+  ) : null;
   const documentLayerProps: StudioCanvasViewportDocumentLayerProps = {
     activeGroupId: viewport.activeGroupId,
     autoColorScribbleCanvasArmed: viewport.autoColorScribbleCanvasArmed,
@@ -241,6 +247,7 @@ export function StudioCanvasViewportStageHost({
     drawingRef: viewport.drawingRef,
     effScale: viewport.effScale,
     endLiveResourceEdit: viewport.stableHandlers.endLiveResourceEdit,
+    eraseDraft, eraseScope,
     filterMaskPaintArmed: viewport.filterMaskPaintArmed,
     frameAnimOpen: viewport.frameAnimOpen,
     frameAnimTargetId: viewport.frameAnimTargetId,
@@ -471,7 +478,7 @@ export function StudioCanvasViewportStageHost({
     velloHubAuthority: live.velloHubAuthority,
     velloDocumentSurfaceEnabled: live.velloDocumentSurfaceEnabled,
     effScale: viewport.effScale,
-    elements: live.velloDocumentElements,
+    elements: live.velloDocumentElements, groups: viewport.groups,
     hokusaiLiveCanvasRef: live.hokusaiLiveCanvasRef,
     inkMeshLivePreviewRuntime: viewport.inkMeshLivePreviewRuntime,
     isExporting: viewport.isExporting,
@@ -739,7 +746,7 @@ export function StudioCanvasViewportStageHost({
                   <StudioCanvasViewportDocumentLayer {...documentLayerProps} />
                 ) : null}
               </Group>
-              {tool === "draw" ? <StudioBrushEraseLiveDraft store={viewport.draftPreviewStore} paperSurface={live.paperSurfaceForPreview} /> : null}
+              {frameGraphOwnsDocumentPixels ? eraseDraft : null}
               {frameGraphOwnsDocumentPixels && tool === "select" ? (
                 <StudioSkiaDocumentHitLayer
                   elements={live.velloDocumentElements}
@@ -778,22 +785,6 @@ export function StudioCanvasViewportStageHost({
                 tool,
                 trRef,
               })}
-              {/* 지우개 다이렉트 라이브 초안: destination-out 으로 메인 레이어 콘텐츠를 직접 실시간 소거 */}
-              {tool === "draw" && (
-                <Shape
-                  // This carrier is visible to Konva but paints only while the draw tool is active.
-                  // The explicit promise keeps select-mode transform z-order preflight from
-                  // classifying an empty draft carrier as authored artwork above the stroke.
-                  studioLiveTransformZOrderExempt
-                  sceneFunc={(context) => {
-                    const el = liveDraftVisualRef.current;
-                    if (!el || !liveDraftDirectRef.current || el.mode !== "eraser") return;
-                    drawLiveFreehandDraftToContext(context, el);
-                  }}
-                  listening={false}
-                  perfectDrawEnabled={false}
-                />
-              )}
             </Layer>
             <StudioCanvasViewportToolLayers {...toolLayerProps} />
           </Stage>

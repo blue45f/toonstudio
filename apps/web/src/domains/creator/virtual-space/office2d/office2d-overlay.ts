@@ -69,19 +69,24 @@ export function planOffice2dOverlay(ctx: Office2dCanvas2D, frame: Office2dOverla
   const self = frame.actors.find((actor) => actor.id === frame.selfId) ?? null;
   const requests: Office2dLabelRequest[] = [];
   const candidates = new Map<string, Omit<Office2dOverlayActorPlan, "placement">>();
+  const npcRadius = viewport.width < 520 ? 250 : NPC_LABEL_RADIUS;
   for (const actor of frame.actors) {
     const opacity = office2dActorOpacity(actor, frame.now);
     if (opacity < 0.05) continue;
     const foot = office2dActorFoot(actor);
     const distance = self ? Math.hypot(foot.x - self.x, foot.y - self.y) : 0;
-    if (actor.kind === "npc" && !actor.highlighted && distance > NPC_LABEL_RADIUS) continue;
+    if (actor.kind === "npc" && !actor.highlighted && distance > npcRadius) continue;
     if (actor.kind === "ambient" && distance > AMBIENT_LABEL_RADIUS) continue;
     const head = camera.worldToScreen({ x: foot.x, y: office2dActorHeadY(actor) });
     if (head.x < -80 || head.x > viewport.width + 80 || head.y < -60 || head.y > viewport.height + 120) continue;
     const name = truncate(actor.name, 18);
     const status = actor.status ? truncate(actor.status, 24) : null;
     const size = plateSize(ctx, name, status);
-    requests.push({ id: actor.id, anchorX: head.x, bottom: head.y - 4, width: size.width, height: size.height, priority: PRIORITY[actor.kind], distance });
+    const anchorX =
+      viewport.width >= size.width + 16
+        ? Math.max(size.width / 2 + 8, Math.min(viewport.width - size.width / 2 - 8, head.x))
+        : head.x;
+    requests.push({ id: actor.id, anchorX, bottom: head.y - 4, width: size.width, height: size.height, priority: PRIORITY[actor.kind], distance });
     candidates.set(actor.id, { actor, opacity, head, name, status });
   }
   const layout = layoutOffice2dLabels(requests);

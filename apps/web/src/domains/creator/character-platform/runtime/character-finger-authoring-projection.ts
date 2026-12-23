@@ -1,8 +1,8 @@
 import { Euler, Quaternion } from "three";
 
 import { getStudioHumanoidBoneDescriptor, isStudioHumanoidBoneName } from "../../vrm/humanoid-bones";
+import { createStudioVrmPoseEvaluationRig } from "../../vrm/studio-vrm-pose-evaluation-rig";
 import { toStudioVrmAuthoredFingers } from "../../vrm/studio-vrm-rendered-fingers";
-import { createCharacterPoseEvaluationVrm } from "./character-pose-preset-document";
 
 import type { VRM } from "@pixiv/three-vrm";
 import type { FingerRotationMap } from "../../vrm/studio-vrm-poser-utils";
@@ -21,5 +21,5 @@ export function projectCharacterFingerAuthoringEdits(
     normalized[name] = [euler.x, euler.y, euler.z];
   }
   if (!Object.keys(normalized).length) return fallback;
-  return { ...fallback, ...toStudioVrmAuthoredFingers(createCharacterPoseEvaluationVrm(source, pose), normalized) };
+  return { ...fallback, ...toStudioVrmAuthoredFingers(createStudioVrmPoseEvaluationRig(source, pose.root), normalized) };
 }
