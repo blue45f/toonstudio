@@ -3,7 +3,7 @@
  * 한눈에 두고, 캐릭터 외형 맞춤·세부 효과·AI 프롬프트 묶음은 접힘 영역으로 정리한다.
  */
 
-import { ChevronDown, Copy, Music2, Palette, SlidersHorizontal, Wand2 } from "lucide-react";
+import { ChevronDown, Copy, Image as ImageIcon, ListChecks, MessageCircle, Music2, Palette, SlidersHorizontal, Smile, Sparkles, Wand2, X } from "lucide-react";
 import { useState, type ReactNode } from "react";
 
 import { AudioSpectrumMeter } from "@/shared/components/AudioSpectrumMeter";
@@ -41,7 +41,17 @@ export interface EasyComicInspectorProps {
   readonly dialogueTools?: ReactNode;
   readonly onSaveCastCanon?: () => void;
   readonly onLoadCastCanon?: () => void;
+  readonly onClose?: () => void;
 }
+
+const TOOL_TABS = [
+  { id: "talk", labelKo: "대사", icon: MessageCircle },
+  { id: "cast", labelKo: "인물", icon: Smile },
+  { id: "place", labelKo: "배경", icon: ImageIcon },
+  { id: "effect", labelKo: "효과", icon: Sparkles },
+  { id: "check", labelKo: "점검", icon: ListChecks },
+] as const;
+type ToolTabId = (typeof TOOL_TABS)[number]["id"];
 
 const SPEAKER_SLOTS: readonly { readonly id: EasyComicSpeakerSlot; readonly labelKo: string }[] = [
   { id: "left", labelKo: "왼쪽 인물" },
@@ -53,8 +63,15 @@ export function EasyComicInspector({
   panel, panelIndex, formatId = "four-cut-grid", characters, promptBundle,
   onUpdatePanel, onUpdateBubble, onReadabilityAutoFixNotice, activeQaPinId, onQaOverlayChange,
   onUpdateCastMember, onSetCastCount, onApplyEmotionDirection, onUpdateCharacter,
-  dialogueTools, onSaveCastCanon, onLoadCastCanon,
+  dialogueTools, onSaveCastCanon, onLoadCastCanon, onClose,
 }: EasyComicInspectorProps) {
+  const [tab, setTab] = useState<ToolTabId>(activeQaPinId ? "check" : "talk");
+  // 컷 위의 점검 핀을 누르면 그 설명이 있는 갈래로 넘어간다.
+  const [seenPinId, setSeenPinId] = useState(activeQaPinId);
+  if (activeQaPinId !== seenPinId) {
+    setSeenPinId(activeQaPinId);
+    if (activeQaPinId) setTab("check");
+  }
   const [editingSlotIndex, setEditingSlotIndex] = useState(0);
   const [bgmPulse, setBgmPulse] = useState(0);
   const [customizingCharacterId, setCustomizingCharacterId] = useState(
@@ -86,11 +103,11 @@ export function EasyComicInspector({
     <aside
       aria-label="선택한 컷 편집 도구"
       data-testid="easy-comic-inspector"
-      className="flex min-w-0 flex-col gap-3 rounded-2xl border border-line bg-panel p-3 sm:p-4"
+      className="flex min-w-0 flex-col gap-3 border-line bg-panel p-3 [word-break:keep-all] max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-[170] max-lg:max-h-[calc(52dvh+4rem)] max-lg:pb-[calc(5.5rem+env(safe-area-inset-bottom))] max-lg:overflow-y-auto max-lg:overscroll-contain max-lg:rounded-t-2xl max-lg:border-t lg:sticky lg:top-24 lg:max-h-[calc(100dvh-7rem)] lg:overflow-y-auto lg:rounded-2xl lg:border lg:p-4"
     >
-      <div className="flex items-center justify-between gap-2 border-b border-line pb-2.5">
-        <h2 className="text-base font-bold text-fg [word-break:keep-all]">
-          <span className="tabular-nums">{panelIndex + 1}</span>번 컷 다듬기
+      <div className="flex items-center gap-2">
+        <h2 className="mr-auto text-base font-bold text-fg">
+          <span className="tabular-nums">{panelIndex + 1}</span>번 컷
         </h2>
         <button
           type="button"
@@ -100,16 +117,31 @@ export function EasyComicInspector({
             setBgmPulse((prev) => prev + 1);
             playSfx("confirm", 0.32);
           }}
-          className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-line bg-raised px-2.5 py-1 text-xs font-medium text-fg-2 transition-colors hover:border-accent/50 hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+          className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line bg-raised px-2.5 py-1 text-xs font-medium text-fg-2 transition-colors hover:border-accent/50 hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
         >
           <Music2 size={13} aria-hidden="true" className="text-accent" />
           <span>{panel.bgmMood}</span>
           <AudioSpectrumMeter mode="ost" size="compact" bars={4} pulseKey={bgmPulse} />
         </button>
+        {onClose ? (
+          <button type="button" aria-label="컷 편집 닫기" onClick={onClose}
+            className="grid size-11 shrink-0 place-items-center rounded-full text-fg-2 hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent">
+            <X size={20} aria-hidden="true" />
+          </button>
+        ) : null}
+      </div>
+      <div role="group" aria-label="고칠 것" className="grid grid-cols-5 gap-1">
+        {TOOL_TABS.map(({ id, labelKo, icon: Icon }) => (
+          <button key={id} type="button" aria-pressed={tab === id} onClick={() => setTab(id)}
+            className={`flex min-h-13 flex-col items-center justify-center gap-1 rounded-xl text-xs font-semibold focus-visible:outline-2 focus-visible:outline-accent ${tab === id ? "bg-raised text-fg" : "text-fg-2 hover:text-fg"}`}>
+            <Icon size={20} aria-hidden="true" className={tab === id ? "text-accent" : undefined} />{labelKo}
+          </button>
+        ))}
       </div>
 
+      <div hidden={tab !== "talk"}>
       {/* 1. 대사 & 스마트 말풍선 + 원클릭 감정 자동 연출 */}
-      <section className="atelier-surface-card ink-frame rounded-xl border border-line bg-card p-3" data-ink="panel" aria-labelledby="easy-bubble-heading">
+      <section className="min-w-0" aria-labelledby="easy-bubble-heading">
         <div className="flex items-center justify-between gap-2">
           <h3 id="easy-bubble-heading" className="text-sm font-semibold text-fg [word-break:keep-all]">
             대사와 말풍선
@@ -132,7 +164,7 @@ export function EasyComicInspector({
 
         <div className="mt-2.5">
           <p className="text-xs font-medium text-fg-2">말풍선 꼬리가 향할 화자</p>
-          <div className="mt-1.5 grid grid-cols-1 gap-1.5 sm:grid-cols-3" role="group" aria-label="말풍선 화자 위치">
+          <div className="mt-1.5 grid grid-cols-3 gap-1.5" role="group" aria-label="말풍선 화자 위치">
             {SPEAKER_SLOTS.map((slot) => {
               const active = panel.bubble.speakerSlot === slot.id;
               return (
@@ -183,19 +215,20 @@ export function EasyComicInspector({
           type="button"
           data-testid="easy-comic-apply-emotion-btn"
           onClick={onApplyEmotionDirection}
-          className="mt-3 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-accent bg-accent px-3.5 py-2 text-sm font-semibold text-on-accent transition-colors duration-150 hover:opacity-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none [word-break:keep-all]"
+          className="mt-3 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-line bg-card px-3.5 py-2 text-sm font-semibold text-fg transition-colors duration-150 hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none [word-break:keep-all]"
         >
           <Wand2 size={16} aria-hidden="true" />
-          대사 감정 자동 연출 적용
+          대사에 맞춰 연출
         </button>
 
         {dialogueTools}
       </section>
+      </div>
 
+      <div hidden={tab !== "effect"}>
       {/* 2. 실시간 장면 효과 (VFX) & 분위기 */}
       <section
-        className="atelier-surface-card ink-frame rounded-xl border border-line bg-card p-3"
-        data-ink="panel"
+        className="min-w-0"
         data-testid="easy-comic-vfx-section"
         aria-labelledby="easy-vfx-heading"
       >
@@ -265,9 +298,11 @@ export function EasyComicInspector({
           </p>
         </div>
       </section>
+      </div>
 
+      <div hidden={tab !== "place"}>
       {/* 3. 배경 8종 */}
-      <section className="atelier-surface-card ink-frame rounded-xl border border-line bg-card p-3" data-ink="panel" aria-labelledby="easy-bg-heading">
+      <section className="min-w-0" aria-labelledby="easy-bg-heading">
         <h3 id="easy-bg-heading" className="text-sm font-semibold text-fg [word-break:keep-all]">
           배경 장소 (8종)
         </h3>
@@ -297,9 +332,11 @@ export function EasyComicInspector({
           })}
         </div>
       </section>
+      </div>
 
+      <div hidden={tab !== "cast"}>
       {/* 4. 출연 캐릭터 · 표정 · 포즈 · 샷 앵글 */}
-      <section className="atelier-surface-card ink-frame rounded-xl border border-line bg-card p-3" data-ink="panel" aria-labelledby="easy-cast-heading">
+      <section className="min-w-0" aria-labelledby="easy-cast-heading">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 id="easy-cast-heading" className="text-sm font-semibold text-fg [word-break:keep-all]">
             인물 · 표정 · 포즈 · 앵글
@@ -365,7 +402,9 @@ export function EasyComicInspector({
           />
         ) : null}
       </section>
+      </div>
 
+      <div hidden={tab !== "check"}>
       {/* 접힘 0: 컷 가독성 사전 점검 (₩0 로컬 기하 + Gemini 무료 비전) */}
       <EasyComicReadabilityDrawer
         panel={panel}
@@ -377,7 +416,9 @@ export function EasyComicInspector({
         activePinId={activeQaPinId}
         onQaOverlayChange={onQaOverlayChange}
       />
+      </div>
 
+      <div hidden={tab !== "cast"}>
       {/* 접힘 1: 캐릭터 외형 일관 맞춤 */}
       <details
         data-testid="easy-comic-character-customizer"
@@ -511,7 +552,9 @@ export function EasyComicInspector({
           </div>
         ) : null}
       </details>
+      </div>
 
+      <div hidden={tab !== "effect"}>
       {/* 접힘 2: 효과선 · 한국어 효과음 · 장면 제목 */}
       <details
         data-testid="easy-comic-effects-disclosure"
@@ -691,7 +734,9 @@ export function EasyComicInspector({
           </div>
         </div>
       </details>
+      </div>
 
+      <div hidden={tab !== "check"}>
       {/* 접힘 3: AI 보강 프롬프트 묶음 (유료 API 호출 없이 준비) */}
       <details
         data-testid="easy-comic-prompt-bundle"
@@ -726,6 +771,7 @@ export function EasyComicInspector({
           </button>
         </div>
       </details>
+      </div>
     </aside>
   );
 }

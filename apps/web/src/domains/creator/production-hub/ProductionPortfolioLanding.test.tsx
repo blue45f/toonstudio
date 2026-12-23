@@ -140,10 +140,12 @@ describe("ProductionLandingPage portfolio", () => {
         if (mode === "member") expect(anchor?.textContent).toBe("내가 맡은 일");
         if (mode === "error") expect(anchor?.getAttribute("role")).toBe("alert");
         if (sample) {
-          const toggle = screen.getByRole("button", { name: /^검수$/u });
-          expect(toggle.getAttribute("aria-expanded")).toBe("true");
+          fireEvent.keyDown(screen.getByRole("button", { name: "검수, 제작 도구" }), { key: "Enter" });
+          const toggle = screen.getByRole("menuitemcheckbox", { name: "검수" });
+          expect(toggle.getAttribute("aria-checked")).toBe("true");
           fireEvent.click(toggle);
-          expect(toggle.getAttribute("aria-expanded")).toBe("false");
+          expect(screen.getByRole("button", { name: "제작 도구" }).textContent).toBe("제작 도구");
+          expect(screen.queryByRole("region", { name: "검수" })).toBeNull();
           expect(scroll).toHaveBeenCalledTimes(1);
         }
       } finally {
@@ -161,7 +163,8 @@ describe("ProductionLandingPage portfolio", () => {
     const action = await screen.findByRole("button", { name: "내 작품 연결하기" });
     expect(action.getAttribute("aria-haspopup")).toBe("dialog");
     const wall = screen.getByRole("region", { name: "이번 주 원고 벽" });
-    await waitFor(() => expect(wall.textContent).toContain("예시"));
+    await waitFor(() => expect(wall.getAttribute("data-example")).toBe("true"));
+    expect(screen.getByRole("heading", { level: 1 }).closest("header")?.textContent).toContain("예시");
     fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
     expect(screen.getByRole("menuitem", { name: "새 작품 시작" }).getAttribute("href")).toBe("/create");
     expect(screen.getByRole("menuitem", { name: "예시 작품" }).getAttribute("href")).toBe("/production/projects/sample-project/overview");
@@ -190,7 +193,7 @@ describe("ProductionLandingPage portfolio", () => {
     render(<MemoryRouter><ProductionLandingPage /></MemoryRouter>);
 
     expect(await screen.findByRole("heading", { name: "내 작품과 일정" })).toBeTruthy();
-    // 현황은 맨 아래 한 줄의 "현황"을 펼치면 보인다.
+    // 현황은 맨 아래 "제작 도구"에서 "현황"을 고르면 보인다.
     // The heading belongs to the loading shell; both API results settle before cards appear.
     expect(await screen.findByText("위험한 연재작")).toBeTruthy();
     expect(screen.getByText("내가 맡은 일")).toBeTruthy();
@@ -198,7 +201,8 @@ describe("ProductionLandingPage portfolio", () => {
     // 현황은 펼치기 전에는 그리지 않는다.
     expect(screen.queryByText("오늘의 제작 현황")).toBeNull();
     expect(screen.getAllByText("18화 선화 마무리")).toHaveLength(1);
-    fireEvent.click(screen.getByRole("button", { name: "현황" }));
+    fireEvent.keyDown(screen.getByRole("button", { name: "제작 도구" }), { key: "Enter" });
+    fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "현황" }));
     expect(screen.getByText("오늘의 제작 현황")).toBeTruthy();
     expect(screen.getAllByText("18화 선화 마무리")).toHaveLength(2);
     const row = within(screen.getByRole("article", { name: "위험한 연재작" }));

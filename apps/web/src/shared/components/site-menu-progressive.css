@@ -1,87 +1,106 @@
-/* 표제 아래에는 시작 행동 두 개, 검색어 예시, 순서가 고정된 목차를 둔다. */
-.site-menu-progressive { min-inline-size: 0; }
-.site-menu-actions {
+/* 첫 화면은 찾기 칸, 그림 타일, 아래 줄. 타일을 고르면 같은 자리에서 묶음 안쪽으로 바뀐다. */
+.site-menu-stage {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.625rem;
+  grid-template-columns: minmax(0, 1fr);
+  min-inline-size: 0;
 }
-.site-menu-actions a {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  min-height: 52px;
-  padding: 0.625rem clamp(0.5rem, 2.5vw, 1rem);
-  border: 1px solid var(--folio-ink);
-  color: var(--folio-ink);
-  font-size: 0.9375rem;
-  font-weight: 750;
-}
-.site-menu-actions a > span:not(.spectrum-duotone-icon) { flex: 1; min-width: 0; }
-.site-menu-actions a > .spectrum-duotone-icon { flex: none; }
-.site-menu-actions .site-menu-actions__create {
-  background: var(--folio-action);
-  border-color: var(--folio-action);
-  color: var(--folio-on-action);
+/* 두 화면을 한 칸에 겹쳐 두어, 오갈 때 판 높이가 출렁이지 않는다. */
+.site-menu-stage > * { grid-area: 1 / 1; min-inline-size: 0; }
+.site-menu-root[data-away] {
+  visibility: hidden;
+  opacity: 0;
+  transform: translateX(-12px);
 }
 .site-menu-prompts {
+  position: absolute;
+  inset-block-start: 100%;
+  inset-inline: 0;
   display: flex;
   flex-wrap: wrap;
-  column-gap: 1rem;
-  margin-block: 0.25rem;
+  column-gap: 0.875rem;
+  padding-block: 0.25rem;
+  border-block-end: 1px solid var(--folio-rule);
+  background: var(--folio-paper);
 }
 .site-menu-prompts button {
   min-height: 44px;
   min-width: 44px;
-  color: var(--folio-muted);
+  color: var(--folio-ink);
   font-size: 0.875rem;
-  text-decoration: underline;
-  text-decoration-color: var(--folio-rule);
-  text-underline-offset: 0.3em;
+  font-weight: 600;
 }
-.site-menu-prompts button:is(:hover, :focus-visible) {
-  color: var(--folio-action);
-  text-decoration-color: currentColor;
+.site-menu-prompts button:is(:hover, :focus-visible) { color: var(--folio-action); }
+
+.site-menu-stage .site-menu-tiles {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.875rem 0.75rem;
 }
-.site-menu-progressive .site-menu-tasks {
+.site-menu-tile .picture-tile { gap: 0.375rem; }
+.site-menu-tile[aria-current] .picture-tile__art { outline: 3px solid var(--color-accent); outline-offset: 2px; }
+.site-menu-tile[aria-current] .picture-tile__label { color: var(--color-accent); }
+.site-menu-tile .picture-tile:focus-visible { outline: none; }
+[data-site-menu-panel] .site-menu-tile[aria-current] { text-decoration: none; }
+
+/* 아래 줄: 아이콘 하나와 짧은 이름. 음악처럼 빠질 수 있는 칸이 있어 자리는 순서대로 채운다. */
+.site-menu-dock {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  align-items: start;
-  column-gap: 1.5rem;
-  border-block-start: 2px solid var(--folio-ink);
-}
-.site-menu-progressive .site-menu-group {
-  min-width: 0;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0 0.25rem;
+  margin-block-start: 0.875rem;
+  padding-block-start: 0.375rem;
   border-block-start: 1px solid var(--folio-rule);
 }
-.site-menu-group[open] { grid-column: 1 / -1; }
-.site-menu-index {
-  align-self: flex-start;
-  margin-block-start: 0.25rem;
-  color: var(--folio-muted);
-  font: 500 0.75rem/1 var(--folio-mono);
-  font-variant-numeric: tabular-nums;
+.site-menu-dock__set { display: contents; }
+.site-menu-dock__item {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 0.25rem;
+  inline-size: 100%;
+  min-inline-size: 0;
+  min-height: 56px;
+  padding: 0.375rem 0;
+  color: var(--folio-ink);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: center;
+}
+.site-menu-dock__item[data-menu-primary="make"] { color: var(--folio-action); }
+
+.site-menu-group {
+  display: flex;
+  flex-direction: column;
+  background: var(--folio-paper);
+}
+.site-menu-group[hidden] { display: none; }
+.site-menu-group__head {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  margin-block-end: 0.5rem;
+}
+.site-menu-group__head button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: 48px;
+  min-height: 48px;
+  margin-inline-start: -0.75rem;
+  color: var(--folio-ink);
+}
+.site-menu-group__head h2 {
+  min-inline-size: 0;
+  margin: 0;
+  font-size: 1.1875rem;
+  font-weight: 780;
+  letter-spacing: -0.03em;
+  line-height: 1.25;
 }
 .site-purpose-graphic {
   --spectrum-duotone-box: 2rem;
   flex: none;
 }
-.site-menu-task__copy { flex: 1; min-width: 0; }
-.site-menu-task strong {
-  display: block;
-  font-size: 1.0625rem;
-  font-weight: 780;
-  letter-spacing: -0.035em;
-  line-height: 1.25;
-}
-.site-menu-task small {
-  display: block;
-  margin-block-start: 0.25rem;
-  font-size: 0.8125rem;
-  color: var(--folio-muted);
-  line-height: 1.4;
-}
-.site-menu-group[open] .site-menu-group__chevron { transform: rotate(180deg); }
-.site-menu-group__body { padding-block-end: 0.625rem; }
 .site-menu-task__subgrid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -91,15 +110,16 @@
 .site-menu-group__all {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  min-height: 44px;
+  gap: 0.625rem;
+  min-height: 52px;
   height: 100%;
   padding-block: 0.625rem;
   border-block-start: 1px solid var(--folio-rule);
   color: var(--folio-ink);
-  font-size: 0.875rem;
-  font-weight: 550;
+  font-size: 0.9375rem;
+  font-weight: 600;
 }
+.site-menu-task__sublink > span:last-child { min-inline-size: 0; }
 .site-menu-task__sublink:is([aria-current], :hover, :focus-visible) {
   color: var(--folio-action);
   border-color: currentColor;
@@ -108,33 +128,28 @@
   height: auto;
   justify-content: flex-end;
   color: var(--folio-action);
-  font-size: 0.8125rem;
 }
 @media (min-width: 768px) {
-  .site-menu-progressive .site-menu-tasks { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .site-menu-task__subgrid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .site-menu-actions a { min-height: 56px; font-size: 1.0625rem; }
-  .site-menu-task strong { font-size: 1.1875rem; }
-}
-@media (max-width: 639px) {
-  .site-menu-actions a > svg:last-child { display: none; }
-  .site-menu-actions a { font-size: 0.875rem; }
-  .site-menu-prompts { column-gap: 0.75rem; }
+  .site-menu-stage .site-menu-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .site-menu-dock { grid-template-columns: repeat(auto-fit, minmax(4.75rem, 1fr)); }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .site-menu-group__chevron,
-  .site-menu-results a > svg:last-child,
-  .site-menu-actions a > svg:last-child { transition: transform 160ms ease-out; }
-  .site-menu-results a:hover > svg:last-child,
-  .site-menu-actions a:hover > svg:last-child { transform: translateX(3px); }
-  .site-menu-group[open] > .site-menu-group__body { animation: menu-purpose-enter 160ms ease-out; }
-  @keyframes menu-purpose-enter { from { transform: translateY(-4px); } to { transform: none; } }
+  .site-menu-results a > svg:last-child { transition: transform 160ms ease-out; }
+  .site-menu-results a:hover > svg:last-child { transform: translateX(3px); }
+  /* 나갈 때만 visibility를 늦춘다. 돌아올 때는 바로 보여야 타일이 초점을 받는다. */
+  .site-menu-root { transition: opacity 200ms ease-out, transform 200ms ease-out; }
+  .site-menu-root[data-away] { transition: opacity 200ms ease-out, transform 200ms ease-out, visibility 0s linear 200ms; }
+  .site-menu-group:not([hidden]) { animation: site-menu-group-in 200ms ease-out both; }
+  @keyframes site-menu-group-in { from { opacity: 0; transform: translateX(16px); } }
+  /* 키보드로 연 판은 안쪽도 바로 바뀐다. */
+  [data-site-menu-overlay][data-menu-motion="instant"] :is(.site-menu-root, .site-menu-group) { animation: none; transition: none; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .site-menu-group__chevron,
+  /* 전역 규칙이 모든 전환을 0.01ms 로만 줄여, 뒤로 나온 순간 타일이 아직 visibility: hidden 이라 초점을 받지 못했다. */
+  .site-menu-root * { transition-property: none !important; }
+  .site-menu-root,
   .site-menu-results a > svg:last-child,
-  .site-menu-actions a > svg:last-child,
-  .site-menu-group[open] > .site-menu-group__body {
+  .site-menu-group {
     animation: none;
     transition: none;
     transform: none;
@@ -145,14 +160,14 @@
   background: transparent;
 }
 @media (prefers-contrast: more) {
-  .site-menu-progressive .site-menu-group,
-  .site-menu-progressive .site-menu-task__sublink { border-color: var(--folio-ink); }
+  .site-menu-dock,
+  .site-menu-task__sublink { border-color: var(--folio-ink); }
 }
 @media (forced-colors: active) {
-  .site-menu-progressive .site-menu-group,
-  .site-menu-progressive .site-menu-actions a,
-  .site-menu-progressive .site-menu-task__sublink,
+  .site-menu-dock__item,
+  .site-menu-task__sublink,
   .site-purpose-graphic,
   .site-bottom-tabs .site-bottom-tabs__icon { background: Canvas; color: CanvasText; border: 1px solid CanvasText; }
+  .site-menu-tile[aria-current] .picture-tile__art { outline-color: Highlight; }
   .site-bottom-tabs .site-bottom-tabs__link[aria-current] { outline: 2px solid Highlight; outline-offset: -3px; }
 }

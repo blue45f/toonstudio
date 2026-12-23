@@ -636,6 +636,13 @@ const GRADE_ORDER: Readonly<Record<ExportPreflightGrade, number>> = {
   pass: 2,
 };
 
+/** 판정 하나에 문장 하나. 신호를 합쳐 보여 주는 화면도 같은 문장을 쓴다. */
+export function exportPreflightHeadlineKo(grade: ExportPreflightGrade): string {
+  if (grade === "pass") return "내보낼 준비가 됐어요.";
+  if (grade === "warn") return "내보낼 수 있어요. 확인할 항목이 있어요.";
+  return "먼저 고칠 항목이 있어요.";
+}
+
 /** 규격·스마트폰·출처 표시를 한 번에 검사한다. 내보내기 동작은 바꾸지 않는다. */
 export function buildExportPreflightReport(
   input: ExportPreflightReportInput,
@@ -661,11 +668,7 @@ export function buildExportPreflightReport(
 
   return Object.freeze({
     grade,
-    headlineKo: grade === "pass"
-      ? "내보낼 준비가 됐어요."
-      : grade === "warn"
-        ? "내보낼 수 있어요. 확인할 항목이 있어요."
-        : "먼저 고칠 항목이 있어요.",
+    headlineKo: exportPreflightHeadlineKo(grade),
     counts: Object.freeze(counts),
     items: Object.freeze(items.map((entry) => Object.freeze(entry))),
     nextFixKo: nextFix,

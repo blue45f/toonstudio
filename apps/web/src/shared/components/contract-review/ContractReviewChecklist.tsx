@@ -1,5 +1,5 @@
 import { useId, useRef } from "react";
-import { ExternalLink, Scale } from "lucide-react";
+import { ChevronDown, ExternalLink, Scale } from "lucide-react";
 
 import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useI18n } from "@/shared/lib/i18n";
@@ -70,25 +70,31 @@ export function ContractReviewChecklist({ headingLevel = 2, className }: Contrac
           <Scale aria-hidden="true" className="size-4 shrink-0 text-warn" />
           {bt("법률 자문이 아니에요", "This is not legal advice")}
         </p>
-        <p className="mt-2 text-sm leading-relaxed text-fg">
-          {bt(
-            "이 체크리스트는 문화체육관광부가 공개한 만화 분야 표준계약서와 해설집이 다루는 항목을 정리한 참고 자료예요. 내 계약서가 유효한지·공정한지는 판단하지 않아요. 서명하기 전에 변호사나 공공 상담 창구의 도움을 받으세요.",
-            "This checklist organizes the topics covered by the comics-field standard contracts and commentary published by Korea's Ministry of Culture, Sports and Tourism. It does not judge whether your contract is valid or fair. Get help from a lawyer or a public advice service before you sign.",
-          )}
-        </p>
-        <p className="mt-2 text-xs leading-relaxed text-fg-2">
-          {formatI18nTemplate(
-            bt(
-              "기준: 고시 제{notice}호({revised} 개정) 표준계약서와 2025년 해설집. 이후 개정은 확인하지 못했어요. 출처는 {checkedOn}에 직접 열어 확인했어요. 표준계약서는 확정된 계약서가 아니라 참고용 샘플이며, 표준과 다르다고 해서 항상 불리한 것은 아니에요.",
-              "Basis: the standard contracts under Notice No. {notice} (revised {revised}) and the 2025 commentary. Later revisions were not checked. The sources were opened and checked on {checkedOn}. The standard contracts are reference samples, not finished contracts, and a term that differs from them is not always worse.",
-            ),
-            {
-              notice: CONTRACT_REVIEW_STANDARD_EDITION.noticeNumber,
-              revised: CONTRACT_REVIEW_STANDARD_EDITION.revisedOn,
-              checkedOn: CONTRACT_REVIEW_CHECKED_ON,
-            },
-          )}
-        </p>
+        <details className="group mt-1">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1.5 text-sm font-semibold text-fg-2 focus-visible:outline-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
+            {bt("이 목록의 한계와 기준", "Limits and basis of this list")}
+            <ChevronDown aria-hidden="true" className="size-4 shrink-0 transition-transform group-open:rotate-180 motion-reduce:transition-none" />
+          </summary>
+          <p className="mt-2 text-sm leading-relaxed text-fg">
+            {bt(
+              "이 체크리스트는 문화체육관광부가 공개한 만화 분야 표준계약서와 해설집이 다루는 항목을 정리한 참고 자료예요. 내 계약서가 유효한지·공정한지는 판단하지 않아요. 서명하기 전에 변호사나 공공 상담 창구의 도움을 받으세요.",
+              "This checklist organizes the topics covered by the comics-field standard contracts and commentary published by Korea's Ministry of Culture, Sports and Tourism. It does not judge whether your contract is valid or fair. Get help from a lawyer or a public advice service before you sign.",
+            )}
+          </p>
+          <p className="mt-2 text-xs leading-relaxed text-fg-2">
+            {formatI18nTemplate(
+              bt(
+                "기준: 고시 제{notice}호({revised} 개정) 표준계약서와 2025년 해설집. 이후 개정은 확인하지 못했어요. 출처는 {checkedOn}에 직접 열어 확인했어요. 표준계약서는 확정된 계약서가 아니라 참고용 샘플이며, 표준과 다르다고 해서 항상 불리한 것은 아니에요.",
+                "Basis: the standard contracts under Notice No. {notice} (revised {revised}) and the 2025 commentary. Later revisions were not checked. The sources were opened and checked on {checkedOn}. The standard contracts are reference samples, not finished contracts, and a term that differs from them is not always worse.",
+              ),
+              {
+                notice: CONTRACT_REVIEW_STANDARD_EDITION.noticeNumber,
+                revised: CONTRACT_REVIEW_STANDARD_EDITION.revisedOn,
+                checkedOn: CONTRACT_REVIEW_CHECKED_ON,
+              },
+            )}
+          </p>
+        </details>
       </div>
 
       <ContractReviewSummaryPanel

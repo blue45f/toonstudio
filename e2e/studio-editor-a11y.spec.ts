@@ -22,8 +22,13 @@ import {
 import {
   DESKTOP_PANEL_STEPS,
   MOBILE_PANEL_STEPS,
+  addTextLayer,
+  desktopLayersOpener,
+  dismissFirstPublishSuggestion,
   ensureDesktopBrushPanelOpen,
+  ensureDesktopFullLayout,
   ensureDesktopInspectorOpen,
+  revealLayerFilterTrigger,
   toolPopover,
   type PanelStep,
 } from "./helpers/studio-editor-panels";
@@ -144,34 +149,30 @@ test.describe("열린 편집기 접근성 — 데스크톱 1440×900", () => {
       open: pressEnter,
     });
     await expectOpenCloseRestoresFocus(page, {
-      label: "원고 도구(더보기) 창",
-      opener: page.locator('[data-studio-clarity-more-trigger="true"]').first(),
-      surface: page.getByRole("dialog", { name: "원고 도구" }),
-      open: pressEnter,
-    });
-    await expectOpenCloseRestoresFocus(page, {
       label: "말풍선 창",
-      opener: rail.locator('[data-studio-rail-tool-id="bubble"]'),
+      opener: rail.locator('[data-studio-rail-tool-id="panel"]'),
       surface: toolPopover(page, "bubble-menu"),
-      open: pressEnter,
-    });
-    await expectOpenCloseRestoresFocus(page, {
-      label: "작업 내역 패널",
-      opener: menubar.locator('[data-studio-clarity-history-btn="true"]'),
-      surface: page.getByRole("region", { name: "작업 내역" }),
-      open: pressEnter,
+      open: async () => {
+        await page.keyboard.press("Enter");
+        const choice = rail.locator('[data-studio-rail-panel-choice="bubble"]');
+        await choice.focus();
+        await page.keyboard.press("Enter");
+      },
     });
     await expectOpenCloseRestoresFocus(page, {
       label: "레이어·속성 패널",
-      opener: rail.getByRole("button", { name: "레이어", exact: true }),
+      opener: desktopLayersOpener(page),
       surface: page.locator("#studio-drawing-clarity-panel-layers"),
       open: pressEnter,
     });
 
+    // 필터 단추는 레이어가 있을 때만 나온다.
+    await addTextLayer(page);
     await ensureDesktopInspectorOpen(page);
+    await dismissFirstPublishSuggestion(page);
     await expectOpenCloseRestoresFocus(page, {
       label: "레이어 필터 팝업",
-      opener: inspector.getByRole("button", { name: "필터", exact: true }),
+      opener: await revealLayerFilterTrigger(page),
       surface: page.getByRole("dialog", { name: "레이어 필터" }),
       open: pressEnter,
     });
@@ -192,6 +193,28 @@ test.describe("열린 편집기 접근성 — 데스크톱 1440×900", () => {
       },
     });
     expect(await describeActiveElement(page)).toContain("기능·설정 찾기");
+
+    // '전체' 화면 구성에서만 늘 보이는 단추들.
+    await page.keyboard.press("Escape");
+    await ensureDesktopFullLayout(page);
+    await expectOpenCloseRestoresFocus(page, {
+      label: "원고 도구(더보기) 창",
+      opener: page.locator('[data-studio-clarity-more-trigger="true"]').first(),
+      surface: page.getByRole("dialog", { name: "원고 도구" }),
+      open: pressEnter,
+    });
+    await expectOpenCloseRestoresFocus(page, {
+      label: "작업 내역 패널",
+      opener: menubar.locator('[data-studio-clarity-history-btn="true"]'),
+      surface: page.getByRole("region", { name: "작업 내역" }),
+      open: pressEnter,
+    });
+    await expectOpenCloseRestoresFocus(page, {
+      label: "도구 줄의 레이어·속성 패널",
+      opener: rail.getByRole("button", { name: "레이어", exact: true }),
+      surface: page.locator("#studio-drawing-clarity-panel-layers"),
+      open: pressEnter,
+    });
   });
 });
 
@@ -220,6 +243,7 @@ test.describe("열린 편집기 접근성 — 모바일 390×844", () => {
 
     await moreTrigger.click();
     await expect(page.getByRole("dialog", { name: "원고 도구" })).toBeVisible();
+    await page.locator("details.studio-drawing-all-tools:not([open]) > summary").click();
     await page.locator('[data-drawing-task-category="workspace"]').click();
     await page.getByRole("button", { name: "이 기기에서 할 수 있는 작업", exact: true }).click();
     const notice = page.getByRole("complementary", { name: "모바일 편집 안내" });

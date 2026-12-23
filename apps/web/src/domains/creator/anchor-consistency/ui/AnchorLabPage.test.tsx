@@ -47,7 +47,10 @@ describe("AnchorLabPage — REA 캐릭터 앵커 잠금 워크벤치", () => {
     expect(status.getAttribute("aria-live")).toBe("polite");
     expect(status.textContent).toContain("front-side-back-4view");
     expect(status.textContent).toContain("cosine-094-strict");
-    expect(status.textContent).toContain("cos=0.962");
+    expect(status.textContent).toContain("기준 유사도 cos=0.962");
+    // 아직 그림을 넣지 않았으면 고리는 잰 점수처럼 보이지 않고 0에서 시작한다.
+    expect(screen.getByTestId("anchor-turnaround-radar").getAttribute("aria-label")).toBe("필요한 각도 4개 가운데 0개를 넣었어요");
+    expect(screen.getByTestId("anchor-turnaround-radar").querySelector("text")!.textContent).toBe("0/4");
   });
 
   it("앵글 시트와 드리프트 가드를 전환하면 aria-pressed 와 실시간 상태가 갱신된다", () => {
@@ -79,6 +82,6 @@ describe("AnchorLabPage — REA 캐릭터 앵커 잠금 워크벤치", () => {
     renderAnchorLab();
     const bar = screen.getByTestId("anchor-lab-rea-identity-lock-bar");
     expect(bar.textContent).not.toMatch(/[가-힣]/u);
-    expect(screen.getByTestId("anchor-lab-rea-status").textContent).toContain("Cosine similarity cos=0.962");
+    expect(screen.getByTestId("anchor-lab-rea-status").textContent).toContain("Target similarity cos=0.962");
   });
 });

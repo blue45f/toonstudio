@@ -11,6 +11,7 @@ import {
   escapeLearningResourcesCsvCell,
   parseResourceSkillTrackParam,
 } from "./learning-resources-csv";
+import { openMoreItem } from "./learn-scene-head.test-support";
 
 afterEach(() => {
   cleanup();
@@ -39,9 +40,7 @@ describe("LearningResourcesPage track deep-link & resources CSV", () => {
 
     expect(screen.getByTestId("learn-resources-rea-track-color-lighting").getAttribute("aria-pressed")).toBe("true");
 
-    const exportBtn = screen.getByRole("button", { name: "자료 목록 CSV" });
-    expect(exportBtn.className).toContain("min-h-11");
-    fireEvent.click(exportBtn);
+    fireEvent.click(openMoreItem("자료 목록 CSV"));
     expect(createObjectUrl).toHaveBeenCalledTimes(1);
     expect(anchorClick).toHaveBeenCalledTimes(1);
 

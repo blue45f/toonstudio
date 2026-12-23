@@ -135,7 +135,7 @@ describe("buildCharacterPoseGlyph", () => {
     expect(detail.depth.leftHand).toBeLessThan(0.3);
   });
 
-  it("lowers the head for a bow and ignores yOffset", () => {
+  it("lowers the head for a bow and keeps the hips where a standing figure has them", () => {
     const bow = resolveCharacterPoseGlyph("xp_polite_bow");
     expect(bow.head[1]).toBeGreaterThan(STANDING_CHARACTER_POSE_GLYPH.head[1]);
     expect(bow.hips).toEqual(STANDING_CHARACTER_POSE_GLYPH.hips);

@@ -18,7 +18,10 @@ import {
 } from "./studio-lora-training";
 import { StudioAiStoryboardDirectorSection } from "./StudioAiStoryboardDirectorSection";
 
+import { downloadTextFile } from "@/shared/components/contract-review/contract-review-export";
 import { useI18n } from "@/shared/lib/i18n";
+
+vi.mock("@/shared/components/contract-review/contract-review-export", () => ({ downloadTextFile: vi.fn(() => true) }));
 
 const HANGUL = /[가-힣]/u;
 const previousLanguage = useI18n.getState().lang;
@@ -219,6 +222,24 @@ describe("StudioAiStoryboardDirectorSection — 대본과 구도", () => {
     expect(onApplyPrompt).toHaveBeenCalledWith(shown);
     fireEvent.click(screen.getByRole("button", { name: /컷 1 작화 프롬프트/u }));
     expect(onCopy.mock.calls[0]).toContain(shown);
+  });
+
+  it("새로고침하기 전에 장면, 대사, 작업 메모와 빈 줄까지 원본 파일로 저장하고 실패를 알린다", () => {
+    const original = '  ※ 작업 메모\n\n민지: 그대로 저장해! "인용" 🎨\n[밤] 옥상\n';
+    render(<DirectorWorkspace initial={original} />);
+    const download = vi.mocked(downloadTextFile);
+    const save = screen.getByRole("button", { name: "원본 대본 저장 (.txt)" });
+    expect(screen.getByText(/새로고침하거나 원고를 닫기 전에 원본을 저장/u)).toBeTruthy();
+    download.mockReturnValueOnce(false);
+    fireEvent.click(save);
+    expect(download).toHaveBeenLastCalledWith("storyboard-script.txt", original, "text/plain;charset=utf-8");
+    expect(screen.getByText(/파일을 저장하지 못했어요/u)).toBeTruthy();
+    download.mockReturnValueOnce(true);
+    fireEvent.click(save);
+    expect(screen.queryByText(/파일을 저장하지 못했어요/u)).toBeNull();
+    expect(scriptBox().value).toBe(original);
+    fireEvent.change(scriptBox(), { target: { value: "" } });
+    expect((save as HTMLButtonElement).disabled).toBe(true);
   });
 
   it("지금 대본을 게임 대사 파일로 바꾸고, 펼쳐 둔 동안 대본을 고치면 따라간다", async () => {

@@ -221,7 +221,7 @@ export function planCharacterDocumentSteps(document: CharacterDocumentV3, profil
     if (Object.values(preset.bones).some((bone) => bone?.direction)) {
       throw new Error("방향을 사용하는 포즈는 현재 VRM 뼈대에서 계산한 결과가 필요해요.");
     }
-    pose = { ...pose, poseId: step.presetId, source: "preset", root: { ...pose.root, position: [0, preset.yOffset ?? 0, 0] },
+    pose = { ...pose, poseId: step.presetId, source: "preset", root: { ...pose.root, position: [0, preset.clearanceM ?? 0, 0] },
       bones: Object.fromEntries(Object.entries(preset.bones).map(([name, bone]) => {
         const rotation = bone?.rotation ?? [0, 0, 0];
         const q = new Quaternion().setFromEuler(new Euler(...rotation, /Hand|Arm|Finger/u.test(name) ? "YXZ" : "XYZ"));

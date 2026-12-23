@@ -128,7 +128,7 @@ describe("EngineeringGlossaryPage", () => {
       </MemoryRouter>,
     );
 
-    expect(screen.getByRole("heading", { level: 1, name: /기술 용어집|Technology glossary/u })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: /^(용어집|Glossary)$/u })).toBeTruthy();
     // 초기 화면은 DOM 예산을 위해 24개까지 점진 노출하며 전체 펼치기로 전체 용어를 확인한다.
     expect(document.querySelectorAll('article[id^="glossary-"]')).toHaveLength(24);
     fireEvent.click(screen.getByRole("button", { name: /전체 펼치기|Expand all/u }));
@@ -143,6 +143,7 @@ describe("EngineeringGlossaryPage", () => {
 
     // 검색 초기화 후 카테고리 필터
     fireEvent.change(search, { target: { value: "" } });
+    fireEvent.click(screen.getByRole("button", { name: "거르기" }));
     const brushButton = screen.getByRole("button", { name: /브러시 · 렌더링/u });
     fireEvent.click(brushButton);
     const brushCount = ENGINEERING_GLOSSARY.filter((t) => t.category === "brush").length;
@@ -156,10 +157,9 @@ describe("EngineeringGlossaryPage", () => {
       </MemoryRouter>,
     );
 
-    const heroArt = screen.getByRole("img", { name: /밑그림 컷이 먹 펜 선 컷|pencil sketch turning into an inked panel/u });
-    expect(heroArt.getAttribute("src")).toBe("/brand/manuscript-cards/sketch-to-ink-wide.svg");
-
-    expect(screen.getByText(/자료 · 용어집|Resources · Glossary/u)).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "용어집" })).toBeTruthy();
+    // 머리 그림은 꾸밈이라 낭독하지 않고, 그 자리에 하나만 있다.
+    expect(document.querySelectorAll("header.scene-head")).toHaveLength(1);
     expect(screen.getByRole("heading", { level: 2, name: /핵심 요약|Key summary/u })).toBeTruthy();
 
     const pager = screen.getByRole("navigation", { name: /기술 문서 이어보기|Continue through/u });

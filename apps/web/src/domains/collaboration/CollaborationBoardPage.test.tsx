@@ -5,7 +5,6 @@ import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { COLLABORATION_LIST_TIMEOUT_MS, CollaborationBoardPage } from "./CollaborationBoardPage";
-import { collabButton } from "./collaboration-ui";
 
 import type { CollaborationList, CollaborationPost } from "@toonstudio/contracts/collaboration";
 
@@ -161,12 +160,12 @@ describe("구인·의뢰 게시판 상태", () => {
     list.mockResolvedValue({ items: [], nextCursor: null, hasMore: false, canModerate: false });
     renderBoard();
 
-    expect(screen.queryByRole("link", { name: "프로젝트 작업실 찾기" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "작업실 찾기" })).toBeNull();
     openMore();
     fireEvent.click(menuItem("구인 광장"));
 
     expect(await screen.findByText(/대화는 광장 전체 또는 공고에 공개돼요/)).toBeTruthy();
-    const workspaceLink = screen.getByRole("link", { name: "프로젝트 작업실 찾기" });
+    const workspaceLink = screen.getByRole("link", { name: "작업실 찾기" });
     expect(workspaceLink.getAttribute("href")).toBe("/studio");
     // 스튜디오 경계에서는 브라우저가 문서를 다시 열므로 jsdom에서는 목적지만 확인한다.
   });
@@ -198,7 +197,7 @@ describe("구인·의뢰 게시판 상태", () => {
     renderBoard();
 
     expect(await screen.findByText("조건에 맞는 공고가 아직 없어요.")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "첫 공고 작성하기" }).getAttribute("href")).toBe("/collaborate/new");
+    expect(screen.getByRole("link", { name: "올리기" }).getAttribute("href")).toBe("/collaborate/new");
     expect(screen.getByRole("link", { name: "배경 작업 의뢰" }).getAttribute("href")).toBe("/collaborate/new?template=background");
   });
 
@@ -235,7 +234,7 @@ describe("구인·의뢰 게시판 상태", () => {
     expect(screen.queryByTestId("collaborate-rea-interactive-vcs-sla-bar")).toBeNull();
     // 히어로에 장식용 배경 그림을 깔지 않는다.
     // 머리 그림은 장면 하나뿐이다.
-    expect(document.querySelectorAll("header img").length).toBeLessThanOrEqual(1);
+    expect(document.querySelectorAll("header img:not(.page-extras__panel img)").length).toBe(1);
 
     fireEvent.click(within(chipGroup).getByRole("button", { name: "선화·펜선" }));
     await waitFor(() => expect(list).toHaveBeenLastCalledWith({ role: "ink" }, expect.any(AbortSignal)));
@@ -306,7 +305,8 @@ describe("구인·의뢰 게시판 상태", () => {
       expect(firstSignal?.aborted).toBe(true);
       // 실패 화면의 다시 시도는 테두리형이다(채움 단추는 머리 카드의 [공고 올리기] 하나).
       const retry = within(alert).getByRole("button", { name: "다시 불러오기" });
-      expect(retry.className).toBe(collabButton);
+      expect(retry.dataset.tone).toBe("line");
+      expect(document.querySelectorAll(".scene-action[data-tone='fill']")).toHaveLength(1);
 
       vi.useRealTimers();
       fireEvent.click(retry);

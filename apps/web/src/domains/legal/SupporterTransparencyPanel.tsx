@@ -19,6 +19,7 @@ import {
 } from "./supporter-payment-api";
 
 import { useT } from "@/shared/lib/i18n";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 const formatWon = (amount: number) => `₩${amount.toLocaleString("ko-KR")}`;
 
@@ -32,6 +33,7 @@ const COST_ITEMS = [
 
 export function SupporterTransparencyPanel() {
   const t = useT();
+  const bi = useBilingual("SupporterTransparencyPanel");
   const [summary, setSummary] = useState<SupporterFundingSummary | null>(null);
   const [supporters, setSupporters] = useState<PublicSupporterWallEntry[]>([]);
   const [error, setError] = useState(false);
@@ -66,18 +68,12 @@ export function SupporterTransparencyPanel() {
       className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(320px,0.72fr)]"
       aria-labelledby="supporter-funding-title"
     >
-      <div className="rounded-3xl border border-line bg-card p-6 sm:p-7">
+      <div className="rounded-lg border border-line bg-card p-4 sm:p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <p className="text-xs font-bold tracking-wide text-accent">
-              OPEN OPERATING COSTS
-            </p>
             <h2 id="supporter-funding-title" className="mt-1 text-xl font-bold text-fg">
               {t("supportUs.funding.title")}
             </h2>
-            <p className="mt-2 max-w-2xl text-sm leading-7 text-fg-2">
-              {t("supportUs.funding.description")}
-            </p>
           </div>
           {summary?.mode === "test" ? (
             <span className="rounded-full border border-line bg-panel px-3 py-1 text-xs font-bold text-fg-3">
@@ -114,19 +110,25 @@ export function SupporterTransparencyPanel() {
           </div>
         ) : null}
 
-        <div className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-          {COST_ITEMS.map(({ icon: Icon, title, body }) => (
-            <article key={title} className="rounded-2xl border border-line bg-panel/55 p-4">
-              <Icon size={18} className="text-accent" aria-hidden="true" />
-              <h3 className="mt-3 text-sm font-bold text-fg">{t(title)}</h3>
-              <p className="mt-1 text-xs leading-5 text-fg-3">{t(body)}</p>
-            </article>
+        <ul className="mt-5 flex flex-wrap gap-2">
+          {COST_ITEMS.map(({ icon: Icon, title }) => (
+            <li key={title} className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-panel px-3 text-sm font-bold text-fg">
+              <Icon size={18} className="text-accent" aria-hidden="true" />{t(title)}
+            </li>
           ))}
-        </div>
-
-        <p className="mt-5 rounded-xl border border-line bg-panel/50 px-4 py-3 text-xs leading-6 text-fg-3">
-          {t("supportUs.funding.freePromise")}
-        </p>
+        </ul>
+        <details className="legal-fold mt-4">
+          <summary>{bi("자세히 보기", "Details")}</summary>
+          <div className="legal-doc-fold__body space-y-3 text-sm leading-6 text-fg-2">
+            <p>{t("supportUs.funding.description")}</p>
+            <dl className="space-y-2">
+              {COST_ITEMS.map(({ title, body }) => (
+                <div key={title}><dt className="font-bold text-fg">{t(title)}</dt><dd className="m-0">{t(body)}</dd></div>
+              ))}
+            </dl>
+            <p>{t("supportUs.funding.freePromise")}</p>
+          </div>
+        </details>
         {error ? (
           <p
             role="alert"
@@ -144,13 +146,12 @@ export function SupporterTransparencyPanel() {
         ) : null}
       </div>
 
-      <aside className="rounded-3xl border border-line bg-card p-6 sm:p-7">
+      <aside className="rounded-lg border border-line bg-card p-4 sm:p-5">
         <div className="flex items-center gap-3">
           <span className="grid size-10 place-items-center rounded-xl border border-line bg-panel text-accent">
             <HeartHandshake size={20} aria-hidden="true" />
           </span>
           <div>
-            <p className="text-xs font-bold tracking-wide text-accent">THANK YOU</p>
             <h2 className="text-lg font-bold text-fg">{t("supportUs.wall.title")}</h2>
           </div>
         </div>

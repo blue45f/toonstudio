@@ -621,6 +621,7 @@ export function commitStudioVrmPoseCommand(
     vrmPropItems, effectivePropRigMetrics, vrmRef,
   } = h;
   h.dismissInfoNotice?.();
+  h.setJointHandleStatus("");
   const result = { bones: after.bones, fingerEdits: after.fingerOverrides ?? {} };
   const hasPins = after.ikConstraints.some(constraint => constraint.enabled && constraint.locked);
   const candidateSignature = hasPins ? currentPersistentIkSignature({

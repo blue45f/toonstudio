@@ -1,9 +1,11 @@
 // @vitest-environment jsdom
 
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { MemoryRouter } from "react-router-dom";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { ProductionOverviewCoverStage } from "../production-hub/ProductionOverviewCoverStage";
+import { openProductionFold } from "../production-hub/production-fold-test-utils";
+import { ProductionOverviewSurface } from "../production-hub/ProductionOverviewSurface";
 import { createProductionDemoProject } from "../production-hub/production-demo";
 
 import { StudioZeroBarrierUxPanel } from "./StudioZeroBarrierUxPanel";
@@ -506,9 +508,16 @@ describe("5. StudioZeroBarrierUxPanel UI 렌더링 · 원클릭 인터랙션 · 
     expect(screen.getByTestId("zb-command-feedback").textContent).toContain("맞춤 배경");
   });
 
-  it("ProductionOverviewCoverStage 하단 접이식 패널을 열면 lazyRetry로 패널이 지연 마운트된다", async () => {
+  it("개요의 '처음이라면' 접기를 열면 lazyRetry로 패널이 지연 마운트된다", async () => {
     const aggregate = createProductionDemoProject();
-    render(<ProductionOverviewCoverStage aggregate={aggregate} />);
+    render(
+      <MemoryRouter>
+        <ProductionOverviewSurface aggregate={aggregate} roleLens="producer" execute={vi.fn()} executeStrict={vi.fn()} isDemo
+          viewerUserId={null} viewerAssignmentIds={[]}
+          access={{ view: true, comment: true, edit: true, manage: false, owner: false, role: "editor" }} />
+      </MemoryRouter>,
+    );
+    await openProductionFold("production-dashboard-more");
 
     const disclosure = screen.getByTestId("studio-zero-barrier-ux-disclosure") as HTMLDetailsElement;
     expect(disclosure.open).toBe(false);

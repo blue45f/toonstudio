@@ -72,14 +72,14 @@ export function LiveCursorOverlay({
 
   return (
     <div className="pointer-events-none absolute inset-0" data-live-cursor-overlay="true">
-      {/* 관찰 컨트롤 — 함께 보는 사람이 있을 때만, 없을 때는 빈 상태를 말한다 */}
+      {/* 관찰 컨트롤 — 함께 보는 사람이 있을 때만, 혼자일 때는 화면을 가리지 않고 읽어 주기만 한다 */}
       <div className="pointer-events-auto absolute right-2 top-2 flex max-w-[80%] flex-wrap justify-end gap-1.5">
         {views === null ? (
-          <span className="rounded-full border border-line bg-card/90 px-2.5 py-1 text-xs font-semibold text-fg-3" role="status">
+          <span className="sr-only" role="status">
             {bt("함께 보는 사람을 불러오는 중…", "Loading who is here…")}
           </span>
         ) : remote.length === 0 ? (
-          <span className="rounded-full border border-line bg-card/90 px-2.5 py-1 text-xs font-semibold text-fg-3">
+          <span className="sr-only">
             {bt("지금은 혼자 보고 있어요", "You are the only one here")}
           </span>
         ) : (

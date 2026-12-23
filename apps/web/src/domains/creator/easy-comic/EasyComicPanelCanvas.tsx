@@ -26,6 +26,8 @@ export interface EasyComicPanelCanvasProps {
   readonly formatId: EasyComicFormatId;
   readonly previewMode: "grid" | "vertical";
   readonly selectedIndex: number;
+  /** 고치는 중이 아니면 그림만 보인다. */
+  readonly editing: boolean;
   readonly onSelectPanel: (index: number) => void;
   readonly onNudgeBubble: (panelIndex: number, nextOffsetX: number, nextOffsetY: number) => void;
   readonly qaPins?: readonly EasyComicQaPin[];
@@ -56,6 +58,7 @@ interface EasyComicPanelTileProps {
   readonly panelWidth: number;
   readonly panelHeight: number;
   readonly isSelected: boolean;
+  readonly editing: boolean;
   readonly isDragging: boolean;
   readonly onSelectPanel: (index: number) => void;
   readonly onBubblePointerDown: (
@@ -81,6 +84,7 @@ const EasyComicPanelTile = memo(function EasyComicPanelTile({
   panelWidth,
   panelHeight,
   isSelected,
+  editing,
   isDragging,
   onSelectPanel,
   onBubblePointerDown,
@@ -114,7 +118,7 @@ const EasyComicPanelTile = memo(function EasyComicPanelTile({
         isSelected ? "!border-accent ring-2 ring-accent/40" : "border-line hover:border-line-strong"
       }`}
     >
-      <div className="mb-2 flex items-center justify-between gap-2 px-1">
+      <div className={editing ? "mb-2 flex items-center justify-between gap-2 px-1" : "hidden"}>
         <button
           type="button"
           onClick={() => onSelectPanel(index)}
@@ -258,6 +262,7 @@ export function EasyComicPanelCanvas({
   formatId,
   previewMode,
   selectedIndex,
+  editing,
   onSelectPanel,
   onNudgeBubble,
   qaPins,
@@ -321,14 +326,14 @@ export function EasyComicPanelCanvas({
 
   const gridClass = previewMode === "vertical"
     ? "mx-auto flex max-w-[440px] flex-col gap-4"
-    : "grid grid-cols-1 gap-4 sm:grid-cols-2";
+    : "grid grid-cols-2 gap-2 sm:gap-4";
 
   return (
     <section
       aria-label="웹툰 컷 미리보기 캔버스"
       data-testid="easy-comic-canvas"
       data-preview-mode={previewMode}
-      className="rounded-2xl border border-line bg-panel p-3 sm:p-4"
+      className="min-w-0"
     >
       <div className={gridClass}>
         {panels.map((panel, index) => (
@@ -341,7 +346,8 @@ export function EasyComicPanelCanvas({
             formatId={formatId}
             panelWidth={format.panelWidth}
             panelHeight={format.panelHeight}
-            isSelected={index === selectedIndex}
+            isSelected={editing && index === selectedIndex}
+            editing={editing}
             isDragging={draggingPanelIndex === index}
             onSelectPanel={onSelectPanel}
             onBubblePointerDown={handleBubblePointerDown}
@@ -355,18 +361,12 @@ export function EasyComicPanelCanvas({
         ))}
       </div>
 
-      {selectedPanel ? (
+      {editing && selectedPanel ? (
         <div
           className="atelier-surface-card mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-card px-3 py-2"
           aria-label="선택한 컷 말풍선 위치 빠른 조절"
         >
-          <p className="text-xs leading-5 text-fg-2 [word-break:keep-all]">
-            <strong className="font-semibold text-fg tabular-nums">
-              {selectedIndex + 1}번 컷
-            </strong>
-            {" · "}
-            말풍선을 드래그하거나 버튼으로 옮겨도 꼬리가 화자 입 위치를 자동으로 따라가요.
-          </p>
+          <p className="m-0 text-sm font-semibold text-fg">말풍선 옮기기</p>
           <div className="flex flex-wrap items-center gap-1.5">
             <button
               type="button"

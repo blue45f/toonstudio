@@ -47,7 +47,7 @@ function renderStartSheet(initialEntry: string, extra?: ReactNode) {
 function openToolbox() {
   const toolbox = screen.getByTestId("create-start-toolbox") as HTMLDetailsElement;
   if (!toolbox.open) {
-    fireEvent.click(within(toolbox).getByLabelText(useI18n.getState().lang === "en" ? "Start with other tools" : "다른 도구로 시작"));
+    fireEvent.click(within(toolbox).getByText(useI18n.getState().lang === "en" ? "Other tools" : "다른 도구", { selector: "summary" }));
     fireEvent(toolbox, new Event("toggle"));
   }
   return toolbox;
@@ -221,8 +221,9 @@ describe("CreateStartPage (작품 시작 시트)", () => {
     expect(screen.queryByRole("link", { name: /^내 작업$/u })).toBeNull();
     expect(document.querySelector(".create-start-library-link")).toBeNull();
     const toolboxSummary = screen.getByTestId("create-start-toolbox").querySelector("summary");
-    expect(toolboxSummary?.getAttribute("aria-label")).toBe("다른 도구로 시작");
-    expect(toolboxSummary?.textContent).toBe("더보기");
+    // 보이는 글자가 곧 이름이다. 음성으로 부르는 사람도 같은 말로 찾는다.
+    expect(toolboxSummary?.hasAttribute("aria-label")).toBe(false);
+    expect(toolboxSummary?.textContent).toBe("다른 도구");
     // 카드 이름은 누르면 일어나는 일이다.
     const guide = screen.getByTestId("create-start-persona-guide");
     expect(within(guide).getByRole("link", { name: "이야기부터 쓰기" }).getAttribute("href")).toBe("/create?intent=my-story");
@@ -278,7 +279,7 @@ describe("CreateStartPage (작품 시작 시트)", () => {
     expect(atelierDisclosure.open).toBe(true);
     expect(wizardTitle.value).toBe("다시 펼쳐도 남는 내 이야기");
     const toolbox = screen.getByTestId("create-start-toolbox") as HTMLDetailsElement;
-    fireEvent.click(within(toolbox).getByLabelText("다른 도구로 시작"));
+    fireEvent.click(within(toolbox).getByText("다른 도구", { selector: "summary" }));
     expect(toolbox.open).toBe(false);
     expect(screen.getByLabelText("제목")).toBe(wizardTitle);
     openToolbox();
@@ -383,7 +384,7 @@ describe("CreateStartPage (작품 시작 시트)", () => {
     const toolbox = screen.getByTestId("create-start-toolbox") as HTMLDetailsElement;
     fireEvent.click(within(ai).getByText("AI 콘티"));
     fireEvent(ai, new Event("toggle"));
-    fireEvent.click(within(toolbox).getByLabelText("다른 도구로 시작"));
+    fireEvent.click(within(toolbox).getByText("다른 도구", { selector: "summary" }));
     fireEvent(toolbox, new Event("toggle"));
     fireEvent.click(screen.getByRole("button", { name: "테스트 다른 해시 이동" }));
     expect(ai.open || toolbox.open).toBe(false);

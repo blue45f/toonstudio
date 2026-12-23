@@ -11,6 +11,8 @@
  * - 새 예외를 추가할 때는 이 목록만 고치고 표준 문서 표를 함께 갱신한다.
  */
 
+import { campusProtectedSearch } from "@/shared/lib/spatial-campus/campus-bindings";
+
 /** 팀 영역 — `/team`과 그 하위 전체가 자체 셸을 소유한다. */
 export function isImmersiveTeamPath(normalizedPath: string): boolean {
   return normalizedPath === "/team" || normalizedPath.startsWith("/team/");
@@ -41,6 +43,17 @@ export function isWatchCompanionPath(normalizedPath: string): boolean {
   return normalizedPath === WATCH_COMPANION_PATH;
 }
 
+/** 보호 화면이지만 돌아갈 길이 필요해 사이트 머리·아래 메뉴·꼬리를 그리는 라우트. */
+const PROTECTED_ROUTES_WITH_SITE_CHROME: ReadonlySet<string> = new Set(["market-cart", "market-orders"]);
+
+/**
+ * 보호 화면이 전역 크롬까지 지우는지 — 팔레트·공간·전역 오버레이 차단과는 별개다.
+ * 주소에 민감한 값(토큰·초대 코드 등)이 실리면 위 라우트도 크롬을 지운다.
+ */
+export function protectedCampusOmitsChrome(routeId: string, search: string): boolean {
+  return !PROTECTED_ROUTES_WITH_SITE_CHROME.has(routeId) || campusProtectedSearch(search);
+}
+
 export interface ShellChromeDecision {
   readonly immersiveTeamExperience: boolean;
   readonly immersiveVirtualHome: boolean;
@@ -59,7 +72,7 @@ export interface ShellChromeInput {
   readonly normalizedPath: string;
   /** `workspaceTaskRoute(pathname, search) != null` — 작업 프레임이 자체 상단바를 소유한다. */
   readonly hasTaskRoute: boolean;
-  /** 캠퍼스 바인딩이 보호 표면인지 — 커맨드 팔레트·전역 오버레이까지 차단한다. */
+  /** 전역 크롬을 지우는 보호 표면인지(`protectedCampusOmitsChrome`). 팔레트·오버레이 차단은 AppShell이 따로 본다. */
   readonly protectedCampus: boolean;
   /** `<= 280px` 스마트워치 뷰포트 여부. */
   readonly compactWatchViewport?: boolean;

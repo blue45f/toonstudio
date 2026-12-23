@@ -2,11 +2,9 @@
 import fs from "node:fs";
 import path from "node:path";
 
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { createStudioThemeCharacterSkin } from "../../virtual-space/studio-virtual-space-character-theme-art";
-import { StudioVirtualCharacterPreview } from "../../virtual-space/StudioVirtualCharacterPreview";
 import {
   applyHomography3x3,
   evaluateInteractiveSceneState,
@@ -462,67 +460,40 @@ describe("UI 제어판 인터랙션 · lazyRetry 진입점 · 디자인 토큰 �
     expect(screen.getByTestId("s3e-outline-count").textContent).toContain("2.4px");
 
     // 2번 탭: 히어로 퍼스펙티브 슬라이더 조절
-    fireEvent.click(screen.getByRole("tab", { name: /히어로 원근 렌즈/u }));
+    fireEvent.click(screen.getByRole("tab", { name: "히어로 렌즈" }));
     const heroSlider = screen.getByLabelText("근접 손·무기 과장 배율");
     fireEvent.change(heroSlider, { target: { value: "1.58" } });
     expect(screen.getByTestId("s3e-hero-scale-value").textContent).toBe("1.58x");
     expect(screen.getByTestId("s3e-torso-drift").textContent).toContain("0.00%");
 
     // 3번 탭: 커플·액션 자석 포즈 키 비율 변경에도 0.000m 유지
-    fireEvent.click(screen.getByRole("tab", { name: /2~4인 자석 포즈/u }));
+    fireEvent.click(screen.getByRole("tab", { name: "자석 포즈" }));
     fireEvent.click(screen.getByRole("button", { name: "4인 구도" }));
     fireEvent.change(screen.getByLabelText(/상대 캐릭터 키 비율/u), { target: { value: "1.24" } });
     expect(screen.getByTestId("s3e-snap-error").textContent).toBe("0.000m");
 
     // 4번 탭: 얼굴 Face SDF & 시선 극단 한계 보호 확인
-    fireEvent.click(screen.getByRole("tab", { name: /얼굴 SDF·시선 추적/u }));
+    fireEvent.click(screen.getByRole("tab", { name: "얼굴·시선" }));
     fireEvent.click(screen.getByRole("button", { name: /극단 측면 대상/u }));
     expect(screen.getByTestId("s3e-sdf-clean").textContent).toContain("100%");
     expect(screen.getByTestId("s3e-eye-angles").textContent).toBe("32° / 20°");
 
     // 5번 탭: 5대 계절·파괴 전환
-    fireEvent.click(screen.getByRole("tab", { name: /소품·계절 1클릭/u }));
+    fireEvent.click(screen.getByRole("tab", { name: "소품·계절" }));
     fireEvent.click(screen.getByRole("button", { name: /전투 후 폐허/u }));
     expect(screen.getByTestId("s3e-env-particle").textContent).toContain("잿가루·파편");
 
     // 6번 탭: 벽면 2D 데칼 한글 입력
-    fireEvent.click(screen.getByRole("tab", { name: /벽면 2D 데칼 투영/u }));
+    fireEvent.click(screen.getByRole("tab", { name: "벽면 데칼" }));
     fireEvent.change(screen.getByLabelText("투영할 한글 간판·문구"), {
       target: { value: "홍대 만화방 24시" },
     });
     expect(screen.getByText("홍대 만화방 24시")).toBeTruthy();
 
     // 7번 탭: 사진 포즈 복제 프리셋 전환
-    fireEvent.click(screen.getByRole("tab", { name: /사진 포즈·카메라 복제/u }));
+    fireEvent.click(screen.getByRole("tab", { name: "사진 포즈" }));
     fireEvent.click(screen.getByRole("button", { name: /정면 지목/u }));
     expect(screen.getByTestId("s3e-photo-hands").textContent).toContain("검지 지목 포즈");
-  });
-
-  it("StudioVirtualCharacterPreview 하단 접이식 패널을 열 때 lazyRetry로 지연 마운트한다", async () => {
-    const skin = createStudioThemeCharacterSkin({
-      artStyle: "webtoon",
-      labelKo: "웹툰 작가",
-      labelEn: "Webtoon artist",
-      textureUrl: "/assets/test/theme.png",
-      width: 1536,
-      height: 1024,
-      frames: Array.from({ length: 32 }, () => ({
-        originX: 0.5,
-        originY: 0.92,
-        displayHeightRatio: 0.9,
-      })),
-    });
-    render(<StudioVirtualCharacterPreview skin={skin} alt="웹툰 작가" />);
-    const disclosure = screen.getByTestId("studio-scene3d-expansion-disclosure") as HTMLDetailsElement;
-    expect(disclosure.open).toBe(false);
-    expect(screen.queryByTestId("studio-scene3d-expansion-panel")).toBeNull();
-
-    disclosure.open = true;
-    fireEvent(disclosure, new Event("toggle"));
-
-    await waitFor(() => {
-      expect(screen.getByTestId("studio-scene3d-expansion-panel")).toBeTruthy();
-    });
   });
 
   it("scene3d-expansion-pro.css가 원시 HEX·transition-all 금지 및 44px 터치 타겟·reduced-motion 계약을 준수한다", () => {

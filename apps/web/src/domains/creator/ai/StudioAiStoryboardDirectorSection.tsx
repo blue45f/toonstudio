@@ -5,7 +5,7 @@
  * 컷 구도, 세로 스크롤 미리보기, 컷마다의 대사 추천과 번역을 묶는 섹션. 콘티는 모델을 부르지 않는 로컬 규칙으로 만들고
  * (REA 12에서 근거 없는 일관성 점수·스트로크 신뢰도 표시와 권장 LoRA/CFG 수치를 걷어 냈다), 대사 번역만 단추를 누를 때 서버 AI를 부른다.
  */
-import { BookOpen, ChevronRight, Clapperboard, Compass, MessageSquareQuote, Palette } from "lucide-react";
+import { BookOpen, ChevronRight, Clapperboard, Compass, Download, MessageSquareQuote, Palette } from "lucide-react";
 import { Fragment, useMemo, useRef, useState, type ReactElement } from "react";
 
 import { BubbleLengthHint } from "../lettering/BubbleLengthHint";
@@ -44,6 +44,7 @@ import { useContiTranslation } from "./use-conti-translation";
 
 import type { StudioStoryWorkspaceProps } from "./StudioStoryWorkspace";
 
+import { downloadTextFile } from "@/shared/components/contract-review/contract-review-export";
 import { useI18n, useT } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
@@ -113,6 +114,7 @@ export function StudioAiStoryboardDirectorSection({
   const [coreConflict, setCoreConflict] = useState("");
   const [expandedCutDialogueNum, setExpandedCutDialogueNum] = useState<number | null>(null);
   const [gameFileOpen, setGameFileOpen] = useState(false);
+  const [scriptDownloadFailed, setScriptDownloadFailed] = useState(false);
 
   const primaryArtistStyle = useMemo(
     () => availableArtistStyles.find((item) => item.modelId === selectedStyleModelId) ?? null,
@@ -213,6 +215,18 @@ export function StudioAiStoryboardDirectorSection({
             ).replace("{examples}", () => Object.values(SCRIPT_NOTATION_EXAMPLES[lang === "ko" ? "ko" : "en"]).map((line) => `‘${line}’`).join(", "))}
           </p>
           <p>{bt("※로 시작하는 줄은 작업 메모예요. 컷으로 세지 않아요.", "Lines that start with ※ are working notes. They are not counted as cuts.")}</p>
+          <p>{bt("이 대본은 현재 열린 원고에서만 이어져요. 새로고침하거나 원고를 닫기 전에 원본을 저장해 주세요.", "This script stays in the open document only. Save the original before refreshing or closing the document.")}</p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            disabled={scriptInput.length === 0}
+            onClick={() => setScriptDownloadFailed(!downloadTextFile("storyboard-script.txt", scriptInput, "text/plain;charset=utf-8"))}
+            className={cn("inline-flex min-h-11 items-center gap-1 rounded-lg border border-line bg-card px-3 text-xs font-semibold text-fg hover:bg-raised disabled:opacity-50", STUDIO_FOCUS_RING)}
+          >
+            <Download size={14} aria-hidden="true" />{bt("원본 대본 저장 (.txt)", "Save original script (.txt)")}
+          </button>
+          {scriptDownloadFailed && <p role="alert" className="text-xs text-bad">{bt("파일을 저장하지 못했어요. 입력칸의 대본을 직접 복사해 주세요.", "Could not save the file. Copy your script directly from the text box.")}</p>}
         </div>
         {!scriptReady && (
           <p

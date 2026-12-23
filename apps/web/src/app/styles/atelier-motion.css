@@ -492,7 +492,7 @@
       block-size: 2px;
       pointer-events: none;
       transform-origin: left center;
-      background: var(--spectrum-hairline-gradient, var(--color-accent));
+      background: var(--color-accent);
       animation: atelier-scroll-scale 1ms linear both;
       animation-timeline: scroll(root block);
     }

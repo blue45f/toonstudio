@@ -390,10 +390,6 @@ export function StudioFeatureTutorialHub({
       >
         {/* header */}
         <div className="relative shrink-0 overflow-hidden border-b border-line/50 bg-gradient-to-br from-accent-soft/40 via-card/50 to-panel px-4 py-3">
-          <div
-            aria-hidden
-            className="pointer-events-none absolute -right-6 -top-8 size-28 rounded-full bg-accent/10 blur-2xl"
-          />
           <div className="relative flex items-start justify-between gap-3">
             <div className="flex min-w-0 items-start gap-2.5">
               <span className="grid size-10 shrink-0 place-items-center rounded-2xl border border-accent/30 bg-accent-soft text-accent">

@@ -10,7 +10,7 @@ import {
   Headphones,
   Library,
   LoaderCircle,
-  ReceiptText,
+  LogIn,
   RefreshCw,
   Search,
   ShieldAlert,
@@ -19,6 +19,9 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
+import { StatePicture } from "@/domains/auth/public/StatePicture";
+import { PageExtra } from "@/shared/components/scene/PageExtras";
+import { SceneHead } from "@/shared/components/scene/SceneHead";
 import { copyText } from "@/shared/lib/copy-text";
 
 import { getCommerceConfig, listMyCommerceOrders, type CommerceConfigResponse } from "../commerce-api";
@@ -40,10 +43,7 @@ import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useI18n } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
 import Link from "@/shared/navigation/router-link";
-import {
-  useDocumentTitle,
-  useMetaDescription,
-} from "@/shared/seo/use-document-title";
+import { useDocumentTitle, useMetaDescription } from "@/shared/seo/use-document-title";
 
 export type OrderFilterGroup = "all" | "completed" | "pending" | "partially-refunded" | "canceled";
 export type OrderSortMode = "newest" | "amount-desc";
@@ -355,61 +355,28 @@ export function MarketOrdersPage() {
   );
 
   return (
-    <Container size="wide" className="py-7 sm:py-10">
-      <MarketNavHeader />
-
-      <header className="flex flex-wrap items-start justify-between gap-4 border-b border-line pb-6">
-        <div>
-          <div className="mt-1 flex items-center gap-2">
-            <ReceiptText className="size-5 text-accent" aria-hidden="true" />
-            <h1 className="text-xl font-bold text-fg sm:text-2xl">
-              {t("주문·결제 내역", "Orders & Receipts")}
-            </h1>
-          </div>
-          <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-fg-2 [word-break:keep-all]">
-            {t("결제한 유료 소재의 주문 상태와 영수증을 확인해요.", "Review paid asset order status and receipts.")}
-          </p>
-          {config?.policyNotice ? (
-            <p className="mt-2 text-xs text-fg-3">{config.policyNotice}</p>
-          ) : null}
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          {userId && orders.length > 0 ? (
-            <button
-              type="button"
-              data-testid="market-orders-export-csv"
-              disabled={filteredOrders.length === 0}
-              onClick={handleExportCsv}
-              className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5" })}
-            >
-              <FileSpreadsheet className="size-3.5" aria-hidden="true" />
-              {t("주문 내역 CSV 저장", "Export CSV")}
-            </button>
-          ) : null}
-          <Link
-            href="/market/library"
-            className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5" })}
-          >
-            <Library className="size-3.5" aria-hidden="true" />
-            {t("내 소재", "My Assets")}
-          </Link>
-          {userId ? (
-            <button
-              type="button"
-              onClick={() => void loadOrders()}
-              disabled={loading}
-              className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5" })}
-            >
-              <RefreshCw
-                className={cn("size-3.5", loading && "animate-spin")}
-                aria-hidden="true"
-              />
-              {t("새로고침", "Refresh")}
-            </button>
-          ) : null}
-        </div>
-      </header>
+    <Container size="wide" className="py-4 sm:py-6">
+      <SceneHead
+        scene="record"
+        size="strip"
+        title={t("주문 내역", "Orders")}
+        corner={<MarketNavHeader className="mb-0" />}
+        action={ready && !userId
+          ? { label: t("로그인", "Sign in"), icon: LogIn, onSelect: () => requestAuthModalOpen({ reason: "protected-action", source: "market-orders", mode: "login" }) }
+          : undefined}
+        moreLabel={t("더보기", "More")}
+        more={[
+          { label: t("내 소재", "My assets"), icon: Library, to: "/market/library" },
+          ...(userId ? [
+            { label: t("새로고침", "Refresh"), icon: RefreshCw, onSelect: () => void loadOrders(), disabled: loading },
+            ...(orders.length > 0 ? [{ id: "export-csv", label: t("CSV 받기", "Download CSV"), icon: FileSpreadsheet, onSelect: handleExportCsv, disabled: filteredOrders.length === 0 }] : []),
+          ] : []),
+        ]}
+      />
+      <PageExtra>
+        <p className="m-0 text-sm leading-6 text-fg-2">{t("결제한 유료 소재의 주문 상태와 영수증을 확인해요.", "Review paid asset order status and receipts.")}</p>
+        {config?.policyNotice ? <p className="m-0 text-sm leading-6 text-fg-2">{config.policyNotice}</p> : null}
+      </PageExtra>
 
       {!ready ? (
         <div role="status" className="mt-8 rounded-2xl border border-line bg-card p-8 text-center">
@@ -420,22 +387,7 @@ export function MarketOrdersPage() {
         </div>
       ) : !userId ? (
         <>
-          <section className="mt-8 rounded-2xl border border-line bg-card p-8 text-center">
-            <ReceiptText className="mx-auto size-10 text-fg-3" aria-hidden="true" />
-            <h2 className="mt-3 text-base font-bold text-fg">
-              {t("로그인 후 주문·결제 내역을 확인할 수 있어요", "Sign in to view your orders & receipts")}
-            </h2>
-            <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-fg-2 [word-break:keep-all]">
-              {t("로그인하면 계정별로 보호된 유료 소재 주문과 영수증을 조회할 수 있어요.", "Sign in to view account-protected asset orders and receipts.")}
-            </p>
-            <button
-              type="button"
-              onClick={() => requestAuthModalOpen({ reason: "protected-action", source: "market-orders", mode: "login" })}
-              className={buttonClass({ variant: "solid", size: "md", className: "mt-5 min-h-11" })}
-            >
-              {t("로그인하기", "Sign in")}
-            </button>
-          </section>
+          <StatePicture className="mt-8" art="key" title={t("로그인하면 주문과 영수증이 보여요", "Sign in to see your orders and receipts")} />
           {ordersVisualHero}
         </>
       ) : (
@@ -569,7 +521,7 @@ export function MarketOrdersPage() {
             </div>
           ) : filteredOrders.length === 0 ? (
             <div className="mt-6 rounded-2xl border border-dashed border-line bg-panel/60 p-10 text-center">
-              <ReceiptText className="mx-auto size-10 text-fg-3" aria-hidden="true" />
+              <StatePicture art={orders.length === 0 ? "basket" : "search"} />
               <h2 className="mt-3 text-base font-bold text-fg">
                 {orders.length === 0
                   ? t("아직 결제한 마켓 주문 내역이 없어요", "No market orders yet")

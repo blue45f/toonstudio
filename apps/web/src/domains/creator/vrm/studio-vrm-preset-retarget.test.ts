@@ -51,7 +51,7 @@ it.each(["sample.vrm", "Sendagaya_Shino.vrm"])("%s의 인사와 낙담이 캐릭
       });
       const controls = retargetStudioVrmPresetPose(vrm, plan.bones, plan.appliedBodyBones);
       expect(controls.upperChest).toEqual({ rotation: [0, 0.15, 0] });
-      applyPoserVisualState(vrm, { bones: controls, yOffset: preset.yOffset });
+      applyPoserVisualState(vrm, { bones: controls });
       const pitch = readPitch();
       expect(pitch).toBeGreaterThan(minPitch);
       const baked = bakeStudioVrmRuntimePose(vrm, ["hips", "spine", "chest", "upperChest", "neck", "head"]);

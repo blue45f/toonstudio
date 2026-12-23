@@ -163,17 +163,14 @@ export function applyCharacterDocumentToHost(input: {
     }
     // 팔레트 검증은 파츠 재생이 실제 호스트에 반영된 뒤 수행한다.
     if (calls.length > 0) { calls[0]?.(); return { ok: true, pending: true, reason: null }; }
-    if (Object.keys(changedControls).length || !same(current.expression, target.expression)) {
-      schedulePreset({
-        controls: changedControls,
-        ...(!same(current.expression, target.expression) ? { expression: target.expression } : {}),
-      });
-    }
-    if (Object.keys(colors).length > 0) {
+    if (Object.keys(changedControls).length) schedulePreset({ controls: changedControls });
+    // 카드와 웹캠은 모델에 없는 표정도 원고에 남긴다. 그런 이름은 그릴 때 빠질 뿐이니 원고 전체의 적용을 막지 않는다.
+    const expression = same(current.expression, target.expression) ? undefined : target.expression;
+    if (Object.keys(colors).length > 0 || expression) {
       calls.push(() => {
-        if (!("replay" in binding) || typeof binding.replay !== "function") throw new Error("팔레트를 복원할 런타임 어댑터가 없어요.");
-        const result = (binding as CharacterShaperRuntimeBinding).replay([], colors);
-        if (!result.ok) throw new Error(result.reason ?? "팔레트 원본을 복원하지 못했어요.");
+        if (!("replay" in binding) || typeof binding.replay !== "function") throw new Error("팔레트와 표정을 복원할 런타임 어댑터가 없어요.");
+        const result = (binding as CharacterShaperRuntimeBinding).replay([], colors, expression);
+        if (!result.ok) throw new Error(result.reason ?? "팔레트와 표정 원본을 복원하지 못했어요.");
       });
     }
     if (current.render.transparentBackground !== target.output.transparent) {

@@ -1,4 +1,4 @@
-import { FileSpreadsheet, RotateCcw, Search, ShieldCheck } from "lucide-react";
+import { ArrowLeft, FileSpreadsheet, LogIn, RotateCcw, Search } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import {
@@ -6,11 +6,13 @@ import {
   parseModerationVisibilityFilter,
   type ModerationVisibilityFilter,
 } from "./collaboration-moderation-csv";
-import { CollabField, CollabLogin, CollabNotice, collabButton, collabInput } from "./collaboration-ui";
+import { CollabField, CollabNotice, collabButton, collabInput } from "./collaboration-ui";
 import { useAdminGate } from "../admin/public/admin-client";
 import type { CollaborationReport } from "@toonstudio/contracts/collaboration";
 import Link from "@/shared/navigation/router-link";
-import { ActionableEmptyState } from "@/shared/components/ActionableEmptyState";
+import { SceneEmpty } from "@/domains/community/public/SceneEmpty";
+import { PageExtra } from "@/shared/components/scene/PageExtras";
+import { SceneHead } from "@/shared/components/scene/SceneHead";
 import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
@@ -24,14 +26,16 @@ export function CollaborationModerationPage() {
   const bt = useBilingual(SCOPE);
   const { gate, uid } = useAdminGate();
   useDocumentTitle(bt("구인·의뢰 신고 검토 · ToonStudio", "Gig & commission report review · ToonStudio"));
-  return <Container size="wide" className="max-w-4xl py-10">
-    <Link href="/collaborate" className="inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-medium text-accent transition-colors hover:bg-accent-soft">{bt("구인·의뢰로 돌아가기", "Back to gigs & commissions")}</Link>
-    <h1 className="mt-6 text-3xl font-bold text-fg">{bt("신고 검토", "Report review")}</h1>
-    <p className="mt-3 text-sm text-fg-3">{bt("운영자 전용 · 삭제되지 않은 공고의 최근 신고 100건", "Moderator-only · latest 100 reports on non-deleted posts")}</p>
+  return <Container size="wide" className="max-w-4xl py-6 sm:py-8">
+    <SceneHead scene="sortdesk" size="strip" title={bt("신고 검토", "Report review")}
+      {...(gate.kind === "guest" ? { action: { label: bt("로그인", "Log in"), icon: LogIn, to: "/me" } } : {})}
+      moreLabel={bt("더보기", "More")}
+      more={[{ label: bt("구인·의뢰로 돌아가기", "Back to gigs & commissions"), icon: ArrowLeft, to: "/collaborate" }]} />
+    <PageExtra><p className="m-0">{bt("운영자 전용 · 삭제되지 않은 공고의 최근 신고 100건", "Moderator-only · latest 100 reports on non-deleted posts")}</p></PageExtra>
     <div className="mt-6">
       {gate.kind === "admin" ? <Reports key={uid ?? "admin"} />
         : gate.kind === "loading" ? <p role="status">{bt("운영자 권한을 확인하고 있어요.", "Checking moderator access…")}</p>
-        : gate.kind === "guest" ? <CollabLogin />
+        : gate.kind === "guest" ? null
         : gate.kind === "forbidden" ? <CollabNotice error>{bt("운영자만 접근할 수 있어요.", "Moderators only.")}</CollabNotice>
         : <CollabNotice error>{gate.message || bt("권한을 확인하지 못했어요.", "Couldn't verify access.")} <button type="button" className={`${collabButton} ml-3`} onClick={() => window.location.reload()}>{bt("다시 시도", "Retry")}</button></CollabNotice>}
     </div>
@@ -100,7 +104,7 @@ function Reports() {
     {error && <CollabNotice error>{error}<button type="button" className={`${collabButton} ml-3`} onClick={() => setRefresh((value) => value + 1)}>{bt("다시 불러오기", "Reload")}</button></CollabNotice>}
     {!items && !error && <div role="status" aria-label={bt("신고를 불러오는 중", "Loading reports")} className="space-y-4"><div className="skeleton h-40 rounded-2xl" /><div className="skeleton h-40 rounded-2xl" /><div className="skeleton h-40 rounded-2xl" /></div>}
     {items && items.length > 0 ? (
-      <SurfaceTelemetryAudioHud
+      <PageExtra><SurfaceTelemetryAudioHud
         testId="collab-moderation-telemetry-hud"
         audioButtonTestId="collab-moderation-audio-btn"
         locale={bt("ko", "en") === "en" ? "en" : "ko"}
@@ -111,7 +115,7 @@ function Reports() {
           { id: "hidden", label: bt("비공개 전환", "Hidden"), value: items.filter((i) => i.hidden).length, tone: "warn" },
           { id: "filtered", label: bt("필터 일치", "Filtered"), value: visibleItems?.length ?? 0, tone: "accent" },
         ]}
-      />
+      /></PageExtra>
     ) : null}
     {items && items.length > 0 && (
       <section className="grid gap-3 rounded-2xl border border-line bg-panel p-4 sm:grid-cols-[minmax(0,1fr)_200px_auto_auto] sm:items-end">
@@ -141,14 +145,8 @@ function Reports() {
       </section>
     )}
     {items?.length === 0 && (
-      <ActionableEmptyState
-        icon={ShieldCheck}
-        art="generic"
-        title={bt("접수된 신고가 없어요", "No reports received")}
-        description={bt("현재 검토 대기 중인 구인·의뢰 신고가 없어요. 새로운 신고가 접수되면 여기에 표시돼요.", "No gig or commission reports are waiting for review. New reports will appear here.")}
-        primary={{ href: "/collaborate", label: bt("구인·의뢰 게시판 보기", "View the gigs board") }}
-        secondary={{ href: "/collaborate/new", label: bt("공고 등록하기", "Post a gig") }}
-      />
+      <SceneEmpty scene="harbor" text={bt("접수된 신고가 없어요", "No reports received")}
+        action={{ label: bt("구인·의뢰 게시판 보기", "View the gigs board"), to: "/collaborate" }} />
     )}
     {items && items.length > 0 && visibleItems?.length === 0 && (
       <p role="status" className="rounded-2xl border border-dashed border-line bg-panel p-6 text-center text-sm text-fg-3">

@@ -85,7 +85,7 @@ describe("EngineeringSeminarResources", () => {
   it("요약의 자료 개수는 실제 항목 수와 같고, 용어집 링크의 개수는 가벼운 상수와 같다", () => {
     const { container } = renderResources();
     const summary = container.querySelector("summary");
-    expect(summary?.textContent).toContain(`· ${resourceItems(container).length}`);
+    expect(summary?.textContent).toMatch(new RegExp(`\\D${String(resourceItems(container).length)}(?:\\D|$)`, "u"));
     const glossary = [...container.querySelectorAll("a")].find((anchor) => anchor.getAttribute("href") === "/about/technology/glossary");
     expect(glossary?.textContent).toBe(`용어집(${ENGINEERING_GLOSSARY_TERM_COUNT}개)`);
   });

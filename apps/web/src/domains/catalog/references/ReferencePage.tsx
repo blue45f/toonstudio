@@ -3,8 +3,6 @@ import {
   ArrowDownToLine,
   ArrowRight,
   Bookmark,
-  BookOpen,
-  Check,
   ChevronLeft,
   ChevronRight,
   Clock,
@@ -18,7 +16,6 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useSearchParams } from "react-router-dom";
-import Link from "@/shared/navigation/router-link";
 
 import { fetchReferenceResult } from "./reference-api";
 import { clearReferenceDraft, readReferenceDrafts } from "./reference-drafts";
@@ -40,6 +37,11 @@ import { ATELIER_HORIZON_PAGE_HEROES_24 } from "@/shared/audio/atelier-horizon-m
 import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { useT } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
+import { MoreMenu } from "@/shared/components/scene/MoreMenu";
+import { SceneHead } from "@/shared/components/scene/SceneHead";
+import { ScenePanel } from "@/shared/components/scene/ScenePanel";
+import { toast } from "@/shared/lib/toast-store";
 import { LoadingState } from "@/shared/components/LoadingState";
 import { isReferenceField, parseReferenceQuery, ReferenceError, referenceSearchParams } from "@/shared/lib/kmas-reference";
 import { apiPath } from "@/platform/api";
@@ -97,20 +99,6 @@ function parseNoteSortMode(raw: string | null): ReferenceNoteSortMode {
   return raw === "title" || raw === "publisher" ? raw : "recent";
 }
 
-/** 빈 상태 키 비주얼 — AI 생성 일러스트(`/images/empty-*.webp`). 장식용. */
-function RefEmptyArt({ art }: { art: "search" | "library" }) {
-  return (
-    <img
-      src={art === "search" ? "/images/empty-search.webp" : "/images/empty-library.webp"}
-      alt=""
-      aria-hidden="true"
-      loading="lazy"
-      decoding="async"
-      className="ref-empty-art"
-    />
-  );
-}
-
 function ErrorNotice({ code, retry }: { code: ReferenceErrorCode; retry?: () => void }) {
   const t = useT();
   return <div className="ref-notice ref-error" role="alert">
@@ -161,7 +149,7 @@ function SearchForm({
     onSearch(draftField, draft);
   };
   return <section className="ref-search-section" aria-labelledby="ref-search-heading">
-    <h2 id="ref-search-heading">{t("ref.searchTitle")}</h2>
+    <h2 id="ref-search-heading" className="sr-only">{t("ref.searchTitle")}</h2>
     <form className="ref-search-form" onSubmit={submit}>
       <label className="ref-field-select"><span>{t("ref.field")}</span>
         <select value={draftField} onChange={(event) => { if (isReferenceField(event.target.value)) setDraftField(event.target.value); }}>
@@ -174,8 +162,8 @@ function SearchForm({
       </label>
       <button type="submit" className="ref-button ref-primary min-h-11"><Search size={18} aria-hidden="true" />{t("ref.search")}</button>
     </form>
-    <p className="ref-small" id="ref-search-help">{t("ref.searchHelp")}</p>
-    <div className="ref-suggestions"><span>{t("ref.suggestion")}</span>
+    <p className="sr-only" id="ref-search-help">{t("ref.searchHelp")}</p>
+    <div className="ref-suggestions"><span className="sr-only">{t("ref.suggestion")}</span>
       <button type="button" className="min-h-11" onClick={() => onSearch("title", "원피스")}>{t("ref.suggestionTitle")}</button>
       <button type="button" className="min-h-11" onClick={() => onSearch("publisher", "대원씨아이")}>{t("ref.suggestionPublisher")}</button>
       <button type="button" className="min-h-11" onClick={() => onSearch("platform", "네이버웹툰")}>{t("ref.suggestionPlatform")}</button>
@@ -277,7 +265,7 @@ function SearchResults({ query, notes, onSave, onOpen, onPage }: {
     <p className="ref-small" role="status">{data.cached ? t("ref.cache") : t("ref.fetched")} · <time dateTime={data.fetchedAt}>{new Date(data.fetchedAt).toLocaleString()}</time></p>
     {data.items.length ? <div className="ref-grid">{data.items.map((item, index) => <ReferenceCard key={item.id} item={item} index={index}
       saved={notes.some((entry) => entry.item.id === item.id)} onSave={onSave} onOpen={onOpen} />)}</div>
-      : <div className="ref-empty"><BookOpen size={30} aria-hidden="true" /><RefEmptyArt art="search" /><h3>{t("ref.noResults")}</h3><p>{t("ref.noResultsBody")}</p></div>}
+      : <div className="ref-empty"><ScenePanel scene="seek" ratio="wide" className="ref-empty-art" /><h3>{t("ref.noResults")}</h3><p>{t("ref.noResultsBody")}</p></div>}
     <nav className="ref-pagination" aria-label={t("ref.page")}>
       <button type="button" className="ref-button min-h-11" disabled={page <= 1} onClick={() => onPage(page - 1)}><ChevronLeft size={17} />{t("ref.previous")}</button>
       <span className="ref-small">{pageText}</span>
@@ -334,7 +322,6 @@ export function ReferencePage() {
   const [storage, setStorage] = useState(readReferenceNotes);
   const [draftStorage, setDraftStorage] = useState(readReferenceDrafts);
   const [recentSearches, setRecentSearches] = useState<RecentReferenceSearch[]>(() => readRecentReferenceSearches());
-  const [urlCopied, setUrlCopied] = useState(false);
   const refreshDrafts = useCallback(() => setDraftStorage(readReferenceDrafts()), []);
   const [notice, setNotice] = useState<ReferenceNotice | null>(null);
   const [filter, setFilter] = useState("");
@@ -401,10 +388,9 @@ export function ReferencePage() {
   const copyCurrentUrl = async () => {
     try {
       await navigator.clipboard.writeText(`${window.location.origin}${location.pathname}${location.search}`);
-      setUrlCopied(true);
-      window.setTimeout(() => setUrlCopied(false), 1800);
+      toast(bt("주소를 복사했어요", "Link copied"), { tone: "success" });
     } catch {
-      setUrlCopied(false);
+      toast(bt("주소창에서 직접 복사해 주세요", "Copy the link from the address bar"), { tone: "error" });
     }
   };
   useEffect(() => {
@@ -517,32 +503,26 @@ export function ReferencePage() {
     }
   };
 
+  const noteSorts = [
+    { id: "recent", label: bt("최신 저장순", "Latest saved") },
+    { id: "title", label: bt("제목순", "By title") },
+    { id: "publisher", label: bt("출판사·플랫폼순", "By publisher") },
+  ] as const;
+
   return <div className="ref-library">
-    <header className="ref-hero"><div className="col-span-full">
-      <div className="ref-hero-top"><span className="ref-source-badge"><BookOpen size={15} aria-hidden="true" />{t("ref.source")}</span><span className="ref-eyebrow">{t("ref.eyebrow")}</span></div>
-      <h1>{t("ref.title")}<br /><span>{t("ref.titleAccent")}</span></h1>
-      <div className="mt-3 flex flex-wrap items-center gap-3">
-        <Link href="/studio" className="ref-text-link inline-flex min-h-11 items-center gap-1">{t("ref.studio")}<ArrowRight size={17} aria-hidden="true" /></Link>
-        <Link
-          href="/studio?tool=fresh-ideas"
-          data-testid="reference-fresh-ideas-link"
-          className="ref-text-link inline-flex min-h-11 items-center gap-1"
-        >
-          <Compass size={15} aria-hidden="true" />
-          {bt("새 각도 발상실로 연결", "Remix in Fresh Ideas")}
-        </Link>
-        <button
-          type="button"
-          data-testid="reference-copy-url-btn"
-          onClick={() => { void copyCurrentUrl(); }}
-          className="ref-button min-h-11"
-        >
-          {urlCopied ? <Check size={15} aria-hidden="true" /> : <Link2 size={15} aria-hidden="true" />}
-          {urlCopied ? bt("주소 복사됨", "Link copied") : bt("현재 주소 복사", "Copy current link")}
-        </button>
-      </div>
-    </div></header>
-    <div className="mb-6">
+    <SceneHead
+      scene="photoring"
+      size="strip"
+      title={bt("참고 자료", "References")}
+      titleId="reference-title"
+      moreLabel={bt("더보기", "More")}
+      more={[
+        { id: "studio", label: t("ref.studio"), icon: ArrowRight, to: "/studio" },
+        { id: "ideas", label: bt("새 각도 발상실로 연결", "Remix in Fresh Ideas"), icon: Compass, to: "/studio?tool=fresh-ideas" },
+        { id: "copy", label: bt("현재 주소 복사", "Copy current link"), icon: Link2, onSelect: () => { void copyCurrentUrl(); } },
+      ]}
+    />
+    <div>
       <AtelierPageVisualHero
         testId="reference-atelier-visual-hero"
         imageSrc={REFERENCE_HERO.src}
@@ -557,7 +537,8 @@ export function ReferencePage() {
         disclosureLabel={bt(REFERENCE_HERO.disclosureLabelKo, REFERENCE_HERO.disclosureLabelEn)}
         disclosureCount={REFERENCE_JOURNEY_STEPS.length + 1}
       >
-        <p className="m-0 text-xs leading-relaxed text-fg-2 [word-break:keep-all]">{t("ref.intro")}</p>
+        <p className="m-0 text-xs font-semibold text-fg">{t("ref.source")}</p>
+        <p className="m-0 text-xs leading-relaxed text-fg-2 [word-break:keep-all]">{t("ref.title")} {t("ref.titleAccent")}. {t("ref.intro")}</p>
         <aside aria-label={t("ref.journeyTitle")} className="grid gap-3 border-t border-line pt-3 sm:grid-cols-3">
           <p className="ref-eyebrow m-0 sm:col-span-3">{bt("연구 단계 · 01—03", "FIELD NOTES / 01—03")}</p>
           {REFERENCE_JOURNEY_STEPS.map(({ title, body }, index) => (
@@ -590,27 +571,18 @@ export function ReferencePage() {
       />
       {invalid ? <ErrorNotice code="INVALID_QUERY" /> : query ? <SearchResults key={referenceSearchParams(query).toString()} query={query} notes={storage.notes}
         onSave={(item) => { void runMutation({ kind: "bookmark", item }, "savedNotice"); }} onOpen={open} onPage={(page) => { const next = new URLSearchParams(params); next.set("page", String(page)); setParams(next); }} />
-        : <section className="ref-empty ref-start"><p className="ref-eyebrow">{t("ref.emptyTag")}</p><BookOpen size={34} aria-hidden="true" /><RefEmptyArt art="search" /><h2>{t("ref.emptyTitle")}</h2><p>{t("ref.emptyBody")}</p></section>}
+        : <section className="sr-only"><h2>{t("ref.emptyTitle")}</h2><p>{t("ref.emptyBody")}</p></section>}
     </>}
     {view === "notes" && <section className="ref-notebook" aria-labelledby="ref-notes-heading">
       <div className="ref-results-header"><div><p className="ref-eyebrow">{bt("개인 자료 노트", "PERSONAL RESEARCH")}</p><h2 id="ref-notes-heading">{t("ref.notesTitle")}</h2><p className="ref-small">{t("ref.noteHelp")}</p></div>
-        <div className="ref-actions">
-          <button
-            type="button"
-            data-testid="reference-copy-all-citations-btn"
-            className="ref-button min-h-11"
-            disabled={!filtered.length || saving}
-            onClick={() => { void copyAllFilteredCitations(); }}
-          >
-            <Copy size={16} aria-hidden="true" />
-            {bt("일괄 출처 복사", "Copy citations")}
-          </button>
-          <button type="button" className="ref-button min-h-11" disabled={!storage.notes.length || saving} onClick={() => exportNotes()}><ArrowDownToLine size={17} />{t("ref.export")}</button>
-          <button type="button" className="ref-button min-h-11" disabled={!storage.notes.length || saving} onClick={() => exportNotes("json")}>{t("ref.backup")}</button>
-        </div></div>
-      <p className="ref-small">{t("ref.backupHelp")}</p>
-      <ReferenceImport current={storage.notes} busy={saving} unavailable={storage.unavailable}
-        onImport={(notes) => runMutation({ kind: "import", notes }, "importedNotice")} />
+        <MoreMenu
+          label={bt("노트 관리", "Manage notes")}
+          items={[
+            { id: "citations", label: bt("일괄 출처 복사", "Copy citations"), icon: Copy, disabled: !filtered.length || saving, onSelect: () => { void copyAllFilteredCitations(); } },
+            { id: "markdown", label: t("ref.export"), icon: ArrowDownToLine, disabled: !storage.notes.length || saving, onSelect: () => exportNotes() },
+            { id: "json", label: t("ref.backup"), icon: ArrowDownToLine, disabled: !storage.notes.length || saving, onSelect: () => exportNotes("json") },
+          ]}
+        /></div>
       {draftStorage.drafts.length > 0 && <section className="ref-draft-shelf" aria-labelledby="ref-drafts-heading">
         <h3 id="ref-drafts-heading">{t("ref.draftsTitle")}</h3><p className="ref-small">{t("ref.draftsHelp")}</p>
         <div className="ref-note-list">{draftStorage.drafts.map(({ item, note }) => <article key={item.id}>
@@ -622,58 +594,34 @@ export function ReferencePage() {
       {storage.notes.length > 0 && (
         <div className="space-y-3">
           <label className="ref-notes-filter"><span>{t("ref.notesFilter")}</span><input type="search" value={filter} onChange={(event) => setFilter(event.target.value)} maxLength={120} /></label>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div role="group" aria-label={bt("연구노트 정렬", "Sort notes")} className="flex flex-wrap items-center gap-1.5">
-              {([
-                ["recent", bt("최신 저장순", "Latest saved")],
-                ["title", bt("제목순", "By title")],
-                ["publisher", bt("출판사·플랫폼순", "By publisher")],
-              ] as const).map(([mode, label]) => (
-                <button
-                  key={mode}
-                  type="button"
-                  data-testid={`reference-notes-sort-${mode}`}
-                  aria-pressed={noteSort === mode}
-                  onClick={() => updateNoteSort(mode)}
-                  className="ref-button min-h-11 text-xs"
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <MoreMenu
+              label={bt("연구노트 정렬", "Sort notes")}
+              text={noteSorts.find((item) => item.id === noteSort)?.label}
+              items={noteSorts.map((item) => ({ ...item, active: noteSort === item.id, onSelect: () => updateNoteSort(item.id) }))}
+            />
             {availableNoteGenres.length > 1 && (
-              <div role="group" aria-label={bt("장르 필터", "Filter by genre")} className="flex flex-wrap items-center gap-1.5">
-                <button
-                  type="button"
-                  data-testid="reference-notes-genre-all"
-                  aria-pressed={noteGenre === "all"}
-                  onClick={() => updateNoteGenre("all")}
-                  className="ref-button min-h-11 text-xs"
-                >
-                  {bt("전체 장르", "All genres")}
-                </button>
-                {availableNoteGenres.map((genre) => (
-                  <button
-                    key={genre}
-                    type="button"
-                    data-testid={`reference-notes-genre-${genre}`}
-                    aria-pressed={noteGenre === genre}
-                    onClick={() => updateNoteGenre(genre)}
-                    className="ref-button min-h-11 text-xs"
-                  >
-                    {genre}
-                  </button>
-                ))}
-              </div>
+              <MoreMenu
+                label={bt("장르 필터", "Filter by genre")}
+                text={noteGenre === "all" ? bt("전체 장르", "All genres") : noteGenre}
+                items={["all", ...availableNoteGenres].map((genre) => ({
+                  id: genre, label: genre === "all" ? bt("전체 장르", "All genres") : genre, active: noteGenre === genre, onSelect: () => updateNoteGenre(genre),
+                }))}
+              />
             )}
           </div>
         </div>
       )}
-      {!storage.notes.length ? <div className="ref-empty"><Bookmark size={30} aria-hidden="true" /><RefEmptyArt art="library" /><h3>{t("ref.notesEmpty")}</h3><p>{t("ref.notesEmptyBody")}</p><button className="ref-button min-h-11" type="button" onClick={() => switchView("search")}>{t("ref.searchTab")}<ArrowRight size={16} /></button></div>
+      {!storage.notes.length ? <div className="ref-empty"><ScenePanel scene="shelf" ratio="wide" className="ref-empty-art" /><h3>{t("ref.notesEmpty")}</h3><p>{t("ref.notesEmptyBody")}</p><button className="ref-button min-h-11" type="button" onClick={() => switchView("search")}>{t("ref.searchTab")}<ArrowRight size={16} /></button></div>
         : filtered.length ? <div className="ref-note-list">{filtered.map(({ item, note, savedAt }) => <article key={item.id} data-testid={`reference-note-item-${item.id}`}>
           <div><p className="ref-small">{item.genre || "KMAS"} · <time dateTime={savedAt}>{new Date(savedAt).toLocaleDateString(document.documentElement.lang || undefined)}</time></p><h3>{item.title}</h3><p className="ref-note-preview">{note || t("ref.noNote")}</p></div>
           <button type="button" className="ref-button min-h-11" onClick={(event) => open(item, event.currentTarget, true)} aria-label={`${t("ref.edit")}: ${item.title}`}>{t("ref.edit")}<ArrowRight size={16} /></button>
-        </article>)}</div> : <div className="ref-empty"><Search size={30} aria-hidden="true" /><RefEmptyArt art="search" /><h3>{t("ref.notesNoMatch")}</h3><p>{t("ref.notesNoMatchBody")}</p><button className="ref-button min-h-11" type="button" onClick={() => { setFilter(""); updateNoteGenre("all"); }}>{t("ref.clearNotesFilter")}</button></div>}
+        </article>)}</div> : <div className="ref-empty"><ScenePanel scene="seek" ratio="wide" className="ref-empty-art" /><h3>{t("ref.notesNoMatch")}</h3><p>{t("ref.notesNoMatchBody")}</p><button className="ref-button min-h-11" type="button" onClick={() => { setFilter(""); updateNoteGenre("all"); }}>{t("ref.clearNotesFilter")}</button></div>}
+      <SiteDisclosure className="mt-8" title={bt("백업 가져오기", "Import a backup")}>
+        <p className="ref-small">{t("ref.backupHelp")}</p>
+        <ReferenceImport current={storage.notes} busy={saving} unavailable={storage.unavailable}
+          onImport={(notes) => runMutation({ kind: "import", notes }, "importedNotice")} />
+      </SiteDisclosure>
     </section>}
     {view === "guide" && <ReferenceGuide />}
     <footer className="ref-source-footer"><p>{t("ref.attribution")}</p><a href={GUIDE_URL} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-1">{t("ref.officialGuide")}<ExternalLink size={13} aria-hidden="true" /></a></footer>

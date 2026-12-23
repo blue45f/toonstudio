@@ -58,7 +58,8 @@ LOCALE_JSON = re.compile(r"[a-z]{2,3}(?:-[a-z0-9]+)*\.json")
 
 
 def is_redundant_flat_locale(flat: Path, selected: set[Path]) -> bool:
-    # 앱·관리자 로더는 <namespace>/<locale>.json을 요청한다. 합본에만 있는 값이나 충돌은 보존한다.
+    # 앱 로더는 합본을 먼저 묻고 없으면(404) <namespace>/<locale>.json으로 넘어간다. 관리자 로더는 나눈 파일만 묻는다.
+    # 합본에만 있는 값이나 충돌은 보존한다.
     if not LOCALE_JSON.fullmatch(flat.name):
         return False
     parts = [path for path in flat.parent.glob(f"*/{flat.name}") if path in selected]
@@ -133,6 +134,12 @@ def is_supplemental_locale(relative: Path) -> bool:
             and relative.stem.split("-", 1)[0] not in {"ko", "en"})
 
 
+def is_supplemental_scene(path: Path, selected: set[Path]) -> bool:
+    # 같은 장면의 작은 그림이 기본 사본에 남을 때만 큰 그림을 옮긴다. 휴대폰 폭은 기본 사본만으로도 빠짐없이 보인다.
+    return (path.parent.parts[-3:] == ("brand", "ink-tide", "scenes") and path.suffix == ".webp"
+            and not path.stem.endswith("-small") and path.with_name(f"{path.stem}-small.webp") in selected)
+
+
 def package_preview(root: Path, output: Path, *, supplement: Path | None = None) -> dict:
     files = select_preview_files(root)
     if supplement is not None and output.resolve() == supplement.resolve():
@@ -146,6 +153,10 @@ def package_preview(root: Path, output: Path, *, supplement: Path | None = None)
     if supplement is not None and preview_size(files - optional) > MAX_PREVIEW_BYTES:
         supplemental_locales = {path for path in files if is_supplemental_locale(path.relative_to(root))}
         optional.update(supplemental_locales)
+    supplemental_scenes: set[Path] = set()
+    if supplement is not None and preview_size(files - optional) > MAX_PREVIEW_BYTES:
+        supplemental_scenes = {path for path in files if is_supplemental_scene(path, files)}
+        optional.update(supplemental_scenes)
     primary = files - optional
     total = preview_size(primary)
     supplemental_total = preview_size(optional)
@@ -155,7 +166,10 @@ def package_preview(root: Path, output: Path, *, supplement: Path | None = None)
         result["supplementalFiles"] = len(optional)
         result["supplementalUncompressedBytes"] = supplemental_total
         result["supplementalLocaleFiles"] = len(supplemental_locales)
-        if supplemental_locales:
+        result["supplementalSceneFiles"] = len(supplemental_scenes)
+        if supplemental_scenes:
+            result["restore"] = "Extract both archives into the same directory for all preview languages and wide scene pictures."
+        elif supplemental_locales:
             result["restore"] = "Extract both archives into the same directory for all preview languages."
     print(json.dumps(result))
     if max(total, supplemental_total) > MAX_PREVIEW_BYTES:

@@ -172,6 +172,7 @@ describe("EasyComicReadabilityDrawer (컷 가독성 사전 점검 서랍)", () =
     };
     render(
       <EasyComicPanelCanvas
+        editing
         panels={project.panels}
         characters={project.characters}
         formatId="four-cut-grid"

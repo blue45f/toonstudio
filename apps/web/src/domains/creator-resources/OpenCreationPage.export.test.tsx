@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -12,6 +12,7 @@ import {
   parseOpenTabParam,
 } from "./open-creation-board-csv";
 import { OpenCreationPage } from "./OpenCreationPage";
+import { pickMore } from "./scene-test-helpers";
 
 const request = vi.fn<typeof fetch>();
 const clipboardWrite = vi.fn(async (_text: string): Promise<void> => undefined);
@@ -92,12 +93,12 @@ describe("무료 창작 재료실 URL 초기화·44px 보드·CSV 내보내기",
     expect(screen.getByRole("button", { name: /세계관·배경 시트/u }).getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByRole("heading", { name: "=Joseon Armor Suit" })).toBeTruthy();
 
-    fireEvent.click(screen.getByRole("button", { name: "구성 링크 복사" }));
+    pickMore("구성 링크 복사");
     await waitFor(() => expect(clipboardWrite).toHaveBeenCalledTimes(1));
     expect(clipboardWrite.mock.calls[0]![0]).toContain("provider=cleveland");
     expect(clipboardWrite.mock.calls[0]![0]).toContain("format=world");
 
-    fireEvent.click(screen.getByRole("button", { name: "보드 출처 CSV 내보내기" }));
+    pickMore("보드 출처 CSV");
     expect(createUrl).toHaveBeenCalledTimes(1);
     expect(anchorClick.mock.instances[0]).toHaveProperty("download", "toonstudio-material-board-sources.csv");
   });

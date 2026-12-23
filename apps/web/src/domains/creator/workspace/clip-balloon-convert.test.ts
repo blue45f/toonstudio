@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ClipVectorObject } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-document-types";
 import { clipBalloonArt, type ClipBalloonArt, type ClipBalloonContext } from "./clip-balloon-convert";
-import { clipBalloon, clipBox, clipBrushStyle, clipFaintBrushStyle, clipFillStyle } from "./clip-convert-test-kit";
+import { CLIP_SUBTRACT_TEXTURE, clipBalloon, clipBox, clipBrushStyle, clipFaintBrushStyle, clipFillStyle, clipFlatTexture, clipTipImage, clipTipPictures } from "./clip-convert-test-kit";
 import { clipHexColor } from "./clip-element-meta";
 import { createClipVectorBudget } from "./clip-stroke-convert";
 
@@ -19,6 +19,7 @@ function art(objects: readonly ClipVectorObject[], context: Partial<ClipBalloonC
       offsetX: 0,
       offsetY: 0,
       brushStyles: new Map([[1, clipBrushStyle()]]),
+      brushPictures: null,
       fillStyles: new Map([[1, clipFillStyle()]]),
       budget: createClipVectorBudget(),
       colorOf: clipHexColor,
@@ -63,6 +64,21 @@ describe("clipBalloonArt", () => {
 
   it("옅은 테두리의 진하기를 돌려준다", () => {
     expect(art([clipBalloon(clipBox(0, 0, 100, 60), MERGED, { lineSize: 20 })], { brushStyles: new Map([[1, clipFaintBrushStyle(0.25)]]) }).outlines[0]![0]!.density).toBeCloseTo(0.25, 2);
+  });
+
+  it("종이 질감은 테두리를 옅게 한다", () => {
+    const { outlines } = art([box], { brushStyles: new Map([[1, clipBrushStyle(CLIP_SUBTRACT_TEXTURE)]]), brushPictures: clipFlatTexture(51) });
+    expect(outlines[0]![0]!.density).toBeCloseTo(0.8, 6);
+  });
+
+  it("그림으로 찍는 테두리는 그림이 상자를 채우는 만큼만 굵다", () => {
+    const radiusWith = (PatternStyle: number): number =>
+      art([clipBalloon(clipBox(0, 0, 100, 60), MERGED, { lineSize: 20 })], {
+        brushStyles: new Map([[1, clipBrushStyle({ StyleFlag: 0x10, PatternStyle })]]),
+        brushPictures: clipTipPictures(clipTipImage(10, 40)),
+      }).outlines[0]![0]!.ink.radius[0]!;
+    // 넓이 400과 같은 원의 반지름을 긴 변의 절반 20으로 나눈 배율이다.
+    expect(radiusWith(1) / radiusWith(2)).toBeCloseTo(Math.sqrt(400 / Math.PI) / 20, 2);
   });
 
   it("보이지 않을 만큼 가는 테두리는 뺀다", () => {

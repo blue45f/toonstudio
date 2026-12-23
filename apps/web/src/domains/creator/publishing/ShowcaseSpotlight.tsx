@@ -32,7 +32,7 @@ export function ShowcaseShortcutLinks() {
       <Link href={SHOWCASE_CHALLENGES_PATH} className={TEXT_LINK}><Trophy size={15} aria-hidden />{bt("창작 챌린지", "Challenges")}</Link>
       <Link href={SHOWCASE_REVIEWS_PATH} className={TEXT_LINK}><ShieldCheck size={15} aria-hidden />{bt("승인본 전시", "Approved showcase")}</Link>
       <Link href={SHOWCASE_PROMO_PATH} className={TEXT_LINK}><Clapperboard size={15} aria-hidden />{bt("홍보 영상 스튜디오", "Promo video studio")}</Link>
-      <Link href="/community/promote" className={TEXT_LINK}><Megaphone size={15} aria-hidden />{bt("신작·작가 홍보 게시판", "Creator promotion board")}</Link>
+      <Link href="/community/promote" className={TEXT_LINK}><Megaphone size={15} aria-hidden />{bt("작품 홍보", "Promote")}</Link>
     </nav>
   );
 }

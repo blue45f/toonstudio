@@ -116,6 +116,8 @@ export async function syncStudioProjectLibrary(options: {
   } catch {
     return { kind: "failed" };
   }
+  // 목록이 빠진 응답(점검 화면·중간 서버)도 조회 실패로 본다. 로컬 보관함은 그대로 둔다.
+  if (!Array.isArray(serverProjects)) return { kind: "failed" };
   const merged = mergeStudioProjectLibraryEntries(local.projects, serverProjects, deletedIds);
 
   let authoritative: readonly StudioProjectLibraryEntry[];

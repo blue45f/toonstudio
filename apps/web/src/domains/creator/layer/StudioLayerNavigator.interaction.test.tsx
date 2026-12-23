@@ -5,6 +5,7 @@ import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { createLayerGroup } from "./layers";
+import { resolveNextArtistLayerName } from "./studio-drawing-layer-name";
 import { publishStudioShortcuts } from "../shortcuts/studio-command-shortcut";
 import { activateStudioModalSheet } from "../workspace/useStudioModalSheet";
 
@@ -310,6 +311,22 @@ describe("StudioLayerNavigator selection interaction", () => {
     expect(row(/바닥/).getAttribute("aria-selected")).toBe("true");
   });
 
+  it("names how a folder is composed in its row and edits it from the group action popover", () => {
+    const group = { ...createLayerGroup("shade", "그림자"), compositePath: [{ id: "folder", blendMode: "multiply", opacity: 0.6 }] };
+    const onAction = vi.fn<(action: StudioLayerNavigatorAction) => void>();
+    render(
+      <StudioLayerNavigator
+        items={[{ id: "shade-ink", type: "draw", label: "그림자 선", zIndex: 0, groupId: group.id }]}
+        groups={[group]} selectedIds={[]} pageKey="page-composite"
+        localHiddenIds={new Set()} onToggleLocalHidden={() => {}} onSelectionChange={() => {}} onAction={onAction}
+      />,
+    );
+    expect(row(/그림자, 그룹.*폴더 합성 곱하기 · 60%/u)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "그림자 그룹 작업" }));
+    fireEvent.change(screen.getByRole("combobox", { name: /폴더 혼합 모드/u }), { target: { value: "pass-through" } });
+    expect(onAction).toHaveBeenCalledExactlyOnceWith({ type: "set-group-composite", groupId: "shade", folderId: "folder", change: null });
+  });
+
   it("labels the group action toggle from its actual selection state", () => {
     const group = createLayerGroup("character-action", "캐릭터 작업");
     const groupedItems: StudioLayerNavigatorItem[] = [
@@ -606,7 +623,7 @@ describe("StudioLayerNavigator selection interaction", () => {
     const helpDetails = screen.getByTestId("layer-navigator-help-details") as HTMLDetailsElement;
     expect(helpDetails.open).toBe(false);
 
-    const quickCreateBtn = screen.getByRole("button", { name: "새 그리기 그룹" });
+    const quickCreateBtn = screen.getByRole("button", { name: "새 레이어" });
     expect(quickCreateBtn.className).toContain("min-h-11");
     expect(quickCreateBtn.getAttribute("data-studio-layer-quick-create")).toBe("true");
     fireEvent.click(quickCreateBtn);
@@ -636,6 +653,38 @@ describe("StudioLayerNavigator selection interaction", () => {
       name: "선화 2",
       activateForDrawing: true,
     });
+  });
+
+  it.each([[false, "smooth"], [true, "auto"]] as const)("새 레이어로 만든 줄까지만 목록을 밀고 움직임 줄이기(%s)를 지킨다", (reduced, behavior) => {
+    vi.stubGlobal("matchMedia", (query: string) => ({ matches: reduced && query.includes("reduce"), media: query, addEventListener: () => {}, removeEventListener: () => {} }));
+    const scrolled: { label: string | null; options: unknown }[] = [];
+    const original = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "scrollIntoView");
+    Object.defineProperty(HTMLElement.prototype, "scrollIntoView", {
+      configurable: true,
+      value(this: HTMLElement, options: unknown) { scrolled.push({ label: this.getAttribute("aria-label"), options }); },
+    });
+    try {
+      const props = { items: [], selectedIds: [], pageKey: "reveal", localHiddenIds: new Set<string>(), onToggleLocalHidden: () => {}, onSelectionChange: () => {}, onAction: () => {} };
+      const first = createLayerGroup("g-1", "레이어 1");
+      const view = render(<StudioLayerNavigator {...props} groups={[first]} />);
+      // 동료가 만든 줄에는 목록이 움직이지 않는다.
+      const peer = createLayerGroup("g-peer", "동료 레이어");
+      view.rerender(<StudioLayerNavigator {...props} groups={[first, peer]} />);
+      fireEvent.click(screen.getByRole("button", { name: "새 레이어" }));
+      expect(scrolled).toEqual([]);
+      const named = createLayerGroup("g-2", resolveNextArtistLayerName([first, peer]));
+      expect(named.name.startsWith("레이어")).toBe(true);
+      view.rerender(<StudioLayerNavigator {...props} groups={[first, peer, named]} />);
+      expect(scrolled).toHaveLength(1);
+      expect(scrolled[0]?.label).toContain(named.name);
+      expect(scrolled[0]?.options).toEqual({ block: "nearest", behavior });
+      view.rerender(<StudioLayerNavigator {...props} groups={[first, peer, named]} />);
+      expect(scrolled).toHaveLength(1);
+    } finally {
+      if (original) Object.defineProperty(HTMLElement.prototype, "scrollIntoView", original);
+      else Reflect.deleteProperty(HTMLElement.prototype, "scrollIntoView");
+      vi.unstubAllGlobals();
+    }
   });
 
   it("그룹 헤더 클릭 시 그리기 대상(activate-group)을 전환하고 활성 배지와 획 개수를 표시한다", () => {

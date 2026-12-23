@@ -9,6 +9,8 @@ import {
 import { createProductionProjectAggregate } from "@toonstudio/contracts/production";
 import { TOONSPECTRUM_CSRF_HEADER, TOONSPECTRUM_CSRF_HEADER_VALUE } from "@toonstudio/contracts/security/csrf";
 
+import { openDeskRow, openDeskTool } from "./fixtures/production-desk";
+
 const PROJECT_ID = "collaboration-feedback-project";
 const ACTOR = { id: "collaboration-feedback-owner", name: "협업 검증 사용자", email: null, image: null, role: "user" };
 const ACCESS = { view: true, comment: true, edit: true, manage: true, owner: true, role: "owner" };
@@ -131,6 +133,8 @@ async function flushBeforeHardNavigation(page: Page, errors: BrowserErrors) {
     await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
   });
   await expect.poll(() => [...errors.pendingApiRequests.values()]).toEqual([]);
+  // 뒤늦게 불러오는 조각이 끝나기 전에 문서를 떠나면 요청 실패로 남는다.
+  await page.waitForLoadState("networkidle");
 }
 
 async function expectNoBrowserErrors(page: Page, errors: BrowserErrors, unexpectedPaths: readonly string[]) {
@@ -231,11 +235,16 @@ test("샘플 협업 기록은 실제 집계와 분리되며 인계까지 연결�
     page.goto("/production/projects/sample-project/overview", { waitUntil: "domcontentloaded" }),
   ]);
   const evidence = page.getByTestId("production-collaboration-evidence");
-  await expect(evidence).toBeVisible({ timeout: 120_000 });
+  // 협업 기록은 개요 아래 "더 보기" 안의 접힌 줄이다.
+  const more = page.locator("main summary").filter({ hasText: /^더 보기$/u });
+  await expect(more).toBeVisible({ timeout: 120_000 });
   await dismissBetaNotice(page);
+  await more.click();
+  await page.locator("main summary").filter({ hasText: /^협업 기록$/u }).click();
+  await expect(evidence).toBeVisible();
   await expect(evidence).toHaveAttribute("data-evidence-source", "sample");
   await expect(evidence).toContainText("예시 · 실제 사용 집계 제외");
-  await expect(page.locator('#team-collaboration-feedback')).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "우리 팀의 협업 경험 알려주기", exact: true })).toHaveCount(0);
 
   for (const theme of ["light", "dark", "contrast"]) {
     await page.evaluate((value) => document.documentElement.setAttribute("data-design-theme", value), theme);
@@ -261,14 +270,15 @@ test("샘플 협업 기록은 실제 집계와 분리되며 인계까지 연결�
     handoff.click(),
   ]);
   await expect(page).toHaveURL(/\/handoff\?episode=episode-12$/u);
+  await openDeskRow(page, "분업 작업");
   await expect(page.getByTestId("division-handoff-queue")).toBeVisible();
   await flushBeforeHardNavigation(page, browserErrors);
   await Promise.all([
     waitForPageView(page, "/production/projects/sample-project/settings"),
     page.goto("/production/projects/sample-project/settings", { waitUntil: "domcontentloaded" }),
   ]);
-  await expect(page.getByTestId("production-team-invite-guide-disclosure")).toBeVisible();
-  await expect(page.locator("#team-collaboration-feedback")).toHaveCount(0);
+  await openDeskTool(page, "초대·안내", "팀원 초대 마법사 · 협업 안내 킷");
+  await expect(page.getByRole("heading", { name: "우리 팀의 협업 경험 알려주기", exact: true })).toHaveCount(0);
   await expectNoBrowserErrors(page, browserErrors, unexpectedPaths);
 });
 
@@ -279,12 +289,13 @@ test("실제 프로젝트 팀 설정에서 선택 답변을 동의 후 접수하
     waitForPageView(page, `/production/projects/${PROJECT_ID}/settings`),
     page.goto(`/production/projects/${PROJECT_ID}/settings`, { waitUntil: "domcontentloaded" }),
   ]);
-  const disclosure = page.locator("#team-collaboration-feedback");
-  await expect(disclosure).toBeVisible({ timeout: 120_000 });
+  const disclosure = page.getByRole("dialog", { name: "우리 팀 협업 경험 나누기", exact: true });
+  await expect(page.locator("[data-production-desk]")).toBeVisible({ timeout: 120_000 });
   await dismissBetaNotice(page);
   await expect(page.getByRole("heading", { name: "우리 팀의 협업 경험 알려주기", exact: true })).toHaveCount(0);
+  await openDeskTool(page, "협업 경험 나누기", "우리 팀 협업 경험 나누기");
+  await expect(disclosure.getByRole("heading", { name: "우리 팀의 협업 경험 알려주기", exact: true })).toBeVisible();
   expect(writes).toHaveLength(0);
-  await disclosure.locator("summary").click();
   await expect(disclosure.getByText("서버 접수를 이용할 수 있어요", { exact: true })).toBeVisible();
   await disclosure.getByLabel("지금 함께 제작하는 인원은 몇 명인가요?", { exact: true }).selectOption("2-3");
   await disclosure.getByRole("checkbox", { name: "메신저·채팅", exact: true }).check();
@@ -294,7 +305,7 @@ test("실제 프로젝트 팀 설정에서 선택 답변을 동의 후 접수하
   const geometry = await page.evaluate(() => ({ width: innerWidth, scroll: document.documentElement.scrollWidth }));
   expect(geometry.scroll).toBeLessThanOrEqual(geometry.width);
   await page.screenshot({ path: testInfo.outputPath("team-feedback-mobile.png") });
-  const result = await new AxeBuilder({ page }).include("#team-collaboration-feedback")
+  const result = await new AxeBuilder({ page }).include(".production-desk-sheet")
     .withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
   expect(result.violations.map((entry) => entry.id)).toEqual([]);
   await disclosure.getByRole("button", { name: "답변 확인", exact: true }).click();

@@ -112,7 +112,14 @@ describe("시안 기반 랭킹 목록 우선 구조", () => {
     expect(boundary.fetch.mock.calls.some(([url]) => new URL(url, "https://example.test").searchParams.get("refresh") === "true")).toBe(true);
     boundary.fetch.mockImplementation(async () => new Response(JSON.stringify(payload([])), { status: 200 }));
     fireEvent.change(screen.getByRole("combobox", { name: "랭킹 기간" }), { target: { value: "daily" } });
+    // 거른 조건이 없으면 집계가 빈 것이고, 조건을 걸었을 때만 조건 탓이라고 알린다.
+    expect(await screen.findByText("아직 집계된 랭킹이 없어요.")).toBeTruthy();
+    expect(screen.queryByText("해당 조건의 작품이 없어요.")).toBeNull();
+    expect(screen.queryByTestId("rank-row")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "필터" }));
+    fireEvent.click(screen.getByRole("tab", { name: "웹소설" }));
     expect(await screen.findByText("해당 조건의 작품이 없어요.")).toBeTruthy();
+    expect(screen.queryByText("아직 집계된 랭킹이 없어요.")).toBeNull();
     expect(screen.queryByText("랭킹을 불러오지 못했어요.")).toBeNull();
   });
 });

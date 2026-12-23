@@ -168,8 +168,8 @@ describe("hardcoded link integrity", () => {
       new URL("../../domains/promotion/PromotionModerationPage.tsx", import.meta.url),
       "utf8",
     );
-    expect(moderation).toContain('href: "/auth/login"');
-    expect(moderation).not.toContain('href: "/login"');
+    expect(moderation).toContain('to: "/auth/login"');
+    expect(moderation).not.toMatch(/(?:to|href): "\/login"/u);
   });
 
   it("keeps sibling CTAs on registered routes", () => {

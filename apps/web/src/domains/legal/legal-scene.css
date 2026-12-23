@@ -1,6 +1,7 @@
 /* 도움 묶음 화면 공통: 장면 띠 아래 타일·펼침·점 표시. 색은 의미 토큰만 쓴다. */
 .legal-scene {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1.25rem;
   min-inline-size: 0;
   max-inline-size: var(--site-content-max, 82.5rem);
@@ -60,6 +61,12 @@
 .legal-fold > summary:focus-visible { outline: 3px solid var(--color-accent); outline-offset: -3px; }
 .legal-fold[open] > summary { border-block-end: 1px solid var(--color-line); }
 
+/* 이미 상자 안에 든 접기: 선 없는 글자 줄. */
+.legal-fold--plain { border: 0; border-radius: 0; background: transparent; }
+.legal-fold--plain > summary { inline-size: fit-content; padding-inline: 0; color: var(--color-fg-2); font-size: 0.875rem; }
+.legal-fold--plain[open] > summary { border-block-end: 0; }
+.legal-fold--plain > .legal-doc-fold__body { padding: 0 0 0.5rem; }
+
 .legal-fold > ul,
 .legal-fold__list,
 .legal-fold__body { display: grid; gap: 0.25rem; margin: 0; padding: 0.5rem 1rem 0.75rem; list-style: none; }
@@ -75,6 +82,9 @@
 
 .legal-fold > ul > li > svg,
 .legal-fold__list > li > svg { flex: 0 0 auto; color: var(--color-accent); }
+.legal-fold > ul > li > span { min-inline-size: 0; padding-block: 0.375rem; }
+.legal-fold > ul > li small { display: block; color: var(--color-fg-2); font-size: 0.875rem; line-height: 1.6; }
+.legal-fold__count { margin-inline-start: auto; color: var(--color-fg-3); font-size: 0.875rem; font-weight: 600; font-variant-numeric: tabular-nums; }
 .legal-fold a { color: var(--color-accent); font-weight: 700; }
 
 /* 법 문서: 본문은 그대로 두고 펼침 머리만 얹는다. */
@@ -102,3 +112,7 @@
 @media (prefers-reduced-motion: reduce) {
   .legal-scene * { transition: none !important; }
 }
+
+/* 디자인 문서: 실제 색 토큰 띠 */
+.design-strip { display: flex; block-size: clamp(4rem, 12vw, 8rem); overflow: hidden; border: 1px solid var(--color-line); border-radius: 0.5rem; }
+.design-strip > span { flex: 1; }

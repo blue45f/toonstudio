@@ -2,6 +2,7 @@ import { useState } from "react";
 import { CREATOR_MARKETPLACE_PROCEDURAL_RECIPE_PREFIX } from "@toonstudio/contracts/creator-marketplace-procedural-recipes";
 
 import { marketKindMeta } from "../models/market-kind";
+import { marketKindArtForRecord } from "../models/market-kind-tiles";
 import {
   brushPreviewData,
   filterPreviewData,
@@ -12,6 +13,7 @@ import {
   templatePreviewData,
 } from "../models/market-preview";
 
+import { MarketKindArt } from "./MarketKindArt";
 import { MarketVerifiedAssetPreview } from "./MarketVerifiedAssetPreview";
 
 import type { CreatorMarketplaceResourceRecord } from "@/shared/lib/creator-marketplace-resource-contract";
@@ -247,12 +249,14 @@ export function MarketResourceCover({ record }: { readonly record: CreatorMarket
             background: `radial-gradient(circle at 40% 38%, oklch(0.72 0.14 ${kind.hue} / 0.24), transparent 62%), linear-gradient(148deg, color-mix(in oklch, oklch(0.66 0.14 ${kind.hue}) 16%, var(--color-card)), var(--color-panel))`,
           }}
         >
-          <svg className="size-full p-7 text-fg/55" viewBox="0 0 240 120">
-            <path d="M35 31c0-13 11-24 24-24h91c13 0 24 11 24 24v31c0 13-11 24-24 24H96l-30 23 7-23H59c-13 0-24-11-24-24V31Z" fill="var(--color-card)" stroke="currentColor" strokeWidth="4" strokeLinejoin="round"/>
-            <path d="M118 58c0-10 8-18 18-18h49c10 0 18 8 18 18v19c0 10-8 18-18 18h-19l-18 14 4-14h-16c-10 0-18-8-18-18V58Z" fill="var(--color-raised)" stroke="currentColor" strokeWidth="3" strokeLinejoin="round" opacity=".82"/>
-            <path d="M60 37h76M60 55h54M141 62h40M141 77h29" stroke="currentColor" strokeWidth="6" strokeLinecap="round" opacity=".35"/>
-          </svg>
+          <MarketKindArt kind={marketKindArtForRecord(record.kind, record.tags)} />
         </div>
+      ) : null}
+
+      {!paletteColors && !brushPreviews?.length && !filterPreview && !templatePreview && !recipe ? (
+        <span aria-hidden="true" data-market-kind-cover={record.kind} className="absolute inset-0">
+          <MarketKindArt kind={marketKindArtForRecord(record.kind, record.tags)} />
+        </span>
       ) : null}
 
       {recipe ? <MarketVerifiedAssetPreview reference={recipe.recipeId} compact /> : null}

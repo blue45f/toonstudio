@@ -2,9 +2,9 @@ import { catalogStatusText } from "./catalog-status-i18n";
 import { snapshotDateLabel } from "./discover-home";
 import { filterTitlesByLocalQuery, normalizePlatformId, useLocalCatalogFallback } from "./local-catalog-fallback";
 import { translateCurrentStaticSourceText } from "@/shared/lib/i18n-bilingual-copy";
-import { lazy, Suspense, useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { SITE_URL } from "@toonstudio/contracts/business";
-import { ArrowLeftRight, Check, Link2, PenLine, Search, X } from "lucide-react";
+import { ArrowLeftRight, Link2, PenLine, Search, SlidersHorizontal, UsersRound, X } from "lucide-react";
 import { useParams, useSearchParams } from "react-router-dom";
 
 import type { PlatformId, Title } from "@/shared/lib/types";
@@ -13,6 +13,10 @@ import { AuthorPortfolioVisualHud } from "./AuthorPortfolioVisualHud";
 import { FanCafePanel } from "@/domains/community/public/fan-cafe-panel";
 import { NewsletterSubscribeButton } from "@/domains/newsletter/public/newsletter-subscribe-button";
 import { AuthorNoticeSection } from "@/domains/author-notices/public/author-notices";
+import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
+import { MoreMenu } from "@/shared/components/scene/MoreMenu";
+import { PageExtra } from "@/shared/components/scene/PageExtras";
+import { SceneHead } from "@/shared/components/scene/SceneHead";
 import { Container } from "@/shared/components/section";
 import { TitleCard } from "@/shared/components/title-card";
 import { GenreChip } from "@/shared/components/ui/chip";
@@ -35,6 +39,7 @@ import {
 import { useApiResource } from "@/platform/use-api-resource";
 import { NOINDEX_PRIVATE_ROBOTS } from "@/shared/lib/seo-route-policy";
 import { copyText } from "@/shared/lib/copy-text";
+import { toast } from "@/shared/lib/toast-store";
 
 const SharePageButton = lazy(async () => {
   const module = await import("@/shared/components/share-page-button");
@@ -63,6 +68,9 @@ function parseWorkSort(raw: string | null): AuthorWorkSort {
   return raw === "rating" || raw === "views" ? raw : "default";
 }
 
+/** 처음 보여 줄 표지 수. 나머지는 "더 보기"로 편다. */
+const FIRST_WORKS = 12;
+
 const AUTHOR_WORKS_GRID = "grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 xl:grid-cols-5";
 
 export function AuthorPage() {
@@ -85,11 +93,18 @@ export function AuthorPage() {
   const mediumFilter = parseWorkMedium(searchParams.get("type"));
   const sortOrder = parseWorkSort(searchParams.get("sort"));
   const [workQuery, setWorkQuery] = useState(() => urlWorkQuery);
-  const [copiedLink, setCopiedLink] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(() => Boolean(urlWorkQuery));
+  const [showAllWorks, setShowAllWorks] = useState(false);
+  const searchInput = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     setWorkQuery(urlWorkQuery);
   }, [urlWorkQuery]);
+  useEffect(() => {
+    if (searchOpen && !urlWorkQuery) searchInput.current?.focus();
+    // 찾기 칸을 연 순간에만 초점을 준다.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchOpen]);
 
   const updateWorkParams = (patch: {
     readonly q?: string;
@@ -97,7 +112,6 @@ export function AuthorPage() {
     readonly sort?: AuthorWorkSort;
   }) => {
     if (patch.q !== undefined) setWorkQuery(patch.q);
-    setCopiedLink(false);
     setSearchParams(
       (prev) => {
         const next = new URLSearchParams(prev);
@@ -168,7 +182,8 @@ export function AuthorPage() {
   const handleCopyAuthorViewLink = async () => {
     const qs = searchParams.toString();
     const fullUrl = `${window.location.origin}${sharePath}${qs ? `?${qs}` : ""}`;
-    setCopiedLink(await copyText(fullUrl));
+    if (await copyText(fullUrl)) toast(pickLang("작가 주소를 복사했어요", "Author link copied"), { tone: "success" });
+    else toast(pickLang("주소창에서 직접 복사해 주세요", "Copy the link from the address bar"), { tone: "error" });
   };
 
   const compareHref =
@@ -221,19 +236,61 @@ export function AuthorPage() {
 
   if (missingAuthor) return <NotFoundPage />;
 
+  const ready = !loading && !error && Boolean(data);
+  const mediumOptions = [
+    ["all", pickLang("전체", "All")],
+    ["webtoon", pickLang("웹툰", "Webtoon")],
+    ["webnovel", pickLang("웹소설", "Web novel")],
+  ] as const;
+  const sortOptions = [
+    ["default", pickLang("기본 순서", "Default order")],
+    ["rating", pickLang("평점 높은 순", "Highest rated")],
+    ["views", pickLang("조회 많은 순", "Most views")],
+  ] as const;
+  const filterName = [
+    mediumOptions.find(([id]) => id === mediumFilter)?.[1],
+    ...(sortOrder === "default" ? [] : [sortOptions.find(([id]) => id === sortOrder)?.[1]]),
+  ].join(" · ");
+  const canFilter = ready && (works.length >= 2 || Boolean(workQuery) || mediumFilter !== "all");
+  const visibleWorks = showAllWorks ? filteredWorks : filteredWorks.slice(0, FIRST_WORKS);
+  const hiddenWorks = filteredWorks.length - visibleWorks.length;
+
   return (
-    <Container size="wide" className="py-6 sm:py-8">
-      <header className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div className="min-w-0">
-          <p className="eyebrow flex items-center gap-1.5 text-accent">
-            <PenLine size={13} aria-hidden="true" /> {translateCurrentStaticSourceText("domains.catalog.AuthorPage", "ko", "작가")}<Link
-              href="/authors"
-              className="ml-1.5 normal-case tracking-normal text-fg-3 transition-colors hover:text-accent"
-            >
-              {translateCurrentStaticSourceText("domains.catalog.AuthorPage", "ko", "· 전체 작가 보기")}</Link>
-          </p>
-          <h1 className="mt-2 break-words text-2xl font-bold tracking-tight [overflow-wrap:anywhere] sm:text-4xl">{author}</h1>
-          <div className="mt-3 flex flex-wrap gap-1.5">
+    <Container size="wide" className="py-4 sm:py-6">
+      <SceneHead
+        scene="nightboat"
+        size="strip"
+        title={author}
+        moreLabel={pickLang("더보기", "More")}
+        more={[
+          ...(canFilter ? [{ id: "search", label: pickLang("작품 안에서 찾기", "Search works"), icon: Search, onSelect: () => setSearchOpen(true), opensPanel: true }] : []),
+          ...(compareHref ? [{ id: "compare", label: pickLang("대표 2작 비교", "Compare top 2"), icon: ArrowLeftRight, to: compareHref }] : []),
+          { id: "copy", label: pickLang("주소 복사", "Copy link"), icon: Link2, onSelect: () => void handleCopyAuthorViewLink() },
+          { id: "authors", label: pickLang("다른 작가", "Other authors"), icon: UsersRound, to: "/authors" },
+        ]}
+      />
+
+      {ready ? (
+        <PageExtra>
+          <dl className="mb-4 flex flex-wrap items-center gap-6">
+            <div>
+              <dt className="text-xs text-fg-3">{translateCurrentStaticSourceText("domains.catalog.AuthorPage", "ko", "참여작")}</dt>
+              <dd className="numeral text-2xl text-fg">{works.length}</dd>
+            </div>
+            <div>
+              <dt className="text-xs text-fg-3">{translateCurrentStaticSourceText("domains.catalog.AuthorPage", "ko", "평균 별점")}</dt>
+              <dd className="flex items-center gap-1.5">
+                <span className="numeral text-2xl text-fg">{avg.toFixed(1)}</span>
+                <Stars value={avg} size="sm" />
+              </dd>
+            </div>
+            <div>
+              <dt className="text-xs text-fg-3">{translateCurrentStaticSourceText("domains.catalog.AuthorPage", "ko", "누적 조회")}</dt>
+              <dd className="numeral text-2xl text-fg">{formatCount(totalViews)}</dd>
+            </div>
+          </dl>
+          <AuthorPortfolioVisualHud author={author} works={works} avgRating={avg} totalViews={totalViews} genres={genres} isKo={isKo} />
+          <div className="flex flex-wrap gap-1.5">
             {genres.map((genre) => (
               <GenreChip key={genre} genre={genre} size="sm" />
             ))}
@@ -256,151 +313,67 @@ export function AuthorPage() {
               })}
             </div>
           )}
-          {!loading && !error && data && (
-            <p data-testid="catalog-provenance-meta" className="mt-2 text-xs text-fg-3">
-              {snapDate ? `${snapDate} 기준 공개 카탈로그 스냅샷` : "공개 카탈로그 스냅샷 기준"} · 참여작 집계(추정 지표 포함)
-            </p>
-          )}
-          {!loading && !error && data && (
-            <Suspense fallback={null}>
-              <SharePageButton
-                path={sharePath}
-                text={`${author} 작가`}
-                description={shareDescription}
-                label="작가 페이지 공유"
-                actionLabel="작가 작품 보기"
-                className="mt-4"
-              />
-            </Suspense>
-          )}
-          {!loading && !error && data && (
-            <div className="mt-4 max-w-sm">
-              <NewsletterSubscribeButton authorName={author} />
-            </div>
-          )}
-        </div>
-        <dl className="flex flex-wrap items-center gap-6">
-          <div>
-            <dt className="text-xs text-fg-3">{translateCurrentStaticSourceText("domains.catalog.AuthorPage", "ko", "참여작")}</dt>
-            <dd className="numeral text-2xl text-fg">{works.length}</dd>
+          <div className="mt-4 max-w-sm">
+            <NewsletterSubscribeButton authorName={author} />
           </div>
-          <div>
-            <dt className="text-xs text-fg-3">{translateCurrentStaticSourceText("domains.catalog.AuthorPage", "ko", "평균 별점")}</dt>
-            <dd className="flex items-center gap-1.5">
-              <span className="numeral text-2xl text-fg">{avg.toFixed(1)}</span>
-              <Stars value={avg} size="sm" />
-            </dd>
-          </div>
-          <div>
-            <dt className="text-xs text-fg-3">{translateCurrentStaticSourceText("domains.catalog.AuthorPage", "ko", "누적 조회")}</dt>
-            <dd className="numeral text-2xl text-fg">{formatCount(totalViews)}</dd>
-          </div>
-        </dl>
-      </header>
-
-      {!loading && !error && works.length > 0 ? (
-        <AuthorPortfolioVisualHud
-          author={author}
-          works={works}
-          avgRating={avg}
-          totalViews={totalViews}
-          genres={genres}
-          isKo={isKo}
-        />
+          <Suspense fallback={null}>
+            <SharePageButton
+              path={sharePath}
+              text={`${author} 작가`}
+              description={shareDescription}
+              label="작가 페이지 공유"
+              actionLabel="작가 작품 보기"
+              className="mt-4"
+            />
+          </Suspense>
+          <p data-testid="catalog-provenance-meta" className="mt-3 text-xs text-fg-3">
+            {snapDate ? `${snapDate} 기준 공개 카탈로그 스냅샷` : "공개 카탈로그 스냅샷 기준"} · 참여작 집계(추정 지표 포함)
+          </p>
+        </PageExtra>
       ) : null}
 
-      <AuthorNoticeSection authorName={author} className="mb-8" />
-
-      <section aria-labelledby="author-works-title">
+      <section aria-labelledby="author-works-title" className="mt-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 id="author-works-title" className="text-xl font-bold tracking-tight text-fg">
             {translateCurrentStaticSourceText("domains.catalog.AuthorPage", "ko", "작품 목록")}
-            {!loading && !error && works.length > 0 ? <span className="numeral ml-2 text-base font-semibold text-fg-3">{filteredWorks.length}</span> : null}
+            {!loading && !error && works.length > 0 ? <span className="numeral ml-2 text-base font-semibold text-fg-3">{filteredWorks.length.toLocaleString(pickLang("ko-KR", "en-US"))}</span> : null}
           </h2>
-          {!loading && !error && (works.length >= 2 || Boolean(workQuery) || mediumFilter !== "all") ? (
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={pickLang("참여작 매체 필터", "Filter works by medium")}>
-                {(
-                  [
-                    ["all", pickLang("전체", "All")],
-                    ["webtoon", pickLang("웹툰", "Webtoon")],
-                    ["webnovel", pickLang("웹소설", "Web novel")],
-                  ] as const
-                ).map(([typeId, label]) => (
-                  <button
-                    key={typeId}
-                    type="button"
-                    aria-pressed={mediumFilter === typeId}
-                    data-testid={`author-works-type-${typeId}`}
-                    onClick={() => updateWorkParams({ type: typeId })}
-                    className={
-                      mediumFilter === typeId
-                        ? "min-h-11 rounded-full border border-accent/55 bg-accent-soft px-3 text-xs font-semibold text-accent"
-                        : "min-h-11 rounded-full border border-line bg-card px-3 text-xs font-medium text-fg-2 hover:bg-raised"
-                    }
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-
-              <select
-                aria-label={pickLang("참여작 정렬", "Sort works")}
-                data-testid="author-works-sort-select"
-                value={sortOrder}
-                onChange={(e) => updateWorkParams({ sort: e.target.value as AuthorWorkSort })}
-                className="min-h-11 rounded-xl border border-line bg-card px-3 text-xs font-medium text-fg"
-              >
-                <option value="default">{pickLang("기본 순서", "Default order")}</option>
-                <option value="rating">{pickLang("평점 높은 순", "Highest rated")}</option>
-                <option value="views">{pickLang("조회 많은 순", "Most views")}</option>
-              </select>
-
-              <label className="flex min-h-11 items-center gap-2 rounded-xl border border-line bg-card px-3 text-xs text-fg-2 focus-within:border-accent/55">
-                <Search size={14} className="shrink-0 text-fg-3" aria-hidden="true" />
-                <span className="sr-only">{pickLang("작가 작품 내 검색", "Search author works")}</span>
-                <input
-                  type="search"
-                  value={workQuery}
-                  onChange={(event) => updateWorkParams({ q: event.target.value })}
-                  placeholder={pickLang("참여작 제목·장르·태그 검색", "Search titles, genres, tags")}
-                  className="min-w-0 flex-1 bg-transparent text-xs text-fg outline-none placeholder:text-fg-3"
-                />
-                {workQuery ? (
-                  <button
-                    type="button"
-                    onClick={() => updateWorkParams({ q: "" })}
-                    aria-label={pickLang("참여작 검색 지우기", "Clear work search")}
-                    className="grid min-h-11 min-w-11 -mr-2 shrink-0 place-items-center rounded-lg text-fg-3 hover:bg-panel hover:text-fg"
-                  >
-                    <X size={13} aria-hidden="true" />
-                  </button>
-                ) : null}
-              </label>
-
-              {compareHref ? (
-                <Link
-                  href={compareHref}
-                  data-testid="author-compare-works-link"
-                  className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-accent/40 bg-accent-soft/40 px-3 text-xs font-semibold text-accent hover:border-accent/65 hover:bg-accent-soft"
-                >
-                  <ArrowLeftRight size={13} aria-hidden="true" />
-                  <span>{pickLang("대표 2작 비교", "Compare top 2")}</span>
-                </Link>
-              ) : null}
-
-              <button
-                type="button"
-                data-testid="author-copy-view-link"
-                onClick={() => void handleCopyAuthorViewLink()}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card px-3 text-xs font-medium text-fg-2 hover:bg-raised"
-              >
-                {copiedLink ? <Check size={13} className="text-good" aria-hidden="true" /> : <Link2 size={13} aria-hidden="true" />}
-                <span>{copiedLink ? pickLang("링크 복사됨", "Link copied") : pickLang("포트폴리오 링크 복사", "Copy view link")}</span>
-              </button>
-            </div>
+          {canFilter ? (
+            <MoreMenu
+              label={pickLang("참여작 거르기와 순서", "Filter and sort works")}
+              text={filterName}
+              icon={SlidersHorizontal}
+              items={[
+                ...mediumOptions.map(([id, label]) => ({ id, label, active: mediumFilter === id, onSelect: () => updateWorkParams({ type: id }) })),
+                ...sortOptions.map(([id, label]) => ({ id: `sort-${id}`, label, active: sortOrder === id, onSelect: () => updateWorkParams({ sort: id }) })),
+              ]}
+            />
           ) : null}
         </div>
+        {canFilter && (searchOpen || workQuery) ? (
+          <label className="mt-3 flex min-h-11 items-center gap-2 rounded-xl border border-line bg-card px-3 text-xs text-fg-2 focus-within:border-accent/55">
+            <Search size={14} className="shrink-0 text-fg-3" aria-hidden="true" />
+            <span className="sr-only">{pickLang("작가 작품 내 검색", "Search author works")}</span>
+            <input
+              ref={searchInput}
+              type="search"
+              value={workQuery}
+              onChange={(event) => updateWorkParams({ q: event.target.value })}
+              placeholder={pickLang("참여작 제목·장르·태그 검색", "Search titles, genres, tags")}
+              className="min-w-0 flex-1 bg-transparent text-xs text-fg outline-none placeholder:text-fg-3"
+            />
+            {workQuery ? (
+              <button
+                type="button"
+                onClick={() => updateWorkParams({ q: "" })}
+                aria-label={pickLang("참여작 검색 지우기", "Clear work search")}
+                className="grid min-h-11 min-w-11 -mr-2 shrink-0 place-items-center rounded-lg text-fg-3 hover:bg-panel hover:text-fg"
+              >
+                <X size={13} aria-hidden="true" />
+              </button>
+            ) : null}
+          </label>
+        ) : null}
         <div className="mt-4">
           {loading ? (
             <div className={AUTHOR_WORKS_GRID}>
@@ -450,19 +423,32 @@ export function AuthorPage() {
               </button>
             </div>
           ) : (
-            <div className={AUTHOR_WORKS_GRID}>
-              {filteredWorks.map((title, index) => (
-                <TitleCard key={title.id} title={title} index={index} />
-              ))}
-            </div>
+            <>
+              <div className={AUTHOR_WORKS_GRID}>
+                {visibleWorks.map((title, index) => (
+                  <TitleCard key={title.id} title={title} index={index} />
+                ))}
+              </div>
+              {hiddenWorks > 0 ? (
+                <button
+                  type="button"
+                  onClick={() => setShowAllWorks(true)}
+                  className="mt-4 inline-flex min-h-12 w-full items-center justify-center rounded-xl border border-line bg-card px-4 text-sm font-semibold text-fg hover:bg-raised"
+                >
+                  {pickLang(`작품 ${hiddenWorks}편 더 보기`, `Show ${hiddenWorks} more works`)}
+                </button>
+              ) : null}
+            </>
           )}
         </div>
       </section>
 
+      <AuthorNoticeSection authorName={author} className="mt-6" />
+
       {!loading && !error && works.length > 0 && (
-        <div className="mt-10">
+        <SiteDisclosure title={pickLang("팬카페", "Fan cafe")} className="mt-6">
           <FanCafePanel scope="author" targetId={author} targetLabel={author} compact />
-        </div>
+        </SiteDisclosure>
       )}
     </Container>
   );

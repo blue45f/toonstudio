@@ -216,6 +216,19 @@ describe("detached Skia document export", () => {
     }
   });
 
+  it("폴더를 한 장으로 합쳐야 하는 페이지는 맡지 않고, 그 폴더를 숨기면 맡는다", async () => {
+    const capture = (hidden: boolean) => captureStudioSkiaDocumentForExport({
+      page: page({
+        elements: [frame("page-frame", 120), { ...frame("folded-frame"), groupId: "sheet" } as El],
+        groups: [{ id: "sheet", name: "폴더", hidden, compositePath: [{ id: "folder", blendMode: "multiply" }] }],
+      }),
+      exportScale: 1,
+      transparent: false,
+    }, dependencies().value);
+    expect(await capture(false)).toEqual({ status: "unsupported", reason: "composite-folder" });
+    expect((await capture(true)).status).toBe("captured");
+  });
+
   it("requires an exact presented receipt and snapshot before publishing pixels", async () => {
     const deps = dependencies();
     vi.mocked(deps.harness.renderer.snapshotPng).mockReturnValue(null);

@@ -76,7 +76,7 @@ export function AnchorDropZone({
         </span>
         <div className="min-w-0 flex-1 basis-56">
           <p className="font-semibold text-fg">{zoneLabel}</p>
-          {hint ? <p className="text-sm text-fg-3">{hint}</p> : null}
+          {hint ? <p className="text-sm text-fg-2">{hint}</p> : null}
         </div>
         <button
           type="button"

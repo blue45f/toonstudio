@@ -5,6 +5,7 @@ import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { CatalogResearchPage } from "./CatalogResearchPage";
+import { pickMore } from "./scene-test-helpers";
 import { buildCatalogFacetDistributionCsv } from "./catalog-facet-distribution-csv";
 import { downloadResearchFile, loadCatalogResearch } from "./catalog-research-data";
 import { buildResearchSnapshot, parseResearchSnapshot } from "@/shared/lib/catalog-research";
@@ -86,9 +87,7 @@ describe("CatalogResearchPage facet distribution CSV and 44px comparison chip", 
     const removeChipBtn = screen.getByRole("button", { name: "별빛 회귀록 비교에서 제거" });
     expect(removeChipBtn.className).toContain("size-11");
 
-    const exportFacetsBtn = screen.getByTestId("catalog-export-facets-csv");
-    expect(exportFacetsBtn.className).toContain("min-h-11");
-    fireEvent.click(exportFacetsBtn);
+    pickMore("분포 집계 CSV 내보내기");
 
     expect(downloadResearchFile).toHaveBeenCalledWith(
       "toonstudio-catalog-facets.csv",

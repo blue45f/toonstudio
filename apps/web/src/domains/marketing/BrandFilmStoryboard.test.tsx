@@ -1,84 +1,47 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-
-import { BrandFilmStoryboard } from "./BrandFilmStoryboard";
 
 import { useI18n } from "@/shared/lib/i18n";
 
-const motionMocks = vi.hoisted(() => ({
-  reducedMotion: false,
-}));
+import { BRAND_FILM_SCENE_TILES } from "./brand-film-scene-tiles";
+import { BrandFilmStoryboard } from "./BrandFilmStoryboard";
+import { CREATOR_FILM, HOME_COPY } from "./creator-home-content";
 
-vi.mock("motion/react", async () => {
-  const actual = await vi.importActual<typeof import("motion/react")>("motion/react");
-  return {
-    ...actual,
-    useReducedMotion: () => motionMocks.reducedMotion,
-  };
-});
+const TITLES = HOME_COPY.ko.chapterLabels;
 
-describe("BrandFilmStoryboard 접근성·배경 영상 제어", () => {
-  let playSpy: ReturnType<typeof vi.spyOn>;
-  let pauseSpy: ReturnType<typeof vi.spyOn>;
-
+describe("BrandFilmStoryboard 장면 그림", () => {
   beforeEach(() => {
-    motionMocks.reducedMotion = false;
     act(() => {
       useI18n.getState().setLang("ko");
     });
-    playSpy = vi.spyOn(HTMLMediaElement.prototype, "play").mockImplementation(() => Promise.resolve());
-    pauseSpy = vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => undefined);
+  });
+  afterEach(cleanup);
+
+  it("필름의 장면마다 그림 하나를 두고, 누르면 그 장면의 시작 시각을 넘긴다", () => {
+    const onPlay = vi.fn();
+    render(<BrandFilmStoryboard label="영상 장면" titles={TITLES} activeChapter={null} onPlay={onPlay} />);
+
+    expect(BRAND_FILM_SCENE_TILES).toHaveLength(CREATOR_FILM.chapters.length);
+    const tiles = screen.getAllByRole("button");
+    expect(screen.getByRole("list", { name: "영상 장면" }).contains(tiles[0]!)).toBe(true);
+    for (const [index, tile] of tiles.entries()) {
+      // 짧은 이름표 대신 전체 장면 제목이 화면 낭독기에 읽힌다.
+      expect(tile.getAttribute("aria-label")).toContain(TITLES[index]);
+      expect(tile.hasAttribute("aria-pressed")).toBe(false);
+      fireEvent.click(tile);
+    }
+    expect(onPlay.mock.calls.map(([seconds]) => seconds)).toEqual([...CREATOR_FILM.chapters]);
   });
 
-  afterEach(() => {
-    cleanup();
-    playSpy.mockRestore();
-    pauseSpy.mockRestore();
+  it("재생 중인 장면만 눌린 상태로 알린다", () => {
+    render(<BrandFilmStoryboard label="영상 장면" titles={TITLES} activeChapter={1} onPlay={vi.fn()} />);
+    expect(screen.getAllByRole("button").map((tile) => tile.getAttribute("aria-pressed"))).toEqual(["false", "true", "false", "false"]);
   });
 
-  it("챕터 토글 묶음은 nav 대신 role='group' 으로 제공하고 WCAG 2.2.2 배경 영상 일시정지/재생을 지원한다", () => {
-    const { container } = render(
-      <MemoryRouter>
-        <BrandFilmStoryboard />
-      </MemoryRouter>,
-    );
-
-    const group = screen.getByRole("group", { name: "영상 챕터" });
-    expect(group.tagName).toBe("DIV");
-    expect(container.querySelector("nav.brand-film-storyboard__chapters")).toBeNull();
-
-    const video = container.querySelector("video");
-    expect(video).not.toBeNull();
-    expect(video?.autoplay).toBe(true);
-
-    const toggle = screen.getByRole("button", { name: "배경 영상 일시정지" });
-    expect(toggle.getAttribute("aria-pressed")).toBe("false");
-
-    fireEvent.click(toggle);
-    expect(pauseSpy).toHaveBeenCalled();
-    const resumeButton = screen.getByRole("button", { name: "배경 영상 재생" });
-    expect(resumeButton.getAttribute("aria-pressed")).toBe("true");
-    expect(video?.autoplay).toBe(false);
-
-    fireEvent.click(resumeButton);
-    expect(playSpy).toHaveBeenCalled();
-    expect(screen.getByRole("button", { name: "배경 영상 일시정지" }).getAttribute("aria-pressed")).toBe("false");
-  });
-
-  it("prefers-reduced-motion 환경에서는 배경 영상을 자동 재생하지 않는다", () => {
-    motionMocks.reducedMotion = true;
-    const { container } = render(
-      <MemoryRouter>
-        <BrandFilmStoryboard />
-      </MemoryRouter>,
-    );
-
-    const video = container.querySelector("video");
-    expect(video).not.toBeNull();
-    expect(video?.autoplay).toBe(false);
-    expect(pauseSpy).toHaveBeenCalled();
-    expect(screen.queryByRole("button", { name: /배경 영상/u })).toBeNull();
+  it("움직이는 배경 영상을 스스로 틀지 않는다", () => {
+    const { container } = render(<BrandFilmStoryboard label="영상 장면" titles={TITLES} activeChapter={null} onPlay={vi.fn()} />);
+    expect(container.querySelector("video[autoplay]")).toBeNull();
+    expect(container.querySelector("video")).toBeNull();
   });
 });

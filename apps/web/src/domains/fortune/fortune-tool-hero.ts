@@ -89,18 +89,18 @@ export const FORTUNE_TOOL_HERO: Record<FortuneTab, FortuneToolHeroContent> = {
 // 별자리 비주얼용 글리프·이름 — core의 ZodiacSign.glyph와 같은 유니코드 기호를
 // 장식 그리드로만 쓰고, 별자리 판정 자체는 core getZodiacSign이 담당한다.
 export const FORTUNE_ZODIAC_GLYPHS: readonly { glyph: string; ko: string }[] = [
-  { glyph: "♈", ko: "양자리" },
-  { glyph: "♉", ko: "황소자리" },
-  { glyph: "♊", ko: "쌍둥이자리" },
-  { glyph: "♋", ko: "게자리" },
-  { glyph: "♌", ko: "사자자리" },
-  { glyph: "♍", ko: "처녀자리" },
-  { glyph: "♎", ko: "천칭자리" },
-  { glyph: "♏", ko: "전갈자리" },
-  { glyph: "♐", ko: "사수자리" },
-  { glyph: "♑", ko: "염소자리" },
-  { glyph: "♒", ko: "물병자리" },
-  { glyph: "♓", ko: "물고기자리" },
+  { glyph: "♈\uFE0E", ko: "양자리" },
+  { glyph: "♉\uFE0E", ko: "황소자리" },
+  { glyph: "♊\uFE0E", ko: "쌍둥이자리" },
+  { glyph: "♋\uFE0E", ko: "게자리" },
+  { glyph: "♌\uFE0E", ko: "사자자리" },
+  { glyph: "♍\uFE0E", ko: "처녀자리" },
+  { glyph: "♎\uFE0E", ko: "천칭자리" },
+  { glyph: "♏\uFE0E", ko: "전갈자리" },
+  { glyph: "♐\uFE0E", ko: "사수자리" },
+  { glyph: "♑\uFE0E", ko: "염소자리" },
+  { glyph: "♒\uFE0E", ko: "물병자리" },
+  { glyph: "♓\uFE0E", ko: "물고기자리" },
 ];
 
 const FORTUNE_TOOL_TAB_SET: ReadonlySet<string> = new Set(FORTUNE_TAB_ORDER);

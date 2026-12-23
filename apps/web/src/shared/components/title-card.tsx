@@ -70,6 +70,7 @@ function StretchedTitleLink({
 
   return (
     <Link
+      data-app-tooltip-exclude="true"
       href={`/title/${title.slug}`}
       viewTransition={canUseSafeCoverViewTransition()}
       data-route-return-focus={`catalog-title:${title.id}`}
@@ -95,6 +96,20 @@ function CoverSheen() {
       aria-hidden
       className="pointer-events-none absolute inset-0 z-10 bg-[linear-gradient(108deg,transparent_30%,oklch(1_0_0/0.16)_50%,transparent_70%)] opacity-0 motion-safe:group-hover:[animation:card-sheen_0.85s_var(--ease-out-quint)]"
     />
+  );
+}
+
+// 표지에 손을 올리면(또는 초점이 오면) 연재 상태와 줄거리가 표지 위로 떠오른다.
+// 카드 아래에는 고르는 데 쓰는 한 줄(별점·값·볼 수 있는 곳)만 남긴다. 손가락으로 쓰는 기기에서는 상세 화면이 줄거리를 맡는다.
+function CoverStory({ title }: { title: Title }) {
+  if (!title.synopsis) return null;
+  return (
+    <div className="pointer-events-none absolute inset-x-0 top-0 z-[5] hidden flex-col gap-1 bg-scrim/85 px-3 pb-10 pt-11 text-xs text-on-scrim opacity-0 transition-opacity duration-200 [mask-image:linear-gradient(to_bottom,black_72%,transparent)] group-hover:opacity-100 group-focus-within:opacity-100 pointer-fine:flex">
+      <span className="tabular-nums">
+        {STATUS_LABEL[title.status]} · {title.releaseYear}
+      </span>
+      <p className="line-clamp-4 leading-relaxed [word-break:keep-all]">{title.synopsis}</p>
+    </div>
   );
 }
 
@@ -208,6 +223,7 @@ export function TitleCard({
               titleAs={artFirst ? "div" : "h3"}
               hideOverlayText={artFirst}
             />
+            {artFirst ? null : <CoverStory title={title} />}
             <CoverSheen />
           </div>
           {/* 호버 보더 */}
@@ -234,22 +250,16 @@ export function TitleCard({
             </div>
           </div>
         ) : (
-          <div className="mt-2.5 flex flex-col gap-1.5 px-1.5">
-            <div className="flex items-center justify-between gap-2">
+          <div className="mt-2 flex min-h-6 items-center justify-between gap-2 px-1.5">
+            <span className="flex min-w-0 items-center gap-2">
               <RatingInline value={title.stats.ratingAvg} estimated={statsAreEstimated(title)} size="xs" />
               {title.availability.length > 0 ? (
-                <span className={cn("shrink-0 text-xs font-medium", price.tone)}>{price.label}</span>
-              ) : null}
-            </div>
-            <div className="flex items-center justify-between gap-2">
-              <span className="min-w-0 truncate text-xs text-fg-2">
-                {STATUS_LABEL[title.status]} · {title.releaseYear}
-              </span>
-              <AvailabilityDots availability={title.availability} max={3} className="shrink-0" />
-            </div>
-            <p className="mt-1 line-clamp-2 border-t border-line/50 pt-2 text-xs leading-relaxed text-fg-2">
-              {title.synopsis}
-            </p>
+                <span className={cn("truncate text-xs font-medium", price.tone)}>{price.label}</span>
+              ) : (
+                <span className="truncate text-xs text-fg-2">{STATUS_LABEL[title.status]}</span>
+              )}
+            </span>
+            <AvailabilityDots availability={title.availability} max={3} className="shrink-0" />
           </div>
         )}
 
@@ -306,7 +316,6 @@ export function TitleRow({ title, className }: { title: Title; className?: strin
             estimated={statsAreEstimated(title)}
             size="xs"
           />
-          <span className="hidden text-line-strong sm:inline">·</span>
           {title.genres.slice(0, 2).map((g) => (
             <GenreChip key={g} genre={g} size="sm" />
           ))}

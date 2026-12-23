@@ -1,5 +1,6 @@
+import { RotateCcw } from "lucide-react";
 import { useState } from "react";
-import { motion, useReducedMotion } from "motion/react";
+import { useReducedMotion } from "motion/react";
 
 import { TarotMotif } from "./TarotMotif";
 import { getTarotArtPath } from "./tarot-art";
@@ -7,6 +8,7 @@ import { getTarotVisual, tarotAccent, tarotFaceGradient } from "./tarot-visuals"
 import { resolveAssetUrl } from "@/shared/catalog/catalog-static";
 
 import { Card3D } from "@/shared/components/ui/card-3d";
+import { cn } from "@/shared/lib/utils";
 
 interface TarotCardFaceProps {
   card: {
@@ -19,111 +21,55 @@ interface TarotCardFaceProps {
   className?: string;
 }
 
-// 메이저 아르카나 카드 한 장 — 사진풍 아트가 있는 카드는 아트 페이스로,
-// 없거나 로드에 실패하면 카드별 고유 색상(hue)·모티프 글리프의 벡터 페이스로
-// 그려진다. 정/역방향은 아트·글리프 회전과 배지로 구분한다.
+/**
+ * 타로 카드 한 장. 그림이 카드를 채우고, 아래 이름표에 번호·이름과 열쇠말 한 줄만 둔다.
+ * 역방향이면 그림을 뒤집고 이름표에 되돌림 표시를 붙인다. 그림을 못 받으면 문양으로 대신한다.
+ * 세 장을 나란히 놓는 휴대폰처럼 카드가 좁으면 그림이 가려지지 않게 이름만 남긴다.
+ */
 export function TarotCardFace({ card, className }: TarotCardFaceProps) {
   const reducedMotion = useReducedMotion();
   const visual = getTarotVisual(card.id);
-  const accent = tarotAccent(visual.hue);
   const reversed = card.type === "reversed";
+  // 마이너 카드는 이름에 이미 번호가 들어 있다(컵 6). 메이저만 로마 숫자를 앞에 둔다.
+  const isMajor = card.id < 22;
   const artPath = getTarotArtPath(card.id);
   const [artFailed, setArtFailed] = useState(false);
   const showArt = artPath !== null && !artFailed;
+  const turned = reversed ? { transform: "rotate(180deg)" } : undefined;
 
   return (
-    <Card3D maxTilt={reducedMotion ? 0 : 14} scale={reducedMotion ? 1 : 1.04} className={className}>
+    <Card3D maxTilt={reducedMotion ? 0 : 14} scale={reducedMotion ? 1 : 1.04} className={cn("rounded-2xl", className)}>
       <div
-        className="relative flex aspect-[2/3] flex-col justify-between overflow-hidden rounded-2xl bg-scrim p-3 text-center"
-      style={{
-        backgroundImage: tarotFaceGradient(visual.hue),
-        border: `2px solid ${accent}`,
-        boxShadow: `0 14px 36px -10px oklch(0.3 0.12 ${visual.hue} / 0.5)`,
-      }}
-    >
-      {/* 사진풍 카드 아트 — 로드 실패 시 벡터 페이스로 폴백 */}
-      {showArt && (
-        <img
-          src={resolveAssetUrl(artPath)}
-          alt=""
-          aria-hidden
-          onError={() => setArtFailed(true)}
-          className="absolute inset-0 h-full w-full object-cover"
-          style={reversed ? { transform: "rotate(180deg)" } : undefined}
-        />
-      )}
-      {/* 코너 글로 */}
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-0"
-        style={{ background: `radial-gradient(120% 80% at 50% 0%, oklch(0.85 0.12 ${visual.hue} / 0.22), transparent 60%)` }}
-      />
-      {/* 빛 스윕 — 카드 위를 반복해 지나는 광택 */}
-      <motion.div
-        aria-hidden
-        className="pointer-events-none absolute inset-0"
-        style={{
-          background: "linear-gradient(115deg, transparent 38%, oklch(0.98 0.02 90 / 0.35) 50%, transparent 62%)",
-          backgroundSize: "260% 100%",
-        }}
-        animate={reducedMotion ? { backgroundPositionX: "-40%" } : { backgroundPositionX: ["140%", "-40%"] }}
-        transition={{ duration: 3.2, ease: "easeInOut", repeat: 0, repeatDelay: 1.8 }}
-      />
-
-      {/* 상단: 로마 숫자 + 영문명 */}
-      <div
-        className="relative z-10 border-b pb-2"
-        style={{ borderColor: `color-mix(in oklch, ${accent} 25%, transparent)`, background: showArt ? "rgba(0,0,0,0.38)" : undefined }}
+        className="@container relative flex aspect-[2/3] flex-col justify-end overflow-hidden rounded-2xl border-2 border-line-strong bg-scrim"
+        style={showArt ? undefined : { backgroundImage: tarotFaceGradient(visual.hue) }}
       >
-        <span className="font-display text-sm font-extrabold tracking-wide" style={{ color: accent }}>
-          {visual.roman}
-        </span>
-        <span className="mt-0.5 block font-display text-xs font-bold uppercase tracking-wide text-on-scrim/70">
-          {card.nameEn}
-        </span>
-      </div>
-
-      {/* 중앙: 사진 아트가 없을 때만 모티프 글리프 (은은한 떠오름 + 글로우) */}
-      <div className="relative z-10 flex flex-1 items-center justify-center">
-        {!showArt && (
-          <motion.div
-            className="grid place-items-center"
-            style={{ transform: reversed ? "rotate(180deg)" : undefined, filter: `drop-shadow(0 3px 14px ${accent})` }}
-            animate={reducedMotion ? { y: 0, scale: 1 } : { y: [0, -5, 0], scale: [1, 1.06, 1] }}
-            transition={{ duration: 3.4, ease: "easeInOut", repeat: 0 }}
-          >
+        {showArt ? (
+          <img
+            src={resolveAssetUrl(artPath)}
+            alt=""
+            aria-hidden
+            onError={() => setArtFailed(true)}
+            className="absolute inset-0 h-full w-full object-cover"
+            style={turned}
+          />
+        ) : (
+          <span aria-hidden className="grid flex-1 place-items-center" style={{ ...turned, color: tarotAccent(visual.hue) }}>
             <TarotMotif id={visual.motif} size={64} />
-          </motion.div>
+          </span>
         )}
-      </div>
-
-      {/* 하단: 한글명 + 정/역 배지 + 키워드 */}
-      <div
-        className="relative z-10 border-t pt-2"
-        style={{ borderColor: `color-mix(in oklch, ${accent} 25%, transparent)`, background: showArt ? "rgba(0,0,0,0.38)" : undefined }}
-      >
-        <span className="block font-serif text-lg font-extrabold text-on-scrim drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]">
-          {card.name}
-        </span>
-        <span
-          className="mx-auto mt-1 inline-block rounded-full px-2 py-0.5 text-xs font-bold uppercase tracking-wider"
-          style={{ background: "rgba(0,0,0,0.45)", color: accent }}
-        >
-          {reversed ? "역방향 · Reversed" : "정방향 · Upright"}
-        </span>
-        <div className="mt-2 flex flex-wrap justify-center gap-1">
-          {card.keywords.slice(0, 3).map((kw, i) => (
-            <span
-              key={i}
-              className="rounded px-1.5 py-0.5 text-xs text-on-scrim/85"
-              style={{ background: "rgba(0,0,0,0.5)", border: `1px solid ${accent}30` }}
-            >
-              #{kw}
-            </span>
-          ))}
+        <div className="relative bg-panel px-2 py-1.5 text-center">
+          <p className="flex flex-wrap items-center justify-center gap-x-1.5 text-sm font-bold text-fg @max-[9rem]:text-xs">
+            {isMajor && <span aria-hidden className="text-xs font-semibold text-fg-3 @max-[9rem]:hidden">{visual.roman}</span>}{" "}
+            {card.name}{" "}
+            {reversed && (
+              <span className="inline-flex items-center gap-0.5 text-xs font-semibold text-accent @max-[9rem]:absolute @max-[9rem]:bottom-full @max-[9rem]:right-1 @max-[9rem]:mb-1 @max-[9rem]:rounded-full @max-[9rem]:bg-panel @max-[9rem]:p-1">
+                <RotateCcw aria-hidden className="size-3" /><span className="@max-[9rem]:sr-only">역방향</span>
+              </span>
+            )}
+          </p>
+          <p className="truncate text-xs text-fg-3 @max-[9rem]:hidden">{card.keywords.slice(0, 2).join(" · ")}</p>
         </div>
       </div>
-    </div>
-  </Card3D>
+    </Card3D>
   );
 }

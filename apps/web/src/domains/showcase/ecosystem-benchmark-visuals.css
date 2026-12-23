@@ -127,16 +127,6 @@
   color: var(--eb-forest);
 }
 
-.eb-primary-btn {
-  background-color: var(--eb-forest);
-  border: 1px solid var(--eb-forest);
-  color: var(--eb-on-forest);
-}
-
-.eb-primary-btn:hover {
-  border-color: var(--eb-ink);
-}
-
 .eb-outline-btn {
   background-color: var(--eb-card);
   border: 1px solid var(--eb-border-strong);
@@ -230,7 +220,6 @@
   .eb-chip,
   .eb-badge,
   .eb-outline-btn,
-  .eb-primary-btn,
   .eb-svg-frame {
     box-shadow: none !important;
     border-width: 2px;
@@ -244,7 +233,6 @@
 
   .eb-tab-active,
   .eb-chip-active,
-  .eb-primary-btn,
   .eb-root [aria-selected="true"],
   .eb-root [aria-pressed="true"] {
     background-color: SelectedItem;

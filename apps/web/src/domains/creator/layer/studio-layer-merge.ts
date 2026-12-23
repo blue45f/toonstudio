@@ -6,7 +6,11 @@
  * BACK = index 0, FRONT = last (matches studio-layers.ts).
  */
 
-import { isEffectivelyHidden, isEffectivelyLocked, type LayerGroup, type LayerItemLike } from "./layers";
+import { findGroup, isEffectivelyHidden, isEffectivelyLocked, type LayerGroup, type LayerItemLike } from "./layers";
+import { studioCompositePathOf } from "./studio-clip-base";
+import { isWithinOneCompositeFolder } from "./studio-composite-folders";
+
+import type { StudioCompositeFolder } from "@toonstudio/contracts/studio-composite-folder";
 
 export type StudioLayerMergeKind = "merge-down" | "merge-selected" | "flatten-visible";
 
@@ -32,6 +36,10 @@ export interface StudioLayerMergePlan {
   insertIndex: number;
   /** Union bounds of sources when bounds map is provided; otherwise null. */
   bounds: StudioLayerBounds | null;
+  /** 합친 그림이 들어갈 그룹. 원본이 서로 다른 그룹의 것이면 합성 폴더 안에서만 맨 아래 원본의 그룹을 따른다. */
+  groupId?: string;
+  /** 원본이 모두 들어 있는 합성 폴더. 합친 그림도 이 안에 남아야 보이는 모습이 그대로다. */
+  compositePath: readonly StudioCompositeFolder[];
   /**
    * Suggested name for the result row. Never a raw element id — the row this names is read by a
    * human, and `병합 e6659cca` told them nothing except that something hashed happened.
@@ -107,6 +115,7 @@ function resultNameFor(front: LayerItemLike, count: number, bakesToSingleLayer: 
 function planFromIndices(
   kind: StudioLayerMergeKind,
   items: readonly LayerItemLike[],
+  groups: LayerGroup[],
   indices: readonly number[],
   boundsById?: ReadonlyMap<string, StudioLayerBounds>
 ): StudioLayerMergeResult {
@@ -119,6 +128,13 @@ function planFromIndices(
     zIndex,
   }));
   const removeIds = sources.map((source) => source.id);
+  if (!isWithinOneCompositeFolder(sorted.map((zIndex) => items[zIndex]!), groups)) {
+    return { ok: false, reason: "한 장으로 합쳐 얹는 폴더 안팎의 레이어는 함께 합칠 수 없어요. 같은 폴더의 레이어만 고르거나 폴더를 ‘통과’로 바꿔 주세요." };
+  }
+  const { groupId } = items[sorted[0]!]!;
+  const group = findGroup(groups, groupId);
+  const compositePath = (group && studioCompositePathOf(group)) ?? [];
+  const staysInGroup = compositePath.length > 0 || sorted.every((zIndex) => items[zIndex]!.groupId === groupId);
   const front = items[sorted[sorted.length - 1]!]!;
   const bakesToSingleLayer = studioLayerSourcesBakeToSingleLayer(
     sorted.map((zIndex) => items[zIndex]!)
@@ -131,6 +147,8 @@ function planFromIndices(
       sources,
       insertIndex: sorted[0]!,
       bounds: unionBounds(boundsById, removeIds),
+      ...(staysInGroup && groupId !== undefined ? { groupId } : {}),
+      compositePath,
       resultName: resultNameFor(front, sorted.length, bakesToSingleLayer),
       bakesToSingleLayer,
     },
@@ -159,7 +177,7 @@ export function planStudioLayerMergeDown(input: {
   if (isEffectivelyHidden(upper, groups) || isEffectivelyHidden(lower, groups)) {
     return { ok: false, reason: "숨긴 레이어는 합칠 수 없어요. 표시한 뒤 다시 시도하세요." };
   }
-  return planFromIndices("merge-down", input.items, [index - 1, index], input.boundsById);
+  return planFromIndices("merge-down", input.items, groups, [index - 1, index], input.boundsById);
 }
 
 /** Merge all currently selected layers (2+) into one, preserving relative order. */
@@ -186,7 +204,7 @@ export function planStudioLayerMergeSelected(input: {
   if (indices.length < 2) {
     return { ok: false, reason: "합치려면 레이어를 두 개 이상 선택하세요." };
   }
-  return planFromIndices("merge-selected", input.items, indices, input.boundsById);
+  return planFromIndices("merge-selected", input.items, groups, indices, input.boundsById);
 }
 
 /** Flatten all effectively visible, unlocked layers into one composite plan. */
@@ -208,7 +226,7 @@ export function planStudioLayerFlattenVisible(input: {
   if (indices.length < 2) {
     return { ok: false, reason: "평탄화할 표시 레이어가 충분하지 않아요." };
   }
-  return planFromIndices("flatten-visible", input.items, indices, input.boundsById);
+  return planFromIndices("flatten-visible", input.items, groups, indices, input.boundsById);
 }
 
 /**
@@ -223,5 +241,6 @@ export function applyStudioLayerMergePlan<T extends LayerItemLike>(
   const remove = new Set(plan.removeIds);
   const kept = items.filter((item) => !remove.has(item.id));
   const insertAt = Math.max(0, Math.min(plan.insertIndex, kept.length));
-  return [...kept.slice(0, insertAt), composite, ...kept.slice(insertAt)];
+  const placed = plan.groupId === undefined ? composite : { ...composite, groupId: plan.groupId };
+  return [...kept.slice(0, insertAt), placed, ...kept.slice(insertAt)];
 }

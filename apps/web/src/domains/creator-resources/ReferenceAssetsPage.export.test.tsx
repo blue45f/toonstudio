@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { buildReferenceAssetsCsv } from "./reference-assets-csv";
 import { ReferenceAssetsPage } from "./ReferenceAssetsPage";
+import { lastToast, pickMore } from "./scene-test-helpers";
 
 import type { CreatorResource } from "@/shared/lib/creator-resources";
 
@@ -104,12 +105,12 @@ describe("창작 레퍼런스 아틀라스 링크 공유 및 출처 CSV 내보�
     renderReferencePage("/research/assets?q=armor&page=1");
     expect(await screen.findByText("Maximilian Field Armor")).toBeTruthy();
 
-    fireEvent.click(screen.getByRole("button", { name: "검색 조건 링크 복사" }));
+    pickMore("검색 조건 링크 복사");
     await waitFor(() => expect(clipboardWrite).toHaveBeenCalledTimes(1));
     expect(clipboardWrite.mock.calls[0]![0]).toContain("/research/assets?q=armor");
-    expect(screen.getByRole("button", { name: "검색 조건 링크 복사됨" })).toBeTruthy();
+    await waitFor(() => expect(lastToast()).toEqual({ message: "검색 조건 링크를 복사했어요.", tone: "success" }));
 
-    fireEvent.click(screen.getByRole("button", { name: "레퍼런스 출처 CSV" }));
+    pickMore("레퍼런스 출처 CSV");
     expect(createUrl).toHaveBeenCalledTimes(1);
     expect(anchorClick.mock.instances[0]).toHaveProperty("download", "toonstudio-reference-assets.csv");
 

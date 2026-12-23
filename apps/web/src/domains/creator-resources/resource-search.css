@@ -1,20 +1,36 @@
 /* 기관별 검색 화면에만 적용한다. 제공처 소개·공통 문서의 기본 배치는 바꾸지 않는다. */
-.resource-search-page .resource-atelier { padding-block: 1rem; }
-.resource-search-page .resource-atelier > :not([hidden]) ~ :not([hidden]) { margin-block-start: 1.25rem; }
-.resource-search-page .resource-search-header { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; min-width: 0; padding: 0; border: 0; background: none; box-shadow: none; }
-.resource-search-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; }
-.resource-search-page :is(button, select, input, summary, a.fx-press) { min-height: 3rem; }
+.resource-search-page .resource-search-header { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; min-width: 0; }
+.resource-search-page :is(button, select, input, summary, a.fx-press) { min-height: 2.75rem; }
 .resource-search-page :is(input, select) { min-width: 0; font-size: 1rem; }
-.resource-search-page .resource-search-submit { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .5rem; }
-.resource-search-disclosures { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: .5rem; }
-.resource-search-disclosures details { min-width: 0; border: 1px solid var(--color-line); border-radius: .75rem; background: var(--color-panel); }
-.resource-search-disclosures details[open] { grid-column: 1 / -1; }
-.resource-search-disclosures summary, .resource-search-tools > summary { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .5rem .75rem; cursor: pointer; font-size: 1rem; font-weight: 600; list-style: none; }
-.resource-search-disclosures summary::-webkit-details-marker, .resource-search-tools > summary::-webkit-details-marker { display: none; }
-.resource-search-disclosures summary:focus-visible, .resource-search-tools > summary:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
-.resource-search-disclosure-body { display: grid; gap: 1rem; max-height: min(65dvh, 32rem); overflow-y: auto; overscroll-behavior: contain; border-top: 1px solid var(--color-line); padding: .75rem; }
-.resource-search-disclosure-body a.fx-press { justify-content: flex-start; white-space: normal; text-align: left; }
-.resource-search-tools { border: 1px solid var(--color-line); border-radius: .75rem; }
+.open-material-search { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .5rem; max-width: 44rem; }
+.resource-search-page .resource-search-submit { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: .5rem; max-width: 44rem; }
+.open-material-search :is(input, button),
+.resource-search-submit :is(input, button) { min-block-size: 3.25rem; }
+.open-material-search button[type="submit"],
+.resource-search-submit button[type="submit"] { border-color: var(--color-accent); background: var(--color-accent); color: var(--color-on-accent); font-weight: 750; padding-inline: 1.25rem; }
+.open-material-search button[type="submit"]:hover,
+.resource-search-submit button[type="submit"]:hover { background: var(--color-accent-2); }
+.resource-saved-toggle { gap: .35rem; min-width: 3.25rem; }
+.resource-saved-toggle[aria-pressed="true"] { border-color: var(--color-accent); color: var(--color-accent); background: var(--color-accent-soft); }
+
+/* 추천 검색어: 폰에서는 옆으로 민다. */
+.resource-example-queries { display: flex; gap: .5rem; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; padding: 3px; margin: -3px; }
+.resource-example-queries::-webkit-scrollbar { display: none; }
+.resource-example-queries > button { flex: none; white-space: nowrap; border-radius: 999px; padding-inline: 1rem; }
+
+/* 같은 자리에서 바꿔 보는 두세 갈래. */
+.resource-segments:not([hidden]) { display: flex; gap: 1.25rem; border-block-end: 1px solid var(--color-line); }
+.resource-segments > a { display: inline-flex; align-items: center; gap: .35rem; text-decoration: none; }
+.resource-segments > :is(button, a) { min-block-size: 2.75rem; padding: 0; border: 0; border-block-end: 2px solid transparent; margin-block-end: -1px; background: none; color: var(--color-fg-2); font-size: .9375rem; font-weight: 650; white-space: nowrap; cursor: pointer; }
+.resource-segments > :is([aria-pressed="true"], [aria-current="page"]) { border-color: var(--color-accent); color: var(--color-fg); }
+.resource-segments > :is(button, a):focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+
+
+.resource-refine > summary { display: inline-flex; min-block-size: 2.75rem; align-items: center; gap: .5rem; cursor: pointer; list-style: none; font-size: .9375rem; font-weight: 650; color: var(--color-fg-2); }
+.resource-refine > summary::-webkit-details-marker { display: none; }
+.resource-refine > summary:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+.resource-refine[open] > summary { color: var(--color-fg); margin-block-end: .5rem; }
 @media (prefers-reduced-motion: reduce) { .resource-search-page * { scroll-behavior: auto; } }
 
-.resource-search-page button { min-width: 3rem; }
+.weather-light-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+@media (min-width: 48rem) { .weather-light-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }

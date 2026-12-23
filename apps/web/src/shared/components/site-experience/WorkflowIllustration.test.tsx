@@ -11,7 +11,6 @@ import {
   WORKFLOW_MANUSCRIPT_ART, WORKFLOW_VISUALS, WORKFLOW_VISUAL_COPY,
   workflowIllustrationSource, workflowIllustrationSources, workflowManuscriptArtSource,
 } from './workflow-illustration';
-import { SiteArtwork } from './SiteArtwork';
 
 const originalLanguage = useI18n.getState().lang;
 beforeEach(() => useI18n.setState({ lang: 'ko' }));
@@ -98,12 +97,5 @@ describe('역할별 설명 일러스트', () => {
   it('예전 폭별 래스터 자리도 원고 SVG 한 장을 받는다', () => {
     expect(workflowIllustrationSource('learn', 960)).toBe('/brand/manuscript-cards/sketch-to-ink-wide.svg');
     expect(workflowIllustrationSources('learn')).toBeUndefined();
-    const view = render(<SiteArtwork image="world" purpose="learn" alt="학습" view="composition" />);
-    const image = screen.getByRole('img');
-    expect(image.getAttribute('src')).toBe(workflowIllustrationSource('learn'));
-    expect(image.hasAttribute('srcset')).toBe(false);
-    expect(view.container.querySelector('[data-artwork-view="composition"]')).not.toBeNull();
-    fireEvent.error(image);
-    expect(image.getAttribute('src')).not.toBe(workflowIllustrationSource('learn'));
   });
 });

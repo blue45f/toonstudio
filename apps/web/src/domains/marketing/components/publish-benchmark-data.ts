@@ -10,10 +10,6 @@ export const PUBLISH_BENCHMARK_DATASET: DomainBenchmarkDataset = {
   path: "/about/technology/publish-benchmarks",
   routeSlug: "publish-benchmarks",
   testIdPrefix: "publish-peer",
-  eyebrow: {
-    ko: "PUBLISHING PREFLIGHT, AUTO-SLICE & RIGHTS BOM · PEER-TO-PEER",
-    en: "PUBLISHING PREFLIGHT, AUTO-SLICE & RIGHTS BOM · PEER-TO-PEER",
-  },
   title: {
     ko: "출판 프리플라이트 · 자동 슬라이싱 · Rights BOM 저작권 검수 7종 비교",
     en: "7 Publishing Preflight, Auto-Slicing & Rights BOM Tools Benchmark",
@@ -45,49 +41,49 @@ export const PUBLISH_BENCHMARK_DATASET: DomainBenchmarkDataset = {
     {
       id: "safe-slicing",
       label: { ko: "말풍선 회피 안전 슬라이싱", en: "Bubble-Safe Auto-Slicing" },
-      shortLabel: { ko: "안전 슬라이싱", en: "Safe Slicing" },
+      shortLabel: { ko: "자르기", en: "Slicing" },
       description: { ko: "대사·핵심 얼굴이 경계에서 잘리지 않도록 여백을 찾아 세로 분할", en: "Splitting tall episodes along quiet gutters without bisecting balloons" },
     },
     {
       id: "platform-spec-check",
       label: { ko: "플랫폼 규격 자동 검수", en: "Platform Spec Preflight" },
-      shortLabel: { ko: "플랫폼 규격 검수", en: "Spec Preflight" },
+      shortLabel: { ko: "규격", en: "Specs" },
       description: { ko: "네이버·카카오·글로벌 캔버스별 가로폭·최대 높이·용량 자동 검증", en: "Automated checks for width, max chunk height and file weight per channel" },
     },
     {
       id: "rights-bom-gate",
       label: { ko: "Rights BOM·라이선스 출고 차단", en: "Fail-Closed Rights BOM Gate" },
-      shortLabel: { ko: "Rights BOM 차단", en: "Rights BOM" },
+      shortLabel: { ko: "권리", en: "Rights" },
       description: { ko: "상업 불가·출처 미확인 브러시·3D·폰트가 섞이면 출고 전 경고·차단", en: "Blocking delivery when non-commercial or unverified assets appear" },
     },
     {
       id: "provenance-audit",
       label: { ko: "AI·소재 출처 영수증 증빙", en: "Asset & AI Provenance Receipt" },
-      shortLabel: { ko: "출처 영수증", en: "Provenance" },
+      shortLabel: { ko: "출처", en: "Origin" },
       description: { ko: "출판사·파트너 제출용 소재 목록과 AI 보조 사용 이력 기록", en: "Auditable manifest of third-party assets and AI assist disclosures" },
     },
     {
       id: "color-print-export",
       label: { ko: "색상 프로파일·인쇄/PDF 출력", en: "Color Profile & Print/PDF" },
-      shortLabel: { ko: "색상·인쇄/PDF", en: "Color & PDF" },
+      shortLabel: { ko: "인쇄", en: "Print" },
       description: { ko: "sRGB 웹 출력부터 단행본 CMYK·PDF 조판 호환성", en: "Color accuracy across sRGB web delivery and print/PDF editions" },
     },
     {
       id: "multi-channel-pack",
       label: { ko: "납품·연재 일정·다채널 패키지", en: "Delivery, Release Schedule & Packs" },
-      shortLabel: { ko: "납품·연재 일정", en: "Delivery & Serial" },
+      shortLabel: { ko: "일정", en: "Schedule" },
       description: { ko: "국내·글로벌 다채널 규격 번들, 연재 캘린더와 회차 이슈 추적 연계", en: "Bundling multi-channel specs with release calendars and issue sign-off" },
     },
     {
       id: "thumbnail-metadata",
       label: { ko: "썸네일·대체텍스트·메타데이터", en: "Thumbnails, Alt-Text & Metadata" },
-      shortLabel: { ko: "썸네일·메타", en: "Thumbs & Meta" },
+      shortLabel: { ko: "썸네일", en: "Thumbs" },
       description: { ko: "회차 대표 썸네일 크롭, 접근성 대체텍스트, 화수 메타 동시 준비", en: "Generating episode thumbnails, alt-text accessibility and release metadata" },
     },
     {
       id: "zero-roundtrip",
       label: { ko: "편집→출고 무왕복 자동화", en: "Zero-Roundtrip In-Editor Flow" },
-      shortLabel: { ko: "무왕복 출고", en: "Zero Roundtrip" },
+      shortLabel: { ko: "바로 출고", en: "Direct" },
       description: { ko: "오류 발견 시 외부 앱을 오가지 않고 캔버스에서 즉시 고쳐 재출고", en: "Fixing flagged issues directly on canvas without file round-trips" },
     },
   ],
@@ -119,10 +115,6 @@ export const PUBLISH_BENCHMARK_DATASET: DomainBenchmarkDataset = {
     },
   ],
   defaultPresetId: "publish-core-four",
-  selfPositionHeading: {
-    ko: "출판·권리 검수 영역에서 ToonStudio의 현재 구현(Current)과 향후 목표(Target)",
-    en: "ToonStudio Current vs Target Boundary in Publishing & Rights QA",
-  },
   selfPositionIntro: {
     ko: "마감 직전 말풍선 절단 사고와 상업 라이선스 분쟁 위험을 자동 사전 검수로 줄이기 위해 Delivery Pack과 Rights BOM 게이트를 구현했습니다.",
     en: "Built Delivery Pack and fail-closed Rights BOM validation to prevent last-minute slice breaks and unverified asset disputes.",
@@ -165,10 +157,6 @@ export const PUBLISH_BENCHMARK_DATASET: DomainBenchmarkDataset = {
       },
     },
   ],
-  insightsHeading: {
-    ko: "출판·권리 검수 도구 비교에서 도출한 내재화 인사이트",
-    en: "Internalization Insights From Publishing & Rights Peers",
-  },
   insights: [
     {
       id: "insight-safe-slicing",

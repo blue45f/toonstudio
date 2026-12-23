@@ -138,8 +138,7 @@ export function StudioVrmPoserPanelBodyC({ h }: { h: StudioVrmPoserHost }) {
     recolorCostumeMesh,
     recolorCostumeSlot,
     resetCostume,
-    setActivePoseId,
-    setCustomBones,
+    handleMotionClipSelect,
   } = h;
   const { addVrmProp, updateVrmProp, removeVrmProp, clearVrmProps } = createStudioVrmPropActions(h);
   return (
@@ -512,10 +511,7 @@ export function StudioVrmPoserPanelBodyC({ h }: { h: StudioVrmPoserHost }) {
                 )}
                 <StudioVrmMotionClipSection
                   disabled={!vrm || webcamActive}
-                  onApplyVrmaPreset={(result) => {
-                    setActivePoseId?.("custom");
-                    setCustomBones?.(result.bones);
-                  }}
+                  onApplyVrmaPreset={handleMotionClipSelect}
                 />
               </details>
 

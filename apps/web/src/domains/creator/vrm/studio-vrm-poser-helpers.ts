@@ -15,6 +15,7 @@ import { studioVrmCustomExpressionLabel } from "./studio-vrm-generate-expression
 import { createRestingHand, createStudioVrmHandPose, type StudioVrmHandPoseType } from "./studio-vrm-hand-poses";
 import { StudioVrmPngWorkerError } from "./studio-vrm-png-worker-client";
 import { restoreStudioVrmBakedPose } from "./studio-vrm-pose-bake";
+import { studioVrmPoseHeightOnFloor } from "./studio-vrm-pose-floor";
 import { EMPTY_STUDIO_VRM_POSE_TRANSLATIONS } from "./studio-vrm-pose-translations";
 import {
   BONE_CATEGORIES,
@@ -113,12 +114,9 @@ export function buildStudioVrmSpawnPose(vrm: VRM, modelId: string) {
     return Object.fromEntries(Object.entries(values).filter(([name]) =>
       isStudioHumanoidBoneName(name) && vrm.humanoid.getNormalizedBoneNode(name)));
   }
-  return {
-    id: preset.id,
-    yOffset: preset.yOffset ?? 0,
-    bones: retargetStudioVrmPresetPose(vrm, supported(stripFingerBones(preset.bones))),
-    fingerEdits: supported<Vec3>({ ...createRestingHand("left"), ...createRestingHand("right") }),
-  };
+  const bones = retargetStudioVrmPresetPose(vrm, supported(stripFingerBones(preset.bones)));
+  const fingerEdits = supported<Vec3>({ ...createRestingHand("left"), ...createRestingHand("right") });
+  return { id: preset.id, bones, fingerEdits, yOffset: studioVrmPoseHeightOnFloor(vrm, { bones, fingerEdits }) };
 }
 
 export function mergeStudioVrmFingerRotationsIntoBones(

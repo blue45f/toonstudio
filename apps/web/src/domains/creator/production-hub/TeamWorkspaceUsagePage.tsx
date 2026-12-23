@@ -1,6 +1,6 @@
 import "./production-hub-i18n";
 import "../studio-shell/creator-workflow-surfaces.css";
-import { Download, Link2 } from "lucide-react";
+import { Download, Gauge, Link2, ScrollText, UsersRound } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import type {
@@ -12,6 +12,7 @@ import { useApp } from "@/shared/lib/store";
 import { requestAuthModalOpen } from "@/domains/auth/public/session/auth-modal-intent";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { getApiErrorMessage, httpStatus } from "@/platform/api";
+import { MoreMenu } from "@/shared/components/scene/MoreMenu";
 import { TeamAreaNavigation } from "@/shared/components/TeamAreaNavigation";
 import { copyText } from "@/shared/lib/copy-text";
 import { getTeamUsage, getTeamWorkspace } from "./team-workspace-api";
@@ -21,8 +22,10 @@ import {
   parseUsageGaugeScopeParam,
   type UsageGaugeScope,
 } from "./team-workspace-usage-csv";
+import { ProductionGuestSheet } from "./ProductionGuestSheet";
 import { getCurrentUiLocale, formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useT } from "@/shared/lib/i18n";
+import "./guest-page.css";
 
 const ROLE_LABELS: Record<TeamWorkspaceRole, { ko: string; en: string }> = {
   owner: { ko: "소유자", en: "Owner" },
@@ -32,7 +35,7 @@ const ROLE_LABELS: Record<TeamWorkspaceRole, { ko: string; en: string }> = {
 };
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
-  return <section className="creator-workflow-panel rounded-2xl border border-line bg-card p-5"><h2 className="mb-4 text-lg font-bold">{title}</h2>{children}</section>;
+  return <section><h2 className="mb-3 text-lg font-bold">{title}</h2>{children}</section>;
 }
 
 function formatBytes(bytes: number): string {
@@ -47,51 +50,38 @@ interface GaugeSpec {
   readonly label: string;
   readonly current: number;
   readonly limit: number;
-  readonly detail: string;
   readonly emptyNote?: string;
 }
 
+const RING = 2 * Math.PI * 52;
+
+/** 한도 가운데 지금 쓰는 만큼을 고리로 보여 준다. */
 function UsageGauge({ gauge }: { gauge: GaugeSpec }) {
   const t = useT();
   const percent = gauge.limit > 0 ? Math.min(100, Math.round((gauge.current / gauge.limit) * 100)) : 0;
   const reached = gauge.limit > 0 && gauge.current >= gauge.limit;
-  return <div>
-    <div className="flex flex-wrap items-baseline justify-between gap-2">
-      <dt className="font-semibold">{gauge.label}</dt>
-      <dd className="text-sm text-fg-2">{gauge.current} / {gauge.limit} · {percent}%</dd>
+  return <div className="usage-ring" data-reached={reached}>
+    <div className="usage-ring__dial" role="progressbar" aria-label={gauge.label} aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100}>
+      <svg viewBox="0 0 120 120" aria-hidden="true">
+        <circle cx="60" cy="60" r="52" />
+        {percent > 0 ? <circle cx="60" cy="60" r="52" strokeDasharray={`${(RING * percent) / 100} ${RING}`} /> : null}
+      </svg>
+      <strong aria-hidden="true">{gauge.current}</strong>
     </div>
-    <div
-      role="progressbar"
-      aria-label={gauge.label}
-      aria-valuenow={percent}
-      aria-valuemin={0}
-      aria-valuemax={100}
-      className="mt-2 h-2 overflow-hidden rounded-full bg-raised"
-    >
-      <div className={`h-full rounded-full ${reached ? "bg-warn" : "bg-accent"}`} style={{ width: `${percent}%` }} />
-    </div>
-    <p className="mt-2 text-sm text-fg-2">{gauge.detail}</p>
-    {gauge.current === 0 && gauge.emptyNote && <p className="mt-1 text-sm text-fg-3">{gauge.emptyNote}</p>}
-    {reached && <p className="mt-1 text-sm text-warn">{t("productionHub.status.teamUsageLimitReached", "한도에 도달했어요. 새 항목을 추가하려면 기존 항목을 정리해 주세요. 기존 자료는 자동으로 삭제되지 않아요.")}</p>}
+    <dt className="font-semibold">{gauge.label}</dt>
+    <dd className="text-sm text-fg-2 tabular-nums">{gauge.current} / {gauge.limit} · {percent}%</dd>
+    {gauge.current === 0 && gauge.emptyNote ? <dd className="text-sm text-fg-2">{gauge.emptyNote}</dd> : null}
+    {reached ? <dd className="text-sm text-warn">{t("productionHub.status.teamUsageLimitReached", "한도에 도달했어요. 새 항목을 추가하려면 기존 항목을 정리해 주세요. 기존 자료는 자동으로 삭제되지 않아요.")}</dd> : null}
   </div>;
 }
 
 function UsagePageSkeleton() {
-  return <div aria-hidden="true" data-testid="workspace-usage-page-skeleton" className="space-y-5 motion-reduce:animate-none">
-    <section className="creator-workflow-panel rounded-2xl border border-line bg-card p-5">
-      <div className="mb-4 h-7 w-40 rounded bg-raised" />
-      <div className="space-y-5">
-        {[0, 1, 2].map((index) => <div key={index}>
-          <div className="flex justify-between gap-2"><div className="h-5 w-28 rounded bg-raised" /><div className="h-5 w-20 rounded bg-raised" /></div>
-          <div className="mt-2 h-2 rounded-full bg-raised" />
-          <div className="mt-2 h-4 w-2/3 rounded bg-raised" />
-        </div>)}
-      </div>
-    </section>
-    <section className="creator-workflow-panel rounded-2xl border border-line bg-card p-5">
-      <div className="mb-4 h-7 w-48 rounded bg-raised" />
-      <div className="space-y-3">{[0, 1, 2, 3].map((index) => <div key={index} className="h-5 w-3/4 rounded bg-raised" />)}</div>
-    </section>
+  return <div aria-hidden="true" data-testid="workspace-usage-page-skeleton" className="usage-rings">
+    {[0, 1, 2].map((index) => <div key={index} className="usage-ring">
+      <div className="usage-ring__dial"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" /></svg></div>
+      <div className="h-5 w-28 rounded bg-raised" />
+      <div className="h-4 w-20 rounded bg-raised" />
+    </div>)}
   </div>;
 }
 
@@ -148,15 +138,9 @@ function TeamWorkspaceUsageConsole({ userId, workspaceId }: { userId: string | n
 
   return <div data-creator-workflow="team" data-route-ready="team-workspace-usage" className="min-h-dvh bg-canvas px-4 py-6 text-fg">
     <div className="mx-auto max-w-6xl space-y-5"><TeamAreaNavigation />
-    <header className="flex flex-wrap items-end justify-between gap-3 pt-2">
-      <div>
-        <h1 className="text-2xl font-semibold">{detail ? formatI18nTemplate(bt("{v0} 사용량", "{v0} usage"), { v0: detail.workspace.name }) : bt("워크스페이스 사용량", "Workspace usage")}</h1>
-        <p className="mt-2 text-sm text-fg-2">{bt("공통 이용 한도와 지금 쓰는 양을 함께 확인해요. 한도를 넘어도 기존 자료는 자동으로 지워지지 않아요.", "Check plan limits and current usage. Exceeding a limit never auto-deletes your existing data.")}</p>
-      </div>
-      <nav aria-label={bt("사용량 바로가기", "Usage shortcuts")} className="flex flex-wrap gap-x-4 text-sm">
-        <Link className="inline-flex min-h-11 min-w-11 items-center justify-center text-fg-2 hover:text-fg hover:underline" to={detailPath}>{bt("워크스페이스 상세", "Workspace detail")}</Link>
-        <Link className="inline-flex min-h-11 min-w-11 items-center justify-center text-fg-2 hover:text-fg hover:underline" to="/team/people">{bt("전체 팀", "All teams")}</Link>
-      </nav>
+    <header className="flex items-center justify-between gap-3">
+      <h1 className="min-w-0 truncate text-2xl font-semibold">{detail ? formatI18nTemplate(bt("{v0} 사용량", "{v0} usage"), { v0: detail.workspace.name }) : bt("워크스페이스 사용량", "Workspace usage")}</h1>
+      <Link className="inline-flex min-h-11 shrink-0 items-center text-sm font-semibold text-accent" to={detailPath}>{bt("워크스페이스 상세", "Workspace detail")}</Link>
     </header>
 
     {!userId ? <Section title={bt("로그인하면 사용량을 확인할 수 있어요", "Sign in to see usage")}>
@@ -190,6 +174,7 @@ function UsageSections({ workspaceId, workspaceName, usage }: { workspaceId: str
   const [searchParams, setSearchParams] = useSearchParams();
   const scope = parseUsageGaugeScopeParam(searchParams.get("scope"));
   const [copiedLink, setCopiedLink] = useState<"idle" | "copied" | "failed">("idle");
+  const [panel, setPanel] = useState<"limits" | "policy" | null>(null);
   const { counters, policy } = usage;
   const resetLabel = new Date(usage.nextDailyResetAt).toLocaleString(getCurrentUiLocale(), { month: "long", day: "numeric", hour: "2-digit", minute: "2-digit" });
 
@@ -224,7 +209,6 @@ function UsageSections({ workspaceId, workspaceName, usage }: { workspaceId: str
       label: bt("연결한 작품", "Linked projects"),
       current: counters.projects,
       limit: policy.projectsPerWorkspace,
-      detail: bt("이 워크스페이스에 연결된 제작 프로젝트 수예요.", "Production projects linked to this workspace."),
       emptyNote: bt("아직 연결한 작품이 없어요. 상세 화면에서 소유한 프로젝트를 연결할 수 있어요.", "No linked projects yet. Link an owned project from the detail page."),
     },
     {
@@ -232,7 +216,6 @@ function UsageSections({ workspaceId, workspaceName, usage }: { workspaceId: str
       label: bt("구성원 · 대기 초대", "Members & pending invites"),
       current: counters.members + counters.pendingInvites,
       limit: policy.membersPerWorkspace,
-      detail: formatI18nTemplate(bt("구성원 {v0}명, 대기 초대 {v1}건이에요. 대기 중인 초대도 한도에 들어가요.", "{v0} member(s) · {v1} pending invites — pending invites count toward the limit too."), { v0: counters.members, v1: String(counters.pendingInvites) }),
       emptyNote: bt("아직 구성원이 없어요. 상세 화면에서 초대 링크를 만들 수 있어요.", "No members yet. Create an invite link from the detail page."),
     },
     {
@@ -240,7 +223,6 @@ function UsageSections({ workspaceId, workspaceName, usage }: { workspaceId: str
       label: bt("소유 워크스페이스", "Owned workspaces"),
       current: counters.ownedWorkspaces,
       limit: policy.ownedWorkspaces,
-      detail: bt("내가 소유한 워크스페이스 전체 개수예요.", "Workspaces you own in total."),
     },
   ];
 
@@ -251,50 +233,38 @@ function UsageSections({ workspaceId, workspaceName, usage }: { workspaceId: str
     return true;
   });
 
+  const scopes = [
+    { id: "all" as const, label: bt("전체 항목", "All gauges") },
+    { id: "available" as const, label: bt("여유 있음", "Within limit") },
+    { id: "reached" as const, label: bt("한도 도달", "At limit") },
+  ];
+
   return <>
-    <Section title={bt("현재 사용량", "Current usage")}>
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-        <div role="group" aria-label={bt("사용량 상태 필터", "Usage status filter")} className="flex flex-wrap gap-1.5">
-          {(
-            [
-              { id: "all" as const, ko: "전체 항목", en: "All gauges" },
-              { id: "available" as const, ko: "여유 있음", en: "Within limit" },
-              { id: "reached" as const, ko: "한도 도달", en: "At limit" },
-            ]
-          ).map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              aria-pressed={scope === item.id}
-              onClick={() => selectScope(item.id)}
-              className={`min-h-11 rounded-full border px-3.5 text-xs font-semibold transition-colors ${
-                scope === item.id ? "border-accent bg-accent text-on-accent" : "border-line bg-panel text-fg-2 hover:text-fg"
-              }`}
-            >
-              {bt(item.ko, item.en)}
-            </button>
-          ))}
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <button type="button" onClick={() => void handleCopyUsageLink()} className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5" })}>
-            <Link2 className="size-4" aria-hidden="true" />
-            {copiedLink === "copied" ? bt("사용량 링크 복사됨", "Copied link") : copiedLink === "failed" ? bt("복사하지 못했어요. 주소창에서 직접 복사해 주세요", "Copy failed. Copy it from the address bar") : bt("사용량 링크 복사", "Copy usage link")}
-          </button>
-          <button type="button" onClick={handleExportUsageCsv} className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5" })}>
-            <Download className="size-4" aria-hidden="true" />
-            {bt("사용량·한도 CSV", "Export usage CSV")}
-          </button>
-        </div>
+    <section aria-label={bt("현재 사용량", "Current usage")}>
+      <h2 className="sr-only">{bt("현재 사용량", "Current usage")}</h2>
+      <div className="mb-4 flex items-center justify-between gap-2">
+        <MoreMenu label={bt("사용량 상태 필터", "Usage status filter")} text={scopes.find((item) => item.id === scope)?.label} items={scopes.map((item) => ({ ...item, active: item.id === scope, onSelect: () => selectScope(item.id) }))} />
+        <MoreMenu
+          label={bt("더보기", "More")}
+          items={[
+            { id: "limits", label: bt("공통 이용 한도", "Plan limits"), icon: Gauge, opensPanel: true, onSelect: () => setPanel("limits") },
+            { id: "policy", label: bt("운영 정책", "Operation policy"), icon: ScrollText, opensPanel: true, onSelect: () => setPanel("policy") },
+            { id: "copy", label: bt("사용량 링크 복사", "Copy usage link"), icon: Link2, onSelect: () => void handleCopyUsageLink() },
+            { id: "csv", label: bt("사용량·한도 CSV", "Export usage CSV"), icon: Download, onSelect: handleExportUsageCsv },
+            { id: "teams", label: bt("전체 팀", "All teams"), icon: UsersRound, to: "/team/people" },
+          ]}
+        />
       </div>
+      {copiedLink !== "idle" ? <p role="status" className="mb-3 text-sm font-semibold">{copiedLink === "copied" ? bt("사용량 링크 복사됨", "Copied link") : bt("복사하지 못했어요. 주소창에서 직접 복사해 주세요", "Copy failed. Copy it from the address bar")}</p> : null}
       {visibleGauges.length > 0 ? (
-        <dl className="space-y-6">{visibleGauges.map((gauge) => <UsageGauge key={gauge.key} gauge={gauge} />)}</dl>
+        <dl className="usage-rings">{visibleGauges.map((gauge) => <UsageGauge key={gauge.key} gauge={gauge} />)}</dl>
       ) : (
-        <p className="rounded-xl border border-dashed border-line p-4 text-sm text-fg-2">
+        <p className="py-8 text-center text-sm text-fg-2">
           {bt("선택한 조건에 해당하는 항목이 없어요.", "No usage items match this filter.")}
         </p>
       )}
-    </Section>
-    <Section title={bt("공통 이용 한도", "Plan limits")}>
+    </section>
+    {panel === "limits" ? <ProductionGuestSheet title={bt("공통 이용 한도", "Plan limits")} onClose={() => setPanel(null)}>
       <dl className="grid gap-3 sm:grid-cols-2">
         <div><dt className="font-semibold">{bt("원고 원본 저장 한도", "Manuscript original storage limit")}</dt>
           <dd className="mt-1 text-sm text-fg-2">{formatI18nTemplate(bt("워크스페이스당 {v0} · 소유자 전체 {v1}", "{v0} per workspace · {v1} per owner"), { v0: String(formatBytes(policy.workspaceOriginalBytes)), v1: String(formatBytes(policy.ownerOriginalBytes)) })}</dd>
@@ -310,12 +280,14 @@ function UsageSections({ workspaceId, workspaceName, usage }: { workspaceId: str
         <div><dt className="font-semibold">{bt("검수 보기 · 변환 작업", "Review views & conversion jobs")}</dt>
           <dd className="mt-1 text-sm text-fg-2">{formatI18nTemplate(bt("비교 보기 {v0}개, 나란히 보기 {v1}개, 대기 작업 {v2}개, 동시 실행 {v3}개", "{v0} comparison views · {v1} side-by-side · {v2} queued jobs · {v3} running at once"), { v0: String(policy.comparisonViews), v1: String(policy.sideViews), v2: String(policy.queuedJobs), v3: String(policy.runningJobs) })}</dd></div>
       </dl>
-    </Section>
-    <Section title={bt("운영 정책", "Operation policy")}>
+      <p className="mt-4 text-sm text-fg-2">{formatI18nTemplate(bt("구성원 {v0}명, 대기 초대 {v1}건이에요. 대기 중인 초대도 한도에 들어가요.", "{v0} member(s) · {v1} pending invites — pending invites count toward the limit too."), { v0: counters.members, v1: String(counters.pendingInvites) })}</p>
+      <p className="mt-2 text-sm text-fg-2">{bt("한도를 넘어도 기존 자료는 자동으로 지워지지 않아요.", "Exceeding a limit never auto-deletes your existing data.")}</p>
+    </ProductionGuestSheet> : null}
+    {panel === "policy" ? <ProductionGuestSheet title={bt("운영 정책", "Operation policy")} onClose={() => setPanel(null)}>
       <p className="text-sm leading-6 text-fg-2">{usage.operationMode === "free"
         ? bt("지금은 무료로 운영 중이에요. 외부 유료 AI와 사용량 과금 공급자는 제공하지 않아요.", "Currently on the free plan. External paid AI and metered providers are not offered.")
         : bt("유료 운영 정책이 적용돼 있어요. 실제 결제는 아직 지원하지 않아요.", "A paid policy is in effect. Actual billing is not available yet.")}</p>
       <p className="mt-2 text-xs text-fg-3">{formatI18nTemplate(bt("정책 {v0} · revision {v1} · 기존 작품 권한은 그대로예요.", "Policy {v0} · revision {v1} · existing project permissions are kept."), { v0: policy.version, v1: usage.policyRevision })}</p>
-    </Section>
+    </ProductionGuestSheet> : null}
   </>;
 }

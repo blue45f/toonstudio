@@ -83,6 +83,8 @@ test.describe("AI 기획·아이디어·콘티 고도화 워크플로우 (Deskto
       const episodePlanning = new URL(page.url());
       episodePlanning.searchParams.set("view", "episodes");
       // WebKit에서는 이전 대본 탭의 늦은 URL 복원과 새 화면 이동을 분리한다.
+      // 기기 저장소는 한 탭만 쓸 수 있다. 대본 탭을 비워 소유권을 넘긴 뒤 회차 화면을 연다.
+      await page.goto("about:blank");
       const planningPage = await page.context().newPage();
       planningPage.on("pageerror", (err) => pageErrors.push(err.message));
       await planningPage.setViewportSize({ width: viewport.width, height: viewport.height });
@@ -133,11 +135,13 @@ test.describe("AI 기획·아이디어·콘티 고도화 워크플로우 (Deskto
       if (viewport.width < 1024) {
         await page.locator("summary", { hasText: "입력 내용 미리보기" }).click();
       }
+      await page.locator("summary", { hasText: "더 다듬기" }).click();
       await expect(page.getByTestId("story-lab-plot-coach-card")).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
 
       // 3) /studio/ai-lab: 오프라인 게스트 환경 ₩0 로컬 스마트 코치 즉시 브리프 생성
       await page.goto("/studio/ai-lab");
+      await page.getByRole("button", { name: "아이디어 받기", exact: true }).click();
       await expect(page.getByRole("heading", { name: "무엇을 함께 만들까요?" })).toBeVisible();
       const localCoachBtn = page.getByTestId("luna-local-smart-coach-btn");
       await expect(localCoachBtn).toBeVisible();

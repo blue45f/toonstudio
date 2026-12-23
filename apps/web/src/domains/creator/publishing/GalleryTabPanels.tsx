@@ -1,14 +1,10 @@
 // 창작 갤러리의 탭 본문 — 전체 작품·북마크, 시리즈, 팔로잉. 각 탭은 불러오기·연결 불가·빈 상태·로그인 유도를 구분해 보여 준다.
 // 목록 요청은 useShowcaseResource가 취소·재시도를 맡고, 격자는 ShowcaseWorkGrid가 "더 보기"로 분량을 나눈다.
 import {
-  Bookmark,
-  BookOpen,
   ChevronDown,
   PenLine,
   Trophy,
-  UserCheck,
   X,
-  type LucideIcon,
 } from "lucide-react";
 import { useState } from "react";
 
@@ -24,6 +20,7 @@ import { ShowcaseWorkGrid } from "./ShowcaseWorkGrid";
 import { useShowcaseResource } from "./use-showcase-resource";
 
 import { CampusObjectSource } from "@/shared/components/spatial-campus/CampusObjectSource";
+import type { SceneId } from "@/shared/components/scene/scene-media";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useApp } from "@/shared/lib/store";
 import { formatCount } from "@/shared/lib/utils";
@@ -68,23 +65,23 @@ function GalleryUnavailable({ title, detail, onRetry }: { title: string; detail:
   );
 }
 
-function LoginPrompt({ icon, title, description, source }: {
-  icon: LucideIcon;
+function LoginPrompt({ scene, title, description, source }: {
+  scene: SceneId;
   title: string;
-  description: string;
+  description?: string;
   source: string;
 }) {
   const bt = useBilingual("CreateGalleryPage");
   return (
     <ShowcaseEmptyState
-      icon={icon}
+      scene={scene}
       title={title}
       description={description}
       action={
         <button
           type="button"
           onClick={() => requestAuthModalOpen({ reason: "protected-action", source, mode: "login" })}
-          className={buttonClass({ size: "md", variant: "solid", className: "gap-1.5 shadow-lg shadow-accent/20" })}
+          className={buttonClass({ size: "md", variant: "solid", className: "min-h-11 gap-1.5" })}
         >
           {bt("로그인하기", "Log in")}
         </button>
@@ -93,19 +90,27 @@ function LoginPrompt({ icon, title, description, source }: {
   );
 }
 
-// 전체 작품 빈 상태 — 그림 없이 제목·설명·다음 행동만 둔다.
-function IllustratedEmptyState({ title, description, onResetFilters }: {
+// 전체 작품 빈 상태. 만들기 단추가 이미 머리에 있는 전시에서는 설명과 단추 대신 그림만 크게 보인다.
+function IllustratedEmptyState({ title, description, onResetFilters, pictured = false }: {
   title: string;
   description: string;
   onResetFilters?: () => void;
+  pictured?: boolean;
 }) {
   const bt = useBilingual("CreateGalleryPage");
   return (
-    <div className="rounded-xl border border-line bg-panel px-6 py-10 text-center">
+    <div className={pictured ? "px-4 py-2 text-center" : "rounded-xl border border-line bg-panel px-6 py-10 text-center"}>
+      {pictured ? (
+        <span className="mx-auto mb-4 block w-72 max-w-full overflow-hidden rounded-2xl">
+          <img src="/brand/ink-tide/states/blank.webp" alt="" loading="lazy" decoding="async" className="aspect-square w-full object-cover" />
+        </span>
+      ) : null}
       <p className="text-base font-semibold text-fg">{title}</p>
-      <p className="mx-auto mt-1.5 max-w-sm text-pretty text-[0.8125rem] leading-relaxed text-fg-2">
-        {description}
-      </p>
+      {pictured ? null : (
+        <p className="mx-auto mt-1.5 max-w-sm text-pretty text-[0.8125rem] leading-relaxed text-fg-2">
+          {description}
+        </p>
+      )}
       <div className="mt-5 flex flex-wrap justify-center gap-2">
         {onResetFilters ? (
           <button type="button" onClick={onResetFilters} className={buttonClass({ size: "md", variant: "outline", className: "gap-1.5" })}>
@@ -113,10 +118,12 @@ function IllustratedEmptyState({ title, description, onResetFilters }: {
             {bt("필터 모두 지우기", "Clear all filters")}
           </button>
         ) : null}
-        <Link href="/studio" className={buttonClass({ size: "md", variant: "solid", className: "gap-1.5" })}>
-          <PenLine size={15} aria-hidden />
-          {bt("창작 스튜디오로 만들기", "Create in the Studio")}
-        </Link>
+        {pictured ? null : (
+          <Link href="/studio" className={buttonClass({ size: "md", variant: "solid", className: "gap-1.5" })}>
+            <PenLine size={15} aria-hidden />
+            {bt("창작 스튜디오로 만들기", "Create in the Studio")}
+          </Link>
+        )}
       </div>
     </div>
   );
@@ -141,13 +148,14 @@ function WorkGrid({ works, resetKey, desktopColumns }: { works: readonly WorkSum
 }
 
 // ── 전체 작품·북마크 탭 ────────────────────────────────────────────────
-function WorksTab({ query, bookmarked = false, onResetFilters, searchText = "", onClearSearch, desktopColumns }: {
+function WorksTab({ query, bookmarked = false, onResetFilters, searchText = "", onClearSearch, desktopColumns, picturedEmpty = false }: {
   query: WorksQuery;
   bookmarked?: boolean;
   onResetFilters: () => void;
   searchText?: string;
   onClearSearch?: () => void;
   desktopColumns?: 4 | 5;
+  picturedEmpty?: boolean;
 }) {
   const userId = useApp((state) => state.userId);
   const bt = useBilingual("CreateGalleryPage");
@@ -171,9 +179,8 @@ function WorksTab({ query, bookmarked = false, onResetFilters, searchText = "", 
   if (needsLogin) {
     return (
       <LoginPrompt
-        icon={Bookmark}
-        title={bt("로그인하고 작품을 북마크해 보세요.", "Log in and bookmark works you love.")}
-        description={bt("다시 보고 싶은 일러스트와 웹툰을 한곳에 모을 수 있어요.", "Keep the illustrations and webtoons you want to revisit in one place.")}
+        scene="key"
+        title={bt("로그인하면 북마크가 모여요", "Log in to keep bookmarks")}
         source="create-gallery-bookmark"
       />
     );
@@ -192,9 +199,9 @@ function WorksTab({ query, bookmarked = false, onResetFilters, searchText = "", 
     if (bookmarked) {
       return (
         <ShowcaseEmptyState
-          icon={Bookmark}
+          scene="keep"
           title={bt("아직 북마크한 작품이 없어요.", "No bookmarked works yet.")}
-          description={bt("다시 보고 싶은 일러스트와 웹툰에서 북마크를 눌러 보세요.", "Tap bookmark on illustrations and webtoons you want to revisit.")}
+          description={bt("작품의 북마크를 누르면 여기에 모여요", "Bookmark a work to keep it here")}
         />
       );
     }
@@ -210,6 +217,7 @@ function WorksTab({ query, bookmarked = false, onResetFilters, searchText = "", 
           ? bt("필터를 줄이면 더 많은 작품을 볼 수 있어요. 직접 그린 작품을 공개해 갤러리를 채워 보세요.", "Loosen the filters to see more, or publish your own work to fill the gallery.")
           : bt("스튜디오에서 그린 웹툰·일러스트를 공개하면 이곳에 가장 먼저 소개돼요.", "Publish a webtoon or illustration from the Studio and it will appear here first.")}
         onResetFilters={filtered ? onResetFilters : undefined}
+        pictured={picturedEmpty}
       />
     );
   }
@@ -279,9 +287,9 @@ function SeriesTab({ sort }: { sort: WorkSort }) {
         <SeriesSkeleton />
       ) : list.length === 0 ? (
         <ShowcaseEmptyState
-          icon={BookOpen}
+          scene="bookstacks"
           title={bt("아직 연재 시리즈가 없어요.", "No series yet.")}
-          description={bt("시리즈를 만들고 작품 상세에서 회차로 연결하면 연재가 시작돼요.", "Create a series and link works to it as episodes to start serializing.")}
+          description={bt("작품을 회차로 이으면 연재가 시작돼요", "Link works as episodes to start a series")}
         />
       ) : (
         <>
@@ -315,9 +323,8 @@ function FollowingTab() {
   if (!userId) {
     return (
       <LoginPrompt
-        icon={UserCheck}
-        title={bt("로그인하고 좋아하는 창작자를 팔로우해 보세요.", "Log in and follow your favorite creators.")}
-        description={bt("팔로우한 창작자의 새 작품이 이곳에 모여요.", "New works from followed creators gather here.")}
+        scene="together"
+        title={bt("로그인하면 팔로우할 수 있어요", "Log in to follow creators")}
         source="create-gallery-following"
       />
     );
@@ -335,9 +342,9 @@ function FollowingTab() {
   if (feed.data.length === 0) {
     return (
       <ShowcaseEmptyState
-        icon={UserCheck}
+        scene="gathering"
         title={bt("아직 팔로우한 창작자가 없어요.", "No followed creators yet.")}
-        description={bt("마음에 드는 작품의 작성자 프로필에서 팔로우하면 새 작품을 여기서 볼 수 있어요.", "Follow creators from their profile pages and their new works will appear here.")}
+        description={bt("작성자 프로필에서 팔로우해 보세요", "Follow creators from their profile")}
       />
     );
   }
@@ -358,14 +365,9 @@ export function GalleryTabPanel({ view, onResetFilters, searchText = "", onClear
   const showFeatured = tab === "works" && !hasActiveFilters(query) && !searchText.trim();
   return (
     <div role="tabpanel" id={TABPANEL_ID} aria-labelledby={galleryTabId(tab)}>
-      {showFeatured ? featuredCollapsed ? (
-        <details className="group/featured mb-4 rounded-xl border border-line bg-panel px-3" aria-label={bt("추천 컬렉션·챌린지", "Featured collections and challenges")}>
-          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg text-sm font-semibold text-fg-2 outline-none focus-visible:ring-2 focus-visible:ring-accent [&::-webkit-details-marker]:hidden">{bt("추천 컬렉션·챌린지 더 보기", "More collections and challenges")}<ChevronDown size={15} aria-hidden className="shrink-0 transition-transform group-open/featured:rotate-180 motion-reduce:transition-none" /></summary>
-          <div className="border-t border-line pt-4"><CreateFeaturedSections /></div>
-        </details>
-      ) : <CreateFeaturedSections /> : null}
+      {showFeatured && !featuredCollapsed ? <CreateFeaturedSections /> : null}
       {tab === "works" ? (
-        <WorksTab query={query} onResetFilters={onResetFilters} searchText={searchText} onClearSearch={onClearSearch} desktopColumns={featuredCollapsed ? 4 : 5} />
+        <WorksTab query={query} onResetFilters={onResetFilters} searchText={searchText} onClearSearch={onClearSearch} desktopColumns={featuredCollapsed ? 4 : 5} picturedEmpty={featuredCollapsed} />
       ) : tab === "saved" ? (
         <WorksTab query={{ ...query, tag: "", contentType: "all", provenance: undefined, portfolio: false }} bookmarked onResetFilters={onResetFilters} searchText={searchText} onClearSearch={onClearSearch} desktopColumns={featuredCollapsed ? 4 : 5} />
       ) : tab === "series" ? (
@@ -373,6 +375,13 @@ export function GalleryTabPanel({ view, onResetFilters, searchText = "", onClear
       ) : (
         <FollowingTab />
       )}
+      {/* 전시에서는 작품 그림을 먼저 보이고 추천은 목록 뒤에 접어 둔다. */}
+      {showFeatured && featuredCollapsed ? (
+        <details className="group/featured mt-5 rounded-xl border border-line bg-panel px-3" aria-label={bt("추천 컬렉션·챌린지", "Featured collections and challenges")}>
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg text-sm font-semibold text-fg-2 outline-none focus-visible:ring-2 focus-visible:ring-accent [&::-webkit-details-marker]:hidden">{bt("추천 컬렉션·챌린지 더 보기", "More collections and challenges")}<ChevronDown size={15} aria-hidden className="shrink-0 transition-transform group-open/featured:rotate-180 motion-reduce:transition-none" /></summary>
+          <div className="border-t border-line pt-4"><CreateFeaturedSections /></div>
+        </details>
+      ) : null}
     </div>
   );
 }

@@ -27,7 +27,7 @@ describe("CrawlerPolicyPage CSV & URL filter", () => {
     expect(csv).toContain("'@OPEN()");
   });
 
-  it("filters policy items via ?q= while preserving 44px controls", () => {
+  it("filters policy items via ?q= and keeps copy/CSV in the more menu", () => {
     render(
       <MemoryRouter initialEntries={["/about/crawler?q=ISBN"]}>
         <CrawlerPolicyPage />
@@ -36,8 +36,11 @@ describe("CrawlerPolicyPage CSV & URL filter", () => {
 
     expect(screen.getByText(/ISBN, 판본/)).toBeTruthy();
     expect(screen.queryByText(/공식 API·오픈데이터/)).toBeNull();
-    expect(screen.getByTestId("crawler-policy-copy-link").className).toContain("min-h-11");
-    expect(screen.getByTestId("crawler-policy-export-csv").className).toContain("min-h-11");
+    expect(screen.getByText(/ISBN, 판본/).closest("details")?.open).toBe(true);
+    fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    expect(screen.getByRole("menuitem", { name: "정책 주소 복사" })).toBeTruthy();
+    expect(screen.getByRole("menuitem", { name: "정책 기준 CSV" })).toBeTruthy();
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
 
     fireEvent.change(screen.getByTestId("crawler-policy-search"), { target: { value: "" } });
     expect(screen.getByText(/공식 API·오픈데이터/)).toBeTruthy();

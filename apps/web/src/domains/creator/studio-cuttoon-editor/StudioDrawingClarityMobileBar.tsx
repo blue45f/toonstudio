@@ -1,4 +1,4 @@
-import { ArrowLeftRight, Eye, Maximize2, Minimize2, Share2 } from "lucide-react";
+import { ArrowLeftRight, Eye, Maximize2, Minimize2, Scan, Share2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -28,12 +28,13 @@ import { useStudioMobileOptionCommandBindings } from "./use-studio-mobile-option
 import type { StudioMobileOptionCommandSession } from "./use-studio-mobile-option-command-bindings";
 import type { StudioCuttoonEditorViewSession } from "./StudioCuttoonEditorViewSession";
 import "./StudioDrawingMobileWorkspace.css";
+import "./StudioDrawingMobileZoomPill.css";
 
 export type StudioDrawingClarityMobileSession = Omit<StudioDrawingDocumentPopoverSession, "studioMenubarContentHandlers"> & Pick<StudioCuttoonEditorViewSession,
   "title" | "studioMenubarActivePageLabel" | "studioMainMenuGroups" | "setMobileSheet" | "setMenu" | "location" | "activePageIndex"
   | "mobileSheet" | "setHistoryPanelOpen" | "setExportMenuOpen" | "setTeamPanelOpen" | "setTutorialHubOpen" | "appSettings" | "saveSyncStore"
   | "mobileImmersive" | "mobileQuickActionsButton" | "workspaceControlSide">
-  & Partial<Pick<StudioCuttoonEditorViewSession, "studioLeftToolRailHandlers">>
+  & Partial<Pick<StudioCuttoonEditorViewSession, "studioLeftToolRailHandlers" | "zoom" | "effScale" | "zoomLocked" | "viewTransformSuppressed">>
   & Omit<StudioMobileOptionCommandSession, "studioOptionsBarsHandlers">
   & {
     readonly studioOptionsBarsHandlers?: StudioMobileOptionCommandSession["studioOptionsBarsHandlers"];
@@ -121,6 +122,10 @@ export function StudioDrawingClarityMobileBar({
       }) },
   ];
   if (!clarity) return null;
+  // 손가락 확대는 손을 뗀 뒤 한 번만 zoom에 반영되므로 확대 중이나 획을 긋는 동안에는 이 줄이 다시 그려지지 않는다.
+  const { zoomToFit } = s.studioMenubarContentHandlers;
+  const zoomPercent = Math.round((s.effScale ?? s.zoom ?? 1) * 100);
+  const zoomLabel = `${bt("배율", "Zoom")} ${zoomPercent}%`;
   return <>
     <div id="studio-menubar" role="region" tabIndex={-1} aria-label={bt("원고와 저장", "Draft and save")}
       data-studio-app-menubar="true" data-studio-drawing-clarity-header="true" data-studio-drawing-clarity-mobile-header="true"
@@ -172,6 +177,13 @@ export function StudioDrawingClarityMobileBar({
         { id: "session", label: bt("세션 자가 진단", "Session self-check"), run: () => { s.setMobileSheet(null); void import("../session-endurance/StudioEnduranceGuardChip").then((module) => module.requestStudioSessionSelfCheck()); } },
       ]} />
     </div>
+    {zoomToFit && (s.zoom ?? 1) > 1.01 ? <div className="studio-drawing-mobile-zoom-anchor">
+      <button type="button" data-studio-mobile-zoom-pill="true" className="studio-drawing-mobile-zoom-pill"
+        disabled={Boolean(s.zoomLocked || s.viewTransformSuppressed)}
+        aria-label={`${zoomLabel} · ${bt("원고 전체 보기", "Fit draft")}`} onClick={() => zoomToFit()}>
+        <Scan size={16} aria-hidden /><span>{zoomLabel}</span>
+      </button>
+    </div> : null}
     {helpOpen ? <StudioDrawingClarityMobileHelp touch={s.appSettings.touch} onClose={closeHelp} onTutorial={() => { setHelpOpen(false); s.setTutorialHubOpen(true); }} /> : null}
   </>;
 }

@@ -1,25 +1,17 @@
 /**
  * 제작 관리 화면이 함께 쓰는 작은 표시 요소.
  *
- * 여러 파일에 복사돼 있던 Pill·SectionCard·Metric·EmptyState를 한곳으로 모으고,
+ * 여러 파일에 복사돼 있던 Pill·SectionCard·EmptyState를 한곳으로 모으고,
  * 샘플 표시·아바타처럼 협업 화면 전반에서 같은 모양이어야 하는 요소를 추가한다.
  * 색은 디자인 토큰(`accent`, `good`, `warn`, `bad`, `cool`)만 사용한다.
  */
-import { FlaskConical, type LucideIcon } from "lucide-react";
+import { FlaskConical } from "lucide-react";
 import { useState, type ReactNode } from "react";
 
 import { productionInitials } from "./production-format";
 import { PRODUCTION_TONE_CLASSES, type ProductionTone } from "./production-tone";
 
 import { cn } from "@/shared/lib/utils";
-
-const SURFACE_TONE_CLASSES: Readonly<Record<ProductionTone, string>> = Object.freeze({
-  neutral: "border-line bg-panel",
-  accent: "border-accent/30 bg-accent-soft",
-  success: "border-good/30 bg-good/10",
-  warning: "border-warn/30 bg-warn/10",
-  danger: "border-bad/30 bg-bad/10",
-});
 
 export function ProductionPill({
   children,
@@ -69,31 +61,6 @@ export function ProductionSectionCard({
       </header>
       {children}
     </section>
-  );
-}
-
-export function ProductionMetric({
-  label,
-  value,
-  detail,
-  icon: Icon,
-  tone = "neutral",
-}: {
-  readonly label: string;
-  readonly value: string;
-  readonly detail: string;
-  readonly icon: LucideIcon;
-  readonly tone?: ProductionTone;
-}) {
-  return (
-    <div className={cn("rounded-2xl border p-3.5", SURFACE_TONE_CLASSES[tone])}>
-      <div className="flex items-center justify-between gap-2">
-        <p className="text-xs font-medium text-fg-3">{label}</p>
-        <Icon className="size-4 text-fg-3" aria-hidden="true" />
-      </div>
-      <p className="mt-2 text-2xl font-semibold tabular-nums tracking-tight text-fg">{value}</p>
-      <p className="mt-1 text-xs leading-relaxed text-fg-2">{detail}</p>
-    </div>
   );
 }
 

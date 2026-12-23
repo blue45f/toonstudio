@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { MemoryRouter } from "react-router-dom";
 
+import { STUDIO_TEMPLATE_CATEGORIES } from "../project/template-catalog";
 import { StudioTemplatesPage } from "./StudioTemplatesPage";
 
 beforeEach(() => {
@@ -15,150 +16,108 @@ afterEach(() => {
   window.localStorage.clear();
 });
 
-describe("StudioTemplatesPage", () => {
-  it("검색 결과가 없으면 이전 선택의 시작 행동을 숨기고 초기화로 복구한다", () => {
-    render(<MemoryRouter><StudioTemplatesPage /></MemoryRouter>);
-    const search = screen.getByRole("searchbox");
-    fireEvent.change(search, { target: { value: "일치하지않는템플릿검색어" } });
+const renderPage = (entry = "/studio/templates") => render(<MemoryRouter initialEntries={[entry]}><StudioTemplatesPage /></MemoryRouter>);
+const openMenu = (name: RegExp) => fireEvent.keyDown(screen.getByRole("button", { name }), { key: "Enter" });
+const chooseMenu = (name: RegExp, role: "menuitem" | "menuitemcheckbox", item: RegExp) => {
+  openMenu(name);
+  fireEvent.click(screen.getByRole(role, { name: item }));
+};
+const MORE = /^더보기$|^More$/u;
+const KIND = /종류 고르기|Choose a kind/u;
+const SIZE = /크기 고르기|Choose a size/u;
+const START = /이 템플릿으로 시작|Start with this template/u;
+const grid = () => screen.getByRole("group", { name: /^템플릿 \d+개$|^\d+ templates$/u });
+const tile = (name: RegExp) => within(grid()).getByRole("button", { name });
+const PREVIEW = { name: /선택한 템플릿 구성|Selected template structure/u };
 
+describe("StudioTemplatesPage", () => {
+  it("검색 결과가 없으면 시작 행동이 없고 전체 보기로 복구한다", () => {
+    renderPage("/studio/templates?q=%EC%9D%BC%EC%B9%98%ED%95%98%EC%A7%80%EC%95%8A%EB%8A%94%EA%B2%80%EC%83%89%EC%96%B4");
+    expect(screen.getByRole("searchbox")).toHaveProperty("value", "일치하지않는검색어");
     expect(screen.getByRole("heading", { name: /조건에 맞는 템플릿이 없어요|No matching templates/u })).toBeTruthy();
-    expect(screen.queryByRole("complementary", { name: /선택한 템플릿 구성|Selected template structure/u })).toBeNull();
-    expect(screen.queryByRole("link", { name: /이 템플릿으로 시작|Start with this template/u })).toBeNull();
-    expect(search).toHaveProperty("value", "일치하지않는템플릿검색어");
+    expect(screen.queryByRole("complementary", PREVIEW)).toBeNull();
+    expect(screen.queryByRole("link", { name: START })).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: /전체 템플릿 보기|Show all templates/u }));
-    expect(search).toHaveProperty("value", "");
-    const preview = screen.getByRole("complementary", { name: /선택한 템플릿 구성|Selected template structure/u });
-    expect(within(preview).getByRole("link", { name: /이 템플릿으로 시작|Start with this template/u }).getAttribute("href"))
+    expect(screen.queryByRole("searchbox")).toBeNull();
+    fireEvent.click(tile(/세로 웹툰 기본 원고|Vertical webtoon episode/u));
+    expect(within(screen.getByRole("complementary", PREVIEW)).getByRole("link", { name: START }).getAttribute("href"))
       .toContain("template=webtoon-vertical-episode");
   });
 
-  it("빈 즐겨찾기에는 시작 행동이 없고 검색 결과를 바꾸면 일치하는 구성만 표시한다", () => {
-    render(<MemoryRouter><StudioTemplatesPage /></MemoryRouter>);
-    fireEvent.click(screen.getByRole("button", { name: /^즐겨찾기$|^Favorites$/u }));
-    expect(screen.queryByRole("complementary", { name: /선택한 템플릿 구성|Selected template structure/u })).toBeNull();
-    expect(screen.queryByRole("link", { name: /이 템플릿으로 시작|Start with this template/u })).toBeNull();
-
+  it("빈 즐겨찾기에는 시작 행동이 없고 검색하면 일치하는 템플릿만 남는다", async () => {
+    renderPage();
+    chooseMenu(MORE, "menuitemcheckbox", /즐겨찾기만|Favorites only/u);
+    expect(screen.queryByRole("link", { name: START })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: /전체 템플릿 보기|Show all templates/u }));
-    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "피칭" } });
-    const preview = screen.getByRole("complementary", { name: /선택한 템플릿 구성|Selected template structure/u });
+
+    chooseMenu(MORE, "menuitem", /템플릿 찾기|Find a template/u);
+    fireEvent.change(await screen.findByRole("searchbox"), { target: { value: "피칭" } });
+    expect(within(grid()).queryByText(/4컷·컷툰|Four-panel comic/u)).toBeNull();
+    fireEvent.click(tile(/웹툰 피칭 자료|Webtoon pitch deck/u));
+    const preview = screen.getByRole("complementary", PREVIEW);
     expect(within(preview).getByRole("heading", { name: /웹툰 피칭 자료|Webtoon pitch deck/u })).toBeTruthy();
-    expect(within(preview).getByRole("link", { name: /이 템플릿으로 시작|Start with this template/u }).getAttribute("href"))
-      .toContain("template=presentation-webtoon-pitch");
+    expect(screen.getAllByRole("link", { name: START })).toHaveLength(1);
+    expect(within(preview).getByRole("link", { name: START }).getAttribute("href")).toContain("template=presentation-webtoon-pitch");
   });
 
-  it("searches the canonical catalog and keeps one clear start action", () => {
-    render(
-      <MemoryRouter>
-        <StudioTemplatesPage />
-      </MemoryRouter>,
-    );
-
-    expect(screen.getByRole("heading", { name: /무엇을 만들지 고르세요|Choose what you want to make/u })).toBeTruthy();
-    const search = screen.getByRole("searchbox");
-    fireEvent.change(search, { target: { value: "피칭" } });
-
-    expect(screen.getAllByText(/웹툰 피칭 자료|Webtoon pitch deck/u).length).toBeGreaterThan(0);
-    expect(screen.queryByText(/4컷·컷툰/u)).toBeNull();
-    // 카드 주 행동과 상세 패널 모두 "이 템플릿으로 시작"이다 — 시작 링크가 여럿이어도 전부 같은 핸드오프로 간다.
-    const startLinks = screen.getAllByRole("link", { name: /이 템플릿으로 시작|Start with this template/u });
-    expect(startLinks.length).toBeGreaterThan(0);
-    expect(startLinks.some((link) => (link.getAttribute("href") ?? "").includes("template=presentation-webtoon-pitch"))).toBe(true);
-  });
-
-  it("is a lane of the /create gateway: back link, blank-canvas first card, per-card start action", () => {
-    render(
-      <MemoryRouter>
-        <StudioTemplatesPage />
-      </MemoryRouter>,
-    );
-
-    expect(screen.getByRole("link", { name: /작품 시작하기로 돌아가기|Back to start a work/u }).getAttribute("href")).toBe("/create");
+  it("빈 캔버스가 머리 단추이고, 작품 시작하기로 돌아가는 길은 더보기에 있다", () => {
+    renderPage();
+    expect(screen.getByRole("heading", { level: 1, name: /^템플릿$|^Templates$/u })).toBeTruthy();
     expect(screen.getByRole("link", { name: /빈 캔버스로 시작|Start blank/u }).getAttribute("href")).toBe("/studio/new?lane=blank");
-    // 필터가 없을 때 카드마다 시작 링크가 있고, href가 그 카드의 템플릿을 가리킨다.
-    const cardStartLinks = screen.getAllByRole("link", { name: /이 템플릿으로 시작|Start with this template/u });
-    expect(cardStartLinks.length).toBeGreaterThan(1);
-    expect(cardStartLinks.some((link) => (link.getAttribute("href") ?? "").includes("template=webtoon-vertical-episode"))).toBe(true);
+    openMenu(MORE);
+    expect(screen.getByRole("menuitem", { name: /작품 시작하기로|Back to start a work/u }).getAttribute("href")).toBe("/create");
+  });
+
+  it("처음에는 몇 장만 보이고 더 보기로 모든 템플릿이 나온다", () => {
+    renderPage();
+    const total = Number(/\d+/u.exec(grid().getAttribute("aria-label") ?? "")?.[0]);
+    expect(within(grid()).getAllByRole("button")).toHaveLength(8);
+    expect(total).toBeGreaterThan(8);
+    fireEvent.click(screen.getByRole("button", { name: /\d+개 더|\d+ more/u }));
+    expect(within(grid()).getAllByRole("button")).toHaveLength(total);
   });
 
   it("persists favorites without creating another template library", () => {
-    render(
-      <MemoryRouter>
-        <StudioTemplatesPage />
-      </MemoryRouter>,
-    );
-
-    const favoriteButtons = screen.getAllByRole("button", { name: /즐겨찾기 전환|Toggle favorite/u });
-    fireEvent.click(favoriteButtons[0]!);
+    renderPage();
+    fireEvent.click(tile(/세로 웹툰 기본 원고|Vertical webtoon episode/u));
+    const favorite = screen.getByRole("button", { name: /즐겨찾기 전환|Toggle favorite/u });
+    fireEvent.click(favorite);
+    expect(favorite.getAttribute("aria-pressed")).toBe("true");
     expect(window.localStorage.getItem("toonspectrum:studio-template-favorites:v1"))
       .toContain("webtoon-vertical-episode");
+    fireEvent.click(screen.getByRole("button", { name: /^닫기$|^Close$/u }));
 
-    fireEvent.click(screen.getByRole("button", { name: /^즐겨찾기$|^Favorites$/u }));
-    expect(screen.getAllByText(/세로 웹툰 기본 원고|Vertical webtoon episode/u).length).toBeGreaterThan(0);
+    chooseMenu(MORE, "menuitemcheckbox", /즐겨찾기만|Favorites only/u);
+    expect(within(grid()).getAllByRole("button")).toHaveLength(1);
+    expect(tile(/세로 웹툰 기본 원고|Vertical webtoon episode/u)).toBeTruthy();
   });
 
-  it("filters by spec/purpose presets and displays pre-configured layer stack summary badges", () => {
-    render(
-      <MemoryRouter>
-        <StudioTemplatesPage />
-      </MemoryRouter>,
-    );
+  it("종류와 크기를 이름표 두 개로 고르고, 구성 안내에 기본 레이어가 나온다", () => {
+    renderPage();
+    openMenu(KIND);
+    expect(screen.getAllByRole("menuitemcheckbox")).toHaveLength(STUDIO_TEMPLATE_CATEGORIES.length);
+    expect(STUDIO_TEMPLATE_CATEGORIES.length).toBe(6);
+    fireEvent.click(screen.getByRole("menuitemcheckbox", { name: /^웹툰$|^Webtoon$/u }));
+    openMenu(KIND);
+    expect(screen.getByRole("menuitemcheckbox", { name: /^웹툰$|^Webtoon$/u }).getAttribute("aria-checked")).toBe("true");
+    fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
 
-    expect(
-      screen.getAllByText(/콘티 \+ 선화 \+ 밑색 \+ 말풍선 레이어 기본 포함|Includes storyboard \+ line \+ flat color \+ balloon layers/u).length,
-    ).toBeGreaterThan(0);
-
-    const scrollBtn = screen.getByRole("button", { name: /세로 스크롤 웹툰 \(800px\)|Vertical webtoon \(800px\)/u });
-    fireEvent.click(scrollBtn);
-    expect(scrollBtn.getAttribute("aria-pressed")).toBe("true");
-    expect(screen.getAllByText(/세로 웹툰 기본 원고|Vertical webtoon episode/u).length).toBeGreaterThan(0);
-
-    const shortformBtn = screen.getByRole("button", { name: /인스타툰·숏폼 \(1:1\)|Instatoon & short-form \(1:1\)/u });
-    fireEvent.click(shortformBtn);
-    expect(shortformBtn.getAttribute("aria-pressed")).toBe("true");
-    expect(screen.getAllByText(/4컷·컷툰|Four-panel comic/u).length).toBeGreaterThan(0);
+    openMenu(SIZE);
+    expect(screen.getAllByRole("menuitemcheckbox")).toHaveLength(5);
+    fireEvent.click(screen.getByRole("menuitemcheckbox", { name: /세로 스크롤 800px|Vertical 800px/u }));
+    expect(tile(/세로 웹툰 기본 원고|Vertical webtoon episode/u)).toBeTruthy();
+    expect(within(grid()).queryByRole("button", { name: /4컷·컷툰|Four-panel comic/u })).toBeNull();
+    chooseMenu(SIZE, "menuitemcheckbox", /정사각 1:1|Square 1:1/u);
+    fireEvent.click(tile(/4컷·컷툰|Four-panel comic/u));
+    expect(screen.getByText(/콘티 \+ 선화 \+ 밑색 \+ 말풍선 레이어 기본 포함|Includes storyboard \+ line \+ flat color \+ balloon layers/u)).toBeTruthy();
   });
 
-  it("exposes role=group with aria-label, 44px touch targets (min-h-11), and focus-visible rings on template category filters and spec presets (GAP-R6-03)", () => {
-    render(
-      <MemoryRouter>
-        <StudioTemplatesPage />
-      </MemoryRouter>,
-    );
-
-    const categoryGroup = screen.getByRole("group", {
-      name: /템플릿 카테고리 필터|Template category filter/u,
-    });
-    expect(categoryGroup).toBeTruthy();
-
-    const categoryButtons = Array.from(categoryGroup.querySelectorAll("button"));
-    expect(categoryButtons.length).toBeGreaterThanOrEqual(7);
-    for (const btn of categoryButtons) {
-      expect(btn.className).toContain("min-h-11");
-      expect(btn.style.minHeight).toBe("44px");
-      expect(btn.className).toContain("focus-visible:outline");
-      expect(["true", "false"]).toContain(btn.getAttribute("aria-pressed"));
-    }
-
-    const webtoonCatBtn = screen.getByRole("button", { name: /^웹툰$|^Webtoon$/u });
-    fireEvent.click(webtoonCatBtn);
-    expect(webtoonCatBtn.getAttribute("aria-pressed")).toBe("true");
-
-    const specGroup = screen.getByRole("group", {
-      name: /규격·목적별 빠른 필터|Quick filters by spec and purpose/u,
-    });
-    expect(specGroup).toBeTruthy();
-
-    const specButtons = Array.from(
-      specGroup.querySelectorAll<HTMLButtonElement>("button[data-template-spec-preset]"),
-    );
-    expect(specButtons.length).toBe(5);
-    for (const btn of specButtons) {
-      expect(btn.className).toContain("min-h-11");
-      expect(btn.style.minHeight).toBe("44px");
-      expect(btn.className).toContain("focus-visible:outline");
-      expect(["true", "false"]).toContain(btn.getAttribute("aria-pressed"));
-    }
+  it("표지·배너 작업대는 접혀 있고 더보기에서 바로 펼친다", async () => {
+    renderPage();
+    const fold = screen.getByTestId("studio-templates-design-workbench-disclosure").querySelector("details");
+    expect(fold?.open).toBe(false);
+    chooseMenu(MORE, "menuitem", /표지·배너 여러 장|Batch covers & banners/u);
+    await waitFor(() => expect(fold?.open).toBe(true));
   });
 });
-

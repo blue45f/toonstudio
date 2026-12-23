@@ -685,6 +685,19 @@ function settleRestingStrands(root: THREE.Object3D, captured: CapturedSpringGeom
   }
 }
 
+/**
+ * Authored rotation of every node a VRM constraint drives: the roll and aim helpers beside the humanoid bones.
+ * `setInitState()` takes a helper's current rotation as its new rest, so one still turned by the authored pose
+ * would add that turn again on every apply.
+ */
+function captureConstrainedNodeRest(vrm: VRM): ReadonlyMap<THREE.Object3D, THREE.Quaternion> {
+  const rest = new Map<THREE.Object3D, THREE.Quaternion>();
+  for (const { destination } of vrm.nodeConstraintManager?.constraints ?? []) {
+    rest.set(destination, destination.quaternion.clone());
+  }
+  return rest;
+}
+
 /** Creates the concrete three-vrm lifecycle adapter used by Poser and shared BG3D. */
 export function createStudioVrmProportionVrmAdapter(
   input: StudioVrmProportionVrmAdapterInput,
@@ -693,6 +706,7 @@ export function createStudioVrmProportionVrmAdapter(
   const nodeConstraintManager = vrm.nodeConstraintManager;
   const springBoneManager = vrm.springBoneManager;
   const capturedSpringGeometry = captureSpringBoneGeometry(vrm);
+  const constrainedNodeRest = captureConstrainedNodeRest(vrm);
   // The model's own skinned meshes, captured now: wardrobe and props attach later and refit from metrics.
   const bodyShapeRuntime = createStudioVrmBodyShapeRuntime(
     vrm.scene,
@@ -713,6 +727,7 @@ export function createStudioVrmProportionVrmAdapter(
     humanoid.resetRawPose();
     humanoid.resetNormalizedPose();
     humanoid.update();
+    for (const [node, rotation] of constrainedNodeRest) node.quaternion.copy(rotation);
     vrm.scene.updateMatrixWorld(true);
     return true;
   };

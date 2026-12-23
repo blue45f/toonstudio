@@ -86,15 +86,15 @@ describe("Manual interactive workbench & bidirectional return flow", () => {
     const backLink = within(banner).getByRole("link", { name: /작업하던 화면으로 돌아가기/u });
     expect(backLink.getAttribute("href")).toBe("/studio/work/ep01");
 
-    const breadcrumbHome = within(screen.getByRole("navigation", { name: "현재 위치" })).getByRole(
-      "link",
-      { name: "매뉴얼" },
-    );
+    // 빵부스러기 대신 그림 귀퉁이의 이름표에서 매뉴얼 첫 화면으로 돌아간다.
+    fireEvent.keyDown(screen.getByRole("button", { name: /브러시와 지우개, 매뉴얼/u }), { key: "Enter" });
+    const breadcrumbHome = screen.getByRole("menuitem", { name: "매뉴얼 첫 화면" });
     expect(breadcrumbHome.getAttribute("href")).toBe(
       "/studio/manual?returnTo=%2Fstudio%2Fwork%2Fep01&intent=manual-deep-link",
     );
 
-    fireEvent.click(within(banner).getByRole("button", { name: "복귀 안내 닫기" }));
+    fireEvent.keyDown(breadcrumbHome, { key: "Escape" });
+    fireEvent.click(within(banner).getByRole("button", { name: "복귀 안내 닫기", hidden: true }));
     expect(screen.queryByTestId("manual-origin-return-banner")).toBeNull();
   });
 

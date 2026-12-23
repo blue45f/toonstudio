@@ -169,6 +169,7 @@ export const CLIP_LAYER_COLUMNS: readonly ClipSqliteColumn[] = Object.freeze([
   numeric("ComicFrameLineMipmap"),
   ...CLIP_LAYER_VECTOR_COLUMNS,
   numeric("LayerEffectAttached"),
+  numeric("EffectRangeType"),
   // 표현색(R0 실측, 설계 문서 3.3절)과 애니메이션 키프레임 표지(R0, 3.3절).
   numeric("LayerColorTypeIndex"),
   numeric("LayerColorTypeBlackChecked"),
@@ -353,6 +354,8 @@ export interface ClipLayerRow {
   readonly vectorManager: ClipLayerVectorManager | null;
   /** `LayerEffectAttached`가 1인지(S1 03·스키마 목록: 레이어 효과가 켜짐). 효과의 설정은 `chunked-sqlite-effects.ts`가 따로 읽는다. */
   readonly effectsAttached: boolean;
+  /** `EffectRangeType`이 0이 아닌지: 레이어 효과를 마스크로 자른 모양에 거는지(31차 개정). */
+  readonly masksBeforeEffects: boolean;
   /**
    * 표현색: `LayerColorTypeIndex`(R0 실측: 0 컬러, 1 그레이, 2 모노크롬)와 검정·흰색 체크(`LayerColorType{Black,White}Checked`, 값이 없으면 켜짐).
    * `LayerColorTypeIndex`가 없거나 정수가 아니면 null이다.
@@ -527,6 +530,7 @@ export function projectClipLayerRow(cells: ClipRowCells, maxTextCharacters: numb
     },
     vectorManager: projectClipVectorManager(cells, integer),
     effectsAttached: integer("LayerEffectAttached") === 1,
+    masksBeforeEffects: (integer("EffectRangeType") ?? 0) !== 0,
     expressionColor:
       colorTypeIndex === null
         ? null

@@ -186,7 +186,10 @@ button[data-studio-drawing-save-summary=true]>span:not([data-studio-connection-n
 [data-studio-drawing-clarity-panel=layers]:not([data-studio-drawing-clarity-mobile=true]):has([data-studio-inspector-dock=right]) [data-studio-operation-sync-placement=floating]{right:calc(var(--studio-drawing-inspector-width) + max(.75rem,env(safe-area-inset-right)))}
 body:has(#studio-app-shell[data-studio-drawing-clarity-panel=layers]:not([data-studio-drawing-clarity-mobile=true]) [data-studio-inspector-dock=right]) :is([data-studio-shell-floating-target="offline-readiness"],[data-studio-draft-save-placement="floating"]){right:calc(var(--studio-drawing-inspector-width) + max(.75rem,env(safe-area-inset-right)))}
 [data-studio-inspector-dock=left]>.studio-drawing-clarity-pane--inspector{left:0;right:auto;border-left:0;border-right:1px solid var(--color-line);box-shadow:var(--shadow-2,10px 0 24px -16px color-mix(in oklch,var(--color-fg) 20%,transparent))}
-.studio-drawing-clarity-pane--inspector #studio-inspector{min-width:0!important;max-width:calc(min(360px,38vw) - 12px)!important}
+/* 서랍 폭은 고정이다. 목록이 저장된 옛 폭에 묶이지 않고 서랍을 다 채워야 레이어 이름이 단추에 가리지 않는다. */
+.studio-drawing-clarity-pane--inspector [data-studio-workspace-region]{flex:1 1 auto}
+.studio-drawing-clarity-pane--inspector #studio-inspector{width:100%!important;min-width:0!important;max-width:none!important}
+.studio-drawing-clarity-pane--inspector [data-studio-panel-resizer="true"]{display:none}
 .studio-drawing-clarity-pane--inspector>div:not(.studio-drawing-clarity-pane-heading){min-height:0}
 body:has([data-studio-editor=true][data-studio-drawing-clarity=true]) [data-studio-brush-hud=true]{display:none!important}
 body:has([data-studio-editor=true][data-studio-drawing-clarity=true]) [data-studio-shell-floating-target=document-tools]:has(>button[aria-expanded=false]){display:none}

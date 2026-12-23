@@ -17,6 +17,7 @@
 
 import { Send, ShieldAlert } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { ReactNode } from "react";
 
 import { getAuthSessionRevision, getAuthUserId } from "@/domains/auth/public/session/auth-session-state";
 import { USER_AI_SETTINGS_HREF } from "@/shared/ai/user-ai-types";
@@ -25,6 +26,7 @@ import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 import Link from "@/shared/navigation/router-link";
 
+import { TUCKED_FOLD } from "@/shared/components/scene/tucked-fold";
 import { CharacterChatSpeechToolbar, CharacterMessageSpeakButton } from "./CharacterChatSpeechControls";
 import { CharacterConversationParticipants } from "./CharacterConversationParticipants";
 import { CharacterConversationTools } from "./CharacterConversationTools";
@@ -76,25 +78,31 @@ function MessageBubble({
   message,
   profile,
   speech,
+  selectable,
   selected,
+  listenable,
   onToggle,
   position,
 }: {
+  /** 대화 도구를 열었을 때만 고르는 칸이 보인다. */
+  readonly selectable: boolean;
   readonly selected: boolean;
   readonly onToggle: () => void;
   readonly position: number;
   readonly message: CharacterChatMessage;
   readonly profile: CharacterChatProfile;
   readonly speech: CharacterChatSpeech;
+  /** 답변마다 듣기 단추를 붙인다. 키가 없는 첫인사 화면에서는 대화 도구를 열었을 때만 붙인다. */
+  readonly listenable: boolean;
 }) {
   const t = useBilingual("characterChat");
   const isFan = message.role === "fan";
   const speakerName = message.speakerName || profile.characterName;
   return (
     <li className={cn("flex gap-2.5", isFan ? "flex-row-reverse" : "flex-row")}>
-      <label className="flex min-h-11 min-w-11 shrink-0 items-start justify-center pt-3">
+      {selectable ? <label className="flex min-h-11 min-w-11 shrink-0 items-start justify-center pt-3">
         <input type="checkbox" checked={selected} onChange={onToggle} aria-label={t(`대화 메시지 ${position} 선택`, `Select conversation message ${position}`)} />
-      </label>
+      </label> : null}
       {!isFan ? <CharacterAvatar profile={profile} size="sm" /> : null}
       <div className={cn("min-w-0 max-w-[75%]", isFan ? "text-right" : "text-left")}>
         {!isFan ? (
@@ -110,7 +118,7 @@ function MessageBubble({
         >
           {message.text}
         </p>
-        {!isFan ? (
+        {!isFan && listenable ? (
           <div>
             <CharacterMessageSpeakButton
               speech={{ ...speech, speak: (value) => speech.speak({ ...value, voice: normalizeCharacterChatVoicePreference(profile.voice) }) }}
@@ -139,6 +147,7 @@ export function CharacterChatThread({
   personaTone,
   scenePromptDraft,
   onConsumeScenePromptDraft,
+  opening,
 }: {
   readonly profile: CharacterChatProfile;
   readonly engine: CharacterChatEngine;
@@ -147,6 +156,8 @@ export function CharacterChatThread({
   readonly personaTone?: PersonaToneId;
   readonly scenePromptDraft?: ScenePromptDraft | null;
   readonly onConsumeScenePromptDraft?: () => void;
+  /** 아직 아무 말도 안 했을 때 인사 아래에 놓는 말 걸 예시. */
+  readonly opening?: ReactNode;
 }) {
   const t = useBilingual("characterChat");
   const actorId = useAuthActorId();
@@ -171,6 +182,8 @@ export function CharacterChatThread({
 
   const [draft, setDraft] = useState("");
   const [selectedIds, setSelectedIds] = useState<readonly string[]>([]);
+  // 여럿이 대화·듣기·저장은 접어 두고, 읽기에 실패하면 저절로 연다.
+  const [toolsOpened, setToolsOpened] = useState(false);
   const logRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -183,6 +196,7 @@ export function CharacterChatThread({
   } | null>(null);
   const speech = useCharacterChatSpeech(profile);
   // 답변은 비동기로 도착하므로, 그때의 최신 낭독 상태를 읽도록 ref에 둔다.
+  const toolsOpen = toolsOpened || selectedIds.length > 0 || speech.lastEvent?.type === "failed";
   const speechRef = useRef(speech);
   speechRef.current = speech;
 
@@ -270,6 +284,9 @@ export function CharacterChatThread({
     ? resolvePersonaToneOption(personaTone)
     : resolvePersonaToneOption(DEFAULT_PERSONA_TONE);
 
+  const talked = (session?.messages ?? []).some((message) => message.role === "fan");
+  const listenable = ready || toolsOpen || talked || speech.speakingMessageId !== null;
+
   const handleSubmit = (event: React.FormEvent) => {
     event.preventDefault();
     void send(draft);
@@ -283,8 +300,7 @@ export function CharacterChatThread({
   };
 
   return (
-    <div ref={rootRef} className="flex min-h-[28rem] min-w-0 flex-1 flex-col">
-      <CharacterConversationParticipants primary={profile} available={profiles} selected={participants} disabled={!hydrated || sending} onChange={(ids) => setParticipants(profile.id, ids)} />
+    <div ref={rootRef} className="flex min-w-0 flex-1 flex-col">
       <div
         ref={logRef}
         role="log"
@@ -296,7 +312,7 @@ export function CharacterChatThread({
           {(session?.messages ?? []).map((message, index) => (
             <MessageBubble key={message.id} message={message}
               profile={profiles.find((item) => item.id === message.speakerProfileId) ?? profile}
-              speech={speech} position={index + 1} selected={selectedIds.includes(message.id)}
+              speech={speech} position={index + 1} selectable={toolsOpen} listenable={listenable} selected={selectedIds.includes(message.id)}
               onToggle={() => setSelectedIds((ids) => ids.includes(message.id)
                 ? ids.filter((id) => id !== message.id) : [...ids, message.id])}
             />
@@ -311,23 +327,39 @@ export function CharacterChatThread({
             </li>
           ) : null}
         </ul>
+        {opening && !sending && !talked ? <div className="mt-5">{opening}</div> : null}
       </div>
 
-      <CharacterConversationTools primary={profile} profiles={participants} session={session} selectedIds={selectedIds} onSelectionChange={setSelectedIds} ready={ready} disabled={sending} />
-      <div className="border-t border-line bg-card px-4 py-3">
-        {ready ? (
-          <div className="mb-2.5">
-            <UsageQuotaBadge view={quotaView} />
-            {quotaBlocked ? (
-              <Link
-                href={USER_AI_SETTINGS_HREF}
-                className="mt-2 inline-flex min-h-11 items-center rounded-lg border border-line px-3 text-xs font-bold text-fg-2 hover:border-accent/50 hover:text-accent"
-              >
-                {t("내 AI 키 등록하러 가기", "Register my AI key")}
-              </Link>
-            ) : null}
-          </div>
-        ) : null}
+      <details id="character-chat-tools" className={cn("border-t border-line text-sm", !ready && TUCKED_FOLD)} open={toolsOpen} onToggle={(event) => setToolsOpened(event.currentTarget.open)}>
+        <summary className="flex min-h-11 cursor-pointer items-center px-4 font-semibold text-fg">{t("대화 도구", "Chat tools")}</summary>
+      <div
+        role="group"
+        aria-label={t("추천 대화 시작 문구", "Suggested conversation starters")}
+        className="flex flex-wrap items-center gap-1.5 px-4 pt-3"
+      >
+        <span className="text-xs font-semibold text-fg-3">
+          {t("추천 첫마디", "Icebreakers")}
+        </span>
+        {[
+          t("오늘 기분은 어때?", "How are you feeling today?"),
+          t("가장 아끼는 물건이 뭐야?", "What do you treasure most?"),
+          t("요즘 제일 신경 쓰이는 일 있어?", "Anything on your mind lately?"),
+        ].map((starter) => (
+          <button
+            key={starter}
+            type="button"
+            onClick={() => {
+              setDraft(starter);
+              inputRef.current?.focus();
+            }}
+            className="min-h-11 min-w-11 rounded-full border border-line bg-panel px-2.5 py-1 text-xs font-medium text-fg-2 transition-colors hover:border-accent/50 hover:text-accent"
+          >
+            {starter}
+          </button>
+        ))}
+      </div>
+      <CharacterConversationParticipants primary={profile} available={profiles} selected={participants} disabled={!hydrated || sending} onChange={(ids) => setParticipants(profile.id, ids)} />
+        <div className="px-4 pt-3">
         {spoilerFence || personaTone ? (
           <p
             data-testid="character-chat-active-director"
@@ -344,6 +376,23 @@ export function CharacterChatThread({
           </p>
         ) : null}
         <CharacterChatSpeechToolbar speech={speech} characterName={profile.characterName} />
+        </div>
+      <CharacterConversationTools primary={profile} profiles={participants} session={session} selectedIds={selectedIds} onSelectionChange={setSelectedIds} ready={ready} disabled={sending} />
+      </details>
+      <div className="border-t border-line bg-card px-4 py-3">
+        {ready ? (
+          <div className="mb-2.5">
+            <UsageQuotaBadge view={quotaView} />
+            {quotaBlocked ? (
+              <Link
+                href={USER_AI_SETTINGS_HREF}
+                className="mt-2 inline-flex min-h-11 items-center rounded-lg border border-line px-3 text-xs font-bold text-fg-2 hover:border-accent/50 hover:text-accent"
+              >
+                {t("내 AI 키 등록하러 가기", "Register my AI key")}
+              </Link>
+            ) : null}
+          </div>
+        ) : null}
         {notice ? (
           <p role="alert" className="mb-2 flex items-start gap-1.5 text-xs leading-relaxed text-warn">
             <ShieldAlert size={14} className="mt-0.5 shrink-0" aria-hidden />
@@ -363,33 +412,8 @@ export function CharacterChatThread({
             </button>
           </div>
         ) : null}
-        <div
-          role="group"
-          aria-label={t("추천 대화 시작 문구", "Suggested conversation starters")}
-          className="mb-2 flex flex-wrap items-center gap-1.5"
-        >
-          <span className="text-xs font-semibold text-fg-3">
-            {t("추천 첫마디", "Icebreakers")}
-          </span>
-          {[
-            t("오늘 기분은 어때?", "How are you feeling today?"),
-            t("가장 아끼는 물건이 뭐야?", "What do you treasure most?"),
-            t("요즘 제일 신경 쓰이는 일 있어?", "Anything on your mind lately?"),
-          ].map((starter) => (
-            <button
-              key={starter}
-              type="button"
-              onClick={() => {
-                setDraft(starter);
-                inputRef.current?.focus();
-              }}
-              className="min-h-11 min-w-11 rounded-full border border-line bg-panel px-2.5 py-1 text-xs font-medium text-fg-2 transition-colors hover:border-accent/50 hover:text-accent"
-            >
-              {starter}
-            </button>
-          ))}
-        </div>
-        <form onSubmit={handleSubmit} className="flex items-end gap-2">
+        {ready ? null : <p className="m-0 text-sm text-fg-2">{t("AI 키를 등록하면 대화할 수 있어요", "Register an AI key to chat")}</p>}
+        <form onSubmit={handleSubmit} hidden={!ready} className="flex items-end gap-2 [&[hidden]]:hidden">
           <label className="sr-only" htmlFor={`character-chat-input-${profile.id}`}>
             {t("캐릭터에게 보낼 메시지", "Message to the character")}
           </label>
@@ -414,14 +438,14 @@ export function CharacterChatThread({
           <button
             type="submit"
             disabled={!ready || sending || quotaBlocked || !draft.trim()}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-accent px-4 text-sm font-bold text-on-accent hover:bg-accent/90 disabled:cursor-not-allowed disabled:opacity-50"
+            className={cn("inline-flex min-h-11 items-center gap-1.5 rounded-xl px-4 text-sm font-bold disabled:cursor-not-allowed disabled:opacity-50", ready ? "bg-accent text-on-accent hover:bg-accent/90" : "border border-line text-fg")}
           >
             <Send size={15} aria-hidden />
             {t("보내기", "Send")}
           </button>
           {sending ? <button type="button" onClick={stopGeneration} className="min-h-11 min-w-11 rounded-xl border border-line px-3 text-xs font-semibold text-fg">{t("중단", "Stop")}</button> : null}
         </form>
-        <p className="mt-2 text-xs leading-relaxed text-fg-3">
+        <p className="sr-only">
           {t(
             "Enter로 보내고 Shift+Enter로 줄을 바꿔요. 대화는 이 브라우저에만 남아요.",
             "Press Enter to send, Shift+Enter for a new line. This conversation stays in your browser.",

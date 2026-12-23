@@ -1,16 +1,15 @@
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+
 /**
- * 모바일 검토·승인 하단 바(M9). 휴대폰에서 컷 이동, 핀 댓글, 승인/수정요청
- * 위치로 바로 가게 한다. 모든 버튼은 44px 이상이다.
+ * 휴대폰 아래 줄. 바닥글을 가리지 않도록 본문 끝까지만 붙어 다닌다. 쪽을 넘기고, 의견이나 결정 자리로 바로 간다. 핀 찍기는 의견 칸 옆에 있다.
  */
 export function StudioMobileReviewBar({
   canPrev,
   canNext,
   canComment,
   canDecide,
-  pinArmed,
   onPrev,
   onNext,
-  onTogglePin,
   onGoComment,
   onGoDecision,
 }: {
@@ -18,36 +17,25 @@ export function StudioMobileReviewBar({
   readonly canNext: boolean;
   readonly canComment: boolean;
   readonly canDecide: boolean;
-  readonly pinArmed: boolean;
   readonly onPrev: () => void;
   readonly onNext: () => void;
-  readonly onTogglePin: () => void;
   readonly onGoComment: () => void;
   readonly onGoDecision: () => void;
 }) {
+  const bt = useBilingual("StudioMobileReviewBar");
   const button =
     "min-h-11 flex-1 rounded-lg border border-line bg-card px-2 text-xs font-bold text-fg-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-40";
   return (
     <nav
-      aria-label="모바일 검토 도구"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-panel/95 px-3 pt-2 lg:hidden"
-      style={{ paddingBottom: "max(0.5rem, env(safe-area-inset-bottom))" }}
+      aria-label={bt("모바일 검토 도구", "Mobile review tools")}
+      className="sticky z-40 mx-4 mt-6 rounded-2xl border border-line bg-panel p-2 lg:hidden"
+      style={{ bottom: "calc(var(--site-bottom-tabs-height, env(safe-area-inset-bottom)) + 0.5rem)" }}
     >
       <div className="mx-auto flex max-w-7xl gap-1.5">
-        <button type="button" className={button} disabled={!canPrev} onClick={onPrev}>이전</button>
-        <button type="button" className={button} disabled={!canNext} onClick={onNext}>다음</button>
+        <button type="button" className={button} disabled={!canPrev} onClick={onPrev}>{bt("이전", "Back")}</button>
+        <button type="button" className={button} disabled={!canNext} onClick={onNext}>{bt("다음", "Next")}</button>
         {canComment ? (
-          <button
-            type="button"
-            className={`${button} ${pinArmed ? "border-accent bg-accent-soft text-accent" : ""}`}
-            aria-pressed={pinArmed}
-            onClick={onTogglePin}
-          >
-            {pinArmed ? "위치 찍기" : "핀 댓글"}
-          </button>
-        ) : null}
-        {canComment ? (
-          <button type="button" className={button} onClick={onGoComment}>댓글</button>
+          <button type="button" className={button} onClick={onGoComment}>{bt("의견 쓰기", "Comment")}</button>
         ) : null}
         {canDecide ? (
           <button
@@ -55,7 +43,7 @@ export function StudioMobileReviewBar({
             className={`${button} border-accent bg-accent text-on-accent`}
             onClick={onGoDecision}
           >
-            결정하기
+            {bt("결정하기", "Decide")}
           </button>
         ) : null}
       </div>

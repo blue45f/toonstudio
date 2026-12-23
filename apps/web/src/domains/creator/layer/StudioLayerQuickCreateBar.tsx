@@ -59,7 +59,7 @@ export function StudioLayerQuickCreateBar({
         )}
       >
         <Plus size={14} aria-hidden />
-        <span>{bt("새 그리기 그룹", "New drawing group")}</span>
+        <span>{bt("새 레이어", "New layer")}</span>
       </button>
       {onLeaveLayer ? (
         <button

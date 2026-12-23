@@ -12,10 +12,6 @@ export const MARKET_BENCHMARK_DATASET: DomainBenchmarkDataset = {
   path: "/about/technology/market-benchmarks",
   routeSlug: "market-benchmarks",
   testIdPrefix: "market-peer",
-  eyebrow: {
-    ko: "ASSET & MATERIAL MARKETPLACES · PEER-TO-PEER",
-    en: "ASSET & MATERIAL MARKETPLACES · PEER-TO-PEER",
-  },
   title: {
     ko: "웹툰·3D 소재 마켓플레이스 8종 상호 비교",
     en: "8 Webtoon & 3D Asset Marketplaces Peer-to-Peer Benchmark",
@@ -43,14 +39,14 @@ export const MARKET_BENCHMARK_DATASET: DomainBenchmarkDataset = {
     { id: "self", label: { ko: "자체 포지션", en: "Self Position" } },
   ],
   axes: [
-    { id: "webtoon-bg-depth", label: { ko: "웹툰 배경·소품 카탈로그 깊이", en: "Webtoon Background & Prop Depth" }, shortLabel: { ko: "웹툰 배경 깊이", en: "Webtoon Props" }, description: { ko: "로판·현대·사극·학원 등 연재 장르 맞춤 3D 배경 풍부도", en: "Depth of romance-fantasy, modern, historical and school backgrounds" } },
-    { id: "brush-2d-ecosystem", label: { ko: "브러시·2D 소재 생태계", en: "Brush & 2D Material Ecosystem" }, shortLabel: { ko: "브러시·2D 생태계", en: "2D Materials" }, description: { ko: "펜·스크린톤·효과 패턴·말풍선 등 2D 창작 소재 규모", en: "Volume of pens, screentones, pattern brushes and overlays" } },
-    { id: "vrm-character-fit", label: { ko: "3D 캐릭터·VRM 호환성", en: "3D Character & VRM Compatibility" }, shortLabel: { ko: "캐릭터·VRM 호환", en: "VRM Support" }, description: { ko: "휴머노이드 VRM 아바타·의상·헤어·포즈 에셋 호환성", en: "Availability of VRM avatars, outfits, hair and pose assets" } },
-    { id: "license-clarity", label: { ko: "상업·팀 라이선스 명료성", en: "Commercial & Team License Clarity" }, shortLabel: { ko: "라이선스 명료성", en: "License Clarity" }, description: { ko: "1인·어시스턴트·스튜디오 공유 가능 범위와 증빙 확인 편의성", en: "Clear solo vs studio seat terms and verifiable receipts" } },
-    { id: "cc0-free-access", label: { ko: "CC0·무료 에셋 접근성", en: "CC0 & Free Asset Access" }, shortLabel: { ko: "CC0·무료 접근성", en: "Free & CC0" }, description: { ko: "저작권 걱정 없는 무료·CC0 소재 비중과 진입 비용", en: "Share of zero-cost or CC0 assets ready for immediate use" } },
-    { id: "web-preview-format", label: { ko: "웹 미리보기·오픈 포맷", en: "Web Preview & Open Formats" }, shortLabel: { ko: "웹 프리뷰·포맷", en: "Web & Formats" }, description: { ko: "다운로드 전 브라우저 3D 확인 및 GLB·VRM 표준 지원", en: "In-browser 3D inspection and standard GLB/VRM delivery" } },
-    { id: "oneclick-canvas-insert", label: { ko: "원클릭 캔버스·장면 삽입", en: "One-Click Studio Insertion" }, shortLabel: { ko: "원클릭 장면 삽입", en: "One-Click Insert" }, description: { ko: "검색→구매/선택→편집기 캔버스 배치까지 단계 축소", en: "Minimal steps from asset search directly into an active scene" } },
-    { id: "transparent-ranking", label: { ko: "랭킹 투명성·판매자 접근", en: "Ranking Clarity & Seller Access" }, shortLabel: { ko: "랭킹·판매 투명성", en: "Market Fairness" }, description: { ko: "광고 슬롯과 자연 랭킹 분리, 개인 창작자 입점 장벽", en: "Separation of sponsored slots from organic ranks and seller onboarding" } },
+    { id: "webtoon-bg-depth", label: { ko: "웹툰 배경·소품 카탈로그 깊이", en: "Webtoon Background & Prop Depth" }, shortLabel: { ko: "배경", en: "Sets" }, description: { ko: "로판·현대·사극·학원 등 연재 장르 맞춤 3D 배경 풍부도", en: "Depth of romance-fantasy, modern, historical and school backgrounds" } },
+    { id: "brush-2d-ecosystem", label: { ko: "브러시·2D 소재 생태계", en: "Brush & 2D Material Ecosystem" }, shortLabel: { ko: "브러시", en: "Brushes" }, description: { ko: "펜·스크린톤·효과 패턴·말풍선 등 2D 창작 소재 규모", en: "Volume of pens, screentones, pattern brushes and overlays" } },
+    { id: "vrm-character-fit", label: { ko: "3D 캐릭터·VRM 호환성", en: "3D Character & VRM Compatibility" }, shortLabel: { ko: "캐릭터", en: "Characters" }, description: { ko: "휴머노이드 VRM 아바타·의상·헤어·포즈 에셋 호환성", en: "Availability of VRM avatars, outfits, hair and pose assets" } },
+    { id: "license-clarity", label: { ko: "상업·팀 라이선스 명료성", en: "Commercial & Team License Clarity" }, shortLabel: { ko: "권리", en: "Rights" }, description: { ko: "1인·어시스턴트·스튜디오 공유 가능 범위와 증빙 확인 편의성", en: "Clear solo vs studio seat terms and verifiable receipts" } },
+    { id: "cc0-free-access", label: { ko: "CC0·무료 에셋 접근성", en: "CC0 & Free Asset Access" }, shortLabel: { ko: "무료", en: "Free" }, description: { ko: "저작권 걱정 없는 무료·CC0 소재 비중과 진입 비용", en: "Share of zero-cost or CC0 assets ready for immediate use" } },
+    { id: "web-preview-format", label: { ko: "웹 미리보기·오픈 포맷", en: "Web Preview & Open Formats" }, shortLabel: { ko: "미리보기", en: "Preview" }, description: { ko: "다운로드 전 브라우저 3D 확인 및 GLB·VRM 표준 지원", en: "In-browser 3D inspection and standard GLB/VRM delivery" } },
+    { id: "oneclick-canvas-insert", label: { ko: "원클릭 캔버스·장면 삽입", en: "One-Click Studio Insertion" }, shortLabel: { ko: "바로 넣기", en: "Insert" }, description: { ko: "검색→구매/선택→편집기 캔버스 배치까지 단계 축소", en: "Minimal steps from asset search directly into an active scene" } },
+    { id: "transparent-ranking", label: { ko: "랭킹 투명성·판매자 접근", en: "Ranking Clarity & Seller Access" }, shortLabel: { ko: "순위", en: "Ranking" }, description: { ko: "광고 슬롯과 자연 랭킹 분리, 개인 창작자 입점 장벽", en: "Separation of sponsored slots from organic ranks and seller onboarding" } },
   ],
   services: [
     {
@@ -323,10 +319,6 @@ export const MARKET_BENCHMARK_DATASET: DomainBenchmarkDataset = {
     },
   ],
   defaultPresetId: "market-webtoon-four",
-  selfPositionHeading: {
-    ko: "소재 마켓 영역에서 ToonStudio의 현재 구현(Current)과 향후 목표(Target)",
-    en: "ToonStudio Current vs Target Boundary in Asset Markets",
-  },
   selfPositionIntro: {
     ko: "기존 마켓의 에셋 규모를 과장하지 않고, 권리 영수증 자동화와 오픈 포맷 원클릭 삽입 구조부터 구축했습니다.",
     en: "Rather than overstating catalog size, ToonStudio prioritizes rights receipt automation and open-format direct insertion.",
@@ -369,10 +361,6 @@ export const MARKET_BENCHMARK_DATASET: DomainBenchmarkDataset = {
       },
     },
   ],
-  insightsHeading: {
-    ko: "소재 마켓 비교에서 도출한 내재화 인사이트",
-    en: "Internalization Insights From Marketplace Peers",
-  },
   insights: [
     {
       id: "insight-license-pool",

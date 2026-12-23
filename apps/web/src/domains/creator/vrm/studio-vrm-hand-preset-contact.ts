@@ -2,7 +2,7 @@ import { Vector3 } from "three";
 
 import { resolveStudioVrmFistPreset } from "./studio-vrm-fist-preset";
 import { createStudioVrmPoseEvaluationRig } from "./studio-vrm-pose-evaluation-rig";
-import { applyFingerRotations } from "./studio-vrm-poser-utils";
+import { applyFingerRotations, resolveFingerAxes } from "./studio-vrm-poser-utils";
 import { getStudioVrmJointLimit } from "./studio-vrm-joint-limits";
 import { createStudioVrmVirtualFingertipProbe, sampleStudioVrmVirtualFingertip } from "./studio-vrm-virtual-fingertip";
 
@@ -63,25 +63,32 @@ export function fitStudioVrmHandPresetContact(
     : 1;
   if (!Number.isFinite(reach)) return authored;
   const shortfall = Math.min(1, Math.max(0, (1.12 - reach) / 0.45));
+  // 저작 각도에서 찾고, 재기 직전에만 이 모델의 각도로 바꾼다.
+  const { toModel } = resolveFingerAxes(vrm, authored, side);
+  const fitted: FingerRotationMap = { ...authored };
   const axes = CONTACT_AXES.flatMap(([name, axis, excursion]) => {
     const id = `${side}${name}` as const;
     const node = bone(id), rotation = authored[id];
     if (!node || !rotation) return [];
     const component = axis === "x" ? 0 : axis === "y" ? 1 : 2;
-    const authoredAngle = rotation[component];
-    const original = node.rotation[axis];
-    if (Math.abs(authoredAngle) < 1e-7) return [];
-    const sign = Math.sign(original / authoredAngle);
-    if (!sign) return [];
+    const original = rotation[component];
+    if (Math.abs(original) < 1e-7) return [];
     const limits = getStudioVrmJointLimit(id)[axis];
     const initial = heart && name === "IndexProximal" && axis === "z"
       ? Math.sign(original) * (46 + 46 * shortfall) * DEGREES : original;
-    const min = Math.max(initial - excursion * DEGREES, Math.min(sign * limits.hardMin, sign * limits.hardMax));
-    const max = Math.min(initial + excursion * DEGREES, Math.max(sign * limits.hardMin, sign * limits.hardMax));
-    return [{ id, node, axis, component, sign, initial, original, min, max }];
+    const min = Math.max(initial - excursion * DEGREES, limits.hardMin);
+    const max = Math.min(initial + excursion * DEGREES, limits.hardMax);
+    const read = () => (fitted[id] ?? rotation)[component];
+    const turn = (angle: number) => {
+      const next: [number, number, number] = [...(fitted[id] ?? rotation)];
+      next[component] = angle;
+      fitted[id] = next;
+      node.rotation.set(...toModel(id, next));
+    };
+    return [{ read, turn, initial, original, min, max }];
   });
   if (heart) {
-    for (const { node, axis, initial, min, max } of axes) node.rotation[axis] = Math.max(min, Math.min(max, initial));
+    for (const { turn, initial, min, max } of axes) turn(Math.max(min, Math.min(max, initial)));
   }
   const score = () => {
     if (heart) {
@@ -91,37 +98,28 @@ export function fitStudioVrmHandPresetContact(
       return Infinity;
     }
     const distance = a.distanceTo(b) - padDistance;
-    const deviation = axes.reduce((sum, { node, axis, initial }) => sum + (node.rotation[axis] - initial) ** 2, 0);
+    const deviation = axes.reduce((sum, { read, initial }) => sum + (read() - initial) ** 2, 0);
     return (distance / size) ** 2 + deviation * 0.0004;
   };
   let best = score();
   if (!Number.isFinite(best)) {
-    for (const { node, axis, original } of axes) node.rotation[axis] = original;
+    for (const { turn, original } of axes) turn(original);
     return authored;
   }
   if (!heart && best < 0.0004) return authored;
   // 작은 손가락 체인만 유한 횟수 탐색한다. 같은 점수나 실패에서는 원래 각도가 유지된다.
   for (const step of [12, 8, 5, 3, 2, 1]) {
-    for (const { node, axis, min, max } of axes) {
-      const previous = node.rotation[axis];
+    for (const { read, turn, min, max } of axes) {
+      const previous = read();
       let chosen = previous;
       for (const direction of [-1, 1]) {
         const candidate = Math.min(max, Math.max(min, previous + direction * step * DEGREES));
-        node.rotation[axis] = candidate;
+        turn(candidate);
         const value = score();
         if (value < best) { best = value; chosen = candidate; }
       }
-      node.rotation[axis] = chosen;
+      turn(chosen);
     }
-  }
-  // 독립 포저의 저장 형식은 저작 축 Euler다. V3와 같은 관절 해를 해당 축으로 되돌린다.
-  const fitted = { ...authored };
-  for (const { id, node, axis, component, sign, original } of axes) {
-    const rotation = fitted[id];
-    if (!rotation || node.rotation[axis] === original) continue;
-    const next: [number, number, number] = [...rotation];
-    next[component] = sign * node.rotation[axis];
-    fitted[id] = next;
   }
   return fitted;
 }

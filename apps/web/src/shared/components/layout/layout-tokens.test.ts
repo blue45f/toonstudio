@@ -169,6 +169,12 @@ describe("레이아웃 정본 상수 내부 일치 (L0~L6)", () => {
     expect(LAYOUT_TOKENS.type.sectionTitle).toContain("text-2xl");
     expect(LAYOUT_TOKENS.type.sectionTitle).toContain("sm:text-3xl");
     expect(LAYOUT_TOKENS.type.sectionTitle).toContain("lg:text-4xl");
+    // 한국어는 어절 단위로 줄바꿈하고, 제목은 균형·본문은 고아 단어를 막는다. 본문은 휴대폰에서도 16px 이상이다.
+    expect(LAYOUT_TOKENS.type.heroTitle).toContain("break-keep text-balance");
+    for (const body of [LAYOUT_TOKENS.type.heroLede, LAYOUT_TOKENS.type.sectionDescription]) {
+      expect(body).toContain("text-base");
+      expect(body).toContain("break-keep text-pretty");
+    }
     expect([sectionTitle.base, sectionTitle.sm, sectionTitle.lg]).toEqual(["1.5rem", "1.875rem", "2.25rem"]);
   });
 

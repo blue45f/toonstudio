@@ -99,7 +99,7 @@ export function EpisodeCorrectionExample({ layer, gate, onLayer, onGate, initial
       aria-label={title}
       open={expanded}
       onToggle={(event) => setExpanded(event.currentTarget.open)}
-      className="episode-correction rounded-2xl border border-line bg-card"
+      className="episode-correction border-b border-line"
     >
       <summary>{title}</summary>
       <p>{bt("예시 표지에서 연습해요. 실제 원고와 팀의 승인 기준은 바뀌지 않아요.", "Practice on a sample cover. Your pages and team approvals stay unchanged.")}</p>

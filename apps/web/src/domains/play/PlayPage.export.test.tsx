@@ -24,7 +24,7 @@ describe("PlayPage filter link copy & catalog CSV export", () => {
     expect(csv).toContain("콘텐츠명");
   });
 
-  it("renders 44px copy and CSV export controls in the play library header", () => {
+  it("keeps copy and CSV export one tap away in the page head menu", () => {
     const createObjectUrl = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:play-csv");
     const anchorClick = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => undefined);
 
@@ -36,9 +36,9 @@ describe("PlayPage filter link copy & catalog CSV export", () => {
 
     expect(screen.getByTestId("play-filter-chip-draw").getAttribute("aria-pressed")).toBe("true");
 
-    const exportBtn = screen.getByRole("button", { name: /콘텐츠·기록 요약 CSV/u });
-    expect(exportBtn.className).toContain("min-h-11");
-    fireEvent.click(exportBtn);
+    fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    expect(screen.getByRole("menuitem", { name: "주소 복사" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("menuitem", { name: "콘텐츠·기록 요약 CSV" }));
     expect(createObjectUrl).toHaveBeenCalledTimes(1);
     expect(anchorClick).toHaveBeenCalledTimes(1);
 

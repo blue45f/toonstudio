@@ -12,7 +12,9 @@ const wikiPayload = { query: { search: [{ pageid: 10, title: "한복", timestamp
 test("resource entry preserves both creation and material atlas, including mobile layout", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/insights/resources");
-  await expect(page.getByRole("link", { name: "무료 배경·소품 소재 도감 열기" })).toBeVisible();
+  const references = page.locator("details").filter({ has: page.locator("summary", { hasText: "가입 없이 바로 쓰는 새 레퍼런스 검색" }) });
+  await references.locator("summary").press("Enter");
+  await expect(references.getByRole("link", { name: "ambientCG 소재", exact: true })).toHaveAttribute("href", "/research/material-assets");
   const creationMaterials = page.locator("details").filter({ has: page.locator("summary", { hasText: "자료를 모으는 데서, 콘텐츠를 만드는 데까지" }) });
   await expect(creationMaterials).toHaveJSProperty("open", false);
   const summary = creationMaterials.locator("summary");
@@ -20,7 +22,7 @@ test("resource entry preserves both creation and material atlas, including mobil
   await summary.press("Enter");
   await expect(creationMaterials).toHaveJSProperty("open", true);
   await creationMaterials.getByRole("link", { name: "무료 창작 재료실 열기" }).click();
-  await expect(page.getByRole("heading", { name: "무료 창작 재료실", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "무료 재료", exact: true })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
 });
 
@@ -31,8 +33,9 @@ test("search, provenance, six briefs, backups and reload cache work without send
     await route.fulfill({ json: aicPayload });
   });
   await page.goto("/research/open-creation");
-  await expect(page.getByRole("heading", { name: "무료 창작 재료실", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "무료 재료", exact: true })).toBeVisible();
   expect(requests).toHaveLength(0);
+  await page.locator("summary").filter({ hasText: "더 적기" }).press("Enter");
   await page.getByLabel("작가 메모 (외부 전송 안 함)").fill("PRIVATE MANUSCRIPT 1369");
   await page.getByLabel("찾을 소재").fill("갑옷");
   await page.getByRole("button", { name: "무료 자료 검색", exact: true }).click();
@@ -59,7 +62,8 @@ test("search, provenance, six briefs, backups and reload cache work without send
   expect(markdown.suggestedFilename()).toBe("toonstudio-creation-kit.md");
   expect(await readFile((await markdown.path())!, "utf8")).toContain("출처·권리 기록");
   const boardDownload = page.waitForEvent("download");
-  await page.getByRole("button", { name: "보드 JSON 백업", exact: true }).click();
+  await page.getByRole("main").getByRole("button", { name: "더보기", exact: true }).press("Enter");
+  await page.locator('.more-menu__popover[role="menu"], .more-menu__sheet[role="dialog"]').getByText("보드 JSON 백업", { exact: true }).click();
   const board = await boardDownload;
   const backup = JSON.parse(await readFile((await board.path())!, "utf8"));
   expect(backup.items).toHaveLength(1);
@@ -79,12 +83,14 @@ test("Cleveland requires CC0 and Wikipedia never presents article text or images
   ] } }));
   await page.route("https://ko.wikipedia.org/**", (route) => route.fulfill({ json: wikiPayload }));
   await page.goto("/research/open-creation");
-  await page.getByLabel("무료 제공처").selectOption("cleveland");
+  const provider = page.getByLabel("무료 제공처");
+  await page.locator("details").filter({ has: provider }).locator("summary").press("Enter");
+  await provider.selectOption("cleveland");
   await page.getByLabel("찾을 소재").fill("도자기");
   await page.getByRole("button", { name: "무료 자료 검색", exact: true }).click();
   await expect(page.getByRole("heading", { name: "공개 도자기", exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "제한 도자기", exact: true })).toHaveCount(0);
-  await page.getByLabel("무료 제공처").selectOption("wikipedia");
+  await provider.selectOption("wikipedia");
   await page.getByLabel("찾을 소재").fill("한복");
   await page.getByRole("button", { name: "무료 자료 검색", exact: true }).click();
   const article = page.locator("article").filter({ has: page.getByRole("heading", { name: "한복", exact: true }) });

@@ -4,6 +4,7 @@ import {
   STUDIO_LAYER_NAVIGATOR_COARSE_TARGET as coarseTarget,
   STUDIO_LAYER_NAVIGATOR_FOCUS_RING as focusRing,
 } from "./studio-layer-navigator-row-ui";
+import { studioCompositeFolderLabel, studioGroupCompositeFolder } from "./studio-composite-folders";
 
 import type { LayerGroup } from "./layers";
 import type { StudioLayerDropIntent } from "./studio-layer-drag";
@@ -194,8 +195,11 @@ export function StudioLayerNavigatorTree({
             : drawStrokeCount > 0
               ? `${node.entries.length}개 · 획 ${drawStrokeCount}개`
               : `${node.entries.length}개`;
+        const compositeFolder = studioGroupCompositeFolder(node.group);
+        const compositeLabel = compositeFolder && studioCompositeFolderLabel(compositeFolder);
         const groupStatus = [
           isActiveDrawingTarget ? "그리기 대상" : null,
+          compositeLabel ? `폴더 합성 ${compositeLabel}` : null,
           node.group.hidden ? "숨김" : null,
           node.group.locked ? "잠김" : null,
           selectedChildCount > 0 ? `${selectedChildCount}개 선택` : null,
@@ -259,7 +263,7 @@ export function StudioLayerNavigatorTree({
               data-studio-layer-group-drop={groupDropPosition ?? undefined}
               className={cn(
                 // 좁은 패널(데스크톱 271px)에서는 개수·선택 수 칩을 접고 '그리기 대상'은 아이콘으로 줄여 '⋯'이 행 밖으로 밀리지 않게 한다.
-                "@container/grouprow relative flex min-h-9 items-center gap-1 rounded-lg px-1 py-0.5 [contain-intrinsic-size:44px] [content-visibility:auto] max-lg:min-h-11 pointer-coarse:min-h-11",
+                "@container/grouprow relative flex min-h-9 items-center gap-1 rounded-lg px-1 py-0.5 @max-[23rem]/grouprow:gap-0 [contain-intrinsic-size:44px] [content-visibility:auto] max-lg:min-h-11 pointer-coarse:min-h-11",
                 allChildrenSelected
                   ? "bg-accent-soft/25 hover:bg-accent-soft/40"
                   : partiallySelected
@@ -332,6 +336,8 @@ export function StudioLayerNavigatorTree({
                 aria-hidden
                 className={cn(
                   "grid size-5 shrink-0 place-items-center rounded-md border",
+                  // 좁은 행에서는 선택 표시 · 그리기 대상 · 폴더 그림이 한 자리를 나눠 써 이름 폭을 지킨다.
+                  !allChildrenSelected && !partiallySelected && "@max-[23rem]/grouprow:hidden",
                   allChildrenSelected
                     ? "border-accent bg-accent text-on-accent"
                     : partiallySelected
@@ -345,7 +351,8 @@ export function StudioLayerNavigatorTree({
                   <Minus size={12} strokeWidth={2.5} />
                 ) : null}
               </span>
-              <Folder size={14} className="shrink-0 text-accent" aria-hidden />
+              {node.group.locked ? <Lock size={12} aria-hidden data-studio-layer-group-locked-mark="true" className="hidden shrink-0 text-accent @max-[20.25rem]/grouprow:block" /> : null}
+              <Folder size={14} className={cn("shrink-0 text-accent", isActiveDrawingTarget && "@max-[20.25rem]/grouprow:hidden", (allChildrenSelected || partiallySelected) && "@max-[23rem]/grouprow:hidden")} aria-hidden />
               {editing && renameTarget ? (
                 renderRenameInput(renameTarget, key)
               ) : (
@@ -356,7 +363,7 @@ export function StudioLayerNavigatorTree({
                   <span
                     title={`${node.group.name} · ${memberCountLabel}`}
                     className={cn(
-                      "min-w-0 flex-1 truncate text-xs font-bold",
+                      "min-w-20 flex-1 truncate px-1 text-xs font-bold",
                       selectedChildCount > 0 ? "text-fg" : "text-fg-2",
                       node.group.hidden && "line-through decoration-fg-3/80"
                     )}
@@ -369,6 +376,15 @@ export function StudioLayerNavigatorTree({
                   >
                     {memberCountLabel}
                   </span>
+                  {compositeLabel ? (
+                    <span
+                      aria-hidden
+                      title={`폴더를 한 장으로 합쳐 얹어요 · ${compositeLabel}`}
+                      className="shrink-0 rounded border border-line/70 px-1 py-0.5 text-xs font-normal tabular-nums text-fg-3 [word-break:keep-all] @max-[22rem]/grouprow:hidden"
+                    >
+                      {compositeLabel}
+                    </span>
+                  ) : null}
                   {isActiveDrawingTarget ? (
                     <span
                       data-studio-layer-drawing-target-badge="true"
@@ -410,6 +426,8 @@ export function StudioLayerNavigatorTree({
                 className={cn(
                   "grid size-8 shrink-0 place-items-center rounded text-fg-3 hover:bg-raised disabled:opacity-35",
                   coarseTarget,
+                  // 잠금은 '⋯' 그룹 작업에도 있어 가장 좁은 행에서는 접고, 잠긴 상태는 작은 자물쇠로 남긴다.
+                  "@max-[20.25rem]/grouprow:hidden",
                   focusRing
                 )}
                 aria-label={
@@ -470,7 +488,7 @@ export function StudioLayerNavigatorTree({
               <ul
                 role="group"
                 aria-label={`${node.group.name} 그룹 레이어`}
-                className="flex flex-col gap-0.5 border-t border-line/45 p-1 pl-3"
+                className="flex flex-col gap-0.5 border-t border-line/45 p-1 pl-2"
               >
                 {(node.renderedEntries ?? node.entries).map((entry) =>
                   renderItemRow(entry, `${node.key}:item:${entry.item.id}`, 2)

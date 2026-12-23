@@ -10,6 +10,7 @@ import {
   parseFieldNotesQueryParam,
 } from "./engineering-field-notes-csv";
 import { EngineeringFieldNotesPage } from "./EngineeringFieldNotesPage";
+import { openMoreItem } from "./engineering-page-test-helpers";
 
 vi.mock("@/shared/seo/use-document-title", () => ({ useDocumentTitle: vi.fn() }));
 
@@ -32,7 +33,7 @@ describe("EngineeringFieldNotesPage CSV & URL filter", () => {
     expect(csv).toContain("'=WORKER()");
   });
 
-  it("hydrates ?category=workers-pwa and provides 44px controls", () => {
+  it("hydrates ?category=workers-pwa and keeps copy·CSV in the more menu", () => {
     render(
       <MemoryRouter initialEntries={["/about/technology/field-notes?category=workers-pwa"]}>
         <EngineeringFieldNotesPage />
@@ -40,10 +41,11 @@ describe("EngineeringFieldNotesPage CSV & URL filter", () => {
     );
 
     expect(screen.getByRole("button", { name: /Worker · PWA/ }).getAttribute("aria-pressed")).toBe("true");
-    expect(screen.getByTestId("field-notes-copy-link").className).toContain("min-h-11");
-    expect(screen.getByTestId("field-notes-export-csv").className).toContain("min-h-11");
+    expect(openMoreItem("주소 복사")).toBeTruthy();
+    expect(openMoreItem("CSV 받기")).toBeTruthy();
+    fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
 
-    fireEvent.click(screen.getByRole("button", { name: /^전체$/ }));
-    expect(screen.getByRole("button", { name: /^전체$/ }).getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(screen.getByRole("button", { name: /^전체\s*\d*$/ }));
+    expect(screen.getByRole("button", { name: /^전체\s*\d*$/ }).getAttribute("aria-pressed")).toBe("true");
   });
 });

@@ -11,6 +11,8 @@ import {
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { creatorSub2StatusText } from "../status-i18n/studio-sub-extended-status-i18n";
 
+import { StatePicture } from "@/domains/auth/public/StatePicture";
+import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
@@ -88,6 +90,9 @@ export interface StudioProductionJobWorkspaceProps {
   readonly profile: StudioToolchainProfileId;
   readonly connection: StudioToonBridgeConnectionState;
   readonly compact?: boolean;
+  /** 새 작업 폼을 펼쳐 둘지. 쪽 머리의 단추가 연다. 주지 않으면 이 화면이 스스로 여닫는다. */
+  readonly composing?: boolean;
+  readonly onComposingChange?: (open: boolean) => void;
 }
 
 export function StudioProductionJobWorkspace({
@@ -95,6 +100,8 @@ export function StudioProductionJobWorkspace({
   profile,
   connection,
   compact = false,
+  composing,
+  onComposingChange,
 }: StudioProductionJobWorkspaceProps) {
   const bt = useBilingual("StudioProductionJobWorkspace");
   const repository = useMemo(() => openStudioProductionJobRepository(), []);
@@ -286,29 +293,9 @@ export function StudioProductionJobWorkspace({
 
   return (
     <section className="space-y-4" aria-labelledby="production-jobs-title">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <p className="font-display text-xs font-bold uppercase tracking-wide text-accent">
-            Production jobs
-          </p>
-          <h2 id="production-jobs-title" className="mt-1 font-display text-xl font-bold text-fg sm:text-2xl">
-            {bt("처리 중 작업", "Production jobs")}
-          </h2>
-          <p className="mt-1 max-w-3xl text-sm leading-6 text-fg-3">
-            {bt("원본은 브라우저가 선택한 로컬 실행기로만 전송돼요. 실패한 외부 도구를 다른 품질의 결과로 자동 대체하지 않아요.", "Sources go only to the local runner you chose. A failed tool is never silently replaced by a different-quality result.")}
-          </p>
-        </div>
-        <span className={cn(
-          "rounded-full px-3 py-1.5 text-xs font-bold",
-          persistence === "durable"
-            ? "border border-good/40 bg-good/15 text-fg"
-            : persistence === "memory"
-              ? "border border-warn/40 bg-warn/15 text-fg"
-              : "bg-raised text-fg-3",
-        )}>
-          {persistence === "durable" ? bt("이 기기에 이력 저장", "History saved on this device") : persistence === "memory" ? bt("현재 탭 임시", "This tab only") : bt("이력 확인 중", "Checking history")}
-        </span>
-      </div>
+      <h2 id="production-jobs-title" className="m-0 text-lg font-bold text-fg">
+        {bt("처리 중 작업", "Production jobs")}
+      </h2>
 
       {notice ? (
         <p role="status" className="rounded-xl border border-line bg-card px-3 py-2 text-xs leading-5 text-fg-2">
@@ -317,9 +304,9 @@ export function StudioProductionJobWorkspace({
       ) : null}
 
       {!compact ? (
+        <SiteDisclosure title={bt("새 작업", "New job")} icon={FileUp} open={composing} onToggle={onComposingChange}>
         <form
           aria-label={bt("새 제작 작업", "New production job")}
-          className="rounded-2xl border border-line bg-panel/70 p-4 shadow-sm sm:p-5"
           onSubmit={(event) => {
             event.preventDefault();
             void createJob().catch(reportError);
@@ -445,7 +432,11 @@ export function StudioProductionJobWorkspace({
               {submitting ? bt("작업 준비 중", "Preparing") : bt("작업 시작", "Start job")}
             </button>
           </div>
+          <p className="mb-0 mt-3 text-xs leading-5 text-fg-2">
+            {bt("원본은 브라우저가 선택한 로컬 실행기로만 전송돼요. 실패한 외부 도구를 다른 품질의 결과로 자동 대체하지 않아요.", "Sources go only to the local runner you chose. A failed tool is never silently replaced by a different-quality result.")}
+          </p>
         </form>
+        </SiteDisclosure>
       ) : null}
 
       {jobs.length > 0 ? (
@@ -475,10 +466,7 @@ export function StudioProductionJobWorkspace({
 
       <div className="grid gap-3">
         {jobs.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-line-strong bg-panel/40 px-5 py-10 text-center">
-            <p className="text-sm font-bold text-fg">{bt("아직 제작 작업이 없어요.", "No production jobs yet.")}</p>
-            <p className="mt-1 text-xs leading-5 text-fg-3">{bt("OCR, 벡터화, 영상 변환, 3D 렌더, PDF 검사 결과가 여기에 모여요.", "OCR, vectorizing, video conversion, 3D renders and PDF checks collect here.")}</p>
-          </div>
+          <StatePicture art="wait" title={bt("아직 제작 작업이 없어요.", "No production jobs yet.")} />
         ) : visibleJobs.length === 0 ? (
           <p className="rounded-2xl border border-dashed border-line bg-panel/40 px-5 py-6 text-center text-sm text-fg-3">
             {bt("이 상태의 작업이 없어요.", "No jobs with this status.")}
@@ -596,6 +584,9 @@ export function StudioProductionJobWorkspace({
           <RotateCcw size={15} aria-hidden="true" /> {bt("상태 새로 고침", "Refresh status")}
         </button>
       ) : null}
+      <p className="m-0 text-xs text-fg-2">
+        {persistence === "durable" ? bt("이 기기에 이력 저장", "History saved on this device") : persistence === "memory" ? bt("현재 탭 임시", "This tab only") : bt("이력 확인 중", "Checking history")}
+      </p>
     </section>
   );
 }

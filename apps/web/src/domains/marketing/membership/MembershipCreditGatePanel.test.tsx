@@ -151,6 +151,9 @@ describe("MembershipCreditGatePanel (어드민 유료화 토글 연동 UI)", () 
     expect(await screen.findByTestId("free-waitlist-controls")).toBeTruthy();
     expect(screen.getByTestId("membership-credit-synergy-bridge").textContent).toContain("월 소모량 계산기 열기");
     expect(screen.queryByTestId("paid-credit-controls")).toBeNull();
+    const about = screen.getByTestId("membership-credit-about") as HTMLDetailsElement;
+    expect(about.open).toBe(false);
+    expect(about.textContent).toContain("현금 결제·구독 결제를 받지 않아요");
     expect(screen.getByText("웹툰 작품·회차 공개 업로드")).toBeTruthy();
     expect(screen.getByText("그림·일러스트·작화 업로드")).toBeTruthy();
     expect(screen.getByText("작품 감상·피드백 댓글 작성")).toBeTruthy();

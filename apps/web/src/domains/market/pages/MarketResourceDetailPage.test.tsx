@@ -208,7 +208,8 @@ describe("MarketResourceDetailPage", () => {
 
     const navigation = within(screen.getByRole("navigation", { name: locale === "ko" ? "마켓" : "Market" }));
     const cart = locale === "ko" ? "장바구니" : "Cart";
-    expect(navigation.getByRole("link", { name: cart }).getAttribute("href")).toBe("/market/cart");
+    // 빈 장바구니는 더보기에 있고, 담긴 것이 있으면 바로 드러난다.
+    expect(navigation.queryByRole("link", { name: cart })).toBeNull();
     const key = marketCartStorageKey("guest");
     localStorage.setItem(key, JSON.stringify(["11111111-1111-4111-8111-111111111111"]));
     fireEvent(window, new StorageEvent("storage", { key }));
@@ -221,13 +222,14 @@ describe("MarketResourceDetailPage", () => {
     // 행동은 하나, 채운 단추도 하나다.
     expect(within(actions).getByRole("link", { name: locale === "ko" ? "원고 위 시험 (Fit Lab)" : "Test in Fit Lab" }).getAttribute("href"))
       .toBe("/market/fit-lab?slug=brush-ink-pro");
-    // 출처는 아이콘과 배급자 이름으로 바로 보인다.
-    expect(within(actions).getByRole("link", { name: "스튜디오 랩" }).getAttribute("href")).toBe("/market/creator/pub-1");
     // 작품 재료는 더보기에 있다.
     expect(within(actions).queryByRole("link", { name: locale === "ko" ? "작품 재료" : "Project materials" })).toBeNull();
     fireEvent.keyDown(screen.getByRole("button", { name: locale === "ko" ? "더보기" : "More" }), { key: "Enter" });
     expect(screen.getByRole("menuitem", { name: locale === "ko" ? "작품 재료" : "Project materials" }).getAttribute("href"))
       .toBe("/studio/assets");
+    // 만든 곳과 장바구니도 더보기에서 바로 간다.
+    expect(screen.getByRole("menuitem", { name: "스튜디오 랩" }).getAttribute("href")).toBe("/market/creator/pub-1");
+    expect(screen.getByRole("menuitem", { name: cart }).getAttribute("href")).toBe("/market/cart");
     // 쓰기 전 3단계 안내 같은 안내 줄은 두지 않는다.
     expect(screen.queryByText(locale === "ko" ? "이 리소스를 쓰기 전에 3가지만 확인하세요" : "Check these 3 things before using this resource")).toBeNull();
   });

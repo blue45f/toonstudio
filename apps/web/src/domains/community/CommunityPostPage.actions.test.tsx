@@ -70,12 +70,18 @@ vi.mock("@/shared/seo/use-document-title", () => ({
 
 vi.mock("@/shared/lib/i18n-bilingual-copy", () => ({
   translateCurrentStaticSourceText: (_domain: string, _lang: string, text: string) => text,
+  useBilingual: () => (ko: string) => ko,
 }));
 
 vi.mock("@/shared/lib/public-share-policy", () => ({
   canShareCommunityPost: () => mocks.shareable,
   compactPublicShareDescription: (_value: unknown, fallback: string) => fallback,
 }));
+
+async function chooseMore(name: string) {
+  fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+  fireEvent.click(await screen.findByRole("menuitem", { name }));
+}
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -105,7 +111,7 @@ describe("CommunityPostPage modal delete confirmation, tag search links & jump t
       "/search?q=%EC%97%B0%EC%B6%9C%ED%95%B4%EC%84%9D",
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "글 삭제" }));
+    await chooseMore("글 삭제");
     const dialog = await screen.findByTestId("community-post-delete-dialog");
     expect(within(dialog).getByText("이 글을 삭제할까요?")).toBeTruthy();
     expect(mocks.delete).not.toHaveBeenCalled();
@@ -114,7 +120,7 @@ describe("CommunityPostPage modal delete confirmation, tag search links & jump t
     expect(screen.queryByTestId("community-post-delete-dialog")).toBeNull();
     expect(mocks.delete).not.toHaveBeenCalled();
 
-    fireEvent.click(screen.getByRole("button", { name: "글 삭제" }));
+    await chooseMore("글 삭제");
     fireEvent.click(await screen.findByTestId("community-post-confirm-delete"));
     await waitFor(() => expect(mocks.delete).toHaveBeenCalledWith("/community/posts/post-42", expect.anything()));
   });
@@ -133,11 +139,11 @@ describe("CommunityPostPage modal delete confirmation, tag search links & jump t
       </MemoryRouter>,
     );
 
-    fireEvent.click(screen.getByTestId("community-post-copy-link"));
+    await chooseMore("글 주소 복사");
     await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
     expect(String(writeText.mock.calls[0]?.[0])).toContain("/community/post/post-42");
 
-    fireEvent.click(screen.getByTestId("community-post-jump-replies"));
+    fireEvent.click(screen.getByRole("button", { name: "답하기" }));
     expect(scrollIntoView).toHaveBeenCalledTimes(1);
   });
 });

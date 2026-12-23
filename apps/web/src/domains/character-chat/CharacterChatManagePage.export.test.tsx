@@ -97,11 +97,10 @@ describe("CharacterChatManagePage search/visibility filter and summary CSV", () 
     expect(screen.getByText("카일")).toBeTruthy();
     expect(screen.getByTestId("manage-location").textContent).toBe("/character-chat/manage");
 
-    const exportBtn = screen.getByTestId("char-manage-export-csv");
-    expect(exportBtn.className).toContain("min-h-11");
     const createObjectURL = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:manage-csv");
     vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => undefined);
-    fireEvent.click(exportBtn);
+    fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    fireEvent.click(screen.getByRole("menuitem", { name: "캐논·반응 요약 CSV" }));
     expect(createObjectURL).toHaveBeenCalledTimes(1);
   });
 });

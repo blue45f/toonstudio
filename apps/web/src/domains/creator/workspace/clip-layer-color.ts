@@ -21,7 +21,12 @@ export type ClipColorTarget = "stored" | "drawn";
 export function clipLayerColors(layers: readonly ClipLayer[], layer: ClipLayer, target: ClipColorTarget): readonly ClipColorMap[] {
   const isPlain = layer.kind === "paper" || layer.kind === "frame-folder";
   const own = isPlain ? null : target === "stored" ? clipStoredColorMap(layer) : clipDrawnColorMap(layer);
-  return [own, ...clipEnclosingFolders(layers, layer).map((folder) => clipStoredColorMap(folder))].flatMap((map) => map ?? []);
+  return [...(own === null ? [] : [own]), ...clipOuterColors(layers, layer)];
+}
+
+/** 바깥 폴더들의 레이어 컬러. 안쪽 폴더의 것부터 온다. */
+export function clipOuterColors(layers: readonly ClipLayer[], layer: ClipLayer): readonly ClipColorMap[] {
+  return clipEnclosingFolders(layers, layer).flatMap((folder) => clipStoredColorMap(folder) ?? []);
 }
 
 /** 레이어를 얹을 때 쓰는 자신의 불투명도(0~1). 표현색 미리보기가 흑백을 가르는 데 이미 쓴 레이어는 불투명하게 얹는다. */

@@ -370,8 +370,8 @@ export function StudioPaletteLibraryPanel({
         setStorageState("unavailable");
         setMessage({
           tone: "error",
-          title: frozenStatusText("studio.frozenStatus.palette.openFailed", { detail: cause instanceof Error ? cause.message : String(cause) }, "SQLite/OPFS 팔레트 라이브러리를 열지 못했어요: {detail}"),
-          details: [frozenStatusText("studio.frozenStatus.palette.localStorageNotRead", "기존 localStorage 팔레트는 자동으로 읽지 않아요.")],
+          title: frozenStatusText("studio.frozenStatus.palette.openFailed", { detail: cause instanceof Error ? cause.message : String(cause) }, "저장된 팔레트를 열지 못했어요: {detail}"),
+          details: [frozenStatusText("studio.frozenStatus.palette.localStorageNotRead", "예전 방식으로 저장한 팔레트는 자동으로 불러오지 않아요.")],
         });
       }
     };
@@ -439,7 +439,7 @@ export function StudioPaletteLibraryPanel({
       setStorageState("memory");
       setMessage({
         tone: "error",
-        title: frozenStatusText("studio.frozenStatus.palette.memorySaveFailed", "SQLite/OPFS 저장에 실패해 변경을 현재 탭 메모리에만 유지해요."),
+        title: frozenStatusText("studio.frozenStatus.palette.memorySaveFailed", "이 기기에 저장하지 못해서 바뀐 내용이 지금 탭에만 남아 있어요."),
         details: [
           frozenStatusText("studio.frozenStatus.palette.refreshLosesChange", "새로고침하면 이 변경은 사라져요."),
           cause instanceof Error ? cause.message : String(cause),
@@ -620,7 +620,7 @@ export function StudioPaletteLibraryPanel({
       } : {
         tone: "warning",
         title: frozenStatusText("studio.frozenStatus.palette.memoryOnly", { name: palette.name }, "“{name}” 팔레트는 현재 탭 메모리에만 있어요."),
-        details: [frozenStatusText("studio.frozenStatus.palette.sqliteSaveFailedRefresh", "SQLite/OPFS 저장에 실패했어요. 새로고침하면 사라져요."), ...details],
+        details: [frozenStatusText("studio.frozenStatus.palette.sqliteSaveFailedRefresh", "이 기기에 저장하지 못했어요. 새로고침하면 사라져요."), ...details],
       });
     } catch (error) {
       setMessage({
@@ -702,7 +702,7 @@ export function StudioPaletteLibraryPanel({
             : storageState === "memory"
               ? frozenStatusText("studio.frozenStatus.palette.storageMemory", "현재 탭 메모리 임시 · 새로고침 시 사라짐")
               : storageState === "unavailable"
-                ? frozenStatusText("studio.frozenStatus.palette.storageUnavailable", "SQLite/OPFS 사용 불가 · 저장되지 않음")
+                ? frozenStatusText("studio.frozenStatus.palette.storageUnavailable", "이 기기에 저장할 수 없어요 · 새로고침하면 사라져요")
                 : frozenStatusText("studio.frozenStatus.palette.storageInjected", "주입 저장소")}
       </p>
 

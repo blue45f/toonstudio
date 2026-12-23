@@ -26,7 +26,6 @@ vi.mock("@/shared/lib/store", () => ({
   useApp: (select: (state: typeof mocks.state) => unknown) => select(mocks.state),
 }));
 vi.mock("@/shared/seo/use-document-title", () => ({ useDocumentTitle: () => undefined }));
-vi.mock("@/shared/motion-assets", () => ({ MotionIllustration: () => null }));
 
 const cafeFixture: CommunityCafe = {
   id: "c1",

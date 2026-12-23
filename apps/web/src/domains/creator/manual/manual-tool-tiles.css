@@ -4,3 +4,8 @@
 .manual-tools__stage figcaption strong { color: var(--color-fg, currentColor); margin-right: 0.375rem; }
 .manual-map-more { margin-top: 1rem; }
 .manual-map-more > summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; }
+/* 자주 하는 일 열두 가지: 폰 세 칸, 넓은 화면 여섯 칸. */
+.manual-tools[data-manual-tools="main"] .picture-grid[data-flow="grid"] { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem 0.75rem; }
+@media (min-width: 48rem) {
+  .manual-tools[data-manual-tools="main"] .picture-grid[data-flow="grid"] { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 1.25rem 1rem; }
+}

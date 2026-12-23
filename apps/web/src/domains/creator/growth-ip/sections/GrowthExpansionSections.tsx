@@ -110,7 +110,6 @@ export function RightsInquirySection({ state, update, notify, notice }: GrowthSe
     <GrowthSection
       id="rights"
       icon={Scale}
-      eyebrow="RIGHTS · FILM · ANIMATION"
       title={bi("판권·영화화·애니화 제안 CRM", "Rights, film and animation inquiry CRM")}
       description={bi("작품별 제안 수신·검토·법률 검토 필요·거절·종료 상태를 기록해요. 제안 기록과 실제 계약 체결을 분리해, 클릭 한 번으로 권리가 이전되거나 동의된 것처럼 보이지 않게 해요.", "Track inbound proposals and review states while keeping inquiry records separate from actual contract execution or rights transfer.")}
       notice={notice}
@@ -272,7 +271,6 @@ export function SocialShareSection({
     <GrowthSection
       id="share"
       icon={Share2}
-      eyebrow="SOCIAL DISTRIBUTION · OSMU REMIX"
       title={bi("SNS 공유와 현실적인 플랫폼 제약", "Social sharing with truthful platform constraints")}
       description={bi("카카오·X·Facebook·Naver·LINE·Telegram·메일·QR은 통합 공유 창을 사용해요. LinkedIn은 공식 공유 주소를 열고, Instagram·TikTok은 웹 링크 직접 게시가 제한되어 링크 복사로 안내해요.", "The share dialog covers Kakao, X, Facebook, Naver, LINE, Telegram, email and QR. LinkedIn opens its share URL; Instagram and TikTok fall back to copying the link.")}
       notice={notice}
@@ -408,7 +406,6 @@ export function EnvironmentSection({ notify, notice }: Pick<GrowthSectionProps, 
     <GrowthSection
       id="environment"
       icon={MonitorCheck}
-      eyebrow="ENVIRONMENT · PWA"
       title={bi("사용 환경 진단과 앱 설치", "Environment diagnostics and app install")}
       description={bi("브라우저가 실제로 제공하는 기능을 확인해 드로잉·웹캠·마이크·오프라인·3D·음성 기능의 준비 상태를 보여 주고, 앱 설치(PWA)로 이어져요.", "Detects real browser capabilities for drawing, camera, microphone, offline, 3D and speech, and connects to app installation (PWA).")}
       notice={notice}
@@ -483,7 +480,6 @@ export function EducationSection({ state, update, notify, notice }: GrowthSectio
     <GrowthSection
       id="education"
       icon={GraduationCap}
-      eyebrow="SCHOOL · CURRICULUM · TRAINING"
       title={bi("웹툰 학교·학과·학원·교육원 정보와 교육과정", "Webtoon schools, programs and curriculum guidance")}
       description={bi("실제 교육기관 정보는 출처를 확인한 뒤 직접 기록하도록 비워 두었어요. 대신 웹툰 제작에 필요한 표준 학습 로드맵을 제공해요.", "Institution data is left for you to record from verified sources instead of being prefilled with fictional schools. A generic production curriculum map is provided.")}
       notice={notice}

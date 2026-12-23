@@ -33,7 +33,7 @@ describe("share URL normalization", () => {
       "https://example.com/cover.png",
     );
     expect(absoluteShareImageUrl(undefined, "https://example.com")).toBe(
-      "https://example.com/brand/toonstudio-og.png",
+      "https://example.com/og-web.png",
     );
   });
 

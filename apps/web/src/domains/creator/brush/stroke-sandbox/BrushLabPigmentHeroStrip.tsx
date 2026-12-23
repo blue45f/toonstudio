@@ -1,8 +1,9 @@
-import { Film, Pause, Play } from "lucide-react";
+import { Film, Pause } from "lucide-react";
 import { useState, type ReactNode } from "react";
 
 import { findStudioAudiovisualArtwork } from "@/shared/audio/studio-audiovisual-packs";
 import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
+import { PageExtra } from "@/shared/components/scene/PageExtras";
 
 import { STUDIO_FOCUS_RING } from "../../studio-panel-ui";
 import type { FlagshipRecipeId } from "./BrushLabVisualPreviews";
@@ -150,10 +151,7 @@ export function BrushLabPigmentHeroStrip({
         {disclosureContent}
       </AtelierPageVisualHero>
 
-      <section
-        aria-label={pick("재질·안료·스크린톤 시각 스와치", "Material, pigment, and screentone visual swatches")}
-        className="grid gap-3 rounded-2xl border border-line bg-card p-3 sm:grid-cols-[minmax(0,0.9fr)_minmax(0,1.4fr)] sm:p-4"
-      >
+      <PageExtra>
         <div className="grid gap-2">
           <div className="overflow-hidden rounded-xl border border-line bg-panel">
             {videoOpen ? (
@@ -207,66 +205,59 @@ export function BrushLabPigmentHeroStrip({
             </button>
           </div>
         </div>
+      </PageExtra>
 
-        <div className="grid content-between gap-2.5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-xs font-bold text-fg">
-              {pick("안료·스크린톤 질감 스와치", "Pigment & screentone swatches")}
-            </span>
-            <span className="rounded-lg border border-line bg-panel px-2.5 py-1 font-mono text-xs text-accent tabular-nums">
-              {pick(activeSwatch.specKo, activeSwatch.specEn)}
-            </span>
-          </div>
+      <section
+        aria-label={pick("재질·안료·스크린톤 시각 스와치", "Material, pigment, and screentone visual swatches")}
+        className="grid gap-2.5"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="text-xs font-bold text-fg">
+            {pick("안료·스크린톤 질감 스와치", "Pigment & screentone swatches")}
+          </span>
+          <span className="rounded-lg border border-line bg-panel px-2.5 py-1 font-mono text-xs text-accent tabular-nums">
+            {pick(activeSwatch.specKo, activeSwatch.specEn)}
+          </span>
+        </div>
 
-          <div className="grid grid-cols-2 gap-2">
-            {MATERIAL_SWATCHES.map((swatch) => {
-              const active = swatch.id === activeSwatch.id;
-              return (
-                <button
-                  key={swatch.id}
-                  type="button"
-                  data-testid={`brush-material-swatch-${swatch.id}`}
-                  aria-pressed={active}
-                  onClick={() => {
-                    setSelectedSwatchId(swatch.id);
-                    onSelectRecipe(swatch.recipeId);
-                  }}
-                  className={`flex min-h-11 flex-col gap-1.5 rounded-xl border px-3 py-2 text-left transition-colors ${
-                    active
-                      ? "border-accent bg-accent-soft/45 text-fg"
-                      : "border-line bg-panel text-fg-2 hover:border-accent/45 hover:text-fg"
-                  } ${STUDIO_FOCUS_RING}`}
-                >
-                  <span className="flex items-center gap-2">
-                    <img
-                      src={swatch.iconSrc}
-                      alt=""
-                      aria-hidden="true"
-                      width={24}
-                      height={24}
-                      loading="lazy"
-                      decoding="async"
-                      className="size-6 shrink-0 rounded-md object-cover"
-                    />
-                    <span className="min-w-0 truncate text-xs font-bold text-fg">
-                      {pick(swatch.labelKo, swatch.labelEn)}
-                    </span>
+        <div className="grid grid-cols-2 gap-2">
+          {MATERIAL_SWATCHES.map((swatch) => {
+            const active = swatch.id === activeSwatch.id;
+            return (
+              <button
+                key={swatch.id}
+                type="button"
+                data-testid={`brush-material-swatch-${swatch.id}`}
+                aria-pressed={active}
+                onClick={() => {
+                  setSelectedSwatchId(swatch.id);
+                  onSelectRecipe(swatch.recipeId);
+                }}
+                className={`flex min-h-11 flex-col gap-1.5 rounded-xl border px-3 py-2 text-left transition-colors ${
+                  active
+                    ? "border-accent bg-accent-soft/45 text-fg"
+                    : "border-line bg-panel text-fg-2 hover:border-accent/45 hover:text-fg"
+                } ${STUDIO_FOCUS_RING}`}
+              >
+                <span className="flex items-center gap-2">
+                  <img
+                    src={swatch.iconSrc}
+                    alt=""
+                    aria-hidden="true"
+                    width={24}
+                    height={24}
+                    loading="lazy"
+                    decoding="async"
+                    className="size-6 shrink-0 rounded-md object-cover"
+                  />
+                  <span className="min-w-0 truncate text-xs font-bold text-fg">
+                    {pick(swatch.labelKo, swatch.labelEn)}
                   </span>
-                  <SwatchTextureGlyph kind={swatch.toneKind} />
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line/75 bg-panel/70 px-3 py-2 text-xs text-fg-2">
-            <span className="inline-flex items-center gap-1.5 font-semibold text-fg">
-              <Play size={13} className="text-accent" aria-hidden="true" />
-              {pick(activeSwatch.labelKo, activeSwatch.labelEn)}
-            </span>
-            <span className="text-fg-3">
-              {pick("선택한 질감과 대표 레시피를 아래 시험 패드에 바로 연결해요.", "Links the selected grain and flagship recipe to the live test pad below.")}
-            </span>
-          </div>
+                </span>
+                <SwatchTextureGlyph kind={swatch.toneKind} />
+              </button>
+            );
+          })}
         </div>
       </section>
     </div>

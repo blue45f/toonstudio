@@ -22,6 +22,7 @@ import { WebtoonFxPlayer } from "./WebtoonFxPlayer";
 import { SpatialWebtoonReaderLauncher } from "./spatial/SpatialWebtoonReaderLauncher";
 
 import { CoverImage } from "@/shared/components/cover-image";
+import { PageExtra } from "@/shared/components/scene/PageExtras";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 
 import type { WorkFxSettings } from "./timeline/motion-fx";
@@ -240,10 +241,10 @@ export function PublishedWorkReader({
 
   return (
     <section aria-labelledby="published-work-reader-heading">
-      <div className="mb-3 flex flex-wrap items-center gap-1.5">
-        <h2 id="published-work-reader-heading" className="sr-only">
-          작품 독자 보기
-        </h2>
+      <h2 id="published-work-reader-heading" className="sr-only">
+        작품 독자 보기
+      </h2>
+      <PageExtra><div className="mb-3 flex flex-wrap items-center gap-1.5">
         <span className="inline-flex items-center gap-1 rounded-full border border-line bg-card px-2.5 py-1 text-xs font-semibold text-fg-2">
           {policy.directive.readingMode === "vertical" ? (
             <ScrollText size={12} aria-hidden />
@@ -275,7 +276,7 @@ export function PublishedWorkReader({
             리믹스 비허용
           </span>
         )}
-      </div>
+      </div></PageExtra>
 
       {!canRenderContent ? (
         <section

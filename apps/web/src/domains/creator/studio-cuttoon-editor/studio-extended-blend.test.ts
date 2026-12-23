@@ -2,11 +2,13 @@ import { describe, expect, it } from "vitest";
 
 import {
   blendExtended,
+  blendExtendedRgb,
   EXTENDED_BLEND_MODE_DEFAULT,
   EXTENDED_BLEND_MODES,
   EXTENDED_BLEND_OPACITY_RANGE,
   extendedBlendModeLabel,
   isStudioExtendedBlendModeId,
+  isStudioExtendedLayerBlendModeId,
   type StudioExtendedBlendModeId,
 } from "../studio-extended-blend";
 
@@ -54,6 +56,9 @@ describe("EXTENDED_BLEND_MODES 카탈로그", () => {
     expect(extendedBlendModeLabel("divide")).toBe("나누기");
     expect(extendedBlendModeLabel("unknown-mode")).toBe("unknown-mode");
     expect(isStudioExtendedBlendModeId(EXTENDED_BLEND_MODE_DEFAULT)).toBe(true);
+    // 마커는 병합할 때만 쓴다.
+    expect(EXTENDED_BLEND_MODES.map(({ id }) => id).filter((id) => !isStudioExtendedLayerBlendModeId(id))).toEqual(["marker"]);
+    expect(isStudioExtendedLayerBlendModeId("multiply")).toBe(false);
     expect(EXTENDED_BLEND_OPACITY_RANGE.max).toBe(1);
   });
 });
@@ -106,13 +111,18 @@ describe("blendExtended — 포토샵 레퍼런스 공식(불투명, opacity 1)"
     expect(blendOpaque("darker-color", [255, 0, 0], [0, 0, 255])).toEqual([0, 0, 255]);
     // top 이 더 밝으면 base 유지
     expect(blendOpaque("darker-color", [0, 0, 255], [0, 255, 0])).toEqual([0, 0, 255]);
-    // 동률이면 base 유지(결정적 타이브레이크)
-    expect(blendOpaque("darker-color", [80, 80, 80], [80, 80, 80])).toEqual([80, 80, 80]);
+    // 광도를 8비트로 반올림해 견준다: (5,204,93)은 132.09, (242,78,118)은 131.60이라 같은 132이고, 같으면 top 을 쓴다
+    expect(blendOpaque("darker-color", [242, 78, 118], [5, 204, 93])).toEqual([5, 204, 93]);
+    expect(blendOpaque("darker-color", [5, 204, 93], [242, 78, 118])).toEqual([242, 78, 118]);
+    // 가중치는 0.299·0.587·0.114가 아니다: 순수한 파랑의 광도는 28.05라서 29인 회색보다 어둡다
+    expect(blendOpaque("darker-color", [0, 0, 255], [29, 29, 29])).toEqual([0, 0, 255]);
+    expect(blendOpaque("darker-color", [0, 0, 255], [28, 28, 28])).toEqual([28, 28, 28]);
   });
 
   it("밝은 색상: 광도 비교로 더 밝은 픽셀 통째 선택", () => {
     expect(blendOpaque("lighter-color", [255, 0, 0], [0, 0, 255])).toEqual([255, 0, 0]);
     expect(blendOpaque("lighter-color", [0, 0, 255], [0, 255, 0])).toEqual([0, 255, 0]);
+    expect(blendOpaque("lighter-color", [5, 204, 93], [242, 78, 118])).toEqual([242, 78, 118]);
   });
 
   it("빼기: cb − cs, 0 클램프", () => {
@@ -120,12 +130,24 @@ describe("blendExtended — 포토샵 레퍼런스 공식(불투명, opacity 1)"
     expect(blendOpaque("subtract", [30, 30, 30], [100, 100, 100])).toEqual([0, 0, 0]);
   });
 
-  it("나누기: cb/cs 클램프 — 0으로 나누면 255, 같은 색끼리도 255", () => {
+  it("나누기: cb/cs 클램프 — 0으로 나누면 255, 검은 바탕은 무엇으로 나눠도 0", () => {
     expect(blendOpaque("divide", [50, 50, 50], [200, 200, 200])).toEqual([64, 64, 64]);
     expect(blendOpaque("divide", [120, 120, 120], [0, 0, 0])).toEqual([255, 255, 255]);
-    expect(blendOpaque("divide", [0, 0, 0], [0, 0, 0])).toEqual([255, 255, 255]);
+    expect(blendOpaque("divide", [0, 0, 0], [0, 0, 0])).toEqual([0, 0, 0]);
+    expect(blendOpaque("divide", [0, 0, 0], [30, 30, 30])).toEqual([0, 0, 0]);
     expect(blendOpaque("divide", [128, 128, 128], [64, 64, 64])).toEqual([255, 255, 255]);
     expect(blendOpaque("divide", [77, 77, 77], [77, 77, 77])).toEqual([255, 255, 255]);
+  });
+});
+
+describe("blendExtendedRgb", () => {
+  it("불투명한 두 색을 병합한 색과 같다", () => {
+    const colors: readonly (readonly [number, number, number])[] = [[0, 0, 0], [12, 200, 90], [128, 127, 129], [255, 40, 0], [255, 255, 255]];
+    for (const { id } of EXTENDED_BLEND_MODES) {
+      for (const base of colors) {
+        for (const top of colors) expect(blendExtendedRgb(id, base, top).map(Math.round)).toEqual(blendOpaque(id, [...base], [...top]));
+      }
+    }
   });
 });
 

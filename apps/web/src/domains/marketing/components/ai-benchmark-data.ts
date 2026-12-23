@@ -14,10 +14,6 @@ export const AI_BENCHMARK_DATASET: DomainBenchmarkDataset = {
   path: "/about/technology/ai-benchmarks",
   routeSlug: "ai-benchmarks",
   testIdPrefix: "ai-peer",
-  eyebrow: {
-    ko: "AI ASSIST & GENERATION · PEER-TO-PEER BENCHMARK",
-    en: "AI ASSIST & GENERATION · PEER-TO-PEER BENCHMARK",
-  },
   title: {
     ko: "웹툰·창작 AI 보조·생성 서비스 8종 상호 비교",
     en: "8 Webtoon & Creative AI Assist Services Peer-to-Peer Benchmark",
@@ -49,49 +45,49 @@ export const AI_BENCHMARK_DATASET: DomainBenchmarkDataset = {
     {
       id: "webtoon-consistency",
       label: { ko: "웹툰 컷·캐릭터 일관성", en: "Panel & Character Consistency" },
-      shortLabel: { ko: "컷·캐릭터 일관성", en: "Consistency" },
+      shortLabel: { ko: "일관성", en: "Same look" },
       description: { ko: "연속 컷에서 캐릭터 외형·콘티 흐름 유지력", en: "Character identity and continuity across panels" },
     },
     {
       id: "pose-style-control",
       label: { ko: "포즈·구도·스타일 제어", en: "Pose & Style Control" },
-      shortLabel: { ko: "포즈·스타일 제어", en: "Pose Control" },
+      shortLabel: { ko: "포즈", en: "Pose" },
       description: { ko: "깊이·선화·포즈 조건 입력과 세부 수정 정밀도", en: "Depth, lineart and pose conditioning accuracy" },
     },
     {
       id: "rights-provenance",
       label: { ko: "상업 저작권·권리 추적", en: "Rights & Provenance" },
-      shortLabel: { ko: "저작권·권리 추적", en: "Rights Safety" },
+      shortLabel: { ko: "권리", en: "Rights" },
       description: { ko: "상업 연재 안전성과 AI 사용 이력 영수증 기록", en: "Commercial safety and usage provenance tracking" },
     },
     {
       id: "local-zero-cost",
       label: { ko: "로컬·오프라인 실행(₩0)", en: "Local / Offline (Zero Fee)" },
-      shortLabel: { ko: "로컬·오프라인", en: "Local Execution" },
+      shortLabel: { ko: "오프라인", en: "Offline" },
       description: { ko: "클라우드 과금 없이 기기 내부에서 반복 실행 가능 여부", en: "Repeatable on-device runs without per-call fees" },
     },
     {
       id: "layer-interop",
       label: { ko: "레이어·편집기 통합", en: "Layer & Editor Interop" },
-      shortLabel: { ko: "레이어·편집 연동", en: "Layer Interop" },
+      shortLabel: { ko: "레이어", en: "Layers" },
       description: { ko: "밑색·선화·배경 레이어 분리와 캔버스 왕복 속도", en: "Direct layer separation and canvas round-trip" },
     },
     {
       id: "scene3d-link",
       label: { ko: "3D·배경 파이프라인 연계", en: "3D & Background Pipeline" },
-      shortLabel: { ko: "3D·배경 연계", en: "3D Pipeline" },
+      shortLabel: { ko: "3D", en: "3D" },
       description: { ko: "3D 장면·조명·메시 자산과의 제작 연결성", en: "Integration with 3D staging, lights and mesh assets" },
     },
     {
       id: "cost-predictability",
       label: { ko: "비용 예측 가능성", en: "Cost Predictability" },
-      shortLabel: { ko: "비용 예측성", en: "Cost Control" },
+      shortLabel: { ko: "비용", en: "Cost" },
       description: { ko: "크레딧 소진 부담 대비 월간 예산 통제력", en: "Budget control versus metered token burn" },
     },
     {
       id: "korean-webtoon-fit",
       label: { ko: "한국어·세로 웹툰 문법", en: "Korean Webtoon Workflow" },
-      shortLabel: { ko: "웹툰 문법 적합", en: "Webtoon Fit" },
+      shortLabel: { ko: "웹툰", en: "Webtoon" },
       description: { ko: "세로 스크롤 연출·말풍선·한국어 지시 이해도", en: "Vertical-scroll grammar, balloons and Korean prompts" },
     },
   ],
@@ -123,10 +119,6 @@ export const AI_BENCHMARK_DATASET: DomainBenchmarkDataset = {
     },
   ],
   defaultPresetId: "webtoon-core-four",
-  selfPositionHeading: {
-    ko: "AI 영역에서 ToonStudio의 현재 구현(Current)과 향후 목표(Target)",
-    en: "ToonStudio Current vs Target Boundary in AI Assist",
-  },
   selfPositionIntro: {
     ko: "작가의 선화와 저작권을 대체하는 클라우드 생성 대신, 반복 수작업을 줄이는 로컬 결정적 보조와 권리 영수증을 우선 구현했습니다.",
     en: "Rather than replacing authorship with metered cloud diffusion, ToonStudio ships local deterministic helpers and strict rights receipts first.",
@@ -169,10 +161,6 @@ export const AI_BENCHMARK_DATASET: DomainBenchmarkDataset = {
       },
     },
   ],
-  insightsHeading: {
-    ko: "AI 서비스 비교에서 도출한 내재화 인사이트",
-    en: "Internalization Insights From AI Peer Comparison",
-  },
   insights: [
     {
       id: "insight-deterministic-flatting",

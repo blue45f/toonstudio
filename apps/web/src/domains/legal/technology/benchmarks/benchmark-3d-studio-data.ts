@@ -119,7 +119,6 @@ export const BENCHMARK_3D_STUDIO_DATASET: BenchmarkDataset = {
   id: "3d-studio",
   path: "/about/technology/benchmarks/3d-studio",
   shortLabel: t("3D, CAD, 조형", "3D & CAD"),
-  eyebrow: `GRANULAR BENCHMARK · 3D STUDIO & CAD · ${BENCHMARK_SNAPSHOT_DATE}`,
   title: t("3D 배경 · VRM · CAD · 조형 · 선화/천 정밀 벤치마크 (15종 × 10개 툴)", "3D Stage, VRM, CAD, Sculpt, HLR & Cloth Benchmark (15 Items × 10 Tools)"),
   subtitle: t(
     "Wasm64 대용량 로드, SKP 변환, HLR 벡터 선화, 3D↔2D 광원 프리셋, PBD 천 물리, 2D 파라메트릭 스케치 프리뷰, 경량 스컬프, VRM/턴어라운드, Rights BOM까지 10개 툴과 1:1 대조했습니다.",

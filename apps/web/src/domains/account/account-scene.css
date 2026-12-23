@@ -60,6 +60,7 @@
   word-break: keep-all;
 }
 .my-space__local a {
+  min-inline-size: 2.75rem;
   display: inline-flex;
   align-items: center;
   min-block-size: 2.75rem;

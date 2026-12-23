@@ -1,6 +1,7 @@
 import type { BgmPlaylistEntry } from "@/shared/fx";
 
 import { runOnlineBackgroundRequest } from "./online-background-request";
+import { hasPathPrefix, siteBgmSuspension, type SiteBgmSuspension } from "./site-bgm-suspension";
 
 export type SiteOstRole = "opening" | "creator" | "story" | "action" | "romance" | "ending";
 export type SiteOstVocalMode = "vocal" | "instrumental";
@@ -100,9 +101,14 @@ function theme(
   return { id, moodId, label, labelEn, description, descriptionEn, ostRole, fallbackTrackIndex, suspended: false, suspensionReason: "" };
 }
 
-function hasPrefix(pathname: string, prefixes: readonly string[]): boolean {
-  return prefixes.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
-}
+const SUSPENSION_REASONS: Readonly<Record<SiteBgmSuspension, string>> = {
+  "making-audio": "음악 제작 화면에서는 미리듣기와 겹치지 않도록 사이트 OST를 잠시 멈춰요.",
+  "own-timeline": "오디오가 포함된 제작 도구에서는 사이트 OST를 잠시 멈춰요.",
+  talking: "게임·통화·메시지 소리를 방해하지 않도록 사이트 OST를 잠시 멈춰요.",
+  "virtual-space": "가상 스튜디오의 공간 사운드·음성 대화와 겹치지 않도록 사이트 OST를 잠시 멈춰요.",
+  video: "영상 재생과 발표 진행을 방해하지 않도록 사이트 OST를 잠시 멈춰요.",
+  account: "로그인·계정·관리 화면에서는 사이트 OST를 잠시 멈춰요.",
+};
 
 function suspended(reason: string): SiteBgmExperience {
   return { ...THEMES.creator, id: "suspended", suspended: true, suspensionReason: reason };
@@ -111,18 +117,8 @@ function suspended(reason: string): SiteBgmExperience {
 export function resolveSiteBgmExperience(pathname: string): SiteBgmExperience {
   const path = pathname.split("?")[0]?.split("#")[0] || "/";
   const segments = path.split("/").filter(Boolean);
-  if (hasPrefix(path, ["/studio/assets/audio", "/music"])) return suspended("음악 제작 화면에서는 미리듣기와 겹치지 않도록 사이트 OST를 잠시 멈춰요.");
-  if (hasPrefix(path, ["/studio/animatic", "/studio/motion-webtoon", "/studio/promo", "/studio/spatial", "/studio/live", "/create/promo", "/showcase/promo", "/read/spatial"])) return suspended("오디오가 포함된 제작 도구에서는 사이트 OST를 잠시 멈춰요.");
-  if (hasPrefix(path, ["/play", "/messages", "/collaboration"])) return suspended("게임·통화·메시지 소리를 방해하지 않도록 사이트 OST를 잠시 멈춰요.");
-  // 가상 스튜디오는 자체 공간 사운드·근접 음성이 있고, 화면 하단을 이동 조작과 HUD가 사용한다.
-  if (hasPrefix(path, ["/studio/space", "/home", "/hub", "/team"]) || /^\/studio\/p\/[^/]+\/space(?:\/|$)/u.test(path)) {
-    return suspended("가상 스튜디오의 공간 사운드·음성 대화와 겹치지 않도록 사이트 OST를 잠시 멈춰요.");
-  }
-  // 영상·발표 화면은 자체 음성·자막과 발표 진행이 우선이다.
-  if (hasPrefix(path, ["/product-tour", "/brand-film", "/about/technology/videos", "/about/technology/deck"])) {
-    return suspended("영상 재생과 발표 진행을 방해하지 않도록 사이트 OST를 잠시 멈춰요.");
-  }
-  if (hasPrefix(path, ["/admin", "/auth", "/login", "/signup", "/account", "/settings", "/my", "/me"])) return suspended("로그인·계정·관리 화면에서는 사이트 OST를 잠시 멈춰요.");
+  const suspension = siteBgmSuspension(path);
+  if (suspension) return suspended(SUSPENSION_REASONS[suspension]);
   if (path === "/") return THEMES.home;
 
   if (segments[0] === "studio" && segments[1] === "p" && segments.length >= 4) {
@@ -132,21 +128,21 @@ export function resolveSiteBgmExperience(pathname: string): SiteBgmExperience {
     if (section === "assets") return THEMES.market;
   }
 
-  if (hasPrefix(path, ["/story-lab", "/studio/storyworld", "/studio/series-kit"])) return THEMES.story;
-  if (hasPrefix(path, ["/production", "/studio/production", "/studio/review", "/studio/publish", "/studio/toolchain", "/studio/engines", "/studio/jobs"])) return THEMES.production;
-  if (hasPrefix(path, ["/studio/assets/characters", "/studio/character", "/character-shaper", "/studio/vrm", "/character", "/four-panel"])) return THEMES.romance;
-  if (hasPrefix(path, ["/studio/bg3d", "/studio/lift3d", "/studio/immersive"])) return THEMES.story;
-  if (hasPrefix(path, ["/studio/templates", "/discover", "/search", "/recommend", "/random", "/explore", "/compare", "/research/catalog"])) return THEMES.discovery;
-  if (hasPrefix(path, ["/studio/assets/brushes", "/studio/brushes"])) return THEMES.creator;
-  if (hasPrefix(path, ["/studio/assets", "/market", "/creator-resources", "/resources", "/opportunities", "/research/assets", "/research/packs", "/research/3d-assets", "/research/material-assets", "/research/space-assets", "/research/vam", "/research/rijksmuseum", "/research/fonts", "/research/creatures", "/research/music-metadata", "/research/archive", "/research/weather-light", "/research/open-data"])) return THEMES.market;
-  if (hasPrefix(path, ["/studio/manual", "/learn", "/guide", "/reference", "/references", "/manual", "/technology", "/design-system", "/design", "/research"])) return THEMES.learning;
-  if (hasPrefix(path, ["/studio", "/create", "/creator", "/open-creation"])) return THEMES.creator;
-  if (hasPrefix(path, ["/title", "/titles", "/author", "/authors", "/tags", "/library", "/global-books", "/research/books"])) return THEMES.catalog;
-  if (hasPrefix(path, ["/ranking", "/insights", "/calendar", "/now", "/news"])) return THEMES.trends;
-  if (hasPrefix(path, ["/community", "/collaborate", "/cafe", "/pencafe", "/reviews", "/feedback", "/u"])) return THEMES.community;
-  if (hasPrefix(path, ["/fortune"])) return THEMES.fortune;
-  if (hasPrefix(path, ["/about", "/help", "/support", "/contact", "/policy", "/terms", "/privacy", "/copyright", "/accessibility", "/sitemap"])) return THEMES.healing;
-  if (hasPrefix(path, ["/challenges", "/recipes", "/showcase"])) return THEMES.playful;
+  if (hasPathPrefix(path, ["/story-lab", "/studio/storyworld", "/studio/series-kit"])) return THEMES.story;
+  if (hasPathPrefix(path, ["/production", "/studio/production", "/studio/review", "/studio/publish", "/studio/toolchain", "/studio/engines", "/studio/jobs"])) return THEMES.production;
+  if (hasPathPrefix(path, ["/studio/assets/characters", "/studio/character", "/character-shaper", "/studio/vrm", "/character", "/four-panel"])) return THEMES.romance;
+  if (hasPathPrefix(path, ["/studio/bg3d", "/studio/lift3d", "/studio/immersive"])) return THEMES.story;
+  if (hasPathPrefix(path, ["/studio/templates", "/discover", "/search", "/recommend", "/random", "/explore", "/compare", "/research/catalog"])) return THEMES.discovery;
+  if (hasPathPrefix(path, ["/studio/assets/brushes", "/studio/brushes"])) return THEMES.creator;
+  if (hasPathPrefix(path, ["/studio/assets", "/market", "/creator-resources", "/resources", "/opportunities", "/research/assets", "/research/packs", "/research/3d-assets", "/research/material-assets", "/research/space-assets", "/research/vam", "/research/rijksmuseum", "/research/fonts", "/research/creatures", "/research/music-metadata", "/research/archive", "/research/weather-light", "/research/open-data"])) return THEMES.market;
+  if (hasPathPrefix(path, ["/studio/manual", "/learn", "/guide", "/reference", "/references", "/manual", "/technology", "/design-system", "/design", "/research"])) return THEMES.learning;
+  if (hasPathPrefix(path, ["/studio", "/create", "/creator", "/open-creation"])) return THEMES.creator;
+  if (hasPathPrefix(path, ["/title", "/titles", "/author", "/authors", "/tags", "/library", "/global-books", "/research/books"])) return THEMES.catalog;
+  if (hasPathPrefix(path, ["/ranking", "/insights", "/calendar", "/now", "/news"])) return THEMES.trends;
+  if (hasPathPrefix(path, ["/community", "/collaborate", "/cafe", "/pencafe", "/reviews", "/feedback", "/u"])) return THEMES.community;
+  if (hasPathPrefix(path, ["/fortune"])) return THEMES.fortune;
+  if (hasPathPrefix(path, ["/about", "/help", "/support", "/contact", "/policy", "/terms", "/privacy", "/copyright", "/accessibility", "/sitemap"])) return THEMES.healing;
+  if (hasPathPrefix(path, ["/challenges", "/recipes", "/showcase"])) return THEMES.playful;
   return THEMES.home;
 }
 

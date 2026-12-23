@@ -819,7 +819,7 @@ describe("CommandPalette AI 자연어 의도 라우터", () => {
       expect(screen.getByTestId("command-palette-pipeline-handoffs")).toBeTruthy();
 
       const preflightChip = screen.getByTestId("command-palette-handoff-open-publish-preflight");
-      expect(preflightChip.textContent).toContain("출고 프리플라이트 열기");
+      expect(preflightChip.textContent).toContain("출고 준비 열기");
       expect(preflightChip.className).toContain("min-h-11");
 
       await act(async () => {
@@ -838,6 +838,7 @@ describe("CommandPalette AI 자연어 의도 라우터", () => {
     ["현재 컷을 3D 스테이지로 보내기", "stage-3d-background-character", "/studio/bg3d"],
     ["3D 렌더 결과를 현재 작화 레이어에 얹기", "draw-webtoon-panels", "/studio/canvas"],
     ["식자 공정으로 이동", "comic-panel-layout", "/studio/comic"],
+    ["출고 준비 열기", "auto-deadline-preflight", "/studio/publish"],
     ["출고 프리플라이트 열기", "auto-deadline-preflight", "/studio/publish"],
   ])("공정 핸드오프 자연어 '%s' 입력 시 '%s'(%s)로 즉시 연결된다", async (query, expectedNodeId, expectedHref) => {
     const onOpenChange = vi.fn();

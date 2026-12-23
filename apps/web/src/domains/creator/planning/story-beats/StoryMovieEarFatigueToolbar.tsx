@@ -34,19 +34,22 @@ export function StoryMovieEarFatigueToolbar({
     /[^가-힣A-Za-z0-9_-]+/gu,
     "-",
   );
+  // 지원 길이를 넘으면 합성이 예외를 던진다. 그때는 재지 않고 두 단추를 끈다(까닭은 재생 화면 아래에 적혀 있다).
   const earSafety = useMemo(
-    () => analyzeAndLimitEarFatigueWav(timeline, 8_000).report,
-    [timeline],
+    () => (audioTooLong ? null : analyzeAndLimitEarFatigueWav(timeline, 8_000).report),
+    [audioTooLong, timeline],
   );
 
   return (
     <>
-      <span
-        data-testid="story-movie-ear-fatigue-badge"
-        className="inline-flex min-h-11 items-center rounded-lg border border-line bg-card px-2.5 text-xs font-semibold text-fg-2 tabular-nums"
-      >
-        {earSafety.summaryKo}
-      </span>
+      {earSafety ? (
+        <span
+          data-testid="story-movie-ear-fatigue-badge"
+          className="inline-flex min-h-11 items-center rounded-lg border border-line bg-card px-2.5 text-xs font-semibold text-fg-2 tabular-nums"
+        >
+          {earSafety.summaryKo}
+        </span>
+      ) : null}
       <button
         type="button"
         data-testid="story-movie-export-earsafe-wav-btn"
@@ -68,9 +71,9 @@ export function StoryMovieEarFatigueToolbar({
       <button
         type="button"
         data-testid="story-movie-export-earsafe-json-btn"
-        disabled={disabled || timeline.clips.length === 0}
+        disabled={disabled || audioTooLong || timeline.clips.length === 0}
         onClick={() => {
-          if (disabled || timeline.clips.length === 0) return;
+          if (disabled || audioTooLong || timeline.clips.length === 0) return;
           if (
             triggerStoryTextDownload(
               `${safeName}-ear-fatigue.ear-safety.json`,

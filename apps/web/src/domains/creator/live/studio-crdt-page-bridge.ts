@@ -1,6 +1,7 @@
 import { isStudioProceduralSvgReference, parseStudioProceduralSvgSource, studioProceduralSvgSourceUri } from "@toonstudio/contracts/studio-procedural-svg";
 import { hasValidStudioLegacyPigmentArchiveStroke, parseStudioLegacyPigmentArchive, STUDIO_LEGACY_PIGMENT_ARCHIVE_STROKE_VERSION } from "@toonstudio/contracts/studio-legacy-pigment-archive";
 import { assertStudioAutoColorLayerPairElement } from "@toonstudio/contracts/studio-auto-color-layer-pair";
+import { isStudioCompositePath, type StudioCompositeFolder } from "@toonstudio/contracts/studio-composite-folder";
 import { normalizeStudioWetPaperEnvironment } from "@toonstudio/contracts/studio-wet-paper-environment";
 import { STUDIO_CRDT_BG3D_IMAGE_KEYS, validateStudioCrdtBg3dImageReference } from "./studio-crdt-bg3d-image-reference";
 import type { StudioBg3dSixPassBundleState } from "@toonstudio/contracts/studio-bg3d-six-pass-bundle";
@@ -103,6 +104,7 @@ export interface StudioCrdtCompatibleLayerGroup {
   locked?: boolean;
   /** Local navigator state. This value is deliberately never serialized into CRDT. */
   collapsed?: boolean;
+  compositePath?: readonly StudioCompositeFolder[];
 }
 
 export interface StudioCrdtCompatibleSceneElement extends StudioCrdtCompatibleElement {
@@ -441,6 +443,8 @@ export function studioLayerGroupToCrdtGroup(
   const props: StudioCrdtJsonObject = { name: group.name };
   if (group.hidden !== undefined) props.hidden = group.hidden;
   if (group.locked !== undefined) props.locked = group.locked;
+  // 저장본에 틀린 목록이 있어도 그룹의 이름과 표시 상태는 함께 편집할 수 있게, 화면이 무시하는 목록은 보내지 않는다.
+  if (isStudioCompositePath(group.compositePath)) props.compositePath = group.compositePath.map((folder) => ({ ...folder }));
   return {
     id: group.id,
     pageId,

@@ -7,14 +7,12 @@ import type { Page, TestInfo } from "@playwright/test";
 async function captureReadableEmptyState(page: Page, info: TestInfo) {
   const expected = [
     { kind: "heading", selector: "h2", text: "담아 둔 소재가 없어요" },
-    { kind: "description", selector: "p", text: "소재 상세에서 장바구니에 담아 비교하고, 준비된 소재부터 개별 진행하세요." },
-    { kind: "action", selector: "a", text: "소재 찾아보기" },
+    { kind: "action", selector: "a", text: "소재 찾기" },
   ];
-  const section = page.locator("section").filter({
-    has: page.getByRole("heading", { name: "담아 둔 소재가 없어요", exact: true }),
-  });
+  // 빈 상태는 그림과 한 줄, 다음 행동은 머리의 채운 단추다.
+  const section = page.locator(MARKET_CART_SCOPE);
   await expect(section).toHaveCount(1);
-  const action = section.getByRole("link", { name: "소재 찾아보기", exact: true });
+  const action = section.getByRole("link", { name: "소재 찾기", exact: true });
   await expect(action).toHaveCount(1);
   // 원점의 전체 axe 검사를 보존하고, 실제 스크롤 뒤 하단 내비에 가리지 않는 읽기·진행 상태를 별도로 확인한다.
   await action.evaluate(async (node) => {
@@ -40,7 +38,8 @@ async function captureReadableEmptyState(page: Page, info: TestInfo) {
             class: element.getAttribute("class"), role: element.getAttribute("role") })) };
       })),
     });
-    const matches = semantics.map((entry) => ({ ...entry, elements: [...container.querySelectorAll(entry.selector)] }));
+    const matches = semantics.map((entry) => ({ ...entry, 
+      elements: [...container.querySelectorAll(entry.selector)].filter((node) => node.textContent?.trim() === entry.text) }));
     return {
       theme: document.documentElement.dataset.designTheme,
       viewport: { width: innerWidth, height: innerHeight },
@@ -73,7 +72,7 @@ async function captureReadableEmptyState(page: Page, info: TestInfo) {
   expect(facts.viewport).toEqual(page.viewportSize());
   expect(facts.fontsReady).toBe(true);
   expect(facts.semanticCounts).toEqual(expected.map((entry) => ({ kind: entry.kind, count: 1 })));
-  expect(facts.nodes).toHaveLength(3);
+  expect(facts.nodes).toHaveLength(2);
   for (const node of facts.nodes) {
     expect(node.text).toBe(node.expectedText);
     expect(node.visible).toBe(true);
@@ -138,5 +137,8 @@ test("장바구니 오류·재시도·결제 중지·빈 상태의 접근성을 
   expect(await storedCart(page, `account:${ALICE}`)).toEqual([]);
   await captureMarket(page, info, "cart-empty", scope);
   await captureReadableEmptyState(page, info);
+  // 담기의 뜻(구매도 소장도 아님)은 ⓘ에서 읽을 수 있다.
+  await page.getByRole("button", { name: "소개·소리·숫자", exact: true }).click();
+  await expect(page.getByText(/담기만으로 구매되거나 내 소재에 추가되지 않습니다/u)).toBeVisible();
   expect(market.api.requests.filter((request) => request.method !== "GET")).toEqual([]);
 });

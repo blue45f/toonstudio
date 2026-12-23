@@ -1,5 +1,5 @@
-import { ArrowLeftRight, Check, Clapperboard, Film, Link2, Plus } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { ArrowLeftRight, Film, Link2, Plus } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
 import { useLocation, useSearchParams } from "react-router-dom";
 
 import {
@@ -14,19 +14,20 @@ import {
 import { useSession } from "@/domains/auth/public/session/auth-session-store";
 import { useGuestSession } from "@/domains/auth/public/session/guest-session";
 import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
-import { SitePageHeader } from "@/domains/legal/public/site-page-header";
 import {
   ATELIER_HORIZON_PAGE_HEROES_24,
   NOTEBOOKLM_HORIZON_AUDIO_GUIDES_4,
   NOTEBOOKLM_HORIZON_VIDEO_OVERVIEWS_4,
 } from "@/shared/audio/atelier-horizon-media-packs";
-import { ActionableEmptyState } from "@/shared/components/ActionableEmptyState";
 import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
+import { PageExtra } from "@/shared/components/scene/PageExtras";
+import { SceneHead } from "@/shared/components/scene/SceneHead";
 import { Container } from "@/shared/components/section";
 import { SiteContextualSubNav } from "@/shared/components/site-contextual-subnav";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
-import Link from "@/shared/navigation/router-link";
+import { toast } from "@/shared/lib/toast-store";
 
+import { SceneEmpty } from "./public/SceneEmpty";
 import { TimelapseTelemetryAudioPreview } from "./TimelapseTelemetryAudioPreview";
 
 const SCOPE = "domains.community.TimelapseGalleryPage";
@@ -44,8 +45,6 @@ export function TimelapseGalleryPage() {
   const mineOnly = searchParams.get("mine") === "1";
   const urlQuery = searchParams.get("q") ?? "";
   const [query, setQuery] = useState(() => urlQuery);
-  const [copiedLink, setCopiedLink] = useState(false);
-  const copyTimerRef = useRef<number | null>(null);
   const [telemetryMode, setTelemetryMode] = useState<"stroke-heatmap" | "layer-chronology" | "c2pa-human-proof">("stroke-heatmap");
   const [replaySpeed, setReplaySpeed] = useState<"1x" | "4x" | "16x">("4x");
   const [videoBriefOpen, setVideoBriefOpen] = useState(false);
@@ -54,11 +53,6 @@ export function TimelapseGalleryPage() {
     setQuery(urlQuery);
   }, [urlQuery]);
 
-  useEffect(() => {
-    return () => {
-      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
-    };
-  }, []);
 
   const clips = useTimelapseShareStore((s) => s.clips);
   const hydrated = useTimelapseShareHydrated();
@@ -117,11 +111,9 @@ export function TimelapseGalleryPage() {
   async function copyGalleryLink() {
     try {
       await navigator.clipboard.writeText(`${window.location.origin}${location.pathname}${location.search}${location.hash}`);
-      setCopiedLink(true);
-      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
-      copyTimerRef.current = window.setTimeout(() => setCopiedLink(false), 2200);
+      toast(b("갤러리 주소 복사됨", "Gallery link copied"), { tone: "success" });
     } catch {
-      setCopiedLink(false);
+      toast(b("복사하지 못했어요. 주소를 직접 복사해 주세요.", "Could not copy. Copy the URL manually."), { tone: "error" });
     }
   }
 
@@ -151,27 +143,16 @@ export function TimelapseGalleryPage() {
 
   return (
     <Container>
-      <SiteContextualSubNav pathnameOverride="/community/timelapse" className="mb-5" />
-      <SitePageHeader
-        surface="plain"
-        eyebrow={b("타임랩스", "Timelapse")}
-        icon={Clapperboard}
-        title={b("타임랩스 갤러리", "Timelapse gallery")}
-        description={b(
-          "로그인 없이 창작자의 실제 드로잉 과정을 짧은 영상으로 감상하세요.",
-          "Watch creators' live drawing processes without signing in.",
-        )}
-        actions={
-          <Link
-            href="/studio"
-            style={{ minHeight: "44px" }}
-            className="inline-flex min-h-11 scroll-my-24 items-center gap-1.5 rounded-lg bg-accent px-3.5 py-2.5 text-xs font-medium text-on-accent transition-colors hover:bg-accent/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-          >
-            <Plus size={14} aria-hidden />
-            {b("내 타임랩스 만들기", "Make my timelapse")}
-          </Link>
-        }
-      >
+      <SceneHead scene="lapse" size="strip" title={b("타임랩스", "Timelapse")}
+        corner={<SiteContextualSubNav pathnameOverride="/community/timelapse" />}
+        action={{ label: b("만들기", "Make one"), icon: Plus, to: "/studio" }}
+        moreLabel={b("더보기", "More")}
+        more={[{ label: b("갤러리 주소 복사", "Copy gallery link"), icon: Link2, onSelect: () => void copyGalleryLink() }]} />
+      <PageExtra><p className="m-0">{b(
+        "로그인 없이 창작자의 실제 드로잉 과정을 짧은 영상으로 감상하세요.",
+        "Watch creators' live drawing processes without signing in.",
+      )}</p></PageExtra>
+      {clips.length > 0 || mineOnly || query ? (
         <div
           className="mt-4 flex flex-wrap items-center gap-2"
           role="group"
@@ -216,20 +197,20 @@ export function TimelapseGalleryPage() {
           </label>
           <label
             style={{ minHeight: "44px" }}
-            className="inline-flex min-h-11 min-w-0 flex-1 basis-full items-center sm:max-w-72 sm:basis-60"
+            className="inline-flex min-h-11 min-w-0 flex-1 basis-40 items-center sm:max-w-72"
           >
             <span className="sr-only">{b("클립 검색", "Search clips")}</span>
             <input
               type="search"
               value={query}
               onChange={(e) => updateSearchQuery(e.target.value)}
-              placeholder={b("제목·설명·작성자로 검색", "Search title, description, author")}
+              placeholder={b("검색", "Search")}
               style={{ minHeight: "44px" }}
               className="min-h-11 scroll-my-24 w-full rounded-lg border border-line bg-canvas px-3 py-2 text-xs text-fg outline-none placeholder:text-fg-3 focus:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             />
           </label>
         </div>
-      </SitePageHeader>
+      ) : null}
 
       <div className="mt-5">
         <AtelierPageVisualHero
@@ -320,9 +301,8 @@ export function TimelapseGalleryPage() {
         </AtelierPageVisualHero>
       </div>
 
-      <section aria-labelledby="timelapse-results-title" className="mt-8">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-baseline gap-2.5">
+      <section aria-labelledby="timelapse-results-title" className="mt-5">
+        <div className={shown.length > 0 ? "flex flex-wrap items-baseline gap-2.5" : "sr-only"}>
             <h2 id="timelapse-results-title" className="text-lg font-semibold text-fg">
               {mineOnly ? b("내 클립", "My clips") : b("공유된 클립", "Shared clips")}
             </h2>
@@ -340,16 +320,6 @@ export function TimelapseGalleryPage() {
                 )}
               </span>
             ) : null}
-          </div>
-          <button
-            type="button"
-            data-testid="timelapse-copy-filter-link"
-            onClick={() => void copyGalleryLink()}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-3 text-xs font-medium text-fg-2 transition-colors hover:border-accent/50 hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-          >
-            {copiedLink ? <Check size={14} aria-hidden className="text-good" /> : <Link2 size={14} aria-hidden />}
-            {copiedLink ? b("갤러리 주소 복사됨", "Gallery link copied") : b("갤러리 주소 복사", "Copy gallery link")}
-          </button>
         </div>
 
         {!hydrated && clips.length === 0 ? (
@@ -358,34 +328,12 @@ export function TimelapseGalleryPage() {
           </p>
         ) : shown.length === 0 ? (
           query.trim() ? (
-            <ActionableEmptyState
-              icon={Clapperboard}
-              title={b("검색어와 일치하는 클립이 없어요", "No clips match your search")}
-              description={b("검색어를 지우면 전체 클립을 다시 볼 수 있어요.", "Clear the search to see all clips again.")}
-              primary={(
-                <button type="button" className="inline-flex min-h-11 items-center rounded-xl bg-accent px-4 text-sm font-bold text-on-accent" onClick={() => setQuery("")}>
-                  {b("검색어 지우기", "Clear search")}
-                </button>
-              )}
-              className="mt-6"
-              art="search"
-            />
+            <SceneEmpty scene="seek" text={b("검색어와 일치하는 클립이 없어요", "No clips match your search")}
+              action={{ label: b("검색어 지우기", "Clear search"), onSelect: () => updateSearchQuery("") }} />
           ) : (
-            <ActionableEmptyState
-              icon={Clapperboard}
-              title={
-                mineOnly
-                  ? b("아직 내 클립이 없어요", "No clips of yours yet")
-                  : b("아직 공유된 클립이 없어요", "No shared clips yet")
-              }
-              description={b(
-                "스튜디오에서 타임랩스를 녹화하고 한 번의 클릭으로 공유해보세요.",
-                "Record a timelapse in the studio and share it with a single click.",
-              )}
-              primary={{ href: "/studio", label: b("스튜디오로 가기", "Go to studio") }}
-              className="mt-6"
-              art="library"
-            />
+            <SceneEmpty scene="cinema" text={mineOnly
+              ? b("아직 내 클립이 없어요", "No clips of yours yet")
+              : b("아직 공유된 클립이 없어요", "No shared clips yet")} />
           )
         ) : (
           <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4" data-ink-stagger="panel">

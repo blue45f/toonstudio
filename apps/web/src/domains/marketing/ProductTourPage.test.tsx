@@ -370,7 +370,7 @@ describe("product tour: technology links and the 'how it was made' note", () => 
     expect(page).toContain("<ProductTourTechLinks chapterId={chapter.id} />");
     expect(page).toContain("<RouteConditionBadges href={chapter.feature.href} />");
     for (const href of ["/brand-film", "/features", "/about/workflow", "/about/technology"]) {
-      expect(page, href).toContain(`href="${href}"`);
+      expect(page, href).toContain(`to: "${href}"`);
     }
     // 노트는 다음 단계 버튼 뒤, 기술·발표 자료 이어 보기 앞에 둔다. 읽기 순서: 다음 → 만든 방법 → 더 깊은 자료.
     expect(page.indexOf("<ServiceFlowNext")).toBeLessThan(page.indexOf("<ProductTourMadeNote />"));

@@ -4,22 +4,17 @@
  * 창작자용 얼리 액세스 정책 관리 (`/creator/early-access`).
  * 작품별 서포터 선공개 기간과 무료 미리보기 컷 구분선을 설정한다.
  */
-import {
-  CalendarClock,
-  Eye,
-  FileSpreadsheet,
-  Headphones,
-  PenLine,
-  Plus,
-  Scissors,
-  Search,
-  Trash2,
-  Zap,
-} from "lucide-react";
+import { Eye, FileSpreadsheet, Headphones, LogIn, PenLine, Plus, Scissors, Search, Trash2, Zap } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
+
+// paywall 키의 ko/en 사전을 등록한다. 빠지면 이 주소로 바로 들어왔을 때 "Title"·"Login" 같은 자리 표시 글자가 나온다.
+import "../../monetization-i18n";
 
 import { useSession } from "@/domains/auth/public/session/auth-session-store";
 import { requestAuthModalOpen } from "@/domains/auth/public/session/auth-modal-intent";
+import { StatePicture } from "@/domains/auth/public/StatePicture";
+import { PageExtra } from "@/shared/components/scene/PageExtras";
+import { SceneHead } from "@/shared/components/scene/SceneHead";
 import { getLang, useT } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
 import {
@@ -252,22 +247,18 @@ export function CreatorEarlyAccessPage() {
 
   if (!authenticated) {
     return (
-      <Container className="py-10">
-        <CreatorMonetizationNav current="/creator/early-access" />
-        <div className="py-8 text-center">
-          <CalendarClock className="mx-auto h-10 w-10 text-fg-3/50" aria-hidden />
-          <h1 className="mt-3 text-xl font-bold text-fg">{t("paywall.creatorPage.title")}</h1>
-          <p className="mx-auto mt-2 max-w-md text-sm text-fg-3">
-            {t("paywall.creatorPage.loginRequired")}
-          </p>
-          <button
-            type="button"
-            onClick={() => requestAuthModalOpen({ reason: "protected-action", source: "creator-early-access", mode: "login" })}
-            className={cn(buttonClass({ variant: "solid" }), "mt-4 min-h-11")}
-          >
-            {t("paywall.creatorPage.login")}
-          </button>
-        </div>
+      <Container className="py-4 sm:py-6">
+        <SceneHead
+          scene="dial"
+          size="strip"
+          title={t("paywall.creatorPage.title")}
+          corner={<CreatorMonetizationNav current="/creator/early-access" />}
+          action={{ label: t("paywall.creatorPage.login"), icon: LogIn, onSelect: () => requestAuthModalOpen({ reason: "protected-action", source: "creator-early-access", mode: "login" }) }}
+        />
+        <StatePicture className="mt-8" art="key" title={isKo ? "로그인하면 선공개를 정할 수 있어요" : "Sign in to set early access"} />
+        <PageExtra>
+          <p className="m-0 text-sm leading-6 text-fg-2">{t("paywall.creatorPage.loginRequired")}</p>
+        </PageExtra>
         {earlyAccessHero}
       </Container>
     );
@@ -277,14 +268,17 @@ export function CreatorEarlyAccessPage() {
     policies.find((policy) => policy.titleId === previewTitleId) ?? policies[0] ?? null;
 
   return (
-    <Container className="py-8">
-      <CreatorMonetizationNav current="/creator/early-access" />
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="flex items-center gap-2 text-2xl font-bold text-fg">
-            <CalendarClock className="h-6 w-6 text-accent" aria-hidden />
-            {t("paywall.creatorPage.title")}
-          </h1>
+    <Container className="py-4 sm:py-6">
+      <SceneHead
+        scene="dial"
+        size="strip"
+        title={t("paywall.creatorPage.title")}
+        corner={<CreatorMonetizationNav current="/creator/early-access" />}
+        moreLabel={isKo ? "더보기" : "More"}
+        more={policies.length > 0
+          ? [{ id: "export-csv", label: isKo ? "CSV 받기" : "Download CSV", icon: FileSpreadsheet, onSelect: handleExportCsv, disabled: filteredPolicies.length === 0 }]
+          : []}
+      />
           {policies.length > 0 && (
             <p role="status" className="mt-3 inline-flex flex-wrap items-center gap-1.5 text-sm font-semibold text-fg">
               <Zap className="h-4 w-4 text-accent" aria-hidden />
@@ -301,20 +295,6 @@ export function CreatorEarlyAccessPage() {
                   })}
             </p>
           )}
-        </div>
-        {policies.length > 0 && (
-          <button
-            type="button"
-            data-testid="eap-export-csv"
-            disabled={filteredPolicies.length === 0}
-            onClick={handleExportCsv}
-            className={buttonClass({ variant: "outline", className: "min-h-11 gap-1.5 text-xs" })}
-          >
-            <FileSpreadsheet className="h-4 w-4" aria-hidden />
-            {isKo ? "정책 목록 CSV 저장" : "Export policies CSV"}
-          </button>
-        )}
-      </header>
 
       {earlyAccessHero}
 
@@ -483,8 +463,7 @@ export function CreatorEarlyAccessPage() {
 
             {policies.length === 0 ? (
               <div className="rounded-2xl border border-dashed border-line p-10 text-center">
-                <Zap className="mx-auto h-8 w-8 text-fg-3/50" aria-hidden />
-                <p className="mt-2 text-sm font-semibold text-fg">{t("paywall.creatorPage.emptyTitle")}</p>
+                <StatePicture art="wait" title={t("paywall.creatorPage.emptyTitle")} />
                 <p className="mx-auto mt-1 max-w-md text-xs text-fg-3">{t("paywall.creatorPage.emptyBody")}</p>
               </div>
             ) : filteredPolicies.length === 0 ? (

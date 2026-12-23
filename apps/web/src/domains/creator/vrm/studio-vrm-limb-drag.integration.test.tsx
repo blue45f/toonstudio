@@ -3,11 +3,13 @@
  * 손·발을 끌거나 관절 하나를 고칠 때 팔다리가 사람처럼 접히는지, 실제 캐릭터의 화면 위치로 확인한다.
  * 라이브러리 캐릭터 대부분인 VRM 0.x는 관절이 -Z를 앞으로 여겨 한계의 앞뒤가 뒤집히기 쉬우므로 두 판을 모두 돌린다.
  */
-import { act } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { Quaternion, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
 
+import { lowestStudioVrmBodyHeight, sampleStudioVrmBodySurface } from "./studio-vrm-body-surface";
 import { differences, openStudio, type Studio } from "./studio-vrm-pose-history.test-fixture";
+import { StudioVrmPoserPanelBodyB } from "./StudioVrmPoserPanelBodyB";
 
 import type { StudioHumanoidBoneName } from "./humanoid-bones";
 import type { StudioVrmUserIkEffector } from "./studio-vrm-user-ik";
@@ -141,6 +143,84 @@ describe.each(CHARACTERS)("%s 캐릭터의 팔다리", (_version, model) => {
       expect(differences(dropped, studio.shown()), `${id} ${effector}`).toEqual({});
       await studio.undo(); // 다음 경우에 고정점이 남지 않게 되돌린다.
     }
+  });
+
+  it("「발 접지·균형 맞춤」은 밑창을 바닥에 붙이고, 양발을 고정한 채 손을 끌어도 떨어지지 않는다", async () => {
+    const studio = await openStudio({ withDocument: false, model });
+    const soles = () => {
+      const surface = sampleStudioVrmBodySurface(studio.vrm);
+      return (["leftFoot", "rightFoot"] as const).map((foot) => lowestStudioVrmBodyHeight(surface, foot)! * 100);
+    };
+    pose(studio, "default");
+    act(() => { studio.h().setCustomYOffset(0.2); });
+    await studio.settle();
+    expect(Math.min(...soles())).toBeGreaterThan(15);
+    act(() => { studio.h().handleGroundAndBalancePose(); });
+    await studio.settle();
+    expect(Math.min(...soles())).toBeCloseTo(0, 0);
+    act(() => { studio.h().handleGroundAndBalancePose(); });
+    expect(studio.h().jointHandleStatus).toContain("이미 바닥에 접지되어 있고");
+
+    act(() => { studio.h().setFullBodyIkEnabled(true); studio.h().setFootPlantEnabled(true); });
+    for (const by of [[0, 0.05, 0.1], [0, -0.15, 0.1]] as const) {
+      const hand = at(studio, "leftHand").add(new Vector3(...by));
+      act(() => { studio.h().previewJointHandleIk("leftHand", [hand.x, hand.y, hand.z]); });
+      act(() => { studio.h().handleJointHandleIkCommit("leftHand", [hand.x, hand.y, hand.z]); });
+      await studio.settle();
+      expect(at(studio, "leftHand").distanceTo(hand) * 100, `손 ${by.join(",")}`).toBeLessThan(1);
+      for (const sole of soles()) expect(Math.abs(sole), `밑창 ${by.join(",")}`).toBeLessThan(1.5);
+    }
+  });
+
+  it("「발 접지·균형 맞춤」은 이미 균형 잡힌 자세를 밀지 않고, 맞출 수 없는 자세는 그대로 둔 채 까닭을 말한다", async () => {
+    const studio = await openStudio({ withDocument: false, model });
+    for (const [id, says] of [
+      ["xp_sit_floor", "이미 바닥에 접지되어 있고"], ["xp_lying_down", "이미 바닥에 접지되어 있고"], ["xp_bow_deep", "이미 바닥에 접지되어 있고"],
+      ["run", "균형을 맞출 수 없어요"], ["xp_chair_sit", "균형을 맞출 수 없어요"],
+    ] as const) {
+      pose(studio, id);
+      await studio.settle();
+      const chosen = [studio.shown(), studio.h().poseTranslations, studio.h().customYOffset, studio.history()];
+      act(() => { studio.h().handleGroundAndBalancePose(); });
+      await studio.settle();
+      expect([studio.shown(), studio.h().poseTranslations, studio.h().customYOffset, studio.history()], id).toEqual(chosen);
+      expect(studio.h().jointHandleStatus, id).toContain(says);
+    }
+  });
+
+  it("다듬은 결과를 누른 단추 바로 밑에서 알리고, 자세가 또 바뀌면 거둔다", async () => {
+    const studio = await openStudio({ withDocument: false, model });
+    act(() => { studio.h().handlePanelTabChange("pose"); });
+    pose(studio, "default");
+    await studio.settle();
+    const panel = render(<StudioVrmPoserPanelBodyB h={studio.h()} />);
+    screen.getByText(/^관절 미세 조정/u).closest("details")!.open = true;
+    const button = (name: string) => screen.getByRole("button", { name });
+    const below = () => button("발 접지·균형 맞춤").nextElementSibling!;
+    const after = async (step: () => void) => {
+      step();
+      await studio.settle();
+      panel.rerender(<StudioVrmPoserPanelBodyB h={studio.h()} />);
+      return studio.h().jointHandleStatus;
+    };
+    for (const [name, change] of [
+      ["다른 자세", () => studio.h().handlePoseSelect("xp_bow_deep")],
+      ["좌우 반전", () => studio.h().handleMirrorPose("arms")],
+      ["관절 조절기", () => studio.h().handleBoneRotationChange("leftLowerArm", 1, 20)],
+      ["높이 조절기", () => studio.h().handleYOffsetChange(studio.h().customYOffset + 0.1)],
+      ["실행 취소", () => studio.h().doUndo()],
+    ] as const) {
+      const message = await after(() => fireEvent.click(button("발 접지·균형 맞춤")));
+      expect(message, name).toContain("접지");
+      expect(below().textContent, name).toBe(message);
+      expect(await after(() => act(() => { change(); })), name).toBe("");
+      expect(below().textContent, name).toBe("팔만 반전");
+    }
+    const message = await after(() => fireEvent.click(button("포즈 자연스럽게")));
+    expect(message).not.toBe("");
+    expect(below().textContent).toBe(message);
+    // 소리로는 관절 핸들 카드의 상태 줄이 읽는다. 같은 말을 두 번 읽지 않게 한다.
+    expect(below().getAttribute("aria-hidden")).toBe("true");
   });
 
   it("곧게 편 팔을 끌면 두 팔꿈치가 똑같이 뒤와 아래로 나간다", async () => {

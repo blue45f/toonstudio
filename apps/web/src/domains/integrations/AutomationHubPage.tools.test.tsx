@@ -85,7 +85,8 @@ describe("AutomationHubPage batch validation, URL filter & CSV export", () => {
     expect(await screen.findByDisplayValue("검수 일정 동기화")).toBeTruthy();
     expect(screen.getByDisplayValue("회차 공개 알림")).toBeTruthy();
 
-    fireEvent.click(screen.getByTestId("automation-validate-all"));
+    fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    fireEvent.click(screen.getByRole("menuitem", { name: "전체 검증" }));
     await waitFor(() => expect(validateRecipe).toHaveBeenCalledTimes(2));
     expect((await screen.findByText(/2개 레시피 검증 완료/u)).getAttribute("role")).toBe("status");
 

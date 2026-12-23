@@ -1,4 +1,4 @@
-import { AlertTriangle, BadgeCheck, ShieldCheck } from "lucide-react";
+import { AlertTriangle, BadgeCheck } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -65,6 +65,7 @@ const ISSUE_COPY: Readonly<Record<string, readonly [string, string]>> = {
 export function StudioAudiencePolicyPanel({ projectId }: { readonly projectId: string }) {
   const bt = useBilingual("StudioAudiencePolicyPanel");
   const [policy, setPolicy] = useState(() => loadPolicy(projectId));
+  const [cautionOpen, setCautionOpen] = useState<boolean | null>(null);
   const [loadedProjectId, setLoadedProjectId] = useState(projectId);
 
   useEffect(() => {
@@ -82,6 +83,10 @@ export function StudioAudiencePolicyPanel({ projectId }: { readonly projectId: s
   }, [policy, projectId, loadedProjectId]);
 
   const report = useMemo(() => evaluateStudioAudiencePolicy(policy), [policy]);
+  const hasCaution = policy.advisories.length > 0
+    || policy.restrictedMediaClassification !== "general"
+    || policy.adultAccessGateEnabled
+    || policy.identityVerificationRequired;
   const patch = (next: Partial<StudioAudiencePolicy>) => setPolicy((current) => ({ ...current, ...next }));
   const toggleAdvisory = (advisory: StudioContentAdvisory, checked: boolean) => {
     patch({
@@ -98,22 +103,9 @@ export function StudioAudiencePolicyPanel({ projectId }: { readonly projectId: s
       : "border-warning/30 bg-warning-soft/15 text-warning";
 
   return (
-    <section className="rounded-3xl border border-line bg-card p-4 shadow-sm sm:p-6" aria-labelledby="audience-policy-title">
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-        <div className="max-w-3xl">
-          <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-accent">
-            <ShieldCheck size={15} aria-hidden="true" /> AUDIENCE & AGE POLICY
-          </p>
-          <h2 id="audience-policy-title" className="mt-2 text-xl font-bold text-fg">
-            {bt("독자 연령·콘텐츠 등급 공개 정책", "Audience age and content-rating policy")}
-          </h2>
-          <p className="mt-2 text-sm leading-6 text-fg-2">
-            {bt(
-              "전체 서비스에 일괄 연령 인증을 강제하지 않고 작품별 등급을 기본으로 둬요. 성인 제한 또는 공식 제한 매체로 분류되는 작품만 접근·확인 절차를 강화해요.",
-              "Use project-level ratings instead of forcing age verification across the whole service. Strengthen access and verification only for adult or officially restricted media.",
-            )}
-          </p>
-        </div>
+    <section aria-labelledby="audience-policy-title">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 id="audience-policy-title" className="text-lg font-bold text-fg">{bt("보는 나이", "Age rating")}</h2>
         <span className={cn("inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-xs font-bold", tone)}>
           {report.status === "ready" ? <BadgeCheck size={14} aria-hidden="true" /> : <AlertTriangle size={14} aria-hidden="true" />}
           {report.status === "ready"
@@ -124,7 +116,7 @@ export function StudioAudiencePolicyPanel({ projectId }: { readonly projectId: s
         </span>
       </div>
 
-      <div className="mt-5 grid gap-4 lg:grid-cols-2">
+      <div className="mt-4 max-w-sm">
         <label className="text-xs font-bold text-fg-2">
           {bt("작품 등급", "Project rating")}
           <select className={`${FIELD} mt-1`} value={policy.rating} onChange={(event) => patch({ rating: event.target.value as StudioAudiencePolicy["rating"] })}>
@@ -134,7 +126,23 @@ export function StudioAudiencePolicyPanel({ projectId }: { readonly projectId: s
             <option value="19">19+</option>
           </select>
         </label>
-        <label className="text-xs font-bold text-fg-2">
+      </div>
+
+      <details className="mt-4 rounded-xl bg-panel px-3" open={cautionOpen ?? hasCaution} onToggle={(event) => setCautionOpen(event.currentTarget.open)}>
+        <summary className="flex min-h-12 cursor-pointer items-center text-sm font-semibold text-fg-2">{bt("주의 항목·성인 확인", "Advisories and adult access")}</summary>
+        <div className="pb-3">
+      <fieldset className="mb-4">
+        <legend className="text-xs font-bold text-fg-2">{bt("콘텐츠 주의 항목", "Content advisories")}</legend>
+        <div className="mt-2 grid grid-cols-2 gap-x-3 sm:grid-cols-4">
+          {STUDIO_CONTENT_ADVISORIES.map((advisory) => (
+            <label key={advisory} className="flex min-h-11 items-center gap-2 text-sm font-semibold text-fg-2">
+              <input type="checkbox" checked={policy.advisories.includes(advisory)} onChange={(event) => toggleAdvisory(advisory, event.target.checked)} />
+              {bt(...ADVISORY_COPY[advisory])}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+        <label className="mb-4 block text-xs font-bold text-fg-2">
           {bt("매체 분류 상태", "Media classification")}
           <select className={`${FIELD} mt-1`} value={policy.restrictedMediaClassification} onChange={(event) => patch({ restrictedMediaClassification: event.target.value as StudioAudiencePolicy["restrictedMediaClassification"] })}>
             <option value="general">{bt("일반", "General")}</option>
@@ -143,21 +151,7 @@ export function StudioAudiencePolicyPanel({ projectId }: { readonly projectId: s
             <option value="unknown">{bt("판단 필요", "Needs review")}</option>
           </select>
         </label>
-      </div>
-
-      <fieldset className="mt-5">
-        <legend className="text-xs font-bold text-fg-2">{bt("콘텐츠 주의 항목", "Content advisories")}</legend>
-        <div className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-          {STUDIO_CONTENT_ADVISORIES.map((advisory) => (
-            <label key={advisory} className="flex min-h-11 items-center gap-2 rounded-xl border border-line bg-panel px-3 text-xs font-semibold text-fg-2">
-              <input type="checkbox" checked={policy.advisories.includes(advisory)} onChange={(event) => toggleAdvisory(advisory, event.target.checked)} />
-              {bt(...ADVISORY_COPY[advisory])}
-            </label>
-          ))}
-        </div>
-      </fieldset>
-
-      <div className="mt-5 grid gap-3 lg:grid-cols-2">
+      <div className="grid gap-3 lg:grid-cols-2">
         <label className="flex min-h-14 items-start gap-3 rounded-2xl border border-line bg-panel p-4 text-sm leading-6 text-fg-2">
           <input className="mt-1.5" type="checkbox" checked={policy.adultAccessGateEnabled} onChange={(event) => patch({ adultAccessGateEnabled: event.target.checked })} />
           <span><b className="block text-fg">{bt("성인 접근 게이트", "Adult access gate")}</b>{bt("성인 제한 작품 진입 전에 등급 안내와 접근 확인을 거쳐요.", "Show rating and access confirmation before entering adult-restricted work.")}</span>
@@ -172,6 +166,11 @@ export function StudioAudiencePolicyPanel({ projectId }: { readonly projectId: s
         {bt("등급 판단 메모", "Classification notes")}
         <textarea className={cn(FIELD, "mt-1 min-h-20 resize-y")} maxLength={4000} value={policy.notes} onChange={(event) => patch({ notes: event.target.value })} placeholder={bt("검토 근거, 외부 심의 결과, 담당자 메모", "Review basis, external classification result, owner notes")} />
       </label>
+      <p className="mt-4 text-xs leading-5 text-fg-3">
+        {bt("이 화면은 운영 준비용 메타데이터예요. 실제 법적 지정·심의 여부와 본인확인 수단은 출시 국가의 법률·심의 결과 및 인증 공급자 설정을 기준으로 확정해야 해요.", "This is operational metadata. Legal classification and identity-verification methods must be finalized against the launch jurisdiction and verification provider.")}
+      </p>
+        </div>
+      </details>
 
       {report.issues.length > 0 ? (
         <ul className="mt-4 space-y-2">
@@ -181,9 +180,6 @@ export function StudioAudiencePolicyPanel({ projectId }: { readonly projectId: s
           })}
         </ul>
       ) : null}
-      <p className="mt-4 text-xs leading-5 text-fg-3">
-        {bt("이 화면은 운영 준비용 메타데이터예요. 실제 법적 지정·심의 여부와 본인확인 수단은 출시 국가의 법률·심의 결과 및 인증 공급자 설정을 기준으로 확정해야 해요.", "This is operational metadata. Legal classification and identity-verification methods must be finalized against the launch jurisdiction and verification provider.")}
-      </p>
     </section>
   );
 }

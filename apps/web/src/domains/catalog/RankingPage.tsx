@@ -1,7 +1,8 @@
+import { rankingCompareHref } from "./ranking-compare-link";
 import "./catalog-page-controls.css";
 import "./ranking-page-density.css";
-import { Calculator, Check, ChevronDown, Compass, GitCompare, Headphones, HelpCircle, PenLine, Play, Share2, Trophy, X } from "lucide-react";
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
+import { Calculator, ChevronDown, Compass, GitCompare, Headphones, HelpCircle, PenLine, Play, Share2, Trophy, X } from "lucide-react";
+import { useCallback, useState, type CSSProperties } from "react";
 import { useSearchParams } from "react-router-dom";
 
 import type { RankingResponse } from "@/shared/components/ranking-board-types";
@@ -19,15 +20,16 @@ import { CoverCard } from "@/shared/components/cover-card";
 import { PageEntrance } from "@/shared/components/page-entrance/PageEntrance";
 import { RankingBoard } from "@/shared/components/ranking-board";
 import { RankingMethod } from "@/shared/components/ranking-method";
+import { PageExtra } from "@/shared/components/scene/PageExtras";
 import { SceneHead } from "@/shared/components/scene/SceneHead";
 import type { MoreItem } from "@/shared/components/scene/MoreMenu";
 import { ScoreBreakdown } from "@/shared/components/score-breakdown";
 import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { Container } from "@/shared/components/section";
-import { buttonClass } from "@/shared/components/ui/button-utils";
 import { RatingInline } from "@/shared/components/ui/stars";
 import { useApiResource } from "@/platform/use-api-resource";
 import { statsAreEstimated } from "@/shared/lib/estimate";
+import { toast } from "@/shared/lib/toast-store";
 import { genreColor, spectrumGradient } from "@/shared/lib/genre-color";
 import {
   formatI18nTemplate,
@@ -37,12 +39,12 @@ import {
 } from "@/shared/lib/i18n-bilingual-copy";
 import { PLATFORM_LIST } from "@/shared/lib/platforms";
 import { PERIODS, RANK_AXES, type RankAxis, type RankPeriod, type RankedTitle } from "@/shared/lib/ranking";
+import { formatCount } from "@/shared/lib/utils";
 import Link from "@/shared/navigation/router-link";
 import {
   armTitleCoverTransition,
   canUseSafeCoverViewTransition,
 } from "@/shared/navigation/title-cover-transition-name";
-import { SpectacleCountUp } from "@/shared/showcase-ui/ShowcaseCountUp";
 
 type RankingDomainPigment = "draw" | "3d" | "character" | "market" | "collab";
 
@@ -218,33 +220,31 @@ export function RankingTopThreeSpotlight({
                   </h3>
                 </Link>
                 <p className="mt-0.5 truncate text-xs text-fg-2">{entry.title.author}</p>
-                {isLead && entry.title.synopsis ? (
-                  <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-fg-2 break-keep">
-                    {entry.title.synopsis}
-                  </p>
-                ) : null}
-
                 <div className="mt-auto pt-3">
-                  <div className="mb-1.5 flex items-center justify-between gap-2 text-xs">
-                    <span className="text-fg-3">{bt("종합 신호", "Signal index")}</span>
-                    <SpectacleCountUp
-                      value={entry.score}
-                      decimals={1}
-                      duration={700}
-                      className="font-display text-sm font-semibold tabular-nums text-fg"
-                    />
-                  </div>
-                  <div className="ranking-score-track" aria-hidden="true">
-                    <span
-                      className={`ranking-score-bar ink-bar-fill ${isLead ? "is-lead" : ""}`}
-                      style={{
-                        "--ink-i": idx,
-                        "--ranking-score-spectrum": scoreSpectrum,
-                        width: `${ratio}%`,
-                      } as CSSProperties}
-                    />
-                  </div>
-                  <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
+                  <button
+                    type="button"
+                    aria-expanded={isExpanded}
+                    aria-label={`${bt("왜 이 순위?", "Why this rank?")} ${bt("종합 신호", "Signal index")} ${formatCount(Math.round(entry.score))}`}
+                    title={bt("왜 이 순위?", "Why this rank?")}
+                    data-testid={`ranking-top3-why-${entry.title.id}`}
+                    onClick={() => setExpandedId(isExpanded ? null : entry.title.id)}
+                    className={`ranking-top3-why flex min-h-11 w-full items-center gap-2 rounded-md transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent ${
+                      isExpanded ? "text-accent" : "text-fg-3 hover:text-fg"
+                    }`}
+                  >
+                    <span className="ranking-score-track" aria-hidden="true">
+                      <span
+                        className={`ranking-score-bar ink-bar-fill ${isLead ? "is-lead" : ""}`}
+                        style={{
+                          "--ink-i": idx,
+                          "--ranking-score-spectrum": scoreSpectrum,
+                          width: `${ratio}%`,
+                        } as CSSProperties}
+                      />
+                    </span>
+                    <HelpCircle size={18} aria-hidden="true" className="shrink-0" />
+                  </button>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <RatingInline
                       value={entry.title.stats.ratingAvg}
                       estimated={statsAreEstimated(entry.title)}
@@ -258,22 +258,6 @@ export function RankingTopThreeSpotlight({
                       ) : null}
                       <AvailabilityDots availability={entry.title.availability} max={2} />
                     </div>
-                  </div>
-                  <div className="mt-2 flex items-center justify-end">
-                    <button
-                      type="button"
-                      aria-expanded={isExpanded}
-                      data-testid={`ranking-top3-why-${entry.title.id}`}
-                      onClick={() => setExpandedId(isExpanded ? null : entry.title.id)}
-                      className={`ranking-top3-why-chip inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors duration-150 active:scale-[0.98] motion-reduce:transform-none motion-reduce:transition-none ${
-                        isExpanded
-                          ? "border-accent bg-accent-soft text-accent"
-                          : "border-line bg-panel/70 text-fg-2 hover:border-accent/50 hover:text-fg"
-                      }`}
-                    >
-                      <HelpCircle size={13} aria-hidden="true" />
-                      {bt("왜 이 순위?", "Why this rank?")}
-                    </button>
                   </div>
                 </div>
               </div>
@@ -290,18 +274,6 @@ export function RankingTopThreeSpotlight({
           </article>
         );
       })}
-      {items.length >= 2 ? (
-        <div className="col-span-full flex justify-end pt-1">
-          <Link
-            href={`/compare?a=${encodeURIComponent(items[0]!.title.slug)}&b=${encodeURIComponent(items[1]!.title.slug)}`}
-            data-testid="ranking-top2-compare-link"
-            className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5 rounded-lg px-3.5" })}
-          >
-            <GitCompare size={14} strokeWidth={1.5} aria-hidden="true" />
-            {bt("1·2위 맞비교", "Compare #1 vs #2")}
-          </Link>
-        </div>
-      ) : null}
     </div>
   );
 }
@@ -311,15 +283,7 @@ export function RankingPage() {
   useInstallLocalSearchBridge();
   const bt = useBilingual("RankingPage");
   const [searchParams, setSearchParams] = useSearchParams();
-  const [copiedShare, setCopiedShare] = useState(false);
   const [heroAudioOpen, setHeroAudioOpen] = useState(false);
-  const copyTimerRef = useRef<number | null>(null);
-
-  useEffect(() => {
-    return () => {
-      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
-    };
-  }, []);
 
   const axis: RankAxis =
     RANK_AXES.find((entry) => entry.key === searchParams.get("axis"))?.key ?? "popular";
@@ -370,6 +334,8 @@ export function RankingPage() {
   const podium = useLocalCatalogFallback(podiumApiUrl, rawPodium);
   const topItems = podium.data?.items?.slice(0, 3) ?? [];
   const leadTitle = topItems[0]?.title ?? null;
+  // 응답이 왔는데 1위가 없으면(실패·빈 순위) 눌리지 않을 단추를 남기지 않는다.
+  const podiumSettled = !podium.loading && Boolean(podium.error || podium.data);
   const shareQuery = searchParams.toString();
   const sharePath = shareQuery ? `/ranking?${shareQuery}` : "/ranking";
 
@@ -378,22 +344,24 @@ export function RankingPage() {
     const url = `${window.location.origin}${sharePath}`;
     try {
       await navigator.clipboard?.writeText?.(url);
-      setCopiedShare(true);
-      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
-      copyTimerRef.current = window.setTimeout(() => setCopiedShare(false), 2000);
+      toast(bt("랭킹 링크를 복사했어요", "Ranking link copied"), { tone: "success" });
     } catch {
-      setCopiedShare(false);
+      toast(bt("주소창에서 직접 복사해 주세요", "Copy the link from the address bar"), { tone: "error" });
     }
   };
 
   const moreItems: MoreItem[] = [
     { label: bt("조건으로 탐색", "Explore by filters"), icon: Compass, to: "/explore" },
-    { label: bt("두 작품 비교", "Compare two"), icon: GitCompare, to: "/compare" },
+    {
+      label: topItems.length >= 2 ? bt("1·2위 비교", "Compare #1 vs #2") : bt("두 작품 비교", "Compare two"),
+      icon: GitCompare,
+      to: rankingCompareHref(topItems),
+    },
     { label: bt("작품 이야기 나누기", "Talk about stories"), icon: Trophy, to: "/community" },
     { label: bt("작품 시작하기", "Start a story"), icon: PenLine, to: "/create" },
     {
-      label: copiedShare ? bt("링크 복사됨", "Link copied") : bt("랭킹 공유", "Share rankings"),
-      icon: copiedShare ? Check : Share2,
+      label: bt("랭킹 공유", "Share rankings"),
+      icon: Share2,
       onSelect: () => void copyShareUrl(),
     },
   ];
@@ -403,21 +371,23 @@ export function RankingPage() {
       <Container size="wide" className="ranking-page-layout py-5 sm:py-7">
         <SceneHead
           scene="podium"
+          size="strip"
           title={bt("인기", "Popular")}
           titleId="ranking-title"
+          corner={<DiscoverHubNavTabs current="ranking" />}
           className="mb-4"
           action={
             leadTitle
               ? { label: bt("1위 읽기", "Read #1"), icon: Trophy, to: `/title/${leadTitle.slug}` }
-              : { label: bt("1위 읽기", "Read #1"), icon: Trophy, onSelect: () => undefined, disabled: true }
+              : podiumSettled
+                ? undefined
+                : { label: bt("1위 읽기", "Read #1"), icon: Trophy, onSelect: () => undefined, disabled: true }
           }
           more={moreItems}
           moreLabel={bt("더보기", "More")}
         />
 
-        <DiscoverHubNavTabs current="ranking" className="mb-5" />
-
-        <div className="mb-5">
+        <div>
           <AtelierPageVisualHero
             testId="ranking-atelier-visual-hero"
             imageSrc={RANKING_HERO.src}
@@ -512,6 +482,7 @@ export function RankingPage() {
             axisKey={`${axis}-${period}-${platform}`}
             loading={podium.loading}
           />
+          <PageExtra>
           <SurfaceTelemetryAudioHud
             className="mb-4"
             testId="ranking-telemetry-hud"
@@ -525,6 +496,7 @@ export function RankingPage() {
               { id: "platforms", label: bt("연동 플랫폼", "Platforms"), value: PLATFORM_LIST.length, tone: "good" },
             ]}
           />
+          </PageExtra>
           <RankingBoard
             initialAxis={axis}
             initialPeriod={period}

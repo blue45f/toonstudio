@@ -1,9 +1,7 @@
-import { ChevronDown, Download, Link2 } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Download, FileDown, Link2 } from "lucide-react";
+import { useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
-import { ArtBand } from "./ArtBand";
-import { RESOURCE_BUTTON } from "./navigation";
 import { exerciseSvg, recipeById, RECIPES } from "./recipes";
 import { buildRecipesProgressCsv, parseRecipeAmountParam } from "./recipes-progress-csv";
 import { LocalSaveNotice } from "./ResourceLayout";
@@ -13,8 +11,14 @@ import type { Recipe } from "./recipes";
 
 import { Container } from "@/shared/components/container";
 import { CampusObjectSource } from "@/shared/components/spatial-campus/CampusObjectSource";
-import { StaggerReveal } from "@/shared/components/stagger-reveal";
+import { PageExtra } from "@/shared/components/scene/PageExtras";
+import { PictureGrid, PictureTile } from "@/shared/components/scene/PictureTile";
+import { SceneHead } from "@/shared/components/scene/SceneHead";
+import type { SceneId } from "@/shared/components/scene/scene-media";
+import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
 import { copyText } from "@/shared/lib/copy-text";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { toast } from "@/shared/lib/toast-store";
 
 /** 문이 열리는 순간을 세 컷으로 그린 실물 일러스트 — 슬라이더 변화를 그림 위에서 바로 확인한다. */
 const RECIPE_SCENES: readonly { src: string; alt: string }[] = [
@@ -34,18 +38,17 @@ const RECIPE_MICRO_GOALS: Readonly<Record<string, string>> = {
 };
 
 /** 실습별 아트 배정 — 연출 주제의 무드 신호일 뿐 실습 데이터가 아니다. */
-const RECIPE_ART: Readonly<Record<string, string>> = {
-  scroll: "storyboard", dialogue: "character-blue", camera: "hero",
-  values: "canvas-noir", motion: "project-crimson", beats: "project-romance",
+const RECIPE_SCENE: Readonly<Record<string, SceneId>> = {
+  scroll: "scroll", dialogue: "balloon", camera: "zoom",
+  values: "tone", motion: "speed", beats: "panel",
 };
 
 function RecipePreview({ recipe, amount }: { recipe: Recipe; amount: number }) {
   const captions = ["문이 열렸다.", "그런데…", "이곳에 네가 왜?"];
   const [failedScenes, setFailedScenes] = useState<ReadonlySet<number>>(() => new Set());
   return (
-    <div className="space-y-2.5">
-      <p className="text-xs text-fg-2 [word-break:keep-all]">실물 3컷에서 슬라이더 변화를 바로 확인해요.</p>
-      <div className="mx-auto max-w-md rounded-2xl border border-line bg-canvas p-3.5 sm:p-4" aria-label="실습 예시">
+    <div>
+      <div className="mx-auto max-w-md" role="group" aria-label="실습 예시">
         {captions.map((caption, index) => (
           <div
             key={caption}
@@ -83,62 +86,46 @@ function RecipePreview({ recipe, amount }: { recipe: Recipe; amount: number }) {
   );
 }
 
-function RecipeLesson({ recipe, amount, copyState, onAmountChange, onCopyLink, onExportCsv }: {
-  recipe: Recipe; amount: number; copyState: "idle" | "copied" | "failed";
-  onAmountChange: (nextAmount: number) => void; onCopyLink: () => void; onExportCsv: (checkedIds: ReadonlySet<string>) => void;
+type RecipeWorkspace = ReturnType<typeof useCreatorWorkspace>;
+
+function RecipeLesson({ recipe, amount, checkedSet, store, onAmountChange }: {
+  recipe: Recipe;
+  amount: number;
+  checkedSet: ReadonlySet<string>;
+  store: RecipeWorkspace;
+  onAmountChange: (nextAmount: number) => void;
 }) {
-  const { workspace, update, error, ready, saving, writable } = useCreatorWorkspace();
-  const checkedSet = useMemo(() => new Set(workspace.checks), [workspace.checks]);
+  const bt = useBilingual("RecipeLesson");
+  const { update, error, ready, saving, writable } = store;
   const completeCount = recipe.steps.filter((_, index) => checkedSet.has(`recipe-${recipe.id}-${index}`)).length;
 
   return (
-    <section className="space-y-5 rounded-3xl border border-line bg-panel p-4 sm:p-6">
-      <header className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-4">
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="rounded-full bg-accent-soft px-2.5 py-0.5 text-xs font-bold text-accent">{recipe.tag}</span>
-            <span className="text-xs font-semibold text-fg-2 tabular-nums">약 {recipe.minutes}분 실습</span>
-          </div>
-          <h2 className="mt-1.5 text-2xl font-bold [text-wrap:balance] [word-break:keep-all]">{recipe.title}</h2>
-          <p className="mt-1 text-sm text-fg-2 [word-break:keep-all]">{RECIPE_MICRO_GOALS[recipe.id] ?? recipe.intro}</p>
+    <section aria-labelledby="recipe-lesson-title" className="grid gap-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.85fr)]">
+      <div className="grid content-start gap-4">
+        <h2 id="recipe-lesson-title" className="m-0 text-xl font-bold [text-wrap:balance] [word-break:keep-all] sm:text-2xl">{recipe.title} <span className="whitespace-nowrap text-sm font-semibold text-fg-2">{bt(`${recipe.minutes}분`, `${recipe.minutes} min`)}</span></h2>
+        <div>
+          <label htmlFor="recipe-amount" className="block text-sm font-bold text-fg tabular-nums [word-break:keep-all]">{recipe.control}: {amount}</label>
+          <input id="recipe-amount" type="range" min={recipe.min} max={recipe.max} value={amount} onChange={(event) => onAmountChange(Number(event.target.value))} className="min-h-11 w-full cursor-pointer accent-current" />
         </div>
-        <div className="flex flex-wrap gap-2">
-          <button type="button" className={RESOURCE_BUTTON} onClick={onCopyLink}>
-            <Link2 size={15} className="mr-1.5" aria-hidden="true" />
-            {copyState === "copied" ? "실습 링크 복사됨" : copyState === "failed" ? "주소창에서 복사해 주세요" : "실습 설정 링크 복사"}
-          </button>
-          <button type="button" className={RESOURCE_BUTTON} onClick={() => onExportCsv(checkedSet)}>
-            <Download size={15} className="mr-1.5" aria-hidden="true" />전체 실습 체크 CSV
-          </button>
-        </div>
-      </header>
+        <RecipePreview recipe={recipe} amount={amount} />
+      </div>
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.85fr)]">
-        <div className="space-y-4">
-          <div className="rounded-2xl border border-line bg-canvas p-4">
-            <label htmlFor="recipe-amount" className="block text-sm font-bold text-fg tabular-nums [word-break:keep-all]">{recipe.control}: {amount}</label>
-            <input id="recipe-amount" type="range" min={recipe.min} max={recipe.max} value={amount} onChange={(event) => onAmountChange(Number(event.target.value))} className="mt-1 min-h-11 w-full cursor-pointer accent-current" />
-            <div className="flex items-center justify-between text-xs text-fg-3 tabular-nums">
-              <span>{recipe.min}</span><span>기본 {recipe.initial}</span><span>{recipe.max}</span>
-            </div>
-          </div>
-          <RecipePreview recipe={recipe} amount={amount} />
+      <div className="grid content-start gap-4">
+        <div className="flex items-center gap-1.5" role="img" aria-label={bt(`실습 체크 · ${completeCount}/${recipe.steps.length}`, `Steps done · ${completeCount}/${recipe.steps.length}`)}>
+          {recipe.steps.map((step, index) => (
+            <span key={step} className={`h-1.5 flex-1 rounded-full ${checkedSet.has(`recipe-${recipe.id}-${index}`) ? "bg-accent" : "bg-raised"}`} />
+          ))}
         </div>
-
-        <aside className="space-y-3.5">
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-sm font-bold tabular-nums">실습 체크 · {completeCount}/{recipe.steps.length}</p>
-            <span className="rounded-full bg-raised px-2.5 py-0.5 text-xs font-semibold text-fg-2 tabular-nums">{Math.round((completeCount / recipe.steps.length) * 100)}%</span>
-          </div>
-          <div className="space-y-2">
+        <SiteDisclosure title={bt("따라 하기", "Follow along")} badge={`${completeCount}/${recipe.steps.length}`}>
+          <div className="grid gap-1">
             {recipe.steps.map((step, index) => {
               const id = `recipe-${recipe.id}-${index}`;
               return (
-                <label key={id} htmlFor={id} className="flex min-h-11 cursor-pointer items-start gap-3 rounded-xl border border-line bg-canvas p-3 text-sm leading-6 transition-colors hover:border-accent/40 [word-break:keep-all]">
+                <label key={id} htmlFor={id} className="flex min-h-11 cursor-pointer items-start gap-3 rounded-lg py-2.5 text-sm leading-6 hover:text-accent [word-break:keep-all]">
                   <input
                     id={id}
                     type="checkbox"
-                    className="mt-1 size-5 shrink-0"
+                    className="mt-0.5 size-5 shrink-0"
                     checked={checkedSet.has(id)}
                     disabled={!ready || !writable || saving}
                     onChange={(event) => {
@@ -151,72 +138,54 @@ function RecipeLesson({ recipe, amount, copyState, onAmountChange, onCopyLink, o
               );
             })}
           </div>
-          <button type="button" className={`${RESOURCE_BUTTON} w-full`} onClick={() => downloadText(`${recipe.id}-exercise.svg`, exerciseSvg(recipe, amount), "image/svg+xml;charset=utf-8")}>
-            편집 가능한 SVG 실습 시트
-          </button>
-          <details className="group rounded-2xl border border-line bg-canvas px-3.5 py-2">
-            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-xs font-bold text-fg-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70">
-              <span>연출 팁 · SVG 시트 안내 보기</span>
-              <ChevronDown size={15} className="shrink-0 transition-transform group-open:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
-            </summary>
-            <div className="space-y-2.5 border-t border-line pt-3 pb-2 text-xs leading-6 text-fg-2 [word-break:keep-all]">
-              <p>{recipe.intro}</p>
-              <p className="rounded-xl bg-accent-soft p-3 text-fg">{recipe.tip}</p>
-              <p>SVG는 빈 컷 프레임이며 여백·반응 컷 높이만 반영해요. 스튜디오 프로젝트를 자동 생성하지 않아요.</p>
-            </div>
-          </details>
-        </aside>
+        </SiteDisclosure>
+        <SiteDisclosure title={bt("연출 팁", "Directing tips")} badge={3}>
+          <div className="grid gap-2.5 text-sm leading-6 text-fg-2 [word-break:keep-all]">
+            <p className="m-0">{recipe.intro}</p>
+            <p className="m-0 text-fg">{recipe.tip}</p>
+            <p className="m-0">SVG는 빈 컷 프레임이며 여백·반응 컷 높이만 반영해요. 스튜디오 프로젝트를 자동 생성하지 않아요.</p>
+          </div>
+        </SiteDisclosure>
+        <LocalSaveNotice error={error} writable={writable} saving={saving} />
       </div>
-      <LocalSaveNotice error={error} writable={writable} saving={saving} />
     </section>
   );
 }
 
-/** 실습 목차 — 여섯 실습을 16:9 비주얼 스트립으로 한눈에 고르게 하며, 선택은 ?lesson= 딥링크가 소유한다. */
+/** 실습 목차 — 그림 타일을 누르면 아래 실습이 바뀐다. 선택은 ?lesson= 딥링크가 소유한다. */
 function RecipeIndex({ current, onSelect }: { current: Recipe; onSelect: (id: string) => void }) {
+  const bt = useBilingual("RecipeIndex");
   return (
-    <section aria-labelledby="recipe-index-title" className="space-y-3">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 id="recipe-index-title" className="text-lg font-bold [word-break:keep-all]">실습 고르기</h2>
-        <p className="text-xs text-fg-2 [word-break:keep-all]">카드를 눌러 3컷 프리뷰와 슬라이더를 바로 전환해요.</p>
-      </div>
-      <StaggerReveal className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6" itemClassName="h-full">
-        {RECIPES.map((item) => {
-          const selected = item.id === current.id;
-          return (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => onSelect(item.id)}
-              aria-pressed={selected}
-              className={`fx-press flex h-full min-h-11 flex-col overflow-hidden rounded-2xl border p-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70 ${selected ? "border-accent bg-accent-soft" : "border-line bg-panel hover:border-accent/40 hover:bg-raised"}`}
-            >
-              <ArtBand art={RECIPE_ART[item.id] ?? "storyboard"} glyph={item.title.charAt(0)} className="mb-2.5 aspect-video w-full rounded-xl" />
-              <span className="text-xs font-semibold text-accent tabular-nums">{item.tag} · {item.minutes}분</span>
-              <span className="mt-1 text-sm font-bold leading-5 [word-break:keep-all]">{item.title}</span>
-              <span className="mt-auto pt-2 text-xs font-semibold text-fg-2">{selected ? "실습 중" : "열기 →"}</span>
-            </button>
-          );
-        })}
-      </StaggerReveal>
+    <section aria-label={bt("실습 고르기", "Pick an exercise")}>
+      <PictureGrid flow="row" min="7.5rem">
+        {RECIPES.map((item) => (
+          <PictureTile
+            key={item.id}
+            label={item.tag}
+            description={`${item.title} · ${bt(`${item.minutes}분`, `${item.minutes} min`)}`}
+            selected={item.id === current.id}
+            onSelect={() => onSelect(item.id)}
+            scene={RECIPE_SCENE[item.id] ?? "panel"}
+          />
+        ))}
+      </PictureGrid>
     </section>
   );
 }
 
 export function RecipesPage() {
+  const bt = useBilingual("RecipesPage");
   const [params, setParams] = useSearchParams();
-  const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">("idle");
-  const copyTimerRef = useRef<number | null>(null);
+  const store = useCreatorWorkspace();
+  const checks = store.workspace.checks;
+  const checkedSet = useMemo(() => new Set(checks), [checks]);
   const recipe = recipeById(params.get("lesson"));
   const amount = parseRecipeAmountParam(params.get("amount"), recipe);
   const minutes = RECIPES.map((item) => item.minutes);
 
-  useEffect(() => () => { if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current); }, []);
-
-  const selectLesson = (id: string) => { setCopyState("idle"); setParams({ lesson: id }); };
+  const selectLesson = (id: string) => setParams({ lesson: id });
   const updateAmount = (nextAmount: number) => {
     const clamped = parseRecipeAmountParam(String(nextAmount), recipe);
-    setCopyState("idle");
     setParams((prev) => {
       const next = new URLSearchParams(prev);
       if (clamped === recipe.initial) next.delete("amount");
@@ -227,32 +196,38 @@ export function RecipesPage() {
   const copyLessonLink = async () => {
     const suffix = params.toString();
     const ok = await copyText(`${window.location.origin}/learn/recipes${suffix ? `?${suffix}` : ""}`);
-    setCopyState(ok ? "copied" : "failed");
-    if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
-    copyTimerRef.current = window.setTimeout(() => setCopyState("idle"), 2400);
+    if (ok) toast(bt("실습 링크를 복사했어요.", "Exercise link copied."), { tone: "success" });
+    else toast(bt("주소창에서 복사해 주세요.", "Copy it from the address bar."), { tone: "error" });
   };
-  const exportProgressCsv = (checkedIds: ReadonlySet<string>) => {
-    downloadText("toonstudio-webtoon-recipes-progress.csv", buildRecipesProgressCsv(RECIPES, checkedIds, { id: recipe.id, amount }), "text/csv;charset=utf-8");
+  const exportProgressCsv = () => {
+    downloadText("toonstudio-webtoon-recipes-progress.csv", buildRecipesProgressCsv(RECIPES, checkedSet, { id: recipe.id, amount }), "text/csv;charset=utf-8");
   };
+  const exportSheet = () => downloadText(`${recipe.id}-exercise.svg`, exerciseSvg(recipe, amount), "image/svg+xml;charset=utf-8");
 
   return (
-    <Container size="wide" className="py-6 sm:py-8 lg:py-10">
+    <Container size="wide" className="py-4 sm:py-6">
       <CampusObjectSource objects={RECIPES.map((item) => ({ id: item.id, title: item.title, href: `/learn/recipes?${new URLSearchParams({ lesson: item.id })}`, kind: "recipe", exposure: "public" }))} />
-      <div className="space-y-6">
-        <header className="flex flex-wrap items-end justify-between gap-4 rounded-3xl border border-line bg-panel p-5 sm:p-6">
-          <div>
-            <p className="eyebrow text-accent">배우기 · 실습 레시피</p>
-            <h1 className="mt-1.5 text-3xl font-bold tracking-tight [word-break:keep-all] sm:text-4xl">웹툰 제작 레시피</h1>
-            <p className="mt-1.5 text-sm text-fg-2 [word-break:keep-all]">값을 바꾸어 차이를 확인하세요.</p>
-          </div>
-          <div className="flex flex-wrap gap-2 text-xs font-semibold text-fg-2 tabular-nums">
-            <span className="rounded-full border border-line bg-canvas px-3 py-1.5">실습 {RECIPES.length}종</span>
-            <span className="rounded-full border border-line bg-canvas px-3 py-1.5">각 {Math.min(...minutes)}~{Math.max(...minutes)}분</span>
-            <span className="rounded-full border border-line bg-canvas px-3 py-1.5">3컷 슬라이더 실험</span>
-          </div>
-        </header>
+      <div className="grid gap-4 sm:gap-5">
+        <SceneHead
+          scene="potter"
+          size="strip"
+          title={bt("연출 실습", "Try it")}
+          action={{ label: bt("실습 시트 받기", "Get the sheet"), icon: FileDown, onSelect: exportSheet }}
+          moreLabel={bt("더보기", "More")}
+          more={[
+            { id: "link", label: bt("실습 링크 복사", "Copy exercise link"), icon: Link2, onSelect: () => void copyLessonLink() },
+            { id: "csv", label: bt("실습 체크 CSV", "Progress CSV"), icon: Download, onSelect: exportProgressCsv },
+          ]}
+        />
+        <PageExtra>
+          <p className="m-0 text-sm leading-6 text-fg-2">
+            {bt("값을 바꾸어 차이를 확인하세요.", "Change a value and see the difference.")}{" "}
+            {bt(`실습 ${RECIPES.length}종 · 각 ${Math.min(...minutes)}~${Math.max(...minutes)}분`, `${RECIPES.length} exercises · ${Math.min(...minutes)}–${Math.max(...minutes)} min each`)}
+            {" · "}{RECIPE_MICRO_GOALS[recipe.id] ?? recipe.intro}
+          </p>
+        </PageExtra>
         <RecipeIndex current={recipe} onSelect={selectLesson} />
-        <RecipeLesson key={recipe.id} recipe={recipe} amount={amount} copyState={copyState} onAmountChange={updateAmount} onCopyLink={() => void copyLessonLink()} onExportCsv={exportProgressCsv} />
+        <RecipeLesson key={recipe.id} recipe={recipe} amount={amount} checkedSet={checkedSet} store={store} onAmountChange={updateAmount} />
       </div>
     </Container>
   );

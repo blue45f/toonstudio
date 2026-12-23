@@ -17,13 +17,15 @@ import {
   UserRoundSearch,
   UsersRound,
   type LucideIcon,
+  HandCoins,
+  LifeBuoy,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Link } from "react-router-dom";
 
+import { PageExtra } from "@/shared/components/scene/PageExtras";
+import { SceneHead } from "@/shared/components/scene/SceneHead";
 import { SharePageButton } from "@/shared/components/share-page-button";
 import { Container } from "@/shared/components/section";
-import { SectionArt } from "@/shared/components/section-art";
 import { useBilingualI18nRevision } from "@/shared/lib/i18n-bilingual-copy";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
 
@@ -38,7 +40,7 @@ import {
   type CreatorGrowthIpState,
 } from "./creator-growth-ip-model";
 import { AGE_BAND_LABEL, GROWTH_SECTIONS, type GrowthSectionId } from "./growth-ip-labels";
-import { bi, biLabel, GROWTH_BUTTON, type GrowthSectionProps } from "./growth-ip-shared";
+import { bi, biLabel, type GrowthSectionProps } from "./growth-ip-shared";
 import { growthPanelId, growthSectionCounts, growthTabId, useGrowthSectionHash } from "./growth-section-nav";
 import { GrowthIpVisualHeroStrip } from "./GrowthIpVisualHeroStrip";
 import { GrowthIpVisualJourneyBar } from "./GrowthIpVisualJourneyBar";
@@ -187,22 +189,23 @@ export function CreatorGrowthIpPage() {
   const pageNotice = notice?.section === "page" ? notice.message : null;
 
   return (
-    <Container size="wide" className="py-5 sm:py-10">
-      <header className="break-keep [overflow-wrap:break-word] rounded-2xl border border-line bg-card p-4 sm:p-6">
-        <div className="flex gap-6">
-          <div className="min-w-0 flex-1">
-        <p className="eyebrow text-accent">CREATOR GROWTH · STORY · IP</p>
-        <h1 className="mt-2 max-w-4xl text-balance break-keep text-2xl font-semibold leading-[1.2] tracking-[-0.02em] text-fg sm:text-4xl lg:text-5xl">
-          {bi("신인 발굴부터 연재·협업·판권 확장까지", "From creator discovery to publishing, collaboration and IP expansion")}
-        </h1>
-        <p className="mt-2 max-w-3xl text-pretty break-keep text-sm leading-[1.65] tracking-[-0.01em] text-fg-2 sm:text-base">
-          {bi("필요한 단계만 골라 진행하세요 (연령 보호 → 발굴 → 제작 → 판권 → 환경·교육).", "Jump straight to any stage across protection, support, production, IP rights, and learning.")}
-        </p>
-        <div className="mt-4 flex flex-nowrap gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0">
-          <button type="button" className={`${GROWTH_BUTTON} shrink-0 whitespace-nowrap`} aria-pressed={guideSpeaking} onClick={speakGuide}>
-            {guideSpeaking ? <Square size={15} strokeWidth={1.5} aria-hidden /> : <Headphones size={16} strokeWidth={1.5} aria-hidden />}
-            {guideSpeaking ? bi("음성 안내 중지", "Stop voice guide") : bi("음성으로 안내 듣기", "Listen to the guide")}
-          </button>
+    <Container size="wide" className="py-4 sm:py-8">
+      <SceneHead
+        scene="summit"
+        size="strip"
+        title={bi("작가 성장", "Creator growth")}
+        moreLabel={bi("더보기", "More")}
+        more={[
+          { label: bi("창작 생태계 보기", "Creator ecosystem"), icon: Layers, to: "/studio/ecosystem" },
+          { label: bi("성장 실험·퍼널", "Growth experiments"), icon: Compass, to: "/studio/growth" },
+          { label: bi("창작자 수익·멤버십", "Creator revenue"), icon: HandCoins, to: "/creator/revenue" },
+          { label: bi("작가 지원 센터", "Creator support"), icon: LifeBuoy, to: "/studio/support" },
+          { id: "voice", label: guideSpeaking ? bi("음성 안내 중지", "Stop voice guide") : bi("음성으로 안내 듣기", "Listen to the guide"), icon: guideSpeaking ? Square : Headphones, onSelect: speakGuide },
+        ]}
+      />
+      <PageExtra>
+        <p className="m-0 text-sm font-bold text-fg">{bi("신인 발굴부터 연재·협업·판권 확장까지", "From creator discovery to publishing, collaboration and IP expansion")}</p>
+        <p className="m-0 text-sm leading-6 text-fg-2">{bi("필요한 단계만 골라 진행하세요 (연령 보호 → 발굴 → 제작 → 판권 → 환경·교육).", "Jump straight to any stage across protection, support, production, IP rights, and learning.")}</p>
           <SharePageButton
             path="/studio/growth-ip"
             text={bi("작가 성장·IP 확장 작업대", "Creator growth & IP workspace")}
@@ -210,11 +213,6 @@ export function CreatorGrowthIpPage() {
             label={bi("공유", "Share")}
             className="min-h-11 shrink-0 whitespace-nowrap rounded-xl px-4 text-sm"
           />
-          <Link to="/studio/ecosystem" className={`${GROWTH_BUTTON} shrink-0 whitespace-nowrap`}><Layers size={16} strokeWidth={1.5} aria-hidden />{bi("창작 생태계 보기", "Creator ecosystem")}</Link>
-          <Link to="/studio/growth" className={`${GROWTH_BUTTON} shrink-0 whitespace-nowrap`}>{bi("성장 실험·퍼널", "Growth experiments")}</Link>
-          <Link to="/creator/revenue" className={`${GROWTH_BUTTON} shrink-0 whitespace-nowrap`}>{bi("창작자 수익·멤버십", "Creator revenue")}</Link>
-          <Link to="/studio/support" className={`${GROWTH_BUTTON} shrink-0 whitespace-nowrap`}>{bi("작가 지원 센터", "Creator support")}</Link>
-        </div>
         <GrowthIpVisualJourneyBar
           activeSection={active}
           counts={counts}
@@ -237,16 +235,11 @@ export function CreatorGrowthIpPage() {
             {ageLimited ? <span className="font-medium text-fg-2">· {bi("일부 기능 제한", "some features limited")}</span> : null}
           </button>
         </div>
-          </div>
-          <div className="hidden w-60 shrink-0 self-center lg:block xl:w-72" aria-hidden="true">
-            <SectionArt image="studio-lobby" className="aspect-[16/10] w-full rounded-2xl border border-line object-cover" />
-          </div>
-        </div>
-      </header>
+      </PageExtra>
 
-      <div className="mt-5">
+      <PageExtra headOnly>
         <GrowthIpVisualHeroStrip variant="growth-ip" />
-      </div>
+      </PageExtra>
 
       {saveError ? (
         <p role="alert" className="mt-4 rounded-xl border border-bad/40 bg-bad/10 px-4 py-3 text-sm leading-6 text-fg">{saveError}</p>

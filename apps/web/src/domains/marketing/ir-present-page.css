@@ -405,15 +405,13 @@
 .ir-present .vision .v-chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .ir-present .vision .v-chips span { font-size: 13.5px; font-weight: 700; color: var(--ink); border: 1px solid var(--line-strong); border-radius: 99px; padding: 5px 13px; background: color-mix(in oklch, var(--color-fg) 4%, transparent); }
 .ir-present .progress-top { position: absolute; top: 0; left: 0; right: 0; z-index: 40; padding: 10px 18px 0; }
-.ir-present .segments { display: flex; gap: 4px; }
+.ir-present .segments { position: relative; display: flex; gap: 4px; min-block-size: 44px; padding-block-start: 5px; }
+.ir-present .segments span { flex: 1; block-size: 4px; border-radius: 99px; background: color-mix(in oklch, var(--color-fg) 16%, transparent); transition: background-color .25s; }
+.ir-present .segments span.done { background: color-mix(in oklch, var(--color-accent) 55%, transparent); }
+.ir-present .segments span.now { background: var(--accent); }
+.ir-present .segments input { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.ir-present .segments:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 8px; }
 .ir-present .compact-progress { display: none; }
-.ir-present .segments button { flex: 1; min-inline-size: 44px; min-block-size: 44px; padding: 0; border: 0; background: transparent; cursor: pointer; position: relative; }
-.ir-present .segments button::before { content: ""; position: absolute; left: 0; right: 0; top: 5px; height: 4px; border-radius: 99px;
-        background: color-mix(in oklch, var(--color-fg) 16%, transparent); transition: background .25s; }
-.ir-present .segments button.done::before { background: color-mix(in oklch, var(--color-accent) 55%, transparent); }
-.ir-present .segments button.now::before { background: var(--accent); }
-.ir-present .segments button:hover::before { background: var(--ink-2); }
-.ir-present .segments button.now:hover::before { background: var(--accent); }
 .ir-present .hud { position: relative; flex: 0 0 auto; z-index: 40;
         height: var(--hud-h);
         display: flex; align-items: center; gap: 14px;

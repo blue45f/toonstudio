@@ -194,7 +194,7 @@ describe("Item 29 — 출력 미리보기와 결과의 레이어 가시성·배�
     expect(jpgTrans.fillRectStyles).toEqual(["#1e293b"]);
   });
 
-  it("StudioExportBasicOptions에 activePage를 전달하면 접힌 썸네일 한 줄로 시작하고, 펼치면 숨김 제외 개수·안내선 제외·투명 체크보드 상태를 쉬운 말로 보여준다", () => {
+  it("StudioExportBasicOptions에 activePage를 전달하면 큰 그림으로 시작해 썸네일 한 줄로 접히고, 펼치면 숨김 제외 개수·안내선 제외·투명 체크보드 상태를 쉬운 말로 보여준다", () => {
     const page = createSyntheticVisibilityPage();
     const view = render(
       <StudioExportBasicOptions
@@ -219,6 +219,8 @@ describe("Item 29 — 출력 미리보기와 결과의 레이어 가시성·배�
     const preview = screen.getByTestId("studio-export-composite-preview");
     expect(preview.getAttribute("data-effective-transparent")).toBe("true");
     const toggle = screen.getByRole("button", { name: /내보낼 모습/u });
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    fireEvent.click(toggle);
     expect(toggle.getAttribute("aria-expanded")).toBe("false");
     expect(preview.querySelector('[data-testid="studio-export-preview-canvas"]')?.closest("button")).toBe(toggle);
     expect(preview.textContent).toContain("투명 배경");

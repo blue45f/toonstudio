@@ -112,7 +112,7 @@ export function MotionWebtoonVisualHeroStrip({
             value: isKo ? `${cutCount}컷` : `${cutCount}`,
           },
         ]}
-        actions={
+        primaryAction={
           <div
             role="group"
             aria-label={pick("빠른 스크롤 리그 전환", "Quick scroll rig switch")}

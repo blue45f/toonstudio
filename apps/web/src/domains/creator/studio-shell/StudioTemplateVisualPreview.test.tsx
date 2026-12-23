@@ -3,7 +3,8 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { studioTemplateById } from "../project/template-catalog";
+import { STUDIO_TEMPLATE_CATALOG, studioTemplateById } from "../project/template-catalog";
+import { templateCutLayout } from "./studio-template-cut-layouts";
 import { StudioTemplateVisualPreview } from "./StudioTemplateVisualPreview";
 
 afterEach(() => {
@@ -45,5 +46,32 @@ describe("StudioTemplateVisualPreview", () => {
     );
     expect(view.container.querySelector("[data-studio-template-preview]")).toBeTruthy();
     expect(view.container.querySelector('[data-template-page-id="action"]')).toBeTruthy();
+  });
+
+  it("웹툰 템플릿마다 카탈로그의 칸 수를 지키면서 서로 다른 칸 배치를 그린다", () => {
+    const seen = new Set<string>();
+    for (const template of STUDIO_TEMPLATE_CATALOG) {
+      for (const page of template.definition.composition?.pages ?? []) {
+        if (page.layout !== "vertical-strip" && page.layout !== "panel-grid") continue;
+        const layout = templateCutLayout(template.id, page.id);
+        expect(layout?.cuts, `${template.id}/${page.id}`).toHaveLength(page.panelCount);
+        for (const cut of layout?.cuts ?? []) {
+          expect(cut.x + cut.w).toBeLessThanOrEqual(100);
+          expect(cut.y + cut.h).toBeLessThanOrEqual(100);
+        }
+        seen.add(JSON.stringify(layout?.cuts));
+      }
+    }
+    expect(seen.size).toBe(8);
+  });
+
+  it("목록 카드가 템플릿마다 다른 그림이 된다", () => {
+    const drawings = STUDIO_TEMPLATE_CATALOG.map((template) => {
+      const view = render(<StudioTemplateVisualPreview template={template} locale="ko" bare />);
+      const html = view.container.querySelector("[data-studio-template-preview]")?.innerHTML ?? "";
+      view.unmount();
+      return html;
+    });
+    expect(new Set(drawings).size).toBe(STUDIO_TEMPLATE_CATALOG.length);
   });
 });

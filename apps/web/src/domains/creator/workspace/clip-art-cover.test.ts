@@ -43,6 +43,17 @@ describe("coverClipArt", () => {
     });
   });
 
+  it("그림은 가려진 화소를 지우고, 모두 가려지면 뺀다", async () => {
+    const picture = (x: number): ClipArtPiece => ({ kind: "picture", picture: { x, y: 2, pixel: 1, width: 2, height: 1, data: Uint8Array.of(1, 2, 3, 255, 4, 5, 6, 200) }, opacity: 0.5 });
+    // 페이지의 가로 10부터 보인다.
+    const { pieces, notes } = await cover([picture(9), picture(12), picture(2)], right);
+    expect(pieces).toEqual([
+      { kind: "picture", picture: { x: 9, y: 2, pixel: 1, width: 2, height: 1, data: Uint8Array.of(1, 2, 3, 0, 4, 5, 6, 200) }, opacity: 0.5 },
+      picture(12),
+    ]);
+    expect(notes).toEqual([]);
+  });
+
   it("계산 횟수가 모자라면 자르지 않고 알린다", async () => {
     expect(await cover([ink], right, 1)).toEqual({ pieces: [ink], notes: ["가리는 모양이 복잡해 일부 획은 자르지 못하고 그대로 가져왔어요."] });
   });

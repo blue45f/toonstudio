@@ -2,22 +2,27 @@ import { engagementStatusText } from "./engagement-status-i18n";
 import {
   CheckCircle2,
   CirclePause,
-  Eye,
   FileSpreadsheet,
-  FlaskConical,
   Headphones,
   Play,
+  ChartNoAxesColumn,
+  Clapperboard,
+  Coins,
+  Crown,
+  CalendarClock,
+  Rocket,
   Plus,
   Search,
   Trash2,
-  UserPlus,
   UsersRound,
   Video,
   X,
 } from "lucide-react";
-import { useMemo, useState, type FormEvent } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 
+import { CreatorGrowthExperimentForm } from "./CreatorGrowthExperimentForm";
+import { GROWTH_METRIC_LABELS } from "./creator-growth-labels";
 import { buildGrowthExperimentsCsv } from "./creator-growth-csv";
 import { CreatorGrowthFiveLensPanel } from "./CreatorGrowthFiveLensPanel";
 import { GrowthVariantVisualCompare } from "./GrowthVariantVisualCompare";
@@ -36,6 +41,10 @@ import {
   NOTEBOOKLM_ECOSYSTEM_AUDIO_GUIDES_4,
   NOTEBOOKLM_ECOSYSTEM_VIDEO_OVERVIEWS_5,
 } from "@/shared/audio/atelier-ecosystem-media-packs";
+import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
+import { PageExtra } from "@/shared/components/scene/PageExtras";
+import { ScenePanel } from "@/shared/components/scene/ScenePanel";
+import { SceneHead } from "@/shared/components/scene/SceneHead";
 import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { Container } from "@/shared/components/section";
@@ -55,13 +64,6 @@ const GROWTH_AUDIO_GUIDE = NOTEBOOKLM_ECOSYSTEM_AUDIO_GUIDES_4.find(
 const MEDIA_TOGGLE_BTN_CLASS =
   "inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition-colors duration-150 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [word-break:keep-all]";
 
-const METRIC_LABELS: Record<GrowthExperiment["primaryMetric"], string> = {
-  "open-rate": "상세 열기율",
-  "start-rate": "읽기 시작률",
-  "completion-rate": "완독률",
-  "subscribe-rate": "구독 전환율",
-};
-
 const EVENT_BUTTONS: readonly { event: GrowthMetricEvent; label: string }[] = [
   { event: "impressions", label: "노출" },
   { event: "opens", label: "상세 열기" },
@@ -70,14 +72,14 @@ const EVENT_BUTTONS: readonly { event: GrowthMetricEvent; label: string }[] = [
   { event: "subscribes", label: "구독" },
 ];
 
-const GROWTH_LINKS: readonly (readonly [string, string])[] = [
-  ["/studio/analytics", "창작자 애널리틱스"],
-  ["/creator/revenue", "수익·정산 대시보드"],
-  ["/creator/membership", "멤버십 설정"],
-  ["/creator/early-access", "유료 미리보기"],
-  ["/showcase/promo", "홍보 영상 만들기"],
-  ["/studio/growth-ip", "작가 성장·IP 확장"],
-];
+const GROWTH_LINKS = [
+  { to: "/studio/analytics", label: ["독자 통계", "Analytics"], icon: ChartNoAxesColumn },
+  { to: "/creator/revenue", label: ["수익·정산", "Revenue"], icon: Coins },
+  { to: "/creator/membership", label: ["후원 등급", "Membership"], icon: Crown },
+  { to: "/creator/early-access", label: ["선공개", "Early access"], icon: CalendarClock },
+  { to: "/showcase/promo", label: ["예고편 만들기", "Make a trailer"], icon: Clapperboard },
+  { to: "/studio/growth-ip", label: ["작가 성장", "Creator growth"], icon: Rocket },
+] as const;
 
 export type GrowthStatusFilter = "all" | GrowthExperiment["status"];
 
@@ -186,41 +188,29 @@ function AudienceFunnel({ experiment }: { readonly experiment: GrowthExperiment 
   );
 }
 
-function ProjectGrowthDashboard({ experiments }: { readonly experiments: readonly GrowthExperiment[] }) {
+/** 노출에서 구독까지 줄어드는 폭을 막대 다섯 개로 보여 준다. */
+function ProjectGrowthDashboard({ experiments, isKo }: { readonly experiments: readonly GrowthExperiment[]; readonly isKo: boolean }) {
   const summary = useMemo(() => summarizeGrowthExperiments(experiments), [experiments]);
-  const subscribeRate = summary.opens > 0 ? summary.subscribes / summary.opens : 0;
+  const steps = [
+    [isKo ? "노출" : "Views", summary.impressions],
+    [isKo ? "열기" : "Opens", summary.opens],
+    [isKo ? "시작" : "Starts", summary.starts],
+    [isKo ? "완독" : "Finishes", summary.completes],
+    [isKo ? "구독" : "Subscribes", summary.subscribes],
+  ] as const;
+  const maximum = Math.max(1, ...steps.map(([, count]) => count));
   return (
-    <section aria-label="프로젝트 지표 요약">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h2 className="text-lg font-bold text-fg">프로젝트 지표 요약</h2>
-          <p className="mt-1 text-xs leading-5 text-fg-3">
-            실험 {summary.experimentCount.toLocaleString("ko-KR")}개 합산
-          </p>
-        </div>
-        <span className="text-xs text-fg-3">집계 데이터만 표시</span>
-      </div>
-      <dl className="mt-4 grid gap-2 sm:grid-cols-2">
-        <div className="rounded-2xl border border-line bg-panel p-4">
-          <dt className="flex items-center gap-1.5 text-xs font-bold text-fg-2">
-            <Eye size={14} className="text-fg-3" aria-hidden="true" /> 조회
-          </dt>
-          <dd className="numeral mt-2 text-2xl text-fg">{summary.opens.toLocaleString("ko-KR")}</dd>
-          <dd className="mt-1 text-xs leading-5 text-fg-3">
-            상세 열기 합계 · 노출 {summary.impressions.toLocaleString("ko-KR")}회 중
+    <dl aria-label={isKo ? "실험 전체 독자 흐름" : "Reader flow across experiments"} className="m-0 grid grid-cols-5 gap-2 sm:gap-3">
+      {steps.map(([label, count]) => (
+        <div key={label} className="grid min-w-0 gap-1.5 text-center">
+          <dt className="order-3 text-xs text-fg-2">{label}</dt>
+          <dd className="numeral order-1 m-0 text-sm font-bold text-fg sm:text-base">{count.toLocaleString(isKo ? "ko-KR" : "en-US")}</dd>
+          <dd aria-hidden="true" className="order-2 m-0 flex h-20 items-end overflow-hidden rounded-lg bg-panel">
+            <span className="block w-full rounded-lg bg-accent" style={{ height: `${Math.max(3, (count / maximum) * 100)}%` }} />
           </dd>
         </div>
-        <div className="rounded-2xl border border-line bg-panel p-4">
-          <dt className="flex items-center gap-1.5 text-xs font-bold text-fg-2">
-            <UserPlus size={14} className="text-fg-3" aria-hidden="true" /> 구독
-          </dt>
-          <dd className="numeral mt-2 text-2xl text-fg">{summary.subscribes.toLocaleString("ko-KR")}</dd>
-          <dd className="mt-1 text-xs leading-5 text-fg-3">
-            구독 합계 · 상세 열기 대비 {percent(subscribeRate)}
-          </dd>
-        </div>
-      </dl>
-    </section>
+      ))}
+    </dl>
   );
 }
 
@@ -244,14 +234,14 @@ function ExperimentCard({ experiment }: { readonly experiment: GrowthExperiment 
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <span className="rounded-full border border-line bg-panel px-2.5 py-1 text-xs font-bold text-fg-3">{statusLabel(experiment.status)}</span>
-            <span className="rounded-full border border-accent/25 bg-accent-soft px-2.5 py-1 text-xs font-bold text-accent">{METRIC_LABELS[experiment.primaryMetric]}</span>
+            <span className="rounded-full border border-accent/25 bg-accent-soft px-2.5 py-1 text-xs font-bold text-accent">{GROWTH_METRIC_LABELS[experiment.primaryMetric]}</span>
           </div>
           <h2 className="mt-3 text-xl font-bold text-fg">{experiment.name}</h2>
           {experiment.hypothesis ? <p className="mt-1 whitespace-pre-line text-sm leading-6 text-fg-2 [word-break:keep-all]">{experiment.hypothesis}</p> : null}
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {experiment.status !== "running" ? (
-            <button type="button" onClick={() => updateStatus(experiment.id, "running")} className={buttonClass({ size: "sm", className: "min-h-11 gap-1.5" })}><Play size={13} aria-hidden="true" /> 시작</button>
+            <button type="button" onClick={() => updateStatus(experiment.id, "running")} className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5" })}><Play size={13} aria-hidden="true" /> 시작</button>
           ) : (
             <button type="button" onClick={() => updateStatus(experiment.id, "paused")} className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5" })}><CirclePause size={13} aria-hidden="true" /> 정지</button>
           )}
@@ -314,7 +304,7 @@ function ExperimentCard({ experiment }: { readonly experiment: GrowthExperiment 
       <GrowthVariantVisualCompare
         experiment={experiment}
         assessment={assessment}
-        metricLabel={METRIC_LABELS[experiment.primaryMetric]}
+        metricLabel={GROWTH_METRIC_LABELS[experiment.primaryMetric]}
       />
 
       <div className="mt-5 grid gap-4 lg:grid-cols-2">
@@ -401,13 +391,7 @@ export function CreatorGrowthLabPage() {
     () => allExperiments.filter((experiment) => experiment.projectId === projectId),
     [allExperiments, projectId],
   );
-  const createExperiment = useEngagement((state) => state.createGrowthExperiment);
-  const [name, setName] = useState("");
-  const [hypothesis, setHypothesis] = useState("");
-  const [minimumSample, setMinimumSample] = useState("100");
-  const [primaryMetric, setPrimaryMetric] = useState<GrowthExperiment["primaryMetric"]>("open-rate");
-  const [variantA, setVariantA] = useState("A안");
-  const [variantB, setVariantB] = useState("B안");
+  const [formOpen, setFormOpen] = useState(false);
 
   const visibleExperiments = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -445,71 +429,26 @@ export function CreatorGrowthLabPage() {
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
-  const [formError, setFormError] = useState<string | null>(null);
-
-  const submit = (event: FormEvent) => {
-    event.preventDefault();
-    const trimmedName = name.trim();
-    const trimmedA = variantA.trim();
-    const trimmedB = variantB.trim();
-    const parsedMinSample = Number(minimumSample);
-    if (!trimmedName) {
-      setFormError("공백을 제외한 실험 이름을 입력해 주세요.");
-      return;
-    }
-    if (!trimmedA || !trimmedB) {
-      setFormError("A·B 변형 이름을 모두 입력해 주세요.");
-      return;
-    }
-    if (!Number.isFinite(parsedMinSample) || !Number.isInteger(parsedMinSample) || parsedMinSample < 20 || parsedMinSample > 1_000_000) {
-      setFormError("변형별 최소 노출은 20 이상 1,000,000 이하의 정수로 입력해 주세요.");
-      return;
-    }
-    setFormError(null);
-    createExperiment({
-      projectId,
-      name: trimmedName,
-      hypothesis: hypothesis.trim(),
-      minimumSample: parsedMinSample,
-      primaryMetric,
-      variantLabels: [trimmedA, trimmedB],
-    });
-    setName("");
-    setHypothesis("");
-  };
-
   return (
-    <Container size="wide" className="py-8 sm:py-12">
-      <header>
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <h1 className="text-3xl font-bold tracking-tight [word-break:keep-all] sm:text-4xl">성장 실험과 독자 전환 흐름</h1>
-            {linkedProjectId ? (
-              <p className="mt-1.5 text-xs text-fg-2">
-                작품 <strong className="font-semibold text-fg">{linkedProjectId}</strong>
-              </p>
-            ) : null}
-          </div>
-          {experiments.length > 0 ? (
-            <button
-              type="button"
-              data-testid="growth-export-csv"
-              onClick={handleExportCsv}
-              className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5 break-keep" })}
-            >
-              <FileSpreadsheet size={15} aria-hidden="true" />
-              실험 리포트 CSV
-            </button>
-          ) : null}
-        </div>
-        <nav aria-label="창작자 성장·수익 바로가기" className="mt-3 flex flex-wrap gap-x-5 text-sm">
-          {GROWTH_LINKS.map(([href, label]) => (
-            <Link key={href} to={href} className="inline-flex min-h-11 items-center text-fg-2 underline-offset-4 hover:text-fg hover:underline">{label}</Link>
-          ))}
-        </nav>
-      </header>
+    <Container size="wide" className="py-4 sm:py-6">
+      <SceneHead
+        scene="grow"
+        size="strip"
+        title={pick("성장 실험", "Growth lab")}
+        action={formOpen ? undefined : { label: pick("새 실험", "New experiment"), icon: Plus, onSelect: () => setFormOpen(true) }}
+        moreLabel={pick("더보기", "More")}
+        more={[
+          { id: "export-csv", label: pick("CSV 받기", "Download CSV"), icon: FileSpreadsheet, onSelect: handleExportCsv, disabled: experiments.length === 0 },
+          ...GROWTH_LINKS.map(({ to, label, icon }) => ({ id: to, to, label: pick(label[0], label[1]), icon })),
+        ]}
+      />
+      {linkedProjectId ? (
+        <PageExtra>
+          <p className="m-0 text-sm text-fg-2">{pick("작품", "Project")} <strong className="text-fg">{linkedProjectId}</strong></p>
+        </PageExtra>
+      ) : null}
+      {formOpen ? <CreatorGrowthExperimentForm projectId={projectId} onClose={() => setFormOpen(false)} /> : null}
 
-      <div className="mt-5">
         <AtelierPageVisualHero
           testId="creator-growth-atelier-visual-hero"
           imageSrc={GROWTH_HERO.src}
@@ -641,7 +580,6 @@ export function CreatorGrowthLabPage() {
             ) : null}
           </div>
         </AtelierPageVisualHero>
-      </div>
 
       <SurfaceTelemetryAudioHud
         testId="creator-growth-telemetry-hud"
@@ -655,13 +593,9 @@ export function CreatorGrowthLabPage() {
         ]}
       />
 
-      <div className="mt-6">
-        <ProjectGrowthDashboard experiments={experiments} />
-      </div>
-
-      <div className="mt-8">
-        <ReaderInsightSimulatorPanel />
-      </div>
+      {experiments.length > 0 ? (
+        <div className="mt-5"><ProjectGrowthDashboard experiments={experiments} isKo={isKo} /></div>
+      ) : null}
 
       {experiments.length > 0 ? (
         <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-panel p-3">
@@ -702,48 +636,34 @@ export function CreatorGrowthLabPage() {
         </div>
       ) : null}
 
-      <div className="mt-6 grid gap-6 xl:grid-cols-[22rem_minmax(0,1fr)]">
-        <form onSubmit={submit} className="rounded-3xl border border-line bg-card p-5 xl:sticky xl:top-[var(--site-header-sticky-offset,5rem)] xl:self-start">
-          <div className="flex items-center gap-2">
-            <span className="grid size-11 place-items-center rounded-xl bg-accent-soft text-accent"><FlaskConical size={17} aria-hidden="true" /></span>
-            <h2 className="font-bold text-fg">새 실험</h2>
-          </div>
-          <label className="mt-5 block text-xs font-bold text-fg-2">실험 이름<input required value={name} onChange={(event) => { setName(event.target.value); if (formError) setFormError(null); }} maxLength={120} placeholder="예: 1화 썸네일" className="mt-1.5 min-h-11 w-full rounded-xl border border-line bg-panel px-3 text-sm text-fg" /></label>
-          <label className="mt-3 block text-xs font-bold text-fg-2">가설<textarea value={hypothesis} onChange={(event) => setHypothesis(event.target.value)} maxLength={500} placeholder="캐릭터 얼굴을 크게 보여주면 상세 열기율이 높아질 것이다." className="mt-1.5 min-h-24 w-full rounded-xl border border-line bg-panel px-3 py-2 text-sm leading-6 text-fg" /></label>
-          <div className="mt-3 grid grid-cols-2 gap-2">
-            <label className="text-xs font-bold text-fg-2">A 변형<input required value={variantA} onChange={(event) => { setVariantA(event.target.value); if (formError) setFormError(null); }} maxLength={80} className="mt-1.5 min-h-11 w-full rounded-xl border border-line bg-panel px-3 text-sm text-fg" /></label>
-            <label className="text-xs font-bold text-fg-2">B 변형<input required value={variantB} onChange={(event) => { setVariantB(event.target.value); if (formError) setFormError(null); }} maxLength={80} className="mt-1.5 min-h-11 w-full rounded-xl border border-line bg-panel px-3 text-sm text-fg" /></label>
-          </div>
-          <label className="mt-3 block text-xs font-bold text-fg-2">주요 지표<select value={primaryMetric} onChange={(event) => setPrimaryMetric(event.target.value as GrowthExperiment["primaryMetric"])} className="mt-1.5 min-h-11 w-full rounded-xl border border-line bg-panel px-3 text-sm text-fg">{Object.entries(METRIC_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
-          <label className="mt-3 block text-xs font-bold text-fg-2">변형별 최소 노출<input type="number" required min="20" max="1000000" step="1" value={minimumSample} onChange={(event) => { setMinimumSample(event.target.value); if (formError) setFormError(null); }} className="mt-1.5 min-h-11 w-full rounded-xl border border-line bg-panel px-3 text-sm text-fg" /></label>
-          {formError ? <p role="alert" data-testid="growth-form-error" className="mt-3 rounded-xl border border-bad/40 bg-bad/10 px-3 py-2 text-xs font-semibold text-bad [word-break:keep-all]">{formError}</p> : null}
-          <button type="submit" className={buttonClass({ className: "mt-5 min-h-11 w-full gap-1.5" })}><Plus size={15} aria-hidden="true" /> 실험 만들기</button>
-        </form>
-
-        <div className="space-y-5">
+      <div className="mt-6 space-y-5">
           {!hydrated ? (
             <p role="status" className="text-sm text-fg-2">{engagementStatusText("engagement.status.growthLab.loading", "성장 실험을 불러오는 중이에요…")}</p>
           ) : experiments.length === 0 ? (
-            <div className="rounded-3xl border border-dashed border-line bg-card/50 p-12 text-center">
-              <FlaskConical className="mx-auto size-11 text-fg-3" aria-hidden="true" />
-              <h2 className="mt-4 text-lg font-bold text-fg">{engagementStatusText("engagement.status.growthLab.emptyTitle", "아직 성장 실험이 없어요")}</h2>
-              <p className="mt-2 text-sm text-fg-3">왼쪽에서 비교할 두 변형과 최소 표본을 정해 시작하세요.</p>
-            </div>
+            formOpen ? null : (
+              <figure className="mx-auto grid max-w-md gap-3 text-center">
+                <ScenePanel scene="weigh" ratio="photo" decorative className="rounded-2xl" />
+                <figcaption className="font-semibold text-fg">{engagementStatusText("engagement.status.growthLab.emptyTitle", "두 안을 비교해 보세요")}</figcaption>
+              </figure>
+            )
           ) : visibleExperiments.length === 0 ? (
-            <div className="rounded-3xl border border-dashed border-line bg-card/50 p-10 text-center">
-              <p className="text-base font-bold text-fg">선택한 상태·검색어와 일치하는 실험이 없어요</p>
+            <div className="py-10 text-center">
+              <p className="text-base font-bold text-fg">{pick("맞는 실험이 없어요", "Nothing matches")}</p>
               <button
                 type="button"
                 data-testid="growth-filter-reset"
                 onClick={() => syncFilterParams({ status: "all", q: "" })}
                 className={buttonClass({ variant: "outline", size: "sm", className: "mt-4 min-h-11" })}
               >
-                필터 초기화
+                {pick("조건 지우기", "Clear filters")}
               </button>
             </div>
           ) : visibleExperiments.map((experiment) => <ExperimentCard key={experiment.id} experiment={experiment} />)}
-        </div>
       </div>
+
+      <SiteDisclosure className="mt-6" icon={UsersRound} title={pick("독자 반응 미리 보기", "Preview reader reactions")}>
+        <ReaderInsightSimulatorPanel />
+      </SiteDisclosure>
     </Container>
   );
 }

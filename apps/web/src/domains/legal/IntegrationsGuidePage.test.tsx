@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -28,7 +28,7 @@ function renderGuide() {
 }
 
 describe("IntegrationsGuidePage (/integrations)", () => {
-  it("MCP · 스킬/CLI · 내 PC GPU/로컬 AI · 플러그인 4개 탭과 1-클릭 복사 피드백을 제공한다", () => {
+  it("MCP · 스킬/CLI · 내 PC GPU/로컬 AI · 플러그인 4개 탭과 1-클릭 복사 피드백을 제공한다", async () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, "clipboard", {
       value: { writeText },
@@ -43,12 +43,14 @@ describe("IntegrationsGuidePage (/integrations)", () => {
     fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
 
     // Tab 1: MCP 클라이언트 스니펫 전환 + 복사
-    fireEvent.click(screen.getByRole("button", { name: "Cursor IDE" }));
+    fireEvent.keyDown(screen.getByRole("button", { name: /MCP 클라이언트 선택$/u }), { key: "Enter" });
+    fireEvent.click(await screen.findByRole("menuitemcheckbox", { name: "Cursor IDE" }));
     expect(screen.getByTestId("copy-snippet-mcp-cursor")).toBeTruthy();
 
     fireEvent.click(screen.getByTestId("copy-snippet-mcp-cursor"));
     expect(writeText).toHaveBeenCalledTimes(1);
-    expect(screen.getByTestId("copy-snippet-mcp-cursor").getAttribute("data-copied")).toBe("true");
+    // 복사가 실제로 끝난 뒤에만 "복사됨"을 알린다.
+    await waitFor(() => expect(screen.getByTestId("copy-snippet-mcp-cursor").getAttribute("data-copied")).toBe("true"));
     expect(screen.getByRole("status").textContent).toContain("복사");
 
     // Tab 2: 공식 스킬(toonstudio-creator) + 유저 CLI

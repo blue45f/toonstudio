@@ -208,14 +208,14 @@ describe("TitleEpisodeSection — 회차 데이터가 있을 때", () => {
   it("긴 목록은 한 구간씩 보이고 더 보기에서 새 회차로 초점을 옮긴다", () => {
     const list = Array.from({ length: 19 }, (_, index) => ({ number: index + 1, title: `검증 회차 ${index + 1}` }));
     renderSection(makeTitle(), list);
-    expect(screen.getAllByRole("listitem")).toHaveLength(8);
-    fireEvent.click(screen.getByRole("button", { name: "회차 더 보기 · 11개 남음" }));
-    expect(screen.getAllByRole("listitem")).toHaveLength(16);
-    const firstAdded = screen.getByRole("link", { name: /검증 회차 11/ });
+    expect(screen.getAllByRole("listitem")).toHaveLength(5);
+    fireEvent.click(screen.getByRole("button", { name: "회차 더 보기 · 14개 남음" }));
+    expect(screen.getAllByRole("listitem")).toHaveLength(10);
+    const firstAdded = screen.getByRole("link", { name: /검증 회차 14/ });
     expect(document.activeElement).toBe(firstAdded);
     const guide = new URL(firstAdded.getAttribute("href") ?? "", "https://local.invalid");
-    expect(guide.pathname).toBe("/title/fog-signal/read/11");
-    expect(guide.searchParams.get("fromEpisodes")).toBe("episodeRows=16");
+    expect(guide.pathname).toBe("/title/fog-signal/read/14");
+    expect(guide.searchParams.get("fromEpisodes")).toBe("episodeRows=10");
   });
 
   it("최신부터 정렬로 행을 그리고 썸네일·제목·날짜·좋아요·배지를 보여준다", () => {

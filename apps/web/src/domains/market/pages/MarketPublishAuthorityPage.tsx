@@ -14,7 +14,7 @@ import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 
 import { MarketMultiKindManifestBuilder } from "../components/MarketMultiKindManifestBuilder";
 import { MarketNavHeader } from "../components/MarketNavHeader";
-import { MarketSellerCenterTabs } from "../components/MarketSellerCenterTabs";
+import { marketSellerMoreItems } from "../components/market-seller-more";
 import { MarketplaceAuthoringWorkshop } from "../components/MarketplaceAuthoringWorkshop";
 import {
   marketAuthorityErrorMessage,
@@ -24,6 +24,9 @@ import {
 import { marketKindMeta, marketLicenseMeta } from "../models/market-kind";
 import { marketStudioResourceHref } from "../models/market-studio-handoff";
 
+import { PictureGrid, PictureTile } from "@/shared/components/scene/PictureTile";
+import { PageExtra } from "@/shared/components/scene/PageExtras";
+import { SceneHead } from "@/shared/components/scene/SceneHead";
 import type {
   CreatorMarketplaceResourceIdentity,
   CreatorMarketplaceResourceRecord,
@@ -41,7 +44,10 @@ import { normalizeLocaleCode, useI18n, useT } from "@/shared/lib/i18n";
 import { useSession } from "@/domains/auth/public/session/auth-session-store";
 import Link from "@/shared/navigation/router-link";
 import { useDocumentTitle, useMetaDescription } from "@/shared/seo/use-document-title";
-import { getCreatorMarketplaceResourceIdentity, publishCreatorMarketplaceResource } from "@/platform/creator-marketplace-client";
+import {
+  getCreatorMarketplaceResourceIdentity,
+  publishCreatorMarketplaceResource,
+} from "@/platform/creator-marketplace-client";
 import {
   type MarketPublishLicenseTierId,
   type MarketPublishValidatorTrackId,
@@ -257,10 +263,22 @@ export function MarketPublishAuthorityPage() {
   }
 
   return (
-    <Container size="wide" className="min-w-0 py-7 sm:py-10 [word-break:keep-all]">
-      <header className="mb-4">
-        <h1 className="text-2xl font-bold tracking-tight text-fg">{t("소재 등록", "Register an asset")}</h1>
-      </header>
+    <Container size="wide" className="min-w-0 py-4 sm:py-6 [word-break:keep-all]">
+      <SceneHead
+        scene="stamp"
+        size="strip"
+        title={t("소재 등록", "Register an asset")}
+        corner={<MarketNavHeader className="mb-0" />}
+        moreLabel={t("더보기", "More")}
+        more={[
+          ...(section === "choose" ? [] : [
+            { id: "workshop", label: t("초안 만들기", "Make a draft"), icon: PenTool, active: section === "workshop", onSelect: () => selectSection("workshop") },
+            { id: "publish", label: t("파일 게시", "Publish a file"), icon: Upload, active: section === "publish", onSelect: () => selectSection("publish") },
+            { id: "choose", label: t("처음으로", "Start over"), icon: ArrowLeft, onSelect: () => selectSection("choose") },
+          ]),
+          ...marketSellerMoreItems(t, "register"),
+        ]}
+      />
       <div className="mb-5">
         <AtelierPageVisualHero
           imageSrc="/brand/atelier-page-heroes/hero-market-authority.webp"
@@ -305,12 +323,12 @@ export function MarketPublishAuthorityPage() {
           { id: "published", label: t("서버 확정", "Published"), value: publishedRecord ? 1 : 0, tone: "cool" },
         ]}
       />
-      <div role="group" aria-label={t("등록 작업 선택", "Choose a registration task")} className={section === "choose" ? "mb-4 grid gap-3 sm:grid-cols-2" : "mb-4 flex flex-wrap gap-2"}>
-        {([ ["workshop", t("초안 만들기 · 이어서 편집", "Create or continue a draft")], ["publish", t("준비한 manifest 게시", "Publish a prepared manifest")] ] as const).map(([id, label]) => (
-          <button key={id} type="button" aria-pressed={section === id} aria-controls={id === "workshop" ? "market-workshop-task" : "market-publish-task"} onClick={() => selectSection(id)} className={buttonClass({ variant: section === id ? "solid" : "outline", className: section === "choose" ? "h-auto min-h-20 justify-start whitespace-normal p-4 text-start" : "h-auto min-h-11 whitespace-normal" })}>{label}</button>
-        ))}
-        {section !== "choose" ? <button type="button" onClick={() => selectSection("choose")} className={buttonClass({ variant: "ghost", className: "min-h-11" })}>{t("목적 다시 선택", "Choose another task")}</button> : null}
-      </div>
+      {section === "choose" ? (
+        <PictureGrid label={t("등록 작업 선택", "Choose a registration task")} min="min(22rem, 42%)" className="mt-6">
+          <PictureTile scene="desk" ratio="wide" label={t("초안 만들기", "Make a draft")} onSelect={() => selectSection("workshop")} />
+          <PictureTile scene="share" ratio="wide" label={t("파일 게시", "Publish a file")} onSelect={() => selectSection("publish")} />
+        </PictureGrid>
+      ) : null}
       <div id="market-workshop-task" hidden={section !== "workshop"}>
       <section aria-labelledby="market-authoring-workshop-heading" className="mt-5">
         <div className="mb-3 rounded-xl border border-line bg-panel px-4 py-3">
@@ -568,20 +586,11 @@ export function MarketPublishAuthorityPage() {
 
       </SiteDisclosure>
       </div>
-      <SiteDisclosure title={t("판매자 안내 · 다른 마켓 작업", "Seller guide and other market tasks")} className="mt-5">
-      <MarketNavHeader />
-
-      <Link href="/market/seller" className="inline-flex min-h-11 items-center gap-1.5 text-xs text-fg-2 hover:text-fg">
-        <ArrowLeft className="size-3.5" aria-hidden="true" />
-        {t("판매자 센터로 돌아가기", "Back to seller center")}
-      </Link>
-
-      <MarketSellerCenterTabs active="register" />
-      <p className="mt-3 text-xs leading-relaxed text-fg-3">
-        {t("이 페이지는 판매자 센터의 등록 탭이에요. 제작 워크숍에서 초안을 다듬고, 아래 게시 단계(작성 → 계약 검증 → 명세서 생성 → 확정 → Studio 검증)를 거쳐 공개해요.", "This page is the seller center's register tab. Refine your draft in the authoring workshop, then publish through the steps below (draft, contract check, manifest, lock in, verify in Studio).")}
-      </p>
-
-      </SiteDisclosure>
+      <PageExtra>
+        <p className="m-0 text-sm leading-relaxed text-fg-2">
+          {t("제작 워크숍에서 초안을 다듬고 작성 → 계약 검증 → 명세서 생성 → 확정 → Studio 검증을 거쳐 공개해요.", "Refine your draft in the authoring workshop, then publish: draft, contract check, manifest, lock in, verify in Studio.")}
+        </p>
+      </PageExtra>
     </Container>
   );
 }

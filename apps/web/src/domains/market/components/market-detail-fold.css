@@ -1,0 +1,31 @@
+.market-fold { border-block-end: 1px solid var(--color-line); scroll-margin-block-start: calc(var(--site-header-sticky-offset, 4rem) + 1rem); }
+.market-fold > summary {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-block-size: 3.5rem;
+  color: var(--color-fg);
+  cursor: pointer;
+  list-style: none;
+  word-break: keep-all;
+}
+.market-fold > summary::-webkit-details-marker { display: none; }
+.market-fold > summary:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 2px; border-radius: 0.5rem; }
+.market-fold > summary > svg { flex: 0 0 auto; color: var(--color-fg-2); }
+.market-fold > summary > strong { flex: 1; min-inline-size: 0; font-size: 1rem; font-weight: 750; }
+.market-fold__value { max-inline-size: 50%; overflow: hidden; color: var(--color-fg-2); font-size: 0.875rem; font-variant-numeric: tabular-nums; text-overflow: ellipsis; white-space: nowrap; }
+.market-fold > summary > .market-fold__chevron { transition: transform var(--motion-fast, 160ms) var(--ease-out, ease-out); }
+.market-fold[open] > summary > .market-fold__chevron { transform: rotate(180deg); }
+.market-fold__body { display: grid; gap: 1rem; min-inline-size: 0; padding-block: 0.25rem 1.5rem; }
+.market-fold__body > * { min-inline-size: 0; }
+@media (prefers-reduced-motion: reduce) { .market-fold > summary > .market-fold__chevron { transition: none; } }
+
+/* 접힌 정보 안에서는 상자를 겹치지 않는다. 줄과 여백이 구분을 맡는다. */
+.market-fold .market-fold__body > :is(section, article) { padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+.market-fold .market-fold__body > :is(section, article) > div[class*="border-line"] { border-inline: 0; border-block: 0; border-radius: 0; background: transparent; padding-inline: 0; }
+.market-fold__body > p { margin: 0; }
+
+.market-detail-folds { border-block-start: 1px solid var(--color-line); }
+.market-terms { display: grid; gap: 0.5rem; margin-block-end: 0.5rem; font-size: 0.875rem; }
+.market-terms h2 { font-size: 1.125rem; }
+.market-terms > .market-fold { border-block-end: 0; }

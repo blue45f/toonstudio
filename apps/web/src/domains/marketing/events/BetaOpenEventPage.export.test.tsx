@@ -63,16 +63,15 @@ describe("BetaOpenEventPage ?benefit= deep-link filter & campaign CSV export", (
     expect(activeChip.getAttribute("aria-pressed")).toBe("true");
     expect(activeChip.className).toContain("min-h-11");
 
-    const copyBtn = screen.getByTestId("beta-open-copy-link");
-    const exportBtn = screen.getByTestId("beta-open-export-csv");
-    expect(copyBtn.className).toContain("min-h-11");
-    expect(exportBtn.className).toContain("min-h-11");
-
-    fireEvent.click(copyBtn);
+    const openMoreItem = (name: string) => {
+      fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+      return screen.getByRole("menuitem", { name });
+    };
+    fireEvent.click(openMoreItem("주소 복사"));
     await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
     expect(String(writeText.mock.calls[0]?.[0])).toContain("benefit=creator-one-year");
 
-    fireEvent.click(exportBtn);
+    fireEvent.click(openMoreItem("혜택 안내 CSV"));
     expect(createObjectURL).toHaveBeenCalledTimes(1);
     expect(clickSpy).toHaveBeenCalledTimes(1);
   });

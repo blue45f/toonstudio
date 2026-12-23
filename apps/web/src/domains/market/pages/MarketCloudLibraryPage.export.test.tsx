@@ -7,6 +7,10 @@ import { buildCloudLibraryCsv } from "../models/market-cloud-library-csv";
 import { MarketCloudLibraryPage } from "./MarketCloudLibraryPage";
 import type { CreatorMarketplaceCloudLibraryItem } from "@/shared/lib/creator-marketplace-cloud-library-contract";
 
+function openMore() {
+  fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+}
+
 const api = vi.hoisted(() => ({ session: vi.fn(), list: vi.fn(), archive: vi.fn() }));
 vi.mock("@/domains/auth/public/session/auth-session-store", () => ({ useSession: api.session }));
 vi.mock("@/platform/creator-marketplace-client", () => ({
@@ -108,9 +112,10 @@ describe("MarketCloudLibraryPage URL 딥링크·44px 규격·CSV 내보내기", 
     );
 
     await screen.findByRole("heading", { name: "업데이트브러시" });
-    const csvBtn = screen.getByTestId("market-library-export-csv");
-    expect(csvBtn.className).toContain("min-h-11");
-    fireEvent.click(csvBtn);
+    openMore();
+    const csvItem = screen.getByRole("menuitem", { name: "CSV 받기" });
+    expect(csvItem.className).toContain("more-menu__item");
+    fireEvent.click(csvItem);
 
     expect(createObjectUrlSpy).toHaveBeenCalledTimes(1);
     const blobArg = createObjectUrlSpy.mock.calls[0]?.[0] as Blob;

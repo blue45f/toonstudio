@@ -32,6 +32,28 @@ async function mockGuestSession(page: Page) {
     : route.fallback());
 }
 
+/** 기기 안내는 원고의 더보기에서 연다. 접힌 띠는 이 길이 있는 화면에서 숨는다. */
+async function openDeviceGuide(page: Page, input: "touch" | "keyboard") {
+  const notice = page.getByTestId("mobile-full-edit-notice");
+  const more = page.locator('summary[data-studio-clarity-more-trigger="true"]:visible');
+  await expect(more).toBeVisible({ timeout: 90_000 });
+  const activate = (target: Locator) => input === "touch" ? target.tap() : target.press("Enter");
+  await activate(more);
+  const tools = page.getByRole("dialog", { name: "원고 도구", exact: true });
+  const workspace = tools.locator("button").filter({ hasText: "화면과 도움말" });
+  // 분류 네 가지는 "모든 원고 도구" 접기 안에 있다.
+  const categories = tools.locator("details.studio-drawing-all-tools");
+  if (!await categories.evaluate((fold) => fold instanceof HTMLDetailsElement && fold.open)) await activate(categories.locator("summary"));
+  await activate(workspace);
+  const device = tools.getByRole("button", { name: "이 기기에서 할 수 있는 작업", exact: true });
+  const hit = await device.boundingBox();
+  expect(hit?.height ?? 0).toBeGreaterThanOrEqual(44);
+  expect(hit?.width ?? 0).toBeGreaterThanOrEqual(44);
+  await activate(device);
+  await expect(tools).toBeHidden();
+  await expect(notice).toHaveAttribute("data-studio-mobile-notice-expanded", "true");
+}
+
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem(
@@ -48,6 +70,9 @@ test.beforeEach(async ({ page }) => {
 
 test("모바일 보드: 작업 카드를 열어 보고 닫을 수 있고 상태 이동도 닿는다", async ({ page }) => {
   await page.goto(BOARD_URL, { waitUntil: "domcontentloaded" });
+  // 처음에는 한눈에 보기다. 이름표에서 팀 제작 보드로 바꾼다.
+  await page.getByRole("button", { name: "한눈에, 제작 작업 공간 선택", exact: true }).tap({ timeout: 90_000 });
+  await page.locator(".more-menu__item").filter({ hasText: /^팀 제작 보드$/u }).tap();
   const board = page.getByTestId("production-work-board");
   await expect(board).toBeVisible({ timeout: 90_000 });
   await expectNoDocumentHorizontalOverflow(page);
@@ -106,27 +131,12 @@ test("390px 원고의 더보기에서 기기 안내를 열고 닫은 뒤 새로�
   await page.goto("/studio/canvas", { waitUntil: "domcontentloaded" });
   const notice = page.getByTestId("mobile-full-edit-notice");
   const more = page.locator('summary[data-studio-clarity-more-trigger="true"]:visible');
-  const openGuide = async (input: "touch" | "keyboard") => {
-    await expect(more).toBeVisible({ timeout: 90_000 });
-    const activate = (target: Locator) => input === "touch" ? target.tap() : target.press("Enter");
-    await activate(more);
-    const tools = page.getByRole("dialog", { name: "원고 도구", exact: true });
-    const workspace = tools.getByRole("button", { name: /화면과 도움말/u });
-    await activate(workspace);
-    const device = tools.getByRole("button", { name: "이 기기에서 할 수 있는 작업", exact: true });
-    const hit = await device.boundingBox();
-    expect(hit?.height ?? 0).toBeGreaterThanOrEqual(44);
-    expect(hit?.width ?? 0).toBeGreaterThanOrEqual(44);
-    await activate(device);
-    await expect(tools).toBeHidden();
-    await expect(notice).toHaveAttribute("data-studio-mobile-notice-expanded", "true");
-  };
 
   await expect(more).toBeVisible({ timeout: 90_000 });
   await expect(notice).toHaveAttribute("data-studio-mobile-notice-compact", "true");
   await expect(notice).toHaveAttribute("data-studio-mobile-notice-expanded", "false");
   await expect(notice).toBeHidden();
-  await openGuide("touch");
+  await openDeviceGuide(page, "touch");
   // 되는 작업: 터치 최소 동선(컷 목록·도크 간단 수정)이 실제로 배선된 범위만 약속한다.
   await expect(notice.getByText("카드 버튼으로 순서 바꾸기", { exact: false })).toBeVisible();
   await expect(notice.getByText("모바일 도크 펜·지우개·도형", { exact: false })).toBeVisible();
@@ -152,7 +162,7 @@ test("390px 원고의 더보기에서 기기 안내를 열고 닫은 뒤 새로�
   await expect(notice).toHaveAttribute("data-studio-mobile-notice-compact", "true");
   await expect(more).toBeVisible({ timeout: 90_000 });
   await expect(notice).toBeHidden();
-  await openGuide("keyboard");
+  await openDeviceGuide(page, "keyboard");
   await expect(notice.getByRole("heading", { name: "지금 할 수 있어요", exact: true })).toBeVisible();
   await expect(notice.getByText("모바일 도크 펜·지우개·도형", { exact: false })).toBeVisible();
   await notice.getByRole("button", { name: "모바일 편집 안내 닫기", exact: true }).press("Escape");
@@ -190,18 +200,23 @@ test("1180px 터치 태블릿의 기기 안내를 눌러 캔버스 제한을 확
 
   await page.goto("/studio/canvas", { waitUntil: "domcontentloaded" });
   const notice = page.getByTestId("mobile-full-edit-notice");
-  const trigger = notice.getByRole("button", { name: "기기 안내", exact: true });
-  await expect(trigger).toBeVisible({ timeout: 90_000 });
-  await expect(notice).toHaveAttribute("data-studio-mobile-touch-tier", "touch-edit");
-  await expect(notice).toHaveAttribute("data-studio-mobile-notice-compact", "true");
-  const hit = await trigger.boundingBox();
+  // 태블릿은 접힌 띠를 띄우지 않는다. 같은 안내를 ⋯ 메뉴의 보기/도움말에서 연다.
+  const menu = page.locator('button[data-studio-clarity-menu-trigger="true"]');
+  await expect(menu).toBeVisible({ timeout: 90_000 });
+  await menu.tap();
+  await page.getByRole("menuitem", { name: "보기/도움말", exact: true }).tap();
+  const device = page.getByRole("menuitem", { name: "이 기기에서 할 수 있는 작업", exact: true });
+  await device.scrollIntoViewIfNeeded();
+  const hit = await device.boundingBox();
   expect(hit?.height ?? 0).toBeGreaterThanOrEqual(44);
   expect(hit?.width ?? 0).toBeGreaterThanOrEqual(44);
-  await trigger.tap();
+  await device.tap();
+  await expect(notice).toHaveAttribute("data-studio-mobile-notice-expanded", "true");
+  await expect(notice).toHaveAttribute("data-studio-mobile-touch-tier", "touch-edit");
   await expect(notice.getByText("끌어 옮기는 재배열은 데스크톱에서", { exact: false })).toBeVisible();
   await notice.getByRole("button", { name: "모바일 편집 안내 닫기", exact: true }).tap();
   await expect(notice).toHaveAttribute("data-studio-mobile-notice-compact", "true");
-  await expect(trigger).toBeFocused();
+  await expect(menu).toBeFocused();
 });
 
 test.describe("데스크톱(마우스·터치 없음)", () => {

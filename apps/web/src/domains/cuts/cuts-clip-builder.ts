@@ -35,6 +35,33 @@ const KEN_BURNS_CYCLE: ReadonlyArray<KenBurnsMove> = [
   { from: { scale: 1.0, x: 0, y: 4 }, to: { scale: 1.16, x: 0, y: -4 }, direction: "pan-up" },
 ];
 
+/** 확대한 만큼만 밀 수 있다. 그보다 더 밀면 그림 끝이 드러나 검은 띠가 보인다. */
+function withinPicture(scale: number, offsetPercent: number): number {
+  const room = Math.max(0, (50 * (scale - 1)) / scale);
+  return Math.max(-room, Math.min(room, offsetPercent));
+}
+
+/** "임팩트 반전" 리듬은 목표를 이만큼 지나쳤다가 돌아온다. 지나친 자리에서도 그림이 화면을 채워야 한다. */
+export const KEN_BURNS_REACH = 1.1;
+
+/** 컷 한 장을 천천히 훑는 카메라 움직임. 가장 멀리 간 자리에서도 그림이 화면을 꽉 채운다. */
+export function kenBurnsKeyframes(move: KenBurnsMove, amplitude = 1): Keyframe[] {
+  const farthest = (from: number, to: number) => from + (to - from) * amplitude * KEN_BURNS_REACH;
+  const settled = (start: number, reach: number) => start + (reach - start) / KEN_BURNS_REACH;
+  const startScale = Math.max(1, move.from.scale);
+  const reachScale = Math.max(1, farthest(move.from.scale, move.to.scale));
+  const slide = (from: number, to: number) => {
+    const start = withinPicture(startScale, from);
+    return { start, end: settled(start, withinPicture(reachScale, farthest(from, to))) };
+  };
+  const x = slide(move.from.x, move.to.x);
+  const y = slide(move.from.y, move.to.y);
+  const frame = (scale: number, left: number, top: number): Keyframe => ({
+    transform: `scale(${scale.toFixed(3)}) translate(${left.toFixed(2)}%, ${top.toFixed(2)}%)`,
+  });
+  return [frame(startScale, x.start, y.start), frame(settled(startScale, reachScale), x.end, y.end)];
+}
+
 /** 샷 인덱스로 켄 번즈 이동을 결정 — 결정적이라 미리보기·피드가 같은 연출을 쓴다. */
 export function kenBurnsForShot(index: number): KenBurnsMove {
   return KEN_BURNS_CYCLE[index % KEN_BURNS_CYCLE.length];
@@ -62,7 +89,7 @@ function buildShot(
   const segments = parseEmotionMarkup(panel.narration, NARRATOR_PRESET);
   const plain = ssmlToPlainText(buildSsml(segments));
   const durationMs = estimateShotDurationMs(plain, options.minShotMs, options.maxShotMs);
-  const imageUrl = panel.imageUrl ?? buildPanelArt({ seed: `${artSeed}:${index}`, label: panel.caption });
+  const imageUrl = panel.imageUrl ?? buildPanelArt({ seed: `${artSeed}:${index}` });
   return {
     id: `shot-${index + 1}`,
     imageUrl,

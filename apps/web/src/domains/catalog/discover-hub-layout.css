@@ -1,19 +1,6 @@
 /* 탐색 허브·홈 발견 미리보기 전용 스타일 — 표지와 아트워크가 색을 담고 크롬은 조용히 물러난다. */
-.discover-hub-hero,.discover-hub-intro,.discover-hub-header,.discover-hub-spotlight {
+.discover-hub-hero,.discover-hub-intro,.discover-hub-spotlight {
   min-width: 0;
-}
-.discover-hub-header {
-  margin: 0;
-  padding: 0;
-}
-.discover-hub-title {
-  margin: 0;
-  font-size: clamp(1.5rem, 3vw, 2.25rem);
-  font-weight: 600;
-  line-height: 1.18;
-  letter-spacing: -0.025em;
-  word-break: keep-all;
-  overflow-wrap: anywhere;
 }
 .discover-hub-search {
   margin-top: 1.25rem;
@@ -585,14 +572,6 @@
 }
 
 /* 장르·출처·연재 방식 보조 공개 */
-.discover-hub-quick-genres {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  min-width: 0;
-  padding: 0.5rem 0;
-}
-.discover-hub-quick-genres a,
 .discover-hub-catalog a,
 .discover-hub-genres > summary,
 .discover-hub-catalog > summary {
@@ -652,28 +631,6 @@
   border: 0;
   padding: 0;
   box-shadow: none;
-}
-.discover-hub-error {
-  display: grid;
-  grid-template-columns: 1.5rem minmax(0, 1fr);
-  align-items: start;
-  column-gap: 0.75rem;
-  padding: 1rem;
-  text-align: start;
-}
-.discover-hub-error > svg {
-  grid-column: 1;
-  grid-row: 1 / 4;
-  margin: 0;
-}
-.discover-hub-error > p,
-.discover-hub-error > button {
-  grid-column: 2;
-}
-.discover-hub-error > button {
-  justify-self: start;
-  min-height: 2.75rem;
-  margin-top: 0.75rem;
 }
 .discover-hub-purpose-nav a:focus-visible,
 .discover-shelf-tab:focus-visible,

@@ -25,6 +25,11 @@ function LocationProbe() {
   return <output data-testid="ecosystem-location">{location.pathname}{location.search}</output>;
 }
 
+function openSection(name: string) {
+  fireEvent.click(screen.getByRole("button", { name: /^구역 고르기/u }));
+  fireEvent.click(screen.getByRole("tab", { name }));
+}
+
 beforeEach(() => {
   localStorage.clear();
 });
@@ -103,19 +108,19 @@ describe("창작 생태계 작업대 장르 URL 동기화 및 설정·번역·�
       </MemoryRouter>,
     );
 
-    fireEvent.click(screen.getByRole("tab", { name: "설정 변경" }));
+    openSection("설정 변경");
     fireEvent.click(screen.getByRole("button", { name: "설정 기록 추가" }));
     fireEvent.click(screen.getByRole("button", { name: "설정 기록 CSV" }));
     expect(createUrl).toHaveBeenCalledTimes(1);
     expect(anchorClick.mock.instances[0]).toHaveProperty("download", "toonstudio-ecosystem-continuity.csv");
 
-    fireEvent.click(screen.getByRole("tab", { name: "번역 관리" }));
+    openSection("번역 관리");
     fireEvent.click(screen.getByRole("button", { name: "원문 저장" }));
     fireEvent.click(screen.getByRole("button", { name: "번역 대사표 CSV" }));
     expect(createUrl).toHaveBeenCalledTimes(2);
     expect(anchorClick.mock.instances[1]).toHaveProperty("download", "toonstudio-ecosystem-localization.csv");
 
-    fireEvent.click(screen.getByRole("tab", { name: "감상→창작" }));
+    openSection("보고 그리기");
     const genreSelect = screen.getByLabelText("관심 장르") as HTMLSelectElement;
     expect(genreSelect.value).toBe("미스터리");
     fireEvent.change(genreSelect, { target: { value: "판타지" } });

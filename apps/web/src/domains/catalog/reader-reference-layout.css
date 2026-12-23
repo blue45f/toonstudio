@@ -1,81 +1,56 @@
 /* 리더 안내에만 적용한다. 작품 원고·내보내기와 사이트의 색 설정은 바꾸지 않으며 시맨틱 OKLCH 토큰만 사용한다. */
 .reader-reference-body { padding-top: 4.5rem; }
 .reader-reference-root :where(a, button, summary) { min-block-size: 48px; min-inline-size: 48px; }
-.reader-episode-context {
-  display: grid;
-  gap: 0.4rem;
-  min-width: 0;
-  color: color-mix(in oklch, var(--reader-ink, var(--art-on, var(--color-fg))) 82%, transparent);
-  font-size: 0.8125rem;
-  line-height: 1.6;
-}
-.reader-episode-context-number { color: var(--color-cool); font-size: 0.75rem; }
-.reader-episode-context-title { min-width: 0; color: var(--reader-ink, var(--art-on, var(--color-fg))); font-size: 1.125rem; font-weight: 700; line-height: 1.45; overflow-wrap: anywhere; }
-.reader-episode-context-meta { color: color-mix(in oklch, var(--reader-ink, var(--art-on, var(--color-fg))) 68%, transparent); }
 .reader-platform-notice {
-  margin: 0.5rem 0 1.5rem;
-  padding: 1.5rem;
-  border: 1px solid color-mix(in oklch, var(--reader-ink, var(--art-on, var(--color-fg))) 15%, transparent);
-  border-radius: 1.5rem;
-  background: color-mix(in oklch, var(--reader-panel, var(--color-reader-panel)) 72%, transparent);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.25rem;
+  padding-block: 0.5rem 1.5rem;
   text-align: center;
 }
-.reader-platform-identity { display: flex; align-items: center; gap: 1rem; max-width: 30rem; margin: 0 auto 1.5rem; text-align: start; }
-.reader-platform-cover { width: 112px; flex: 0 0 112px; }
-.reader-platform-notice h1 { max-width: 38rem; margin-inline: auto; color: var(--reader-ink, var(--art-on, var(--color-fg))); font-size: clamp(1.4rem, 3.5vw, 1.85rem); font-weight: 750; line-height: 1.4; text-wrap: balance; }
-.reader-platform-description { max-width: 32rem; margin: 0.85rem auto 0; color: color-mix(in oklch, var(--reader-ink, var(--art-on, var(--color-fg))) 82%, transparent); font-size: 0.9375rem; line-height: 1.7; text-wrap: pretty; }
-.reader-platform-actions { display: grid; max-width: 24rem; gap: 0.65rem; margin: 1.5rem auto 0; }
-.reader-platform-actions > a {
+.reader-platform-cover { width: min(66vw, 16rem, 42dvh); }
+.reader-episode-context { min-width: 0; max-width: 100%; }
+.reader-episode-context h1 { color: var(--reader-ink, var(--art-on, var(--color-fg))); font-size: clamp(1.5rem, 5vw, 2rem); font-weight: 750; line-height: 1.3; overflow-wrap: anywhere; word-break: keep-all; text-wrap: balance; }
+.reader-episode-context p { margin-top: 0.25rem; color: color-mix(in oklch, var(--reader-ink, var(--art-on, var(--color-fg))) 72%, transparent); font-size: 0.8125rem; }
+.reader-platform-primary {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 0.4rem;
-  min-height: 48px;
-  min-width: 44px;
-  padding: 0.7rem 1rem;
-  border: 1px solid color-mix(in oklch, var(--reader-ink, var(--art-on, var(--color-fg))) 55%, transparent);
-  border-radius: 0.75rem;
-  font-size: 0.9375rem;
-  font-weight: 700;
-  line-height: 1.4;
-  text-align: center;
-  overflow-wrap: anywhere;
-}
-.reader-platform-actions > a > svg { flex-shrink: 0; }
-.reader-platform-actions > .reader-platform-primary {
-  border-color: var(--color-accent);
+  width: 100%;
+  max-width: 22rem;
+  min-height: 52px;
+  padding: 0.75rem 1rem;
+  border-radius: 0.875rem;
   background: var(--color-accent);
   color: var(--color-on-accent);
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
 }
-.reader-platform-actions > .reader-platform-detail {
-  background: transparent;
-  color: var(--reader-ink, var(--art-on, var(--color-fg)));
-}
-.reader-platform-actions > a:hover { text-decoration: underline; text-underline-offset: 0.2em; }
-.reader-platform-actions > a:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 4px; }
-.reader-platform-progress-note { max-width: 30rem; margin: 1rem auto 0; color: color-mix(in oklch, var(--reader-ink, var(--art-on, var(--color-fg))) 72%, transparent); font-size: 0.75rem; line-height: 1.7; }
-.reader-reference-body [data-testid="reader-rea-finish-bridge"] { margin-top: 0.5rem; padding: 0.25rem 1rem; }
-.reader-reference-body [data-testid="reader-rea-finish-bridge"][open] { padding-bottom: 1rem; }
+.reader-platform-primary > svg { flex-shrink: 0; }
+.reader-platform-primary:hover { background: var(--color-accent-2); }
+.reader-platform-primary:active { transform: scale(0.98); }
+.reader-platform-primary:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 4px; }
+.reader-platform-note { margin-top: 1rem; color: color-mix(in oklch, var(--reader-ink, var(--art-on, var(--color-fg))) 72%, transparent); font-size: 0.75rem; line-height: 1.7; word-break: keep-all; }
+/* 더보기: 화면보다 길면 이 안에서만 넘긴다. */
+.reader-more-panel { max-height: calc(100dvh - 9rem); overflow-y: auto; overscroll-behavior: contain; }
+.reader-more-panel[hidden] { display: none; }
+.reader-more-settings { margin-top: 1rem; }
+.reader-more-links { display: flex; gap: 0.5rem; margin-bottom: 1rem; }
+.reader-more-links > a { display: grid; flex: 1; place-items: center; min-height: 48px; border: 1px solid color-mix(in oklch, var(--reader-ink, var(--art-on, var(--color-fg))) 25%, transparent); border-radius: 0.75rem; font-size: 0.875rem; font-weight: 600; }
+.reader-more-links > a:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+.reader-more-panel [data-testid="reader-rea-finish-bridge"] { margin-top: 0.5rem; padding: 0.25rem 1rem; }
+.reader-more-panel [data-testid="reader-rea-finish-bridge"][open] { padding-bottom: 1rem; }
 .reader-navigation-controls { padding-block: 0.5rem; }
 .reader-navigation-controls :where(a, button) { min-block-size: 48px; }
 .reader-episode-action-label { white-space: nowrap; }
 @media (max-width: 639px) {
-  .reader-platform-notice { padding: 1.25rem; }
-  .reader-platform-cover { width: 88px; flex-basis: 88px; }
-  .reader-platform-identity { gap: 0.875rem; margin-bottom: 1.25rem; }
-  .reader-episode-context-meta { font-size: 0.75rem; overflow-wrap: anywhere; }
-  .reader-platform-notice h1 { font-size: 1.375rem; }
-  .reader-platform-description { font-size: 0.875rem; }
-  .reader-platform-actions { margin-top: 1.25rem; }
   .reader-navigation-controls { gap: 0.25rem; padding-inline: 0.5rem; }
   .reader-navigation-controls :where(a, button) { padding-inline: 0.5rem; font-size: 0.75rem; }
 }
-@media (max-width: 359px) {
-  .reader-platform-notice { padding: 1rem; }
-  .reader-platform-cover { width: 72px; flex-basis: 72px; }
-  .reader-episode-context-title { font-size: 1rem; }
-  .reader-platform-notice h1 { font-size: 1.25rem; }
-}
 @media (prefers-reduced-motion: reduce) {
-  .reader-platform-actions > a { transition: none; }
+  .reader-platform-primary:active { transform: none; }
 }

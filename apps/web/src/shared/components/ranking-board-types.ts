@@ -57,21 +57,21 @@ export interface RankingMeta {
     sourceCount: number;
     liveTtlSeconds: number | null;
     timeoutMs: number | null;
-    basis: string[];
+    basis?: string[];
   };
 }
 
 export interface RankingInsights {
   topGenres: { name: string; count: number; share: number }[];
   platformMix: { id: PlatformId; label: string; color: string; count: number; share: number }[];
-  scoreSpread: number;
+  scoreSpread: number | null;
   leader: { title: string; rank: number; score: number } | null;
   rising: { title: string; delta: number; rank: number } | null;
-  liveCoverage: number;
 }
 
 export interface RankingResponse {
   items: RankedTitle[];
   meta: RankingMeta;
-  insights: RankingInsights;
+  /** 서버 판에 따라 일부 항목만 오거나 통째로 빠질 수 있다. */
+  insights?: Partial<RankingInsights> | null;
 }

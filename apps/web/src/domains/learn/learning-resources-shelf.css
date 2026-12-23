@@ -1,41 +1,4 @@
 /* 실습 분야와 세부 필터가 같은 자료 목록을 좁힌다. */
-.academy-resources-page .academy-page-hero {
-  grid-template-columns: minmax(0, 1fr) auto;
-  margin: 0 0 1.25rem;
-  padding-block: 1.25rem;
-  border-block: 1px solid var(--folio-ink);
-  gap: 1rem;
-}
-
-.academy-resources-page .academy-page-hero h1 {
-  margin-block: 0;
-  font-size: clamp(1.7rem, 3.6vw, 3.2rem);
-  font-weight: 780;
-  letter-spacing: -.05em;
-  line-height: 1.18;
-  text-wrap: balance;
-}
-
-.academy-resources-page .academy-page-hero .learn-intro {
-  font-size: .9375rem;
-  line-height: 1.65;
-  margin: .5rem 0 0;
-  color: var(--folio-muted);
-}
-
-.academy-resources-page .academy-page-hero > aside {
-  padding: 0;
-  border: 0;
-  background: transparent;
-  align-items: end;
-  color: var(--folio-action);
-}
-
-.academy-resources-page .academy-page-hero > aside strong {
-  font-family: var(--folio-mono);
-  font-size: clamp(2rem, 4vw, 3.75rem);
-  letter-spacing: -.06em;
-}
 
 .academy-resource-tracks {
   display: grid;
@@ -143,20 +106,11 @@
 }
 
 .academy-resource-card .academy-resource-thumbnail {
+  display: block;
   height: auto;
-  aspect-ratio: 2.6;
   margin: 0 0 .8rem;
   border-radius: 0;
   background: color-mix(in srgb, var(--folio-action) 6%, var(--folio-paper));
-}
-
-.academy-resource-card .academy-resource-thumbnail .workflow-illustration {
-  width: 100%;
-  height: 100%;
-}
-
-.academy-resource-card .academy-resource-thumbnail img {
-  object-fit: cover;
 }
 
 .academy-resource-card :is(.academy-resource-meta, .academy-resource-tags) > span,
@@ -250,24 +204,6 @@
   .academy-resources-page .academy-resource-filters :is(select, input) {
     font-size: 1rem;
     max-width: 100%;
-  }
-}
-
-@media (max-width: 32rem) {
-  .academy-resources-page .academy-page-hero {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .academy-resources-page .academy-page-hero > aside {
-    flex-direction: row;
-    align-items: center;
-    justify-content: start;
-    gap: .5rem;
-  }
-
-  .academy-resources-page .academy-page-hero > aside strong {
-    font-size: 1.125rem;
-    margin: 0;
   }
 }
 

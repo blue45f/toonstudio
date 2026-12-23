@@ -1,8 +1,8 @@
 import { parseCreatorStoryDocument } from "@toonstudio/contracts/creator-story-document";
 import { translateCurrentStaticSourceText, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import {
-  ArrowLeft, Bookmark, ChevronDown, ChevronLeft, ChevronRight, Download, ExternalLink, Eye,
-  Heart, Layers, Link2, Mail, MessageCircle, Pencil, PenTool, Settings2, Trash2, Trophy,
+  ArrowLeft, Bookmark, BookOpen, ChevronDown, ChevronLeft, ChevronRight, Download, ExternalLink, Eye, Flag,
+  Heart, Layers, Link2, Mail, MessageCircle, Pencil, PenTool, Settings2, Share2, Trash2, Trophy,
 } from "lucide-react";
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
@@ -32,6 +32,17 @@ import { CreateWorkAudioVisualHero } from "./workspace/CreateWorkAudioVisualHero
 import { CoverImage } from "@/shared/components/cover-image";
 import { Container } from "@/shared/components/section";
 import { CampusObjectSource } from "@/shared/components/spatial-campus/CampusObjectSource";
+import { MoreMenu } from "@/shared/components/scene/MoreMenu";
+import type { MoreItem } from "@/shared/components/scene/MoreMenu";
+import { PageExtra, PageExtrasDock } from "@/shared/components/scene/PageExtras";
+import { SceneAction } from "@/shared/components/scene/SceneAction";
+import type { SceneActionSpec } from "@/shared/components/scene/SceneAction";
+import { openTuckedFold, TUCKED_FOLD } from "@/shared/components/scene/tucked-fold";
+import { toast } from "@/shared/lib/toast-store";
+import { CommentFold } from "@/domains/community/public/CommentFold";
+import { openFold } from "@/domains/community/public/open-fold";
+import { ShareRequest } from "@/domains/community/public/ShareRequest";
+import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { canShareCreatorWork, compactPublicShareDescription, publicShareImageUrl } from "@/shared/lib/public-share-policy";
 import { resolveCreatorCommunityAiTraining } from "@/shared/lib/creator-community-publication-contract";
@@ -41,18 +52,16 @@ import { cn, formatCount, relativeDate } from "@/shared/lib/utils";
 import Link from "@/shared/navigation/router-link";
 import { ErrorState } from "@/shared/components/feedback/error-state";
 import { NotFoundPage } from "@/shared/components/feedback/NotFoundPage";
-import { StudioPageIntro } from "./page-intro/StudioPageIntro";
+import "./publishing/work-stage.css";
 import { deleteWork, getWork, toggleWorkBookmark, toggleWorkLike, type WorkDetail } from "@/platform/creator-client";
-
-const SharePageButton = lazy(async () => {
-  const module = await import("@/shared/components/share-page-button");
-  return { default: module.SharePageButton };
-});
 
 // 모션툰 영상(WebM) 내보내기 패널 — 작성자에게만 보이므로 녹화 엔진 청크를 지연 로드한다.
 const StudioMotionExportPanel = lazy(() =>
   import("./StudioMotionExportPanel").then((mod) => ({ default: mod.StudioMotionExportPanel }))
 );
+
+const COMMENTS = "create-work-comments";
+const REPORT = "create-work-report";
 
 export function CreateWorkPage() {
   const t = useBilingual("CreateWorkPage");
@@ -76,7 +85,7 @@ export function CreateWorkPage() {
   const [liking, setLiking] = useState(false);
   const [bookmarking, setBookmarking] = useState(false);
   const [deleting, setDeleting] = useState(false);
-  const [copiedLink, setCopiedLink] = useState(false);
+  const [shareRequest, setShareRequest] = useState(0);
   const [actionError, setActionError] = useState<string | null>(null);
   const publicationPolicy = useMemo(
     () => resolveCreatorPublicationReaderPolicy(work?.doc),
@@ -206,13 +215,9 @@ export function CreateWorkPage() {
 
   if (loading) {
     return (
-      <Container size="prose" className="py-10">
+      <Container size="wide" className="py-5 lg:py-10">
         <div className="skeleton mb-4 h-7 w-2/3" />
-        <div className="skeleton mb-6 h-4 w-1/3" />
-        <div className="space-y-3">
-          <span className="skeleton block aspect-[3/4] rounded-2xl" />
-          <span className="skeleton block aspect-[3/4] rounded-2xl" />
-        </div>
+        <span className="skeleton block aspect-[3/4] max-w-3xl rounded-2xl" />
       </Container>
     );
   }
@@ -223,7 +228,7 @@ export function CreateWorkPage() {
 
   if (error || !work) {
     return (
-      <Container size="prose" className="py-10">
+      <Container size="default" className="py-10">
         <ErrorState
           title={translateCurrentStaticSourceText("domains.creator.CreateWorkPage", "ko", "창작물을 불러오지 못했어요.")}
           message={error}
@@ -233,18 +238,40 @@ export function CreateWorkPage() {
     );
   }
 
+  const editHref = story ? `/studio/work/${encodeURIComponent(work.id)}/stories` : buildStudioHref({ workId: work.id, mode: work.format === "upload" ? "upload" : null });
+  const remixHref = story ? `/studio/remix/${encodeURIComponent(work.id)}/stories` : buildStudioHref({ remixId: work.id });
+  const remixable = publicationPolicy.remixAllowed && !readerView;
+  const signInHint = interactionUserId ? undefined : translateCurrentStaticSourceText("domains.creator.CreateWorkPage", "ko", "비로그인 독자 보기에서는 로그인이 필요한 기능을 쓰지 않아요.");
+  const copyLink = () => {
+    void navigator.clipboard?.writeText?.(`${window.location.origin}${sharePath}`);
+    toast(t("링크 복사됨", "Link copied"), { tone: "success" });
+  };
+  const action: SceneActionSpec | null = ownerControlsVisible ? { label: t("고치기", "Edit"), icon: Pencil, to: editHref }
+    : work.nextEpisode ? { label: t("다음 화 보기", "Next episode"), icon: ChevronRight, to: creatorWorkHref(work.nextEpisode.id) }
+      : work.series ? { label: t("회차 고르기", "All episodes"), icon: BookOpen, to: creatorSeriesHref(work.series.id) }
+        : publicationPolicy.commentsAllowed ? { label: t("댓글 남기기", "Leave a comment"), icon: MessageCircle, onSelect: () => openFold(COMMENTS) }
+          : remixable ? { label: t("이어 그리기", "Remix"), icon: PenTool, to: remixHref } : null;
+  const more: MoreItem[] = [
+    ...(shareable ? [{ label: t("작품 공유", "Share"), icon: Share2, opensPanel: true, onSelect: () => setShareRequest((count) => count + 1) }] : []),
+    { label: t("작품 링크 복사", "Copy link"), icon: Link2, onSelect: copyLink },
+    ...(work.prevEpisode ? [{ label: t("이전 화 보기", "Previous episode"), icon: ChevronLeft, to: creatorWorkHref(work.prevEpisode.id) }] : []),
+    ...(ownerControlsVisible && work.nextEpisode ? [{ label: t("다음 화 보기", "Next episode"), icon: ChevronRight, to: creatorWorkHref(work.nextEpisode.id) }] : []),
+    ...(remixable ? [{ label: t("이어 그리기", "Remix"), icon: PenTool, to: remixHref }] : []),
+    { label: t("작품 메타 CSV", "Metadata CSV"), icon: Download, onSelect: () => downloadCreateWorkMetadataCsv(work, sharePath) },
+    ...(!work.isOwner && interactionUserId && work.author.id ? [{
+      label: t("작가에게 문의", "Message the creator"),
+      icon: Mail,
+      to: `/messages/new?${new URLSearchParams({ to: work.author.id, name: work.author.name, contextType: "work", contextId: work.id, contextLabel: work.title }).toString()}`,
+    }] : []),
+    ...(!work.isOwner ? [{ label: t("작품 신고", "Report"), icon: Flag, opensPanel: true, onSelect: () => openTuckedFold(REPORT) }] : []),
+    ...(ownerControlsVisible ? [{ label: t("삭제", "Delete"), icon: Trash2, danger: true, disabled: deleting, opensPanel: true, onSelect: () => void onDelete() }] : []),
+  ];
+
   return (
-    <Container size="prose" className="py-8 lg:py-10">
+    <Container size="wide" className="py-4 lg:py-10">
       {/* 스튜디오 밖 라우트에도 승인 표면을 둔다 — 없으면 네이티브 confirm 으로 떨어진다. */}
       <StudioDestructiveConfirmHost />
       {!readerView ? <CampusObjectSource objects={spatialShowcaseObjects([work])} /> : null}
-      <Link
-        href={SHOWCASE_HOME_PATH}
-        className="mb-4 inline-flex min-h-11 items-center gap-1.5 rounded-lg pr-2 text-sm text-fg-2 transition-colors hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-      >
-        <ArrowLeft size={15} aria-hidden />
-        {translateCurrentStaticSourceText("domains.creator.CreateWorkPage", "ko", "창작 갤러리")}</Link>
-
       {readerView ? (
         <section
           role="status"
@@ -280,102 +307,127 @@ export function CreateWorkPage() {
         </section>
       ) : null}
 
-      <header className="mb-6">
-        {work.remixFromId && (
-          <details className="group mb-3 rounded-xl border border-line bg-raised/50 px-3 py-1 text-xs text-fg-2">
-            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 font-semibold text-accent [&::-webkit-details-marker]:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
-              <span className="inline-flex items-center gap-1.5"><PenTool size={13} aria-hidden />{t("리믹스 원작 출처 보기", "Remix origin")}</span>
-              <ChevronDown size={14} aria-hidden className="shrink-0 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
-            </summary>
-            <div className="flex flex-wrap items-center gap-1.5 border-t border-line/70 py-2">
-              <span>{t("이 작품은 원작", "Remixed from")}</span>
-              <Link href={creatorWorkHref(work.remixFromId)} className="font-semibold text-fg hover:text-accent hover:underline">
-                {work.remixFromTitle || t("원본 작품", "Original work")}
-              </Link>
-              <span>{t("의 리믹스 버전이에요.", ".")}</span>
-            </div>
-          </details>
-        )}
-        {/* 연재 시리즈 배지 — 시리즈 상세로 이동 */}
-        {work.series && (
-          <Link
-            href={creatorSeriesHref(work.series.id)}
-            className="mb-2 inline-flex items-center gap-1.5 rounded-full border border-cool/40 bg-[oklch(0.8_0.11_232/0.1)] px-2.5 py-1 text-xs font-medium text-cool transition-colors hover:border-cool/70"
-          >
-            <Layers size={12} />
-            {work.series.title}
-            {work.episodeNo != null && <span className="numeral">· {work.episodeNo}{translateCurrentStaticSourceText("domains.creator.CreateWorkPage", "ko", "화")}</span>}
-            {work.series.status !== "ongoing" && (
-              <span className="text-xs opacity-80">
-                ({SERIES_STATUS_LABEL[work.series.status]})
-              </span>
-            )}
-          </Link>
-        )}
-        <h1 className="text-pretty text-2xl font-bold leading-tight tracking-tight sm:text-3xl">
-          {work.title}
-        </h1>
-        <StudioPageIntro motif="cards" className="mt-1" />
-        {work.community && (
-          <div className="mt-2 flex flex-wrap items-center gap-1.5">
-            <span className="rounded-full border border-line bg-card px-2.5 py-1 text-xs font-medium text-fg-2">
-              {CREATOR_COMMUNITY_KIND_LABEL[work.community.kind]}
-            </span>
-            <span className={cn(
-              "rounded-full border px-2.5 py-1 text-xs font-medium",
-              work.community.provenance === "human"
-                ? "border-line bg-card text-fg-2"
-                : "border-cool/40 bg-[oklch(0.8_0.11_232/0.1)] text-cool",
-            )}>
-              {CREATOR_COMMUNITY_PROVENANCE_LABEL[work.community.provenance]}
-            </span>
-            {work.community.portfolio && (
-              <span className="rounded-full border border-accent/35 bg-accent-soft/30 px-2.5 py-1 text-xs font-medium text-accent">
-                {translateCurrentStaticSourceText("domains.creator.CreateWorkPage", "ko", "포트폴리오 · 전시")}</span>
-            )}
+      <article className="work-stage">
+        <header className="work-stage__head">
+          <div className="work-stage__bar">
+            <Link href={SHOWCASE_HOME_PATH} aria-label={translateCurrentStaticSourceText("domains.creator.CreateWorkPage", "ko", "창작 갤러리")} title={translateCurrentStaticSourceText("domains.creator.CreateWorkPage", "ko", "창작 갤러리")} className="work-stage__back"><ArrowLeft size={20} aria-hidden /></Link>
+            <h1 className="work-stage__title scene-head__title">{work.title}</h1>
+            <MoreMenu label={t("더보기", "More")} items={more} className="scene-head__more" />
           </div>
-        )}
-
-        <div className="mt-3 flex items-center gap-2.5">
-          <span className="size-9 shrink-0 overflow-hidden rounded-full bg-raised ring-1 ring-line">
-            {work.author.avatar ? (
-              <CoverImage
-                src={work.author.avatar}
-                alt=""
-                className="h-full w-full object-cover"
-                fallback={<span className="block h-full w-full bg-raised" />}
-              />
-            ) : (
-              <span className="block h-full w-full bg-raised" aria-hidden />
-            )}
-          </span>
-          <div className="min-w-0">
+          <div className="work-stage__byline">
             {work.author.id ? (
-              <Link
-                href={creatorProfileHref(work.author.id)}
-                className="block truncate text-sm font-medium text-fg transition-colors hover:text-accent"
-              >
-                {work.author.name}
-              </Link>
+              <Link href={creatorProfileHref(work.author.id)} className="font-semibold text-fg">{work.author.name}</Link>
             ) : (
-              <span className="block truncate text-sm font-medium text-fg">{work.author.name}</span>
+              <span className="font-semibold text-fg">{work.author.name}</span>
             )}
-            <span className="block text-xs text-fg-3">{relativeDate(work.createdAt)}</span>
+            {work.series ? (
+              <Link href={creatorSeriesHref(work.series.id)}>
+                <Layers size={14} aria-hidden />
+                {work.series.title}
+                {work.episodeNo != null ? ` · ${t(`${work.episodeNo}화`, `Ep. ${work.episodeNo}`)}` : ""}
+                {work.series.status !== "ongoing" ? ` (${SERIES_STATUS_LABEL[work.series.status]})` : ""}
+              </Link>
+            ) : null}
+            {work.remixFromId ? (
+              <Link href={creatorWorkHref(work.remixFromId)}>
+                <PenTool size={14} aria-hidden />
+                {t("원작", "Original")} · {work.remixFromTitle || t("원본 작품", "Original work")}
+              </Link>
+            ) : null}
           </div>
+        </header>
+
+        {/* 게시 계약을 소비하는 독자 보기 — 세로 효과툰 또는 LTR/RTL 페이지 모드 */}
+        <div className="work-stage__art">
+          <PageExtrasDock />
+          <PublishedWorkReader
+            key={work.id}
+            workId={work.id}
+            pages={work.pages}
+            story={story}
+            cover={work.cover}
+            fx={readWorkFx(work.doc)}
+            title={work.title}
+            policy={publicationPolicy}
+            isOwner={readerView ? false : work.isOwner}
+            altText={work.community?.altText ?? ""}
+            contentKind={work.community?.kind ?? "webtoon_episode"}
+            aiTraining={resolveCreatorCommunityAiTraining(work.community)}
+          />
         </div>
 
+        <div className="work-stage__do">
+          {action ? <SceneAction {...action} /> : null}
+          <button
+            type="button"
+            onClick={onToggleLike}
+            disabled={!interactionUserId || liking}
+            aria-pressed={work.liked}
+            aria-label={`좋아요 ${formatCount(work.likes)}개`}
+            title={signInHint}
+            className={buttonClass({ size: "sm", variant: "outline", className: cn("min-h-14 min-w-14 gap-1.5", work.liked && "text-accent") })}
+          >
+            <Heart size={18} className={cn(work.liked && "fill-current")} />
+            <span className="numeral">{formatCount(work.likes)}</span>
+          </button>
+          <button
+            type="button"
+            onClick={onToggleBookmark}
+            disabled={!interactionUserId || bookmarking}
+            aria-pressed={Boolean(work.bookmarked)}
+            aria-label={`북마크 ${formatCount(work.bookmarks ?? 0)}개`}
+            title={signInHint}
+            className={buttonClass({ size: "sm", variant: "outline", className: cn("min-h-14 min-w-14 gap-1.5", work.bookmarked && "text-accent") })}
+          >
+            <Bookmark size={18} className={cn(work.bookmarked && "fill-current")} />
+            <span className="numeral">{formatCount(work.bookmarks ?? 0)}</span>
+          </button>
+        </div>
+      </article>
+      {actionError && <div role="alert" className="mt-3 text-sm text-bad">{actionError}</div>}
+
+      <PageExtra>
+        <div className="space-y-3">
+          {work.community ? (
+            <p className="m-0 text-sm text-fg-2">
+              {[
+                CREATOR_COMMUNITY_KIND_LABEL[work.community.kind],
+                CREATOR_COMMUNITY_PROVENANCE_LABEL[work.community.provenance],
+                ...(work.community.portfolio ? [translateCurrentStaticSourceText("domains.creator.CreateWorkPage", "ko", "포트폴리오 · 전시")] : []),
+              ].join(" · ")}
+            </p>
+          ) : null}
+          <p className="m-0 inline-flex items-center gap-1.5 text-sm text-fg-2" aria-label={`조회 ${formatCount(work.views)}회`}>
+            <Eye size={15} aria-hidden />
+            <span className="numeral">{formatCount(work.views)}</span>
+            <span>{relativeDate(work.createdAt)}</span>
+          </p>
+          {!readerView ? (
+            <CreatorWorkEngagementVisualBar
+              title={work.title}
+              pageCount={Math.max(1, work.pages.length)}
+              likes={work.likes}
+              bookmarks={work.bookmarks ?? 0}
+              views={work.views}
+              remixAllowed={publicationPolicy.remixAllowed}
+            />
+          ) : null}
+        </div>
+      </PageExtra>
+      {!readerView ? (
+        <CreateWorkAudioVisualHero
+          title={work.title}
+          pageCount={Math.max(1, work.pages.length)}
+          hasMotionFx={Boolean(readWorkFx(work.doc))}
+          remixAllowed={publicationPolicy.remixAllowed}
+          description={work.description}
+        />
+      ) : null}
+
+      <div className="mt-6 grid items-start gap-3">
         {(work.description || work.community || publicationSource || work.tags.length > 0 || work.titleId || work.challenge) && (
-          <details className="group mt-4 rounded-xl border border-line bg-panel/40 px-3.5 py-1">
-            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-xs font-semibold text-fg-2 [&::-webkit-details-marker]:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
-              <span className="inline-flex items-center gap-2">
-                <span>{t("작품 소개 · 태그 · 출처·이용 조건", "Description, tags & rights")}</span>
-                <span className="rounded-md border border-line bg-card px-1.5 py-0.5 font-mono text-xs font-semibold text-accent tabular-nums">
-                  {(work.description ? 1 : 0) + (work.community || publicationSource ? 1 : 0) + work.tags.length + (work.titleId ? 1 : 0) + (work.challenge ? 1 : 0)}
-                </span>
-              </span>
-              <ChevronDown size={15} aria-hidden className="shrink-0 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
-            </summary>
-            <div className="space-y-3 border-t border-line/70 py-3">
+          <SiteDisclosure icon={BookOpen} title={t("작품 소개", "About this work")}>
+            <div className="space-y-3">
               {work.description && (
                 <p className="m-0 whitespace-pre-wrap text-pretty text-sm leading-relaxed text-fg-2">{work.description}</p>
               )}
@@ -414,206 +466,56 @@ export function CreateWorkPage() {
                 </div>
               )}
             </div>
-          </details>
+          </SiteDisclosure>
         )}
-
-        {!readerView ? (
-          <CreatorWorkEngagementVisualBar
-            title={work.title}
-            pageCount={Math.max(1, work.pages.length)}
-            likes={work.likes}
-            bookmarks={work.bookmarks ?? 0}
-            views={work.views}
-            remixAllowed={publicationPolicy.remixAllowed}
-          />
-        ) : null}
-
-        <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-line pt-4">
-          <button
-            type="button"
-            onClick={onToggleLike}
-            disabled={!interactionUserId || liking}
-            aria-pressed={work.liked}
-            aria-label={`좋아요 ${formatCount(work.likes)}개`}
-            title={interactionUserId ? undefined : translateCurrentStaticSourceText("domains.creator.CreateWorkPage", "ko", "비로그인 독자 보기에서는 로그인이 필요한 기능을 쓰지 않아요.")}
-            className={buttonClass({
-              size: "sm",
-              variant: work.liked ? "solid" : "outline",
-              className: "min-h-11 gap-1.5",
-            })}
-          >
-            <Heart size={14} className={cn(work.liked && "fill-current")} />
-            <span className="numeral">{formatCount(work.likes)}</span>
-          </button>
-          <button
-            type="button"
-            onClick={onToggleBookmark}
-            disabled={!interactionUserId || bookmarking}
-            aria-pressed={Boolean(work.bookmarked)}
-            aria-label={`북마크 ${formatCount(work.bookmarks ?? 0)}개`}
-            title={interactionUserId ? undefined : translateCurrentStaticSourceText("domains.creator.CreateWorkPage", "ko", "비로그인 독자 보기에서는 로그인이 필요한 기능을 쓰지 않아요.")}
-            className={buttonClass({
-              size: "sm",
-              variant: work.bookmarked ? "solid" : "outline",
-              className: "min-h-11 gap-1.5",
-            })}
-          >
-            <Bookmark size={14} className={cn(work.bookmarked && "fill-current")} />
-            <span className="numeral">{formatCount(work.bookmarks ?? 0)}</span>
-          </button>
-          {shareable && (
-            <Suspense fallback={null}>
-              <SharePageButton
-                path={sharePath}
-                text={shareTitle}
-                description={shareDescription}
-                imageUrl={shareImage}
-                label="작품 공유"
-                actionLabel="작품 감상하기"
-                className={buttonClass({ size: "sm", variant: "outline", className: "min-h-11 gap-1.5" })}
-              />
-            </Suspense>
-          )}
-          <button
-            type="button"
-            data-testid="create-work-copy-link"
-            onClick={() => {
-              void navigator.clipboard?.writeText?.(`${window.location.origin}${sharePath}`);
-              setCopiedLink(true);
-            }}
-            className={buttonClass({ size: "sm", variant: "outline", className: "min-h-11 gap-1.5" })}
-          >
-            <Link2 size={14} aria-hidden />
-            <span>{copiedLink ? "링크 복사됨" : "작품 링크 복사"}</span>
-          </button>
-          <button
-            type="button"
-            data-testid="create-work-export-csv"
-            onClick={() => downloadCreateWorkMetadataCsv(work, sharePath)}
-            className={buttonClass({ size: "sm", variant: "outline", className: "min-h-11 gap-1.5" })}
-          >
-            <Download size={14} aria-hidden />
-            <span>작품 메타 CSV</span>
-          </button>
-          <span
-            className="inline-flex items-center gap-1.5 text-xs text-fg-3"
-            aria-label={`조회 ${formatCount(work.views)}회`}
-          >
-            <Eye size={14} aria-hidden />
-            <span className="numeral">{formatCount(work.views)}</span> {translateCurrentStaticSourceText("domains.creator.CreateWorkPage", "ko", "조회")}</span>
-
-          {publicationPolicy.remixAllowed && !readerView ? (
-            <Link
-              href={story ? `/studio/remix/${encodeURIComponent(work.id)}/stories` : buildStudioHref({ remixId: work.id })}
-              className={buttonClass({
-                size: "sm",
-                variant: "outline",
-                className: "min-h-11 gap-1.5 border-accent/40 bg-accent-soft/20 text-accent hover:bg-accent-soft/30 ml-2 border-solid",
-              })}
-            >
-              <PenTool size={14} />
-              <span>{translateCurrentStaticSourceText("domains.creator.CreateWorkPage", "ko", "이어서 편집 (Remix)")}</span>
-            </Link>
-          ) : ownerControlsVisible ? (
-            <span className="ml-2 inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-3 text-xs font-semibold text-fg-3">
-              <PenTool size={14} aria-hidden />
-              {translateCurrentStaticSourceText("domains.creator.CreateWorkPage", "ko", "리믹스 비허용")}</span>
-          ) : null}
-
-          {!work.isOwner && (
-            <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
-              {interactionUserId && work.author.id ? (
+        {publicationPolicy.commentsAllowed ? (
+          <CommentFold id={COMMENTS} title={t("댓글", "Comments")} count={work.comments ?? 0}>
+            <WorkComments workId={work.id} anonymous={publicPreview} />
+          </CommentFold>
+        ) : (
+          <p className="m-0 flex min-h-14 items-center gap-3 rounded-2xl border border-line px-4 text-sm font-bold text-fg-2">
+            <MessageCircle size={17} aria-hidden />
+            {t("댓글이 닫혀 있어요", "Comments are closed")}
+          </p>
+        )}
+        {work.remixedChildren && work.remixedChildren.length > 0 && (
+          <SiteDisclosure icon={PenTool} title={t("이어 그린 작품", "Remixes of this work")} badge={<span className="numeral text-sm font-bold text-fg-2">{work.remixedChildren.length}</span>}>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+              {work.remixedChildren.map((child) => (
                 <Link
-                  href={{
-                    pathname: "/messages/new",
-                    query: {
-                      to: work.author.id,
-                      name: work.author.name,
-                      contextType: "work",
-                      contextId: work.id,
-                      contextLabel: work.title,
-                    },
-                  }}
-                  className={buttonClass({
-                    size: "sm",
-                    variant: "outline",
-                    className: "min-h-11 gap-1.5",
-                  })}
+                  key={child.id}
+                  href={creatorWorkHref(child.id)}
+                  className="group flex flex-col overflow-hidden rounded-xl border border-line bg-card/60 transition-colors hover:border-line-strong"
                 >
-                  <Mail size={14} />
-                  {translateCurrentStaticSourceText("domains.creator.CreateWorkPage", "ko", "작가에게 문의")}</Link>
-              ) : null}
-              <CreatorWorkReportControl workId={work.id} authenticated={Boolean(interactionUserId)} />
+                  <div className="relative aspect-[3/4] overflow-hidden bg-raised/40">
+                    <CoverImage
+                      src={child.cover}
+                      alt={child.title}
+                      className="h-full w-full object-cover transition-opacity duration-200 group-hover:opacity-90 motion-reduce:transition-none"
+                    />
+                  </div>
+                  <div className="flex flex-col gap-1 p-2">
+                    <h3 className="line-clamp-1 text-xs font-semibold leading-tight text-fg group-hover:text-accent">
+                      {child.title}
+                    </h3>
+                    <span className="truncate text-xs text-fg-3">by {child.author.name}</span>
+                  </div>
+                </Link>
+              ))}
             </div>
-          )}
-
-          {ownerControlsVisible && (
-            <div className="ml-auto flex flex-wrap items-center gap-2">
-              <Link
-                href={buildCreatorPublicReaderPreviewHref(work.id)}
-                target="_blank"
-                rel="noreferrer"
-                className={buttonClass({ size: "sm", variant: "outline", className: "min-h-11 gap-1.5" })}
-              >
-                <ExternalLink size={14} />
-                비로그인 독자 보기
-              </Link>
-              <Link
-                href={story ? `/studio/work/${encodeURIComponent(work.id)}/stories` : buildStudioHref({ workId: work.id, mode: work.format === "upload" ? "upload" : null })}
-                className={buttonClass({ size: "sm", variant: "quiet", className: "min-h-11 gap-1.5" })}
-              >
-                <Pencil size={14} />
-                {translateCurrentStaticSourceText("domains.creator.CreateWorkPage", "ko", "수정")}</Link>
-              <button
-                type="button"
-                onClick={onDelete}
-                disabled={deleting}
-                className={buttonClass({ size: "sm", variant: "quiet", className: "min-h-11 gap-1.5 text-bad hover:text-bad" })}
-              >
-                <Trash2 size={14} />
-                {translateCurrentStaticSourceText("domains.creator.CreateWorkPage", "ko", "삭제")}</button>
-            </div>
-          )}
-        </div>
-
-        {actionError && <div role="alert" className="mt-3 text-xs text-bad">{actionError}</div>}
-
-      </header>
-
-      {!readerView ? (
-        <CreateWorkAudioVisualHero
-          title={work.title}
-          pageCount={Math.max(1, work.pages.length)}
-          hasMotionFx={Boolean(readWorkFx(work.doc))}
-          remixAllowed={publicationPolicy.remixAllowed}
-          description={work.description}
-        />
-      ) : null}
-
-      {/* 게시 계약을 소비하는 독자 보기 — 세로 효과툰 또는 LTR/RTL 페이지 모드 */}
-      <PublishedWorkReader
-        key={work.id}
-        workId={work.id}
-        pages={work.pages}
-        story={story}
-        cover={work.cover}
-        fx={readWorkFx(work.doc)}
-        title={work.title}
-        policy={publicationPolicy}
-        isOwner={readerView ? false : work.isOwner}
-        altText={work.community?.altText ?? ""}
-        contentKind={work.community?.kind ?? "webtoon_episode"}
-        aiTraining={resolveCreatorCommunityAiTraining(work.community)}
-      />
-
-      {ownerControlsVisible ? (
-        <details className="mt-6 rounded-2xl border border-line bg-panel/30 p-4 sm:p-5">
-          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-sm font-bold text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
-            <Settings2 size={16} className="text-accent" aria-hidden />
-            창작자 관리 도구
-            <span className="ml-auto text-xs font-normal text-fg-3">연재·권리·효과·영상 내보내기</span>
-          </summary>
-          <div className="mt-4 space-y-4 border-t border-line pt-4">
+          </SiteDisclosure>
+        )}
+        {ownerControlsVisible ? (
+          <SiteDisclosure icon={Settings2} title="창작자 관리 도구" bodyClassName="space-y-4">
+            <Link
+              href={buildCreatorPublicReaderPreviewHref(work.id)}
+              target="_blank"
+              rel="noreferrer"
+              className={buttonClass({ size: "sm", variant: "outline", className: "min-h-11 gap-1.5" })}
+            >
+              <ExternalLink size={14} />
+              비로그인 독자 보기
+            </Link>
             <WorkCommunityPanel
               work={work}
               onUpdated={(patch) => {
@@ -636,114 +538,22 @@ export function CreateWorkPage() {
             <Suspense fallback={<div className="skeleton h-10 rounded-xl" aria-hidden />}>
               <StudioMotionExportPanel work={work} />
             </Suspense>
-          </div>
-        </details>
+            {/* 개체/레이어 탐색기는 관리 보기에서만 노출한다. */}
+            <WorkInspector doc={work.doc} />
+          </SiteDisclosure>
+        ) : null}
+        {!work.isOwner ? (
+          <SiteDisclosure id={REPORT} icon={Flag} title={t("작품 신고", "Report")} className={TUCKED_FOLD}>
+            <CreatorWorkReportControl workId={work.id} authenticated={Boolean(interactionUserId)} />
+          </SiteDisclosure>
+        ) : null}
+      </div>
+      {shareable ? (
+        <ShareRequest
+          request={shareRequest}
+          payload={{ title: shareTitle, text: shareDescription, url: sharePath, imageUrl: shareImage, buttonLabel: t("작품 감상하기", "Read the work") }}
+        />
       ) : null}
-
-      {/* 개체/레이어 탐색기는 관리 보기에서만 노출한다. */}
-      {ownerControlsVisible ? <WorkInspector doc={work.doc} /> : null}
-
-      {work.remixedChildren && work.remixedChildren.length > 0 && (
-        <details className="group mt-6 rounded-2xl border border-line bg-panel/30 px-4 py-1 sm:px-5">
-          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 [&::-webkit-details-marker]:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
-            <h2 className="inline-flex items-center gap-1.5 text-sm font-bold text-fg">
-              <PenTool size={15} className="text-accent" aria-hidden />
-              {t("이 작품을 이어서 그린 리믹스 작품들", "Remixes of this work")}
-              <span className="numeral text-fg-3">{work.remixedChildren.length}</span>
-            </h2>
-            <ChevronDown size={15} aria-hidden className="shrink-0 text-fg-2 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
-          </summary>
-          <div className="grid grid-cols-2 gap-3 border-t border-line/70 py-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
-            {work.remixedChildren.map((child) => (
-              <Link
-                key={child.id}
-                href={creatorWorkHref(child.id)}
-                className="group flex flex-col overflow-hidden rounded-xl border border-line bg-card/60 transition-colors hover:border-line-strong"
-              >
-                <div className="relative aspect-[3/4] overflow-hidden bg-raised/40">
-                  <CoverImage
-                    src={child.cover}
-                    alt={child.title}
-                    className="h-full w-full object-cover transition-opacity duration-200 group-hover:opacity-90 motion-reduce:transition-none"
-                  />
-                </div>
-                <div className="flex flex-col gap-1 p-2">
-                  <h3 className="line-clamp-1 text-xs font-semibold leading-tight text-fg group-hover:text-accent">
-                    {child.title}
-                  </h3>
-                  <span className="truncate text-xs text-fg-3">by {child.author.name}</span>
-                </div>
-              </Link>
-            ))}
-          </div>
-        </details>
-      )}
-
-      {/* 시리즈 회차 내비게이션 — 이전화/시리즈 목록/다음화 */}
-      {work.series && (
-        <nav aria-label={translateCurrentStaticSourceText("domains.creator.CreateWorkPage", "ko", "회차 이동")} className="mb-8 grid grid-cols-3 gap-2">
-          {work.prevEpisode ? (
-            <Link
-              href={creatorWorkHref(work.prevEpisode.id)}
-              className="group flex min-w-0 items-center gap-1.5 rounded-xl border border-line bg-card px-3 py-2.5 text-sm text-fg-2 transition-colors hover:border-accent/50 hover:text-accent"
-            >
-              <ChevronLeft size={15} className="shrink-0" />
-              <span className="min-w-0">
-                <span className="block text-xs text-fg-3">{translateCurrentStaticSourceText("domains.creator.CreateWorkPage", "ko", "이전화")}</span>
-                <span className="block truncate text-xs font-medium">
-                  {work.prevEpisode.episodeNo != null && (
-                    <span className="numeral">{work.prevEpisode.episodeNo}{translateCurrentStaticSourceText("domains.creator.CreateWorkPage", "ko", "화 ")}</span>
-                  )}
-                  {work.prevEpisode.title}
-                </span>
-              </span>
-            </Link>
-          ) : (
-            <span className="grid place-items-center rounded-xl border border-dashed border-line px-3 py-2.5 text-xs text-fg-3">
-              {translateCurrentStaticSourceText("domains.creator.CreateWorkPage", "ko", "첫 화예요")}</span>
-          )}
-          <Link
-            href={creatorSeriesHref(work.series.id)}
-            className="grid place-items-center rounded-xl border border-line bg-card px-3 py-2.5 text-xs font-medium text-fg-2 transition-colors hover:border-accent/50 hover:text-accent"
-          >
-            <span className="inline-flex items-center gap-1">
-              <Layers size={13} />
-              {translateCurrentStaticSourceText("domains.creator.CreateWorkPage", "ko", "회차 목록")}</span>
-          </Link>
-          {work.nextEpisode ? (
-            <Link
-              href={creatorWorkHref(work.nextEpisode.id)}
-              className="group flex min-w-0 items-center justify-end gap-1.5 rounded-xl border border-line bg-card px-3 py-2.5 text-right text-sm text-fg-2 transition-colors hover:border-accent/50 hover:text-accent"
-            >
-              <span className="min-w-0">
-                <span className="block text-xs text-fg-3">{translateCurrentStaticSourceText("domains.creator.CreateWorkPage", "ko", "다음화")}</span>
-                <span className="block truncate text-xs font-medium">
-                  {work.nextEpisode.episodeNo != null && (
-                    <span className="numeral">{work.nextEpisode.episodeNo}{translateCurrentStaticSourceText("domains.creator.CreateWorkPage", "ko", "화 ")}</span>
-                  )}
-                  {work.nextEpisode.title}
-                </span>
-              </span>
-              <ChevronRight size={15} className="shrink-0" />
-            </Link>
-          ) : (
-            <span className="grid place-items-center rounded-xl border border-dashed border-line px-3 py-2.5 text-xs text-fg-3">
-              {translateCurrentStaticSourceText("domains.creator.CreateWorkPage", "ko", "최신화예요")}</span>
-          )}
-        </nav>
-      )}
-
-      {publicationPolicy.commentsAllowed ? (
-        <WorkComments workId={work.id} anonymous={publicPreview} />
-      ) : (
-        <section className="rounded-2xl border border-line bg-panel/30 p-5 text-center">
-          <MessageCircle size={18} className="mx-auto text-fg-3" aria-hidden />
-          <h2 className="mt-2 text-sm font-bold text-fg">{t("댓글이 닫혀 있어요", "Comments are closed")}</h2>
-          <span className="mt-1 block text-xs leading-relaxed text-fg-3">
-            {t("작가가 이 작품에 댓글을 받지 않기로 했어요.", "The creator turned off comments for this work.")}
-          </span>
-        </section>
-      )}
     </Container>
   );
 }

@@ -182,18 +182,13 @@ function resolveAriaStateFallback(
   if (checked === "true") return { description: korean ? "켜짐 · 누르면 꺼요" : "On · press to turn off" };
   if (checked === "false") return { description: korean ? "꺼짐 · 누르면 켜요" : "Off · press to turn on" };
   const expanded = target.getAttribute("aria-expanded");
-  if (!isNavigationLink && expanded === "true") {
-    return { description: korean ? "지금 열려 있어요. 누르면 닫혀요." : "Open. Activate to close.", scope: "panel" };
-  }
-  if (!isNavigationLink && expanded === "false") {
-    return { description: korean ? "누르면 관련 메뉴나 패널이 열려요." : "Activate to open the related menu or panel.", scope: "panel" };
-  }
-  const selected = target.getAttribute("aria-selected");
-  if (selected === "true") return { description: korean ? "지금 선택된 항목이에요." : "Currently selected." };
-  if (selected === "false") return { description: korean ? "누르면 이 항목으로 바뀌어요." : "Activate to switch to this item." };
+  // 여는 단추와 이동 링크는 '패널 열기'·'화면 이동' 딱지가 이미 말한다. 같은 뜻의 문장을 덧붙이지 않는다.
+  if (!isNavigationLink && expanded === "true") return { description: korean ? "열림 · 누르면 닫아요" : "Open · press to close" };
+  if (!isNavigationLink && expanded === "false") return { scope: "panel" };
+  if (target.hasAttribute("aria-selected")) return {};
   const hasPopup = target.getAttribute("aria-haspopup");
   if (!isNavigationLink && hasPopup && hasPopup !== "false") return { scope: "panel" };
-  if (isNavigationLink) return { description: korean ? "누르면 해당 화면으로 이동해요." : "Opens the destination page.", scope: "navigate" };
+  if (isNavigationLink) return { scope: "navigate" };
   return {};
 }
 

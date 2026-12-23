@@ -1,4 +1,4 @@
-import { BookOpenText, Download, FilePlus2, PanelTopOpen, Trash2, Compass } from "lucide-react";
+import { ChevronDown, Download, FilePlus2, PanelTopOpen, Trash2, Compass } from "lucide-react";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
@@ -236,28 +236,56 @@ export function StudioStoryDevelopmentPanel({
     setNotice(bt("Writer Room 호환 JSON을 내보냈어요.", "Exported a Writer Room compatible JSON file."));
   };
 
+  const chapterStatusLabel = (status: StudioStoryChapter["status"]) =>
+    status === "draft" ? bt("초안", "Draft") : status === "review" ? bt("검토", "Review") : bt("확정", "Locked");
+  const chapterList = (
+    <aside>
+          <div className="flex items-center justify-between gap-2">
+            <b className="text-sm text-fg">{bt("회차", "Chapters")}</b>
+            <button type="button" disabled={development.chapters.length >= 100} onClick={addChapter} className={buttonClass({ variant: "quiet", size: "icon" })} aria-label={bt("회차 추가", "Add chapter")}>
+              <FilePlus2 size={16} aria-hidden="true" />
+            </button>
+          </div>
+          <div className="mt-3 space-y-1">
+            {development.chapters.map((item) => (
+              <button key={item.id} type="button" onClick={() => selectChapter(item.id)} className={cn(
+                "min-h-11 w-full rounded-xl border px-3 text-left text-xs font-bold",
+                item.id === chapter.id ? "border-accent bg-accent-soft text-accent" : "border-transparent text-fg-2 hover:bg-raised",
+              )}>
+                <span className="block truncate">{item.title || bt("제목 없음", "Untitled")}</span>
+                <span className="mt-0.5 block text-xs font-medium">{chapterStatusLabel(item.status)} · {bt(`${formatNumber(item.body.length)}자`, `${formatNumber(item.body.length)} characters`)}</span>
+              </button>
+            ))}
+          </div>
+        </aside>
+  );
+  const chapterFields = (
+          <div className="grid gap-2 sm:grid-cols-[1fr_9rem_auto]">
+            <input className={FIELD} value={chapter.title} maxLength={240} onChange={(event) => patchChapter({ title: event.target.value })} aria-label={bt("회차 제목", "Chapter title")} />
+            <select className={FIELD} value={chapter.status} onChange={(event) => patchChapter({ status: event.target.value as StudioStoryChapter["status"] })} aria-label={bt("회차 상태", "Chapter status")}>
+              <option value="draft">{bt("초안", "Draft")}</option>
+              <option value="review">{bt("검토", "Review")}</option>
+              <option value="locked">{bt("확정", "Locked")}</option>
+            </select>
+            {focused && development.chapters.length === 1 ? <button type="button" onClick={addChapter} className={buttonClass({ variant: "quiet" })}>
+              <FilePlus2 size={16} aria-hidden="true" /> {bt("회차 추가", "Add chapter")}
+            </button> : <button type="button" disabled={development.chapters.length <= 1} onClick={removeChapter} className={buttonClass({ variant: "quiet", size: "icon" })} aria-label={bt("회차 삭제", "Delete chapter")}>
+              <Trash2 size={16} aria-hidden="true" />
+            </button>}
+          </div>
+  );
+
   return (
-    <section className="rounded-3xl border border-accent/25 bg-card p-4 shadow-sm sm:p-6" aria-labelledby="story-development-title">
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-        <div className="max-w-3xl">
-          {!focused ? <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-accent">
-            <BookOpenText size={15} aria-hidden="true" /> STORY / WEB NOVEL LAB
-          </p> : null}
-          <h2 id="story-development-title" className="mt-2 text-xl font-bold text-fg">
-            {focused ? bt("내 대본", "My script") : bt("웹소설·시놉시스에서 웹툰 컷 계획까지", "From web novel and synopsis to webtoon panel plan")}
-          </h2>
-          <p className="mt-2 text-sm leading-6 text-fg-2">
-            {focused ? currentPanelCount > 0 ? bt(
-              `현재 ${currentPanelCount}컷 계획이 준비되어 있어요. 아래 대본을 고치거나 ‘이어서 그리기’로 원고를 열어 보세요.`,
-              `Your current ${currentPanelCount}-panel plan is ready. Edit the script below or open the manuscript with “Continue drawing”.`,
-            ) : bt("대본을 적고 아래에서 컷 계획을 만들어 보세요. ‘이어서 그리기’로 원고를 바로 열 수도 있어요.", "Write a script and create a panel plan below, or open the manuscript with “Continue drawing”.") : bt(
-              "회차 원문은 프로젝트에 보관하고, 변환 초안은 장면·비트·대사·컷 예상치로 분석해요. 적용 전까지 기존 스토리 계획은 바뀌지 않아요.",
-              "Keep chapter drafts with the project and analyze an adaptation into scenes, beats, dialogue and panel estimates. Existing story planning stays unchanged until you apply it.",
-            )}
-          </p>
-        </div>
-        <span className="inline-flex min-h-9 items-center rounded-full border border-accent/30 bg-accent-soft px-3 text-xs font-bold text-accent">
+    <section aria-labelledby="story-development-title">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 id="story-development-title" className="text-lg font-bold text-fg">{bt("내 대본", "My script")}</h2>
+        <span className="flex flex-wrap gap-x-3 text-sm font-semibold text-fg-2">
+          {focused ? <span>{currentPanelCount > 0
+            ? bt(`컷 계획 ${currentPanelCount}컷 준비됨`, `${currentPanelCount}-panel plan ready`)
+            : bt("컷 계획 전", "No panel plan yet")}</span> : null}
+          <span>
           {saveState === "saved" ? bt("이 기기에 대본 저장됨", "Script saved on this device") : saveState === "failed" ? bt("이 기기 저장 실패", "Device save failed") : bt("대본 저장 중…", "Saving script…")}
+          </span>
         </span>
       </div>
 
@@ -267,8 +295,8 @@ export function StudioStoryDevelopmentPanel({
           <button type="button" className={buttonClass({ variant: "outline", className: "mt-2" })} onClick={() => { setSaveState("saving"); setSaveRetry((value) => value + 1); }}>{bt("저장 다시 시도", "Retry saving")}</button>
         </div>
       ) : null}
-      <StoryDetails collapsed={focused} label={bt("작품 정보·줄거리 수정", "Edit project details and synopsis")}>
-      <div className="mt-5 grid gap-3 lg:grid-cols-3">
+      <StoryDetails collapsed label={bt("작품 정보·줄거리 수정", "Edit project details and synopsis")}>
+      <div className="grid gap-3 lg:grid-cols-3">
         <label className="text-xs font-bold text-fg-2">
           {bt("원천 형식", "Source format")}
           <select className={`${FIELD} mt-1`} value={development.sourceKind} onChange={(event) => patchDevelopment({ sourceKind: event.target.value as StudioStoryDevelopmentDocument["sourceKind"] })}>
@@ -292,41 +320,20 @@ export function StudioStoryDevelopmentPanel({
       </div>
 
       </StoryDetails>
-      <div className={cn("mt-6 grid gap-5", !focused || development.chapters.length > 1 ? "xl:grid-cols-[16rem_minmax(0,1fr)]" : "")}>
-        {!focused || development.chapters.length > 1 ? <aside className="rounded-2xl border border-line bg-panel p-3">
-          <div className="flex items-center justify-between gap-2">
-            <b className="text-sm text-fg">{bt("회차", "Chapters")}</b>
-            <button type="button" disabled={development.chapters.length >= 100} onClick={addChapter} className={buttonClass({ variant: "quiet", size: "icon" })} aria-label={bt("회차 추가", "Add chapter")}>
-              <FilePlus2 size={16} aria-hidden="true" />
-            </button>
-          </div>
-          <div className="mt-3 space-y-1">
-            {development.chapters.map((item) => (
-              <button key={item.id} type="button" onClick={() => selectChapter(item.id)} className={cn(
-                "min-h-11 w-full rounded-xl border px-3 text-left text-xs font-bold",
-                item.id === chapter.id ? "border-accent bg-accent-soft text-accent" : "border-transparent text-fg-2 hover:bg-raised",
-              )}>
-                <span className="block truncate">{item.title || bt("제목 없음", "Untitled")}</span>
-                <span className="mt-0.5 block text-xs font-medium">{item.status === "draft" ? bt("초안", "Draft") : item.status === "review" ? bt("검토", "Review") : bt("확정", "Locked")} · {bt(`${formatNumber(item.body.length)}자`, `${formatNumber(item.body.length)} characters`)}</span>
-              </button>
-            ))}
-          </div>
-        </aside> : null}
+      <div className={cn("mt-4 grid gap-5", focused && development.chapters.length > 1 ? "xl:grid-cols-[16rem_minmax(0,1fr)]" : "")}>
+        {focused && development.chapters.length > 1 ? chapterList : null}
 
         <div className="min-w-0">
-          <div className="grid gap-2 sm:grid-cols-[1fr_9rem_auto]">
-            <input className={FIELD} value={chapter.title} maxLength={240} onChange={(event) => patchChapter({ title: event.target.value })} aria-label={bt("회차 제목", "Chapter title")} />
-            <select className={FIELD} value={chapter.status} onChange={(event) => patchChapter({ status: event.target.value as StudioStoryChapter["status"] })} aria-label={bt("회차 상태", "Chapter status")}>
-              <option value="draft">{bt("초안", "Draft")}</option>
-              <option value="review">{bt("검토", "Review")}</option>
-              <option value="locked">{bt("확정", "Locked")}</option>
-            </select>
-            {focused && development.chapters.length === 1 ? <button type="button" onClick={addChapter} className={buttonClass({ variant: "quiet" })}>
-              <FilePlus2 size={16} aria-hidden="true" /> {bt("회차 추가", "Add chapter")}
-            </button> : <button type="button" disabled={development.chapters.length <= 1} onClick={removeChapter} className={buttonClass({ variant: "quiet", size: "icon" })} aria-label={bt("회차 삭제", "Delete chapter")}>
-              <Trash2 size={16} aria-hidden="true" />
-            </button>}
-          </div>
+          {focused ? chapterFields : (
+            <details className="rounded-xl border border-line bg-panel/40">
+              <summary className="flex min-h-11 cursor-pointer items-center gap-2 px-3 text-sm font-semibold text-fg">
+                <span className="min-w-0 truncate">{chapter.title || bt("제목 없음", "Untitled")}</span>
+                <span className="shrink-0 text-xs font-medium text-fg-3">{chapterStatusLabel(chapter.status)}</span>
+                <ChevronDown size={16} aria-hidden="true" className="ml-auto shrink-0 text-fg-3" />
+              </summary>
+              <div className="space-y-3 border-t border-line p-3">{chapterFields}{chapterList}</div>
+            </details>
+          )}
           <textarea
             className={cn(FIELD, "mt-2 min-h-64 resize-y font-serif leading-7")}
             value={chapter.body}
@@ -350,16 +357,16 @@ export function StudioStoryDevelopmentPanel({
                 projectId={projectId} from={selectedCards[0]!} to={selectedCards[1]!} chapter={chapter} onAppend={appendToCurrentChapter} />
             </Suspense>
           )}
-          <StoryDetails collapsed={focused} label={bt("대본을 새 컷 계획으로 나누기 (선택)", "Split the script into a new panel plan (optional)")}>
+          <StoryDetails collapsed label={bt("대본을 새 컷 계획으로 나누기 (선택)", "Split the script into a new panel plan (optional)")}>
           {focused ? <p className="text-sm leading-6 text-fg-2">{bt(`현재 ${currentPanelCount}컷은 그대로 유지돼요. 아래 ${plan.estimatedPanels}컷은 대본을 다시 분석한 제안이며, 교체를 확인하기 전에는 적용되지 않아요.`, `Your current ${currentPanelCount} panels stay unchanged. The ${plan.estimatedPanels} panels below are a new analysis and are not applied until you confirm replacement.`)}</p> : null}
-          <div className="mt-4 grid gap-2 sm:grid-cols-4">
+          <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
             {[
               [bt("원문", "Source"), formatNumber(chapter.body.length)],
               [bt("장면", "Scenes"), plan.scenes.length],
               [bt("스토리 비트", "Story beats"), plan.beats.length],
               [focused ? bt("새 분석의 예상 컷", "New estimated panels") : bt("예상 컷", "Est. panels"), plan.estimatedPanels],
             ].map(([label, value]) => (
-              <div key={String(label)} className="rounded-xl border border-line bg-panel p-3">
+              <div key={String(label)} className="border-s-2 border-line-strong ps-3">
                 <p className="text-xs font-bold text-fg-3">{label}</p>
                 <b className="mt-1 block text-lg text-fg">{value}</b>
               </div>

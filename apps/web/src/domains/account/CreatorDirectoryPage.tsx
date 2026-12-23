@@ -414,7 +414,7 @@ export function CreatorDirectoryPage() {
   return (
     <div className="min-h-[calc(100dvh-4rem)] bg-bg">
       <Container size="wide" className="py-8 sm:py-12">
-        <SceneHead scene="crew" title={t("작가", "Creators")} titleId="creators-title" className="mb-5"
+        <SceneHead scene="harbor" title={t("작가", "Creators")} titleId="creators-title" className="mb-5"
           corner={<SiteContextualSubNav />}
           action={{ label: t("찾기", "Search"), icon: Search, onSelect: () => document.getElementById("creator-search-input")?.focus() }} />
 

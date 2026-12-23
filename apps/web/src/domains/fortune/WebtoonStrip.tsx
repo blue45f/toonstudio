@@ -1,5 +1,5 @@
 import { preferredScrollBehavior } from "@/shared/lib/preferred-scroll-behavior";
-import { AnimatePresence, motion } from "motion/react";
+import { motion } from "motion/react";
 import { useEffect, useRef } from "react";
 
 import { CHAR_HUE } from "./fortune-theme";
@@ -73,7 +73,7 @@ export function WebtoonStrip({ panels, characters, selectedCharacterId, playback
   let dialogueCounter = 0;
 
   return (
-    <div className="space-y-5">
+    <div className="grid gap-5 lg:grid-cols-2">
       {panels.map((panel, panelIndex) => {
         const sfxList = panel.lines.filter((l) => l.sfx).map((l) => l.sfx!);
 
@@ -110,6 +110,8 @@ export function WebtoonStrip({ panels, characters, selectedCharacterId, playback
             transition={{ duration: 0.45, delay: playback.active ? 0 : Math.min(panelIndex * 0.12, 0.7), ease: "easeOut" }}
             className={cn(
               "relative overflow-hidden rounded-2xl",
+              // 넓은 화면에서는 만화 한 쪽처럼 두 칸씩 놓고, 홀수로 끝나는 마지막 컷만 한 줄을 다 쓴다.
+              panelIndex === panels.length - 1 && panelIndex % 2 === 0 ? "lg:col-span-2" : "",
               isActiveCut ? "shadow-[0_0_0_3px_var(--color-accent),0_22px_60px_-12px_rgba(0,0,0,0.7)]" : ""
             )}
             style={{ backgroundImage: panelBg(hue), border: `2.5px solid ${frameColor(hue)}`, minHeight: 120 }}
@@ -195,17 +197,29 @@ export function WebtoonStrip({ panels, characters, selectedCharacterId, playback
               CUT {panelIndex + 1}
             </span>
 
-            {/* 효과음 — 재생 중 활성 컷이면 버스트(팝+셰이크) */}
-            <AnimatePresence>
-              {sfxList.map((sfx, i) =>
-                phase === "future" ? null : (
+            <div className="relative z-10 p-4 sm:p-5">
+              {/* 장면 묘사 캡션 */}
+              {panel.scene && phase !== "future" && (
+                <motion.div
+                  className="mb-3 mr-16 inline-block max-w-[calc(100%-4.5rem)] rounded-md px-3 py-1.5 shadow-[2px_2px_0_oklch(0.12_0.01_60)]"
+                  style={{ background: "oklch(0.92 0.04 88)", border: "1.5px solid oklch(0.2 0.02 60)" }}
+                  initial={isActiveCut ? { opacity: 0, x: -12 } : false}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ duration: 0.35 }}
+                >
+                  <p className="font-serif text-[12.5px] font-semibold italic leading-snug" style={{ color: BUBBLE_INK }}>
+                    {panel.scene}
+                  </p>
+                </motion.div>
+              )}
+            {/* 효과음 — 재생 중 활성 컷이면 버스트(팝+셰이크). 말풍선과 겹치지 않게 제 줄을 차지한다. */}
+            {sfxList.length > 0 && phase !== "future" ? <div className="pointer-events-none mb-3 flex flex-row-reverse flex-wrap justify-between gap-3 px-1">
+              {sfxList.map((sfx, i) => (
                   <motion.span
                     key={`${playback.active ? playback.activePanel : "s"}-${i}-${sfx}`}
                     aria-hidden
-                    className="pointer-events-none absolute z-20 select-none font-display text-3xl font-bold uppercase italic tracking-tight sm:text-4xl"
+                    className="inline-block select-none font-display text-3xl font-bold uppercase italic tracking-tight sm:text-4xl"
                     style={{
-                      top: `${20 + i * 34}%`,
-                      [i % 2 === 0 ? "right" : "left"]: "5%",
                       color: nameColor(hue),
                       WebkitTextStroke: "1.5px oklch(0.12 0.01 60)",
                       filter: "drop-shadow(0 3px 8px rgba(0,0,0,0.55))",
@@ -220,25 +234,8 @@ export function WebtoonStrip({ panels, characters, selectedCharacterId, playback
                   >
                     {sfx}
                   </motion.span>
-                )
-              )}
-            </AnimatePresence>
-
-            <div className="relative z-10 p-4 sm:p-5">
-              {/* 장면 묘사 캡션 */}
-              {panel.scene && phase !== "future" && (
-                <motion.div
-                  className="mb-3 inline-block max-w-full rounded-md px-3 py-1.5 shadow-[2px_2px_0_oklch(0.12_0.01_60)]"
-                  style={{ background: "oklch(0.92 0.04 88)", border: "1.5px solid oklch(0.2 0.02 60)" }}
-                  initial={isActiveCut ? { opacity: 0, x: -12 } : false}
-                  animate={{ opacity: 1, x: 0 }}
-                  transition={{ duration: 0.35 }}
-                >
-                  <p className="font-serif text-[12.5px] font-semibold italic leading-snug" style={{ color: BUBBLE_INK }}>
-                    {panel.scene}
-                  </p>
-                </motion.div>
-              )}
+              ))}
+            </div> : null}
 
               {/* 대사·나레이션 */}
               <div className="space-y-3">

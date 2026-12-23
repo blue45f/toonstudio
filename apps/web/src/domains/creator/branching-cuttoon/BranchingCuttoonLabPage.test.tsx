@@ -39,6 +39,11 @@ function renderWithSample() {
 }
 
 const button = (name: string | RegExp): HTMLElement => screen.getByRole("button", { name });
+/** 쪽 머리 ⋯ 안의 할 일. */
+const chooseMore = (name: string): void => {
+  fireEvent.keyDown(screen.getByRole("button", { name: "화면 선택 · 새로 시작 · CSV" }), { key: "Enter" });
+  fireEvent.click(screen.getByRole("menuitem", { name }));
+};
 const field = (label: string | RegExp): HTMLElement => screen.getByLabelText(label);
 const nodeNav = (): HTMLElement => screen.getByRole("navigation", { name: /^장면 목록/u });
 const nodeButton = (title: string | RegExp): HTMLElement => within(nodeNav()).getByRole("button", { name: title });
@@ -66,11 +71,17 @@ describe("분기형 컷툰 실험실 — 처음 화면", () => {
     expect(screen.getByText(/JSON 으로 내보내서 따로 보관해 주세요/u)).toBeTruthy();
   });
 
-  it("화면 선택 묶음에서 ‘만들기’가 눌린 상태로 시작한다", () => {
+  it("‘만들기’ 화면에서 시작하고, 앞에 둔 단추 하나로 두 화면을 오간다", () => {
     renderPage();
-    const modes = screen.getByRole("group", { name: "화면 선택" });
-    expect(within(modes).getByRole("button", { name: "만들기" }).getAttribute("aria-pressed")).toBe("true");
-    expect(within(modes).getByRole("button", { name: "미리 읽기" }).getAttribute("aria-pressed")).toBe("false");
+    expect(screen.getByRole("heading", { level: 2, name: "이야기 만들기" })).toBeTruthy();
+    // 아직 읽을 것이 없으면 샘플이 먼저고, 미리 읽기는 더보기에 있다.
+    expect(button("샘플 불러오기")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "미리 읽기" })).toBeNull();
+    chooseMore("미리 읽기");
+    expect(screen.queryByRole("heading", { level: 2, name: "이야기 만들기" })).toBeNull();
+    expect(screen.getByRole("heading", { level: 2, name: "미리 읽기" })).toBeTruthy();
+    fireEvent.click(button("만들기"));
+    expect(screen.getByRole("heading", { level: 2, name: "이야기 만들기" })).toBeTruthy();
   });
 
   it("저장된 초안이 없으면 시작 장면 하나뿐인 새 이야기로 시작하고, 고칠 항목을 바로 알린다", () => {
@@ -88,7 +99,7 @@ describe("분기형 컷툰 실험실 — 처음 화면", () => {
 
   it("아직 읽을 수 없는 이야기는 ‘미리 읽기’에서 고칠 항목이 있다고 안내하고, ‘고치러 가기’로 돌아온다", () => {
     renderPage();
-    fireEvent.click(button("미리 읽기"));
+    chooseMore("미리 읽기");
     expect(screen.getByRole("heading", { level: 2, name: "미리 읽기" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "먼저 고칠 항목이 있어요" })).toBeTruthy();
     fireEvent.click(button("고치러 가기"));
@@ -107,7 +118,7 @@ describe("분기형 컷툰 실험실 — 샘플과 새로 시작", () => {
 
   it("처음 화면에서는 확인 없이 바뀌고, 만들어 둔 내용이 있으면 먼저 확인한다", () => {
     renderWithSample();
-    fireEvent.click(button("새로 시작"));
+    chooseMore("새로 시작");
     const confirm = screen.getByRole("group", { name: "초안 바꾸기 확인" });
     expect(confirm.textContent).toContain("지금 만든 초안(장면 8개)을 바꿀까요?");
     expect(screen.getByRole("navigation", { name: "장면 목록 (8/200)" })).toBeTruthy();
@@ -115,7 +126,7 @@ describe("분기형 컷툰 실험실 — 샘플과 새로 시작", () => {
     expect(screen.queryByRole("group", { name: "초안 바꾸기 확인" })).toBeNull();
     expect(screen.getByRole("navigation", { name: "장면 목록 (8/200)" })).toBeTruthy();
 
-    fireEvent.click(button("새로 시작"));
+    chooseMore("새로 시작");
     fireEvent.click(within(screen.getByRole("group", { name: "초안 바꾸기 확인" })).getByRole("button", { name: "초안 바꾸기" }));
     expect(screen.getByRole("navigation", { name: "장면 목록 (1/200)" })).toBeTruthy();
     expect(status("새로 시작했어요. 시작 장면 하나만 있어요.")).toBeTruthy();
@@ -128,12 +139,16 @@ describe("분기형 컷툰 실험실 — 샘플과 새로 시작", () => {
     expect(screen.getByRole("group", { name: "초안 바꾸기 확인" })).toBeTruthy();
   });
 
-  it("시작 장면의 제목만 고친 초안은 아직 만든 내용이 아니라서 확인 없이 바뀐다", () => {
-    renderPage();
+  it("시작 장면의 제목만 고쳐도 만든 내용으로 보고, 지도에 내 초안을 보이며 바꾸기 전에 확인한다", () => {
+    const { store } = renderPage();
     fireEvent.change(field("장면 제목"), { target: { value: "내 시작" } });
+    // 지도 갈래를 눌러도 샘플로 덮이지 않는다.
+    expect(screen.getAllByRole("button", { name: /내 시작/u }).length).toBeGreaterThan(1);
+    for (const node of screen.getAllByRole("button", { name: /내 시작/u })) fireEvent.click(node);
+    expect(savedDraft(store)?.nodes.map((node) => node.title)).toEqual(["내 시작"]);
     fireEvent.click(button("샘플 불러오기"));
-    expect(screen.queryByRole("group", { name: "초안 바꾸기 확인" })).toBeNull();
-    expect(screen.getByRole("navigation", { name: "장면 목록 (8/200)" })).toBeTruthy();
+    expect(screen.getByRole("group", { name: "초안 바꾸기 확인" })).toBeTruthy();
+    expect(savedDraft(store)?.nodes.map((node) => node.title)).toEqual(["내 시작"]);
   });
 });
 
@@ -529,7 +544,7 @@ describe("분기형 컷툰 실험실 — 가져오기와 내보내기", () => {
 
   it("만들어 둔 내용이 있으면 가져오기 전에 확인하고, 취소하면 초안이 그대로다", () => {
     renderWithSample();
-    fireEvent.click(button("새로 시작"));
+    chooseMore("새로 시작");
     fireEvent.click(within(screen.getByRole("group", { name: "초안 바꾸기 확인" })).getByRole("button", { name: "초안 바꾸기" }));
     fireEvent.click(button("컷 추가"));
     paste(serializeBranchingCuttoon(sample()));

@@ -5,16 +5,17 @@ import {
   Film,
   Headphones,
   Loader2,
+  LogIn,
+  PenLine,
   Play,
   RotateCcw,
+  Settings,
   SlidersHorizontal,
   X,
 } from "lucide-react";
 import { Suspense, useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
 
-import { SitePageHeader } from "@/domains/legal/public/site-page-header";
-import { SiteSectionTabs, SiteTabPanel } from "@/domains/legal/public/site-section-tabs";
+import { SceneEmpty } from "@/domains/community/public/SceneEmpty";
 import { useSiteTabs } from "@/domains/legal/public/site-tabs";
 
 import { CreatorRoleProfileEditor } from "./CreatorRoleProfileEditor";
@@ -26,7 +27,10 @@ import {
   resolveAtelierHorizonHeroLocale,
 } from "@/shared/audio/atelier-horizon-media-packs";
 import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
-import { PageIntro } from "@/shared/components/page-intro";
+import { MoreMenu } from "@/shared/components/scene/MoreMenu";
+import { PageExtra } from "@/shared/components/scene/PageExtras";
+import { SceneHead } from "@/shared/components/scene/SceneHead";
+import { SceneSwitch } from "@/shared/components/scene/SceneSwitch";
 import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { Container } from "@/shared/components/section";
 import { buttonClass } from "@/shared/components/ui/button-utils";
@@ -52,7 +56,6 @@ const StudioLibraryPersonalizePanels = lazyRetry(
 type RoleSettingsTab = "profile" | "workspace";
 
 const ROLE_SETTINGS_TABS: readonly RoleSettingsTab[] = ["profile", "workspace"];
-const TAB_PREFIX = "role-settings";
 const WORKSPACE_AUDIO_GUIDE = NOTEBOOKLM_HORIZON_AUDIO_GUIDES_4[2];
 const WORKSPACE_VIDEO_OVERVIEW = NOTEBOOKLM_HORIZON_VIDEO_OVERVIEWS_4[2];
 const MEDIA_TOGGLE_CLASS =
@@ -71,55 +74,28 @@ export function RoleWorkspaceSettingsPage() {
   });
 
   return (
-    <Container className="py-10">
-      <div data-own-control-size="">
-        <PageIntro variant="restrained">
-          {bi("직군과 작업환경", "Role and workspace")}
-        </PageIntro>
-        <SitePageHeader
-          surface="plain"
-          className="mb-6"
-          icon={Briefcase}
-          eyebrow={bi("설정", "Settings")}
-          title={bi("내 직군 · 작업환경", "My role · workspace")}
-          aside={
-            <div className="flex flex-wrap items-center gap-2">
-              <Link
-                to="/studio/canvas"
-                className={buttonClass({
-                  variant: "outline",
-                  className: "min-h-11 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
-                })}
-              >
-                {bi("스튜디오 캔버스 열기", "Open Studio Canvas")}
-              </Link>
-              <Link
-                to="/settings"
-                className={buttonClass({
-                  variant: "outline",
-                  className: "min-h-11 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
-                })}
-              >
-                {bi("설정으로 돌아가기", "Back to settings")}
-              </Link>
-            </div>
-          }
-        />
+    <Container className="space-y-5 py-4 sm:py-7">
+      <SceneHead
+        scene="aprons"
+        size="strip"
+        title={tab === "profile" ? bi("내 직군", "My role") : bi("작업환경", "Workspace")}
+        corner={
+          <SceneSwitch
+            label={bi("직군·작업환경 설정", "Role and workspace settings")}
+            items={[
+              { id: "profile", icon: Briefcase, label: bi("내 직군", "My role"), active: tab === "profile", onSelect: () => select("profile") },
+              { id: "workspace", icon: SlidersHorizontal, label: bi("작업환경", "Workspace"), active: tab === "workspace", onSelect: () => select("workspace") },
+            ]}
+          />
+        }
+        {...(!userId && tab === "profile" ? { action: { label: bi("로그인", "Sign in"), icon: LogIn, to: "/auth/login" } } : {})}
+        more={[
+          { id: "canvas", icon: PenLine, label: bi("스튜디오 캔버스 열기", "Open Studio Canvas"), to: "/studio/canvas" },
+          { id: "settings", icon: Settings, label: bi("설정으로 돌아가기", "Back to settings"), to: "/settings" },
+        ]}
+      />
 
-        <SiteSectionTabs
-          tabs={[
-            { id: "profile", icon: Briefcase, label: bi("내 직군", "My role") },
-            { id: "workspace", icon: SlidersHorizontal, label: bi("작업환경", "Workspace") },
-          ]}
-          label={bi("직군·작업환경 설정", "Role and workspace settings")}
-          idPrefix={TAB_PREFIX}
-          value={tab}
-          onChange={select}
-          className="mb-6"
-        />
-      </div>
-
-      <div className="mb-6">
+      <div className="empty:hidden">
         <AtelierPageVisualHero
           {...roleHero}
           testId="role-workspace-atelier-hero"
@@ -219,10 +195,13 @@ export function RoleWorkspaceSettingsPage() {
         </AtelierPageVisualHero>
       </div>
 
-      <SiteTabPanel idPrefix={TAB_PREFIX} id="profile" active={tab === "profile"} mounted={isMounted("profile")}>
-        <RoleProfileSettingsSection key={userId ?? ""} userId={userId} />
-      </SiteTabPanel>
-      <SiteTabPanel idPrefix={TAB_PREFIX} id="workspace" active={tab === "workspace"} mounted={isMounted("workspace")}>
+      {isMounted("profile") ? (
+        <section hidden={tab !== "profile"} aria-label={bi("내 직군", "My role")}>
+          <RoleProfileSettingsSection key={userId ?? ""} userId={userId} />
+        </section>
+      ) : null}
+      {isMounted("workspace") ? (
+      <section hidden={tab !== "workspace"} aria-label={bi("작업환경", "Workspace")}>
         <Suspense
           fallback={
             <div role="status" className="rounded-2xl border border-line bg-panel/40 p-5 text-sm text-fg-2">
@@ -232,7 +211,8 @@ export function RoleWorkspaceSettingsPage() {
         >
           <StudioLibraryPersonalizePanels key={userId ?? ""} locale={lang} />
         </Suspense>
-      </SiteTabPanel>
+      </section>
+      ) : null}
     </Container>
   );
 }
@@ -293,24 +273,11 @@ function RoleProfileSettingsSection({ userId }: { readonly userId: string | null
 
   if (!userId) {
     return (
-      <section className="rounded-2xl border border-line bg-panel/40 p-5">
-        <h2 className="text-sm font-semibold text-fg">{bi("로그인이 필요해요", "Sign in required")}</h2>
-        <p className="mt-1 text-sm leading-6 text-fg-2">
-          {bi(
-            "내 직군은 로그인한 계정의 프로필에 저장돼요. 로그인하면 직군과 작업 스타일을 정할 수 있어요.",
-            "Your role is saved on your account profile. Sign in to set your role and working style.",
-          )}
+      <SceneEmpty scene="lock" text={bi("로그인이 필요해요", "Sign in required")}>
+        <p className="m-0 text-sm text-fg-2 [word-break:keep-all]">
+          {bi("직군은 내 계정에 저장돼요.", "Your role is saved to your account.")}
         </p>
-        <Link
-          to="/auth/login"
-          className={buttonClass({
-            variant: "solid",
-            className: "mt-4 min-h-11 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
-          })}
-        >
-          {bi("로그인하기", "Sign in")}
-        </Link>
-      </section>
+      </SceneEmpty>
     );
   }
 
@@ -392,6 +359,7 @@ function RoleProfileSettingsSection({ userId }: { readonly userId: string | null
 
   return (
     <div className="space-y-5">
+      <PageExtra>
       <SurfaceTelemetryAudioHud
         testId="role-workspace-telemetry-hud"
         audioButtonTestId="role-workspace-telemetry-audio-btn"
@@ -404,6 +372,7 @@ function RoleProfileSettingsSection({ userId }: { readonly userId: string | null
           { id: "specialties", label: bi("전문 분야", "Specialties"), value: value.specialties?.length ?? 0, tone: "cool" },
         ]}
       />
+      </PageExtra>
       <CreatorRoleProfileEditor
         value={value}
         onChange={(next) => {
@@ -449,19 +418,12 @@ function RoleProfileSettingsSection({ userId }: { readonly userId: string | null
             {bi("변경 취소", "Discard changes")}
           </button>
         ) : null}
-        <button
-          type="button"
-          data-testid="role-profile-export-csv"
-          onClick={exportCsv}
-          className={buttonClass({
-            variant: "outline",
-            className: "ml-auto min-h-11 gap-1.5 text-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
-          })}
-        >
-          <FileSpreadsheet size={14} aria-hidden />
-          {bi("직군 설정 CSV", "Export CSV")}
-        </button>
         {dirty ? <span className="text-xs text-fg-3">{bi("저장 전 변경 사항이 있어요", "Unsaved changes")}</span> : null}
+        <MoreMenu
+          label={bi("직군 더보기", "More for role")}
+          className="ml-auto"
+          items={[{ id: "csv", icon: FileSpreadsheet, label: bi("직군 설정 CSV", "Export CSV"), onSelect: exportCsv }]}
+        />
       </div>
     </div>
   );

@@ -35,29 +35,37 @@ describe("CreatorMonetizationNav", () => {
       </MemoryRouter>,
     );
 
-    const nav = screen.getByRole("navigation", { name: "창작자 수익·멤버십 내비게이션" });
-    expect(within(nav).getByRole("link", { name: "수익·정산 대시보드" }).getAttribute("aria-current")).toBe("page");
-
-    const membershipLink = within(nav).getByRole("link", { name: "창작자 멤버십 설정" });
-    expect(membershipLink.className).toContain("min-h-11");
-    fireEvent.click(membershipLink);
+    const go = (from: string, to: string) => {
+      const nav = screen.getByRole("navigation", { name: "수익·멤버십" });
+      fireEvent.keyDown(within(nav).getByRole("button", { name: `${from}, 수익·멤버십` }), { key: "Enter" });
+      const menu = within(screen.getByRole("menu"));
+      expect(menu.getByRole("menuitem", { name: from }).getAttribute("aria-current")).toBe("page");
+      expect(menu.getAllByRole("menuitem")).toHaveLength(7);
+      const target = menu.getByRole("menuitem", { name: to });
+      expect(target.className).toContain("more-menu__item");
+      expect(target.getAttribute("aria-current")).toBeNull();
+      fireEvent.click(target);
+    };
+    go("수익·정산", "후원 등급");
     expect(screen.getByTestId("monetization-location").textContent).toBe("/creator/membership");
-    expect(screen.getByRole("link", { name: "창작자 멤버십 설정" }).getAttribute("aria-current")).toBe("page");
-
-    fireEvent.click(screen.getByRole("link", { name: "내 구독 멤버십" }));
+    go("후원 등급", "내 구독");
     expect(screen.getByTestId("monetization-location").textContent).toBe("/memberships");
-    expect(screen.getByRole("link", { name: "내 구독 멤버십" }).getAttribute("aria-current")).toBe("page");
-
-    fireEvent.click(screen.getByRole("link", { name: "포인트 지갑" }));
+    go("내 구독", "포인트 지갑");
     expect(screen.getByTestId("monetization-location").textContent).toBe("/asset-points");
   });
 
-  it("라우터 밖 단독 렌더링에서도 표준 앵커 링크로 안전 폴백한다", () => {
+  it("지금 화면 이름이 이름표에 보이고 나머지 화면의 주소를 모두 갖는다", () => {
     useI18n.setState({ lang: "ko" });
-    render(<CreatorMonetizationNav current="/creator/early-access" />);
+    render(<MemoryRouter><CreatorMonetizationNav current="/creator/early-access" /></MemoryRouter>);
 
-    const nav = screen.getByRole("navigation", { name: "창작자 수익·멤버십 내비게이션" });
-    expect(within(nav).getByRole("link", { name: "선공개 관리" }).getAttribute("aria-current")).toBe("page");
-    expect(within(nav).getByRole("link", { name: "포인트 지갑" }).getAttribute("href")).toBe("/asset-points");
+    const nav = screen.getByRole("navigation", { name: "수익·멤버십" });
+    const trigger = within(nav).getByRole("button", { name: "선공개, 수익·멤버십" });
+    expect(trigger.textContent).toBe("선공개");
+    fireEvent.keyDown(trigger, { key: "Enter" });
+    const items = within(screen.getByRole("menu")).getAllByRole("menuitem");
+    expect(items.map((item) => item.getAttribute("href"))).toEqual([
+      "/creator/revenue", "/creator/membership", "/creator/early-access", "/memberships",
+      "/market/seller", "/asset-points", "/studio/growth",
+    ]);
   });
 });

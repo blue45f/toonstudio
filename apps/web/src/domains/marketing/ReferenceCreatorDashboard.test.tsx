@@ -156,6 +156,8 @@ describe("공개 홈 — 한 편의 짧은 웹툰", () => {
     const notPrevented = fireEvent.click(draw);
     expect(notPrevented).toBe(false);
     expect(scroll).toHaveBeenCalledWith({ behavior: "auto", block: "start" });
+    // 키보드로 눌렀을 때 초점이 뒤에 남지 않는다.
+    expect(document.getElementById("home-try")?.contains(document.activeElement)).toBe(true);
   });
 
   it("홈은 원화 장면만 받고 영상은 읽지 않는다", async () => {

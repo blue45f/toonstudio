@@ -32,24 +32,47 @@ try {
   const page = await context.newPage();
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
+  const more = page.locator(".studio-manual .scene-head__more");
+  const menuItem = (name) => page.locator(".more-menu__item").filter({ hasText: new RegExp(`^${name}$`, "u") });
+  const search = page.getByRole("searchbox", { name: "매뉴얼 검색어" });
+  const firstResultIsBrush = () => page.waitForFunction(() => {
+    const cards = document.querySelectorAll(".manual-result");
+    return cards.length > 0 && cards.length < 18 && cards[0]?.textContent?.includes("브러시와 지우개");
+  });
+
+  // 첫 화면은 그림 지도 한 장이다. 여기서 바로 찾고, 전체 목차·시작 안내는 ⋯에서 연다.
   await page.goto(`${base}/studio/manual`, { waitUntil: "domcontentloaded" });
-  await page.getByRole("heading", { name: "무엇을 도와드릴까요?", exact: true }).waitFor();
+  await page.getByRole("heading", { name: "매뉴얼", exact: true, level: 1 }).waitFor();
   assert.match(await page.title(), /스튜디오 매뉴얼/);
-  // 첫 화면은 분류 카드 7장(.manual-category-card)과 그 안의 문서 링크 18개로 구성된다(옛 .manual-card 는 없다).
+  assert.equal(await page.getByRole("group", { name: "무엇을 하고 싶나요?" }).getByRole("button").count(), 12);
+  assert.equal(await page.locator("canvas").count(), 0, "Manual must not initialize an editor canvas");
+  await page.screenshot({ path: `${output}/desktop-home.png` });
+  await search.fill("스머지");
+  await firstResultIsBrush();
+  await search.press("Escape");
+  await page.getByRole("group", { name: "무엇을 하고 싶나요?" }).waitFor();
+  await more.click();
+  await menuItem("전체 목차").click();
+  await page.getByRole("heading", { name: "전체 목차", exact: true, level: 1 }).waitFor();
+  const contents = page.getByRole("navigation", { name: "전체 매뉴얼 목차" });
+  assert.equal(await contents.locator("section").count(), 7);
+  assert.equal(await contents.locator("section a").count(), 18);
+  checks.push("picture home with 12 task tiles, in-place search, full contents from the more menu");
+
+  await more.click();
+  await menuItem("시작 안내").click();
+  await page.getByRole("heading", { name: "무엇을 도와드릴까요?", exact: true }).waitFor();
+  // 시작 안내는 분류 카드 7장(.manual-category-card)과 그 안의 문서 링크 18개로 구성된다(옛 .manual-card 는 없다).
   assert.equal(await page.locator(".manual-category-card").count(), 7);
   assert.equal(await page.locator(".manual-category-card li a").count(), 18);
   // S1-7: 시작하기 분류의 첫 문서는 "한 화 완성 흐름"이다(인앱 정본 studio-manual-data.ts 순서 고정).
   assert.match(await page.locator(".manual-category-card li a").first().innerText(), /한 화 완성 흐름/);
   assert.equal(await page.locator("canvas").count(), 0, "Manual must not initialize an editor canvas");
   await page.screenshot({ path: `${output}/desktop-index.png` });
-  checks.push("desktop index, 7 topic cards / 18 articles, independent editor-free route");
+  checks.push("getting-started guide, 7 topic cards / 18 articles, independent editor-free route");
 
-  const search = page.getByRole("searchbox", { name: "매뉴얼 검색어" });
   await search.fill("스머지");
-  await page.waitForFunction(() => {
-    const cards = document.querySelectorAll(".manual-result");
-    return cards.length > 0 && cards.length < 18 && cards[0]?.textContent?.includes("브러시와 지우개");
-  });
+  await firstResultIsBrush();
   assert.match(await page.locator(".manual-result").first().innerText(), /브러시와 지우개/);
   await search.fill("not-a-real-term-938271");
   await page.getByRole("heading", { name: "검색 결과가 없어요" }).waitFor();
@@ -65,29 +88,40 @@ try {
   await page.reload({ waitUntil: "domcontentloaded" });
   await page.getByRole("heading", { name: "저장과 백업, 복구", exact: true }).waitFor();
   await page.waitForFunction(() => {
-    // .manual-header 는 더 이상 sticky 가 아니라 문서 흐름 안에 있어 스크롤하면 화면 밖(bottom < 0)으로 나간다.
-    // 조각 이동의 계약은 "목표 제목이 앱 셸 머리글 바로 아래(실측 약 97px)로 올라온다"이다.
+    // 접힌 섹션을 가리키는 주소면 먼저 펴진다. 조각 이동의 계약은 "목표 제목이 앱 셸 머리글 바로 아래(실측 약 97px)로 올라온다"이다.
     const target = document.getElementById("backup");
-    if (!target) return false;
+    if (!target || target.closest("details:not([open])")) return false;
     const targetTop = target.getBoundingClientRect().top;
     return targetTop >= 0 && targetTop <= 200 && targetTop < innerHeight;
   });
   assert.match(await page.title(), /저장과 백업, 복구/);
   await page.screenshot({ path: `${output}/desktop-article.png` });
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
-  await page.getByRole("button", { name: "주소 복사", exact: true }).click();
-  await page.getByText("주소를 복사했어요.", { exact: true }).waitFor();
+  const backupSection = page.locator('.manual-section[aria-labelledby="backup"]');
+  await backupSection.getByRole("button", { name: /섹션 링크 복사$/u }).click();
+  await backupSection.locator('button[title="복사됨"]').waitFor();
   assert.match(await page.evaluate(() => navigator.clipboard.readText()), /save-recovery#backup$/);
+  await more.click();
+  await menuItem("매뉴얼 주소 복사").click();
+  await page.waitForFunction(async () => /\/studio\/manual\/save-recovery$/u.test(await navigator.clipboard.readText()));
+  // 인쇄할 때는 접힌 섹션까지 모두 펴고, 화면용 조작은 종이에 싣지 않는다.
+  const closedFolds = page.locator(".manual-section > details:not([open])");
+  const closedBefore = await closedFolds.count();
+  assert.ok(closedBefore > 0, "Later sections start folded");
+  await page.evaluate(() => window.dispatchEvent(new Event("beforeprint")));
   await page.emulateMedia({ media: "print" });
-  assert.equal(await page.locator(".manual-header").isVisible(), false);
+  assert.equal(await closedFolds.count(), 0);
+  assert.equal(await more.isVisible(), false);
   assert.equal(await page.locator("#main-content").evaluate((element) => getComputedStyle(element).overflow), "visible");
   await page.emulateMedia({ media: "screen" });
+  await page.evaluate(() => window.dispatchEvent(new Event("afterprint")));
+  assert.equal(await closedFolds.count(), closedBefore);
   checks.push("direct article URL, reload and fragment scrolling, article title, copy with anchor, print unclipping");
 
   await page.goto(`${base}/studio/manual/not-a-chapter`);
   await page.getByRole("heading", { name: "문서를 찾을 수 없어요", exact: true }).waitFor();
   await page.getByRole("link", { name: "매뉴얼 홈으로 돌아가기" }).click();
-  await page.getByRole("heading", { name: "무엇을 도와드릴까요?", exact: true }).waitFor();
+  await page.getByRole("heading", { name: "매뉴얼", exact: true, level: 1 }).waitFor();
   await page.keyboard.press("/");
   assert.equal(await search.evaluate((element) => element === document.activeElement), true);
   await search.fill("임시");
@@ -96,16 +130,17 @@ try {
   checks.push("friendly unknown URL, keyboard search, Escape reset");
 
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.locator(".manual-mobile-contents > summary").click();
-  await page.locator(".manual-mobile-contents").getByRole("link", { name: "기본 단축키 찾아보기", exact: true }).click();
+  await page.goto(`${base}/studio/manual/save-recovery`, { waitUntil: "domcontentloaded" });
+  await page.getByRole("button", { name: "저장과 백업, 복구, 매뉴얼", exact: true }).click();
+  await menuItem("기본 단축키 찾아보기").click();
   await page.waitForURL("**/studio/manual/shortcuts");
   await page.getByRole("heading", { name: "기본 단축키 찾아보기", exact: true, level: 1 }).waitFor();
-  assert.equal(await page.locator(".manual-mobile-contents").getAttribute("open"), null);
+  await page.locator(".more-menu__item").first().waitFor({ state: "detached" });
   assert.equal(await page.locator("tbody tr").count(), 14);
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "Page must not overflow horizontally");
   assert.ok(await page.locator(".studio-manual").evaluate((element) => element.scrollWidth <= element.clientWidth), "Manual must not overflow horizontally");
   await page.screenshot({ path: `${output}/mobile-shortcuts.png` });
-  checks.push("390px mobile menu, deep link, 14 shortcut rows, no horizontal overflow");
+  checks.push("390px article switcher, deep link, 14 shortcut rows, no horizontal overflow");
   assert.deepEqual(errors, [], "No uncaught browser exceptions");
   await writeFile(`${output}/results.json`, JSON.stringify({ status: "passed", checks, errors }, null, 2));
   console.log(JSON.stringify({ status: "passed", checks }, null, 2));

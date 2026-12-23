@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { EngineeringAdoptionGuideSection } from "./EngineeringAdoptionGuideSection";
@@ -26,7 +26,7 @@ describe("EngineeringAdoptionGuideSection", () => {
     for (const guide of EXTERNAL_WEBAPP_ADOPTION_GUIDES) {
       const tab = screen.getByTestId(`adoption-tab-${guide.id}`);
       fireEvent.click(tab);
-      expect(tab.getAttribute("aria-selected")).toBe("true");
+      expect(tab.getAttribute("aria-pressed")).toBe("true");
       expect(screen.getByTestId(`adoption-panel-${guide.id}`)).toBeTruthy();
     }
   });
@@ -39,7 +39,7 @@ describe("EngineeringAdoptionGuideSection", () => {
       expect(container.textContent).not.toMatch(/[\uAC00-\uD7A3]/u);
     }
 
-    const tabs = screen.getAllByRole("tab");
+    const tabs = within(screen.getByTestId(`adoption-tab-${EXTERNAL_WEBAPP_ADOPTION_GUIDES[0]!.id}`).closest('[role="group"]') as HTMLElement).getAllByRole("button");
     expect(tabs.length).toBe(6);
     for (const tab of tabs) {
       expect(tab.className).toContain("min-h-11");

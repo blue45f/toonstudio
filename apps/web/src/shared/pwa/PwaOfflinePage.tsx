@@ -1,56 +1,21 @@
-import { CloudOff, Download, PenLine, RefreshCw, Wifi, WifiOff } from "lucide-react";
+import { ChevronDown, Download, HardDrive, MonitorDown, Music, PenLine, RefreshCw, Wifi, WifiOff } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
+import type { ReactNode } from "react";
 
 import {
   translateBilingualValueForActiveLocale,
   useBilingualI18nRevision,
 } from "@/shared/lib/i18n-bilingual-copy";
+import { SceneHead } from "@/shared/components/scene/SceneHead";
 import { LoadingState } from "@/shared/components/LoadingState";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
 
 import { openPwaInstallShowcase } from "./pwa-install-showcase-schedule";
 import { usePwaOfflineReadiness } from "./usePwaOfflineReadiness";
 
-import "./pwa-offline.css";
-
 const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
   translateBilingualValueForActiveLocale("pwa-offline-page", ko, en);
-
-function OfflineHeroArt({ online }: { online: boolean }) {
-  return (
-    <svg viewBox="0 0 240 160" aria-hidden="true" className="pwa-offline__hero-art" data-connection={online ? "online" : "offline"}>
-      <defs>
-        <linearGradient id="pwa-offline-g" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="var(--spectrum-pigment-3d, oklch(0.62 0.14 245))" />
-          <stop offset="1" stopColor="var(--spectrum-pigment-character, oklch(0.74 0.14 74))" />
-        </linearGradient>
-      </defs>
-      {/* 구름 */}
-      <path
-        d="M60 78a22 22 0 0 1 4-43.6A30 30 0 0 1 123 28a24 24 0 0 1 33 23"
-        fill="none"
-        stroke="url(#pwa-offline-g)"
-        strokeWidth="7"
-        strokeLinecap="round"
-        className="pwa-offline__cloud"
-      />
-      {online ? (
-        <path d="m98 69 15 15 29-30" fill="none" stroke="url(#pwa-offline-g)" strokeWidth="8" strokeLinecap="round" strokeLinejoin="round" />
-      ) : (
-        <path d="M78 96l84-52M162 96L78 44" stroke="var(--spectrum-pigment-draw, oklch(0.62 0.17 28))" strokeWidth="7" strokeLinecap="round" />
-      )}
-      {/* 펜 */}
-      <g transform="rotate(-24 120 128)">
-        <rect x="112" y="104" width="16" height="52" rx="8" fill="url(#pwa-offline-g)" />
-        <path d="M112 156l8 12 8-12z" fill="var(--spectrum-pigment-character, oklch(0.74 0.14 74))" />
-      </g>
-      {/* 반짝이 */}
-      <circle cx="40" cy="120" r="5" className="pwa-offline__spark" />
-      <circle cx="200" cy="120" r="4" className="pwa-offline__spark pwa-offline__spark--late" />
-      <circle cx="200" cy="40" r="5" className="pwa-offline__spark pwa-offline__spark--late" />
-    </svg>
-  );
-}
 
 const OFFLINE_FEATURES = [
   {
@@ -61,7 +26,7 @@ const OFFLINE_FEATURES = [
     enDescription: "Sketch right away on the emergency drawing board.",
   },
   {
-    icon: Download,
+    icon: HardDrive,
     ko: "기기에 작업 보관",
     en: "Work stored on this device",
     koDescription: "브라우저에 저장한 작업을 다시 열 수 있어요. 중요한 작업은 파일로도 백업해 주세요.",
@@ -102,6 +67,37 @@ async function listOwnedCaches(): Promise<Array<{ name: string; entries: number 
 
 function shortCacheName(name: string): string {
   return name.replace(/^toonstudio-(sw|pwa|covers)-/, "").slice(0, 28) || name;
+}
+
+/** 저장이 끝났으면 찬 점, 일부면 반만 찬 점, 없으면 빈 점. */
+function ReadinessMark({ state }: { readonly state: string }) {
+  const fill = state === "ready" ? "bg-good border-good"
+    : state === "partial" || state === "preparing" ? "border-good bg-[linear-gradient(90deg,var(--color-good)_50%,transparent_50%)]"
+      : state === "failed" ? "border-bad" : "border-line-strong";
+  return <span aria-hidden="true" className={`size-3.5 shrink-0 rounded-full border-2 ${fill}`} />;
+}
+
+function Fold({ icon: Icon, title, label, mark, children }: {
+  readonly icon: LucideIcon;
+  readonly title: string;
+  /** 화면 읽기에 들려줄 구역 이름. */
+  readonly label: string;
+  readonly mark?: ReactNode;
+  readonly children: ReactNode;
+}) {
+  return (
+    <section aria-label={label}>
+      <details className="group rounded-2xl border border-line bg-card">
+        <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 rounded-2xl px-4 text-base font-bold text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
+          <Icon size={20} aria-hidden="true" className="shrink-0 text-accent" />
+          <span className="min-w-0 flex-1">{title}</span>
+          {mark}
+          <ChevronDown size={18} aria-hidden="true" className="shrink-0 transition-transform group-open:rotate-180 motion-reduce:transition-none" />
+        </summary>
+        <div className="border-t border-line p-4">{children}</div>
+      </details>
+    </section>
+  );
 }
 
 export function PwaOfflinePage() {
@@ -157,132 +153,87 @@ export function PwaOfflinePage() {
               : bi("오프라인 팩 상태 확인 중…", "Checking offline pack…");
 
   return (
-    <section className="pwa-offline" aria-labelledby="pwa-offline-title">
-      <div className="pwa-offline__card">
-        <OfflineHeroArt online={online} />
-        <p className="pwa-offline__eyebrow">
-          {online ? <Wifi size={14} aria-hidden="true" /> : <WifiOff size={14} aria-hidden="true" />}
-          {online ? bi("연결됨", "Connected") : bi("연결 없음", "No connection")}
-        </p>
-        <h1 id="pwa-offline-title" className="pwa-offline__title">
-          {online ? bi("연결이 돌아왔어요", "You're back online") : bi("오프라인이에요", "You're offline")}
-        </h1>
-        <p className="pwa-offline__description">
-          {online
-            ? bi(
-              "지금은 인터넷에 연결돼 있어요. 오프라인 준비 상태는 아래에서 확인할 수 있어요.",
-              "You're connected right now. Check your offline readiness below.",
-            )
-            : bi(
-              "인터넷 연결이 끊겼어요. 하지만 창작은 멈추지 않습니다 — 기기에 저장된 작업은 그대로 이어갈 수 있어요.",
-              "Your internet connection dropped. But creation doesn't stop — pick up right where you left off with what's saved on this device.",
-            )}
-        </p>
+    <section
+      className="mx-auto w-full max-w-3xl px-4 pb-16 pt-6 [word-break:keep-all]"
+      aria-labelledby="pwa-offline-title"
+      data-connection={online ? "online" : "offline"}
+    >
+      <SceneHead
+        scene={online ? "sunset" : "tent"}
+        title={online ? bi("연결이 돌아왔어요", "You're back online") : bi("오프라인이에요", "You're offline")}
+        titleId="pwa-offline-title"
+        action={{ label: bi("그리기 계속", "Keep drawing"), icon: PenLine, href: "/offline-draw/" }}
+        moreLabel={bi("더보기", "More")}
+        more={[
+          { label: online ? bi("다시 시도", "Try again") : bi("연결 확인", "Check connection"), icon: RefreshCw, onSelect: handleRetry },
+          online
+            ? { id: "pack", label: bi("오프라인 팩 준비", "Prepare the offline pack"), icon: Download, href: "/studio" }
+            : { id: "pack", label: bi("오프라인 팩 준비는 연결 후에", "Prepare the offline pack once connected"), icon: Download, disabled: true },
+          { id: "install", label: bi("앱으로 설치", "Install the app"), icon: MonitorDown, opensPanel: true, onSelect: openPwaInstallShowcase },
+        ]}
+      />
 
-        <div className="pwa-offline__actions">
-          <button type="button" className="pwa-offline__primary" onClick={handleRetry}>
-            <RefreshCw size={18} aria-hidden="true" />
-            {online
-              ? bi("다시 시도", "Try again")
-              : bi("연결 확인 후 다시 시도", "Retry when connected")}
-          </button>
-          <a href="/offline-draw/" className="pwa-offline__primary pwa-offline__draw">
-            <PenLine size={18} aria-hidden="true" />
-            {bi("긴급 드로잉 보드 열기", "Open emergency drawing board")}
-          </a>
-          {online ? (
-            <a href="/studio" className="pwa-offline__secondary">
-              <Download size={18} aria-hidden="true" />
-              {bi("스튜디오에서 오프라인 팩 준비", "Prepare the offline pack in the studio")}
-            </a>
-          ) : (
-            <button type="button" className="pwa-offline__secondary" disabled>
-              <Download size={18} aria-hidden="true" />
-              {bi("오프라인 팩 준비는 연결 후 스튜디오에서", "Prepare the offline pack in the studio once connected")}
-            </button>
-          )}
-        </div>
+      <p className="sr-only" role="status" aria-live="polite" data-readiness={readiness}>
+        {readinessLabel}
+        {cachedResources !== null ? ` ${bi(`캐시된 리소스 ${cachedResources}개`, `${cachedResources} cached resources`)}` : null}
+      </p>
 
-        <section className="pwa-offline__music" aria-labelledby="pwa-offline-music-title">
-          <h2 id="pwa-offline-music-title">{bi("음악 설정", "Music settings")}</h2>
-          <div id="workspace-audio-dock" className="pwa-offline__music-dock" />
-        </section>
-
-        <div
-          className="pwa-offline__readiness"
-          role="status"
-          aria-live="polite"
-          data-readiness={readiness}
+      <div className="mt-6 grid gap-3">
+        <Fold
+          icon={online ? Wifi : WifiOff}
+          title={bi("이 기기에 저장된 것", "Saved on this device")}
+          mark={<ReadinessMark state={readiness} />}
+          label={bi("오프라인 저장소", "Offline storage")}
         >
-          <CloudOff size={16} aria-hidden="true" />
-          <span>{readinessLabel}</span>
+          <p className="m-0 flex items-center gap-2 text-sm font-semibold text-fg">
+            <ReadinessMark state={readiness} />
+            {readinessLabel}
+          </p>
           {readiness === "unknown" || readiness === "checking" ? (
-            <LoadingState
-              variant="pulse"
-              label={bi("오프라인 팩 상태 확인 중", "Checking offline pack status")}
-            />
+            <LoadingState variant="pulse" label={bi("오프라인 팩 상태 확인 중", "Checking offline pack status")} />
           ) : null}
-          {cachedResources !== null && (
-            <strong>
-              {bi(`캐시된 리소스 ${cachedResources}개`, `${cachedResources} cached resources`)}
-            </strong>
-          )}
-        </div>
-
-        {cachesChecked && cachesInfo.length === 0 ? (
-          <section className="pwa-offline__caches" aria-label={bi("오프라인 저장소", "Offline storage")}>
-            <h2>{bi("기기에 저장된 콘텐츠", "Content on this device")}</h2>
-            <p className="pwa-offline__caches-empty">
+          {cachedResources !== null ? (
+            <p className="m-0 mt-2 text-sm text-fg-2">{bi(`캐시된 리소스 ${cachedResources}개`, `${cachedResources} cached resources`)}</p>
+          ) : null}
+          {cachesChecked && cachesInfo.length === 0 ? (
+            <p className="m-0 mt-2 text-sm leading-6 text-fg-2">
               {bi(
                 "아직 기기에 저장된 콘텐츠가 없어요. 온라인에서 스튜디오를 한 번 열면 자주 쓰는 화면이 기기에 저장돼요.",
                 "Nothing is saved on this device yet. Open the studio once while online and the screens you use most will be saved here.",
               )}
             </p>
-          </section>
-        ) : null}
-
-        {cachesInfo.length > 0 && (
-          <section className="pwa-offline__caches" aria-label={bi("오프라인 저장소", "Offline storage")}>
-            <h2>{bi("기기에 저장된 콘텐츠", "Content on this device")}</h2>
-            <ul>
+          ) : null}
+          {cachesInfo.length > 0 ? (
+            <ul className="m-0 mt-3 grid list-none gap-2 p-0 text-sm">
               {cachesInfo.map((cache) => (
-                <li key={cache.name}>
-                  <span className="pwa-offline__cache-name">{shortCacheName(cache.name)}</span>
-                  <span className="pwa-offline__cache-count">
-                    {cache.entries >= 0
-                      ? bi(`${cache.entries}개`, `${cache.entries} items`)
-                      : bi("확인 불가", "unknown")}
+                <li key={cache.name} className="flex justify-between gap-3">
+                  <span className="min-w-0 truncate text-fg">{shortCacheName(cache.name)}</span>
+                  <span className="shrink-0 tabular-nums text-fg-2">
+                    {cache.entries >= 0 ? bi(`${cache.entries}개`, `${cache.entries} items`) : bi("확인 불가", "unknown")}
                   </span>
                 </li>
               ))}
             </ul>
-          </section>
-        )}
+          ) : null}
+        </Fold>
 
-        <section className="pwa-offline__features" aria-label={bi("오프라인에서 할 수 있는 것", "What you can do offline")}>
-          <h2>{bi("오프라인에서 할 수 있는 것", "What you can do offline")}</h2>
-          <ul>
+        <Fold icon={PenLine} title={bi("오프라인에서 되는 것", "What works offline")} label={bi("오프라인에서 할 수 있는 것", "What you can do offline")}>
+          <ul className="m-0 grid list-none gap-4 p-0">
             {OFFLINE_FEATURES.map((feature) => (
-              <li key={feature.ko}>
-                <span className="pwa-offline__feature-icon" aria-hidden="true">
-                  <feature.icon size={20} />
-                </span>
-                <div>
-                  <strong>{bi(feature.ko, feature.en)}</strong>
+              <li key={feature.ko} className="flex gap-3">
+                <feature.icon size={20} aria-hidden="true" className="mt-0.5 shrink-0 text-accent" />
+                <span className="min-w-0 text-sm leading-6 text-fg-2">
+                  <strong className="block text-fg">{bi(feature.ko, feature.en)}</strong>
                   <span>{bi(feature.koDescription, feature.enDescription)}</span>
-                </div>
+                </span>
               </li>
             ))}
           </ul>
-        </section>
+        </Fold>
 
-        <button
-          type="button"
-          className="pwa-offline__install-link"
-          onClick={openPwaInstallShowcase}
-        >
-          {bi("앱으로 설치하면 오프라인이 더 편해져요 →", "Installing the app makes offline even better →")}
-        </button>
+        <Fold icon={Music} title={bi("음악", "Music")} label={bi("음악 설정", "Music settings")}>
+          <div id="workspace-audio-dock" className="flex min-h-11 items-center" />
+        </Fold>
       </div>
     </section>
   );

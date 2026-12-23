@@ -3,7 +3,6 @@ import "./discover-cover-reel.css";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 
-import { ScenePanel } from "@/shared/components/scene/ScenePanel";
 import { TitlePoster } from "@/shared/components/title-poster";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import type { Title } from "@/shared/lib/types";
@@ -32,7 +31,7 @@ function ReelSlide({ title, index, onStep }: {
           title={title}
           size="hero"
           priority={index === 0}
-          sizes="(max-width: 767px) calc(100vw - 2rem), min(calc((100svh - 13.5rem) * 0.75), 34.5rem)"
+          sizes="(max-width: 767px) calc(100vw - 2rem), clamp(15rem, calc((100svh - 32rem) * 0.75), 30rem)"
           titleAs="div"
           unframed
         />
@@ -58,7 +57,7 @@ export interface DiscoverCoverReelProps {
 
 /**
  * 오늘의 작품 표지가 화면을 채우고, 옆으로 밀면 다음 작품이 온다.
- * 작품이 없으면 가짜 표지를 만들지 않고 장면 한 장을 둔다.
+ * 작품이 없으면 가짜 표지를 만들지 않고 자리를 비운다. 그림은 쪽 머리의 장면이 맡는다.
  */
 export function DiscoverCoverReel({ snapshot, loading }: DiscoverCoverReelProps) {
   const bt = useBilingual("DiscoverCoverReel");
@@ -112,13 +111,7 @@ export function DiscoverCoverReel({ snapshot, loading }: DiscoverCoverReelProps)
     );
   }
 
-  if (titles.length === 0) {
-    return (
-      <div className="discover-reel" data-state="empty">
-        <ScenePanel scene="gallery" ratio="wide" priority className="discover-reel__scene" />
-      </div>
-    );
-  }
+  if (titles.length === 0) return null;
 
   return (
     <section className="discover-reel" aria-roledescription={bt("넘겨 보기", "carousel")}

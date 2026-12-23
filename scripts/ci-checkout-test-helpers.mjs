@@ -3,20 +3,28 @@ import { spawnSync } from "node:child_process";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-/** 긴 조건식 대신 작업 env로 전달하는 정적 3D 목록만 개별 조건으로 펼친다. */
-export function expandStageCheckoutInputs(block) {
-  if (!block.includes("STUDIO_STAGE_PATHS")) return block;
-  const lists = [...block.matchAll(/^ {6}STUDIO_STAGE_PATHS: \|-\n((?: {8}[^\n]+\n)+)/gmu)];
-  assert.equal(lists.length, 1, "작업의 3D 입력 목록은 한 번만 선언해야 합니다.");
-  const paths = lists[0][1].trimEnd().split("\n").map((line) => {
-    assert.match(line, /^ {8}\/apps\/web\/public\/(?:assets|vrm)\/[A-Za-z0-9_./*-]+$/u, "3D 목록에는 정적 공개 자산 경로만 허용합니다.");
-    assert.ok(!line.includes(".."), "3D 자산은 상위 폴더를 참조할 수 없습니다.");
-    return line.slice(8);
-  });
-  assert.equal(new Set(paths).size, paths.length, "3D 체크아웃 입력이 중복됐습니다.");
-  const condition = /^ {12}\$\{\{ (matrix\.shard == 'studio-3d'|github\.event_name == 'pull_request') && env\.STUDIO_STAGE_PATHS \|\| '' \}\}$/gmu;
-  assert.equal([...block.matchAll(condition)].length, 1, "3D 입력은 지정한 작업의 최초 체크아웃에서 한 번만 참조해야 합니다.");
-  return block.replace(condition, (_, when) => paths.map((path) => `            \${{ ${when} && '${path}' || '' }}`).join("\n"));
+/** 작업 env로 전달하는 정적 목록과 그 목록을 받을 수 있는 조건. */
+const STAGE_CHECKOUT_LISTS = Object.freeze({
+  STUDIO_STAGE_PATHS: "matrix\\.shard == 'studio-3d'|github\\.event_name == 'pull_request'",
+  STUDIO_CHARACTER_PATHS: "matrix\\.shard == 'studio-character'",
+});
+
+/** 긴 조건식 대신 작업 env로 전달하는 정적 3D·캐릭터 목록만 개별 조건으로 펼친다. */
+export function expandStageCheckoutInputs(source) {
+  return Object.entries(STAGE_CHECKOUT_LISTS).reduce((block, [name, conditions]) => {
+    if (!block.includes(name)) return block;
+    const lists = [...block.matchAll(new RegExp(`^ {6}${name}: \\|-\\n((?: {8}[^\\n]+\\n)+)`, "gmu"))];
+    assert.equal(lists.length, 1, `${name}: 작업의 입력 목록은 한 번만 선언해야 합니다.`);
+    const paths = lists[0][1].trimEnd().split("\n").map((line) => {
+      assert.match(line, /^ {8}\/apps\/web\/public\/(?:assets|vrm)\/[A-Za-z0-9_./*-]+$/u, `${name}: 목록에는 정적 공개 자산 경로만 허용합니다.`);
+      assert.ok(!line.includes(".."), `${name}: 자산은 상위 폴더를 참조할 수 없습니다.`);
+      return line.slice(8);
+    });
+    assert.equal(new Set(paths).size, paths.length, `${name}: 체크아웃 입력이 중복됐습니다.`);
+    const condition = new RegExp(`^ {12}\\$\\{\\{ (${conditions}) && env\\.${name} \\|\\| '' \\}\\}$`, "gmu");
+    assert.equal([...block.matchAll(condition)].length, 1, `${name}: 입력은 지정한 작업의 최초 체크아웃에서 한 번만 참조해야 합니다.`);
+    return block.replace(condition, (_, when) => paths.map((path) => `            \${{ ${when} && '${path}' || '' }}`).join("\n"));
+  }, source);
 }
 
 /** 테스트가 사용하는 두 종류의 알려진 checkout 조건식만 해석한다. */

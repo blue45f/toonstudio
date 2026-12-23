@@ -1,6 +1,7 @@
-import { ChevronDown, SlidersHorizontal } from "lucide-react";
-import { useId, useState, type ReactNode } from "react";
+import { SlidersHorizontal, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 
+import { MoreMenu } from "@/shared/components/scene/MoreMenu";
 import { TitleFilterPanel } from "@/shared/components/title-filter-panel";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { countActiveTitleFilters, type TitleFilterState } from "@/shared/lib/title-filters";
@@ -18,7 +19,6 @@ interface CalendarFiltersProps {
   savedCount: number;
   remember: boolean;
   onToggleRemember: () => void;
-  actions: ReactNode;
 }
 
 /** 기억한 필터·수동 변경·초기화를 실제 값과 대조해 오래된 프리셋 선택 표시를 방지한다. */
@@ -37,12 +37,21 @@ function calendarPresetForFilters(filters: TitleFilterState): CalendarBmFilterId
   return null;
 }
 
-export function CalendarFilters({ filters, onChange, onPreset, platforms, savedCount, remember, onToggleRemember, actions }: CalendarFiltersProps) {
+export function CalendarFilters({ filters, onChange, onPreset, platforms, savedCount, remember, onToggleRemember }: CalendarFiltersProps) {
   const bt = useBilingual("CalendarPage");
   const [open, setOpen] = useState(false);
-  const panelId = useId();
   const activePreset = calendarPresetForFilters(filters);
-  const activeCount = countActiveTitleFilters(filters);
+  // 이용권·연재 방식은 이름표 글자가 이미 말한다. 그 밖에 켜 둔 조건만 수로 덧붙인다.
+  const extraCount = countActiveTitleFilters({ ...filters, pricing: [], status: [], yearRange: null });
+  const controlsRef = useRef<HTMLDivElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (open) closeRef.current?.focus();
+  }, [open]);
+  const closePanel = () => {
+    setOpen(false);
+    controlsRef.current?.querySelector("button")?.focus();
+  };
   const copy: Record<CalendarBmFilterId, readonly [string, string]> = {
     all: ["전체 연재작", "All series"],
     "wait-free": ["기다리면 무료", "Wait-free"],
@@ -54,41 +63,27 @@ export function CalendarFilters({ filters, onChange, onPreset, platforms, savedC
     ],
     completed: ["완결 정주행", "Completed series"],
   };
-  const presetButton = (id: CalendarBmFilterId) => (
-    <button key={id} type="button" className="calendar-preset" aria-pressed={activePreset === id} onClick={() => onPreset(id)}>{bt(...copy[id])}</button>
-  );
+
+  const presetName = activePreset ? bt(...copy[activePreset]) : bt("직접 고른 조건", "Custom");
+  const menuName = bt("이용권·연재 방식", "Access and release type");
 
   return (
-    <div className="calendar-controls">
-      <div className="calendar-primary-presets" role="group" aria-label={bt("이용권·연재 방식 빠른 필터", "Business model & release filter")} data-testid="calendar-bm-filter-bar">
-        {CALENDAR_BM_FILTERS.slice(0, 3).map(({ id }) => presetButton(id))}
-        <div className="calendar-more-select">
-          <select aria-label={bt("추가 연재 조건", "More release conditions")} value={activePreset === "new" || activePreset === "completed" ? activePreset : ""} onChange={(event) => {
-            if (event.target.value === "") {
-              onPreset("all");
-              return;
-            }
-            const selected = CALENDAR_BM_FILTERS.find((entry) => entry.id === event.target.value);
-            if (selected) onPreset(selected.id);
-          }}>
-            <option value="">{activePreset === "new" || activePreset === "completed" ? bt("추가 조건 해제", "Clear extra condition") : bt("더 보기", "More")}</option>
-            {CALENDAR_BM_FILTERS.slice(3).map(({ id }) => <option key={id} value={id}>{bt(...copy[id])}</option>)}
-          </select>
-          <ChevronDown size={14} aria-hidden="true" />
-        </div>
+    <div className="calendar-controls" ref={controlsRef}>
+      <div data-testid="calendar-bm-filter-bar">
+        <MoreMenu
+          label={extraCount > 0 ? bt(`${menuName}, 필터 ${extraCount}개 적용 중`, `${menuName}, ${extraCount} filters applied`) : menuName}
+          text={extraCount > 0 ? `${presetName} +${extraCount}` : presetName}
+          items={[
+            ...CALENDAR_BM_FILTERS.map(({ id }) => ({ id, label: bt(...copy[id]), active: activePreset === id, onSelect: () => onPreset(id) })),
+            { id: "panel", label: bt("필터 더 보기", "More filters"), icon: SlidersHorizontal, opensPanel: true, onSelect: () => setOpen(true) },
+          ]}
+        />
       </div>
-      <button type="button" className="calendar-filter-toggle" aria-expanded={open} aria-controls={panelId} onClick={() => setOpen((current) => !current)}>
-        <SlidersHorizontal size={15} aria-hidden="true" />
-        <span className="calendar-filter-label-wide">{bt("플랫폼·상세 필터", "Platforms and filters")}</span>
-        <span className="calendar-filter-label-small">{bt("필터", "Filters")}</span>
-        {activeCount > 0 ? <span className="calendar-filter-count">{activeCount}</span> : null}
-        <ChevronDown size={14} aria-hidden="true" className={open ? "calendar-chevron-open" : undefined} />
-      </button>
-      <div className="calendar-controls-actions">{actions}</div>
-      {open && <section id={panelId} className="calendar-filter-panel" aria-label={bt("연재 조건과 플랫폼", "Release conditions and platforms")}>
-        <div className="calendar-mobile-presets" role="group" aria-label={bt("모바일 이용권·연재 방식", "Mobile release conditions")}>
-          {CALENDAR_BM_FILTERS.map(({ id }) => presetButton(id))}
-        </div>
+      {open && <section className="calendar-filter-panel" aria-label={bt("연재 조건과 플랫폼", "Release conditions and platforms")}>
+        <button ref={closeRef} type="button" className="calendar-filter-close" onClick={closePanel}>
+          <X size={16} aria-hidden="true" />
+          {bt("필터 닫기", "Close filters")}
+        </button>
         {platforms.length > 0 && <div>
           <div className="calendar-platform-heading">
             <p>{bt("표시할 플랫폼", "Platforms to show")}</p>

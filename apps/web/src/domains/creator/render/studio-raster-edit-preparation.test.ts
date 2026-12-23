@@ -742,6 +742,13 @@ describe("editable raster copy planning", () => {
     expect(unsupported.ok ? "" : resolveStudioRasterEditReason(unsupported.reason)).toContain("‘클립 선화’");
     expect(unsupported.ok ? "" : resolveStudioRasterEditReason(unsupported.reason)).not.toContain("병합");
 
+    // SVG에 없어 비슷한 모드로 바꿔 그리는 레이어도 그대로 복사한 것이 아니다.
+    for (const blendMode of ["linear-burn", "divide"]) {
+      expect(planStudioEditableRasterCopy({
+        pageId: "page-1", width: 320, height: 480, elements: [line("blended", { blendMode })], includeBackground: false,
+      })).toMatchObject({ ok: false, code: "unsupported-fidelity", reason: { params: { actions: "blend" } } });
+    }
+
     expect(planStudioEditableRasterCopy({
       pageId: "page-1",
       width: 320,

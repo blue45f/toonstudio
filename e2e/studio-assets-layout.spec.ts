@@ -20,7 +20,9 @@ for (const language of ["ko", "en"] as const) {
     await page.goto(`/studio/assets?project=${PROJECT}`, { waitUntil: "domcontentloaded" });
     const hub = page.locator("[data-studio-asset-hub]");
     await expect(hub).toBeVisible();
-    const guide = hub.locator("details");
+    // 소개·소리·숫자(ⓘ)를 열면 활용 예시 접기가 나온다.
+    await page.locator("main .page-extras__trigger").click();
+    const guide = hub.locator("details").filter({ has: page.locator(".studio-asset-visual-intro") });
     await expect(guide).not.toHaveAttribute("open", "");
     await guide.locator("summary").click();
     const intro = page.locator(".studio-asset-visual-intro");
@@ -68,13 +70,17 @@ for (const language of ["ko", "en"] as const) {
       }
     }
     await page.setViewportSize({ width: 390, height: 844 });
-    const lastView = hub.locator("nav a").last();
+    // 다른 소재 화면은 그림 위 이름표를 눌러 고른다.
+    await hub.locator("button.scene-switch").click();
+    const lastView = page.locator("a.more-menu__item").last();
     await lastView.focus();
     await expect(lastView).toBeFocused();
     const tab = await lastView.boundingBox();
     expect(tab).not.toBeNull();
     expect(tab!.x).toBeGreaterThanOrEqual(0);
     expect(tab!.x + tab!.width).toBeLessThanOrEqual(390);
+    await page.keyboard.press("Escape");
+    await expect(lastView).toHaveCount(0);
     await guide.locator("summary").focus();
     await page.keyboard.press("Enter");
     await expect(guide).not.toHaveAttribute("open", "");
@@ -85,19 +91,23 @@ for (const language of ["ko", "en"] as const) {
 test("전문 제작 도구는 작은 화면과 강제색에서도 이름·선택·작품 경로를 유지한다", async ({ page }, testInfo) => {
   await page.goto("/studio/assets?project=tool-art-review", { waitUntil: "domcontentloaded" });
   const suite = page.getByTestId("studio-specialist-suite-bar");
+  const all = suite.getByRole("button", { name: "전문 도구 전체", exact: true });
+  await expect(all).toHaveAttribute("aria-expanded", "false");
+  await all.click();
+  await expect(all).toHaveAttribute("aria-expanded", "true");
   const model = suite.locator('a[href="/studio/3d/dcc/model?project=tool-art-review"]');
   const space = suite.locator('a[href="/studio/p/tool-art-review/space"]');
   const artwork = space.locator('[data-studio-tool-art="space"]');
   const atlas = artwork.locator('img');
   const glyph = artwork.locator('svg');
-  await expect(model).toHaveAccessibleName(/정밀 3D 모델러|Precision 3D Modeler/u);
+  await expect(model).toHaveAccessibleName(/정밀 모델러|Precision Modeler/u);
   await expect(space).toHaveAccessibleName(/가상 스튜디오|Virtual studio/u);
   const drawings = suite.locator("[data-studio-tool-art]");
-  await expect(drawings).toHaveCount(9);
+  await expect(drawings).toHaveCount(11);
   for (const width of [390, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     const stage = suite.locator('a[href^="/studio/bg3d"]');
-    const character = suite.locator('a[href^="/studio/assets/characters/new"]');
+    const character = suite.locator('a[href^="/studio/character"]');
     await stage.focus();
     await page.keyboard.press("Tab");
     await expect(character).toBeFocused();
@@ -115,7 +125,7 @@ test("전문 제작 도구는 작은 화면과 강제색에서도 이름·선택
     // 그림 아틀라스는 은퇴했다: 선 글리프만 있고 <img>는 없다.
     await expect(atlas).toHaveCount(0);
     await expect(glyph).toBeVisible();
-    await expect(suite.locator("[data-studio-tool-art] > svg")).toHaveCount(9);
+    await expect(suite.locator("[data-studio-tool-art] > svg")).toHaveCount(11);
     await testInfo.attach(`specialist-tools-line-${width}`, { body: await suite.screenshot(), contentType: "image/png" });
     await page.emulateMedia({ forcedColors: "active" });
     await expect(atlas).toHaveCount(0);

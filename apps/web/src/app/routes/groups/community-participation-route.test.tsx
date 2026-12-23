@@ -45,9 +45,9 @@ afterEach(() => {
 
 describe("참여 화면의 지연 로딩 경계", () => {
   it.each([
-    { path: "/community/participate", lang: "ko", heading: "당신의 경험을 들려주세요", title: "참여 제안 · 툰스튜디오", breadcrumb: "현재 위치", leaf: "독자·작가 참여" },
-    { path: "/community/participate/", lang: "ko", heading: "당신의 경험을 들려주세요", title: "참여 제안 · 툰스튜디오", breadcrumb: "현재 위치", leaf: "독자·작가 참여" },
-    { path: "/community/participate", lang: "en", heading: "Tell us about your experience", title: "Participation · ToonStudio", breadcrumb: "Breadcrumb", leaf: "Reader & creator participation" },
+    { path: "/community/participate", lang: "ko", heading: "참여하기", title: "참여 제안 · 툰스튜디오", breadcrumb: "현재 위치", leaf: "독자·작가 참여" },
+    { path: "/community/participate/", lang: "ko", heading: "참여하기", title: "참여 제안 · 툰스튜디오", breadcrumb: "현재 위치", leaf: "독자·작가 참여" },
+    { path: "/community/participate", lang: "en", heading: "Take part", title: "Participation · ToonStudio", breadcrumb: "Breadcrumb", leaf: "Reader & creator participation" },
   ] as const)("$path ($lang) 진입 후 현재 위치와 페이지 소유 제목을 유지한다", async ({ path, lang, heading, title, breadcrumb, leaf }) => {
     useI18n.setState({ lang });
     const route = communityRoutes.find((item) => item.id === "community-participate");

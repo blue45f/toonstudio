@@ -15,9 +15,6 @@ import type {
 
 const KIND_HREFS = [
   "/market/browse?kind=brush",
-  "/market/browse?kind=filter",
-  "/market/browse?kind=palette",
-  "/market/browse?kind=template",
   "/market/browse?kind=3d-preset",
   "/market/browse?kind=3d-asset",
   "/market/browse?kind=asset",
@@ -124,36 +121,65 @@ async function routeMarketDetail(
   );
 }
 
-test("마켓 홈은 카테고리 6종과 CTA를 렌더링한다", async ({ page }) => {
+/** 화면 머리의 ⋯ 메뉴 항목. */
+function moreItem(page: import("@playwright/test").Page, name: string) {
+  return page.locator(".more-menu__item").filter({ hasText: new RegExp(`^${name}$`, "u") });
+}
+
+/** 소재 종류는 지금 고른 이름표 하나로 보이고, 누르면 여섯 갈래가 나온다. */
+async function chooseKind(page: import("@playwright/test").Page, current: string, next: string) {
+  const group = page.getByRole("group", { name: "소재 종류 선택" });
+  await group.getByRole("button", { name: `소재 종류: ${current}`, exact: true }).click();
+  await moreItem(page, next).click();
+  await expect(group.getByRole("button", { name: `소재 종류: ${next}`, exact: true })).toBeVisible();
+}
+
+/** 상세의 접힌 줄을 제목으로 편다. */
+async function openFold(page: import("@playwright/test").Page, title: string) {
+  const fold = page.locator("details.market-fold").filter({ has: page.locator("summary > strong", { hasText: new RegExp(`^${title}$`, "u") }) });
+  if (await fold.getAttribute("open") === null) await fold.locator(":scope > summary").click();
+  await expect(fold).toHaveAttribute("open");
+  return fold;
+}
+
+test("마켓 홈은 소재 종류 그림과 찾기·공유 동선을 렌더링한다", async ({ page }) => {
   await page.goto("/market");
-  await expect(page.getByRole("heading", { level: 1, name: /웹툰의 한 컷을,.*더 깊게 만드는 재료\./u })).toBeVisible();
-  await expect(page.getByRole("link", { name: "소재 찾기", exact: true })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Studio에서 공유" })).toBeVisible();
-
-  const moreSummaries = page.locator("details > summary").filter({ hasText: /카테고리 \d+개 더 보기/u });
-  const summaryCount = await moreSummaries.count();
-  for (let index = 0; index < summaryCount; index += 1) {
-    await moreSummaries.nth(index).click();
-  }
-
-  for (const href of KIND_HREFS) {
-    await expect(page.locator(`a[href="${href}"]`).first()).toBeVisible();
-  }
+  await expect(page.getByRole("heading", { level: 1, name: "소재 마켓", exact: true })).toBeVisible();
+  await expect(page.getByRole("searchbox", { name: "찾고 싶은 소재" })).toBeVisible();
+  const kinds = page.getByRole("navigation", { name: "소재 종류", exact: true });
+  await expect(kinds.getByRole("link")).toHaveCount(7);
+  for (const href of KIND_HREFS) await expect(kinds.locator(`a[href^="${href}"]`).first()).toBeVisible();
+  await page.locator("main .market-home-head .more-menu__trigger, main .scene-head__more").last().click();
   await expect(page).toHaveTitle(/소재 마켓|Material Market/);
+  // 둘러보기와 공유는 목적별 화면으로 이어지고, 그 화면에 목록·등록으로 가는 길이 있다.
+  await moreItem(page, "둘러보기").click();
+  await expect(page).toHaveURL(/\/market\?section=explore$/u);
+  await expect(page.locator('main a[href="/market/browse"]').first()).toBeVisible();
+  await page.goBack();
+  await expect(kinds).toBeVisible();
+  await page.locator("main .market-home-head .more-menu__trigger, main .scene-head__more").last().click();
+  await moreItem(page, "소재 공유").click();
+  await expect(page).toHaveURL(/\/market\?section=sell$/u);
+  await expect(page.locator('main a[href="/market/publish"]').first()).toBeVisible();
 });
 
-test("마켓 탐색은 종류 칩 필터와 라이선스 필터를 제공한다", async ({ page }) => {
+test("마켓 탐색은 종류 이름표와 라이선스 필터를 제공한다", async ({ page }) => {
   await page.goto("/market/browse");
-  await expect(page.getByRole("heading", { name: "리소스 찾기" })).toBeVisible();
-
-  const kindGroup = page.getByRole("group", { name: "어떤 리소스가 필요한가요?" });
-  await expect(kindGroup.getByRole("button", { name: "전체" })).toBeVisible();
-  for (const label of ["템플릿", "2D 에셋", "3D", "브러시", "색·보정"]) {
-    await expect(kindGroup.getByRole("button", { name: label, exact: true })).toBeVisible();
+  const group = page.getByRole("group", { name: "소재 종류 선택" });
+  await group.getByRole("button", { name: "소재 종류: 전체", exact: true }).click();
+  for (const label of ["전체", "템플릿", "2D 소재", "3D", "브러시", "색·보정"]) {
+    await expect(moreItem(page, label)).toBeVisible();
+  }
+  await page.keyboard.press("Escape");
+  for (const [current, next, kind] of [["전체", "템플릿", "template"], ["템플릿", "색·보정", "filter|palette"]] as const) {
+    await chooseKind(page, current, next);
+    await expect(page).toHaveURL(new RegExp(`/market/browse\\?kind=(?:${kind})$`, "u"));
   }
 
-  await page.getByText("세부 조건").click();
-  await expect(page.getByRole("button", { name: "전체 라이선스" })).toBeVisible();
+  await page.getByRole("button", { name: /^필터/u }).click();
+  const license = page.getByRole("combobox", { name: "라이선스 필터", exact: true });
+  await expect(license).toBeVisible();
+  await expect(license.locator("option").first()).toHaveText("전체 라이선스");
 });
 
 test("배급자·검색·종류·라이선스 조건을 API에 전달하고 한 번에 초기화한다", async ({ page }) => {
@@ -182,7 +208,8 @@ test("배급자·검색·종류·라이선스 조건을 API에 전달하고 한 
       + "&tag=lineart&kind=brush&license=cc0-1.0",
   );
   await expect(page.getByRole("heading", { name: "브러시 찾기" })).toBeVisible();
-  await expect(page.getByLabel("마켓 리소스 검색")).toHaveValue("잉크");
+  await expect(page.getByRole("searchbox", { name: "어떤 소재가 필요한가요?" })).toHaveValue("잉크");
+  await page.getByRole("button", { name: /^필터/u }).click();
   await expect(page.getByRole("combobox", { name: "정렬 기준" })).toHaveValue(
     "relevance",
   );
@@ -192,9 +219,9 @@ test("배급자·검색·종류·라이선스 조건을 API에 전달하고 한 
   await expect(publisherFilter).toContainText("선택한 배급자");
   await expect(publisherFilter).not.toContainText(publisherId);
   await expect(
-    page.getByRole("group", { name: "어떤 리소스가 필요한가요?" })
-      .getByRole("button", { name: "브러시", exact: true }),
-  ).toHaveAttribute("aria-pressed", "true");
+    page.getByRole("group", { name: "소재 종류 선택" })
+      .getByRole("button", { name: "소재 종류: 브러시", exact: true }),
+  ).toBeVisible();
   await expect.poll(() => observedRequests.length).toBeGreaterThan(0);
 
   const filteredRequest = observedRequests.at(-1)!;
@@ -214,7 +241,7 @@ test("배급자·검색·종류·라이선스 조건을 API에 전달하고 한 
   const requestCountBeforeReset = observedRequests.length;
   await page.getByRole("button", { name: "조건 초기화", exact: true }).click();
   await expect(page).toHaveURL(/\/market\/browse$/u);
-  await expect(page.getByLabel("마켓 리소스 검색")).toHaveValue("");
+  await expect(page.getByRole("searchbox", { name: "어떤 소재가 필요한가요?" })).toHaveValue("");
   await expect(page.getByRole("button", { name: /배급자: .* 필터 제거/u })).toHaveCount(0);
   await expect.poll(() => observedRequests.length).toBeGreaterThan(requestCountBeforeReset);
 
@@ -236,9 +263,7 @@ test("마켓 홈에서 선택한 종류 조건은 브라우저 뒤로·앞으로
   );
 
   await page.goto("/market");
-  await page.getByRole("link", { name: "소재 찾기", exact: true }).click();
-  const kindGroup = page.getByRole("group", { name: "어떤 리소스가 필요한가요?" });
-  await kindGroup.getByRole("button", { name: "브러시", exact: true }).click();
+  await page.getByRole("navigation", { name: "소재 종류", exact: true }).getByRole("link", { name: "브러시", exact: true }).click();
   await expect(page).toHaveURL(/\/market\/browse\?kind=brush$/u);
 
   await page.goBack();
@@ -246,20 +271,15 @@ test("마켓 홈에서 선택한 종류 조건은 브라우저 뒤로·앞으로
   await page.goForward();
   await expect(page).toHaveURL(/\/market\/browse\?kind=brush$/u);
   await expect(
-    page.getByRole("group", { name: "어떤 리소스가 필요한가요?" })
-      .getByRole("button", { name: "브러시", exact: true }),
-  ).toHaveAttribute("aria-pressed", "true");
+    page.getByRole("group", { name: "소재 종류 선택" })
+      .getByRole("button", { name: "소재 종류: 브러시", exact: true }),
+  ).toBeVisible();
 });
 
-test("종류 칩은 URL 파라미터를 갱신한다", async ({ page }) => {
+test("종류 이름표는 URL 파라미터를 갱신한다", async ({ page }) => {
   await page.goto("/market/browse");
-  const kindGroup = page.getByRole("group", { name: "어떤 리소스가 필요한가요?" });
-  await kindGroup.getByRole("button", { name: "브러시", exact: true }).click();
+  await chooseKind(page, "전체", "브러시");
   await expect(page).toHaveURL(/market\/browse\?kind=brush$/);
-  await expect(kindGroup.getByRole("button", { name: "브러시", exact: true })).toHaveAttribute(
-    "aria-pressed",
-    "true"
-  );
 });
 
 test("없는 리소스 상세는 404 안내 또는 오류 상태로 흐름 제어한다", async ({ page }) => {
@@ -336,9 +356,14 @@ test("리소스 상세 페이지에서 브러시 인터랙티브 캔버스를 �
 
   await page.goto(`/market/resource/${resourceId}`);
   await expect(page.getByRole("heading", { name: "먹물 G펜 프로" })).toBeVisible();
-  await expect(page.getByText("웹툰 인물 펜선용 고감도 잉크 브러시")).toBeVisible();
+  const about = await openFold(page, "소개·숫자");
+  await expect(about.getByText("웹툰 인물 펜선용 고감도 잉크 브러시")).toBeVisible();
+  await openFold(page, "받기·보관");
   await expect(page.getByRole("link", { name: "스튜디오에 브러시 팩 설치" }).first()).toBeVisible();
-  await expect(page.getByRole("button", { name: "메타데이터 스냅샷 다운로드" })).toBeVisible();
+  // 패키지 정보는 "미리보기와 구성" 안의 기술 정보 접기에 있다.
+  const contents = await openFold(page, "미리보기와 구성");
+  await contents.locator("[data-market-technical-details] > summary").click();
+  await expect(contents.getByRole("button", { name: "메타데이터 스냅샷 다운로드" })).toBeVisible();
 
   // 브러시 캔버스 프리뷰 확인
   await expect(
@@ -501,7 +526,9 @@ test("에셋 상세는 비어 있는 표지 대신 실제 Studio 적용 정보�
   await expect(page.getByRole("heading", { name: record.name })).toBeVisible();
   await expect(page.getByRole("heading", { name: "소재 적용 정보 · 카페 트레이" })).toBeVisible();
   await expect(page.getByText("studio-asset:cafe-tray-set")).toBeVisible();
-  await expect(page.getByRole("link", { name: "스튜디오 캔버스에 소재 삽입" })).toBeVisible();
+  const get = await openFold(page, "받기·보관");
+  await expect(get.getByRole("link", { name: "스튜디오 캔버스에 소재 삽입" })).toBeVisible();
+  await openFold(page, "버전");
   await expect(page.getByRole("heading", { name: "버전 및 릴리스 노트" })).toBeVisible();
   await expect(page.getByText("E2E 공개 릴리스 노트")).toBeVisible();
   await expect(page.getByRole("link", { name: `v${record.resourceVersion}` })).toHaveAttribute(
@@ -562,6 +589,7 @@ test("모바일 3D 상세는 긴 recipe와 package ID에서도 수평 오버플�
   await routeMarketDetail(page, record);
 
   await page.goto(`/market/resource/${record.id}`);
+  await openFold(page, "미리보기와 구성");
 
   await expect(
     page.getByRole("heading", { name: "3D 프리셋 참고 일러스트 (도시 블록과 카메라)" }),

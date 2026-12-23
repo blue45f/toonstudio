@@ -1,11 +1,12 @@
 import { formatI18nTemplate, translateBilingualValueForActiveLocale, useBilingualI18nRevision } from "@/shared/lib/i18n-bilingual-copy";
-import { ArrowRight, ChevronDown, FileUp, FileText, GraduationCap, LayoutGrid, ListTree, MessageSquareText, MoreHorizontal, Pencil } from "lucide-react";
+import { Archive, ArrowRight, ChevronDown, FileUp, FileText, GraduationCap, LayoutGrid, ListTree, MessageSquareText, Pencil, Search, Trash2 } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState, type ComponentProps } from "react";
 
 import Link from "@/shared/navigation/router-link";
-import { MoreMenu } from "@/shared/components/scene/MoreMenu";
+import { SceneHead } from "@/shared/components/scene/SceneHead";
 import { WorkflowIllustration } from "@/shared/components/site-experience/WorkflowIllustration";
 import { buttonClass } from "@/shared/components/ui/button-utils";
+import { useUi } from "@/shared/lib/ui-store";
 
 import type { StudioProjectLibraryEntry } from "../project/project-library-store";
 import { STUDIO_START_GATEWAY_HREF } from "../workspace/start-entry";
@@ -24,7 +25,7 @@ import { StudioProjectLibraryWorkflowDrawer } from "./StudioProjectLibraryWorkfl
 import { StudioProjectLibraryFastStartStrip } from "./StudioProjectLibraryFastStartStrip";
 import { StudioEmptyEmblemLauncher, StudioStorageFlowStrip } from "./StudioFormatVisualCards";
 import { StudioProjectLibrarySearchRow } from "./StudioProjectLibraryManagementHeader";
-import { STUDIO_PROJECT_LIBRARY_MANAGEMENT_DESCRIPTIONS, studioProjectLibraryDateLabel } from "./studio-project-library-management-model";
+import { STUDIO_PROJECT_LIBRARY_MANAGEMENT_DESCRIPTIONS, STUDIO_PROJECT_LIBRARY_MANAGEMENT_LABELS, studioProjectLibraryDateLabel, studioProjectLibraryManagementViewHref } from "./studio-project-library-management-model";
 import { StudioDialogueSampleStart } from "../workspace/StudioDialogueSampleStart";
 import { StudioExampleProjectBanner } from "../workspace/StudioExampleProjectBanner";
 import { StudioSampleManuscriptCard } from "../workspace/StudioSampleManuscriptCard";
@@ -104,6 +105,7 @@ export function StudioProjectLibraryManagementContent({
   const [selectionMode, setSelectionMode] = useState(false);
   const [largeFileUploadOpen, setLargeFileUploadOpen] = useState(false);
   const quickDraw = useStudioQuickStartLink("webtoon");
+  const openCommandPalette = useUi((state) => state.openCommandPalette);
   const recentRename = useStudioProjectCardRename();
   const selectionVisible = selectionMode || selectedIds.size > 0;
 
@@ -212,7 +214,7 @@ export function StudioProjectLibraryManagementContent({
   // 첫 작업은 바로 그리기와 파일 가져오기로 시작한다. 예제와 제작 도구는 원고 목록 뒤에서 안내한다.
   // 시딩된 예제는 개인 활동으로 올리지 않고 실제로 이어 갈 원고가 있을 때만 대표 카드로 보여 준다.
   const listToolsVisible = viewCounts.active >= STUDIO_LIBRARY_LIST_TOOLS_MIN_WORKS;
-  // 빈 작업실: 시작 방법을 보여주는 그림 한 장과 '그리기' 하나. 파일 열기는 작게, 다른 시작은 ⋯ 안에 둔다.
+  // 빈 작업실: 장면 한 장, 제목, '그리기' 하나. 파일 열기·검색·보관함은 모두 ⋯ 안에 둔다.
   const firstWork = !hasPersonalResume && !recentOwnerWork ? (
     <section
       aria-labelledby="studio-library-first-work-title"
@@ -220,41 +222,34 @@ export function StudioProjectLibraryManagementContent({
       className="studio-library-first-scene"
     >
       <h2 id="studio-library-first-work-title" className="sr-only whitespace-nowrap [word-break:keep-all]">{bi("첫 원고", "First manuscript")}</h2>
-      <img
-        className="studio-library-first-scene__art"
-        src="/brand/page-guides/studio-library-start.webp"
-        alt=""
-        width={1152}
-        height={648}
-        decoding="async"
-      />
-      {quickDraw.state === "blocked" ? (
-        <p role="alert" className="studio-library-first-scene__alert">
-          {bi("이 브라우저에 새 작품을 저장하지 못했어요.", "Couldn't save a new work in this browser.")}{" "}
-          <Link href={STUDIO_QUICK_START_UNSAVED_HREF}>{bi("저장 없이 그리기", "Draw without saving")}</Link>
-        </p>
-      ) : null}
-      <div className="studio-library-first-scene__bar">
+      <SceneHead
+        scene="desk"
+        size="strip"
+        title={bi(STUDIO_PROJECT_LIBRARY_MANAGEMENT_LABELS.active.ko, STUDIO_PROJECT_LIBRARY_MANAGEMENT_LABELS.active.en)}
+        moreLabel={bi("다른 시작", "Other starts")}
+        more={[
+          { label: bi("파일 열기", "Open file"), icon: FileUp, to: "/studio/import" },
+          { label: bi("시작 방법 모두 보기", "Every way to start"), icon: LayoutGrid, to: STUDIO_START_GATEWAY_HREF },
+          { label: bi("샘플 제작 흐름 보기", "Explore sample workflow"), icon: FileText, to: "/production/projects/sample-project/overview" },
+          { label: bi("실습 과정으로 배우기", "Practice lessons"), icon: GraduationCap, to: STUDIO_PRACTICE_COURSE_HREF },
+          { label: bi("작품·도구 검색", "Search works & tools"), icon: Search, onSelect: openCommandPalette },
+          { label: bi("보관함", "Archive"), icon: Archive, to: studioProjectLibraryManagementViewHref("archived") },
+          { label: bi("휴지통", "Trash"), icon: Trash2, to: studioProjectLibraryManagementViewHref("trash") },
+        ]}
+      >
         <Link href="/create" onClick={quickDraw.onClick} onMouseEnter={quickDraw.warm}
           onFocus={quickDraw.warm} onTouchStart={quickDraw.warm}
           aria-busy={quickDraw.state === "starting" ? true : undefined} data-studio-library-quick-draw="true"
           className="scene-action" data-tone="fill">
           <Pencil size={20} aria-hidden="true" /><span>{bi("그리기", "Draw")}</span>
         </Link>
-        <Link href="/studio/import" data-studio-library-import="true" className="studio-library-first-scene__open">
-          <FileUp size={16} aria-hidden="true" />{bi("파일 열기", "Open file")}
-        </Link>
-        <MoreMenu
-          label={bi("다른 시작", "Other starts")}
-          icon={MoreHorizontal}
-          className="studio-library-first-scene__more"
-          items={[
-            { label: bi("시작 방법 모두 보기", "Every way to start"), icon: LayoutGrid, to: STUDIO_START_GATEWAY_HREF },
-            { label: bi("샘플 제작 흐름 보기", "Explore sample workflow"), icon: FileText, to: "/production/projects/sample-project/overview" },
-            { label: bi("실습 과정으로 배우기", "Practice lessons"), icon: GraduationCap, to: STUDIO_PRACTICE_COURSE_HREF },
-          ]}
-        />
-      </div>
+      </SceneHead>
+      {quickDraw.state === "blocked" ? (
+        <p role="alert" className="studio-library-first-scene__alert">
+          {bi("이 브라우저에 새 작품을 저장하지 못했어요.", "Couldn't save a new work in this browser.")}{" "}
+          <Link href={STUDIO_QUICK_START_UNSAVED_HREF}>{bi("저장 없이 그리기", "Draw without saving")}</Link>
+        </p>
+      ) : null}
     </section>
   ) : null;
   const quickStartOptions = firstWork ? null : (

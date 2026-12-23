@@ -116,6 +116,19 @@ describe("applyAdjustmentKindPixels — 종류별 번역·디스패치", () => {
     expect(pixelAt(shifted)).toEqual([0, 255, 0, 255]);
   });
 
+  it("hsl: colorModel이 hsv면 밝기 대신 명도로 계산한다", () => {
+    const adjusted = (parameters: Record<string, number | string>) => {
+      const img = makeImg([[200, 100, 50, 255]]);
+      expect(applyAdjustmentKindPixels(img, "hsl", parameters)).toBe(true);
+      return pixelAt(img);
+    };
+    // HSV는 명도 200 → 222, 채도 0.75 → 0.45다. HSL은 밝기를 흰색 쪽으로 40% 옮긴다.
+    expect(adjusted({ hue: 0, saturation: 0, lightness: 40, colorModel: "hsv" })).toEqual([222, 155, 122, 255]);
+    expect(adjusted({ hue: 0, saturation: 0, lightness: 40 })).not.toEqual([222, 155, 122, 255]);
+    expect(adjusted({ hue: 0, saturation: 0, lightness: 40, colorModel: "hsl" })).toEqual(adjusted({ hue: 0, saturation: 0, lightness: 40 }));
+    expect(adjusted({ hue: 120, saturation: 300, lightness: 0, colorModel: "hsv" })).toEqual(adjusted({ hue: 120, saturation: 100, lightness: 0, colorModel: "hsv" }));
+  });
+
   it("기존 실행기 10종으로 위임된다 (invert·black-white)", () => {
     const inverted = makeImg([[10, 20, 30, 255]]);
     expect(applyAdjustmentKindPixels(inverted, "invert", {})).toBe(true);
@@ -176,6 +189,19 @@ describe("compositeAdjustmentPixels — 비파괴·불투명도·블렌드", () 
     expect(resolveAdjustmentCompositeBlendMode("pass-through")).toBe("normal");
   });
 
+  it("캔버스에 없는 합성 모드도 조정 결과와 원본을 그 식대로 섞는다", () => {
+    const blended = (blendMode: string) => pixelAt(compositeAdjustmentPixels(
+      makeImg([[200, 90, 20, 255]]), adjustmentEl("a", "invert", {}, { blendMode, opacity: 0.2 })).imageData);
+    // 반전 결과는 (55, 165, 235). 식의 결과를 0.2만큼 섞는다.
+    expect(blended("subtract")).toEqual([189, 72, 16, 255]);
+    expect(blended("linear-dodge")).toEqual([211, 123, 67, 255]);
+    // 원본의 광도 115.3이 반전 결과의 139.7보다 어둡다.
+    expect(blended("darker-color")).toEqual([200, 90, 20, 255]);
+    expect(blended("lighter-color")).toEqual([171, 105, 63, 255]);
+    // 병합할 때만 쓰는 마커는 보통으로 둔다.
+    expect(resolveAdjustmentCompositeBlendMode("marker")).toBe("normal");
+  });
+
   it("비활성(hidden) 조정은 applied=false이고 픽셀은 원본 복제다", () => {
     const source = makeImg([[10, 20, 30, 255]]);
     const { imageData, applied } = compositeAdjustmentPixels(
@@ -211,6 +237,16 @@ describe("렌더 트리 접기 — adjustment-el 노드와 라이브 조정 무�
     expect(clipped[1]).toMatchObject({
       kind: "adjustment-el", isolatedSource: true, children: [{ id: "b" }],
     });
+  });
+
+  it("클리핑된 조정은 기준의 합성 모드로 얹고, 클리핑하지 않은 조정은 일반 합성으로 얹는다", () => {
+    const clip = { clipToBelow: true } as const;
+    const compositeOf = (...elements: readonly El[]) => buildStudioLiveAdjustmentRenderTree([rasterEl("a"), ...elements], () => true).at(-1);
+    const multiplied = { ...rasterEl("b"), blendMode: "multiply" } as El;
+    expect(compositeOf(multiplied, adjustmentEl("adj", "invert", {}, clip))).toMatchObject({ composite: "multiply" });
+    expect(compositeOf(multiplied, adjustmentEl("adj", "invert", {}, clip), adjustmentEl("adj-2", "invert", {}, clip))).toMatchObject({ id: "adj-2", composite: "multiply" });
+    expect(compositeOf(multiplied, adjustmentEl("adj", "invert"))).toMatchObject({ composite: "source-over" });
+    expect(compositeOf(rasterEl("b"), adjustmentEl("adj", "invert", {}, clip))).toMatchObject({ composite: "source-over" });
   });
 
   it("라이브 조정 레이어의 기존 접기 결과는 변하지 않는다", () => {
@@ -324,6 +360,20 @@ describe("executeAdjustmentElComposite — 순서·범위·비파괴", () => {
     // 폴더 안 inside만 반전(55,155,205,128)해 outside 위에 얹은 값.
     expect(pixelAt(imageData)).toEqual([33, 88, 118, 255]);
     expect(trace.map((entry) => entry.layerId)).toEqual(["adj"]);
+  });
+
+  it("합성 폴더 안의 조정은 그 폴더에만 닿고, 폴더의 불투명도와 클리핑은 합친 한 장에 한 번 적용된다", () => {
+    const run = (elements: readonly El[], folder: { opacity?: number }) => pixelAt(executeAdjustmentElComposite(elements, {
+      width: 1, height: 1,
+      renderContent: solidRenderer({ a: [0, 255, 0, 255], b: [255, 0, 0, 255], c: [255, 0, 0, 255], d: [255, 255, 255, 255] }).renderContent,
+      groups: [{ id: "sheet", name: "폴더", compositePath: [{ id: "folder", ...folder }] }],
+    }).imageData);
+    const inFolder = [rasterEl("b", "sheet"), rasterEl("c", "sheet"), { ...adjustmentEl("adj", "invert"), groupId: "sheet" }];
+    // b와 c를 합친 빨강을 청록으로 뒤집은 한 장을 반만 얹는다. 폴더 밖의 초록 a는 뒤집히지 않는다.
+    expect(run([rasterEl("a"), ...inFolder], { opacity: 0.5 })).toEqual([0, 255, 128, 255]);
+    // 흰 d는 청록 한 장의 모양으로 잘린다. 기준이 반투명하면 d도 그만큼만 놓인다.
+    expect(run([...inFolder, { ...rasterEl("d"), clipBelow: true }], {})).toEqual([255, 255, 255, 255]);
+    expect(run([...inFolder, { ...rasterEl("d"), clipBelow: true }], { opacity: 0 })).toEqual([0, 0, 0, 0]);
   });
 
   it("라이브 조정 레이어가 섞이면 조용히 건너뛰지 않고 실패로 닫는다", () => {

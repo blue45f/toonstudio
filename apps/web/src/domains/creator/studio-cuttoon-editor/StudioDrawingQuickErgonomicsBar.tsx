@@ -50,15 +50,16 @@ import {
 import { StudioDrawingAuxGuideChips, StudioDrawingInputHudStrip } from "./StudioDrawingInputHudStrip";
 import { StudioDrawingErgonomicsOverlays } from "./StudioDrawingErgonomicsOverlays";
 import { StudioLiveFoleyFeelControls } from "./StudioLiveFoleyFeelControls";
-import { cycleLiveFoleyPreset, getLiveFoleyState, setStudioPressureCurvePreset, subscribeLiveFoleyState } from "./studio-live-stroke-foley-bridge";
-import { cycleLiveNibVfxMode, getLiveNibVfxMode, subscribeLiveNibVfxMode } from "./studio-live-nib-vfx-bridge";
-import { cycleStudioTactileReliefMode, getStudioTactileReliefMode, hydrateInteractiveStudioTactileReliefMode, subscribeStudioTactileReliefMode } from "../brush/studio-tactile-physical-relief-runtime";
+import { cycleLiveFoleyPreset, setStudioPressureCurvePreset } from "./studio-live-stroke-foley-bridge";
+import { cycleLiveNibVfxMode } from "./studio-live-nib-vfx-bridge";
+import { cycleStudioTactileReliefMode } from "../brush/studio-tactile-physical-relief-runtime";
 import { StudioDrawingOptionsPopoverFrame, StudioDrawingZoomMenu } from "./StudioDrawingOptionsRowControls";
 import { StudioDrawingEngineStatusChip, StudioDrawingOptionSegments } from "./StudioDrawingOptionSegments";
 import { StudioDrawingTransparentColorButton } from "./StudioDrawingTransparentColorButton";
 import { StudioTransparentColorChipMark } from "../workspace/StudioTransparentColorToggle";
 import { studioRowPopoverAnchor, useStudioRowPopoverDismiss, type StudioRowPopoverAnchor } from "./use-studio-row-popover";
 import type { StudioDrawingOptionActions, StudioDrawingOptionId } from "./studio-drawing-option-commands";
+import { useStudioDrawingLiveFeelCount } from "./use-studio-drawing-live-feel";
 import { loadRadialQuickMenuSlots } from "./studio-radial-quickmenu-preferences";
 
 import "./StudioDrawingJewelChrome.css";
@@ -149,12 +150,6 @@ export type StudioDrawingErgonomicsSession = Pick<
   readonly advancedFillArmed?: boolean;
 };
 
-/** 팝오버 안 필기음·펜촉 효과·실물 질감 칩이 눌림으로 보이는지(StudioLiveFoleyFeelControls와 같은 판정). */
-function readLiveFeelPressed() {
-  const foley = getLiveFoleyState();
-  return { foley: !foley.muted && foley.preset !== "silent-focus", nib: getLiveNibVfxMode() !== "off", tactile: getStudioTactileReliefMode() !== "off" };
-}
-
 /** 현재 브러시와 두께를 먼저 배치하고 제작 단계 바로가기·멀티 입력 HUD를 같은 줄 끝에 둔다. */
 export function StudioDrawingQuickErgonomicsBar({
   session: s,
@@ -187,18 +182,7 @@ export function StudioDrawingQuickErgonomicsBar({
   const optionsPopoverOpen = !auxCollapsed && optionsAnchor !== null;
   useStudioRowPopoverDismiss(optionsPopoverOpen, () => setAuxCollapsed(true), [optionsTriggerRef, optionsPanelRef], () => optionsTriggerRef.current);
   const [localZenFocus, setLocalZenFocus] = useState(false);
-  const [liveFeel, setLiveFeel] = useState(() => readLiveFeelPressed());
-  useEffect(() => {
-    const sync = () => setLiveFeel((current) => {
-      const next = readLiveFeelPressed();
-      return next.foley === current.foley && next.nib === current.nib && next.tactile === current.tactile ? current : next;
-    });
-    // 칩이 팝오버 안에 있어 아직 마운트되지 않았어도 저장된 실물 질감 설정을 먼저 읽는다(칩과 같은 수화).
-    hydrateInteractiveStudioTactileReliefMode();
-    sync();
-    const stops = [subscribeLiveFoleyState(sync), subscribeLiveNibVfxMode(sync), subscribeStudioTactileReliefMode(sync)];
-    return () => stops.forEach((stop) => stop());
-  }, []);
+  const liveFeelCount = useStudioDrawingLiveFeelCount();
   const [handedness, setHandedness] = useState<StudioDrawingHandedness>(() => readStudioShellHandedness());
   const [shortcutCue, setShortcutCue] = useState<StudioShortcutHudCue | null>(null);
   const colorInputRef = useRef<HTMLInputElement>(null);
@@ -260,7 +244,7 @@ export function StudioDrawingQuickErgonomicsBar({
   const stabilizerLabel = formatStabilizerLabel(s.stabilizer, bt);
   const optionsLiveSummary = `${bt("현재 도구", "Current tool")} ${activeBrushName}, ${bt("두께", "Size")} ${roundedWidth}px, ${bt("불투명도", "Opacity")} ${opacityPercent}%, ${stabilizerLabel}, ${bt("배율", "Zoom")} ${zoomPercent}%`;
   // `옵션 · N개 켜짐`의 N은 팝오버 안에서 눌림으로 보이는 토글 수와 같아야 한다(필기음·펜촉 효과·실물 질감 포함).
-  const activeAuxCount = (liveFeel.foley ? 1 : 0) + (liveFeel.nib ? 1 : 0) + (liveFeel.tactile ? 1 : 0) + countActiveAuxiliaryTools({
+  const auxCountInput = {
     stabilizer: stabilizerSafe,
     pressurePreset: activePressurePreset,
     quickShapeEnabled: activeQuickShapeEnabled,
@@ -269,7 +253,10 @@ export function StudioDrawingQuickErgonomicsBar({
     symmetryType: s.symmetryType,
     perspectiveRulerActive: s.perspectiveRulerActive,
     showWebtoonGuides: s.showWebtoonGuides,
-  });
+  };
+  const activeAuxCount = liveFeelCount + countActiveAuxiliaryTools(auxCountInput);
+  // 보정·필압·대칭은 늘 보이는 줄이라 `더보기` 개수에서 뺀다.
+  const moreActiveCount = liveFeelCount + countActiveAuxiliaryTools({ ...auxCountInput, stabilizer: 0, pressurePreset: "linear", symmetryType: "none" });
 
   useEffect(() => {
     if (s.pressureCurvePreset) {
@@ -418,6 +405,12 @@ export function StudioDrawingQuickErgonomicsBar({
       tool={s.tool}
       blocked={blocked}
       hidePreviewToggle={hidePreviewToggle}
+    />
+  );
+  const auxGuideChips = (
+    <StudioDrawingAuxGuideChips
+      session={s} blocked={blocked} blockedReason={blockedReason} blockedReasonId={blockedReasonId}
+      quickShapeEnabled={activeQuickShapeEnabled} quickMenuSlotCount={activeQuickMenuCount} onToggleQuickShape={toggleQuickShape} cyclingChips={optionsInline}
     />
   );
   const wrapOptions = (pod: ReactNode) => !optionsAnchor ? null
@@ -644,18 +637,11 @@ export function StudioDrawingQuickErgonomicsBar({
           <StudioLiveFoleyFeelControls blocked={blocked} blockedReason={blockedReason} blockedReasonId={blockedReasonId} hidePressureChip onPushCue={pushCue} />
         ) : (
           <StudioDrawingOptionSegments blocked={blocked} blockedReasonId={blockedReasonId} stabilizer={stabilizerSafe} onStabilizer={(next) => s.setStabilizer(next)}
-            pressurePreset={activePressurePreset} onPressurePreset={applyPressurePreset} symmetry={s.symmetryType} onSymmetry={s.changeStudioSymmetryType} onPushCue={pushCue} drawMode={activeDrawMode} />
+            pressurePreset={activePressurePreset} onPressurePreset={applyPressurePreset} symmetry={s.symmetryType} onSymmetry={s.changeStudioSymmetryType} onPushCue={pushCue} drawMode={activeDrawMode} moreActiveCount={moreActiveCount}>
+            {auxGuideChips}<StudioDrawingEngineStatusChip />
+          </StudioDrawingOptionSegments>
         )}
-        <StudioDrawingAuxGuideChips
-          session={s}
-          blocked={blocked}
-          blockedReason={blockedReason}
-          blockedReasonId={blockedReasonId}
-          quickShapeEnabled={activeQuickShapeEnabled}
-          quickMenuSlotCount={activeQuickMenuCount}
-          onToggleQuickShape={toggleQuickShape}
-          cyclingChips={optionsInline}
-        />
+        {optionsInline ? auxGuideChips : null}
         {optionsInline ? (
           <>
             <button
@@ -692,7 +678,7 @@ export function StudioDrawingQuickErgonomicsBar({
               <span>{bt("미니 독", "Mini dock")}</span>
             </button>
           </>
-        ) : <StudioDrawingEngineStatusChip />}
+        ) : null}
       </div>) : null}
 
       {/* 포드 4(좌): 배율 · 집중 · 방향 뷰 캡슐 (8방향 다이얼 호스트는 상시 유지, 버튼은 전체 밀도 `옵션` 팝오버로 이동) */}

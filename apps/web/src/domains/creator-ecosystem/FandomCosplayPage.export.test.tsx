@@ -68,19 +68,18 @@ describe("FandomCosplayPage consent checklist CSV and deep-link actions", () => 
     });
     expect(screen.getByTestId("fandom-location").textContent).toContain("tag=");
 
-    const copyBtn = screen.getByTestId("fandom-copy-link");
-    const exportBtn = screen.getByTestId("fandom-export-checklist-csv");
-    expect(copyBtn.className).toContain("min-h-11");
-    expect(exportBtn.className).toContain("min-h-11");
-
-    fireEvent.click(copyBtn);
+    const openMoreItem = (name: string) => {
+      fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+      return screen.getByRole("menuitem", { name });
+    };
+    fireEvent.click(openMoreItem("주소 복사"));
     await waitFor(() =>
       expect(copyText).toHaveBeenCalledWith(expect.stringContaining("/ecosystem/fandom")),
     );
 
     const createObjectURL = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:fandom-csv");
     vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => undefined);
-    fireEvent.click(exportBtn);
+    fireEvent.click(openMoreItem("동의·크레딧 점검표 CSV"));
     expect(createObjectURL).toHaveBeenCalledTimes(1);
   });
 });

@@ -14,13 +14,11 @@ vi.mock("./use-character-sculpt-editor-entry", () => ({
   useCharacterShaperEditorEntry: () => ({
     editorOpen: false,
     webglBlocked: false,
+    openLink: { to: "/studio/assets/characters/new?editor=open" },
+    canvas: { pathname: "/studio/character", search: "" },
     open: vi.fn(),
     close: vi.fn(),
   }),
-}));
-
-vi.mock("./CharacterSculptLandingHero", () => ({
-  CharacterShaperLandingHero: () => <div data-testid="mock-shaper-hero" />,
 }));
 
 vi.mock("./CharacterSculptLandingSteps", () => ({
@@ -35,9 +33,6 @@ vi.mock("./CharacterSculptLandingFaq", () => ({
   CharacterShaperLandingFaq: () => <div data-testid="mock-shaper-faq" />,
 }));
 
-vi.mock("./CharacterSculptLandingClosing", () => ({
-  CharacterShaperLandingClosing: () => <div data-testid="mock-shaper-closing" />,
-}));
 
 vi.mock("@/shared/ui/vibrant-identity/VibrantPageIdentityBanner", () => ({
   VibrantPageIdentityBanner: () => null,
@@ -103,12 +98,14 @@ describe("3D 캐릭터 작업실 랜딩 섹션 딥링크 및 규격 CSV 내보�
 
     expect(screen.getByTestId("character-shaper-faq-disclosure").hasAttribute("open")).toBe(true);
 
-    fireEvent.click(screen.getByRole("button", { name: "작업실 링크 복사" }));
+    fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    fireEvent.click(screen.getByRole("menuitem", { name: "작업실 링크 복사" }));
     await waitFor(() => expect(clipboardWrite).toHaveBeenCalledTimes(1));
     expect(clipboardWrite.mock.calls[0]![0]).toContain("section=faq");
-    expect(await screen.findByRole("button", { name: "작업실 링크 복사됨" })).toBeTruthy();
+    fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    expect(await screen.findByRole("menuitem", { name: "작업실 링크 복사됨" })).toBeTruthy();
 
-    fireEvent.click(screen.getByRole("button", { name: "입출력 규격표 CSV" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "입출력 규격표 CSV" }));
     expect(createUrl).toHaveBeenCalledTimes(1);
     expect(anchorClick.mock.instances[0]).toHaveProperty("download", "toonstudio-character-studio-spec.csv");
   });

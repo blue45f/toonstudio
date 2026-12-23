@@ -4,6 +4,7 @@ import type { CSSProperties, ReactNode } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { StudioDrawingToolDiagram } from "./StudioDrawingToolDiagram";
+import { STUDIO_DRAWING_TASK_ICONS } from "./studio-drawing-task-icons";
 import { StudioMobileQuickModeSlot } from "./StudioMobileQuickModeSlot";
 import { splitStudioMainMenuSections } from "../workspace/main-menu-model";
 import type { StudioMainMenuItem } from "../workspace/main-menu-model";
@@ -55,9 +56,13 @@ export function StudioDrawingClarityTaskActions({ actions, filterItems, run, qui
     const action = actions.find(item => item.id === tool.id);
     return action ? [{ ...tool, action }] : [];
   });
-  const actionRow = (action: StudioDrawingClarityAction) => <button key={action.id} type="button" data-studio-clarity-action={action.id}
-    className="studio-drawing-task-action studio-drawing-task-action-visual" onClick={() => run(action)}>
-    <StudioDrawingToolDiagram tool={action.id} compact /><span>{action.label}</span><ArrowUpRight size={18} aria-hidden /></button>;
+  const actionRow = (action: StudioDrawingClarityAction) => {
+    const Icon = STUDIO_DRAWING_TASK_ICONS[action.id];
+    return <button key={action.id} type="button" data-studio-clarity-action={action.id}
+      className="studio-drawing-task-action studio-drawing-task-action-visual" onClick={() => run(action)}>
+      {Icon ? <Icon size={20} aria-hidden className="studio-drawing-task-icon" data-studio-task-icon={action.id} />
+        : <StudioDrawingToolDiagram tool={action.id} compact />}<span>{action.label}</span><ArrowUpRight size={18} aria-hidden /></button>;
+  };
   useLayoutEffect(() => {
     if (taskId) { lastTask.current = taskId; heading.current?.focus(); }
     else if (lastTask.current) root.current?.querySelector<HTMLButtonElement>(`[data-drawing-task-category="${lastTask.current}"]`)?.focus();

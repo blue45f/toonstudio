@@ -135,10 +135,6 @@
 }
 
 /* ── 카운트업 ───────────────────────────────────────────────────── */
-.spectacle-count-up {
-  font-variant-numeric: tabular-nums;
-  display: inline-block;
-}
 
 /* ── 프로그레스 링 ──────────────────────────────────────────────── */
 .spectacle-ring-track {

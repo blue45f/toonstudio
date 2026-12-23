@@ -50,6 +50,12 @@ vi.mock("./layered-stage-image-assets", async (importOriginal) => {
   };
 });
 const originalGetContext = HTMLCanvasElement.prototype.getContext;
+/** 원고 메뉴를 열어 항목을 고른다. */
+function pickArtworkMenu(name: string) {
+  fireEvent.keyDown(screen.getByRole("button", { name: "원고 더보기" }), { key: "Enter" });
+  fireEvent.click(screen.getByRole("menuitemcheckbox", { name }));
+}
+
 beforeEach(() => {
   harness.actorId = "actor-a";
   vi.resetAllMocks();
@@ -466,7 +472,7 @@ it("게스트의 작화 결과는 적용한 뒤에만 원고 저장소에 새 �
   vi.spyOn(bridge, "prepareIllustrationLayers").mockResolvedValue([output]);
   render(<StudioLayeredStageWorkbench />);
   await waitFor(() => expect(screen.getByRole("button", { name: "새 레이어" }).hasAttribute("disabled")).toBe(false));
-  fireEvent.click(screen.getByRole("button", { name: "기기에서 작화" }));
+  pickArtworkMenu("기기에서 작화");
   fireEvent.click(await screen.findByRole("button", { name: "결과 미리보기" }));
   const apply = await screen.findByRole("button", { name: "원고에 새 레이어로 적용" });
   expect((await loadWorkbenchFromLocalDb(null))?.layers).toHaveLength(4);
@@ -488,7 +494,7 @@ it("작화 처리 중 원고를 편집하면 늦게 끝난 결과를 적용할 �
   render(<StudioLayeredStageWorkbench />);
   const add = screen.getByRole("button", { name: "새 레이어" });
   await waitFor(() => expect(add.hasAttribute("disabled")).toBe(false));
-  fireEvent.click(screen.getByRole("button", { name: "기기에서 작화" }));
+  pickArtworkMenu("기기에서 작화");
   fireEvent.click(await screen.findByRole("button", { name: "결과 미리보기" }));
   expect(run).toHaveBeenCalledOnce();
   fireEvent.click(add);
@@ -512,7 +518,7 @@ it("작화 적용 도중 로그인하면 늦게 디코딩한 레이어를 두 �
   const prepare = vi.spyOn(bridge, "prepareIllustrationLayers").mockReturnValue(pending.promise);
   const view = render(<StudioLayeredStageWorkbench />);
   await waitFor(() => expect(screen.getByRole("button", { name: "새 레이어" }).hasAttribute("disabled")).toBe(false));
-  fireEvent.click(screen.getByRole("button", { name: "기기에서 작화" }));
+  pickArtworkMenu("기기에서 작화");
   fireEvent.click(await screen.findByRole("button", { name: "결과 미리보기" }));
   fireEvent.click(await screen.findByRole("button", { name: "원고에 새 레이어로 적용" }));
   expect(prepare).toHaveBeenCalledOnce();

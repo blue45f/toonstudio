@@ -65,10 +65,11 @@ describe("CreateChallengesPage", () => {
     renderPage();
     const steps = screen.getByRole("list", { name: "챌린지 참여 방법" });
     expect(within(steps).getAllByRole("listitem")).toHaveLength(3);
-    expect(screen.getAllByRole("link", { name: "창작 갤러리" })[0]?.getAttribute("href")).toBe("/showcase");
     // 같은 제목이 '챌린지 공유: 제목' 버튼 이름에도 들어가므로 목록 안에서 카드를 고른다.
     const rail = await screen.findByRole("list", { name: "진행 중인 챌린지" });
     expect(within(rail).getByRole("button", { name: /가을밤 산책/u })).toBeTruthy();
+    fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    expect((await screen.findByRole("menuitem", { name: "창작 갤러리" })).getAttribute("href")).toBe("/showcase");
   });
 
   it("진행 중 챌린지는 이름 붙은 목록(좁은 화면에서는 가로 레일)으로 보여 주고 선택하면 참여작 영역이 따라온다", async () => {

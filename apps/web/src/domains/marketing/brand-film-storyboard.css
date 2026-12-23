@@ -1,267 +1,28 @@
-/* 브랜드 필름 4장면 스토리보드. marketing-page.css의 --mk-* 토큰만 사용한다. */
-.brand-film-storyboard {
-  width: min(100%, var(--mk-shell));
-  margin-inline: auto;
-  padding: clamp(40px, 6vw, 72px) var(--mk-gutter) 0;
-}
-
-.brand-film-storyboard button { font: inherit; cursor: pointer; }
-
-.brand-film-storyboard__heading {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(280px, 0.8fr);
-  align-items: end;
-  gap: 14px clamp(28px, 5vw, 72px);
-  margin-bottom: 26px;
-}
-
-.brand-film-storyboard__heading > div { display: grid; gap: 12px; }
-.brand-film-storyboard__heading h2 { white-space: pre-line; }
-
-.brand-film-storyboard__layout {
-  overflow: hidden;
-  border: 1px solid var(--mk-line);
-  border-radius: var(--mk-radius-lg);
-  background: var(--mk-surface);
-}
-
-.brand-film-storyboard__chapters {
+/* 브랜드 필름의 네 장면 그림. 재생 중인 장면은 이름표 아래 선으로 진행을 보여 준다. */
+.mk-film__chapters {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  border-bottom: 1px solid var(--mk-line);
+  gap: 20px;
 }
 
-.brand-film-storyboard__chapters button {
-  position: relative;
-  display: grid;
-  grid-template-columns: auto auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-  min-height: 72px;
-  padding: 12px 16px;
-  border: 0;
-  border-right: 1px solid var(--mk-line);
-  background: transparent;
-  color: var(--mk-fg-2);
-  text-align: left;
-  transition: color 160ms ease, background-color 160ms ease;
-}
+.mk-film__chapters > li { min-width: 0; }
 
-.brand-film-storyboard__chapters button:last-child { border-right: 0; }
-
-.brand-film-storyboard__chapters button::after {
-  position: absolute;
-  inset: auto 14px -1px;
-  height: 3px;
-  border-radius: 999px 999px 0 0;
-  background: linear-gradient(90deg, var(--mk-accent), var(--mk-accent-2));
-  content: "";
-  transform: scaleX(0);
-  transform-origin: left;
-  transition: transform 240ms cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.brand-film-storyboard__chapters button:hover,
-.brand-film-storyboard__chapters button[aria-pressed="true"] {
-  background: var(--mk-accent-soft);
-  color: var(--mk-fg);
-}
-
-.brand-film-storyboard__chapters button[aria-pressed="true"]::after { transform: scaleX(1); }
-.brand-film-storyboard__chapters button > span { color: var(--mk-accent); font-size: 12px; font-weight: 800; }
-.brand-film-storyboard__chapters button > svg { color: var(--mk-accent); }
-
-.brand-film-storyboard__chapters button > strong {
-  min-width: 0;
-  overflow: hidden;
-  color: inherit;
-  font-size: 14px;
-  line-height: 1.45;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.brand-film-storyboard__chapters button > small { color: var(--mk-fg-3); font-size: 12px; }
-
-.brand-film-storyboard__stage {
-  display: grid;
-  grid-template-columns: minmax(0, 1.5fr) minmax(300px, 0.8fr);
-  min-height: 440px;
-}
-
-.brand-film-storyboard__stage > figure {
-  position: relative;
-  overflow: hidden;
-  min-height: 440px;
-  background: var(--mk-bg);
-}
-
-.brand-film-storyboard__stage picture,
-.brand-film-storyboard__stage img { display: block; width: 100%; height: 100%; }
-.brand-film-storyboard__stage img { object-fit: cover; }
-
-.brand-film-storyboard__stage figure::after {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(180deg, transparent 58%, var(--mk-media-scrim));
-  content: "";
-  pointer-events: none;
-}
-
-.brand-film-storyboard__stage figcaption {
-  position: absolute;
-  z-index: 2;
-  right: 20px;
-  bottom: 16px;
-  left: 20px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: var(--mk-on-media);
-  font-size: 13px;
-  font-weight: 750;
-}
-
-.brand-film-storyboard__detail {
-  position: relative;
-  overflow: hidden;
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  justify-content: center;
-  gap: 14px;
-  padding: clamp(24px, 3.6vw, 44px);
-  border-left: 1px solid var(--mk-line);
-  background:
-    radial-gradient(circle at 100% 0%, color-mix(in srgb, var(--mk-accent) 14%, transparent), transparent 16rem),
-    var(--mk-surface);
-}
-
-/* 장면 배경 클립: 생성형 AI 영상을 설명 패널 맨 뒤에 깔고 표면색 스크림으로
-   본문 가독성을 지킨다. 성격은 패널 안 배지로 밝히고, 움직임 최소화·고대비에서는
-   영상 자체를 숨긴다(투어 배경 클립과 같은 장식 영상 계약). */
-.brand-film-storyboard__detail-media {
-  position: absolute;
-  inset: 0;
-}
-
-.brand-film-storyboard__detail-media video {
+.mk-film__progress {
   display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  opacity: 0.5;
+  height: 3px;
+  margin-top: 6px;
+  background: var(--mk-accent);
+  opacity: 0;
+  transform: scaleX(var(--film-chapter-progress));
+  transform-origin: left center;
 }
 
-.brand-film-storyboard__detail-media::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(180deg,
-    color-mix(in srgb, var(--mk-surface) 74%, transparent),
-    color-mix(in srgb, var(--mk-surface) 90%, transparent) 65%);
-}
-
-.brand-film-storyboard__detail > :not(.brand-film-storyboard__detail-media) { position: relative; }
-
-.brand-film-storyboard__clip-controls {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-
-.brand-film-storyboard__clip-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  width: fit-content;
-  padding: 5px 10px;
-  border-radius: 999px;
-  background: var(--mk-media-scrim);
-  color: var(--mk-on-media);
-  font-size: 12px;
-  font-weight: 750;
-  letter-spacing: normal;
-}
-
-.brand-film-storyboard__clip-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 44px;
-  padding: 0 12px;
-  border: 1px solid var(--mk-line);
-  border-radius: 999px;
-  background: var(--mk-surface);
-  color: var(--mk-fg);
-  font-size: 12px;
-  font-weight: 700;
-  transition: background-color 150ms ease, border-color 150ms ease;
-}
-
-.brand-film-storyboard__clip-toggle:hover {
-  border-color: var(--mk-accent);
-}
-
-.brand-film-storyboard__clip-toggle:focus-visible {
-  outline: 2px solid var(--mk-accent);
-  outline-offset: 2px;
-}
-
-.brand-film-storyboard__detail > span { color: var(--mk-accent); font-size: 12px; font-weight: 800; letter-spacing: 0.06em; }
-.brand-film-storyboard__detail h3 { font-size: clamp(24px, 2.4vw, 32px); font-weight: 800; letter-spacing: -0.03em; line-height: 1.3; }
-.brand-film-storyboard__detail p { color: var(--mk-fg-2); font-size: 15px; line-height: 1.8; }
-
-.brand-film-storyboard__detail a {
-  display: inline-flex;
-  align-items: center;
-  gap: 9px;
-  width: fit-content;
-  min-height: 48px;
-  margin-top: 8px;
-  padding: 0 16px;
-  border-radius: 14px;
-  background: linear-gradient(120deg, var(--mk-accent), color-mix(in srgb, var(--mk-accent) 55%, var(--mk-accent-2)));
-  color: var(--mk-on-accent);
-  font-size: 14px;
-  font-weight: 800;
-  transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.brand-film-storyboard__detail a:hover { transform: translateY(-2px); }
-
-@media (max-width: 980px) {
-  .brand-film-storyboard__heading { grid-template-columns: minmax(0, 1fr); }
-  .brand-film-storyboard__chapters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .brand-film-storyboard__chapters button:nth-child(2) { border-right: 0; }
-  .brand-film-storyboard__chapters button:nth-child(-n + 2) { border-bottom: 1px solid var(--mk-line); }
-  .brand-film-storyboard__stage { grid-template-columns: minmax(0, 1fr); }
-  .brand-film-storyboard__stage > figure { min-height: 360px; }
-  .brand-film-storyboard__detail { border-top: 1px solid var(--mk-line); border-left: 0; }
-}
+.mk-film__chapters > li[data-active="true"] .mk-film__progress { opacity: 1; }
 
 @media (max-width: 720px) {
-  .brand-film-storyboard__chapters { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; }
-  .brand-film-storyboard__chapters button { min-width: 200px; scroll-snap-align: start; border-bottom: 0 !important; }
-  .brand-film-storyboard__chapters button:nth-child(2) { border-right: 1px solid var(--mk-line); }
-  .brand-film-storyboard__stage > figure { min-height: 260px; }
+  .mk-film__chapters { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .brand-film-storyboard *,
-  .brand-film-storyboard *::before,
-  .brand-film-storyboard *::after { animation: none !important; transition: none !important; }
-  .brand-film-storyboard__detail a:hover { transform: none; }
-  .brand-film-storyboard__detail-media { display: none; }
-}
-
-@media (forced-colors: active) {
-  .brand-film-storyboard__layout,
-  .brand-film-storyboard__detail a { border: 1px solid CanvasText; }
-  .brand-film-storyboard__detail a { background: ButtonFace; color: ButtonText; }
-  .brand-film-storyboard__detail-media { display: none; }
-  .brand-film-storyboard__clip-badge,
-  .brand-film-storyboard__clip-toggle { border: 1px solid CanvasText; background: Canvas; color: CanvasText; }
+@media (prefers-contrast: more), (forced-colors: active) {
+  .mk-film__progress { background: Highlight; }
 }

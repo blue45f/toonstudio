@@ -16,7 +16,8 @@ function renderPage() {
 describe("서비스 소개의 반응형 안내 동선", () => {
   it("바로가기 네 개가 초점을 받을 수 있는 실제 섹션 제목을 가리킨다", () => {
     renderPage();
-    const jumps = within(screen.getByRole("navigation", { name: "이 페이지 바로가기" })).getAllByRole("link");
+    fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    const jumps = screen.getAllByRole("menuitem").filter((item) => item.getAttribute("href")?.startsWith("#"));
     expect(jumps).toHaveLength(4);
     for (const link of jumps) {
       const target = document.querySelector(link.getAttribute("href") ?? "");
@@ -55,12 +56,19 @@ describe("서비스 소개의 반응형 안내 동선", () => {
     const steps = within(screen.getByRole("list", { name: "작품이 지나는 다섯 단계" })).getAllByRole("link");
     expect(steps.map((link) => link.getAttribute("href"))).toEqual(["/story-lab", "/studio/bg3d", "/create", "/production", "/studio/publish"]);
     expect(screen.getByRole("list", { name: "작품이 지나는 다섯 단계" }).tagName).toBe("OL");
+    expect(steps.map((link) => link.textContent)).toEqual(["1 기획", "2 3D", "3 작화", "4 검수", "5 출고"]);
+    // 줄인 설명은 화면 낭독기 이름에 남는다.
+    expect(steps.map((link) => link.getAttribute("aria-label"))).toEqual([
+      "1 기획. 기획·콘티: 인물·시놉시스·콘티", "2 3D. 3D·소재·리서치: 3D 배경·포즈·소재", "3 작화. 작화·채색·식자: 컷·선화·채색·말풍선",
+      "4 검수. 검수·연재 협업: 회차 마감·핀 수정", "5 출고. 출고·독자 발견: 플랫폼 출고·독자 발견",
+    ]);
     const roleLinks = within(screen.getByRole("list", { name: "역할별 시작점" })).getAllByRole("link");
     expect(roleLinks).toHaveLength(5);
-    expect(roleLinks.map((link) => link.getAttribute("href"))).toContain("/discover");
-    const pillarLinks = within(screen.getByRole("list", { name: "툰스튜디오 5대 기둥" })).getAllByRole("link");
+    expect(roleLinks.map((link) => link.getAttribute("href"))).toEqual(["/story-lab", "/create", "/production", "/learn", "/discover"]);
+    expect(roleLinks.map((link) => link.textContent)).toEqual(["스토리 작가", "1인 작가", "제작팀", "입문자", "독자"]);
+    const pillarLinks = within(screen.getByRole("group", { name: "툰스튜디오 5대 기둥" })).getAllByRole("link");
     expect(pillarLinks.map((link) => link.getAttribute("href"))).toEqual(["/studio", "/studio/bg3d", "/market", "/production", "/discover"]);
-    expect(within(screen.getByRole("list", { name: "소개 영상" })).getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual(["/product-tour", "/brand-film"]);
+    expect(within(screen.getByRole("group", { name: "소개 영상" })).getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual(["/product-tour", "/brand-film"]);
   });
 
   it("다섯 기능 탭을 반복 전환해도 해당 작업공간 연결과 해요체 어투를 보존한다", () => {
@@ -75,17 +83,45 @@ describe("서비스 소개의 반응형 안내 동선", () => {
     }
   });
 
+  it("도구마다 할 일은 하나만 두고, 곁가지 작업공간과 설명은 더보기와 안내 단추에 남긴다", () => {
+    const { container } = renderPage();
+    const panel = screen.getByRole("tabpanel");
+    expect(within(panel).getAllByRole("link")).toHaveLength(1);
+    expect(within(panel).queryByText("브러시·레이어·선택·보정")).toBeNull();
+    const guide = container.querySelector("[data-page-extras-panel]");
+    for (const text of ["브러시·레이어·선택·보정", "카메라 앵글로 구도 고정", "컷 위 직접 수정 핀", "근접 음성·채팅 대화", "모든 결과 수동 승인 적용"]) {
+      expect(guide?.textContent, text).toContain(text);
+    }
+    fireEvent.keyDown(within(panel).getByRole("button", { name: "다른 도구" }), { key: "Enter" });
+    expect(screen.getAllByRole("menuitem").map((item) => [item.textContent, item.getAttribute("href")])).toEqual([
+      ["컷툰 편집기", "/studio/comic"], ["3D 배경", "/studio/bg3d"], ["샘플 프로젝트 체험", "/production/projects/sample-project/overview"],
+      ["함께할 사람 찾기", "/collaborate"], ["AI 원칙 보기", "/about/principles"],
+    ]);
+  });
+
+  it("역할을 담은 주소로 오면 그 역할 타일에만 표시한다", () => {
+    render(<MemoryRouter initialEntries={["/about?role=/learn"]}><AboutPage /></MemoryRouter>);
+    const marked = Array.from(screen.getByTestId("about-audience-role-grid").querySelectorAll(".picture-tile__check"));
+    expect(marked.map((mark) => mark.closest("a")?.getAttribute("href"))).toEqual(["/learn"]);
+  });
+
   it("보조 자료는 기본 닫힌 네이티브 펼침 안에 기존 링크 열한 개를 보존한다", () => {
     const { container } = renderPage();
+    // 비교와 파일럿, 둘러보는 순서까지 접기 하나로 모이고, 밖에는 다음 걸음 하나만 남는다.
+    expect(container.querySelectorAll("details")).toHaveLength(1);
     const details = container.querySelector("details.about-overview__resources");
+    expect(details?.querySelector('[data-service-flow="about"] a[href="/product-tour"]')).toBeTruthy();
+    const next = Array.from(document.getElementById("about-start-title")?.closest("section")?.querySelectorAll("a") ?? [])
+      .filter((link) => !link.closest("details"));
+    expect(next.map((link) => link.getAttribute("href"))).toEqual(["/about/studio"]);
     expect(details?.hasAttribute("open")).toBe(false);
     expect(details?.querySelector("summary")?.textContent).toContain("더 알아보기");
-    expect(details?.querySelectorAll("a")).toHaveLength(11);
+    expect(details?.querySelectorAll(".about-overview__resource-links a")).toHaveLength(11);
     expect(details?.querySelector('a[href="/help"]')).toBeTruthy();
     expect(details?.querySelector('a[href="/ir"]')).toBeTruthy();
   });
 
-  it("창작 세계 쇼케이스(srcSet)·3D 탭 아트워크·5단계 컬러 파이프라인·3D 역할 아이콘을 연결한다", () => {
+  it("창작 세계 쇼케이스(srcSet)·3D 탭 아트워크·5단계 장면 그림·역할 그림을 연결한다", () => {
     renderPage();
     const worldStage = screen.getByTestId("about-creation-world-stage");
     const worldImg = worldStage.querySelector('img[src="/brand/atelier-20260927/creation-world.webp"]');
@@ -97,9 +133,13 @@ describe("서비스 소개의 반응형 안내 동선", () => {
     expect(document.querySelector('img[src="/brand/feature-captures/character-workbench.webp"]')).toBeTruthy();
 
     const pipeline = screen.getByTestId("about-workflow-pipeline");
-    expect(pipeline.querySelectorAll("img[src^='/brand/toonstudio-premium-icons/']")).toHaveLength(5);
+    expect(pipeline.querySelectorAll("img[src^='/brand/ink-tide/scenes/']")).toHaveLength(5);
     const roles = screen.getByTestId("about-audience-role-grid");
-    expect(roles.querySelectorAll("img[src^='/brand/toonstudio-premium-icons/']")).toHaveLength(5);
+    expect(Array.from(roles.querySelectorAll("img"), (img) => img.getAttribute("src")?.replace(/-small(?=\.webp$)/u, ""))).toEqual([
+      "/brand/ink-tide/jobs/story.webp", "/brand/ink-tide/jobs/line.webp", "/brand/ink-tide/jobs/manage.webp",
+      "/brand/ink-tide/scenes/lesson.webp", "/brand/ink-tide/scenes/pile.webp",
+    ]);
+    expect(document.querySelector("img[src*='premium-icons'], img[src*='-poster']")).toBeNull();
 
     const bridge = screen.getByTestId("about-collab-proof-bridge");
     expect(bridge.querySelector('a[href="/compare/studio#ai-collab-compare"]')).toBeTruthy();

@@ -80,7 +80,8 @@ describe("PublicCollectionPage read-status filter, snapshot preservation & CSV",
     await waitFor(() => expect(screen.getByTestId("title-card-t-done")).toBeTruthy());
     expect(screen.getByTestId("title-card-t-unread")).toBeTruthy();
 
-    fireEvent.click(screen.getByTestId("public-collection-filter-unread"));
+    fireEvent.keyDown(screen.getByRole("button", { name: /독서 상태 필터$/u }), { key: "Enter" });
+    fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "안 읽음" }));
     expect(screen.queryByTestId("title-card-t-done")).toBeNull();
     expect(screen.getByTestId("title-card-t-unread")).toBeTruthy();
     expect(screen.getByTestId("collection-search").textContent).toContain("snapshot=");

@@ -65,13 +65,16 @@ describe("MarketCreatorStorefrontPage", () => {
     fireEvent.click(followButton);
     expect(screen.getByRole("button", { name: "팔로잉 중" }).getAttribute("aria-pressed")).toBe("true");
 
-    fireEvent.click(screen.getByRole("button", { name: "AI 미포함만" }));
+    fireEvent.keyDown(screen.getByRole("button", { name: "고르기: 전체" }), { key: "Enter" });
+    fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "AI 미포함만" }));
     expect(resourceMocks.useMarketResources).toHaveBeenLastCalledWith(
       expect.objectContaining({
         publisher: OFFICIAL_ID,
         containsAi: false,
       }),
     );
+    // 걸러진 상태는 접히지 않고 이름표에 드러난다.
+    expect(screen.getByRole("button", { name: "고르기: 전체 · AI 없음" })).toBeTruthy();
   });
 
   it("잘못된 UUID 형식이면 요청을 보내지 않고 안내 화면을 표시한다", () => {

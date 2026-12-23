@@ -68,7 +68,7 @@ describe("shared switch contract", () => {
   it("centralizes compact translated toggle visuals beyond role=switch controls", () => {
     const canonicalVisuals = new Set([
       "shared/components/ui/switch.tsx",
-      "domains/creator/StudioThreeDToggle.tsx",
+      "domains/creator/scene-3d/StudioThreeDToggle.tsx",
     ]);
     const compactTrackTokens = ["h-5 w-9", "h-6 w-10", "h-6 w-11", "h-7 w-12"];
     const violations = collectTsxFiles(webSrcDir).flatMap((file) => {

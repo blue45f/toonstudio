@@ -56,13 +56,13 @@ export function StudioPublishVisualStepper({
   readonly warningCount: number; readonly onSelectStep: (next: PublishCommandStep) => void;
 }) {
   return (
-    <nav aria-label="게시 단계" className="mb-5 space-y-2">
+    <nav aria-label="게시 단계" className="mb-5 mt-4 space-y-2">
       <div aria-hidden="true" className="grid grid-cols-3 gap-1.5 px-0.5">
         {PUBLISH_COMMAND_STEPS.map((candidate, index) => (
           <span key={candidate.id} data-spectrum-domain={candidate.domain} className="block h-1.5 rounded-full" style={{ backgroundColor: index <= currentStepIndex ? "var(--spectrum-domain-pigment)" : "var(--color-line)" }} />
         ))}
       </div>
-      <div className="grid gap-2.5 md:grid-cols-3">
+      <div className="grid grid-cols-3 gap-1.5 md:gap-2.5">
         {PUBLISH_COMMAND_STEPS.map((candidate, index) => {
           const active = candidate.id === step;
           const complete = index < currentStepIndex;
@@ -75,15 +75,15 @@ export function StudioPublishVisualStepper({
               aria-current={active ? "step" : undefined}
               onClick={() => onSelectStep(candidate.id)}
               className={cn(
-                "atelier-chromatic-card flex min-h-16 items-center gap-3 px-3.5 py-2.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 disabled:cursor-not-allowed disabled:opacity-60",
-                active && "ring-1 ring-accent/40",
+                "flex min-h-14 items-center gap-3 rounded-xl px-2 py-2 text-left hover:bg-raised max-md:justify-center md:px-3.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 disabled:cursor-not-allowed disabled:opacity-60",
+                active && "bg-raised",
               )}
             >
-              <span className="atelier-emblem-stage size-10 shrink-0 rounded-xl p-1" aria-hidden="true">
+              <span className="grid size-10 shrink-0 place-items-center max-md:hidden" aria-hidden="true">
                 <img src={candidate.iconSrc} alt="" width={28} height={28} loading="lazy" decoding="async" className="size-7 object-contain" />
               </span>
-              <span className="min-w-0 flex-1 [word-break:keep-all]">
-                <span className="flex items-center gap-1.5">
+              <span className="min-w-0 md:flex-1 [word-break:keep-all]">
+                <span className="flex items-center gap-1.5 whitespace-nowrap">
                   <span
                     className="grid size-5 shrink-0 place-items-center rounded-full text-xs font-bold tabular-nums"
                     style={active || complete ? { backgroundColor: "var(--spectrum-domain-pigment)", color: "var(--spectrum-domain-pigment-on)" } : { backgroundColor: "var(--color-raised)", color: "var(--color-fg-3)" }}
@@ -92,14 +92,14 @@ export function StudioPublishVisualStepper({
                   </span>
                   <span className="text-sm font-bold text-fg">{candidate.label}</span>
                 </span>
-                <span className="mt-0.5 block text-xs text-fg-2">{candidate.description}</span>
+                <span className="sr-only">{candidate.description}</span>
               </span>
               {candidate.id === "content" ? (
-                <span className="shrink-0 rounded-full bg-raised px-2 py-0.5 font-mono text-xs font-semibold tabular-nums text-fg-2">{pageCount}p</span>
+                <span className="hidden shrink-0 rounded-full bg-raised px-2 py-0.5 md:inline font-mono text-xs font-semibold tabular-nums text-fg-2">{pageCount}p</span>
               ) : candidate.id === "distribution" ? (
-                <span className="shrink-0 rounded-full bg-raised px-2 py-0.5 text-xs font-semibold text-fg-2 [word-break:keep-all]">{visibilityText}</span>
+                <span className="hidden shrink-0 rounded-full bg-raised px-2 py-0.5 text-xs font-semibold text-fg-2 md:inline [word-break:keep-all]">{visibilityText}</span>
               ) : (
-                <PreflightTrafficLight pageCount={pageCount} errorCount={errorCount} warningCount={warningCount} />
+                <span className="hidden md:inline"><PreflightTrafficLight pageCount={pageCount} errorCount={errorCount} warningCount={warningCount} /></span>
               )}
             </button>
           );
@@ -121,11 +121,11 @@ export function StudioPublishEmptyDropzone({
       <label
         data-spectrum-domain="draw"
         className={cn(
-          "atelier-chromatic-card mt-4 flex min-h-64 cursor-pointer flex-col items-center justify-center border-dashed px-6 py-7 text-center",
+          "flex min-h-52 cursor-pointer flex-col items-center justify-center rounded-2xl border border-dashed border-line-strong px-6 py-7 text-center",
           mutationLocked && "pointer-events-none opacity-60",
         )}
       >
-        <span className="atelier-emblem-stage size-20 rounded-2xl p-2" aria-hidden="true">
+        <span className="grid size-20 place-items-center" aria-hidden="true">
           <svg viewBox="0 0 80 80" width="64" height="64" fill="none" className="size-16">
             <rect x="24" y="8" width="38" height="52" rx="6" fill="var(--color-raised)" stroke="var(--color-line-strong)" strokeWidth="1.5" />
             <rect x="16" y="14" width="38" height="54" rx="6" fill="var(--color-panel)" stroke="var(--spectrum-pigment-3d)" strokeWidth="1.5" />
@@ -138,15 +138,12 @@ export function StudioPublishEmptyDropzone({
           </svg>
         </span>
         <span className="mt-3 text-sm font-bold text-fg [word-break:keep-all]">완성 원고를 선택하세요</span>
-        <span className="mt-1 max-w-sm text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
+        <span className="sr-only">
           디코딩 픽셀 수와 원본 배치 크기를 먼저 검사한 뒤 게시용 해상도로 안전하게 바꿔요.
         </span>
         <input type="file" accept="image/png,image/jpeg,image/webp" multiple className="sr-only" disabled={mutationLocked} onChange={onPickImages} />
       </label>
-      <div className="mt-3 flex flex-wrap items-center justify-center gap-2 rounded-xl border border-line bg-card/50 p-3">
-        <span className="w-full text-center text-xs text-fg-3 sm:w-auto sm:text-left [word-break:keep-all]">
-          아직 원고가 없다면 작업실에서 원고를 열거나 새 작품 제작 흐름을 시작하세요.
-        </span>
+      <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
         <Link href="/studio" className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11" })}>작업실 열기</Link>
         <Link href="/create" className={buttonClass({ variant: "ghost", size: "sm", className: "min-h-11" })}>새 작품 만들기</Link>
       </div>
@@ -194,7 +191,7 @@ export function StudioPublishCoverFocalPreview({
 }) {
   const activePreset = COVER_FOCAL_PRESETS.find((p) => p.x === focalX && p.y === focalY)?.label ?? "중앙";
   return (
-    <section data-spectrum-domain="character" className="atelier-chromatic-card mt-4 grid gap-4 p-3 sm:grid-cols-[10.5rem_minmax(0,1fr)] md:p-4" aria-labelledby="studio-publish-cover-heading">
+    <section data-spectrum-domain="character" className="mt-4 grid gap-4 rounded-2xl border border-line p-3 sm:grid-cols-[10.5rem_minmax(0,1fr)] md:p-4" aria-labelledby="studio-publish-cover-heading">
       <div className="relative mx-auto aspect-[3/4] w-full max-w-44 overflow-hidden rounded-xl border border-line bg-raised">
         <img src={coverSrc} alt={`${title.trim() || "작품"} 표지 미리보기`} width={240} height={320} className="h-full w-full object-cover" style={{ objectPosition: `${focalX * 100}% ${focalY * 100}%` }} />
         <svg viewBox="0 0 90 120" aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full">

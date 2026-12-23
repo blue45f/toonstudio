@@ -16,10 +16,6 @@
 .market-home-front .market-home-purpose :is(select, a),
 .market-home-front :is(.market-shop-heading, .market-shop-filters, .market-shop-toolbar) :is(input, button, select, a, summary),
 .market-browse-page :is(.market-shop-heading, [data-testid="market-primary-filter-strip"], [data-market-filter-panel], .market-browse-extra-menu) :is(input, button, a, select, summary),
-.market-sheet-detail [data-testid="market-detail-quick-actions"] :is(a, button) {
-  border-radius: 0;
-  box-shadow: none;
-}
 .market-home-front .market-home-purpose [aria-current="page"] { color: var(--folio-action); font-weight: 750; }
 .market-shop-heading {
   background: var(--folio-paper);
@@ -318,11 +314,7 @@ dialog.market-quick-sheet {
   letter-spacing: -0.05em;
   overflow-wrap: anywhere;
 }
-.market-detail-list-price { display: flex; align-items: baseline; gap: 0.625rem; flex-wrap: wrap; }
-.market-detail-list-price > span { color: var(--folio-muted); font-size: 0.875rem; }
-.market-detail-list-price strong { color: var(--folio-ink); font-size: 1.375rem; font-variant-numeric: tabular-nums; }
-.market-sheet-detail :is([data-testid="market-detail-focus-bar"], [data-testid="market-detail-quick-actions"]),
-.market-sheet-detail .market-sheet-article > header {
+.market-sheet-detail [data-testid="market-detail-focus-bar"] {
   background: var(--folio-paper);
   border: 0;
   padding-inline: 0;

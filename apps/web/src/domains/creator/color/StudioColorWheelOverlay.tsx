@@ -11,6 +11,7 @@ import {
   isKeyboardActivatedClick,
 } from "./color-wheel";
 import { useStudioColorWorkspace } from "./StudioColorWorkspaceContext";
+import { WEBTOON_SWATCH_SECTIONS } from "./webtoon-swatch-sections";
 
 import { cx } from "@/shared/lib/cx";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -24,21 +25,6 @@ const DEFAULT_WHEEL_COLORS = [
   "#10b981",
   "#2563eb",
   "#7c3aed",
-] as const;
-
-const WEBTOON_SWATCH_SECTIONS = [
-  {
-    title: "선화 · 무채색",
-    swatches: ["#111111", "#27272a", "#52525b", "#a1a1aa", "#e4e4e7", "#ffffff"],
-  },
-  {
-    title: "인물 · 피부 톤",
-    swatches: ["#fff3e8", "#fde2cc", "#f9c6a6", "#eeb08c", "#d48c6a", "#9c5a3c"],
-  },
-  {
-    title: "웹툰 포인트 · 감정",
-    swatches: ["#e11d48", "#f97316", "#eab308", "#10b981", "#0ea5e9", "#6366f1", "#8b5cf6", "#ec4899"],
-  },
 ] as const;
 
 function normalizeHex6(raw: string | undefined): string | null {

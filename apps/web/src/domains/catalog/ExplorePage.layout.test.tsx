@@ -6,6 +6,7 @@ import type { ComponentProps, PropsWithChildren } from "react";
 import { Link as RouterLink, MemoryRouter, useLocation, useNavigate } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Title } from "@/shared/lib/types";
+import { genreArt } from "@/shared/lib/genre-art";
 import type { TitleFilterState } from "@/shared/lib/title-filters";
 import type { SortKey } from "@/shared/lib/search";
 import { GENRES } from "@/shared/lib/taxonomy";
@@ -49,7 +50,7 @@ vi.mock("@/shared/components/title-filter-panel", () => ({
     value: TitleFilterState; onChange: (next: TitleFilterState) => void;
     facets: string[]; platformOptions?: string[]; savedCount: number;
   }) => <div data-testid="filter-panel" data-facets={facets.join(",")} data-platforms={platformOptions?.join(",")} data-saved-count={savedCount}>
-    <button type="button" onClick={() => onChange({ ...value, savedOnly: !value.savedOnly })}>찜만 전환</button>{facets.includes("genre") && GENRES.map((genre) => <button type="button" key={genre} aria-pressed={value.genres.includes(genre)} onClick={() => onChange({ ...value, genres: value.genres.includes(genre) ? value.genres.filter((entry) => entry !== genre) : [...value.genres, genre] })}>{genre}</button>)}<output>{JSON.stringify(value)}</output>
+    <button type="button" onClick={() => onChange({ ...value, savedOnly: !value.savedOnly })}>찜만 전환</button>{facets.includes("type") && <button type="button" onClick={() => onChange({ ...value, types: ["webnovel"] })}>웹소설 전환</button>}{facets.includes("genre") && GENRES.map((genre) => <button type="button" key={genre} aria-pressed={value.genres.includes(genre)} onClick={() => onChange({ ...value, genres: value.genres.includes(genre) ? value.genres.filter((entry) => entry !== genre) : [...value.genres, genre] })}>{genre}</button>)}<output>{JSON.stringify(value)}</output>
   </div>,
 }));
 vi.mock("./ExploreReaDirectoryBar", () => ({
@@ -114,35 +115,52 @@ afterEach(() => {
   if (initialClose) Object.defineProperty(HTMLDialogElement.prototype, "close", initialClose); else Reflect.deleteProperty(HTMLDialogElement.prototype, "close");
 });
 
+function openFilters() {
+  const button = screen.getByRole("button", { name: /상세 필터·태그/u });
+  fireEvent.click(button);
+  return button;
+}
+function moreGenres(region: HTMLElement) {
+  fireEvent.click(within(region).getByRole("button", { name: "장르 더보기" }));
+  return within(region);
+}
+
 describe("/explore 결과 우선 레이아웃", () => {
   it("제목과 장르·결과를 접힌 안내보다 앞에 두고 전역 직계 header 규칙을 피한다", () => {
     page();
     const heading = screen.getByRole("heading", { level: 1 });
-    const genres = screen.getByRole("region", { name: "장르 선택" });
+    const filters = screen.getByRole("button", { name: "상세 필터·태그" });
     const results = screen.getByRole("region", { name: "탐색 결과" });
     const guide = detail("explore-page-guide");
     expect(heading.textContent).toBe("조건으로 작품 찾기");
-    expect(heading.closest("header")?.parentElement?.className).toBe("explore-page-heading-wrap");
-    expect(genres.closest("details")).toBeNull();
+    expect(heading.closest("header")?.querySelector("img, video")).not.toBeNull();
+    expect(filters.closest("details")).toBeNull();
     expect(results.closest("details")).toBeNull();
-    expect(genres.compareDocumentPosition(results) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(results.compareDocumentPosition(guide) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(filters.compareDocumentPosition(results) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // 안내는 결과 사이에 끼지 않고 ⓘ 안에 접혀 있다.
+    expect(guide.closest(".page-extras__panel")?.getAttribute("data-open")).toBe("false");
     expect(guide.open).toBe(false);
     expect(screen.getAllByTestId("title-card")).toHaveLength(2);
   });
 
-  it("현재 목록 찾기와 세 조건은 바로 보이고 밀도·출처·모드만 이름 있는 보조 영역에 둔다", () => {
+  it("현재 목록 찾기와 필터 단추만 바로 보이고 장르·정렬·보기는 필터 창 한곳에서 고른다", () => {
     page();
     const input = screen.getByRole("searchbox", { name: "현재 목록에서 제목·작가·태그 찾기" });
     expect(input.closest("details")).toBeNull();
     expect(input.getAttribute("aria-describedby")).toBe("explore-local-query-help");
     expect(screen.getByText(/불러온 작품 목록만 좁혀요/u)).toBeTruthy();
-    expect(screen.getByRole("combobox", { name: "작품 유형" }).closest("details")).toBeNull();
+    expect(screen.queryByRole("combobox")).toBeNull();
+    expect(screen.queryByRole("region", { name: "장르 선택" })).toBeNull();
+    const trigger = openFilters();
+    expect(trigger.getAttribute("aria-haspopup")).toBe("dialog");
+    const dialog = screen.getByRole("dialog");
+    expect(dialog.contains(screen.getByRole("combobox", { name: "정렬" }))).toBe(true);
     expect(screen.getByRole("combobox", { name: "정렬" }).closest("details")).toBeNull();
-    expect(screen.getByRole("button", { name: "상세 필터·태그" }).getAttribute("aria-haspopup")).toBe("dialog");
+    expect(dialog.contains(detail("explore-page-view"))).toBe(true);
     expect(detail("explore-page-view").open).toBe(false);
-    expect(detail("explore-page-mode-menu").open).toBe(false);
-    expect(within(screen.getByRole("region", { name: "장르 선택" })).getAllByRole("button")).toHaveLength(4);
+    expect(screen.queryByRole("menu")).toBeNull();
+    // 그림 여섯 칸과 더보기 하나만 먼저 둔다.
+    expect(within(screen.getByRole("region", { name: "장르 선택" })).getAllByRole("button")).toHaveLength(7);
   });
 
   it("검색 URL은 로컬 결과만 거르며 지워도 기존 조건을 보존한다", () => {
@@ -164,6 +182,7 @@ describe("/explore 결과 우선 레이아웃", () => {
     expect(params().get("utm_source")).toBe("reference");
     expect(document.activeElement).toBe(input);
     expect(screen.getAllByTestId("title-card")).toHaveLength(2);
+    openFilters();
     toggle(detail("explore-page-view"));
     fireEvent.click(screen.getByRole("button", { name: "조밀" }));
     expect(document.querySelector('[data-density="compact"]')).not.toBeNull();
@@ -204,7 +223,7 @@ describe("/explore 결과 우선 레이아웃", () => {
     fireEvent.click(filters.getByRole("button", { name: "#여름 해제" }));
     expect(params().has("tags")).toBe(false);
     expect(params().get("pricing")).toBe("free");
-    fireEvent.click(filters.getByRole("button", { name: "상세 필터 초기화" }));
+    fireEvent.click(filters.getByRole("button", { name: "필터 전체 초기화" }));
     expect(Object.fromEntries(params())).toEqual({
       q: "one", sort: "rating", excludeTriggers: "tw-gore", density: "compact", utm_source: "test",
     });
@@ -237,6 +256,8 @@ describe("/explore 결과 우선 레이아웃", () => {
 
     expect(screen.getAllByRole("searchbox")).toHaveLength(1);
     expect(screen.queryByText("결과 내 검색·표시")).toBeNull();
+    expect(screen.queryByTestId("explore-page-view")).toBeNull();
+    openFilters();
     expect(screen.getAllByTestId("explore-page-view")).toHaveLength(1);
     expect(screen.getAllByTestId("title-card")).toHaveLength(1);
     expect(screen.getByTestId("title-card").textContent).toBe("황녀의 로판 정원");
@@ -244,10 +265,8 @@ describe("/explore 결과 우선 레이아웃", () => {
 
   it("모드 링크가 공유 URL 변환과 선택 상태를 유지한다", () => {
     page("/explore?genres=판타지&status=completed&pricing=free&sort=rating&savedOnly=true&view=list");
-    toggle(detail("explore-page-mode-menu"));
-    const nav = screen.getByRole("navigation", { name: "탐색 방식" });
-    const links = within(nav).getAllByRole("link");
-    expect(links).toHaveLength(3);
+    fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    const links = ["바로 찾기", "조건으로 둘러보기", "취향 추천"].map((name) => screen.getByRole("menuitem", { name }));
     expect(links[1]?.getAttribute("aria-current")).toBe("page");
     const urls = links.map((link) => new URL(link.getAttribute("href") ?? "", "https://example.test"));
     expect(urls.map((url) => url.pathname)).toEqual(["/search", "/explore", "/recommend"]);
@@ -262,8 +281,9 @@ describe("/explore 결과 우선 레이아웃", () => {
 
   it("장르 선택은 기존 조건과 추적 인자를 보존하고 show만 초기화한다", () => {
     page("/explore?genres=판타지&pricing=free&sort=rating&show=80&utm_source=test");
+    openFilters();
     const genres = screen.getByRole("region", { name: "장르 선택" });
-    fireEvent.click(within(genres).getByRole("button", { name: "액션" }));
+    fireEvent.click(moreGenres(genres).getByRole("button", { name: "액션" }));
     expect(params().get("genres")).toBe("판타지,액션");
     expect(params().get("pricing")).toBe("free");
     expect(params().get("sort")).toBe("rating");
@@ -272,21 +292,20 @@ describe("/explore 결과 우선 레이아웃", () => {
     expect(boundary.urls).toHaveBeenLastCalledWith(`/api/explore?${params().toString()}`);
   });
 
-  it("기본 세 장르 밖의 선택도 직접 보이고 모든 장르는 같은 조건 패널에서 고른다", () => {
-    page("/explore?genres=SF");
+  it("첫 줄 밖의 선택도 직접 보이고 모든 장르는 더보기로 펴서 고른다", () => {
+    page("/explore?genres=무협");
+    // 고른 장르는 창을 열지 않아도 드러난다.
+    expect(screen.getByRole("button", { name: "무협 해제" })).toBeTruthy();
+    openFilters();
     const genres = screen.getByRole("region", { name: "장르 선택" });
-    expect(within(genres).getByRole("button", { name: "SF" }).getAttribute("aria-pressed")).toBe("true");
-    const trigger = within(genres).getByRole("button", { name: "모든 장르" });
-    fireEvent.click(trigger);
-    const dialog = screen.getByRole("dialog", { name: "모든 장르" });
-    expect(dialog.hasAttribute("open")).toBe(true);
-    expect(screen.getByTestId("filter-panel").getAttribute("data-facets")).toBe("genre");
-    fireEvent.click(within(dialog).getByRole("button", { name: "일상" }));
-    expect(params().get("genres")).toBe("SF,일상");
-    fireEvent(dialog, new Event("cancel", { cancelable: true }));
-    expect(dialog.hasAttribute("open")).toBe(false);
-    expect(document.activeElement).toBe(trigger);
-    expect(within(genres).getByRole("button", { name: "SF" }).getAttribute("aria-pressed")).toBe("true");
+    expect(within(genres).getByRole("button", { name: "무협" }).getAttribute("aria-pressed")).toBe("true");
+    expect(within(genres).queryByRole("button", { name: "일상" })).toBeNull();
+    fireEvent.click(moreGenres(genres).getByRole("button", { name: "일상" }));
+    expect(params().get("genres")).toBe("무협,일상");
+    const fewer = within(genres).getByRole("button", { name: "장르 접기" });
+    expect(fewer.getAttribute("aria-expanded")).toBe("true");
+    fireEvent.click(fewer);
+    expect(within(genres).getByRole("button", { name: "무협" }).getAttribute("aria-pressed")).toBe("true");
     expect(within(genres).getByRole("button", { name: "일상" }).getAttribute("aria-pressed")).toBe("true");
   });
 
@@ -308,17 +327,23 @@ describe("/explore 결과 우선 레이아웃", () => {
 
   it("유형과 정렬의 URL 갱신 차이를 유지한다", () => {
     page("/explore?show=80&genres=판타지");
+    openFilters();
     fireEvent.change(screen.getByRole("combobox", { name: "정렬" }), { target: { value: "rating" } });
     expect(params().get("sort")).toBe("rating");
     expect(params().get("show")).toBe("80");
-    fireEvent.change(screen.getByRole("combobox", { name: "작품 유형" }), { target: { value: "webnovel" } });
+    // 정렬을 바꾸면 필터 단추에 고른 이름이 보인다.
+    expect(screen.getByRole("button", { name: /상세 필터·태그/u }).textContent).toContain("평점");
+    fireEvent.click(screen.getByRole("button", { name: "웹소설 전환" }));
     expect(params().get("types")).toBe("webnovel");
     expect(params().has("show")).toBe(false);
   });
 
   it("여러 유형이 선택된 공유 URL을 단일 선택으로 몰래 바꾸지 않는다", () => {
     page("/explore?types=webtoon,webnovel&sort=rating&utm_source=shared");
-    expect((screen.getByRole("combobox", { name: "작품 유형" }) as HTMLSelectElement).value).toBe("multiple");
+    const applied = within(screen.getByRole("group", { name: "적용 중인 조건" }));
+    expect(applied.getByRole("button", { name: "웹툰 해제" })).toBeTruthy();
+    expect(applied.getByRole("button", { name: "웹소설 해제" })).toBeTruthy();
+    openFilters();
     fireEvent.change(screen.getByRole("combobox", { name: "정렬" }), { target: { value: "newest" } });
     expect(params().get("types")?.split(",").sort()).toEqual(["webnovel", "webtoon"]);
     expect(params().get("utm_source")).toBe("shared");
@@ -332,7 +357,7 @@ describe("/explore 결과 우선 레이아웃", () => {
     fireEvent.click(button);
     expect(document.body.style.overflow).toBe("hidden");
     const panel = screen.getByTestId("filter-panel");
-    expect(panel.getAttribute("data-facets")).toBe("saved,type,genre,status,platform,age,pricing,minRating,year,tag,adapted");
+    expect(panel.getAttribute("data-facets")).toBe("saved,type,status,platform,age,pricing,minRating,year,tag,adapted");
     expect(panel.getAttribute("data-platforms")).toBe("naver-webtoon");
     expect(panel.getAttribute("data-saved-count")).toBe("1");
     fireEvent.click(within(panel).getByRole("button", { name: "찜만 전환" }));
@@ -383,7 +408,7 @@ describe("/explore 결과 우선 레이아웃", () => {
     page();
     expect(screen.getByRole("alert").textContent).toContain("테스트 오류");
     expect(screen.getByRole("status", { name: "탐색 결과 상태" }).textContent).toBe("작품 수 확인 불가");
-    fireEvent.click(screen.getByRole("button", { name: "다시 시도" }));
+    fireEvent.click(within(screen.getByRole("alert")).getByRole("button"));
     expect(boundary.reload).toHaveBeenCalledTimes(1);
     expect(screen.queryByText("조건에 맞는 작품이 없어요.")).toBeNull();
   });
@@ -400,12 +425,15 @@ describe("/explore 결과 우선 레이아웃", () => {
     expect(emptyState.querySelector("img")?.getAttribute("src")).toBe("/assets/studio/vibrant-sprites/emblem-discover.webp");
   });
 
-  it("OKLCH 스펙트럼 장르 칩과 ExploreSpectrumVisualStrip(컬러 바·디오라마·3컷 브리지 SVG)을 렌더링한다", () => {
+  it("장르 그림과 ExploreSpectrumVisualStrip(컬러 바·디오라마·3컷 브리지 SVG)을 렌더링한다", () => {
     page("/explore?genres=판타지");
+    openFilters();
     const genres = screen.getByRole("region", { name: "장르 선택" });
     const fantasyBtn = within(genres).getByRole("button", { name: "판타지" });
-    expect(fantasyBtn.className).toContain("atelier-kinetic-pill");
-    expect(fantasyBtn.style.getPropertyValue("--spectrum-domain-pigment")).toContain("oklch(");
+    expect(fantasyBtn.getAttribute("aria-pressed")).toBe("true");
+    expect(fantasyBtn.querySelector("img")?.getAttribute("src")).toBe(genreArt("판타지"));
+    fireEvent.click(screen.getByRole("button", { name: "필터 닫기" }));
+    fireEvent.click(screen.getByRole("button", { name: "소개·소리·숫자" }));
 
     const strip = screen.getByTestId("explore-spectrum-visual-strip");
     expect(strip.className).toContain("atelier-chromatic-card");
@@ -441,9 +469,10 @@ describe("/explore 결과 우선 레이아웃", () => {
     const data = response(Array.from({ length: 7 }, (__, index) => title(String(index))), count);
     boundary.data = { ...data, catalog: { ...data.catalog, source } };
     page("/explore?genres=판타지&sort=rating");
-    expect(observe).not.toHaveBeenCalled();
-    expect(screen.getAllByTestId("title-card")).toHaveLength(count);
     const results = screen.getByRole("region", { name: "탐색 결과" });
+    // 쪽 머리 그림도 화면에 들어올 때를 지켜보므로 결과 목록 안의 감시만 센다.
+    expect(observe.mock.calls.filter(([node]) => results.contains(node as Node))).toEqual([]);
+    expect(screen.getAllByTestId("title-card")).toHaveLength(count);
     fireEvent.click(within(results).getByRole("button", { name: /더 보기/u }));
     expect(params().get("show")).toBe(String(count + data.pageSize));
     expect(params().get("sort")).toBe("rating");
@@ -477,6 +506,7 @@ describe("/explore 결과 우선 레이아웃", () => {
 
   it("외부 탐색 후 Back/Forward가 현재 조건·정렬을 복원한다", () => {
     page("/explore?genres=판타지&sort=rating");
+    openFilters();
     fireEvent.click(screen.getByRole("button", { name: "다른 탐색" }));
     expect(params().get("genres")).toBe("액션");
     fireEvent.click(screen.getByRole("button", { name: "뒤로" }));
@@ -493,7 +523,7 @@ describe("/explore 결과 우선 레이아웃", () => {
     expect(css).toContain("#main-content .explore-page-layout :is(button, summary, select)");
     expect(css).toContain("min-block-size: 48px");
     expect(css).toContain("min-inline-size: 48px");
-    expect(css).toContain("repeat(3, minmax(0, 1fr))");
+    expect(css).toContain("minmax(0, 1fr) auto");
     expect(css).toContain(":focus-visible");
     expect(css).toContain("prefers-reduced-motion: reduce");
     expect(css).toContain("var(--color-on-accent)");
@@ -505,8 +535,10 @@ describe("/explore 결과 우선 레이아웃", () => {
     boundary.data = response([title("one")]);
     page("/explore?genres=판타지&q=아카데미");
     const hubNav = screen.getByTestId("catalog-hub-nav");
-    expect(within(hubNav).getAllByRole("link")).toHaveLength(5);
-    expect(within(hubNav).getByRole("link", { name: "장르·조건" }).getAttribute("aria-current")).toBe("page");
+    fireEvent.keyDown(within(hubNav).getByRole("button"), { key: "Enter" });
+    expect(screen.getAllByRole("menuitem").map((item) => new URL(item.getAttribute("href") ?? "", "https://example.test").pathname))
+      .toEqual(["/discover", "/explore", "/ranking", "/calendar", "/search"]);
+    expect(screen.getByRole("menuitem", { name: "장르·조건" }).getAttribute("aria-current")).toBe("page");
 
     const createLink = screen.getByTestId("explore-create-bridge-link");
     expect(createLink.getAttribute("href")).toBe(

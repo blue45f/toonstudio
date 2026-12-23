@@ -1,6 +1,7 @@
 import { useState } from "react";
 
 import type { ExportPreviewKind } from "./studio-export-preview-model";
+import { exportPreflightHeadlineKo } from "./studio-export-preflight-report";
 import type {
   ExportPreflightGrade,
   ExportPreflightItem,
@@ -9,7 +10,7 @@ import type {
 
 const GRADE_LABEL: Readonly<Record<ExportPreflightGrade, string>> = {
   pass: "통과",
-  warn: "경고",
+  warn: "주의",
   blocked: "차단",
 };
 
@@ -194,6 +195,8 @@ function ExportPreviewTabs({ report }: { readonly report: ExportPreflightReport 
 
 interface StudioExportPreflightReportCardProps {
   readonly report: ExportPreflightReport;
+  /** 작품 상태까지 합친 신호. 주면 숫자와 한 줄 판정이 이 값을 따른다. */
+  readonly signal?: Pick<ExportPreflightReport, "grade" | "counts" | "items">;
   /** 고칠 행동을 눌렀을 때. 없으면 행동 문장만 보여 준다. */
   readonly onFix?: (item: ExportPreflightItem) => void;
 }
@@ -204,30 +207,31 @@ interface StudioExportPreflightReportCardProps {
  */
 export function StudioExportPreflightReportCard({
   report,
+  signal = report,
   onFix,
 }: StudioExportPreflightReportCardProps) {
-  const attentionItems = report.items.filter((entry) => entry.grade !== "pass");
+  const attentionItems = signal.items.filter((entry) => entry.grade !== "pass");
 
   return (
     <section
       aria-label="출고 프리플라이트"
       data-testid="studio-export-preflight-report"
-      className="min-w-0 rounded-2xl border border-line bg-card p-4 [word-break:keep-all]"
+      className="min-w-0 [word-break:keep-all]"
     >
       <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-3">
         <p className="flex min-w-0 items-center gap-2 text-sm font-bold text-fg">
           <span
             aria-hidden="true"
             data-testid="studio-export-preflight-dot"
-            className={`size-3 shrink-0 rounded-full ${GRADE_DOT[report.grade]}`}
+            className={`size-3 shrink-0 rounded-full ${GRADE_DOT[signal.grade]}`}
           />
-          {report.headlineKo}
+          {exportPreflightHeadlineKo(signal.grade)}
         </p>
         <dl className="flex items-end gap-4" aria-label="점검 결과 수">
           {(["blocked", "warn", "pass"] as const).map((grade) => (
             <div key={grade} className="text-center">
-              <dd className={`text-3xl font-extrabold leading-none ${GRADE_TEXT[grade]}`}>
-                {report.counts[grade]}
+              <dd className={`text-3xl font-extrabold leading-none ${signal.counts[grade] > 0 ? GRADE_TEXT[grade] : "text-fg-3"}`}>
+                {signal.counts[grade]}
               </dd>
               <dt className="mt-1 text-xs font-semibold text-fg-3">{GRADE_LABEL[grade]}</dt>
             </div>
@@ -259,17 +263,17 @@ export function StudioExportPreflightReportCard({
       <ExportPreviewTabs report={report} />
 
       {attentionItems.length > 0 ? (
-        <ul className="mt-3 space-y-2">
+        <ul className="mt-4 border-t border-line/60">
           {attentionItems.map((entry) => (
             <li
               key={entry.id}
-              className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-line bg-panel/50 px-3 py-2"
+              className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-3 gap-y-1.5 border-b border-line/60 py-3 sm:grid-cols-[auto_minmax(0,1fr)_auto]"
             >
               <span
                 aria-hidden="true"
                 className={`size-2.5 shrink-0 rounded-full ${GRADE_DOT[entry.grade]}`}
               />
-              <span className="min-w-0 flex-1">
+              <span className="min-w-0">
                 <strong className="text-xs font-bold text-fg">
                   {AREA_LABEL[entry.area]} · {entry.labelKo}
                   {entry.area === "provenance" && entry.grade !== "pass" ? (
@@ -287,12 +291,12 @@ export function StudioExportPreflightReportCard({
                   <button
                     type="button"
                     onClick={() => onFix(entry)}
-                    className="min-h-11 shrink-0 rounded-lg border border-accent/45 bg-accent-soft/45 px-3 text-xs font-bold text-accent transition-colors hover:bg-accent-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none"
+                    className="col-start-2 min-h-11 justify-self-start rounded-lg border border-accent/45 bg-accent-soft/45 px-3 text-xs font-bold text-accent transition-colors hover:bg-accent-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none sm:col-start-3 sm:max-w-72"
                   >
                     {entry.fixKo}
                   </button>
                 ) : (
-                  <span className="shrink-0 text-xs font-bold text-accent">{entry.fixKo}</span>
+                  <span className="col-start-2 min-w-0 text-xs font-bold leading-5 text-accent sm:col-start-3 sm:max-w-72">{entry.fixKo}</span>
                 )
               ) : null}
             </li>

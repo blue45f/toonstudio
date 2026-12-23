@@ -14,6 +14,7 @@ import {
 import { THEME_STORAGE_KEY } from "../apps/web/src/shared/lib/theme-presets";
 import { LAYERED_TEST_STATUS } from "../tests/fixtures/layered-stage";
 
+import { chooseArtworkMenu, openArtworkFiles } from "./fixtures/layered-stage-menu";
 import { expectReadableControl } from "./helpers/expect-readable-control";
 
 // 원본 코드의 바이트 복원이 아니라 현재 UI와 기존 layered-stage fixture에 맞춘 새 회귀 테스트다.
@@ -129,11 +130,7 @@ async function downloadFrom(page: Page, button: Locator): Promise<Uint8Array> {
 }
 
 async function openExports(workbench: Locator): Promise<void> {
-  const summary = workbench.locator("summary").filter({ hasText: /^내보내기$/u });
-  await expect(summary).toHaveCount(1);
-  const isOpen = await summary.evaluate((node) => node.parentElement instanceof HTMLDetailsElement && node.parentElement.open);
-  if (!isOpen) await summary.click();
-  await expect(workbench.getByRole("button", { name: "레이어 PSD", exact: true })).toBeVisible();
+  await openArtworkFiles(workbench);
 }
 
 async function exportPsd(page: Page, workbench: Locator): Promise<DecodedLayeredPsdDocument> {
@@ -377,7 +374,7 @@ test("작화 도구 15종과 로컬 분리·명시적 적용·PSD/PNG·실행 �
     const sketch = before.layers.find((layer) => layer.name === "스케치" && layer.parentId === null);
     expect(sketch?.rgba.some((value, index) => index % 4 === 3 && value > 0)).toBe(true);
 
-    await workbench.getByRole("button", { name: "작화 도구 15종", exact: true }).click();
+    await chooseArtworkMenu(workbench, "작화 도구 15종");
     const panel = workbench.locator("[data-illustration-tools]");
     await expect(panel).toBeVisible();
     const tools = panel.getByRole("combobox", { name: "사용할 작화 도구", exact: true });
@@ -554,7 +551,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 375, height: 812 
     // 초기 지연 로딩에만 여유를 주고 아래 저장·UI 검사는 정식 config의 기본 대기를 유지한다.
     await expect(workbench).toBeVisible({ timeout: 120_000 });
     await expect(workbench.getByRole("status", { name: "원고 저장 상태" })).toContainText("자동 저장됨");
-    await workbench.getByRole("button", { name: "작화 도구 15종", exact: true }).click();
+    await chooseArtworkMenu(workbench, "작화 도구 15종");
     const panel = workbench.locator("[data-illustration-tools]");
     await expect(panel).toBeVisible();
     await page.evaluate(() => document.fonts.ready);
@@ -595,7 +592,7 @@ test("검증된 학습 모델 선택과 키 변경·삭제·재열기 경계를 
   await page.goto("/studio/generate", { waitUntil: "domcontentloaded" });
   const workbench = page.locator("[data-layered-stage-workbench]");
   await expect(workbench).toBeVisible({ timeout: 120_000 });
-  await workbench.getByRole("button", { name: "작화 도구 15종", exact: true }).click();
+  await chooseArtworkMenu(workbench, "작화 도구 15종");
   const panel = page.locator("[data-illustration-tools]");
   await panel.getByRole("combobox", { name: "사용할 작화 도구", exact: true }).selectOption("text-image", { timeout: 20_000 });
   await panel.getByRole("textbox", { name: /^그림 설명/u }).fill("달빛 아래 서 있는 인물");
@@ -648,7 +645,7 @@ test("검증된 학습 모델 선택과 키 변경·삭제·재열기 경계를 
   await expect(selector).toHaveValue("illustration-verified-fixture");
   await page.reload({ waitUntil: "domcontentloaded" });
   await expect(workbench).toBeVisible({ timeout: 120_000 });
-  await workbench.getByRole("button", { name: "작화 도구 15종", exact: true }).click();
+  await chooseArtworkMenu(workbench, "작화 도구 15종");
   await expect(selector).toHaveValue("illustration-verified-fixture");
   await panel.getByRole("textbox", { name: /^그림 설명/u }).fill("키 변경 뒤 확인");
   await expect(run).toBeDisabled();

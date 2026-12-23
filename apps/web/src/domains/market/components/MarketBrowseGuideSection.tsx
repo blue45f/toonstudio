@@ -22,10 +22,10 @@ export function MarketBrowseGuideSection({ locale, t }: MarketBrowseGuideSection
         locale={locale}
         domain="market"
         defaultCollapsed
-        kicker={t("4초 소재 탐색 가이드", "4s Asset Market Guide")}
+        kicker={t("소재 고르는 법", "How to choose")}
         heading={t(
-          "상업용 사용권과 원고 호환성을 먼저 확인하고 장착하세요",
-          "Verify commercial license terms and manuscript fit before equipping assets",
+          "고르고, 맞춰 보고, 담기",
+          "Pick, try on, keep",
         )}
         summary={t(
           "문장형 조건 검색과 라이선스 필터로 후보를 고른 뒤, Fit Lab에서 내 원고 선 굵기와의 어울림을 미리 살핍니다.",
@@ -53,7 +53,7 @@ export function MarketBrowseGuideSection({ locale, t }: MarketBrowseGuideSection
         ]}
         cta={{ label: t("원고 호환성 실험 열기", "Open Fit Lab"), href: "/market/fit" }}
         videoSrc="/brand/page-guides/market-browse.mp4"
-        posterSrc="/brand/atelier-scenes/scene-market-discover-aurora.webp"
+        posterSrc="/brand/ink-tide/scenes/basket-small.webp"
         posterAlt={t("라이선스 확인부터 스튜디오 장착까지 이어지는 소재 마켓 안내 화면", "Asset market preview from license checks to studio sync")}
       />
     </div>

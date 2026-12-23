@@ -1,6 +1,5 @@
 import {
   AlertTriangle,
-  Check,
   CheckCircle2,
   Clock3,
   CloudOff,
@@ -16,6 +15,7 @@ import { useSearchParams } from "react-router-dom";
 import "./service-status-page.css";
 
 import { DocumentToneSurface } from "./document-tone-surface";
+import { useFoldOpen } from "./use-fold-open";
 import "./legal-scene.css";
 import {
   buildServiceStatusCsv,
@@ -24,6 +24,7 @@ import {
   parseServiceStatusQueryParam,
   type ServiceCapabilityFilterState,
 } from "./service-status-csv";
+import { copyPageAddress } from "./copy-page-address";
 
 import {
   requestServiceCapabilityRefresh,
@@ -33,6 +34,7 @@ import {
 import { resolveAtelierHorizonHeroLocale } from "@/shared/audio/atelier-horizon-media-packs";
 import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import type { MoreItem } from "@/shared/components/scene/MoreMenu";
+import { PageExtra } from "@/shared/components/scene/PageExtras";
 import { SceneHead } from "@/shared/components/scene/SceneHead";
 import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { buttonClass } from "@/shared/components/ui/button-utils";
@@ -206,7 +208,6 @@ export function ServiceStatusPage() {
     () => parseServiceStatusFilterParam(searchParams.get("state")),
   );
   const [query, setQuery] = useState(() => parseServiceStatusQueryParam(searchParams.get("q")));
-  const [copiedLink, setCopiedLink] = useState(false);
 
   const state = useServiceCapabilityState();
   const headWrap = useRef<HTMLDivElement>(null);
@@ -243,7 +244,11 @@ export function ServiceStatusPage() {
 
   const report = state.report;
   const unknown = state.status === "unknown";
-  const degraded = state.status === "degraded";
+  /** 서버가 정상이라고 답해도 아래 다섯 줄 가운데 막힌 것이 있으면 정상이라고 말하지 않는다. */
+  const degraded = state.status === "degraded"
+    || (report !== null && CORE_LANES.some((lane) => aggregateLaneState(report.capabilities, lane.keys) !== "available"));
+  /** 방금 확인이 실패했으면 이전 결과가 좋았더라도 지금 상태를 말하지 않는다. */
+  const outdated = report !== null && state.lastError !== null;
   const entries = report
     ? Object.entries(report.capabilities) as Array<[
         CapabilityKey,
@@ -251,6 +256,7 @@ export function ServiceStatusPage() {
       ]>
     : [];
 
+  const featureFold = useFoldOpen(stateFilter !== "all" || Boolean(query.trim()));
   const normalizedQuery = query.trim().toLowerCase();
   const visibleEntries = entries.filter(([key, capState]) => {
     if (stateFilter !== "all" && capState !== stateFilter) return false;
@@ -271,14 +277,7 @@ export function ServiceStatusPage() {
     if (query.trim()) params.set("q", query.trim());
     const qs = params.toString();
     const shareUrl = `${window.location.origin}${window.location.pathname}${qs ? `?${qs}` : ""}`;
-    try {
-      if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(shareUrl);
-        setCopiedLink(true);
-      }
-    } catch {
-      setCopiedLink(false);
-    }
+    await copyPageAddress(shareUrl);
   };
 
   const handleExportStatusCsv = () => {
@@ -293,17 +292,19 @@ export function ServiceStatusPage() {
     );
   };
 
-  const overallTone = unknown ? "neutral" : degraded ? "warn" : "good";
+  const overallTone = unknown || outdated ? "neutral" : degraded ? "warn" : "good";
   const statusSentence = unknown
     ? state.checking
       ? bi("서비스 상태를 확인하고 있습니다.", "Checking the service status.")
       : bi("서비스 상태를 아직 확인하지 못했습니다.", "The service status has not been checked yet.")
+    : outdated
+      ? bi("지금 상태는 확인하지 못했습니다.", "The current status could not be checked.")
     : degraded
       ? bi("일부 온라인 기능이 제한되어 있습니다.", "Some online features are limited.")
       : bi("현재 주요 기능이 정상입니다.", "Key features are currently operational.");
   const more: MoreItem[] = [
     { id: "report", label: bi("문제 제보하기", "Report a problem"), to: "/feedback", icon: MessageSquarePlus },
-    { id: "copy", label: copiedLink ? bi("주소 복사됨", "Link copied") : bi("상태 주소 복사", "Copy link"), icon: copiedLink ? Check : Link2, onSelect: () => void handleCopyStatusLink() },
+    { id: "copy", label: bi("상태 주소 복사", "Copy link"), icon: Link2, onSelect: () => void handleCopyStatusLink() },
     { id: "csv", label: bi("상태 CSV", "Export CSV"), icon: Download, onSelect: handleExportStatusCsv },
   ];
 
@@ -313,7 +314,7 @@ export function ServiceStatusPage() {
         <div className="legal-scene service-status-page">
           <div ref={headWrap}>
             <SceneHead
-              scene="bell"
+              scene="signallamps"
               size="strip"
               title={bi("서비스 상태", "Service status")}
               action={{
@@ -331,16 +332,16 @@ export function ServiceStatusPage() {
           </div>
 
           <div role="status" className="service-status-bar" data-tone={overallTone}>
-            {unknown
+            {unknown || outdated
               ? <CloudOff className="size-5" aria-hidden="true" />
               : degraded
                 ? <AlertTriangle className="size-5" aria-hidden="true" />
                 : <CheckCircle2 className="size-5" aria-hidden="true" />}
             <strong>{statusSentence}</strong>
-            <span className="service-status-bar__badge">
-              {unknown ? bi("확인 전", "Unchecked") : degraded ? bi("일부 제한", "Partially limited") : bi("정상", "Operational")}
-            </span>
+            {unknown ? <span className="service-status-bar__badge">{bi("확인 전", "Unchecked")}</span> : null}
+            {!unknown && outdated ? <span className="service-status-bar__badge">{bi("이전 결과", "Last result")}</span> : null}
           </div>
+          <PageExtra>
           <dl className="service-status-page__reference text-xs">
             <div>
               <dt className="flex items-center gap-1.5 text-fg-3">
@@ -360,6 +361,7 @@ export function ServiceStatusPage() {
               </div>
             ) : null}
           </dl>
+          </PageExtra>
 
           <AtelierPageVisualHero
             {...statusHeroCopy}
@@ -442,7 +444,7 @@ export function ServiceStatusPage() {
                     >
                       <span className="legal-dots__dot" data-tone={LANE_TONE[laneState]} aria-hidden="true" />
                       <strong>{bi(lane.ko, lane.en)}</strong>
-                      <span className="service-status-lane__state">{bi(statusCopy.ko, statusCopy.en)}</span>
+                      <span className={laneState === "available" ? "sr-only" : "service-status-lane__state"}>{bi(statusCopy.ko, statusCopy.en)}</span>
                     </div>
                   );
                 })}
@@ -464,7 +466,12 @@ export function ServiceStatusPage() {
           ) : null}
 
           <section aria-labelledby="capability-status-title" className="service-status-features">
-            <h2 id="capability-status-title" className="sr-only">{bi("기능별 상태", "Status by feature")}</h2>
+            <details className="legal-fold" {...featureFold}>
+            <summary>
+              <h2 id="capability-status-title" className="text-base font-bold">{bi("기능별 상태", "Status by feature")}</h2>
+              <span className="legal-fold__count">{visibleEntries.length}</span>
+            </summary>
+            <div className="legal-doc-fold__body grid gap-3">
             <div className="service-status-filters" role="group" aria-label={bi("상태 거르기", "Filter by state")}>
               {([
                 ["all", bi("전체", "All")],
@@ -483,9 +490,6 @@ export function ServiceStatusPage() {
                 </button>
               ))}
             </div>
-            <details className="legal-fold" open={normalizedQuery ? true : undefined}>
-              <summary>{bi("기능 찾기", "Find")}</summary>
-              <div className="legal-doc-fold__body">
                 <label className="legal-scene__search">
                   <Search size={18} aria-hidden="true" />
                   <input
@@ -497,8 +501,6 @@ export function ServiceStatusPage() {
                     aria-label={bi("기능별 상태 검색", "Filter feature status")}
                   />
                 </label>
-              </div>
-            </details>
 
             {entries.length > 0 ? (
               <>
@@ -536,6 +538,8 @@ export function ServiceStatusPage() {
                 </p>
               </div>
             )}
+            </div>
+            </details>
           </section>
 
           <details className="legal-fold">

@@ -184,8 +184,8 @@ export function StudioCreationModeLauncher({
   // 좁은 레일에서는 글자 줄이 CSS 로 접히므로 이름과 풍선 도움말을 속성으로 직접 단다(이름 없는 버튼 방지).
   const triggerLabel = bt("만들기 · 작업 모드 고르기", "Create · choose a work mode");
   const triggerHint = bt(
-    "작업 모드를 골라요 — 직접 그리기, 컷과 대사, 캐릭터 배치, 배경 만들기, 소재 불러오기, AI 첫 장면",
-    "Create — pick a work mode: draw, cuts & dialogue, characters, backgrounds, materials, or an AI first scene",
+    "작업 모드를 골라요 — 직접 그리기, 컷과 대사, 3D 캐릭터, 3D 배경, 소재 불러오기, AI 첫 장면",
+    "Create — pick a work mode: draw, cuts & dialogue, 3D characters, 3D backgrounds, materials, or an AI first scene",
   );
 
   return (

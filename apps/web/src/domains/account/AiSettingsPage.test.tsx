@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 
-import { render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import { beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { AiSettingsPage } from "./AiSettingsPage";
 
@@ -24,10 +24,16 @@ vi.mock("@/shared/components/section", () => ({
   Container: ({ children, ...rest }: { children?: React.ReactNode }) => <div {...rest}>{children}</div>,
 }));
 
+function openMore() {
+  fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+}
+
 beforeEach(() => {
   vi.clearAllMocks();
   useI18n.setState({ lang: "ko" });
 });
+
+afterEach(cleanup);
 
 it("renders the bilingual header, back link, and settings surface", () => {
   render(
@@ -37,8 +43,9 @@ it("renders the bilingual header, back link, and settings surface", () => {
   );
 
   expect(screen.getByRole("heading", { name: "AI 설정" })).toBeTruthy();
-  expect(screen.getByText(/자동 무료 AI/)).toBeTruthy();
-  const backLink = screen.getByRole("link", { name: /설정/ });
+  expect(screen.getByRole("button", { name: "내 키 넣기" })).toBeTruthy();
+  openMore();
+  const backLink = screen.getByRole("menuitem", { name: "설정" });
   expect(backLink.getAttribute("href")).toBe("/settings");
   expect(screen.getByTestId("unified-ai-settings")).toBeTruthy();
   expect(screen.getByTestId("claude-connection-card")).toBeTruthy();
@@ -51,7 +58,8 @@ it("labels the back link from the source query param", () => {
     </MemoryRouter>,
   );
 
-  const backLink = screen.getByRole("link", { name: /ToonStudio/ });
+  openMore();
+  const backLink = screen.getByRole("menuitem", { name: "스튜디오" });
   expect(backLink.getAttribute("href")).toBe("/studio");
 });
 
@@ -66,5 +74,6 @@ it("shows real connection settings without disconnected policy or probe controls
 
 it("returns to the runtime when opened from inference settings", () => {
   render(<MemoryRouter initialEntries={["/settings/ai?source=inference"]}><AiSettingsPage /></MemoryRouter>);
-  expect(screen.getByRole("link", { name: /AI 런타임/ }).getAttribute("href")).toBe("/studio/ai-runtime");
+  openMore();
+  expect(screen.getByRole("menuitem", { name: "영상·3D 만들기" }).getAttribute("href")).toBe("/studio/ai-runtime");
 });

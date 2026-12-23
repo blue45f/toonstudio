@@ -10,10 +10,12 @@ import {
   type EducationAssignment,
   type EducationLtiDeepLinkingLaunch,
 } from "@/platform/education-client";
+import { PageExtra } from "@/shared/components/scene/PageExtras";
 import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
+import { LearnSceneHead } from "./LearnSceneHead";
 import {
   buildLtiAssignmentsCsv,
   downloadLtiAssignmentsCsv,
@@ -186,14 +188,9 @@ export function LtiDeepLinkingPage() {
   }
 
   return (
-    <section className="learn-section" aria-labelledby="lti-deep-linking-title">
-      <header className="learn-hero">
-        <p className="learn-eyebrow">{bt("LMS 연동", "LMS integration")}</p>
-        <h1 id="lti-deep-linking-title">{bt("LMS에 연결할 과제 고르기", "Choose an assignment to link in the LMS")}</h1>
-        <p className="learn-intro">
-          {bt("선택한 과제를 LMS 강좌의 바로가기 링크로 연결해요.", "Links the selected assignment directly into your LMS course.")}
-        </p>
-      </header>
+    <section className="learn-page learn-section" aria-labelledby="lti-deep-linking-title">
+      <LearnSceneHead scene="baton" title={bt("과제 연결", "Link assignment")} titleId="lti-deep-linking-title" shareable={false} />
+      <PageExtra><p>{bt("선택한 과제를 LMS 강좌의 바로가기 링크로 연결해요.", "Links the selected assignment directly into your LMS course.")}</p></PageExtra>
 
       {loading && <p className="learn-small">{bt("불러오는 중…", "Loading…")}</p>}
       {error && (

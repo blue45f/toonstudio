@@ -337,24 +337,59 @@
 /* ── 캐릭터 온보딩 ─────────────────────────────────────
    고른 캐릭터를 크게 세우고, 피커는 한 번에 더 많이 보이게 높인다. */
 .space-lobby[data-entry-variant="character-onboarding"] .space-lobby__character {
-  width: min(74%, 320px);
-  height: min(52dvh, 400px);
-  animation: space-lobby-character-in .45s ease backwards;
+  width: min(82%, 340px);
+  height: clamp(200px, calc(100dvh - 560px), 400px);
+  animation: space-lobby-character-in .16s ease backwards;
+}
+.space-lobby__nameplate--hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: none;
+  border: 0;
+  background: none;
+  color: var(--color-fg);
+  font-size: 1.125rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.space-lobby__nameplate--hint svg { flex: none; color: var(--color-accent); }
+/* 고르기 전에는 빈 무대 대신 후보 셋이 서 있다. */
+.space-lobby__cast {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  width: 100%;
+  height: clamp(200px, calc(100dvh - 560px), 400px);
+}
+.space-lobby__cast > * { flex: 0 0 64%; min-width: 0; height: 84%; margin-inline: -15.5%; object-fit: contain; object-position: bottom; opacity: .7; }
+.space-lobby__cast > :nth-child(2) { z-index: 1; height: 100%; opacity: 1; }
+@media (min-width: 1024px) {
+  /* 목록을 내려도 고른 모습이 계속 보인다. */
+  .space-lobby[data-entry-variant="character-onboarding"] .space-lobby__stage { position: sticky; top: 24px; align-self: start; }
 }
 .space-lobby[data-entry-variant="character-onboarding"] .space-lobby__form {
   max-height: none;
   overflow-y: visible;
 }
 .space-lobby[data-entry-variant="character-onboarding"] .space-lobby__picker .studio-vspace-character-picker__grid {
-  max-height: clamp(220px, calc(100dvh - 540px), 348px);
+  /* 쪽 전체가 함께 구른다. 안쪽 두루마리를 또 두지 않는다. */
+  max-height: none;
+  overflow: visible;
 }
 .space-lobby[data-entry-variant="character-onboarding"] .space-lobby__picker .studio-vspace-character-picker__item { min-height: 168px; }
+/* 고르는 동안 시작 단추가 늘 손에 닿게 화면 아래에 붙인다. */
 .space-lobby[data-entry-variant="character-onboarding"] .space-lobby__actions {
-  position: static;
-  bottom: auto;
+  position: sticky;
+  bottom: 0;
   margin-top: 4px;
+  padding: 10px 0 14px;
+  border-top: 0;
+  background: var(--color-panel);
   box-shadow: none;
 }
+.space-lobby__head { width: min(920px, 100%); margin: 0 auto 1.25rem; }
+.space-lobby[data-entry-variant="character-onboarding"] .space-lobby__layout { min-height: 0; }
 .space-lobby__onboarding-steps {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -405,9 +440,6 @@
 }
 
 @media (min-width: 1024px) and (max-height: 859.98px) {
-  .space-lobby[data-entry-variant="character-onboarding"] .space-lobby__picker .studio-vspace-character-picker__grid {
-    max-height: 260px;
-  }
   .space-lobby__actions {
     position: static;
     bottom: auto;
@@ -472,8 +504,13 @@
 @media (max-width: 1023px) {
   /* 온보딩 무대는 태블릿에서도 아트가 주인공이게 아바타 열을 넓힌다. */
   .space-lobby[data-entry-variant="character-onboarding"] .space-lobby__stage { grid-template-columns: 112px minmax(0, 1fr); max-height: none; }
-  .space-lobby[data-entry-variant="character-onboarding"] .space-lobby__character,
-  .space-lobby[data-entry-variant="character-onboarding"] .space-lobby__placeholder { width: 104px; height: 128px; animation: none; }
+  .space-lobby[data-entry-variant="character-onboarding"] .space-lobby__character { width: 104px; height: 128px; animation: none; }
+  /* 고르기 전에는 빈 무대를 두지 않고, 고른 뒤에는 목록이 밀리지 않게 아래에 둔다. */
+  .space-lobby[data-entry-variant="character-onboarding"] .space-lobby__stage { order: 2; }
+  .space-lobby[data-entry-variant="character-onboarding"] .space-lobby__stage:has([data-empty]) { display: none; }
+}
+@media (min-width: 1024px) {
+  .space-lobby[data-entry-variant="character-onboarding"] .space-lobby__stage { position: sticky; top: 16px; }
 }
 @media (max-width: 639.98px) {
   .space-lobby { --space-lobby-pad: 10px; }
@@ -489,8 +526,7 @@
   }
   .space-lobby__character,
   .space-lobby__placeholder,
-  .space-lobby[data-entry-variant="character-onboarding"] .space-lobby__character,
-  .space-lobby[data-entry-variant="character-onboarding"] .space-lobby__placeholder { width: 56px; height: 72px; }
+  .space-lobby[data-entry-variant="character-onboarding"] .space-lobby__character { width: 56px; height: 72px; }
   .space-lobby__place { font-size: 13px; }
   .space-lobby__nameplate { padding: 4px 10px; border-radius: 10px; }
   .space-lobby__nameplate small { font-size: 0.75rem; }

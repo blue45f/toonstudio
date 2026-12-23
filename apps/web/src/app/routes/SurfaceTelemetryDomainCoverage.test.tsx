@@ -180,7 +180,8 @@ describe("전 도메인 시청각 텔레메트리 HUD 커버리지 검증", () =
 
     const hud = screen.getByTestId("notification-settings-telemetry-hud");
     expect(hud.querySelectorAll("svg[viewBox='0 0 360 10'] rect").length).toBe(2);
-    fireEvent.click(screen.getByTestId("notification-preset-mute-all"));
+    fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    fireEvent.click(screen.getByRole("menuitem", { name: "모두 끄기" }));
     expect(hud.querySelectorAll("svg[viewBox='0 0 360 10'] rect").length).toBe(1);
     fireEvent.click(within(hud).getByRole("button"));
     expect(spokenUtterances.at(-1)?.lang).toBe("ko-KR");

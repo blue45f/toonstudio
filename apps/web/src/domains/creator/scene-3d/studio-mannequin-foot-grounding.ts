@@ -7,10 +7,11 @@
  * 솔버를 호출하는 곳이 없었다. 이 어댑터가 그 사이를 잇는다:
  *
  * 1. 스펙(관절 계층 오프셋)과 포즈로 다리 FK를 계산해 솔버 스냅샷을 만든다.
- * 2. 솔버를 실행한다.
- * 3. 솔버가 실제로 보정할 수 있는 것만 포즈에 되돌린다 — 골반 자동 오프셋
- *    (관통 깊이만큼 골반을 들어 발바닥을 지면에 밀착). 솔버는 발이 떠 있는
- *    포즈(점프)를 끌어내리지 않으므로 의도적인 공중 포즈는 그대로 둔다.
+ * 2. 솔버를 실행하고, 묻힌 깊이는 발 모양의 실제 최저점으로 다시 잰다. 솔버는 발목과
+ *    어림한 발끝 한 점만 봐서, 기울인 발은 실제보다 깊게 읽고 묻힌 뒤꿈치는 놓친다.
+ * 3. 보정할 수 있는 것만 포즈에 되돌린다 — 골반 자동 오프셋(묻힌 깊이만큼 골반을
+ *    들어 발을 지면에 밀착). 발이 떠 있는 포즈(점프)는 끌어내리지 않으므로
+ *    의도적인 공중 포즈는 그대로 둔다.
  *    toe roll 각도는 솔버가 산출하는 값이지만, 발 관절 회전을 임의로 더하면
  *    이미 잡힌 발 자세를 이중으로 기울이므로 포즈를 바꾸지 않고 결과
  *    (groundingState)에 담아 UI 상태 표시에만 쓴다.
@@ -184,7 +185,7 @@ export interface StudioMannequinFootGroundingResult {
   readonly supportGuardBlocked: boolean;
   /**
    * 접지 판정 — 접지 여부·관통 깊이·발끝 각도를 UI 표시에 쓴다. 관통 깊이·골반 보정량은
-   * 솔버 값이고, 접지 여부·발끝 각도는 발바닥 앞뒤 점으로 다시 잰 값이다(떠 있는 발은 0°).
+   * 발 모양의 최저점, 접지 여부·발끝 각도는 발바닥 앞뒤 점으로 다시 잰 값이다(떠 있는 발은 0°).
    */
   readonly groundingState: FootGroundingState;
   /** 보정 후 포즈의 전신 접촉 기반 자세 분류. */
@@ -252,6 +253,9 @@ function refineGroundingState(
   };
 }
 
+/** 이보다 얕게 묻힌 것은 계산 오차로 보고 포즈를 건드리지 않는다(m). */
+const BURIED_FOOT_EPSILON_M = 1e-6;
+
 /** 골반이 rest 높이의 이 비율 이상이면 "서 있는 자세"로 본다(지지 가드 기준). */
 export const STUDIO_MANNEQUIN_FOOT_GROUNDING_STANDING_PELVIS_RATIO = 0.75;
 
@@ -279,10 +283,17 @@ export function groundStudioMannequinPose(
     toeRollEnabled: true,
   });
   const solved = solver.solve(snapshot);
-  const lift = solved.groundingState.pelvisVerticalOffset;
   const groundY = options.groundLevelY ?? 0;
-  if (options.enabled === false || !(lift > 0)) {
-    const refined = refineGroundingState(spec, pose, solved.groundingState, groundY);
+  const { regionLowestY } = measureStudioMannequinBodyFloor(spec, pose);
+  const buried = (lowestY: number) => groundY - lowestY > BURIED_FOOT_EPSILON_M ? groundY - lowestY : 0;
+  const leftPenetrationDepth = buried(regionLowestY.leftFoot);
+  const rightPenetrationDepth = buried(regionLowestY.rightFoot);
+  const lift = Math.max(leftPenetrationDepth, rightPenetrationDepth);
+  const measured: FootGroundingState = {
+    ...solved.groundingState, leftPenetrationDepth, rightPenetrationDepth, pelvisVerticalOffset: lift,
+  };
+  if (options.enabled === false || lift === 0) {
+    const refined = refineGroundingState(spec, pose, measured, groundY);
     return {
       pose,
       applied: false,
@@ -296,14 +307,14 @@ export function groundStudioMannequinPose(
   // 지지 가드 — 관통한 발의 발목이 지면 위에 있거나(발바닥만 잠김) 골반이
   // 서 있는 높이에 있을 때만 발 접지가 지지라고 보고 들어 올린다.
   const soleOnlyPenetration =
-    (solved.groundingState.leftPenetrationDepth <= 0 || snapshot.leftLeg.ankle.y >= groundY) &&
-    (solved.groundingState.rightPenetrationDepth <= 0 || snapshot.rightLeg.ankle.y >= groundY);
+    (leftPenetrationDepth === 0 || snapshot.leftLeg.ankle.y >= groundY) &&
+    (rightPenetrationDepth === 0 || snapshot.rightLeg.ankle.y >= groundY);
   const restPelvis = spec.joints.find((joint) => joint.id === "pelvis");
   const standingLike =
     restPelvis !== undefined &&
     snapshot.pelvis.y >= restPelvis.offset[1] * STUDIO_MANNEQUIN_FOOT_GROUNDING_STANDING_PELVIS_RATIO;
   if (!soleOnlyPenetration && !standingLike) {
-    const refined = refineGroundingState(spec, pose, solved.groundingState, groundY);
+    const refined = refineGroundingState(spec, pose, measured, groundY);
     return {
       pose,
       applied: false,
@@ -318,7 +329,7 @@ export function groundStudioMannequinPose(
     joints: pose.joints,
     pelvisOffset: [pose.pelvisOffset[0], pose.pelvisOffset[1] + lift, pose.pelvisOffset[2]],
   });
-  const refined = refineGroundingState(spec, grounded, solved.groundingState, groundY);
+  const refined = refineGroundingState(spec, grounded, measured, groundY);
   return {
     pose: grounded,
     applied: true,

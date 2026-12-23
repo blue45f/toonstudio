@@ -482,6 +482,7 @@ export function StudioSmartBubbleCharacterPanel({
                     key={fmt}
                     type="button"
                     onClick={() => void handleExportBubble(fmt)}
+                    aria-label={pick(`말풍선 그림 파일 받기 (${fmt.toUpperCase()})`, `Download bubble image (${fmt.toUpperCase()})`)}
                     className="inline-flex min-h-11 items-center gap-1 rounded border border-line bg-panel px-2 text-xs font-semibold text-fg hover:bg-raised"
                   >
                     <Download className="h-3.5 w-3.5" aria-hidden />

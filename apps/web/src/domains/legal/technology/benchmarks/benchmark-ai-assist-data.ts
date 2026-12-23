@@ -50,7 +50,7 @@ const AI_ASSIST_TOOLS: readonly BenchmarkToolProfile[] = [
   {
     id: "photoshop",
     name: "Adobe Photoshop (Firefly)",
-    shortName: "Photoshop Firefly",
+    shortName: "Firefly",
     role: t("상업 보상 약관 기반 클라우드 생성형 채우기·확장 표준", "Cloud Generative Fill/Expand standard backed by Firefly"),
     pricing: t("Creative Cloud 구독 + 생성형 크레딧", "Creative Cloud subscription + generative credits"),
     platform: t("Windows · macOS · iPad · Web", "Windows · macOS · iPad · Web"),
@@ -117,7 +117,6 @@ export const BENCHMARK_AI_ASSIST_DATASET: BenchmarkDataset = {
   id: "ai-assist",
   path: "/about/technology/benchmarks/ai-assist",
   shortLabel: t("AI 보조·권리", "AI Assist & Rights"),
-  eyebrow: `GRANULAR BENCHMARK · AI ASSIST & RIGHTS · ${BENCHMARK_SNAPSHOT_DATE}`,
   title: t(
     "AI 보조 · 결정적 자동화 · 저작권 보호 벤치마크 (12종 × 6개 툴)",
     "AI Assist, Deterministic Automation & Rights Protection Benchmark (12 Items × 6 Tools)",

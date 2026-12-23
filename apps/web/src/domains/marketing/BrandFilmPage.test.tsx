@@ -19,8 +19,8 @@ describe("brand film public page contracts", () => {
     expect(source).toContain('canonicalPath: "/brand-film"');
     expect(source).toContain('"@type": "VideoObject"');
     expect(source).toContain('data-brand-film="remotion"');
-    expect(source).toContain('href="/create"');
-    expect(source).toContain('href="/showcase/promo"');
+    expect(source).toContain('to: "/create"');
+    expect(source).toContain('to: "/showcase/promo"');
   });
 
   it("ships every rendered ratio, the poster and bilingual captions locally", () => {
@@ -91,8 +91,9 @@ describe("brand film copy matches the film that is rendered", () => {
 
   it("says in the folded Remotion section that this film is a pre-rendered MP4 and only the tour is composed live", () => {
     const source = readFileSync(PAGE_SOURCE, "utf8");
-    const foldStart = source.indexOf('<details className="mk-fold brand-film-page__production">');
-    const fold = source.slice(foldStart, source.indexOf("</details>", foldStart));
+    const foldStart = source.indexOf("<SiteDisclosure\n");
+    const fold = source.slice(foldStart, source.indexOf("</SiteDisclosure>", foldStart));
+    expect(foldStart).toBeGreaterThan(0);
     expect(fold).toContain("{copy.productionNote}");
     expect(fold).toContain('href="/about/technology/videos"');
     expect(fold).toContain('href="/about/technology/atlas#remotion-composition-player"');

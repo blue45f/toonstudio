@@ -3,6 +3,7 @@ import { captureStudioInkInputContractV2 } from "../contracts/studio-ink-input-c
 import type { El } from "../studio-element-model";
 import { planStudioCausalInk } from "../workspace/causal-ink";
 import { resolveStudioCausalInkDrawContract } from "../brush/studio-draw-rendering";
+import { EXTENDED_BLEND_MODES } from "../studio-extended-blend";
 import { compileStudioSkiaDocumentItem, createStudioSkiaDocumentProjector } from "./studio-skia-document-plan";
 
 const pen = (id = "ink"): El => ({ id, type: "draw", mode: "pen", kind: "freehand", brush: "pen",
@@ -167,7 +168,7 @@ it("preserves exact image blend, skew, rounded clip and shadow metadata", () => 
 });
 
 it.each([
-  { blendMode: "linear-dodge" },
+  ...EXTENDED_BLEND_MODES.map(({ id }) => ({ blendMode: id })),
   { cornerRadius: -1 },
   { skewX: 61 },
   { shadowColor: "not-a-color" },

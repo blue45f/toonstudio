@@ -239,16 +239,24 @@ export function CustomerSupportChat() {
   const session = useSession();
   return (
     <section className="customer-support scroll-mt-28" id="support-chat" tabIndex={-1} aria-labelledby="customer-support-title">
-      <header className="customer-support__heading">
-        <p className="support-center__eyebrow"><Bot size={16} aria-hidden="true" /> CUSTOMER CARE</p>
-        <h2 id="customer-support-title">{t("customerSupport.title")}</h2>
-        <p>{t("customerSupport.description")}</p>
-      </header>
-      <p className="customer-support__privacy">{t("customerSupport.private")}</p>
       {session.status === "authenticated" ? (
-        <SupportWorkspace key={session.data.user.id ?? session.data.user.email ?? "authenticated"} />
+        <>
+          <header className="customer-support__heading">
+            <h2 id="customer-support-title">{t("customerSupport.title")}</h2>
+            <p>{t("customerSupport.description")}</p>
+          </header>
+          <p className="customer-support__privacy">{t("customerSupport.private")}</p>
+          <SupportWorkspace key={session.data.user.id ?? session.data.user.email ?? "authenticated"} />
+        </>
       ) : (
-        <div className="customer-support__sign-in"><p>{t("customerSupport.loginHint")}</p><Link href="/auth/login">{t("customerSupport.login")}</Link></div>
+        <div className="customer-support__sign-in">
+          <img src="/brand/ink-tide/jobs/assist.webp" alt="" width={72} height={72} loading="lazy" decoding="async" />
+          <div>
+            <h2 id="customer-support-title">{t("customerSupport.title")}</h2>
+            <p>{t("customerSupport.loginHint")}</p>
+          </div>
+          <Link href="/auth/login">{t("customerSupport.login")}</Link>
+        </div>
       )}
     </section>
   );

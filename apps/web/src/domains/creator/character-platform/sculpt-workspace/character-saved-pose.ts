@@ -72,8 +72,10 @@ export function applyCharacterSavedPose(
       return { ok: false, reason: "translations" };
     }
     const useExpression = scope === "full" && h.preserveExpression === false;
-    if (useExpression && Object.entries(saved.expressionWeights).some(([name, value]) =>
-      !Number.isFinite(value) || value < 0 || value > 1 || (value !== 0 && !supportedExpressions.includes(name)))) {
+    // 모델에 없는 표정은 그릴 때 빠진다. 표정 카드와 같이, 보여 줄 표정이 하나도 없을 때만 거절한다.
+    const shown = Object.entries(saved.expressionWeights).filter(([, value]) => value !== 0);
+    if (useExpression && (shown.some(([, value]) => !Number.isFinite(value) || value < 0 || value > 1)
+      || (shown.length > 0 && !shown.some(([name]) => supportedExpressions.includes(name))))) {
       return { ok: false, reason: "expression" };
     }
     const isolated = createCharacterPoseEvaluationVrm(source, previous);

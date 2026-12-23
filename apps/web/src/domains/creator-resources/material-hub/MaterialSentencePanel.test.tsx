@@ -613,7 +613,7 @@ describe("접근성 · 진행 안내", () => {
   it("제공처 연결 상태는 펼칠 때만 확인한다", () => {
     renderPanel();
     expect(screen.queryByText("provider-status-loaded")).toBeNull();
-    const details = screen.getByText("제공처 연결 상태 확인").closest("details")!;
+    const details = screen.getByText("제공처 상태").closest("details")!;
     details.open = true;
     fireEvent(details, new Event("toggle"));
     expect(screen.getByText("provider-status-loaded")).toBeTruthy();

@@ -17,9 +17,9 @@ afterEach(() => {
 
 describe("StudioProjectLibraryFastStartStrip", () => {
   it.each([
-    ["ko", "작업 시작 방식", ["세로 웹툰 시작", "4컷 만화 시작", "3D 장면 만들기", "원고 파일 불러오기"]],
-    ["en", "Ways to start creating", ["Start a webtoon", "Start a 4-panel comic", "Build a 3D scene", "Import a manuscript"]],
-  ] as const)("%s 사용자가 결과를 보고 네 가지 시작 경로와 도메인 안료 톤을 선택한다", (language, name, labels) => {
+    ["ko", "작업 시작 방식", ["세로 웹툰", "4컷 만화", "3D 장면", "파일 열기"]],
+    ["en", "Ways to start creating", ["Webtoon", "4-panel", "3D scene", "Open file"]],
+  ] as const)("%s 사용자가 결과를 보고 네 가지 시작 경로를 그림으로 고른다", (language, name, labels) => {
     useI18n.setState({ lang: language });
     render(
       <MemoryRouter>
@@ -36,14 +36,16 @@ describe("StudioProjectLibraryFastStartStrip", () => {
       "/studio/bg3d",
       "/studio/import",
     ] as const;
-    const expectedTones = ["draw", "character", "3d", "market"] as const;
+    const expectedArt = ["scroll", "four-cut", "stage", "import"] as const;
 
     expect(screen.getAllByRole("link")).toHaveLength(4);
     labels.forEach((label, index) => {
-      const link = screen.getByRole("link", { name: new RegExp(label, "u") });
+      const link = screen.getByRole("link", { name: new RegExp(`^${label}\\. `, "u") });
       const href = expectedRoutes[index];
       expect(link.getAttribute("href")).toBe(href);
-      expect(link.getAttribute("data-fast-start-tone")).toBe(expectedTones[index]);
+      expect(link.querySelector("img")?.getAttribute("src")).toBe(`/brand/ink-tide/formats/${expectedArt[index]}.webp`);
+      // 눈에 보이는 글은 이름뿐이고, 설명은 화면 읽기 이름에만 있다.
+      expect(link.textContent).toBe(label);
       expect(link.className).toContain("min-h-11");
     });
     expect(studioProjectFormatFromLegacy("four-cut", "four-cut-classic")).toBe("cuttoon");

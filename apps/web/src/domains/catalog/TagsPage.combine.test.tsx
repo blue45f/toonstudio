@@ -25,6 +25,10 @@ beforeEach(() => {
 
 afterEach(cleanup);
 
+function openMore() {
+  fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+}
+
 describe("TagsPage 다중 태그 조합 모드 및 주소 복사", () => {
   it("다중 태그 조합 모드를 켜면 여러 태그를 선택해 /explore?tags=회귀,힐링 교집합 링크를 생성한다", async () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
@@ -36,19 +40,19 @@ describe("TagsPage 다중 태그 조합 모드 및 주소 복사", () => {
       </MemoryRouter>,
     );
 
-    const combineBtn = screen.getByTestId("tags-combine-mode-toggle");
-    const copyBtn = screen.getByTestId("tags-copy-url-btn");
-    expect(combineBtn.className).toContain("min-h-11");
-    expect(copyBtn.className).toContain("min-h-11");
-
-    fireEvent.click(copyBtn);
+    openMore();
+    fireEvent.click(screen.getByRole("menuitem", { name: "태그 주소 복사" }));
     await waitFor(() => {
       expect(writeText).toHaveBeenCalledTimes(1);
     });
     expect(String(writeText.mock.calls[0]?.[0])).toContain("/tags?sort=name");
 
-    fireEvent.click(combineBtn);
-    expect(combineBtn.getAttribute("aria-pressed")).toBe("true");
+    openMore();
+    expect(screen.getByRole("menuitemcheckbox", { name: "여러 태그 조합" }).getAttribute("aria-checked")).toBe("false");
+    fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "여러 태그 조합" }));
+    openMore();
+    expect(screen.getByRole("menuitemcheckbox", { name: "여러 태그 조합" }).getAttribute("aria-checked")).toBe("true");
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
     expect(screen.getByTestId("tags-multi-select-bar")).toBeTruthy();
 
     fireEvent.click(screen.getByTestId("tags-select-btn-회귀"));
@@ -87,7 +91,8 @@ describe("TagsPage 다중 태그 조합 모드 및 주소 복사", () => {
       </MemoryRouter>,
     );
 
-    fireEvent.click(screen.getByTestId("tags-combine-mode-toggle"));
+    openMore();
+    fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "여러 태그 조합" }));
     for (const tag of ["회귀", "힐링", "학원물", "먼치킨", "로판"]) {
       fireEvent.click(screen.getByTestId(`tags-select-btn-${tag}`));
     }

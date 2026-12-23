@@ -15,7 +15,6 @@ import {
   ScanLine,
   ScrollText,
   Search,
-  Compass,
   Users,
 } from "lucide-react";
 import {
@@ -339,11 +338,7 @@ export function ProductionVisualPlanningWorkspace({
   const header = (
     <header className="flex flex-wrap items-center justify-between gap-3 border-b border-line bg-panel px-3 py-3 sm:px-4">
       <div className="min-w-0">
-        <div className="flex items-center gap-2">
-          <Compass className="size-4 text-accent" aria-hidden="true" />
-          <p className="text-xs font-semibold uppercase tracking-wide text-accent">Visual Planning Workspace</p>
-        </div>
-        <h2 className="mt-1 truncate text-base font-semibold text-fg">
+        <h2 className="truncate text-base font-semibold text-fg">
           {selectedEpisode ? formatI18nTemplate(hubText("{v0}화 · {v1}"), { v0: selectedEpisode.episodeNumber, v1: selectedEpisode.title }) : hubText("회차를 선택하세요")}
         </h2>
       </div>

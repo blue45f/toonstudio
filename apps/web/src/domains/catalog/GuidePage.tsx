@@ -280,7 +280,7 @@ export function GuidePage() {
   return (
     <Container size="prose" className="py-4 sm:py-6 [word-break:keep-all]">
       <SceneHead
-        scene="signpost"
+        scene="crossroads"
         size="hero"
         title={pickLang("길잡이", "Guide")}
         titleId="guide-title"
@@ -293,7 +293,7 @@ export function GuidePage() {
       <PictureGrid label={pickLang("하고 싶은 일", "What to do")} min="8rem" className="mt-4">
         <PictureTile label={pickLang("랭킹", "Ranking")} scene="weigh" ratio="wide" to="/ranking" />
         <PictureTile label={pickLang("둘러보기", "Browse")} scene="map" ratio="wide" to="/discover" />
-        <PictureTile label={pickLang("그리기", "Draw")} scene="draw" ratio="wide" to="/studio" />
+        <PictureTile label={pickLang("그리기", "Draw")} scene="train" ratio="wide" to="/studio" />
         <PictureTile label={pickLang("도움말", "Help")} scene="story" ratio="wide" to="/help" />
       </PictureGrid>
 

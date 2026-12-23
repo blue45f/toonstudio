@@ -37,6 +37,7 @@ export function HomeTryBand({ motionAllowed }: { readonly motionAllowed: boolean
   return (
     <section
       id={HOME_TRY_ANCHOR}
+      tabIndex={-1}
       className="home-try"
       data-home-band="try"
       data-home-motion={motionAllowed ? "on" : "off"}

@@ -356,25 +356,6 @@
 .learn-library-card .learn-card-skills { margin-bottom: 16px; }
 .learn-card-progress { margin-bottom: 15px; }
 .learn-card-progress > span { display: block; }
-.learn-path-hero {
-  display: grid;
-  grid-template-columns: minmax(0, 1.35fr) minmax(280px, .65fr);
-  gap: 42px;
-  align-items: center;
-  padding: 20px 0 52px;
-}
-.learn-path-hero-card {
-  min-width: 0;
-  padding: 24px;
-  border: 1px solid var(--learn-line);
-  border-radius: 16px;
-  background: color-mix(in srgb, var(--learn-accent) 7%, var(--learn-bg));
-}
-.learn-path-hero-card > span { display: block; margin-bottom: 7px; font-size: 12px; color: var(--learn-muted); }
-.learn-path-hero-card > strong { display: block; margin-bottom: 22px; font-size: 17px; line-height: 1.6; }
-.learn-path-hero-card > div { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; }
-.learn-path-hero-card progress { width: 100%; margin: 8px 0 10px; }
-.learn-path-hero-card p { margin: 0; font-size: 12px; color: var(--learn-muted); }
 .learn-path-detail-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 280px;
@@ -416,9 +397,7 @@
   .learn-dashboard-card { max-width: 680px; }
   .learn-library-filters { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .learn-library-filters .learn-search-label { grid-row: auto; grid-column: span 2; }
-  .learn-path-hero { grid-template-columns: minmax(0, 1fr); gap: 20px; }
-  .learn-path-hero-card { max-width: 650px; }
-  .learn-path-detail-layout { grid-template-columns: minmax(0, 1fr); }
+      .learn-path-detail-layout { grid-template-columns: minmax(0, 1fr); }
   .learn-path-side { position: static; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
   .learn-path-side section { margin: 0; }
 }
@@ -649,15 +628,6 @@
 @media (prefers-reduced-motion: reduce) {
   .learn-process-connector__ink { transition: none; }
 }
-.learn-path-hero {
-  background: none;
-  border-bottom: 1px solid var(--learn-line);
-  margin-bottom: 32px;
-}
-.learn-path-hero-card {
-  border-color: var(--learn-line);
-  background: var(--learn-bg);
-}
 .learn-path-course-stage {
   position: relative;
 }
@@ -760,3 +730,8 @@
 @media (forced-colors: active) {
   .learn-path-rail .learn-path-card, .learn-roadmap-card, .learn-disclosure-badge { background: Canvas; color: CanvasText; border-color: CanvasText; box-shadow: none; }
 }
+
+.learn-path-cuts { display: flex; gap: 5px; }
+.learn-path-cuts > span { width: 14px; height: 20px; border: 2px solid var(--color-line-strong); border-radius: 4px; }
+.learn-path-cuts > span[data-state="in-progress"] { border-color: var(--color-accent); }
+.learn-path-cuts > span[data-state="completed"] { border-color: var(--color-accent); background: var(--color-accent); }

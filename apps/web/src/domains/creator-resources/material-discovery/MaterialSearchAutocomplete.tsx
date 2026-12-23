@@ -58,18 +58,18 @@ export function MaterialSearchAutocomplete({ value, assets, onChange, onSubmitSe
     else if (event.key === "Escape") { setOpen(false); }
   };
   return <div ref={wrapRef} className="md-search-wrap min-w-0">
-    <label htmlFor={inputId} className="min-w-0 text-sm font-semibold">검색어</label>
-    <div className="relative mt-2">
+    <label htmlFor={inputId} className="sr-only">검색어</label>
+    <div className="relative">
       <Search size={16} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fg-3" />
       <input id={inputId} type="search" autoComplete="off" role="combobox" aria-expanded={showDropdown} aria-controls={listId}
         aria-activedescendant={active >= 0 ? `${listId}-${active}` : undefined}
         className={`${RESOURCE_INPUT} pl-9 pr-9`} value={value} maxLength={80}
-        placeholder="예: 대리석 바닥, 나무 -의자, ㅂㄷ, kind:hdri…"
+        placeholder="대리석 바닥, 나무"
         onChange={(event) => { onChange(event.target.value); setOpen(true); }}
         onFocus={() => { setRecent(getRecentMaterialSearches()); setOpen(true); }}
         onKeyDown={onKeyDown} />
       {value && <button type="button" aria-label="검색어 지우기" onClick={() => onChange("")}
-        className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-fg-3 hover:bg-raised hover:text-fg"><X size={15} aria-hidden="true" /></button>}
+        className="absolute right-0 top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-lg text-fg-3 hover:bg-raised hover:text-fg"><X size={15} aria-hidden="true" /></button>}
     </div>
     {showDropdown && <div id={listId} role="listbox" aria-label="검색어 제안" className="md-suggest">
       {!value.trim() && <>

@@ -149,3 +149,9 @@
   .studio-asset-visual-intro__actions a,
   .studio-asset-visual-intro__scenes a { border: 1px solid CanvasText; }
 }
+
+/* 320px 화면에서는 그림·글·화살표가 한 줄에 못 들어간다. 그림을 위로 올려 글 폭을 지킨다. */
+@container asset-intro (max-width: 300px) {
+  .studio-asset-visual-intro__scenes a { grid-template-columns: minmax(0, 1fr) auto; }
+  .studio-asset-visual-intro__scene-media { grid-column: 1 / -1; }
+}

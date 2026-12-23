@@ -77,7 +77,7 @@ test("설정 타일은 주소·새로고침과 키보드 초점을 유지한다"
 });
 
 test("API 키는 고른 서비스만 편집하고 미저장 입력과 복귀 문맥을 유지한다", async ({ page }) => {
-  await ready(page, "/settings/api-keys?project=keep", "API 키 허브");
+  await ready(page, "/settings/api-keys?project=keep", "API 키");
   await expect(page.locator('input[type="password"]:visible')).toHaveCount(0);
   await page.getByRole("link", { name: /Unsplash 키.*미연결/u }).click();
   const input = page.getByLabel("Access Key 붙여넣기");
@@ -92,7 +92,7 @@ test("API 키는 고른 서비스만 편집하고 미저장 입력과 복귀 문
 
 test("전 페이지 공통 목적 화면은 세 테마에서 읽기·초점·접근성을 유지한다", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce", forcedColors: "none", contrast: "no-preference" });
-  for (const [path, title] of [["/settings", "설정"], ["/settings/api-keys", "API 키 허브"], ["/developers", "개발자 플랫폼"], ["/about/technology/story", "기술 이름이 아니라, 문제와 판단의 순서로 설명합니다."]]) {
+  for (const [path, title] of [["/settings", "설정"], ["/settings/api-keys", "API 키"], ["/developers", "개발자"], ["/about/technology/story", "제작 스토리"]]) {
     await ready(page, path, title);
     const palettes = new Set<string>();
     for (const mode of ["dark", "light", "contrast"]) {
@@ -150,16 +150,24 @@ test("모바일에서 이벤트 문구를 즉시 읽고 한 글자 검색어도 
   await expect(card).toBeVisible();
   expect(await card.evaluate((element) => getComputedStyle(element).opacity)).toBe("1");
 
-  await page.goto("/research/open-creation", { waitUntil: "domcontentloaded" });
-  for (const label of ["꽃", "용"]) {
-    const topic = page.getByRole("button", { name: label, exact: true });
+  // 그림 타일은 짧은 검색어를 품고 있고, 누르면 그 말이 곧 검색어가 된다.
+  for (const [label, query] of [[/^하루 드로잉/u, "꽃"], [/^도자기 도시/u, "도자기"]] as const) {
+    await page.goto("/research/open-creation", { waitUntil: "domcontentloaded" });
+    const topic = page.getByRole("group", { name: "바로 시작하는 콘텐츠 기획", exact: true }).getByRole("button", { name: label });
     await expect(topic).toBeVisible();
     const hitArea = await topic.boundingBox();
     expect(hitArea?.width).toBeGreaterThanOrEqual(44);
     expect(hitArea?.height).toBeGreaterThanOrEqual(44);
     await topic.click();
-    await expect.poll(() => new URL(page.url()).searchParams.get("q")).toBe(label);
+    await expect.poll(() => new URL(page.url()).searchParams.get("q")).toBe(query);
   }
+  await page.getByRole("searchbox", { name: "찾을 소재", exact: true }).fill("용");
+  const submit = page.getByRole("button", { name: "무료 자료 검색", exact: true });
+  const submitArea = await submit.boundingBox();
+  expect(submitArea?.width).toBeGreaterThanOrEqual(44);
+  expect(submitArea?.height).toBeGreaterThanOrEqual(44);
+  await submit.click();
+  await expect.poll(() => new URL(page.url()).searchParams.get("q")).toBe("용");
 });
 
 test("더보기 계열 메뉴는 화면 폭 전환 뒤에도 열림 상태와 닫기 초점을 유지한다", async ({ page }) => {

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { graphWith, manual, NO_EFFECT } from "../../../../tests/corpus/formats/chunked-sqlite-brush-fixtures";
+import { clipBrushGrain, type ClipBrushTexture } from "../chunked-sqlite-brush-texture";
 import {
   CLIP_BRUSH_EFFECTOR_COLUMNS,
   CLIP_BRUSH_INTEGER_DEFAULTS,
@@ -408,6 +409,29 @@ describe("진하기", () => {
     expect(densities(across({ pressure: 0.5 }, { pressure: 0.5 }), dabs(0.5, 0.5, {}, { OpacityEffector: byPressure() }))).toEqual([0.375, 0.375]);
   });
 
+  it("다 쌓은 획에 거는 질감은 찍기의 불투명도를 곱한 덮임에 걸린다", () => {
+    const flat: ClipBrushTexture = { id: 7, width: 1, height: 1, alpha: Uint8Array.of(51) };
+    const style = dabs(0.5, 0.5, { TexturePattern: 7, TextureFlag: 0x101, TextureComposite: 2 }, { OpacityEffector: byPressure() });
+    // 덮임 0.75 × 불투명도 0.5에서 0.2를 뺀다.
+    const { density } = lineOf(across({ pressure: 0.5 }, { pressure: 0.5 }), style, 40, { grain: clipBrushGrain(style, new Map([[7, flat]])) });
+    expect(density[0]).toBeCloseTo(0.175, 9);
+    // 불투명도가 0이면 질감을 걸 것이 없다.
+    expect(lineOf(across({ pressure: 0 }, { pressure: 0 }), style, 40, { grain: clipBrushGrain(style, new Map([[7, flat]])) }).density[0]).toBe(0);
+  });
+
+  it("찍을 때마다 거는 질감은 그 찍기의 농도로 걸린다", () => {
+    const flat: ClipBrushTexture = { id: 7, width: 1, height: 1, alpha: Uint8Array.of(255) };
+    const style = dabs(0.5, 1, { TexturePattern: 7, TextureFlag: 0x111, TextureComposite: 1 }, { TextureDensityEffector: byPressure() });
+    // 필압이 0.5면 농도는 0.5이고, 찍기의 덮임 0.5가 두 번 겹친다.
+    expect(lineOf(across({ pressure: 0.5 }, { pressure: 1 }), style, 40, { grain: clipBrushGrain(style, new Map([[7, flat]])) }).density[0]).toBeCloseTo(0.75, 3);
+  });
+
+  it("질감이 획을 다 지운 자리는 폭이 없다", () => {
+    const flat: ClipBrushTexture = { id: 7, width: 1, height: 1, alpha: Uint8Array.of(255) };
+    const style = dabs(0.5, 0.5, { TexturePattern: 7, TextureFlag: 0x101, TextureComposite: 2 });
+    expect(rows(lineOf(across(), style, 40, { grain: clipBrushGrain(style, new Map([[7, flat]])) }))).toEqual([[0, 0, 0, 1], [100, 0, 0, 1]]);
+  });
+
   it("흐름이 0이면 폭이 없다", () => {
     expect(rows(lineOf(across(), dabs(0.5, 0)))).toEqual([[0, 0, 0, 1], [100, 0, 0, 1]]);
   });
@@ -419,8 +443,12 @@ describe("진하기", () => {
 });
 
 describe("찍기를 촘촘히 겹쳐 본 결과와의 비교", () => {
-  /** 찍기 하나의 덮임을 자리마다 겹쳐 쌓고 200곳 × 위상 40개로 평균한, 모듈과 따로 적은 기준값(칠한 양, 한가운데의 덮임). */
-  function reference(size: number, edge: number, hardness: number, flow: number, step: number, buildUp: boolean): { paint: number; peak: number } {
+  const same = (value: number): number => value;
+  /**
+   * 찍기 하나의 덮임을 자리마다 겹쳐 쌓고 200곳 × 위상 40개로 평균한, 모듈과 따로 적은 기준값(칠한 양, 한가운데의 덮임). `press`는 찍기마다, `lay`는 다
+   * 쌓은 뒤에 거는 질감이다.
+   */
+  function reference(size: number, edge: number, hardness: number, flow: number, step: number, buildUp: boolean, press = same, lay = same): { paint: number; peak: number } {
     const cover = (distance: number): number => {
       if (distance >= size) return 0;
       const rim = edge === 0 ? 1 : Math.min(1, (size - distance) / edge);
@@ -434,10 +462,10 @@ describe("찍기를 촘촘히 겹쳐 본 결과와의 비교", () => {
       for (let phase = 0; phase < 40; phase += 1) {
         let left = 1;
         for (let along = ((phase + 0.5) / 40) * step - Math.ceil(size / step) * step; along < size; along += step) {
-          const rest = 1 - cover(Math.hypot(offset, along));
+          const rest = 1 - press(cover(Math.hypot(offset, along)));
           left = buildUp ? left * rest : Math.min(left, rest);
         }
-        sum += 1 - left;
+        sum += lay(1 - left);
       }
       return sum / 40;
     };
@@ -471,6 +499,32 @@ describe("찍기를 촘촘히 겹쳐 본 결과와의 비교", () => {
     expect(density[0]! / expected.peak).toBeLessThan(1.03);
     expect((2 * radius[0]! * density[0]!) / expected.paint).toBeGreaterThan(0.97);
     expect((2 * radius[0]! * density[0]!) / expected.paint).toBeLessThan(1.03);
+  });
+
+  /** 값 0, 1/15, …, 1이 하나씩 있는 질감. */
+  const steps: ClipBrushTexture = { id: 7, width: 4, height: 4, alpha: Uint8Array.from({ length: 16 }, (_, index) => index * 17) };
+  const clamped = (value: number): number => Math.min(1, Math.max(0, value));
+  it.each([
+    { name: "다 쌓은 획에 거는 질감", flag: 0x101, mode: 0, interval: 0.1, lay: (value: number) => (cover: number): number => clamped(cover * (1.5 - 0.6 * value)) },
+    { name: "다 쌓은 획에서 빼는 질감", flag: 0x101, mode: 2, interval: 0.1, lay: (value: number) => (cover: number): number => clamped(cover - 0.6 * value) },
+    { name: "찍을 때마다 거는 질감", flag: 0x111, mode: 1, interval: 0.1, press: (value: number) => (cover: number): number => cover * (1 - 0.6 * value) },
+    { name: "찍을 때마다 빼는 질감", flag: 0x111, mode: 2, interval: 0.1, press: (value: number) => (cover: number): number => clamped(cover - 0.6 * value) },
+    { name: "드문드문 찍으며 빼는 질감", flag: 0x111, mode: 2, interval: 0.7, press: (value: number) => (cover: number): number => clamped(cover - 0.6 * value) },
+    { name: "쌓지 않으며 빼는 질감", flag: 0x111, mode: 2, interval: 0.1, flat: true, press: (value: number) => (cover: number): number => clamped(cover - 0.6 * value) },
+  ])("$name", ({ flag, mode, interval, flat, press, lay }) => {
+    const [size, hardness, flow] = [8, 0.4, 0.5];
+    const style = styleOf(
+      { AutoIntervalType: 0, StyleFlag: flat === true ? 0x1000 : 0, TexturePattern: 7, TextureFlag: flag, TextureComposite: mode },
+      { IntervalBase: interval, FlowBase: flow, Hardness: hardness, TextureDensityBase: 0.6 },
+      { FlowEffector: ON },
+    );
+    const { radius, density } = lineOf(across(), style, size, { grain: clipBrushGrain(style, new Map([[7, steps]])) });
+    const each = [...steps.alpha].map((alpha) => reference(size * (1.5 - 0.5 * hardness), 0, hardness, flow, 2 * size * interval, flat !== true, press?.(alpha / 255), lay?.(alpha / 255)));
+    const mean = (pick: "paint" | "peak"): number => each.reduce((sum, value) => sum + value[pick], 0) / each.length;
+    expect(density[0]! / mean("peak")).toBeGreaterThan(0.97);
+    expect(density[0]! / mean("peak")).toBeLessThan(1.03);
+    expect((2 * radius[0]! * density[0]!) / mean("paint")).toBeGreaterThan(0.97);
+    expect((2 * radius[0]! * density[0]!) / mean("paint")).toBeLessThan(1.03);
   });
 
   it("반지름이 1보다 작은 끝은 반지름 1로 흐름을 줄여 찍은 것과 같다", () => {

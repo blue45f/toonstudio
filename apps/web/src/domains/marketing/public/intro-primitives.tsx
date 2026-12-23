@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, Check, CirclePlay, Compass, House, Info, PenTool, type LucideIcon } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, CirclePlay, Compass, House, PenTool, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
@@ -49,12 +49,6 @@ export function IntroSectionHeading({ id, eyebrow, title, body, action, classNam
 
 /* ───────────────────────── 히어로 행동 ───────────────────────── */
 
-export interface IntroAction {
-  readonly href: string;
-  readonly label: string;
-  readonly icon?: LucideIcon;
-}
-
 /** 모바일에서는 한 줄에 하나씩 꽉 차게, sm 이상에서는 내용 폭. 긴 라벨이 잘리지 않게 줄바꿈을 허용한다. */
 const ACTION_CLASS = "w-full whitespace-normal text-center sm:w-auto";
 
@@ -80,35 +74,6 @@ export function IntroSecondaryLink({ href, icon: Icon, children, className }: {
       {Icon ? <Icon size={17} aria-hidden="true" /> : null}
       {children}
     </Link>
-  );
-}
-
-/**
- * 첫 화면의 행동 쌍: 주요 행동 1개(채움) + 보조 행동 1개(윤곽선).
- * HeroBlock의 `actions` 슬롯에 그대로 넣을 수 있게 조각(fragment)으로 돌려준다.
- */
-export function IntroActions({ primary, secondary }: { readonly primary: IntroAction; readonly secondary?: IntroAction }) {
-  return (
-    <>
-      <IntroPrimaryLink href={primary.href}>{primary.label}</IntroPrimaryLink>
-      {secondary ? <IntroSecondaryLink href={secondary.href} icon={secondary.icon}>{secondary.label}</IntroSecondaryLink> : null}
-    </>
-  );
-}
-
-/** 짧은 안내(role="note") 한 줄 + 선택 행동. 긴 설명 문단 대신 쓴다. */
-export function IntroNote({ icon: Icon = Info, children, action, className }: {
-  readonly icon?: LucideIcon;
-  readonly children: ReactNode;
-  readonly action?: ReactNode;
-  readonly className?: string;
-}) {
-  return (
-    <div role="note" className={cx("flex flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl border border-line/70 bg-panel/60 px-4 py-3 text-sm leading-6 text-fg-2", className)}>
-      <Icon size={17} className="shrink-0 text-accent" aria-hidden="true" />
-      <span className="min-w-0 flex-1 basis-56 break-keep">{children}</span>
-      {action}
-    </div>
   );
 }
 

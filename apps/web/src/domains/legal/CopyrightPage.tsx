@@ -1,5 +1,5 @@
 import { BUSINESS_INFO } from "@toonstudio/contracts/business";
-import { ArrowRight, Check, Download, Link2, Printer, Search, Trash2 } from "lucide-react";
+import { ArrowRight, Download, Link2, Printer, Search, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
@@ -15,6 +15,7 @@ import "./legal-scene.css";
 
 // copyright.* 사전은 셸 번들에서 분리돼 이 모듈 평가 시점에 동기 등록된다.
 import "./copyright-i18n";
+import { copyPageAddress } from "./copy-page-address";
 
 import type { MoreItem } from "@/shared/components/scene/MoreMenu";
 import { SceneHead } from "@/shared/components/scene/SceneHead";
@@ -38,7 +39,6 @@ export function CopyrightPage() {
   const locale: "ko" | "en" = lang === "en" ? "en" : "ko";
   const [searchParams, setSearchParams] = useSearchParams();
   const [query, setQuery] = useState(() => parseCopyrightQueryParam(searchParams.get("q")));
-  const [copiedLink, setCopiedLink] = useState(false);
 
   useLegalHashDisclosure();
   useDocumentTitle(bi("저작권·콘텐츠 안내", "Copyright & Content Notice"));
@@ -94,20 +94,18 @@ export function CopyrightPage() {
     ? sections.filter((section) => `${section.title} ${section.body} ${section.id}`.toLowerCase().includes(normalizedQuery))
     : sections;
 
+  /** 검색으로 걸러 낸 조항으로도 갈 수 있게, 바로가기를 누르면 검색을 푼다. */
+  const showAllSections = () => {
+    if (query) updateQuery("");
+  };
+
   const handleCopyLink = async () => {
     if (typeof window === "undefined") return;
     const params = new URLSearchParams();
     if (query.trim()) params.set("q", query.trim());
     const qs = params.toString();
     const shareUrl = `${window.location.origin}${window.location.pathname}${qs ? `?${qs}` : ""}${window.location.hash}`;
-    try {
-      if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(shareUrl);
-        setCopiedLink(true);
-      }
-    } catch {
-      setCopiedLink(false);
-    }
+    await copyPageAddress(shareUrl);
   };
 
   const handleExportCsv = () => {
@@ -123,18 +121,19 @@ export function CopyrightPage() {
   };
 
   const more: MoreItem[] = [
-    { id: "takedown", label: bi("삭제·정정 요청 안내", "Removal and correction requests"), icon: Trash2, href: "#copyright-section-takedown" },
     { id: "print", label: bi("인쇄·PDF 저장", "Print / save as PDF"), icon: Printer, onSelect: () => window.print() },
-    { id: "copy", label: copiedLink ? bi("주소 복사됨", "Link copied") : bi("안내 주소 복사", "Copy link"), icon: copiedLink ? Check : Link2, onSelect: () => void handleCopyLink() },
+    { id: "copy", label: bi("안내 주소 복사", "Copy link"), icon: Link2, onSelect: () => void handleCopyLink() },
     { id: "csv", label: bi("조항 요약 CSV", "Export notice CSV"), icon: Download, onSelect: handleExportCsv },
-    ...sections.map((section) => ({ id: section.id, label: section.title, href: `#${section.id}` })),
+    ...sections.map((section) => ({ id: section.id, label: section.title, href: `#${section.id}`, onSelect: showAllSections })),
   ];
 
   return (
     <DocumentToneSurface kind="legal">
       <div className="legal-scene">
         <DocumentReadingProgress />
-        <SceneHead scene="lock" size="strip" title={t("copyright.title")} more={more} moreLabel={bi("더보기", "More")}>
+        <SceneHead scene="seal" size="strip" title={bi("저작권 안내", "Copyright")}
+          action={{ label: bi("삭제·정정 요청", "Request removal"), href: "#copyright-section-takedown", icon: Trash2, onSelect: showAllSections }}
+          more={more} moreLabel={bi("더보기", "More")}>
           <label className="legal-scene__search">
             <Search size={18} aria-hidden="true" />
             <input
@@ -151,14 +150,14 @@ export function CopyrightPage() {
         <div className="space-y-2 text-sm leading-relaxed text-fg-2">
           {visibleSections.map((section) => (
             <section key={section.id} id={section.id} aria-labelledby={`${section.id}-heading`} tabIndex={-1} className="scroll-mt-28">
-              <details className="legal-fold legal-clause" open={section.id === "copyright-section-takedown" || normalizedQuery ? true : undefined}>
+              <details className="legal-fold legal-clause" open={normalizedQuery ? true : undefined}>
                 <summary>
                   <h2 id={`${section.id}-heading`} className="min-w-0 text-base font-bold text-fg">{section.title}</h2>
                 </summary>
                 <div className="legal-doc-fold__body space-y-3">
                   <p>{section.body}</p>
                   {section.id === "copyright-section-takedown" ? (
-                  <div className="mt-4 space-y-3 rounded-xl border border-line bg-panel/60 p-4 text-xs leading-relaxed text-fg-2">
+                  <div className="space-y-3 border-t border-line pt-3 text-sm leading-relaxed text-fg-2">
                     <p className="font-semibold text-fg">
                       {bi(
                         "저작권법 제103조 복제·전송 중단 및 재개(Counter-Notice) 수령인 공지",
@@ -224,7 +223,7 @@ export function CopyrightPage() {
           ))}
         </div>
 
-        <LegalRelatedDocs currentHref="/copyright" />
+        <div className="print:hidden"><LegalRelatedDocs currentHref="/copyright" /></div>
       </div>
     </DocumentToneSurface>
   );

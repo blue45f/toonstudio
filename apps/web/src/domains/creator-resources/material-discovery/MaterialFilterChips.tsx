@@ -9,7 +9,8 @@ interface Props {
   kind: MaterialKind | "all";
   counts: { provider: Record<string, number>; kind: Record<string, number> };
   onProvider: (value: MaterialProvider | "all") => void;
-  onKind: (value: MaterialKind | "all") => void;
+  /** 종류를 다른 자리(그림)에서 고르면 비워 둔다. */
+  onKind?: (value: MaterialKind | "all") => void;
 }
 
 /**
@@ -65,7 +66,7 @@ export function MaterialFilterChips({ provider, kind, counts, onProvider, onKind
         </HorizontalScrollRail>
       </div>
 
-      <div className="min-w-0">
+      {onKind ? <div className="min-w-0">
         <p id="md-kind-label" className="text-sm font-semibold">
           소재 종류
         </p>
@@ -95,7 +96,7 @@ export function MaterialFilterChips({ provider, kind, counts, onProvider, onKind
             </button>
           ))}
         </HorizontalScrollRail>
-      </div>
+      </div> : null}
     </div>
   );
 }

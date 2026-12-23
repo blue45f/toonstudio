@@ -30,7 +30,7 @@ describe("MultiDeviceSetupVisualStrip", () => {
     const { container } = render(<MultiDeviceSetupVisualStrip />);
 
     const hero = screen.getByTestId("multi-device-setup-visual-strip");
-    expect(hero.querySelector('img[src="/brand/atelier-page-heroes/hero-multi-device.webp"]')).toBeTruthy();
+    expect(hero.querySelector('img[src="/brand/ink-tide/scenes/screens.webp"]')).toBeTruthy();
     expect(hero.querySelector('img[src="/brand/gemini-ultra-studio-craft/craft-multidevice-pen-display.webp"]')).toBeTruthy();
     expect(container.querySelectorAll("audio")).toHaveLength(0);
 

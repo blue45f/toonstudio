@@ -566,7 +566,7 @@ export function useStudioVrmPoserIk(h: StudioVrmPoserAfterRuntimeA) {
     setActivePoseId(presetId);
     setCustomBones(nextBones);
     setFingerEdits(nextFingers);
-    setCustomYOffset(applied.preset.yOffset);
+    setCustomYOffset(currentVrm.scene.position.y);
     setJointHandleStatus(
       `${applied.preset.label} 액션 실루엣 프리셋 적용 완료${applied.lookAtSolution?.enabled ? " · 시선 핀 반영" : ""}`,
     );

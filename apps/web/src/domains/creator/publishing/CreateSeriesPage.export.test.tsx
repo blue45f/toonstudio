@@ -78,6 +78,11 @@ function RouteProbe() {
   return <output data-testid="series-location">{location.pathname}{location.search}</output>;
 }
 
+async function chooseMore(name: string) {
+  fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+  fireEvent.click(await screen.findByRole("menuitem", { name }));
+}
+
 describe("CreateSeriesPage episode filter, order toggle, and CSV export", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -132,14 +137,14 @@ describe("CreateSeriesPage episode filter, order toggle, and CSV export", () => 
     fireEvent.click(screen.getByTestId("series-episode-filter-reset"));
     expect(within(screen.getByRole("list", { name: "회차 목록" })).getAllByRole("listitem")).toHaveLength(3);
 
-    fireEvent.click(screen.getByTestId("series-copy-link"));
+    await chooseMore("시리즈 주소 복사");
     await waitFor(() =>
       expect(copyText).toHaveBeenCalledWith(expect.stringContaining("/showcase/series/series-9")),
     );
 
     const createObjectURL = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:series-csv");
     vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => undefined);
-    fireEvent.click(screen.getByTestId("series-export-episodes-csv"));
+    await chooseMore("회차 목록 CSV");
     expect(createObjectURL).toHaveBeenCalledTimes(1);
   });
 });

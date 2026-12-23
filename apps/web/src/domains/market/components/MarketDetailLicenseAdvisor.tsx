@@ -2,6 +2,7 @@ import {
   AlertTriangle,
   Check,
   CheckCircle2,
+  ChevronDown,
   ClipboardCopy,
   Layers,
   Shield,
@@ -10,13 +11,15 @@ import {
   Users,
   XCircle,
 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 
 import { marketLicenseMeta } from "../models/market-kind";
 import {
   MarketWebtoonLicensingEngine,
   type WebtoonLicenseTier,
 } from "../models/market-webtoon-licensing";
+
+import "./market-detail-fold.css";
 
 import type { CreatorMarketplaceResourceRecord } from "@/shared/lib/creator-marketplace-resource-contract";
 
@@ -35,6 +38,8 @@ const licensingEngine = new MarketWebtoonLicensingEngine();
 
 interface MarketDetailLicenseAdvisorProps {
   readonly record: CreatorMarketplaceResourceRecord;
+  /** 접지 않고 늘 보일 필수 사실(사용권·출처). */
+  readonly children?: ReactNode;
 }
 
 /**
@@ -44,6 +49,7 @@ interface MarketDetailLicenseAdvisorProps {
  */
 export function MarketDetailLicenseAdvisor({
   record,
+  children,
 }: MarketDetailLicenseAdvisorProps) {
   const t = useBilingual("MarketDetailLicenseAdvisor");
   const license = marketLicenseMeta(record.license);
@@ -97,7 +103,7 @@ export function MarketDetailLicenseAdvisor({
   return (
     <section
       aria-labelledby="market-trust-guarantee-heading"
-      className="space-y-4 rounded-xl border border-line bg-card p-5"
+      className="market-terms text-fg [--market-terms-paper:var(--color-card)]"
     >
       <div>
         <h2
@@ -108,13 +114,20 @@ export function MarketDetailLicenseAdvisor({
           <ShieldCheck className="h-4 w-4 text-good" aria-hidden="true" />
           {t("이용 조건과 호환성", "Usage terms and compatibility")}
         </h2>
+      </div>
+      {children}
+      <details className="market-fold">
+        <summary>
+          <strong>{t("자세한 조건", "Full terms")}</strong>
+          <ChevronDown size={18} className="market-fold__chevron" aria-hidden="true" />
+        </summary>
+        <div className="market-fold__body">
         <p className="mt-1 text-xs leading-relaxed text-fg-3">
           {t(
             "제공자가 안내한 이용 조건과 호환 정보예요. 작업에 적용하기 전에 세부 조건을 확인하세요.",
             "These usage terms and compatibility details are provided by the publisher. Check the conditions before using the material in your work.",
           )}
         </p>
-      </div>
 
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="flex items-start gap-2.5 rounded-lg border border-line/60 bg-panel/50 p-3">
@@ -350,6 +363,8 @@ export function MarketDetailLicenseAdvisor({
           </p>
         </div>
       </div>
+        </div>
+      </details>
     </section>
   );
 }

@@ -1,5 +1,5 @@
 /**
- * `.clip` 채움 레이어의 색과 자리를 CSP의 식으로 계산한다. 사실의 출처는 설계 문서 3.12절에 있다(R1). 섞은 색은 제3자 명세 S1의 검증 기록 V6b가 잰
+ * `.clip` 채움 레이어의 색과 자리, 그라데이션 맵의 색을 CSP의 식으로 계산한다. 사실의 출처는 설계 문서 3.12절에 있다(R1). 섞은 색은 제3자 명세 S1의 검증 기록 V6b가 잰
  * 값과 맞춰 보았다.
  *
  * - 단색 채움은 캔버스 전체를 한 색으로 칠한다. 아래는 그라데이션의 규칙이다.
@@ -11,7 +11,7 @@
  */
 import { evaluateClipBrushGraph } from "./chunked-sqlite-brush";
 
-import type { ClipGradientStop, ClipLayerGradient } from "./chunked-sqlite-document-types";
+import type { ClipAdjustmentParameters, ClipGradientStop, ClipLayerGradient } from "./chunked-sqlite-document-types";
 
 /** 스톱의 플래그 가운데 저장된 곡선을 쓰는 비트. */
 const STOP_FLAG_CURVE = 0x10;
@@ -175,6 +175,12 @@ function gradientColors(stops: readonly ClipGradientStop[], space: MixSpace, cou
     colors.set([...rgb, a + (second.color.a - a) * share].map((value) => Math.round(value)), index * 4);
   }
   return colors;
+}
+
+/** 그라데이션 맵이 밝기 0~255에 놓는 색(RGBA). 보정 설정에 그라데이션이 없으면 CSP의 기본 그라데이션이다. 알파는 쓰지 않는다. */
+export function clipGradientMapColors(gradient: Extract<ClipAdjustmentParameters, { kind: "gradient-map" }>["gradient"]): Uint8Array {
+  const { blendMethod, luminanceCorrection } = gradient ?? DEFAULT_MIX;
+  return gradientColors(gradient?.stops ?? DEFAULT_STOPS, mixSpace(blendMethod, luminanceCorrection), 256);
 }
 
 /** 0~1 밖으로 나간 자리를 되돌린다. 칠하지 않는 곳이면 null이다. */

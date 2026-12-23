@@ -33,15 +33,17 @@ describe("StudioImmersiveHubPage", () => {
       </MemoryRouter>,
     );
 
-    expect(screen.getByRole("heading", { level: 1, name: "공간에서 읽고 만들기" })).toBeTruthy();
-    expect(screen.queryByRole("region", { name: "도구 목록이 아니라 하나의 제작 동선" })).toBeNull();
-    fireEvent.click(screen.getByRole("link", { name: /공간 작품 만들기/ }));
-    const flow = screen.getByRole("region", { name: "도구 목록이 아니라 하나의 제작 동선" });
+    expect(screen.getByRole("heading", { level: 1, name: "공간에서 보기" })).toBeTruthy();
+    expect(screen.queryByRole("region", { name: "만드는 순서" })).toBeNull();
+    fireEvent.click(screen.getByRole("link", { name: "만드는 순서" }));
+    const flow = screen.getByRole("region", { name: "만드는 순서" });
     const stages = within(flow).getAllByRole("heading", { level: 3 });
     expect(stages).toHaveLength(STUDIO_IMMERSIVE_STAGES.length);
     expect(within(flow).getAllByRole("link").length).toBeGreaterThanOrEqual(STUDIO_IMMERSIVE_STAGES.length);
-    fireEvent.click(screen.getByRole("link", { name: "기기 지원 확인" }));
+    fireEvent.keyDown(screen.getByRole("button", { name: "만드는 순서, 공간 작업" }), { key: "Enter" });
+    fireEvent.click(screen.getByRole("menuitem", { name: "기기 확인" }));
     expect(await screen.findByRole("alert")).toBeTruthy();
-    expect(screen.getByRole("link", { name: /새 프로젝트 시작/u }).getAttribute("href")).toBe("/studio/new");
+    fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    expect(screen.getByRole("menuitem", { name: "새 작품" }).getAttribute("href")).toBe("/studio/new");
   });
 });

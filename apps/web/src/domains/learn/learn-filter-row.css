@@ -1,0 +1,95 @@
+.learn-filter-row {
+  display: flex;
+  gap: 6px;
+  margin-block: 16px;
+  padding: 3px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.learn-filter-row::-webkit-scrollbar { display: none; }
+
+.learn-filter-row > button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--color-line);
+  border-radius: 999px;
+  background: var(--color-panel);
+  color: var(--color-fg-2);
+  font-size: 14px;
+  font-weight: 650;
+  white-space: nowrap;
+  transition: transform var(--motion-press) var(--ease-out);
+}
+
+.learn-filter-row > button[aria-pressed="true"] {
+  border-color: var(--color-accent);
+  background: var(--color-accent-soft);
+  color: var(--color-fg);
+}
+
+.learn-filter-row > button:active { transform: scale(0.97); }
+.learn-filter-row > button:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 1px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .learn-filter-row > button { transition: none; }
+  .learn-filter-row > button:active { transform: none; }
+}
+
+.learn-filter-menu.learn-filter-menu {
+  width: auto;
+  min-height: 48px;
+  padding-inline: 16px 12px;
+  border: 1px solid var(--color-line);
+  border-radius: 12px;
+  background: var(--color-panel);
+  color: var(--color-fg);
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.learn-filter-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-block: 16px;
+}
+
+.learn-trace-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 24px 0 0;
+  padding: 0;
+  list-style: none;
+  text-align: center;
+}
+
+.learn-trace-steps > li {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 8px;
+  color: var(--color-fg);
+  font-size: 14px;
+  font-weight: 650;
+  word-break: keep-all;
+}
+
+.learn-trace-steps img {
+  inline-size: 100%;
+  max-inline-size: 12rem;
+  block-size: auto;
+  border-radius: 12px;
+}
+
+@media (max-width: 480px) {
+  .learn-page .learn-mini-panels { gap: 8px; }
+  .learn-page .learn-mini-panels > .learn-record-stat { min-inline-size: 0; padding-inline: 0; }
+  .learn-page .learn-mini-panels > .learn-record-stat, .learn-page .learn-record-stat > * { white-space: nowrap; word-break: keep-all; }
+}

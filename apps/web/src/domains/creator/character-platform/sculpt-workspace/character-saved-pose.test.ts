@@ -88,6 +88,21 @@ describe("기본 캐릭터 작업실에서 내 포즈 적용", () => {
     expect(f.authority.getSnapshot().document.expression).toEqual(f.before.expression);
   });
 
+  it("저장한 표정에 이 캐릭터에 없는 이름이 섞여 있으면 있는 표정만으로 적용하고, 하나도 없을 때만 거절한다", () => {
+    const weights = { happy: 0.7, browInnerUp: 0.4 };
+    const webcam = fixture([], { expressionWeights: weights });
+    expect(webcam.apply()).toEqual({ ok: true, skipped: 0 });
+    expect(webcam.authority.getSnapshot().document.expression.weights).toEqual(weights);
+    const unknown = fixture([], { expressionWeights: { surprised: 1, happy: 0 } });
+    expect(unknown.apply()).toEqual({ ok: false, reason: "expression" });
+    const calm = fixture([], { expressionWeights: { surprised: 0 } });
+    expect(calm.apply()).toEqual({ ok: true, skipped: 0 });
+    expect(calm.authority.getSnapshot().document.expression.weights).toEqual({});
+    const broken = fixture([], { expressionWeights: { happy: 0.7, browInnerUp: 1.5 } });
+    expect(broken.apply()).toEqual({ ok: false, reason: "expression" });
+    expect(unknown.authority.getSnapshot().document).toBe(unknown.before);
+  });
+
   it("0%는 명령을 만들지 않고 50%는 직전 자세와 목표 사이의 관절·위치·표정을 한 번만 저장한다", () => {
     const f = fixture(["leftIndexProximal"]);
     const full = fixture(["leftIndexProximal"]);

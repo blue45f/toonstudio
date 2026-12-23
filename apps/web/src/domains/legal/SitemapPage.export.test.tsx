@@ -38,8 +38,10 @@ describe("SitemapPage CSV & URL filter sync", () => {
 
     const input = screen.getByTestId("sitemap-inline-search") as HTMLInputElement;
     expect(input.value).toBe("ㅁㅍㅅ");
-    expect(screen.getByTestId("sitemap-hub-copy-link").className).toContain("min-h-11");
-    expect(screen.getByTestId("sitemap-hub-export-csv").className).toContain("min-h-11");
+    fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    expect(screen.getByRole("menuitem", { name: "메뉴 필터 주소 복사" })).toBeTruthy();
+    expect(screen.getByRole("menuitem", { name: "목적별 메뉴 CSV" })).toBeTruthy();
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
 
     fireEvent.keyDown(input, { key: "Escape" });
     expect(input.value).toBe("");

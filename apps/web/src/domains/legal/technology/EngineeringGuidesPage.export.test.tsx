@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { EngineeringGuidesPage } from "./EngineeringGuidesPage";
 import { buildEngineeringGuidesCsv, escapeEngineeringGuidesCsvCell } from "./engineering-guides-csv";
 import { PUBLISHED_ENGINEERING_GUIDES } from "./engineering-story-published-content";
+import { openMoreItem } from "./engineering-page-test-helpers";
 
 vi.mock("@/shared/seo/use-document-title", () => ({ useDocumentTitle: vi.fn() }));
 
@@ -35,11 +36,10 @@ describe("EngineeringGuidesPage URL Sync & CSV", () => {
       </MemoryRouter>,
     );
 
-    const liveBtn = screen.getByRole("button", { name: /^운영$|^Live$/u });
+    const liveBtn = screen.getByRole("button", { name: /(운영|Live)[^\d]*\d+$/u });
     expect(liveBtn.getAttribute("aria-pressed")).toBe("true");
 
-    const exportBtn = screen.getByTestId("guides-export-csv");
-    expect(exportBtn.className).toContain("min-h-11");
+    const exportBtn = openMoreItem("CSV 받기");
     fireEvent.click(exportBtn);
     expect(createObjectURL).toHaveBeenCalledTimes(1);
     expect(clickSpy).toHaveBeenCalledTimes(1);

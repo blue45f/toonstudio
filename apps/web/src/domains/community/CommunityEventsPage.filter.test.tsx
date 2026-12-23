@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { CommunityEventsPage } from "./CommunityEventsPage";
 import * as clipboard from "@/shared/lib/copy-text";
+import { useToastStore } from "@/shared/lib/toast-store";
 
 vi.mock("@/shared/lib/store", () => ({
   useApp: (select: (state: { userId: string | null }) => unknown) => select({ userId: null }),
@@ -24,7 +25,7 @@ function LocationProbe() {
   return <output data-testid="events-location">{`${loc.pathname}${loc.search}`}</output>;
 }
 
-afterEach(() => { cleanup(); vi.restoreAllMocks(); });
+afterEach(() => { cleanup(); useToastStore.setState({ toasts: [] }); vi.restoreAllMocks(); });
 
 describe("CommunityEventsPage 행사 유형 프리셋 및 안전 양식 복사", () => {
   it("행사 글 양식을 미리 보고 복사 실패 시 직접 고를 수 있는 안전 문구를 남긴다", async () => {
@@ -34,15 +35,15 @@ describe("CommunityEventsPage 행사 유형 프리셋 및 안전 양식 복사",
         <CommunityEventsPage />
       </MemoryRouter>,
     );
-    const preview = screen.getByText("양식 미리보기").closest("details");
+    const preview = screen.getByText("행사 글 양식").closest("details");
     expect(preview?.open).toBe(true);
-    expect(preview?.querySelectorAll("li")).toHaveLength(4);
+    expect(preview?.querySelectorAll(".event-template li")).toHaveLength(4);
     expect(preview?.textContent).toContain("공식 신청 폼 링크");
     fireEvent.click(screen.getByTestId("community-events-copy-template-btn"));
     const field = await screen.findByRole<HTMLTextAreaElement>("textbox", { name: /직접 복사하세요/u });
     expect(field.readOnly).toBe(true);
     expect(field.value).toContain("개인 연락처 비공개");
-    expect(screen.queryByText("양식 복사됨")).toBeNull();
+    expect(useToastStore.getState().toasts.map((item) => item.message)).not.toContain("양식 복사됨");
     fireEvent.click(screen.getByTestId("community-events-format-online-ama"));
     expect(screen.queryByRole("textbox", { name: /직접 복사하세요/u })).toBeNull();
     expect(screen.getByText(/사전 질문 마감/u)).toBeTruthy();
@@ -66,11 +67,13 @@ describe("CommunityEventsPage 행사 유형 프리셋 및 안전 양식 복사",
     fireEvent.click(screen.getByTestId("community-events-copy-template-btn"));
     await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
     expect(writeText.mock.calls[0]?.[0]).toContain("[전시·배포전]");
+    await waitFor(() => expect(useToastStore.getState().toasts.map((item) => item.message)).toContain("양식 복사됨"));
 
     fireEvent.click(screen.getByTestId("community-events-format-online-ama"));
     expect(screen.getByTestId("events-location").textContent).toBe("/community/events?format=online-ama");
 
-    fireEvent.click(screen.getByTestId("community-events-copy-link-btn"));
+    fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    fireEvent.click(screen.getByRole("menuitem", { name: "게시판 링크 복사" }));
     await waitFor(() => expect(writeText).toHaveBeenCalledTimes(2));
     expect(writeText.mock.calls[1]?.[0]).toContain("/community/events?format=online-ama");
   });

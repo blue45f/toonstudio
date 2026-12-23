@@ -119,6 +119,17 @@ describe("studio-psd-adjustment-export", () => {
     }
   });
 
+  it("명도 기준(HSV) 색조/채도는 근사로 표시하고 이유를 적는다", () => {
+    const spec = (parameters: StudioAdjustmentLayerSpec["parameters"]): StudioAdjustmentLayerSpec =>
+      ({ id: "adj-hsv", name: "색조 보정", adjustment: "hsl", parameters, enabled: true, opacity: 1, blendMode: "source-over", clipToBelow: false });
+    expect(serializeAdjustmentLayerPsdDescriptor(spec({ hue: 0, saturation: -40, lightness: 33, colorModel: "hsv" }))).toMatchObject({
+      status: "exported", fidelity: "approximated", notes: [expect.stringContaining("HSV")],
+    });
+    expect(serializeAdjustmentLayerPsdDescriptor(spec({ hue: 0, saturation: -40, lightness: 33 }))).toMatchObject({
+      status: "exported", fidelity: "exact", notes: [],
+    });
+  });
+
   it("PSD 미지원 조정(lab)은 예외를 던지지 않고 skipped 목록으로 정직하게 분리한다", () => {
     const labSpec: StudioAdjustmentLayerSpec = {
       id: "adj-lab",

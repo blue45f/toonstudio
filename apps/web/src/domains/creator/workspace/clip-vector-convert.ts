@@ -11,6 +11,7 @@ import { clipBalloonArt, type ClipBalloonContext, type ClipBalloonLine } from ".
 import { withClipOpacity, type ClipElementMeta } from "./clip-element-meta";
 import { clipFillDrawFields, clipFillShape, type ClipFillShape } from "./clip-fill-convert";
 import { clipInkDrawFields, type ClipInk } from "./clip-ink";
+import type { ClipPagePicture } from "./clip-page-picture";
 import { convertClipStrokes, type ClipStrokeContext } from "./clip-stroke-convert";
 
 export interface ClipElementFactory {
@@ -21,8 +22,11 @@ export interface ClipElementFactory {
 
 export interface ClipVectorContext extends ClipStrokeContext, ClipBalloonContext {}
 
-/** 벡터 레이어에서 나온 그림 하나: 색칠한 도형이거나 폭 있는 선. 불투명도에 레이어의 것은 들어 있지 않다. */
-export type ClipArtPiece =
+/** 벡터 레이어에서 나온 그림 하나: 색칠한 도형이거나 폭 있는 선이거나 칠한 그림이다. 불투명도에 레이어의 것은 들어 있지 않다. */
+export type ClipArtPiece = ClipDrawPiece | { readonly kind: "picture"; readonly picture: ClipPagePicture; readonly opacity: number };
+
+/** Studio의 펜과 도형으로 그릴 수 있는 것. */
+export type ClipDrawPiece =
   | { readonly kind: "shape"; readonly shape: ClipFillShape }
   | { readonly kind: "ink"; readonly ink: ClipInk; readonly color: string; readonly opacity: number };
 
@@ -35,12 +39,12 @@ export interface ClipVectorArt {
 
 const NOTE_ERASED_FILL = "지우개가 채움을 지운 자리는 가져오지 못했어요.";
 
-export function clipArtElement(piece: ClipArtPiece, { createId, meta }: ClipElementFactory): DrawEl {
+export function clipDrawElement(piece: ClipDrawPiece, { createId, meta }: ClipElementFactory): DrawEl {
   if (piece.kind === "shape") return { id: createId(), ...clipFillDrawFields(piece.shape), ...withClipOpacity(meta, piece.shape.opacity) };
   return { id: createId(), ...clipInkDrawFields(piece.ink), stroke: piece.color, ...withClipOpacity(meta, piece.opacity) };
 }
 
-export function clipLinePieces(lines: readonly ClipBalloonLine[]): readonly ClipArtPiece[] {
+export function clipLinePieces(lines: readonly ClipBalloonLine[]): readonly ClipDrawPiece[] {
   return lines.map(({ ink, color, density }) => ({ kind: "ink", ink, color, opacity: density }));
 }
 
@@ -59,7 +63,10 @@ export async function clipVectorArt(lists: readonly ClipVectorList[], context: C
     const converted = await convertClipStrokes(objects, context);
     for (const note of converted.notes) notes.add(note);
     if (filled && converted.hasEraser) notes.add(NOTE_ERASED_FILL);
-    for (const { object, ink, density } of converted.strokes) pieces.push({ kind: "ink", ink, color: context.colorOf(object.mainColor), opacity: object.opacity * density });
+    for (const stroke of converted.strokes) {
+      const { mainColor, opacity } = stroke.object;
+      pieces.push("picture" in stroke ? { kind: "picture", picture: stroke.picture, opacity } : { kind: "ink", ink: stroke.ink, color: context.colorOf(mainColor), opacity: opacity * stroke.density });
+    }
   }
   for (const objects of objectsOf("balloon")) {
     await context.pace();

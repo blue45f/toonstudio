@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, useLocation, useNavigate } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -11,6 +11,10 @@ import type { CreatorMarketplaceResourceIdentity, CreatorMarketplaceResourceReco
 import { buildCreatorMarketplaceAuthoringManifest, createCreatorMarketplaceAuthoringDraft } from "@/shared/lib/creator-marketplace-authoring-workshop";
 import { CREATOR_MARKETPLACE_STARTER_RECORDS } from "@/shared/lib/creator-marketplace-starter-catalog";
 import { useI18n } from "@/shared/lib/i18n";
+
+function openMore() {
+  fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+}
 
 const mocks = vi.hoisted(() => ({ session: vi.fn(), identity: vi.fn(), publish: vi.fn() }));
 vi.mock("@/domains/auth/public/session/auth-session-store", () => ({ useSession: mocks.session }));
@@ -255,7 +259,7 @@ it("등록 정문은 두 목적을 먼저 고르고 워크숍·서버 게시를 
   expect(screen.getByRole("heading", { level: 1, name: "소재 등록" })).toBeTruthy();
   expect(container.querySelector("#market-workshop-task")?.hasAttribute("hidden")).toBe(true);
   expect(container.querySelector("#market-publish-task")?.hasAttribute("hidden")).toBe(true);
-  fireEvent.click(screen.getByRole("button", { name: "초안 만들기 · 이어서 편집" }));
+  fireEvent.click(screen.getByRole("button", { name: "초안 만들기" }));
   expect(container.querySelector("#market-workshop-task")?.hasAttribute("hidden")).toBe(false);
   expect(container.querySelector("#market-publish-task")?.hasAttribute("hidden")).toBe(true);
   expect(screen.queryByRole("button", { name: "서버에 검수·게시" })).toBeNull();
@@ -266,7 +270,10 @@ it("목적 URL과 Back/Forward가 미저장 워크숍·manifest와 query·hash·
   const manifest = screen.getByLabelText("공개 Manifest JSON") as HTMLTextAreaElement;
   enter(source(null));
   const original = manifest.value;
-  fireEvent.click(screen.getByRole("button", { name: "초안 만들기 · 이어서 편집" }));
+  openMore();
+  const drafting = within(screen.getByRole("menu")).getByRole("menuitemcheckbox", { name: "초안 만들기" });
+  expect(drafting.getAttribute("aria-checked")).toBe("false");
+  fireEvent.click(drafting);
   const draft = screen.getByLabelText("테스트 워크숍 초안") as HTMLInputElement;
   fireEvent.change(draft, { target: { value: "미저장 초안" } });
   expect(screen.getByTestId("publish-route").textContent).toBe("/market/publish?section=workshop&x=1&x=2#draft");

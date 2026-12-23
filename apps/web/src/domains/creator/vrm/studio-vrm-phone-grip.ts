@@ -54,8 +54,9 @@ export function phoneGripPose(hand: PropHandBone, strength: number): Record<stri
     const scale = MathUtils.degToRad(strength);
     result[name] = clampStudioVrmJointRotation(name, [x * scale, sign * y * scale, sign * z * scale]);
   }
-  set("ThumbMetacarpal", 23, 5, 45);
-  set("ThumbProximal", -18, 12, -8);
+  // +X는 엄지를 손바닥 쪽으로 눕힌다. 휴대폰 앞으로 넘기려면 바깥으로 젖힌다.
+  set("ThumbMetacarpal", -20, 5, 45);
+  set("ThumbProximal", 0, 12, -8);
   set("ThumbDistal", 0, 0, 3);
   for (const finger of ["Index", "Middle", "Ring", "Little"]) {
     set(finger + "Proximal", 0, 0, 3);

@@ -104,7 +104,7 @@ describe("WikimediaInterestPage 대시보드 (S4-09)", () => {
   it("API가 닿지 않으면 대시보드를 위장하지 않고 정직한 빈 상태로 떨어진다", async () => {
     failSearch = true;
     mount("/research/open-data/wikimedia");
-    expect(await screen.findByText(/추천 키워드로 바로 검색해 보세요/u, undefined, { timeout: 10000 })).toBeTruthy();
+    expect(await screen.findByRole("group", { name: "추천 검색어" }, { timeout: 10000 })).toBeTruthy();
     expect(screen.queryByRole("img", { name: /일별 조회수 추이/u })).toBeNull();
   });
 

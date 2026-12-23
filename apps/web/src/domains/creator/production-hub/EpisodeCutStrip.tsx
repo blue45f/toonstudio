@@ -1,10 +1,9 @@
 import { latestProductionCuts, type ClarificationThread, type CutPlan, type ProductionProjectAggregate } from "@toonstudio/contracts/production";
 import { StickyNote } from "lucide-react";
-import type { MouseEvent as ReactMouseEvent } from "react";
 
 import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
-import { episodeQuestionAnchor, isOpenBlocking, placeEpisodeNotes } from "./episode-cut-strip-model";
+import { episodeQuestionAnchor, focusEpisodeQuestion, isOpenBlocking, placeEpisodeNotes } from "./episode-cut-strip-model";
 import "./episode-cut-strip.css";
 
 /** 컷 축소판. 상태마다 테두리·채움·도장 모양이 달라 색 없이도 읽힌다. */
@@ -23,23 +22,19 @@ function CutThumbArt({ cut }: { readonly cut: CutPlan }) {
   );
 }
 
-function jumpTo(event: ReactMouseEvent<HTMLAnchorElement>, threadId: string) {
-  const target = document.getElementById(episodeQuestionAnchor(threadId));
-  if (!target) return;
-  event.preventDefault();
-  const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
-  target.scrollIntoView?.({ block: "center", behavior: reduce ? "auto" : "smooth" });
-  target.focus({ preventScroll: true });
-}
-
-function NoteChip({ thread, compact }: { readonly thread: ClarificationThread; readonly compact?: boolean }) {
+function NoteChip({ thread, compact, onOpenNote }: { readonly thread: ClarificationThread; readonly compact?: boolean; readonly onOpenNote?: (threadId: string) => void }) {
   const bt = useBilingual("EpisodeCutStrip");
   const blocking = isOpenBlocking(thread);
   return (
     <a href={`#${episodeQuestionAnchor(thread.id)}`} className="cut-strip__note" data-blocking={blocking || undefined}
       data-compact={compact || undefined} title={thread.question}
       aria-label={formatI18nTemplate(bt("의견{v0}: {v1}", "Note{v0}: {v1}"), { v0: String(blocking ? bt("(진행 막힘)", " (blocking)") : ""), v1: String(thread.question) })}
-      onClick={(event) => jumpTo(event, thread.id)}>
+      onClick={(event) => {
+        if (onOpenNote) {
+          event.preventDefault();
+          onOpenNote(thread.id);
+        } else if (focusEpisodeQuestion(thread.id)) event.preventDefault();
+      }}>
       <StickyNote size={14} aria-hidden="true" />
       {compact ? null : <span aria-hidden="true">{thread.question}</span>}
     </a>
@@ -50,6 +45,8 @@ interface EpisodeCutStripProps {
   readonly aggregate: ProductionProjectAggregate;
   readonly episodeId: string;
   readonly clarifications: readonly ClarificationThread[];
+  /** 질문 목록이 접혀 있을 때 먼저 펴고 옮겨 가려고 쓴다. 없으면 바로 그 자리로 간다. */
+  readonly onOpenNote?: (threadId: string) => void;
 }
 
 /**
@@ -57,7 +54,7 @@ interface EpisodeCutStripProps {
  * 회차 전체 의견은 줄 아래 쪽지.
  * 쪽지를 누르면 아래 질문·결정 목록의 그 의견으로 간다.
  */
-export function EpisodeCutStrip({ aggregate, episodeId, clarifications }: EpisodeCutStripProps) {
+export function EpisodeCutStrip({ aggregate, episodeId, clarifications, onOpenNote }: EpisodeCutStripProps) {
   const bt = useBilingual("EpisodeCutStrip");
   const cuts = latestProductionCuts(aggregate.cutPlans)
     .filter((cut) => cut.projectId === aggregate.projectId && cut.episodeId === episodeId)
@@ -76,7 +73,7 @@ export function EpisodeCutStrip({ aggregate, episodeId, clarifications }: Episod
               {needsFix ? <span className="cut-strip__ring" aria-hidden="true" /> : null}
             </span>
             {notes.length ? (
-              <span className="cut-strip__notes">{notes.map((thread) => <NoteChip key={thread.id} thread={thread} compact />)}</span>
+              <span className="cut-strip__notes">{notes.map((thread) => <NoteChip key={thread.id} thread={thread} compact onOpenNote={onOpenNote} />)}</span>
             ) : null}
             <span className="cut-strip__label">
               <span aria-hidden="true">{cut.order}</span>
@@ -87,7 +84,7 @@ export function EpisodeCutStrip({ aggregate, episodeId, clarifications }: Episod
       </ol>
       {placed.loose.length ? (
         <div className="cut-strip__loose" aria-label={bt("회차 의견", "Episode notes")}>
-          {placed.loose.map((thread) => <NoteChip key={thread.id} thread={thread} />)}
+          {placed.loose.map((thread) => <NoteChip key={thread.id} thread={thread} onOpenNote={onOpenNote} />)}
         </div>
       ) : null}
       {fixCount > 0 ? <p className="sr-only">{formatI18nTemplate(bt("고칠 컷 {v0}개", "Cuts needing a fix: {v0}"), { v0: fixCount })}</p> : null}

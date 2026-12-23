@@ -1,14 +1,12 @@
 import {
-  Check,
   ChevronDown,
   Coffee,
   Link2,
   Lock,
-  LogIn,
   Plus,
   Search,
   ShieldCheck,
-  Compass,
+  SlidersHorizontal,
   UsersRound,
   X,
 } from "lucide-react";
@@ -31,14 +29,16 @@ import type {
 } from "@/shared/lib/types";
 
 import { requestAuthModalOpen } from "@/domains/auth/public/session/auth-modal-intent";
+import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
 import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
+import { ScenePanel } from "@/shared/components/scene/ScenePanel";
 import { LoadingState } from "@/shared/components/LoadingState";
 import { SceneHead } from "@/shared/components/scene/SceneHead";
 import { Container } from "@/shared/components/section";
 import { SiteContextualSubNav } from "@/shared/components/site-contextual-subnav";
-import { buttonClass } from "@/shared/components/ui/button-utils";
 import { introItemProps } from "@/shared/components/page-intro/page-intro-utils";
-import { useApp, useHydrated } from "@/shared/lib/store";
+import { toast } from "@/shared/lib/toast-store";
+import { useApp } from "@/shared/lib/store";
 import { GENRES } from "@/shared/lib/taxonomy";
 import { cn, relativeDate } from "@/shared/lib/utils";
 import Link from "@/shared/navigation/router-link";
@@ -50,15 +50,13 @@ import {
   useBilingualI18nRevision,
 } from "@/shared/lib/i18n-bilingual-copy";
 import {
-  MotionIllustration,
-} from "@/shared/motion-assets";
-import {
   CAFE_JOIN_POLICY_LABEL_KEYS,
-  CAFE_KIND_ILLUSTRATIONS,
   CAFE_KIND_LABEL_KEYS,
+  CAFE_KIND_SCENES,
   CAFE_POSTING_POLICY_LABEL_KEYS,
   CAFE_VISIBILITY_LABEL_KEYS,
 } from "./community-cafe-labels";
+import { SceneEmpty } from "./public/SceneEmpty";
 import { CafesEcosystemVisualBar } from "./CafesEcosystemVisualBar";
 import { WorkspaceCafeHubPanel } from "./WorkspaceCafeHubPanel";
 
@@ -67,6 +65,7 @@ const COPY = {
   eyebrow: defineBilingualText("cafesPage", "eyebrow", "회원 소모임", "Member clubs"),
   pageTitle: defineBilingualText("cafesPage", "pageTitle", "회원 카페", "Member cafés"),
   listTitle: defineBilingualText("cafesPage", "listTitle", "카페 목록", "Café list"),
+  noneTitle: defineBilingualText("cafesPage", "noneTitle", "첫 카페를 기다려요", "Waiting for the first café"),
   resetFilters: defineBilingualText("cafesPage", "resetFilters", "필터 초기화", "Reset filters"),
   retryLoad: defineBilingualText("cafesPage", "retryLoad", "다시 시도", "Retry"),
   copyLink: defineBilingualText("cafesPage", "copyLink", "필터 링크 복사", "Copy filter link"),
@@ -160,8 +159,10 @@ const COPY = {
     "공개 범위와 가입·작성 정책을 개설할 때부터 설정할 수 있어요.",
     "Set visibility, join, and posting policies from the start.",
   ),
-  signInToCreate: defineBilingualText("cafesPage", "signInToCreate", "로그인하면 커뮤니티를 만들 수 있어요.", "Sign in to create a community."),
-  signInAction: defineBilingualText("cafesPage", "signInAction", "로그인하고 만들기", "Sign in to create"),
+
+
+  createAction: defineBilingualText("cafesPage", "createAction", "만들기", "Create"),
+  filterToggle: defineBilingualText("cafesPage", "filterToggle", "거르기", "Filter"),
   createCafe: defineBilingualText("cafesPage", "createCafe", "커뮤니티 만들기", "Create community"),
   formName: defineBilingualText("cafesPage", "formName", "이름", "Name"),
   formKind: defineBilingualText("cafesPage", "formKind", "유형", "Type"),
@@ -245,7 +246,7 @@ export function CafesPage() {
   const location = useLocation();
   const userId = useApp((state) => state.userId);
   const sessionToken = useApp((state) => state.sessionToken);
-  const hydrated = useHydrated();
+
   const authHeaders = useMemo(
     () => (sessionToken ? { "x-user-id": sessionToken } : undefined),
     [sessionToken],
@@ -268,10 +269,11 @@ export function CafesPage() {
   if (searchText.trim()) publicFilters.set("q", searchText.trim());
   const suffix = publicFilters.toString();
   const shareUrl = `${typeof window === "undefined" ? "" : window.location.origin}/community/cafes${suffix ? `?${suffix}` : ""}`;
-  const copiedLink = copyResult?.url === shareUrl && copyResult.ok;
+
   const [refreshTick, setRefreshTick] = useState(0);
 
   const [composeOpen, setComposeOpen] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [composeGenre, setComposeGenre] = useState("");
@@ -352,6 +354,7 @@ export function CafesPage() {
   const handleCopyFilterLink = async () => {
     const ok = await copyText(shareUrl);
     setCopyResult({ url: shareUrl, ok });
+    if (ok) toast(t(COPY.linkCopied), { tone: "success" });
   };
 
   const resetAllFilters = () => {
@@ -389,6 +392,20 @@ export function CafesPage() {
     }
   }
 
+  // 손님은 로그인 창을, 회원은 만들기 양식을 바로 연다.
+  const openCompose = () => {
+    if (!userId) {
+      requestAuthModalOpen({ reason: "protected-action", source: "community-cafes-create", mode: "login" });
+      return;
+    }
+    setComposeOpen(true);
+    window.requestAnimationFrame(() => {
+      const panel = document.getElementById("cafe-new");
+      panel?.scrollIntoView?.({ block: "start" });
+      panel?.focus({ preventScroll: true });
+    });
+  };
+
   const hasActiveFacet = Boolean(kind || genre || queryText || sort !== "popular" || mineOnly);
 
   return (
@@ -400,12 +417,12 @@ export function CafesPage() {
           title={t(COPY.pageTitle)}
           className="mb-4 sm:mb-5"
           corner={<SiteContextualSubNav pathnameOverride="/cafes" />}
-          action={{ label: t(COPY.newCafeTitle), icon: Plus, href: "#cafe-new" }}
+          action={{ label: t(COPY.createAction), icon: Plus, onSelect: openCompose }}
           more={[
             {
               id: "copy-link",
-              label: copiedLink ? t(COPY.linkCopied) : t(COPY.copyLink),
-              icon: copiedLink ? Check : Link2,
+              label: t(COPY.copyLink),
+              icon: Link2,
               onSelect: () => void handleCopyFilterLink(),
             },
             {
@@ -453,10 +470,10 @@ export function CafesPage() {
             <input readOnly value={shareUrl} onFocus={(event) => event.currentTarget.select()} />
           </label>
         )}
-        <div className="cafe-filters mb-5 space-y-3">
+        <div className={cafes.length > 0 || hasActiveFacet || searchText ? "cafe-filters mb-5 space-y-3" : "hidden"}>
           <div className="flex flex-wrap items-center gap-2">
-            <label className="relative min-w-0 flex-1 basis-full sm:basis-56">
-              <Search size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fg-3" aria-hidden="true" />
+            <label className="relative min-w-0 flex-1 basis-40">
+              <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fg-3" aria-hidden="true" />
               <span className="sr-only">{t(COPY.searchAria)}</span>
               <input
                 value={searchText}
@@ -466,36 +483,10 @@ export function CafesPage() {
                 className="min-h-11 w-full min-w-0 rounded-lg border border-line bg-canvas pl-9 pr-3 text-sm text-fg outline-none placeholder:text-fg-3 focus:border-accent"
               />
             </label>
-            <div role="group" aria-label={t(COPY.listTitle)} className="cafe-sort">
-              {SORTS.map((option) => (
-                <button
-                  key={option.value}
-                  type="button"
-                  data-testid={`cafes-sort-${option.value}`}
-                  onClick={() => syncUrlParams({ sort: option.value })}
-                  aria-pressed={sort === option.value}
-                  className={cn(
-                    "min-h-11 rounded-lg px-3 text-xs transition-colors duration-150 motion-reduce:transition-none",
-                    sort === option.value ? "bg-raised font-semibold text-fg" : "font-medium text-fg-3 hover:text-fg",
-                  )}
-                >
-                  {t(option.key)}
-                </button>
-              ))}
-            </div>
-            {userId && (
-              <button
-                type="button"
-                onClick={() => setMineOnly((current) => !current)}
-                aria-pressed={mineOnly}
-                className={cn(
-                  "min-h-11 rounded-lg border px-3 text-xs font-medium",
-                  mineOnly ? "border-accent/55 bg-accent-soft text-accent" : "border-line text-fg-2",
-                )}
-              >
-                {t(COPY.mineOnly)}
-              </button>
-            )}
+            <button type="button" aria-expanded={filtersOpen} aria-controls="cafe-filter-fields" aria-label={t(COPY.filterToggle)} onClick={() => setFiltersOpen((open) => !open)}
+              className="grid size-11 shrink-0 place-items-center rounded-lg border border-line bg-panel text-fg-2 aria-expanded:border-accent/55 aria-expanded:text-fg">
+              <SlidersHorizontal size={18} aria-hidden="true" />
+            </button>
           </div>
 
           {hasActiveFacet && (
@@ -535,6 +526,39 @@ export function CafesPage() {
             </div>
           )}
 
+          <div id="cafe-filter-fields" hidden={!filtersOpen} className="space-y-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <div role="group" aria-label={t(COPY.listTitle)} className="cafe-sort">
+              {SORTS.map((option) => (
+                <button
+                  key={option.value}
+                  type="button"
+                  data-testid={`cafes-sort-${option.value}`}
+                  onClick={() => syncUrlParams({ sort: option.value })}
+                  aria-pressed={sort === option.value}
+                  className={cn(
+                    "min-h-11 rounded-lg px-3 text-xs transition-colors duration-150 motion-reduce:transition-none",
+                    sort === option.value ? "bg-raised font-semibold text-fg" : "font-medium text-fg-3 hover:text-fg",
+                  )}
+                >
+                  {t(option.key)}
+                </button>
+              ))}
+            </div>
+            {userId && (
+              <button
+                type="button"
+                onClick={() => setMineOnly((current) => !current)}
+                aria-pressed={mineOnly}
+                className={cn(
+                  "min-h-11 rounded-lg border px-3 text-xs font-medium",
+                  mineOnly ? "border-accent/55 bg-accent-soft text-accent" : "border-line text-fg-2",
+                )}
+              >
+                {t(COPY.mineOnly)}
+              </button>
+            )}
+          </div>
           <div className="cafe-selectors">
             <label>
               {t(COPY.kindFilterLabel)}
@@ -553,46 +577,25 @@ export function CafesPage() {
                 {GENRES.map((value) => <option key={value} value={value}>{value}</option>)}
               </select>
             </label>
-            {!loading && !error && <div role="status" className="text-sm leading-snug text-fg-2 tabular-nums">{t(COPY.resultCount, { count: String(cafes.length) })}</div>}
+          </div>
           </div>
         </div>
+        {!loading && !error && <div role="status" className={cafes.length > 0 ? "mb-3 text-sm text-fg-2 tabular-nums" : "sr-only"}>{t(COPY.resultCount, { count: String(cafes.length) })}</div>}
 
-        <div className="grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+        <div className={cn("grid min-w-0 gap-6", composeOpen && userId && "lg:grid-cols-[minmax(0,1fr)_340px]")}>
           <section className="order-1 min-w-0 lg:order-1" aria-labelledby="cafes-list-title">
             <h2 id="cafes-list-title" className="sr-only">{t(COPY.listTitle)}</h2>
 
             {loading ? (
               <LoadingState variant="cards" cardCount={4} />
             ) : error ? (
-              <div
-                role="alert"
-                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-panel/50 px-4 py-4 sm:px-5"
-              >
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm font-medium text-fg">{t(COPY.listErrorTitle)}</p>
-                  <p className="mt-1 text-xs leading-relaxed text-fg-2">{t(COPY.listErrorMessage, { detail: error })}</p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setRefreshTick((tick) => tick + 1)}
-                  className="min-h-11 shrink-0 rounded-lg border border-line bg-raised px-3.5 text-xs font-medium text-fg hover:border-accent/50"
-                >
-                  {t(COPY.retryLoad)}
-                </button>
-              </div>
+              <SceneEmpty role="alert" scene="lost" text={t(COPY.listErrorTitle)}
+                action={{ label: t(COPY.retryLoad), onSelect: () => setRefreshTick((tick) => tick + 1) }}>
+                <p className="sr-only">{t(COPY.listErrorMessage, { detail: error })}</p>
+              </SceneEmpty>
             ) : cafes.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-line bg-panel/35 px-6 py-12 text-center">
-                <Compass className="mx-auto mb-3 text-fg-3" size={20} />
-                <p className="text-sm font-medium text-fg">{t(COPY.emptyTitle)}</p>
-                <p className="mt-1 text-xs text-fg-3">{t(COPY.emptyDescription)}</p>
-                <button
-                  type="button"
-                  onClick={resetAllFilters}
-                  className={buttonClass({ variant: "outline", size: "sm", className: "mt-4 min-h-11 rounded-lg" })}
-                >
-                  {t(COPY.resetFilters)}
-                </button>
-              </div>
+              <SceneEmpty scene={hasActiveFacet ? "seek" : "door"} text={t(hasActiveFacet ? COPY.emptyTitle : COPY.noneTitle)}
+                {...(hasActiveFacet ? { action: { label: t(COPY.resetFilters), onSelect: resetAllFilters } } : {})} />
             ) : (
               <>
               <CafesEcosystemVisualBar cafes={cafes} isEnglish={isEnglish} />
@@ -601,14 +604,8 @@ export function CafesPage() {
                   <li key={cafe.id} {...introItemProps(index)}>
                     <Link href={`/community/cafes/${encodeURIComponent(cafe.slug)}`} className="cafe-directory-entry">
                       <div className="cafe-entry-visual">
-                        <span className="rounded-md bg-pigment-collab/15 px-2.5 py-0.5 text-xs font-semibold text-pigment-collab">
-                          {t(CAFE_KIND_LABEL_KEYS[cafe.kind])}
-                        </span>
-                        <MotionIllustration
-                          name={CAFE_KIND_ILLUSTRATIONS[cafe.kind]}
-                          size="lg"
-                          animated={false}
-                        />
+                        <ScenePanel scene={CAFE_KIND_SCENES[cafe.kind]} ratio="photo" playback="still" decorative />
+                        <span className="cafe-entry-kind">{t(CAFE_KIND_LABEL_KEYS[cafe.kind])}</span>
                       </div>
                       <div className="flex flex-1 flex-col gap-2 p-4">
                         <div className="flex items-start gap-2.5">
@@ -640,30 +637,15 @@ export function CafesPage() {
             )}
           </section>
 
-          <aside className="order-2 min-w-0 lg:order-2">
+          {composeOpen && userId ? <aside className="order-first min-w-0 lg:order-2">
             <div id="cafe-new" tabIndex={-1} className="cafe-new-panel scroll-mt-8 [word-break:keep-all]">
               <h2 className="mb-3 inline-flex items-center gap-1.5 text-sm font-semibold text-fg"><Plus size={14} className="text-pigment-collab" />{t(COPY.newCafeTitle)}</h2>
-              {!hydrated ? (
-                <div className="skeleton h-40 rounded-lg" />
-              ) : !userId ? (
-                <div className="rounded-xl bg-raised/65 px-3 py-4 text-center">
-                  <button
-                    type="button"
-                    onClick={() => requestAuthModalOpen({ reason: "protected-action", source: "community-cafes-create", mode: "login" })}
-                    className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5" })}
-                  >
-                    <LogIn size={14} aria-hidden="true" />
-                    {t(COPY.signInAction)}
-                  </button>
-                </div>
-              ) : !composeOpen ? (
-                <button type="button" onClick={() => setComposeOpen(true)} className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg bg-accent px-3 py-2.5 text-xs font-semibold text-on-accent"><Plus size={14} />{t(COPY.createCafe)}</button>
-              ) : (
                 <form className="space-y-3" onSubmit={(event) => { event.preventDefault(); void createCafe(); }}>
                   <label className="block text-xs text-fg-3">{t(COPY.formName)}<input value={name} onChange={(event) => setName(event.target.value.slice(0, 40))} maxLength={40} className="mt-1 min-h-11 w-full rounded-lg border border-line bg-card px-2.5 py-2 text-sm text-fg outline-none focus:border-accent/50" /></label>
                   <label className="block text-xs text-fg-3">{t(COPY.formKind)}<select value={composeKind} onChange={(event) => setComposeKind(event.target.value as CommunityCafeKind)} className="mt-1 min-h-11 w-full rounded-lg border border-line bg-card px-2.5 py-2 text-sm text-fg">{COMMUNITY_CAFE_KINDS.map((value) => <option key={value} value={value}>{t(CAFE_KIND_LABEL_KEYS[value])}</option>)}</select></label>
-                  <label className="block text-xs text-fg-3">{t(COPY.formGenre)}<select value={composeGenre} onChange={(event) => setComposeGenre(event.target.value)} className="mt-1 min-h-11 w-full rounded-lg border border-line bg-card px-2.5 py-2 text-sm text-fg"><option value="">{t(COPY.genreAny)}</option>{GENRES.map((value) => <option key={value} value={value}>{value}</option>)}</select></label>
                   <label className="block text-xs text-fg-3">{t(COPY.formDescription)}<textarea value={description} onChange={(event) => setDescription(event.target.value.slice(0, 500))} rows={3} maxLength={500} className="mt-1 min-h-11 w-full resize-none rounded-lg border border-line bg-card px-2.5 py-2 text-sm text-fg outline-none focus:border-accent/50" /></label>
+                  <SiteDisclosure title={isEnglish ? "Add more" : "더 적기"} badge={6} bodyClassName="space-y-3">
+                  <label className="block text-xs text-fg-3">{t(COPY.formGenre)}<select value={composeGenre} onChange={(event) => setComposeGenre(event.target.value)} className="mt-1 min-h-11 w-full rounded-lg border border-line bg-card px-2.5 py-2 text-sm text-fg"><option value="">{t(COPY.genreAny)}</option>{GENRES.map((value) => <option key={value} value={value}>{value}</option>)}</select></label>
                   <div className="grid grid-cols-2 gap-2">
                     <label className="text-xs text-fg-3">{t(COPY.formVisibility)}<select value={visibility} onChange={(event) => setVisibility(event.target.value as CommunityCafeVisibility)} className="mt-1 min-h-11 w-full rounded-lg border border-line bg-card px-2 py-2 text-xs text-fg">{Object.keys(CAFE_VISIBILITY_LABEL_KEYS).map((value) => <option key={value} value={value}>{t(CAFE_VISIBILITY_LABEL_KEYS[value as CommunityCafeVisibility])}</option>)}</select></label>
                     <label className="text-xs text-fg-3">{t(COPY.formJoin)}<select value={joinPolicy} onChange={(event) => setJoinPolicy(event.target.value as CommunityCafeJoinPolicy)} className="mt-1 min-h-11 w-full rounded-lg border border-line bg-card px-2 py-2 text-xs text-fg">{Object.keys(CAFE_JOIN_POLICY_LABEL_KEYS).map((value) => <option key={value} value={value}>{t(CAFE_JOIN_POLICY_LABEL_KEYS[value as CommunityCafeJoinPolicy])}</option>)}</select></label>
@@ -671,13 +653,13 @@ export function CafesPage() {
                   <label className="block text-xs text-fg-3">{t(COPY.formPosting)}<select value={postingPolicy} onChange={(event) => setPostingPolicy(event.target.value as CommunityCafePostingPolicy)} className="mt-1 min-h-11 w-full rounded-lg border border-line bg-card px-2.5 py-2 text-sm text-fg">{Object.keys(CAFE_POSTING_POLICY_LABEL_KEYS).map((value) => <option key={value} value={value}>{t(CAFE_POSTING_POLICY_LABEL_KEYS[value as CommunityCafePostingPolicy])}</option>)}</select></label>
                   <label className="block text-xs text-fg-3">{t(COPY.formTags)}<input value={tagsText} onChange={(event) => setTagsText(event.target.value)} placeholder={t(COPY.tagsPlaceholder)} className="mt-1 min-h-11 w-full rounded-lg border border-line bg-card px-2.5 py-2 text-sm text-fg" /></label>
                   <label className="block text-xs text-fg-3">{t(COPY.formRules)} <span className="text-fg-3/70">{t(COPY.rulesHint)}</span><textarea value={rulesText} onChange={(event) => setRulesText(event.target.value)} rows={3} placeholder={t(COPY.rulesPlaceholder)} className="mt-1 min-h-11 w-full resize-none rounded-lg border border-line bg-card px-2.5 py-2 text-xs text-fg" /></label>
+                  </SiteDisclosure>
                   {createError && <p role="alert" className="text-xs text-bad">{createError}</p>}
                   <div className="flex gap-2">
                     <button type="button" onClick={() => setComposeOpen(false)} className="min-h-11 rounded-lg border border-line px-3 py-2 text-xs text-fg-3">{t(COPY.close)}</button>
                     <button type="submit" disabled={creating || name.trim().length < 2 || description.trim().length < 2} className="min-h-11 flex-1 rounded-lg bg-accent px-3 py-2 text-xs font-semibold text-on-accent disabled:opacity-45">{creating ? t(COPY.creating) : t(COPY.create)}</button>
                   </div>
                 </form>
-              )}
               <details className="group mt-3 rounded-xl border border-line bg-panel/60 px-3 py-1">
                 <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-xs font-semibold text-fg-2 [&::-webkit-details-marker]:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
                   <span>{t(COPY.newCafeGuideLabel)}</span>
@@ -685,12 +667,11 @@ export function CafesPage() {
                 </summary>
                 <div className="grid gap-1.5 border-t border-line/70 py-2.5 text-xs leading-relaxed text-fg-3">
                   <p className="m-0">{t(COPY.newCafeDescription)}</p>
-                  {!userId ? <p className="m-0">{t(COPY.signInToCreate)}</p> : null}
                   <p className="m-0">{t(COPY.formRules)} {t(COPY.rulesHint)}</p>
                 </div>
               </details>
             </div>
-          </aside>
+          </aside> : null}
         </div>
         <details
           open={hubOpen}

@@ -7,7 +7,7 @@ type Scale = typeof scales[number];
 const isScale = (value: string): value is Scale => scales.some((scale) => scale === value);
 
 /** 배율과 스크롤은 표시 계층에만 두며 이미지와 주석 stage를 함께 확대한다. */
-export function StudioReviewImageViewport({ renderWidth, renderHeight, label, children, actions, onViewChange, focusPoint, panning = false }: {
+export function StudioReviewImageViewport({ renderWidth, renderHeight, label, children, actions, onViewChange, focusPoint, panning = false, pictureFirst = false }: {
   readonly renderWidth: number;
   readonly renderHeight: number;
   readonly label: string;
@@ -16,6 +16,8 @@ export function StudioReviewImageViewport({ renderWidth, renderHeight, label, ch
   readonly onViewChange?: () => void;
   readonly focusPoint?: { readonly x: number; readonly y: number; readonly request: number };
   readonly panning?: boolean;
+  /** 그림을 맨 위에 두고 배율은 그림 아래에 접어 둔다. */
+  readonly pictureFirst?: boolean;
 }) {
   const bt = useBilingual("StudioReviewImageViewport"), id = useId();
   const viewport = useRef<HTMLDivElement | null>(null);
@@ -44,7 +46,7 @@ export function StudioReviewImageViewport({ renderWidth, renderHeight, label, ch
     cancelViewGesture();
     setScale(value);
   };
-  return <div className="w-full min-w-0 space-y-2">
+  const controls = (
     <div className="flex flex-wrap items-center gap-2">
       <label htmlFor={`${id}-scale`} className="flex flex-wrap items-center gap-2 text-sm">
         {bt("원고 배율", "Manuscript scale")}
@@ -64,10 +66,15 @@ export function StudioReviewImageViewport({ renderWidth, renderHeight, label, ch
       }}>{bt("원고 맨 위로", "Top of manuscript")}</button>
       {actions}
     </div>
+  );
+  const hint = (
     <p id={`${id}-hint`} className="text-sm leading-relaxed text-fg-2">
       {bt("긴 원고는 폭을 맞춘 뒤 아래로 스크롤하며 확인하세요. 배율은 화면 폭을 기준으로 해요.",
         "Fit long manuscripts to the width and scroll down to review. Percentages are relative to the viewport width.")}
     </p>
+  );
+  return <div className="w-full min-w-0 space-y-2">
+    {pictureFirst ? null : <>{controls}{hint}</>}
     {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 원고 스크롤 영역은 키보드 이동을 위해 초점을 받는다. */}
     <div tabIndex={0} ref={(node) => { viewport.current = node; position.setNode("left", node); }}
       role="region" aria-label={label} aria-describedby={`${id}-hint`}
@@ -99,5 +106,9 @@ export function StudioReviewImageViewport({ renderWidth, renderHeight, label, ch
         {children}
       </div>
     </div>
+    {pictureFirst ? <details className="rounded-xl bg-panel px-3">
+      <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-fg-2">{bt("배율", "Zoom")}</summary>
+      <div className="grid gap-2 pb-3">{controls}{hint}</div>
+    </details> : null}
   </div>;
 }

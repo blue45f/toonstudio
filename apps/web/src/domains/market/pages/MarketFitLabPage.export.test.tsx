@@ -128,7 +128,8 @@ describe("MarketFitLabPage URL status/search sync & compatibility CSV report", (
     );
 
     expect(screen.getAllByTestId("fit-item").map((n) => n.textContent)).toEqual(["BlockedAsset"]);
-    fireEvent.click(screen.getByRole("button", { name: /전체 2/ }));
+    fireEvent.keyDown(screen.getByRole("button", { name: /차단 1/ }), { key: "Enter" });
+    fireEvent.click(screen.getByRole("menuitemcheckbox", { name: /전체 2/ }));
     expect(screen.getByTestId("fit-url").textContent).toBe("");
 
     const evaluated = evaluateAndSortMarketProductionRecords([ready, blocked], profile, (_k, fb) => fb);

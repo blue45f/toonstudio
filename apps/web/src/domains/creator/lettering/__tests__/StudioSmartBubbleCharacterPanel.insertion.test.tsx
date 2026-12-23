@@ -63,6 +63,13 @@ describe("맞춤 요소와 텍스트 말풍선의 삽입", () => {
     expect(textBubble).toHaveBeenCalledWith("shout");
   });
 
+  it("그림 파일 받기 단추는 보이는 글은 형식만, 이름은 하는 일까지 알려 준다", () => {
+    render(<StudioSmartBubbleCharacterPanel />);
+    for (const format of ["PNG", "WEBP", "SVG"]) {
+      expect(screen.getByRole("button", { name: `말풍선 그림 파일 받기 (${format})` }).textContent).toBe(format);
+    }
+  });
+
   it("삽입 거부·예외·잠금에는 완료를 표시하지 않는다", () => {
     const insert = vi.fn<(asset: StudioSmartEditorAsset) => boolean>(() => false);
     const { rerender } = render(<StudioSmartBubbleCharacterPanel onInsertAsset={insert} />);

@@ -5,7 +5,7 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { LEGAL_DOCUMENTS } from "./legal-documents";
-import { DocumentReadingProgress, LegalDocOutline, LegalRelatedDocs } from "./LegalDocTools";
+import { DocumentReadingProgress, LegalRelatedDocs } from "./LegalDocTools";
 
 afterEach(cleanup);
 
@@ -34,24 +34,7 @@ describe("LegalRelatedDocs", () => {
   });
 });
 
-describe("LegalDocOutline", () => {
-  it("섹션을 번호 앵커로 연결하고 인쇄 행동을 제공한다", () => {
-    render(
-      <LegalDocOutline
-        sections={[
-          { id: "doc-section-1", label: "첫째" },
-          { id: "doc-section-2", label: "둘째" },
-        ]}
-      />,
-    );
-
-    const nav = screen.getByRole("navigation", { name: /문서 목차|Document outline/u });
-    const links = within(nav).getAllByRole("link");
-    expect(links.map((link) => link.getAttribute("href"))).toEqual(["#doc-section-1", "#doc-section-2"]);
-    expect(within(nav).getByRole("button", { name: /인쇄|Print/u })).toBeTruthy();
-    for (const link of links) expect(link.className).toContain("min-h-11");
-  });
-
+describe("문서 목차", () => {
   it("약관·정책 페이지의 목차는 ⋯ 안의 조항 바로가기이고, 조항 링크는 터치 대상 44px(size-11)을 지킨다", () => {
     const source = readFileSync("apps/web/src/domains/legal/PolicyPage.tsx", "utf8");
     expect(source).toContain("href: `#${item.id}`");

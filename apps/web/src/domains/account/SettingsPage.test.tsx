@@ -90,6 +90,9 @@ describe("설정 화면 탭", () => {
     renderSettings("/settings?project=keep");
     const tabs = screen.getAllByRole("tab");
     expect(tabs.map((tab) => tab.textContent?.trim())).toEqual(["화면", "소리", "언어", "데이터", "계정"]);
+    expect(tabs.map((tab) => tab.querySelector("img")?.getAttribute("src"))).toEqual(
+      ["theme", "sound", "language", "drawer", "mirror"].map((name) => `/brand/ink-tide/objects/${name}.webp`),
+    );
     expect(screen.getByRole("tab", { name: "화면" }).getAttribute("aria-selected")).toBe("true");
     expect(screen.getAllByRole("tabpanel")).toHaveLength(1);
     // 아직 열지 않은 칸의 내용은 그리지 않는다.
