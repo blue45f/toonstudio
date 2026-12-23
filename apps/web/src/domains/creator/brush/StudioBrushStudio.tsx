@@ -280,7 +280,8 @@ export function StudioBrushTipImportControls({
   const [imported, setImported] = useState<(ImportedStudioBrushTip & { name: string }) | null>(null);
   const customActive = Boolean(tip.alphaMapBase64);
   const activeImported = imported?.alphaMapBase64 === tip.alphaMapBase64 ? imported : null;
-  const tipRevision = `${tip.shape}:${tip.softness}:${tip.alphaMapSize}:${tip.alphaMapBase64 ?? ""}`;
+  const tipRevision = `${tip.shape}:${tip.softness}:${tip.alphaMapSize}:${tip.alphaMapBase64 ?? ""}:${tip.alphaPicture?.data ?? ""}`;
+  const cells = tip.alphaPicture?.size ?? tip.alphaMapSize;
   const tipRevisionRef = useRef(tipRevision);
 
   useEffect(() => () => {
@@ -312,10 +313,8 @@ export function StudioBrushTipImportControls({
         requestIdRef.current !== requestId
         || tipRevisionRef.current !== requestTipRevision
       ) return;
-      onTipChange({
-        alphaMapBase64: result.alphaMapBase64,
-        alphaMapSize: result.alphaMapSize,
-      });
+      const { alphaMapBase64, alphaMapSize, alphaPicture } = result;
+      onTipChange({ alphaMapBase64, alphaMapSize, alphaPicture });
       setImported({ ...result, name: file.name });
     } catch (reason) {
       if (
@@ -340,7 +339,7 @@ export function StudioBrushTipImportControls({
         <div className="min-w-0 flex-1">
           <p className="text-xs font-semibold text-fg">내 PNG 펜촉</p>
           <p id={descriptionId} className="mt-0.5 text-xs leading-relaxed text-fg-3 text-pretty">
-            4MB·4,096px 이하 PNG를 최대 64×64 알파로 축소해요. 투명 배경과 흑백 마스크를 모두 자동 인식해요.
+            4MB·4,096px 이하 PNG를 최대 256×256 알파로 축소해요. 투명 배경과 흑백 마스크를 모두 자동 인식해요.
           </p>
         </div>
       </div>
@@ -363,7 +362,7 @@ export function StudioBrushTipImportControls({
               {activeImported?.name ?? "문서에 포함된 사용자 PNG"}
             </p>
             <p className="truncate text-xs text-fg-3">
-              {tip.alphaMapSize}×{tip.alphaMapSize} 알파
+              {cells}×{cells} 알파
               {activeImported ? ` · ${importedTipSourceLabel(activeImported.source)}` : " · 획과 함께 저장됨"}
             </p>
           </div>

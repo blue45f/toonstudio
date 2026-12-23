@@ -40,31 +40,43 @@ export function grayPng(width: number, height: number, valueAt: (x: number, y: n
 }
 
 type PlistField = string | number | boolean;
+type PlistFields = Readonly<{ [key: string]: PlistField | readonly string[] | PlistFields }>;
 
-function plist(fields: Readonly<Record<string, PlistField | readonly string[]>>): Uint8Array {
+function plistDict(fields: PlistFields): string {
   const text = (value: PlistField) => (
     typeof value === "string" ? `<string>${value}</string>` : typeof value === "number" ? `<real>${value}</real>` : `<${value}/>`
   );
   const body = Object.entries(fields).map(([key, value]) => (
-    `<key>${key}</key>${typeof value === "object" ? `<array>${value.map(text).join("")}</array>` : text(value)}`
+    `<key>${key}</key>${typeof value !== "object" ? text(value) : isTextList(value) ? `<array>${value.map(text).join("")}</array>` : plistDict(value)}`
   ));
-  return new TextEncoder().encode(`<?xml version="1.0" encoding="UTF-8"?>\n<plist version="1.0"><dict>${body.join("")}</dict></plist>`);
+  return `<dict>${body.join("")}</dict>`;
+}
+
+function isTextList(value: readonly string[] | PlistFields): value is readonly string[] {
+  return Array.isArray(value);
+}
+
+function plist(fields: PlistFields): Uint8Array {
+  return new TextEncoder().encode(`<?xml version="1.0" encoding="UTF-8"?>\n<plist version="1.0">${plistDict(fields)}</plist>`);
 }
 
 export interface BrushsetBytesBrush {
   readonly folder: string;
   /** `Brush.archive`에 적는 값. */
-  readonly settings: Readonly<Record<string, PlistField | readonly string[]>>;
+  readonly settings: PlistFields;
   readonly shape?: Uint8Array;
+  /** 둘째 브러시의 촉. `settings.bundledBrush`와 함께 쓴다. */
+  readonly secondShape?: Uint8Array;
   readonly grain?: Uint8Array;
 }
 
 export function studioBrushsetBytes(brushes: readonly BrushsetBytesBrush[]): Uint8Array {
   return zipSync(Object.fromEntries([
     ["brushset.plist", plist({ name: "Brush Set", brushes: brushes.map(({ folder }) => folder) })],
-    ...brushes.flatMap(({ folder, settings, shape, grain }) => [
+    ...brushes.flatMap(({ folder, settings, shape, secondShape, grain }) => [
       [`${folder}/Brush.archive`, plist({ name: folder, ...settings })],
       ...(shape ? [[`${folder}/Shape.png`, shape]] : []),
+      ...(secondShape ? [[`${folder}/Shape2.png`, secondShape]] : []),
       ...(grain ? [[`${folder}/Grain.png`, grain]] : []),
     ]),
   ]));

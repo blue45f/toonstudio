@@ -6,36 +6,33 @@ import { selectionToMask } from "../workspace/quick-mask";
 import { isSelectionUsable, type PixelSelection } from "../studio-selection-tools";
 import { createBrush, DEFAULT_STUDIO_BRUSH_SNAPSHOT, type StudioSavedBrush } from "./studio-brush-library";
 import { normalizeStudioBrushDynamicsSettings } from "./studio-brush-dynamics-normalize";
-import { encodeStudioBrushTipAlphaMapBase64, STUDIO_BRUSH_CUSTOM_TIP_ALPHA_MAP_MAX_SIZE } from "./studio-brush-tip-stamp";
-import { registerCustomPatternTipFromPixels, type CustomPatternSourcePixels, type CustomPatternTipMode } from "./studio-custom-pattern-tip-registrar";
+import { resampleStudioAbrR8Alpha } from "./studio-brush-pack-abr-helpers";
+import { encodeStudioBrushTip } from "./studio-brush-tip-picture-encoder";
+import { computeSelectionContentBounds, registerCustomPatternTipFromPixels, type CustomPatternSourcePixels, type CustomPatternTipMode } from "./studio-custom-pattern-tip-registrar";
+
+/** 등록기가 받는 칸 수 가운데 `length`를 담는 가장 작은 값. 작은 선택을 늘려 흐리게 만들지 않는다. */
+function cellsFor(length: number): 64 | 128 | 256 {
+  return length <= 64 ? 64 : length <= 128 ? 128 : 256;
+}
 
 /** 등록기는 직사각 리본을 만들고 획 엔진은 정사각 R8을 읽는다. 여백까지 포함해 종횡비와 반복 간격을 보존한다. */
 export function createStudioSelectionBrush(source: CustomPatternSourcePixels, name: string, mode: CustomPatternTipMode, color: string): StudioSavedBrush {
-  const size = STUDIO_BRUSH_CUSTOM_TIP_ALPHA_MAP_MAX_SIZE;
   let useSourceAlpha = false;
   for (let i = 3; i < source.rgba.length; i += 4) {
     if (source.rgba[i] !== 255) { useSourceAlpha = true; break; }
   }
-  const tip = registerCustomPatternTipFromPixels(source, { name, mode, targetSize: size, useSourceAlpha });
-  let alphaMapBase64 = tip.alphaMapBase64;
-  const longest = Math.max(tip.width, tip.height);
-  const drawW = Math.max(1, Math.round(size * tip.width / longest));
-  const drawH = Math.max(1, Math.round(size * tip.height / longest));
-  if (tip.width !== size || tip.height !== size) {
-    // 등록기 맵은 256×64까지 허용한다. 실행용 디코더의 64² 제한은 정사각으로 축소한 뒤 적용한다.
-    const input = atob(tip.alphaMapBase64);
-    const square = new Uint8Array(size * size);
-    const left = Math.floor((size - drawW) / 2);
-    const top = Math.floor((size - drawH) / 2);
-    for (let y = 0; y < drawH; y++) {
-      const sy = Math.floor((y + 0.5) * tip.height / drawH);
-      for (let x = 0; x < drawW; x++) {
-        const sx = Math.floor((x + 0.5) * tip.width / drawW);
-        square[(top + y) * size + left + x] = input.charCodeAt(sy * tip.width + sx);
-      }
-    }
-    alphaMapBase64 = encodeStudioBrushTipAlphaMapBase64(square);
-  }
+  const { width, height } = computeSelectionContentBounds(source) ?? { width: 1, height: 1 };
+  const size = cellsFor(Math.max(width, height)), ribbon = mode === "ribbon";
+  // 도장은 등록기가 정사각 가운데에 놓는다. 리본은 등록기의 비율 한도(0.5~4)와 상관없이 선택의 비율로 되돌린다.
+  const drawW = ribbon ? Math.max(1, Math.round(size * Math.min(1, width / height))) : size;
+  const drawH = ribbon ? Math.max(1, Math.round(size * Math.min(1, height / width))) : size;
+  const tip = registerCustomPatternTipFromPixels(source, {
+    name, mode, targetSize: ribbon ? cellsFor(drawH) : size, useSourceAlpha, ribbonSeamlessOverlapPx: 6 * size / 64,
+  });
+  const cells = Uint8Array.from(atob(tip.alphaMapBase64), (cell) => cell.charCodeAt(0));
+  const drawn = resampleStudioAbrR8Alpha(cells, tip.width, tip.height, drawW, drawH), square = new Uint8Array(size * size);
+  const left = Math.floor((size - drawW) / 2), top = Math.floor((size - drawH) / 2);
+  for (let y = 0; y < drawH; y++) square.set(drawn.subarray(y * drawW, (y + 1) * drawW), (top + y) * size + left);
   return createBrush(tip.name, {
     ...DEFAULT_STUDIO_BRUSH_SNAPSHOT,
     brushId: "ink-particle",
@@ -43,7 +40,7 @@ export function createStudioSelectionBrush(source: CustomPatternSourcePixels, na
     strokeWidth: 32,
     sourcePresetName: tip.name,
     brushDynamics: normalizeStudioBrushDynamicsSettings({
-      tip: { shape: "round", softness: 0, alphaMapBase64, alphaMapSize: size },
+      tip: { shape: "round", softness: 0, ...encodeStudioBrushTip(square, size) },
       width: { base: 32, mappings: [] },
       spacingRatio: mode === "ribbon" ? drawW / size : 1,
       angle: mode === "stamp" ? { base: 0, mappings: [] } : undefined,

@@ -16,6 +16,7 @@ import {
   type StudioDynamicBrushDab,
   type StudioBrushDynamicsPresetId,
 } from "../brush/studio-brush-dynamics";
+import { studioCommittedMarks } from "../__fixtures__/studio-catalog-stroke.test-support";
 import { resolveStudioStrokeSymmetry } from "../brush/studio-brush-intrinsic-symmetry";
 import {
   planStudioDynamicBrushRenderBudget,
@@ -1912,7 +1913,7 @@ describe("도형 직렬화", () => {
     expect(first.svg).toContain('color="#221100"');
   });
 
-  it("명시적 noncausal 팁은 기존 grid circle 직렬화 바이트 경로를 유지한다", () => {
+  it("명시적 noncausal 팁은 그림을 싣지 않고 화면과 같은 원들로 나온다", () => {
     const legacySettings = studioBrushDynamicsPresetSettings("dry-media");
     legacySettings.depositPipeline = undefined;
     const custom = studioBrushTipAlphaMapToBase64("hard", 0.2, 8);
@@ -1945,7 +1946,11 @@ describe("도형 직렬화", () => {
     const first = exportPageToSvg(page([legacy])).svg;
 
     expect(first).toBe(exportPageToSvg(page([legacy])).svg);
-    expect((first.match(/<circle /gu) ?? []).length).toBeGreaterThan(1);
+    const drawn = studioCommittedMarks(legacy as DrawEl);
+    expect(drawn.length).toBeGreaterThan(1);
+    const radii = [...first.matchAll(/data-brush-coverage="ellipse"[^>]* rx="([^"]+)"/gu)].map((found) => Number(found[1]));
+    expect(radii).toHaveLength(drawn.length);
+    for (const [index, mark] of drawn.entries()) expect(radii[index]).toBeCloseTo(mark.radiusX, 2);
     expect(first).not.toContain('data-brush-tip-asset="full-alpha-map-v1"');
     expect(first).not.toContain('data-brush-coverage="alpha-map"');
   });
@@ -2798,15 +2803,14 @@ describe("도형 직렬화", () => {
     );
     expect(kitDabs).not.toBeNull();
     expect(kitDabs!.length).toBeGreaterThan(0);
-    const exportedPoints = [...exported.svg.matchAll(/cx="([^"]+)" cy="([^"]+)"/g)].map((match) => ({
-      x: Number(match[1]),
-      y: Number(match[2]),
-    }));
-    expect(exportedPoints.length).toBeGreaterThan(0);
-    // Stamp serialization paints samples around each kit station, not the station center itself.
-    expect(exportedPoints.some((point) => kitDabs!.some((dab) => (
-      Math.hypot(point.x - dab.x, point.y - dab.y) <= Math.max(dab.size, 4)
-    )))).toBe(true);
+    const exportedPoints = [...exported.svg.matchAll(/<use [^>]*? x="([^"]+)" y="([^"]+)" width="([^"]+)" height="([^"]+)"/g)].map((match) => {
+      const [x, y, width, height] = match.slice(1).map(Number) as [number, number, number, number];
+      return { x: x + width / 2, y: y + height / 2 };
+    });
+    // 도장마다 첫 촉과 덧댄 촉이 `<use>` 하나씩이고, 첫 촉은 키트가 정한 자리에 그대로 놓인다.
+    const tips = 1 + dynamics.tipLayers.length;
+    expect(exportedPoints).toHaveLength(kitDabs!.length * tips);
+    expect(kitDabs!.every((dab, index) => Math.hypot(exportedPoints[index * tips]!.x - dab.x, exportedPoints[index * tips]!.y - dab.y) < 0.01)).toBe(true);
 
     const pageCenter = { type: "none" as const, centerX: 360, centerY: 500, radialCount: 6 };
     for (const brushId of ["web-mirror-ink", "web-kaleido-ink"] as const) {

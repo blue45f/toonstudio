@@ -36,6 +36,7 @@ import {
 } from "./studio-brush-engine-program-set";
 import { studioBrushGrainPatternTiler, type StudioBrushGrainPatternTile } from "./studio-brush-grain-pattern-tile";
 import { fitStudioBrushGrainTile } from "./studio-brush-grain-tile-fit";
+import { studioHardCenterTip } from "./studio-brush-hard-center-tip";
 import {
   DEFAULT_STUDIO_BRUSH_SNAPSHOT,
   type StudioBrushSnapshot,
@@ -50,6 +51,7 @@ import {
   STUDIO_BRUSH_TEXTURE_COMBINE_MODES_V1,
   type StudioBrushTextureCombineModeV1,
 } from "./studio-brush-texture-combine";
+import { encodeStudioBrushTip } from "./studio-brush-tip-picture-encoder";
 import { STUDIO_BRUSH_CUSTOM_TIP_ALPHA_MAP_MAX_SIZE } from "./studio-brush-tip-stamp";
 
 import type { CspProgramFeatureExtensions } from "../../../../../../packages/studio-format-gateway/src/sut-brush-variant-schema";
@@ -81,11 +83,6 @@ export interface StudioBrushProgramSnapshotResult {
   /** IR fields this map cannot carry into a drawable setting. */
   readonly unmapped: readonly string[];
   readonly warnings: readonly StudioBrushPackWarning[];
-  readonly highResTip?: {
-    readonly alphaMapBase64: string;
-    readonly alphaMapSize: number;
-    readonly mipLevels: readonly { readonly size: number; readonly alphaMapBase64: string }[];
-  };
 }
 
 function clamp(value: number, min: number, max: number): number {
@@ -461,16 +458,6 @@ function mapTextureCombineMode(mode: string | number | null | undefined): Studio
   return "multiply";
 }
 
-function proceduralTipFor(hardness: number): NormalizedStudioBrushDynamicsSettings["tip"] {
-  const clamped = clamp(hardness, 0, 1);
-  return {
-    shape: clamped > 0.78 ? "hard" : clamped < 0.28 ? "soft" : "round",
-    softness: 1 - clamped,
-    alphaMapBase64: null,
-    alphaMapSize: DEFAULT_STUDIO_BRUSH_DYNAMICS_SETTINGS.tip.alphaMapSize,
-  };
-}
-
 /**
  * 그레인 그림을 질감 타일로 옮긴다. 읽을 때 정사각형 가운데에 놓고 큰 그림은 줄였으므로, 그림이 있는 자리만 잘라 원래 폭으로 되돌린다.
  * 공개 설명서는 크기 100%가 몇 px인지 밝히지 않는다. 다른 앱의 무늬처럼 그림 1px이 문서 1px이라고 본다.
@@ -553,13 +540,12 @@ export function studioBrushSnapshotFromProgram(
     options.procreateFeatures?.tipPyramid ??
     (options.tipPngBase64 ? decodeTipPyramidFromBase64(options.tipPngBase64) : null);
 
-  let tip: NormalizedStudioBrushDynamicsSettings["tip"] = proceduralTipFor(program.tip.hardness);
+  let tip: NormalizedStudioBrushDynamicsSettings["tip"] = studioHardCenterTip(program.tip.hardness);
   if (pyramid) {
     tip = {
       shape: "round",
       softness: clamp(1 - program.tip.hardness, 0, 1),
-      alphaMapBase64: pyramid.documentAlphaMapBase64,
-      alphaMapSize: pyramid.documentSize,
+      ...encodeStudioBrushTip(pyramid.alpha, pyramid.size, { paired: Boolean(options.procreateFeatures?.dualBrush?.secondaryTipPyramid) }),
     };
   } else if (program.tip.kind === "image") {
     unmapped.push("tip.image");
@@ -585,7 +571,7 @@ export function studioBrushSnapshotFromProgram(
   const dualBrush = csp?.dualBrush?.enabled
     ? {
         enabled: true,
-        tip: proceduralTipFor(csp.dualBrush.hardness ?? 0.7),
+        tip: studioHardCenterTip(csp.dualBrush.hardness ?? 0.7),
         blendMode: (csp.dualBrush.compositeMode === 2 || csp.dualBrush.compositeMode === 3
           ? "screen"
           : "multiply") as "multiply" | "screen",
@@ -602,10 +588,11 @@ export function studioBrushSnapshotFromProgram(
             ? {
                 shape: "round" as const,
                 softness: 0,
-                alphaMapBase64: procreate.dualBrush.secondaryTipPyramid.documentAlphaMapBase64,
-                alphaMapSize: procreate.dualBrush.secondaryTipPyramid.documentSize,
+                ...encodeStudioBrushTip(
+                  procreate.dualBrush.secondaryTipPyramid.alpha, procreate.dualBrush.secondaryTipPyramid.size, { paired: Boolean(pyramid) },
+                ),
               }
-            : proceduralTipFor(0.65),
+            : studioHardCenterTip(0.65),
           blendMode: procreate.dualBrush.combineMode,
           sizeRatio: clamp(procreate.dualBrush.sizeRatio, 0.25, 2),
         }
@@ -762,17 +749,5 @@ export function studioBrushSnapshotFromProgram(
     snapshot,
     unmapped: [...new Set(unmapped)].sort(),
     warnings,
-    ...(pyramid
-      ? {
-          highResTip: {
-            alphaMapBase64: pyramid.alphaMapBase64,
-            alphaMapSize: pyramid.size,
-            mipLevels: pyramid.mipLevels.map((lvl) => ({
-              size: lvl.size,
-              alphaMapBase64: lvl.alphaMapBase64,
-            })),
-          },
-        }
-      : {}),
   };
 }

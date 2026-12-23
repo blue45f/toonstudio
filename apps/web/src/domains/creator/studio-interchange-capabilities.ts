@@ -1122,7 +1122,7 @@ const STUDIO_INTERCHANGE_CAPABILITY_DEFINITIONS: readonly StudioInterchangeCapab
     import: "available",
     export: "unsupported",
     roundTrip: "none",
-    lossModel: ["64×64 이하 알파 마스크로 다운샘플"],
+    lossModel: ["256×256 이하 알파 마스크로 다운샘플"],
     runtimeRequirement: ["Canvas 2D", "PNG decoder"],
     sizeBudget: { maxFileBytes: 4 * MiB, maxDimensionPx: 4_096, maxDecodedBytes: 16 * MiB },
     status: "available",

@@ -6,6 +6,7 @@
  * alpha maps share one encoded-byte budget; overflow falls back to that layer's procedural shape.
  */
 
+import { normalizeStudioBrushTipPicture } from "./studio-brush-tip-picture";
 import {
   buildStudioBrushTipAlphaMap,
   normalizeStudioBrushTipSettings,
@@ -156,7 +157,18 @@ function normalizeSignedDegrees(value: number): number {
 }
 
 function alphaMapCharacterCount(tip: NormalizedStudioBrushTipSettings): number {
-  return tip.alphaMapBase64?.length ?? 0;
+  return (tip.alphaMapBase64?.length ?? 0) + (tip.alphaPicture?.data.length ?? 0);
+}
+
+/**
+ * Drops only as much of a custom tip as the shared budget requires: first the large picture, then its small copy. The
+ * declared procedural shape and softness always survive.
+ */
+function fitTipToCharacters(tip: NormalizedStudioBrushTipSettings, characters: number): NormalizedStudioBrushTipSettings {
+  if (alphaMapCharacterCount(tip) <= characters) return tip;
+  const smaller = { ...tip };
+  delete smaller.alphaPicture;
+  return alphaMapCharacterCount(smaller) <= characters ? smaller : { ...smaller, alphaMapBase64: null };
 }
 
 /** Normalizes extra tip layers and enforces the aggregate inline-alpha budget. */
@@ -175,14 +187,8 @@ export function normalizeStudioBrushTipLayers(
   for (const candidate of value.slice(0, STUDIO_BRUSH_TIP_LAYER_MAX_COUNT)) {
     const source = asRecord(candidate);
     if (!source) continue;
-    let tip = normalizeStudioBrushTipSettings(source.tip);
-    const alphaCharacters = alphaMapCharacterCount(tip);
-    if (alphaCharacters > remainingAlphaCharacters) {
-      // Preserve the declared procedural shape/softness while dropping only the oversized payload.
-      tip = { ...tip, alphaMapBase64: null };
-    } else {
-      remainingAlphaCharacters -= alphaCharacters;
-    }
+    const tip = fitTipToCharacters(normalizeStudioBrushTipSettings(source.tip), remainingAlphaCharacters);
+    remainingAlphaCharacters -= alphaMapCharacterCount(tip);
     layers.push({
       tip,
       scale: clamp(
@@ -220,7 +226,7 @@ export function normalizeStudioBrushTipLayers(
  * Normalizes dual-brush settings. Missing/unknown input yields identity defaults (disabled,
  * multiply, ratio 1), so pre-dual-brush snapshots keep byte-stable rendering. A custom secondary
  * alpha payload shares the same aggregate inline budget contract as tip layers: when the primary
- * plus secondary encoded bytes exceed it, only the secondary payload is dropped while its
+ * plus secondary encoded bytes exceed it, only the secondary payload shrinks while its
  * declared procedural shape/softness survive.
  */
 export function normalizeStudioBrushDualBrushSettings(
@@ -236,9 +242,7 @@ export function normalizeStudioBrushDualBrushSettings(
       STUDIO_BRUSH_TIP_COMBINED_ALPHA_MAP_BASE64_MAX_CHARS
         - alphaMapCharacterCount(primaryTip)
     );
-    if (alphaMapCharacterCount(tip) > remainingAlphaCharacters) {
-      tip = { ...tip, alphaMapBase64: null };
-    }
+    tip = fitTipToCharacters(tip, remainingAlphaCharacters);
   }
   return {
     enabled: source?.enabled === true,
@@ -263,6 +267,7 @@ export function studioBrushDualBrushSettingsAreIdentity(
   if (value.enabled || value.blendMode !== "multiply" || value.sizeRatio !== 1) return false;
   const defaultTip = normalizeStudioBrushTipSettings();
   return value.tip.shape === defaultTip.shape
+    && value.tip.edge === undefined
     && value.tip.softness === defaultTip.softness
     && value.tip.alphaMapBase64 === defaultTip.alphaMapBase64
     && value.tip.alphaMapSize === defaultTip.alphaMapSize;
@@ -298,11 +303,14 @@ function rawTipCacheKeyPart(value: unknown): string {
       ? source.alphaMapBase64
       : `oversized:${source.alphaMapBase64.length}`
     : source.alphaMapBase64 === null ? "null" : "";
+  // Tips saved before these keys existed keep their historical cache key.
+  const newer = [normalizeStudioBrushTipPicture(source.alphaPicture), source.edge, source.parametric];
   return [
     typeof source.shape === "string" ? source.shape : "",
     typeof source.softness === "number" ? source.softness : "",
     typeof source.alphaMapSize === "number" ? source.alphaMapSize : "",
     alphaMapBase64,
+    ...(newer.some(Boolean) ? [JSON.stringify(newer)] : []),
   ].join("\u0000");
 }
 
@@ -339,16 +347,21 @@ export function composeStudioBrushDualTipAlphaMap(
   const dual = normalizeStudioBrushDualBrushSettings(dualValue, primaryTipValue);
   const primaryMap = buildStudioBrushTipAlphaMap(primaryTipValue);
   const secondaryMap = buildStudioBrushTipAlphaMap(dual.tip);
-  const size = primaryMap.size;
+  // A small primary must not blur a detailed secondary. Older pairs keep the primary's own grid.
+  const detailed = [asRecord(primaryTipValue), dual.tip].some((tip) => Boolean(tip?.alphaPicture ?? tip?.edge));
+  const size = detailed ? Math.max(primaryMap.size, secondaryMap.size) : primaryMap.size;
   const centre = (size - 1) / 2;
+  const primaryMax = primaryMap.size - 1;
   const secondaryMax = secondaryMap.size - 1;
   const alphas = new Float32Array(size * size);
   for (let y = 0; y < size; y++) {
     for (let x = 0; x < size; x++) {
       const index = y * size + x;
-      const primaryAlpha = primaryMap.alphas[index] ?? 0;
       const nx = centre === 0 ? 0 : (x - centre) / centre;
       const ny = centre === 0 ? 0 : (y - centre) / centre;
+      const primaryAlpha = size === primaryMap.size
+        ? primaryMap.alphas[index] ?? 0
+        : sampleStudioBrushTipAlphaMap(primaryMap, (nx * 0.5 + 0.5) * primaryMax, (ny * 0.5 + 0.5) * primaryMax);
       // sizeRatio scales the secondary tip footprint: sampling coordinates shrink by the ratio,
       // and anything outside the secondary's own [-1, 1] square reads as fully transparent.
       const sx = nx / dual.sizeRatio;

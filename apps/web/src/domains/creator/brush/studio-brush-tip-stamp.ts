@@ -8,9 +8,29 @@
 
 import type { StudioDynamicBrushDab } from "./studio-brush-dynamics";
 import {
+  decodeStudioBrushTipAlphaMapBase64,
+  encodeStudioBrushTipAlphaMapBase64,
+  knownStudioBrushTipAlphaBytes,
+  STUDIO_BRUSH_CUSTOM_TIP_ALPHA_MAP_MAX_SIZE,
+  STUDIO_BRUSH_TIP_ALPHA_MAP_BASE64_SOURCE_MAX_CHARS,
+  STUDIO_BRUSH_TIP_ALPHA_MAP_CACHE_LIMIT,
+} from "./studio-brush-tip-base64";
+import { buildStudioHardCenterAlphas } from "./studio-brush-hard-center-tip";
+import { decodeStudioBrushTipPicture, normalizeStudioBrushTipPicture, type StudioBrushTipPicture } from "./studio-brush-tip-picture";
+import {
   createStudioProceduralTipFieldV1,
   STUDIO_PROCEDURAL_TIP_FIELD_LIMITS_V1,
 } from "./studio-procedural-tip-fields";
+
+export {
+  decodeStudioBrushTipAlphaMapBase64,
+  encodeStudioBrushTipAlphaMapBase64,
+  STUDIO_BRUSH_CUSTOM_TIP_ALPHA_MAP_MAX_SIZE,
+  STUDIO_BRUSH_TIP_ALPHA_MAP_BASE64_MAX_CHARS,
+  STUDIO_BRUSH_TIP_ALPHA_MAP_BASE64_SOURCE_MAX_CHARS,
+  STUDIO_BRUSH_TIP_ALPHA_MAP_CACHE_LIMIT,
+  STUDIO_BRUSH_TIP_ALPHA_MAP_MAX_BYTES,
+} from "./studio-brush-tip-base64";
 
 /**
  * Procedural renderer tips use a high-resolution R8 source so a large charcoal/crayon nib does
@@ -19,22 +39,8 @@ import {
  */
 export const STUDIO_BRUSH_TIP_ALPHA_MAP_SIZE_RANGE = { min: 8, max: 256 } as const;
 export const DEFAULT_STUDIO_BRUSH_TIP_ALPHA_MAP_SIZE = 128;
-export const STUDIO_BRUSH_CUSTOM_TIP_ALPHA_MAP_MAX_SIZE = 64;
 export const STUDIO_BRUSH_TIP_STAMP_GRID_RANGE = { min: 3, max: 17 } as const;
 export const DEFAULT_STUDIO_BRUSH_TIP_STAMP_GRID = 9;
-/** Largest decoded custom tip accepted at the document boundary (64 x 64 alpha bytes). */
-export const STUDIO_BRUSH_TIP_ALPHA_MAP_MAX_BYTES = STUDIO_BRUSH_CUSTOM_TIP_ALPHA_MAP_MAX_SIZE ** 2;
-/** Padded base64 character budget for the largest supported alpha map. */
-export const STUDIO_BRUSH_TIP_ALPHA_MAP_BASE64_MAX_CHARS = Math.ceil(STUDIO_BRUSH_TIP_ALPHA_MAP_MAX_BYTES / 3) * 4;
-/** Raw input guard preventing unbounded whitespace scans before compact encoded-length validation. */
-export const STUDIO_BRUSH_TIP_ALPHA_MAP_BASE64_SOURCE_MAX_CHARS = STUDIO_BRUSH_TIP_ALPHA_MAP_BASE64_MAX_CHARS * 2;
-/**
- * Covers the complete bundled catalogue plus active dual/layer variants. At the 128² procedural
- * default this is about 16 MiB of R32 alpha data and avoids regenerating material maps while an
- * artist switches across the library; byte-heavy destination RGBA surfaces keep a separate budget.
- */
-export const STUDIO_BRUSH_TIP_ALPHA_MAP_CACHE_LIMIT = 256;
-
 export const STUDIO_BRUSH_TIP_SHAPE_IDS = [
   "round",
   "soft",
@@ -88,6 +94,13 @@ export interface StudioBrushTipSettings {
    */
   alphaMapBase64?: string | null;
   alphaMapSize?: number;
+  /** The same custom tip with up to 256² cells. `alphaMapBase64` keeps a small copy for editors that cannot read it. */
+  alphaPicture?: StudioBrushTipPicture | null;
+  /**
+   * `hard-center`: a round or soft tip that is solid out to `1 - softness` of its radius, then fades to its rim.
+   * Absent on every tip saved before it existed, which keep their historical falloff.
+   */
+  edge?: "hard-center" | null;
 }
 
 export interface NormalizedStudioBrushTipSettings {
@@ -101,6 +114,8 @@ export interface NormalizedStudioBrushTipSettings {
    * key entirely so their serialized form — and equality checks — stay byte-identical.
    */
   parametric?: StudioBrushTipParametricSettings;
+  alphaPicture?: StudioBrushTipPicture;
+  edge?: "hard-center";
 }
 
 export interface StudioBrushTipAlphaMap {
@@ -152,17 +167,11 @@ const DEFAULT_TIP: NormalizedStudioBrushTipSettings = {
   alphaMapSize: DEFAULT_STUDIO_BRUSH_TIP_ALPHA_MAP_SIZE,
 };
 
-const BASE64_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-const BASE64_DECODE_LUT = (() => {
-  const lut = new Int8Array(128).fill(-1);
-  for (let i = 0; i < BASE64_ALPHABET.length; i += 1) lut[BASE64_ALPHABET.charCodeAt(i)] = i;
-  return lut;
-})();
 const STUDIO_BRUSH_TIP_STAMP_ALPHA_THRESHOLD = 0.02;
 interface UnfrozenTipAlphaMapMemo {
   readonly shape: unknown; readonly softness: unknown; readonly alphaMapSize: unknown;
   readonly alphaMapBase64: unknown; readonly paramKind: number; readonly paramSeed: unknown;
-  readonly paramCount: unknown; readonly map: StudioBrushTipAlphaMap;
+  readonly paramCount: unknown; readonly alphaPicture: unknown; readonly edge: unknown; readonly map: StudioBrushTipAlphaMap;
 }
 const tipAlphaMapCache = new Map<string, StudioBrushTipAlphaMap>();
 const frozenTipAlphaMapCache = new WeakMap<object, StudioBrushTipAlphaMap>();
@@ -242,7 +251,8 @@ function studioBrushTipAlphaMapCacheKey(value: unknown): string {
   const parametric = isStudioBrushTipShapeId(shape)
     ? normalizeStudioBrushTipParametricSettings(shape, source.parametric) ?? null
     : null;
-  return JSON.stringify([shape, softness, alphaMapSize, alphaMapBase64, parametric]);
+  const alphaPicture = normalizeStudioBrushTipPicture(source.alphaPicture), edge = source.edge === "hard-center" ? source.edge : null;
+  return JSON.stringify([shape, softness, alphaMapSize, alphaMapBase64, parametric, ...(alphaPicture || edge ? [alphaPicture, edge] : [])]);
 }
 
 function cachedStudioBrushTipAlphaMap(key: string): StudioBrushTipAlphaMap | null {
@@ -289,77 +299,6 @@ function normalizedStudioBrushTipSettingsForStamp(
 export function isStudioBrushTipShapeId(value: unknown): value is StudioBrushTipShapeId {
   return typeof value === "string"
     && (STUDIO_BRUSH_TIP_SHAPE_IDS as readonly string[]).includes(value);
-}
-
-const canonicalBase64BytesCache = new Map<string, Uint8Array>();
-
-/** Encode raw alpha bytes (0..255) into a URL-safe-enough standard base64 payload. */
-export function encodeStudioBrushTipAlphaMapBase64(bytes: Uint8Array): string {
-  let output = "";
-  for (let index = 0; index < bytes.length; index += 3) {
-    const a = bytes[index] ?? 0;
-    const b = index + 1 < bytes.length ? bytes[index + 1]! : 0;
-    const c = index + 2 < bytes.length ? bytes[index + 2]! : 0;
-    const triple = (a << 16) | (b << 8) | c;
-    output += BASE64_ALPHABET[(triple >> 18) & 63];
-    output += BASE64_ALPHABET[(triple >> 12) & 63];
-    output += index + 1 < bytes.length ? BASE64_ALPHABET[(triple >> 6) & 63] : "=";
-    output += index + 2 < bytes.length ? BASE64_ALPHABET[triple & 63] : "=";
-  }
-  if (bytes.length > 0 && bytes.length <= STUDIO_BRUSH_TIP_ALPHA_MAP_MAX_BYTES && !canonicalBase64BytesCache.has(output)) {
-    if (canonicalBase64BytesCache.size >= STUDIO_BRUSH_TIP_ALPHA_MAP_CACHE_LIMIT) {
-      const oldest = canonicalBase64BytesCache.keys().next().value;
-      if (oldest !== undefined) canonicalBase64BytesCache.delete(oldest);
-    }
-    canonicalBase64BytesCache.set(output, bytes.slice());
-  }
-  return output;
-}
-
-/** Decode standard base64 (with or without padding) into raw bytes. Invalid input returns null. */
-export function decodeStudioBrushTipAlphaMapBase64(value: unknown): Uint8Array | null {
-  if (
-    typeof value !== "string"
-    || value.length === 0
-    || value.length > STUDIO_BRUSH_TIP_ALPHA_MAP_BASE64_SOURCE_MAX_CHARS
-  ) return null;
-  let cleaned = value;
-  for (let i = 0; i < value.length; i += 1) {
-    const code = value.charCodeAt(i);
-    if (code <= 32 || code >= 128) { cleaned = value.replace(/\s+/g, ""); break; }
-  }
-  const len = cleaned.length;
-  if (len === 0 || len > STUDIO_BRUSH_TIP_ALPHA_MAP_BASE64_MAX_CHARS || (len & 3) !== 0) return null;
-  const pad = cleaned.charCodeAt(len - 1) === 61 ? (cleaned.charCodeAt(len - 2) === 61 ? 2 : 1) : 0;
-  const decodedLength = (len >> 2) * 3 - pad;
-  if (decodedLength > STUDIO_BRUSH_TIP_ALPHA_MAP_MAX_BYTES) return null;
-  const output = new Uint8Array(decodedLength);
-  let write = 0;
-  const fullEnd = pad > 0 ? len - 4 : len;
-  for (let index = 0; index < fullEnd; index += 4) {
-    const k0 = cleaned.charCodeAt(index), k1 = cleaned.charCodeAt(index + 1);
-    const k2 = cleaned.charCodeAt(index + 2), k3 = cleaned.charCodeAt(index + 3);
-    if ((k0 | k1 | k2 | k3) >= 128) return null;
-    const c0 = BASE64_DECODE_LUT[k0]!, c1 = BASE64_DECODE_LUT[k1]!;
-    const c2 = BASE64_DECODE_LUT[k2]!, c3 = BASE64_DECODE_LUT[k3]!;
-    if ((c0 | c1 | c2 | c3) < 0) return null;
-    const triple = (c0 << 18) | (c1 << 12) | (c2 << 6) | c3;
-    output[write++] = (triple >> 16) & 255;
-    output[write++] = (triple >> 8) & 255;
-    output[write++] = triple & 255;
-  }
-  if (pad > 0) {
-    const k0 = cleaned.charCodeAt(fullEnd), k1 = cleaned.charCodeAt(fullEnd + 1);
-    if ((k0 | k1) >= 128) return null;
-    const c0 = BASE64_DECODE_LUT[k0]!, c1 = BASE64_DECODE_LUT[k1]!;
-    if ((c0 | c1) < 0) return null;
-    const c2 = pad === 2 ? -1 : (cleaned.charCodeAt(fullEnd + 2) < 128 ? BASE64_DECODE_LUT[cleaned.charCodeAt(fullEnd + 2)]! : -1);
-    if (pad === 1 && c2 < 0) return null;
-    const triple = (c0 << 18) | (c1 << 12) | ((c2 < 0 ? 0 : c2) << 6);
-    output[write++] = (triple >> 16) & 255;
-    if (pad === 1) output[write++] = (triple >> 8) & 255;
-  }
-  return write === output.length ? output : null;
 }
 
 /** Per-shape seed/count defaults — must stay in step with the field module's own defaults. */
@@ -428,7 +367,7 @@ export function normalizeStudioBrushTipSettings(value?: unknown): NormalizedStud
   let alphaMapBase64: string | null = null;
   if (typeof source.alphaMapBase64 === "string" && source.alphaMapBase64.length > 0) {
     const expected = alphaMapSize * alphaMapSize;
-    const known = canonicalBase64BytesCache.get(source.alphaMapBase64);
+    const known = knownStudioBrushTipAlphaBytes(source.alphaMapBase64);
     if (known && known.length === expected) alphaMapBase64 = source.alphaMapBase64;
     else {
       const decoded = decodeStudioBrushTipAlphaMapBase64(source.alphaMapBase64);
@@ -440,6 +379,10 @@ export function normalizeStudioBrushTipSettings(value?: unknown): NormalizedStud
   const normalized: NormalizedStudioBrushTipSettings = { shape, softness, alphaMapBase64, alphaMapSize };
   const parametric = normalizeStudioBrushTipParametricSettings(shape, source.parametric);
   if (parametric) normalized.parametric = parametric;
+  if (alphaMapBase64 !== null) {
+    const alphaPicture = normalizeStudioBrushTipPicture(source.alphaPicture);
+    if (alphaPicture) normalized.alphaPicture = alphaPicture;
+  } else if (source.edge === "hard-center" && (shape === "round" || shape === "soft")) normalized.edge = source.edge;
   return normalized;
 }
 
@@ -623,7 +566,8 @@ function buildProceduralAlphaMap(
 function softenCustomAlphaMap(source: Float32Array, size: number, softness: number): Float32Array {
   const blend = clamp01(softness);
   if (blend <= 0 || size <= 1) return source;
-  const radius = Math.max(1, Math.ceil(Math.max(1, Math.min(4, Math.floor(size / 8))) * blend));
+  // 64칸을 넘는 그림도 촉의 같은 너비만큼 번진다.
+  const radius = Math.max(1, Math.ceil(Math.max(1, Math.min(4, Math.floor(size / 8))) * Math.max(1, size / 64) * blend));
   const maxIdx = size - 1, oneMinusBlend = 1 - blend;
   const horizontal = new Float32Array(source.length);
   const blurred = new Float32Array(source.length);
@@ -678,34 +622,44 @@ export function buildStudioBrushTipAlphaMap(value?: unknown): StudioBrushTipAlph
     if (
       hit !== undefined && Object.is(hit.shape, shapeRaw) && Object.is(hit.softness, softRaw) &&
       Object.is(hit.alphaMapSize, sizeRaw) && Object.is(hit.alphaMapBase64, b64Raw) && hit.paramKind === pKind &&
+      Object.is(hit.alphaPicture, obj.alphaPicture) && Object.is(hit.edge, obj.edge) &&
       (pKind !== 2 || (Object.is(hit.paramSeed, pSeed) && Object.is(hit.paramCount, pCount)))
     ) return hit.map;
   }
+  const memo = { shape: shapeRaw, softness: softRaw, alphaMapSize: sizeRaw, alphaMapBase64: b64Raw, paramKind: pKind, paramSeed: pSeed, paramCount: pCount, alphaPicture: obj?.alphaPicture, edge: obj?.edge };
   const cacheKey = studioBrushTipAlphaMapCacheKey(value);
   const cached = cachedStudioBrushTipAlphaMap(cacheKey);
   if (cached) {
     if (frozenKey) frozenTipAlphaMapCache.set(frozenKey, cached);
-    else if (obj) unfrozenTipAlphaMapCache.set(obj, { shape: shapeRaw, softness: softRaw, alphaMapSize: sizeRaw, alphaMapBase64: b64Raw, paramKind: pKind, paramSeed: pSeed, paramCount: pCount, map: cached });
+    else if (obj) unfrozenTipAlphaMapCache.set(obj, { ...memo, map: cached });
     return cached;
   }
   const source = obj ?? {};
   const shape = isStudioBrushTipShapeId(source.shape) ? source.shape : DEFAULT_TIP.shape;
   const softness = clamp01(finiteNumber(source.softness, DEFAULT_TIP.softness));
   const alphaMapSize = Math.trunc(clamp(finiteNumber(source.alphaMapSize, DEFAULT_TIP.alphaMapSize), STUDIO_BRUSH_TIP_ALPHA_MAP_SIZE_RANGE.min, STUDIO_BRUSH_TIP_ALPHA_MAP_SIZE_RANGE.max));
-  let custom: Float32Array | null = null;
+  let custom: Float32Array | null = null, picture: StudioBrushTipPicture | null = null;
   if (typeof source.alphaMapBase64 === "string" && source.alphaMapBase64.length > 0) {
-    const decoded = canonicalBase64BytesCache.get(source.alphaMapBase64) ?? decodeStudioBrushTipAlphaMapBase64(source.alphaMapBase64);
-    if (decoded && decoded.length === alphaMapSize * alphaMapSize) custom = buildCustomAlphaMapFromBytes(decoded, alphaMapSize, softness);
+    const decoded = knownStudioBrushTipAlphaBytes(source.alphaMapBase64) ?? decodeStudioBrushTipAlphaMapBase64(source.alphaMapBase64);
+    if (decoded && decoded.length === alphaMapSize * alphaMapSize) {
+      picture = normalizeStudioBrushTipPicture(source.alphaPicture);
+      custom = picture
+        ? softenCustomAlphaMap(decodeStudioBrushTipPicture(picture, decoded), picture.size, softness)
+        : buildCustomAlphaMapFromBytes(decoded, alphaMapSize, softness);
+    }
   }
+  const hardCenter = !custom && source.edge === "hard-center" && (shape === "round" || shape === "soft");
   const parametric = normalizeStudioBrushTipParametricSettings(shape, source.parametric);
   const built = cacheStudioBrushTipAlphaMap(cacheKey, custom ? {
-    size: alphaMapSize, alphas: custom, shape, softness, custom: true, revision: cacheKey,
+    size: picture?.size ?? alphaMapSize, alphas: custom, shape, softness, custom: true, revision: cacheKey,
   } : {
-    size: alphaMapSize, alphas: buildProceduralAlphaMap(shape, softness, alphaMapSize, parametric),
+    size: alphaMapSize, alphas: hardCenter
+      ? buildStudioHardCenterAlphas(softness, alphaMapSize)
+      : buildProceduralAlphaMap(shape, softness, alphaMapSize, parametric),
     shape, softness, custom: false, ...(parametric ? { parametric } : {}), revision: cacheKey,
   });
   if (frozenKey) frozenTipAlphaMapCache.set(frozenKey, built);
-  else if (obj) unfrozenTipAlphaMapCache.set(obj, { shape: shapeRaw, softness: softRaw, alphaMapSize: sizeRaw, alphaMapBase64: b64Raw, paramKind: pKind, paramSeed: pSeed, paramCount: pCount, map: built });
+  else if (obj) unfrozenTipAlphaMapCache.set(obj, { ...memo, map: built });
   return built;
 }
 
@@ -929,6 +883,10 @@ export function studioBrushTipSettingsEqual(left?: unknown, right?: unknown): bo
 export function studioBrushTipUsesSolidEllipse(tip?: unknown): boolean {
   const source = asRecord(tip);
   if (!source) return true;
+  if (source.edge === "hard-center") {
+    const { edge, softness } = normalizeStudioBrushTipSettings(tip);
+    if (edge) return softness === 0;
+  }
   const rawShape = source.shape;
   if (rawShape !== undefined && rawShape !== "round" && isStudioBrushTipShapeId(rawShape)) return false;
   if (source.alphaMapBase64 === null || source.alphaMapBase64 === undefined || source.alphaMapBase64 === "") return true;

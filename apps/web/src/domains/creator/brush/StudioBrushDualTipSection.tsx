@@ -2,10 +2,7 @@ import type { ReactNode } from "react";
 
 import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
 
-import {
-  normalizeStudioBrushDynamicsSettings,
-  type NormalizedStudioBrushDynamicsSettings,
-} from "./studio-brush-dynamics";
+import { updateStudioBrushDynamicsDualBrush } from "./studio-brush-dynamics-editor";
 import {
   STUDIO_BRUSH_DUAL_BRUSH_BLEND_MODES,
   STUDIO_BRUSH_DUAL_BRUSH_SIZE_RATIO_LIMITS,
@@ -21,6 +18,8 @@ import {
 } from "./studio-brush-tip-stamp";
 import { TIP_SHAPE_LABELS } from "./studio-brush-studio-constants";
 import { RangeRow, ToggleRow } from "./StudioBrushSettingRows";
+
+import type { NormalizedStudioBrushDynamicsSettings } from "./studio-brush-dynamics";
 
 import { cn } from "@/shared/lib/utils";
 
@@ -148,12 +147,7 @@ export function StudioBrushDualTipSection({
 }: StudioBrushDualTipSectionProps) {
   const dualBrush = settings.dualBrush ?? normalizeStudioBrushDualBrushSettings();
   const update = (patch: Partial<StudioBrushDualBrushSettings>) => {
-    onSettingsChange(
-      normalizeStudioBrushDynamicsSettings({
-        ...settings,
-        dualBrush: { ...dualBrush, ...patch },
-      }),
-    );
+    onSettingsChange(updateStudioBrushDynamicsDualBrush(settings, patch));
   };
 
   return (

@@ -1282,8 +1282,7 @@ export function planStudioDynamicBrushCoverageMarks(
   );
   const secondaryScreenDualAnalytic =
     decomposedLegacyScreenDual !== null
-    && decomposedLegacyScreenDual.tip.shape === "soft"
-    && decomposedLegacyScreenDual.tip.alphaMapBase64 === null;
+    && studioBrushTipUsesAnalyticSoftFalloff(decomposedLegacyScreenDual.tip, false, undefined, false);
   const secondaryScreenDualFalloff = secondaryScreenDualAnalytic
     ? buildValidatedAnalyticFalloff(decomposedLegacyScreenDual.tip)
     : null;
