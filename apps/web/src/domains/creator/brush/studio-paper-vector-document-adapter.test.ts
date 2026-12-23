@@ -197,6 +197,38 @@ describe("studio Paper vector document adapter", () => {
     });
   });
 
+  it("손으로 그은 획의 떨림과 꺾임을 실제로 다듬고, 양 끝과 필압은 그대로 둔다", async () => {
+    // 3px마다 점이 있고 위아래로 1.5px까지 떨린 획. 점을 모두 지나는 곡선으로는 떨림이 그대로 남는다.
+    const points = Array.from({ length: 101 }, (_, index) => [
+      100 + index * 3, 200 + 40 * Math.sin(index / 16) + 1.5 * Math.sin(index * 2.4),
+    ]).flat();
+    const pressures = Array.from({ length: 101 }, (_, index) => 0.2 + index * 0.006);
+    const result = await refineStudioDrawElementWithPaper({
+      element: draw({ points, pressures }),
+      provider: provider(),
+      requestSequence: 1,
+      engineEpoch: 3,
+      refinement: { kind: "smooth", strength: 0.4, smoothing: { type: "catmull-rom", factor: 0.5 } },
+    });
+    if (!result.ok) throw new Error(result.detail);
+    const smoothed = result.replacement.points;
+    /** 선이 방향을 바꾼 각도를 모두 더한 값. 떨린 선일수록 크다. */
+    const turning = (path: readonly number[]) => {
+      let total = 0;
+      for (let at = 4; at < path.length; at += 2) {
+        const before = Math.atan2(path[at - 1]! - path[at - 3]!, path[at - 2]! - path[at - 4]!);
+        const after = Math.atan2(path[at + 1]! - path[at - 1]!, path[at]! - path[at - 2]!);
+        total += Math.abs(Math.atan2(Math.sin(after - before), Math.cos(after - before)));
+      }
+      return total;
+    };
+    expect(turning(smoothed)).toBeLessThan(turning(points) / 5);
+    expect(smoothed.slice(0, 2)).toEqual(points.slice(0, 2).map((value) => expect.closeTo(value, 3)));
+    expect(smoothed.slice(-2)).toEqual(points.slice(-2).map((value) => expect.closeTo(value, 3)));
+    expect(result.replacement.pressures?.at(0)).toBeCloseTo(0.2, 5);
+    expect(result.replacement.pressures?.at(-1)).toBeCloseTo(0.8, 5);
+  });
+
   it("fails closed for degenerate input and input/output geometry budgets", async () => {
     const refinementProvider = provider();
 

@@ -16,6 +16,7 @@ import type {
   StudioPaperVectorSmoothCommand,
 } from "./studio-paper-vector-refinement-provider";
 import { studioPaperVectorDocumentIneligibilityReason } from "./studio-paper-vector-eligibility";
+import { smoothStudioFreehandPoints } from "../vector/studio-freehand-path-smoothing";
 
 export const STUDIO_PAPER_VECTOR_DOCUMENT_ADAPTER_LIMITS = Object.freeze({
   maxInputPoints: 32_768,
@@ -36,6 +37,8 @@ export type StudioPaperVectorDocumentRefinement =
     }>
   | Readonly<{
       readonly kind: "smooth";
+      /** 0~1. 점 사이를 잇기 전에 손떨림과 꺾임을 이만큼 다듬는다. 없으면 점을 옮기지 않고 잇기만 한다. */
+      readonly strength?: number;
       readonly smoothing?: StudioPaperVectorSmoothCommand["smoothing"];
     }>;
 
@@ -460,7 +463,11 @@ export async function refineStudioDrawElementWithPaper(
       "The source polyline is malformed or exceeds the input geometry budget.",
     );
   }
-  const sourceArc = arcLengthTable(input.element.points);
+  // 다듬어도 점의 개수와 순서는 그대로라, 필압과 기울기는 아래에서 원래 점과 같은 자리로 옮겨진다.
+  const sourcePoints = input.refinement.kind === "smooth" && input.refinement.strength !== undefined
+    ? smoothStudioFreehandPoints(input.element.points, input.refinement.strength)
+    : input.element.points;
+  const sourceArc = arcLengthTable(sourcePoints);
   if (sourceArc === null) {
     return failure("invalid-input", "The source polyline has zero arc length.");
   }
@@ -470,7 +477,7 @@ export async function refineStudioDrawElementWithPaper(
     pathData: string;
     tolerance: number;
   }>;
-  const pathData = canonicalOpenPolylinePathData(input.element.points);
+  const pathData = canonicalOpenPolylinePathData(sourcePoints);
   if (input.refinement.kind === "simplify") {
     if (
       typeof input.refinement.tolerance !== "number"

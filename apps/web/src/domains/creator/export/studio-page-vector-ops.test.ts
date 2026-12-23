@@ -16,6 +16,17 @@ import type {
 } from "../studio-page-vector-ops";
 import type { CenterlineFitEngine } from "@toonstudio/studio-brush-platform";
 
+// 경로 정리는 워커에서 돈다. 시험에서는 같은 계산을 하는 제자리 엔진을 준다.
+vi.mock("../brush/studio-paper-vector-refinement-worker-client", async () => {
+  const { StudioPaperVectorRefinementProvider } = await import("../brush/studio-paper-vector-refinement-provider");
+  return {
+    getStudioPaperVectorRefinementWorkerClient: ({ engineEpoch }: { engineEpoch: number }) => {
+      const provider = new StudioPaperVectorRefinementProvider({ engineEpoch });
+      return { refine: (request: unknown) => provider.refine(request), advanceEngineEpoch: () => 0, dispose: () => undefined };
+    },
+  };
+});
+
 /**
  * Settled-stroke centerline refit seam (studio-page-vector-ops):
  * default-OFF no-op contract (byte-identical element, engine never invoked),
@@ -180,7 +191,7 @@ function pointerTransportDouble(sessionActive: boolean) {
 function makeVectorOps(
   elements: El[],
   selectedIds: string[],
-  options: { readonly pointerSessionActive?: boolean } = {},
+  options: { readonly pointerSessionActive?: boolean; readonly selected?: El; readonly nodeSmoothStrength?: number } = {},
 ) {
   const commit = vi.fn((_next: El[], _extra?: unknown, _pageId?: string) => true);
   const setError = vi.fn();
@@ -191,9 +202,9 @@ function makeVectorOps(
   const animTimeline: AnimationTimelineDoc = { fps: 24, frameCount: 1, tracks: {} };
   const ctx = {
     paperVectorRefinementUnavailableReason: null,
-    selected: null,
+    selected: options.selected ?? null,
     elementById: new Map(elements.map((el) => [el.id, el])),
-    nodeSmoothStrength: 0.5,
+    nodeSmoothStrength: options.nodeSmoothStrength ?? 0.5,
     pageEditLocked: false,
     masterEditMode: false,
     activePage: { id: "page-1" },
@@ -237,6 +248,30 @@ function makeVectorOps(
   const ops: StudioPageVectorOps = createStudioPageVectorOps(ctx);
   return { ops, commit, setError, setPathBooleanBusy, announceDrawingShortcut, pathBooleanClientRef };
 }
+
+describe("속성 패널의 «부드럽게»", () => {
+  /** 3px마다 점이 있는 직각 모서리. 마우스나 펜으로 그으면 이만큼 촘촘하다. */
+  const corner = drawStroke({
+    points: Array.from({ length: 81 }, (_, index) => (index <= 40 ? [index * 3, 0] : [120, (index - 40) * 3])).flat(),
+  });
+  async function distanceFromCorner(nodeSmoothStrength: number): Promise<number> {
+    const harness = makeVectorOps([corner], [corner.id], { selected: corner, nodeSmoothStrength });
+    await harness.ops.applyPaperVectorRefinement("smooth");
+    expect(harness.setError).not.toHaveBeenCalledWith(expect.any(String));
+    const [smoothed] = harness.commit.mock.calls[0]![0] as DrawEl[];
+    let nearest = Infinity;
+    for (let at = 0; at < smoothed!.points.length; at += 2) {
+      nearest = Math.min(nearest, Math.hypot(smoothed!.points[at]! - 120, smoothed!.points[at + 1]!));
+    }
+    return nearest;
+  }
+
+  it("촘촘하게 그은 획의 꺾인 곳을 눈에 보이게 둥글리고, 강도를 올리면 더 둥글린다", async () => {
+    const gentle = await distanceFromCorner(0.4);
+    expect(gentle).toBeGreaterThan(1.5);
+    expect(await distanceFromCorner(1)).toBeGreaterThan(gentle * 1.5);
+  });
+});
 
 describe("studioPathBooleanSyncPolygonPointTotal — 정점 상한 판정", () => {
   it("두 스펙의 폴리곤 정점 합계를 반환한다", () => {

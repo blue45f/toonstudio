@@ -254,10 +254,8 @@ export function createStudioPageVectorOps(
             }
           : {
               kind: "smooth",
-              smoothing: {
-                type: "catmull-rom",
-                factor: Math.min(1, Math.max(0, nodeSmoothStrength)),
-              },
+              strength: Math.min(1, Math.max(0, nodeSmoothStrength)),
+              smoothing: { type: "catmull-rom", factor: 0.5 },
             },
         signal: controller.signal,
       });
