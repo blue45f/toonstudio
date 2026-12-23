@@ -231,6 +231,10 @@ pub fn base_config() -> ServerConfig {
         furniture_storage: None,
         incidents: Default::default(),
         supporter: Default::default(),
+        commerce_payment:
+            toonstudio_core_api::routes::commerce_payment_provider::Settings::from_env(|key| {
+                (key == "COMMERCE_MOCK_PAYMENTS_ENABLED").then(|| "true".into())
+            }),
         host: "127.0.0.1".into(),
         port: 0,
         node_env: "development".into(),

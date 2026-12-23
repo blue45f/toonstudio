@@ -3,18 +3,18 @@
 
 use std::collections::HashSet;
 
-use serde_json::{json, Map, Value};
+use serde_json::{Map, Value, json};
 
 use super::resources_catalog::{absolute_heads_map, is_package_active, is_publisher_active};
 use super::starter_catalog::{effective_resource, load_marketplace_profiles};
 use super::types::{
-    catalog_product_id, package_key, PackageModerationRecord, ResourceReleaseRecord,
-    DEFAULT_PAID_MARKET_PRICE_KRW, MAX_CATALOG_PRICE_KRW,
+    DEFAULT_PAID_MARKET_PRICE_KRW, MAX_CATALOG_PRICE_KRW, PackageModerationRecord,
+    ResourceReleaseRecord, catalog_product_id, package_key,
 };
 use crate::crypto::format_iso8601_utc;
+use crate::routes::CoreState;
 use crate::routes::domain_store::run_ledger;
 use crate::routes::domain_users::Profiles;
-use crate::routes::CoreState;
 use crate::security_middleware::ApiError;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -94,8 +94,8 @@ fn has_membership_marketplace_entitlement(
     state: &CoreState,
     user_id: &str,
     candidate_keys: &[&str],
-) -> bool {
-    let Ok(val) = run_ledger(state, &state.membership_wallet, true, |d| {
+) -> Result<bool, ApiError> {
+    let val = run_ledger(state, &state.membership_wallet, true, |d| {
         let hit = d.entitlements.iter().any(|e| {
             e.user_id == user_id
                 && e.product_type == "market-resource"
@@ -105,10 +105,8 @@ fn has_membership_marketplace_entitlement(
                     .any(|&key| e.product_id.eq_ignore_ascii_case(key))
         });
         Ok(json!(hit))
-    }) else {
-        return false;
-    };
-    val.as_bool().unwrap_or(false)
+    })?;
+    Ok(val.as_bool().unwrap_or(false))
 }
 
 pub fn has_commerce_entitlement(
@@ -118,6 +116,17 @@ pub fn has_commerce_entitlement(
     package_id: &str,
     resource_id: &str,
 ) -> bool {
+    checked_commerce_entitlement(state, user_id, publisher_id, package_id, resource_id)
+        .unwrap_or(false)
+}
+
+fn checked_commerce_entitlement(
+    state: &CoreState,
+    user_id: &str,
+    publisher_id: &str,
+    package_id: &str,
+    resource_id: &str,
+) -> Result<bool, ApiError> {
     let (product_id, colon_key, resource_id_lower) =
         build_commerce_candidate_keys(publisher_id, package_id, resource_id);
     let candidate_keys = [
@@ -126,8 +135,29 @@ pub fn has_commerce_entitlement(
         resource_id_lower.as_str(),
         resource_id,
     ];
-    state.commerce.has_entitlement_any(user_id, &candidate_keys)
-        || has_membership_marketplace_entitlement(state, user_id, &candidate_keys)
+    if state.commerce.has_entitlement_any(user_id, &candidate_keys) {
+        return Ok(true);
+    }
+    has_membership_marketplace_entitlement(state, user_id, &candidate_keys)
+}
+
+/// 무료 시절 라이브러리에 추가한 리소스는 보존하되 취소된 유료 주문의 권한을 되살리지 않는다.
+pub fn has_legacy_library_entitlement(
+    state: &CoreState,
+    ledger: &super::CreatorMarketplaceLedger,
+    user_id: &str,
+    release: &ResourceReleaseRecord,
+) -> bool {
+    let (product, colon, lower) =
+        build_commerce_candidate_keys(&release.publisher_id, &release.package_id, &release.id);
+    !state
+        .commerce
+        .has_canceled_order_any(user_id, &[&product, &colon, &lower, &release.id])
+        && ledger.library_items.values().any(|item| {
+            item.user_id == user_id
+                && item.publisher_id.as_deref() == Some(release.publisher_id.as_str())
+                && item.package_id == release.package_id
+        })
 }
 
 #[derive(Debug, Clone)]
@@ -190,15 +220,19 @@ pub fn resolve_marketplace_checkout_target(
             &head.id,
         );
         let product_id = catalog_product_id(&head.publisher_id, &head.package_id);
-        let already_entitled = viewer_id.is_some_and(|uid| {
+        let already_entitled = if let Some(uid) = viewer_id {
             uid == head.publisher_id
-                || d.library_items.values().any(|item| {
-                    item.user_id == uid
-                        && item.publisher_id.as_deref() == Some(head.publisher_id.as_str())
-                        && item.package_id == head.package_id
-                })
-                || has_commerce_entitlement(state, uid, &head.publisher_id, &head.package_id, &head.id)
-        });
+                || has_legacy_library_entitlement(state, d, uid, head)
+                || checked_commerce_entitlement(
+                    state,
+                    uid,
+                    &head.publisher_id,
+                    &head.package_id,
+                    &head.id,
+                )?
+        } else {
+            false
+        };
         Ok(json!({
             "kind": "available",
             "resourceId": head.id,
@@ -211,19 +245,21 @@ pub fn resolve_marketplace_checkout_target(
         }))
     })?;
     match val.get("kind").and_then(Value::as_str) {
-        Some("available") => Ok(MarketplaceCheckoutTarget::Available(MarketplaceCheckoutInfo {
-            resource_id: val["resourceId"].as_str().unwrap_or_default().to_string(),
-            publisher_id: val["publisherId"].as_str().unwrap_or_default().to_string(),
-            product_id: val["productId"].as_str().unwrap_or_default().to_string(),
-            product_name: val["productName"].as_str().unwrap_or_default().to_string(),
-            price_krw: val["priceKrw"].as_u64().unwrap_or(0),
-            operation_mode: if val["operationMode"].as_str() == Some("paid") {
-                "paid"
-            } else {
-                "free"
+        Some("available") => Ok(MarketplaceCheckoutTarget::Available(
+            MarketplaceCheckoutInfo {
+                resource_id: val["resourceId"].as_str().unwrap_or_default().to_string(),
+                publisher_id: val["publisherId"].as_str().unwrap_or_default().to_string(),
+                product_id: val["productId"].as_str().unwrap_or_default().to_string(),
+                product_name: val["productName"].as_str().unwrap_or_default().to_string(),
+                price_krw: val["priceKrw"].as_u64().unwrap_or(0),
+                operation_mode: if val["operationMode"].as_str() == Some("paid") {
+                    "paid"
+                } else {
+                    "free"
+                },
+                already_entitled: val["alreadyEntitled"].as_bool().unwrap_or(false),
             },
-            already_entitled: val["alreadyEntitled"].as_bool().unwrap_or(false),
-        })),
+        )),
         Some("non_head") => Ok(MarketplaceCheckoutTarget::NonHead {
             current_head_id: val["currentHeadId"].as_str().map(str::to_string),
         }),

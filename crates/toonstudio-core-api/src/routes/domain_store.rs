@@ -232,6 +232,7 @@ impl Journal {
             state.storage.domain_store()
         }
     }
+    pub(super) fn has_store(&self, state: &CoreState) -> bool { self.store(state).is_some() }
     // 외부 원장의 읽기 전용 사본을 다시 읽는다. 권한 판정 결과는 캐시하지 않는다.
     pub(super) fn projection<T: DeserializeOwned + Default>(
         &self,

@@ -6,7 +6,8 @@ use std::collections::HashMap;
 use serde_json::{json, Value};
 
 use super::commerce_and_projection::{
-    has_commerce_entitlement, resolve_catalog_price_policy, resolve_resource_price_krw,
+    has_commerce_entitlement, has_legacy_library_entitlement, resolve_catalog_price_policy,
+    resolve_resource_price_krw,
 };
 use super::resources_catalog::{is_package_active, is_publisher_active};
 use super::types::{
@@ -127,11 +128,7 @@ pub fn check_paid_acquisition_gate(
     if price == 0 || user_id == release.publisher_id {
         return Ok(());
     }
-    let has_legacy = ledger.library_items.values().any(|item| {
-        item.user_id == user_id
-            && item.publisher_id.as_deref() == Some(release.publisher_id.as_str())
-            && item.package_id == release.package_id
-    });
+    let has_legacy = has_legacy_library_entitlement(state, ledger, user_id, release);
     if has_legacy
         || has_commerce_entitlement(
             state,
@@ -179,7 +176,10 @@ pub fn project_library_item(
                         None,
                     )
                 } else if !is_package_active(ledger, pid, &row.package_id) {
-                    (json!({ "state": "unavailable", "reason": "moderated" }), None)
+                    (
+                        json!({ "state": "unavailable", "reason": "moderated" }),
+                        None,
+                    )
                 } else if head.delisted_at_ms.is_some() {
                     (
                         json!({ "state": "unavailable", "reason": "owner-delisted" }),
