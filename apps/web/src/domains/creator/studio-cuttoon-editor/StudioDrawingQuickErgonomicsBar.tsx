@@ -24,6 +24,7 @@ import { StudioToolArtwork } from "../tool-artwork/StudioToolArtwork";
 import { normalizeHexColor } from "../color/color-utils";
 import { cycleStudioStabilizerStrength } from "../workspace/draw-prefs";
 import { drawingCommandShortcut, type DrawingCommandSettings } from "./studio-drawing-command-shortcut";
+import { acceptsQuickLauncherKey } from "../shortcuts/studio-quick-launcher-key";
 import { StudioRadialQuickDialTriggerAndHost } from "../shortcuts/StudioRadialQuickDialTriggerAndHost";
 import { useStudioDrawingClarity } from "./StudioDrawingClarityContext";
 import type { StudioCuttoonEditorViewSession } from "./StudioCuttoonEditorViewSession";
@@ -349,10 +350,8 @@ export function StudioDrawingQuickErgonomicsBar({
     const handleGlobalQuickWheelKey = (event: KeyboardEvent) => {
       // 휠 단축키는 Q 하나다. Shift+Q는 빠른 액세스 팔레트 단축키라(studio-page-shortcut-dispatcher) 여기서 휠까지
       // 열면 화면 전체를 덮는 휠 배경이 막 열린 빠른 액세스를 가려 누를 수 없게 된다. 다른 처리기가 이미 쓴 키도 넘긴다.
-      if (blocked || event.repeat || event.defaultPrevented || event.shiftKey || event.metaKey || event.ctrlKey || event.altKey) return;
+      if (blocked || event.shiftKey || event.metaKey || event.ctrlKey || event.altKey || !acceptsQuickLauncherKey(event)) return;
       if (event.key !== "q" && event.key !== "Q") return;
-      const target = event.target instanceof HTMLElement ? event.target : null;
-      if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT" || target.isContentEditable)) return;
       event.preventDefault();
       setQuickWheelAnchor(null);
       setQuickWheelOpen((open) => !open);

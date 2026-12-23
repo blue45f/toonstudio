@@ -266,6 +266,7 @@ export function StudioShortcutSettingsTabContent({
       <StudioShortcutProfileManagerSection
         shortcuts={settings.shortcuts}
         onApplyShortcuts={onPatchShortcuts}
+        onRecordStart={() => setRecordingAction(null)}
       />
 
       <ul className="divide-y divide-line/60 rounded-xl border border-line">

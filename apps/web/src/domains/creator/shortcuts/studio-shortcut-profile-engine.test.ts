@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { RADIAL_DIAL_CONTEXT_IDS } from "./studio-radial-quick-dial-engine";
+import { STUDIO_EDITOR_FIXED_KEYS } from "./studio-editor-fixed-keys";
 import {
   BUILTIN_SHORTCUT_AND_DIAL_PROFILES,
   STUDIO_SHORTCUT_PROFILE_SCHEMA_VERSION,
@@ -52,7 +53,29 @@ describe("studio-shortcut-profile-engine", () => {
     const resolvedReport = detectShortcutProfileConflicts(resolved);
     expect(resolvedReport.errorCount).toBe(0);
     expect(resolved.shortcuts["tool-fill"]).toBe("G");
-    expect(resolved.dialTriggerShortcut).toBe("Alt+Q");
+    expect(resolved.dialTriggerShortcut).toBe("Alt+W");
+  });
+
+  it("다이얼 여는 키가 편집기의 고정 키와 겹치면 이름과 함께 알리고 빈 키로 바꾼다", () => {
+    for (const [chord, label] of STUDIO_EDITOR_FIXED_KEYS) {
+      const profile = createDefaultShortcutAndDialProfile({ dialTriggerShortcut: chord });
+      const [item, ...rest] = detectShortcutProfileConflicts(profile).items.filter(({ severity }) => severity === "error");
+      expect(rest, chord).toEqual([]);
+      expect(item?.entries.map((entry) => entry.labelKo), chord).toEqual([label, "8방향 퀵 다이얼 열기"]);
+
+      const resolved = autoResolveShortcutProfileConflicts(profile);
+      expect(resolved.dialTriggerShortcut, chord).toBe("Alt+W");
+      expect(detectShortcutProfileConflicts(resolved).errorCount, chord).toBe(0);
+    }
+  });
+
+  it("⌥W를 다른 도구에 쓰면 다이얼은 다음 빈 키로 옮긴다", () => {
+    const profile = createDefaultShortcutAndDialProfile({ shortcutOverrides: { "tool-pen": "Alt+W" } });
+    expect(detectShortcutProfileConflicts(profile).errorCount).toBe(1);
+    const resolved = autoResolveShortcutProfileConflicts(profile);
+    expect(resolved.shortcuts["tool-pen"]).toBe("Alt+W");
+    expect(resolved.dialTriggerShortcut).not.toBe("");
+    expect(detectShortcutProfileConflicts(resolved).errorCount).toBe(0);
   });
 
   it("프로필 JSON 직렬화/역직렬화가 모든 단축키·데드존·히스테리시스·5개 컨텍스트 슬롯을 무손실 왕복한다", () => {

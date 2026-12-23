@@ -64,6 +64,42 @@ function createFromDial() {
   fireEvent.click(screen.getByRole("menuitem", { name: /새 선화 레이어/u }));
 }
 
+describe("다이얼을 여는 키", () => {
+  const open = (init: KeyboardEventInit = {}) => {
+    fireEvent.keyDown(document.body, { key: "w", code: "KeyW", altKey: true, ...init });
+    return screen.queryByRole("menu") !== null;
+  };
+
+  it("⌥W로 열고 닫고, ⌥Q는 흑백 보기에 맡긴다", () => {
+    mount(context());
+    fireEvent.keyDown(document.body, { key: "q", code: "KeyQ", altKey: true });
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(open()).toBe(true);
+    expect(open()).toBe(false);
+  });
+
+  it("편집기가 먼저 쓴 키와 한글 조합 중인 키로는 열지 않는다", () => {
+    mount(context());
+    expect(open({ isComposing: true })).toBe(false);
+    const take = (event: KeyboardEvent) => event.preventDefault();
+    window.addEventListener("keydown", take, true);
+    expect(open()).toBe(false);
+    window.removeEventListener("keydown", take, true);
+    expect(open()).toBe(true);
+  });
+
+  it("다른 창이 열려 있으면 그 위로 열지 않는다", () => {
+    mount(context());
+    const modal = document.createElement("div");
+    modal.setAttribute("aria-modal", "true");
+    modal.getClientRects = () => [{}] as unknown as DOMRectList;
+    document.body.append(modal);
+    expect(open()).toBe(false);
+    modal.remove();
+    expect(open()).toBe(true);
+  });
+});
+
 describe("원형 다이얼의 실제 새 선화 레이어", () => {
   it("기존 레이어 생성 권위로 고유한 새 레이어를 저장 대상으로 표시하고 다음 획의 그리기 대상으로 선택한다", () => {
     const ctx = context();
@@ -86,10 +122,10 @@ describe("원형 다이얼의 실제 새 선화 레이어", () => {
     expect(cue).not.toHaveBeenCalled();
   });
 
-  it("선화 상황에서 기존 Alt+Q 열기와 숫자 8 선택으로 같은 생성 권위를 실행한다", () => {
+  it("선화 상황에서 Alt+W 열기와 숫자 8 선택으로 같은 생성 권위를 실행한다", () => {
     const ctx = context();
     mount(ctx);
-    fireEvent.keyDown(window, { key: "q", altKey: true });
+    fireEvent.keyDown(window, { key: "w", altKey: true });
     expect(screen.getByRole("menuitem", { name: /8\. 새 선화 레이어/u })).toBeTruthy();
     fireEvent.keyDown(window, { key: "8" });
     expect(ctx.updateActivePage).toHaveBeenCalledOnce();
@@ -136,7 +172,7 @@ describe("원형 다이얼의 실제 새 선화 레이어", () => {
     mount(ctx);
     const input = screen.getByRole("textbox", { name: "원고 제목" });
     input.focus();
-    fireEvent.keyDown(input, { key: "q", altKey: true });
+    fireEvent.keyDown(input, { key: "w", altKey: true });
     expect(screen.queryByRole("menu")).toBeNull();
     createFromDial();
     expect(ctx.updateActivePage).not.toHaveBeenCalled();

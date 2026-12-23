@@ -31,6 +31,7 @@ import {
 import { studioTouchGestureHint } from "../studio-cuttoon-editor/studio-touch-gesture-policy";
 import { StudioErgonomicsSettingsSection } from "../ergonomics/StudioErgonomicsSettingsSection";
 import { StudioShortcutSettingsTabContent } from "../shortcuts/StudioShortcutContextAndConflictSection";
+import { readRecordedChord } from "../shortcuts/studio-shortcut-recorder";
 import { runStudioDestructiveAction } from "../workspace/destructive-action-preview";
 import { studioResetApplicationSettingsRequest } from "../workspace/destructive-command-catalog";
 import { StudioToggleChip } from "../studio-panel-ui";
@@ -159,31 +160,12 @@ export function StudioAppSettingsPanel({
         setRecordingAction(null);
         return;
       }
-      const parts: string[] = [];
-      if (e.metaKey || e.ctrlKey) parts.push("Mod");
-      if (e.shiftKey) parts.push("Shift");
-      if (e.altKey) parts.push("Alt");
-      let key = "";
-      if (e.code === "BracketLeft") key = "[";
-      else if (e.code === "BracketRight") key = "]";
-      else if (e.code === "Space" || e.key === " ") key = "Space";
-      else if (e.code === "Tab") key = "Tab";
-      else if (e.key === "?") key = "?";
-      else if (e.key.length === 1 && /^[ -~]$/.test(e.key)) key = e.key.toUpperCase();
-      else if (/^Key[A-Z]$/.test(e.code)) key = e.code.slice(3);
-      else if (/^Digit[0-9]$/.test(e.code)) key = e.code.slice(5);
-      else if (e.key !== "Control" && e.key !== "Meta" && e.key !== "Shift" && e.key !== "Alt") {
-        key = e.key;
-      }
-      if (!key) return;
-      // 브라우저 예약 키(Mod+W/T/N)와 단독 Tab은 실제로 쓸 수 없어 저장하지 않는다.
-      // 기록 상태는 유지되므로 다른 키를 누르거나 Esc로 취소할 수 있다.
-      const combo = [...parts, key].join("+");
-      if (combo === "Tab" || combo === "Mod+W" || combo === "Mod+T" || combo === "Mod+N") return;
-      parts.push(key);
+      // 쓸 수 없는 키면 기록 상태를 유지한다. 다른 키를 누르거나 Esc로 취소할 수 있다.
+      const chord = readRecordedChord(e);
+      if (!chord) return;
       onChange({
         ...settings,
-        shortcuts: { ...settings.shortcuts, [recordingAction]: parts.join("+") },
+        shortcuts: { ...settings.shortcuts, [recordingAction]: chord },
       });
       setRecordingAction(null);
     };

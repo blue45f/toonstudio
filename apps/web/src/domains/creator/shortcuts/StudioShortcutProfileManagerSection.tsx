@@ -30,9 +30,9 @@ import {
   dispatchShortcutProfileApplied,
   exportShortcutProfileToJson,
   importShortcutProfileFromJson,
-  normalizeProfileShortcutChord,
   type StudioShortcutAndDialProfile,
 } from "./studio-shortcut-profile-engine";
+import { StudioQuickDialTriggerField } from "./StudioQuickDialTriggerField";
 import { StudioRadialQuickDialOverlay } from "./StudioRadialQuickDialOverlay";
 import { cn } from "@/shared/lib/utils";
 
@@ -42,6 +42,8 @@ export interface StudioShortcutProfileManagerSectionProps {
   readonly defaultOpen?: boolean;
   readonly onApplyProfile?: (profile: StudioShortcutAndDialProfile) => void;
   readonly onApplyShortcuts?: (shortcuts: Record<StudioShortcutActionId, string>) => void;
+  /** 여는 키를 누르기를 기다리기 시작했다. 다른 단축키를 기다리던 칸을 멈춘다. */
+  readonly onRecordStart?: () => void;
 }
 
 function buildSyncedProfile(
@@ -70,6 +72,7 @@ export function StudioShortcutProfileManagerSection({
   defaultOpen = false,
   onApplyProfile,
   onApplyShortcuts,
+  onRecordStart,
 }: StudioShortcutProfileManagerSectionProps): ReactElement {
   const [profile, setProfile] = useState<StudioShortcutAndDialProfile>(
     () => initialProfile ?? createDefaultShortcutAndDialProfile(),
@@ -299,25 +302,14 @@ export function StudioShortcutProfileManagerSection({
           </div>
 
           <div className="grid gap-2 sm:grid-cols-3">
-            <label className="block rounded-lg border border-line bg-card px-2.5 py-2 text-xs text-fg-2">
-              <span className="font-semibold text-fg">호출 단축키</span>
-              <input
-                type="text"
-                aria-label="8방향 퀵 다이얼 호출 단축키"
-                value={effectiveProfile.dialTriggerShortcut}
-                onChange={(event) => {
-                  const nextTrigger = normalizeProfileShortcutChord(event.target.value);
-                  commitProfile(
-                    { ...effectiveProfile, dialTriggerShortcut: nextTrigger },
-                    "8방향 퀵 다이얼 호출 단축키를 바꿨어요.",
-                  );
-                }}
-                className={cn(
-                  "mt-1 min-h-11 w-full rounded-lg border border-line-strong bg-panel px-2.5 font-mono text-xs text-fg",
-                  STUDIO_FOCUS_RING,
-                )}
-              />
-            </label>
+            <StudioQuickDialTriggerField
+              chord={effectiveProfile.dialTriggerShortcut}
+              onRecordStart={onRecordStart}
+              onChange={(nextTrigger) => commitProfile(
+                { ...effectiveProfile, dialTriggerShortcut: nextTrigger },
+                nextTrigger ? "8방향 퀵 다이얼 호출 단축키를 바꿨어요." : "8방향 퀵 다이얼 호출 단축키를 비웠어요. 다이얼은 «옵션»의 버튼으로 열 수 있어요.",
+              )}
+            />
 
             <label className="block rounded-lg border border-line bg-card px-2.5 py-2 text-xs text-fg-2">
               <span className="flex items-center justify-between font-semibold text-fg">

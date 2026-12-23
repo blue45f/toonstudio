@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { useEffect, useState } from "react";
+import { flushSync } from "react-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { StudioRadialQuickDialOverlay } from "./StudioRadialQuickDialOverlay";
@@ -164,5 +166,106 @@ describe("StudioRadialQuickDialOverlay", () => {
     fireEvent.click(screen.getByRole("button", { name: "기본값" }));
     const reset = onContextSlotsChange.mock.calls.at(-1)?.[0];
     expect(reset.inking[2]).toBe("correct-current-stroke");
+  });
+});
+
+describe("편집기 위에 뜬 다이얼의 키", () => {
+  /** 다이얼보다 먼저 키를 듣고, 키마다 화면을 다시 그리는 편집기. */
+  function Editor({ heard, onSelectAction }: {
+    readonly heard: (key: string) => void;
+    readonly onSelectAction: (id: string) => void;
+  }) {
+    const [open, setOpen] = useState(false);
+    const [, setCount] = useState(0);
+    useEffect(() => {
+      const listen = (event: KeyboardEvent) => {
+        if (event.key === "w") setOpen(true);
+        else heard(event.key);
+        flushSync(() => setCount((count) => count + 1));
+      };
+      window.addEventListener("keydown", listen);
+      return () => window.removeEventListener("keydown", listen);
+    }, [heard]);
+    return (
+      <StudioRadialQuickDialOverlay
+        open={open}
+        contextId="drawing"
+        anchor={{ x: 500, y: 400 }}
+        onSelectAction={(id) => onSelectAction(id)}
+        onClose={() => setOpen(false)}
+      />
+    );
+  }
+
+  function openOverEditor() {
+    const heard = vi.fn();
+    const onSelectAction = vi.fn();
+    render(<Editor heard={heard} onSelectAction={onSelectAction} />);
+    press("w");
+    expect(screen.getByRole("menu")).toBeTruthy();
+    return { heard, onSelectAction };
+  }
+
+  function press(key: string, init: KeyboardEventInit = {}, target: EventTarget = document.body) {
+    const event = new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true, ...init });
+    act(() => { target.dispatchEvent(event); });
+    return event;
+  }
+
+  it("편집기가 키마다 화면을 다시 그려도 숫자와 Esc를 놓치지 않는다", () => {
+    const { onSelectAction } = openOverEditor();
+    press("4");
+    expect(onSelectAction).toHaveBeenCalledWith("tool-eyedropper");
+    expect(screen.queryByRole("menu")).toBeNull();
+
+    press("w");
+    press("Escape");
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(onSelectAction).toHaveBeenCalledOnce();
+  });
+
+  it("다이얼이 쓴 키는 편집기로 넘기지 않고, 쓰지 않는 키만 넘긴다", () => {
+    const { heard } = openOverEditor();
+    for (const key of ["ArrowRight", "End", "b"]) press(key);
+    press("4");
+    expect(heard.mock.calls).toEqual([["b"]]);
+  });
+
+  it("Ctrl·⌘·Alt와 함께 누른 숫자와 한글 조합 중인 키는 편집기에 맡긴다", () => {
+    const { heard, onSelectAction } = openOverEditor();
+    for (const init of [{ ctrlKey: true }, { metaKey: true }, { altKey: true }, { isComposing: true }]) {
+      expect(press("1", init).defaultPrevented).toBe(false);
+    }
+    expect(heard).toHaveBeenCalledTimes(4);
+    expect(onSelectAction).not.toHaveBeenCalled();
+    expect(screen.getByRole("menu")).toBeTruthy();
+  });
+
+  it("칸을 골라 둔 채 «슬롯 편집»이나 상황 탭에서 Enter를 누르면 그 버튼이 눌린다", () => {
+    const { onSelectAction } = openOverEditor();
+    press("ArrowRight");
+    for (const name of ["8방향 슬롯 편집", "선화"]) {
+      const button = screen.getByRole("button", { name });
+      expect(press("Enter", {}, button).defaultPrevented, name).toBe(false);
+      expect(press(" ", {}, button).defaultPrevented, name).toBe(false);
+    }
+    expect(onSelectAction).not.toHaveBeenCalled();
+    press("Enter", {}, screen.getByRole("menuitem", { name: /^1\./u }));
+    expect(onSelectAction).toHaveBeenCalledWith("undo");
+  });
+
+  it("칸을 바꾸는 동안에는 숫자로 바꿀 칸을 고르고, Esc는 편집만 끝낸다", () => {
+    const { heard, onSelectAction } = openOverEditor();
+    fireEvent.click(screen.getByRole("button", { name: "8방향 슬롯 편집" }));
+    press("4");
+    expect(screen.getByRole("region").textContent).toContain("(4번)");
+    // 방향키는 작업 목록을 넘기는 데 쓰게 두고, 편집기의 선택 이동으로는 보내지 않는다.
+    expect(press("ArrowDown").defaultPrevented).toBe(false);
+
+    press("Escape");
+    expect(screen.queryByRole("region")).toBeNull();
+    expect(screen.getByRole("menu")).toBeTruthy();
+    expect(heard).not.toHaveBeenCalled();
+    expect(onSelectAction).not.toHaveBeenCalled();
   });
 });

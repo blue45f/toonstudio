@@ -20,6 +20,7 @@ import {
   createDefaultShortcutAndDialProfile,
   type StudioShortcutAndDialProfile,
 } from "./studio-shortcut-profile-engine";
+import { acceptsQuickLauncherKey } from "./studio-quick-launcher-key";
 import { StudioRadialQuickDialOverlay } from "./StudioRadialQuickDialOverlay";
 
 export interface StudioRadialQuickDialTriggerAndHostProps {
@@ -29,16 +30,6 @@ export interface StudioRadialQuickDialTriggerAndHostProps {
   readonly onResetZoom: () => void;
   readonly hideTrigger?: boolean;
   readonly triggerTarget?: HTMLElement | null;
-}
-
-function isEditableKeyboardTarget(target: EventTarget | null): boolean {
-  if (!(target instanceof HTMLElement)) return false;
-  return (
-    target.tagName === "INPUT" ||
-    target.tagName === "TEXTAREA" ||
-    target.tagName === "SELECT" ||
-    target.isContentEditable
-  );
 }
 
 function stepBrushWidthForDial(current: number, direction: -1 | 1): number {
@@ -58,7 +49,7 @@ function isShortcutProfileEventDetail(value: unknown): value is StudioShortcutAn
 }
 
 /**
- * 스튜디오 그리기 옵션 바에 상황별 8방향 퀵 다이얼 진입 버튼과 단축키(`Alt+Q`)를 연결하는 호스트.
+ * 스튜디오 그리기 옵션 바에 상황별 8방향 퀵 다이얼 진입 버튼과 단축키(기본 `Alt+W`)를 연결하는 호스트.
  */
 export function StudioRadialQuickDialTriggerAndHost({
   session: s,
@@ -110,8 +101,7 @@ export function StudioRadialQuickDialTriggerAndHost({
     if (!triggerChord) return;
 
     const handleGlobalDialTrigger = (event: KeyboardEvent) => {
-      if (event.repeat || isEditableKeyboardTarget(event.target)) return;
-      if (!matchStudioShortcut(triggerChord, event)) return;
+      if (!acceptsQuickLauncherKey(event) || !matchStudioShortcut(triggerChord, event)) return;
       event.preventDefault();
       setManualContext(null);
       setAnchor(null);

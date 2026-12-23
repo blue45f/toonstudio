@@ -25,11 +25,13 @@ import {
   type RadialDialActionId,
   type RadialDialContextId,
 } from "./studio-radial-quick-dial-engine";
+import { STUDIO_EDITOR_FIXED_KEYS } from "./studio-editor-fixed-keys";
 import { autoResolveStudioShortcutConflicts } from "./studio-shortcut-conflict-guide";
 
 export const STUDIO_SHORTCUT_PROFILE_SCHEMA_VERSION = 1 as const;
 export const STUDIO_SHORTCUT_PROFILE_MAX_BYTES = 100_000 as const;
-export const DEFAULT_RADIAL_DIAL_TRIGGER_SHORTCUT = "Alt+Q" as const;
+/** `Alt+Q`는 흑백 보기의 고정 키라서 쓰지 않는다. */
+export const DEFAULT_RADIAL_DIAL_TRIGGER_SHORTCUT = "Alt+W" as const;
 export const STUDIO_SHORTCUT_PROFILE_APPLIED_EVENT = "toonstudio:shortcut-profile-applied" as const;
 
 export interface StudioShortcutAndDialProfile {
@@ -45,7 +47,7 @@ export interface StudioShortcutAndDialProfile {
   readonly dialContexts: Readonly<Record<RadialDialContextId, readonly RadialDialActionId[]>>;
 }
 
-export type ShortcutConflictScope = "shortcut" | "dial-trigger" | "browser-reserved";
+export type ShortcutConflictScope = "shortcut" | "editor-fixed" | "dial-trigger" | "browser-reserved";
 export type ShortcutConflictSeverity = "error" | "warning";
 
 export interface ShortcutConflictEntry {
@@ -121,11 +123,10 @@ const BROWSER_RESERVED_CHORDS: ReadonlyMap<string, string> = new Map([
 ]);
 
 const DIAL_TRIGGER_FALLBACK_CANDIDATES: readonly string[] = Object.freeze([
-  "Alt+Q",
-  "Alt+Shift+D",
+  DEFAULT_RADIAL_DIAL_TRIGGER_SHORTCUT,
+  "Alt+X",
   "Alt+Shift+W",
-  "Shift+Q",
-  "Alt+D",
+  "Alt+Shift+D",
 ]);
 
 function isPlainRecord(value: unknown): value is Record<string, unknown> {
@@ -234,7 +235,6 @@ export const BUILTIN_SHORTCUT_AND_DIAL_PROFILES: readonly StudioShortcutAndDialP
         "toggle-transparent-color": "C",
         "tool-crop": "Shift+C",
       },
-      dialTriggerShortcut: "Alt+Q",
       dialDeadzonePx: 18,
       dialHysteresisDeg: 6,
       dialContexts: {
@@ -259,7 +259,6 @@ export const BUILTIN_SHORTCUT_AND_DIAL_PROFILES: readonly StudioShortcutAndDialP
         "brush-smaller": "[",
         "brush-larger": "]",
       },
-      dialTriggerShortcut: "Alt+Q",
       dialDeadzonePx: 22,
       dialHysteresisDeg: 7,
       dialContexts: {
@@ -302,6 +301,8 @@ export function detectShortcutProfileConflicts(
   const triggerChord = normalizeProfileShortcutChord(profile.dialTriggerShortcut);
   if (triggerChord) {
     const bucket = byChord.get(triggerChord) ?? [];
+    const fixed = STUDIO_EDITOR_FIXED_KEYS.get(triggerChord);
+    if (fixed) bucket.push({ scope: "editor-fixed", id: "editor-fixed", labelKo: fixed });
     bucket.push({
       scope: "dial-trigger",
       id: "radial-quick-dial",
@@ -379,7 +380,7 @@ export function autoResolveShortcutProfileConflicts(
   }
 
   let nextTrigger = normalizeProfileShortcutChord(profile.dialTriggerShortcut);
-  if (nextTrigger && occupied.has(nextTrigger)) {
+  if (nextTrigger && (occupied.has(nextTrigger) || STUDIO_EDITOR_FIXED_KEYS.has(nextTrigger))) {
     const fallback = DIAL_TRIGGER_FALLBACK_CANDIDATES.find(
       (candidate) => !occupied.has(normalizeProfileShortcutChord(candidate)),
     );
