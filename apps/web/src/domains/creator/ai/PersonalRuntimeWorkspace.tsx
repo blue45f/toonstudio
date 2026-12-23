@@ -1,19 +1,12 @@
 import { BookOpen, Box, Coins, Cpu, Download, Film, KeyRound, LifeBuoy, LoaderCircle, RefreshCw, Server, Square, X } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { SceneEmpty } from "@/domains/community/public/SceneEmpty";
 import { MoreMenu } from "@/shared/components/scene/MoreMenu";
 import { useUnifiedAiAuxSettings } from "@/shared/ai/unified-ai-settings";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
-
-import {
-  HOME_P2P_MAX_CHUNK_BYTES,
-  TURN_FREE_SAFETY_CEILING_GB,
-  buildHardwareViewportPreviewPlan,
-  guardP2pPayloadAgainstPaidTurn,
-} from "../edge-accelerators";
 
 import { AI_RUNTIME_ANCHOR } from "./ai-studio-hub";
 import {
@@ -128,29 +121,6 @@ export function PersonalRuntimeWorkspace() {
   }, [aux.revision, bt, configured, refresh]);
 
   const modeReady = capabilities?.engines[mode]?.configured === true;
-  const localGpuGuardSummary = useMemo(() => {
-    const directGuard = guardP2pPayloadAgainstPaidTurn({
-      localCandidateType: "srflx",
-      remoteCandidateType: "srflx",
-      channel: "tiles",
-      payloadKind: "tile-binary",
-      payloadBytes: HOME_P2P_MAX_CHUNK_BYTES,
-      chunkBytes: HOME_P2P_MAX_CHUNK_BYTES,
-      e2eeVerified: true,
-      monthlyTurnUsedGb: 0,
-      monthlyTurnSafetyCeilingGb: TURN_FREE_SAFETY_CEILING_GB,
-    });
-    const previewPlan = buildHardwareViewportPreviewPlan({
-      supportedHardwareCodecs: ["AV1", "VP9", "H.264"],
-      targetWidth: 1920,
-      targetHeight: 1080,
-      targetFps: 60,
-      localIceCandidateType: "srflx",
-      remoteIceCandidateType: "srflx",
-    });
-    return { directGuard, previewPlan };
-  }, []);
-
   const start = async () => {
     if (!file || busy || !configured) return;
     const controller = new AbortController();
@@ -352,12 +322,6 @@ export function PersonalRuntimeWorkspace() {
         <div className="grid max-w-3xl gap-3 pb-5">
           <p className="m-0 text-sm leading-6 text-fg-2">{bt("AI 설정에서 내 컴퓨터(Creator Runtime) 주소와 32자 이상의 토큰을 적으세요. CORS는 ToonStudio origin만 허용하세요.", "In AI settings, enter your Creator Runtime address and a token of 32+ characters. Allow only the ToonStudio origin in CORS.")}</p>
           <p className="m-0 text-sm leading-6 text-fg-2">{bt("브라우저가 내 컴퓨터로 바로 보내요. ToonStudio에 내는 돈은 없고, 유료 서비스로 넘기거나 몰래 다시 보내지 않아요.", "Your browser talks straight to your computer. Nothing is billed by ToonStudio, passed to paid services, or resent silently.")}</p>
-          <p className="m-0 text-sm leading-6 text-fg-2 [word-break:keep-all]">
-            {bt(
-              `클라우드 서버 대신 집 PC 터미널에서 \`npx toonstudio gpu-pair --serve\`를 켜면 STUN 우선 직결(${localGpuGuardSummary.previewPlan.selectedCodec} 프리뷰 · 월 ${TURN_FREE_SAFETY_CEILING_GB}GB TURN 컷오프 · 초과 과금 ₩0)으로 로컬 AI와 GPU를 연결합니다.`,
-              `Run \`npx toonstudio gpu-pair --serve\` on your home PC for STUN-first direct pairing (${localGpuGuardSummary.previewPlan.selectedCodec} preview · ${TURN_FREE_SAFETY_CEILING_GB}GB TURN cap · $0 overage) with local Ollama.`,
-            )}
-          </p>
         </div>
       </details>
     </section>

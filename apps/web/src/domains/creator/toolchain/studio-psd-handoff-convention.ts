@@ -484,14 +484,14 @@ export function inspectBrowserDroppedAssetHeader(
   const fileSizeMiB = Number((safeSize / (1024 * 1024)).toFixed(2));
   const exceeds256MiB = safeSize > BROWSER_SAFE_BUDGET_BYTES;
   const budgetLabelKo = exceeds256MiB
-    ? "로컬 컴패니언 분할 스트리밍 필수 (> 256 MiB)"
+    ? "브라우저 한도 초과 (> 256 MiB)"
     : "브라우저 직접 로드 가능 (<= 256 MiB)";
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const warnings: string[] = [];
 
   if (exceeds256MiB) {
     warnings.push(
-      `파일 크기(${fileSizeMiB} MiB)가 브라우저 안전 예산(256 MiB)을 넘어 \`toonstudio stream-pack\` 분할 로드를 권장합니다.`,
+      `파일 크기(${fileSizeMiB} MiB)가 브라우저 한도(256 MiB)를 넘었습니다. 레이어를 줄이거나 원고를 여러 파일로 나눠 주세요.`,
     );
   }
 

@@ -147,6 +147,8 @@ describe("기기 안내 페이지", () => {
     render(<MemoryRouter><StudioMultiDeviceGuidePage /></MemoryRouter>);
     const text = document.body.textContent ?? "";
     expect(text).toContain("휴대폰, 스마트워치, 전자잉크 태블릿으로는 다른 기기에서 열어 둔 편집기를 조작할 수 없어요");
-    expect(text).not.toMatch(/QR|페어링|크라운|입력 지연|터미널/u);
+    expect(text).not.toMatch(/QR|크라운|입력 지연|터미널/u);
+    expect(document.querySelector("[data-devices-not-connected]")?.textContent).not.toContain("페어링");
+    expect(screen.getByText("로컬 GPU 브리지 상태 확인")).toBeTruthy();
   });
 });

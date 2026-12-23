@@ -8,6 +8,7 @@ import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import Link from "@/shared/navigation/router-link";
 
 import { StudioDeviceInputPanel } from "../device-input/StudioDeviceInputPanel";
+import { LocalBridgeHealthPanel } from "./LocalBridgeHealthPanel";
 import { MultiDeviceSetupVisualStrip } from "./MultiDeviceSetupVisualStrip";
 
 import "./devices-guide.css";
@@ -81,6 +82,8 @@ export function StudioMultiDeviceGuidePage() {
             {bt("휴대폰, 스마트워치, 전자잉크 태블릿으로는 다른 기기에서 열어 둔 편집기를 조작할 수 없어요. 지금은 편집기를 연 기기에 직접 연결한 것만 쓸 수 있어요.", "Phones, smartwatches and e-ink tablets can't control an editor open on another device. For now, only devices connected to the one running the editor work.")}
           </p>
         </section>
+
+        <LocalBridgeHealthPanel />
 
         <p className="text-sm leading-relaxed text-fg-2 [word-break:keep-all]">
           {bt("내 PC의 그래픽 카드로 AI를 돌리고 싶다면", "Want to run AI on your own graphics card?")}{" "}

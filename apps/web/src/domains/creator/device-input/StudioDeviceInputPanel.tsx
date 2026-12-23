@@ -8,6 +8,7 @@ import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-co
 import { loadStudioI18nNamespaces } from "../localization/studio-i18n-priority-loader";
 import { STUDIO_EDITOR_FIXED_KEYS } from "../shortcuts/studio-editor-fixed-keys";
 import { loadStudioAppSettings, matchStudioShortcut } from "../studio-app-settings";
+import { buildStudioDeviceInputCsv, downloadStudioDeviceInputCsv } from "./studio-device-input-csv";
 import { STUDIO_DEVICE_TURN_NAMES, studioDeviceActionName, studioDeviceInputName, type StudioDeviceInputId } from "./studio-device-input-labels";
 import {
   DEFAULT_STUDIO_DEVICE_INPUT,
@@ -245,6 +246,10 @@ export function StudioDeviceInputPanel() {
 
       <div className="flex flex-wrap items-center gap-2">
         <button type="button" className={BUTTON} onClick={() => { const before = settings; change(DEFAULT_STUDIO_DEVICE_INPUT); setUndoReset(before); }}>{bt("처음 설정으로", "Reset to defaults")}</button>
+        <button type="button" className={BUTTON} onClick={() => downloadStudioDeviceInputCsv(buildStudioDeviceInputCsv(settings, {
+          gamepadApi: typeof navigator.getGamepads === "function" ? "supported" : "unsupported",
+          gamepadNames: gamepads.join(", "), midi, midiNames: midiNames.join(", "), storage: saved ? "saved" : "unsaved",
+        }))}>{bt("단축키·호환성 CSV", "Export bindings and compatibility CSV")}</button>
         {undoReset ? <button type="button" className={BUTTON} onClick={() => change(undoReset)}>{bt("바꾸기 전으로", "Undo reset")}</button> : null}
         {saved ? null : <p role="alert" className="text-sm text-bad [word-break:keep-all]">{bt("이 브라우저가 저장을 막아서 편집기에는 적용되지 않아요.", "This browser blocks storage, so the editor will not follow these changes.")}</p>}
       </div>

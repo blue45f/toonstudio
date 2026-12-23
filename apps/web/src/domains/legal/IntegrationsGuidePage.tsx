@@ -480,8 +480,8 @@ export function IntegrationsGuidePage() {
               </div>
               <Note ko={ko}><p className="text-sm leading-6 text-fg-2">
                 {ko
-                  ? "현재 로컬 저장소에서 `pnpm run studio:cli`로 드로잉·VFX·SVG 배치 작업을 즉시 실행합니다. 글로벌 `npx toonstudio` 패키지는 베타 배포를 준비 중입니다."
-                  : "Run batch canvas, VFX and SVG export locally today with `pnpm run studio:cli`. Standalone global `npx toonstudio` distribution is queued for public beta."}
+                  ? "현재 로컬 저장소에서 `pnpm run studio:cli`로 드로잉·VFX·SVG 배치 작업을 즉시 실행합니다. npm 패키지는 아직 배포하지 않았습니다."
+                  : "Run batch canvas, VFX and SVG export locally today with `pnpm run studio:cli`. The npm package is not published yet."}
               </p></Note>
               <CopyableSnippetCard
                 snippet={CLI_QUICKSTART_SNIPPET}
