@@ -100,6 +100,7 @@ function createEditorActions(): StudioMainMenuEditorActions {
     openSelectedLayerCrop: vi.fn(),
     toggleClippingMask: vi.fn(),
     addText: vi.fn(),
+    addCut: vi.fn(),
     addPage: vi.fn(),
     toggleHorizontalCanvasView: vi.fn(),
     rotateCanvasView: vi.fn(),

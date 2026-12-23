@@ -74,6 +74,12 @@ function unavailableReasonForDisabledMainMenuItem(
     return reason("편집할 요소를 선택하거나 현재 문서 잠금을 해제하세요.", "Select an element to edit, or unlock this document.");
   }
 
+  if (itemId === "add-cut") {
+    return state.collaborationDocumentLocked
+      ? reason("현재 문서가 협업 잠금 상태라 컷을 추가할 수 없어요.", "This document is locked for collaboration, so you can't add a cut.")
+      : reason("마스터를 편집하는 중에는 컷을 넣을 수 없어요. 페이지로 돌아온 뒤 넣어 주세요.", "You can't add cuts to the master. Go back to a page first.");
+  }
+
   if (groupId === "insert" && itemId === "page") {
     return reason("현재 문서가 협업 잠금 상태라 새 페이지를 추가할 수 없어요.", "This document is locked for collaboration, so you can't add a page.");
   }

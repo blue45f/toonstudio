@@ -9,7 +9,7 @@ const MENU_BUTTONS = ['[data-studio-clarity-menu-trigger="true"]', "[data-studio
 
 const OPENER_BUTTONS: Record<"layers" | "pages", readonly string[]> = {
   layers: ['[data-studio-clarity-layers-btn="true"]', "[data-studio-clarity-find-tools]", ...MENU_BUTTONS],
-  pages: ['[data-studio-rail-tool-id="cut-split"]', '[data-studio-rail-tool-id="panel"]', ...MENU_BUTTONS],
+  pages: ['[data-studio-instrument-pod="page"]', ...MENU_BUTTONS],
 };
 
 /** 닫히거나 자리를 옮기는 화면. 이 안의 단추로는 초점을 돌려줄 수 없다. */

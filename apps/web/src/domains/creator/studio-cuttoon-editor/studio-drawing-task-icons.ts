@@ -1,5 +1,5 @@
 import {
-  Activity, AppWindow, Brush, Cpu, Download, Eye, Files, Hand, History, Images, Layers, LayoutGrid, MessageCircle, Monitor,
+  Activity, AppWindow, Brush, Cpu, Download, Eye, Files, Hand, History, Images, Layers, LayoutGrid, LayoutPanelLeft, MessageCircle, Monitor,
   PersonStanding, Search, SlidersHorizontal, Smartphone, Users, Wrench,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
@@ -12,6 +12,7 @@ export const STUDIO_DRAWING_TASK_ICONS: Readonly<Record<string, LucideIcon>> = {
   assets: Images,
   history: History,
   brush: Brush,
+  cut: LayoutPanelLeft,
   bubble: MessageCircle,
   character3d: PersonStanding,
   all: LayoutGrid,

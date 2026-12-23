@@ -106,6 +106,7 @@ function createTrackedMocks() {
     openSelectedLayerCrop: track(),
     toggleClippingMask: track(),
     addText: track(),
+    addCut: track(),
     addPage: track(),
     toggleHorizontalCanvasView: track(),
     rotateCanvasView: track(),

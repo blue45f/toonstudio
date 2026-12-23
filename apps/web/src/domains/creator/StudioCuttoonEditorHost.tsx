@@ -227,7 +227,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     editorNavigationCrdtSlice, artboardMacroSlice, workspacePanelsSlice, workspacePersistenceSlice, filterBrushStateSlice, brushMenuAndSceneAdmissionSlice, sceneRecoveryTimelineSlice,
     quickStartViewportSlice, viewportGesturesSlice, inkSurfaceHandoffSlice, fillSelectionStateSlice, rasterRetouchGestureSlice, canvasToolsAndExportSlice, companionLayerSelectionSlice,
     commentAndPixelTargetSlice, sourceHydrationSlice, pageCommitAndSharingSlice, elementMutationSlice, layerAndSceneInsertionSlice, authoringHistorySlice, canvasInsertionSlice,
-    pixelRetouchSlice, layerMaskSlice, drawingSessionSlice, documentAndLayerToolsSlice, rasterFilterDialogSlice, forwardSlots
+    pixelSelectionSlice, pixelRetouchSlice, layerMaskSlice, drawingSessionSlice, documentAndLayerToolsSlice, rasterFilterDialogSlice, forwardSlots
   });
   const quickActionsAndExportSlice = useQuickActionsAndExportSlice({
     editorNavigationCrdtSlice, artboardMacroSlice, workspacePanelsSlice, workspacePersistenceSlice, filterBrushStateSlice, brushMenuAndSceneAdmissionSlice, sceneRecoveryTimelineSlice,

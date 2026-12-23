@@ -48,6 +48,7 @@ import type { LayerAndSceneInsertionSlice } from "./useLayerAndSceneInsertionSli
 import type { AuthoringHistorySlice } from "./useAuthoringHistorySlice";
 import type { CanvasInsertionSlice } from "./useCanvasInsertionSlice";
 import type { PixelRetouchSlice } from "./usePixelRetouchSlice";
+import type { PixelSelectionSlice } from "./usePixelSelectionSlice";
 import type { LayerMaskSlice } from "./useLayerMaskSlice";
 import type { DrawingSessionSlice } from "./useDrawingSessionSlice";
 import type { DocumentAndLayerToolsSlice } from "./useDocumentAndLayerToolsSlice";
@@ -76,6 +77,7 @@ export interface MainMenuSliceDeps {
   readonly layerAndSceneInsertionSlice: LayerAndSceneInsertionSlice;
   readonly authoringHistorySlice: AuthoringHistorySlice;
   readonly canvasInsertionSlice: CanvasInsertionSlice;
+  readonly pixelSelectionSlice: PixelSelectionSlice;
   readonly pixelRetouchSlice: PixelRetouchSlice;
   readonly layerMaskSlice: LayerMaskSlice;
   readonly drawingSessionSlice: DrawingSessionSlice;
@@ -88,7 +90,7 @@ export function useMainMenuSlice({
   editorNavigationCrdtSlice, artboardMacroSlice, workspacePanelsSlice, workspacePersistenceSlice, filterBrushStateSlice, brushMenuAndSceneAdmissionSlice, sceneRecoveryTimelineSlice,
   quickStartViewportSlice, viewportGesturesSlice, inkSurfaceHandoffSlice, fillSelectionStateSlice, rasterRetouchGestureSlice, canvasToolsAndExportSlice, companionLayerSelectionSlice,
   commentAndPixelTargetSlice, sourceHydrationSlice, pageCommitAndSharingSlice, elementMutationSlice, layerAndSceneInsertionSlice, authoringHistorySlice, canvasInsertionSlice,
-  pixelRetouchSlice, layerMaskSlice, drawingSessionSlice, documentAndLayerToolsSlice, rasterFilterDialogSlice, forwardSlots
+  pixelSelectionSlice, pixelRetouchSlice, layerMaskSlice, drawingSessionSlice, documentAndLayerToolsSlice, rasterFilterDialogSlice, forwardSlots
 }: MainMenuSliceDeps) {
   const {
     t, setError, announceDrawingShortcutRef, setStudioUiDensity, captureStudioMutationTicket,
@@ -158,6 +160,7 @@ export function useMainMenuSlice({
     setActualPixelView, toggleGrayscaleView, toggleHorizontalCanvasView, togglePerspectiveGuideView,
     showAllLocallyHiddenLayers, addText
   } = canvasInsertionSlice;
+  const { addFrame } = pixelSelectionSlice;
   const { enterQuickMask, commitQuickMask } = pixelRetouchSlice;
   const { toggleAdvancedFill } = layerMaskSlice;
   const { activatePrimaryCanvasTool } = drawingSessionSlice;
@@ -446,7 +449,7 @@ export function useMainMenuSlice({
   // 메뉴 항목 onSelect 클로저가 참조하는 에디터 핸들러의 안정 번들 — 그룹 배열 useMemo가
   // 렌더마다 무효화되지 않게 하고, 이벤트 시점엔 항상 최신 클로저를 호출한다.
   const studioMainMenuActions = useStudioStableHandlers({
-    createAdjustmentLayer, openSmartShapeEditor, activatePrimaryCanvasTool, addPage, addText, announceDrawingShortcut, clearSelectionForEdit,
+    createAdjustmentLayer, openSmartShapeEditor, activatePrimaryCanvasTool, addFrame, addPage, addText, announceDrawingShortcut, clearSelectionForEdit,
     copySelectedElements, cutSelectedElements, deselectForEdit, disarmAllPixelTools, duplicateSelected, enterCanvasOnlyMode, fitCanvasToWidth,
     handleCopyToClipboard, handleExportProject, handleExportProjectArchive, handleSave, invertSelectionForEdit, openBrushLibraryFromMenu,
     openBrushPresetBrowserFromMenu, openBrushStudioFromMenu, openImagePastePicker, openNaturalMediaBrushesFromMenu, openPixelSelectionTransform,

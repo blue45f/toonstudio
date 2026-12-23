@@ -28,6 +28,26 @@ import type { PageState } from "../project/page-state";
 import { unionBounds } from "../selection/selection";
 import { copyStudioSmartShapeSnapshot } from "../workspace/smart-shape-copy";
 
+/** 새로 넣은 컷이 차지하는 세로 자리(원고 좌표). 화면을 그 자리로 옮길 때만 쓴다. */
+export interface StudioInsertedRow {
+  readonly top: number;
+  readonly height: number;
+}
+
+/**
+ * 새 컷은 맨 아래에 놓여서, 긴 페이지의 위쪽을 보던 중이면 화면에 아무 일도 없어 보인다.
+ * 넣은 자리가 다 보이면 null(보던 자리를 그대로 둔다), 아니면 옮길 스크롤 값을 돌려준다.
+ */
+export function studioInsertedRowScrollTop(
+  row: StudioInsertedRow,
+  view: { readonly scale: number; readonly scrollTop: number; readonly clientHeight: number },
+): number | null {
+  const top = row.top * view.scale;
+  const bottom = top + row.height * view.scale;
+  if (top >= view.scrollTop && bottom <= view.scrollTop + view.clientHeight) return null;
+  return Math.max(0, top - 24);
+}
+
 export function runStudioAddFrame({
   elements, groups, canvasH, canvasW = CANVAS_W, updateActivePage, setSelectedId, setTool,
 }: {
@@ -37,7 +57,7 @@ export function runStudioAddFrame({
   readonly updateActivePage: (patch: Partial<PageState>) => void;
   readonly setSelectedId: Dispatch<SetStateAction<string | null>>;
   readonly setTool: (tool: "select" | "draw") => void;
-}): void {
+}): StudioInsertedRow {
   const margin = 24;
   const frames = elements.filter((e): e is FrameEl => e.type === "frame");
   const bottomFrame = frames.reduce<FrameEl | null>(
@@ -62,6 +82,7 @@ export function runStudioAddFrame({
   });
   setSelectedId(frame.id);
   setTool("select");
+  return { top: y, height };
 }
 
 export function runStudioEcosystemSampleImportEffect({

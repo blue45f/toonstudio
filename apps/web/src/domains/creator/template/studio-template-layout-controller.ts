@@ -9,7 +9,7 @@ import {
 } from "../workspace/destructive-command-catalog";
 import { comipoSeedsToEls } from "../project/page-quick-comic-seeds";
 import { loadStudioComipoAssembly } from "../studio-page-lazy-ui";
-import { regenerateStudioTemplateFrames } from "../project/template-gutter-layout";
+import { fitStudioRectToWidth, regenerateStudioTemplateFrames, studioTemplateHeightForWidth } from "../project/template-gutter-layout";
 
 import type { BgPreset, FrameSpec, TemplateSpec } from "../studio-assets";
 import type { StudioEditorMutationTicket } from "../workspace/editor-scope";
@@ -59,6 +59,8 @@ export interface StudioBackgroundFillPayload {
 export interface StudioTemplateBackgroundControllerOptions {
   elements: El[];
   panelGutter: number;
+  /** 지금 페이지의 폭. 템플릿과 배경은 기본 폭으로 그려져 있어 여기에 맞춰 놓는다. */
+  canvasW: number;
   canvasH: number;
   dialogueScript: string;
   uid: () => string;
@@ -110,8 +112,9 @@ export function regenerateStudioTemplate(
   gutter: number,
   currentEls: El[],
   uid: () => string,
+  canvasW?: number,
 ): El[] | null {
-  const nextFrames = regenerateStudioTemplateFrames(tpl, gutter);
+  const nextFrames = regenerateStudioTemplateFrames(tpl, gutter, canvasW);
   return nextFrames ? instantiateStudioTemplateFrames(nextFrames, currentEls, uid) : null;
 }
 
@@ -119,6 +122,7 @@ export function useStudioTemplateLayout(options: StudioTemplateBackgroundControl
   const {
     elements,
     panelGutter,
+    canvasW,
     canvasH,
     dialogueScript,
     uid,
@@ -150,7 +154,7 @@ export function useStudioTemplateLayout(options: StudioTemplateBackgroundControl
     gutter: number,
     currentEls: El[] = elements,
   ): El[] | null {
-    return regenerateStudioTemplate(tpl, gutter, currentEls, uid);
+    return regenerateStudioTemplate(tpl, gutter, currentEls, uid, canvasW);
   }
 
   async function applyTemplate(tpl: TemplateSpec) {
@@ -160,9 +164,9 @@ export function useStudioTemplateLayout(options: StudioTemplateBackgroundControl
     });
     if (elements.length > 0 && !(await confirmStudioDestructiveAction(templateRequest))) return;
     const nextEls = regenerateTemplate(tpl, panelGutter, [])
-      ?? instantiateTemplateFrames(tpl.frames, []);
+      ?? instantiateTemplateFrames(tpl.frames.map((frame) => fitStudioRectToWidth(frame, canvasW)), []);
     if (!settleStudioDestructiveCommit(templateRequest, commit(nextEls, {
-      canvasH: tpl.canvasH, bg: "#ffffff", bgGrad: null,
+      canvasH: studioTemplateHeightForWidth(tpl.canvasH, canvasW), bg: "#ffffff", bgGrad: null,
     }), undo)) return;
     setMenu(null);
     setCurrentTemplate(tpl);
@@ -196,13 +200,14 @@ export function useStudioTemplateLayout(options: StudioTemplateBackgroundControl
         return;
       }
       setMenu(null);
-      setCanvasH(assembled.canvasH);
+      setCanvasH(studioTemplateHeightForWidth(assembled.canvasH, canvasW));
       setBg("#ffffff");
       setBgGrad(null);
       setCurrentTemplate(null);
       settleStudioDestructiveCommit(
         panelLayoutRequest,
-        commit(comipoSeedsToEls(assembled.seeds)),
+        commit(comipoSeedsToEls(assembled.seeds).map((el) =>
+          el.type === "frame" || el.type === "bubble" ? fitStudioRectToWidth(el, canvasW) : el)),
         undo
       );
       setSelectedId(null);
@@ -316,7 +321,6 @@ export function useStudioTemplateLayout(options: StudioTemplateBackgroundControl
       return;
     }
 
-    const CANVAS_W = 800;
     if (payload.kind === "gradient" && payload.stops && payload.stops.length > 0) {
       const direction = payload.direction ?? "vertical";
       if (direction === "vertical") {
@@ -328,7 +332,7 @@ export function useStudioTemplateLayout(options: StudioTemplateBackgroundControl
         return;
       }
       const svg = buildStudioBackgroundGradientSvg(
-        CANVAS_W,
+        canvasW,
         canvasH,
         payload.stops,
         "horizontal"
@@ -342,7 +346,7 @@ export function useStudioTemplateLayout(options: StudioTemplateBackgroundControl
         src,
         x: 0,
         y: 0,
-        width: CANVAS_W,
+        width: canvasW,
         height: canvasH,
         rotation: 0,
         locked: true,
@@ -356,7 +360,7 @@ export function useStudioTemplateLayout(options: StudioTemplateBackgroundControl
 
     if (payload.kind === "svg" && payload.svg) {
       const src = svgToDataUrl(payload.svg);
-      const w = payload.width ?? CANVAS_W;
+      const w = payload.width ?? canvasW;
       const h = payload.height ?? canvasH;
       setBg("#ffffff");
       setBgGrad(null);

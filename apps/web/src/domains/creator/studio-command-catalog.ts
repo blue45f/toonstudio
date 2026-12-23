@@ -41,6 +41,8 @@ const BRUSH_LAB_MENU_ID = "brush/brush-lab";
 const FLOATING_LAYOUT_MENU_ID = "view/floating-layout";
 const FILTER_GALLERY_MENU_ID = "filter/filter-gallery";
 const TIMELAPSE_MENU_ID = "file/timelapse";
+const ADD_CUT_MENU_ID = "comic/add-cut";
+const CUT_TOOLS_MENU_ID = "comic/cut-tools";
 /** 처음 정한 뒤 편집기가 옮긴 기본 키(투명색: `normalizeStudioShortcuts`, 손·캔버스 반전: `planStudioHandShortcutMigration`). */
 const MOVED_SHORTCUTS: Readonly<Partial<Record<CommandId, string>>> = {
   "color.toggle-transparent": "Shift+C",
@@ -225,6 +227,45 @@ const TIMELAPSE_COMMAND: StudioCommandCatalogEntry = {
   origins: [{ source: "menu", nativeId: TIMELAPSE_MENU_ID, status: "wired" }],
 };
 
+const ours = (locale: "ko" | "en", ...terms: string[]) => terms.map((term) => ({ vendor: "toonstudio", locale, term }) as const);
+
+/** 만화 ▸ 컷 추가. 도구 줄의 «컷» 창에도 같은 단추가 있다. */
+const ADD_CUT_COMMAND: StudioCommandCatalogEntry = {
+  id: "insert.cut",
+  category: "insert",
+  labels: [
+    { locale: "ko", label: "컷 추가", description: "맨 아래 컷 다음에 페이지 너비 컷을 하나 놓아요. 자리가 모자라면 캔버스를 늘려요." },
+    { locale: "en", label: "Add cut", description: "Place a full-width cut below the last one. The canvas grows if it runs out of room." },
+  ],
+  aliases: [
+    ...ours("ko", "컷 넣기", "컷 만들기", "새 컷", "컷 삽입", "칸 추가", "칸 만들기", "칸 넣기", "패널 추가", "패널 만들기", "프레임 추가"),
+    ...ours("en", "Add panel", "New panel", "New cut", "Add frame"),
+    { vendor: "csp", locale: "ko", term: "직사각형 컷" },
+    { vendor: "csp", locale: "ko", term: "컷 테두리" },
+  ],
+  helpNodeId: "help/insert/cut",
+  origins: [{ source: "menu", nativeId: ADD_CUT_MENU_ID, status: "wired" }],
+};
+
+/** 만화 ▸ 컷 나누기 · 컷 템플릿. 도구 줄의 «컷»과 같은 창을 연다. */
+const CUT_TOOLS_COMMAND: StudioCommandCatalogEntry = {
+  id: "insert.cut-tools",
+  category: "insert",
+  labels: [
+    { locale: "ko", label: "컷 나누기 · 컷 템플릿…", description: "컷 창을 열어 사선 컷을 넣고, 고른 컷을 가로·세로로 나누고, 컷 템플릿을 골라요." },
+    { locale: "en", label: "Split cuts · cut layouts…", description: "Open the cut window to add a diagonal pair, split the selected cut, or pick a cut layout." },
+  ],
+  aliases: [
+    ...ours("ko", "컷 분할", "컷 틀", "컷 레이아웃", "컷 배치", "칸 분할", "패널 분할", "패널 레이아웃", "사선 컷", "대각선 컷", "4컷", "네 컷"),
+    ...ours("en", "Split panel", "Panel layout", "Panel template", "Diagonal panel"),
+    { vendor: "csp", locale: "ko", term: "컷선 분할" },
+    { vendor: "csp", locale: "ko", term: "컷 폴더 분할" },
+    { vendor: "csp", locale: "en", term: "Divide frame folder" },
+  ],
+  helpNodeId: "help/insert/cut-tools",
+  origins: [{ source: "menu", nativeId: CUT_TOOLS_MENU_ID, status: "wired" }],
+};
+
 export const STUDIO_COMMAND_CATALOG: readonly StudioCommandCatalogEntry[] =
   Object.freeze([
     ...NORMALIZED_BASE_CATALOG,
@@ -234,6 +275,8 @@ export const STUDIO_COMMAND_CATALOG: readonly StudioCommandCatalogEntry[] =
     FLOATING_LAYOUT_COMMAND,
     FILTER_GALLERY_COMMAND,
     TIMELAPSE_COMMAND,
+    ADD_CUT_COMMAND,
+    CUT_TOOLS_COMMAND,
     ...STUDIO_CSP_FILTER_PLUGIN_COMMANDS,
   ]);
 
@@ -244,6 +287,7 @@ export const STUDIO_MENU_ITEM_INVENTORY: readonly string[] = Object.freeze([
     if (id === "help/shortcuts") return [id, MANUAL_MENU_ID];
     if (id === "brush/brush-studio") return [id, BRUSH_LAB_MENU_ID];
     if (id === "file/export-archive") return [id, TIMELAPSE_MENU_ID];
+    if (id === "comic/page-sequence") return [id, ADD_CUT_MENU_ID, CUT_TOOLS_MENU_ID];
     // 필터 갤러리는 마지막 필터 바로 다음에 그려진다(orderStudioFilterMenuItems).
     if (id === "filter/last-filter") return [id, FILTER_GALLERY_MENU_ID];
     if (id === "view/production-insights") {
@@ -264,7 +308,8 @@ export const STUDIO_COMMAND_SOURCES = Object.freeze({
     // 2026-10-29: 필터 ▸ CSP 필터 플러그인 호환 9종(60269e38) 행 추가 (+3 → +12).
     // 2026-10-29: 필터 ▸ 필터 갤러리 행 추가 (+12 → +13).
     // 2026-12-22: 파일 ▸ 그리기 과정 타임랩스 행 추가 (+13 → +14).
-    measuredCount: BASE_SOURCES.menu.measuredCount + 14,
+    // 2026-12-23: 만화 ▸ 컷 추가, 컷 나누기 · 컷 템플릿 행 추가 (+14 → +16).
+    measuredCount: BASE_SOURCES.menu.measuredCount + 16,
   },
 });
 
@@ -298,6 +343,8 @@ export function findCatalogEntriesBySource(
   }
   if (nativeId === FILTER_GALLERY_MENU_ID) return [...entries, FILTER_GALLERY_COMMAND];
   if (nativeId === TIMELAPSE_MENU_ID) return [...entries, TIMELAPSE_COMMAND];
+  if (nativeId === ADD_CUT_MENU_ID) return [...entries, ADD_CUT_COMMAND];
+  if (nativeId === CUT_TOOLS_MENU_ID) return [...entries, CUT_TOOLS_COMMAND];
   return [
     ...entries,
     ...STUDIO_CSP_FILTER_PLUGIN_COMMANDS.filter((entry) =>
@@ -318,6 +365,8 @@ export function catalogNativeIds(source: StudioCommandSource): string[] {
         FLOATING_LAYOUT_MENU_ID,
         FILTER_GALLERY_MENU_ID,
         TIMELAPSE_MENU_ID,
+        ADD_CUT_MENU_ID,
+        CUT_TOOLS_MENU_ID,
         ...STUDIO_CSP_FILTER_PLUGIN_COMMANDS.flatMap((entry) =>
           entry.origins.map((origin) => origin.nativeId),
         ),

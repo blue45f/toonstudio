@@ -19,7 +19,7 @@ import { useStudioDrawingCommandPresentation } from "./useStudioDrawingCommandPr
 import { createStudioDrawingClarityCommandBindings, studioDrawingCommandDestination } from "./StudioDrawingClarityCommands";
 import { hasStudioCommandSearchHost, openStudioHelpCenter, requestStudioCommandSearch, subscribeStudioCommandSearchHostReadiness } from "../studio-help-center-channel";
 import { requestStudioAllTools } from "../inspector/toolbar-channel";
-import { preloadStudioAssetToolPopoverBody, preloadStudioBubbleToolPopoverBody } from "../workspace/tool-belt-lazy-ui";
+import { preloadStudioAssetToolPopoverBody, preloadStudioBubbleToolPopoverBody, preloadStudioCutToolPopoverBody } from "../workspace/tool-belt-lazy-ui";
 import { StudioDrawingClaritySaveButton } from "./StudioDrawingClaritySaveButton";
 import { StudioDrawingClarityMobileBar } from "./StudioDrawingClarityMobileBar";
 import { StudioDrawingClarityCoreTools, StudioDrawingClarityHistory } from "./StudioDrawingClarityCoreTools";
@@ -514,7 +514,7 @@ function studioLayersButton(clarity: DrawingClarityState, s: StudioCuttoonEditor
 export function StudioDrawingClarityRail({ session: s, pinnedHostRef }: { readonly session: StudioCuttoonEditorViewSession; readonly pinnedHostRef?: (host: HTMLDivElement | null) => void }) {
   const clarity = useStudioDrawingClarity(), bt = useBilingual("studio.drawingClarity"), isTablet = useIsTablet();
   if (!clarity?.active || (s.isMobile && !isTablet)) return null;
-  // 간단히·집중: 레일 7(선택·펜·지우개·채우기·컷 분할·말풍선·모든 도구). 색은 옵션 줄, 레이어는 행1, 3D·핀 댓글은 메뉴·검색으로.
+  // 간단히·집중: 레일 7(선택·펜·지우개·채우기·컷·말풍선·모든 도구). 색은 옵션 줄, 레이어는 행1, 3D·핀 댓글은 메뉴·검색으로.
   const compactRail = !studioUiDensityAllows(s.uiDensityMode, "chrome-extras");
   const layersButton = studioLayersButton(clarity, s);
   return <nav tabIndex={-1} className="studio-drawing-clarity-rail" data-studio-rail-width="48" aria-label={bt("기본 그리기", "Basic drawing")}>
@@ -531,7 +531,10 @@ export function StudioDrawingClarityRail({ session: s, pinnedHostRef }: { readon
             s.studioMobileEditingDockHandlers.openInspectorRoute({ primary: "properties", image: "fill" });
           }
         },
-        onOpenCutSplit: (trigger) => clarity.open("pages", trigger),
+        onOpenCutSplit: () => {
+          preloadStudioCutToolPopoverBody();
+          s.setMenu("cut");
+        },
         onOpenBubble: () => {
           preloadStudioBubbleToolPopoverBody();
           s.setMenu("bubble");

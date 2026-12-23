@@ -4,6 +4,7 @@ import {
   Eraser,
   Film,
   Folder,
+  LayoutPanelLeft,
   Mountain,
   MousePointer2,
   PaintBucket,
@@ -33,6 +34,7 @@ import {
   LazyStudioStyleToolPopoverBody,
   preloadStudioAiToolPopoverBody,
   preloadStudioAssetToolPopoverBody,
+  preloadStudioCutToolPopoverBody,
   preloadStudioSceneToolPopoverBody,
   preloadStudioStyleToolPopoverBody,
 } from "./workspace/tool-belt-lazy-ui";
@@ -43,7 +45,7 @@ import {
   type StudioGettingStartedAction,
 } from "./inspector/toolbar-disclosure";
 import { StudioPanelLoading } from "./StudioLazySurfaceFallback";
-import { StudioToolBeltCreateModeInsertTools } from "./StudioToolBeltCreateModeInsertTools";
+import { StudioToolBeltCreateModeInsertTools, StudioToolBeltInsertWindows } from "./StudioToolBeltCreateModeInsertTools";
 import { StudioToolHintTarget } from "./inspector/StudioToolHint";
 import { StudioWorkflowAccess } from "./StudioWorkflowAccess";
 import { StudioUnifiedAssetWorkspaceSessionProvider } from "./asset-workspace/StudioUnifiedAssetWorkspaceSessionProvider";
@@ -268,6 +270,25 @@ export const StudioToolBeltCreateModeGroups = memo(function StudioToolBeltCreate
                 /> 컷 추가
               </button>
             </StudioToolBeltHintTarget>
+            <StudioToolBeltHintTarget hint={hints.panelTools}>
+              <button
+                type="button"
+                onClick={() => setMenu(menu === "cut" ? null : "cut")}
+                onPointerEnter={preloadStudioCutToolPopoverBody}
+                onPointerDown={preloadStudioCutToolPopoverBody}
+                onFocus={preloadStudioCutToolPopoverBody}
+                aria-haspopup="dialog"
+                aria-expanded={menu === "cut"}
+                className={toolBtn(menu === "cut")}
+              >
+                <LayoutPanelLeft
+                  size={STUDIO_ICON_SIZE.toolCompact}
+                  strokeWidth={STUDIO_ICON_STROKE}
+                  aria-hidden
+                  className={studioToolIconClass({ active: menu === "cut" })}
+                /> 컷 나누기·템플릿
+              </button>
+            </StudioToolBeltHintTarget>
             {showAdvanced ? (
               <StudioToolBeltHintTarget hint={hints.panelSplit}>
                 <button type="button" onClick={addDiagonalSplit} className={toolBtn(false)}>
@@ -427,6 +448,7 @@ export const StudioToolBeltCreateModeGroups = memo(function StudioToolBeltCreate
           toolBelt={toolBelt}
         />
       ) : null}
+      <StudioToolBeltInsertWindows toolBelt={toolBelt} />
 
       <div id={advancedToolsId} className="contents" data-studio-advanced-tools={showAdvanced ? "expanded" : "contextual"}>
       {allows("toolbar-reference") || referencePanelOpen ? (

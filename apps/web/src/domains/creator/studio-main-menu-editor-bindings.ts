@@ -1,7 +1,7 @@
 /**
  * Editor half of the main-menu host contract, as a pure mapping.
  *
- * `StudioMainMenuEditorActions` is 37 straight delegations to the page's stable
+ * `StudioMainMenuEditorActions` is 38 straight delegations to the page's stable
  * handler bundle: no browser globals, no refs, no state reads — only "this
  * contract name calls that handler name". That is not page composition, so it
  * does not belong in the page's composition budget
@@ -50,6 +50,7 @@ export interface StudioMainMenuEditorHandlerBundle {
   readonly openSelectedLayerCrop: () => unknown;
   readonly toggleSelectedClippingMask: () => unknown;
   readonly addText: () => unknown;
+  readonly addFrame: () => unknown;
   readonly addPage: () => unknown;
   readonly toggleHorizontalCanvasView: () => unknown;
   readonly rotateCanvasView: (direction: StudioCanvasRotationDirection) => unknown;
@@ -94,6 +95,7 @@ export function bindStudioMainMenuEditorActions(
     openSelectedLayerCrop: actions.openSelectedLayerCrop,
     toggleClippingMask: actions.toggleSelectedClippingMask,
     addText: actions.addText,
+    addCut: actions.addFrame,
     addPage: actions.addPage,
     toggleHorizontalCanvasView: actions.toggleHorizontalCanvasView,
     rotateCanvasView: actions.rotateCanvasView,

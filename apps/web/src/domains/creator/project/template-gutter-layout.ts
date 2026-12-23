@@ -82,6 +82,24 @@ const EXPLICITLY_UNSUPPORTED_TOPOLOGIES = new Set([
 
 const GEOMETRY_EPSILON = 0.001;
 
+/** 템플릿은 기본 폭으로 그려져 있다. 페이지 폭이 다르면 높이도 같은 비율로 바꿔 컷 모양을 지킨다. */
+export function studioTemplateHeightForWidth(canvasH: number, canvasWidth: number): number {
+  return canvasWidth === CANVAS_W ? canvasH : Math.round((canvasH * canvasWidth) / CANVAS_W);
+}
+
+/** 기본 폭으로 그린 자리를 페이지 폭에 맞춰 옮긴다. 양 끝을 따로 반올림해 나란한 변이 어긋나지 않게 한다. */
+export function fitStudioRectToWidth<T extends FrameSpec>(rect: T, canvasWidth: number): T {
+  if (canvasWidth === CANVAS_W) return rect;
+  const scale = canvasWidth / CANVAS_W;
+  const x = Math.round(rect.x * scale);
+  const y = Math.round(rect.y * scale);
+  return {
+    ...rect, x, y,
+    width: Math.round((rect.x + rect.width) * scale) - x,
+    height: Math.round((rect.y + rect.height) * scale) - y,
+  };
+}
+
 function approximatelyEqual(left: number, right: number): boolean {
   return Math.abs(left - right) <= GEOMETRY_EPSILON;
 }
@@ -95,7 +113,7 @@ function uniqueCoordinates(values: readonly number[]): number[] {
   }, []);
 }
 
-function frameIsFiniteAndInBounds(frame: FrameSpec, canvasH: number): boolean {
+function frameIsFiniteAndInBounds(frame: FrameSpec, canvasH: number, canvasWidth = CANVAS_W): boolean {
   const values = [frame.x, frame.y, frame.width, frame.height, canvasH];
   return (
     values.every(Number.isFinite) &&
@@ -104,7 +122,7 @@ function frameIsFiniteAndInBounds(frame: FrameSpec, canvasH: number): boolean {
     frame.y >= 0 &&
     frame.width > 0 &&
     frame.height > 0 &&
-    frame.x + frame.width <= CANVAS_W + GEOMETRY_EPSILON &&
+    frame.x + frame.width <= canvasWidth + GEOMETRY_EPSILON &&
     frame.y + frame.height <= canvasH + GEOMETRY_EPSILON
   );
 }
@@ -201,6 +219,7 @@ export function resolveStudioTemplateGutterCapability(
 
 function regenerateStack(
   count: number,
+  canvasWidth: number,
   canvasH: number,
   gutter: number,
 ): FrameSpec[] {
@@ -208,7 +227,7 @@ function regenerateStack(
   return Array.from({ length: count }, (_, index) => ({
     x: gutter,
     y: gutter + index * (height + gutter),
-    width: CANVAS_W - gutter * 2,
+    width: canvasWidth - gutter * 2,
     height,
   }));
 }
@@ -216,10 +235,11 @@ function regenerateStack(
 function regenerateGrid(
   columns: number,
   rows: number,
+  canvasWidth: number,
   canvasH: number,
   gutter: number,
 ): FrameSpec[] {
-  const width = (CANVAS_W - gutter * (columns + 1)) / columns;
+  const width = (canvasWidth - gutter * (columns + 1)) / columns;
   const height = (canvasH - gutter * (rows + 1)) / rows;
   return Array.from({ length: columns * rows }, (_, index) => {
     const column = index % columns;
@@ -235,10 +255,11 @@ function regenerateGrid(
 
 function regenerateColumns(
   count: number,
+  canvasWidth: number,
   canvasH: number,
   gutter: number,
 ): FrameSpec[] {
-  const width = (CANVAS_W - gutter * (count + 1)) / count;
+  const width = (canvasWidth - gutter * (count + 1)) / count;
   return Array.from({ length: count }, (_, index) => ({
     x: gutter + index * (width + gutter),
     y: gutter,
@@ -250,6 +271,7 @@ function regenerateColumns(
 export function regenerateStudioTemplateFrames(
   template: TemplateSpec,
   gutter: number,
+  canvasWidth = CANVAS_W,
 ): FrameSpec[] | null {
   if (
     !Number.isFinite(gutter) ||
@@ -263,34 +285,36 @@ export function regenerateStudioTemplateFrames(
   if (!capability.supported) return null;
 
   const { topology } = capability;
+  const canvasH = studioTemplateHeightForWidth(template.canvasH, canvasWidth);
   let frames: FrameSpec[];
   switch (topology.kind) {
     case "stack":
-      frames = regenerateStack(topology.count, template.canvasH, gutter);
+      frames = regenerateStack(topology.count, canvasWidth, canvasH, gutter);
       break;
     case "grid":
       frames = regenerateGrid(
         topology.columns,
         topology.rows,
-        template.canvasH,
+        canvasWidth,
+        canvasH,
         gutter,
       );
       break;
     case "columns":
-      frames = regenerateColumns(topology.count, template.canvasH, gutter);
+      frames = regenerateColumns(topology.count, canvasWidth, canvasH, gutter);
       break;
     case "inset":
       frames = [{
         x: gutter,
         y: gutter,
-        width: CANVAS_W - gutter * 2,
-        height: template.canvasH - gutter * 2,
+        width: canvasWidth - gutter * 2,
+        height: canvasH - gutter * 2,
       }];
       break;
   }
 
   return frames.length === template.frames.length &&
-    frames.every((frame) => frameIsFiniteAndInBounds(frame, template.canvasH))
+    frames.every((frame) => frameIsFiniteAndInBounds(frame, canvasH, canvasWidth))
     ? frames
     : null;
 }

@@ -8,7 +8,7 @@ import { STUDIO_RASTER_ASSETS } from "./render/studio-raster-assets";
 import { StudioAssetLegacyPanel } from "./StudioAssetLegacyPanel";
 import { insertStudioAssetWithBundleCredit, studioBundleSourceCreditProperties } from "./catalog/studio-bundle-source-credit";
 import { StudioUnifiedAssetWorkspace } from "./StudioUnifiedAssetWorkspace";
-import { CANVAS_W } from "./studio-assets";
+import { studioPageCanvasWidth } from "./canvas/studio-page-canvas-size";
 import { BG_SCENES } from "./studio-bg-scenes";
 import { BG_SCENES_EXTRA } from "./workspace/bg-scenes-extra";
 import { elBounds } from "./workspace/element-geometry";
@@ -110,8 +110,9 @@ function routeUnifiedAsset(
       return true;
     case "local": {
       assertInsertMutationAllowed(toolBelt);
+      const canvasWidth = studioPageCanvasWidth(toolBelt.activePage);
       const placement = resolveStudioInsertPlacement(placementMode, {
-        canvasWidth: CANVAS_W,
+        canvasWidth,
         canvasHeight: toolBelt.canvasH,
         selectionBounds,
       });
@@ -124,7 +125,7 @@ function routeUnifiedAsset(
       const placed = createCanvasImageElement({
         id: `insert-preview:${item.source.value.id}`,
         src: item.source.value.dataUrl,
-        canvasWidth: CANVAS_W,
+        canvasWidth,
         canvasHeight: toolBelt.canvasH,
         sourceWidth: item.source.value.width,
         sourceHeight: item.source.value.height,
