@@ -1,17 +1,17 @@
 #![forbid(unsafe_code)]
 //! `@toonstudio/contracts/commerce` 호환 마켓 결제 설정·견적·주문·내역 투영 헬퍼.
 
-use serde_json::{Value, json};
+use serde_json::{json, Value};
 
-use super::CoreState;
 use super::commerce::{
-    CommerceEntitlementRecord, CommerceOrderRecord, CommerceState, MarketPriceRule,
     cancel_order_and_reconcile_entitlement, no_store_json, parse_json_body, require_user,
+    CommerceEntitlementRecord, CommerceOrderRecord, CommerceState, MarketPriceRule,
 };
 use super::creator_marketplace::{
-    DEFAULT_PAID_MARKET_PRICE_KRW_BRIDGE, MarketplaceCheckoutInfo, MarketplaceCheckoutTarget,
-    resolve_marketplace_checkout_target,
+    resolve_marketplace_checkout_target, MarketplaceCheckoutInfo, MarketplaceCheckoutTarget,
+    DEFAULT_PAID_MARKET_PRICE_KRW_BRIDGE,
 };
+use super::CoreState;
 use crate::config::ServerConfig;
 use crate::crypto::{format_iso8601_utc, unix_timestamp_ms};
 use crate::http_types::{HttpRequest, HttpResponse};
@@ -434,7 +434,10 @@ pub(super) fn admin_cancel_order(
             super::commerce_payment_provider::Action::Cancel,
         )?;
         super::commerce::apply_verified_payment(&mut guard, &existing, payment)?;
-    } else if existing.status != "READY" {
+    } else {
+        // READY/no-key is not proof that money was never captured: provider approval
+        // may have succeeded before the local ledger commit failed. Reconcile with
+        // the provider payment key before attempting cancellation.
         return Err(super::commerce_payment_provider::unavailable());
     }
     let now_iso = format_iso8601_utc(unix_timestamp_ms());

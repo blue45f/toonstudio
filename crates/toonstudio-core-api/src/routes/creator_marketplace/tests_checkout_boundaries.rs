@@ -161,6 +161,7 @@ fn production_native_checkout_blocks_new_paid_orders_but_keeps_free_and_existing
     let existing = starters.next().unwrap();
     let free = starters.next().unwrap();
     let paid = starters.next().unwrap();
+    let pending = starters.next().unwrap();
     let set_paid = |state: &CoreState, paid: bool| {
         state
             .storage
@@ -202,13 +203,16 @@ fn production_native_checkout_blocks_new_paid_orders_but_keeps_free_and_existing
         OutboundError, OutboundHttpClient, OutboundRequest, OutboundResponse,
     };
     #[derive(Default)]
-    struct FixtureProvider(Mutex<serde_json::Value>, Mutex<Vec<String>>);
+    struct FixtureProvider(Mutex<serde_json::Value>, Mutex<Vec<(String, String)>>);
     impl OutboundHttpClient for FixtureProvider {
         fn execute(&self, request: &OutboundRequest) -> Result<OutboundResponse, OutboundError> {
             assert!(request
                 .url
                 .starts_with("https://api.tosspayments.com/v1/payments/"));
-            self.1.lock().unwrap().push(request.url.clone());
+            self.1
+                .lock()
+                .unwrap()
+                .push((request.method.clone(), request.url.clone()));
             Ok(OutboundResponse {
                 status: 200,
                 headers: vec![],
@@ -247,6 +251,11 @@ fn production_native_checkout_blocks_new_paid_orders_but_keeps_free_and_existing
         &user_ctx(buyer),
     )
     .unwrap();
+    let pending_order = body_json(
+        &order(&state, &pending.id, "pending-before-production")
+            .unwrap()
+            .unwrap(),
+    );
     state
         .membership_wallet
         .lock()
@@ -293,7 +302,11 @@ fn production_native_checkout_blocks_new_paid_orders_but_keeps_free_and_existing
         .unwrap()
         .unwrap(),
     );
-    assert_eq!(old_order["items"][0]["orderId"], o["orderId"]);
+    assert!(old_order["items"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|item| item["orderId"] == o["orderId"]));
     assert_eq!(acquire(&state, &existing.id).unwrap().unwrap().status, 200);
     let mut admin = state.storage.find_user_by_id(buyer).unwrap();
     admin.id = "99999999-9999-4999-8999-999999999999".into();
@@ -301,6 +314,44 @@ fn production_native_checkout_blocks_new_paid_orders_but_keeps_free_and_existing
     admin.role = "admin".into();
     let admin_id = admin.id.clone();
     state.storage.create_user(admin).unwrap();
+    let pending_id = pending_order["orderId"].as_str().unwrap();
+    let pending_cancel_path = format!("/api/admin/commerce/orders/{pending_id}/cancel");
+    let before = provider.1.lock().unwrap().len();
+    let rejected = crate::routes::commerce::handle_with_core(
+        &state,
+        &make_req(HttpMethod::Post, &pending_cancel_path, vec![], None),
+        &user_ctx(&admin_id),
+    )
+    .expect_api_err("unverified provider order cannot be locally canceled");
+    assert_eq!(rejected.status, 503);
+    assert_eq!(provider.1.lock().unwrap().len(), before);
+    // Simulate provider success followed by lost response / failed local save:
+    // the local order was READY, no key, but the provider had already captured funds.
+    *provider.0.lock().unwrap() = json!({"orderId":pending_id,"paymentKey":"pending-key",
+        "totalAmount":300,"balanceAmount":300,"status":"DONE","currency":"KRW"});
+    let reconciled = body_json(
+        &crate::routes::commerce::handle_with_core(
+            &state,
+            &make_req(
+                HttpMethod::Post,
+                "/api/commerce/confirm",
+                vec![],
+                Some(json!({"orderId":pending_id,"paymentKey":"pending-key","amount":300})),
+            ),
+            &user_ctx(buyer),
+        )
+        .unwrap()
+        .unwrap(),
+    );
+    assert_eq!(reconciled["status"], "DONE");
+    assert_eq!(
+        &provider.1.lock().unwrap()[before..],
+        &[(
+            "GET".to_string(),
+            "https://api.tosspayments.com/v1/payments/pending-key".to_string()
+        )]
+    );
+    assert_eq!(acquire(&state, &pending.id).unwrap().unwrap().status, 200);
     result["status"] = json!("CANCELED");
     result["balanceAmount"] = json!(0);
     *provider.0.lock().unwrap() = result;
@@ -325,7 +376,7 @@ fn production_native_checkout_blocks_new_paid_orders_but_keeps_free_and_existing
         .lock()
         .unwrap()
         .iter()
-        .any(|url| url.ends_with("/cancel")));
+        .any(|(method, url)| method == "POST" && url.ends_with("/cancel")));
     assert_eq!(
         acquire(&state, &existing.id)
             .expect_api_err("cancelled purchase")

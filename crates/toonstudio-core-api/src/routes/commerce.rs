@@ -473,7 +473,10 @@ fn confirm_payment(
         }
     } else {
         let core = core.ok_or_else(super::commerce_payment_provider::unavailable)?;
-        let action = if existing.status == "DONE" || existing.provider_mode.is_none() {
+        let action = if config.is_production()
+            || matches!(existing.status.as_str(), "DONE" | "PARTIAL_CANCELED")
+            || existing.provider_mode.is_none()
+        {
             super::commerce_payment_provider::Action::Query
         } else {
             super::commerce_payment_provider::Action::Confirm

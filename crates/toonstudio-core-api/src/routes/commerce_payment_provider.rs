@@ -6,7 +6,7 @@ use crate::crypto::base64_encode;
 use crate::http_types::percent_encode_component;
 use crate::outbound_http::{OutboundHttpClient, OutboundRequest};
 use crate::security_middleware::ApiError;
-use serde_json::{Value, json};
+use serde_json::{json, Value};
 
 #[derive(Clone, Default)]
 pub struct Settings {
@@ -33,7 +33,11 @@ impl Settings {
         let read = |key| get(key).unwrap_or_default().trim().to_owned();
         let first = |a, b| {
             let value = read(a);
-            if value.is_empty() { read(b) } else { value }
+            if value.is_empty() {
+                read(b)
+            } else {
+                value
+            }
         };
         let client = first("TOSS_PAYMENTS_CLIENT_KEY", "TOSS_CLIENT_KEY");
         let secret = first("TOSS_PAYMENTS_SECRET_KEY", "TOSS_SECRET_KEY");
@@ -189,6 +193,10 @@ pub(super) fn verify_payment(
     key: &str,
     action: Action,
 ) -> Result<VerifiedPayment, ApiError> {
+    // A production native request may reconcile an existing charge, never create one.
+    if production && matches!(action, Action::Confirm) {
+        require_new_native_purchase(true)?;
+    }
     if !settings.ready
         || (production && settings.mode != Some("live"))
         || (matches!(action, Action::Confirm) && !settings.enabled)
@@ -343,17 +351,15 @@ mod tests {
         let order: CommerceOrderRecord = serde_json::from_value(json!({"id":"ord_old","userId":"viewer","titleId":"pack","amount":300,"currency":"KRW","provider":"toss","status":"DONE","paymentKey":"fixture-key","idempotencyKey":null,"createdAt":"2026-12-01T00:00:00Z","updatedAt":"2026-12-01T00:00:00Z"})).expect("old order schema reads unchanged");
         assert!(!order.provider_verified);
         assert!(order.provider_mode.is_none());
-        assert!(
-            verify_payment(
-                &test_settings(),
-                &Fake,
-                false,
-                &order,
-                "fixture-key",
-                Action::Confirm
-            )
-            .is_err()
-        );
+        assert!(verify_payment(
+            &test_settings(),
+            &Fake,
+            false,
+            &order,
+            "fixture-key",
+            Action::Confirm
+        )
+        .is_err());
         let verified = verify_payment(
             &test_settings(),
             &Fake,
