@@ -1,5 +1,5 @@
 import type { StudioAdjustmentKind } from "../filter/studio-adjustment-effect-graph";
-import { explicitStudioFrameClipTarget, studioFrameClip, studioFrameClipBounds } from "@toonstudio/studio-project-model/frame-clip";
+import { explicitStudioFrameClipTarget } from "@toonstudio/studio-project-model/frame-clip";
 import { firstCssFontFamily, resolvePsdEditableTextFont } from "./studio-psd-editable-text-font";
 import { applyStudioPsdPanelClip, cropToPanel } from "./studio-psd-panel-clip";
 
@@ -7,6 +7,10 @@ import { convertStudioAdjustmentToPsd } from "./studio-psd-adjustment-export";
 import { STUDIO_TO_PSD_BLEND_MODE } from "./studio-psd-blend-modes";
 import { convertStudioMaskPixelsToPsdLayerMask, decodeStudioMaskPixelsForPsd } from "./studio-psd-adjustment-mask-export";
 import { planStudioPsdEraseLayer } from "./studio-psd-erase-layer";
+import { captureStudioPsdMergedStrokes, isStudioPsdMultiplyStroke, planStudioPsdMergedRuns, unwrapStudioPsdMergedLayers } from "./studio-psd-merged-strokes";
+import {
+  assertPsdPixelBudget, capturePsdDrawNode, findPsdElementNode, PSD_EXPORT_MAX_DECODED_BYTES, readPsdDrawPixels,
+} from "./studio-psd-node-capture";
 import { groupPsdExportLayers, type StudioPsdFolder } from "./studio-psd-folder-structure";
 /**
  * Studio PSD Layer Export — 레이어별 PSD(.psd) 내보내기.
@@ -14,7 +18,8 @@ import { groupPsdExportLayers, type StudioPsdFolder } from "./studio-psd-folder-
  * 래스터 내보내기(studio-export, png/jpg/webp)는 스테이지를 한 장으로 평탄화하고,
  * SVG 내보내기(studio-svg-export)는 요소를 벡터로 재직렬화한다. 이 모듈은 그 중간 —
  * "포토샵에서 요소별로 다시 만질 수 있는" 결과가 목표라, 각 요소를 Konva 가 실제로 그린
- * 픽셀 그대로 **개별 래스터 레이어**로 캡처해 ag-psd 로 조립한다. 일반 가로쓰기 TextEl은
+ * 픽셀 그대로 **개별 래스터 레이어**로 캡처해 ag-psd 로 조립한다. 획만은 레이어마다 한 장으로
+ * 합친다(`studio-psd-merged-strokes`). 일반 가로쓰기 TextEl은
  * 같은 레이어에 ag-psd `Layer.text` descriptor도 함께 기록해 단방향 편집성을 제공한다.
  * 래스터 프리뷰는 항상 유지하므로 Photoshop이 텍스트 엔진 데이터를 다시 그리기 전에도 현재
  * 화면이 보존된다. 회전·세로쓰기·곡선·그라데이션·효과·미지원 글꼴은 descriptor를 쓰지 않고
@@ -54,7 +59,7 @@ import {
   type PixelData,
 } from "ag-psd";
 
-import { planStudioStageDocumentViewBox, readStudioStageInDocumentView } from "../canvas/studio-stage-document-view";
+import { readStudioStageInDocumentView } from "../canvas/studio-stage-document-view";
 import {
   buildDialogueRubyExportXmp,
   createDialogueRubyMetadataRecord,
@@ -171,6 +176,7 @@ export interface PsdStickerElLike extends PsdElMeta {
 export interface PsdDrawElLike extends PsdElMeta {
   type: "draw";
   mode?: string;
+  brush?: string;
   points: number[];
 }
 
@@ -282,7 +288,7 @@ export interface PsdRubyExportReceipt {
 /** 콜러가 Blob 생성·다운로드에 쓸 MIME 타입. */
 export const PSD_EXPORT_MIME = "image/vnd.adobe.photoshop";
 export const PSD_EXPORT_MAX_FILE_BYTES = 128 * 1024 * 1024;
-export const PSD_EXPORT_MAX_DECODED_BYTES = 128 * 1024 * 1024;
+export { PSD_EXPORT_MAX_DECODED_BYTES };
 export const PSD_EXPORT_MAX_DIMENSION_PX = 30_000;
 export const PSD_EXPORT_MAX_CANVAS_PIXELS = 32 * 1024 * 1024;
 export const PSD_EXPORT_MAX_LAYERS = 4_096;
@@ -776,81 +782,6 @@ function containingPanel(el: PsdExportEl, all: readonly PsdExportEl[]): PsdFrame
   return best;
 }
 
-/** Node.toCanvas paints its own surface; resizing/redrawing the whole Stage is unnecessary. */
-function capturePsdDrawNode(
-  node: StudioSceneNodeLike,
-  stage: StudioExportStageLike,
-  canvasW: number,
-  canvasH: number,
-  scale: number,
-): HTMLCanvasElement {
-  const previous = { position: stage.position(), scale: stage.scale(), rotation: stage.rotation() };
-  const view = planStudioStageDocumentViewBox({
-    documentWidth: canvasW, documentHeight: canvasH, effectiveScale: scale,
-  });
-  try {
-    stage.position({ x: view.x, y: view.y });
-    stage.scale({ x: view.scaleX, y: view.scaleY });
-    stage.rotation(view.rotation);
-    return node.toCanvas({ x: 0, y: 0, width: view.width, height: view.height, pixelRatio: 1 });
-  } finally {
-    stage.position(previous.position);
-    stage.scale(previous.scale);
-    stage.rotation(previous.rotation);
-  }
-}
-
-function assertPsdPixelBudget(bytes: number): void {
-  if (bytes > PSD_EXPORT_MAX_DECODED_BYTES) {
-    throw new StudioPsdExportError("layerPixelsOverBudget");
-  }
-}
-
-/** Preserve every nonzero alpha, including faint antialiasing; never guess a brush geometry box. */
-function readPsdDrawPixels(
-  canvas: HTMLCanvasElement,
-  retainedBytes: number,
-  scale: number,
-  panel: PsdFrameElLike | null,
-): { imageData: ImageData; left: number; top: number } | null {
-  const context = canvas.getContext("2d", { willReadFrequently: true });
-  if (!context) throw new StudioPsdExportError("strokePixelsUnreadable");
-  const bounds = panel ? studioFrameClipBounds(studioFrameClip(panel)) : null;
-  const x0 = bounds ? Math.floor(Math.max(0, bounds.x * scale)) : 0;
-  const y0 = bounds ? Math.floor(Math.max(0, bounds.y * scale)) : 0;
-  const x1 = bounds ? Math.ceil(Math.min(canvas.width, (bounds.x + bounds.width) * scale)) : canvas.width;
-  const y1 = bounds ? Math.ceil(Math.min(canvas.height, (bounds.y + bounds.height) * scale)) : canvas.height;
-  if (x1 <= x0 || y1 <= y0) return null;
-  const transientBytes = retainedBytes + canvas.width * canvas.height * 4;
-  const rowBytes = (x1 - x0) * 4;
-  assertPsdPixelBudget(transientBytes + rowBytes);
-  const bandHeight = Math.min(64, Math.floor((PSD_EXPORT_MAX_DECODED_BYTES - transientBytes) / rowBytes));
-  let left = x1;
-  let top = y1;
-  let right = x0 - 1;
-  let bottom = y0 - 1;
-  for (let y = y0; y < y1; y += bandHeight) {
-    const height = Math.min(bandHeight, y1 - y);
-    const pixels = context.getImageData(x0, y, x1 - x0, height).data;
-    for (let index = 3; index < pixels.length; index += 4) {
-      if (pixels[index] === 0) continue;
-      const pixel = (index - 3) / 4;
-      const px = x0 + pixel % (x1 - x0);
-      const py = y + Math.floor(pixel / (x1 - x0));
-      left = Math.min(left, px);
-      top = Math.min(top, py);
-      right = Math.max(right, px);
-      bottom = Math.max(bottom, py);
-    }
-  }
-  if (right < left || bottom < top) return null;
-  const width = right - left + 1;
-  const height = bottom - top + 1;
-  assertPsdPixelBudget(transientBytes + width * height * 4);
-  // Pass exact decoded RGBA to ag-psd instead of compositing it through another Canvas surface.
-  return { imageData: context.getImageData(left, top, width, height), left, top };
-}
-
 /** 말풍선(Group) 자체 그림자를 캡처 사각형에 반영할 여유(문서 좌표 단위). 그 외 타입은 0. */
 function shadowPaddingLogical(el: PsdExportEl): number {
   if (el.type !== "bubble") return 0;
@@ -858,13 +789,6 @@ function shadowPaddingLogical(el: PsdExportEl): number {
   const offX = Math.abs(el.shadowOffsetX ?? 1);
   const offY = Math.abs(el.shadowOffsetY ?? 2);
   return blur + Math.max(offX, offY);
-}
-
-function findElementNode(stage: StudioExportStageLike, elementId: string): StudioSceneNodeLike | undefined {
-  return stage.findOne((node: StudioSceneNodeLike) => {
-    const id = node.getAttr("studioElementId");
-    return typeof id === "string" && id === elementId;
-  });
 }
 
 /** 자기 마스크까지만 포함한다. 아래 레이어 클리핑은 PSD clipping 속성으로 보존한다. */
@@ -1176,7 +1100,7 @@ function exportAdjustmentGraphPsd(input: {
 }
 
 /**
- * 현재 페이지를 요소별 레이어를 가진 .psd 파일로 조립한다.
+ * 현재 페이지를 레이어를 나눈 .psd 파일로 조립한다. 획은 레이어마다 한 장으로 합치고, 나머지는 요소마다 레이어 하나다.
  *
  * @param stage 캡처 대상 Konva Stage(현재 페이지가 렌더된 상태여야 함).
  * @param elements z-order 로 정렬된(인덱스 0=맨 뒤) 페이지 요소 배열 — **호출부가 이미
@@ -1200,11 +1124,12 @@ export async function exportPagePsd(
   opts: PsdExportOptions = {}
 ): Promise<PsdExportResult> {
   const scale = opts.scale && opts.scale > 0 ? opts.scale : 1;
+  const mergedRuns = planStudioPsdMergedRuns(elements, opts.groups ?? []);
   const preflight = preflightPsdExport({
     canvasW,
     canvasH,
     scale,
-    layerCount: elements.length,
+    layerCount: mergedRuns.reduce((count, { first, last }) => count - (last - first), elements.length),
     container: opts.container,
   });
   if (!preflight.canExport) {
@@ -1258,6 +1183,10 @@ export async function exportPagePsd(
   let nativeAdjustmentMaskCount = 0;
   let unappliedEraserLayerCount = 0;
   let disabledAdjustmentMaskCount = 0;
+  /** 획을 합친 레이어와, 거기에 들어간 요소. */
+  const mergedLayers = new Set<Layer>();
+  const mergedElements = new Set<PsdExportEl>();
+  let erasedLayerCount = 0;
 
   for (let i = 0; i < elements.length; i++) {
     // 요소별 toCanvas() 래스터화 + writePsd() 압축은 전부 동기(CPU 바운드)라, 요소가 많은 페이지를
@@ -1268,7 +1197,24 @@ export async function exportPagePsd(
     if (i > 0) await new Promise((resolve) => setTimeout(resolve, 0));
 
     const el = elements[i];
-    const label = elementLabel(el, i);
+    const run = mergedRuns.find(({ first }) => first === i);
+    // 획이 하나뿐인 레이어면 따로 떼어 옮길 때도 레이어의 이름을 쓴다.
+    const label = run && run.first === run.last ? run.name : elementLabel(el, i);
+
+    if (run) {
+      assertPsdPixelBudget(capturedPixelBytes + psdWidth * psdHeight * 4);
+      const merged = captureStudioPsdMergedStrokes(stage, run, elements, {
+        scale, retainedBytes: capturedPixelBytes, capture: (node) => capturePsdDrawNode(node, stage, canvasW, canvasH, scale),
+      });
+      if (merged) {
+        layers.push(merged); capturedElements.push(el); mergedLayers.add(merged);
+        for (const element of elements.slice(run.first, run.last + 1)) mergedElements.add(element);
+        if (run.erased) erasedLayerCount += 1;
+        capturedPixelBytes += merged.imageData?.data.byteLength ?? 0;
+        i = run.last;
+        continue;
+      }
+    }
 
     // 조정 레이어는 픽셀이 없어 Konva 캡처 대상이 아니다 — 종류·파라미터를 ag-psd
     // 네이티브 조정 레이어로 기록한다(가져오기 변환과 대칭인 라운드트립 경로).
@@ -1327,7 +1273,7 @@ export async function exportPagePsd(
       continue;
     }
 
-    const elementNode = findElementNode(stage, el.id);
+    const elementNode = findPsdElementNode(stage, el.id);
     if (!elementNode) {
       skipped.push(`${label}: 캔버스에서 찾지 못해 건너뜀`);
       continue;
@@ -1422,7 +1368,7 @@ export async function exportPagePsd(
       ...(drawPixels ? { imageData: drawPixels } : { canvas }),
       // Custom draw sceneFuncs have already baked stroke opacity into their pixel alpha.
       opacity: documentCapture || maskBaked ? 1 : clampOpacity(el.opacity),
-      blendMode: mapBlendMode(el.blendMode),
+      blendMode: isStudioPsdMultiplyStroke(el) ? "multiply" : mapBlendMode(el.blendMode),
       clipping: !!el.clipBelow,
     };
 
@@ -1474,7 +1420,7 @@ export async function exportPagePsd(
   }
 
   // CSP 저장·재열기에서 검증한 뒤→앞 순서를 유지하고 페이지 배경만 폴더 밖 맨 뒤에 둔다.
-  const children = groupPsdExportLayers(layers, capturedElements, opts.groups);
+  const children = unwrapStudioPsdMergedLayers(groupPsdExportLayers(layers, capturedElements, opts.groups), mergedLayers);
 
   if (includeBg && opts.background) {
     children.unshift(makeBackgroundLayer(psdWidth, psdHeight, opts.background));
@@ -1509,8 +1455,8 @@ export async function exportPagePsd(
 
   const baseLossManifest = withPsdExportLossDecisions(
     preflight.lossManifest,
-    elements,
-    capturedElements,
+    elements.filter((element) => !mergedElements.has(element)),
+    capturedElements.filter((element) => !mergedElements.has(element)),
     editableTextCount,
     rasterTextCount,
   );
@@ -1518,6 +1464,15 @@ export async function exportPagePsd(
   // preserved 로, 대응 종류가 없어 제외된 조정은 dropped 로 명시한다
   // (decisions 는 readonly 라 새 배열로 덧붙인다).
   const adjustmentDecisions = [
+    ...(mergedLayers.size > 0
+      ? [exportDecision(
+        "layers",
+        "rasterized",
+        mergedLayers.size,
+        `획을 레이어마다 한 장으로 합쳐 ${mergedLayers.size.toLocaleString("ko-KR")}장으로 기록해요.${
+          erasedLayerCount > 0 ? ` 지우개를 쓴 ${erasedLayerCount.toLocaleString("ko-KR")}장은 지운 모습 그대로예요.` : ""}`,
+      )]
+      : []),
     ...(nativeAdjustmentCount > 0
       ? [exportDecision(
         "adjustment-layer",

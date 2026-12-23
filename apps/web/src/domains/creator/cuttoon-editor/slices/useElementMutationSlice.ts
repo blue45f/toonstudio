@@ -18,6 +18,7 @@ import {
   type StudioInlineFilterMaskMutationPatch, applyStudioInlineFilterMaskMutation
 } from "../../filter/studio-filter-mask-surface-projection";
 import { isEffectivelyLocked } from "../../layer/layers";
+import { studioElementOpacityPatch } from "../../layer/studio-layer-opacity";
 import { type MagicResizePreset, computeMagicResize } from "../../workspace/magic-resize";
 import { studioPatchValuesEqual } from "../../project/page-editor-runtime-contracts";
 import { EMPTY_STUDIO_GPU_STROKES } from "../../project/page-editor-types";
@@ -534,6 +535,7 @@ export function useElementMutationSlice({
       !studioPatchValuesEqual((target as unknown as Record<string, unknown>)[key], value)
     );
     if (!changed) return true;
+    const applied = patch.opacity === undefined ? patch : { ...patch, ...studioElementOpacityPatch(target, patch.opacity) } as Partial<El>;
     const committed = commit(elements.map((e) => {
       if (e.id !== id) return e;
       return replacesInlineFilterMask && e.type === "image"
@@ -541,7 +543,7 @@ export function useElementMutationSlice({
             e,
             patch as unknown as StudioInlineFilterMaskMutationPatch
           )
-        : applyStudioBundleSourcePatch(e, patch);
+        : applyStudioBundleSourcePatch(e, applied);
     }));
     if (!committed) return false;
     maybeRecordMacroFromPatch(patch);

@@ -11,6 +11,7 @@ import {
   studioDrawObjectRotationIsDropped,
   studioDrawSymmetryIsMirrored,
 } from "../brush/studio-draw-object-transform";
+import { studioOpacityTargets } from "../layer/studio-layer-opacity";
 import { elBounds, type StudioElementBounds } from "./element-geometry";
 import { clampSkewDeg } from "./skew";
 import {
@@ -158,7 +159,7 @@ export function resolveStudioFigmaSelectionLayoutMetrics(
     single && "rotation" in single && typeof single.rotation === "number"
       ? single.rotation
       : 0;
-  const opacityValues = elements.map((element) =>
+  const opacityValues = studioOpacityTargets(elements).map((element) =>
     typeof element.opacity === "number" && Number.isFinite(element.opacity)
       ? Math.min(1, Math.max(0, element.opacity))
       : 1,

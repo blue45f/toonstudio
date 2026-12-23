@@ -164,7 +164,9 @@ describe("studio-field-device-guard (실시간 기기 성능 적응형 티어 �
       FIELD_DEVICE_TIER_POLICIES["mobile-low-memory-safe"],
     );
     expect(mobileVerdict.level).toBe("block");
-    expect(mobileVerdict.actionKo).toContain("Jetsam");
+    expect(mobileVerdict.actionKo).toContain("PC에서 열어 주세요");
+    // 배포하지 않은 명령이나 없는 분할 로드를 권하지 않는다.
+    expect(JSON.stringify([FIELD_DEVICE_TIER_POLICIES, mobileVerdict])).not.toMatch(/toonstudio|컴패니언|스트리밍/u);
   });
 
   it("showDirectoryPicker + FileSystemObserver 지원 시 .psd 변경 이벤트를 받아 헤더 재검증을 트리거하고 미지원 시 폴백을 안내한다", async () => {

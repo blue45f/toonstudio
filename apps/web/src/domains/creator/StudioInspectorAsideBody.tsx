@@ -2,6 +2,7 @@ import { STUDIO_INSPECTOR_LAYER_SPLIT_MIN_WIDTH } from "./project/workspace-layo
 import { Suspense, useId, useMemo } from "react";
 
 import { isEffectivelyHidden } from "./layer/layers";
+import { studioLayerOpacity, studioSelectedLayer } from "./layer/studio-layer-opacity";
 import {
   resolveStudioFigmaSelectionLayoutMetrics,
   selectStudioFigmaDesignTargets,
@@ -63,7 +64,12 @@ export function StudioInspectorAsideBody(props: StudioInspectorAsideProps) {
     : [];
   // The precision resolver promotes group W/H and relative rotation on top of the conservative
   // Figma-style metrics, so the numeric panel and the atomic group planner agree on capability.
-  const figmaSelectionMetrics = resolveStudioFigmaSelectionLayoutMetrics(figmaDesignTargets);
+  const selectionMetrics = resolveStudioFigmaSelectionLayoutMetrics(figmaDesignTargets);
+  // 레이어를 통째로 골랐으면 불투명도 칸은 레이어 한 장의 값이다.
+  const selectedLayer = studioSelectedLayer(figmaDesignTargets, elements, groups);
+  const figmaSelectionMetrics = selectionMetrics && selectedLayer
+    ? { ...selectionMetrics, opacity: studioLayerOpacity(selectedLayer, groups), opacityMixed: false }
+    : selectionMetrics;
   const matchingSourceId =
     figmaDesignTargets.length === 1 ? figmaDesignTargets[0]!.id : null;
   const visibleMatchingElements = useMemo(
@@ -155,6 +161,7 @@ export function StudioInspectorAsideBody(props: StudioInspectorAsideProps) {
             <div>
               <StudioFigmaDesignPanel
                 metrics={figmaSelectionMetrics}
+                layerName={selectedLayer?.name}
                 pageWidth={model.canvasW}
                 disabled={inspectorInteractionPolicy.selection.disabled}
                 disabledReason={inspectorInteractionPolicy.selection.reason}

@@ -5,6 +5,7 @@ import {
 } from "./studio-selection-transform-controller";
 
 import type { StudioSelectionTransformOptions } from "./studio-selection-transform-controller";
+import type { LayerGroup } from "../layer/layers";
 import type { El, ImageEl } from "../studio-element-model";
 
 function image(id: string, x: number, overrides: Partial<ImageEl> = {}): ImageEl {
@@ -21,7 +22,7 @@ function image(id: string, x: number, overrides: Partial<ImageEl> = {}): ImageEl
   } as ImageEl;
 }
 
-function setup(elements: El[], marqueeIds: string[]) {
+function setup(elements: El[], marqueeIds: string[], groups: LayerGroup[] = []) {
   const commit = vi.fn(() => true);
   const commitCoalesced = vi.fn();
   const patchEl = vi.fn();
@@ -32,7 +33,7 @@ function setup(elements: El[], marqueeIds: string[]) {
     selectedId: null,
     selected: null,
     marqueeIds,
-    groups: [],
+    groups,
     activeGroupIdRef: { current: null },
     canvasW: 720,
     canvasH: 2_000,
@@ -53,6 +54,30 @@ function setup(elements: El[], marqueeIds: string[]) {
     announceDrawingShortcut,
   };
 }
+
+const stroke = (id: string, extra: Partial<El> = {}): El =>
+  ({ id, type: "draw", kind: "freehand", mode: "pen", brush: "pen", stroke: "#111111", strokeWidth: 4, sampleSpacing: 1, points: [0, 0, 40, 40], opacity: 1, ...extra }) as unknown as El;
+
+describe("선택 불투명도", () => {
+  const sketch: LayerGroup = { id: "sketch", name: "밑그림" };
+  const inLayer = { groupId: "sketch" };
+
+  it("레이어를 통째로 골랐으면 획은 그대로 두고 레이어 한 장에 건다", () => {
+    const elements = [stroke("a", inLayer), stroke("b", inLayer), stroke("다른 레이어")];
+    const { transform, commit, announceDrawingShortcut } = setup(elements, ["a", "b"], [sketch]);
+    transform.applyFigmaSelectionLayoutPatch({ opacity: 0.3 });
+    expect(commit).toHaveBeenCalledExactlyOnceWith(elements, { groups: [{ ...sketch, compositePath: [{ id: "layer:sketch", opacity: 0.3 }] }] });
+    expect(announceDrawingShortcut).toHaveBeenCalledWith("밑그림 레이어 · 불투명도 30%");
+  });
+
+  it("일부만 골랐으면 획마다 고르게 걸고, 지우개 획은 그대로 둔다", () => {
+    const elements = [stroke("a", inLayer), stroke("b", inLayer), stroke("지우개", { ...inLayer, mode: "eraser", brush: undefined }), stroke("c", inLayer)];
+    const { transform, commit } = setup(elements, ["a", "b", "지우개"], [sketch]);
+    transform.applyFigmaSelectionLayoutPatch({ opacity: 0.3 });
+    const dimmed = { opacity: 0.3, paintModel: "layered-flow-v1" };
+    expect(commit).toHaveBeenCalledExactlyOnceWith([{ ...elements[0], ...dimmed }, { ...elements[1], ...dimmed }, elements[2], elements[3]], undefined);
+  });
+});
 
 describe("studio selection transform controller", () => {
   it("refuses numeric transforms that include a hidden member", () => {

@@ -170,7 +170,7 @@ export interface StudioExportMenuPanelProps {
   /** 보이는 펜 자유곡선을 ToonStudio bounded public-spec WILL v1 Annex B로 내보냅니다. */
   exportCurrentPageToWillV1?: () => Promise<StudioWillV1PageExportResult>;
   /**
-   * 현재 페이지를 요소별 레이어를 가진 PSD로 캡처 — Konva 스테이지에서 요소를 하나씩
+   * 현재 페이지를 레이어를 나눈 PSD로 캡처 — Konva 스테이지에서 레이어를 하나씩
    * 래스터화해야 하므로(여러 번의 toCanvas) SVG와 달리 비동기다. StudioPage가 stage/요소/
    * 배율을 묶어 studio-psd-export.exportPagePsd 를 호출해 결과를 준다.
    */
@@ -618,7 +618,7 @@ export function StudioExportMenuPanel({
         downloadBlob(result.blob, `${safeTitle}.ora`);
         setArchiveStatus({
           tone: "warn",
-          text: [frozenStatusText("studio.frozenStatus.export.oraSaved", "OpenRaster 다운로드를 시작했어요. 현재 메뉴 경로는 화면과 같은 합성 1레이어이며, 요소별 레이어 교환은 PSD를 사용하세요."), ...result.warnings.map((item) => resolveStudioOpenRasterWarning(item))].join(" "),
+          text: [frozenStatusText("studio.frozenStatus.export.oraSaved", "OpenRaster 다운로드를 시작했어요. 현재 메뉴 경로는 화면과 같은 합성 1레이어이며, 레이어를 나눠 옮기려면 PSD를 사용하세요."), ...result.warnings.map((item) => resolveStudioOpenRasterWarning(item))].join(" "),
         });
       }
     } catch (error) {
@@ -916,7 +916,7 @@ export function StudioExportMenuPanel({
     }
   }
 
-  // 현재 페이지 → 요소별 레이어를 가진 PSD 한 파일. 캡처(stage.toCanvas 여러 번)는
+  // 현재 페이지 → 레이어를 나눈 PSD 한 파일. 캡처(stage.toCanvas 여러 번)는
   // StudioPage(exportCurrentPageToPsd)가 하고, 여기선 Blob 다운로드 + 스킵 고지만 담당한다.
   async function runPsdExport() {
     if (
@@ -1652,7 +1652,7 @@ export function StudioExportMenuPanel({
         </>
       )}
 
-      {/* 현재 페이지 → 레이어별 PSD — 요소 하나당 레이어 하나(포토샵에서 개별 편집 가능). */}
+      {/* 현재 페이지 → 레이어별 PSD — 획은 레이어마다 한 장, 나머지는 요소 하나당 레이어 하나(포토샵에서 개별 편집 가능). */}
       {exportCurrentPageToPsd && (
         <>
           <button
@@ -1665,7 +1665,7 @@ export function StudioExportMenuPanel({
               psdBusy || svgBusy || pdfBusy || presetBusy || isExporting || contactBusy || (archiveBusy !== null || vectorPdfBusy)
             }
             className="mt-2.5 flex w-full items-center justify-center gap-1.5 rounded-lg border border-line bg-card min-h-11 py-1.5 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised disabled:cursor-not-allowed disabled:opacity-50"
-            title={bi("현재 페이지를 요소별 레이어를 가진 PSD 파일로 저장 (포토샵에서 레이어별 편집 가능)", "Save the current page as PSD with one layer per element (editable in Photoshop)")}
+            title={bi("현재 페이지를 레이어를 나눈 PSD로 저장해요. 획은 레이어마다 한 장으로 합치고, 글자·말풍선·이미지는 하나씩 나눠요.", "Save the current page as a layered PSD. The strokes in each layer become one PSD layer; text, balloons and images stay separate.")}
           >
             <Layers size={13} /> {bi("PSD (레이어별)", "PSD (layered)")}
           </button>

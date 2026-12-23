@@ -262,7 +262,8 @@ body:has(
 
 [data-studio-editor="true"] :where(input, textarea, select) {
   border-color: var(--color-line) !important;
-  background: var(--color-control-fill, var(--color-card)) !important;
+  /* 배경을 통째로 바꾸면 선택 상자의 펼침 화살표와 색 막대의 그라데이션까지 지워진다. */
+  background-color: var(--color-control-fill, var(--color-card)) !important;
   color: var(--color-fg) !important;
 }
 

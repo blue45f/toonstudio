@@ -100,7 +100,7 @@ describe("studio shortcut advertisement contract", () => {
     // 메뉴가 `⌘S`를 계속 광고한다(광고를 지우는 것도 유효한 해법이므로 함께 고정한다).
     expect(menuGroupsSource).toContain('shortcut: "⌘S"');
 
-    const handlerStart = shortcutDispatcherSource.indexOf("return (pressed: KeyboardEvent) => {");
+    const handlerStart = shortcutDispatcherSource.indexOf("return (pressed: KeyboardEvent, shortcuts = appSettingsRef.current.shortcuts) => {");
     expect(handlerStart).toBeGreaterThanOrEqual(0);
     const handlerEnd = shortcutDispatcherSource.indexOf(
       "const editShortcut = resolveStudioEditShortcut(e);",

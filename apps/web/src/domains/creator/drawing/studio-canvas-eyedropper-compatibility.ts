@@ -1,9 +1,9 @@
+import { findStudioStageDocument, readStudioStageDocumentOnly } from "../canvas/studio-stage-document-only";
 import { readStudioStageInDocumentView } from "../canvas/studio-stage-document-view";
-import { STUDIO_KONVA_DOCUMENT_SHADOW_NAME } from "../workspace/single-object-drag-layer";
 import { STUDIO_LIVE_TRANSFORM_PREVIEW_ACTIVE_ATTR } from "../studio-selection-chrome-mirror";
 import type { StudioEyedropperCapturePlan, StudioEyedropperImageDataLike } from "../color/eyedropper-capture";
 import type { StudioCanvasEyedropperCaptureResult } from "./studio-canvas-eyedropper-source";
-import type { StudioCanvasEyedropperSurface, StudioEyedropperSurfaceNode } from "./studio-canvas-eyedropper-surface";
+import type { StudioCanvasEyedropperSurface } from "./studio-canvas-eyedropper-surface";
 import { readStudioCanvasEyedropperPixels } from "./studio-canvas-eyedropper-pixels";
 
 export interface StudioCanvasEyedropperCompatibilityInput {
@@ -25,43 +25,23 @@ export function captureStudioCanvasEyedropperCompatibility(
   }
   const stage = surface.stage;
   if (!stage || surface.hasPendingInk()) return { status: "unavailable", reason: "surface-not-ready" };
-  const shadow = stage.findOne(`.${STUDIO_KONVA_DOCUMENT_SHADOW_NAME}`);
-  const background = stage.findOne(".bg")?.getLayer();
-  const artwork = shadow?.getLayer();
-  const layers = stage.getLayers();
-  if (!shadow || !background || !artwork || background === artwork || !shadow.isVisible()
-    || !background.isVisible() || shadow.getClassName() !== "Group" || shadow.getParent() !== artwork
-    || layers.indexOf(background) < 0 || layers.indexOf(artwork) <= layers.indexOf(background)) {
-    return { status: "unsupported", reason: "incomplete-compatibility-tree" };
-  }
+  const document = findStudioStageDocument(stage);
+  if (!document) return { status: "unsupported", reason: "incomplete-compatibility-tree" };
   if (stage.find(node => node.isDragging() || Boolean(node.getAttr(STUDIO_LIVE_TRANSFORM_PREVIEW_ACTIVE_ATTR))).length > 0) {
     return { status: "unavailable", reason: "transform-in-progress" };
   }
-  const hidden: { node: StudioEyedropperSurfaceNode; value: unknown }[] = [];
   let canvas: HTMLCanvasElement | null = null;
   try {
-    // 선택 장식·격자·도구 초안은 픽셀 원본이 아니다. 동기 읽기 동안만 가리고 정확한 속성값으로 복구한다.
-    for (const node of [...layers.filter(layer => layer !== background && layer !== artwork),
-      ...artwork.getChildren().filter(child => child !== shadow)]) {
-      hidden.push({ node, value: node.getAttr("visible") });
-      node.visible(false);
-    }
-    canvas = readStudioStageInDocumentView(stage, {
+    canvas = readStudioStageDocumentOnly(stage, document, { paper: true }, () => readStudioStageInDocumentView(stage, {
       documentWidth: surface.canvasW, documentHeight: surface.canvasH,
       effectiveScale: 1, capturePixelRatio: 1,
       captureRegion: { x: plan.x, y: plan.y, width: plan.width, height: plan.height },
-    }, () => stage.toCanvas({ pixelRatio: 1 }));
+    }, () => stage.toCanvas({ pixelRatio: 1 })));
     if (signal.aborted || !isCurrent()) return { status: "unavailable", reason: "aborted" };
     return readStudioCanvasEyedropperPixels(canvas, plan, { width: surface.canvasW, height: surface.canvasH }, surface.grade, { readPixels });
   } catch {
     return { status: "unavailable", reason: signal.aborted ? "aborted" : "compatibility-read-failed" };
   } finally {
-    try {
-      for (const { node, value } of hidden) node.setAttr("visible", value);
-    } finally {
-      try { stage.draw(); } finally {
-        if (canvas) { canvas.width = 1; canvas.height = 1; }
-      }
-    }
+    if (canvas) { canvas.width = 1; canvas.height = 1; }
   }
 }

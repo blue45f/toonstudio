@@ -9,6 +9,7 @@ import {
   reorderLayerItem,
   type LayerGroup,
 } from "../layer/layers";
+import { setStudioLayerOpacity, studioSelectedLayer } from "../layer/studio-layer-opacity";
 import {
   planStudioSelectionFlip,
   planStudioSelectionQuarterTurn,
@@ -31,7 +32,7 @@ export interface StudioSelectionTransformOptions {
   canvasW: number;
   canvasH: number;
   completeSelectedGroupId: () => string | null;
-  commit: (els: El[]) => boolean;
+  commit: (els: El[], layerPatch?: { readonly groups: LayerGroup[] }) => boolean;
   commitCoalesced: (els: El[], coalescingKey: string) => void;
   patchEl: (id: string, patch: Partial<El>) => void;
   reorderSelectedElements: (dir: "front" | "back" | "forward" | "backward") => void;
@@ -186,7 +187,10 @@ export function useStudioSelectionTransform(options: StudioSelectionTransformOpt
         setError("잠긴 레이어가 포함되어 있어 함께 수정할 수 없어요. 잠금을 해제한 뒤 다시 시도하세요.");
         return;
       }
-      const next = planStudioMultiSelectionLayoutPatch(
+      // 레이어를 통째로 골랐으면 불투명도는 요소마다가 아니라 레이어 한 장에 건다.
+      const layer = patch.opacity === undefined ? null : studioSelectedLayer(targets, elements, groups);
+      const layerPatch = layer ? { groups: setStudioLayerOpacity(groups, elements, layer, patch.opacity ?? 1) } : undefined;
+      const next = layer ? elements : planStudioMultiSelectionLayoutPatch(
         elements,
         targets.map((element) => element.id),
         patch,
@@ -197,8 +201,12 @@ export function useStudioSelectionTransform(options: StudioSelectionTransformOpt
         }
         return;
       }
-      if (!commit(next)) return;
+      if (!commit(next, layerPatch)) return;
       setError(null);
+      if (layer) {
+        announceDrawingShortcut(`${layer.name} 레이어 · 불투명도 ${Math.round((patch.opacity ?? 1) * 100)}%`);
+        return;
+      }
       const action =
         patch.rotation !== undefined
           ? `전체를 ${patch.rotation}° 회전했어요`

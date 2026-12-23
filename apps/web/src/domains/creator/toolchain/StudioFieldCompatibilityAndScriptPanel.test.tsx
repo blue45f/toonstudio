@@ -115,15 +115,8 @@ describe("StudioFieldCompatibilityAndScriptPanel", () => {
     expect(headerResult.textContent).toContain("1600×26000px");
     expect(headerResult.textContent).toContain("브라우저 직접 로드 가능");
 
-    // 4. stream-pack CLI 명령 생성기 (파일 드롭 시 경로 자동 반영 + 청크 크기/dry-run 옵션 반영)
-    expect(screen.getByTestId("stream-pack-cli-command-output").textContent).toContain(
-      "npx toonstudio stream-pack ./assets/ep49-cut001.psd --max-chunk-mb 64 --out ./chunks",
-    );
-    fireEvent.change(screen.getByLabelText("청크 최대 크기 MiB"), { target: { value: "32" } });
-    fireEvent.click(screen.getByLabelText(/사전 계획만 확인/u));
-    expect(screen.getByTestId("stream-pack-cli-command-output").textContent).toBe(
-      "npx toonstudio stream-pack ./assets/ep49-cut001.psd --max-chunk-mb 32 --out ./chunks --dry-run",
-    );
+    // 4. 아직 배포하지 않은 패키지를 터미널에서 실행하라고 하지 않는다
+    expect(document.body.textContent).not.toMatch(/npx|toonstudio [a-z]/u);
   });
 
   it("고성능 PC + Chromium 133+ 환경에서는 풀파워 티어(6/6 API)와 로컬 .psd 폴더 실시간 감시 자동 재검증이 동작한다", async () => {
