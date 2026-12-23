@@ -608,7 +608,7 @@ export const STUDIO_COMMAND_CATALOG: readonly StudioCommandCatalogEntry[] =
     }),
     defineCommand({
       id: "file.import-interchange",
-      labels: [ko("ORA · CBZ · WILL 가져오기…"), en("Import ORA · CBZ · WILL…")],
+      labels: [ko("ORA · CBZ · WILL · CLIP 가져오기…"), en("Import ORA · CBZ · WILL · CLIP…")],
       aliases: [krita("Open ORA"), csp("파일 가져오기")],
       origins: [menu("file/import-ora-cbz")],
     }),

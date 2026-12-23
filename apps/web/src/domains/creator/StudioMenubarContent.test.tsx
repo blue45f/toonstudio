@@ -510,7 +510,7 @@ describe("StudioMenubarContent", () => {
       />
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "ORA · CBZ · WILL" }));
+    fireEvent.click(screen.getByRole("button", { name: "ORA · CBZ · WILL · CLIP" }));
     expect(interchangeImportInputRef.current.click).toHaveBeenCalledOnce();
     expect(screen.queryByLabelText("OpenRaster, CBZ 또는 WILL v1 가져오기")).toBeNull();
 
@@ -540,7 +540,7 @@ describe("StudioMenubarContent", () => {
     );
     await waitFor(() => {
       const interchangeButtons = screen.getAllByRole("button", {
-        name: "ORA · CBZ · WILL",
+        name: "ORA · CBZ · WILL · CLIP",
       });
       expect(interchangeButtons.length).toBeGreaterThan(0);
       for (const button of interchangeButtons) {

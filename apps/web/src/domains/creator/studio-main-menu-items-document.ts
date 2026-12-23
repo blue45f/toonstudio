@@ -104,7 +104,7 @@ export function buildStudioFileMenuItems({
       id: "import-ora-cbz",
       commandId: "file.import-interchange",
       searchActivation: "execute",
-      label: "ORA · CBZ · WILL 가져오기…",
+      label: "ORA · CBZ · WILL · CLIP 가져오기…",
       icon: Package,
       disabled: state.interchangeImportBusy || state.collaborationDocumentLocked,
       unavailableReason: state.interchangeImportBusy

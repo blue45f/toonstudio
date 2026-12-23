@@ -112,12 +112,11 @@ function localizeItemLabel(
   ) {
     return item.label;
   }
-  if (path === "file/import-ora-cbz" && !/\bWILL\b/iu.test(label)) {
-    const withWill = label.replace(
-      /ORA\s*\/\s*CBZ/iu,
-      (formats) => `${formats} / WILL`,
-    );
-    return withWill === label ? `${label} · WILL` : withWill;
+  // 언어 팩의 번역은 ORA와 CBZ만 적는다. 뒤에 늘어난 형식을 붙인다.
+  if (path === "file/import-ora-cbz" && !/\bCLIP\b/iu.test(label)) {
+    const added = ["WILL", "CLIP"].filter((format) => !new RegExp(`\\b${format}\\b`, "iu").test(label));
+    const extended = label.replace(/ORA(\s*\/\s*)CBZ(?:\s*\/\s*WILL)?/iu, (formats: string, slash: string) => [formats, ...added].join(slash));
+    return extended === label ? [label, ...added].join(" · ") : extended;
   }
   if (path === "view/reset-rotation") {
     return label.replace("{angle}", String(state.canvasRotation));
