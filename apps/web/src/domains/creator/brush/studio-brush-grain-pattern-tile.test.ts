@@ -90,6 +90,27 @@ describe("브러시 파일의 무늬를 질감 타일로 옮기기", () => {
     expect(screenWidth).toBe(700);
   });
 
+  it("중간 그림 한도를 넘는 원본도 타일 크기를 제한하면서 문서상의 폭을 지킨다", () => {
+    const source = pattern(1_536, 1_024, (x, y) => 128 + 60 * Math.sin(x / 150) * Math.cos(y / 120));
+    const { width, height, screenWidth } = drawn(source, 1);
+    expect(width * height).toBeLessThanOrEqual(STUDIO_BRUSH_GRAIN_PICTURE_LIMITS.texels);
+    expect(width / height).toBeCloseTo(source.width / source.height, 1);
+    expect(screenWidth).toBe(source.width);
+  });
+
+  it("큰 무늬의 고운 결은 거대한 중간 그림 없이 원래 크기로 잘라 낸다", () => {
+    const checker = (x: number, y: number) => ((x + y) % 2 ? 220 : 40);
+    const { texels, texelSize } = drawn(pattern(1_536, 1_024, checker), 1);
+    expect(texelSize).toBe(1);
+    // 기존 작은 원본 경로와 같은 1px 무늬를 같은 자리에 잘라 동일하게 적는다.
+    expect(texels).toEqual(drawn(pattern(600, 600, checker), 1).texels);
+  });
+
+  it("거대한 주장 크기와 실제 텍셀 수가 맞지 않는 원본은 중간 그림을 만들기 전에 거절한다", () => {
+    expect(() => studioBrushGrainPatternTiler({ width: 65_536, height: 65_536, luminance: new Uint8Array(4) })).toThrow(RangeError);
+    expect(() => studioBrushGrainPatternTiler({ width: 10, height: 10, luminance: new Uint8Array(4) })).toThrow(RangeError);
+  });
+
   it("한도보다 넓은 무늬의 고운 결은 뭉개지 않고, 가운데를 제 크기로 잘라 잇는다", () => {
     const source = pattern(600, 600, paper(2.5)), { width, height, texels, texelSize } = drawn(source, 1);
     expect(texelSize).toBe(1);
