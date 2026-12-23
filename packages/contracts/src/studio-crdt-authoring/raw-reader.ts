@@ -16,7 +16,7 @@ export interface StudioCrdtDecodedAuthoring {
   rawByEntity: ReadonlyMap<string, unknown>;
 }
 const SAMPLE_KEYS = ["points", "pressures", "tiltXs", "tiltYs", "twists", "speeds", "tangentialPressures", "altitudeAngles", "azimuthAngles", "contactWidths", "contactHeights", "sampleTimeOffsets"] as const;
-const STRING_KEYS = ["fill", "brush", "blendMode", "brushCatalogId", "brushCatalogName"] as const;
+const STRING_KEYS = ["fill", "fillRule", "brush", "blendMode", "brushCatalogId", "brushCatalogName"] as const;
 const JSON_KEYS = ["gradient", "pattern", "brushDynamics", "brushTip", "strokeStyle", "shapeParams", "sketch", "symmetry", "extensions"] as const;
 const SCENE_TYPES = new Set(["text", "bubble", "sticker", "frame", "focusLines", "speedLines", "reference"]);
 

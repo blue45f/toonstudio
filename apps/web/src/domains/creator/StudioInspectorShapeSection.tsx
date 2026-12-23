@@ -167,7 +167,8 @@ export function StudioInspectorShapeSection({
             </div>
           </div>
         )}
-        {(selected.kind === "freehand" || selected.kind === undefined) && (
+        {/* 채운 면이 없는 선과 지운 자국에는 비울 면이 없다. 캔버스와 내보내기도 채운 획에서만 이 값을 읽는다. */}
+        {(selected.kind === "freehand" || selected.kind === undefined) && selected.fill && selected.mode !== "eraser" && (
           <label className="flex min-h-11 items-center justify-between gap-2 text-xs text-fg-2 [word-break:keep-all]">
             <span>{evenoddLabel}</span>
             <input
