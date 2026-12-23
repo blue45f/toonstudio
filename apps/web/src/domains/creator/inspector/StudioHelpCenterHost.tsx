@@ -12,6 +12,7 @@ import {
 import { subscribeStudioHelpHub } from "./help-hub-channel";
 import { resolveStudioHelpSurface } from "./help-surface-routing";
 
+import { STUDIO_GUIDED_HELP_COMMANDS } from "../drawing/guided-help-commands";
 import type { StudioHelpCenterSection } from "../studio-help-center-channel";
 import type { StudioHelpHubActions, StudioHelpHubTab } from "./help-hub-channel";
 
@@ -88,8 +89,9 @@ const CLOSED_STATE: StudioHelpCenterState = {
   hubActions: {},
 };
 
+/** 길잡이 글이 없는 명령은 그 명령의 이름과 단축키, 관련 기능을 적은 도움말로 연다. 길잡이로 열면 첫 화면만 나온다. */
 function currentToolSurface(toolCommandId: string | null): StudioHelpSurface {
-  return toolCommandId ? "guided" : "context";
+  return toolCommandId && STUDIO_GUIDED_HELP_COMMANDS.has(toolCommandId) ? "guided" : "context";
 }
 
 export function StudioHelpCenterHost() {

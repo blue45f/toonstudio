@@ -30,6 +30,7 @@ export function buildStudioAnimationMenuItems({
     {
       id: "timeline",
       commandId: "animation.timeline",
+      searchActivation: "execute",
       label: state.animationTimelineOpen ? "타임라인 닫기" : "타임라인 열기",
       labelEn: state.animationTimelineOpen ? "Close timeline" : "Open timeline",
       icon: SlidersHorizontal,
@@ -46,6 +47,7 @@ export function buildStudioAnimationMenuItems({
     {
       id: "frame-anim",
       commandId: "animation.frame-cel",
+      searchActivation: "execute",
       label: "프레임 애니메이션…",
       labelEn: "Frame animation…",
       icon: Film,
@@ -56,6 +58,7 @@ export function buildStudioAnimationMenuItems({
     {
       id: "onion-skin",
       commandId: "animation.onion-skin",
+      searchActivation: "execute",
       label: "어니언 스킨",
       labelEn: "Onion skin",
       icon: Layers2,

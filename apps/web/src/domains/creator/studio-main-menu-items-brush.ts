@@ -101,6 +101,7 @@ export function buildStudioBrushMenuItems({
     {
       id: "preset-browser",
       commandId: "brush.preset-browser",
+      searchActivation: "execute",
       label: `${STUDIO_BRUSH_LABELS.choose}…`,
       icon: LibraryBig,
       onSelect: () => {
@@ -110,6 +111,7 @@ export function buildStudioBrushMenuItems({
     {
       id: "brush-studio",
       commandId: "brush.studio",
+      searchActivation: "execute",
       label: `${STUDIO_BRUSH_LABELS.editCurrent}…`,
       icon: SlidersHorizontal,
       onSelect: () => {
@@ -130,6 +132,7 @@ export function buildStudioBrushMenuItems({
     {
       id: "natural-media",
       commandId: "brush.natural-media",
+      searchActivation: "execute",
       label: `${STUDIO_BRUSH_LABELS.editCurrent} · 자연 매체…`,
       icon: Droplets,
       onSelect: () => {
@@ -139,6 +142,7 @@ export function buildStudioBrushMenuItems({
     {
       id: "my-brushes",
       commandId: "brush.saved-library",
+      searchActivation: "execute",
       label: `${STUDIO_BRUSH_LABELS.manage}…`,
       icon: BookMarked,
       onSelect: () => {
@@ -148,6 +152,7 @@ export function buildStudioBrushMenuItems({
     {
       id: "import-pack",
       commandId: "brush.import-pack",
+      searchActivation: "execute",
       label: "브러시 가져오기 (ABR · MYB · KPP)…",
       icon: Upload,
       separatorAfter: true,
@@ -158,6 +163,7 @@ export function buildStudioBrushMenuItems({
     {
       id: "bg",
       commandId: "brush.background-tone",
+      searchActivation: "execute",
       legacyPath: "draw/bg",
       label: "배경·톤 열기",
       icon: Mountain,
@@ -168,6 +174,7 @@ export function buildStudioBrushMenuItems({
     {
       id: "style",
       commandId: "brush.palette-brand",
+      searchActivation: "execute",
       legacyPath: "draw/style",
       label: "작품 팔레트",
       icon: Palette,
@@ -179,6 +186,7 @@ export function buildStudioBrushMenuItems({
     {
       id: "pixel-art",
       commandId: "brush.pixel-art",
+      searchActivation: "execute",
       label: state.pixelArtEnabled ? "픽셀 아트 끄기" : "픽셀 아트",
       labelEn: state.pixelArtEnabled ? "Turn off pixel art" : "Pixel art",
       icon: Grid2x2,
@@ -191,6 +199,7 @@ export function buildStudioBrushMenuItems({
     {
       id: "silk-flow",
       commandId: "brush.silk-flow",
+      searchActivation: "execute",
       label: "대칭 그리기",
       labelEn: "Silk symmetry",
       icon: Wind,

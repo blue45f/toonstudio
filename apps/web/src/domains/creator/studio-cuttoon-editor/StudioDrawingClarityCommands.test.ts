@@ -4,7 +4,7 @@ import {
   createStudioCommandExecutionBindings,
   type StudioCommandExecutionMenuGroup,
 } from "../hardware/command-execution-registry";
-import { createStudioDrawingClarityCommandBindings } from "./StudioDrawingClarityCommands";
+import { createStudioDrawingClarityCommandBindings, studioDrawingCommandItem } from "./StudioDrawingClarityCommands";
 
 function presentation() { return { showSavedLayout: vi.fn(), openInspector: vi.fn(), openLayers: vi.fn(), openPages: vi.fn(), closePanels: vi.fn() }; }
 
@@ -24,6 +24,16 @@ describe("간단한 그리기 검색 명령의 목적지", () => {
     expect(original).toHaveBeenCalledOnce();
     expect(ui[destination]).toHaveBeenCalledOnce();
     expect(ui[destination].mock.invocationCallOrder[0]).toBeLessThan(original.mock.invocationCallOrder[0] ?? 0);
+  });
+
+  it.each([
+    ["window.left-panel", "왼쪽 패널 숨기기", "왼쪽 패널 보이기"], ["window.right-panel", "속성 패널 숨기기", "속성 패널 보이기"],
+    ["window.page-sequence", "페이지 시퀀스 닫기", "페이지 시퀀스 열기"], ["window.command-bar", "명령 바 숨기기", "명령 바 표시"],
+  ])("%s는 패널을 여는 명령이므로 «%s»가 아니라 «%s»라고 적는다", (commandId, label, opening) => {
+    const row = { commandId, label, checked: true, onSelect: vi.fn(), searchActivation: "execute" as const };
+    expect(createStudioDrawingClarityCommandBindings([{ items: [row] }], presentation())[0]?.label).toBe(opening);
+    expect(studioDrawingCommandItem(row)).toMatchObject({ label: opening, checked: undefined });
+    expect(studioDrawingCommandItem({ ...row, disabled: true }).label).toBe(label);
   });
 
   it("레이어 탭 열기가 없는 화면은 예전처럼 인스펙터를 연다", () => {

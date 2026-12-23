@@ -60,6 +60,7 @@ export function buildStudioWindowMenuItems({
       label: "표준 작업",
       labelEn: "Standard workspace",
       icon: LayoutTemplate,
+      checked: state.uiDensityMode === undefined ? undefined : state.uiDensityMode === "simple",
       onSelect: () => {
         editor.setStudioUiDensity("simple");
       },
@@ -71,6 +72,7 @@ export function buildStudioWindowMenuItems({
       label: "집중 작업",
       labelEn: "Focus workspace",
       icon: Minimize2,
+      checked: state.uiDensityMode === undefined ? undefined : state.uiDensityMode === "focus",
       onSelect: () => {
         editor.setStudioUiDensity("focus");
         ui.collapseSidePanels();
@@ -84,6 +86,7 @@ export function buildStudioWindowMenuItems({
       labelEn: "All features",
       icon: LayoutGrid,
       separatorAfter: true,
+      checked: state.uiDensityMode === undefined ? undefined : state.uiDensityMode === "full",
       onSelect: () => {
         editor.setStudioUiDensity("full");
         // 집중 작업이 접은 패널까지 되돌려야 "전체"다. 밀도만 복원하면 접힌 상태에서 이
@@ -200,6 +203,7 @@ export function buildStudioWindowMenuItems({
     {
       id: "template",
       commandId: "insert.template",
+      searchActivation: "execute",
       legacyPath: "insert/template",
       label: "템플릿 · 소재",
       icon: LayoutTemplate,

@@ -37,6 +37,7 @@ export function buildStudioProjectMenuItems({
     {
       id: "quick-start",
       commandId: "file.quick-start",
+      searchActivation: "execute",
       label: "빠른 시작 · 새 작업…",
       labelEn: "Quick start…",
       icon: FilePlus2,
@@ -58,6 +59,7 @@ export function buildStudioProjectMenuItems({
     {
       id: "publish-preflight",
       commandId: "file.publish-preflight",
+      searchActivation: "execute",
       label: "게시 사전검사…",
       labelEn: "Publish preflight…",
       icon: ListChecks,
@@ -68,6 +70,7 @@ export function buildStudioProjectMenuItems({
     {
       id: "publish-package",
       commandId: "file.publish-package",
+      searchActivation: "execute",
       label: "게시 패키지…",
       labelEn: "Publish package…",
       icon: PackageCheck,
@@ -78,6 +81,7 @@ export function buildStudioProjectMenuItems({
     {
       id: "rights-manifest",
       commandId: "file.rights-manifest",
+      searchActivation: "execute",
       label: "소재 권리 감사…",
       labelEn: "Asset rights audit…",
       icon: ShieldCheck,

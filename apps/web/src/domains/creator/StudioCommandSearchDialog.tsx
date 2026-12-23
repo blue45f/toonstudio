@@ -22,15 +22,11 @@ import {
 import {
   executeStudioSearchAlternative,
   resolveStudioSearchEntryUnavailability,
-  studioDiscoverableSearchIndex,
   type StudioSearchAlternativeIntent,
   type StudioSearchUnavailabilityGuidance,
 } from "./planning/studio-command-search-unavailability";
-import {
-  getStudioCommandExecutionBindings,
-  subscribeStudioCommandExecutionBindings,
-  type StudioCommandExecutionBinding,
-} from "./hardware/command-execution-registry";
+import { useStudioSearchCommandBindings, useStudioSearchIndex } from "./planning/studio-command-search-bindings";
+import type { StudioCommandExecutionBinding } from "./hardware/command-execution-registry";
 import { searchStudio } from "./studio-command-search";
 import { getStudioShortcuts, studioShortcutFor, subscribeStudioShortcuts } from "./shortcuts/studio-command-shortcut";
 import { studioSearchCopy, studioSearchEntryName } from "./planning/studio-command-search-copy";
@@ -254,15 +250,11 @@ export function StudioCommandSearchDialog({
   const inputRef = useRef<HTMLInputElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
   const imeGuard = usePaletteImeGuard(open);
-  const commandExecutionBindings = useSyncExternalStore(
-    subscribeStudioCommandExecutionBindings,
-    getStudioCommandExecutionBindings,
-    getStudioCommandExecutionBindings,
-  );
+  const commandExecutionBindings = useStudioSearchCommandBindings();
 
   const shortcuts = useSyncExternalStore(subscribeStudioShortcuts, getStudioShortcuts, getStudioShortcuts);
 
-  const searchIndex = useMemo(() => studioDiscoverableSearchIndex(), []);
+  const searchIndex = useStudioSearchIndex(commandExecutionBindings);
   const scopeKinds = STUDIO_COMMAND_SEARCH_SCOPE_KINDS[scope];
   const outcome: StudioSearchOutcome = useMemo(
     () => searchStudio(query, scopeKinds ? { kinds: scopeKinds } : {}, searchIndex),

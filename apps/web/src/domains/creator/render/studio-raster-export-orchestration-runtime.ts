@@ -81,6 +81,8 @@ export interface StudioRasterExportOrchestrationInput {
   readonly setMasterEditMode: (active: boolean) => void;
   readonly setIsExporting: (exporting: boolean) => void;
   readonly setError: (message: string | null) => void;
+  /** 페이지 그림을 클립보드에 넣은 뒤 부른다. 화면은 달라지지 않으므로 알려 주어야 한다. */
+  readonly onCopied?: () => void;
   readonly setCurrentPageId: (pageId: string) => void;
 }
 
@@ -136,6 +138,7 @@ export function createStudioRasterExportOrchestration({
   setMasterEditMode,
   setIsExporting,
   setError,
+  onCopied,
   setCurrentPageId,
 }: StudioRasterExportOrchestrationInput): StudioRasterExportOrchestration {
   const restoreSelectedIdIfNeeded = (previousSelectedId: string | null | undefined) => {
@@ -386,6 +389,7 @@ export function createStudioRasterExportOrchestration({
       const { copyCanvasToClipboard } = await import("../export/studio-export");
       await copyCanvasToClipboard(canvas);
       setError(null);
+      onCopied?.();
     } catch (error) {
       setError(error instanceof Error ? error.message : "클립보드 복사에 실패했어요.");
     } finally {

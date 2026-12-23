@@ -46,13 +46,15 @@ import type Konva from "konva";
 
 // Encoders and file sinks are not the subject here; the capture geometry is. Keeping the real
 // modules would only add DOM/worker requirements between the Stage read and the assertion.
+const copyCanvasToClipboard = vi.hoisted(() => vi.fn(async () => undefined));
+
 vi.mock("../export/studio-export", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../export/studio-export")>();
   return {
     ...actual,
     canvasToBlob: async () => new Blob([]),
     downloadBlob: () => undefined,
-    copyCanvasToClipboard: async () => undefined,
+    copyCanvasToClipboard,
   };
 });
 
@@ -308,6 +310,7 @@ function createOrchestration(
       canvas: HTMLCanvasElement,
       settings: WatermarkSettings,
     ) => void;
+    onCopied?: () => void;
   } = {},
 ) {
   const errors: (string | null)[] = [];
@@ -343,10 +346,25 @@ function createOrchestration(
     setMasterEditMode: () => undefined,
     setIsExporting: (exporting) => host.setIsExporting(exporting),
     setError: (message) => errors.push(message),
+    onCopied: watermarkOptions.onCopied,
     setCurrentPageId: () => undefined,
   });
   return { orchestration, errors };
 }
+
+it("페이지 그림을 실제로 복사한 뒤에만 복사했다고 알린다", async () => {
+  const onCopied = vi.fn();
+  const host = createStageHost({ canvasFlipH: false, canvasRotation: 0 });
+  const { orchestration, errors } = createOrchestration(host, [createPage("page-1")], { onCopied });
+
+  await orchestration.handleCopyToClipboard();
+  expect(onCopied).toHaveBeenCalledOnce();
+
+  copyCanvasToClipboard.mockRejectedValueOnce(new Error("복사하지 못했어요."));
+  await orchestration.handleCopyToClipboard();
+  expect(onCopied).toHaveBeenCalledOnce();
+  expect(errors.at(-1)).toBe("복사하지 못했어요.");
+});
 
 describe("stage raster is always the full document raster", () => {
   const viewStates = [

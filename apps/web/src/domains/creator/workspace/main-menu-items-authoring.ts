@@ -106,6 +106,7 @@ export function buildStudioCanvasSurfaceMenuItems({
       return [{
         id: item.id,
         commandId: item.commandId,
+        searchActivation: "execute",
         label: `현재 캔버스 · ${preset.labelKo}`,
         labelEn: `Current canvas · ${preset.labelEn}`,
         icon: Scaling,
@@ -120,6 +121,7 @@ export function buildStudioCanvasSurfaceMenuItems({
     {
       id: "canvas-settings",
       commandId: "canvas.document-settings",
+      searchActivation: "execute",
       label: "캔버스 크기 · 문서 설정…",
       labelEn: "Canvas size and document settings…",
       icon: Ruler,
@@ -130,6 +132,7 @@ export function buildStudioCanvasSurfaceMenuItems({
     {
       id: "webtoon-guides",
       commandId: "canvas.webtoon-guides",
+      searchActivation: "execute",
       label: "웹툰 플랫폼 규격 가이드",
       labelEn: "Webtoon platform width guides",
       icon: Smartphone,
@@ -142,6 +145,7 @@ export function buildStudioCanvasSurfaceMenuItems({
     {
       id: "grid",
       commandId: "canvas.grid",
+      searchActivation: "execute",
       label: "그리드",
       labelEn: "Grid",
       icon: Grid3x3,
@@ -156,6 +160,7 @@ export function buildStudioCanvasSurfaceMenuItems({
     {
       id: "sticky-note",
       commandId: "canvas.sticky-note",
+      searchActivation: "execute",
       label: "스티키 노트",
       labelEn: "Sticky note",
       icon: StickyNote,
@@ -202,6 +207,7 @@ export function buildStudioDialogueMenuItems({
     {
       id: "dialogue-batch",
       commandId: "text.dialogue-batch",
+      searchActivation: "execute",
       label: "대사 일괄 편집…",
       labelEn: "Batch dialogue editing…",
       icon: MessageSquare,
@@ -212,6 +218,7 @@ export function buildStudioDialogueMenuItems({
     {
       id: "dialogue-translate",
       commandId: "text.dialogue-translate",
+      searchActivation: "execute",
       label: "대사 번역 · 다국어…",
       labelEn: "Dialogue translation…",
       icon: Languages,
@@ -222,6 +229,7 @@ export function buildStudioDialogueMenuItems({
     {
       id: "localization-qa",
       commandId: "text.localization-qa",
+      searchActivation: "execute",
       label: "현지화 QA · 넘침·문체 검사…",
       labelEn: "Localization QA…",
       icon: ScanText,
