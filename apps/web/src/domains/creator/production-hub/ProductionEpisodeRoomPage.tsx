@@ -7,8 +7,8 @@ import {
   type ReviewDecision,
   type ReviewLane,
 } from "@toonstudio/contracts/production";
-import { ArrowLeft, Compass, Download, Layers3, Link2, ListPlus, MoreHorizontal, PenLine } from "lucide-react";
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { ArrowLeft, Bell, BookOpenText, Compass, Download, GitCompareArrows, Layers3, Link2, ListChecks, ListPlus, MessageCircleQuestion, Milestone, Vote } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, Navigate, useLocation, useParams, useSearchParams } from "react-router-dom";
 
 import { activeClarificationAssignmentIds } from "./production-clarification-actor";
@@ -19,9 +19,11 @@ import { ProductionEpisodeQcChecklist } from "./ProductionEpisodeQcChecklist";
 import { EpisodeCorrectionExample } from "./EpisodeCorrectionExample";
 import { EpisodeCutStrip } from "./EpisodeCutStrip";
 import { currentEpisodeHandoff } from "./handoff-next-process-model";
-import { episodeQuestionAnchor } from "./episode-cut-strip-model";
+import { episodeQuestionAnchor, focusEpisodeQuestion } from "./episode-cut-strip-model";
 import { ProductionEpisodeReviewRoom } from "./ProductionEpisodeReviewRoom";
-import { ProductionProjectHeader } from "./ProductionProjectHeader";
+import { ProductionFold } from "./ProductionFold";
+import { ProductionProjectHeader, type ProductionHeaderTool } from "./ProductionProjectHeader";
+import { ProductionSceneFigure } from "./ProductionSceneFigure";
 import { ProductionSampleJourneyGuide } from "./ProductionSampleJourneyGuide";
 import { SampleEpisodeBrief } from "./SampleEpisodeBrief";
 import { sampleLessonForEpisode } from "./sample-episode-lesson";
@@ -77,13 +79,12 @@ import { productionSurfacePath } from "./production-project-surfaces";
 import { deriveEpisodeStageStates } from "./production-episode-stage";
 import { buildProductionReviewDeepLinkPath } from "./production-review-deep-link-model";
 import { episodeListPath } from "./production-work-focus";
-import { ProductionAvatar, ProductionEmptyState, ProductionPill, ProductionSectionCard } from "./production-ui";
+import { ProductionAvatar, ProductionEmptyState, ProductionPill } from "./production-ui";
 import { usePreferredRoleLens } from "./use-preferred-role-lens";
 import { useProductionProjectSession } from "./use-production-project-session";
 
 import { useSession } from "@/domains/auth/public/session/auth-session-store";
 import { FlowProgress } from "@/shared/components/layout/FlowProgress";
-import { MoreMenu } from "@/shared/components/scene/MoreMenu";
 import { LAYOUT_TOKENS } from "@/shared/components/layout/layout-tokens";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { copyText } from "@/shared/lib/copy-text";
@@ -116,13 +117,15 @@ function RoomState({ children, kind }: { readonly children: ReactNode; readonly 
 export function ProductionEpisodeRoomPage() {
   const params = useParams<{ projectId: string; episodeId: string }>();
   const [searchParams, setSearchParams] = useSearchParams();
-  const { state: listState } = useLocation();
+  const { state: listState, hash, key: locationKey } = useLocation();
   const actorId = useApp((state) => state.userId);
   const { ready: authReady } = useSession();
   const project = useProductionProjectSession(params.projectId, actorId, productionDemoAdapter, { authReady });
   const [roleLens, setRoleLens] = usePreferredRoleLens("art");
-  const [planningOpen, setPlanningOpen] = useState(false);
-  const [teamVoteOpen, setTeamVoteOpen] = useState(false);
+  const [noteJump, setNoteJump] = useState<{ readonly threadId: string; readonly count: number } | null>(null);
+  useEffect(() => {
+    if (noteJump) focusEpisodeQuestion(noteJump.threadId);
+  }, [noteJump]);
   const [convertedThreadIds, setConvertedThreadIds] = useState<readonly string[]>([]);
   const [copiedRoomUrl, setCopiedRoomUrl] = useState<"idle" | "copied" | "failed">("idle");
   const [redlineLayer, setRedlineLayer] = useState<RedlineLayerId>(() =>
@@ -386,56 +389,40 @@ export function ProductionEpisodeRoomPage() {
     setConvertedThreadIds((prev) => (prev.includes(thread.id) ? prev : [...prev, thread.id]));
   };
 
+  const tools: readonly ProductionHeaderTool[] = [
+    { id: "manuscripts", label: bt("원고·버전", "Manuscripts"), icon: Layers3, to: productionSurfacePath(aggregate.projectId, "manuscripts", `episode=${encodeURIComponent(episode.episodeId)}`) },
+    { id: "copy-link", label: bt("회차 룸 링크 복사", "Copy episode link"), icon: Link2, onSelect: () => void handleCopyEpisodeRoomUrl() },
+    { id: "csv", label: bt("회차 점검·질문 CSV", "Export episode CSV"), icon: Download, onSelect: handleExportEpisodeCsv },
+    ...(project.isDemo ? [{
+      id: "tour",
+      label: bt("샘플 둘러보기", "Tour the sample"),
+      icon: Compass,
+      panel: { children: <ProductionSampleJourneyGuide location="episode-room" episodeId={episode.episodeId} /> },
+    }] : []),
+  ];
+  const hasCuts = aggregate.cutPlans.some((cut) => cut.projectId === aggregate.projectId && cut.episodeId === episode.episodeId);
+  const blockingCount = clarifications.filter((thread) => thread.blocking && thread.status === "open").length;
+  const questionHash = hash === "#production-episode-questions" || hash.startsWith(`#${episodeQuestionAnchor("")}`);
+  const questionSignal = noteJump ? `note-${noteJump.count}` : questionHash ? `hash-${locationKey}` : null;
+
   return (
     <div data-creator-workflow="production-episode" data-route-ready="production-episode" className="min-h-dvh bg-canvas text-fg">
-      <ProductionProjectHeader compact aggregate={aggregate} access={project.access} roleLens={roleLens} onRoleLensChange={setRoleLens} saveState={project.saveState} isDemo={project.isDemo} />
-      <div className="border-b border-line bg-card px-4 py-4 sm:px-6">
-        <div className={cn("mx-auto min-w-0 max-w-full", LAYOUT_TOKENS.width.app)}>
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="min-w-0">
-              <Link
-                className="inline-flex min-h-11 min-w-11 items-center gap-1 text-xs font-semibold text-fg-3 hover:text-accent"
-                to={episodeListPath(aggregate.projectId, episode.episodeId, listState, episode.state === "published" || episode.state === "cancelled")}
-              >
-                <ArrowLeft className="size-3.5" aria-hidden="true" />
-                {bt("회차 목록", "Episodes")}
-              </Link>
-              <h1 className="mt-0.5 truncate text-2xl font-semibold tracking-tight text-fg">{episodeTitle}</h1>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <ProductionPill tone={episodeStateTone(episode.state)}>{episodeStateLabel(episode.state, bt)}</ProductionPill>
-              {readiness ? (
-                <ProductionPill tone={readiness.ready ? "success" : "danger"}>
-                  {formatI18nTemplate(bt("인계 준비도 {v0}", "Handoff readiness {v0}"), { v0: readiness.score })}
-                </ProductionPill>
-              ) : null}
-              <Link className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5" })} to={productionSurfacePath(aggregate.projectId, "manuscripts", `episode=${encodeURIComponent(episode.episodeId)}`)}>
-                <Layers3 className="size-4" aria-hidden="true" />
-                {bt("원고·버전", "Manuscripts")}
-              </Link>
-              <MoreMenu label={bt("더보기", "More")} icon={MoreHorizontal} items={[
-                { label: copiedRoomUrl === "copied" ? bt("회차 룸 링크 복사됨", "Copied link") : copiedRoomUrl === "failed" ? bt("복사 실패", "Copy failed") : bt("회차 룸 링크 복사", "Copy episode link"), icon: Link2, onSelect: () => void handleCopyEpisodeRoomUrl() },
-                { label: bt("회차 점검·질문 CSV", "Export episode CSV"), icon: Download, onSelect: handleExportEpisodeCsv },
-              ]} />
-            </div>
-          </div>
-          {/* 회차 방의 주인공은 컷 줄이다. 체험 안내와 단계 표시는 그 아래. */}
-          <div className="mt-3"><EpisodeCutStrip aggregate={aggregate} episodeId={episode.episodeId} clarifications={clarifications} /></div>
-          {project.isDemo ? <div className="mt-3"><ProductionSampleJourneyGuide location="episode-room" episodeId={episode.episodeId} /></div> : null}
-          <div className="mt-4 max-w-full overflow-x-auto snap-x snap-mandatory">
-            <FlowProgress
-              ariaLabel={bt("회차 진행 단계", "Episode stages")}
-              steps={flowProgressSteps}
-              nextAction={nextFlowStep ? { label: nextFlowStep.label, href: nextFlowStep.href } : null}
-              nextPrefix={bt("다음 작업", "Next step")}
-              allDoneLabel={episode.state === "cancelled" ? bt("취소된 회차예요", "This episode is cancelled") : bt("모든 단계를 마쳤어요", "All stages are complete")}
-              className="min-w-0 max-w-full [&_ol]:max-w-full [&_ol]:snap-x [&_ol]:snap-mandatory [&_ol>li]:shrink-0 [&_ol>li]:snap-start"
-            />
-          </div>
+      <ProductionProjectHeader compact aggregate={aggregate} access={project.access} roleLens={roleLens} onRoleLensChange={setRoleLens} saveState={project.saveState} isDemo={project.isDemo} tools={tools} />
+      <div className={cn("mx-auto min-w-0 max-w-full px-4 pb-8 sm:px-6", LAYOUT_TOKENS.width.app)}>
+        <div className="flex min-w-0 items-center gap-2">
+          <Link
+            className="-ms-3 inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg text-fg-2 hover:text-accent"
+            aria-label={bt("회차 목록", "Episodes")}
+            to={episodeListPath(aggregate.projectId, episode.episodeId, listState, episode.state === "published" || episode.state === "cancelled")}
+          >
+            <ArrowLeft className="size-5" aria-hidden="true" />
+          </Link>
+          <h1 className="min-w-0 flex-1 truncate text-xl font-bold tracking-tight text-fg">{episodeTitle}</h1>
+          <ProductionPill tone={episodeStateTone(episode.state)}>{episodeStateLabel(episode.state, bt)}</ProductionPill>
         </div>
-      </div>
-
-      <div className={cn("mx-auto space-y-4 p-4 sm:p-6", LAYOUT_TOKENS.width.app)}>
+        {copiedRoomUrl !== "idle" ? <p role="status" className="py-1 text-xs text-fg-2">{copiedRoomUrl === "copied" ? bt("회차 룸 링크 복사됨", "Copied link") : bt("복사 실패", "Copy failed")}</p> : null}
+        {/* 회차 방의 주인공은 컷 줄이다. 쪽지를 누르면 아래 질문 목록이 펴지며 그 질문으로 간다. */}
+        <div className="my-4">{!hasCuts && !sampleLesson ? <ProductionSceneFigure scene="lanternstairs">{bt("아직 컷이 없어요", "No cuts yet")}</ProductionSceneFigure> : null}<EpisodeCutStrip aggregate={aggregate} episodeId={episode.episodeId} clarifications={clarifications} onOpenNote={(threadId) => setNoteJump((current) => ({ threadId, count: (current?.count ?? 0) + 1 }))} /></div>
         {project.notice ? (
           <div className={cn("rounded-xl border px-3 py-2 text-xs", project.saveState === "error" ? "border-bad/30 bg-bad/10 text-fg" : "border-good/30 bg-good/10 text-fg")} role="status">
             {project.notice}
@@ -460,30 +447,9 @@ export function ProductionEpisodeRoomPage() {
           />
         )}
 
-        <div id="production-episode-qc" tabIndex={-1} className="scroll-mt-24">
-          <ProductionEpisodeQcChecklist aggregate={aggregate} episodeId={episode.episodeId} />
-        </div>
-
-        {!sampleLesson && (
-          <EpisodeCorrectionExample
-            key={episode.episodeId}
-            layer={redlineLayer}
-            gate={handoffGate}
-            onLayer={selectRedlineLayer}
-            onGate={selectHandoffGate}
-            initiallyOpen={searchParams.has("redline") || searchParams.has("gate")}
-          />
-        )}
-
-        <section className="rounded-2xl border border-line bg-card p-4" aria-label={bt("이 회차의 협업 알림", "Collaboration alerts for this episode")}>
-          <ProductionCollabInboxSection aggregate={aggregate} actorId={actorId} episodeId={episode.episodeId} />
-        </section>
-
-        <div id="production-episode-questions" tabIndex={-1} className="grid scroll-mt-24 gap-4 xl:grid-cols-3">
-          <ProductionSectionCard
-            title={bt("질문·결정", "Questions & decisions")}
-            description={bt("장면과 컷에 붙은 협업 질문이에요. 진행을 막는 질문은 답이 기록될 때까지 다음 공정을 잠가요.", "Questions pinned to scenes and cuts. Blocking questions lock the next step until answered.")}
-          >
+        <ProductionFold id="production-episode-questions" className="mt-6 scroll-mt-24 border-t" icon={MessageCircleQuestion} label={bt("질문·결정", "Questions & decisions")} count={clarifications.length} testId="episode-room-questions"
+          defaultOpen={questionHash} openSignal={questionSignal}
+          note={blockingCount ? <span className="size-2.5 rounded-full bg-bad" role="img" aria-label={bt("진행 막힘", "Blocking")} /> : null}>
             {clarifications.length ? (
               <ul className="space-y-2">
                 {clarifications.map((thread) => {
@@ -491,7 +457,7 @@ export function ProductionEpisodeRoomPage() {
                   const asker = productionAssignmentName(aggregate, thread.askedByAssignmentId);
                   const owner = productionAssignmentName(aggregate, thread.answerOwnerAssignmentId);
                   return (
-                    <li key={thread.id} id={episodeQuestionAnchor(thread.id)} tabIndex={-1} className={cn("scroll-mt-24 rounded-xl border p-3", blockingOpen ? "border-bad/35 bg-bad/10" : "border-line bg-panel")}>
+                    <li key={thread.id} id={episodeQuestionAnchor(thread.id)} tabIndex={-1} className={cn("scroll-mt-24 border-s-4 py-2 ps-3", blockingOpen ? "border-bad" : "border-line")}>
                       <div className="flex flex-wrap items-center gap-1.5">
                         <ProductionPill tone={blockingOpen ? "danger" : "neutral"}>
                           {blockingOpen ? bt("진행 막힘", "Blocking") : clarificationCategoryLabel(thread.category, bt)}
@@ -511,7 +477,7 @@ export function ProductionEpisodeRoomPage() {
                           isDemo={project.isDemo}
                           execute={project.execute}
                           lockedHint={project.isDemo
-                            ? formatI18nTemplate(bt("{v0}님(답변 담당)만 기록할 수 있어요. 위 \"내 역할\"을 스토리 작가로 바꿔 보세요.", "Only {v0} (answer owner) can record it. Switch \"My role\" above to Story writer."), { v0: owner })
+                            ? formatI18nTemplate(bt("{v0}님(답변 담당)만 기록할 수 있어요. 오른쪽 위 ⋯의 \"보기·권한\"에서 내 역할을 스토리 작가로 바꿔 보세요.", "Only {v0} (answer owner) can record it. Switch your role to Story writer under ⋯ → View & access."), { v0: owner })
                             : formatI18nTemplate(bt("{v0}님(답변 담당)만 기록할 수 있어요.", "Only {v0} (answer owner) can record it."), { v0: owner })}
                         />
                       ) : null}
@@ -522,7 +488,7 @@ export function ProductionEpisodeRoomPage() {
                             data-testid={`convert-clarification-task-${thread.id}`}
                             disabled={convertedThreadIds.includes(thread.id)}
                             onClick={() => void convertClarificationToTask(thread)}
-                            className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-line bg-card px-2.5 text-xs font-semibold text-fg-2 hover:border-accent hover:text-accent disabled:opacity-50"
+                            className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-line bg-card px-2.5 text-xs font-semibold text-fg-2 hover:border-accent hover:text-accent disabled:opacity-50"
                           >
                             <ListPlus className="size-3.5" aria-hidden="true" />
                             {convertedThreadIds.includes(thread.id)
@@ -539,12 +505,48 @@ export function ProductionEpisodeRoomPage() {
               <ProductionEmptyState title={bt("열린 질문이 없어요", "No open questions")} description={bt("인계 화면에서 질문을 남기면 여기에 모여요.", "Questions from the handoff show up here.")}
                 action={<Link className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11" })} to={productionSurfacePath(aggregate.projectId, "handoff", `episode=${encodeURIComponent(episode.episodeId)}`)}>{bt("인계 화면 열기", "Open handoff")}</Link>} />
             )}
-          </ProductionSectionCard>
+        </ProductionFold>
 
-          <ProductionSectionCard
-            title={bt("스토리 의도", "Story intent")}
-            description={plan ? formatI18nTemplate(bt("회차 기획 {v0}번째 버전 기준", "From episode plan version {v0}"), { v0: plan.revision }) : bt("회차 기획이 아직 없어요", "No episode plan yet")}
-          >
+        <ProductionFold id="production-episode-qc" className="scroll-mt-24" icon={ListChecks} label={bt("공개 전 점검", "Before release")} testId="episode-room-qc" defaultOpen={hash === "#production-episode-qc"} openSignal={hash === "#production-episode-qc" ? locationKey : null}>
+          <ProductionEpisodeQcChecklist aggregate={aggregate} episodeId={episode.episodeId} />
+        </ProductionFold>
+
+        <ProductionFold icon={Milestone} label={bt("회차 단계", "Episode stages")} testId="episode-room-stages" note={nextFlowStep ? <span className="truncate text-xs font-normal text-fg-2">{nextFlowStep.label}</span> : null}>
+          <div className="max-w-full overflow-x-auto snap-x snap-mandatory">
+            <FlowProgress
+              ariaLabel={bt("회차 진행 단계", "Episode stages")}
+              steps={flowProgressSteps}
+              nextAction={nextFlowStep ? { label: nextFlowStep.label, href: nextFlowStep.href } : null}
+              nextPrefix={bt("다음 작업", "Next step")}
+              allDoneLabel={episode.state === "cancelled" ? bt("취소된 회차예요", "This episode is cancelled") : bt("모든 단계를 마쳤어요", "All stages are complete")}
+              className="min-w-0 max-w-full [&_ol]:max-w-full [&_ol]:snap-x [&_ol]:snap-mandatory [&_ol>li]:shrink-0 [&_ol>li]:snap-start"
+            />
+          </div>
+          {readiness ? (
+            <ProductionPill tone={readiness.ready ? "success" : "danger"}>
+              {formatI18nTemplate(bt("인계 준비도 {v0}", "Handoff readiness {v0}"), { v0: readiness.score })}
+            </ProductionPill>
+          ) : null}
+        </ProductionFold>
+
+        {!sampleLesson && (
+          <EpisodeCorrectionExample
+            key={episode.episodeId}
+            layer={redlineLayer}
+            gate={handoffGate}
+            onLayer={selectRedlineLayer}
+            onGate={selectHandoffGate}
+            initiallyOpen={searchParams.has("redline") || searchParams.has("gate")}
+          />
+        )}
+
+        <ProductionFold icon={Bell} label={bt("협업 알림", "Collaboration alerts")} testId="episode-room-alerts">
+          <section aria-label={bt("이 회차의 협업 알림", "Collaboration alerts for this episode")}>
+            <ProductionCollabInboxSection aggregate={aggregate} actorId={actorId} episodeId={episode.episodeId} />
+          </section>
+        </ProductionFold>
+
+        <ProductionFold icon={BookOpenText} label={bt("스토리 의도", "Story intent")} testId="episode-room-story">
             {plan ? (
               <div className="space-y-2">
                 <div className="rounded-xl border border-accent/30 bg-accent-soft p-3">
@@ -569,13 +571,9 @@ export function ProductionEpisodeRoomPage() {
               <ProductionEmptyState title={bt("회차 기획이 없어요", "No episode plan")} description={bt("기획 화면에서 한 줄 요약과 클리프행어를 정하면 여기에 보여요.", "Set a logline and cliffhanger in Planning.")}
                 action={<Link className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11" })} to={productionSurfacePath(aggregate.projectId, "planning")}>{bt("기획 화면 열기", "Open planning")}</Link>} />
             )}
-          </ProductionSectionCard>
+        </ProductionFold>
 
-          <div className="space-y-4">
-            <ProductionSectionCard
-              title={bt("변경 영향", "Change impact")}
-              description={bt("확정한 뒤에 생긴 변경이 다음 공정, 일정, 계약에 주는 영향이에요.", "How changes after a lock affect later steps, schedule and contracts.")}
-            >
+        <ProductionFold icon={GitCompareArrows} label={bt("변경 영향", "Change impact")} count={openChanges.length} testId="episode-room-changes">
               {openChanges.length ? (
                 <ul className="space-y-2">
                   {openChanges.map((request) => {
@@ -601,12 +599,9 @@ export function ProductionEpisodeRoomPage() {
               ) : (
                 <p className="rounded-xl border border-dashed border-line p-4 text-center text-xs text-fg-3">{bt("열린 변경 요청이 없어요.", "No open change requests.")}</p>
               )}
-            </ProductionSectionCard>
+        </ProductionFold>
 
-            <ProductionSectionCard
-              title={bt("꼭 지킬 것·자유로운 것", "Keep vs. free to change")}
-              description={bt("스토리 의도와 그림 작가가 고를 수 있는 범위를 함께 봐요.", "Story intent alongside the artist's creative room.")}
-            >
+        <ProductionFold icon={ListChecks} label={bt("꼭 지킬 것·자유로운 것", "Keep vs. free to change")} testId="episode-room-rules">
               {handoff?.instructions.length ? (
                 <ul className="space-y-2">
                   {handoff.instructions.map((instruction) => (
@@ -623,9 +618,7 @@ export function ProductionEpisodeRoomPage() {
               ) : (
                 <p className="text-xs text-fg-3">{bt("넘길 작업 지시가 없어요.", "No handoff instructions.")}</p>
               )}
-            </ProductionSectionCard>
-          </div>
-        </div>
+        </ProductionFold>
 
         <ProductionEpisodeFileBoxDrawer
           aggregate={aggregate}
@@ -634,62 +627,26 @@ export function ProductionEpisodeRoomPage() {
           bt={bt}
         />
 
-        <details
-          data-testid="episode-room-team-vote-disclosure"
-          className="rounded-2xl border border-line bg-card"
-          onToggle={(event) => {
-            if (event.currentTarget.open) setTeamVoteOpen(true);
-          }}
-        >
-          <summary
-            onClick={() => setTeamVoteOpen(true)}
-            className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-2xl px-4 py-2 text-sm font-bold text-fg outline-none transition-colors duration-150 hover:bg-raised motion-reduce:transition-none [word-break:keep-all] focus-visible:ring-2 focus-visible:ring-accent [&::-webkit-details-marker]:hidden"
-          >
-            <span>{bt("팀 시안 투표 · 결정 기록", "Team option vote · Decision log")}</span>
-            <span className="text-xs font-normal text-fg-3">{bt("표지·콘티 시안 집계", "Poll & decision log")}</span>
-          </summary>
-          {teamVoteOpen ? (
-            <div className="border-t border-line p-4">
-              <Suspense fallback={<p role="status" className="text-xs text-fg-2">{bt("팀 투표 패널을 여는 중…", "Opening team vote panel…")}</p>}>
-                <LazyTeamVotePanel
-                  projectId={aggregate.projectId}
-                  episodeId={episode.episodeId}
-                  currentUserId={actorId ?? (project.isDemo ? "demo-viewer" : null)}
-                  canEdit={project.access.edit}
-                />
-              </Suspense>
-            </div>
-          ) : null}
-        </details>
+        <ProductionFold icon={Vote} label={bt("팀 시안 투표 · 결정 기록", "Team option vote · Decision log")} testId="episode-room-team-vote-disclosure">
+          <LazyTeamVotePanel
+            projectId={aggregate.projectId}
+            episodeId={episode.episodeId}
+            currentUserId={actorId ?? (project.isDemo ? "demo-viewer" : null)}
+            canEdit={project.access.edit}
+          />
+        </ProductionFold>
 
-        <details
-          className="group rounded-2xl border border-line bg-card"
-          onToggle={(event) => setPlanningOpen(event.currentTarget.open)}
-        >
-          <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 text-sm font-bold text-fg outline-none focus-visible:ring-2 focus-visible:ring-accent [&::-webkit-details-marker]:hidden">
-            <span className="flex items-center gap-2">
-              <Compass className="size-4 text-accent" aria-hidden="true" />
-              {bt("컷 설계 작업대 (장면, 컷, 세로 독자 보기)", "Cut planning — scenes, cuts and scroll view")}
-            </span>
-            <span className="flex items-center gap-2 text-xs font-normal text-fg-3">
-              {productionAssignmentName(aggregate, aggregate.assignments.find((entry) => entry.roleType === "art-lead")?.id ?? "")}
-              <PenLine className="size-4" aria-hidden="true" />
-            </span>
-          </summary>
-          {planningOpen ? (
-            <div className="border-t border-line p-4">
-              <ProductionVisualPlanningWorkspace
-                aggregate={aggregate}
-                execute={project.execute}
-                canEdit={project.access.edit}
-                initialEpisodeId={episode.episodeId}
-                showEpisodeRail={false}
-                compact
-                defaultView="scroll"
-              />
-            </div>
-          ) : null}
-        </details>
+        <ProductionFold icon={Compass} label={bt("컷 설계 작업대", "Cut planning")} testId="episode-room-cut-planning">
+          <ProductionVisualPlanningWorkspace
+            aggregate={aggregate}
+            execute={project.execute}
+            canEdit={project.access.edit}
+            initialEpisodeId={episode.episodeId}
+            showEpisodeRail={false}
+            compact
+            defaultView="scroll"
+          />
+        </ProductionFold>
       </div>
     </div>
   );

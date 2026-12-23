@@ -54,6 +54,7 @@ vi.mock("@/shared/seo/use-document-title", () => ({
 
 vi.mock("@/shared/lib/i18n-bilingual-copy", () => ({
   translateCurrentStaticSourceText: (_domain: string, _lang: string, text: string) => text,
+  useBilingual: () => (ko: string) => ko,
 }));
 
 vi.mock("@/shared/lib/public-share-policy", () => ({

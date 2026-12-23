@@ -55,6 +55,31 @@ describe("studio VRM ground balance", () => {
     expect(plan?.floorDeltaM).toBeCloseTo(-0.03, 6);
   });
 
+  it("바닥에 닿은 부위를 알면 두 발목이 아니라 그 넓이로 균형을 본다", () => {
+    const seat = [[-0.2, -0.5], [0.2, -0.5], [0.2, -0.2], [-0.2, -0.2]] as const;
+    const sitting = (x: number, supportMargin: number) => planStudioVrmGroundBalance({
+      ...centered,
+      lowestBodyY: 0,
+      stance: { centerOfMass: [x, 0.5, -0.35], supportMargin, supportPolygon: seat },
+    }, 0)!;
+    const settled = sitting(0, 0.19);
+    expect([settled.balanced, settled.correctionDistanceM]).toEqual([true, 0]);
+    // 무게중심이 의자 오른쪽으로 2cm 나갔다. 상체는 몸무게의 절반쯤이라 그보다 더 옮긴다.
+    const tipping = sitting(0.22, 0.02);
+    expect(tipping.balanced).toBe(true);
+    expect(tipping.correctionWorld[0]).toBeLessThan(-0.03);
+    expect(tipping.correctionWorld[0]).toBeGreaterThan(-0.06);
+    expect(tipping.correctionWorld[2]).toBeCloseTo(0, 9);
+    // 상체를 다 옮겨도 닿지 않으면 자세를 건드리지 않는다.
+    const falling = sitting(0.5, -0.26);
+    expect([falling.balanced, falling.correctionDistanceM]).toEqual([false, 0]);
+  });
+
+  it("겉면을 읽지 못한 리그도 상체를 다 옮겨 모자라면 맞았다고 하지 않는다", () => {
+    const leaning = (x: number) => planStudioVrmGroundBalance({ ...centered, chest: [x, 1.34, 0], head: [x, 1.68, 0] }, 0)!;
+    expect([0, 0.4, 1.2].map((x) => leaning(x).balanced)).toEqual([true, true, false]);
+  });
+
   it("rejects invalid coordinates and floor heights", () => {
     expect(planStudioVrmGroundBalance({
       ...centered,

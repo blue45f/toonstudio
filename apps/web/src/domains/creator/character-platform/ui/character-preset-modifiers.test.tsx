@@ -111,7 +111,7 @@ describe("작업실 프리셋 반전과 시선 이력", () => {
       const preset = findPoseById("xp_wave_greeting");
       if (!preset) throw new Error("인사 포즈 누락");
       const expected = createAuthoringPoseVrm();
-      applyPoseToVrm(expected, mirrorStudioVrmPoseBones(preset.bones, "all"), preset.yOffset ?? 0);
+      applyPoseToVrm(expected, mirrorStudioVrmPoseBones(preset.bones, "all"), 0);
       const calculated = captureCharacterPoseRuntimeV3({ source: expected, poseId: preset.id, generationId: 1 });
       const actualArm = document.pose.bones.leftUpperArm;
       const expectedArm = calculated.bones.leftUpperArm;

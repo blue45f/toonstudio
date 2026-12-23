@@ -30,7 +30,7 @@ describe("EcosystemVisualHeroStrip", () => {
     const { container } = render(<EcosystemVisualHeroStrip />);
 
     const hero = screen.getByTestId("ecosystem-visual-hero-strip");
-    expect(hero.querySelector('img[src="/brand/atelier-page-heroes/hero-studio-manual.webp"]')).toBeTruthy();
+    expect(hero.querySelector('img[src="/brand/ink-tide/scenes/guide.webp"]')).toBeTruthy();
     expect(hero.querySelector('img[src="/brand/gemini-ultra-studio-craft/craft-market-fit-atelier.webp"]')).toBeTruthy();
     expect(container.querySelectorAll("input, textarea")).toHaveLength(0);
     expect(container.querySelectorAll("audio")).toHaveLength(0);

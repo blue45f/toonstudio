@@ -35,7 +35,7 @@ export function ProductionBoardScroller({ children }: { readonly children: React
         onMetricsChange={handleMetricsChange}
         headerSlot={
           canScroll ? (
-            <p className="text-xs text-fg-3">
+            <p className="sr-only">
               {productionText("모든 단계를 보려면 좌우로 이동하세요")}
             </p>
           ) : null

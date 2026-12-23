@@ -3,7 +3,8 @@ import { act } from "@testing-library/react";
 import { Vector3 } from "three";
 import { describe, expect, it, vi } from "vitest";
 
-import { differences, HAND_TARGET, openStudio, photoOf, type Angles, type Studio } from "./studio-vrm-pose-history.test-fixture";
+import { evaluateStudioVrmaPresetToPose } from "./studio-vrm-motion-clips";
+import { differences, openStudio, photoOf, type Angles, type Studio } from "./studio-vrm-pose-history.test-fixture";
 
 import type { StudioPoseMaterial } from "../character-platform/pose-material";
 import type { CustomPose } from "./StudioVrmPoserTypes";
@@ -39,7 +40,7 @@ const handAt = ({ vrm }: Studio, name: "leftHand" | "rightHand") => (
 );
 
 describe("손을 고정한 채 쓰는 포즈 명령", () => {
-  async function openPinned(target?: typeof HAND_TARGET | typeof FAR_AHEAD, beforePin?: (studio: Studio) => Promise<void>) {
+  async function openPinned(target?: Parameters<Studio["moveLeftHand"]>[0], beforePin?: (studio: Studio) => Promise<void>) {
     const studio = await openStudio({ withDocument: true });
     // 기본 서기는 몸이 조금 앞으로 기울어 있어, 몸을 세우는 자세마다 어깨가 물러난다.
     act(() => { studio.h().handlePoseSelect("default"); });
@@ -78,7 +79,13 @@ describe("손을 고정한 채 쓰는 포즈 명령", () => {
   }, 90_000);
 
   it("지금 자세를 다듬는 명령은 고정점에 닿지 못하면 누르기 전으로 돌아가고 실행 취소도 막히지 않는다", async () => {
-    const { studio, start, pinned } = await openPinned(FAR_AHEAD);
+    // 30cm 떠 있는 몸을 바닥으로 내리면 고정한 손이 어깨를 따라가지 못한다.
+    const [x, y, z] = FAR_AHEAD;
+    const { studio, start, pinned } = await openPinned([x, y + 0.3, z], async ({ h, settle }) => {
+      act(() => { h().setCustomYOffset(0.3); });
+      await settle();
+    });
+    const history = studio.history();
     const commands: [name: string, run: (studio: Studio) => void][] = [
       ["상체 펴기", ({ h }) => h().handleStraightenUpperBody()],
       ["접지·균형", ({ h }) => h().handleGroundAndBalancePose()],
@@ -91,10 +98,10 @@ describe("손을 고정한 채 쓰는 포즈 명령", () => {
       expect(studio.h().jointHandleStatus, name).toBe(studio.h().notice?.message);
       expect(differences(pinned, studio.shown()), name).toEqual({});
       expect(studio.fromPin(), name).toBeLessThan(0.005);
-      expect(studio.history(), name).toEqual({ entries: 3, index: 2, canUndo: true, canRedo: false });
+      expect(studio.history(), name).toEqual(history);
     }
-    // 닿는 자세를 고르면 지난 거절 알림은 사라진다.
-    act(() => { studio.h().handleWebtoonPoseSelect("action-hero-landing"); });
+    // 같은 높이에서 앞으로 숙여 고정한 손에 닿는 자세를 고르면 지난 거절 알림은 사라진다.
+    act(() => { studio.h().handleCustomPoseSelect({ ...saved({ spine: [0.3, 0, 0] }), yOffset: 0.3 }); });
     await studio.settle();
     expect(studio.h().notice).toBeNull();
     await studio.undo();
@@ -113,6 +120,9 @@ describe("손을 고정한 채 쓰는 포즈 명령", () => {
     const commands: [name: string, run: () => void][] = [
       ["프리셋", () => act(() => { studio.h().handlePoseSelect("cheer"); })],
       ["웹툰 프리셋", () => act(() => { studio.h().handleWebtoonPoseSelect("dramatic-shock-stepback"); })],
+      ["모션 클립", () => act(() => {
+        studio.h().handleMotionClipSelect(evaluateStudioVrmaPresetToPose({ clipId: "vrma-dramatic-turn", cutIndex: 3 }));
+      })],
       ["내 포즈", () => act(() => { expect(studio.h().handleCustomPoseSelect(saved(ARMS_APART))).toBe(true); })],
       ["포즈 소재", () => act(() => {
         if (!material) throw new Error("포즈 소재를 만들지 못했습니다.");

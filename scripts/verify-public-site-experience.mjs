@@ -4,7 +4,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { chromium, expect } from "@playwright/test";
 import { assertFolioAccount, assertFolioJourney, assertMobileShell } from "./lib/ink-tide-browser-contract.mjs";
 import { assertStudioWorkspaceHome } from "./lib/studio-workspace-browser-contract.mjs";
-import { assertHomeIllustratedTour, assertPublicCreatorHome, assertPublicHomeStage, assertPublicHomeTitleClearsSheet } from "./lib/public-home-browser-contract.mjs";
+import { assertHomeStoryJourney, assertPublicCreatorHome, assertPublicHomeCoverLayout, assertPublicHomeStage } from "./lib/public-home-browser-contract.mjs";
 import { assertPublicMobileNavigation } from "./lib/public-navigation-browser-contract.mjs";
 import { installBetaEventDismissal } from "./lib/public-page-event-gate.mjs";
 
@@ -35,18 +35,17 @@ try {
     await check(`connected journey and history ${width}`, async () => {
       await page.goto(`${origin}/learn`, { waitUntil: 'domcontentloaded' });
       await expect(page.locator('main h1')).toHaveCount(1);
-      // 다음 작업은 접지 않은 글자 링크 한 줄이다(그림·체험 데모 없음).
-      const journey = page.getByRole('navigation', { name: '다음 작업', exact: true });
-      await expect(journey.locator('img')).toHaveCount(0);
-      const next = journey.locator('a').first();
-      await expect(next).toHaveAttribute('href', '/market/browse');
+      // 본문 아래에 '다음 작업' 줄을 덧붙이지 않는다. 다음 걸음은 강의 목록의 카드다.
+      await expect(page.getByRole('navigation', { name: '다음 작업', exact: true })).toHaveCount(0);
+      const next = page.getByRole('group', { name: '강의 목록', exact: true }).getByRole('link').last();
+      await expect(next).toHaveAttribute('href', /^\/learn\/lessons\/[a-z-]+/u);
       await next.scrollIntoViewIfNeeded();
       await page.waitForTimeout(150);
       const position = await page.evaluate(() => window.scrollY);
       assert(position > 100, 'History test must start away from the top');
       await page.screenshot({ path: `${output}/next-steps-${width}.png`, animations: 'disabled', timeout: 20000 });
       await next.click();
-      await expect(page).toHaveURL(/\/market\/browse$/u);
+      await expect(page).toHaveURL(/\/learn\/lessons\/[a-z-]+/u);
       await expect(page.locator('main h1')).toHaveCount(1);
       await page.goBack();
       await expect(page).toHaveURL(/\/learn$/u);
@@ -80,14 +79,14 @@ try {
       const trigger = page.getByRole('banner').getByRole('button', { name: '전체 메뉴', exact: true });
       const dialog = page.getByRole('dialog', { name: '전체 메뉴', exact: true });
       const menu = dialog.getByRole('navigation', { name: '전체 서비스 메뉴', exact: true });
-      const group = menu.locator('details[data-menu-group="connect"]');
-      const summary = group.locator(':scope > summary');
+      const group = menu.locator('[data-menu-group="connect"]');
+      const tile = menu.locator('[data-menu-opener="connect"]').getByRole('button');
       const community = group.getByRole('link', { name: '커뮤니티', exact: true });
       await trigger.press('Enter');
       await expect(dialog).toBeVisible();
-      await expect(group).not.toHaveAttribute('open');
-      await expect(summary).toContainText('커뮤니티 · 쉬어가기');
-      await summary.press('Enter');
+      await expect(group).toBeHidden();
+      await expect(tile).toHaveAccessibleName(/커뮤니티 · 쉬어가기/u);
+      await tile.press('Enter');
       await expect(community).toBeVisible();
       await expect(community).toHaveAttribute('href', '/community');
       await community.press('Enter');
@@ -102,13 +101,20 @@ try {
       await expect(active).toHaveAttribute('aria-current', 'page');
       await trigger.press('Enter');
       await expect(dialog).toBeVisible();
-      await expect(menu.locator('details[data-current-group="true"]')).toHaveCount(1);
+      await expect(menu.locator('[data-current-group="true"]')).toHaveCount(1);
       await expect(group).toHaveAttribute('data-current-group', 'true');
-      await expect(group).toHaveAttribute('open');
+      // 첫 화면에서는 타일 하나, 묶음 안에서는 링크 하나만 현재로 보인다.
+      await expect(menu.locator('[aria-current]:visible')).toHaveCount(1);
+      await expect(menu.locator('[data-menu-opener="connect"]')).toHaveAttribute('aria-current', 'true');
+      await tile.press('Enter');
       await expect(community).toBeVisible();
-      await expect(menu.locator('[aria-current]')).toHaveCount(1);
+      await expect(menu.locator('a[aria-current]')).toHaveCount(1);
       await expect(community).toHaveAttribute('aria-current', 'page');
       await page.screenshot({ path: `${output}/community-${width}-all-menu.png`, animations: 'disabled', timeout: 20000 });
+      // 묶음 안의 Escape는 한 단계 뒤(타일)로, 다시 누르면 메뉴를 닫고 단추로 돌아온다.
+      await page.keyboard.press('Escape');
+      await expect(group).toBeHidden();
+      await expect(tile).toBeFocused();
       await page.keyboard.press('Escape');
       await expect(dialog).toHaveCount(0);
       await expect(trigger).toBeFocused();
@@ -116,25 +122,26 @@ try {
     });
     await check(`search filter focus and 404 recovery ${width}`, async () => {
       await page.goto(`${origin}/__public-experience-not-found__`, { waitUntil: 'domcontentloaded' });
-      const form = page.getByRole('search', { name: '작품 검색', exact: true });
-      await expect(form).toBeVisible();
+      // 길을 잃은 화면에는 돌아갈 길 하나만 둔다.
+      await expect(page.locator('main h1')).toHaveText('없는 쪽이에요');
+      const home = page.getByRole('main').getByRole('link', { name: '홈으로', exact: true });
+      await expect(home).toHaveAttribute('href', '/');
+      const homeBox = await home.boundingBox();
+      assert(homeBox && Math.min(homeBox.width, homeBox.height) >= 44, '홈으로 돌아가는 단추는 44px 이상');
+      await home.press('Enter');
+      await expect(page).toHaveURL(`${origin}/`);
+      await expect(page.locator('[data-reference-dashboard="true"]')).toBeVisible({ timeout: 30000 });
       const query = '마법';
-      await form.getByRole('searchbox', { name: '작품 검색', exact: true }).fill(query);
-      await form.getByRole('button', { name: '검색', exact: true }).click();
-      await expect(page).toHaveURL((url) => url.pathname === '/search' && url.searchParams.get('q') === query);
-      // 전환 중 표시되는 '검색' 제목 대신 지연 로딩이 끝난 작품 검색 화면을 기다린다.
+      await page.goto(`${origin}/search?q=${encodeURIComponent(query)}`, { waitUntil: 'domcontentloaded' });
       await expect(page.getByRole('heading', { name: '작품 검색', level: 1, exact: true })).toBeVisible({ timeout: 20000 });
       await expect(page.locator('main h1')).toHaveCount(1);
-      const methods = page.locator('details.search-page-methods');
-      await expect(methods).not.toHaveAttribute('open');
-      const summary = methods.locator(':scope > summary');
-      await expect(summary).toBeVisible();
-      await summary.scrollIntoViewIfNeeded();
-      await summary.focus();
-      await expect(summary).toBeFocused();
-      await summary.press('Enter');
-      await expect(methods).toHaveAttribute('open');
-      const filters = methods.locator('a[href="#toonstudio-search-explorer-top"]');
+      await expect(page.locator('#search-explorer-query')).toHaveValue(query);
+      // 검색 조건으로 건너뛰는 길은 그림 머리의 ⋯ 안에 있다.
+      const more = page.locator('main .scene-head__more');
+      await expect(more).toHaveAccessibleName('더보기');
+      await more.press('Enter');
+      const menu = page.locator('.more-menu__popover[role="menu"], .more-menu__sheet[role="dialog"]');
+      const filters = menu.locator('a[href$="#toonstudio-search-explorer-top"]');
       await expect(filters).toBeVisible();
       await filters.focus();
       await expect(filters).toBeFocused();
@@ -157,8 +164,8 @@ try {
     await check(`home color treatment and footer availability ${width}`, async () => {
       await page.goto(`${origin}/`, { waitUntil: 'domcontentloaded' });
       await assertPublicCreatorHome(page);
-      // 홈의 1차 행동은 히어로의 "바로 그리기"다. 이 버튼만 강조색 면을 갖는다(색이나 이미지 중 하나는 있어야 한다).
-      const surface = await page.locator('.home-reel__start').evaluate((element) => {
+      // 홈의 1차 행동은 첫 컷의 그리기 단추다. 이 버튼만 강조색 면을 갖는다(색이나 이미지 중 하나는 있어야 한다).
+      const surface = await page.locator('.home-cover__start').evaluate((element) => {
         const style = getComputedStyle(element);
         return { color: style.backgroundColor, image: style.backgroundImage };
       });
@@ -178,8 +185,8 @@ try {
       page.on("request", observe);
       try {
         await page.goto(`${origin}/`, { waitUntil: "domcontentloaded" });
-        await expect(page.locator(".comic-plate__art")).toBeVisible({ timeout: 30000 });
-        await assertHomeIllustratedTour(page, { name: String(width), output, videoRequests: media });
+        await expect(page.locator(".home-cover__art")).toBeVisible({ timeout: 30000 });
+        await assertHomeStoryJourney(page, { name: String(width), output, videoRequests: media });
       } finally {
         page.off("request", observe);
       }
@@ -188,13 +195,14 @@ try {
       await page.goto(`${origin}/`, { waitUntil: 'domcontentloaded' });
       const dashboard = page.locator('[data-reference-dashboard="true"]');
       await expect(dashboard).toBeVisible({ timeout: 30000 });
-      // 히어로 아래 첫 밴드에 시작 갈래가 펼쳐져 있다(접힌 입력은 없앴다).
+      // 첫 컷 아래 장면 컷 셋이 그리기·이야기·함께 만들기로 이어진다.
       const start = dashboard.locator('[data-home-band="start"]');
       await expect(start).toBeVisible();
       await expect(start.locator('a[href^="/create?intent=my-story"]')).toHaveCount(1);
-      await expect(start.locator('a[href="/production"]')).toHaveCount(1);
-      // "바로 그리기"는 스크립트가 꺼져 있어도 시작 화면으로 가는 주소를 갖는다.
-      await expect(dashboard.locator('.home-reel__start')).toHaveAttribute('href', '/create');
+      await expect(start.locator('a[href="#home-try"]')).toHaveCount(1);
+      await expect(start.locator('a[href="/production/projects/sample-project/overview"]')).toHaveCount(1);
+      // 그리기 단추는 스크립트가 꺼져 있어도 시작 화면으로 가는 주소를 갖는다.
+      await expect(dashboard.locator('.home-cover__start')).toHaveAttribute('href', '/create');
       await expect(page.locator('main h1')).toHaveCount(1);
     });
     await check(`personal workspace remains distinct from the public home ${width}`, async () => {
@@ -229,14 +237,14 @@ try {
     try {
       await page.setViewportSize({ width: 820, height: 1024 });
       await page.goto(`${origin}/`, { waitUntil: "domcontentloaded" });
-      await expect(page.locator(".comic-plate__art")).toBeVisible({ timeout: 30000 });
+      await expect(page.locator(".home-cover__art")).toBeVisible({ timeout: 30000 });
       await page.evaluate(() => document.fonts.ready);
-      for (const width of [820, 1024, 1179, 1180, 1440]) {
+      for (const width of [820, 1023, 1024, 1179, 1440]) {
         await page.setViewportSize({ width, height: 900 });
         const header = page.locator('[data-site-chrome="header"][data-site-home="true"]');
         const primary = header.locator(".site-header__primary");
         const mobile = page.locator('nav.site-bottom-tabs button[data-mobile-tab="all-menu"]');
-        if (width < 1180) {
+        if (width < 1024) {
           await expect(mobile).toBeVisible();
           await expect(primary).toBeHidden();
           await expect(header.locator(".site-header__search")).toBeHidden();
@@ -246,7 +254,7 @@ try {
           await expect(mobile).toBeHidden();
         }
         await assertPublicHomeStage(page);
-        await assertPublicHomeTitleClearsSheet(page);
+        await assertPublicHomeCoverLayout(page);
         assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `가로 넘침 ${width}`);
         await page.screenshot({ path: `${output}/navigation-${width}.png`, animations: "disabled" });
       }
@@ -348,43 +356,41 @@ try {
       });
       const page = await context.newPage();
       await installBetaEventDismissal(page);
-      const art = [];
+      const decoration = [];
       page.on("request", (request) => {
         const path = new URL(request.url()).pathname;
-        if (/^\/(?:brand\/ink-tide\/|assets\/(?:SiteThemeAmbientArt|RouteAmbientBackdropLayer)-)/u.test(path)) art.push(path);
+        // 첫 컷과 장면 컷 그림은 본문이다. 그 밖의 원화와 배경 장식만 센다.
+        if (/^\/(?:brand\/ink-tide\/(?!scenes\/)|assets\/(?:SiteThemeAmbientArt|RouteAmbientBackdropLayer)-)/u.test(path)) decoration.push(path);
       });
       const save = (enabled) => page.evaluate((value) => {
         navigator.connection.saveData = value;
         navigator.connection.dispatchEvent(new Event("change"));
       }, enabled);
       await page.goto(origin + "/", { waitUntil: "domcontentloaded" });
-      const hero = page.locator(".home-reel");
-      await expect(hero).toBeVisible({ timeout: 30000 });
+      const start = page.locator(".home-cover__start");
+      await expect(start).toBeVisible({ timeout: 30000 });
       await assertPublicHomeStage(page);
       await expect(page.locator("link[data-first-page]")).toHaveCount(0);
       await expect(page.locator(".site-experience-ambient")).toHaveCount(0);
-      const panel = hero.locator("[data-scene-tab]").nth(1);
-      await panel.press("Enter");
-      await expect(hero).toHaveAttribute("data-reel-scene", "panel");
-      await assertPublicHomeStage(page);
-      assert.deepEqual(art, [], "데이터 절약 중 원화와 장식 요청이 없어야 한다");
+      const cut = page.locator('[data-home-band="start"]').getByRole("link").nth(1);
+      await cut.focus();
+      await expect(cut).toBeFocused();
+      assert.deepEqual(decoration, [], "데이터 절약 중 장식 요청이 없어야 한다");
       await save(false);
       await expect(page.locator(".site-experience-ambient")).toBeAttached({ timeout: 15000 });
-      await expect(hero).toHaveAttribute("data-reel-scene", "panel");
       await assertPublicHomeStage(page);
-      await expect(hero.locator(".comic-plate__art")).toHaveAttribute("src", "/brand/ink-tide/chase.jpg");
+      await expect(cut).toBeFocused();
       await save(true);
       await expect(page.locator(".site-experience-ambient")).toHaveCount(0);
-      await expect(hero).toHaveAttribute("data-reel-scene", "panel");
       await assertPublicHomeStage(page);
-      await expect(panel).toBeFocused();
+      await expect(cut).toBeFocused();
       await page.screenshot({ path: `${output}/mobile-save-data.png`, animations: "disabled", scale: "css" });
     } finally { await context.close(); }
   });
   await check('optional background chunk failure does not erase the public route', async () => {
     const context = await browser.newContext({ reducedMotion: 'reduce', serviceWorkers: 'block' });
     let attempts = 0;
-    await context.route('**/assets/StudioBg3dRetainedOwnerHost-*.js', (route) => {
+    await context.route(/\/StudioBg3dRetainedOwnerHost(?:-[\w-]+\.js|\.tsx)(?:\?|$)/u, (route) => {
       attempts++;
       return route.abort('failed');
     });
@@ -402,6 +408,8 @@ try {
       await page.goto(`${origin}/studio/canvas`, { waitUntil: "domcontentloaded" });
       await expect.poll(() => attempts, { timeout: 30000 }).toBeGreaterThan(0);
       await expect(page.locator("#main-content")).toBeVisible({ timeout: 30000 });
+      // 3D 호스트를 못 받아도 캔버스는 새 원고를 만들어 주소를 바꾼다. 그 이동이 끝난 뒤에 되돌아간다.
+      await expect(page).toHaveURL(/[?&]room=/u, { timeout: 30000 });
       await page.goBack();
       await expect.poll(() => new URL(page.url()).pathname).toBe("/market/compare");
       await expect(page.locator("main h1")).toBeVisible({ timeout: 30000 });

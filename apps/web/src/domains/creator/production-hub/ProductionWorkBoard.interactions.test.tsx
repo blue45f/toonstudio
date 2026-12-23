@@ -370,9 +370,13 @@ describe("키보드로 카드 다루기", () => {
   });
 });
 
+/** 보기 방식과 거르기는 접힌 판 안에 있다. */
+const openFilters = () => fireEvent.click(screen.getByRole("button", { name: "상세 필터와 팀 보기" }));
+
 describe("빠른 필터·묶어 보기", () => {
   it("내 카드는 선택한 역할의 담당·검수 카드를 모으고 개수를 보여 준다", () => {
     mountBoard({ aggregate: createProductionDemoProject(), roleLens: "story" });
+    openFilters();
     const chip = screen.getByRole("button", { name: /내 카드/ });
     expect(chip.textContent).toContain("2");
     fireEvent.click(chip);
@@ -382,12 +386,14 @@ describe("빠른 필터·묶어 보기", () => {
 
   it("로그인한 참여자의 배정이 있으면 역할 관점 대신 그 배정으로 고른다", () => {
     mountBoard({ aggregate: createProductionDemoProject(), roleLens: "story", viewerAssignmentIds: ["assignment-color"] });
+    openFilters();
     fireEvent.click(screen.getByRole("button", { name: /내 카드/ }));
     expect(renderedCardIds()).toEqual(["task-episode-12-color"]);
   });
 
   it("담당자 아바타를 눌러 그 사람 카드만 모으고 다시 누르면 해제한다", () => {
     mountBoard({ aggregate: createProductionDemoProject() });
+    openFilters();
     const avatar = screen.getByRole("button", { name: /강민서 카드만 보기/ });
     fireEvent.click(avatar);
     expect([...renderedCardIds()].sort()).toEqual(["task-episode-13-story"]);
@@ -416,6 +422,7 @@ describe("빠른 필터·묶어 보기", () => {
 
   it("묶어 보기를 바꾸면 주소에 반영되어 새로고침해도 유지된다", () => {
     mountBoard({ aggregate: createProductionDemoProject() });
+    openFilters();
     fireEvent.change(screen.getByRole("combobox", { name: "스윔레인으로 묶어 보기" }), { target: { value: "assignee" } });
     expect(screen.getAllByRole("region", { name: / 줄$/ }).length).toBeGreaterThan(1);
   });

@@ -1,15 +1,19 @@
 /* 24초 브랜드 필름 재생기(.mk-film). marketing-page.css의 --mk-* 토큰만 사용한다. */
-.mk-film {
+.mk-film-stage {
   --film-chapter-progress: 0;
+  scroll-margin-top: calc(var(--site-header-height, 64px) + 16px);
+}
+
+.mk-film-stage > .mk-key-scope { display: grid; gap: 20px; }
+
+.mk-film {
   display: grid;
   gap: 14px;
   scroll-margin-top: calc(var(--site-header-height, 64px) + 16px);
   padding: clamp(20px, 3.4vw, 40px);
   border: 1px solid var(--mk-line);
   border-radius: var(--mk-radius-lg);
-  background:
-    radial-gradient(circle at 88% 0%, color-mix(in srgb, var(--mk-accent-2) 12%, transparent), transparent 26rem),
-    var(--mk-surface);
+  background: var(--mk-surface);
   color: var(--mk-fg);
 }
 
@@ -154,14 +158,7 @@
   text-align: left;
 }
 
-.mk-film__era {
-  display: block;
-  margin-top: 4px;
-  color: var(--mk-on-media-2);
-  font-size: 12px;
-  font-weight: 650;
-  letter-spacing: 0;
-}
+.mk-film__era { color: var(--mk-fg-2); font-size: 13px; }
 
 .mk-film__status,
 .mk-film__error {
@@ -210,59 +207,7 @@
 
 .mk-film__hint { margin-left: auto; color: var(--mk-fg-3); font-size: 12px; }
 
-.mk-film__chapters {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px;
-}
-
-.mk-film__chapters > li {
-  display: grid;
-  min-width: 0;
-  overflow: hidden;
-  border: 1px solid var(--mk-line);
-  border-radius: var(--mk-radius-sm);
-  background: color-mix(in srgb, var(--mk-card) 80%, transparent);
-  transition: border-color 150ms ease, background-color 150ms ease;
-}
-
-.mk-film__chapters > li[data-active="true"] {
-  border-color: color-mix(in srgb, var(--mk-accent) 60%, transparent);
-  background: var(--mk-accent-soft);
-}
-
-.mk-film__chapters button {
-  position: relative;
-  display: grid;
-  gap: 4px;
-  min-height: 60px;
-  padding: 10px 12px 12px;
-  border: 0;
-  background: transparent;
-  color: var(--mk-fg);
-  font-size: 14px;
-  font-weight: 750;
-  text-align: left;
-  cursor: pointer;
-}
-
-.mk-film__chapters button > span { color: var(--mk-fg-3); font-size: 12px; font-variant-numeric: tabular-nums; }
-.mk-film__chapters > li[data-active="true"] button > span { color: var(--mk-accent); }
-
-.mk-film__progress {
-  position: absolute;
-  right: 12px;
-  bottom: 5px;
-  left: 12px;
-  height: 2px;
-  border-radius: 2px;
-  background: linear-gradient(90deg, var(--mk-accent), var(--mk-accent-2));
-  opacity: 0;
-  transform: scaleX(var(--film-chapter-progress));
-  transform-origin: left center;
-}
-
-.mk-film__chapters > li[data-active="true"] .mk-film__progress { opacity: 1; }
+.mk-film__features { display: flex; flex-wrap: wrap; gap: 8px; }
 
 .mk-film__feature {
   display: flex;
@@ -270,8 +215,9 @@
   justify-content: space-between;
   gap: 6px;
   min-height: 44px;
-  padding: 0 12px;
-  border-top: 1px solid var(--mk-line);
+  padding: 0 14px;
+  border: 1px solid var(--mk-line);
+  border-radius: 12px;
   color: var(--mk-accent);
   font-size: 13px;
   font-weight: 750;
@@ -331,7 +277,6 @@
 .mk-film__download-grid small { color: var(--mk-fg-3); font-size: 12px; }
 
 @media (max-width: 900px) {
-  .mk-film__chapters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .mk-film__teaser-layout { grid-template-columns: minmax(0, 1fr); }
 }
 
@@ -344,16 +289,14 @@
 
 @media (prefers-reduced-motion: reduce) {
   .mk-film__poster:hover .mk-film__play { transform: translate(-50%, -50%); }
-  .mk-film__chapters > li { transition: none; }
 }
 
 @media (prefers-contrast: more), (forced-colors: active) {
   .mk-film,
   .mk-film__frame,
   .mk-film__teaser-thumb,
-  .mk-film__chapters > li,
+  .mk-film__feature,
   .mk-film__details details { border: 2px solid CanvasText; background: Canvas; color: CanvasText; }
-  .mk-film__chapters > li[data-active="true"] { outline: 3px solid Highlight; outline-offset: -3px; }
   .mk-film__poster::after { display: none; }
   .mk-film__caption,
   .mk-film__teaser-badge { background: Canvas; color: CanvasText; }

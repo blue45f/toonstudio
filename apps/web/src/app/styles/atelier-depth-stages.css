@@ -102,8 +102,7 @@
   }
 }
 
-.atelier-stage-3d[data-specular-rim="true"]::after,
-.atelier-specular-rim::after {
+.atelier-stage-3d[data-specular-rim="true"]::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -120,40 +119,12 @@
     var(--atelier-ease-crisp, cubic-bezier(0.2, 0.8, 0.2, 1));
 }
 
-.atelier-stage-3d[data-tilt-active="true"][data-specular-rim="true"]::after,
-.atelier-specular-rim[data-tilt-active="true"]::after {
+.atelier-stage-3d[data-tilt-active="true"][data-specular-rim="true"]::after {
   opacity: 1;
 }
 
 .atelier-stage-3d[data-specular-rim="false"]::after {
   display: none;
-}
-
-.atelier-depth-glass-plinth {
-  background: color-mix(in oklch, var(--color-card) 84%, transparent);
-  -webkit-backdrop-filter: blur(10px) saturate(1.08);
-  backdrop-filter: blur(10px) saturate(1.08);
-}
-
-@supports (animation-timeline: view()) {
-  @keyframes atelier-stage-scroll-depth {
-    from {
-      opacity: 0.92;
-      transform: perspective(900px) translate3d(0, 14px, -18px) rotateX(2.4deg);
-    }
-    to {
-      opacity: 1;
-      transform: perspective(900px) translate3d(0, 0, 0) rotateX(0deg);
-    }
-  }
-
-  .atelier-scroll-depth-stage {
-    animation-name: atelier-stage-scroll-depth;
-    animation-timing-function: linear;
-    animation-fill-mode: both;
-    animation-timeline: view(block);
-    animation-range: entry 0% cover 32%;
-  }
 }
 
 /* design-themes.css에 미선언된 midnight 테마 전용 안료 명암비 보정 (Zero-Violet) */
@@ -179,16 +150,14 @@
 :root[data-design-theme="contrast"] .atelier-stage-3d,
 :root[data-design-theme="contrast"] .atelier-depth-back,
 :root[data-design-theme="contrast"] .atelier-depth-mid,
-:root[data-design-theme="contrast"] .atelier-depth-front,
-:root[data-design-theme="contrast"] .atelier-scroll-depth-stage {
+:root[data-design-theme="contrast"] .atelier-depth-front {
   transform: none;
   animation: none;
   transition: none;
   will-change: auto;
 }
 
-:root[data-design-theme="contrast"] .atelier-stage-3d::after,
-:root[data-design-theme="contrast"] .atelier-specular-rim::after {
+:root[data-design-theme="contrast"] .atelier-stage-3d::after {
   display: none;
 }
 
@@ -198,7 +167,6 @@
   transition: none;
 }
 
-:root[data-design-theme="contrast"] .atelier-depth-glass-plinth,
 :root[data-design-theme="contrast"] .atelier-surface-dock {
   background: var(--color-card);
   box-shadow: none;
@@ -211,7 +179,6 @@
   .atelier-depth-back,
   .atelier-depth-mid,
   .atelier-depth-front,
-  .atelier-scroll-depth-stage,
   .atelier-surface-card {
     transform: none;
     animation: none;
@@ -219,8 +186,7 @@
     will-change: auto;
   }
 
-  .atelier-stage-3d::after,
-  .atelier-specular-rim::after {
+  .atelier-stage-3d::after {
     display: none;
   }
 }
@@ -236,15 +202,13 @@
   .atelier-depth-back,
   .atelier-depth-mid,
   .atelier-depth-front,
-  .atelier-scroll-depth-stage,
   .atelier-surface-card {
     transform: none;
     animation: none;
     transition: none;
   }
 
-  .atelier-stage-3d::after,
-  .atelier-specular-rim::after {
+  .atelier-stage-3d::after {
     display: none;
   }
 
@@ -255,7 +219,6 @@
     box-shadow: none;
   }
 
-  .atelier-depth-glass-plinth,
   .atelier-surface-dock {
     background: Canvas;
     color: CanvasText;

@@ -25,6 +25,7 @@ import type { ScenarioBeatType } from "./studio-story-beats";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { cn } from "@/shared/lib/utils";
 import { useT } from "@/shared/lib/i18n";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 const StudioComicEffectV2Drawer = lazy(() =>
   import("./comic/StudioComicEffectDrawer").then((m) => ({ default: m.StudioComicEffectV2Drawer })),
@@ -70,6 +71,7 @@ export function StudioInspectorFocusSpeedFrameControls({
   onReplaceSplitFrames,
 }: StudioInspectorFocusSpeedFrameControlsProps) {
   const t = useT();
+  const bt = useBilingual("StudioInspectorFocusSpeedFrameControls");
   return (
     <>
       {/* 집중선 및 속도선 선 효과 설정 */}
@@ -228,7 +230,7 @@ export function StudioInspectorFocusSpeedFrameControls({
             </span>
           </label>
 
-          <Suspense fallback={<p role="status" className="px-2 py-2 text-xs text-fg-3">고급 효과 설정을 불러오는 중이에요.</p>}>
+          <Suspense fallback={<p role="status" className="px-2 py-2 text-xs text-fg-3">{bt("고급 효과 설정을 불러오는 중이에요.", "Loading advanced effect settings.")}</p>}>
             <StudioComicEffectV2Drawer
               selected={selected}
               panelGutter={panelGutter}
@@ -338,7 +340,7 @@ export function StudioInspectorFocusSpeedFrameControls({
             </span>
           </label>
 
-          <Suspense fallback={<p role="status" className="px-2 py-2 text-xs text-fg-3">고급 효과 설정을 불러오는 중이에요.</p>}>
+          <Suspense fallback={<p role="status" className="px-2 py-2 text-xs text-fg-3">{bt("고급 효과 설정을 불러오는 중이에요.", "Loading advanced effect settings.")}</p>}>
             <StudioComicEffectV2Drawer
               selected={selected}
               panelGutter={panelGutter}
@@ -680,7 +682,7 @@ export function StudioInspectorFocusSpeedFrameControls({
               </>
             )}
 
-            <Suspense fallback={<p role="status" className="px-2 py-2 text-xs text-fg-3">고급 효과 설정을 불러오는 중이에요.</p>}>
+            <Suspense fallback={<p role="status" className="px-2 py-2 text-xs text-fg-3">{bt("고급 효과 설정을 불러오는 중이에요.", "Loading advanced effect settings.")}</p>}>
               <StudioComicEffectV2Drawer
                 selected={selected}
                 panelGutter={panelGutter}

@@ -11,6 +11,10 @@ describe("auth session import graph", () => {
     expect(authStore).not.toMatch(/import\s*\(\s*["']@\/src\/infrastructure\/api["']\s*\)/);
     expect(authStore).toContain('import { api, apiPath, WRITE_TIMEOUT_MS } from "@/platform/api"');
     expect(apiClient).not.toContain("@/domains/auth/public/session/auth-session-store");
-    expect(apiClient).toContain("@/domains/auth/public/session/auth-session-state");
+    // 공용 클라이언트는 중립 다리만 알고, 인증 상태 쪽이 그 다리에 자신을 연결한다.
+    expect(apiClient).not.toContain("@/domains/");
+    expect(apiClient).toContain('from "@/platform/auth-session-bridge"');
+    const authState = readFileSync(join(process.cwd(), "apps/web/src/domains/auth/public/session/auth-session-state.ts"), "utf8");
+    expect(authState).toContain('from "@/platform/auth-session-bridge"');
   });
 });

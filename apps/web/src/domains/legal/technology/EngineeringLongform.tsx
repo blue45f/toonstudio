@@ -19,7 +19,7 @@ const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
  * - 접기 상태는 네이티브 <details>를 그대로 사용한다(키보드·스크린 리더 기본 지원, 재렌더 없음).
  */
 
-const DISCLOSURE_SELECTOR = "details[data-eng-disclosure]";
+const DISCLOSURE_SELECTOR = "details[data-eng-disclosure], details[data-site-disclosure]";
 
 /* ── 핵심 요약 ─────────────────────────────────────────────── */
 
@@ -37,8 +37,7 @@ export function EngineeringKeySummary({
     <section
       aria-labelledby="engineering-key-summary-title"
       className={cx(
-        "relative overflow-hidden rounded-3xl border border-accent/30 bg-card/70 p-5 shadow-sm sm:p-6",
-        "before:absolute before:inset-y-0 before:left-0 before:w-1 before:bg-gradient-to-b before:from-accent before:to-accent-2",
+        "grid gap-1",
         className,
       )}
     >
@@ -111,48 +110,6 @@ function setAllDisclosures(root: HTMLElement | null, open: boolean): void {
   root?.querySelectorAll<HTMLDetailsElement>(DISCLOSURE_SELECTOR).forEach((element) => {
     element.open = open;
   });
-}
-
-/** 잘못 인코딩된 주소(#%E0 등)에서도 예외 없이 앵커 id를 읽는다. */
-function hashTargetId(hash: string): string {
-  const raw = hash.slice(1);
-  if (!raw) return "";
-  try {
-    return decodeURIComponent(raw);
-  } catch {
-    return raw;
-  }
-}
-
-/** 주소의 #앵커가 가리키는 항목의 접힌 내용을 열어 링크로 들어온 사람이 바로 읽게 한다. */
-function useOpenDisclosureForHash(bodyId: string): void {
-  useEffect(() => {
-    const openTarget = (): void => {
-      const id = hashTargetId(window.location.hash);
-      if (!id) return;
-      const target = document.getElementById(id);
-      const body = document.getElementById(bodyId);
-      if (!target || !body?.contains(target)) return;
-      // 대상 자체가 접기 블록(장애 기록 카드 등)이면 그것을, 아니면 안쪽 첫 접기 블록을 연다.
-      const own = target instanceof HTMLDetailsElement && target.matches(DISCLOSURE_SELECTOR)
-        ? target
-        : target.querySelector<HTMLDetailsElement>(DISCLOSURE_SELECTOR);
-      if (own) own.open = true;
-      let ancestor = target.parentElement?.closest<HTMLDetailsElement>(DISCLOSURE_SELECTOR) ?? null;
-      let openedAncestor = false;
-      while (ancestor) {
-        if (!ancestor.open) {
-          ancestor.open = true;
-          openedAncestor = true;
-        }
-        ancestor = ancestor.parentElement?.closest<HTMLDetailsElement>(DISCLOSURE_SELECTOR) ?? null;
-      }
-      if (openedAncestor) target.scrollIntoView({ block: "start" });
-    };
-    openTarget();
-    window.addEventListener("hashchange", openTarget);
-    return () => window.removeEventListener("hashchange", openTarget);
-  }, [bodyId]);
 }
 
 /* ── 스크롤 추적 ───────────────────────────────────────────── */
@@ -303,7 +260,7 @@ function ProgressBar({ value, label }: { readonly value: number; readonly label:
       aria-valuenow={value}
     >
       <span
-        className="block h-full rounded-full bg-gradient-to-r from-accent to-accent-2"
+        className="block h-full rounded-full bg-accent"
         style={{ width: `${value}%` }}
       />
     </div>
@@ -311,7 +268,7 @@ function ProgressBar({ value, label }: { readonly value: number; readonly label:
 }
 
 /**
- * 긴 문서 배치: 넓은 화면은 왼쪽 고정 목차, 좁은 화면은 상단 고정 목차 막대.
+ * 긴 문서 배치: 본문 위에 붙어 따라오는 차례 한 줄. 누르면 목차·모두 펼치기·맨 위로가 열린다.
  * 목차 항목 id는 본문 요소의 id와 같아야 한다.
  */
 export function EngineeringLongformLayout({
@@ -331,52 +288,36 @@ export function EngineeringLongformLayout({
   const ids = groups.flatMap((group) => group.items.map((item) => item.id));
   const activeId = useScrollSpy(ids.join("|"));
   const progress = useReadingProgress(bodyId);
-  const mobileRef = useRef<HTMLDetailsElement>(null);
-  useOpenDisclosureForHash(bodyId);
+  const menuRef = useRef<HTMLDetailsElement>(null);
   const activeLabel = groups.flatMap((group) => group.items).find((item) => item.id === activeId)?.label ?? "";
   const progressLabel = formatI18nTemplate(String(bi("읽기 진행 {value0}%", "{value0}% read")), { value0: progress });
+  const reading = progress > 0 && progress < 100 && activeLabel !== "";
+  const closeMenu = (): void => menuRef.current?.removeAttribute("open");
 
   return (
-    <div className="mt-8 grid gap-6 xl:grid-cols-[16.5rem_minmax(0,1fr)] xl:items-start xl:gap-8">
-      <div className="hidden xl:sticky xl:top-[calc(var(--site-header-height,5rem)+1rem)] xl:block">
-        <nav aria-label={tocLabel} className="grid gap-3 rounded-3xl border border-line/70 bg-panel/80 p-3 shadow-sm">
-          <div className="grid gap-2 px-2 pt-1">
-            <p className="flex items-center justify-between gap-2 text-xs font-bold text-fg">
-              <span className="inline-flex items-center gap-1.5"><ListTree size={14} className="text-accent" aria-hidden="true" />{bi("이 페이지", "On this page")}</span>
-              <span className="font-display tabular-nums text-fg-3">{progress}%</span>
-            </p>
-            <ProgressBar value={progress} label={progressLabel} />
-          </div>
-          <div className="max-h-[calc(100dvh-var(--site-header-height,5rem)-15rem)] overflow-y-auto overscroll-contain pr-1">
-            <TocList groups={groups} activeId={activeId} />
-          </div>
+    <div className="mt-8 grid gap-4">
+      <details
+        ref={menuRef}
+        className="group/toc sticky top-[calc(var(--site-header-height,4rem)+0.5rem)] z-30 rounded-2xl border border-line bg-panel shadow-sm print:hidden"
+      >
+        <summary className="flex min-h-12 cursor-pointer list-none items-center gap-3 rounded-2xl px-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent [&::-webkit-details-marker]:hidden">
+          <ListTree size={18} className="shrink-0 text-accent" aria-hidden="true" />
+          <span className="min-w-0 flex-1 truncate text-sm font-bold text-fg">
+            {reading ? <><span className="sr-only">{bi("차례", "Contents")} · </span>{activeLabel}</> : bi("차례", "Contents")}
+          </span>
+          <ChevronDown size={18} className="shrink-0 text-accent transition-transform group-open/toc:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
+        </summary>
+        <nav aria-label={tocLabel} className="grid max-h-[60dvh] gap-3 overflow-y-auto overscroll-contain border-t border-line p-3">
+          <TocList groups={groups} activeId={activeId} onNavigate={closeMenu} />
           {collapsible ? <CollapseControls bodyId={bodyId} /> : null}
           <button
             type="button"
-            onClick={scrollToTop}
+            onClick={() => { closeMenu(); scrollToTop(); }}
             className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl text-xs font-bold text-fg-3 transition-colors hover:bg-raised hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           >
             <ArrowUp size={14} aria-hidden="true" />
             {bi("맨 위로", "Back to top")}
           </button>
-        </nav>
-      </div>
-
-      <details
-        ref={mobileRef}
-        className="group/toc sticky top-[calc(var(--site-header-height,4rem)+0.5rem)] z-30 rounded-2xl border border-line/70 bg-panel/95 shadow-sm xl:hidden"
-      >
-        <summary className="flex min-h-12 cursor-pointer list-none items-center gap-3 rounded-2xl px-4 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent [&::-webkit-details-marker]:hidden">
-          <ListTree size={16} className="shrink-0 text-accent" aria-hidden="true" />
-          <span className="min-w-0 flex-1">
-            <span className="block text-xs font-bold text-fg-3">{tocLabel} · {progress}%</span>
-            <span className="block truncate text-sm font-bold text-fg">{activeLabel}</span>
-          </span>
-          <ChevronDown size={16} className="shrink-0 text-accent transition-transform group-open/toc:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
-        </summary>
-        <nav aria-label={tocLabel} className="grid max-h-[60dvh] gap-3 overflow-y-auto overscroll-contain border-t border-line/70 p-3">
-          <TocList groups={groups} activeId={activeId} onNavigate={() => mobileRef.current?.removeAttribute("open")} />
-          {collapsible ? <CollapseControls bodyId={bodyId} /> : null}
         </nav>
         <div className="px-4 pb-2"><ProgressBar value={progress} label={progressLabel} /></div>
       </details>

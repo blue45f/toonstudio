@@ -24,6 +24,7 @@ import {
   clipBalloon,
   clipBox,
   clipBrushStyle,
+  clipCompositePathOf,
   clipDocument,
   clipFill,
   clipFillStyle,
@@ -168,19 +169,20 @@ describe("convertClipDocumentToStudioElements", () => {
     ];
     const document = clipDocument(
       [clipLayer({ index: 0, kind: "vector", name: "선화", opacity: 0.5, placement: { ...clipLayer({ index: 0, kind: "vector" }).placement, layerOffsetX: 10, layerOffsetY: 20 }, vector: vectorContent(strokes) })],
-      { brushStyles: new Map([[1, clipBrushStyle({}, {}, { SizeEffector: CLIP_SIZE_BY_PRESSURE })], [2, clipBrushStyle({ TexturePattern: 1 })]]) },
+      { brushStyles: new Map([[1, clipBrushStyle({}, {}, { SizeEffector: CLIP_SIZE_BY_PRESSURE })], [2, clipBrushStyle({ TexturePattern: 1, TextureFlag: 1 })]]) },
     );
     const result = await convert(document, { canvasWidth: 500 });
     expect(result.elements).toHaveLength(2);
     expect(result.elements[0]).toMatchObject({
       type: "draw",
       name: "선화",
-      opacity: 0.5,
       stroke: "#ff0000",
       strokeWidth: 40,
       pressureModel: STUDIO_INK_PRESSURE_MODEL_LINEAR_RESIDUAL_PATH_V3,
       outlineStroke: { version: 1 },
     });
+    // 획이 겹친 곳이 두 번 칠해지지 않게, 레이어의 불투명도는 획을 모두 합친 한 장에 건다.
+    expect(result.elements.map((element) => [element.opacity, clipCompositePathOf(result, element)])).toEqual([[undefined, [{ opacity: 0.5 }]], [undefined, [{ opacity: 0.5 }]]]);
     const [first] = result.elements as readonly DrawEl[];
     // 가운데 점의 폭은 필압 0.5와 폭 배율 0.5를 곱한 1/4이다.
     const middle = first!.points.findIndex((value, index) => index % 2 === 0 && value === 30 && first!.points[index + 1] === 60) / 2;
@@ -446,11 +448,12 @@ describe("convertClipDocumentToStudioElements", () => {
     expect(levels?.type).toBe("adjustment");
     if (levels?.type === "adjustment") {
       expect(levels.parameters.rgbShadowInput).toBe(99);
-      expect(levels.parameters.rgbMidtoneInput).toBe(1);
+      // 감마점이 검정점과 흰색점의 한가운데보다 검정 쪽에 있어 그림이 밝아진다.
+      expect(levels.parameters.rgbMidtoneInput).toBeGreaterThan(1);
     }
     const hsl = result.elements.find((element) => element.type === "adjustment" && element.adjustment === "hsl");
     if (hsl?.type === "adjustment") {
-      expect(hsl.parameters).toMatchObject({ hue: 10, saturation: -20, lightness: 5 });
+      expect(hsl.parameters).toEqual({ hue: 10, saturation: -20, lightness: 5, colorModel: "hsv" });
     }
     expect(result.skipped).toContainEqual(
       expect.objectContaining({ layerName: "텍스처", kind: "색조 보정" }),

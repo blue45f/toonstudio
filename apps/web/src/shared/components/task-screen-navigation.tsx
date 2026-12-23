@@ -49,7 +49,7 @@ export function TaskScreenNavigation({ label, items, activeScreen, defaultScreen
         else next.set(param, item.id);
         return <Link key={item.id} to={{ pathname: location.pathname, search: next.toString(), hash: location.hash }} state={location.state}
           aria-current={activeScreen === item.id ? "page" : undefined}
-          className={`inline-flex min-h-11 min-w-0 items-center justify-center rounded-xl border px-3 py-2 text-center text-sm font-bold focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent ${activeScreen === item.id ? "border-accent bg-accent text-on-accent" : "border-line bg-card text-fg-2 hover:bg-raised"}`}>
+          className={`inline-flex min-h-11 min-w-0 items-center justify-center rounded-xl border px-3 py-2 text-center text-sm font-bold focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent ${activeScreen === item.id ? "border-accent bg-card text-accent" : "border-line bg-card text-fg-2 hover:bg-raised"}`}>
           {item.label}
         </Link>;
       })}

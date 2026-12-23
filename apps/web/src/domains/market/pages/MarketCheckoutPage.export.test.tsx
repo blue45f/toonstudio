@@ -124,17 +124,20 @@ describe("MarketCheckoutPage 견적·증빙 CSV 내보내기 및 결제 주소 �
       </MemoryRouter>,
     );
 
-    const copyBtn = await screen.findByTestId("market-checkout-copy-link");
-    const csvBtn = screen.getByTestId("market-checkout-export-quote-csv");
-    expect(copyBtn.className).toContain("min-h-11");
-    expect(csvBtn.className).toContain("min-h-11");
-
-    fireEvent.click(copyBtn);
+    await screen.findByRole("heading", { level: 1, name: /./ });
+    const openMenu = async () => fireEvent.keyDown(await screen.findByRole("button", { name: "더보기" }), { key: "Enter" });
+    await openMenu();
+    const copyItem = await screen.findByRole("menuitem", { name: "결제 주소 복사" });
+    // 메뉴 항목의 높이(44px 이상)는 공용 scene.css가 정한다.
+    expect(copyItem.className).toContain("more-menu__item");
+    fireEvent.click(copyItem);
     expect(writeText).toHaveBeenCalledTimes(1);
     expect(String(writeText.mock.calls[0]?.[0])).toMatch(/\/market\/checkout\/res-777$/);
+    expect((await screen.findByText("주소를 복사했어요")).getAttribute("role")).toBe("status");
+    await openMenu();
     await screen.findByText("주소 복사됨");
 
-    fireEvent.click(csvBtn);
+    fireEvent.click(screen.getByRole("menuitem", { name: "견적·증빙 CSV" }));
     expect(createObjectUrlSpy).toHaveBeenCalledTimes(1);
     const blobArg = createObjectUrlSpy.mock.calls[0]?.[0] as Blob;
     expect(blobArg.type).toBe("text/csv;charset=utf-8;");

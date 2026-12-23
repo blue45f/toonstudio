@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CatalogResearchPage } from "./CatalogResearchPage";
+import { pickMore } from "./scene-test-helpers";
 import { downloadResearchFile, loadCatalogResearch } from "./catalog-research-data";
 import { buildResearchSnapshot, emptyResearchNotebook, parseResearchSnapshot, researchNoteStorageKey } from "@/shared/lib/catalog-research";
 
@@ -52,9 +53,9 @@ describe("catalog research user journeys", () => {
     for (const index of [0, 1, 2, 3]) fireEvent.click(screen.getByRole("button", { name: `작품 0${index} 비교 선택` }));
     expect(screen.getByRole("button", { name: "작품 04 비교 선택" }).hasAttribute("disabled")).toBe(true);
     fireEvent.click(screen.getByRole("link", { name: "비교로 기획 시작" }));
-    expect(screen.getByRole("heading", { name: "작품 비교·기획 노트" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "기획 노트" })).toBeTruthy();
     expect(screen.getAllByRole("button", { name: /비교에서 제거/u })).toHaveLength(4);
-    fireEvent.click(screen.getByRole("button", { name: "비교 목록 CSV 내보내기" })); expect(download.mock.calls[0]?.[1]).toContain("작품 03");
+    pickMore("비교 목록 CSV 내보내기"); expect(download.mock.calls[0]?.[1]).toContain("작품 03");
   });
   it("handles empty filters, malformed page values and unknown selected IDs", async () => {
     page("/research/catalog?genre=없는장르&page=Infinity&compare=missing");

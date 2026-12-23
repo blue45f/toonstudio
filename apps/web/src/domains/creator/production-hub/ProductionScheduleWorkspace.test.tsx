@@ -18,6 +18,16 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+/** 보기 고르기·거르기·기간은 한 줄 접기 안에 있다. */
+const openViewTools = () => fireEvent.click(screen.getByText("보기·거르기"));
+/** 타임라인 줄의 상태·마감 조작을 편다. */
+const openRow = (title: string) => {
+  const summary = document.querySelector<HTMLElement>(`summary[aria-label="${title} 상태·마감 고치기"]`);
+  const details = summary?.parentElement;
+  if (!(details instanceof HTMLDetailsElement)) throw new Error(`"${title}" 줄이 없어요`);
+  details.open = true;
+};
+
 describe("ProductionScheduleWorkspace predictive risk & schedule UX", () => {
   it("uses the shared prediction model for summary, task badges and filtering", () => {
     render(
@@ -27,6 +37,7 @@ describe("ProductionScheduleWorkspace predictive risk & schedule UX", () => {
         canEdit
       />,
     );
+    openViewTools();
 
     expect(screen.getByRole("heading", { name: "일정·용량 작업실" })).toBeTruthy();
     expect(screen.getAllByText("예측 위험").length).toBeGreaterThan(0);
@@ -48,6 +59,7 @@ describe("ProductionScheduleWorkspace predictive risk & schedule UX", () => {
         canEdit
       />,
     );
+    openViewTools();
 
     expect(screen.getByText(/표시 구간: 2026-09-15 – 2026-09-28/u)).toBeTruthy();
 
@@ -67,6 +79,7 @@ describe("ProductionScheduleWorkspace predictive risk & schedule UX", () => {
     fireEvent.click(screen.getByRole("button", { name: "오늘 기준" }));
     expect(screen.getByText(/표시 구간: 2026-09-15 – 2026-09-28/u)).toBeTruthy();
 
+    openRow("12화 콘티와 세로 리듬");
     fireEvent.click(screen.getByRole("button", { name: "12화 콘티와 세로 리듬 마감 1일 늦추기" }));
     expect(execute).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -88,6 +101,7 @@ describe("ProductionScheduleWorkspace predictive risk & schedule UX", () => {
         canEdit
       />,
     );
+    openViewTools();
 
     const searchInput = screen.getByLabelText("작업 검색") as HTMLInputElement;
     fireEvent.change(searchInput, { target: { value: "선화" } });
@@ -133,11 +147,13 @@ describe("ProductionScheduleWorkspace predictive risk & schedule UX", () => {
         canEdit
       />,
     );
+    openViewTools();
 
     const heading = screen.getByRole("heading", { name: longTitle });
     expect(heading.getAttribute("title")).toBe(longTitle);
     expect(heading.className).toContain("production-schedule-task-title");
 
+    openRow(longTitle);
     fireEvent.click(screen.getByRole("button", { name: `${longTitle} 상세 편집` }));
     const editForm = screen.getByRole("form", { name: `${longTitle} 상세 편집 폼` });
     const titleInput = within(editForm).getByLabelText(`${longTitle} 제목 편집`) as HTMLInputElement;
@@ -169,6 +185,7 @@ describe("ProductionScheduleWorkspace predictive risk & schedule UX", () => {
         canEdit
       />,
     );
+    openViewTools();
 
     const searchInput = screen.getByLabelText("작업 검색") as HTMLInputElement;
     fireEvent.change(searchInput, { target: { value: "12화 콘티와 세로 리듬" } });
@@ -226,6 +243,7 @@ describe("ProductionScheduleWorkspace predictive risk & schedule UX", () => {
     };
 
     render(<ProductionScheduleWorkspace aggregate={aggregate} execute={execute} canEdit />);
+    openViewTools();
 
     for (const item of boundaryFixtures) {
       const input = screen.getByLabelText(`${item.title} 마감일`) as HTMLInputElement;
@@ -244,6 +262,7 @@ describe("ProductionScheduleWorkspace predictive risk & schedule UX", () => {
     expect(screen.getByText(/표시 구간: 2026-12-25 – 2027-01-07/u)).toBeTruthy();
 
     // Shifting 2026-09-30 by +1 day crosses month-end to 2026-10-01 in KST
+    openRow("9월말 자정 마감 작업");
     fireEvent.click(screen.getByRole("button", { name: "9월말 자정 마감 작업 마감 1일 늦추기" }));
     expect(execute).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -256,6 +275,7 @@ describe("ProductionScheduleWorkspace predictive risk & schedule UX", () => {
     );
 
     // Shifting 2026-12-31 by +1 day crosses year-end to 2027-01-01 in KST
+    openRow("연말 자정 마감 콘티 검수");
     fireEvent.click(screen.getByRole("button", { name: "연말 자정 마감 콘티 검수 마감 1일 늦추기" }));
     expect(execute).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -298,6 +318,7 @@ describe("ProductionScheduleWorkspace predictive risk & schedule UX", () => {
         canEdit
       />,
     );
+    openViewTools();
 
     // Filter and sort before entering Calendar view
     const searchInput = screen.getByLabelText("작업 검색") as HTMLInputElement;
@@ -386,6 +407,7 @@ describe("ProductionScheduleWorkspace predictive risk & schedule UX", () => {
         canEdit
       />,
     );
+    openViewTools();
     const flowButton = screen.getByRole("button", { name: "흐름" });
     expect(flowButton.getAttribute("aria-pressed")).toBe("false");
     fireEvent.click(flowButton);

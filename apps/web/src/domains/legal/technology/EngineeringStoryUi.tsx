@@ -2,50 +2,40 @@ import {
   ArrowLeft,
   ArrowRight,
   BookOpen,
-  Check,
   CheckCircle2,
-  ChevronDown,
   CircleDashed,
   CircleDot,
   Clock3,
   FlaskConical,
-  GitCompareArrows,
-  LayoutGrid,
-  Link2,
   Presentation,
+  LayoutGrid,
 } from "lucide-react";
-import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
+import { useLocation } from "react-router-dom";
 
-import { AboutSectionNav } from "../AboutSectionNav";
 import { DocumentToneSurface } from "../document-tone-surface";
-import {
-  ENGINEERING_HUB_TRACKS,
-  hubTrackForPageId,
-  hubTrackRegistryPages,
-} from "./engineering-hub-tracks";
-import { EngineeringTrackSiblingBar } from "./EngineeringTrackHub";
+import { COPY_ADDRESS_ITEM_ID, copyAddressItem, neighborItems, relatedItems } from "./engineering-page-menu";
+import { ENGINEERING_PAGE_SCENES } from "./engineering-page-scenes";
 import {
   ENGINEERING_PAGES,
-  ENGINEERING_PAGE_GROUPS,
-  engineeringPageForPath,
   findEngineeringPage,
   type EngineeringPageEntry,
   type EngineeringPageId,
 } from "./engineering-tech-pages";
 import { ENGINEERING_STATUS_META, type EngineeringStatus } from "./engineering-story-content";
+import { useOpenGuideDetailsForPrint } from "./use-open-guide-details-for-print";
+import { useRevealEngineeringTarget } from "./use-reveal-engineering-target";
 
 import Link from "@/shared/navigation/router-link";
-import { usePathname } from "@/shared/navigation/navigation";
+import type { MoreItem } from "@/shared/components/scene/MoreMenu";
+import { PageExtra } from "@/shared/components/scene/PageExtras";
+import type { SceneActionSpec } from "@/shared/components/scene/SceneAction";
+import { SceneHead } from "@/shared/components/scene/SceneHead";
+import { SceneSwitch } from "@/shared/components/scene/SceneSwitch";
 import { Container } from "@/shared/components/section";
-import {
-  WORKFLOW_VISUAL_COPY,
-  workflowIllustrationSource,
-  workflowIllustrationSources,
-} from "@/shared/components/site-experience/workflow-illustration";
 import { cx } from "@/shared/lib/cx";
 import {
   formatI18nTemplate,
-  getActiveI18nLocale,
   translateBilingualValueForActiveLocale,
   useBilingualI18nRevision,
 } from "@/shared/lib/i18n-bilingual-copy";
@@ -99,6 +89,20 @@ export function EngineeringStatusBadge({
   );
 }
 
+/** 접힌 줄에 다는 상태 표시. 색과 모양으로만 알리고, 이름은 화면 읽기와 도움말에 남긴다. */
+export function EngineeringStatusMark({ status }: { readonly status: EngineeringStatus }) {
+  useBilingualI18nRevision();
+  const Icon = STATUS_ICONS[status];
+  const meta = ENGINEERING_STATUS_META[status];
+  const label = bi(meta.label.ko, meta.label.en);
+  return (
+    <span className={cx("grid size-7 shrink-0 place-items-center rounded-full border", STATUS_STYLES[status])} title={label}>
+      <Icon size={14} aria-hidden="true" />
+      <span className="sr-only">{label}</span>
+    </span>
+  );
+}
+
 function StepMark({ step, active }: { readonly step: number; readonly active: boolean }) {
   return (
     <span
@@ -110,174 +114,6 @@ function StepMark({ step, active }: { readonly step: number; readonly active: bo
     >
       {step}
     </span>
-  );
-}
-
-export function EngineeringTechNav({ className }: { readonly className?: string }) {
-  useBilingualI18nRevision();
-  const pathname = usePathname();
-  const current = engineeringPageForPath(pathname);
-  const scrollerRef = useRef<HTMLDivElement>(null);
-  const navUid = useId();
-
-  useLayoutEffect(() => {
-    const scroller = scrollerRef.current;
-    const active = scroller?.querySelector<HTMLElement>('[aria-current="page"]');
-    if (!scroller || !active || scroller.scrollWidth <= scroller.clientWidth) return;
-    const offset = active.getBoundingClientRect().left - scroller.getBoundingClientRect().left + scroller.scrollLeft;
-    scroller.scrollLeft = Math.max(0, offset - (scroller.clientWidth - active.offsetWidth) / 2);
-  }, [pathname]);
-
-  return (
-    <nav
-      aria-label={bi("기술 문서 메뉴", "Engineering documents")}
-      className={cx("relative overflow-hidden rounded-3xl border border-line/75 bg-panel/80 shadow-sm", className)}
-    >
-      <div ref={scrollerRef} className="flex snap-x gap-1 overflow-x-auto overscroll-x-contain p-2 [scrollbar-width:thin]">
-        {ENGINEERING_PAGE_GROUPS.map((group, groupIndex) => {
-          const pages = ENGINEERING_PAGES.filter((page) => page.group === group.id);
-          const labelId = `${navUid}-group-${group.id}`;
-          return (
-            <div
-              key={group.id}
-              role="group"
-              aria-labelledby={labelId}
-              className={cx("flex shrink-0 items-center gap-1", groupIndex > 0 && "border-l border-line/70 pl-2")}
-            >
-              <span id={labelId} className="px-2 font-display text-xs font-bold tracking-[0.025em] text-fg-3">
-                {bi(group.label.ko, group.label.en)}
-              </span>
-              {pages.map((page) => {
-                const active = current?.id === page.id;
-                const Icon = page.icon;
-                return (
-                  <Link
-                    key={page.id}
-                    href={page.href}
-                    aria-current={active ? "page" : undefined}
-                    className={cx(
-                      "group inline-flex min-h-11 shrink-0 snap-start items-center gap-2 whitespace-nowrap rounded-2xl border px-3 text-sm font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
-                      active
-                        ? "border-accent/45 bg-card text-fg shadow-sm"
-                        : "border-transparent text-fg-2 hover:border-line hover:bg-raised hover:text-fg",
-                    )}
-                  >
-                    {"step" in page ? (
-                      <StepMark step={page.step} active={active} />
-                    ) : (
-                      <Icon size={15} aria-hidden="true" className={active ? "text-accent" : "text-fg-3 group-hover:text-accent"} />
-                    )}
-                    {bi(page.label.ko, page.label.en)}
-                  </Link>
-                );
-              })}
-            </div>
-          );
-        })}
-      </div>
-    </nav>
-  );
-}
-
-function AtlasTocGroups({ currentId }: { readonly currentId: EngineeringPageId }) {
-  return (
-    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-      {ENGINEERING_HUB_TRACKS.map((track) => {
-        const pages = hubTrackRegistryPages(track);
-        return (
-          <div key={track.id} className="rounded-2xl border border-line/60 bg-card/55 p-2">
-            <p className="px-2 py-1 font-display text-xs font-bold tracking-[0.04em] text-fg-3">
-              {formatI18nTemplate(String(bi("트랙 {value0} · {value1}", "Track {value0} · {value1}")), {
-                value0: track.number,
-                value1: bi(track.label.ko, track.label.en),
-              })}
-            </p>
-            <ul className="mt-1 space-y-0.5">
-              {pages.map((page) => {
-                const active = page.id === currentId;
-                const Icon = page.icon;
-                return (
-                  <li key={page.id}>
-                    <Link
-                      href={page.href}
-                      aria-current={active ? "page" : undefined}
-                      className={cx(
-                        "flex min-h-11 items-center gap-2 rounded-xl px-2.5 py-1.5 text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
-                        active
-                          ? "bg-accent-soft text-accent"
-                          : "text-fg-2 hover:bg-raised hover:text-fg",
-                      )}
-                    >
-                      {page.step !== undefined ? (
-                        <StepMark step={page.step} active={active} />
-                      ) : (
-                        <Icon size={14} aria-hidden="true" className={active ? "text-accent" : "text-fg-3"} />
-                      )}
-                      <span className="truncate">{bi(page.label.ko, page.label.en)}</span>
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-        );
-      })}
-    </div>
-  );
-}
-
-function EngineeringCatalogMenu({ currentId }: { readonly currentId: EngineeringPageId }) {
-  useBilingualI18nRevision();
-  const current = findEngineeringPage(currentId);
-  const currentTrack = hubTrackForPageId(currentId);
-  const menuRef = useRef<HTMLDetailsElement>(null);
-  useEffect(() => {
-    const menu = menuRef.current;
-    if (!menu) return;
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key !== "Escape" || !menu.open) return;
-      event.preventDefault();
-      event.stopPropagation();
-      menu.open = false;
-      menu.querySelector("summary")?.focus({ preventScroll: true });
-    };
-    menu.addEventListener("keydown", closeOnEscape);
-    return () => menu.removeEventListener("keydown", closeOnEscape);
-  }, []);
-  return (
-    <details ref={menuRef} className="group rounded-2xl border border-line/70 bg-panel/70 print:hidden" data-engineering-catalog-menu="">
-      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-2xl px-3 text-sm font-bold text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent [&::-webkit-details-marker]:hidden">
-        <span>{bi("기술 문서 메뉴와 목차", "Documents & index")}</span>
-        <span className="flex min-w-0 items-center gap-2 text-xs text-fg-2">
-          <span className="hidden rounded-full border border-line bg-card px-2 py-0.5 text-xs font-bold text-fg-3 sm:inline-flex">
-            {formatI18nTemplate(String(bi("트랙 {value0} · {value1}", "Track {value0} · {value1}")), {
-              value0: currentTrack.number,
-              value1: bi(currentTrack.label.ko, currentTrack.label.en),
-            })}
-          </span>
-          {current ? bi(current.label.ko, current.label.en) : null}
-          <ChevronDown size={15} aria-hidden="true" className="shrink-0 transition-transform group-open:rotate-180 motion-reduce:transition-none" />
-        </span>
-      </summary>
-      <div className="max-h-[min(65dvh,28rem)] overflow-y-auto overscroll-contain border-t border-line/70 p-3">
-        <AboutSectionNav />
-        <nav aria-label={bi("기술 문서 목차", "Engineering document index")} className="mt-4">
-          <AtlasTocGroups currentId={currentId} />
-        </nav>
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-line/60 pt-3">
-          <p className="text-xs text-fg-3">
-            {bi("경쟁 툴의 기능과 비용 비교는 트랙 1에서 바로 열 수 있습니다.", "Tool feature and cost comparisons open directly from Track 1.")}
-          </p>
-          <Link
-            href="/about/compare"
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card px-3 text-xs font-bold text-fg-2 transition-colors hover:border-accent/45 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-          >
-            <GitCompareArrows size={14} aria-hidden="true" />
-            {bi("경쟁 비교 보기", "Compare tools")}
-          </Link>
-        </div>
-      </div>
-    </details>
   );
 }
 
@@ -311,7 +147,7 @@ function PageGuide({ page }: { readonly page: EngineeringPageEntry }) {
   if (!page.question && !page.audience) return null;
   const labelClass = "text-xs font-bold tracking-[0.025em] text-fg-3";
   return (
-    <dl className="mt-6 grid max-w-3xl gap-x-6 gap-y-2 rounded-2xl border border-line/70 bg-panel/55 px-4 py-3.5 text-sm sm:grid-cols-[auto_minmax(0,1fr)] sm:gap-y-3">
+    <dl className="grid max-w-3xl gap-x-6 gap-y-2 text-sm sm:grid-cols-[auto_minmax(0,1fr)] sm:gap-y-3">
       {page.question ? (
         <>
           <dt className={labelClass}>{bi("이 페이지가 답하는 질문", "Question this page answers")}</dt>
@@ -339,139 +175,39 @@ function PageGuide({ page }: { readonly page: EngineeringPageEntry }) {
   );
 }
 
-function EngineeringPageHeroArt({ page }: { readonly page: EngineeringPageEntry }) {
-  useBilingualI18nRevision();
-  const [stage, setStage] = useState<"workflow" | "fallback" | "gone">("workflow");
-  if (stage === "gone") return null;
-  const copy = WORKFLOW_VISUAL_COPY[page.art];
-  const korean = getActiveI18nLocale().startsWith("ko");
-  const fallback = stage === "fallback";
-  return (
-    <figure className="relative m-0 overflow-hidden rounded-4xl border border-line/70 bg-panel shadow-sm">
-      <img
-        src={fallback ? `/brand/illustrated-20260928/${copy.fallback}-640.webp` : workflowIllustrationSource(page.art)}
-        srcSet={fallback ? undefined : workflowIllustrationSources(page.art)}
-        sizes="(max-width: 767px) 100vw, 1152px"
-        width={960}
-        height={600}
-        alt={fallback ? bi("작업을 설명하는 브랜드 콘셉트 아트", "Brand concept art illustrating the task") : korean ? copy.ko : copy.en}
-        className="h-28 w-full object-cover sm:h-40"
-        fetchPriority="high"
-        decoding="async"
-        onError={() => setStage(fallback ? "gone" : "fallback")}
-      />
-      <figcaption className="absolute bottom-3 left-3 rounded-full bg-canvas/75 px-2.5 py-1 text-xs font-semibold text-fg">
-        {bi("아키텍처 설명 장면 일러스트", "Architecture overview scene illustration")}
-      </figcaption>
-    </figure>
-  );
-}
-
+/** 쪽 머리의 그림 귀퉁이 단추 안에 담기는 소개: 긴 제목·설명·읽는 안내·순서와 읽는 시간·주의 문구. */
 export function EngineeringPageIntro({
-  eyebrow,
   title,
   description,
   aside,
   pageId,
-  variant = "document",
 }: {
-  readonly variant?: "document" | "catalog";
-  readonly eyebrow: string;
   readonly title: string;
   readonly description: string;
   readonly aside?: ReactNode;
-  readonly pageId?: EngineeringPageId;
+  readonly pageId: EngineeringPageId;
 }) {
   useBilingualI18nRevision();
-  const [copiedLink, setCopiedLink] = useState(false);
-  const copyTimerRef = useRef<number | null>(null);
-  const pageIndex = pageId ? ENGINEERING_PAGES.findIndex((entry) => entry.id === pageId) : -1;
-  const page = pageId ? findEngineeringPage(pageId) : undefined;
-  const group = page ? ENGINEERING_PAGE_GROUPS.find((entry) => entry.id === page.group) : undefined;
-
-  useEffect(() => {
-    return () => {
-      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
-    };
-  }, []);
-
-  const copyCanonicalDocLink = async () => {
-    if (!page) return;
-    try {
-      await navigator.clipboard.writeText(`${window.location.origin}${page.href}`);
-      setCopiedLink(true);
-      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
-      copyTimerRef.current = window.setTimeout(() => setCopiedLink(false), 2200);
-    } catch {
-      setCopiedLink(false);
-    }
-  };
-
-  // 레지스트리 머리말의 안내·정체성은 유지하고, 별도 안내가 없는 도감 검색 화면만 압축한다.
-  if (variant === "catalog" && !page) {
-    return (
-      <header className="grid grid-cols-1 items-center gap-x-3 gap-y-2 py-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:py-5">
-        <div className="min-w-0">
-          <p className="eyebrow text-accent">{eyebrow}</p>
-          <h1 className="mt-1 text-balance break-keep text-2xl font-bold tracking-tight text-fg sm:text-3xl">{title}</h1>
-        </div>
-        {aside ? <div className="shrink-0">{aside}</div> : null}
-        <p className="col-span-full max-w-3xl text-sm leading-6 text-fg-2">{description}</p>
-      </header>
-    );
-  }
+  const pageIndex = ENGINEERING_PAGES.findIndex((entry) => entry.id === pageId);
+  const page = findEngineeringPage(pageId);
   return (
-    <header className="flex flex-col gap-4 py-5 sm:py-7">
-      <div className="grid gap-7 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
-      <div className="min-w-0">
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-          {page?.step ? (
-            <span className="inline-flex items-center gap-2 rounded-full border border-accent/35 bg-accent-soft px-2.5 py-1 text-xs font-bold text-accent">
-              {formatI18nTemplate(String(bi("발표 동선 {value0}/5", "Talk path {value0}/5")), { value0: page.step })}
-            </span>
-          ) : page && group ? (
-            <span className="inline-flex items-center gap-2 rounded-full border border-line-strong bg-raised px-2.5 py-1 text-xs font-bold text-fg-2">
-              {bi(`${group.label.ko} · ${page.label.ko}`, `${group.label.en} · ${page.label.en}`)}
-            </span>
+    <PageExtra>
+      <div className="grid gap-4 text-sm leading-7 text-fg-2 [word-break:keep-all]">
+        <p className="text-base font-bold text-fg">{title}</p>
+        <p>{description}</p>
+        <PageGuide page={page} />
+        <p className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs font-bold text-fg-3">
+          <span data-testid="engineering-doc-position" className="font-mono tabular-nums text-fg-2">
+            {`${pageIndex + 1} / ${ENGINEERING_PAGES.length}`}
+          </span>
+          {page.step ? (
+            <span>{formatI18nTemplate(String(bi("발표 동선 {value0}/5", "Talk path {value0}/5")), { value0: page.step })}</span>
           ) : null}
-          <p className="eyebrow text-accent">{eyebrow}</p>
-        </div>
-        <h1 className="mt-4 max-w-4xl text-balance break-keep text-3xl font-bold tracking-tight text-fg sm:text-5xl">
-          {title}
-        </h1>
-        <p className="mt-5 max-w-3xl text-sm leading-7 text-fg-2 sm:text-base sm:leading-8">{description}</p>
-        {page ? <details className="mt-4 rounded-xl border border-line px-4">
-          <summary className="flex min-h-11 cursor-pointer items-center text-sm font-bold text-fg-2">{bi("문서 안내와 예시 이미지", "Document guide and concept image")}</summary>
-          <PageGuide page={page} />
-          <div className="mt-4 mb-4"><EngineeringPageHeroArt page={page} /></div>
-        </details> : null}
-        {page ? (
-          <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs font-bold text-fg-3">
-            {pageIndex >= 0 ? (
-              <span
-                data-testid="engineering-doc-position"
-                className="rounded-full border border-line bg-panel px-2.5 py-1 font-mono tabular-nums text-fg-2"
-              >
-                {`${pageIndex + 1} / ${ENGINEERING_PAGES.length}`}
-              </span>
-            ) : null}
-            <PageMeta page={page} />
-            <span>{bi(page.purpose.ko, page.purpose.en)}</span>
-            <button
-              type="button"
-              data-testid="engineering-copy-doc-link"
-              onClick={() => void copyCanonicalDocLink()}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card px-3 text-xs font-bold text-fg-2 transition-colors hover:border-accent/45 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-            >
-              {copiedLink ? <Check size={13} aria-hidden="true" className="text-good" /> : <Link2 size={13} aria-hidden="true" />}
-              {copiedLink ? bi("문서 주소 복사됨", "Document link copied") : bi("문서 주소 복사", "Copy document link")}
-            </button>
-          </div>
-        ) : null}
+          <PageMeta page={page} />
+        </p>
+        {aside}
       </div>
-      {aside ? <div className="lg:max-w-sm">{aside}</div> : null}
-      </div>
-    </header>
+    </PageExtra>
   );
 }
 
@@ -535,30 +271,62 @@ function HubCard({ alignEnd = false }: { readonly alignEnd?: boolean }) {
         {bi("기술 허브", "Engineering hub")}
       </span>
       <span className="text-lg font-bold text-fg group-hover:text-accent">{bi("읽는 길 모두 보기", "See every reading route")}</span>
-      <span className="text-sm leading-6 text-fg-2">{bi("네 트랙과 3분, 15분, 30분 읽기 코스를 한 화면에서 고릅니다.", "Pick one of the four tracks or a 3/15/30-minute reading course on one screen.")}</span>
+      <span className="text-sm leading-6 text-fg-2">{bi("3분, 15분, 30분 읽기 코스를 한 화면에서 고릅니다.", "Pick a 3/15/30-minute reading course on one screen.")}</span>
     </Link>
   );
 }
 
+const FRAME_ID = "engineering-document";
+/** 주소 앵커와 인쇄를 스스로 다루는 문서. */
+const SELF_MANAGED: ReadonlySet<EngineeringPageId> = new Set<EngineeringPageId>(["atlas", "deck"]);
+
+/** 기술 문서 한 쪽의 틀: 장면 하나·제목 하나·할 일 하나, 그 아래 본문과 이어 보기. */
 export function EngineeringPageFrame({
   pageId,
+  action,
+  more = [],
   children,
   className,
   pager = true,
-  variant = "document",
 }: {
-  readonly variant?: "document" | "catalog";
   readonly pageId: EngineeringPageId;
+  readonly action?: SceneActionSpec;
+  /** 이 쪽에만 있는 할 일. 주소 복사를 따로 주지 않으면 지금 거른 상태가 담긴 주소를 복사한다. */
+  readonly more?: readonly MoreItem[];
   readonly children: ReactNode;
   readonly className?: string;
   readonly pager?: boolean;
 }) {
+  useBilingualI18nRevision();
+  const location = useLocation();
+  const page = findEngineeringPage(pageId);
+  const managedRoot = SELF_MANAGED.has(pageId) ? null : FRAME_ID;
+  useRevealEngineeringTarget(managedRoot, location.hash);
+  useOpenGuideDetailsForPrint(managedRoot);
+  const hasCopy = more.some((item) => item.id === COPY_ADDRESS_ITEM_ID);
+  const items = [
+    ...(hasCopy ? [] : [copyAddressItem(`${page.href}${location.search}${location.hash}`)]),
+    ...more,
+    ...relatedItems(),
+  ];
+
   return (
     <DocumentToneSurface kind="explanation">
-      <Container size="wide" className={cx(variant === "catalog" ? "py-3 sm:py-5" : "py-4 sm:py-6", className)}>
-        <EngineeringCatalogMenu currentId={pageId} />
-        <EngineeringTrackSiblingBar currentId={pageId} />
-        <div className="min-w-0 max-w-5xl mx-auto">
+      <Container size="wide" className={cx("py-4 sm:py-6", className)}>
+        <div id={FRAME_ID} className="mx-auto min-w-0 max-w-5xl">
+          <SceneHead
+            scene={ENGINEERING_PAGE_SCENES[pageId]}
+            size="strip"
+            title={bi(page.label.ko, page.label.en)}
+            corner={(
+              <span className="contents" data-engineering-catalog-menu="">
+                <SceneSwitch label={bi("기술 문서", "Engineering documents")} items={neighborItems(pageId, page.href)} />
+              </span>
+            )}
+            action={action}
+            moreLabel={bi("더보기", "More")}
+            more={items}
+          />
           {children}
           {pager ? <EngineeringPathPager current={pageId} /> : null}
         </div>

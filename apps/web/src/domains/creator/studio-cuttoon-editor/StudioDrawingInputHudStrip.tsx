@@ -1,4 +1,4 @@
-import { Box, Columns2, Compass, FlipHorizontal2, LayoutPanelLeft, Lock, Magnet, Maximize2, Minimize2, Palette, PanelLeft, PanelRight, PenTool, ScanEye, Settings2, Shapes, SlidersHorizontal, Unlock, Upload } from "lucide-react";
+import { Box, Check, Columns2, Compass, FlipHorizontal2, LayoutPanelLeft, Lock, Magnet, Maximize2, Minimize2, Palette, PanelLeft, PanelRight, PenTool, ScanEye, Settings2, Shapes, SlidersHorizontal, Unlock, Upload } from "lucide-react";
 import { Suspense, useEffect, useRef, useState } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -355,6 +355,10 @@ export function StudioDrawingAuxGuideChips({
 }: StudioDrawingAuxGuideChipsProps) {
   const bt = useBilingual("studio.drawingClarity");
   const sizeLocked = Boolean(s.proDrawPrefs?.sizeLocked);
+  // 팝오버의 켬/끔은 색만으로 갈리지 않게 체크 모양을 함께 그린다. 줄에 놓인 칩은 자리가 좁아 그리지 않는다.
+  const mark = (on: boolean) => cyclingChips ? null : (
+    <span aria-hidden="true" className="studio-drawing-option-check" data-on={on ? "true" : "false"}>{on ? <Check size={12} strokeWidth={3} /> : null}</span>
+  );
   return (
     <>
   <button
@@ -373,6 +377,7 @@ export function StudioDrawingAuxGuideChips({
   >
     <Shapes size={17} aria-hidden />
     <span>{bt("도형 스냅", "QuickShape")}</span>
+    {mark(activeQuickShapeEnabled)}
   </button>
 
   {s.studioOptionsBarsHandlers?.toggleSizeLock ? (
@@ -387,6 +392,7 @@ export function StudioDrawingAuxGuideChips({
     >
       {sizeLocked ? <Lock size={17} aria-hidden /> : <Unlock size={17} aria-hidden />}
       <span>{bt("크기 고정", "Lock size")}</span>
+    {mark(sizeLocked)}
     </button>
   ) : null}
 
@@ -408,6 +414,7 @@ export function StudioDrawingAuxGuideChips({
   >
     <FlipHorizontal2 size={17} aria-hidden />
     <span>{bt("좌우 반전", "Flip view")}</span>
+    {mark(Boolean(s.canvasFlipH))}
   </button>
 
   {cyclingChips ? <button
@@ -449,6 +456,7 @@ export function StudioDrawingAuxGuideChips({
           ? `${bt("원근 스냅", "Perspective snap")} ${(s.vanishingPoints?.length ?? 0) > 0 ? bt(`${s.vanishingPoints?.length}점`, `${s.vanishingPoints?.length} pts`) : bt("켜짐", "On")}`
           : bt("원근 스냅", "Perspective snap")}
       </span>
+      {mark(Boolean(s.perspectiveRulerActive))}
     </button>
   ) : null}
 
@@ -475,6 +483,7 @@ export function StudioDrawingAuxGuideChips({
   >
     <Compass size={17} aria-hidden />
     <span>{bt("모바일 폭 가이드", "Mobile width guide")}</span>
+    {mark(s.showWebtoonGuides)}
   </button>
     </>
   );

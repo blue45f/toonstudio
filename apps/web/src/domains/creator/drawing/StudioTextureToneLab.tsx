@@ -657,9 +657,8 @@ function drawGradientTestScene(
   sctx.fillRect(PREVIEW_W * 0.12, PREVIEW_H * 0.62, 120, 44);
 
   const image = sctx.getImageData(0, 0, PREVIEW_W, PREVIEW_H);
-  const mapped = applyGradientMapToRgba(image.data, lut);
-  const out = new ImageData(new Uint8ClampedArray(mapped), PREVIEW_W, PREVIEW_H);
-  ctx.putImageData(out, 0, 0);
+  image.data.set(applyGradientMapToRgba(image.data, lut));
+  ctx.putImageData(image, 0, 0);
 }
 
 function GradientMapTab({

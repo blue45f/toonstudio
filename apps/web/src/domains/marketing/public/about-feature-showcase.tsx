@@ -2,6 +2,8 @@ import { ArrowRight, Bot, Boxes, Brush, Check, Eraser, Eye, Layers3, Map as MapI
 import { useState } from "react";
 
 import { SiteSectionTabs, SiteTabPanel } from "@/domains/legal/public/site-section-tabs";
+import { MoreMenu } from "@/shared/components/scene/MoreMenu";
+import { PageExtra } from "@/shared/components/scene/PageExtras";
 import Link from "@/shared/navigation/router-link";
 import { useBilingualLocalizer } from "@/shared/lib/i18n-bilingual-copy";
 
@@ -132,7 +134,8 @@ function FeaturePreview({ feature, bi }: { readonly feature: AboutFeature; reado
 }
 
 /**
- * 핵심 기능을 한 번에 하나씩: 아이콘 탭 → 움직이는 예시 화면 → 할 수 있는 일 세 가지 → 실제 작업공간 열기.
+ * 핵심 기능을 한 번에 하나씩: 아이콘 탭 → 움직이는 예시 화면 → 실제 작업공간 열기.
+ * 도구마다 할 수 있는 일은 쪽 머리의 안내 단추(PageExtra)에 모으고, 곁가지 작업공간은 더보기에 둔다.
  * 다섯 장의 세로 카드 대신 한 패널을 바꿔 보여 줘 모바일 길이를 줄인다. 루프 애니메이션은 감속 모드에서 멈춘다.
  */
 export function AboutFeatureShowcase({ features, label }: { readonly features: readonly AboutFeature[]; readonly label: string }) {
@@ -150,27 +153,44 @@ export function AboutFeatureShowcase({ features, label }: { readonly features: r
         onChange={setValue}
         tabs={features.map((feature) => ({ id: feature.id, label: bi(feature.ko.tab, feature.en.tab), icon: FEATURE_ICONS[feature.id] }))}
       />
-      <SiteTabPanel idPrefix={ID_PREFIX} id={active.id} active className="mt-4 rounded-section">
+      <SiteTabPanel idPrefix={ID_PREFIX} id={active.id} active className="mt-3 rounded-section">
         <article className="afs-panel" data-about-feature={active.id}>
           <figure className="afs-figure" key={active.id}>
+            <h3 className="sr-only">{copy.title}</h3>
             <FeaturePreview feature={active} bi={bi} />
             <figcaption className="afs-caption">{active.capture
               ? bi("실제 작업 화면 · 기본 샘플", "Actual workspace · built-in sample")
               : bi("조작 예시 · 실제 화면과 다를 수 있어요", "Interaction illustration · actual screens may differ")}</figcaption>
-          </figure>
-          <div className="afs-copy">
-            <h3>{copy.title}</h3>
-            <p className="afs-body">{copy.body}</p>
-            <ul className="afs-points">
-              {copy.points.map((point) => <li key={point}><Check size={14} aria-hidden="true" />{point}</li>)}
-            </ul>
             <div className="afs-actions">
               <Link href={active.href} className="afs-primary">{copy.cta}<ArrowRight size={16} aria-hidden="true" /></Link>
-              <Link href={active.secondary} className="afs-secondary">{copy.secondaryCta}<ArrowRight size={14} aria-hidden="true" /></Link>
+              <MoreMenu
+                label={bi("다른 도구", "Other tools")}
+                items={features.map((feature) => ({
+                  label: bi(feature.ko.secondaryCta, feature.en.secondaryCta), to: feature.secondary, icon: FEATURE_ICONS[feature.id],
+                }))}
+              />
             </div>
-          </div>
+          </figure>
         </article>
       </SiteTabPanel>
+      <PageExtra>
+        <dl className="afs-guide">
+          {features.map((feature) => {
+            const guide = bi(feature.ko, feature.en);
+            return (
+              <div key={feature.id}>
+                <dt>{guide.title}</dt>
+                <dd>{guide.body}</dd>
+                <dd>
+                  <ul className="afs-points">
+                    {guide.points.map((point) => <li key={point}><Check size={14} aria-hidden="true" />{point}</li>)}
+                  </ul>
+                </dd>
+              </div>
+            );
+          })}
+        </dl>
+      </PageExtra>
     </div>
   );
 }

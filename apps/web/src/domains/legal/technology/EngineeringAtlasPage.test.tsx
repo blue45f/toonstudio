@@ -4,6 +4,7 @@ import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { EngineeringAtlasPage } from "./EngineeringAtlasPage";
+import { openFilters } from "./engineering-page-test-helpers";
 
 vi.mock("@/shared/seo/use-document-title", () => ({ useDocumentTitle: vi.fn() }));
 // 팩토리는 import 보다 먼저 실행되므로 픽스처를 안에서 불러온다.
@@ -35,7 +36,7 @@ afterEach(() => {
 /** 카드 본문은 처음 열릴 때 그려진다(접힌 동안은 머리만). 열림 이벤트를 흉내 내 모든 카드를 연다. */
 function openAllCards(container: HTMLElement): void {
   act(() => {
-    for (const details of container.querySelectorAll<HTMLDetailsElement>("details[data-eng-disclosure]")) {
+    for (const details of container.querySelectorAll<HTMLDetailsElement>("[data-atlas-card] details[data-site-disclosure]")) {
       details.open = true;
       fireEvent(details, new Event("toggle"));
     }
@@ -43,7 +44,7 @@ function openAllCards(container: HTMLElement): void {
 }
 
 function openMap(): void {
-  fireEvent.click(screen.getByRole("button", { name: /^(기술 비교 지도|Technology maps)$/u }));
+  fireEvent.click(screen.getByRole("button", { name: /^(비교 지도|Maps)$/u }));
   fireEvent.click(screen.getByRole("button", { name: /무료로 세운 서비스.*지도 열기|Services built on free tiers.*Open map/u }));
 }
 
@@ -87,6 +88,9 @@ describe("EngineeringAtlasPage", () => {
   it("분야 필터와 검색, 상태 필터가 카드를 걸러 내고 결과 수를 알려준다", () => {
     const { container } = renderPage();
     expect(container.querySelector("[data-atlas-result-count]")?.textContent).toMatch(/2/u);
+    // 접힌 거르기 칸은 단추로 연다.
+    expect(screen.queryByRole("combobox")).toBeNull();
+    openFilters();
 
     fireEvent.change(screen.getByRole("combobox", { name: /^(분야|Category)$/u }), { target: { value: "ai" } });
     expect(container.querySelector("#fixture-opfs")).toBeNull();
@@ -170,6 +174,7 @@ describe("EngineeringAtlasPage", () => {
     expect(container.querySelector("#map-free-tier")).toBeTruthy();
     expect(container.querySelector("#atlas-map-results")?.hasAttribute("hidden")).toBe(false);
     fireEvent.change(screen.getByRole("searchbox"), { target: { value: "" } });
+    openFilters();
     fireEvent.change(screen.getByRole("combobox", { name: /^(분야|Category)$/u }), { target: { value: "ai" } });
     expect(container.querySelector("#map-free-tier")).toBeNull();
   });

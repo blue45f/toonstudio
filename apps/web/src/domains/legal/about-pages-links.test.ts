@@ -27,9 +27,10 @@ describe("소개 페이지의 기능·기술 자료 연결", () => {
 
   it("서비스 소개는 섹션을 늘리지 않고 기존 '더 알아보기' 줄에 링크를 둔다", () => {
     expect(ABOUT.match(/<section\b/gu)).toHaveLength(5);
-    expect(ABOUT.match(/<IntroActions\b/gu)).toHaveLength(1);
+    expect(ABOUT.match(/<SceneHead\b/gu)).toHaveLength(1);
+    expect(ABOUT).not.toMatch(/<h1\b|<IntroActions\b/u);
     expect(ABOUT).toContain('aria-label={bi("더 알아보기", "Learn more")}');
-    // 영상 카드와 첫 화면 보조 행동은 그대로다.
+    // 영상 카드와 제품 투어로 가는 항목은 그대로다.
     expect(ABOUT).toContain("9분 18초 제품 투어 보기");
     expect(ABOUT).toContain('href: "/product-tour"');
   });

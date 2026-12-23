@@ -4,6 +4,7 @@ import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useI18n } from "@/shared/lib/i18n";
+import { useToastStore } from "@/shared/lib/toast-store";
 
 import { BETA_OPEN_EVENT } from "./event-catalog";
 import {
@@ -26,6 +27,8 @@ vi.mock("@/shared/seo/use-document-title", () => ({
   useMetaDescription: vi.fn(),
   usePageSocialMeta: vi.fn(),
 }));
+
+function openMore() { fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" }); }
 
 describe("EventsHubPage ?status & ?q deep-link filter + schedule CSV export", () => {
   class MockIntersectionObserver implements IntersectionObserver {
@@ -89,16 +92,15 @@ describe("EventsHubPage ?status & ?q deep-link filter + schedule CSV export", ()
     expect(activeBtn.getAttribute("aria-pressed")).toBe("true");
     expect(activeBtn.className).toContain("min-h-11");
 
-    const copyBtn = screen.getByTestId("events-hub-copy-link");
-    const exportBtn = screen.getByTestId("events-hub-export-csv");
-    expect(copyBtn.className).toContain("min-h-11");
-    expect(exportBtn.className).toContain("min-h-11");
-
-    fireEvent.click(copyBtn);
+    openMore();
+    fireEvent.click(screen.getByRole("menuitem", { name: "이벤트 주소 복사" }));
     await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
     expect(String(writeText.mock.calls[0]?.[0])).toContain("status=active");
 
-    fireEvent.click(exportBtn);
+    await waitFor(() => expect(useToastStore.getState().toasts.map((item) => item.message)).toContain("주소 복사됨"));
+
+    openMore();
+    fireEvent.click(screen.getByRole("menuitem", { name: "공식 일정 CSV" }));
     expect(createObjectURL).toHaveBeenCalledTimes(1);
     expect(clickSpy).toHaveBeenCalledTimes(1);
   });

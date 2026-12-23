@@ -9,15 +9,14 @@ import {
   Eye,
   ImagePlus,
   MessageCircle,
-  PenLine,
   Send,
   UsersRound,
   X,
 } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 import { useRef, type ReactNode } from "react";
 
-import { SceneAction } from "@/shared/components/scene/SceneAction";
-import { ScenePanel } from "@/shared/components/scene/ScenePanel";
+import { SceneEmpty } from "../public/SceneEmpty";
 
 import type { FanCafeComposerDraft } from "./fan-cafe-composer-draft";
 import {
@@ -33,6 +32,7 @@ import type { FanCafePostKind } from "@/shared/lib/types";
 
 import { requestAuthModalOpen } from "@/domains/auth/public/session/auth-modal-intent";
 import { ATTACHMENT_MAX_COUNT } from "@/shared/lib/image-attach";
+import { cn } from "@/shared/lib/utils";
 import Link from "@/shared/navigation/router-link";
 
 const bi = (ko: string, en: string) => translateBilingualValueForActiveLocale("FanCafePanel", ko, en);
@@ -64,6 +64,38 @@ export interface FanCafeComposerProps {
   readonly fileAttachments?: ReactNode;
 }
 
+interface ComposerNoticeProps {
+  readonly icon: LucideIcon;
+  readonly text: string;
+  readonly action?: { readonly label: string; readonly onSelect: () => void };
+  readonly children?: ReactNode;
+}
+
+/** 글을 쓸 수 없을 때 입력칸 자리에 놓는 한 줄. 까닭과 할 일 하나만 보인다. */
+function ComposerNotice({ icon: Icon, text, action, children }: ComposerNoticeProps) {
+  return (
+    <>
+      <div className="flex min-h-14 items-center gap-3 rounded-xl border border-line bg-card py-1.5 pl-4 pr-1.5">
+        <Icon className="shrink-0 text-fg-3" size={18} aria-hidden="true" />
+        <p className="m-0 min-w-0 flex-1 break-keep text-sm text-fg-2">{text}</p>
+        {action ? (
+          <button
+            type="button"
+            onClick={action.onSelect}
+            className="min-h-11 shrink-0 rounded-lg border border-line-strong px-4 text-sm font-semibold text-fg transition-colors duration-150 hover:bg-raised motion-reduce:transition-none"
+          >
+            {action.label}
+          </button>
+        ) : null}
+      </div>
+      <div className="flex min-h-11 flex-wrap items-center gap-x-3 px-1 text-xs text-fg-3">
+        <span>{translateCurrentStaticSourceText("domains.community.components.fan.cafe.panel", "ko", "읽기는 누구에게나 열려 있어요.")}</span>
+        {children}
+      </div>
+    </>
+  );
+}
+
 /** 보드별 글 작성 패널 및 로그인·권한 안내. */
 export function FanCafeComposerColumn({
   userId,
@@ -92,26 +124,16 @@ export function FanCafeComposerColumn({
   fileAttachments,
 }: FanCafeComposerProps) {
   const attachInputRef = useRef<HTMLInputElement | null>(null);
+  const writable = Boolean(userId) && !composeLock;
 
   return (
-    <div id="fan-cafe-composer" tabIndex={-1} className="scroll-mt-[var(--site-header-sticky-offset,5rem)] rounded-xl border border-line bg-card/70 p-4 shadow-[inset_0_2px_0_color-mix(in_oklch,var(--spectrum-pigment-collab)_50%,transparent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+    <div id="fan-cafe-composer" tabIndex={-1} className={cn("scroll-mt-[var(--site-header-sticky-offset,5rem)] rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent", writable && "border border-line bg-card/70 p-4")}>
       {composeLock ? (
-        <div className="rounded-xl bg-raised/65 px-4 py-8 text-center">
-          <UsersRound className="mx-auto mb-2 text-fg-3" size={18} />
-          <p className="text-sm font-medium text-fg">{composeLock.message}</p>
-          <p className="mt-1 text-xs text-fg-3">
-            {translateCurrentStaticSourceText("domains.community.components.fan.cafe.panel", "ko", "읽기는 누구에게나 열려 있어요.")}
-          </p>
-          {composeLock.actionLabel && composeLock.onAction ? (
-            <button
-              type="button"
-              onClick={composeLock.onAction}
-              className="mt-4 inline-flex min-h-11 items-center rounded-lg bg-accent px-3.5 py-2 text-xs font-medium text-on-accent transition-colors duration-150 hover:bg-accent-2 motion-reduce:transition-none"
-            >
-              {composeLock.actionLabel}
-            </button>
-          ) : null}
-        </div>
+        <ComposerNotice
+          icon={UsersRound}
+          text={composeLock.message}
+          action={composeLock.actionLabel && composeLock.onAction ? { label: composeLock.actionLabel, onSelect: composeLock.onAction } : undefined}
+        />
       ) : userId ? (
         <div className="flex flex-col gap-3">
           {pendingDraft ? (
@@ -318,30 +340,18 @@ export function FanCafeComposerColumn({
           </p>
         </div>
       ) : (
-        <div className="rounded-xl bg-raised/65 px-4 py-8 text-center">
-          <MessageCircle className="mx-auto mb-2 text-fg-3" size={18} />
-          <p className="text-sm font-medium text-fg">
-            {translateCurrentStaticSourceText("domains.community.components.fan.cafe.panel", "ko", "로그인하면 대화방에 글을 쓸 수 있어요.")}
-          </p>
-          <p className="mt-1 text-xs text-fg-3">
-            {translateCurrentStaticSourceText("domains.community.components.fan.cafe.panel", "ko", "읽기는 누구에게나 열려 있어요.")}
-          </p>
-          <div className="mt-4 flex flex-wrap justify-center gap-2">
-            <button
-              type="button"
-              onClick={() => requestAuthModalOpen({ reason: "protected-action", source: "community-compose", mode: "login" })}
-              className="min-h-11 rounded-lg bg-accent px-3.5 py-2 text-xs font-medium text-on-accent transition-colors duration-150 hover:bg-accent-2 motion-reduce:transition-none"
-            >
-              {bi("로그인하고 글 쓰기", "Sign in to post")}
-            </button>
-            <a
-              className="inline-flex min-h-11 items-center rounded-lg border border-line px-3 py-2 text-xs font-medium text-fg-2 transition-colors duration-150 hover:text-fg motion-reduce:transition-none"
-              href="/terms"
-            >
-              {translateCurrentStaticSourceText("domains.community.components.fan.cafe.panel", "ko", "약관 보기")}
-            </a>
-          </div>
-        </div>
+        <ComposerNotice
+          icon={MessageCircle}
+          text={bi("로그인하면 글을 쓸 수 있어요", "Sign in to post")}
+          action={{
+            label: bi("로그인", "Sign in"),
+            onSelect: () => requestAuthModalOpen({ reason: "protected-action", source: "community-compose", mode: "login" }),
+          }}
+        >
+          <a className="inline-flex min-h-11 items-center underline underline-offset-4 hover:text-fg" href="/terms">
+            {translateCurrentStaticSourceText("domains.community.components.fan.cafe.panel", "ko", "약관 보기")}
+          </a>
+        </ComposerNotice>
       )}
       {error && <p role="alert" className="mt-3 text-xs text-bad">{error}</p>}
     </div>
@@ -351,7 +361,7 @@ export function FanCafeComposerColumn({
 /** 통합 피드에서 주제 공간 선택 카드. */
 export function FanCafeSpaceGuide() {
   return (
-    <div className="rounded-xl border border-line bg-panel/55 p-4 text-left shadow-[inset_0_2px_0_color-mix(in_oklch,var(--spectrum-pigment-collab)_50%,transparent)]">
+    <div className="text-left">
       <p className="text-sm font-semibold text-fg">{bi("주제에 맞는 대화 공간을 고르세요", "Choose a conversation space")}</p>
       <p className="mt-1 text-xs leading-5 text-fg-3">
         {bi("통합 피드에서 대화를 둘러보고, 글을 남길 공간을 선택하세요.", "Browse the shared feed, then choose a space to start your conversation.")}
@@ -376,17 +386,5 @@ export function FanCafeSpaceGuide() {
 
 /** 통합 피드 성공 빈 상태 — 가짜 사용자 글 대신 첫 대화 주제를 제시한다. */
 export function FanCafeStarterEmpty() {
-  return (
-    <div className="fan-cafe-starter-empty relative overflow-hidden rounded-2xl">
-      <p className="sr-only" role="status">{bi("아직 글이 없어요", "No posts yet")}</p>
-      <ScenePanel scene="harbor" ratio="wide" />
-      <SceneAction
-        to="/community/cafes?topic=work-checkin"
-        icon={PenLine}
-        label={bi("첫 글 쓰기", "Write first post")}
-        tone="line"
-        className="absolute bottom-4 left-1/2 -translate-x-1/2 !bg-canvas"
-      />
-    </div>
-  );
+  return <SceneEmpty scene="harbor" text={bi("아직 글이 없어요", "No posts yet")} />;
 }

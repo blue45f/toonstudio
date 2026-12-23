@@ -446,15 +446,25 @@ export function IrPresentPage() {
           <progress className="compact-progress" aria-label={bi("발표 진행", "Presentation progress")} max={TOTAL} value={idx + 1} />
           <div className="segments">
             {SCENE_META.map((sceneMeta, i) => (
-              <button
-                key={sceneMeta.title}
-                type="button"
-                aria-label={bi(`${i + 1}번 씬 — ${sceneMeta.title}`, `Scene ${i + 1} — ${sceneMeta.title}`)}
-                aria-current={i === idx ? "step" : undefined}
-                className={i < idx ? "done" : i === idx ? "now" : undefined}
-                onClick={() => { unlockAudio(); goTo(i); }}
-              />
+              <span key={sceneMeta.title} aria-hidden="true" className={i < idx ? "done" : i === idx ? "now" : undefined} />
             ))}
+            {/* 스물네 칸을 하나씩 단추로 두지 않고, 막대 하나를 누르거나 끌어 장면을 옮긴다. */}
+            <input
+              type="range"
+              min={1}
+              max={TOTAL}
+              value={idx + 1}
+              aria-label={bi("장면 고르기", "Choose a scene")}
+              aria-valuetext={bi(`${idx + 1}번 씬 — ${meta.title}`, `Scene ${idx + 1} — ${meta.title}`)}
+              onChange={(event) => { unlockAudio(); goTo(Number(event.target.value) - 1); }}
+              onKeyDown={(event) => {
+                // range의 기본 PageUp/PageDown은 발표 리모컨 방향과 반대라 발표 단축키와 같게 맞춘다.
+                if (event.key !== "PageDown" && event.key !== "PageUp") return;
+                event.preventDefault();
+                unlockAudio();
+                step(event.key === "PageDown" ? 1 : -1);
+              }}
+            />
           </div>
         </div>
 

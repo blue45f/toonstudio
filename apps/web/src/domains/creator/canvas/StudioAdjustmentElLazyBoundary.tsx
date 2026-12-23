@@ -7,6 +7,7 @@ const StudioAdjustmentElGroup = lazy(() =>
 
 export function StudioAdjustmentElLazyBoundary({
   element,
+  composite,
   pixelRatio,
   width,
   height,
@@ -14,6 +15,7 @@ export function StudioAdjustmentElLazyBoundary({
   children,
 }: {
   element: AdjustmentElement;
+  composite: string;
   pixelRatio: number;
   width: number;
   height: number;
@@ -22,7 +24,7 @@ export function StudioAdjustmentElLazyBoundary({
 }) {
   return (
     <Suspense fallback={<>{children}</>}>
-      <StudioAdjustmentElGroup element={element} pixelRatio={pixelRatio} width={width} height={height} cacheKey={cacheKey}>
+      <StudioAdjustmentElGroup element={element} composite={composite} pixelRatio={pixelRatio} width={width} height={height} cacheKey={cacheKey}>
         {children}
       </StudioAdjustmentElGroup>
     </Suspense>

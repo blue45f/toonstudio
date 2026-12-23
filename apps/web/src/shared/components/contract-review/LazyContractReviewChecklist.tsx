@@ -1,6 +1,6 @@
 import { useEffect, useState, type ComponentType } from "react";
 
-import { Button } from "@/shared/components/ui/button";
+import { LoadErrorLine } from "@/shared/components/feedback/load-error-line";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 import type { ContractReviewChecklistProps } from "./ContractReviewChecklist";
@@ -46,18 +46,14 @@ export function LazyContractReviewChecklist(props: ContractReviewChecklistProps)
 
   if (state.status === "error") {
     return (
-      <div role="alert" className="rounded-2xl border border-bad/40 bg-bad-soft p-4 text-sm text-fg sm:p-5">
-        <p className="font-bold">{bt("체크리스트를 불러오지 못했어요.", "The checklist could not be loaded.")}</p>
-        <p className="mt-1 leading-relaxed text-fg-2">
-          {bt(
-            "네트워크 연결을 확인한 뒤 다시 시도해 주세요. 이미 답한 내용은 이 브라우저에 그대로 남아 있어요.",
-            "Check your network connection and try again. Answers you already gave are still saved in this browser.",
-          )}
-        </p>
-        <Button type="button" size="sm" variant="outline" className="mt-3" onClick={retry}>
-          {bt("다시 시도", "Try again")}
-        </Button>
-      </div>
+      <LoadErrorLine
+        title={bt("체크리스트를 불러오지 못했어요.", "The checklist could not be loaded.")}
+        detail={bt(
+          "네트워크 연결을 확인한 뒤 다시 시도해 주세요. 이미 답한 내용은 이 브라우저에 그대로 남아 있어요.",
+          "Check your network connection and try again. Answers you already gave are still saved in this browser.",
+        )}
+        onRetry={retry}
+      />
     );
   }
 

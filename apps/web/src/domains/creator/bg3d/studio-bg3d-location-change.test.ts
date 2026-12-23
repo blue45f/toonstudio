@@ -173,7 +173,7 @@ async function linkedScene(previous = from, destination = to, startingPose?: "sp
   if (startingPose) {
     if (base.model.source !== "bundled") throw new Error("기본 인물 등록 누락");
     const preset = startingPose === "spawn" ? buildStudioVrmSpawnPose(vrm, base.model.id) : findPoseById(startingPose);
-    if (!preset || !applyPoseToVrm(vrm, preset.bones, preset.yOffset ?? 0)) throw new Error("첫 인물의 자세 적용 실패");
+    if (!preset || !applyPoseToVrm(vrm, preset.bones, 0)) throw new Error("첫 인물의 자세 적용 실패");
     vrm.update(0);
   }
   const baked = startingPose && bakeStudioVrmRuntimePose(vrm);

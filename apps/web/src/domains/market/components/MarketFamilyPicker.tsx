@@ -1,9 +1,12 @@
+import { LayoutGrid } from "lucide-react";
+
 import {
   MARKET_RESOURCE_FAMILIES,
   type MarketResourceFamily,
   type MarketResourceFamilyId,
 } from "../models/market-resource-taxonomy";
 
+import { MoreMenu } from "@/shared/components/scene/MoreMenu";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 import Link from "@/shared/navigation/router-link";
@@ -14,7 +17,7 @@ export type MarketFamilyChoice = MarketResourceFamilyId | "all";
 /**
  * 칸을 눌렀을 때의 동작.
  * - `link`: 다른 화면(탐색 결과)으로 이동한다. 선택된 칸은 `aria-current="page"`.
- * - `button`: 같은 화면의 필터를 바꾼다(검색어 등 다른 조건 유지). 선택된 칸은 `aria-pressed`.
+ * - `button`: 같은 화면의 필터를 바꾼다(검색어 등 다른 조건 유지). 이름표 하나로 접히고, 누르면 갈래가 열린다.
  */
 export type MarketFamilyPickerTarget =
   | { readonly kind: "link"; readonly hrefFor: (family: MarketResourceFamily | null) => string }
@@ -74,6 +77,21 @@ export function MarketFamilyPicker({
   className,
 }: MarketFamilyPickerProps) {
   const bt = useBilingual("MarketFamilyPicker");
+  if (target.kind === "button") {
+    const items = CHOICES.map(({ id, family }) => ({
+      id,
+      label: family ? bt(family.label, family.labelEn) : bt("전체", "All"),
+      icon: family?.icon ?? LayoutGrid,
+      active: selected === id,
+      onSelect: () => target.onSelect(family),
+    }));
+    const current = items.find((item) => item.active)?.label ?? bt("종류", "Type");
+    return (
+      <div role="group" aria-labelledby={labelledBy} className={className}>
+        <MoreMenu label={bt(`소재 종류: ${current}`, `Material type: ${current}`)} text={current} items={items} />
+      </div>
+    );
+  }
   return (
     <div
       role="group"
@@ -90,19 +108,6 @@ export function MarketFamilyPicker({
             </span>
           </>
         );
-        if (target.kind === "button") {
-          return (
-            <button
-              key={id}
-              type="button"
-              aria-pressed={isSelected}
-              onClick={() => target.onSelect(family)}
-              className={chipClass(isSelected)}
-            >
-              {content}
-            </button>
-          );
-        }
         return (
           <Link
             key={id}

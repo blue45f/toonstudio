@@ -1,25 +1,18 @@
 import "../studio-shell/creator-workflow-surfaces.css";
-import {
-  Clock3,
-  Download,
-  FileCheck2,
-  LoaderCircle,
-  MapPin,
-  MessageSquareText,
-  ShieldCheck,
-  UserRound,
-  WifiOff,
-  X,
-} from "lucide-react";
+import { Clock3, FileText, MapPin, MessageSquareText, ShieldCheck, WifiOff } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent, type MouseEvent } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
 
 import "./extreview-i18n";
+import { ExternalReviewForm } from "./ExternalReviewForm";
 import {
+  ExternalReviewProtectedNote,
   ExternalReviewResponsesSection,
-  ExternalReviewSubmissionsSection,
+  ExternalReviewSubmissionDetails,
 } from "./ExternalReviewSections";
-import { ProductionHubDisclosure } from "./ProductionHubDisclosure";
+import { ExternalReviewStage } from "./ExternalReviewStage";
+import { reviewFrames, type ReviewDraftPin } from "./external-review-frames";
+import { ProductionGuestSheet } from "./ProductionGuestSheet";
 import {
   getProductionExternalReview,
   submitProductionExternalReview,
@@ -46,12 +39,11 @@ import {
 } from "./production-external-review-csv";
 import { useProductionReviewClock } from "./use-production-review-clock";
 
-import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { ErrorState } from "@/shared/components/feedback/error-state";
+import { MoreMenu } from "@/shared/components/scene/MoreMenu";
 import { LoadingState } from "@/shared/components/LoadingState";
 import { getApiErrorMessage, httpStatus } from "@/platform/api";
-import { cn } from "@/shared/lib/utils";
 import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { getLang, useT } from "@/shared/lib/i18n";
 import { NOINDEX_PRIVATE_ROBOTS } from "@/shared/lib/seo-route-policy";
@@ -90,12 +82,6 @@ function decisionLabel(t: T, decision: Decision): string {
     approve: t("extreview.decision.approve"),
     "request-changes": t("extreview.decision.requestChanges"),
   }[decision];
-}
-
-function decisionTone(decision: Decision): string {
-  if (decision === "approve") return "border-good/35 bg-good/10 text-good";
-  if (decision === "request-changes") return "border-bad/35 bg-bad/10 text-bad";
-  return "border-accent/35 bg-accent-soft text-accent";
 }
 
 function submissionStatusLabel(t: T, status: string): string {
@@ -191,12 +177,10 @@ function ExternalReviewSession({ projectId, reviewId, token }: {
   const [decision, setDecision] = useState<Decision>("comment");
   const [note, setNote] = useState("");
   const [pinPlacementKey, setPinPlacementKey] = useState<string | null>(null);
-  const [selectedPin, setSelectedPin] = useState<{
-    readonly submissionId: string;
-    readonly imageIndex: number;
-    readonly xPercent: number;
-    readonly yPercent: number;
-  } | null>(null);
+  const [selectedPin, setSelectedPin] = useState<ReviewDraftPin | null>(null);
+  // 거른 응답 주소(?decision=)로 들어오면 응답부터 보여 준다.
+  const [panel, setPanel] = useState<"verdict" | "responses" | "details" | "scope" | null>(decisionFilter === "all" ? null : "responses");
+  const [position, setPosition] = useState(0);
   const connectionKind = useReviewConnection();
   const [responseQuery, setResponseQuery] = useState("");
   const [draftRestored, setDraftRestored] = useState(false);
@@ -341,6 +325,8 @@ function ExternalReviewSession({ projectId, reviewId, token }: {
     return filterReviewResponses(byDecision, responseQuery, (itemDecision) => decisionLabel(t, itemDecision));
   }, [view, decisionFilter, responseQuery, t]);
 
+  const frames = useMemo(() => reviewFrames(view?.submissions ?? []), [view]);
+
   const expiringSoon = Number.isFinite(expiresAtMs) && expiresAtMs - nowMs <= EXPIRY_WARNING_MS;
 
   const parsedPins = useMemo(() => {
@@ -407,6 +393,7 @@ function ExternalReviewSession({ projectId, reviewId, token }: {
         // 초안 삭제 실패는 제출 성공 처리를 막지 않는다.
       }
       setDraftRestored(false);
+      setPanel(null);
       setSuccess(t("extreview.success.recorded", { decision: decisionLabel(t, decision) }));
     } catch (cause) {
       if (!current()) return;
@@ -464,6 +451,7 @@ function ExternalReviewSession({ projectId, reviewId, token }: {
     const yPercent = rect.height > 0 ? clampPinPercent(((event.clientY - rect.top) / rect.height) * 100) : 38;
     setSelectedPin({ submissionId, imageIndex, xPercent, yPercent });
     setPinPlacementKey(null);
+    setPanel("verdict");
   };
 
   const movePinWithKeyboard = (
@@ -487,118 +475,114 @@ function ExternalReviewSession({ projectId, reviewId, token }: {
     } else {
       setSelectedPin(action.pin);
       setPinPlacementKey(null);
+      setPanel("verdict");
     }
   };
 
+  const at = Math.min(position, Math.max(0, frames.length - 1));
+  const frame = frames[at] ?? null;
+  const pinKey = frame?.reference ? `${frame.submission.id}:${frame.imageIndex}` : null;
+  const placingPin = pinKey !== null && pinPlacementKey === pinKey;
+  const guestLabel = !mayEditDraft
+    ? bt("읽기 전용 · 무좌석 게스트 (0석)", "Read-only · Zero-seat guest (0 seats)")
+    : pinOnlyMode
+      ? bt("핀 코멘트 전용 · 무좌석 게스트 (0석)", "Pin-comment only · Zero-seat guest (0 seats)")
+      : bt("무좌석 게스트 검수 · 0석", "Zero-seat guest review · 0 seats");
+  const closePanel = () => setPanel(null);
+
   return (
-    <div data-creator-workflow="external-review" className="min-h-dvh bg-canvas text-fg">
-      <header className="creator-workflow-topbar border-b border-line bg-card">
-        <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div>
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="rounded-full border border-accent/35 bg-accent-soft px-2.5 py-1 text-xs font-semibold text-accent">{t("extreview.badge.brand")}</span>
-                <span data-extreview-guest-seat-badge="true" className="rounded-full border border-good/35 bg-good/10 px-2.5 py-1 text-xs font-semibold text-good tabular-nums [word-break:keep-all]">
-                  {!mayEditDraft
-                    ? bt("읽기 전용 · 무좌석 게스트 (0석)", "Read-only · Zero-seat guest (0 seats)")
-                    : pinOnlyMode
-                      ? bt("핀 코멘트 전용 · 무좌석 게스트 (0석)", "Pin-comment only · Zero-seat guest (0 seats)")
-                      : bt("무좌석 게스트 검수 · 0석", "Zero-seat guest review · 0 seats")}
-                </span>
-                {episodeQueryParam ? (
-                  <span className="rounded-full border border-line bg-panel px-2.5 py-1 text-xs font-semibold text-fg-2 tabular-nums">
-                    {episodeQueryParam}
-                  </span>
-                ) : null}
-                {view.review.watermark ? <span className="rounded-full border border-line bg-raised px-2.5 py-1 text-xs font-bold text-fg-2">{t("extreview.badge.watermark")}</span> : null}
-              </div>
-              <h1 className="mt-3 text-2xl font-semibold tracking-tight sm:text-3xl">{view.review.label}</h1>
-              <p className="mt-2 text-sm text-fg-2">{view.projectTitle}</p>
-              <div className="mt-3">
-                <button
-                  type="button"
-                  onClick={handleExportReviewCsv}
-                  className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5" })}
-                >
-                  <Download className="size-4" aria-hidden="true" />
-                  {bt("검수 결과·응답 CSV", "Export review CSV")}
-                </button>
-              </div>
-            </div>
-            <div className="min-w-0 rounded-xl border border-line bg-panel px-4 py-3 text-xs text-fg-2">
-              <div className="flex items-center gap-2 tabular-nums"><Clock3 className={expiringSoon ? "size-4 shrink-0 text-bad" : "size-4 shrink-0 text-warn"} aria-hidden="true" /><span>{t("extreview.meta.expires")} {view ? formatDate(view.review.expiresAt) : ""}{expiringSoon ? t("extreview.meta.expiringSoon") : ""}</span></div>
-              <div className="mt-2 flex items-center gap-2"><UserRound className="size-4 shrink-0 text-accent" aria-hidden="true" /><span>{t("extreview.meta.permissions")} {permissionSummary(t, view.review.permissions)}</span></div>
-              <ProductionHubDisclosure
-                className="mt-2.5 bg-card"
-                label={bt("권한 범위·좌석 분리 상세", "Permission scope & seat isolation")}
-                count={permissionScopeRows(view.review.permissions).length}
-              >
-                <div className="flex items-center gap-2 font-semibold text-fg"><ShieldCheck className="size-4 text-good" aria-hidden="true" />{t("extreview.meta.scopeTitle")}</div>
-                <ul className="space-y-1" aria-label={t("extreview.meta.scopeTitle")}>
-                  {permissionScopeRows(view.review.permissions).map((row) => (
-                    <li key={row.permission} className="flex items-center justify-between gap-3">
-                      <span>{permissionRowLabel(t, row.permission)}</span>
-                      <span className={row.allowed ? "font-bold text-good" : "font-bold text-fg-3"}>{row.allowed ? t("extreview.meta.allowed") : t("extreview.meta.blocked")}</span>
-                    </li>
-                  ))}
-                </ul>
-                <p className="border-t border-line pt-2 text-fg-3 tabular-nums [word-break:keep-all]">
-                  {bt("팀 유료 좌석 0석 차감 · 편집·결제 권한 분리", "0 paid team seats used · Isolated from edit/billing")}
-                </p>
-              </ProductionHubDisclosure>
-            </div>
-          </div>
+    <div data-creator-workflow="external-review" className="guest-page">
+      <header className="guest-page__head">
+        <div className="min-w-0">
+          <h1 className="truncate text-xl font-bold">{view.review.label}</h1>
+          <p className="truncate text-sm text-fg-2"><span>{view.projectTitle}</span>{episodeQueryParam ? <span className="tabular-nums"> · {episodeQueryParam}</span> : null}</p>
         </div>
+        <MoreMenu
+          label={bt("더보기", "More")}
+          items={[
+            ...(frame ? [{ id: "details", label: bt("제출본 정보", "Submission details"), icon: FileText, opensPanel: true, onSelect: () => setPanel("details") }] : []),
+            { id: "scope", label: bt("이 링크 안내", "About this link"), icon: ShieldCheck, opensPanel: true, onSelect: () => setPanel("scope") },
+          ]}
+        />
       </header>
 
-      <div className="mx-auto max-w-6xl space-y-3 px-4 pt-6 sm:px-6">
-        <AtelierPageVisualHero
-          imageSrc="/brand/atelier-page-heroes/hero-external-review.webp"
-          imageAlt={bt("햇살이 드는 마당이 보이는 원목 책상 위에 액자에 담긴 만화 원고와 콘티 용지, 책상 스탠드, 만년필, 찻잔이 놓인 수채화 일러스트", "Watercolor desk facing a sunlit courtyard with framed comic panels, sketch sheets, a desk lamp, a fountain pen, and tea")}
-          eyebrow={bt("비가입 외부 검수", "No-signup guest review")}
-          title={bt("제출본을 한눈에 확인하고 검수하기", "Inspect submitted pages at a glance")}
-          subtitle={bt("원고 이미지를 살펴보고 핀 코멘트나 승인 상태를 기록해요.", "Inspect submitted pages and record pin comments or approval decisions.")}
-          chips={[
-            { label: bt("제출본", "Submissions"), value: String(view.submissions.length) },
-            { label: bt("응답", "Responses"), value: String(view.review.responses.length) },
-            { label: bt("유료 좌석", "Paid seats"), value: "0" },
-          ]}
-          disclosureLabel={t("extreview.entry.title")}
-          disclosureCount={3}
-        >
-          <p>{t("extreview.entry.noSignup")}</p>
-          <ol className="grid gap-2 font-semibold text-fg-2 sm:grid-cols-3">
-            <li className="rounded-xl border border-line bg-card px-3 py-2.5">1. {t("extreview.entry.step1")}</li>
-            <li className="rounded-xl border border-line bg-card px-3 py-2.5">2. {t("extreview.entry.step2")}</li>
-            <li className="rounded-xl border border-line bg-card px-3 py-2.5">3. {t("extreview.entry.step3")}</li>
-          </ol>
-        </AtelierPageVisualHero>
+      <div className="guest-page__main">
         {needsConnectionFallback(connectionKind) ? (
-          <div role="status" className="flex items-start gap-2 rounded-xl border border-warn/40 bg-warn/10 p-3 text-xs leading-5 text-fg">
+          <p role="status" className="mb-2 flex items-start gap-2 text-sm text-fg">
             <WifiOff className="mt-0.5 size-4 shrink-0 text-warn" aria-hidden="true" />
-            <p>{connectionKind === "offline" ? t("extreview.connection.offline") : t("extreview.connection.slow")}</p>
-          </div>
+            {connectionKind === "offline" ? t("extreview.connection.offline") : t("extreview.connection.slow")}
+          </p>
         ) : null}
-        {draftRestored ? <p role="status" className="rounded-xl border border-accent/30 bg-card px-4 py-2.5 text-xs font-semibold text-accent">{t("extreview.draft.restored")}</p> : null}
+        {expiringSoon ? (
+          <p className="mb-2 flex items-center gap-2 text-sm font-semibold text-bad tabular-nums"><Clock3 className="size-4 shrink-0" aria-hidden="true" />{t("extreview.meta.expires")} {formatDate(view.review.expiresAt)}{t("extreview.meta.expiringSoon")}</p>
+        ) : null}
+        <ExternalReviewStage
+          frames={frames}
+          frame={frame}
+          position={at}
+          watermark={view.review.watermark ? `${reviewerName.trim() || view.projectTitle} · ${view.review.id.slice(0, 8)}` : null}
+          placingPin={placingPin}
+          selectedPin={selectedPin}
+          parsedPins={parsedPins}
+          t={t}
+          bt={bt}
+          statusLabel={frame ? submissionStatusLabel(t, frame.submission.status) : ""}
+          onMove={(next) => { setPosition(next); setPinPlacementKey(null); }}
+          onPlacePin={placePinOnImage}
+          onMovePinWithKeyboard={movePinWithKeyboard}
+        />
+        {frame ? <ExternalReviewProtectedNote count={frame.submission.protectedEvidenceCount} t={t} /> : null}
+        {success ? <p role="status" className="mt-3 text-sm font-semibold text-good">{success}</p> : null}
+        {error && panel !== "verdict" ? <p role="alert" className="mt-3 text-sm font-semibold text-bad">{error}</p> : null}
       </div>
 
-      <div className="mx-auto grid max-w-6xl gap-5 px-4 py-6 sm:px-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
-        <div className="space-y-4">
-          <ExternalReviewSubmissionsSection
-            view={view}
+      <div className="guest-page__bar">
+        <button type="button" className="guest-page__icon" onClick={() => setPanel("responses")} aria-label={formatI18nTemplate(bt("응답 {v0}건 보기", "See {v0} responses"), { v0: view.review.responses.length })}>
+          <MessageSquareText aria-hidden="true" />{view.review.responses.length}
+        </button>
+        {allowedDecisions.length === 0 ? (
+          <h2 className="text-base font-semibold">{t("extreview.readonly.title")}</h2>
+        ) : (
+          <>
+            {pinKey && frame ? (
+              <button type="button" className="guest-page__icon" aria-pressed={placingPin} onClick={() => setPinPlacementKey(placingPin ? null : pinKey)} aria-label={formatI18nTemplate(bt("이미지 {v0} 핀 찍기", "Pin image {v0}"), { v0: String(frame.imageIndex + 1) })}>
+                <MapPin aria-hidden="true" />
+              </button>
+            ) : null}
+            <button type="button" className={buttonClass({ className: "guest-page__main-action" })} onClick={() => setPanel("verdict")}>
+              {draftRestored ? bt("이어서 검수하기", "Continue review") : bt("검수 남기기", "Leave review")}
+            </button>
+          </>
+        )}
+      </div>
+
+      {panel === "verdict" && allowedDecisions.length > 0 ? (
+        <ProductionGuestSheet title={t("extreview.form.title")} onClose={closePanel}>
+          <ExternalReviewForm
             reviewerName={reviewerName}
-            mayEditDraft={mayEditDraft}
-            pinPlacementKey={pinPlacementKey}
+            decision={decision}
+            note={note}
+            allowedDecisions={allowedDecisions}
             selectedPin={selectedPin}
-            parsedPins={parsedPins}
+            draftRestored={draftRestored}
+            submitting={submitting}
+            error={error}
+            fieldError={fieldError}
+            reviewerNameRef={reviewerNameRef}
+            noteRef={noteRef}
             t={t}
             bt={bt}
-            formatDate={formatDate}
-            submissionStatusLabel={submissionStatusLabel}
-            onTogglePinPlacement={(key) => setPinPlacementKey((currentKey) => (currentKey === key ? null : key))}
-            onPlacePin={placePinOnImage}
-            onMovePinWithKeyboard={movePinWithKeyboard}
+            decisionLabel={decisionLabel}
+            onSubmit={(event) => void submit(event)}
+            onReviewerName={(value) => { setReviewerName(value); if (fieldError === "name") { setFieldError(null); setError(null); } }}
+            onDecision={setDecision}
+            onNote={(value) => { setNote(value); if (fieldError === "note") { setFieldError(null); setError(null); } }}
+            onClearPin={() => setSelectedPin(null)}
           />
+        </ProductionGuestSheet>
+      ) : null}
+      {panel === "responses" ? (
+        <ProductionGuestSheet title={t("extreview.responses.title")} onClose={closePanel}>
           <ExternalReviewResponsesSection
             view={view}
             visibleResponses={visibleResponses}
@@ -611,52 +595,43 @@ function ExternalReviewSession({ projectId, reviewId, token }: {
             decisionLabel={decisionLabel}
             onSelectDecisionFilter={selectDecisionFilter}
             onChangeResponseQuery={setResponseQuery}
+            onExportCsv={handleExportReviewCsv}
           />
-        </div>
-
-        <aside className="lg:sticky lg:top-4 lg:self-start">
-          {allowedDecisions.length === 0 ? (
-            <div className="rounded-3xl border border-line bg-card p-5">
-              <div className="flex items-center gap-2"><ShieldCheck className="size-5 text-accent" aria-hidden="true" /><h2 className="text-base font-semibold">{t("extreview.readonly.title")}</h2></div>
-              <ProductionHubDisclosure label={bt("보기 전용 링크 안내", "About read-only links")}>
-                <p>{t("extreview.readonly.desc")}</p>
-              </ProductionHubDisclosure>
-            </div>
-          ) : (
-          <form noValidate onSubmit={(event) => void submit(event)} className="rounded-3xl border border-accent/30 bg-card p-5">
-            <fieldset disabled={submitting || expired} className="contents">
-            <div className="flex items-center gap-2"><MessageSquareText className="size-5 text-accent" aria-hidden="true" /><h2 className="text-base font-semibold">{t("extreview.form.title")}</h2></div>
-            {expired ? <div role="alert" className="mt-3 rounded-lg border border-bad/35 bg-bad/10 p-3 text-xs text-fg">{t("extreview.form.expired")}</div> : null}
-            <label className="mt-4 block text-xs font-semibold text-fg-2">{t("extreview.form.name")}<input ref={reviewerNameRef} required aria-invalid={fieldError === "name"} aria-describedby={fieldError === "name" ? "extreview-form-error" : undefined} className="mt-1.5 min-h-11 w-full rounded-lg border border-line bg-panel px-3 text-sm text-fg" value={reviewerName} onChange={(event) => { setReviewerName(event.target.value); if (fieldError === "name") { setFieldError(null); setError(null); } }} autoComplete="name" /></label>
-            {selectedPin ? (
-              <div data-extreview-selected-pin="true" className="mt-3 flex items-center justify-between gap-2 rounded-xl border border-accent/35 bg-accent-soft px-3 py-2 text-xs font-semibold text-accent tabular-nums">
-                <span className="inline-flex items-center gap-1.5" role="status" aria-live="polite">
-                  <MapPin className="size-3.5 shrink-0" aria-hidden="true" />
-                  {formatI18nTemplate(bt("이미지 {v0} 선택된 핀 좌표: X {v1}% · Y {v2}%", "Image {v0} pinned: X {v1}% · Y {v2}%"), { v0: String(selectedPin.imageIndex + 1), v1: selectedPin.xPercent, v2: selectedPin.yPercent })}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setSelectedPin(null)}
-                  aria-label={bt("선택된 핀 좌표 해제", "Clear selected pin coordinate")}
-                  className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-accent hover:bg-card/50"
-                >
-                  <X className="size-4" aria-hidden="true" />
-                </button>
-              </div>
-            ) : null}
-            <fieldset className="mt-4"><legend className="text-xs font-semibold text-fg-2">{t("extreview.form.decision")}</legend><div className="mt-2 grid gap-2">{allowedDecisions.map((value) => <label key={value} className={cn("flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border px-3 text-xs font-bold", decision === value ? decisionTone(value) : "border-line bg-panel text-fg-2")}><input type="radio" name="decision" value={value} checked={decision === value} onChange={() => setDecision(value)} />{decisionLabel(t, value)}</label>)}</div></fieldset>
-            <label className="mt-4 block text-xs font-semibold text-fg-2">{t("extreview.form.note")}<textarea ref={noteRef} required={decision !== "approve"} aria-invalid={fieldError === "note"} aria-describedby={fieldError === "note" ? "extreview-form-error" : undefined} className="mt-1.5 min-h-32 w-full rounded-lg border border-line bg-panel px-3 py-2 text-sm text-fg" value={note} onChange={(event) => { setNote(event.target.value); if (fieldError === "note") { setFieldError(null); setError(null); } }} onKeyDown={(event) => { if (event.nativeEvent.isComposing || event.keyCode === 229) return; if ((event.metaKey || event.ctrlKey) && event.key === "Enter") { event.preventDefault(); event.currentTarget.form?.requestSubmit(); } }} placeholder={decision === "approve" ? t("extreview.form.notePlaceholderApprove") : t("extreview.form.notePlaceholderOther")} /></label>
-            {success ? <div role="status" className="mt-3 rounded-lg border border-good/35 bg-good/10 p-3 text-xs text-fg">{success}</div> : null}
-            {error ? <div id="extreview-form-error" role="alert" className="mt-3 rounded-lg border border-bad/35 bg-bad/10 p-3 text-xs text-fg">{error}</div> : null}
-            <button type="submit" className={cn(buttonClass({ className: "min-h-11" }), "mt-4 w-full")} disabled={submitting}>{submitting ? <LoaderCircle className="size-4 animate-spin" aria-hidden="true" /> : <FileCheck2 className="size-4" aria-hidden="true" />}{submitting ? t("extreview.form.submitting") : t("extreview.form.record", { decision: decisionLabel(t, decision) })}</button>
-            <ProductionHubDisclosure label={bt("기록·감사 안내", "Recording & audit note")}>
-              <p>{t("extreview.form.auditNote")}</p>
-            </ProductionHubDisclosure>
-            </fieldset>
-          </form>
-          )}
-        </aside>
-      </div>
+        </ProductionGuestSheet>
+      ) : null}
+      {panel === "details" && frame ? (
+        <ProductionGuestSheet title={bt("제출본 정보", "Submission details")} onClose={closePanel}>
+          <ExternalReviewSubmissionDetails submission={frame.submission} number={frame.submissionNumber} t={t} bt={bt} formatDate={formatDate} />
+        </ProductionGuestSheet>
+      ) : null}
+      {panel === "scope" ? (
+        <ProductionGuestSheet title={bt("이 링크 안내", "About this link")} onClose={closePanel}>
+          <div className="space-y-3 text-sm">
+            <p className="font-semibold">{guestLabel}</p>
+            <p className="tabular-nums">{t("extreview.meta.expires")} {formatDate(view.review.expiresAt)}</p>
+            <p>{t("extreview.meta.permissions")} {permissionSummary(t, view.review.permissions)}</p>
+            <h3 className="font-semibold">{t("extreview.meta.scopeTitle")}</h3>
+            <ul className="divide-y divide-line" aria-label={t("extreview.meta.scopeTitle")}>
+              {permissionScopeRows(view.review.permissions).map((row) => (
+                <li key={row.permission} className="flex items-center justify-between gap-3 py-2">
+                  <span>{permissionRowLabel(t, row.permission)}</span>
+                  <span className={row.allowed ? "font-bold text-good" : "font-bold text-fg-3"}>{row.allowed ? t("extreview.meta.allowed") : t("extreview.meta.blocked")}</span>
+                </li>
+              ))}
+            </ul>
+            {view.review.watermark ? <p>{t("extreview.badge.watermark")}</p> : null}
+            <p className="text-fg-2 tabular-nums">{bt("팀 유료 좌석 0석 차감 · 편집·결제 권한 분리", "0 paid team seats used · Isolated from edit/billing")}</p>
+            <h3 className="font-semibold">{t("extreview.entry.title")}</h3>
+            <p className="text-fg-2">{t("extreview.entry.noSignup")}</p>
+            <ol className="list-decimal space-y-1 pl-5 text-fg-2">
+              <li>{t("extreview.entry.step1")}</li>
+              <li>{t("extreview.entry.step2")}</li>
+              <li>{t("extreview.entry.step3")}</li>
+            </ol>
+            {allowedDecisions.length === 0 ? <p className="text-fg-2">{t("extreview.readonly.desc")}</p> : null}
+          </div>
+        </ProductionGuestSheet>
+      ) : null}
     </div>
   );
 }

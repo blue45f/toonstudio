@@ -9,11 +9,11 @@ import {
   paintClipMaterial,
   type ClipMaterialCorners,
   type ClipMaterialPaintJob,
-  type ClipMaterialPicture,
 } from "../chunked-sqlite-material-paint";
 
 import type { ClipLayer } from "../chunked-sqlite-document-types";
 import type { ClipMaterialInfo, ClipMaterialTile } from "../chunked-sqlite-material";
+import type { ClipPicture } from "../chunked-sqlite-picture";
 
 const still: ClipTimelineTransform = { center: { x: 0, y: 0 }, position: { x: 0, y: 0 }, scaleX: 1, scaleY: 1, rotationDegrees: 0 };
 const PLAIN_TILE: ClipMaterialTile = { across: false, down: false, fold: false, flip: null };
@@ -24,14 +24,14 @@ const AVERAGE = 5;
 
 type Pixel = readonly [red: number, green: number, blue: number, alpha: number];
 
-function pictureOf(width: number, height: number, pixelAt: (x: number, y: number) => Pixel): ClipMaterialPicture {
+function pictureOf(width: number, height: number, pixelAt: (x: number, y: number) => Pixel): ClipPicture {
   const data = new Uint8Array(width * height * 4);
   for (let y = 0; y < height; y += 1) for (let x = 0; x < width; x += 1) data.set(pixelAt(x, y), (y * width + x) * 4);
   return { width, height, data };
 }
 
 /** 화소마다 빨강이 `x + 10y`인 불투명한 그림. */
-const numbered = (width: number, height: number): ClipMaterialPicture => pictureOf(width, height, (x, y) => [x + 10 * y, 0, 0, 255]);
+const numbered = (width: number, height: number): ClipPicture => pictureOf(width, height, (x, y) => [x + 10 * y, 0, 0, 255]);
 
 interface Spec extends Partial<Omit<ClipMaterialPaintJob, "layout" | "area">> {
   readonly transform?: Partial<ClipTimelineTransform>;
@@ -160,7 +160,7 @@ describe("뽑는 법", () => {
 
 describe("줄인 원본", () => {
   /** 열마다 0과 200이 번갈아 나오는 그림. 반으로 줄이면 100이다. */
-  const stripes = (width: number, height = 2): ClipMaterialPicture => pictureOf(width, height, (x) => [(x % 2) * 200, 0, 0, 255]);
+  const stripes = (width: number, height = 2): ClipPicture => pictureOf(width, height, (x) => [(x % 2) * 200, 0, 0, 255]);
   const first = async (spec: Omit<Spec, "area">): Promise<number> => (await row({ ...spec, area: [0, 0, 1, 1] }))[0]![0];
 
   it("배율보다 작지 않은 가장 작은 단계에서 뽑는다", async () => {

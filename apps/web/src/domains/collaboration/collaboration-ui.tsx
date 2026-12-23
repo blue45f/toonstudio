@@ -17,7 +17,7 @@ import "./collaboration-workroom.css";
 
 import { ScenePanel } from "@/shared/components/scene/ScenePanel";
 
-import type { SceneId } from "@/shared/components/scene/scene-media";
+import { jobArt } from "@/shared/lib/job-art";
 
 
 export const collabInput = "mt-2 min-h-11 w-full rounded-xl border border-line-strong bg-canvas px-3 py-2.5 text-sm text-fg outline-none focus:border-accent focus:ring-2 focus:ring-accent/25 disabled:opacity-50";
@@ -92,12 +92,9 @@ function useListingLabels(post: CollaborationPost) {
   };
 }
 
-const ROLE_SCENE: Record<string, SceneId> = {
-  story: "story", sketch: "draw", ink: "trace", flat: "fill", color: "color", background: "harbor", model3d: "model", lettering: "balloon", animation: "film", other: "crew",
-};
 const DAY = 86_400_000;
 /** 마감까지 남은 날을 30일 고리로 보인다. 마감이 없거나 지났으면 고리를 비운다. */
-function DeadlineRing({ deadline, rolling }: { deadline: string; rolling: string }) {
+export function DeadlineRing({ deadline, rolling }: { deadline: string; rolling: string }) {
   const [now] = useState(() => Date.now());
   const at = deadline ? collaborationDeadline(deadline) : null;
   const days = at === null ? null : Math.max(0, Math.ceil((at - now) / DAY));
@@ -118,10 +115,13 @@ function DeadlineRing({ deadline, rolling }: { deadline: string; rolling: string
 export function CollaborationCard(props: ListingProps) {
   const { post } = props;
   const label = useListingLabels(post);
+  const art = jobArt(COLLABORATION_ROLES[post.role]);
   return (
     <article className="job-listing pin-note">
       <span className="pin-note__pin" aria-hidden="true" />
-      <span className="pin-note__art"><ScenePanel scene={ROLE_SCENE[post.role] ?? "crew"} ratio="photo" decorative /></span>
+      <span className="pin-note__art">{art
+        ? <img src={art} alt="" width={480} height={480} loading="lazy" decoding="async" className="aspect-[3/2] h-auto w-full object-cover" />
+        : <ScenePanel scene="crew" ratio="photo" decorative />}</span>
       <header>
         <span className="job-status" data-open={label.accepting}>{label.status}</span>
         <span className="job-categories"><span>{label.type}</span><span>{label.role}</span></span>

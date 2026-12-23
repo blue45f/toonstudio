@@ -237,6 +237,7 @@ export const StudioLayerNavigatorItemRow = memo(
       .join(", ");
     const visuallyHidden = effectivelyHidden || locallyHidden;
     const multipleSelection = selectionCount > 1;
+    const showSelectionMarker = current || selected || mobileMultiSelect || multipleSelection;
     const selectionState = current ? "current" : selected ? "selected" : "none";
     const statuses = buildStudioLayerPaletteStatuses({
       effectivelyHidden,
@@ -379,7 +380,7 @@ export const StudioLayerNavigatorItemRow = memo(
           onTouchEnd={handleRowTouchEnd}
           onTouchCancel={() => { touchGestureRef.current = null; setOpacityDraft(null); }}
           className={cn(
-            "group/layer relative flex min-h-9 min-w-0 flex-col gap-1 rounded-lg border px-1 py-0.5 text-left transition-[border-color,background-color,opacity,translate,scale] duration-150 [contain-intrinsic-size:44px] [content-visibility:auto] motion-reduce:transition-none max-lg:min-h-11 max-lg:py-1 pointer-coarse:min-h-11 pointer-coarse:py-1 pointer-coarse:select-none [-webkit-touch-callout:none]",
+            "@container/layerrow group/layer relative flex min-h-9 min-w-0 flex-col gap-1 rounded-lg border px-1 py-0.5 text-left transition-[border-color,background-color,opacity,translate,scale] duration-150 [contain-intrinsic-size:44px] [content-visibility:auto] motion-reduce:transition-none max-lg:min-h-11 max-lg:py-1 pointer-coarse:min-h-11 pointer-coarse:py-1 pointer-coarse:select-none [-webkit-touch-callout:none]",
             // 잡은 행: 2% 커지며 들리고 그림자가 생긴다(그림자는 가상요소 opacity만 바꾼다). 모션을 줄이면 훅이 표시를 달지 않는다.
             "after:pointer-events-none after:absolute after:inset-0 after:rounded-lg after:opacity-0 after:shadow-lg after:transition-opacity after:duration-150 data-[studio-layer-lifted=true]:z-10 data-[studio-layer-lifted=true]:scale-[1.02] data-[studio-layer-lifted=true]:bg-raised data-[studio-layer-lifted=true]:after:opacity-100 data-[studio-layer-touch-lifted=true]:bg-raised data-[studio-layer-lifted=true]:[content-visibility:visible]",
             current
@@ -418,13 +419,16 @@ export const StudioLayerNavigatorItemRow = memo(
           ) : null}
           <div
             data-studio-layer-row-primary="true"
-            className="flex min-h-8 min-w-0 items-center gap-1 transition-[translate] duration-[var(--motion-fast)] motion-reduce:transition-none max-lg:min-h-11 pointer-coarse:min-h-11 in-data-[studio-layer-reorder-motion=on]:group-data-[studio-layer-drop-side=front]/layer:translate-y-1 in-data-[studio-layer-reorder-motion=on]:group-data-[studio-layer-drop-side=back]/layer:-translate-y-1"
+            // 좁은 행에서는 간격·선택 표시·딱지부터 접어 이름 폭(5rem)을 지킨다.
+            className="flex min-h-8 min-w-0 items-center gap-1 @max-[23rem]/layerrow:gap-0 transition-[translate] duration-[var(--motion-fast)] motion-reduce:transition-none max-lg:min-h-11 pointer-coarse:min-h-11 in-data-[studio-layer-reorder-motion=on]:group-data-[studio-layer-drop-side=front]/layer:translate-y-1 in-data-[studio-layer-reorder-motion=on]:group-data-[studio-layer-drop-side=back]/layer:-translate-y-1"
           >
             <span
               aria-hidden
               data-studio-layer-selection-marker={selectionState}
               className={cn(
-                "grid size-5 shrink-0 place-items-center rounded-md border transition-colors duration-150 motion-reduce:transition-none",
+                "grid size-5 shrink-0 place-items-center rounded-md border transition-colors duration-150 motion-reduce:transition-none @max-[23rem]/layerrow:mx-0.5",
+                // 좁은 행에서는 선택 표시와 종류 그림이 한 자리를 나눠 쓴다(종류는 이름 아래 글자로 남는다).
+                !showSelectionMarker && "@max-[23rem]/layerrow:hidden",
                 current
                   ? "border-accent bg-accent text-on-accent shadow-sm"
                   : selected
@@ -464,12 +468,13 @@ export const StudioLayerNavigatorItemRow = memo(
             {item.color ? (
               <span
                 aria-label={`색 라벨 ${STUDIO_LAYER_COLOR_LABELS[item.color]}`}
-                className={cn("h-5 w-1.5 shrink-0 rounded-full shadow-sm", COLOR_DOT_CLASS[item.color])}
+                className={cn("h-5 w-1.5 shrink-0 rounded-full shadow-sm @max-[23rem]/layerrow:absolute @max-[23rem]/layerrow:inset-y-2 @max-[23rem]/layerrow:left-0 @max-[23rem]/layerrow:h-auto @max-[23rem]/layerrow:w-1", COLOR_DOT_CLASS[item.color])}
               />
             ) : null}
             <span
               className={cn(
-                "grid size-7 shrink-0 place-items-center rounded-lg border border-line/50 bg-raised text-fg-3 max-sm:size-6",
+                "grid size-7 shrink-0 place-items-center rounded-lg border border-line/50 bg-raised text-fg-3 max-sm:size-6 @max-[23rem]/layerrow:size-6",
+                showSelectionMarker && "@max-[23rem]/layerrow:hidden",
                 visuallyHidden && !selected && "text-fg-3",
                 selected && "border-accent/35 text-accent"
               )}
@@ -478,7 +483,7 @@ export const StudioLayerNavigatorItemRow = memo(
               <Icon size={13} strokeWidth={1.75} />
             </span>
             <span className="flex min-w-0 flex-1 items-center gap-1 px-0.5">
-              <span className="min-w-0 flex-1">
+              <span data-studio-layer-name-cell="true" className="min-w-20 flex-1">
                 {renameInput ?? (
                   <span
                     className={cn(
@@ -580,7 +585,7 @@ export const StudioLayerNavigatorItemRow = memo(
                 title={liveStatusLabel ?? undefined}
                 aria-label={liveStatusLabel ?? "협업 편집 상태"}
                 className={cn(
-                  "grid size-5 shrink-0 place-items-center rounded-full border text-xs font-bold leading-none text-on-scrim shadow-sm",
+                  "grid size-5 shrink-0 place-items-center rounded-full border text-xs font-bold leading-none text-on-scrim shadow-sm @max-[23rem]/layerrow:absolute @max-[23rem]/layerrow:left-0 @max-[23rem]/layerrow:top-0 @max-[23rem]/layerrow:size-4",
                   peerBlocked ? "border-on-scrim/25 ring-1 ring-bad/40" : "border-on-scrim/20 ring-1 ring-good/35"
                 )}
                 style={{ backgroundColor: liveOwnership!.ownerColor ?? "var(--color-fg-3)" }}
@@ -589,7 +594,7 @@ export const StudioLayerNavigatorItemRow = memo(
               </span>
             ) : null}
             {/* 표시·잠금·불투명도·메뉴 4개 기본 행 버튼은 좁은 모바일(320~412px)에서도 절대 넘치지 않도록 1행에 고정한다. */}
-            <span className="flex shrink-0 items-center gap-0.5">
+            <span className="flex shrink-0 items-center gap-0.5 @max-[23rem]/layerrow:gap-0">
               <button
                 type="button"
                 tabIndex={-1}
@@ -672,6 +677,8 @@ export const StudioLayerNavigatorItemRow = memo(
                 }}
                 className={cn(
                   "grid h-7 w-9 shrink-0 place-items-center rounded text-xs font-bold tabular-nums text-fg-3 transition-colors hover:bg-raised hover:text-fg",
+                  // 불투명도 숫자는 '선택 항목' 탭에도 있어, 이름이 잘릴 만큼 좁으면 먼저 접는다.
+                  "@max-[20.25rem]/layerrow:hidden",
                   STUDIO_LAYER_NAVIGATOR_COARSE_TARGET,
                   STUDIO_LAYER_NAVIGATOR_FOCUS_RING
                 )}

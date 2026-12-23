@@ -58,6 +58,18 @@ async function mockMarket(page: Page) {
   return { changes };
 }
 
+/** 화면 머리의 ⋯ 메뉴에서 항목을 고른다. */
+async function chooseMore(page: Page, name: string) {
+  await page.locator("main .scene-head__more").click();
+  await page.locator(".more-menu__item").filter({ hasText: new RegExp(`^${name}$`, "u") }).click();
+}
+
+/** 소재 찾기의 보기 방식·정렬은 "필터"를 펼친 판에 있다. */
+async function openFilters(page: Page) {
+  await page.getByRole("button", { name: /^필터/u }).click();
+  await expect(page.getByRole("region", { name: "소재 조건과 찾기 방법" })).toBeVisible();
+}
+
 async function assertNoOverflow(page: Page) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
 }
@@ -124,11 +136,12 @@ test("마켓 홈 검색과 목록 보기 URL은 검색 조건을 유지한다", 
   await page.goto("/market", { waitUntil: "domcontentloaded" });
   await page.getByRole("searchbox", { name: "찾고 싶은 소재" }).fill("잉크");
   await page.getByRole("button", { name: "검색", exact: true }).click();
-  await expect(page.getByRole("searchbox", { name: "마켓 리소스 검색" })).toHaveValue("잉크");
+  await expect(page.getByRole("searchbox", { name: "어떤 소재가 필요한가요?" })).toHaveValue("잉크");
+  await openFilters(page);
   await page.getByRole("button", { name: "목록 보기", exact: true }).click();
   await expect.poll(() => new URL(page.url()).searchParams.get("layout")).toBe("list");
   expect(new URL(page.url()).searchParams.get("q")).toBe("잉크");
-  await expect(page.getByRole("navigation", { name: "마켓 주요 내비게이션" }).getByRole("link", { name: "브러시", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("navigation", { name: "마켓", exact: true }).getByRole("link", { name: "브러시", exact: true })).toHaveCount(0);
   await page.setViewportSize({ width: 390, height: 844 });
   await assertNoOverflow(page);
   await page.screenshot({ path: info.outputPath("market-browse-mobile.png"), fullPage: true });
@@ -139,17 +152,32 @@ test("실제 소재 카드에서 비교 선반으로 연결하고 작은 화면�
   await page.goto("/market/browse", { waitUntil: "domcontentloaded" });
   const record = CREATOR_MARKETPLACE_STARTER_RECORDS[0];
   if (!record) throw new Error("Missing starter fixture");
-  const compare = page.getByRole("button", { name: `${record.name} 비교 목록에 추가` });
-  await compare.click();
+  // 비교 담기는 카드의 미리보기 창에 있다.
+  await page.getByRole("button", { name: `${record.name} 미리보기`, exact: true }).click();
+  const preview = page.getByRole("dialog");
+  await preview.getByRole("button", { name: `${record.name} 비교 목록에 추가` }).click();
+  await preview.getByRole("button", { name: "빠른 미리보기 닫기", exact: true }).click();
+  await expect(preview).toHaveCount(0);
   await expect(page.getByRole("region", { name: "선택한 비교 후보" })).toContainText("1/4");
+  await openFilters(page);
   await page.getByRole("button", { name: "목록 보기", exact: true }).click();
   await expect(page.locator(".market-browse-results--list > li")).toHaveCount(2);
   await page.setViewportSize({ width: 390, height: 844 });
   await assertNoOverflow(page);
-  const favourite = page.getByRole("button", { name: `${record.name} 찜하기` });
+  // 목록 보기의 줄에는 미리보기만 있고, 찜하기는 미리보기 창에 있다.
+  const rowPreview = page.getByRole("button", { name: `${record.name} 미리보기`, exact: true });
+  const rowBounds = await rowPreview.boundingBox();
+  expect(rowBounds?.width).toBeGreaterThanOrEqual(44);
+  expect(rowBounds?.height).toBeGreaterThanOrEqual(44);
+  await rowPreview.click();
+  const favourite = preview.getByRole("button", { name: "찜하기", exact: true });
   const bounds = await favourite.boundingBox();
   expect(bounds?.width).toBeGreaterThanOrEqual(44);
   expect(bounds?.height).toBeGreaterThanOrEqual(44);
+  await favourite.click();
+  await expect(preview.getByRole("button", { name: "찜함", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await preview.getByRole("button", { name: "빠른 미리보기 닫기", exact: true }).click();
+  await expect(preview).toHaveCount(0);
   await page.getByRole("button", { name: `비교 후보 ${record.name} 제외` }).click();
   await expect(page.getByRole("region", { name: "선택한 비교 후보" })).toHaveCount(0);
 });
@@ -176,8 +204,10 @@ test("내 에셋에서 일반 회원가입을 열고 503에도 현재 작업과 
   await page.route("**/api/auth/providers", (route) => route.fulfill({ status: 200, json: {} }));
   await page.route("**/api/auth/signup", (route) => route.fulfill({ status: 503, json: { statusCode: 503, message: "Request could not be completed" } }));
   await page.goto("/market/library", { waitUntil: "domcontentloaded" });
-  await page.getByRole("button", { name: "회원가입", exact: true }).click();
+  await chooseMore(page, "회원가입");
   const dialog = page.getByRole("dialog");
+  // 닉네임과 프로필 그림은 고르는 항목이라 접힌 줄 안에 있다.
+  await dialog.locator("details").filter({ has: page.locator('input[name="name"]') }).locator("summary").click();
   await dialog.getByRole("textbox", { name: "닉네임", exact: true }).fill("가입 응답 검증");
   await dialog.getByRole("textbox", { name: "이메일", exact: true }).fill("material-qa@example.test");
   await dialog.locator('input[name="password"]').fill("fixture-only-password-long-enough");
@@ -187,14 +217,16 @@ test("내 에셋에서 일반 회원가입을 열고 503에도 현재 작업과 
   await expect(dialog.getByRole("tab", { name: "회원가입", exact: true })).toHaveAttribute("aria-selected", "true");
   await expect(page).toHaveURL(/\/market\/library$/u);
   await dialog.getByRole("button", { name: "로그인 창 닫기", exact: true }).click();
-  await expect(page.getByRole("link", { name: "로그인 없이 무료 제작 소재 둘러보기" })).toBeVisible();
+  // 로그인하지 않아도 무료 소재로 갈 수 있다.
+  await page.locator("main .scene-head__more").click();
+  await expect(page.locator(".more-menu__item").filter({ hasText: /^무료 소재$/u })).toHaveAttribute("href", /\/studio\/assets\?view=essentials$/u);
 });
 
 test("공개 카탈로그가 비어 있어도 실제 기본 소재까지 이동할 수 있다", async ({ page }) => {
   await mockMarket(page);
   await page.route("**/api/creator/marketplace/resources?*", (route) => route.fulfill({ status: 200, json: { items: [], limit: 12, hasMore: false, nextCursor: null } }));
   await page.goto("/market/browse", { waitUntil: "domcontentloaded" });
-  await page.getByRole("link", { name: "기본 무료 소재 사용하기", exact: true }).click();
+  await page.getByRole("link", { name: "기본 무료 소재 보기", exact: true }).click();
   await expect(page.getByRole("heading", { name: "바로 꺼내 쓰는 무료 제작 소재" })).toBeVisible();
   await expect(page.locator('[data-essentials-id]').first()).toBeVisible();
 });
@@ -206,12 +238,13 @@ test("이메일 가입 설정이 없으면 제출 전에 안내하고 기존 로
   await page.route("**/api/auth/providers", (route) => route.fulfill({ status: 200, json: { email: { available: false, reason: "missing-key" } } }));
   await page.route("**/api/auth/signup", (route) => { signupRequests += 1; return route.fulfill({ status: 503, json: {} }); });
   await page.goto("/market/library", { waitUntil: "domcontentloaded" });
-  await page.getByRole("button", { name: "회원가입", exact: true }).click();
+  await chooseMore(page, "회원가입");
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByText(/이메일 가입과 인증 메일 발송은 아직 준비 중이에요/u)).toBeVisible();
   await expect(dialog.getByRole("button", { name: "가입하고 시작", exact: true })).toBeDisabled();
   await dialog.getByRole("tab", { name: "로그인", exact: true }).click();
   await expect(dialog.getByRole("button", { name: "로그인", exact: true })).toBeEnabled();
+  await dialog.locator("summary").filter({ hasText: /^다른 방법$/u }).click();
   await expect(dialog.getByRole("button", { name: "인증 메일 다시 보내기", exact: true })).toBeDisabled();
   expect(signupRequests).toBe(0);
   await page.route("**/api/auth/providers", (route) => route.fulfill({ status: 200, json: { email: { available: true, reason: "configured" } } }));
@@ -232,7 +265,8 @@ test("서버 전용 소재의 찜은 이동·새로고침 후에도 유지되고
   await page.route(endpoint, (route) => route.fulfill({ status: 200, json: record }));
   await page.goto("/market/browse", { waitUntil: "domcontentloaded" });
   await page.getByRole("button", { name: `${record.name} 찜하기`, exact: true }).click();
-  await page.getByRole("navigation", { name: "마켓 주요 내비게이션" }).getByRole("link", { name: "찜한 소재", exact: true }).click();
+  await page.getByRole("navigation", { name: "마켓", exact: true }).getByRole("button", { name: "찾아보기, 마켓", exact: true }).click();
+  await page.getByRole("menuitem", { name: /^찜/u }).click();
   await expect(page.getByRole("list", { name: "찜한 소재 목록" }).getByRole("link", { name: record.name, exact: true })).toBeVisible();
   await page.reload({ waitUntil: "domcontentloaded" });
   await expect(page.getByRole("list", { name: "찜한 소재 목록" }).getByRole("link", { name: record.name, exact: true })).toBeVisible();

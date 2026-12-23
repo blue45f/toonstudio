@@ -42,11 +42,13 @@ describe("모바일 목적별 메뉴", () => {
     },
   );
 
-  it("첫 화면은 두 고정 행동·초성/동의어 검색·목적별 기능 목록·일곱 목적 메뉴를 함께 제공한다", () => {
+  it("첫 화면은 시작 행동·초성/동의어 검색·목적별 기능 목록·목적별 그림 메뉴를 함께 제공한다", () => {
     renderMenu();
-    expect(screen.getByRole("heading", { level: 1, name: "무엇을 하고 싶으세요?" })).toBeTruthy();
-    const start = screen.getByRole("navigation", { name: "바로 시작" });
-    expect(within(start).getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual(["/create", "/studio"]);
+    expect(screen.getByRole("heading", { level: 1, name: "무엇을 할까요?" })).toBeTruthy();
+    expect(within(screen.getByRole("banner")).getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual(["/create"]);
+    fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    expect(screen.getAllByRole("menuitem").map((item) => item.getAttribute("href")).filter(Boolean)).toEqual(["/studio"]);
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
     const sections = screen.getByRole("navigation", { name: "목적별 메뉴" });
     expect(within(sections).getAllByRole("link").map((link) => link.getAttribute("href")))
       .toEqual(SITE_NAVIGATION_GROUPS.map((group) => `/sitemap/${group.id}`));
@@ -141,7 +143,8 @@ describe("모바일 목적별 메뉴", () => {
 
   it("작품·명령 검색은 기존 통합 검색을 연다", () => {
     renderMenu();
-    fireEvent.click(screen.getByRole("button", { name: "작품·명령 검색" }));
+    fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    fireEvent.click(screen.getByRole("menuitem", { name: "작품·명령 검색" }));
     expect(useUi.getState().commandPaletteOpen).toBe(true);
   });
 

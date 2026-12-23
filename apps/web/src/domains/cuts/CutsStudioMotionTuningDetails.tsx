@@ -1,7 +1,9 @@
 import { ChevronDown } from "lucide-react";
 import { useState } from "react";
 
+import { TUCKED_FOLD } from "@/shared/components/scene/tucked-fold";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { cn } from "@/shared/lib/utils";
 
 type StudioEnginePreset =
   | "gsap-parallax-25d"
@@ -27,6 +29,10 @@ export function CutsStudioMotionTuningDetails() {
   const [cameraCurve, setCameraCurve] = useState<CameraCurvePreset>("spring-impact");
   const [duckingProfile, setDuckingProfile] = useState<DuckingProfilePreset>("dialogue-minus12db");
 
+  // 고른 값이 기본과 다르면 접어도 줄이 남는다.
+  const changed = studioEngine !== "gsap-parallax-25d" || targetFps !== "60fps-webgpu"
+    || cameraCurve !== "spring-impact" || duckingProfile !== "dialogue-minus12db";
+
   const engineLabel = studioEngine === "gsap-parallax-25d"
     ? t("깊이감 스크롤 연출", "Layered depth motion")
     : studioEngine === "rive-spine-state-rig"
@@ -44,8 +50,9 @@ export function CutsStudioMotionTuningDetails() {
 
   return (
     <details
+      id="cuts-studio-advanced"
       data-testid="cuts-studio-advanced-disclosure"
-      className="group/cuts-adv mt-6 rounded-2xl border border-line bg-panel/60"
+      className={cn("group/cuts-adv mt-6 rounded-2xl border border-line bg-panel/60", !changed && TUCKED_FOLD)}
     >
       <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-2xl px-4 py-3 text-sm font-semibold text-fg transition-colors hover:bg-card/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
         <span>{t("고급 모션·오디오 설정", "Advanced motion & audio settings")}</span>

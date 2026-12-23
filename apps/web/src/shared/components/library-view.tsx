@@ -5,6 +5,8 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
 import { CollectionsTab } from "./library-view-collections";
+import { MoreMenu } from "./scene/MoreMenu";
+import { PageExtra } from "./scene/PageExtras";
 import { LibraryCatalogNotice } from "./library-view-catalog-notice";
 import {
   RATED_SORTS,
@@ -16,7 +18,7 @@ import { EmptyTeach } from "./library-view-empty";
 import { MiniPoster } from "./rank-row";
 import { TitleCard } from "./title-card";
 import { useLibraryCatalogTitles } from "./use-library-catalog-titles";
-import { UnderlineTabs, Segmented } from "./ui/segmented";
+import { Segmented } from "./ui/segmented";
 import { MeterBar } from "./ui/spectrum-bar";
 import { Stars, RatingInline } from "./ui/stars";
 
@@ -167,20 +169,45 @@ export function LibraryView({
   const todayDay = WEEK_DAYS[DAY_FROM_GETDAY[new Date().getDay()]];
   const todaySubs = subTitles.filter((t) => t.updateDays?.includes(todayDay));
 
+  const withCount = (label: string, count: number) => (count > 0 ? `${label} ${count}` : label);
+  const tabs: readonly { readonly value: Tab; readonly label: string }[] = [
+    { value: "shelf", label: withCount(bt("서재", "Shelf"), readIds.length) },
+    { value: "rated", label: withCount(bt("평가", "Ratings"), ratedIds.length) },
+    { value: "diary", label: withCount(bt("감상 일기", "Diary"), diaryEntries.length) },
+    { value: "alerts", label: withCount(bt("연재 알림", "Alerts"), subscribedIds.length) },
+    { value: "taste", label: bt("취향 분석", "Taste") },
+    { value: "collections", label: bt("컬렉션", "Collections") },
+  ];
+  const currentTab = tabs.find((entry) => entry.value === tab) ?? tabs[0]!;
+  const currentRead = READ_TABS.find((entry) => entry.value === readTab) ?? READ_TABS[0]!;
+  const readLabel = (entry: (typeof READ_TABS)[number]) => (counts[entry.value] ? `${entry.label} ${counts[entry.value]}` : entry.label);
+
   return (
-    <div className="flex flex-col gap-6">
-      <UnderlineTabs<Tab>
-        value={tab}
-        onChange={(value) => setSelection("tab", value)}
-        items={[
-          { value: "shelf", label: `서재 ${readIds.length || ""}`.trim() },
-          { value: "rated", label: `평가 ${ratedIds.length || ""}`.trim() },
-          { value: "diary", label: `감상 일기 ${diaryEntries.length || ""}`.trim() },
-          { value: "alerts", label: `연재 알림 ${subscribedIds.length || ""}`.trim() },
-          { value: "taste", label: "취향 분석" },
-          { value: "collections", label: "컬렉션" },
-        ]}
-      />
+    <div className="flex flex-col gap-6 pt-4">
+      {/* 갈래와 읽기 상태는 지금 값이 적힌 단추 하나씩. 고를 때만 목록이 열린다. */}
+      <div className="flex min-w-0 items-center gap-2">
+        <MoreMenu
+          className="shrink-0"
+          label={`${bt("서재 갈래", "Library section")}: ${currentTab.label}`}
+          text={currentTab.label}
+          items={tabs.map((entry) => ({
+            id: entry.value, label: entry.label, active: entry.value === tab, onSelect: () => setSelection("tab", entry.value),
+          }))}
+        />
+        {tab === "shelf" ? (
+          <MoreMenu
+            className="shrink-0"
+            label={`${bt("읽기 상태", "Reading status")}: ${readLabel(currentRead)}`}
+            text={readLabel(currentRead)}
+            items={READ_TABS.map((entry) => ({
+              id: entry.value,
+              label: readLabel(entry),
+              active: entry.value === readTab,
+              onSelect: () => setSelection("libraryRead", entry.value),
+            }))}
+          />
+        ) : null}
+      </div>
 
       {/* 서재 */}
       {tab === "shelf" && (
@@ -208,19 +235,10 @@ export function LibraryView({
               </div>
             </section>
           )}
-          <Segmented
-            value={readTab}
-            onChange={(value) => setSelection("libraryRead", value)}
-            items={READ_TABS.map((t) => ({
-              value: t.value,
-              label: `${t.label}${counts[t.value] ? ` ${counts[t.value]}` : ""}`,
-            }))}
-          />
           <LibraryCatalogNotice missing={counts[readTab] - shelfTitles.length} status={catalogStatus} onRetry={retryCatalog} resolvedFocus={catalogPanel} />
           {counts[readTab] === 0 ? (
             <EmptyTeach
               icon={BookHeart}
-              domain="character"
               title={restStatusText("rest.status.library.emptyShelf", "아직 담은 작품이 없어요")}
               desc={bt("작품 카드의 북마크나 상세 페이지의 상태 버튼으로 서재를 채워 보세요.", "Bookmark a title or set its status on the detail page to fill your library.")}
               cta={{ label: bt("작품 탐색하기", "Explore titles"), href: "/explore", returnFocusKey: `library:shelf:${readTab}:explore` }}
@@ -241,7 +259,6 @@ export function LibraryView({
           {ratedIds.length === 0 ? (
             <EmptyTeach
               icon={Star}
-              domain="collab"
               title={restStatusText("rest.status.library.emptyRated", "평가한 작품이 없어요")}
               desc={bt("별점을 남길수록 취향 분석과 추천이 정확해져요.", "The more you rate, the better taste analysis and recommendations get.")}
               cta={{ label: bt("평가하러 가기", "Go rate titles"), href: "/ranking", returnFocusKey: "library:rated:ranking" }}
@@ -313,7 +330,6 @@ export function LibraryView({
           {profile.ratedCount === 0 && readIds.length === 0 ? (
             <EmptyTeach
               icon={Compass}
-              domain="3d"
               title="취향 데이터를 모으는 중"
               desc="작품을 평가하거나 서재에 담으면 내 취향 스펙트럼을 분석해 드려요."
               cta={{ label: "지금 평가하기", href: "/ranking", returnFocusKey: "library:taste:ranking" }}
@@ -412,7 +428,7 @@ export function LibraryView({
           {subscribedIds.length === 0 ? (
             <EmptyTeach
               icon={BellRing}
-              domain="draw"
+              art="notifications"
               title={restStatusText("rest.status.library.emptySubscriptions", "구독한 연재가 없어요")}
               desc="작품 상세에서 '연재 알림 받기'를 켜면 요일별 업데이트를 모아 보여 드려요."
               cta={{ label: "연재 캘린더 보기", href: "/calendar", returnFocusKey: "library:alerts:calendar" }}
@@ -487,23 +503,21 @@ export function LibraryView({
         />
       )}
 
-      <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line pt-5 text-xs text-fg-3">
-        <span>
-          성인물 보호:{" "}
-          <span className="text-fg-2">
-            19세 이상 비노출 유지 (청소년보호법 제16조 · 공인 본인확인 연동 전)
-          </span>
-        </span>
-        {(readIds.length > 0 || ratedIds.length > 0) && (
-          <button
-            onClick={() => confirm(bt("별점·리뷰·읽음·좋아요·구독·컬렉션·최근 기록을 모두 지울까요? 되돌릴 수 없어요.", "Delete all ratings, reviews, read marks, likes, subscriptions, collections and recent history? This cannot be undone.")) && resetAll()}
-            className="inline-flex min-h-8 items-center gap-1 rounded-md px-1.5 py-1 transition-colors hover:text-bad pointer-coarse:min-h-11"
-          >
-            <Trash2 size={13} aria-hidden="true" />
-            {bt("서재 데이터 초기화", "Reset library data")}
-          </button>
-        )}
-      </div>
+      <PageExtra>
+        <p className="m-0 text-sm text-fg-2 [word-break:keep-all]">
+          성인물 보호: 19세 이상 비노출 유지 (청소년보호법 제16조 · 공인 본인확인 연동 전)
+        </p>
+      </PageExtra>
+      {(readIds.length > 0 || ratedIds.length > 0) && (
+        <button
+          type="button"
+          onClick={() => confirm(bt("별점·리뷰·읽음·좋아요·구독·컬렉션·최근 기록을 모두 지울까요? 되돌릴 수 없어요.", "Delete all ratings, reviews, read marks, likes, subscriptions, collections and recent history? This cannot be undone.")) && resetAll()}
+          className="mt-6 inline-flex min-h-11 items-center gap-1 self-start rounded-md px-1.5 text-xs text-fg-3 transition-colors hover:text-bad"
+        >
+          <Trash2 size={13} aria-hidden="true" />
+          {bt("서재 데이터 초기화", "Reset library data")}
+        </button>
+      )}
     </div>
   );
 }

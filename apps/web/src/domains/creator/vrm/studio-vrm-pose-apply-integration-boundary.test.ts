@@ -38,7 +38,9 @@ describe("studio VRM lock-aware pose/expression apply integration boundary", () 
     expect(body).toContain("lockedBones: lockedPoseBones");
     // 새로 고르는 자세는 닿지 않는 고정점을 풀고, 다듬는 명령(반전·펴기)은 되돌린다.
     expect(body).toContain("commitStudioVrmPoseCommand(h, before, after, { releasesPins: true });");
-    expect(body).toContain("잠긴 관절 ${plan.skippedLocked.length}개는 유지하고 포즈를 적용했어요.");
+    expect(body).toContain("reportSkippedPoseBones(plan);");
+    expect(handlerBody(poserSource, "function reportSkippedPoseBones("))
+      .toContain("잠긴 관절 ${plan.skippedLocked.length}개는 유지하고 포즈를 적용했어요.");
   });
 
   it("wires mirror and straighten through lock-aware pose apply + history", () => {

@@ -6,6 +6,7 @@ import {
   STUDIO_CRAFT_AUDIOVISUAL_PRESETS_6,
 } from "@/shared/audio/studio-craft-visual-packs";
 import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
+import { PageExtra } from "@/shared/components/scene/PageExtras";
 import { useI18n } from "@/shared/lib/i18n";
 
 export interface CollaborationVisualHeroStripProps {
@@ -215,38 +216,40 @@ export function CollaborationVisualHeroStrip({
         </div>
       </AtelierPageVisualHero>
 
-      {activeGuide ? (
-        <div
-          data-testid="collab-audio-slot"
-          className="grid gap-2 rounded-xl border border-accent/40 bg-panel p-3"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-            <span className="font-semibold text-fg">
-              {pick(activeGuide.titleKo, activeGuide.titleEn)}
-            </span>
-            <span className="rounded-md border border-line bg-card px-2 py-0.5 font-mono text-[11px] text-accent tabular-nums">
-              {pick(activeGuide.badgeKo, activeGuide.badgeEn)}
-            </span>
-          </div>
-          <audio
-            key={activeGuide.id}
-            data-testid={`collab-audio-player-${activeGuide.id}`}
-            controls
-            preload="none"
-            src={activeGuide.src}
-            aria-label={pick(activeGuide.titleKo, activeGuide.titleEn)}
-            className="w-full"
+      <PageExtra>
+        {activeGuide ? (
+          <div
+            data-testid="collab-audio-slot"
+            className="grid gap-2 rounded-xl border border-accent/40 bg-panel p-3"
           >
-            <track
-              kind="captions"
-              src={activeGuide.captionsSrc}
-              srcLang="ko"
-              label={pick("한국어 브리핑 자막", "Audio briefing captions")}
-              default
-            />
-          </audio>
-        </div>
-      ) : null}
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span className="font-semibold text-fg">
+                {pick(activeGuide.titleKo, activeGuide.titleEn)}
+              </span>
+              <span className="rounded-md border border-line bg-card px-2 py-0.5 font-mono text-[11px] text-accent tabular-nums">
+                {pick(activeGuide.badgeKo, activeGuide.badgeEn)}
+              </span>
+            </div>
+            <audio
+              key={activeGuide.id}
+              data-testid={`collab-audio-player-${activeGuide.id}`}
+              controls
+              preload="none"
+              src={activeGuide.src}
+              aria-label={pick(activeGuide.titleKo, activeGuide.titleEn)}
+              className="w-full"
+            >
+              <track
+                kind="captions"
+                src={activeGuide.captionsSrc}
+                srcLang="ko"
+                label={pick("한국어 브리핑 자막", "Audio briefing captions")}
+                default
+              />
+            </audio>
+          </div>
+        ) : null}
+      </PageExtra>
     </div>
   );
 }

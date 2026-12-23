@@ -1,15 +1,35 @@
-import { Archive, ArchiveRestore, ArrowRight, ArrowUpCircle, Check, Cloud, Copy, FileSpreadsheet, FolderOpen, LoaderCircle, Palette, ReceiptText, RefreshCw, ShieldAlert, SearchX, Undo2 } from "lucide-react";
+import {
+  Archive,
+  ArchiveRestore,
+  ArrowLeft,
+  ArrowRight,
+  ArrowUpCircle,
+  Check,
+  Copy,
+  FileSpreadsheet,
+  FolderOpen,
+  LoaderCircle,
+  LogIn,
+  Package,
+  Palette,
+  ReceiptText,
+  RefreshCw,
+  Search,
+  SearchX,
+  ShieldAlert,
+  Undo2,
+  UserPlus,
+} from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
 import { CloudLibraryHealthVisualBar } from "../components/CloudLibraryHealthVisualBar";
+import { requestAuthModalOpen } from "@/domains/auth/public/session/auth-modal-intent";
 import { MarketAccountEntryActions } from "../components/MarketAccountEntryActions";
 import { MarketDeviceInstallStatus } from "../components/MarketDeviceInstallStatus";
 import { MarketLibraryExplorerToolbar } from "../components/MarketLibraryExplorerToolbar";
-import {
-  buildCloudLibraryCsv,
-  hasNewerCatalogRelease,
-} from "../models/market-cloud-library-csv";
+import { copyWithNotice } from "../models/market-copy-notice";
+import { buildCloudLibraryCsv, hasNewerCatalogRelease } from "../models/market-cloud-library-csv";
 import { DEFAULT_LIBRARY_FILTERS, exploreMarketLibrary } from "../models/market-library-explorer";
 import type { MarketLibraryFilters } from "../models/market-library-explorer";
 import type { MarketLayout } from "../components/MarketViewToggle";
@@ -21,6 +41,11 @@ import { marketAuthorityErrorMessage } from "../models/market-authority";
 import { formatMarketDate, marketKindMeta } from "../models/market-kind";
 import { useMarketStudioHandoff } from "../hooks/use-market-studio-handoff";
 
+import { StatePicture } from "@/domains/auth/public/StatePicture";
+import { PageExtra } from "@/shared/components/scene/PageExtras";
+import { SceneHead } from "@/shared/components/scene/SceneHead";
+import { MoreMenu } from "@/shared/components/scene/MoreMenu";
+import type { MoreItem } from "@/shared/components/scene/MoreMenu";
 import type {
   CreatorMarketplaceCloudLibraryItem,
   CreatorMarketplaceCloudLibraryView,
@@ -29,7 +54,6 @@ import type {
 import { ActionableEmptyState } from "@/shared/components/ActionableEmptyState";
 import { ATELIER_DOMAIN_PAGE_HEROES_24 } from "@/shared/audio/atelier-saturation-media-packs";
 import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
-import { MySpaceModuleChrome } from "@/shared/components/my-space-module-chrome";
 import { Container } from "@/shared/components/section";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { introItemProps } from "@/shared/components/page-intro/page-intro-utils";
@@ -267,12 +291,11 @@ export function MarketCloudLibraryPage({ embedded = false }: { readonly embedded
     const sourceItems = displayedItems.length > 0 ? displayedItems : visibleItems;
     if (sourceItems.length === 0) return;
     const text = buildLibraryCreditsManifestText(sourceItems);
-    try {
-      await navigator.clipboard?.writeText(text);
-      setCopiedCredits(true);
-    } catch {
-      setCopiedCredits(false);
-    }
+    setCopiedCredits(await copyWithNotice(
+      text,
+      t("출처를 복사했어요", "Credits copied"),
+      t("출처를 복사하지 못했어요. CSV로 받아 주세요.", "Could not copy the credits. Download the CSV instead."),
+    ));
   }
 
   function handleExportCsv(): void {
@@ -360,42 +383,42 @@ export function MarketCloudLibraryPage({ embedded = false }: { readonly embedded
     }
   }
 
-  return (
-    <Container size="wide" className="market-library-page py-7 sm:py-10">
-      {!embedded ? <MySpaceModuleChrome /> : null}
-      {!embedded ? <MarketNavHeader /> : null}
+  const more: MoreItem[] = [
+    ...(ready && !userId ? [
+      // 끼워 넣은 화면은 본문에 회원가입 단추가 따로 있다.
+      ...(embedded ? [] : [{ label: t("회원가입", "Create an account"), icon: UserPlus, onSelect: () => requestAuthModalOpen({ reason: "protected-action", source: "market-library", mode: "signup" }) }]),
+      { label: t("무료 소재", "Free materials"), icon: Package, to: "/studio/assets?view=essentials" },
+      { label: t("소재 찾기", "Find assets"), icon: Search, to: "/market/browse" },
+    ] : []),
+    ...(userId && visibleItems.length > 0 ? [
+      { id: "copy-manifest", label: copiedCredits ? t("복사됨", "Copied") : t("출처 복사", "Copy credits"), icon: copiedCredits ? Check : Copy, onSelect: () => void handleCopyLibraryManifest() },
+      { id: "export-csv", label: t("CSV 받기", "Download CSV"), icon: FileSpreadsheet, onSelect: handleExportCsv },
+    ] : []),
+    ...(userId ? [{ label: t("새로고침", "Refresh"), icon: RefreshCw, onSelect: () => setReloadToken((value) => value + 1), disabled: visibleLoadState === "loading" || pendingItemId !== null }] : []),
+    { label: t("주문·영수증", "Orders & receipts"), icon: ReceiptText, to: "/market/orders" },
+    { label: t("내 공간", "My space"), icon: ArrowLeft, to: "/my" },
+  ];
 
-      <header className="market-library-header">
-        <div>
-          <p className="eyebrow text-accent">MY MATERIAL SHELF</p>
-          <div className="mt-1 flex items-center gap-2">
-            <Cloud className="size-5 text-accent" aria-hidden="true" />
-            <h1 className="text-3xl font-bold tracking-tight text-fg sm:text-4xl">{t("내 소재", "My assets")}</h1>
-          </div>
+  return (
+    <Container size="wide" className="market-library-page py-4 sm:py-6">
+      {embedded ? (
+        <div className="flex min-h-11 items-center justify-between gap-3">
+          <h1 className="m-0 text-2xl font-bold text-fg">{t("내 소재", "My assets")}</h1>
+          <MoreMenu label={t("내 소재 더보기", "More for my assets")} items={more} />
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {userId && visibleItems.length > 0 ? (
-            <>
-              <button type="button" onClick={() => void handleCopyLibraryManifest()} className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5" })}>
-                {copiedCredits ? <Check className="size-3.5 text-good" aria-hidden="true" /> : <Copy className="size-3.5" aria-hidden="true" />}
-                {copiedCredits ? t("출처·명세서 복사됨", "Manifest copied") : t("보유 소재 출처·명세서 복사", "Copy owned material manifest")}
-              </button>
-              <button type="button" data-testid="market-library-export-csv" onClick={handleExportCsv} className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5" })}>
-                <FileSpreadsheet className="size-3.5" aria-hidden="true" />
-                {t("보유 소재 CSV 저장", "Export owned CSV")}
-              </button>
-            </>
-          ) : null}
-          <Link href="/market/orders" className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5" })}>
-            <ReceiptText className="size-3.5" aria-hidden="true" />
-            {t("구매·영수증 내역", "Orders & receipts")}
-          </Link>
-          <Link href="/market/browse" className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11" })}>
-            {t("소재 더 찾기", "Find more assets")}
-            <ArrowRight className="size-3.5" aria-hidden="true" />
-          </Link>
-        </div>
-      </header>
+      ) : (
+        <SceneHead
+          scene="boathouse"
+          size="strip"
+          title={t("내 소재", "My assets")}
+          corner={<MarketNavHeader className="mb-0" />}
+          action={ready && !userId
+            ? { label: t("로그인", "Sign in"), icon: LogIn, onSelect: () => requestAuthModalOpen({ reason: "protected-action", source: "market-library", mode: "login" }) }
+            : ready ? { label: t("소재 찾기", "Find assets"), icon: Search, to: "/market/browse" } : undefined}
+          moreLabel={t("더보기", "More")}
+          more={more}
+        />
+      )}
       {!embedded ? (
         <div className="mt-5 mb-5">
           <AtelierPageVisualHero
@@ -419,15 +442,14 @@ export function MarketCloudLibraryPage({ embedded = false }: { readonly embedded
       {!ready ? (
         <StatusCard icon={LoaderCircle} spin text={t("로그인 세션 확인 중", "Checking login session")} />
       ) : !userId ? (
-        <section className="mt-8 rounded-2xl border border-line bg-card p-8 text-center">
-          <Cloud size={40} className="mx-auto text-fg-3" aria-hidden="true" />
-          <h2 className="mt-3 text-base font-bold text-fg">{t("로그인 후 계정 라이브러리를 사용할 수 있어요", "Use your account library after logging in")}</h2>
-          <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-fg-2">
-            {t("로그인 후 소장 소재를 확인해요. 찜 목록과는 별도로 관리돼요.", "Sign in to view owned assets. Saved wishlist items are managed separately.")}
-          </p>
-          <MarketAccountEntryActions source="market-library" />
-          <Link href="/studio/assets?view=essentials" className="mt-3 inline-flex min-h-11 items-center text-sm text-accent underline underline-offset-4">{t("로그인 없이 무료 제작 소재 둘러보기", "Browse free creation materials without logging in")}</Link>
-        </section>
+        <>
+          <StatePicture className="mt-8" art="key" title={t("로그인하면 소장한 소재가 보여요", "Sign in to see the assets you own")} />
+          {embedded ? <MarketAccountEntryActions source="market-library" /> : (
+            <PageExtra>
+              <p className="m-0 text-sm leading-6 text-fg-2">{t("찜 목록과는 따로 관리돼요.", "Saved wishlist items are managed separately.")}</p>
+            </PageExtra>
+          )}
+        </>
       ) : (
         <>
           <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
@@ -460,15 +482,6 @@ export function MarketCloudLibraryPage({ embedded = false }: { readonly embedded
                 </button>
               ))}
             </div>
-            <button
-              type="button"
-              onClick={() => setReloadToken((value) => value + 1)}
-              disabled={visibleLoadState === "loading" || pendingItemId !== null}
-              className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11" })}
-            >
-              <RefreshCw className={cn("size-3.5", visibleLoadState === "loading" && "animate-spin")} aria-hidden="true" />
-              {t("새로고침", "Refresh")}
-            </button>
           </div>
 
           <section role="tabpanel" id={`${tabId}-panel`} aria-labelledby={`${tabId}-${view}`} tabIndex={0} className="market-library-panel">
@@ -577,8 +590,8 @@ export function MarketCloudLibraryPage({ embedded = false }: { readonly embedded
                       <KindIcon strokeWidth={1.2} /><span>{kind.english}</span>
                     </div>
                     <div className="market-library-card__body">
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="flex min-w-0 items-start gap-3">
+                    <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
+                      <div className="flex min-w-0 flex-[1_1_10rem] items-start gap-3">
                         <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-raised text-accent">
                           <KindIcon className="size-5" aria-hidden="true" />
                         </span>

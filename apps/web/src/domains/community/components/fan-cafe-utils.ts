@@ -9,6 +9,16 @@ export const KIND_LABEL: Record<FanCafePostKind, string> = {
   cheer: "응원",
 };
 
+/** 그림 없이 올라온 글에 곁들이는 종류 그림. */
+export const KIND_SCENE = {
+  talk: "teacup",
+  theory: "seek",
+  fanart: "draw",
+  cosplay: "mirror",
+  event: "fest",
+  cheer: "bell",
+} as const satisfies Record<FanCafePostKind, string>;
+
 export const KIND_LABEL_EN: Record<FanCafePostKind, string> = {
   talk: "Chat",
   theory: "Theories",

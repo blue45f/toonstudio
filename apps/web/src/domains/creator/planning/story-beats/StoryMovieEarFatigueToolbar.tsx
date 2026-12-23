@@ -29,8 +29,7 @@ export function StoryMovieEarFatigueToolbar({
   disabled = false,
   onStatus,
 }: StoryMovieEarFatigueToolbarProps) {
-  // Use the synth's actual timeline duration as well as the parent value so a stale prop
-  // cannot start an analysis above its allocation limit or produce a misleading report.
+  // 부모 길이가 갱신되지 않았더라도 실제 타임라인의 합성 한도를 지키고 부정확한 분석표를 만들지 않는다.
   const durationSec = totalMovieTimelineDurationSec(timeline);
   const audioTooLong = Math.max(totalSec, durationSec) > MAX_MOVIE_AUDIO_SECONDS;
   const invalidDuration = !Number.isFinite(totalSec) || !Number.isFinite(durationSec);

@@ -166,6 +166,7 @@ export function AdminOperationsPulseBar({
 
       <svg
         viewBox="0 0 360 12"
+        preserveAspectRatio="none"
         aria-hidden="true"
         className="mt-2.5 h-3 w-full overflow-hidden rounded-full bg-panel"
       >

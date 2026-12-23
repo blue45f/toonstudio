@@ -132,7 +132,9 @@ describe("일정·회차 운영 라벨 정본 (schedule-labels-canonical)", () =
       "utf8",
     );
 
-    for (const source of [schedule, episodes]) {
+    const shelf = readFileSync(new URL("./ProductionEpisodeShelf.tsx", import.meta.url), "utf8");
+
+    for (const source of [schedule, episodes, shelf]) {
       expect(source).not.toMatch(/const\s+(STATUS_LABEL|EPISODE_STATE_LABELS|HEALTH_LABELS)\b/);
       expect(source).not.toContain("STATUS_LABEL[");
       expect(source).not.toContain("EPISODE_STATE_LABELS[");
@@ -143,7 +145,7 @@ describe("일정·회차 운영 라벨 정본 (schedule-labels-canonical)", () =
     expect(schedule).toContain("scheduleRiskLabel(risk, bt)");
     expect(schedule).toContain("scopeKindLabel(task.scope.kind, localize)");
     expect(schedule).not.toContain("function riskLabel");
-    expect(episodes).toContain("episodeStateLabel(row.episode.state, bt)");
-    expect(episodes).toContain("episodeDeadlineHealthLabel(health, bt)");
+    expect(shelf).toContain("episodeStateLabel(row.episode.state, bt)");
+    expect(shelf).toContain("episodeDeadlineHealthLabel(row.health, bt)");
   });
 });

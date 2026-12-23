@@ -62,6 +62,24 @@ function BackButton() {
   return <button type="button" onClick={() => navigate(-1)}>뒤로</button>;
 }
 
+/** 종류 이름표를 열어 하나를 고른다. 폰(시트)과 넓은 화면(목록) 모두에서 쓴다. */
+function pickFamily(name: string) {
+  const strip = screen.getByTestId("market-work-family-strip");
+  const trigger = within(strip).getByRole("button", { name: /^소재 종류: /u });
+  if (vi.mocked(useMediaQuery)("")) {
+    fireEvent.click(trigger);
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name }));
+    return;
+  }
+  fireEvent.keyDown(trigger, { key: "Enter" });
+  fireEvent.click(screen.getByRole("menuitemcheckbox", { name }));
+}
+
+function currentFamily() {
+  return within(screen.getByTestId("market-work-family-strip"))
+    .getByRole("button", { name: /^소재 종류: /u }).getAttribute("aria-label");
+}
+
 function openFilters() {
   const trigger = screen.getByRole("button", { name: /^필터(?:\s*\d+)?$/u });
   if (trigger.getAttribute("aria-expanded") !== "true") fireEvent.click(trigger);
@@ -129,6 +147,7 @@ describe("MarketBrowsePage", () => {
         <MarketBrowsePage />
       </MemoryRouter>,
     );
+    openFilters();
     expect(screen.getByRole<HTMLSelectElement>("combobox", { name: "정렬 기준" }).value).toBe(sort);
     expect(useResources).toHaveBeenLastCalledWith(expect.objectContaining({
       kind: "3d-asset", license: "cc0-1.0", sort, search: undefined,
@@ -147,6 +166,7 @@ describe("MarketBrowsePage", () => {
         <BackButton />
       </MemoryRouter>,
     );
+    openFilters();
     fireEvent.change(screen.getByRole("combobox", { name: "정렬 기준" }), {
       target: { value: sort },
     });
@@ -176,6 +196,7 @@ describe("MarketBrowsePage", () => {
     fireEvent.change(screen.getByRole("searchbox", { name: "어떤 소재가 필요한가요?" }), {
       target: { value: "" },
     });
+    openFilters();
     fireEvent.change(screen.getByRole("combobox", { name: "정렬 기준" }), {
       target: { value: "nameDesc" },
     });
@@ -308,9 +329,8 @@ describe("MarketBrowsePage", () => {
     expect(screen.queryByRole("combobox", { name: "소재 종류 필터" })).toBeNull();
     const familyStrip = screen.getByTestId("market-work-family-strip");
     expect(familyStrip.closest("[data-market-filter-panel]")).toBeNull();
-    const brushFamily = within(familyStrip).getByRole("button", { name: "브러시" });
-    expect(brushFamily.className).toContain("min-h-11");
-    expect(brushFamily.getAttribute("aria-pressed")).toBe("true");
+    expect(within(familyStrip).getAllByRole("button")).toHaveLength(1);
+    expect(currentFamily()).toBe("소재 종류: 브러시");
     openFilters();
     expect(screen.queryByRole("button", { name: "브러시 필터 제거" })).toBeNull();
     expect(screen.getByRole("button", { name: "검색: “ink” 필터 제거" }).className)
@@ -321,16 +341,14 @@ describe("MarketBrowsePage", () => {
       .toContain("min-h-12");
     expect(screen.getByText(/현재/, { selector: "p[aria-live='polite']" }).textContent).toContain("현재 0개 표시");
     // 단일 작업군 선택기에서 전환해도 원래 URL 계약으로 이어진다.
-    const family3d = within(familyStrip).getByRole("button", { name: "3D" });
-    fireEvent.click(family3d);
+    pickFamily("3D");
     expect(Object.fromEntries(new URLSearchParams(screen.getByLabelText("현재 검색 쿼리").textContent ?? "")))
       .toEqual({ q: "ink", kind: "3d-asset", license: "cc0-1.0" });
-    expect(family3d.getAttribute("aria-pressed")).toBe("true");
-    expect(brushFamily.getAttribute("aria-pressed")).toBe("false");
-    fireEvent.click(brushFamily);
+    expect(currentFamily()).toBe("소재 종류: 3D");
+    pickFamily("브러시");
     expect(Object.fromEntries(new URLSearchParams(screen.getByLabelText("현재 검색 쿼리").textContent ?? "")))
       .toEqual({ q: "ink", kind: "brush", license: "cc0-1.0" });
-    expect(brushFamily.getAttribute("aria-pressed")).toBe("true");
+    expect(currentFamily()).toBe("소재 종류: 브러시");
   });
 
   it("merges an immediate submitted search and sort change without dropping the selected kind", () => {
@@ -347,6 +365,7 @@ describe("MarketBrowsePage", () => {
     const form = search.closest("form");
     expect(form).not.toBeNull();
 
+    openFilters();
     fireEvent.change(search, { target: { value: "잉크" } });
     act(() => {
       fireEvent.submit(form!);
@@ -378,6 +397,7 @@ describe("MarketBrowsePage", () => {
       </MemoryRouter>
     );
 
+    openFilters();
     const sort = screen.getByRole("combobox", { name: "정렬 기준" }) as HTMLSelectElement;
     expect(sort.value).toBe("relevance");
     expect(useResources).toHaveBeenLastCalledWith(
@@ -547,6 +567,7 @@ describe("market discovery experience", () => {
 
   it("preserves search and kind when changing URL-backed layouts", () => {
     render(<MemoryRouter initialEntries={["/market/browse?q=ink&kind=brush"]}><MarketBrowsePage /><LocationProbe /></MemoryRouter>);
+    openFilters();
     fireEvent.click(screen.getByRole("button", { name: "목록 보기" }));
     const params = new URLSearchParams(screen.getByLabelText("현재 검색 쿼리").textContent ?? "");
     expect(Object.fromEntries(params)).toEqual({ q: "ink", kind: "brush", layout: "list" });
@@ -576,9 +597,11 @@ it("빈 공개 마켓에서 가입 없는 기본 소재로 이동할 수 있다"
 it("마켓에 없는 무료 CC0 재료는 리서치 데스크의 3D 자료 검색으로 이어진다", () => {
   useResources.mockReturnValue(marketPage());
   render(<MemoryRouter><MarketBrowsePage /></MemoryRouter>);
+  const more = screen.getByRole("button", { name: "더보기" });
+  fireEvent.keyDown(more, { key: "Enter" });
+  expect(screen.getByRole("menuitem", { name: "무료 CC0 재료 찾기" }).getAttribute("href")).toBe("/research/3d-assets");
+  fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
   openFilters();
-  fireEvent.click(screen.getByText("마켓 메뉴·제작 도구"));
-  expect(screen.getByRole("link", { name: "무료 CC0 재료 찾기" }).getAttribute("href")).toBe("/research/3d-assets");
   expect(screen.getByLabelText("라이선스 필터")).toBeTruthy();
 });
 
@@ -665,16 +688,19 @@ describe("소재 찾기의 기본·보조 작업 구분", () => {
     expect(screen.queryByRole("combobox", { name: "소재 종류 필터" })).toBeNull();
     const familyStrip = screen.getByTestId("market-work-family-strip");
     expect(familyStrip.closest("details")).toBeNull();
-    expect(within(familyStrip).getByRole("button", { name: "브러시" }).getAttribute("aria-pressed")).toBe("true");
+    expect(currentFamily()).toBe("소재 종류: 브러시");
     expect(screen.queryByRole("combobox", { name: "라이선스 필터" })).toBeNull();
     const panel = container.querySelector<HTMLElement>("[data-market-filter-panel]");
     expect(panel?.hidden).toBe(true);
     expect(screen.getByLabelText("적용된 조건").closest("details")).toBeNull();
-    const menus = container.querySelectorAll<HTMLDetailsElement>("[data-market-tools], [data-market-quick-filters], [data-market-advanced-filters], [data-market-subcategories]");
-    expect(menus.length).toBeGreaterThanOrEqual(3);
+    const menus = container.querySelectorAll<HTMLDetailsElement>("[data-market-quick-filters], [data-market-advanced-filters], [data-market-subcategories]");
+    expect(menus.length).toBeGreaterThanOrEqual(2);
     for (const menu of menus) expect(menu.open).toBe(false);
-    const tools = container.querySelector("[data-market-tools]");
-    expect(search.compareDocumentPosition(tools as Node) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // 정렬과 보기 전환은 필터 안에, 마켓의 다른 화면은 그림 위 이름표 하나에 있다.
+    expect(screen.queryByRole("combobox", { name: "정렬 기준" })).toBeNull();
+    const market = screen.getByRole("navigation", { name: "마켓" });
+    expect(market.closest("header")).toBe(screen.getByRole("heading", { level: 1 }).closest("header"));
+    expect(within(market).getAllByRole("button")).toHaveLength(1);
     const trigger = openFilters();
     const license = screen.getByRole<HTMLSelectElement>("combobox", { name: "라이선스 필터" });
     expect(license.value).toBe("cc0-1.0");
@@ -689,22 +715,19 @@ describe("소재 찾기의 기본·보조 작업 구분", () => {
 
   it("마켓 메뉴의 원래 목적지를 찾을 수 있고 Escape 후 현재 입력과 초점을 보존한다", () => {
     const { container } = render(<MemoryRouter initialEntries={["/market/browse?q=ink&kind=brush"]}><MarketBrowsePage /><LocationProbe /></MemoryRouter>);
-    openFilters();
-    const menu = container.querySelector<HTMLDetailsElement>("[data-market-tools]");
-    const summary = menu?.querySelector("summary");
-    if (!menu || !summary) throw new Error("마켓 메뉴가 필요합니다.");
+    expect(container.querySelector("[data-market-tools]")).toBeNull();
     const before = screen.getByLabelText("현재 검색 쿼리").textContent;
-    fireEvent.click(summary);
-    const navigation = within(menu).getByRole("navigation", { name: "마켓" });
-    const trigger = within(navigation).getByRole("button", { name: "찾아보기, 마켓" });
-    fireEvent.keyDown(trigger, { key: "Enter" });
-    const marketMenu = screen.getByRole("menu", { name: "찾아보기, 마켓" });
-    const hrefs = new Set([...marketMenu.querySelectorAll("a[href]"), ...menu.querySelectorAll("a[href]")].map(link => link.getAttribute("href")));
-    fireEvent.keyDown(marketMenu, { key: "Escape" });
+    const hrefs = new Set<string | null>();
+    for (const name of ["찾아보기, 마켓", "더보기"]) {
+      const trigger = screen.getByRole("button", { name });
+      trigger.focus();
+      fireEvent.keyDown(trigger, { key: "Enter" });
+      const menu = screen.getByRole("menu", { name });
+      for (const link of menu.querySelectorAll("a[href]")) hrefs.add(link.getAttribute("href"));
+      fireEvent.keyDown(menu, { key: "Escape" });
+      expect(screen.queryByRole("menu")).toBeNull();
+    }
     for (const href of ["/market", "/market/browse", "/market/library", "/market/wishlist", "/market/seller", "/market/orders", "/studio/assets", "/studio/brushes", "/research", "/learn/paths/visual-finish", "/research/3d-assets"]) expect(hrefs.has(href), href).toBe(true);
-    const link = within(menu).getByRole("link", { name: "브러시 만들기" });
-    link.focus(); fireEvent.keyDown(link, { key: "Escape" });
-    expect(menu.open).toBe(false); expect(document.activeElement).toBe(summary);
     expect(screen.getByLabelText("현재 검색 쿼리").textContent).toBe(before);
     expect((screen.getByRole("searchbox", { name: "어떤 소재가 필요한가요?" }) as HTMLInputElement).value).toBe("ink");
   });
@@ -728,11 +751,10 @@ describe("소재 찾기의 기본·보조 작업 구분", () => {
 
 it("단일 작업군 선택기는 검색·사용권을 보존하고 전체 소재로 돌아갈 수 있다", () => {
   render(<MemoryRouter initialEntries={["/market/browse?q=ink&kind=brush&license=cc0-1.0"]}><MarketBrowsePage /><LocationProbe /></MemoryRouter>);
-  const familyStrip = screen.getByTestId("market-work-family-strip");
-  fireEvent.click(within(familyStrip).getByRole("button", { name: "3D" }));
+  pickFamily("3D");
   const selected = new URLSearchParams(screen.getByLabelText("현재 검색 쿼리").textContent ?? "");
   expect(selected.get("kind")).toBe("3d-asset"); expect(selected.get("q")).toBe("ink"); expect(selected.get("license")).toBe("cc0-1.0");
-  fireEvent.click(within(familyStrip).getByRole("button", { name: "전체" }));
+  pickFamily("전체");
   const reset = new URLSearchParams(screen.getByLabelText("현재 검색 쿼리").textContent ?? "");
   expect(reset.get("kind")).toBeNull(); expect(reset.get("q")).toBe("ink"); expect(reset.get("license")).toBe("cc0-1.0");
 });
@@ -743,6 +765,7 @@ describe("반응형 기본 보기와 명시적 선택", () => {
     useMobileQuery.mockReturnValue(true);
     const { container } = render(<MemoryRouter initialEntries={["/market/browse?q=ink&license=cc0-1.0"]}><MarketBrowsePage /><LocationProbe /></MemoryRouter>);
     expect(container.querySelector(".market-browse-results--list")).toBeTruthy();
+    openFilters();
     expect(screen.getByRole("button", { name: "목록 보기" }).getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByLabelText("현재 검색 쿼리").textContent).toBe("?q=ink&license=cc0-1.0");
     expect(useResources.mock.lastCall?.[0]).not.toHaveProperty("layout");
@@ -755,6 +778,7 @@ describe("반응형 기본 보기와 명시적 선택", () => {
     useMobileQuery.mockReturnValue(mobile);
     const { container } = render(<MemoryRouter initialEntries={[`/market/browse?q=ink&kind=brush&layout=${layout}`]}><MarketBrowsePage /><LocationProbe /></MemoryRouter>);
     expect(container.querySelector(`.market-browse-results--${layout}`)).toBeTruthy();
+    openFilters();
     expect(screen.getByRole("button", { name: layout === "grid" ? "카드 보기" : "목록 보기" }).getAttribute("aria-pressed")).toBe("true");
     expect(new URLSearchParams(screen.getByLabelText("현재 검색 쿼리").textContent ?? "").get("layout")).toBe(layout);
   });
@@ -762,14 +786,15 @@ describe("반응형 기본 보기와 명시적 선택", () => {
   it("모바일 보기 선택 후 검색 조건 변경과 Back에도 같은 명시 선택을 복원한다", () => {
     useMobileQuery.mockReturnValue(true);
     render(<MemoryRouter initialEntries={["/market/browse?q=old&layout=grid", "/market/browse?q=ink&kind=brush&layout=list"]}><MarketBrowsePage /><LocationProbe /><BackButton /></MemoryRouter>);
-    fireEvent.click(within(screen.getByTestId("market-work-family-strip")).getByRole("button", { name: "3D" }));
+    pickFamily("3D");
     expect(new URLSearchParams(screen.getByLabelText("현재 검색 쿼리").textContent ?? "").get("layout")).toBe("list");
     fireEvent.click(screen.getByRole("button", { name: "뒤로" }));
+    openFilters();
     expect(screen.getByRole("button", { name: "카드 보기" }).getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByLabelText("현재 검색 쿼리").textContent).toBe("?q=old&layout=grid");
   });
 
-  it("1차 필터 줄에 단일 작업군 선택기·정렬·필터 버튼을 모으고 세부 카테고리는 중첩 접기 없이 평탄화하며 마켓 도구는 필터 밖에 둔다", () => {
+  it("1차 필터 줄에는 작업군 선택기와 필터 버튼만 두고 정렬·보기·세부 카테고리는 필터 안에 평탄하게 둔다", () => {
     const { container } = render(
       <MemoryRouter initialEntries={["/market/browse?kind=brush&license=cc0-1.0"]}>
         <MarketBrowsePage />
@@ -777,8 +802,8 @@ describe("반응형 기본 보기와 명시적 선택", () => {
     );
     const primaryStrip = screen.getByTestId("market-primary-filter-strip");
     expect(within(primaryStrip).queryByRole("combobox", { name: "소재 종류 필터" })).toBeNull();
-    expect(within(primaryStrip).getByRole("button", { name: "브러시" }).getAttribute("aria-pressed")).toBe("true");
-    expect(within(primaryStrip).getByRole("combobox", { name: "정렬 기준" })).toBeTruthy();
+    expect(currentFamily()).toBe("소재 종류: 브러시");
+    expect(within(primaryStrip).queryByRole("combobox")).toBeNull();
     const filterButton = within(primaryStrip).getByRole("button", { name: /^필터\s*2$/u });
     expect(filterButton.getAttribute("aria-expanded")).toBe("false");
 
@@ -787,8 +812,8 @@ describe("반응형 기본 보기와 명시적 선택", () => {
     expect(panel?.hidden).toBe(false);
     expect(panel?.querySelector("[data-market-subcategories]")).toBeNull();
     expect(within(panel as HTMLElement).getByRole("heading", { name: /세부 카테고리/u })).toBeTruthy();
-    const tools = container.querySelector("[data-market-tools]");
-    expect(tools).not.toBeNull();
-    expect(tools?.closest("[data-market-filter-panel]")).toBeNull();
+    expect(within(panel as HTMLElement).getByRole("combobox", { name: "정렬 기준" })).toBeTruthy();
+    expect(within(panel as HTMLElement).getByRole("button", { name: "목록 보기" })).toBeTruthy();
+    expect(panel?.querySelector("[data-market-tools]")).toBeNull();
   });
 });

@@ -173,8 +173,8 @@ export function SiteDirectorySearch({ entries, locale }: { entries: readonly Sit
         event.preventDefault();
         resultRef.current?.querySelector<HTMLAnchorElement>("a")?.focus();
       }}>
-        <label id={`${id}-label`} htmlFor={`${id}-query`}>{bi("메뉴·도구 바로 찾기", "Find a page or tool")}</label>
-        <p id={`${id}-hint`}>{bi("이름, 하고 싶은 일, 제품 상태를 검색하세요. 예: 학습 기록, 베타 3D, 로그인 필요", "Search a name, task or product state: learning records, beta 3D, sign-in required.")}</p>
+        <label id={`${id}-label`} className="sr-only" htmlFor={`${id}-query`}>{bi("메뉴·도구 바로 찾기", "Find a page or tool")}</label>
+        <p id={`${id}-hint`} className="sr-only">{bi("이름, 하고 싶은 일, 제품 상태를 검색하세요. 예: 학습 기록, 베타 3D, 로그인 필요", "Search a name, task or product state: learning records, beta 3D, sign-in required.")}</p>
         <div className="directory-search__field">
           <Search size={20} aria-hidden="true" />
           <input ref={inputRef} id={`${id}-query`} type="search" value={query} maxLength={160} onChange={(event) => setQuery(event.target.value)} aria-describedby={`${id}-hint`} autoComplete="off" enterKeyHint="search" placeholder={bi("어떤 공간을 찾으세요?", "Where would you like to go?")} />
@@ -204,7 +204,7 @@ export function SiteDirectorySearch({ entries, locale }: { entries: readonly Sit
           {activeFilters ? <button type="button" className="directory-search__reset" onClick={reset}>{copy.reset}</button> : null}
         </details>
       </form>
-      <p className="directory-search__status" role="status" aria-live="polite" aria-atomic="true">
+      <p className={visibleResults ? "directory-search__status" : "sr-only"} role="status" aria-live="polite" aria-atomic="true">
         {visibleResults
           ? (formatI18nTemplate(String(bi("{value0}개의 목적지를 찾았어요.", "{value0} destinations found.")), { value0: results.length }))
           : (formatI18nTemplate(String(bi("전체 {value0}개 목적지에서 검색하거나 조건을 선택하세요.", "Search or filter {value0} destinations.")), { value0: filterSiteDirectory(entries, "").length }))}

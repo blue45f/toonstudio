@@ -251,8 +251,11 @@ describe("간단한 그리기의 실제 핵심 도구 연결", () => {
     expect(panel.getAttribute("aria-expanded")).toBe("false");
     fireEvent.click(panel);
     expect(panel.getAttribute("aria-expanded")).toBe("true");
+    // 창을 여는 순간 초점이 칸에 있어야 창이 초점을 받고, 닫힐 때 칸으로 돌려준다.
+    actions.onOpenBubble.mockImplementation(() => { expect(document.activeElement).toBe(panel); });
     fireEvent.click(screen.getByRole("button", { name: "말풍선" }));
     expect(actions.onOpenBubble).toHaveBeenCalledWith(panel);
+    expect(document.activeElement).toBe(panel);
     expect(panel.getAttribute("aria-expanded")).toBe("false");
     fireEvent.click(panel);
     const cut = screen.getByRole("button", { name: "컷" });

@@ -2,25 +2,24 @@ import type { MarketRightsFilterId } from "../pages/market-home-csv";
 
 import type { SceneId } from "@/shared/components/scene/scene-media";
 
-/** 마켓 첫 화면의 종류 일곱 가지. 그림은 장면 한 장이다. */
+/** 가까이 본 도구 그림이 있는 종류 여섯 가지. */
 export type MarketKindArtId = "brush" | "background" | "figure" | "tone" | "balloon" | "model";
 
-export interface MarketKindTile {
-  readonly id: MarketKindArtId | "props";
-  readonly scene: SceneId;
+/** 마켓 첫 화면의 종류 일곱 가지. art가 있으면 도구 그림, 없으면 장면을 쓴다. */
+export type MarketKindTile = ({ readonly id: MarketKindArtId; readonly art: MarketKindArtId } | { readonly id: "props"; readonly scene: SceneId }) & {
   readonly ko: string;
   readonly en: string;
   readonly kind: string;
   readonly tag?: string;
-}
+};
 
 export const MARKET_KIND_TILES: readonly MarketKindTile[] = [
-  { id: "brush", scene: "brush", ko: "브러시", en: "Brush", kind: "brush" },
-  { id: "background", scene: "harbor", ko: "배경", en: "Scene", kind: "asset", tag: "배경" },
-  { id: "figure", scene: "courier", ko: "인물", en: "Figure", kind: "3d-preset", tag: "포즈" },
-  { id: "tone", scene: "tone", ko: "톤", en: "Tone", kind: "asset", tag: "톤" },
-  { id: "balloon", scene: "balloon", ko: "말풍선", en: "Balloon", kind: "asset", tag: "말풍선" },
-  { id: "model", scene: "layer", ko: "3D", en: "3D", kind: "3d-asset" },
+  { id: "brush", art: "brush", ko: "브러시", en: "Brush", kind: "brush" },
+  { id: "background", art: "background", ko: "배경", en: "Scene", kind: "asset", tag: "배경" },
+  { id: "figure", art: "figure", ko: "인물", en: "Figure", kind: "3d-preset", tag: "포즈" },
+  { id: "tone", art: "tone", ko: "톤", en: "Tone", kind: "asset", tag: "톤" },
+  { id: "balloon", art: "balloon", ko: "말풍선", en: "Balloon", kind: "asset", tag: "말풍선" },
+  { id: "model", art: "model", ko: "3D", en: "3D", kind: "3d-asset" },
   { id: "props", scene: "drawer", ko: "소품", en: "Props", kind: "asset", tag: "소품" },
 ];
 

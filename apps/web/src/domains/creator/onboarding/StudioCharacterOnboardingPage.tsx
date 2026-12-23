@@ -104,6 +104,15 @@ export function StudioCharacterOnboardingPage() {
           projectName={bt("나의 창작 홈", "My creative home")}
           variant="character-onboarding"
           backHref="/home"
+          headMore={[
+            {
+              id: "copy-preset",
+              label: copyState === "copied" ? bt("설정 링크 복사됨", "Copied link") : bt("설정 링크 복사", "Copy preset link"),
+              icon: Link2,
+              onSelect: () => { void handleCopyPresetLink(); },
+            },
+            { id: "export-csv", label: bt("입장 프로필 CSV", "Export profile CSV"), icon: Download, onSelect: handleExportProfileCsv },
+          ]}
           onAvatarIndex={handleSelectAvatar}
           onArtStyle={handleSelectStyle}
           onNickname={setNickname}
@@ -122,29 +131,11 @@ export function StudioCharacterOnboardingPage() {
         />
       </PageIntro>
       <CharacterOnboardingHeroStrip artStyle={artStyle} onSelectStyle={handleSelectStyle} />
-      <footer className="mx-auto flex max-w-4xl flex-wrap items-center justify-end gap-2 px-4 pb-8 pt-2">
-        {copyState === "failed" ? (
-          <span role="status" className="mr-auto text-xs text-warn">
-            {bt("클립보드에 복사하지 못했어요. 주소창에서 링크를 직접 복사해 주세요.", "Could not copy to clipboard. Please copy the link from the address bar.")}
-          </span>
-        ) : null}
-        <button
-          type="button"
-          onClick={() => void handleCopyPresetLink()}
-          className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-panel px-3.5 text-xs font-semibold text-fg transition-colors hover:bg-raised"
-        >
-          <Link2 size={14} aria-hidden="true" />
-          {copyState === "copied" ? bt("설정 링크 복사됨", "Copied link") : bt("설정 링크 복사", "Copy preset link")}
-        </button>
-        <button
-          type="button"
-          onClick={handleExportProfileCsv}
-          className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-panel px-3.5 text-xs font-semibold text-fg transition-colors hover:bg-raised"
-        >
-          <Download size={14} aria-hidden="true" />
-          {bt("입장 프로필 CSV", "Export profile CSV")}
-        </button>
-      </footer>
+      {copyState === "failed" ? (
+        <p role="status" className="mx-auto max-w-4xl px-4 pb-4 text-xs text-warn">
+          {bt("클립보드에 복사하지 못했어요. 주소창에서 링크를 직접 복사해 주세요.", "Could not copy to clipboard. Please copy the link from the address bar.")}
+        </p>
+      ) : null}
       {saveFailed ? (
         <p
           role="status"

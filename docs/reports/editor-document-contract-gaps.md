@@ -42,7 +42,7 @@
 | --- | --- |
 | 프로젝트·자동 저장 | 새 필드가 있으면 v7. 손상 원본·URI 불일치·잘못된 폭을 거절한다. 구 자동 저장 reader가 무음으로 읽지 않도록 별도 envelope를 쓴다. |
 | 실시간 문서 | wire에는 요소 ID에 결박한 생성 원본 reference를 보낸다. 새 참여자도 로컬 baseline 없이 원본을 복원한다. 일반 팀 이미지 업로드로 변환하지 않는다. |
-| reader capability | `procedural-svg.v1`, `authoring-geometry.v1`을 요구한다. 오래된 클라이언트가 새 원본을 덮어쓰지 못하도록 REST와 CRDT 진입을 검사한다. |
+| reader capability | `procedural-svg.v1`, `authoring-geometry.v1`을 요구한다. 그룹에 합성 폴더(`compositePath`)가 있으면 `layer-composite-folder.v1`을 요구한다. 오래된 클라이언트가 새 원본을 덮어쓰지 못하도록 REST와 CRDT 진입을 검사한다. |
 | 표시 | 원본 파라미터에서 로컬 SVG를 다시 만든다. 네트워크·raw SVG wire를 사용하지 않으며, 256KiB SVG·64MP와 resident budget을 검사한다. |
 | 이미지 소비자 | Konva, 썸네일·오프라인 미리보기, 픽셀 편집, 개별 PNG·스포이드 입력에 source lease를 연결한다. Skia는 실제 PNG 준비 경로를 거친다. |
 | 휴대용 출력 | SVG export Worker에 해석된 이미지 주소와 실제 페이지 폭을 전달한다. 출력용 투영이 정본을 바꾸지 않으며 실패·취소에도 임대를 해제한다. |

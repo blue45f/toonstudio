@@ -180,6 +180,14 @@ beforeEach(() => {
   });
 });
 
+/** 더보기를 열어 견적 CSV 항목이 있는지 보고 다시 닫는다. */
+function quoteCsvItem(): HTMLElement | null {
+  fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+  const item = screen.queryByRole("menuitem", { name: "견적·증빙 CSV" });
+  fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
+  return item;
+}
+
 describe("MarketCheckoutPage 조회 실패 복구", () => {
   it("통신 실패와 상품 삭제를 구분하고 받은 견적을 유지한 채 같은 상품을 다시 조회한다", async () => {
     api.detail.mockReturnValue({ record: null, loading: false, notFound: false, error: "HTTP 503", reload: api.reloadDetail });
@@ -269,13 +277,13 @@ describe("MarketCheckoutPage 조회 실패 복구", () => {
     await screen.findByRole("alert");
     expect(screen.queryByRole("checkbox")).toBeNull();
     expect(screen.queryByRole("button", { name: /결제 준비|내 소재에 추가/ })).toBeNull();
-    expect(screen.queryByTestId("market-checkout-export-quote-csv")).toBeNull();
+    expect(quoteCsvItem()).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "다시 시도" }));
 
     expect(await screen.findByText("₩7,900")).toBeTruthy();
     expect(screen.getByRole("checkbox")).toHaveProperty("checked", false);
     expect(screen.getByRole("button", { name: /결제 준비/ })).toHaveProperty("disabled", true);
-    expect(screen.getByTestId("market-checkout-export-quote-csv")).toBeTruthy();
+    expect(quoteCsvItem()).toBeTruthy();
     expect(api.getQuote).toHaveBeenCalledTimes(2);
     expect(api.reloadDetail).not.toHaveBeenCalled();
     expect(api.createOrder).not.toHaveBeenCalled();
@@ -292,7 +300,7 @@ describe("MarketCheckoutPage 조회 실패 복구", () => {
     api.getQuote.mockResolvedValue(quote());
     const { rerender } = render(view());
     const retry = await screen.findByRole("button", { name: "다시 시도" });
-    expect(screen.queryByTestId("market-checkout-export-quote-csv")).toBeNull();
+    expect(quoteCsvItem()).toBeNull();
     expect(screen.queryByRole("checkbox")).toBeNull();
     fireEvent.click(retry);
     expect(api.reloadDetail).toHaveBeenCalledOnce();
@@ -308,13 +316,13 @@ describe("MarketCheckoutPage 조회 실패 복구", () => {
     api.getQuote.mockReturnValueOnce(pending.promise);
     const { rerender } = render(view());
     await act(async () => { pending.resolve(quote(4900, { productId: "publisher-2/product-1" })); });
-    expect(screen.queryByTestId("market-checkout-export-quote-csv")).toBeNull();
+    expect(quoteCsvItem()).toBeNull();
 
     api.detail.mockReturnValue({ record: record(), loading: false, notFound: false, error: null, reload: api.reloadDetail });
     rerender(view());
     await screen.findByRole("alert");
     expect(screen.queryByRole("checkbox")).toBeNull();
-    expect(screen.queryByTestId("market-checkout-export-quote-csv")).toBeNull();
+    expect(quoteCsvItem()).toBeNull();
     expect(api.getQuote).toHaveBeenCalledTimes(1);
   });
 
@@ -605,7 +613,7 @@ describe("MarketCheckoutPage payment guards", () => {
     expect(screen.queryByRole("button", { name: /결제하기/ })).toBeNull();
     expect(screen.queryByRole("checkbox")).toBeNull();
     expect(screen.queryByRole("button", { name: /결제 준비/ })).toBeNull();
-    expect(screen.queryByTestId("market-checkout-export-quote-csv")).toBeNull();
+    expect(quoteCsvItem()).toBeNull();
     api.getQuote.mockResolvedValue(quote(9900));
     fireEvent.click(screen.getByRole("button", { name: "다시 시도" }));
     expect(await screen.findByRole("button", { name: /9,900 결제 준비/ })).toHaveProperty("disabled", true);
@@ -649,7 +657,7 @@ describe("MarketCheckoutPage payment guards", () => {
     await acceptTermsAndPrepare();
     const retry = await screen.findByRole("button", { name: "다시 시도" });
     expect(screen.queryByRole("checkbox")).toBeNull();
-    expect(screen.queryByTestId("market-checkout-export-quote-csv")).toBeNull();
+    expect(quoteCsvItem()).toBeNull();
     fireEvent.click(retry);
     expect(await screen.findByRole("button", { name: "무료로 내 소재에 추가" })).toBeTruthy();
     expect(api.createOrder).toHaveBeenCalledOnce();

@@ -25,7 +25,7 @@ describe("StudioSplitWipeOverlay", () => {
     );
 
     const leftLayer = container.querySelector<HTMLElement>('[data-studio-split-wipe-left="true"]');
-    expect(leftLayer?.style.clipPath).toBe("inset(0 65.00% 0 0)");
+    expect(leftLayer?.style.clipPath).toBe("inset(0px 65% 0px 0px)");
     expect(leftLayer?.className).not.toContain("pointer-events-none");
 
     const slider = screen.getByRole("slider", { name: "3D 원경과 선화 추출 비교 분할선" });

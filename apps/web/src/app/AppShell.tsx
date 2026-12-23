@@ -1,11 +1,11 @@
 import { type ReactNode, lazy, Suspense, useEffect, useMemo, useState } from "react";
-import { useLocation } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 
 import { afterPublicFirstPaint } from "./after-public-first-paint";
 import { RouteEnterMotion } from "./RouteEnterMotion";
 import { RouteScrollRestoration } from "./RouteScrollRestoration";
 import { AppRouter } from "./routes/AppRouter";
-import { resolveShellChrome, usesFloatingServiceNotice } from "./shell-chrome-policy";
+import { protectedCampusOmitsChrome, resolveShellChrome, usesFloatingServiceNotice } from "./shell-chrome-policy";
 import { SpatialCampusFrame } from "./spatial-campus/SpatialCampusFrame";
 import {
   campusTaskRoute,
@@ -37,6 +37,7 @@ import { useT } from "@/shared/lib/i18n";
 import { useSession } from "@/domains/auth/public/session/auth-session-store";
 import { recordSiteRouteVisit } from "@/shared/lib/site-route-history";
 import { trimTrailingSlashes } from "@/shared/lib/trim-trailing-slashes";
+import { useUi } from "@/shared/lib/ui-store";
 import Link from "@/shared/navigation/router-link";
 
 import "@/shared/fx/fx.css";
@@ -150,6 +151,19 @@ const shellDomain = (p: string) =>
   : /^\/(?:community|production|collaborate|showcase|my|me|team|pencafe|reviews|about|events|creators|settings|account|notifications|messages|newsletter|character-chat|publish)(?=\/|$)/iu.test(p) ? "collab"
   : "draw";
 
+/** 보호 화면에는 팔레트가 없다. 머리의 검색 단추는 검색 화면으로 보낸다. */
+function ProtectedSearchRedirect() {
+  const requested = useUi((state) => state.commandPaletteOpen);
+  const setOpen = useUi((state) => state.setCommandPaletteOpen);
+  const navigate = useNavigate();
+  useEffect(() => {
+    if (!requested) return;
+    setOpen(false);
+    navigate("/search");
+  }, [navigate, requested, setOpen]);
+  return null;
+}
+
 export interface AppShellProps {
   header?: ReactNode;
   footer?: ReactNode;
@@ -211,13 +225,14 @@ export function AppShell({
       pathname,
       normalizedPath,
       hasTaskRoute: taskRoute !== null,
-      protectedCampus,
+      protectedCampus: protectedCampus && protectedCampusOmitsChrome(campus.routeId, search),
       compactWatchViewport,
     });
   const { immersiveVirtualHome, immersiveVirtualProject, immersiveReader, immersiveWatch, immersiveVirtualExperience } = shellChrome;
   const enhancedSite =
     Boolean(header)
     && supportsSiteExperience(pathname)
+    && !protectedCampus
     && !immersiveVirtualExperience;
   // 날씨·계절 배경: 몰입형 작업 화면과 작업 집중 경로(편집기·3D·제작 보드·발표·영상·관리자)에서는 끈다.
   const ambientBackdrop = !immersiveVirtualExperience && isAmbientRouteAllowed(pathname);
@@ -303,6 +318,7 @@ export function AppShell({
         </main>
         {immersiveVirtualExperience ? null : footer}
         {showCommandPalette && !protectedCampus ? <CommandPaletteHost /> : null}
+        {protectedCampus && !immersiveVirtualExperience ? <ProtectedSearchRedirect /> : null}
         {showGlobalOverlays && !protectedCampus ? <DeferredGlobalOverlays /> : null}
         {immersiveVirtualExperience ? null : floatingControls}
         {immersiveVirtualExperience ? null : chromeOverlay}

@@ -6,7 +6,7 @@ import { fortuneKstDate } from "@toonstudio/contracts/fortune";
 import { FortuneObservatory } from "./FortuneObservatory";
 import { FortuneToolHero } from "./FortuneToolHero";
 import { useFortuneStore } from "./fortune-store";
-import { FORTUNE_TAB_META, FORTUNE_TAB_ORDER, type FortuneTab } from "./fortune-page-data";
+import { FORTUNE_TAB_META, FORTUNE_TAB_ORDER, FORTUNE_TAB_SCENE, type FortuneTab } from "./fortune-page-data";
 import { FORTUNE_TOOL_HERO } from "./fortune-tool-hero";
 import { drawFortuneTodayCards } from "./fortune-today-cards";
 
@@ -102,7 +102,7 @@ describe("FortuneToolHero", () => {
     expect(screen.getByText(/두 사람의 생년월일이 저장돼 있어요/)).not.toBeNull();
   });
 
-  it("관측소 연결: 도구 하위 경로에서는 본문 위에 도구 히어로가 먼저 온다", () => {
+  it("관측소 연결: 도구 하위 경로에서는 고르는 본문이 먼저 오고 도구 설명은 아래에 접혀 있다", () => {
     render(
       <MemoryRouter initialEntries={["/fortune/saju"]}>
         <FortuneObservatory characterContent={<div>캐릭터 본문</div>} forceCharacter />
@@ -110,7 +110,10 @@ describe("FortuneToolHero", () => {
     );
     const heading = screen.getByRole("heading", { name: "루나 · 사주팔자" });
     const body = screen.getByText("캐릭터 본문");
-    expect(heading.compareDocumentPosition(body) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(body.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const disclosure = heading.closest("details");
+    expect(disclosure?.open).toBe(false);
+    expect(disclosure?.querySelector("summary")?.textContent).toContain("이 운세 알아보기");
   });
 
   it("관측소 연결: 착지에서 캐릭터 운세를 열면 도구 히어로가 붙지 않는다", () => {
@@ -121,6 +124,25 @@ describe("FortuneToolHero", () => {
     );
     expect(screen.getByText("캐릭터 본문")).not.toBeNull();
     expect(screen.queryByRole("heading", { name: /루나 · / })).toBeNull();
+  });
+
+  it("캐릭터 고르개가 닫힌 접기 안에 있으면 시작 단추가 접기를 연다", () => {
+    render(
+      <div>
+        <details id="fortune-reader"><summary>읽어 줄 사람</summary><h2 id="fortune-character-picker">누가 읽어 줄까요?</h2></details>
+        <FortuneToolHero tab="today" />
+      </div>,
+    );
+    const reader = document.getElementById("fortune-reader") as HTMLDetailsElement;
+    expect(reader.open).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: /캐릭터 고르고 오늘 운세 보기/ }));
+    expect(reader.open).toBe(true);
+  });
+
+  it("도구 머리 그림은 운세 첫 화면과도, 서로도 겹치지 않는다", () => {
+    const scenes = Object.values(FORTUNE_TAB_SCENE);
+    expect(scenes).not.toContain("fortune");
+    expect(new Set(scenes).size).toBe(scenes.length);
   });
 
   it("CTA를 누르면 다음 영역(캐릭터 선택)으로 스크롤한다", () => {

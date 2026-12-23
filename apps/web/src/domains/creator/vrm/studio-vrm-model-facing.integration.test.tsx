@@ -3,13 +3,15 @@
  * 라이브러리 캐릭터는 대부분 VRM 0.x다. 관절이 -Z를 앞으로 여겨, 같은 동작이라도 X·Z 각도의 부호가 VRM 1.0과 반대다.
  * 두 판의 실제 캐릭터에 같은 입력을 넣고 화면에 보이는 팔다리로 견준다.
  */
-import { act } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { Vector3 } from "three";
 import { describe, expect, it } from "vitest";
 
 import { openStudio, photoOf, type Studio } from "./studio-vrm-pose-history.test-fixture";
 import { POSE_LM, solvePoseToVrmBones, type PoseLandmark } from "./studio-vrm-pose-solver";
 import { estimateVrmPalmNormal } from "./studio-vrm-poser-utils";
+import { BONE_LABELS } from "./studio-vrm-poser-catalogs";
+import { StudioVrmPoserPanelBodyB } from "./StudioVrmPoserPanelBodyB";
 
 import type { StudioHumanoidBoneName } from "./humanoid-bones";
 
@@ -73,5 +75,21 @@ describe.each(CHARACTERS)("%s 캐릭터", (_version, model) => {
       expect(knee.z - hip.z).toBeGreaterThan(0.2);
       expect(knee.y - ankle.y).toBeGreaterThan(0.2);
     }
+  });
+
+  it("손 모양을 고르지 않은 엄지도 관절 슬라이더를 움직인 만큼만 돈다", async () => {
+    const studio = await openStudio({ withDocument: false, model });
+    act(() => {
+      studio.h().setFingerEdits({});
+      studio.h().setActiveCategory("leftFingers");
+    });
+    await studio.settle();
+    const thumb = studio.vrm.humanoid.getNormalizedBoneNode("leftThumbMetacarpal")!;
+    const rest = thumb.quaternion.clone();
+    render(<StudioVrmPoserPanelBodyB h={studio.h()} />);
+    const slider = screen.getByLabelText<HTMLInputElement>(`${BONE_LABELS.leftThumbMetacarpal} 앞뒤 회전`);
+    fireEvent.change(slider, { target: { value: String(Number(slider.value) + 5) } });
+    await studio.settle();
+    expect(thumb.quaternion.angleTo(rest) * 180 / Math.PI).toBeCloseTo(5, 0);
   });
 });

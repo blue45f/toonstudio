@@ -38,17 +38,35 @@ for (const width of [320, 390, 1440]) {
       const card = page.getByRole("article", { name: LONG_TITLE });
       await expect(card).toBeVisible();
       await expect(page.locator("html")).toHaveAttribute("data-design-theme", theme);
-      const filters = page.getByRole("group", { name: "알림 필터" });
-      await expect(filters.getByRole("button")).toHaveCount(8);
-      for (const button of await filters.getByRole("button").all()) {
-        const bounds = await button.boundingBox();
+      // 거르기는 이름표 하나다. 폰에서는 아래 시트, 넓은 화면에서는 메뉴로 여덟 가지가 열린다.
+      const filterTrigger = page.getByRole("button", { name: /알림 필터$/u });
+      const filterItems = page.locator(".more-menu__item");
+      const chooseFilter = async (label: RegExp) => {
+        await filterTrigger.click();
+        await filterItems.filter({ hasText: label }).click();
+        await expect(filterItems).toHaveCount(0);
+      };
+      const insideViewport = async (target: typeof filterTrigger) => {
+        const bounds = await target.boundingBox();
         expect(bounds).not.toBeNull();
         expect(bounds?.height).toBeGreaterThanOrEqual(44);
         expect(bounds?.x).toBeGreaterThanOrEqual(0);
         expect((bounds?.x ?? 0) + (bounds?.width ?? 0)).toBeLessThanOrEqual(width);
-      }
+      };
+      await insideViewport(filterTrigger);
+      await filterTrigger.press("Enter");
+      await expect(filterItems).toHaveCount(8);
+      for (const item of await filterItems.all()) await insideViewport(item);
+      const filterAccessibility = await new AxeBuilder({ page })
+        .include(".more-menu__item")
+        .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
+        .analyze();
+      expect(filterAccessibility.violations).toEqual([]);
+      await page.keyboard.press("Escape");
+      await expect(filterItems).toHaveCount(0);
+      await expect(filterTrigger).toBeFocused();
       expect(await card.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
-      await filters.scrollIntoViewIfNeeded();
+      await filterTrigger.scrollIntoViewIfNeeded();
       await page.screenshot({ path: testInfo.outputPath("filters-and-notification.png"), fullPage: false });
 
       const trigger = card.getByRole("button", { name: "알림 옵션" });
@@ -65,7 +83,7 @@ for (const width of [320, 390, 1440]) {
       expect((menuBounds?.y ?? 0) + (menuBounds?.height ?? 0)).toBeLessThanOrEqual(1000);
       await page.screenshot({ path: testInfo.outputPath("notification-menu.png"), fullPage: false });
       const accessibility = await new AxeBuilder({ page })
-        .include('[role="group"][aria-label="알림 필터"]')
+        .include('button[aria-label$="알림 필터"]')
         .include('article[aria-label]')
         .include('[role="menu"]')
         .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
@@ -79,12 +97,16 @@ for (const width of [320, 390, 1440]) {
       await menu.getByRole("menuitem", { name: "읽음으로" }).press("Enter");
       await expect(menu).toBeHidden();
       await expect(trigger).toBeFocused();
-      await expect(filters.getByRole("button", { name: "안 읽음 0" })).toBeVisible();
+      await filterTrigger.click();
+      await expect(filterItems.filter({ hasText: /^안 읽음 0$/u })).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(filterItems).toHaveCount(0);
+      await expect(filterTrigger).toBeFocused();
       await trigger.press("ArrowDown");
       await expect(menu.getByRole("menuitem", { name: "안 읽음으로" })).toBeVisible();
       await menu.getByRole("menuitem", { name: "보관", exact: true }).click();
       await expect(card).toBeHidden();
-      await filters.getByRole("button", { name: "보관 1" }).click();
+      await chooseFilter(/^보관 1$/u);
       await expect(card).toBeVisible();
       expect(pageErrors).toEqual([]);
     });

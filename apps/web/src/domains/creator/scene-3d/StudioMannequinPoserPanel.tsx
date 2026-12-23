@@ -11,6 +11,8 @@ import { canApplyStudioMannequinImportedPose } from "./imported-rig/studio-manne
 import { StudioMannequinRotationControls, type StudioMannequinRotationCommand } from "./StudioMannequinRotationControls";
 import { StudioToolArtwork } from "../tool-artwork/StudioToolArtwork";
 import { Redo2, Undo2 } from "lucide-react";
+import { StudioPoserHistoryCorner, StudioPoserPageHeader, StudioPoserPageTools, StudioPoserSaveNotice } from "./StudioPoserPageHeader";
+import { isMannequinTab } from "./poser/studio-mannequin-poser-contracts";
 import { useCallback, useEffect, useId, useImperativeHandle, useMemo, useRef, useState, type ReactElement } from "react";
 import { createPortal } from "react-dom";
 
@@ -55,7 +57,7 @@ import {
   type StudioMannequinJointId, type StudioMannequinMaterialStyle, type StudioMannequinVec3,
 } from "./studio-mannequin-model";
 import { STUDIO_MANNEQUIN_FOV_DEFAULT_DEG, clampStudioMannequinFovDeg } from "./studio-mannequin-quad-view";
-import { createStudioMannequinPhotoPoseApplyPlan, hasSufficientStudioMannequinPhotoJoints } from "./studio-mannequin-photo-pose-apply";
+import { createStudioMannequinPhotoPoseApplyPlan, hasSufficientStudioMannequinPhotoJoints, standStudioMannequinPhotoPose } from "./studio-mannequin-photo-pose-apply";
 import {
   createStudioMannequinHandFrameResult, disposeStudioMannequinHandLandmarker,
   getStudioMannequinHandTrackingErrorMessage, initStudioMannequinHandLandmarker, type StudioMannequinHandLandmarker,
@@ -87,6 +89,7 @@ import {
   solvePoseToMannequinJoints,
   stopStudioMannequinMediaStream,
   smoothMannequinJointRotations,
+  type PoseLandmark,
   type StudioMannequinPoseLandmarker,
   type StudioMannequinWebcamErrorStage,
 } from "./studio-mannequin-webcam-tracking";
@@ -117,7 +120,7 @@ export type { StudioMannequinCaptureResult } from "./studio-mannequin-scene";
 
 export function StudioMannequinPoserPanel({
   open, onClose, onInsert, initialPosePresetId, applyBodyRef, quickActionRef, renderPageQuickGizmoBar, showQuickGizmoBar = true, isKo = true,
-  captureTarget = "canvas", presentation = "modal", externalCameraRequest, externalSolverRequest, generationContextKey: requestedGenerationContextKey = "standalone-poser",
+  captureTarget = "canvas", presentation = "modal", externalCameraRequest, externalSolverRequest, pageChrome, generationContextKey: requestedGenerationContextKey = "standalone-poser",
 }: StudioMannequinPoserPanelProps): ReactElement | null {
   const dialogTitleId = useId();
   const dialogRef = useRef<HTMLDivElement | null>(null);
@@ -155,6 +158,13 @@ export function StudioMannequinPoserPanel({
 
   const [poseCategory, setPoseCategory] = useState<StudioMannequinPoseCategory | "all">("all");
   const [tab, setTab] = useState<MannequinTabId>("pose");
+  // 이름표 줄이 있는 화면에서 지금 펼친 도구. 없으면 인형만 크게 보인다.
+  const [pageTool, setPageTool] = useState<string | null>(null);
+  const choosePageTool = (next: string | null) => {
+    setPageTool(next);
+    if (isMannequinTab(next)) setTab(next);
+  };
+  const asideOpen = !pageChrome || isMannequinTab(pageTool);
   const [selectedJointId, setSelectedJointId] = useState<StudioMannequinJointId | null>(null);
   const [projection, setProjection] = useState<StudioMannequinProjection>("perspective");
   const [quadView, setQuadView] = useState(false);
@@ -634,6 +644,30 @@ export function StudioMannequinPoserPanel({
   useEffect(() => {
     if (!webcamActive) return;
     let lastVideoTime = -1;
+    // 손을 못 읽은 프레임도 몸은 따라간다.
+    const readHands = (video: HTMLVideoElement, bodyLandmarks?: readonly PoseLandmark[]) => {
+      const landmarker = handTrackingRef.current ? handLandmarkerRef.current : null;
+      if (!landmarker) return undefined;
+      try {
+        const detection = landmarker.detectForVideo(video, performance.now());
+        try {
+          const { hands } = createStudioMannequinHandFrameResult(detection, { mirror: mirrorModeRef.current, bodyLandmarks });
+          handFailureStreakRef.current = 0;
+          return hands;
+        } finally {
+          detection.close?.();
+        }
+      } catch (cause) {
+        console.warn("Studio mannequin hand frame analysis failed:", cause);
+        handFailureStreakRef.current += 1;
+        if (handFailureStreakRef.current >= STUDIO_MANNEQUIN_HAND_MAX_FRAME_FAILURES) {
+          releaseHandTrackingResources();
+          setHandTracking(false);
+          setHandTrackingError(frozenStatus2Text("studio.frozenStatus2.mannequin.handTrackingStopped", "실시간 손 인식이 반복적으로 실패해 손 추적을 중단했어요. 신체 동작 인식은 계속돼요."));
+        }
+        return undefined;
+      }
+    };
     const loop = () => {
       if (!webcamActiveRef.current) return;
       try {
@@ -649,52 +683,20 @@ export function StudioMannequinPoserPanel({
           lastVideoTime = video.currentTime;
           const detection = landmarker.detectForVideo(video, performance.now());
           try {
-            if (detection.landmarks && detection.landmarks[0]) {
-              const rawJoints = solvePoseToMannequinJoints(detection.landmarks[0], {
-                mirrorMode: mirrorModeRef.current,
-                smoothing: 0.35,
-              });
-              const smoothedJoints = smoothMannequinJointRotations(poseRef.current.joints, rawJoints, 0.35);
-              const updatedPose: StudioMannequinPose = {
-                ...poseRef.current,
-                joints: { ...poseRef.current.joints, ...smoothedJoints },
-              };
+            const { joints } = poseRef.current;
+            // 화면 좌표는 가로세로 비율만큼 찌그러져 있어 각도는 실제 크기(m)로 잰 좌표에서 구한다.
+            const seen = solvePoseToMannequinJoints(detection.worldLandmarks?.[0] ?? [], {
+              mirrorMode: mirrorModeRef.current, hands: readHands(video, detection.landmarks?.[0]), current: joints,
+            });
+            if (Object.keys(seen).length > 0) {
+              const updatedPose = applyStudioMannequinJointLocks(
+                poseRef.current, { ...poseRef.current, joints: smoothMannequinJointRotations(joints, seen) }, jointLocksRef.current,
+              );
               commitPose(updatedPose);
               sceneRef.current?.setPose(updatedPose);
             }
           } finally {
             detection.close?.();
-          }
-
-          const handLandmarker = handTrackingRef.current ? handLandmarkerRef.current : null;
-          if (handLandmarker) {
-            try {
-              const handDetection = handLandmarker.detectForVideo(video, performance.now());
-              try {
-                const handFrame = createStudioMannequinHandFrameResult(handDetection, { mirror: mirrorModeRef.current });
-                if (Object.keys(handFrame.wrists).length > 0) {
-                  const smoothedWrists = smoothMannequinJointRotations(poseRef.current.joints, handFrame.wrists, 0.35);
-                  const updatedPose: StudioMannequinPose = {
-                    ...poseRef.current,
-                    joints: { ...poseRef.current.joints, ...smoothedWrists },
-                  };
-                  commitPose(updatedPose);
-                  sceneRef.current?.setPose(updatedPose);
-                }
-                handFailureStreakRef.current = 0;
-              } finally {
-                handDetection.close?.();
-              }
-            } catch (handCause) {
-              console.warn("Studio mannequin hand frame analysis failed:", handCause);
-              const streak = handFailureStreakRef.current + 1;
-              handFailureStreakRef.current = streak;
-              if (streak >= STUDIO_MANNEQUIN_HAND_MAX_FRAME_FAILURES) {
-                releaseHandTrackingResources();
-                setHandTracking(false);
-                setHandTrackingError(frozenStatus2Text("studio.frozenStatus2.mannequin.handTrackingStopped", "실시간 손 인식이 반복적으로 실패해 손 추적을 중단했어요. 신체 동작 인식은 계속돼요."));
-              }
-            }
           }
         }
       } catch (cause) {
@@ -1305,13 +1307,17 @@ export function StudioMannequinPoserPanel({
       return false;
     }
     const preservePlacement = payload.applyScope === "upper" || payload.applyScope === "arms";
-    if (editingPartner && !duo.editPartner(() => ({ pose: plan.pose }), { preservePlacement })) return false;
-    const applied = editingPartner ? duoPartnerRef.current?.pose : commitPoseWithHistory(plan.pose, {}, { reconcileContacts: true, preservePlacement });
+    const figure = editingPartner ? duoPartnerRef.current : stateRef.current;
+    // 가져온 모델은 인형의 체형으로 잰 높이가 맞지 않아 그대로 둔다.
+    const nextPose = !figure || importedModelsRef.current?.[editingPartner ? "partner" : "lead"] ? plan.pose
+      : standStudioMannequinPhotoPose(plan, { current: activePose, params: figure.params, locks: editingPartner ? {} : jointLocks });
+    if (editingPartner && !duo.editPartner(() => ({ pose: nextPose }), { preservePlacement })) return false;
+    const applied = editingPartner ? duoPartnerRef.current?.pose : commitPoseWithHistory(nextPose, {}, { reconcileContacts: true, preservePlacement });
     if (!applied || applied === activePose) return false;
     setLastPhoto({ pose: applied, partner: editingPartner, sourceName: payload.sourceName, confidencePercent: Math.round(payload.confidence.overall * 100), appliedJointCount });
     setError(null);
     return true;
-  }, [activePose, commitPoseWithHistory, duo, editingPartner, jointLocks]);
+  }, [activePose, commitPoseWithHistory, duo, editingPartner, importedModelsRef, jointLocks]);
 
   const handleShaperPresetApply = useCallback((patch: Partial<ShaperPresetSelection>) => {
     if (patch.face || patch.eye || patch.nose) {
@@ -1456,6 +1462,7 @@ export function StudioMannequinPoserPanel({
       ? closeWithoutPersist
       : closeWithPersist;
 
+  const captureLocked = modelImporting || modelRestoring || (persistenceStatus !== "ready" || Boolean(sceneError) || !sceneReady || webglContextLost);
   const quickControls: Studio3dPoseQuickGizmoBarProps = {
     isKo, gizmoMode, onChangeGizmoMode: setGizmoMode, pins: editingPartner ? UNPINNED : pins,
     onTogglePin: (key) => setPins(prev => ({ ...prev, [key]: !prev[key] })),
@@ -1478,7 +1485,7 @@ export function StudioMannequinPoserPanel({
       data-studio-mannequin-dialog="true"
       data-studio-mannequin-presentation={presentation}
       data-studio-3d-reference="tooncraft"
-      className={presentation === "page"
+      className={pageChrome ? "relative isolate flex min-h-0 w-full flex-1 flex-col overflow-hidden text-fg" : presentation === "page"
         ? "relative isolate flex w-full flex-col text-fg md:min-h-0 md:flex-1 md:overflow-hidden"
         : "fixed inset-0 z-[80] isolate flex flex-col overflow-hidden overscroll-none bg-canvas/85 p-2 text-fg sm:p-4"}
       style={presentation === "page" ? undefined : { paddingTop: "max(0.5rem, env(safe-area-inset-top))", paddingBottom: "max(0.5rem, env(safe-area-inset-bottom))" }}
@@ -1486,20 +1493,18 @@ export function StudioMannequinPoserPanel({
       <input ref={fileInputRef} type="file" accept=".mannequin,.json" className="hidden" onChange={handleImportJson} />
       <input ref={cspPepInputRef} type="file" accept=".pep,.xml" className="hidden" onChange={handleImportCspPep} />
       <input ref={csp3dpInputRef} type="file" accept=".3dp,.xml" className="hidden" onChange={handleImportCsp3dp} />
-      <div data-studio-mannequin-surface="true" className={presentation === "page" ? "flex w-full flex-col rounded-[var(--atelier-radius-outer,14px)] border border-line bg-panel shadow-[var(--atelier-elevation-dock)] md:h-[clamp(28rem,calc(100dvh-18rem),42rem)] md:overflow-hidden" : "mx-auto flex h-full w-full max-w-6xl flex-col overflow-y-auto overscroll-contain rounded-2xl border border-line bg-panel shadow-2xl"}>
+      <div data-studio-mannequin-surface="true" className={pageChrome ? "flex h-full w-full flex-col overflow-hidden bg-panel" : presentation === "page" ? "flex w-full flex-col rounded-[var(--atelier-radius-outer,14px)] border border-line bg-panel shadow-[var(--atelier-elevation-dock)] md:h-[clamp(28rem,calc(100dvh-18rem),42rem)] md:overflow-hidden" : "mx-auto flex h-full w-full max-w-6xl flex-col overflow-y-auto overscroll-contain rounded-2xl border border-line bg-panel shadow-2xl"}>
+        {pageChrome ? (
+          <StudioPoserPageHeader chrome={pageChrome} titleId={dialogTitleId} engineState={engineState} saveStatus={persistenceStatus} notice={captureNotice}
+            download={captureTarget === "download"} busy={capturing || captureLocked} copiedLink={copiedLink} isKo={isKo}
+            onCapture={handleCapture} onPhotoPose={() => choosePageTool("pose")} onExportJson={handleExportJson}
+            onImportJson={() => fileInputRef.current?.click()} onCopyLink={handleCopyShareLink} />
+        ) : (
         <header data-studio-mannequin-header="true" className="flex shrink-0 flex-wrap items-center justify-between gap-1.5 border-b border-line/70 px-3 py-1.5">
           <div className="flex min-w-0 items-center gap-2">
             <h2 id={dialogTitleId} className="flex shrink-0 items-center gap-1.5 text-sm font-bold tracking-tight"><StudioToolArtwork tool="mannequin" className="[--studio-tool-art-size:20px]" />3D 데생 인형</h2>
             <StudioMannequinEngineStatusBadge state={engineState} />
-            <span aria-live="polite" className={cn("sr-only max-w-[14rem] truncate whitespace-nowrap text-xs sm:not-sr-only sm:inline-block", persistenceStatus === "memory-only" ? "text-warn" : "text-fg-3")}>
-              {captureNotice ?? (persistenceStatus === "loading"
-                ? frozenStatus2Text("studio.frozenStatus2.mannequin.sqliteLoading", "포즈 상태 불러오는 중")
-                : persistenceStatus === "saving"
-                  ? frozenStatus2Text("studio.frozenStatus2.mannequin.sqliteSaving", "포즈 상태 저장 중")
-                  : persistenceStatus === "memory-only"
-                    ? frozenStatus2Text("studio.frozenStatus2.mannequin.memoryOnlyTab", "현재 탭 메모리 임시")
-                    : "")}
-            </span>
+            <StudioPoserSaveNotice status={persistenceStatus} notice={captureNotice} />
               <StudioMannequinPoserHeaderActions onExportJson={handleExportJson} onImportJson={() => fileInputRef.current?.click()} onCopyShareLink={handleCopyShareLink} copiedLink={copiedLink} onOpenPhotoPose={() => setTab("pose")} />
           </div>
           <div className="flex min-w-0 items-center gap-1.5">
@@ -1513,15 +1518,16 @@ export function StudioMannequinPoserPanel({
             )}
           </div>
         </header>
+        )}
 
-        {showQuickGizmoBar && !pageTools ? (
+        {showQuickGizmoBar && !pageTools && !pageChrome ? (
           <div className="max-h-[clamp(8rem,30dvh,24rem)] shrink-0 overflow-y-auto overscroll-contain border-b border-line/70 px-3 py-2">
             <Studio3dPoseQuickGizmoBar {...quickControls} compact />
           </div>
         ) : null}
 
-        <div className={cn("flex flex-1 flex-col md:flex-row", presentation === "page" ? "min-h-0" : "min-h-[19rem] md:min-h-[11.5rem]")}>
-          <div data-studio-mannequin-stage="true" className={presentation === "page" ? "relative min-h-[16rem] w-full md:min-h-0 md:flex-1" : "relative min-h-[11.5rem] flex-1 basis-1/2"}>
+        <div className={cn("flex flex-1 flex-col md:flex-row", pageChrome ? "min-h-0 overflow-hidden" : presentation === "page" ? "min-h-0" : "min-h-[19rem] md:min-h-[11.5rem]")}>
+          <div data-studio-mannequin-stage="true" className={pageChrome ? "relative min-h-0 w-full flex-1" : presentation === "page" ? "relative min-h-[16rem] w-full md:min-h-0 md:flex-1" : "relative min-h-[11.5rem] flex-1 basis-1/2"}>
             {sceneError ? (
               <StudioMannequinSceneErrorStage message={sceneError} presentation={presentation} onRetry={() => { setSceneError(null); setSceneReady(false); setSceneRetryNonce((n) => n + 1); }} onReturnToStudio={closePanel} />
             ) : (
@@ -1529,17 +1535,18 @@ export function StudioMannequinPoserPanel({
                 ref={viewportRef}
                 className={cn("absolute inset-0", STUDIO_FOCUS_RING)}
                 data-studio-mannequin-viewport="true"
-                aria-label="3D 데생 인형 뷰포트"
+                role="group" aria-label="3D 데생 인형 뷰포트"
                 {...viewportGestures.handlers}
               />
             )}
-            {sceneError ? null : <StudioMannequinRotationControls disabled={!selectedJointId || (!editingPartner && !!jointLocks[selectedJointId])} onRotate={handleRotateDirection} />}
+            {sceneError || (pageChrome && !selectedJointId) ? null : <StudioMannequinRotationControls disabled={!selectedJointId || (!editingPartner && !!jointLocks[selectedJointId])} onRotate={handleRotateDirection} />}
             {sceneError ? null : <StudioMannequinDuoFigureSwitch duo={duo} />}
+            {pageChrome && !asideOpen ? <StudioPoserHistoryCorner canUndo={poseHistoryDescription.canUndo} canRedo={poseHistoryDescription.canRedo} isKo={isKo} onStep={stepFigure} /> : null}
             <StudioMannequinViewportNotices error={error} webglContextLost={webglContextLost} sceneError={sceneError} onRetryWebgl={() => { setWebglContextLost(false); setSceneReady(false); setSceneRetryNonce((n) => n + 1); }} onReturnTo2d={closePanel} />
           </div>
 
-          <aside data-studio-mannequin-aside-scroll="true" className={presentation === "page" ? "flex w-full flex-col overflow-y-auto overscroll-contain border-t border-line/70 md:min-h-0 md:w-[320px] md:flex-none md:border-l md:border-t-0" : "flex min-h-0 w-full flex-1 basis-1/2 flex-col overflow-y-auto overscroll-contain border-t border-line/70 md:w-[320px] md:flex-none md:basis-auto md:border-l md:border-t-0"}>
-            <nav className="grid shrink-0 grid-cols-3 gap-1 border-b border-line/60 p-2" aria-label="데생 인형 설정 탭">
+          <aside data-studio-mannequin-aside-scroll="true" hidden={!asideOpen} className={pageChrome ? (asideOpen ? "flex max-h-[44%] w-full shrink-0 flex-col overflow-y-auto overscroll-contain border-t border-line/70 md:max-h-none md:w-[340px] md:border-l md:border-t-0" : "hidden") : presentation === "page" ? "flex w-full flex-col overflow-y-auto overscroll-contain border-t border-line/70 md:min-h-0 md:w-[320px] md:flex-none md:border-l md:border-t-0" : "flex min-h-0 w-full flex-1 basis-1/2 flex-col overflow-y-auto overscroll-contain border-t border-line/70 md:w-[320px] md:flex-none md:basis-auto md:border-l md:border-t-0"}>
+            {pageChrome ? null : <nav className="grid shrink-0 grid-cols-3 gap-1 border-b border-line/60 p-2" aria-label="데생 인형 설정 탭">
               {TABS.map((entry) => (
                 <button
                   key={entry.id}
@@ -1552,7 +1559,7 @@ export function StudioMannequinPoserPanel({
                   {entry.label}
                 </button>
               ))}
-            </nav>
+            </nav>}
 
             <div className="flex shrink-0 flex-wrap items-center gap-1.5 border-b border-line/60 px-3 py-2" aria-label="포즈 변경 히스토리">
               <button
@@ -1690,7 +1697,7 @@ export function StudioMannequinPoserPanel({
                     selectedCameraAngle={selectedCameraAngle}
                     onResetCamera={() => { setSelectedCameraAngle(null); sceneRef.current?.resetCamera(); }}
                     onCapture={handleCapture} capturing={capturing} captureLabel={captureTarget === "download" ? "PNG로 저장" : "캔버스로 캡처"}
-                    captureDisabled={modelImporting || modelRestoring || (persistenceStatus !== "ready" || Boolean(sceneError) || !sceneReady || webglContextLost)}
+                    captureDisabled={captureLocked}
                     webcamActive={webcamActive} webcamLoadingStage={webcamLoadingStage} webcamError={webcamError}
                     onToggleWebcam={handleToggleWebcam} poseFrozen={poseFrozen} onTogglePoseFreeze={() => setPoseFrozen((prev) => !prev)}
                     mirrorMode={mirrorMode} onToggleMirrorMode={() => setMirrorMode((prev) => !prev)}
@@ -1726,8 +1733,9 @@ export function StudioMannequinPoserPanel({
             </div>
           </aside>
         </div>
+        {pageChrome ? <StudioPoserPageTools chrome={pageChrome} tool={pageTool} fallback={pageTools} isKo={isKo} onChoose={choosePageTool} /> : null}
       </div>
     </div>
   );
-  return presentation === "page" ? <>{panelContent}{pageTools}</> : createPortal(panelContent, document.body);
+  return presentation === "page" ? <>{panelContent}{pageChrome ? null : pageTools}</> : createPortal(panelContent, document.body);
 }

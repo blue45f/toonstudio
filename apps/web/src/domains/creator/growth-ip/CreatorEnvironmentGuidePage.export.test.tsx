@@ -18,20 +18,12 @@ vi.mock("@/shared/components/section", () => ({
   Container: ({ children }: PropsWithChildren) => <div>{children}</div>,
 }));
 
-vi.mock("@/shared/components/section-art", () => ({
-  SectionArt: () => <div data-testid="section-art-stub" />,
-}));
-
 vi.mock("@/shared/components/share-page-button", () => ({
   SharePageButton: ({ label }: { label: string }) => <button type="button">{label}</button>,
 }));
 
 vi.mock("@/shared/seo/use-document-title", () => ({
   useDocumentTitle: vi.fn(),
-}));
-
-vi.mock("../page-intro/StudioPageIntro", () => ({
-  StudioPageIntro: () => <div data-testid="page-intro-stub" />,
 }));
 
 vi.mock("./environment-capabilities", () => ({
@@ -118,20 +110,33 @@ describe("CreatorEnvironmentGuidePage URL filter & CSV export", () => {
       </MemoryRouter>,
     );
 
-    expect(screen.getByRole("button", { name: /점검 필요/u }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("button", { name: /^확인 필요 1$/u }).getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByText("3D 그래픽(WebGL2)")).toBeTruthy();
     expect(screen.queryByText("보안 연결(HTTPS)")).toBeNull();
 
-    fireEvent.click(screen.getByRole("button", { name: /사용 가능 \(1\)/u }));
+    fireEvent.click(screen.getByRole("button", { name: /^사용 가능 1$/u }));
     expect(screen.getByTestId("loc-probe").textContent).toBe("/studio/environment?filter=ready");
     expect(screen.getByText("보안 연결(HTTPS)")).toBeTruthy();
 
-    fireEvent.click(screen.getByRole("button", { name: "진단 리포트 CSV" }));
+    fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    fireEvent.click(screen.getByRole("menuitem", { name: "진단 리포트 CSV" }));
     expect(createObjectUrlSpy).toHaveBeenCalledOnce();
     expect(clickSpy).toHaveBeenCalledOnce();
 
     createObjectUrlSpy.mockRestore();
     revokeObjectUrlSpy.mockRestore();
     clickSpy.mockRestore();
+  });
+
+  it("되는 것과 안 되는 것을 한눈에 보여 주고, 눌러야 해결 방법이 펼쳐진다", () => {
+    render(<MemoryRouter initialEntries={["/studio/environment"]}><CreatorEnvironmentGuidePage /></MemoryRouter>);
+    const board = screen.getByRole("button", { name: /보안.*사용 가능.*3D.*확인 필요/u });
+    const details = document.getElementById("environment-details");
+    expect(board.getAttribute("aria-expanded")).toBe("false");
+    expect(details?.hidden).toBe(true);
+    fireEvent.click(board);
+    expect(board.getAttribute("aria-expanded")).toBe("true");
+    expect(details?.hidden).toBe(false);
+    expect(details?.textContent).toContain("하드웨어 가속 켜기");
   });
 });

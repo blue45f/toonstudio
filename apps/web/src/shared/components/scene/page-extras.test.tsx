@@ -1,0 +1,117 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { AtelierPageVisualHero } from "../AtelierPageVisualHero";
+import { PageExtra } from "./PageExtras";
+import { SceneHead } from "./SceneHead";
+
+const TRIGGER = { name: "소개·소리·숫자" };
+
+function panels(container: ParentNode = document) {
+  return Array.from(container.querySelectorAll<HTMLElement>("[data-page-extras-panel]"));
+}
+
+function Card({ testId = "card" }: { readonly testId?: string }) {
+  return (
+    <AtelierPageVisualHero
+      testId={testId} imageSrc="/brand/atelier-page-heroes/hero-brush-lab.webp" imageAlt="" title="브러시 시험" subtitle="획을 그어 봐요."
+    />
+  );
+}
+
+beforeEach(() => {
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    matches: false, media: query, addEventListener: () => undefined, removeEventListener: () => undefined,
+  }));
+});
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
+
+describe("그림 귀퉁이 단추", () => {
+  it("담긴 것이 없으면 단추도 없다", () => {
+    render(<SceneHead scene="podium" title="랭킹" />);
+    expect(screen.queryByRole("button", TRIGGER)).toBeNull();
+  });
+
+  it("누르면 열리고 다시 누르면 닫히며 소리도 멈춘다", () => {
+    const pause = vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => undefined);
+    render(
+      <>
+        <SceneHead scene="podium" title="랭킹" />
+        {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
+        <PageExtra><audio data-testid="guide" /></PageExtra>
+      </>,
+    );
+    const [panel] = panels();
+    const trigger = screen.getByRole("button", TRIGGER);
+    expect(within(panel).getByTestId("guide")).toBeTruthy();
+    expect(trigger.getAttribute("aria-controls")).toBe(panel.id);
+    expect(panel.dataset.open).toBe("false");
+
+    fireEvent.click(trigger);
+    expect(trigger.getAttribute("aria-expanded")).toBe("true");
+    expect(panel.dataset.open).toBe("true");
+    expect(pause).not.toHaveBeenCalled();
+
+    fireEvent.click(trigger);
+    expect(panel.dataset.open).toBe("false");
+    expect(pause).toHaveBeenCalledTimes(1);
+    expect(within(panel).getByTestId("guide")).toBeTruthy();
+  });
+
+  it("모을 곳이 없으면 제자리 모양으로 보이고, 그림 머리가 나중에 나타나면 그때 모인다", () => {
+    const extra = <PageExtra key="extra" inline={<span>접힌 숫자</span>}><span>숫자</span></PageExtra>;
+    const { rerender } = render(<div>{extra}</div>);
+    expect(screen.getByText("접힌 숫자")).toBeTruthy();
+
+    rerender(<div>{extra}<SceneHead scene="podium" title="랭킹" /></div>);
+    expect(screen.queryByText("접힌 숫자")).toBeNull();
+    expect(within(panels()[0]).getByText("숫자")).toBeTruthy();
+
+    rerender(<div>{extra}</div>);
+    expect(screen.getByText("접힌 숫자")).toBeTruthy();
+  });
+
+  it("대화창 안의 내용은 뒤 화면의 단추로 넘어가지 않는다", () => {
+    render(
+      <>
+        <SceneHead scene="podium" title="랭킹" />
+        <div role="dialog" aria-label="작품"><PageExtra><span>작품 숫자</span></PageExtra></div>
+      </>,
+    );
+    expect(within(screen.getByRole("dialog")).getByText("작품 숫자")).toBeTruthy();
+    expect(screen.queryByRole("button", TRIGGER)).toBeNull();
+  });
+});
+
+describe("소개 카드와 단추", () => {
+  it("머리 없는 화면에서는 카드가 장면이 되고, 딸린 내용이 카드의 단추로 모인다", () => {
+    render(<><Card /><PageExtra><span>미리듣기</span></PageExtra></>);
+    const card = screen.getByTestId("card");
+    expect(screen.getAllByRole("button", TRIGGER)).toHaveLength(1);
+    expect(within(panels(card)[0]).getByText("미리듣기")).toBeTruthy();
+  });
+
+  it("쪽 머리가 있으면 카드와 딸린 내용이 모두 머리의 단추 하나로 모인다", () => {
+    render(<><Card /><PageExtra><span>미리듣기</span></PageExtra><SceneHead scene="brushes" title="브러시" /></>);
+    expect(screen.getAllByRole("button", TRIGGER)).toHaveLength(1);
+    const [panel] = panels();
+    expect(within(panel).getByTestId("card")).toBeTruthy();
+    expect(within(panel).getByText("미리듣기")).toBeTruthy();
+    expect(document.querySelectorAll(".scene-panel")).toHaveLength(1);
+  });
+
+  it("카드를 감싼 내용이 단추 안에 들어가면 카드는 그림 없이 글만 남긴다", () => {
+    render(<><SceneHead scene="brushes" title="브러시" /><PageExtra headOnly><Card /></PageExtra></>);
+    expect(within(panels()[0]).getByRole("heading", { name: "브러시 시험" })).toBeTruthy();
+    expect(document.querySelectorAll(".scene-panel")).toHaveLength(1);
+  });
+
+  it("카드가 둘이면 저마다 장면이 되고, 서로의 단추로 들어가지 않는다", () => {
+    render(<><Card testId="first" /><Card testId="second" /></>);
+    for (const id of ["first", "second"]) {
+      expect(within(screen.getByTestId(id)).getByRole("heading", { name: "브러시 시험" })).toBeTruthy();
+    }
+    expect(screen.getAllByRole("button", TRIGGER)).toHaveLength(2);
+  });
+});

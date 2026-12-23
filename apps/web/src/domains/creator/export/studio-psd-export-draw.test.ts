@@ -335,6 +335,8 @@ describe("PSD custom draw node capture", () => {
     expect(erased.capture).not.toHaveBeenCalled();
     expect(round.capture).not.toHaveBeenCalled();
     expect(result.skipped.filter((line) => line.includes("지우기 전 모습"))).toHaveLength(2);
+    expect(result.unappliedEraserLayerCount).toBe(2);
+    expect(result.lossManifest?.decisions).toContainEqual(expect.objectContaining({ feature: "layers", disposition: "dropped", count: 2, message: expect.stringContaining("지우기 전 모습") }));
   });
 
   it("keeps native PSD bottom-to-top sibling and nested folder order with an optional bottom background", async () => {

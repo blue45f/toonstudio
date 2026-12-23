@@ -1,4 +1,7 @@
 /** `.clip` 변환기 시험들이 함께 쓰는 문서·레이어·벡터 객체 픽스처. */
+import { STUDIO_COMPOSITE_PATH_MAX_DEPTH, type StudioCompositeFolder } from "@toonstudio/contracts/studio-composite-folder";
+
+import type { ClipBrushPictures, ClipBrushTipImage } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-brush-tips";
 import {
   CLIP_BRUSH_EFFECTOR_COLUMNS,
   CLIP_BRUSH_EFFECTOR_FLAG,
@@ -16,11 +19,14 @@ import {
   type ClipDocumentImportResult,
   type ClipFillStyle,
   type ClipLayer,
+  type ClipLayerEffects,
   type ClipLayerKind,
   type ClipVectorList,
   type ClipVectorObject,
 } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-document-types";
 import type { ClipTextFormat, ClipTextGroup, ClipTextLayout, ClipTextSpans } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-text-types";
+import type { El } from "../studio-element-model";
+import type { StudioClipConvertResult } from "./clip-convert";
 
 const CANVAS = {
   id: 1,
@@ -88,6 +94,7 @@ export function clipLayer(partial: Partial<ClipLayer> & { readonly index: number
     text: null,
     vector: null,
     effectsAttached: false,
+    masksBeforeEffects: false,
     effects: null,
     adjustment: null,
     gradient: null,
@@ -100,7 +107,38 @@ export function clipLayer(partial: Partial<ClipLayer> & { readonly index: number
   };
 }
 
-export function clipDocument(layers: readonly ClipLayer[], styles: Partial<Pick<ClipDocumentImportResult, "brushStyles" | "fillStyles">> = {}): ClipDocumentImportResult {
+/** 더 겹칠 수 없는 만큼 겹친 합성 폴더에 하나씩 깔아 두는 그림의 이름. */
+export const CLIP_DEEP_GROUND = "바닥";
+
+/**
+ * 한 그룹에 적을 수 있는 만큼 겹친 합성 폴더의 맨 안쪽에 `layers`를 넣는다. 거기에 든 폴더와 레이어는 한 장으로 더 합칠 수 없다. 폴더는 저마다 불투명도가 있고,
+ * 맨 아래에 그림이 하나 깔려 있다.
+ */
+export function clipWithinDeepFolders(layers: readonly ClipLayer[]): readonly ClipLayer[] {
+  const depth = STUDIO_COMPOSITE_PATH_MAX_DEPTH;
+  const folders = Array.from({ length: depth }, (_value, index) => clipLayer({ index, kind: "folder", parentIndex: index === 0 ? null : index - 1, opacity: 0.5 }));
+  const inside = layers.map((layer) => ({
+    ...layer,
+    index: layer.index + depth,
+    parentIndex: layer.parentIndex === null ? depth - 1 : layer.parentIndex + depth,
+    clipBase: layer.clipBase === null ? null : layer.clipBase + depth,
+  }));
+  const grounds = folders.map((_folder, step) =>
+    clipLayer({ index: depth + layers.length + step, kind: "raster", name: CLIP_DEEP_GROUND, parentIndex: depth - 1 - step, extent: { x: 0, y: 0, width: 1, height: 1 }, pixels: Uint8Array.of(0, 0, 0, 255), storedBlocks: 1 }));
+  return [...folders, ...inside, ...grounds];
+}
+
+/** 요소가 든 그룹의 합성 폴더. 바깥부터 오고, ID는 뺀다. */
+export function clipCompositePathOf({ groups }: Pick<StudioClipConvertResult, "groups">, element: El | undefined): readonly Omit<StudioCompositeFolder, "id">[] {
+  const path = element === undefined ? undefined : groups.find(({ id }) => id === element.groupId)?.compositePath;
+  return (path ?? []).map(({ blendMode, opacity, clipBelow }) => ({
+    ...(blendMode === undefined ? {} : { blendMode }),
+    ...(opacity === undefined ? {} : { opacity }),
+    ...(clipBelow === undefined ? {} : { clipBelow }),
+  }));
+}
+
+export function clipDocument(layers: readonly ClipLayer[], styles: Partial<Pick<ClipDocumentImportResult, "brushStyles" | "brushPictures" | "fillStyles">> = {}): ClipDocumentImportResult {
   return {
     format: "clip-document",
     specProfile: "clip-secondary-spec",
@@ -113,6 +151,7 @@ export function clipDocument(layers: readonly ClipLayer[], styles: Partial<Pick<
     diagnosticCounts: { warnings: {}, unsupported: {} },
     source: { byteLength: 1234, sha256: "00".repeat(32) },
     brushStyles: null,
+    brushPictures: null,
     fillStyles: null,
     ...styles,
   };
@@ -120,6 +159,9 @@ export function clipDocument(layers: readonly ClipLayer[], styles: Partial<Pick<
 
 export const stubEncoder = async (rgba: Uint8Array, width: number, height: number): Promise<string> =>
   `data:image/png;base64,STUB-${width}x${height}-${rgba.length}`;
+
+/** 획을 옮기는 문맥에서, 끝 모양 그림도 레이어의 색도 없는 칸들. */
+export const CLIP_PLAIN_PAINT = { brushPictures: null, isAliased: false, isCoverageOnly: false, recolor: () => {} } as const;
 
 /** 부를 때마다 `id-1`, `id-2`, …를 준다. */
 export function clipIds(): () => string {
@@ -265,6 +307,22 @@ export function clipBrushStyle(
 export const clipFaintBrushStyle = (flow: number, integers: Partial<Record<ClipBrushIntegerColumn, number>> = {}): ClipBrushStyle =>
   clipBrushStyle({ StyleFlag: 0x1000, ...integers }, { FlowBase: flow }, { FlowEffector: CLIP_BASE_EFFECT });
 
+/** 모든 화소가 같은 끝 모양 그림. */
+export function clipTipImage(width: number, height: number, [gray, alpha]: readonly [gray: number, alpha: number] = [0, 255]): ClipBrushTipImage {
+  return { id: 1, width, height, data: Uint8Array.from({ length: width * height * 4 }, (_value, index) => (index % 4 === 3 ? alpha : gray)), isColored: false };
+}
+
+/** 1번 끝 모양 묶음 하나. 적힌 차례대로 되풀이해 쓴다. */
+export const clipTipPictures = (...images: readonly (ClipBrushTipImage | null)[]): ClipBrushPictures => ({ tips: new Map([[1, { id: 1, order: 0, flips: 0, images }]]), textures: new Map() });
+/** 어디나 불투명도가 `alpha`인 종이 질감 하나. 번호는 7이다. */
+export const clipFlatTexture = (alpha: number): ClipBrushPictures => ({ tips: new Map(), textures: new Map([[7, { id: 7, width: 1, height: 1, alpha: Uint8Array.of(alpha) }]]) });
+/** 덮임에서 종이 질감 7의 불투명도(÷ 255)를 빼는 설정. 획을 다 쌓은 뒤에 건다. */
+export const CLIP_SUBTRACT_TEXTURE = { TexturePattern: 7, TextureFlag: 0x101, TextureComposite: 2 } as const;
+
+/** 1번 끝 모양 묶음의 그림을 획을 따라 이어 붙이는 리본 설정. */
+export const clipRibbonStyle = (integers: Partial<Record<ClipBrushIntegerColumn, number>> = {}): ClipBrushStyle =>
+  clipBrushStyle({ StyleFlag: 0x30, PatternStyle: 1, AntiAlias: 1, ...integers }, { RotationBase: 0 });
+
 /** 기본 서식(검은 글자, `start` 맞춤, 줄 간격 0)에서 바꿀 값만 적는다. */
 export const clipTextFormat = ({ spans, ...overrides }: Partial<Omit<ClipTextFormat, "spans">> & { readonly spans?: Partial<ClipTextSpans> } = {}): ClipTextFormat => ({
   bold: false,
@@ -315,3 +373,16 @@ export const clipTextGroup = (text: string, overrides: Partial<ClipTextGroup> = 
 });
 
 export const clipFillStyle = (overrides: Partial<ClipFillStyle> = {}): ClipFillStyle => ({ id: 1, styleFlags: 0, antiAlias: 0, compositeMode: 0, textureDensity: 1, ...overrides });
+
+/** 켜진 테두리 효과 하나. 굵기 2, 검정에서 바꿀 값만 적는다. */
+export const clipEdgeEffects = (edge: Partial<NonNullable<ClipLayerEffects["edge"]>> = {}): { readonly effectsAttached: true; readonly effects: ClipLayerEffects } => ({
+  effectsAttached: true,
+  effects: {
+    version: 2,
+    enabled: ["edge"],
+    edge: { enabled: true, width: 2, color: { r: 0, g: 0, b: 0 }, antiAlias: true, followsOpacity: false, followsPreviewColor: false, ...edge },
+    tone: null,
+    textureMap: null,
+    waterEdge: null,
+  },
+});

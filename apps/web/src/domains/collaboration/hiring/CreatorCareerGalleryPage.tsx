@@ -231,7 +231,7 @@ export function CreatorCareerGalleryPage() {
 
   return (
     <Container size="wide" className="career-exhibit space-y-5 py-6">
-      <SceneHead scene="relay" title={gt("작가 찾기", "Find artists")} titleId="career-gallery-title"
+      <SceneHead scene="history" title={gt("작가 찾기", "Find artists")} titleId="career-gallery-title"
         action={{ label: gt("제안", "Offer"), to: "/collaborate/new" }}
         more={[{ label: gt("구인·의뢰", "Gigs"), to: "/collaborate" }]} moreLabel={gt("더보기", "More")} />
       <CareerGalleryHero items={items ? visibleItems : null} failed={error !== ""} />
@@ -394,9 +394,9 @@ export function CreatorCareerGalleryPage() {
 
       {items?.length === 0 && (
         <div className="rounded-xl border border-dashed border-line px-4 py-8 text-center">
-          <img src="/images/empty-library.webp" alt="" aria-hidden="true" loading="lazy" decoding="async" className="mx-auto mb-4 h-32 w-full max-w-sm rounded-xl border border-line/60 object-cover" />
+          <img src="/brand/ink-tide/states/shelf.webp" alt="" aria-hidden="true" width={560} height={560} loading="lazy" decoding="async" className="mx-auto mb-4 size-36 rounded-2xl border border-line object-cover" />
           <p className="text-sm font-medium text-fg">{t("collaboration.careerGallery.empty", "공개된 포트폴리오가 아직 없어요.")}</p>
-          <p className="mt-1 text-xs leading-6 text-fg-3">경력·포트폴리오 탭에서 경력을 작성하고 공개 전시를 켜면 이곳에 표시돼요.</p>
+          <p className="mt-1 text-xs leading-6 text-fg-3">경력을 쓰고 공개 전시를 켜면 여기에 걸려요.</p>
         </div>
       )}
 

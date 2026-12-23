@@ -136,7 +136,7 @@ function ReadingWindow({ page }: { readonly page: StudioExportPageFact }) {
       </svg>
       <section>
         <strong>{lengthText}</strong>
-        <p>{page.cutBounds?.length
+        <p className="sr-only">{page.cutBounds?.length
           ? bt("390 × 844 화면에 맞춘 컷 배치예요.", "Panel layout on a 390 × 844 screen.")
           : bt("390 × 844 화면과 원고 길이를 비교해요.", "Page length on a 390 × 844 screen.")}</p>
         {range > 0 ? (
@@ -179,8 +179,8 @@ export function StudioExportPageMap({ actual, format }: {
   return (
     <figure className="studio-export-page-map" aria-label={title}>
       <figcaption>
-        <strong>{title}</strong>
-        <p>{hasLocalManuscript
+        {hasLocalManuscript ? null : <strong>{title}</strong>}
+        <p className="sr-only">{hasLocalManuscript
           ? selectedPages.length === 1
             ? bt("원고 비율과 출력 크기", "Page proportions and output size")
             : bt("페이지를 눌러 원고 비율과 출력 크기를 확인하세요.", "Select a page to check its proportions and output size.")

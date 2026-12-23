@@ -56,45 +56,53 @@ afterEach(() => {
 });
 
 describe("생성 화면의 상위 라우터 수명 경계", () => {
-  it.each(["/studio/generate", "/studio/generate/"])("%s의 Home·End 전환이 입력·인스턴스·탭 초점을 유지한다", async (pathname) => {
+  it.each(["/studio/generate", "/studio/generate/"])("%s의 만들기 방식 전환이 입력·인스턴스·초점을 유지한다", async (pathname) => {
     const context = "mode=image-to-video&aspect=portrait&id=work-a";
     render(<MemoryRouter initialEntries={[`${pathname}?${context}&view=media`]}><GenerativeRoute /></MemoryRouter>);
     await waitFor(() => expect(requests.status).toHaveBeenCalledOnce());
     const stage = document.querySelector("[data-route-stage-key]");
-    const media = screen.getByRole("tab", { name: "이미지로 만들기" });
-    const layers = screen.getByRole("tab", { name: "레이어 작화" });
-    const creative = screen.getByRole("tab", { name: "창작 작업실" });
+    const address = () => screen.getByLabelText("현재 생성 화면 주소").textContent;
+    const wayTag = () => screen.getByRole("button", { name: /, 만들기 방식$/u });
+    const choose = async (name: string, move: "Home" | "End" | null) => {
+      wayTag().focus();
+      fireEvent.keyDown(wayTag(), { key: "Enter" });
+      if (move) fireEvent.keyDown(screen.getByRole("menu"), { key: move });
+      const item = screen.getByRole("menuitemcheckbox", { name });
+      if (move) await waitFor(() => expect(document.activeElement).toBe(item));
+      fireEvent.click(item);
+      await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+      await waitFor(() => expect(document.activeElement).toBe(wayTag()));
+    };
     const prompt = screen.getByRole<HTMLTextAreaElement>("textbox", { name: "연출·표현 설명" });
+    const panel = () => prompt.closest("[role=region][id$=-media-panel]");
     fireEvent.change(prompt, { target: { value: "QA 보존할 연출 설명" } });
-    media.focus();
+    expect(wayTag().textContent).toBe("이미지로 만들기");
     vi.mocked(window.scrollTo).mockClear();
 
-    fireEvent.keyDown(media, { key: "Home" });
-    expect(screen.getByLabelText("현재 생성 화면 주소").textContent).toBe(`${pathname}?${context}&view=layers`);
-    expect(screen.getByRole("tab", { name: "레이어 작화" }).getAttribute("aria-selected")).toBe("true");
+    await choose("레이어 작화", "Home");
+    expect(address()).toBe(`${pathname}?${context}&view=layers`);
+    expect(wayTag().textContent).toBe("레이어 작화");
     expect(document.querySelector("[data-route-stage-key]")).toBe(stage);
-    expect(document.activeElement).toBe(layers);
     expect(prompt.isConnected).toBe(true);
-    expect(prompt.closest("[role=tabpanel]")?.hasAttribute("hidden")).toBe(true);
+    expect(panel()?.hasAttribute("hidden")).toBe(true);
 
-    fireEvent.keyDown(layers, { key: "End" });
-    expect(screen.getByLabelText("현재 생성 화면 주소").textContent).toBe(`${pathname}?${context}&view=creative`);
-    expect(creative.getAttribute("aria-selected")).toBe("true");
+    await choose("창작 작업실", "End");
+    expect(address()).toBe(`${pathname}?${context}&view=creative`);
+    expect(wayTag().textContent).toBe("창작 작업실");
     expect(document.querySelector("[data-route-stage-key]")).toBe(stage);
-    expect(document.activeElement).toBe(creative);
     expect(prompt.isConnected).toBe(true);
-    expect(prompt.closest("[role=tabpanel]")?.hasAttribute("hidden")).toBe(true);
+    expect(panel()?.hasAttribute("hidden")).toBe(true);
     expect(prompt.value).toBe("QA 보존할 연출 설명");
     await act(async () => { await vi.dynamicImportSettled(); });
-    expect(screen.getByRole("region", { name: "창작 작업실" }).isConnected).toBe(true);
+    expect(screen.getByText("창작 원고").closest("[role=region][id$=-creative-panel]")?.hasAttribute("hidden")).toBe(false);
 
-    fireEvent.keyDown(creative, { key: "ArrowLeft" });
-    expect(screen.getByLabelText("현재 생성 화면 주소").textContent).toBe(`${pathname}?${context}&view=media`);
-    expect(media.getAttribute("aria-selected")).toBe("true");
+    await choose("이미지로 만들기", null);
+    expect(address()).toBe(`${pathname}?${context}&view=media`);
+    expect(wayTag().textContent).toBe("이미지로 만들기");
+    expect(panel()?.hasAttribute("hidden")).toBe(false);
     expect(document.querySelector("[data-route-stage-key]")).toBe(stage);
     expect(screen.getByRole("textbox", { name: "연출·표현 설명" })).toBe(prompt);
     expect(prompt.value).toBe("QA 보존할 연출 설명");
-    expect(document.activeElement).toBe(media);
     expect(window.scrollTo).not.toHaveBeenCalled();
     expect(requests.status).toHaveBeenCalledOnce();
     expect(requests.create).not.toHaveBeenCalled();

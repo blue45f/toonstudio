@@ -124,7 +124,7 @@ export function BranchingGraphVisualMap({
     >
       <svg
         viewBox={`0 0 ${layout.width} ${layout.height}`}
-        className="block h-36 min-w-[22rem] w-full text-fg"
+        className="block h-44 min-w-[22rem] w-full sm:h-36 text-fg"
       >
         {layout.edges.map((edge) => (
           <path

@@ -2,7 +2,7 @@ import {
   translateBilingualValueForActiveLocale,
   useBilingualI18nRevision,
 } from "@/shared/lib/i18n-bilingual-copy";
-import { ArrowRight, Info, LayoutGrid, X } from "lucide-react";
+import { Info, LayoutGrid, LifeBuoy, X } from "lucide-react";
 import { startTransition, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
 import { useLocation } from "react-router-dom";
 
@@ -14,6 +14,7 @@ import {
 } from "./site-navigation";
 import { SpectrumNavIcon } from "./icons/SpectrumNavIcon";
 import { resolveSpectrumNavDomain, type SpectrumNavDomain } from "./icons/spectrum-nav-domain";
+import { LoadErrorLine } from "./feedback/load-error-line";
 import { loadChunkWithReloadRecovery } from "@/shared/lib/chunk-load-recovery";
 import { usePaletteImeGuard } from "@/shared/lib/palette-ime-guard";
 import { SiteMenuUtilities } from "./SiteMenuUtilities";
@@ -28,8 +29,6 @@ import {
 } from "./site-header-mobile-tabs";
 import { requestSiteBetaNotice } from "./site-header-beta-notice-store";
 import { resolvePageRoleJourney } from "./workspace/page-role-journey-map";
-import { GestureHint } from "./mobile-panel/GestureHint";
-import { markMobilePanelHintSeen } from "./mobile-panel/mobile-panel-model";
 import { useMobilePanelSwipe } from "./mobile-panel/use-mobile-panel-swipe";
 
 import Link from "@/shared/navigation/router-link";
@@ -113,6 +112,11 @@ function focusableElements(dialog: HTMLElement): HTMLElement[] {
   );
 }
 
+/** 묶음 안쪽을 보고 있을 때만 있는 뒤로 단추. */
+function openGroupBackButton(dialog: HTMLElement): HTMLButtonElement | null {
+  return dialog.querySelector<HTMLButtonElement>("[data-menu-group]:not([hidden]) [data-site-menu-back]");
+}
+
 /** Isolate every DOM branch outside the menu while retaining the pointer-only scrim. */
 function isolateMenuBranch(overlay: HTMLElement): () => void {
   const snapshots: BackgroundAttributeSnapshot[] = [];
@@ -188,7 +192,6 @@ export function MobileHeaderNavigation({
     dismissOnly: true,
     disabled: !menuOpen || !menuFromBottom,
     onDismiss: closeMenu,
-    onGestureUsed: () => markMobilePanelHintSeen("site-menu"),
   });
   const pendingMenuSearch = useRef(false);
   useSiteTabInputModality();
@@ -323,7 +326,12 @@ export function MobileHeaderNavigation({
         event.stopPropagation();
         const input = dialog.querySelector<HTMLInputElement>('input[type="search"]');
         pendingMenuSearch.current = input === null;
-        if (input) {
+        const back = openGroupBackButton(dialog);
+        if (input && back) {
+          // 묶음 안에서는 찾기 칸이 잠겨 있다. 첫 화면으로 돌아온 다음 프레임에 초점을 준다.
+          back.click();
+          window.requestAnimationFrame(() => { input.focus(); input.select(); });
+        } else if (input) {
           input.focus();
           input.select();
         }
@@ -332,7 +340,9 @@ export function MobileHeaderNavigation({
       if (event.key === "Escape") {
         event.preventDefault();
         event.stopPropagation();
-        closeMenu();
+        const back = openGroupBackButton(dialog);
+        if (back) back.click();
+        else closeMenu();
         return;
       }
       if (event.key !== "Tab" || event.altKey || event.ctrlKey || event.metaKey)
@@ -414,6 +424,10 @@ export function MobileHeaderNavigation({
               <span className="site-menu-sheet-grip" aria-hidden="true" />
               <div className="site-menu-masthead">
               <strong>{t("nav.allMenu")}</strong>
+              <Link href="/help" className="site-menu-masthead__help" aria-current={pathname === "/help" ? "page" : undefined}>
+                <LifeBuoy size={20} aria-hidden="true" />
+                <span>{bi("도움말", "Help")}</span>
+              </Link>
               <button
                 type="button"
                 data-autofocus
@@ -424,28 +438,12 @@ export function MobileHeaderNavigation({
               </button>
               </div>
             </div>
-            {menuFromBottom ? (
-              <div className="flex justify-center px-4 pb-2">
-                <GestureHint
-                  panelId="site-menu"
-                  label={bi("아래로 밀면 메뉴가 닫혀요", "Swipe down to close the menu")}
-                />
-              </div>
-            ) : null}
-
             <nav aria-label={bi("전체 서비스 메뉴", "All service navigation")} className="site-menu-navigation">
               {SiteMenuDestinations ? <SiteMenuDestinations locale={locale} currentGroupId={currentGroupId}
                 currentPathname={pathname} isActive={isActive} menuId={menuId}
-                reservedDestinationHrefs={["/sitemap/all", "/settings"]}>
-                <Link href="/sitemap/all" aria-current={isActive("/sitemap/all", true) ? "page" : undefined} className="site-menu-directory">
-                  <SpectrumNavIcon id="all-menu" href="/sitemap/all" fallbackIcon={LayoutGrid} size={18} strokeWidth={1.65} badge scale="sm" />
-                  <span>{bi("전체 기능", "All tools")}</span>
-                  <ArrowRight size={16} aria-hidden="true" />
-                </Link>
-
-                <SiteMenuUtilities onOpenMusic={openMusic} onLeave={closeForUtility ?? closeMenu} settingsActive={isActive("/settings")} />
-                <div className="site-menu-utility-links">
-                  {/* 베타 안내는 사라지면 안 되는 정보다. BETA 칩이 없는 작업공간 머리에서도 여기서 다시 연다. */}
+                reservedDestinationHrefs={["/sitemap/all", "/settings", "/help"]}
+                personalExtra={
+                  // 베타 안내는 사라지면 안 되는 정보다. BETA 칩이 없는 작업공간 머리에서도 여기서 다시 연다.
                   <button
                     type="button"
                     data-site-menu-beta-notice="true"
@@ -454,24 +452,26 @@ export function MobileHeaderNavigation({
                       (closeForUtility ?? closeMenu)();
                       requestSiteBetaNotice(opener, { instant: siteTabInputIsKeyboard() });
                     }}
-                    className="site-menu-link"
+                    className="site-menu-group__all"
                   >
-                    <SpectrumNavIcon id="help" domain="collab" fallbackIcon={Info} size={17} strokeWidth={1.7} bare />
-                    <span className="min-w-0 break-keep [overflow-wrap:anywhere]">{bi("베타 안내", "Beta notice")}</span>
+                    {bi("베타 안내", "Beta notice")}<Info size={16} aria-hidden="true" />
                   </button>
-                </div>
+                }>
+                <Link href="/sitemap/all" aria-current={isActive("/sitemap/all", true) ? "page" : undefined} className="site-menu-dock__item">
+                  <LayoutGrid size={22} strokeWidth={1.8} aria-hidden="true" />
+                  <span>{bi("전체 기능", "All tools")}</span>
+                </Link>
+
+                <SiteMenuUtilities onOpenMusic={openMusic} onLeave={closeForUtility ?? closeMenu} settingsActive={isActive("/settings")} />
               </SiteMenuDestinations> : <div data-site-menu-loading className="space-y-3 p-4">
-                <p role={menuLoadFailed ? "alert" : "status"} className="text-sm text-fg-2 [word-break:keep-all]">
-                  {menuLoadFailed
-                    ? bi("메뉴를 불러오지 못했어요.", "Couldn't load the menu.")
-                    : bi("메뉴를 불러오는 중", "Loading the menu")}
-                </p>
-                <div className="flex flex-wrap gap-3">
-                  {menuLoadFailed && <button type="button" className="site-menu-link" onClick={() => {
+                {menuLoadFailed
+                  ? <LoadErrorLine title={bi("메뉴를 불러오지 못했어요.", "Couldn't load the menu.")} onRetry={() => {
                     // 재시도 버튼을 지우기 전에 유지되는 닫기 버튼으로 초점을 옮긴다.
                     panelRef.current?.querySelector<HTMLElement>("[data-autofocus]")?.focus({ preventScroll: true });
                     setMenuLoadAttempt((attempt) => attempt + 1);
-                  }}>{bi("다시 시도", "Try again")}</button>}
+                  }} />
+                  : <p role="status" className="text-sm text-fg-2 [word-break:keep-all]">{bi("메뉴를 불러오는 중", "Loading the menu")}</p>}
+                <div className="flex flex-wrap gap-3">
                   <Link href="/sitemap/all" className="site-menu-link">
                     {bi("전체 기능", "All tools")}
                   </Link>

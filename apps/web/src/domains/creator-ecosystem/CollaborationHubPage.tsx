@@ -1,17 +1,18 @@
 import { restStatusText } from "../../shared/rest-status-i18n";
-import { Brush, Building2, Compass, Download, Headphones, Inbox, Play, Search, Send, ShieldCheck, X } from "lucide-react";
+import { Brush, Building2, Compass, Download, Headphones, Inbox, LogIn, Play, Send, ShieldCheck, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
 
 import { CreatorArtBand } from "./CollaborationCreatorArt";
 import { buildCollaborationCreatorsCsv, downloadCollaborationCsv, filterPublicCreators, parseCollaborationTypeFilter } from "./collaboration-hub-csv";
 import { CollaborationProposalListSection, type CollaborationProposalItem } from "./CollaborationProposalListSection";
+import { CollaborationTaskSwitch } from "./CollaborationTaskSwitch";
 import { CreatorEcosystemLayout } from "./CreatorEcosystemLayout";
 import { ATELIER_ECOSYSTEM_PAGE_HEROES_24, NOTEBOOKLM_ECOSYSTEM_AUDIO_GUIDES_4 } from "@/shared/audio/atelier-ecosystem-media-packs";
 import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
+import { PageExtra } from "@/shared/components/scene/PageExtras";
 import { SectionArt } from "@/shared/components/section-art";
 import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
-import { TaskScreenNavigation } from "@/shared/components/task-screen-navigation";
 import { useTaskScreen } from "@/shared/components/use-task-screen";
 
 import { COLLABORATION_TYPES, COLLABORATION_TYPE_LABELS } from "@/shared/lib/types";
@@ -20,6 +21,7 @@ import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useApp } from "@/shared/lib/store";
 
 import type { BusinessVerificationStatus, CollaborationProposalStatus, CollaborationType } from "@/shared/lib/types";
+import { ScenePanel } from "@/shared/components/scene/ScenePanel";
 
 const SCOPE = "domains.creator-ecosystem.CollaborationHubPage";
 const COLLABORATION_HERO = ATELIER_ECOSYSTEM_PAGE_HEROES_24["collaboration-hub"];
@@ -103,6 +105,7 @@ export function CollaborationHubPage() {
     { id: "sent", label: bt("보낸 제안", "Sent proposals") }, { id: "settings", label: bt("수신 설정", "Proposal settings") },
     { id: "business", label: bt("기업 인증", "Business verification") },
   ];
+  const { pathname, search } = useLocation();
   const userId = useApp((state) => state.userId);
   const [creators, setCreators] = useState<CreatorDirectoryItem[]>([]);
   const [preference, setPreference] = useState<Preference>(EMPTY_PREFERENCE);
@@ -290,13 +293,18 @@ export function CollaborationHubPage() {
 
   return (
     <CreatorEcosystemLayout
-      title={bt("작가 IP 협업", "Creator IP collaboration") + " · " + screens.find((screen) => screen.id === activeScreen)?.label}
+      scene="clothesline"
+      title={screens.find((screen) => screen.id === activeScreen)?.label ?? bt("협업", "Collaboration")}
       intro={bt(
         "굿즈·영상·출판·게임 등 IP 제안을 기업 인증·예산·권리 조건과 함께 주고받아요.",
         "Exchange IP proposals for goods, video, publishing, and games with clear verification, budget, and rights.",
       )}
+      action={userId ? undefined : { label: bt("로그인", "Sign in"), icon: LogIn, to: `/auth/login?next=${encodeURIComponent(`${pathname}${search}`)}` }}
+      more={[
+        { id: "collaboration-csv", label: bt("공개 작가 CSV", "Export creators CSV"), icon: Download, disabled: !filteredCreators.length, onSelect: () => downloadCollaborationCsv("toonstudio-collaboration-creators.csv", buildCollaborationCreatorsCsv(filteredCreators, typeLabel)) },
+      ]}
+      corner={<CollaborationTaskSwitch screens={screens} activeScreen={activeScreen} />}
     >
-      <TaskScreenNavigation label={bt("협업 작업 선택", "Collaboration task")} items={screens} activeScreen={activeScreen} defaultScreen="creators" />
       <AtelierPageVisualHero
         testId="collaboration-hub-atelier-hero"
         imageSrc={COLLABORATION_HERO.src}
@@ -346,12 +354,12 @@ export function CollaborationHubPage() {
         ) : null}
       </AtelierPageVisualHero>
       {!userId ? (
-        <div className="rounded-2xl border border-line bg-panel p-5 text-sm leading-6 text-fg-2">
+        <PageExtra><p>
           {bt(
             "작가 제안 설정, 기업 인증, 제안 송수신은 로그인 후 사용할 수 있어요. 공개된 협업 가능 작가 목록은 아래에서 확인할 수 있어요.",
             "Proposal settings, business verification, and sending/receiving proposals need sign-in. The public creator directory is listed below.",
           )}
-        </div>
+        </p></PageExtra>
       ) : null}
 
       {notice ? <p role="status" className="rounded-xl border border-good/30 bg-good/10 p-4 text-sm">{notice}</p> : null}
@@ -359,16 +367,7 @@ export function CollaborationHubPage() {
 
       <section hidden={activeScreen !== "creators"} className="rounded-2xl border border-line bg-panel p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-xl font-bold">{bt("협업 가능한 작가", "Open for collaboration")}</h2>
-          <button
-            type="button"
-            className={BUTTON}
-            disabled={!filteredCreators.length}
-            onClick={() => downloadCollaborationCsv("toonstudio-collaboration-creators.csv", buildCollaborationCreatorsCsv(filteredCreators, typeLabel))}
-          >
-            <Download size={15} className="mr-1.5" aria-hidden="true" />
-            {bt("공개 작가 CSV", "Export creators CSV")}
-          </button>
+          <h2 className="sr-only">{bt("협업 가능한 작가", "Open for collaboration")}</h2>
         </div>
         <SurfaceTelemetryAudioHud
           testId="collaboration-hub-telemetry-hud"
@@ -445,9 +444,7 @@ export function CollaborationHubPage() {
         ) : null}
         {!creators.length ? (
           <div className="mt-5 flex flex-col items-center gap-4 rounded-2xl border border-dashed border-line bg-canvas/60 px-6 py-12 text-center">
-            <span className="grid size-16 place-items-center rounded-2xl bg-gradient-to-br from-accent to-accent-2 text-on-accent shadow-lg">
-              <Search size={28} aria-hidden="true" />
-            </span>
+            <ScenePanel scene="drying" playback="still" decorative className="w-full max-w-xs" />
             <div>
               <h3 className="text-lg font-bold">{bt("아직 공개된 협업 가능 작가가 없어요", "No creators are listed yet")}</h3>
               <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-fg-2">

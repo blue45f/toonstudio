@@ -38,7 +38,7 @@ describe("BrowserCompatModal touch targets", () => {
     expect(classTokens(dialog)).toContain("overscroll-contain");
     expect(classTokens(dialog)).toContain("max-h-[calc(100dvh-2rem)]");
 
-    fireEvent.keyDown(window, { key: "Escape" });
+    fireEvent.keyDown(dialog, { key: "Escape" });
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 });

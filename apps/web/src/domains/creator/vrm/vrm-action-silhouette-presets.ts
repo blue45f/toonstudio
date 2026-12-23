@@ -15,6 +15,7 @@ import {
   type StudioVrmJointRotation,
 } from "./studio-vrm-joint-limits";
 import { turnStudioVrmRotationAround } from "./studio-vrm-pose-bake";
+import { studioVrmPoseHeightOnFloor } from "./studio-vrm-pose-floor";
 import { applyPoseToVrm, type PoseBoneMap, type PosePreset } from "./studio-vrm-poser-utils";
 import { retargetStudioVrmPresetPose } from "./studio-vrm-preset-retarget";
 import { clampVrmPoseAnatomicalJoints, type VrmVec3 } from "./vrm-anatomy-garment-guard";
@@ -60,7 +61,6 @@ export interface VrmActionSilhouettePreset extends PosePreset {
   readonly handPair: readonly [left: StudioVrmHandPoseType, right: StudioVrmHandPoseType];
   /** 캐릭터 기준 기본 시선 핀 상대 오프셋(m, 머리 기준 로컬). */
   readonly defaultLookAtOffset: VrmVec3;
-  readonly yOffset: number;
 }
 
 function rot(xDeg: number, yDeg: number, zDeg: number): { rotation: [number, number, number] } {
@@ -74,7 +74,7 @@ function defineActionPreset(spec: {
   silhouetteSummary: string;
   handPair: readonly [StudioVrmHandPoseType, StudioVrmHandPoseType];
   defaultLookAtOffset: VrmVec3;
-  yOffset: number;
+  clearanceM?: number;
   bones: PoseBoneMap;
 }): VrmActionSilhouettePreset {
   const guarded = clampVrmPoseAnatomicalJoints(spec.bones);
@@ -86,7 +86,7 @@ function defineActionPreset(spec: {
     silhouetteSummary: spec.silhouetteSummary,
     handPair: Object.freeze([spec.handPair[0], spec.handPair[1]] as const),
     defaultLookAtOffset: Object.freeze([...spec.defaultLookAtOffset] as const),
-    yOffset: spec.yOffset,
+    ...(spec.clearanceM === undefined ? {} : { clearanceM: spec.clearanceM }),
     bones: guarded.bones,
   });
 }
@@ -103,7 +103,6 @@ export const VRM_ACTION_SILHOUETTE_PRESETS: readonly VrmActionSilhouettePreset[]
     silhouetteSummary: "오른주먹 정권 찌르기, 상체 비틀림과 왼팔 당김으로 강한 전방 추력 실루엣",
     handPair: ["fist", "fist"],
     defaultLookAtOffset: [0, 0, 2.2],
-    yOffset: -0.06,
     bones: {
       hips: rot(6, -24, -4),
       spine: rot(8, -14, -3),
@@ -131,7 +130,6 @@ export const VRM_ACTION_SILHOUETTE_PRESETS: readonly VrmActionSilhouettePreset[]
     silhouetteSummary: "전방 경사 질주, 대각 팔·다리 스트라이드와 역동적 무게중심 이동",
     handPair: ["fist", "fist"],
     defaultLookAtOffset: [0, 0.05, 2.6],
-    yOffset: -0.04,
     bones: {
       hips: rot(16, 12, -3),
       spine: rot(12, 10, 0),
@@ -159,7 +157,6 @@ export const VRM_ACTION_SILHOUETTE_PRESETS: readonly VrmActionSilhouettePreset[]
     silhouetteSummary: "의자·턱 착석 자세, 90° 고관절·무릎 굴곡과 편안한 손 얹기",
     handPair: ["relaxed", "relaxed"],
     defaultLookAtOffset: [0, 0, 2.0],
-    yOffset: -0.38,
     bones: {
       hips: rot(-6, 4, 0),
       spine: rot(6, 0, 0),
@@ -187,7 +184,6 @@ export const VRM_ACTION_SILHOUETTE_PRESETS: readonly VrmActionSilhouettePreset[]
     silhouetteSummary: "어깨 너머 시선 회수, 척추, 가슴, 목, 머리를 단계적으로 비튼 드라마틱 실루엣",
     handPair: ["relaxed", "open"],
     defaultLookAtOffset: [-1.1, 0.05, -1.6],
-    yOffset: 0,
     bones: {
       hips: rot(0, -18, 4),
       spine: rot(-4, -20, -2),
@@ -213,7 +209,7 @@ export const VRM_ACTION_SILHOUETTE_PRESETS: readonly VrmActionSilhouettePreset[]
     silhouetteSummary: "공중 도약 실루엣, 양팔 상향 전개와 비대칭 무릎 당김",
     handPair: ["open", "fist"],
     defaultLookAtOffset: [0, 0.2, 2.2],
-    yOffset: 0.24,
+    clearanceM: 0.3,
     bones: {
       hips: rot(-10, 8, -4),
       spine: rot(-10, 6, -3),
@@ -241,7 +237,6 @@ export const VRM_ACTION_SILHOUETTE_PRESETS: readonly VrmActionSilhouettePreset[]
     silhouetteSummary: "근접 하이 가드, 양 전완으로 얼굴·가슴을 보호하는 낮은 격투 스탠스",
     handPair: ["fist", "fist"],
     defaultLookAtOffset: [0, -0.05, 2.0],
-    yOffset: -0.1,
     bones: {
       hips: rot(10, 22, 0),
       spine: rot(10, 12, 2),
@@ -269,7 +264,6 @@ export const VRM_ACTION_SILHOUETTE_PRESETS: readonly VrmActionSilhouettePreset[]
     silhouetteSummary: "급제동 후방 경사 + 양손 가슴 앞 벌림으로 충격·놀람 감정 강조",
     handPair: ["open", "open"],
     defaultLookAtOffset: [0, 0.1, 1.8],
-    yOffset: -0.03,
     bones: {
       hips: rot(-12, 0, 0),
       spine: rot(-14, 0, 2),
@@ -295,7 +289,6 @@ export const VRM_ACTION_SILHOUETTE_PRESETS: readonly VrmActionSilhouettePreset[]
     silhouetteSummary: "은신·착지 충격 흡수용 깊은 웅크림, 낮은 골반과 컴팩트한 외곽 실루엣",
     handPair: ["open", "fist"],
     defaultLookAtOffset: [0, 0.12, 2.0],
-    yOffset: -0.44,
     bones: {
       hips: rot(22, 6, 0),
       spine: rot(20, 0, 0),
@@ -323,7 +316,6 @@ export const VRM_ACTION_SILHOUETTE_PRESETS: readonly VrmActionSilhouettePreset[]
     silhouetteSummary: "오른팔 정면 직선 지목 + 왼손 허리춤 배치로 단호한 대사 컷 실루엣",
     handPair: ["fist", "point"],
     defaultLookAtOffset: [-0.15, 0.04, 2.4],
-    yOffset: 0,
     bones: {
       hips: rot(2, 16, -2),
       spine: rot(4, 10, -2),
@@ -349,7 +341,6 @@ export const VRM_ACTION_SILHOUETTE_PRESETS: readonly VrmActionSilhouettePreset[]
     silhouetteSummary: "벽·난간에 한쪽 어깨와 골반을 기댄 여유로운 비대칭 S자 실루엣",
     handPair: ["relaxed", "relaxed"],
     defaultLookAtOffset: [0.35, -0.04, 2.0],
-    yOffset: -0.02,
     bones: {
       hips: rot(-6, 14, -10),
       spine: rot(-4, 6, 8),
@@ -375,7 +366,7 @@ export const VRM_ACTION_SILHOUETTE_PRESETS: readonly VrmActionSilhouettePreset[]
     silhouetteSummary: "무중력·추락 아치, 사지 외향 전개와 뒤로 젖힌 흉곽의 공중 실루엣",
     handPair: ["open", "open"],
     defaultLookAtOffset: [0, 0.85, 1.5],
-    yOffset: 0.16,
+    clearanceM: 0.3,
     bones: {
       hips: rot(-22, -10, 8),
       spine: rot(-16, -6, 6),
@@ -403,7 +394,6 @@ export const VRM_ACTION_SILHOUETTE_PRESETS: readonly VrmActionSilhouettePreset[]
     silhouetteSummary: "오른손을 들어 흔드는 친근한 웹툰 등장 인사 실루엣",
     handPair: ["relaxed", "open"],
     defaultLookAtOffset: [0, 0.02, 2.2],
-    yOffset: 0,
     bones: {
       hips: rot(0, -8, 4),
       spine: rot(2, -4, -4),
@@ -771,7 +761,8 @@ export function applyVrmActionSilhouettePreset(
   if (!preset) {
     return Object.freeze({ applied: false, preset: null, lookAtSolution: null });
   }
-  const applied = applyPoseToVrm(vrm, retargetStudioVrmPresetPose(vrm, preset.bones), preset.yOffset);
+  const bones = retargetStudioVrmPresetPose(vrm, preset.bones);
+  const applied = applyPoseToVrm(vrm, bones, studioVrmPoseHeightOnFloor(vrm, { bones }, { clearanceM: preset.clearanceM }));
   if (!applied) {
     return Object.freeze({ applied: false, preset, lookAtSolution: null });
   }

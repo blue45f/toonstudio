@@ -32,6 +32,7 @@ it("같은 계정의 다른 역할이 먼저여도 현재 인계의 활성 답�
   render(<MemoryRouter initialEntries={[`/handoff?episode=${handoff.episodeId}`]}>
     <ProductionHandoffSurface aggregate={aggregate} execute={execute} roleLens="story" canEdit isDemo={false} />
   </MemoryRouter>);
+  fireEvent.click(screen.getByRole("button", { name: /^질문·결정/u }));
   const decision = screen.getByRole("textbox", { name: "결정 내용" });
   expect(decision).toHaveProperty("disabled", false);
   fireEvent.change(decision, { target: { value: "같은 의상으로 진행해요." } });

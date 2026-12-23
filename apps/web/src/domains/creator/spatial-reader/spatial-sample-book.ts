@@ -1,12 +1,14 @@
 // 파일 없이 바로 체험할 수 있는 샘플 공간 웹툰.
 // 모션 웹툰 샘플 컷(내장 SVG 아트)을 캔버스에서 JPEG로 바꿔 공간 웹툰 형식(PNG·JPEG·WebP만 허용)에 맞춘다.
 // 네트워크 요청이나 업로드 없이 이 브라우저에서만 만든다. 제목에 "예시"를 붙여 실제 작품과 구분한다.
-import { SAMPLE_CUT_IMAGE_URIS } from "../motion-webtoon/motion-webtoon-sample-art";
+import { SAMPLE_CUT_PICTURES } from "../motion-webtoon/motion-webtoon-sample-art";
 
 import { parseSpatialBook, type SpatialBook } from "./spatial-book";
 
 const SAMPLE_WIDTH = 600;
 const SAMPLE_HEIGHT = 800;
+/** 세로로 긴 그림은 인물이 있는 아래쪽을 남긴다. */
+const SAMPLE_FOCUS_Y = 0.85;
 const SAMPLE_JPEG_QUALITY = 0.88;
 const SAMPLE_SECONDS_PER_PANEL = 6;
 
@@ -19,13 +21,13 @@ export interface SpatialSampleCopy {
 export const SPATIAL_SAMPLE_COPY_KO: SpatialSampleCopy = {
   bookTitle: "샘플 공간 웹툰 · 예시",
   panels: [
-    { title: "고백", caption: "두근거려… 오늘은 고백하는 날이야.", alt: "노을 진 언덕 위, 하트를 사이에 두고 선 두 사람의 실루엣" },
-    { title: "위기", caption: "조심해! 뒤에 뭔가 있어!", alt: "밤거리의 속도선 사이로 달리는 인물 실루엣" },
-    { title: "축하", caption: "정말 행복해! 우리가 해냈어!", alt: "아침 해와 무지개 아래 두 팔을 들어 올린 두 사람" },
+    { title: "고백", caption: "두근거려… 오늘은 고백하는 날이야.", alt: "비 오는 날 우체통에 편지를 넣는 작가" },
+    { title: "위기", caption: "조심해! 뒤에 뭔가 있어!", alt: "빗속 부두를 걷는 작가와 뒤따라오는 갈매기" },
+    { title: "축하", caption: "정말 행복해! 우리가 해냈어!", alt: "햇살 아래 답장을 읽으며 웃는 작가" },
   ],
 };
 
-async function rasterizeSvgDataUri(uri: string, signal?: AbortSignal): Promise<string> {
+async function rasterizePicture(uri: string, signal?: AbortSignal): Promise<string> {
   const image = new Image();
   image.decoding = "async";
   await new Promise<void>((resolve, reject) => {
@@ -39,7 +41,10 @@ async function rasterizeSvgDataUri(uri: string, signal?: AbortSignal): Promise<s
   canvas.height = SAMPLE_HEIGHT;
   const context = canvas.getContext("2d");
   if (!context) throw new Error("이 브라우저는 이미지 처리를 지원하지 않아요.");
-  context.drawImage(image, 0, 0, SAMPLE_WIDTH, SAMPLE_HEIGHT);
+  const scale = Math.max(SAMPLE_WIDTH / image.naturalWidth, SAMPLE_HEIGHT / image.naturalHeight);
+  const width = image.naturalWidth * scale;
+  const height = image.naturalHeight * scale;
+  context.drawImage(image, (SAMPLE_WIDTH - width) / 2, (SAMPLE_HEIGHT - height) * SAMPLE_FOCUS_Y, width, height);
   return canvas.toDataURL("image/jpeg", SAMPLE_JPEG_QUALITY);
 }
 
@@ -50,14 +55,14 @@ export async function createSampleSpatialBook(
 ): Promise<SpatialBook> {
   const panels = await Promise.all(
     copy.panels.map(async (panelCopy, index) => {
-      const uri = SAMPLE_CUT_IMAGE_URIS[index % SAMPLE_CUT_IMAGE_URIS.length];
+      const uri = SAMPLE_CUT_PICTURES[index % SAMPLE_CUT_PICTURES.length];
       if (!uri) throw new Error("샘플 컷을 찾지 못했어요.");
       return {
         id: `sample-${index + 1}`,
         title: panelCopy.title,
         caption: panelCopy.caption,
         alt: panelCopy.alt,
-        src: await rasterizeSvgDataUri(uri, signal),
+        src: await rasterizePicture(uri, signal),
         seconds: SAMPLE_SECONDS_PER_PANEL,
         layers: [],
       };

@@ -10,7 +10,7 @@ export const PUBLISH_BENCHMARK_SERVICES: readonly DomainServiceProfile[] = [
   {
     id: "croppy-slicer",
     name: "Croppy / Webtoon Slicer",
-    shortName: "Croppy/Slicer",
+    shortName: "Croppy",
     categoryId: "slicing-util",
     roleBadge: { ko: "무료 세로 원고 자동 분할 유틸", en: "Free Vertical Strip Slicer" },
     summary: {
@@ -70,7 +70,7 @@ export const PUBLISH_BENCHMARK_SERVICES: readonly DomainServiceProfile[] = [
   {
     id: "photoshop-slice",
     name: "Adobe Photoshop Slice & Actions",
-    shortName: "Photoshop Slice",
+    shortName: "Photoshop",
     categoryId: "editor-export",
     roleBadge: { ko: "색상 프로파일·배치 액션 출고 표준", en: "Color Profile & Batch Action Standard" },
     summary: {
@@ -131,7 +131,7 @@ export const PUBLISH_BENCHMARK_SERVICES: readonly DomainServiceProfile[] = [
   {
     id: "c2pa-credentials",
     name: "C2PA Content Credentials",
-    shortName: "C2PA Credentials",
+    shortName: "C2PA",
     categoryId: "rights-provenance",
     roleBadge: { ko: "암호화 서명 콘텐츠 출처 표준", en: "Cryptographic Provenance Standard" },
     summary: {

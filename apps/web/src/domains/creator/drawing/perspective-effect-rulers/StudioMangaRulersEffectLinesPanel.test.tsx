@@ -94,7 +94,7 @@ describe("StudioMangaRulersEffectLinesPanel & 비충돌 진입점 통합", () =>
       />,
     );
 
-    const rulerSummary = screen.getByText("다점 투시·대칭·분할 스냅 · 효과선");
+    const rulerSummary = screen.getByText("다점 투시·대칭·분할 스냅 · 효과선 (미리보기)");
     const rulerDetails = rulerSummary.closest("details")!;
     rulerDetails.open = true;
     fireEvent(rulerDetails, new Event("toggle"));

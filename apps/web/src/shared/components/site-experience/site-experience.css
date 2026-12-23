@@ -37,8 +37,6 @@
 [data-site-experience="vivid"] .creator-flagship .cf-hero h1 em { color: var(--color-accent); -webkit-text-fill-color: currentColor; }
 [data-site-experience="vivid"] .creator-flagship .cf-kicker { color: var(--color-fg-2); }
 [data-site-experience="vivid"] .creator-flagship .cf-signal { box-shadow: 0 0 0 5px var(--color-accent-soft), 0 0 22px var(--color-accent-soft); }
-[data-site-experience="vivid"] .creator-flagship .cf-art-study { border: 1px solid var(--color-line-strong); border-radius: 24px; box-shadow: 0 24px 100px -50px color-mix(in oklch, var(--color-accent) 40%, transparent), 0 0 0 8px color-mix(in oklch, var(--color-fg) 3%, transparent); }
-[data-site-experience="vivid"] .creator-flagship .cf-study-heading { background: linear-gradient(95deg, var(--color-accent-soft), color-mix(in oklch, var(--color-cool) 12%, transparent)); }
 [data-site-experience="vivid"] .creator-flagship .cf-primary { border-radius: 14px; box-shadow: 0 12px 38px -20px var(--color-accent-soft), 0 0 0 4px color-mix(in oklch, var(--color-accent) 8%, transparent); }
 [data-site-experience="vivid"] .creator-flagship .cf-secondary { border-radius: 14px; background: var(--color-panel); border-color: var(--color-line-strong); }
 [data-site-experience="vivid"] .creator-flagship .cf-editorial-strip { background: linear-gradient(90deg, var(--color-accent-soft), transparent, color-mix(in oklch, var(--color-cool) 16%, transparent)); }
@@ -46,25 +44,14 @@
 [data-site-experience="vivid"] .creator-flagship .cf-tool-card:nth-child(3n+2) { background: linear-gradient(135deg, color-mix(in oklch, var(--color-cool) 10%, var(--color-panel)), var(--color-card) 72%); }
 [data-site-experience="vivid"] .creator-flagship .cf-tool-card:nth-child(3n) { background: linear-gradient(135deg, color-mix(in oklch, var(--color-accent-2, var(--color-accent)) 10%, var(--color-panel)), var(--color-card) 72%); }
 [data-site-experience="vivid"] .creator-flagship .cf-closing { background: radial-gradient(ellipse at 50% 100%, var(--color-accent-soft), transparent 70%); }
-[data-site-experience="calm"] .creator-flagship .cf-study-art img { animation: none; }
-[data-site-experience="vivid"] .public-story-hero { border: 1px solid color-mix(in srgb, var(--experience-violet) 40%, var(--color-line)); border-radius: 28px; background: linear-gradient(125deg, color-mix(in srgb, var(--experience-violet) 12%, var(--color-panel)), var(--color-panel) 48%); box-shadow: 0 24px 64px -48px color-mix(in srgb, var(--experience-violet) 80%, transparent); }
-[data-site-experience="vivid"] .public-story-hero__copy { padding-left: clamp(24px, 3vw, 44px); }
-[data-site-experience="vivid"] .public-story-hero__figure::after { background: linear-gradient(0deg, color-mix(in oklch, var(--color-canvas) 92%, transparent), transparent 52%), linear-gradient(90deg, var(--color-panel), transparent 20%); }
-[data-site-experience="vivid"] .public-story-hero__figure figcaption span { background: linear-gradient(90deg, var(--experience-coral), var(--experience-cyan)); width: 36px; }
-[data-site-experience="vivid"] :is(.public-story-route, .public-creative-journey > a) { background: linear-gradient(125deg, color-mix(in srgb, var(--experience-violet) 8%, var(--color-panel)), var(--color-panel)); }
-[data-site-experience="vivid"] .public-story-route { padding-inline: 20px; border-radius: 18px; border: 1px solid var(--color-line); }
+[data-site-experience="vivid"] .public-creative-journey > a { background: linear-gradient(125deg, color-mix(in srgb, var(--experience-violet) 8%, var(--color-panel)), var(--color-panel)); }
 [data-site-experience="vivid"] .public-creative-journey { border-color: color-mix(in srgb, var(--experience-violet) 25%, var(--color-line)); }
 [data-site-experience="vivid"] .public-creative-journey > a:nth-child(2n) { background: linear-gradient(125deg, color-mix(in srgb, var(--experience-cyan) 8%, var(--color-panel)), var(--color-panel)); }
 [data-site-experience="vivid"] #main-content .surface-hl { background: radial-gradient(ellipse at 94% 0, color-mix(in srgb, var(--experience-violet) 14%, transparent), transparent 65%), var(--color-panel); border-color: color-mix(in srgb, var(--experience-violet) 34%, var(--color-line)); box-shadow: 0 16px 46px -40px var(--experience-violet); }
 [data-site-experience="vivid"] #main-content .bg-ledger { background-image: radial-gradient(ellipse at 85% 15%, color-mix(in srgb, var(--experience-violet) 16%, transparent), transparent 55%), radial-gradient(ellipse at 12% 65%, color-mix(in srgb, var(--experience-coral) 10%, transparent), transparent 50%); background-size: 100% 100%; background-repeat: no-repeat; }
 [data-site-experience="vivid"] .market-collection-card { border-color: color-mix(in srgb, var(--experience-violet) 30%, var(--color-line)); box-shadow: 0 10px 28px -24px var(--experience-violet); }
 @media (hover: hover) and (pointer: fine) {
-  [data-site-experience="vivid"] :is(.public-story-route, .market-collection-card):hover { border-color: var(--experience-violet); box-shadow: 0 14px 38px -30px var(--experience-violet); }
-}
-@media (width < 768px) {
-  [data-site-experience="vivid"] .public-story-hero { border-radius: 20px; }
-  [data-site-experience="vivid"] .public-story-hero__copy { padding: 28px 22px; }
-  [data-site-experience="vivid"] .creator-flagship .cf-art-study { border-radius: 18px; }
+  [data-site-experience="vivid"] .market-collection-card:hover { border-color: var(--experience-violet); box-shadow: 0 14px 38px -30px var(--experience-violet); }
 }
 @keyframes site-aurora-drift { from { transform: translate3d(-1%, 0, 0) scale(1); } to { transform: translate3d(1%, 2%, 0) scale(1.035); } }
 @media (prefers-reduced-motion: reduce) {
@@ -75,7 +62,7 @@
   [data-site-experience] .site-experience-ambient { display: none; }
   [data-site-experience] [data-site-chrome="header"]::before { display: none; }
   [data-site-experience="vivid"] .creator-flagship .cf-hero h1 em { color: var(--cf-ink); background: none; -webkit-text-fill-color: currentColor; }
-  [data-site-experience="vivid"] :is(.public-story-hero, .public-story-route, .market-collection-card) { border-color: var(--color-fg-2); box-shadow: none; }
+  [data-site-experience="vivid"] .market-collection-card { border-color: var(--color-fg-2); box-shadow: none; }
 }
 @media print {
   [data-site-experience] .site-experience-ambient { display: none; }
@@ -83,14 +70,6 @@
 
 /* Creator chapters preserve the page's own hero, search, filters and data. */
 [data-site-experience] .cf-capability-demo { margin: 0 0 30px; }
-
-[data-site-experience] .public-story-hero__study-mark { position: absolute; inset: 20px 23px auto; z-index: 1; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 14px; font-family: var(--font-display); font-size: 0.75rem; letter-spacing: 0.11em; color: oklch(0.95 0.01 85); }
-[data-site-experience] .public-story-hero__study-mark span { padding: 6px 8px; border: 1px solid oklch(0.8 0.025 78 / 0.35); background: oklch(0.2 0.02 68 / 0.78); }
-[data-site-experience] .public-story-hero__registration { position: absolute; inset: 70px 24px 68px; pointer-events: none; opacity: 0.7; }
-[data-site-experience] .public-story-hero__registration i { position: absolute; width: 20px; height: 20px; border-style: solid; border-color: oklch(0.93 0.025 78); border-width: 1px 0 0 1px; }
-[data-site-experience] .public-story-hero__registration i:nth-child(2) { right: 0; transform: rotate(90deg); }
-[data-site-experience] .public-story-hero__registration i:nth-child(3) { right: 0; bottom: 0; transform: rotate(180deg); }
-[data-site-experience] .public-story-hero__registration i:nth-child(4) { bottom: 0; transform: rotate(270deg); }
 
 
 /* Theme-responsive ambient illustration. Decorative only; editor routes never mount this frame. */
@@ -257,11 +236,7 @@
   .site-route-ambient
 ) { display: none; }
 :root[data-design-theme="contrast"] [data-site-experience] [data-site-chrome="header"]::before { display: none; }
-:root[data-design-theme="contrast"] [data-site-experience] :is(
-  .public-story-hero,
-  .public-story-route,
-  .market-collection-card
-) {
+:root[data-design-theme="contrast"] [data-site-experience] .market-collection-card {
   border: 2px solid var(--color-line-strong);
   background: var(--color-panel);
   box-shadow: none;

@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { SceneHead } from "./scene/SceneHead";
 import { RoutePurposeScene } from "./RoutePurposeScene";
 import { SiteRouteExperienceBoundary } from "./SiteRouteExperienceBoundary";
 
@@ -46,16 +47,50 @@ afterEach(() => {
   }
 });
 
-function scene(pathname: string, defaultOpen = true) {
-  return render(
+it("그림 머리가 있는 화면에서는 귀퉁이 단추 안으로 들어가 띠가 따로 보이지 않는다", async () => {
+  render(
+    <MemoryRouter>
+      <SceneHead scene="chase" size="strip" title="장바구니" />
+      <RoutePurposeScene
+        title="장바구니"
+        locale="ko"
+        experience={resolveSiteRouteExperience("/market/cart")}
+        profile={resolveSiteRouteVisual("/market/cart")}
+      />
+    </MemoryRouter>,
+  );
+  const corner = screen.getByRole("button", { name: /소개/u });
+  expect(corner.getAttribute("aria-expanded")).toBe("false");
+  const card = document.querySelector('[data-slot="route-introduction"]');
+  const panel = card?.closest(".scene-head .page-extras__panel");
+  expect(panel?.getAttribute("data-open")).toBe("false");
+  fireEvent.click(corner);
+  expect(panel?.getAttribute("data-open")).toBe("true");
+  // 단추 안에서는 상자를 또 펼치지 않고 쓰임 한 줄과 세 걸음만 바로 보인다.
+  expect(card?.querySelector("details, video, img")).toBeNull();
+  expect(card?.querySelectorAll("li")).toHaveLength(resolveSiteRouteVisual("/market/cart").layers.length);
+  corner.focus();
+  fireEvent.keyDown(corner, { key: "Escape" });
+  expect(panel?.getAttribute("data-open")).toBe("false");
+  expect(document.activeElement).toBe(corner);
+});
+
+/** 그림 머리가 없는 화면의 접힌 띠. 안쪽을 보는 시험은 사용자처럼 먼저 펼친다. */
+function scene(pathname: string, open = true) {
+  const view = render(
     <RoutePurposeScene
       title="페이지 제목"
       locale="ko"
       experience={resolveSiteRouteExperience(pathname)}
       profile={resolveSiteRouteVisual(pathname)}
-      defaultOpen={defaultOpen}
     />,
   );
+  const strip = view.container.querySelector<HTMLDetailsElement>("details.route-purpose-scene-disclosure");
+  if (open && strip) {
+    strip.open = true;
+    fireEvent(strip, new Event("toggle"));
+  }
+  return view;
 }
 
 describe("route purpose scene", () => {

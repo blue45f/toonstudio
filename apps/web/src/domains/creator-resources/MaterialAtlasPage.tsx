@@ -1,7 +1,13 @@
+import { ChevronDown, Image as ImageIcon } from "lucide-react";
+
 import { preferredScrollBehavior } from "@/shared/lib/preferred-scroll-behavior";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 
+import { PageExtra } from "@/shared/components/scene/PageExtras";
+import { PictureGrid, PictureTile } from "@/shared/components/scene/PictureTile";
+import { SCENE_NARROW } from "@/shared/components/scene/scene-breakpoint";
+import { useMediaQuery } from "@/shared/hooks/use-media-query";
 import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { useI18n } from "@/shared/lib/i18n";
 import catalogData from "./material-atlas/catalog.json";
@@ -39,6 +45,7 @@ import { MaterialAtlasVisualStrip } from "./MaterialAtlasVisualStrip";
 import { r5ResourcesStatusText } from "./r5-cat1-status-i18n";
 import { resourceStatusText } from "./resource-status-i18n";
 import { ResourceLayout } from "./ResourceLayout";
+import "./resource-search.css";
 
 const CATALOG = parseMaterialCatalog(catalogData);
 const PAGE_SIZE = 12;
@@ -129,6 +136,12 @@ const TILE_SCALE_OPTIONS: readonly {
     detailEn: "4096px master detail suitable for 300-600dpi print volumes and key visual posters",
   },
 ];
+/** 종류 셋은 우리 그림으로 고른다. 제공처 그림은 켤 때만 받는다. */
+const KIND_TILES = [
+  { id: "texture", scene: "stamp", ko: "재질", en: "Textures" },
+  { id: "model", scene: "model", ko: "소품", en: "Props" },
+  { id: "hdri", scene: "sky", ko: "하늘빛", en: "Skies" },
+] as const;
 function downloadMaterialFile(name: string, text: string, type: string) {
   const url = URL.createObjectURL(new Blob([text], { type }));
   const anchor = document.createElement("a");
@@ -137,31 +150,30 @@ function downloadMaterialFile(name: string, text: string, type: string) {
 }
 function MaterialPreview({ asset, enabled }: { asset: MaterialAsset; enabled: boolean }) {
   const [failed, setFailed] = useState(false);
-  return <div className="md-card-preview grid aspect-[4/3] place-items-center overflow-hidden rounded-xl border border-line bg-raised">
+  return <div className="grid size-full place-items-center overflow-hidden bg-raised">
     {enabled && asset.thumbnailUrl && !failed
       ? <img className="h-full w-full object-contain" src={asset.thumbnailUrl} alt={`${asset.title} 제공처 미리보기`} width={256} height={256} loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setFailed(true)} />
-      : <div className="p-4 text-center"><p className="text-2xl font-bold text-accent" aria-hidden="true">{asset.kind === "texture" ? "▧" : asset.kind === "model" ? "◇" : "◐"}</p><p className="mt-2 text-sm text-fg-2">{failed ? resourceStatusText("resources.status.atlas.previewFailed", "미리보기를 불러오지 못했어요") : enabled ? "원문에서 이미지 확인" : MATERIAL_KINDS[asset.kind]}</p></div>}
+      : <div className="p-4 text-center"><p className="m-0 text-5xl text-accent" aria-hidden="true">{asset.kind === "texture" ? "▧" : asset.kind === "model" ? "◇" : "◐"}</p>{failed || enabled ? <p className="mt-2 mb-0 text-xs text-fg-2">{failed ? resourceStatusText("resources.status.atlas.previewFailed", "미리보기를 불러오지 못했어요") : "원문에서 이미지 확인"}</p> : null}</div>}
   </div>;
 }
-function MaterialCard({ asset, selected, previews, onToggle, onSendToStudio }: {
-  asset: MaterialAsset; selected: boolean; previews: boolean; onToggle: () => void; onSendToStudio: () => void;
+/** 그림을 누르면 담는다. 캔버스로 보내기와 원문은 담은 목록에 있다. */
+function MaterialCard({ asset, selected, previews, onToggle }: {
+  asset: MaterialAsset; selected: boolean; previews: boolean; onToggle: () => void;
 }) {
   const [dragging, setDragging] = useState(false);
-  return <article
+  return <div
     draggable
     onDragStart={(event) => { event.dataTransfer.setData(MATERIAL_DRAG_MIME, serializeMaterialDrag(asset)); event.dataTransfer.effectAllowed = "copy"; setDragging(true); }}
     onDragEnd={() => setDragging(false)}
-    className={`md-card flex min-w-0 flex-col gap-3 rounded-2xl border border-line bg-panel p-4 ${dragging ? "md-dragging" : ""}`}>
-    <MaterialPreview asset={asset} enabled={previews} />
-    <div><p className="text-xs text-accent">{MATERIAL_PROVIDERS[asset.provider].name} · {MATERIAL_KINDS[asset.kind]} · CC0</p><h3 className="mt-2 break-words font-bold">{asset.title}</h3></div>
-    <p className="flex-1 text-xs leading-6 text-fg-3">{asset.tags.slice(0, 6).join(" · ")}</p><p className="text-xs text-fg-3">크레딧: {asset.authors.join(", ") || MATERIAL_PROVIDERS[asset.provider].name}</p>
-    <div className="md-card-actions">
-      <button type="button" className={`${RESOURCE_BUTTON} ${selected ? "border-accent bg-accent-soft" : ""}`} aria-pressed={selected} aria-label={`${asset.title} ${selected ? "담은 소재 해제" : "소재 담기"}`} onClick={onToggle}>{selected ? "담은 소재 해제" : "소재 담기"}</button>
-      <button type="button" className={RESOURCE_BUTTON} aria-label={`${asset.title} 스튜디오 캔버스로 보내기`} onClick={onSendToStudio}>캔버스로 보내기</button>
-    </div>
-    <a className={RESOURCE_BUTTON} href={asset.sourceUrl} target="_blank" rel="noopener noreferrer">원문·다운로드 확인 ↗</a>
-    <p className="md-card-hint" aria-hidden="true">카드를 드래그해서 스튜디오 탭에 놓을 수도 있어요</p>
-  </article>;
+    className={`min-w-0 ${dragging ? "md-dragging" : ""}`}>
+    <PictureTile
+      label={asset.title}
+      art={<MaterialPreview asset={asset} enabled={previews} />}
+      selected={selected}
+      onSelect={onToggle}
+      description={`${selected ? "담은 소재 해제" : "소재 담기"}. ${MATERIAL_PROVIDERS[asset.provider].name} · ${MATERIAL_KINDS[asset.kind]} · CC0. ${asset.tags.slice(0, 6).join(" · ")}. 크레딧: ${asset.authors.join(", ") || MATERIAL_PROVIDERS[asset.provider].name}`}
+    />
+  </div>;
 }
 function MaterialAtlasWorkspace({ catalog }: { catalog: MaterialCatalog }) {
   const lang = useI18n((state) => state.lang);
@@ -255,19 +267,57 @@ function MaterialAtlasWorkspace({ catalog }: { catalog: MaterialCatalog }) {
       await navigator.clipboard.writeText(url); setStatus(resourceStatusText("resources.status.atlas.linkCopied", "소재 링크를 복사했어요. 제작 메모는 링크에 포함되지 않아요."));
     } catch { setStatus(resourceStatusText("resources.status.atlas.linkCreatedFallback", "소재 링크를 만들었어요. 아래 링크 입력란에서 직접 복사하세요. 제작 메모는 포함되지 않아요.")); }
   };
+  const activeFilters = Number(provider !== "all") + Number(kind !== "all") + Number(selectedOnly) + Number(sortMode !== "curated");
+  const narrow = useMediaQuery(SCENE_NARROW);
+  const refineRef = useRef<HTMLElement>(null);
+  const activeKind = KIND_TILES.find((tile) => tile.id === kind);
   const matchedTextureCount = results.filter((asset) => asset.kind === "texture").length;
   const matchedModelCount = results.filter((asset) => asset.kind === "model").length;
   const matchedHdriCount = results.filter((asset) => asset.kind === "hdri").length;
-  return <ResourceLayout title="무료 배경·소품 소재 도감" intro="Poly Haven·ambientCG 공개 CC0 소재(재질·3D 소품·HDRI)를 한글로 찾고 장면별 출처 명세서로 정리하세요.">
-    <MaterialAdvantageBanner assetCount={catalog.assets.length} providerCount={Object.keys(MATERIAL_PROVIDERS).length} />
-    <MaterialAtlasVisualStrip assetCount={catalog.assets.length} selectedCount={selected.length} />
-    <section id="material-search" aria-labelledby="material-search-title" className="scroll-mt-24 space-y-4 rounded-2xl border border-line bg-panel p-5">
-      <h2 id="material-search-title" className="break-keep text-xl font-bold">선별 카탈로그 검색</h2>
+  // 처음에는 종류 그림을 크게 두고, 하나라도 고르면 결과를 위로 올린 뒤 그림은 거르기 안으로 옮긴다.
+  const starting = activeFilters === 0 && !query.trim() && !study && page === 1;
+  const kindPictures = (ratio: "photo" | "tall") => (
+    <PictureGrid min="5rem" label={pickLang("소재 종류", "Asset kind")} className="grid-cols-3!">
+      {KIND_TILES.map((tile) => (
+        <PictureTile key={tile.id} scene={tile.scene} ratio={ratio} label={pickLang(tile.ko, tile.en)} note={kindCounts[tile.id]} selected={kind === tile.id}
+          onSelect={() => {
+            changeParams({ kind: kind === tile.id ? "" : tile.id });
+            if (starting) refineRef.current?.focus({ preventScroll: true });
+          }} />
+      ))}
+    </PictureGrid>
+  );
+  return <ResourceLayout title={pickLang("무료 소재", "Free assets")} intro="Poly Haven·ambientCG 공개 CC0 소재(재질·3D 소품·HDRI)를 한글로 찾고 장면별 출처 명세서로 정리하세요.">
+    <PageExtra><MaterialAdvantageBanner assetCount={catalog.assets.length} providerCount={Object.keys(MATERIAL_PROVIDERS).length} /></PageExtra>
+    <PageExtra><MaterialAtlasVisualStrip assetCount={catalog.assets.length} selectedCount={selected.length} /></PageExtra>
+    <PageExtra>
+    <SurfaceTelemetryAudioHud
+      testId="material-atlas-telemetry-hud"
+      title={pickLang("소재 유형·담은 보드 분포", "Material kind & picked board mix")}
+      summaryBadge={pickLang(`검색 ${results.length}개 · 보드 ${selected.length}/${MAX_MATERIAL_SELECTION}`, `${results.length} matched · board ${selected.length}/${MAX_MATERIAL_SELECTION}`)}
+      locale={isKo ? "ko" : "en"}
+      segments={[
+        { id: "texture", label: pickLang("텍스처", "Textures"), value: matchedTextureCount, tone: "accent" },
+        { id: "model", label: pickLang("3D 소품", "3D Props"), value: matchedModelCount, tone: "cool" },
+        { id: "hdri", label: pickLang("HDRI 환경광", "HDRI Lighting"), value: matchedHdriCount, tone: "good" },
+        { id: "picked", label: pickLang("담은 소재", "Picked"), value: selected.length, tone: "warn" },
+      ]}
+    />
+    </PageExtra>
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+    <section id="material-search" aria-labelledby="material-search-title" className="min-w-0 flex-[1_1_12rem] scroll-mt-24">
+      <h2 id="material-search-title" className="sr-only">선별 카탈로그 검색</h2>
       <MaterialSearchAutocomplete value={query} assets={catalog.assets}
         onChange={(value) => changeParams({ q: value })}
         onSubmitSearch={submitSearch} />
-      <div className="mt-3"><MaterialFilterChips provider={provider} kind={kind} counts={{ provider: providerCounts, kind: kindCounts }}
-        onProvider={(value) => changeParams({ provider: value })} onKind={(value) => changeParams({ kind: value })} /></div>
+      <PageExtra><p className="m-0 text-xs text-fg-2">기본은 외부 요청 없음이며, 켤 때만 작은 썸네일을 불러와요(원본 자동 다운로드 없음).</p></PageExtra>
+    </section>
+        <details className="resource-refine open:basis-full">
+          <summary ref={refineRef}>{activeKind ? pickLang(activeKind.ko, activeKind.en) : pickLang("거르기", "Filter")}{activeFilters ? <span className="tabular-nums text-accent">{activeFilters}</span> : null}<ChevronDown size={16} aria-hidden="true" /></summary>
+          <div className="grid gap-4 pb-4">
+      {starting ? null : <div className="max-w-xl">{kindPictures("photo")}</div>}
+      <div><MaterialFilterChips provider={provider} kind={kind} counts={{ provider: providerCounts, kind: kindCounts }}
+        onProvider={(value) => changeParams({ provider: value })} /></div>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap gap-2" aria-label="한글 추천 검색어">{["나무", "벽돌", "콘크리트", "대리석", "의자", "숲", "야경"].map((word) => <button key={word} type="button" className={RESOURCE_BUTTON} onClick={() => { saveRecentMaterialSearch(word); changeParams({ q: word, study: "" }); }}>{word}</button>)}<button type="button" className={RESOURCE_BUTTON} onClick={() => changeParams({ q: "", provider: "", kind: "", study: "", sort: "", picked: "", pass: "", scale: "" })}>검색 조건 초기화</button></div>
         <div className="flex flex-wrap items-center gap-2">
@@ -283,23 +333,20 @@ function MaterialAtlasWorkspace({ catalog }: { catalog: MaterialCatalog }) {
         </div>
       </div>
       <p className="text-xs text-fg-3">초성(ㅂㄷ), 제외어(나무 -의자), 종류 연산자(kind:hdri) 조합 가능</p>
-      <label className="flex min-h-11 items-center gap-3 text-sm"><input type="checkbox" checked={previews} onChange={(event) => setPreviews(event.target.checked)} className="size-5 shrink-0" />제공처 미리보기 이미지 불러오기</label>
-      <p className="text-xs text-fg-3">기본은 외부 요청 없음이며, 켤 때만 작은 썸네일을 불러와요(원본 자동 다운로드 없음).</p>
-    </section>
-    <SurfaceTelemetryAudioHud
-      testId="material-atlas-telemetry-hud"
-      title={pickLang("소재 유형·담은 보드 분포", "Material kind & picked board mix")}
-      summaryBadge={pickLang(`검색 ${results.length}개 · 보드 ${selected.length}/${MAX_MATERIAL_SELECTION}`, `${results.length} matched · board ${selected.length}/${MAX_MATERIAL_SELECTION}`)}
-      locale={isKo ? "ko" : "en"}
-      segments={[
-        { id: "texture", label: pickLang("텍스처", "Textures"), value: matchedTextureCount, tone: "accent" },
-        { id: "model", label: pickLang("3D 소품", "3D Props"), value: matchedModelCount, tone: "cool" },
-        { id: "hdri", label: pickLang("HDRI 환경광", "HDRI Lighting"), value: matchedHdriCount, tone: "good" },
-        { id: "picked", label: pickLang("담은 소재", "Picked"), value: selected.length, tone: "warn" },
-      ]}
-    />
-    <p role="status" className="text-sm text-fg-2">검색 결과 {results.length}개 · {page}/{totalPages} 페이지 · 표시 {shown.length}개</p>
-    {shown.length ? <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" aria-label="소재 검색 결과">{shown.map((asset) => <MaterialCard key={asset.id} asset={asset} selected={selectedIds.includes(asset.id)} previews={previews} onToggle={() => toggleSelected(asset.id)} onSendToStudio={() => sendToStudio(asset)} />)}</div>
+          </div>
+        </details>
+      </div>
+    {starting ? <div className="mb-14">{kindPictures(narrow ? "tall" : "photo")}</div> : null}
+    <div className="flex min-h-11 items-center justify-between gap-3">
+      <p role="status" className="m-0 text-sm tabular-nums text-fg-2">{results.length}개<span className="sr-only"> 검색 결과 · {page}/{totalPages} 페이지 · 표시 {shown.length}개</span></p>
+      {/* 제공처 서버에서 그림을 받아 오므로 누를 때만 켠다. */}
+      {shown.length ? <button type="button" aria-pressed={previews} title={pickLang("제공처 미리보기 이미지 불러오기", "Load provider previews")} onClick={() => setPreviews((value) => !value)}
+        className={`${RESOURCE_BUTTON} inline-flex items-center gap-2 ${previews ? "border-accent bg-accent-soft text-accent" : ""}`}>
+        <ImageIcon size={18} aria-hidden="true" />{pickLang("그림 보기", "Show pictures")}
+      </button> : null}
+    </div>
+    {selected.length ? <a className="inline-flex min-h-11 items-center text-sm font-semibold text-accent" href="#material-board">담은 소재 {selected.length}</a> : null}
+    {shown.length ? <div className="grid grid-cols-2 gap-4 lg:grid-cols-3 xl:grid-cols-4" aria-label="소재 검색 결과">{shown.map((asset) => <MaterialCard key={asset.id} asset={asset} selected={selectedIds.includes(asset.id)} previews={previews} onToggle={() => toggleSelected(asset.id)} />)}</div>
       : <div className="rounded-2xl border border-line bg-panel p-6"><h3 className="font-bold">{resourceStatusText("resources.status.atlas.searchEmpty", "조건에 맞는 소재가 없어요")}</h3><p className="mt-2 text-sm leading-7 text-fg-2">이 도감은 선별된 작은 목록이에요. 적용 중인 필터를 한 단계씩 풀거나 추천 검색어로 다시 찾아보세요.</p>
         {(provider !== "all" || kind !== "all" || Boolean(study) || selectedOnly) && <div className="mt-3 flex flex-wrap gap-2" aria-label="필터 단계별 해제">
           {selectedOnly && <button type="button" className={RESOURCE_BUTTON} onClick={() => changeParams({ picked: "" })}>담은 소재 필터 해제</button>}
@@ -309,10 +356,15 @@ function MaterialAtlasWorkspace({ catalog }: { catalog: MaterialCatalog }) {
         </div>}
         <div className="md-empty-suggest" aria-label="추천 검색어">{TRENDING_MATERIAL_KEYWORDS.slice(0, 8).map((word) => <button key={word} type="button" className={RESOURCE_BUTTON} onClick={() => { saveRecentMaterialSearch(word); changeParams({ q: word, provider: "", kind: "", study: "", picked: "" }); }}>{word}</button>)}</div></div>}
     <nav className="flex flex-wrap items-center justify-center gap-3" aria-label="소재 결과 페이지"><button type="button" className={RESOURCE_BUTTON} disabled={page <= 1} onClick={() => changeParams({ page: String(page - 1) }, false)}>이전</button><span className="text-sm">{page}/{totalPages}</span><button type="button" className={RESOURCE_BUTTON} disabled={page >= totalPages} onClick={() => changeParams({ page: String(page + 1) }, false)}>다음</button></nav>
-    <section id="material-board" aria-labelledby="material-board-title" className="scroll-mt-24 space-y-4 rounded-3xl border border-accent/30 bg-panel p-5 sm:p-7">
-      <h2 id="material-board-title" className="break-keep text-xl font-bold">장면 소재 목록 {selected.length}/{MAX_MATERIAL_SELECTION}</h2>
+    <details open={selected.length > 0 || undefined} className="rounded-2xl border border-line bg-panel p-4">
+      <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 text-sm font-bold text-fg">
+        <span>{pickLang("담은 소재", "Picked assets")}</span>
+        <span className="text-xs tabular-nums text-fg-3">{selected.length}/{MAX_MATERIAL_SELECTION}</span>
+      </summary>
+    <section id="material-board" aria-labelledby="material-board-title" className="scroll-mt-24 space-y-4 pt-3">
+      <h2 id="material-board-title" className="sr-only">장면 소재 목록 {selected.length}/{MAX_MATERIAL_SELECTION}</h2>
       <p className="text-sm text-fg-2">선택 목록은 주소에 유지되며, 메모는 보드 JSON 내보내기로 기기에만 보관돼요(서버 전송 없음).</p>
-      {selected.length ? <ul className="space-y-2">{selected.map((asset) => <li key={asset.id} className="flex items-center justify-between gap-3 rounded-xl border border-line p-3"><div className="min-w-0"><p className="break-words font-semibold">{asset.title}</p><p className="text-xs text-fg-3">{MATERIAL_PROVIDERS[asset.provider].name} · {MATERIAL_KINDS[asset.kind]} · CC0</p></div><div className="flex shrink-0 flex-wrap gap-2"><Link className={RESOURCE_BUTTON} to="/studio/new" onClick={() => sendToStudio(asset)}>스튜디오로 보내기</Link><button type="button" className={RESOURCE_BUTTON} aria-label={`${asset.title} 목록에서 해제`} onClick={() => toggleSelected(asset.id)}>해제</button></div></li>)}</ul> : <p className="text-sm text-fg-3">위의 소재 담기 버튼으로 이번 장면에 필요한 자료를 모으세요.</p>}
+      {selected.length ? <ul className="space-y-2">{selected.map((asset) => <li key={asset.id} className="flex items-center justify-between gap-3 rounded-xl border border-line p-3"><div className="min-w-0"><p className="break-words font-semibold">{asset.title}</p><p className="text-xs text-fg-3">{MATERIAL_PROVIDERS[asset.provider].name} · {MATERIAL_KINDS[asset.kind]} · CC0</p></div><div className="flex shrink-0 flex-wrap gap-2"><a className={RESOURCE_BUTTON} href={asset.sourceUrl} target="_blank" rel="noopener noreferrer" aria-label={`${asset.title} 원문·다운로드 확인`}>원문</a><Link className={RESOURCE_BUTTON} aria-label={`${asset.title} 스튜디오로 보내기`} to="/studio/new" onClick={() => sendToStudio(asset)}>스튜디오로 보내기</Link><button type="button" className={RESOURCE_BUTTON} aria-label={`${asset.title} 목록에서 해제`} onClick={() => toggleSelected(asset.id)}>해제</button></div></li>)}</ul> : <p className="text-sm text-fg-3">그림을 누르면 여기에 담겨요.</p>}
       <label htmlFor="material-note" className="block text-sm font-semibold">내 제작 메모<textarea id="material-note" className={`${RESOURCE_INPUT} mt-2 min-h-32 resize-y`} value={note} maxLength={MAX_MATERIAL_NOTE} onChange={(event) => setNote(event.target.value)} placeholder="예: 3컷의 왼쪽 벽에 벽돌 질감, 7컷에는 같은 소품을 재사용" /></label>
       <p className="text-xs text-fg-3">{note.length}/{MAX_MATERIAL_NOTE}자 · 메모는 공유 링크에 포함되지 않아요.</p>
       <div className="flex flex-wrap gap-2"><button type="button" className={RESOURCE_BUTTON} disabled={!selected.length && !note.trim()} onClick={() => exportFile("markdown")}>출처 포함 명세서 내보내기</button><button type="button" className={RESOURCE_BUTTON} disabled={!selected.length && !note.trim()} onClick={() => exportFile("json")}>보드 JSON 내보내기</button><button type="button" className={RESOURCE_BUTTON} disabled={!selected.length} onClick={() => exportFile("csv")}>선택 소재 CSV 내보내기</button><button type="button" className={RESOURCE_BUTTON} disabled={!selected.length} onClick={() => void share()}>소재 링크 복사</button></div>
@@ -320,10 +372,11 @@ function MaterialAtlasWorkspace({ catalog }: { catalog: MaterialCatalog }) {
       {shareUrl ? <label htmlFor="material-share" className="block text-sm font-semibold">메모를 제외한 소재 공유 링크<input id="material-share" className={`${RESOURCE_INPUT} mt-2`} readOnly value={shareUrl} onFocus={(event) => event.target.select()} /></label> : null}
       <p role="status" aria-live="polite" className="text-sm leading-7 text-fg-2">{status}</p>{error ? <p role="alert" className="text-sm leading-7 text-danger">{error}</p> : null}
     </section>
+    </details>
     <details open={Boolean(study)} className="rounded-2xl border border-line bg-panel p-4">
       <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 text-sm font-bold text-fg">
-        <span>{pickLang("인기 추천 소재 · 제작 가이드 펼쳐 보기", "Expand trending materials & making guides")}</span>
-        <span className="text-xs font-medium text-fg-3">{pickLang(`트렌딩 ${TRENDING.length}종 · 가이드 ${MATERIAL_STUDIES.length}종`, `${TRENDING.length} trending · ${MATERIAL_STUDIES.length} guides`)}</span>
+        <span>{pickLang("인기 소재와 가이드", "Trending & guides")}</span>
+        <span className="text-xs font-medium text-fg-3">{TRENDING.length + MATERIAL_STUDIES.length}</span>
       </summary>
       <div className="mt-4 space-y-6 border-t border-line/70 pt-4">
         <MaterialTrendingCarousel assets={TRENDING} onSelect={(asset) => { saveRecentMaterialSearch(asset.title); changeParams({ q: asset.title, study: "" }); document.querySelector("#material-search")?.scrollIntoView?.({ behavior: preferredScrollBehavior(), block: "start" }); }} />
@@ -342,8 +395,8 @@ function MaterialAtlasWorkspace({ catalog }: { catalog: MaterialCatalog }) {
     </details>
     <details className="rounded-2xl border border-line bg-card p-4">
       <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 text-sm font-bold text-fg">
-        <span>{pickLang("PBR-툰 셰이더 패스 · 타일 해상도 내보내기 설정", "PBR-to-Toon Shader Pass & Tile Resolution Options")}</span>
-        <span className="text-xs font-medium text-fg-3">{pickLang("CSV 내보내기 반영", "Included in CSV export")}</span>
+        <span>{pickLang("내보내기 설정", "Export options")}</span>
+        <span className="text-xs tabular-nums text-fg-3">{SHADER_PASS_OPTIONS.length + TILE_SCALE_OPTIONS.length}</span>
       </summary>
       <section
         data-testid="material-atlas-pbr-toon-bar"
@@ -430,8 +483,8 @@ function MaterialAtlasWorkspace({ catalog }: { catalog: MaterialCatalog }) {
     <AtelierScreentoneSwatchStrip />
     <details className="rounded-2xl border border-line bg-panel p-4">
       <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 text-sm font-bold text-fg">
-        <span>{pickLang("도감 안내 · 제공처와 무료 이용 범위", "Catalog guide, providers & free-use terms")}</span>
-        <span className="text-xs font-medium text-fg-3">{pickLang("CC0 출처 확인", "CC0 source terms")}</span>
+        <span>{pickLang("제공처와 이용 범위", "Providers & terms")}</span>
+        <span className="text-xs tabular-nums text-fg-3">{Object.keys(MATERIAL_PROVIDERS).length}</span>
       </summary>
       <div className="mt-4 space-y-5 border-t border-line/70 pt-4">
         <MaterialFirstVisitGuide />
@@ -453,6 +506,6 @@ function MaterialAtlasWorkspace({ catalog }: { catalog: MaterialCatalog }) {
   </ResourceLayout>;
 }
 export function MaterialAtlasPage() {
-  if (!CATALOG) return <ResourceLayout title="무료 소재 도감" intro={resourceStatusText("resources.status.atlas.catalogCheckFailed", "소재 카탈로그를 확인하지 못했어요.")}><p role="alert">{resourceStatusText("resources.status.atlas.catalogInvalidStopped", "잘못된 자료를 표시하지 않도록 검색을 중단했어요. 자료 출처 페이지에서 제공처 원문을 확인하세요.")}</p><Link to="/insights/resources" className={RESOURCE_BUTTON}>자료 출처로 돌아가기</Link></ResourceLayout>;
+  if (!CATALOG) return <ResourceLayout title="무료 소재" intro={resourceStatusText("resources.status.atlas.catalogCheckFailed", "소재 카탈로그를 확인하지 못했어요.")}><p role="alert">{resourceStatusText("resources.status.atlas.catalogInvalidStopped", "잘못된 자료를 표시하지 않도록 검색을 중단했어요. 자료 출처 페이지에서 제공처 원문을 확인하세요.")}</p><Link to="/insights/resources" className={RESOURCE_BUTTON}>자료 출처로 돌아가기</Link></ResourceLayout>;
   return <MaterialAtlasWorkspace catalog={CATALOG} />;
 }

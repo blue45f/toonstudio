@@ -73,7 +73,8 @@ describe("콘텐츠 우선 개인 서재", () => {
     const mark = screen.getByTestId("library-device-mark");
     expect(mark.getAttribute("aria-label")).toMatch(/비로그인 상태에서는 서재와 감상 기록이 이 브라우저에 저장/);
     expect(mark.getAttribute("title")).toBe(mark.getAttribute("aria-label"));
-    expect(mark.textContent).toBe("이 기기");
+    expect(mark.textContent).toBe("");
+    expect(mark.querySelector("svg")).not.toBeNull();
     expect(heading.compareDocumentPosition(mark) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     // 안내 접기·3단계 여정 줄은 두지 않는다.
     expect(screen.queryByText("서재 사용법")).toBeNull();
@@ -109,7 +110,8 @@ describe("콘텐츠 우선 개인 서재", () => {
     expect(storageItem.getAttribute("aria-checked")).toBe("false");
     fireEvent.click(storageItem);
     let diagram = screen.getByRole("figure", { name: "저장 위치" });
-    expect(diagram.closest("header")).not.toBeNull();
+    const content = screen.getByRole("region", { name: "기존 서재 콘텐츠" });
+    expect(diagram.compareDocumentPosition(content) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(within(diagram).getByText("로그인됨")).toBeTruthy();
     expect(diagram.querySelector("g[data-lit]")).not.toBeNull();
     expect(within(diagram).getByText("서재 · 평가 · 컬렉션").closest("li")?.hasAttribute("data-pending")).toBe(false);
@@ -125,8 +127,10 @@ describe("콘텐츠 우선 개인 서재", () => {
     expect(within(diagram).getByText("서재 · 평가 · 컬렉션 · 감상 일기 · 기기 기록")).toBeTruthy();
     expect(screen.getByText(/비로그인 상태에서는 서재와 감상 기록이 이 브라우저에 저장/, { selector: "p" })).toBeTruthy();
     expect(screen.queryByText(/^감상 일기와 이 기기 관찰 이력은/)).toBeNull();
-    // 표식을 누르면 같은 도식을 접는다.
-    fireEvent.click(screen.getByTestId("library-device-mark"));
+    // 표식은 상태만 알리고, 도식은 연 자리(더보기)에서 접는다.
+    expect(screen.getByTestId("library-device-mark").getAttribute("role")).toBe("img");
+    fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "저장 위치" }));
     expect(screen.queryByRole("figure", { name: "저장 위치" })).toBeNull();
   });
 

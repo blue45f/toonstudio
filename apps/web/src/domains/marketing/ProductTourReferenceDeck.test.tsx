@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -26,11 +26,12 @@ afterEach(() => {
 
 describe("제품 투어의 IR 검토본 안내", () => {
   it.each([
-    ["ko", "검토본", "최신 웹 발표 보기"],
-    ["en", "review", "View the current web presentation"],
-  ] as const)("%s에서 파일 기준일과 최신 웹 발표 경로를 함께 보여준다", (lang, label, currentPresentation) => {
+    ["ko", "문서", "검토본", "최신 웹 발표 보기"],
+    ["en", "Documents", "review", "View the current web presentation"],
+  ] as const)("%s에서 파일 기준일과 최신 웹 발표 경로를 함께 보여준다", (lang, tab, label, currentPresentation) => {
     useI18n.setState({ lang });
     const { container } = render(<MemoryRouter initialEntries={["/product-tour"]}><ProductTourPage /></MemoryRouter>);
+    fireEvent.click(screen.getByRole("tab", { name: tab }));
     const notice = container.querySelector(`[data-ir-deck-status="${IR_DECK_STATUS}"]`);
     expect(notice?.textContent).toContain(IR_DECK_UPDATED_AT);
     expect(notice?.textContent).toContain(label);

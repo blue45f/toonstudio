@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -9,6 +9,10 @@ import { MarketOwnedResourcesPage } from "./MarketOwnedResourcesPage";
 import type { CreatorMarketplaceOwnedRelease } from "@/shared/lib/creator-marketplace-resource-contract";
 
 import { CREATOR_MARKETPLACE_STARTER_RECORDS } from "@/shared/lib/creator-marketplace-starter-catalog";
+
+function openMore() {
+  fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+}
 
 const mocks = vi.hoisted(() => ({
   session: vi.fn(),
@@ -71,7 +75,8 @@ describe("MarketOwnedResourcesPage listing confirmation", () => {
       delisted ? "공개 목록에 다시 올렸어요." : "공개 목록에서 내렸어요.",
     );
     expect(delisted ? mocks.relist : mocks.delist).toHaveBeenCalledWith(release(delisted).resource.id);
-    fireEvent.click(screen.getByRole("button", { name: "새로고침" }));
+    openMore();
+    fireEvent.click(screen.getByRole("menuitem", { name: "새로고침" }));
     await waitFor(() => expect(mocks.list).toHaveBeenCalledTimes(3));
     expect(screen.queryByRole("status")).toBeNull();
   });
@@ -200,17 +205,24 @@ describe("MarketOwnedResourcesPage bulk processing", () => {
 });
 
 
-it("패키지 관리 조작은 셀러 안내보다 먼저 보여 주고 보조 안내는 명시적으로 연다", async () => {
+it("패키지 관리 조작이 화면에 바로 보이고 판매 안내·이동은 머리 단추 안에 둔다", async () => {
   mocks.list.mockResolvedValue(page(false));
   render(view());
   const unlist = await screen.findByRole("button", { name: "공개 목록에서 내리기" });
-  const summary = screen.getByText("판매자 안내 · 다른 마켓 작업", { selector: "summary strong" }).closest("summary");
-  if (!summary) throw new Error("판매자 보조 안내 누락");
   expect(unlist.closest("details")).toBeNull();
-  expect(unlist.compareDocumentPosition(summary) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-  expect(summary.closest("details")?.open).toBe(false);
-  fireEvent.click(summary);
-  expect(summary.closest("details")?.open).toBe(true);
-  expect(screen.getByRole("link", { name: "새 릴리스 게시" }).getAttribute("href")).toBe("/market/publish?section=publish");
+  const guide = screen.getByRole("button", { name: "소개·소리·숫자" });
+  expect(guide.getAttribute("aria-expanded")).toBe("false");
+  const notes = screen.getByText(/immutable 버전을 변경하지 않아요/).closest("[data-page-extras-panel]");
+  expect(notes?.getAttribute("data-open")).toBe("false");
+  fireEvent.click(guide);
+  expect(notes?.getAttribute("data-open")).toBe("true");
+  expect(screen.getByRole("link", { name: "새로 게시" }).getAttribute("href")).toBe("/market/publish?section=publish");
+  openMore();
+  const menu = within(screen.getByRole("menu"));
+  expect(menu.getByRole("menuitem", { name: "판매자 센터" }).getAttribute("href")).toBe("/market/seller");
+  expect(menu.getByRole("menuitem", { name: "소재 등록" }).getAttribute("href")).toBe("/market/publish");
+  expect(menu.getByRole("menuitem", { name: "패키지 관리" }).getAttribute("aria-current")).toBe("page");
+  expect(menu.getByRole("menuitem", { name: "수익·정산" }).getAttribute("href")).toBe("/creator/revenue");
+  expect(menu.getByRole("menuitem", { name: "포인트 지갑" }).getAttribute("href")).toBe("/asset-points");
   expect(mocks.delist).not.toHaveBeenCalled();
 });

@@ -78,7 +78,7 @@ function PosterFallback({
       )}
     >
       <img
-        src="/brand/illustrated-20260928/luna-640.webp"
+        src="/brand/ink-tide/jobs/storyboard.webp"
         alt=""
         aria-hidden="true"
         loading="lazy"

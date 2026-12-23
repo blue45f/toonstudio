@@ -16,7 +16,6 @@ import {
 } from "lucide-react";
 
 import type { LocalizedText } from "./engineering-story-content";
-import type { WorkflowVisual } from "@/shared/components/site-experience/workflow-illustration";
 import { trimTrailingSlashes } from "@/shared/lib/trim-trailing-slashes";
 
 /**
@@ -63,8 +62,6 @@ export interface EngineeringPageEntry {
   readonly label: LocalizedText;
   /** 허브 카드와 하단 이어보기에 쓰는 한 줄 목적. */
   readonly purpose: LocalizedText;
-  /** 머리말 대표 이미지. 기존 브랜드 아트(workflow-20260928) 중 페이지 주제와 맞는 종류. */
-  readonly art: WorkflowVisual;
   /** 이 페이지가 답하는 질문 한 문장. 머리말의 "이 페이지가 답하는 질문" 줄에 보인다. */
   readonly question?: LocalizedText;
   /** 누구를 위한 페이지인가. 머리말의 "이런 분께" 줄에 보인다. */
@@ -99,7 +96,6 @@ export const ENGINEERING_PAGES = [
     icon: Network,
     label: t("아키텍처", "Architecture"),
     purpose: t("도식과 쉬운 해설로 보는 전체 구조", "The whole structure at a glance, with diagrams and plain explanations"),
-    art: "collaborate",
     readingMinutes: 43,
     question: t("브라우저와 엣지, 서버, 데이터는 어떻게 맞물려 돌아갑니까?", "How do the browser, edge, server and data fit together?"),
     audience: t("투자자와 개발자, 스터디 참가자를 비롯해 처음 오신 모든 분", "Everyone new here: investors, developers and study groups"),
@@ -111,7 +107,6 @@ export const ENGINEERING_PAGES = [
     icon: Boxes,
     label: t("라이브러리", "Libraries"),
     purpose: t("영역별로 정리한 주요 라이브러리와 고른 이유", "Main libraries and why we chose them, by area"),
-    art: "create",
     question: t("무엇으로 만들었고, 왜 그것을 골랐습니까?", "What is it built with, and why did we choose it?"),
     audience: t("기술 선택의 이유가 궁금한 개발자와 스터디 참가자", "Developers and study groups curious about the reasons behind each choice"),
     readingMinutes: 50,
@@ -124,7 +119,6 @@ export const ENGINEERING_PAGES = [
     icon: BookOpen,
     label: t("제작 스토리", "Story"),
     purpose: t("문제와 선택, 대가와 근거로 읽는 제작 과정", "Why and how it was built: problems, choices, trade-offs, evidence"),
-    art: "create",
     question: t("왜 이렇게 만들었고, 무엇을 포기했습니까?", "Why was it built this way, and what was given up?"),
     audience: t("배경을 순서대로 이해하고 싶은 분", "Readers who want the background in order"),
     readingMinutes: 52,
@@ -137,7 +131,6 @@ export const ENGINEERING_PAGES = [
     icon: GraduationCap,
     label: t("플레이북", "Playbook"),
     purpose: t("재사용할 설계 원칙과 아키텍처 결정", "Reusable design principles and architecture decisions"),
-    art: "plan",
     question: t("다른 서비스에도 쓸 수 있는 설계 원칙은 무엇입니까?", "Which design principles carry over to other products?"),
     audience: t("설계를 맡는 개발자와 기획자", "Engineers and planners who own design decisions"),
     readingMinutes: 26,
@@ -150,7 +143,6 @@ export const ENGINEERING_PAGES = [
     icon: Wrench,
     label: t("적용 가이드", "Guides"),
     purpose: t("다른 서비스에 단계별로 옮기는 방법", "Step-by-step adoption in another product"),
-    art: "learn",
     question: t("내 서비스에 옮기려면 어디서 시작합니까?", "Where do I start if I adopt this in my own product?"),
     audience: t("적용을 검토하는 개발자", "Engineers evaluating adoption"),
     readingMinutes: 27,
@@ -163,7 +155,6 @@ export const ENGINEERING_PAGES = [
     icon: NotebookTabs,
     label: t("심화 노트", "Field notes"),
     purpose: t("깊은 기술 노트와 장애에서 얻은 교훈", "Deep technical notes, incidents and lessons"),
-    art: "recovery",
     question: t("실제 구현에서 무엇이 깨졌고 어떻게 고쳤습니까?", "What actually broke during implementation, and how was it fixed?"),
     audience: t("깊은 구현 판단과 장애 사례가 궁금한 개발자", "Engineers who want deep implementation calls and incident cases"),
     readingMinutes: 33,
@@ -176,7 +167,6 @@ export const ENGINEERING_PAGES = [
     icon: Presentation,
     label: t("발표 모드", "Deck"),
     purpose: t("세미나, 요약, 강의 슬라이드와 도감 부록, 발표자 도구", "Seminar, brief and lecture slides, a tech-atlas appendix and presenter tools"),
-    art: "publish",
     question: t("발표 시간에 맞춰 같은 내용을 어떻게 말합니까?", "How do I present the same story for a given time slot?"),
     audience: t("발표자와 발표를 듣는 분", "Presenters and their audience"),
     talkMinutes: 30,
@@ -188,7 +178,6 @@ export const ENGINEERING_PAGES = [
     icon: Film,
     label: t("영상", "Video"),
     purpose: t("같은 원본으로 만드는 기술 소개 영상", "Engineering film rendered from the same source"),
-    art: "storyboard",
     question: t("같은 원본으로 영상을 어떻게 만들고 검수합니까?", "How is a film built and reviewed from the same source?"),
     audience: t("소개 영상이나 교육 영상을 만드는 분", "People producing intro or training films"),
   },
@@ -199,7 +188,6 @@ export const ENGINEERING_PAGES = [
     icon: Paintbrush,
     label: t("드로잉 비교", "Draw compare"),
     purpose: t("주요 드로잉 툴 8종과 브러시, 필터, 안료, 협업 기술을 자세히 비교", "Deep brush, filter, pigment and collab comparison across 8 drawing tools"),
-    art: "review",
     question: t("CSP, Krita, Magma를 비롯한 드로잉 툴 8종과 무엇이 다릅니까?", "How does ToonStudio compare with CSP, Krita, Magma and 4 other drawing tools?"),
     audience: t("브러시와 필터, 협업 기술의 근거를 비교해 보려는 작가와 개발자", "Artists and engineers comparing brush, filter, physics and collaboration tech"),
   },
@@ -210,7 +198,6 @@ export const ENGINEERING_PAGES = [
     icon: LayoutGrid,
     label: t("기술 도감", "Tech atlas"),
     purpose: t("기술마다 정리한 배경과 도식, 샘플 코드, 쓰인 곳", "Background, diagrams, code and where each technology is used"),
-    art: "assets",
     question: t("이 기술은 무엇이고 서비스 어디에 쓰였습니까?", "What is this technology, and where does the service use it?"),
     audience: t("질문에 바로 답하거나 기술 하나를 깊이 보려는 분", "Anyone answering a question on the spot or studying one technology"),
   },
@@ -221,7 +208,6 @@ export const ENGINEERING_PAGES = [
     icon: LibraryBig,
     label: t("참고 자료", "References"),
     purpose: t("실제로 쓴 기술과 검토한 기술, 참고한 제품의 구분", "Used, evaluated and referenced technology and products"),
-    art: "review",
     question: t("무엇을 썼고, 무엇은 검토하거나 참고만 했습니까?", "What is used, what was only evaluated, and what was just inspiration?"),
     audience: t("기술 선택과 비교의 근거를 보려는 분", "Readers checking the evidence behind choices and comparisons"),
   },
@@ -232,7 +218,6 @@ export const ENGINEERING_PAGES = [
     icon: BookMarked,
     label: t("용어집", "Glossary"),
     purpose: t("발표에 나오는 용어를 쉬운 비유로 풀이", "Talk terms explained with plain analogies"),
-    art: "learn",
     question: t("발표에 나온 낯선 말은 무슨 뜻입니까?", "What do the unfamiliar terms in the talk mean?"),
     audience: t("비전문가와 처음 듣는 분", "Non-specialists and first-time listeners"),
   },
@@ -243,7 +228,6 @@ export const ENGINEERING_PAGES = [
     icon: Scale,
     label: t("라이선스", "Licenses"),
     purpose: t("코드와 폰트, 소재, AI 결과물의 권리", "Rights for code, fonts, assets and AI output"),
-    art: "rights",
     question: t("코드와 소재, AI 결과물의 권리는 어떻게 다룹니까?", "How are rights for code, assets and AI output handled?"),
     audience: t("배포와 권리를 검토하는 분", "People reviewing distribution and rights"),
   },

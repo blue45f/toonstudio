@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Bookmark, BookOpenText, Download, ExternalLink, FolderOpen, SlidersHorizontal } from "lucide-react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
-import { EmptySearchArt, ResourcePreSearchFallback } from "./ResourcePreSearchFallback";
+import { EmptySearchArt, ResourceExampleQueries, ResourcePreSearchFallback } from "./ResourcePreSearchFallback";
 
 import { RESOURCE_BUTTON, RESOURCE_INPUT } from "./navigation";
 import { resourceStatusText } from "./resource-status-i18n";
@@ -17,10 +18,12 @@ import type { CreatorResource, ResourceSearchResult } from "@/shared/lib/creator
 import { attributionMarkdown, deadlineCalendar, deadlineLabel, parseSearchResult, RESOURCE_LABELS } from "@/shared/lib/creator-resources";
 import { apiFetch, apiPath } from "@/platform/api";
 
+import { PageExtra } from "@/shared/components/scene/PageExtras";
+
+import type { MoreItem } from "@/shared/components/scene/MoreMenu";
 import type { SourceStageCopy } from "./OpenDataSourceStage";
 import { ResourceSearchHeader } from "./ResourceSearchHeader";
 import "./resource-search.css";
-import { researchSourceIdentity } from "./research-source-identity";
 import { RESOURCE_SEARCH_CONFIG, RESOURCE_SEARCH_TRANSLATED_PROVIDERS, isServerAliasResolvedQuery } from "./resource-search-config";
 
 import type { ResourceSearchProvider } from "./resource-search-config";
@@ -180,11 +183,8 @@ function PreSearchGuide({ provider, onRunSearch }: { provider: ResourceSearchPro
   }
   if (featured && curation.phase === "ready") {
     return (
-      <section aria-label="검색 전 대표 자료" className="space-y-3 py-2 text-left">
-        <div>
-          <h3 className="text-base font-bold">검색 전에 둘러보기</h3>
-          <p className="mt-1 text-sm leading-6 text-fg-2">‘{featured.query}’ 검색으로 확인한 {RESOURCE_LABELS[provider]} 대표 자료예요. 타일을 누르면 같은 검색을 바로 실행해요.</p>
-        </div>
+      <section aria-label="검색 전 대표 자료" className="space-y-4 text-left">
+        <ResourceExampleQueries provider={provider} onRunSearch={onRunSearch} />
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
           {curation.items.map((item) => <CurationTile key={item.id} item={item} provider={provider} query={featured.query} onRunSearch={onRunSearch} />)}
         </div>
@@ -217,9 +217,10 @@ function WikimediaPreSearch({ isSaved, onToggleItem, saveDisabled, onRunSearch }
   if (state.phase === "ready") {
     return (
       <section aria-label="기본 주제 조회 추이" className="space-y-3 py-2 text-left">
-        <p className="text-sm leading-6 text-fg-2">
-          기본 주제 <strong className="text-fg">‘{topic}’</strong>의 최근 30일 조회 추이예요. 다른 백과 문서는 위에서 검색하면 그 문서의 추이로 바뀌어요.
-        </p>
+        <ResourceExampleQueries provider="wikimedia" onRunSearch={onRunSearch} />
+        <PageExtra><p className="m-0 text-sm leading-6 text-fg-2">
+          기본 주제 <strong className="text-fg">‘{topic}’</strong>의 최근 30일 조회 추이예요. 다른 백과 문서는 검색하면 그 문서의 추이로 바뀌어요.
+        </p></PageExtra>
         <WikimediaInterestDashboard
           item={state.item}
           saved={isSaved(state.item.id)}
@@ -255,22 +256,7 @@ export function ResourceSearchPage({ provider, preSearchGuide, cardDecoration, h
   stageCopy?: SourceStageCopy;
 }) {
   const bt = useBilingual("ResourceSearchPage");
-  const tools = useRef<HTMLDetailsElement>(null);
-  useEffect(() => {
-    const owner = tools.current;
-    if (!owner) return;
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key !== "Escape" || !owner.open) return;
-      event.preventDefault();
-      event.stopPropagation();
-      owner.open = false;
-      owner.querySelector("summary")?.focus({ preventScroll: true });
-    };
-    owner.addEventListener("keydown", closeOnEscape);
-    return () => owner.removeEventListener("keydown", closeOnEscape);
-  }, []);
   const config = RESOURCE_SEARCH_CONFIG[provider];
-  const identity = researchSourceIdentity(provider);
   const [params] = useSearchParams();
   const location = useLocation();
   const navigate = useNavigate();
@@ -361,32 +347,34 @@ export function ResourceSearchPage({ provider, preSearchGuide, cardDecoration, h
     navigate({ pathname: location.pathname, search: `?${next.toString()}`, hash: location.hash }, { state: location.state });
   };
   const searchFor = (q: string) => { setSavedOnly(false); changeSearchPage(q, 1); };
-  const boardLink = (
-    <Link className={RESOURCE_BUTTON} to="/research#saved-board">
-      {bt("전체 저장 보드 검색·정렬", "Search and sort the saved board")}
-    </Link>
-  );
-  return <div className="resource-search-page"><ResourceLayout menu={false} title={config.title} intro={config.intro} sourceIdentity={identity}
-    heroStage={<ResourceSearchHeader provider={provider} stage={heroStage} stageCopy={stageCopy}>
-    <section aria-labelledby="resource-search-heading">
-    <h2 id="resource-search-heading" className="sr-only">자료 검색</h2>
-    <form className="space-y-3 rounded-2xl border border-line bg-panel p-4" onSubmit={(event) => { event.preventDefault(); searchFor(draft.trim()); }}>
-      <label htmlFor={`resource-query-${provider}`} className="block text-base font-semibold">{RESOURCE_LABELS[provider]} 검색</label>
-      <div className="resource-search-submit"><input id={`resource-query-${provider}`} className={RESOURCE_INPUT} type="search" required minLength={2} maxLength={80} value={draft} placeholder={config.hint} onChange={(event) => setDraft(event.target.value)} onKeyDown={(event) => { if (event.nativeEvent.isComposing && event.key === "Enter") event.preventDefault(); }} /><button className={`${RESOURCE_BUTTON} shrink-0 bg-accent-soft`} type="submit">검색하기</button></div>
-      <div className="flex flex-nowrap gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0">{config.examples.map((value) => <button key={value} type="button" className={`${RESOURCE_BUTTON} shrink-0 whitespace-nowrap`} onClick={() => searchFor(value)}>{value}</button>)}</div>
+  const more: readonly MoreItem[] = [
+    { id: "board", label: bt("전체 저장 보드", "Saved board"), icon: FolderOpen, to: "/research#saved-board" },
+    {
+      id: "credits",
+      label: bt("출처 내보내기", "Export credits"),
+      icon: Download,
+      disabled: !savedItems.length,
+      onSelect: () => downloadText(`${provider}-sources.md`, attributionMarkdown(savedItems)),
+    },
+    ...(provider === "kakao" ? [{ id: "titles", label: bt("웹툰·작품 검색", "Search webtoons"), icon: BookOpenText, to: "/search" }] : []),
+    { id: "official", label: bt("공식 사이트", "Official site"), icon: ExternalLink, href: config.url },
+  ];
+  const queryId = `resource-query-${provider}`;
+  return <div className="resource-search-page"><ResourceLayout title={bt(config.title, config.titleEn)} intro={config.intro}
+    sourceClassName={`research-source research-source--${provider}`}
+    heroStage={<ResourceSearchHeader provider={provider} more={more} stage={heroStage} stageCopy={stageCopy}>
+    <form role="search" onSubmit={(event) => { event.preventDefault(); searchFor(draft.trim()); }}>
+      <label htmlFor={queryId} className="sr-only">{RESOURCE_LABELS[provider]} 검색</label>
+      <div className="resource-search-submit">
+        <input id={queryId} className={RESOURCE_INPUT} type="search" required minLength={2} maxLength={80} value={draft} placeholder={config.hint} onChange={(event) => setDraft(event.target.value)} onKeyDown={(event) => { if (event.nativeEvent.isComposing && event.key === "Enter") event.preventDefault(); }} />
+        <button className={RESOURCE_BUTTON} type="submit">{bt("찾기", "Find")}</button>
+        <button type="button" className={`${RESOURCE_BUTTON} resource-saved-toggle`} aria-pressed={savedOnly} onClick={() => setSavedOnly((value) => !value)}
+          aria-label={bt(`저장한 자료 ${savedItems.length}`, `Saved items ${savedItems.length}`)}>
+          <Bookmark size={18} aria-hidden="true" fill={savedOnly ? "currentColor" : "none"} />{savedItems.length > 0 ? <span className="tabular-nums">{savedItems.length}</span> : null}
+        </button>
+      </div>
     </form>
     {translationEnabled && query && <TranslatedQueryNotice state={translated} />}
-    <div className="resource-query-views flex flex-wrap items-center gap-3">
-      <button type="button" className={RESOURCE_BUTTON} aria-pressed={!savedOnly} onClick={() => setSavedOnly(false)}>검색 결과</button>
-      <button type="button" className={RESOURCE_BUTTON} aria-pressed={savedOnly} onClick={() => setSavedOnly(true)}>저장한 자료 {savedItems.length}</button>
-      {savedOnly && boardLink}
-      {savedOnly && savedItems.length > 0 && (
-        <button type="button" className={RESOURCE_BUTTON} onClick={() => downloadText(`${provider}-attributions.md`, attributionMarkdown(savedItems), "text/markdown;charset=utf-8")}>
-          {bt("저장 목록 출처 Markdown 내보내기", "Export saved attributions")}
-        </button>
-      )}
-    </div>
-    </section>
     </ResourceSearchHeader>}>
     {provider === "metweather" && <WeatherLightBoard />}
     <section aria-labelledby="resource-results-heading">
@@ -407,7 +395,7 @@ export function ResourceSearchPage({ provider, preSearchGuide, cardDecoration, h
         <EmptySearchArt />
         <p>{savedOnly ? resourceStatusText("resources.status.resourceSearch.savedEmpty", "이 제공처에서 저장한 자료가 없어요.") : resourceStatusText("resources.status.resourceSearch.resultsEmpty", "현재 검색 범위에 표시할 자료가 없어요. 다른 검색어 또는 다음 페이지를 확인하세요.")}</p>
         {!savedOnly && <div className="mt-3 flex flex-wrap justify-center gap-2">
-          {config.examples.filter((value) => value !== query).map((value) => <button key={value} type="button" className={RESOURCE_BUTTON} onClick={() => searchFor(value)}>{value}</button>)}
+          <ResourceExampleQueries provider={provider} onRunSearch={searchFor} except={query} />
         </div>}
       </div>}
     </div>
@@ -435,7 +423,9 @@ export function ResourceSearchPage({ provider, preSearchGuide, cardDecoration, h
     ) : (
       <>
       {rawItems.length > 1 && (
-        <div data-testid="resource-result-refine-bar" className="mb-4 flex flex-wrap items-center gap-2.5 rounded-xl border border-line bg-panel p-3">
+        <details className="resource-refine">
+        <summary>{bt("결과 거르기", "Refine")}<SlidersHorizontal size={18} aria-hidden="true" /></summary>
+        <div data-testid="resource-result-refine-bar" className="flex flex-wrap items-center gap-2.5">
           <input
             type="search"
             aria-label={bt("결과 내 재검색", "Filter within results")}
@@ -474,6 +464,7 @@ export function ResourceSearchPage({ provider, preSearchGuide, cardDecoration, h
             </button>
           )}
         </div>
+        </details>
       )}
       <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3" aria-busy={!savedOnly && loading}>
         {items.map((item) => { const decoration = cardDecoration?.(item); return <ResourceCard key={item.id} item={item} saved={workspace.saved.some((saved) => saved.id === item.id)} disabled={!ready || !writable || saving} onToggle={() => toggle(item)} kindLabel={decoration?.kindLabel} wideTile={decoration?.wideTile} />; })}
@@ -485,16 +476,6 @@ export function ResourceSearchPage({ provider, preSearchGuide, cardDecoration, h
       <button className={RESOURCE_BUTTON} disabled={!result.hasMore || loading} onClick={() => changeSearchPage(query, page + 1)}>다음</button>
     </nav>}
     </section>
-    <details ref={tools} className="resource-search-tools">
-      <summary>{bt("보관·출처 도구", "Saved sources & credits")} <span aria-hidden="true">⌄</span></summary>
-      <div className="flex flex-wrap gap-2 p-3">
-      <button className={RESOURCE_BUTTON} disabled={!savedItems.length} onClick={() => downloadText(`${provider}-sources.md`, attributionMarkdown(savedItems))}>출처 내보내기</button>
-      {!savedOnly && boardLink}
-      <a href={config.url} className={RESOURCE_BUTTON} target="_blank" rel="noopener noreferrer">공식 사이트 ↗</a>
-      {provider === "kakao" && <Link className={RESOURCE_BUTTON} to="/search">기존 웹툰·작품 검색</Link>}
-
-      </div>
-    </details>
     <LocalSaveNotice error={error} writable={writable} saving={saving} />
   </ResourceLayout></div>;
 }

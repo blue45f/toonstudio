@@ -2220,6 +2220,7 @@ describe("StudioCrdtService", () => {
     validGroup.set("base:hidden", false);
     validGroup.set("prop:hidden", true);
     validGroup.set("prop:locked", false);
+    validGroup.set("prop:compositePath", [{ id: "sheet", blendMode: "multiply", opacity: 0.5, clipBelow: true }]);
     addLayerGroup(valid, { id: "group/slash", pageId: "page-copy", name: "복제 페이지" });
     expect(hasValidStudioCrdtRootSchema(valid)).toBe(true);
     valid.destroy();
@@ -2249,6 +2250,7 @@ describe("StudioCrdtService", () => {
         group.set("base:hidden", { garbage: "x".repeat(3_000) });
         group.set("prop:hidden", false);
       },
+      (group) => group.set("prop:compositePath", []),
       (group) => group.set("unset:name", true),
       (group) => group.set("name", "raw keys are not part of the wire contract"),
       (group) => group.set("prop:collapsed", true),

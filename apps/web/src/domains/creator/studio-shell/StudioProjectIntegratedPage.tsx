@@ -2,7 +2,6 @@ import { useBilingual, useBilingualI18nRevision } from "@/shared/lib/i18n-biling
 import { Suspense, useCallback, useMemo, useState, type ReactNode } from "react";
 import { useLocation, useParams } from "react-router-dom";
 
-import { Container } from "@/shared/components/section";
 import { ModuleOnboardingFor } from "@/shared/components/onboarding/ModuleOnboarding";
 import { useI18n } from "@/shared/lib/i18n";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
@@ -248,7 +247,7 @@ function ProjectWorkflowIntegrityDisclosure({
   return (
     <details className="rounded-2xl border border-line bg-card/85">
       <summary className="min-h-11 cursor-pointer px-4 py-3 text-sm font-semibold text-fg-2 hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent [word-break:keep-all]">
-        {bt("작품 무결성 · 버전 그래프 진단", "Project integrity & version graph check")}
+        {bt("원고 이상 확인", "Manuscript integrity")}
       </summary>
       <div className="space-y-3 border-t border-line p-3 sm:p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -412,45 +411,68 @@ function SharedReview({ projectId, locale }: Pick<ProjectWorkflowProps, "project
   );
 }
 
+/** 기능 모음이 그 화면의 할 일 자체인 곳. 나머지에서는 접힌 도구 안에 둔다. */
+const SUITE_FIRST_VIEWS: Partial<Readonly<Record<StudioProjectSection, readonly string[]>>> = {
+  overview: ["activity"],
+  story: ["overview", "script", "relations"],
+  production: ["board", "pipeline", "calendar", "workload", "renders"],
+  assets: ["project", "installed"],
+  export: ["analytics"],
+  settings: ["automation", "defaults"],
+};
+
+function LazyPanel({ locale, children }: { readonly locale: "ko" | "en"; readonly children: ReactNode }) {
+  return <Suspense fallback={<ProjectGraphPanelFallback locale={locale} />}>{children}</Suspense>;
+}
+
+/** 고른 화면의 이름에 해당하는 작업 하나. 접힌 도구에는 다시 나오지 않는다. */
+function viewPanel({ projectId, section, view, locale }: ProjectWorkflowProps): ReactNode {
+  const key = `${section}/${view}`;
+  if (section === "review") {
+    return (
+      <>
+        {view === "versions" ? (
+          <LazyPanel locale={locale}><StudioProjectVersionStackPanel key={projectId} projectId={projectId} locale={locale} /></LazyPanel>
+        ) : null}
+        <LazyPanel locale={locale}><StudioReviewPanel key={projectId} projectId={projectId} locale={locale} /></LazyPanel>
+      </>
+    );
+  }
+  if (section === "export") {
+    return (
+      <>
+        {view === "packages" ? (
+          <Suspense fallback={<SubmissionPackageFallback />}>
+            {/* 프로젝트가 바뀌면 다시 만든다. 작품 소개, 회차 칸, 고른 이미지가 다른 프로젝트로 섞이면 안 된다. */}
+            <StudioSubmissionPackagePanel key={projectId} projectId={projectId} locale={locale} />
+          </Suspense>
+        ) : null}
+        <StudioExportPanel key={projectId} projectId={projectId} locale={locale} />
+      </>
+    );
+  }
+  if (key === "production/documents") return <StudioProjectDocumentsPanel key={projectId} projectId={projectId} locale={locale} />;
+  if (key === "overview/intelligence") return <LazyPanel locale={locale}><StudioCreatorIntelligencePanel projectId={projectId} locale={locale} /></LazyPanel>;
+  if (key === "story/localization") return <LazyPanel locale={locale}><StudioLocalizationPanel projectId={projectId} locale={locale} /></LazyPanel>;
+  if (key === "assets/series") return <StudioSeriesKitPanel projectId={projectId} locale={locale} />;
+  if (key === "assets/missing" || key === "assets/rights") return <LazyPanel locale={locale}><StudioCompatibilityReportsPanel projectId={projectId} locale={locale} /></LazyPanel>;
+  if (key === "settings/general") return <StudioAudiencePolicyPanel projectId={projectId} />;
+  return null;
+}
+
 /** 선택한 작업은 한 번만 렌더링한다. 회차 비교와 공통 안내는 셸이 맡는다. */
 function projectPanels(props: ProjectWorkflowProps, sharedReview: boolean) {
-  const { projectId, section, view, locale, focusedStory } = props;
+  const { projectId, section, view, locale } = props;
   if (section === "review" && sharedReview) {
     return { primary: <SharedReview key={projectId} projectId={projectId} locale={locale} />, secondary: null };
   }
   const suite = <StudioProjectFeatureSuitePanel key={projectId} {...props} />;
-  const isDocuments = section === "production" && view === "documents";
-  const prioritizeSuite = (section === "production" && !isDocuments)
-    || (section === "story" && view === "script" && !focusedStory);
-  const secondary = (
-    <SectionWorkflow {...props} key={projectId}>
-      {prioritizeSuite ? null : suite}
-    </SectionWorkflow>
-  );
-  if (section === "review") {
-    return {
-      primary: (
-        <>
-          {view === "versions" ? (
-            <Suspense fallback={<ProjectGraphPanelFallback locale={locale} />}>
-              <StudioProjectVersionStackPanel key={projectId} projectId={projectId} locale={locale} />
-            </Suspense>
-          ) : null}
-          <Suspense fallback={<ProjectGraphPanelFallback locale={locale} />}>
-            <StudioReviewPanel key={projectId} projectId={projectId} locale={locale} />
-          </Suspense>
-        </>
-      ),
-      secondary,
-    };
-  }
-  if (section === "export") {
-    return { primary: <StudioExportPanel key={projectId} projectId={projectId} locale={locale} />, secondary };
-  }
-  if (isDocuments) {
-    return { primary: <StudioProjectDocumentsPanel key={projectId} projectId={projectId} locale={locale} />, secondary };
-  }
-  return { primary: prioritizeSuite ? suite : null, secondary };
+  const suiteFirst = SUITE_FIRST_VIEWS[section]?.includes(view) ?? false;
+  const panel = viewPanel(props);
+  return {
+    primary: suiteFirst || panel ? <>{suiteFirst ? suite : null}{panel}</> : null,
+    secondary: <SectionWorkflow {...props} key={projectId}>{suiteFirst ? null : suite}</SectionWorkflow>,
+  };
 }
 
 function SectionWorkflow({
@@ -479,12 +501,6 @@ function SectionWorkflow({
           <StudioEpisodeDeliveryPackPanel key={projectId} projectId={projectId} locale={locale} />
         </Suspense>
       ) : null}
-      {section === "export" && view === "packages" ? (
-        <Suspense fallback={<SubmissionPackageFallback />}>
-          {/* 프로젝트가 바뀌면 다시 만든다 — 작품 소개·회차 칸·고른 이미지가 다른 프로젝트로 섞이면 안 된다. */}
-          <StudioSubmissionPackagePanel key={projectId} projectId={projectId} locale={locale} />
-        </Suspense>
-      ) : null}
       {showDelivery ? (
         <StudioProjectDeliveryPanel
           projectId={projectId}
@@ -497,8 +513,8 @@ function SectionWorkflow({
         <details className="rounded-2xl border border-line bg-card/85">
           <summary className="min-h-12 cursor-pointer px-4 py-3 text-sm font-bold text-fg-2 hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
             {bt(
-              "연령 등급 · 2차 저작물 · 호환성 상세 점검 펼쳐 보기 (선택)",
-              "Show audience rating, IP opportunities & compatibility checks (optional)",
+              "등급·2차 저작·호환 점검",
+              "Rating, IP and compatibility",
             )}
           </summary>
           <div className="space-y-4 border-t border-line p-3 sm:p-4">
@@ -521,8 +537,8 @@ function SectionWorkflow({
         <details className="rounded-2xl border border-line bg-card/85">
           <summary className="min-h-12 cursor-pointer px-4 py-3 text-sm font-bold text-fg-2 hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent [word-break:keep-all]">
             {bt(
-              "마감 일괄 출력 · 글로벌 출판 보호 · 전/후 홍보 카드 펼쳐 보기",
-              "Deadline batch export, global print protection & before/after promo card",
+              "일괄 출력·인쇄 보호·홍보 카드",
+              "Batch export, print protection and promo card",
             )}
           </summary>
           <div className="space-y-4 border-t border-line p-3 sm:p-4">
@@ -548,8 +564,8 @@ function SectionWorkflow({
         <details className="rounded-2xl border border-line bg-card/85">
           <summary className="min-h-12 cursor-pointer px-4 py-3 text-sm font-bold text-fg-2 hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent [word-break:keep-all]">
             {bt(
-              "웹툰 연재 단계별 제작 도우미 펼쳐 보기",
-              "Show webtoon production stage companion",
+              "단계별 도우미",
+              "Stage companion",
             )}
           </summary>
           <div className="border-t border-line p-3 sm:p-4">
@@ -564,19 +580,14 @@ function SectionWorkflow({
           </div>
         </details>
       ) : null}
-      {section === "overview" && view === "intelligence" ? (
-        <Suspense fallback={<ProjectGraphPanelFallback locale={locale} />}>
-          <StudioCreatorIntelligencePanel projectId={projectId} locale={locale} />
-        </Suspense>
-      ) : null}
       {section === "production" ? (
         <>
           <StudioProductionCocreatorBridgePanel projectId={projectId} locale={locale} />
           <details className="rounded-2xl border border-line bg-card/85">
             <summary className="min-h-12 cursor-pointer px-4 py-3 text-sm font-bold text-fg-2 hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent [word-break:keep-all]">
               {bt(
-                "직군별 특화 스튜디오 콕핏 펼쳐 보기",
-                "Show role-specialized studio cockpit",
+                "역할별 작업판",
+                "Role workboards",
               )}
             </summary>
             <div className="border-t border-line p-3 sm:p-4">
@@ -594,8 +605,8 @@ function SectionWorkflow({
         <details className="rounded-2xl border border-line bg-card/85">
           <summary className="min-h-12 cursor-pointer px-4 py-3 text-sm font-bold text-fg-2 hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
             {bt(
-              "제작·검토 도구 더 보기",
-              "More production and review tools",
+              "제작·검토 도구",
+              "Production and review tools",
             )}
           </summary>
           <div className="space-y-4 border-t border-line p-3 sm:p-4">
@@ -612,25 +623,12 @@ function SectionWorkflow({
           </div>
         </details>
       ) : null}
-      {section === "story" && view === "localization" ? (
-        <Suspense fallback={<ProjectGraphPanelFallback locale={locale} />}>
-          <StudioLocalizationPanel projectId={projectId} locale={locale} />
-        </Suspense>
-      ) : null}
-      {section === "assets" && view === "series" ? (
-        <StudioSeriesKitPanel projectId={projectId} locale={locale} />
-      ) : null}
-      {section === "assets" && (view === "missing" || view === "rights") ? (
-        <Suspense fallback={<ProjectGraphPanelFallback locale={locale} />}>
-          <StudioCompatibilityReportsPanel projectId={projectId} locale={locale} />
-        </Suspense>
-      ) : null}
       {section === "assets" || section === "story" ? (
         <details className="rounded-2xl border border-line bg-card/85">
           <summary className="min-h-12 cursor-pointer px-4 py-3 text-sm font-bold text-fg-2 hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent [word-break:keep-all]">
             {bt(
-              "스튜디오 세계관 원장 · 프라이빗 에셋 금고 펼쳐 보기",
-              "Show studio universe canon & private asset vault",
+              "세계관 정본·비공개 소재",
+              "Universe canon and private assets",
             )}
           </summary>
           <div className="border-t border-line p-3 sm:p-4">
@@ -639,9 +637,6 @@ function SectionWorkflow({
             </Suspense>
           </div>
         </details>
-      ) : null}
-      {section === "settings" && view === "general" ? (
-        <StudioAudiencePolicyPanel projectId={projectId} />
       ) : null}
       <ProjectWorkflowIntegrityDisclosure projectId={projectId} section={section} view={view} />
     </>
@@ -698,40 +693,21 @@ export function StudioProjectIntegratedPage({
     />
   );
   return (
-    <>
-      <StudioProjectShellPage section={section} primaryWorkflow={primary} />
-      {decodedProjectId ? (
-        <Container size="wide" className="studio-project-secondary space-y-5 pb-10 sm:pb-14">
-          {focusedStory ? (
-            <>
-              {workflow}
-              <details className="rounded-2xl border border-line bg-card">
-                <summary className="min-h-12 cursor-pointer px-4 py-3 text-sm font-semibold text-fg-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
-                  {bt("작품 정보·제작 도움말", "Project details and production help")}
-                </summary>
-                <div className="space-y-4 border-t border-line p-3">
-                  {assistant}
-                  {guidance}
-                </div>
-              </details>
-            </>
-          ) : (
-            <>
-              {workflow}
-              {assistant}
-              <details className="rounded-2xl border border-line bg-card/85">
-                <summary className="min-h-12 cursor-pointer px-4 py-3 text-sm font-semibold text-fg-2 hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
-                  {bt(
-                    "작품 연결 구조 · 단계별 도움말 펼쳐 보기",
-                    "Show project graph & step-by-step guide",
-                  )}
-                </summary>
-                <div className="space-y-4 border-t border-line p-3 sm:p-4">{guidance}</div>
-              </details>
-            </>
-          )}
-        </Container>
-      ) : null}
-    </>
+    <StudioProjectShellPage
+      section={section}
+      primaryWorkflow={primary}
+      moreTools={decodedProjectId ? (
+        <>
+          {workflow}
+          {assistant}
+          <details className="rounded-2xl border border-line bg-card/85">
+            <summary className="min-h-12 cursor-pointer px-4 py-3 text-sm font-semibold text-fg-2 hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
+              {bt("연결 지도와 도움말", "Project map and help")}
+            </summary>
+            <div className="space-y-4 border-t border-line p-3 sm:p-4">{guidance}</div>
+          </details>
+        </>
+      ) : undefined}
+    />
   );
 }

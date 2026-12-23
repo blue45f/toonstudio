@@ -73,8 +73,9 @@ describe("BranchingCuttoonLabPage query init, 44px controls, and node CSV export
     expect(topologyBtn.className).toContain("min-h-11");
     expect(auditBtn.className).toContain("min-h-11");
 
-    const exportBtn = screen.getByTestId("branching-cuttoon-export-csv");
-    expect(exportBtn.className).toContain("min-h-11");
+    fireEvent.keyDown(screen.getByRole("button", { name: "화면 선택 · 새로 시작 · CSV" }), { key: "Enter" });
+    const exportBtn = screen.getByRole("menuitem", { name: /CSV$/u });
+    expect(exportBtn.className).toContain("more-menu__item");
 
     const createObjectURL = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:branching-csv");
     vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => undefined);

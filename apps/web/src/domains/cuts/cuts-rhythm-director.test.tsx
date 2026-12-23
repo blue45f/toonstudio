@@ -129,9 +129,16 @@ describe("CutsRhythmDirectorPanel & CutsPlayer & CutsReactionBurstRail UI", () =
     fireEvent.click(pauseBtn);
     expect(screen.getByRole("button", { name: "다시 재생" }).getAttribute("aria-pressed")).toBe("true");
 
-    const secondShotBtn = screen.getByRole("button", { name: /컷 2로 이동/ });
-    fireEvent.click(secondShotBtn);
+    const shots = screen.getByRole("slider", { name: "컷 고르기" });
+    shots.getBoundingClientRect = () => ({ left: 0, width: 400, top: 0, height: 44, right: 400, bottom: 44, x: 0, y: 0, toJSON: () => ({}) });
+    const perShot = 400 / baseClip.shots.length;
+    fireEvent.pointerDown(shots, { clientX: perShot * 1.5, pointerId: 1 });
     expect(onShotChange).toHaveBeenLastCalledWith(1);
+    expect(shots.getAttribute("aria-valuenow")).toBe("2");
+    fireEvent.keyDown(shots, { key: "ArrowRight" });
+    expect(onShotChange).toHaveBeenLastCalledWith(2);
+    fireEvent.keyDown(shots, { key: "Home" });
+    expect(onShotChange).toHaveBeenLastCalledWith(0);
   });
 
   it("CutsReactionBurstRail이 1탭 리액션 카운트와 파티클 버스트를 띄우고 영어 로케일에서 한글을 누출하지 않는다", () => {

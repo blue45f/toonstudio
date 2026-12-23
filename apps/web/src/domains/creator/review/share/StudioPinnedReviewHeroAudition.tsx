@@ -7,6 +7,7 @@ import {
   type StudioAudiovisualPreset,
 } from "@/shared/audio/studio-audiovisual-packs";
 import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
+import { PageExtra } from "@/shared/components/scene/PageExtras";
 import { AudioSpectrumMeter } from "@/shared/components/AudioSpectrumMeter";
 import { useI18n } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -191,137 +192,139 @@ export function StudioPinnedReviewHeroAudition({
           </div>
         </div>
 
-        <div className="mt-4 border-t border-line pt-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-2">
-              <Headphones className="size-4 shrink-0 text-accent" aria-hidden="true" />
-              <span className="text-xs font-bold text-fg">
-                {bt("검수 브리핑 · 사운드 연출 미리듣기", "Review briefing & sound audition")}
-              </span>
-              <span className="rounded-full border border-line bg-panel px-2.5 py-0.5 text-xs font-medium text-fg-2 tabular-nums">
-                {presetBadge}
-              </span>
-            </div>
+        <PageExtra>
+          <div className="mt-4 border-t border-line pt-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <Headphones className="size-4 shrink-0 text-accent" aria-hidden="true" />
+                <span className="text-xs font-bold text-fg">
+                  {bt("검수 브리핑 · 사운드 연출 미리듣기", "Review briefing & sound audition")}
+                </span>
+                <span className="rounded-full border border-line bg-panel px-2.5 py-0.5 text-xs font-medium text-fg-2 tabular-nums">
+                  {presetBadge}
+                </span>
+              </div>
 
-            <div className="flex flex-wrap items-center gap-2">
-              <AudioSpectrumMeter
-                active={audioOpen || videoOpen}
-                mode="speech"
-                size="compact"
-                bars={6}
-                bpm={112}
-              />
-              <button
-                type="button"
-                data-testid="pinned-review-audio-toggle"
-                aria-pressed={audioOpen}
-                onClick={() => setAudioOpen((prev) => !prev)}
-                className={cn(
-                  CHIP_BTN,
-                  audioOpen
-                    ? "border-accent bg-accent text-on-accent"
-                    : "border-line bg-panel text-fg hover:border-accent hover:bg-accent-soft hover:text-accent",
-                )}
-              >
-                {audioOpen ? <X className="size-3.5" aria-hidden="true" /> : <Play className="size-3.5" aria-hidden="true" />}
-                {audioOpen ? bt("오디오 닫기", "Close audio") : bt("오디오 미리듣기", "Audition audio")}
-              </button>
-              {activePreset.videoSrc ? (
+              <div className="flex flex-wrap items-center gap-2">
+                <AudioSpectrumMeter
+                  active={audioOpen || videoOpen}
+                  mode="speech"
+                  size="compact"
+                  bars={6}
+                  bpm={112}
+                />
                 <button
                   type="button"
-                  data-testid="pinned-review-video-toggle"
-                  aria-pressed={videoOpen}
-                  onClick={() => setVideoOpen((prev) => !prev)}
+                  data-testid="pinned-review-audio-toggle"
+                  aria-pressed={audioOpen}
+                  onClick={() => setAudioOpen((prev) => !prev)}
                   className={cn(
                     CHIP_BTN,
-                    videoOpen
+                    audioOpen
                       ? "border-accent bg-accent text-on-accent"
                       : "border-line bg-panel text-fg hover:border-accent hover:bg-accent-soft hover:text-accent",
                   )}
                 >
-                  {videoOpen ? <X className="size-3.5" aria-hidden="true" /> : <Film className="size-3.5" aria-hidden="true" />}
-                  {videoOpen ? bt("영상 닫기", "Close study") : bt("카메라 스터디 보기", "Watch camera study")}
+                  {audioOpen ? <X className="size-3.5" aria-hidden="true" /> : <Play className="size-3.5" aria-hidden="true" />}
+                  {audioOpen ? bt("오디오 닫기", "Close audio") : bt("오디오 미리듣기", "Audition audio")}
                 </button>
-              ) : null}
+                {activePreset.videoSrc ? (
+                  <button
+                    type="button"
+                    data-testid="pinned-review-video-toggle"
+                    aria-pressed={videoOpen}
+                    onClick={() => setVideoOpen((prev) => !prev)}
+                    className={cn(
+                      CHIP_BTN,
+                      videoOpen
+                        ? "border-accent bg-accent text-on-accent"
+                        : "border-line bg-panel text-fg hover:border-accent hover:bg-accent-soft hover:text-accent",
+                    )}
+                  >
+                    {videoOpen ? <X className="size-3.5" aria-hidden="true" /> : <Film className="size-3.5" aria-hidden="true" />}
+                    {videoOpen ? bt("영상 닫기", "Close study") : bt("카메라 스터디 보기", "Watch camera study")}
+                  </button>
+                ) : null}
+              </div>
             </div>
-          </div>
 
-          <div
-            role="group"
-            aria-label={bt("시청각 오디션 프리셋", "Audio-visual audition presets")}
-            className="mt-3 flex flex-wrap gap-2"
-          >
-            {REVIEW_PRESETS.map((preset) => {
-              const selected = preset.id === activePreset.id;
-              return (
-                <button
-                  key={preset.id}
-                  type="button"
-                  data-testid={`pinned-review-av-preset-${preset.id}`}
-                  aria-pressed={selected}
-                  onClick={() => handleSelectPreset(preset.id)}
-                  className={cn(
-                    CHIP_BTN,
-                    selected
-                      ? "border-accent bg-accent-soft text-accent"
-                      : "border-line bg-panel text-fg-2 hover:border-accent/50 hover:text-fg",
-                  )}
+            <div
+              role="group"
+              aria-label={bt("시청각 오디션 프리셋", "Audio-visual audition presets")}
+              className="mt-3 flex flex-wrap gap-2"
+            >
+              {REVIEW_PRESETS.map((preset) => {
+                const selected = preset.id === activePreset.id;
+                return (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    data-testid={`pinned-review-av-preset-${preset.id}`}
+                    aria-pressed={selected}
+                    onClick={() => handleSelectPreset(preset.id)}
+                    className={cn(
+                      CHIP_BTN,
+                      selected
+                        ? "border-accent bg-accent-soft text-accent"
+                        : "border-line bg-panel text-fg-2 hover:border-accent/50 hover:text-fg",
+                    )}
+                  >
+                    {isKo ? preset.titleKo : preset.titleEn}
+                  </button>
+                );
+              })}
+            </div>
+
+            {audioOpen ? (
+              <div data-testid="pinned-review-audio-slot" className="mt-3 rounded-xl border border-accent/40 bg-panel p-3">
+                <span className="mb-2 block text-xs font-semibold text-fg">
+                  {presetAudioLabel}
+                </span>
+                <audio
+                  key={activePreset.id}
+                  data-testid="pinned-review-audio-player"
+                  controls
+                  preload="none"
+                  src={activePreset.audioSrc}
+                  aria-label={presetAudioLabel}
+                  className="w-full"
                 >
-                  {isKo ? preset.titleKo : preset.titleEn}
-                </button>
-              );
-            })}
+                  <track
+                    kind="captions"
+                    src={buildReviewCaptionVtt(presetTitle, artworkCaption)}
+                    srcLang={isKo ? "ko" : "en"}
+                    label={bt("자막", "Captions")}
+                    default
+                  />
+                </audio>
+              </div>
+            ) : null}
+
+            {videoOpen && activePreset.videoSrc ? (
+              <div data-testid="pinned-review-video-slot" className="mt-3 overflow-hidden rounded-xl border border-accent/40 bg-panel p-2">
+                <video
+                  key={activePreset.id}
+                  data-testid="pinned-review-video-player"
+                  controls
+                  preload="none"
+                  playsInline
+                  poster={activePreset.videoPoster}
+                  src={activePreset.videoSrc}
+                  aria-label={`${presetTitle} ${bt("미리보기 영상", "preview video")}`}
+                  className="aspect-video w-full rounded-lg object-cover"
+                >
+                  <track
+                    kind="captions"
+                    src={buildReviewCaptionVtt(presetTitle, artworkCaption)}
+                    srcLang={isKo ? "ko" : "en"}
+                    label={bt("자막", "Captions")}
+                    default
+                  />
+                </video>
+              </div>
+            ) : null}
           </div>
-
-          {audioOpen ? (
-            <div data-testid="pinned-review-audio-slot" className="mt-3 rounded-xl border border-accent/40 bg-panel p-3">
-              <span className="mb-2 block text-xs font-semibold text-fg">
-                {presetAudioLabel}
-              </span>
-              <audio
-                key={activePreset.id}
-                data-testid="pinned-review-audio-player"
-                controls
-                preload="none"
-                src={activePreset.audioSrc}
-                aria-label={presetAudioLabel}
-                className="w-full"
-              >
-                <track
-                  kind="captions"
-                  src={buildReviewCaptionVtt(presetTitle, artworkCaption)}
-                  srcLang={isKo ? "ko" : "en"}
-                  label={bt("자막", "Captions")}
-                  default
-                />
-              </audio>
-            </div>
-          ) : null}
-
-          {videoOpen && activePreset.videoSrc ? (
-            <div data-testid="pinned-review-video-slot" className="mt-3 overflow-hidden rounded-xl border border-accent/40 bg-panel p-2">
-              <video
-                key={activePreset.id}
-                data-testid="pinned-review-video-player"
-                controls
-                preload="none"
-                playsInline
-                poster={activePreset.videoPoster}
-                src={activePreset.videoSrc}
-                aria-label={`${presetTitle} ${bt("미리보기 영상", "preview video")}`}
-                className="aspect-video w-full rounded-lg object-cover"
-              >
-                <track
-                  kind="captions"
-                  src={buildReviewCaptionVtt(presetTitle, artworkCaption)}
-                  srcLang={isKo ? "ko" : "en"}
-                  label={bt("자막", "Captions")}
-                  default
-                />
-              </video>
-            </div>
-          ) : null}
-        </div>
+        </PageExtra>
       </section>
     </div>
   );

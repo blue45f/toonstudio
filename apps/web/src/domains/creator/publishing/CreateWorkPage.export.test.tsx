@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { readFileSync } from "node:fs";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -73,10 +74,14 @@ describe("CreateWorkPage CSV & Share", () => {
       </MemoryRouter>,
     );
 
-    const exportBtn = await screen.findByTestId("create-work-export-csv");
-    const copyBtn = screen.getByTestId("create-work-copy-link");
-    expect(exportBtn.className).toContain("min-h-11");
-    expect(copyBtn.className).toContain("min-h-11");
+    // 더보기 항목의 44px 높이는 scene.css의 .more-menu__item이 정한다.
+    const sceneCss = readFileSync(`${process.cwd()}/apps/web/src/shared/components/scene/scene.css`, "utf8");
+    expect(/\.more-menu__item \{[^}]*min-block-size: 2\.75rem/u.test(sceneCss)).toBe(true);
+    fireEvent.keyDown(await screen.findByRole("button", { name: "더보기" }), { key: "Enter" });
+    const exportBtn = await screen.findByRole("menuitem", { name: "작품 메타 CSV" });
+    const copyBtn = screen.getByRole("menuitem", { name: "작품 링크 복사" });
+    expect(exportBtn.className).toContain("more-menu__item");
+    expect(copyBtn.className).toContain("more-menu__item");
 
     fireEvent.click(exportBtn);
     expect(createObjectURL).toHaveBeenCalledTimes(1);

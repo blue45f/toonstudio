@@ -1,14 +1,26 @@
-import { ArrowUpRight, Calculator, ChevronDown, FileSpreadsheet, Film, Headphones, PackageCheck, Search, Store, Wand2 } from "lucide-react";
+import {
+  ArrowUpRight,
+  Calculator,
+  ChevronDown,
+  FileSpreadsheet,
+  Film,
+  Headphones,
+  Plus,
+  Search,
+  Wand2,
+} from "lucide-react";
 import { Suspense, useCallback, useMemo, useState } from "react";
 import { useLocation, useSearchParams } from "react-router-dom";
-import { TaskScreenNavigation } from "@/shared/components/task-screen-navigation";
+import { StatePicture } from "@/domains/auth/public/StatePicture";
+import { PageExtra } from "@/shared/components/scene/PageExtras";
+import { SceneHead } from "@/shared/components/scene/SceneHead";
+import { SellerScreenMenu } from "../components/SellerScreenMenu";
 import { useTaskScreen } from "@/shared/components/use-task-screen";
-import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
 
 import { MarketFitVisualHeroStrip } from "../components/MarketFitVisualHeroStrip";
 import { MarketGroupBuyCard } from "../components/MarketGroupBuyCard";
 import { MarketNavHeader } from "../components/MarketNavHeader";
-import { MarketSellerCenterTabs } from "../components/MarketSellerCenterTabs";
+import { marketSellerMoreItems } from "../components/market-seller-more";
 import { MarketSellerDashboard } from "../components/MarketSellerDashboard";
 import { MarketSellerListingCard } from "../components/MarketSellerListingCard";
 import { MarketplaceSellerSettlementPanel } from "../components/MarketplaceSellerSettlementPanel";
@@ -21,8 +33,12 @@ import "../components/market-library-experience.css";
 
 import { ownedResourceIds, readCurrentOwnerAssetPointEvents } from "@/domains/account/public/asset-points";
 import { requestAuthModalOpen } from "@/domains/auth/public/session/auth-modal-intent";
-import { ATELIER_ECOSYSTEM_PAGE_HEROES_24, ATELIER_ECOSYSTEM_SHOWCASE_8, NOTEBOOKLM_ECOSYSTEM_AUDIO_GUIDES_4, NOTEBOOKLM_ECOSYSTEM_VIDEO_OVERVIEWS_5 } from "@/shared/audio/atelier-ecosystem-media-packs";
-import { ActionableEmptyState } from "@/shared/components/ActionableEmptyState";
+import {
+  ATELIER_ECOSYSTEM_PAGE_HEROES_24,
+  ATELIER_ECOSYSTEM_SHOWCASE_8,
+  NOTEBOOKLM_ECOSYSTEM_AUDIO_GUIDES_4,
+  NOTEBOOKLM_ECOSYSTEM_VIDEO_OVERVIEWS_5,
+} from "@/shared/audio/atelier-ecosystem-media-packs";
 import { NowCard } from "@/shared/components/layout/NowCard";
 import { deriveNowCard } from "@/shared/components/layout/now-card-model";
 import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
@@ -31,7 +47,6 @@ import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useI18n } from "@/shared/lib/i18n";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
-import Link from "@/shared/navigation/router-link";
 import { useDocumentTitle, useMetaDescription } from "@/shared/seo/use-document-title";
 
 const LazyStudioMarketplaceSellerPanel = lazyRetry(
@@ -236,15 +251,21 @@ export function MarketSellerPage() {
   }, [viewerId, seller.myCampaigns, seller.myListings.length, listingById, bt]);
 
   return (
-    <Container size="wide" className="market-library-page py-7 sm:py-10">
-      <header className="mb-4">
-        <div className="mt-1 flex items-center gap-2">
-          <Store className="size-5 text-accent" aria-hidden="true" />
-          <h1 className="text-xl font-bold text-fg sm:text-2xl">
-            {bt("판매자 센터", "Seller center")}
-          </h1>
-        </div>
-      </header>
+    <Container size="wide" className="market-library-page py-4 sm:py-6">
+      <SceneHead
+        scene="signboard"
+        size="strip"
+        title={bt("판매자 센터", "Seller center")}
+        corner={<MarketNavHeader className="mb-0" />}
+        action={{ label: bt("소재 등록", "Register asset"), icon: Plus, to: "/market/publish" }}
+        moreLabel={bt("더보기", "More")}
+        more={[
+          { label: bt("명세서 만들기", "Build a manifest"), icon: Wand2, to: "/market/publish?section=publish#market-publish-preparation" },
+          ...(viewerId ? [{ label: bt("내 스토어", "My storefront"), icon: ArrowUpRight, to: `/market/creator/${encodeURIComponent(viewerId)}` }] : []),
+          ...(seller.allListings.length > 0 ? [{ id: "export-csv", label: bt("CSV 받기", "Download CSV"), icon: FileSpreadsheet, onSelect: handleExportCsv, disabled: filteredListings.length === 0 }] : []),
+          ...marketSellerMoreItems(bt, "center"),
+        ]}
+      />
 
       <MarketFitVisualHeroStrip
         variant="seller"
@@ -252,6 +273,7 @@ export function MarketSellerPage() {
         openCampaignCount={groupBuy.openCampaigns.length}
       />
 
+      <PageExtra>
       <details
         data-testid="market-seller-media-kit"
         className="group/media mb-5 rounded-2xl border border-line bg-panel/70 px-3 py-1 [word-break:keep-all]"
@@ -315,8 +337,9 @@ export function MarketSellerPage() {
           ) : null}
         </div>
       </details>
+      </PageExtra>
 
-      <TaskScreenNavigation
+      <SellerScreenMenu
         label={bt("판매자 작업 화면", "Seller task screen")}
         items={[
           { id: "listings", label: bt("판매 리스팅", "Listings") },
@@ -346,18 +369,6 @@ export function MarketSellerPage() {
               {bt("판매자 리스팅", "Seller listings")}{" "}
               <span className="numeral tnum text-sm text-fg-3">{seller.allListings.length}</span>
             </h2>
-            {seller.allListings.length > 0 ? (
-              <button
-                type="button"
-                data-testid="seller-listings-export-csv"
-                disabled={filteredListings.length === 0}
-                onClick={handleExportCsv}
-                className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5 text-xs" })}
-              >
-                <FileSpreadsheet className="size-3.5" aria-hidden="true" />
-                {bt("리스팅 CSV 저장", "Export CSV")}
-              </button>
-            ) : null}
           </div>
 
           {seller.allListings.length > 0 ? (
@@ -390,17 +401,7 @@ export function MarketSellerPage() {
           ) : null}
 
           {seller.allListings.length === 0 ? (
-            <ActionableEmptyState
-              art="generic"
-              className="mt-4"
-              icon={Store}
-              title={bt("아직 등록된 판매 리스팅이 없어요", "No seller listings yet")}
-              description={bt(
-                "판매자 등록은 이 페이지 아래 판매 관리에서 할 수 있어요. 등록된 리스팅이 생기면 여기에 표시돼요.",
-                "Register as a seller in the seller tools below. Listings appear here once created.",
-              )}
-              primary={{ href: "/market/browse", label: bt("마켓 카탈로그 둘러보기", "Browse the market catalog") }}
-            />
+            <StatePicture className="mt-6" art="basket" title={bt("아직 등록된 판매 리스팅이 없어요", "No seller listings yet")} />
           ) : filteredListings.length === 0 ? (
             <div className="mt-4 rounded-2xl border border-dashed border-line bg-panel p-8 text-center">
               <p className="text-sm text-fg-2">{bt("조건에 맞는 판매 리스팅이 없어요.", "No listings match these filters.")}</p>
@@ -649,12 +650,6 @@ export function MarketSellerPage() {
               <h3 className="text-base font-bold text-fg">
                 {bt("로그인하면 판매자로 등록할 수 있어요", "Log in to sell as a creator")}
               </h3>
-              <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-fg-2">
-                {bt(
-                  "리스팅 등록·판매 상태 관리·공동구매 개설·정산 내역은 로그인한 계정 기준으로 기록돼요.",
-                  "Listing creation, sale status, group buys, and settlement records are kept per logged-in account.",
-                )}
-              </p>
               <button
                 type="button"
                 onClick={() =>
@@ -671,7 +666,7 @@ export function MarketSellerPage() {
 
       <details
         data-testid="market-seller-studio-submission-disclosure"
-        className="mt-6 rounded-2xl border border-line bg-panel p-4"
+        className="group/draft mt-6 rounded-2xl border border-line bg-panel p-4"
         onToggle={(event) => {
           if (event.currentTarget.open) setStudioDraftOpen(true);
         }}
@@ -680,8 +675,8 @@ export function MarketSellerPage() {
           onClick={() => setStudioDraftOpen(true)}
           className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-2 text-sm font-semibold text-fg transition-colors duration-150 hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent motion-reduce:transition-none [word-break:keep-all]"
         >
-          <span>{bt("스튜디오 소재 제출 초안 · 파일 무결성 점검", "Studio asset submission draft · File integrity check")}</span>
-          <span className="font-mono text-xs text-fg-3">{bt("SHA-256 · 제출 요건 확인", "SHA-256 · Readiness check")}</span>
+          <span>{bt("제출 전 점검", "Pre-submission check")}</span>
+          <ChevronDown size={18} aria-hidden="true" className="shrink-0 transition-transform duration-150 group-open/draft:rotate-180 motion-reduce:transition-none" />
         </summary>
         {studioDraftOpen ? (
           <div className="mt-4 border-t border-line pt-4">
@@ -692,39 +687,11 @@ export function MarketSellerPage() {
         ) : null}
       </details>
 
-      <SiteDisclosure title={bt("판매자 안내 · 마켓 이동", "Seller guide and market navigation")} className="mt-5">
-        <MarketNavHeader />
-        <MarketSellerCenterTabs active="center" />
-
-        <p className="mt-2 max-w-2xl text-sm leading-relaxed text-fg-2 [word-break:keep-all]">
-          {bt("로컬 활동 포인트 판매대와 공동구매를 관리하며, 서버 게시 소재는 소재 등록·패키지 관리 탭에서 다뤄요.", "Manage local activity-point listings and group buys here, and server assets in Register asset and Package management.")}
+      <PageExtra>
+        <p className="m-0 text-sm leading-relaxed text-fg-2 [word-break:keep-all]">
+          {bt("로컬 활동 포인트 판매대와 공동구매를 관리하며, 서버 게시 소재는 소재 등록·패키지 관리에서 다뤄요.", "Manage local activity-point listings and group buys here, and server assets in Register asset and Package management.")}
         </p>
-        <div className="mt-4 flex flex-wrap items-center gap-2">
-          <Link
-            href="/market/publish?section=publish#market-publish-preparation"
-            className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5" })}
-          >
-            <Wand2 className="size-3.5 text-accent" aria-hidden="true" />
-            {bt("7종 시각 매니페스트 빌더 열기", "Open 7-kind visual manifest builder")}
-          </Link>
-          <Link
-            href="/market/manage"
-            className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5" })}
-          >
-            <PackageCheck className="size-3.5 text-accent" aria-hidden="true" />
-            {bt("서버 게시 패키지·버전 관리", "Manage server-published packages & versions")}
-          </Link>
-          {viewerId ? (
-            <Link
-              href={`/market/creator/${encodeURIComponent(viewerId)}`}
-              className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5" })}
-            >
-              {bt("내 배급자 스토어 보기", "View my publisher storefront")}
-              <ArrowUpRight className="size-3.5" aria-hidden="true" />
-            </Link>
-          ) : null}
-        </div>
-      </SiteDisclosure>
+      </PageExtra>
     </Container>
   );
 }

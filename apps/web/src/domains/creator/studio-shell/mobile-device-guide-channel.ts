@@ -32,7 +32,10 @@ export function openStudioMobileDeviceGuideFromCommand(): void {
   if (typeof window === "undefined" || typeof document === "undefined") return;
   const route = parseStudioWorkspaceRoute(window.location);
   if (!route.valid) return;
-  // 메뉴 항목(초점이 있던 단추)에서 보낸다. 메뉴가 닫혀 단추가 사라지면 안내가 자기 단추로 초점을 돌린다.
-  const trigger = document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : document.body;
+  // 메뉴 항목은 메뉴가 닫히면 사라지고 접힌 안내는 태블릿에서 숨는다. 그래서 메뉴를 연 ⋯ 단추를 복귀 대상으로 넘긴다.
+  const active = document.activeElement instanceof HTMLElement ? document.activeElement : document.body;
+  const fromMenu = active === document.body || active.closest('[role="menu"], [role="menuitem"], [data-studio-clarity-menu-popover]') !== null;
+  const menuTrigger = fromMenu ? document.querySelector<HTMLElement>('button[data-studio-clarity-menu-trigger="true"]') : null;
+  const trigger = menuTrigger ?? active;
   requestStudioMobileDeviceGuide(`studio-editor-${route.surface}`, trigger);
 }

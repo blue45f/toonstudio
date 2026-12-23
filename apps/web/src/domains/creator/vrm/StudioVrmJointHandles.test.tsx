@@ -88,6 +88,7 @@ beforeEach(() => {
       }),
     },
     events: { connected: document.body },
+    invalidate: vi.fn(),
   };
 });
 

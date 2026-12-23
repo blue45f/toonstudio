@@ -1,25 +1,26 @@
-import { ArrowRight } from "lucide-react";
+import { useEffect, useRef } from "react";
+import type { CSSProperties } from "react";
 
+import { PictureTile } from "@/shared/components/scene/PictureTile";
+import type { SceneId } from "@/shared/components/scene/scene-media";
 import { usePointerTilt } from "@/shared/hooks/use-pointer-tilt";
-import Link from "@/shared/navigation/router-link";
-
-export type AboutSpectrumDomain = "draw" | "3d" | "character" | "market" | "collab";
+import { jobArt } from "@/shared/lib/job-art";
 
 export interface AboutWorkflowStepItem {
   readonly id: "plan" | "stage3d" | "create" | "review" | "publish";
   readonly href: string;
-  readonly domain: AboutSpectrumDomain;
-  readonly iconSrc: string;
-  readonly ko: { readonly title: string; readonly output: string };
-  readonly en: { readonly title: string; readonly output: string };
+  readonly scene: SceneId;
+  readonly ko: { readonly short: string; readonly title: string; readonly output: string };
+  readonly en: { readonly short: string; readonly title: string; readonly output: string };
 }
 
 export interface AboutAudienceItem {
   readonly href: string;
-  readonly domain: AboutSpectrumDomain;
-  readonly iconSrc: string;
-  readonly ko: { readonly title: string; readonly cta: string };
-  readonly en: { readonly title: string; readonly cta: string };
+  /** 직무 그림 이름. 직무가 아닌 역할은 scene을 쓴다. */
+  readonly job?: string;
+  readonly scene?: SceneId;
+  readonly ko: { readonly short: string; readonly title: string; readonly cta: string };
+  readonly en: { readonly short: string; readonly title: string; readonly cta: string };
 }
 
 const WORLD_STAGE_STEPS = [
@@ -93,6 +94,7 @@ export function AboutCreationWorldBanner({ locale }: { readonly locale: "ko" | "
   );
 }
 
+/** 번호와 그림, 짧은 이름만 보이는 한 줄. 순서가 있는 목록이라 타일 줄을 ol로 그린다. */
 export function AboutWorkflowPipelineList({
   locale,
   steps,
@@ -103,51 +105,16 @@ export function AboutWorkflowPipelineList({
   return (
     <ol
       data-testid="about-workflow-pipeline"
-      className="about-overview__steps mt-5"
+      className="picture-grid about-overview__strip"
+      data-flow="row"
+      style={{ "--picture-min": "6.5rem" } as CSSProperties}
       aria-label={locale === "en" ? "Five stages of a work" : "작품이 지나는 다섯 단계"}
     >
       {steps.map((step, index) => {
         const copy = locale === "en" ? step.en : step.ko;
-        const stepNumber = String(index + 1).padStart(2, "0");
         return (
-          <li key={step.id} className="relative min-w-0">
-            <Link
-              href={step.href}
-              data-spectrum-domain={step.domain}
-              className="about-overview__step atelier-chromatic-card min-h-11 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-            >
-              <span className="flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-2">
-                  <span className="atelier-visual-strip__index">{stepNumber}</span>
-                  <span
-                    aria-hidden="true"
-                    data-spectrum-domain={step.domain}
-                    className="atelier-emblem-stage size-10 p-1"
-                  >
-                    <img
-                      src={step.iconSrc}
-                      alt=""
-                      width={256}
-                      height={256}
-                      loading="lazy"
-                      decoding="async"
-                      className="size-full object-contain"
-                    />
-                  </span>
-                </span>
-                {index < steps.length - 1 ? (
-                  <ArrowRight size={15} className="shrink-0 text-fg-3" aria-hidden="true" />
-                ) : null}
-              </span>
-
-              <span className="mt-4 flex items-center justify-between gap-2 font-bold text-fg [word-break:keep-all]">
-                {copy.title}
-                <ArrowRight size={15} className="shrink-0 text-fg-3" aria-hidden="true" />
-              </span>
-              <span className="mt-1 text-sm leading-6 text-fg-2 [word-break:keep-all]">
-                {copy.output}
-              </span>
-            </Link>
+          <li key={step.id} className="min-w-0">
+            <PictureTile to={step.href} label={`${index + 1} ${copy.short}`} description={`${copy.title}: ${copy.output}`} scene={step.scene} />
           </li>
         );
       })}
@@ -164,45 +131,34 @@ export function AboutAudienceRoleGrid({
   readonly activeRoleHref: string;
   readonly audiences: readonly AboutAudienceItem[];
 }) {
+  const row = useRef<HTMLUListElement>(null);
+  // 폰에서는 한 줄을 옆으로 밀어 보므로, 주소로 고른 역할이 가려져 있지 않게 줄 안에서만 옮긴다.
+  useEffect(() => {
+    const list = row.current;
+    const tile = list?.querySelector(".picture-tile__check")?.closest("li");
+    if (list && tile) list.scrollLeft += tile.getBoundingClientRect().left - list.getBoundingClientRect().left;
+  }, [activeRoleHref]);
+
   return (
     <ul
+      ref={row}
       data-testid="about-audience-role-grid"
-      className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5"
+      className="about-overview__roles about-overview__strip"
       aria-label={locale === "en" ? "Starting points by role" : "역할별 시작점"}
     >
       {audiences.map((audience) => {
         const copy = locale === "en" ? audience.en : audience.ko;
-        const isHighlighted = activeRoleHref === audience.href;
+        const art = audience.job ? jobArt(audience.job) : undefined;
         return (
           <li key={audience.href} className="min-w-0">
-            <Link
-              href={audience.href}
-              data-spectrum-domain={audience.domain}
-              className={`about-overview__audience atelier-chromatic-card group flex h-full min-h-16 flex-col items-start gap-3 rounded-xl p-3.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70 sm:p-4 ${isHighlighted ? "ring-2 ring-accent/60" : ""}`}
-            >
-              <span
-                aria-hidden="true"
-                data-spectrum-domain={audience.domain}
-                className="atelier-emblem-stage size-13 shrink-0 p-1.5"
-              >
-                <img
-                  src={audience.iconSrc}
-                  alt=""
-                  width={256}
-                  height={256}
-                  loading="lazy"
-                  decoding="async"
-                  className="size-full object-contain"
-                />
-              </span>
-              <span className="min-w-0">
-                <span className="block break-keep text-sm font-bold text-fg sm:text-base">{copy.title}</span>
-                <span className="mt-0.5 flex items-center gap-1 break-keep text-sm font-semibold text-fg-2">
-                  {copy.cta}
-                  <ArrowRight size={13} className="shrink-0" aria-hidden="true" />
-                </span>
-              </span>
-            </Link>
+            <PictureTile
+              to={audience.href}
+              label={copy.short}
+              description={`${copy.title}: ${copy.cta}`}
+              selected={activeRoleHref === audience.href}
+              {...(audience.scene ? { scene: audience.scene } : {})}
+              {...(art ? { art: <img src={art} alt="" width={480} height={480} loading="lazy" decoding="async" /> } : {})}
+            />
           </li>
         );
       })}

@@ -11,6 +11,7 @@ import type {
   StudioRevisionRecord,
 } from "../project-graph/studio-project-graph-contract";
 import { createProductionDemoProject } from "./production-demo";
+import { openProductionFold } from "./production-fold-test-utils";
 import { ProductionManuscriptWorkspace } from "./ProductionManuscriptWorkspace";
 
 const f = vi.hoisted(() => ({
@@ -167,6 +168,12 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
+/** 보기 이름표를 열어 화면을 바꾼다. */
+function chooseView(name: string) {
+  fireEvent.keyDown(screen.getByRole("button", { name: /원고 운영 보기$/u }), { key: "Enter" });
+  fireEvent.click(screen.getByRole("menuitemcheckbox", { name }));
+}
+
 describe("ProductionManuscriptWorkspace", () => {
   it("projects real revision, final and required-feedback state for one episode", async () => {
     render(
@@ -182,6 +189,8 @@ describe("ProductionManuscriptWorkspace", () => {
     expect(await screen.findByRole("heading", { name: "공정별 원고, 버전, 피드백" })).toBeTruthy();
     expect(screen.getAllByText("12화 작화 원고").length).toBeGreaterThan(0);
     expect(screen.getAllByText("12화 대본").length).toBeGreaterThan(0);
+    await openProductionFold("manuscript-lifecycle");
+    await openProductionFold("manuscript-status");
     expect(screen.getByText("HEAD · 최근 작업")).toBeTruthy();
     expect(screen.getAllByText("FINAL · 승인 기준").length).toBeGreaterThan(0);
     expect(screen.getAllByText(/FINAL 이후 변경/).length).toBeGreaterThan(0);
@@ -203,9 +212,7 @@ describe("ProductionManuscriptWorkspace", () => {
     );
 
     await screen.findAllByText("12화 작화 원고");
-    await act(async () => {
-      fireEvent.click(within(screen.getByRole("tablist", { name: "원고 운영 보기" })).getByRole("tab", { name: "피드백" }));
-    });
+    chooseView("피드백");
     // 피드백 화면을 publication한 뒤 등록된 lazy import와 고정 검수본 반영을 기다린다.
     await act(async () => { await vi.dynamicImportSettled(); });
     expect(await screen.findByRole("heading", { name: "고정 원고 피드백" })).toBeTruthy();
@@ -296,7 +303,7 @@ describe("ProductionManuscriptWorkspace", () => {
     );
 
     await screen.findAllByText("12화 작화 원고");
-    fireEvent.click(within(screen.getByRole("tablist", { name: "원고 운영 보기" })).getByRole("tab", { name: "공유·내보내기" }));
+    chooseView("공유·내보내기");
     expect(await screen.findByText("DELIVERY HUB review-image")).toBeTruthy();
   });
 
@@ -318,8 +325,7 @@ describe("ProductionManuscriptWorkspace", () => {
     document.body.append(boundary);
     boundary.focus();
     fireEvent.keyDown(boundary, { key: "2" });
-    expect(screen.getByRole("tab", { name: "공정·원고" }).getAttribute("aria-selected"))
-      .toBe("true");
+    expect(screen.getByRole("button", { name: "공정·원고, 원고 운영 보기" })).toBeTruthy();
     expect(screen.queryByText("VERSION STACK PANEL")).toBeNull();
     boundary.remove();
   });
@@ -345,6 +351,6 @@ describe("ProductionManuscriptWorkspace", () => {
     fireEvent.blur(search);
     fireEvent.keyDown(window, { key: "3" });
     expect(await screen.findByText("VERSION STACK PANEL")).toBeTruthy();
-    expect(screen.getByRole("tab", { name: "버전·비교" }).getAttribute("aria-selected")).toBe("true");
+    expect(screen.getByRole("button", { name: "버전·비교, 원고 운영 보기" })).toBeTruthy();
   });
 });

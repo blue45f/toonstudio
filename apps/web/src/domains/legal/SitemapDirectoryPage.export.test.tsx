@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, fireEvent } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -44,7 +44,9 @@ describe("SitemapDirectoryPage CSV & tier deep-link", () => {
 
     const activeTierLink = container.querySelector('[data-tier-active="true"]');
     expect(activeTierLink?.getAttribute("href")).toContain("tier=labs");
-    expect(screen.getByTestId("sitemap-directory-copy-link").className).toContain("min-h-11");
-    expect(screen.getByTestId("sitemap-directory-export-csv").className).toContain("min-h-11");
+    fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    expect(screen.getByRole("menuitem", { name: "디렉터리 주소 복사" })).toBeTruthy();
+    expect(screen.getByRole("menuitem", { name: "전체 경로 CSV" })).toBeTruthy();
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
   });
 });

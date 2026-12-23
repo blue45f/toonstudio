@@ -1,5 +1,5 @@
 // 작가 성장·IP 작업대의 화면 조각 — 섹션 머리글, 입력 라벨, 정책 배지, 섹션별 안내.
-import { CheckCircle2, Info, Lock, type LucideIcon } from "lucide-react";
+import { CheckCircle2, ChevronDown, Info, Lock, type LucideIcon } from "lucide-react";
 import { useId, type ReactNode } from "react";
 
 import { bi } from "./growth-ip-shared";
@@ -9,7 +9,6 @@ import { cn } from "@/shared/lib/utils";
 export function GrowthSection({
   id,
   icon: Icon,
-  eyebrow,
   title,
   description,
   notice,
@@ -17,7 +16,6 @@ export function GrowthSection({
 }: {
   id: string;
   icon: LucideIcon;
-  eyebrow: string;
   title: string;
   description: string;
   /** 이 섹션에서 방금 한 일의 결과 — 누른 버튼 가까이에 보여 준다. */
@@ -27,19 +25,14 @@ export function GrowthSection({
   const headingId = `${id}-title`;
   return (
     <section id={id} aria-labelledby={headingId} className="mt-6 scroll-mt-28 break-keep [overflow-wrap:break-word]">
-      <header className="mb-4 flex items-start gap-3">
-        <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent">
-          <Icon size={19} strokeWidth={1.5} />
-        </span>
-        <div className="min-w-0">
-          <p className="text-xs font-semibold uppercase tracking-[0.1em] text-accent">{eyebrow}</p>
-          <h2 id={headingId} className="mt-1 text-xl font-semibold leading-[1.25] tracking-[-0.02em] text-fg sm:text-2xl">
-            {title}
-          </h2>
-          <p className="mt-1.5 max-w-4xl text-pretty text-sm leading-[1.65] tracking-[-0.01em] text-fg-2">
-            {description}
-          </p>
-        </div>
+      <header className="mb-4">
+        <h2 id={headingId} className="m-0 flex items-center gap-2 text-lg font-semibold leading-[1.25] text-fg sm:text-xl">
+          <Icon size={20} strokeWidth={1.5} aria-hidden className="shrink-0 text-accent" />
+          {title}
+        </h2>
+        <GrowthMoreNote label={bi("안내", "About this")}>
+          <p className="m-0">{description}</p>
+        </GrowthMoreNote>
       </header>
       {/* 알림 영역은 늘 두고 내용만 바꾼다 — 나중에 끼워 넣은 live region은 화면낭독기가 놓치기 쉽다. */}
       <div
@@ -55,6 +48,19 @@ export function GrowthSection({
       </div>
       {children}
     </section>
+  );
+}
+
+/** 긴 설명은 한 단어로 접어 둔다. 글은 그대로 두고 자리만 옮긴다. */
+export function GrowthMoreNote({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <details className="group">
+      <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1 rounded-lg text-sm text-fg-2 hover:text-fg focus-visible:outline-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
+        {label}
+        <ChevronDown size={16} aria-hidden className="transition-transform group-open:rotate-180 motion-reduce:transition-none" />
+      </summary>
+      <div className="max-w-4xl text-pretty pb-2 text-sm leading-[1.65] text-fg-2">{children}</div>
+    </details>
   );
 }
 
@@ -88,17 +94,14 @@ export function GrowthField({
   );
 }
 
-/** 허용·제한을 색·아이콘·글자로 함께 보여 준다. */
+/** 허용은 체크, 제한은 자물쇠. 글자는 화면 읽기와 도움말로 함께 준다. */
 export function PolicyBadge({ allowed }: { allowed: boolean }) {
+  const label = allowed ? bi("허용", "Allowed") : bi("제한", "Restricted");
+  const Icon = allowed ? CheckCircle2 : Lock;
   return (
-    <span
-      className={cn(
-        "inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-0.5 text-xs font-semibold text-fg",
-        allowed ? "bg-good/15 text-good" : "bg-bad/10 text-bad",
-      )}
-    >
-      {allowed ? <CheckCircle2 size={12} strokeWidth={1.5} aria-hidden /> : <Lock size={12} strokeWidth={1.5} aria-hidden />}
-      {allowed ? bi("허용", "Allowed") : bi("제한", "Restricted")}
+    <span title={label} className={cn("inline-grid size-7 shrink-0 place-items-center rounded-full", allowed ? "bg-good/15 text-good" : "bg-bad/10 text-bad")}>
+      <Icon size={16} strokeWidth={2} aria-hidden />
+      <span className="sr-only">{label}</span>
     </span>
   );
 }

@@ -6,6 +6,7 @@ import { createElement } from "react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { LAYOUT_SITE_NAVIGATION } from "@/shared/components/layout/layout-site-navigation";
 import { SiteHeader } from "@/shared/components/site-header";
 import { useI18n } from "@/shared/lib/i18n";
 
@@ -85,7 +86,7 @@ describe("purpose-first product UX foundation", () => {
   ])("keeps the $pathname dock purpose separate from the exact drawer destination", async ({ pathname, dockLabel, dockHref, drawerLabel, href, current }) => {
     useI18n.getState().setLang("ko");
     vi.stubGlobal("matchMedia", (query: string) => ({
-      matches: query === "(max-width: 1179px)",
+      matches: query === LAYOUT_SITE_NAVIGATION.mobileQuery,
       addEventListener: vi.fn(),
       removeEventListener: vi.fn(),
     }));
@@ -100,11 +101,13 @@ describe("purpose-first product UX foundation", () => {
 
     fireEvent.click(more);
     const drawer = await screen.findByRole("dialog", { name: "전체 메뉴" });
+    // 메뉴 목록은 서랍이 열린 뒤 따로 불러온다. 불러오는 동안의 임시 링크가 아니라 완성된 목록을 본다.
+    await within(drawer).findByRole("searchbox");
+    const help = within(drawer).getByRole("link", { name: "도움말" });
     const destination = within(drawer).getByRole("link", { name: drawerLabel });
     expect(destination.getAttribute("href")).toBe(href);
     expect(destination.getAttribute("aria-current")).toBe(current);
 
-    const help = within(drawer).getByRole("link", { name: "도움말" });
     expect(help.getAttribute("href")).toBe("/help");
     expect(help.hasAttribute("aria-current")).toBe(false);
 
@@ -145,8 +148,10 @@ describe("purpose-first product UX foundation", () => {
 
   it("previews random picks instead of forcing a detail redirect", () => {
     const source = readFileSync(RANDOM_PAGE, "utf8");
-    expect(source).toContain("다시 뽑기");
-    expect(source).toContain("이 작품 보기");
+    // 주사위로 다시 뽑고, 작품은 "열기"를 눌러야만 옮겨 간다.
+    expect(source).toContain("다시 굴리기");
+    expect(source).toContain("onSelect: reroll");
+    expect(source).toContain('bt("열기", "Open")');
     expect(source).not.toContain("router.replace");
   });
 });

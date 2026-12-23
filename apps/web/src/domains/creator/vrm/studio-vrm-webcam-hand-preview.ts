@@ -1,7 +1,7 @@
 import { Euler } from "three";
 
 import { isStudioHumanoidBoneName } from "./humanoid-bones";
-import { resolveFingerAdductPolarity, resolveFingerCurlPolarity } from "./studio-vrm-poser-utils";
+import { resolveFingerAxes, type FingerAxes } from "./studio-vrm-poser-utils";
 
 import type { VRM } from "@pixiv/three-vrm";
 import type { VrmBoneSmoother } from "./studio-vrm-bone-smoother";
@@ -10,7 +10,7 @@ type FingerAngles = Record<string, readonly [number, number, number]>;
 
 /** 추적·편집·저장이 같은 손가락 축을 쓴다. 모델별 축 탐색은 매 렌더 프레임 반복하지 않는다. */
 export function createStudioVrmWebcamHandPreview(vrm: VRM) {
-  const polarities = new Map<string, { curl: number; adduct: number }>();
+  const measured = new Map<string, FingerAxes>();
   const euler = new Euler();
   return (fingers: FingerAngles, smoother: VrmBoneSmoother, delta: number): FingerAngles => {
     const displayed: FingerAngles = {};
@@ -19,10 +19,10 @@ export function createStudioVrmWebcamHandPreview(vrm: VRM) {
       if (!entries.length) continue;
       const indexSpread = fingers[`${side}IndexProximal`]?.[1] ?? 0;
       const key = `${side}:${entries.reduce((sum, [, value]) => sum + value[2], 0) < 0}:${indexSpread < 0}`;
-      let axes = polarities.get(key);
+      let axes = measured.get(key);
       if (!axes) {
-        axes = { curl: resolveFingerCurlPolarity(vrm, fingers, side), adduct: resolveFingerAdductPolarity(vrm, fingers, side) };
-        polarities.set(key, axes);
+        axes = resolveFingerAxes(vrm, fingers, side);
+        measured.set(key, axes);
       }
       for (const [name, value] of entries) {
         if (!isStudioHumanoidBoneName(name)) continue;
@@ -30,7 +30,7 @@ export function createStudioVrmWebcamHandPreview(vrm: VRM) {
         if (!node) continue;
         euler.setFromQuaternion(smoother.smooth(name, value, delta), "XYZ");
         displayed[name] = [euler.x, euler.y, euler.z];
-        node.rotation.set(euler.x, euler.y * (name.includes("Thumb") ? -axes.adduct : axes.adduct), euler.z * axes.curl, "XYZ");
+        node.rotation.set(...axes.toModel(name, displayed[name]), "XYZ");
       }
     }
     return displayed;

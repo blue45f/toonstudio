@@ -25,8 +25,8 @@ describe("RoleWorkflowVisualizerSection 직군별 워크플로우 & 마일스톤
   it("6개 직군 탭과 8단계 SVG 노드 그래프를 렌더링하고 직군 전환 시 담당 단계 강조와 인수인계 패널을 갱신한다", () => {
     renderVisualizer();
 
-    const tablist = screen.getByRole("tablist", { name: /제작 직군 선택|Select production role/u });
-    const tabs = within(tablist).getAllByRole("tab");
+    const tablist = screen.getByRole("group", { name: /제작 직군 선택|Select production role/u });
+    const tabs = within(tablist).getAllByRole("button");
     expect(tabs).toHaveLength(WORKFLOW_ROLES.length);
     expect(tabs.map((tab) => tab.textContent)).toEqual(
       expect.arrayContaining([
@@ -46,9 +46,9 @@ describe("RoleWorkflowVisualizerSection 직군별 워크플로우 & 마일스톤
     expect(svg.querySelectorAll('[data-role-active="true"]')).toHaveLength(8);
 
     // '3D 배경' 직군으로 전환
-    const bg3dTab = within(tablist).getByRole("tab", { name: /3D 배경/u });
+    const bg3dTab = within(tablist).getByRole("button", { name: /3D 배경/u });
     fireEvent.click(bg3dTab);
-    expect(bg3dTab.getAttribute("aria-selected")).toBe("true");
+    expect(bg3dTab.getAttribute("aria-pressed")).toBe("true");
     expect(svg.querySelector('[data-workflow-svg-node="art3d"]')?.getAttribute("data-role-active")).toBe("true");
     expect(svg.querySelector('[data-workflow-svg-node="lettering"]')?.getAttribute("data-role-active")).toBe("false");
 

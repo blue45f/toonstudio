@@ -104,7 +104,9 @@ class PreviewPackageTests(unittest.TestCase):
         self.assertIn("i18n/app/${namespace}/${assetLocale}.json", loader)
         self.assertIn("APP_I18N_NAMESPACES.map(async (namespace)", loader)
         self.assertIn("appI18nAssetUrl(assetLocale, options.baseUrl, namespace)", loader)
-        self.assertNotIn("i18n/app/${assetLocale}.json", loader)
+        # 로더는 합본을 먼저 묻고, 없다는 답(404)에만 나눈 파일로 넘어간다. 합본을 빼도 번역이 남는 근거가 이 순서다.
+        self.assertRegex(loader, r"i18n/app/\$\{assetLocale\}\.json[\s\S]*?bundleResponse\.status === 404"
+                                 r"[\s\S]*?APP_I18N_NAMESPACES\.map\(async \(namespace\)")
         self.assertEqual(preview.MAX_PREVIEW_BYTES, 250_000_000)
 
     def test_archive_keeps_public_dependencies_and_does_not_change_production_dist(self):
@@ -332,6 +334,37 @@ class PreviewPackageTests(unittest.TestCase):
                         self.assertEqual(archive.extractfile("dist/" + name).read(), original[name])
             for name, content in original.items():
                 self.assertEqual((root / name).read_bytes(), content)
+
+    def test_budget_overflow_moves_wide_scenes_only_when_their_small_twin_stays(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp) / "dist"
+            scenes = "brand/ink-tide/scenes/"
+            common = {"index.html", scenes + "desk-small.webp", scenes + "alone.webp", scenes + "manifest.json",
+                      "brand/ink-tide/cuts/desk.webp", "brand/other/desk.webp", "brand/other/desk-small.webp"}
+            languages = {"i18n/app/footer/fr.json"}
+            wide = {scenes + "desk.webp"}
+            original = {name: name.encode() * 8 for name in common | languages | wide}
+            for name, content in original.items():
+                path = root / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(content)
+            primary_archive = Path(temp) / "preview.tar.gz"
+            supplemental_archive = Path(temp) / "supplement.tar.gz"
+
+            def package_pair(limit):
+                with patch.object(preview, "MAX_PREVIEW_BYTES", limit):
+                    return preview.package_preview(root, primary_archive, supplement=supplemental_archive)
+
+            # 번역만 옮겨도 한도에 들면 그림은 그대로 둔다.
+            self.assertEqual(package_pair(sum(len(original[name]) for name in common | wide))["supplementalSceneFiles"], 0)
+            result = package_pair(sum(len(original[name]) for name in common))
+            self.assertEqual(result["supplementalSceneFiles"], len(wide))
+            self.assertIn("wide scene pictures", result["restore"])
+            for filename, expected in [(primary_archive, common), (supplemental_archive, languages | wide)]:
+                with tarfile.open(filename) as archive:
+                    self.assertEqual(set(archive.getnames()), {"dist/" + name for name in expected})
+                    for name in expected:
+                        self.assertEqual(archive.extractfile("dist/" + name).read(), original[name])
 
     def test_split_archives_are_both_validated_before_write(self):
         with tempfile.TemporaryDirectory() as temp:

@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CommunityCafe } from "@/shared/lib/types";
 
 import { CafeDetailPage } from "./CafeDetailPage";
+import { AUTH_MODAL_REQUEST_EVENT } from "@/shared/lib/auth-modal-intent";
 
 const mocks = vi.hoisted(() => ({
   raw: vi.fn(),
@@ -40,9 +41,6 @@ vi.mock("./components/fan-cafe-panel", () => ({
 }));
 vi.mock("@/shared/components/share-page-button", () => ({
   SharePageButton: () => null,
-}));
-vi.mock("@/shared/motion-assets", () => ({
-  MotionIllustration: () => null,
 }));
 
 const publicCafeWithRules: CommunityCafe = {
@@ -89,6 +87,11 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+async function chooseMore(name: string) {
+  fireEvent.keyDown(await screen.findByRole("button", { name: "더보기" }), { key: "Enter" });
+  fireEvent.click(await screen.findByRole("menuitem", { name }));
+}
+
 describe("CafeDetailPage discovery links, rules tools & share gating", () => {
   it("쿠키 인증 계정이 바뀌면 이전 그룹 정보를 지우고 권한을 다시 확인한다", async () => {
     const initial = { ...mocks.state };
@@ -108,6 +111,25 @@ describe("CafeDetailPage discovery links, rules tools & share gating", () => {
       await waitFor(() => expect(mocks.raw).toHaveBeenCalledTimes(2));
       expect(screen.queryByTestId("fan-cafe-panel")).toBeNull();
     } finally { Object.assign(mocks.state, initial); }
+  });
+
+  it("비로그인 가입 단추는 초대 주소를 떠나지 않고 로그인 창을 연다", async () => {
+    const initial = { ...mocks.state };
+    const requested = vi.fn();
+    window.addEventListener(AUTH_MODAL_REQUEST_EVENT, requested);
+    try {
+      Object.assign(mocks.state, { userId: null, sessionToken: null });
+      mocks.raw.mockResolvedValue({ status: 200, ok: true, json: async () => ({ ...publicCafeWithRules, viewerIsMember: false, viewerRole: null, viewerMembershipState: "none", viewerCanPost: false }) });
+      render(<MemoryRouter initialEntries={["/community/cafes/fantasy-writers?invite=abc"]}>
+        <Routes><Route path="/community/cafes/:slug" element={<CafeDetailPage />} /></Routes>
+      </MemoryRouter>);
+      fireEvent.click(await screen.findByRole("button", { name: "로그인하고 가입하기" }));
+      expect(requested).toHaveBeenCalledOnce();
+      expect(screen.getByRole("heading", { level: 1 }).textContent).toContain(publicCafeWithRules.name);
+    } finally {
+      window.removeEventListener(AUTH_MODAL_REQUEST_EVENT, requested);
+      Object.assign(mocks.state, initial);
+    }
   });
 
   it("links genre and tags to /community/cafes filters, toggles >4 rules, and copies URL & rules summary", async () => {
@@ -138,11 +160,11 @@ describe("CafeDetailPage discovery links, rules tools & share gating", () => {
     expect(String(writeText.mock.calls[0]?.[0])).toContain("[판타지 연출 연구소]");
     expect(String(writeText.mock.calls[0]?.[0])).toContain("5. 질문 게시판 활용");
 
-    fireEvent.click(screen.getByTestId("cafe-copy-link-btn"));
+    await chooseMore("커뮤니티 주소 복사");
     await waitFor(() => expect(writeText).toHaveBeenCalledTimes(2));
     expect(String(writeText.mock.calls[1]?.[0])).toContain("/community/cafes/fantasy-writers");
 
-    fireEvent.click(screen.getByTestId("cafe-copy-invite-link-btn"));
+    await chooseMore("초대 코드 링크 복사");
     await waitFor(() => expect(writeText).toHaveBeenCalledTimes(3));
     expect(String(writeText.mock.calls[2]?.[0])).toContain("?invite=WELCOME7");
   });
@@ -163,7 +185,9 @@ describe("CafeDetailPage discovery links, rules tools & share gating", () => {
     );
 
     await screen.findByRole("heading", { level: 1 });
-    expect(screen.queryByTestId("cafe-copy-link-btn")).toBeNull();
-    expect(screen.queryByTestId("cafe-copy-invite-link-btn")).toBeNull();
+    fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    expect(await screen.findByRole("menuitem", { name: "탈퇴하기" })).toBeTruthy();
+    expect(screen.queryByRole("menuitem", { name: "커뮤니티 주소 복사" })).toBeNull();
+    expect(screen.queryByRole("menuitem", { name: "초대 코드 링크 복사" })).toBeNull();
   });
 });

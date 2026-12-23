@@ -1,18 +1,13 @@
-import {
-  ArrowRight,
-  BadgeCheck,
-  ChevronDown,
-  X,
-} from "lucide-react";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { BadgeCheck, X } from "lucide-react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 
-import { requestAuthModalOpen } from "@/domains/auth/public/session/auth-modal-intent";
 import { useSession } from "@/domains/auth/public/session/auth-session-store";
 import { useServiceCapabilityState } from "@/platform/service-capability-state";
 import { useElementHeight } from "@/shared/lib/overlay-clearance";
 import Link from "@/shared/navigation/router-link";
-import { betaOpenEventGateVariant } from "./beta-open-event-gate-policy";
+import { coversReading } from "./beta-event-reading-spot";
+import { betaOpenEventGateEligible } from "./beta-open-event-gate-policy";
 import { BETA_OPEN_EVENT, resolveMarketingEventStatus } from "./event-catalog";
 import {
   hasSeenMarketingEventForIdentity,
@@ -20,19 +15,25 @@ import {
 } from "./event-seen";
 import { useMarketingEventText } from "./marketing-event-copy";
 
+const BENEFIT_PICTURE = "/brand/ink-tide/states/stamp.webp";
 const ROUTE_VISIT_KEY = "toonstudio:beta-open:eligible-routes:v2";
 const MINIMUM_ENGAGEMENT_DELAY_MS = 8_000;
 const FALLBACK_REVEAL_DELAY_MS = 32_000;
 /** 화면이 스스로 밝힌 주 행동. 표지가 없으면 본문의 채움 강조 단추를 주 행동으로 본다. */
 const PRIMARY_ACTION_SELECTOR = '[data-primary-action], [data-plaza-primary="true"]';
 const CLEARANCE_PX = 12;
-/** 본문이 이미 요금·혜택을 설명하는 화면. 같은 혜택 카드를 펼쳐 띄우면 본문을 가리고 같은 말을 되풀이한다. */
+/** 스크롤이 이만큼 멎으면 글을 다 옮겨 읽은 것으로 보고 알약을 다시 보인다. */
+const SCROLL_SETTLE_MS = 450;
+const SCROLL_NOISE_PX = 4;
+/** 설 자리에 글이 있는지 다시 짚는 최소 간격. */
+const LOOK_GAP_MS = 120;
+/** 본문이 이미 요금·혜택을 설명하는 화면. 같은 혜택 알약을 바로 띄우면 같은 말을 되풀이한다. */
 const BENEFIT_PAGE_PREFIXES = ["/pricing", "/membership"] as const;
 const isBenefitPage = (path: string) => BENEFIT_PAGE_PREFIXES.some((prefix) => path === prefix || path.startsWith(`${prefix}/`));
-/** 구인·협업 화면(작업대가 없는 전체 공고 보기 포함). 펼친 카드가 필터 시트와 단계 도식을 덮으므로 접힌 칩으로 시작한다. */
+/** 구인·협업 화면(작업대가 없는 전체 공고 보기 포함). 알약이 필터 시트와 단계 도식에 걸리므로 접힌 칩으로 시작한다. */
 const isCollaborationPage = (path: string) => path === "/collaborate" || path.startsWith("/collaborate/");
 
-const OUTLINE_ACTION_CLASS = "inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-[var(--site-control-radius)] border border-line-strong bg-transparent px-3 text-xs font-semibold text-fg transition-colors duration-150 hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none";
+const OUTLINE_ACTION_CLASS = "inline-flex min-h-11 shrink-0 items-center justify-center whitespace-nowrap rounded-full border border-line-strong bg-transparent px-4 text-sm font-semibold text-fg transition-colors duration-150 hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none";
 
 function accentBackground(): string {
   const probe = document.createElement("span");
@@ -100,38 +101,37 @@ export function BetaOpenEventGate({ pathname }: { pathname: string }) {
   const text = useMarketingEventText();
   const { data: session, ready, status } = useSession();
   const [visible, setVisible] = useState(false);
-  const [detailsOpen, setDetailsOpen] = useState(false);
+  /** 아래로 읽어 내려가는 동안에는 물러나 있다. */
+  const [tucked, setTucked] = useState(false);
+  /** 설 자리에 글이나 단추가 있는 동안에는 비켜 준다. */
+  const [yielded, setYielded] = useState(false);
   // 광장 작업대가 있거나 카드가 주 행동과 겹치는 화면에서는 44px 접힌 칩으로 시작한다.
   const [collapsed, setCollapsed] = useState(false);
   const [lift, setLift] = useState(0);
   const [userExpanded, setUserExpanded] = useState(false);
   const compactAsideRef = useRef<HTMLElement>(null);
-  /** 이미 띄운 동안의 클릭·스크롤은 다시 띄우지 않는다(펼친 카드가 다시 접히지 않게). */
+  const benefitLinkRef = useRef<HTMLAnchorElement>(null);
+  /** 이미 띄운 동안의 클릭·스크롤은 다시 띄우지 않는다(펼친 알약이 다시 접히지 않게). */
   const shownRef = useRef(false);
   const serviceState = useServiceCapabilityState();
   const serviceDegraded = serviceState.status === "degraded";
   const userId = status === "authenticated" ? session?.user?.id ?? null : null;
   const signupMonths = BETA_OPEN_EVENT.signupFreeMonths;
-  const publicContentCount = BETA_OPEN_EVENT.minimumPublicContentCount;
-  const publicDays = BETA_OPEN_EVENT.minimumPublicDays;
   const active = resolveMarketingEventStatus(BETA_OPEN_EVENT) === "active";
-  const gateVariant = active ? betaOpenEventGateVariant(pathname) : null;
-  const eligible = gateVariant !== null;
-  const compact = gateVariant === "compact";
+  const eligible = active && betaOpenEventGateEligible(pathname);
   useElementHeight(compactAsideRef, "--beta-open-compact-height", visible);
 
   const dismiss = useCallback(() => {
     markMarketingEventSeen(BETA_OPEN_EVENT.id, userId);
     setVisible(false);
-    setDetailsOpen(false);
   }, [userId]);
 
   useEffect(() => {
     setVisible(false);
-    setDetailsOpen(false);
     setCollapsed(false);
     setUserExpanded(false);
     setLift(0);
+    setYielded(false);
     shownRef.current = false;
     // 서비스가 일부 기능을 쓸 수 없는 동안에는 가입 홍보를 띄우지 않는다.
     if (!ready || !eligible || serviceDegraded || hasSeenMarketingEventForIdentity(BETA_OPEN_EVENT.id, userId)) return undefined;
@@ -148,9 +148,8 @@ export function BetaOpenEventGate({ pathname }: { pathname: string }) {
       if (!interactionOpen()) return;
       shownRef.current = false;
       setVisible(false);
-      setDetailsOpen(false);
     };
-    const reveal = () => {
+    const reveal = (whileScrolling: boolean) => {
       // 사용자가 연 탐색 메뉴·대화상자에는 홍보를 유예한다. 본문 FAQ는 대상이 아니다.
       if (interactionOpen()) return;
       if (hasSeenMarketingEventForIdentity(BETA_OPEN_EVENT.id, userId) || shownRef.current) return;
@@ -158,13 +157,14 @@ export function BetaOpenEventGate({ pathname }: { pathname: string }) {
       // 작은 기능 지도에서는 원고와 다음 단계 버튼이 가려지지 않도록 혜택을 접어 둔다.
       const mobileFeatureMap = /^\/features\/*$/iu.test(pathname) && window.matchMedia?.("(max-width: 47.99rem)").matches === true;
       setCollapsed(mobileFeatureMap || document.querySelector('[data-plaza-workbench="true"]') !== null || isBenefitPage(pathname) || isCollaborationPage(pathname));
+      setTucked(whileScrolling);
       setVisible(true);
     };
-    const onIntent = () => {
-      if (armed) reveal();
+    const onIntent = (event: Event) => {
+      if (armed) reveal(event.type === "scroll");
     };
     const armTimer = window.setTimeout(() => { armed = true; }, MINIMUM_ENGAGEMENT_DELAY_MS);
-    const fallbackTimer = window.setTimeout(reveal, visits > 1 ? 14_000 : FALLBACK_REVEAL_DELAY_MS);
+    const fallbackTimer = window.setTimeout(() => reveal(false), visits > 1 ? 14_000 : FALLBACK_REVEAL_DELAY_MS);
     const passive = { passive: true } as const;
     // 누르기와 떼기 사이에 안내가 클릭 대상을 가리지 않도록 완료된 클릭만 받는다.
     window.addEventListener("click", onIntent, passive);
@@ -196,6 +196,8 @@ export function BetaOpenEventGate({ pathname }: { pathname: string }) {
     const surface = collapsed ? card.querySelector("button") ?? card : card;
     let frame = 0;
     let applied = 0;
+    let lookedAt = Number.NEGATIVE_INFINITY;
+    let lookTimer = 0;
     let primaries = primaryActions(card, accent);
     let stale = false;
     const measure = () => {
@@ -221,6 +223,23 @@ export function BetaOpenEventGate({ pathname }: { pathname: string }) {
       const next = Math.max(0, Math.min(needed, resting.top - Math.max(0, headerBottom) - CLEARANCE_PX));
       applied = next;
       setLift((current) => (current === next ? current : next));
+      // 직접 펼쳤거나 초점이 안에 있으면 발밑에서 사라지지 않는다.
+      const held = userExpanded || card.contains(document.activeElement);
+      if (held) {
+        setYielded(false);
+        return;
+      }
+      // 스크롤하는 동안 프레임마다 짚지 않는다. 멈추면 마지막 자리를 한 번 더 본다.
+      const now = performance.now();
+      if (now - lookedAt >= LOOK_GAP_MS) {
+        lookedAt = now;
+        setYielded(coversReading(card, new DOMRect(resting.left, resting.top - next, resting.width, resting.height)));
+      } else if (lookTimer === 0) {
+        lookTimer = window.setTimeout(() => {
+          lookTimer = 0;
+          schedule();
+        }, LOOK_GAP_MS);
+      }
     };
     const schedule = () => {
       if (frame === 0) frame = window.requestAnimationFrame(measure);
@@ -248,36 +267,50 @@ export function BetaOpenEventGate({ pathname }: { pathname: string }) {
     sizes?.observe(document.body);
     return () => {
       if (frame !== 0) window.cancelAnimationFrame(frame);
+      window.clearTimeout(lookTimer);
       mutations?.disconnect();
       sizes?.disconnect();
       window.removeEventListener("scroll", schedule);
       window.removeEventListener("resize", schedule);
     };
-  }, [visible, collapsed, detailsOpen, userExpanded]);
+  }, [visible, collapsed, userExpanded]);
 
-  const openSignup = () => {
-    dismiss();
-    requestAuthModalOpen({
-      reason: "beta-event",
-      source: "engaged-beta-prompt",
-      mode: "signup",
-    });
-  };
+  // 펼치면 눌렀던 칩이 사라진다. 초점을 이어받을 곳으로 옮겨 키보드 사용자가 처음부터 다시 오지 않게 한다.
+  useEffect(() => {
+    if (visible && userExpanded) benefitLinkRef.current?.focus({ preventScroll: true });
+  }, [visible, userExpanded]);
+
+  // 아래로 스크롤하는 동안에는 숨고, 위로 가거나 멈추면 돌아온다. 초점이 안에 있으면 숨기지 않는다.
+  useEffect(() => {
+    if (!visible) return undefined;
+    let last = window.scrollY;
+    let settle = window.setTimeout(() => setTucked(false), SCROLL_SETTLE_MS);
+    const onScroll = () => {
+      const next = window.scrollY;
+      const moved = next - last;
+      window.clearTimeout(settle);
+      settle = window.setTimeout(() => setTucked(false), SCROLL_SETTLE_MS);
+      if (Math.abs(moved) < SCROLL_NOISE_PX) return;
+      last = next;
+      setTucked(moved > 0 && !compactAsideRef.current?.contains(document.activeElement));
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.clearTimeout(settle);
+      window.removeEventListener("scroll", onScroll);
+    };
+  }, [visible]);
 
   if (!visible || typeof document === "undefined") return null;
-  const authenticated = status === "authenticated";
+  const away = tucked || yielded;
   // 홈을 포함해 하단 탭이 있는 폭에서는 탭 위 기준선(--site-float-base)에 선다. 높이는 clearance로 게시한다.
   const mobileBottomClass = "bottom-[max(var(--site-float-base),var(--service-status-overlay-clearance,0px))] min-[1180px]:bottom-5";
-  const liftStyle = lift > 0 ? { translate: `0 ${-lift}px` } : undefined;
-  const cta = authenticated ? (
-    <Link href="/studio/new" onClick={dismiss} className={OUTLINE_ACTION_CLASS}>
-      {text(BETA_OPEN_EVENT.secondaryCta)}<ArrowRight size={14} strokeWidth={1.5} aria-hidden />
-    </Link>
-  ) : (
-    <button type="button" onClick={openSignup} className={OUTLINE_ACTION_CLASS}>
-      {text(BETA_OPEN_EVENT.primaryCta)}<ArrowRight size={14} strokeWidth={1.5} aria-hidden />
-    </button>
-  );
+  // 공용 배치 CSS가 transition을 bottom 하나로 정해 두므로 숨김 움직임까지 여기서 함께 적는다.
+  const placement: CSSProperties = {
+    ...(lift > 0 ? { translate: `0px ${-lift}px` } : {}),
+    ...(away ? { opacity: 0, transform: "translateY(8px)", pointerEvents: "none" } : {}),
+    transition: "bottom 180ms ease, opacity 200ms ease-out, transform 200ms ease-out",
+  };
 
   if (collapsed) {
     return createPortal(
@@ -287,8 +320,10 @@ export function BetaOpenEventGate({ pathname }: { pathname: string }) {
         aria-label={text({ ko: "베타 오픈 혜택", en: "Beta opening benefit" })}
         data-beta-open-prompt="engaged"
         data-beta-open-variant="collapsed"
-        style={liftStyle}
-        className={`pointer-events-none fixed right-3 ${mobileBottomClass} z-[175] sm:right-5`}
+        data-tucked={away ? "true" : undefined}
+        inert={away}
+        style={placement}
+        className={`pointer-events-none fixed right-3 ${mobileBottomClass} z-[175] motion-reduce:!transition-none sm:right-5`}
       >
         <button
           type="button"
@@ -308,120 +343,34 @@ export function BetaOpenEventGate({ pathname }: { pathname: string }) {
     );
   }
 
-  // 레일형 탐색 표면에서는 한 줄 배너로 축소한다: 제목·CTA·닫기만 남겨
-  // 마지막 레일과 그리드 하단을 가리지 않는다 (discover D-5).
-  if (compact) {
-    return createPortal(
-      <aside
-        ref={compactAsideRef}
-        role="region"
-        aria-label={text({ ko: "베타 오픈 혜택", en: "Beta opening benefit" })}
-        data-beta-open-prompt="engaged"
-        data-beta-open-variant="compact"
-        style={liftStyle}
-        className={`pointer-events-auto fixed right-3 ${mobileBottomClass} z-[175] flex w-[min(26rem,calc(100vw-1.5rem))] items-center gap-2.5 overflow-hidden rounded-xl border border-line bg-panel px-3 py-2 text-fg shadow-[var(--elevation-2)] sm:right-5 sm:w-auto sm:max-w-[calc(100vw-2.5rem)] sm:px-4`}
-      >
-        <BadgeCheck size={16} strokeWidth={1.5} aria-hidden className="shrink-0 text-fg-2" />
-        <p aria-live="polite" className="min-w-0 flex-1 truncate text-xs font-medium leading-5 text-fg">
-          {text(BETA_OPEN_EVENT.title)}
-        </p>
-        {cta}
-        <button
-          type="button"
-          onClick={dismiss}
-          aria-label={text({ ko: "베타 혜택 닫기", en: "Dismiss beta benefit" })}
-          className="grid size-11 shrink-0 place-items-center rounded-lg text-fg-3 transition-colors duration-150 hover:bg-panel hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none"
-        >
-          <X size={18} strokeWidth={1.5} aria-hidden />
-        </button>
-      </aside>,
-      document.body,
-    );
-  }
-
-  const benefits = [
-    {
-      strong: { ko: "베타 기간", en: "During beta" },
-      body: { ko: "주요 서비스 이용료 무료 · 공정 사용 한도 적용", en: "Major services free · fair-use limits apply" },
-    },
-    {
-      strong: { ko: "회원가입", en: "Create an account" },
-      body: { ko: `가입일부터 ${signupMonths}개월 대상 서비스 무료`, en: `${signupMonths} months of eligible services free` },
-    },
-    {
-      strong: { ko: `공개 작품 ${publicContentCount}개`, en: `Publish ${publicContentCount} work` },
-      body: { ko: `${publicDays}일 공개 유지 시 가입일부터 최대 1년 무료(합산 아님)`, en: `Keep it public ${publicDays} days for up to 1 year free from signup (not added together)` },
-    },
-  ] as const;
-
+  // 그림·혜택·받기·닫기 한 줄이 전부다. 자세한 조건은 받기로 들어간 화면에 있다.
   return createPortal(
     <aside
       ref={compactAsideRef}
       role="region"
       aria-label={text({ ko: "베타 오픈 혜택", en: "Beta opening benefit" })}
       data-beta-open-prompt="engaged"
-      data-beta-open-variant="full"
-      style={liftStyle}
-      className={`pointer-events-auto fixed right-3 ${mobileBottomClass} z-[175] w-[min(26rem,calc(100vw-1.5rem))] overflow-hidden rounded-xl border border-line bg-panel text-fg shadow-[var(--elevation-2)] sm:right-5 sm:w-[min(30rem,calc(100vw-2.5rem))]`}
+      data-beta-open-variant="compact"
+      data-tucked={away ? "true" : undefined}
+      inert={away}
+      style={{ ...placement, width: "fit-content", maxWidth: "min(20rem, calc(100vw - 2rem))" }}
+      className={`pointer-events-auto fixed right-3 ${mobileBottomClass} z-[175] flex h-14 items-center gap-2 overflow-hidden rounded-full border border-line bg-panel ps-2 pe-1 text-fg shadow-[var(--elevation-2)] motion-reduce:!transition-none sm:right-5`}
     >
-      <div data-beta-open-header className="relative flex items-start gap-3 p-4">
-        <span data-beta-open-icon className="mt-0.5 shrink-0 text-fg-2">
-          <BadgeCheck size={18} strokeWidth={1.5} aria-hidden />
-        </span>
-        <div className="min-w-0 flex-1">
-          <h2 aria-live="polite" className="text-balance break-keep text-base font-semibold leading-6 text-fg">{text(BETA_OPEN_EVENT.title)}</h2>
-          <p data-beta-open-copy className="mt-1 break-keep text-xs leading-5 text-fg-2">
-            {text({
-              ko: "먼저 둘러본 뒤 필요할 때 가입하세요. 혜택과 조건은 한 화면에서 확인할 수 있어요",
-              en: "Explore first, then join when it is useful. Review every benefit and condition in one place",
-            })}
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={dismiss}
-          aria-label={text({ ko: "베타 혜택 닫기", en: "Dismiss beta benefit" })}
-          className="grid size-11 shrink-0 place-items-center rounded-[var(--site-control-radius)] text-fg-3 transition-colors duration-150 hover:bg-panel hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none"
-        >
-          <X size={18} strokeWidth={1.5} aria-hidden />
-        </button>
-      </div>
-
-      {detailsOpen ? (
-        <div className="relative divide-y divide-line/60 border-t border-line px-4 py-2">
-          {benefits.map((item) => (
-            <div key={item.strong.ko} className="flex items-start gap-2.5 py-2.5">
-              <BadgeCheck size={15} strokeWidth={1.5} className="mt-0.5 shrink-0 text-accent" aria-hidden />
-              <div>
-                <p className="text-xs font-medium text-fg-2">{text(item.strong)}</p>
-                <p className="mt-0.5 text-xs font-semibold leading-5 text-fg">{text(item.body)}</p>
-              </div>
-            </div>
-          ))}
-          <p className="py-2 text-xs leading-5 text-fg-3">
-            {text({
-              ko: "무료 기간 종료 후 일부 기능이 유료화될 수 있으며, 적용 전 충분히 안내해요",
-              en: "Some features may become paid after the free period, with advance notice before any change",
-            })}
-          </p>
-        </div>
-      ) : null}
-
-      <div data-beta-open-footer className="relative grid grid-cols-[minmax(0,1fr)_auto] gap-2 border-t border-line p-3 sm:flex sm:flex-wrap sm:justify-end sm:px-4">
-        <button
-          type="button"
-          aria-expanded={detailsOpen}
-          onClick={() => setDetailsOpen((current) => !current)}
-          className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-[var(--site-control-radius)] px-3 text-xs font-medium text-fg-2 transition-colors duration-150 hover:bg-raised hover:text-fg motion-reduce:transition-none"
-        >
-          <ChevronDown size={14} strokeWidth={1.5} className={detailsOpen ? "rotate-180" : undefined} aria-hidden />
-          {text(detailsOpen ? { ko: "조건 접기", en: "Hide terms" } : { ko: "혜택·조건", en: "Benefits & terms" })}
-        </button>
-        {cta}
-        <Link href="/events/beta-open" onClick={dismiss} className="col-span-2 inline-flex min-h-11 items-center justify-center text-xs font-medium text-fg-2 transition-colors duration-150 hover:text-fg motion-reduce:transition-none sm:mr-auto sm:order-first sm:col-auto">
-          {text({ ko: "전체 안내 보기", en: "View full details" })}
-        </Link>
-      </div>
+      <img src={BENEFIT_PICTURE} alt="" width={40} height={40} decoding="async" className="size-10 shrink-0 rounded-full object-cover" />
+      <p aria-live="polite" className="min-w-0 truncate text-sm font-semibold text-fg">
+        {text({ ko: `${signupMonths}개월 무료`, en: `${signupMonths} months free` })}
+      </p>
+      <Link ref={benefitLinkRef} href="/events/beta-open" onClick={dismiss} className={OUTLINE_ACTION_CLASS}>
+        {status === "authenticated" ? text({ ko: "보기", en: "View" }) : text({ ko: "받기", en: "Get it" })}
+      </Link>
+      <button
+        type="button"
+        onClick={dismiss}
+        aria-label={text({ ko: "베타 혜택 닫기", en: "Dismiss beta benefit" })}
+        className="grid size-11 shrink-0 place-items-center rounded-full text-fg-2 transition-colors duration-150 hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none"
+      >
+        <X size={18} strokeWidth={1.8} aria-hidden />
+      </button>
     </aside>,
     document.body,
   );

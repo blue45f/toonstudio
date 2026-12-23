@@ -15,7 +15,7 @@ import {
   readingRouteTime,
   readingStepHref,
 } from "./engineering-reading-routes";
-import { ENGINEERING_PAGES, ENGINEERING_PAGE_GROUPS, ENGINEERING_PATH_PAGES, findEngineeringPage } from "./engineering-tech-pages";
+import { ENGINEERING_PAGES, ENGINEERING_PATH_PAGES, findEngineeringPage } from "./engineering-tech-pages";
 
 vi.mock("@/shared/seo/use-document-title", () => ({ useDocumentTitle: vi.fn() }));
 
@@ -44,7 +44,7 @@ describe("기술 허브", () => {
       </MemoryRouter>,
     );
     // 기술 허브는 설명 문서 표면(합니다체)으로 선언된다(PageShell surfaceKind="explanation").
-    expect(container.firstElementChild?.getAttribute("data-tone")).toBe("formal");
+    expect(container.querySelector("[data-surface-kind=explanation]")?.getAttribute("data-tone")).toBe("formal");
 
     const pathSection = screen.getByRole("heading", { level: 2, name: /발표 동선|Talk path/u }).closest("section");
     if (!pathSection) throw new Error("talk path section is missing");
@@ -57,16 +57,19 @@ describe("기술 허브", () => {
       expect(card.textContent).toContain(page.readingMinutes ? `읽기 약 ${String(page.readingMinutes)}분` : `발표 ${String(page.talkMinutes ?? 0)}분`);
     });
 
-    const techNav = screen.getByRole("navigation", { name: /기술 문서 메뉴|Engineering documents/u });
-    expect(within(techNav).getAllByRole("link")).toHaveLength(ENGINEERING_PAGES.length);
-    for (const group of ENGINEERING_PAGE_GROUPS) {
-      const links = within(within(techNav).getByRole("group", { name: group.label.ko })).getAllByRole("link");
-      expect(links.map((link) => link.getAttribute("href"))).toEqual(
-        ENGINEERING_PAGES.filter((page) => page.group === group.id).map((page) => page.href),
-      );
-    }
-    expect(within(techNav).queryByRole("link", { current: "page" })).toBeNull();
-    expect(screen.getByRole("link", { name: /발표 모드 열기|Open presentation mode/u }).getAttribute("href")).toBe("/about/technology/deck");
+    // 첫 화면의 그림 격자에 기술 문서 전부와 따로 주소를 쓰는 문서 셋이 있다.
+    const grid = screen.getByRole("group", { name: /^(기술 문서|Engineering documents)$/u });
+    // 발표 모드는 머리의 첫 단추로 가므로 격자에 되풀이하지 않는다.
+    const documents = ENGINEERING_PAGES.filter((page) => page.id !== "deck");
+    const tiles = within(grid).getAllByRole("link");
+    expect(tiles.map((tile) => tile.getAttribute("href"))).toEqual([
+      ...documents.map((page) => page.href),
+      "/about/technology/infrastructure",
+      "/about/technology/benchmarks",
+      "/about/compare",
+    ]);
+    documents.forEach((page, index) => expect(tiles[index]?.textContent, page.id).toContain(page.label.ko));
+    expect(screen.getByRole("link", { name: /^(발표 모드|Presentation)$/u }).getAttribute("href")).toBe("/about/technology/deck");
   });
 });
 
@@ -97,7 +100,7 @@ describe("기술 허브 읽는 길", () => {
       expect(cards[index]?.textContent, entry.pageId).toContain(page.question?.ko ?? "질문 없음");
     });
 
-    // 시작점은 첫 두 화면 안, 즉 소개 메뉴 바로 뒤에 온다(챕터 도서관·상태 띠보다 앞).
+    // 시작점은 읽는 길 접기의 맨 앞에 온다(챕터 도서관·상태 띠보다 앞).
     const hero = screen.getByRole("heading", { level: 1 });
     expect(hero.compareDocumentPosition(start) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
@@ -153,7 +156,7 @@ describe("기술 허브 읽는 길", () => {
     // 도식의 "N · 이름" 단계가 발표 동선 다섯 단계와 같은 번호·이름이다.
     for (const page of ENGINEERING_PATH_PAGES) expect(figure?.textContent, page.id).toContain(`${String(page.step)} · ${page.label.ko}`);
     // 도식을 크게 볼 수 있다.
-    expect(screen.getByRole("button", { name: /크게 보기|Enlarge/u })).toBeTruthy();
+    expect(within(figure?.parentElement as HTMLElement).getByRole("button", { name: /크게 보기|Enlarge/u })).toBeTruthy();
   });
 
   it("찾아보기 구역은 도감과 지도, 그리고 자료 묶음의 나머지 페이지와 영상을 빠짐없이 연다", () => {
@@ -163,7 +166,7 @@ describe("기술 허브 읽는 길", () => {
       </MemoryRouter>,
     );
 
-    const lookup = screen.getByRole("heading", { level: 2, name: /기술 도감|tech atlas/iu }).closest("section");
+    const lookup = screen.getByRole("heading", { level: 2, name: /기술 도감에서 찾기|tech atlas/iu }).closest("section");
     if (!lookup) throw new Error("look-up section is missing");
     const hrefs = within(lookup).getAllByRole("link").map((link) => link.getAttribute("href"));
     const expected = ENGINEERING_PAGES.filter((page) => (page.group === "resources" && page.id !== "atlas") || page.id === "videos").map((page) => page.href);
@@ -180,7 +183,10 @@ describe("기술 허브 읽는 길", () => {
       </MemoryRouter>,
     );
 
-    const section = screen.getByRole("heading", { level: 2, name: /원본은 기기에|Sources on the device/u }).closest("section");
+    // 첫 화면에는 이름만 남긴 구조도 하나, 자세한 데이터 지도는 접기 안에 둔다.
+    const brief = screen.getByRole("heading", { level: 2, name: /원본은 기기에|Sources on the device/u }).closest("section");
+    expect(brief?.querySelector("figure[data-diagram]")).toBeTruthy();
+    const section = screen.getByRole("heading", { level: 3, name: /데이터가 사는 곳|Where data lives/u }).closest("section");
     if (!section) throw new Error("architecture map section is missing");
     const more = within(section).getByRole("link", { name: /아키텍처 해설에서 자세히 보기|architecture guide/iu });
     expect(more.getAttribute("href")).toBe(findEngineeringPage("architecture").href);
@@ -238,7 +244,7 @@ describe("기술 허브 문서 도서관", () => {
 
     // 도서관은 카드가 길게 이어지므로 시작점·읽는 길·읽는 순서·발표 동선·찾아보기 뒤에 둔다. 길이 먼저 보여야 길게 헤매지 않는다.
     const libraryHeading = within(librarySection).getByRole("heading", { level: 2 });
-    for (const earlier of [/여기서 시작|Start with the structure/u, /길 고르기|Pick the route/u, /읽는 순서|reading order/iu, /발표 동선|Talk path/u, /기술 도감|tech atlas/iu]) {
+    for (const earlier of [/여기서 시작|Start with the structure/u, /길 고르기|Pick the route/u, /읽는 순서|reading order/iu, /발표 동선|Talk path/u, /기술 도감에서 찾기|tech atlas/iu]) {
       const heading = screen.getByRole("heading", { level: 2, name: earlier });
       expect(heading.compareDocumentPosition(libraryHeading) & Node.DOCUMENT_POSITION_FOLLOWING, String(earlier)).toBeTruthy();
     }

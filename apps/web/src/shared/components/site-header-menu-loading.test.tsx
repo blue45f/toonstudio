@@ -51,10 +51,15 @@ describe("전체 메뉴의 본문 준비", () => {
     await waitFor(() => expect(close).toBe(document.activeElement));
     const directory = within(dialog).getByRole("link", { name: "전체 기능" });
     expect(directory.getAttribute("href")).toBe("/sitemap/all");
-    fireEvent.keyDown(close, { key: "Tab", shiftKey: true });
+    // 도움말이 첫 초점 대상이고 전체 기능이 마지막이다. 처음 초점은 닫기에 둔다.
+    const help = within(dialog).getAllByRole("link")[0];
+    expect(help.getAttribute("href")).toBe("/help");
+    help.focus();
+    fireEvent.keyDown(help, { key: "Tab", shiftKey: true });
     expect(document.activeElement).toBe(directory);
     fireEvent.keyDown(directory, { key: "Tab" });
-    expect(document.activeElement).toBe(close);
+    expect(document.activeElement).toBe(help);
+    close.focus();
 
     await act(async () => pending.resolve(destinations));
     await within(dialog).findByRole("searchbox");
@@ -132,7 +137,7 @@ describe("전체 메뉴의 본문 준비", () => {
     const dialog = screen.getByRole("dialog");
     await within(dialog).findByRole("alert");
     expect(within(dialog).getByRole("link", { name: "전체 기능" }).getAttribute("href")).toBe("/sitemap/all");
-    const retry = within(dialog).getByRole("button", { name: "다시 시도" });
+    const retry = within(dialog).getByRole("button", { name: "common.retry.short" });
     retry.focus();
     fireEvent.click(retry);
     await within(dialog).findByRole("searchbox");

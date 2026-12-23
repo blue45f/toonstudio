@@ -231,7 +231,7 @@ export function CompetitorComparisonPage() {
   return (
     <Container size="wide" className="intro-page">
       <SceneHead
-        scene="weigh"
+        scene="twoframes"
         title={locale === "ko" ? "비교" : "Compare"}
         titleId="competitor-comparison-title"
         action={{ label: locale === "ko" ? "그려 보기" : "Draw", to: "/studio/new", icon: ArrowRight }}

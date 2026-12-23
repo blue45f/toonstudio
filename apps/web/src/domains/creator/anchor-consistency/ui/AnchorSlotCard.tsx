@@ -4,7 +4,7 @@
  * 칸 전체가 끌어다 놓는 곳이고, 같은 일을 하는 버튼이 따로 있다(키보드·스크린리더). 상태 글자는 색에만 기대지 않고
  * 글로 쓴다. 읽기 오류는 이유와 다음 행동을 함께 보여 준다.
  */
-import { Download, ImageOff, RotateCw, Trash2 } from "lucide-react";
+import { Download, RotateCw, Trash2 } from "lucide-react";
 import { useRef, useState, type ChangeEvent, type DragEvent } from "react";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
@@ -43,6 +43,24 @@ const STATUS_TONE: Readonly<Record<AnchorSlotState["status"], string>> = {
   failed: "border-bad/40 text-bad",
   cancelled: "border-warn/40 text-warn",
 };
+
+/** 위에서 내려다본 머리. 코끝이 향하는 쪽이 이 칸에 넣을 각도다. 아래가 정면이다. */
+function AngleMark({ degrees }: { readonly degrees: number }) {
+  const at = (offset: number, radius: number) => {
+    const turn = ((90 - degrees + offset) * Math.PI) / 180;
+    return { x: 32 + Math.cos(turn) * radius, y: 32 + Math.sin(turn) * radius };
+  };
+  const nose = [at(-24, 15), at(0, 27), at(24, 15)].map(({ x, y }) => `${x.toFixed(1)},${y.toFixed(1)}`).join(" ");
+  const eyes = [at(-40, 9), at(40, 9)];
+  return (
+    <svg viewBox="0 0 64 64" aria-hidden="true" className="h-3/5 w-3/5 text-fg-2">
+      <circle cx="32" cy="32" r="30" fill="none" stroke="currentColor" strokeOpacity="0.35" strokeWidth="1.5" strokeDasharray="3 4" />
+      <polygon points={nose} fill="var(--color-accent)" />
+      <circle cx="32" cy="32" r="15" fill="var(--color-card)" stroke="currentColor" strokeWidth="2.5" />
+      {eyes.map(({ x, y }) => <circle key={`${x}:${y}`} cx={x} cy={y} r="1.8" fill="currentColor" />)}
+    </svg>
+  );
+}
 
 export function AnchorSlotCard({
   angleId,
@@ -91,21 +109,21 @@ export function AnchorSlotCard({
           <h3 className="font-semibold text-fg">{angle}</h3>
           <p className="text-xs text-fg-3">{t("anchorLab.angle.degrees", { degrees: spec.azimuthDeg })}</p>
         </div>
-        <span className={cn("rounded-full border px-2 py-0.5 text-xs font-medium", STATUS_TONE[slot.status])}>
+        <span className={slot.status === "idle" ? "sr-only" : cn("rounded-full border px-2 py-0.5 text-xs font-medium", STATUS_TONE[slot.status])}>
           {t(SLOT_STATUS_KEYS[slot.status])}
         </span>
       </div>
 
-      <div className="grid aspect-[2/3] place-items-center overflow-hidden rounded-xl bg-panel">
+      <div className="grid aspect-square place-items-center overflow-hidden rounded-xl bg-panel">
         {filled && previewUrl ? (
           <img src={previewUrl} alt={t("anchorLab.slot.previewAlt", { angle })} className="h-full w-full object-contain" draggable={false} />
         ) : slot.status === "capturing" || slot.status === "queued" ? (
           <div aria-hidden="true" className="h-full w-full bg-raised motion-reduce:animate-none" />
         ) : (
-          <span className="grid place-items-center gap-1 px-2 text-center text-fg-3">
-            <ImageOff size={26} aria-hidden="true" />
-            <span className="text-xs">{t("anchorLab.slot.dropHint")}</span>
-          </span>
+          <>
+            <AngleMark degrees={spec.azimuthDeg} />
+            <span className="sr-only">{t("anchorLab.slot.dropHint")}</span>
+          </>
         )}
       </div>
 
@@ -128,7 +146,7 @@ export function AnchorSlotCard({
           type="button"
           disabled={!acceptsFiles}
           onClick={() => inputRef.current?.click()}
-          className={buttonClass({ variant: filled ? "outline" : "solid", size: "sm" })}
+          className={buttonClass({ variant: "outline", size: "sm" })}
         >
           {filled ? t("anchorLab.slot.replace") : t("anchorLab.slot.choose")}
         </button>

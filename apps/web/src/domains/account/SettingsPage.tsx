@@ -189,11 +189,11 @@ export function SettingsPage() {
   );
   const tabs = useMemo<readonly SettingsTileTab<SettingsTab>[]>(
     () => [
-      { id: "display", scene: "tone", label: bi("화면", "Display") },
-      { id: "sound", scene: "speed", label: bi("소리", "Sound") },
-      { id: "region", scene: "map", label: bi("언어", "Language") },
-      { id: "data", scene: "drawer", label: bi("데이터", "Data") },
-      { id: "account", scene: "crew", label: bi("계정", "Account") },
+      { id: "display", art: "theme", label: bi("화면", "Display") },
+      { id: "sound", art: "sound", label: bi("소리", "Sound") },
+      { id: "region", art: "language", label: bi("언어", "Language") },
+      { id: "data", art: "drawer", label: bi("데이터", "Data") },
+      { id: "account", art: "mirror", label: bi("계정", "Account") },
     ],
     [],
   );

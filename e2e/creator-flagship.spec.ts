@@ -232,7 +232,7 @@ for (const width of [320, 390, 820, 1440]) {
     await menuTrigger.click();
     const menu = page.getByRole("dialog", { name: "전체 메뉴", exact: true });
     await expect(menu).toBeVisible();
-    await menu.getByPlaceholder("메뉴 이름이나 하고 싶은 일 검색").fill("알림");
+    await menu.getByRole("searchbox", { name: "어떤 작업을 찾으세요?", exact: true }).fill("알림");
     const notifications = menu.locator(".site-menu-results").getByRole("link", { name: "알림 센터", exact: true });
     await expect(notifications).toBeVisible();
     await expect(notifications).toHaveAttribute("href", "/notifications");
@@ -387,13 +387,11 @@ for (const width of [320, 390, 912, 1024, 1280]) {
     await expect(quickDraw).toHaveAttribute("href", "/create");
     await quickDraw.focus();
     await expect(quickDraw).toBeFocused();
-    const importFiles = firstWork.getByRole("link", { name: "파일 열기", exact: true });
-    await expect(importFiles).toBeVisible();
-    await expect(importFiles).toHaveAttribute("href", "/studio/import");
     const startTrigger = firstWork.getByRole("button", { name: "다른 시작", exact: true });
     await startTrigger.press("Enter");
     const startOptions = width < 768 ? page.getByRole("dialog", { name: "다른 시작", exact: true }) : page.getByRole("menu");
     for (const [name, href] of [
+      ["파일 열기", "/studio/import"],
       ["시작 방법 모두 보기", STUDIO_START_GATEWAY_HREF],
       ["샘플 제작 흐름 보기", "/production/projects/sample-project/overview"],
       ["실습 과정으로 배우기", "/learn/studio"],

@@ -26,27 +26,14 @@
 .play-hero-art > .play-artwork { width: calc(100% + 26px); max-width: 610px; }
 .play-art-label { position: absolute; right: 10px; top: 5px; color: var(--color-fg-2); font-size: 12px; letter-spacing: 0.08em; font-family: var(--font-display), sans-serif; }
 .play-art-caption { font-size: 12px; color: var(--color-fg-2); text-align: center; letter-spacing: .015em; }
-.play-daily-row { display: grid; grid-template-columns: 1.35fr 1fr; gap: 22px; margin-top: 22px; }
-.play-daily { border: 1px solid var(--color-line); border-radius: 16px; padding: 23px 26px; background: var(--color-panel); }
-.play-daily-label { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
-.play-daily-label .play-eyebrow { color: var(--color-accent); }
-.play-daily-label time { font-size: 12px; color: var(--color-fg-2); font-variant-numeric: tabular-nums; }
-.play-daily-body { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; margin-top: 13px; }
-.play-daily h2 { font-size: 18px; font-weight: 700; line-height: 1.5; }
-.play-daily p { font-size: 12px; line-height: 1.6; color: var(--color-fg-2); margin-top: 4px; }
-.play-journal { display: flex; flex-direction: column; justify-content: center; padding: 19px 25px; border: 1px solid var(--color-line); border-radius: 16px; }
 .play-journal-counts { display: flex; justify-content: space-between; gap: 15px; margin: 7px 0 9px; }
 .play-journal-counts > div { display: flex; flex-direction: column; }
 .play-journal-counts strong { font-family: var(--font-display), sans-serif; font-size: 30px; font-weight: 600; line-height: 1.2; font-variant-numeric: tabular-nums; }
 .play-journal-counts span, .play-journal > p { font-size: 12px; line-height: 1.6; color: var(--color-fg-2); }
-.play-journal > p { font-size: 12px; }
 .play-recent { display: flex; align-items: center; flex-wrap: wrap; gap: 9px 16px; padding-top: 20px; font-size: 12px; color: var(--color-fg-2); }
 .play-recent > span { color: var(--color-accent); font-weight: 600; }
 .play-recent button { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; }
 .play-library { margin-top: 49px; scroll-margin-top: 100px; }
-.play-library-heading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 18px; margin-bottom: 23px; }
-.play-library-heading h2 { font-size: 25px; font-weight: 750; letter-spacing: -.03em; margin: 6px 0 8px; }
-.play-library-heading p { font-size: 13px; line-height: 1.7; color: var(--color-fg-2); }
 .play-filter-row { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; margin-bottom: 23px; }
 .play-filter-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
 .play-chip { display: inline-flex; min-height: 44px; align-items: center; justify-content: center; gap: 7px; padding: 8px 13px; border: 1px solid var(--color-line); border-radius: 8px; background: var(--color-panel); color: var(--color-fg-2); font-size: 12px; line-height: 1.4; transition: border-color 180ms, background 180ms; }
@@ -63,25 +50,12 @@
 .play-card-art { position: relative; overflow: hidden; width: 100%; aspect-ratio: 1.8; border-bottom: 1px solid var(--color-line); background: linear-gradient(135deg, var(--color-raised), var(--color-panel)); }
 .play-card-art .play-artwork { width: 100%; height: 100%; object-fit: contain; transition: transform 200ms; }
 .play-content-card:hover .play-card-art .play-artwork { transform: scale(1.025); }
-.play-card-favorite { position: absolute; top: 8px; right: 8px; display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid var(--color-line-strong); border-radius: 50%; color: var(--color-fg-2); background: var(--color-panel); }
-.play-card-favorite[aria-pressed="true"] { color: var(--spectrum-pigment-character, var(--color-accent)); border-color: var(--spectrum-pigment-character, var(--color-accent)); }
+.play-card-favorite { position: absolute; top: 8px; right: 8px; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; color: var(--spectrum-pigment-character, var(--color-accent)); background: var(--color-panel); pointer-events: none; }
 .play-page .comic-bubble { border-color: var(--color-line-strong); background: var(--color-panel); color: var(--color-fg); }
 .play-page .comic-dialogue[data-aside="true"] .comic-bubble { background: var(--color-raised); }
-.play-card-body { display: flex; flex: 1; flex-direction: column; width: 100%; padding: 21px; }
-.play-card-category { display: flex; justify-content: space-between; gap: 8px; color: var(--color-fg-2); font-size: 12px; }
-.play-card-category span { display: inline-flex; gap: 5px; align-items: center; }
-.play-card-category > span:first-child { color: var(--color-accent); font-weight: 600; }
-.play-card-body h3 { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin: 10px 0 8px; font-size: 19px; line-height: 1.45; font-weight: 700; letter-spacing: -.035em; }
-.play-card-body h3 svg { flex-shrink: 0; color: var(--color-fg-2); }
-.play-card-body p { color: var(--color-fg-2); font-size: 12px; line-height: 1.75; word-break: keep-all; }
-.play-card-mode { margin-top: auto; padding-top: 18px; font-size: 12px; color: var(--color-fg-2); }
 .play-empty { display: flex; flex-direction: column; gap: 16px; align-items: center; justify-content: center; min-height: 220px; padding: 34px 22px; border: 1px dashed var(--color-line-strong); border-radius: 16px; color: var(--color-fg-2); text-align: center; }
 .play-empty h2, .play-empty h3 { color: var(--color-fg); font-size: 19px; font-weight: 700; }
 .play-empty p { max-width: 55ch; font-size: 13px; line-height: 1.7; }
-.play-next-step { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: 28px; padding: 35px; margin-top: 43px; border: 1px solid var(--color-line); border-radius: 16px; background: var(--color-panel); }
-.play-next-step h2 { margin: 12px 0; font-size: 26px; line-height: 1.5; font-weight: 750; letter-spacing: -.04em; }
-.play-next-step p { color: var(--color-fg-2); font-size: 12px; line-height: 1.9; }
-.play-next-step > .play-actions { flex-direction: column; gap: 17px; }
 .play-footer { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: start; gap: 24px; padding-top: 28px; }
 .play-footer > div { flex: 1; min-width: min(100%, 270px); }
 .play-footer p { max-width: 100ch; color: var(--color-fg-2); font-size: 12px; line-height: 1.85; }
@@ -190,13 +164,10 @@
   .play-hero { padding: 35px 28px; gap: 0; min-height: 415px; }
   .play-hero-copy h1 { font-size: 40px; }
   .play-card-grid { gap: 16px; }
-  .play-card-body { padding: 17px; }
-  .play-card-body h3 { font-size: 17px; }
   .play-story-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .play-story-card { min-height: 220px; }
   .play-board-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .play-palette-controls { padding: 7px 6px 11px; }
-  .play-daily-row { grid-template-columns: 1.15fr 1fr; gap: 15px; }
   .play-panel-fields { grid-template-columns: 1fr 1fr; }
   .play-panel-fields > :first-child { grid-column: 1 / -1; }
 }
@@ -207,20 +178,10 @@
   .play-hero-art { min-height: 225px; max-height: 265px; }
   .play-hero-art > .play-artwork { width: min(100%, 450px); max-height: 230px; }
   .play-art-label { right: 5px; top: 0; }
-  .play-daily-row { grid-template-columns: 1fr; gap: 14px; }
-  .play-daily, .play-journal { padding: 20px; }
   .play-journal-counts { justify-content: start; gap: 44px; }
   .play-card-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 15px; }
-  .play-card-body h3 { font-size: 17px; }
-  .play-card-body p { font-size: 12px; }
-  .play-card-category { font-size: 12px; }
-  .play-card-mode { font-size: 12px; }
   .play-library { margin-top: 35px; }
-  .play-library-heading h2 { font-size: 23px; }
   .play-search { width: 100%; }
-  .play-next-step { padding: 26px 22px; }
-  .play-next-step h2 { font-size: 23px; }
-  .play-next-step > .play-actions { align-items: start; }
   .play-exercise-heading h2 { font-size: 23px; }
   .play-game-heading h1 { font-size: 26px; }
   .play-story-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -247,13 +208,8 @@
   .play-hero-copy .play-eyebrow { font-size: 12px; letter-spacing: .06em; }
   .play-hero-copy > .play-actions { gap: 15px; }
   .play-hero-notes { gap: 7px 10px; font-size: 12px; }
-  .play-card-grid { grid-template-columns: 1fr; gap: 19px; }
+  .play-card-grid { gap: 12px; }
   .play-card-art { aspect-ratio: 1.95; }
-  .play-card-body { padding: 19px; }
-  .play-card-body h3 { font-size: 20px; }
-  .play-card-body p { font-size: 13px; }
-  .play-card-category { font-size: 12px; }
-  .play-card-mode { font-size: 12px; }
   .play-filter-tabs { gap: 5px; }
   .play-chip { padding: 8px 11px; font-size: 12px; }
   .play-sketch-toolbar { padding: 9px; }
@@ -269,4 +225,36 @@
 @media (prefers-reduced-motion: reduce) {
   .play-page *, .play-page *::before, .play-page *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
   .play-content-card:hover, .play-content-card:hover .play-card-art .play-artwork { transform: none; }
+}
+
+.play-card-body { display: grid; gap: 4px; width: 100%; padding: 12px 14px 14px; }
+.play-card-body h3 { font-size: 16px; line-height: 1.35; font-weight: 700; word-break: keep-all; }
+
+/* 놀이 첫 화면 — 그림 카드가 먼저다. 설명은 카드 안의 도구에서 읽는다. */
+.play-today { margin: 0; font-size: 15px; color: var(--color-fg-2); }
+.play-today strong { color: var(--color-fg); font-weight: 750; }
+.play-card-time { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; color: var(--color-fg-2); font-variant-numeric: tabular-nums; }
+.play-folds { display: grid; gap: 12px; margin-top: 32px; }
+
+@media (max-width: 767px) {
+  .play-filter-row { gap: 10px; margin-bottom: 14px; }
+  .play-filter-tabs { flex-wrap: nowrap; overflow-x: auto; margin-inline: -4px; padding: 4px; scrollbar-width: none; }
+  .play-filter-tabs::-webkit-scrollbar { display: none; }
+  .play-filter-tabs > .play-chip { flex: none; }
+}
+
+.play-filter-row[hidden] { display: none; }
+/* 폰에서는 한 번에 한두 장만 크게 보고 고른다. */
+@media (max-width: 767px) {
+  .play-library { margin-top: 20px; }
+  .play-today { font-size: 14px; }
+  .play-today > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .play-card-grid { grid-template-columns: 1fr; }
+}
+/* 넓은 화면은 큰 그림 두 장과 작은 그림 세 장을 번갈아 놓는다. */
+@media (min-width: 1200px) {
+  .play-card-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .play-card-grid > li { grid-column: span 2; }
+  .play-card-grid > li:is(:nth-child(5n + 1), :nth-child(5n + 2)) { grid-column: span 3; }
+  .play-card-grid > li:is(:nth-child(5n + 1), :nth-child(5n + 2)) .play-card-art { aspect-ratio: 1.6; }
 }

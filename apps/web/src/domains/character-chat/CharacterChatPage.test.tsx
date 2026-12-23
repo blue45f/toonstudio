@@ -10,6 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { CharacterChatPage } from "./CharacterChatPage";
 import { useCharacterChatStore } from "./character-chat-store";
+import { useToastStore } from "@/shared/lib/toast-store";
 import { useI18n } from "@/shared/lib/i18n";
 import type {
   CharacterChatEngineInput,
@@ -59,26 +60,18 @@ describe("CharacterChatPage", () => {
     });
 
     renderPage();
-    expect(screen.getByText("지금은 파일럿 기간이에요")).toBeTruthy();
-    expect(screen.getByRole("link", { name: /AI 키 등록하러 가기/ }).getAttribute("href")).toBe(
-      "/settings/ai",
-    );
-    const shaperBridge = screen.getByTestId("character-chat-shaper-bridge");
-    expect(shaperBridge.getAttribute("href")).toBe("/studio/assets/characters/new");
-    expect(shaperBridge.className).toContain("min-h-11");
-
-    const storyworldBridge = screen.getByTestId("character-chat-storyworld-bridge");
-    expect(storyworldBridge.getAttribute("href")).toBe("/studio/storyworld?view=settings");
-    expect(storyworldBridge.className).toContain("min-h-11");
-
-    const copyBtn = screen.getByTestId("character-chat-copy-canon-sheet");
-    expect(copyBtn.className).toContain("min-h-11");
-    fireEvent.click(copyBtn);
+    expect(screen.getByText("파일럿")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "AI 키 등록" }).getAttribute("href")).toBe("/settings/ai");
+    fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    expect(screen.getByRole("menuitem", { name: "3D 캐릭터 작업실 열기" }).getAttribute("href")).toBe("/studio/assets/characters/new");
+    expect(screen.getByRole("menuitem", { name: "공식 캐릭터 설정표 열기" }).getAttribute("href")).toBe("/studio/storyworld?view=settings");
+    expect(screen.getByRole("menuitem", { name: "내 캐릭터 챗 관리" }).getAttribute("href")).toBe("/character-chat/manage");
+    fireEvent.click(screen.getByRole("menuitem", { name: "캐릭터 설정 요약 복사" }));
     await waitFor(() => {
       expect(writeText).toHaveBeenCalledTimes(1);
     });
     expect(writeText.mock.calls[0]?.[0]).toContain("[공식 캐릭터 설정표] 레이나");
-    expect(screen.getByText("설정 요약 복사됨")).toBeTruthy();
+    await waitFor(() => expect(useToastStore.getState().toasts.map((item) => item.message)).toContain("설정 요약 복사됨"));
 
     expect(screen.getByText(/내 이름은 레이나/)).toBeTruthy();
     expect((screen.getByLabelText("캐릭터에게 보낼 메시지") as HTMLTextAreaElement).disabled).toBe(true);
@@ -135,6 +128,11 @@ describe("CharacterChatPage", () => {
     const input = screen.getByLabelText("캐릭터에게 보낼 메시지") as HTMLTextAreaElement;
     expect(input.value).toBe("오늘 기분은 어때?");
 
+    // 캐릭터가 몇 없을 때는 검색 칸이 없고, 검색 주소로 들어오면 보인다.
+    expect(screen.queryByRole("searchbox", { name: "대화할 캐릭터 검색" })).toBeNull();
+    cleanup();
+    renderPage(`/character-chat?q=${encodeURIComponent("레이나")}`);
+    expect(screen.queryByRole("button", { name: /하루/ })).toBeNull();
     const searchInput = screen.getByRole("searchbox", { name: "대화할 캐릭터 검색" });
     expect(searchInput.closest("label")?.className).toContain("min-h-11");
     fireEvent.change(searchInput, { target: { value: "하루" } });
@@ -201,9 +199,12 @@ describe("CharacterChatPage", () => {
 
     const bar = screen.getByTestId("character-chat-rea-lorebook-bar");
     expect(bar.textContent).not.toMatch(/[가-힣]/u);
-    expect(screen.getByTestId("character-chat-shaper-bridge").textContent).not.toMatch(/[가-힣]/u);
-    expect(screen.getByTestId("character-chat-storyworld-bridge").textContent).not.toMatch(/[가-힣]/u);
-    expect(screen.getByTestId("character-chat-copy-canon-sheet").textContent).not.toMatch(/[가-힣]/u);
+    fireEvent.keyDown(screen.getByRole("button", { name: "More" }), { key: "Enter" });
+    for (const name of ["Open 3D Character Studio", "Open Official Character Sheet", "Copy Canon Summary"]) {
+      expect(screen.getByRole("menuitem", { name })).toBeTruthy();
+    }
+    expect(screen.getByRole("menu").textContent).not.toMatch(/[가-힣]/u);
+    fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
 
     fireEvent.click(screen.getByTestId("char-chat-rea-fence-au-whatif-sandbox"));
     fireEvent.click(screen.getByTestId("char-chat-rea-tone-voice-tts-prosody"));

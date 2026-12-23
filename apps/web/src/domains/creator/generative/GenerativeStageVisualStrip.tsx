@@ -6,6 +6,7 @@ import {
   STUDIO_CRAFT_AUDIOVISUAL_PRESETS_6,
 } from "@/shared/audio/studio-craft-visual-packs";
 import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
+import { PageExtra } from "@/shared/components/scene/PageExtras";
 import { useI18n } from "@/shared/lib/i18n";
 
 const EMPTY_CAPTIONS_VTT = "data:text/vtt;charset=utf-8,WEBVTT";
@@ -111,38 +112,40 @@ export function GenerativeStageVisualStrip() {
         </div>
       </AtelierPageVisualHero>
 
-      {audioOpen && POSER_PRESET ? (
-        <div
-          data-testid="generative-stage-audio-dock"
-          className="grid gap-2 rounded-2xl border border-line bg-panel p-3 sm:p-4"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-            <span className="inline-flex items-center gap-1.5 font-semibold text-fg">
-              <Play size={14} aria-hidden="true" className="text-accent" />
-              {briefingLabel}
-            </span>
-            <span className="rounded-full border border-line bg-card px-2.5 py-0.5 font-mono text-xs text-fg-2 tabular-nums">
-              {ko ? POSER_PRESET.badgeKo : POSER_PRESET.badgeEn}
-            </span>
-          </div>
-          <audio
-            data-testid="generative-stage-mounted-audio"
-            controls
-            preload="none"
-            src={POSER_PRESET.audioSrc}
-            aria-label={briefingLabel}
-            className="w-full"
+      <PageExtra>
+        {audioOpen && POSER_PRESET ? (
+          <div
+            data-testid="generative-stage-audio-dock"
+            className="grid gap-2 rounded-2xl border border-line bg-panel p-3 sm:p-4"
           >
-            <track
-              kind="captions"
-              src={POSER_PRESET.captionsSrc ?? EMPTY_CAPTIONS_VTT}
-              srcLang="ko"
-              label={t("한국어 자막", "Korean captions")}
-              default
-            />
-          </audio>
-        </div>
-      ) : null}
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span className="inline-flex items-center gap-1.5 font-semibold text-fg">
+                <Play size={14} aria-hidden="true" className="text-accent" />
+                {briefingLabel}
+              </span>
+              <span className="rounded-full border border-line bg-card px-2.5 py-0.5 font-mono text-xs text-fg-2 tabular-nums">
+                {ko ? POSER_PRESET.badgeKo : POSER_PRESET.badgeEn}
+              </span>
+            </div>
+            <audio
+              data-testid="generative-stage-mounted-audio"
+              controls
+              preload="none"
+              src={POSER_PRESET.audioSrc}
+              aria-label={briefingLabel}
+              className="w-full"
+            >
+              <track
+                kind="captions"
+                src={POSER_PRESET.captionsSrc ?? EMPTY_CAPTIONS_VTT}
+                srcLang="ko"
+                label={t("한국어 자막", "Korean captions")}
+                default
+              />
+            </audio>
+          </div>
+        ) : null}
+      </PageExtra>
     </div>
   );
 }

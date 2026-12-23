@@ -206,7 +206,7 @@ export async function readClipBrushStyles(
 ): Promise<Map<number, ClipBrushStyle>> {
   const limits = options.limits ?? CLIP_STYLE_CHAIN_LIMITS;
   const pace = options.pace;
-  const scope: ClipStyleReadScope = { ctx, unsupported, canvasId, limits, pace, code: "clip-brush", subject: "브러시 설정" };
+  const scope: ClipStyleReadScope = { ctx, unsupported, canvasId, limits, pace, code: "clip-brush", subject: "브러시 설정", pointedBy: "벡터 객체가" };
   const styles = new Map<number, ClipBrushStyle>();
   const wanted = [...new Set(styleIds)].filter((id) => id !== 0).sort((left, right) => left - right);
   if (wanted.length === 0) return styles;

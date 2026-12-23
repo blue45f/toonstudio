@@ -1,4 +1,4 @@
-import { Download, Headphones, Link2, Play, X } from "lucide-react";
+import { ChevronDown, Download, Headphones, Link2, Play, SlidersHorizontal, Text, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
@@ -9,13 +9,17 @@ import {
   parsePublishingGroupParam,
   parsePublishingStatusParam,
   PUBLISHING_CHECKLIST,
+  PUBLISHING_SHORT_LABELS,
   PUBLISHING_GROUPS,
   type PublishingChecklistGroup,
   type PublishingStatusFilter,
 } from "./publishing-checklist-csv";
 import { LocalSaveNotice, ResourceLayout } from "./ResourceLayout";
+import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
 import { PublishingPlatformVisualMatrix } from "./PublishingPlatformVisualMatrix";
 import { downloadText, useCreatorWorkspace } from "./workspace";
+import "./resource-search.css";
+import type { MoreItem } from "@/shared/components/scene/MoreMenu";
 
 import { CreatorAudioGuideDeck } from "@/domains/learn/public/creator-audio-guide-deck";
 import {
@@ -23,6 +27,8 @@ import {
   NOTEBOOKLM_ECOSYSTEM_AUDIO_GUIDES_4,
 } from "@/shared/audio/atelier-ecosystem-media-packs";
 import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
+import { PageExtra } from "@/shared/components/scene/PageExtras";
+import { toast } from "@/shared/lib/toast-store";
 import { copyText } from "@/shared/lib/copy-text";
 import {
   formatI18nTemplate,
@@ -44,7 +50,9 @@ export function PublishingPage() {
   useBilingualI18nRevision();
   const bt = useBilingual(SCOPE);
   const [searchParams, setSearchParams] = useSearchParams();
-  const [copiedLink, setCopiedLink] = useState(false);
+  const [showDetail, setShowDetail] = useState(false);
+  const [filterOpen, setFilterOpen] = useState(false);
+  const [showRest, setShowRest] = useState(false);
   const [heroAudioOpen, setHeroAudioOpen] = useState(false);
   const { workspace, update, error, ready, saving, writable } = useCreatorWorkspace();
 
@@ -73,7 +81,6 @@ export function PublishingPage() {
     const nextGroup = patch.group ?? groupFilter;
     const nextStatus = patch.status ?? statusFilter;
     const nextQuery = patch.q ?? query;
-    setCopiedLink(false);
     setSearchParams(
       (prev) => {
         const next = new URLSearchParams(prev);
@@ -93,7 +100,7 @@ export function PublishingPage() {
     const suffix = searchParams.toString();
     const url = `${window.location.origin}/research/checklist${suffix ? `?${suffix}` : ""}`;
     const ok = await copyText(url);
-    setCopiedLink(ok);
+    toast(ok ? tx("필터 링크 복사됨") : bt("링크를 복사하지 못했어요.", "Could not copy the link."), { tone: ok ? "success" : "error" });
   };
 
   const exportDocument =
@@ -103,9 +110,24 @@ export function PublishingPage() {
         `- [${checkedSet.has(`publish-${item.id}`) ? "x" : " "}] ${tx(item.title)}\n  ${tx(item.detail)}`,
     ).join("\n");
 
+  const more: readonly MoreItem[] = [
+    { id: "filter", label: bt("거르기", "Filter"), icon: SlidersHorizontal, active: filterOpen, onSelect: () => setFilterOpen(!filterOpen) },
+    { id: "notes", label: bt("설명 보기", "Show notes"), icon: Text, active: showDetail, onSelect: () => setShowDetail(!showDetail) },
+    { id: "export-md", label: tx("체크리스트 내보내기"), icon: Download, onSelect: () => downloadText("publishing-checklist.md", exportDocument) },
+    { id: "export-csv", label: tx("체크리스트 CSV 내보내기"), icon: Download, disabled: !filteredItems.length, onSelect: () => downloadText("publishing-checklist.csv", buildPublishingChecklistCsv(filteredItems, checkedSet), "text/csv;charset=utf-8") },
+    { id: "copy-link", label: tx("필터 링크 복사"), icon: Link2, onSelect: () => void copyChecklistLink() },
+  ];
+
+  // 아직 못 끝낸 것 네 개까지만 먼저 보인다. 하나를 끝내면 다음 항목이 나온다.
+  const fourthPending = filteredItems.filter((item) => !checkedSet.has(`publish-${item.id}`))[3];
+  const shownItems = showRest || isFiltered || !fourthPending
+    ? filteredItems
+    : filteredItems.slice(0, filteredItems.indexOf(fourthPending) + 1);
+
   return (
     <ResourceLayout
-      title={tx("연재·출판 준비실")}
+      title={bt("연재 준비", "Publishing check")}
+      more={more}
       intro={bt("제출 전에 놓치기 쉬운 원고·권리·규격 항목을 한눈에 점검하세요.", "Check manuscript, rights, and formatting items before submission.")}
     >
       <AtelierPageVisualHero
@@ -173,51 +195,23 @@ export function PublishingPage() {
         ) : null}
       </AtelierPageVisualHero>
 
-      <section className="space-y-4 rounded-2xl border border-line bg-panel p-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-xl font-bold">
-            {formatI18nTemplate(tx("준비 상태 · {v0}/{v1}"), {
-              v0: completed,
-              v1: PUBLISHING_CHECKLIST.length,
-            })}
-          </h2>
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              className={RESOURCE_BUTTON}
-              onClick={() => downloadText("publishing-checklist.md", exportDocument)}
-            >
-              {tx("체크리스트 내보내기")}
-            </button>
-            <button
-              type="button"
-              className={RESOURCE_BUTTON}
-              disabled={!filteredItems.length}
-              onClick={() =>
-                downloadText(
-                  "publishing-checklist.csv",
-                  buildPublishingChecklistCsv(filteredItems, checkedSet),
-                  "text/csv;charset=utf-8",
-                )
-              }
-            >
-              <Download size={15} aria-hidden="true" />
-              {tx("체크리스트 CSV 내보내기")}
-            </button>
-            <button type="button" className={RESOURCE_BUTTON} onClick={() => void copyChecklistLink()}>
-              <Link2 size={15} aria-hidden="true" />
-              {copiedLink ? tx("필터 링크 복사됨") : tx("필터 링크 복사")}
-            </button>
-          </div>
+      <section className="space-y-2" aria-labelledby="publishing-progress-title">
+        <h2 id="publishing-progress-title" className="sr-only">
+          {formatI18nTemplate(tx("준비 상태 · {v0}/{v1}"), { v0: completed, v1: PUBLISHING_CHECKLIST.length })}
+        </h2>
+        <span className="sr-only"><progress max={PUBLISHING_CHECKLIST.length} value={completed} aria-label={tx("출판 준비 완료 항목")} /></span>
+        <div className="flex items-center gap-3" aria-hidden="true">
+          <span className="h-2.5 min-w-0 flex-1 overflow-hidden rounded-full bg-raised">
+            <span className="block h-full rounded-full bg-accent" style={{ width: `${(completed / PUBLISHING_CHECKLIST.length) * 100}%` }} />
+          </span>
+          <strong className="tabular-nums">{completed}/{PUBLISHING_CHECKLIST.length}</strong>
         </div>
-        <progress
-          max={PUBLISHING_CHECKLIST.length}
-          value={completed}
-          aria-label={tx("출판 준비 완료 항목")}
-          className="h-3 w-full"
-        />
+      </section>
 
-        <div className="space-y-3 border-t border-line pt-4">
+      {filterOpen || isFiltered ? (
+        <details className="resource-refine" open={filterOpen} onToggle={(event) => setFilterOpen(event.currentTarget.open)}>
+          <summary>{bt("거르기", "Filter")}{isFiltered ? <span className="tabular-nums text-accent">{filteredItems.length}</span> : null}<ChevronDown size={16} aria-hidden="true" /></summary>
+          <div className="grid gap-3 pb-4">
           <div role="group" aria-label={tx("점검 분류 필터")} className="flex flex-wrap gap-2">
             <button
               type="button"
@@ -280,8 +274,9 @@ export function PublishingPage() {
               ) : null}
             </div>
           </div>
-        </div>
-      </section>
+          </div>
+        </details>
+      ) : null}
 
       {filteredItems.length === 0 ? (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-dashed border-line bg-panel p-5 text-sm text-fg-2">
@@ -295,20 +290,22 @@ export function PublishingPage() {
           </button>
         </div>
       ) : (
-        <div className="grid gap-4 md:grid-cols-2">
-          {filteredItems.map((item) => {
+        <div>
+        <div className="grid gap-x-8 border-t border-line md:grid-cols-2">
+          {shownItems.map((item) => {
             const id = `publish-${item.id}`;
             return (
               <label
                 aria-label={tx(item.title)}
                 htmlFor={id}
                 key={id}
-                className="flex min-h-11 cursor-pointer gap-4 rounded-2xl border border-line bg-panel p-5"
+                className="flex min-h-14 cursor-pointer items-start gap-3 border-b border-line py-3.5"
               >
                 <input
                   id={id}
                   type="checkbox"
-                  className="mt-1 size-5 shrink-0"
+                  aria-describedby={`${id}-detail`}
+                  className="mt-0.5 size-5 shrink-0 accent-accent"
                   checked={checkedSet.has(id)}
                   disabled={!ready || !writable || saving}
                   onChange={(event) => {
@@ -322,17 +319,25 @@ export function PublishingPage() {
                   }}
                 />
                 <span>
-                  <span className="mb-2 block text-xs font-semibold text-accent">{tx(item.group)}</span>
-                  <span className="block font-semibold leading-7">{tx(item.title)}</span>
-                  <span className="mt-2 block text-sm leading-7 text-fg-2">{tx(item.detail)}</span>
+                                    <span className="block font-semibold">{PUBLISHING_SHORT_LABELS[item.id] ? bt(...PUBLISHING_SHORT_LABELS[item.id]!) : tx(item.title)}</span>
+                  <span id={`${id}-detail`} className={showDetail ? "mt-1 block text-sm leading-6 text-fg-2" : "sr-only"}><strong className="block text-fg">{tx(item.title)}</strong>{tx(item.detail)}</span>
                 </span>
               </label>
             );
           })}
         </div>
+        {shownItems.length < filteredItems.length ? (
+          <button type="button" className={`${RESOURCE_BUTTON} mt-4 w-full sm:w-auto`} onClick={() => setShowRest(true)}>
+            {bt(`나머지 ${filteredItems.length - shownItems.length}개`, `${filteredItems.length - shownItems.length} more`)}
+          </button>
+        ) : null}
+        </div>
       )}
 
-      <PublishingPlatformVisualMatrix />
+      <PageExtra>
+      <SiteDisclosure title={bt("플랫폼별 규격", "Platform specs")} badge={<span className="text-sm tabular-nums text-fg-2">6</span>}>
+        <PublishingPlatformVisualMatrix />
+      </SiteDisclosure>
 
       <details
         id="publishing-audio-guides"
@@ -340,15 +345,16 @@ export function PublishingPage() {
         className="rounded-2xl border border-line bg-panel"
       >
         <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-5 py-3 text-sm font-semibold text-fg [word-break:keep-all] [&::-webkit-details-marker]:hidden">
-          <span>{bt("출고 전 오디오 브리핑 · 연출 스터디", "Pre-Export Audio Briefings & Motion Studies")}</span>
+          <span>{bt("듣고 보는 안내", "Audio and video guides")}</span>
           <span className="rounded-full border border-line bg-card px-2.5 py-0.5 text-xs font-medium text-fg-2 tabular-nums">
-            {bt("오디오 4+2 · 영상 5", "4+2 audio · 5 clips")}
+            11
           </span>
         </summary>
         <div className="border-t border-line p-4">
           <CreatorAudioGuideDeck compact />
         </div>
       </details>
+      </PageExtra>
 
       <LocalSaveNotice error={error} writable={writable} saving={saving} />
     </ResourceLayout>

@@ -74,7 +74,7 @@ describe("단일 창작 헤더", () => {
       expect(trigger.getAttribute("data-site-menu-entry")).toBe("available");
       fireEvent.click(trigger);
       const dialog = await screen.findByRole("dialog", { name: "전체 메뉴" }, { timeout: 5000 });
-      expect((await within(dialog).findByRole("link", { name: /^화면·언어$/u })).getAttribute("href")).toBe("/settings");
+      expect((await within(dialog).findByRole("link", { name: /^설정$/u })).getAttribute("href")).toBe("/settings");
       fireEvent.click(within(dialog).getByRole("button", { name: /배경 음악/u }));
       await waitFor(() => expect(listener).toHaveBeenCalledOnce());
       expect(trigger.isConnected).toBe(true);
@@ -87,7 +87,7 @@ describe("단일 창작 헤더", () => {
     const trigger = screen.getByRole("button", { name: /^전체 메뉴/u });
     fireEvent.click(trigger);
     const dialog = await screen.findByRole("dialog", { name: "전체 메뉴" });
-    const settings = await within(dialog).findByRole("link", { name: /^화면·언어$/u });
+    const settings = await within(dialog).findByRole("link", { name: /^설정$/u });
     settings.focus();
     expect(document.activeElement).toBe(settings);
     fireEvent.click(settings);
@@ -116,9 +116,9 @@ describe("단일 창작 헤더", () => {
     const close = within(dialog).getByRole("button", { name: "전체 메뉴 닫기" });
     await waitFor(() => expect(document.activeElement).toBe(close));
     const search = await within(dialog).findByRole("searchbox");
-    const discoverGroup = dialog.querySelector<HTMLElement>('[data-menu-group="discover"] > summary');
-    expect(discoverGroup?.textContent).toContain("작품 찾기");
-    expect(discoverGroup?.getAttribute("aria-expanded")).toBe("false");
+    const discoverTile = dialog.querySelector<HTMLElement>('[data-menu-opener="discover"] button');
+    expect(discoverTile?.getAttribute("aria-label")).toContain("작품 찾기");
+    expect(dialog.querySelector<HTMLElement>('[data-menu-group="discover"]')?.hidden).toBe(true);
     fireEvent.change(search, { target: { value: "랭킹" } });
     const destination = within(dialog).getByRole("link", { name: "랭킹" });
     expect(destination.getAttribute("href")).toBe("/ranking");

@@ -61,7 +61,7 @@ describe("비공개 고객센터", () => {
   it("로그인 전에 대화 API를 조회하지 않고 로그인 경로를 안내한다", () => {
     session.status = "unauthenticated";
     renderChat();
-    expect(screen.getByRole("link", { name: "로그인하고 상담 시작하기" }).getAttribute("href")).toBe("/auth/login");
+    expect(screen.getByRole("link", { name: "로그인하고 상담" }).getAttribute("href")).toBe("/auth/login");
     expect(service.listMySupportConversations).not.toHaveBeenCalled();
     expect(screen.queryByRole("textbox", { name: "문의 내용" })).toBeNull();
   });

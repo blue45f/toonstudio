@@ -1,16 +1,16 @@
 import {
   Activity,
   Bug,
-  Check,
   Database,
   Download,
   HandCoins,
   Handshake,
   Link2,
-  Mail,
+  LifeBuoy,
   MailCheck,
   MessagesSquare,
   Palette,
+  PenLine,
   Search,
 } from "lucide-react";
 import { useState } from "react";
@@ -21,12 +21,12 @@ import {
   downloadContactPathsCsv,
   parseContactQueryParam,
 } from "./contact-paths-csv";
-import { SiteLinkCard } from "./public/site-link-card";
-import { SitePageArt } from "./public/site-page-art";
-import { SitePageHeader } from "./public/site-page-header";
+import { copyPageAddress } from "./copy-page-address";
 
-import { Container, Section } from "@/shared/components/section";
-import { buttonClass } from "@/shared/components/ui/button-utils";
+import type { MoreItem } from "@/shared/components/scene/MoreMenu";
+import { PictureGrid, PictureTile } from "@/shared/components/scene/PictureTile";
+import type { SceneId } from "@/shared/components/scene/scene-media";
+import { SceneHead } from "@/shared/components/scene/SceneHead";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
 import { useI18n } from "@/shared/lib/i18n";
 import {
@@ -35,8 +35,18 @@ import {
 } from "@/shared/lib/i18n-bilingual-copy";
 import Link from "@/shared/navigation/router-link";
 
+import "./legal-scene.css";
+
 const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
   translateBilingualValueForActiveLocale("ContactPage", ko, en);
+
+/** 타일에 보이는 짧은 이름과 장면. 긴 설명은 화면 읽기용 description 으로만 간다. */
+const TILE_LOOK: Record<string, { readonly scene: SceneId; readonly ko: string; readonly en: string }> = {
+  general: { scene: "desk", ko: "이용 문의", en: "Support" },
+  business: { scene: "crew", ko: "사업 제휴", en: "Business" },
+  "support-us": { scene: "gallery", ko: "응원하기", en: "Support us" },
+  bug: { scene: "lost", ko: "버그 제보", en: "Bug" },
+};
 
 const SUPPORT_LINKS = [
   {
@@ -102,7 +112,6 @@ export function ContactPage() {
   const locale: "ko" | "en" = lang === "en" ? "en" : "ko";
   const [searchParams, setSearchParams] = useSearchParams();
   const [query, setQuery] = useState(() => parseContactQueryParam(searchParams.get("q")));
-  const [copiedLink, setCopiedLink] = useState(false);
 
   useDocumentTitle(bi("문의·제휴 · 함께 만드는 웹툰 창작 환경", "Contact & partnerships · building a better webtoon environment together"));
 
@@ -132,14 +141,7 @@ export function ContactPage() {
     if (query.trim()) params.set("q", query.trim());
     const qs = params.toString();
     const shareUrl = `${window.location.origin}${window.location.pathname}${qs ? `?${qs}` : ""}`;
-    try {
-      if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(shareUrl);
-        setCopiedLink(true);
-      }
-    } catch {
-      setCopiedLink(false);
-    }
+    await copyPageAddress(shareUrl);
   };
 
   const handleExportCsv = () => {
@@ -157,138 +159,92 @@ export function ContactPage() {
     );
   };
 
-  return (
-    <Container size="wide" className="py-7 sm:py-10 lg:py-12">
-      <SitePageHeader
-        size="hero"
-        icon={Mail}
-        eyebrow={bi("문의 · 함께 만드는 웹툰 환경", "CONTACT · CREATE SOMETHING TOGETHER")}
-        title={bi("웹툰을 만드는 더 나은 환경, 함께.", "A better environment for making webtoons, together.")}
-        description={bi(
-          "문의 성격에 맞는 경로를 고르면 가장 빠르게 답을 받을 수 있어요. 이용 문제는 지원 센터에서, 투자와 제휴, 스폰서십은 비공개 비즈니스 센터에서 받아요.",
-          "Pick the path that matches your question for the fastest answer. Usage problems go to support; investment, partnership and sponsorship go to the private business center.",
-        )}
-        aside={<SitePageArt kind="collaborate" caption={bi("문의·협업 지원 아틀리에 일러스트", "Contact and support atelier illustration")} />}
-        asideClassName="hidden lg:block"
-        actions={
-          <>
-            <Link href="/business" className={buttonClass({ size: "md", className: "min-h-11 gap-2" })}>
-              <Handshake size={16} aria-hidden="true" />
-              {bi("비즈니스 문의", "Business inquiries")}
-            </Link>
-            <Link href="/help" className={buttonClass({ variant: "ghost", size: "md", className: "min-h-11" })}>
-              {bi("사용법과 도움말", "How-to & help")}
-            </Link>
-          </>
-        }
-      />
+  const more: MoreItem[] = [
+    { label: bi("사업 문의", "Business inquiries"), to: "/business", icon: Handshake },
+    { label: bi("도움말", "Help"), to: "/help", icon: LifeBuoy },
+    { label: bi("문의 안내 주소 복사", "Copy link"), icon: Link2, onSelect: () => void handleCopyLink() },
+    { label: bi("문의 경로 CSV", "Export paths CSV"), icon: Download, onSelect: handleExportCsv },
+  ];
 
-      <div className="mt-6 flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-line bg-card/70 px-3.5 py-2.5">
-        <label className="relative flex min-w-[220px] flex-1 items-center">
-          <Search size={15} className="pointer-events-none absolute left-3 text-fg-3" aria-hidden="true" />
+  return (
+    <div className="legal-scene">
+      <SceneHead
+        scene="post"
+        size="strip"
+        title={bi("문의", "Contact")}
+        titleId="contact-title"
+        action={{ label: bi("문의 쓰기", "Write"), to: "/support", icon: PenLine }}
+        more={more}
+        moreLabel={bi("더보기", "More")}
+      >
+        <label className="legal-scene__search">
+          <Search size={18} aria-hidden="true" />
           <input
             type="search"
             data-testid="contact-path-search"
             value={query}
             onChange={(event) => updateQuery(event.target.value)}
-            placeholder={bi("문의 경로·주제 검색 (버그, 제휴, 교육…)", "Filter contact paths & topics")}
+            placeholder={bi("버그, 제휴, 교육", "Bug, partner")}
             aria-label={bi("문의 경로 및 주제 검색", "Filter contact paths and topics")}
-            enterKeyHint="search"
-            autoComplete="off"
-            className="min-h-11 w-full rounded-xl border border-line bg-panel pl-9 pr-3 text-base sm:text-sm text-fg outline-none transition-colors focus:border-accent"
           />
         </label>
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            data-testid="contact-copy-link"
-            onClick={() => void handleCopyLink()}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-panel px-3.5 text-xs font-bold text-fg-2 transition-colors hover:border-accent hover:text-fg"
-          >
-            {copiedLink ? <Check size={14} className="text-good" aria-hidden="true" /> : <Link2 size={14} aria-hidden="true" />}
-            {copiedLink ? bi("주소 복사됨", "Link copied") : bi("문의 안내 주소 복사", "Copy link")}
-          </button>
-          <button
-            type="button"
-            data-testid="contact-export-csv"
-            onClick={handleExportCsv}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-panel px-3.5 text-xs font-bold text-fg-2 transition-colors hover:border-accent hover:text-fg"
-          >
-            <Download size={14} aria-hidden="true" />
-            {bi("문의 경로 CSV", "Export paths CSV")}
-          </button>
-        </div>
-      </div>
+      </SceneHead>
 
-      <section aria-labelledby="contact-after-title" className="mt-8 rounded-2xl border border-line/80 bg-panel/45 p-5 sm:mt-10 sm:p-6">
-        <p className="text-xs font-bold tracking-[0.025em] text-accent">{bi("문의 접수 후 진행 안내", "AFTER YOU SEND")}</p>
-        <h2 id="contact-after-title" className="mt-2 font-display text-lg font-bold text-fg">
-          {bi("보낸 뒤에는 이렇게 진행돼요", "What happens after you send")}
-        </h2>
-        <ul className="mt-4 grid gap-4 sm:grid-cols-3">
-          <li className="flex gap-3">
-            <MessagesSquare className="mt-0.5 shrink-0 text-accent" size={18} aria-hidden="true" />
-            <span className="min-w-0">
-              <strong className="block text-sm font-bold text-fg">{bi("피드백 보드", "Feedback board")}</strong>
-              <span className="mt-1 block text-xs leading-5 text-fg-2">{bi("제안·버그 제보에는 운영자 답변과 처리 상태가 붙어요. 남긴 보드에서 이어서 확인할 수 있어요.", "Suggestions and bug reports get an operator reply and a progress status, right on the board where you posted.")}</span>
-            </span>
-          </li>
-          <li className="flex gap-3">
-            <MailCheck className="mt-0.5 shrink-0 text-accent" size={18} aria-hidden="true" />
-            <span className="min-w-0">
-              <strong className="block text-sm font-bold text-fg">{bi("비즈니스 문의", "Business inquiries")}</strong>
-              <span className="mt-1 block text-xs leading-5 text-fg-2">{bi("비공개로 접수해 검토한 뒤, 입력한 이메일로 회신드려요.", "Received privately, reviewed, then answered at the email you entered.")}</span>
-            </span>
-          </li>
-          <li className="flex gap-3">
-            <Activity className="mt-0.5 shrink-0 text-accent" size={18} aria-hidden="true" />
-            <span className="min-w-0">
-              <strong className="block text-sm font-bold text-fg">{bi("서비스 장애 같다면", "If it looks like an outage")}</strong>
-              <span className="mt-1 block text-xs leading-5 text-fg-2">
-                {bi("문의 전에 ", "Before writing in, check the ")}
-                <Link href="/status" className="font-semibold text-accent hover:underline">{bi("상태 페이지", "status page")}</Link>
-                {bi("에서 알려진 문제인지 먼저 확인해 보세요.", " to see whether it is already a known issue.")}
+      <PictureGrid label={bi("문의 경로", "Contact paths")} flow="grid" min="9rem">
+        {visibleSupportLinks.map((link) => {
+          const look = TILE_LOOK[link.id];
+          const [title, body] = bi(link.ko, link.en);
+          return (
+            <PictureTile
+              key={link.id}
+              to={link.href}
+              scene={look?.scene ?? "post"}
+              label={look ? bi(look.ko, look.en) : title}
+              description={`${title}. ${body}`}
+            />
+          );
+        })}
+      </PictureGrid>
+
+      <div className="legal-scene__folds">
+        <details className="legal-fold" open={normalizedQuery && visibleTypes.length > 0 ? true : undefined}>
+          <summary>{bi("받는 주제", "Topics")}<span className="legal-fold__count">{visibleTypes.length}</span></summary>
+          <ul>
+            {visibleTypes.map((type) => {
+              const [title, body] = bi(type.ko, type.en);
+              return (
+                <li key={type.id}>
+                  <type.icon size={18} aria-hidden="true" />
+                  <span>
+                    <strong>{title}</strong>
+                    <small>{body}</small>
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        </details>
+        <details className="legal-fold">
+          <summary>{bi("보낸 뒤", "After")}</summary>
+          <ul>
+            <li>
+              <MessagesSquare size={18} aria-hidden="true" />
+              <span>{bi("제안·버그는 보드에서 운영자 답변과 처리 상태를 확인해요.", "Ideas and bugs: see operator replies and status on the board.")}</span>
+            </li>
+            <li>
+              <MailCheck size={18} aria-hidden="true" />
+              <span>{bi("사업 문의는 비공개로 검토한 뒤 입력한 이메일로 회신드려요.", "Business: reviewed privately, then answered at the email you entered.")}</span>
+            </li>
+            <li>
+              <Activity size={18} aria-hidden="true" />
+              <span>
+                {bi("장애 같다면 먼저 ", "If it looks like an outage, check the ")}
+                <Link href="/status">{bi("상태 페이지", "status page")}</Link>
               </span>
-            </span>
-          </li>
-        </ul>
-      </section>
-
-      <Section
-        className="mt-10 sm:mt-12"
-        eyebrow={bi("문의 경로 선택", "CHOOSE A PATH")}
-        title={bi("문의 성격에 맞는 전용 경로", "Dedicated paths matched to your inquiry")}
-        desc={bi("공개해도 되는 제안과 오류는 제보 보드, 연락처가 담기는 사업 문의는 비공개 센터를 이용해 주세요.", "Use the feedback board for public-safe ideas and bugs, and the private center for business inquiries with contact details.")}
-      >
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          {visibleSupportLinks.map((link) => {
-            const [title, body] = bi(link.ko, link.en);
-            return <SiteLinkCard key={link.id} href={link.href} icon={link.icon} title={title} description={body} cta={bi("열기", "Open")} />;
-          })}
-        </div>
-      </Section>
-
-      <Section
-        className="mt-12 sm:mt-14"
-        eyebrow={bi("환영하는 협업 주제", "WHAT WE WELCOME")}
-        title={bi("이런 문의를 받아요", "We welcome these kinds of inquiries")}
-        desc={bi("아래 주제라면 비즈니스 센터에서 비공개로 제안해 주세요.", "For these topics, send a private proposal through the business center.")}
-      >
-        <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          {visibleTypes.map((type) => {
-            const [title, body] = bi(type.ko, type.en);
-            return (
-              <li key={type.id} className="flex gap-3 rounded-2xl border border-line/80 bg-panel/45 p-4">
-                <type.icon className="mt-0.5 shrink-0 text-accent" size={18} aria-hidden="true" />
-                <span className="min-w-0">
-                  <strong className="block break-keep text-sm font-bold text-fg">{title}</strong>
-                  <span className="mt-1 block break-keep text-xs leading-5 text-fg-2">{body}</span>
-                </span>
-              </li>
-            );
-          })}
-        </ul>
-      </Section>
-    </Container>
+            </li>
+          </ul>
+        </details>
+      </div>
+    </div>
   );
 }

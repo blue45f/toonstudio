@@ -80,15 +80,17 @@ describe("StudioProductionToolchainPage & StudioEngineCenterPage URL sync & CSV 
       "/studio/toolchain?track=scribus-cmyk-preflight",
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "도구체인 링크 복사" }));
+    fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    fireEvent.click(screen.getByRole("menuitem", { name: "도구체인 링크 복사" }));
     await waitFor(() => {
       expect(copyTextMock).toHaveBeenCalledWith(
         `${window.location.origin}/studio/toolchain?track=scribus-cmyk-preflight`,
       );
     });
-    expect(screen.getByRole("button", { name: "도구체인 링크 복사됨" })).toBeTruthy();
+    fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    expect(screen.getByRole("menuitem", { name: "도구체인 링크 복사됨" })).toBeTruthy();
 
-    fireEvent.click(screen.getByRole("button", { name: "제작 도구·라이선스 CSV" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "제작 도구·라이선스 CSV" }));
     expect(createObjectUrlSpy).toHaveBeenCalledOnce();
     expect(clickSpy).toHaveBeenCalledOnce();
 

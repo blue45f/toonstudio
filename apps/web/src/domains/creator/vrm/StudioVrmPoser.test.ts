@@ -20,7 +20,6 @@ import {
 import type { VRM, VRMHumanBoneName } from "@pixiv/three-vrm";
 
 
-const MAX_Y_OFFSET = 0.20;
 const MAX_HEAD_AXIS_DEGREES = 12;
 const MAX_TORSO_AXIS_DEGREES = 45;
 const HEAD_BONES = new Set(["neck", "head"]);
@@ -124,7 +123,7 @@ describe("StudioVrmPoser pose presets", () => {
     const cheerPose = findPose("cheer");
     const { bones, vrm } = createTestVrm();
 
-    applyPoseToVrm(vrm, defaultPose.bones, defaultPose.yOffset ?? 0);
+    applyPoseToVrm(vrm, defaultPose.bones, 0);
     const defaultLeftUpperArm = getBoneDirection(bones, "leftUpperArm", "leftLowerArm");
     const defaultRightUpperArm = getBoneDirection(bones, "rightUpperArm", "rightLowerArm");
 
@@ -133,7 +132,7 @@ describe("StudioVrmPoser pose presets", () => {
     expect(defaultLeftUpperArm.x).toBeGreaterThan(0.2);
     expect(defaultRightUpperArm.x).toBeLessThan(-0.2);
 
-    applyPoseToVrm(vrm, cheerPose.bones, cheerPose.yOffset ?? 0);
+    applyPoseToVrm(vrm, cheerPose.bones, 0);
     const cheerLeftUpperArm = getBoneDirection(bones, "leftUpperArm", "leftLowerArm");
     const cheerRightUpperArm = getBoneDirection(bones, "rightUpperArm", "rightLowerArm");
     const cheerLeftLowerArm = getBoneDirection(bones, "leftLowerArm", "leftHand");
@@ -160,16 +159,14 @@ describe("StudioVrmPoser pose presets", () => {
       })
     );
 
-    const awkwardOffsets = POSE_PRESETS.flatMap((pose) => (Math.abs(pose.yOffset ?? 0) > MAX_Y_OFFSET ? [`${pose.id}:yOffset:${pose.yOffset}`] : []));
-
-    expect([...awkwardCoreRotations, ...awkwardOffsets]).toEqual([]);
+    expect(awkwardCoreRotations).toEqual([]);
   });
 
   it("applies natural idle spawn poses with visible left-right asymmetry", () => {
     const { bones, vrm } = createTestVrm();
 
     for (const idle of NATURAL_IDLE_POSES) {
-      expect(applyPoseToVrm(vrm, idle.bones, idle.yOffset ?? 0), `${idle.id} apply`).toBe(true);
+      expect(applyPoseToVrm(vrm, idle.bones, 0), `${idle.id} apply`).toBe(true);
 
       const left = getBoneDirection(bones, "leftUpperArm", "leftLowerArm");
       const right = getBoneDirection(bones, "rightUpperArm", "rightLowerArm");

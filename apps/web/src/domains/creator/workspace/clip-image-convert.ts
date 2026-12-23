@@ -7,6 +7,8 @@
  *
  * Studio의 마스크 그림은 이미지와 같은 칸에 펼쳐지고 알파만 쓰인다. 그래서 그림의 화소마다 마스크 값을 하나씩 뽑아 흰색에 알파로 싣는다. 바깥 폴더의
  * 마스크와 클리핑이 레이어를 가리면(`clip-coverage.ts`) 레이어 자신의 마스크까지 곱한 모양을 성긴 칸으로 뽑아 싣는다.
+ *
+ * 레이어 효과의 테두리는 그림에 합친다(`clip-edge-convert.ts`). 그만큼 칸이 넓어진다.
  */
 import type { ClipExtent, ClipLayer } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-document-types";
 import {
@@ -15,7 +17,8 @@ import {
   type ClipTimelinePoint,
   type ClipTimelineTransform,
 } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-keyframe";
-import { applyClipBlendColors, type ClipBlendMode } from "./clip-blend-mode";
+import { bakeClipAlpha, type ClipBlendMode } from "./clip-blend-mode";
+import { clipShownEdge, isClipMaskedBeforeEdge, joinClipEdge } from "./clip-edge-convert";
 import { clipEnclosingFolders } from "./clip-folder-groups";
 import { clipLayerColors, clipOwnOpacity, clipShownPixels } from "./clip-layer-color";
 import type { ClipLayerPicture, ClipPictures, StudioClipLayerMedia } from "./clip-layer-picture";
@@ -33,6 +36,7 @@ export interface ClipImageContext {
   /** 레이어의 마스크. */
   readonly mediaByLayerIndex: ReadonlyMap<number, StudioClipLayerMedia>;
   readonly encodeRgba: StudioClipRgbaEncoder;
+  readonly pace: () => Promise<void>;
 }
 
 /** 이미지 요소의 칸. 회전과 기울기의 기준은 왼쪽 위다. */
@@ -55,14 +59,19 @@ export interface ClipLayerImage {
   readonly box: ClipImageBox;
   /** 그림을 얹는 법. `src`의 색은 여기에 맞춰 바꾼 뒤다. */
   readonly blend: ClipBlendMode;
+  /** 얹을 때 쓸 레이어 자신의 불투명도(0~1). 그림에 이미 걸었으면 1이다. */
+  readonly opacity: number;
+  /** 레이어 효과의 테두리를 그림에 합쳤는지. */
+  readonly isEdged: boolean;
 }
 
-/** 그림이 있을 때만 정하는 것. */
+/** 그림을 얹는 법과, 그림이 있을 때만 구하는 것. */
 export interface ClipImagePlan {
   /** 레이어를 가리는 모양. 바깥에서 가리는 것이 없으면 null이다. */
   readonly coverOf: () => Promise<ClipCover | null>;
-  /** 화면에 보이는 화소로 얹는 법을 고른다. */
-  readonly blendOf: (pixels: Uint8Array) => ClipBlendMode;
+  readonly blend: ClipBlendMode;
+  /** 레이어보다 먼저 그려져 레이어와 섞일 것이 덮는 모양. 모든 곳을 덮으면 null이다. 알파를 색에 넣어 얹을 때만 묻는다. */
+  readonly groundOf: () => Promise<ClipCover | null>;
 }
 
 /** 칸의 가장 작은 변(px). 현재 프레임에서 크기가 0인 레이어도 요소로 남긴다. */
@@ -157,31 +166,38 @@ function whiteWithAlpha(alpha: Uint8Array): Uint8Array {
   return rgba;
 }
 
-/** 레이어 마스크를 레이어의 그림과 같은 크기로 그린 PNG. 마스크나 그림이 없으면 undefined다. */
-export async function clipLayerMaskSrc(
-  layer: ClipLayer,
-  { extent, transforms }: Pick<ClipLayerPicture, "extent" | "transforms">,
-  { mediaByLayerIndex, encodeRgba }: Pick<ClipImageContext, "mediaByLayerIndex" | "encodeRgba">,
-): Promise<string | undefined> {
+/** 레이어 마스크를 레이어의 그림과 같은 칸에 펼친 값. 마스크나 그림이 없으면 undefined다. */
+function layerMaskAlpha(layer: ClipLayer, { extent, transforms }: Pick<ClipLayerPicture, "extent" | "transforms">, { mediaByLayerIndex }: Pick<ClipImageContext, "mediaByLayerIndex">): Uint8Array | undefined {
   const { mask } = layer;
   if (mask === null || extent.width <= 0 || extent.height <= 0) return undefined;
   const media = mediaByLayerIndex.get(layer.index)?.mask ?? (mask.values === null ? undefined : { extent: mask.extent, data: mask.values });
-  if (media === undefined) return undefined;
-  const alpha = clipMaskAlpha(extent, media, { transforms, maskTransform: layer.maskTransform, defaultValue: mask.defaultValue });
-  return encodeRgba(whiteWithAlpha(alpha), extent.width, extent.height);
+  return media === undefined ? undefined : clipMaskAlpha(extent, media, { transforms, maskTransform: layer.maskTransform, defaultValue: mask.defaultValue });
 }
 
-/**
- * 가리는 모양을 그림과 같은 칸에 펼칠 PNG. 화소 하나가 모양의 칸 하나쯤 된다. 그림 전체가 보이면 undefined다. 캔버스 밖은 가장 가까운 칸을 따른다.
- */
-export async function clipCoverMaskSrc(
+/** 마스크를 알파에 곱한 새 그림. */
+function maskedPixels(pixels: Uint8Array, mask: Uint8Array): Uint8Array {
+  const masked = pixels.slice();
+  for (let index = 0; index < mask.length; index += 1) masked[index * 4 + 3] = Math.round((masked[index * 4 + 3]! * mask[index]!) / 255);
+  return masked;
+}
+
+/** 레이어 마스크를 레이어의 그림과 같은 크기로 그린 PNG. 마스크나 그림이 없으면 undefined다. */
+export async function clipLayerMaskSrc(
+  layer: ClipLayer,
+  picture: Pick<ClipLayerPicture, "extent" | "transforms">,
+  context: Pick<ClipImageContext, "mediaByLayerIndex" | "encodeRgba">,
+): Promise<string | undefined> {
+  const alpha = layerMaskAlpha(layer, picture, context);
+  return alpha === undefined ? undefined : context.encodeRgba(whiteWithAlpha(alpha), picture.extent.width, picture.extent.height);
+}
+
+/** 그림의 칸을 가로 `width`, 세로 `height`개로 나눴을 때, 칸의 가운데가 놓이는 자리의 모양. 캔버스 밖은 가장 가까운 칸을 따른다. */
+function coverSampler(
   extent: ClipExtent,
   transforms: readonly ClipTimelineTransform[],
   { grid, plane }: ClipCover,
-  encodeRgba: StudioClipRgbaEncoder,
-): Promise<string | undefined> {
-  const width = Math.max(1, Math.ceil(extent.width / grid.step));
-  const height = Math.max(1, Math.ceil(extent.height / grid.step));
+  { width, height }: Pick<ClipExtent, "width" | "height">,
+): (column: number, row: number) => number {
   const cellAt = (column: number, row: number): ClipTimelinePoint => {
     const start = { x: extent.x + ((column + 0.5) * extent.width) / width, y: extent.y + ((row + 0.5) * extent.height) / height };
     const { x, y } = transforms.reduce((point, transform) => applyClipTimelineTransform(transform, point), start);
@@ -190,17 +206,26 @@ export async function clipCoverMaskSrc(
   const origin = cellAt(0, 0);
   const across = cellAt(width, 0);
   const down = cellAt(0, height);
-  const alpha = new Uint8Array(width * height);
   const within = (value: number, count: number): number => Math.min(count - 1, Math.max(0, Math.floor(value)));
-  for (let row = 0; row < height; row += 1) {
-    const rowX = origin.x + ((down.x - origin.x) * row) / height;
-    const rowY = origin.y + ((down.y - origin.y) * row) / height;
-    for (let column = 0; column < width; column += 1) {
-      const x = within(rowX + ((across.x - origin.x) * column) / width, grid.width);
-      const y = within(rowY + ((across.y - origin.y) * column) / width, grid.height);
-      alpha[row * width + column] = plane[y * grid.width + x] ?? 0;
-    }
-  }
+  return (column, row) => {
+    const x = within(origin.x + ((down.x - origin.x) * row) / height + ((across.x - origin.x) * column) / width, grid.width);
+    const y = within(origin.y + ((down.y - origin.y) * row) / height + ((across.y - origin.y) * column) / width, grid.height);
+    return plane[y * grid.width + x] ?? 0;
+  };
+}
+
+/** 가리는 모양을 그림과 같은 칸에 펼칠 PNG. 화소 하나가 모양의 칸 하나쯤 된다. 그림 전체가 보이면 undefined다. */
+export async function clipCoverMaskSrc(
+  extent: ClipExtent,
+  transforms: readonly ClipTimelineTransform[],
+  cover: ClipCover,
+  encodeRgba: StudioClipRgbaEncoder,
+): Promise<string | undefined> {
+  const width = Math.max(1, Math.ceil(extent.width / cover.grid.step));
+  const height = Math.max(1, Math.ceil(extent.height / cover.grid.step));
+  const coverAt = coverSampler(extent, transforms, cover, { width, height });
+  const alpha = new Uint8Array(width * height);
+  for (let index = 0; index < alpha.length; index += 1) alpha[index] = coverAt(index % width, Math.floor(index / width));
   const first = alpha[0];
   if (alpha.some((value) => value !== first)) return encodeRgba(whiteWithAlpha(alpha), width, height);
   return first === 255 ? undefined : encodeRgba(whiteWithAlpha(alpha.subarray(0, 1)), 1, 1);
@@ -213,22 +238,36 @@ export async function clipLayerImage(
   layer: ClipLayer,
   context: ClipImageContext,
   notes: Set<string>,
-  { coverOf, blendOf }: ClipImagePlan,
+  { coverOf, blend, groundOf }: ClipImagePlan,
 ): Promise<ClipLayerImage | null> {
   const picture = await context.pictures.pictureOf(layer);
   if (picture === null) return null;
-  const { extent, data } = picture;
   if (picture.note !== null) notes.add(picture.note);
-  const shown = clipShownPixels(layer, data, clipLayerColors(context.layers, layer, "stored"));
-  const blend = blendOf(shown);
-  const pixels = blend.colors === "kept" || shown !== data ? shown : shown.slice();
-  applyClipBlendColors({ pixels, opacity: clipOwnOpacity(layer) }, blend.colors);
-  const src = await context.encodeRgba(pixels, extent.width, extent.height);
+  const shown = clipShownPixels(layer, picture.data, clipLayerColors(context.layers, layer, "stored"));
+  const own = clipOwnOpacity(layer);
+  const edge = clipShownEdge(context.layers, layer);
+  // 테두리를 두르기 전에 거는 마스크는 그림에 건다. 요소에는 마스크를 적지 않는다.
+  const mask = isClipMaskedBeforeEdge(layer) ? layerMaskAlpha(layer, picture, context) : undefined;
+  // CSP가 테두리와 그림을 하나씩 얹는 레이어는, 옅은 그림에 테두리가 비치게 불투명도를 미리 건다. 클리핑의 기준은 둘을 불투명하게 합친 다음 한 번만 얹는다.
+  const isFaded = edge !== null && !edge.followsOpacity && !context.layers.some(({ clipBase }) => clipBase === layer.index);
+  const joined = edge === null ? null : await joinClipEdge(edge, { picture, shown, mask, opacity: isFaded ? own : 1 }, context.pace);
+  const { extent, data } = joined ?? { extent: picture.extent, data: mask === undefined ? shown : maskedPixels(shown, mask) };
+  const opacity = joined !== null && isFaded ? 1 : own;
   const transforms = clipLayerTransforms(context.layers, layer, picture.transforms);
-  const box = clipImageBox(extent, transforms, context.scale, notes);
+  const pixels = blend.isBaked && data === picture.data ? data.slice() : data;
+  if (blend.isBaked) {
+    const ground = await groundOf();
+    const coverAt = ground === null ? undefined : coverSampler(extent, transforms, ground, extent);
+    bakeClipAlpha(pixels, opacity, coverAt && ((pixel) => coverAt(pixel % extent.width, Math.floor(pixel / extent.width))));
+  }
+  const src = await context.encodeRgba(pixels, extent.width, extent.height);
+  const image = { src, box: clipImageBox(extent, transforms, context.scale, notes), blend, opacity: blend.isBaked ? 1 : opacity, isEdged: joined !== null };
   const isMaskOff = layer.mask !== null && !layer.mask.enabled;
   const cover = await coverOf();
-  if (cover === null) return { src, maskSrc: await clipLayerMaskSrc(layer, picture, context), box, blend, ...(isMaskOff ? { maskEnabled: false } : {}) };
+  if (cover === null) {
+    const maskSrc = mask === undefined ? await clipLayerMaskSrc(layer, { extent, transforms: picture.transforms }, context) : undefined;
+    return { ...image, maskSrc, ...(isMaskOff ? { maskEnabled: false } : {}) };
+  }
   if (isMaskOff) notes.add(NOTE_MASK_OFF);
-  return { src, maskSrc: await clipCoverMaskSrc(extent, transforms, cover, context.encodeRgba), box, blend };
+  return { ...image, maskSrc: await clipCoverMaskSrc(extent, transforms, cover, context.encodeRgba) };
 }

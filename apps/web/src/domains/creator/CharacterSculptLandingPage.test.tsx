@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { probeCharacterShaperWebGl } from "./character-platform/sculpt-workspace/character-sculpt-entry";
 import { CharacterShaperLandingPage } from "./CharacterSculptLandingPage";
 
+import { sceneMedia } from "@/shared/components/scene/scene-media";
 import { useI18n } from "@/shared/lib/i18n";
 
 const SLOT_LABELS = [
@@ -74,29 +75,35 @@ describe("CharacterShaperLandingPage", () => {
     renderPage();
 
     expect(
-      screen.getByRole("heading", { level: 1, name: "프리셋으로 시작하는 3D 웹툰 캐릭터" }),
+      screen.getByRole("heading", { level: 1, name: "3D 캐릭터" }),
     ).toBeTruthy();
 
     // 안내 페이지에서는 WebGL 검사를 거치는 진입 링크 하나를 제공한다.
     expect(screen.queryByRole("link", { name: "스튜디오에서 열기" })).toBeNull();
     // 여는 동작은 주소(?editor=open) 변경이므로 새 탭 열기·주소 복사가 되는 링크다.
-    for (const name of ["샘플 캐릭터로 바로 시작", "지금 편집기 열기"]) {
-      expect(screen.getByRole("link", { name }).getAttribute("href")).toBe("/studio/assets/characters/new?editor=open");
-    }
+    expect(screen.getByRole("link", { name: "샘플로 시작" }).getAttribute("href")).toBe("/studio/assets/characters/new?editor=open");
+    // 채운 시작 단추는 머리에 하나뿐이다.
+    expect(document.querySelectorAll("[data-character-shaper-start]")).toHaveLength(1);
 
-    expect(screen.getByRole("link", { name: "사용 가이드" }).getAttribute("href")).toBe("#how-to");
-    expect(screen.getByText("캐릭터 작업실 미리보기")).toBeTruthy();
+    fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    expect(screen.getByRole("menuitem", { name: "사용 가이드" }).getAttribute("href")).toBe("#how-to");
+    expect(screen.getByRole("menuitem", { name: "3D 소재 둘러보기" }).getAttribute("href")).toBe("/market/browse?kind=3d-asset");
+    fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
     expect(screen.queryByText("CHARACTER SHAPER — PREVIEW")).toBeNull();
-    expect(screen.getByText("실제 작업 화면 · 기본 샘플")).toBeTruthy();
-    expect(screen.getByRole("img", { name: /샘플 캐릭터 루미/u }).getAttribute("src"))
-      .toBe("/brand/feature-captures/character-workbench.webp");
+    // 그림은 작업대를 그린 삽화라서 실제 화면이라고 부르지 않는다.
+    expect(screen.queryByText(/실제 작업 화면/u)).toBeNull();
+    expect(screen.getByRole("img", { name: sceneMedia("turntable").ko }).querySelector("img")?.getAttribute("src"))
+      .toBe(sceneMedia("turntable").wide.src);
   });
 
-  it("serves the actual sample workspace at responsive sizes", () => {
+  it("serves the head picture at two sizes and shows no second large picture", () => {
     renderPage();
-    const image = screen.getByRole("img", { name: /샘플 캐릭터 루미/u });
-    expect(image.getAttribute("srcset")).toMatch(/character-workbench-720\.webp 720w, .*character-workbench\.webp 1440w$/u);
-    expect(image.getAttribute("sizes")).toContain("100vw");
+    const image = screen.getByRole("img", { name: sceneMedia("turntable").ko }).querySelector("img")!;
+    const { small, src } = sceneMedia("turntable").wide;
+    expect(image.getAttribute("srcset")).toContain(small);
+    expect(image.getAttribute("srcset")).toContain(src);
+    expect(image.getAttribute("sizes")).toBeTruthy();
+    expect(document.querySelector(".studio-character-guide__stage")).toBeNull();
   });
 
   it("summarizes the whole workflow in three steps before any long text", () => {
@@ -104,7 +111,9 @@ describe("CharacterShaperLandingPage", () => {
 
     const steps = screen.getByRole("list", { name: "세 단계로 끝나는 작업 흐름" });
     const items = within(steps).getAllByRole("listitem");
-    expect(items.map((item) => item.querySelector("p")?.textContent)).toEqual(["고르기", "포즈·그리기", "컷에 넣기"]);
+    expect(items.map((item) => item.querySelector("p span:last-child")?.textContent)).toEqual(["고르기", "포즈·그리기", "컷에 넣기"]);
+    // 단계마다 그림이 한 장씩 있다.
+    expect(items.every((item) => item.querySelectorAll("img").length === 1)).toBe(true);
     // 훑어보는 줄이므로 문장이 아니라 짧은 구절이어야 한다.
     for (const item of items) {
       expect(item.querySelectorAll("p")[1]?.textContent?.length ?? 99).toBeLessThanOrEqual(20);
@@ -260,7 +269,7 @@ describe("CharacterShaperLandingPage", () => {
     expect(screen.getByRole("link", { name: /^3D 캐릭터 얼굴·헤어·의상/u })).toBeTruthy();
     expect(screen.getByText(/관절 포저/u)).toBeTruthy();
     expect(screen.queryByRole("dialog", { name: "원고 캐릭터 편집기" })).toBeNull();
-    fireEvent.click(screen.getByRole("link", { name: "샘플 캐릭터로 바로 시작" }));
+    fireEvent.click(screen.getByRole("link", { name: "샘플로 시작" }));
     expect(await screen.findByRole("dialog", { name: "원고 캐릭터 편집기" })).toBeTruthy();
     expect(screen.getByTestId("location").textContent).toBe("/studio/character");
   });
@@ -280,7 +289,7 @@ describe("CharacterShaperLandingPage", () => {
 
   it("opens the same canvas when creating from the guide", async () => {
     renderPage();
-    fireEvent.click(screen.getByRole("link", { name: "샘플 캐릭터로 바로 시작" }));
+    fireEvent.click(screen.getByRole("link", { name: "샘플로 시작" }));
     expect(await screen.findByRole("dialog", { name: "원고 캐릭터 편집기" })).toBeTruthy();
     expect(screen.getByTestId("location").textContent).toBe("/studio/character");
   });
@@ -289,7 +298,7 @@ describe("CharacterShaperLandingPage", () => {
     renderPage("/studio/assets/characters/new?guide=1");
     expect(screen.queryByRole("dialog", { name: "원고 캐릭터 편집기" })).toBeNull();
     expect(document.querySelector(".studio-character-guide__stage-dots")).toBeNull();
-    expect(screen.getByRole("heading", { level: 1, name: "프리셋으로 시작하는 3D 웹툰 캐릭터" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "3D 캐릭터" })).toBeTruthy();
   });
 
   it("preserves work context when an old editor link opens on the canvas", async () => {
@@ -315,7 +324,7 @@ describe("CharacterShaperLandingPage", () => {
     useI18n.setState({ lang: "en" });
     const { container } = renderPage();
 
-    expect(screen.getByRole("heading", { level: 1, name: "3D webtoon characters that start from presets" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "3D character" })).toBeTruthy();
     expect(screen.getByRole("list", { name: "A three-step workflow" })).toBeTruthy();
     expect(within(container.querySelector<HTMLElement>("#how-to")!).getAllByRole("tab").map((tab) => tab.textContent))
       .toEqual(["Features", "How to", "Learn", "Controls"]);

@@ -59,23 +59,33 @@ describe("BusinessPlanPage ?section= deep-link filter & PSST CSV export", () => 
 
     render(<BusinessPlanPage />);
 
-    const q3Chip = screen.getByTestId("business-plan-filter-q3");
-    expect(q3Chip.getAttribute("aria-pressed")).toBe("true");
-    expect(q3Chip.className).toContain("min-h-11");
+    expect(screen.getByRole("button", { name: "Q3 · 성장전략, 문항" })).toBeTruthy();
     expect(document.getElementById("q3")).not.toBeNull();
+    expect((document.getElementById("q3") as HTMLDetailsElement).open).toBe(true);
     expect(document.getElementById("q1")).toBeNull();
 
-    const copyBtn = screen.getByTestId("business-plan-copy-link");
-    const exportBtn = screen.getByTestId("business-plan-export-csv");
-    expect(copyBtn.className).toContain("min-h-11");
-    expect(exportBtn.className).toContain("min-h-11");
-
-    fireEvent.click(copyBtn);
+    const openMoreItem = (name: string) => {
+      fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+      return screen.getByRole("menuitem", { name });
+    };
+    fireEvent.click(openMoreItem("문항 주소 복사"));
     await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
     expect(String(writeText.mock.calls[0]?.[0])).toContain("section=q3");
 
-    fireEvent.click(exportBtn);
+    fireEvent.click(openMoreItem("PSST 표 CSV 저장"));
     expect(createObjectURL).toHaveBeenCalledTimes(1);
     expect(clickSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it("접어 둔 문항은 인쇄할 때 모두 펼쳐지고 끝나면 다시 접힌다", () => {
+    window.history.replaceState({}, "", "/business-plan");
+    const { container } = render(<BusinessPlanPage />);
+    const closed = () => container.querySelectorAll("details[data-site-disclosure]:not([open])").length;
+    const before = closed();
+    expect(before).toBeGreaterThan(0);
+    fireEvent(window, new Event("beforeprint"));
+    expect(closed()).toBe(0);
+    fireEvent(window, new Event("afterprint"));
+    expect(closed()).toBe(before);
   });
 });

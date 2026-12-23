@@ -12,7 +12,7 @@ export type { PageTemplateVariant };
 export interface PageShellProps {
   /** 페이지 본문. */
   children: ReactNode;
-  /** 본문 앞에 렌더되는 히어로 슬롯 (HeroBlock 권장). */
+  /** 본문 앞에 렌더되는 히어로 슬롯. */
   hero?: ReactNode;
   /**
    * 페이지 템플릿 변형 (BLUEPRINT §3.1) — 5개만 허용한다.
@@ -60,7 +60,7 @@ export interface PageShellProps {
  *
  * 사용 예:
  * ```tsx
- * <PageShell hero={<HeroBlock title="..." />}>
+ * <PageShell hero={<PurposeHeader title="..." />}>
  *   <SectionContainer title="...">...</SectionContainer>
  * </PageShell>
  * ```

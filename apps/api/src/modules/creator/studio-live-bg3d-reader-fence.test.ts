@@ -1,6 +1,6 @@
 import { StudioLiveRoomTransitionCoordinator } from "./studio-live-room-transition-coordinator";
 import { describe, expect, it, vi } from "vitest";
-import { STUDIO_CRDT_TEXT_LAYOUT_CAPABILITY as TEXT_LAYOUT } from "@toonstudio/contracts/studio-authoring-reader";
+import { STUDIO_AUTHORING_READER_CAPABILITIES, STUDIO_CRDT_TEXT_LAYOUT_CAPABILITY as TEXT_LAYOUT } from "@toonstudio/contracts/studio-authoring-reader";
 import { STUDIO_BG3D_SIX_PASS_BUNDLE_CAPABILITY as CAP, STUDIO_BG3D_SIX_PASS_VRM_BUNDLE_CAPABILITY as VRM_CAP } from "@toonstudio/contracts/studio-bg3d-six-pass-reference";
 import { broadcastStudioBg3dReaderSafe, resetStudioBg3dReaderRoom, joinStudioBg3dReaderRoom, studioAllReaderRooms, studioRequiredReaderRoom, studioSupportedReaderRooms } from "./studio-live-bg3d-reader-fence";
 import type { StudioLiveGatewayHost } from "./studio-live-gateway-host";
@@ -71,6 +71,16 @@ describe("6패스 수신 reader fence", () => {
     expect(currentRooms.filter((name) => name.includes(TEXT_LAYOUT))).toEqual([target]);
     expect(studioAllReaderRooms(room, new Set(currentRooms))).toContain(target);
   });
+  it.each(STUDIO_AUTHORING_READER_CAPABILITIES.flatMap((capability) => [[capability], [CAP, capability]]).map((required) => ({ required, name: required.join("+") })))(
+    "$name만 쓰는 작품의 변경도 모두 읽는 편집기에 닿고, 하나라도 못 읽는 편집기에는 가지 않는다", async ({ required }) => {
+      const h = harness(), current = [CAP, VRM_CAP, "legacy-pigment-preservation.v1", ...STUDIO_AUTHORING_READER_CAPABILITIES];
+      await broadcastStudioBg3dReaderSafe(h.host, h.sender, "work-room", "update", { id: 1 }, required);
+      const targets = new Set(vi.mocked(h.sender.to).mock.calls.flatMap(([rooms]) => rooms));
+      const reaches = (capabilities: readonly string[]) => studioSupportedReaderRooms("work-room", capabilities).some((room) => targets.has(room));
+      expect(reaches(current)).toBe(true);
+      for (const missing of required) expect(reaches(current.filter((capability) => capability !== missing)), missing).toBe(false);
+      expect(h.emit).toHaveBeenCalledExactlyOnceWith("update", { id: 1 });
+    });
 });
 
 describe("6패스 수신 방의 작품 전환", () => {

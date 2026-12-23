@@ -219,6 +219,7 @@ const SHARED_AI_CONSUMERS = [
 const OPENROUTER_SETTINGS_CONSUMERS = [
   "ai/AiQuickKeyPanel.tsx",
   "ai/UnifiedAiSettings.tsx",
+  "ai/UnifiedAiSettingsWizard.tsx",
   "ai/ai-quick-key.ts",
 ] as const;
 

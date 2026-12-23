@@ -46,7 +46,7 @@ describe("구조와 목차", () => {
     renderGuide();
     expect(useDocumentTitle).toHaveBeenCalledWith("접근성 있는 웹툰 만들기 · 툰스튜디오");
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
-    expect(screen.getByRole("heading", { level: 1, name: "접근성 있는 웹툰 만들기" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "모두의 웹툰" })).toBeTruthy();
 
     const h2Names = screen.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent);
     for (const section of GUIDE_SECTIONS) expect(h2Names).toContain(section.title.ko);
@@ -202,7 +202,7 @@ describe("영어 로케일", () => {
     await act(async () => {});
 
     expect(useDocumentTitle).toHaveBeenCalledWith("Making webtoons accessible · ToonStudio");
-    expect(screen.getByRole("heading", { level: 1, name: "Making webtoons accessible" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "Accessible webtoons" })).toBeTruthy();
     const dictation = screen.getByRole("region", { name: "Dictate dialogue by voice" });
     expect(within(dictation).getByText("Partly · depends on your setup")).toBeTruthy();
 

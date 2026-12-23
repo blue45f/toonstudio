@@ -12,7 +12,7 @@
  */
 
 import { AlertTriangle, Info, OctagonAlert } from "lucide-react";
-import { useId, useRef, type ReactElement } from "react";
+import { useId, useRef, useState, type ReactElement } from "react";
 import { createPortal } from "react-dom";
 
 import {
@@ -37,6 +37,7 @@ export interface StudioDestructiveConfirmDialogProps {
 const TONE = Object.freeze({
   irreversible: {
     icon: OctagonAlert,
+    art: "/brand/ink-tide/states/trash.webp",
     badge: "되돌릴 수 없음",
     shell: "border-bad/40 bg-bad/10 text-bad",
     confirm: "bg-bad text-on-bad hover:bg-bad/90",
@@ -44,6 +45,7 @@ const TONE = Object.freeze({
   },
   undoable: {
     icon: AlertTriangle,
+    art: "/brand/ink-tide/tools/rewind.webp",
     badge: "실행 취소 가능",
     shell: "border-warn/40 bg-warn/10 text-warn",
     confirm: "bg-accent text-on-accent hover:bg-accent-2",
@@ -51,6 +53,7 @@ const TONE = Object.freeze({
   },
   "document-untouched": {
     icon: Info,
+    art: "/brand/ink-tide/states/private.webp",
     badge: "문서 변경 없음",
     shell: "border-accent/35 bg-accent-soft/55 text-accent",
     confirm: "bg-accent text-on-accent hover:bg-accent-2",
@@ -60,6 +63,8 @@ const TONE = Object.freeze({
   StudioDestructiveReversibility,
   {
     icon: typeof Info;
+    /** 결과를 한눈에 알리는 그림 — 휴지통, 되감기, 잠긴 공책. */
+    art: string;
     badge: string;
     shell: string;
     confirm: string;
@@ -86,6 +91,7 @@ export function StudioDestructiveConfirmDialog({
   );
   const titleId = `${id}-title`;
   const descriptionId = `${id}-description`;
+  const [artFailed, setArtFailed] = useState(false);
   const tone = TONE[request.reversibility];
   const ToneIcon = tone.icon;
   const showLosses = request.losses.length > 0 || !request.intro;
@@ -131,22 +137,26 @@ export function StudioDestructiveConfirmDialog({
         className="relative flex max-h-[calc(100dvh-max(0.5rem,env(safe-area-inset-top)))] w-full min-w-0 max-w-lg flex-col overflow-hidden rounded-t-2xl border border-line-strong bg-panel pb-[env(safe-area-inset-bottom)] text-fg shadow-2xl sm:max-h-[min(88dvh,40rem)] sm:rounded-2xl sm:pb-0"
       >
         <header className="flex shrink-0 items-start gap-3 border-b border-line px-4 py-3">
-          <span
-            className={cn(
-              "mt-0.5 grid size-9 shrink-0 place-items-center rounded-xl border",
-              tone.shell,
-            )}
-          >
-            <ToneIcon size={17} aria-hidden />
-          </span>
+          {artFailed ? null : (
+            <img
+              src={tone.art}
+              alt=""
+              width={560}
+              height={560}
+              decoding="async"
+              className="size-20 shrink-0 rounded-xl object-cover"
+              onError={() => setArtFailed(true)}
+            />
+          )}
           <div className="min-w-0 flex-1">
             <p className="flex flex-wrap items-center gap-1.5">
               <span
                 className={cn(
-                  "rounded-full border px-2 py-0.5 text-xs font-bold",
+                  "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-bold",
                   tone.shell,
                 )}
               >
+                <ToneIcon size={13} aria-hidden />
                 {tone.badge}
               </span>
               {queuedCount > 0 ? (
@@ -157,7 +167,7 @@ export function StudioDestructiveConfirmDialog({
             </p>
             <h2
               id={titleId}
-              className="mt-1 break-words text-sm font-bold tracking-tight text-fg [overflow-wrap:anywhere]"
+              className="mt-1.5 break-words text-base font-bold tracking-tight text-fg [overflow-wrap:anywhere]"
             >
               {request.title}
             </h2>

@@ -1,0 +1,162 @@
+import { expect, test, type Locator, type Page } from "@playwright/test";
+
+const overviewPath = "/admin/overview/";
+const isApi = (url: URL) => url.pathname.startsWith("/api/");
+
+const displays = [
+  { name: "light", background: "light", media: { colorScheme: "light" } },
+  { name: "dark", background: "dark", media: { colorScheme: "dark" } },
+  { name: "more-contrast-light", background: "light", media: { colorScheme: "light", contrast: "more" } },
+  { name: "more-contrast-dark", background: "dark", media: { colorScheme: "dark", contrast: "more" } },
+  { name: "forced-colors", background: null, media: { forcedColors: "active" } },
+] as const;
+
+/** 화면에 실제로 칠해진 색을 읽어 바탕 밝기, 읽기 어려운 글, 보조 글·구분선의 대비를 돌려준다. */
+const readPaintedColors = (page: Page) => page.evaluate(() => {
+  const context = document.createElement("canvas").getContext("2d", { willReadFrequently: true })!;
+  const paint = (color: string) => {
+    context.clearRect(0, 0, 1, 1);
+    context.fillStyle = color;
+    context.fillRect(0, 0, 1, 1);
+    const [red = 0, green = 0, blue = 0, alpha = 0] = context.getImageData(0, 0, 1, 1).data;
+    return { rgb: [red, green, blue], alpha: alpha / 255 };
+  };
+  const luminance = (rgb: number[]) => {
+    const [red = 0, green = 0, blue = 0] = rgb.map((value) => {
+      const channel = value / 255;
+      return channel <= 0.03928 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+  };
+  const backgroundOf = (element: Element) => {
+    const layers: ReturnType<typeof paint>[] = [];
+    for (let node: Element | null = element; node; node = node.parentElement) {
+      const layer = paint(getComputedStyle(node).backgroundColor);
+      if (layer.alpha > 0) layers.push(layer);
+      if (layer.alpha === 1) break;
+    }
+    return layers.reverse().reduce(
+      (below, layer) => below.map((value, index) => value * (1 - layer.alpha) + layer.rgb[index]! * layer.alpha),
+      [255, 255, 255],
+    );
+  };
+  const contrast = (first: number[], second: number[]) => {
+    const [dark, light] = [luminance(first), luminance(second)].sort((a, b) => a - b) as [number, number];
+    return (light + 0.05) / (dark + 0.05);
+  };
+  const shell = document.querySelector('[data-admin-shell="true"]')!;
+  const texts = [...shell.querySelectorAll("*")].flatMap((element) => {
+    const text = [...element.childNodes].filter((node) => node.nodeType === Node.TEXT_NODE).map((node) => node.textContent?.trim()).join("");
+    if (!text || !element.checkVisibility({ opacityProperty: true, visibilityProperty: true })) return [];
+    return [{ text, ratio: contrast(paint(getComputedStyle(element).color).rgb, backgroundOf(element)) }];
+  });
+  const sample = shell.appendChild(document.createElement("i"));
+  sample.style.cssText = "color: var(--admin-muted); border-left: 1px solid var(--admin-line)";
+  const canvas = backgroundOf(document.body);
+  const { color, borderLeftColor } = getComputedStyle(sample);
+  const measured = {
+    background: luminance(canvas) > 0.5 ? "light" : "dark",
+    textCount: texts.length,
+    hardToRead: texts.filter(({ ratio }) => ratio < 4.5).map(({ text, ratio }) => `${text.slice(0, 20)} ${ratio.toFixed(1)}`),
+    mutedText: contrast(paint(color).rgb, canvas),
+    line: contrast(paint(borderLeftColor).rgb, canvas),
+  };
+  sample.remove();
+  return measured;
+});
+
+/** 운영체제가 정한 강조색으로 지금 있는 메뉴에 표시선을 긋는지 본다. */
+const readForcedColorMark = (current: Locator) => current.evaluate((element) => {
+  const sample = document.body.appendChild(document.createElement("i"));
+  sample.style.color = "Highlight";
+  const highlight = getComputedStyle(sample).color;
+  sample.remove();
+  const { borderLeftColor, borderLeftStyle, borderLeftWidth } = getComputedStyle(element);
+  return { matchesHighlight: borderLeftColor === highlight, visible: borderLeftStyle !== "none" && parseFloat(borderLeftWidth) > 0 };
+});
+
+// UI·권한 안내 fixture다. 운영 관리자 로그인이나 데이터 변경 성공으로 집계하지 않는다.
+// 관리자 앱은 기기의 밝기·고대비 설정을 그대로 따른다.
+for (const { name, background, media } of displays) {
+  test(`관리자 모바일 탐색과 명령 검색의 포커스·닫기·크기 전환: ${name}`, async ({ page }, info) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.emulateMedia(media);
+    await page.addInitScript(() => {
+      localStorage.setItem("toonstudio-lang", JSON.stringify({ state: { lang: "ko" }, version: 0 }));
+    });
+    await page.route(isApi, async (route) => {
+      const path = new URL(route.request().url()).pathname;
+      const user = { id: "ux-admin-fixture", name: "검증용 관리자", email: "ux-admin@example.test", image: null, role: "admin" };
+      const session = path === "/api/auth/session";
+      const me = path === "/api/admin/me";
+      await route.fulfill({ status: session || me ? 200 : 503, json: session ? { authenticated: true, user } : me ? user : { error: "의도적인 조회 장애 fixture" } });
+    });
+    await page.goto(overviewPath, { waitUntil: "domcontentloaded" });
+    const shell = page.locator('[data-admin-shell="true"]');
+    await expect(shell).toBeVisible();
+    if (background) {
+      const painted = await readPaintedColors(page);
+      expect(painted.background).toBe(background);
+      expect(painted.textCount).toBeGreaterThan(5);
+      expect(painted.hardToRead).toEqual([]);
+      if (name.startsWith("more-contrast")) {
+        expect(painted.mutedText).toBeGreaterThanOrEqual(7);
+        expect(painted.line).toBeGreaterThanOrEqual(3);
+      }
+    }
+    const trigger = shell.getByRole("button", { name: "관리자 메뉴 열기", exact: true });
+    await trigger.focus();
+    await page.keyboard.press("Enter");
+    const dialog = page.getByRole("dialog", { name: "관리자 메뉴", exact: true });
+    await expect(dialog).toBeVisible();
+    if (name === "forced-colors") {
+      const current = dialog.locator('[data-admin-route-entry][aria-current="page"]').first();
+      expect(await readForcedColorMark(current)).toEqual({ matchesHighlight: true, visible: true });
+    }
+    const close = dialog.getByRole("button", { name: "관리자 메뉴 닫기", exact: true });
+    await expect(close).toBeFocused();
+    await close.press("Shift+Tab");
+    await expect(dialog.getByRole("link", { name: "사이트", exact: true })).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(close).toBeFocused();
+    const ids = await page.locator("[id]").evaluateAll((elements) => elements.map((element) => element.id));
+    expect(new Set(ids).size).toBe(ids.length);
+    await page.screenshot({ path: info.outputPath(`admin-mobile-${name}.png`), animations: "disabled" });
+    await page.keyboard.press("Escape");
+    await expect(dialog).toHaveCount(0);
+    await expect(trigger).toBeFocused();
+    await trigger.click();
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await expect(dialog).toHaveCount(0);
+    await expect(page.locator("body")).not.toHaveAttribute("data-scroll-locked");
+    await page.setViewportSize({ width: 390, height: 844 });
+    const command = shell.locator('[data-admin-command-trigger="true"]');
+    await expect(command).toHaveAccessibleName(/\S/u);
+    const size = await command.boundingBox();
+    expect(size?.width).toBeGreaterThanOrEqual(44);
+    expect(size?.height).toBeGreaterThanOrEqual(44);
+    await command.click();
+    const palette = page.getByRole("dialog");
+    const input = palette.getByRole("combobox");
+    await expect(input).toBeFocused();
+    await expect(input).toHaveAccessibleName(/\S/u);
+    await input.press("Shift+Tab");
+    await expect(palette.getByRole("button", { name: "명령 팔레트 닫기" })).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(palette).toHaveCount(0);
+    await expect(command).toBeFocused();
+    await page.keyboard.press("Control+k");
+    await expect(input).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(palette).toHaveCount(0);
+    await expect(command).toBeFocused();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2)).toBe(true);
+  });
+}
+
+test("비로그인 관리자 진입은 접근 안내이고 내부 기능 성공이 아니다", async ({ page }) => {
+  await page.route(isApi, (route) => route.fulfill({ status: 200, json: { authenticated: false, user: null } }));
+  await page.goto(overviewPath);
+  await expect(page.locator('[data-admin-access-state="guest"]')).toBeVisible();
+  await expect(page.locator('[data-admin-shell="true"]')).toHaveCount(0);
+});

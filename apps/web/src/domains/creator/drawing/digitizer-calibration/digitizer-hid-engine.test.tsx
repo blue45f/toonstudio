@@ -531,10 +531,10 @@ describe("7. 코드 위생 및 Calm Atelier 자가 검증", () => {
   it("모든 모듈 파일이 800줄 이하이며 금지 패턴(원시 색·transition-all·= {}·Storage·private Map·BigInt·Sparkles)이 0건이다", () => {
     const dir = path.resolve(import.meta.dirname);
     const requiredFiles = [
-      "pro-digitizer-engine.ts",
+      "digitizer-engine.ts",
       "StudioProDigitizerCalibratorPanel.tsx",
       "index.ts",
-      "pro-digitizer-hid-engine.test.tsx",
+      "digitizer-hid-engine.test.tsx",
       "digitizer-boundaries.test.tsx",
       "digitizer-input-contract.ts",
       "use-example-delivery.ts",
@@ -553,7 +553,7 @@ describe("7. 코드 위생 및 Calm Atelier 자가 검증", () => {
       expect(src).not.toMatch(/:\s*any\b/u);
       expect(src).not.toMatch(/\bas\s+any\b/u);
 
-      if (file !== "pro-digitizer-hid-engine.test.tsx") {
+      if (file !== "digitizer-hid-engine.test.tsx") {
         expect(src).not.toMatch(/\blocalStorage\b/u);
         expect(src).not.toMatch(/\bsessionStorage\b/u);
         expect(src).not.toMatch(/0x[0-9a-fA-F]+n\b/u);

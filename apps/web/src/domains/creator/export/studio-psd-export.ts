@@ -74,10 +74,10 @@ import type {
 } from "../studio-psd-import";
 import type { StudioExportStageLike, StudioSceneNodeLike, StudioToCanvasConfig } from "../canvas/studio-stage-handle-types";
 
-import { resolvePsdExportResultMessage } from "../status-i18n/studio-producer-error-i18n-exports";
 
 import { StudioPsdExportError, type PsdExportBlockingReason } from "./studio-psd-export-error";
 
+export { psdExportFileName, psdExportResultMessage } from "./studio-psd-export-result";
 export { StudioPsdExportError, type PsdExportBlockingReason, type PsdExportBlockingReasonCode, type StudioPsdExportErrorCode } from "./studio-psd-export-error";
 
 // ---------------------------------------------------------------------------
@@ -259,6 +259,8 @@ export interface PsdExportResult {
   skipped: string[];
   /** 실제로 PSD 레이어가 된 요소 수(배경 레이어 제외). */
   layerCount: number;
+  /** Empty eraser placeholders preserve order, but the covered artwork remains visible/recoverable. */
+  unappliedEraserLayerCount?: number;
   /** 기능별 보존/래스터화/제외를 기계적으로 읽을 수 있는 왕복 손실 명세. */
   lossManifest?: PsdInterchangeLossManifest;
   /** Native PSD ruby is unavailable: visible raster + lossless XMP source preservation receipt. */
@@ -406,28 +408,6 @@ function assertPsdOutputBudget(buffer: ArrayBuffer): void {
 }
 
 /** 단일 페이지 PSD 파일명 — 다른 내보내기 형식(svgExportFileName 등)과 같은 제목 규칙. */
-export function psdExportFileName(title: string): string {
-  return `${title.trim() || "toonstudio-comic"}.psd`;
-}
-
-/** 내보내기 결과 요약 문구(패널 상태 배너용) — svgExportResultMessage 와 같은 톤. */
-export function psdExportResultMessage(result: PsdExportResult): string {
-  // 요약 함수는 생산자가 곧 표시 문구 함수라, 해석을 함수 내부로 옮긴
-  // 집계 경계 예외로 전환한다(A4 D4, R15 — §3.10).
-  const rasterized = result.lossManifest?.decisions
-    .filter((decision) => decision.disposition === "rasterized")
-    .reduce((total, decision) => total + decision.count, 0) ?? 0;
-  const dropped = result.lossManifest?.decisions
-    .filter((decision) => decision.disposition === "dropped")
-    .reduce((total, decision) => total + decision.count, 0) ?? 0;
-  return resolvePsdExportResultMessage({
-    layerCount: result.layerCount,
-    skippedCount: result.skipped.length,
-    rasterizedCount: rasterized,
-    droppedCount: dropped,
-  });
-}
-
 // blendMode 매핑 — Studio 합성 값 → ag-psd 포토샵 이름(가져오기와 같은 표, studio-psd-blend-modes).
 
 /**
@@ -987,7 +967,8 @@ function withPsdExportLossDecisions(
   rasterTextCount: number,
 ): PsdInterchangeLossManifest {
   const decisions = [...base.decisions];
-  const capturedLayerCount = capturedElements.length;
+  const erasedLayerCount = capturedElements.filter((element) => element.type === "draw" && element.mode === "eraser").length;
+  const capturedLayerCount = capturedElements.length - erasedLayerCount;
   if (capturedLayerCount > 0) {
     decisions.push(exportDecision(
       "layers",
@@ -996,7 +977,13 @@ function withPsdExportLossDecisions(
       `요소 ${capturedLayerCount.toLocaleString("ko-KR")}개를 개별 PSD 레이어로 기록해요.`,
     ));
   }
-  const missingLayerCount = Math.max(0, sourceElements.length - capturedLayerCount);
+  if (erasedLayerCount > 0) {
+    decisions.push(exportDecision(
+      "layers", "dropped", erasedLayerCount,
+      "지우개 효과는 PSD에 적용되지 않아요. 빈 레이어로 순서만 유지하고, 아래 그림은 지우기 전 모습이 남아요.",
+    ));
+  }
+  const missingLayerCount = Math.max(0, sourceElements.length - capturedElements.length);
   if (missingLayerCount > 0) {
     decisions.push(exportDecision(
       "layers",
@@ -1078,7 +1065,8 @@ function withPsdExportLossDecisions(
   // 조정 레이어는 픽셀로 굽지 않고 네이티브 조정 레이어로 기록하므로 제외한다
   // (preserved/dropped 집계는 exportPagePsd 가 별도 결정으로 덧붙인다).
   const vectorLikeCount = capturedElements.filter((element) =>
-    element.type !== "image" && element.type !== "text" && element.type !== "adjustment"
+    element.type !== "image" && element.type !== "text" && element.type !== "adjustment" &&
+    !(element.type === "draw" && element.mode === "eraser")
   ).length;
   if (vectorLikeCount > 0) {
     decisions.push(exportDecision(
@@ -1269,6 +1257,7 @@ export async function exportPagePsd(
   let nativeAdjustmentCount = 0;
   let droppedAdjustmentCount = 0;
   let nativeAdjustmentMaskCount = 0;
+  let unappliedEraserLayerCount = 0;
   let disabledAdjustmentMaskCount = 0;
 
   for (let i = 0; i < elements.length; i++) {
@@ -1323,6 +1312,7 @@ export async function exportPagePsd(
         }
         layers.push(layer);
         capturedElements.push(el);
+        if (converted.notice) skipped.push(`${label}: ${converted.notice}`);
         nativeAdjustmentCount += 1;
       } else {
         droppedAdjustmentCount += 1;
@@ -1334,6 +1324,7 @@ export async function exportPagePsd(
     const erased = planStudioPsdEraseLayer(el, label);
     if (erased) {
       layers.push(erased.layer); capturedElements.push(el); skipped.push(erased.notice);
+      unappliedEraserLayerCount += 1;
       continue;
     }
 
@@ -1569,6 +1560,7 @@ export async function exportPagePsd(
     blob: new Blob([buffer], { type: PSD_EXPORT_MIME }),
     skipped,
     layerCount: layers.length,
+    unappliedEraserLayerCount,
     lossManifest,
     rubyReceipts,
   };

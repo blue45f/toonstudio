@@ -36,6 +36,7 @@ import { studioPageCanvasWidth } from "./studio-page-canvas-size";
 import { studioCanonicalDryMediaEligibilityFailure } from "../brush/canonical-dry-media-eligibility";
 import { containingPanel } from "../workspace/element-geometry";
 import { isEffectivelyHidden } from "../layer/layers";
+import { hasStudioCompositeFolder } from "../layer/studio-clip-base";
 import { planStudioCanvasStageLayout } from "../studio-view-controls";
 
 import {
@@ -574,9 +575,8 @@ export function useStudioCanvasViewportLiveSurfaces(props: StudioCanvasViewportP
     && !masterEditMode
     && (activePage.hideMaster || masterRenderEls.length === 0)
     && hasNoStudioCanvasOverlayPreview(studioBlendPreview, studioFilterPreview, studioFilterPageComposite, advancedFillPreview)
-    && !timelineOpen
-    && !timelinePlaying
-    && !frameAnimOpen
+    && !hasStudioCompositeFolder(velloDocumentElements.filter((element) => !element.hidden), groups)
+    && !timelineOpen && !timelinePlaying && !frameAnimOpen
     && nodeEditDraft === null
     && studioWorkAssetRenderPlaceholders.length === 0
     && studioRasterHiddenOperationIds.size === 0
@@ -736,7 +736,7 @@ export function useStudioCanvasViewportLiveSurfaces(props: StudioCanvasViewportP
     && studioCanonicalDryMediaEligibilityFailure(canonicalDryMediaSelectedElement) === null
     && canonicalDryMediaSelectedElement.clipBelow !== true
     && canonicalDryMediaSelectedElement.maskSrc === undefined
-    && canonicalDryMediaPanelClip === null
+    && canonicalDryMediaPanelClip === null && !hasStudioCompositeFolder([canonicalDryMediaSelectedElement], groups)
       ? canonicalDryMediaSelectedElement
       : null;
   // The device pixel ratio is part of the layout identity: the specialist canvas allocates its

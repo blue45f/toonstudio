@@ -4,7 +4,11 @@
   --scene-ink: var(--color-scrim);
   position: relative;
   isolation: isolate;
-  inline-size: 100%;
+}
+
+/* 부르는 쪽이 w-24 같은 폭을 주면 그 폭을 따른다. */
+@layer components {
+  .scene-panel { inline-size: 100%; }
 }
 
 .scene-panel__frame {
@@ -35,7 +39,7 @@
 .scene-panel__clip { opacity: 0; transition: opacity 220ms var(--ease-out-expo); }
 .scene-panel[data-running="true"] .scene-panel__clip { opacity: 1; }
 
-.scene-panel__toggle {
+.page-extras__trigger {
   position: absolute;
   inset-inline-end: 0.5rem;
   inset-block-end: 0.5rem;
@@ -45,15 +49,15 @@
   block-size: 2.75rem;
   border: 0;
   border-radius: 999px;
-  background: color-mix(in oklch, var(--scene-ink) 72%, transparent);
-  color: var(--scene-paper);
+  background: color-mix(in oklch, var(--color-scrim) 72%, transparent);
+  color: var(--color-on-scrim);
   cursor: pointer;
   opacity: 0.85;
   transition: opacity 160ms ease, transform 160ms var(--ease-out-expo);
 }
 
-.scene-panel__toggle:active { transform: scale(0.94); }
-.scene-panel__toggle:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 2px; opacity: 1; }
+.page-extras__trigger:active { transform: scale(0.94); }
+.page-extras__trigger:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 2px; opacity: 1; }
 
 /* 이 화면에서 할 일 */
 .scene-action {
@@ -91,7 +95,7 @@
 @media (hover: hover) and (pointer: fine) {
   .scene-action[data-tone="fill"]:hover:not(:disabled) { transform: translate(-1px, -1px); box-shadow: 6px 6px 0 0 var(--folio-signal, var(--color-line-strong)); }
   .scene-action[data-tone="line"]:hover:not(:disabled) { border-color: var(--color-fg); }
-  .scene-panel__toggle:hover { opacity: 1; }
+  .page-extras__trigger:hover { opacity: 1; }
 }
 
 /* 쪽 머리 */
@@ -111,10 +115,6 @@
   outline-offset: -1px;
 }
 
-.scene-head__scene .scene-panel__toggle {
-  inset-inline-end: 0.75rem;
-  inset-block-end: 0.75rem;
-}
 
 @media (forced-colors: active) {
   .scene-head__scene .scene-panel__frame { outline-color: CanvasText; }
@@ -122,6 +122,36 @@
 
 /* 그림 귀퉁이의 이름표. 만화의 장소 자막처럼 종이에 먹으로 쓴다. */
 .scene-head__corner { position: absolute; z-index: 2; inset-block-start: 0.75rem; inset-inline-start: 0.75rem; }
+
+/* 소개·소리·숫자를 모은 단추. 누르면 제목 아래에 펼쳐지고, 다시 누르면 소리까지 멈춘다. */
+.page-extras__trigger { z-index: 2; inset-block: 0.75rem auto; inset-inline-end: 0.75rem; }
+.page-extras__panel { display: none; }
+
+.page-extras__panel[data-open="true"] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+  margin-block-start: 1rem;
+  padding: 1rem;
+  border-radius: 0.75rem;
+  background: var(--color-panel);
+  animation: page-extras-in var(--motion-base) var(--ease-out);
+}
+
+.page-extras__panel > * + * { padding-block-start: 1.25rem; border-block-start: 1px solid var(--color-line); }
+
+/* 단추 안으로 옮겨 간 자리. 감싸던 상자의 여백까지 함께 걷는다. */
+:where(div, section, aside):has(> [data-page-extra-anchor]):not(:has(> :not([data-page-extra-anchor]))) { display: contents; }
+
+.route-purpose-note { display: grid; gap: 0.875rem; }
+.route-purpose-note__purpose { margin: 0; font-weight: 700; text-wrap: balance; }
+.route-purpose-note__scope { margin: 0; color: var(--color-fg-2); font-size: 0.8125rem; }
+.route-purpose-note__steps { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; max-inline-size: 26rem; margin: 0; padding: 0; list-style: none; }
+.route-purpose-note__steps > li { position: relative; display: grid; justify-items: center; gap: 0.375rem; font-size: 0.875rem; font-weight: 600; }
+.route-purpose-note__steps > li + li::before { content: ""; position: absolute; inset-block-start: 0.9375rem; inset-inline: calc(-50% + 1.25rem) calc(50% + 1.25rem); border-block-start: 2px solid var(--color-line-strong); }
+.route-purpose-note__number { display: grid; place-items: center; inline-size: 2rem; block-size: 2rem; border: 2px solid currentcolor; border-radius: 50%; font-variant-numeric: tabular-nums; }
+
+@keyframes page-extras-in { from { opacity: 0; transform: translateY(-0.375rem); } }
 
 .scene-head__bar {
   display: flex;
@@ -149,12 +179,26 @@
 
 .scene-head__more { flex: 0 0 auto; }
 
+/* 긴 제목은 제자리에서 줄을 바꾸고, ⋯ 단추는 늘 제목 옆에 남는다. */
+.scene-head__bar:has(> .scene-head__more) > .scene-head__title { max-inline-size: calc(100% - 3.75rem); }
+
+/* 곁에 둔 검색칸·한 줄 소식. 넓은 화면은 제목 줄에 그대로 서고, 폰은 제목·⋯ 다음 줄 전체를 쓴다. */
+.scene-head__aside { display: contents; }
+
 @media (max-width: 47.99rem) {
+  .scene-head__aside { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; order: 2; flex: 1 1 100%; min-inline-size: 0; }
+  .scene-head__aside > :where(form, label, div, p) { flex: 1 1 100%; min-inline-size: 0; }
+  .scene-head__aside:empty { display: none; }
+  /* 작은 표시 하나는 줄을 차지하지 않고 제목 곁에 남는다. */
+  .scene-head__aside:has(> [role="img"]:only-child) { order: 0; flex: 0 0 auto; }
+  .scene-head__bar:has(> .scene-head__more) > .scene-head__title:has(+ .scene-head__aside > [role="img"]:only-child) { max-inline-size: calc(100% - 7.25rem); }
   .scene-head .scene-action { order: 3; flex: 1 1 100%; min-block-size: 3.5rem; }
 }
 
 @media (min-width: 48rem) {
   .scene-head[data-size="hero"] .scene-head__scene { block-size: clamp(22rem, 56svh, 38rem); }
+  /* 넓은 화면에서는 띠가 너무 납작해져 얼굴이 잘린다. 할 일이 첫 화면에 남는 높이까지만 키운다. */
+  .scene-head[data-size="strip"] .scene-head__scene { block-size: clamp(13rem, 30svh, 19rem); }
   .scene-head__bar { gap: 1rem; padding-block-start: 1.25rem; }
   .scene-head__title { font-size: clamp(2.25rem, 4vw, 3.5rem); }
 }
@@ -255,10 +299,26 @@
   from { opacity: 0; transform: scale(0.6); }
 }
 
+/* 그림과 제목이 이미 어디인지 말해 주는 쪽에서는 위치 줄이 화면 읽기용으로만 남는다. 탭으로 들어오면 그 자리에 뜬다. */
+[data-route-breadcrumb]:has(~ .scene-head, ~ * .scene-head) {
+  position: absolute;
+  z-index: 5;
+  background: var(--color-canvas);
+}
+[data-route-breadcrumb]:has(~ .scene-head, ~ * .scene-head):not(:focus-within) {
+  inline-size: 1px;
+  block-size: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 /* 더보기 */
 .more-menu__trigger {
   display: grid;
   place-items: center;
+  flex: none;
   inline-size: 3rem;
   block-size: 3rem;
   border: 0;
@@ -270,22 +330,30 @@
   transition: background-color 160ms ease;
 }
 
+/* 이름이 붙은 단추. 본문에서는 선만 있는 보조 단추이고, 그림 위에서만 흰 이름표가 된다. */
 .more-menu__trigger[data-named="true"] {
-  --switch-paper: var(--color-on-scrim);
-  --switch-ink: var(--color-scrim);
+  --switch-paper: transparent;
+  --switch-ink: var(--color-fg);
   display: inline-flex;
   align-items: center;
   gap: 0.375rem;
   inline-size: auto;
   min-block-size: 2.75rem;
   padding: 0 0.75rem 0 0.875rem;
-  border: 2px solid var(--switch-ink);
-  border-radius: 0.375rem;
+  border: 1px solid var(--color-line-strong);
+  border-radius: 0.625rem;
   background: var(--switch-paper);
   color: var(--switch-ink);
   font-size: 0.9375rem;
-  font-weight: 800;
+  font-weight: 700;
   white-space: nowrap;
+}
+.scene-head__corner .more-menu__trigger[data-named="true"] {
+  --switch-paper: var(--color-on-scrim);
+  --switch-ink: var(--color-scrim);
+  border: 2px solid var(--switch-ink);
+  border-radius: 0.375rem;
+  font-weight: 800;
 }
 .more-menu__trigger[data-named="true"] > svg { transition: rotate 180ms var(--ease-out-expo); }
 .more-menu__trigger[data-named="true"][data-state="open"] { background: var(--switch-paper); }
@@ -307,7 +375,7 @@
   box-shadow: var(--elevation-2, 0 18px 48px -16px color-mix(in oklch, var(--color-scrim) 60%, transparent));
 }
 
-.more-menu__popover { min-inline-size: 13rem; max-inline-size: 20rem; padding: 0.375rem; border-radius: 0.75rem; transform-origin: var(--radix-dropdown-menu-content-transform-origin); animation: more-menu-pop 180ms var(--ease-out-expo); }
+.more-menu__popover { min-inline-size: 13rem; max-inline-size: 20rem; max-block-size: min(28rem, var(--radix-dropdown-menu-content-available-height, 80svh)); overflow-y: auto; overscroll-behavior: contain; padding: 0.375rem; border-radius: 0.75rem; transform-origin: var(--radix-dropdown-menu-content-transform-origin); animation: more-menu-pop 180ms var(--ease-out-expo); }
 
 .more-menu__scrim { position: fixed; inset: 0; z-index: 184; background: color-mix(in oklch, var(--color-scrim) 58%, transparent); animation: more-menu-fade 180ms ease; }
 
@@ -366,12 +434,22 @@
 
 @media (prefers-reduced-motion: reduce) {
   .scene-panel__clip,
-  .scene-panel__toggle,
+  .page-extras__trigger,
   .scene-action,
   .picture-tile__art,
   .more-menu__sheet { transition: none; }
+  .page-extras__panel,
   .picture-tile__check,
   .more-menu__popover,
   .more-menu__scrim,
   .more-menu__sheet { animation: none; }
+}
+
+/* 종이에는 장면과 단추 대신 제목과 본문만 남긴다. */
+@media print {
+  .scene-head__scene,
+  .scene-head__corner,
+  .scene-head .scene-action,
+  .page-extras__trigger,
+  .more-menu__trigger { display: none; }
 }

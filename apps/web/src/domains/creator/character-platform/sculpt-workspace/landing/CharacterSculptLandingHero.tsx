@@ -1,40 +1,51 @@
-import { ArrowRight, Check } from "lucide-react";
+import { ArrowRight, Check, BookOpen } from "lucide-react";
+import type { ReactNode } from "react";
 import { Link as RouterLink } from "react-router-dom";
 
-import { StudioPageIntro } from "../../../page-intro/StudioPageIntro";
+import type { MoreItem } from "@/shared/components/scene/MoreMenu";
+import { PageExtra } from "@/shared/components/scene/PageExtras";
+import { SceneHead } from "@/shared/components/scene/SceneHead";
+
 import { HERO_FACTS } from "./character-sculpt-landing-copy";
 import { WebGlBlockedNotice } from "../CharacterWebGlNotice";
 
 import type { CharacterShaperEditorEntry } from "./use-character-sculpt-editor-entry";
 
 import { Container } from "@/shared/components/section";
-import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useBilingual, useBilingualLocalizer } from "@/shared/lib/i18n-bilingual-copy";
 
-// 미리보기 스테이지 아래에 붙는 작업 단계 칩 — 전부 아래 가이드(#how-to)로 이어지는 실제 동선이다.
-const STAGE_STEPS: readonly { readonly ko: string; readonly en: string }[] = [
-  { ko: "프리셋 고르기", en: "Pick a preset" },
-  { ko: "표정·포즈 잡기", en: "Pose & expression" },
-  { ko: "모델에 직접 그리기", en: "Draw on the model" },
-  { ko: "PNG·PSD로 내보내기", en: "Export PNG·PSD" },
-];
-
 /**
- * 첫 화면: 한 문장 가치 + 편집기 진입 버튼 1개(+ 가이드 이동 1개).
- * 모바일에서도 제목·요약·시작 버튼이 첫 화면 안에 들어오도록 설명 문단을 줄이고, 삽화는 버튼 아래에 둔다.
+ * 첫 화면: 장면 그림, 편집기를 여는 단추 하나, 작업대 그림. 소개와 역할 카드는 그림 귀퉁이 단추에, 가이드는 더보기에 있다.
  */
-export function CharacterShaperLandingHero({ editor }: { readonly editor: CharacterShaperEditorEntry }) {
+export function CharacterShaperLandingHero({ editor, corner, more = [] }: {
+  readonly editor: CharacterShaperEditorEntry;
+  /** 쪽 머리 그림에 얹는 이웃 화면 이름표. */
+  readonly corner?: ReactNode;
+  readonly more?: readonly MoreItem[];
+}) {
   const bt = useBilingual("CharacterShaperLandingPage");
   const localize = useBilingualLocalizer("CharacterShaperLandingPage");
   const heroFacts = localize(HERO_FACTS.ko, HERO_FACTS.en);
 
   return (
-    <section className="studio-character-guide__hero relative overflow-hidden border-b border-line bg-ledger">
-      <Container
-        size="wide"
-        className="studio-character-guide__intro relative grid gap-6 py-6 sm:py-10 lg:grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)] lg:items-center lg:gap-10 lg:py-12"
-      >
-        <div className="max-w-2xl">
+    <section className="studio-character-guide__hero relative">
+      <Container size="wide" className="studio-character-guide__intro relative grid gap-5 py-4 sm:py-6">
+        <SceneHead
+          scene="turntable"
+          size="strip"
+          title={bt("3D 캐릭터", "3D character")}
+          corner={corner}
+          moreLabel={bt("더보기", "More")}
+          more={[{ label: bt("사용 가이드", "User guide"), icon: BookOpen, href: "#how-to" }, ...more]}
+        >
+          <RouterLink {...editor.openLink} data-character-shaper-start="hero" className="scene-action" data-tone="fill">
+            <ArrowRight size={18} aria-hidden="true" />
+            <span>{bt("샘플로 시작", "Start with a sample")}</span>
+          </RouterLink>
+        </SceneHead>
+        {editor.webglBlocked ? <WebGlBlockedNotice onDismiss={editor.close} /> : null}
+        <PageExtra>
+          <p className="m-0 text-sm font-bold text-fg">{bt("프리셋으로 시작하는 3D 웹툰 캐릭터", "3D webtoon characters that start from presets")}</p>
           <div className="inline-flex items-center gap-2 rounded-lg border border-line bg-card px-2.5 py-1.5">
             <img
               src="/brand/atelier-scenes/icon-studio-3d-pose.webp"
@@ -53,10 +64,6 @@ export function CharacterShaperLandingHero({ editor }: { readonly editor: Charac
               {bt("3D 캐릭터 작업실", "3D Character Studio")}
             </span>
           </div>
-          <h1 className="mt-3 text-balance [word-break:keep-all] text-[clamp(1.9rem,4.5vw,2.85rem)] font-bold leading-[1.12] tracking-tight text-fg">
-            {bt("프리셋으로 시작하는 3D 웹툰 캐릭터", "3D webtoon characters that start from presets")}
-          </h1>
-          <StudioPageIntro motif="cube" className="mt-2" />
           {/* 공용 .lede는 휴대폰에서 두 줄까지만 보여 준다. 잘린 문장 대신 두 줄에 담긴 짧은 문장을 따로 둔다. */}
           <p className="lede mt-3 max-w-xl text-pretty text-base leading-relaxed text-fg-2 [word-break:keep-all] sm:mt-4 sm:text-lg">
             <span className="sm:hidden">
@@ -72,26 +79,12 @@ export function CharacterShaperLandingHero({ editor }: { readonly editor: Charac
               )}
             </span>
           </p>
-          <div className="mt-5 flex flex-wrap items-center gap-3 sm:mt-6">
-            <RouterLink
-              {...editor.openLink}
-              data-character-shaper-start="hero"
-              className={buttonClass({ variant: "solid", size: "lg", className: "min-h-11 [word-break:keep-all]" })}
-            >
-              {bt("샘플 캐릭터로 바로 시작", "Start with a sample character")}
-              <ArrowRight size={18} aria-hidden="true" />
-            </RouterLink>
-            <a href="#how-to" className={buttonClass({ variant: "outline", size: "lg", className: "min-h-11 [word-break:keep-all]" })}>
-              {bt("사용 가이드", "User guide")}
-            </a>
-          </div>
           <p className="mt-3 max-w-xl text-sm leading-relaxed text-fg-2 [word-break:keep-all]">
             {bt(
               "파일 준비 없이 내장 샘플 캐릭터로 시작하고, 내 VRM은 편집기 안에서 가져올 수 있어요.",
               "Start with a built-in sample character — no files needed — and import your own VRM inside the editor.",
             )}
           </p>
-          {editor.webglBlocked ? <WebGlBlockedNotice onDismiss={editor.close} /> : null}
           <ul className="mt-4 flex flex-wrap gap-x-4 gap-y-1.5 text-sm text-fg-2 [word-break:keep-all] sm:mt-5">
             {heroFacts.map((fact) => (
               <li key={fact} className="inline-flex items-center gap-1.5">
@@ -154,41 +147,7 @@ export function CharacterShaperLandingHero({ editor }: { readonly editor: Charac
               </span>
             </RouterLink>
           </div>
-        </div>
-        <div className="studio-character-guide__stage min-w-0">
-          <div className="studio-character-guide__stage-bar" aria-hidden="true">
-            <span className="studio-character-guide__stage-label [word-break:keep-all]">
-              {bt("캐릭터 작업실 미리보기", "Character workshop preview")}
-            </span>
-          </div>
-          <figure className="m-0">
-            <img
-              src="/brand/feature-captures/character-workbench.webp"
-              srcSet="/brand/feature-captures/character-workbench-720.webp 720w, /brand/feature-captures/character-workbench.webp 1440w"
-              sizes="(max-width: 767px) 100vw, 50vw"
-              alt={bt("샘플 캐릭터 루미와 얼굴·헤어·의상·포즈 편집 도구", "Sample character Lumi and the face, hair, outfit, and pose editing controls")}
-              width={1440}
-              height={900}
-              decoding="async"
-              className="block h-auto w-full"
-            />
-            <figcaption className="px-3 py-2 text-xs text-fg-2">{bt("실제 작업 화면 · 기본 샘플", "Actual workspace · built-in sample")}</figcaption>
-          </figure>
-          <nav
-            aria-label={bt("작업실에서 하는 일", "What you do in the character studio")}
-            className="studio-character-guide__stage-strip"
-          >
-            {STAGE_STEPS.map((step) => (
-              <a
-                key={step.ko}
-                href="#how-to"
-                className="studio-character-guide__stage-step inline-flex min-h-11 items-center justify-center [word-break:keep-all]"
-              >
-                {bt(step.ko, step.en)}
-              </a>
-            ))}
-          </nav>
-        </div>
+        </PageExtra>
       </Container>
     </section>
   );

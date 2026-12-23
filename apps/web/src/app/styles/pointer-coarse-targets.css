@@ -110,6 +110,7 @@
     [class~="sm:w-8"],
     [class~="sm:w-9"],
     [class~="sm:w-10"],
+    [class~="sm:min-w-7"],
     [class~="sm:min-w-8"]
   ):is(
     a[href],
@@ -178,6 +179,7 @@
   :is(
     [class~="size-5"],
     [class~="size-6"],
+    [class~="sm:size-6"],
     [class~="size-7"],
     [class~="size-8"],
     [class~="size-9"],

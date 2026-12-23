@@ -141,7 +141,9 @@ export function StoryWebtoonMobilePreflightCard({
     });
     triggerStoryZipDownload(`${safeBaseName}-${platformId}-master.zip`, built.zipBytes);
     setLocalStatusKo(
-      `${built.platform.labelKo} 마스터 ZIP(파일 ${built.entries.length}개 · 슬라이스 ${built.sliceCount}장 · FCPXML/OTIO/립싱크 포함)을 패키징했어요.`,
+      `${built.platform.labelKo} 마스터 ZIP(파일 ${built.entries.length}개 · 슬라이스 ${built.sliceCount}장 · FCPXML/OTIO/립싱크 포함)을 패키징했어요.${
+        built.omittedSoundPaths.length > 0 ? ` 2분이 넘는 회차라 소리 분석 파일 ${built.omittedSoundPaths.length}개는 뺐어요.` : ""
+      }`,
     );
   };
 

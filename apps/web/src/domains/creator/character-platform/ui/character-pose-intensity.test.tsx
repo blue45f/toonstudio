@@ -8,6 +8,7 @@ import { vrmPoserHostFixture } from "../runtime/__fixtures__/vrm-poser-host.test
 import { CharacterPoseIntensityControl } from "../sculpt-workspace/CharacterPoseIntensityControl";
 import { createEmptyCharacterRecipe } from "../sculpt-workspace/character-sculpt-recipe";
 import { useCharacterShaperBinding } from "../sculpt-workspace/useCharacterSculptBinding";
+import { loadBundledCharacter, lowestShownHeight } from "../../vrm/studio-vrm-bundled-character.test-fixture";
 import { EMPTY_STUDIO_VRM_POSE_TRANSLATIONS } from "../../vrm/studio-vrm-pose-translations";
 import { findPoseById } from "../../vrm/studio-vrm-poser-helpers";
 import type { PoseBoneMap } from "../../vrm/studio-vrm-poser-utils";
@@ -27,8 +28,7 @@ function poseSlider() {
   return screen.getByRole("slider", { name: "포즈 강도" });
 }
 
-async function fixture(poseId = "wave", pinLeft = true, version: "0" | "1" = "1") {
-  const vrm = createAuthoringPoseVrm(version);
+async function fixture(poseId = "wave", pinLeft = true, vrm = createAuthoringPoseVrm("1")) {
   const finger = vrm.humanoid.getNormalizedBoneNode("leftIndexProximal");
   if (!finger) throw new Error("손가락이 있는 테스트 모델이 필요해요.");
   finger.rotation.z = 0.52;
@@ -151,7 +151,7 @@ describe("원고 포즈 강도", () => {
   });
 
   it.each(["1", "0"] as const)("VRM %s.x 캐릭터는 A-포즈에서 두 팔을 내린다", async (version) => {
-    const { get, ready, vrm } = await fixture("wave", false, version);
+    const { get, ready, vrm } = await fixture("wave", false, createAuthoringPoseVrm(version));
     act(() => get().binding.poseEditor?.commit("a-pose", "A-포즈"));
     await ready();
     const { bones } = get().authoring.snapshot.document.pose;
@@ -161,18 +161,20 @@ describe("원고 포즈 강도", () => {
     }
   });
 
-  it("쪼그린 높이와 강도를 함께 조절해도 새 몸 방향은 그대로 두고 반전 뒤에는 새 포즈를 기준으로 삼는다", async () => {
-    const { get, ready, initial } = await fixture("crouch", false);
+  it("쪼그린 자세의 강도를 바꿔도 바닥에 붙어 있고 새 몸 방향은 그대로다. 반전 뒤에는 새 포즈를 기준으로 삼는다", async () => {
+    const { get, ready, initial, vrm } = await fixture("crouch", false, await loadBundledCharacter("sample.vrm"));
+    const crouching = get().h.customYOffset;
     act(() => get().binding.poseEditor?.commit(50, "강도 조절"));
     await ready();
-    expect(get().h.customYOffset).toBeCloseTo(-0.09);
+    expect(get().h.customYOffset).toBeGreaterThan(crouching + 0.1);
+    expect(lowestShownHeight(vrm)).toBeCloseTo(0, 3);
     act(() => get().binding.poseEditor?.commit({ degrees: 45 }, "몸 방향"));
     await ready();
     expect(get().h.bodyRotation).toBeCloseTo(Math.PI / 4);
     expect(get().binding.poseEditor?.percent).toBe(50);
     act(() => get().binding.poseEditor?.commit(100, "원래 자세"));
     await ready();
-    expect(get().h.customYOffset).toBeCloseTo(-0.18);
+    expect(get().h.customYOffset).toBeCloseTo(crouching);
     expect(get().h.bodyRotation).toBeCloseTo(Math.PI / 4);
     expect(get().authoring.snapshot.document.pose.bones).toEqual(initial.pose.bones);
     act(() => get().binding.poseEditor?.commit(70, "강도 조절"));

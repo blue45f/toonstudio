@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 
@@ -12,6 +12,9 @@ import { StudioDocumentLayoutContext, type StudioDocumentLayoutRuntime } from ".
 import { createStudioProject } from "../project/project-library-store";
 import { createStudioProjectDocument } from "../project/project-document-store";
 import { StudioPoserPage } from "./StudioPoserPage";
+import type { StudioPoserPageChrome } from "./poser/studio-mannequin-poser-contracts";
+
+import { MoreMenu } from "@/shared/components/scene/MoreMenu";
 
 import { SessionContext, type SessionContextValue } from "@/domains/auth/public/session/auth-session-store";
 import { useI18n } from "@/shared/lib/i18n";
@@ -35,6 +38,7 @@ vi.mock("./StudioMannequinPoserPanel", () => ({
     onInsert,
     initialPosePresetId,
     captureTarget,
+    pageChrome,
   }: {
     open: boolean;
     applyBodyRef: { current: typeof applyBody };
@@ -42,6 +46,7 @@ vi.mock("./StudioMannequinPoserPanel", () => ({
     onInsert: (result: unknown) => boolean;
     initialPosePresetId?: string;
     captureTarget?: string;
+    pageChrome: StudioPoserPageChrome;
   }) => {
     applyBodyRef.current = applyBody;
     return <div
@@ -50,6 +55,9 @@ vi.mock("./StudioMannequinPoserPanel", () => ({
       data-initial-preset={initialPosePresetId ?? ""}
       data-capture-target={captureTarget ?? ""}
     >
+      {pageChrome.leading}
+      <MoreMenu label="포즈 더보기" items={pageChrome.more} />
+      {pageChrome.tools.map((tool) => <div key={tool.id} data-tool={tool.id}>{tool.lazy ? null : tool.content}</div>)}
       {/* 실제 패널의 엔진 상태 배지 — 부팅 안내가 준비됨을 읽는 계약이다. */}
       <span data-testid="studio-poser-engine-status" data-engine-state="ready" />
       <button type="button" onClick={onClose}>
@@ -113,6 +121,15 @@ function renderPage(initialEntry = "/studio/poser", session = readyGuest): void 
   );
 }
 
+async function openMore(item: string): Promise<HTMLElement> {
+  fireEvent.keyDown(screen.getByRole("button", { name: "포즈 더보기" }), { key: "Enter" });
+  fireEvent.click(screen.getByRole("menuitem", { name: item }));
+  return screen.findByRole("dialog");
+}
+function closeSheet(): void {
+  fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "닫기" }));
+}
+
 describe("StudioPoserPage (/studio/poser)", () => {
   it("페이지 제목 h1을 제공한다", () => {
     renderPage();
@@ -148,12 +165,14 @@ describe("StudioPoserPage (/studio/poser)", () => {
     expect(screen.getByTestId("location").textContent).toBe("/studio");
   });
 
-  it("독립 포저의 캡처를 실제 원고 선택 경로로 전달하고 레이어 하나만 소비한다", () => {
+  it("독립 포저의 캡처를 실제 원고 선택 경로로 전달하고 레이어 하나만 소비한다", async () => {
     createStudioProject(localStorage, { id: "p1", title: "연재", kind: "webtoon" });
     createStudioProjectDocument(localStorage, "p1", { id: "d1", title: "1화", kind: "webtoon" });
     createStudioProjectDocument(localStorage, "p1", { id: "d2", title: "2화", kind: "webtoon" });
     renderPage("/studio/poser?project=p1");
+    await openMore("넣을 곳");
     fireEvent.change(screen.getByRole("combobox", { name: "대상 원고 문서" }), { target: { value: "d2" } });
+    closeSheet();
     fireEvent.click(screen.getByRole("button", { name: "캡처 저장" }));
     expect(screen.getByTestId("location").textContent).toBe("/studio/p/p1/d/d2");
     expect(screen.getAllByAltText("포즈 레이어")).toHaveLength(1);
@@ -196,28 +215,37 @@ describe("StudioPoserPage (/studio/poser)", () => {
     expect(sessionStorage.getItem("toonstudio:poser:pending-cut-layer")).toBeNull();
   });
 
-  it("보조 모드에서는 PNG를 직접 저장하고 포저에 머문다", () => {
+  it("보조 모드에서는 PNG를 직접 저장하고 포저에 머문다", async () => {
     const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => undefined);
     renderPage();
+    await openMore("넣을 곳");
     fireEvent.click(screen.getByTestId("studio-poser-capture-mode-download"));
+    closeSheet();
     expect(screen.getByTestId("poser-panel").getAttribute("data-capture-target")).toBe("download");
     fireEvent.click(screen.getByRole("button", { name: "캡처 저장" }));
     expect(click).toHaveBeenCalledTimes(1);
     expect(screen.queryByTestId("location")).toBeNull();
   });
 
+  it("3D 연출 도구는 ⋯에서 열 때 비로소 불러와 한 창에 담는다", async () => {
+    renderPage();
+    expect(screen.queryByTestId("studio-scene3d-expansion-panel")).toBeNull();
+    const dialog = await openMore("3D 연출 도구");
+    const panel = await within(dialog).findByTestId("studio-scene3d-expansion-panel");
+    expect(within(panel).getAllByRole("tab")).toHaveLength(7);
+    closeSheet();
+    expect(screen.queryByTestId("studio-scene3d-expansion-panel")).toBeNull();
+  });
+
   it("체형·의상 정밀 워크벤치 토글로 도크를 열고 외부 브랜드 잔재 없이 체형 비율 적용 토스트를 띄운다", async () => {
     useToastStore.setState({ toasts: [] });
     renderPage();
 
-    const toggle = screen.getByTestId("studio-poser-varco3d-workbench-toggle");
-    expect(toggle.textContent).not.toContain("VARCO");
-    expect(toggle.textContent).toContain("체형·의상 정밀 워크벤치");
-    expect(toggle.getAttribute("aria-expanded")).toBe("false");
     expect(screen.queryByTestId("studio-poser-varco3d-workbench-dock")).toBeNull();
-
-    fireEvent.click(toggle);
-    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    fireEvent.keyDown(screen.getByRole("button", { name: "포즈 더보기" }), { key: "Enter" });
+    for (const item of screen.getAllByRole("menuitem")) expect(item.textContent).not.toContain("VARCO");
+    fireEvent.click(screen.getByRole("menuitem", { name: "체형·의상 정밀" }));
+    await screen.findByRole("dialog", { name: "체형·의상" });
     expect(screen.getByTestId("studio-poser-varco3d-workbench-dock")).toBeTruthy();
 
     fireEvent.click(screen.getByTestId("varco3d-apply-shaper-to-mannequin"));
@@ -241,7 +269,6 @@ describe("StudioPoserPage (/studio/poser)", () => {
   it("REA 포저 투시 워크벤치에서 카메라 렌즈·관절 보정을 한국어로 표시하고 en 로케일에서 한글을 포함하지 않는다", () => {
     useI18n.setState({ lang: "ko" });
     renderPage();
-    expect(screen.getByTestId("studio-poser-varco3d-workbench-toggle").textContent).toContain("소재 140종 · 리깅 66종");
     const bar = screen.getByTestId("studio-poser-rea-foreshortening-bar");
     expect(bar.textContent).not.toContain("Clip Studio");
     expect(screen.getByTestId("poser-rea-lens-manga-18mm-foreshorten").getAttribute("aria-pressed")).toBe("true");
@@ -273,16 +300,18 @@ describe("StudioPoserPage (/studio/poser)", () => {
       useI18n.setState({ lang: "en" });
     });
     expect(bar.textContent).not.toMatch(/[가-힣]/u);
-    expect(screen.getByTestId("studio-poser-varco3d-workbench-toggle").textContent).not.toMatch(/[가-힣]/u);
+    fireEvent.keyDown(screen.getByRole("button", { name: "포즈 더보기" }), { key: "Enter" });
+    for (const item of screen.getAllByRole("menuitem")) expect(item.textContent).not.toMatch(/[가-힣]/u);
   });
 
   it("URL ?project= 및 활성 프로젝트 맥락을 Studio3dModeSwitcher 링크에 보존하고 returnTo 복귀 경로를 따른다", () => {
     renderPage("/studio/poser?project=proj-42&returnTo=%2Fstudio%2Fp%2Fproj-42%2Fd%2Fdoc-9&intent=stage-handoff");
-    const switcher = screen.getByTestId("studio-3d-mode-switcher");
-    const bg3dLink = switcher.querySelector('a[href^="/studio/bg3d"]');
-    const charLink = switcher.querySelector('a[href^="/studio/character"]');
-    expect(bg3dLink?.getAttribute("href")).toBe("/studio/bg3d?project=proj-42");
-    expect(charLink?.getAttribute("href")).toBe("/studio/character?project=proj-42");
+    const switcher = within(screen.getByTestId("studio-3d-mode-switcher")).getByRole("button");
+    fireEvent.keyDown(switcher, { key: "Enter" });
+    const hrefs = screen.getAllByRole("menuitem").map((item) => item.getAttribute("href"));
+    expect(hrefs).toContain("/studio/bg3d?project=proj-42");
+    expect(hrefs).toContain("/studio/character?project=proj-42");
+    fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
 
     fireEvent.click(screen.getByRole("button", { name: "닫기" }));
     expect(screen.getByTestId("location").textContent).toBe("/studio/p/proj-42/d/doc-9");

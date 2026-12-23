@@ -1,6 +1,7 @@
+import { LoadErrorLine } from "@/shared/components/feedback/load-error-line";
 import { catalogStatusText } from "./catalog-status-i18n";
 import { isPlaceholderAuthorName, matchesHangulAwareQuery, useLocalCatalogFallback } from "./local-catalog-fallback";
-import { Check, Link2, PenLine, Search, X } from "lucide-react";
+import { ArrowUpDown, Link2, ListFilter, PenLine, Search, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
@@ -9,17 +10,19 @@ import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero
 import { CoverImage } from "@/shared/components/cover-image";
 import { InfiniteScrollFooter } from "@/shared/components/infinite-scroll-footer";
 import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
+import { MoreMenu } from "@/shared/components/scene/MoreMenu";
+import { PageExtra } from "@/shared/components/scene/PageExtras";
+import { SceneHead } from "@/shared/components/scene/SceneHead";
 import { Container } from "@/shared/components/section";
-import { SectionArt } from "@/shared/components/section-art";
 import { SiteContextualSubNav } from "@/shared/components/site-contextual-subnav";
 import { useInfiniteScrollSentinel } from "@/shared/hooks/use-infinite-scroll-sentinel";
 import { useMediaQuery } from "@/shared/hooks/use-media-query";
 import { genreTint, genreBorder, genreTextColor } from "@/shared/lib/genre-color";
 import { useI18n, useT } from "@/shared/lib/i18n";
 import { copyText } from "@/shared/lib/copy-text";
+import { toast } from "@/shared/lib/toast-store";
 import { formatCount } from "@/shared/lib/utils";
 import Link from "@/shared/navigation/router-link";
-import { ErrorState } from "@/shared/components/feedback/error-state";
 import { EmptyTeach } from "@/shared/components/library-view-empty";
 import { useApiResource } from "@/platform/use-api-resource";
 
@@ -70,10 +73,8 @@ export function AuthorsPage() {
   const mediumFilter = parseAuthorMedium(searchParams.get("type"));
   const sortAxis = parseAuthorSort(searchParams.get("sort"));
   const [q, setQ] = useState(() => urlQuery);
-  const [copiedLink, setCopiedLink] = useState(false);
   const isMobileViewport = useMediaQuery("(max-width: 639px)");
   const authorsBatchSize = isMobileViewport ? AUTHORS_MOBILE_BATCH_SIZE : AUTHORS_DESKTOP_BATCH_SIZE;
-  const [sectionArtFailed, setSectionArtFailed] = useState(false);
   const [visibleCount, setVisibleCount] = useState(authorsBatchSize);
 
   useEffect(() => {
@@ -115,7 +116,11 @@ export function AuthorsPage() {
   const handleCopyDirectoryLink = async () => {
     const queryStr = searchParams.toString();
     const shareUrl = `${window.location.origin}/authors${queryStr ? `?${queryStr}` : ""}`;
-    setCopiedLink(await copyText(shareUrl));
+    const copied = await copyText(shareUrl);
+    toast(
+      copied ? pickLang("링크를 복사했어요", "Link copied") : pickLang("주소창에서 직접 복사해 주세요", "Copy the link from the address bar"),
+      { tone: copied ? "success" : "error" },
+    );
   };
 
   const rawAuthors = data?.authors;
@@ -188,170 +193,109 @@ export function AuthorsPage() {
     { id: "webnovel", label: pickLang("웹소설 작가", "Web novel") },
   ];
 
+  const sortOptions: readonly { readonly id: AuthorSortAxis; readonly label: string }[] = [
+    { id: "default", label: pickLang("기본 추천순", "Recommended") },
+    { id: "works", label: pickLang("작품 많은 순", "Most works") },
+    { id: "views", label: pickLang("누적 조회순", "Most views") },
+    { id: "rating", label: pickLang("평균 평점순", "Highest rated") },
+  ];
+
   return (
     <Container size="wide" className="py-6 sm:py-8">
-      <SiteContextualSubNav pathnameOverride="/authors" className="mb-4" />
-      <header className="mb-6 grid items-center gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
-        <div>
-          <div className="flex flex-wrap items-center gap-2">
-            <p className="eyebrow inline-flex items-center gap-1.5 text-accent">
-              <PenLine size={14} aria-hidden="true" /> {pickLang("작가 디렉터리", "Author directory")}
-            </p>
-            <Link
-              href="/community/author"
-              className="inline-flex min-h-11 items-center rounded-full border border-line bg-panel px-3 text-xs font-medium normal-case tracking-normal text-fg-2 transition-colors hover:border-accent/50 hover:text-accent"
-            >
-              {t("authors.pencafe")}
-            </Link>
-          </div>
-          <h1 id="authors-title" className="mt-2 text-2xl font-bold tracking-tight sm:text-4xl [word-break:keep-all]">
-            {t("authors.title")}
-          </h1>
-          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-fg-2 [word-break:keep-all]">
-            {t("authors.desc")}
-            {authorStats ? <span className="text-fg-3">{` · ${authorStats}`}</span> : null}
-          </p>
-          {!loading && !error && (authors.length > 0 || hasActiveFilter) && (
-            <div className="mt-4 flex flex-col gap-2.5">
-              <div className="flex flex-wrap items-center gap-2">
-                <div
-                  role="search"
-                  className="flex min-h-11 min-w-[15rem] flex-1 max-w-sm items-center gap-2 rounded-xl border border-line-strong bg-card px-3.5 transition-colors focus-within:border-accent/60 focus-within:ring-2 focus-within:ring-accent/20"
-                >
-                  <Search size={15} className="shrink-0 text-fg-3" aria-hidden="true" />
-                  <input
-                    type="search"
-                    value={q}
-                    onChange={(e) => updateParams({ q: e.target.value })}
-                    placeholder={t("authors.search")}
-                    aria-label={t("authors.search")}
-                    className="min-w-0 flex-1 bg-transparent text-sm text-fg outline-none placeholder:text-fg-3"
-                  />
-                  {q ? (
-                    <button
-                      type="button"
-                      onClick={() => updateParams({ q: "" })}
-                      aria-label={pickLang("작가 검색어 지우기", "Clear author search")}
-                      className="grid min-h-11 min-w-11 -mr-2 shrink-0 place-items-center rounded-lg text-fg-3 hover:bg-panel hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
-                    >
-                      <X size={14} aria-hidden="true" />
-                    </button>
-                  ) : null}
-                </div>
-
-                <select
-                  aria-label={pickLang("작가 정렬 기준", "Sort authors")}
-                  data-testid="authors-sort-select"
-                  value={sortAxis}
-                  onChange={(e) => updateParams({ sort: e.target.value as AuthorSortAxis })}
-                  className="min-h-11 rounded-xl border border-line bg-card px-3 text-xs font-medium text-fg"
-                >
-                  <option value="default">{pickLang("기본 추천순", "Recommended")}</option>
-                  <option value="works">{pickLang("작품 많은 순", "Most works")}</option>
-                  <option value="views">{pickLang("누적 조회순", "Most views")}</option>
-                  <option value="rating">{pickLang("평균 평점순", "Highest rated")}</option>
-                </select>
-
-                <button
-                  type="button"
-                  data-testid="authors-copy-filter-link"
-                  onClick={() => void handleCopyDirectoryLink()}
-                  className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card px-3 text-xs font-medium text-fg-2 transition-colors hover:border-accent/50 hover:text-fg"
-                >
-                  {copiedLink ? <Check size={14} className="text-good" aria-hidden="true" /> : <Link2 size={14} aria-hidden="true" />}
-                  <span>{copiedLink ? pickLang("링크 복사됨", "Link copied") : pickLang("필터 링크 복사", "Copy view link")}</span>
-                </button>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={pickLang("연재 매체 필터", "Medium filter")}>
-                {mediumOptions.map((opt) => {
-                  const active = mediumFilter === opt.id;
-                  return (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      aria-pressed={active}
-                      data-testid={`authors-type-${opt.id}`}
-                      onClick={() => updateParams({ type: opt.id })}
-                      className={
-                        active
-                          ? "min-h-11 rounded-full border border-accent/55 bg-accent-soft px-3.5 text-xs font-semibold text-accent"
-                          : "min-h-11 rounded-full border border-line bg-card px-3.5 text-xs font-medium text-fg-2 hover:bg-raised"
-                      }
-                    >
-                      {opt.label}
-                    </button>
-                  );
-                })}
-                {hasActiveFilter ? (
-                  <span role="status" data-testid="authors-filtered-count" className="ml-1 font-mono text-xs tabular-nums text-fg-3">
-                    {pickLang(`${formatNumber(filteredCount)}명 일치`, `${formatNumber(filteredCount)} matched`)}
-                  </span>
-                ) : null}
-              </div>
-            </div>
+      <SceneHead
+        scene="portrait"
+        size="strip"
+        title={pickLang("작가", "Authors")}
+        titleId="authors-title"
+        corner={<SiteContextualSubNav pathnameOverride="/authors" />}
+        moreLabel={pickLang("더보기", "More")}
+        more={[
+          { id: "pencafe", label: t("authors.pencafe"), icon: PenLine, to: "/community/author" },
+          { id: "copy", label: pickLang("필터 링크 복사", "Copy view link"), icon: Link2, onSelect: () => void handleCopyDirectoryLink() },
+        ]}
+      />
+      <AtelierPageVisualHero
+        testId="authors-atelier-visual-hero"
+        imageSrc={AUTHORS_HERO.src}
+        imageAlt={pickLang(AUTHORS_HERO.altKo, AUTHORS_HERO.altEn)}
+        eyebrow={pickLang(AUTHORS_HERO.eyebrowKo, AUTHORS_HERO.eyebrowEn)}
+        title={pickLang(AUTHORS_HERO.titleKo, AUTHORS_HERO.titleEn)}
+        subtitle={pickLang(AUTHORS_HERO.subtitleKo, AUTHORS_HERO.subtitleEn)}
+        chips={AUTHORS_HERO.chips.map((chip) => ({
+          label: pickLang(chip.labelKo, chip.labelEn),
+          value: pickLang(chip.valueKo, chip.valueEn),
+        }))}
+        disclosureLabel={pickLang("작가 필터 · 정렬 활용 안내", "Directory filter & sort guide")}
+        disclosureCount={2}
+      >
+        <p className="m-0">
+          {pickLang(
+            "웹툰·웹소설 매체 버튼과 정렬 기준을 조합하면 주소창에 바로 반영돼 필터 상태를 그대로 공유할 수 있어요.",
+            "Combine medium filters and sort order to keep the URL synced and shareable.",
           )}
-        </div>
-        {sectionArtFailed ? (
+        </p>
+        <p className="m-0">
+          {pickLang(
+            "각 작가 카드를 누르면 대표작 목록, 누적 조회, 평균 평점과 주요 장르를 상세 페이지에서 확인할 수 있어요.",
+            "Select any creator card to view representative works, total views, average ratings, and top genres.",
+          )}
+        </p>
+      </AtelierPageVisualHero>
+
+      {!loading && !error && (authors.length > 0 || hasActiveFilter) ? (
+        <div className="mt-4 flex items-center gap-2">
           <div
-            aria-hidden="true"
-            data-testid="catalog-section-art-fallback"
-            className="hidden aspect-[16/10] w-full place-items-center rounded-3xl border border-line bg-panel/70 px-4 text-center text-xs font-bold tracking-wider text-fg-3 lg:grid"
+            role="search"
+            className="flex min-h-11 min-w-0 sm:max-w-sm flex-1 items-center gap-2 rounded-xl border border-line-strong bg-card px-3.5 transition-colors focus-within:border-accent/60 focus-within:ring-2 focus-within:ring-accent/20"
           >
-            {pickLang("작가 디렉터리", "Author directory")}
-          </div>
-        ) : (
-          <div
-            ref={(node) => {
-              const img = node?.querySelector("img");
-              if (img && img.complete && img.naturalWidth === 0) {
-                setSectionArtFailed(true);
-              }
-            }}
-            onErrorCapture={() => setSectionArtFailed(true)}
-            className="hidden lg:block"
-          >
-            <SectionArt
-              image="community"
-              className="aspect-[16/10] w-full rounded-3xl border border-line object-cover"
+            <Search size={15} className="shrink-0 text-fg-3" aria-hidden="true" />
+            <input
+              type="search"
+              value={q}
+              onChange={(e) => updateParams({ q: e.target.value })}
+              placeholder={t("authors.search")}
+              aria-label={t("authors.search")}
+              className="min-w-0 flex-1 bg-transparent text-sm text-fg outline-none placeholder:text-fg-3"
             />
+            {q ? (
+              <button
+                type="button"
+                onClick={() => updateParams({ q: "" })}
+                aria-label={pickLang("작가 검색어 지우기", "Clear author search")}
+                className="grid min-h-11 min-w-11 -mr-2 shrink-0 place-items-center rounded-lg text-fg-3 hover:bg-panel hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
+              >
+                <X size={14} aria-hidden="true" />
+              </button>
+            ) : null}
           </div>
-        )}
-      </header>
+          <MoreMenu
+            label={pickLang("연재 매체 필터", "Medium filter")}
+            icon={ListFilter}
+            text={mediumFilter === "all" ? undefined : mediumOptions.find((option) => option.id === mediumFilter)?.label}
+            items={mediumOptions.map((option) => ({
+              id: option.id, label: option.label, active: mediumFilter === option.id, onSelect: () => updateParams({ type: option.id }),
+            }))}
+          />
+          <MoreMenu
+            label={pickLang("작가 정렬 기준", "Sort authors")}
+            icon={ArrowUpDown}
+            items={sortOptions.map((option) => ({
+              id: option.id, label: option.label, active: sortAxis === option.id, onSelect: () => updateParams({ sort: option.id }),
+            }))}
+          />
+        </div>
+      ) : null}
+      {hasActiveFilter && !loading && !error ? (
+        <p role="status" data-testid="authors-filtered-count" className="m-0 mt-2 text-sm tabular-nums text-fg-3">
+          {pickLang(`${formatNumber(filteredCount)}명 일치`, `${formatNumber(filteredCount)} matched`)}
+        </p>
+      ) : null}
+      {authorStats ? <PageExtra><p className="m-0 text-sm text-fg-2">{t("authors.desc")} · {authorStats}</p></PageExtra> : null}
 
-      <div className="mb-6">
-        <AtelierPageVisualHero
-          testId="authors-atelier-visual-hero"
-          imageSrc={AUTHORS_HERO.src}
-          imageAlt={pickLang(AUTHORS_HERO.altKo, AUTHORS_HERO.altEn)}
-          eyebrow={pickLang(AUTHORS_HERO.eyebrowKo, AUTHORS_HERO.eyebrowEn)}
-          title={pickLang(AUTHORS_HERO.titleKo, AUTHORS_HERO.titleEn)}
-          subtitle={pickLang(AUTHORS_HERO.subtitleKo, AUTHORS_HERO.subtitleEn)}
-          chips={AUTHORS_HERO.chips.map((chip) => ({
-            label: pickLang(chip.labelKo, chip.labelEn),
-            value: pickLang(chip.valueKo, chip.valueEn),
-          }))}
-          disclosureLabel={pickLang("작가 필터 · 정렬 활용 안내", "Directory filter & sort guide")}
-          disclosureCount={2}
-        >
-          <p className="m-0">
-            {pickLang(
-              "웹툰·웹소설 매체 버튼과 정렬 기준을 조합하면 주소창에 바로 반영돼 필터 상태를 그대로 공유할 수 있어요.",
-              "Combine medium filters and sort order to keep the URL synced and shareable.",
-            )}
-          </p>
-          <p className="m-0">
-            {pickLang(
-              "각 작가 카드를 누르면 대표작 목록, 누적 조회, 평균 평점과 주요 장르를 상세 페이지에서 확인할 수 있어요.",
-              "Select any creator card to view representative works, total views, average ratings, and top genres.",
-            )}
-          </p>
-        </AtelierPageVisualHero>
-      </div>
 
-      <section aria-labelledby="authors-title">
+      <section aria-labelledby="authors-title" className="mt-5">
         {error ? (
-          <ErrorState title={t("authors.error")} message={error} onRetry={reload} />
+          <LoadErrorLine title={t("authors.error")} detail={error} onRetry={reload} />
         ) : loading ? (
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {Array.from({ length: 12 }).map((_, i) => (
@@ -395,6 +339,7 @@ export function AuthorsPage() {
           </div>
         ) : (
           <>
+            <PageExtra>
             <SurfaceTelemetryAudioHud
               className="mb-4"
               testId="authors-telemetry-hud"
@@ -423,6 +368,7 @@ export function AuthorsPage() {
                 },
               ]}
             />
+            </PageExtra>
             <div data-testid="authors-card-grid" className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
               {visible.map((a, idx) => {
                 const safeName = typeof a?.name === "string" && a.name.trim() ? a.name.trim() : fallbackName;

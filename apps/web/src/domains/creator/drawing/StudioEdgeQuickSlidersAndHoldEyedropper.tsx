@@ -29,6 +29,8 @@ export interface StudioEdgeQuickSlidersAndHoldEyedropperProps {
   /** 0.05 ~ 1 */
   readonly brushOpacity: number;
   readonly currentColor: string;
+  /** 화면에 보이는 원고 배율(맞춤 배율 × 확대). 끄는 동안의 점을 실제 획과 같은 크기로 그린다. */
+  readonly viewScale?: number;
   readonly handedness?: "left" | "right";
   readonly palmRejectionEnabled?: boolean;
   readonly holdDelayMs?: number;
@@ -132,6 +134,7 @@ export function StudioEdgeQuickSlidersAndHoldEyedropper({
   strokeWidth,
   brushOpacity,
   currentColor,
+  viewScale = 1,
   handedness = "right",
   palmRejectionEnabled = true,
   holdDelayMs = 400,
@@ -477,6 +480,7 @@ export function StudioEdgeQuickSlidersAndHoldEyedropper({
   };
 
   const previewDot = Math.max(3, Math.min(PREVIEW_DOT_MAX_PX, strokeWidth));
+  const liveDot = Math.max(1, strokeWidth * viewScale);
   const valueText = `${Math.round(strokeWidth)}px · ${opacityPercent}%`;
 
   return (
@@ -549,7 +553,7 @@ export function StudioEdgeQuickSlidersAndHoldEyedropper({
         >
           <span
             className="block rounded-full ring-1 ring-line-strong"
-            style={{ width: Math.max(2, strokeWidth), height: Math.max(2, strokeWidth), backgroundColor: currentColor, opacity: opacityPercent / 100 }}
+            style={{ width: liveDot, height: liveDot, backgroundColor: currentColor, opacity: opacityPercent / 100 }}
           />
           <span className="rounded-full bg-panel/95 px-2.5 py-1 text-xs font-semibold tabular-nums text-fg">
             {draggingKind === "brush-size" ? `${Math.round(strokeWidth)}px` : `${opacityPercent}%`}

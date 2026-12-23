@@ -4,7 +4,41 @@
   gap: 1rem;
   inline-size: min(60rem, 100%);
   margin-inline: auto;
-  padding: 0.5rem 1rem 4rem;
+  padding: 0.5rem 0.25rem 4rem;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+/* 설치 쪽은 장면이 곧 틀이다. 상자 속 상자를 걷고 단계 카드만 남긴다. */
+.pwa-showcase--page .pwa-showcase__guide { padding: 0.5rem 0 0; }
+
+.pwa-showcase--page .pwa-showcase__guide-panel {
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.pwa-showcase--page .pwa-showcase__guide[data-manual] .pwa-install-step { border-color: var(--color-accent); }
+
+.pwa-showcase--page .pwa-showcase__tabs {
+  flex-flow: row nowrap;
+}
+
+.pwa-showcase--page .pwa-showcase__tab {
+  inline-size: auto;
+  min-inline-size: 0;
+  justify-content: center;
+  padding-inline: 0.5rem;
+}
+
+@media (max-width: 480px) {
+  .pwa-showcase--page .pwa-showcase__tab {
+    flex-direction: column;
+    gap: 0.125rem;
+  }
 }
 
 .pwa-install-steps {

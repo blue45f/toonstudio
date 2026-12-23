@@ -1,6 +1,9 @@
+import { BookOpen, Coins, ImageIcon, PenLine, Sparkles } from "lucide-react";
 import { useEffect, useId, useMemo, useState, useSyncExternalStore } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { Container } from "@/shared/components/container";
+import { SceneHead } from "@/shared/components/scene/SceneHead";
+import { SceneSwitch } from "@/shared/components/scene/SceneSwitch";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useApp } from "@/shared/lib/store";
@@ -66,6 +69,7 @@ export function StudioStoryToolsWorkspace({ runner, signedIn, embedded = false, 
   const [categoryId, setCategoryId] = useState("all");
   const [language, setLanguage] = useState("ko");
   const [drafts, setDrafts] = useState(() => initialDrafts({ initialPresetId, initialValues }));
+  const [historyOpen, setHistoryOpen] = useState(false);
   const state = useSyncExternalStore(runner.subscribe, runner.getSnapshot, runner.getSnapshot);
   const values = drafts[definition.id] ?? {};
   const busy = disabled || state.phase === "generating" || state.composeSaving;
@@ -104,88 +108,96 @@ export function StudioStoryToolsWorkspace({ runner, signedIn, embedded = false, 
   };
   const retryClass = buttonClass({ variant: "outline", className: "h-auto min-h-11 whitespace-normal px-3 py-2" });
   const Surface = embedded ? "section" : "main";
-  const Heading = embedded ? "h3" : "h1";
+  const costLink = <Link href="/studio/ai-settings" aria-label={bt("비용·키, AI 연결과 비용 설정 확인", "Cost and key, check AI connection and cost settings")}
+    className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-fg-2 underline underline-offset-4 hover:text-fg">
+    <Coins size={16} aria-hidden="true" />{bt("비용·키", "Cost and key")}
+  </Link>;
   return <Surface className="min-w-0 break-keep [overflow-wrap:anywhere]" data-story-tools="">
-    <Container size="wide" className={embedded ? "space-y-4 py-2" : "space-y-5 py-6 sm:py-10"}>
-      <header className="space-y-2.5">
-        {!embedded && <nav aria-label={bt("집필 도구 이동", "Writing tool navigation")} className="flex flex-wrap gap-2">
-          <Link href="/studio/ai-lab" className={retryClass}>{bt("AI 창작 허브", "AI creative hub")}</Link>
-          <Link href="/studio/compose/new" className={retryClass}>{bt("코믹 제작 열기", "Open comic creator")}</Link>
-          <Link href="/studio/compose/new?tools=images" className={retryClass}>{bt("이미지·페이지 도구", "Image and page tools")}</Link>
-        </nav>}
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-wider text-accent">{bt(`${STORY_TOOL_PRESETS.length}가지 작업 · ${STORY_TOOL_LANGUAGES.length}개 출력 언어`, `${STORY_TOOL_PRESETS.length} writing tasks · ${STORY_TOOL_LANGUAGES.length} output languages`)}</p>
-            <Heading className={embedded ? "mt-0.5 text-lg font-bold text-fg" : "mt-1 text-3xl font-bold tracking-tight text-fg"}>{bt("집필 도구", "Writing tools")}</Heading>
-          </div>
-          <Link href="/studio/ai-settings" className="inline-flex min-h-11 items-center rounded-xl border border-line bg-card px-3 text-xs font-semibold text-fg-2 hover:bg-raised hover:text-fg">{bt("AI 연결과 비용 설정 확인", "Review AI connection and cost settings")}</Link>
-        </div>
-      </header>
+    <Container size="wide" className={embedded ? "space-y-4 py-2" : "space-y-5 pb-10 pt-3 sm:pt-6"}>
+      {embedded ? <header className="flex flex-wrap items-center justify-between gap-3">
+        <h3 className="m-0 text-lg font-bold text-fg">{bt("집필 도구", "Writing tools")}</h3>
+        {costLink}
+      </header> : <SceneHead
+        scene="loom"
+        size="strip"
+        title={bt("집필 도구", "Writing tools")}
+        corner={<SceneSwitch label={bt("이야기 만들기", "Story making")} items={[
+          { id: "write", label: bt("글 쓰기", "Write"), icon: PenLine, active: true },
+          { id: "comic", label: bt("코믹 제작 열기", "Open comic creator"), icon: BookOpen, to: "/studio/compose/new" },
+          { id: "images", label: bt("이미지·페이지 도구", "Image and page tools"), icon: ImageIcon, to: "/studio/compose/new?tools=images" },
+        ]} />}
+        moreLabel={bt("더보기", "More")}
+        more={[
+          { id: "ai", label: bt("AI 도우미", "AI helper"), icon: Sparkles, to: "/studio/ai-lab" },
+          { id: "settings", label: bt("AI 연결과 비용 설정 확인", "Check AI connection and cost settings"), icon: Coins, to: "/studio/ai-settings" },
+        ]}
+      />}
       {!embedded && <StoryToolsPacingAudioStrip />}
-      <div className="grid min-w-0 gap-5 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)]">
+      <div className="grid min-w-0 gap-8 lg:grid-cols-2">
         <div className="min-w-0 space-y-5">
-          <section aria-labelledby={pickerHeading} className="space-y-3.5 rounded-2xl border border-line bg-card p-4 sm:p-5">
-            <h2 id={pickerHeading} className="text-lg font-bold text-fg">{bt("작성할 도구 선택", "Choose a writing tool")}</h2>
-            <div className="flex flex-wrap gap-1.5" role="group" aria-label={bt("빠른 작업 분류 선택", "Quick category filter")}>
-              <button type="button" onClick={() => setCategoryId("all")} aria-pressed={categoryId === "all"} className={`min-h-11 rounded-full px-3 text-xs font-semibold transition-colors ${categoryId === "all" ? "bg-accent text-on-accent" : "bg-raised/70 text-fg-2 hover:bg-raised hover:text-fg"}`}>{bt("전체", "All")}</button>
-              {STORY_TOOL_CATEGORIES.map((category) => (
-                <button key={category.id} type="button" onClick={() => setCategoryId(category.id)} aria-pressed={categoryId === category.id} className={`min-h-11 rounded-full px-3 text-xs font-semibold transition-colors ${categoryId === category.id ? "bg-accent text-on-accent" : "bg-raised/70 text-fg-2 hover:bg-raised hover:text-fg"}`}>{bt(category.nameKo, category.nameEn)}</button>
-              ))}
-            </div>
+          <section aria-labelledby={pickerHeading} className="space-y-2">
+            <h2 id={pickerHeading} className="sr-only">{bt("작성할 도구 선택", "Choose a writing tool")}</h2>
             <label className="block space-y-1.5 text-sm font-semibold text-fg">
-              <span>{bt("도구 검색", "Search tools")}</span>
-              <input className={STORY_TOOL_CONTROL_CLASS} type="search" value={query} onChange={(event) => setQuery(event.target.value)} />
-            </label>
-            <label className="block space-y-1.5 text-sm font-semibold text-fg">
-              <span>{bt("작업 분류", "Category")}</span>
-              <select className={STORY_TOOL_CONTROL_CLASS} value={categoryId} onChange={(event) => setCategoryId(event.target.value)}>
-                <option value="all">{bt(`전체 ${STORY_TOOL_PRESETS.length}개`, `All ${STORY_TOOL_PRESETS.length} tools`)}</option>
-                {STORY_TOOL_CATEGORIES.map((category) => <option key={category.id} value={category.id}>
-                  {bt(category.nameKo, category.nameEn)} ({STORY_TOOL_PRESETS.filter((preset) => preset.categoryId === category.id).length})
-                </option>)}
-              </select>
-            </label>
-            <label className="block space-y-1.5 text-sm font-semibold text-fg">
-              <span>{bt("집필 프리셋", "Writing preset")} · {filtered.length}</span>
+              <span>{bt("집필 프리셋", "Writing preset")}</span>
               <select className={STORY_TOOL_CONTROL_CLASS} disabled={busy || !filtered.length}
                 value={filtered.some((preset) => preset.id === definition.id) ? definition.id : ""}
                 onChange={(event) => selectTool(event.target.value)}>
-                <option value="" disabled>{bt("검색 결과에서 선택하세요", "Choose a matching tool")}</option>
+                <option value="" disabled>{bt("찾은 것 중에서 고르세요", "Choose from the matches")}</option>
                 {filtered.map((preset) => <option key={preset.id} value={preset.id}>{bt(preset.nameKo, preset.nameEn)}</option>)}
               </select>
             </label>
+            <details className="border-b border-line">
+              <summary className="flex min-h-11 cursor-pointer items-center text-sm font-bold text-fg-2">
+                {bt(`${STORY_TOOL_PRESETS.length}가지 중 찾기`, `Find among ${STORY_TOOL_PRESETS.length}`)}
+                {filtered.length < STORY_TOOL_PRESETS.length ? ` · ${filtered.length}` : ""}
+              </summary>
+              <div className="grid gap-3 pb-4 sm:grid-cols-2">
+                <label className="block space-y-1.5 text-sm font-semibold text-fg">
+                  <span>{bt("도구 검색", "Search tools")}</span>
+                  <input className={STORY_TOOL_CONTROL_CLASS} type="search" value={query} onChange={(event) => setQuery(event.target.value)} />
+                </label>
+                <label className="block space-y-1.5 text-sm font-semibold text-fg">
+                  <span>{bt("작업 분류", "Category")}</span>
+                  <select className={STORY_TOOL_CONTROL_CLASS} value={categoryId} onChange={(event) => setCategoryId(event.target.value)}>
+                    <option value="all">{bt(`전체 ${STORY_TOOL_PRESETS.length}개`, `All ${STORY_TOOL_PRESETS.length} tools`)}</option>
+                    {STORY_TOOL_CATEGORIES.map((category) => <option key={category.id} value={category.id}>
+                      {bt(category.nameKo, category.nameEn)} ({STORY_TOOL_PRESETS.filter((preset) => preset.categoryId === category.id).length})
+                    </option>)}
+                  </select>
+                </label>
+              </div>
+            </details>
             {!filtered.length && <p role="status" className="text-sm text-fg-2">{bt("검색어 또는 분류를 바꿔 주세요.", "Try another search or category.")}</p>}
           </section>
-          <form noValidate className="space-y-4 rounded-2xl border border-line bg-card p-4 sm:p-5" onSubmit={(event) => {
+          <form noValidate aria-label={bt(definition.nameKo, definition.nameEn)} className="space-y-4" onSubmit={(event) => {
             event.preventDefault();
             if (busy) return;
             void runner.run(definition.id, { values, language });
           }}>
-            <header className="space-y-1">
-              <h2 className="text-lg font-bold text-fg">{bt(definition.nameKo, definition.nameEn)}</h2>
-              <p className="text-xs leading-relaxed text-fg-2">{bt(definition.descriptionKo, definition.descriptionEn)}</p>
-            </header>
+            <p className="m-0 text-sm leading-relaxed text-fg-2">{bt(definition.descriptionKo, definition.descriptionEn)}</p>
             {requestedId && !getStoryToolDefinition(requestedId) && <p role="alert" className="text-sm text-fg">{bt("요청한 도구를 찾지 못했어요. 사용할 도구를 다시 골라 주세요.", "The requested tool was not found. Choose a writing tool.")}</p>}
-            <label className="block space-y-1.5 text-sm font-semibold text-fg">
-              <span>{bt("출력 언어", "Output language")}</span>
-              <select className={STORY_TOOL_CONTROL_CLASS} disabled={busy} value={language} onChange={(event) => setLanguage(event.target.value)}>
-                {STORY_TOOL_LANGUAGES.map((item) => {
-                  const label = bt(item.nameKo, item.nameEn);
-                  return <option key={item.id} value={item.id}>{label === item.nativeName ? label : `${item.nativeName} · ${label}`}</option>;
-                })}
-              </select>
-            </label>
             <StudioStoryToolFields definition={definition} values={values} disabled={busy} issues={state.issues}
-              onChange={(id, value) => setDrafts((previous) => ({ ...previous, [definition.id]: { ...previous[definition.id], [id]: value } }))} />
+              onChange={(id, value) => setDrafts((previous) => ({ ...previous, [definition.id]: { ...previous[definition.id], [id]: value } }))}>
+              <label className="block space-y-1.5 text-sm font-semibold text-fg">
+                <span>{bt("출력 언어", "Output language")}</span>
+                <select className={STORY_TOOL_CONTROL_CLASS} disabled={busy} value={language} onChange={(event) => setLanguage(event.target.value)}>
+                  {STORY_TOOL_LANGUAGES.map((item) => {
+                    const label = bt(item.nameKo, item.nameEn);
+                    return <option key={item.id} value={item.id}>{label === item.nativeName ? label : `${item.nativeName} · ${label}`}</option>;
+                  })}
+                </select>
+              </label>
+            </StudioStoryToolFields>
             {state.issues.some((issue) => !definition.fields.some((field) => field.id === issue.fieldId)) && <div role="alert" className="text-sm text-fg">
               {state.issues.filter((issue) => !definition.fields.some((field) => field.id === issue.fieldId)).map((issue) => <p key={`${issue.code}:${issue.fieldId}`}>{bt(issue.messageKo, issue.messageEn)}</p>)}
             </div>}
             {state.error && <p role="alert" className="text-sm leading-relaxed text-fg">{bt(state.error.ko, state.error.en)}</p>}
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap items-center gap-3">
               <button type="submit" disabled={busy} className={buttonClass({ className: "h-auto min-h-11 whitespace-normal px-5 py-2" })}>
                 {state.phase === "generating" ? bt("AI가 작성 중…", "AI is writing…") : bt("초안 생성", "Generate draft")}
               </button>
               {state.phase === "generating" && <button type="button" className={retryClass} onClick={() => runner.cancel()}>{bt("생성 취소", "Cancel generation")}</button>}
+              {!embedded && costLink}
             </div>
           </form>
         </div>
@@ -193,11 +205,14 @@ export function StudioStoryToolsWorkspace({ runner, signedIn, embedded = false, 
           <StudioStoryToolResult key={state.result?.id ?? "empty"} state={state} runner={runner} currentDraftAction={currentDraftAction} onOpenComposer={() => {
             void runner.prepareCompose().then((href) => { if (href) navigate(href); });
           }} />
-          <section aria-labelledby={historyHeading} className="space-y-3 rounded-2xl border border-line bg-card p-4 sm:p-5">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 id={historyHeading} className="text-lg font-bold text-fg">{bt("최근 생성 기록 10개", "Last 10 generated drafts")}</h2>
-              <span className="rounded-full bg-panel px-2.5 py-0.5 text-xs text-fg-3">{signedIn ? bt("계정별 기기 보관", "Per-account local") : bt("게스트 기기 보관", "Guest local")}</span>
-            </div>
+          <details aria-labelledby={historyHeading} className="border-y border-line" open={historyOpen || Boolean(state.historyError) || state.legacyHistoryStatus === "error"}
+            onToggle={(event) => setHistoryOpen(event.currentTarget.open)}>
+            <summary className="flex min-h-12 cursor-pointer items-center justify-between gap-2 text-base font-bold text-fg">
+              <span id={historyHeading}>{bt("최근 쓴 글", "Recent drafts")}</span>
+              <span className="text-sm font-semibold tabular-nums text-fg-2">{state.history.length + state.legacyHistory.length}</span>
+            </summary>
+            <div className="space-y-3 pb-4">
+            <p className="m-0 text-sm text-fg-2">{signedIn ? bt("이 기기에 계정별로 10개까지 남아요.", "Up to 10 per account stay on this device.") : bt("이 기기에 10개까지 남아요.", "Up to 10 stay on this device.")}</p>
             {state.historyError && <div role="alert" className="space-y-2 text-sm leading-relaxed text-fg">
               <p>{bt(state.historyError.ko, state.historyError.en)}</p>
               <div className="flex flex-wrap gap-2">
@@ -207,7 +222,7 @@ export function StudioStoryToolsWorkspace({ runner, signedIn, embedded = false, 
             </div>}
             {state.historyLoading || state.legacyHistoryStatus === "loading" ? <p role="status" className="text-sm text-fg-2">{bt("기기 기록을 읽는 중…", "Reading device history…")}</p>
               : !state.historyError && state.legacyHistoryStatus === "ready" && state.history.length === 0 && state.legacyHistory.length === 0
-                && <p className="text-sm text-fg-2">{bt("저장된 생성 기록이 아직 없어요.", "No saved generation history yet.")}</p>}
+                && <p className="text-sm text-fg-2">{bt("아직 쓴 글이 없어요.", "No saved generation history yet.")}</p>}
             <ol className="space-y-2">
               {state.history.map((entry) => {
                 const tool = getStoryToolDefinition(entry.input.presetId);
@@ -238,7 +253,8 @@ export function StudioStoryToolsWorkspace({ runner, signedIn, embedded = false, 
                 </li>)}
               </ol>
             </div>}
-          </section>
+            </div>
+          </details>
           <StudioEpisodeFormatCompilerCard disabled={busy} seedManuscript={state.draftText} />
         </div>
       </div>

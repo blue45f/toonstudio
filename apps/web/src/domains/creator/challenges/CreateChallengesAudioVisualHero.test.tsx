@@ -23,7 +23,7 @@ describe("CreateChallengesAudioVisualHero", () => {
 
     const hero = screen.getByTestId("hero-create-challenges");
     expect(hero.querySelector("img")?.getAttribute("src")).toBe(
-      "/brand/atelier-page-heroes/hero-create-challenges.webp",
+      "/brand/ink-tide/scenes/dice.webp",
     );
     expect(container.querySelector("h1")).toBeNull();
     expect(container.querySelector("audio")).toBeNull();

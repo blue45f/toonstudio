@@ -30,7 +30,7 @@ const ROUTE_MENU_GROUPS = new Map([
   ["/studio/bg3d", "stage3d"], ["/studio/space", "stage3d"],
   ["/production", "publish"], ["/studio/publish", "publish"],
   ["/research", "grow"], ["/research/assets", "grow"], ["/learn", "grow"],
-  ["/market", "grow"], ["/market/browse", "grow"], ["/showcase", "connect"], ["/community", "connect"],
+  ["/market", "grow"], ["/market/browse", "grow"], ["/showcase", "discover"], ["/community", "connect"],
 ]);
 const LINK_TAB_BY_ROUTE = new Map([
   ["/", "home"], ["/create", "make"], ["/studio", "studio"],
@@ -79,26 +79,25 @@ async function assertMobileMenuLink(link) {
   await expect(link).toBeFocused(LAYOUT_WAIT);
 }
 
-async function expandMenuGroup(group, menuId, groupId) {
-  const summary = group.locator(":scope > summary");
-  const bodyId = menuId + "-group-" + groupId;
-  const body = group.locator(".site-menu-group__body");
-  await expect(summary).toHaveAttribute("aria-controls", bodyId);
-  await expect(body).toHaveAttribute("id", bodyId);
-  await summary.scrollIntoViewIfNeeded();
-  await assertMobileTouchTarget(summary);
-  await summary.focus();
-  await expect(summary).toBeFocused(LAYOUT_WAIT);
-  if (await group.getAttribute("open") !== null) {
-    await summary.press("Enter");
-    await expect(group).not.toHaveAttribute("open");
-  }
-  await expect(summary).toHaveAttribute("aria-expanded", "false");
-  await expect(body).toBeHidden(LAYOUT_WAIT);
-  await summary.press("Enter");
-  await expect(group).toHaveAttribute("open");
-  await expect(summary).toHaveAttribute("aria-expanded", "true");
-  await expect(body).toBeVisible(LAYOUT_WAIT);
+/** 타일로 묶음 안쪽에 들어간다. 초점은 뒤로 단추로 옮겨 간다. */
+async function openMenuGroup(dialog, menuId, groupId) {
+  const tile = dialog.locator('[data-menu-opener="' + groupId + '"]').getByRole("button");
+  const group = dialog.locator('[data-menu-group="' + groupId + '"]');
+  await expect(group).toHaveAttribute("id", menuId + "-group-" + groupId);
+  await expect(group).toBeHidden(LAYOUT_WAIT);
+  await tile.scrollIntoViewIfNeeded();
+  await assertMobileTouchTarget(tile);
+  await tile.focus();
+  await tile.press("Enter");
+  await expect(group).toBeVisible(LAYOUT_WAIT);
+  await expect(group.getByRole("button", { name: "뒤로", exact: true })).toBeFocused(LAYOUT_WAIT);
+  return { tile, group };
+}
+
+async function leaveMenuGroup(page, { tile, group }) {
+  await page.keyboard.press("Escape");
+  await expect(group).toBeHidden(LAYOUT_WAIT);
+  await expect(tile).toBeFocused(LAYOUT_WAIT);
 }
 
 /** 빠른 이동과 더보기를 열어 실제 목적지·검색·키보드 복귀를 검사한다. */
@@ -137,37 +136,43 @@ export async function assertPublicMobileNavigation(page, route) {
   assert(menuId, "전체 메뉴는 dialog ID를 제공한다");
   await expect(trigger).toHaveAttribute("aria-controls", menuId);
   const close = dialog.getByRole("button", { name: "전체 메뉴 닫기", exact: true });
-  const last = dialog.locator('a[href="/studio/support"]');
+  const first = dialog.getByRole("link", { name: "도움말", exact: true });
+  const last = dialog.getByRole("button", { name: "앱 설치", exact: true });
   await expect(close).toBeFocused(LAYOUT_WAIT);
+  // 묶음과 아래 도구는 나중에 도착한다. 다 그려진 뒤에 초점이 도는 범위를 본다.
+  await expect(last).toBeVisible(LAYOUT_WAIT);
+  await page.keyboard.press("Shift+Tab");
+  await expect(first).toBeFocused(LAYOUT_WAIT);
   await page.keyboard.press("Shift+Tab");
   await expect(last).toBeFocused(LAYOUT_WAIT);
   await page.keyboard.press("Tab");
+  await expect(first).toBeFocused(LAYOUT_WAIT);
+  await page.keyboard.press("Tab");
   await expect(close).toBeFocused(LAYOUT_WAIT);
 
-  // 새 작품은 시작 시트로 들어가며 여섯 그룹의 정본은 실제로 펼쳐야 사용할 수 있다.
+  // 새 작품은 시작 시트로 들어가며 여섯 그룹의 정본은 타일로 들어가야 사용할 수 있다.
   const menuLink = (href) => dialog.locator('a[href="' + href + '"]');
-  for (const href of ["/create", "/studio", "/sitemap/all", "/my"]) await assertMobileMenuLink(menuLink(href));
-  const groups = dialog.locator("details[data-menu-group]");
-  await expect(groups).toHaveCount(MENU_GROUPS.length, LAYOUT_WAIT);
-  assert.deepEqual(await groups.evaluateAll((items) => items.map((item) => item.getAttribute("data-menu-group"))),
+  for (const href of ["/create", "/studio", "/sitemap/all"]) await assertMobileMenuLink(menuLink(href));
+  const tiles = dialog.locator(".site-menu-tile");
+  await expect(tiles).toHaveCount(MENU_GROUPS.length, LAYOUT_WAIT);
+  assert.deepEqual(await tiles.evaluateAll((items) => items.map((item) => item.getAttribute("data-menu-opener"))),
     MENU_GROUPS.map(({ id }) => id));
-  const expandedGroups = dialog.locator("details[data-menu-group][open]");
   const initialGroup = ROUTE_MENU_GROUPS.get(route);
-  assert.deepEqual(await expandedGroups.evaluateAll((items) => items.map((item) => item.getAttribute("data-menu-group"))),
-    initialGroup ? [initialGroup] : [], "첫 메뉴는 현재 경로 그룹만 열고 홈에서는 모두 접는다");
-  const menuGroup = (id) => dialog.locator('details[data-menu-group="' + id + '"]');
+  assert.deepEqual(await tiles.evaluateAll((items) => items.filter((item) => item.hasAttribute("aria-current")).map((item) => item.getAttribute("data-menu-opener"))),
+    initialGroup ? [initialGroup] : [], "첫 화면은 현재 경로 묶음만 표시하고 홈에서는 표시하지 않는다");
+  await expect(dialog.locator("[data-menu-group]:visible")).toHaveCount(0, LAYOUT_WAIT);
   for (const { id, label, links } of MENU_GROUPS) {
-    const group = menuGroup(id);
-    await expect(group.locator("summary strong")).toHaveText(label);
-    await expect(group.locator("summary small")).toHaveText(/\S/u);
-    await expandMenuGroup(group, menuId, id);
-    await expect(expandedGroups).toHaveCount(1, LAYOUT_WAIT);
+    const opened = await openMenuGroup(dialog, menuId, id);
+    await expect(opened.group.getByRole("heading")).toHaveText(label);
     for (const href of [...links, "/sitemap/" + id]) {
-      const link = menuLink(href);
-      await expect(group.locator('a[href="' + href + '"]')).toHaveCount(1, LAYOUT_WAIT);
-      await assertMobileMenuLink(link);
+      await expect(opened.group.locator('a[href="' + href + '"]')).toHaveCount(1, LAYOUT_WAIT);
+      await assertMobileMenuLink(menuLink(href));
     }
+    await leaveMenuGroup(page, opened);
   }
+  const personal = await openMenuGroup(dialog, menuId, "personal");
+  for (const href of ["/my", "/studio/support"]) await assertMobileMenuLink(menuLink(href));
+  await leaveMenuGroup(page, personal);
 
   const search = dialog.getByRole("searchbox", { name: "어떤 작업을 찾으세요?", exact: true });
   await search.fill("/learn");
@@ -177,9 +182,9 @@ export async function assertPublicMobileNavigation(page, route) {
   await dialog.getByRole("button", { name: "메뉴 검색 지우기", exact: true }).click();
   await expect(search).toHaveValue("");
   await expect(search).toBeFocused(LAYOUT_WAIT);
-  await expect(groups).toHaveCount(MENU_GROUPS.length, LAYOUT_WAIT);
+  await expect(tiles).toHaveCount(MENU_GROUPS.length, LAYOUT_WAIT);
   // 실제 그룹 페이지와 안쪽 기능으로 이동한 뒤 원래 쿼리와 해시까지 돌아온다.
-  await expandMenuGroup(menuGroup("grow"), menuId, "grow");
+  await openMenuGroup(dialog, menuId, "grow");
   await menuLink("/sitemap/grow").click();
   await expect(page).toHaveURL(/\/sitemap\/grow$/u);
   await expect(dialog).toHaveCount(0, LAYOUT_WAIT);

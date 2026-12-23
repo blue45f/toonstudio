@@ -1,10 +1,4 @@
-import {
-  ArrowRight,
-  FileSpreadsheet,
-  FolderHeart,
-  Heart,
-  Search,
-} from "lucide-react";
+import { FileSpreadsheet, FlaskConical, GitCompareArrows, Search } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import "../components/market-library-experience.css";
@@ -16,10 +10,12 @@ import { MarketWishlistResource } from "../components/MarketWishlistResource";
 import { useMarketCollections } from "../hooks/use-market-collections";
 import { useMarketWishlist } from "../hooks/use-market-wishlist";
 
+import { StatePicture } from "@/domains/auth/public/StatePicture";
+import { PageExtra } from "@/shared/components/scene/PageExtras";
+import { SceneHead } from "@/shared/components/scene/SceneHead";
 import type { CreatorMarketplaceResourceRecord } from "@/shared/lib/creator-marketplace-resource-contract";
 
 import { ATELIER_DOMAIN_PAGE_HEROES_24 } from "@/shared/audio/atelier-saturation-media-packs";
-import { ActionableEmptyState } from "@/shared/components/ActionableEmptyState";
 import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { introItemProps } from "@/shared/components/page-intro/page-intro-utils";
 import { Container } from "@/shared/components/section";
@@ -27,11 +23,7 @@ import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAu
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useI18n } from "@/shared/lib/i18n";
-import Link from "@/shared/navigation/router-link";
-import {
-  useDocumentTitle,
-  useMetaDescription,
-} from "@/shared/seo/use-document-title";
+import { useDocumentTitle, useMetaDescription } from "@/shared/seo/use-document-title";
 import { buildMarketWishlistCsv } from "./market-wishlist-csv";
 
 const MARKET_WISHLIST_HERO = ATELIER_DOMAIN_PAGE_HEROES_24["market-wishlist"];
@@ -155,40 +147,20 @@ export function MarketWishlistPage() {
   };
 
   return (
-    <Container size="wide" className="market-library-page py-7 sm:py-10">
-      <MarketNavHeader />
-
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-line pb-6">
-        <div className="flex items-center gap-2">
-          <FolderHeart className="size-5 text-warn" />
-          <h1 className="text-xl font-bold text-fg sm:text-2xl">{bt("찜한 소재", "Wishlist")}</h1>
-          <span className="numeral tnum rounded-full bg-warn/15 px-2.5 py-0.5 text-xs font-bold text-fg">
-            {bt(`${wishlistCount}개`, `${wishlistCount} items`)}
-          </span>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          {wishlistIds.length > 0 ? (
-            <button
-              type="button"
-              data-testid="market-wishlist-export-csv"
-              disabled={filteredIds.length === 0}
-              onClick={handleExportCsv}
-              className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5" })}
-            >
-              <FileSpreadsheet className="size-3.5" aria-hidden="true" />
-              {bt("무드보드 CSV 저장", "Export CSV")}
-            </button>
-          ) : null}
-          <Link
-            href="/market/browse"
-            className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5" })}
-          >
-            <span>{bt("더 둘러보기", "Browse more")}</span>
-            <ArrowRight className="size-3.5" />
-          </Link>
-        </div>
-      </div>
+    <Container size="wide" className="market-library-page py-4 sm:py-6">
+      <SceneHead
+        scene="window"
+        size="strip"
+        title={bt("찜한 소재", "Wishlist")}
+        corner={<MarketNavHeader className="mb-0" />}
+        action={{ label: wishlistIds.length === 0 ? bt("소재 찾기", "Find materials") : bt("더 찾기", "Find more"), icon: Search, to: "/market/browse" }}
+        moreLabel={bt("더보기", "More")}
+        more={wishlistIds.length === 0 ? [] : [
+          { label: bt("원고에 올려 보기", "Try on a page"), icon: FlaskConical, to: "/market/fit-lab" },
+          { label: bt("나란히 비교", "Compare"), icon: GitCompareArrows, to: "/market/compare" },
+          { id: "export-csv", label: bt("CSV 받기", "Download CSV"), icon: FileSpreadsheet, onSelect: handleExportCsv, disabled: filteredIds.length === 0 },
+        ]}
+      />
 
       <div className="mt-5">
         <AtelierPageVisualHero
@@ -217,30 +189,23 @@ export function MarketWishlistPage() {
       ) : null}
 
       {wishlistIds.length === 0 ? (
-        <ActionableEmptyState
-          art="generic"
-          className="mt-10"
-          icon={Heart}
-          title={bt("찜한 소재가 아직 없어요", "No saved assets yet")}
-          description={bt(
-            "마켓 카탈로그를 둘러보시면서 마음에 드는 소재 카드 좌측 상단의 하트 버튼을 눌러보세요.",
-            "Browse the market catalog and tap the heart button at the top-left of any asset card you like.",
-          )}
-          primary={{ href: "/market/browse", label: bt("소재 탐색하러 가기", "Explore assets") }}
-        />
+        <>
+          <StatePicture className="mt-8" art="basket" title={bt("찜한 소재가 아직 없어요", "No saved assets yet")} />
+          <PageExtra>
+            <p className="m-0 text-sm leading-6 text-fg-2">
+              {bt("소재 카드의 하트를 누르면 여기에 모여요.", "Tap the heart on any asset card to collect it here.")}
+            </p>
+          </PageExtra>
+        </>
       ) : (
         <section aria-label={bt("찜한 소재 목록", "Saved materials")}>
           <div
             data-testid="market-wishlist-quick-actions"
             role="group"
             aria-label={bt("찜한 소재 빠른 도구", "Wishlist quick tools")}
-            className="mt-5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-panel/60 px-4 py-3"
+            className="mt-5"
           >
-            <span className="text-xs font-semibold text-fg-2">
-              {bt("구매 전 원고 컷 시험·스펙 비교", "Test on your cut or compare specs before buying")}
-            </span>
-            <div className="flex flex-wrap items-center gap-2">
-              <label className="relative min-w-0 sm:w-56">
+              <label className="relative block min-w-0 sm:max-w-sm">
                 <Search className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-fg-3" aria-hidden="true" />
                 <input
                   type="search"
@@ -255,19 +220,6 @@ export function MarketWishlistPage() {
                   className="min-h-11 w-full rounded-xl border border-line bg-card pl-8 pr-3 text-xs text-fg outline-none focus:border-accent"
                 />
               </label>
-              <Link
-                href="/market/fit-lab"
-                className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11" })}
-              >
-                {bt("원고 위 시험 (Fit Lab)", "Test in Fit Lab")}
-              </Link>
-              <Link
-                href="/market/compare"
-                className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11" })}
-              >
-                {bt("소재 나란히 비교", "Compare side by side")}
-              </Link>
-            </div>
           </div>
 
           <SurfaceTelemetryAudioHud

@@ -29,7 +29,7 @@ export const marketingRoutes = defineAppRoutes([
   // - /hub (surface="hub"): 둘러보기 — 작품·소재·사람·배움 발견 전용(작품 확인 게이트 없음).
   // 합치면 두 표면의 본문이 사라지므로, 혼선 방지는 이 역할 구분과 페이지 안 표기로 한다.
   { id: "workspace-home", path: "/home", element: <WorkspaceHomeRoute><ComicIntroHost /><StudioWorkspacePage /></WorkspaceHomeRoute> },
-  { id: "workspace-team", path: "/team", element: <WorkspaceHomeRoute><StudioWorkspacePage surface="team" /></WorkspaceHomeRoute> },
+  { id: "workspace-team", path: "/team", element: <WorkspaceHomeRoute gate="team"><StudioWorkspacePage surface="team" /></WorkspaceHomeRoute> },
   { id: "workspace-hub", path: "/hub", element: <WorkspaceHomeRoute><StudioWorkspacePage surface="hub" /></WorkspaceHomeRoute> },
   { id: "marketing-product-tour", path: "/product-tour", element: <ProductTourPage /> },
   // IR 피치 전용 페이지: 핵심 메시지·제품 역량·시장·BM·검증 로드맵·Ask를 발표 흐름 한 페이지로.

@@ -158,7 +158,7 @@
   .learn-card, .learn-side-card, .learn-term-card, .learn-dashboard-card,
   .learn-path-card, .learn-library-card, .academy-resource-card, .academy-assignment-card,
   .market-collection-card, .market-material-preview, .site-next-steps__card,
-  .public-site-next__card, .public-story-route, .site-atelier-chapter
+  .public-site-next__card, .site-atelier-chapter
 ) {
   border-color: var(--reference-line);
   border-radius: var(--reference-radius);
@@ -167,7 +167,7 @@
 }
 :root[data-design-theme="starlight"] .route-stage[data-site-art-placement="chrome"] :is(
   .learn-card, .learn-path-card, .learn-library-card, .academy-resource-card,
-  .market-collection-card, .site-next-steps__card, .public-site-next__card, .public-story-route
+  .market-collection-card, .site-next-steps__card, .public-site-next__card
 ):hover {
   border-color: color-mix(in srgb, var(--site-domain-accent) 52%, var(--reference-line));
   box-shadow: 0 8px 24px rgb(0 0 0 / 24%), inset 0 1px rgb(212 220 255 / 7%);

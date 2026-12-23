@@ -161,7 +161,7 @@ export function MarketDetailStickyBar({
             className={buttonClass({
               variant: "solid",
               size: "sm",
-              className: "h-auto min-h-12 min-w-12 flex-[1.4] basis-0 sm:flex-1 sm:basis-auto whitespace-normal py-2 pointer-coarse:h-auto [--site-control-size:48px] gap-1.5 bg-gradient-to-r from-accent to-accent-2 text-on-accent shadow-sm",
+              className: "h-auto min-h-12 min-w-12 flex-[1.4] basis-0 sm:flex-1 sm:basis-auto whitespace-normal py-2 pointer-coarse:h-auto [--site-control-size:48px] gap-1.5",
             })}
           >
             <StudioActionIcon className="size-3.5 shrink-0" aria-hidden="true" />

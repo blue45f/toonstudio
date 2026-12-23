@@ -89,8 +89,8 @@
   z-index: 180;
 }
 
-/* 모바일 설정 묶음의 OST 버튼은 OST 플레이어가 실제로 마운트된 화면에서만 보인다. */
-:root:not(:has([data-site-ost="mounted"])) [data-floating-ost-toggle] {
+/* 모바일 설정 묶음의 OST 버튼은 OST를 틀 수 있는 화면에서만 보인다. */
+:root:not(:has([data-site-ost="mounted"], [data-site-ost-entry="ready"])) [data-floating-ost-toggle] {
   display: none;
 }
 

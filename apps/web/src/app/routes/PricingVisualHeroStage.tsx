@@ -1,5 +1,5 @@
 import { MEMBERSHIP_PLAN_POLICIES, type MembershipPlanId } from "@toonstudio/contracts/membership-wallet";
-import { Check } from "lucide-react";
+import { ArrowDown, Check } from "lucide-react";
 
 import { formatPolicyStorage } from "@/domains/marketing/pricing-workstyle-matcher";
 import { defineBilingualText, useBilingualI18nRevision } from "@/shared/lib/i18n-bilingual-copy";
@@ -9,6 +9,8 @@ const PRICING_PLAN_ORDER = ["free", "creator", "pro", "team"] as const satisfies
 
 const COPY = {
   vesselsLabel: defineBilingualText("pricingVessels", "vesselsLabel", "등급별 저장공간", "Storage by tier"),
+  betaTiers: defineBilingualText("pricingVessels", "betaTiers", "베타 등급", "Beta tiers"),
+  regularPrices: defineBilingualText("pricingVessels", "regularPrices", "정식 요금 보기", "See regular pricing"),
   matchedTag: defineBilingualText("pricingVessels", "matchedTag", "내 작업에 맞음", "Fits your work"),
   freePrice: defineBilingualText("pricingVessels", "freePrice", "무료", "Free"),
   priceNotSet: defineBilingualText("pricingVessels", "priceNotSet", "요금 미정", "Price not set"),
@@ -51,6 +53,13 @@ function Vessel({ planId, ratio }: { readonly planId: MembershipPlanId; readonly
   );
 }
 
+const REGULAR_PRICES_ID = "business-plan-pricing";
+
+/** 정식 요금 표는 접힌 묶음 안에 있다. 이동하기 전에 그 묶음을 펴서 빈 자리로 가지 않게 한다. */
+function revealRegularPrices() {
+  document.getElementById(REGULAR_PRICES_ID)?.closest("details")?.setAttribute("open", "");
+}
+
 /**
  * 요금제 첫 화면의 그림: 네 등급을 그릇 넷으로 나란히 세운다.
  * 물 높이 = 실제 저장공간 비율, 아래 숫자 = 실제 용량과 지금 가격.
@@ -66,31 +75,44 @@ export function PricingVessels({ matchedPlanId }: { readonly matchedPlanId: Memb
   const maxStorage = Math.max(...rows.map((row) => row.storageBytes), 1);
 
   return (
-    <ul className="pricing-vessels" aria-label={t(COPY.vesselsLabel)} data-testid="pricing-vessels">
-      {rows.map((row) => {
-        const ratio = vesselFillRatio(row.storageBytes, maxStorage);
-        const matched = row.id === matchedPlanId;
-        return (
-          <li
-            key={row.id}
-            className="pricing-vessel"
-            data-plan-id={row.id}
-            data-matched-plan={matched ? "true" : "false"}
-            data-fill={ratio.toFixed(3)}
-          >
-            <Vessel planId={row.id} ratio={ratio} />
-            <span className="pricing-vessel__storage">{formatPolicyStorage(row.storageBytes)}</span>
-            <span className="pricing-vessel__name">{row.label}</span>
-            <span className="pricing-vessel__price">{row.id === "free" ? t(COPY.freePrice) : t(COPY.priceNotSet)}</span>
-            {matched ? (
-              <span className="pricing-vessel__match" data-testid={`pricing-plan-matched-badge-${row.id}`}>
-                <Check size={14} strokeWidth={3} aria-hidden="true" />
-                {t(COPY.matchedTag)}
-              </span>
-            ) : null}
-          </li>
-        );
-      })}
-    </ul>
+    <>
+      <div className="flex flex-wrap items-center justify-between gap-x-3">
+        <span className="text-sm font-bold text-fg">{t(COPY.betaTiers)}</span>
+        <a
+          href={`#${REGULAR_PRICES_ID}`}
+          onClick={revealRegularPrices}
+          className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-accent underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        >
+          {t(COPY.regularPrices)}
+          <ArrowDown size={14} aria-hidden="true" />
+        </a>
+      </div>
+      <ul className="pricing-vessels" aria-label={t(COPY.vesselsLabel)} data-testid="pricing-vessels">
+        {rows.map((row) => {
+          const ratio = vesselFillRatio(row.storageBytes, maxStorage);
+          const matched = row.id === matchedPlanId;
+          return (
+            <li
+              key={row.id}
+              className="pricing-vessel"
+              data-plan-id={row.id}
+              data-matched-plan={matched ? "true" : "false"}
+              data-fill={ratio.toFixed(3)}
+            >
+              <Vessel planId={row.id} ratio={ratio} />
+              <span className="pricing-vessel__storage">{formatPolicyStorage(row.storageBytes)}</span>
+              <span className="pricing-vessel__name">{row.label}</span>
+              <span className="pricing-vessel__price">{row.id === "free" ? t(COPY.freePrice) : t(COPY.priceNotSet)}</span>
+              {matched ? (
+                <span className="pricing-vessel__match" data-testid={`pricing-plan-matched-badge-${row.id}`}>
+                  <Check size={14} strokeWidth={3} aria-hidden="true" />
+                  {t(COPY.matchedTag)}
+                </span>
+              ) : null}
+            </li>
+          );
+        })}
+      </ul>
+    </>
   );
 }

@@ -36,7 +36,7 @@ export function StudioProjectLibraryManagementHeader({
   const recentProject = view === "active" && !hasSearchQuery
     ? studioLibraryRecentWork(listedProjects, projectResumeTarget)[0] ?? null
     : null;
-  // 이어 갈 작품이 없는 첫 방문: 맨 위는 본문의 '바로 그리기' 블록 하나다. 머리의 새 작업 단추와 안내 문장은 겹치므로 그리지 않는다.
+  // 이어 갈 작품이 없는 첫 방문: 본문의 장면 머리(제목·그리기·⋯)가 쪽 머리를 맡으므로 이 머리는 그리지 않는다.
   const firstVisit = view === "active" && !hasSearchQuery && !recentProject && !recentOwnerWork;
   const entryActions = (
     <div className="studio-library-entry-actions" data-studio-primary-entry-actions="true">
@@ -72,7 +72,7 @@ export function StudioProjectLibraryManagementHeader({
       aria-label={bi("프로젝트 라이브러리 도구", "Project library tools")}
       className="studio-library-mobile-home scroll-mt-4 focus:outline-none"
     >
-      <header className="studio-library-heading">
+      {firstVisit ? null : <header className="studio-library-heading">
         <div className="studio-library-heading-title flex items-start gap-3">
           {/* 화면마다 다른 3D 그림표 대신 제목 하나만 둔다. */}
           <div className="min-w-0">
@@ -92,19 +92,19 @@ export function StudioProjectLibraryManagementHeader({
             <Search size={17} strokeWidth={1.7} aria-hidden="true" />
             <span>{bi("검색", "Search")}</span>
           </OpenSearchButton>
-          {firstVisit ? null : entryActions}
+          {entryActions}
           <MoreMenu
             label={String(bi("작업 관리", "Manage work"))}
             icon={MoreHorizontal}
             className="studio-library-header-more"
             items={[
-              ...(firstVisit ? [] : [{ label: String(bi("파일 가져오기", "Import files")), icon: FileUp, to: "/studio/import" }]),
+              { label: String(bi("파일 가져오기", "Import files")), icon: FileUp, to: "/studio/import" },
               { label: String(bi("보관함", "Archive")), icon: Archive, to: studioProjectLibraryManagementViewHref("archived"), active: view === "archived" },
               { label: String(bi("휴지통", "Trash")), icon: Trash2, to: studioProjectLibraryManagementViewHref("trash"), active: view === "trash" },
             ]}
           />
         </div>
-      </header>
+      </header>}
 
       {notice ? (
         <div role="status" aria-live="polite" tabIndex={-1} data-studio-library-notice="true" className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-accent/30 bg-accent-soft/20 px-3 py-2 text-sm font-semibold text-fg">

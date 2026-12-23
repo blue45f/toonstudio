@@ -1,0 +1,28 @@
+import { useEffect } from "react";
+
+/** 조항 펼침을 한꺼번에 열고 닫는다. 본문은 그대로이고 접힘 상태만 바뀐다. */
+export function setAllPolicyClauses(open: boolean): void {
+  document.querySelectorAll<HTMLDetailsElement>("details.policy-clause").forEach((node) => {
+    node.open = open;
+  });
+}
+
+/** 주소의 #조항이 닫힌 조항을 가리키면 그 조항을 연다. 인쇄 전에는 전부 연다. */
+export function usePolicyClauseDisclosure(): void {
+  useEffect(() => {
+    const openHash = () => {
+      const id = window.location.hash.slice(1);
+      if (!id) return;
+      const clause = document.getElementById(id)?.querySelector<HTMLDetailsElement>("details.policy-clause");
+      if (clause) clause.open = true;
+    };
+    const openAll = () => setAllPolicyClauses(true);
+    openHash();
+    window.addEventListener("hashchange", openHash);
+    window.addEventListener("beforeprint", openAll);
+    return () => {
+      window.removeEventListener("hashchange", openHash);
+      window.removeEventListener("beforeprint", openAll);
+    };
+  }, []);
+}

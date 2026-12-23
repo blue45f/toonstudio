@@ -74,3 +74,15 @@ it("shows recovery for a mismatched episode and never opens another task", async
   href.searchParams.set("openTask", "missing-task");
   expect(readProductionBoardTaskLink(aggregate, href.searchParams)).toMatchObject({ requested: true, task: null });
 });
+
+it("거르기 값만으로 연 보드는 거르기를 풀어도 보드에 머문다", async () => {
+  const href = `/production/projects/${aggregate.projectId}/production?boardFocus=overdue`;
+  render(<MemoryRouter initialEntries={[href]}><ProductionWorkBoard aggregate={aggregate} canEdit canManage execute={vi.fn()} persistOrder={false} /><CurrentSearch /></MemoryRouter>);
+  fireEvent.click(screen.getByRole("button", { name: "상세 필터와 팀 보기" }));
+  fireEvent.click(screen.getByRole("button", { name: /^모든 작업/u }));
+  await waitFor(() => {
+    const search = new URLSearchParams(screen.getByTestId("current-query").textContent ?? "");
+    expect(search.has("boardFocus")).toBe(false);
+    expect(search.get("productionView")).toBe("board");
+  });
+});

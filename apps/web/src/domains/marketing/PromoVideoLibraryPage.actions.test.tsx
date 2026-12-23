@@ -58,7 +58,8 @@ describe("PromoVideoLibraryPage active filter chips, URL copy & CSV manifest", (
 
     expect(container.querySelectorAll('a[download][href$=".mp4"]')).toHaveLength(49);
 
-    fireEvent.click(screen.getByTestId("promo-copy-filter-link"));
+    fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    fireEvent.click(screen.getByRole("menuitem", { name: "조건 주소 복사" }));
     await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
     expect(String(writeText.mock.calls[0]?.[0])).toContain("/promo-library?promo-category=shorts");
 

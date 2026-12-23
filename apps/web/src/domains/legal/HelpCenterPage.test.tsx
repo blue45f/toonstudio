@@ -291,7 +291,8 @@ describe("HelpCenterPage", () => {
     const heading = screen.getByRole("heading", { level: 1 });
     expect(document.querySelector("p.eyebrow")).toBeNull();
     expect(heading.textContent).toBe("도움말");
-    expect(document.querySelector(".help-page")?.querySelectorAll("p:not(.sr-only)")).toHaveLength(0);
+    const paragraphs = [...document.querySelectorAll(".help-page p:not(.sr-only)")];
+    expect(paragraphs.filter((p) => !p.closest('[data-page-extras-panel][data-open="false"]'))).toHaveLength(0);
   });
 
   it("영어 화면의 첫 화면에는 한국어가 없다", () => {

@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render, screen, within } from "@testing-librar
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { openMoreItem } from "./engineering-page-test-helpers";
 import { EngineeringDeckPage } from "./EngineeringDeckPage";
 import type { EngineeringAtlasEntry } from "./engineering-atlas-types";
 import { FIXTURE_ATLAS_BUDGET, FIXTURE_ATLAS_OPFS } from "./engineering-atlas.fixtures";
@@ -95,6 +96,13 @@ function key(value: string, init: KeyboardEventInit = {}) {
   fireEvent.keyDown(document, { key: value, ...init });
 }
 
+/** 발표자 노트는 접힌 채로 시작한다. */
+function openSpeakerNotes(): void {
+  const button = screen.getByRole("button", { name: /^(발표자 노트|Speaker notes)$/u });
+  expect(button.getAttribute("aria-pressed")).toBe("false");
+  fireEvent.click(button);
+}
+
 describe("도감 부록 트랙", () => {
   it("?track=atlas 로 열면 카드마다 도식 → 코드 → 사용처 슬라이드를 보여주고 주소창에 슬라이드 id 를 쓴다", () => {
     renderDeck();
@@ -174,17 +182,19 @@ describe("도감 부록 트랙", () => {
 
   it("시간 배정이 없어 경과 시간만 보여주고 페이스·구간 예산은 숨긴다", () => {
     renderDeck();
+    openSpeakerNotes();
     const panel = screen.getByRole("region", { name: /발표자 도구|Presenter tools/u });
     expect(within(panel).getByRole("timer", { name: /발표 경과 시간|Talk elapsed time/u }).textContent).toContain("00:00");
     expect(panel.textContent).toContain("시간 배정이 없습니다");
     expect(panel.textContent).not.toMatch(/예산|Budget|예정|ahead of plan|behind plan|구간 남은 시간/u);
     expect(panel.textContent).toMatch(/\[ \] 키로 이전·다음 카드로 이동합니다/u);
     // 구간 시간표(준비실)는 세미나 트랙에만 있다.
-    expect(screen.queryByRole("heading", { name: /리허설에 필요한 세 가지|Three things to rehearse/u })).toBeNull();
+    expect(screen.queryByRole("heading", { name: /발표 준비|Speaker prep/u })).toBeNull();
   });
 
   it("발표자 패널에서 같은 카드의 도식·코드·쓰인 곳 슬라이드로 바로 이동한다", () => {
     renderDeck();
+    openSpeakerNotes();
     const panel = screen.getByRole("region", { name: /발표자 도구|Presenter tools/u });
     const views = within(panel).getByRole("group", { name: /카드 안에서 이동|Move within the card/u });
     fireEvent.click(within(views).getByRole("button", { name: "코드" }));
@@ -204,7 +214,8 @@ describe("도감 부록 트랙", () => {
     const atlas = within(group).getByRole("button", { name: /기술 도감 부록|Tech atlas appendix/u });
     expect(atlas.getAttribute("aria-pressed")).toBe("true");
     expect(atlas.textContent).toContain("부록");
-    expect(atlas.textContent).toContain("6장");
+    expect(atlas.textContent).toMatch(/\D6$/u);
+    expect(atlas.getAttribute("title")).toBe("부록");
     expect(atlas.textContent).not.toMatch(/분/u);
   });
 });
@@ -269,7 +280,7 @@ describe("인쇄와 오프라인 내보내기는 현재 구간만", () => {
     });
 
     renderDeck("/about/technology/deck?track=atlas#slide-atlas-fixture-free-budget-diagram");
-    fireEvent.click(screen.getByRole("button", { name: /오프라인 발표본|Offline deck/u }));
+    fireEvent.click(openMoreItem(/오프라인 발표본|Offline deck/u));
     expect(downloaded).toBe("toonstudio-atlas-ai-deck.html");
     if (!blob) throw new Error("offline deck was not created");
     const html = await blob.text();
@@ -289,8 +300,9 @@ describe("슬라이드 링크 복사", () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
     renderDeck("/about/technology/deck?track=talk#slide-3");
+    const copyLink = openMoreItem(/슬라이드 링크|Slide link/u);
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: /슬라이드 링크|Slide link/u }));
+      fireEvent.click(copyLink);
       await Promise.resolve();
     });
     expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/about/technology/deck?track=talk#slide-${TALK_SLIDES[2]?.id ?? ""}`);
@@ -301,6 +313,7 @@ describe("발표 슬라이드에서 도감 카드 열기", () => {
   it("발표자 패널의 관련 도감 카드 단추가 같은 탭의 부록 카드 첫 슬라이드로 이동하고 돌아올 수 있다", () => {
     const open = vi.spyOn(window, "open").mockReturnValue(null);
     renderDeck("/about/technology/deck?track=talk#slide-3");
+    openSpeakerNotes();
     const panel = screen.getByRole("region", { name: /발표자 도구|Presenter tools/u });
     // 없는 카드(no-such-card)는 단추를 만들지 않는다.
     const buttons = within(panel).getAllByRole("button", { name: /도감 카드 열기|Open atlas card/u });
@@ -320,7 +333,7 @@ describe("발표 슬라이드에서 도감 카드 열기", () => {
 
   it("예상 질문 카드에 연결된 도감 카드는 열기 단추와 도감 페이지 링크를 보여주고 없는 카드는 숨긴다", () => {
     renderDeck("/about/technology/deck?track=talk");
-    const prep = screen.getByRole("heading", { name: /리허설에 필요한 세 가지|Three things to rehearse/u }).closest("section");
+    const prep = screen.getByRole("heading", { name: /발표 준비|Speaker prep/u }).closest("section");
     if (!prep) throw new Error("prep section is missing");
     const openButtons = within(prep).getAllByRole("button", { name: /도감 카드 열기: OPFS|Open atlas card: OPFS/u });
     expect(openButtons).toHaveLength(1);
@@ -332,7 +345,7 @@ describe("발표 슬라이드에서 도감 카드 열기", () => {
     fireEvent.click(openButtons[0] as HTMLElement);
     expect(stageSlideId()).toBe("atlas-fixture-opfs-diagram");
     // 준비실은 세미나 트랙에만 있다.
-    expect(screen.queryByRole("heading", { name: /리허설에 필요한 세 가지|Three things to rehearse/u })).toBeNull();
+    expect(screen.queryByRole("heading", { name: /발표 준비|Speaker prep/u })).toBeNull();
   });
 });
 
@@ -399,11 +412,13 @@ describe("도감이 비어 있을 때", () => {
     expect(screen.getByText("도감 카드가 아직 없습니다")).toBeTruthy();
     const group = screen.getByRole("group", { name: /발표 트랙|Presentation track/u });
     expect(within(group).getAllByRole("button")).toHaveLength(4);
-    expect(within(group).getByRole("button", { name: /기술 도감 부록/u }).textContent).toContain("0장");
+    expect(within(group).getByRole("button", { name: /기술 도감 부록/u }).textContent).toMatch(/\D0$/u);
     expect(document.querySelector("[data-deck-slide]")).toBeNull();
-    for (const name of [/발표 시작|Start presenting/u, /발표자 창 열기|Open presenter window/u, /슬라이드 링크|Slide link/u, /인쇄·PDF|Print/u, /오프라인 발표본|Offline deck/u]) {
-      expect(screen.getByRole("button", { name }).hasAttribute("disabled"), String(name)).toBe(true);
+    expect(screen.getByRole("button", { name: /발표 시작|Start presenting/u }).hasAttribute("disabled")).toBe(true);
+    for (const name of [/발표자 창 열기|Open presenter window/u, /슬라이드 링크|Slide link/u, /인쇄·PDF|Print/u, /오프라인 발표본|Offline deck/u]) {
+      expect(openMoreItem(name).getAttribute("aria-disabled"), String(name)).toBe("true");
     }
+    fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
     // F 키로도 발표 화면이 열리지 않고 페이지가 inert 로 잠기지 않는다.
     key("f");
     expect(screen.queryByRole("dialog")).toBeNull();

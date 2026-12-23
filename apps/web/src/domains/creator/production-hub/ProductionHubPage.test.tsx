@@ -11,6 +11,7 @@ import {
   ProductionEpisodeRoomPage,
   ProductionProjectPage,
 } from "./ProductionHubPage";
+import { chooseRoleLens, closeProductionDialog, openProductionFold, productionFold } from "./production-fold-test-utils";
 import { resetProductionDemoSession } from "./production-demo-adapter";
 import { episodeQuestionAnchor } from "./episode-cut-strip-model";
 import { useI18n } from "@/shared/lib/i18n";
@@ -33,15 +34,37 @@ afterEach(() => {
   resetProductionDemoSession();
 });
 
+/** 머리 그림 아래 목록에서 한 줄을 눌러 그 판을 연다. */
+async function openDeskPanel(name: string): Promise<HTMLElement> {
+  const row = [...document.querySelectorAll<HTMLButtonElement>(".production-desk__row")]
+    .find((entry) => within(entry).queryByText(name));
+  if (!row) throw new Error(`"${name}" 줄이 없어요`);
+  fireEvent.click(row);
+  const dialog = await screen.findByRole("dialog");
+  await settleProductionSurfaces();
+  return dialog;
+}
+
+/** 판 안을 확인한 뒤 닫는다. */
+function closeProductionDialogAfter(dialog: HTMLElement, check: () => void) {
+  check();
+  fireEvent.click(within(dialog).getByRole("button", { name: "닫기" }));
+}
+
+/** 맨 아래 "제작 도구" 이름표를 연다. 펼친 묶음이 있으면 그 이름이 앞에 붙는다. */
+const openTools = () => fireEvent.keyDown(screen.getByRole("button", { name: /제작 도구$/u }), { key: "Enter" });
+
 describe("webtoon production collaboration UI", () => {
   it("첫 화면은 예시라고 적힌 한 주짜리 원고 벽과 단추 하나다", async () => {
     await renderProduction(<MemoryRouter><ProductionLandingPage /></MemoryRouter>);
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("연재 관리");
     const wall = screen.getByRole("region", { name: "이번 주 원고 벽" });
     expect(within(wall).getAllByRole("listitem").filter((item) => item.hasAttribute("data-wall-day"))).toHaveLength(7);
-    expect(wall.textContent).toContain("예시");
-    // 데이터가 사라지는 일은 한 줄로 남긴다.
-    expect(wall.textContent).toContain("예시 일정이에요. 원고를 끌어 요일을 옮겨 보세요. 새로고침하면 처음으로 돌아가요.");
+    expect(screen.getByRole("heading", { level: 1 }).closest("header")?.textContent).toContain("예시");
+    expect(wall.getAttribute("data-example")).toBe("true");
+    // 데이터가 사라지는 일은 소개 단추 안에 한 줄로 남긴다. 벽 위에는 띠가 없다.
+    expect(wall.textContent).not.toContain("예시 일정이에요.");
+    expect(document.querySelector("[data-page-extras-panel]")?.textContent).toContain("예시 일정이에요. 원고를 끌어 요일을 옮겨 보세요. 새로고침하면 처음으로 돌아가요.");
     const pages = within(wall).getAllByRole("link");
     expect(pages.map((page) => page.getAttribute("href"))).toEqual([
       "/production/projects/sample-project/episodes/episode-11",
@@ -55,14 +78,15 @@ describe("webtoon production collaboration UI", () => {
     expect(pages[2]?.getAttribute("data-stage")).toBe("blank");
     // 채운 단추는 하나, 설명문과 절차 목록은 첫 화면에 없다.
     expect(document.querySelectorAll(".scene-action[data-tone='fill']")).toHaveLength(1);
-    expect(screen.getByRole("button", { name: "로그인하고 내 작품 연결하기" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "로그인" })).toBeTruthy();
     expect(screen.queryByText(/회차마다 담당자와 마감을 정해요/u)).toBeNull();
     expect(screen.queryByText("100%")).toBeNull();
     // 설문은 쪽 안에 펼치지 않고 맨 아래 한 줄 링크로 간다. 쪽을 열 때 초점이 옮겨 가지 않는다.
     expect(screen.queryByRole("heading", { name: "우리 팀의 협업 경험 알려주기" })).toBeNull();
-    expect(screen.getByRole("link", { name: "팀 설문" }).getAttribute("href")).toBe("/community/participate#community-team-pilot-demand");
-    expect(screen.getByRole("link", { name: "AI 비교" }).getAttribute("href")).toBe("/compare/studio#ai-collab-compare");
     expect(document.activeElement).toBe(document.body);
+    openTools();
+    expect(screen.getByRole("menuitem", { name: "팀 설문" }).getAttribute("href")).toBe("/community/participate#community-team-pilot-demand");
+    expect(screen.getByRole("menuitem", { name: "AI 비교" }).getAttribute("href")).toBe("/compare/studio#ai-collab-compare");
   });
 
   it("예시 작품·새 작품·팀 프로젝트는 더보기에서 두 번 안에 닿는다", async () => {
@@ -75,11 +99,13 @@ describe("webtoon production collaboration UI", () => {
 
   it("맨 아래 한 줄에서 제작 흐름·검수·핀 검수 체험을 펼친다", async () => {
     await renderProduction(<MemoryRouter><ProductionLandingPage /></MemoryRouter>);
-    const extras = screen.getByRole("navigation", { name: "더 보기" });
-    const flowButton = within(extras).getByRole("button", { name: "제작 흐름" });
-    expect(flowButton.getAttribute("aria-expanded")).toBe("false");
-    fireEvent.click(flowButton);
-    expect(flowButton.getAttribute("aria-expanded")).toBe("true");
+    const extras = screen.getByRole("navigation", { name: "제작 도구" });
+    expect(within(extras).getByRole("button").textContent).toBe("제작 도구");
+    openTools();
+    const flowItem = screen.getByRole("menuitemcheckbox", { name: "제작 흐름" });
+    expect(flowItem.getAttribute("aria-checked")).toBe("false");
+    fireEvent.click(flowItem);
+    expect(within(extras).getByRole("button").textContent).toBe("제작 흐름");
     const flow = screen.getByRole("heading", { name: "어떤 작업을 해 볼까요?" }).closest("section");
     expect(within(flow as HTMLElement).getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual([
       "/production/projects/sample-project/production?boardLayout=process",
@@ -96,18 +122,24 @@ describe("webtoon production collaboration UI", () => {
 
     // 무거운 핀 검수 체험은 펼칠 때만 그린다.
     expect(screen.queryByTestId("grand-atelier-collab-hub")).toBeNull();
-    fireEvent.click(within(extras).getByRole("button", { name: "핀 검수" }));
+    openTools();
+    fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "핀 검수" }));
     await settleProductionSurfaces();
     expect(screen.getByTestId("grand-atelier-collab-hub")).toBeTruthy();
-    expect(flowButton.getAttribute("aria-expanded")).toBe("false");
-    fireEvent.click(within(extras).getByRole("button", { name: "검수" }));
+    expect(screen.queryByRole("region", { name: "제작 흐름" })).toBeNull();
+    openTools();
+    expect(screen.getByRole("menuitemcheckbox", { name: "제작 흐름" }).getAttribute("aria-checked")).toBe("false");
+    fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "검수" }));
+    expect(screen.getByRole("region", { name: "검수" })).toBeTruthy();
     expect(screen.getAllByText("예시").length).toBeGreaterThan(0);
   });
 
   it("핀 검수 주소로 들어오면 체험을 바로 펼친다", async () => {
     await renderProduction(<MemoryRouter initialEntries={["/production?cut=cut-3"]}><ProductionLandingPage /></MemoryRouter>);
     expect(screen.getByTestId("grand-atelier-collab-hub")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "핀 검수" }).getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getByRole("button", { name: "핀 검수, 제작 도구" })).toBeTruthy();
+    openTools();
+    expect(screen.getByRole("menuitemcheckbox", { name: "핀 검수" }).getAttribute("aria-checked")).toBe("true");
   });
 
   it("provides the same wall and links in English without Korean", async () => {
@@ -119,8 +151,10 @@ describe("webtoon production collaboration UI", () => {
       const wall = screen.getByRole("region", { name: "This week's manuscript wall" });
       expect(wall.textContent).not.toMatch(/\p{Script=Hangul}/u);
       expect(wall.textContent).toContain("Ep 12");
-      expect(screen.getByRole("button", { name: "Sign in to connect my work" })).toBeTruthy();
-      expect(screen.getByRole("navigation", { name: "More" }).textContent).not.toMatch(/\p{Script=Hangul}/u);
+      expect(screen.getByRole("button", { name: "Sign in" })).toBeTruthy();
+      fireEvent.keyDown(within(screen.getByRole("navigation", { name: "Production tools" })).getByRole("button"), { key: "Enter" });
+      expect(screen.getByRole("menu").textContent).toContain("Team survey");
+      expect(screen.getByRole("menu").textContent).not.toMatch(/\p{Script=Hangul}/u);
     } finally {
       act(() => useI18n.setState({ lang: previousLanguage }));
     }
@@ -135,25 +169,26 @@ describe("webtoon production collaboration UI", () => {
       </MemoryRouter>,
     );
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("밤의 우편배달부");
-    expect(await screen.findByRole("heading", { name: "전체 진행률" })).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "마감 임박 회차" })).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "내 할 일" })).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "최근 피드백" })).toBeTruthy();
-    const planningGuide = screen.getByRole("group", { name: "제작 계획·검수 안내" });
-    expect((planningGuide as HTMLDetailsElement).open).toBe(false);
-    expect(screen.getByRole("heading", { name: "내 할 일" }).compareDocumentPosition(planningGuide)
-      & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "마감 임박 회차" })).toBeTruthy();
+    // 전체 진행률은 머리의 회차 길이 맡고, 나머지 묶음은 이름표로 접혀 있다.
+    expect(screen.getByRole("button", { name: /지금 상황: .*완료/u })).toBeTruthy();
+    expect((screen.getByTestId("production-dashboard-todos") as HTMLDetailsElement).open).toBe(false);
+    await openProductionFold("production-dashboard-more");
+    expect(productionFold("최근 피드백")).toBeTruthy();
+    const tools = await openProductionFold("production-tools");
+    expect(productionFold("제작 계획·검수 안내", tools).open).toBe(false);
     expect(document.querySelector('[data-testid="production-rea-dag-workload-bar"]')).toBeNull();
-    // 막힌 질문이 있으면 "지금 할 일"이 그 회차 룸으로 곧장 안내한다.
-    expect(screen.getByText("막힌 질문에 먼저 답해 주세요")).toBeTruthy();
-    expect(screen.getByRole("link", { name: /회차 룸에서 답하기/u }).getAttribute("href"))
+    // 막힌 질문이 있으면 머리의 다음 할 일이 그 회차 룸으로 곧장 안내한다.
+    expect(screen.getByRole("link", { name: "막힌 질문에 답하기" }).getAttribute("href"))
       .toBe("/production/projects/sample-project/episodes/episode-12");
-    expect(screen.getByRole("link", { name: /12화 · 돌아온 봉투/u }).getAttribute("href"))
+    const episodes = screen.getByRole("region", { name: "마감 임박 회차" });
+    expect(within(episodes).getByRole("link", { name: /돌아온 봉투/u }).getAttribute("href"))
       .toBe("/production/projects/sample-project/episodes/episode-12");
-    // 샘플 안내와 탭 설명·다음 단계가 함께 보인다.
-    expect(screen.getAllByText("샘플 프로젝트").length).toBeGreaterThan(0);
-    expect(screen.getByRole("link", { name: /다음 단계:.*제작 보드 열기/u }).getAttribute("href"))
+    expect(screen.getByText("샘플")).toBeTruthy();
+    fireEvent.keyDown(screen.getByRole("button", { name: "작품 메뉴" }), { key: "Enter" });
+    expect(screen.getByRole("menuitem", { name: "제작 보드 열기" }).getAttribute("href"))
       .toBe("/production/projects/sample-project/production");
+    fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
     // 운영 상세는 접혀 있다가 열 때 그린다.
     expect(screen.queryByRole("heading", { name: "프로젝트 상태 요약" })).toBeNull();
     const details = screen.getByText("운영 자세히 보기").closest("details");
@@ -188,16 +223,10 @@ describe("webtoon production collaboration UI", () => {
           </Routes>
         </MemoryRouter>,
       );
-      await screen.findByRole("heading", { name: "전체 진행률" });
-      const nav = screen.getByRole("navigation", { name: "프로젝트 메뉴" });
-      const menu = nav.querySelector<HTMLDetailsElement>("[data-production-task-menu]");
-      expect(menu?.open).toBe(false);
-      const summary = menu?.querySelector("summary");
-      if (!summary) throw new Error("화면 전환 메뉴가 필요합니다.");
-      fireEvent.click(summary);
-      expect(menu?.open).toBe(true);
-      // 내비 그룹은 회차 단계 7개 + 관리다. 개요는 그룹 밖 최상단 고정 링크다.
-      for (const groupLabel of ["기획", "콘티", "작화", "식자·연출", "검수", "게시", "운영", "관리"]) {
+      fireEvent.click(await screen.findByRole("button", { name: "개요, 화면 고르기" }));
+      const nav = screen.getByRole("dialog", { name: "화면 고르기" });
+      // 화면 고르기 판은 한눈에 → 회차 단계 7개 → 관리 순서의 길이다.
+      for (const groupLabel of ["한눈에", "기획", "콘티", "작화", "식자·연출", "검수", "게시", "운영", "관리"]) {
         expect(within(nav).getByRole("group", { name: groupLabel })).toBeTruthy();
       }
       expect(within(nav).queryByText("더보기")).toBeNull();
@@ -223,10 +252,7 @@ describe("webtoon production collaboration UI", () => {
       // 두 링크의 라벨은 단계 정의(EPISODE_STAGES)의 primaryAction 라벨이 정본이다.
       expect(within(nav).getByRole("link", { name: /원고 확인하기/u })).toBeTruthy();
       expect(within(nav).getByRole("link", { name: /회차 게시 설정/u })).toBeTruthy();
-      // 시작 상태에서는 그룹 하나(현재 단계 그룹)만 펼쳐진다. 관리는 아래에 접혀 있다.
-      const groups = Array.from(nav.querySelectorAll("details[aria-label]"));
-      expect(groups).toHaveLength(8);
-      expect(groups.filter((group) => (group as HTMLDetailsElement).open)).toHaveLength(1);
+      expect(within(nav).getAllByRole("group")).toHaveLength(9);
       const overviewLink = within(nav).getAllByRole("link")[0];
       expect(overviewLink?.getAttribute("aria-current")).toBe("page");
     } finally {
@@ -242,12 +268,13 @@ describe("webtoon production collaboration UI", () => {
         </Routes>
       </MemoryRouter>,
     );
-    fireEvent.change(screen.getByRole("combobox", { name: /내 역할/u }), { target: { value: "story" } });
+    await chooseRoleLens("story");
     expect(await screen.findByText("작품 개요")).toBeTruthy();
     expect(screen.getByText("작품 공통 설정")).toBeTruthy();
     expect(screen.getByText("창작 합의")).toBeTruthy();
+    closeProductionDialogAfter(await openDeskPanel("회차"), () => expect(screen.getAllByText("돌아온 봉투").length).toBeGreaterThan(0));
+    await openDeskPanel("창작 합의");
     expect(screen.getByText("창작 결정권 매트릭스")).toBeTruthy();
-    expect(screen.getAllByText("돌아온 봉투").length).toBeGreaterThan(0);
     expect(screen.getAllByText("강민서").length).toBeGreaterThan(0);
     expect(screen.getAllByText("윤하림").length).toBeGreaterThan(0);
   });
@@ -261,6 +288,7 @@ describe("webtoon production collaboration UI", () => {
       </MemoryRouter>,
     );
     expect(await screen.findByRole("heading", { level: 1, name: "12화 · 돌아온 봉투" })).toBeTruthy();
+    await openProductionFold("episode-room-questions");
     // 같은 의견이 컷 줄 쪽지와 질문·결정 목록에 함께 보인다. 쪽지는 목록의 그 자리로 이어진다.
     const question = document.getElementById(episodeQuestionAnchor("clarification-envelope-angle"));
     if (!question) throw new Error("질문·결정 목록에 의견 자리가 없어요");
@@ -268,7 +296,7 @@ describe("webtoon production collaboration UI", () => {
     expect(screen.getByRole("link", { name: /진행 막힘.*봉투 뒷면/u }).getAttribute("href")).toBe(`#${question.id}`);
     const decision = screen.getByRole("button", { name: "결정 기록" });
     expect((decision as HTMLButtonElement).disabled).toBe(true);
-    fireEvent.change(screen.getByRole("combobox", { name: /내 역할/u }), { target: { value: "story" } });
+    await chooseRoleLens("story");
     expect((decision as HTMLButtonElement).disabled).toBe(false);
     fireEvent.click(decision);
     await waitFor(() => expect(screen.queryByRole("button", { name: "결정 기록" })).toBeNull());
@@ -319,7 +347,9 @@ describe("webtoon production collaboration UI", () => {
         </Routes>
       </MemoryRouter>,
     );
-    expect(await screen.findByRole("heading", { name: "툰스튜디오에 통합된 제작 기능" })).toBeTruthy();
+    // 첫 화면은 회차마다 원고가 어디까지 왔는지 보여 주는 그림이고, 기능 설명은 이름표를 펴야 나온다.
+    expect(await screen.findByRole("button", { name: /12화.*돌아온 봉투/u })).toBeTruthy();
+    await openProductionFold("manuscript-capabilities");
     expect(screen.getByText("이미지·텍스트 공정")).toBeTruthy();
     expect(screen.getByText("불변 버전·최종본")).toBeTruthy();
     expect(screen.getByText("페이지·컷 피드백")).toBeTruthy();
@@ -336,8 +366,9 @@ describe("webtoon production collaboration UI", () => {
         </Routes>
       </MemoryRouter>,
     );
-    expect(await screen.findByText("문라이트 배경 스튜디오")).toBeTruthy();
-    expect(screen.getByText("계약·마일스톤")).toBeTruthy();
+    closeProductionDialogAfter(await openDeskPanel("받은 제안"), () => expect(screen.getByText("문라이트 배경 스튜디오")).toBeTruthy());
+    closeProductionDialogAfter(await openDeskPanel("계약"), () => expect(screen.getByText("계약·마일스톤")).toBeTruthy());
+    await openDeskPanel("청구·지급");
     expect(screen.getByText("납품, 청구, 지급 증빙")).toBeTruthy();
     expect(screen.getByText("지급 기록 · 검증 대기")).toBeTruthy();
     expect(screen.queryByText("지급 검증 완료")).toBeNull();
@@ -351,7 +382,8 @@ describe("webtoon production collaboration UI", () => {
         </Routes>
       </MemoryRouter>,
     );
-    expect(await screen.findByText("Visual Planning Workspace")).toBeTruthy();
+    await openDeskPanel("장면·컷");
+    expect(await screen.findByRole("heading", { level: 2, name: "12화 · 돌아온 봉투" })).toBeTruthy();
     const title = screen.getByRole("textbox", { name: "회차 제목" }) as HTMLInputElement;
     expect(title.value).toBe("돌아온 봉투");
     fireEvent.change(title, { target: { value: "돌아온 봉투 · 수정안" } });
@@ -369,6 +401,7 @@ describe("webtoon production collaboration UI", () => {
         </Routes>
       </MemoryRouter>,
     );
+    await openDeskPanel("장면·컷");
     expect((await screen.findByRole("group", { name: "컷 순서 이동" })).textContent).toContain("1/2");
     fireEvent.click(screen.getByRole("button", { name: "다음 컷으로 이동" }));
     await waitFor(() => expect(screen.getByRole("group", { name: "컷 순서 이동" }).textContent).toContain("2/2"));
@@ -383,7 +416,17 @@ describe("webtoon production collaboration UI", () => {
         </Routes>
       </MemoryRouter>,
     );
+    // 시간 줄에서 작업을 누르면 옆 판에서 상태를 바꾼다.
+    fireEvent.click(await screen.findByRole("button", { name: /12화 콘티와 세로 리듬/u }));
+    const sheet = await screen.findByRole("dialog");
+    expect(within(sheet).getByRole("combobox", { name: "상태 이동" })).toBeTruthy();
+    closeProductionDialog(sheet);
+    // 캘린더·목록 같은 자세한 화면은 접힌 작업실에 그대로 있다.
+    await openProductionFold("schedule-workspace");
     expect(await screen.findByRole("heading", { name: "일정·용량 작업실" })).toBeTruthy();
+    const quick = document.querySelector<HTMLElement>('summary[aria-label="12화 콘티와 세로 리듬 상태·마감 고치기"]');
+    expect(quick).toBeTruthy();
+    fireEvent.click(quick!);
     const status = screen.getByRole("combobox", { name: "12화 콘티와 세로 리듬 상태" }) as HTMLSelectElement;
     fireEvent.change(status, { target: { value: "blocked" } });
     await waitFor(() => expect((screen.getByRole("combobox", { name: "12화 콘티와 세로 리듬 상태" }) as HTMLSelectElement).value).toBe("blocked"));
@@ -398,9 +441,11 @@ describe("webtoon production collaboration UI", () => {
         </Routes>
       </MemoryRouter>,
     );
+    const panel = await openDeskPanel("장면·컷");
     const editor = await screen.findByRole("textbox", { name: "회차 제목" });
     fireEvent.keyDown(editor, { key: "k", metaKey: true });
     expect(screen.queryByRole("dialog", { name: "연재 관리 빠른 이동" })).toBeNull();
+    fireEvent.click(within(panel).getByRole("button", { name: "닫기" }));
     fireEvent.keyDown(window, { key: "k", metaKey: true });
     expect(screen.getByRole("dialog", { name: "연재 관리 빠른 이동" })).toBeTruthy();
     const search = screen.getByRole("textbox", { name: "연재 관리 메뉴, 회차, 작업 검색" });
@@ -418,6 +463,7 @@ describe("webtoon production collaboration UI", () => {
         </Routes>
       </MemoryRouter>,
     );
+    await openDeskPanel("원고 비교·주석");
     expect(await screen.findByRole("heading", { name: "원고 비교, 주석, 승인" })).toBeTruthy();
     const approve = screen.getByRole("button", { name: "승인" });
     fireEvent.click(approve);
@@ -432,7 +478,11 @@ describe("webtoon production collaboration UI", () => {
         </Routes>
       </MemoryRouter>,
     );
-    fireEvent.click(await screen.findByRole("button", { name: "역할별 작업" }));
+    // 칸마다 쌓인 작업 그림에서 칸을 고르면 그 칸의 작업이 나온다.
+    fireEvent.click(await screen.findByRole("button", { name: /^제작 중 \d+개$/u }));
+    expect(within(screen.getByRole("region", { name: "제작 중 작업" })).getAllByRole("button").length).toBeGreaterThan(1);
+    fireEvent.keyDown(screen.getByRole("button", { name: "한눈에, 제작 작업 공간 선택" }), { key: "Enter" });
+    fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "역할별 작업" }));
     await settleProductionSurfaces();
     expect(await screen.findByRole("heading", { name: "직군별 제작 셀과 인수인계를 한 화면에서" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "팀 구성" }));
@@ -455,7 +505,11 @@ describe("webtoon production collaboration UI", () => {
         </Routes>
       </MemoryRouter>,
     );
-    fireEvent.click(await screen.findByRole("button", { name: "역할별 작업" }));
+    // 칸마다 쌓인 작업 그림에서 칸을 고르면 그 칸의 작업이 나온다.
+    fireEvent.click(await screen.findByRole("button", { name: /^제작 중 \d+개$/u }));
+    expect(within(screen.getByRole("region", { name: "제작 중 작업" })).getAllByRole("button").length).toBeGreaterThan(1);
+    fireEvent.keyDown(screen.getByRole("button", { name: "한눈에, 제작 작업 공간 선택" }), { key: "Enter" });
+    fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "역할별 작업" }));
     await settleProductionSurfaces();
     fireEvent.click(await screen.findByRole("button", { name: "공정 흐름" }));
     expect(screen.getByRole("heading", { name: "웹툰 표준 공정" })).toBeTruthy();
@@ -472,15 +526,20 @@ describe("webtoon production collaboration UI", () => {
         </Routes>
       </MemoryRouter>,
     );
-    expect(await screen.findByRole("heading", { name: "연재·회차 운영실" })).toBeTruthy();
+    const open = (episode: RegExp) => fireEvent.click(screen.getByRole("button", { name: episode }));
+    await openProductionFold("episode-operations-status");
     expect(screen.getByText("준비 버퍼")).toBeTruthy();
-    expect(screen.getByText("오늘의 운영 판단")).toBeTruthy();
+    expect(screen.getByText(/오늘의 운영 판단/u)).toBeTruthy();
 
-    const episode12 = screen.getByRole("article", { name: "12화 연재 운영" });
+    // 회차 그림을 누르면 그 회차를 고치는 판이 열린다.
+    open(/^12화, 돌아온 봉투/u);
+    const episode12 = await screen.findByRole("article", { name: "12화 연재 운영" });
     expect(within(episode12).getByRole("link", { name: "회차 음악" }).getAttribute("href"))
       .toBe("/studio/assets/audio?workId=sample-work&episodeId=episode-12");
+    closeProductionDialog(screen.getByRole("dialog"));
 
-    const episode13 = screen.getByRole("article", { name: "13화 연재 운영" });
+    open(/^13화, /u);
+    const episode13 = await screen.findByRole("article", { name: "13화 연재 운영" });
     const deadline = within(episode13).getByLabelText("13화 게시 마감") as HTMLInputElement;
     expect(deadline.value).toBe("");
     expect(within(episode13).getByText("표준 공정 8개 미등록")).toBeTruthy();
@@ -499,33 +558,41 @@ describe("webtoon production collaboration UI", () => {
         </Routes>
       </MemoryRouter>,
     );
-    const nav = () => {
-      const header = screen.getByRole("heading", { name: "연재·회차 운영실" }).closest("header");
-      if (!header) throw new Error("회차 선택 영역이 없습니다.");
-      return within(header);
+    await chooseRoleLens("producer");
+    const showEpisodes = (label: RegExp) => {
+      fireEvent.keyDown(screen.getByRole("button", { name: /회차 표시 범위$/u }), { key: "Enter" });
+      fireEvent.click(screen.getByRole("menuitemcheckbox", { name: label }));
     };
-    fireEvent.change(screen.getByRole("combobox", { name: /내 역할/u }), { target: { value: "producer" } });
+    const openEpisode = async (episode: RegExp) => {
+      fireEvent.click(screen.getByRole("button", { name: episode }));
+      return within(await screen.findByRole("dialog"));
+    };
     const deadline = "2026-10-02T18:00";
-    fireEvent.change(screen.getByLabelText("13화 게시 마감"), { target: { value: deadline } });
-    fireEvent.click(nav().getByRole("button", { name: /내 역할 기준/u }));
-    expect(screen.queryByLabelText("13화 게시 마감")).toBeNull();
-    fireEvent.click(nav().getByRole("button", { name: /전체/u }));
-    expect((screen.getByLabelText("13화 게시 마감") as HTMLInputElement).value).toBe(deadline);
-    fireEvent.change(nav().getByRole("combobox", { name: "회차 선택" }), { target: { value: "episode-13" } });
-    expect(nav().getByRole("link", { name: "원고" }).getAttribute("href"))
+    let sheet = await openEpisode(/^13화, /u);
+    fireEvent.change(sheet.getByLabelText("13화 게시 마감"), { target: { value: deadline } });
+    closeProductionDialog(screen.getByRole("dialog"));
+    showEpisodes(/^내 역할 기준/u);
+    expect(screen.queryByRole("button", { name: /^13화, /u })).toBeNull();
+    showEpisodes(/^전체/u);
+    sheet = await openEpisode(/^12화, /u);
+    // 판 안에서 회차를 바꿔도 적어 둔 마감이 남아 있다.
+    fireEvent.change(sheet.getByRole("combobox", { name: "회차 선택" }), { target: { value: "episode-13" } });
+    sheet = within(screen.getByRole("dialog"));
+    expect((sheet.getByLabelText("13화 게시 마감") as HTMLInputElement).value).toBe(deadline);
+    expect(sheet.getByRole("link", { name: "원고" }).getAttribute("href"))
       .toBe("/production/projects/sample-project/manuscripts?episode=episode-13");
-    expect(nav().getByRole("link", { name: "검수" }).getAttribute("href"))
+    expect(sheet.getByRole("link", { name: "검수" }).getAttribute("href"))
       .toBe("/production/projects/sample-project/review?episode=episode-13");
-    fireEvent.click(nav().getByRole("button", { name: "운영 상세" }));
-    expect(document.activeElement).toBe(screen.getByRole("article", { name: "13화 연재 운영" }));
-    fireEvent.click(nav().getByRole("link", { name: "회차 룸" }));
+    fireEvent.click(sheet.getByRole("button", { name: "운영 상세" }));
+    expect(document.activeElement).toBe(sheet.getByRole("article", { name: "13화 연재 운영" }));
+    fireEvent.click(sheet.getByRole("link", { name: "회차 룸" }));
     await settleProductionSurfaces();
     const back = await screen.findByRole("link", { name: "회차 목록" });
     expect(back.getAttribute("href")).toBe("/production/projects/sample-project/episodes?episodeFocus=episode-13&episodeView=all");
     fireEvent.click(back);
     await settleProductionSurfaces();
-    expect((nav().getByRole("combobox", { name: "회차 선택" }) as HTMLSelectElement).value).toBe("episode-13");
-    expect(nav().getByRole("button", { name: /전체/u }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("button", { name: "전체, 회차 표시 범위" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^13화, /u })).toBeTruthy();
   });
 
   it("hides experimental division and plaza disclosures on overview and scopes them with sample badges to production/handoff", async () => {
@@ -536,7 +603,7 @@ describe("webtoon production collaboration UI", () => {
         </Routes>
       </MemoryRouter>,
     );
-    await screen.findByRole("heading", { name: "전체 진행률" });
+    await openProductionFold("production-tools");
     expect(screen.queryByTestId("studio-division-os-disclosure")).toBeNull();
     expect(screen.queryByTestId("studio-global-plaza-disclosure")).toBeNull();
     cleanup();
@@ -548,6 +615,7 @@ describe("webtoon production collaboration UI", () => {
         </Routes>
       </MemoryRouter>,
     );
+    await openProductionFold("production-tools");
     const division = await screen.findByTestId("studio-division-os-disclosure");
     const plaza = await screen.findByTestId("studio-global-plaza-disclosure");
     expect(division.textContent).toContain("분업 역할·외주 정산 작업대");

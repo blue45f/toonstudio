@@ -42,6 +42,12 @@ const POOL_STATUS: freeAiPoolStatus.FreeAiPoolStatus = {
   freePool: true,
 };
 
+/** 이름표를 열어 다른 AI 설정 화면으로 간다. */
+function openView(name: string) {
+  fireEvent.keyDown(screen.getByRole("button", { name: /, AI 설정 화면$/u }), { key: "Enter" });
+  fireEvent.click(screen.getByRole("menuitemcheckbox", { name }));
+}
+
 describe("UnifiedAiSettings guided setup", () => {
   beforeEach(() => {
     useI18n.setState({ lang: "ko" });
@@ -80,6 +86,7 @@ describe("UnifiedAiSettings guided setup", () => {
     });
     render(<UnifiedAiSettings />);
 
+    openView("유료 사용");
     // 동의하지 않은 유료 키는 자동으로 쓰지 않는다고 알리고, 한 번에 포함할 수 있게 한다.
     expect(await screen.findByText("자동으로 쓰지 않는 유료 키: 대화상자용 유료 키")).toBeTruthy();
     const include = screen.getByRole("button", { name: "이 키도 자동으로 쓰기" });
@@ -129,6 +136,9 @@ describe("UnifiedAiSettings guided setup", () => {
     });
     render(<UnifiedAiSettings />);
 
+    // 고른 유료 키는 첫 화면에서도 비용 표시가 붙는다.
+    expect(screen.getByText("유료 고정")).toBeTruthy();
+    openView("유료 사용");
     expect(await screen.findByText("“하나만 고정”으로 고른 유료 키(Claude (Anthropic))는 이 설정과 상관없이 요청마다 내 계정에 비용이 청구돼요.")).toBeTruthy();
     expect(screen.queryByText(/자동으로 쓰지 않는 유료 키/u)).toBeNull();
     expect(screen.queryByRole("button", { name: "이 키도 자동으로 쓰기" })).toBeNull();
@@ -146,7 +156,7 @@ describe("UnifiedAiSettings guided setup", () => {
       await guardFreeAiRuntimeRequest(route, "text", "/models", "GET", undefined);
     }
     render(<UnifiedAiSettings />);
-    fireEvent.click(screen.getByRole("tab", { name: "고급 설정" }));
+    openView("고급 설정");
 
     expect(await screen.findByText("오늘 남은 앱 안전 한도 22회", {}, { timeout: 10_000 })).toBeTruthy();
     resetFreeAiRuntimeBudget();
@@ -172,7 +182,7 @@ describe("UnifiedAiSettings guided setup", () => {
       await guardFreeAiRuntimeRequest(routes[0]!, "text", "/models", "GET", undefined);
     }
     render(<UnifiedAiSettings />);
-    fireEvent.click(screen.getByRole("tab", { name: "고급 설정" }));
+    openView("고급 설정");
 
     // 두 경로가 같은 기록을 쓰므로 22회다(44회가 아니다).
     expect(await screen.findByText("오늘 남은 앱 안전 한도 22회", {}, { timeout: 10_000 })).toBeTruthy();
@@ -182,13 +192,20 @@ describe("UnifiedAiSettings guided setup", () => {
   it("shows the beginner flow first and keeps technical controls behind advanced settings", async () => {
     render(<UnifiedAiSettings />);
 
-    expect(screen.getByRole("tab", { name: "시작하기" }).getAttribute("aria-selected")).toBe("true");
-    expect(screen.getByRole("button", { name: "목록에 없는 서비스 직접 연결" })).toBeTruthy();
+    // 첫 화면은 지금 상태 한 장이다: 내 키 다음 ToonStudio AI, 그리고 각각의 비용.
     expect(await screen.findByText("AI를 사용할 준비가 됐어요")).toBeTruthy();
+    const order = within(screen.getByRole("list", { name: "AI 사용 순서" }));
+    expect(order.getAllByText(/^(?:내 키|ToonStudio AI)$/u).map((node) => node.textContent)).toEqual(["내 키", "ToonStudio AI"]);
+    expect(order.getByText("0개")).toBeTruthy();
+    expect(order.getByText("켜짐")).toBeTruthy();
+    expect(order.getByText("돈 안 듦")).toBeTruthy();
+    expect(order.getByText("키 없이 무료")).toBeTruthy();
+    openView("내 키");
+    expect(screen.getByRole("button", { name: "목록에 없는 서비스 직접 연결" })).toBeTruthy();
     expect(screen.queryByText("API 키 프로필")).toBeNull();
     expect(screen.queryByText("공개 HTTPS API baseURL")).toBeNull();
 
-    fireEvent.click(screen.getByRole("tab", { name: "고급 설정" }));
+    openView("고급 설정");
 
     expect(await screen.findByText("전문가용 설정")).toBeTruthy();
     expect(await screen.findByText(
@@ -202,6 +219,7 @@ describe("UnifiedAiSettings guided setup", () => {
   it("saves and assigns an OpenRouter key, then requires explicit privacy review before text use", async () => {
     render(<UnifiedAiSettings />);
 
+    openView("내 키");
     fireEvent.click(screen.getByRole("button", { name: "목록에 없는 서비스 직접 연결" }));
     fireEvent.click(screen.getByRole("button", { name: /OpenRouter/ }));
     fireEvent.change(screen.getByLabelText("API Key"), { target: { value: "sk-or-test-key" } });
@@ -229,7 +247,7 @@ describe("UnifiedAiSettings guided setup", () => {
     expect(userAiConnectionsForCapability("text")).toHaveLength(0);
 
     fireEvent.click(screen.getByRole("button", { name: /^완료$/u }));
-    fireEvent.click(screen.getByRole("tab", { name: "고급 설정" }));
+    openView("고급 설정");
     fireEvent.click(await screen.findByRole("button", { name: "수정·키 교체" }));
     const privacy = within(screen.getByRole("group", { name: /OpenRouter 데이터 처리 확인/u }));
     fireEvent.change(privacy.getByRole("textbox"), { target: { value: "synthetic-provider" } });
@@ -252,11 +270,12 @@ describe("UnifiedAiSettings guided setup", () => {
       connections: [{ ...free, apiKeys: free.apiKeys?.map((key) => ({ ...key, openRouterFreeBillingConfirmed: false })) }],
     });
     render(<UnifiedAiSettings />);
+    openView("내 키");
     expect(screen.getByText("고급 설정에서 이 키의 무료 계정 조건을 확인해 주세요.")).toBeTruthy();
     act(() => useI18n.setState({ lang: "en" }));
     expect(screen.getByText("Confirm the free account settings for this key in advanced settings.")).toBeTruthy();
     act(() => useI18n.setState({ lang: "ko" }));
-    fireEvent.click(screen.getByRole("tab", { name: "고급 설정" }));
+    openView("고급 설정");
     fireEvent.click(await screen.findByRole("button", { name: "수정·키 교체" }));
     expect(screen.getByRole("checkbox", { name: /기본 키 · .*추가 과금.*유료 플러그인/u })).toBeTruthy();
     act(() => useI18n.setState({ lang: "en-GB" }));
@@ -274,7 +293,7 @@ describe("UnifiedAiSettings guided setup", () => {
     });
     expect(userAiConnectionsForCapability("text")).toHaveLength(0);
     render(<UnifiedAiSettings />);
-    fireEvent.click(screen.getByRole("tab", { name: "고급 설정" }));
+    openView("고급 설정");
     fireEvent.click(await screen.findByRole("button", { name: "수정·키 교체" }));
     expect((screen.getByLabelText("키 2 값") as HTMLInputElement).value).toBe("");
     const confirmation = screen.getByRole("checkbox", { name: /둘째 키 ·/u });
@@ -307,6 +326,7 @@ describe("UnifiedAiSettings guided setup", () => {
     })));
     render(<UnifiedAiSettings />);
 
+    openView("내 키");
     fireEvent.click(screen.getByRole("button", { name: "목록에 없는 서비스 직접 연결" }));
     fireEvent.click(screen.getByRole("button", { name: /OpenRouter/ }));
     fireEvent.change(screen.getByLabelText("API Key"), { target: { value: "invalid-key" } });
@@ -324,6 +344,7 @@ describe("UnifiedAiSettings guided setup", () => {
     })));
     render(<UnifiedAiSettings />);
 
+    openView("내 키");
     fireEvent.click(screen.getByRole("button", { name: "목록에 없는 서비스 직접 연결" }));
     fireEvent.click(screen.getByRole("button", { name: /OpenRouter/ }));
     fireEvent.change(screen.getByLabelText("API Key"), { target: { value: "quota-limited-key" } });
@@ -343,7 +364,7 @@ describe("UnifiedAiSettings guided setup", () => {
     });
     render(<UnifiedAiSettings />);
 
-    fireEvent.click(screen.getByRole("tab", { name: "AI 사용 순서" }));
+    openView("AI 사용 순서");
     fireEvent.click(screen.getByRole("radio", { name: "내가 정한 순서" }));
     fireEvent.click(screen.getByRole("button", { name: "두 번째 위로" }));
 

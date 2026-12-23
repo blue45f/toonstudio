@@ -98,7 +98,7 @@ describe("studio-bidirectional-story-bridge", () => {
 
     expect(output.motionSeed.cutCountOption).toBe(3);
     expect(output.motionSeed.episode.cuts).toHaveLength(3);
-    expect(output.motionSeed.episode.cuts[0]?.imageUrl).toContain("data:image/svg+xml");
+    expect(output.motionSeed.episode.cuts[0]?.imageUrl).toBe("/assets/studio/samples/rain-letter-colour.webp");
     expect(output.motionSeed.srtCaptionsKo).toContain("3년 전에 잃어버린 시계가 왜 여기 있지?");
   });
 

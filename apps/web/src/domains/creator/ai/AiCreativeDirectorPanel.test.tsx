@@ -59,16 +59,18 @@ describe("AiCreativeDirectorPanel", () => {
     renderPanel();
 
     expect(screen.getByRole("heading", { name: "무엇을 함께 만들까요?" })).toBeTruthy();
-    const suggestions = screen.getByRole("list", { name: "제안 목록" });
-    expect(within(suggestions).getAllByRole("button")).toHaveLength(5);
-    expect(within(suggestions).getByRole("button", { name: /스토리 확장하기/u }).getAttribute("aria-pressed")).toBe("true");
+    fireEvent.keyDown(screen.getByRole("button", { name: "스토리 확장하기, 제안 목록" }), { key: "Enter" });
+    expect(screen.getAllByRole("menuitemcheckbox")).toHaveLength(5);
+    expect(screen.getByRole("menuitemcheckbox", { name: "스토리 확장하기" }).getAttribute("aria-checked")).toBe("true");
+    fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
 
     expect(await screen.findByText("지금은 AI 연결이 준비되지 않아 요청을 보낼 수 없어요.")).toBeTruthy();
     fireEvent.change(screen.getByLabelText(/요청 내용/u), { target: { value: "비 오는 날의 첫 만남" } });
     expect(screen.getByRole("button", { name: "루나에게 요청" })).toHaveProperty("disabled", true);
     expect(screen.getByRole("link", { name: /스토리 랩에서 직접 정리/u }).getAttribute("href")).toBe("/story-lab");
 
-    fireEvent.click(within(suggestions).getByRole("button", { name: /장면 구도 추천/u }));
+    fireEvent.keyDown(screen.getByRole("button", { name: /, 제안 목록$/u }), { key: "Enter" });
+    fireEvent.click(screen.getByRole("menuitemcheckbox", { name: /장면 구도 추천/u }));
     expect(screen.getByRole("link", { name: /포즈 스튜디오에서 구도 잡기/u }).getAttribute("href")).toBe("/studio/poser");
     expect(mocks.complete).not.toHaveBeenCalled();
   });
@@ -104,7 +106,8 @@ describe("AiCreativeDirectorPanel", () => {
     renderPanel();
 
     await screen.findByText("ToonStudio AI 연결됨");
-    fireEvent.click(within(screen.getByRole("list", { name: "제안 목록" })).getByRole("button", { name: suggestion }));
+    fireEvent.keyDown(screen.getByRole("button", { name: /, 제안 목록$/u }), { key: "Enter" });
+    fireEvent.click(screen.getByRole("menuitemcheckbox", { name: suggestion }));
     fireEvent.click(screen.getByRole("button", { name: "예시 넣기" }));
     fireEvent.click(screen.getByRole("button", { name: "루나에게 요청" }));
 

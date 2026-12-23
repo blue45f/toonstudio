@@ -1,14 +1,11 @@
 #!/usr/bin/env node
 /**
- * 홈 히어로 원고 무대(책상 + 장면 넷)와 시작 카드 그림을 만든다. 외부 의존성 0, 결정적 출력(고정 시드).
+ * 시작 카드와 홈 마무리 밴드 그림을 만든다. 외부 의존성 0, 결정적 출력(고정 시드).
  *
  *   node scripts/generate-home-scene-stage.mjs          # 산출물 생성
  *   node scripts/generate-home-scene-stage.mjs --check  # 산출물이 생성기와 같은지 + 바이트 예산(쓰지 않음)
  *
  * 산출물
- * - 무대 첫 청크: apps/web/src/domains/marketing/home-scene-reel/stage/home-scene-stage-first.generated.ts
- *   (책상 + 1장면. 히어로와 함께 싣는다)
- * - 무대 늦은 청크: …/stage/home-scene-stage-late.generated.ts (2~4장면. 히어로가 뜬 뒤 동적 import)
  * - 시작 카드: apps/web/public/brand/manuscript-cards/{start,story,together}-{wide,tall}.svg
  *   (색 값을 박은 정적 판. `<img>`로 쓴다. 홈 밖 화면도 같은 파일을 쓴다)
  * - 마무리 밴드 그림: apps/web/public/brand/home/finale-{wide,tall}.svg(완성본 휴대폰 화면, 같은 규칙)
@@ -16,10 +13,8 @@
 import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { gzipSync } from "node:zlib";
 
 import { cards } from "./lib/home-scene-stage/cards.mjs";
-import { deskSvg, sceneCut, sceneDraw, sceneFinish, sceneStory } from "./lib/home-scene-stage/scenes.mjs";
 import {
   computeInputsDigest,
   listFilesSorted,
@@ -30,15 +25,12 @@ import {
 
 const MODULE_PATH = realpathSync(fileURLToPath(import.meta.url));
 const REPOSITORY_ROOT = resolve(dirname(MODULE_PATH), "..");
-const STAGE_DIRECTORY = "apps/web/src/domains/marketing/home-scene-reel/stage";
 const CARD_DIRECTORY = "apps/web/public/brand/manuscript-cards";
 /** 홈에만 쓰는 그림(마무리 밴드의 완성본). 시작 카드와 같은 생성기·같은 색 규칙을 쓴다. */
 const HOME_ART_DIRECTORY = "apps/web/public/brand/home";
 const GENERATOR_ID = "home-scene-stage";
 
 export const EXPECTED_HOME_SCENE_STAGE_OUTPUTS = Object.freeze([
-  `${STAGE_DIRECTORY}/home-scene-stage-first.generated.ts`,
-  `${STAGE_DIRECTORY}/home-scene-stage-late.generated.ts`,
   `${CARD_DIRECTORY}/start-wide.svg`,
   `${CARD_DIRECTORY}/start-tall.svg`,
   `${CARD_DIRECTORY}/story-wide.svg`,
@@ -49,32 +41,8 @@ export const EXPECTED_HOME_SCENE_STAGE_OUTPUTS = Object.freeze([
   `${HOME_ART_DIRECTORY}/finale-tall.svg`,
 ]);
 
-/**
- * 장면 하나 25,000B, 장면 넷 gzip 21,000B, 카드 한 장 30,000B.
- * 장면 넷 gzip은 1장면 끝 그림에 말풍선·대사 한 줄(끝 그림이 웹툰 원고로 읽히게)을 더하며 20,480B에서 올렸다.
- */
-export const HOME_SCENE_STAGE_BUDGET = Object.freeze({ scene: 25_000, scenesGzip: 21_000, card: 30_000 });
-
-const RENAME = { "ink-scene": "home-reel-scene", "ink-desk": "home-reel-desk" };
-/** 시안의 지역 변수를 저장소 무대 토큰으로 바꾼다. 토큰 이름을 바꾸면 이 표도 같이 바꾼다. */
-const VARS = [
-  ["var(--guide,oklch(0.8 0.022 70))", "var(--home-stage-guide)"],
-  ["var(--paper)", "var(--home-stage-paper)"],
-  ["var(--ink)", "var(--home-stage-ink)"],
-];
-
-/** 클래스·id에 home-reel- 접두를 붙이고 인라인 변수 이름을 무대 토큰으로 바꾼다. */
-function prefix(svg) {
-  let s = svg
-    .replace(/ class="([^"]+)"/g, (_, v) => ` class="${v.split(/\s+/).map((c) => RENAME[c] ?? `home-reel-${c}`).join(" ")}"`)
-    .replace(/ id="([^"]+)"/g, ' id="home-reel-$1"')
-    .replace(/url\(#([^)]+)\)/g, "url(#home-reel-$1)")
-    .replace(/ href="#([^"]+)"/g, ' href="#home-reel-$1"');
-  for (const [from, to] of VARS) s = s.split(from).join(to);
-  return s;
-}
-
-const inner = (svg) => svg.replace(/^<svg[^>]*>/, "").replace(/<\/svg>$/, "");
+/** 카드 한 장의 바이트 상한. */
+export const HOME_SCENE_STAGE_BUDGET = Object.freeze({ card: 30_000 });
 
 /** 카드 정적 판: 변수를 값으로 풀어 테마와 무관한 고정색 파일로 만든다. */
 function cardStatic(svg) {
@@ -91,38 +59,19 @@ function cardStatic(svg) {
   return s;
 }
 
-const HEADER = "// 생성물: scripts/generate-home-scene-stage.mjs가 만든다. 손으로 고치지 않는다.\n";
-
 export function buildHomeSceneStage() {
-  const [draw, panel, story, finish] = [sceneDraw(), sceneCut(), sceneStory(), sceneFinish()].map((x) => prefix(x.svg));
-  const desk = prefix(deskSvg());
-  const scenes = [draw, panel, story, finish];
   const files = new Map();
-  files.set(`${STAGE_DIRECTORY}/home-scene-stage-first.generated.ts`,
-    `${HEADER}export const HOME_STAGE_DESK_INNER = ${JSON.stringify(inner(desk))};\n`
-    + `export const HOME_STAGE_DRAW_INNER = ${JSON.stringify(inner(draw))};\n`);
-  files.set(`${STAGE_DIRECTORY}/home-scene-stage-late.generated.ts`,
-    `${HEADER}export const HOME_STAGE_LATE_INNER = {\n`
-    + `  panel: ${JSON.stringify(inner(panel))},\n`
-    + `  story: ${JSON.stringify(inner(story))},\n`
-    + `  finish: ${JSON.stringify(inner(finish))},\n`
-    + "} as const;\n");
   const ratio = { "16x10": "wide", "4x5": "tall" };
   for (const card of cards()) {
     const [kind, size] = card.name.split(/-(?=\d)/);
     const directory = kind === "finale" ? HOME_ART_DIRECTORY : CARD_DIRECTORY;
     files.set(`${directory}/${kind}-${ratio[size]}.svg`, `${cardStatic(card.svg)}\n`);
   }
-
-  const sizes = scenes.map((s) => Buffer.byteLength(s));
-  const scenesGzip = gzipSync(scenes.join(""), { level: 9 }).length;
   const problems = [];
-  sizes.forEach((n, i) => { if (n > HOME_SCENE_STAGE_BUDGET.scene) problems.push(`scene-${i + 1} ${n}B > ${HOME_SCENE_STAGE_BUDGET.scene}B`); });
-  if (scenesGzip > HOME_SCENE_STAGE_BUDGET.scenesGzip) problems.push(`scenes gzip ${scenesGzip}B > ${HOME_SCENE_STAGE_BUDGET.scenesGzip}B`);
   for (const [rel, body] of files) {
-    if (rel.endsWith(".svg") && Buffer.byteLength(body) > HOME_SCENE_STAGE_BUDGET.card) problems.push(`${rel} ${Buffer.byteLength(body)}B > ${HOME_SCENE_STAGE_BUDGET.card}B`);
+    if (Buffer.byteLength(body) > HOME_SCENE_STAGE_BUDGET.card) problems.push(`${rel} ${Buffer.byteLength(body)}B > ${HOME_SCENE_STAGE_BUDGET.card}B`);
   }
-  return { files, sizes, scenesGzip, deskBytes: Buffer.byteLength(desk), problems };
+  return { files, problems };
 }
 
 export function checkHomeSceneStage(root = REPOSITORY_ROOT) {
@@ -178,9 +127,6 @@ export function writeHomeSceneStage(
     if (verification.hit) {
       return {
         files: new Map(),
-        sizes: [],
-        scenesGzip: 0,
-        deskBytes: 0,
         problems: [],
         skipped: true,
         reason: verification.reason,
@@ -225,7 +171,7 @@ function main() {
   if (result.skipped) {
     console.log(`[home-scene-stage] up-to-date (cache hit ${result.inputsHash.slice(0, 12)}, ${EXPECTED_HOME_SCENE_STAGE_OUTPUTS.length} files; pass --force to regenerate)`);
   } else {
-    console.log(`scenes ${result.sizes.join(" / ")}B, gzip ${result.scenesGzip}B, desk ${result.deskBytes}B${check ? " (check)" : ""}`);
+    console.log(`cards ${result.files.size}${check ? " (check)" : ""}`);
   }
   if (result.problems.length > 0) {
     console.error(result.problems.join("\n"));

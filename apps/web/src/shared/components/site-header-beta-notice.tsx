@@ -19,7 +19,7 @@ const COPY = {
   ko: {
     title: "툰스튜디오는 현재 베타 테스트 중이에요",
     message: "베타예요. 저장한 작업이 지워질 수 있으니 중요한 원고는 파일로 내보내 두세요.",
-    strip: "베타예요. 중요한 원고는 파일로도 저장해 두세요.",
+    strip: "베타예요 · 원고는 파일로도 저장",
     stripRest: "저장한 작업이 지워질 수 있어요.",
     confirm: "확인",
     intro: "저장 정책과 기능이 바뀔 수 있어요. 캔버스 작업은 계속할 수 있지만, 중요한 결과물은 따로 백업해 주세요.",
@@ -36,13 +36,13 @@ const COPY = {
     reopen: {
       chip: "머리의 BETA를 누르면 언제든 다시 볼 수 있어요.",
       entry: "'베타 안내'를 누르면 언제든 다시 볼 수 있어요.",
-      more: "더보기의 '베타 안내'에서 언제든 다시 볼 수 있어요.",
+      more: "더보기 → 내 공간에서 언제든 다시 볼 수 있어요.",
     },
   },
   en: {
     title: "ToonStudio is currently in beta testing",
     message: "This is a beta. Saved work may be erased, so export important pages to a file.",
-    strip: "This is a beta. Save important pages to a file too.",
+    strip: "Beta · save files too",
     stripRest: "Saved work may be erased.",
     confirm: "OK",
     intro: "Storage policies and features may change. You can keep working on the canvas, but keep a separate backup of important results.",
@@ -58,7 +58,7 @@ const COPY = {
     reopen: {
       chip: "Press BETA in the header to read this again any time.",
       entry: "Press “Beta notice” to read this again any time.",
-      more: "Open “Beta notice” under More to read this again any time.",
+      more: "Open More → My Space to read this again any time.",
     },
   },
 } as const;
@@ -90,6 +90,12 @@ function visibleBox(element: Element | null): DOMRect | null {
   if (!(element instanceof HTMLElement)) return null;
   const box = element.getBoundingClientRect();
   return box.width > 0 && box.height > 0 ? box : null;
+}
+
+/** 닫은 뒤 초점이 돌아갈 곳. 휴대폰에는 BETA 칩이 없어 로고로 돌아간다. */
+function reopenTarget(): HTMLElement | null {
+  return document.querySelector<HTMLElement>("[data-site-beta-trigger]")
+    ?? document.querySelector<HTMLElement>(".site-header__brand, .workspace-brand");
 }
 
 function reopenPlace(): ReopenPlace | null {
@@ -163,7 +169,7 @@ function SiteBetaNoticeStrip({ request, inline }: { readonly request: SiteBetaNo
     const hadFocus = stripRef.current?.contains(document.activeElement) ?? false;
     request.acknowledge?.();
     closeSiteBetaNotice();
-    if (hadFocus) document.querySelector<HTMLElement>("[data-site-beta-trigger]")?.focus({ preventScroll: true });
+    if (hadFocus) reopenTarget()?.focus({ preventScroll: true });
   };
 
   return (
@@ -250,8 +256,7 @@ function SiteBetaNoticeBubble({ request, inline }: { readonly request: SiteBetaN
     if (store) request.acknowledge?.();
     closeSiteBetaNotice();
     if (!hadFocus) return;
-    const chip = document.querySelector<HTMLElement>("[data-site-beta-trigger]");
-    const target = request.returnFocus?.isConnected ? request.returnFocus : chip;
+    const target = request.returnFocus?.isConnected ? request.returnFocus : reopenTarget();
     target?.focus({ preventScroll: true });
   };
 

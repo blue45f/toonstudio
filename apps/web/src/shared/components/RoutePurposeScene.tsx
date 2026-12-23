@@ -4,6 +4,7 @@ import { workflowIllustrationSource, workflowIllustrationSources } from "./site-
 import { BadgeCheck, Box, Boxes, Brush, CalendarClock, ChevronDown, Compass, FolderKanban, Gamepad2, GraduationCap, Layers3, MessageCircleMore, Pause, Play, ScanSearch, ShieldCheck, Workflow, type LucideIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useAtelierMotion } from "./site-experience/use-atelier-motion";
+import { PageExtra } from "@/shared/components/scene/PageExtras";
 import { useT } from "@/shared/lib/i18n";
 import { useTheme } from "@/shared/lib/theme";
 import type { SiteRouteExperience } from "@/shared/lib/site-route-experience";
@@ -57,26 +58,24 @@ interface RoutePurposeSceneProps {
   readonly locale: string;
   readonly experience: SiteRouteExperience;
   readonly profile: SiteRouteVisualProfile;
-  readonly defaultOpen?: boolean;
 }
 
 /**
  * A route-level visual summary. The image remains the fallback; video and 3D motion are
  * progressive enhancements that stop offscreen, in calm mode and for reduced-motion users.
  */
-export function RoutePurposeScene({
+function RoutePurposeCard({
   title,
   locale,
   experience,
   profile,
-  defaultOpen = false,
 }: RoutePurposeSceneProps) {
   const copyLocale: "ko" | "en" = toBilingualLocale(locale) === "ko" ? "ko" : "en";
   const t = useT();
   const theme = useTheme((state) => state.resolvedTheme);
   const Icon = ICONS[profile.kind];
   const videoRef = useRef<HTMLVideoElement>(null);
-  const [guideOpen, setGuideOpen] = useState(defaultOpen);
+  const [guideOpen, setGuideOpen] = useState(false);
   const [videoFailed, setVideoFailed] = useState(false);
   const [videoReady, setVideoReady] = useState(false);
   const [failedSource, setFailedSource] = useState<string | null>(null);
@@ -118,8 +117,8 @@ export function RoutePurposeScene({
   const videoEnabled = (Boolean(profile.video) || hasAmbientBackdrop) && motionAllowed && !videoFailed;
 
   useEffect(() => {
-    setGuideOpen(defaultOpen);
-  }, [defaultOpen, experience.canonicalPath]);
+    setGuideOpen(false);
+  }, [experience.canonicalPath]);
 
   useEffect(() => {
     setVideoFailed(false);
@@ -300,5 +299,38 @@ export function RoutePurposeScene({
       </section>
       </details>
     </div>
+  );
+}
+
+/** 귀퉁이 단추 안의 안내. 제목·그림은 이미 머리에 있으니 쓰임 한 줄과 세 걸음만 남긴다. */
+function RoutePurposeNote({ locale, experience, profile }: RoutePurposeSceneProps) {
+  const copyLocale: "ko" | "en" = toBilingualLocale(locale) === "ko" ? "ko" : "en";
+  const t = useT();
+  return (
+    <div className="route-purpose-note" data-slot="route-introduction">
+      <p className="route-purpose-note__purpose">{t(experience.pagePurpose)}</p>
+      <ol className="route-purpose-note__steps" aria-label={copyLocale === "ko" ? "쓰는 순서" : "How it goes"}>
+        {profile.layers.map((layer, index) => (
+          <li key={layer.en}>
+            <span className="route-purpose-note__number" aria-hidden="true">{index + 1}</span>
+            {layer[copyLocale]}
+          </li>
+        ))}
+      </ol>
+      <p className="route-purpose-note__scope">
+        {CONTEXT_LABELS[experience.contextLevel][copyLocale]}
+        {" · "}
+        {MOBILE_LABELS[experience.mobilePolicy][copyLocale]}
+      </p>
+    </div>
+  );
+}
+
+/** 그림 머리가 있는 화면에서는 귀퉁이 단추 안에 납작하게, 없는 화면에서는 접힌 띠로 둔다. */
+export function RoutePurposeScene(props: RoutePurposeSceneProps) {
+  return (
+    <PageExtra inline={<RoutePurposeCard {...props} />}>
+      <RoutePurposeNote {...props} />
+    </PageExtra>
   );
 }

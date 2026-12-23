@@ -1,4 +1,4 @@
-import { ArrowRight, Monitor } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { useId, useState } from "react";
 import { Link } from "react-router-dom";
 
@@ -106,10 +106,9 @@ export function ManualPictureMap({ currentSearch, onNavigate }: ManualPictureMap
   return (
     <section className="manual-map" aria-label={bt(`${info.title.ko} 위치 도식`, `${info.title.en} location map`)}>
       <div className="manual-map__bar">
-        <span className="manual-map__surface">{bt(...SURFACE_SHORT[surface])}</span>
         <MoreMenu
           label={bt("화면 바꾸기", "Switch screen")}
-          icon={Monitor}
+          text={bt(...SURFACE_SHORT[surface])}
           items={SURFACE_ORDER.map((id) => ({ label: bt(MANUAL_SURFACES[id].title.ko, MANUAL_SURFACES[id].title.en), active: id === surface, onSelect: () => switchSurface(id) }))}
         />
       </div>

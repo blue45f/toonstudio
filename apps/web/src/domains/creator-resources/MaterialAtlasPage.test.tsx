@@ -21,7 +21,7 @@ function open(search = "") { return render(<MemoryRouter initialEntries={[`/rese
 describe("material atlas independent browser workflow", () => {
   it("starts without provider requests, thumbnails or an enabled export", () => {
     const fetcher = vi.fn(); vi.stubGlobal("fetch", fetcher); open();
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("무료 배경·소품 소재 도감"); expect(screen.queryAllByRole("img")).toHaveLength(0);
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("무료 소재"); expect(screen.queryAllByRole("img")).toHaveLength(0);
     expect((screen.getByRole("button", { name: "보드 JSON 내보내기" }) as HTMLButtonElement).disabled).toBe(true); expect(fetcher).not.toHaveBeenCalled();
   });
   it("filters Korean search locally, including an honest empty state", () => {
@@ -36,7 +36,7 @@ describe("material atlas independent browser workflow", () => {
     fireEvent.click(within(providerGroup).getByRole("button", { name: /ambientCG/ }));
     expect(screen.getAllByRole("button", { name: /소재 담기/ }).length).toBeGreaterThan(0);
     const kindGroup = screen.getByRole("group", { name: "소재 종류" });
-    fireEvent.click(within(kindGroup).getByRole("button", { name: /3D 소품/ }));
+    fireEvent.click(within(kindGroup).getByRole("button", { name: /소품/ }));
     expect(screen.queryAllByRole("button", { name: /소재 담기/ })).toHaveLength(0);
   });
   it("opens a scene study and clears its filter", () => {
@@ -61,9 +61,9 @@ describe("material atlas independent browser workflow", () => {
     const link = await screen.findByLabelText("메모를 제외한 소재 공유 링크"); expect((link as HTMLInputElement).value).toContain("items="); expect((link as HTMLInputElement).value).not.toContain("PRIVATE-NOTE-SECRET");
   });
   it("loads previews only after explicit opt-in", () => {
-    open(); fireEvent.click(screen.getByRole("checkbox")); expect(screen.getAllByRole("img").length).toBeGreaterThan(0);
+    open(); const previews = screen.getByRole("button", { name: "그림 보기" }); expect(previews.getAttribute("aria-pressed")).toBe("false"); expect(previews.closest("details")).toBeNull(); fireEvent.click(previews); expect(previews.getAttribute("aria-pressed")).toBe("true"); expect(screen.getAllByRole("img").length).toBeGreaterThan(0);
     for (const image of screen.getAllByRole("img")) expect(image.getAttribute("referrerpolicy")).toBe("no-referrer");
-    fireEvent.click(screen.getByRole("checkbox")); expect(screen.queryAllByRole("img")).toHaveLength(0);
+    fireEvent.click(previews); expect(screen.queryAllByRole("img")).toHaveLength(0);
   });
   it("shows the material banner with real counts", () => {
     open();
@@ -87,7 +87,7 @@ describe("material atlas independent browser workflow", () => {
     fireEvent.click(firstButton);
     expect((screen.getByLabelText("검색어") as HTMLInputElement).value).toBe(selectedTitle);
     expect(screen.getAllByRole("button", { name: /소재 담기/ })).toHaveLength(1);
-    expect(screen.getByRole("button", { name: `${selectedTitle} 소재 담기` })).toBeTruthy();
+    expect(screen.getByRole("button", { name: (name) => name.startsWith(`${selectedTitle}. 소재 담기`) })).toBeTruthy();
   });
   it("suggests keywords on empty results", () => {
     open();
@@ -98,7 +98,9 @@ describe("material atlas independent browser workflow", () => {
   it("sends a material to the studio via session storage", () => {
     window.sessionStorage.clear();
     open();
-    fireEvent.click(screen.getAllByRole("button", { name: /스튜디오 캔버스로 보내기/ })[0]);
+    // 먼저 소재를 담고, 담은 목록에서 스튜디오로 보낸다.
+    fireEvent.click(screen.getAllByRole("button", { name: /소재 담기/ })[0]);
+    fireEvent.click(screen.getByRole("link", { name: /스튜디오로 보내기$/u }));
     const stored = window.sessionStorage.getItem("toonstudio.material-drop.v1");
     expect(stored).toBeTruthy();
     expect((JSON.parse(stored as string) as { schema: string }).schema).toBe("toonstudio.material-drop.v1");
@@ -185,7 +187,8 @@ describe("material atlas independent browser workflow", () => {
     expect(pickedToggle.getAttribute("aria-pressed")).toBe("true");
     expect(screen.getAllByRole("button", { name: /담은 소재 해제/ })).toHaveLength(1);
 
-    expect(screen.getAllByRole("checkbox")).toHaveLength(1);
+    expect(screen.queryAllByRole("checkbox")).toHaveLength(0);
+    expect(screen.getAllByRole("button", { name: "그림 보기", pressed: false })).toHaveLength(1);
     const sortSelect = screen.getByLabelText("정렬 기준") as HTMLSelectElement;
     fireEvent.change(sortSelect, { target: { value: "title-asc" } });
     expect(sortSelect.value).toBe("title-asc");

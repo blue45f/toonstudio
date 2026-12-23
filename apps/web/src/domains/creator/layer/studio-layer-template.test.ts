@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { STUDIO_LAYER_BLEND_MODE_OPTIONS } from "../studio-blend-preview";
 import { hasContiguousLayerGroups } from "./layers";
 
 import {
@@ -49,6 +50,13 @@ describe("studio-layer-template", () => {
       const instantiated = instantiateLayerTemplate(tpl);
       expect(hasContiguousLayerGroups(instantiated.layers)).toBe(true);
     }
+  });
+
+  it("내장 템플릿의 합성 모드는 혼합 모드 목록에 있는 값이라 화면에 그대로 걸린다", () => {
+    const used = BUILTIN_STUDIO_LAYER_TEMPLATES.flatMap((template) => template.layers.flatMap(({ blendMode }) => blendMode ?? []));
+    const offered = new Set(STUDIO_LAYER_BLEND_MODE_OPTIONS.map(({ id }) => id));
+    expect(used.length).toBeGreaterThan(0);
+    expect(used.filter((blendMode) => !offered.has(blendMode))).toEqual([]);
   });
 
   it("무거운 픽셀 data URL이나 획 포인트 배열을 버리고 순수 계층 구조만 캡처한다", () => {

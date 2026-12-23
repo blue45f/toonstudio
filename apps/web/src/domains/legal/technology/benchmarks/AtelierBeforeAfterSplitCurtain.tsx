@@ -248,22 +248,15 @@ export function AtelierBeforeAfterSplitCurtain({
     <section
       data-testid="atelier-visual-diff-inspector"
       aria-labelledby="atelier-visual-diff-title"
-      className={`rounded-4xl border border-line/75 bg-panel/80 p-5 text-fg shadow-sm [word-break:keep-all] sm:p-7 ${className}`.trim()}
+      className={`text-fg [word-break:keep-all] ${className}`.trim()}
     >
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="max-w-3xl">
-          <p className="inline-flex items-center gap-2 font-display text-xs font-bold tracking-[0.025em] text-accent">
-            <GitCompareArrows className="size-4 shrink-0" aria-hidden="true" />
-            {isEn ? "VISUAL VERSION DIFF & 1-CUT JOURNEY" : "시각 버전 비교 · 자동 검수 · 1컷 공정 노선도"}
-          </p>
-          <h2
-            id="atelier-visual-diff-title"
-            className="mt-2 font-display text-2xl font-bold tracking-tight text-fg [text-wrap:balance] sm:text-3xl"
-          >
+          <h3 id="atelier-visual-diff-title" className="text-base font-bold text-fg">
             {isEn
               ? "Inspect v1 vs. v2 changes and walk one cut across 6 production stations"
               : "이전 버전(v1)과 완성본(v2) 차이를 눈으로 비교하고 1컷의 6단계 변신을 확인하세요"}
-          </h2>
+          </h3>
           <p className="mt-2 text-sm leading-7 text-fg-2">
             {isEn
               ? "Drag the curtain, blend onion-skin opacity, inspect automated QA pins, or click any station on the subway map to see exactly how inputs turn into publish-ready webtoon cuts."

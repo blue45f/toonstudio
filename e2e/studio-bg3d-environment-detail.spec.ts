@@ -139,7 +139,7 @@ for (const shot of shots) {
     const saved = await readSavedLayer(page, info.outputPath("inserted.png"));
     expect(saved.scene.camera.fovDegrees).toBe(shot.detail);
     expect(saved.scene.attachments.map(asset => asset.hash)).toEqual([assetHash]);
-    expect(saved.scene.nodes.filter(node => node.kind === "model").map(node => node.name)).toEqual([shot.model + " 1"]);
+    expect(saved.scene.nodes.filter(node => node.kind === "model").map(node => node.name)).toEqual([shot.label + " 1"]);
     await page.keyboard.press("ControlOrMeta+s");
     await page.locator('[data-studio-save-dot-state="saved"]').first().waitFor({ state: "attached", timeout: 60_000 });
     await page.reload({ waitUntil: "commit" });
@@ -148,7 +148,8 @@ for (const shot of shots) {
     expect(await readSavedLayer(page)).toEqual(saved);
     await openStudioLayerNavigator(page, 50_000);
     const row = page.getByRole("tree", { name: "레이어 트리" }).locator(`[id="studio-layer-${saved.id}"]`);
-    await row.click({ position: { x: 12, y: 18 } });
+    // 좁은 행은 왼쪽 끝이 순서 바꾸기 손잡이라서, 사람이 고르듯 레이어 이름을 누른다.
+    await row.locator("[data-studio-layer-name-cell]").click();
     if (!await row.isVisible()) await openStudioLayerNavigator(page, 50_000);
     await expect(row).toHaveAttribute("aria-selected", "true");
     await openEditor(page, dialog);

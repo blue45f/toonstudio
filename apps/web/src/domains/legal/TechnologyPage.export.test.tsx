@@ -61,6 +61,8 @@ describe("TechnologyPage CSV & URL status sync", () => {
     expect(await openMoreItem("기술 허브 주소 복사")).toBeTruthy();
     expect(screen.getByRole("menuitem", { name: "기술 챕터·동선 CSV" })).toBeTruthy();
 
+    fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
+
     fireEvent.click(liveBtn);
     expect(liveBtn.getAttribute("aria-pressed")).toBe("false");
   });

@@ -7,9 +7,6 @@
  */
 .research-art-label,
 .route-purpose-scene__eyebrow,
-.atelier-workbench__badge,
-.atelier-workbench__art-note,
-.atelier-workbench__kicker,
 [data-site-experience] .site-atelier-chapter__heading > div > p:first-child {
   font-size: 0.75rem;
 }

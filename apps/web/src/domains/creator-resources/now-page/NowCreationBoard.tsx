@@ -4,12 +4,13 @@ import {
   CloudSun,
   Copy,
   PackageSearch,
-  PanelsTopLeft,
   Volume2,
   type LucideIcon,
 } from "lucide-react";
 
 import { SiteRail } from "@/domains/legal/public/site-rail";
+import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
+import { PageExtra } from "@/shared/components/scene/PageExtras";
 import { cn } from "@/shared/lib/utils";
 
 import {
@@ -46,19 +47,15 @@ function IngredientCard({
 function SceneIngredients({ theme }: { theme: DailyTheme }) {
   return (
     <section id="scene-ingredients" className="scroll-mt-28 space-y-4" aria-labelledby="scene-ingredients-title">
-      <div>
-        <h2 id="scene-ingredients-title" className="text-2xl font-bold text-fg">
-          장면을 움직이는 네 가지 감각
-        </h2>
-        <p className="mt-2 max-w-3xl break-keep text-sm leading-6 text-fg-2">
-          사물·공간·빛·소리를 따로 읽은 뒤, 5컷 안에서 하나씩 공개해 정보의 순서를 설계하세요.
-        </p>
-      </div>
+      <h2 id="scene-ingredients-title" className="text-xl font-bold text-fg">장면 재료</h2>
+      <PageExtra><p className="m-0 max-w-[60ch] break-keep text-sm leading-6 text-fg-2">
+        사물·공간·빛·소리를 따로 읽은 뒤, 5컷 안에서 하나씩 공개해 정보의 순서를 설계하세요.
+      </p></PageExtra>
       <SiteRail label="오늘의 장면 재료" columns="sm:grid-cols-2 xl:grid-cols-4" itemClassName="w-[min(72vw,17rem)]">
-        <IngredientCard icon={PackageSearch} title="오늘의 사물" body={theme.object} />
-        <IngredientCard icon={Building2} title="오늘의 공간" body={theme.place} />
-        <IngredientCard icon={CloudSun} title="오늘의 빛" body={theme.light} />
-        <IngredientCard icon={Volume2} title="오늘의 소리" body={theme.sound.join(" · ")} />
+        <IngredientCard icon={PackageSearch} title="사물" body={theme.object} />
+        <IngredientCard icon={Building2} title="공간" body={theme.place} />
+        <IngredientCard icon={CloudSun} title="빛" body={theme.light} />
+        <IngredientCard icon={Volume2} title="소리" body={theme.sound.join(" · ")} />
       </SiteRail>
     </section>
   );
@@ -71,7 +68,6 @@ function MissionAndProgress({
   sessionPreset,
   selectedProgress,
   progressPercent,
-  nextStepLabel,
   onToggleProgress,
 }: {
   day: KstDay;
@@ -80,50 +76,18 @@ function MissionAndProgress({
   sessionPreset: SessionPreset;
   selectedProgress: readonly NowProgressStepId[];
   progressPercent: number;
-  nextStepLabel: string;
   onToggleProgress: (stepId: NowProgressStepId) => void;
 }) {
   return (
     <section className="grid gap-4 lg:grid-cols-[minmax(0,1.08fr)_minmax(22rem,0.92fr)]">
-      <article className="rounded-2xl border border-line bg-panel p-5 sm:p-7">
-        <div className="flex items-start gap-3">
-          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-canvas text-accent">
-            <PanelsTopLeft size={20} aria-hidden="true" />
-          </span>
-          <div>
-            <h2 className="text-2xl font-bold text-fg">오늘의 5컷 미션</h2>
-            <p className="mt-4 text-base leading-8 text-fg-2">{theme.mission}</p>
-          </div>
-        </div>
-        <div className="mt-5 grid grid-cols-2 gap-3 border-t border-line pt-4 sm:grid-cols-3">
-          <div>
-            <span className="text-xs font-bold text-fg-3">시간</span>
-            <p className="mt-1 text-sm font-semibold text-fg">{sessionPreset.minutes}분</p>
-          </div>
-          <div>
-            <span className="text-xs font-bold text-fg-3">연출</span>
-            <p className="mt-1 text-sm font-semibold text-fg">{mode.label}</p>
-          </div>
-          <div className="col-span-2 sm:col-span-1">
-            <span className="text-xs font-bold text-fg-3">핵심 제약</span>
-            <p className="mt-1 text-sm font-semibold leading-6 text-fg">#{withObjectParticle(theme.moods[0] ?? "분위기")} 직접 설명하지 않기</p>
-          </div>
-        </div>
-      </article>
-
       <article
         id="creation-loop"
-        className="scroll-mt-28 rounded-2xl border border-line bg-panel p-5 sm:p-6"
+        className="min-w-0 scroll-mt-28"
         aria-labelledby="progress-title"
       >
         <div className="flex items-start justify-between gap-4">
-          <div>
-            <h2 id="progress-title" className="text-2xl font-bold text-fg">
-              오늘의 진행률
-            </h2>
-            <p className="mt-2 text-sm text-fg-2">다음 단계 · {nextStepLabel}</p>
-          </div>
-          <strong className="font-display text-3xl tabular-nums text-fg">{progressPercent}%</strong>
+          <h2 id="progress-title" className="m-0 text-xl font-bold text-fg">진행률</h2>
+          <strong className="text-xl tabular-nums text-fg">{progressPercent}%</strong>
         </div>
         <div
           className="mt-4 h-2 overflow-hidden rounded-full bg-canvas"
@@ -158,7 +122,7 @@ function MissionAndProgress({
                 />
                 <span className="min-w-0">
                   <strong className="block text-sm text-fg">{step.label}</strong>
-                  <span className="mt-0.5 block text-sm leading-5 text-fg-2 max-sm:hidden">{step.detail}</span>
+                  <span className="sr-only">{step.detail}</span>
                 </span>
               </label>
             );
@@ -173,6 +137,24 @@ function MissionAndProgress({
           </p>
         )}
       </article>
+
+      <SiteDisclosure title={<h2 className="m-0 text-base font-bold">5컷 미션</h2>} className="self-start">
+        <p className="m-0 max-w-[60ch] break-keep text-base leading-8 text-fg-2">{theme.mission}</p>
+        <dl className="m-0 mt-4 grid grid-cols-2 gap-3 border-t border-line pt-4 sm:grid-cols-3">
+          <div>
+            <dt className="text-xs font-bold text-fg-3">시간</dt>
+            <dd className="m-0 mt-1 text-sm font-semibold text-fg">{sessionPreset.minutes}분</dd>
+          </div>
+          <div>
+            <dt className="text-xs font-bold text-fg-3">연출</dt>
+            <dd className="m-0 mt-1 text-sm font-semibold text-fg">{mode.label}</dd>
+          </div>
+          <div className="col-span-2 sm:col-span-1">
+            <dt className="text-xs font-bold text-fg-3">핵심 제약</dt>
+            <dd className="m-0 mt-1 text-sm font-semibold leading-6 text-fg">#{withObjectParticle(theme.moods[0] ?? "분위기")} 직접 설명하지 않기</dd>
+          </div>
+        </dl>
+      </SiteDisclosure>
     </section>
   );
 }
@@ -230,7 +212,6 @@ export function NowCreationBoard({
   sessionPreset,
   selectedProgress,
   progressPercent,
-  nextStepLabel,
   onToggleProgress,
 }: {
   day: KstDay;
@@ -239,7 +220,6 @@ export function NowCreationBoard({
   sessionPreset: SessionPreset;
   selectedProgress: readonly NowProgressStepId[];
   progressPercent: number;
-  nextStepLabel: string;
   onToggleProgress: (stepId: NowProgressStepId) => void;
 }) {
   return (
@@ -251,7 +231,6 @@ export function NowCreationBoard({
         sessionPreset={sessionPreset}
         selectedProgress={selectedProgress}
         progressPercent={progressPercent}
-        nextStepLabel={nextStepLabel}
         onToggleProgress={onToggleProgress}
       />
       <SceneIngredients theme={theme} />

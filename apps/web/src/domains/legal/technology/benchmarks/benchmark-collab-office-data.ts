@@ -149,7 +149,6 @@ export const BENCHMARK_COLLAB_OFFICE_DATASET: BenchmarkDataset = {
   id: "collab-office",
   path: "/about/technology/benchmarks/collab-office",
   shortLabel: t("협업·가상 오피스", "Collab & Office"),
-  eyebrow: `GRANULAR BENCHMARK · COLLAB & VIRTUAL OFFICE · ${BENCHMARK_SNAPSHOT_DATE}`,
   title: t(
     "실시간 협업 · 검수 · 가상 오피스 정밀 벤치마크 (14종 × 8개 툴)",
     "Realtime Collaboration, Review & Virtual Office Benchmark (14 Items × 8 Tools)",

@@ -110,7 +110,9 @@ describe("MarketOrdersPage URL deep-linking, amount sort, order ID copy & CSV ex
       target: { value: "amount-desc" },
     });
     expect(screen.getByTestId("orders-url").textContent).toContain("sort=amount-desc");
-    const headings = screen.getAllByRole("heading", { level: 2 }).map((el) => el.textContent);
+    const headings = screen.getAllByRole("heading", { level: 2 })
+      .filter((el) => el.closest("[data-page-extras-panel]") === null)
+      .map((el) => el.textContent);
     expect(headings[0]).toBe("대성당 3D 배경 팩");
 
     fireEvent.click(screen.getByTestId("market-order-copy-ord-high"));

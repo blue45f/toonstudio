@@ -16,7 +16,8 @@ describe("StudioModeSwitchFloatingButton", () => {
 
     const btn = screen.getByRole("button", { name: "심플 모드로 전환" });
     expect(btn).not.toBeNull();
-    expect(screen.getByText("심플 모드")).not.toBeNull();
+    // 보이는 이름과 읽어 주는 이름이 같다.
+    expect(btn.textContent).toBe("심플 모드로 전환");
 
     fireEvent.click(btn);
     expect(onToggle).toHaveBeenCalledTimes(1);
@@ -28,7 +29,7 @@ describe("StudioModeSwitchFloatingButton", () => {
 
     const btn = screen.getByRole("button", { name: "스튜디오 모드로 전환" });
     expect(btn).not.toBeNull();
-    expect(screen.getByText("스튜디오 모드")).not.toBeNull();
+    expect(btn.textContent).toBe("스튜디오 모드로 전환");
 
     fireEvent.click(btn);
     expect(onToggle).toHaveBeenCalledTimes(1);

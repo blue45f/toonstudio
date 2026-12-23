@@ -53,10 +53,10 @@ export function StudioInfraArchitectureDiagram({
   return (
     <div className="min-w-0 w-full">
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs">
-        <span className="infra-atelier__subtle font-bold lg:hidden">
+        <span className="text-fg-3 font-bold lg:hidden">
           구성도를 좌우로 밀어 보거나 아래 버튼을 눌러 규칙을 확인하세요.
         </span>
-        <span className="infra-atelier__subtle font-semibold tabular-nums lg:ml-auto">
+        <span className="text-fg-3 font-semibold tabular-nums lg:ml-auto">
           노드 {diagram.nodes.length}개 · 연결 {diagram.edges.length}개 (클릭·Enter로 상세 규칙 확인)
         </span>
       </div>
@@ -82,7 +82,7 @@ export function StudioInfraArchitectureDiagram({
               markerHeight="6"
               orient="auto-start-reverse"
             >
-              <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--infra-ink-3)" />
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--color-fg-3)" />
             </marker>
             <marker
               id={arrowPrimaryId}
@@ -93,7 +93,7 @@ export function StudioInfraArchitectureDiagram({
               markerHeight="6"
               orient="auto-start-reverse"
             >
-              <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--infra-forest)" />
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--color-accent)" />
             </marker>
             <marker
               id={arrowGuardId}
@@ -104,7 +104,7 @@ export function StudioInfraArchitectureDiagram({
               markerHeight="6"
               orient="auto-start-reverse"
             >
-              <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--infra-crimson)" />
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--color-bad)" />
             </marker>
           </defs>
 

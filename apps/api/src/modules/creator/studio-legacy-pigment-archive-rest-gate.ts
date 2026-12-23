@@ -29,7 +29,7 @@ export async function assertStudioLegacyPigmentArchiveRestDocumentInTransaction(
     const requiredAuthoringReaders = studioAuthoringCrdtRequiredReaders(doc);
     if (requiredAuthoringReaders.some((capability) => !readerCapabilities.includes(capability))) {
       throw new ConflictException({ code: "studio_authoring_reader_upgrade_required", requiredReaderCapabilities: requiredAuthoringReaders,
-        message: "대지 크기와 벡터 편집 원본을 유지하려면 최신 버전에서 원고를 다시 열어 주세요." });
+        message: "편집 정보를 모두 유지하려면 최신 버전에서 원고를 다시 열어 주세요." });
     }
     if (hasStudioPreservedDrawReaderCrdt(doc) && !readerCapabilities.includes(STUDIO_LEGACY_PIGMENT_PRESERVATION_CAPABILITY)) {
       throw new ConflictException({ code: "studio_legacy_pigment_archive_reader_upgrade_required",

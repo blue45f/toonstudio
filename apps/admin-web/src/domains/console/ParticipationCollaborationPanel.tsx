@@ -134,10 +134,18 @@ function FeedbackPage({ uid, loadPage }: { readonly uid: string; readonly loadPa
     && (intent === "all" || (intent === "unanswered" ? a.collaborationIntent === undefined : a.collaborationIntent === intent)),
   ) : [];
 
+  // 필터를 바꾸면 화면 낭독기도 결과 수를 듣는다. 수는 지금 페이지만 센 것이다.
+  const summary = page
+    ? bt(
+      `${cursors.length}페이지 · 참여 응답 ${page.receivedRecordCount}건 중 협업 의견 ${page.records.length}건 · 조건에 맞는 것 ${visible.length}건`,
+      `Page ${cursors.length} · ${page.records.length} of ${page.receivedRecordCount} replies on collaboration · ${visible.length} match`,
+    )
+    : state.kind === "loading" ? bt("의견을 불러오는 중", "Loading feedback") : null;
+
   return (
     <div className="space-y-4 pt-4" aria-busy={state.kind === "loading"}>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-xs text-fg-2">{bt(`최신 참여 응답 ${cursors.length}페이지 · 최대 ${TEAM_FEEDBACK_PAGE_SIZE}건`, `Page ${cursors.length} · up to ${TEAM_FEEDBACK_PAGE_SIZE}`)}</p>
+        <p role="status" className="text-sm tabular-nums text-fg-2">{summary}</p>
         <button type="button" disabled={state.kind === "loading"} onClick={() => { setCursors([null]); setAttempt((v) => v + 1); }} className={REVIEW_BTN}>
           <RefreshCw className="size-4 shrink-0" aria-hidden="true" />
           {bt("최신 응답 새로고침", "Refresh latest replies")}

@@ -4,7 +4,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { ProductionSurfaceHeader } from "../../production-hub/ProductionSurfaceHeader";
+import { ProductionPreflightFold } from "../../production-hub/ProductionPreflightFold";
 import { createProductionDemoProject } from "../../production-hub/production-demo";
 
 import {
@@ -519,7 +519,7 @@ describe("5. 신규 외주 10분 자동 3컷 샘플 테스트 검증기", () => 
   });
 });
 
-describe("6. StudioPublishingPreflightPanel UI 및 ProductionSurfaceHeader 지연 연결", () => {
+describe("6. StudioPublishingPreflightPanel UI 및 ProductionPreflightFold 지연 연결", () => {
   it("6대 플랫폼 전환, 자동 교정, 매니페스트 JSON 토글이 정상 동작한다", () => {
     render(<StudioPublishingPreflightPanel projectId="proj-1" seriesTitle="밤의 우편배달부" episodeNumber={12} />);
 
@@ -591,11 +591,11 @@ describe("6. StudioPublishingPreflightPanel UI 및 ProductionSurfaceHeader 지�
     expect(screen.getByTestId("ppf-outsource-verdict").textContent).toContain("HOLD");
   });
 
-  it("ProductionSurfaceHeader 접이식 disclosure를 열면 지연 로드된 출판 프리플라이트 패널이 마운트된다", async () => {
+  it("플랫폼 납품 점검 접기를 열면 지연 로드된 출판 프리플라이트 패널이 마운트된다", async () => {
     const aggregate = createProductionDemoProject();
     render(
       <MemoryRouter>
-        <ProductionSurfaceHeader aggregate={aggregate} surface="episodes" />
+        <ProductionPreflightFold aggregate={aggregate} />
       </MemoryRouter>,
     );
 

@@ -24,7 +24,7 @@ import {
 const PAGE_SIZE = 50;
 
 /** 빈 목록 일러스트 — 기존 AI 생성 에셋(`/images/empty-*.webp`) 재활용. 장식용. */
-const PIN_EMPTY_LIST_ART_SRC = "/images/empty-generic.webp";
+const PIN_EMPTY_LIST_ART_SRC = "/brand/ink-tide/states/blank.webp";
 
 interface ManuscriptPinSidebarProps {
   readonly pins: readonly ManuscriptPinFeedbackPin[];
@@ -98,7 +98,7 @@ export function ManuscriptPinSidebar({
                 <>
                   <button
                     type="button"
-                    className="manuscript-pin-filter"
+                    className="manuscript-pin-filter manuscript-pin-step"
                     disabled={pins.length === 0}
                     onClick={() => onStepPin(-1)}
                     aria-label={bt("이전 핀으로 이동", "Previous pin")}
@@ -108,7 +108,7 @@ export function ManuscriptPinSidebar({
                   </button>
                   <button
                     type="button"
-                    className="manuscript-pin-filter"
+                    className="manuscript-pin-filter manuscript-pin-step"
                     disabled={pins.length === 0}
                     onClick={() => onStepPin(1)}
                     aria-label={bt("다음 핀으로 이동", "Next pin")}
@@ -121,7 +121,7 @@ export function ManuscriptPinSidebar({
               {onCopySummary ? (
                 <button
                   type="button"
-                  className="manuscript-pin-filter"
+                  className="manuscript-pin-filter manuscript-pin-copy"
                   data-testid="manuscript-pin-copy-summary"
                   disabled={pins.length === 0}
                   onClick={onCopySummary}
@@ -208,6 +208,8 @@ export function ManuscriptPinSidebar({
         <div className="manuscript-pin-empty-list">
           <img
             src={PIN_EMPTY_LIST_ART_SRC}
+            width={560}
+            height={560}
             alt=""
             aria-hidden="true"
             loading="lazy"

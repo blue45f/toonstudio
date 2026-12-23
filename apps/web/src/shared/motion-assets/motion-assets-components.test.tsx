@@ -17,11 +17,6 @@ import {
 } from "./motion-assets-diagrams";
 import { MotionEmptyState } from "./motion-assets-empty";
 import {
-  listMotionIllustrations,
-  MotionIllustration,
-  MOTION_ILLUSTRATION_NAMES,
-} from "./motion-assets-illustrations";
-import {
   MotionCountUp,
   MotionParallax,
   MotionReveal,
@@ -38,39 +33,6 @@ vi.mock("./motion-assets-engine", async (importOriginal) => {
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
-});
-
-describe("MotionIllustration", () => {
-  it("26종 전부 렌더된다", () => {
-    expect(MOTION_ILLUSTRATION_NAMES).toHaveLength(26);
-    expect(listMotionIllustrations()).toHaveLength(26);
-    for (const name of MOTION_ILLUSTRATION_NAMES) {
-      const { container, unmount } = render(<MotionIllustration name={name} size={48} />);
-      expect(container.querySelector("svg")).not.toBeNull();
-      expect(container.querySelector("[data-motion-illustration]")?.getAttribute("data-motion-illustration")).toBe(name);
-      unmount();
-    }
-  });
-
-  it("title이 있으면 role=img, 없으면 aria-hidden", () => {
-    const { container: c1 } = render(<MotionIllustration name="rocket" title="런칭" />);
-    expect(c1.querySelector('[role="img"]')).not.toBeNull();
-    expect(c1.querySelector("title")?.textContent).toBe("런칭");
-    const { container: c2 } = render(<MotionIllustration name="rocket" />);
-    expect(c2.querySelector('[aria-hidden="true"]')).not.toBeNull();
-  });
-
-  it("animated=false면 ma-static 클래스", () => {
-    const { container } = render(<MotionIllustration name="heart" animated={false} />);
-    expect(container.querySelector(".ma-static")).not.toBeNull();
-    expect(container.querySelector("[data-animated]")?.getAttribute("data-animated")).toBe("false");
-  });
-
-  it("숫자 크기 적용", () => {
-    const { container } = render(<MotionIllustration name="big-star" size={64} />);
-    const wrapper = container.querySelector("[data-motion-illustration]") as HTMLElement;
-    expect(wrapper.style.width).toBe("64px");
-  });
 });
 
 describe("MotionStepFlow", () => {

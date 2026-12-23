@@ -8,6 +8,7 @@ import { decodeLayeredPsdOrPsb } from "@toonstudio/studio-format-gateway/layered
 
 import { LAYERED_TEST_STATUS } from "../tests/fixtures/layered-stage";
 
+import { chooseArtworkMenu, openArtworkFiles } from "./fixtures/layered-stage-menu";
 import { expectReadableControl } from "./helpers/expect-readable-control";
 
 const ACTOR = { id: "illustration-request-artist", name: "요청 복구 작가", email: "recovery@example.test", image: null, role: "creator" };
@@ -28,9 +29,7 @@ async function readDownload(download: Download): Promise<Uint8Array> {
 }
 
 async function exportedDocument(page: Page, workbench: Locator) {
-  const summary = workbench.locator("summary").filter({ hasText: /^내보내기$/u });
-  await expect(summary).toHaveCount(1);
-  if (!await summary.evaluate((node) => node.parentElement instanceof HTMLDetailsElement && node.parentElement.open)) await summary.click();
+  await openArtworkFiles(workbench);
   const [download] = await Promise.all([
     page.waitForEvent("download"), workbench.getByRole("button", { name: "레이어 PSD", exact: true }).click(),
   ]);
@@ -41,7 +40,7 @@ async function openTools(page: Page) {
   const workbench = page.locator("[data-layered-stage-workbench]");
   await expect(workbench).toBeVisible({ timeout: 120_000 });
   await expect(workbench.getByRole("status", { name: "원고 저장 상태" })).toContainText("자동 저장됨");
-  await workbench.getByRole("button", { name: "작화 도구 15종", exact: true }).click();
+  await chooseArtworkMenu(workbench, "작화 도구 15종");
   const panel = workbench.locator("[data-illustration-tools]");
   await expect(panel.getByRole("heading", { name: "접수된 fal 작업", exact: true })).toBeVisible();
   return { workbench, panel };

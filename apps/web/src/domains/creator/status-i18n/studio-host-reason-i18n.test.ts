@@ -16,7 +16,7 @@ import { scanHardcodedStatusStrings } from "../../../shared/language/status-i18n
  * studio.hostReason.* (사유 라벨 32키 — 인벤토리 6군을 군 단위로 전량
  * 이관해 형제 문구의 하드코딩 잔존을 없앴다), studio.hostFillGuide.* (3키),
  * studio.hostLivingInk.* (7키 — 동사·범위 키 분리 + {action}/{scope} 보간),
- * studio.hostError.* (throw 10키 — aiErrorText 선례의 생산 시점 해석
+ * studio.hostError.* (14키 — aiErrorText 선례의 생산 시점 해석
  * hostErrorText로 생산, catch 소비처 무변경).
  * studio.hostStatus.*(배치 2)는 키 개수 고정 계약 때문에 확장하지 않았다.
  */
@@ -87,13 +87,13 @@ function collectCalls(): Array<{ key: string; fallback: string; file: string }> 
 }
 
 describe("studio.hostReason/hostFillGuide/hostLivingInk/hostError 사전 (3라운드 등록 모듈)", () => {
-  it("한영 사전에 사유 33개, 채우기 3개, 잉크 7개, 오류 11개가 동일하게 등록된다", () => {
+  it("한영 사전에 사유 33개, 채우기 3개, 잉크 7개, 오류 14개가 동일하게 등록된다", () => {
     expect(Object.keys(DICTS.en).sort()).toEqual(ALL_KEYS);
-    expect(ALL_KEYS).toHaveLength(54);
+    expect(ALL_KEYS).toHaveLength(57);
     expect(count("studio.hostReason.")).toBe(33);
     expect(count("studio.hostFillGuide.")).toBe(3);
     expect(count("studio.hostLivingInk.")).toBe(7);
-    expect(count("studio.hostError.")).toBe(11);
+    expect(count("studio.hostError.")).toBe(14);
   });
 
   it("en 값에 한글이 없고 ko/en 값이 비어 있지 않으며 플레이스홀더가 일치한다", () => {

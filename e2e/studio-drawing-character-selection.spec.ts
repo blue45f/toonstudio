@@ -87,7 +87,8 @@ for (const width of [1440, 390]) {
     await expect(canvas).toHaveAttribute("data-studio-canvas-input-state", "ready", { timeout: 90_000 });
     await openStudioLayerNavigator(page, 30_000);
     await expect(actor).toBeVisible({ timeout: 30_000 });
-    await actor.click({ position: { x: 12, y: 18 } });
+    // 좁은 행은 왼쪽 끝이 순서 바꾸기 손잡이라서, 사람이 고르듯 레이어 이름을 누른다.
+    await actor.locator("[data-studio-layer-name-cell]").click();
     await expect(actor).toHaveAttribute("aria-selected", "true");
     await test.info().attach(`복원한 원고 레이어 ${width}px`, { body: await page.screenshot(), contentType: "image/png" });
     expect(errors).toEqual([]);

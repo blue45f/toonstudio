@@ -29,12 +29,15 @@ class FakeResizeObserver {
 function host(width: number, height: number): HTMLDivElement {
   const element = document.createElement("div");
   withBorder(element);
+  // 문서에 붙지 않은 요소는 계산된 스타일이 비어 있어 테두리 두께를 잴 수 없다.
+  document.body.append(element);
   vi.spyOn(element, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, width, height));
   return element;
 }
 
+/** 브라우저처럼 테두리 모양(solid)까지 줘야 두께가 0이 아닌 값으로 계산된다. */
 function withBorder(element: HTMLElement) {
-  for (const side of ["Top", "Right", "Bottom", "Left"] as const) element.style[`border${side}Width`] = "1px";
+  element.style.border = "1px solid";
 }
 
 /** useState 의 setter 처럼 함수형 갱신을 받는 값 상자. */
@@ -53,6 +56,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  document.body.replaceChildren();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });

@@ -336,8 +336,23 @@ export function StudioAdjustmentLayerInspector({
       const hue = readNum(layer.parameters, "hue", 0);
       const saturation = readNum(layer.parameters, "saturation", 0);
       const lightness = readNum(layer.parameters, "lightness", 0);
+      const isHsv = layer.parameters.colorModel === "hsv";
       return (
         <div className="space-y-2">
+          <div className="grid grid-cols-2 gap-1.5" role="group" aria-label="색 계산 방식">
+            {(["hsl", "hsv"] as const).map((model) => (
+              <button
+                key={model}
+                type="button"
+                aria-pressed={isHsv === (model === "hsv")}
+                disabled={disabled}
+                onClick={() => patchActiveParams({ colorModel: model })}
+                className={cn(BTN, isHsv === (model === "hsv") ? "border-accent bg-accent text-on-accent" : "border-line bg-raised text-fg-2 hover:text-fg")}
+              >
+                {model === "hsl" ? "밝기 기준 (HSL)" : "명도 기준 (HSV)"}
+              </button>
+            ))}
+          </div>
           <AdjustmentSliderRow label="색조" ariaLabel="색조 이동" valueText={`${hue}°`} value={hue} min={-180} max={180} disabled={disabled} onChange={(v) => patchActiveParams({ hue: v })} />
           <AdjustmentSliderRow label="채도" ariaLabel="채도 조절" valueText={String(saturation)} value={saturation} min={-100} max={100} disabled={disabled} onChange={(v) => patchActiveParams({ saturation: v })} />
           <AdjustmentSliderRow label="명도" ariaLabel="명도 조절" valueText={String(lightness)} value={lightness} min={-100} max={100} disabled={disabled} onChange={(v) => patchActiveParams({ lightness: v })} />

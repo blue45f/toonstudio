@@ -319,7 +319,7 @@ test.describe("mobile shell accessibility", () => {
       && [0.2, 0.5, 0.8].every((x) => [0.2, 0.5, 0.8].every((y) =>
         element.contains(document.elementFromPoint(r.x + r.width * x, r.y + r.height * y))));
     const controls = (surface: Element | null | undefined, selector: string) => [...(surface?.querySelectorAll<HTMLElement>(selector) ?? [])]
-      .filter((element) => element.getClientRects().length > 0 && getComputedStyle(element).visibility !== "hidden")
+      .filter((element) => element.checkVisibility({ visibilityProperty: true }) && element.getClientRects().length > 0)
       .map((element) => {
         const r = rect(element);
         return { label: element.getAttribute("aria-label") ?? element.textContent?.trim(), rect: r,
@@ -339,7 +339,7 @@ test.describe("mobile shell accessibility", () => {
       panelInViewport: panelRect !== null && inViewport(panelRect),
       noOverlap: panelRect !== null && (panelRect.right <= bannerRect.left || bannerRect.right <= panelRect.left || panelRect.bottom <= bannerRect.top || bannerRect.bottom <= panelRect.top),
       floatingOrder: position !== "fixed" || (panelRect !== null && panelRect.bottom < bannerRect.top),
-      panelTouchAndHit: panelButtons.length === 7 && [...panelButtons, ...bannerControls].every((control) => control.touchAndHit) };
+      panelTouchAndHit: panelButtons.length > 0 && [...panelButtons, ...bannerControls].every((control) => control.touchAndHit) };
   });
 
   async function assertDockedOstExpanded(page: Page) {
@@ -396,9 +396,18 @@ test.describe("mobile shell accessibility", () => {
       // main의 실제 배너/뷰포트 패널 배치를 함께 검증한다. 스크롤되는 설정 버튼은 정상
       // 스크롤로 노출한 뒤 모두 검사하고, 고정 배너의 실제 별도 상태 검증도 아래에서 유지한다.
       await assertAllOstButtonsReachable(page);
+      // 접힌 첫 상태: 접기·이전·재생·다음·음소거가 스크롤 없이 모두 눌린다.
       await expect.poll(() => readServiceOstGeometry(page), { message: `본문 연결 안내·OST ${width}px` }).toMatchObject({
-        bannerPresent: true, ostMounted: true, expanded: true, settingsVisible: true, floating: false, pillCount: 0, panelButtonCount: 7, bannerControlCount: 0,
+        bannerPresent: true, ostMounted: true, expanded: true, settingsVisible: true, floating: false, pillCount: 0, panelButtonCount: 5, bannerControlCount: 0,
         panelInViewport: true, panelTouchAndHit: true, noOverlap: true,
+      });
+      // '더보기'를 펼치면 분위기 단추 세 개가 더해지고, 그때도 판은 화면 안에서 안내를 가리지 않는다.
+      const more = panel.locator('details[data-site-ost-more="true"]');
+      await more.locator("summary").press("Enter");
+      await expect(more).toHaveAttribute("open", "");
+      await assertAllOstButtonsReachable(page);
+      await expect.poll(() => readServiceOstGeometry(page), { message: `OST 더보기를 펼친 상태 ${width}px` }).toMatchObject({
+        expanded: true, settingsVisible: true, panelButtonCount: 8, panelInViewport: true, noOverlap: true,
       });
       await player.getByRole("button", { name: "OST 플레이어 접기", exact: true }).click();
       await expect(player).not.toHaveAttribute("data-site-ost-expanded", "true");

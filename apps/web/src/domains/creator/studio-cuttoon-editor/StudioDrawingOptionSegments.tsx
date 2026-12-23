@@ -26,6 +26,7 @@ import {
   toggleStudioSupergapRuntimeHub,
 } from "../runtime-leaves/studio-capability-runtime-hub-lazy-bridge";
 import { clearStudioDynamicCoverageCommittedCache } from "../studio-dynamic-brush-coverage-renderer";
+import { StudioDrawingOptionGlyph } from "./StudioDrawingOptionGlyph";
 import type { StudioDrawingErgonomicsSymmetryType } from "./studio-drawing-ergonomics-presets";
 import {
   getLiveFoleyState,
@@ -104,15 +105,19 @@ function StudioOptionSegmentGroup<T extends string>({
               tabIndex={checked ? 0 : -1}
               disabled={disabled}
               data-studio-option-segment={segment.value}
+              title={segment.label}
               className="studio-drawing-option-segment"
               onClick={() => { if (!checked) onChange(segment.value); }}
               onKeyDown={(event) => onKeyDown(event, index)}
             >
-              {segment.label}
+              <StudioDrawingOptionGlyph group={id} value={segment.value} />
+              <span className="sr-only">{segment.label}</span>
             </button>
           );
         })}
       </div>
+      {/* 보이는 글자는 지금 고른 값 하나. 값 자체는 라디오가 읽으므로 두 번 낭독하지 않는다. */}
+      <span aria-hidden="true" className="studio-drawing-option-segments-value" data-studio-option-value={id}>{segments[selectedIndex]?.label}</span>
     </div>
   );
 }
@@ -131,6 +136,8 @@ export function StudioDrawingOptionSegments({
   onSymmetry,
   onPushCue,
   drawMode = "pen",
+  moreActiveCount,
+  children,
 }: {
   readonly blocked: boolean;
   readonly blockedReasonId?: string;
@@ -143,6 +150,10 @@ export function StudioDrawingOptionSegments({
   readonly onPushCue?: (keycap: string, label: string, value?: string) => void;
   /** 손에 든 도구. 그 도구에 해당하는 줄을 위에 둔다(지우개는 필기음·펜촉 효과를 아래로). */
   readonly drawMode?: string;
+  /** 접힌 `더보기` 안에서 켜져 있는 개수. */
+  readonly moreActiveCount: number;
+  /** `더보기` 안에 함께 접어 두는 도우미 켬/끔. */
+  readonly children?: ReactNode;
 }) {
   const bt = useBilingual("studio.drawingClarity");
   const [foley, setFoley] = useState<StudioFoleyPresetId>(() => getLiveFoleyState().preset);
@@ -237,24 +248,34 @@ export function StudioDrawingOptionSegments({
         ]}
         onChange={onSymmetry}
       /> : null}
-      {drawMode === "eraser" ? null : feelRows}
-      <StudioDrawingMaterialFold tactileRow={(
-        <StudioOptionSegmentGroup<StudioTactileReliefMode>
-          id="tactile"
-          label={bt("실물 질감", "Tactile")}
-          value={tactile}
-          segments={[
-            { value: "off", label: bt("끔", "Off") },
-            { value: "sculpted", label: bt("입체", "Sculpted") },
-            { value: "vivid", label: bt("강조", "Vivid") },
-          ]}
-          onChange={(next) => {
-            setStudioTactileReliefMode(next);
-            clearStudioDynamicCoverageCommittedCache();
-          }}
-        />
-      )} tactileOn={tactile !== "off"} />
-      {drawMode === "eraser" ? feelRows : null}
+      <details className="studio-drawing-option-material studio-drawing-option-more" data-studio-option-more="true">
+        <summary aria-label={moreActiveCount > 0 ? bt(`더보기 · ${moreActiveCount}개 켜짐`, `More · ${moreActiveCount} on`) : bt("더보기", "More")}>
+          <span>{bt("더보기", "More")}</span>
+          {moreActiveCount > 0 ? <span className="studio-drawing-option-material-count" data-studio-option-more-count={moreActiveCount}>{moreActiveCount}</span> : null}
+          <ChevronDown size={16} strokeWidth={1.75} aria-hidden="true" className="studio-drawing-option-material-chevron" />
+        </summary>
+        <div className="studio-drawing-option-material-body">
+          {drawMode === "eraser" ? null : feelRows}
+          <StudioDrawingMaterialFold tactileRow={(
+            <StudioOptionSegmentGroup<StudioTactileReliefMode>
+              id="tactile"
+              label={bt("실물 질감", "Tactile")}
+              value={tactile}
+              segments={[
+                { value: "off", label: bt("끔", "Off") },
+                { value: "sculpted", label: bt("입체", "Sculpted") },
+                { value: "vivid", label: bt("강조", "Vivid") },
+              ]}
+              onChange={(next) => {
+                setStudioTactileReliefMode(next);
+                clearStudioDynamicCoverageCommittedCache();
+              }}
+            />
+          )} tactileOn={tactile !== "off"} />
+          {drawMode === "eraser" ? feelRows : null}
+          {children ? <div className="studio-drawing-option-more-tools">{children}</div> : null}
+        </div>
+      </details>
     </div>
   );
 }

@@ -197,7 +197,9 @@ function maskPresentationPixel(actual, original, previous) {
 
 /** 실제 업로드·emit PNG 전체 픽셀·undo/redo를 검사한다. 공급자 요청은 실행하지 않는다. */
 export async function verifyCreativeMaskControls(page, sourceBytes, capture, profileKey, result, output) {
-  await page.getByRole("tab", { name: "제작 도구", exact: true }).click();
+  // 만들기 방식은 머리 그림의 이름표에서 고른다.
+  await page.locator('[data-ai-hub="generate"] .scene-switch').click();
+  await page.locator(".more-menu__item").filter({ hasText: /^제작 도구$/u }).click();
   await page.locator('[data-creative-tool="smart-edit"]').click();
   const composer = page.getByRole("region", { name: "부분 편집", exact: true });
   await composer.getByLabel(/^참조 파일/u).setInputFiles({ name: "mask-source.png", mimeType: "image/png", buffer: sourceBytes });

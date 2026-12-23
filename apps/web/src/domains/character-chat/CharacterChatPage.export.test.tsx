@@ -90,12 +90,8 @@ describe("CharacterChatPage query sync, deep-link copy, and directory CSV", () =
     fireEvent.click(resetBtn);
     expect(screen.getByTestId("chat-location").textContent).not.toContain("q=");
 
-    const copyBtn = screen.getByTestId("character-chat-copy-link");
-    const exportBtn = screen.getByTestId("character-chat-export-csv");
-    expect(copyBtn.className).toContain("min-h-11");
-    expect(exportBtn.className).toContain("min-h-11");
-
-    fireEvent.click(copyBtn);
+    fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    fireEvent.click(screen.getByRole("menuitem", { name: "대화 주소 복사" }));
     await waitFor(() =>
       expect(copyText).toHaveBeenCalledWith(
         expect.stringContaining("/character-chat?"),
@@ -104,13 +100,16 @@ describe("CharacterChatPage query sync, deep-link copy, and directory CSV", () =
 
     const createObjectURL = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:chat-dir-csv");
     vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => undefined);
-    fireEvent.click(exportBtn);
+    fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    fireEvent.click(screen.getByRole("menuitem", { name: "캐릭터 목록 CSV" }));
     expect(createObjectURL).toHaveBeenCalledTimes(1);
 
     act(() => {
       useI18n.setState({ lang: "en" });
     });
-    expect(copyBtn.textContent).not.toMatch(/[가-힣]/u);
-    expect(exportBtn.textContent).not.toMatch(/[가-힣]/u);
+    fireEvent.keyDown(screen.getByRole("button", { name: "More" }), { key: "Enter" });
+    expect(screen.getByRole("menuitem", { name: "Copy Chat Link" })).toBeTruthy();
+    expect(screen.getByRole("menuitem", { name: "Export Character CSV" })).toBeTruthy();
+    expect(screen.getByRole("menu").textContent).not.toMatch(/[가-힣]/u);
   });
 });

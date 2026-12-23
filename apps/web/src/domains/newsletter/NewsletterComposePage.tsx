@@ -1,11 +1,12 @@
 /** 작가 뉴스레터 작성·미리보기·발송 페이지(`/newsletter/compose`). */
-import { CheckCircle2, Clock3, Eye, History, Mail, PenLine, Plus, Save, Send, Trash2, Users } from "lucide-react";
+import { CheckCircle2, Clock3, Eye, History, KeyRound, LogIn, Mail, Plus, Save, Send, Trash2, Users } from "lucide-react";
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { Link } from "react-router-dom";
 
 import { getAuthSession } from "@/domains/auth/public/session/auth-session-state";
 import { requestAuthModalOpen } from "@/domains/auth/public/session/auth-modal-intent";
 import { useAuthActorId } from "@/domains/auth/public/session/use-auth-actor-id";
+import { PageExtra } from "@/shared/components/scene/PageExtras";
+import { SceneHead } from "@/shared/components/scene/SceneHead";
 import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { TaskScreenNavigation } from "@/shared/components/task-screen-navigation";
 import { useTaskScreen } from "@/shared/components/use-task-screen";
@@ -31,7 +32,7 @@ import {
 import { useNewsletterStore } from "./newsletter-store";
 import type { NewsletterIssue, SendIssueFailureReason } from "./newsletter-types";
 
-type Notice = { readonly kind: "success" | "error"; readonly text: string } | null;
+type Notice = { readonly kind: "success" | "error"; readonly text: string; /** 실제 메일이 나갔을 때만 보냄 그림을 보인다. */ readonly mailed?: boolean } | null;
 type CampaignTemplateId = "new-episode-drop" | "behind-the-scenes-sketch" | "hiatus-return-notice";
 type AudienceSegmentId = "all-subscribers" | "superfan-top10pct" | "dormant-30d-winback";
 
@@ -254,6 +255,7 @@ export function NewsletterComposePage() {
         const deliveredByResend = result.record?.adapterId === RESEND_NEWSLETTER_ADAPTER_ID;
         setNotice({
           kind: "success",
+          mailed: deliveredByResend,
           text: deliveredByResend
             ? t(
                 `실제 메일을 보냈어요. 수신 ${result.record?.recipientCount ?? 0}명 · Resend 발송`,
@@ -305,37 +307,20 @@ export function NewsletterComposePage() {
 
   return (
     <Container size="wide" className="py-10">
-      <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="eyebrow flex items-center gap-1.5 text-accent">
-            <PenLine size={13} /> {t("뉴스레터", "NEWSLETTER")}
-          </p>
-          <h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">
-            {t("뉴스레터 보내기", "Send a newsletter")}
-          </h1>
-          <p className="mt-3 max-w-2xl text-sm leading-relaxed text-fg-2">
-            {t("새 화 알림을 주 1회 기본 요약 메일로 구독자에게 전해요.", "Share episode updates with subscribers via a weekly-default email.")}
-          </p>
-        </div>
-        <nav aria-label={t("뉴스레터 메뉴", "Newsletter navigation")} className="flex flex-wrap gap-2">
-          <a
-            href="/newsletter"
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-panel px-3.5 py-2 text-sm font-semibold text-fg-2 transition-colors hover:border-line-strong hover:text-fg"
-          >
-            <Mail size={15} aria-hidden />
-            {t("내 구독 관리", "My subscriptions")}
-          </a>
-          <a
-            href="/newsletter/compose"
-            aria-current="page"
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-accent px-3.5 py-2 text-sm font-semibold text-on-accent"
-          >
-            <PenLine size={15} aria-hidden />
-            {t("작가용 뉴스레터 발송", "Author compose")}
-          </a>
-        </nav>
-      </header>
+      <SceneHead scene="mail" size={actorId ? "strip" : "hero"} title={t("소식 쓰기", "Write news")} titleId="newsletter-compose-title" className="mb-6"
+        {...(actorId ? {} : { action: { label: t("로그인", "Sign in"), icon: LogIn, onSelect: () => requestAuthModalOpen({ reason: "protected-action", mode: "login" }) } })}
+        moreLabel={t("더보기", "More")}
+        more={[
+          ...(actorId ? [{ label: t("새 글", "New"), icon: Plus, onSelect: startNew }] : []),
+          { label: t("내 구독 관리", "My subscriptions"), icon: Mail, to: "/newsletter" },
+          { label: resendConfigured ? t("키 관리", "Manage key") : t("실발송 키 등록하기", "Register a sending key"), icon: KeyRound, to: "/settings/api-keys" },
+        ]} />
+      <PageExtra>
+        <p className="m-0">{t("새 화 알림을 주 1회 기본 요약 메일로 구독자에게 전해요.", "Share episode updates with subscribers via a weekly-default email.")}</p>
+        {actorId ? null : <p className="m-0">{t("뉴스레터 작성과 발송 기록은 내 계정에 묶여 있어요.", "Newsletter drafts and send history are tied to your account.")}</p>}
+      </PageExtra>
 
+      {actorId ? <>
       <TaskScreenNavigation label={t("뉴스레터 작업 선택", "Newsletter task")} activeScreen={activeScreen} defaultScreen="compose" items={[
         { id: "compose", label: t("작성", "Compose") }, { id: "preview", label: t("미리보기", "Preview") },
         { id: "history", label: t("발송 이력", "Send history") }, { id: "settings", label: t("발신자·템플릿", "Sender & templates") },
@@ -420,27 +405,9 @@ export function NewsletterComposePage() {
           )}
         </p>
       </section>
+      </> : null}
 
-      {!actorId ? (
-        <section className="rounded-2xl border border-line bg-panel/50 p-6">
-          <h2 className="text-base font-semibold text-fg">
-            {t("로그인하면 뉴스레터를 보낼 수 있어요", "Sign in to send newsletters")}
-          </h2>
-          <p className="mt-2 text-sm leading-relaxed text-fg-2">
-            {t(
-              "뉴스레터 작성과 발송 기록은 내 계정에 묶여 있어요.",
-              "Newsletter drafts and send history are tied to your account.",
-            )}
-          </p>
-          <button
-            type="button"
-            onClick={() => requestAuthModalOpen({ reason: "protected-action", mode: "login" })}
-            className="mt-4 inline-flex min-h-11 items-center rounded-xl bg-accent px-4 py-2.5 text-sm font-medium text-on-accent transition-opacity hover:opacity-90"
-          >
-            {t("로그인하기", "Sign in")}
-          </button>
-        </section>
-      ) : (
+      {!actorId ? null : (
         <div className="flex flex-col gap-8">
           <section hidden={activeScreen !== "settings" && !(activeScreen === "compose" && !penName)} className="rounded-2xl border border-line bg-panel/50 p-6">
             <h2 className="text-base font-semibold text-fg">{t("작가 이름", "Author name")}</h2>
@@ -486,20 +453,11 @@ export function NewsletterComposePage() {
           </section>
 
           <section hidden={activeScreen !== "compose"} className="rounded-2xl border border-line bg-panel/50 p-6">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <h2 className="text-base font-semibold text-fg">
-                {editingSent
-                  ? t("발송 완료된 뉴스레터", "Sent newsletter")
-                  : t("새 뉴스레터 작성", "Write a newsletter")}
-              </h2>
-              <button
-                type="button"
-                onClick={startNew}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line px-3 py-1.5 text-sm text-fg-2 transition-colors hover:border-line-strong hover:text-fg"
-              >
-                <Plus size={14} /> {t("새 글", "New")}
-              </button>
-            </div>
+            <h2 className={editingSent ? "text-base font-semibold text-fg" : "sr-only"}>
+              {editingSent
+                ? t("발송 완료된 뉴스레터", "Sent newsletter")
+                : t("새 뉴스레터 작성", "Write a newsletter")}
+            </h2>
 
             {!penName && (
               <p className="mt-3 text-sm text-accent">
@@ -591,6 +549,7 @@ export function NewsletterComposePage() {
                 {pickLang("미리보기 확인", "Open preview")}
               </button>
             </div>
+            <PageExtra>
             <SurfaceTelemetryAudioHud
               testId="newsletter-compose-telemetry-hud"
               audioButtonTestId="newsletter-compose-audio-btn"
@@ -604,7 +563,9 @@ export function NewsletterComposePage() {
                 { id: "sent", label: pickLang("누적 발송", "Sent count"), value: myHistory.length, tone: "cool" },
               ]}
             />
+            </PageExtra>
 
+            {notice?.mailed ? <img src="/brand/ink-tide/states/send.webp" alt="" width={560} height={560} decoding="async" className="mt-4 size-40 rounded-xl object-cover" /> : null}
             {notice && (
               <p
                 role={notice.kind === "error" ? "alert" : "status"}
@@ -651,12 +612,7 @@ export function NewsletterComposePage() {
                     : t(
                         "지금은 로컬 기록 전용이에요. 실제 이메일은 메일 서비스 연결 후 발송돼요.",
                         "Local record only for now. Actual email goes out once a mail service is connected.",
-                      )}{" "}
-                  <Link to="/settings/api-keys" className="font-medium text-accent hover:underline">
-                    {resendConfigured
-                      ? t("키 관리", "Manage key")
-                      : t("실발송 키 등록하기", "Register a sending key")}
-                  </Link>
+                      )}
                 </span>
               </div>
             )}

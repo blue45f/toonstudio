@@ -1,0 +1,99 @@
+/* 소재를 돌려 보는 화면: 그림 하나, 귀퉁이 단추 하나, 누르면 나오는 조절 판. */
+.market-turntable { position: relative; display: grid; gap: 0.5rem; }
+
+.market-turntable__stage {
+  position: relative;
+  block-size: var(--market-stage-size, clamp(18rem, 52svh, 34rem));
+  overflow: hidden;
+  border-radius: 1rem;
+  /* 소재 색을 제대로 보려고 화면 밝기와 상관없이 늘 밝은 무대에 올린다. */
+  color-scheme: light;
+  background: color-mix(in oklab, CanvasText 12%, Canvas);
+}
+.market-turntable__stage[data-backdrop="paper"] { background: Canvas; }
+.market-turntable__stage[data-backdrop="grid"] {
+  background:
+    linear-gradient(color-mix(in oklab, CanvasText 14%, Canvas) 1px, transparent 1px) 0 0 / 2rem 2rem,
+    linear-gradient(90deg, color-mix(in oklab, CanvasText 14%, Canvas) 1px, transparent 1px) 0 0 / 2rem 2rem,
+    Canvas;
+}
+
+/* 먹선은 흰 원고 위에서 본다. */
+.market-turntable[data-preview-mode="toon-line"] .market-turntable__stage[data-backdrop="studio"] { background: Canvas; }
+.market-turntable__still img { background: none; }
+
+.market-turntable__still,
+.market-turntable__canvas,
+.market-turntable__grab { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; }
+.market-turntable__still .market-detail-head__cover { block-size: 100%; border-radius: 0; }
+.market-turntable__canvas { opacity: 0; transition: opacity var(--motion-base, 220ms) var(--ease-out, ease-out); }
+.market-turntable[data-stage="ready"] .market-turntable__canvas { opacity: 1; }
+.market-turntable__grab { cursor: grab; touch-action: pan-y; user-select: none; border-radius: inherit; }
+.market-turntable__grab:active { cursor: grabbing; }
+.market-turntable__grab:focus-visible { outline: 3px solid var(--color-accent); outline-offset: -3px; }
+
+.market-turntable__adjust,
+.market-turntable__foot button {
+  display: grid;
+  place-items: center;
+  min-inline-size: 2.75rem;
+  min-block-size: 2.75rem;
+  border: 0;
+  border-radius: 0.75rem;
+  background: var(--color-card);
+  color: var(--color-fg);
+}
+.market-turntable__adjust { position: absolute; inset-block-end: 0.75rem; inset-inline-end: 0.75rem; }
+.market-turntable :is(button, input):focus-visible { outline: 3px solid var(--color-accent); outline-offset: 2px; }
+
+.market-turntable__hint {
+  position: absolute;
+  inset-block-end: 0.75rem;
+  inset-inline-start: 50%;
+  display: grid;
+  place-items: center;
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  margin-inline-start: -1.375rem;
+  border-radius: 50%;
+  background: var(--color-card);
+  color: var(--color-fg);
+  pointer-events: none;
+  animation: market-turntable-hint 2.4s var(--ease-out, ease-out) 3;
+}
+@keyframes market-turntable-hint {
+  0%, 100% { transform: translateX(0); }
+  30% { transform: translateX(-0.75rem); }
+  65% { transform: translateX(0.75rem); }
+}
+
+.market-turntable__busy {
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline: 0;
+  block-size: 3px;
+  background: var(--color-accent);
+  transform-origin: 0 50%;
+  animation: market-turntable-busy 1.6s var(--ease-out, ease-out) infinite;
+}
+@keyframes market-turntable-busy { from { transform: scaleX(0); } to { transform: scaleX(1); opacity: 0.3; } }
+
+.market-turntable__panel { display: grid; gap: 0.25rem; padding: 0.75rem 1rem; border-radius: 1rem; background: var(--color-card); }
+.market-turntable__panel[hidden] { display: none; }
+.market-turntable__row { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr); align-items: center; gap: 0.75rem; min-block-size: 2.75rem; color: var(--color-fg-2); font-size: 0.875rem; font-weight: 700; word-break: keep-all; }
+.market-turntable__row input[type="range"] { inline-size: 100%; min-block-size: 2.75rem; accent-color: var(--color-accent); }
+.market-turntable__picks { display: flex; gap: 0.25rem; }
+.market-turntable__picks button { flex: 1; min-block-size: 2.75rem; border: 0; border-radius: 0.625rem; background: none; color: var(--color-fg-2); font: inherit; }
+.market-turntable__picks button[aria-pressed="true"] { background: var(--color-raised); color: var(--color-fg); box-shadow: inset 0 -2px 0 var(--color-accent); }
+.market-turntable__foot { display: flex; align-items: center; gap: 0.25rem; color: var(--color-fg-2); font-size: 0.8125rem; font-variant-numeric: tabular-nums; }
+.market-turntable__foot > span { margin-inline-end: auto; }
+.market-turntable__foot button { background: var(--color-raised); }
+.market-turntable__foot button:disabled { opacity: 0.45; }
+
+@media (min-width: 64rem) {
+  .market-turntable__panel { position: absolute; inset-block-end: 4rem; inset-inline-end: 0.75rem; inline-size: 21rem; box-shadow: 0 0.5rem 2rem color-mix(in oklab, var(--color-canvas) 60%, transparent); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .market-turntable__hint, .market-turntable__busy { animation: none; }
+  .market-turntable__canvas { transition: none; }
+}

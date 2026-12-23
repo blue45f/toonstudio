@@ -49,7 +49,7 @@ import type { EpisodeStageId } from "./production-project-surfaces";
 import "./manuscript-pin-feedback.css";
 
 /** 빈 상태 일러스트 — 기존 AI 생성 에셋(`/images/empty-*.webp`) 재활용. 장식용. */
-const PIN_EMPTY_STATE_ART_SRC = "/images/empty-generic.webp";
+const PIN_EMPTY_STATE_ART_SRC = "/brand/ink-tide/states/blank.webp";
 
 export interface ManuscriptPinFeedbackProps {
   /** 원고 이미지 URL (없으면 빈 상태 안내) */
@@ -601,6 +601,8 @@ export function ManuscriptPinFeedback({
           <div className="manuscript-pin-empty">
             <img
               src={PIN_EMPTY_STATE_ART_SRC}
+              width={560}
+              height={560}
               alt=""
               aria-hidden="true"
               loading="lazy"

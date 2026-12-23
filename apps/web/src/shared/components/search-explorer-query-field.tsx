@@ -1,21 +1,24 @@
 import { Search, X } from "lucide-react";
-import { useRef } from "react";
+import { useRef, type ReactNode } from "react";
 import { useT } from "@/shared/lib/i18n";
 import { buttonClass } from "./ui/button-utils";
 
-export function SearchExplorerQueryField({ query, onInputChange, onQueryChange, onReload }: {
+export function SearchExplorerQueryField({ query, onInputChange, onQueryChange, onReload, trailing }: {
   readonly query: string;
   readonly onInputChange: (query: string) => void;
   readonly onQueryChange: (query: string) => void;
-  readonly onReload: () => void;
+  /** 새로고침을 칸 밖(더보기)에 둔 화면은 비운다. */
+  readonly onReload?: () => void;
+  /** 검색 칸 곁의 단추 하나(필터). */
+  readonly trailing?: ReactNode;
 }) {
   const t = useT();
   const queryInputRef = useRef<HTMLInputElement>(null);
-  return (<div data-search-query-field="">
+  return (<div data-search-query-field="" className="flex items-center gap-2">
           <label htmlFor="search-explorer-query" className="sr-only">
             {t("search.explorer.search.label")}
           </label>
-          <div className="flex items-center gap-2 rounded-xl border border-line bg-raised/60 px-3 py-2 transition-colors focus-within:border-accent/50 focus-within:bg-panel/90">
+          <div className="flex min-w-0 flex-1 items-center gap-2 rounded-xl border border-line bg-raised/60 px-3 py-2 transition-colors focus-within:border-accent/50 focus-within:bg-panel/90">
             <Search size={18} className="text-fg-3" />
             <input
               ref={queryInputRef}
@@ -45,14 +48,17 @@ export function SearchExplorerQueryField({ query, onInputChange, onQueryChange, 
                 <X size={16} />
               </button>
             )}
-            <button
-              type="button"
-              className={buttonClass({ size: "icon", variant: "quiet" })} style={{ minInlineSize: "2.75rem" }}
-              onClick={onReload}
-              aria-label={t("search.explorer.search.reload")}
-            >
-              <Search size={14} />
-            </button>
+            {query && onReload ? (
+              <button
+                type="button"
+                className={buttonClass({ size: "icon", variant: "quiet" })} style={{ minInlineSize: "2.75rem" }}
+                onClick={onReload}
+                aria-label={t("search.explorer.search.reload")}
+              >
+                <Search size={14} />
+              </button>
+            ) : null}
           </div>
+          {trailing}
   </div>);
 }

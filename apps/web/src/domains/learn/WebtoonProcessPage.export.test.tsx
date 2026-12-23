@@ -11,6 +11,7 @@ import {
   parseProcessGuideViewParam,
   parseProductionModelParam,
 } from "./webtoon-process-csv";
+import { openMoreItem } from "./learn-scene-head.test-support";
 
 vi.mock("@/shared/seo/use-document-title", () => ({ useDocumentTitle: vi.fn() }));
 
@@ -43,11 +44,9 @@ describe("WebtoonProcessPage view/model deep-link & process CSV", () => {
     );
 
     expect(screen.getByRole("heading", { name: "CP·스튜디오 분업형" })).toBeTruthy();
-    expect(screen.getByRole("heading", { name: /실제 연재는 한 회차가 아니라/u })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "여러 회차 함께 굴리기" })).toBeTruthy();
 
-    const exportBtn = screen.getByRole("button", { name: /생애주기·회차 공정 CSV/u });
-    expect(exportBtn.className).toContain("min-h-11");
-    fireEvent.click(exportBtn);
+    fireEvent.click(openMoreItem(/생애주기·회차 공정 CSV/u));
     expect(createObjectUrl).toHaveBeenCalledTimes(1);
     expect(anchorClick).toHaveBeenCalledTimes(1);
 

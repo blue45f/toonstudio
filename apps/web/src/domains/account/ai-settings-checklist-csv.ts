@@ -1,6 +1,8 @@
 import { escapeCsvCell } from "@/shared/lib/csv";
 
-export type AiSettingsSectionId = "unified" | "assist";
+/** 주소의 section 값. unified는 값이 없는 첫 화면이다. */
+export const AI_SETTINGS_SECTIONS = ["unified", "keys", "order", "cost", "status", "advanced", "assist"] as const;
+export type AiSettingsSectionId = (typeof AI_SETTINGS_SECTIONS)[number];
 
 export interface AiSettingsChecklistCsvInput {
   exportedAt: string;

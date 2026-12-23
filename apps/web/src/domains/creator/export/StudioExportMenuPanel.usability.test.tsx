@@ -101,9 +101,27 @@ describe("처음 사용하는 사람의 이미지 다운로드", () => {
     expect((screen.getByLabelText("내보내기 해상도 DPI") as HTMLInputElement).value).toBe("150");
   });
 
+  it("전문 설정은 `자세히` 하나에 모으고, 바꾼 설정 수를 접힌 줄에 알린다", () => {
+    const more = () => {
+      const element = document.querySelector('[data-studio-export-more="true"]');
+      if (!(element instanceof HTMLDetailsElement)) throw new Error("자세히 접기 누락");
+      return element;
+    };
+    const props = panelProps();
+    const view = render(<StudioEnhancedExportMenuPanel {...props} pageCount={1} pageLabels={["1"]} />);
+    expect(more().open).toBe(false);
+    for (const id of ["appearance", "panel-delivery", "range", "print", "exchange", "publish", "zip-options"]) {
+      expect(more().contains(section(id)), id).toBe(true);
+    }
+    expect(more().querySelector("[data-studio-export-changed-count]")).toBeNull();
+    view.rerender(<StudioEnhancedExportMenuPanel {...props} pageCount={1} pageLabels={["1"]} exportTransparent exportPresetId="naver-webtoon" />);
+    expect(more().querySelector(":scope > summary")?.getAttribute("aria-label")).toBe("자세히 · 바꾼 설정 2개");
+  });
+
   it("범위 오류가 있으면 숨기지 않고 수정할 페이지 범위를 펼친다", () => {
     render(<StudioExportMenuPanel {...panelProps({ pageCount: 0, pageLabels: [] })} />);
     expect(section("range").open).toBe(true);
+    expect(document.querySelector<HTMLDetailsElement>('[data-studio-export-more="true"]')?.open).toBe(true);
     expect(screen.getByRole("spinbutton", { name: "내보내기 시작 페이지" })).toBeTruthy();
   });
 });

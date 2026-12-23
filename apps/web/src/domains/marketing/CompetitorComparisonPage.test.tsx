@@ -88,7 +88,17 @@ describe("CompetitorComparisonPage", () => {
     // 1축으로 돌아가 근거 패널 토글 검증
     fireEvent.click(screen.getByTestId("compare-axis-tab-drawing-spectral"));
     const firstToggle = screen.getAllByTestId("compare-evidence-toggle-spectral-pigment-km7")[0]!;
+    // 처음에는 아무 줄도 열려 있지 않다.
+    expect(firstToggle.getAttribute("aria-expanded")).toBe("false");
+    expect(document.querySelector('[data-testid^="compare-evidence-panel-"]')).toBeNull();
+    fireEvent.click(firstToggle);
     expect(firstToggle.getAttribute("aria-expanded")).toBe("true");
+    // 근거는 표 전체 폭을 쓰는 따로 된 줄에 펼쳐진다.
+    const evidenceRow = screen.getByTestId("compare-evidence-row-spectral-pigment-km7");
+    const columnCount = evidenceRow.closest("table")?.querySelectorAll("thead th").length;
+    expect(evidenceRow.querySelectorAll("td")).toHaveLength(1);
+    expect(evidenceRow.querySelector("td")?.colSpan).toBe(columnCount);
+    expect(document.getElementById(firstToggle.getAttribute("aria-controls") ?? "")).not.toBeNull();
     expect(screen.getAllByTestId("compare-evidence-panel-spectral-pigment-km7")[0]?.textContent).toContain(
       "studio-webgpu-km7-spectral-core.ts",
     );
@@ -99,6 +109,13 @@ describe("CompetitorComparisonPage", () => {
   it("filters compared tools by preset and individual toggles while keeping ToonStudio pinned", () => {
     renderPage();
     const matrix = screen.getByTestId("competitor-comparison-matrix");
+    // 묶음·도구·범례는 접기 하나에 있고, 접힌 줄에도 지금 몇 종을 보는지 적혀 있다.
+    const picker = screen.getByTestId("compare-tool-picker") as HTMLDetailsElement;
+    expect(picker.open).toBe(false);
+    expect(picker.querySelector("summary")?.textContent).toContain("표시 중: ToonStudio + 7종");
+    expect(picker.contains(screen.getByTestId("compare-group-webtoon-core"))).toBe(true);
+    expect(picker.contains(screen.getByText("상태 표기 읽는 방법"))).toBe(true);
+    picker.open = true;
 
     fireEvent.click(screen.getByTestId("compare-group-webtoon-core"));
     expect(screen.getByTestId("compare-tool-toggle-csp").getAttribute("aria-pressed")).toBe("true");
@@ -177,6 +194,7 @@ describe("CompetitorComparisonPage", () => {
   it("supports roving tabIndex, Arrow/Home/End tab navigation, legend group role, forced-colors focus, and min-1 competitor aria-disabled guidance", () => {
     renderPage();
 
+    fireEvent.click(screen.getByText("도구 고르기"));
     expect(screen.getByRole("group", { name: "상태 범례" })).toBeTruthy();
 
     const firstTab = screen.getByTestId(`compare-axis-tab-${COMPARISON_AXES[0]!.id}`);

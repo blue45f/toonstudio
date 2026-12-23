@@ -44,6 +44,12 @@ afterEach(() => {
   completeAutomaticFreeTextMock.mockReset();
 });
 
+/** 구역 단추를 펼쳐 번역 관리로 간다. */
+function openTranslationSection(): void {
+  fireEvent.click(screen.getByRole("button", { name: /^구역 고르기/u }));
+  fireEvent.click(screen.getByRole("tab", { name: "번역 관리" }));
+}
+
 describe("비편집기·프로덕션 보조 AI 비동기 경합·취소·대상 고정 가드 (E13 · P8 · P11)", () => {
   it("P8 AI 고객센터: 전송 중 새 상담 초기화 시 AbortSignal이 중단되고 늦은 응답이 새 세션에 섞이지 않는다", async () => {
     let chatSignal: AbortSignal | undefined;
@@ -116,7 +122,7 @@ describe("비편집기·프로덕션 보조 AI 비동기 경합·취소·대상 
       </MemoryRouter>,
     );
 
-    fireEvent.click(screen.getByRole("tab", { name: "번역 관리" }));
+    openTranslationSection();
     fireEvent.click(screen.getByRole("button", { name: "내 AI로 번역 초안" }));
     await waitFor(() => {
       expect(screen.getByTestId("ecosystem-translate-cancel-btn")).toBeTruthy();
@@ -148,7 +154,7 @@ describe("비편집기·프로덕션 보조 AI 비동기 경합·취소·대상 
 
     render(
       <MemoryRouter>
-        <CreatorEcosystemWorkbench />
+        <CreatorEcosystemWorkbench active />
       </MemoryRouter>,
     );
 
@@ -160,7 +166,7 @@ describe("비편집기·프로덕션 보조 AI 비동기 경합·취소·대상 
   });
   const openTranslation = () => {
     render(<MemoryRouter><CreatorEcosystemPage /></MemoryRouter>);
-    fireEvent.click(screen.getByRole("tab", { name: "번역 관리" }));
+    openTranslationSection();
   };
 
   const startTranslation = () => {

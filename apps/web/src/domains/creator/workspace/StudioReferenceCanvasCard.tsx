@@ -60,10 +60,6 @@ export function StudioReferenceCanvasCard({
         className,
       )}
     >
-      <div
-        aria-hidden
-        className="pointer-events-none absolute -right-10 -top-14 size-36 rounded-full bg-accent/10 blur-3xl transition-transform duration-500 group-hover:scale-125"
-      />
 
       <header className="relative flex items-start gap-2.5">
         <span className="grid size-9 shrink-0 place-items-center rounded-xl border border-accent/25 bg-accent-soft text-accent shadow-[inset_0_1px_0_oklch(1_0_0/0.08)]">

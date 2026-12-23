@@ -17,23 +17,32 @@ describe("StudioBrushLabLiveStrokePad", () => {
     const pad = screen.getByTestId("brush-lab-live-stroke-pad");
     expect(pad).toBeTruthy();
 
-    expect(screen.getByTestId("brush-lab-live-preset-razor-gpen").getAttribute("aria-pressed")).toBe("true");
-    expect(screen.getByTestId("brush-lab-live-preset-soft-bleed-wash").getAttribute("aria-pressed")).toBe("false");
+    const chosen = () => screen.getByRole("button", { name: /, 붓 고르기$/u }).textContent;
+    const choose = (name: string) => {
+      const before = chosen() ?? "";
+      fireEvent.keyDown(screen.getByRole("button", { name: /, 붓 고르기$/u }), { key: "Enter" });
+      expect(screen.getAllByRole("menuitemcheckbox")).toHaveLength(4);
+      expect(screen.getByRole("menuitemcheckbox", { name: before }).getAttribute("aria-checked")).toBe("true");
+      const item = screen.getByRole("menuitemcheckbox", { name });
+      expect(item.getAttribute("aria-checked")).toBe("false");
+      fireEvent.click(item);
+    };
+    expect(chosen()).toBe("마스터 면도날 G펜");
 
     const telemetry = screen.getByTestId("brush-lab-live-pad-telemetry");
     expect(telemetry.textContent).toContain("원시 샘플 11");
     expect(telemetry.textContent).toContain("보정 지연 2.6ms");
 
-    fireEvent.click(screen.getByTestId("brush-lab-live-preset-soft-bleed-wash"));
-    expect(screen.getByTestId("brush-lab-live-preset-soft-bleed-wash").getAttribute("aria-pressed")).toBe("true");
+    choose("수채 번짐 워시");
+    expect(chosen()).toBe("수채 번짐 워시");
     expect(telemetry.textContent).toContain("보정 지연 3.4ms");
 
-    fireEvent.click(screen.getByTestId("brush-lab-live-preset-cel-hard-shadow"));
-    expect(screen.getByTestId("brush-lab-live-preset-cel-hard-shadow").getAttribute("aria-pressed")).toBe("true");
+    choose("셀 음영 칼단면");
+    expect(chosen()).toBe("셀 음영 칼단면");
     expect(telemetry.textContent).toContain("보정 지연 2.9ms");
 
-    fireEvent.click(screen.getByTestId("brush-lab-live-preset-romance-glow"));
-    expect(screen.getByTestId("brush-lab-live-preset-romance-glow").getAttribute("aria-pressed")).toBe("true");
+    choose("로판 안광 글로우");
+    expect(chosen()).toBe("로판 안광 글로우");
     expect(telemetry.textContent).toContain("보정 지연 3.1ms");
   });
 
@@ -91,10 +100,16 @@ describe("StudioBrushLabLiveStrokePad", () => {
       expect(labeled.getAttribute("aria-label") ?? "").not.toMatch(/[가-힣]/u);
     }
 
-    const buttons = container.querySelectorAll<HTMLButtonElement>("button");
-    expect(buttons.length).toBeGreaterThanOrEqual(11);
+    // 붓 고르기는 공용 이름표 단추(44px 이상)이고, 고르면 붓 네 개가 나온다. 나머지는 판이 직접 그린 단추다.
+    const picker = screen.getByRole("button", { name: /, Choose a brush$/u });
+    expect(picker.className).toContain("more-menu__trigger");
+    const buttons = [...container.querySelectorAll<HTMLButtonElement>("button")].filter((button) => button !== picker);
+    expect(buttons.length).toBeGreaterThanOrEqual(8);
     for (const button of buttons) {
       expect(button.className).toContain("min-h-11");
     }
+    fireEvent.keyDown(picker, { key: "Enter" });
+    expect(screen.getAllByRole("menuitemcheckbox")).toHaveLength(4);
+    expect(screen.getByRole("menu").textContent).not.toMatch(/[가-힣]/u);
   });
 });

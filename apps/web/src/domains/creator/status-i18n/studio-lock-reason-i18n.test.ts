@@ -17,7 +17,7 @@ import {
  *
  * 배경: StudioLeftToolRail의 모듈 상수 3종(REVIEW_LOCK_REASON·
  * IMAGE_EDIT_LOCK_REASON·RASTER_RETOUCH_AUTO_TARGET_UNAVAILABLE_REASON)과
- * useCharacterShaperBinding의 동종 상수 PREVIEW_LOCK_REASON은 모듈 평가
+ * useCharacterSculptBinding의 동종 상수 PREVIEW_LOCK_REASON은 모듈 평가
  * 시점에 문자열이 고정돼 렌더·반환 시점 로케일을 반영할 수 없었다. 형제
  * 모듈 studio-lock-reason-i18n.ts의 리졸버 함수로 교체했고, 표시 문구는
  * 바꾸지 않았다(ko 원문 동일). 이 테스트는 사전 패리티·원문·로케일 전환·
@@ -101,7 +101,7 @@ describe("studio-lock-reason-i18n 리졸버", () => {
 
 describe("소비 파일 계약", () => {
   const rail = readSource("StudioLeftToolRail.tsx");
-  const shaper = readSource("character-platform/sculpt-workspace/useCharacterShaperBinding.ts");
+  const shaper = readSource("character-platform/sculpt-workspace/useCharacterSculptBinding.ts");
 
   it("모듈 상수 식별자가 두 소비 파일에서 전부 사라졌다", () => {
     expect(rail).not.toContain("REVIEW_LOCK_REASON");
@@ -125,8 +125,8 @@ describe("소비 파일 계약", () => {
     expect(count(rail, "imageEditLockReason")).toBe(6);
     expect(count(rail, "rasterRetouchAutoTargetUnavailableReason")).toBe(1);
     // 셰이퍼는 이관 당시 4회였고, ba8b7362e(2026-12-02, 얼굴 파츠 추천 G05)가 여러 항목을 한 번에
-    // 적용하는 commitEntries에서 같은 리졸버를 1회 더 쓴다.
-    expect(count(shaper, "shaperPreviewLockReason")).toBe(5);
+    // 적용하는 commitEntries에서 1회, 액세서리를 편집하는 commitAccessory에서 1회 더 쓴다.
+    expect(count(shaper, "shaperPreviewLockReason")).toBe(6);
   });
 
   it("GUIDANCE 별칭은 설계 방침대로 StudioLeftToolRail에 유지된다", () => {

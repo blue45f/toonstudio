@@ -56,6 +56,11 @@ function renderShowcase(initialEntry = "/showcase") {
   );
 }
 
+/** 보기·정렬·조건을 담은 이름표를 연다. */
+function openFilter() {
+  fireEvent.click(screen.getByRole("button", { name: /^거르기/u }));
+}
+
 function RouteProbe() {
   const location = useLocation();
   const navigate = useNavigate();
@@ -148,6 +153,8 @@ describe("ShowcasePage", () => {
   it("검색·조건·짧은 추천 아래에 전체 작품이 이어지고 추가 추천은 접혀 있다", async () => {
     renderShowcase();
     expect(screen.getByRole("heading", { level: 2, name: "전체 작품 둘러보기" })).toBeTruthy();
+    expect(screen.queryByRole("tablist", { name: "작품 보기" })).toBeNull();
+    openFilter();
     expect(screen.getByRole("tablist", { name: "작품 보기" })).toBeTruthy();
     expect(await screen.findByText("작품 2개")).toBeTruthy();
     expect((screen.getByRole("group", { name: "추천 컬렉션·챌린지" }) as HTMLDetailsElement).open).toBe(false);
@@ -238,6 +245,7 @@ describe("ShowcasePage", () => {
   it("지원하지 않는 탭은 범위를 알리고 검색어·조건을 탭 왕복과 뒤로 가기에서 복원한다", async () => {
     renderShowcase("/showcase?q=%EB%B9%9B%EB%82%98&sort=likes");
     await screen.findByText("불러온 2개 중 2개");
+    openFilter();
     fireEvent.click(screen.getByRole("tab", { name: "시리즈" }));
     expect(screen.getByRole("searchbox").getAttribute("disabled")).not.toBeNull();
     expect(screen.getByText(/이 보기에서는 제목과 작가로 찾을 수 없어요/u)).toBeTruthy();
@@ -254,6 +262,7 @@ describe("ShowcasePage", () => {
   it("작품 목록 뒤의 접힌 참여 안내에서 협업·발행과 현재 갤러리로 연결한다", async () => {
     renderShowcase("/showcase?tag=romance");
     await screen.findByText("작품 2개");
+    openFilter();
     const gallery = screen.getByRole("region", { name: "전체 작품 둘러보기" });
     const participation = screen.getByRole("group", { name: "내 작품 소개·협업 참여" });
     expect(participation.tagName).toBe("DETAILS");
@@ -328,7 +337,10 @@ describe("ShowcasePage", () => {
     creatorClient.listWorks.mockResolvedValue([]);
     renderShowcase();
     expect(await screen.findByText("아직 조명할 작품이 없어요")).toBeTruthy();
-    expect(await screen.findByText("첫 번째 작품을 기다리고 있어요.")).toBeTruthy();
+    const empty = await screen.findByText("첫 번째 작품을 기다리고 있어요.");
+    expect(empty.closest("[role='tabpanel']")?.querySelector("img[src*='/states/']")).toBeTruthy();
+    // 만드는 길은 머리의 단추 하나로 모은다.
+    expect(screen.getAllByRole("link").filter((link) => link.getAttribute("href") === "/studio").map((link) => link.textContent)).toEqual(["걸기"]);
     expect(screen.queryByText("작품 목록을 잠시 불러올 수 없어요")).toBeNull();
     expect(screen.queryByText("주목 작품을 잠시 불러올 수 없어요")).toBeNull();
   });

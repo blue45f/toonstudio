@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ClipLayer } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-document-types";
 import type { ClipTimelineTransform } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-keyframe";
-import { clipLayer } from "./clip-convert-test-kit";
+import { clipEdgeEffects, clipLayer } from "./clip-convert-test-kit";
 import { createClipCoverage, isClipLayerShown, type ClipCoverage, type ClipCoverageSource } from "./clip-coverage";
 import { createClipPictures } from "./clip-layer-picture";
 import type { ClipPlane } from "./clip-plane";
@@ -23,7 +23,7 @@ const still: ClipTimelineTransform = { center: { x: 0, y: 0 }, position: { x: 0,
 
 const coverageOf = (layers: readonly ClipLayer[], source: Partial<ClipCoverageSource> = {}): ClipCoverage => {
   const shared = { layers, canvas: { width: WIDTH, height: 1 }, mediaByLayerIndex: new Map(), pace: async () => {}, ...source };
-  return createClipCoverage({ scale: 1, artOf: () => undefined, frameOf: () => undefined, pictures: createClipPictures(shared), ...shared });
+  return createClipCoverage({ scale: 1, artOf: () => undefined, frameOf: () => undefined, isJoined: () => false, homeOf: () => undefined, pictures: createClipPictures(shared), ...shared });
 };
 
 /** 칸마다의 값을 0~9로 줄인 글자(9가 255). 가리는 것이 없으면 "없음". */
@@ -82,7 +82,9 @@ describe("클리핑의 기준이 덮는 모양", () => {
       { kind: "shape", shape: { points: [0, 0, 2, 0, 2, 1, 0, 1], color: "#000000", opacity: 0.5 } },
       { kind: "ink", ink: { x: [5], y: [0.5], radius: [2] }, color: "#000000", opacity: 1 },
     ];
+    const picture: ClipArtPiece = { kind: "picture", picture: { x: 6, y: 0, pixel: 1, width: 2, height: 1, data: Uint8Array.of(9, 9, 9, 255, 9, 9, 9, 128) }, opacity: 0.5 };
     const vector = bar(1, 7, 8, { kind: "vector", mask: maskOf(0, 6) });
+    expect(await around([clipped(), { ...vector, mask: null }], { artOf: (index) => (index === 1 ? [picture] : undefined) })).toBe("00000052");
     expect(await around([clipped(), vector], { artOf: (index) => (index === 1 ? art : undefined) })).toBe("55099900");
     expect(await around([clipped(), { ...vector, mask: null }])).toBe("00000009");
   });
@@ -160,6 +162,111 @@ describe("바깥 폴더가 가리는 모양", () => {
   });
 });
 
+describe("레이어 효과의 테두리", () => {
+  /** 굵기 1인 테두리. 이웃한 칸은 꽉 차고 그다음 칸은 절반이다. */
+  const edged = clipEdgeEffects({ width: 1 });
+
+  it("기준이 덮는 모양에 테두리도 든다. 폴더의 테두리는 안의 것을 모두 합친 모양에 두른다", async () => {
+    expect(await around([clipped(), bar(1, 3, 5, edged)])).toBe("04999940");
+    const folder = clipLayer({ index: 1, kind: "folder", ...edged });
+    expect(await around([clipped(), folder, bar(2, 2, 3, { parentIndex: 1 }), bar(3, 3, 4, { parentIndex: 1 })])).toBe("49999400");
+    // 안에 든 레이어의 테두리도 폴더의 모양에 든다.
+    expect(await around([clipped(), { ...folder, ...clipLayer({ index: 1, kind: "folder" }) }, bar(2, 0, 1, { parentIndex: 1, ...edged })])).toBe("99400000");
+    // 절반만 덮은 그림에 두른 테두리는 그림 자리에서 191, 이웃에서 159, 그다음에서 63이다. 그림 자리는 그림을 더해 223이 된다.
+    const faint = bar(1, 3, 5, { ...edged, pixels: Uint8Array.from({ length: WIDTH * 4 }, (_value, at) => (at % 4 === 3 && (at >> 2 === 3 || at >> 2 === 4) ? 128 : 0)) });
+    expect(await around([clipped(), faint])).toBe("02688620");
+  });
+
+  it("레이어의 마스크는 테두리까지 가리고, 마스크를 먼저 거는 설정이면 자른 모양에 두른다", async () => {
+    const base = bar(1, 3, 5, { ...edged, mask: maskOf(4, 8) });
+    expect(await around([clipped(), base])).toBe("00009940");
+    expect(await around([clipped(), { ...base, masksBeforeEffects: true }])).toBe("00499940");
+  });
+
+  it("컷 틀 폴더의 테두리는 컷의 틀 안에만 있고, 컷의 테두리는 그 위에 온다", async () => {
+    const border: ClipArtPiece = { kind: "ink", ink: { x: [7.5], y: [0.5], radius: [0.5] }, color: "#000000", opacity: 1 };
+    const frameOf = (index: number) => (index === 1 ? { ring: [2, 0, 6, 0, 6, 1, 2, 1], borders: [border] } : undefined);
+    expect(await around([clipped(), clipLayer({ index: 1, kind: "frame-folder", ...edged }), bar(2, 3, 4, { parentIndex: 1 })], { frameOf })).toBe("00999409");
+  });
+
+  /** 첫 레이어 아래에 따로 놓을 테두리와 그 위에 올 그림. */
+  const beneath = async (layers: readonly ClipLayer[], source: Partial<ClipCoverageSource> = {}, pieces?: readonly ClipArtPiece[], clip = true): Promise<readonly string[] | null> => {
+    const found = await coverageOf(layers, source).edgeBeneath(layers[0]!, clip, pieces);
+    return found === null ? null : [drawn(found.edge), drawn(found.content)];
+  };
+
+  it("따로 놓을 테두리와 그림은 레이어의 마스크와 바깥에서 가리는 것으로 자른다", async () => {
+    const layer = bar(0, 3, 5, edged);
+    expect(await beneath([layer])).toEqual(["04999940", "00099000"]);
+    expect(await beneath([{ ...layer, mask: maskOf(4, 8) }])).toEqual(["00009940", "00009000"]);
+    expect(await beneath([{ ...layer, mask: maskOf(4, 8), masksBeforeEffects: true }])).toEqual(["00499940", "00009000"]);
+    const inside = [{ ...layer, parentIndex: 1 }, clipLayer({ index: 1, kind: "folder", mask: maskOf(0, 4) })];
+    expect(await beneath(inside)).toEqual(["04990000", "00090000"]);
+    // 레이어 자신의 클리핑은 묻는 대로 건다.
+    const onBase = [{ ...layer, clipToBelow: true, clipBase: 1 }, bar(1, 0, 3)];
+    expect(await beneath(onBase)).toEqual(["04900000", "00000000"]);
+    expect(await beneath(onBase, {}, undefined, false)).toEqual(["04999940", "00099000"]);
+  });
+
+  it("조각을 주면 레이어 전체가 아니라 그것들에만 두른다", async () => {
+    const pieces: readonly ClipArtPiece[] = [{ kind: "shape", shape: { points: [0, 0, 2, 0, 2, 1, 0, 1], color: "#000000", opacity: 1 } }];
+    expect(await beneath([bar(0, 6, 8, { ...edged, mask: maskOf(0, 3) })], {}, pieces)).toEqual(["99900000", "99000000"]);
+  });
+
+  it("테두리가 꺼졌거나 두를 그림이 없거나 모든 곳을 덮으면 놓을 것이 없다", async () => {
+    expect(await beneath([bar(0, 3, 5)])).toBeNull();
+    expect(await beneath([bar(0, 0, 0, edged)])).toBeNull();
+    expect(await beneath([clipLayer({ index: 0, kind: "fill", ...edged })])).toBeNull();
+    expect(await beneath([clipLayer({ index: 0, kind: "fill", ...edged, mask: maskOf(2, 4) })])).toBeNull();
+    // 마스크를 먼저 거는 채움은 마스크의 모양에 두른다.
+    expect(await beneath([clipLayer({ index: 0, kind: "fill", ...edged, mask: maskOf(2, 4), masksBeforeEffects: true })])).toEqual(["49999400", "00990000"]);
+  });
+});
+
+describe("한 장으로 합치는 폴더 안의 모양", () => {
+  /** 폴더 0을 한 장으로 합친다. */
+  const home = clipLayer({ index: 0, kind: "folder", mask: maskOf(0, 4), opacity: 0.5 });
+  const inside = { parentIndex: 0 };
+  const homeOf = (layers: readonly ClipLayer[]) => (layer: ClipLayer): ClipLayer | undefined => (layer.index === 0 || layer.parentIndex === null ? undefined : layers[0]);
+  const groundOf = async (layers: readonly ClipLayer[], index: number, source: Partial<ClipCoverageSource> = {}): Promise<string> =>
+    drawn(await coverageOf(layers, { homeOf: homeOf(layers), ...source }).groundOf(layers[index]!));
+
+  it("레이어와 섞일 것은 폴더에서 먼저 그려진 것뿐이다. 폴더의 마스크와 불투명도는 합친 뒤에 걸린다", async () => {
+    const layers = [home, bar(1, 0, 1, inside), bar(2, 0, 8, inside), bar(3, 2, 5, inside), bar(4, 4, 7, { ...inside, opacity: 0.5 }), bar(5, 7, 8, { ...inside, visible: false }), bar(6, 0, 8)];
+    expect(await groundOf(layers, 2)).toBe("00999550");
+    expect(await groundOf(layers, 4)).toBe("00000000");
+  });
+
+  it("사이에 낀 폴더에서는 레이어보다 아래에 있는 것만, 그 폴더의 마스크와 불투명도를 걸어 센다", async () => {
+    const middle = clipLayer({ index: 1, kind: "folder", ...inside, opacity: 0.5, mask: maskOf(2, 8) });
+    const layers = [home, middle, bar(2, 0, 8, { parentIndex: 1 }), bar(3, 0, 4, { parentIndex: 1 }), bar(4, 6, 8, inside)];
+    expect(await groundOf(layers, 2)).toBe("00550099");
+  });
+
+  it("페이지나 기준에 바로 얹는 레이어의 바탕은 다 차 있다", async () => {
+    const layers = [home, bar(1, 0, 8, inside), bar(2, 2, 5, inside), bar(3, 0, 1)];
+    expect(await groundOf(layers, 3)).toBe("없음");
+    expect(await groundOf(layers, 1, { isJoined: ({ index }) => index === 1 })).toBe("없음");
+  });
+
+  it("폴더 안의 보정은 사이에 낀 폴더의 마스크와 클리핑만 따른다. 폴더의 마스크는 내용에 이미 걸려 있다", async () => {
+    const within = async (middle: Partial<ClipLayer>, source: Partial<ClipCoverageSource> = {}, clipBase: number | null = null): Promise<string> => {
+      const layers = [home, clipLayer({ index: 1, kind: "folder", ...inside, ...middle }), clipLayer({ index: 2, kind: "adjustment", parentIndex: 1, clipBase }), bar(3, 5, 8, { parentIndex: 1 }), bar(4, 0, 3, inside)];
+      return drawn(await coverageOf(layers, source).adjustedWithin(layers[2]!, layers[0]!, clipBase !== null));
+    };
+    expect(await within({})).toBe("없음");
+    expect(await within({ mask: maskOf(2, 6) })).toBe("00999900");
+    expect(await within({ mask: maskOf(2, 6), clipToBelow: true, clipBase: 4 })).toBe("00900000");
+    // 폴더를 통째로 이었으면 기준의 모양은 Studio가 자른다.
+    expect(await within({ mask: maskOf(2, 6), clipToBelow: true, clipBase: 4 }, { isJoined: ({ index }) => index === 1 })).toBe("00999900");
+    expect(await within({ mask: maskOf(2, 6) }, {}, 3)).toBe("00000900");
+    // 컷으로 옮긴 폴더는 컷의 틀이 마스크다.
+    const frame = { ring: [1, 0, 3, 0, 3, 1, 1, 1], borders: [] };
+    expect(await within({ mask: maskOf(2, 6) }, { frameOf: (index) => (index === 1 ? frame : undefined) })).toBe("09900000");
+    expect(await within({}, { frameOf: (index) => (index === 0 ? frame : undefined) })).toBe("없음");
+  });
+});
+
 describe("레이어를 고르는 물음", () => {
   it("클리핑된 레이어는 기준이 숨으면 함께 숨는다", () => {
     const shown = (base: Partial<ClipLayer>, own: Partial<ClipLayer> = {}): boolean => {
@@ -178,5 +285,46 @@ describe("레이어를 고르는 물음", () => {
   it("클리핑의 기준과 기준 폴더에 든 레이어를 가려낸다", () => {
     const layers = [clipped(), clipLayer({ index: 1, kind: "folder" }), bar(2, 0, 1, { parentIndex: 1 }), bar(3, 0, 1)];
     expect(layers.map(coverageOf(layers).isWithinBase)).toEqual([false, true, true, false]);
+  });
+
+  it("합성 폴더에 든 레이어는 그 폴더 안에서만 기준인지 본다. 폴더가 합친 모양은 바탕을 보고 알파를 색에 넣어 지킨다", () => {
+    const layers = [
+      clipped(),
+      clipLayer({ index: 1, kind: "folder" }),
+      bar(2, 0, 1, { parentIndex: 1, clipToBelow: true, clipBase: 3 }),
+      bar(3, 0, 1, { parentIndex: 1 }),
+      clipLayer({ index: 4, kind: "folder", parentIndex: 1 }),
+      bar(5, 0, 1, { parentIndex: 4 }),
+    ];
+    const homeOf = ({ parentIndex }: ClipLayer) => (parentIndex === null ? undefined : layers[1]);
+    expect(layers.map(coverageOf(layers, { homeOf }).isWithinBase)).toEqual([false, true, false, true, false, false]);
+    // 모양은 묻는 쪽이 있으면 남긴다.
+    expect(layers.map(coverageOf(layers, { homeOf }).isShapeUsed)).toEqual([false, true, true, true, true, true]);
+  });
+
+  it("알파를 색에 넣어 얹는 레이어가 있는 합성 폴더에서는 든 레이어의 모양을 모두 다시 쓴다", () => {
+    const shapes = (compositeMode: string, isComposed = true): readonly boolean[] => {
+      const layers = [clipLayer({ index: 0, kind: "folder" }), bar(1, 0, 1, { parentIndex: 0, compositeMode }), bar(2, 0, 1, { parentIndex: 0 }), bar(3, 0, 1)];
+      const homeOf = ({ parentIndex }: ClipLayer) => (parentIndex === null || !isComposed ? undefined : layers[0]);
+      return layers.map(coverageOf(layers, { homeOf }).isShapeUsed);
+    };
+    expect(shapes("glow-dodge")).toEqual([false, true, true, false]);
+    expect(shapes("glow-add")).toEqual([false, false, false, false]);
+    // 합치지 않는 폴더에서는 바탕이 페이지라 모양을 묻지 않는다.
+    expect(shapes("glow-dodge", false)).toEqual([false, false, false, false]);
+  });
+
+  it("다른 레이어를 자르거나 테두리를 두른 폴더에 든 레이어의 모양은 다시 쓴다", () => {
+    const layers = [
+      clipped(),
+      bar(1, 0, 1),
+      clipLayer({ index: 2, kind: "folder", ...clipEdgeEffects() }),
+      clipLayer({ index: 3, kind: "folder", parentIndex: 2 }),
+      bar(4, 0, 1, { parentIndex: 3 }),
+      bar(5, 0, 1, clipEdgeEffects()),
+      clipLayer({ index: 6, kind: "folder" }),
+      bar(7, 0, 1, { parentIndex: 6 }),
+    ];
+    expect(layers.map(coverageOf(layers).isShapeUsed)).toEqual([false, true, false, true, true, false, false, false]);
   });
 });

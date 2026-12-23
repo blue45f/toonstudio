@@ -2,17 +2,17 @@ import { copyText } from "@/shared/lib/copy-text";
 // 쇼케이스(/showcase) — 검색·보기 조건 → 전체 작품 → 추천·창작 참여 안내.
 // 만들기 갤러리 본체(CreateGalleryPage)는 건드리지 않고, 갤러리 본문은 공유 컴포넌트
 // (GalleryToolbar·GalleryTabPanel)를 그대로 재사용한다.
-import { ArrowRight, Check, ChevronDown, FileSpreadsheet, Film, Headphones, Link2, Send } from "lucide-react";
+import { ArrowRight, ChevronDown, FileSpreadsheet, Film, Headphones, Link2, Search, Send, X } from "lucide-react";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { useLocation, useSearchParams } from "react-router-dom";
 
 import { buildShowcaseViewSpecCsv } from "../showcase/showcase-view-csv";
 
 import "../showcase/showcase-page.css";
-import { GalleryToolbar } from "../publishing/GalleryControls";
 import { GalleryTabPanel } from "../publishing/GalleryTabPanels";
 import { parseGalleryView, patchSearchParams } from "../publishing/gallery-query";
 import { ShowcaseSocialHubBar } from "../publishing/ShowcaseSocialHubBar";
+import { ShowcaseFilterTag } from "../publishing/ShowcaseFilterTag";
 import { ShowcaseFilterVisualStrip } from "../publishing/ShowcaseFilterVisualStrip";
 import { ShowcaseShortcutLinks, ShowcaseSpotlight } from "../publishing/ShowcaseSpotlight";
 
@@ -31,7 +31,9 @@ import { lazyRetry } from "@/shared/lib/lazy-retry";
 import Link from "@/shared/navigation/router-link";
 import { SHOWCASE_COLLABORATION_TRACKS } from "@/shared/navigation/webtoon-platform-router-ux-model";
 
+import { PageExtra } from "@/shared/components/scene/PageExtras";
 import { SceneHead } from "@/shared/components/scene/SceneHead";
+import { toast } from "@/shared/lib/toast-store";
 
 const LazyCreatorSerializationPaceBoard = lazyRetry(
   () =>
@@ -86,11 +88,13 @@ function ShowcaseSearchForm({ searchText, searchable, onFind }: {
         onFind(next || null);
       }}
     >
-      <div className="flex min-w-0 flex-wrap items-center gap-2 lg:flex-nowrap">
+      <div className="flex min-h-12 min-w-0 items-center gap-2 rounded-xl border border-line-strong bg-card pl-3 focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent">
+        <Search size={18} aria-hidden="true" className="shrink-0 text-fg-3" />
         <input
           ref={inputRef}
           type="search"
           name="q"
+          enterKeyHint="search"
           maxLength={200}
           defaultValue={searchText}
           disabled={!searchable}
@@ -107,23 +111,17 @@ function ShowcaseSearchForm({ searchText, searchable, onFind }: {
           }}
           aria-label={bt("불러온 작품에서 제목·작가 찾기", "Find a title or creator in loaded works")}
           aria-describedby="showcase-search-scope"
-          placeholder={bt("불러온 작품에서 제목·작가 찾기", "Find a title or creator in loaded works")}
-          className="min-h-11 min-w-0 flex-1 rounded-lg border border-line bg-canvas px-3 text-sm text-fg outline-none placeholder:text-fg-3 focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-60"
+          placeholder={bt("제목·작가", "Title or creator")}
+          className="min-h-11 min-w-0 flex-1 bg-transparent text-base text-fg outline-none! placeholder:text-fg-3 disabled:opacity-60 [&::-webkit-search-cancel-button]:hidden"
         />
-        <button
-          type="submit"
-          disabled={!searchable}
-          className={buttonClass({ variant: "outline", className: "min-h-11 shrink-0 whitespace-nowrap rounded-lg px-4 font-medium" })}
-        >
-          {bt("찾기", "Find")}
-        </button>
         {searchText && searchable ? (
           <button
             type="button"
             onClick={() => onFind(null)}
-            className={buttonClass({ variant: "ghost", className: "min-h-11 shrink-0 whitespace-nowrap rounded-lg font-medium" })}
+            aria-label={bt("검색 지우기", "Clear search")}
+            className="grid size-11 shrink-0 place-items-center rounded-lg text-fg-2 hover:bg-panel focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           >
-            {bt("검색 지우기", "Clear search")}
+            <X size={17} aria-hidden="true" />
           </button>
         ) : null}
       </div>
@@ -146,12 +144,7 @@ export function ShowcasePage() {
   const bt = useBilingual("ShowcasePage");
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
-  const [copiedLink, setCopiedLink] = useState(false);
-  const [copyLinkFailed, setCopyLinkFailed] = useState(false);
   const [activeHeroMedia, setActiveHeroMedia] = useState<"video" | "audio" | null>(null);
-  const copyTimerRef = useRef<number | undefined>(undefined);
-
-  useEffect(() => () => window.clearTimeout(copyTimerRef.current), []);
 
   const view = parseGalleryView(searchParams);
   const searchText = (searchParams.get("q") ?? "").trim().slice(0, 200);
@@ -166,11 +159,8 @@ export function ShowcasePage() {
 
   const handleCopyViewLink = async () => {
     const shareUrl = `${window.location.origin}${location.pathname}${location.search}${location.hash}`;
-    const copied = await copyText(shareUrl);
-    setCopiedLink(copied);
-    setCopyLinkFailed(!copied);
-    window.clearTimeout(copyTimerRef.current);
-    if (copied) copyTimerRef.current = window.setTimeout(() => setCopiedLink(false), 2200);
+    if (await copyText(shareUrl)) toast(bt("보기 주소를 복사했어요", "View link copied"), { tone: "success" });
+    else toast(bt("주소창에서 직접 복사해 주세요", "Copy the link from the address bar"), { tone: "error" });
   };
 
   const handleExportSpecCsv = () => {
@@ -196,16 +186,21 @@ export function ShowcasePage() {
 
   return (
     <Container size="wide" className="showcase-surface py-6 sm:py-10">
-      <SceneHead scene="gallery" title={bt("전시", "Showcase")} titleId="showcase-title" className="mb-4"
+      <SceneHead scene="gallery" size="strip" title={bt("전시", "Showcase")} titleId="showcase-title" className="mb-4"
         corner={<SiteContextualSubNav />}
-        action={{ label: bt("걸기", "Exhibit"), to: "/studio" }} />
+        action={{ label: bt("걸기", "Exhibit"), to: "/studio" }}
+        moreLabel={bt("더보기", "More")}
+        more={[
+          { id: "copy", label: bt("보기 주소 복사", "Copy view link"), icon: Link2, onSelect: () => void handleCopyViewLink() },
+          { id: "csv", label: bt("탐색 조건 CSV", "Export filter CSV"), icon: FileSpreadsheet, onSelect: handleExportSpecCsv },
+        ]} />
 
       <section aria-labelledby="showcase-browse-title" className="mt-4">
         <div className="showcase-controls-bar" data-testid="showcase-unified-toolbar">
           <ShowcaseSearchForm searchText={searchText} searchable={searchable} onFind={(q) => patchView({ q })} />
-          <GalleryToolbar view={view} onPatch={patchView} compactFilters className="mb-0" />
+          <ShowcaseFilterTag view={view} onPatch={patchView} />
         </div>
-        <ShowcaseFilterVisualStrip
+        <PageExtra><ShowcaseFilterVisualStrip
           tab={view.tab}
           sort={String(view.query.sort ?? "latest")}
           hasFacetFilter={Boolean(
@@ -215,42 +210,9 @@ export function ShowcasePage() {
             || searchParams.get("portfolio"),
           )}
           hasSearchQuery={Boolean(searchText)}
-        />
-        <div className="mb-4 mt-4 flex flex-wrap items-center justify-between gap-2">
-          <h2
-            id="showcase-browse-title"
-            data-ink="line"
-            className="inline-block pb-0.5 text-xl font-semibold tracking-tight text-fg [word-break:keep-all] sm:text-2xl"
-          >
-            {bt("전체 작품 둘러보기", "Browse all works")}
-          </h2>
-          <div className="flex flex-wrap items-center gap-1.5">
-            <button
-              type="button"
-              data-testid="showcase-copy-view-link"
-              onClick={handleCopyViewLink}
-              className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5 text-xs" })}
-            >
-              {copiedLink ? <Check size={14} className="text-good" aria-hidden="true" /> : <Link2 size={14} aria-hidden="true" />}
-              {copiedLink ? bt("주소 복사됨", "Link copied") : bt("보기 주소 복사", "Copy view link")}
-            </button>
-            {copyLinkFailed ? (
-              <span role="status" className="text-xs text-fg-2">
-                {bt("복사하지 못했어요. 브라우저 주소를 직접 복사해 주세요.", "Could not copy. Copy the address from your browser instead.")}
-              </span>
-            ) : null}
-            <button
-              type="button"
-              data-testid="showcase-export-spec-csv"
-              onClick={handleExportSpecCsv}
-              className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5 text-xs" })}
-            >
-              <FileSpreadsheet size={14} aria-hidden="true" />
-              {bt("탐색 조건 CSV", "Export filter CSV")}
-            </button>
-          </div>
-        </div>
-        <div key={`${view.tab}-${view.query.sort}-${view.query.contentType}`} className="ink-cascade">
+        /></PageExtra>
+        <h2 id="showcase-browse-title" className="sr-only">{bt("전체 작품 둘러보기", "Browse all works")}</h2>
+        <div key={`${view.tab}-${view.query.sort}-${view.query.contentType}`} className="ink-cascade mt-4">
           <GalleryTabPanel
             view={view}
             onResetFilters={clearAllFilters}

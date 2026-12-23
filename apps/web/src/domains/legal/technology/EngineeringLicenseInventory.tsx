@@ -1,7 +1,8 @@
-import { translateCurrentStaticSourceText, translateBilingualValueForActiveLocale, useBilingualI18nRevision, formatI18nTemplate, getActiveI18nLocale } from "@/shared/lib/i18n-bilingual-copy";
-import { AlertTriangle, ExternalLink, Search } from "lucide-react";
+import { translateBilingualValueForActiveLocale, useBilingualI18nRevision, formatI18nTemplate, getActiveI18nLocale } from "@/shared/lib/i18n-bilingual-copy";
+import { AlertTriangle, ExternalLink, PackageSearch, Search } from "lucide-react";
 import { useState } from "react";
 
+import { EngineeringFold } from "./EngineeringFold";
 import type { LocalizedText } from "./engineering-story-content";
 import {
   ENGINEERING_LIBRARY_LICENSE_REVIEWED_AT,
@@ -79,19 +80,15 @@ export function EngineeringLicenseInventory() {
   const flagged = LIBRARIES.filter((library) => library.flag);
 
   return (
-    <section className="mt-16" aria-labelledby="library-inventory-title">
-      <p className="eyebrow text-accent">{translateCurrentStaticSourceText("domains.legal.technology.EngineeringLicenseInventory", "en", "LIBRARY INVENTORY")}</p>
-      <h2 id="library-inventory-title" className="mt-3 text-2xl font-bold tracking-tight text-fg sm:text-3xl">
-        {bi("실제로 설치해 쓰는 라이브러리와 라이선스", "The libraries actually installed, and their licenses")}
-      </h2>
-      <p className="mt-4 max-w-3xl text-sm leading-7 text-fg-2">
+    <EngineeringFold id="license-inventory" titleId="library-inventory-title" title={bi("설치한 라이브러리", "Installed libraries")} badge={LIBRARIES.length} icon={PackageSearch}>
+      <p className="text-sm leading-7 text-fg-2">
         {bi(
           `${ENGINEERING_LIBRARY_LICENSE_REVIEWED_AT} 직접 의존성 스냅샷에 2026-11-05 wasm-vips 제거를 반영한 ${LIBRARIES.length}개 목록입니다. 나머지 버전·라이선스를 모두 현행 기준으로 재검토한 목록은 아닙니다. 현재 전체 인벤토리는 배포 빌드가 생성하는 THIRD_PARTY_NOTICES와 라이선스 audit를 확인합니다.`,
           `This ${LIBRARIES.length}-entry list is the ${ENGINEERING_LIBRARY_LICENSE_REVIEWED_AT} direct-dependency snapshot with the 2026-11-05 removal of wasm-vips applied. All other versions and licenses have not been freshly re-reviewed here. Use the build-generated THIRD_PARTY_NOTICES and license audit for the current full inventory.`,
         )}
       </p>
 
-      <div className="mt-7 rounded-section border border-accent/25 bg-accent-soft/25 p-6">
+      <div className="mt-7">
         <h3 className="flex items-center gap-2 text-lg font-bold text-fg">
           <AlertTriangle size={18} className="text-accent" aria-hidden="true" />
           {bi("조건을 따로 확인하는 라이브러리", "Libraries whose terms need separate review")}
@@ -101,7 +98,7 @@ export function EngineeringLicenseInventory() {
         </p>
         <ul className="mt-5 space-y-3">
           {flagged.map((library) => (
-            <li key={library.name} className="rounded-2xl border border-line/70 bg-card/80 p-4">
+            <li key={library.name} className="border-b border-line pb-3 last:border-b-0">
               <div className="flex flex-wrap items-center gap-2">
                 <LibraryName library={library} className="font-mono text-sm font-bold text-fg" />
                 <span className="rounded-full border border-line bg-panel px-2.5 py-1 font-display text-xs font-bold text-fg-2">{library.license}</span>
@@ -146,14 +143,14 @@ export function EngineeringLicenseInventory() {
         return (
           <div key={surface.id} className="mt-8">
             <h3 className="text-base font-bold text-fg">{bi(surface.title.ko, surface.title.en)}</h3>
-            <div className="mt-3 overflow-hidden rounded-section border border-line/70 bg-panel/55">
-              <div className="hidden grid-cols-[1.2fr_0.9fr_1.5fr] gap-5 border-b border-line bg-raised/70 px-6 py-3 font-display text-xs font-bold tracking-[0.025em] text-fg-3 lg:grid">
+            <div className="mt-3 border-t border-line">
+              <div className="hidden grid-cols-[1.2fr_0.9fr_1.5fr] gap-5 border-b border-line py-3 font-display text-xs font-bold tracking-[0.025em] text-fg-3 lg:grid">
                 <span>{bi("라이브러리", "Library")}</span>
                 <span>{bi("라이선스", "License")}</span>
                 <span>{bi("쓰이는 자리", "Where it is used")}</span>
               </div>
               {rows.map((library) => (
-                <article key={library.name} className="grid gap-3 border-b border-line/70 px-5 py-4 last:border-b-0 sm:px-6 lg:grid-cols-[1.2fr_0.9fr_1.5fr] lg:gap-5">
+                <article key={library.name} className="grid gap-3 border-b border-line/70 py-4 last:border-b-0 lg:grid-cols-[1.2fr_0.9fr_1.5fr] lg:gap-5">
                   <div>
                     <LibraryName library={library} className="font-mono text-[0.82rem] font-bold text-fg" />
                     <p className="mt-0.5 font-mono text-xs text-fg-3">{library.version}</p>
@@ -176,7 +173,7 @@ export function EngineeringLicenseInventory() {
         );
       })}
       {visibleLibraries.length === 0 ? (
-        <div className="mt-8 rounded-section border border-line/70 bg-panel/55 px-6 py-10 text-center">
+        <div className="mt-8 py-10 text-center">
           <p className="text-sm font-bold text-fg">{bi("검색과 일치하는 라이브러리가 없습니다.", "No library matches the search.")}</p>
           <button
             type="button"
@@ -193,15 +190,15 @@ export function EngineeringLicenseInventory() {
         <p className="mt-3 max-w-3xl text-sm leading-7 text-fg-2">
           {bi("모델별 배포 라이선스와 학습 출처를 구분해 기록합니다. 아래 표는 현재 포함된 자산의 상태이며, 고지 파일이나 SHA-256 일치가 상용 이용 허가를 뜻하지 않습니다. Tag2Pix는 비상업·재배포 제한, Paprika는 원본 조건 충돌이 있습니다. Face Paint는 저장소의 MIT 체크포인트를 사용하며 학습 출처의 추가 검토가 남아 있습니다. 말풍선 글자 검출기는 Apache-2.0 표기 파생본이지만 학습 데이터·기반 체크포인트가 공개되지 않아 학습 출처를 추가 검토합니다. 파일 해시는 세션 전에 검사합니다.", "Distribution licenses and training provenance are recorded per model. This table records currently included assets; a notice file or matching SHA-256 does not grant commercial permission. Tag2Pix has non-commercial and redistribution restrictions, and Paprika has conflicting upstream terms. Face Paint uses the repository's MIT checkpoint, with further training-provenance review remaining. The balloon text detector is a derivative of an Apache-2.0-tagged model, but its training data and base checkpoint are undisclosed, so its training provenance is under additional review. File hashes are checked before a session opens.")}
         </p>
-        <div className="mt-4 overflow-hidden rounded-section border border-line/70 bg-panel/55">
-          <div className="hidden grid-cols-[1.2fr_0.7fr_0.5fr_1.4fr] gap-5 border-b border-line bg-raised/70 px-6 py-3 font-display text-xs font-bold tracking-[0.025em] text-fg-3 lg:grid">
+        <div className="mt-4 border-t border-line">
+          <div className="hidden grid-cols-[1.2fr_0.7fr_0.5fr_1.4fr] gap-5 border-b border-line py-3 font-display text-xs font-bold tracking-[0.025em] text-fg-3 lg:grid">
             <span>{bi("모델 파일", "Model file")}</span>
             <span>{bi("라이선스", "License")}</span>
             <span>{bi("크기", "Size")}</span>
             <span>{bi("쓰이는 자리", "Where it is used")}</span>
           </div>
           {ENGINEERING_MODEL_ASSET_LICENSES.map((model) => (
-            <article key={model.file} className="grid gap-3 border-b border-line/70 px-5 py-4 last:border-b-0 sm:px-6 lg:grid-cols-[1.2fr_0.7fr_0.5fr_1.4fr] lg:gap-5">
+            <article key={model.file} className="grid gap-3 border-b border-line/70 py-4 last:border-b-0 lg:grid-cols-[1.2fr_0.7fr_0.5fr_1.4fr] lg:gap-5">
               <p className="font-mono text-[0.82rem] font-bold text-fg">{model.file}</p>
               <div className="text-xs font-bold text-fg-2">
                 <p>{model.license}</p>
@@ -217,6 +214,6 @@ export function EngineeringLicenseInventory() {
           ))}
         </div>
       </div>
-    </section>
+    </EngineeringFold>
   );
 }

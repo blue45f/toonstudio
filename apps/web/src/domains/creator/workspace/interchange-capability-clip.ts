@@ -19,8 +19,8 @@ export const STUDIO_CLIP_INTERCHANGE_CAPABILITY_DEFINITION: StudioInterchangeCap
   roundTrip: "partial",
   lossModel: [
     "래스터·벡터·텍스트·색조 보정·채움 레이어를 편집 가능한 Studio 요소로 바꾸고, 3D·소재·키프레임은 그린 이미지로 가져옴",
-    "레이어 효과(테두리·톤·텍스처 등)는 적용하지 않고 원본 픽셀로 가져옴",
-    "일부 합성 모드·브러시 질감·글자 색·세로쓰기 기울기 같은 세부 설정은 근사하거나 생략하고 손실 미리보기에서 확인",
+    "레이어 효과는 테두리만 그려서 가져오고, 톤·텍스처·수채 경계·선 추출은 적용하지 않음",
+    "일부 합성 모드·브러시 질감·글꼴·글자 꾸밈(밑줄·윤곽선 등) 같은 세부 설정은 근사하거나 생략하고 손실 미리보기에서 확인",
     "원본 .clip 파일은 프로젝트에 보관하지 않음(CSP에서 다시 열려면 원본을 따로 보관)",
   ],
   runtimeRequirement: [
@@ -37,7 +37,7 @@ export const STUDIO_CLIP_INTERCHANGE_CAPABILITY_DEFINITION: StudioInterchangeCap
   notes: [
     "가져오기는 레이어 순서·좌표·유효 opacity/visibility·지원 blend mode·마스크를 보존합니다.",
     "중첩 폴더는 ORA와 같이 ‘상위 / 하위’ 경로명의 Studio 그룹 하나로 합쳐져요.",
-    "실제 .clip 파일 검증은 Mac에서 CELSYS 공식 샘플로 확인해야 합니다(게이트웨이 코덱은 제3자 공개 명세 기반).",
+    "가져온 모습은 CELSYS 공식 샘플 파일에 저장된 미리보기와 대조했습니다. 원본에 쓴 글꼴이 없으면 글자 모양이 달라집니다.",
   ],
   recommendedBridge: ["PSD", "PNG", "SVG"],
   proprietary: true,

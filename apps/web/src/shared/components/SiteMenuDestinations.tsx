@@ -1,4 +1,5 @@
 import {
+  ArrowLeft,
   ArrowRight,
   BookOpen,
   ChevronDown,
@@ -9,11 +10,12 @@ import {
   Palette,
   Search,
   Send,
+  UserRound,
   Users,
   X,
   type LucideIcon,
 } from "lucide-react";
-import { useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useLayoutEffect, useMemo, useRef, useState, type FocusEvent, type KeyboardEvent, type ReactNode } from "react";
 import { useLocation } from "react-router-dom";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -26,14 +28,37 @@ import {
   resolveNavigationGroupsFor,
   siteNavigationText,
   type SiteNavigationGroup,
+  type SiteNavigationItem,
   type SiteNavigationLocale,
 } from "./site-navigation";
 import { SpectrumNavIcon } from "./icons/SpectrumNavIcon";
+import { PictureGrid, PictureTile } from "./scene/PictureTile";
+import type { SceneId } from "./scene/scene-media";
 import { EXTRA_SITE_MENU_DESTINATIONS, searchSiteMenu } from "./site-menu-search";
 import "./site-menu.css";
 import "./site-menu-progressive.css";
 
 const INITIAL_SEARCH_RESULTS = 5;
+const PERSONAL_GROUP_ID = "personal";
+
+/** 타일에는 그림이 말하지 못한 것만 짧게 적는다. 정식 이름과 설명은 화면 읽기와 안쪽 화면이 맡는다. */
+const GROUP_TILES: Readonly<Record<string, { readonly ko: string; readonly en: string; readonly scene: SceneId }>> = {
+  create: { ko: "원고", en: "Draw", scene: "draw" },
+  stage3d: { ko: "3D", en: "3D", scene: "figure" },
+  publish: { ko: "연재", en: "Publish", scene: "wall" },
+  grow: { ko: "소재", en: "Assets", scene: "cabinet" },
+  discover: { ko: "작품", en: "Read", scene: "shelf" },
+  connect: { ko: "커뮤니티", en: "Community", scene: "together" },
+};
+
+const SEARCH_PROMPTS = [
+  ["콘티 쓰기", "Storyboard"], ["말풍선", "Speech bubble"], ["브러시", "Brush"], ["마감", "Deadline"], ["내보내기", "Export"],
+] as const;
+
+/** 아래 줄에 놓는 시작 행동의 짧은 이름. */
+const PRIMARY_ACTION_LABELS: Readonly<Record<string, readonly [string, string]>> = {
+  make: ["작품 시작", "Start"],
+};
 
 const EXTRA_DESTINATIONS_BY_GROUP = (() => {
   const grouped = new Map<string, (typeof EXTRA_SITE_MENU_DESTINATIONS)[number][]>();
@@ -111,7 +136,7 @@ export function SitePurposeGraphic({ group }: { readonly group: SiteNavigationGr
   );
 }
 
-/** 시작 행동은 먼저, 나머지 기능은 목적을 고른 뒤 펼친다. 주소·권한은 기존 지도를 따른다. */
+/** 첫 화면은 찾기와 그림 타일, 아래 줄뿐이다. 타일을 고르면 같은 판에서 그 묶음의 바로가기로 바뀐다. */
 export function SiteMenuDestinations({
   locale,
   currentGroupId,
@@ -119,6 +144,7 @@ export function SiteMenuDestinations({
   menuId,
   currentPathname,
   reservedDestinationHrefs = [],
+  personalExtra,
   children,
 }: {
   readonly locale: SiteNavigationLocale;
@@ -127,14 +153,18 @@ export function SiteMenuDestinations({
   readonly menuId: string;
   readonly currentPathname?: string;
   readonly reservedDestinationHrefs?: readonly string[];
+  /** '내 공간' 묶음 끝에 붙는 줄. */
+  readonly personalExtra?: ReactNode;
   readonly children?: ReactNode;
 }) {
   const bt = useBilingual("site-menu-destinations");
   const location = useLocation();
   const activePathname = currentPathname ?? location.pathname;
-  // 홈에서는 모든 묶음을 접고, 작업 중 열었다면 현재 묶음 하나만 펼친다.
   const contextualGroupId = activePathname === "/" ? null : currentGroupId;
-  const [expandedGroupId, setExpandedGroupId] = useState(contextualGroupId);
+  const [openGroupId, setOpenGroupId] = useState<string | null>(null);
+  const [searchFocused, setSearchFocused] = useState(false);
+  const stage = useRef<HTMLDivElement>(null);
+  const returnGroupId = useRef<string | null>(null);
   const [query, setQuery] = useState("");
   const [showAllResults, setShowAllResults] = useState(false);
   const ime = usePaletteImeGuard();
@@ -196,6 +226,24 @@ export function SiteMenuDestinations({
       currentDirect = item;
     }
   }
+  // 안으로 들어가면 뒤로 단추에, 나오면 누른 타일에 초점을 둔다.
+  useLayoutEffect(() => {
+    const container = stage.current;
+    if (!container) return;
+    if (openGroupId) {
+      container.querySelector<HTMLElement>("[data-menu-group]:not([hidden]) [data-site-menu-back]")?.focus();
+    } else if (returnGroupId.current) {
+      container.querySelector<HTMLElement>(`[data-menu-opener="${returnGroupId.current}"] button`)?.focus();
+      returnGroupId.current = null;
+    }
+  }, [openGroupId]);
+  const leaveGroup = () => {
+    returnGroupId.current = openGroupId;
+    setOpenGroupId(null);
+  };
+  const leaveSearch = (event: FocusEvent<HTMLElement>) => {
+    if (!event.currentTarget.contains(event.relatedTarget)) setSearchFocused(false);
+  };
   const updateSearch = (value: string) => {
     setQuery(value);
     setShowAllResults(false);
@@ -235,10 +283,39 @@ export function SiteMenuDestinations({
     </li>;
   };
 
-  return <>
-    <div className="site-menu-progressive">
-      <div className="site-menu-search">
-        <label htmlFor={`${menuId}-search`}>{bt("어떤 작업을 찾으세요?", "What would you like to do?")}</label>
+  const renderShortcuts = (items: readonly SiteNavigationItem[], label: string) => (
+    <ul className="site-menu-task__subgrid" aria-label={`${label} ${bt("바로가기", "shortcuts")}`}>
+      {items.map((item) => {
+        const itemLabel = siteNavigationText(item.label, locale);
+        return <li key={item.id}>
+          <Link
+            href={item.href}
+            aria-label={itemLabel}
+            aria-current={item === currentDirect ? "page" : undefined}
+            className="site-menu-task__sublink"
+          >
+            <SpectrumNavIcon id={item.id} href={item.href} fallbackIcon={item.icon} size={18} strokeWidth={1.7} badge scale="sm" />
+            <span>{itemLabel}</span>
+          </Link>
+        </li>;
+      })}
+    </ul>
+  );
+  const renderGroupHead = (id: string, label: string, graphic: ReactNode) => (
+    <div className="site-menu-group__head">
+      <button type="button" data-site-menu-back="true" onClick={leaveGroup} aria-label={bt("뒤로", "Back")}>
+        <ArrowLeft size={22} aria-hidden="true" />
+      </button>
+      {graphic}
+      <h2 id={`${menuId}-title-${id}`}>{label}</h2>
+    </div>
+  );
+  const personalLabel = bt("내 공간", "My Space");
+
+  return <div ref={stage} className="site-menu-stage">
+    <div className="site-menu-root" data-away={openGroupId ? "true" : undefined} inert={openGroupId !== null} aria-hidden={openGroupId ? true : undefined}>
+      <div className="site-menu-search" onFocus={() => setSearchFocused(true)} onBlur={leaveSearch}>
+        <label className="sr-only" htmlFor={`${menuId}-search`}>{bt("어떤 작업을 찾으세요?", "What would you like to do?")}</label>
         <div className="site-menu-search__field">
           <Search size={18} strokeWidth={1.7} aria-hidden="true" />
           <input
@@ -246,7 +323,7 @@ export function SiteMenuDestinations({
             ref={searchInput}
             type="search"
             value={query}
-            placeholder={bt("메뉴 이름이나 하고 싶은 일 검색", "Search menus or tasks")}
+            placeholder={bt("메뉴 찾기", "Find a menu")}
             autoComplete="off"
             enterKeyHint="go"
             onKeyDown={navigateResults}
@@ -257,6 +334,16 @@ export function SiteMenuDestinations({
             <X size={16} aria-hidden="true" />
           </button> : null}
         </div>
+        {/* 타일 위에 겹쳐 뜬다. 나타나고 사라질 때 아래 타일이 밀리면 누르던 자리가 어긋난다. */}
+        {searchFocused && !searching ? <div className="site-menu-prompts" role="group" aria-label={bt("작업명으로 찾기", "Find by task")}
+          onPointerDown={(event) => event.preventDefault()}>
+          {SEARCH_PROMPTS.map(([ko, en]) => (
+            <button key={en} type="button" onClick={() => {
+              updateSearch(locale === "ko" ? ko : en);
+              searchInput.current?.focus();
+            }}>{bt(ko, en)}</button>
+          ))}
+        </div> : null}
       </div>
       <div id={`${menuId}-destinations`} ref={resultList}>
         {searching ? <>
@@ -287,125 +374,79 @@ export function SiteMenuDestinations({
             <p>{bt("다른 단어로 검색하거나 목적별 메뉴를 선택하세요", "Try another word or return to the task menu")}</p>
             <button type="button" onClick={clearSearch}>{bt("목적별 메뉴 보기", "Browse tasks")}</button>
           </div>}
-        </> : <>
-          <div className="site-menu-actions">
-            {primaryActions.map((item, index) => {
-              const Icon = item.icon;
-              return <Link
-                key={item.id}
-                href={item.href}
-                aria-label={siteNavigationText(item.label, locale)}
-                aria-current={isActive(item.href, true) ? "page" : undefined}
-                className={index === 0 ? "site-menu-actions__create" : "site-menu-actions__projects"}
-              >
-                <SpectrumNavIcon
-                  id={item.id}
-                  href={item.href}
-                  fallbackIcon={Icon}
-                  size={19}
-                  strokeWidth={1.75}
-                  badge
-                  tone={index === 0 ? "on-accent" : "domain"}
-                />
-                <span>{siteNavigationText(item.label, locale)}</span>
-                <ArrowRight size={17} aria-hidden="true" />
-              </Link>;
-            })}
-          </div>
-          <div className="site-menu-prompts" role="group" aria-label={bt("작업명으로 찾기", "Find by task")}>
-            {([
-              ["콘티 쓰기", "Storyboard"], ["말풍선", "Speech bubble"], ["브러시", "Brush"], ["마감", "Deadline"], ["내보내기", "Export"],
-            ] as const).map(([ko, en]) => (
-              <button key={en} type="button" onClick={() => {
-                updateSearch(locale === "ko" ? ko : en);
-                searchInput.current?.focus();
-              }}>{bt(ko, en)}</button>
-            ))}
-          </div>
-          <div className="site-menu-tasks">
-            {destinationGroups.map((group, index) => {
-              const label = siteNavigationText(group.label, locale);
-              const expanded = expandedGroupId === group.id;
-              return <details
-                key={group.id}
-                className="site-menu-group"
-                data-menu-group={group.id}
-                data-spectrum-domain={GROUP_SPECTRUM_DOMAINS[group.id]}
-                data-current-group={group.id === contextualGroupId ? "true" : undefined}
-                open={expanded}
-              >
-                <summary
-                  className="site-menu-task"
-                  aria-expanded={expanded}
-                  aria-controls={`${menuId}-group-${group.id}`}
-                  data-current-journey={group.id === contextualGroupId ? "true" : undefined}
-                  onClick={(event) => {
-                    event.preventDefault();
-                    setExpandedGroupId(expanded ? null : group.id);
-                  }}
-                >
-                  <span className="site-menu-index" aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
-                  <SitePurposeGraphic group={group} />
-                  <span className="site-menu-task__copy"><strong>{label}</strong><small>{siteNavigationText(group.description, locale)}</small></span>
-                  {group.id === contextualGroupId ? <span className="site-menu-group__current">{bt("현재", "Current")}</span> : null}
-                  <ChevronDown size={18} className="site-menu-group__chevron" aria-hidden="true" />
-                </summary>
-                <div id={`${menuId}-group-${group.id}`} className="site-menu-group__body" hidden={!expanded}>
-                  <ul className="site-menu-task__subgrid" aria-label={`${label} ${bt("바로가기", "shortcuts")}`}>
-                    {group.directItems.map((item) => {
-                      const Icon = item.icon;
-                      const itemLabel = siteNavigationText(item.label, locale);
-                      return <li key={item.id}>
-                        <Link
-                          href={item.href}
-                          aria-label={itemLabel}
-                          aria-current={item === currentDirect ? "page" : undefined}
-                          className="site-menu-task__sublink"
-                        >
-                          <SpectrumNavIcon id={item.id} href={item.href} fallbackIcon={Icon} size={16} strokeWidth={1.7} badge scale="sm" />
-                          <span>{itemLabel}</span>
-                        </Link>
-                      </li>;
-                    })}
-                  </ul>
-                  <Link href={`/sitemap/${group.id}`} className="site-menu-group__all">
-                    {bt("이 메뉴 자세히 보기", "Explore this section")}<ArrowRight size={15} aria-hidden="true" />
-                  </Link>
-                </div>
-              </details>;
-            })}
-          </div>
-        </>}
+        </> : <PictureGrid className="site-menu-tiles" label={bt("목적별 메뉴", "Menus by task")}>
+          {destinationGroups.map((group) => {
+            const tile = GROUP_TILES[group.id];
+            const current = group.id === contextualGroupId;
+            const label = siteNavigationText(group.label, locale);
+            const description = siteNavigationText(group.description, locale);
+            return <div key={group.id} className="site-menu-tile" data-menu-opener={group.id} aria-current={current ? "true" : undefined}>
+              <PictureTile
+                label={tile ? bt(tile.ko, tile.en) : label}
+                scene={tile?.scene ?? "map"}
+                ratio="wide"
+                description={`${current ? `${bt("지금 여기", "You are here")}. ` : ""}${label}. ${description}`}
+                onSelect={() => setOpenGroupId(group.id)}
+              />
+            </div>;
+          })}
+        </PictureGrid>}
       </div>
-    </div>
-    {searching ? null : (
-      <>
+      {searching ? null : <div className="site-menu-dock">
+        {primaryActions.map((item) => {
+          const Icon = item.icon;
+          const label = siteNavigationText(item.label, locale);
+          const short = PRIMARY_ACTION_LABELS[item.id];
+          return <Link
+            key={item.id}
+            href={item.href}
+            aria-label={label}
+            aria-current={isActive(item.href, true) ? "page" : undefined}
+            className="site-menu-dock__item"
+            data-menu-primary={item.id}
+          >
+            <Icon size={22} strokeWidth={1.8} aria-hidden="true" />
+            <span>{short ? bt(short[0], short[1]) : label}</span>
+          </Link>;
+        })}
+        {personalUtilityItems.length > 0 ? <div data-menu-opener={PERSONAL_GROUP_ID}>
+          <button type="button" className="site-menu-dock__item" onClick={() => setOpenGroupId(PERSONAL_GROUP_ID)}>
+            <UserRound size={22} strokeWidth={1.8} aria-hidden="true" />
+            <span>{personalLabel}</span>
+          </button>
+        </div> : null}
         {children}
-        {personalUtilityItems.length > 0 ? (
-          <nav className="site-menu-personal" aria-label={bt("내 공간", "My Space")}>
-            <p className="site-menu-personal__heading">{bt("내 공간", "My Space")}</p>
-            <div className="site-menu-personal__links">
-              {personalUtilityItems.map((item) => {
-                const Icon = item.icon;
-                const label = siteNavigationText(item.label, locale);
-                return (
-                  <Link
-                    key={item.id}
-                    href={item.href}
-                    aria-label={label}
-                    aria-current={item === currentDirect ? "page" : undefined}
-                    className="site-menu-link"
-                  >
-                    <SpectrumNavIcon id={item.id} href={item.href} fallbackIcon={Icon} size={17} strokeWidth={1.7} bare />
-                    <span className="min-w-0 break-keep [overflow-wrap:anywhere]">{label}</span>
-                    <span aria-hidden="true" className="ml-auto text-xs text-fg-3">↗</span>
-                  </Link>
-                );
-              })}
-            </div>
-          </nav>
-        ) : null}
-      </>
-    )}
-  </>;
+      </div>}
+    </div>
+    {searching ? null : destinationGroups.map((group) => {
+      const label = siteNavigationText(group.label, locale);
+      return <section
+        key={group.id}
+        id={`${menuId}-group-${group.id}`}
+        className="site-menu-group"
+        data-menu-group={group.id}
+        data-spectrum-domain={GROUP_SPECTRUM_DOMAINS[group.id]}
+        data-current-group={group.id === contextualGroupId ? "true" : undefined}
+        aria-labelledby={`${menuId}-title-${group.id}`}
+        hidden={openGroupId !== group.id}
+      >
+        {renderGroupHead(group.id, label, <SitePurposeGraphic group={group} />)}
+        {renderShortcuts(group.directItems, label)}
+        <Link href={`/sitemap/${group.id}`} className="site-menu-group__all">
+          {bt("전부 보기", "See all")}<ArrowRight size={16} aria-hidden="true" />
+        </Link>
+      </section>;
+    })}
+    {!searching && personalUtilityItems.length > 0 ? <section
+      id={`${menuId}-group-${PERSONAL_GROUP_ID}`}
+      className="site-menu-group"
+      data-menu-group={PERSONAL_GROUP_ID}
+      aria-labelledby={`${menuId}-title-${PERSONAL_GROUP_ID}`}
+      hidden={openGroupId !== PERSONAL_GROUP_ID}
+    >
+      {renderGroupHead(PERSONAL_GROUP_ID, personalLabel, null)}
+      {renderShortcuts(personalUtilityItems, personalLabel)}
+      {personalExtra}
+    </section> : null}
+  </div>;
 }

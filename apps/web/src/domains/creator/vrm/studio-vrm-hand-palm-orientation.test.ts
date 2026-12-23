@@ -68,7 +68,7 @@ function applyNaturalIdle(vrm: import("@pixiv/three-vrm").VRM, characterId: stri
   const pose = pickNaturalIdlePose(characterId);
   const bones = retargetStudioVrmPresetPose(vrm, stripFingerBones(pose.bones as PoseBoneMap));
   const fingers = extractFingers(pose.bones as PoseBoneMap);
-  applyPoseToVrm(vrm, bones, pose.yOffset ?? 0);
+  applyPoseToVrm(vrm, bones, 0);
   applyFingerRotations(vrm, fingers);
   vrm.humanoid?.update();
   vrm.scene.updateMatrixWorld(true);

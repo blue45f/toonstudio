@@ -23,7 +23,7 @@ interface Chip {
 const statusLabels = { ongoing: "Ongoing", completed: "Completed", hiatus: "On hiatus" };
 const priceLabels = { free: "Free", "wait-free": "Wait for free", paid: "Paid", subscription: "Subscription" };
 
-/** 장르는 바로 위 선택 줄에서 제거한다. 상세 조건을 초기화해도 기피 소재는 직접 해제할 때까지 유지한다. */
+/** 필터 창에서 고른 조건을 목록 위에 드러내고 바로 뺀다. 상세 조건을 초기화해도 기피 소재는 직접 해제할 때까지 유지한다. */
 export function ExploreActiveFilters({ filters, finder, onChange, onRemoveFinder, onEmpty }: Props) {
   const t = useBilingual("ExplorePage");
   const chips: Chip[] = [];
@@ -31,11 +31,12 @@ export function ExploreActiveFilters({ filters, finder, onChange, onRemoveFinder
     chips.push({ key, label, remove: () => onChange({ ...filters, ...patch }) });
   };
 
-  if (filters.types.length > 1) {
-    for (const type of filters.types) {
-      add(`type-${type}`, t(TYPE_LABEL[type], type === "webtoon" ? "Webtoons" : "Web novels"),
-        { types: filters.types.filter((value) => value !== type) });
-    }
+  for (const genre of filters.genres) {
+    add(`genre-${genre}`, genre, { genres: filters.genres.filter((value) => value !== genre) });
+  }
+  for (const type of filters.types) {
+    add(`type-${type}`, t(TYPE_LABEL[type], type === "webtoon" ? "Webtoons" : "Web novels"),
+      { types: filters.types.filter((value) => value !== type) });
   }
   for (const value of filters.status) {
     add(`status-${value}`, t(STATUS_LABEL[value], statusLabels[value]),

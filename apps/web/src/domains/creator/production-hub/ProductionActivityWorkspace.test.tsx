@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
@@ -23,6 +23,12 @@ function renderWorkspace(ui: ReactElement) {
   return render(<MemoryRouter>{ui}</MemoryRouter>);
 }
 
+/** 전체 기록은 단추를 눌러 연 판에 있다. */
+function openAllRecords() {
+  fireEvent.click(screen.getByRole("button", { name: /^기록 \d+건 모두 보기$/u }));
+  return within(screen.getByRole("dialog", { name: "프로젝트 활동" }));
+}
+
 describe("ProductionActivityWorkspace", () => {
   it("행위자 이름과 행동 라벨로 전체 활동을 보여 준다", () => {
     const aggregate = createProductionDemoProject();
@@ -34,10 +40,11 @@ describe("ProductionActivityWorkspace", () => {
       />,
     );
 
-    expect(screen.getByText("총 8건의 변경이 기록돼 있어요.")).toBeTruthy();
-    expect(screen.getAllByText("강민서 작가").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("윤하림 작가").length).toBeGreaterThan(0);
-    expect(screen.getByText(/프로젝트 생성/)).toBeTruthy();
+    const records = openAllRecords();
+    expect(records.getByText("총 8건의 변경이 기록돼 있어요.")).toBeTruthy();
+    expect(records.getAllByText("강민서 작가").length).toBeGreaterThan(0);
+    expect(records.getAllByText("윤하림 작가").length).toBeGreaterThan(0);
+    expect(records.getByText(/프로젝트 생성/)).toBeTruthy();
   });
 
   it("내 관련 필터는 다른 사람이 한 무관한 변경을 숨긴다", () => {
@@ -50,7 +57,9 @@ describe("ProductionActivityWorkspace", () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: /내 관련/ }));
+    fireEvent.keyDown(screen.getByRole("button", { name: "활동 범위: 전체" }), { key: "Enter" });
+    fireEvent.click(screen.getByRole("menuitemcheckbox", { name: /내 관련/ }));
+    openAllRecords();
 
     expect(screen.getAllByText("강민서 작가").length).toBeGreaterThan(0);
     expect(screen.queryByText("윤하림 작가")).toBeNull();
@@ -102,12 +111,13 @@ describe("ProductionActivityWorkspace 버전·공유 합류", () => {
     await waitFor(() => {
       expect(screen.getByText(/버전 스냅샷 생성/)).toBeTruthy();
     });
-    expect(screen.getByText("총 9건의 활동이 기록돼 있어요.")).toBeTruthy();
-    expect(screen.getByText(/1화 원고 — 검수본 v3/)).toBeTruthy();
-    const link = screen.getByRole("link", { name: "버전 보기" });
+    const records = openAllRecords();
+    expect(records.getByText("총 9건의 활동이 기록돼 있어요.")).toBeTruthy();
+    expect(records.getByText(/1화 원고 — 검수본 v3/)).toBeTruthy();
+    const link = records.getByRole("link", { name: "버전 보기" });
     expect(link.getAttribute("href")).toBe(VERSION_ENTRY.href);
     // 감사 기록 본체도 함께 보인다.
-    expect(screen.getByText(/프로젝트 생성/)).toBeTruthy();
+    expect(records.getByText(/프로젝트 생성/)).toBeTruthy();
   });
 
   it("버전 조회가 실패해도 감사 기록은 그대로 보이고 다시 시도를 제공한다", async () => {
@@ -126,8 +136,9 @@ describe("ProductionActivityWorkspace 버전·공유 합류", () => {
       expect(screen.getByText(/버전·공유 활동을 불러오지 못했어요/)).toBeTruthy();
     });
     expect(screen.getByRole("button", { name: "다시 시도" })).toBeTruthy();
-    expect(screen.getByText("총 8건의 변경이 기록돼 있어요.")).toBeTruthy();
-    expect(screen.getByText(/프로젝트 생성/)).toBeTruthy();
+    const records = openAllRecords();
+    expect(records.getByText("총 8건의 변경이 기록돼 있어요.")).toBeTruthy();
+    expect(records.getByText(/프로젝트 생성/)).toBeTruthy();
   });
 
   it("일부 원고만 실패하면 부분 표시를 안내한다", async () => {

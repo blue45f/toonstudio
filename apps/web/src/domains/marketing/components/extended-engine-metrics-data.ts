@@ -17,21 +17,22 @@ export const EXTENDED_METRIC_STATUS_META: Readonly<
     ExtendedMetricStatus,
     {
       readonly label: DomainBilingualText;
-      readonly badgeClass: string;
+      /** 표식 색. */
+      readonly dotClass: string;
     }
   >
 > = {
   measured: {
     label: { ko: "실측 (Measured)", en: "Measured" },
-    badgeClass: "dpb-badge dpb-badge-forest",
+    dotClass: "bg-good",
   },
   contract: {
     label: { ko: "아키텍처 검증 (Contract)", en: "Architecture Contract" },
-    badgeClass: "dpb-badge dpb-badge-slate",
+    dotClass: "bg-cool",
   },
   target: {
     label: { ko: "목표 (Target)", en: "Target" },
-    badgeClass: "dpb-badge dpb-badge-amber",
+    dotClass: "border-2 border-warn",
   },
 };
 

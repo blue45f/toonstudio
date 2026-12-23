@@ -1,8 +1,9 @@
-import { Volume2 } from "lucide-react";
+import { ChevronDown, Volume2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { AudioSpectrumMeter } from "@/shared/components/AudioSpectrumMeter";
 import { translateBilingualValueForActiveLocale, useBilingualI18nRevision } from "@/shared/lib/i18n-bilingual-copy";
+import { cn } from "@/shared/lib/utils";
 
 export interface HardwareBusVisualTelemetryHudProps {
   readonly readyCapabilityCount: number;
@@ -87,89 +88,63 @@ export function HardwareBusVisualTelemetryHud({
       ? `${lastLatencyMs.toFixed(1)} ms`
       : bi("입력 대기", "Idle");
 
-  return (
-    <div
-      data-testid="hardware-bus-visual-telemetry-hud"
-      className="rounded-2xl border border-line bg-card/85 p-3.5"
-    >
-      <div className="flex flex-wrap items-center justify-between gap-2.5">
-        <div className="flex flex-wrap items-center gap-2 text-xs">
-          <span className="font-bold text-fg">
-            {bi("하드웨어 커맨드 버스 텔레메트리", "Hardware Command Bus Telemetry")}
-          </span>
-          <span className="rounded-full bg-panel px-2.5 py-0.5 font-mono font-semibold tabular-nums text-fg-2">
-            {bi(
-              `호환 ${readyCapabilityCount}/${totalCapabilityCount} · 지연 ${latencyText}`,
-              `Ready ${readyCapabilityCount}/${totalCapabilityCount} · ${latencyText}`,
-            )}
-          </span>
-          {connectedGamepadCount > 0 ? (
-            <span className="rounded-full bg-good/15 px-2 py-0.5 font-semibold text-good">
-              {bi(`패드 ${connectedGamepadCount}`, `Pad ${connectedGamepadCount}`)}
-            </span>
-          ) : null}
-          <span className="hidden items-center gap-1 text-fg-3 sm:inline-flex">
-            <kbd className="rounded border border-line bg-panel px-1.5 py-0.5 font-mono text-[10px]">F13</kbd>
-            <kbd className="rounded border border-line bg-panel px-1.5 py-0.5 font-mono text-[10px]">F14</kbd>
-            <kbd className="rounded border border-line bg-panel px-1.5 py-0.5 font-mono text-[10px]">F15</kbd>
-          </span>
-        </div>
+  /** 소리 시험을 하면 모두 켜지고, 평소에는 신호가 들어온 기기만 켜진다. */
+  const isLit = (id: (typeof NODES)[number]["id"]): boolean =>
+    sounding || (id === "pedal" && lastCommandSummary !== null) || (id === "midi" && connectedGamepadCount > 0);
 
-        <div className="flex items-center gap-2">
-          <AudioSpectrumMeter
-            active={sounding}
-            pulseKey={pulseKey}
-            bpm={132}
-            bars={6}
-            mode="sfx"
-            size="compact"
-          />
+  return (
+    <section
+      data-testid="hardware-bus-visual-telemetry-hud"
+      aria-label={bi("연결 상태", "Connection status")}
+      className="rounded-lg border border-line bg-panel px-4 pt-3"
+    >
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <h2 className="text-sm font-bold text-fg">{bi("연결 상태", "Connection status")}</h2>
+        <p className="m-0 text-xs font-semibold tabular-nums text-fg-2">
+          {bi(
+            `호환 ${readyCapabilityCount}/${totalCapabilityCount} · 지연 ${latencyText}`,
+            `Ready ${readyCapabilityCount}/${totalCapabilityCount} · ${latencyText}`,
+          )}
+          {connectedGamepadCount > 0 ? bi(` · 패드 ${connectedGamepadCount}`, ` · Pad ${connectedGamepadCount}`) : null}
+        </p>
+      </div>
+
+      <ul className="m-0 mt-2 flex list-none flex-wrap gap-x-5 gap-y-2 p-0">
+        {NODES.map((node) => (
+          <li key={node.id} data-hardware-node={node.id} data-lit={isLit(node.id)} className="inline-flex items-center gap-2 text-sm text-fg">
+            <span
+              aria-hidden="true"
+              className={cn("size-2.5 rounded-full border", isLit(node.id) ? "border-good bg-good" : "border-line-strong bg-transparent")}
+            />
+            {bi(node.ko, node.en)}
+          </li>
+        ))}
+      </ul>
+
+      <details className="group mt-2 border-t border-line">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-xs font-semibold text-fg-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent [&::-webkit-details-marker]:hidden">
+          {bi("소리 시험", "Sound test")}
+          <ChevronDown size={15} aria-hidden="true" className="shrink-0 group-open:rotate-180" />
+        </summary>
+        <div className="flex flex-wrap items-center gap-3 pb-3">
           <button
             type="button"
             data-testid="hardware-bus-sound-check-btn"
             aria-pressed={sounding}
             onClick={handleTestTone}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line-strong bg-panel px-3 py-1.5 text-xs font-semibold text-fg-2 transition-colors hover:border-accent hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent motion-reduce:transition-none"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line-strong px-3 py-1.5 text-xs font-semibold text-fg-2 transition-colors hover:border-accent hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent motion-reduce:transition-none"
           >
             <Volume2 size={14} aria-hidden="true" />
-            {bi("버스 응답음 시험", "Bus signal test")}
+            {bi("응답음 듣기", "Play signal")}
           </button>
+          <AudioSpectrumMeter active={sounding} pulseKey={pulseKey} bpm={132} bars={6} mode="sfx" size="compact" />
+          <span className="inline-flex items-center gap-1 text-fg-2">
+            {["F13", "F14", "F15"].map((key) => (
+              <kbd key={key} className="rounded bg-raised px-1.5 py-0.5 font-mono text-xs">{key}</kbd>
+            ))}
+          </span>
         </div>
-      </div>
-
-      <svg
-        viewBox="0 0 430 42"
-        aria-hidden="true"
-        className="mt-2.5 h-auto w-full rounded-xl border border-line bg-panel/70 p-1.5"
-      >
-        {NODES.map((node, idx) => {
-          const x = 8 + idx * 84;
-          const isLit = sounding || (idx === 1 && lastCommandSummary !== null);
-          return (
-            <g key={node.id}>
-              <rect
-                x={x}
-                y="6"
-                width="74"
-                height="30"
-                rx="8"
-                fill={isLit ? "var(--color-accent-soft)" : "var(--color-card)"}
-                stroke={isLit ? "var(--color-accent)" : "var(--color-line-strong)"}
-                strokeWidth="1.4"
-              />
-              <circle
-                cx={x + 13}
-                cy="21"
-                r="3.5"
-                fill={isLit ? "var(--color-good)" : "var(--color-accent)"}
-              />
-              <text x={x + 42} y="25" textAnchor="middle" fill="var(--color-fg)" fontSize="9.5" fontWeight="700">
-                {bi(node.ko, node.en)}
-              </text>
-            </g>
-          );
-        })}
-      </svg>
-    </div>
+      </details>
+    </section>
   );
 }

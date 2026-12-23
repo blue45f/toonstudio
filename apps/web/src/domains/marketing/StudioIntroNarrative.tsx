@@ -1,5 +1,4 @@
 import { ArrowRight } from "lucide-react";
-import type { ReactNode } from "react";
 
 import { useAtelierMotion } from "@/shared/components/site-experience/use-atelier-motion";
 import { useBilingualLocalizer } from "@/shared/lib/i18n-bilingual-copy";
@@ -61,36 +60,6 @@ const FLOW_STEPS: readonly FlowStep[] = [
 /**
  * 소개 첫 화면 — 평평한 면 위에 제목·한 줄 설명·행동만 둔다. 배경 그림·영상·스크림은 없다.
  */
-export function StudioIntroHeroStage({
-  eyebrow,
-  titleId,
-  title,
-  lede,
-  actions,
-}: {
-  /** 실제 분류 이름일 때만 넘긴다. */
-  readonly eyebrow?: string;
-  readonly titleId: string;
-  readonly title: string;
-  readonly lede: string;
-  readonly actions: ReactNode;
-}) {
-  return (
-    <header className="rounded-2xl border border-line bg-panel px-6 py-10 sm:px-10 sm:py-14">
-      <div className="max-w-3xl">
-        {eyebrow ? <p className="text-sm font-semibold text-fg-2">{eyebrow}</p> : null}
-        <h1 id={titleId} className="mt-2 font-display text-4xl font-bold leading-[1.15] tracking-[-0.03em] text-fg break-keep text-balance sm:text-5xl">
-          {title}
-        </h1>
-        <p className="mt-5 max-w-2xl text-base leading-7 text-fg-2 break-keep text-pretty sm:text-lg">
-          {lede}
-        </p>
-        <div className="mt-7 flex flex-wrap gap-3">{actions}</div>
-      </div>
-    </header>
-  );
-}
-
 /** 여섯 컷짜리 예시 웹툰. 각 장면에서 그 장면을 만드는 도구로 이동한다. */
 export function StudioIntroFlow() {
   const bi = useBilingualLocalizer(SCOPE);

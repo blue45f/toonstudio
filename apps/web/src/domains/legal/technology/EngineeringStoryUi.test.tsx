@@ -3,6 +3,8 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it } from "vitest";
 
+import { hubTrackForPageId, hubTrackItemHref } from "./engineering-hub-tracks";
+import { openDocumentSwitch, openMoreItem } from "./engineering-page-test-helpers";
 import { ENGINEERING_PAGES, type EngineeringPageId } from "./engineering-tech-pages";
 import { EngineeringPageFrame, EngineeringPageIntro } from "./EngineeringStoryUi";
 
@@ -11,29 +13,29 @@ afterEach(cleanup);
 function renderIntro(pageId: EngineeringPageId) {
   const result = render(
     <MemoryRouter initialEntries={["/about/technology"]}>
-      <EngineeringPageIntro pageId={pageId} eyebrow="EYEBROW" title="제목" description="설명" />
+      <EngineeringPageFrame pageId={pageId}>
+        <EngineeringPageIntro pageId={pageId} title="제목" description="설명" />
+      </EngineeringPageFrame>
     </MemoryRouter>,
   );
-  const guide = result.container.querySelector<HTMLDetailsElement>("header details");
-  expect(guide?.open).toBe(false);
-  const summary = guide?.querySelector("summary");
-  if (summary) fireEvent.click(summary);
+  // 소개는 그림 귀퉁이 단추 안에 접혀 있다.
+  const trigger = screen.getByRole("button", { name: "소개·소리·숫자" });
+  expect(trigger.getAttribute("aria-expanded")).toBe("false");
+  fireEvent.click(trigger);
+  expect(trigger.getAttribute("aria-expanded")).toBe("true");
   return result;
 }
 
-describe("EngineeringPageIntro 정체성 칩", () => {
-  it("발표 동선이 없는 자료 페이지는 그룹과 문서 이름을 칩으로 보여준다", () => {
+describe("EngineeringPageIntro 발표 순서", () => {
+  it("발표 동선이 없는 자료 페이지에는 발표 순서를 쓰지 않는다", () => {
     renderIntro("licenses");
-
-    expect(screen.getByText(/자료 · 라이선스|Resources · Licenses/u)).toBeTruthy();
-    expect(screen.queryByText(/발표 동선|Talk path/u)).toBeNull();
+    expect(screen.getByRole("heading", { level: 1, name: "라이선스" })).toBeTruthy();
+    expect(screen.queryByText(/발표 동선 \d|Talk path \d/u)).toBeNull();
   });
 
-  it("발표 동선 페이지는 기존 단계 배지를 유지하고 그룹 칩을 겹치지 않는다", () => {
+  it("발표 동선 페이지는 몇 번째인지 보여준다", () => {
     renderIntro("story");
-
     expect(screen.getByText(/발표 동선 1\/5|Talk path 1\/5/u)).toBeTruthy();
-    expect(screen.queryByText(/핵심 · 제작 스토리|Core · Story/u)).toBeNull();
   });
 });
 
@@ -65,7 +67,7 @@ describe("EngineeringPageIntro 안내 줄", () => {
   });
 });
 
-describe("EngineeringPageFrame 이어보기 및 시안 P 좌측 고정·모바일 아틀라스 목차", () => {
+describe("EngineeringPageFrame 이어보기 및 문서 바꾸기", () => {
   it.each(ENGINEERING_PAGES.map((page) => page.id))("%s 의 이전·다음 글은 레지스트리 순서와 같고 기술 허브 카드는 처음과 끝에만 온다", (pageId) => {
     const index = ENGINEERING_PAGES.findIndex((page) => page.id === pageId);
     const previous = ENGINEERING_PAGES[index - 1];
@@ -89,16 +91,18 @@ describe("EngineeringPageFrame 이어보기 및 시안 P 좌측 고정·모바�
     if (previous) for (const text of ["이전 글", previous.label.ko]) expect(links[0]?.textContent, text).toContain(text);
     if (next) for (const text of ["다음 글", next.label.ko]) expect(links[1]?.textContent, text).toContain(text);
 
-    const menu = document.querySelector<HTMLDetailsElement>("[data-engineering-catalog-menu]");
-    expect(menu?.open).toBe(false);
-    const summary = menu?.querySelector("summary");
-    if (!summary || !menu) throw new Error("단일 문서 메뉴가 필요합니다.");
-    fireEvent.click(summary);
-    const indexNav = within(menu).getByRole("navigation", { name: /기술 문서 목차|Engineering document index/u });
-    expect(within(indexNav).getAllByRole("link")).toHaveLength(ENGINEERING_PAGES.length);
-    expect(indexNav.querySelector('[aria-current="page"]')?.getAttribute("href")).toBe(ENGINEERING_PAGES[index]?.href);
-    expect(screen.queryByTestId("engineering-atlas-sticky-toc")).toBeNull();
-    expect(screen.queryByTestId("engineering-atlas-mobile-toc")).toBeNull();
+    // 귀퉁이의 문서 바꾸기: 지금 문서는 하나만 표시되고 이웃 문서와 전체 목록으로 이어진다.
+    const items = within(openDocumentSwitch()).getAllByRole("menuitem");
+    expect(items.map((item) => item.getAttribute("href"))).toEqual([
+      ...hubTrackForPageId(pageId).items.map((item) => hubTrackItemHref(item)),
+      "/about/technology",
+    ]);
+    expect(items.filter((item) => item.getAttribute("aria-current") === "page").map((item) => item.getAttribute("href"))).toEqual([ENGINEERING_PAGES[index]?.href]);
+  });
+
+  it("모든 문서는 문서 바꾸기 묶음 어딘가에 들어 있어 갈 길을 잃지 않는다", () => {
+    const reachable = new Set(ENGINEERING_PAGES.flatMap((page) => hubTrackForPageId(page.id).items.map((item) => hubTrackItemHref(item))));
+    for (const page of ENGINEERING_PAGES) expect(reachable.has(page.href), page.id).toBe(true);
   });
 
   it("읽기 순서는 큰 그림 두 해설로 시작해 라이선스로 끝난다", () => {
@@ -108,76 +112,38 @@ describe("EngineeringPageFrame 이어보기 및 시안 P 좌측 고정·모바�
 });
 
 
-describe("도감 전용 간결한 문서 틀", () => {
-  const menuName = /기술 문서 메뉴와 목차|Documents & index/u;
-  function catalogFrame() {
-    return render(<MemoryRouter initialEntries={["/about/technology/atlas"]}>
-      <EngineeringPageFrame pageId="atlas" variant="catalog"><p>도감 본문</p></EngineeringPageFrame>
-    </MemoryRouter>);
+describe("문서 틀의 머리", () => {
+  function renderFrame() {
+    return render(
+      <MemoryRouter initialEntries={["/about/technology/atlas"]}>
+        <EngineeringPageFrame pageId="atlas" action={{ label: "할 일", to: "/studio" }} more={[{ label: "이 쪽의 일", to: "/status" }]}>
+          <EngineeringPageIntro pageId="atlas" title="기술 도감" description="검색 안내" aside={<p>확인한 날</p>} />
+          <p>도감 본문</p>
+        </EngineeringPageFrame>
+      </MemoryRouter>,
+    );
   }
 
-  it("기본 틀의 모든 유일한 소개·문서·이어보기 링크와 현재 선택을 한 메뉴로 보존한다", () => {
-    const original = render(<MemoryRouter initialEntries={["/about/technology/atlas"]}>
-      <EngineeringPageFrame pageId="atlas"><p>도감 본문</p></EngineeringPageFrame>
-    </MemoryRouter>);
-    const hrefs = (container: HTMLElement) => [...new Set([...container.querySelectorAll("a[href]")].map((link) => link.getAttribute("href")))].sort();
-    const before = hrefs(original.container);
-    original.unmount();
-    const { container } = catalogFrame();
-    expect(hrefs(container)).toEqual(before);
-    const menu = container.querySelector<HTMLDetailsElement>("[data-engineering-catalog-menu]");
-    expect(menu?.open).toBe(false);
-    const summary = menu?.querySelector("summary");
-    expect(summary?.textContent).toMatch(menuName);
-    expect(summary?.classList.contains("min-h-11")).toBe(true);
-    expect(menu?.querySelector('[aria-current="page"]')?.getAttribute("href")).toBe("/about/technology/atlas");
-    expect(menu?.querySelector('[aria-current="location"]')?.getAttribute("href")).toBe("/about/technology");
-    expect(container.querySelectorAll('a[href="/about/technology/atlas"]')).toHaveLength(1);
-    expect(screen.queryByTestId("engineering-atlas-sticky-toc")).toBeNull();
-    expect(screen.queryByTestId("engineering-atlas-mobile-toc")).toBeNull();
-    expect(screen.getByRole("navigation", { name: /기술 문서 이어보기|Continue through/u })).toBeTruthy();
+  it("제목 하나와 할 일 하나만 두고 나머지는 더보기에 모은다", () => {
+    renderFrame();
+    expect(screen.getAllByRole("heading", { level: 1 }).map((heading) => heading.textContent)).toEqual(["기술 도감"]);
+    expect(screen.getByRole("link", { name: "할 일" }).getAttribute("href")).toBe("/studio");
+    expect(openMoreItem("주소 복사")).toBeTruthy();
+    const items = within(screen.getByRole("menu")).getAllByRole("menuitem");
+    expect(items.flatMap((item) => item.getAttribute("href") ?? [])).toEqual(["/status", "/about", "/about/workflow", "/about/principles", "/about/compare"]);
   });
 
-  it("네이티브 summary 활성화를 유지하고 긴 목차 안 Escape는 메뉴를 닫아 초점을 돌린다", () => {
-    const { container } = catalogFrame();
-    const menu = container.querySelector<HTMLDetailsElement>("[data-engineering-catalog-menu]");
-    const summary = menu?.querySelector("summary");
-    if (!menu || !summary) throw new Error("도감 메뉴와 네이티브 summary가 필요합니다.");
-    expect(summary.hasAttribute("role")).toBe(false);
-    for (const key of ["Enter", " "]) {
-      const event = new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true });
-      // JSDOM은 summary의 키보드 기본 동작을 구현하지 않으므로 기본 동작을 취소하지 않는 계약만 검사한다.
-      expect(summary.dispatchEvent(event)).toBe(true);
-      expect(event.defaultPrevented).toBe(false);
-    }
-    fireEvent.click(summary);
-    expect(menu.open).toBe(true);
-    const index = within(menu).getByRole("navigation", { name: /기술 문서 목차|Engineering document index/u });
-    const links = within(index).getAllByRole("link");
-    expect(links).toHaveLength(ENGINEERING_PAGES.length);
-    const last = links[links.length - 1];
-    if (!last) throw new Error("마지막 목차 링크가 필요합니다.");
-    last.focus();
-    fireEvent.keyDown(last, { key: "Escape" });
-    expect(menu.open).toBe(false);
-    expect(document.activeElement).toBe(summary);
-    expect(menu.querySelector("div")?.className).toContain("overflow-y-auto");
-    expect(menu.querySelector("div")?.className).toContain("max-h-[min(65dvh,28rem)]");
-    const closedEscape = new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true });
-    expect(summary.dispatchEvent(closedEscape)).toBe(true);
+  it("Escape로 문서 바꾸기를 닫는다", () => {
+    renderFrame();
+    fireEvent.keyDown(openDocumentSwitch(), { key: "Escape" });
+    expect(screen.queryByRole("menu")).toBeNull();
   });
 
-  it("도감 머리말의 제목·인쇄를 같은 행에 놓고 설명을 유지하며 다른 문서는 안내를 다시 펼칠 수 있다", () => {
-    const compact = render(<MemoryRouter><EngineeringPageIntro variant="catalog" eyebrow="TECH ATLAS" title="기술 도감" description="검색 안내" aside={<button>전체 인쇄</button>} /></MemoryRouter>);
-    const heading = screen.getByRole("heading", { level: 1, name: "기술 도감" });
-    const header = heading.closest("header");
-    expect(header?.className).toContain("grid-cols-[minmax(0,1fr)_auto]");
-    expect(header?.className).toContain("py-4");
-    expect(within(header as HTMLElement).getByRole("button", { name: "전체 인쇄" })).toBeTruthy();
-    expect(screen.getByText("검색 안내")).toBeTruthy();
-    compact.unmount();
-    render(<MemoryRouter><EngineeringPageIntro variant="catalog" pageId="story" eyebrow="STORY" title="제목" description="설명" /></MemoryRouter>);
-    expect(screen.getByText("이 페이지가 답하는 질문")).toBeTruthy();
-    expect(screen.getByRole("heading", { level: 1 }).closest("header")?.className).toContain("py-5");
+  it("소개·설명·덧붙임은 그림 귀퉁이 단추 안에 담는다", () => {
+    renderFrame();
+    const trigger = screen.getByRole("button", { name: "소개·소리·숫자" });
+    const panel = document.getElementById(trigger.getAttribute("aria-controls") ?? "");
+    if (!panel) throw new Error("소개 칸이 없습니다.");
+    for (const text of ["검색 안내", "확인한 날", "이 페이지가 답하는 질문"]) expect(within(panel).getByText(text), text).toBeTruthy();
   });
 });

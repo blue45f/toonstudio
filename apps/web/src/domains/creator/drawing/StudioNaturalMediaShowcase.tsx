@@ -428,30 +428,16 @@ export function StudioNaturalMediaShowcase({
           60% { transform: scale(1.15); opacity: 1; }
           100% { transform: scale(1); opacity: 1; }
         }
-        @keyframes studio-brush-orb-drift {
-          0%, 100% { transform: translate(0, 0); }
-          50% { transform: translate(24px, -18px); }
-        }
         .studio-brush-card { animation: studio-brush-card-enter 0.55s cubic-bezier(0.22, 1, 0.36, 1) both; }
         .studio-brush-selected-badge { animation: studio-brush-badge-pop 0.35s ease-out both; }
-        .studio-brush-orb { animation: studio-brush-orb-drift 9s ease-in-out infinite; }
         .studio-showcase-fluid-title { font-size: 1.5rem; }
         @supports (font-size: 1cqi) {
           .studio-showcase-fluid-title { font-size: clamp(1.375rem, 3.2cqi, 2.125rem); }
         }
         @media (prefers-reduced-motion: reduce) {
-          .studio-brush-card, .studio-brush-selected-badge, .studio-brush-orb { animation: none !important; }
+          .studio-brush-card, .studio-brush-selected-badge { animation: none !important; }
         }
       `}</style>
-
-      {/* 배경 오브 (장식) */}
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0">
-        <div className="studio-brush-orb absolute -left-16 -top-16 h-64 w-64 rounded-full bg-accent/25 blur-3xl" />
-        <div
-          className="studio-brush-orb absolute -right-10 top-1/3 h-56 w-56 rounded-full bg-cool/15 blur-3xl"
-          style={{ animationDelay: "-4.5s" }}
-        />
-      </div>
 
       <div className="relative">
         {/* 헤더: 10초 안에 목적 파악 */}

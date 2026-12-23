@@ -11,6 +11,7 @@ import { DIRECTION_LESSONS } from "./direction-course";
 import { DIRECTION_MODES, directionLessonLink, directionMode } from "./direction-lab-registry";
 import { readDirectionResume, rememberDirectionLesson } from "./direction-resume";
 import { LearnPage } from "../LearnPage";
+import { currentHrefs, openLearnNeighbors } from "../learn-scene-head.test-support";
 
 afterEach(() => { cleanup(); localStorage.clear(); });
 
@@ -32,7 +33,8 @@ describe("연출 학습 동선", () => {
       if (!mode) throw new Error("연결되지 않은 연출 강좌");
       expect(screen.getByRole("heading", { name: lesson.title }).closest("a")?.getAttribute("href")).toBe(directionLessonLink(mode, true));
     }
-    fireEvent.click(screen.getByRole("button", { name: "감정과 이야기" }));
+    fireEvent.keyDown(screen.getByRole("button", { name: /^전체, / }), { key: "Enter" });
+    fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "감정과 이야기" }));
     expect(document.querySelectorAll(".direction-course-card")).toHaveLength(5);
     fireEvent.change(screen.getByRole("searchbox"), { target: { value: "존재하지 않는 검색어" } });
     expect(document.querySelectorAll(".direction-course-card")).toHaveLength(0);
@@ -43,7 +45,7 @@ describe("연출 학습 동선", () => {
   it("저장한 마지막 공개 강좌만 이어보고 저장소 차단·변조 입력을 안전하게 무시한다", () => {
     expect(rememberDirectionLesson(localStorage, "direction-space")).toBe(true);
     render(<MemoryRouter><DirectionLearningPage /></MemoryRouter>);
-    expect(screen.getByRole("link", { name: "마지막 실습 이어보기" }).getAttribute("href")).toBe(directionLessonLink("space", true));
+    expect(screen.getByRole("link", { name: "이어 하기" }).getAttribute("href")).toBe(directionLessonLink("space", true));
     expect(rememberDirectionLesson(localStorage, "https://example.test/")).toBe(false);
     expect(readDirectionResume({ getItem: () => '{"id":"direction-space"}' })).toBeNull();
     expect(readDirectionResume({ getItem: () => { throw new Error("저장 차단"); } })).toBeNull();
@@ -54,9 +56,8 @@ describe("연출 학습 동선", () => {
     render(<MemoryRouter initialEntries={["/learn/direction"]}><LearnPage /></MemoryRouter>);
     // 실제 경로에서 시작한 동적 가져오기와 Suspense 렌더가 끝난 뒤 접근성 트리를 검사한다.
     await act(async () => { await vi.dynamicImportSettled(); });
-    expect(await screen.findByRole("heading", { level: 1, name: "눈으로 익히는 컷 연출" })).toBeTruthy();
-    const link = document.querySelector('a[href="/learn/direction"][aria-current="page"]');
-    expect(link).not.toBeNull();
+    expect(await screen.findByRole("heading", { level: 1, name: "컷 연출" })).toBeTruthy();
+    expect(currentHrefs(openLearnNeighbors())).toEqual(["/learn/direction"]);
   });
 });
 

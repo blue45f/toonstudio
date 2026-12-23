@@ -72,7 +72,9 @@ describe("MyNewslettersPage URL cadence filter, batch calm mode & CSV export", (
     expect(screen.queryByTestId("newsletter-item-달빛작가")).toBeNull();
     expect(screen.getByTestId("newsletter-item-불꽃화백")).toBeTruthy();
 
-    fireEvent.click(screen.getByTestId("newsletter-batch-weekly-btn"));
+    fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    expect(screen.getByRole("menuitem", { name: "구독 목록 CSV 저장" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("menuitem", { name: "전체 주 1회 묶음으로 전환" }));
     expect(storeMocks.setCadence).toHaveBeenCalledWith("불꽃화백", "reader-1", "weekly");
 
     fireEvent.click(screen.getByTestId("newsletter-filter-all"));

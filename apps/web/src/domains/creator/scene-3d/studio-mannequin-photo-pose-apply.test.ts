@@ -1,20 +1,26 @@
 import { describe, expect, it } from "vitest";
 
-import { createStudioMannequinPhotoPoseApplyPlan, hasSufficientStudioMannequinPhotoJoints } from "./studio-mannequin-photo-pose-apply";
+import { computeStudioMannequinJointFrames } from "./studio-mannequin-forward-kinematics";
+import { buildStudioMannequinSpec, STUDIO_MANNEQUIN_DEFAULT_BODY_PARAMS } from "./studio-mannequin-model";
+import {
+  createStudioMannequinPhotoPoseApplyPlan, hasSufficientStudioMannequinPhotoJoints, standStudioMannequinPhotoPose,
+} from "./studio-mannequin-photo-pose-apply";
+import { measureStudioMannequinBodyFloor } from "./studio-mannequin-pose-ground-contact";
 
 import type { PoseLandmark } from "./studio-mannequin-webcam-tracking";
 import type { HandLandmark } from "../vrm/studio-vrm-hand-solver";
 import type { StudioMannequinHandSide } from "./studio-mannequin-hand-tracking";
+import type { StudioMannequinPose } from "./studio-mannequin-poses";
 
 /** 합성 열린 손바닥(손가락 아래·손바닥 정면의 휴식 자세). */
 function openPalm(side: StudioMannequinHandSide): HandLandmark[] {
   const sign = side === "left" ? 1 : -1;
   const points: Array<[number, number, number]> = [
     [0, 0, 0],
-    [sign * 0.06, 0.02, 0.01],
-    [sign * 0.09, 0.05, 0.02],
-    [sign * 0.11, 0.08, 0.02],
-    [sign * 0.13, 0.11, 0.02],
+    [sign * 0.06, 0.02, -0.01],
+    [sign * 0.09, 0.05, -0.02],
+    [sign * 0.11, 0.08, -0.02],
+    [sign * 0.13, 0.11, -0.02],
     [sign * 0.045, 0.1, 0],
     [sign * 0.045, 0.16, 0],
     [sign * 0.045, 0.21, 0],
@@ -35,9 +41,16 @@ function openPalm(side: StudioMannequinHandSide): HandLandmark[] {
   return points.map(([x, y, z]) => ({ x, y, z }));
 }
 
-/** 손바닥이 이미지 왼쪽을 향하도록 회전한 합성 손. yaw ≈ -90° 로 항등이 아니다. */
-function palmFacingLeft(side: StudioMannequinHandSide): HandLandmark[] {
+/** 손바닥이 화면 오른쪽을 향하도록 돌린 합성 손. */
+function palmFacingRight(side: StudioMannequinHandSide): HandLandmark[] {
   return openPalm(side).map(({ x, y, z }) => ({ x: -z, y, z: x }));
+}
+
+/** 이 자세로 선 인형의 손바닥이 화면에서 바라보는 쪽. x는 오른쪽, z는 카메라 쪽이다. */
+function palmOf(pose: StudioMannequinPose, side: StudioMannequinHandSide): number[] {
+  const spec = buildStudioMannequinSpec(STUDIO_MANNEQUIN_DEFAULT_BODY_PARAMS);
+  const { rotation } = computeStudioMannequinJointFrames(spec, pose).get(`${side}Hand`)!;
+  return [rotation[2], rotation[5], rotation[8]];
 }
 
 function mediaPipeBody(): PoseLandmark[] {
@@ -164,8 +177,8 @@ describe("createStudioMannequinPhotoPoseApplyPlan", () => {
     const partial = createStudioMannequinPhotoPoseApplyPlan({
       mediaPipeLandmarks: missingArm,
       handDetections: [
-        { side: "left", handedness: "Right", worldLandmarks: palmFacingLeft("left") },
-        { side: "right", handedness: "Left", worldLandmarks: palmFacingLeft("right") },
+        { side: "left", handedness: "Left", worldLandmarks: palmFacingRight("left") },
+        { side: "right", handedness: "Right", worldLandmarks: palmFacingRight("right") },
       ],
       jointScope: "arms",
     });
@@ -206,34 +219,45 @@ describe("createStudioMannequinPhotoPoseApplyPlan", () => {
     expect(plan.pose.pelvisOffset).toEqual(currentPose.pelvisOffset);
   });
 
-  it("maps validated hand detections to wrist joints", () => {
+  it("손만 읽으면 팔은 그대로 두고 아래팔과 손목을 돌려 손바닥을 사진과 같은 쪽으로 향한다", () => {
+    const leftUpperArm = [0, 0, 1] as const;
     const plan = createStudioMannequinPhotoPoseApplyPlan({
+      currentPose: { joints: { pelvis: [0, 0.6, 0], leftUpperArm }, pelvisOffset: [0, 0, 0] },
       handDetections: [
-        { side: "left", handedness: "Right", worldLandmarks: palmFacingLeft("left") },
-        { side: "right", handedness: "Left", worldLandmarks: palmFacingLeft("right") },
+        { side: "left", handedness: "Left", worldLandmarks: palmFacingRight("left") },
+        { side: "right", handedness: "Right", worldLandmarks: palmFacingRight("right") },
       ],
       mirrorMode: false,
     });
 
-    expect(plan.appliedJoints).toContain("leftHand");
-    expect(plan.appliedJoints).toContain("rightHand");
+    // 아래팔은 손을 맞추려고 돌린 것이라 사진에서 읽은 관절로 세지 않는다.
+    expect(plan.appliedJoints).toEqual(["leftHand", "rightHand"]);
     expect(plan.skippedJoints).toEqual([]);
-    const leftWrist = plan.pose.joints.leftHand;
-    const rightWrist = plan.pose.joints.rightHand;
-    expect(leftWrist).toBeDefined();
-    expect(rightWrist).toBeDefined();
-    // 사진 경로는 "있는 그대로 복사"라 기하 yaw(-90°)가 관절에 얹히되,
-    // 손목 Y 한계(±35°)로 클램프된다.
-    const wristYawLimit = (-35 * Math.PI) / 180;
-    expect(leftWrist?.[1]).toBeCloseTo(wristYawLimit, 2);
-    expect(rightWrist?.[1]).toBeCloseTo(wristYawLimit, 2);
+    expect(plan.pose.joints.leftUpperArm).toEqual(leftUpperArm);
+    expect(plan.pose.joints.leftLowerArm).toBeDefined();
+    for (const side of ["left", "right"] as const) expect(palmOf(plan.pose, side)[0]).toBeGreaterThan(0.999);
+  });
+
+  it("몸과 손을 함께 읽으면 팔을 벌리고 있어도 손바닥이 사진과 같은 쪽을 본다", () => {
+    const plan = createStudioMannequinPhotoPoseApplyPlan({
+      mediaPipeLandmarks: mediaPipeBody(),
+      handDetections: [
+        { side: "left", handedness: "Left", worldLandmarks: palmFacingRight("left") },
+        { side: "right", handedness: "Right", worldLandmarks: palmFacingRight("right") },
+      ],
+      mirrorMode: false,
+      minimumVisibility: 0.35,
+    });
+
+    expect(plan.appliedJoints).toEqual(expect.arrayContaining(["leftUpperArm", "leftLowerArm", "leftHand", "rightHand"]));
+    for (const side of ["left", "right"] as const) expect(palmOf(plan.pose, side)[0]).toBeGreaterThan(0.99);
   });
 
   it("fails closed when both detections map to the same wrist side", () => {
     const plan = createStudioMannequinPhotoPoseApplyPlan({
       handDetections: [
-        { side: "left", handedness: "Right", worldLandmarks: openPalm("left") },
-        { side: "left", handedness: "Right", worldLandmarks: openPalm("left") },
+        { side: "left", handedness: "Left", worldLandmarks: openPalm("left") },
+        { side: "left", handedness: "Left", worldLandmarks: openPalm("left") },
       ],
       mirrorMode: false,
     });
@@ -250,7 +274,7 @@ describe("createStudioMannequinPhotoPoseApplyPlan", () => {
     const plan = createStudioMannequinPhotoPoseApplyPlan({
       currentPose,
       handDetections: [
-        { side: "left", handedness: "Right", worldLandmarks: openPalm("left").slice(0, 10) },
+        { side: "left", handedness: "Left", worldLandmarks: openPalm("left").slice(0, 10) },
       ],
       mirrorMode: false,
     });
@@ -258,5 +282,53 @@ describe("createStudioMannequinPhotoPoseApplyPlan", () => {
     expect(plan.appliedJoints).toEqual([]);
     expect(plan.skippedJoints).toContain("leftHand");
     expect(plan.pose.joints.leftHand?.[0]).toBeCloseTo(0.2);
+  });
+});
+
+/** 뒷모습으로 의자에 앉듯 무릎을 굽힌 사람. 좌표의 기준이 골반이라 몸이 얼마나 내려왔는지는 사진에 없다. */
+function crouchingBody(): PoseLandmark[] {
+  const landmarks = mediaPipeBody();
+  for (const [side, x] of [[0, 0.42], [1, 0.58]] as const) {
+    Object.assign(landmarks[25 + side]!, { x, y: 0.55, z: 0.2 });
+    Object.assign(landmarks[27 + side]!, { x, y: 0.75, z: 0.2 });
+    Object.assign(landmarks[29 + side]!, { x, y: 0.78, z: 0.15 });
+    Object.assign(landmarks[31 + side]!, { x, y: 0.78, z: 0.3 });
+  }
+  return landmarks;
+}
+
+describe("standStudioMannequinPhotoPose", () => {
+  const params = STUDIO_MANNEQUIN_DEFAULT_BODY_PARAMS;
+  const current: StudioMannequinPose = { joints: {}, pelvisOffset: [0.2, 0.05, 0.1] };
+  const planOf = (extra: Parameters<typeof createStudioMannequinPhotoPoseApplyPlan>[0] = {}) =>
+    createStudioMannequinPhotoPoseApplyPlan({ currentPose: current, mediaPipeLandmarks: crouchingBody(), mirrorMode: false, minimumVisibility: 0.35, ...extra });
+  const lowest = (pose: StudioMannequinPose, body = params) => measureStudioMannequinBodyFloor(buildStudioMannequinSpec(body), pose).lowestY;
+
+  it.each([["기본 체형", params], ["머리가 큰 120cm 체형", { ...params, heightCm: 120, headCount: 3 }]])("%s: 무릎을 굽힌 사진도 발이 바닥에 닿게 놓는다", (_, body) => {
+    const plan = planOf();
+    expect(lowest(plan.pose, body)).toBeGreaterThan(0.1);
+    const stood = standStudioMannequinPhotoPose(plan, { current, params: body });
+    expect(lowest(stood, body)).toBeCloseTo(0, 6);
+    expect(stood.joints).toEqual(plan.pose.joints);
+    expect([stood.pelvisOffset[0], stood.pelvisOffset[2]]).toEqual([0.2, 0.1]);
+  });
+
+  it("다리가 안 보이거나 상체·팔만 적용하면 높이를 그대로 둔다", () => {
+    const legless = crouchingBody().map((point, index) => index >= 25 ? { ...point, visibility: 0 } : point);
+    for (const plan of [planOf({ mediaPipeLandmarks: legless }), planOf({ jointScope: "upper" }), planOf({ jointScope: "arms" })]) {
+      expect(plan.appliedJoints).toContain("leftUpperArm");
+      expect(standStudioMannequinPhotoPose(plan, { current, params })).toBe(plan.pose);
+    }
+  });
+
+  it("두 다리를 잠갔으면 높이를 그대로 두고, 한쪽만 잠갔으면 잠긴 다리까지 넣어 가장 낮은 곳을 바닥에 놓는다", () => {
+    const plan = planOf();
+    const left = { leftUpperLeg: true, leftLowerLeg: true, leftFoot: true };
+    const both = { ...left, rightUpperLeg: true, rightLowerLeg: true, rightFoot: true };
+    expect(standStudioMannequinPhotoPose(plan, { current, params, locks: both }).pelvisOffset).toEqual(current.pelvisOffset);
+    const oneLeg = standStudioMannequinPhotoPose(plan, { current, params, locks: left });
+    expect(oneLeg.joints.leftUpperLeg).toBeUndefined();
+    expect(oneLeg.joints.rightUpperLeg).toEqual(plan.pose.joints.rightUpperLeg);
+    expect(lowest(oneLeg)).toBeCloseTo(0, 6);
   });
 });

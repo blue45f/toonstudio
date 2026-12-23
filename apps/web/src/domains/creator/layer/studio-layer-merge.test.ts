@@ -7,7 +7,7 @@ import {
   planStudioLayerMergeSelected,
 } from "./studio-layer-merge";
 
-import type { LayerItemLike } from "./layers";
+import { createLayerGroup, hasContiguousLayerGroups, type LayerGroup, type LayerItemLike } from "./layers";
 
 const items: LayerItemLike[] = [
   { id: "a" },
@@ -62,6 +62,52 @@ describe("studio layer merge planners", () => {
     if (!plan.ok) return;
     const next = applyStudioLayerMergePlan(items, plan.plan, { id: "merged" });
     expect(next.map((item) => item.id)).toEqual(["merged", "c", "d", "e"]);
+  });
+
+  describe("합성 폴더와 그룹", () => {
+    const folder = { id: "folder", blendMode: "multiply" };
+    const groups: LayerGroup[] = [
+      { ...createLayerGroup("shade", "그림자"), compositePath: [folder] },
+      { ...createLayerGroup("tone", "그림자 / 톤"), compositePath: [folder] },
+      createLayerGroup("ink", "선화"),
+    ];
+    const grouped: LayerItemLike[] = [
+      { id: "sky" },
+      { id: "shade-1", groupId: "shade" }, { id: "shade-2", groupId: "shade" }, { id: "shade-3", groupId: "shade" },
+      { id: "tone-1", groupId: "tone" },
+      { id: "ink-1", groupId: "ink" }, { id: "ink-2", groupId: "ink" }, { id: "ink-3", groupId: "ink" },
+    ];
+    const merge = (...selectedIds: string[]) => planStudioLayerMergeSelected({ items: grouped, groups, selectedIds });
+
+    it("refuses to merge layers inside and outside a folder that is composed as one picture", () => {
+      expect(planStudioLayerMergeDown({ items: grouped, groups, selectedId: "shade-1" })).toMatchObject({ ok: false, reason: expect.stringContaining("폴더") });
+      expect(merge("tone-1", "ink-1").ok).toBe(false);
+      expect(planStudioLayerFlattenVisible({ items: grouped, groups }).ok).toBe(false);
+    });
+
+    it.each([
+      { ids: ["shade-2", "shade-3"], order: ["sky", "shade-1", "merged", "tone-1"], groupId: "shade", compositePath: [folder] },
+      { ids: ["shade-3", "tone-1"], order: ["sky", "shade-1", "shade-2", "merged", "ink-1"], groupId: "shade", compositePath: [folder] },
+      { ids: ["ink-1", "ink-2"], order: ["sky", "shade-1", "shade-2", "shade-3", "tone-1", "merged"], groupId: "ink", compositePath: [] },
+    ])("keeps the merged picture of $ids in the group of its sources", ({ ids, order, groupId, compositePath }) => {
+      const result = merge(...ids);
+      expect(result).toMatchObject({ ok: true, plan: { groupId, compositePath } });
+      if (!result.ok) return;
+      const next = applyStudioLayerMergePlan(grouped, result.plan, { id: "merged" });
+      expect(next.slice(0, order.length).map(({ id }) => id)).toEqual(order);
+      expect(next.find(({ id }) => id === "merged")).toEqual({ id: "merged", groupId });
+      expect(hasContiguousLayerGroups(next)).toBe(true);
+    });
+
+    it("leaves the merged picture outside a group when its sources come from different plain groups", () => {
+      const plain = grouped.filter(({ groupId }) => groupId === undefined || groupId === "ink");
+      const result = planStudioLayerMergeSelected({ items: plain, groups, selectedIds: ["sky", "ink-1"] });
+      expect(result.ok && applyStudioLayerMergePlan(plain, result.plan, { id: "merged" })[0]).toEqual({ id: "merged" });
+      // 맨 아래 원본이 그룹에 들었어도, 위의 원본이 그 그룹의 것이 아니면 들어가지 않는다.
+      const under = [...plain.slice(1), { id: "top" }];
+      const upward = planStudioLayerMergeSelected({ items: under, groups, selectedIds: ["ink-3", "top"] });
+      expect(upward.ok && applyStudioLayerMergePlan(under, upward.plan, { id: "merged" }).at(-1)).toEqual({ id: "merged" });
+    });
   });
 
   it("never names the result after a raw element id", () => {

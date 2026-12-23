@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { useToastStore } from "@/shared/lib/toast-store";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -15,6 +16,10 @@ afterEach(() => {
   cleanup();
   vi.clearAllMocks();
 });
+
+function openMenu(name: string) {
+  fireEvent.keyDown(screen.getByRole("button", { name }), { key: "Enter" });
+}
 
 describe("InsightsPage 요약 복사·CSV 내보내기·연구실 브리지", () => {
   it("핵심 지표 요약 복사 시 추정값(≈) 고지를 포함하고 CSV 내보내기 및 오픈 데이터 브리지를 렌더링한다", async () => {
@@ -46,19 +51,17 @@ describe("InsightsPage 요약 복사·CSV 내보내기·연구실 브리지", ()
       </MemoryRouter>,
     );
 
-    const copyBtn = screen.getByTestId("insights-copy-summary-btn");
-    const csvBtn = screen.getByTestId("insights-export-csv-btn");
-    const bridgeLink = screen.getByTestId("insights-open-data-bridge");
-    expect(copyBtn.className).toContain("min-h-11");
-    expect(csvBtn.className).toContain("min-h-11");
-    expect(bridgeLink.getAttribute("href")).toBe("/research/open-data");
-
-    fireEvent.click(copyBtn);
+    openMenu("더보기");
+    expect(screen.getByRole("menuitem", { name: "오픈 데이터 연구실" }).getAttribute("href")).toBe("/research/open-data");
+    fireEvent.click(screen.getByRole("menuitem", { name: "핵심 지표 요약 복사" }));
     await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
     expect(writeText.mock.calls[0]?.[0]).toContain("로맨스판타지");
     expect(writeText.mock.calls[0]?.[0]).toContain("추정값(≈)");
 
-    fireEvent.click(csvBtn);
-    expect(csvBtn.textContent).toContain("CSV 준비됨");
+    await waitFor(() => expect(useToastStore.getState().toasts.at(-1)).toMatchObject({ message: "요약을 복사했어요", tone: "success" }));
+
+    openMenu("더보기");
+    fireEvent.click(screen.getByRole("menuitem", { name: "집계 표 CSV 저장" }));
+    expect(useToastStore.getState().toasts.at(-1)).toMatchObject({ message: "CSV를 저장했어요", tone: "success" });
   });
 });

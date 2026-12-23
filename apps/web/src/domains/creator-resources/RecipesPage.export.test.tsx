@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { RECIPES, type Recipe } from "./recipes";
 import { buildRecipesProgressCsv, parseRecipeAmountParam } from "./recipes-progress-csv";
 import { RecipesPage } from "./RecipesPage";
+import { lastToast, pickMore } from "./scene-test-helpers";
 
 const clipboardWrite = vi.fn(async (_text: string): Promise<void> => undefined);
 
@@ -77,13 +78,13 @@ describe("웹툰 제작 레시피 슬라이더 URL 동기화 및 진도 CSV 내�
     fireEvent.change(slider, { target: { value: "160" } });
     expect(screen.getByTestId("recipes-location").textContent).toContain("amount=160");
 
-    fireEvent.click(screen.getByRole("button", { name: "실습 설정 링크 복사" }));
+    pickMore("실습 링크 복사");
     await waitFor(() => expect(clipboardWrite).toHaveBeenCalledTimes(1));
     expect(clipboardWrite.mock.calls[0]![0]).toContain("lesson=camera");
     expect(clipboardWrite.mock.calls[0]![0]).toContain("amount=160");
-    expect(screen.getByRole("button", { name: "실습 링크 복사됨" })).toBeTruthy();
+    await waitFor(() => expect(lastToast()).toEqual({ message: "실습 링크를 복사했어요.", tone: "success" }));
 
-    fireEvent.click(screen.getByRole("button", { name: "전체 실습 체크 CSV" }));
+    pickMore("실습 체크 CSV");
     expect(createUrl).toHaveBeenCalledTimes(1);
     expect(anchorClick.mock.instances[0]).toHaveProperty("download", "toonstudio-webtoon-recipes-progress.csv");
   });

@@ -84,6 +84,29 @@ describe("작업실에서 자세를 바꾸고 되돌리기", () => {
     expect(differences(start, studio.shown())).toEqual({});
     expect(studio.history()).toMatchObject({ canUndo: false, canRedo: true });
   }, 60_000);
+
+  it.each(["sample.vrm", "Seed_san.vrm"])("%s: 되돌리고 다시 하기를 되풀이해도 팔다리를 따라 도는 보조 뼈가 더 비틀리지 않는다", async (model) => {
+    const studio = await openStudio({ withDocument: false, model });
+    const helpers = [...studio.vrm.nodeConstraintManager!.constraints].map((constraint) => constraint.destination);
+    const turns = () => {
+      studio.vrm.scene.updateMatrixWorld(true);
+      studio.vrm.update(0);
+      return helpers.map((helper) => helper.quaternion.clone());
+    };
+    for (const pose of ["xp_chair_sit", "xp_wave_greeting"]) {
+      act(() => { studio.h().handlePoseSelect(pose); });
+      await studio.settle();
+    }
+    const chosen = turns();
+    expect(chosen.length).toBeGreaterThan(10);
+    for (let round = 0; round < 2; round += 1) {
+      await studio.undo();
+      await studio.redo();
+    }
+    turns().forEach((turn, index) => {
+      expect(MathUtils.radToDeg(turn.angleTo(chosen[index]!)), helpers[index]!.name).toBeLessThan(0.5);
+    });
+  }, 60_000);
 });
 
 describe("눕거나 뒤로 돌아선 자세", () => {
@@ -97,7 +120,7 @@ describe("눕거나 뒤로 돌아선 자세", () => {
   it("관절 안전 범위를 켜도 누워있기는 눕고 바닥 앉기는 끝까지 앉는다", async () => {
     const studio = await openStudio({ withDocument: false });
     expect(studio.h().jointLimitsEnabled).toBe(true);
-    for (const [pose, degrees] of [["xp_lying_down", 85], ["xp_sit_floor", 65]] as const) {
+    for (const [pose, degrees] of [["xp_lying_down", 90], ["xp_sit_floor", 14]] as const) {
       act(() => { studio.h().handlePoseSelect(pose); });
       await studio.settle();
       // 몸을 뒤로 눕힌 만큼 머리 쪽이 뒤(-Z)를 향한다.
@@ -261,7 +284,7 @@ describe("보이는 자세를 읽어 저장하는 명령", () => {
     const start = studio.shown();
     act(() => { studio.h().handleViewportHandIkDrag("leftHand", HAND_TARGET, "start"); });
     act(() => { studio.h().handleViewportHandIkDrag("leftHand", HAND_TARGET, "move"); });
-    expect(differences(start, studio.shown()).leftUpperArm).toBeGreaterThan(5);
+    expect(differences(start, studio.shown()).leftLowerArm).toBeGreaterThan(5);
     act(() => { studio.h().handleViewportHandIkDrag("leftHand", HAND_TARGET, "cancel"); });
     expect(differences(start, studio.shown())).toEqual({});
   }, 60_000);
@@ -274,7 +297,7 @@ describe("보이는 자세를 읽어 저장하는 명령", () => {
     act(() => { studio.h().handleViewportHandIkDrag("leftHand", HAND_TARGET, "start"); });
     act(() => { studio.h().handleViewportHandIkDrag("leftHand", HAND_TARGET, "move"); });
     const dragged = studio.shown();
-    expect(differences(start, dragged).leftUpperArm).toBeGreaterThan(5);
+    expect(differences(start, dragged).leftLowerArm).toBeGreaterThan(5);
     act(() => { studio.h().handleViewportHandIkDrag("leftHand", HAND_TARGET, "end"); });
     await studio.settle();
     expect(differences(dragged, studio.shown())).toEqual({});

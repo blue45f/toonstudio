@@ -1,6 +1,6 @@
 import * as Dialog from "@radix-ui/react-dialog";
 import { ArrowLeft, ArrowRight, BookOpen, X } from "lucide-react";
-import { useId, useMemo, useRef } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
 import { TitleCard } from "@/shared/components/title-card";
@@ -11,6 +11,9 @@ import Link from "@/shared/navigation/router-link";
 import { useCollectionText } from "./public-collection-i18n";
 import { canPreviewWork, previewWorkId } from "./public-collection-view";
 
+/** 처음 보여 줄 표지 수. 나머지는 "더 보기"로 편다. */
+const FIRST_WORKS = 12;
+
 export function PublicCollectionWorks({ titles }: { titles: readonly Title[] }) {
   const text = useCollectionText();
   const location = useLocation();
@@ -18,10 +21,19 @@ export function PublicCollectionWorks({ titles }: { titles: readonly Title[] }) 
   const origin = useId();
   const opener = useRef<HTMLButtonElement | null>(null);
   const closing = useRef(false);
+  const [visible, setVisible] = useState(FIRST_WORKS);
+  const grid = useRef<HTMLUListElement>(null);
+  const firstAdded = useRef<number | null>(null);
   const available = useMemo(() => titles.filter(canPreviewWork), [titles]);
   const id = previewWorkId(location.state, origin);
   const index = available.findIndex((title) => title.id === id);
   const current = available[index];
+
+  useEffect(() => {
+    if (firstAdded.current == null) return;
+    grid.current?.children[firstAdded.current]?.querySelector<HTMLElement>("a, button")?.focus({ preventScroll: true });
+    firstAdded.current = null;
+  }, [visible]);
 
   function inspect(title: Title, button?: HTMLButtonElement) {
     if (button) {
@@ -45,20 +57,28 @@ export function PublicCollectionWorks({ titles }: { titles: readonly Title[] }) 
   return (
     <section className="collection-works" aria-label={text("works")}>
       <h2 className="sr-only">{text("works")}</h2>
-      <ul className="collection-works-grid">
-        {titles.map((title, position) => (
+      <ul ref={grid} className="collection-works-grid">
+        {titles.slice(0, visible).map((title, position) => (
           <li key={title.id}>
             <TitleCard title={title} size="sm" index={position} />
             {canPreviewWork(title) && (
               <button type="button" className="collection-works-inspect" aria-haspopup="dialog"
                 aria-label={text("previewTitle", { title: title.title })}
                 onClick={(event) => inspect(title, event.currentTarget)}>
-                <BookOpen size={16} aria-hidden /> {text("preview")}
+                <BookOpen size={18} aria-hidden />
               </button>
             )}
           </li>
         ))}
       </ul>
+      {titles.length > visible ? (
+        <button type="button" className="collection-works-more" onClick={() => {
+          firstAdded.current = visible;
+          setVisible((count) => count + FIRST_WORKS);
+        }}>
+          {text("more", { count: titles.length - visible })}
+        </button>
+      ) : null}
       <Dialog.Root open={Boolean(current)} onOpenChange={(open) => {
         if (!open && current && !closing.current) {
           closing.current = true;

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -55,10 +55,11 @@ afterEach(() => {
 });
 
 function openMore() { fireEvent.keyDown(screen.getAllByRole("button", { name: "더보기" })[0]!, { key: "Enter" }); }
+function openFilters() { fireEvent.keyDown(screen.getByRole("button", { name: /알림 필터$/u }), { key: "Enter" }); }
 function menuItem(name: string | RegExp) { return screen.getByRole("menuitem", { name }); }
 
 describe("NotificationCenterPage URL deep-linking, search & archive-all-read", () => {
-  it("hydrates filter from ?filter=unread, searches notifications, archives read items, and preserves 8-button filter group", () => {
+  it("hydrates filter from ?filter=unread, searches notifications, archives read items, and preserves all 8 filters", () => {
     render(
       <MemoryRouter initialEntries={["/notifications?filter=unread"]}>
         <NotificationCenterPage />
@@ -66,12 +67,15 @@ describe("NotificationCenterPage URL deep-linking, search & archive-all-read", (
       </MemoryRouter>,
     );
 
-    const group = screen.getByRole("group", { name: "알림 필터" });
-    expect(within(group).getAllByRole("button")).toHaveLength(8);
+    openFilters();
+    expect(screen.getAllByRole("menuitemcheckbox")).toHaveLength(8);
+    expect(screen.getByRole("menuitemcheckbox", { checked: true }).textContent).toMatch(/^안 읽음/);
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
     expect(screen.getByRole("article", { name: "별빛 기사 신작 공개" })).toBeTruthy();
     expect(screen.queryByRole("article", { name: "배경 에셋 정산 안내" })).toBeNull();
 
-    fireEvent.click(within(group).getByRole("button", { name: /^전체/ }));
+    openFilters();
+    fireEvent.click(screen.getByRole("menuitemcheckbox", { name: /^전체/ }));
     expect(screen.getByTestId("notif-url").textContent).toBe("");
     expect(screen.getByRole("article", { name: "배경 에셋 정산 안내" })).toBeTruthy();
 

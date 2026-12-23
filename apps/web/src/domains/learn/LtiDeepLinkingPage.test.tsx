@@ -27,7 +27,8 @@ vi.mock("@/platform/education-client", () => ({
   createEducationLtiDeepLinkingResponse,
 }));
 
-vi.mock("@/shared/lib/i18n-bilingual-copy", () => ({
+vi.mock("@/shared/lib/i18n-bilingual-copy", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/shared/lib/i18n-bilingual-copy")>()),
   // 실제 useBilingual처럼 호출마다 같은 함수를 돌려줘야 한다.
   // 매번 새 함수를 돌려주면 bt가 렌더마다 바뀌어 mount effect가 계속 다시 돈다.
   useBilingual: () => koOnly,

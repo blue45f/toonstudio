@@ -11,6 +11,10 @@ import {
   parseOrgMemberRoleFilterParam,
 } from "./organization-home-csv";
 
+function openMore() {
+  fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+}
+
 vi.mock("@/shared/lib/store", () => ({ useApp: () => "owner" }));
 vi.mock("@/platform/api", () => ({ getApiErrorMessage: async (_e: unknown, fb: string) => fb }));
 vi.mock("./team-workspace-api", () => ({
@@ -115,8 +119,9 @@ describe("OrganizationHomePage member role filter & CSV export", () => {
     expect(await screen.findByText("운영매니저")).toBeTruthy();
     expect(screen.queryByText("희준")).toBeNull();
 
-    const exportBtn = screen.getByRole("button", { name: "조직·팀 현황 CSV" });
-    expect(exportBtn.className).toContain("min-h-11");
+    openMore();
+    const exportBtn = screen.getByRole("menuitem", { name: "조직·팀 현황 CSV" });
+    expect(exportBtn.className).toContain("more-menu__item");
     fireEvent.click(exportBtn);
     expect(createObjectUrl).toHaveBeenCalledTimes(1);
     expect(anchorClick).toHaveBeenCalledTimes(1);

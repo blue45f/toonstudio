@@ -14,7 +14,8 @@
 
 import { CLIP_PASS_THROUGH_COMPOSITE, type ClipFlatLayer, type ClipLayerRow } from "./chunked-sqlite-layer-model";
 
-import type { ClipLayerEffects, ClipLayerKind } from "./chunked-sqlite-document-types";
+import type { ClipLayerKind } from "./chunked-sqlite-document-types";
+import type { ClipLayerEffects } from "./chunked-sqlite-effect-types";
 
 const isShown = (row: ClipLayerRow): boolean => (row.visibility & 1) !== 0;
 

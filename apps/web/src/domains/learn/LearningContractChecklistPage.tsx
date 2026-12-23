@@ -1,6 +1,6 @@
-import { Download, Film, Link2, Play, X } from "lucide-react";
+import { Download, Film, FolderOpen, ListChecks, Play, X } from "lucide-react";
 import { useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 
 import {
   ATELIER_DOMAIN_PAGE_HEROES_24,
@@ -9,10 +9,9 @@ import {
 import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { LazyContractReviewChecklist } from "@/shared/components/contract-review/LazyContractReviewChecklist";
 import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
-import { buttonClass } from "@/shared/components/ui/button-utils";
-import { copyText } from "@/shared/lib/copy-text";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
+import { LearnSceneHead } from "./LearnSceneHead";
 import {
   buildContractChecklistSummaryCsv,
   downloadContractChecklistCsv,
@@ -39,12 +38,10 @@ export function LearningContractChecklistPage() {
   const [rsSplitRatio, setRsSplitRatio] = useState<ContractRsSplitRatio>(() =>
     parseContractRsRatioParam(searchParams.get("rs")),
   );
-  const [copiedUrl, setCopiedUrl] = useState(false);
   const [showContractReel, setShowContractReel] = useState(false);
 
   const selectClauseFocus = (nextClause: ContractClauseFocus) => {
     setClauseFocus(nextClause);
-    setCopiedUrl(false);
     setSearchParams(
       (prev) => {
         const next = new URLSearchParams(prev);
@@ -58,7 +55,6 @@ export function LearningContractChecklistPage() {
 
   const selectRsRatio = (nextRatio: ContractRsSplitRatio) => {
     setRsSplitRatio(nextRatio);
-    setCopiedUrl(false);
     setSearchParams(
       (prev) => {
         const next = new URLSearchParams(prev);
@@ -70,59 +66,29 @@ export function LearningContractChecklistPage() {
     );
   };
 
-  const handleCopyChecklistUrl = async () => {
-    const query = searchParams.toString();
-    const ok = await copyText(`${window.location.origin}/learn/contract-checklist${query ? `?${query}` : ""}`);
-    setCopiedUrl(ok);
-  };
-
   const handleExportContractCsv = () => {
     const csv = buildContractChecklistSummaryCsv(clauseFocus, rsSplitRatio);
     downloadContractChecklistCsv("toonstudio-contract-checklist-summary.csv", csv);
   };
 
+  const creatorShare = Number(rsSplitRatio.split("-")[0]);
+
   return (
     <section
-      className="mx-auto max-w-4xl space-y-6 px-4 py-8 text-fg sm:px-6 sm:py-10"
+      className="learn-page space-y-6 pb-10 text-fg"
       aria-labelledby="learn-contract-checklist-title"
       data-own-control-size=""
     >
-      <header>
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <p className="text-xs font-bold tracking-wide text-accent">{bt("계약서 읽기", "READING CONTRACTS")}</p>
-            <h1 id="learn-contract-checklist-title" className="mt-3 text-3xl font-bold leading-tight sm:text-4xl">
-              {bt("웹툰 계약서 검토 체크리스트", "Webtoon contract review checklist")}
-            </h1>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => void handleCopyChecklistUrl()}
-              className={buttonClass({
-                variant: "outline",
-                size: "sm",
-                className: "min-h-11 gap-1.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
-              })}
-            >
-              <Link2 className="size-4" aria-hidden="true" />
-              {copiedUrl ? bt("체크리스트 주소 복사됨", "Copied link") : bt("체크리스트 주소 복사", "Copy checklist link")}
-            </button>
-            <button
-              type="button"
-              onClick={handleExportContractCsv}
-              className={buttonClass({
-                variant: "outline",
-                size: "sm",
-                className: "min-h-11 gap-1.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
-              })}
-            >
-              <Download className="size-4" aria-hidden="true" />
-              {bt("계약 조항 요약 CSV", "Export clause CSV")}
-            </button>
-          </div>
-        </div>
-      </header>
+      <LearnSceneHead
+        scene="check"
+        title={bt("계약 점검", "Contract check")}
+        titleId="learn-contract-checklist-title"
+        action={{ label: bt("점검 시작", "Start checking"), icon: ListChecks, href: "#contract-check-list" }}
+        more={[
+          { id: "contract-projects", label: bt("제작 프로젝트 보기", "Open production projects"), icon: FolderOpen, to: "/production/projects" },
+          { id: "contract-csv", label: bt("계약 조항 요약 CSV", "Export clause CSV"), icon: Download, onSelect: handleExportContractCsv },
+        ]}
+      />
       <AtelierPageVisualHero
         testId="contract-checklist-visual-hero"
         imageSrc={CONTRACT_HERO.src}
@@ -134,18 +100,6 @@ export function LearningContractChecklistPage() {
           label: bt(chip.labelKo, chip.labelEn),
           value: bt(chip.valueKo, chip.valueEn),
         }))}
-        actions={
-          <Link
-            className={buttonClass({
-              variant: "outline",
-              size: "sm",
-              className: "min-h-11 gap-1.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
-            })}
-            to="/production/projects"
-          >
-            {bt("제작 프로젝트 보기", "Open production projects")}
-          </Link>
-        }
         disclosureLabel={bt("표준계약서 대조 안내 · 모션 미리보기", "Contract review guide & motion reel")}
         disclosureCount={CONTRACT_REEL ? 3 : 2}
       >
@@ -206,24 +160,16 @@ export function LearningContractChecklistPage() {
         data-testid="contract-rea-mg-rs-simulator"
         className="rounded-2xl border border-line bg-card/85 p-4"
       >
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-xs font-extrabold text-fg">
-            {bt("계약에서 확인할 권리와 정산 조건을 비교해 보세요", "Compare rights and payment terms to review in a contract")}
-          </span>
-          <span data-testid="contract-rea-mg-rs-status" className="rounded-full bg-accent/15 px-2.5 py-0.5 font-mono text-xs font-bold text-accent">
-            {clauseFocus === "mg-recoup-net"
-              ? bt(`작가:플랫폼 RS ${rsSplitRatio.replace("-", ":")} · 당월 MG 미회수분 이월 금지(비누적 차감) 권장`, `Creator:Platform RS ${rsSplitRatio.replace("-", ":")} · Non-cumulative monthly MG recoupment`)
-              : clauseFocus === "secondary-ip-split"
-                ? bt(`2차적 저작물(드라마·게임·굿즈) 별도 서면 합의 필수 · 작가 몫 ${rsSplitRatio.split("-")[0]}% 기준`, `Secondary IP (drama/game/merch) requires separate written agreement · Creator ${rsSplitRatio.split("-")[0]}%`)
-                : bt(`50화당 유급 건강 휴재권(2~4주) 보장 · 계약 종료/해지 시 전송권 즉시 반환 (${rsSplitRatio.replace("-", ":")})`, `Paid health hiatus (2-4 wks per 50 eps) · Immediate rights reversion on termination (${rsSplitRatio.replace("-", ":")})`)}
-          </span>
+        <div className="flex h-14 overflow-hidden rounded-xl text-sm font-bold tabular-nums" role="img" aria-label={bt(`작가 ${creatorShare}%, 플랫폼 ${100 - creatorShare}%`, `Creator ${creatorShare}%, platform ${100 - creatorShare}%`)}>
+          <span className="grid place-items-center bg-accent-soft text-fg" style={{ width: `${creatorShare}%` }}>{bt("작가", "Creator")} {creatorShare}</span>
+          <span className="grid place-items-center bg-raised text-fg" style={{ width: `${100 - creatorShare}%` }}>{bt("플랫폼", "Platform")} {100 - creatorShare}</span>
         </div>
-        <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap gap-1.5" role="group" aria-label={bt("핵심 계약 조항 시뮬레이션", "Contract clause simulation")}>
             {([
-              ["mg-recoup-net", bt("MG 차감 방식 & 총매출(Gross) RS", "MG Recoupment & Gross RS")],
-              ["secondary-ip-split", bt("2차적 저작물(영상·게임·굿즈) 별도 합의", "Secondary IP Separate Agreement")],
-              ["hiatus-welfare", bt("50화 건강 휴재권 & 해지 시 권리 반환", "50-Ep Health Hiatus & Rights Reversion")],
+              ["mg-recoup-net", bt("MG 차감", "MG recoup")],
+              ["secondary-ip-split", bt("2차 저작물", "Secondary IP")],
+              ["hiatus-welfare", bt("휴재·권리 반환", "Hiatus & rights")],
             ] as const).map(([id, label]) => (
               <button
                 key={id}
@@ -231,7 +177,7 @@ export function LearningContractChecklistPage() {
                 data-testid={`contract-rea-clause-${id}`}
                 aria-pressed={clauseFocus === id}
                 onClick={() => selectClauseFocus(id)}
-                className={`inline-flex min-h-11 items-center rounded-lg border px-3.5 py-2 text-xs font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${clauseFocus === id ? "border-accent bg-accent text-on-accent" : "border-line bg-panel text-fg-2 hover:border-accent/50"}`}
+                className={`inline-flex min-h-11 items-center rounded-lg border px-3.5 py-2 text-xs font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${clauseFocus === id ? "border-accent bg-accent-soft text-fg" : "border-line bg-panel text-fg-2 hover:border-accent/50"}`}
               >
                 {label}
               </button>
@@ -247,11 +193,18 @@ export function LearningContractChecklistPage() {
                 onClick={() => selectRsRatio(ratio)}
                 className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border px-3 py-1.5 text-xs font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${rsSplitRatio === ratio ? "border-accent bg-accent/15 text-accent" : "border-line bg-panel text-fg-2 hover:border-accent/50"}`}
               >
-                {bt(`RS ${ratio.replace("-", ":")}`, `RS ${ratio.replace("-", ":")}`)}
+                {ratio.replace("-", ":")}
               </button>
             ))}
           </div>
         </div>
+        <p data-testid="contract-rea-mg-rs-status" aria-live="polite" className="mt-3 text-sm leading-6 text-fg-2 [word-break:keep-all]">
+          {clauseFocus === "mg-recoup-net"
+              ? bt(`작가:플랫폼 RS ${rsSplitRatio.replace("-", ":")} · 당월 MG 미회수분 이월 금지(비누적 차감) 권장`, `Creator:Platform RS ${rsSplitRatio.replace("-", ":")} · Non-cumulative monthly MG recoupment`)
+              : clauseFocus === "secondary-ip-split"
+                ? bt(`2차적 저작물(드라마·게임·굿즈) 별도 서면 합의 필수 · 작가 몫 ${rsSplitRatio.split("-")[0]}% 기준`, `Secondary IP (drama/game/merch) requires separate written agreement · Creator ${rsSplitRatio.split("-")[0]}%`)
+                : bt(`50화당 유급 건강 휴재권(2~4주) 보장 · 계약 종료/해지 시 전송권 즉시 반환 (${rsSplitRatio.replace("-", ":")})`, `Paid health hiatus (2-4 wks per 50 eps) · Immediate rights reversion on termination (${rsSplitRatio.replace("-", ":")})`)}
+        </p>
       </section>
       <SurfaceTelemetryAudioHud
         testId="contract-checklist-telemetry-hud"
@@ -265,7 +218,7 @@ export function LearningContractChecklistPage() {
           { id: "clauses", label: bt("시뮬레이션 축", "Clause tracks"), value: 3, tone: "cool" },
         ]}
       />
-      <LazyContractReviewChecklist headingLevel={2} />
+      <div id="contract-check-list" className="scroll-mt-24"><LazyContractReviewChecklist headingLevel={2} /></div>
     </section>
   );
 }

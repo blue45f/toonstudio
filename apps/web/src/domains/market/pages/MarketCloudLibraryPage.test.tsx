@@ -11,10 +11,15 @@ import { MarketCloudLibraryPage } from "./MarketCloudLibraryPage";
 
 import type { CreatorMarketplaceCloudLibraryItem, CreatorMarketplaceCloudLibraryPage } from "@/shared/lib/creator-marketplace-cloud-library-contract";
 
+import { useToastStore } from "@/shared/lib/toast-store";
 import {
   CREATOR_MARKETPLACE_INSTALL_RECEIPT_STORAGE_KEY,
   writeCreatorMarketplaceInstallReceipt,
 } from "@/shared/lib/creator-marketplace-install-receipt";
+
+function openMore() {
+  fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+}
 
 const api = vi.hoisted(() => ({ session: vi.fn(), list: vi.fn(), archive: vi.fn() }));
 vi.mock("@/domains/auth/public/session/auth-session-store", () => ({ useSession: api.session }));
@@ -76,7 +81,7 @@ describe("account library page behavior", () => {
     expect(api.list).not.toHaveBeenCalled();
     api.session.mockReturnValue({ data: { user: {} }, ready: true, status: "unauthenticated" });
     rendered.rerender(view());
-    expect(await screen.findByText("로그인 후 계정 라이브러리를 사용할 수 있어요")).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "로그인하면 소장한 소재가 보여요" })).toBeTruthy();
     expect(api.list).not.toHaveBeenCalled();
   });
 
@@ -86,7 +91,8 @@ describe("account library page behavior", () => {
     fireEvent.click(screen.getByRole("tab", { name: "보관됨" }));
     expect(await screen.findByText("보관된 소재가 없어요")).toBeTruthy();
     expect(api.list).toHaveBeenLastCalledWith({ view: "archived", limit: 50 }, expect.any(AbortSignal));
-    fireEvent.click(screen.getByRole("button", { name: "새로고침" }));
+    openMore();
+    fireEvent.click(screen.getByRole("menuitem", { name: "새로고침" }));
     await waitFor(() => expect(api.list).toHaveBeenCalledTimes(3));
   });
 
@@ -190,7 +196,8 @@ describe("account library page behavior", () => {
     expect(await screen.findByRole("heading", { name: "처음" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "더 보기" })).toBeNull();
     api.list.mockResolvedValueOnce(page([item("처음")], "cursor-a"));
-    fireEvent.click(screen.getByRole("button", { name: "새로고침" }));
+    openMore();
+    fireEvent.click(screen.getByRole("menuitem", { name: "새로고침" }));
     api.list.mockRejectedValueOnce(new Error("page unavailable"));
     fireEvent.click(await screen.findByRole("button", { name: "더 보기" }));
     expect(await screen.findByRole("alert")).toBeTruthy();
@@ -392,9 +399,10 @@ describe("계정 라이브러리에서 원래 원고로 복귀", () => {
   it("로그아웃 상태에서도 일반 가입·로그인과 기본 소재가 모두 연결된다", () => {
     api.session.mockReturnValue({ data: null, ready: true, status: "unauthenticated" });
     render(view());
-    expect(screen.getByRole("button", { name: "로그인하고 계속" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "회원가입" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: "로그인 없이 무료 제작 소재 둘러보기" }).getAttribute("href"))
+    expect(screen.getByRole("button", { name: "로그인" })).toBeTruthy();
+    openMore();
+    expect(screen.getByRole("menuitem", { name: "회원가입" })).toBeTruthy();
+    expect(screen.getByRole("menuitem", { name: "무료 소재" }).getAttribute("href"))
       .toBe("/studio/assets?view=essentials");
     expect(api.list).not.toHaveBeenCalled();
   });
@@ -420,7 +428,10 @@ describe("계정 라이브러리에서 원래 원고로 복귀", () => {
 
     expect(await screen.findByRole("heading", { name: "신버전 출시 소재" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "동일 버전 소재" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: "구매·영수증 내역" }).getAttribute("href")).toBe("/market/orders");
+    openMore();
+    const receipts = screen.getByRole("menuitem", { name: "주문·영수증" });
+    expect(receipts.getAttribute("href")).toBe("/market/orders");
+    fireEvent.keyDown(receipts, { key: "Escape" });
     expect(screen.getByText(/소장 당시 대비 새 릴리스 \(v1\.0\.0 → v2\.0\.0\)/u)).toBeTruthy();
 
     const newerToggle = screen.getByRole("button", { name: /새 릴리스 있는 소재만/u });
@@ -430,9 +441,32 @@ describe("계정 라이브러리에서 원래 원고로 복귀", () => {
     expect(screen.getByRole("heading", { name: "신버전 출시 소재" })).toBeTruthy();
     expect(screen.queryByRole("heading", { name: "동일 버전 소재" })).toBeNull();
 
-    fireEvent.click(screen.getByRole("button", { name: "보유 소재 출처·명세서 복사" }));
+    openMore();
+    fireEvent.click(screen.getByRole("menuitem", { name: "출처 복사" }));
     await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
     expect(String(writeText.mock.calls[0]?.[0] ?? "")).toContain("신버전 출시 소재");
-    expect(screen.getByRole("button", { name: "출처·명세서 복사됨" })).toBeTruthy();
+    openMore();
+    expect(await screen.findByRole("menuitem", { name: "복사됨" })).toBeTruthy();
+  });
+
+  it("끼워 넣은 보관함에서도 출처 복사·CSV·새로고침·주문 내역을 더보기로 쓴다", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
+    api.list.mockResolvedValue(page([item("성검")]));
+    render(<MemoryRouter initialEntries={["/studio/assets?view=library"]}><MarketCloudLibraryPage embedded /></MemoryRouter>);
+    expect(await screen.findByRole("heading", { name: "성검" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "내 소재" })).toBeTruthy();
+    const open = () => fireEvent.keyDown(screen.getByRole("button", { name: "내 소재 더보기" }), { key: "Enter" });
+
+    open();
+    expect(screen.getByRole("menuitem", { name: "CSV 받기" })).toBeTruthy();
+    expect(screen.getByRole("menuitem", { name: "주문·영수증" }).getAttribute("href")).toBe("/market/orders");
+    fireEvent.click(screen.getByRole("menuitem", { name: "출처 복사" }));
+    await waitFor(() => expect(useToastStore.getState().toasts.at(-1)).toMatchObject({ message: "출처를 복사했어요", tone: "success" }));
+    expect(writeText).toHaveBeenCalledTimes(1);
+
+    open();
+    fireEvent.click(screen.getByRole("menuitem", { name: "새로고침" }));
+    await waitFor(() => expect(api.list).toHaveBeenCalledTimes(2));
   });
 });

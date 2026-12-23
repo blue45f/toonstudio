@@ -5,6 +5,8 @@ import { Link, MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { IntegrationCatalogResponse } from "./integration-platform-types";
+import { useToastStore } from "@/shared/lib/toast-store";
+
 import { IntegrationCenterPage } from "./IntegrationCenterPage";
 import { buildIntegrationProvidersCsv } from "./integration-providers-csv";
 
@@ -64,12 +66,18 @@ function LocationOut() {
 
 beforeEach(() => {
   catalogState.value = catalog;
+  useToastStore.setState({ toasts: [] });
 });
 
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
 });
+
+function copyLink() {
+  fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+  fireEvent.click(screen.getByRole("menuitem", { name: "주소 복사" }));
+}
 
 describe("IntegrationCenterPage URL deep-linking, executable toggle & CSV inventory", () => {
   it("hydrates execOnly/status from URL, copies filtered link, and exports UTF-8 BOM CSV", async () => {
@@ -86,7 +94,7 @@ describe("IntegrationCenterPage URL deep-linking, executable toggle & CSV invent
     expect(screen.getByText("클라우드 저장소")).toBeTruthy();
     expect(screen.queryByText("외부 피드 승인대기")).toBeNull();
 
-    fireEvent.click(screen.getByTestId("integration-copy-link"));
+    copyLink();
     await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
     expect(String(writeText.mock.calls[0]?.[0])).toContain("execOnly=1");
 
@@ -123,9 +131,8 @@ describe("IntegrationCenterPage URL deep-linking, executable toggle & CSV invent
         value: mode === "missing" ? undefined : { writeText: vi.fn().mockRejectedValue(new Error("Denied")) },
       });
       render(<MemoryRouter initialEntries={["/settings/integrations?execOnly=1"]}><IntegrationCenterPage /></MemoryRouter>);
-      fireEvent.click(await screen.findByTestId("integration-copy-link"));
-      expect(await screen.findByText("복사하지 못했어요. 브라우저 주소를 직접 복사해 주세요.")).toBeTruthy();
-      expect(screen.queryByText("주소 복사됨")).toBeNull();
+      copyLink();
+      await waitFor(() => expect(useToastStore.getState().toasts.map((item) => item.message)).toEqual(["복사하지 못했어요. 브라우저 주소를 직접 복사해 주세요."]));
     } finally {
       if (original) Object.defineProperty(navigator, "clipboard", original);
       else Reflect.deleteProperty(navigator, "clipboard");

@@ -1,6 +1,7 @@
 import { withPageBreadcrumb } from "@/app/components/page-breadcrumb";
 import { defineAppRoutes } from "../app-route-definition";
 import { TitleEpisodesRedirect } from "./catalog-title-redirects";
+import { EngineeringInfrastructureBlueprintPage } from "./legal-route-pages";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 
 const c = <T extends Record<string, unknown>, K extends keyof T>(loader: () => Promise<T>, k: K) =>
@@ -17,7 +18,6 @@ const LibraryPage = c(() => import("@/domains/catalog/LibraryPage"), "LibraryPag
 const ComparePage = c(() => import("@/domains/catalog/ComparePage"), "ComparePage");
 const StudioCompetitorBenchmarkPage = c(() => import("@/domains/showcase/StudioCompetitorBenchmarkPage"), "StudioCompetitorBenchmarkPage");
 const ToonStudioTechShowcasePage = c(() => import("@/domains/showcase/ToonStudioTechShowcasePage"), "ToonStudioTechShowcasePage");
-const StudioInfraArchitecturePage = c(() => import("@/domains/creator/public/studio-zero-overage-infra"), "StudioInfraArchitecturePage");
 const RandomPage = c(() => import("@/domains/catalog/RandomPage"), "RandomPage");
 const InsightsPage = c(() => import("@/domains/catalog/InsightsPage"), "InsightsPage");
 const TitleDetailPage = c(() => import("@/domains/catalog/TitleDetailPage"), "TitleDetailPage");
@@ -40,8 +40,8 @@ export const catalogRoutes = defineAppRoutes([
   { id: "catalog-compare", path: "/compare", element: withPageBreadcrumb("/compare", <ComparePage />) },
   { id: "catalog-compare-studio", path: "/compare/studio", element: <StudioCompetitorBenchmarkPage /> },
   { id: "catalog-tech", path: "/tech", element: <ToonStudioTechShowcasePage /> },
-  { id: "catalog-tech-infrastructure", path: "/tech/infrastructure", element: <StudioInfraArchitecturePage /> },
-  { id: "catalog-docs-infrastructure", path: "/docs/infrastructure", element: <StudioInfraArchitecturePage /> },
+  { id: "catalog-tech-infrastructure", path: "/tech/infrastructure", element: <EngineeringInfrastructureBlueprintPage /> },
+  { id: "catalog-docs-infrastructure", path: "/docs/infrastructure", element: <EngineeringInfrastructureBlueprintPage /> },
   { id: "catalog-random", path: "/random", element: withPageBreadcrumb("/random", <RandomPage />) },
   { id: "catalog-insights", path: "/insights", element: withPageBreadcrumb("/insights", <InsightsPage />) },
   { id: "catalog-tags", path: "/tags", element: withPageBreadcrumb("/tags", <TagsPage />) },

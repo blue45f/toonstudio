@@ -10,6 +10,7 @@ import {
   parseCommercialStatusParam,
 } from "./sources-directory-csv";
 import { SourcesPage } from "./SourcesPage";
+import { lastToast, pickMore } from "./scene-test-helpers";
 
 const clipboardWrite = vi.fn(async (_text: string): Promise<void> => undefined);
 
@@ -74,12 +75,12 @@ describe("데이터 출처 상업 판정 URL 필터 및 CSV 내보내기", () =>
     fireEvent.click(screen.getByRole("button", { name: "상업 핵심 후보" }));
     expect(decodeURIComponent(screen.getByTestId("sources-location").textContent ?? "")).toContain("commercial=상업");
 
-    fireEvent.click(screen.getByRole("button", { name: "필터 링크 복사" }));
+    pickMore("필터 링크 복사");
     await waitFor(() => expect(clipboardWrite).toHaveBeenCalledTimes(1));
     expect(clipboardWrite.mock.calls[0]![0]).toContain("live=1");
-    expect(screen.getByRole("button", { name: "필터 링크 복사됨" })).toBeTruthy();
+    await waitFor(() => expect(lastToast()).toEqual({ message: "필터 링크 복사됨", tone: "success" }));
 
-    fireEvent.click(screen.getByRole("button", { name: "제공처 목록 CSV 내보내기" }));
+    pickMore("제공처 목록 CSV 내보내기");
     expect(createUrl).toHaveBeenCalledTimes(1);
     expect(anchorClick.mock.instances[0]).toHaveProperty("download", "toonstudio-resource-sources.csv");
   });

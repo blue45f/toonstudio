@@ -1,14 +1,21 @@
 import "../studio-shell/creator-workflow-surfaces.css";
-import { ArrowLeft, ArrowRight, FolderKanban, RefreshCw, Search } from "lucide-react";
+import { ArrowRight, BookOpen, CalendarDays, FolderKanban, Library, LogIn, RefreshCw, Search } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 
-import { listProductionProjects, type ProductionProjectAccess, type ProductionProjectSummary } from "./production-dashboard-api";
+import {
+  listProductionProjects,
+  type ProductionProjectAccess,
+  type ProductionProjectSummary,
+} from "./production-dashboard-api";
 import { productionInitials } from "./production-format";
 import { ProductionPill } from "./production-ui";
 
 import { useSession } from "@/domains/auth/public/session/auth-session-store";
 import { httpStatus } from "@/platform/api";
+import { StatePicture } from "@/domains/auth/public/StatePicture";
+import { PageExtra } from "@/shared/components/scene/PageExtras";
+import { SceneHead } from "@/shared/components/scene/SceneHead";
 import { ActionableEmptyState } from "@/shared/components/ActionableEmptyState";
 import { CampusObjectSource } from "@/shared/components/spatial-campus/CampusObjectSource";
 import { buttonClass } from "@/shared/components/ui/button-utils";
@@ -40,18 +47,12 @@ function DirectoryStatus() {
 function DirectorySignIn() {
   const bt = useBilingual("ProductionProjectDirectory");
   return (
-    <section className="creator-workflow-panel rounded-2xl border border-line bg-panel p-4 sm:p-6" aria-labelledby="directory-sign-in-title">
-      <h2 id="directory-sign-in-title" className="text-lg font-semibold text-fg [word-break:keep-all]">{bt("로그인하면 팀 제작 프로젝트를 볼 수 있어요", "Sign in to see team production projects")}</h2>
-      <p className="mt-1 text-sm leading-relaxed text-fg-2 [word-break:keep-all]">{bt("이 기기의 개인 작품은 작품 라이브러리에서 계속 열 수 있어요.", "You can keep opening personal works on this device from your library.")}</p>
-      <div className="mt-4 flex flex-wrap gap-2">
-        <button type="button" className={buttonClass({ className: "min-h-11" })} onClick={(event) => {
-          event.currentTarget.focus({ preventScroll: true });
-          requestAuthModalOpen({ mode: "login", source: "production-project-directory" });
-        }}>{bt("로그인", "Sign in")}</button>
-        <Link className={buttonClass({ variant: "outline", className: "min-h-11" })} to="/studio">{bt("내 작품 라이브러리", "My library")}</Link>
-        <Link className={buttonClass({ variant: "ghost", className: "min-h-11" })} to={SAMPLE_OVERVIEW}>{bt("샘플 프로젝트 보기", "View sample project")}</Link>
-      </div>
-    </section>
+    <>
+      <StatePicture className="mt-8" art="key" title={bt("로그인하면 팀 프로젝트가 보여요", "Sign in to see team projects")} />
+      <PageExtra>
+        <p className="m-0 text-sm leading-6 text-fg-2">{bt("이 기기의 개인 작품은 작품 라이브러리에서 계속 열 수 있어요.", "You can keep opening personal works on this device from your library.")}</p>
+      </PageExtra>
+    </>
   );
 }
 
@@ -160,15 +161,33 @@ export function ProductionProjectDirectory() {
   const bt = useBilingual("ProductionProjectDirectory");
   const { data, ready } = useSession();
   const actorId = data?.user.id;
+  const head = useRef<HTMLDivElement>(null);
+  // 창을 닫으면 누른 단추로 초점이 돌아오게, 여는 순간 단추에 초점을 준다.
+  const signIn = () => {
+    head.current?.querySelector<HTMLButtonElement>(".scene-action")?.focus({ preventScroll: true });
+    requestAuthModalOpen({ mode: "login", source: "production-project-directory" });
+  };
 
   return (
     <div data-creator-workflow="production-home" data-route-ready="production-project-directory" className="min-h-dvh bg-canvas text-fg">
-      <div className="mx-auto max-w-[76rem] px-4 py-5 pb-24 sm:px-6 lg:px-8">
-        <header className="creator-workflow-intro mb-4 rounded-2xl border border-line bg-panel p-4 sm:mb-6 sm:p-6">
-          <Link className={buttonClass({ variant: "ghost", size: "sm", className: "-ml-2 min-h-11 gap-2" })} to="/production"><ArrowLeft className="size-4" aria-hidden="true" />{bt("연재 관리", "Manage series")}</Link>
-          <h1 className="mt-1 text-2xl font-semibold tracking-tight text-fg sm:text-3xl">{bt("제작 프로젝트", "Production projects")}</h1>
-          <p className="mt-1 max-w-xl text-sm leading-relaxed text-fg-2 [word-break:keep-all]">{bt("현재 계정으로 열 수 있는 프로젝트를 찾고 개요로 이동하세요.", "Find a project this account can access and open its overview.")}</p>
-        </header>
+      <div className="mx-auto max-w-[76rem] px-4 py-4 pb-24 sm:px-6 lg:px-8">
+        <div ref={head} className="mb-5">
+          <SceneHead
+            scene="wall"
+            size="strip"
+            title={bt("제작 프로젝트", "Projects")}
+            action={ready && !actorId ? { label: bt("로그인", "Sign in"), icon: LogIn, onSelect: signIn } : undefined}
+            moreLabel={bt("더보기", "More")}
+            more={[
+              { label: bt("연재 관리", "Manage series"), icon: CalendarDays, to: "/production" },
+              { label: bt("내 작품 라이브러리", "My library"), icon: Library, to: "/studio" },
+              { label: bt("샘플 프로젝트 보기", "View sample project"), icon: BookOpen, to: SAMPLE_OVERVIEW },
+            ]}
+          />
+          <PageExtra>
+            <p className="m-0 text-sm leading-6 text-fg-2">{bt("현재 계정으로 열 수 있는 프로젝트를 찾고 개요로 이동하세요.", "Find a project this account can access and open its overview.")}</p>
+          </PageExtra>
+        </div>
         {!ready ? <DirectoryStatus /> : actorId ? <AccountDirectory key={actorId} /> : <DirectorySignIn />}
       </div>
     </div>

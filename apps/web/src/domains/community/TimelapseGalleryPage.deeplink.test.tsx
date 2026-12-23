@@ -90,9 +90,8 @@ describe("TimelapseGalleryPage ?q= 딥링크 동기화·누적 필치 통계·�
     expect(stats.textContent).toContain("600획");
     expect(stats.textContent).toContain("15초");
 
-    const copyBtn = screen.getByTestId("timelapse-copy-filter-link");
-    expect(copyBtn.className).toContain("min-h-11");
-    fireEvent.click(copyBtn);
+    fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    fireEvent.click(screen.getByRole("menuitem", { name: "갤러리 주소 복사" }));
     await waitFor(() => {
       expect(writeText).toHaveBeenCalledTimes(1);
     });

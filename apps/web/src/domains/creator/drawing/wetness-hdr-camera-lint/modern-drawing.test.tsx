@@ -361,8 +361,8 @@ describe("StudioNextgenDrawingFrontierPanel 3탭 UI · KO/EN · Calm Atelier 위
 
     const eng1 = readFileSync(resolve(dir, "hybrid-stroke-wetness-hdr.ts"), "utf8");
     const eng2 = readFileSync(resolve(dir, "camera-linter-prop-bank.ts"), "utf8");
-    const panel = readFileSync(resolve(dir, "StudioNextgenDrawingFrontierPanel.tsx"), "utf8");
-    const testSrc = readFileSync(resolve(dir, "nextgen-drawing-frontier.test.tsx"), "utf8");
+    const panel = readFileSync(resolve(dir, "StudioModernDrawingPanel.tsx"), "utf8");
+    const testSrc = readFileSync(resolve(dir, "modern-drawing.test.tsx"), "utf8");
 
     expect(eng1.split("\n").length).toBeLessThanOrEqual(700);
     expect(eng2.split("\n").length).toBeLessThanOrEqual(680);

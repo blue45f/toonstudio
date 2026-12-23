@@ -1,12 +1,11 @@
-import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { formatI18nTemplate, translateCurrentStaticSourceText, translateBilingualValueForActiveLocale, useBilingualI18nRevision } from "@/shared/lib/i18n-bilingual-copy";
 import {
+  ArrowLeft,
   ArrowRight,
   Blocks,
   BookMarked,
   BookOpen,
-  Check,
   CircleHelp,
   Compass,
   Download,
@@ -14,7 +13,6 @@ import {
   FlaskConical,
   FolderOpen,
   Link2,
-  Map as MapIcon,
   Palette,
   Search,
   ShoppingBag,
@@ -24,9 +22,9 @@ import {
   Users,
 } from "lucide-react";
 
-import { SitePageHeader } from "./public/site-page-header";
 import { SiteDirectoryPersonalized } from "./SiteDirectoryPersonalized";
 import { SiteDirectorySearch } from "./SiteDirectorySearch";
+import { useLegalHashDisclosure } from "./use-legal-hash-disclosure";
 import {
   PERSONAL_DESTINATIONS,
   SITEMAP_CORE_DESTINATION_GROUPS,
@@ -38,12 +36,15 @@ import {
   downloadSitemapDirectoryCsv,
   parseSitemapTierParam,
 } from "./sitemap-directory-csv";
+import { copyPageAddress } from "./copy-page-address";
 
 import {
   siteNavigationLocale,
   siteNavigationText,
 } from "@/shared/components/site-navigation";
-import { Container } from "@/shared/components/section";
+import type { MoreItem } from "@/shared/components/scene/MoreMenu";
+import { PageExtra } from "@/shared/components/scene/PageExtras";
+import { SceneHead } from "@/shared/components/scene/SceneHead";
 import { SpectrumNavIcon } from "@/shared/components/icons/SpectrumNavIcon";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useI18n, useT } from "@/shared/lib/i18n";
@@ -54,6 +55,9 @@ import {
   CONTEXTUAL_SUBNAV_GROUPS,
   CREATOR_STUDIO_PIPELINE_STEPS,
 } from "@/shared/navigation/webtoon-platform-router-ux-model";
+
+import "./legal-scene.css";
+import "./sitemap-menu.css";
 
 const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
   translateBilingualValueForActiveLocale("SitemapPage", ko, en);
@@ -143,6 +147,7 @@ function RouteConditionBadges({ href, locale: _locale }: { href: string; locale:
 }
 
 export function SitemapDirectoryPage() {
+  useLegalHashDisclosure();
   useBilingualI18nRevision();
   const language = useI18n((state) => state.lang);
   const locale = siteNavigationLocale(language);
@@ -150,19 +155,11 @@ export function SitemapDirectoryPage() {
   const t = useT();
   const [searchParams] = useSearchParams();
   const activeTier = parseSitemapTierParam(searchParams.get("tier"));
-  const [copiedLink, setCopiedLink] = useState(false);
 
   const handleCopyDirectoryLink = async () => {
     if (typeof window === "undefined") return;
     const shareUrl = `${window.location.origin}${window.location.pathname}${window.location.search}${window.location.hash}`;
-    try {
-      if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(shareUrl);
-        setCopiedLink(true);
-      }
-    } catch {
-      setCopiedLink(false);
-    }
+    await copyPageAddress(shareUrl);
   };
 
   const handleExportDirectoryCsv = () => {
@@ -172,64 +169,46 @@ export function SitemapDirectoryPage() {
     );
   };
 
+  const more: MoreItem[] = [
+    { label: copy.projects, to: "/studio", icon: FolderOpen },
+    { label: copy.brandFilm, to: "/product-tour", icon: Compass },
+    { label: copy.search, to: "/search", icon: Search },
+    { label: bi("디렉터리 주소 복사", "Copy directory link"), icon: Link2, onSelect: () => void handleCopyDirectoryLink() },
+    { label: bi("전체 경로 CSV", "Export directory CSV"), icon: Download, onSelect: handleExportDirectoryCsv },
+  ];
+
   return (
-    <Container size="wide" className="py-7 sm:py-10 lg:py-12">
-      <Link href="/sitemap" className="mb-4 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-fg-2 hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
-        {bi("전체 메뉴로 돌아가기", "Back to all menus")}
-      </Link>
-      <SitePageHeader
-        surface="plain"
-        icon={MapIcon}
-        eyebrow={copy.eyebrow}
+    <div className="legal-scene sitemap-all">
+      <SceneHead
+        scene="townmap"
+        size="strip"
+        title={bi("전체 기능", "All features")}
         titleId="sitemap-title"
-        title={copy.title}
-        description={copy.description}
-        actions={
-          <>
-            <Link href="/create" className={buttonClass({ size: "md", className: "min-h-11" })}>
-              <SquarePen size={16} aria-hidden="true" />
-              {copy.newProject}
-            </Link>
-            <Link href="/studio" className={buttonClass({ variant: "outline", size: "md", className: "min-h-11" })}>
-              <FolderOpen size={16} aria-hidden="true" />
-              {copy.projects}
-            </Link>
-            <Link href="/product-tour" className={buttonClass({ variant: "ghost", size: "md", className: "min-h-11 text-accent" })}>
-              <Compass size={16} aria-hidden="true" />
-              {copy.brandFilm}
-            </Link>
-            <Link href="/search" className={buttonClass({ variant: "ghost", size: "md", className: "min-h-11" })}>
-              <Search size={16} aria-hidden="true" />
-              {copy.search}
-            </Link>
-            <button
-              type="button"
-              data-testid="sitemap-directory-copy-link"
-              onClick={() => void handleCopyDirectoryLink()}
-              className={buttonClass({ variant: "outline", size: "md", className: "min-h-11 gap-1.5" })}
-            >
-              {copiedLink ? <Check size={15} className="text-good" aria-hidden="true" /> : <Link2 size={15} aria-hidden="true" />}
-              {copiedLink ? bi("주소 복사됨", "Link copied") : bi("디렉터리 주소 복사", "Copy directory link")}
-            </button>
-            <button
-              type="button"
-              data-testid="sitemap-directory-export-csv"
-              onClick={handleExportDirectoryCsv}
-              className={buttonClass({ variant: "outline", size: "md", className: "min-h-11 gap-1.5" })}
-            >
-              <Download size={15} aria-hidden="true" />
-              {bi("전체 경로 CSV", "Export directory CSV")}
-            </button>
-          </>
-        }
+        corner={(
+          <Link href="/sitemap" className="sitemap-menu-back">
+            <ArrowLeft size={18} aria-hidden="true" />{bi("전체 메뉴", "All menus")}
+          </Link>
+        )}
+        action={{ label: copy.newProject, to: "/create", icon: SquarePen }}
+        more={more}
+        moreLabel={bi("더보기", "More")}
       />
+
+      <PageExtra>
+        <p className="m-0 text-xs font-medium text-fg-3">{copy.eyebrow}</p>
+        <p className="m-0 font-bold text-fg">{copy.title}</p>
+        <p className="m-0 text-sm leading-6 text-fg-2">{copy.description}</p>
+      </PageExtra>
 
       <div id="sitemap-directory" className="scroll-mt-24">
         <SiteDirectorySearch entries={SITEMAP_DIRECTORY_ENTRIES} locale={locale} />
       </div>
       <SiteDirectoryPersonalized entries={SITEMAP_DIRECTORY_ENTRIES} locale={locale} />
 
-      <section aria-label={copy.statsLabel} className="mt-8 grid gap-4 rounded-2xl border border-line/80 bg-panel/45 p-4 sm:grid-cols-[168px_minmax(0,1fr)] sm:items-center sm:p-5">
+      <details className="legal-fold">
+        <summary>{copy.statsLabel}<span className="legal-fold__count">{SITEMAP_DIRECTORY_ENTRIES.length}</span></summary>
+        <div className="legal-doc-fold__body">
+      <section aria-label={copy.statsLabel} className="grid gap-4 sm:grid-cols-[168px_minmax(0,1fr)] sm:items-center">
         <img
           src="/images/section-studio-lobby.webp"
           alt={bi("툰스튜디오 창작 작업실 및 서비스 디렉터리 안내 일러스트", "ToonStudio workspace and service directory banner")}
@@ -252,12 +231,16 @@ export function SitemapDirectoryPage() {
           </div>
         </dl>
       </section>
+        </div>
+      </details>
 
+      <details className="legal-fold">
+        <summary>{bi("허브와 제작 동선", "Hubs and production flow")}<span className="legal-fold__count">{CONTEXTUAL_SUBNAV_GROUPS.length}</span></summary>
+        <div className="legal-doc-fold__body">
       <section
         aria-labelledby="sitemap-rea-hub-title"
         data-testid="sitemap-rea-hub-architecture"
-        className="mt-6 rounded-2xl border border-line bg-panel p-4 sm:p-6"
-      >
+              >
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0 flex-1">
             <p className="text-xs font-medium text-fg-3">
@@ -391,8 +374,13 @@ export function SitemapDirectoryPage() {
           </div>
         </details>
       </section>
+        </div>
+      </details>
 
-      <section className="mt-10 sm:mt-14" aria-labelledby="sitemap-levels-title">
+      <details className="legal-fold" open={activeTier !== "all" ? true : undefined}>
+        <summary>{copy.levels}<span className="legal-fold__count">3</span></summary>
+        <div className="legal-doc-fold__body">
+      <section aria-labelledby="sitemap-levels-title">
         <div className="max-w-3xl">
           <p className="font-display text-xs font-medium tabular-nums text-fg-3">{bi("01 · 제품 계층", "01 · Product layers")}</p>
           <h2 id="sitemap-levels-title" className="mt-2 text-2xl font-semibold tracking-[-0.025em] text-fg sm:text-3xl" data-ink="line">
@@ -438,8 +426,13 @@ export function SitemapDirectoryPage() {
           ))}
         </div>
       </section>
+        </div>
+      </details>
 
-      <section className="mt-12 sm:mt-16" aria-labelledby="sitemap-core-title">
+      <details className="legal-fold">
+        <summary>{copy.core}<span className="legal-fold__count">{SITEMAP_CORE_DESTINATION_GROUPS.length}</span></summary>
+        <div className="legal-doc-fold__body">
+      <section aria-labelledby="sitemap-core-title">
         <div className="grid gap-4 sm:grid-cols-[1fr_auto] sm:items-end">
           <div>
             <p className="font-display text-xs font-medium tabular-nums text-fg-3">{bi("02 · 핵심 목적지", "02 · Core destinations")}</p>
@@ -520,10 +513,14 @@ export function SitemapDirectoryPage() {
           })}
         </div>
       </section>
+        </div>
+      </details>
 
+      <details className="legal-fold">
+        <summary>{copy.personal}<span className="legal-fold__count">{PERSONAL_DESTINATIONS.length}</span></summary>
+        <div className="legal-doc-fold__body">
       <section
-        className="mt-6 rounded-2xl border border-line bg-panel p-4 sm:p-5"
-        aria-labelledby="sitemap-personal-title"
+                aria-labelledby="sitemap-personal-title"
       >
         <div className="mb-4 flex items-center gap-3 px-1 sm:px-2">
           <SpectrumNavIcon id="personal" fallbackIcon={UserRound} size={18} strokeWidth={1.65} badge />
@@ -551,22 +548,13 @@ export function SitemapDirectoryPage() {
           })}
         </div>
       </section>
+        </div>
+      </details>
 
-      <details className="group mt-12 border-t border-line pt-8 sm:mt-16 sm:pt-10">
-        <summary className="flex min-h-20 cursor-pointer list-none items-center gap-4 rounded-2xl border border-line bg-panel px-5 py-4 outline-none transition-colors hover:bg-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent focus-visible:ring-2 focus-visible:ring-accent/70 [&::-webkit-details-marker]:hidden">
-          <SpectrumNavIcon id="all-menu" fallbackIcon={Blocks} size={18} strokeWidth={1.65} badge scale="lg" />
-          <span className="min-w-0 flex-1">
-            <span className="font-display text-xs font-medium tabular-nums text-fg-3">{bi("03 · 전체 디렉터리", "03 · Complete directory")}</span>
-            <strong id="sitemap-extended-title" className="mt-1 block break-words text-xl font-semibold tracking-[-0.025em] text-fg sm:text-2xl">
-              {copy.extended}
-            </strong>
-            <span className="mt-1 block break-words text-xs leading-5 text-fg-3 sm:text-sm">{copy.extendedDescription}</span>
-          </span>
-          <span className="hidden font-display text-xs font-medium tabular-nums text-fg-3 sm:inline-flex">
-            {SITEMAP_DIRECTORY_ENTRIES.length}+
-          </span>
-          <span aria-hidden="true" className="text-xl text-fg-3 transition-transform motion-reduce:transition-none group-open:rotate-45 group-open:text-accent">＋</span>
-        </summary>
+      <details className="legal-fold">
+        <summary id="sitemap-extended-title">{copy.extended}<span className="legal-fold__count">{SITEMAP_DIRECTORY_ENTRIES.length}</span></summary>
+        <div className="legal-doc-fold__body">
+        <p className="m-0 text-sm leading-6 text-fg-2">{copy.extendedDescription}</p>
         <div className="mt-6 grid gap-3 lg:grid-cols-2">
           {SITEMAP_EXTENDED_DESTINATION_GROUPS.map((group) => {
             const GroupIcon = group.icon;
@@ -621,24 +609,14 @@ export function SitemapDirectoryPage() {
             );
           })}
         </div>
+        </div>
       </details>
 
-      <section className="mt-8 flex flex-col gap-4 rounded-2xl border border-line/70 bg-card/55 p-5 sm:flex-row sm:items-center sm:justify-between" aria-label={t("footer.link.support")}>
-        <div className="flex items-start gap-3">
-          <CircleHelp size={20} className="mt-0.5 shrink-0 text-accent" aria-hidden="true" />
-          <p className="max-w-2xl text-sm leading-6 text-fg-2">
-            {bi("원하는 메뉴를 찾기 어렵거나 기능 제안이 있다면 이용 문의와 제보·제안에서 바로 알려주세요.", "When a destination is hard to find or you have an idea, reach us through Support or Feedback.")}
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Link href="/support" className={buttonClass({ variant: "outline", size: "md", className: "min-h-11" })}>
-            {bi("이용 문의", "Support")}
-          </Link>
-          <Link href="/feedback" className={buttonClass({ size: "md", className: "min-h-11" })}>
-            {bi("제보·제안", "Feedback")}<ArrowRight size={16} aria-hidden="true" />
-          </Link>
-        </div>
-      </section>
-    </Container>
+      <nav className="sitemap-help" aria-label={t("footer.link.support")}>
+        <CircleHelp size={18} aria-hidden="true" />
+        <Link href="/support">{bi("이용 문의", "Support")}</Link>
+        <Link href="/feedback">{bi("제보·제안", "Feedback")}</Link>
+      </nav>
+    </div>
   );
 }

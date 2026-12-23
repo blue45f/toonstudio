@@ -56,7 +56,7 @@ afterEach(cleanup);
 describe("CreatorEcosystemViewerPage: 회차 피드백", () => {
   it("패키지를 열지 않아도 직접 적는 방식으로 피드백 폼을 펼칠 수 있다", () => {
     renderViewer();
-    const toggle = screen.getByRole("button", { name: "패키지 없이 회차 피드백만 남기기" });
+    const toggle = screen.getByRole("button", { name: "피드백만 남기기" });
     expect(toggle.getAttribute("aria-expanded")).toBe("false");
     expect(screen.queryByRole("heading", { name: "회차 피드백 남기기" })).toBeNull();
     fireEvent.click(toggle);
@@ -75,7 +75,7 @@ describe("CreatorEcosystemViewerPage: 회차 피드백", () => {
     expect(within(section).getAllByRole("listitem").map((item) => item.textContent)).toEqual([
       "1. 도입", "2. 갈등", "3. 반전", "4. 마무리", "장면이 이해됐나요?", "대사를 읽기 편했나요?", "다음 장면이 궁금한가요?",
     ]);
-    expect(screen.queryByRole("button", { name: "패키지 없이 회차 피드백만 남기기" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "피드백만 남기기" })).toBeNull();
     expect(screen.queryByLabelText("작품 이름")).toBeNull();
 
     fireEvent.click(screen.getByRole("radio", { name: "중간에 멈췄어요" }));
@@ -116,7 +116,7 @@ describe("CreatorEcosystemViewerPage: 회차 피드백", () => {
     openPackage(PROCESS_PACKAGE);
     await screen.findByRole("heading", { level: 2, name: "제작 과정" });
     expect(screen.queryByRole("heading", { name: "회차 피드백 남기기" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "패키지 없이 회차 피드백만 남기기" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "피드백만 남기기" })).toBeNull();
   });
 
   it("지원하지 않는 파일은 오류로 알리고 직접 적는 방식으로 돌아간다", async () => {
@@ -127,7 +127,7 @@ describe("CreatorEcosystemViewerPage: 회차 피드백", () => {
     await screen.findByText("지원하는 베타 검토 또는 제작 과정 패키지가 아니에요.");
     expect(screen.getByRole("alert").textContent).toContain("지원하는 베타 검토 또는 제작 과정 패키지가 아니에요.");
     expect(screen.queryByRole("heading", { name: "이미지 검토본" })).toBeNull();
-    expect(screen.getByRole("button", { name: "패키지 없이 회차 피드백만 남기기" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "피드백만 남기기" })).toBeTruthy();
   });
 
   it("다른 패키지를 열면 폼을 새로 시작해 이전 패키지의 입력이 섞이지 않는다", async () => {
@@ -156,7 +156,7 @@ function expectNoHeadingSkips() {
 describe("CreatorEcosystemViewerPage: 랜드마크", () => {
   it("패키지 없이 남기는 폼의 제목은 페이지 제목(h1) 바로 아래 수준이라 제목 수준을 건너뛰지 않는다", () => {
     renderViewer();
-    fireEvent.click(screen.getByRole("button", { name: "패키지 없이 회차 피드백만 남기기" }));
+    fireEvent.click(screen.getByRole("button", { name: "피드백만 남기기" }));
     expect(screen.getByRole("heading", { level: 2, name: "회차 피드백 남기기" })).toBeTruthy();
     expectNoHeadingSkips();
   });
@@ -179,7 +179,7 @@ describe("CreatorEcosystemViewerPage: 랜드마크", () => {
   it("패키지 없이 남기는 길도 펼쳐도 region 은 폼 하나뿐이다", () => {
     renderViewer();
     expect(screen.queryAllByRole("region", { name: /피드백/u })).toHaveLength(0);
-    fireEvent.click(screen.getByRole("button", { name: "패키지 없이 회차 피드백만 남기기" }));
+    fireEvent.click(screen.getByRole("button", { name: "피드백만 남기기" }));
     expect(screen.getAllByRole("region", { name: /피드백/u })).toHaveLength(1);
     expect(screen.getByRole("region", { name: "회차 피드백 남기기" })).toBeTruthy();
   });
@@ -201,7 +201,7 @@ describe("CreatorEcosystemViewerPage: 영어 화면", () => {
   it("이번에 더한 문구(텍스트 검토 패키지 안내, 패키지 없이 남기기)도 폼처럼 영어로 보인다", async () => {
     useI18n.setState({ lang: "en" });
     renderViewer();
-    const toggle = screen.getByRole("button", { name: "Leave episode feedback without a package" });
+    const toggle = screen.getByRole("button", { name: "Leave feedback only" });
     fireEvent.click(toggle);
     expect(screen.getByLabelText("Story title")).toBeTruthy();
 

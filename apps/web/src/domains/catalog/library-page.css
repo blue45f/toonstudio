@@ -1,53 +1,21 @@
-/* 서재 머리: 제목 하나, 저장 표식 하나(로그인 전), 더보기 하나. */
-.library-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
-  margin-block-end: 1rem;
-}
-
-.library-head__title {
-  margin: 0 auto 0 0;
-  font-size: clamp(1.375rem, 2.6vw, 1.875rem);
-  font-weight: 700;
-  line-height: 1.15;
-  letter-spacing: -0.02em;
-  word-break: keep-all;
-}
-
+/* 로그인 전 저장 위치 표식. 도식은 더보기의 저장 위치에서 연다. */
 .library-head__mark {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
-  min-block-size: 2.75rem;
-  padding-inline: 0.75rem;
+  display: inline-grid;
+  place-items: center;
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
   border: 1px solid var(--color-line);
   border-radius: 999px;
   background: transparent;
   color: var(--color-fg-2);
-  font-size: 0.8125rem;
-  font-weight: 600;
-  transition: border-color 160ms cubic-bezier(0.16, 1, 0.3, 1), color 160ms cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.library-head__mark:hover,
-.library-head__mark[aria-expanded="true"] {
-  border-color: var(--color-warn, var(--color-line-strong));
-  color: var(--color-fg);
-}
-
-.library-head__mark:focus-visible {
-  outline: 3px solid var(--color-fg);
-  outline-offset: 2px;
 }
 
 .library-head__storage {
-  flex: 1 1 100%;
   display: grid;
   gap: 0.5rem;
   max-inline-size: 48rem;
-  animation: library-storage-in 220ms cubic-bezier(0.16, 1, 0.3, 1);
+  margin-block-start: 1rem;
+  animation: library-storage-in var(--motion-base) var(--ease-out);
 }
 
 @keyframes library-storage-in {
@@ -56,6 +24,5 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .library-head__mark { transition: none; }
   .library-head__storage { animation: none; }
 }

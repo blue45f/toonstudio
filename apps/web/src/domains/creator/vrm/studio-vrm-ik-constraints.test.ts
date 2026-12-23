@@ -10,6 +10,7 @@ import {
   releaseUnreachedStudioVrmIkConstraints,
   studioVrmSceneLocalPointToWorld,
   studioVrmWorldPointToSceneLocal,
+  turnStudioVrmIkConstraints,
   upsertStudioVrmIkConstraint,
 } from "./studio-vrm-ik-constraints";
 
@@ -63,6 +64,25 @@ describe("studio-vrm-ik-constraints", () => {
     movedWorld?.forEach((coordinate, index) => expect(coordinate).toBeCloseTo(world![index]!, 10));
     const movedRoundTrip = studioVrmWorldPointToSceneLocal(parent, movedWorld!);
     movedRoundTrip?.forEach((coordinate, index) => expect(coordinate).toBeCloseTo(local[index]!, 10));
+  });
+
+  it("캐릭터를 돌리면 고정점과 방향점도 몸에 붙은 자리 그대로 따라 돈다", () => {
+    const character = new THREE.Group();
+    character.position.set(0.75, 1.1, -0.4);
+    character.rotation.y = 0.3;
+    const onBody = (point: readonly [number, number, number]) => character.worldToLocal(new THREE.Vector3(...point)).toArray();
+    const foot: StudioVrmIkConstraint = { ...leftHand, effector: "rightFoot", pole: null };
+    character.updateMatrixWorld(true);
+    const before = [onBody(leftHand.target), onBody(leftHand.pole!), onBody(foot.target)];
+
+    const turned = turnStudioVrmIkConstraints([leftHand, foot], 2.1, [0.75, 1.1, -0.4]);
+    character.rotation.y += 2.1;
+    character.updateMatrixWorld(true);
+    [onBody(turned[0]!.target), onBody(turned[0]!.pole!), onBody(turned[1]!.target)].forEach((point, index) => {
+      point.forEach((coordinate, axis) => expect(coordinate).toBeCloseTo(before[index]![axis]!, 10));
+    });
+    expect(turned[1]).toMatchObject({ effector: "rightFoot", enabled: true, locked: true, pole: null });
+    expect(leftHand.target).toEqual([-0.5, 1.25, 0.2]);
   });
 
   it("requires convergence only for full-body IK commit candidates", () => {

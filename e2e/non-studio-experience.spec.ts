@@ -125,9 +125,11 @@ test("route inventory retains comprehensive coverage", () => {
 test("public and workspace navigation connects references, research, discovery and showcase by real clicks", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/references");
-  const referenceHero = page.locator(".ref-hero");
-  await expect(referenceHero.getByRole("heading", { level: 1 })).toBeVisible();
-  const openStudio = referenceHero.getByRole("link", { name: "스튜디오 열기", exact: true });
+  const referenceHero = page.getByRole("main");
+  await expect(referenceHero.getByRole("heading", { level: 1, name: "참고 자료", exact: true })).toBeVisible();
+  const referenceMore = referenceHero.getByRole("button", { name: "더보기", exact: true });
+  await referenceMore.press("Enter");
+  const openStudio = page.getByRole("dialog", { name: "더보기", exact: true }).getByRole("link", { name: "스튜디오 열기", exact: true });
   await expect(openStudio).toHaveAttribute("href", "/studio");
   await openStudio.click();
   await expect(page).toHaveURL(/\/studio$/u);
@@ -141,13 +143,12 @@ test("public and workspace navigation connects references, research, discovery a
   await expect(menu).toBeVisible();
   const directory = menu.getByRole("link", { name: "전체 기능", exact: true });
   await expect(directory).toHaveAttribute("href", "/sitemap/all");
-  const growthSection = menu.locator('details[data-menu-group="grow"]');
-  const growthSummary = growthSection.locator("summary");
-  await expect(growthSummary).toHaveAccessibleName(/^소재 · 리서치 · 배움/u);
-  await expect(growthSummary).toHaveAttribute("aria-expanded", "false");
-  await growthSummary.click();
-  await expect(growthSummary).toHaveAttribute("aria-expanded", "true");
-  const growthDirectory = growthSection.getByRole("link", { name: "이 메뉴 자세히 보기", exact: true });
+  const growthTile = menu.locator('[data-menu-opener="grow"]').getByRole("button");
+  await expect(growthTile).toHaveAccessibleName(/소재 · 리서치 · 배움/u);
+  await growthTile.click();
+  const growthSection = menu.getByRole("region", { name: "소재 · 리서치 · 배움", exact: true });
+  await expect(growthSection).toBeVisible();
+  const growthDirectory = growthSection.getByRole("link", { name: "전부 보기", exact: true });
   await expect(growthDirectory).toHaveAttribute("href", "/sitemap/grow");
   await growthDirectory.click();
   await expect(menu).toHaveCount(0);
@@ -156,7 +157,7 @@ test("public and workspace navigation connects references, research, discovery a
   await expect(research).toHaveCount(1);
   await research.click();
   await expect(page).toHaveURL(/\/research$/u);
-  await expect(page.getByRole("heading", { level: 1, name: "창작 리서치 데스크", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "리서치", exact: true })).toBeVisible();
   await expect(page.getByRole("region", { name: "리서치 통합 검색", exact: true })).toBeVisible();
 
   // 공개 모바일 화면에서는 더보기의 메뉴 검색으로 작품 탐색에 도달한다.
@@ -175,13 +176,12 @@ test("public and workspace navigation connects references, research, discovery a
   await more.click();
   const communityMenu = page.getByRole("dialog", { name: "전체 메뉴", exact: true });
   await expect(communityMenu).toBeVisible();
-  const communitySection = communityMenu.locator('details[data-menu-group="connect"]');
-  const communitySummary = communitySection.locator("summary");
-  await expect(communitySummary).toHaveAccessibleName(/^커뮤니티 · 쉬어가기/u);
-  await expect(communitySummary).toHaveAttribute("aria-expanded", "false");
-  await communitySummary.click();
-  await expect(communitySummary).toHaveAttribute("aria-expanded", "true");
-  const communityGroup = communitySection.getByRole("link", { name: "이 메뉴 자세히 보기", exact: true });
+  const communityTile = communityMenu.locator('[data-menu-opener="connect"]').getByRole("button");
+  await expect(communityTile).toHaveAccessibleName(/커뮤니티 · 쉬어가기/u);
+  await communityTile.click();
+  const communitySection = communityMenu.getByRole("region", { name: "커뮤니티 · 쉬어가기", exact: true });
+  await expect(communitySection).toBeVisible();
+  const communityGroup = communitySection.getByRole("link", { name: "전부 보기", exact: true });
   await expect(communityGroup).toHaveAttribute("href", "/sitemap/connect");
   await communityGroup.click();
   await expect(communityMenu).toHaveCount(0);
@@ -214,7 +214,7 @@ test("public and workspace navigation connects references, research, discovery a
 
 test("public pages keep the skip link keyboard-operable with a single footer", async ({ page }) => {
   await page.goto("/about");
-  await expect(page.getByRole("heading", { level: 1, name: "한 화를 그리고, 다음 화를 준비하는 곳.", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "툰스튜디오", exact: true })).toBeVisible();
   await expect(page.locator("footer")).toHaveCount(1);
   const main = page.getByRole("main");
   await expect(main).toHaveCount(1);

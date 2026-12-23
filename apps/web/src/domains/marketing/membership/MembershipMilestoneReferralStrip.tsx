@@ -103,7 +103,7 @@ export function MembershipMilestoneReferralStrip({
   return (
     <div
       data-testid="milestone-referral-strip"
-      className="mt-4 rounded-xl border border-line bg-panel p-3.5 sm:p-4"
+      className="mt-5 border-t border-line pt-5"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="flex items-center gap-1.5 text-xs font-bold text-fg">
@@ -126,7 +126,7 @@ export function MembershipMilestoneReferralStrip({
         {milestones.slice(0, 4).map((item) => (
           <div
             key={item.id}
-            className="rounded-lg border border-line bg-card px-3 py-2.5"
+            className="rounded-xl bg-panel px-3 py-2.5"
           >
             <div className="flex items-center justify-between gap-1">
               <span className="text-xs font-bold tabular-nums text-accent">
@@ -143,7 +143,7 @@ export function MembershipMilestoneReferralStrip({
         ))}
       </div>
 
-      <div className="mt-3 flex flex-col gap-2 border-t border-line pt-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
           <p className="flex items-center gap-1.5 text-xs font-semibold text-fg">
             <UsersRound size={13} className="text-fg-2" aria-hidden />

@@ -2,10 +2,6 @@
 .studio-drawing-option-segments-head{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0}
 .studio-drawing-option-segments-addon{display:inline-flex;line-height:0}
 .studio-drawing-option-segments-addon svg{width:28px;height:28px}
-/* 값 이름이 긴 언어(영어 'Kaleidoscope')는 같은 칸 안에서 둘째 줄로 내려간다. */
-.studio-drawing-option-segments-row{flex-wrap:wrap}
-/* 대칭 여섯 값은 이름이 긴 언어에서 셋씩 두 줄로 고르게 놓는다(한 칸만 따로 늘어나지 않게). */
-html:not([lang|=ko]) [data-studio-option-segments="symmetry"] .studio-drawing-option-segment{flex:1 1 30%}
 .studio-drawing-option-foil-swatch{display:inline-block;width:12px;height:12px;border-width:1px;border-style:solid;border-radius:3px}
 .studio-drawing-option-material{border-top:1px solid var(--color-line);padding-top:4px}
 .studio-drawing-option-material>summary{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 4px;border-radius:8px;color:var(--color-fg-2);font-size:12px;font-weight:600;list-style:none;cursor:pointer;transition:background-color var(--motion-fast,120ms) ease-out}
@@ -17,3 +13,16 @@ html:not([lang|=ko]) [data-studio-option-segments="symmetry"] .studio-drawing-op
 .studio-drawing-option-material[open]>summary .studio-drawing-option-material-chevron{transform:rotate(180deg)}
 .studio-drawing-option-material-body{display:flex;flex-direction:column;gap:4px;padding-top:4px}
 @media (prefers-reduced-motion:reduce){.studio-drawing-option-material>summary,.studio-drawing-option-material-chevron{transition:none}}
+/* 이름 | 그림 단추 | 지금 값 세 칸. 단추 안은 그림뿐이고 글자는 고른 값 하나만 보인다. */
+#studio-app-shell .studio-drawing-options-popover{width:min(448px,calc(100vw - 16px));max-width:min(448px,calc(100vw - 16px))}
+#studio-app-shell .studio-drawing-options-popover .studio-drawing-option-segments-stack{border-bottom:0;padding-bottom:2px;margin-bottom:0}
+.studio-drawing-option-segments{grid-template-columns:64px minmax(0,1fr) 52px}
+.studio-drawing-option-segments-row{flex-wrap:nowrap}
+.studio-drawing-option-segment{display:inline-flex;align-items:center;justify-content:center;flex:1 1 0;padding:0}
+.studio-drawing-option-segment[aria-checked="true"]{box-shadow:inset 0 -2px 0 var(--color-accent)}
+.studio-drawing-option-segments-value{min-width:0;color:var(--color-fg);font-size:12px;font-weight:600;line-height:1.3;word-break:keep-all;overflow-wrap:anywhere}
+html:not([lang|=ko]) .studio-drawing-option-segments{grid-template-columns:64px minmax(0,1fr) 76px}
+html:not([lang|=ko]) #studio-app-shell .studio-drawing-options-popover{width:min(480px,calc(100vw - 16px));max-width:min(480px,calc(100vw - 16px))}
+.studio-drawing-option-more-tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;border-top:1px solid var(--color-line);padding-top:4px}
+#studio-app-shell .studio-drawing-options-popover .studio-drawing-ergonomics-chip>.studio-drawing-option-check{display:inline-grid;place-items:center;flex:none;width:18px;height:18px;margin-inline-start:auto;border:1.5px solid var(--color-line-strong);border-radius:999px;color:transparent}
+#studio-app-shell .studio-drawing-options-popover .studio-drawing-ergonomics-chip>.studio-drawing-option-check[data-on="true"]{border-color:var(--color-accent);background:var(--color-accent);color:var(--color-on-accent)}
