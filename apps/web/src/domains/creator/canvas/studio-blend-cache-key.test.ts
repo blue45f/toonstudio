@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { studioBlendCacheKey, type StudioBlendCacheContext } from "./studio-blend-cache-key";
+import { studioBlendCacheKey, studioOnionSkinCacheKey, type StudioBlendCacheContext } from "./studio-blend-cache-key";
 
 import type { El } from "../studio-element-model";
 
@@ -25,6 +25,16 @@ describe("합성 모드가 걸린 요소의 캐시 키", () => {
     expect(rebuilt({ elements: [{ ...image } as El, stroke, text, { ...bubble } as El] })).toEqual([]);
   });
 
+  it("어니언스킨의 프레임·표시 상태만 키에 반영한다", () => {
+    const frame = { id: "prev", src: "data:," } as Parameters<typeof studioOnionSkinCacheKey>[0][number]["frame"];
+    const layer = { frame, offset: -1, opacity: .3, tint: "prev" as const };
+    const visible = studioOnionSkinCacheKey([layer]);
+    expect(studioOnionSkinCacheKey([{ ...layer }])).toBe(visible);
+    expect(studioOnionSkinCacheKey([])).not.toBe(visible);
+    expect(studioOnionSkinCacheKey([{ ...layer, opacity: .7 }])).not.toBe(visible);
+    expect(studioOnionSkinCacheKey([{ ...layer, frame: { ...frame, src: "data:,other" } }])).not.toBe(visible);
+  });
+
   it("요소를 고치면 바뀐다", () => {
     for (const el of [image, stroke, text, bubble]) expect(key({ ...el } as El)).not.toBe(key(el));
   });
@@ -44,6 +54,8 @@ describe("합성 모드가 걸린 요소의 캐시 키", () => {
     expect(rebuilt({ page: { width: 800, height: 1000 } })).toEqual(["draw"]);
     expect(rebuilt({ theme: "vivid" })).toEqual(["bubble"]);
     expect(rebuilt({ pose: { x: 3, y: 0, rotation: 0, scaleX: 1, scaleY: 1 } })).toEqual(["image"]);
+    expect(rebuilt({ imagePresentationKey: "frame:0.3:prev" })).toEqual(["image"]);
+    expect(key(image, { imagePresentationKey: "frame:0.3:prev" })).not.toBe(key(image, { imagePresentationKey: "frame:0.7:prev" }));
     // 글이 흐르는 도형을 고치거나 지우면 줄이 달라진다.
     expect(rebuilt({ elements: [image, { ...stroke } as El, text, bubble] })).toEqual(["text"]);
     expect(rebuilt({ elements: [image, text, bubble] })).toEqual(["text"]);

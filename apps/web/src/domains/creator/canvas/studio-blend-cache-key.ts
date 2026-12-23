@@ -10,6 +10,7 @@ import { studioLiveAdjustmentObjectRevision } from "../live/live-adjustment";
 import { elBounds } from "../workspace/element-geometry";
 
 import type { El } from "../studio-element-model";
+import type { OnionSkinLayer } from "../timeline/frame-animation";
 
 export interface StudioBlendCacheContext {
   readonly composite: string;
@@ -19,6 +20,8 @@ export interface StudioBlendCacheContext {
   readonly previewSequence: number | undefined;
   /** 타임라인의 지금 자리에서 그림이 옮겨진 만큼. */
   readonly pose: object | undefined;
+  /** Image-only transient children such as onion skin overlays. */
+  readonly imagePresentationKey?: string;
   readonly elements: readonly El[];
   readonly paperSurface: object;
   readonly theme: string;
@@ -34,11 +37,17 @@ function surroundings(el: El, { pose, elements, paperSurface, theme, page }: Stu
   return shape ? String(studioLiveAdjustmentObjectRevision(shape)) : "none";
 }
 
+/** Only onion skin changes invalidate the owning image cache, never unrelated history. */
+export function studioOnionSkinCacheKey(layers: readonly OnionSkinLayer[]): string {
+  return layers.map(({ frame, opacity, tint }) => `${studioLiveAdjustmentObjectRevision(frame)}:${opacity}:${tint}`).join("|");
+}
+
 export function studioBlendCacheKey(el: El, context: StudioBlendCacheContext): string {
   const { composite, nodeEditDraft, previewSequence } = context;
   return [
     el.id, studioLiveAdjustmentObjectRevision(el),
     nodeEditDraft ? studioLiveAdjustmentObjectRevision(nodeEditDraft) : "authoritative",
-    composite, previewSequence ?? "authoritative", JSON.stringify(elBounds(el)), surroundings(el, context),
+    composite, previewSequence ?? "authoritative", JSON.stringify(elBounds(el)),
+    el.type === "image" ? context.imagePresentationKey ?? "" : "", surroundings(el, context),
   ].join("|");
 }

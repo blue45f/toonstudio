@@ -26,7 +26,7 @@ export function createStudioRasterCacheSettling(node: Konva.Group): StudioRaster
   let cached: readonly unknown[] | null = null;
   const isCurrent = () => {
     const now = picturesIn(node);
-    return now !== null && cached !== null && now.length === cached.length && now.every((picture, index) => picture === cached?.[index]);
+    return node.isCached() && now !== null && cached !== null && now.length === cached.length && now.every((picture, index) => picture === cached?.[index]);
   };
   return {
     remember: () => { cached = picturesIn(node); },

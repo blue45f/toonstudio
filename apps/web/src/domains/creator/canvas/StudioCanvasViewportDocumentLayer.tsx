@@ -5,7 +5,7 @@ import { Fragment, Suspense, useLayoutEffect, type ReactNode } from "react";
 import { Group, Shape } from "react-konva/lib/ReactKonvaCore";
 
 import { studioFrameClip } from "@toonstudio/studio-project-model/frame-clip";
-import { studioBlendCacheKey } from "./studio-blend-cache-key";
+import { studioBlendCacheKey, studioOnionSkinCacheKey } from "./studio-blend-cache-key";
 import { renderStudioDocumentTree } from "./studio-document-tree";
 import { StudioPanelClipGroup } from "./StudioPanelClipGroup";
 import { isStudioBrushEraserAliasId, studioBrushAliasEffectiveDiameter } from "../brush/studio-brush-alias-profile";
@@ -279,7 +279,7 @@ export function StudioCanvasViewportDocumentLayer({
                   ) : (
                     node
                   );
-                const wrapClip = (node: ReactNode) => {
+                const wrapClip = (node: ReactNode, imagePresentationKey?: string) => {
                   const composite = (opts.compositeOverride ?? studioElementComposite(el)) as GlobalCompositeOperation;
                   // 합성 모드가 켜진 요소는 캐시 그룹으로 평탄화해야 한다. 평범한 Group에
                   // globalCompositeOperation을 걸면 자식 스탬프 하나하나가 레이어와 개별
@@ -292,7 +292,7 @@ export function StudioCanvasViewportDocumentLayer({
                     studioLiveGesturePreviewRenderPlan.previewSequenceByElementId.get(el.id);
                   const blendCacheKey = isolatedComposite
                     ? studioBlendCacheKey(el, {
-                        composite, previewSequence, nodeEditDraft: nodeEditDraft?.elId === el.id ? nodeEditDraft : null,
+                        composite, previewSequence, imagePresentationKey, nodeEditDraft: nodeEditDraft?.elId === el.id ? nodeEditDraft : null,
                         pose: timelineTransforms?.get(el.id), elements: canvasRenderElements, paperSurface: paperSurfaceForPreview, theme: webtoonTheme,
                         page: { width: studioPageCanvasWidth(activePage), height: activePage.canvasH },
                       })
@@ -398,7 +398,7 @@ export function StudioCanvasViewportDocumentLayer({
                         onLivingInkCanonicalImageReady={onLivingInkCanonicalImageReady}
                         rasterPresentationEligible={!isNonInteractiveRender}
                       />
-                    </Fragment>
+                    </Fragment>, studioOnionSkinCacheKey(onion)
                   );
                 }
                 if (el.type === "frame") {

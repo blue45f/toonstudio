@@ -6,9 +6,9 @@ import type Konva from "konva";
 
 interface FakeShape { readonly kind: string; image?: unknown }
 
-function group(shapes: FakeShape[]) {
+function group(shapes: FakeShape[], isCached = () => true) {
   const nodes = () => shapes.map((shape) => ({ nodeType: "Shape", getClassName: () => shape.kind, getAttr: (name: string) => (name === "image" ? shape.image : undefined) }));
-  return { find: (test: (node: unknown) => boolean) => [{ nodeType: "Group" }, ...nodes()].filter(test) } as unknown as Konva.Group;
+  return { isCached, find: (test: (node: unknown) => boolean) => [{ nodeType: "Group" }, ...nodes()].filter(test) } as unknown as Konva.Group;
 }
 
 beforeEach(() => { vi.useFakeTimers(); });
@@ -22,6 +22,18 @@ describe("캐시한 묶음을 잠시 뒤에 다시 만드는 때", () => {
     settling.start(refresh);
     vi.advanceTimersByTime(5000);
     expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it("같은 그림이라도 아직 캐시를 만들지 못했으면 다시 시도한다", () => {
+    let cached = false;
+    const settling = createStudioRasterCacheSettling(group([{ kind: "Image", image: "가" }], () => cached));
+    const refresh = vi.fn(() => { cached = true; settling.remember(); });
+    settling.remember();
+    settling.start(refresh);
+    vi.advanceTimersByTime(120);
+    expect(refresh).toHaveBeenCalledOnce();
+    vi.advanceTimersByTime(5000);
+    expect(refresh).toHaveBeenCalledOnce();
   });
 
   it("그림이 바뀌거나 늘면 다시 만들고, 만든 뒤에는 쉰다", () => {
