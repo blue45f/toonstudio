@@ -5,7 +5,6 @@ import {
   type QuickMenuActionId,
   type QuickMenuSlot,
 } from "../drawing/studio-quickmenu-and-quickshape";
-import type { PressureCurvePresetId } from "../drawing/studio-pressure-curve-and-colordrop";
 import type { StudioPressureCurvePreset } from "./studio-live-stroke-foley-bridge";
 
 export type StudioDrawingErgonomicsSymmetryType =
@@ -40,13 +39,6 @@ export const SYMMETRY_CYCLE_ORDER: readonly StudioDrawingErgonomicsSymmetryType[
   "kaleidoscope",
   "silk",
   "interval",
-];
-
-export const PRESSURE_PRESET_CYCLE_ORDER: readonly PressureCurvePresetId[] = [
-  "linear",
-  "soft-ink",
-  "firm-gpen",
-  "expressive-brush",
 ];
 
 /** 8방향 주얼 방사형 퀵 휠 기본 슬롯(기존 6슬롯 + 스포이드·다시 실행 확장). */
@@ -133,36 +125,13 @@ export function resolveRadialWheelSlotFromDrag(
   return slots[sector] ?? null;
 }
 
-export function resolveNextPressurePreset(current: PressureCurvePresetId): PressureCurvePresetId {
-  const index = PRESSURE_PRESET_CYCLE_ORDER.indexOf(current);
-  if (index < 0) return "soft-ink";
-  return PRESSURE_PRESET_CYCLE_ORDER[(index + 1) % PRESSURE_PRESET_CYCLE_ORDER.length] ?? "linear";
-}
-
-/** 베지어 필압 곡선 프리셋을 라이브 Foley·포인터 감마 필압 프리셋(standard/soft/firm)으로 매핑한다. */
-export function mapPressurePresetToFoleyCurve(
-  preset: PressureCurvePresetId | "soft" | "hard" | "s-curve",
-): StudioPressureCurvePreset {
-  if (preset === "soft-ink" || preset === "soft") return "soft";
-  if (
-    preset === "firm-gpen" ||
-    preset === "expressive-brush" ||
-    preset === "hard" ||
-    preset === "s-curve"
-  ) {
-    return "firm";
-  }
-  return "standard";
-}
-
 export function formatPressurePresetLabel(
-  preset: PressureCurvePresetId,
+  preset: StudioPressureCurvePreset,
   bt: (ko: string, en: string) => string,
 ): string {
-  if (preset === "soft-ink") return bt("필압 부드러움", "Pressure soft");
-  if (preset === "firm-gpen") return bt("필압 단단한 G펜", "Pressure firm G-Pen");
-  if (preset === "expressive-brush") return bt("필압 강약 강조", "Pressure expressive");
-  return bt("필압 표준", "Pressure linear");
+  if (preset === "soft") return bt("필압 부드러움", "Pressure soft");
+  if (preset === "firm") return bt("필압 단단함", "Pressure firm");
+  return bt("필압 표준", "Pressure standard");
 }
 
 export function resolveNextSymmetryMode(current: string | undefined): StudioDrawingErgonomicsSymmetryType {
@@ -209,7 +178,7 @@ export function formatStabilizerLabel(
 
 export interface StudioAuxiliaryToolsCountInput {
   readonly stabilizer: number;
-  readonly pressurePreset: PressureCurvePresetId;
+  readonly pressurePreset: StudioPressureCurvePreset;
   readonly quickShapeEnabled: boolean;
   readonly sizeLocked: boolean;
   readonly canvasFlipH: boolean;
@@ -226,7 +195,7 @@ export function countActiveAuxiliaryTools(input: StudioAuxiliaryToolsCountInput)
     input.symmetryType !== "none";
   return (
     (input.stabilizer > 0 ? 1 : 0) +
-    (input.pressurePreset !== "linear" ? 1 : 0) +
+    (input.pressurePreset !== "standard" ? 1 : 0) +
     (input.quickShapeEnabled ? 1 : 0) +
     (input.sizeLocked ? 1 : 0) +
     (input.canvasFlipH ? 1 : 0) +

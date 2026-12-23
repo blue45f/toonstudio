@@ -1,8 +1,9 @@
 /**
  * `/studio/canvas` 라이브 포인터 루프와 실시간 필기감 이펙트(`StudioNibTactileVfxOverlay`)를
- * 지연 `import()`로 연결하는 메모리 전용 경량 브리지.
- * - 브라우저 영속 키-값 저장소(`localStorage`/`sessionStorage`)를 사용하지 않는다.
+ * 지연 `import()`로 연결하는 경량 브리지. 고른 값은 `studio-pen-feel-preference`가 기억한다.
  */
+import { readStudioPenFeel, writeStudioPenFeel } from "../input-settings/studio-pen-feel-preference";
+
 import type { NibTactileVfxMode, NibVfxPointerSample } from "../brush/nib-particle-vfx/nib-tactile-vfx-engine";
 
 export type { NibTactileVfxMode, NibVfxPointerSample };
@@ -14,7 +15,7 @@ interface LiveNibVfxBridgeModule {
   readonly setStudioNibVfxMode: (mode: NibTactileVfxMode) => void;
 }
 
-let liveNibVfxMode: NibTactileVfxMode = "subtle";
+let liveNibVfxMode: NibTactileVfxMode = readStudioPenFeel("nib", STUDIO_LIVE_NIB_VFX_ORDER) ?? "subtle";
 const liveNibVfxModeListeners = new Set<(mode: NibTactileVfxMode) => void>();
 let liveNibVfxModule: LiveNibVfxBridgeModule | null = null;
 let liveNibVfxLoadPromise: Promise<LiveNibVfxBridgeModule | null> | null = null;
@@ -47,6 +48,7 @@ export const getLiveNibVfxMode = (): NibTactileVfxMode => liveNibVfxMode;
 export const setLiveNibVfxMode = (mode: NibTactileVfxMode): NibTactileVfxMode => {
   const next: NibTactileVfxMode = mode === "vivid" || mode === "off" || mode === "subtle" ? mode : "subtle";
   liveNibVfxMode = next;
+  writeStudioPenFeel("nib", next);
   liveNibVfxModule?.setStudioNibVfxMode(next);
   for (const listener of [...liveNibVfxModeListeners]) listener(next);
   return next;

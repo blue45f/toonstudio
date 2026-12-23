@@ -20,8 +20,9 @@ import {
   type StudioDrawingErgonomicsSymmetryType,
 } from "./StudioDrawingQuickErgonomicsBar";
 import { StudioDrawingInputHudStrip, StudioDrawingWorkflowStagePills } from "./StudioDrawingInputHudStrip";
-import { mapPressurePresetToFoleyCurve } from "./studio-drawing-ergonomics-presets";
+
 import {
+  getStudioPressureCurveGamma,
   getStudioPressureCurvePreset,
   setStudioPressureCurvePreset,
 } from "./studio-live-stroke-foley-bridge";
@@ -434,55 +435,31 @@ describe("StudioDrawingQuickErgonomicsBar", () => {
     expect(screen.queryByRole("button", { name: "투명색으로 칠하기" })).toBeNull();
   });
 
-  it("필압 베지어 곡선 프리셋 버튼이 표준 -> 부드러움 -> 단단한 G펜 -> 강약 강조 -> 표준 순으로 순환하고 제어점을 전달한다", () => {
-    const onChangePressureCurvePreset = vi.fn();
-    const session = createErgonomicsSession({
-      onChangePressureCurvePreset,
-    });
-
-    render(<StudioDrawingQuickErgonomicsBar session={session} />);
-
-    const linearBtn = screen.getByRole("button", { name: "필압 표준" });
+  it("필압 단추는 획에 실제로 쓰이는 값을 보여 주고, 고를 때마다 다른 값이 된다", () => {
+    const session = createErgonomicsSession();
+    const { unmount } = render(<StudioDrawingQuickErgonomicsBar session={session} />);
     expect(document.querySelectorAll("[data-studio-pressure-curve]")).toHaveLength(1);
-    expect(linearBtn.getAttribute("aria-pressed")).toBe("false");
-    expect(linearBtn.getAttribute("data-studio-pressure-preset")).toBe("linear");
-    expect(linearBtn.getAttribute("data-studio-pressure-curve")).toBe("standard");
-    expect(getStudioPressureCurvePreset()).toBe("standard");
-    fireEvent.click(linearBtn);
 
-    const softBtn = screen.getByRole("button", { name: "필압 부드러움" });
-    expect(softBtn.getAttribute("aria-pressed")).toBe("true");
-    expect(softBtn.getAttribute("data-studio-pressure-preset")).toBe("soft-ink");
-    expect(softBtn.getAttribute("data-studio-pressure-curve")).toBe("soft");
-    expect(getStudioPressureCurvePreset()).toBe("soft");
-    expect(onChangePressureCurvePreset).toHaveBeenLastCalledWith("soft-ink", {
-      x1: 0.15,
-      y1: 0.45,
-      x2: 0.55,
-      y2: 0.9,
+    const steps = [["필압 표준", "standard"], ["필압 부드러움", "soft"], ["필압 단단함", "firm"]] as const;
+    const gammas = steps.map(([name, preset]) => {
+      const button = screen.getByRole("button", { name });
+      expect(button.getAttribute("data-studio-pressure-curve")).toBe(preset);
+      expect(button.getAttribute("aria-pressed")).toBe(String(preset !== "standard"));
+      expect(getStudioPressureCurvePreset()).toBe(preset);
+      const gamma = getStudioPressureCurveGamma();
+      fireEvent.click(button);
+      return gamma;
     });
-    fireEvent.click(softBtn);
+    expect(new Set(gammas).size).toBe(steps.length);
+    expect(screen.getByRole("button", { name: "필압 표준" })).toBeTruthy();
 
-    const firmBtn = screen.getByRole("button", { name: "필압 단단한 G펜" });
-    expect(firmBtn.getAttribute("data-studio-pressure-preset")).toBe("firm-gpen");
-    expect(firmBtn.getAttribute("data-studio-pressure-curve")).toBe("firm");
+    // 다른 화면에 갔다가 돌아오면 막대가 새로 만들어진다. 그때도 실제로 쓰이는 값을 보여 준다.
+    fireEvent.click(screen.getByRole("button", { name: "필압 표준" }));
+    fireEvent.click(screen.getByRole("button", { name: "필압 부드러움" }));
+    unmount();
+    render(<StudioDrawingQuickErgonomicsBar session={session} />);
     expect(getStudioPressureCurvePreset()).toBe("firm");
-    fireEvent.click(firmBtn);
-
-    const expressiveBtn = screen.getByRole("button", { name: "필압 강약 강조" });
-    expect(expressiveBtn.getAttribute("data-studio-pressure-preset")).toBe("expressive-brush");
-    expect(expressiveBtn.getAttribute("data-studio-pressure-curve")).toBe("firm");
-    expect(getStudioPressureCurvePreset()).toBe("firm");
-    fireEvent.click(expressiveBtn);
-
-    expect(screen.getByRole("button", { name: "필압 표준" }).getAttribute("aria-pressed")).toBe(
-      "false",
-    );
-    expect(getStudioPressureCurvePreset()).toBe("standard");
-    expect(mapPressurePresetToFoleyCurve("linear")).toBe("standard");
-    expect(mapPressurePresetToFoleyCurve("soft")).toBe("soft");
-    expect(mapPressurePresetToFoleyCurve("hard")).toBe("firm");
-    expect(mapPressurePresetToFoleyCurve("s-curve")).toBe("firm");
+    expect(screen.getByRole("button", { name: "필압 단단함" }).getAttribute("aria-pressed")).toBe("true");
   });
 
   it("도형 스냅은 지역 값이 아니라 세션의 실제 상태(quickShapeActive)를 보이고 실제 처리기(toggleQuickShape)를 부른다", () => {

@@ -18,7 +18,6 @@ import {
 } from "../brush/studio-rebelle-physics-store";
 import { RebelleLightAnglePreviewSvg } from "../brush/StudioRebelleVisualWidgets";
 import type { StudioTactileReliefMode } from "../brush/studio-tactile-physical-relief-runtime";
-import type { PressureCurvePresetId } from "../drawing/studio-pressure-curve-and-colordrop";
 import {
   isStudioSupergapRuntimeHubOpen,
   STUDIO_SUPERGAP_RUNTIME_HUB_PANEL_ID,
@@ -34,7 +33,7 @@ import {
   setLiveFoleyPreset,
   subscribeLiveFoleyState,
 } from "./studio-live-stroke-foley-bridge";
-import type { StudioFoleyPresetId } from "./studio-live-stroke-foley-bridge";
+import type { StudioFoleyPresetId, StudioPressureCurvePreset } from "./studio-live-stroke-foley-bridge";
 import { getLiveNibVfxMode, setLiveNibVfxMode, subscribeLiveNibVfxMode } from "./studio-live-nib-vfx-bridge";
 import type { NibTactileVfxMode } from "./studio-live-nib-vfx-bridge";
 
@@ -143,8 +142,8 @@ export function StudioDrawingOptionSegments({
   readonly blockedReasonId?: string;
   readonly stabilizer: number;
   readonly onStabilizer: (next: number) => void;
-  readonly pressurePreset: PressureCurvePresetId;
-  readonly onPressurePreset: (next: PressureCurvePresetId) => void;
+  readonly pressurePreset: StudioPressureCurvePreset;
+  readonly onPressurePreset: (next: StudioPressureCurvePreset) => void;
   readonly symmetry?: string;
   readonly onSymmetry?: (next: StudioDrawingErgonomicsSymmetryType) => void;
   readonly onPushCue?: (keycap: string, label: string, value?: string) => void;
@@ -220,15 +219,14 @@ export function StudioDrawingOptionSegments({
         disabled={blocked}
         describedBy={describedBy}
       />
-      <StudioOptionSegmentGroup<PressureCurvePresetId>
+      <StudioOptionSegmentGroup<StudioPressureCurvePreset>
         id="pressure"
         label={bt("필압", "Pressure")}
         value={pressurePreset}
         segments={[
-          { value: "linear", label: bt("표준", "Linear") },
-          { value: "soft-ink", label: bt("부드러움", "Soft") },
-          { value: "firm-gpen", label: bt("단단함", "Firm") },
-          { value: "expressive-brush", label: bt("강약", "Expressive") },
+          { value: "standard", label: bt("표준", "Standard") },
+          { value: "soft", label: bt("부드러움", "Soft") },
+          { value: "firm", label: bt("단단함", "Firm") },
         ]}
         onChange={onPressurePreset}
         disabled={blocked}
