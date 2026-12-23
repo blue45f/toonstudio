@@ -229,3 +229,27 @@ describe("다중 선택 공통 선 스타일 — 잠금과 지우개", () => {
     expect((seen.at(-1) ?? []).map((element) => (element as DrawEl).strokeWidth)).toEqual([7, 20]);
   });
 });
+
+describe("다중 선택 획 불투명도", () => {
+  const stroke = (id: string, extra: Partial<DrawEl> = {}): DrawEl =>
+    ({ id, type: "draw", kind: "freehand", mode: "pen", brush: "pen", stroke: "#111111", strokeWidth: 4, sampleSpacing: 1, points: [0, 0, 9, 9], groupId: "sketch", opacity: 1, ...extra }) as DrawEl;
+  const groups: LayerGroup[] = [{ id: "sketch", name: "밑그림" }];
+
+  it("레이어를 통째로 골랐을 때만 보여 주고, 지우개 획을 뺀 획에만 건다", () => {
+    const eraser = stroke("지우개", { mode: "eraser", brush: undefined });
+    const elements = [stroke("a"), stroke("b"), eraser];
+    const model = modelFor(elements, { groups: [{ ...groups[0]!, compositePath: [{ id: "erase:sketch" }] }] });
+    render(<StudioInspectorMultiSelectionSection model={model} />);
+    const slider = screen.getByRole("slider", { name: "획 불투명도" }) as HTMLInputElement;
+    expect([slider.value, slider.getAttribute("aria-valuetext")]).toEqual(["100", "100%"]);
+    fireEvent.change(slider, { target: { value: "40" } });
+    const dimmed = { opacity: 0.4, paintModel: "layered-flow-v1" };
+    expect(model.commitCoalesced).toHaveBeenCalledWith([{ ...elements[0], ...dimmed }, { ...elements[1], ...dimmed }, eraser], expect.stringContaining("opacity:multi:"));
+  });
+
+  it("일부만 골랐으면 위의 불투명도 칸과 같은 일을 하므로 보여 주지 않는다", () => {
+    const elements = [stroke("a"), stroke("b"), stroke("c")];
+    render(<StudioInspectorMultiSelectionSection model={modelFor(elements, { groups, marqueeIds: ["a", "b"] })} />);
+    expect(screen.queryByRole("slider", { name: "획 불투명도" })).toBeNull();
+  });
+});

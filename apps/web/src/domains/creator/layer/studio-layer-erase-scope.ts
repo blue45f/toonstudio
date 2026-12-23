@@ -21,12 +21,13 @@ export function isStudioEraseStroke(element: El): boolean {
     && (element.mode === "eraser" || resolveStudioBrushRuntimeContract(element.brush)?.operation === "erase");
 }
 
-function isClipped(element: El): boolean {
+/** 바로 아래의 것으로 잘리는 요소인지. */
+export function isStudioClippedElement(element: El): boolean {
   return element.type === "adjustment" ? element.clipToBelow === true : element.clipBelow === true;
 }
 
 /** 요소가 아래 그림과 섞이는 방식. 한 가지로 말할 수 없으면 null이다. */
-function backdropBlend(element: El): string | null {
+export function studioBackdropBlend(element: El): string | null {
   if (element.type === "adjustment" || (element.type === "image" && element.adjustmentLayer)) return null;
   const blendMode: string | undefined = element.blendMode;
   if (blendMode !== undefined && blendMode !== NORMAL && blendMode !== "normal") return blendMode;
@@ -41,7 +42,7 @@ function backdropBlend(element: El): string | null {
 function clipsSomethingOutside(layerId: string, elements: readonly El[]): boolean {
   let base: El | null = null;
   for (const element of elements) {
-    if (!isClipped(element)) base = element;
+    if (!isStudioClippedElement(element)) base = element;
     else if (element.groupId !== layerId && base?.groupId === layerId) return true;
   }
   return false;
@@ -64,8 +65,8 @@ function eraseFolder(layer: LayerGroup, elements: readonly El[], waiting: readon
   for (const element of [...elements, ...waiting]) {
     if (element.groupId !== layer.id) continue;
     // 이미 지우개를 쓴 레이어는 작가가 아래까지 지워진 모습으로 보고 있다. 바꾸면 지운 그림이 되살아난다.
-    if (isStudioEraseStroke(element) || isClipped(element)) return null;
-    const blend = backdropBlend(element);
+    if (isStudioEraseStroke(element) || isStudioClippedElement(element)) return null;
+    const blend = studioBackdropBlend(element);
     if (blend === null) return null;
     blends.add(blend);
   }

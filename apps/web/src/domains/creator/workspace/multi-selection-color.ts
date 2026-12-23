@@ -1,4 +1,5 @@
 import { normalizeHexColor } from "../color/color-utils";
+import { studioElementOpacityPatch } from "../layer/studio-layer-opacity";
 
 import type {
   BubbleEl,
@@ -231,4 +232,27 @@ export function applyStudioMultiSelectionStrokeWidth(
   });
 
   return changed ? next : [...elements];
+}
+
+/** 그은 획. 지우개 획은 옅게 하면 지운 그림이 비치므로 뺀다. */
+const isDrawnStroke = (element: El): element is DrawEl => element.type === "draw" && !isEraserStroke(element);
+
+/** 고른 획이 저마다 가진 불투명도. 획이 없으면 null이고, 섞여 있으면 첫 획의 값을 대표로 쓴다. */
+export function resolveStudioMultiSelectionStrokeOpacity(
+  elements: readonly El[], selectedIds: readonly string[], options: StudioMultiSelectionTargetOptions = {},
+): { readonly value: number; readonly mixed: boolean } | null {
+  const selected = new Set(selectedIds);
+  const opacities = elements.flatMap((element) => (selected.has(element.id) && isDrawnStroke(element) && !options.isLocked?.(element) ? [element.opacity ?? 1] : []));
+  const [value] = opacities;
+  return value === undefined ? null : { value, mixed: opacities.some((opacity) => Math.abs(opacity - value) > 0.005) };
+}
+
+export function applyStudioMultiSelectionStrokeOpacity(
+  elements: readonly El[], selectedIds: readonly string[], opacity: number, options: StudioMultiSelectionTargetOptions = {},
+): El[] {
+  const selected = new Set(selectedIds);
+  const next = Math.min(1, Math.max(0, opacity));
+  return elements.map((element) => (selected.has(element.id) && isDrawnStroke(element) && !options.isLocked?.(element) && (element.opacity ?? 1) !== next
+    ? { ...element, ...studioElementOpacityPatch(element, next) } as El
+    : element));
 }

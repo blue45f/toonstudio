@@ -34,6 +34,8 @@ import { cn } from "@/shared/lib/utils";
 
 export interface StudioFigmaDesignPanelProps {
   readonly metrics: StudioFigmaSelectionLayoutMetrics | null;
+  /** 레이어 하나를 통째로 골랐으면 그 이름. 불투명도가 레이어 한 장에 걸린다. */
+  readonly layerName?: string | undefined;
   /** 길이를 «페이지 너비 %»로 볼 때의 기준. */
   readonly pageWidth: number;
   readonly disabled?: boolean;
@@ -50,6 +52,7 @@ export interface StudioFigmaDesignPanelProps {
 
 export function StudioFigmaDesignPanel({
   metrics,
+  layerName,
   pageWidth,
   disabled = false,
   disabledReason = null,
@@ -128,15 +131,17 @@ export function StudioFigmaDesignPanel({
     >
       <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,7rem)] items-end gap-2">
         <div className="min-w-0">
-          <p className="text-xs font-extrabold tracking-tight text-fg">
-            {multi ? `${metrics.elementCount}개 선택 · 공통 속성` : "선택 대상"}
+          <p className="truncate text-xs font-extrabold tracking-tight text-fg" title={layerName}>
+            {layerName ? `${layerName} · 모두 ${metrics.elementCount}개` : multi ? `${metrics.elementCount}개 선택 · 공통 속성` : "선택 대상"}
           </p>
           <p className="truncate text-xs font-medium text-fg-3">
-            {multi
-              ? precisionControls
-                ? "위치, 크기, 회전, 불투명도를 묶음 전체에 적용해요"
-                : "위치와 불투명도는 묶음 전체에 함께 적용돼요"
-              : "위치·크기는 캔버스 핸들 또는 아래 변형에서"}
+            {layerName
+              ? "불투명도는 레이어 전체에 걸려요"
+              : multi
+                ? precisionControls
+                  ? "위치, 크기, 회전, 불투명도를 묶음 전체에 적용해요"
+                  : "위치와 불투명도는 묶음 전체에 함께 적용돼요"
+                : "위치·크기는 캔버스 핸들 또는 아래 변형에서"}
           </p>
         </div>
         <StudioTransformField
