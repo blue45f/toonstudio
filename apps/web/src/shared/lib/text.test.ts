@@ -13,7 +13,9 @@ describe("여러 줄 입력 칸의 안내", () => {
     expect(packs.length).toBeGreaterThan(70);
     for (const file of packs) {
       const { "studio.bubble.inputPlaceholder": text = "" } = JSON.parse(read(`public/i18n/studio/${file}`)) as Record<string, string>;
-      if (!text) continue;
+      const { "studio.bubble.inputPlaceholder": authored } = JSON.parse(read(`public/i18n/studio/bubble/${file}`)) as Record<string, string>;
+      expect(authored, file).toBe(text);
+      expect(text, file).not.toBe("");
       expect(withLineBreaks(text), file).not.toContain("\\");
       expect(withLineBreaks(text).split("\n"), file).toHaveLength(3);
     }
