@@ -27,10 +27,23 @@ fn setup_starter_env() -> (
     CreatorMarketplaceAttachmentRuntime,
 ) {
     let storage = Arc::new(InMemoryStorage::new());
-    seed_user(&storage, "11111111-1111-4111-8111-111111111111", "user", "active");
-    seed_user(&storage, "22222222-2222-4222-8222-222222222222", "user", "active");
+    seed_user(
+        &storage,
+        "11111111-1111-4111-8111-111111111111",
+        "user",
+        "active",
+    );
+    seed_user(
+        &storage,
+        "22222222-2222-4222-8222-222222222222",
+        "user",
+        "active",
+    );
     let state = CoreState::with_storage(
-        ServerConfig::from_env_map(|_| None).expect("config"),
+        ServerConfig::from_env_map(|key| {
+            (key == "COMMERCE_MOCK_PAYMENTS_ENABLED").then(|| "true".into())
+        })
+        .expect("config"),
         storage,
         "in-memory",
     );
@@ -50,8 +63,18 @@ fn all_394_starter_manifests_pass_rust_manifest_validation_and_cover_7_kinds() {
     for (id, rec) in starters {
         assert_eq!(id, &rec.id);
         let canon = canonicalize_json(&rec.manifest).expect("starter manifest canonical json");
-        assert_eq!(sha256_hex(canon.as_bytes()), rec.manifest_hash, "hash mismatch for {}", rec.id);
-        assert_eq!(canon.len(), rec.manifest_byte_size, "byte size mismatch for {}", rec.id);
+        assert_eq!(
+            sha256_hex(canon.as_bytes()),
+            rec.manifest_hash,
+            "hash mismatch for {}",
+            rec.id
+        );
+        assert_eq!(
+            canon.len(),
+            rec.manifest_byte_size,
+            "byte size mismatch for {}",
+            rec.id
+        );
 
         let raw_obj = rec
             .manifest
@@ -59,7 +82,11 @@ fn all_394_starter_manifests_pass_rust_manifest_validation_and_cover_7_kinds() {
             .expect("starter manifest must be json object");
         match validate_publish_manifest(raw_obj) {
             Ok(validated) => {
-                assert_eq!(validated.manifest_hash, rec.manifest_hash, "hash mismatch for {}", rec.id);
+                assert_eq!(
+                    validated.manifest_hash, rec.manifest_hash,
+                    "hash mismatch for {}",
+                    rec.id
+                );
                 assert_eq!(
                     validated.manifest_byte_size, rec.manifest_byte_size,
                     "byte size mismatch for {}",
@@ -174,7 +201,9 @@ fn starter_catalog_paginates_all_394_and_resolves_publishers_detail_library_and_
         &rt,
         &make_req(
             HttpMethod::Get,
-            &format!("/api/creator/marketplace/resources?publisher={OFFICIAL_STARTER_ACCOUNT_ID}&limit=5"),
+            &format!(
+                "/api/creator/marketplace/resources?publisher={OFFICIAL_STARTER_ACCOUNT_ID}&limit=5"
+            ),
             vec![],
             None,
         ),
@@ -187,7 +216,10 @@ fn starter_catalog_paginates_all_394_and_resolves_publishers_detail_library_and_
         .cloned()
         .unwrap_or_default();
     assert!(!official_items.is_empty());
-    assert_eq!(official_items[0]["publisher"]["name"], json!("ToonStudio 공식"));
+    assert_eq!(
+        official_items[0]["publisher"]["name"],
+        json!("ToonStudio 공식")
+    );
     assert_eq!(official_items[0]["publisher"]["avatar"], json!("#b4532a"));
 
     let cc0_res = handle(
@@ -209,7 +241,10 @@ fn starter_catalog_paginates_all_394_and_resolves_publishers_detail_library_and_
         .cloned()
         .unwrap_or_default();
     assert!(!cc0_items.is_empty());
-    assert_eq!(cc0_items[0]["publisher"]["name"], json!("ToonStudio 검수 CC0"));
+    assert_eq!(
+        cc0_items[0]["publisher"]["name"],
+        json!("ToonStudio 검수 CC0")
+    );
     assert_eq!(cc0_items[0]["publisher"]["avatar"], json!("#3b82f6"));
 
     // 브러시 스타터 1건 상세 -> 이력 -> 식별자 -> 획득 -> Studio 설치 확인 -> 라이브러리 -> 댓글 왕복
@@ -223,7 +258,12 @@ fn starter_catalog_paginates_all_394_and_resolves_publishers_detail_library_and_
         &state,
         &ledger,
         &rt,
-        &make_req(HttpMethod::Get, &format!("/api/creator/marketplace/resources/{bid}"), vec![], None),
+        &make_req(
+            HttpMethod::Get,
+            &format!("/api/creator/marketplace/resources/{bid}"),
+            vec![],
+            None,
+        ),
         &anon_ctx(),
     )
     .expect("detail")
@@ -261,7 +301,10 @@ fn starter_catalog_paginates_all_394_and_resolves_publishers_detail_library_and_
     )
     .expect("history")
     .expect("matched");
-    assert_eq!(body_json(&history)["items"].as_array().expect("arr").len(), 1);
+    assert_eq!(
+        body_json(&history)["items"].as_array().expect("arr").len(),
+        1
+    );
 
     let target = handle(
         &state,
@@ -279,7 +322,10 @@ fn starter_catalog_paginates_all_394_and_resolves_publishers_detail_library_and_
     .expect("matched");
     let target_json = body_json(&target);
     assert_eq!(target_json["state"], json!("available"));
-    let lpid = target_json["logicalPackId"].as_str().expect("lpid").to_string();
+    let lpid = target_json["logicalPackId"]
+        .as_str()
+        .expect("lpid")
+        .to_string();
 
     let acq = handle(
         &state,
@@ -321,12 +367,20 @@ fn starter_catalog_paginates_all_394_and_resolves_publishers_detail_library_and_
         &state,
         &ledger,
         &rt,
-        &make_req(HttpMethod::Get, "/api/creator/marketplace/library", vec![], None),
+        &make_req(
+            HttpMethod::Get,
+            "/api/creator/marketplace/library",
+            vec![],
+            None,
+        ),
         &user_ctx(buyer_id),
     )
     .expect("list library")
     .expect("matched");
-    let lib_items = body_json(&lib)["items"].as_array().cloned().unwrap_or_default();
+    let lib_items = body_json(&lib)["items"]
+        .as_array()
+        .cloned()
+        .unwrap_or_default();
     assert_eq!(lib_items.len(), 1);
     assert_eq!(lib_items[0]["catalog"]["state"], json!("available"));
     assert_eq!(lib_items[0]["confirmation"]["state"], json!("confirmed"));
@@ -422,7 +476,10 @@ fn paid_mode_commerce_contract_and_credit_checkout_unlock_library_acquisition() 
     assert_eq!(qj["resourceId"], json!(card_starter.id));
     assert_eq!(
         qj["productId"],
-        json!(format!("{}/{}", card_starter.publisher_id, card_starter.package_id))
+        json!(format!(
+            "{}/{}",
+            card_starter.publisher_id, card_starter.package_id
+        ))
     );
     assert_eq!(qj["productType"], json!("market-resource"));
     assert_eq!(qj["checkoutRequired"], json!(true));
@@ -435,7 +492,10 @@ fn paid_mode_commerce_contract_and_credit_checkout_unlock_library_acquisition() 
         &state.creator_marketplace_attachments,
         &make_req(
             HttpMethod::Post,
-            &format!("/api/creator/marketplace/library/acquisitions/{}", card_starter.id),
+            &format!(
+                "/api/creator/marketplace/library/acquisitions/{}",
+                card_starter.id
+            ),
             vec![],
             None,
         ),
@@ -459,7 +519,10 @@ fn paid_mode_commerce_contract_and_credit_checkout_unlock_library_acquisition() 
     assert_eq!(ord_res.status, 201);
     let oj = body_json(&ord_res);
     let order_id = oj["orderId"].as_str().expect("orderId").to_string();
-    let mock_key = oj["mockPaymentKey"].as_str().expect("mockPaymentKey").to_string();
+    let mock_key = oj["mockPaymentKey"]
+        .as_str()
+        .expect("mockPaymentKey")
+        .to_string();
     assert_eq!(oj["productId"], qj["productId"]);
     assert_eq!(oj["amount"], json!(300));
 
@@ -484,7 +547,10 @@ fn paid_mode_commerce_contract_and_credit_checkout_unlock_library_acquisition() 
         &state.creator_marketplace_attachments,
         &make_req(
             HttpMethod::Post,
-            &format!("/api/creator/marketplace/library/acquisitions/{}", card_starter.id),
+            &format!(
+                "/api/creator/marketplace/library/acquisitions/{}",
+                card_starter.id
+            ),
             vec![],
             None,
         ),
@@ -531,7 +597,10 @@ fn paid_mode_commerce_contract_and_credit_checkout_unlock_library_acquisition() 
         &state.creator_marketplace_attachments,
         &make_req(
             HttpMethod::Post,
-            &format!("/api/creator/marketplace/library/acquisitions/{}", credit_starter.id),
+            &format!(
+                "/api/creator/marketplace/library/acquisitions/{}",
+                credit_starter.id
+            ),
             vec![],
             None,
         ),
@@ -541,3 +610,9 @@ fn paid_mode_commerce_contract_and_credit_checkout_unlock_library_acquisition() 
     .expect("matched");
     assert_eq!(acq_credit.status, 200);
 }
+
+#[path = "tests_checkout_boundaries.rs"]
+mod checkout_boundaries;
+
+#[path = "tests_checkout_pg.rs"]
+mod checkout_pg;

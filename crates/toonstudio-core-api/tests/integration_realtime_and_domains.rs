@@ -366,6 +366,7 @@ fn commerce_checkout_idempotency_amount_mismatch_webhook_and_admin_ops() {
     );
     assert_eq!(ord1.status, 201);
     let order_id = ord1.json()["orderId"].as_str().unwrap().to_string();
+    let mock_payment_key = ord1.json()["mockPaymentKey"].as_str().unwrap().to_string();
 
     let ord2 = client.send(
         "POST",
@@ -391,7 +392,7 @@ fn commerce_checkout_idempotency_amount_mismatch_webhook_and_admin_ops() {
         "POST",
         "/api/commerce/confirm",
         &buyer_hdrs,
-        json!({ "orderId": order_id, "paymentKey": "pk-1", "amount": 1200 })
+        json!({ "orderId": order_id, "paymentKey": mock_payment_key, "amount": 1200 })
             .to_string()
             .as_bytes(),
     );
@@ -420,7 +421,18 @@ fn commerce_checkout_idempotency_amount_mismatch_webhook_and_admin_ops() {
             .to_string()
             .as_bytes(),
     );
-    assert_eq!(webhook.status, 200);
+    assert_eq!(webhook.status, 400); // 외부 웹훅으로 모의 결제를 취소할 수는 없다.
+    assert_eq!(
+        client
+            .send(
+                "POST",
+                &format!("/api/admin/commerce/orders/{order_id}/cancel"),
+                &admin_hdrs,
+                b"{}"
+            )
+            .status,
+        200
+    );
     let orders_revoked = client.send(
         "GET",
         "/api/commerce/orders",

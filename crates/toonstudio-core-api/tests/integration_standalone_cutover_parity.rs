@@ -86,7 +86,8 @@ fn standalone_shared_rate_limiter_enforces_guest_token_limit_and_exempts_health(
     for idx in 0..30 {
         let res = client.send("POST", "/api/creator/review/test-rate-limit", &[], b"{}");
         assert_ne!(
-            res.status, 429,
+            res.status,
+            429,
             "request {} should not be rate limited",
             idx + 1
         );
@@ -177,6 +178,27 @@ fn mixed_strangler_mode_avoids_double_counting_proxied_routes_and_counts_native_
     );
     assert_eq!(state.rate_limiter.active_bucket_count(), 0);
 
+    for (method, path) in [
+        ("GET", "/api/commerce/config"),
+        ("POST", "/api/commerce/market/fixture/orders"),
+        ("POST", "/api/membership/marketplace/credit-payment"),
+        ("POST", "/api/commerce/confirm"),
+        ("POST", "/api/admin/commerce/orders/fixture/cancel"),
+        ("POST", "/api/commerce/webhooks/toss"),
+    ] {
+        let response = client.send(
+            method,
+            path,
+            &[],
+            if method == "POST" { b"{}" } else { b"" },
+        );
+        assert_eq!(response.status, 200, "{method} {path}");
+        assert_eq!(
+            response.header("x-toonstudio-proxy"),
+            Some("strangler-legacy")
+        );
+    }
+    assert_eq!(state.rate_limiter.active_bucket_count(), 0);
     let seen = recorded.lock().unwrap().clone();
     assert_eq!(
         seen,
@@ -184,6 +206,12 @@ fn mixed_strangler_mode_avoids_double_counting_proxied_routes_and_counts_native_
             "GET /api/community/posts",
             "GET /api/integrations/developer-manifest",
             "POST /api/fortune/source/zodiac",
+            "GET /api/commerce/config",
+            "POST /api/commerce/market/fixture/orders",
+            "POST /api/membership/marketplace/credit-payment",
+            "POST /api/commerce/confirm",
+            "POST /api/admin/commerce/orders/fixture/cancel",
+            "POST /api/commerce/webhooks/toss",
         ]
     );
 
@@ -218,7 +246,10 @@ fn standalone_developer_manifest_serves_exact_fixture_etag_head_and_conditional_
         let get_res = client.send("GET", path, &[], &[]);
         assert_eq!(get_res.status, 200);
         assert_eq!(get_res.header("etag"), Some(MANIFEST_ETAG));
-        assert_eq!(get_res.header("cache-control"), Some(MANIFEST_CACHE_CONTROL));
+        assert_eq!(
+            get_res.header("cache-control"),
+            Some(MANIFEST_CACHE_CONTROL)
+        );
         assert_eq!(
             get_res.header("content-type"),
             Some("application/json; charset=utf-8")
@@ -302,4 +333,46 @@ fn standalone_fortune_source_zodiac_returns_deterministic_201_and_validates_payl
 
     drop(client);
     handle.shutdown();
+}
+
+#[test]
+fn production_mixed_commerce_remains_nest_authoritative() {
+    let recorded = Arc::new(Mutex::new(Vec::new()));
+    let (up_addr, up_stop, up_thread) = spawn_mock_nest_upstream(recorded.clone());
+    let mut cfg = base_config();
+    cfg.node_env = "production".into();
+    cfg.legacy_api_upstream_url = Some(format!("http://{up_addr}"));
+    let (state, handle) = start_with_state(cfg);
+    assert!(!state.rust_db_authoritative());
+    let mut client = KeepAliveClient::connect(handle.addr());
+    for (method, path) in [
+        ("GET", "/api/commerce/config"),
+        ("GET", "/api/commerce/market/fixture/quote"),
+        ("POST", "/api/commerce/market/fixture/orders"),
+        ("POST", "/api/commerce/confirm"),
+        ("POST", "/api/admin/commerce/orders/fixture/cancel"),
+        ("POST", "/api/membership/marketplace/credit-payment"),
+        (
+            "POST",
+            "/api/creator/marketplace/library/acquisitions/fixture",
+        ),
+    ] {
+        let response = client.send(
+            method,
+            path,
+            &[],
+            if method == "POST" { b"{}" } else { b"" },
+        );
+        assert_eq!(response.status, 200, "{method} {path}: {}", response.text());
+        assert_eq!(
+            response.header("x-toonstudio-proxy"),
+            Some("strangler-legacy")
+        );
+        assert_eq!(response.json()["target"], path);
+    }
+    drop(client);
+    handle.shutdown();
+    up_stop.store(true, Ordering::SeqCst);
+    let _ = TcpStream::connect(up_addr);
+    let _ = up_thread.join();
 }
