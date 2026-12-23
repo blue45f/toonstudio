@@ -288,7 +288,7 @@ export interface StudioShortcutHandlerContext {
  */
 export function buildStudioShortcutHandler(
   ctx: StudioShortcutHandlerContext
-): (e: KeyboardEvent) => void {
+): (e: KeyboardEvent, shortcuts?: StudioAppSettings["shortcuts"]) => void {
   const {
     openSmartShapeEditor,
     activateDrawToolWithProperties,
@@ -481,8 +481,8 @@ export function buildStudioShortcutHandler(
   } = ctx;
   // 본문 들여쓰기(6칸)는 StudioPage 원본 그대로 보존한다 — 소스 스캔 경계 테스트들의
   // 들여쓰기 포함 마커('\n      } else if (' 등)가 추출 후에도 같은 텍스트를 찾도록.
-  return (pressed: KeyboardEvent) => {
-      const e = readStudioSettingsKey(pressed, appSettingsRef.current.shortcuts);
+  return (pressed: KeyboardEvent, shortcuts = appSettingsRef.current.shortcuts) => {
+      const e = readStudioSettingsKey(pressed, shortcuts);
       // 탭·메뉴·캔버스 내부 위젯이 이미 소비한 키는 전역 원고 편집 명령으로 다시 실행하지 않는다.
       if (e.defaultPrevented) return;
       if (e.isComposing || e.keyCode === 229) return;
@@ -551,7 +551,7 @@ export function buildStudioShortcutHandler(
       if (
         e.code === "KeyC" && e.shiftKey && !mod && !e.altKey && !e.repeat
         && !(drawingShortcutStateRef.current.tool === "draw"
-          && matchStudioShortcut(appSettingsRef.current.shortcuts["toggle-transparent-color"], e))
+          && matchStudioShortcut(shortcuts["toggle-transparent-color"], e))
       ) {
         e.preventDefault();
         setStudioCommentPinsHidden((hidden) => {
@@ -562,7 +562,7 @@ export function buildStudioShortcutHandler(
         return;
       }
 
-      const sc = appSettingsRef.current.shortcuts;
+      const sc = shortcuts;
       if (!e.repeat && matchStudioShortcut(sc["correct-current-stroke"], e) && openSmartShapeEditor) {
         e.preventDefault(); openSmartShapeEditor(); return;
       }
@@ -791,7 +791,7 @@ export function buildStudioShortcutHandler(
         return;
       }
       const editShortcut = resolveStudioEditShortcut(e);
-      const drawingShortcut = resolveStudioDrawingShortcut(e, { shortcuts: appSettingsRef.current.shortcuts });
+      const drawingShortcut = resolveStudioDrawingShortcut(e, { shortcuts });
       const filterShortcut = mod && e.shiftKey && !e.altKey
         ? STUDIO_FILTER_SHORTCUTS[e.code]
         : undefined;

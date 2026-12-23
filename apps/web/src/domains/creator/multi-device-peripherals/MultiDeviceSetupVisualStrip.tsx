@@ -43,23 +43,18 @@ export function MultiDeviceSetupVisualStrip() {
       testId="multi-device-setup-visual-strip"
       imageSrc="/brand/atelier-page-heroes/hero-multi-device.webp"
       imageAlt={t(
-        "액정 태블릿, 보조 화면, 풋 페달과 다이얼을 한 책상에서 연결한 멀티디바이스 작업실 원화",
-        "Multi-device desk illustration connecting a pen display, companion tablet, foot pedal, and dial",
+        "액정 태블릿, 보조 화면, 발판 페달과 다이얼을 놓은 작업 책상 그림",
+        "Illustration of a desk with a pen display, a second screen, a foot pedal and a dial",
       )}
-      eyebrow={t("멀티디바이스 · 작업실 동기화", "Multi-Device · Atelier Sync")}
+      eyebrow={t("보조 기기", "Companion devices")}
       title={t(
-        "액정 태블릿부터 폰 팔레트·풋 페달까지 한 책상에서",
-        "Coordinate pen displays, companion phones, and foot pedals",
+        "펜을 든 채로 발과 왼손을 쓰세요",
+        "Keep the pen in hand and use your foot and left hand",
       )}
       subtitle={t(
-        "권한 팝업 없이 브라우저 호환성을 확인하고, 필압 곡선과 보조 입력을 작업 캔버스에 맞춰요.",
-        "Check browser support without permission popups and align stylus pressure and companion inputs.",
+        "발판 페달, 게임패드, MIDI 기기의 단추를 편집기 동작에 이어요.",
+        "Connect foot pedal, gamepad and MIDI buttons to what the editor does.",
       )}
-      chips={[
-        { label: t("연결 기기", "Companions"), value: t("5종", "5 types") },
-        { label: t("입력 보정", "Calibration"), value: t("필압 · sRGB", "Pressure · sRGB") },
-        { label: t("집중 음원", "Focus Audio"), value: "-14 LUFS" },
-      ]}
       actions={
         INK_FOCUS_AUDIO_PRESET ? (
           <div className="flex w-full flex-wrap items-center gap-2">

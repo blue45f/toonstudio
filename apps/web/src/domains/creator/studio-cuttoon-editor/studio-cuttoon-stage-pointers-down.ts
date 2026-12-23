@@ -9,6 +9,7 @@ import { COLOR_WHEEL_LONG_PRESS_MS } from "../color/color-wheel";
 import { studioKonvaRuntime as KonvaRuntime } from "../render/studio-konva-runtime";
 import { beginStudioMarqueePress } from "../canvas/studio-marquee-press";
 import type { StudioKonvaEventLike } from "../canvas/studio-stage-handle-types";
+import { isStudioEyedropperHeld } from "../drawing/studio-held-eyedropper";
 import { isolateStudioPalmTouchIfNeeded } from "./studio-cuttoon-stroke-interruption-guard";
 import { shouldRejectStylusTouchOrHover } from "./stylus-input-guard";
 import type { StudioCuttoonStagePointersHost } from "./studio-cuttoon-stage-pointers-types";
@@ -180,7 +181,7 @@ export function bindStudioCuttoonStagePointersDown(
       if (pos) {
         const client = getClientPointFromKonvaEvent(e.evt);
         void pickCanvasColorAt(pos, {
-          temporary: !eyedropperActive,
+          temporary: !eyedropperActive || isStudioEyedropperHeld(),
           pointer: client ? { clientX: client.x, clientY: client.y } : undefined,
         });
       }

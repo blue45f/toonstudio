@@ -66,10 +66,10 @@ export const MANUAL_COMPANION_LINKS: readonly ManualCompanionLink[] = Object.fre
   {
     id: "devices",
     href: "/devices",
-    titleKo: "내 PC 남는 GPU · 보조 기기 연결",
-    titleEn: "PC GPU & companion devices",
-    detailKo: "구형 스마트폰 팔레트·발 페달·PC 성능 연결",
-    detailEn: "Pair old phone remotes, pedals, and PC GPU",
+    titleKo: "보조 기기 연결",
+    titleEn: "Companion devices",
+    detailKo: "발판 페달·게임패드·MIDI 단추를 편집기 동작에 잇기",
+    detailEn: "Connect pedal, gamepad and MIDI buttons to editor actions",
   },
   {
     id: "watch",

@@ -25,7 +25,7 @@ export interface ManualArticle {
   readonly sections: readonly ManualSection[];
 }
 
-export const MANUAL_UPDATED = "2026-12-22";
+export const MANUAL_UPDATED = "2026-12-23";
 
 export interface ManualCategory {
   readonly id: string;
@@ -93,13 +93,13 @@ export const MANUAL_ARTICLES: readonly ManualArticle[] = [
   {
     id: "workspace", category: "start", title: "화면 구성과 작업 공간",
     summary: "도구 레일과 캔버스, 속성 패널이 각각 무엇을 하는지, 화면은 어떻게 옮기는지 알아봐요.",
-    keywords: ["인터페이스", "UI", "패널", "확대", "이동", "스마트워치", "워치", "/watch", "보조 기기", "멀티 디바이스", "GPU 페어링", "gpu-pair", "zoom", "pan", "workspace", "smartwatch", "watch", "devices"], workspace: "/studio",
+    keywords: ["인터페이스", "UI", "패널", "확대", "이동", "스마트워치", "워치", "/watch", "보조 기기", "발판 페달", "풋 페달", "게임패드", "MIDI", "매크로 패드", "zoom", "pan", "workspace", "smartwatch", "watch", "devices"], workspace: "/studio",
     related: ["getting-started", "shortcuts", "troubleshooting"],
     sections: [
       { id: "regions", title: "화면의 주요 영역", paragraphs: ["도구 레일에서는 그리기, 선택, 채우기, 텍스트 같은 작업 도구를 골라요. 가운데 캔버스는 실제 원고를 고치는 곳이에요.", "레이어와 속성 패널에서는 선택한 대상의 설정을 바꿔요. 같은 패널이라도 어떤 도구나 3D 객체를 골랐는지에 따라 보이는 설정이 달라질 수 있어요."] },
       { id: "navigation", title: "캔버스 이동과 확대", paragraphs: [], steps: ["Space를 누른 채 드래그하면 캔버스 화면이 움직여요.", "Ctrl 또는 ⌘와 + / −로 확대하고 축소해요. Ctrl 또는 ⌘와 0을 누르면 화면에 맞춰요.", "객체 자체를 옮길 때는 선택 도구(V)를 써요. 화면 이동과 객체 이동을 헷갈리지 마세요."], note: "단축키는 기본 설정 기준이에요. 입력란에 글을 쓰는 중이거나 단축키를 바꿨다면 도구가 다르게 바뀔 수 있어요." },
       { id: "smartwatch-companion", title: "손목에서 바로 조작하는 스마트워치(/watch)", paragraphs: ["스마트워치 컴패니언(/watch)을 함께 열면 캔버스에서 눈을 떼지 않고도 손목에서 브러시 굵기와 화면 확대를 돌려서 조절하고, 마감 타이머 진동 알림과 한 손 실행 취소(되돌리기)를 바로 쓸 수 있어요.", "장시간 작업할 때 손목 스트레칭 알림과 현재 회차 진행 상태도 짧게 확인할 수 있어요."] },
-      { id: "device-gpu-hub", title: "보조 기기와 내 PC 남는 그래픽 성능 연결(/devices)", paragraphs: ["보조 기기 허브(/devices)에서는 안 쓰는 구형 스마트폰을 QR 코드로 30초 만에 보조 팔레트·조명 리모컨으로 쓰고, 3스위치 발 페달, 게임패드·다이얼, 전자잉크 교정 보드까지 쉬운 순서대로 연결해 볼 수 있어요.", "집에 있는 PC의 남는 그래픽 성능을 웹 스튜디오와 연결해 무거운 작업을 돕게 하려면 터미널에서 `toonstudio gpu-pair`를 실행해 발급된 원클릭 링크(`https://www.toonstudio.cloud/devices?pair=...`)를 브라우저에서 열기만 하면 돼요. 복잡한 IP 주소를 직접 입력할 필요가 없어요."], note: "블루투스나 다이얼 연결은 쓰는 기기와 브라우저에 따라 일부 다를 수 있어요. 연결 전에 /devices 위쪽의 '지금 이 브라우저에서 되는 것' 안내를 먼저 확인하세요." },
+      { id: "device-gpu-hub", title: "발판 페달·게임패드·MIDI 기기 연결(/devices)", paragraphs: ["보조 기기 페이지(/devices)에서 기기의 단추를 눌러 보고 그 단추로 할 일을 골라요. 누르는 동안만 지우개나 스포이드로 바꾸거나, 실행 취소·브러시 크기·확대 같은 동작을 이을 수 있어요. 바꾼 설정은 이 브라우저에 저장되고 열려 있는 편집기에도 바로 적용돼요.", "발판 페달과 매크로 패드는 제조사 앱에서 F13·F14·F15처럼 보통 키보드에 없는 키를 보내게 정하세요. 게임패드는 단추를 한 번 눌러야 브라우저가 알아봐요. MIDI 기기는 그 페이지에서 허용한 뒤에 쓸 수 있어요."], note: "획을 긋는 도중에 누른 단추는 펜을 뗀 뒤에 실행돼요. 휴대폰·스마트워치·전자잉크 태블릿으로 다른 기기의 편집기를 조작하는 기능은 아직 없어요." },
       { id: "help", title: "원하는 기능 찾기", paragraphs: ["도움말의 명령·속성 통합 검색(F1)에서 기능 이름을 찾아요. 다른 프로그램에서 쓰던 이름이 익숙하다면 다른 앱 용어 찾기를 써 보세요.", "작업을 보면서 매뉴얼을 읽으려면 도움말에서 사용자 매뉴얼을 여세요. 새 탭으로 열려서 원래 편집 탭은 그대로 남아요."] },
     ],
   },

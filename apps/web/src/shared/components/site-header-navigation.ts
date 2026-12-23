@@ -150,7 +150,7 @@ const HEADER_EXTRA_CHILDREN = {
     href: "/devices",
     icon: Smartphone,
     label: { ko: "보조 기기 연결", en: "Companion devices" },
-    description: { ko: "태블릿·페달·스마트워치를 작업 도구로 쓰기", en: "Use a tablet, pedal or smartwatch as a tool" },
+    description: { ko: "발판 페달·게임패드·MIDI로 편집기 조작하기", en: "Control the editor with a pedal, gamepad or MIDI" },
   },
 } as const satisfies Record<string, HeaderNavigationChild>;
 
