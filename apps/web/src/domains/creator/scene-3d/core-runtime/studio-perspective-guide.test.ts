@@ -9,10 +9,10 @@ import {
   constrainVanishingPointToEyeLevel,
   defaultPerspectiveEyeLevelY,
   defaultVanishingPointPosition,
+  isDistantVanishingPoint,
   movePerspectiveEyeLevel,
   moveVanishingPoint,
   moveVanishingPointWithEyeLevel,
-  perspectiveFanRays,
   projectPointOntoPerspectiveRay,
   removeVanishingPoint,
   resolvePerspectiveRay,
@@ -188,6 +188,15 @@ describe("perspective eye level (CSP horizon)", () => {
     expect(alignVanishingPointsToEyeLevel(points, Number.NaN)).toBe(points);
   });
 
+  it("방향을 뜻하는 먼 소실점은 눈높이에 맞추지 않는다", () => {
+    const points = [vp("a", 0, 10), vp("세로", 400, 1_000_000), vp("가로", -1_000_000, 20), vp("먼 자리", 999_999, -999_999)];
+    expect(points.map(isDistantVanishingPoint)).toEqual([false, true, true, false]);
+    expect(alignVanishingPointsToEyeLevel(points, 300).map(({ y }) => y)).toEqual([300, 1_000_000, 20, 300]);
+    expect(alignVanishingPointsToEyeLevel(points.slice(1, 3), 300)).toEqual(points.slice(1, 3));
+    expect(constrainVanishingPointToEyeLevel(400, -9_000_000, { eyeLevelY: 300, lockHorizon: true })).toEqual({ x: 400, y: -9_000_000 });
+    expect(constrainVanishingPointToEyeLevel(Number.NaN, 5, { eyeLevelY: 300, lockHorizon: true })).toEqual({ x: Number.NaN, y: 5 });
+  });
+
   it("moveVanishingPointWithEyeLevel locks y when horizon lock is active", () => {
     const points = [vp("a", 0, 0), vp("b", 1, 1)];
     const locked = moveVanishingPointWithEyeLevel(points, "a", 40, 99, {
@@ -216,33 +225,5 @@ describe("defaultVanishingPointPosition", () => {
   it("2개 이상 — 캔버스 폭 중앙, 캔버스 위쪽 바깥", () => {
     const existing = [vp("a", 400, 150), vp("b", 1120, 150)];
     expect(defaultVanishingPointPosition(existing, 800, 600)).toEqual({ x: 400, y: 300 - 600 * 0.9 });
-  });
-});
-
-describe("perspectiveFanRays", () => {
-  it("소실점이 없으면 []", () => {
-    expect(perspectiveFanRays([], 800, 600)).toEqual([]);
-  });
-
-  it("rayCount 만큼 소실점당 안내선을 만든다", () => {
-    const points = [vp("a", 100, 100), vp("b", 700, 500)];
-    const rays = perspectiveFanRays(points, 800, 600, 4);
-    expect(rays.length).toBe(points.length * 4);
-  });
-
-  it("각 안내선의 중점은 해당 소실점 좌표와 같다(직선이 소실점 기준 대칭)", () => {
-    const points = [vp("a", 100, 100), vp("b", 700, 500)];
-    const rays = perspectiveFanRays(points, 800, 600, 6);
-    for (const ray of rays) {
-      const source = points.find((p) => p.id === ray.vpId)!;
-      expect((ray.x1 + ray.x2) / 2).toBeCloseTo(source.x, 6);
-      expect((ray.y1 + ray.y2) / 2).toBeCloseTo(source.y, 6);
-    }
-  });
-
-  it("캔버스 크기가 0 이하이면 []", () => {
-    const points = [vp("a", 100, 100)];
-    expect(perspectiveFanRays(points, 0, 600)).toEqual([]);
-    expect(perspectiveFanRays(points, 800, -10)).toEqual([]);
   });
 });

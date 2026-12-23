@@ -34,20 +34,8 @@ export interface PerspectiveRay {
   dirY: number;
 }
 
-/** 오버레이가 그릴 소실점 하나에서 뻗어나가는 부채꼴 안내선 한 줄(직선 전체, 양방향). */
-export interface PerspectiveFanRay {
-  vpId: string;
-  x1: number;
-  y1: number;
-  x2: number;
-  y2: number;
-}
-
 /** 배치 가능한 소실점 최대 개수. */
 export const MAX_VANISHING_POINTS = 3;
-
-/** 소실점 오버레이 기본 부채꼴 안내선 개수(소실점 하나당). */
-export const PERSPECTIVE_FAN_RAY_COUNT = 16;
 
 /**
  * 방향 확정 전 최소 드래그 거리(px, 1배율 기준) — 스트로크 시작 직후 클릭 떨림만으로
@@ -69,6 +57,14 @@ function isFiniteNumber(n: number): boolean {
   return typeof n === "number" && Number.isFinite(n);
 }
 
+/** 이보다 먼 소실점(문서 px)은 방향을 뜻한다. 페이지 안에서는 그쪽으로 가는 선이 모두 나란하다. */
+const DISTANT_VANISHING_POINT = 1_000_000;
+
+/** 자리가 아니라 방향을 뜻할 만큼 먼 소실점인지. 눈높이에 맞추면 방향이 바뀌므로 잠금과 맞추기에서 뺀다. */
+export function isDistantVanishingPoint({ x, y }: { readonly x: number; readonly y: number }): boolean {
+  return Math.max(Math.abs(x), Math.abs(y)) >= DISTANT_VANISHING_POINT;
+}
+
 /** 캔버스 높이 기준 기본 눈높이(1점·2점 원근의 흔한 수평선). */
 export function defaultPerspectiveEyeLevelY(canvasHeight: number): number {
   if (!isFiniteNumber(canvasHeight) || canvasHeight <= 0) return 0;
@@ -84,7 +80,7 @@ export function constrainVanishingPointToEyeLevel(
   y: number,
   options: { readonly eyeLevelY: number | null; readonly lockHorizon: boolean }
 ): { x: number; y: number } {
-  if (!isFiniteNumber(x) || !isFiniteNumber(y)) return { x, y };
+  if (!isFiniteNumber(x) || !isFiniteNumber(y) || isDistantVanishingPoint({ x, y })) return { x, y };
   if (!options.lockHorizon || options.eyeLevelY === null || !isFiniteNumber(options.eyeLevelY)) {
     return { x, y };
   }
@@ -129,7 +125,7 @@ export function alignVanishingPointsToEyeLevel(
   if (!isFiniteNumber(eyeLevelY) || points.length === 0) return points as VanishingPoint[];
   let changed = false;
   const next = points.map((point) => {
-    if (!isValidVanishingPoint(point)) return point;
+    if (!isValidVanishingPoint(point) || isDistantVanishingPoint(point)) return point;
     if (Object.is(point.y, eyeLevelY)) return point;
     changed = true;
     return { ...point, y: eyeLevelY };
@@ -301,56 +297,4 @@ export function projectPointOntoPerspectiveRay(px: number, py: number, ray: Pers
 export function snapStrokePointToPerspective(px: number, py: number, ray: PerspectiveRay | null): [number, number] {
   if (!ray) return [px, py];
   return projectPointOntoPerspectiveRay(px, py, ray);
-}
-
-// ---------------------------------------------------------------------------
-// 3) 오버레이 — 소실점마다 부채꼴로 뻗는 안내선(직선, 양방향) 좌표 계산.
-// ---------------------------------------------------------------------------
-
-/**
- * 소실점마다 rayCount 개의 안내선(직선 전체, 캔버스를 넉넉히 덮는 길이)을 만든다.
- * 각 선은 서로 다른 각도로, 0..π 구간을 균등 분할한다(직선은 양방향이라 π..2π 는
- * 0..π 와 같은 직선을 중복 그리게 되므로 제외). 길이는 소실점에서 캔버스 네 모서리까지
- * 최대 거리 + 여유(캔버스 최대변의 25%)로, 소실점이 캔버스 밖 멀리 있어도 항상 캔버스를
- * 완전히 가로지른다.
- * canvasWidth/canvasHeight<=0 이거나 points 가 비어 있으면 [].
- */
-export function perspectiveFanRays(
-  points: readonly VanishingPoint[],
-  canvasWidth: number,
-  canvasHeight: number,
-  rayCount: number = PERSPECTIVE_FAN_RAY_COUNT
-): PerspectiveFanRay[] {
-  if (canvasWidth <= 0 || canvasHeight <= 0 || points.length === 0 || rayCount <= 0) return [];
-  const margin = Math.max(canvasWidth, canvasHeight) * 0.25;
-  const rays: PerspectiveFanRay[] = [];
-
-  for (const vp of points) {
-    if (!isValidVanishingPoint(vp)) continue;
-    const corners: Array<[number, number]> = [
-      [0, 0],
-      [canvasWidth, 0],
-      [0, canvasHeight],
-      [canvasWidth, canvasHeight],
-    ];
-    let farthest = 0;
-    for (const [cx, cy] of corners) {
-      farthest = Math.max(farthest, Math.hypot(vp.x - cx, vp.y - cy));
-    }
-    const len = farthest + margin;
-
-    for (let i = 0; i < rayCount; i++) {
-      const angle = (i * Math.PI) / rayCount;
-      const cos = Math.cos(angle);
-      const sin = Math.sin(angle);
-      rays.push({
-        vpId: vp.id,
-        x1: vp.x - len * cos,
-        y1: vp.y - len * sin,
-        x2: vp.x + len * cos,
-        y2: vp.y + len * sin,
-      });
-    }
-  }
-  return rays;
 }
