@@ -124,7 +124,7 @@ export function withStudioBrushGrainPattern<T extends { readonly amount: number;
 }
 
 /** 0..255 회색 바이트를 텍셀당 4비트 타일로 적는다. */
-export function encodeStudioBrushGrayTile(size: number, gray: Uint8Array): StudioBrushGrainTile & { kind: "gray4" } {
+export function encodeStudioBrushGrayTile(size: number, gray: ArrayLike<number>): StudioBrushGrainTile & { kind: "gray4" } {
   let packed = "";
   for (let index = 0; index < size * size; index += 2) {
     packed += String.fromCharCode(Math.round(gray[index]! / 17) << 4 | Math.round(gray[index + 1]! / 17));

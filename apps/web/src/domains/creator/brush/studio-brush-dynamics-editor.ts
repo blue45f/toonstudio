@@ -21,6 +21,7 @@ import {
   type StudioBrushTipSettings,
 } from "./studio-brush-tip-stamp";
 import { normalizeStudioBrushDensityProfile, type StudioBrushDensityProfileSettings } from "./studio-brush-density-profile";
+import { fitStudioBrushGrainTile } from "./studio-brush-grain-tile-fit";
 
 export type StudioBrushDynamicsPropertyKey =
   | "width"
@@ -198,10 +199,10 @@ export function updateStudioBrushDynamicsGrain(
   patch: Partial<StudioBrushGrainSettings>
 ): NormalizedStudioBrushDynamicsSettings {
   const normalized = normalizeStudioBrushDynamicsSettings(settings);
-  return normalizeStudioBrushDynamicsSettings({
+  return fitStudioBrushGrainTile(normalizeStudioBrushDynamicsSettings({
     ...normalized,
     grain: normalizeStudioBrushGrainSettings({ ...normalized.grain, ...patch }),
-  });
+  }));
 }
 
 export function updateStudioBrushDynamicsTip(
@@ -209,10 +210,10 @@ export function updateStudioBrushDynamicsTip(
   patch: Partial<StudioBrushTipSettings>
 ): NormalizedStudioBrushDynamicsSettings {
   const normalized = normalizeStudioBrushDynamicsSettings(settings);
-  return normalizeStudioBrushDynamicsSettings({
+  return fitStudioBrushGrainTile(normalizeStudioBrushDynamicsSettings({
     ...normalized,
     tip: normalizeStudioBrushTipSettings({ ...normalized.tip, ...patch }),
-  });
+  }));
 }
 
 export function updateStudioBrushDynamicsColorDynamics(
