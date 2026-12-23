@@ -194,6 +194,7 @@ export function svgBrushTextureAsset(
   cacheKey: string,
   size: number,
   createPixels: () => Uint8ClampedArray | null,
+  compressed = false,
 ): Readonly<{ symbolId: string; size: number }> | null {
   const cached = ctx.brushTextureAssets.get(cacheKey);
   if (cached) return cached;
@@ -207,7 +208,9 @@ export function svgBrushTextureAsset(
     ctx.brushTextureAssets.set(cacheKey, identical);
     return identical;
   }
-  const png = encodeSvgBrushTexturePng(pixels, size);
+  const png = compressed
+    ? encodeSvgRasterPng({ width: size, height: size, cells: pixels.filter((_, index) => index % 4 === 3), color: [255, 255, 255] })
+    : encodeSvgBrushTexturePng(pixels, size);
   if (!png) return null;
   const dataUrl = `data:image/png;base64,${encodeStudioBrushTipAlphaMapBase64(png)}`;
 
@@ -292,6 +295,8 @@ export function svgAlphaMapTextureAsset(
     fallbackKey,
     alphaMap.size,
     createPixels,
+    // 256칸을 그대로 실으면 촉 하나가 35만 자다. 작은 그림의 바이트는 예전 그대로 둔다.
+    alphaMap.size > 128,
   );
   if (asset && retainMapIdentity) {
     ctx.brushTextureAssetsByAlphaMap.set(alphaMap, asset);
