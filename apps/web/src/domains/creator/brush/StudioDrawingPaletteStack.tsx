@@ -180,7 +180,13 @@ export function StudioDrawingPaletteStack({
     onLayoutChange(normalizeStudioDrawingPaletteLayout(next));
   }, [onLayoutChange]);
 
+  // Mount (including StrictMode effect replay) is not a presentation change.
+  // A focus request already pending during lazy mount must keep the popup it opens.
+  const previousPresentationInputs = useRef({ controlledPresentation, defaultPresentation });
   useEffect(() => {
+    const previous = previousPresentationInputs.current;
+    if (previous.controlledPresentation === controlledPresentation && previous.defaultPresentation === defaultPresentation) return;
+    previousPresentationInputs.current = { controlledPresentation, defaultPresentation };
     if (controlledPresentation === undefined) {
       setUncontrolledPresentation(defaultPresentation);
     }
