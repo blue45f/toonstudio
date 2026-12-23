@@ -625,6 +625,7 @@ export function StudioInspectorFilterLauncher({
           <Compass className="size-4 shrink-0 text-accent" aria-hidden />
         )}
         <select
+          data-select-native
           aria-describedby={descriptionId}
           aria-label={`${targetLabel} 필터 선택`}
           defaultValue=""

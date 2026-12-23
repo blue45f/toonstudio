@@ -362,7 +362,8 @@ h1[data-type-variant="editorial"] {
 }
 :root[data-design-theme] .workspace-task-route-content :where(input, textarea, select) {
   border-color: var(--color-control-border) !important;
-  background: var(--color-card) !important;
+  /* 배경을 통째로 바꾸면 선택 상자의 펼침 화살표까지 지워진다. */
+  background-color: var(--color-card) !important;
   color: var(--color-fg) !important;
   box-shadow: inset 0 1px color-mix(in oklch, var(--color-fg) 5%, transparent);
 }

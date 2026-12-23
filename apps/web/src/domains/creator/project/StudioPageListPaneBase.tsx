@@ -664,7 +664,7 @@ export const StudioPageListPane = memo(function StudioPageListPane({
                 />
                 <span className="sr-only">페이지 필터</span>
                 <select
-                  value={pageFilter}
+                  data-select-native value={pageFilter}
                   onChange={(event) => setPageFilter(event.currentTarget.value as StudioPageListFilter)}
                   aria-label="페이지 필터"
                   className="min-h-11 w-full appearance-none bg-transparent pr-7 text-xs font-semibold outline-none"

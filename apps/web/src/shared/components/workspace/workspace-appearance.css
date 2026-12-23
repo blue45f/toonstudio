@@ -169,7 +169,7 @@
 .workspace-main{position:relative;padding:var(--layout-workspace-main-padding-block) var(--layout-workspace-main-padding-inline) var(--layout-workspace-main-padding-block-end);background:var(--color-canvas);scrollbar-color:color-mix(in oklch,var(--color-fg-3) 45%,transparent) transparent}
 .workspace-task-content{padding:12px 24px 78px}.workspace-task-purpose{border-color:var(--color-line)}
 .workspace-task-route-content{min-height:0;color:var(--color-fg)}
-.workspace-task-route-content :where(input,textarea,select){border-color:var(--color-line)!important;background:var(--color-panel)!important;color:var(--color-fg)!important;box-shadow:none}
+.workspace-task-route-content :where(input,textarea,select){border-color:var(--color-line)!important;background-color:var(--color-panel)!important;color:var(--color-fg)!important;box-shadow:none}
 .workspace-task-route-content :where(input,textarea,select):focus{border-color:var(--workspace-accent,var(--color-accent))!important;box-shadow:none!important}
 .workspace-task-route-content :where(button,[role="button"]){transition:border-color 150ms ease,background-color 150ms ease,color 150ms ease,transform 150ms ease}
 .workspace-statusbar{border-color:var(--color-line);background:var(--color-panel);-webkit-backdrop-filter:none;backdrop-filter:none}
