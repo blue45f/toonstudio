@@ -2361,6 +2361,7 @@
   "productionHub.workbench.compareNotFound": "Không tìm thấy bản duyệt so sánh được yêu cầu.",
   "productionHub.workbench.emptyCompare": "Không có bản duyệt đã ghim nào để so sánh.",
   "productionHub.workbench.paneCannotShow": "Không thể hiển thị bản duyệt đã ghim này.",
+  "productionHub.integrations.nativeTossUnavailable": "We are preparing a safe production payment settlement transition. You can still view existing payment records.",
   "ranking.detailTitle": "Xem phân chia điểm",
   "ranking.metric.views": "Quan điểm",
   "ranking.why": "Tại sao?",

@@ -2361,6 +2361,7 @@
   "productionHub.workbench.compareNotFound": "Prašomos palyginimo peržiūros kopijos rasti nepavyko.",
   "productionHub.workbench.emptyCompare": "Nėra prisegtų peržiūros kopijų, kurias būtų galima lyginti.",
   "productionHub.workbench.paneCannotShow": "Šios prisegtos peržiūros kopijos rodyti negalima.",
+  "productionHub.integrations.nativeTossUnavailable": "We are preparing a safe production payment settlement transition. You can still view existing payment records.",
   "ranking.detailTitle": "Peržiūrėti balo sudėtį",
   "ranking.metric.views": "Peržiūros",
   "ranking.why": "Kodėl",

@@ -236,5 +236,6 @@
   "productionHub.voice.trackSummary": "{author} · {duration} · Байрлал: {count}",
   "productionHub.workbench.compareNotFound": "Хүссэн харьцуулалтын хяналтын хуулбарыг олж чадсангүй.",
   "productionHub.workbench.emptyCompare": "Харьцуулах тогтоосон хяналтын хуулбар алга.",
-  "productionHub.workbench.paneCannotShow": "Энэ тогтоосон хяналтын хуулбарыг харуулах боломжгүй."
+  "productionHub.workbench.paneCannotShow": "Энэ тогтоосон хяналтын хуулбарыг харуулах боломжгүй.",
+  "productionHub.integrations.nativeTossUnavailable": "We are preparing a safe production payment settlement transition. You can still view existing payment records."
 }

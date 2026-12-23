@@ -2361,6 +2361,7 @@
   "productionHub.workbench.compareNotFound": "Суралган салыштыруу карап чыгуу көчүрмөсү табылган жок.",
   "productionHub.workbench.emptyCompare": "Салыштырууга бекитилген карап чыгуу көчүрмөлөрү жок.",
   "productionHub.workbench.paneCannotShow": "Бул бекитилген карап чыгуу көчүрмөсүн көрсөтүүгө болбойт.",
+  "productionHub.integrations.nativeTossUnavailable": "We are preparing a safe production payment settlement transition. You can still view existing payment records.",
   "ranking.detailTitle": "Упайлардын бөлүнүшүн көрүү",
   "ranking.metric.views": "Көрүүлөр",
   "ranking.why": "Эмне үчүн?",

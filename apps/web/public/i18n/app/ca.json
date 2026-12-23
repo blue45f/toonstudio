@@ -2361,6 +2361,7 @@
   "productionHub.workbench.compareNotFound": "No s'ha pogut trobar la còpia de revisió comparativa sol·licitada.",
   "productionHub.workbench.emptyCompare": "No hi ha còpies de revisió fixades per comparar.",
   "productionHub.workbench.paneCannotShow": "Aquesta còpia de revisió fixada no es pot mostrar.",
+  "productionHub.integrations.nativeTossUnavailable": "We are preparing a safe production payment settlement transition. You can still view existing payment records.",
   "ranking.detailTitle": "Veure el desglossament de la puntuació",
   "ranking.metric.views": "Visualitzacions",
   "ranking.why": "Per què",

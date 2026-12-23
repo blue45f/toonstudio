@@ -2361,6 +2361,7 @@
   "productionHub.workbench.compareNotFound": "অনুরোধ করা তুলনা পর্যালোচনা কপি পাওয়া যায়নি।",
   "productionHub.workbench.emptyCompare": "তুলনা করার মতো কোনো পিন করা পর্যালোচনা কপি নেই।",
   "productionHub.workbench.paneCannotShow": "এই পিন করা পর্যালোচনা কপি দেখানো যায় না।",
+  "productionHub.integrations.nativeTossUnavailable": "We are preparing a safe production payment settlement transition. You can still view existing payment records.",
   "ranking.detailTitle": "স্কোর বিভাজন দেখুন",
   "ranking.metric.views": "মতামত",
   "ranking.why": "কেন",

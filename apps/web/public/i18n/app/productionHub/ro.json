@@ -236,5 +236,6 @@
   "productionHub.voice.trackSummary": "{author} · {duration} · Poziții: {count}",
   "productionHub.workbench.compareNotFound": "Copia de verificare pentru comparare solicitată nu a putut fi găsită.",
   "productionHub.workbench.emptyCompare": "Nu există copii de verificare fixate de comparat.",
-  "productionHub.workbench.paneCannotShow": "Această copie de verificare fixată nu poate fi afișată."
+  "productionHub.workbench.paneCannotShow": "Această copie de verificare fixată nu poate fi afișată.",
+  "productionHub.integrations.nativeTossUnavailable": "We are preparing a safe production payment settlement transition. You can still view existing payment records."
 }

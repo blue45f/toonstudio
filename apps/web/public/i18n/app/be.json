@@ -2361,6 +2361,7 @@
   "productionHub.workbench.compareNotFound": "Запытаную копію для параўнальнага агляду не ўдалося знайсці.",
   "productionHub.workbench.emptyCompare": "Няма замацаваных копій для агляду для параўнання.",
   "productionHub.workbench.paneCannotShow": "Гэтую замацаваную копію для агляду нельга паказаць.",
+  "productionHub.integrations.nativeTossUnavailable": "We are preparing a safe production payment settlement transition. You can still view existing payment records.",
   "ranking.detailTitle": "Паглядзець разбіўку балаў",
   "ranking.metric.views": "Прагляды",
   "ranking.why": "Чаму",

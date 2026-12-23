@@ -2361,6 +2361,7 @@
   "productionHub.workbench.compareNotFound": "ആവശ്യപ്പെട്ട താരതമ്യ അവലോകന പകർപ്പ് കണ്ടെത്താനായില്ല.",
   "productionHub.workbench.emptyCompare": "താരതമ്യം ചെയ്യാൻ പിൻ ചെയ്ത അവലോകന പകർപ്പുകളില്ല.",
   "productionHub.workbench.paneCannotShow": "ഈ പിൻ ചെയ്ത അവലോകന പകർപ്പ് പ്രദർശിപ്പിക്കാനാകില്ല.",
+  "productionHub.integrations.nativeTossUnavailable": "We are preparing a safe production payment settlement transition. You can still view existing payment records.",
   "ranking.detailTitle": "സ്കോർ വിഭജനം കാണുക",
   "ranking.metric.views": "കാഴ്ചകൾ",
   "ranking.why": "എന്തിന്",

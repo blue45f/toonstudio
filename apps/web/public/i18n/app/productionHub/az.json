@@ -236,5 +236,6 @@
   "productionHub.voice.trackSummary": "{author} · {duration} · Mövqelər: {count}",
   "productionHub.workbench.compareNotFound": "İstənilən müqayisə yoxlama nüsxəsi tapılmadı.",
   "productionHub.workbench.emptyCompare": "Müqayisə üçün bərkidilmiş yoxlama nüsxəsi yoxdur.",
-  "productionHub.workbench.paneCannotShow": "Bu bərkidilmiş yoxlama nüsxəsini göstərmək olmur."
+  "productionHub.workbench.paneCannotShow": "Bu bərkidilmiş yoxlama nüsxəsini göstərmək olmur.",
+  "productionHub.integrations.nativeTossUnavailable": "We are preparing a safe production payment settlement transition. You can still view existing payment records."
 }

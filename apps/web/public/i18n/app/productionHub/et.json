@@ -236,5 +236,6 @@
   "productionHub.voice.trackSummary": "{author} · {duration} · Asukohad: {count}",
   "productionHub.workbench.compareNotFound": "Soovitud võrdluse ülevaatuskoopiat ei leitud.",
   "productionHub.workbench.emptyCompare": "Võrdlemiseks kinnitatud ülevaatuskoopiaid pole.",
-  "productionHub.workbench.paneCannotShow": "Seda kinnitatud ülevaatuskoopiat ei saa kuvada."
+  "productionHub.workbench.paneCannotShow": "Seda kinnitatud ülevaatuskoopiat ei saa kuvada.",
+  "productionHub.integrations.nativeTossUnavailable": "We are preparing a safe production payment settlement transition. You can still view existing payment records."
 }

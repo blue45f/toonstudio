@@ -236,5 +236,6 @@
   "productionHub.voice.trackSummary": "{author} · {duration} · நிலைகள்: {count}",
   "productionHub.workbench.compareNotFound": "கோரப்பட்ட ஒப்பீட்டு மதிப்பாய்வு நகல் காணப்படவில்லை.",
   "productionHub.workbench.emptyCompare": "ஒப்பிடப் பொருத்தப்பட்ட மதிப்பாய்வு நகல்கள் எதுவும் இல்லை.",
-  "productionHub.workbench.paneCannotShow": "இந்தப் பொருத்தப்பட்ட மதிப்பாய்வு நகலைக் காட்ட முடியாது."
+  "productionHub.workbench.paneCannotShow": "இந்தப் பொருத்தப்பட்ட மதிப்பாய்வு நகலைக் காட்ட முடியாது.",
+  "productionHub.integrations.nativeTossUnavailable": "We are preparing a safe production payment settlement transition. You can still view existing payment records."
 }

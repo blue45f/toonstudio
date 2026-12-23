@@ -236,5 +236,6 @@
   "productionHub.voice.trackSummary": "{author} · {duration} · Позиций: {count}",
   "productionHub.workbench.compareNotFound": "Запрошенная проверочная копия для сравнения не найдена.",
   "productionHub.workbench.emptyCompare": "Нет закреплённых проверочных копий для сравнения.",
-  "productionHub.workbench.paneCannotShow": "Эту закреплённую проверочную копию нельзя показать."
+  "productionHub.workbench.paneCannotShow": "Эту закреплённую проверочную копию нельзя показать.",
+  "productionHub.integrations.nativeTossUnavailable": "We are preparing a safe production payment settlement transition. You can still view existing payment records."
 }

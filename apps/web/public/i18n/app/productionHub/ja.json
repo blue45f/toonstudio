@@ -236,5 +236,6 @@
   "productionHub.voice.trackSummary": "{author} · {duration} · 位置 {count}か所",
   "productionHub.workbench.compareNotFound": "リクエストされた比較レビューコピーが見つかりませんでした。",
   "productionHub.workbench.emptyCompare": "比較できる固定レビューコピーがありません。",
-  "productionHub.workbench.paneCannotShow": "この固定レビューコピーは表示できません。"
+  "productionHub.workbench.paneCannotShow": "この固定レビューコピーは表示できません。",
+  "productionHub.integrations.nativeTossUnavailable": "We are preparing a safe production payment settlement transition. You can still view existing payment records."
 }

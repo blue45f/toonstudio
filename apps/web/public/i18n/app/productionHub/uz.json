@@ -236,5 +236,6 @@
   "productionHub.voice.trackSummary": "{author} · {duration} · Joylashuvlar: {count}",
   "productionHub.workbench.compareNotFound": "Soʻralgan solishtirish tekshiruv nusxasini topib boʻlmadi.",
   "productionHub.workbench.emptyCompare": "Solishtiriladigan mahkamlangan tekshiruv nusxalari yoʻq.",
-  "productionHub.workbench.paneCannotShow": "Ushbu mahkamlangan tekshiruv nusxasini koʻrsatib boʻlmaydi."
+  "productionHub.workbench.paneCannotShow": "Ushbu mahkamlangan tekshiruv nusxasini koʻrsatib boʻlmaydi.",
+  "productionHub.integrations.nativeTossUnavailable": "We are preparing a safe production payment settlement transition. You can still view existing payment records."
 }

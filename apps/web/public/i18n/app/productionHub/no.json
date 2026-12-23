@@ -236,5 +236,6 @@
   "productionHub.voice.trackSummary": "{author} · {duration} · Posisjoner: {count}",
   "productionHub.workbench.compareNotFound": "Den forespurte sammenligningskopien for vurdering ble ikke funnet.",
   "productionHub.workbench.emptyCompare": "Ingen festede vurderingskopier å sammenligne.",
-  "productionHub.workbench.paneCannotShow": "Denne festede vurderingskopien kan ikke vises."
+  "productionHub.workbench.paneCannotShow": "Denne festede vurderingskopien kan ikke vises.",
+  "productionHub.integrations.nativeTossUnavailable": "We are preparing a safe production payment settlement transition. You can still view existing payment records."
 }

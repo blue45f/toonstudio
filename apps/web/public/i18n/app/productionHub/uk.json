@@ -236,5 +236,6 @@
   "productionHub.voice.trackSummary": "{author} · {duration} · Позиції: {count}",
   "productionHub.workbench.compareNotFound": "Запитувану копію для перевірки для порівняння не знайдено.",
   "productionHub.workbench.emptyCompare": "Немає закріплених копій для перевірки для порівняння.",
-  "productionHub.workbench.paneCannotShow": "Цю закріплену копію для перевірки не можна показати."
+  "productionHub.workbench.paneCannotShow": "Цю закріплену копію для перевірки не можна показати.",
+  "productionHub.integrations.nativeTossUnavailable": "We are preparing a safe production payment settlement transition. You can still view existing payment records."
 }

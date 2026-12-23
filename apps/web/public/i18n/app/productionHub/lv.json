@@ -236,5 +236,6 @@
   "productionHub.voice.trackSummary": "{author} · {duration} · Pozīcijas: {count}",
   "productionHub.workbench.compareNotFound": "Pieprasīto salīdzināšanas pārskata kopiju nevarēja atrast.",
   "productionHub.workbench.emptyCompare": "Nav piespraustu pārskata kopiju, ko salīdzināt.",
-  "productionHub.workbench.paneCannotShow": "Šo piesprausto pārskata kopiju nevar parādīt."
+  "productionHub.workbench.paneCannotShow": "Šo piesprausto pārskata kopiju nevar parādīt.",
+  "productionHub.integrations.nativeTossUnavailable": "We are preparing a safe production payment settlement transition. You can still view existing payment records."
 }
