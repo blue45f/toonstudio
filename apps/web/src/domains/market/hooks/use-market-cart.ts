@@ -202,6 +202,7 @@ export function useMarketCart() {
     cartCount: resourceIds.length,
     guestItemCount,
     storageError,
+    storageReadUnavailable: raw === null,
     isInCart: (resourceId: string) => resourceIds.includes(resourceId.toLowerCase()),
     addToCart: (resourceId: string) => change(resourceId, true),
     removeFromCart: (resourceId: string) => change(resourceId, false),
