@@ -14,7 +14,7 @@
  * `brush/studio-smudge-mix-i18n` 의 번역 키로 읽고, 키가 없으면 거기 적힌 한국어 문구를 그대로 보여 준다.
  */
 import { Blend } from "lucide-react";
-import { useId, useState, useSyncExternalStore } from "react";
+import { useId, useRef, useState, useSyncExternalStore } from "react";
 
 import {
   DEFAULT_STUDIO_BLEND_REFER_OPTIONS,
@@ -30,6 +30,7 @@ import {
   STUDIO_SMUDGE_MIX_MODELS,
   subscribeStudioSmudgeMixSettings,
 } from "../brush/studio-smudge-mix-settings";
+import { useStudioInspectorRevealWhenActive } from "../inspector/inspector-focus-effect";
 import { StudioSliderRow, StudioToggleChip } from "../studio-panel-ui";
 import { studioRetouchToolHelp } from "./retouch-help";
 import { SMUDGE_RADIUS_RANGE, SMUDGE_STRENGTH_RANGE } from "./smudge";
@@ -70,6 +71,8 @@ export function StudioSmudgePanel({
   onBlendOptionsChange,
 }: StudioSmudgePanelProps): ReactElement {
   const titleId = useId();
+  const panelRef = useRef<HTMLElement>(null);
+  useStudioInspectorRevealWhenActive(active, panelRef);
   const mixLegendId = useId();
   const help = studioRetouchToolHelp("smudge");
   const t = useT();
@@ -96,6 +99,7 @@ export function StudioSmudgePanel({
 
   return (
     <section
+      ref={panelRef}
       className="mt-2.5 space-y-2 rounded-xl border border-line bg-card/45 p-2.5"
       aria-labelledby={titleId}
     >

@@ -23,7 +23,7 @@
  * 한국어 문구를 그대로 보여 준다. 도구 이름·요약은 `workspace/retouch-help` 의 값을 문구의 자리에 끼워 넣는다.
  */
 import { Droplets } from "lucide-react";
-import { useId, useState, useSyncExternalStore } from "react";
+import { useId, useRef, useState, useSyncExternalStore } from "react";
 
 import {
   WET_MIX_HARDNESS_RANGE,
@@ -54,6 +54,7 @@ import {
   triggerStudioWetPaperRewetPulse,
 } from "../brush/studio-rebelle-physics-store";
 import { RebelleGravityCompassSvg } from "../brush/StudioRebelleVisualWidgets";
+import { useStudioInspectorRevealWhenActive } from "../inspector/inspector-focus-effect";
 import { StudioSliderRow, StudioToggleChip } from "../studio-panel-ui";
 import { studioRetouchToolHelp } from "./retouch-help";
 import { StudioRetouchQuickGuide } from "../StudioRetouchQuickGuide";
@@ -129,6 +130,8 @@ export function StudioWetMixPanel({
   onMixModelChange,
 }: StudioWetMixPanelProps): ReactElement {
   const titleId = useId();
+  const panelRef = useRef<HTMLElement>(null);
+  useStudioInspectorRevealWhenActive(active, panelRef);
   const modelLegendId = useId();
   const help = studioRetouchToolHelp("wet-mix");
   const [mixModel, changeMixModel] = useWetMixModel(mixModelProp, onMixModelChange);
@@ -153,6 +156,7 @@ export function StudioWetMixPanel({
 
   return (
     <section
+      ref={panelRef}
       className="mt-2.5 space-y-2 rounded-xl border border-line bg-card/45 p-2.5"
       aria-labelledby={titleId}
     >

@@ -86,3 +86,38 @@ describe("검색으로 연 구역 보여 주기", () => {
     expect(topOf(section)).toBe(PANEL_TOP + 280);
   });
 });
+
+describe("켜진 도구의 설정 보여 주기", () => {
+  const reveal = (section: HTMLElement) => scrollStudioInspectorTargetIntoView(section, { onlyWhenHidden: true });
+
+  it("화면 밖에 있으면 데려온다", () => {
+    const { section } = panel({ heading: true });
+    reveal(section);
+    expect(topOf(section)).toBe(HEADING_BOTTOM);
+  });
+
+  it("제목이 이미 보이면 누르던 자리를 움직이지 않는다", () => {
+    const { scroller, section, state } = panel({ heading: true });
+    state.above = 400;
+    reveal(section);
+    expect(scroller.scrollTop).toBe(0);
+  });
+
+  it("붙어 있는 머리글이나 칸의 아래쪽에 가려졌으면 데려온다", () => {
+    for (const above of [HEADING_BOTTOM - PANEL_TOP - 40, 800 - PANEL_TOP - 10]) {
+      const { section, state } = panel({ heading: true });
+      state.above = above;
+      reveal(section);
+      expect(topOf(section)).toBe(HEADING_BOTTOM);
+    }
+  });
+
+  it("처음에는 보였지만 위쪽 내용이 늦게 채워져 밀려나면 그때 데려온다", () => {
+    const { section, state } = panel({ heading: true });
+    state.above = 400;
+    reveal(section);
+    state.above += 2_000;
+    layoutChanged();
+    expect(topOf(section)).toBe(HEADING_BOTTOM);
+  });
+});

@@ -13,7 +13,7 @@
  * 관례). 톤 범위 칩은 닷지/번 모드에서만, 스펀지 방향 칩은 스펀지 모드에서만 노출된다.
  */
 import { Contrast } from "lucide-react";
-import { useId } from "react";
+import { useId, useRef } from "react";
 
 import {
   DODGE_BURN_EXPOSURE_RANGE,
@@ -26,6 +26,7 @@ import {
   type DodgeBurnRange,
   type DodgeBurnSpongeMode,
 } from "./dodge-burn";
+import { useStudioInspectorRevealWhenActive } from "../inspector/inspector-focus-effect";
 import { StudioSliderRow, StudioToggleChip } from "../studio-panel-ui";
 import { studioRetouchToolHelp } from "./retouch-help";
 import { StudioRetouchQuickGuide } from "../StudioRetouchQuickGuide";
@@ -84,10 +85,13 @@ export function StudioDodgeBurnPanel({
   onOpenTutorial,
 }: StudioDodgeBurnPanelProps): ReactElement {
   const titleId = useId();
+  const panelRef = useRef<HTMLElement>(null);
+  useStudioInspectorRevealWhenActive(active, panelRef);
   const help = studioRetouchToolHelp("dodge-burn");
 
   return (
     <section
+      ref={panelRef}
       className="mt-2.5 space-y-2 rounded-xl border border-line bg-card/45 p-2.5"
       aria-labelledby={titleId}
     >
