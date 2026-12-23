@@ -262,8 +262,8 @@ export const GLOSSARY_MORE_BRUSH: readonly GlossaryTerm[] = [
       "Why crayon looks different on sandpaper than on smooth paper: press harder and the colour reaches the valleys too.",
     ),
     inToonstudio: t(
-      "새 획에는 종이 모델 키 ‘contact-tooth-v2’가 붙고, 레거시 획은 종이 모델 계산을 한 줄도 타지 않아 옛 그림이 바뀌지 않습니다(brush/studio-paper-tip-composition.ts). 유화 붓털 시뮬레이션은 8ms 고정 스텝으로 돌아 같은 입력이면 같은 결과를 냅니다(brush/studio-bristle-physics-oil.ts).",
-      "New strokes carry the paper-model key ‘contact-tooth-v2’, while legacy strokes skip paper-model maths entirely so old artwork never changes (brush/studio-paper-tip-composition.ts). The oil bristle simulation runs at a fixed 8 ms step, giving the same result for the same input (brush/studio-bristle-physics-oil.ts).",
+      "새 획에는 종이 모델 키 ‘contact-tooth-v3’가 붙고, 레거시 획은 종이 모델 계산을 한 줄도 타지 않아 옛 그림이 바뀌지 않습니다(brush/studio-paper-tip-map.ts). 유화 붓털 시뮬레이션은 8ms 고정 스텝으로 돌아 같은 입력이면 같은 결과를 냅니다(brush/studio-bristle-physics-oil.ts).",
+      "New strokes carry the paper-model key ‘contact-tooth-v3’, while legacy strokes skip paper-model maths entirely so old artwork never changes (brush/studio-paper-tip-map.ts). The oil bristle simulation runs at a fixed 8 ms step, giving the same result for the same input (brush/studio-bristle-physics-oil.ts).",
     ),
     chapters: ["brush-engine", "brush-pipeline"],
     atlasIds: ["material-physics-paper-tooth"],

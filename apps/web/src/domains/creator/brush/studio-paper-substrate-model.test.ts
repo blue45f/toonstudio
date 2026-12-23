@@ -20,8 +20,10 @@ import {
 } from "./studio-paper-media-profile";
 import {
   STUDIO_PAPER_SUBSTRATE_MODEL_CONTACT_TOOTH_V2,
+  STUDIO_PAPER_SUBSTRATE_MODEL_CONTACT_TOOTH_V3,
   isStudioPaperSubstrateModel,
   normalizeStudioPaperSubstrateModel,
+  studioPaperReachesStrokeEnd,
   studioPaperUsesContactTooth,
 } from "./studio-paper-substrate-model";
 import {
@@ -48,6 +50,7 @@ import {
 const PAPER: PaperGrainKind = "rough";
 const SURFACE = { kind: PAPER, seed: 41 } as const;
 const V2 = STUDIO_PAPER_SUBSTRATE_MODEL_CONTACT_TOOTH_V2;
+const V3 = STUDIO_PAPER_SUBSTRATE_MODEL_CONTACT_TOOTH_V3;
 
 /** peak-catch(건식) 매체를 실제로 태우는 대표 브러시들. */
 const DRY_BRUSHES = ["pencil", "charcoal", "pastel-soft"] as const;
@@ -83,9 +86,11 @@ function contactToothField(brushId: string, pressure: number) {
 }
 
 describe("studio paper substrate model — the versioned key", () => {
-  it("recognizes only the model it knows how to render", () => {
+  it("recognizes only the models it knows how to render", () => {
     expect(isStudioPaperSubstrateModel(V2)).toBe(true);
-    for (const value of ["contact-tooth-v3", "", "legacy", null, undefined, 2, {}]) {
+    expect(isStudioPaperSubstrateModel(V3)).toBe(true);
+    expect(normalizeStudioPaperSubstrateModel(V3)).toBe(V3);
+    for (const value of ["contact-tooth-v99", "", "legacy", null, undefined, 2, {}]) {
       expect(isStudioPaperSubstrateModel(value), String(value)).toBe(false);
       expect(normalizeStudioPaperSubstrateModel(value), String(value)).toBeUndefined();
     }
@@ -95,6 +100,11 @@ describe("studio paper substrate model — the versioned key", () => {
     // 이 한 줄이 완성된 작품을 지킨다. true가 되는 순간 모든 기존 문서가 다시 칠해진다.
     expect(studioPaperUsesContactTooth(undefined)).toBe(false);
     expect(studioPaperUsesContactTooth(V2)).toBe(true);
+  });
+
+  it("changes only how far the sheet reaches: v3 is the same contact sheet for the whole stroke", () => {
+    expect(studioPaperUsesContactTooth(V3)).toBe(true);
+    expect([undefined, V2, V3].map(studioPaperReachesStrokeEnd)).toEqual([false, false, true]);
   });
 });
 

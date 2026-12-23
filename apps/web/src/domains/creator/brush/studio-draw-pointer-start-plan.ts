@@ -56,7 +56,7 @@ import {
 } from "./studio-ink-pressure-model";
 import { isStudioInkwashFluidBrush } from "./studio-inkwash-fluid-brushes";
 import { resolveStudioPaperBrushMedium } from "./studio-paper-brush-response";
-import { STUDIO_PAPER_SUBSTRATE_MODEL_CONTACT_TOOTH_V2 } from "./studio-paper-substrate-model";
+import { STUDIO_PAPER_SUBSTRATE_MODEL_CONTACT_TOOTH_V3 } from "./studio-paper-substrate-model";
 import {
   STUDIO_STROKE_PAINT_MODEL_BOUNDED_FLOW_V2,
   STUDIO_STROKE_PAINT_MODEL_LAYERED_FLOW_V1,
@@ -339,7 +339,7 @@ symmetry: resolveStudioStrokeSymmetry(
         // 종이를 실제로 읽는 패밀리에만 찍는다. 항등 도구(기술펜·톤·픽셀)는 키를 달아도
         // 렌더가 달라지지 않으므로 문서에 의미 없는 바이트를 남기지 않는다.
         paperModel: contactToothSubstrateEligible
-          ? STUDIO_PAPER_SUBSTRATE_MODEL_CONTACT_TOOTH_V2
+          ? STUDIO_PAPER_SUBSTRATE_MODEL_CONTACT_TOOTH_V3
           : undefined,
         paintModel: boundedDynamicFlowPaintEligible
           ? STUDIO_STROKE_PAINT_MODEL_BOUNDED_FLOW_V2

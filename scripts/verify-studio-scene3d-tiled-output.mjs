@@ -119,6 +119,18 @@ const vite = await createServer({
             createReadStream(file).pipe(res);
             return;
           }
+          if (url.pathname.startsWith("/wasm/")) {
+            const wasm = resolve(REPO_ROOT, "apps/web/public/wasm"),
+              file = resolve(REPO_ROOT, "apps/web/public", "." + url.pathname);
+            if (!file.startsWith(wasm + "/") || !existsSync(file)) {
+              res.statusCode = 404;
+              res.end();
+              return;
+            }
+            res.setHeader("Content-Type", "application/wasm");
+            createReadStream(file).pipe(res);
+            return;
+          }
           if (url.pathname !== "/__scene3d_tiles__") return next();
           res.setHeader("Content-Type", "text/html;charset=utf-8");
           res.end(

@@ -590,6 +590,13 @@ export function prepareStudioPaperContactToothDabKernel(
   return true;
 }
 
+/** 접촉면이 읽는 종이 높이(0..1). 문서의 자리에만 달려 있어 여러 도장이 나눠 쓸 수 있다. */
+export function resolveStudioPaperContactHeightAt(
+  tile: StudioPaperGranulationTile, x: number, y: number, scale: number,
+): number {
+  return standardizeSubstrateHeight(sampleStudioPaperDetiledHeightAt(tile, x, y, scale), tile.field.params.amplitude);
+}
+
 export function sampleStudioPaperContactToothDabKernelAt(
   kernel: StudioPaperContactToothDabKernel,
   x: number,
@@ -604,7 +611,11 @@ export function sampleStudioPaperContactToothDabKernelAt(
     kernel.safeScale,
     kernel.fineScale,
   );
-  const height = standardizeSubstrateHeight(rawHeight, kernel.amplitude);
+  return resolveStudioPaperContactMultiplierForHeight(kernel, standardizeSubstrateHeight(rawHeight, kernel.amplitude));
+}
+
+/** 준비한 도장(`prepareStudioPaperContactToothDabKernel`)이 높이 하나에 남기는 양. */
+export function resolveStudioPaperContactMultiplierForHeight(kernel: StudioPaperContactToothDabKernel, height: number): number {
   const h = height <= 0 ? 0 : height >= 1 ? 1 : height;
   let deposit: number;
   switch (kernel.mode) {
