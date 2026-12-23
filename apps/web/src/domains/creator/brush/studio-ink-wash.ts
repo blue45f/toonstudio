@@ -27,7 +27,6 @@ import { hexToRgb } from "../filter/filters";
 
 import {
   DEFAULT_PAPER_GRAIN_KIND,
-  accumulateEdgeDarkening,
   createPaperGranulationGain,
   createPaperHeightField,
   normalizePaperGrainKind,
@@ -35,6 +34,7 @@ import {
   type PaperGrainKind,
   type PaperHeightField,
 } from "./studio-paper-texture";
+import { accumulateEdgeDarkening } from "./studio-paper-pigment-settling";
 
 import type { StudioImageDataLike } from "../filter/filters";
 

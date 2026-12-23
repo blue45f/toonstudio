@@ -7,11 +7,11 @@ import {
   parseStudioWetMediaTileFieldSettings,
   parseStudioWetMediaTileFieldState,
   STUDIO_WET_MEDIA_CUT,
-  STUDIO_WET_MEDIA_TILE_FIELD_LIMITS,
   type StudioWetMediaTileFieldPaper,
   type StudioWetMediaTileFieldSettings,
   type StudioWetMediaTileFieldState,
 } from "./studio-wet-media-tile-field";
+import { STUDIO_WET_MEDIA_TILE_FIELD_LIMITS } from "./studio-wet-media-tile-field-limits";
 
 function settings(
   overrides: Partial<StudioWetMediaTileFieldSettings> = {},

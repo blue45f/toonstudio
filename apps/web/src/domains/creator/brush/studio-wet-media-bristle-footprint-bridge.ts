@@ -13,7 +13,6 @@ import {
   applyStudioWetMediaTileFieldDepositions,
   parseStudioWetMediaTileFieldSettings,
   parseStudioWetMediaTileFieldState,
-  STUDIO_WET_MEDIA_TILE_FIELD_LIMITS,
   STUDIO_WET_MEDIA_TILE_FIELD_VERSION,
   type StudioWetMediaLinearRgba,
   type StudioWetMediaTileFieldDeposition,
@@ -22,6 +21,7 @@ import {
   type StudioWetMediaTileFieldSettings,
   type StudioWetMediaTileFieldState,
 } from "./studio-wet-media-tile-field";
+import { STUDIO_WET_MEDIA_TILE_FIELD_LIMITS } from "./studio-wet-media-tile-field-limits";
 import {
   sampleStudioWetMediaTileFieldCell,
 } from "./studio-wet-media-two-well-field-bridge";

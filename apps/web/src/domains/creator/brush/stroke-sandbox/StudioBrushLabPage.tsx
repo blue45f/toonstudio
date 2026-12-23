@@ -23,12 +23,12 @@ import {
   type StudioFavoriteSlotPinResult,
 } from "../studio-competitor-favorite-slots";
 import { refineStudioCompetitorFreehandStroke } from "../studio-competitor-stroke-refinement";
+import { STUDIO_BRUSH_LABELS } from "../studio-brush-product-model";
 import {
-  STUDIO_BRUSH_LABELS,
   STUDIO_BRUSH_LIBRARY_ROUTE,
   resolveStudioBrushEditorContext,
   type StudioBrushEditorContext,
-} from "../studio-brush-product-model";
+} from "../studio-brush-editor-context";
 import { STUDIO_FOCUS_RING } from "../../studio-panel-ui";
 import {
   BrushLabFlagshipRecipeToolbar,

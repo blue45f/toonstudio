@@ -1,7 +1,5 @@
-import type {
-  StudioLivingInkBounds,
-  StudioLivingInkOperation,
-} from "./studio-living-ink-field";
+import type { StudioLivingInkOperation } from "./studio-living-ink-field";
+import type { StudioLivingInkBounds } from "./brush/studio-living-ink-stroke-operation";
 import type {
   StudioLivingInkDisplayMode,
   StudioLivingInkMaterialControls,

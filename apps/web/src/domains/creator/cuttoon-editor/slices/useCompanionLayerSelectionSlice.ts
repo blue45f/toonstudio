@@ -16,9 +16,7 @@ import {
 import { isEffectivelyLocked } from "../../layer/layers";
 import { studioLinked3dPassDestructiveEditReason } from "../../workspace/linked-3d-raster-edit-policy";
 import { useStudioCompanionRuntime } from "../../studio-page-companion-runtime";
-import {
-  studioPaperVectorDocumentIneligibilityReason
-} from "../../brush/studio-paper-vector-document-adapter";
+import { studioPaperVectorDocumentIneligibilityReason } from "../../brush/studio-paper-vector-eligibility";
 import { readStudioStageInDocumentView } from "../../canvas/studio-stage-document-view";
 import type { WatermarkSettings } from "../../publishing/watermark";
 import { pruneStudioGpuPendingAuthority } from "../../render/studio-webgpu-pending-authority";

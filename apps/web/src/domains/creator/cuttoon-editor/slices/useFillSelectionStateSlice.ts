@@ -27,7 +27,7 @@ import type { StudioAdvancedFillPreview } from "../../fill/advanced-fill-preview
 import type { El, ImageEl } from "../../studio-element-model";
 import { useStudioLiquifySessionStore } from "../../cuttoon-edit/studio-host-liquify-session-store";
 import type { StudioLivingInkExecutionConfig } from "../../studio-living-ink-execution-protocol";
-import type { StudioLivingInkSelectionMask } from "../../studio-living-ink-field";
+import type { StudioLivingInkSelectionMask } from "../../brush/studio-living-ink-stroke-operation";
 import type Konva from "konva";
 import type {
   StudioLiquifyPreviewSource

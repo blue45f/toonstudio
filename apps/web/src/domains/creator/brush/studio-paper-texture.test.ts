@@ -5,16 +5,18 @@ import {
   PAPER_GRAIN_KINDS,
   PAPER_REFERENCE_TILE,
   PAPER_TEXTURE_PRESETS,
-  PIGMENT_GRANULATION_PROFILES,
-  accumulateEdgeDarkening,
   createPaperGranulationGain,
   createPaperHeightField,
-  dryWashOnPaper,
   normalizePaperGrainKind,
   normalizePaperTextureParams,
+} from "./studio-paper-texture";
+import {
+  PIGMENT_GRANULATION_PROFILES,
+  accumulateEdgeDarkening,
+  dryWashOnPaper,
   samplePaperHeight,
   settlePigmentOnPaper,
-} from "./studio-paper-texture";
+} from "./studio-paper-pigment-settling";
 
 function mean(values: ArrayLike<number>): number {
   let sum = 0;

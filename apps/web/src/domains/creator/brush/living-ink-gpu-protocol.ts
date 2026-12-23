@@ -19,10 +19,8 @@ import {
   type StudioLivingInkMaterialControls,
 } from "../runtime-leaves/studio-living-ink-gpu-constants";
 
-import type {
-  StudioLivingInkBounds,
-  StudioLivingInkOperationReceipt,
-} from "../studio-living-ink-field";
+import type { StudioLivingInkOperationReceipt } from "../studio-living-ink-field";
+import type { StudioLivingInkBounds } from "./studio-living-ink-stroke-operation";
 
 export {
   DEFAULT_STUDIO_LIVING_INK_INPUT_POLICY,
