@@ -9,7 +9,7 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
-import { useState } from "react";
+import { StrictMode, useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -381,6 +381,46 @@ describe("StudioDrawingPaletteStack", () => {
       screen.getByRole("dialog", { name: "도구 속성 팝업" }),
     ).toBeTruthy();
     expect(screen.getByRole("button", { name: "필압 설정" })).toBeTruthy();
+  });
+
+  it("StrictMode의 첫 마운트 전에 예약된 현재 브러시 편집을 실제 섹션까지 열고 닫을 수 있다", async () => {
+    // The host's async inspector first mounts after the menu has already sent this request.
+    vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => {
+      callback(0);
+      return 1;
+    });
+    const oldScroll = Object.getOwnPropertyDescriptor(Element.prototype, "scrollIntoView");
+    Object.defineProperty(Element.prototype, "scrollIntoView", { configurable: true, value: vi.fn() });
+    function InitialFocusHarness() {
+      const [layout, setLayout] = useState<StudioDrawingPaletteLayout>(DEFAULT_STUDIO_DRAWING_PALETTE_LAYOUT);
+      return <StudioDrawingPaletteStack
+        layout={layout}
+        defaultPresentation="icon-popup"
+        subTools={<span>서브 도구</span>}
+        toolProperties={<StudioInspectorSection sectionId="tool.brush-studio"><button type="button">브러시 간격</button></StudioInspectorSection>}
+        onLayoutChange={setLayout}
+      />;
+    }
+    requestStudioInspectorFocus("tool.brush-studio");
+    try {
+      render(<StrictMode><InitialFocusHarness /></StrictMode>);
+      const editor = await screen.findByRole("button", { name: "브러시 간격" });
+      expect(editor).toBeTruthy();
+      expect(screen.getByRole("dialog", { name: "도구 속성 팝업" })).toBeTruthy();
+      expect(studioInspectorFocusTokenFor("tool.brush-studio")).toBe(0);
+      fireEvent.keyDown(document, { key: "Escape" });
+      expect(screen.queryByRole("dialog")).toBeNull();
+    } finally {
+      if (oldScroll) Object.defineProperty(Element.prototype, "scrollIntoView", oldScroll);
+      else Reflect.deleteProperty(Element.prototype, "scrollIntoView");
+    }
+  });
+
+  it("StrictMode의 첫 마운트에 예약된 일반 도구 속성 팔레트 요청도 잃지 않는다", () => {
+    requestStudioInspectorFocus("palette.tool-properties");
+    render(<StrictMode><Harness defaultPresentation="icon-popup" /></StrictMode>);
+    expect(screen.getByRole("dialog", { name: "도구 속성 팝업" })).toBeTruthy();
+    expect(studioInspectorFocusTokenFor("palette.tool-properties")).toBe(0);
   });
 
   it("저장한 브러시 메뉴는 라이브러리가 들어 있는 서브 도구 팔레트를 연다", () => {
