@@ -254,7 +254,8 @@ export function StudioAppSettingsPanel({
             ))}
           </nav>
 
-          <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4">
+          {/* 탭마다 새로 만든다. 그대로 두면 앞 탭에서 내려 둔 자리부터 보인다. */}
+          <div key={tab} className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4">
             {tab === "general" ? (
               <>
                 <SectionLabel>{t("studio.settings.section.layout")}</SectionLabel>

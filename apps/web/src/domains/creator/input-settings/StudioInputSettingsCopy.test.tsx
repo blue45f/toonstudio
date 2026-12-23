@@ -59,6 +59,15 @@ describe("입력 설정 화면(터치·마우스 휠)", () => {
     expect(within(mouse).getByText("Wheel scrolls up and down (hold ⌘/Ctrl to zoom). Shift+wheel scrolls sideways.")).toBeTruthy();
   });
 
+  it("탭을 바꾸면 앞 탭에서 내려 둔 자리가 아니라 맨 위부터 보인다", () => {
+    const { dialog } = mount("other");
+    const body = () => within(dialog).getByRole("navigation").nextElementSibling as HTMLElement;
+    body().scrollTop = 400;
+    fireEvent.click(within(dialog).getByRole("button", { name: "단축키" }));
+    expect(body().textContent).toContain("도구 키를 누르고 있으면");
+    expect(body().scrollTop).toBe(0);
+  });
+
   it("도구 키를 누르는 동안만 쓰기는 기타 탭에서 끄고, 단축키 탭이 그곳을 알려 준다", () => {
     const row = (dialog: HTMLElement, label: string) => within(dialog).getByText(label).closest<HTMLElement>("div.flex")!;
     const { onChange, dialog } = mount("other");
