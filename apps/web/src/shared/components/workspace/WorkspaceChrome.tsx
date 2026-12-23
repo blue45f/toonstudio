@@ -13,7 +13,6 @@ import { ToonStudioMark } from "../toonstudio-mark";
 import { ToonStudioWordmark } from "../toonstudio-brand";
 import type { WorkspaceNavigationContext } from "./workspace-navigation-model";
 import { SITE_NAVIGATION_ITEMS, siteNavigationText } from "../site-navigation";
-import { closeSiteBetaNotice, requestSiteBetaNotice, useSiteBetaNoticeRequest } from "../site-header-beta-notice-store";
 import { WorkspaceAllEntry } from "./WorkspaceAllEntry";
 
 const WorkspaceMenuNavigation = lazyRetry(
@@ -41,25 +40,6 @@ export function WorkspaceBrand({
     <strong><ToonStudioWordmark /></strong>
     <span className="sr-only">{destination}</span>
   </Link>;
-}
-
-/** 로고 옆 BETA 표. 누르면 자세한 베타 안내가 열린다(공개 머리와 같은 표시·같은 동작). */
-export function WorkspaceBetaChip() {
-  const korean = useI18n((state) => state.lang.startsWith("ko"));
-  const notice = useSiteBetaNoticeRequest();
-  return <button
-    type="button"
-    data-site-beta-trigger="true"
-    className="site-header__beta-trigger workspace-beta-chip"
-    aria-label={korean ? "BETA 안내" : "Beta notice"}
-    aria-expanded={notice !== null}
-    onClick={(event) => {
-      if (notice) closeSiteBetaNotice();
-      else requestSiteBetaNotice(event.currentTarget, { instant: event.detail === 0 });
-    }}
-  >
-    <span className="site-header__beta" data-site-brand-beta="true">BETA</span>
-  </button>;
 }
 
 /** Only navigation lives here. Selection, permissions and document state stay with their owners. */

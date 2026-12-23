@@ -8,7 +8,6 @@
 .explore-page-local-search { display: flex; min-width: 0; align-items: center; gap: 0.5rem; padding-inline: 0.75rem 0; border: 1px solid var(--color-line-strong); border-radius: 0.625rem; background: var(--color-card); color: var(--color-fg-3); }
 .explore-page-local-search input { width: 100%; min-width: 0; min-height: 48px; border: 0; padding: 0.5rem 0; background: transparent; color: var(--color-fg); font-size: 16px; }
 .explore-page-local-search input:focus { outline: none; }
-.explore-page-local-search:focus-within { border-color: var(--color-accent); outline: 2px solid color-mix(in oklch, var(--color-accent) 25%, transparent); outline-offset: 0; }
 .explore-page-local-search > button { display: grid; flex-shrink: 0; place-items: center; border-radius: 0.5rem; color: var(--color-fg-3); }
 .explore-page-local-search > button:hover { background: var(--color-panel); color: var(--color-fg); }
 .explore-page-dialog-row { display: flex; min-width: 0; flex-wrap: wrap; align-items: flex-start; gap: 0.5rem; margin-block: 0.75rem; }

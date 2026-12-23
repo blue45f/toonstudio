@@ -15,7 +15,7 @@ export function EmptySearchArt() {
   );
 }
 
-/** 누르면 바로 찾는 말. 검색 칸 아래 한 줄로 둔다. */
+/** 결과가 없을 때 다시 찾아 볼 말. 누르면 바로 찾는다. */
 export function ResourceExampleQueries({ provider, onRunSearch, except }: {
   readonly provider: ResourceSearchProvider;
   readonly onRunSearch: (q: string) => void;
@@ -33,15 +33,14 @@ export function ResourceExampleQueries({ provider, onRunSearch, except }: {
 }
 
 /**
- * 검색 전 정직한 빈 상태 — 추천 검색어만 둔다. 대표 자료를 확인하지 못했을 때 타일을 꾸며 내지 않는다.
+ * 검색 전 정직한 빈 상태. 추천 검색어는 검색 칸이 맡는다. 대표 자료를 확인하지 못했을 때 타일을 꾸며 내지 않는다.
  * apiNote는 "검색할 때만 가져온다"는 안내를 붙일 때만 true다. 큐레이션·
  * 카테고리 확인을 이미 시도한 표면(Poly Haven 카테고리 가이드)은 false로 둔다.
  */
-export function ResourcePreSearchFallback({ provider, onRunSearch, apiNote }: { provider: ResourceSearchProvider; onRunSearch: (q: string) => void; apiNote: boolean }) {
+export function ResourcePreSearchFallback({ apiNote }: { apiNote: boolean }) {
   const bt = useBilingual("ResourcePreSearchFallback");
   return (
     <div data-resource-pre-search="">
-      <ResourceExampleQueries provider={provider} onRunSearch={onRunSearch} />
       {apiNote && <PageExtra><p className="m-0 text-xs text-fg-2">{bt("검색할 때만 제공처에서 결과를 가져와요.", "Results are fetched from the source only when you search.")}</p></PageExtra>}
     </div>
   );

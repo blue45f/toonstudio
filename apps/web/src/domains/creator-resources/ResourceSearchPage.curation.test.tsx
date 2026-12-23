@@ -102,7 +102,9 @@ describe("검색 전 큐레이션 타일 (S4-02)", () => {
 
   it("API 미설정이면 타일을 위장하지 않고 추천 키워드 빈 상태로 떨어진다", async () => {
     mount("nasa");
-    expect(await screen.findByRole("group", { name: "추천 검색어" }, { timeout: 10000 })).toBeTruthy();
+    await waitFor(() => expect(document.querySelector("[data-resource-pre-search]")).toBeTruthy(), { timeout: 10000 });
+    fireEvent.focus(screen.getByRole("searchbox"));
+    expect(screen.getByRole("group", { name: "추천 검색어" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: /대표 자료/u })).toBeNull();
     expect(screen.queryByText(/검색할 때만 제공처에서 결과를 가져와요/u)).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "moon" }));
@@ -111,7 +113,9 @@ describe("검색 전 큐레이션 타일 (S4-02)", () => {
 
   it("featured가 없는 제공처는 검색 전에 검색 요청을 보내지 않고 기존 안내를 유지한다", async () => {
     mount("musicbrainz");
-    expect(await screen.findByRole("group", { name: "추천 검색어" }, { timeout: 10000 })).toBeTruthy();
+    await waitFor(() => expect(document.querySelector("[data-resource-pre-search]")).toBeTruthy(), { timeout: 10000 });
+    fireEvent.focus(screen.getByRole("searchbox"));
+    expect(screen.getByRole("group", { name: "추천 검색어" })).toBeTruthy();
     expect(screen.getByText(/검색할 때만 제공처에서 결과를 가져와요/u)).toBeTruthy();
     expect(screen.queryByRole("button", { name: /대표 자료/u })).toBeNull();
     expect(searchCalls()).toHaveLength(0);

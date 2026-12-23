@@ -59,6 +59,7 @@ describe("market experience controls", () => {
   it("does not submit intermediate Korean composition", () => {
     render(<MemoryRouter initialEntries={["/market"]}><MarketHomeSearch /><LocationProbe /></MemoryRouter>);
     const input = screen.getByRole("searchbox", { name: "찾고 싶은 소재" });
+    expect(screen.queryByRole("button", { name: "검색" })).toBeNull();
     fireEvent.compositionStart(input);
     fireEvent.change(input, { target: { value: "잉" } });
     fireEvent.submit(screen.getByRole("search", { name: "소재 마켓 통합 검색" }));

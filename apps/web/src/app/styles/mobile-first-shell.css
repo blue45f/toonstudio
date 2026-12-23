@@ -255,7 +255,7 @@
   /* 하단 탭 높이는 이 변수 하나다. 탭 면·푸터·본문 여백이 같은 값을 읽는다. 떠 있는 기준선(5.75rem)은 탭 4rem + 간격 1.75rem. */
   :root:has(nav[data-site-product]) { --site-bottom-tabs-height: calc(4rem + env(safe-area-inset-bottom)); }
   :root:has(nav[data-site-product]) { --site-float-base: calc(5.75rem + env(safe-area-inset-bottom)); }
-  /* 탭의 '더보기'가 전체 메뉴를 연다. 탭이 보이는 동안 헤더 ☰는 같은 시트의 두 번째 입구라 숨긴다. */
+  /* 탭의 '메뉴'가 전체 메뉴를 연다. 탭이 보이는 동안 헤더 ☰는 같은 시트의 두 번째 입구라 숨긴다. */
   :root:has(nav[data-site-product]) .site-header [data-site-mobile-menu-trigger] { display: none; }
   :root:has([data-site-mobile-utilities="available"]) :is([data-floating-controls-mobile="disabled"]:not([data-floating-controls-open]), [data-site-ost]:not([data-site-ost-expanded]) [data-site-ost-pill]) { display: none; }
   :root:has(nav[data-site-product]):not(:has([data-site-chrome="footer"])) #main-content { padding-block-end: max(6rem, var(--floating-stack-clearance, 0px)); }

@@ -1,3 +1,4 @@
+import { QueryInput } from "@/shared/components/QueryInput";
 import { engagementStatusText } from "./engagement-status-i18n";
 import { r44EngagementStatusText } from "./r44-cat1-status-i18n";
 import { Bell, BellOff, BellRing, Compass, FileSpreadsheet, Search, Settings2 } from "lucide-react";
@@ -353,7 +354,7 @@ export function NotificationSettingsPage() {
         <div className="mt-3 max-w-xs">
           <label className="relative block">
             <Search className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-fg-3" aria-hidden="true" />
-            <input
+            <QueryInput
               type="search"
               data-testid="notification-category-search"
               value={categoryQuery}

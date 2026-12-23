@@ -1,4 +1,4 @@
-import { ChevronDown, Compass, Download, Film, Headphones, Play, Search, X } from "lucide-react";
+import { ChevronDown, Compass, Download, Film, Headphones, ListOrdered, Play, Search, X } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
@@ -43,6 +43,7 @@ import Link from "@/shared/navigation/router-link";
 import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
 import { SiteContextualSubNav } from "@/shared/components/site-contextual-subnav";
 import { SiteArtSurfaceSpotlight } from "@/shared/components/site-experience/SiteArtSurfaceSpotlight";
+import { SCENE_NARROW } from "@/shared/components/scene/scene-breakpoint";
 import { ScenePanel } from "@/shared/components/scene/ScenePanel";
 import { STORY_TO_WEBTOON_PIPELINE_MODES } from "@/shared/navigation/webtoon-platform-router-ux-model";
 
@@ -132,6 +133,7 @@ export function StoryLabPage() {
   const pipelineBody = useRef<HTMLDivElement | null>(null);
   const pipelineOwnedFocus = useRef(false);
   const desktopPreview = useMediaQuery("(min-width: 1024px)");
+  const narrow = useMediaQuery(SCENE_NARROW);
   const pendingFocus = useRef<string | null>(null);
   const handlingInvalid = useRef(false);
   const nativeReturnPending = useRef<boolean | null>(null);
@@ -294,6 +296,7 @@ export function StoryLabPage() {
     pendingFocus.current = "story-preview-title"; setPreviewExpanded(true);
   };
   return <ResourceLayout title={bt("이야기 짜기", "Plan a story")} more={[
+    ...(narrow ? STORY_STEPS.map((step, index) => ({ id: `step-${step.id}`, label: `${index + 1}. ${bt(...step.label)}`, icon: ListOrdered, active: stepIndex === index, opensPanel: true, onSelect: () => openStep(index) })) : []),
     { id: "export-plan", label: tx("현재 기획서 내보내기"), icon: Download, onSelect: () => downloadText("webtoon-story-plan.md", storyMarkdown(story)) },
     { id: "find-references", label: bt("리서치 데스크로 자료 찾기", "Find references in Research"), icon: Search, to: "/research?view=focus" },
   ]} intro={tx("인물, 욕망, 장애물과 선택을 차근차근 정리하세요. 외부 AI 호출 없이 직접 작성하는 기획 워크시트예요.")}>
@@ -389,11 +392,20 @@ export function StoryLabPage() {
         ) : null}
       </div>
     </AtelierPageVisualHero>
-    <nav aria-label={bt("기획 입력 단계", "Story planning steps")} className="grid grid-cols-3 gap-2">
+    {/* 폰에서는 지금 단계만 보인다. 옮길 때는 입력 칸 아래의 이전·다음이나 더보기에서 고른다. */}
+    {narrow ? <div data-testid="story-step-progress" className="grid gap-2">
+      <div className="flex items-baseline justify-between gap-3 text-sm font-bold text-fg">
+        <span>{STORY_STEPS.map((step, index) => index === stepIndex ? bt(...step.label) : null)}</span>
+        <span className="tabular-nums text-fg-2">{stepIndex + 1}/{STORY_STEPS.length}</span>
+      </div>
+      <div className="grid grid-cols-3 gap-1.5" aria-hidden="true">
+        {STORY_STEPS.map((step, index) => <span key={step.id} className={cn("h-1.5 rounded-full", index <= stepIndex ? "bg-accent" : "bg-raised")} />)}
+      </div>
+    </div> : <nav aria-label={bt("기획 입력 단계", "Story planning steps")} className="grid grid-cols-3 gap-2">
       {STORY_STEPS.map((step, index) => <button key={step.id} type="button" aria-current={stepIndex === index ? "step" : undefined} aria-controls={`story-step-${step.id}`} onClick={() => openStep(index)} className={cn(RESOURCE_BUTTON, "min-w-0 flex-col px-1 text-xs [word-break:keep-all] motion-reduce:transition-none sm:px-2 sm:text-sm", stepIndex === index ? "border-accent bg-accent-soft text-accent" : "bg-canvas text-fg-2")}>
         <span>{`${index + 1}. ${bt(...step.label)}`}</span><span className="sr-only">. {bt(...step.hint)}</span>
       </button>)}
-    </nav>
+    </nav>}
     <details
       open={aiHelperOpen}
       onToggle={(event) => {
@@ -559,7 +571,8 @@ export function StoryLabPage() {
             </div>
           </div>)}
         </section>}
-        <div className="flex flex-wrap gap-2" data-testid="story-lab-handoff-actions">
+        {/* 넘길 것도 다듬을 것도 한 칸이라도 적은 뒤에 생긴다. */}
+        {completedCount > 0 ? <><div className="flex flex-wrap gap-2" data-testid="story-lab-handoff-actions">
           <Link
             href={(() => {
               const params = new URLSearchParams({ lane: "storyboard", handoff: "story-lab" });
@@ -602,7 +615,7 @@ export function StoryLabPage() {
         <p className="leading-8 text-fg-2 [word-break:keep-all]">{tx("주인공이 지금 무엇을 원하나요?")}<br />{tx("그 선택에 어떤 대가가 따르나요?")}<br />{tx("마지막 장면 뒤에 독자가 궁금해할 것은 무엇인가요?")}</p>
         <StoryLabPlotCoachCard story={story} locale={blueprintLocale} disabled={!ready || !draftReady || saving || corruptDraft} onFillSuggestedBeat={(field, value) => { setInputError(null); remember(editStoryDraft(draft, workspace.story, field, value)); }} />
         <StoryLabFiveLensRemixer story={story} locale={blueprintLocale} disabled={!ready || !draftReady || saving || corruptDraft} onApplyFields={(updates, mode) => { setInputError(null); let next = draft; for (const [field, val] of Object.entries(updates) as [StoryField, string][]) { if (!val || (mode === "empty-only" && story[field]?.trim())) continue; next = editStoryDraft(next, workspace.story, field, val); } if (next) remember(next); }} />
-        </SiteDisclosure>
+        </SiteDisclosure></> : null}
       </section>
       </details>
     </div>

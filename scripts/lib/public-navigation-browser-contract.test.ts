@@ -18,13 +18,13 @@ const mobileSample = (current: string | null = null) => ({
     { id: "make", tag: "A", href: "/create", label: "만들기" },
     { id: "studio", tag: "A", href: "/studio", label: "내 작업" },
     { id: "production", tag: "A", href: "/production", label: "연재 관리" },
-    { id: "all-menu", tag: "BUTTON", href: null, label: "더보기" },
+    { id: "all-menu", tag: "BUTTON", href: null, label: "전체 메뉴" },
   ].map((item) => ({
     ...item, current: item.id === current ? item.tag === "BUTTON" ? "true" : "page" : null,
   })),
 });
 
-describe("모바일 고정 링크 넷과 더보기 버튼 계약", () => {
+describe("모바일 고정 링크 넷과 메뉴 버튼 계약", () => {
   it.each([
     ["/", "home"], ["/create", "make"], ["/studio", "studio"], ["/about", null], ["/help", null],
     ["/production", "production"], ["/studio/publish", "production"], ["/publish", "production"],

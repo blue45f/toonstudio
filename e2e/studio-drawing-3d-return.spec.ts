@@ -4,7 +4,7 @@ import { openStudioAllTools } from "../scripts/lib/studio-bg3d-ui-interactions";
 
 const tools = [
   { id: "vrm3d", dialog: "3D 캐릭터 작업실", close: "닫기" },
-  { id: "bg3d", dialog: "장면 도우미", close: "2D 원고로 복귀" },
+  { id: "bg3d", dialog: "장면 도우미", close: "닫기" },
 ] as const;
 
 for (const mobile of [false, true]) {
@@ -33,9 +33,7 @@ for (const mobile of [false, true]) {
       await expect.poll(() => new URL(page.url()).searchParams.get("workspace")).toBe("3d");
       expect(new URL(page.url()).hash).toBe("#panel-two");
       expect(await historyPosition()).toBe(originIndex + 1);
-      const close = tool.id === "bg3d"
-        ? modal.getByTestId("studio-bg3d-header-return-2d")
-        : modal.getByRole("button", { name: tool.close, exact: true }).filter({ visible: true }).last();
+      const close = modal.getByRole("button", { name: tool.close, exact: true }).filter({ visible: true }).last();
       await expect(close).toHaveAccessibleName(tool.close);
       if (mobile) await close.tap();
       else await close.click();

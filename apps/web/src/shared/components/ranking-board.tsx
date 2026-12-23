@@ -30,9 +30,10 @@ import {
   RANK_ENTRY_STAGGER_CAP,
   RANK_ENTRY_STAGGER_STEP_MS,
 } from "./rank-row";
+import { RANK_AXIS_EN } from "./ranking-axis-names";
 import { SignalWorkbench } from "./ranking-board-signal";
 import { completeRankingInsights } from "./ranking-insights";
-import { RankingPrimaryControls } from "./ranking-primary-controls";
+import { RankingPeriodSelect, RankingPrimaryControls } from "./ranking-primary-controls";
 import { RankingSkeleton } from "./ranking-board-skeleton";
 import { LoadErrorLine } from "./feedback/load-error-line";
 import { metricFor, formatUpdatedAt } from "./ranking-board-utils";
@@ -48,6 +49,7 @@ import type { WorkType, PlatformId, Pricing, SerialStatus } from "@/shared/lib/t
 
 import { useInfiniteScrollSentinel } from "@/shared/hooks/use-infinite-scroll-sentinel";
 import { useMediaQuery } from "@/shared/hooks/use-media-query";
+import { genreEn, PLATFORM_EN } from "@/shared/lib/catalog-names-en";
 import { statsAreEstimated } from "@/shared/lib/estimate";
 import { PLATFORM_LIST } from "@/shared/lib/platforms";
 import {
@@ -84,15 +86,17 @@ const RANKING_DESKTOP_BATCH_SIZE = 16;
 // 시점에 등장하도록 (캡-1)×간격으로 고정한다.
 const RANK_ENTRY_STAGGER_MAX_DELAY_MS =
   (RANK_ENTRY_STAGGER_CAP - 1) * RANK_ENTRY_STAGGER_STEP_MS;
-const PLATFORM_FILTER_ITEMS: { value: PlatformId | "all"; label: string }[] = [
-  { value: "all", label: "전체 플랫폼" },
-  ...PLATFORM_LIST.map((platform) => ({ value: platform.id, label: platform.short })),
+const PLATFORM_FILTER_ITEMS: { value: PlatformId | "all"; label: string; en: string }[] = [
+  { value: "all", label: "전체 플랫폼", en: "All platforms" },
+  ...PLATFORM_LIST.map((platform) => ({ value: platform.id, label: platform.short, en: PLATFORM_EN[platform.id] })),
 ];
 
 // 자동 갱신 카운트다운 — 1초 틱 상태를 이 소형 컴포넌트 안에 격리한다.
 // 이전에는 틱 상태가 보드 루트에 있어 매초 보드 전체(최대 200행)가
 // 리렌더됐다. 이제 틱으로 다시 그려지는 것은 이 텍스트뿐이다.
 function RefreshCountdown({ nextRefreshAt }: { nextRefreshAt: number | null }) {
+  const bt = useBilingual("RankingBoard");
+  const secondsUnit = bt("초", "s");
   const [countdown, setCountdown] = useState<number | null>(null);
 
   useEffect(() => {
@@ -108,7 +112,7 @@ function RefreshCountdown({ nextRefreshAt }: { nextRefreshAt: number | null }) {
     return () => globalThis.clearInterval(t);
   }, [nextRefreshAt]);
 
-  return <>{countdown === null ? "자동 갱신 대기" : `${countdown}초`}</>;
+  return <>{countdown === null ? bt("자동 갱신 대기", "pending") : `${countdown}${secondsUnit}`}</>;
 }
 
 export function RankingBoard({
@@ -347,13 +351,8 @@ export function RankingBoard({
       <RankingPrimaryControls
         axis={axis}
         onAxisChange={handleAxisChange}
-        period={period}
-        onPeriodChange={handlePeriodChange}
-        platform={platform}
-        onPlatformChange={handlePlatformChange}
-        platforms={platformItems}
         filtersOpen={showFilters}
-        filterCount={advancedFilterCount}
+        filterCount={advancedFilterCount + Number(period !== "weekly")}
         onToggleFilters={() => setShowFilters((current) => !current)}
       />
 
@@ -362,14 +361,15 @@ export function RankingBoard({
       {/* 보조 유형·조건·보기 설정은 요청할 때만 펼친다. */}
       <div>
         <div className="flex shrink-0 flex-wrap items-center gap-2 lg:justify-end">
+          <RankingPeriodSelect period={period} onPeriodChange={handlePeriodChange} />
           <Segmented
             size="sm"
             value={type}
             onChange={setType}
             items={[
-              { value: "all", label: "전체" },
-              { value: "webtoon", label: "웹툰" },
-              { value: "webnovel", label: "웹소설" },
+              { value: "all", label: bt("전체", "All") },
+              { value: "webtoon", label: bt("웹툰", "Webtoon") },
+              { value: "webnovel", label: bt("웹소설", "Web novel") },
             ]}
           />
 
@@ -381,44 +381,42 @@ export function RankingBoard({
         <div className="grid min-w-0 gap-2 sm:flex sm:flex-wrap">
           <div className="flex flex-wrap items-center gap-2">
             <span className="inline-flex h-8 items-center rounded-full border border-accent/35 bg-accent-soft px-3 text-xs font-semibold text-accent">
-              장르·운영 조건
+              {bt("장르·운영 조건", "Genre and more")}
             </span>
           </div>
 
           <Select
             value={genre}
             onValueChange={setGenre}
-            ariaLabel="장르 필터"
+            ariaLabel={bt("장르 필터", "Genre filter")}
             triggerClassName="min-h-11 min-w-36 rounded-lg border border-line bg-card px-2.5 text-sm text-fg-2"
             options={[
-              { value: "all", label: "전체 장르" },
-              ...GENRES.map((g) => ({ value: g, label: g })),
+              { value: "all", label: bt("전체 장르", "All genres") },
+              ...GENRES.map((g) => ({ value: g, label: bt(g, genreEn(g)) })),
             ]}
           />
-          <div className="ranking-advanced-platform">
-            <Select
-              value={platform}
-              onValueChange={(value) => {
-                const selected = platformItems.find((item) => item.value === value);
-                if (selected) handlePlatformChange(selected.value);
-              }}
-              ariaLabel="플랫폼 필터"
-              triggerClassName="min-h-11 rounded-lg border border-line bg-card px-2.5 text-sm text-fg-2"
-              options={platformItems}
-            />
-          </div>
+          <Select
+            value={platform}
+            onValueChange={(value) => {
+              const selected = platformItems.find((item) => item.value === value);
+              if (selected) handlePlatformChange(selected.value);
+            }}
+            ariaLabel={bt("플랫폼 필터", "Platform filter")}
+            triggerClassName="min-h-11 min-w-36 rounded-lg border border-line bg-card px-2.5 text-sm text-fg-2"
+            options={platformItems.map((item) => ({ value: item.value, label: bt(item.label, item.en) }))}
+          />
           <details className="min-w-0 rounded-xl border border-line bg-card px-3">
-            <summary className="flex min-h-11 cursor-pointer items-center text-xs font-medium">상태·가격·평점·상승 조건</summary>
+            <summary className="flex min-h-11 cursor-pointer items-center text-xs font-medium">{bt("상태·가격·평점·상승 조건", "Status, price, rating, rising")}</summary>
             <div className="flex flex-wrap items-center gap-2 pb-3">
           <Segmented
             size="sm"
             value={status}
             onChange={(v) => setStatus(v as SerialStatus | "all")}
             items={[
-              { value: "all", label: "전체 상태" },
-              { value: "ongoing", label: "연재중" },
-              { value: "completed", label: "완결" },
-              { value: "hiatus", label: "휴재" },
+              { value: "all", label: bt("전체 상태", "Any status") },
+              { value: "ongoing", label: bt("연재중", "Ongoing") },
+              { value: "completed", label: bt("완결", "Completed") },
+              { value: "hiatus", label: bt("휴재", "On hiatus") },
             ]}
           />
           <Segmented
@@ -426,15 +424,15 @@ export function RankingBoard({
             value={pricing}
             onChange={(v) => setPricing(v as Pricing | "all")}
             items={[
-              { value: "all", label: "전체 가격" },
-              { value: "free", label: "무료" },
-              { value: "wait-free", label: "기다무" },
-              { value: "paid", label: "유료" },
+              { value: "all", label: bt("전체 가격", "Any price") },
+              { value: "free", label: bt("무료", "Free") },
+              { value: "wait-free", label: bt("기다무", "Wait for free") },
+              { value: "paid", label: bt("유료", "Paid") },
             ]}
           />
           <label className="inline-flex min-h-11 min-w-0 items-center justify-between gap-2 rounded-lg border border-line bg-card px-3 text-xs text-fg-2 sm:justify-start">
             <Star size={14} className="text-accent" />
-            <span className="whitespace-nowrap">평점 {minRating.toFixed(1)}+</span>
+            <span className="whitespace-nowrap">{bt("평점", "Rating")} {minRating.toFixed(1)}+</span>
             <input
               type="range"
               min="0"
@@ -443,7 +441,7 @@ export function RankingBoard({
               value={minRating}
               onChange={(event) => setMinRating(Number(event.target.value))}
               className="h-1 w-24 accent-[oklch(0.72_0.185_42)]"
-              aria-label="최소 평점"
+              aria-label={bt("최소 평점", "Minimum rating")}
             />
           </label>
           <button
@@ -458,7 +456,7 @@ export function RankingBoard({
             )}
           >
             <TrendingUp size={14} />
-            상승작
+            {bt("상승작", "Rising only")}
           </button>
             </div>
           </details>
@@ -468,8 +466,8 @@ export function RankingBoard({
             type="button"
             onClick={retry}
             className="inline-flex size-11 items-center justify-center rounded-xl border border-line bg-card text-fg-2 transition-colors hover:border-line-strong hover:text-fg"
-            title="랭킹 새로고침"
-            aria-label="랭킹 새로고침"
+            title={bt("랭킹 새로고침", "Refresh rankings")}
+            aria-label={bt("랭킹 새로고침", "Refresh rankings")}
           >
             <RefreshCw size={14} className={cn(isRefreshing && "animate-spin")} />
           </button>
@@ -478,9 +476,9 @@ export function RankingBoard({
             value={view}
             onChange={(v) => setView(v as View)}
             items={[
-              { value: "list", label: <LayoutList size={15} />, hint: "리스트 보기" },
-              { value: "poster", label: <LayoutGrid size={15} />, hint: "포스터 보기" },
-              { value: "compact", label: <Rows3 size={15} />, hint: "컴팩트 보기" },
+              { value: "list", label: <LayoutList size={15} />, hint: bt("리스트 보기", "List view") },
+              { value: "poster", label: <LayoutGrid size={15} />, hint: bt("포스터 보기", "Poster view") },
+              { value: "compact", label: <Rows3 size={15} />, hint: bt("컴팩트 보기", "Compact view") },
             ]}
           />
         </div>
@@ -515,20 +513,20 @@ export function RankingBoard({
           <BookOpen className="mx-auto mb-3 text-fg-3" size={24} />
           {ranked.length === 0 && advancedFilterCount === 0 ? (
             <>
-              <p className="text-sm font-medium text-fg">아직 집계된 랭킹이 없어요.</p>
-              <p className="mt-1 text-sm text-fg-3">잠시 뒤 다시 불러와 주세요.</p>
+              <p className="text-sm font-medium text-fg">{bt("아직 집계된 랭킹이 없어요.", "No rankings yet.")}</p>
+              <p className="mt-1 text-sm text-fg-3">{bt("잠시 뒤 다시 불러와 주세요.", "Try loading again shortly.")}</p>
               <button type="button" onClick={retry} className="mt-4 inline-flex min-h-11 items-center rounded-lg border border-line bg-panel px-4 text-sm font-semibold text-fg-2 hover:bg-raised">
-                다시 불러오기
+                {bt("다시 불러오기", "Load again")}
               </button>
             </>
           ) : (
             <>
               <p className="text-sm font-medium text-fg">{restStatusText("rest.status.ranking.emptyFiltered", "해당 조건의 작품이 없어요.")}</p>
               <p className="mt-1 text-sm text-fg-3">
-                적용 중인 조건 {advancedFilterCount}개 때문에 결과가 비었어요. 조건을 넓히거나 모두 초기화해 보세요.
+                {bt(`적용 중인 조건 ${advancedFilterCount}개 때문에 결과가 비었어요. 조건을 넓히거나 모두 초기화해 보세요.`, `Nothing matches the filters you set (${advancedFilterCount}). Widen or clear them.`)}
               </p>
               <button type="button" onClick={resetAllFilters} className="mt-4 inline-flex min-h-11 items-center rounded-lg border border-line bg-panel px-4 text-sm font-semibold text-fg-2 hover:bg-raised">
-                조건 모두 초기화
+                {bt("조건 모두 초기화", "Clear all filters")}
               </button>
             </>
           )}
@@ -616,22 +614,22 @@ export function RankingBoard({
         />
       ) : null}
       <details data-testid="ranking-supporting-details" className="rounded-2xl border border-line bg-panel/40 p-4">
-        <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium [word-break:keep-all]">랭킹 신호·산식·데이터 출처</summary>
+        <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium [word-break:keep-all]">{bt("랭킹 신호·산식·데이터 출처", "Signals, formula and sources")}</summary>
         <div className="mt-3 flex flex-col gap-4">
           <SignalWorkbench insights={insights} meta={rankingMeta} />
           <div className="flex min-w-0 items-start gap-2.5">
             <FunctionSquare size={16} className="mt-0.5 shrink-0 text-accent" />
             <div className="min-w-0">
-              <p className="text-sm font-medium text-fg [word-break:keep-all]">{axisDetail.desc}</p>
+              <p className="text-sm font-medium text-fg [word-break:keep-all]">{bt(axisDetail.desc, RANK_AXIS_EN[axis].desc)}</p>
               <p className="mt-0.5 font-mono text-xs leading-relaxed text-fg-3">
-                <span className="eyebrow mr-1.5 text-xs text-accent">산식</span>
-                {axisDetail.formula}
+                <span className="eyebrow mr-1.5 text-xs text-accent">{bt("산식", "Formula")}</span>
+                {bt(axisDetail.formula, RANK_AXIS_EN[axis].formula)}
               </p>
               <Link
                 href="/guide"
                 className="mt-1 inline-flex min-h-11 items-center gap-1 text-xs font-medium text-accent hover:underline"
               >
-                산정 방식 자세히 보기
+                {bt("산정 방식 자세히 보기", "How scores are worked out")}
                 <ArrowUpRight size={12} />
               </Link>
             </div>
@@ -662,9 +660,9 @@ export function RankingBoard({
                     <Icon size={17} aria-hidden="true" />
                   </span>
                   <span className="min-w-0 leading-tight">
-                    <span>{a.label}</span>
+                    <span className="whitespace-nowrap">{bt(a.label, RANK_AXIS_EN[a.key].label)}</span>
                     <span className="mt-0.5 hidden truncate text-xs font-normal text-fg-3 sm:block">
-                      {a.desc}
+                      {bt(a.desc, RANK_AXIS_EN[a.key].desc)}
                     </span>
                   </span>
                 </button>
@@ -672,7 +670,7 @@ export function RankingBoard({
             })}
           </div>
           <div className="space-y-2 border-t border-line/70 pt-3">
-            <h3 className="text-xs font-semibold text-fg-2 [word-break:keep-all]">데이터 출처·갱신 정보</h3>
+            <h3 className="text-xs font-semibold text-fg-2 [word-break:keep-all]">{bt("데이터 출처·갱신 정보", "Sources and updates")}</h3>
             <div className="flex flex-wrap items-center gap-2">
               <div
                 className={cn(
@@ -688,17 +686,17 @@ export function RankingBoard({
                 <span className="truncate">
                   {state === "error"
                     ? error
-                    : `스냅샷 산식 · 신뢰 ${rankingMeta?.reliability.confidence ?? 0}/100 · 업데이트 ${formatUpdatedAt(rankingMeta?.generatedAt)}`}
+                    : bt(`스냅샷 산식 · 신뢰 ${rankingMeta?.reliability.confidence ?? 0}/100 · 업데이트 ${formatUpdatedAt(rankingMeta?.generatedAt)}`, `Snapshot formula · confidence ${rankingMeta?.reliability.confidence ?? 0}/100 · updated ${formatUpdatedAt(rankingMeta?.generatedAt, "en")}`)}
                 </span>
               </div>
               <span className="inline-flex min-h-11 flex-wrap items-center rounded-xl border border-line bg-card px-3 py-1.5 text-xs text-fg-3 sm:text-sm">
-                <span className="sr-only">자동 갱신 예정</span>
-                <span aria-hidden="true" className="mr-1 text-fg">다음 갱신:</span>
+                <span className="sr-only">{bt("자동 갱신 예정", "Updates automatically")}</span>
+                <span aria-hidden="true" className="mr-1 text-fg">{bt("다음 갱신:", "Next update:")}</span>
                 <span aria-hidden="true" className="numeral mr-1 text-fg"><RefreshCountdown nextRefreshAt={nextRefreshAt} /></span>
                 {ranked.length > 0 ? (
                   <span aria-live="polite">
                     <span aria-hidden="true">·</span>
-                    <span className="numeral mr-1 text-fg">{visibleRanked.length}</span>편
+                    <span className="numeral mr-1 text-fg">{visibleRanked.length}</span>{bt("편", "titles")}
                     {clientFilterCount > 0 && <span className="ml-1 text-fg-3">/ {ranked.length}</span>}
                   </span>
                 ) : null}

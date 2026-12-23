@@ -405,6 +405,9 @@ export function TechPresentationDeckPage() {
             action={{ label: ko ? "발표 시작" : "Start presenting", icon: Play, onSelect: toggleFullscreen }}
             moreLabel={ko ? "더보기" : "More"}
             more={[
+              { id: "auto", label: ko ? "자동 넘김" : "Auto-advance", icon: Play, active: autoAdvance, onSelect: toggleAutoAdvance },
+              { id: "film", label: ko ? "영상으로 보기" : "Play as film", icon: Film, active: remotionMode, onSelect: () => setRemotionMode((value) => !value) },
+              { id: "notes", label: ko ? "발표자 노트" : "Speaker notes", icon: FileText, active: notesOpen, onSelect: () => setNotesOpen((open) => !open) },
               { ...copyAddressItem(`${location.pathname}${location.search}`), label: ko ? "슬라이드 링크" : "Slide link" },
               { label: ko ? "덱 요약 CSV" : "Deck CSV", icon: Download, onSelect: () => downloadTechPresentationDeckCsv(TECH_PRESENTATION_DECK_SLIDES, locale) },
               { label: ko ? "인쇄·PDF" : "Print · PDF", icon: Printer, onSelect: handlePrint },
@@ -455,56 +458,62 @@ export function TechPresentationDeckPage() {
                                 <ChevronRight size={16} aria-hidden="true" />
               </button>
 
-              <button
-                type="button"
-                aria-pressed={autoAdvance}
-                onClick={toggleAutoAdvance}
-                className={cx(
-                  "inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-xl border px-3 text-xs font-bold transition-colors duration-150 enabled:active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent motion-reduce:transition-none",
-                  autoAdvance
-                    ? "tech-ppt-primary-btn"
-                    : "border-line bg-card text-fg hover:border-accent",
-                )}
-              >
-                {autoAdvance ? <Pause size={15} aria-hidden="true" /> : <Play size={15} aria-hidden="true" />}
-                <span className="sr-only">
-                  {autoAdvance
-                    ? (ko ? "자동 넘김 일시정지" : "Pause advance")
-                    : (ko ? "자동 넘김 재생" : "Auto-advance")}
-                </span>
-              </button>
+              {isFullscreen || autoAdvance ? (
+                <button
+                  type="button"
+                  aria-pressed={autoAdvance}
+                  onClick={toggleAutoAdvance}
+                  className={cx(
+                    "inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-xl border px-3 text-xs font-bold transition-colors duration-150 enabled:active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent motion-reduce:transition-none",
+                    autoAdvance
+                      ? "tech-ppt-primary-btn"
+                      : "border-line bg-card text-fg hover:border-accent",
+                  )}
+                >
+                  {autoAdvance ? <Pause size={15} aria-hidden="true" /> : <Play size={15} aria-hidden="true" />}
+                  <span className="sr-only">
+                    {autoAdvance
+                      ? (ko ? "자동 넘김 일시정지" : "Pause advance")
+                      : (ko ? "자동 넘김 재생" : "Auto-advance")}
+                  </span>
+                </button>
+              ) : null}
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                aria-pressed={remotionMode}
-                onClick={() => setRemotionMode((value) => !value)}
-                className={cx(
-                  "inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-xl border px-3 text-xs font-bold transition-colors duration-150 enabled:active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent motion-reduce:transition-none",
-                  remotionMode
-                    ? "tech-ppt-primary-btn"
-                    : "border-line bg-card text-fg hover:border-accent",
-                )}
-              >
-                <Film size={15} aria-hidden="true" />
-                <span className="sr-only">{remotionMode ? (ko ? "SVG 슬라이드 보기" : "SVG slide view") : (ko ? "Remotion 16:9 영상" : "Remotion 16:9 player")}</span>
-              </button>
+              {isFullscreen || remotionMode ? (
+                <button
+                  type="button"
+                  aria-pressed={remotionMode}
+                  onClick={() => setRemotionMode((value) => !value)}
+                  className={cx(
+                    "inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-xl border px-3 text-xs font-bold transition-colors duration-150 enabled:active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent motion-reduce:transition-none",
+                    remotionMode
+                      ? "tech-ppt-primary-btn"
+                      : "border-line bg-card text-fg hover:border-accent",
+                  )}
+                >
+                  <Film size={15} aria-hidden="true" />
+                  <span className="sr-only">{remotionMode ? (ko ? "SVG 슬라이드 보기" : "SVG slide view") : (ko ? "Remotion 16:9 영상" : "Remotion 16:9 player")}</span>
+                </button>
+              ) : null}
 
-              <button
-                type="button"
-                aria-pressed={notesOpen}
-                onClick={() => setNotesOpen((open) => !open)}
-                className={cx(
-                  "inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-xl border px-3 text-xs font-bold transition-colors duration-150 enabled:active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent motion-reduce:transition-none",
-                  notesOpen
-                    ? "tech-ppt-primary-btn"
-                    : "border-line bg-card text-fg hover:border-accent",
-                )}
-              >
-                <FileText size={15} aria-hidden="true" />
-                <span className="sr-only">{ko ? "발표자 노트" : "Speaker notes"}</span>
-              </button>
+              {isFullscreen || notesOpen ? (
+                <button
+                  type="button"
+                  aria-pressed={notesOpen}
+                  onClick={() => setNotesOpen((open) => !open)}
+                  className={cx(
+                    "inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-xl border px-3 text-xs font-bold transition-colors duration-150 enabled:active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent motion-reduce:transition-none",
+                    notesOpen
+                      ? "tech-ppt-primary-btn"
+                      : "border-line bg-card text-fg hover:border-accent",
+                  )}
+                >
+                  <FileText size={15} aria-hidden="true" />
+                  <span className="sr-only">{ko ? "발표자 노트" : "Speaker notes"}</span>
+                </button>
+              ) : null}
 
               {isFullscreen ? (
                 <button

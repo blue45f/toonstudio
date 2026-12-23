@@ -52,6 +52,11 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+function openDeskArea(name: RegExp | string) {
+  fireEvent.keyDown(screen.getByRole("button", { name: /^리서치 데스크 작업 영역: /u }), { key: "Enter" });
+  fireEvent.click(screen.getByRole("menuitemcheckbox", { name }));
+}
+
 describe("리서치 데스크의 문장 허브", () => {
   it("별도 장면 검색 화면에만 검색을 노출하며 화면을 여는 것만으로는 제공처를 부르지 않는다", () => {
     renderPage();
@@ -92,11 +97,11 @@ describe("리서치 데스크의 문장 허브", () => {
     await waitFor(() => expect(savedIds()).toEqual(["polyhaven:item-1"]));
     await waitFor(() => expect(add.getAttribute("aria-pressed")).toBe("true"));
 
-    fireEvent.click(screen.getByRole("tab", { name: /저장 보드/u }));
+    openDeskArea(/저장 보드/u);
     const board = screen.getByRole("heading", { name: "저장한 자료 찾기" }).closest("section")!;
     expect(within(board).getByRole("button", { name: "Brick wall 저장 해제" })).toBeTruthy();
 
-    fireEvent.click(screen.getByRole("tab", { name: "장면으로 찾기" }));
+    openDeskArea("장면으로 찾기");
     expect(sentenceBox().value).toBe("비 오는 골목 야경");
     fireEvent.click(screen.getAllByRole("button", { name: "Brick wall 장면 보드에 담기" })[0]!);
     await waitFor(() => expect(savedIds()).toEqual([]));

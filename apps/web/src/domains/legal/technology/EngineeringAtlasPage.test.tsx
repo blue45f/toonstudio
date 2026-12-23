@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render, screen, within } from "@testing-librar
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { choosePicker } from "./engineering-picker-test-helpers";
 import { EngineeringAtlasPage } from "./EngineeringAtlasPage";
 import { openFilters } from "./engineering-page-test-helpers";
 
@@ -43,9 +44,9 @@ function openAllCards(container: HTMLElement): void {
   });
 }
 
-function openMap(): void {
-  fireEvent.click(screen.getByRole("button", { name: /^(비교 지도|Maps)$/u }));
-  fireEvent.click(screen.getByRole("button", { name: /무료로 세운 서비스.*지도 열기|Services built on free tiers.*Open map/u }));
+async function openMap(): Promise<void> {
+  choosePicker(/도감에서 할 일|Atlas purpose/u, /^(비교 지도|Maps)$/u);
+  fireEvent.click(await screen.findByRole("button", { name: /무료로 세운 서비스.*지도 열기|Services built on free tiers.*Open map/u }));
 }
 
 function renderPage() {
@@ -120,9 +121,9 @@ describe("EngineeringAtlasPage", () => {
     expect(container.querySelector("#fixture-opfs")).toBeNull();
   });
 
-  it("지도는 표와 카드 목록을 함께 그리고, 이름은 공식 사이트로, 도감 카드 칩은 보이는 카드로 잇는다", () => {
+  it("지도는 표와 카드 목록을 함께 그리고, 이름은 공식 사이트로, 도감 카드 칩은 보이는 카드로 잇는다", async () => {
     const { container } = renderPage();
-    openMap();
+    await openMap();
     const section = container.querySelector("#map-free-tier") as HTMLElement;
     expect(section).toBeTruthy();
     expect(within(section).getByRole("heading", { level: 3 }).textContent).toMatch(/무료로 세운 서비스|Services built on free tiers/u);
@@ -138,7 +139,7 @@ describe("EngineeringAtlasPage", () => {
     expect(section.querySelector("[data-map-cards]")).toBeNull();
   });
 
-  it("좁은 화면에서는 같은 행을 카드 목록으로 그린다", () => {
+  it("좁은 화면에서는 같은 행을 카드 목록으로 그린다", async () => {
     const original = window.matchMedia;
     window.matchMedia = ((query: string) => ({
       matches: false,
@@ -148,7 +149,7 @@ describe("EngineeringAtlasPage", () => {
     })) as unknown as typeof window.matchMedia;
     try {
       const { container } = renderPage();
-      openMap();
+      await openMap();
       const section = container.querySelector("#map-free-tier") as HTMLElement;
       expect(section.querySelector("[data-map-table]")).toBeNull();
       expect(section.querySelectorAll("[data-map-cards] > li").length).toBeGreaterThanOrEqual(2);
@@ -161,9 +162,9 @@ describe("EngineeringAtlasPage", () => {
     }
   });
 
-  it("분야 필터를 특정 분야로 좁히면 지도는 숨고, 검색어는 지도 행에도 적용된다", () => {
+  it("분야 필터를 특정 분야로 좁히면 지도는 숨고, 검색어는 지도 행에도 적용된다", async () => {
     const { container } = renderPage();
-    openMap();
+    await openMap();
     fireEvent.change(screen.getByRole("searchbox"), { target: { value: "quota ledger" } });
     const section = container.querySelector("#map-free-tier") as HTMLElement;
     expect(section.querySelectorAll("table tbody tr").length).toBe(1);

@@ -28,6 +28,7 @@ import {
   writeCatalogDiscoveryState,
   type CatalogDiscoveryState,
 } from "@/shared/lib/catalog-discovery-state";
+import { genreEn } from "@/shared/lib/catalog-names-en";
 import { withCsrfProtection } from "@/shared/lib/csrf";
 import { genreColor, genreTextColor } from "@/shared/lib/genre-color";
 
@@ -49,7 +50,7 @@ import {
 } from "@/shared/lib/title-filters";
 import { useRememberedFilters } from "@/shared/lib/use-remembered-filters";
 import { cn } from "@/shared/lib/utils";
-import { getActiveI18nLocale, useBilingualI18nRevision } from "@/shared/lib/i18n-bilingual-copy";
+import { getActiveI18nLocale, useBilingual, useBilingualI18nRevision } from "@/shared/lib/i18n-bilingual-copy";
 
 
 
@@ -66,6 +67,7 @@ export function RecommendView({
   } | null;
 }) {
   useBilingualI18nRevision();
+  const bt = useBilingual("recommend-view");
   const hydrated = useHydrated();
   const ratings = useApp((s) => s.ratings);
   const reads = useApp((s) => s.reads);
@@ -452,7 +454,7 @@ export function RecommendView({
                   borderColor: `color-mix(in oklch, ${genreColor(g, 0.6)} ${on ? 60 : 28}%, transparent)`,
                 }}
               >
-                {g}
+                {bt(g, genreEn(g))}
               </button>
             );
           })}

@@ -35,6 +35,7 @@ import { CampusObjectSource } from "@/shared/components/spatial-campus/CampusObj
 import { MoreMenu } from "@/shared/components/scene/MoreMenu";
 import type { MoreItem } from "@/shared/components/scene/MoreMenu";
 import { PageExtra, PageExtrasDock } from "@/shared/components/scene/PageExtras";
+import { usePageExtrasMenu } from "@/shared/components/scene/use-page-extras-menu";
 import { SceneAction } from "@/shared/components/scene/SceneAction";
 import type { SceneActionSpec } from "@/shared/components/scene/SceneAction";
 import { openTuckedFold, TUCKED_FOLD } from "@/shared/components/scene/tucked-fold";
@@ -65,6 +66,7 @@ const REPORT = "create-work-report";
 
 export function CreateWorkPage() {
   const t = useBilingual("CreateWorkPage");
+  const extras = usePageExtrasMenu();
   const { id } = useParams();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -312,7 +314,7 @@ export function CreateWorkPage() {
           <div className="work-stage__bar">
             <Link href={SHOWCASE_HOME_PATH} aria-label={translateCurrentStaticSourceText("domains.creator.CreateWorkPage", "ko", "창작 갤러리")} title={translateCurrentStaticSourceText("domains.creator.CreateWorkPage", "ko", "창작 갤러리")} className="work-stage__back"><ArrowLeft size={20} aria-hidden /></Link>
             <h1 className="work-stage__title scene-head__title">{work.title}</h1>
-            <MoreMenu label={t("더보기", "More")} items={more} className="scene-head__more" />
+            <MoreMenu label={t("더보기", "More")} items={extras.append(more)} className="scene-head__more" />
           </div>
           <div className="work-stage__byline">
             {work.author.id ? (
@@ -339,7 +341,7 @@ export function CreateWorkPage() {
 
         {/* 게시 계약을 소비하는 독자 보기 — 세로 효과툰 또는 LTR/RTL 페이지 모드 */}
         <div className="work-stage__art">
-          <PageExtrasDock />
+          <PageExtrasDock control={extras.control} inMenu={more.length > 0} />
           <PublishedWorkReader
             key={work.id}
             workId={work.id}

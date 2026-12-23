@@ -17,12 +17,12 @@ function renderRecipes(path = "/learn/recipes") {
 }
 
 describe("웹툰 제작 레시피", () => {
-  it("첫 화면에서 목적과 실습 여섯 종을 펼쳐 보인다", () => {
+  it("첫 화면에서 목적과 실습 여섯 종을 펼쳐 보인다", async () => {
     renderRecipes();
     expect(screen.getByRole("heading", { level: 1, name: "연출 실습" })).toBeTruthy();
     const purpose = screen.getByText(/값을 바꾸어 차이를 확인하세요/);
     expect(isIntroShown(purpose)).toBe(false);
-    openIntro();
+    await openIntro();
     expect(isIntroShown(purpose)).toBe(true);
     const index = screen.getByRole("region", { name: "실습 고르기" });
     const cards = within(index).getAllByRole("button");

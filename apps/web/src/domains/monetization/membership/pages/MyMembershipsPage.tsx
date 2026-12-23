@@ -5,6 +5,7 @@
  * 가입 중인 멤버십 목록, 월 구독 합계, 상태·검색 필터 및 CSV 원장 저장을 제공한다.
  */
 // 수익화 i18n 네임스페이스는 셸 번들에서 분리됨 — 페이지 평가 시점에 동기 등록한다.
+import { QueryInput } from "@/shared/components/QueryInput";
 import "../../monetization-i18n";
 import { Crown, FileSpreadsheet, LogIn, Search } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -252,7 +253,7 @@ export function MyMembershipsPage() {
             </div>
             <label className="relative min-w-0 flex-1 sm:max-w-xs">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-fg-3" aria-hidden />
-              <input
+              <QueryInput
                 type="search"
                 data-testid="my-memberships-search"
                 value={searchQuery}

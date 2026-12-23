@@ -1,12 +1,7 @@
 import {
   ArrowLeft,
   ArrowRight,
-  BookOpen,
-  CheckCircle2,
-  CircleDashed,
-  CircleDot,
   Clock3,
-  FlaskConical,
   Presentation,
   LayoutGrid,
 } from "lucide-react";
@@ -22,6 +17,7 @@ import {
   type EngineeringPageEntry,
   type EngineeringPageId,
 } from "./engineering-tech-pages";
+import { ENGINEERING_STATUS_ICONS } from "./engineering-status-icons";
 import { ENGINEERING_STATUS_META, type EngineeringStatus } from "./engineering-story-content";
 import { useOpenGuideDetailsForPrint } from "./use-open-guide-details-for-print";
 import { useRevealEngineeringTarget } from "./use-reveal-engineering-target";
@@ -53,16 +49,6 @@ const STATUS_STYLES: Record<EngineeringStatus, string> = {
   "reference-only": "border-line bg-card text-fg-3",
 };
 
-const STATUS_ICONS = {
-  live: CheckCircle2,
-  configured: CircleDot,
-  experimental: FlaskConical,
-  documented: BookOpen,
-  planned: CircleDashed,
-  retired: CircleDashed,
-  "reference-only": CircleDot,
-} as const;
-
 export function EngineeringStatusBadge({
   status,
   className,
@@ -71,7 +57,7 @@ export function EngineeringStatusBadge({
   readonly className?: string;
 }) {
   useBilingualI18nRevision();
-  const Icon = STATUS_ICONS[status];
+  const Icon = ENGINEERING_STATUS_ICONS[status];
   const meta = ENGINEERING_STATUS_META[status];
 
   return (
@@ -92,7 +78,7 @@ export function EngineeringStatusBadge({
 /** 접힌 줄에 다는 상태 표시. 색과 모양으로만 알리고, 이름은 화면 읽기와 도움말에 남긴다. */
 export function EngineeringStatusMark({ status }: { readonly status: EngineeringStatus }) {
   useBilingualI18nRevision();
-  const Icon = STATUS_ICONS[status];
+  const Icon = ENGINEERING_STATUS_ICONS[status];
   const meta = ENGINEERING_STATUS_META[status];
   const label = bi(meta.label.ko, meta.label.en);
   return (

@@ -134,8 +134,8 @@ export const AUDITED_UX_SURFACE_SPECS: readonly SurfaceUxAuditSpec[] = Object.fr
     routePath: "/ranking",
     labelKo: "통합 랭킹 보드",
     labelEn: "Unified Ranking Board",
-    summaryKo: `랭킹 ${CATALOG_RANK_AXES_COUNT}개 축을 데스크톱 4+1, 모바일 단일 선택기로 압축하고, 전체 축 산식 설명과 세부 필터는 접이식 영역에 배치했습니다.`,
-    summaryEn: `Compresses ${CATALOG_RANK_AXES_COUNT} ranking axes into a 4+1 bar on desktop and a single select on mobile, folding full formulas inside collapsible sections.`,
+    summaryKo: `랭킹 ${CATALOG_RANK_AXES_COUNT}개 축을 지금 기준이 적힌 이름표 하나로 고르고, 플랫폼과 세부 조건은 거르기 하나에, 전체 축 산식 설명은 접이식 영역에 배치했습니다.`,
+    summaryEn: `Compresses ${CATALOG_RANK_AXES_COUNT} ranking axes into one picture menu labelled with the current axis, with platform and detailed conditions behind one filter and full formulas folded away.`,
     sourceFiles: [
       "apps/web/src/shared/components/ranking-primary-controls.tsx",
       "apps/web/src/shared/components/ranking-board.tsx",

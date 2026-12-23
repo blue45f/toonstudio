@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 
 import { Trash2 } from "lucide-react";
 
+import { TUCKED_FOLD } from "@/shared/components/scene/tucked-fold";
 import { cn } from "@/shared/lib/utils";
 
 import { FortuneFold } from "./FortuneFold";
@@ -51,7 +52,8 @@ export function FortuneBirthProfileFields({
         />
       </div>
       {action}
-      <FortuneFold title={tx("시간·성별")}>
+      {/* 생일을 적기 전에는 머리의 더보기에서 연다. */}
+      <FortuneFold id="fortune-birth-detail" title={tx("시간·성별")} className={birthDate || birthTime || gender !== "none" ? undefined : TUCKED_FOLD}>
         <div className="space-y-1">
           <label htmlFor="today-birth-time" className="text-xs font-semibold text-fg-2">{tx("태어난 시간")}</label>
           <input

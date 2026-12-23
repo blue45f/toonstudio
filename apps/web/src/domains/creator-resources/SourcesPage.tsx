@@ -1,3 +1,4 @@
+import { QueryInput } from "@/shared/components/QueryInput";
 import { ChevronDown, ArrowRight, ChartNoAxesColumn, Copyright, Download, Info, Link2, ShieldCheck, SlidersHorizontal } from "lucide-react";
 import { useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
@@ -9,6 +10,7 @@ import { copyText } from "@/shared/lib/copy-text";
 import { useI18n } from "@/shared/lib/i18n";
 import {
   formatI18nTemplate,
+  translateBilingualPair,
   translateCurrentStaticSourceText,
   useBilingual,
 } from "@/shared/lib/i18n-bilingual-copy";
@@ -23,8 +25,10 @@ import { ResearchSourceCardCover } from "./ResearchSourceCover";
 import {
   isFreeResourceSource, resourceSourceAuthLabel, resourceSourceCostLabel, resourceSourceImportLabel,
   resourceSourceIntegrationLabel, resourceSourceRightsLabel, RESOURCE_SOURCES,
-  type ResourceSourceCommercialStatus,
+  type ResourceSource, type ResourceSourceCommercialStatus,
 } from "./sources";
+import { SOURCES_COPY_EN } from "./sources-copy-en";
+import { SOURCE_NOTES_EN } from "./sources-notes-en";
 import {
   buildResourceSourcesCsv,
   COMMERCIAL_STATUS_OPTIONS,
@@ -36,7 +40,20 @@ import "./resource-search.css";
 import type { MoreItem } from "@/shared/components/scene/MoreMenu";
 
 const SCOPE = "domains.creator.resources.SourcesPage";
-const tx = (source: string): string => translateCurrentStaticSourceText(SCOPE, "ko", source);
+const tx = (source: string): string => {
+  const en = SOURCES_COPY_EN[source];
+  return en === undefined ? translateCurrentStaticSourceText(SCOPE, "ko", source) : translateBilingualPair(SCOPE, source, en);
+};
+const noteText = ({ name, note }: ResourceSource): string => {
+  const en = SOURCE_NOTES_EN[name];
+  return en === undefined ? tx(note) : translateBilingualPair(SCOPE, note, en);
+};
+/** 보이는 언어로도 찾을 수 있게, 원문 뒤에 화면에 나온 글을 덧붙인다. */
+const searchText = (source: ResourceSource): string => {
+  const labels = [source.category, source.status, source.commercial, resourceSourceCostLabel(source), resourceSourceIntegrationLabel(source),
+    resourceSourceAuthLabel(source), resourceSourceRightsLabel(source), resourceSourceImportLabel(source)];
+  return [source.name, ...labels, source.note, ...labels.map(tx), noteText(source)].join(" ").toLocaleLowerCase();
+};
 
 const FEATURE_STATUS_STYLE: Record<string, string> = {
   "사용 가능": "border-good/30 bg-good/10 text-fg",
@@ -108,9 +125,7 @@ export function SourcesPage() {
     && (!keylessOnly || source.freeKeyless === true)
     && (!liveOnly || resourceSourceIntegrationLabel(source) === "운영 연결")
     && (!directImportOnly || resourceSourceImportLabel(source) === "Studio 직접 가져오기")
-    && `${source.name} ${source.category} ${source.status} ${source.commercial} ${resourceSourceCostLabel(source)} ${resourceSourceIntegrationLabel(source)} ${resourceSourceAuthLabel(source)} ${resourceSourceRightsLabel(source)} ${resourceSourceImportLabel(source)} ${source.note}`
-      .toLocaleLowerCase()
-      .includes(normalized),
+    && searchText(source).includes(normalized),
   );
   const autoExpand = Boolean(normalized) || commercialFilter !== "all" || freeOnly || keylessOnly || liveOnly || directImportOnly || Boolean(hash);
   const visibleRows = autoExpand ? rows : rows.slice(0, visibleLimit);
@@ -177,7 +192,7 @@ export function SourcesPage() {
     ...(isAboutData ? [{ id: "about", label: tx("서비스 소개"), icon: Info, to: "/about" }] : []),
     { id: "insights", label: tx("기존 인사이트 보기"), icon: ChartNoAxesColumn, to: "/insights" },
   ];
-  return <ResourceLayout title={bt("자료 출처", "Sources")} more={more} intro={tx("구현된 검색 어댑터, 신청 예정 API, 계약 검토 대상과 운영 제외 소스를 구분해요. 연결 상태와 개별 자료 권리는 별도이며, 권리가 확인되지 않은 자료는 Studio 가져오기와 상업 활용을 차단해요.")}>
+  return <ResourceLayout title={bt("자료 출처", "Sources")} more={more} libraryInMore={isAboutData} intro={tx("구현된 검색 어댑터, 신청 예정 API, 계약 검토 대상과 운영 제외 소스를 구분해요. 연결 상태와 개별 자료 권리는 별도이며, 권리가 확인되지 않은 자료는 Studio 가져오기와 상업 활용을 차단해요.")}>
     <PageExtra>
       <div data-sources-overview="" className="grid gap-4">
         <p className="m-0 text-sm font-semibold leading-6 text-fg">{formatI18nTemplate(tx("제공처 {v0}곳 · 실제 검색 연결 {v1}곳 · 가입·키 없이 바로 사용 {v2}곳 · 분야 {v3}개"), { v0: RESOURCE_SOURCES.length, v1: liveCount, v2: keylessCount, v3: categoryCount })}</p>
@@ -200,7 +215,7 @@ export function SourcesPage() {
     </section></PageExtra>}
     <div className="grid gap-3">
       <label htmlFor="resource-source-filter" className="sr-only">{tx("제공처·분야·비용·상업 준비 상태 필터")}</label>
-      <input id="resource-source-filter" type="search" className={`${RESOURCE_INPUT} max-w-2xl`} value={query} onChange={(event) => updateFilterParams({ q: event.target.value })} placeholder={tx("예: 무료, 글로벌 판본, 계약 후 이용, 3D")} />
+      <QueryInput id="resource-source-filter" type="search" className={`${RESOURCE_INPUT} max-w-2xl`} value={query} onChange={(event) => updateFilterParams({ q: event.target.value })} placeholder={tx("예: 무료, 글로벌 판본, 계약 후 이용, 3D")} />
       <div className="flex h-3 max-w-2xl gap-0.5 overflow-hidden rounded-full" role="img" aria-label={`${tx("상업 이용 판정 분포")}: ${commercialCounts.map(({ label, count }) => formatI18nTemplate(tx("{v0} {v1}곳"), { v0: tx(label), v1: count })).join(", ")}`}>
         {commercialCounts.filter(({ count }) => count > 0).map(({ label, count }) => <span key={label} className={COMMERCIAL_FILL[label]} style={{ flexGrow: count }} />)}
       </div>
@@ -269,7 +284,7 @@ export function SourcesPage() {
             <ChevronDown size={18} aria-hidden="true" className="shrink-0 transition-transform duration-150 group-open/source:rotate-180 motion-reduce:transition-none" />
           </summary>
           <p className="m-0">{tx(source.category)} · {tx(source.status)}</p>
-          <p className="mb-0 mt-2">{tx(source.note)}</p>
+          <p className="mb-0 mt-2">{noteText(source)}</p>
           <dl className="mb-0 mt-3 grid gap-1.5">
             <div className="flex gap-2"><dt className="font-semibold text-fg">{tx("상업 이용")}</dt><dd className="m-0">{tx(source.commercial)}</dd></div>
             <div className="flex gap-2"><dt className="font-semibold text-fg">{tx("연결")}</dt><dd className="m-0">{tx(resourceSourceIntegrationLabel(source))}</dd></div>
@@ -308,7 +323,7 @@ export function SourcesPage() {
         <p className="m-0">{tx("Poly Haven·ambientCG의 확인된 소재 목록, 한글 검색, 8개 제작 가이드와 출처 내보내기. 추가 가입·API 키·유료 생성 없이 브라우저에서 사용해요.")}</p>
         <div className="flex flex-wrap gap-2">
           <Link className={RESOURCE_BUTTON} to="/research/open-creation">{tx("무료 창작 재료실 열기")}</Link>
-          <Link className={RESOURCE_BUTTON} to="/research/material-assets">{tx("무료 배경·소품 소재 도감 열기")}</Link>
+          <Link className={RESOURCE_BUTTON} to="/research/materials">{tx("무료 배경·소품 소재 도감 열기")}</Link>
           <Link className={RESOURCE_BUTTON} to="/research/packs">{tx("12개 장면 팩으로 연습하기")}</Link>
         </div>
       </div>
@@ -322,7 +337,7 @@ export function SourcesPage() {
         {OPEN_API_FEATURES.map((feature) => <article key={feature.title} className="flex flex-col border-t border-line py-4">
           <div className="flex items-start justify-between gap-3"><h3 className="m-0 font-bold">{tx(feature.title)}</h3><span className={`shrink-0 rounded-full border px-2 py-0.5 text-xs font-semibold ${FEATURE_STATUS_STYLE[feature.status]}`}>{tx(feature.status)}</span></div>
           <p className="mb-0 mt-2 text-sm leading-6 text-fg-2">{tx(feature.description)}</p>
-          <p className="mb-0 mt-2 text-xs font-semibold text-fg">{formatI18nTemplate(tx("연결 제공처 · {v0}"), { v0: feature.providers })}</p>
+          <p className="mb-0 mt-2 text-xs font-semibold text-fg">{formatI18nTemplate(tx("연결 제공처 · {v0}"), { v0: tx(feature.providers) })}</p>
           {feature.route && <Link className={`${RESOURCE_BUTTON} mt-3 self-start`} to={feature.route}>{tx("기능 열기")}</Link>}
         </article>)}
       </div>

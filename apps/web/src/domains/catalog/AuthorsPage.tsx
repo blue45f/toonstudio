@@ -1,7 +1,7 @@
 import { LoadErrorLine } from "@/shared/components/feedback/load-error-line";
 import { catalogStatusText } from "./catalog-status-i18n";
 import { isPlaceholderAuthorName, matchesHangulAwareQuery, useLocalCatalogFallback } from "./local-catalog-fallback";
-import { ArrowUpDown, Link2, ListFilter, PenLine, Search, X } from "lucide-react";
+import { ArrowUpDown, BookOpen, Link2, ListFilter, PenLine, Search, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
@@ -200,6 +200,11 @@ export function AuthorsPage() {
     { id: "rating", label: pickLang("평균 평점순", "Highest rated") },
   ];
 
+  const activeChoices = [
+    ...(mediumFilter === "all" ? [] : mediumOptions.filter((option) => option.id === mediumFilter)),
+    ...(sortAxis === "default" ? [] : sortOptions.filter((option) => option.id === sortAxis)),
+  ].map((option) => option.label);
+
   return (
     <Container size="wide" className="py-6 sm:py-8">
       <SceneHead
@@ -269,19 +274,17 @@ export function AuthorsPage() {
             ) : null}
           </div>
           <MoreMenu
-            label={pickLang("연재 매체 필터", "Medium filter")}
+            label={pickLang("작가 거르기·정렬", "Filter and sort authors")}
             icon={ListFilter}
-            text={mediumFilter === "all" ? undefined : mediumOptions.find((option) => option.id === mediumFilter)?.label}
-            items={mediumOptions.map((option) => ({
-              id: option.id, label: option.label, active: mediumFilter === option.id, onSelect: () => updateParams({ type: option.id }),
-            }))}
-          />
-          <MoreMenu
-            label={pickLang("작가 정렬 기준", "Sort authors")}
-            icon={ArrowUpDown}
-            items={sortOptions.map((option) => ({
-              id: option.id, label: option.label, active: sortAxis === option.id, onSelect: () => updateParams({ sort: option.id }),
-            }))}
+            text={activeChoices.length > 0 ? activeChoices.join(" · ") : undefined}
+            items={[
+              ...mediumOptions.map((option) => ({
+                id: option.id, label: option.label, icon: BookOpen, active: mediumFilter === option.id, onSelect: () => updateParams({ type: option.id }),
+              })),
+              ...sortOptions.map((option) => ({
+                id: option.id, label: option.label, icon: ArrowUpDown, active: sortAxis === option.id, onSelect: () => updateParams({ sort: option.id }),
+              })),
+            ]}
           />
         </div>
       ) : null}

@@ -1,3 +1,4 @@
+import { QueryInput } from "@/shared/components/QueryInput";
 import { ArrowRight, BookOpen, Check, History, ListOrdered, MessagesSquare, Play, Search } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
@@ -18,9 +19,9 @@ import { DirectionArt } from "./DirectionArt";
 import "./direction-learning.css";
 
 const GROUPS = [
-  { id: "camera", ko: "시선과 카메라", en: "Gaze & camera", modes: ["reading", "shots", "angles", "framing"] },
-  { id: "sequence", ko: "컷과 스크롤", en: "Panels & scroll", modes: ["panels", "transitions", "time", "space", "scroll"] },
-  { id: "expression", ko: "감정과 이야기", en: "Emotion & story", modes: ["emotion", "lettering", "expression", "color", "story"] },
+  { id: "camera", scene: "filming", ko: "시선과 카메라", en: "Gaze & camera", modes: ["reading", "shots", "angles", "framing"] },
+  { id: "sequence", scene: "panel", ko: "컷과 스크롤", en: "Panels & scroll", modes: ["panels", "transitions", "time", "space", "scroll"] },
+  { id: "expression", scene: "puppets", ko: "감정과 이야기", en: "Emotion & story", modes: ["emotion", "lettering", "expression", "color", "story"] },
 ] as const;
 
 const EFFECTS: readonly { ko: string; en: string; mode: DirectionMode; methodKo: string; methodEn: string }[] = [
@@ -112,8 +113,8 @@ export function DirectionLearningPage() {
         label={t("실습 분류", "Practice category")}
         value={group}
         onChange={(value) => setFilter("group", value)}
-        options={[{ id: "all", label: t("전체", "All") }, ...GROUPS.map((item) => ({ id: item.id, label: t(item.ko, item.en) }))]}
-      /><label className="direction-search"><Search size={17} aria-hidden="true" /><span className="sr-only">{t("연출 실습 검색", "Search direction practice")}</span><input type="search" maxLength={120} value={query} onChange={(event) => setFilter("q", event.currentTarget.value)} placeholder={t("샷, 스크롤, 색…", "Shot, scroll, color…")} /></label></div>
+        options={[{ id: "all", label: t("전체", "All") }, ...GROUPS.map((item) => ({ id: item.id, label: t(item.ko, item.en), scene: item.scene }))]}
+      /><label className="direction-search"><Search size={17} aria-hidden="true" /><span className="sr-only">{t("연출 실습 검색", "Search direction practice")}</span><QueryInput type="search" maxLength={120} value={query} onChange={(event) => setFilter("q", event.currentTarget.value)} placeholder={t("샷, 스크롤, 색…", "Shot, scroll, color…")} /></label></div>
       <p className="direction-result-count sr-only" role="status">{t(`${filtered.length}개 실습`, `${filtered.length} practices`)}</p>
       <div className="direction-course-grid">{filtered.map((lesson) => {
         const index = DIRECTION_LESSONS.indexOf(lesson);

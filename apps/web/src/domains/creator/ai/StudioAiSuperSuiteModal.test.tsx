@@ -370,12 +370,14 @@ describe("StudioAiSuperSuiteModal — 색·토큰", () => {
   });
 
   it("animate-* 는 언제나 motion-reduce 짝을 데리고 다닌다", () => {
-    const animated = modalSource.match(/animate-(?!none)[\w-]+/gu) ?? [];
-    expect(animated.length).toBeGreaterThan(0);
-    for (const match of modalSource.matchAll(/className="([^"]*animate-(?!none)[^"]*)"/gu)) {
-      expect(match[1]).toContain("motion-reduce:animate-none");
-    }
-    expect(modalSource).toContain("animate-pulse text-accent motion-reduce:animate-none");
+    const unpaired = (source: string) =>
+      [...source.matchAll(/className="([^"]*animate-(?!none)[^"]*)"/gu)]
+        .map((match) => match[1] ?? "")
+        .filter((classes) => !classes.includes("motion-reduce:animate-none"));
+    // 지금 이 창에는 움직이는 장식이 없다. 규칙이 헛돌지 않는지 짝 없는 예와 짝 있는 예로 먼저 본다.
+    expect(unpaired('<i className="animate-pulse text-accent" />')).toEqual(["animate-pulse text-accent"]);
+    expect(unpaired('<i className="animate-pulse motion-reduce:animate-none" />')).toEqual([]);
+    expect(unpaired(modalSource)).toEqual([]);
   });
 });
 

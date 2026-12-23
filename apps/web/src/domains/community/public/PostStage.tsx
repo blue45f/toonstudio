@@ -7,6 +7,7 @@ import type { MoreItem } from "@/shared/components/scene/MoreMenu";
 import { PageExtrasDock } from "@/shared/components/scene/PageExtras";
 import { SceneAction } from "@/shared/components/scene/SceneAction";
 import type { SceneActionSpec } from "@/shared/components/scene/SceneAction";
+import { usePageExtrasMenu } from "@/shared/components/scene/use-page-extras-menu";
 import type { SharePayload } from "@/shared/lib/share";
 import { cn } from "@/shared/lib/utils";
 import Link from "@/shared/navigation/router-link";
@@ -38,11 +39,12 @@ export interface PostStageProps {
   readonly className?: string;
 }
 
-/** 글 하나의 첫 장면: 그림, 제목, 할 일 하나. 나머지 조작은 더보기에, 숫자와 꼬리표는 그림 귀퉁이 단추에 있다. */
+/** 글 하나의 첫 장면: 그림, 제목, 할 일 하나. 나머지 조작과 숫자·꼬리표는 더보기에 있다(더보기가 없으면 그림 귀퉁이 단추). */
 export function PostStage({
   back, picture, pictureKind = "picture", title, byline, action, actionNode, aside, moreLabel, more, share, children, className,
 }: PostStageProps) {
   const [shareRequest, setShareRequest] = useState(0);
+  const extras = usePageExtrasMenu();
   const items: readonly MoreItem[] = share
     ? [{ id: "share", label: share.label, icon: Share2, opensPanel: true, onSelect: () => setShareRequest((count) => count + 1) }, ...more]
     : more;
@@ -53,13 +55,13 @@ export function PostStage({
         <Link href={back.to} aria-label={back.label} title={back.label} className="post-stage__back">
           <ArrowLeft size={20} aria-hidden="true" />
         </Link>
-        <PageExtrasDock />
+        <PageExtrasDock control={extras.control} inMenu={items.length > 0} />
       </div>
       <div className="post-stage__text">
         <div className="post-stage__bar">
           <h1 className="post-stage__title scene-head__title">{title}</h1>
           {items.length > 0 ? (
-            <MoreMenu label={moreLabel} items={items} icon={MoreHorizontal} className="scene-head__more" />
+            <MoreMenu label={moreLabel} items={extras.append(items)} icon={MoreHorizontal} className="scene-head__more" />
           ) : null}
         </div>
         {byline ? <div className="post-stage__byline">{byline}</div> : null}

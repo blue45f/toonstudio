@@ -499,6 +499,9 @@ function CharacterFortunePage({ routeTab }: { routeTab?: FortuneTab }) {
     setGender("none");
   };
 
+  const birthDetailLabel = activeTab === "today" && !fortuneResult ? bt("시간·성별", "Time and gender")
+    : activeTab === "saju" && !fortuneResult ? bt("시간·성별·음력", "Time, gender, lunar")
+      : (activeTab === "monthly" || activeTab === "yearly") && birthDate === "" ? bt("태어난 시간과 계산 순서", "Birth time and steps") : null;
   const hasReading = Boolean(fortuneResult) || ((activeTab === "monthly" || activeTab === "yearly") && birthDate !== "");
   const openReader = () => {
     setReaderOpen(true);
@@ -531,6 +534,7 @@ function CharacterFortunePage({ routeTab }: { routeTab?: FortuneTab }) {
         more={[
           { id: "reader", label: bt("읽어 줄 사람", "Reader"), icon: UserRound, opensPanel: true, onSelect: openReader },
           ...(activeTab === "compatibility" && !fortuneResult ? [{ id: "birth-time", label: bt("태어난 시간", "Birth time"), icon: Clock3, opensPanel: true, onSelect: () => openTuckedFold("fortune-pair-time") }] : []),
+          ...(birthDetailLabel ? [{ id: "birth-detail", label: birthDetailLabel, icon: Clock3, opensPanel: true, onSelect: () => openTuckedFold("fortune-birth-detail") }] : []),
           ...(routeTab ? [{ id: "intro", label: bt("이 운세 알아보기", "About this reading"), icon: BookOpen, opensPanel: true, onSelect: () => openTuckedFold("fortune-tool-intro") }] : []),
           { id: "criteria", label: bt("운세를 보는 기준", "How readings work"), icon: Info, opensPanel: true, onSelect: () => openTuckedFold("fortune-criteria") },
           ...(activeTab === "zodiac" ? [{ id: "source", label: bt("별자리 출처", "Zodiac sources"), icon: BadgeCheck, opensPanel: true, onSelect: () => { setZodiacSourceOpen(true); openTuckedFold("fortune-zodiac-source"); } }] : []),

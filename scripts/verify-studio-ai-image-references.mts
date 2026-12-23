@@ -141,7 +141,7 @@ async function runScenario(browser: Browser, origin: string, scenario: Scenario)
       await viewport.waitFor({ state: "visible", timeout: 3_000 });
     } catch {
       await activePage.goto(`${origin}/studio/new`, { waitUntil: "domcontentloaded" });
-      const start = activePage.getByRole("button", { name: /웹툰 시작|Start Webtoon/u });
+      const start = activePage.getByRole("button", { name: /^(?:세로 웹툰|Vertical webtoon) · /iu });
       await start.waitFor({ state: "visible", timeout: 30_000 });
       await start.click();
       await activePage.waitForURL(

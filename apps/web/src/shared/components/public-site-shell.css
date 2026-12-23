@@ -71,23 +71,8 @@
 }
 
 .site-header__brand-copy { min-width: 0; }
-/* 로고 링크와 BETA 칩 단추는 나란히 둔다(단추를 링크 안에 넣지 않는다). */
-.site-header__identity { display: inline-flex; align-items: center; gap: 2px; min-width: 0; }
-.site-header__beta-trigger {
-  display: inline-grid;
-  place-items: center;
-  flex-shrink: 0;
-  min-width: 44px;
-  min-height: 44px;
-  padding-inline: 2px;
-  border-radius: var(--site-control-radius);
-  background: transparent;
-  color: inherit;
-  cursor: pointer;
-  transition: background-color var(--ink-fast, 150ms) var(--ink-ease, cubic-bezier(0.22, 1, 0.36, 1));
-}
-.site-header__beta-trigger:hover { background: color-mix(in oklch, var(--color-fg) 5%, transparent); }
-.site-header__beta-trigger[aria-expanded="true"] .site-header__beta { color: var(--folio-action); }
+/* 로고 링크와 BETA 표시는 나란히 둔다(표시를 링크 안에 넣지 않는다). */
+.site-header__identity { display: inline-flex; align-items: center; gap: 0.5rem; min-width: 0; }
 .site-header__beta {
   border-top: 2px solid currentColor;
   padding-block: 4px;

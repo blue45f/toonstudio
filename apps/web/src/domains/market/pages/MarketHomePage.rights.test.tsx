@@ -120,8 +120,17 @@ function openSheet(name: string) {
   return within(screen.getByRole("dialog", { name }));
 }
 
-function choose(name: string) {
-  fireEvent.click(openSheet("거르기").getByRole("button", { name }));
+/** 첫 화면의 거르기는 더보기 안에 있다. 한 번 열었거나 켜진 조건이 있으면 단추가 따로 나온다. */
+function openFilter() {
+  if (!screen.queryByRole("button", { name: "거르기" })) {
+    fireEvent.click(openSheet("더보기").getByRole("button", { name: "거르기" }));
+    return screen.findByRole("dialog", { name: "거르기" }).then((sheet) => within(sheet));
+  }
+  return Promise.resolve(openSheet("거르기"));
+}
+
+async function choose(name: string) {
+  fireEvent.click((await openFilter()).getByRole("button", { name }));
 }
 
 /** 켜진 조건은 표식으로만 남는다. 표식의 읽기 이름이 곧 현재 상태다. */
@@ -156,9 +165,9 @@ afterEach(() => {
 });
 
 describe("마켓 권리 선택과 실제 목록", () => {
-  it("거르기 한 목록에서 전체와 네 권리 조건을 켜짐 상태와 함께 제공한다", () => {
+  it("거르기 한 목록에서 전체와 네 권리 조건을 켜짐 상태와 함께 제공한다", async () => {
     renderMarket();
-    const sheet = openSheet("거르기");
+    const sheet = await openFilter();
     expect(["전체", "무료·CC0", "상업 허용", "No-AI", "팀 공유"]
       .map((name) => [name, sheet.getByRole("button", { name }).getAttribute("aria-pressed")])).toEqual([
       ["전체", "true"],
@@ -175,14 +184,14 @@ describe("마켓 권리 선택과 실제 목록", () => {
     ["상업 허용", ["cc0-bg", "by-brush", "standard-bg", "legacy-brush"]],
     ["No-AI", ["cc0-bg", "nc-brush", "legacy-brush"]],
     ["팀 공유", ["cc0-bg", "by-brush"]],
-  ] as const)("%s 선택은 일치하는 소재만 표시하고 다시 고르면 전체로 되돌린다", (label, ids) => {
+  ] as const)("%s 선택은 일치하는 소재만 표시하고 다시 고르면 전체로 되돌린다", async (label, ids) => {
     renderMarket();
-    choose(label);
+    await choose(label);
     expect(marks()).toEqual([`${label} 해제`]);
     expectItems(ids);
     expect(screen.getByLabelText("필터 검증 주소").textContent).toBe("?section=buy");
 
-    choose(label);
+    await choose(label);
     expect(marks()).toEqual([]);
     expectItems(allIds);
   });
@@ -190,7 +199,7 @@ describe("마켓 권리 선택과 실제 목록", () => {
   it.each([
     [false, ["cc0-bg", "by-brush", "tagged-standard"]],
     [true, ["cc0-bg", "by-brush"]],
-  ] as const)("유료 모드 %s에서 무료 태그의 적용 범위와 비상업 라이선스 제외를 지킨다", (isPaidMode, ids) => {
+  ] as const)("유료 모드 %s에서 무료 태그의 적용 범위와 비상업 라이선스 제외를 지킨다", async (isPaidMode, ids) => {
     useCommerce.mockReturnValue({ config: null, loading: false, failed: false, isPaidMode });
     useResources.mockReturnValue(marketPage([
       ...resources,
@@ -198,22 +207,22 @@ describe("마켓 권리 선택과 실제 목록", () => {
       resource("free-prefix", "brush", "toonstudio-standard", false, ["freebie"]),
     ]));
     renderMarket();
-    choose("무료·CC0");
+    await choose("무료·CC0");
     expectItems(ids);
   });
 
-  it("종류와 권리 조건을 교집합으로 적용하고 한쪽 변경으로 다른 쪽을 지우지 않는다", () => {
+  it("종류와 권리 조건을 교집합으로 적용하고 한쪽 변경으로 다른 쪽을 지우지 않는다", async () => {
     renderMarket();
-    choose("상업 허용");
-    choose("브러시");
+    await choose("상업 허용");
+    await choose("브러시");
     expectItems(["by-brush", "legacy-brush"]);
     expect(marks()).toEqual(["브러시 해제", "상업 허용 해제"]);
 
-    choose("No-AI");
+    await choose("No-AI");
     expectItems(["nc-brush", "legacy-brush"]);
     expect(marks()).toEqual(["브러시 해제", "No-AI 해제"]);
 
-    choose("3D 배경");
+    await choose("3D 배경");
     expectItems(["cc0-bg"]);
     expect(marks()).toEqual(["3D 배경 해제", "No-AI 해제"]);
     fireEvent.click(screen.getByRole("button", { name: "No-AI 해제" }));
@@ -222,27 +231,27 @@ describe("마켓 권리 선택과 실제 목록", () => {
 });
 
 describe("작업 목표와 권리 필터의 전환", () => {
-  it("목표 선택은 두 조건을 적용하고 수동 권리 변경은 목표 표시만 해제한다", () => {
+  it("목표 선택은 두 조건을 적용하고 수동 권리 변경은 목표 표시만 해제한다", async () => {
     renderMarket();
-    choose("선화·채색 브러시 찾기");
+    await choose("선화·채색 브러시 찾기");
     expect(marks()).toEqual(["선택 해제"]);
     expect(window.localStorage.getItem(MARKET_BEGINNER_GOAL_STORAGE_KEY)).toBe("brush-line");
     expectItems(["by-brush", "nc-brush", "legacy-brush"]);
 
-    choose("No-AI");
+    await choose("No-AI");
     expect(marks()).toEqual(["브러시 해제", "No-AI 해제"]);
     expectItems(["nc-brush", "legacy-brush"]);
   });
 
-  it("목표 선택 뒤 수동 종류 변경은 현재 권리를 유지하고 선택 해제는 두 조건과 저장 목표를 지운다", () => {
+  it("목표 선택 뒤 수동 종류 변경은 현재 권리를 유지하고 선택 해제는 두 조건과 저장 목표를 지운다", async () => {
     renderMarket();
-    choose("무료·상업용 안심 소재");
+    await choose("무료·상업용 안심 소재");
     expectItems(["cc0-bg", "by-brush"]);
-    choose("브러시");
+    await choose("브러시");
     expect(marks()).toEqual(["브러시 해제", "무료·CC0 해제"]);
     expectItems(["by-brush"]);
 
-    choose("무료·상업용 안심 소재");
+    await choose("무료·상업용 안심 소재");
     fireEvent.click(screen.getByRole("button", { name: "선택 해제" }));
     expect(marks()).toEqual([]);
     expect(window.localStorage.getItem(MARKET_BEGINNER_GOAL_STORAGE_KEY)).toBeNull();
@@ -317,13 +326,13 @@ describe("필터 주소와 저장 목표의 우선순위", () => {
     expectItems(["cc0-bg", "standard-bg"]);
   });
 
-  it("권리 주소가 그대로인 다른 쿼리·해시 변경은 수동 선택을 덮어쓰지 않는다", () => {
+  it("권리 주소가 그대로인 다른 쿼리·해시 변경은 수동 선택을 덮어쓰지 않는다", async () => {
     renderMarket([
       "/market?section=buy&rights=no-ai#start",
       "/market?section=buy&rights=no-ai&context=kept#materials",
     ]);
-    choose("상업 허용");
-    choose("브러시");
+    await choose("상업 허용");
+    await choose("브러시");
     fireEvent.click(screen.getByRole("button", { name: "다음 필터 주소" }));
     expect(screen.getByLabelText("필터 검증 주소").textContent)
       .toBe("?section=buy&rights=no-ai&context=kept#materials");

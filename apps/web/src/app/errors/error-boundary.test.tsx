@@ -205,7 +205,10 @@ describe("ErrorBoundary chunk recovery with durable reload guards", () => {
     const summary = await screen.findByText("기술 세부 정보");
     expect(summary.closest("details")?.open).toBe(false);
     expect((await screen.findAllByText(/3D 그래픽 가속\(WebGL\)/u)).length).toBeGreaterThanOrEqual(1);
-    const updateButton = screen.getByRole("button", { name: "브라우저 업데이트 안내 보기" });
+    // 안내 창이 열려 있는 동안 뒤 화면은 보조 기술에서 숨는다. 창을 닫아야 뒤 단추에 닿는다.
+    await screen.findByRole("dialog", { name: "최신 브라우저 업데이트가 필요해요" });
+    fireEvent.click(await screen.findByRole("button", { name: "닫기" }));
+    const updateButton = await screen.findByRole("button", { name: "브라우저 업데이트 안내 보기" });
     expect(updateButton.className).toContain("min-h-11");
   });
 

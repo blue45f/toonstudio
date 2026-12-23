@@ -282,6 +282,7 @@ describe("탐색 허브 작품 우선 배치", () => {
     fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
     expect(screen.getAllByRole("menuitem").map((a) => [a.textContent, a.getAttribute("href")])).toEqual([
       ["장르·조건", "/explore"], ["인기", "/ranking"], ["요일별", "/calendar"], ["검색", "/search"], ["3컷 시작", "/create?intent=my-story"],
+      ["소개·소리·숫자", null],
     ]);
     fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
     expect(container.querySelectorAll('.discover-hub-hero [data-slot="genre-pictures"]')).toHaveLength(1);

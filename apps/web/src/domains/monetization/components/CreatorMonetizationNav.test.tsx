@@ -63,6 +63,7 @@ describe("CreatorMonetizationNav", () => {
     expect(trigger.textContent).toBe("선공개");
     fireEvent.keyDown(trigger, { key: "Enter" });
     const items = within(screen.getByRole("menu")).getAllByRole("menuitem");
+    expect(new Set(items.map((item) => item.querySelector("img")?.getAttribute("src")).filter(Boolean)).size).toBe(items.length);
     expect(items.map((item) => item.getAttribute("href"))).toEqual([
       "/creator/revenue", "/creator/membership", "/creator/early-access", "/memberships",
       "/market/seller", "/asset-points", "/studio/growth",

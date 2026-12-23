@@ -1,6 +1,7 @@
 import {
   ALICE, MARKET_CART_SCOPE, captureMarket, cartRow, cartRows, expect, openMarket, seedCarts, storedCart, test,
 } from "./fixtures/market-cart-browser";
+import { openPageExtras } from "./helpers/page-extras";
 
 import type { Page, TestInfo } from "@playwright/test";
 
@@ -137,8 +138,8 @@ test("장바구니 오류·재시도·결제 중지·빈 상태의 접근성을 
   expect(await storedCart(page, `account:${ALICE}`)).toEqual([]);
   await captureMarket(page, info, "cart-empty", scope);
   await captureReadableEmptyState(page, info);
-  // 담기의 뜻(구매도 소장도 아님)은 ⓘ에서 읽을 수 있다.
-  await page.getByRole("button", { name: "소개·소리·숫자", exact: true }).click();
+  // 담기의 뜻(구매도 소장도 아님)은 더보기의 소개에서 읽을 수 있다.
+  await openPageExtras(page);
   await expect(page.getByText(/담기만으로 구매되거나 내 소재에 추가되지 않습니다/u)).toBeVisible();
   expect(market.api.requests.filter((request) => request.method !== "GET")).toEqual([]);
 });

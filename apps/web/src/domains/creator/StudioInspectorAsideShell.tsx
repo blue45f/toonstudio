@@ -82,7 +82,7 @@ export function StudioInspectorAsideShell({
   // 도킹 방향에 따라 캔버스와 맞닿는 쪽 테두리만 남긴다(왼쪽 도킹이면 오른쪽 테두리).
   const inspectorDockSide = useStudioInspectorDockSide();
   const {
-    activeImageRasterPolicy, activateCanvasTool, applyBgPreset, applyMagicResizePreset, applyPageGrade,
+    activeImageRasterPolicy, activateCanvasTool, advancedFillActive, applyBgPreset, applyMagicResizePreset, applyPageGrade,
     applyPaperTintBackground, bg, bgGrad, canvasControlsDisabled, canvasFlipH, canvasH, canvasW = CANVAS_W, canvasRotation,
     changeInspectorLayout, commit, currentPageId, currentTemplate, description, disarmAllPixelTools, drawMode,
     effScale, elements, ensureWebtoonGuidesLoaded, gridSize, groups, handleLayerNavigatorAction,
@@ -98,7 +98,7 @@ export function StudioInspectorAsideShell({
     setPanelGutter, setPaperGrainKind, setPaperGrainVisible, setRightPanelOpen, setSharedDocumentNotice,
     setShowAlignmentGuides, setShowGrid, setShowWebtoonGuides, setSnapEnabled, setTagsText, setTitle,
     setUnselectedImageToolsVisible, unselectedImageToolsVisible, setUserGuides, setWebtoonTheme,
-    showAlignmentGuides, showGrid, showWebtoonGuides, snapEnabled, soloLayerId, tagsText, title, titleInputRef,
+    showAlignmentGuides, showGrid, showWebtoonGuides, snapEnabled, soloLayerId, tagsText, title, titleInputRef, tool,
     pendingSaveIntent, onContinuePendingSave, onClearWorkMetadataError, toggleLayerSolo, toggleLocalHidden,
     userGuides, visibleRightPanelOpen, webtoonGuides, webtoonTheme, withCanvasControlsGuard,
   } = model;
@@ -399,7 +399,7 @@ export function StudioInspectorAsideShell({
             setBg3dInitialElementId={model.setBg3dInitialElementId}
             setBg3dOpen={model.setBg3dOpen}
           />
-          <StudioInspectorDisabledReasons reasons={rightPanelDisabledReasons} />
+          {inspectorLayout.primary === "layers" ? null : <StudioInspectorDisabledReasons reasons={rightPanelDisabledReasons} />}
           {inspectorLayout.primary === "properties" ? <StudioEditTargetSummary model={model} /> : null}
           <StudioPinnedColorPanelSlot />
           <StudioInspectorCanvasControls
@@ -521,12 +521,13 @@ export function StudioInspectorAsideShell({
             {layersPaneMounted ? (
               <>
                 {/* Keep the list's viewport independent of the option panels below it.
-                    Sharing a fixed height let layer comps shrink the list to zero on mobile. */}
+                    Sharing a fixed height let layer comps shrink the list to zero on mobile.
+                    선택 도구 막대가 뜨면 높이를 늘린다. 고정하면 목록이 12px까지 눌렸다. */}
                 <div className={cn(
-                  "shrink-0 [&>section]:h-full",
+                  "flex shrink-0 flex-col *:flex-1",
                   layersSplitWithProperties
-                    ? "h-[min(22rem,38dvh)] min-h-56"
-                    : "h-[min(31rem,54dvh)] min-h-72 lg:h-[calc(100dvh-28rem)] lg:min-h-72",
+                    ? "min-h-[max(14rem,min(22rem,38dvh))]"
+                    : "min-h-[max(18rem,min(31rem,54dvh))] lg:min-h-[max(18rem,calc(100dvh-28rem))]",
                 )}>
                   <Suspense
                     fallback={
@@ -561,11 +562,14 @@ export function StudioInspectorAsideShell({
                       blendModeById={layerBlendModeById}
                       onCommitBlendMode={handleCommitLayerBlendMode}
                       onRestoreDeletedEntry={handleRestoreDeletedLayerEntry}
+                      drawingToolActive={(tool === "draw" || (advancedFillActive && selected?.type !== "image")) && !masterEditMode}
                       onSelectionChange={selectLayersFromNavigator}
                       onAction={handleNavigatorActionWithSnapshot}
                     />
                   </Suspense>
                 </div>
+                {/* 목록 위에 두면 잠긴 레이어를 고를 때마다 누른 행이 아래로 밀린다. */}
+                {inspectorLayout.primary === "layers" ? <StudioInspectorDisabledReasons reasons={rightPanelDisabledReasons} /> : null}
                 {/* 비파괴 경계·톤·효과 스택 — 접힌 <details> 요약에 활성 카운트 배지 노출 */}
                 {selected?.type === "image" ? (
                   <details

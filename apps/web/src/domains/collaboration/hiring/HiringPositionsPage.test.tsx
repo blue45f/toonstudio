@@ -26,7 +26,11 @@ function mount(postId?: string) { return render(<MemoryRouter><HiringPublicPosit
 beforeEach(() => { get.mockReset(); });
 afterEach(() => { cleanup(); vi.clearAllMocks(); });
 
-const roleTile = (name: string) => within(screen.getByRole("group", { name: "역할로 거르기" })).getByRole("button", { name });
+const openConditions = () => {
+  const toggle = screen.getByRole("button", { name: /^거르기/u });
+  if (toggle.getAttribute("aria-expanded") === "false") fireEvent.click(toggle);
+};
+const roleTile = (name: string) => { openConditions(); return within(screen.getByRole("group", { name: "역할로 거르기" })).getByRole("button", { name }); };
 
 describe("public hiring search recovery and request identity", () => {
   it.each([{}, { items: null, next: null }, { items: [{ id: "broken" }], next: null }, { ...page("bad terms"), items: [{ ...page("bad terms").items[0], terms: { model: "invalid" } }] }])("contains malformed API data in the optional section instead of breaking its host", async (invalid) => {
@@ -73,6 +77,24 @@ describe("public hiring search recovery and request identity", () => {
     await screen.findByText("1페이지 · 이 페이지 1개 · 한 번에 최대 30개");
     expect(get.mock.calls.at(-1)?.[1]?.params).toEqual({});
     expect(roleTile("선화").getAttribute("aria-pressed")).toBe("false");
+  });
+  it("첫 화면에는 협업 형태와 거르기만 두고, 고른 조건 수를 거르기에 적는다", async () => {
+    get.mockResolvedValue(page("공개 공고")); mount();
+    await screen.findByRole("heading", { name: "공개 공고" });
+    const toggle = screen.getByRole("button", { name: "거르기" });
+    expect(screen.getAllByRole("combobox")).toHaveLength(1);
+    expect(screen.getByRole("combobox", { name: "협업 형태" })).toBeTruthy();
+    expect(screen.queryByRole("group", { name: "역할로 거르기" })).toBeNull();
+    fireEvent.click(toggle);
+    expect(document.getElementById(toggle.getAttribute("aria-controls") ?? "")?.hidden).toBe(false);
+    expect(screen.getAllByRole("combobox")).toHaveLength(4);
+    fireEvent.click(roleTile("선화"));
+    fireEvent.change(screen.getByRole("combobox", { name: "도구" }), { target: { value: (screen.getByRole<HTMLSelectElement>("combobox", { name: "도구" }).options[1]?.value ?? "") } });
+    await waitFor(() => expect(get).toHaveBeenCalledTimes(3));
+    fireEvent.click(toggle);
+    expect(screen.queryByRole("group", { name: "역할로 거르기" })).toBeNull();
+    expect(toggle.textContent).toContain("2");
+    expect(get.mock.calls.at(-1)?.[1]?.params).toMatchObject({ role: expect.any(String), tool: expect.any(String) });
   });
   it("ignores late responses after filter changes even if transport ignores abort", async () => {
     const old = pending<HiringPositionPage>();

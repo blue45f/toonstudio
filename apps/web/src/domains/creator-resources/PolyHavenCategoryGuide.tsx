@@ -11,7 +11,7 @@
  */
 import { useEffect, useState } from "react";
 
-import { ResourceExampleQueries, ResourcePreSearchFallback } from "./ResourcePreSearchFallback";
+import { ResourcePreSearchFallback } from "./ResourcePreSearchFallback";
 import { resourceUsageLabel } from "./resource-usage";
 import {
   POLYHAVEN_CATEGORIES,
@@ -150,11 +150,10 @@ export function PolyHavenCategoryGuide({ onRunSearch }: { onRunSearch: (q: strin
   const settled = POLYHAVEN_CATEGORIES.every((category) => states[category.kind].phase !== "loading");
   const readyCount = POLYHAVEN_CATEGORIES.filter((category) => states[category.kind].phase === "ready").length;
   if (settled && readyCount === 0) {
-    return <ResourcePreSearchFallback provider="polyhaven" onRunSearch={onRunSearch} apiNote={false} />;
+    return <ResourcePreSearchFallback apiNote={false} />;
   }
   return (
     <div className="space-y-6 py-2 text-left">
-      <ResourceExampleQueries provider="polyhaven" onRunSearch={onRunSearch} />
       {POLYHAVEN_CATEGORIES.map((category) => {
         const state = states[category.kind];
         if (state.phase === "unavailable") return null;

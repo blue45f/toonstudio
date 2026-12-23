@@ -420,7 +420,8 @@ export const StudioLayerNavigatorItemRow = memo(
           <div
             data-studio-layer-row-primary="true"
             // 좁은 행에서는 간격·선택 표시·딱지부터 접어 이름 폭(5rem)을 지킨다.
-            className="flex min-h-8 min-w-0 items-center gap-1 @max-[23rem]/layerrow:gap-0 transition-[translate] duration-[var(--motion-fast)] motion-reduce:transition-none max-lg:min-h-11 pointer-coarse:min-h-11 in-data-[studio-layer-reorder-motion=on]:group-data-[studio-layer-drop-side=front]/layer:translate-y-1 in-data-[studio-layer-reorder-motion=on]:group-data-[studio-layer-drop-side=back]/layer:-translate-y-1"
+            // 끄는 동안 비켜 주는 4px 때문에 포인터 밑 요소가 바뀌면 놓기가 취소된다. 그동안은 행만 포인터를 받는다.
+            className="in-data-[studio-layer-reorder-motion=on]:pointer-events-none flex min-h-8 min-w-0 items-center gap-1 @max-[23rem]/layerrow:gap-0 transition-[translate] duration-[var(--motion-fast)] motion-reduce:transition-none max-lg:min-h-11 pointer-coarse:min-h-11 in-data-[studio-layer-reorder-motion=on]:group-data-[studio-layer-drop-side=front]/layer:translate-y-1 in-data-[studio-layer-reorder-motion=on]:group-data-[studio-layer-drop-side=back]/layer:-translate-y-1"
           >
             <span
               aria-hidden

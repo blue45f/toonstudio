@@ -78,7 +78,9 @@ describe("webtoon production collaboration UI", () => {
     expect(pages[2]?.getAttribute("data-stage")).toBe("blank");
     // 채운 단추는 하나, 설명문과 절차 목록은 첫 화면에 없다.
     expect(document.querySelectorAll(".scene-action[data-tone='fill']")).toHaveLength(1);
-    expect(screen.getByRole("button", { name: "로그인" })).toBeTruthy();
+    // 로그인은 화면 머리에만 있다. 본문의 할 일은 로그인 없이 되는 새 작품이다.
+    expect(screen.getByRole("link", { name: "새 작품 시작" }).getAttribute("href")).toBe("/create");
+    expect(screen.queryByRole("button", { name: "로그인" })).toBeNull();
     expect(screen.queryByText(/회차마다 담당자와 마감을 정해요/u)).toBeNull();
     expect(screen.queryByText("100%")).toBeNull();
     // 설문은 쪽 안에 펼치지 않고 맨 아래 한 줄 링크로 간다. 쪽을 열 때 초점이 옮겨 가지 않는다.
@@ -89,11 +91,12 @@ describe("webtoon production collaboration UI", () => {
     expect(screen.getByRole("menuitem", { name: "AI 비교" }).getAttribute("href")).toBe("/compare/studio#ai-collab-compare");
   });
 
-  it("예시 작품·새 작품·팀 프로젝트는 더보기에서 두 번 안에 닿는다", async () => {
+  it("새 작품은 바로, 예시 작품·팀 프로젝트는 더보기에서 두 번 안에 닿는다", async () => {
     await renderProduction(<MemoryRouter><ProductionLandingPage /></MemoryRouter>);
+    expect(screen.getByRole("link", { name: "새 작품 시작" }).getAttribute("href")).toBe("/create");
     fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
     expect(screen.getByRole("menuitem", { name: "예시 작품" }).getAttribute("href")).toBe("/production/projects/sample-project/overview");
-    expect(screen.getByRole("menuitem", { name: "새 작품 시작" }).getAttribute("href")).toBe("/create");
+    expect(screen.queryByRole("menuitem", { name: "새 작품 시작" })).toBeNull();
     expect(screen.getByRole("menuitem", { name: "팀 프로젝트 찾기" }).getAttribute("href")).toBe("/production/projects");
   });
 
@@ -151,7 +154,7 @@ describe("webtoon production collaboration UI", () => {
       const wall = screen.getByRole("region", { name: "This week's manuscript wall" });
       expect(wall.textContent).not.toMatch(/\p{Script=Hangul}/u);
       expect(wall.textContent).toContain("Ep 12");
-      expect(screen.getByRole("button", { name: "Sign in" })).toBeTruthy();
+      expect(screen.getByRole("link", { name: "New work" }).getAttribute("href")).toBe("/create");
       fireEvent.keyDown(within(screen.getByRole("navigation", { name: "Production tools" })).getByRole("button"), { key: "Enter" });
       expect(screen.getByRole("menu").textContent).toContain("Team survey");
       expect(screen.getByRole("menu").textContent).not.toMatch(/\p{Script=Hangul}/u);

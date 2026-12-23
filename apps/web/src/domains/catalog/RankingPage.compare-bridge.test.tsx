@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -75,23 +75,31 @@ describe("RankingPage 1·2위 맞비교 브리지 및 필터 공유 경로 보�
 
     fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
     expect(screen.getByRole("menuitem", { name: "두 작품 비교" }).getAttribute("href")).toBe("/compare");
+    // 순위가 비어 있으면 펼칠 근거도 없다.
+    expect(screen.queryByRole("menuitemcheckbox", { name: "왜 이 순위?" })).toBeNull();
   });
 
-  it("점수 막대를 누르면 순위 근거가 열리고 큰 수는 읽기 쉬운 단위로 읽힌다", () => {
-    render(
+  it("상위 작품 카드는 누르는 곳이 하나이고, 순위 근거를 켜면 카드 아래에 펼쳐진다", () => {
+    const spotlight = (explain: boolean) => (
       <MemoryRouter>
         <RankingTopThreeSpotlight
           items={[makeRanked(1, "moon-blade", "달빛 검객", 2_593_260_741)]}
           axis="popular"
           axisKey="popular-all"
+          explain={explain}
         />
-      </MemoryRouter>,
+      </MemoryRouter>
     );
+    const { rerender } = render(spotlight(false));
 
-    const why = screen.getByRole("button", { name: "왜 이 순위? 종합 신호 25.9억" });
-    expect(why.className).toContain("min-h-11");
-    fireEvent.click(why);
-    expect(why.getAttribute("aria-expanded")).toBe("true");
+    const card = screen.getByRole("article");
+    expect(within(card).getAllByRole("link")).toHaveLength(1);
+    expect(within(card).queryAllByRole("button")).toHaveLength(0);
+    // 큰 수는 읽기 쉬운 단위로 읽힌다.
+    expect(within(card).getByRole("link", { name: "달빛 검객 작품 상세 · 종합 신호 25.9억" }).getAttribute("href")).toBe("/title/moon-blade");
+    expect(screen.queryByTestId("ranking-top3-breakdown-moon-blade")).toBeNull();
+
+    rerender(spotlight(true));
     expect(screen.getByTestId("ranking-top3-breakdown-moon-blade")).toBeTruthy();
   });
 
@@ -110,7 +118,7 @@ describe("RankingPage 1·2위 맞비교 브리지 및 필터 공유 경로 보�
     expect(writeText.mock.calls[0]?.[0]).toMatch(/\/ranking\?axis=rating&platform=naver-webtoon$/u);
   });
 
-  it("영문(en) 모드의 상위 작품 단추에 한글이 섞이지 않는다", () => {
+  it("영문(en) 모드의 상위 작품 카드 이름에 한글이 섞이지 않는다", () => {
     useI18n.setState({ lang: "en" });
     render(
       <MemoryRouter>
@@ -122,8 +130,8 @@ describe("RankingPage 1·2위 맞비교 브리지 및 필터 공유 경로 보�
       </MemoryRouter>,
     );
 
-    const label = screen.getByTestId("ranking-top3-why-moon-blade").getAttribute("aria-label");
-    expect(label).toContain("Why this rank?");
+    const label = screen.getByRole("link").getAttribute("aria-label");
+    expect(label).toContain("Signal index");
     expect(label).not.toMatch(/[가-힣]/u);
   });
 });

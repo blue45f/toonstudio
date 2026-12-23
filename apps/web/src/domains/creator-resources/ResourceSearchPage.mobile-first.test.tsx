@@ -44,7 +44,7 @@ describe("기관 자료 검색의 모바일 우선 동선", () => {
     expect(screen.queryByRole("navigation", { name: "창작 리서치 메뉴" })).toBeNull();
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("우주 자료");
     expect(container.querySelectorAll("h1")).toHaveLength(1);
-    openIntro();
+    await openIntro();
     expect(isIntroShown(info)).toBe(true);
     expect(info.textContent).toContain("NASA");
     expect(within(info).getByRole("link", { name: "공식 사이트 열기" }).getAttribute("href")).toBe("https://images.nasa.gov/");

@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 
 import type { Title } from "@/shared/lib/types";
 
+import { useI18n } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import {
   RANK_AXES,
@@ -13,16 +14,7 @@ import {
 import { cn } from "@/shared/lib/utils";
 import Link from "@/shared/navigation/router-link";
 
-const AXIS_EN_LABEL: Readonly<Record<RankAxis, string>> = {
-  popular: "Popular",
-  trending: "Trending",
-  favorites: "Saved",
-  rating: "Top Rated",
-  hidden: "Hidden Gems",
-  binge: "Binge",
-  completed: "Completed",
-  rookie: "Rookies",
-};
+import { RANK_AXIS_EN } from "./ranking-axis-names";
 
 const FACTOR_TONE_CLASSES = [
   "bg-accent",
@@ -48,6 +40,7 @@ export function ScoreBreakdown({
   className?: string;
 }) {
   const bt = useBilingual("ScoreBreakdown");
+  const lang = useI18n((state) => state.lang);
   const [selectedAxis, setSelectedAxis] = useState<RankAxis>(axis);
 
   useEffect(() => {
@@ -55,7 +48,7 @@ export function ScoreBreakdown({
   }, [axis]);
 
   const activeAxis = allowAxisSwitch ? selectedAxis : axis;
-  const factors = explainScore(title, activeAxis);
+  const factors = explainScore(title, activeAxis, lang.startsWith("ko") ? "ko" : "en");
   const meta = axisMeta(activeAxis);
   if (!factors.length) return null;
 
@@ -77,7 +70,7 @@ export function ScoreBreakdown({
               <p className="text-xs font-bold text-fg sm:text-sm break-keep">
                 {bt(
                   `왜 이 순위? · ${meta.label} 산식 분해`,
-                  `Why this rank · ${AXIS_EN_LABEL[activeAxis]} breakdown`,
+                  `Why this rank · ${RANK_AXIS_EN[activeAxis].label} breakdown`,
                 )}
               </p>
               <p className="text-xs text-fg-3 break-keep">
@@ -120,7 +113,7 @@ export function ScoreBreakdown({
                       : "border-line bg-card/80 text-fg-2 hover:border-line-strong hover:text-fg",
                   )}
                 >
-                  {bt(entry.label, AXIS_EN_LABEL[entry.key])}
+                  {bt(entry.label, RANK_AXIS_EN[entry.key].label)}
                 </button>
               );
             })}
@@ -144,7 +137,7 @@ export function ScoreBreakdown({
           ))}
         </div>
 
-        <dl className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+        <dl className="mt-3 grid grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))] gap-2">
           {factors.map((f, index) => (
             <div
               key={`${activeAxis}-${f.label}`}
@@ -171,7 +164,7 @@ export function ScoreBreakdown({
           <span className="eyebrow mr-1.5 text-xs text-accent">
             {bt("산식", "Formula")}
           </span>
-          {meta.formula}
+          {bt(meta.formula, RANK_AXIS_EN[activeAxis].formula)}
         </p>
       </div>
     </div>

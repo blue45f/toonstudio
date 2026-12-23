@@ -28,6 +28,7 @@ import { SITEMAP_DIRECTORY_ENTRIES } from "../../site-directory-data";
 import { isPublicCreativeRoute } from "@/shared/components/site-public-routes";
 import { useI18n } from "@/shared/lib/i18n-core";
 import { resolveSeoRoutePolicy } from "@/shared/lib/seo-route-policy";
+import { openPageExtras } from "@/shared/components/scene/page-extras.test-support";
 
 vi.mock("@/shared/seo/use-document-title", () => ({
   useDocumentTitle: vi.fn(),
@@ -188,7 +189,7 @@ function choose(trigger: string, item: string | RegExp): void {
 }
 
 describe("5대 벤치마크 허브 & 세부 페이지 렌더링 및 인터랙션", () => {
-  it("허브 페이지가 5개 세부 벤치마크 카드와 drawing-compare·/about/compare 교차 링크를 렌더링한다", () => {
+  it("허브 페이지가 5개 세부 벤치마크 카드와 drawing-compare·/about/compare 교차 링크를 렌더링한다", async () => {
     render(
       <MemoryRouter initialEntries={["/about/technology/benchmarks"]}>
         <BenchmarkHubPage />
@@ -208,7 +209,7 @@ describe("5대 벤치마크 허브 & 세부 페이지 렌더링 및 인터랙션
     expect(screen.getByTestId("benchmark-cross-link-service-compare").getAttribute("href")).toBe("/about/compare");
     expect(BENCHMARK_CROSS_LINKS.length).toBeGreaterThanOrEqual(14);
 
-    fireEvent.click(screen.getByRole("button", { name: "소개·소리·숫자" }));
+    await openPageExtras();
     // 전체 커버리지 요약 스트립 (11대 상호 비교 · 94건 서비스 프로필 · 5대 코드 스위트 · 20페이지)
     const coverageStrip = screen.getByTestId("benchmark-total-coverage-strip");
     expect(coverageStrip.textContent).toContain("11");

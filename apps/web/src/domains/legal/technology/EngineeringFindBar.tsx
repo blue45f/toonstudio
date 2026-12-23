@@ -10,7 +10,7 @@ const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
   translateBilingualValueForActiveLocale("EngineeringFindBar", ko, en);
 
 /** 찾기 한 줄과 거르기 단추 하나. 거르기를 누르면 아래에 조건이 열리고, 조건이 걸린 채 들어오면 처음부터 열려 있다. */
-export function EngineeringFindBar({ id, label, value, onChange, maxLength, filtered, children, className }: {
+export function EngineeringFindBar({ id, label, value, onChange, maxLength, filtered, leading, children, className }: {
   readonly id?: string;
   readonly label: string;
   readonly value: string;
@@ -18,6 +18,8 @@ export function EngineeringFindBar({ id, label, value, onChange, maxLength, filt
   readonly maxLength?: number;
   /** 지금 걸린 조건이 있는지. */
   readonly filtered: boolean;
+  /** 찾기 칸 앞에 놓는 단추 하나. */
+  readonly leading?: ReactNode;
   readonly children: ReactNode;
   readonly className?: string;
 }) {
@@ -26,7 +28,8 @@ export function EngineeringFindBar({ id, label, value, onChange, maxLength, filt
   const [open, setOpen] = useState(filtered);
   return (
     <div className={cx("grid gap-2 print:hidden", className)}>
-      <div className="flex gap-2">
+      <div className="flex items-center gap-2">
+        {leading}
         <EngineeringSearchField id={id} className="min-w-0 flex-1" label={label} value={value} onChange={onChange} maxLength={maxLength} />
         <button
           type="button"

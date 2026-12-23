@@ -74,16 +74,19 @@ describe("AuthorsPage 매체 필터·정렬·딥링크 동기화", () => {
       </MemoryRouter>,
     );
 
-    openMenu("연재 매체 필터");
+    openMenu("작가 거르기·정렬");
     expect(screen.getByRole("menuitemcheckbox", { name: "웹소설 작가" }).getAttribute("aria-checked")).toBe("true");
     expect(screen.getByText("김판타지")).toBeTruthy();
     expect(screen.queryByText("박액션")).toBeNull();
 
     // 전체 분야로 해제하고 작품 많은 순 정렬 전환
     fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "전체 분야" }));
-    openMenu("작가 정렬 기준");
+    openMenu("작가 거르기·정렬");
     expect(screen.getByRole("menuitemcheckbox", { name: "평균 평점순" }).getAttribute("aria-checked")).toBe("true");
     fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "작품 많은 순" }));
+
+    // 고른 값은 단추에 그대로 보인다.
+    expect(screen.getByRole("button", { name: /작가 거르기·정렬/u }).textContent).toContain("작품 많은 순");
 
     const grid = screen.getByTestId("authors-card-grid");
     const headings = within(grid).getAllByRole("heading", { level: 2 }).map((el) => el.textContent);

@@ -116,7 +116,7 @@ export function StudioLayerNavigatorBatchBar({
     <div
       aria-label="선택 레이어 일괄 작업"
       role="toolbar"
-      className="flex max-w-full flex-wrap items-center gap-1 border-b border-line/70 bg-accent-soft/20 px-2 py-1.5"
+      className="flex max-w-full flex-wrap items-center gap-1 border-t border-line/70 bg-accent-soft/20 px-2 py-1.5"
     >
       <span
         className={cn(

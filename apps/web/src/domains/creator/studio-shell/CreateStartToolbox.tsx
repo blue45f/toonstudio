@@ -59,17 +59,11 @@ export function CreateStartToolbox({ storyHref, initialIdea, requestComposer, co
   useEffect(() => {
     if (composerAnchorRequested) { setOpen(true); setActivated(true); }
   }, [composerAnchorRequested]);
-  // 나머지 시작 도구는 그림 단추 한 줄. 그 밖의 도구는 줄 끝 ⋯ 안에 접어 둔다(연 뒤에만 불러온다).
+  // 두 갈래 그림 아래에는 형식 고르기만 둔다. 템플릿·가져오기와 그 밖의 도구는 줄 끝 ⋯ 안에 있다(연 뒤에만 불러온다).
   return <div className="create-start-tools" data-open={open ? "true" : undefined}>
     <div className="create-start-iconrow" role="group" aria-label={bt("바로 시작", "Quick starts")}>
       <Link href="/studio/new" className="create-start-icon">
         <span aria-hidden="true"><Shapes size={22} /></span>{bt("형식 고르기", "Pick a format")}
-      </Link>
-      <Link href="/studio/templates" className="create-start-icon">
-        <span aria-hidden="true"><LayoutTemplate size={22} /></span>{bt("템플릿", "Templates")}
-      </Link>
-      <Link href="/studio/import" className="create-start-icon">
-        <span aria-hidden="true"><FileUp size={22} /></span>{bt("가져오기", "Import")}
       </Link>
     </div>
     <details className="create-start-toolbox" data-testid="create-start-toolbox" open={open} onToggle={(event) => {
@@ -81,6 +75,14 @@ export function CreateStartToolbox({ storyHref, initialIdea, requestComposer, co
         <span aria-hidden="true"><MoreHorizontal size={22} /></span>{bt("다른 도구", "Other tools")}
       </summary>
       {activated ? <div className="create-start-toolbox-body">
+        <div className="create-start-iconrow" role="group" aria-label={bt("준비된 것으로 시작", "Start from something ready")}>
+          <Link href="/studio/templates" className="create-start-icon">
+            <span aria-hidden="true"><LayoutTemplate size={22} /></span>{bt("템플릿", "Templates")}
+          </Link>
+          <Link href="/studio/import" className="create-start-icon">
+            <span aria-hidden="true"><FileUp size={22} /></span>{bt("가져오기", "Import")}
+          </Link>
+        </div>
         <CreateStartDestinations />
         <div className="create-start-tool-pickers">
         <ToolSection title={bt("규격·제작 도구", "Formats & tools")} kind="create" testId="create-atelier-disclosure">

@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { useState } from "react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -9,6 +10,9 @@ import { WorkspaceSidebar } from "./WorkspaceChrome";
 
 import { SITE_OST_PANEL_OPEN_EVENT } from "@/shared/lib/site-background-music";
 import { useI18n } from "@/shared/lib/i18n";
+import { campusDistrict, type CampusMode } from "@/shared/lib/spatial-campus/campus-model";
+import { CampusContext } from "../spatial-campus/campus-context";
+import { SiteBetaNoticeHost } from "../site-header-beta-notice";
 
 const loading = vi.hoisted(() => ({ fail: false }));
 vi.mock("@/shared/lib/chunk-load-recovery", () => ({
@@ -45,7 +49,7 @@ function widen() {
   Object.defineProperty(media, "matches", { value: false, configurable: true });
 }
 /** 메뉴 청크는 처음 한 번 늦게 온다(바쁜 기계에서는 1초를 넘긴다). 같은 단추를 조금 더 기다린다. */
-const menuTrigger = () => screen.findByRole("button", { name: "더보기" }, { timeout: 10_000 });
+const menuTrigger = () => screen.findByRole("button", { name: "전체 메뉴" }, { timeout: 10_000 });
 const linkTargets = (nav: HTMLElement) => within(nav).getAllByRole("link").map((link) => `${link.textContent?.trim()}→${link.getAttribute("href")}`);
 
 describe("Workspace의 공통 전체 메뉴", () => {
@@ -70,12 +74,12 @@ describe("Workspace의 공통 전체 메뉴", () => {
     expect(screen.queryByRole("navigation", { name: "제작 바로가기" })).toBeNull();
   });
 
-  it("폰의 기본 내비 소비자는 공개 셸과 같은 다섯 칸(홈·만들기·내 작업·연재 관리·더보기)을 그린다", () => {
+  it("폰의 기본 내비 소비자는 공개 셸과 같은 다섯 칸(홈·만들기·내 작업·연재 관리·메뉴)을 그린다", () => {
     render(<MemoryRouter><WorkspaceNavigation /></MemoryRouter>);
     const nav = screen.getByRole("navigation", { name: "주 메뉴" });
-    expect(linkTargets(nav)).toEqual(["홈→/", "만들기→/create", "내 작업→/studio", "연재 관리→/production", "더보기→/sitemap"]);
+    expect(linkTargets(nav)).toEqual(["홈→/", "만들기→/create", "내 작업→/studio", "연재 관리→/production", "메뉴→/sitemap"]);
     expect(nav.getAttribute("data-workspace-mobile-tabs")).toBe("true");
-    // 메뉴를 여는 처리기가 없으면 더보기는 사이트맵 링크로 남아 길이 끊기지 않는다.
+    // 메뉴를 여는 처리기가 없으면 메뉴는 사이트맵 링크로 남아 길이 끊기지 않는다.
     expect(within(nav).queryByRole("button")).toBeNull();
     expect(nav.hasAttribute("data-site-mobile-utilities")).toBe(false);
   });
@@ -172,6 +176,78 @@ describe("Workspace의 공통 전체 메뉴", () => {
     } finally { window.removeEventListener(SITE_OST_PANEL_OPEN_EVENT, open); }
   });
 
+  function CampusView({ privacySensitive = true }: { readonly privacySensitive?: boolean }) {
+    const [mode, setMode] = useState<CampusMode>("task");
+    const [privacyMode, setPrivacyMode] = useState(false);
+    const context = {
+      binding: { routeId: "library", districtId: "library", surface: "room", private: privacySensitive } as const, district: campusDistrict("library"),
+      mode, setMode, privacyMode, setPrivacyMode, privacySensitive, returnHref: "/studio/p/a/d/b",
+    };
+    return <MemoryRouter initialEntries={["/library"]}><CampusContext.Provider value={context}>
+      {mode === "focus" ? <button type="button" className="workspace-more-trigger">머리 더보기</button> : null}
+      <output>{mode}</output>
+      {/* 집중 보기에서는 CSS가 아래 탭을 감춘다. */}
+      <div hidden={mode === "focus"}><WorkspaceMenuNavigation /></div><SiteBetaNoticeHost />
+    </CampusContext.Provider></MemoryRouter>;
+  }
+  const openTools = async () => {
+    const trigger = await menuTrigger();
+    fireEvent.click(trigger);
+    const tools = await within(await screen.findByRole("dialog", { name: "전체 메뉴" })).findByRole("region", { name: "작업 화면" });
+    return { trigger, tools };
+  };
+
+  it("머리의 ⋯에 있던 일이 짧은 한 묶음으로 들어 있고 베타 안내는 한 곳에만 있다", async () => {
+    render(<CampusView />);
+    const { tools } = await openTools();
+    expect(Array.from(tools.querySelectorAll("a, button"), (item) => item.textContent))
+      .toEqual(["소재 검색", "공간 지도", "공간 보기", "업무 보기", "집중 보기", "공개 화면", "원고로", "베타 안내"]);
+    expect(within(tools).getByRole("link", { name: "원고로" }).getAttribute("href")).toBe("/studio/p/a/d/b");
+    expect(within(tools).getByRole("button", { name: "업무 보기" }).getAttribute("aria-pressed")).toBe("true");
+    const dialog = screen.getByRole("dialog");
+    // 그 화면의 도구가 찾기 칸과 그림 타일보다 먼저 온다.
+    expect(tools.compareDocumentPosition(within(dialog).getByRole("searchbox")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    fireEvent.click(within(dialog).getByRole("button", { name: "내 공간" }));
+    expect(document.querySelectorAll("[data-site-menu-beta-notice]")).toHaveLength(0);
+  });
+
+  it("소재 검색과 베타 안내는 메뉴를 닫고 열리며, 닫으면 아래 메뉴로 초점이 돌아온다", async () => {
+    render(<CampusView />);
+    let { trigger, tools } = await openTools();
+    fireEvent.click(within(tools).getByRole("button", { name: "소재 검색" }));
+    const palette = await screen.findByTestId("global-asset-search-dialog", {}, { timeout: 10_000 });
+    expect(screen.queryByRole("dialog", { name: "전체 메뉴" })).toBeNull();
+    expect(palette.closest("[inert]")).toBeNull();
+    fireEvent.keyDown(document.activeElement ?? palette, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByTestId("global-asset-search-dialog")).toBeNull());
+    await waitFor(() => expect(document.activeElement).toBe(trigger));
+
+    ({ trigger, tools } = await openTools());
+    fireEvent.click(within(tools).getByRole("button", { name: "베타 안내" }));
+    const notice = await screen.findByRole("region", { name: "툰스튜디오는 현재 베타 테스트 중이에요" });
+    await waitFor(() => expect(document.activeElement).toBe(notice));
+    fireEvent.keyDown(notice, { key: "Escape" });
+    await waitFor(() => expect(document.activeElement).toBe(trigger));
+  });
+
+  it("⌘⇧K는 메뉴를 열지 않아도 소재 검색을 연다", async () => {
+    render(<CampusView />);
+    await menuTrigger();
+    fireEvent.keyDown(window, { key: "k", metaKey: true, shiftKey: true });
+    expect(await screen.findByTestId("global-asset-search-dialog", {}, { timeout: 10_000 })).toBeTruthy();
+  });
+
+  it("집중 보기를 고르면 아래 메뉴는 물러나고 초점은 머리의 ⋯로 간다", async () => {
+    render(<CampusView />);
+    const { tools } = await openTools();
+    fireEvent.click(within(tools).getByRole("button", { name: "집중 보기" }));
+    expect(screen.getByRole("status").textContent).toBe("focus");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "머리 더보기" })));
+    fireEvent.keyDown(window, { key: "k", metaKey: true, shiftKey: true });
+    expect(screen.queryByTestId("global-asset-search-dialog")).toBeNull();
+  });
+
   it("데스크톱으로 넓어지면 drawer를 닫고 레일 아래 '전체' 단추로 초점이 돌아온다", async () => {
     render(<MemoryRouter initialEntries={["/studio"]}><WorkspaceSidebar /></MemoryRouter>);
     fireEvent.click(await menuTrigger());
@@ -186,12 +262,12 @@ describe("Workspace의 공통 전체 메뉴", () => {
     await waitFor(() => expect(document.activeElement).toBe(all));
   });
 
-  it("메뉴 청크가 준비되지 못해도 더보기 링크(사이트맵)와 음악 진입을 잃지 않는다", async () => {
+  it("메뉴 청크가 준비되지 못해도 메뉴 링크(사이트맵)와 음악 진입을 잃지 않는다", async () => {
     loading.fail = true;
     view();
-    await waitFor(() => expect(screen.queryByRole("button", { name: "더보기" })).toBeNull());
+    await waitFor(() => expect(screen.queryByRole("button", { name: "전체 메뉴" })).toBeNull());
     const nav = screen.getByRole("navigation", { name: "주 메뉴" });
-    expect(within(nav).getByRole("link", { name: "더보기" }).getAttribute("href")).toBe("/sitemap");
+    expect(within(nav).getByRole("link", { name: "전체 메뉴" }).getAttribute("href")).toBe("/sitemap");
     expect(document.querySelector('[data-site-mobile-utilities="available"]')).toBeNull();
   });
 });

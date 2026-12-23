@@ -1,5 +1,6 @@
 import { ShieldAlert } from "lucide-react";
 
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import {
   ADULT_CERTIFIED_VERIFICATION_ENABLED,
   useApp,
@@ -8,6 +9,7 @@ import {
 
 // 청소년보호법 제16조 준수: 공인 본인확인(PASS·아이핀 등) 연동 전에는 19세 이상 표지를 항상 차단한다.
 export function AdultOverlay({ compact = false, hasCover = true }: { compact?: boolean; hasCover?: boolean }) {
+  const bt = useBilingual("adult-overlay");
   const hydrated = useHydrated();
   const verified = useApp((s) => s.adultVerified);
   const openAgeGate = useApp((s) => s.openAgeGate);
@@ -27,7 +29,7 @@ export function AdultOverlay({ compact = false, hasCover = true }: { compact?: b
       }}
     >
       <ShieldAlert className="text-bad" size={compact ? 16 : 24} />
-      {!compact && <span className="text-xs font-bold text-[oklch(0.95_0.01_85/0.9)]">19세 이상 비노출</span>}
+      {!compact && <span className="text-xs font-bold text-[oklch(0.95_0.01_85/0.9)]">{bt("19세 이상 비노출", "Hidden: 19+")}</span>}
       {showButton && (
         <button
           onClick={(e) => {
@@ -37,7 +39,7 @@ export function AdultOverlay({ compact = false, hasCover = true }: { compact?: b
           }}
           className="mt-0.5 rounded-lg border border-[oklch(0.95_0.01_85/0.24)] bg-[oklch(0.95_0.01_85/0.1)] px-2.5 py-1 text-xs font-medium text-[oklch(0.95_0.01_85)] transition-colors hover:bg-[oklch(0.95_0.01_85/0.18)]"
         >
-          본인확인 안내
+          {bt("본인확인 안내", "About age checks")}
         </button>
       )}
       {compact && <span className="text-xs font-semibold text-[oklch(0.95_0.01_85/0.8)]">19+</span>}

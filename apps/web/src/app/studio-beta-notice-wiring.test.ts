@@ -14,6 +14,8 @@ const bubble = readFileSync(
   new URL("../shared/components/site-header-beta-notice.tsx", import.meta.url),
   "utf8",
 );
+const mobileMenu = readFileSync(new URL("../shared/components/site-header-mobile-nav.tsx", import.meta.url), "utf8");
+const workspaceMore = readFileSync(new URL("../shared/components/workspace/use-workspace-more-items.tsx", import.meta.url), "utf8");
 const header = readFileSync(
   new URL("../shared/components/site-header.tsx", import.meta.url),
   "utf8",
@@ -70,8 +72,11 @@ describe("Studio beta notice wiring", () => {
     expect(bubble).toContain("중요한 작업은 별도 백업");
   });
 
-  it("머리의 BETA 칩은 안내를 다시 여는 단추다", () => {
-    expect(header).toMatch(/<button[\s\S]*?data-site-beta-trigger="true"[\s\S]*?aria-label=\{bi\("BETA 안내", "Beta notice"\)\}/u);
-    expect(header).toContain("requestSiteBetaNotice(event.currentTarget");
+  it("머리의 BETA는 표시이고, 안내는 전체 메뉴와 머리 더보기의 '베타 안내'로 다시 연다", () => {
+    expect(header).toMatch(/<span data-site-brand-beta="true" className="site-header__beta">BETA<\/span>/u);
+    expect(header).not.toContain("requestSiteBetaNotice");
+    expect(mobileMenu).toMatch(/<button[\s\S]*?data-site-menu-beta-notice="true"/u);
+    expect(mobileMenu).toContain("requestSiteBetaNotice(opener");
+    expect(workspaceMore).toContain("requestSiteBetaNotice(workspaceMoreEntry()");
   });
 });

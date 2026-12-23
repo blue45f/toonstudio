@@ -1,3 +1,4 @@
+import { QueryInput } from "@/shared/components/QueryInput";
 import { ArrowLeft, FileSpreadsheet, LogIn, RotateCcw, Search } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
@@ -122,7 +123,7 @@ function Reports() {
         <CollabField label={bt("신고 제목·사유 검색", "Search title or reason")}>
           <div className="relative">
             <Search size={15} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 mt-1 -translate-y-1/2 text-fg-3" />
-            <input type="search" data-testid="collab-mod-search" value={searchQuery} onChange={(event) => updateFilters(event.target.value, visibilityFilter)} placeholder={bt("공고 제목, 사유 검색", "Search post title or reason")} className={`${collabInput} pl-9`} />
+            <QueryInput type="search" data-testid="collab-mod-search" value={searchQuery} onChange={(event) => updateFilters(event.target.value, visibilityFilter)} placeholder={bt("공고 제목, 사유 검색", "Search post title or reason")} className={`${collabInput} pl-9`} />
           </div>
         </CollabField>
         <CollabField label={bt("공개 상태", "Visibility")}>

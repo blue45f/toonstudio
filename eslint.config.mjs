@@ -129,6 +129,11 @@ export default defineConfig(
   // apps/web/src 아래의 Vite 브라우저 앱 — React 19 + RC + jsx-a11y.
   // 루트 package.json이 프런트엔드 툴체인을 소유하고, NestJS API만 별도 workspace package다.
   react({ files: ['apps/web/src/**/*.{ts,tsx}'] }),
+  // 주소에 묶인 입력 칸(QueryInput)도 label이 감싸는 입력 요소로 본다.
+  {
+    files: ['apps/web/src/**/*.{ts,tsx}'],
+    rules: { 'jsx-a11y/label-has-associated-control': ['error', { controlComponents: ['QueryInput'] }] },
+  },
 
   // @shadcn/lint 파일럿 (2026-10-06 도입 검토 판정: 조건부 도입, 단계 0~1).
   // Tailwind 클래스 규율을 기계로 집행하는 공식 플러그인이다. 전면 도입이 아니라

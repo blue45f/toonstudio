@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { PropsWithChildren } from "react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { RankedTitle } from "@/shared/lib/ranking";
+import { useI18n } from "@/shared/lib/i18n";
+import { RANK_AXES, type RankedTitle } from "@/shared/lib/ranking";
 import type { TitleFilterState } from "@/shared/lib/title-filters";
 import { RankingBoard } from "./ranking-board";
 
@@ -33,6 +34,16 @@ function lastQuery() { return new URL(boundary.fetch.mock.lastCall?.[0] ?? "/", 
 function page(axis: "popular" | "rating" = "popular", platform: "all" | "naver-webtoon" = "all") {
   return <MemoryRouter><RankingBoard initialAxis={axis} initialPlatform={platform} /></MemoryRouter>;
 }
+/** 기간은 거르기 안에 있다. */
+function pickPeriod(value: string) {
+  const filter = screen.getByRole("button", { name: /^거르기/u });
+  if (filter.getAttribute("aria-expanded") !== "true") fireEvent.click(filter);
+  fireEvent.change(screen.getByRole("combobox", { name: "랭킹 기간" }), { target: { value } });
+}
+function pickAxis(name: string) {
+  fireEvent.keyDown(screen.getByRole("button", { name: /랭킹 기준/u }), { key: "Enter" });
+  fireEvent.click(screen.getByRole("menuitemcheckbox", { name }));
+}
 beforeEach(() => {
   boundary.fetch.mockReset();
   boundary.fetch.mockImplementation(async () => new Response(JSON.stringify(payload()), { status: 200 }));
@@ -45,7 +56,7 @@ describe("시안 기반 랭킹 목록 우선 구조", () => {
     render(page());
     await screen.findAllByTestId("rank-row");
     expect(screen.queryByRole("region", { name: "추가 랭킹 조건과 보기" })).toBeNull();
-    expect(screen.getByRole("button", { name: "필터" }).getAttribute("aria-expanded")).toBe("false");
+    expect(screen.getByRole("button", { name: "거르기" }).getAttribute("aria-expanded")).toBe("false");
     const controls = screen.getByRole("region", { name: "랭킹 조건" });
     const list = screen.getByTestId("rank-list");
     expect(controls.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -54,14 +65,31 @@ describe("시안 기반 랭킹 목록 우선 구조", () => {
     expect(list.compareDocumentPosition(support) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
+  it("영어 화면에서는 기준 단추와 근거 접기가 영어 이름으로만 읽힌다", async () => {
+    useI18n.setState({ lang: "en" });
+    try {
+      render(page());
+      await screen.findAllByTestId("rank-row");
+      expect(screen.getByRole("button", { name: "Ranking criterion: Popular now" })).toBeTruthy();
+      const support = screen.getByTestId("ranking-supporting-details");
+      const buttons = [...support.querySelectorAll("button[aria-pressed]")];
+      expect(buttons.map((button) => button.querySelector(".whitespace-nowrap")?.textContent)).toEqual([
+        "Popular now", "Rising fast", "Most loved", "Top rated", "Hidden gems", "Binge-worthy", "Completed", "Rookies",
+      ]);
+      expect(buttons.map((button) => button.textContent).join(" ")).not.toMatch(/[가-힣]/u);
+      expect(support.querySelector("summary")?.textContent).toBe("Signals, formula and sources");
+    } finally { useI18n.setState({ lang: "ko" }); }
+  });
+
   it("주요·추가 기준, 기간과 플랫폼이 기존 API 계약으로 전달된다", async () => {
     render(page()); await screen.findAllByTestId("rank-row");
-    fireEvent.click(within(screen.getByRole("group", { name: "주요 랭킹 기준" })).getByRole("button", { name: "평점 명작" }));
+    pickAxis("평점 명작");
     await waitFor(() => expect(lastQuery().get("axis")).toBe("rating"));
-    fireEvent.change(screen.getByRole("combobox", { name: "더 많은 랭킹 기준" }), { target: { value: "completed" } });
+    pickAxis(RANK_AXES.find((entry) => entry.key === "completed")?.label ?? "");
     await waitFor(() => expect(lastQuery().get("axis")).toBe("completed"));
-    fireEvent.change(screen.getByRole("combobox", { name: "랭킹 기간" }), { target: { value: "monthly" } });
-    fireEvent.change(screen.getByRole("combobox", { name: "랭킹 플랫폼" }), { target: { value: "naver-webtoon" } });
+    pickPeriod("monthly");
+    expect(screen.getByRole("button", { name: /^거르기/u }).textContent).toBe("거르기1");
+    fireEvent.change(screen.getByRole("combobox", { name: "플랫폼 필터" }), { target: { value: "naver-webtoon" } });
     await waitFor(() => expect(lastQuery().get("platform")).toBe("naver-webtoon"));
     expect(lastQuery().get("period")).toBe("monthly");
     expect(lastQuery().get("limit")).toBe("200");
@@ -69,7 +97,7 @@ describe("시안 기반 랭킹 목록 우선 구조", () => {
 
   it("보조 조건과 보기 변경은 반복해서 닫고 열어도 유지된다", async () => {
     render(page()); await screen.findAllByTestId("rank-row");
-    const toggle = screen.getByRole("button", { name: "필터" });
+    const toggle = screen.getByRole("button", { name: "거르기" });
     fireEvent.click(toggle);
     fireEvent.click(screen.getByRole("tab", { name: "웹소설" }));
     fireEvent.change(screen.getByRole("combobox", { name: "장르 필터" }), { target: { value: "판타지" } });
@@ -92,7 +120,7 @@ describe("시안 기반 랭킹 목록 우선 구조", () => {
 
   it("URL에서 바뀐 진입 기준은 반영하면서 기간·로컬 조건은 보존한다", async () => {
     const view = render(page()); await screen.findAllByTestId("rank-row");
-    fireEvent.change(screen.getByRole("combobox", { name: "랭킹 기간" }), { target: { value: "monthly" } });
+    pickPeriod("monthly");
     view.rerender(page("rating", "naver-webtoon"));
     await waitFor(() => expect(lastQuery().get("axis")).toBe("rating"));
     expect(lastQuery().get("platform")).toBe("naver-webtoon");
@@ -111,12 +139,11 @@ describe("시안 기반 랭킹 목록 우선 구조", () => {
     await screen.findAllByTestId("rank-row");
     expect(boundary.fetch.mock.calls.some(([url]) => new URL(url, "https://example.test").searchParams.get("refresh") === "true")).toBe(true);
     boundary.fetch.mockImplementation(async () => new Response(JSON.stringify(payload([])), { status: 200 }));
-    fireEvent.change(screen.getByRole("combobox", { name: "랭킹 기간" }), { target: { value: "daily" } });
+    pickPeriod("daily");
     // 거른 조건이 없으면 집계가 빈 것이고, 조건을 걸었을 때만 조건 탓이라고 알린다.
     expect(await screen.findByText("아직 집계된 랭킹이 없어요.")).toBeTruthy();
     expect(screen.queryByText("해당 조건의 작품이 없어요.")).toBeNull();
     expect(screen.queryByTestId("rank-row")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "필터" }));
     fireEvent.click(screen.getByRole("tab", { name: "웹소설" }));
     expect(await screen.findByText("해당 조건의 작품이 없어요.")).toBeTruthy();
     expect(screen.queryByText("아직 집계된 랭킹이 없어요.")).toBeNull();

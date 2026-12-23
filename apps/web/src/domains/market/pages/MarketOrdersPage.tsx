@@ -1,3 +1,4 @@
+import { QueryInput } from "@/shared/components/QueryInput";
 import type { CommerceOrderPublicEntry, CommerceOrderStatus } from "@toonstudio/contracts/commerce";
 import {
   ArrowUpRight,
@@ -10,7 +11,6 @@ import {
   Headphones,
   Library,
   LoaderCircle,
-  LogIn,
   RefreshCw,
   Search,
   ShieldAlert,
@@ -29,7 +29,6 @@ import { MarketNavHeader } from "../components/MarketNavHeader";
 import { formatMarketDateTime } from "../models/market-kind";
 import { buildMarketOrdersCsv } from "../models/market-orders-csv";
 
-import { requestAuthModalOpen } from "@/domains/auth/public/session/auth-modal-intent";
 import { useSession } from "@/domains/auth/public/session/auth-session-store";
 import {
   ATELIER_ECOSYSTEM_PAGE_HEROES_24,
@@ -361,9 +360,6 @@ export function MarketOrdersPage() {
         size="strip"
         title={t("주문 내역", "Orders")}
         corner={<MarketNavHeader className="mb-0" />}
-        action={ready && !userId
-          ? { label: t("로그인", "Sign in"), icon: LogIn, onSelect: () => requestAuthModalOpen({ reason: "protected-action", source: "market-orders", mode: "login" }) }
-          : undefined}
         moreLabel={t("더보기", "More")}
         more={[
           { label: t("내 소재", "My assets"), icon: Library, to: "/market/library" },
@@ -487,7 +483,7 @@ export function MarketOrdersPage() {
                   className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-fg-3"
                   aria-hidden="true"
                 />
-                <input
+                <QueryInput
                   type="search"
                   data-testid="market-orders-search"
                   value={search}

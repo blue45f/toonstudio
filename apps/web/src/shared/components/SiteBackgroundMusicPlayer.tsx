@@ -85,6 +85,8 @@ function focusOstEntryPoint(preferred: HTMLElement | null): void {
   }
   const menuToggle = document.querySelector<HTMLElement>("[data-site-mobile-menu-trigger]");
   if (isRendered(menuToggle)) { menuToggle.focus(); return; }
+  const moreToggle = document.querySelector<HTMLElement>(".workspace-more-trigger");
+  if (isRendered(moreToggle)) { moreToggle.focus(); return; }
   const settingsToggle = document.querySelector<HTMLElement>("[data-floating-controls-toggle]");
   if (isRendered(settingsToggle)) settingsToggle.focus();
 }
@@ -300,7 +302,8 @@ export function SiteBackgroundMusicPlayer({ suspended: externallySuspended = fal
   const activeBpm = activeOstTrack?.bpm ?? 120;
   const compactPill = !playing;
   // 떠 있는 알약은 없어도 전체 메뉴의 배경 음악 단추는 이 표지를 보고 열 수 있음을 안다.
-  if (!dock && !playing && !expanded) return <span hidden data-site-ost-entry="ready" />;
+  // 더보기에 배경 음악이 있는 작업 머리(data-idle="hidden")는 소리가 날 때만 음표를 보인다.
+  if ((!dock || dock.dataset.idle === "hidden") && !playing && !expanded) return <span hidden data-site-ost-entry="ready" />;
 
   const togglePlayback = async () => {
     if (!hasPublishedOst) return;

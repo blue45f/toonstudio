@@ -1,3 +1,4 @@
+import { QueryInput } from "@/shared/components/QueryInput";
 import { engagementStatusText } from "./engagement-status-i18n";
 import {
   CheckCircle2,
@@ -623,7 +624,7 @@ export function CreatorGrowthLabPage() {
           </div>
           <div className="relative w-full sm:w-64">
             <Search size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fg-3" aria-hidden="true" />
-            <input
+            <QueryInput
               type="search"
               data-testid="growth-experiment-search"
               aria-label="실험 이름·가설 검색"

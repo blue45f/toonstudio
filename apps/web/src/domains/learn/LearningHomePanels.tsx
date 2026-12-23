@@ -1,3 +1,4 @@
+import { QueryInput } from "@/shared/components/QueryInput";
 import { ArrowRight } from "lucide-react";
 import { Link } from "react-router-dom";
 
@@ -240,7 +241,7 @@ export function LearningLibrarySection({
       <div className="learn-library-filters">
         <label className="learn-search-label" htmlFor="learn-course-search">
           강좌 검색
-          <input
+          <QueryInput
             id="learn-course-search"
             type="search"
             maxLength={200}

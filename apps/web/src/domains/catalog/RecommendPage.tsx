@@ -129,8 +129,9 @@ export function RecommendPage() {
       </div>
 
       <GenrePictures
-        className="mt-4"
+        className="mt-4 max-w-3xl"
         genres={GENRES}
+        lead={3}
         label={bt("장르", "Genres")}
         selected={state.tasteGenres}
         onToggle={handleToggleQuickGenre}

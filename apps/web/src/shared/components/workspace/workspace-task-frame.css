@@ -35,7 +35,7 @@
 [data-workspace-surface="task"] [data-workspace-journey-hub]{display:none}
 
 /* 머리 한 줄: 로고+BETA · 오른쪽 아이콘 몇 개. */
-.workspace-identity{display:inline-flex;align-items:center;gap:2px;min-width:0;margin-inline-end:auto}
+.workspace-identity{display:inline-flex;align-items:center;gap:8px;min-width:0;margin-inline-end:auto}
 .workspace-identity .workspace-brand{width:auto}
 .workspace-utilities{margin-inline-start:auto}
 .workspace-icon-button,.workspace-more-trigger{display:inline-grid;place-items:center;inline-size:44px;block-size:44px;padding:0!important;border-radius:999px!important}

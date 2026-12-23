@@ -90,7 +90,7 @@ describe("무료 창작 재료실 URL 초기화·44px 보드·CSV 내보내기",
     expect(request).not.toHaveBeenCalled();
     expect((screen.getByLabelText("무료 제공처") as HTMLSelectElement).value).toBe("cleveland");
     expect((screen.getByLabelText("찾을 소재") as HTMLInputElement).value).toBe("갑옷");
-    expect(screen.getByRole("button", { name: /세계관·배경 시트/u }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("button", { name: "브리프 형식: 세계관·배경 시트" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "=Joseon Armor Suit" })).toBeTruthy();
 
     pickMore("구성 링크 복사");

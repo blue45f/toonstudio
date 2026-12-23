@@ -99,8 +99,11 @@
   background: var(--spectrum-pigment-draw, var(--color-accent));
   color: var(--spectrum-pigment-draw-on, var(--color-on-accent));
 }
-/* 바로 옆 갈래 단추가 같은 이름을 보여 준다. 제목은 화면 낭독기에만 남긴다. */
-.cuts-feed__title { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
+.cuts-feed__title { margin: 0; font-size: 1.0625rem; font-weight: 800; white-space: nowrap; }
+/* 넓은 화면은 바로 옆 갈래 단추가 같은 이름을 보여 준다. 제목은 화면 낭독기에만 남긴다. */
+@media (min-width: 48rem) {
+  .cuts-feed__title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
 .cuts-feed__filter-chip { display: inline-flex; align-items: center; gap: 0.375rem; min-height: 2.75rem; padding: 0 0.75rem; border: 1px solid var(--color-line-strong); border-radius: 0.625rem; font-size: 0.875rem; font-weight: 700; white-space: nowrap; }
 .cuts-feed__header-actions { display: flex; margin-inline-start: auto; align-items: center; gap: 0.5rem; }
 @media (max-width: 639px) {

@@ -1,3 +1,4 @@
+import { QueryInput } from "@/shared/components/QueryInput";
 import { engagementStatusText } from "./engagement-status-i18n";
 import { apiFetch } from "@/platform/api";
 import {
@@ -339,7 +340,7 @@ function SharedCollection({ token }: { token: string }) {
         {titles.length > 0 && (searchOpen || queryText) ? (
           <div className="collection-shelf-search">
             <Search size={18} aria-hidden />
-            <input type="search" ref={searchBox} value={queryText} autoComplete="off"
+            <QueryInput type="search" ref={searchBox} value={queryText} autoComplete="off"
               aria-label={text("search")} placeholder={text("search")} data-testid="public-collection-search"
               onChange={(event) => { setSearchOpen(true); updateListFilter("q", event.currentTarget.value); }} />
             {queryText && (

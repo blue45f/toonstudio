@@ -1,14 +1,13 @@
 import { rankingCompareHref } from "./ranking-compare-link";
 import "./catalog-page-controls.css";
 import "./ranking-page-density.css";
-import { Calculator, ChevronDown, Compass, GitCompare, Headphones, HelpCircle, PenLine, Play, Share2, Trophy, X } from "lucide-react";
+import { Calculator, CalendarDays, ChevronDown, Compass, GitCompare, Headphones, HelpCircle, PenLine, Play, Search, Share2, SlidersHorizontal, Trophy, X } from "lucide-react";
 import { useCallback, useState, type CSSProperties } from "react";
 import { useSearchParams } from "react-router-dom";
 
 import type { RankingResponse } from "@/shared/components/ranking-board-types";
 import type { PlatformId } from "@/shared/lib/types";
 
-import { DiscoverHubNavTabs } from "./DiscoverHubNavTabs";
 import { useInstallLocalSearchBridge, useLocalCatalogFallback } from "./local-catalog-fallback";
 import {
   ATELIER_ECOSYSTEM_PAGE_HEROES_24,
@@ -28,6 +27,7 @@ import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAu
 import { Container } from "@/shared/components/section";
 import { RatingInline } from "@/shared/components/ui/stars";
 import { useApiResource } from "@/platform/use-api-resource";
+import { genreEn } from "@/shared/lib/catalog-names-en";
 import { statsAreEstimated } from "@/shared/lib/estimate";
 import { toast } from "@/shared/lib/toast-store";
 import { genreColor, spectrumGradient } from "@/shared/lib/genre-color";
@@ -112,14 +112,16 @@ export function RankingTopThreeSpotlight({
   axis,
   axisKey,
   loading = false,
+  explain = false,
 }: {
   readonly items: readonly RankedTitle[];
   readonly axis: RankAxis;
   readonly axisKey: string;
   readonly loading?: boolean;
+  /** 세 편의 순위 근거를 카드 아래에 편다. */
+  readonly explain?: boolean;
 }) {
   const bt = useBilingual("RankingPage");
-  const [expandedId, setExpandedId] = useState<string | null>(null);
   const axisDomain = AXIS_DOMAIN_MAP[axis];
   if (items.length === 0) {
     if (!loading) return null;
@@ -163,7 +165,6 @@ export function RankingTopThreeSpotlight({
         const ratio = Math.min(100, Math.max(2, Math.round(((entry.score || 1) / maxScore) * 100)));
         const completionPct = Math.max(0, Math.min(100, Math.round(entry.title.stats.completionRate)));
         const isLead = idx === 0;
-        const isExpanded = expandedId === entry.title.id;
         const primaryGenre = entry.title.genres[0];
         const podiumTint = primaryGenre ? genreColor(primaryGenre, 0.72) : undefined;
         const scoreSpectrum = spectrumGradient(entry.title.genres, 90);
@@ -183,14 +184,15 @@ export function RankingTopThreeSpotlight({
             } as CSSProperties}
             className={`ranking-top3-card atelier-chromatic-card ink-frame flex w-full flex-col ${isLead ? "ranking-top3-card--lead" : ""}`}
           >
-            <div className="ranking-top3-main">
-              <Link
-                href={`/title/${entry.title.slug}`}
-                aria-label={`${entry.title.title} ${bt("작품 상세", "title details")}`}
-                viewTransition={canUseSafeCoverViewTransition()}
-                onClick={(event) => armTitleCoverTransition(event.currentTarget, entry.title.slug)}
-                className="ranking-top3-cover block w-full shrink-0"
-              >
+            {/* 카드 하나는 누르는 곳 하나. 순위 근거는 머리의 더보기에서 세 편을 한꺼번에 편다. */}
+            <Link
+              href={`/title/${entry.title.slug}`}
+              aria-label={`${entry.title.title} ${bt("작품 상세", "title details")} · ${bt("종합 신호", "Signal index")} ${formatCount(Math.round(entry.score))}`}
+              viewTransition={canUseSafeCoverViewTransition()}
+              onClick={(event) => armTitleCoverTransition(event.currentTarget.querySelector<HTMLElement>("[data-title-cover]"), entry.title.slug)}
+              className="ranking-top3-main group"
+            >
+              <span className="ranking-top3-cover block w-full shrink-0" data-title-cover="">
                 <CoverCard
                   title={entry.title}
                   size={isLead ? "md" : "sm"}
@@ -203,35 +205,20 @@ export function RankingTopThreeSpotlight({
                   sizes={isLead ? "(min-width: 1024px) 7.75rem, 5.5rem" : "5.5rem"}
                   className="w-full"
                 />
-              </Link>
+              </span>
               <div className="ranking-top3-body min-w-0 flex-1">
                 <div className="flex items-center justify-between gap-2">
                   <PodiumMedalCrest rank={entry.rank} idx={idx} />
                   <span className="truncate text-xs text-fg-3">
-                    {entry.title.genres.slice(0, 2).join(" · ")}
+                    {entry.title.genres.slice(0, 2).map((genre) => bt(genre, genreEn(genre))).join(" · ")}
                   </span>
                 </div>
-                <Link
-                  href={`/title/${entry.title.slug}`}
-                  className="group mt-1 inline-flex min-h-11 max-w-full items-center rounded-md py-1"
-                >
-                  <h3 className="line-clamp-2 text-pretty text-base font-semibold leading-snug text-fg transition-colors duration-150 group-hover:text-accent [word-break:keep-all]">
-                    {entry.title.title}
-                  </h3>
-                </Link>
+                <h3 className="mt-2 line-clamp-2 text-pretty text-base font-semibold leading-snug text-fg transition-colors duration-150 group-hover:text-accent [word-break:keep-all]">
+                  {entry.title.title}
+                </h3>
                 <p className="mt-0.5 truncate text-xs text-fg-2">{entry.title.author}</p>
                 <div className="mt-auto pt-3">
-                  <button
-                    type="button"
-                    aria-expanded={isExpanded}
-                    aria-label={`${bt("왜 이 순위?", "Why this rank?")} ${bt("종합 신호", "Signal index")} ${formatCount(Math.round(entry.score))}`}
-                    title={bt("왜 이 순위?", "Why this rank?")}
-                    data-testid={`ranking-top3-why-${entry.title.id}`}
-                    onClick={() => setExpandedId(isExpanded ? null : entry.title.id)}
-                    className={`ranking-top3-why flex min-h-11 w-full items-center gap-2 rounded-md transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent ${
-                      isExpanded ? "text-accent" : "text-fg-3 hover:text-fg"
-                    }`}
-                  >
+                  <span className="mb-2 flex items-center">
                     <span className="ranking-score-track" aria-hidden="true">
                       <span
                         className={`ranking-score-bar ink-bar-fill ${isLead ? "is-lead" : ""}`}
@@ -242,8 +229,7 @@ export function RankingTopThreeSpotlight({
                         } as CSSProperties}
                       />
                     </span>
-                    <HelpCircle size={18} aria-hidden="true" className="shrink-0" />
-                  </button>
+                  </span>
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <RatingInline
                       value={entry.title.stats.ratingAvg}
@@ -261,9 +247,9 @@ export function RankingTopThreeSpotlight({
                   </div>
                 </div>
               </div>
-            </div>
+            </Link>
 
-            {isExpanded ? (
+            {explain ? (
               <div
                 data-testid={`ranking-top3-breakdown-${entry.title.id}`}
                 className="border-t border-line/60 pt-3"
@@ -284,6 +270,7 @@ export function RankingPage() {
   const bt = useBilingual("RankingPage");
   const [searchParams, setSearchParams] = useSearchParams();
   const [heroAudioOpen, setHeroAudioOpen] = useState(false);
+  const [explainTop, setExplainTop] = useState(false);
 
   const axis: RankAxis =
     RANK_AXES.find((entry) => entry.key === searchParams.get("axis"))?.key ?? "popular";
@@ -351,7 +338,14 @@ export function RankingPage() {
   };
 
   const moreItems: MoreItem[] = [
-    { label: bt("조건으로 탐색", "Explore by filters"), icon: Compass, to: "/explore" },
+    ...(topItems.length > 0
+      ? [{ label: bt("왜 이 순위?", "Why this rank?"), icon: HelpCircle, active: explainTop, onSelect: () => setExplainTop((open) => !open) }]
+      : []),
+    // 이웃 허브는 사이트 머리글의 '작품 찾기'와 겹치지 않게 더보기 안에 둔다.
+    { label: bt("발견 홈", "Discover"), icon: Compass, to: "/discover" },
+    { label: bt("조건으로 탐색", "Explore by filters"), icon: SlidersHorizontal, to: "/explore" },
+    { label: bt("요일별", "By day"), icon: CalendarDays, to: "/calendar" },
+    { label: bt("검색", "Search"), icon: Search, to: "/search" },
     {
       label: topItems.length >= 2 ? bt("1·2위 비교", "Compare #1 vs #2") : bt("두 작품 비교", "Compare two"),
       icon: GitCompare,
@@ -374,7 +368,6 @@ export function RankingPage() {
           size="strip"
           title={bt("인기", "Popular")}
           titleId="ranking-title"
-          corner={<DiscoverHubNavTabs current="ranking" />}
           className="mb-4"
           action={
             leadTitle
@@ -481,6 +474,7 @@ export function RankingPage() {
             axis={axis}
             axisKey={`${axis}-${period}-${platform}`}
             loading={podium.loading}
+            explain={explainTop}
           />
           <PageExtra>
           <SurfaceTelemetryAudioHud

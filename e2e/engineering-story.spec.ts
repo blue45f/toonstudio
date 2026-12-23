@@ -1,4 +1,5 @@
 import { expect, test } from "./fixtures/non-studio-test";
+import { openPageExtras } from "./helpers/page-extras";
 
 import type { Page } from "@playwright/test";
 
@@ -93,10 +94,10 @@ test("engineering hub shows where to start and three reading routes before the l
   // 시작점에서 아키텍처 해설로 들어가면 머리말이 질문·대상·다음에 읽을 것을 말하고, 다음은 라이브러리 해설이다.
   await start.getByRole("link").first().click();
   await expect(page).toHaveURL(/\/about\/technology\/architecture$/u);
+  // 앞 화면이 아직 남아 있을 때 그 머리를 누르지 않게, 새 문서의 이름표를 기다린다.
+  await expect(page.getByRole("button", { name: "아키텍처, 기술 문서", exact: true })).toBeVisible();
   const guide = page.locator("dl").filter({ hasText: "이 페이지가 답하는 질문" });
-  const guideToggle = page.getByRole("main").getByRole("button", { name: "소개·소리·숫자", exact: true });
-  await guideToggle.focus();
-  await page.keyboard.press("Enter");
+  const guideToggle = await openPageExtras(page);
   await expect(guideToggle).toBeFocused();
   await expect(guide).toBeVisible();
   await expect(guide).toContainText("이런 분께");
@@ -114,9 +115,10 @@ test("guide filters and deck shortcuts preserve control keyboard behavior", asyn
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/about/technology/guides");
 
-  const liveFilter = page.getByRole("group", { name: "가이드 상태 필터", exact: true }).getByRole("button", { name: /^운영 경로/u });
+  const liveFilter = page.getByRole("group", { name: "가이드 상태 필터", exact: true }).getByRole("button");
   await liveFilter.click();
-  await expect(liveFilter).toHaveAttribute("aria-pressed", "true");
+  await page.locator(".more-menu__item").filter({ hasText: /^운영 경로 \d+$/u }).click();
+  await expect(liveFilter).toHaveText("운영 경로");
   // 거르면 해당 구역이 스스로 펼쳐져 결과가 바로 보인다.
   await expect(page.getByRole("heading", { name: "작업 중심 성능 예산" })).toBeVisible();
 

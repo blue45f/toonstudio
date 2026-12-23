@@ -67,11 +67,11 @@ export function LearnPage() {
   return (
     <LearnSectionShell>
       {normalizedPath === "/learn/direction" ? (
-        <Suspense fallback={<p role="status">{bt("연출 실습을 준비하고 있어요.", "Loading direction practice.")}</p>}>
+        <Suspense fallback={<p role="status" data-route-pending="">{bt("연출 실습을 준비하고 있어요.", "Loading direction practice.")}</p>}>
           <LazyDirectionLearningPage />
         </Suspense>
       ) : isLtiDeepLinking ? (
-        <Suspense fallback={<p role="status">{bt("강의 연결을 확인하고 있어요.", "Checking the course link.")}</p>}>
+        <Suspense fallback={<p role="status" data-route-pending="">{bt("강의 연결을 확인하고 있어요.", "Checking the course link.")}</p>}>
           <LazyLtiDeepLinkingPage />
         </Suspense>
       ) : normalizedPath === "/learn/records" ? (

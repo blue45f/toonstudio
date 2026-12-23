@@ -1,3 +1,4 @@
+import { QueryInput } from "@/shared/components/QueryInput";
 import {
   CheckCircle2,
   Download,
@@ -367,7 +368,7 @@ export function AutomationHubPage() {
               </div>
               <label className="relative min-w-0 flex-1 sm:max-w-xs">
                 <Search className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-fg-3" aria-hidden />
-                <input
+                <QueryInput
                   type="search"
                   data-testid="automation-recipe-search"
                   value={searchQuery}

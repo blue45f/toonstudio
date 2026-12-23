@@ -1,5 +1,6 @@
 import { expect, test } from "./fixtures/non-studio-test";
 import { expectReadableControl } from "./helpers/expect-readable-control";
+import { openPageExtras } from "./helpers/page-extras";
 
 const backup = { _app: "toonstudio-library", version: 1, ratings: { "isolated-work": 4.5 }, reads: {}, subscriptions: {}, reviews: {}, likedReviews: {}, collections: [] };
 const reference = { id: 'kmas:["id","non-studio-control-fixture"]', title: "검증용 가상 작품", subtitle: "테스트 데이터", writer: "검증용 작가", illustrator: "검증용 작가", publisher: "검증용 출판사", platform: "", genre: "테스트", age: "전체연령", isbn: "", outline: "테스트용 줄거리" };
@@ -23,7 +24,7 @@ test("workspace primary controls keep their explicit foreground colors", async (
   await page.setViewportSize({ width: 1440, height: 1000 });
 
   await page.goto("/sitemap");
-  await expectReadableControl(page.getByRole("main").getByRole("link", { name: "작품 시작하기", exact: true }));
+  await expectReadableControl(page.getByRole("banner").getByRole("link", { name: "작품 시작하기", exact: true }).first());
   await page.getByRole("link", { name: "전체 기능 목록 보기", exact: true }).click();
   await expect(page).toHaveURL(/\/sitemap\/all$/u);
   await expectReadableControl(page.getByRole("link", { name: "제보·제안", exact: true }));
@@ -43,8 +44,8 @@ test("workspace primary controls keep their explicit foreground colors", async (
 
   await page.goto("/membership");
   await expectReadableControl(page.getByRole("main").getByRole("link", { name: "시작", exact: true }));
-  // 듣기는 그림 귀퉁이 단추 안에 있다.
-  await page.getByRole("button", { name: "소개·소리·숫자", exact: true }).click();
+  // 듣기는 더보기의 소개 안에 있다.
+  await openPageExtras(page);
   await expectReadableControl(page.getByRole("button", { name: "요약 듣기", exact: true }));
 
   await page.goto("/about/workflow");
@@ -68,9 +69,9 @@ test.describe("mobile campus map keyboard focus", () => {
   test("campus map opens, closes with Escape and restores keyboard focus", async ({ page }) => {
     await page.goto("/fortune?content=rest");
     await expect(page.locator('[role="dialog"][aria-labelledby="beta-open-gate-title"]')).toHaveCount(0);
-    // 공간 지도는 작업공간 머리의 ⋯ 안에 있다.
-    const trigger = page.locator(".workspace-utilities").getByRole("button", { name: "더보기", exact: true });
-    const menu = page.locator('.more-menu__popover[role="menu"], .more-menu__sheet[role="dialog"]');
+    // 공간 지도는 넓은 화면에서 작업공간 머리의 ⋯, 폰에서 아래 탭의 메뉴 안에 있다.
+    const trigger = page.locator(".workspace-more-trigger, [data-workspace-menu-trigger]");
+    const menu = page.locator('.more-menu__popover[role="menu"], [data-site-menu-panel="true"]');
     const map = page.getByRole("dialog", { name: "공간 지도", exact: true });
     await trigger.focus();
     await page.keyboard.press("Enter");

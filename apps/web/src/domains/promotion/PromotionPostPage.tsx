@@ -1,3 +1,4 @@
+import { QueryInput } from "@/shared/components/QueryInput";
 import { Archive, ArchiveRestore, Bookmark, Download, Eye, EyeOff, ExternalLink, Flag, Link2, MessageCircle, PenLine, Search, ShieldAlert } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
@@ -394,7 +395,7 @@ function PromotionPost({ id, userId }: { id: string; userId: string | null }) {
                 <label className="sr-only" htmlFor="promotion-comment-query">
                   {bt("댓글 내용·작성자 검색", "Filter comments by text or author")}
                 </label>
-                <input
+                <QueryInput
                   id="promotion-comment-query"
                   type="search"
                   data-testid="promotion-comment-query-input"

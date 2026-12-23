@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, Maximize2, Plus, X } from "lucide-react";
+import { Box, ChevronLeft, ChevronRight, Maximize2, Plus } from "lucide-react";
 import { useId } from "react";
 import { createPortal } from "react-dom";
 
@@ -10,7 +10,7 @@ import { cn } from "@/shared/lib/utils";
 export type StudioStagePreviewSurface = {
   readonly target: HTMLElement;
   readonly onClose: () => void;
-  readonly compact?: { readonly sheet: "half" | "full"; readonly onExpand: () => void } | null;
+  readonly compact?: { readonly sheet: "half" | "full"; readonly onExpand: () => void; readonly start?: HTMLElement | null } | null;
 };
 
 interface Props {
@@ -35,7 +35,7 @@ export function StudioStageScenePreview({
   const fallback = bt("미리보기를 불러오지 못했어요.", "Preview unavailable.");
   if (surface.compact) {
     const full = surface.compact.sheet === "full";
-    return createPortal(
+    return <>{createPortal(
       <button type="button" data-stage-compact-preview aria-label={bt("장면 크게 보기", "Enlarge scene")}
         onClick={surface.compact.onExpand}
         className={cn("absolute inset-x-0 top-0 z-40 flex min-h-11 items-center justify-center gap-3 bg-canvas p-2.5 text-left text-fg",
@@ -48,7 +48,12 @@ export function StudioStageScenePreview({
           <Maximize2 size={16} aria-hidden />{bt("장면 크게 보기", "Enlarge scene")}
         </span>
       </button>, surface.target,
-    );
+    )}{surface.compact.start && createPortal(
+      <button type="button" className="scene-assistant__primary" onClick={onAdd}
+        aria-label={bt(`이 장면으로 시작 · ${title}`, `Start with this scene · ${title}`)}>
+        <Plus aria-hidden size={16} />{bt("이 장면으로 시작", "Start with this scene")}
+      </button>, surface.compact.start,
+    )}</>;
   }
   const navigate = (offset: number) => onPick((index + count + offset) % count);
   const control = cn("grid size-11 shrink-0 place-items-center rounded-xl border border-line bg-card text-fg hover:bg-raised", STUDIO_FOCUS_RING);
@@ -60,8 +65,9 @@ export function StudioStageScenePreview({
           {showSetOnly ? bt("배경 미리보기", "Set preview") : bt("장면 미리보기", "Scene preview")}
         </h3>
         <span className="text-xs font-medium tabular-nums text-fg-2">{index + 1} / {count}</span>
-        <button type="button" className={control} aria-label={bt("미리보기 닫기", "Close preview")} onClick={surface.onClose}>
-          <X aria-hidden size={18} />
+        <button type="button" data-stage-preview-close className={control} aria-label={bt("빈 무대 보기", "Show the empty stage")}
+          title={bt("빈 무대 보기", "Show the empty stage")} onClick={surface.onClose}>
+          <Box aria-hidden size={18} />
         </button>
       </header>
       <div className="relative isolate flex min-h-0 flex-1 items-center justify-center overflow-hidden rounded-2xl border border-line bg-panel">

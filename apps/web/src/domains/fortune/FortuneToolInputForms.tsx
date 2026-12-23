@@ -178,7 +178,7 @@ export function FortuneToolInputForms({
             {tx("사주 보기")}
             <ArrowRight size={18} aria-hidden="true" />
           </button>
-          <FortuneFold title={tx("시간·성별·음력")}>
+          <FortuneFold id="fortune-birth-detail" title={tx("시간·성별·음력")} className={birthDate || birthTime || gender !== "none" ? undefined : TUCKED_FOLD}>
             <BirthInput id="birth-time" type="time" label={tx("태어난 시간")} value={birthTime} onChange={onBirthTimeChange} />
             <div id="fortune-saju-gender-label" className={LABEL}>{tx("성별")}</div>
             <div role="group" aria-labelledby="fortune-saju-gender-label" aria-label={tx("성별 선택")} className="flex gap-2">

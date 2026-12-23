@@ -78,7 +78,7 @@ test("휴대폰에서 소품으로 찾은 온실에 두 사람을 놓고 구도�
   const venue = await selectGreenhouse(page);
   const { dialog, assistant, canvas, expand } = venue;
   if (await expand.isVisible()) await expand.tap();
-  await assistant.getByRole("button", { name: "1. 시작점 선택", exact: true }).tap();
+  await assistant.getByRole("button", { name: "1. 장면 고르기", exact: true }).tap();
   await assistant.locator('[data-scene-goal="character"]').tap();
   await assistant.getByRole("button", { name: /2인 대화 투샷 바로 배치/u }).tap();
   const before = await framePair(venue, info);
@@ -176,7 +176,7 @@ test("작은 화면에서 온실에 두 사람을 한 번에 놓고 등대로 �
   await expect(picker).toHaveValue(oldId);
   const initial = await renderedStageSample(canvas);
   await page.screenshot({ path: info.outputPath("garden.png") });
-  await assistant.getByRole("button", { name: "1. 시작점 선택", exact: true }).tap();
+  await assistant.getByRole("button", { name: "1. 장면 고르기", exact: true }).tap();
   await assistant.locator('[data-scene-goal="background"]').tap();
   const change = assistant.getByRole("button", { name: "선택한 장소 바꾸기", exact: true });
   await expect(change).toBeEnabled({ timeout: 10_000 });

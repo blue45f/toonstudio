@@ -770,6 +770,9 @@ describe("반응형 기본 보기와 명시적 선택", () => {
     expect(screen.getByLabelText("현재 검색 쿼리").textContent).toBe("?q=ink&license=cc0-1.0");
     expect(useResources.mock.lastCall?.[0]).not.toHaveProperty("layout");
     expect(screen.getByRole("button", { name: "검색" }).getAttribute("type")).toBe("submit");
+    // 찾기 단추는 글이 있을 때만 칸 안에 나온다.
+    fireEvent.click(screen.getByRole("button", { name: "검색어 지우기" }));
+    expect(screen.queryByRole("button", { name: "검색" })).toBeNull();
   });
 
   it.each([

@@ -80,7 +80,8 @@ describe("long-form product tour contracts", () => {
     expect(homeFinale).toContain('serviceFlowNext("home")');
     expect(homeContent).toContain('{ id: "tour", href: "/product-tour"');
     expect(aboutSource).toContain('href: "/product-tour"');
-    expect(aboutSource).toContain("9분 18초 제품 투어 보기");
+    expect(aboutSource).toContain('label: bi("제품 투어", "Product tour"), to: "/product-tour"');
+    expect(aboutSource).toContain("9분 18초 제품 투어");
   });
 
   it("uses video metadata, chapter navigation and actual product surfaces", () => {

@@ -265,7 +265,7 @@ export function ComparePage() {
       />
 
 
-      <SiteDisclosure className="mt-8" title={bt("비교 기준", "How we compare")} badge={<span className="text-sm tabular-nums text-fg-3">2</span>}>
+      <SiteDisclosure className="mt-8" title={bt("비교 기준·더 보기", "Criteria and more")}>
         {pairReady ? null : axisBar}
         <CompareAxisVisualRadar
           lens={compareLens}
@@ -281,10 +281,7 @@ export function ComparePage() {
             <dd className="m-0 mt-1">{bt("네이버 웹툰, 카카오페이지, 픽코마, 애니리스트, 망가업데이트, 타파스", "Naver Webtoon, KakaoPage, Piccoma, AniList, MangaUpdates, Tapas")}</dd>
           </div>
         </dl>
-      </SiteDisclosure>
-
-      <SiteDisclosure className="mt-3" title={bt("비교 더 보기", "More comparisons")}>
-        <div className="space-y-4">
+        <div className="mt-6 space-y-4 border-t border-line/70 pt-4">
           <section
             data-testid="compare-rea-radar-synergy-bar"
             aria-label={bt("추가 지표 강조 프리셋", "Additional metric emphasis presets")}

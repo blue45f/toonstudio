@@ -1,3 +1,4 @@
+import { QueryInput } from "@/shared/components/QueryInput";
 import { restStatusText } from "../../shared/rest-status-i18n";
 import { Brush, Building2, Compass, Download, Headphones, Inbox, LogIn, Play, Send, ShieldCheck, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -383,7 +384,7 @@ export function CollaborationHubPage() {
           ]}
         />
         <div className="mt-4 grid gap-3 sm:grid-cols-3">
-          <input
+          <QueryInput
             type="search"
             className={`${INPUT} sm:col-span-2`}
             value={creatorQuery}

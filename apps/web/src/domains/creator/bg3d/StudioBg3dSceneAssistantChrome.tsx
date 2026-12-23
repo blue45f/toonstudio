@@ -64,13 +64,12 @@ const STEP_DOMAINS: Readonly<Record<StudioBg3dAssistantStep, "3d" | "character" 
 const GOALS: readonly {
   readonly id: StudioBg3dAssistantGoal;
   readonly title: string;
-  readonly description: string;
   readonly iconSrc: string;
   readonly domain: "3d" | "character" | "market";
 }[] = Object.freeze([
-  { id: "background", title: "배경·구도", description: "완성된 장소를 고르고 카메라만 맞춰요", iconSrc: "/brand/toonstudio-premium-icons/background.webp", domain: "3d" },
-  { id: "character", title: "인물·포즈", description: "프로젝트 캐릭터와 포즈 참고를 배치해요", iconSrc: "/brand/toonstudio-premium-icons/character.webp", domain: "character" },
-  { id: "props", title: "소품", description: "가구와 물건을 현재 장면에 바로 놓아요", iconSrc: "/brand/toonstudio-premium-icons/assets.webp", domain: "market" },
+  { id: "background", title: "배경·구도", iconSrc: "/brand/toonstudio-premium-icons/background.webp", domain: "3d" },
+  { id: "character", title: "인물·포즈", iconSrc: "/brand/toonstudio-premium-icons/character.webp", domain: "character" },
+  { id: "props", title: "소품", iconSrc: "/brand/toonstudio-premium-icons/assets.webp", domain: "market" },
 ]);
 
 export function SheetHandle({
@@ -115,10 +114,13 @@ export function AssistantStepper({
   step,
   onStepChange,
   finishDisabled,
+  picking = false,
 }: {
   readonly step: StudioBg3dAssistantStep;
   readonly onStepChange: (step: StudioBg3dAssistantStep) => void;
   readonly finishDisabled: boolean;
+  /** 아직 놓은 것이 없어 다음 단계로 갈 수 없는 첫 화면. 순서 막대만 보인다. */
+  readonly picking?: boolean;
 }) {
   const activeIndex = studioBg3dAssistantStepIndex(step);
   return (
@@ -133,7 +135,7 @@ export function AssistantStepper({
           />
         ))}
       </div>
-      <nav className="scene-assistant__steps !border-b-0" aria-label="장면 제작 단계">
+      {picking ? <div className="h-2" /> : <nav className="scene-assistant__steps !border-b-0" aria-label="장면 제작 단계">
         {STUDIO_BG3D_ASSISTANT_STEPS.map((item, index) => {
           const current = item.id === step;
           const complete = index < activeIndex;
@@ -164,8 +166,25 @@ export function AssistantStepper({
             </button>
           );
         })}
-      </nav>
+      </nav>}
     </div>
+  );
+}
+
+/** 첫 화면에서는 고른 갈래의 이름만 보이고, 누르면 세 갈래가 펼쳐진다. */
+export function GoalToggle({ goal, open, onToggle, buttonRef }: {
+  readonly buttonRef?: Ref<HTMLButtonElement>;
+  readonly goal: StudioBg3dAssistantGoal;
+  readonly open: boolean;
+  readonly onToggle: () => void;
+}) {
+  const bt = useBilingual("StudioBg3dGoalToggle");
+  const title = GOALS.find((item) => item.id === goal)?.title;
+  return (
+    <button ref={buttonRef} type="button" className="scene-assistant__precision" data-scene-goal-toggle aria-expanded={open} onClick={onToggle}
+      aria-label={`${bt("놓을 것", "What to place")}: ${title}`}>
+      <span>{title}</span>{open ? <ChevronUp size={15} aria-hidden /> : <ChevronDown size={15} aria-hidden />}
+    </button>
   );
 }
 
@@ -194,7 +213,7 @@ export function GoalPicker({
             <span className="atelier-emblem-stage size-10 rounded-xl p-1" aria-hidden="true">
               <img src={item.iconSrc} alt="" width={28} height={28} loading="lazy" decoding="async" className="size-7 object-contain" />
             </span>
-            <span><strong>{item.title}</strong><small>{item.description}</small></span>
+            <span><strong>{item.title}</strong></span>
           </button>
         );
       })}

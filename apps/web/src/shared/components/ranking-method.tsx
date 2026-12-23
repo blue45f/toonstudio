@@ -3,6 +3,8 @@ import { Flag, Flame, FunctionSquare, Gem, Heart, Info, Sprout, Star, TrendingUp
 import { RANK_AXES, type RankAxis } from "@/shared/lib/ranking";
 import { translateBilingualValueForActiveLocale } from "@/shared/lib/i18n-bilingual-copy";
 
+import { RANK_AXIS_EN } from "./ranking-axis-names";
+
 const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
   translateBilingualValueForActiveLocale("ranking-method", ko, en);
 
@@ -15,17 +17,6 @@ const AXIS_ICONS: Record<RankAxis, LucideIcon> = {
   binge: Waves,
   completed: Flag,
   rookie: Sprout,
-};
-
-const AXIS_EN: Record<RankAxis, { label: string; desc: string }> = {
-  popular: { label: "Popular now", desc: "Views, interest and likes combined" },
-  trending: { label: "Rising", desc: "Titles gaining readers fast" },
-  favorites: { label: "Most saved", desc: "Titles readers bookmark most" },
-  rating: { label: "Top rated", desc: "Proven by reader ratings" },
-  hidden: { label: "Hidden gems", desc: "Highly rated, still under-read" },
-  binge: { label: "Binge-worthy", desc: "Hard to put down once started" },
-  completed: { label: "Completed binge", desc: "Finished series to read through" },
-  rookie: { label: "New voices", desc: "Recently debuted, rising titles" },
 };
 
 // 랭킹 선정 방식 — 축별 산식과 보정 원칙을 공개한다.
@@ -84,11 +75,11 @@ export function RankingMethod() {
                 <span className="grid size-7 place-items-center rounded-lg border border-accent/30 bg-accent-soft text-accent">
                   <AxisIcon size={15} />
                 </span>
-                <span className="text-sm font-semibold text-fg">{bi(a.label, AXIS_EN[a.key].label)}</span>
+                <span className="text-sm font-semibold text-fg">{bi(a.label, RANK_AXIS_EN[a.key].label)}</span>
               </div>
-              <p className="mb-2 text-xs text-fg-3">{bi(a.desc, AXIS_EN[a.key].desc)}</p>
+              <p className="mb-2 text-xs text-fg-3">{bi(a.desc, RANK_AXIS_EN[a.key].desc)}</p>
               <code className="block overflow-x-auto rounded-md bg-canvas px-2.5 py-1.5 font-mono text-xs leading-relaxed text-fg-2">
-                {a.formula}
+                {bi(a.formula, RANK_AXIS_EN[a.key].formula)}
               </code>
             </div>
           );

@@ -20,6 +20,7 @@
   box-shadow: 4px 4px 0 0 var(--folio-signal, var(--color-line-strong));
 }
 
+.market-home-search__mark,
 .market-home-search__go,
 .market-home-search__clear {
   display: grid;
@@ -35,6 +36,7 @@
   touch-action: manipulation;
 }
 
+.market-home-search__mark { cursor: text; pointer-events: none; }
 .market-home-search__go:hover,
 .market-home-search__clear:hover { color: var(--color-fg); }
 .market-home-search__go:active,
