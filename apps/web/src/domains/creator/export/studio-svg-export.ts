@@ -67,7 +67,7 @@ import { addSkip, gradientDef, shadowFilterDef } from "./studio-svg-export-defs"
 import { serializeDraw, serializeEraserMaskDraw } from "./studio-svg-export-draw";
 import { StudioSvgSurface, studioSvgCompositeFolder, studioSvgElementTree } from "./studio-svg-export-surface";
 import {
-  containingPanel, serializeFocusLines, serializeFrame, serializeFramePaperBackdrop, serializeImage, serializeSpeedLines, serializeSticker, studioSvgCssBlendMode,
+  containingPanel, serializeFocusLines, serializeFrame, serializeFramePaperBackdrop, serializeImage, serializeSpeedLines, serializeSticker, studioSvgBlend,
 } from "./studio-svg-export-elements";
 import {
   att,
@@ -720,10 +720,9 @@ export function exportPageToSvg(input: SvgExportPageInput): SvgExportResult {
 
     // 패널 클리핑 + 혼합 모드 — 캔버스 wrapClip 과 동일 조건.
     const panel = el.type !== "frame" && !el.noClip ? containingPanel(el, input.elements) : null;
-    const blend = el.blendMode && el.blendMode !== "source-over" ? el.blendMode : null;
-    const cssBlend = blend ? studioSvgCssBlendMode(blend) : null;
-    const blendStyle = cssBlend ? ` style="mix-blend-mode:${cssBlend}"` : "";
-    if (blend && !cssBlend) addSkip(ctx, el, "approximated", { code: "blendModeUnsupported", params: { blend } });
+    const blend = studioSvgBlend(el.blendMode);
+    const blendStyle = blend.css ? ` style="mix-blend-mode:${blend.css}"` : "";
+    if (blend.notice) addSkip(ctx, el, "approximated", blend.notice);
     if (panel) {
       const clipId = nextId(ctx, "sc");
       ctx.defs.push(studioSvgPanelClip(clipId, panel));
@@ -744,7 +743,9 @@ export function exportPageToSvg(input: SvgExportPageInput): SvgExportResult {
       drawNodes(node.children, sheet);
       if (!sheet.hasContent) continue;
       const lowest = input.elements.slice(node.first, node.last + 1).find((el) => !isEffectivelyHidden(el, groups));
+      const { notice } = studioSvgBlend(node.folder.blendMode);
       if (lowest && node.folder.clipBelow) addSkip(ctx, lowest, "approximated", { code: "clipMaskUnsupported" });
+      if (lowest && notice) addSkip(ctx, lowest, "approximated", notice);
       surface.draw(studioSvgCompositeFolder(node.folder, sheet.toMarkup()));
     }
   };

@@ -2,7 +2,7 @@ import { studioClipTree, type StudioClipNode } from "@toonstudio/contracts/studi
 import type { StudioCompositeFolder } from "@toonstudio/contracts/studio-composite-folder";
 
 import { studioCompositePathOf } from "../layer/studio-clip-base";
-import { studioSvgCssBlendMode } from "./studio-svg-export-elements";
+import { studioSvgBlend } from "./studio-svg-export-elements";
 import { fmt } from "./studio-svg-export-geometry";
 
 import type { LayerGroup } from "../layer/layers";
@@ -50,7 +50,7 @@ export function studioSvgElementTree(elements: readonly SvgElMeta[], groups: rea
 
 /** 합성 폴더를 한 장으로 합쳐 얹는 그룹. `isolation`이 없으면 안쪽 요소의 합성 모드가 폴더 밖까지 닿는다. */
 export function studioSvgCompositeFolder(folder: StudioCompositeFolder, content: string): string {
-  const blend = studioSvgCssBlendMode(folder.blendMode ?? "source-over");
+  const { css } = studioSvgBlend(folder.blendMode);
   const opacity = folder.opacity ?? 1;
-  return `<g style="isolation:isolate${blend ? `;mix-blend-mode:${blend}` : ""}"${opacity < 1 ? ` opacity="${fmt(opacity)}"` : ""}>${content}</g>`;
+  return `<g style="isolation:isolate${css ? `;mix-blend-mode:${css}` : ""}"${opacity < 1 ? ` opacity="${fmt(opacity)}"` : ""}>${content}</g>`;
 }
