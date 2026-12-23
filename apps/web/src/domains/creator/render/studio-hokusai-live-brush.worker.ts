@@ -3,17 +3,8 @@
 import {
   planStudioHokusaiContactDwell,
 } from "./studio-hokusai-contact-dwell";
-import {
-  STUDIO_HOKUSAI_LIVE_ADAPTER_VERSION,
-  STUDIO_HOKUSAI_LIVE_BRUSH_PROTOCOL_VERSION,
-  STUDIO_HOKUSAI_LIVE_SAMPLE_STRIDE,
-  snapshotStudioHokusaiLiveInboundMessage,
-  studioHokusaiLiveOutboundTransfers,
-  type StudioHokusaiLiveAppendMessage,
-  type StudioHokusaiLiveBrushConfig,
-  type StudioHokusaiLiveFailureMessage,
-  type StudioHokusaiLiveWorkerOutboundMessage,
-} from "./studio-hokusai-live-brush-protocol";
+import { STUDIO_HOKUSAI_LIVE_ADAPTER_VERSION, STUDIO_HOKUSAI_LIVE_BRUSH_PROTOCOL_VERSION, STUDIO_HOKUSAI_LIVE_SAMPLE_STRIDE, type StudioHokusaiLiveAppendMessage, type StudioHokusaiLiveBrushConfig } from "./studio-hokusai-live-brush-protocol";
+import { snapshotStudioHokusaiLiveInboundMessage, studioHokusaiLiveOutboundTransfers, type StudioHokusaiLiveFailureMessage, type StudioHokusaiLiveWorkerOutboundMessage } from "./studio-hokusai-live-brush-messages";
 import {
   STUDIO_HOKUSAI_NATURAL_MEDIA_CONTRACT_VERSION,
   STUDIO_HOKUSAI_NATURAL_MEDIA_LIMITS,

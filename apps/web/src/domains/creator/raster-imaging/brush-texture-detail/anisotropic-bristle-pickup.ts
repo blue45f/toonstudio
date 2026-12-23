@@ -9,16 +9,18 @@
 
 import {
   KM7_REFLECTANCE_FLOOR,
+  km7SrgbToLinear,
+  mixKm7SpectralSrgb,
+  type Km7Rgb01,
+} from "../../render/studio-webgpu-km7-spectral-core";
+import {
   km7KsFromReflectance,
   km7LinearRgbToSpectrum7,
   km7LinearToSrgb,
   km7ReflectanceFromKs,
   km7Spectrum7ToLinearRgb,
-  km7SrgbToLinear,
-  mixKm7SpectralSrgb,
-  type Km7Rgb01,
   type Km7Spectrum7,
-} from "../../render/studio-webgpu-km7-spectral-core";
+} from "../../render/studio-webgpu-km7-spectral-mirror";
 
 export const MIN_BRISTLE_STRAND_COUNT = 8 as const;
 export const MAX_BRISTLE_STRAND_COUNT = 16 as const;

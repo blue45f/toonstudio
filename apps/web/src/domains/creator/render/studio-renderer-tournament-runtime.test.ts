@@ -6,12 +6,10 @@ import {
   computeStudioDeviceHash,
   createStudioTournamentRuntime,
   installDefaultTournamentPersistence,
-  parsePersistedTournamentState,
-  scheduleShadowSample,
-  selectFilterLane,
   type PersistedTournamentStateV1,
   type TournamentPersistencePort,
 } from "./renderer-tournament-runtime";
+import { parsePersistedTournamentState, scheduleShadowSample, selectFilterLane } from "./renderer-tournament-lanes";
 
 import type { ShadowComparisonReport } from "@toonstudio/studio-engine-registry";
 

@@ -1,14 +1,14 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  planStudioHokusaiNaturalMediaRender,
-} from "./studio-hokusai-natural-media-contract";
+import { planStudioHokusaiNaturalMediaRender } from "./studio-hokusai-natural-media-plan";
 import {
   STUDIO_HOKUSAI_WORKER_ADAPTER_VERSION,
   STUDIO_HOKUSAI_WORKER_PROTOCOL_VERSION,
+} from "./studio-hokusai-natural-media-worker-protocol";
+import {
   snapshotStudioHokusaiWorkerRenderMessage,
   snapshotStudioHokusaiWorkerResultMessage,
-} from "./studio-hokusai-natural-media-worker-protocol";
+} from "./studio-hokusai-natural-media-worker-messages";
 
 import type { DrawEl } from "../studio-element-model";
 

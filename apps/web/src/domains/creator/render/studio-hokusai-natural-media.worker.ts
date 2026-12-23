@@ -1,9 +1,7 @@
 /// <reference lib="webworker" />
 
-import {
-  STUDIO_HOKUSAI_NATURAL_MEDIA_LIMITS,
-  type StudioHokusaiNaturalMediaRenderPlan,
-} from "./studio-hokusai-natural-media-contract";
+import { STUDIO_HOKUSAI_NATURAL_MEDIA_LIMITS } from "./studio-hokusai-natural-media-contract";
+import type { StudioHokusaiNaturalMediaRenderPlan } from "./studio-hokusai-natural-media-plan";
 import {
   studioHokusaiNaturalMediaPresetJson,
 } from "./studio-hokusai-natural-media-presets";
@@ -13,12 +11,14 @@ import {
 import {
   STUDIO_HOKUSAI_WORKER_ADAPTER_VERSION,
   STUDIO_HOKUSAI_WORKER_PROTOCOL_VERSION,
-  snapshotStudioHokusaiWorkerRenderMessage,
-  studioHokusaiWorkerResultTransfers,
   type StudioHokusaiWorkerFailureMessage,
   type StudioHokusaiWorkerOutboundMessage,
   type StudioHokusaiWorkerResultMessage,
 } from "./studio-hokusai-natural-media-worker-protocol";
+import {
+  snapshotStudioHokusaiWorkerRenderMessage,
+  studioHokusaiWorkerResultTransfers,
+} from "./studio-hokusai-natural-media-worker-messages";
 
 interface StudioHokusaiBrushHandle {
   setColorHsv(hue: number, saturation: number, value: number): void;

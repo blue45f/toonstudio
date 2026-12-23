@@ -86,23 +86,25 @@ export {
 
 export {
   KM7_BAND_COUNT,
+  km7SrgbToLinear,
+  mixKm7SpectralSrgb,
+  mixKm7SpectralSrgb as mixSpectralRgb,
+  type Km7MixOptions,
+  type Km7Rgb01,
+} from "../render/studio-webgpu-km7-spectral-core";
+export {
   KM7_WAVELENGTHS_NM,
   computeKm7ImpastoReliefLitSrgb,
   computeKm7WetPickupStep,
   glazeKm7SpectralSrgb,
   km7LinearRgbToSpectrum7,
   km7LinearToSrgb,
-  km7SrgbToLinear,
   km7SrgbToOklch,
-  mixKm7SpectralSrgb,
-  mixKm7SpectralSrgb as mixSpectralRgb,
   mixKm7SpectralSrgb8,
   type Km7GlazeOptions,
   type Km7ImpastoReliefInput,
-  type Km7MixOptions,
   type Km7Oklch,
-  type Km7Rgb01,
   type Km7Spectrum7,
   type Km7WetPickupStepInput,
   type Km7WetPickupStepOutput,
-} from "../render/studio-webgpu-km7-spectral-core";
+} from "../render/studio-webgpu-km7-spectral-mirror";

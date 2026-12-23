@@ -19,15 +19,13 @@ import {
   type Km7FilterComputeUniformInput,
   type Km7WebGpuFilterDispatchReceipt,
 } from "../../render/studio-webgpu-km-wgsl";
+import { km7SrgbToLinear, mixKm7SpectralSrgb, type Km7Rgb01 } from "../../render/studio-webgpu-km7-spectral-core";
 import {
   glazeKm7SpectralSrgb,
   km7LinearRgbToOklab,
   km7LinearToSrgb,
   km7OklabToLinearRgb,
-  km7SrgbToLinear,
-  mixKm7SpectralSrgb,
-  type Km7Rgb01,
-} from "../../render/studio-webgpu-km7-spectral-core";
+} from "../../render/studio-webgpu-km7-spectral-mirror";
 
 import { clamp, clamp01, clamp255 } from "./studio-filter-gallery-kernel-utils";
 import {

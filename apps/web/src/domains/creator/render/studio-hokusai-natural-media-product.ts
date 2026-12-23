@@ -9,17 +9,19 @@ import {
   planStudioHokusaiNaturalMediaRender,
   type StudioHokusaiNaturalMediaRenderPlan,
   type StudioHokusaiNaturalMediaSettings,
-} from "./studio-hokusai-natural-media-contract";
+} from "./studio-hokusai-natural-media-plan";
 import {
   STUDIO_HOKUSAI_WORKER_ADAPTER_VERSION,
   STUDIO_HOKUSAI_WORKER_PROTOCOL_VERSION,
-  snapshotStudioHokusaiWorkerResultMessage,
   type StudioHokusaiWorkerFailureMessage,
   type StudioHokusaiWorkerReadyMessage,
   type StudioHokusaiWorkerReceipt,
-  type StudioHokusaiWorkerRenderMessage,
   type StudioHokusaiWorkerResultMessage,
 } from "./studio-hokusai-natural-media-worker-protocol";
+import {
+  snapshotStudioHokusaiWorkerResultMessage,
+  type StudioHokusaiWorkerRenderMessage,
+} from "./studio-hokusai-natural-media-worker-messages";
 
 import type { DrawEl } from "../studio-element-model";
 

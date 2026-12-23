@@ -12,7 +12,7 @@ import {
   KM7_FILTER_OP_TEMP_SHIFT,
   StudioWebGpuKm7FilterComputePipeline,
 } from "../../render/studio-webgpu-km-wgsl";
-import { km7SrgbToOklch } from "../../render/studio-webgpu-km7-spectral-core";
+import { km7SrgbToOklch } from "../../render/studio-webgpu-km7-spectral-mirror";
 
 import { StudioFilterGalleryDialog } from "./StudioFilterGalleryDialog";
 import { applyStudioFilterGalleryStack } from "./studio-filter-gallery-engine";

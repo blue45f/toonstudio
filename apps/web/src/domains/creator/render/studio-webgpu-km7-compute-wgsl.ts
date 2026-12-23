@@ -11,16 +11,15 @@
  *   색조화 하모나이저)를 단일 16바이트 정렬 유니폼 계약(`96 bytes`)으로 실행한다.
  */
 
+import { KM7_DEFAULT_CONCENTRATION_GAMMA, KM7_REFLECTANCE_FLOOR } from "./studio-webgpu-km7-spectral-core";
 import {
   KM7_BASIS_B,
   KM7_BASIS_G,
   KM7_BASIS_R,
-  KM7_DEFAULT_CONCENTRATION_GAMMA,
   KM7_RECONSTRUCT_B,
   KM7_RECONSTRUCT_G,
   KM7_RECONSTRUCT_R,
-  KM7_REFLECTANCE_FLOOR,
-} from "./studio-webgpu-km7-spectral-core";
+} from "./studio-webgpu-km7-spectral-mirror";
 
 export const STUDIO_WEBGPU_KM7_WORKGROUP_SIZE = 8 as const;
 export const STUDIO_WEBGPU_KM7_TILE_SHARED_DABS = 64 as const;
