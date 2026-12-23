@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { recommendLocalDialogueCandidates } from "../lettering/studio-dialogue-suggest";
+import { recommendLocalDialogueCandidates } from "../lettering/studio-dialogue-suggest-local";
 import {
   applyDevelopmentSuggestion,
   compileEpisodeArcToScript,

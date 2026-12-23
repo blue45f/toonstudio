@@ -4,12 +4,11 @@ import {
   analyzeWebtoonDialogueReadability,
   buildDialogueSuggestPrompt,
   DIALOGUE_SUGGEST_MAX_PARSED,
-  formatDialogueSuggestionLine,
-  joinDialogueContextLines,
   parseDialogueSuggestResponse,
   splitDialogueIntoWebtoonBubbles,
   type DialogueSuggestionCandidate,
 } from "./studio-dialogue-suggest";
+import { formatDialogueSuggestionLine, joinDialogueContextLines } from "./studio-dialogue-suggest-local";
 
 describe("buildDialogueSuggestPrompt", () => {
   it("trims the situation text into the user message and omits context when none is given", () => {

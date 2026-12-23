@@ -1026,7 +1026,7 @@ export async function translateDialogueBatch(
  * 래퍼" 성격).
  *
  * 결과 후보는 그 자체로 캔버스에 삽입되지 않는다 — 호출부(StudioPage.tsx)가 후보를 고르면
- * studio-dialogue-suggest.formatDialogueSuggestionLine으로 "이름: 대사" 미니 문법 한 줄로 바꿔
+ * studio-dialogue-suggest-local.formatDialogueSuggestionLine으로 "이름: 대사" 미니 문법 한 줄로 바꿔
  * 기존 "대사 한 번에"(parseDialogueScript → layoutDialogueBubbles) 스크립트에 추가하거나, 선택된
  * 말풍선·텍스트 요소에 직접 삽입한다(studio-dialogue-batch.applyDialogueTextEdit 재사용 — 이중 구현
  * 없음).

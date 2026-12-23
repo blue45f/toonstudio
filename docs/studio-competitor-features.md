@@ -887,7 +887,7 @@ API 키를 등록해야 하는 곳이 AI 어시스트(baseURL/API키/모델)와 
 - `studio-dialogue-suggest.ts`(순수) — 프롬프트 구성(`buildDialogueSuggestPrompt`, 캔버스에 이미
   배치된 대사를 "맥락"으로 선택적으로 포함) + 응답 파싱(`parseDialogueSuggestResponse` — 코드펜스·설명
   문장이 섞여도 첫 JSON **배열**만 대괄호 짝matching으로 추출, `studio-dialogue-translate.ts`의 전략을
-  배열용으로 재사용) + `formatDialogueSuggestionLine`("이름: 대사"/"(지문)" 미니 문법 한 줄로 변환 —
+  배열용으로 재사용). 편집기 진입 시에는 `studio-dialogue-suggest-local.ts`의 `formatDialogueSuggestionLine`("이름: 대사"/"(지문)" 미니 문법 한 줄로 변환 —
   새 스키마를 만들지 않고 기존 "대사 한 번에"(`parseDialogueScript` → `layoutDialogueBubbles`) 파이프라인에
   그대로 태운다).
 - `studio-ai-client.ts`: `suggestDialogueLines` 추가(Chat Completions 얇은 래퍼, `suggestSceneComposition`

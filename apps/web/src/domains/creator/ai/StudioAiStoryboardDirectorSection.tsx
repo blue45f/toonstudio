@@ -9,11 +9,8 @@ import { BookOpen, ChevronRight, Clapperboard, Compass, Download, MessageSquareQ
 import { Fragment, useMemo, useRef, useState, type ReactElement } from "react";
 
 import { BubbleLengthHint } from "../lettering/BubbleLengthHint";
-import {
-  formatDialogueSuggestionLine,
-  recommendLocalDialogueCandidates,
-  type DialogueSuggestionCandidate,
-} from "../lettering/studio-dialogue-suggest";
+import { formatDialogueSuggestionLine, recommendLocalDialogueCandidates } from "../lettering/studio-dialogue-suggest-local";
+import type { DialogueSuggestionCandidate } from "../lettering/studio-dialogue-suggest";
 import { CUT_CAMERA_ANGLE_LABELS, CUT_EMOTION_LABELS, CUT_SHOT_SCALE_LABELS } from "../assistant/webtoon-cut-vocabulary";
 import { STUDIO_EASE, STUDIO_FOCUS_RING, STUDIO_TOUCH_TARGET } from "../studio-panel-ui";
 import type { StudioCopyFeedbackStatus } from "../workspace/use-studio-copy-feedback";

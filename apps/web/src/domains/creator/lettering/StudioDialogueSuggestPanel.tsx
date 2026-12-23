@@ -19,10 +19,8 @@ import { useEffect, useRef } from "react";
 import { AnswerTuningControls } from "../ai/AnswerTuningControls";
 import type { AnswerTuning } from "../ai/answer-tuning";
 import { BubbleLengthHint } from "./BubbleLengthHint";
-import {
-  formatDialogueSuggestionLine,
-  type DialogueSuggestionCandidate,
-} from "./studio-dialogue-suggest";
+import { formatDialogueSuggestionLine } from "./studio-dialogue-suggest-local";
+import type { DialogueSuggestionCandidate } from "./studio-dialogue-suggest";
 
 import { AiRecoveryNotice } from "@/shared/ai/AiRecoveryNotice";
 import { StudioAiConnectionBadge } from "../ai/StudioAiConnectionBadge";
