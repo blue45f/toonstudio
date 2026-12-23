@@ -11,7 +11,7 @@
  * 경유할 때 코드 그대로 통과한다.
  */
 export type StudioCrdtScenePublishErrorCode =
-  | "duplicate-scene-element-id" | "duplicate-layer-group-id" | "duplicate-draw-id" | "element-type-change-not-allowed" | "shared-stage-corrupted";
+  | "duplicate-scene-element-id" | "duplicate-layer-group-id" | "duplicate-draw-id" | "element-type-change-not-allowed" | "shared-stage-corrupted" | "irreversible-deletion";
 
 export class StudioCrdtScenePublishError extends Error {
   constructor(

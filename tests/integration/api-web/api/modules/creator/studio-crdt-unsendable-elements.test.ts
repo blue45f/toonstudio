@@ -28,7 +28,7 @@ const NEIGHBOR: El = { id: "neighbor", type: "text", text: "옆", x: 0, y: 0, wi
 const page = (id: string, elements: El[], extra: Partial<PageState> = {}): PageState => ({ id, bg: "#ffffff", bgGrad: null, canvasH: 1080, elements, ...extra });
 
 /** 저장본 하나를 편집하는 웹 편집기와, 서버의 검사를 거쳐 그 변경을 받은 다른 편집기와 저장본. */
-function deliver(saved: PageState[], ...edits: PageState[][]) {
+function deliver(saved: PageState[], edits: PageState[][], refused?: PageState[]) {
   const local = new StudioCrdtDocument(), stored = new Y.Doc();
   try {
     let previous = saved;
@@ -37,6 +37,11 @@ function deliver(saved: PageState[], ...edits: PageState[][]) {
       previous = next;
       Y.applyUpdate(stored, local.encodeStateAsUpdate());
       expect(hasValidStudioCrdtRootSchema(stored)).toBe(true);
+    }
+    if (refused) {
+      const before = local.encodeStateAsUpdate();
+      expect(() => publishStudioCrdtSceneGraphDiff(local, previous, refused)).toThrow("irreversible-deletion");
+      expect(local.encodeStateAsUpdate()).toEqual(before);
     }
     const remote = new StudioCrdtDocument(Y.encodeStateAsUpdate(stored));
     const { pages } = reconcileStudioCrdtSceneGraphPages<El, PageState>(saved, remote.getStrokes({ includeDeleted: true }), remote.getSceneElements({ includeDeleted: true }), remote.getPages(true),
@@ -47,31 +52,33 @@ function deliver(saved: PageState[], ...edits: PageState[][]) {
 }
 
 describe("실시간 문서가 받지 않는 요소가 든 원고의 서버 왕복", () => {
-  it.each(STUCK.map((stuck) => [stuck.type, stuck] as const))("%s: 옆의 요소를 고치고, 그 요소를 지운 것도 서버를 거쳐 전달된다", (_type, stuck) => {
+  it.each(STUCK.map((stuck) => [stuck.type, stuck] as const))("%s: 옆의 요소 편집과 삭제·Undo 통과, 복구 불가 삭제는 저장과 피어에 반영하지 않는다", (_type, stuck) => {
     const saved = [page("page-1", [stuck, NEIGHBOR])], moved = { ...NEIGHBOR, x: 7 } as El;
-    const edited = deliver(saved, [page("page-1", [stuck, moved])]);
+    const edited = deliver(saved, [[page("page-1", [stuck, moved])]]);
     expect(edited.received).toEqual([page("page-1", [stuck, moved])]);
     expect(edited.stored).toMatchObject({ pagesList: [{ elements: [stuck, moved] }] });
-    const deleted = deliver(saved, [page("page-1", [stuck, moved])], [page("page-1", [moved])]);
-    expect(deleted.received).toEqual([page("page-1", [moved])]);
-    expect(deleted.stored).toMatchObject({ pagesList: [{ elements: [moved] }] });
+    const kept = deliver(saved, [[page("page-1", [stuck, moved])]], [page("page-1", [{ ...moved, x: 99 } as El])]);
+    expect(kept.received).toEqual([page("page-1", [stuck, moved])]);
+    expect(kept.stored).toMatchObject({ pagesList: [{ elements: [stuck, moved] }] });
+    const ordinaryDelete = deliver(saved, [[page("page-1", [stuck, moved])], [page("page-1", [stuck])], [page("page-1", [stuck, moved])]]);
+    expect(ordinaryDelete.received).toEqual([page("page-1", [stuck, moved])]);
+    expect(ordinaryDelete.stored).toMatchObject({ pagesList: [{ elements: [stuck, moved] }] });
   });
 
   it("컷에 연결된 색조 보정이 있는 원고도 서버가 받는다", () => {
     const correction: El = { ...box, id: "hue", type: "adjustment", adjustment: "hsl", parameters: {}, clipToBelow: false, frameClipId: "panel" };
     const moved = [page("page-1", [correction, { ...NEIGHBOR, x: 7 } as El])];
-    const { received, stored } = deliver([page("page-1", [NEIGHBOR, correction])], moved);
+    const { received, stored } = deliver([page("page-1", [NEIGHBOR, correction])], [moved]);
     expect(received[0]?.elements.map(({ id }) => id)).toEqual(["hue", "neighbor"]);
     expect(stored).toMatchObject({ pagesList: [{ elements: [{ id: "hue" }, { id: "neighbor", x: 7 }] }] });
   });
 
-  it("받지 않는 폴더와 페이지 정보가 있어도 다른 편집이 전달되고, 지울 수도 있다", () => {
+  it("받지 않는 폴더와 페이지 정보가 있어도 다른 편집이 전달되고, 복구 불가 삭제는 남지 않는다", () => {
     const saved = [page("page-1", [NEIGHBOR], { note: "가".repeat(2_800), groups: [{ id: "folder", name: "폴더\u0007" }] }), page("page-2", [])];
     const moved = [page("page-1", [{ ...NEIGHBOR, x: 7 } as El], { note: saved[0]?.note, groups: saved[0]?.groups }), page("page-2", [])];
-    expect(deliver(saved, moved).received).toEqual(moved);
+    expect(deliver(saved, [moved]).received).toEqual(moved);
     const ungrouped = [page("page-1", moved[0]?.elements ?? [], { note: saved[0]?.note, groups: [] }), page("page-2", [])];
-    const emptied = deliver(saved, moved, ungrouped);
-    expect(emptied.received[0]?.groups ?? []).toEqual([]);
-    expect(deliver(saved, moved, ungrouped, [page("page-2", [])]).received).toEqual([page("page-2", [])]);
+    expect(deliver(saved, [moved], ungrouped).received).toEqual(moved);
+    expect(deliver(saved, [moved], [page("page-2", [])]).received).toEqual(moved);
   });
 });

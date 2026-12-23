@@ -24,6 +24,7 @@ import type {
   StudioCrdtStrokePayloadKey,
 } from "./studio-crdt-document";
 
+export { assertStudioCrdtRestorableRemovals } from "./studio-crdt-publish-inputs";
 export { planStudioCrdtOrderMoves, type StudioCrdtOrderMove } from "./studio-crdt-order-moves";
 export { StudioCrdtScenePublishError, type StudioCrdtScenePublishErrorCode } from "./studio-crdt-scene-publisher-error";
 
