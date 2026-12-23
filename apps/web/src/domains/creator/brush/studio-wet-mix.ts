@@ -287,6 +287,11 @@ function sampleWetMixDabAverageInto(
   return true;
 }
 
+/** 이 방식이 쓰는 표를 미리 굽는다. 이미 구웠거나 표가 없는 방식이면 아무 것도 하지 않는다. */
+export function warmWetMixModel(model: StudioWetMixModel): void {
+  if (model === "latent-pigment") mixSrgb8PaintPigmentInto(0, 0, 0, 255, 255, 255, 0.5, new Float64Array(3));
+}
+
 const SAMPLE_SCRATCH = new Float64Array(3);
 const KM7_DEPOSIT_SCRATCH = new Float64Array(3);
 let kmBridgePreloadTriggered = false;

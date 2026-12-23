@@ -9,6 +9,7 @@
 import { flipNormalizedPoint } from "../studio-magic-wand";
 import { unionRetouchDirtyRect } from "./retouch-stroke-session";
 
+import type { StudioWetMixModel } from "../brush/studio-wet-mix-model";
 import type { RetouchDabWeights } from "./retouch-dab-path";
 import type { StudioRasterRetouchNormalizedPoint as StrokePoint } from "./retouch-raster-gesture";
 import type { RetouchLiveTool, RetouchLiveWorkerRequest, RetouchLiveWorkerResponse } from "./retouch-live-protocol";
@@ -63,6 +64,8 @@ export interface RetouchLiveStrokeInput {
 
 export interface RetouchLiveSurface {
   readonly beginStroke: (input: RetouchLiveStrokeInput) => RetouchLiveStroke;
+  /** 이 섞는 방식을 곧 쓴다. 첫 획이 기다리지 않게 미리 준비한다. */
+  readonly warm: (mixModel: StudioWetMixModel) => void;
   readonly dispose: () => void;
 }
 
@@ -235,6 +238,7 @@ export function openRetouchLiveSurface({ load, flipX, flipY, onPatch, onFailure,
         },
       };
     },
+    warm: (mixModel) => { worker?.postMessage({ type: "warm", mixModel }, []); },
     dispose: close,
   };
 }

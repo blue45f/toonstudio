@@ -3,6 +3,7 @@ import Konva from "konva/napi-backend";
 import { Image as KonvaImage } from "konva/lib/shapes/Image";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { getStudioWetMixModelPreference, setStudioWetMixModelPreference } from "../brush/studio-wet-mix-model";
 import { createRetouchLiveEngine } from "../workspace/retouch-live-engine";
 import { createStudioRetouchLive } from "./studio-host-retouch-live";
 
@@ -45,6 +46,7 @@ function editor(patch: Partial<ImageEl> = {}) {
   let element: ImageEl = { id: "img", type: "image", src: "원본", x: 20, y: 10, width: W, height: H, rotation: 0, ...patch };
   const engine = createRetouchLiveEngine();
   const inbox: RetouchLiveWorkerRequest[] = [];
+  const sent: RetouchLiveWorkerRequest[] = [];
   const workers: RetouchLiveWorker[] = [];
   const load = vi.fn(async (src: string) => sources.get(src)!);
   const onShown = vi.fn();
@@ -54,7 +56,7 @@ function editor(patch: Partial<ImageEl> = {}) {
     loadImage: load,
     platform: {
       createWorker() {
-        const worker: RetouchLiveWorker = { onmessage: null, onerror: null, postMessage: (message) => { inbox.push(message); }, release: vi.fn() };
+        const worker: RetouchLiveWorker = { onmessage: null, onerror: null, postMessage: (message) => { inbox.push(message); sent.push(message); }, release: vi.fn() };
         workers.push(worker);
         return worker;
       },
@@ -78,7 +80,7 @@ function editor(patch: Partial<ImageEl> = {}) {
     layer.draw();
   };
   const screen = () => read(layer.getCanvas()._canvas).slice();
-  return { live, flush, show, screen, node, layer, load, workers, onShown, element: () => element };
+  return { live, flush, show, screen, node, layer, load, workers, sent, onShown, element: () => element };
 }
 
 /** 문서를 그 그림으로 통째로 그렸을 때의 화면. */
@@ -188,6 +190,25 @@ describe("긋는 동안 문서에 보이는 리터치 획", () => {
     await h.flush();
     expect(h.load.mock.calls).toEqual([["원본"], ["되돌린 그림"]]);
     expect(h.workers[0]!.release).toHaveBeenCalledOnce();
+  });
+
+  it("혼색 붓을 들면 고른 섞는 방식을 미리 준비하고, 바꾸면 바꾼 방식을 준비한다. 다른 붓과 끈 뒤에는 하지 않는다", async () => {
+    const h = editor(), before = getStudioWetMixModelPreference();
+    const warmed = () => h.sent.filter((message) => message.type === "warm").map((message) => message.mixModel);
+    try {
+      setStudioWetMixModelPreference("latent-pigment");
+      h.live.prepare(h.element());
+      expect(warmed()).toEqual([]);
+      h.live.prepare(h.element(), true);
+      h.live.prepare(h.element(), true);
+      setStudioWetMixModelPreference("ryb");
+      expect(warmed()).toEqual(["latent-pigment", "latent-pigment", "ryb"]);
+      h.live.close();
+      setStudioWetMixModelPreference("lerp");
+      expect(warmed()).toHaveLength(3);
+    } finally {
+      setStudioWetMixModelPreference(before);
+    }
   });
 
   it.each<readonly [string, Partial<ImageEl>]>([["필터가 걸린 그림", { brightness: 0.3 }], ["움직이는 그림", { isAnimatedGif: true }]])("%s은 보여 주지 않는다: 저장할 때 그린다", async (_name, patch) => {

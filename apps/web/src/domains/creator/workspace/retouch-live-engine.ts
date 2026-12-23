@@ -1,6 +1,6 @@
 /** 그림 하나를 펼쳐 두고, 긋는 획의 새 도장만 찍어 바뀐 네모를 돌려준다. Worker 안에서 돈다. */
 
-import { createWetMixStrokeSession } from "../brush/studio-wet-mix";
+import { createWetMixStrokeSession, warmWetMixModel } from "../brush/studio-wet-mix";
 import { createDodgeBurnStrokeSession } from "./dodge-burn";
 import {
   RETOUCH_LIVE_MAX_DABS,
@@ -113,6 +113,10 @@ export function createRetouchLiveEngine(): (request: RetouchLiveRequest) => Reto
     if (request.type === "open") {
       image = { data: request.pixels, width: request.width, height: request.height };
       active = null;
+      return null;
+    }
+    if (request.type === "warm") {
+      warmWetMixModel(request.mixModel);
       return null;
     }
     if (!image) return null;

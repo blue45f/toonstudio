@@ -7,6 +7,7 @@
  * 보여 줄 수 없는 그림(필터가 걸렸거나 움직이는 그림, 아주 큰 그림)이나 브라우저에서는 획을 뗀 뒤 처음부터 그린다.
  */
 import { openStudioImagePatchPainter, studioImagePatchMargin, type StudioImagePatchPainter } from "../canvas/studio-image-patch-painter";
+import { getStudioWetMixModelPreference, subscribeStudioWetMixModelPreference } from "../brush/studio-wet-mix-model";
 import { studioAdjustmentStackToFilterFields } from "../filter/adjustment-stack";
 import { hasActiveImageFilters } from "../render/studio-konva-filter-fields";
 import { refreshStudioRasterPresentationCaches } from "../render/studio-raster-presentation-cache";
@@ -55,8 +56,8 @@ export interface StudioRetouchDrawing {
 }
 
 export interface StudioRetouchLive {
-  /** 첫 획이 바로 보이도록 그림을 미리 펼쳐 둔다. */
-  readonly prepare: (target: ImageEl) => void;
+  /** 첫 획이 바로 보이도록 그림을 미리 펼쳐 둔다. 혼색 붓이면(mixing) 고른 섞는 방식도 준비한다. */
+  readonly prepare: (target: ImageEl, mixing?: boolean) => void;
   readonly begin: (drag: StudioRetouchDrag, target: ImageEl, settings: RetouchStrokeSettings) => void;
   /** 획이 화면에 보이고 있으면 true. */
   readonly update: (drag: StudioRetouchDrag) => boolean;
@@ -126,7 +127,16 @@ export function createStudioRetouchLive({ nodeOf, onShown, loadImage = loadStudi
   let shown: ShownImage | null = null;
   let active: ActiveStroke | null = null;
   let idleTimer: ReturnType<typeof setTimeout> | null = null;
+  let stopWarming: (() => void) | null = null;
 
+  const warmMixing = (mixing: boolean): void => {
+    stopWarming?.();
+    stopWarming = null;
+    if (!mixing) return;
+    const warm = () => shown?.surface.warm(getStudioWetMixModelPreference());
+    stopWarming = subscribeStudioWetMixModelPreference(warm);
+    warm();
+  };
   const nodeFor = (elementId: string): Konva.Image | null => {
     const node = nodeOf(elementId);
     return isImageNode(node) ? node : null;
@@ -215,9 +225,10 @@ export function createStudioRetouchLive({ nodeOf, onShown, loadImage = loadStudi
   };
 
   return {
-    prepare(target) {
+    prepare(target, mixing = false) {
       if (active || !canShow(target)) return;
       if (!matching(target)) open(target);
+      warmMixing(mixing);
       touch();
     },
     begin(drag, target, settings) {
@@ -274,6 +285,7 @@ export function createStudioRetouchLive({ nodeOf, onShown, loadImage = loadStudi
     },
     cancel,
     close() {
+      warmMixing(false);
       cancel();
       if (idleTimer !== null) clearTimeout(idleTimer);
       idleTimer = null;

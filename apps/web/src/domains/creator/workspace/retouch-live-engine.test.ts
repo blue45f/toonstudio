@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { isPaintPigmentTableBaked } from "../brush/stroke-sandbox/pigment/paint-pigment-mixer";
 import { wetMixStroke, type WetMixSettings } from "../brush/studio-wet-mix";
 import { dodgeBurnStroke, type DodgeBurnSettings } from "./dodge-burn";
 import { createRetouchLiveEngine } from "./retouch-live-engine";
@@ -73,6 +74,16 @@ describe("긋는 동안 픽셀 획을 계산하는 엔진", () => {
     wetMixStroke(once, W, H, pressed, wetSettings);
     expect(s.shown).toEqual(once);
     expect(once).not.toEqual(wetMixStroke(ground(), W, H, points, wetSettings));
+  });
+
+  // 표를 굽는 데 0.3초쯤 걸린다. 첫 획에서 구우면 그만큼 늦게 보인다.
+  it("붓을 들 때 부탁하면 잠재 안료의 표를 미리 굽는다. 다른 방식에서는 굽지 않는다", () => {
+    const s = open();
+    s.send({ type: "warm", mixModel: "lerp" });
+    expect(isPaintPigmentTableBaked()).toBe(false);
+    s.send({ type: "warm", mixModel: "latent-pigment" });
+    expect(isPaintPigmentTableBaked()).toBe(true);
+    expect(s.frames).toEqual([]);
   });
 
   it("다음 획은 앞 획이 그린 그림 위에서 이어진다", () => {

@@ -529,13 +529,13 @@ export function usePixelRetouchSlice({
       retouchLiveRef.current ??= createStudioRetouchLive({
         nodeOf: (elementId) => nodeRefsRef.current[elementId], onShown: hidePaintRetouchStrokeTrail,
       });
-      if (current) retouchLiveRef.current.prepare(retouchTarget);
+      if (current) retouchLiveRef.current.prepare(retouchTarget, wetMixActive);
     }, (error: unknown) => {
       // 긋는 동안 보여 주지 못할 뿐이다. 뗀 획을 저장할 때 다시 불러온다.
       console.error("Failed to load the live retouch display:", error);
     });
     return () => { current = false; };
-  }, [hidePaintRetouchStrokeTrail, nodeRefsRef, retouchLiveRef, retouchTarget]);
+  }, [hidePaintRetouchStrokeTrail, nodeRefsRef, retouchLiveRef, retouchTarget, wetMixActive]);
 
   /** 펜을 댔다. 그림에 바로 보여 줄 수 없으면 지나간 자리만 표시한다. */
   function beginRetouchStroke(tool: RetouchStrokeToolId, session: StudioRetouchDragSession) {
