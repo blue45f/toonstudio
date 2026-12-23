@@ -47,11 +47,10 @@ describe("watch-companion-csv", () => {
           source: "watch",
         },
       ],
-      { completedCuts: 6, targetCuts: 10, deadlineLabel: "목요일 22:00 마감" },
-      1500,
+      { completedCuts: 6, targetCuts: 10 },
     );
     expect(csv.startsWith("\uFEFF")).toBe(true);
-    expect(csv).toContain("마감진행률,완료컷,6/10");
+    expect(csv).toContain("컷,완성/목표,6/10");
     expect(csv).toContain("\"'=위험메모, 테스트\"");
   });
 });
@@ -66,7 +65,7 @@ describe("WatchCompanionPage URL sync & CSV export (router-less safe)", () => {
     const { container } = render(<WatchCompanionPage />);
 
     expect(container.querySelector('[data-bezel-shape="circular"]')).not.toBeNull();
-    expect(screen.getByText(/완료 컷 \+1/u)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "완성한 컷 1개 더하기" })).toBeTruthy();
 
     const openMore = () => fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
     openMore();
@@ -83,7 +82,7 @@ describe("WatchCompanionPage URL sync & CSV export (router-less safe)", () => {
     await waitFor(() => expect(useToastStore.getState().toasts.at(-1)?.message).toBe("주소를 복사했어요"));
 
     openMore();
-    fireEvent.click(screen.getByRole("menuitem", { name: "장면 메모·진행률 CSV" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "메모와 컷 수를 CSV로 저장" }));
     expect(createObjectUrlSpy).toHaveBeenCalledOnce();
     expect(clickSpy).toHaveBeenCalledOnce();
 
