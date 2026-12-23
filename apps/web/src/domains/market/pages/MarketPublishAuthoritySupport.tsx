@@ -43,10 +43,10 @@ export function PublishAuthorityCriteriaAside({ t }: { readonly t: MarketPublish
           {t("공개 성공 기준", "What counts as published")}
         </summary>
         <ol className="space-y-2 pb-3 pt-1 text-xs leading-relaxed text-fg-2">
-          <li>{t("1. 공개 manifest 계약 검증 통과", "1. Public manifest contract verification passes")}</li>
-          <li>{t("2. entry·manifest 무결성 검증 통과", "2. Entry and manifest integrity verification passes")}</li>
+          <li>{t("1. 공개 명세서 계약 검증 통과", "1. Public manifest contract verification passes")}</li>
+          <li>{t("2. 항목·명세서 무결성 검증 통과", "2. Entry and manifest integrity verification passes")}</li>
           <li>{t("3. 로그인 제작자 권한 확인", "3. Logged-in creator permission confirmed")}</li>
-          <li>{t("4. 서버가 immutable 릴리스 ID 반환", "4. Server returns an immutable release ID")}</li>
+          <li>{t("4. 서버가 수정 불가 확정판 ID 반환", "4. Server returns an immutable release ID")}</li>
         </ol>
       </details>
       <details className="rounded-xl border border-line bg-panel px-4 py-1">

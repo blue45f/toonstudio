@@ -216,6 +216,9 @@ it("패키지 관리 조작이 화면에 바로 보이고 판매 안내·이동�
   expect(await openPageExtras()).toBe(notes);
   expect(notes?.getAttribute("data-open")).toBe("true");
   expect(screen.getByRole("link", { name: "새로 게시" }).getAttribute("href")).toBe("/market/publish?section=publish");
+  expect(screen.getByRole("link", { name: "스튜디오" })).toBeTruthy();
+  expect(screen.getByText(/^명세 /u)).toBeTruthy();
+  expect(screen.queryByText(/^manifest /u)).toBeNull();
   openMore();
   const menu = within(screen.getByRole("menu"));
   expect(menu.getByRole("menuitem", { name: "판매자 센터" }).getAttribute("href")).toBe("/market/seller");

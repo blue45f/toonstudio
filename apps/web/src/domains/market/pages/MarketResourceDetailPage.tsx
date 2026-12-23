@@ -2,16 +2,24 @@ import { ArrowLeft, MonitorCheck, Route, SearchX } from "lucide-react";
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { useLocation, useParams, useSearchParams } from "react-router-dom";
 
+import { MarketAcquisitionModal } from "../components/MarketAcquisitionModal";
 import { MarketDetailFold } from "../components/MarketDetailFold";
 import { MarketDetailHead } from "../components/MarketDetailHead";
+import { MarketInteractivePreviewStage } from "../components/MarketInteractivePreviewStage";
 import { MarketProductionFitWorkbench } from "../components/MarketProductionFitWorkbench";
 import { MarketResourceCover } from "../components/MarketResourceCover";
 import { MarketResourceDetailArticle } from "../components/MarketResourceDetailArticle";
 import { MarketSceneCompletionJourney } from "../components/MarketSceneCompletionJourney";
+import { useMarketDeviceInstall } from "../hooks/use-market-device-install";
+import { useMarketGuestLoginNoticeState } from "../hooks/use-market-guest-login-notice";
+import { useMarketLibrary } from "../hooks/use-market-library";
 import { useMarketResourceDetail } from "../hooks/use-market-resource-detail";
 import { useMarketResources } from "../hooks/use-market-resources";
+import { useMarketStudioHandoff } from "../hooks/use-market-studio-handoff";
 import { copyWithNotice } from "../models/market-copy-notice";
+import { shouldInterceptMarketAcquireAsLogin } from "../models/market-guest-login-notice";
 import { marketResourceJsonLd } from "../models/market-jsonld";
+import { marketLicenseMeta } from "../models/market-kind";
 import { resolveMarketTurntableSource } from "../models/market-turntable-source";
 import { resolveMarketReturn } from "../models/market-result-navigation";
 import "../components/market-sheets.css";
@@ -22,6 +30,8 @@ import {
   type MarketDetailFocusTab,
 } from "./market-resource-detail-csv";
 
+import { requestAuthModalOpen } from "@/domains/auth/public/session/auth-modal-intent";
+import type { CreatorMarketplaceResourceRecord } from "@/shared/lib/creator-marketplace-resource-contract";
 import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { Container } from "@/shared/components/section";
 import { ActionableEmptyState } from "@/shared/components/ActionableEmptyState";
@@ -137,7 +147,7 @@ export function MarketResourceDetailPage() {
   }
 
   const cover = record ? (
-    <div className="market-detail-head__cover" role="img" aria-label={record.name}>
+    <div className="market-detail-head__cover">
       <MarketResourceCover record={record} />
     </div>
   ) : null;
@@ -146,7 +156,7 @@ export function MarketResourceDetailPage() {
       testId="market-resource-detail-telemetry-hud"
       locale={isKo ? "ko" : "en"}
       title={t("함께 볼 소재", "Related materials")}
-      summaryBadge={record.license}
+      summaryBadge={record.license ? marketLicenseMeta(record.license).label : t("이용 조건", "Terms")}
       segments={[
         { id: "tags", label: t("태그", "Tags"), value: record.tags?.length ?? 0, tone: "accent" },
         { id: "related", label: t("유사 소재", "Related"), value: relatedItems.length, tone: "good" },
@@ -208,45 +218,157 @@ export function MarketResourceDetailPage() {
           onRetry={reload}
         />
       ) : (
-        <div className="market-detail-page">
-          <MarketDetailHead
-            record={record}
-            returnTo={returnTo}
-            returnLabel={returnLabel}
-            termsHref={termsHref}
-            locationState={location.state as unknown}
-            focusTab={focusTab}
-            focusOptions={focusOptions}
-            onFocus={handleSelectFocus}
-            copied={copiedLink}
-            onCopy={() => void handleCopyDetailLink()}
-            onExport={handleExportDetailCsv}
-          >
-            {turntable ? (
-              <Suspense fallback={cover}>
-                <Market3dTurntablePreviewCard name={record.name} source={turntable} fallback={cover} />
-              </Suspense>
-            ) : cover}
-          </MarketDetailHead>
-          {showArticle ? (
-            <MarketResourceDetailArticle
-              headingId="market-detail-name"
-              record={record}
-              relatedItems={relatedItems}
-              publisherItems={publisherItems}
-              staleSavedAt={staleSavedAt}
-              onRetry={reload}
-              about={numbers}
-            >
-              {focusTab === "all" ? <>{fitFold}{journeyFold}</> : null}
-            </MarketResourceDetailArticle>
-          ) : (
-            <div className="market-detail-folds">
-              {focusTab === "fit" ? fitFold : journeyFold}
-            </div>
-          )}
-        </div>
+        <MarketResourceDetailLoaded
+          record={record}
+          returnTo={returnTo}
+          returnLabel={returnLabel}
+          termsHref={termsHref}
+          locationState={location.state as unknown}
+          focusTab={focusTab}
+          focusOptions={focusOptions}
+          onFocus={handleSelectFocus}
+          copied={copiedLink}
+          onCopy={() => void handleCopyDetailLink()}
+          onExport={handleExportDetailCsv}
+          showArticle={showArticle}
+          relatedItems={relatedItems}
+          publisherItems={publisherItems}
+          staleSavedAt={staleSavedAt}
+          onRetry={reload}
+          numbers={numbers}
+          fitFold={fitFold}
+          journeyFold={journeyFold}
+          turntable={turntable}
+          cover={cover}
+        />
       )}
     </Container>
+  );
+}
+
+const NON_TRACKABLE_TARGET = {
+  logicalPackId: "",
+  kind: "asset" as const,
+  resourceVersion: "",
+  manifestHash: "",
+};
+
+function MarketResourceDetailLoaded({
+  record,
+  returnTo,
+  returnLabel,
+  termsHref,
+  locationState,
+  focusTab,
+  focusOptions,
+  onFocus,
+  copied,
+  onCopy,
+  onExport,
+  showArticle,
+  relatedItems,
+  publisherItems,
+  staleSavedAt,
+  onRetry,
+  numbers,
+  fitFold,
+  journeyFold,
+  turntable,
+  cover,
+}: {
+  readonly record: CreatorMarketplaceResourceRecord;
+  readonly returnTo: string;
+  readonly returnLabel: string;
+  readonly termsHref: string;
+  readonly locationState: unknown;
+  readonly focusTab: MarketDetailFocusTab;
+  readonly focusOptions: readonly { id: MarketDetailFocusTab; label: string }[];
+  readonly onFocus: (next: MarketDetailFocusTab) => void;
+  readonly copied: boolean;
+  readonly onCopy: () => void;
+  readonly onExport: () => void;
+  readonly showArticle: boolean;
+  readonly relatedItems: readonly CreatorMarketplaceResourceRecord[];
+  readonly publisherItems: readonly CreatorMarketplaceResourceRecord[];
+  readonly staleSavedAt: string | null;
+  readonly onRetry: () => void;
+  readonly numbers: React.ReactNode;
+  readonly fitFold: React.ReactNode;
+  readonly journeyFold: React.ReactNode;
+  readonly turntable: ReturnType<typeof resolveMarketTurntableSource>;
+  readonly cover: React.ReactNode;
+}) {
+  const [acquisitionModalOpen, setAcquisitionModalOpen] = useState(false);
+  const canTrackInstall = Boolean(record.packageId && record.manifestHash && record.resourceVersion && record.publisher?.id);
+  const deviceInstall = useMarketDeviceInstall(canTrackInstall ? record : NON_TRACKABLE_TARGET);
+  const studioHandoff = useMarketStudioHandoff(record, deviceInstall.state);
+  const { isAcquired } = useMarketLibrary();
+  const acquired = isAcquired(record.id);
+  const guestLoginState = useMarketGuestLoginNoticeState();
+  const guestMustLogin = shouldInterceptMarketAcquireAsLogin(guestLoginState);
+
+  const handleOpenAcquisition = () => {
+    if (guestMustLogin) {
+      requestAuthModalOpen({
+        reason: "protected-action",
+        source: "market-resource-library",
+        mode: "login",
+      });
+      return;
+    }
+    setAcquisitionModalOpen(true);
+  };
+
+  return (
+    <div className="market-detail-page">
+      <MarketDetailHead
+        record={record}
+        returnTo={returnTo}
+        returnLabel={returnLabel}
+        termsHref={termsHref}
+        locationState={locationState}
+        focusTab={focusTab}
+        focusOptions={focusOptions}
+        onFocus={onFocus}
+        copied={copied}
+        onCopy={onCopy}
+        onExport={onExport}
+        studioHandoff={studioHandoff}
+        acquired={acquired}
+        onOpenAcquisition={handleOpenAcquisition}
+      >
+        {turntable ? (
+          <Suspense fallback={cover}>
+            <Market3dTurntablePreviewCard name={record.name} source={turntable} fallback={cover} />
+          </Suspense>
+        ) : (
+          <MarketInteractivePreviewStage record={record} cover={cover} />
+        )}
+      </MarketDetailHead>
+      {showArticle ? (
+        <MarketResourceDetailArticle
+          headingId="market-detail-name"
+          record={record}
+          relatedItems={relatedItems}
+          publisherItems={publisherItems}
+          staleSavedAt={staleSavedAt}
+          onRetry={onRetry}
+          about={numbers}
+          onOpenAcquisition={handleOpenAcquisition}
+        >
+          {focusTab === "all" ? <>{fitFold}{journeyFold}</> : null}
+        </MarketResourceDetailArticle>
+      ) : (
+        <div className="market-detail-folds">
+          {focusTab === "fit" ? fitFold : journeyFold}
+        </div>
+      )}
+      <MarketAcquisitionModal
+        open={acquisitionModalOpen}
+        onClose={() => setAcquisitionModalOpen(false)}
+        record={record}
+        studioHandoff={studioHandoff}
+      />
+    </div>
   );
 }

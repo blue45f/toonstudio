@@ -1,24 +1,6 @@
 import {
-  Archive,
-  ArchiveRestore,
-  ArrowLeft,
-  ArrowRight,
-  ArrowUpCircle,
-  Check,
-  Copy,
-  FileSpreadsheet,
-  FolderOpen,
-  LoaderCircle,
-  LogIn,
-  Package,
-  Palette,
-  ReceiptText,
-  RefreshCw,
-  Search,
-  SearchX,
-  ShieldAlert,
-  Undo2,
-  UserPlus,
+  Archive, ArchiveRestore, ArrowLeft, ArrowRight, ArrowUpCircle, Check, Copy, FileSpreadsheet, FolderOpen,
+  LoaderCircle, LogIn, Package, Palette, ReceiptText, RefreshCw, Search, SearchX, ShieldAlert, Undo2, UserPlus,
 } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
@@ -28,6 +10,8 @@ import { requestAuthModalOpen } from "@/domains/auth/public/session/auth-modal-i
 import { MarketAccountEntryActions } from "../components/MarketAccountEntryActions";
 import { MarketDeviceInstallStatus } from "../components/MarketDeviceInstallStatus";
 import { MarketLibraryExplorerToolbar } from "../components/MarketLibraryExplorerToolbar";
+import { MarketResourceCover } from "../components/MarketResourceCover";
+import { MARKET_LIBRARY_EVENT } from "../hooks/use-market-library";
 import { copyWithNotice } from "../models/market-copy-notice";
 import { buildCloudLibraryCsv, hasNewerCatalogRelease } from "../models/market-cloud-library-csv";
 import { DEFAULT_LIBRARY_FILTERS, exploreMarketLibrary } from "../models/market-library-explorer";
@@ -46,10 +30,12 @@ import { PageExtra } from "@/shared/components/scene/PageExtras";
 import { SceneHead } from "@/shared/components/scene/SceneHead";
 import { MoreMenu } from "@/shared/components/scene/MoreMenu";
 import type { MoreItem } from "@/shared/components/scene/MoreMenu";
-import type {
-  CreatorMarketplaceCloudLibraryItem,
-  CreatorMarketplaceCloudLibraryView,
+import {
+  CREATOR_MARKETPLACE_STUDIO_CONFIRMABLE_KINDS,
+  type CreatorMarketplaceCloudLibraryItem,
+  type CreatorMarketplaceCloudLibraryView,
 } from "@/shared/lib/creator-marketplace-cloud-library-contract";
+import type { CreatorMarketplaceResourceRecord } from "@/shared/lib/creator-marketplace-resource-contract";
 
 import { ActionableEmptyState } from "@/shared/components/ActionableEmptyState";
 import { ATELIER_DOMAIN_PAGE_HEROES_24 } from "@/shared/audio/atelier-saturation-media-packs";
@@ -98,6 +84,12 @@ function catalogMessage(
       `Account history · Studio v${item.catalog.head.resourceVersion} install confirmed`,
     );
   }
+  const confirmableInStudio = (
+    CREATOR_MARKETPLACE_STUDIO_CONFIRMABLE_KINDS as readonly string[]
+  ).includes(item.kind);
+  if (!confirmableInStudio) {
+    return t("Studio에서 바로 열기 가능", "Ready to open directly in Studio");
+  }
   return t("계정 이력 · 확인된 Studio 설치 없음", "Account history · no confirmed Studio install");
 }
 
@@ -124,26 +116,17 @@ function buildLibraryCreditsManifestText(
   return lines.join("\n");
 }
 
-function MarketCloudLibraryDeviceAction({
-  logicalPackId,
-  record,
-}: {
+function MarketCloudLibraryDeviceAction({ logicalPackId, record }: {
   readonly logicalPackId: string;
   readonly record: MarketCloudLibraryCatalogHead;
 }) {
-  const deviceInstall = useMarketDeviceInstall({
-    logicalPackId,
-    kind: record.kind,
-    resourceVersion: record.resourceVersion,
-    manifestHash: record.manifestHash,
-  });
+  const deviceInstall = useMarketDeviceInstall({ logicalPackId, kind: record.kind, resourceVersion: record.resourceVersion, manifestHash: record.manifestHash });
   const handoff = useMarketStudioHandoff(record, deviceInstall.state);
   return (
     <>
       <MarketDeviceInstallStatus record={record} snapshot={deviceInstall} compact />
       <Link href={handoff.href} className={buttonClass({ variant: "solid", size: "sm", className: "min-h-11 w-full" })}>
-        <Palette className="size-3.5" aria-hidden="true" />
-        {handoff.actionLabel}
+        <Palette className="size-3.5" aria-hidden="true" />{handoff.actionLabel}
       </Link>
     </>
   );
@@ -162,6 +145,8 @@ export function MarketCloudLibraryPage({ embedded = false }: { readonly embedded
   const [searchParams, setSearchParams] = useSearchParams();
   const { data: session, ready, status: sessionStatus } = useSession();
   const userId = ready && sessionStatus === "authenticated" ? session.user.id : null;
+  const instanceId = useId();
+  const highlightedResourceParam = searchParams.get("resource")?.trim() || null;
   const [view, setView] = useState<CreatorMarketplaceCloudLibraryView>(() =>
     !embedded && searchParams.get("view") === "archived" ? "archived" : "active",
   );
@@ -191,6 +176,8 @@ export function MarketCloudLibraryPage({ embedded = false }: { readonly embedded
   const generationRef = useRef(0);
   const firstPageControllerRef = useRef<AbortController | null>(null);
   const loadMoreControllerRef = useRef<AbortController | null>(null);
+  const itemRefs = useRef(new Map<string, HTMLLIElement>());
+  const scrolledHighlightRef = useRef<string | null>(null);
 
   const syncLibraryUrlParams = (nextView: CreatorMarketplaceCloudLibraryView, nextNewer: boolean) => {
     if (embedded) return;
@@ -270,6 +257,17 @@ export function MarketCloudLibraryPage({ embedded = false }: { readonly embedded
     };
   }, [contextKey, ready, reloadToken, userId, view, t]);
 
+  useEffect(() => {
+    if (!userId || typeof window === "undefined") return undefined;
+    const onLibraryChanged = (event: Event) => {
+      const detail = (event as CustomEvent<{ userId?: unknown; source?: unknown }>).detail;
+      if (detail?.userId !== userId || detail?.source === instanceId) return;
+      setReloadToken((value) => value + 1);
+    };
+    window.addEventListener(MARKET_LIBRARY_EVENT, onLibraryChanged);
+    return () => window.removeEventListener(MARKET_LIBRARY_EVENT, onLibraryChanged);
+  }, [instanceId, userId]);
+
   const visibleItems = useMemo(
     () => (loadedContextKey === contextKey ? items : []),
     [contextKey, items, loadedContextKey],
@@ -285,7 +283,21 @@ export function MarketCloudLibraryPage({ embedded = false }: { readonly embedded
       : exploredItems),
     [exploredItems, onlyNewerRelease],
   );
+  const highlightedItem = useMemo(() => (highlightedResourceParam
+    ? displayedItems.find((entry) => entry.id === highlightedResourceParam
+      || entry.packageId === highlightedResourceParam
+      || entry.addedFrom.releaseId === highlightedResourceParam
+      || (entry.catalog.state === "available" && entry.catalog.head.id === highlightedResourceParam)) ?? null
+    : null), [displayedItems, highlightedResourceParam]);
   const visibleUndo = undoAction?.contextKey === contextKey ? undoAction : null;
+  useEffect(() => {
+    if (!highlightedResourceParam || !highlightedItem || scrolledHighlightRef.current === highlightedItem.id) return;
+    const node = itemRefs.current.get(highlightedItem.id);
+    if (!node) return;
+    scrolledHighlightRef.current = highlightedItem.id;
+    const reduceMotion = typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    node.scrollIntoView?.({ behavior: reduceMotion ? "auto" : "smooth", block: "center" });
+  }, [highlightedItem, highlightedResourceParam]);
 
   async function handleCopyLibraryManifest(): Promise<void> {
     const sourceItems = displayedItems.length > 0 ? displayedItems : visibleItems;
@@ -351,11 +363,7 @@ export function MarketCloudLibraryPage({ embedded = false }: { readonly embedded
     }
   }
 
-  async function setArchived(
-    item: CreatorMarketplaceCloudLibraryItem,
-    archived: boolean,
-    allowUndo = true,
-  ): Promise<void> {
+  async function setArchived(item: CreatorMarketplaceCloudLibraryItem, archived: boolean, allowUndo = true): Promise<void> {
     if (!userId || !contextKey || pendingItemId) return;
     const generation = generationRef.current;
     setPendingItemId(item.id);
@@ -369,6 +377,9 @@ export function MarketCloudLibraryPage({ embedded = false }: { readonly embedded
         : archived
           ? t("계정 라이브러리의 보관 목록으로 이동했어요. 소장 권한과 로컬 설치는 유지돼요.", "Moved to the archived list of your account library. Ownership and local installs are kept.")
           : t("계정 라이브러리의 소장 목록으로 복원했어요.", "Restored to the owned list of your account library."));
+      if (typeof window !== "undefined" && userId) {
+        window.dispatchEvent(new CustomEvent(MARKET_LIBRARY_EVENT, { detail: { userId, source: instanceId } }));
+      }
       setReloadToken((value) => value + 1);
     } catch (caught) {
       if (generationRef.current !== generation) return;
@@ -442,14 +453,29 @@ export function MarketCloudLibraryPage({ embedded = false }: { readonly embedded
       {!ready ? (
         <StatusCard icon={LoaderCircle} spin text={t("로그인 세션 확인 중", "Checking login session")} />
       ) : !userId ? (
-        <>
-          <StatePicture className="mt-8" art="key" title={t("로그인하면 소장한 소재가 보여요", "Sign in to see the assets you own")} />
-          {embedded ? <MarketAccountEntryActions source="market-library" /> : (
+        <section className="mt-8 grid justify-items-center gap-4 text-center [word-break:keep-all]">
+          <StatePicture art="key" title={t("로그인하면 소장한 소재가 보여요", "Sign in to see the assets you own")} />
+          <p className="m-0 max-w-md text-sm leading-relaxed text-fg-2">
+            {t(
+              "로그인하면 기기를 바꿔도 소장 목록을 이어서 확인할 수 있어요. 로그인 전에도 무료 소재와 마켓 탐색은 바로 이용할 수 있어요.",
+              "Sign in to sync your owned assets across devices. Free starter materials and market browsing stay open without signing in.",
+            )}
+          </p>
+          <MarketAccountEntryActions source="market-library" />
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            <Link href="/studio/assets?view=essentials" className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5" })}>
+              <Package className="size-4" aria-hidden="true" />{t("무료 소재 바로 쓰기", "Use free materials")}
+            </Link>
+            <Link href="/market/browse" className={buttonClass({ variant: "ghost", size: "sm", className: "min-h-11 gap-1.5" })}>
+              <Search className="size-4" aria-hidden="true" />{t("마켓 둘러보기", "Browse market")}
+            </Link>
+          </div>
+          {embedded ? null : (
             <PageExtra>
               <p className="m-0 text-sm leading-6 text-fg-2">{t("찜 목록과는 따로 관리돼요.", "Saved wishlist items are managed separately.")}</p>
             </PageExtra>
           )}
-        </>
+        </section>
       ) : (
         <>
           <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
@@ -472,7 +498,7 @@ export function MarketCloudLibraryPage({ embedded = false }: { readonly embedded
                   aria-selected={view === candidate}
                   onClick={() => selectLibraryView(candidate)}
                   className={cn(
-                    "min-h-11 rounded-lg px-4 text-sm font-semibold transition-colors",
+                    "min-h-11 rounded-lg px-4 text-sm font-semibold transition-colors motion-reduce:transition-none",
                     view === candidate
                       ? "bg-accent text-on-accent"
                       : "text-fg-2 hover:bg-raised hover:text-fg",
@@ -524,7 +550,12 @@ export function MarketCloudLibraryPage({ embedded = false }: { readonly embedded
                   >
                     <ArrowUpCircle className="size-3.5" aria-hidden="true" />
                     {t("새 릴리스 있는 소재만", "Only newer releases")}
-                    <span className="numeral tnum rounded-full bg-accent/15 px-1.5 py-0.5 text-xs font-bold">
+                    <span
+                      className={cn(
+                        "numeral tnum rounded-full px-1.5 py-0.5 text-xs font-bold",
+                        onlyNewerRelease ? "bg-card/20 text-on-accent" : "bg-accent/15 text-accent",
+                      )}
+                    >
                       {newerReleaseCount}
                     </span>
                   </button>
@@ -542,6 +573,19 @@ export function MarketCloudLibraryPage({ embedded = false }: { readonly embedded
             </button> : null}
           </div> : null}
           {error ? <ErrorBanner message={error} /> : null}
+          {visibleLoadState === "ready" && highlightedResourceParam && !highlightedItem && !hasMore ? (
+            <div role="status" className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-warn/40 bg-warn/10 px-4 py-3 text-sm text-fg [word-break:keep-all]">
+              <span>{t("선택한 소재가 현재 목록에 없어요. 보관됨 탭을 확인하거나 마켓 상세에서 다시 담아 보세요.", "The selected asset is not in this list. Check the archived tab or open the market page to add it.")}</span>
+              <div className="flex flex-wrap items-center gap-2">
+                <Link href={`/market/resource/${encodeURIComponent(highlightedResourceParam)}`} className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11" })}>
+                  {t("소재 상세 열기", "Open detail")}
+                </Link>
+                <button type="button" onClick={() => { const next = new URLSearchParams(searchParams); next.delete("resource"); setSearchParams(next, { replace: true }); }} className={buttonClass({ variant: "ghost", size: "sm", className: "min-h-11" })}>
+                  {t("닫기", "Dismiss")}
+                </button>
+              </div>
+            </div>
+          ) : null}
 
           {visibleLoadState === "loading" ? (
             <LibrarySkeleton />
@@ -581,25 +625,24 @@ export function MarketCloudLibraryPage({ embedded = false }: { readonly embedded
             <ul aria-label={t("내 소재 목록", "My assets list")} className={`market-library-results market-library-results--${layout}`}>
               {displayedItems.map((item, index) => {
                 const kind = marketKindMeta(item.kind);
-                const KindIcon = kind.icon;
                 const head = item.catalog.state === "available" ? item.catalog.head : null;
                 const newerRelease = hasNewerCatalogRelease(item);
+                const isHighlighted = highlightedItem?.id === item.id;
+                const coverRecord = { id: head?.id ?? item.id, packageId: item.packageId, name: item.name, kind: item.kind, tags: [], entries: [] } as unknown as CreatorMarketplaceResourceRecord;
                 return (
-                  <li key={item.id} className="market-library-card" {...introItemProps(index)}>
-                    <div className="market-library-card__cover" aria-hidden="true">
-                      <KindIcon strokeWidth={1.2} /><span>{kind.english}</span>
+                  <li key={item.id} ref={(node) => { if (node) itemRefs.current.set(item.id, node); else itemRefs.current.delete(item.id); }}
+                    data-highlighted={isHighlighted ? "true" : undefined}
+                    className={cn("market-library-card [word-break:keep-all]", isHighlighted && "ring-2 ring-accent ring-offset-2 ring-offset-canvas")}
+                    {...introItemProps(index)}>
+                    <div className="market-library-card__cover relative overflow-hidden" aria-hidden="true">
+                      <MarketResourceCover record={coverRecord} />
                     </div>
                     <div className="market-library-card__body">
                     <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
-                      <div className="flex min-w-0 flex-[1_1_10rem] items-start gap-3">
-                        <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-raised text-accent">
-                          <KindIcon className="size-5" aria-hidden="true" />
-                        </span>
-                        <div className="min-w-0">
-                          <p className="text-xs font-semibold text-accent">{kind.label}</p>
-                          <h2 className="mt-0.5 line-clamp-2 text-sm font-bold text-fg">{head ? <Link href={`/market/resource/${encodeURIComponent(head.id)}`} className="hover:text-accent">{item.name}</Link> : item.name}</h2>
-                          <p className="mt-1 text-xs text-fg-3"><time dateTime={item.addedAt}>{formatMarketDate(item.addedAt)}</time> {t("추가", "added")}</p>
-                        </div>
+                      <div className="min-w-0 flex-[1_1_10rem]">
+                        <p className="text-xs font-semibold text-accent">{kind.label}</p>
+                        <h2 className="mt-0.5 line-clamp-2 text-sm font-bold text-fg">{head ? <Link href={`/market/resource/${encodeURIComponent(head.id)}`} className="hover:text-accent">{item.name}</Link> : item.name}</h2>
+                        <p className="mt-1 text-xs text-fg-3"><time dateTime={item.addedAt}>{formatMarketDate(item.addedAt)}</time> {t("추가", "added")}</p>
                       </div>
                       <span className={cn(
                         "shrink-0 rounded-full px-2 py-1 text-xs font-bold",
@@ -635,7 +678,7 @@ export function MarketCloudLibraryPage({ embedded = false }: { readonly embedded
                       {head ? (
                         <MarketCloudLibraryDeviceAction logicalPackId={item.logicalPackId} record={head} />
                       ) : (
-                        <div className="rounded-lg border border-warn/30 bg-warn/10 px-3 py-2 text-xs leading-relaxed text-fg-2">
+                        <div className="rounded-r-lg border-l-2 border-warn bg-warn/10 px-3 py-2 text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
                           {catalogMessage(item, t)}
                         </div>
                       )}
@@ -648,7 +691,7 @@ export function MarketCloudLibraryPage({ embedded = false }: { readonly embedded
                         className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 w-full" })}
                       >
                         {pendingItemId === item.id ? (
-                          <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />
+                          <LoaderCircle className="size-3.5 animate-spin motion-reduce:animate-none" aria-hidden="true" />
                         ) : view === "active" ? (
                           <Archive className="size-3.5" aria-hidden="true" />
                         ) : (
@@ -667,7 +710,7 @@ export function MarketCloudLibraryPage({ embedded = false }: { readonly embedded
           {visibleLoadState === "ready" && hasMore ? (
             <div className="mt-8 text-center">
               <button type="button" onClick={() => void loadMore()} disabled={loadingMore} className={buttonClass({ variant: "outline", size: "md", className: "min-h-11" })}>
-                {loadingMore ? <LoaderCircle className="size-4 animate-spin" aria-hidden="true" /> : null}
+                {loadingMore ? <LoaderCircle className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : null}
                 {loadingMore ? t("불러오는 중", "Loading") : t("더 보기", "Load more")}
               </button>
             </div>
@@ -688,7 +731,7 @@ export const MarketLibraryPage = MarketCloudLibraryPage;
 function StatusCard({ icon: Icon, text, spin = false }: { icon: typeof LoaderCircle; text: string; spin?: boolean }) {
   return (
     <div role="status" className="mt-8 flex items-center justify-center gap-2 rounded-xl border border-line bg-card p-8 text-sm text-fg-2">
-      <Icon className={cn("size-4", spin && "animate-spin")} aria-hidden="true" />
+      <Icon className={cn("size-4", spin && "animate-spin motion-reduce:animate-none")} aria-hidden="true" />
       {text}
     </div>
   );

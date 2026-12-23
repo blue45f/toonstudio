@@ -442,6 +442,35 @@ describe("MarketResourceDetailArticle actions and metadata", () => {
     fireEvent.change(seatsInput, { target: { value: "3" } });
     expect(screen.getByText(/선택된 라이선스의 허용 인원/u)).toBeTruthy();
   });
+
+  it("gates paid unacquired Studio CTA inside the get fold behind acquisition", () => {
+    const onOpenAcquisition = vi.fn();
+    const paidRecord = { ...marketRecord("brush"), catalog: { priceKrw: 4500 } };
+    const signedInSession: SessionContextValue = {
+      data: { user: { id: "user-1", name: "작가" }, token: null },
+      ready: true,
+      status: "authenticated",
+      update: async () => null,
+    };
+    render(
+      <MemoryRouter>
+        <SessionContext.Provider value={signedInSession}>
+          <MarketResourceDetailArticle
+            record={paidRecord}
+            relatedItems={[]}
+            staleSavedAt={null}
+            onRetry={() => undefined}
+            onOpenAcquisition={onOpenAcquisition}
+          />
+        </SessionContext.Provider>
+      </MemoryRouter>,
+    );
+    const buyBtn = screen.getByRole("button", { name: "구매하고 스튜디오에서 열기" });
+    expect(screen.queryByRole("link", { name: "스튜디오에 브러시 팩 설치" })).toBeNull();
+    fireEvent.click(buyBtn);
+    expect(onOpenAcquisition).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("button", { name: `${paidRecord.name} 장바구니 담기` })).toBeTruthy();
+  });
 });
 
 

@@ -4,6 +4,7 @@ import {
   brushPreviewData,
   filterPreviewData,
   marketFilterCss,
+  marketFilterOverlay,
   marketSceneReferenceImage,
   palettePreviewData,
   palettePreviewColors,
@@ -508,5 +509,77 @@ describe("marketFilterCss", () => {
     expect(marketFilterCss({})).toBe("contrast(1.15) saturate(1.2)");
     expect(marketFilterCss({ brightness: "1.2", enabled: true }))
       .toBe("contrast(1.15) saturate(1.2)");
+  });
+});
+
+describe("canonical studio brush keys & filter overlays", () => {
+  it("extracts canonical StudioBrushSnapshot keys and normalizes uppercase hex color", () => {
+    const record = makeBaseRecord({
+      kind: "brush",
+      entries: [
+        {
+          id: "brush-canonical",
+          name: "수채 워시",
+          kind: "brush",
+          delivery: {
+            mode: "portable-json",
+            mediaType: "application/vnd.toonstudio.brush+json",
+            payload: {
+              schemaVersion: 1,
+              resourceKind: "brush",
+              runtime: "studio-brush-v1",
+              definition: {
+                snapshot: {
+                  brushId: "watercolor",
+                  strokeWidth: 42,
+                  brushOpacity: 0.58,
+                  color: "#587F91",
+                  stabilizer: 3,
+                  pressureMinSize: 0.2,
+                  stampTuning: { flow: 0.65, hardness: 0.3, minSize: 0.1 },
+                },
+              },
+            },
+            byteSize: 160,
+            sha256: "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+          },
+        },
+      ],
+    });
+
+    expect(brushPreviewData(record)).toEqual([
+      {
+        name: "수채 워시",
+        family: "watercolor",
+        size: 42,
+        opacity: 0.58,
+        flow: 0.65,
+        hardness: 0.3,
+        color: "#587f91",
+        stabilizer: 3,
+        pressureMinSize: 0.2,
+        spacing: undefined,
+        blendMode: undefined,
+        tip: undefined,
+      },
+    ]);
+  });
+
+  it("builds engine-aware overlay descriptors with case-insensitive hex normalization", () => {
+    expect(marketFilterOverlay("duotone", { shadow: "#2A1F3D", highlight: "#FFD9B0" })).toEqual([
+      { kind: "duotone", shadow: "#2a1f3d", highlight: "#ffd9b0" },
+    ]);
+    expect(marketFilterOverlay("vignette", { darkness: 150, size: 5, roundness: 50, feather: 40 })).toEqual([
+      { kind: "vignette", darkness: 100, size: 10, roundness: 50, feather: 40 },
+    ]);
+    expect(marketFilterOverlay("moire-free-halftone-screentone", { dotSize: 3, screenAngleDeg: 75 })).toEqual([
+      { kind: "halftone", dotSize: 3, angleDeg: 75, opacity: 0.28 },
+    ]);
+    expect(marketFilterOverlay("poster-edges", { amount: 86, scale: 5 })).toEqual([
+      { kind: "poster-edges", amount: 86, scale: 5 },
+    ]);
+    expect(marketFilterOverlay("color-balance", { temperature: 35 })).toEqual([
+      { kind: "temperature", amount: 35 },
+    ]);
   });
 });

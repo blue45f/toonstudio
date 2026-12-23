@@ -32,7 +32,7 @@ const STATUS_META = {
     labelKo: "현재 조건 차단",
     labelEn: "Blocked for setup",
     icon: ShieldX,
-    className: "border-danger/35 bg-danger/10 text-danger",
+    className: "border-bad/35 bg-bad/10 text-bad",
   },
 } as const;
 

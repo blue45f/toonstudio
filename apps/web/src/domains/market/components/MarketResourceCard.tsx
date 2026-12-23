@@ -2,6 +2,7 @@ import { Eye, Heart, MessageSquare, ShieldCheck, ThumbsUp } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { marketDetailLink } from "../models/market-result-navigation";
+import { useMarketLibrary } from "../hooks/use-market-library";
 import { useMarketWishlist } from "../hooks/use-market-wishlist";
 import { marketKindMeta, marketLicenseMeta } from "../models/market-kind";
 import { marketKindArtForRecord } from "../models/market-kind-tiles";
@@ -56,6 +57,8 @@ export function MarketResourceCard({
   useBilingualI18nRevision();
   const kind = marketKindMeta(record.kind);
   const license = marketLicenseMeta(record.license);
+  const { isAcquired } = useMarketLibrary();
+  const acquired = isAcquired(record.id);
   const { isWishlisted, toggleWishlist, storageError } = useMarketWishlist();
   const price = useMarketCardPrice(record);
   const detailLink = marketDetailLink(record.id, returnTo);
@@ -151,6 +154,14 @@ export function MarketResourceCard({
             <span>{usageCondition}</span>
           </p>
           <div data-market-card-badges="" className="mt-1 flex flex-wrap items-center gap-1.5">
+            {acquired ? (
+              <span
+                data-market-acquired-badge="true"
+                className="inline-flex items-center rounded-full bg-good/15 px-2 py-0.5 text-xs font-semibold text-good"
+              >
+                {bi("보관됨", "Owned")}
+              </span>
+            ) : null}
             {reviewCountBadge}
             {helpfulCountBadge}
             <MarketProductionFitBadge record={record} />
@@ -292,10 +303,25 @@ export function MarketResourceCard({
         <Link {...detailLink} className="market-card__name">
           {record.name}
         </Link>
-        <span data-market-price={price.kind} className="market-card__price">
-          {price.label}
-          {price.caption ? <span className="sr-only">{price.caption}</span> : null}
-        </span>
+        {acquired ? (
+          <span className="inline-flex shrink-0 items-center gap-1.5">
+            <span
+              data-market-acquired-badge="true"
+              className="inline-flex items-center rounded-full bg-good/15 px-2 py-0.5 text-xs font-semibold text-good"
+            >
+              {bi("보관됨", "Owned")}
+            </span>
+            <span data-market-price={price.kind} className="market-card__price">
+              {price.label}
+              {price.caption ? <span className="sr-only">{price.caption}</span> : null}
+            </span>
+          </span>
+        ) : (
+          <span data-market-price={price.kind} className="market-card__price">
+            {price.label}
+            {price.caption ? <span className="sr-only">{price.caption}</span> : null}
+          </span>
+        )}
       </div>
 
       {storageError ? (

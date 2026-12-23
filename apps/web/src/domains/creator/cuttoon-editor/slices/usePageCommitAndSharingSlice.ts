@@ -14,6 +14,7 @@ import {
 import { EFFECT_EMOJIS, filterAssetsByLabel } from "../../studio-assets";
 import { type StudioPageCanvasSize, applyStudioPageCanvasSize } from "../../canvas/studio-page-canvas-size";
 import { appendStudioCommittedInkHandoff } from "../../render/skia-committed-ink-bridge";
+import { insertStudioAssetWithBundleCredit } from "../../catalog/studio-bundle-source-credit";
 import { createStudioCommunityAssetCredit } from "../../workspace/community-asset-license";
 import { isStudioPasteScopeCurrent } from "../../studio-edit-controls";
 import type { StudioGroupUniformResizeBounds } from "../../studio-group-uniform-resize";
@@ -42,6 +43,7 @@ import type { PageState } from "../../project/page-state";
 import type { StudioAssetShareOptions } from "../../assets/StudioAssetMenuPanel";
 import type { CreatorAssetReportReason } from "@/shared/lib/creator-asset-contract";
 import type { SharedAssetCatalogItem } from "@/platform/creator-client";
+import { getAuthUserId } from "@/domains/auth/public/session/auth-session-state";
 import { translateNow } from "@/shared/lib/i18n";
 import {
   filterStudioBgSceneCatalogSections, filterStudioEmeresCatalogSections, hasStudioFxPickerResults
@@ -132,7 +134,7 @@ export function usePageCommitAndSharingSlice({
     setSelectedId, selectedId, setMarqueeIds, marqueeIds, groupResizeRef, currentCanvasResizeSelectionIds
   } = workspacePersistenceSlice;
   const {
-    setTutorialHubOpen, setTutorialInitialId, announceDrawingShortcut, restoreDrawMode
+    setTutorialHubOpen, setTutorialInitialId, announceDrawingShortcut, restoreDrawMode, setColor
   } = filterBrushStateSlice;
   const {
     studioOptionalAssets, assets, assetsLoading, assetsLoaded, setAssetsLoaded, assetsRef, replaceStudioAssets,
@@ -492,7 +494,15 @@ export function usePageCommitAndSharingSlice({
             const compatibilityContext =
               await getProductStudioMarketplaceRuntimeCompatibility();
             return {
-              loadResource: getCreatorMarketplaceResource,
+              loadResource: async (id) => {
+                try { return await getCreatorMarketplaceResource(id); } catch (caught: unknown) {
+                  if (caught instanceof Error && (caught.name === "NotFoundError" || caught.message === "not-found")) throw caught;
+                  const { loadOfficialStarterMarketplaceRecordFallback } = await import("../../assets/marketplace-deep-link-auto-apply");
+                  const starter = await loadOfficialStarterMarketplaceRecordFallback(id);
+                  if (starter) return starter;
+                  throw caught;
+                }
+              },
               projectPack: (record) =>
                 projectCreatorMarketplaceRecordToStudioPack(
                   record,
@@ -518,6 +528,10 @@ export function usePageCommitAndSharingSlice({
                     );
                   guard.assertCurrent();
                   setStudioMarketplaceCloudSyncRetry(null);
+                  const syncedUserId = getAuthUserId();
+                  if (typeof window !== "undefined" && syncedUserId) {
+                    window.dispatchEvent(new CustomEvent("toonspectrum:market:library-changed", { detail: { userId: syncedUserId } }));
+                  }
                   return {
                     status: "synchronized" as const,
                     message: synchronized.message,
@@ -560,7 +574,9 @@ export function usePageCommitAndSharingSlice({
                 if (!isInsertCurrent()) return false;
                 const asset = await createStudioMarketplaceImageRecord(projectedAsset);
                 if (!isInsertCurrent()) return false;
-                return addRenderedImage(asset.dataUrl, asset.width, asset.height);
+                const inserted = insertStudioAssetWithBundleCredit(asset, addRenderedImage);
+                if (inserted) setMenu(null);
+                return inserted;
               },
             };
           },
@@ -569,8 +585,28 @@ export function usePageCommitAndSharingSlice({
 
       if (!isCurrentOperation() || outcome.status === "stale") return;
       if (outcome.status === "success") {
+        let finalMessage = outcome.message;
+        if (outcome.receipt?.kind === "package-installed") {
+          const [{ getCreatorMarketplaceResource }, { projectCreatorMarketplaceRecordToStudioPack }, { getProductStudioMarketplaceRuntimeCompatibility }, { applyInstalledStudioCreatorPackNow, loadOfficialStarterMarketplaceRecordFallback }] = await Promise.all([
+            import("@/platform/creator-marketplace-client"),
+            import("../../workspace/community-marketplace"),
+            import("../../assets/marketplace-runtime-compatibility"),
+            import("../../assets/marketplace-deep-link-auto-apply"),
+          ]);
+          const rec = await getCreatorMarketplaceResource(outcome.receipt.resourceId).catch(() => loadOfficialStarterMarketplaceRecordFallback(outcome.receipt!.resourceId));
+          const compat = rec ? await getProductStudioMarketplaceRuntimeCompatibility() : null;
+          const proj = rec && compat ? projectCreatorMarketplaceRecordToStudioPack(rec, compat) : null;
+          if (proj?.status === "installable" && isCurrentOperation()) {
+            const applied = await applyInstalledStudioCreatorPackNow(proj.pack, {
+              applySavedBrush: (saved) => forwardSlots.applySavedBrush(saved),
+              applyColor: (hex) => { setColor(hex); openInspectorRoute({ primary: "properties" }, isMobile ? "draw" : null); },
+              openStudioFilter: (kind, draft) => forwardSlots.openStudioFilter(kind, draft),
+            });
+            if (applied.status === "applied") { finalMessage = applied.message; announceDrawingShortcut(applied.message); }
+          }
+        }
         setError(null);
-        setStatusNotice(outcome.message);
+        setStatusNotice(finalMessage);
       } else {
         setStatusNotice(null);
         setError(outcome.message);
@@ -584,13 +620,17 @@ export function usePageCommitAndSharingSlice({
   // 마운트 직후가 아니라 퀵스타트 코치와 같은 "부팅 완료" 게이트 뒤에서 연다 — 작업/자동저장
   // 하이드레이션과 인스턴트 룸 부트스트랩이 지나가며 메뉴 상태를 재설정해, 먼저 연 자산
   // 메뉴가 닫히고 커뮤니티 딥링크가 유실되는 경합이 실브라우저에서 관측됐다(2026-08-27).
-  const assetMarketDeepLinkHandledRef = useRef(false);
+  const handledDeepLinkKeyRef = useRef<string | null>(null);
+  const deepLinkAssetMarket = params.get("assetMarket") ?? "";
+  const deepLinkInstallId = params.get("installMarketResource") ?? "";
   useEffect(() => {
     if (!uiBooleanPreferencesReady || !workHydrated || !autosaveChecked) return;
-    if (assetMarketDeepLinkHandledRef.current) return;
-    assetMarketDeepLinkHandledRef.current = true;
+    if (!deepLinkAssetMarket && !deepLinkInstallId) return;
+    const key = `${studioRoute.documentId ?? ""}:${deepLinkAssetMarket}:${deepLinkInstallId}`;
+    if (handledDeepLinkKeyRef.current === key) return;
+    handledDeepLinkKeyRef.current = key;
     void openAssetMarketDeepLink();
-  }, [uiBooleanPreferencesReady, workHydrated, autosaveChecked]);
+  }, [uiBooleanPreferencesReady, workHydrated, autosaveChecked, deepLinkAssetMarket, deepLinkInstallId, studioRoute.documentId]);
 
   // 빈 문서는 그리기로 열린다(감사 §2.1). 기존 문서는 문서별 마지막 도구를 복원하고 새 문서는 이전 프로젝트 도구를 누출하지 않는다.
   const initialToolDecision = useStudioDocumentScopedInitialToolSync({

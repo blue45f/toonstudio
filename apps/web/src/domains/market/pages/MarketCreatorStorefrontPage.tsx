@@ -305,7 +305,8 @@ export function MarketCreatorStorefrontPage({
     { label: t("내 소재", "My assets"), icon: Library, to: "/market/library" },
     { label: t("장바구니", "Cart"), icon: ShoppingCart, to: "/market/cart" },
   ];
-  const returnTo = `/market/browse?publisher=${encodeURIComponent(parsedPublisher)}`;
+  const storefrontSearch = searchParams.toString();
+  const returnTo = `/market/creator/${encodeURIComponent(parsedPublisher)}${storefrontSearch ? `?${storefrontSearch}` : ""}`;
 
   return (
     <Container size="wide" className="market-store py-2 sm:py-5">
@@ -401,6 +402,7 @@ export function MarketCreatorStorefrontPage({
               maxLength={CREATOR_MARKETPLACE_RESOURCE_QUERY_SEARCH_MAX_CHARACTERS}
               aria-label={t("배급자 스토어 내 검색", "Search within creator storefront")}
               placeholder={t("소재 이름", "Resource name")}
+              className="text-base sm:text-sm"
             />
             <button
               type="button"
@@ -410,6 +412,7 @@ export function MarketCreatorStorefrontPage({
                 updateParam((next) => next.delete("q"));
               }}
               aria-label={t("스토어 검색어 지우기", "Clear storefront search")}
+              className="inline-flex min-h-11 min-w-11 items-center justify-center"
             >
               <X size={18} aria-hidden="true" />
             </button>
@@ -480,6 +483,7 @@ export function MarketCreatorStorefrontPage({
             <MarketResourceCard
               key={record.id}
               record={record}
+              returnTo={returnTo}
               onQuickPreview={onQuickPreview ?? setQuickPreviewRecord}
             />
           ))}
@@ -498,7 +502,7 @@ export function MarketCreatorStorefrontPage({
             disabled={page.loadingMore}
             className={buttonClass({ variant: "outline", size: "md", className: "min-h-11 gap-1.5" })}
           >
-            {page.loadingMore ? <RefreshCw className="size-4 animate-spin" aria-hidden="true" /> : null}
+            {page.loadingMore ? <RefreshCw className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : null}
             {page.loadingMore ? t("불러오는 중", "Loading") : t("더 보기", "Show more")}
           </button>
         </div>
@@ -507,6 +511,9 @@ export function MarketCreatorStorefrontPage({
       <MarketRecentlyViewedStrip />
       <MarketQuickPreviewDialog
         record={quickPreviewRecord}
+        items={displayedItems}
+        onPreview={setQuickPreviewRecord}
+        returnTo={returnTo}
         onClose={() => setQuickPreviewRecord(null)}
       />
     </Container>

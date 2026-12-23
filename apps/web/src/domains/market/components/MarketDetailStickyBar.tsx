@@ -11,7 +11,8 @@ import { useMarketWishlist } from "../hooks/use-market-wishlist";
 import { useMarketGuestLoginNoticeState } from "../hooks/use-market-guest-login-notice";
 
 import { MarketGuestLoginNotice } from "./MarketGuestLoginNotice";
-import { marketKindMeta } from "../models/market-kind";
+import { useMarketCardPrice } from "./use-market-card-price";
+import { marketKindMeta, marketLicenseMeta } from "../models/market-kind";
 import {
   MARKET_GUEST_LOGIN_NOTICE_STICKY_ID,
   marketGuestLoginNoticeDescribedBy,
@@ -21,6 +22,7 @@ import type { MarketStudioHandoff } from "../models/market-studio-handoff";
 import type { CreatorMarketplaceResourceRecord } from "@/shared/lib/creator-marketplace-resource-contract";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 import { useOverlayClearance } from "@/shared/lib/overlay-clearance";
 import Link from "@/shared/navigation/router-link";
@@ -39,10 +41,13 @@ export function MarketDetailStickyBar({
   const [visible, setVisible] = useState(false);
   const barRef = useRef<HTMLElement>(null);
   useOverlayClearance(barRef, visible);
+  const t = useBilingual("MarketDetailStickyBar");
   const { isWishlisted, toggleWishlist } = useMarketWishlist();
   const { isAcquired } = useMarketLibrary();
   const wishlisted = isWishlisted(record.id);
   const acquired = isAcquired(record.id);
+  const price = useMarketCardPrice(record);
+  const requiresPurchase = (price.kind === "paid" || price.kind === "paid-unknown") && !acquired;
   // 게스트 사전 고지(P-3): 스티키 획득 버튼 옆에도 로그인 필요를 먼저 보인다.
   // 클릭 시 로그인 연결은 부모(상세 아티클)의 onOpenAcquisition이 같은 판정으로 수행한다.
   const guestLoginState = useMarketGuestLoginNoticeState();
@@ -81,14 +86,14 @@ export function MarketDetailStickyBar({
       style={{ bottom: "max(0px, calc(var(--site-float-base, 1rem) - 1rem))" }}
       className={cn(
         "fixed bottom-0 inset-x-0 z-40 [--site-control-size:48px] border-t border-line/80 bg-card/90 px-4 py-2.5 shadow-xl",
-        "animate-fade-up duration-200",
+        "animate-fade-up duration-200 motion-reduce:animate-none",
       )}
     >
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2">
         {/* Left info */}
         <div className="flex w-full min-w-0 items-center gap-3 sm:w-auto">
           <div className="hidden size-9 shrink-0 items-center justify-center rounded-lg bg-raised text-accent font-bold sm:flex">
-            <kind.icon className="size-4.5" />
+            <kind.icon className="size-4.5" aria-hidden="true" />
           </div>
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2">
@@ -99,8 +104,8 @@ export function MarketDetailStickyBar({
                 v{record.resourceVersion}
               </span>
             </div>
-            <p className="hidden text-xs text-fg-3 sm:block">
-              {record.publisher.name} · <span className="text-good font-semibold">라이선스 조건 확인</span>
+            <p className="hidden text-xs text-fg-3 sm:block [word-break:keep-all]">
+              {record.publisher.name} · <span className="text-good font-semibold">{record.license ? marketLicenseMeta(record.license).label : "이용 조건 확인"}</span>
             </p>
           </div>
           {!acquired ? <MarketGuestLoginNotice
@@ -133,7 +138,7 @@ export function MarketDetailStickyBar({
 
           {acquired ? (
             <span className="hidden sm:inline-flex items-center gap-1 rounded-lg bg-good/15 px-3 py-1.5 text-xs font-semibold text-good">
-              <Check className="size-3.5" /> 소장 중
+              <Check className="size-3.5" aria-hidden="true" /> 소장 중
             </span>
           ) : (
             <>
@@ -150,23 +155,44 @@ export function MarketDetailStickyBar({
                   className: "h-auto min-h-12 min-w-12 flex-1 basis-0 whitespace-normal py-2 pointer-coarse:h-auto sm:flex-none sm:basis-auto gap-1.5 border-accent text-accent hover:bg-accent/10",
                 })}
               >
-                <Download className="size-3.5 shrink-0" />
+                <Download className="size-3.5 shrink-0" aria-hidden="true" />
                 <span className="min-w-0 whitespace-normal text-center leading-5">내 소재에 추가</span>
               </button>
             </>
           )}
 
-          <Link
-            href={studioHandoff.href}
-            className={buttonClass({
-              variant: "solid",
-              size: "sm",
-              className: "h-auto min-h-12 min-w-12 flex-[1.4] basis-0 sm:flex-1 sm:basis-auto whitespace-normal py-2 pointer-coarse:h-auto [--site-control-size:48px] gap-1.5",
-            })}
-          >
-            <StudioActionIcon className="size-3.5 shrink-0" aria-hidden="true" />
-            <span className="min-w-0 whitespace-normal text-center leading-5">{studioHandoff.actionLabel}</span>
-          </Link>
+          {requiresPurchase ? (
+            <button
+              type="button"
+              onClick={onOpenAcquisition}
+              aria-describedby={marketGuestLoginNoticeDescribedBy(
+                guestLoginState,
+                MARKET_GUEST_LOGIN_NOTICE_STICKY_ID,
+              )}
+              className={buttonClass({
+                variant: "solid",
+                size: "sm",
+                className: "h-auto min-h-12 min-w-12 flex-[1.4] basis-0 sm:flex-1 sm:basis-auto whitespace-normal py-2 pointer-coarse:h-auto [--site-control-size:48px] gap-1.5 [word-break:keep-all]",
+              })}
+            >
+              <StudioActionIcon className="size-3.5 shrink-0" aria-hidden="true" />
+              <span className="min-w-0 whitespace-normal text-center leading-5">
+                {t("구매하고 열기", "Buy & open")}
+              </span>
+            </button>
+          ) : (
+            <Link
+              href={studioHandoff.href}
+              className={buttonClass({
+                variant: "solid",
+                size: "sm",
+                className: "h-auto min-h-12 min-w-12 flex-[1.4] basis-0 sm:flex-1 sm:basis-auto whitespace-normal py-2 pointer-coarse:h-auto [--site-control-size:48px] gap-1.5",
+              })}
+            >
+              <StudioActionIcon className="size-3.5 shrink-0" aria-hidden="true" />
+              <span className="min-w-0 whitespace-normal text-center leading-5">{studioHandoff.actionLabel}</span>
+            </Link>
+          )}
         </div>
       </div>
     </aside>

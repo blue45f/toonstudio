@@ -1,7 +1,9 @@
 "use no memo";
 import "./studio-host-status-i18n";
 import { StudioColorProofProvider } from "./color/StudioColorProofContext";
-import { Suspense } from "react";
+import { sanitizeBrushSnapshot } from "./brush/studio-brush-library";
+import { Suspense, useEffect, useMemo } from "react";
+import { StudioMarketplaceApplyProvider } from "./assets/StudioMarketplaceApplyContext";
 import {
   StudioFormalSaveDialogMount as StudioFormalSaveDialog
 } from "./save-first/StudioFormalSaveDialogMount";
@@ -281,14 +283,83 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     studioSaveLocale, setError, formalSaveOpen, setFormalSaveOpen, formalSaveBusy, formalSaveError,
     setFormalSaveError, formalSaveFirstSave, formalSaveProjectTitle, markStudioDocumentChanged,
     setStatusNotice, pagesHistoryRef, pagesHiRef, pages, currentPageId, currentPageIdRef, masterEditMode,
-    master, activePage, webtoonAssistantDocumentAnalysis, activePageMutationLocked
+    master, activePage, webtoonAssistantDocumentAnalysis, activePageMutationLocked,
+    collaborationDocumentLocked, activeSurfaceReviewLocked
   } = editorNavigationCrdtSlice;
   const {
     canvasH, canvasW, hybridDccRouteRequested, hybridDccRouteAccess, flushHybridDccWorkspacePersistence,
     closeHybridDccWorkspace
   } = artboardMacroSlice;
   const { projectBackupUnavailableReason, initialRecoveryBlocked, setTool, setSelectedId } = workspacePersistenceSlice;
-  const { announceDrawingShortcut, color } = filterBrushStateSlice;
+  const { announceDrawingShortcut, applyToolOperationSnapshotRef, color, rememberColor, setColor } = filterBrushStateSlice;
+  const { setMenu, openInspectorRoute, isMobile } = workspacePanelsSlice;
+  const { openBackground3dFromMenu, setBg3dInitialScene } = brushMenuAndSceneAdmissionSlice;
+  const { setSceneSimilarAnchorId } = pageCommitAndSharingSlice;
+  const { openStudioFilter } = rasterFilterDialogSlice;
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const onBrushMarketImport = (event: Event): void => {
+      if (!(event instanceof CustomEvent)) return;
+      const raw = (event.detail as { snapshot?: unknown } | null)?.snapshot;
+      if (!raw || typeof raw !== "object" || Array.isArray(raw)) return;
+      const record = raw as Record<string, unknown>;
+      if (typeof record.brushId !== "string" || !record.brushDynamics || typeof record.brushDynamics !== "object") return;
+      applyToolOperationSnapshotRef.current(sanitizeBrushSnapshot(record).snapshot);
+    };
+    window.addEventListener("toonspectrum:brush-studio-market-import", onBrushMarketImport);
+    return () => { window.removeEventListener("toonspectrum:brush-studio-market-import", onBrushMarketImport); };
+  }, [applyToolOperationSnapshotRef]);
+  const marketplaceApplyValue = useMemo(() => ({
+    applyInstalledPack: async (
+      pack: import("./workspace/creator-pack-catalog").StudioCreatorPackDefinition,
+      options?: import("./assets/marketplace-deep-link-auto-apply").StudioMarketplacePackApplyOptions,
+    ) => {
+      const { applyInstalledStudioCreatorPackNow } = await import("./assets/marketplace-deep-link-auto-apply");
+      const result = await applyInstalledStudioCreatorPackNow(pack, {
+        applySavedBrush: (saved) => forwardSlots.applySavedBrush(saved),
+        applyColor: (hex) => {
+          setColor(hex);
+          rememberColor(hex);
+          openInspectorRoute({ primary: "properties" }, isMobile ? "draw" : null);
+        },
+        openStudioFilter: (kind, draft) => openStudioFilter(kind, draft),
+      }, options);
+      if (result.status === "applied") { setError(null); setStatusNotice(result.message); announceDrawingShortcut(result.message); return result; }
+      if (result.status === "skipped") { return { status: "error" as const, message: "필터 미리보기를 열지 못했어요. 상단 오류 안내를 확인해 주세요." }; }
+      setError(result.message);
+      return result;
+    },
+    openBundledPack: async (pack: import("./workspace/creator-pack-catalog").StudioCreatorPackDefinition) => {
+      const { openStudioMarketplaceCatalog } = await import("./assets/marketplace-catalog-open");
+      const result = await openStudioMarketplaceCatalog(pack, {
+        isCurrent: () => true,
+        canMutate: () => !collaborationDocumentLocked && !activeSurfaceReviewLocked,
+        openTemplate: (id) => { setMenu("scene"); setSceneSimilarAnchorId(id); },
+        openBackground3d: openBackground3dFromMenu,
+        setInitialScene: setBg3dInitialScene,
+      });
+      if (result.status === "opened") { setError(null); setStatusNotice(result.message); }
+      else { setError(result.message); }
+      return result;
+    },
+    placeCc0ModelIn3d: (_instance: import("./assets/cc0-asset-delivery").StudioCc0SceneObjectInstance, asset: import("./assets/cc0-asset-delivery").StudioCc0Asset) => {
+      setStatusNotice(`“${asset.name}” 3D 모델을 편집기에 불러오고 있어요…`);
+      void import("./assets/marketplace-cc0-model")
+        .then(({ prepareStudioMarketplaceCc0ModelScene }) =>
+          prepareStudioMarketplaceCc0ModelScene(asset.id, { isCurrent: () => true }),
+        )
+        .then((scene) => {
+          openBackground3dFromMenu();
+          setBg3dInitialScene(scene);
+          setError(null);
+          setStatusNotice(`“${asset.name}” 3D 모델을 편집기에 열었어요. 구도를 맞춘 뒤 컷에 삽입하세요.`);
+        })
+        .catch((caught: unknown) => {
+          setError(caught instanceof Error && caught.message.trim() ? caught.message : "3D 모델을 열지 못했어요.");
+        });
+      return true;
+    },
+  }), [activeSurfaceReviewLocked, announceDrawingShortcut, collaborationDocumentLocked, forwardSlots, isMobile, openBackground3dFromMenu, openInspectorRoute, openStudioFilter, rememberColor, setBg3dInitialScene, setColor, setError, setMenu, setSceneSimilarAnchorId, setStatusNotice]);
   const {
     webtoonAssistantOpen, setWebtoonAssistantOpen, aiSuperSuiteOpen, setAiSuperSuiteOpen
   } = sceneRecoveryTimelineSlice;
@@ -318,7 +389,9 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
         onCloseWorkbench={closeHybridDccWorkspace}
         onFlushWorkspacePersistence={flushHybridDccWorkspacePersistence}
       >
+        <StudioMarketplaceApplyProvider value={marketplaceApplyValue}>
         {editorSurface}
+        </StudioMarketplaceApplyProvider>
         {renderEpisodeHandoff?.({
           pages, writable: !activePageMutationLocked && !masterEditMode && master.elements.length === 0
             && !initialRecoveryBlocked && projectBackupUnavailableReason === null,

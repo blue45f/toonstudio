@@ -13,6 +13,17 @@ import {
 import type { CreatorMarketplaceResourceRecord } from "@/shared/lib/creator-marketplace-resource-contract";
 
 const HEX_COLOR_PATTERN = /^#[0-9a-f]{6}$/u;
+const HEX_COLOR_INSENSITIVE_PATTERN = /^#[0-9a-f]{6}$/iu;
+
+function normalizeHexColor(value: unknown): string | undefined {
+  if (typeof value !== "string") return undefined;
+  const trimmed = value.trim();
+  return HEX_COLOR_INSENSITIVE_PATTERN.test(trimmed) ? trimmed.toLowerCase() : undefined;
+}
+
+function clampNumber(value: number, min: number, max: number): number {
+  return Math.max(min, Math.min(max, value));
+}
 
 /**
  * 저장 시점 버전 차이로 entries가 배열이 아닌 레코드가 와도 프리뷰 추출이
@@ -35,7 +46,16 @@ export interface BrushPreviewData {
   readonly hardness?: number;
   readonly color?: string;
   readonly tip?: string;
+  readonly stabilizer?: number;
+  readonly pressureMinSize?: number;
 }
+
+export type FilterOverlayDescriptor =
+  | { readonly kind: "duotone"; readonly shadow: string; readonly highlight: string }
+  | { readonly kind: "vignette"; readonly darkness: number; readonly size: number; readonly roundness: number; readonly feather: number }
+  | { readonly kind: "halftone"; readonly dotSize: number; readonly angleDeg: number; readonly opacity: number }
+  | { readonly kind: "poster-edges"; readonly amount: number; readonly scale: number }
+  | { readonly kind: "temperature"; readonly amount: number };
 
 export interface FilterPreviewData {
   readonly name: string;
@@ -115,17 +135,55 @@ export function brushPreviewData(
     const definition = entry.delivery.payload.definition as { snapshot?: Record<string, unknown> };
     const snapshot = definition?.snapshot;
     if (snapshot && typeof snapshot === "object") {
+      const stampTuning =
+        snapshot.stampTuning && typeof snapshot.stampTuning === "object" && !Array.isArray(snapshot.stampTuning)
+          ? (snapshot.stampTuning as Record<string, unknown>)
+          : undefined;
+      const stabilizer = typeof snapshot.stabilizer === "number" ? snapshot.stabilizer : undefined;
+      const pressureMinSize =
+        typeof snapshot.pressureMinSize === "number"
+          ? snapshot.pressureMinSize
+          : typeof stampTuning?.minSize === "number"
+            ? stampTuning.minSize
+            : undefined;
       items.push({
         name: entry.name,
-        size: typeof snapshot.size === "number" ? snapshot.size : undefined,
-        opacity: typeof snapshot.opacity === "number" ? snapshot.opacity : undefined,
-        flow: typeof snapshot.flow === "number" ? snapshot.flow : undefined,
+        size:
+          typeof snapshot.strokeWidth === "number"
+            ? snapshot.strokeWidth
+            : typeof snapshot.size === "number"
+              ? snapshot.size
+              : undefined,
+        opacity:
+          typeof snapshot.brushOpacity === "number"
+            ? snapshot.brushOpacity
+            : typeof snapshot.opacity === "number"
+              ? snapshot.opacity
+              : undefined,
+        flow:
+          typeof snapshot.flow === "number"
+            ? snapshot.flow
+            : typeof stampTuning?.flow === "number"
+              ? stampTuning.flow
+              : undefined,
         spacing: typeof snapshot.spacing === "number" ? snapshot.spacing : undefined,
-        family: typeof snapshot.family === "string" ? snapshot.family : undefined,
+        family:
+          typeof snapshot.brushId === "string"
+            ? snapshot.brushId
+            : typeof snapshot.family === "string"
+              ? snapshot.family
+              : undefined,
         blendMode: typeof snapshot.blendMode === "string" ? snapshot.blendMode : undefined,
-        hardness: typeof snapshot.hardness === "number" ? snapshot.hardness : undefined,
-        color: typeof snapshot.color === "string" && HEX_COLOR_PATTERN.test(snapshot.color) ? snapshot.color : undefined,
+        hardness:
+          typeof snapshot.hardness === "number"
+            ? snapshot.hardness
+            : typeof stampTuning?.hardness === "number"
+              ? stampTuning.hardness
+              : undefined,
+        color: normalizeHexColor(snapshot.color),
         tip: typeof snapshot.tip === "string" ? snapshot.tip : undefined,
+        ...(stabilizer !== undefined ? { stabilizer } : {}),
+        ...(pressureMinSize !== undefined ? { pressureMinSize } : {}),
       });
     }
   }
@@ -153,6 +211,71 @@ export function marketFilterCss(
   if (typeof values.grayscale === "number") filters.push(`grayscale(${values.grayscale})`);
   if (typeof values.invert === "number") filters.push(`invert(${values.invert})`);
   return filters.length > 0 ? filters.join(" ") : "contrast(1.15) saturate(1.2)";
+}
+
+/**
+ * 엔진 종류와 파라미터를 브라우저 미리보기용 오버레이 기술자로 바꾼다.
+ * CSS filter로 표현할 수 없는 듀오톤·비네트·하프톤·포스터 윤곽선·색온도를
+ * 실제 렌더 근사 레이어로 그릴 때 사용한다.
+ */
+export function marketFilterOverlay(
+  engine: string,
+  values: Record<string, number | string | boolean>,
+): readonly FilterOverlayDescriptor[] {
+  const normalizedEngine = engine.trim().toLowerCase();
+  const overlays: FilterOverlayDescriptor[] = [];
+
+  const shadow = normalizeHexColor(values.shadow);
+  const highlight = normalizeHexColor(values.highlight);
+  if ((normalizedEngine.includes("duotone") || (shadow && highlight)) && shadow && highlight) {
+    overlays.push({ kind: "duotone", shadow, highlight });
+  }
+
+  const vignetteRequested =
+    normalizedEngine.includes("vignette")
+    || values.vignette === true
+    || typeof values.darkness === "number";
+  if (vignetteRequested) {
+    overlays.push({
+      kind: "vignette",
+      darkness: typeof values.darkness === "number" ? clampNumber(values.darkness, 0, 100) : 45,
+      size: typeof values.size === "number" ? clampNumber(values.size, 10, 100) : 60,
+      roundness: typeof values.roundness === "number" ? clampNumber(values.roundness, 0, 100) : 50,
+      feather: typeof values.feather === "number" ? clampNumber(values.feather, 0, 100) : 50,
+    });
+  }
+
+  if (normalizedEngine.includes("halftone") || normalizedEngine.includes("screentone")) {
+    overlays.push({
+      kind: "halftone",
+      dotSize: typeof values.dotSize === "number" ? clampNumber(values.dotSize, 1.5, 6) : 2.2,
+      angleDeg: typeof values.screenAngleDeg === "number" ? values.screenAngleDeg : typeof values.angle === "number" ? values.angle : 45,
+      opacity: typeof values.opacity === "number" ? clampNumber(values.opacity, 0.1, 0.7) : 0.28,
+    });
+  }
+
+  if (normalizedEngine.includes("poster")) {
+    overlays.push({
+      kind: "poster-edges",
+      amount: typeof values.amount === "number" ? clampNumber(values.amount, 0, 100) : 70,
+      scale: typeof values.scale === "number" ? clampNumber(values.scale, 2, 12) : 5,
+    });
+  }
+
+  const temperature =
+    typeof values.temperature === "number"
+      ? values.temperature
+      : typeof values.warmth === "number"
+        ? values.warmth
+        : 0;
+  if (temperature !== 0) {
+    overlays.push({
+      kind: "temperature",
+      amount: clampNumber(temperature, -100, 100),
+    });
+  }
+
+  return overlays;
 }
 
 export function filterPreviewData(

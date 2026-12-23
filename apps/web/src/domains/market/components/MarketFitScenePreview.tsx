@@ -1,7 +1,11 @@
-import { ArrowRight, BookmarkPlus, FolderOpen, Images } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { ArrowRight, BookmarkCheck, BookmarkPlus, FolderOpen, Images, LoaderCircle, LogIn } from "lucide-react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useInRouterContext } from "react-router-dom";
 
+import { useMarketCart } from "../hooks/use-market-cart";
+import { useMarketGuestLoginNoticeState } from "../hooks/use-market-guest-login-notice";
+import { useMarketLibrary } from "../hooks/use-market-library";
+import { shouldInterceptMarketAcquireAsLogin } from "../models/market-guest-login-notice";
 import {
   marketProductionFitReasonLine,
 } from "../models/market-production-fit";
@@ -13,8 +17,11 @@ import {
 
 import type { MarketProductionFitEvaluation } from "../models/market-production-fit";
 
+import { MarketInteractivePreviewStage } from "./MarketInteractivePreviewStage";
 import { MarketResourceCover } from "./MarketResourceCover";
+import { useMarketCardPrice } from "./use-market-card-price";
 
+import { requestAuthModalOpen } from "@/domains/auth/public/session/auth-modal-intent";
 import type { CreatorMarketplaceResourceRecord } from "@/shared/lib/creator-marketplace-resource-contract";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
@@ -82,20 +89,60 @@ export function MarketFitScenePreview({
   studioTargetHref,
 }: MarketFitScenePreviewProps) {
   const t = useBilingual("MarketFitScenePreview");
+  const { isAcquired, acquireResourceWithOutcome } = useMarketLibrary();
+  const { removeFromCart } = useMarketCart();
+  const price = useMarketCardPrice(record);
+  const guestLoginState = useMarketGuestLoginNoticeState();
+  const guestMustLogin = shouldInterceptMarketAcquireAsLogin(guestLoginState);
   const [sceneId, setSceneId] = useState<FitLabSceneId>(FIT_LAB_SCENES[0].id);
   const [opacity, setOpacity] = useState(65);
   const [scale, setScale] = useState(80);
+  const [saving, setSaving] = useState(false);
+  const [saveState, setSaveState] = useState<"idle" | "confirmed" | "rejected" | "unknown">("idle");
 
+  useEffect(() => {
+    setSaveState("idle");
+    setSaving(false);
+  }, [record.id]);
+
+  const acquired = isAcquired(record.id);
+  const requiresPurchase = (price.kind === "paid" || price.kind === "paid-unknown") && !acquired;
   const scene = FIT_LAB_SCENES.find((candidate) => candidate.id === sceneId) ?? FIT_LAB_SCENES[0];
   const filter = record.kind === "filter" ? filterPreviewData(record)?.[0] : undefined;
   const reason = marketProductionFitReasonLine(evaluation);
   const sceneLabel = t(scene.ko, scene.en);
-  const fitReturnHref = `/market/fit?slug=${encodeURIComponent(record.packageId)}`;
+  const fitReturnHref = `/market/fit-lab?slug=${encodeURIComponent(record.id)}`;
   const handoff = marketStudioHandoff(record, "no-verified-receipt", studioTargetHref, {
     activeProjectId,
     returnTo: fitReturnHref,
   });
   const shelfHref = marketProjectAssetShelfHref(record.id, activeProjectId);
+  const detailHref = `/market/resource/${encodeURIComponent(record.id)}`;
+
+  const handleSaveToLibrary = async () => {
+    if (saving || acquired) return;
+    if (guestMustLogin) {
+      requestAuthModalOpen({
+        reason: "protected-action",
+        source: "market-resource-library",
+        mode: "login",
+      });
+      return;
+    }
+    setSaving(true);
+    setSaveState("idle");
+    try {
+      const outcome = await acquireResourceWithOutcome(record);
+      if (outcome.state === "confirmed" && outcome.current) {
+        removeFromCart(record.id);
+      }
+      setSaveState(outcome.state);
+    } catch {
+      setSaveState("unknown");
+    } finally {
+      setSaving(false);
+    }
+  };
 
   return (
     <section
@@ -274,6 +321,10 @@ export function MarketFitScenePreview({
         </div>
       </div>
 
+      <div className="mt-4 overflow-hidden rounded-[12px] border border-line bg-card empty:hidden">
+        <MarketInteractivePreviewStage record={record} cover={null} compact />
+      </div>
+
       <div
         data-testid="market-fit-scene-handoff-bar"
         className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3.5 [word-break:keep-all]"
@@ -304,7 +355,7 @@ export function MarketFitScenePreview({
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <SafeFitLink
-            href={handoff.href}
+            href={requiresPurchase ? detailHref : handoff.href}
             testId="fit-scene-apply-studio-cta"
             className={buttonClass({
               variant: evaluation.status === "blocked" ? "outline" : "solid",
@@ -312,29 +363,91 @@ export function MarketFitScenePreview({
               className: "min-h-11 gap-1.5 rounded-[10px] px-4 text-xs font-semibold",
             })}
           >
-            <span>{t("내 원고에 바로 적용", "Apply to my manuscript")}</span>
+            <span>
+              {requiresPurchase
+                ? t("상세에서 구매·적용", "Buy & apply on detail")
+                : t("내 원고에 바로 적용", "Apply to my manuscript")}
+            </span>
             <ArrowRight className="size-3.5" aria-hidden="true" />
           </SafeFitLink>
+          {acquired || saveState === "confirmed" ? (
+            <SafeFitLink
+              href={shelfHref}
+              testId="fit-scene-save-library-cta"
+              className={buttonClass({
+                variant: "outline",
+                size: "sm",
+                className: "min-h-11 gap-1.5 rounded-[10px] border-good/40 px-3.5 text-xs font-semibold text-good",
+              })}
+            >
+              <BookmarkCheck className="size-3.5" aria-hidden="true" />
+              <span>{t("내 소재함에서 보기", "View in my materials")}</span>
+            </SafeFitLink>
+          ) : (
+            <button
+              type="button"
+              data-testid="fit-scene-save-library-cta"
+              disabled={saving}
+              onClick={() => void handleSaveToLibrary()}
+              className={buttonClass({
+                variant: "outline",
+                size: "sm",
+                className: "min-h-11 gap-1.5 rounded-[10px] px-3.5 text-xs font-semibold",
+              })}
+            >
+              {saving ? (
+                <LoaderCircle className="size-3.5 animate-spin motion-reduce:animate-none" aria-hidden="true" />
+              ) : guestMustLogin ? (
+                <LogIn className="size-3.5" aria-hidden="true" />
+              ) : (
+                <BookmarkPlus className="size-3.5" aria-hidden="true" />
+              )}
+              <span>
+                {saving
+                  ? t("담는 중…", "Saving…")
+                  : guestMustLogin
+                    ? t("로그인하고 소재함에 담기", "Sign in to save")
+                    : t("내 소재함에 담기", "Save to my materials")}
+              </span>
+            </button>
+          )}
           <SafeFitLink
             href={shelfHref}
-            testId="fit-scene-save-library-cta"
+            testId="fit-scene-open-shelf-link"
             className={buttonClass({
-              variant: "outline",
+              variant: "ghost",
               size: "sm",
-              className: "min-h-11 gap-1.5 rounded-[10px] px-3.5 text-xs font-semibold",
+              className: "min-h-11 gap-1.5 rounded-[10px] px-3 text-xs font-semibold text-fg-2",
             })}
           >
-            <BookmarkPlus className="size-3.5" aria-hidden="true" />
-            <span>{t("내 소재함에 담기", "Save to my materials")}</span>
+            <FolderOpen className="size-3.5" aria-hidden="true" />
+            <span>{t("보관함 열기", "Open shelf")}</span>
           </SafeFitLink>
         </div>
+        {saveState === "confirmed" ? (
+          <p role="status" className="w-full text-xs font-medium text-good [word-break:keep-all]">
+            {t("내 소재함에 담았어요. 보관함에서 바로 확인하거나 원고에 이어서 쓸 수 있어요.", "Saved to your materials. Open your shelf or continue in your manuscript.")}
+          </p>
+        ) : saveState === "rejected" ? (
+          <p role="alert" className="w-full text-xs font-medium text-bad [word-break:keep-all]">
+            {t("지금 바로 담지 못했어요. 결제나 사용권 조건을 소재 상세에서 확인해 주세요.", "Could not save right now. Check payment or license terms on the resource detail page.")}
+          </p>
+        ) : saveState === "unknown" ? (
+          <p role="status" className="w-full text-xs font-medium text-warn [word-break:keep-all]">
+            {t("보관 결과를 아직 확인하지 못했어요. 내 소재함에서 다시 확인해 주세요.", "Could not confirm the save yet. Check your materials shelf.")}
+          </p>
+        ) : guestMustLogin ? (
+          <p className="w-full text-xs text-fg-3 [word-break:keep-all]">
+            {t("계정 소재함에 담으려면 로그인이 필요해요. 장면 미리보기는 계속 이용할 수 있어요.", "Sign in to save to your account shelf. You can still preview on scenes freely.")}
+          </p>
+        ) : null}
       </div>
 
       <p className="mt-3 text-xs leading-relaxed text-fg-3">
         {filter
           ? t(
-              "필터의 manifest 파라미터를 브라우저 CSS로 근사해 선택한 장면에 적용한 참고 합성이에요. 실제 Studio 렌더와 다를 수 있어요.",
-              "A reference composite that approximates the filter's manifest parameters with browser CSS on the selected scene. It may differ from the actual Studio render.",
+              "필터 설정값을 브라우저 CSS로 근사해 선택한 장면에 적용한 참고 합성이에요. 실제 Studio 렌더와 다를 수 있어요.",
+              "A reference composite that approximates the filter settings with browser CSS on the selected scene. It may differ from the actual Studio render.",
             )
           : t(
               "마켓 표지 레이어를 실제 배경 이미지 위에 겹친 참고 합성이에요. 실제 Studio 렌더와 다를 수 있어요.",

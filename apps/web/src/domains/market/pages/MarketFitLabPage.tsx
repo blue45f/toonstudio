@@ -11,7 +11,7 @@ import {
   SlidersHorizontal,
   X,
 } from "lucide-react";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
 import { MarketFitScenePreview } from "../components/MarketFitScenePreview";
@@ -19,6 +19,7 @@ import { MarketFitVisualHeroStrip } from "../components/MarketFitVisualHeroStrip
 import { MarketFitVisualSummaryBar } from "../components/MarketFitVisualSummaryBar";
 import { MarketNavHeader } from "../components/MarketNavHeader";
 import { MarketProductionProfileEditor } from "../components/MarketProductionProfileEditor";
+import { MarketQuickPreviewDialog } from "../components/MarketQuickPreviewDialog";
 import { MarketResourceCard } from "../components/MarketResourceCard";
 import { StaleNoticeBar } from "../components/StaleNoticeBar";
 import { useMarketProductionProfile } from "../hooks/use-market-production-profile";
@@ -29,6 +30,7 @@ import {
   marketProductionFitReasonLine,
   marketProductionFitSearchText,
   type MarketProductionFitStatus,
+  type MarketProductionProfile,
 } from "../models/market-production-fit";
 import { buildMarketFitReportCsv } from "../models/market-fit-report-csv";
 
@@ -49,7 +51,9 @@ import { buttonClass } from "@/shared/components/ui/button-utils";
 import {
   CREATOR_MARKETPLACE_RESOURCE_QUERY_SEARCH_MAX_CHARACTERS,
   CreatorMarketplaceResourcePublisherQuerySchema,
+  type CreatorMarketplaceResourceRecord,
 } from "@/shared/lib/creator-marketplace-resource-contract";
+import { CREATOR_MARKETPLACE_STARTER_RECORDS } from "@/shared/lib/creator-marketplace-starter-catalog";
 import { useI18n, useT } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
@@ -58,6 +62,38 @@ import { useDocumentTitle, useMetaDescription, usePageSocialMeta } from "@/share
 const PAGE_SIZE = 20;
 
 export type FitFilter = "all" | MarketProductionFitStatus;
+type FitRigPresetId =
+  | "ipad-m2-webgpu"
+  | "wacom-cintiq-desktop"
+  | "vrm-humanoid-rig"
+  | "c2pa-commercial-audit";
+
+const RIG_PRESET_PATCH: Readonly<Record<FitRigPresetId, Partial<Omit<MarketProductionProfile, "version">>>> = {
+  "ipad-m2-webgpu": {
+    engine: "webgpu",
+  },
+  "wacom-cintiq-desktop": {
+    engine: "canvas2d",
+    deliveryPolicy: "self-contained",
+  },
+  "vrm-humanoid-rig": {
+    engine: "three",
+  },
+  "c2pa-commercial-audit": {
+    usage: "commercial",
+    aiPolicy: "exclude",
+    provenancePolicy: "original-only",
+    deliveryPolicy: "self-contained",
+    attributionSupported: true,
+  },
+};
+
+function matchesFitSlug(
+  item: { readonly id: string; readonly packageId: string },
+  slug: string,
+): boolean {
+  return item.id === slug || item.packageId === slug || item.packageId.endsWith(`/${slug}`);
+}
 
 function parseFitFilter(raw: string | null): FitFilter {
   return raw === "ready" || raw === "review" || raw === "blocked" ? raw : "all";
@@ -84,8 +120,8 @@ export function MarketFitLabPage() {
     [i18nT],
   );
   const marketFitDescription = t(
-    "현재 제작 환경과 서버 manifest를 대조해 웹툰 리소스의 Studio 버전, 렌더러, 사용권, AI 공개, 출처와 전달 방식을 사전점검하세요.",
-    "Pre-check webtoon resources against your current production environment and the server manifest: Studio version, renderer, license, AI disclosure, provenance, and delivery method.",
+    "현재 제작 환경과 소재 사양을 대조해 웹툰 리소스의 Studio 버전, 렌더러, 사용권, AI 공개, 출처와 전달 방식을 사전점검하세요.",
+    "Pre-check webtoon resources against your current production environment and asset specifications: Studio version, renderer, license, AI disclosure, provenance, and delivery method.",
   );
   const FILTERS: readonly {
     readonly id: FitFilter;
@@ -106,15 +142,21 @@ export function MarketFitLabPage() {
   const [search, setSearch] = useState(() => searchParams.get("q") ?? "");
   const [fitFilter, setFitFilter] = useState<FitFilter>(() => parseFitFilter(searchParams.get("status")));
   const [previewId, setPreviewId] = useState<string | null>(initialSlug);
-  const [rigPreset, setRigPreset] = useState<
-    "ipad-m2-webgpu" | "wacom-cintiq-desktop" | "vrm-humanoid-rig" | "c2pa-commercial-audit"
-  >("ipad-m2-webgpu");
+  const [rigPreset, setRigPreset] = useState<FitRigPresetId | null>(null);
+  const [quickPreviewRecord, setQuickPreviewRecord] =
+    useState<CreatorMarketplaceResourceRecord | null>(null);
   const previewSectionRef = useRef<HTMLDivElement | null>(null);
   const { profile, updateProfile, resetProfile, persistenceAvailable } =
     useMarketProductionProfile();
   const page = useMarketResources({ limit: PAGE_SIZE, sort: "newest" });
 
-  const syncUrlParams = (patch: { status?: FitFilter; q?: string }) => {
+  useEffect(() => {
+    setSearch(searchParams.get("q") ?? "");
+    setFitFilter(parseFitFilter(searchParams.get("status")));
+    setPreviewId(searchParams.get("slug"));
+  }, [searchParams]);
+
+  const syncUrlParams = (patch: { status?: FitFilter; q?: string; slug?: string | null }) => {
     const next = new URLSearchParams(searchParams);
     const nextStatus = patch.status ?? fitFilter;
     const nextQ = patch.q ?? search;
@@ -122,30 +164,54 @@ export function MarketFitLabPage() {
     else next.set("status", nextStatus);
     if (!nextQ.trim()) next.delete("q");
     else next.set("q", nextQ);
+    if (patch.slug !== undefined) {
+      if (patch.slug) next.set("slug", patch.slug);
+      else next.delete("slug");
+    }
     setSearchParams(next, { replace: true });
   };
 
+  const starterPreviewMatch = useMemo(() => {
+    if (!previewId) return null;
+    if (page.items.some((item) => matchesFitSlug(item, previewId))) return null;
+    return CREATOR_MARKETPLACE_STARTER_RECORDS.find((item) => matchesFitSlug(item, previewId)) ?? null;
+  }, [page.items, previewId]);
+
   const missingPreviewSlug = useMemo(() => {
     if (!previewId) return undefined;
-    if (
-      page.items.some(
-        (item) => item.id === previewId || item.packageId === previewId,
-      )
-    ) {
+    if (page.items.some((item) => matchesFitSlug(item, previewId))) {
+      return undefined;
+    }
+    if (starterPreviewMatch) {
       return undefined;
     }
     return CreatorMarketplaceResourcePublisherQuerySchema.safeParse(previewId).success
       ? previewId
       : undefined;
-  }, [page.items, previewId]);
+  }, [page.items, previewId, starterPreviewMatch]);
   const deepLinkedDetail = useMarketResourceDetail(missingPreviewSlug);
   const candidateItems = useMemo(() => {
-    if (!deepLinkedDetail.record) return page.items;
-    if (page.items.some((item) => item.id === deepLinkedDetail.record?.id)) {
-      return page.items;
+    let next = page.items;
+    if (starterPreviewMatch && !next.some((item) => item.id === starterPreviewMatch.id)) {
+      next = [starterPreviewMatch, ...next];
     }
-    return [deepLinkedDetail.record, ...page.items];
-  }, [deepLinkedDetail.record, page.items]);
+    if (deepLinkedDetail.record && !next.some((item) => item.id === deepLinkedDetail.record?.id)) {
+      next = [deepLinkedDetail.record, ...next];
+    }
+    return next;
+  }, [deepLinkedDetail.record, page.items, starterPreviewMatch]);
+
+  const requestedSlugNotFound = Boolean(
+    previewId
+      && !page.loading
+      && !deepLinkedDetail.loading
+      && !candidateItems.some((item) => matchesFitSlug(item, previewId)),
+  );
+
+  const effectiveProfile = useMemo<MarketProductionProfile>(
+    () => (rigPreset ? { ...profile, ...RIG_PRESET_PATCH[rigPreset] } : profile),
+    [profile, rigPreset],
+  );
 
   useDocumentTitle(t("제작 적합성 랩", "Production Fit Lab"));
   useMetaDescription(marketFitDescription);
@@ -156,8 +222,8 @@ export function MarketFitLabPage() {
   });
 
   const evaluated = useMemo(
-    () => evaluateAndSortMarketProductionRecords(candidateItems, profile, fitTranslate),
-    [candidateItems, profile, fitTranslate],
+    () => evaluateAndSortMarketProductionRecords(candidateItems, effectiveProfile, fitTranslate),
+    [candidateItems, effectiveProfile, fitTranslate],
   );
   const counts = useMemo(
     () => ({
@@ -180,11 +246,14 @@ export function MarketFitLabPage() {
       }),
     [evaluated, fitFilter, normalizedSearch],
   );
+  const visibleRecords = useMemo(
+    () => visible.map((entry) => entry.record),
+    [visible],
+  );
   const selectedFit =
-    evaluated.find(
-      (item) =>
-        item.record.id === previewId || item.record.packageId === previewId,
-    ) ??
+    (previewId
+      ? evaluated.find((item) => matchesFitSlug(item.record, previewId))
+      : undefined) ??
     visible[0] ??
     evaluated[0];
 
@@ -237,10 +306,10 @@ export function MarketFitLabPage() {
           readyCount={counts.ready}
         />
         <PageExtra>
-          <p className="m-0 text-sm leading-6 text-fg-2">
+          <p className="m-0 text-sm leading-6 text-fg-2 [word-break:keep-all]">
             {t(
-              "내 원고 환경과 서버 manifest를 대조해 조건 일치 · 확인 필요 · 차단 순으로 검증해요.",
-              "Verify resources against your studio environment and server manifest before importing.",
+              "내 원고 환경과 소재 사양을 대조해 조건 일치 · 확인 필요 · 차단 순으로 검증해요.",
+              "Verify resources against your studio environment and asset specifications before importing.",
             )}
           </p>
           <MarketFitVisualSummaryBar counts={counts} isKo={isKo} />
@@ -267,13 +336,20 @@ export function MarketFitLabPage() {
         <SiteDisclosure
           title={t("내 조건", "My setup")}
           icon={SlidersHorizontal}
-          badge={<span className="numeral tnum text-sm font-semibold text-fg-3">7</span>}
+          badge={(
+            <span className="numeral tnum text-sm font-semibold text-fg-3">
+              {rigPreset ? "7+1" : "7"}
+            </span>
+          )}
           className="mt-5"
         >
         <MarketProductionProfileEditor
           profile={profile}
           onChange={updateProfile}
-          onReset={resetProfile}
+          onReset={() => {
+            setRigPreset(null);
+            resetProfile();
+          }}
           persistenceAvailable={persistenceAvailable}
           className="border-0 bg-transparent p-0 sm:p-0"
         />
@@ -287,7 +363,7 @@ export function MarketFitLabPage() {
           className="mt-5 rounded-[14px] border border-line bg-panel p-4"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-xs font-semibold text-fg">
+            <span className="text-xs font-semibold text-fg [word-break:keep-all]">
               {t(
                 "기기·렌더 성능 호환 점검",
                 "Hardware & Render Pipeline Compatibility Check",
@@ -295,15 +371,17 @@ export function MarketFitLabPage() {
             </span>
             <span
               data-testid="market-fit-rea-benchmark-status"
-              className="rounded-[6px] border border-accent/35 bg-accent-soft px-2.5 py-0.5 text-xs font-medium tabular-nums text-accent"
+              className="rounded-[6px] border border-accent/35 bg-accent-soft px-2.5 py-0.5 text-xs font-medium tabular-nums text-accent [word-break:keep-all]"
             >
-              {rigPreset === "ipad-m2-webgpu"
-                ? t("iPad Pro M2 8GB · WebGPU 60fps · 6-Pass LT 권장 기준", "iPad Pro M2 8GB · WebGPU 60fps · 6-Pass LT target")
-                : rigPreset === "wacom-cintiq-desktop"
-                  ? t("Cintiq Pro 24 · 800×24,000px 통원고 · 350DPI CMYK 기준", "Cintiq Pro 24 · 800×24,000px Strip · 350DPI CMYK target")
-                  : rigPreset === "vrm-humanoid-rig"
-                    ? t("VRM 1.0 · Mixamo 52 ARKit BlendShape · SpringBone 호환 기준", "VRM 1.0 · Mixamo 52 ARKit BlendShape · SpringBone target")
-                    : t("C2PA 서명 매니페스트 · No-AI · 상업/동인 재배포 확인 기준", "C2PA Manifest · No-AI · Commercial/Doujin clearance target")}
+              {rigPreset === null
+                ? t("기본 내 조건 적용 중 · 기준을 누르면 즉시 재판정해요", "Using your custom setup · pick a preset to re-evaluate")
+                : rigPreset === "ipad-m2-webgpu"
+                  ? t("iPad Pro M2 8GB · WebGPU 호환 기준 적용 중", "iPad Pro M2 8GB · WebGPU filter active")
+                  : rigPreset === "wacom-cintiq-desktop"
+                    ? t("Cintiq Pro 24 · Canvas 2D · 독립 패키지 기준 적용 중", "Cintiq Pro 24 · Canvas 2D · self-contained filter active")
+                    : rigPreset === "vrm-humanoid-rig"
+                      ? t("VRM 1.0 · Three.js 3D 리깅 호환 기준 적용 중", "VRM 1.0 · Three.js rig filter active")
+                      : t("상업 연재 · 비AI · 원본 · 독립 패키지 기준 적용 중", "Commercial · No-AI · original · self-contained filter active")}
             </span>
           </div>
           <div
@@ -313,9 +391,9 @@ export function MarketFitLabPage() {
           >
             {(
               [
-                ["ipad-m2-webgpu", t("iPad Pro M2 (WebGPU · 6-Pass LT)", "iPad Pro M2 (WebGPU · 6-Pass LT)")],
+                ["ipad-m2-webgpu", t("iPad Pro M2 (고해상도 웹툰·선화)", "iPad Pro M2 (Hi-res Webtoon & Lineart)")],
                 ["wacom-cintiq-desktop", t("Cintiq Pro 24 (24,000px · 350DPI CMYK)", "Cintiq Pro 24 (24,000px · 350DPI CMYK)")],
-                ["vrm-humanoid-rig", t("VRM 1.0 · Mixamo 52 표정/본 리깅", "VRM 1.0 · Mixamo 52 BlendShape Rig")],
+                ["vrm-humanoid-rig", t("3D 캐릭터 · 표정·관절 포즈", "3D Character · Expression & Joint Pose")],
                 ["c2pa-commercial-audit", t("C2PA · No-AI 상업 연재 감리", "C2PA · No-AI Commercial Audit")],
               ] as const
             ).map(([id, label]) => (
@@ -324,7 +402,7 @@ export function MarketFitLabPage() {
                 type="button"
                 data-testid={`market-fit-rea-preset-${id}`}
                 aria-pressed={rigPreset === id}
-                onClick={() => setRigPreset(id)}
+                onClick={() => setRigPreset((current) => (current === id ? null : id))}
                 className={filterClass(rigPreset === id)}
               >
                 {label}
@@ -333,6 +411,15 @@ export function MarketFitLabPage() {
           </div>
         </section>
         </SiteDisclosure>
+
+        {requestedSlugNotFound ? (
+          <p role="status" className="mt-4 rounded-[10px] border border-warn/40 bg-warn/10 px-3 py-2 text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
+            {t(
+              "요청한 소재를 찾지 못해 현재 목록의 첫 소재를 보여주고 있어요.",
+              "Could not find the requested resource, showing the first item from the current list instead.",
+            )}
+          </p>
+        ) : null}
 
         {!page.loading && selectedFit ? (
           <div ref={previewSectionRef} className="mt-6 scroll-mt-6">
@@ -507,11 +594,15 @@ export function MarketFitLabPage() {
                     ? "text-good"
                     : reason.tone === "review"
                       ? "text-warn"
-                      : "text-danger";
+                      : "text-bad";
                 const selected = selectedFit?.record.id === record.id;
                 return (
                   <div key={record.id} className="flex flex-col gap-2">
-                    <MarketResourceCard record={record} className="flex-1" />
+                    <MarketResourceCard
+                      record={record}
+                      onQuickPreview={setQuickPreviewRecord}
+                      className="flex-1"
+                    />
                     <div className="flex items-start justify-between gap-2 px-0.5">
                       <p className="flex min-w-0 items-start gap-1.5 text-xs leading-relaxed text-fg-2">
                         <ReasonIcon
@@ -529,6 +620,7 @@ export function MarketFitLabPage() {
                         )}
                         onClick={() => {
                           setPreviewId(record.id);
+                          syncUrlParams({ slug: record.id });
                           focusPreview();
                         }}
                         className={cn(
@@ -588,6 +680,12 @@ export function MarketFitLabPage() {
           ) : null}
         </section>
       </Container>
+      <MarketQuickPreviewDialog
+        record={quickPreviewRecord}
+        items={visibleRecords}
+        onPreview={setQuickPreviewRecord}
+        onClose={() => setQuickPreviewRecord(null)}
+      />
     </div>
   );
 }

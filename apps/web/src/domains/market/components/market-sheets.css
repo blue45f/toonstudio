@@ -13,10 +13,24 @@
   word-break: keep-all;
   overflow-wrap: anywhere;
 }
-.market-home-front .market-home-purpose :is(select, a),
-.market-home-front :is(.market-shop-heading, .market-shop-filters, .market-shop-toolbar) :is(input, button, select, a, summary),
-.market-browse-page :is(.market-shop-heading, [data-testid="market-primary-filter-strip"], [data-market-filter-panel], .market-browse-extra-menu) :is(input, button, a, select, summary),
-.market-home-front .market-home-purpose [aria-current="page"] { color: var(--folio-action); font-weight: 750; }
+@layer components {
+  .market-home-front .market-home-purpose :is(select, a),
+  .market-home-front :is(.market-shop-heading, .market-shop-filters, .market-shop-toolbar) :is(button, a, summary),
+  .market-browse-page :is(.market-shop-heading, [data-testid="market-primary-filter-strip"], [data-market-filter-panel], .market-browse-extra-menu) :is(button, a, summary) {
+    color: var(--folio-ink);
+  }
+  .market-home-front .market-home-purpose [aria-current="page"] { color: var(--folio-action); font-weight: 750; }
+}
+:is(.market-home-front, .market-browse-page) :is(input, select) {
+  color: var(--folio-ink);
+}
+:is(.market-home-front, .market-browse-page) :is(.bg-accent.text-on-accent, .market-view-toggle__button.is-active) {
+  background: var(--folio-action);
+  color: var(--folio-on-action);
+}
+:is(.market-home-front, .market-browse-page) .text-on-accent {
+  color: var(--folio-on-action);
+}
 .market-shop-heading {
   background: var(--folio-paper);
   border-block-end: 1px solid var(--folio-ink);
@@ -136,7 +150,7 @@
   letter-spacing: -0.045em;
 }
 .market-shop-count { color: var(--folio-muted); font-size: 0.875rem; font-variant-numeric: tabular-nums; }
-.market-shop-toolbar :is(button, a) { border-color: transparent; background: transparent; }
+.market-shop-toolbar :is(button, a):not(.bg-accent, .text-on-accent) { border-color: transparent; background: transparent; }
 .market-browse-page [data-testid="market-work-family-strip"] button {
   border: 0;
   border-bottom: 2px solid transparent;
@@ -226,8 +240,8 @@ article[data-market-sheet] :is(.ink-cover, button, a, [data-market-card-badges] 
 [data-market-sheet] [data-market-license-badge] { white-space: normal; overflow: visible; }
 [data-market-sheet] [data-market-card-badges] > span { border-color: var(--folio-rule); background: transparent; }
 .market-sheet-actions { display: flex; flex-wrap: wrap; gap: 0.25rem; }
-.market-sheet-actions > :is(a, button),
-[data-market-sheet] .market-resource-card__actions > :is(a, button) {
+.market-sheet-actions > :is(a, button):not(.bg-accent, .text-on-accent),
+[data-market-sheet] .market-resource-card__actions > :is(a, button):not(.bg-accent, .text-on-accent) {
   flex: 1 1 5.5rem;
   border: 0;
   border-top: 1px solid var(--folio-rule);
@@ -235,8 +249,19 @@ article[data-market-sheet] :is(.ink-cover, button, a, [data-market-card-badges] 
   background: transparent;
   line-height: 1.25;
 }
-.market-sheet-actions > button,
-[data-market-sheet] .market-resource-card__actions > button { color: var(--folio-action); border-color: currentColor; }
+.market-sheet-actions > button:not(.bg-accent, .text-on-accent),
+[data-market-sheet] .market-resource-card__actions > button:not(.bg-accent, .text-on-accent) {
+  color: var(--folio-action);
+  border-color: currentColor;
+}
+.market-sheet-actions > :is(a, button):is(.bg-accent, .text-on-accent),
+[data-market-sheet] .market-resource-card__actions > :is(a, button):is(.bg-accent, .text-on-accent) {
+  flex: 1 1 5.5rem;
+  background: var(--folio-action);
+  color: var(--folio-on-action);
+  border-color: var(--folio-action);
+  line-height: 1.25;
+}
 .market-sheet-actions svg { flex: none; }
 dialog.market-quick-sheet {
   width: min(48rem, calc(100vw - 1.5rem));

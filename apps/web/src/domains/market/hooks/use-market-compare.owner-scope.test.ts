@@ -173,4 +173,33 @@ describe("마켓 비교함 소유자 스코프", () => {
     });
     expect(result.current.compareItems.map((record) => record.id)).toEqual([first.id, second.id]);
   });
+
+  it("명시적 importGuestCompare 호출 시에만 게스트 비교 목록을 현재 계정으로 옮기고 비운다", () => {
+    const { result } = renderHook(() => useMarketCompare());
+    act(() => { result.current.toggleCompare(first); });
+    actSwitch("user-a");
+    expect(result.current.compareItems).toEqual([]);
+    expect(result.current.guestCompareCount).toBe(1);
+    act(() => { expect(result.current.importGuestCompare()).toBe(1); });
+    expect(result.current.compareItems.map((record) => record.id)).toEqual([first.id]);
+    expect(result.current.guestCompareCount).toBe(0);
+    expect(localStorage.getItem(compareStorageKey("guest"))).toBeNull();
+    actSwitch("user-b");
+    expect(result.current.compareItems).toEqual([]);
+  });
+
+  it("명시적 discardGuestCompare 호출 시 게스트 비교함만 지우고 현재 계정 비교 목록은 유지한다", () => {
+    const { result } = renderHook(() => useMarketCompare());
+    act(() => { result.current.toggleCompare(first); });
+    expect(result.current.discardGuestCompare()).toBe(false);
+
+    actSwitch("user-a");
+    act(() => { result.current.toggleCompare(second); });
+    expect(result.current.guestCompareCount).toBe(1);
+
+    act(() => { expect(result.current.discardGuestCompare()).toBe(true); });
+    expect(result.current.guestCompareCount).toBe(0);
+    expect(result.current.compareItems.map((record) => record.id)).toEqual([second.id]);
+    expect(localStorage.getItem(compareStorageKey("guest"))).toBeNull();
+  });
 });

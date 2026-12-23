@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
+import { useMarketStudioHandoff } from "../hooks/use-market-studio-handoff";
 import { MarketWebtoonSpecBadge } from "./MarketWebtoonSpecBadge";
 
 import type { WebtoonLicenseTier } from "../models/market-webtoon-licensing";
@@ -41,6 +42,22 @@ export interface MarketWebtoon3dViewerModalProps {
   readonly licenseTier?: WebtoonLicenseTier;
   readonly onImportToStudio?: () => void;
   readonly studioResourceId?: string;
+}
+
+function StudioVerifyResourceLink({ resourceId }: { readonly resourceId: string }) {
+  const handoff = useMarketStudioHandoff({
+    id: resourceId,
+    kind: "3d-asset",
+    resourceVersion: "1.0.0",
+  });
+  return (
+    <Link
+      href={handoff.href}
+      className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-lg bg-accent px-3 font-bold text-on-accent [word-break:keep-all] transition-[background-color,color,transform] duration-150 motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+    >
+      Studio에서 실제 소재 확인
+    </Link>
+  );
 }
 
 export function MarketWebtoon3dViewerModal({
@@ -161,7 +178,7 @@ export function MarketWebtoon3dViewerModal({
         </div>
 
         {/* Illustrative controls, explicitly not an asset renderer. */}
-        <div className="relative flex min-h-[260px] flex-1 items-center justify-center overflow-hidden bg-gradient-to-b from-panel to-panel">
+        <div className="relative flex min-h-[260px] flex-1 items-center justify-center overflow-hidden bg-panel">
           {/* Render-mode illustration; never presented as the publisher mesh. */}
           <div
             className="relative flex flex-col items-center justify-center p-8 transition-transform duration-200 motion-reduce:transition-none"
@@ -329,12 +346,7 @@ export function MarketWebtoon3dViewerModal({
             </label>
 
             {studioResourceId ? (
-              <Link
-                href={`/studio?installMarketResource=${encodeURIComponent(studioResourceId)}&assetMarket=community`}
-                className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-lg bg-accent px-3 font-bold text-on-accent [word-break:keep-all] transition-[background-color,color,transform] duration-150 motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-              >
-                Studio에서 실제 소재 확인
-              </Link>
+              <StudioVerifyResourceLink resourceId={studioResourceId} />
             ) : null}
             {!studioResourceId && onImportToStudio && (
               <button

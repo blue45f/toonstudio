@@ -51,7 +51,7 @@ export interface StudioBrushStampTuning {
   minSize: number;
 }
 
-export const BRUSH_SOURCE_PRESET_ID_MAX_LENGTH = 160;
+export const BRUSH_SOURCE_PRESET_ID_MAX_LENGTH = 256;
 export const BRUSH_SOURCE_PRESET_NAME_MAX_LENGTH = 120;
 
 /**

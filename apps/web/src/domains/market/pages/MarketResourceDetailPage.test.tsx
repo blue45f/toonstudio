@@ -219,9 +219,14 @@ describe("MarketResourceDetailPage", () => {
     expect(within(actions).getByRole("link", { name: locale === "ko" ? "이용 조건 확인" : "Check usage terms" }).getAttribute("href"))
       .toBe("/market/resource/brush-ink-pro#market-trust-guarantee-heading");
     expect(actions.textContent).not.toContain("Rights BOM");
-    // 행동은 하나, 채운 단추도 하나다.
+    // 주 행동은 실제 Studio 적용 경로다.
+    expect(within(actions).getByTestId("market-detail-primary-studio-cta").getAttribute("href"))
+      .toContain("/studio?installMarketResource=brush-ink-pro");
+    // 원고 위 시험은 보조 행동으로 그대로 유지된다.
     expect(within(actions).getByRole("link", { name: locale === "ko" ? "원고 위 시험 (Fit Lab)" : "Test in Fit Lab" }).getAttribute("href"))
       .toBe("/market/fit-lab?slug=brush-ink-pro");
+    // 담기/장바구니도 접힘 밖에서 바로 접근 가능하다.
+    expect(within(actions).getByRole("button", { name: locale === "ko" ? "프로 먹선 브러시 팩 장바구니 담기" : "Add 프로 먹선 브러시 팩 to cart" })).toBeTruthy();
     // 작품 재료는 더보기에 있다.
     expect(within(actions).queryByRole("link", { name: locale === "ko" ? "작품 재료" : "Project materials" })).toBeNull();
     fireEvent.keyDown(screen.getByRole("button", { name: locale === "ko" ? "더보기" : "More" }), { key: "Enter" });

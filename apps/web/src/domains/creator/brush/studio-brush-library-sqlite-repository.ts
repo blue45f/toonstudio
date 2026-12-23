@@ -46,6 +46,7 @@ import {
 import { STUDIO_BRUSH_RUNTIME_CONTRACT } from "./studio-brush-runtime-contract";
 
 import type { StudioBrushRenderFamily } from "./brush";
+import { STUDIO_BRUSH_LIBRARY_CHANGED_EVENT } from "./studio-brush-library-events";
 
 export const BRUSH_LIBRARY_LEGACY_MIGRATION_NAMESPACE =
   "studio-brush-library-migrations";
@@ -54,8 +55,7 @@ export const BRUSH_LIBRARY_LEGACY_MIGRATION_KEY =
 export const BRUSH_LIBRARY_LEGACY_MIGRATION_VERSION = 1 as const;
 export const BRUSH_LIBRARY_V12_FALLBACK_KEY =
   "toonstudio-studio-v12-brush-library-fallback";
-export const STUDIO_BRUSH_LIBRARY_CHANGED_EVENT =
-  "toonstudio-studio-v12-brush-library-changed";
+export { STUDIO_BRUSH_LIBRARY_CHANGED_EVENT };
 
 export function notifyStudioBrushLibraryChanged(): void {
   globalThis.dispatchEvent?.(new Event(STUDIO_BRUSH_LIBRARY_CHANGED_EVENT));

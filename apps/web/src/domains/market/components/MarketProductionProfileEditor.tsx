@@ -106,14 +106,14 @@ export function MarketProductionProfileEditor({
             aria-describedby={versionHelpId}
             className={cn(
               CONTROL_CLASS,
-              versionInvalid && "border-danger focus:border-danger focus-visible:ring-danger/40",
+              versionInvalid && "border-bad focus:border-bad focus-visible:ring-bad/40",
             )}
           />
           <span
             id={versionHelpId}
             className={cn(
               "mt-1.5 block text-xs font-normal leading-relaxed",
-              versionInvalid ? "text-danger" : "text-fg-3",
+              versionInvalid ? "text-bad" : "text-fg-3",
             )}
           >
             {versionInvalid

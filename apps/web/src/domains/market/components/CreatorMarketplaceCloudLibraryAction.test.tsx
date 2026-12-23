@@ -4,6 +4,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { Profiler } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { marketCartStorageKey } from "../hooks/use-market-cart";
 import { CreatorMarketplaceCloudLibraryAction } from "./CreatorMarketplaceCloudLibraryAction";
 
 import type { CreatorMarketplaceAcquisitionTarget } from "@/shared/lib/creator-marketplace-cloud-library-contract";
@@ -228,6 +229,36 @@ describe("CreatorMarketplaceCloudLibraryAction", () => {
     expect(mocks.acquire).toHaveBeenCalledWith(current.id, expect.any(AbortSignal));
     expect(screen.getByRole("button", { name: "계정 라이브러리에 보관" }))
       .toBeTruthy();
+  });
+
+  it("취득 성공 시 MARKET_LIBRARY_EVENT를 발행해 다른 보관함 훅과 동기화한다", async () => {
+    const current = record();
+    const logicalPackId = creatorMarketplaceStudioPackId(current);
+    const events: unknown[] = [];
+    const listener = (event: Event) => {
+      events.push((event as CustomEvent).detail);
+    };
+    window.addEventListener("toonspectrum:market:library-changed", listener);
+    mocks.acquire.mockResolvedValueOnce({
+      operation: "acquire",
+      changed: true,
+      membership: "active",
+      libraryScope: "account",
+      libraryItemId: "323e4567-e89b-42d3-a456-426614174000",
+      logicalPackId,
+      updatedAt: "2026-08-31T02:00:00.000Z",
+    });
+    try {
+      renderAction();
+      localStorage.setItem(marketCartStorageKey("guest"), JSON.stringify([current.id]));
+      fireEvent.click(await screen.findByRole("button", { name: "계정 라이브러리에 추가" }));
+      expect(await screen.findByText("이 계정의 마켓 라이브러리에 추가했어요.")).toBeTruthy();
+      expect(events).toHaveLength(1);
+      expect(events[0]).toMatchObject({ userId: "user-1" });
+      expect(localStorage.getItem(marketCartStorageKey("guest"))).toBe("[]");
+    } finally {
+      window.removeEventListener("toonspectrum:market:library-changed", listener);
+    }
   });
 
   it("과거 상세에서는 검증된 absolute current head와 버전을 명시해 취득한다", async () => {

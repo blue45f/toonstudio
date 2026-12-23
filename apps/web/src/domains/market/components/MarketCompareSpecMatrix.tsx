@@ -72,8 +72,8 @@ export function MarketCompareSpecMatrix({ compareCount }: { readonly compareCoun
         <div className="flex flex-wrap items-center justify-between gap-2">
           <strong className="font-semibold text-fg">
             {t(
-              "멀티시트 라이선스 · 6-Pass 렌더 스펙 비교 매트릭스",
-              "Multi-seat license & 6-Pass render spec comparison matrix",
+              "멀티시트 라이선스 · 3D 선화·렌더 사양 비교 매트릭스",
+              "Multi-seat license & 3D lineart/render spec comparison matrix",
             )}
           </strong>
           <span
@@ -95,7 +95,7 @@ export function MarketCompareSpecMatrix({ compareCount }: { readonly compareCoun
           >
             {(
               [
-                { id: "lt-6pass-speed", ko: "WebGPU 6-Pass 은선 추출 속도", en: "WebGPU 6-Pass LT Speed" },
+                { id: "lt-6pass-speed", ko: "3D 선화(은선) 추출 속도", en: "3D Lineart Extraction Speed" },
                 { id: "vram-footprint", ko: "폴리곤·텍스처 VRAM 점유율", en: "Polygon & Texture VRAM Footprint" },
                 { id: "rig-blendshape", ko: "VRM 52 표정·의상 리깅 호환", en: "VRM 52 BlendShape & Rig Check" },
                 { id: "commercial-clause", ko: "상업 연재·2차 저작물 특약", en: "Commercial & Secondary IP Clause" },
