@@ -34,10 +34,13 @@ test("extractModuleImportSpecifiers: 정적·동적 import와 Worker 모듈을 �
     `const worker = () => new Worker(new URL("./bake.worker.ts", import.meta.url), { type: "module" });`,
     `// new Worker(new URL("./commented-out.worker.ts", import.meta.url));`,
     `const page = new URL("./not-a-module", location.href);`,
+    `const sourceAsset = new URL("./source-only.ts", import.meta.url);`,
+    `const globalWorker = new globalThis.Worker(new URL("./global.worker.ts", import.meta.url), { type: "module" });`,
+    `const shared = new SharedWorker(new URL("./shared.worker.ts", import.meta.url), { type: "module" });`,
   ].join("\n");
 
   const result = extractModuleImportSpecifiers(source);
-  assert.deepEqual(result.specifiers.sort(), ["./bake.worker.ts", "./dynamic-c", "./reexport-b", "./static-a"]);
+  assert.deepEqual(result.specifiers.sort(), ["./bake.worker.ts", "./dynamic-c", "./global.worker.ts", "./reexport-b", "./shared.worker.ts", "./static-a"]);
   assert.equal(result.typeOnlySkippedCount, 3);
 });
 
@@ -85,6 +88,7 @@ test("auditWaveLiveWiring + main: Tier A/B/C 분류 및 --min-tier-a 종료 코�
     assert.deepEqual(report.tiers.tierA, ["live"]);
     assert.deepEqual(report.tiers.tierB, ["hub"]);
     assert.deepEqual(report.tiers.tierC, ["orphan"]);
+    assert.ok(report.waves.every((wave) => wave.waveNumber === null));
 
     const outPass = [];
     const errPass = [];

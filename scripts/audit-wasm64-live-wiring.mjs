@@ -3,7 +3,7 @@
  * WASM 묶음 실연결 감사 CLI (`scripts/audit-wasm64-live-wiring.mjs`).
  *
  * 실제 Vite 엔트리포인트(`apps/web/src/app/main.tsx`)에서 출발해 TypeScript 파서로 정적 import, 동적 import,
- * Worker 모듈(`new URL("./x.worker.ts", import.meta.url)`)을 따라가고, `domains/creator/wasm64/` 아래 폴더(묶음)마다
+ * Worker 모듈(`new Worker(new URL("./x.worker.ts", import.meta.url))`)을 따라가고, `domains/creator/wasm64/` 아래 폴더(묶음)마다
  * 실제 도달 가능 등급을 분류한다. 묶음의 예전 이름은 `wasm64-wave<번호>-<이름>`이었다. JSON 필드와 옵션의 wave 는 그 이름을
  * 쓰던 때의 것을 그대로 둔 것이다.
  *
@@ -143,7 +143,7 @@ function isTypeOnlyReferenceAt(sourceText, specifierPos) {
 }
 
 /**
- * Vite 가 따로 묶는 모듈(Worker 등)의 지정자: `new URL("./x.worker.ts", import.meta.url)`. import 문이 아니라서
+ * Vite 가 따로 묶는 Worker 모듈의 지정자: `new Worker(new URL("./x.worker.ts", import.meta.url))`. import 문이 아니라서
  * `ts.preProcessFile`에 나오지 않는다.
  */
 function extractModuleUrlSpecifiers(sourceText, fileName) {
@@ -151,9 +151,12 @@ function extractModuleUrlSpecifiers(sourceText, fileName) {
   const source = ts.createSourceFile(fileName, sourceText, ts.ScriptTarget.Latest);
   const specifiers = [];
   const visit = (node) => {
-    if (ts.isNewExpression(node) && node.expression.getText(source) === "URL" && node.arguments?.length === 2) {
-      const [target, base] = node.arguments;
-      if (ts.isStringLiteralLike(target) && base.getText(source) === "import.meta.url") specifiers.push(target.text);
+    if (ts.isNewExpression(node) && /^(?:(?:globalThis|window|self)\.)?(?:Worker|SharedWorker)$/u.test(node.expression.getText(source))) {
+      const url = node.arguments?.[0];
+      if (url && ts.isNewExpression(url) && url.expression.getText(source) === "URL" && url.arguments?.length === 2) {
+        const [target, base] = url.arguments;
+        if (ts.isStringLiteralLike(target) && base.getText(source) === "import.meta.url") specifiers.push(target.text);
+      }
     }
     ts.forEachChild(node, visit);
   };
@@ -458,6 +461,8 @@ export function auditWaveLiveWiring(rawOptions = {}) {
 
     waveResults.push({
       waveDir,
+      // 이전 JSON 소비자와의 호환성: 새 묶음 이름에는 번호가 없다.
+      waveNumber: null,
       tier,
       reachedModuleCount: tier === "A" ? nonHubReachedFiles.length : fullReachedFiles.length,
       directImporters,
