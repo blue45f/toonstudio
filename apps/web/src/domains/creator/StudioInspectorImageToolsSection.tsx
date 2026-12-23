@@ -67,7 +67,7 @@ export function StudioInspectorSelectedImageTools({
     clearHealCloneSource, clearPolyLassoDraft, color, colorRangeFuzziness, colorRangePickActive,
     colorRangePreviewEnabled, colorRangeSamples, commit, commitPixelSelectionState, commitQuickMask,
     createLayerMaskFromSelection, cropAspect, cropBusy, cropRect, deleteFilterMask, deleteLayerMask,
-    disarmAllPixelTools, dodgeBurnActive, dodgeBurnBusy, dodgeBurnExposure, dodgeBurnHardness,
+    disarmAllPixelTools, dodgeBurnActive, dodgeBurnExposure, dodgeBurnHardness,
     dodgeBurnMode, dodgeBurnRadius, dodgeBurnRange, dodgeBurnSponge, elements,
     enterQuickMask, exitQuickMask, extractPixelSelectionToLayer, filterMaskBusy,
     filterMaskHardness, filterMaskPaintActive, filterMaskPaintMode, filterMaskRadius, filterMaskStrength,
@@ -99,11 +99,11 @@ export function StudioInspectorSelectedImageTools({
     setQuickMaskBrushMode, setQuickMaskHardness, setQuickMaskOpacity, setQuickMaskRadius,
     setQuickSelectTolerance, setSelectedId, setSmudgeRadius, setSmudgeStrength, setWandTolerance,
     setWetMixHardness, setWetMixPickup, setWetMixRadius, setWetMixStrength, setWetMixWetness,
-    shouldMountImageInspectorTab, smudgeActive, smudgeBusy, smudgeRadius, smudgeStrength,
+    shouldMountImageInspectorTab, smudgeActive, smudgeRadius, smudgeStrength,
     studioFilterPreparationBusy, studioLayerLiftDisabledReason, toggleAdvancedFill, toggleDodgeBurnTool,
     toggleFilterMaskEnabled, toggleLayerMaskEnabled, toggleLiquifyTool,
     toggleSmudgeTool, toggleWetMixTool, undoPixelSelectionState, updateAdvancedFillSettings,
-    wandTolerance, wetMixActive, wetMixBusy, wetMixHardness, wetMixPickup, wetMixRadius, wetMixStrength, wetMixWetness,
+    wandTolerance, wetMixActive, wetMixHardness, wetMixPickup, wetMixRadius, wetMixStrength, wetMixWetness,
   } = model;
   const autoColorLayerPair = useStudioAutoColorLayerPairHost(model);
   const personalImageRoute = useStudioPersonalImageRoute();
@@ -525,7 +525,6 @@ export function StudioInspectorSelectedImageTools({
                           active={smudgeActive}
                           radius={smudgeRadius}
                           strength={smudgeStrength}
-                          busy={smudgeBusy}
                           onToggleActive={toggleSmudgeTool}
                           onRadiusChange={setSmudgeRadius}
                           onStrengthChange={setSmudgeStrength}
@@ -539,7 +538,6 @@ export function StudioInspectorSelectedImageTools({
                           radiusPx={dodgeBurnRadius}
                           hardness={dodgeBurnHardness}
                           exposure={dodgeBurnExposure}
-                          busy={dodgeBurnBusy}
                           onToggleActive={toggleDodgeBurnTool}
                           onModeChange={setDodgeBurnMode}
                           onRangeChange={setDodgeBurnRange}
@@ -557,7 +555,6 @@ export function StudioInspectorSelectedImageTools({
                           pickup={wetMixPickup}
                           hardness={wetMixHardness}
                           paintColor={color}
-                          busy={wetMixBusy}
                           onToggleActive={toggleWetMixTool}
                           onRadiusChange={setWetMixRadius}
                           onStrengthChange={setWetMixStrength}
@@ -642,9 +639,9 @@ export function StudioInspectorSelectedImageTools({
                           />
                           <StudioRasterToolRecoveryPanel
                             entries={[
-                              rasterAvailability("smudge", smudgeBusy),
-                              rasterAvailability("dodge-burn", dodgeBurnBusy),
-                              rasterAvailability("wet-mix", wetMixBusy),
+                              rasterAvailability("smudge"),
+                              rasterAvailability("dodge-burn"),
+                              rasterAvailability("wet-mix"),
                               rasterAvailability("liquify", liquifyBusy),
                               rasterAvailability("heal", healCloneBusy),
                             ]}

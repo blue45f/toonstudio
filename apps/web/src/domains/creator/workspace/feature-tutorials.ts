@@ -200,7 +200,7 @@ export const STUDIO_FEATURE_TUTORIALS: StudioFeatureTutorial[] = [
       },
       {
         title: "손을 떼고 확인",
-        body: "손을 떼면 한 획이 이미지에 반영돼요. 결과가 과하면 ⌘Z로 그 획만 되돌릴 수 있어요.",
+        body: "밀리는 색은 긋는 동안 바로 보이고, 손을 떼면 한 획으로 저장돼요. 결과가 과하면 ⌘Z로 그 획만 되돌릴 수 있어요.",
       },
     ],
   },
@@ -224,7 +224,7 @@ export const STUDIO_FEATURE_TUTORIALS: StudioFeatureTutorial[] = [
       },
       {
         title: "손을 떼고 확인",
-        body: "손을 떼면 한 획이 이미지에 반영돼요. 한 획씩 ⌘Z로 되돌릴 수 있어요.",
+        body: "섞이는 색은 긋는 동안 바로 보이고, 손을 떼면 한 획으로 저장돼요. 한 획씩 ⌘Z로 되돌릴 수 있어요.",
       },
     ],
   },

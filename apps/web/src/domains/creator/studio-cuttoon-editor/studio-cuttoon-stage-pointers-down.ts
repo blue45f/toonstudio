@@ -10,6 +10,7 @@ import { studioKonvaRuntime as KonvaRuntime } from "../render/studio-konva-runti
 import { beginStudioMarqueePress } from "../canvas/studio-marquee-press";
 import type { StudioKonvaEventLike } from "../canvas/studio-stage-handle-types";
 import { isStudioEyedropperHeld } from "../drawing/studio-held-eyedropper";
+import { createStudioPixelBrushContact } from "./studio-cuttoon-pixel-brush-contact";
 import { isolateStudioPalmTouchIfNeeded } from "./studio-cuttoon-stroke-interruption-guard";
 import { shouldRejectStylusTouchOrHover } from "./stylus-input-guard";
 import type { StudioCuttoonStagePointersHost } from "./studio-cuttoon-stage-pointers-types";
@@ -61,6 +62,7 @@ export function bindStudioCuttoonStagePointersDown(
     commentPinArmed,
     healCloneArmed,
   } = h;
+  const pixelBrushContact = createStudioPixelBrushContact(h);
 
   function onStageDown(e: StudioKonvaEventLike<MouseEvent | TouchEvent>) {
     beginStudioMarqueePress(e.target.getStage());
@@ -92,8 +94,14 @@ export function bindStudioCuttoonStagePointersDown(
     }
     // Keep the first node-edit contact authoritative until its own up/cancel.
     if (nodeEditDragRef.current) return;
-    // One contact owns a liquify gesture. A second finger is ignored and cannot cancel or replace it.
-    if (liquifyDragRef.current) return;
+    // 리퀴파이도 한 접촉이 쥔다. 다른 접촉이 이어받지는 못하고, 손가락으로 밀던 중에 손가락이 더해지면 화면을 움직이게 거둔다.
+    if (liquifyDragRef.current) {
+      if (liquifyDragRef.current.pointerType === "touch" && stagePointerEvent.pointerType === "touch") {
+        h.cancelLiquifyPointerSession();
+        h.clearPaintRetouchStrokePreview();
+      }
+      return;
+    }
     // One contact also owns a pixel-selection drag; a palm/second finger cannot replace it.
     if (pixelDragRef.current) return;
     // Raster preparation journals the first vector-only selection contact with the same ownership
@@ -104,6 +112,7 @@ export function bindStudioCuttoonStagePointersDown(
     if (pendingRasterRetouchGestureRef.current) return;
     // The first contact owns a bubble point drag. A palm/second finger cannot replace its owner.
     if (bubbleShapeDragRef.current) return;
+    if (pixelBrushContact.interceptDown(stagePointerEvent)) return;
     if (handleStudioPointCommentStageDown(e, stagePointerEvent)) return;
     if (canvasInteractionBlocked && !commentPinArmed) {
       if (h.scopedDrawAllowed?.() && !h.capturePendingCatalogInput?.(stagePointerEvent, e.target.getStage())) {
@@ -192,7 +201,10 @@ export function bindStudioCuttoonStagePointersDown(
       const pos = e.target.getStage()?.getRelativePointerPosition();
       if (pos && applyVectorEraseToIntersectionAt(pos.x, pos.y)) return;
     }
-    if (api.tryStageDownArmedTools(e, stagePointerEvent)) return;
+    if (api.tryStageDownArmedTools(e, stagePointerEvent)) {
+      pixelBrushContact.hold(stagePointerEvent, e.target.getStage());
+      return;
+    }
     if (api.tryStageDownPixel(e, stagePointerEvent)) return;
     api.tryStageDownDraw(e, stagePointerEvent);
   }

@@ -25,7 +25,7 @@ import {
   type StudioOpfsRecoveryScan,
   type StudioOpfsRecoveryWriterLease,
 } from "./opfs-recovery-journal";
-import { sha256HexPortable } from "../studio-sha256";
+import { sha256HexInBackground, sha256HexPortable } from "../studio-sha256";
 import { StudioAutosaveOperationQueue } from "../live/studio-autosave-operation-queue";
 
 import type {
@@ -226,19 +226,19 @@ function autosaveKeyDigest(autosaveKey: string): string {
   return sha256HexPortable(TEXT_ENCODER.encode(autosaveKey));
 }
 
-function encodeStudioAutosaveOpfsEnvelope(
+async function encodeStudioAutosaveOpfsEnvelope(
   autosaveKey: string,
   state: "snapshot" | "cleared",
   savedAt: string,
   payload: StudioAutosavePayload | null,
-): Uint8Array {
+): Promise<Uint8Array<ArrayBuffer>> {
   if (!validSavedAt(savedAt)) {
     throw new StudioAutosaveOpfsError("invalidTimestamp");
   }
   const serialized = payload === null ? null : serializeStudioAutosave(payload);
   const payloadDigest = serialized === null
     ? null
-    : sha256HexPortable(TEXT_ENCODER.encode(serialized));
+    : await sha256HexInBackground(TEXT_ENCODER.encode(serialized));
   return TEXT_ENCODER.encode(JSON.stringify({
     kind: STUDIO_AUTOSAVE_OPFS_ENVELOPE_KIND,
     version: STUDIO_AUTOSAVE_OPFS_ENVELOPE_VERSION,
@@ -453,13 +453,13 @@ export class StudioAutosaveOpfsSession {
       if (!Number.isSafeInteger(revision) || revision < 1) {
         throw new StudioAutosaveOpfsError("revisionLimit");
       }
-      const bytes = encodeStudioAutosaveOpfsEnvelope(
+      const bytes = await encodeStudioAutosaveOpfsEnvelope(
         this.#autosaveKey,
         state,
         savedAt,
         payload,
       );
-      const digest = sha256HexPortable(bytes);
+      const digest = await sha256HexInBackground(bytes);
       const writer = await this.#ensureWriter(signal);
       const lostLeadershipDuringAcquisition = this.#documentLease?.role === "follower";
       try {

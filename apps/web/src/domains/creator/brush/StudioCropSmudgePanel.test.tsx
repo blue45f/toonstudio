@@ -48,8 +48,8 @@ describe("StudioCropPanel busy contract", () => {
   });
 });
 
-describe("StudioSmudgePanel busy contract", () => {
-  it("matches the page mutation guard while a stroke is being committed", () => {
+describe("StudioSmudgePanel lock contract", () => {
+  it("matches the page mutation guard while the document is locked", () => {
     const onToggleActive = vi.fn();
     const onRadiusChange = vi.fn();
     const onStrengthChange = vi.fn();
@@ -59,7 +59,7 @@ describe("StudioSmudgePanel busy contract", () => {
         active
         radius={24}
         strength={50}
-        busy
+        disabled
         onToggleActive={onToggleActive}
         onRadiusChange={onRadiusChange}
         onStrengthChange={onStrengthChange}

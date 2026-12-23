@@ -49,42 +49,46 @@ export function handleStudioStagePointerRetouchAndMaskUp(
     return true;
   }
 
+  // 아래 세 도구는 보이던 획을 저장에 넘긴 다음에 표시를 지운다. 먼저 지우면 보이던 그림을 버리고 처음부터 다시 계산한다.
   if (smudgeDragRef.current) {
     const session = smudgeDragRef.current;
     smudgeDragRef.current = null;
-    clearPaintRetouchStrokePreview();
     if (session.points.length >= 2) {
       void applySmudgeStroke(
         session.elId,
         thinStudioRasterRetouchPointsForApply(session.points),
+        session,
       );
     }
+    clearPaintRetouchStrokePreview();
     return true;
   }
 
   if (dodgeBurnDragRef.current) {
     const session = dodgeBurnDragRef.current;
     dodgeBurnDragRef.current = null;
-    clearPaintRetouchStrokePreview();
     if (session.points.length >= 1) {
       void applyDodgeBurnStroke(
         session.elId,
         thinStudioRasterRetouchPointsForApply(session.points),
+        session,
       );
     }
+    clearPaintRetouchStrokePreview();
     return true;
   }
 
   if (wetMixDragRef.current) {
     const session = wetMixDragRef.current;
     wetMixDragRef.current = null;
-    clearPaintRetouchStrokePreview();
     if (session.points.length >= 1) {
       void applyWetMixStroke(
         session.elId,
         thinStudioRasterRetouchPointsForApply(session.points),
+        session,
       );
     }
+    clearPaintRetouchStrokePreview();
     return true;
   }
 

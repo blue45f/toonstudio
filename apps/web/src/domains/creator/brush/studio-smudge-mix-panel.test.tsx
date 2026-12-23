@@ -205,11 +205,8 @@ describe("StudioSmudgePanel · 색 섞기와 가장자리 단단함", () => {
     expect(sliderRow(hardnessSlider())).toEqual(["가장자리 단단함", "20%"]);
   });
 
-  it.each([
-    ["획을 반영하는 중(busy)", { busy: true }],
-    ["상위 잠금(disabled)", { disabled: true }],
-  ] as const)("%s 에는 칩과 슬라이더가 잠기고 눌러도 설정이 바뀌지 않는다", (_label, lock) => {
-    render(<StudioSmudgePanel {...baseProps(lock)} />);
+  it("상위에서 잠그면(disabled) 칩과 슬라이더가 잠기고 눌러도 설정이 바뀌지 않는다", () => {
+    render(<StudioSmudgePanel {...baseProps({ disabled: true })} />);
 
     const controls = [chip("색 섞기: 기본"), chip("색 섞기: 물감"), hardnessSlider()];
     expect(controls.map((control) => control.disabled)).toEqual([true, true, true]);

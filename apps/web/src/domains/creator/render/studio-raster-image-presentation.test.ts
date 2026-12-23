@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   acknowledgeStudioRasterImagePresentation,
@@ -29,6 +29,20 @@ afterEach(() => {
 });
 
 describe("studio raster image presentation probe", () => {
+  // 레이어를 그릴 때마다 불린다. 그림이 수 MB 짜리 data URL 이면 열쇠 하나를 만드는 데도 몇 밀리초가 걸린다.
+  it("기다리는 쪽이 없으면 그림 문자열로 열쇠를 만들지 않는다", async () => {
+    const keyed = vi.spyOn(JSON, "stringify");
+    try {
+      acknowledgeStudioRasterImagePresentationDraw({ elementId: "image-1", src: "src-a", requestKey: "filter" });
+      expect(keyed).not.toHaveBeenCalled();
+      const drawn = waitForStudioRasterImagePresentations([{ elementId: "image-1", src: "src-a" }], () => undefined);
+      acknowledgeStudioRasterImagePresentationDraw({ elementId: "image-1", src: "src-a", requestKey: "filter" });
+      await expect(drawn).resolves.toBeUndefined();
+    } finally {
+      keyed.mockRestore();
+    }
+  });
+
   it("has no receipt work when the browser verifier is not armed", () => {
     expect(expectStudioRasterImagePresentation({ elementId: "image-1", src: "src-a" }))
       .toBeNull();

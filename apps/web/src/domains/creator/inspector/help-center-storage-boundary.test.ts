@@ -9,7 +9,7 @@ const source = readFileSync(
 describe("Help Center browser storage ownership", () => {
   it("delegates quota estimation to the shared runtime boundary", () => {
     expect(source).toContain(
-      'import { studioBrowserStorageEstimator } from "./studio-browser-storage-estimator";',
+      'import { studioBrowserStorageEstimator } from "./workspace/browser-storage-estimator";',
     );
     expect(source).toContain(
       "module.estimateStudioOpfsQuota(studioBrowserStorageEstimator())",

@@ -116,9 +116,6 @@ describe("StudioDodgeBurnPanel", () => {
 
     rerender(<StudioDodgeBurnPanel {...baseProps({ active: true, mode: "dodge" })} />);
     expect(screen.getByRole("status").textContent).toContain("보정할 부분을 짧게 드래그");
-
-    rerender(<StudioDodgeBurnPanel {...baseProps({ active: true, busy: true })} />);
-    expect(screen.getByRole("status").textContent).toContain("반영 중");
   });
 
   it("disables every control at the panel boundary and swallows interactions", () => {
@@ -145,8 +142,8 @@ describe("StudioDodgeBurnPanel", () => {
     expect(screen.getByRole("status").textContent).toContain("편집용 이미지 복사본");
   });
 
-  it("locks controls while busy without losing the current values", () => {
-    const props = baseProps({ active: true, busy: true });
+  it("잠긴 문서에서는 지금 값을 잃지 않고 조절을 막는다", () => {
+    const props = baseProps({ active: true, disabled: true });
     render(<StudioDodgeBurnPanel {...props} />);
 
     const sliders = screen.getAllByRole("slider") as HTMLInputElement[];

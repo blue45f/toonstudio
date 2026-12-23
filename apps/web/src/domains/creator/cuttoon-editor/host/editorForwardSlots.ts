@@ -26,6 +26,7 @@ import type { StudioPrimaryCanvasTool } from "../../workspace/primary-canvas-too
 import type { ChangeEvent, Dispatch, SetStateAction } from "react";
 
 export interface EditorForwardSlots {
+  hasPendingReleasedRetouch?: () => boolean;
   activateDrawToolWithProperties: (nextDrawMode?: DrawMode | undefined) => void;
   activatePixelSelectionToolFromInspector: (kind: PixelSelectionActivationKind, intent?: "gap-repair" | undefined) => void;
   activatePrimaryCanvasTool: (nextTool: "draw" | "select", nextDrawMode?: DrawMode | undefined, selectionWillReplaceToolSnapshot?: boolean, source?: "command" | "launch") => { changed: boolean; cancelledActiveStroke: boolean; next: StudioPrimaryCanvasTool; };

@@ -78,6 +78,15 @@ export function handleStudioStagePointerRetouchAndCursorMove(
     wetMixArmed,
     wetMixDragRef,
   } = h;
+  /** 붓 크기 원을 펜 자리로 옮긴다. 긋는 동안에도 따라와야 어디에 얼마나 칠하는지 보인다. */
+  const moveBrushCircle = (cursorRef: typeof smudgeCursorRef): void => {
+    const cursorPos = e.target.getStage()?.getRelativePointerPosition();
+    const cursorNode = cursorRef.current;
+    if (!cursorPos || !cursorNode) return;
+    cursorNode.position(cursorPos);
+    if (!cursorNode.visible()) cursorNode.visible(true);
+    cursorNode.getLayer()?.batchDraw();
+  };
 
   if (pixelDragRef.current) {
     const pos = e.target.getStage()?.getRelativePointerPosition();
@@ -136,37 +145,14 @@ export function handleStudioStagePointerRetouchAndCursorMove(
     return true;
   }
 
-  if (smudgeDragRef.current) {
+  const retouchDrag = smudgeDragRef.current ?? dodgeBurnDragRef.current ?? wetMixDragRef.current;
+  if (retouchDrag) {
+    moveBrushCircle(smudgeCursorRef);
     const pos = e.target.getStage()?.getRelativePointerPosition();
     if (pos) {
-      const session = smudgeDragRef.current;
-      const next = canvasPointToNormalized(pos.x, pos.y, session.frame);
-      if (appendStudioRasterRetouchDragPoint(session.points, next, session.radiusNorm)) {
-        schedulePaintRetouchStrokePreview(session);
-      }
-    }
-    return true;
-  }
-
-  if (dodgeBurnDragRef.current) {
-    const pos = e.target.getStage()?.getRelativePointerPosition();
-    if (pos) {
-      const session = dodgeBurnDragRef.current;
-      const next = canvasPointToNormalized(pos.x, pos.y, session.frame);
-      if (appendStudioRasterRetouchDragPoint(session.points, next, session.radiusNorm)) {
-        schedulePaintRetouchStrokePreview(session);
-      }
-    }
-    return true;
-  }
-
-  if (wetMixDragRef.current) {
-    const pos = e.target.getStage()?.getRelativePointerPosition();
-    if (pos) {
-      const session = wetMixDragRef.current;
-      const next = canvasPointToNormalized(pos.x, pos.y, session.frame);
-      if (appendStudioRasterRetouchDragPoint(session.points, next, session.radiusNorm)) {
-        schedulePaintRetouchStrokePreview(session);
+      const next = canvasPointToNormalized(pos.x, pos.y, retouchDrag.frame);
+      if (appendStudioRasterRetouchDragPoint(retouchDrag.points, next, retouchDrag.radiusNorm)) {
+        schedulePaintRetouchStrokePreview(retouchDrag);
       }
     }
     return true;
@@ -175,6 +161,7 @@ export function handleStudioStagePointerRetouchAndCursorMove(
   if (liquifyDragRef.current) {
     const pointerEvent = e.evt as PointerEvent;
     if (!isStudioLiquifyPointerOwner(liquifyDragRef.current, pointerEvent)) return true;
+    moveBrushCircle(smudgeCursorRef);
     const pos = e.target.getStage()?.getRelativePointerPosition();
     if (pos) {
       const session = liquifyDragRef.current;
@@ -197,6 +184,7 @@ export function handleStudioStagePointerRetouchAndCursorMove(
   }
 
   if (quickMaskDragRef.current) {
+    moveBrushCircle(layerMaskCursorRef);
     const pos = e.target.getStage()?.getRelativePointerPosition();
     if (pos) {
       const session = quickMaskDragRef.current;
@@ -210,6 +198,7 @@ export function handleStudioStagePointerRetouchAndCursorMove(
   }
 
   if (layerMaskDragRef.current) {
+    moveBrushCircle(layerMaskCursorRef);
     const pos = e.target.getStage()?.getRelativePointerPosition();
     if (pos) {
       const session = layerMaskDragRef.current;
@@ -223,6 +212,7 @@ export function handleStudioStagePointerRetouchAndCursorMove(
   }
 
   if (filterMaskDragRef.current) {
+    moveBrushCircle(filterMaskCursorRef);
     const pos = e.target.getStage()?.getRelativePointerPosition();
     if (pos) {
       const session = filterMaskDragRef.current;
@@ -275,31 +265,13 @@ export function handleStudioStagePointerRetouchAndCursorMove(
 
   if (smudgeArmed || liquifyArmed || dodgeBurnArmed || wetMixArmed) {
     api.hideBrushCursor(true);
-    const cursorPos = e.target.getStage()?.getRelativePointerPosition();
-    const cursorNode = smudgeCursorRef.current;
-    if (cursorPos && cursorNode) {
-      cursorNode.position(cursorPos);
-      if (!cursorNode.visible()) cursorNode.visible(true);
-      cursorNode.getLayer()?.batchDraw();
-    }
+    moveBrushCircle(smudgeCursorRef);
   } else if (layerMaskPaintArmed || quickMaskArmed) {
     api.hideBrushCursor(true);
-    const cursorPos = e.target.getStage()?.getRelativePointerPosition();
-    const cursorNode = layerMaskCursorRef.current;
-    if (cursorPos && cursorNode) {
-      cursorNode.position(cursorPos);
-      if (!cursorNode.visible()) cursorNode.visible(true);
-      cursorNode.getLayer()?.batchDraw();
-    }
+    moveBrushCircle(layerMaskCursorRef);
   } else if (filterMaskPaintArmed) {
     api.hideBrushCursor(true);
-    const cursorPos = e.target.getStage()?.getRelativePointerPosition();
-    const cursorNode = filterMaskCursorRef.current;
-    if (cursorPos && cursorNode) {
-      cursorNode.position(cursorPos);
-      if (!cursorNode.visible()) cursorNode.visible(true);
-      cursorNode.getLayer()?.batchDraw();
-    }
+    moveBrushCircle(filterMaskCursorRef);
   } else if (healCloneArmed && selected?.type === "image") {
     api.hideBrushCursor(true);
     const pos = e.target.getStage()?.getRelativePointerPosition();

@@ -123,9 +123,8 @@ describe("Studio inspector raster recovery boundary", () => {
   });
 
   it.each([
-    "applySmudgeStroke",
-    "applyDodgeBurnStroke",
-    "applyWetMixStroke",
+    // 문지르기·닷지/번·혼색 획은 이 함수 하나로 저장한다.
+    "applyRetouchStroke",
     // 리퀴파이 획·복원·매끄럽게 커밋은 세션 헬퍼에 있다(readStudioCuttoonEditorSource 가 함께 읽는다).
     "runStudioLiquifyStrokeCommit",
     "runStudioLiquifyRefinementCommit",

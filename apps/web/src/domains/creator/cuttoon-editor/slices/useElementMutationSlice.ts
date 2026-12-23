@@ -109,15 +109,14 @@ export function useElementMutationSlice({
     setAdvancedFillActive, setAdvancedFillBusy, advancedFillPreviewRef, setAdvancedFillVirtualTarget,
     setAdvancedFillStatus, advancedFillRunIdRef, advancedFillAbortRef, advancedFillTapGestureRef,
     advancedFillTapPayloadRef, advancedFillAutoArmTargetRef, advancedFillTouchPanRef,
-    advancedFillVirtualReferenceRef, setPixelTool, setPixelForceCircle, setLiquifyActive, setLiquifyBusy,
-    liquifyAbortRef, cancelLiquifyPointerSession, gapPen, pixelWandRunIdRef, pixelWandActiveRunIdRef,
+    advancedFillVirtualReferenceRef, setPixelTool, setPixelForceCircle, setLiquifyActive,
+    cancelLiquifyPointerSession, gapPen, pixelWandRunIdRef, pixelWandActiveRunIdRef,
     quickSelectRunIdRef, quickSelectActiveRunIdRef, quickSelectDragRef, setColorRangePickActive,
-    colorRangeRunIdRef, colorRangeActiveRunIdRef, colorRangeAbortRef, setSmudgeActive, setSmudgeBusy,
-    smudgeAbortRef, smudgeDragRef
+    colorRangeRunIdRef, colorRangeActiveRunIdRef, colorRangeAbortRef, setSmudgeActive, smudgeDragRef
   } = fillSelectionStateSlice;
   const {
-    clearPaintRetouchStrokePreview, setDodgeBurnActive, setDodgeBurnBusy, dodgeBurnAbortRef, dodgeBurnDragRef,
-    setWetMixActive, setWetMixBusy, wetMixAbortRef, wetMixDragRef, clearPolyLassoDraft,
+    clearPaintRetouchStrokePreview, setDodgeBurnActive, dodgeBurnDragRef,
+    setWetMixActive, wetMixDragRef, clearPolyLassoDraft,
     clearPendingPixelSelectionRasterGesture, cancelStudioRasterPreparation
   } = rasterRetouchGestureSlice;
   const {
@@ -564,13 +563,9 @@ export function useElementMutationSlice({
   // 먼저 호출해야 하며, 미적용 advanced-fill preview는 의도적으로 보존한다.
   function disarmAllPixelTools() {
     gapPen.disarm(); cancelStudioRasterPreparation(); cancelLiquifyPointerSession();
-    smudgeAbortRef.current?.abort(); smudgeAbortRef.current = null;
-    dodgeBurnAbortRef.current?.abort(); dodgeBurnAbortRef.current = null;
-    wetMixAbortRef.current?.abort(); wetMixAbortRef.current = null;
-    liquifyAbortRef.current?.abort(); liquifyAbortRef.current = null;
+    // 이미 뗀 획은 도구를 바꿔도 끝까지 저장한다(releasedStrokes). 여기서는 떼지 않은 획만 거둔다.
     healCloneAbortRef.current?.abort(); healCloneAbortRef.current = null;
-    setSmudgeBusy(false); setDodgeBurnBusy(false); setWetMixBusy(false);
-    setLiquifyBusy(false); setHealCloneBusy(false);
+    setHealCloneBusy(false);
     smudgeDragRef.current = null; dodgeBurnDragRef.current = null; wetMixDragRef.current = null;
     clearPaintRetouchStrokePreview(); cancelPixelSelectionPointerSession(); clearPendingPixelSelectionRasterGesture();
     pixelMarqueeRasterPreparationRunIdRef.current += 1; pixelMarqueeRasterPreparationAbortRef.current?.abort();

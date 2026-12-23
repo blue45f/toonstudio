@@ -108,11 +108,10 @@ export function useRasterFilterDialogSlice({
   const { viewTransformSuppressedRef } = quickStartViewportSlice;
   const { prepareStudioDocumentReplacement } = inkSurfaceHandoffSlice;
   const {
-    pixelSel, pixelSelRef, liquifyActive, setLiquifyActive, liquifyBusy, smudgeActive, setSmudgeActive,
-    smudgeBusy
+    pixelSel, pixelSelRef, liquifyActive, setLiquifyActive, smudgeActive, setSmudgeActive
   } = fillSelectionStateSlice;
   const {
-    dodgeBurnActive, setDodgeBurnActive, dodgeBurnBusy, wetMixActive, setWetMixActive, wetMixBusy,
+    dodgeBurnActive, setDodgeBurnActive, wetMixActive, setWetMixActive,
     commitPixelSelectionState
   } = rasterRetouchGestureSlice;
   const { quickMaskActive, setColorWheelOpen } = canvasToolsAndExportSlice;
@@ -309,20 +308,16 @@ export function useRasterFilterDialogSlice({
     return ensurePixelToolTarget(toolLabel);
   }
   // 리터치 브러시(스머지·리퀴파이·닷지/번·혼색) 세션 토글 — studio-pixel-tool-sessions 로 추출.
-  // busy 가드 → active 면 disarm 으로 종료 → 대상 확보 → disarm 후 무장 순서는 추출된 본문에 그대로 있다.
+  // active 면 disarm 으로 종료 → 대상 확보 → disarm 후 무장 순서는 추출된 본문에 그대로 있다.
   const {
     toggleSmudgeTool, toggleLiquifyTool, toggleDodgeBurnTool, toggleWetMixTool,
   } = useStudioPixelToolSessions({
-    smudgeBusy,
     smudgeActive,
     setSmudgeActive,
-    liquifyBusy,
     liquifyActive,
     setLiquifyActive,
-    dodgeBurnBusy,
     dodgeBurnActive,
     setDodgeBurnActive,
-    wetMixBusy,
     wetMixActive,
     setWetMixActive,
     isMobile,
