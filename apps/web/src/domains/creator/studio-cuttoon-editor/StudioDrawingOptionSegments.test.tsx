@@ -13,7 +13,7 @@ const session: StudioDrawingErgonomicsSession = {
   showWebtoonGuides: false, setShowWebtoonGuides: vi.fn(), effScale: 1.5, setZoom: vi.fn(), zoomLocked: false, viewTransformSuppressed: false,
   bg3dOpen: false, studioLeftToolRailHandlers: { toggleBg3dEditor: vi.fn() }, exportMenuOpen: false, setExportMenuOpen: vi.fn(),
   canvasFlipH: true, quickShapeActive: true, symmetryType: "none", changeStudioSymmetryType: vi.fn(), proDrawPrefs: { sizeLocked: false },
-  studioOptionsBarsHandlers: { toggleSizeLock: vi.fn(), flipCanvasHorizontal: vi.fn(), openBrushStudio: vi.fn() },
+  studioOptionsBarsHandlers: { toggleSizeLock: vi.fn(), toggleCanvasFlip: vi.fn(), openBrushStudio: vi.fn() },
   studioToolBeltContentHandlers: { setActualPixelView: vi.fn() },
 };
 

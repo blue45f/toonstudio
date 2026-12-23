@@ -52,10 +52,9 @@ const GLYPHS: Readonly<Record<string, Readonly<Record<string, ReactNode>>>> = {
     "3": line(trembledPath(0), { width: 2.25 }),
   },
   pressure: {
-    linear: face(taperedPath((t) => 1 + t * 7)),
-    "soft-ink": face(taperedPath((t) => 1 + Math.sqrt(t) * 8.5)),
-    "firm-gpen": face(taperedPath((t) => 1 + t ** 4 * 7)),
-    "expressive-brush": face(taperedPath((t) => 0.6 + Math.sin(t * Math.PI) ** 2 * 11)),
+    standard: face(taperedPath((t) => 1 + t * 7)),
+    soft: face(taperedPath((t) => 1 + Math.sqrt(t) * 8.5)),
+    firm: face(taperedPath((t) => 1 + t ** 4 * 7)),
   },
   symmetry: {
     none: face("M10 17C10 10 14 5 22 4C22 12 18 16 10 17Z"),

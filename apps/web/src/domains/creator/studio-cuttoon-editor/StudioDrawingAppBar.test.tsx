@@ -46,7 +46,7 @@ function createMockSession(
     setSymmetryType: vi.fn(),
     canvasFlipH: false,
     studioOptionsBarsHandlers: {
-      flipCanvasHorizontal: vi.fn(),
+      toggleCanvasFlip: vi.fn(),
       openBrushStudio: vi.fn(),
     },
     studioBrushCatalogHandlers: {
@@ -244,7 +244,7 @@ describe("StudioDrawingAppBar", () => {
     expect(session.changeStudioSymmetryType).toHaveBeenCalledWith("vertical");
 
     fireEvent.click(screen.getByRole("button", { name: "캔버스 좌우 반전 보기" }));
-    expect(session.studioOptionsBarsHandlers.flipCanvasHorizontal).toHaveBeenCalledTimes(1);
+    expect(session.studioOptionsBarsHandlers.toggleCanvasFlip).toHaveBeenCalledTimes(1);
 
     fireEvent.click(screen.getByRole("button", { name: "브러시 랩 열기" }));
     expect(session.studioOptionsBarsHandlers.openBrushStudio).toHaveBeenCalledTimes(1);
