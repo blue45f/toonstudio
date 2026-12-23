@@ -92,6 +92,15 @@ export function StudioInspectorBubbleShapeControls({
         onSetEditActive(false);
         onPatch({ customShapePoints: undefined });
       }}
+      outlineTarget={{
+        bubble: selected,
+        theme: webtoonTheme,
+        onApply: (patch) => {
+          // 점 차례가 새로 매겨지므로 고르던 점을 놓지 않으면 엉뚱한 점이 지워진다.
+          if (editActive) onSetEditActive(false);
+          onPatch(patch);
+        },
+      }}
     />
   );
 }

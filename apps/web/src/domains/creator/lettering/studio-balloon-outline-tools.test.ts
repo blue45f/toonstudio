@@ -1,0 +1,149 @@
+import { describe, expect, it } from "vitest";
+
+import { studioElementToCrdtSceneElement } from "../live/studio-crdt-page-bridge";
+import { unionStudioPolygons } from "../vector/studio-polygon-union";
+import { balloonOutlineDropsStyle, planBalloonOutline, thoughtBalloonPatch, type BalloonOutlineTool } from "./studio-balloon-outline-tools";
+import { computeCustomShapePointsForBubble } from "./studio-bubble-custom-shape";
+import { applyBubbleQuickTransform } from "./studio-bubble-quick-transform";
+
+import type { BubbleEl } from "../studio-element-model";
+
+const TOOLS: readonly BalloonOutlineTool[] = ["spline", "jointed", "lightning"];
+const TAIL_TOOLS = ["jointed", "lightning"] as const;
+
+function balloon(extra: Partial<BubbleEl> = {}): BubbleEl {
+  return {
+    id: "balloon", type: "bubble", variant: "speech", text: "대사", x: 0, y: 0, width: 180, height: 120,
+    fill: "#ffffff", textFill: "#111111", rotation: 0, tail: "left", ...extra,
+  };
+}
+
+async function apply(bubble: BubbleEl, tool: BalloonOutlineTool): Promise<BubbleEl> {
+  const result = await planBalloonOutline(bubble, "classic", tool);
+  if (!result.ok) throw new Error(result.reason);
+  const next = { ...bubble, ...result.patch };
+  expect(() => studioElementToCrdtSceneElement("page", next)).not.toThrow();
+  return next;
+}
+
+const pairs = (points: readonly number[] = []): [number, number][] =>
+  Array.from({ length: points.length / 2 }, (_, index) => [points[index * 2]!, points[index * 2 + 1]!]);
+
+describe("한 윤곽으로 잇는 계산", () => {
+  const variants = ["speech", "whisper", "shout", "angry", "heart", "scared", "phone", "box", "system", "cloud-soft"] as const;
+  const directions = ["bottom", "top", "left", "right"] as const;
+
+  it.each(variants)("%s 말풍선은 네 방향 모두 엇갈리지 않는 닫힌 선 하나가 된다", async (variant) => {
+    for (const tailDirection of directions) {
+      for (const [width, height] of [[180, 120], [90, 260], [640, 300]] as const) {
+        for (const tool of TOOLS) {
+          const next = await apply(balloon({ variant, tailDirection, width, height }), tool);
+          const ring = pairs(next.customShapePoints);
+          const pieces = await unionStudioPolygons([[ring]]);
+          expect(pieces, `${tool} ${tailDirection}`).toHaveLength(1);
+          expect(pieces[0]).toHaveLength(1);
+          expect(ring.length).toBeLessThanOrEqual(260);
+        }
+      }
+    }
+  });
+
+  it("꼬리가 둘인 말풍선에서 주 꼬리만 바뀌고 다른 꼬리는 남는다", async () => {
+    const chorus = balloon({ width: 260, extraTails: [{ direction: "bottom", ratio: 0.75, length: 30, base: 20, side: "center", bend: 0 }] });
+    for (const tool of TOOLS) {
+      const next = await apply(chorus, tool);
+      expect(pairs(next.customShapePoints).some(([x, y]) => Math.abs(x - 195) < 0.1 && Math.abs(y - 150) < 0.1), tool).toBe(true);
+    }
+  });
+
+  it("꼬리 길이 칸에 적은 길이까지 뻗는다", async () => {
+    const next = await apply(balloon({ tailHeight: 110 }), "jointed");
+    expect(Math.max(...pairs(next.customShapePoints).map(([, y]) => y))).toBeCloseTo(230, 0);
+  });
+
+  it("휘는 방향은 꼬리 휘기 칸의 부호를 따른다", async () => {
+    const bow = async (tailBend: number) => {
+      const next = await apply(balloon({ tailBend }), "jointed");
+      const upperHalf = pairs(next.customShapePoints).filter(([, y]) => y > 125 && y < 145);
+      return Math.min(...upperHalf.map(([x]) => x)) + Math.max(...upperHalf.map(([x]) => x));
+    };
+    expect(await bow(-1)).toBeLessThan(await bow(1));
+  });
+
+  it("다듬은 윤곽의 점은 꼬리를 바꿔도 제자리에 있다", async () => {
+    const converted = computeCustomShapePointsForBubble({ width: 180, height: 120, theme: "classic", tail: "left" });
+    // 본체의 오른쪽 위 모서리를 끌어낸 윤곽이다.
+    const corner = pairs(converted).findIndex(([x, y]) => x === 180 && y === 18);
+    const edited = [...converted];
+    edited[corner * 2] = 230;
+    edited[corner * 2 + 1] = -20;
+    const bodyPoints = pairs(edited).filter(([, y]) => y <= 120);
+    for (const tool of TOOLS) {
+      const outline = pairs((await apply(balloon({ customShapePoints: edited }), tool)).customShapePoints);
+      for (const [x, y] of bodyPoints) {
+        expect(outline.some(([px, py]) => Math.hypot(px - x, py - y) < 0.02), `${tool} ${x},${y}`).toBe(true);
+      }
+    }
+  });
+
+  it("대사 상자보다 넓은 윤곽의 가시와 아랫배를 꼬리로 잘못 알고 떼지 않는다", async () => {
+    // 손으로 그린 외침 풍선처럼 대사 상자 밖으로 가시 열둘이 나와 있고 아직 꼬리가 없다.
+    const spikes = Array.from({ length: 12 }, (_, index): [number, number] => {
+      const angle = (index / 12) * Math.PI * 2;
+      return [65 + 120 * Math.cos(angle), 40 + 85 * Math.sin(angle)];
+    });
+    const outline = spikes.flatMap(([x, y], index) => {
+      const angle = ((index + 0.5) / 12) * Math.PI * 2;
+      return [x, y, 65 + 75 * Math.cos(angle), 40 + 52 * Math.sin(angle)];
+    });
+    const kept = (bubble: BubbleEl) => spikes.filter(([x, y]) =>
+      pairs(bubble.customShapePoints).some(([px, py]) => Math.hypot(px - x, py - y) < 0.02));
+    const first = await apply(balloon({ width: 130, height: 80, tail: "none", customShapePoints: outline }), "jointed");
+    expect(kept(first)).toHaveLength(12);
+    // 꼬리가 생겼으므로 다음 단추는 이 꼬리만 갈아 끼운다.
+    expect(first.tail).toBe("left");
+    const second = await apply(first, "lightning");
+    expect(kept(second)).toHaveLength(12);
+    const lowest = (bubble: BubbleEl) => Math.max(...pairs(bubble.customShapePoints).map(([, y]) => y));
+    expect(lowest(second)).toBeLessThan(lowest(first) + 12);
+  });
+
+  it("자동 부착을 풀어 직접 만든 윤곽에서도 좌우로 뒤집을 수 있다", async () => {
+    const anchored = balloon({ tailAnchorPoint: { x: 40, y: 400 } });
+    expect(applyBubbleQuickTransform(anchored, "flip-horizontal").outcome).toBe("anchored-tail");
+    const next = await apply(anchored, "jointed");
+    expect(next.tailAnchorPoint).toBeUndefined();
+    expect(applyBubbleQuickTransform(next, "flip-horizontal").outcome).toBe("applied");
+  });
+
+  it("본체가 두 덩어리로 엇갈렸거나 꼬리와의 사이에 빈 곳이 갇히면 거절한다", async () => {
+    const crossed = balloon({ customShapePoints: [0, 0, 180, 120, 180, 0, 0, 120] });
+    // 아래가 안쪽까지 파인 ㄷ자 윤곽. 꼬리가 입구를 막으면 안에 빈 곳이 갇힌다.
+    const hollow = balloon({
+      tailXRatio: 0.5, tailBase: 70,
+      customShapePoints: [0, 0, 180, 0, 180, 120, 110, 120, 110, 100, 150, 100, 150, 20, 30, 20, 30, 100, 70, 100, 70, 120, 0, 120],
+    });
+    for (const tool of TAIL_TOOLS) {
+      expect(await planBalloonOutline(crossed, "classic", tool)).toEqual({ ok: false, reason: "split" });
+      expect(await planBalloonOutline(hollow, "classic", tool)).toEqual({ ok: false, reason: "split" });
+    }
+  });
+
+  it("이미 매끄러운 윤곽은 점을 늘리지 않고 알린다", async () => {
+    const converted = computeCustomShapePointsForBubble({ width: 180, height: 120, theme: "classic", tail: "left" });
+    expect(await planBalloonOutline(balloon({ customShapePoints: converted }), "classic", "spline")).toEqual({ ok: false, reason: "already-smooth" });
+  });
+});
+
+describe("윤곽 대신 말풍선 종류로 만드는 것", () => {
+  it("꼬리를 없앤 말풍선만 꼬리를 다시 켜고, 다른 값은 건드리지 않는다", () => {
+    expect(thoughtBalloonPatch(balloon({ tail: "none" }))).toEqual({ variant: "thought", tail: "left" });
+    expect(thoughtBalloonPatch(balloon({ tail: "right" }))).toEqual({ variant: "thought" });
+  });
+
+  it("직접 만든 윤곽에 나타나지 않는 꾸밈이 있을 때만 알린다", () => {
+    expect(balloonOutlineDropsStyle(balloon())).toBe(false);
+    expect(balloonOutlineDropsStyle(balloon({ variant: "whisper" }))).toBe(true);
+    expect(balloonOutlineDropsStyle(balloon({ variant: "whisper", customShapePoints: [0, 0, 10, 0, 10, 10] }))).toBe(false);
+  });
+});

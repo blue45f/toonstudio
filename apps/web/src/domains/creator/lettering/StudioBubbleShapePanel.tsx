@@ -35,8 +35,8 @@ import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-co
 
 import "../studio-brush-canvas-status-i18n";
 
-import type { MultiJointTailPlan } from "./studio-balloon-pen-and-tails";
 import type { BubbleQuickTransformAction } from "./studio-bubble-quick-transform";
+import type { StudioBalloonOutlineTarget } from "./StudioBalloonPenAndTailsDrawer";
 
 const StudioBalloonPenAndTailsDrawer = lazy(() =>
   import("./StudioBalloonPenAndTailsDrawer").then((m) => ({ default: m.StudioBalloonPenAndTailsDrawer })),
@@ -72,10 +72,8 @@ export type StudioBubbleShapePanelProps = {
   quickTransformFlipDisabled?: boolean;
   /** 크기 한계·대칭 외곽선처럼 action별 no-op이 되는 이유. */
   quickTransformUnavailableReasons?: Partial<Record<BubbleQuickTransformAction, string | null>>;
-  /** 곡선 스플라인 윤곽 점 배열을 커스텀 다각형으로 즉시 적용한다. */
-  onApplyCurveBalloonPoints?: (customShapePoints: number[]) => void;
-  /** 다관절 대사·번개·생각 꼬리 계획을 상위 요소에 반영한다. */
-  onApplyMultiJointTail?: (plan: MultiJointTailPlan) => void;
+  /** 곡선 윤곽·꺾인 꼬리 서랍이 바꿀 말풍선. 없으면 서랍을 내지 않는다. */
+  outlineTarget?: StudioBalloonOutlineTarget;
 };
 
 const QUICK_TRANSFORMS: ReadonlyArray<{
@@ -108,8 +106,7 @@ export function StudioBubbleShapePanel({
   quickTransformDisabled = false,
   quickTransformFlipDisabled = false,
   quickTransformUnavailableReasons = {},
-  onApplyCurveBalloonPoints,
-  onApplyMultiJointTail,
+  outlineTarget,
 }: StudioBubbleShapePanelProps): ReactElement {
   const t = useT();
   const bt = useBilingual("studio.balloonShape");
@@ -276,18 +273,11 @@ export function StudioBubbleShapePanel({
         </>
       )}
 
-          <Suspense fallback={null}>
-            <StudioBalloonPenAndTailsDrawer
-              disabled={quickTransformDisabled || pointActionsDisabled}
-              onConvert={onConvert}
-              onApplyCurveBalloonPoints={
-                onApplyCurveBalloonPoints
-                  ? (points) => onApplyCurveBalloonPoints([...points])
-                  : undefined
-              }
-              onApplyMultiJointTail={onApplyMultiJointTail}
-            />
-          </Suspense>
+          {outlineTarget ? (
+            <Suspense fallback={null}>
+              <StudioBalloonPenAndTailsDrawer disabled={quickTransformDisabled || pointActionsDisabled} target={outlineTarget} />
+            </Suspense>
+          ) : null}
         </>
       )}
     </div>
