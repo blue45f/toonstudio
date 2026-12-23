@@ -41,8 +41,37 @@ import { StudioBg3dSharedCharacterGizmoBridge } from "./StudioBg3dSharedCharacte
 import { canUseStudioBg3dOrbit } from "./useStudioBg3dCameraFrameLock";
 import { StudioBg3dWallCutawayController } from "./StudioBg3dWallCutawayController";
 import { DEFAULT_BG3D_WALL_CUTAWAY_CONFIG } from "./studio-bg3d-wall-cutaway-runtime";
+import {
+  publishLocalStudioBg3dSelectedSceneObjectGizmoPoses,
+  StudioBg3dGizmoDragCleanup,
+  StudioBg3dSceneObjectLiveGizmoBridge,
+} from "./useStudioBg3dLiveSceneObjectGizmoSync";
 
 const ignoreSelection = () => undefined;
+const EMPTY_DRAGGING_ENTITY_IDS: ReadonlySet<string> = new Set();
+const draggingEntityIdsRefByObjects = new WeakMap<object, { current: ReadonlySet<string> }>();
+function getDraggingEntityIdsRef(objectsRef: object): { current: ReadonlySet<string> } {
+  let ref = draggingEntityIdsRefByObjects.get(objectsRef);
+  if (!ref) {
+    ref = { current: EMPTY_DRAGGING_ENTITY_IDS };
+    draggingEntityIdsRefByObjects.set(objectsRef, ref);
+  }
+  return ref;
+}
+const cancelAndRestoreRefByObjects = new WeakMap<
+  object,
+  { current: ((entityIds?: Iterable<string>) => void) | null }
+>();
+function getCancelAndRestoreRef(
+  objectsRef: object,
+): { current: ((entityIds?: Iterable<string>) => void) | null } {
+  let ref = cancelAndRestoreRefByObjects.get(objectsRef);
+  if (!ref) {
+    ref = { current: null };
+    cancelAndRestoreRefByObjects.set(objectsRef, ref);
+  }
+  return ref;
+}
 
 export function bindStudioBg3dEditorSceneGraph(h: StudioBg3dEditorHostBag) {
   const {
@@ -75,6 +104,8 @@ export function bindStudioBg3dEditorSceneGraph(h: StudioBg3dEditorHostBag) {
   } = readStudioBg3dEditorBindings(R, h);
   const editingPlacement = !h.hidePlacementTools || placementActive;
   const selectForEditing = editingPlacement ? selectSceneEntity : ignoreSelection;
+  const draggingEntityIdsRef = getDraggingEntityIdsRef(primitiveObjectsRef);
+  const cancelAndRestoreSelectedRef = getCancelAndRestoreRef(primitiveObjectsRef);
   const renderSceneEntity = (id: string): React.ReactNode => {
     if (batchedNodeIds.has(id)) return null;
     const children = (sceneHierarchy.childrenByParent.get(id) ?? []).map(renderSceneEntity);
@@ -235,6 +266,8 @@ export function bindStudioBg3dEditorSceneGraph(h: StudioBg3dEditorHostBag) {
         color={sceneBaseDocument.lighting.key.color}
         intensity={sceneBaseDocument.lighting.key.intensity}
         radius={1.5}
+        slot="key"
+        liveSyncEnabled={!isCapturing && !immersiveSceneActive}
       />
       <StudioBg3dDirectionalShadowLight
         fit={fillShadowFit}
@@ -242,6 +275,8 @@ export function bindStudioBg3dEditorSceneGraph(h: StudioBg3dEditorHostBag) {
         color={sceneBaseDocument.lighting.fill.color}
         intensity={sceneBaseDocument.lighting.fill.intensity}
         radius={1.25}
+        slot="fill"
+        liveSyncEnabled={!isCapturing && !immersiveSceneActive}
       />
       {alley && <StudioStageAlleyView anchorId={alley} objects={primitiveObjectsRef} />}
       {stageFloor && scenery && scenery !== "plain" && !sceneBaseDocument.output.objectScope && isStudioStageSky(renderedSkyPresetId) ? (
@@ -346,101 +381,125 @@ export function bindStudioBg3dEditorSceneGraph(h: StudioBg3dEditorHostBag) {
                 ? (snapSettings.rotateStepDegrees * Math.PI) / 180
                 : null;
             return (
-              <StudioBg3dAttachedTransformControls
-                object={targetObject}
-                mode={transformMode}
-                space={transformSpace}
-                showX={gizmoAxes.showX}
-                showY={gizmoAxes.showY}
-                showZ={gizmoAxes.showZ}
-                translationSnap={translationSnap}
-                rotationSnap={rotationSnap}
-                onDraggingChanged={(dragging) => {
-                  if (h.mainOrbitControlsRef?.current) {
-                    h.mainOrbitControlsRef.current.enabled = canUseStudioBg3dOrbit(h, dragging);
-                  }
-                  setIsTransforming(dragging);
-                }}
-                onMouseDown={() => {
-                  if (h.mainOrbitControlsRef?.current) h.mainOrbitControlsRef.current.enabled = false;
-                  setIsTransforming(true);
-                  if (!h.gizmoDragBeforeHistoryRef) {
-                    h.gizmoDragBeforeHistoryRef = { current: null };
-                  }
-                  h.gizmoDragBeforeHistoryRef.current = createStudioBg3dHistorySnapshot(
-                    h.physicsRuntimeSourceRef.current,
-                  );
-                  if (!firstSelectedId) return;
-                  const firstObj = primitiveObjectsRef.current.get(firstSelectedId);
-                  if (firstObj) {
-                    firstObj.updateWorldMatrix(true, false);
-                    dragInitialFirstTransformRef.current = {
-                      worldMatrix: firstObj.matrixWorld.clone(),
-                    };
-                    // 이동 모드: 끝점·중간점·중심·상자 면 스냅 세션을 연다 (Alt = 스냅 끄기).
-                    if (transformMode === "translate") h.inferenceDrag?.begin(firstObj);
-                  }
-                  dragInitialSelectedTransformsRef.current.clear();
-                  for (const id of selectedIds) {
-                    const obj = primitiveObjectsRef.current.get(id);
-                    if (obj) {
-                      obj.updateWorldMatrix(true, false);
-                      dragInitialSelectedTransformsRef.current.set(id, {
-                        worldMatrix: obj.matrixWorld.clone(),
-                      });
+              <Fragment>
+                <StudioBg3dGizmoDragCleanup draggingEntityIdsRef={draggingEntityIdsRef} />
+                <StudioBg3dAttachedTransformControls
+                  object={targetObject}
+                  mode={transformMode}
+                  space={transformSpace}
+                  showX={gizmoAxes.showX}
+                  showY={gizmoAxes.showY}
+                  showZ={gizmoAxes.showZ}
+                  translationSnap={translationSnap}
+                  rotationSnap={rotationSnap}
+                  onDraggingChanged={(dragging) => {
+                    if (dragging) {
+                      const activeDragIds = new Set(selectedIds);
+                      if (firstSelectedId) activeDragIds.add(firstSelectedId);
+                      draggingEntityIdsRef.current = activeDragIds;
+                    } else {
+                      draggingEntityIdsRef.current = EMPTY_DRAGGING_ENTITY_IDS;
                     }
-                  }
-                }}
-                onMouseUp={() => {
-                  if (h.mainOrbitControlsRef?.current) {
-                    h.mainOrbitControlsRef.current.enabled = canUseStudioBg3dOrbit(h, false);
-                  }
-                  setIsTransforming(false);
-                  const dragEnd = h.inferenceDrag?.end();
-                  // 기하 스냅으로 맞춘 위치를 눈금 증분 스냅이 다시 흩트리지 않게 한다.
-                  if (snapSettings.enabled && !dragEnd?.lastSnapped) {
-                    applyMultiSelectDelta(true);
-                  }
-                  const before = h.gizmoDragBeforeHistoryRef?.current ?? null;
-                  if (h.gizmoDragBeforeHistoryRef) {
-                    h.gizmoDragBeforeHistoryRef.current = null;
-                  }
-                  if (before) {
-                    const live = h.physicsRuntimeSourceRef.current;
-                    if (hasStudioBg3dEntityTransformChanged(before, live)) {
-                      h.commitImmediateHistoryTransition?.(
-                        live.primitives,
-                        live.customModels,
-                        live.document,
-                        before,
-                        {
-                          commandId: "studio.bg3d.gizmo.transform",
-                          label: "오브젝트 변형",
-                          source: "canvas",
-                        },
+                    if (h.mainOrbitControlsRef?.current) {
+                      h.mainOrbitControlsRef.current.enabled = canUseStudioBg3dOrbit(h, dragging);
+                    }
+                    setIsTransforming(dragging);
+                  }}
+                  onMouseDown={() => {
+                    const activeDragIds = new Set(selectedIds);
+                    if (firstSelectedId) activeDragIds.add(firstSelectedId);
+                    draggingEntityIdsRef.current = activeDragIds;
+                    cancelAndRestoreSelectedRef.current?.(activeDragIds);
+                    if (h.mainOrbitControlsRef?.current) h.mainOrbitControlsRef.current.enabled = false;
+                    setIsTransforming(true);
+                    if (!h.gizmoDragBeforeHistoryRef) {
+                      h.gizmoDragBeforeHistoryRef = { current: null };
+                    }
+                    h.gizmoDragBeforeHistoryRef.current = createStudioBg3dHistorySnapshot(
+                      h.physicsRuntimeSourceRef.current,
+                    );
+                    if (!firstSelectedId) return;
+                    const firstObj = primitiveObjectsRef.current.get(firstSelectedId);
+                    if (firstObj) {
+                      firstObj.updateWorldMatrix(true, false);
+                      dragInitialFirstTransformRef.current = {
+                        worldMatrix: firstObj.matrixWorld.clone(),
+                      };
+                      // 이동 모드: 끝점·중간점·중심·상자 면 스냅 세션을 연다 (Alt = 스냅 끄기).
+                      if (transformMode === "translate") h.inferenceDrag?.begin(firstObj);
+                    }
+                    dragInitialSelectedTransformsRef.current.clear();
+                    for (const id of selectedIds) {
+                      const obj = primitiveObjectsRef.current.get(id);
+                      if (obj) {
+                        obj.updateWorldMatrix(true, false);
+                        dragInitialSelectedTransformsRef.current.set(id, {
+                          worldMatrix: obj.matrixWorld.clone(),
+                        });
+                      }
+                    }
+                  }}
+                  onMouseUp={() => {
+                    draggingEntityIdsRef.current = EMPTY_DRAGGING_ENTITY_IDS;
+                    if (h.mainOrbitControlsRef?.current) {
+                      h.mainOrbitControlsRef.current.enabled = canUseStudioBg3dOrbit(h, false);
+                    }
+                    setIsTransforming(false);
+                    const dragEnd = h.inferenceDrag?.end();
+                    // 기하 스냅으로 맞춘 위치를 눈금 증분 스냅이 다시 흩트리지 않게 한다.
+                    if (snapSettings.enabled && !dragEnd?.lastSnapped) {
+                      applyMultiSelectDelta(true);
+                    }
+                    const before = h.gizmoDragBeforeHistoryRef?.current ?? null;
+                    if (h.gizmoDragBeforeHistoryRef) {
+                      h.gizmoDragBeforeHistoryRef.current = null;
+                    }
+                    if (before) {
+                      const live = h.physicsRuntimeSourceRef.current;
+                      if (hasStudioBg3dEntityTransformChanged(before, live)) {
+                        h.commitImmediateHistoryTransition?.(
+                          live.primitives,
+                          live.customModels,
+                          live.document,
+                          before,
+                          {
+                            commandId: "studio.bg3d.gizmo.transform",
+                            label: "오브젝트 변형",
+                            source: "canvas",
+                          },
+                        );
+                      }
+                    }
+                    dragInitialFirstTransformRef.current = null;
+                    dragInitialSelectedTransformsRef.current.clear();
+                  }}
+                  onBeforeDragCancel={() => {
+                    h.inferenceDrag?.end();
+                  }}
+                  onDragCancel={() => {
+                    draggingEntityIdsRef.current = EMPTY_DRAGGING_ENTITY_IDS;
+                    setIsTransforming(false);
+                    if (h.gizmoDragBeforeHistoryRef) {
+                      h.gizmoDragBeforeHistoryRef.current = null;
+                    }
+                    dragInitialFirstTransformRef.current = null;
+                    dragInitialSelectedTransformsRef.current.clear();
+                  }}
+                  onObjectChange={(event) => {
+                    const target = event?.target as { readonly axis?: string | null } | undefined;
+                    if (transformMode === "translate") h.inferenceDrag?.update(target?.axis ?? null);
+                    applyMultiSelectDelta(false);
+                    if (selectedIds.size >= 1 && firstSelectedId) {
+                      publishLocalStudioBg3dSelectedSceneObjectGizmoPoses(
+                        selectedIds,
+                        firstSelectedId,
+                        primitiveObjectsRef.current,
+                        targetObject,
                       );
                     }
-                  }
-                  dragInitialFirstTransformRef.current = null;
-                  dragInitialSelectedTransformsRef.current.clear();
-                }}
-                onBeforeDragCancel={() => {
-                  h.inferenceDrag?.end();
-                }}
-                onDragCancel={() => {
-                  setIsTransforming(false);
-                  if (h.gizmoDragBeforeHistoryRef) {
-                    h.gizmoDragBeforeHistoryRef.current = null;
-                  }
-                  dragInitialFirstTransformRef.current = null;
-                  dragInitialSelectedTransformsRef.current.clear();
-                }}
-                onObjectChange={(event) => {
-                  const target = event?.target as { readonly axis?: string | null } | undefined;
-                  if (transformMode === "translate") h.inferenceDrag?.update(target?.axis ?? null);
-                  applyMultiSelectDelta(false);
-                }}
-              />
+                  }}
+                />
+              </Fragment>
             );
           })()}
         </group>
@@ -526,6 +585,14 @@ export function bindStudioBg3dEditorSceneGraph(h: StudioBg3dEditorHostBag) {
       >
         {sceneContent}
         {sharedCharacterSceneContent}
+        <StudioBg3dSceneObjectLiveGizmoBridge
+          primitiveObjectsRef={primitiveObjectsRef}
+          draggingEntityIdsRef={draggingEntityIdsRef}
+          primitives={primitives}
+          customModels={customModels}
+          cancelAndRestoreRef={cancelAndRestoreSelectedRef}
+          enabled={!isCapturing && !immersiveSceneActive && !physicsInteractionLocked}
+        />
       </group>
     </group>
   );
