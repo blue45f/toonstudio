@@ -44,6 +44,14 @@ export interface StudioLayerLiftSourceInspectionFailure {
   readonly message: string;
 }
 
+/** 움직일 수 있는 GIF 인지. data URL 은 머리만 본다. 수 MB 짜리 글자를 옮기거나 끝까지 훑지 않는다. */
+export function isStudioLayerLiftGifSource(src: string): boolean {
+  const head = src.slice(0, 64).trimStart().toLowerCase();
+  return head.startsWith("data:")
+    ? head.startsWith("data:image/gif")
+    : /\.gif(?:$|[?#])/iu.test(src.trim());
+}
+
 function isStaticImage(source: StudioLayerLiftSource): boolean {
   if (
     source.frames !== undefined
@@ -59,11 +67,7 @@ function isStaticImage(source: StudioLayerLiftSource): boolean {
   ) {
     return false;
   }
-  const normalizedSrc = source.src.trim().toLowerCase();
-  return (
-    !normalizedSrc.startsWith("data:image/gif")
-    && !/\.gif(?:$|[?#])/u.test(normalizedSrc)
-  );
+  return !isStudioLayerLiftGifSource(source.src);
 }
 
 function duplicateDocumentId(
@@ -145,7 +149,6 @@ export function inspectStudioLayerLiftSource(
 interface FingerprintState {
   first: number;
   second: number;
-  nodes: number;
 }
 
 function updateFingerprint(state: FingerprintState, value: string): void {
@@ -157,32 +160,37 @@ function updateFingerprint(state: FingerprintState, value: string): void {
   }
 }
 
-function updateFingerprintValue(
-  state: FingerprintState,
+/**
+ * 값을 정해진 차례로 훑으며 지문에 넣을 글자를 write 로 넘긴다. write 가 없으면 지문을 낼 수 있는 값인지만 보고, 긴 글자는
+ * 읽지 않는다.
+ */
+function walkFingerprintValue(
+  budget: { nodes: number },
+  write: ((text: string) => void) | null,
   value: unknown,
   ancestors: Set<object>,
   depth = 0,
 ): void {
-  state.nodes += 1;
-  if (depth > 64 || state.nodes > 200_000) {
+  budget.nodes += 1;
+  if (depth > 64 || budget.nodes > 200_000) {
     throw new TypeError("fingerprint structure budget exceeded");
   }
   if (value === null) {
-    updateFingerprint(state, "null;");
+    write?.("null;");
     return;
   }
   if (typeof value === "string") {
-    updateFingerprint(state, `s${value.length}:`);
-    updateFingerprint(state, value);
+    write?.(`s${value.length}:`);
+    write?.(value);
     return;
   }
   if (typeof value === "boolean") {
-    updateFingerprint(state, value ? "b1;" : "b0;");
+    write?.(value ? "b1;" : "b0;");
     return;
   }
   if (typeof value === "number") {
     if (!Number.isFinite(value)) throw new TypeError("non-finite fingerprint number");
-    updateFingerprint(state, `n${String(value)};`);
+    write?.(`n${String(value)};`);
     return;
   }
   if (typeof value !== "object") throw new TypeError("unsupported fingerprint value");
@@ -190,30 +198,30 @@ function updateFingerprintValue(
   ancestors.add(value);
   try {
     if (Array.isArray(value)) {
-      updateFingerprint(state, `a${value.length}[`);
+      write?.(`a${value.length}[`);
       for (const entry of value) {
-        updateFingerprintValue(state, entry, ancestors, depth + 1);
+        walkFingerprintValue(budget, write, entry, ancestors, depth + 1);
       }
-      updateFingerprint(state, "];");
+      write?.("];");
       return;
     }
     if (ArrayBuffer.isView(value)) {
       const bytes = new Uint8Array(value.buffer, value.byteOffset, value.byteLength);
-      updateFingerprint(state, `v${bytes.length}:`);
-      for (const byte of bytes) updateFingerprint(state, String.fromCharCode(byte));
+      write?.(`v${bytes.length}:`);
+      if (write) for (const byte of bytes) write(String.fromCharCode(byte));
       return;
     }
     const record = value as Record<string, unknown>;
     const keys = Object.keys(record)
       .filter((key) => record[key] !== undefined)
       .sort();
-    updateFingerprint(state, `o${keys.length}{`);
+    write?.(`o${keys.length}{`);
     for (const key of keys) {
-      updateFingerprint(state, `k${key.length}:`);
-      updateFingerprint(state, key);
-      updateFingerprintValue(state, record[key], ancestors, depth + 1);
+      write?.(`k${key.length}:`);
+      write?.(key);
+      walkFingerprintValue(budget, write, record[key], ancestors, depth + 1);
     }
-    updateFingerprint(state, "};");
+    write?.("};");
   } finally {
     ancestors.delete(value);
   }
@@ -223,9 +231,8 @@ export function hashStudioLayerLiftFingerprintValue(value: unknown): string {
   const state: FingerprintState = {
     first: 0x811c9dc5,
     second: 0x9e3779b9,
-    nodes: 0,
   };
-  updateFingerprintValue(state, value, new Set<object>());
+  walkFingerprintValue({ nodes: 0 }, (text) => updateFingerprint(state, text), value, new Set<object>());
   return `${SOURCE_FINGERPRINT_PREFIX}:${state.first.toString(16).padStart(8, "0")}${state.second
     .toString(16)
     .padStart(8, "0")}`;
@@ -248,6 +255,18 @@ export function fingerprintStudioLayerLiftSource(
     });
   } catch {
     return null;
+  }
+}
+
+/** 지문을 낼 수 있는지만 본다. 그림의 글자를 읽지 않으므로 화면을 그릴 때마다 불러도 된다. */
+export function canFingerprintStudioLayerLiftSource(state: StudioLayerLiftSourceState): boolean {
+  const inspected = inspectStudioLayerLiftSource(state);
+  if (!("source" in inspected)) return false;
+  try {
+    walkFingerprintValue({ nodes: 0 }, null, { sourceIndex: inspected.sourceIndex, source: inspected.source }, new Set<object>());
+    return true;
+  } catch {
+    return false;
   }
 }
 

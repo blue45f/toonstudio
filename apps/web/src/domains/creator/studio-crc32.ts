@@ -1,17 +1,21 @@
 /**
  * Shared ZIP/PNG-compatible CRC-32 core.
  *
- * Keep this loop index-based: `for…of` over large typed arrays was measured at more than three
- * times the cost of an indexed loop in the package-export hot path.
+ * 여덟 바이트를 한 번에 접는다(slicing-by-8). 표의 k 번째 묶음은 바이트 하나를 넣고 0 을 k 개 더 넣은 레지스터 값이라서,
+ * 여덟 자리의 값을 따로 찾아 더하면 한 바이트씩 여덟 번 접은 것과 같다. 원고 저장은 메인 스레드에서 수 MB 를 접는다.
  */
 const STUDIO_CRC32_TABLE = (() => {
-  const table = new Uint32Array(256);
-  for (let index = 0; index < table.length; index += 1) {
+  const table = new Int32Array(8 * 256);
+  for (let index = 0; index < 256; index += 1) {
     let value = index;
     for (let bit = 0; bit < 8; bit += 1) {
       value = (value & 1) === 1 ? 0xedb8_8320 ^ (value >>> 1) : value >>> 1;
     }
-    table[index] = value >>> 0;
+    table[index] = value;
+  }
+  for (let index = 256; index < table.length; index += 1) {
+    const before = table[index - 256]!;
+    table[index] = (before >>> 8) ^ table[before & 0xff]!;
   }
   return table;
 })();
@@ -33,10 +37,21 @@ export function updateStudioCrc32(
   start = 0,
   end = bytes.byteLength,
 ): number {
-  let crc = state >>> 0;
+  const table = STUDIO_CRC32_TABLE;
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  let crc = state | 0;
   const stop = Math.min(end, bytes.byteLength);
-  for (let index = Math.max(0, start); index < stop; index += 1) {
-    crc = (crc >>> 8) ^ STUDIO_CRC32_TABLE[(crc ^ bytes[index]!) & 0xff]!;
+  let index = Math.max(0, start);
+  for (; index + 8 <= stop; index += 8) {
+    const head = crc ^ view.getInt32(index, true);
+    const tail = view.getInt32(index + 4, true);
+    crc = table[0x700 | (head & 0xff)]! ^ table[0x600 | ((head >>> 8) & 0xff)]!
+      ^ table[0x500 | ((head >>> 16) & 0xff)]! ^ table[0x400 | (head >>> 24)]!
+      ^ table[0x300 | (tail & 0xff)]! ^ table[0x200 | ((tail >>> 8) & 0xff)]!
+      ^ table[0x100 | ((tail >>> 16) & 0xff)]! ^ table[tail >>> 24]!;
+  }
+  for (; index < stop; index += 1) {
+    crc = (crc >>> 8) ^ table[(crc ^ bytes[index]!) & 0xff]!;
   }
   return crc >>> 0;
 }

@@ -14,7 +14,11 @@ import {
   STUDIO_SCENE_LAYER_LIFT_BUDGETS,
   type StudioSceneLayerLiftSourceMimeType,
 } from "./studio-layer-lift-budgets";
-import { fingerprintStudioLayerLiftSource } from "./studio-layer-lift-fingerprint";
+import {
+  canFingerprintStudioLayerLiftSource,
+  fingerprintStudioLayerLiftSource,
+  isStudioLayerLiftGifSource,
+} from "./studio-layer-lift-fingerprint";
 
 import type { El, ImageEl } from "../studio-element-model";
 import type { LayerGroup } from "./layers";
@@ -147,11 +151,7 @@ function isStaticImage(source: StudioLayerLiftImage): boolean {
   ) {
     return false;
   }
-  const normalizedSource = source.src.trim().toLowerCase();
-  return (
-    !normalizedSource.startsWith("data:image/gif")
-    && !/\.gif(?:$|[?#])/u.test(normalizedSource)
-  );
+  return !isStudioLayerLiftGifSource(source.src);
 }
 
 function hasLinked3dSource(source: StudioLayerLiftImage): boolean {
@@ -330,14 +330,10 @@ function readableSourceFor(
   return Object.freeze({ src, mimeType });
 }
 
-/**
- * Returns one stable disabled reason or an immutable launch description. This function does not
- * decode pixels; external CORS/readback is therefore marked as a probe requirement and is
- * reclassified to a concrete snapshot error by the async adapter.
- */
-export function inspectStudioLayerLiftAvailability(
+/** 원본을 고정하는 지문만 빼고 분리할 수 있는지 본다. 그림의 글자를 읽지 않는다. */
+function inspectWithoutFingerprint(
   input: StudioLayerLiftAvailabilityInput,
-): StudioLayerLiftAvailability {
+): Omit<StudioLayerLiftAvailabilitySuccess, "sourceFingerprint"> | StudioLayerLiftAvailabilityFailure {
   if (input.selectedIds.length === 0) {
     return unavailable(
       "selection-empty",
@@ -512,12 +508,7 @@ export function inspectStudioLayerLiftAvailability(
     );
   }
 
-  const sourceFingerprint = fingerprintStudioLayerLiftSource({
-    elements: input.elements,
-    groups: input.groups,
-    sourceId: source.id,
-  });
-  if (sourceFingerprint === null) {
+  if (!canFingerprintStudioLayerLiftSource({ elements: input.elements, groups: input.groups, sourceId: source.id })) {
     return unavailable(
       "source-unfingerprintable",
       "현재 이미지 상태를 안전하게 고정할 수 없어 분리를 시작하지 않았어요.",
@@ -525,7 +516,7 @@ export function inspectStudioLayerLiftAvailability(
     );
   }
 
-  return Object.freeze({
+  return {
     available: true,
     sourceId: source.id,
     sourceIndex,
@@ -536,8 +527,40 @@ export function inspectStudioLayerLiftAvailability(
     rasterWidth,
     rasterHeight,
     pixelCount,
-    sourceFingerprint,
     placement,
     filtersWillBeBaked: hasActiveImageFilters(source),
+  };
+}
+
+/** 지금 분리할 수 없는 까닭. 화면을 그릴 때마다 부른다. */
+export function studioLayerLiftUnavailableMessage(input: StudioLayerLiftAvailabilityInput): string | null {
+  const inspected = inspectWithoutFingerprint(input);
+  return inspected.available ? null : inspected.message;
+}
+
+/**
+ * Returns one stable disabled reason or an immutable launch description. This function does not
+ * decode pixels; external CORS/readback is therefore marked as a probe requirement and is
+ * reclassified to a concrete snapshot error by the async adapter.
+ *
+ * 원본 전체를 읽어 지문을 내므로 분리를 시작할 때만 부른다.
+ */
+export function inspectStudioLayerLiftAvailability(
+  input: StudioLayerLiftAvailabilityInput,
+): StudioLayerLiftAvailability {
+  const inspected = inspectWithoutFingerprint(input);
+  if (!inspected.available) return inspected;
+  const sourceFingerprint = fingerprintStudioLayerLiftSource({
+    elements: input.elements,
+    groups: input.groups,
+    sourceId: inspected.sourceId,
   });
+  if (sourceFingerprint === null) {
+    return unavailable(
+      "source-unfingerprintable",
+      "현재 이미지 상태를 안전하게 고정할 수 없어 분리를 시작하지 않았어요.",
+      inspected.sourceId,
+    );
+  }
+  return Object.freeze({ ...inspected, sourceFingerprint });
 }

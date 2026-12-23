@@ -1,7 +1,7 @@
 /**
  * 컷 레이어 분리 진입 버튼의 동기 비활성 사유 계산 리프.
  */
-import { inspectStudioLayerLiftAvailability } from "./studio-layer-lift-availability";
+import { studioLayerLiftUnavailableMessage } from "./studio-layer-lift-availability";
 
 import type { El } from "../studio-element-model";
 import type { LayerGroup } from "./layers";
@@ -39,11 +39,6 @@ export function resolveStudioLayerLiftDisabledReason(
     timelapseCapturing,
     saving,
   } = input;
-  const studioLayerLiftAvailability = inspectStudioLayerLiftAvailability({
-    elements,
-    groups,
-    selectedIds,
-  });
   return workId
     ? "저장된 팀 원고에 소재를 함께 저장하는 기능은 아직 연결하고 있어요. 지금 베타는 새 로컬 원고에서 쓸 수 있어요."
     : collaborationDocumentLocked
@@ -58,7 +53,5 @@ export function resolveStudioLayerLiftDisabledReason(
               ? "타임랩스 캡처가 끝난 뒤 레이어를 복원하세요."
               : saving
                 ? "저장이 끝난 뒤 레이어를 복원하세요."
-                : studioLayerLiftAvailability.available
-                  ? null
-                  : studioLayerLiftAvailability.message;
+                : studioLayerLiftUnavailableMessage({ elements, groups, selectedIds });
 }
