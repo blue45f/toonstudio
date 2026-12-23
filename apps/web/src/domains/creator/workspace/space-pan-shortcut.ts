@@ -1,7 +1,8 @@
 const STUDIO_SPACE_PAN_INTERACTIVE_SELECTOR = [
   "a[href]",
   "button",
-  "input",
+  // 슬라이더는 스페이스를 쓰지 않는다. 크기를 바꾼 뒤 바로 화면을 옮길 수 있게 둔다.
+  "input:not([type='range'])",
   "select",
   "summary",
   "textarea",

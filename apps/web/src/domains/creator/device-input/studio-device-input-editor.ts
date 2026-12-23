@@ -35,13 +35,7 @@ export interface StudioDeviceInputHost extends StudioHeldToolEditor, Pick<Studio
   readonly calculating: () => boolean;
 }
 
-/** 초점이 남아 있어도 글자를 입력하는 것이 아닌 칸. 크기 막대를 끈 뒤에도 페달이 들어야 한다. */
-const NOT_TYPING = "input:is([type='range'], [type='checkbox'], [type='radio'], [type='color'], [type='button'])";
-
-const acceptsDeviceInput = (): boolean => {
-  const focused = document.activeElement;
-  return !studioInputGoesElsewhere(focused?.matches(NOT_TYPING) ? null : focused);
-};
+const acceptsDeviceInput = (): boolean => !studioInputGoesElsewhere(document.activeElement);
 
 export function attachStudioDeviceInput(view: Window, host: () => StudioDeviceInputHost): () => void {
   let settings = readStudioDeviceInput();
