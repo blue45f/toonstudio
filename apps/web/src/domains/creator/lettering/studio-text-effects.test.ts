@@ -122,13 +122,18 @@ describe("글자에 효과 얹기", () => {
   });
 
   it("«기본»은 효과를 지우고, 작가가 고른 색은 남긴다", () => {
-    expect(wear(wear(plain, preset("neon")), {})).toEqual(plain);
+    const neon = wear(plain, preset("neon"));
+    expect(wear(neon, {})).toEqual({ fill: neon.fill });
     expect(wear(wear({ fill: "#1144aa" }, preset("metal")), {})).toEqual({ fill: "#1144aa" });
+    // 사용자가 효과와 똑같은 색/외곽선을 직접 정했어도 색은 추정해서 바꾸지 않는다.
+    expect(wear({ ...wear(plain, preset("neon")) }, {})).toEqual({ fill: neon.fill });
     // 효과 없이 흰색을 고른 글자는 효과에서 온 흰색이 아니다.
     expect(wear({ fill: "#ffffff" }, {})).toEqual({ fill: "#ffffff" });
   });
 
   it("그라디언트를 고르면 앞선 효과의 외곽선과 그림자가 남지 않는다", () => {
-    expect(wear(wear(plain, preset("neon")), preset("sunset"))).toEqual({ ...plain, ...preset("sunset") });
+    const neon = wear(plain, preset("neon"));
+    expect(wear(neon, preset("sunset"))).toEqual({ fill: neon.fill, ...preset("sunset") });
+    expect(wear(wear(neon, preset("sunset")), {})).toEqual({ fill: neon.fill });
   });
 });

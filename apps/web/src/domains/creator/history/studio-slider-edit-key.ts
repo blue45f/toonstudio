@@ -1,21 +1,28 @@
-/** 이만큼 쉬었다가 다시 움직이면 새로 끈 것으로 본다. */
+import type { El } from "../studio-element-model";
+
+/** Pause fallback for input methods that do not emit a pointer release. */
 const PAUSE_MS = 1_000;
+type Drag = { key: string; scope: string; movedAt: number };
+const drags = new WeakMap<HTMLInputElement, Drag>();
+const observed = new WeakSet<HTMLInputElement>();
+let sequence = 0;
 
-let control: EventTarget | null = null;
-let movedAt = 0;
-let drags = 0;
-
-/**
- * 슬라이더나 색 상자를 끄는 동안의 변경을 되돌리기 한 단계로 묶는 이름. 다른 데서 온 변경이면 null.
- * 슬라이더는 끄는 내내 값을 보낸다. 값마다 한 단계씩 쌓으면 Ctrl+Z를 수십 번 눌러야 끌기 전으로 돌아간다.
- */
-export function studioSliderEditKey(event: Event | undefined = globalThis.event): string | null {
-  if (!event || !(event.target instanceof HTMLInputElement)) return null;
+/** A control can survive changing the selected item. Never coalesce different page/item edits. */
+export function studioSliderEditKey(pageId: string, previous: readonly El[], next: readonly El[], event: Event | undefined = globalThis.event): string | null {
+  if (!event || !(event.target instanceof HTMLInputElement) || (event.type !== "input" && event.type !== "change")) return null;
   const { target } = event;
-  if (target.type !== "range" && target.type !== "color") return null;
+  if ((target.type !== "range" && target.type !== "color") || previous.length !== next.length) return null;
+  const changed = next.filter((item, index) => item !== previous[index]);
+  if (changed.length === 0 || next.some((item, index) => item.id !== previous[index]?.id)) return null;
+  const scope = JSON.stringify([pageId, ...changed.map(({ id }) => id).sort()]);
+  if (!observed.has(target)) {
+    observed.add(target);
+    const finish = () => drags.delete(target);
+    for (const type of ["pointerdown", "pointerup", "pointercancel", "keyup", "blur"]) target.addEventListener(type, finish);
+  }
   const now = performance.now();
-  if (target !== control || now - movedAt > PAUSE_MS) drags += 1;
-  control = target;
-  movedAt = now;
-  return `slider:${drags}`;
+  const last = drags.get(target);
+  const key = last && last.scope === scope && now - last.movedAt <= PAUSE_MS ? last.key : `slider:${++sequence}`;
+  drags.set(target, { key, scope, movedAt: now });
+  return key;
 }

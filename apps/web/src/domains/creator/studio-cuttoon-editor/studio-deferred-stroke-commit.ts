@@ -528,7 +528,7 @@ export function createStudioDeferredStrokeCommitEngine(
       }
     }
     // 슬라이더를 이어서 끄는 중이면 맨 위 단계를 바꿔 끼운다. 그 밖의 일반 커밋은 합치기 체인을 끊는다.
-    const sliderKey = extraPatch || targetPageId ? null : studioSliderEditKey();
+    const sliderKey = extraPatch || targetPageId || studioCrdtDocumentRef.current ? null : studioSliderEditKey(commitPageId, commitBaseElements, resolved);
     const sameDrag = sliderKey !== null && sliderKey === coalesceKeyRef.current && currentHistoryIndex > 0 && currentHistoryIndex === currentHistory.length - 1;
     coalesceKeyRef.current = null;
     const localNextPages = commitBasePages.map((p) => p.id === commitPageId ? { ...p, ...finalExtraPatch, elements: resolved } : p);
