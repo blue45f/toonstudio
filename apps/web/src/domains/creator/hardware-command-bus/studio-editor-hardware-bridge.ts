@@ -16,7 +16,6 @@ import {
 } from "../studio-stroke-focus-activity";
 import { STUDIO_VIEW_ZOOM_MAX, STUDIO_VIEW_ZOOM_MIN } from "../studio-view-controls";
 import {
-  attachQrMobileRemoteBroadcastChannel,
   formatHardwareCommandSummaryKo,
   isDestructiveHardwareCommand,
   notifyHardwareBusStrokeState,
@@ -51,7 +50,6 @@ export interface StudioEditorHardwareBridgeActions {
   readonly activatePrimaryCanvasTool: (tool: "select" | "draw", drawMode?: DrawMode) => void;
   readonly hasActiveStroke?: () => boolean;
   readonly announceShortcut?: (message: string) => void;
-  readonly enableQrBroadcastChannel?: boolean;
 }
 
 function clamp(value: number, min: number, max: number): number {
@@ -159,16 +157,11 @@ export function applyStudioHardwareCommandToEditor(
       actions.announceShortcut?.(formatHardwareCommandSummaryKo(command));
       return true;
     }
-    case "palette-swatch":
-    case "light-angle": {
-      actions.announceShortcut?.(formatHardwareCommandSummaryKo(command));
-      return true;
-    }
   }
 }
 
 /**
- * 하드웨어 커맨드 버스·스트로크 포커스·QR 리모컨 채널 구독을 묶어 연결하고 단일 해제 함수를 반환한다.
+ * 하드웨어 커맨드 버스와 스트로크 포커스 구독을 묶어 연결하고 단일 해제 함수를 반환한다.
  */
 export function bindStudioEditorHardwareCommandBus(
   getActions: () => StudioEditorHardwareBridgeActions,
@@ -182,11 +175,8 @@ export function bindStudioEditorHardwareCommandBus(
   const unsubscribeCommands = subscribeStudioHardwareCommands((command) => {
     applyStudioHardwareCommandToEditor(command, getActions());
   });
-  const enableQr = getActions().enableQrBroadcastChannel !== false;
-  const detachQrChannel = enableQr ? attachQrMobileRemoteBroadcastChannel() : () => undefined;
 
   return () => {
-    detachQrChannel();
     unsubscribeCommands();
     unsubscribeStroke();
     notifyHardwareBusStrokeState(false);

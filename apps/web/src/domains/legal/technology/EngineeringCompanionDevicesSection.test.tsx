@@ -11,7 +11,6 @@ import { EngineeringCompanionDevicesSection } from "./EngineeringCompanionDevice
 import {
   COMPANION_DEVICE_MANUALS,
   COMPANION_HUB_ROUTE,
-  INFRASTRUCTURE_ARCHITECTURE_ROUTE,
 } from "./engineering-companion-devices-guide";
 
 const SOURCE_FILES = [
@@ -42,35 +41,22 @@ function renderSection() {
   );
 }
 
-describe("보조 디바이스 6대 연동 기술 매뉴얼 섹션", () => {
-  it("6대 보조 디바이스 매뉴얼·키보드 스크롤 가능 표·정직한 Safari/TTL 사실·정본 링크를 렌더링한다", () => {
+describe("보조 기기 안내", () => {
+  it("지금 되는 네 가지만 싣고, 카드마다 보조 기기 페이지와 키보드로 넘기는 표를 둔다", () => {
     renderSection();
 
     expect(screen.getByRole("heading", { level: 2, name: "보조 기기 연결" })).toBeTruthy();
 
     const cards = [...document.querySelectorAll<HTMLElement>("[data-companion-manual-card]")];
-    expect(cards).toHaveLength(6);
-    expect(COMPANION_DEVICE_MANUALS).toHaveLength(6);
-
-    const expectedTitles = [
-      "한손 다이얼 · 왼손 단축키패드",
-      "펜 태블릿 · 액정 타블렛 · 스타일러스",
-      "스마트폰 · 보조 태블릿 동반 팔레트 & 리모컨",
-      "웹캠 · 모바일 카메라 실시간 VRM 표정·포즈 트래킹",
-      "보조 모니터 · 듀얼 팝업 워크스페이스",
-      "내 집 데스크톱 PC · 맥 홈 GPU 원격 렌더 노드 (WebRTC P2P)",
-    ];
-    for (const title of expectedTitles) {
-      expect(screen.getByRole("heading", { level: 3, name: title })).toBeTruthy();
+    expect(COMPANION_DEVICE_MANUALS).toHaveLength(4);
+    expect(cards).toHaveLength(4);
+    for (const { title } of COMPANION_DEVICE_MANUALS) {
+      expect(screen.getByRole("heading", { level: 3, name: title.ko })).toBeTruthy();
     }
 
-    // 각 가이드 하단 정본 링크 + 키보드 접근 가능한 스크롤 표 래퍼 검증(P2 #7)
     for (const card of cards) {
-      expect(within(card).getByRole("link", { name: "멀티기기 연결 허브 열기" }).getAttribute("href")).toBe(
+      expect(within(card).getByRole("link", { name: "보조 기기 페이지 열기" }).getAttribute("href")).toBe(
         COMPANION_HUB_ROUTE,
-      );
-      expect(within(card).getByRole("link", { name: "분산 인프라 구성도 보기" }).getAttribute("href")).toBe(
-        INFRASTRUCTURE_ARCHITECTURE_ROUTE,
       );
       const tables = [...card.querySelectorAll("table")];
       expect(tables.length).toBeGreaterThanOrEqual(1);
@@ -84,43 +70,27 @@ describe("보조 디바이스 6대 연동 기술 매뉴얼 섹션", () => {
       }
     }
 
-    // P1 #3: macOS Safari 펜 입력 partial 하향 · 30초 TTL 정합 · 보증 문구 제거
     const penManual = COMPANION_DEVICE_MANUALS.find((manual) => manual.id === "pen-tablet-stylus");
     const macSafariSupport = penManual?.browserSupport.find((entry) => entry.browser.ko === "Safari (macOS)");
     expect(macSafariSupport?.level).toBe("partial");
-    expect(document.body.textContent).toContain("30초 TTL");
     expect(document.body.textContent).not.toMatch(UNQUALIFIED_GUARANTEE_COPY);
+  });
 
-    // P2 #10: ASCII ">=" 대신 "82% 이상" 표기, HomeNodeDetailBlocks 단계·순위 번호 명시 렌더링
-    const dualMonitorCard = document.querySelector<HTMLElement>('[data-companion-manual-card="dual-monitor-popup-workspace"]');
-    expect(dualMonitorCard?.textContent).toContain("82% 이상");
-    expect(dualMonitorCard?.textContent).not.toContain(">=");
-
-    const homeGpuCard = document.querySelector<HTMLElement>('[data-companion-manual-card="home-gpu-remote-render-node"]');
-    if (!homeGpuCard) throw new Error("홈 GPU 원격 렌더 노드 카드가 필요합니다.");
-    expect(homeGpuCard.textContent).toContain("Screen Wake Lock");
-    expect(homeGpuCard.textContent).toContain("선택형 1클릭 경량 동반 앱");
-    expect(homeGpuCard.textContent).toContain("1단계");
-    expect(homeGpuCard.textContent).toContain("2단계");
-    expect(homeGpuCard.textContent).toContain("3단계");
-    expect(homeGpuCard.textContent).toContain("1순위");
-    expect(homeGpuCard.textContent).toContain("2순위");
-    expect(homeGpuCard.textContent).toContain("3순위");
-    expect(homeGpuCard.textContent).toContain("동일 계정 원클릭");
-    expect(homeGpuCard.textContent).toContain("약 10초 QR + 6자리 SAS");
-    expect(homeGpuCard.textContent).toContain("동일 Wi-Fi 저지연 LAN 직결");
-    expect(homeGpuCard.textContent).toContain("로컬 WebGPU");
-    expect(homeGpuCard.textContent).toContain("월 기본 크레딧 안전핀");
-    expect(homeGpuCard.querySelectorAll("table")).toHaveLength(2);
+  it("없는 기능의 설정 방법을 싣지 않고, 다른 기기에서는 조작할 수 없다고 알린다", () => {
+    renderSection();
+    const text = document.body.textContent ?? "";
+    expect(text).toContain("휴대폰이나 스마트워치로 다른 기기의 편집기를 조작하는 기능은 아직 없습니다");
+    expect(text).toContain("같은 기기의 같은 브라우저에서 연 창끼리만 이어집니다");
+    expect(text).not.toMatch(/QR|페어링|SAS|E-Ink|원격 렌더|Face-Lock|워치 크라운/u);
   });
 
   it("WAI-ARIA 탭 aria-controls·roving tabIndex·수정키 가드(P2 #6)·비-live 패널을 지킨다", () => {
     renderSection();
 
-    const tablist = screen.getByRole("tablist", { name: "보조 디바이스 매뉴얼 분류" });
+    const tablist = screen.getByRole("tablist", { name: "보조 기기 안내 분류" });
     const tabs = within(tablist).getAllByRole("tab");
     const panel = screen.getByRole("tabpanel");
-    expect(tabs).toHaveLength(4);
+    expect(tabs).toHaveLength(3);
     expect(panel.getAttribute("tabindex")).toBe("0");
     expect(panel.getAttribute("aria-live")).toBeNull();
     expect(panel.getAttribute("aria-labelledby")).toBe(tabs[0]?.id);
@@ -139,7 +109,7 @@ describe("보조 디바이스 6대 연동 기술 매뉴얼 섹션", () => {
       expect(tabs[0]?.getAttribute("aria-selected")).toBe("true");
     }
 
-    // ArrowRight -> 입력·펜·다이얼 (2종)
+    // ArrowRight -> 입력 기기 (2종)
     fireEvent.keyDown(tabs[0]!, { key: "ArrowRight" });
     expect(tabs[1]?.getAttribute("aria-selected")).toBe("true");
     expect(tabs[0]?.getAttribute("tabindex")).toBe("-1");
@@ -147,23 +117,18 @@ describe("보조 디바이스 6대 연동 기술 매뉴얼 섹션", () => {
     expect(panel.getAttribute("aria-labelledby")).toBe(tabs[1]?.id);
     expect(document.activeElement).toBe(tabs[1]);
     expect(document.querySelectorAll("[data-companion-manual-card]")).toHaveLength(2);
-    expect(screen.getByRole("status").textContent).toContain("2종 표시 중 / 전체 6대");
+    expect(screen.getByRole("status").textContent).toContain("전체 4종 가운데 2종 표시");
 
-    // End -> 홈 GPU 원격 렌더 (1종)
+    // End -> 보조 화면·카메라 (2종), ArrowLeft -> 입력 기기, Home -> 전체
     fireEvent.keyDown(tabs[1]!, { key: "End" });
-    expect(tabs[3]?.getAttribute("aria-selected")).toBe("true");
-    expect(document.activeElement).toBe(tabs[3]);
-    expect(document.querySelectorAll("[data-companion-manual-card]")).toHaveLength(1);
-
-    // ArrowLeft -> 동반 화면·카메라 (3종)
-    fireEvent.keyDown(tabs[3]!, { key: "ArrowLeft" });
     expect(tabs[2]?.getAttribute("aria-selected")).toBe("true");
-    expect(document.querySelectorAll("[data-companion-manual-card]")).toHaveLength(3);
-
-    // Home -> 전체 (6종)
-    fireEvent.keyDown(tabs[2]!, { key: "Home" });
+    expect(document.activeElement).toBe(tabs[2]);
+    expect(document.querySelectorAll("[data-companion-manual-card]")).toHaveLength(2);
+    fireEvent.keyDown(tabs[2]!, { key: "ArrowLeft" });
+    expect(tabs[1]?.getAttribute("aria-selected")).toBe("true");
+    fireEvent.keyDown(tabs[1]!, { key: "Home" });
     expect(tabs[0]?.getAttribute("aria-selected")).toBe("true");
-    expect(document.querySelectorAll("[data-companion-manual-card]")).toHaveLength(6);
+    expect(document.querySelectorAll("[data-companion-manual-card]")).toHaveLength(4);
   });
 
   it("영어 모드·forced-colors 포커스(P1 #1)·모션 감소(P2 #5)·라우트 상수 일치(P2 #9)·경계 규칙을 지킨다", () => {
@@ -174,8 +139,6 @@ describe("보조 디바이스 6대 연동 기술 매뉴얼 섹션", () => {
     useI18n.setState({ lang: "en" });
     renderSection();
     expect(screen.getByRole("heading", { level: 2, name: "Companion devices" })).toBeTruthy();
-    expect(document.body.textContent).toContain("≥ 82%");
-    expect(document.body.textContent).not.toContain(">=");
     expect(document.body.textContent).not.toMatch(/[가-힣]/u);
     expect(document.body.textContent).not.toMatch(FORBIDDEN_COPY);
     expect(document.body.textContent).not.toMatch(UNQUALIFIED_GUARANTEE_COPY);

@@ -321,7 +321,7 @@ export const SITEMAP_EXTENDED_DESTINATION_GROUPS: readonly ExtendedDestinationGr
       destination("/studio/growth", "창작 성장 대시보드", "Creator growth dashboard", "작품 성과·운영 과제·다음 성장 단계를 한곳에서 관리", "Manage performance, operating tasks and the next growth stage in one place"),
       destination("/studio/growth-ip", "작가 성장·IP 확장", "Creator growth & IP", "신인 발굴, 지원, 웹소설 각색, 판권, 교육, 협업 관리", "Manage creator support, adaptation, rights, education and collaboration"),
       destination("/studio/environment", "사용 환경 안내", "Environment guide", "브라우저 기능·PWA 설치, 권한, 오프라인 준비 상태 점검", "Check browser capabilities, PWA installation, permissions and offline readiness"),
-      destination("/devices", "보조 기기 연결 허브", "Multi-device hub", "태블릿, 보조 화면, 외장 입력기, E-Ink 교정 기기 연결과 브라우저 지원 점검", "Connect companion screens, input peripherals and E-Ink proofing devices, and check browser support"),
+      destination("/devices", "보조 기기 연결", "Companion devices", "발판 페달, 게임패드, MIDI 단추에 편집기 동작을 잇고 연결 상태 확인", "Map pedal, gamepad and MIDI buttons to editor actions and check connections"),
       destination("/studio/ecosystem/viewer", "생태계 뷰어", "Ecosystem viewer", "연결된 제작 자산과 흐름을 시각화", "Visualize connected creative assets and workflows"),
       destination("/studio/support", "작가 지원 센터", "Creator support center", "스토리, 제작, 인력, 판권, 현지화, 환경 지원 브리프 작성과 안내", "Support center and brief builder for story, production, staffing and rights"),
       destination("/automation", "작업 자동화", "Workflow automation", "반복 제작, 검수, 내보내기 작업을 자동화 레시피로 연결", "Connect repetitive production, review and export tasks into automation recipes"),

@@ -246,7 +246,7 @@ export const TECH_ARCHITECTURE_CARDS: readonly TechArchitectureCard[] = [
     id: "multi-device-io",
     indexLabel: "06 · PERIPHERAL I/O",
     title: bi("멀티 디바이스 & 주변기기 웹 I/O 생태계", "Multi-Device & Peripheral Web I/O"),
-    subtitle: bi("디지타이저 필압부터 WebHID 다이얼·워치·TV 10ft 포커스까지", "From stylus pressure & tilt to WebHID dials, watch & 10ft TV focus"),
+    subtitle: bi("디지타이저 필압부터 발판 페달·게임패드·MIDI까지", "From stylus pressure & tilt to foot pedals, gamepads & MIDI"),
     whyInteresting: bi(
       "PointerEvent의 pressure·tilt·twist를 우선 소비하고, 지원 브라우저에서는 WebHID·WebMIDI·Gamepad·BroadcastChannel을 점진 연결해 별도 드라이버 없이 왼손 컨트롤러와 보조 화면을 엮어요.",
       "Consumes PointerEvent pressure/tilt/twist first and progressively layers WebHID, WebMIDI, Gamepad and BroadcastChannel companions.",

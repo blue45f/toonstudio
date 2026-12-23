@@ -49,7 +49,7 @@ export const CREATOR_RESOURCE_TITLE_PAIRS: Readonly<Record<string, RouteTitlePai
   "/events/beta-open": ["베타 오픈 이벤트", "Beta launch event"],
   "/accessibility": ["접근성", "Accessibility"],
   "/devices": ["보조 기기 연결 허브", "Companion device hub"],
-  "/watch": ["스마트워치 컴패니언", "Smartwatch companion"],
+  "/watch": ["손목 타이머와 메모", "Wrist timer and notes"],
   "/now": ["오늘의 영감", "Today's inspiration"],
   "/research": ["창작 리서치 데스크", "Creative research desk"],
   "/research/assets": ["창작 레퍼런스 아틀라스", "Creative reference atlas"],
