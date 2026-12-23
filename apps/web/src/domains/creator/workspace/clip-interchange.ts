@@ -22,6 +22,7 @@ import {
   ClipDocumentError,
   importChunkedSqliteDocument,
 } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-document";
+import type { StudioDrawingAssistDocument } from "../brush/studio-drawing-assist-document";
 import type { El } from "../studio-element-model";
 import type { LayerGroup } from "../layer/layers";
 import {
@@ -31,6 +32,7 @@ import {
 } from "./clip-convert";
 import type { StudioClipRgbaEncoder } from "./clip-image-convert";
 import type { StudioClipLayerMedia } from "./clip-layer-picture";
+import { CLIP_RULER_NOTICE, convertClipRulers } from "./clip-ruler-convert";
 import { CLIP_STROKE_NOTE } from "./clip-stroke-paint";
 import { createClipSqliteOpener } from "./clip-sqlite-reader";
 import type {
@@ -93,6 +95,8 @@ export interface StudioClipImportResult {
   readonly canvasHeight: number;
   /** 새 페이지로 가져올 때 배경이 될 용지. 지금 페이지에 얹을 때는 쓰지 않는다. */
   readonly paper: StudioClipConvertResult["paper"];
+  /** 새 페이지로 가져올 때 페이지가 지닐 자. 지금 페이지에 얹을 때는 쓰지 않는다. 없으면 null이다. */
+  readonly drawingAssist: StudioDrawingAssistDocument | null;
   readonly elements: readonly El[];
   readonly groups: readonly LayerGroup[];
   readonly skipped: readonly StudioClipConvertSkipEntry[];
@@ -248,7 +252,7 @@ function groupSkippedLayers(skipped: readonly StudioClipConvertSkipEntry[]): rea
 export function createStudioClipImportLossPreview(
   fileName: string,
   document: ClipDocumentImportResult,
-  converted: Pick<StudioClipConvertResult, "paper" | "elements" | "skipped" | "summary">,
+  converted: Pick<StudioClipImportResult, "paper" | "drawingAssist" | "elements" | "skipped" | "summary">,
   options: { readonly canvasWidth: number; readonly maxEmbeddedBytes: number; readonly reducedDensity?: number },
 ): StudioInterchangeLossPreviewInput {
   const scale = Math.min(1, options.canvasWidth / Math.max(1, document.canvas.width));
@@ -271,6 +275,9 @@ export function createStudioClipImportLossPreview(
   const paperNotice = clipPaperNotice(converted.paper);
   if (paperNotice !== null) {
     constraints.push({ category: "editability", severity: "notice", message: `${paperNotice} 지금 페이지에 얹을 때는 용지를 가져오지 않아요.` });
+  }
+  if (converted.drawingAssist !== null) {
+    constraints.push({ category: "editability", severity: "notice", message: `${CLIP_RULER_NOTICE} 지금 페이지에 얹을 때는 자를 가져오지 않아요.` });
   }
   constraints.push({ category: "editability", severity: "notice", message: CLIP_SOURCE_NOTICE });
   if (options.reducedDensity !== undefined) {
@@ -373,6 +380,7 @@ export async function importStudioClipBytes(
         vectorBrushStyles: true,
         vectorBrushPictures: true,
         vectorFillStyles: true,
+        specialRulers: true,
       }));
     document = await readClipDocument(bytes, {
       limits: options.limits,
@@ -411,21 +419,24 @@ export async function importStudioClipBytes(
     );
   }
   const scale = Math.min(1, options.canvasWidth / Math.max(1, document.canvas.width));
+  const rulers = convertClipRulers(document, options);
+  const carried = { ...converted, drawingAssist: rulers.drawingAssist, skipped: [...converted.skipped, ...rulers.skipped] };
   return {
     fileName,
     sourceWidth: document.canvas.width,
     sourceHeight: document.canvas.height,
     canvasWidth: Math.max(1, Math.round(document.canvas.width * scale)),
     canvasHeight: Math.max(1, Math.round(document.canvas.height * scale)),
-    paper: converted.paper,
-    elements: converted.elements,
-    groups: converted.groups,
-    skipped: converted.skipped,
-    summary: converted.summary,
+    paper: carried.paper,
+    drawingAssist: carried.drawingAssist,
+    elements: carried.elements,
+    groups: carried.groups,
+    skipped: carried.skipped,
+    summary: carried.summary,
     hasReducedPictures,
     codecNotices: groupCodecNotices(document),
     originalFile: options.originalFile,
-    lossPreview: createStudioClipImportLossPreview(fileName, document, converted, {
+    lossPreview: createStudioClipImportLossPreview(fileName, document, carried, {
       canvasWidth: options.canvasWidth,
       maxEmbeddedBytes: options.maxEmbeddedBytes,
       ...(hasReducedPictures ? { reducedDensity: options.maxPictureDensity } : {}),

@@ -23,6 +23,7 @@ import {
   type StudioClipImportOptions,
   type StudioClipImportResult,
 } from "./clip-interchange";
+import { CLIP_RULER_NOTICE } from "./clip-ruler-convert";
 import { createClipSqliteOpener } from "./clip-sqlite-reader";
 import { CLIP_PAGE_EXTENSION, CLIP_WORK_EXTENSION, hasClipExtension } from "./clip-work-files";
 import type { StudioInterchangeLossConstraint, StudioInterchangeLossPreviewInput } from "./interchange-loss-preview";
@@ -232,6 +233,7 @@ function createWorkLossPreview(
   for (const notice of new Set(pages.map(({ result }) => clipPaperNotice(result.paper)))) {
     if (notice !== null) constraints.push({ category: "editability", severity: "notice", message: notice });
   }
+  if (pages.some(({ result }) => result.drawingAssist !== null)) constraints.push({ category: "editability", severity: "notice", message: CLIP_RULER_NOTICE });
   constraints.push({ category: "editability", severity: "notice", message: CLIP_SOURCE_NOTICE });
 
   const largest = pages.reduce((most, page) => (page.result.sourceWidth * page.result.sourceHeight > most.result.sourceWidth * most.result.sourceHeight ? page : most)).result;

@@ -237,13 +237,14 @@ function importedPage(
 /** 바꾼 `.clip` 하나로 새 페이지를 만든다. 용지의 색이 페이지의 배경이 된다. */
 function clipPage(
   name: string,
-  { canvasHeight, paper, elements, groups }: Pick<StudioClipImportResult, "canvasHeight" | "paper" | "elements" | "groups">,
+  { canvasHeight, paper, drawingAssist, elements, groups }: Pick<StudioClipImportResult, "canvasHeight" | "paper" | "drawingAssist" | "elements" | "groups">,
   options: StudioDocumentInterchangeCommitOptions,
 ): PageState {
   return {
     ...options.createBlankPage(options.createId, canvasHeight),
     name,
     ...(paper === null ? {} : { bg: paper.color }),
+    ...(drawingAssist === null ? {} : { drawingAssist }),
     elements: [...(paper?.element ? [paper.element] : []), ...elements],
     groups: [...groups],
   };

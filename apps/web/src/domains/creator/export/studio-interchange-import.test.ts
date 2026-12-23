@@ -48,7 +48,7 @@ beforeEach(() => { importPsd.mockReset().mockResolvedValue(result); });
 
 describe("여러 쪽짜리 CLIP 작품", () => {
   const lossPreview = { format: "clip", source: { pageCount: 3 }, result: { pageCount: 2 } } as const;
-  const clipPage = (name: string) => ({ name, pageWidth: null, result: { canvasHeight: 500, paper: null, elements: [], groups: [] } });
+  const clipPage = (name: string) => ({ name, pageWidth: null, result: { canvasHeight: 500, paper: null, drawingAssist: null, elements: [], groups: [] } });
   const work = (count = 2): StudioClipWorkImportResult => ({ fileName: "책.cmc", nextFileName: null, lossPreview, pages: Array.from({ length: count }, (_value, index) => clipPage(`${index + 1}쪽`)) }) as unknown as StudioClipWorkImportResult;
   const event = (...names: readonly string[]) => ({ target: { files: names.map((name) => new File(["x"], name)), value: "x" } }) as unknown as ChangeEvent<HTMLInputElement>;
   const texts = (input: StudioInterchangeImportOrchestrationInput): readonly (string | undefined)[] => vi.mocked(input.setInterchangeImportStatus).mock.calls.map(([status]) => status?.text);

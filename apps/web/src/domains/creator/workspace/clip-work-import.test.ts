@@ -7,6 +7,7 @@ import type { ClipWork, ClipWorkPage } from "../../../../../../packages/studio-f
 import { buildClipWork, fixtureWorkNodes } from "../../../../../../tests/corpus/formats/chunked-sqlite-work-fixtures";
 import { clipBrushStyle, clipDocument, clipLayer, clipStroke, clipVectorList } from "./clip-convert-test-kit";
 import { importStudioClip, StudioClipImportError } from "./clip-interchange";
+import { CLIP_RULER_NOTICE } from "./clip-ruler-convert";
 import { studioClipWorkFiles } from "./clip-work-files";
 import { clipWorkPageName, importStudioClipWork, type StudioClipWorkImportOptions } from "./clip-work-import";
 
@@ -158,6 +159,18 @@ describe("importStudioClipWork", () => {
       ["warning", "프로젝트에 넣을 수 있는 페이지가"], ["warning", "파일을 고르지 않은 페이지는 빼고"], ["warning", "가져오지 못해 빼는 페이지 1쪽:"],
       ["notice", "작품에 들어 있지 않은 .clip"], ["notice", "쪽 하나를 뺐다"], ["notice", "오른쪽에서 묶는 책이에요. 책으로"],
     ]);
+  });
+
+  it("자를 지닌 페이지가 있으면 켜는 곳을 한 번만 알린다", async () => {
+    const readClipDocument: NonNullable<StudioClipWorkImportOptions["readClipDocument"]> = async (bytes, readOptions) => {
+      const document = await readPage(bytes, readOptions);
+      const isPlain = document.canvas.width === 60;
+      return { ...document, rulers: isPlain ? [] : [{ kind: "radial", layerIndex: 0, snaps: true, isShown: true, range: "canvas", x: 100, y: 40 }] };
+    };
+    const { pages, lossPreview } = await importStudioClipWork([file("1.clip"), file("2.clip", { width: 60 }), file("3.clip")], options({ readClipDocument }));
+    expect(pages.map(({ result }) => result.drawingAssist?.advanced.rulers.length ?? null)).toEqual([1, null, 1]);
+    expect(lossPreview.constraints!.filter(({ message }) => message === CLIP_RULER_NOTICE)).toHaveLength(1);
+    expect(notes(await importStudioClipWork([file("1.clip"), file("2.clip")], options()), "editability")).not.toContain(CLIP_RULER_NOTICE);
   });
 
   it("맨 아래에 놓는 용지도 요소로 센다", async () => {

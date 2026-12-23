@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
+import { createDefaultStudioDrawingAssistDocument } from "../brush/studio-drawing-assist-document";
 import { prepareStudioDocumentInterchangeCommit, type PendingStudioInterchangeImport } from "../project/document-interchange-commit";
 import { parseStudioProjectFile, serializeStudioProjectFile } from "../project/project-file";
 import type { DrawEl } from "../studio-element-model";
@@ -182,7 +183,7 @@ describe("CLIP 원고 적용과 프로젝트 저장 한도", () => {
       kind: "clip", fileName: "artwork.clip", preview,
       result: {
         fileName: "artwork.clip", sourceWidth: 1_080, sourceHeight: 1_080,
-        canvasWidth: 1_080, canvasHeight: 1_080, paper, elements, groups: [], skipped: [],
+        canvasWidth: 1_080, canvasHeight: 1_080, paper, drawingAssist: null, elements, groups: [], skipped: [],
         summary: { layers: 2, converted: elements.length, skipped: 0, raster: 0, vector: 2, text: 0, adjustment: 0, fill: 0, frame: 0 },
         hasReducedPictures: false, codecNotices: [], originalFile: new File([], "artwork.clip"), lossPreview: preview,
       },
@@ -227,6 +228,26 @@ describe("CLIP 원고 적용과 프로젝트 저장 한도", () => {
       const pending = clipImport(strokes(10_000), { color: "#faf0dc", element: ground });
       await expect(prepareStudioDocumentInterchangeCommit(pending, options([page("anchor")], "new-page"))).rejects.toThrow(/10,001개가 되어 저장 한도/u);
       await expect(prepareStudioDocumentInterchangeCommit(pending, options([page("anchor")], "current-page"))).resolves.toBeDefined();
+    });
+  });
+
+  describe("자", () => {
+    const drawingAssist = createDefaultStudioDrawingAssistDocument({ canvasWidth: 1_080, canvasHeight: 1_080 });
+    const withRulers = (): PendingStudioInterchangeImport => {
+      const pending = clipImport(strokes(1));
+      return pending.kind === "clip" ? { ...pending, result: { ...pending.result, drawingAssist } } : pending;
+    };
+
+    it("새 페이지만 자를 지니고, 저장하고 다시 읽어도 남는다", async () => {
+      const { pages } = await prepareStudioDocumentInterchangeCommit(withRulers(), options([page("anchor")], "new-page"));
+      expect(pages[1]).toMatchObject({ drawingAssist });
+      expect(parseStudioProjectFile(JSON.parse(serializeStudioProjectFile({ version: 2, pagesList: pages }))).pagesList[1].drawingAssist).toEqual(drawingAssist);
+      expect((await prepareStudioDocumentInterchangeCommit(clipImport(strokes(1)), options([page("anchor")], "new-page"))).pages[1]).not.toHaveProperty("drawingAssist");
+    });
+
+    it("지금 페이지에 얹을 때는 그 페이지의 자를 그대로 둔다", async () => {
+      const { pages } = await prepareStudioDocumentInterchangeCommit(withRulers(), options([page("anchor")], "current-page"));
+      expect(pages[0]).not.toHaveProperty("drawingAssist");
     });
   });
 

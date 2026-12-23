@@ -8,15 +8,20 @@ import type {
   ClipLayer,
   ClipPixelDelivery,
 } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-document-types";
+import { buildClipDocument } from "../../../../../../tests/corpus/formats/chunked-sqlite-document-fixtures";
+import { rulerDocument } from "../../../../../../tests/corpus/formats/chunked-sqlite-ruler-fixtures";
 import {
   clipPictureShare,
   createStudioClipImportLossPreview,
   encodeClipRgbaToDataUrl,
   importStudioClipBytes,
   importStudioClipToFit,
+  type StudioClipImportOptions,
+  type StudioClipImportResult,
 } from "./clip-interchange";
 import type { DrawEl } from "../studio-element-model";
 import type { StudioClipConvertResult } from "./clip-convert";
+import { CLIP_RULER_NOTICE, CLIP_RULER_SKIP_REASON } from "./clip-ruler-convert";
 import { CLIP_STROKE_NOTE } from "./clip-stroke-paint";
 import { summarizeStudioInterchangeLoss } from "./interchange-loss-preview";
 import { clipDocument, clipLayer, stubEncoder } from "./clip-convert-test-kit";
@@ -204,8 +209,8 @@ describe("그림 줄이기", () => {
 describe("createStudioClipImportLossPreview", () => {
   it("코덱 진단·건너뜀·원본 미보관 안내를 손실 미리보기에 담는다", () => {
     const document = stubDocument([rasterLayer(0)]);
-    const converted: Pick<StudioClipConvertResult, "paper" | "elements" | "skipped" | "summary"> = {
-      paper: null,
+    const converted: Pick<StudioClipImportResult, "paper" | "drawingAssist" | "elements" | "skipped" | "summary"> = {
+      paper: null, drawingAssist: null,
       elements: [],
       skipped: [{ layerName: "효과 레이어", kind: "레이어 효과", reason: "테두리 효과는 적용하지 않았어요." }],
       summary: { layers: 1, converted: 0, skipped: 1, raster: 0, vector: 0, text: 0, adjustment: 0, fill: 0, frame: 0 },
@@ -229,7 +234,7 @@ describe("createStudioClipImportLossPreview", () => {
   it("까닭이 같은 손실은 한 줄로 묶고 레이어 이름을 셋까지 적는다", () => {
     const entry = (layerName: string, reason: string) => ({ layerName, kind: "벡터", reason });
     const skipped = [...["선 1", "선 2", "선 3", "선 4"].map((name) => entry(name, "획을 잘랐어요.")), entry("바탕", "마스크를 나눴어요."), ...["가", "나", "다"].map((name) => entry(name, "묶었어요."))];
-    const converted = { paper: null, elements: [], skipped, summary: { layers: 1, converted: 0, skipped: 8, raster: 0, vector: 0, text: 0, adjustment: 0, fill: 0, frame: 0 } };
+    const converted = { paper: null, drawingAssist: null, elements: [], skipped, summary: { layers: 1, converted: 0, skipped: 8, raster: 0, vector: 0, text: 0, adjustment: 0, fill: 0, frame: 0 } };
     const { constraints } = createStudioClipImportLossPreview("작업.clip", { ...stubDocument([]), warnings: [], unsupported: [] }, converted, { canvasWidth: 100, maxEmbeddedBytes: 1024 });
     expect(constraints!.slice(0, 3).map(({ category, severity, message }) => [category, severity, message])).toEqual([
       ["editability", "warning", "획을 잘랐어요. · 선 1, 선 2, 선 3 등 4개"],
@@ -242,7 +247,7 @@ describe("createStudioClipImportLossPreview", () => {
     const base = stubDocument([rasterLayer(0)]);
     const [warning] = base.warnings;
     const document = { ...base, warnings: [warning!, { ...warning!, message: "둘째 글" }, { ...warning!, message: "셋째 글" }] };
-    const converted = { paper: null, elements: [], skipped: [], summary: { layers: 1, converted: 0, skipped: 0, raster: 0, vector: 0, text: 0, adjustment: 0, fill: 0, frame: 0 } };
+    const converted = { paper: null, drawingAssist: null, elements: [], skipped: [], summary: { layers: 1, converted: 0, skipped: 0, raster: 0, vector: 0, text: 0, adjustment: 0, fill: 0, frame: 0 } };
     const { constraints } = createStudioClipImportLossPreview("작업.clip", document, converted, { canvasWidth: 100, maxEmbeddedBytes: 1024 });
     expect(constraints?.slice(0, 2).map(({ message, severity }) => [severity, message])).toEqual([
       ["notice", "해상도가 없어 72dpi로 읽었어요. · 같은 유형 3건"],
@@ -252,8 +257,8 @@ describe("createStudioClipImportLossPreview", () => {
 
   it("포함 예산을 넘으면 blocking 제약을 넣는다", () => {
     const document = stubDocument([rasterLayer(0)]);
-    const converted: Pick<StudioClipConvertResult, "paper" | "elements" | "skipped" | "summary"> = {
-      paper: null,
+    const converted: Pick<StudioClipImportResult, "paper" | "drawingAssist" | "elements" | "skipped" | "summary"> = {
+      paper: null, drawingAssist: null,
       elements: [{ id: "id-1", type: "image", src: "x".repeat(100), x: 0, y: 0, width: 4, height: 4, rotation: 0 } as never],
       skipped: [],
       summary: { layers: 1, converted: 1, skipped: 0, raster: 1, vector: 0, text: 0, adjustment: 0, fill: 0, frame: 0 },
@@ -273,7 +278,7 @@ function previewOf(count: number, paper: StudioClipConvertResult["paper"] = null
     stroke: "#000000", strokeWidth: 2, hidden: index % 2 === 0,
   }));
   return createStudioClipImportLossPreview("작업.clip", stubDocument([rasterLayer(0)]), {
-    paper, elements, skipped: [],
+    paper, drawingAssist: null, elements, skipped: [],
     summary: { layers: 1, converted: count, skipped: 0, raster: 0, vector: 1, text: 0, adjustment: 0, fill: 0, frame: 0 },
   }, { canvasWidth: 100, maxEmbeddedBytes: 128 * 1024 * 1024 });
 }
@@ -297,6 +302,37 @@ describe("CLIP 용지 미리보기", () => {
   });
 });
 
+describe("CLIP 자", () => {
+  // 옮기는 자(방사선)와 옮기지 않는 자(대칭)가 한 레이어에 있다.
+  const bytes = buildClipDocument(rulerDocument([{ manager: 1, range: 0, visibility: 5 }], {
+    SpecialRulerManager: [{ MainId: 1, FirstEmit: 1, FirstSymmetry: 1 }],
+    RulerEmit: [{ MainId: 1, NextIndex: 0, Snap: 1, CenterX: 5, CenterY: 6 }],
+    RulerSymmetry: [{ MainId: 1, NextIndex: 0, Snap: 1, CenterX: 5, CenterY: 6, Rotate: 90, LineNumber: 2, LineSymmetry: 1 }],
+  })).bytes;
+  const importRulers = async (source: Uint8Array): Promise<StudioClipImportResult> => {
+    const { default: loadSqlite } = await import("@sqlite.org/sqlite-wasm");
+    return importStudioClipBytes(source, "자.clip", {
+      canvasWidth: 1080, createId: () => "id", maxEmbeddedBytes: 1024, encodeRgba: stubEncoder, originalFile: { name: "자.clip" } as File,
+      loadSqlite: loadSqlite as unknown as NonNullable<StudioClipImportOptions["loadSqlite"]>,
+    });
+  };
+
+  it("앱이 쓰는 sqlite-wasm으로 실제 문서의 자를 읽어 새 페이지의 자로 넘기고, 켜는 곳과 빠지는 때를 알린다", async () => {
+    const { drawingAssist, skipped, lossPreview } = await importRulers(bytes);
+    expect(drawingAssist?.advanced).toMatchObject({ rulers: [{ type: "radial", name: "자 1", centerX: 5, centerY: 6, visible: false }], activeSnapRulerId: null });
+    expect(skipped.filter(({ kind }) => kind === "자")).toEqual([{ layerName: "자 1", kind: "자", reason: CLIP_RULER_SKIP_REASON.symmetry }]);
+    const messages = lossPreview.constraints!.map(({ severity, message }) => [severity, message]);
+    expect(messages).toContainEqual(["notice", `${CLIP_RULER_NOTICE} 지금 페이지에 얹을 때는 자를 가져오지 않아요.`]);
+    expect(messages).toContainEqual(["warning", `${CLIP_RULER_SKIP_REASON.symmetry} · 자 1`]);
+  });
+
+  it("자가 없는 문서에서는 아무 말도 하지 않는다", async () => {
+    const { drawingAssist, lossPreview } = await importRulers(buildClipDocument(rulerDocument([{ manager: 0 }], {})).bytes);
+    expect(drawingAssist).toBeNull();
+    expect(lossPreview.constraints!.filter(({ message }) => message.includes("CSP의 자"))).toEqual([]);
+  });
+});
+
 describe("CLIP 요소 수 미리보기", () => {
   it.each([9_999, 10_000, 10_001, 13_821])("%i개 요소의 저장 가능 여부를 확인 전에 표시한다", (count) => {
     const preview = previewOf(count);
@@ -309,7 +345,7 @@ describe("CLIP 요소 수 미리보기", () => {
 
 it("래스터화한 CLIP 획의 편집 제한과 원본 미보관을 접힌 미리보기에도 정확히 알린다", () => {
   const doc = stubDocument([rasterLayer(0)]);
-  const converted = { paper: null, elements: [{ id: "image", type: "image", src: "x", x: 0, y: 0, width: 4, height: 4, rotation: 0 } as never], skipped: [{ layerName: "pen", kind: "벡터", reason: CLIP_STROKE_NOTE.painted }], summary: { layers: 1, converted: 1, skipped: 1, raster: 0, vector: 1, text: 0, adjustment: 0, fill: 0, frame: 0 } };
+  const converted = { paper: null, drawingAssist: null, elements: [{ id: "image", type: "image", src: "x", x: 0, y: 0, width: 4, height: 4, rotation: 0 } as never], skipped: [{ layerName: "pen", kind: "벡터", reason: CLIP_STROKE_NOTE.painted }], summary: { layers: 1, converted: 1, skipped: 1, raster: 0, vector: 1, text: 0, adjustment: 0, fill: 0, frame: 0 } };
   const input = createStudioClipImportLossPreview("sample.clip", doc, converted, { canvasWidth: 100, maxEmbeddedBytes: 1000 });
   const summary = summarizeStudioInterchangeLoss(input);
   const editability = summary.findings.find(({ category }) => category === "editability");
