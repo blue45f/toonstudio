@@ -77,7 +77,7 @@ export function CutsRewardsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const clips = useCutsStore((state) => state.clips);
   const viewEvents = useCutsStore((state) => state.viewEvents);
-  const publishClip = useCutsStore((state) => state.publishClip);
+  const ensureSamples = useCutsStore((state) => state.ensureSamples);
   const actorId = useAuthActorId();
 
   const api = useMemo(
@@ -98,17 +98,13 @@ export function CutsRewardsPage() {
   const [payoutModel, setPayoutModel] = useState<"toonstudio-70-30" | "tiktok-creator-rewards" | "youtube-shorts-rpm" | "webtoon-superlike">("toonstudio-70-30");
   const [retentionTier, setRetentionTier] = useState<"qualified-50" | "completion-75" | "loop-100">("qualified-50");
   useEffect(() => {
-    const ensureSeeded = () => {
-      if (useCutsStore.getState().clips.length === 0) {
-        [...buildSeedClips()].reverse().forEach((clip) => publishClip(clip));
-      }
-    };
+    const ensureSeeded = () => ensureSamples(buildSeedClips());
     if (useCutsStore.persist.hasHydrated()) {
       ensureSeeded();
       return undefined;
     }
     return useCutsStore.persist.onFinishHydration(ensureSeeded);
-  }, [publishClip]);
+  }, [ensureSamples]);
 
   useEffect(() => {
     let cancelled = false;

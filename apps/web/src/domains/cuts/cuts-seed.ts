@@ -142,7 +142,7 @@ export function buildSeedClips(): CutsClip[] {
     const seed = seeds[index % seeds.length];
     clips.push({ ...clip, views: seed.views, likes: seed.likes });
   });
-  // 오래된 순으로 — 피드는 publishClip이 최신순으로 쌓는다.
+  // 피드에 놓이는 차례 그대로 — 연습 원고의 뒤쪽 회차가 맨 앞에 온다.
   const ordered = clips.reverse();
   // 팬 리믹스 샘플 — 허용 작품(하늘 고래)에 팬이 만든 리믹스가 이미 하나 있는 상태를 보여준다.
   const whaleEpisode = DEMO_EPISODES.find((episode) => episode.titleId === "sky-whale");

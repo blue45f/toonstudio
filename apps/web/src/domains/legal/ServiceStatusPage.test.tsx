@@ -78,6 +78,25 @@ describe("ServiceStatusPage", () => {
     expect(screen.getByText("일부 온라인 기능이 제한되어 있습니다.")).toBeTruthy();
   });
 
+  it("다시 확인이 실패하면 이전 결과가 좋았더라도 정상이라고 말하지 않는다", () => {
+    const report = degradedReport();
+    const capabilities = Object.fromEntries(Object.keys(report.capabilities).map((key) => [key, "available"])) as typeof report.capabilities;
+    mocks.state = {
+      ...mocks.state,
+      status: "available",
+      report: { ...report, status: "available", incidentId: null, retryAfterSeconds: null, capabilities },
+    };
+    const view = show();
+    expect(screen.getByText("현재 주요 기능이 정상입니다.")).toBeTruthy();
+    view.unmount();
+
+    mocks.state = { ...mocks.state, lastError: new AppApiError("연결 실패", { kind: "server" }) };
+    show();
+    expect(screen.queryByText("현재 주요 기능이 정상입니다.")).toBeNull();
+    expect(screen.getByText("지금 상태는 확인하지 못했습니다.").closest('[role="status"]')?.getAttribute("data-tone")).toBe("neutral");
+    expect(screen.getByText("이전 결과")).toBeTruthy();
+  });
+
   it("첫 확인 전에는 정상을 주장하지 않고 재확인과 제보 경로를 제공한다", () => {
     show();
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("서비스 상태");

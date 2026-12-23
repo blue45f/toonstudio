@@ -227,7 +227,7 @@ function CutsFeedItem({
 export function CutsFeedPage() {
   const t = useBilingual("cuts");
   const clips = useCutsStore((state) => state.clips);
-  const publishClip = useCutsStore((state) => state.publishClip);
+  const ensureSamples = useCutsStore((state) => state.ensureSamples);
   const recordView = useCutsStore((state) => state.recordView);
   const recordViewEvent = useCutsStore((state) => state.recordViewEvent);
   const flushSyncQueue = useCutsStore((state) => state.flushSyncQueue);
@@ -292,10 +292,7 @@ export function CutsFeedPage() {
     let cancelled = false;
     const ensureSeeded = () => {
       try {
-        if (useCutsStore.getState().clips.length === 0) {
-          // publishClip은 앞에 붙이므로 시드 순서를 유지하려면 뒤집어 넣는다.
-          [...buildSeedClips()].reverse().forEach((clip) => publishClip(clip));
-        }
+        ensureSamples(buildSeedClips());
       } catch {
         if (!cancelled) setFeedFailed(true);
         return;
@@ -316,7 +313,7 @@ export function CutsFeedPage() {
       cancelled = true;
       unsubscribe();
     };
-  }, [publishClip, seedAttempt]);
+  }, [ensureSamples, seedAttempt]);
 
   // 로그인하면 쌓인 전송 큐를 서버로 보낸다.
   useEffect(() => {

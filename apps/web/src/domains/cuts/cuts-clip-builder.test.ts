@@ -9,10 +9,12 @@ import {
   clipNarrationText,
   estimateShotDurationMs,
   formatClipDuration,
+  KEN_BURNS_REACH,
   kenBurnsForShot,
   kenBurnsKeyframes,
   shotIndexAt,
 } from "./cuts-clip-builder";
+import { CUTS_RHYTHM_PRESETS } from "./cuts-rhythm-director";
 import type { EpisodeSource } from "./cuts-types";
 
 function episode(): EpisodeSource {
@@ -156,13 +158,25 @@ describe("kenBurnsKeyframes", () => {
         const [first, last] = kenBurnsKeyframes(kenBurnsForShot(index), amplitude).map(readMove);
         if (!first || !last) throw new Error("움직임의 처음과 끝이 있어야 한다");
         for (let step = 0; step <= 20; step += 1) {
-          const at = (from: number, to: number) => from + ((to - from) * step) / 20;
+          const at = (from: number, to: number) => from + ((to - from) * KEN_BURNS_REACH * step) / 20;
           const scale = at(first.scale, last.scale);
-          const spare = 50 * (scale - 1) + 0.03;
+          const spare = 50 * (scale - 1) + 0.04;
+          expect(scale).toBeGreaterThanOrEqual(0.999);
           expect(Math.abs(at(first.x, last.x)) * scale).toBeLessThanOrEqual(spare);
           expect(Math.abs(at(first.y, last.y)) * scale).toBeLessThanOrEqual(spare);
         }
       }
+    }
+  });
+
+  it("어떤 리듬도 셈에 넣은 만큼보다 더 지나치지 않는다", () => {
+    for (const { id, easing } of CUTS_RHYTHM_PRESETS) {
+      const [, y1 = 0, , y2 = 1] = (easing.match(/-?\d+(?:\.\d+)?/gu) ?? []).map(Number);
+      const peak = Math.max(...Array.from({ length: 1001 }, (_, index) => {
+        const t = index / 1000;
+        return 3 * (1 - t) ** 2 * t * y1 + 3 * (1 - t) * t ** 2 * y2 + t ** 3;
+      }));
+      expect(peak, id).toBeLessThanOrEqual(KEN_BURNS_REACH);
     }
   });
 });

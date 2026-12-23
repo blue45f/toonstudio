@@ -247,6 +247,8 @@ export function ServiceStatusPage() {
   /** 서버가 정상이라고 답해도 아래 다섯 줄 가운데 막힌 것이 있으면 정상이라고 말하지 않는다. */
   const degraded = state.status === "degraded"
     || (report !== null && CORE_LANES.some((lane) => aggregateLaneState(report.capabilities, lane.keys) !== "available"));
+  /** 방금 확인이 실패했으면 이전 결과가 좋았더라도 지금 상태를 말하지 않는다. */
+  const outdated = report !== null && state.lastError !== null;
   const entries = report
     ? Object.entries(report.capabilities) as Array<[
         CapabilityKey,
@@ -290,11 +292,13 @@ export function ServiceStatusPage() {
     );
   };
 
-  const overallTone = unknown ? "neutral" : degraded ? "warn" : "good";
+  const overallTone = unknown || outdated ? "neutral" : degraded ? "warn" : "good";
   const statusSentence = unknown
     ? state.checking
       ? bi("서비스 상태를 확인하고 있습니다.", "Checking the service status.")
       : bi("서비스 상태를 아직 확인하지 못했습니다.", "The service status has not been checked yet.")
+    : outdated
+      ? bi("지금 상태는 확인하지 못했습니다.", "The current status could not be checked.")
     : degraded
       ? bi("일부 온라인 기능이 제한되어 있습니다.", "Some online features are limited.")
       : bi("현재 주요 기능이 정상입니다.", "Key features are currently operational.");
@@ -328,13 +332,14 @@ export function ServiceStatusPage() {
           </div>
 
           <div role="status" className="service-status-bar" data-tone={overallTone}>
-            {unknown
+            {unknown || outdated
               ? <CloudOff className="size-5" aria-hidden="true" />
               : degraded
                 ? <AlertTriangle className="size-5" aria-hidden="true" />
                 : <CheckCircle2 className="size-5" aria-hidden="true" />}
             <strong>{statusSentence}</strong>
             {unknown ? <span className="service-status-bar__badge">{bi("확인 전", "Unchecked")}</span> : null}
+            {!unknown && outdated ? <span className="service-status-bar__badge">{bi("이전 결과", "Last result")}</span> : null}
           </div>
           <PageExtra>
           <dl className="service-status-page__reference text-xs">

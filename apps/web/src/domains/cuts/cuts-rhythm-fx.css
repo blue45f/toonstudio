@@ -136,6 +136,10 @@
 }
 
 .cuts-player__play-mark {
+  /* 한가운데가 기본이고, 화면이 낮으면 자막 위로 올라간다. */
+  position: absolute;
+  top: min(50% - 2rem, 100% - var(--cuts-caption-floor) - 10.25rem);
+  left: calc(50% - 2rem);
   display: grid;
   place-items: center;
   width: 4rem;

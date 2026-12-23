@@ -41,15 +41,25 @@ function withinPicture(scale: number, offsetPercent: number): number {
   return Math.max(-room, Math.min(room, offsetPercent));
 }
 
-/** 컷 한 장을 천천히 훑는 카메라 움직임. 처음과 끝 모두 그림이 화면을 꽉 채운다. */
+/** "임팩트 반전" 리듬은 목표를 이만큼 지나쳤다가 돌아온다. 지나친 자리에서도 그림이 화면을 채워야 한다. */
+export const KEN_BURNS_REACH = 1.1;
+
+/** 컷 한 장을 천천히 훑는 카메라 움직임. 가장 멀리 간 자리에서도 그림이 화면을 꽉 채운다. */
 export function kenBurnsKeyframes(move: KenBurnsMove, amplitude = 1): Keyframe[] {
-  const along = (from: number, to: number) => from + (to - from) * amplitude;
-  return [0, 1].map((end) => {
-    const scale = Math.max(1, end === 0 ? move.from.scale : along(move.from.scale, move.to.scale));
-    const x = withinPicture(scale, end === 0 ? move.from.x : along(move.from.x, move.to.x));
-    const y = withinPicture(scale, end === 0 ? move.from.y : along(move.from.y, move.to.y));
-    return { transform: `scale(${scale.toFixed(3)}) translate(${x.toFixed(2)}%, ${y.toFixed(2)}%)` };
+  const farthest = (from: number, to: number) => from + (to - from) * amplitude * KEN_BURNS_REACH;
+  const settled = (start: number, reach: number) => start + (reach - start) / KEN_BURNS_REACH;
+  const startScale = Math.max(1, move.from.scale);
+  const reachScale = Math.max(1, farthest(move.from.scale, move.to.scale));
+  const slide = (from: number, to: number) => {
+    const start = withinPicture(startScale, from);
+    return { start, end: settled(start, withinPicture(reachScale, farthest(from, to))) };
+  };
+  const x = slide(move.from.x, move.to.x);
+  const y = slide(move.from.y, move.to.y);
+  const frame = (scale: number, left: number, top: number): Keyframe => ({
+    transform: `scale(${scale.toFixed(3)}) translate(${left.toFixed(2)}%, ${top.toFixed(2)}%)`,
   });
+  return [frame(startScale, x.start, y.start), frame(settled(startScale, reachScale), x.end, y.end)];
 }
 
 /** 샷 인덱스로 켄 번즈 이동을 결정 — 결정적이라 미리보기·피드가 같은 연출을 쓴다. */
