@@ -35,9 +35,35 @@ function spread(values: ArrayLike<number>): number {
   return Math.sqrt(squares / values.length - (sum / values.length) ** 2);
 }
 
-const STORED_PICTURE = "VwD7weA84fvhCE4PkRhQPwBzoMti4L2X9W36FnT5BndYrsVYetuNCO7qQUycSyCpe+pFj5vhU06pfIHu/zojp3dnXTNzBJn9iFk0"
-  + "tduubZyRDdq0LMS9BZx/mUXVn+bBevyxu80GJPGtb60fxDPI+az4ETAwCnZ3";
-const STORED_PICTURE_SHA256 = "a1c6e5cd68ef78c9e18ffa3367e91ec72b67c4218a59a01a4dfec0299e8d8d2e";
+/** 획에 저장된 글자와 그것이 풀린 그림. 하나는 대비가 큰 무늬이고, 하나는 네모 경계를 이어야 하는 매끈한 결이다. */
+const STORED_PICTURES = {
+  "대비가 큰 무늬": {
+    width: 20, height: 12,
+    data: "VwD7weA84fvhCE4PkRhQPwBzoMti4L2X9W36FnT5BndYrsVYetuNCO7qQUycSyCpe+pFj5vhU06pfIHu/zojp3dnXTNzBJn9iFk0"
+      + "tduubZyRDdq0LMS9BZx/mUXVn+bBevyxu80GJPGtb60fxDPI+az4ETAwCnZ3",
+    sha256: "a1c6e5cd68ef78c9e18ffa3367e91ec72b67c4218a59a01a4dfec0299e8d8d2e",
+  },
+  "매끈한 결": {
+    width: 44, height: 30,
+    data: "ebiAL0DoAAAAAAALi0DLavtNNFXlCpWO+Lz7Y7QDw2BxtqhNokcNBYzw55vbNFk/Ph1GhzWXaS1B55Qe4EGDzCaXr34vtS8PvP8kmD/168fkskLRYRI7pPmp",
+    sha256: "05475e3d40404f7fd9920970f57c1207de82c4e7072d732469cc6a26bbb4c5cb",
+  },
+} as const;
+
+/** 이웃한 두 열의 평균 차이. 8칸 네모의 경계, 타일의 이음매, 네모 안쪽으로 나눠 잰다. */
+function columnSteps(values: ArrayLike<number>, width: number): { border: number; seam: number; inside: number } {
+  const steps = Array.from({ length: width }, (_, x) => {
+    let sum = 0;
+    for (let row = 0; row < values.length; row += width) sum += Math.abs(values[row + x]! - values[row + (x + 1) % width]!);
+    return sum;
+  });
+  const mean = (some: number[]) => some.reduce((sum, step) => sum + step, 0) / some.length;
+  return {
+    border: mean(steps.filter((_, x) => x % 8 === 7 && x < width - 1)),
+    seam: steps[width - 1]!,
+    inside: mean(steps.filter((_, x) => x % 8 !== 7 && x < width - 1)),
+  };
+}
 
 const difference = (a: ArrayLike<number>, b: ArrayLike<number>) => Float64Array.from(a, (value, index) => value - b[index]!);
 const bytesOf = (data: string) => atob(data).length;
@@ -69,6 +95,19 @@ describe("회색 그림을 작게 적기", () => {
     }
   });
 
+  it("매끈한 결을 아주 작게 적어도 8칸 네모의 경계와 타일의 이음매가 드러나지 않는다", () => {
+    // 가로로 흐르는 나뭇결. 폭 204칸은 8로 나누어떨어지지 않는다.
+    const wood: Field = (x, y) => {
+      const across = x / 204 * 2 * Math.PI, down = y / 180 * 2 * Math.PI;
+      return 128 + 60 * Math.sin(9 * down + 5 * Math.sin(across)) + 25 * Math.sin(across + 5 * down);
+    };
+    const gray = drawn(204, 180, wood), decoded = decodeStudioBrushPicture(encodeStudioBrushPicture(204, 180, gray, 600));
+    const { border, seam, inside } = columnSteps(decoded, 204);
+    expect(border / inside).toBeLessThan(2.5);
+    expect(seam / inside).toBeLessThan(2.5);
+    expect(spread(difference(decoded, gray)) / spread(gray)).toBeLessThan(0.28);
+  });
+
   it("허락한 크기를 넘지 않으면서, 크기를 더 주면 더 닮는다", () => {
     const gray = drawn(192, 192, paper);
     const errors = [400, 1_500, 4_608, 12_000].map((bytes) => {
@@ -80,10 +119,9 @@ describe("회색 그림을 작게 적기", () => {
     expect(errors[3]! / errors[0]!).toBeLessThan(0.2);
   });
 
-  it("저장된 글자는 언제나 같은 그림으로 풀린다", () => {
-    // 이 글자는 획에 저장된 값이다. 결과가 달라지면 이미 그린 그림이 달라진다.
-    const decoded = decodeStudioBrushPicture({ width: 20, height: 12, data: STORED_PICTURE });
-    expect(sha256HexPortable(decoded)).toBe(STORED_PICTURE_SHA256);
+  it.each(Object.entries(STORED_PICTURES))("저장된 글자는 언제나 같은 그림으로 풀린다: %s", (_, { sha256, ...stored }) => {
+    // 결과가 달라지면 이미 그린 그림이 달라진다.
+    expect(sha256HexPortable(decodeStudioBrushPicture(stored))).toBe(sha256);
   });
 
   it("망가진 글자도 끝까지 읽고, 그림의 크기를 지킨다", () => {
