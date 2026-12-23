@@ -27,9 +27,9 @@ describe("StudioBgRemoveButton", () => {
     );
 
     expect(source).not.toMatch(
-      /import\s+\{\s*removeBackground\s*\}\s+from\s+["']\.\/studio-bg-remove["']/u,
+      /import\s+\{\s*removeBackground\s*\}\s+from\s+["']\.\/workspace\/bg-remove["']/u,
     );
-    expect(source).toContain('await import("./studio-bg-remove")');
+    expect(source).toContain('await import("./workspace/bg-remove")');
   });
 
   it("prioritizes the non-destructive layer flow and keeps quick removal separate", () => {
