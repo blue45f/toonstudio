@@ -565,8 +565,7 @@ registerI18nLocaleEntries("en", {
 registerI18nLocaleEntries("ko", {
   "studio.frozenStatus4.vrmD.noSpringBones": "이 모델에는 흔들림 뼈 정보가 없어요.",
   "studio.frozenStatus4.vrmD.loadModelFirst": "모델을 먼저 불러오세요.",
-  "studio.frozenStatus4.vrmD.faceDetected": "얼굴 감지됨",
-  "studio.frozenStatus4.vrmD.faceSearching": "얼굴 감지 중...",
+  "studio.frozenStatus4.vrmD.webcamGuide": "내 행동과 표정을 실시간으로 따라 해요. 고정하면 지금 보이는 포즈와 표정, 손 모양이 저장돼요. 몸이 다 보이게 물러서서 얼굴이 인식되지 않으면 표정은 그대로 두고 포즈만 저장돼요.",
   "studio.frozenStatus4.vrmD.faceNotVisible": "얼굴이 보이지 않아요. 카메라 정면으로 와 주세요",
   "studio.frozenStatus4.vrmD.calibHoldStill": "정면을 보고 무표정을 유지하세요… {count}",
   "studio.frozenStatus4.vrmD.calibMeasuring": "측정 중… {percent}%",
@@ -583,8 +582,7 @@ registerI18nLocaleEntries("ko", {
 registerI18nLocaleEntries("en", {
   "studio.frozenStatus4.vrmD.noSpringBones": "This model has no spring bone information.",
   "studio.frozenStatus4.vrmD.loadModelFirst": "Load a model first.",
-  "studio.frozenStatus4.vrmD.faceDetected": "Face detected",
-  "studio.frozenStatus4.vrmD.faceSearching": "Looking for a face...",
+  "studio.frozenStatus4.vrmD.webcamGuide": "Follows your movement and expression in real time. Freezing saves the pose, expression and hand shape you see now. If you step back to show your whole body and your face is no longer detected, only the pose is saved and the expression stays as it is.",
   "studio.frozenStatus4.vrmD.faceNotVisible": "Your face is not visible — position yourself in front of the camera",
   "studio.frozenStatus4.vrmD.calibHoldStill": "Look straight ahead and keep a neutral expression… {count}",
   "studio.frozenStatus4.vrmD.calibMeasuring": "Measuring… {percent}%",

@@ -205,6 +205,12 @@ describe("고급 포저의 웹캠 고정", () => {
     }, [], () => true, false, () => -0.3)?.yOffset;
     expect([heightOf(true, true), heightOf(true, false), heightOf(false, true)]).toEqual([-0.3, 0.2, 0.2]);
   });
+  it("멀리 서서 얼굴이 인식되지 않아도 몸이 보이면 자세와 높이를 고정하고 표정은 그대로 둔다", () => {
+    const frame = { faceDetected: false, bodyDetected: true, standing: true, bones: { leftUpperLeg: [-1, 0, 0] as const }, expressions: { happy: 0, aa: 0.4 } };
+    const after = planStudioVrmWebcamFreeze(before, frame, [], () => true, false, () => -0.3);
+    expect(after?.bones.leftUpperLeg?.rotation).toEqual([-1, 0, 0]);
+    expect(after).toMatchObject({ yOffset: -0.3, expressionWeights: before.expressionWeights, fingerOverrides: before.fingerOverrides });
+  });
   it("손이 사라지거나 검출된 관절이 잠겼으면 고정을 건너뛴다", () => {
     const frame = { faceDetected: false, bones: {}, expressions: {} };
     expect(planStudioVrmWebcamFreeze(before, { ...frame, fingers: {} }, [], () => true, false)).toBeNull();

@@ -667,6 +667,14 @@ describe("CharacterShaperReferenceDrawer photo and webcam tabs", () => {
     expect(screen.getByRole("button", { name: "포즈 고정" }).hasAttribute("disabled")).toBe(true);
   });
 
+  it("멀리 서서 얼굴이 인식되지 않아도 몸이 보이면 포즈를 고정할 수 있다", () => {
+    const h = makeHost({ webcamActive: true, faceDetected: false, bodyDetected: true });
+    renderDrawer({ mode: "webcam", h });
+    expect(screen.getByText("몸 감지됨")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "포즈 고정" }));
+    expect(h.handleCapturePose).toHaveBeenCalledTimes(1);
+  });
+
   it("권한 거부 시 복구 안내와 명시적 재시도를 제공하고 동의를 건너뛰지 않는다", () => {
     const h = makeHost({ webcamError: "카메라 권한이 거부되었습니다.", webcamErrorStage: "camera" });
     renderDrawer({ mode: "webcam", h });

@@ -1091,5 +1091,5 @@ export function processPoseResult(
   mirrorMode = true
 ): Record<string, readonly [number, number, number]> {
   const landmarks = result?.worldLandmarks?.[0];
-  return solvePoseToVrmBones(landmarks, { mirror: mirrorMode });
+  return solvePoseToVrmBones(landmarks, { mirror: mirrorMode, head: true });
 }

@@ -9,6 +9,8 @@ import {
 
 const detectors = vi.hoisted(() => ({
   pose: { detectForVideo: vi.fn() }, hand: { detectForVideo: vi.fn() },
+  /** 얼굴에서 읽은 값. 없으면 얼굴을 못 찾은 것이다. */
+  face: null as object | null,
   /** 몸의 관절 자리에서 푼 관절 각도. */
   bones: {} as Record<string, readonly [number, number, number]>,
 }));
@@ -20,7 +22,7 @@ vi.mock("./studio-vrm-webcam-tracking", () => ({
   disposeFaceLandmarker: vi.fn(),
   disposePoseLandmarker: vi.fn(),
   disposeHandLandmarker: vi.fn(),
-  processTrackingResult: () => null,
+  processTrackingResult: () => detectors.face,
   processPoseResult: () => detectors.bones,
   convertChannelsToVrmData: () => ({ bones: { head: [0.1, 0, 0] } }),
   warmupLandmarkers: vi.fn(),
@@ -59,8 +61,10 @@ function makeSession(getUserMedia: MediaDevices["getUserMedia"]) {
 }
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
+  detectors.face = null;
 });
 
 describe("VRM mobile webcam session recovery", () => {
@@ -121,11 +125,13 @@ describe("VRM mobile webcam session recovery", () => {
       blinkStabilizerRef: { current: { reset: vi.fn(), process: () => ({ left: 0, right: 0 }) } },
       calibrationRef: { current: null },
     }, options);
-    const { rerender, unmount } = render();
+    const { rerender, result, unmount } = render();
     await waitFor(() => expect(context.handLandmarkerRef.current).toBe(detectors.hand));
     await waitFor(() => expect(frames).toHaveLength(1));
     return {
       unmount,
+      detected: () => result.current,
+      stop: () => rerender({ webcamActive: false }),
       play: () => { act(() => { for (const run of frames.splice(0)) run(); }); return context.trackingDataRef.current; },
       lock: (lockedPoseBones: readonly string[]) => { Object.assign(context, { lockedPoseBones }); rerender({ webcamActive: true }); },
     };
@@ -191,6 +197,38 @@ describe("VRM mobile webcam session recovery", () => {
       const still = play();
       expect(Object.keys(still?.bones ?? {})).toEqual(["head", "leftUpperArm"]);
       expect(still?.standing).toBe(false);
+      unmount();
+    });
+
+    it("멀리 서서 얼굴이 인식되지 않아도 몸이 보인다고 알리고, 영상이 끊기거나 웹캠을 끄면 지운다", async () => {
+      detectors.bones = LEGS;
+      const { detected, play, stop, unmount } = await startTracking();
+      expect(detected().bodyDetected).toBe(false);
+      vi.useFakeTimers();
+      see(1.3, 1.3);
+      detectors.hand.detectForVideo.mockReturnValue({ landmarks: [], worldLandmarks: [], handedness: [] });
+      expect(play()).toMatchObject({ faceDetected: false, bodyDetected: true, standing: false });
+      expect(detected()).toEqual({ bodyDetected: true, handDetected: false });
+      act(() => { vi.advanceTimersByTime(1000); });
+      expect(detected().bodyDetected).toBe(false);
+
+      play();
+      expect(detected().bodyDetected).toBe(true);
+      stop();
+      expect(detected().bodyDetected).toBe(false);
+      unmount();
+    });
+
+    it("고개는 얼굴이 보이는 동안 얼굴을, 놓치면 몸에서 읽은 코와 귀를 따른다", async () => {
+      detectors.bones = { ...LEGS, head: [0, 0.6, 0] };
+      see(0.9, 0.9);
+      const { play, unmount } = await startTracking();
+      detectors.face = {};
+      expect(play()?.bones.head).toEqual([0.1, 0, 0]);
+      detectors.face = null;
+      const heads = Array.from({ length: 12 }, () => play()?.bones.head);
+      expect(heads[0], "얼굴을 잠깐 놓친 동안은 이어 간다").toEqual([0.1, 0, 0]);
+      expect(heads.at(-1)).toEqual([0, 0.6, 0]);
       unmount();
     });
   });

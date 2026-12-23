@@ -7,6 +7,8 @@ export interface VrmTrackingData {
   expressions: Record<string, number>;
   /** 현재 프레임의 얼굴 검출 여부. 얼굴을 잃고 중립으로 감쇠하는 프레임은 false다. */
   faceDetected?: boolean;
+  /** 얼굴이 없어도 자세를 고정할 만큼 몸이 또렷이 보이는지. */
+  bodyDetected?: boolean;
   /** 두 다리가 다 보여 캐릭터를 바닥에 세울 수 있는지. */
   standing?: boolean;
   /** 검출 손가락의 저작 축 Euler와 화면에 스무딩을 적용한 실제 값. */
@@ -16,24 +18,36 @@ export interface VrmTrackingData {
   lookAt?: { yawDeg: number; pitchDeg: number };
 }
 
-/** MediaPipe Pose가 매기는 번호로 적은 [무릎, 발목]. */
+type SeenJoints = readonly Pick<PoseLandmark, "x" | "y" | "visibility">[] | undefined;
+
+/** MediaPipe Pose가 매기는 번호로 적은 두 어깨 · 두 골반과 [무릎, 발목]. */
+const TORSO = [11, 12, 23, 24] as const;
 const LEGS = [[25, 27], [26, 28]] as const;
 const CLEARLY_SEEN = 0.5;
 const insideView = (value: number) => value >= 0 && value <= 1;
 
+/** 화면 안에서 또렷이 본 관절인지. 인식기는 화면 밖으로 잘린 관절도 그럴듯한 자리에 짐작해 둔다. */
+function seesJoint(joints: SeenJoints, index: number): boolean {
+  const joint = joints?.[index];
+  return Boolean(joint && (joint.visibility ?? 1) >= CLEARLY_SEEN && insideView(joint.x) && insideView(joint.y));
+}
+
+/**
+ * 얼굴이 없어도 자세를 고정할 만큼 몸이 보이는지 가른다. 다리까지 보이게 물러선 사람은 얼굴이 화면 높이의 1/6보다
+ * 작아 인식되지 않는다. 손만 내민 화면에서 짐작한 몸은 대개 어깨나 골반이 화면 밖에 있어 세지 않는다.
+ */
+export function showsBodyInWebcamView(joints: SeenJoints): boolean {
+  return TORSO.every((index) => seesJoint(joints, index));
+}
+
 /**
  * 웹캠 앞의 사람이 바닥을 딛고 선 것으로 볼지 가른다. `standing`은 앞 프레임의 답이다.
  *
- * 인식기는 화면 밖으로 잘린 다리도 그럴듯한 자리에 짐작해 둔다. 그 다리로 높이를 정하면 책상 앞에 앉은 사람의
- * 캐릭터가 오르내리므로, 화면 안에서 또렷이 본 다리만 센다. 옆으로 돌아서 한쪽이 가려지는 동안은 하던 대로 둔다.
+ * 짐작한 다리로 높이를 정하면 책상 앞에 앉은 사람의 캐릭터가 오르내리므로, 또렷이 본 다리만 센다.
+ * 옆으로 돌아서 한쪽이 가려지는 동안은 하던 대로 둔다.
  */
-export function standsInWebcamView(
-  landmarks: readonly Pick<PoseLandmark, "x" | "y" | "visibility">[] | undefined, standing: boolean,
-): boolean {
-  const seen = LEGS.filter((leg) => leg.every((index) => {
-    const joint = landmarks?.[index];
-    return joint && (joint.visibility ?? 1) >= CLEARLY_SEEN && insideView(joint.x) && insideView(joint.y);
-  })).length;
+export function standsInWebcamView(joints: SeenJoints, standing: boolean): boolean {
+  const seen = LEGS.filter((leg) => leg.every((index) => seesJoint(joints, index))).length;
   return seen === LEGS.length || (standing && seen > 0);
 }
 
