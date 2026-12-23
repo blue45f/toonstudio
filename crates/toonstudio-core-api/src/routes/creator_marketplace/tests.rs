@@ -60,7 +60,10 @@ pub(super) fn setup_env() -> (
     );
     (
         state,
-        Mutex::new(CreatorMarketplaceLedger::default()),
+        Mutex::new(CreatorMarketplaceLedger {
+            disable_starter_catalog: true,
+            ..Default::default()
+        }),
         CreatorMarketplaceAttachmentRuntime::new(),
     )
 }

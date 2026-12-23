@@ -19,6 +19,7 @@ mod review_curation;
 mod semver_and_canon;
 mod social_and_curation;
 mod social_projection;
+pub(crate) mod starter_catalog;
 pub mod types;
 
 #[cfg(test)]
@@ -37,6 +38,8 @@ mod tests_review_attachments;
 mod tests_security_audit;
 #[cfg(test)]
 mod tests_social_and_attachments;
+#[cfg(test)]
+mod tests_starter_catalog;
 
 use std::collections::{BTreeMap, HashMap};
 use std::sync::Mutex;
@@ -61,6 +64,10 @@ use types::{
     SOCIAL_THREAD_PREFIX,
 };
 
+pub(crate) use commerce_and_projection::{
+    resolve_marketplace_checkout_target, MarketplaceCheckoutInfo, MarketplaceCheckoutTarget,
+};
+pub(crate) use types::DEFAULT_PAID_MARKET_PRICE_KRW as DEFAULT_PAID_MARKET_PRICE_KRW_BRIDGE;
 pub use types::{
     logical_pack_id, package_thread_id, MARKET_SOCIAL_BOUNDARY_MESSAGE,
 };
@@ -103,6 +110,8 @@ pub struct CreatorMarketplaceLedger {
     pub review_attachments: BTreeMap<String, ReviewAttachmentMetaRecord>,
     #[serde(default)]
     pub recommendation_cache: BTreeMap<String, CachedRecommendationRecord>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub disable_starter_catalog: bool,
 }
 
 impl Ledger for CreatorMarketplaceLedger {
