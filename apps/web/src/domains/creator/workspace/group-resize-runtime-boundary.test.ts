@@ -567,10 +567,10 @@ describe("Studio group uniform-resize runtime boundary", () => {
 
   it("keeps the existing single-object Transformer detached for every multi/group selection", () => {
     const transformerEffectStart = pageSource.indexOf(
-      "// 트랜스포머를 선택 노드",
+      "// 하나만 고른 요소에 손잡이를 붙인다.",
     );
     const transformerEffectTerminator =
-      "}, [activeSurfaceReviewLocked, selectedId, marqueeIds, tool, elements, groups, trRef, nodeRefsRef]);";
+      "}, [activeSurfaceReviewLocked, selectedId, marqueeIds, tool, elements, groups, selectionTransformer]);";
     const transformerEffectEnd = pageSource.indexOf(
       transformerEffectTerminator,
       transformerEffectStart,
@@ -582,8 +582,8 @@ describe("Studio group uniform-resize runtime boundary", () => {
       transformerEffectEnd + transformerEffectTerminator.length,
     );
 
-    expectSourceToken(source, "marqueeIds.length > 0", "single Transformer effect");
-    expectSourceToken(source, "tr.nodes([])", "single Transformer effect");
+    expectSourceToken(source, "marqueeIds.length === 0", "single Transformer effect");
+    expectSourceToken(source, "selectionTransformer.show(", "single Transformer effect");
     expect(source).not.toContain("planStudioGroupUniformResize");
   });
 });
