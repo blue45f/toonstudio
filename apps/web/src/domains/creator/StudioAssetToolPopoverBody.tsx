@@ -23,7 +23,8 @@ import { StudioCharmBarToggleButton } from "./charm/StudioCharmBarControls";
 import { StudioCutLayoutList } from "./template/StudioCutLayoutList";
 import { completeStudioAssetInsertion } from "./assets/asset-insertion-outcome";
 import { insertStudioAssetWithBundleCredit } from "./catalog/studio-bundle-source-credit";
-import { CANVAS_W, TEMPLATES, groupTemplates } from "./studio-assets";
+import { TEMPLATES, groupTemplates } from "./studio-assets";
+import { studioPageCanvasWidth } from "./canvas/studio-page-canvas-size";
 import { svgToDataUrl } from "./contracts/character-model";
 import { StudioMenuPopoverHeader, StudioMenuSubtabs } from "./workspace/chrome-ui";
 import { writeStudioInsertDragPayload } from "./workspace/insert-drag-writer";
@@ -157,6 +158,7 @@ export function StudioAssetToolPopoverBody({
     studioStickerAssetsLoaded,
     studioStickerAssetsLoading,
   } = toolBelt;
+  const pageWidth = studioPageCanvasWidth(toolBelt.activePage);
   const {
     addBuiltinRasterAsset,
     addCatalogElement,
@@ -254,7 +256,7 @@ export function StudioAssetToolPopoverBody({
               {menu === "collage" && (
                 <Suspense fallback={<StudioPanelLoading label={t("studio.canvas.panelLoading.collagePanel", "콜라주 패널을 여는 중...")} />}>
                   <StudioCollagePanel
-                    canvasW={CANVAS_W}
+                    canvasW={pageWidth}
                     availableImages={elements
                       .filter((el): el is ImageEl => el.type === "image" && !el.hidden)
                       .map((el) => ({
@@ -273,7 +275,7 @@ export function StudioAssetToolPopoverBody({
                       addCatalogElement(item);
                     }}
                     onOpenBubbles={() => setMenu("bubble")}
-                    canvasWidth={CANVAS_W}
+                    canvasWidth={pageWidth}
                     canvasHeight={1_200}
                     onOpenObjectInsert={({ plan }) => {
                       // Canva-style Elements → production 3D tools with one-shot seed.

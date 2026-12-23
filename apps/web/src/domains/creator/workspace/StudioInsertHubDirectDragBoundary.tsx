@@ -7,7 +7,7 @@ import {
   type ReactNode,
 } from "react";
 
-import { CANVAS_W } from "../studio-assets";
+import { studioPageCanvasWidth } from "../canvas/studio-page-canvas-size";
 import { STUDIO_RASTER_ASSETS } from "../render/studio-raster-assets";
 import { BG_SCENES } from "../studio-bg-scenes";
 import { BG_SCENES_EXTRA } from "./bg-scenes-extra";
@@ -183,7 +183,7 @@ export function StudioInsertHubDirectDragBoundary({
       || !entry
       || !writeStudioInsertHubDragPayload(event.dataTransfer, {
         entry,
-        canvasWidth: CANVAS_W,
+        canvasWidth: studioPageCanvasWidth(toolBelt.activePage),
         canvasHeight: toolBelt.canvasH,
       })
     ) {

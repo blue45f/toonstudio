@@ -100,7 +100,8 @@ describe("Studio inspector canvas-controls boundary", () => {
 
     expect(applyTemplateStart).toBeGreaterThanOrEqual(0);
     expect(applyTemplate).toContain("regenerateTemplate(tpl, panelGutter, [])");
-    expect(applyTemplate).toContain("?? instantiateTemplateFrames(tpl.frames, [])");
+    // 다시 나눌 수 없는 구성은 그려 둔 컷을 그대로 쓰되, 페이지 너비에 맞춰 옮긴다.
+    expect(applyTemplate).toContain("?? instantiateTemplateFrames(tpl.frames.map((frame) => fitStudioRectToWidth(frame, canvasW)), [])");
   });
 
   it("keeps the leaf bounded and compatible with the React Compiler", () => {

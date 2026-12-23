@@ -495,7 +495,7 @@ export function usePixelSelectionSlice({
   const {
     regenerateTemplate, applyTemplate, applyPanelLayout, applyCollage, applyBgPreset, applyStudioBackgroundFill,
   } = useStudioTemplateLayout({
-    elements, panelGutter, canvasH, dialogueScript, uid, setMenu, setCanvasH, setBg, setBgGrad, setCurrentTemplate, commit, undo, setSelectedId,
+    elements, panelGutter, canvasH, canvasW, dialogueScript, uid, setMenu, setCanvasH, setBg, setBgGrad, setCurrentTemplate, commit, undo, setSelectedId,
     setError, announceDrawingShortcut, comipoActionBusyRef, captureDeferredComipoAction, canApplyDeferredComipoAction, markStudioDocumentChanged,
   });
 
