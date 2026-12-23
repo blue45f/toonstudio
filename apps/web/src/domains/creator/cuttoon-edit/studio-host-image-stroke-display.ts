@@ -17,6 +17,8 @@ import type Konva from "konva";
 const IDLE_MS = 60_000;
 /** 계산이 답하지 않으면 이만큼 기다렸다가, 저장하면서 처음부터 그린다. 뒤에 줄 선 획이 막히지 않게 한다. */
 const ANSWER_LIMIT_MS = 15_000;
+/** 획을 시작하고 이만큼은 보이기를 기다린다. 그 사이 지나간 자리를 따로 그리면 획마다 번쩍인다. */
+const SOON_MS = 150;
 /** 화면에서 그림의 노드를 찾지 못했을 때 쓰는 여유. */
 const MARGIN_WITHOUT_NODE = 8;
 
@@ -56,7 +58,7 @@ export interface StudioImageStrokeDisplay<Settings, Tool, Surface> {
   /** 지금 펼쳐 둔 그림. */
   readonly surface: () => Surface | null;
   readonly begin: (drag: StudioImageStrokeDrag, target: ImageEl, settings: Settings) => void;
-  /** 획이 화면에 보이고 있으면 true. */
+  /** 획이 화면에 보이고 있거나 곧 보이면 true. false 면 지나간 자리라도 따로 표시해야 한다. */
   readonly update: (drag: StudioImageStrokeDrag) => boolean;
   /** points 는 펜을 뗀 자리까지 담은 획. 없으면 지금까지의 점이다. */
   readonly finish: (drag: StudioImageStrokeDrag, points?: readonly StrokePoint[]) => StudioImageStrokeDrawing<Tool> | null;
@@ -84,6 +86,7 @@ interface ActiveStroke<Surface, Tool> {
   readonly image: ShownImage<Surface>;
   readonly stroke: RetouchLiveStroke;
   readonly tool: Tool;
+  readonly startedAt: number;
   visible: boolean;
 }
 
@@ -226,14 +229,14 @@ export function createStudioImageStrokeDisplay<Settings, Tool, Input, Surface ex
       });
       const stroke = image.surface.beginStroke(input);
       image.strokes += 1;
-      active = { drag, image, stroke, tool, visible: false };
+      active = { drag, image, stroke, tool, startedAt: performance.now(), visible: false };
       stroke.update(drag.points);
       touch();
     },
     update(drag) {
       if (active?.drag !== drag) return false;
       active.stroke.update(drag.points);
-      return active.visible;
+      return active.visible || performance.now() - active.startedAt < SOON_MS;
     },
     finish(drag, points = drag.points) {
       if (active?.drag !== drag) return null;
