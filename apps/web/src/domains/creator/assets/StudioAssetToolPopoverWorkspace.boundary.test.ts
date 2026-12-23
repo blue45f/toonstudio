@@ -142,7 +142,8 @@ describe("Studio asset workspace boundaries", () => {
   });
 
   it("sizes the desktop asset window for the visual workspace without forcing horizontal scroll", () => {
-    expect(floatingLayoutsSource).toContain("asset: floatingMenuLayout(0.02, 0.08, 1080, 760)");
+    // 처음 여는 크기다. 더 넓게 보고 싶으면 사용자가 아래 한계까지 키운다.
+    expect(floatingLayoutsSource).toContain("asset: floatingMenuLayout(0.04, 0.12, 620, 720)");
     expect(createModeGroupsSource).toContain("maxWidth: 1320");
     expect(createModeGroupsSource).toContain(
       'contentClassName: "overflow-y-auto overflow-x-hidden"',

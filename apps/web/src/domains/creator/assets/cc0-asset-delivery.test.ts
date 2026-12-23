@@ -150,7 +150,7 @@ describe("CC0 delivery catalog boundary", () => {
 describe("blockout-only starter retirement", () => {
   it("keeps eight draft backgrounds retired while the selectable catalog grows", () => {
     expect(STUDIO_RETIRED_ORIGINAL_FREE_ASSETS).toHaveLength(8);
-    expect(STUDIO_ORIGINAL_FREE_ASSETS).toHaveLength(96);
+    expect(STUDIO_ORIGINAL_FREE_ASSETS).toHaveLength(97);
     expect(STUDIO_ORIGINAL_FREE_ASSET_PACKAGES).toHaveLength(11);
     const selectableBackgrounds = filterStudioOriginalFreeAssets({categories: ["modern-background"]});
     expect(selectableBackgrounds).toHaveLength(8);

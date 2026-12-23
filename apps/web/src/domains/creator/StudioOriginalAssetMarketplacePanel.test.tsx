@@ -23,7 +23,7 @@ describe("StudioOriginalAssetMarketplacePanel", () => {
 
     expect(html).toContain('data-studio-original-marketplace="local-phase-1"');
     expect(html).toContain("독자 무료 스타터 마켓");
-    expect(html).toContain("96 FREE");
+    expect(html).toContain("97 FREE");
     expect(html).toContain("LOCAL PHASE 1");
     expect(html).toContain("결제나 클라우드 동기화 없이");
     expect(html).toContain("결제 기능도 꺼져 있어요");
@@ -55,10 +55,12 @@ describe("StudioOriginalAssetMarketplacePanel", () => {
     expect(html).toContain("메타데이터 전용 로컬 명세 내보내기");
   });
 
-  it("renders all 96 selectable, draggable starter assets with real placement actions", () => {
+  it("renders all 97 selectable, draggable starter assets with real placement actions", () => {
     const html = renderPanel();
 
-    expect(html.match(/data-studio-original-asset=/g)).toHaveLength(96);
+    expect(html.match(/data-studio-original-asset=/g)).toHaveLength(97);
+    // 마켓의 「만화 감정 말풍선 & 집중선 팩」이 여는 에셋이다.
+    expect(html).toContain('data-studio-original-asset="comic-speech-bubble-emphasis"');
     expect(html).not.toContain('data-studio-original-asset="original-compact-studio-room"');
     expect(html).toContain('data-studio-original-asset="original-quality-20260913-cafe-street"');
     expect(html).toContain('data-studio-original-asset="original-quality-20260913-bus-shelter"');
