@@ -49,6 +49,8 @@ export interface StudioInspectorActionContext {
   drawing: boolean;
   drawingToolPropertiesAvailable?: boolean;
   imageToolsAvailable?: boolean;
+  /** 고른 요소가 컷 안에 들어 있다. */
+  insideCut?: boolean;
 }
 export interface StudioInspectorAction {
   id: string;
@@ -144,27 +146,28 @@ function action(
 
 const ALWAYS_AVAILABLE_ACTIONS: readonly StudioInspectorAction[] = [
   action("layers", "레이어", "레이어 순서, 그룹, 표시, 잠금을 관리해요.", ["layer", "folder", "그룹", "잠금", "표시", "참조"], { primary: "layers" }, "panel", "레이어"),
-  action("canvas", "캔버스 설정", "배경, 높이, 여백, 그리드, 가이드를 조절해요.", ["canvas", "배경", "높이", "gutter", "그리드", "가이드"], { primary: "document", document: "canvas" }, "panel", "페이지"),
+  action("canvas", "캔버스 설정", "배경, 높이, 여백, 그리드, 가이드를 조절해요.", ["canvas", "배경색", "높이", "gutter", "그리드 격자 표시", "정렬 가이드 (스냅)", "웹툰 규격 가이드"], { primary: "document", document: "canvas" }, "panel", "페이지"),
   action("grade", "페이지 색보정", "페이지 전체의 밝기, 대비, 채도, 무드를 조절해요.", ["grade", "color", "밝기", "대비", "채도", "무드", "비네트"], { primary: "document", document: "grade" }, "panel", "페이지 › 색상 보정"),
   action("navigator", "미니맵·탐색", "긴 웹툰 페이지에서 지금 위치를 보고 이동해요.", ["navigator", "minimap", "미니맵", "이동", "스크롤"], { primary: "document", document: "navigator" }, "panel", "페이지 › 긴 원고 미니맵"),
   action("publish", "작품 정보", "초안 저장과 게시에 함께 쓰는 제목, 설명, 태그를 입력해요.", ["publish", "게시", "작품", "제목", "설명", "태그", "업로드"], { primary: "publish" }, "panel", "게시 준비 › 작품 정보"),
-  action("canvas-resize", "캔버스 크기", "페이지 높이와 여백, 크기를 바꾸는 방식을 조절해요.", ["canvas", "resize", "height", "캔버스", "높이", "크기", "여백"], { primary: "document", document: "canvas" }, "property", "페이지 › 크기·여백", "canvas.resize"),
-  action("canvas-guides", "가이드와 스냅", "직접 만든 가이드, 웹툰 가이드, 맞춤 동작을 설정해요.", ["guide", "snap", "grid", "가이드", "스냅", "그리드", "맞춤"], { primary: "document", document: "canvas" }, "property", "페이지 › 가이드선", "canvas.guide-lines"),
-  action("canvas-style", "용지와 캔버스 스타일", "배경색, 종이 질감, 웹툰 테마를 조절해요.", ["paper", "style", "background", "용지", "종이", "질감", "배경", "테마"], { primary: "document", document: "canvas" }, "property", "페이지 › 만화/웹툰 연출 스타일", "canvas.style"),
+  action("canvas-resize", "캔버스 크기", "페이지 높이와 여백, 크기를 바꾸는 방식을 조절해요.", ["canvas", "resize", "height", "캔버스", "높이", "크기", "패널 여백", "컷 간격", "gutter"], { primary: "document", document: "canvas" }, "property", "페이지 › 크기·여백", "canvas.resize"),
+  action("canvas-guides", "가이드와 스냅", "가로·세로 가이드를 놓고 퍼센트로 자리를 정해요. 정렬 안내선도 켜요.", ["guide", "snap", "가이드", "스냅", "맞춤", "퍼센트 가이드", "정렬 안내선"], { primary: "document", document: "canvas" }, "property", "페이지 › 가이드선", "canvas.guide-lines"),
+  action("canvas-surface", "배경·종이 질감", "종이 질감과 배경색, 그라디언트 배경을 골라요.", ["paper", "texture", "background", "gradient", "용지", "종이 질감", "배경색", "그라디언트 배경"], { primary: "document", document: "canvas" }, "property", "페이지 › 배경·종이 질감", "canvas.surface"),
+  action("canvas-style", "만화/웹툰 연출 스타일", "컷 테두리와 말풍선의 기본 모양을 출판만화, 소프트, 비비드 가운데 골라요.", ["style", "theme", "스타일", "테마", "출판만화", "소프트", "비비드"], { primary: "document", document: "canvas" }, "property", "페이지 › 만화/웹툰 연출 스타일", "canvas.style"),
 ];
 
 const IMAGE_ACTIONS: readonly StudioInspectorAction[] = [
   action("image-quick", "이미지 빠른 수정", "레이어 복원, 배경 제거, AI 채색, 팔레트, 기본 보정을 열어요.", ["image", "quick", "레이어 복원", "분리", "배경 제거", "ai", "채색", "팔레트", "보정"], { primary: "properties", image: "quick" }, "tool", "대상 › 이미지 › 빠른 수정"),
   action("image-fill", "채우기·선화", "참조 레이어 채우기와 선화 정리를 열어요.", ["fill", "bucket", "paint", "채우기", "선화", "틈 닫기", "참조"], { primary: "properties", image: "fill" }, "tool", "대상 › 이미지 › 채우기·선화"),
   action("image-transform", "크기·회전", "이미지 자르기, 크기 조절, 회전, 퍼펫 변형을 열어요.", ["transform", "crop", "warp", "크롭·변형", "크롭", "자르기", "퍼펫", "변형"], { primary: "properties", image: "transform" }, "tool", "선택 항목 › 이미지 › 크기·회전"),
-  action("image-retouch", "선택·보정", "부분 선택, 자동 선택, 색 경계 섞기, 복제 브러시, 복원 브러시를 열어요.", ["retouch", "selection", "wand", "smudge", "heal", "clone", "선택·리터치", "리터치", "선택", "마술봉", "스머지", "복원"], { primary: "properties", image: "retouch" }, "tool", "선택 항목 › 이미지 › 선택·보정"),
+  action("image-retouch", "선택·보정", "부분 선택, 자동 선택, 색 경계 섞기, 복제 브러시, 복원 브러시를 열어요.", ["retouch", "selection", "wand", "smudge", "heal", "clone", "선택·리터치", "픽셀 도구", "선택", "마술봉", "스머지", "복원"], { primary: "properties", image: "retouch" }, "tool", "선택 항목 › 이미지 › 선택·보정"),
   action("image-mask", "원본 유지하고 가리기", "레이어 마스크", ["mask", "레이어 마스크", "마스크", "비파괴", "반전", "페인팅", "가리기"], { primary: "properties", image: "mask" }, "tool", "선택 항목 › 이미지 › 원본 유지하고 가리기"),
 ];
 
 export function studioInspectorActions(context: StudioInspectorActionContext): readonly StudioInspectorAction[] {
   const contextual: StudioInspectorAction[] = [];
   if (context.hasSelection) {
-    contextual.push(action("selection-properties", "선택 요소 속성", "선택한 요소의 기본 설정, 배치, 스타일을 열어요.", ["properties", "inspector", "속성", "선택", "배치", "스타일"], { primary: "properties" }, "property", "대상 › 선택 요소"));
+    contextual.push(action("selection-properties", "선택 요소 속성", "선택한 요소의 기본 설정, 배치, 스타일을 열어요.", ["properties", "inspector", "속성", "선택", "배치", "스타일", "글자 편집", "대사 편집"], { primary: "properties" }, "property", "대상 › 선택 요소"));
     if (context.selectedType === "text") {
       contextual.push(action("text-fill", "글자 채우기 스타일", "글자색, 그라디언트, 패턴 채우기를 설정해요.", ["text fill", "font color", "글자색", "채우기", "그라디언트", "패턴"], { primary: "properties" }, "property", "대상 › 글자 › 채우기", "element.text-fill"));
     }

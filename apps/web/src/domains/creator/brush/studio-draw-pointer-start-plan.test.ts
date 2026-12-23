@@ -546,6 +546,12 @@ describe("planStudioDrawPointerStart", () => {
     expect(plan.element.tangentialPressures).toEqual([1]);
   });
 
+  it("종이를 읽는 브러시의 새 획에는 획 끝까지 결이 남는 종이를 적고, 종이를 읽지 않는 펜에는 적지 않는다", () => {
+    const started = (brush: string) => planStudioDrawPointerStart(input({ brush })).element;
+    expect(started("dry-media").paperModel).toBe("contact-tooth-v3");
+    expect(started("technical-pen").paperModel).toBeUndefined();
+  });
+
   it("snapshots the strictest artist, family and brush-pack dynamic diameter floor", () => {
     const pack = materializeStudioBrushPackSelection("core-round");
     expect(pack).not.toBeNull();

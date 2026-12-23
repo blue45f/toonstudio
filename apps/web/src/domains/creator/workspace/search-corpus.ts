@@ -17,6 +17,7 @@
  * Declaration data only — no React, no store access.
  */
 
+import type { StudioSelectionNeed } from "../planning/studio-settings-sections";
 import type { StudioInspectorFocusTarget } from "../studio-inspector-focus";
 import type {
   StudioDocumentInspectorSection,
@@ -52,12 +53,8 @@ export type StudioSearchTarget =
     }
   /** Expand one of the two drawing palettes. */
   | { type: "palette"; paletteId: "sub-tools" | "tool-properties" }
-  /** Open a lazily mounted studio panel by its stack id. */
-  | { type: "panel"; panelId: string }
   /** Open the feature tutorial hub on one tutorial. */
-  | { type: "tutorial"; tutorialId: string }
-  /** Nothing to activate yet — the breadcrumb plus help node is the answer. */
-  | { type: "help" };
+  | { type: "tutorial"; tutorialId: string };
 
 export interface StudioSearchCorpusEntry {
   id: string;
@@ -74,6 +71,8 @@ export interface StudioSearchCorpusEntry {
   target: StudioSearchTarget;
   /** Keep the row searchable, but explain that navigation needs an active selection. */
   requiresSelection?: boolean;
+  /** 정해진 종류의 요소를 골라야 나오는 설정이면, 그때 고를 것. */
+  needs?: StudioSelectionNeed;
   /**
    * Ids from `studioInspectorActions()` this entry absorbs. The navigator's own
    * corpus is merged into the same index, so without this the same destination
@@ -217,10 +216,10 @@ export const STUDIO_SEARCH_CORPUS: readonly StudioSearchCorpusEntry[] =
     {
       id: "property.layer-style",
       kind: "property",
-      label: "레이어 스타일",
-      labelEn: "Layer style",
-      location: "설정 › 선택 항목",
-      description: "그림자, 테두리, 광선 같은 레이어 효과를 켜요.",
+      label: "레이어 효과 · 톤",
+      labelEn: "Layer effects and tone",
+      location: "설정 › 레이어 › 레이어 효과 · 톤",
+      description: "이미지 레이어에 그림자, 테두리, 발광, 부조, 톤 효과를 켜요.",
       aliases: [
         csp("경계 효과"),
         cspEn("Border Effect"),
@@ -229,10 +228,10 @@ export const STUDIO_SEARCH_CORPUS: readonly StudioSearchCorpusEntry[] =
         ps("Drop Shadow"),
         krita("Layer Style"),
       ],
-      keywords: ["style", "shadow", "stroke", "glow", "그림자", "테두리"],
+      keywords: ["style", "shadow", "stroke", "glow", "emboss", "그림자", "테두리", "발광", "부조", "엠보스"],
       helpNodeId: "help/property/layer-style",
-      target: { type: "inspector", primary: "properties" },
-      requiresSelection: true,
+      target: { type: "inspector", primary: "layers" },
+      needs: "image",
     },
 
     /* ---- 색보정 (이미지 보정 패널 섹션) ---- */
@@ -311,29 +310,9 @@ export const STUDIO_SEARCH_CORPUS: readonly StudioSearchCorpusEntry[] =
         krita("Tool Options"),
         procreate("Brush Studio"),
       ],
-      keywords: ["tool", "options", "옵션", "속성", "브러시 설정"],
+      keywords: ["tool", "options", "옵션", "속성", "브러시 설정", "흐름·경도"],
       helpNodeId: "help/panel/tool-properties",
       target: { type: "palette", paletteId: "tool-properties" },
-    },
-    {
-      id: "panel.auto-actions",
-      kind: "panel",
-      label: "자동 액션",
-      labelEn: "Auto action",
-      location: "메뉴 › 편집",
-      description: "반복 작업을 녹화해 한 번 클릭으로 다시 실행해요.",
-      aliases: [
-        csp("오토 액션"),
-        cspEn("Auto Action"),
-        ps("Actions"),
-        psKo("액션"),
-        krita("Recorder"),
-        krita("Macro"),
-        ours("매크로"),
-      ],
-      keywords: ["auto action", "액션", "매크로", "macro", "녹화", "batch"],
-      helpNodeId: "help/panel/auto-actions",
-      target: { type: "panel", panelId: "auto-actions" },
     },
     {
       id: "panel.brush-studio",
@@ -344,7 +323,7 @@ export const STUDIO_SEARCH_CORPUS: readonly StudioSearchCorpusEntry[] =
       kind: "property",
       label: "현재 브러시 편집",
       labelEn: "Edit current brush",
-      location: "설정 › 선택 항목 › 그리기 도구",
+      location: "그리기 팔레트 › 도구 속성 › 현재 브러시 편집",
       description: "캔버스를 떠나지 않고 현재 브러시의 끝 모양, 산포, 필압 곡선을 빠르게 편집해요.",
       aliases: [
         ours("브러시 스튜디오"),
@@ -413,7 +392,7 @@ export const STUDIO_SEARCH_CORPUS: readonly StudioSearchCorpusEntry[] =
       supersedes: ["layers"],
     },
 
-    /* ---- 전문가 드로잉 · 채색 보조 · 3D 배치 · 협업 검수 한국어 별칭 ---- */
+    /* ---- 전문가 드로잉 · 채색 보조 한국어 별칭 ---- */
     {
       id: "property.stroke-stabilization",
       kind: "property",
@@ -439,7 +418,7 @@ export const STUDIO_SEARCH_CORPUS: readonly StudioSearchCorpusEntry[] =
       kind: "property",
       label: "필압·기울기 곡선",
       labelEn: "Pressure and tilt curve",
-      location: "설정 › 선택 항목 › 그리기 도구",
+      location: "그리기 팔레트 › 도구 속성 › 현재 브러시 편집",
       description: "실시간 획 샘플을 보며 필압·기울기 곡선을 조절해요. 마우스용 대체 테이퍼와 기본값 복원도 있어요.",
       aliases: [
         csp("필압 검지 레벨 조절"),
@@ -485,7 +464,7 @@ export const STUDIO_SEARCH_CORPUS: readonly StudioSearchCorpusEntry[] =
       kind: "property",
       label: "벡터 교차점 지우기 · 선 굵기 수정",
       labelEn: "Vector intersection erase and line width",
-      location: "그리기 팔레트 › 도구 속성",
+      location: "그리기 팔레트 › 도구 속성 › 선 보정",
       description: "벡터 선화를 교차점까지 깔끔하게 지우고, 그린 뒤에도 선 굵기를 비파괴로 고쳐요.",
       aliases: [
         csp("벡터용 지우개"),
@@ -498,15 +477,15 @@ export const STUDIO_SEARCH_CORPUS: readonly StudioSearchCorpusEntry[] =
       ],
       keywords: ["벡터", "교차점", "지우개", "선 굵기", "선 폭", "비파괴", "vector", "intersection"],
       helpNodeId: "help/property/vector-ink-edit",
-      target: { type: "palette", paletteId: "tool-properties" },
+      target: { type: "inspector", primary: "properties", focusTarget: "tool.line-correction" },
     },
     {
       id: "property.perspective-ruler-snap",
       kind: "property",
       label: "원근 자 · 소실점 스냅",
       labelEn: "Perspective ruler and vanishing-point snap",
-      location: "설정 › 페이지 › 가이드선",
-      description: "1·2·3점 투시 소실점을 3D 카메라와 연결하고, 원근 스냅이 켜졌는지 바로 확인해요.",
+      location: "그리기 팔레트 › 도구 속성 › 자·가이드",
+      description: "소실점과 눈높이를 놓고 선을 맞춰요. 3D 카메라의 회전, 앵글, 화각을 넣으면 소실점을 계산해 줘요.",
       aliases: [
         csp("퍼스 자"),
         cspEn("Perspective Ruler"),
@@ -521,9 +500,8 @@ export const STUDIO_SEARCH_CORPUS: readonly StudioSearchCorpusEntry[] =
       helpNodeId: "help/property/perspective-ruler-snap",
       target: {
         type: "inspector",
-        primary: "document",
-        document: "canvas",
-        focusTarget: "canvas.guide-lines",
+        primary: "properties",
+        focusTarget: "tool.rulers",
       },
     },
     {
@@ -531,7 +509,7 @@ export const STUDIO_SEARCH_CORPUS: readonly StudioSearchCorpusEntry[] =
       kind: "property",
       label: "컷 분할 · 프레임 여백과 마스크",
       labelEn: "Panel split, gutter, and cut mask",
-      location: "설정 › 페이지",
+      location: "설정 › 선택 항목 › 컷 분할·테두리",
       description: "웹툰 컷 프레임을 나누고 정렬하고 여백을 조절해요. 컷 밖 그리기 제한도 켜고 끌 수 있어요.",
       aliases: [
         csp("컷 테두리 분할"),
@@ -545,45 +523,8 @@ export const STUDIO_SEARCH_CORPUS: readonly StudioSearchCorpusEntry[] =
       ],
       keywords: ["컷", "칸 나누기", "프레임", "분할", "여백", "정렬", "컷 밖", "panel", "gutter", "frame"],
       helpNodeId: "help/property/comic-cut-frame",
-      target: { type: "inspector", primary: "document", document: "canvas" },
-    },
-    {
-      id: "property.bg3d-placement",
-      kind: "property",
-      label: "3D 배치 · 축 고정과 바닥 맞춤",
-      labelEn: "3D placement, axis lock, and floor snap",
-      location: "3D › 장면 도우미 › 배치·스냅",
-      description: "3D 배경 소품을 축 고정, 그리드 스냅, 바닥 맞춤으로 놓고 GLB 단위와 축 상태를 알려 줘요.",
-      aliases: [
-        csp("3D 소재 배치"),
-        cspEn("3D Object Placement"),
-        ours("3D 배치"),
-        ours("축 고정"),
-        ours("바닥 맞춤"),
-        ours("GLB 단위"),
-      ],
-      keywords: ["3d", "배치", "축 고정", "스냅", "바닥 맞춤", "glb", "단위", "z-up", "placement", "floor snap"],
-      helpNodeId: "help/property/bg3d-placement",
-      target: { type: "inspector", primary: "properties" },
-    },
-    {
-      id: "property.collab-cut-review",
-      kind: "property",
-      label: "협업 검수 · 컷 좌표 댓글과 이력 복구",
-      labelEn: "Cut coordinate comments and history restore",
-      location: "메뉴 › 협업/AI › 협업",
-      description: "컷과 좌표에 단 핀 댓글과 해결 상태를 관리해요. 역할별 권한을 확인하고 이전 체크포인트로 되돌릴 수도 있어요.",
-      aliases: [
-        ours("협업 검수"),
-        ours("컷 댓글"),
-        ours("좌표 댓글"),
-        ours("핀 댓글"),
-        ours("이력 복구"),
-        ours("버전 복구"),
-      ],
-      keywords: ["협업", "검수", "댓글", "핀", "해결", "역할", "권한", "이력", "복구", "review", "history"],
-      helpNodeId: "help/property/collab-cut-review",
-      target: { type: "inspector", primary: "publish" },
+      target: { type: "inspector", primary: "properties", focusTarget: "element.cut-frame" },
+      needs: "cut",
     },
   ]);
 

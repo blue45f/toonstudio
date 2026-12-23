@@ -149,7 +149,7 @@ export function dampStudioVrmJointRotationForProfile(
   return limitStudioVrmJointRotation(
     rotation,
     limit,
-    context.from,
+    context,
     (value, axisLimit) => dampProfileAxis(clampProfileAxis(value, axisLimit), axisLimit, profile.damping),
     readNearestStudioVrmJointAxis,
   );

@@ -351,7 +351,8 @@ export function studioElementToCrdtSceneElement(
   }
   const props: StudioCrdtJsonObject = { elementType: element.type };
   const source = element as StudioCrdtCompatibleElement & Record<string, unknown>;
-  if (source.frameClipId !== undefined) {
+  // 색조 보정처럼 자리와 순서만 공유하는 요소의 컷 연결은 보내지 않는다. 화면도 그런 요소의 컷은 보지 않는다.
+  if (source.frameClipId !== undefined && (element.type === "image" || isStudioCrdtAdmittedWorkAssetElement(element))) {
     if (typeof source.frameClipId !== "string" || !source.frameClipId || source.frameClipId.length > 160 || /\p{Cc}/u.test(source.frameClipId)) throw new Error("원고 컷 클립 ID가 올바르지 않아요.");
     props.frameClipId = source.frameClipId;
   }

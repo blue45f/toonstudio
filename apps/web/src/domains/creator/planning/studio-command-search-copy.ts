@@ -6,6 +6,8 @@
  * 문구는 표에 없으므로 그대로 보인다.
  */
 
+import { STUDIO_SELECTION_NEED_COPY, STUDIO_SETTINGS_SECTIONS, studioSettingsSectionPlace } from "./studio-settings-sections";
+
 export type StudioSearchBilingual = (ko: string, en: string) => string;
 
 const WINDOW_COPY: Readonly<Record<string, string>> = {
@@ -59,7 +61,7 @@ const PLACE_COPY: Readonly<Record<string, string>> = {
   "그리기 팔레트 › 서브 도구": "Drawing palettes › Sub tool",
   "그리기 팔레트 › 도구 속성": "Drawing palettes › Tool properties",
   "그리기 팔레트 › 도구 속성 › 선 보정": "Drawing palettes › Tool properties › Line correction",
-  "3D › 장면 도우미 › 배치·스냅": "3D › Scene assistant › Placement and snapping",
+  "그리기 팔레트 › 도구 속성 › 현재 브러시 편집": "Drawing palettes › Tool properties › Edit current brush",
   "메뉴 › 모든 도구": "Menu › All tools",
   "메뉴 › 파일": "Menu › File",
   "메뉴 › 편집": "Menu › Edit",
@@ -81,10 +83,12 @@ const PLACE_COPY: Readonly<Record<string, string>> = {
   "메뉴 › 보기/도움말 › 도움말": "Menu › View & Help › Help",
   "설정": "Settings",
   "설정 › 레이어": "Settings › Layers",
+  "설정 › 레이어 › 레이어 효과 · 톤": "Settings › Layers › Layer effects and tone",
   "설정 › 게시 준비 › 작품 정보": "Settings › Publishing prep › Work details",
   "설정 › 선택 항목": "Settings › Selection",
   "설정 › 선택 항목 › 선택 요소": "Settings › Selection › Selected element",
   "설정 › 선택 항목 › 정렬·순서": "Settings › Selection › Alignment and order",
+  "설정 › 선택 항목 › 컷 분할·테두리": "Settings › Selection › Cut split and border",
   "설정 › 선택 항목 › 그리기 도구": "Settings › Selection › Drawing tool",
   "설정 › 선택 항목 › 그리기 도구 › 브러시 엔진": "Settings › Selection › Drawing tool › Brush engine",
   "설정 › 선택 항목 › 글자 › 글꼴": "Settings › Selection › Text › Font",
@@ -98,6 +102,7 @@ const PLACE_COPY: Readonly<Record<string, string>> = {
   "설정 › 페이지": "Settings › Pages",
   "설정 › 페이지 › 크기·여백": "Settings › Pages › Size and margins",
   "설정 › 페이지 › 가이드선": "Settings › Pages › Guide lines",
+  "설정 › 페이지 › 배경·종이 질감": "Settings › Pages › Background and paper texture",
   "설정 › 페이지 › 만화/웹툰 연출 스타일": "Settings › Pages › Comic/Webtoon style",
   "설정 › 페이지 › 색상 보정": "Settings › Pages › Color grading",
   "설정 › 페이지 › 긴 원고 미니맵": "Settings › Pages › Long-page minimap",
@@ -124,7 +129,6 @@ const GUIDANCE_COPY: Readonly<Record<string, string>> = {
   "현재 화면에서는 그리기 도구 독 팔레트가 열려 있지 않아요.": "The drawing palettes aren't open on this screen.",
   "현재 창에서는 인라인 튜토리얼 허브가 연결되어 있지 않아요.": "Tutorials can't open in this window.",
   "현재 화면에는 이 명령의 직접 동작이나 도움말 연결이 준비되지 않았어요.": "This command can't run on this screen, and it has no help page here.",
-  "이 전용 패널은 현재 검색창에서 바로 열리지 않고 전용 메뉴·인스펙터에서 진입해요.": "This panel can't open from search. Open it from the menu or the settings panel.",
   "원고 편집기를 아직 불러오는 중이라 바로 쓸 수 없어요. 잠시 뒤 다시 검색하세요.": "The manuscript editor is still loading. Search again in a moment.",
   "현재 스토리·기획 문서에서는 캔버스 편집 기능을 바로 적용할 수 없어요.": "Canvas tools can't be used in a story or planning document.",
   "현재 프로젝트 관리 화면에는 원고 캔버스가 열려 있지 않아 바로 사용할 수 없어요.": "This project page has no open manuscript canvas.",
@@ -146,7 +150,6 @@ const GUIDANCE_COPY: Readonly<Record<string, string>> = {
   "필요 모드: 원고 편집기(캔버스) 인스펙터 활성 화면": "Needs: the manuscript editor with its settings panel",
   "필요 모드: 원고 편집기(2D 캔버스) 그리기 독": "Needs: the manuscript editor's drawing palettes",
   "필요 모드: 스튜디오 도움말·튜토리얼 화면": "Needs: the studio help or tutorial page",
-  "필요 모드: 원고 편집기 상단 메뉴 · 인스펙터 전용 패널": "Needs: the manuscript editor's menu or settings panel",
   "필요 모드: 원고 편집기(2D 캔버스) · 글자·말풍선 편집 모드": "Needs: the manuscript editor, editing text or a balloon",
   "필요 모드: 원고 편집기(2D 캔버스) · 펜·브러시 그리기 모드": "Needs: the manuscript editor, with a pen or brush",
   "필요 모드: 스튜디오 3D 캐릭터·배경 작업 모드": "Needs: the 3D character or background workspace",
@@ -166,7 +169,6 @@ const GUIDANCE_COPY: Readonly<Record<string, string>> = {
   "보정·마스크 사용법 보기": "Read the adjustment and mask guide",
   "레이어·선택 사용법 보기": "Read the layer and selection guide",
   "관련 사용법 보기": "Read the related guide",
-  "관련 튜토리얼 보기": "Open the related tutorial",
   "도움말·사용 조건 보기": "Read help and requirements",
   "원고 편집기 열기": "Open the manuscript editor",
   "배움터 열기": "Open Learn",
@@ -178,9 +180,17 @@ const GUIDANCE_COPY: Readonly<Record<string, string>> = {
   "스튜디오 원고 편집기 열기": "Open the studio manuscript editor",
 };
 
-const COPY_EN: ReadonlyMap<string, string> = new Map(
-  [WINDOW_COPY, PLACE_COPY, GUIDANCE_COPY].flatMap((copy) => Object.entries(copy)),
-);
+/** 펼치는 구역의 위치. 영어 자리 이름은 구역의 영어 이름으로 만든다. */
+const SECTION_PLACE_COPY = STUDIO_SETTINGS_SECTIONS.map(({ section, labelEn }): [string, string] => [
+  studioSettingsSectionPlace(section),
+  `${section.startsWith("tool.") ? "Drawing palettes › Tool properties" : "Settings › Selection"} › ${labelEn}`,
+]);
+
+const COPY_EN: ReadonlyMap<string, string> = new Map([
+  ...[WINDOW_COPY, PLACE_COPY, GUIDANCE_COPY].flatMap((copy) => Object.entries(copy)),
+  ...SECTION_PLACE_COPY,
+  ...STUDIO_SELECTION_NEED_COPY,
+]);
 
 /** 표에 있는 문구의 영어 짝. 없으면(이미 옮긴 문구) 받은 문구를 그대로 돌려준다. */
 export function studioSearchEnglish(text: string): string {
@@ -210,7 +220,8 @@ export const STUDIO_SEARCH_INSPECTOR_NAMES_EN: Readonly<Record<string, string>> 
   publish: "Work details",
   "canvas-resize": "Canvas size",
   "canvas-guides": "Guides and snapping",
-  "canvas-style": "Paper and canvas style",
+  "canvas-surface": "Background and paper texture",
+  "canvas-style": "Comic/Webtoon style",
   "image-quick": "Quick image fixes",
   "image-fill": "Fill · line art",
   "image-transform": "Size · rotate",

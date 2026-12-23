@@ -12,7 +12,7 @@ import { buildPageElementsFromInstantiatedTemplate } from "./layer/studio-layer-
 import { StudioLayerTonePanel } from "./layer/StudioLayerTonePanel";
 import { StudioReferenceCanvasCard } from "./workspace/StudioReferenceCanvasCard";
 import { CANVAS_W } from "./studio-assets";
-import { elBounds } from "./workspace/element-geometry";
+import { containingPanel, elBounds } from "./workspace/element-geometry";
 import { elementLabel } from "./workspace/element-label";
 import { openStudioHelpCenter } from "./studio-help-center-channel";
 import { uid } from "./workspace/studio-id";
@@ -229,6 +229,7 @@ export function StudioInspectorAsideShell({
               drawingToolPropertiesAvailable:
                 drawMode !== "shape" && drawMode !== "pixel",
               imageToolsAvailable: true,
+              insideCut: Boolean(selected && containingPanel(selected, elements)),
             }}
             trailing={
               isMobile ? null : (

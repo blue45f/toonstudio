@@ -81,7 +81,7 @@ const AUDIT_QUERIES: readonly {
   {
     label: "Auto action",
     queries: ["Auto action", "자동 액션", "오토 액션"],
-    expected: "panel.auto-actions",
+    expected: "edit.auto-actions",
   },
   {
     label: "Levels / 레벨",
@@ -134,7 +134,7 @@ describe("통합 Command Search — 타사 용어 사전", () => {
       ["Inherit Alpha", "property.clipping"],
       ["Options Bar", "panel.tool-properties"],
       ["Brush Library", "panel.sub-tools"],
-      ["Actions", "panel.auto-actions"],
+      ["Actions", "edit.auto-actions"],
       ["Transparency Mask", "property.layer-mask"],
     ];
     for (const [term, expected] of cases) {
@@ -579,6 +579,7 @@ describe("통합 Command Search — 인스펙터 행은 목적지를 통째로 �
     "canvas-guides": "property · 설정 › 페이지 › 가이드선",
     "canvas-resize": "property · 설정 › 페이지 › 크기·여백",
     "canvas-style": "property · 설정 › 페이지 › 만화/웹툰 연출 스타일",
+    "canvas-surface": "property · 설정 › 페이지 › 배경·종이 질감",
     "drawing-properties": "property · 설정 › 선택 항목 › 그리기 도구",
     grade: "panel · 설정 › 페이지 › 색상 보정",
     "image-fill": "property · 설정 › 선택 항목 › 이미지 › 채우기·선화",

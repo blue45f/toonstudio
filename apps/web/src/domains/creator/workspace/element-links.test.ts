@@ -59,6 +59,7 @@ describe("요소를 새 ID로 복사할 때의 연결", () => {
       expect(Object.keys(copy.animTimeline.tracks)).toEqual([idOf("ink")]);
       expect(copy.layerComps[0]?.layerStates[idOf("ink")]).toMatchObject({ layerId: idOf("ink"), visible: false });
     }
+    expect(duplicatePageState({ ...source, layerComps: [{ name: "깨진 콤프" }] as never }, ids("copy"))).not.toHaveProperty("layerComps");
     const [plain, mirrored] = copies.map(({ animTimeline }) => Object.values(animTimeline.tracks)[0]);
     expect(plain).toEqual(keyframes);
     expect(mirrored).toEqual([{ ...keyframes[0], transform: { x: -30, y: 5, rotation: -12, scaleX: 1, scaleY: 1 } }, keyframes[1]]);
@@ -93,7 +94,10 @@ describe("요소를 새 ID로 복사할 때의 연결", () => {
     const copied = followStudioElementLinks({ ...bubble, id: "copy" }, new Map(), false);
     expect(copied).not.toHaveProperty("extraTailAnchorIds");
     expect(copied).toMatchObject({ id: "copy", text: "안녕", x: 200 });
-    expect(followStudioElementLinks(bubble, new Map(), true)).toEqual(bubble);
+    // 발행은 새 객체를 고친 요소로 보므로, 바뀐 연결이 없으면 같은 객체여야 한다.
+    expect(followStudioElementLinks(bubble, new Map(), true)).toBe(bubble);
+    expect(followStudioElementLinks(bubble, new Map([["ink", "ink"], ["panel", "panel"], ["gone", "gone"]]), false)).toBe(bubble);
+    expect(followStudioElementLinks(bubble, new Map([["ink", "ink"], ["panel", "panel"]]), false).extraTailAnchorIds).toEqual(["panel"]);
   });
 
   it("맞춘 도형이 간직한 원래 획도 복사한 도형과 같은 컷에 연결한다", () => {

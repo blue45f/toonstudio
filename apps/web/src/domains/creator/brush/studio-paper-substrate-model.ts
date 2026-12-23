@@ -44,13 +44,23 @@ import {
  */
 export const STUDIO_PAPER_SUBSTRATE_MODEL_CONTACT_TOOTH_V2 = "contact-tooth-v2" as const;
 
+/**
+ * The same sheet as v2, reaching the end of the stroke.
+ *
+ * v2 composes the paper into every tip map up front and stops at the 256th dab, so a long stroke loses its tooth partway.
+ * v3 composes each map when it is drawn (`studio-paper-tip-map`) and has no such limit. Strokes stamped v2 keep the
+ * picture they were finished with.
+ */
+export const STUDIO_PAPER_SUBSTRATE_MODEL_CONTACT_TOOTH_V3 = "contact-tooth-v3" as const;
+
 export type StudioPaperSubstrateModel =
-  typeof STUDIO_PAPER_SUBSTRATE_MODEL_CONTACT_TOOTH_V2;
+  | typeof STUDIO_PAPER_SUBSTRATE_MODEL_CONTACT_TOOTH_V2
+  | typeof STUDIO_PAPER_SUBSTRATE_MODEL_CONTACT_TOOTH_V3;
 
 export function isStudioPaperSubstrateModel(
   value: unknown,
 ): value is StudioPaperSubstrateModel {
-  return value === STUDIO_PAPER_SUBSTRATE_MODEL_CONTACT_TOOTH_V2;
+  return value === STUDIO_PAPER_SUBSTRATE_MODEL_CONTACT_TOOTH_V2 || value === STUDIO_PAPER_SUBSTRATE_MODEL_CONTACT_TOOTH_V3;
 }
 
 /**
@@ -61,7 +71,12 @@ export function isStudioPaperSubstrateModel(
 export function studioPaperUsesContactTooth(
   model?: StudioPaperSubstrateModel,
 ): boolean {
-  return model === STUDIO_PAPER_SUBSTRATE_MODEL_CONTACT_TOOTH_V2;
+  return isStudioPaperSubstrateModel(model);
+}
+
+/** Whether the paper inside the tip lasts for the whole stroke instead of its first 256 dabs. */
+export function studioPaperReachesStrokeEnd(model?: StudioPaperSubstrateModel): boolean {
+  return model === STUDIO_PAPER_SUBSTRATE_MODEL_CONTACT_TOOTH_V3;
 }
 
 export function normalizeStudioPaperSubstrateModel(

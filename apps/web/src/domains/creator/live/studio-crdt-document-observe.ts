@@ -40,6 +40,7 @@ import {
   markDeletionTargetChanged,
   unindexDeletionOperation,
 } from "./studio-crdt-document-tracking";
+import { trackActiveOrder } from "./studio-crdt-document-order";
 import {
   bindStudioCrdtShared3dStageObservers,
   getShared3dStageFrontier,
@@ -104,6 +105,7 @@ export function bindStudioCrdtDocumentObservers(host: StudioCrdtDocumentHost): v
       }
     };
     const observeOrder: Parameters<typeof host.order.observeDeep>[0] = (events, transaction) => {
+      trackActiveOrder(host, events);
       const changedStrokeIds = changedIdsFor(host, transaction);
       const changedSceneElementIds = changedSceneElementIdsFor(host, transaction);
       for (const event of events) {

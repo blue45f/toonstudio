@@ -89,6 +89,8 @@ export function planStudioCrdtBg3dBundleDiff(doc: Y.Doc, pages: readonly { reado
     if (!Array.isArray(parsed) || parsed.length !== 2 || typeof parsed[0] !== "string") throw new Error("6패스 활성 색인이 손상됐어요.");
     if ((!pageIds.has(parsed[0]) || !explicitHeads.has(entryKey)) && active.get(entryKey) !== "") heads.set(entryKey, "");
   }
+  // 바꿀 것이 없으면 예산을 재려고 원고 전체를 베끼지 않는다. 편집마다 부르므로 큰 원고에서는 이 복사가 편집을 멈칫하게 했다.
+  if (additions.size === 0 && heads.size === 0) return () => undefined;
   const shadow = new Y.Doc();
   try {
     Y.applyUpdate(shadow, Y.encodeStateAsUpdate(doc));

@@ -52,6 +52,38 @@ const FOCUS_TARGET_MOUNTS = {
     path: "../StudioInspectorOrderAlignSection.tsx",
     markers: ['sectionId="element.order-align"'],
   },
+  "element.shape-style": {
+    path: "../StudioInspectorShapeSection.tsx",
+    markers: ['sectionId="element.shape-style"'],
+  },
+  "element.bubble": {
+    path: "../StudioInspectorSelectionSection.tsx",
+    markers: ['sectionId="element.bubble"'],
+  },
+  "element.constraints": {
+    path: "../StudioInspectorSelectionSection.tsx",
+    markers: ['sectionId="element.constraints"'],
+  },
+  "element.blend-extended": {
+    path: "../StudioInspectorSelectionSection.tsx",
+    markers: ['sectionId="element.blend-extended"'],
+  },
+  "element.effect-lines": {
+    path: "../StudioInspectorSelectionSection.tsx",
+    markers: ['"element.cut-frame" : "element.effect-lines"'],
+  },
+  "element.cut-frame": {
+    path: "../StudioInspectorSelectionSection.tsx",
+    markers: ['sectionId={selected.type === "frame" ? "element.cut-frame"'],
+  },
+  "element.typography-appearance": {
+    path: "../StudioInspectorTypographySection.tsx",
+    markers: ['sectionId="element.typography-appearance"'],
+  },
+  "element.typography-advanced": {
+    path: "../lettering/StudioAdvancedTypographyControls.tsx",
+    markers: ['sectionId="element.typography-advanced"'],
+  },
   "selection.geometry": {
     path: "../StudioAutolayoutDesignPanel.tsx",
     markers: [
@@ -78,6 +110,14 @@ const FOCUS_TARGET_MOUNTS = {
   "tool.line-correction": {
     path: "../StudioInspectorDrawingSection.tsx",
     markers: ['sectionId="tool.line-correction"'],
+  },
+  "tool.symmetry": {
+    path: "../StudioInspectorRulersSection.tsx",
+    markers: ['sectionId="tool.symmetry"'],
+  },
+  "tool.rulers": {
+    path: "../StudioInspectorRulersSection.tsx",
+    markers: ['sectionId="tool.rulers"'],
   },
   "brush.saved-library": {
     path: "./StudioBrushLibraryPanel.tsx",

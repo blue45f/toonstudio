@@ -324,6 +324,7 @@ export function useStudioVrmPoserIk(h: StudioVrmPoserAfterRuntimeA) {
             floorHeight: rigFloorHeight,
           },
           lockedTargets,
+          dragging: true,
         })
       : solveStudioVrmUserIk(currentVrm, {
           effector,
@@ -332,6 +333,7 @@ export function useStudioVrmPoserIk(h: StudioVrmPoserAfterRuntimeA) {
           jointProfile: rigJointProfile,
           fullBodyIk: false,
           footPlant: false,
+          dragging: true,
         });
     if (!result) {
       applyStudioVrmRotationPose(currentVrm, transaction.baseline, bodyScale);

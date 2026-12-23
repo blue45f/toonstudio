@@ -74,7 +74,7 @@ export function projectValidatedStudioCrdtDrawStroke(record: { id: string; layer
     result.legacyPigmentArchive = archive;
   }
   if (["linear-full-v1", "linear-residual-v2", "linear-residual-path-v3"].includes(String(extensions.pressureModel))) result.pressureModel = extensions.pressureModel;
-  if (extensions.paperModel === "contact-tooth-v2") result.paperModel = extensions.paperModel;
+  if (extensions.paperModel === "contact-tooth-v2" || extensions.paperModel === "contact-tooth-v3") result.paperModel = extensions.paperModel;
   const wetPaperEnvironment = normalizeStudioWetPaperEnvironment(extensions.wetPaperEnvironment);
   if (wetPaperEnvironment) result.wetPaperEnvironment = wetPaperEnvironment;
   if (extensions.materialPressureModel !== undefined || extensions.materialMinimumDiameterRatio !== undefined) {

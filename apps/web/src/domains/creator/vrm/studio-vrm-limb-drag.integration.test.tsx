@@ -127,6 +127,36 @@ describe.each(CHARACTERS)("%s 캐릭터의 팔다리", (_version, model) => {
     }
   });
 
+  it("이미 깊이 앉은 자세에서도 발이 끈 곳을 따라오고, 놓은 뒤에는 되돌리고 다시 실행해도 밀리지 않는다", async () => {
+    const studio = await openStudio({ withDocument: false, model });
+    // 허벅지가 처음부터 저항 구간에 들어가 있는 자세들이다. 고치기 전에는 4~11cm 모자랐다.
+    for (const [id, effector, by] of [
+      ["crouch", "rightFoot", [0, 0.12, 0]], ["crouch", "rightFoot", [0, 0, 0.12]], ["xp_sad_sit", "rightFoot", [0, 0.12, 0]],
+    ] as const) {
+      pose(studio, id);
+      dragged(studio, effector, by, (miss) => expect(miss, `${id} ${by.join(",")}`).toBeLessThan(3));
+    }
+
+    pose(studio, "crouch");
+    const other = at(studio, "leftFoot");
+    act(() => {
+      studio.h().previewJointHandleIk("leftFoot", [other.x, other.y, other.z]);
+      studio.h().handleJointHandleIkCommit("leftFoot", [other.x, other.y, other.z]);
+    });
+    await studio.settle();
+    // 왼발을 고정했으므로 이번에는 온몸을 함께 푸는 길로 간다. 닿지 않는 곳까지 끌어 끝 한계에서 멈추게 한다.
+    dragged(studio, "rightFoot", [0, 0.12, 0], (miss) => expect(miss, "왼발을 고정한 채").toBeLessThan(3));
+    const far = at(studio, "rightFoot").add(new Vector3(0, 0.3, 0));
+    act(() => { studio.h().previewJointHandleIk("rightFoot", [far.x, far.y, far.z]); });
+    const stopped = studio.shown();
+    act(() => { studio.h().handleJointHandleIkCommit("rightFoot", [far.x, far.y, far.z]); });
+    await studio.settle();
+    expect(differences(stopped, studio.shown()), "놓은 뒤").toEqual({});
+    await studio.undo();
+    await studio.redo();
+    expect(differences(stopped, studio.shown()), "되돌리고 다시 실행한 뒤").toEqual({});
+  }, 60_000);
+
   it("손·발을 놓으면 끌던 자세 그대로 멈춘다", async () => {
     const studio = await openStudio({ withDocument: false, model });
     // 두 번째는 팔짱 낀 손을 더 안쪽으로 당겨 어깨가 먼저 멈추는 경우다.

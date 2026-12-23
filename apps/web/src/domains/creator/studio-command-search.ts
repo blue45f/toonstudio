@@ -9,6 +9,7 @@ import { TerminologyIndex } from "@toonstudio/studio-command-registry";
 
 import { STUDIO_COMMAND_CATALOG } from "./studio-command-catalog";
 import { STUDIO_FEATURE_TUTORIALS } from "./workspace/feature-tutorials";
+import { inspectorSectionLabel } from "./studio-inspector-density";
 import { studioInspectorActions } from "./studio-inspector-layout";
 import { STUDIO_SEARCH_CORPUS } from "./workspace/search-corpus";
 import {
@@ -16,6 +17,7 @@ import {
   STUDIO_SEARCH_TUTORIAL_NAMES_EN,
 } from "./planning/studio-command-search-copy";
 import { studioCommandPlace } from "./planning/studio-command-search-place";
+import { STUDIO_SETTINGS_SECTIONS, studioSettingsSectionPlace } from "./planning/studio-settings-sections";
 import {
   EXTRA_COMPETITOR_SEARCH_ENTRIES,
   mergeCompetitorAliases,
@@ -25,6 +27,7 @@ import {
   tokenizeStudioSearchQuery,
 } from "./workspace/search-text";
 
+import type { StudioSelectionNeed } from "./planning/studio-settings-sections";
 import type {
   StudioInspectorAction,
   StudioInspectorActionContext,
@@ -60,6 +63,8 @@ export interface StudioSearchEntry {
   target: StudioSearchTarget | { type: "command"; commandId: string };
   /** Selection-only rows remain discoverable while their action is unavailable. */
   requiresSelection: boolean;
+  /** 정해진 종류의 요소를 골라야 나오는 설정이면, 그때 고를 것. */
+  needs?: StudioSelectionNeed;
 }
 
 export interface StudioSearchResult {
@@ -186,6 +191,12 @@ function plainInspectorPath(path: string): string {
   return path.replace(/^대상 › /u, "선택 항목 › ");
 }
 
+/** 결과가 여는 구역의 화면 이름. 그 이름으로도 찾게 검색 낱말에 넣는다. */
+function sectionNameWords(target: StudioSearchTarget): string[] {
+  const name = target.type === "inspector" && target.focusTarget ? inspectorSectionLabel(target.focusTarget) : null;
+  return name ? [name] : [];
+}
+
 export function buildStudioSearchIndex(
   inspectorContext: StudioInspectorActionContext = ALL_INSPECTOR_ROUTES,
 ): StudioSearchIndex {
@@ -224,10 +235,27 @@ export function buildStudioSearchIndex(
       description: item.description,
       location: item.location,
       aliases: mergeCompetitorAliases(item.id, item.aliases),
-      keywords: item.keywords ?? [],
+      keywords: [...(item.keywords ?? []), ...sectionNameWords(item.target)],
       helpNodeId: item.helpNodeId,
       target: item.target,
       requiresSelection: item.requiresSelection === true,
+      ...(item.needs ? { needs: item.needs } : {}),
+    });
+  }
+  for (const item of STUDIO_SETTINGS_SECTIONS) {
+    entries.push({
+      id: `section.${item.section}`,
+      kind: "property",
+      label: inspectorSectionLabel(item.section) ?? item.section,
+      labelEn: item.labelEn,
+      description: item.description,
+      location: studioSettingsSectionPlace(item.section),
+      aliases: item.aliases ?? [],
+      keywords: item.words,
+      helpNodeId: `help/section/${item.section}`,
+      target: { type: "inspector", primary: "properties", focusTarget: item.section },
+      requiresSelection: false,
+      ...(item.needs ? { needs: item.needs } : {}),
     });
   }
 
@@ -239,6 +267,13 @@ export function buildStudioSearchIndex(
   /* 3 — inspector routes (the navigator's own corpus), minus absorbed rows. */
   for (const action of studioInspectorActions(inspectorContext)) {
     if (superseded.has(action.id)) continue;
+    const target: StudioSearchTarget = {
+      type: "inspector",
+      primary: action.route.primary,
+      ...(action.route.image ? { image: action.route.image } : {}),
+      ...(action.route.document ? { document: action.route.document } : {}),
+      ...(action.focusTarget ? { focusTarget: action.focusTarget } : {}),
+    };
     entries.push({
       id: `inspector.${action.id}`,
       kind: INSPECTOR_ACTION_KIND[action.kind ?? "panel"],
@@ -246,17 +281,11 @@ export function buildStudioSearchIndex(
       labelEn: STUDIO_SEARCH_INSPECTOR_NAMES_EN[action.id],
       description: action.description,
       aliases: mergeCompetitorAliases(`inspector.${action.id}`, []),
-      keywords: action.keywords,
+      keywords: [...action.keywords, ...sectionNameWords(target)],
       helpNodeId: `help/inspector/${action.id}`,
       requiresSelection: false,
       location: action.path ? `설정 › ${plainInspectorPath(action.path)}` : "설정",
-      target: {
-        type: "inspector",
-        primary: action.route.primary,
-        ...(action.route.image ? { image: action.route.image } : {}),
-        ...(action.route.document ? { document: action.route.document } : {}),
-        ...(action.focusTarget ? { focusTarget: action.focusTarget } : {}),
-      },
+      target,
     });
   }
 

@@ -89,6 +89,7 @@ export type StudioInspectorCanonicalKey =
   | "geometry"
   | "skew"
   | "effect-lines"
+  | "cut-frame"
   | "order-align"
   | "line-correction"
   | "brush-studio"
@@ -169,6 +170,7 @@ export const STUDIO_INSPECTOR_CANONICAL_LABELS: Readonly<
   geometry: "위치와 크기",
   skew: "기울이기",
   "effect-lines": "집중선·속도선",
+  "cut-frame": "컷 분할·테두리",
   "order-align": "정렬·순서",
   "line-correction": "선 보정",
   "brush-studio": "현재 브러시 편집",
@@ -428,7 +430,16 @@ const ELEMENT_PROPERTIES: readonly StudioInspectorControlGroup[] = [
     tier: "advanced",
     leaves: 2,
     source: "StudioInspectorSelectionSection.tsx:1",
-    rationale: "집중선·속도선·프레임 전용 컨트롤.",
+    rationale: "집중선·속도선 전용 컨트롤.",
+  },
+  {
+    id: "element.cut-frame",
+    canonical: "cut-frame",
+    label: label("cut-frame"),
+    tier: "advanced",
+    leaves: 6,
+    source: "StudioInspectorSelectionSection.tsx:1",
+    rationale: "컷을 고르면 나오는 분할·간격·정렬·그리기 제한·배경·테두리 컨트롤.",
   },
   {
     id: "element.order-align",

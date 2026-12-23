@@ -622,7 +622,12 @@ export function StudioInspectorSelectionSection({
               {(selected.type === "focusLines"
                 || selected.type === "speedLines"
                 || selected.type === "frame") ? (
-                <StudioInspectorSection sectionId="element.effect-lines" loadingLabel={tPanelLoading("studio.canvas.panelLoading.effectLines", "집중선·속도선을 여는 중...")}>
+                <StudioInspectorSection
+                  sectionId={selected.type === "frame" ? "element.cut-frame" : "element.effect-lines"}
+                  loadingLabel={selected.type === "frame"
+                    ? tPanelLoading("studio.canvas.panelLoading.panelSplitTool", "컷 분할 도구를 여는 중...")
+                    : tPanelLoading("studio.canvas.panelLoading.effectLines", "집중선·속도선을 여는 중...")}
+                >
                 {(() => {
                   const frameClipSummary =
                     selected.type === "frame"
