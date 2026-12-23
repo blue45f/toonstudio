@@ -17,6 +17,7 @@ import {
   type LayerItemLike,
 } from "./layer/layers";
 import { formatFrameFolderGroupName } from "./comic/studio-frame-folder-name";
+import { mapStudioTailPoints, translateStudioElementBody, type StudioPagePoint } from "./workspace/element-translate";
 
 export { formatFrameFolderGroupName } from "./comic/studio-frame-folder-name";
 
@@ -30,6 +31,7 @@ export interface FrameFolderFrameLike {
   readonly points?: readonly number[];
   readonly name?: string;
   readonly type?: string;
+  readonly hidden?: boolean;
 }
 
 export interface FrameFolderBindInput<T extends LayerItemLike & { noClip?: boolean }> {
@@ -109,6 +111,8 @@ export interface SharedGutterDragPlan {
   /** Axis-aligned: updated midline constant. Diagonal: unused (0). */
   readonly nextSegmentPos: number;
   readonly childTranslates: readonly ElementTranslatePatch[];
+  /** 말풍선 꼬리를 고정한 점이 갈 자리. 점은 말풍선이 아니라 가리키던 그림을 따라간다. */
+  readonly moveTailPoint?: (point: StudioPagePoint) => StudioPagePoint;
 }
 
 export interface SharedGutterDragElementLike {
@@ -120,6 +124,8 @@ export interface SharedGutterDragElementLike {
   readonly height?: number;
   readonly points?: readonly number[];
   readonly hidden?: boolean;
+  /** 자리와 상관없이 이어 둔 컷. */
+  readonly frameClipId?: string;
 }
 
 function clampMinSide(value: number, minSide: number): number {
@@ -127,51 +133,39 @@ function clampMinSide(value: number, minSide: number): number {
   return Math.max(minSide, value);
 }
 
-function frameCenterInside(
-  el: SharedGutterDragElementLike,
-  frame: FrameFolderFrameLike
-): boolean {
-  if (el.type === "frame") return false;
-  let x = el.x;
-  let y = el.y;
-  let w = el.width ?? 0;
-  let h = el.height ?? 0;
-  if (el.type === "draw" && el.points && el.points.length >= 2) {
-    let minX = el.points[0]!;
-    let minY = el.points[1]!;
-    let maxX = minX;
-    let maxY = minY;
-    for (let i = 2; i < el.points.length; i += 2) {
-      const px = el.points[i]!;
-      const py = el.points[i + 1]!;
-      if (px < minX) minX = px;
-      else if (px > maxX) maxX = px;
-      if (py < minY) minY = py;
-      else if (py > maxY) maxY = py;
-    }
-    x = minX;
-    y = minY;
-    w = maxX - minX;
-    h = maxY - minY;
-  }
-  if (
-    x === undefined ||
-    y === undefined ||
-    !Number.isFinite(x) ||
-    !Number.isFinite(y) ||
-    !Number.isFinite(w) ||
-    !Number.isFinite(h)
-  ) {
-    return false;
-  }
-  const cx = x + w / 2;
-  const cy = y + h / 2;
-  return (
-    cx >= frame.x &&
-    cx <= frame.x + frame.width &&
-    cy >= frame.y &&
-    cy <= frame.y + frame.height
-  );
+function frameContains(frame: FrameFolderFrameLike, x: number, y: number): boolean {
+  return x >= frame.x && x <= frame.x + frame.width && y >= frame.y && y <= frame.y + frame.height;
+}
+
+function elementCentre(el: SharedGutterDragElementLike): StudioPagePoint | null {
+  const bounds = elementBounds(el);
+  return bounds && { x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2 };
+}
+
+interface GutterContents {
+  readonly framesById: ReadonlyMap<string, FrameFolderFrameLike>;
+  readonly elements?: readonly SharedGutterDragElementLike[];
+}
+
+/** 밀려나는 컷이 데려가는 것. 숨기거나 잠근 레이어도 그 컷의 그림이라 함께 옮긴다. */
+function carryWithFrame(
+  frameB: FrameFolderFrameLike,
+  { framesById, elements = [] }: GutterContents,
+  dx: number,
+  dy: number
+): Required<Pick<SharedGutterDragPlan, "childTranslates" | "moveTailPoint">> {
+  const childTranslates = elements.flatMap((el) => {
+    if (el.type === "frame" || framesById.has(el.id)) return [];
+    const centre = elementCentre(el);
+    const inside = el.frameClipId !== undefined && framesById.has(el.frameClipId)
+      ? el.frameClipId === frameB.id
+      : centre !== null && frameContains(frameB, centre.x, centre.y);
+    return inside ? [{ id: el.id, dx, dy }] : [];
+  });
+  return {
+    childTranslates,
+    moveTailPoint: (point) => (frameContains(frameB, point.x, point.y) ? { x: point.x + dx, y: point.y + dy } : point),
+  };
 }
 
 function snapshotFramePatch(frame: FrameFolderFrameLike): FrameBoxPatch {
@@ -207,12 +201,10 @@ function emptyDragPlan(
  * - axis "h": positive grows the top frame into the gutter
  * - axis "d": positive grows frameA along (nx,ny) into the gutter (poly vertices on the cut move)
  */
-export function planSharedGutterDrag(input: {
+export function planSharedGutterDrag(input: GutterContents & {
   readonly segment: SharedGutterSegment;
-  readonly framesById: ReadonlyMap<string, FrameFolderFrameLike>;
   readonly delta: number;
   readonly minSidePx?: number;
-  readonly elements?: readonly SharedGutterDragElementLike[];
 }): SharedGutterDragPlan | null {
   const minSide = Math.max(1, input.minSidePx ?? FRAME_FOLDER_MIN_SIDE_PX);
   const frameA = input.framesById.get(input.segment.frameAId);
@@ -230,7 +222,7 @@ export function planSharedGutterDrag(input: {
       frameB,
       delta: input.delta,
       minSide,
-      elements: input.elements,
+      contents: input,
     });
   }
 
@@ -254,18 +246,11 @@ export function planSharedGutterDrag(input: {
       width: clampMinSide(frameB.width - applied, minSide),
       height: frameB.height,
     };
-    const childTranslates: ElementTranslatePatch[] = [];
-    for (const el of input.elements ?? []) {
-      if (el.hidden || el.id === frameA.id || el.id === frameB.id) continue;
-      if (frameCenterInside(el, frameB)) {
-        childTranslates.push({ id: el.id, dx: applied, dy: 0 });
-      }
-    }
     return {
       framePatches: [leftPatch, rightPatch],
       appliedDelta: applied,
       nextSegmentPos: input.segment.pos + applied,
-      childTranslates,
+      ...carryWithFrame(frameB, input, applied, 0),
     };
   }
 
@@ -288,18 +273,11 @@ export function planSharedGutterDrag(input: {
     width: frameB.width,
     height: clampMinSide(frameB.height - applied, minSide),
   };
-  const childTranslates: ElementTranslatePatch[] = [];
-  for (const el of input.elements ?? []) {
-    if (el.hidden || el.id === frameA.id || el.id === frameB.id) continue;
-    if (frameCenterInside(el, frameB)) {
-      childTranslates.push({ id: el.id, dx: 0, dy: applied });
-    }
-  }
   return {
     framePatches: [topPatch, bottomPatch],
     appliedDelta: applied,
     nextSegmentPos: input.segment.pos + applied,
-    childTranslates,
+    ...carryWithFrame(frameB, input, 0, applied),
   };
 }
 
@@ -309,7 +287,7 @@ function planDiagonalSharedGutterDrag(input: {
   frameB: FrameFolderFrameLike;
   delta: number;
   minSide: number;
-  elements?: readonly SharedGutterDragElementLike[];
+  contents: GutterContents;
 }): SharedGutterDragPlan {
   const { segment, frameA, frameB, minSide } = input;
   const nx = segment.nx;
@@ -329,20 +307,11 @@ function planDiagonalSharedGutterDrag(input: {
     return emptyDragPlan(frameA, frameB, segment);
   }
 
-  const childTranslates: ElementTranslatePatch[] = [];
-  const dx = applied * nx;
-  const dy = applied * ny;
-  for (const el of input.elements ?? []) {
-    if (el.hidden || el.id === frameA.id || el.id === frameB.id) continue;
-    if (frameCenterInside(el, frameB)) {
-      childTranslates.push({ id: el.id, dx, dy });
-    }
-  }
   return {
     framePatches: [patchA, patchB],
     appliedDelta: applied,
     nextSegmentPos: 0,
-    childTranslates,
+    ...carryWithFrame(frameB, input.contents, applied * nx, applied * ny),
   };
 }
 
@@ -474,17 +443,8 @@ export function applySharedGutterDragPlan<T extends SharedGutterDragElementLike>
       return next;
     }
     const move = moves.get(el.id);
-    if (!move || (move.dx === 0 && move.dy === 0)) return el;
-    if (el.type === "draw" && Array.isArray(el.points)) {
-      const points = el.points.map((value, index) =>
-        index % 2 === 0 ? value + move.dx : value + move.dy
-      );
-      return { ...el, points };
-    }
-    if (typeof el.x === "number" && typeof el.y === "number") {
-      return { ...el, x: el.x + move.dx, y: el.y + move.dy };
-    }
-    return el;
+    const moved = move ? translateStudioElementBody(el, move.dx, move.dy) : el;
+    return plan.moveTailPoint ? mapStudioTailPoints(moved, plan.moveTailPoint) : moved;
   });
 }
 
@@ -503,6 +463,7 @@ export interface VerticalGapDragPlan {
   readonly framePatches: readonly FrameBoxPatch[];
   /** Non-frame elements that translate (children of moved frames + loose elements below). */
   readonly elementTranslates: readonly ElementTranslatePatch[];
+  readonly moveTailPoint?: SharedGutterDragPlan["moveTailPoint"];
   /** Delta actually applied after clamping (never below -gap, so frames never overlap). */
   readonly appliedDelta: number;
   /** Gap width between frameA's bottom edge and frameB's top edge after the drag. */
@@ -557,30 +518,25 @@ export function planVerticalGapDrag(input: {
     return { ...patch, y: Math.round((frame.y + applied) * 100) / 100 };
   });
 
-  const elementTranslates: ElementTranslatePatch[] = [];
-  for (const el of input.elements ?? []) {
-    if (el.hidden || el.type === "frame" || movedFrameIds.has(el.id)) continue;
-    if (movedFrames.some((frame) => frameCenterInside(el, frame))) {
-      elementTranslates.push({ id: el.id, dx: 0, dy: applied });
-      continue;
-    }
-    // Elements owned by a frame that does not move stay with that frame.
-    if (input.frames.some((frame) => !movedFrameIds.has(frame.id) && frameCenterInside(el, frame))) {
-      continue;
-    }
-    // Loose element below the gap within the shared column span moves with the stack.
-    const bounds = elementBounds(el);
-    if (!bounds) continue;
-    const cx = bounds.x + bounds.width / 2;
-    const cy = bounds.y + bounds.height / 2;
-    if (cy >= stackTop - epsilon && cx >= segment.from - epsilon && cx <= segment.to + epsilon) {
-      elementTranslates.push({ id: el.id, dx: 0, dy: applied });
-    }
-  }
+  // Elements owned by a frame that does not move stay with that frame. 숨긴 컷은 화면에 없어 아무것도 붙들지 않는다.
+  const heldFrames = input.frames.filter((frame) => !frame.hidden && !movedFrameIds.has(frame.id));
+  /** 그 자리의 그림이 밀려나는지. 컷 밖이면 간격 아래, 같은 열에 놓인 것만 밀린다. */
+  const movesAt = ({ x, y }: StudioPagePoint): boolean => movedFrames.some((frame) => frameContains(frame, x, y)) || (
+    y >= stackTop - epsilon && x >= segment.from - epsilon && x <= segment.to + epsilon
+    && !heldFrames.some((frame) => frameContains(frame, x, y))
+  );
+  const elementTranslates = (input.elements ?? []).flatMap((el) => {
+    if (el.type === "frame" || movedFrameIds.has(el.id)) return [];
+    const linked = el.frameClipId === undefined ? undefined : input.frames.find((frame) => frame.id === el.frameClipId);
+    const centre = elementCentre(el);
+    const moves = linked ? movedFrameIds.has(linked.id) : centre !== null && movesAt(centre);
+    return moves ? [{ id: el.id, dx: 0, dy: applied }] : [];
+  });
 
   return {
     framePatches,
     elementTranslates,
+    moveTailPoint: (point) => (movesAt(point) ? { x: point.x, y: point.y + applied } : point),
     appliedDelta: applied,
     nextGap: Math.round((segment.gap + applied) * 100) / 100,
   };
@@ -639,6 +595,7 @@ export function applyVerticalGapDragPlan<T extends SharedGutterDragElementLike>(
     appliedDelta: plan.appliedDelta,
     nextSegmentPos: 0,
     childTranslates: plan.elementTranslates,
+    ...(plan.moveTailPoint ? { moveTailPoint: plan.moveTailPoint } : {}),
   });
 }
 

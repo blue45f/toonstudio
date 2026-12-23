@@ -11,6 +11,7 @@ import { MAX_TIMELINE_FRAME_COUNT, MAX_TRACK_KEYFRAMES, type AnimationTimelineDo
 import { renewStudioCompositeFolders } from "./layer/studio-composite-folders";
 import { scaledBubbleOutline } from "./lettering/studio-bubble-outline-scale";
 import { followStudioElementLinks } from "./workspace/element-links";
+import { translateStudioElement } from "./workspace/element-translate";
 import { copyStudioSmartShapeSnapshot } from "./workspace/smart-shape-copy";
 import { STUDIO_UPLOAD_DESKTOP_MAX_DECODED_PIXELS } from "./studio-upload-image-safety";
 import { serializeStudioVrmSceneDocument } from "./contracts/studio-vrm-scene-document";
@@ -766,29 +767,6 @@ export function scaleStudioLooseElement(el: ClipboardElementLike, s: number): Cl
   });
 }
 
-/** 평행이동 — draw 는 points(x,y 교차 배열), 그 외는 x/y. */
-function shiftLooseElement(el: ClipboardElementLike, dx: number, dy: number): ClipboardElementLike {
-  if (dx === 0 && dy === 0) return el;
-  const next: ClipboardElementLike = { ...el };
-  if (el.type === "draw" && Array.isArray(el.points)) {
-    next.points = (el.points as unknown[]).map((v, i) =>
-      typeof v === "number" && Number.isFinite(v) ? round2(v + (i % 2 === 0 ? dx : dy)) : v
-    );
-    return copyStudioSmartShapeSnapshot(el, next, {
-      mapPoint: (x, y) => [round2(x + dx), round2(y + dy)],
-    });
-  }
-  if (typeof next.x === "number" && Number.isFinite(next.x)) next.x = round2(next.x + dx);
-  if (typeof next.y === "number" && Number.isFinite(next.y)) next.y = round2(next.y + dy);
-  if (isRecord(next.tailAnchorPoint)) {
-    next.tailAnchorPoint = {
-      x: round2((next.tailAnchorPoint.x as number) + dx),
-      y: round2((next.tailAnchorPoint.y as number) + dy),
-    };
-  }
-  return next;
-}
-
 /**
  * 한 축 구조 보정: 묶음이 캔버스에서 **완전히 벗어난 경우에만** 안으로 끌어온다.
  * (부분 겹침은 의도된 배치로 보고 존중 — PPT 도 다른 슬라이드에 같은 좌표로 붙인다.)
@@ -861,7 +839,7 @@ export function planClipboardPaste(
   const groupMap = new Map<string, string>();
   const els = scaled.map((el, index) => {
     const id = ids[index]!;
-    const shifted = shiftLooseElement(el, dx, dy);
+    const shifted = translateStudioElement(el, dx, dy, round2);
     const next: ClipboardElementLike = { ...shifted, id, hidden: false, locked: false };
     const group = el.groupId;
     if (typeof group === "string" && group) {

@@ -233,9 +233,7 @@ export function runStudioPreviewSharedGutterDrag(
   commitCoalesced: (next: El[], key: string) => void,
 ): void {
   if (!session) return;
-  const baseFrames = session.elements.filter(
-    (el): el is FrameEl => el.type === "frame" && !el.hidden,
-  );
+  const baseFrames = session.elements.filter((el): el is FrameEl & El => el.type === "frame");
   const framesById = new Map(baseFrames.map((frame) => [frame.id, frame]));
   const plan = planSharedGutterDrag({
     segment: session.segment,
@@ -254,9 +252,7 @@ export function runStudioPreviewVerticalGapDrag(
   commitCoalesced: (next: El[], key: string) => void,
 ): void {
   if (!session) return;
-  const baseFrames = session.elements.filter(
-    (el): el is FrameEl => el.type === "frame" && !el.hidden,
-  );
+  const baseFrames = session.elements.filter((el): el is FrameEl & El => el.type === "frame");
   const plan = planVerticalGapDrag({
     segment: session.segment,
     frames: baseFrames,
@@ -279,9 +275,7 @@ export function runStudioCommitVerticalGapDrag(input: {
   const session = input.sessionRef.current;
   input.sessionRef.current = null;
   if (!session || input.delta === 0) return;
-  const baseFrames = session.elements.filter(
-    (el): el is FrameEl => el.type === "frame" && !el.hidden,
-  );
+  const baseFrames = session.elements.filter((el): el is FrameEl & El => el.type === "frame");
   const plan = planVerticalGapDrag({
     segment: session.segment,
     frames: baseFrames,
