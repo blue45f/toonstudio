@@ -21,6 +21,7 @@ import {
 } from "../lettering/studio-bubble-text-fit";
 import { relinkStudioSplitPanel } from "../canvas/panel-split-links";
 import { studioKonvaRuntime as KonvaRuntime } from "../render/studio-konva-runtime";
+import { studioPageCanvasWidth } from "../canvas/studio-page-canvas-size";
 import { CANVAS_W } from "../studio-assets";
 import { elBounds } from "../workspace/element-geometry";
 import type { BubbleEl, El, FrameEl, ImageEl } from "../studio-element-model";
@@ -304,6 +305,7 @@ export function computeStudioScenarioDraftRelayout(input: {
   readonly items: readonly ScenarioPreviewItem[];
   readonly target: "current-page" | "new-page";
   readonly elements: readonly El[];
+  readonly canvasWidth: number;
   readonly canvasHeight: number;
 }): {
   readonly nextCanvasH: number;
@@ -315,7 +317,8 @@ export function computeStudioScenarioDraftRelayout(input: {
       : [];
   const layout = layoutScenarioPanels(
     existingFrames,
-    CANVAS_W,
+    // 새 페이지는 기본 너비로 만든다.
+    input.target === "current-page" ? input.canvasWidth : CANVAS_W,
     input.target === "current-page" ? input.canvasHeight : 1080,
     input.items.map((item) => ({
       sourceScript: item.sourceScript,
@@ -474,7 +477,7 @@ export function deriveStudioDrawingAssistDocumentSnapshot(input: {
   const page = currentPages.find((candidate) => candidate.id === input.currentPageId);
   if (!page) return null;
   const normalized = normalizeStudioDrawingAssistDocument(page.drawingAssist, {
-    canvasWidth: CANVAS_W,
+    canvasWidth: studioPageCanvasWidth(page),
     canvasHeight: page.canvasH,
   });
   const defaulted = page.drawingAssist === undefined && input.showIsometricOnDraw
@@ -486,7 +489,7 @@ export function deriveStudioDrawingAssistDocumentSnapshot(input: {
       pageId: page.id,
       source: page.drawingAssist,
       fallback: defaulted,
-      viewport: { canvasWidth: CANVAS_W, canvasHeight: page.canvasH },
+      viewport: { canvasWidth: studioPageCanvasWidth(page), canvasHeight: page.canvasH },
     }),
     persistedDocument: defaulted,
     page,

@@ -271,6 +271,7 @@ export function planStudioScenarioProductionImport(input: {
   readonly handoff: StudioAiComicComposerHandoff;
   readonly target: "current-page" | "new-page";
   readonly elements: readonly El[];
+  readonly canvasW: number;
   readonly canvasH: number;
 }): {
   readonly comicContext?: StudioAiComicComposerHandoff["comicContext"];
@@ -287,7 +288,8 @@ export function planStudioScenarioProductionImport(input: {
       : [];
   const { panels, nextCanvasH } = layoutScenarioPanels(
     existingFrames,
-    CANVAS_W,
+    // 새 페이지는 기본 너비로 만든다.
+    input.target === "current-page" ? input.canvasW : CANVAS_W,
     input.target === "current-page" ? input.canvasH : 1080,
     input.handoff.scenes,
   );

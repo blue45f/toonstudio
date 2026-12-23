@@ -52,6 +52,7 @@ function createTestImageRuntime() {
     patchMasterImageEl: vi.fn(() => true),
     selected: null,
     elements: [],
+    canvasW: 720,
     canvasH: 1080,
     aiSettings: STUDIO_AI_DEFAULT_SETTINGS,
     t: (key) => key,

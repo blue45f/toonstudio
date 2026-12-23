@@ -1,4 +1,5 @@
 import { appendStoryPanels } from "../../../cuttoon-edit/storyboard-story-import";
+import { studioPageCanvasWidth } from "../../../canvas/studio-page-canvas-size";
 import {
   buildStudioComicNativeElements,
   planStudioComicNativePageInsertion,
@@ -98,6 +99,7 @@ function applyScenarioHandoffProposal(
       handoff: payload.handoff,
       target,
       elements: activePage.elements,
+      canvasW: studioPageCanvasWidth(activePage),
       canvasH: ctx.document.getCanvasH(),
     });
     return applyScenarioProposal(ctx, {

@@ -69,7 +69,7 @@ export function useImageAiAndDialogueSlice({
     setScenarioImageReferenceDocument, scenarioImageReferenceDocument, pages, currentPageIdRef,
     setCurrentPageId, masterEditModeRef, masterEditMode, characterBible, activePage, pageEditLocked
   } = editorNavigationCrdtSlice;
-  const { elements, canvasH, setDialogueScript } = artboardMacroSlice;
+  const { elements, canvasH, canvasW, setDialogueScript } = artboardMacroSlice;
   const { setMenu } = workspacePanelsSlice;
   const { setTool, setSelectedId } = workspacePersistenceSlice;
   const { color } = filterBrushStateSlice;
@@ -128,7 +128,7 @@ export function useImageAiAndDialogueSlice({
       if (controller.signal.aborted || !canApplyStudioMutation(ticket)) return;
       await execute(engine.createStudioImageAiExecutors({
         ...imageAiSurfaceAccess, requestSurface: imageAiSurface,
-        currentPageIdRef, selected, elements, canvasH, aiSettings: imageAiSettings, t,
+        currentPageIdRef, selected, elements, canvasW, canvasH, aiSettings: imageAiSettings, t,
         freeImageModel: serverAiStatus?.images?.configured ? serverAiStatus.images.model : null, freeImageReferences: serverAiStatus?.images?.configured && serverAiStatus.images.references?.configured ? serverAiStatus.images.references : null, personalImageConfigured: personalImageAi,
         canApplyStudioMutation: (request) => abortRef.current === controller && canApplyStudioMutation(request),
         beginTrackedStudioAiOperation, settleTrackedStudioAiOperation,
@@ -270,7 +270,7 @@ export function useImageAiAndDialogueSlice({
       finishScenarioRequest, setScenarioBusy, setScenarioError, setScenarioProgress,
       setScenarioStageLabel, characterBible, pendingTextAiProviderContext,
       beginTrackedStudioAiOperation, settleTrackedTextAiOperation, scenarioSceneCountHint,
-      activePageId: activePage.id, canApplyStudioMutation, scenarioApplyTarget, elements, canvasH,
+      activePageId: activePage.id, canApplyStudioMutation, scenarioApplyTarget, elements, canvasW, canvasH,
       setScenarioResult, comicContext: scenarioResult?.comicContext,
       requestScenarioScenes: (storyText, characterContext, signal, operationId, dialogueLanguage) =>
         generateScenarioScenes(aiSettings, storyText, {
@@ -286,7 +286,7 @@ export function useImageAiAndDialogueSlice({
   function onImportScenarioProductionPlan(handoff: StudioAiComicComposerHandoff) {
     runStudioImportScenarioProductionPlan({
       handoff, collaborationLocked: collaborationAccessRef.current.locked,
-      scenarioBusy, scenarioRegeneratingIndex, scenarioApplyTarget, elements, canvasH,
+      scenarioBusy, scenarioRegeneratingIndex, scenarioApplyTarget, elements, canvasW, canvasH,
       setScenarioApplyTarget, setScenarioStoryText, setScenarioSceneCountHint,
       setScenarioImageReferenceDocument, setScenarioError, setScenarioProgress,
       setScenarioStageLabel, setScenarioResult,
@@ -297,7 +297,7 @@ export function useImageAiAndDialogueSlice({
     items: ScenarioPreviewItem[],
     target: "current-page" | "new-page" = scenarioApplyTarget
   ) {
-    return computeStudioScenarioDraftRelayout({ items, target, elements, canvasHeight: canvasH });
+    return computeStudioScenarioDraftRelayout({ items, target, elements, canvasWidth: canvasW, canvasHeight: canvasH });
   }
 
   function onScenarioApplyTargetChange(target: "current-page" | "new-page") {

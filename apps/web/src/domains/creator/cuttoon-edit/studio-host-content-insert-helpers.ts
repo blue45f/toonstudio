@@ -10,6 +10,7 @@ import {
 } from "../brush/studio-drawing-assist-document";
 import { remapStudioBg3dLtCopiedBundles } from "../contracts/studio-bg3d-lt-copy-remap";
 import { remapStudioAutoColorLayerPairCopies } from "../contracts/studio-auto-color-layer-pair-copy";
+import { studioPageCanvasWidth } from "../canvas/studio-page-canvas-size";
 import { CANVAS_W } from "../studio-assets";
 import type { StudioClip } from "../workspace/clips";
 import { studioBg3dSixPassCopyUnavailableReason } from "../studio-cuttoon-editor/runtime/bg3d-six-pass/studio-bg3d-six-pass-copy-guard";
@@ -223,7 +224,7 @@ export function runStudioCommitDrawingAssistDocument({
   const current = currentStudioDrawingAssistDocument();
   if (!current) return false;
   const next = normalizeStudioDrawingAssistDocument(update(current.document), {
-    canvasWidth: CANVAS_W,
+    canvasWidth: studioPageCanvasWidth(current.page),
     canvasHeight: current.page.canvasH,
   });
   if (areStudioDrawingAssistDocumentsEqual(current.persistedDocument, next)) {

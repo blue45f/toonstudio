@@ -354,13 +354,14 @@ export function buildStudioFxOverlayImageElement(input: {
   readonly svgMarkup: string;
   readonly width: number;
   readonly height: number;
+  readonly canvasW: number;
   readonly canvasH: number;
   readonly placement: CanvasImagePlacement;
 }): ImageEl {
   return createCanvasImageElement({
     id: input.id,
     src: svgToDataUrl(input.svgMarkup),
-    canvasWidth: CANVAS_W,
+    canvasWidth: input.canvasW,
     canvasHeight: input.canvasH,
     sourceWidth: input.width,
     sourceHeight: input.height,
@@ -372,6 +373,7 @@ export function buildStudioFxOverlayImageElement(input: {
 export async function runStudioAddToneElement<TTicket>(input: {
   readonly svg: string;
   readonly selected: El | null;
+  readonly canvasW: number;
   readonly canvasH: number;
   readonly closeMenu: () => void;
   readonly captureMutationTicket: () => TTicket;
@@ -403,7 +405,7 @@ export async function runStudioAddToneElement<TTicket>(input: {
     ...createCanvasImageElement({
       id: input.allocateId(),
       src,
-      canvasWidth: CANVAS_W,
+      canvasWidth: input.canvasW,
       canvasHeight: input.canvasH,
       sourceWidth: TONE_DEFAULT_SIZE.width,
       sourceHeight: TONE_DEFAULT_SIZE.height,
@@ -421,6 +423,7 @@ export function runStudioInsertEmeresUnderlay(input: {
   readonly opacity: number;
   readonly selected: El | null;
   readonly elements: El[];
+  readonly canvasW: number;
   readonly canvasH: number;
   readonly closeMenu: () => void;
   readonly allocateId: () => string;
@@ -439,7 +442,7 @@ export function runStudioInsertEmeresUnderlay(input: {
     opacity: input.opacity,
     emeresSourceId: input.emeresSourceId,
     frame,
-    canvasWidth: CANVAS_W,
+    canvasWidth: input.canvasW,
     canvasHeight: input.canvasH,
     placement: frame ? undefined : input.nextPlacement(),
   });

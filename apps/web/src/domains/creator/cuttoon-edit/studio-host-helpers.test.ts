@@ -436,6 +436,7 @@ describe("studio-host Wave 2 extracted helpers & eager-graph contract leaves", (
         svgMarkup: "<svg xmlns='http://www.w3.org/2000/svg' width='100' height='100'></svg>",
         width: 100,
         height: 100,
+        canvasW: 720,
         canvasH: 1200,
         placement: { anchor: { x: 400, y: 300 } },
       });
@@ -514,6 +515,7 @@ describe("studio-host Wave 2 extracted helpers & eager-graph contract leaves", (
         },
         target: "new-page",
         elements: [],
+        canvasW: 720,
         canvasH: 1200,
       });
       expect(plan.items).toHaveLength(2);

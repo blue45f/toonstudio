@@ -49,7 +49,7 @@ export function useViewportGesturesSlice({
     activePage, pageEditLocked, persistLeadershipAllowsDraw, activeSurfaceReviewLocked, drawingRef
   } = editorNavigationCrdtSlice;
   const {
-    canvasH, elementById, scopedCanvasBoundaryRef, dispatchStudioCommentThreadSession,
+    canvasH, canvasW, elementById, scopedCanvasBoundaryRef, dispatchStudioCommentThreadSession,
     setStudioCommentThreadPopoverTarget, setCommentsOpen, setTeamPanelOpen, studioCommentViewDocumentRef
   } = artboardMacroSlice;
   const { initialRecoveryBlocked, selectedId, marqueeIds, currentCanvasSelectionIds } = workspacePersistenceSlice;
@@ -240,7 +240,7 @@ export function useViewportGesturesSlice({
    */
   const studioOnCanvasSurfaceHandlers = useStudioStableHandlers(buildStudioOnCanvasSurfaceHandlers({
     setStrokeWidth, setBrushOpacity, openColorWheelAt, drawMode, executeQuickAction,
-    reorder: (d) => reorder(d), alignSelected: (m) => alignSelected(m), wrapRef, zoomHostRef, canvasH, currentCanvasSelectionIds,
+    reorder: (d) => reorder(d), alignSelected: (m) => alignSelected(m), wrapRef, zoomHostRef, canvasW, canvasH, currentCanvasSelectionIds,
     elementById, canvasFlipH, canvasRotation,
   }));
   /** Marquee wins when present; otherwise the single selection. */

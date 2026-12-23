@@ -97,7 +97,7 @@ export function useGpuStrokeFallbackSlice({
 
   function appendStudioLivingInkAuthoritativeSuffix(element: DrawEl, requestedStartSampleIndex: number): void {
     runStudioAppendLivingInkAuthoritativeSuffix({
-      element, requestedStartSampleIndex, livingInkStrokeRef, livingInkConfigRef,
+      element, requestedStartSampleIndex, canvasW, livingInkStrokeRef, livingInkConfigRef,
       livingInkCoordinatorRef, failStudioLivingInkStroke,
       fallbackErrorMessage: t("studio.hostStatus.authoritySampleSendFailed", "권위 샘플 전송에 실패했어요."),
     });

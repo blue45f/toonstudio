@@ -1,4 +1,4 @@
-import { CANVAS_W } from "../studio-assets";
+import { studioPageCanvasWidth } from "../canvas/studio-page-canvas-size";
 import { hasVisibleLegacyMixboxStrokes } from "../brush/stroke-sandbox/brush-studio-legacy-pigment";
 import { isEffectivelyHidden } from "../layer/layers";
 import { normalizePageGrade } from "../project/page-grade";
@@ -93,7 +93,8 @@ export async function captureStudioAiInput(
     }
     const capture = dependencies.capture ?? (await import("./studio-skia-document-export")).captureStudioSkiaDocumentForExport;
     check(request.signal, current);
-    const scale = Math.min(1, request.maxEdge / Math.max(CANVAS_W, page.canvasH));
+    const pageWidth = studioPageCanvasWidth(page);
+    const scale = Math.min(1, request.maxEdge / Math.max(pageWidth, page.canvasH));
     const result = await capture({
       page: projection.page, masterElements: projection.master, frameClipElements: projection.frameClips,
       exportScale: scale, transparent: true, frameTheme: request.frameTheme, signal: request.signal,
@@ -102,7 +103,7 @@ export async function captureStudioAiInput(
     check(request.signal, current);
     if (result.status !== "captured") throw new StudioAiInputCaptureError("unsupported", result.reason);
     canvas = result.canvas;
-    if (canvas.width !== Math.ceil(CANVAS_W * scale) || canvas.height !== Math.ceil(page.canvasH * scale)) {
+    if (canvas.width !== Math.ceil(pageWidth * scale) || canvas.height !== Math.ceil(page.canvasH * scale)) {
       throw new StudioAiInputCaptureError("size");
     }
     graded = bakeStudioPageGradeIntoCanvas(canvas, normalizePageGrade(readyPage.grade));
@@ -123,7 +124,7 @@ export async function captureStudioAiInput(
     const dataUrl = graded.toDataURL("image/png");
     if (!dataUrl.startsWith("data:image/png;base64,") || dataUrl.length <= 22) throw new StudioAiInputCaptureError("unavailable");
     check(request.signal, current);
-    return { dataUrl, width: graded.width, height: graded.height, documentWidth: CANVAS_W, documentHeight: page.canvasH, isCurrent: current };
+    return { dataUrl, width: graded.width, height: graded.height, documentWidth: pageWidth, documentHeight: page.canvasH, isCurrent: current };
   } finally {
     if (graded && graded !== canvas) graded.width = graded.height = 1;
     if (canvas) canvas.width = canvas.height = 1;

@@ -240,6 +240,7 @@ describe("studio-host-wave5 helpers & lightweight contracts", () => {
       alignSelected: vi.fn(),
       wrapRef: { current: null },
       zoomHostRef: { current: null },
+      canvasW: 720,
       canvasH: 1200,
       currentCanvasSelectionIds: () => [],
       elementById: new Map(),

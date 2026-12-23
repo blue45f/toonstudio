@@ -32,7 +32,7 @@ function setup(comicContext = context) {
     finishScenarioRequest: vi.fn(), setScenarioBusy: vi.fn(), setScenarioError: vi.fn(), setScenarioProgress: vi.fn(), setScenarioStageLabel: vi.fn(),
     characterBible: createEmptyStudioCharacterBible(), pendingTextAiProviderContext: () => ({ provider: "test", model: "fixture", transport: "server" }),
     beginTrackedStudioAiOperation: () => "operation", settleTrackedTextAiOperation: vi.fn(), scenarioSceneCountHint: undefined, activePageId: "page",
-    requestScenarioScenes, canApplyStudioMutation: () => true, scenarioApplyTarget: "new-page", elements: [], canvasH: 1_200,
+    requestScenarioScenes, canApplyStudioMutation: () => true, scenarioApplyTarget: "new-page", elements: [], canvasW: 720, canvasH: 1_200,
     setScenarioResult, messages: { generating: "생성 중", empty: "장면 없음" },
   };
   return { input, requestScenarioScenes, setScenarioResult };

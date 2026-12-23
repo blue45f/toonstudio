@@ -58,6 +58,14 @@ describe("AI 원고 입력의 정본 캡처", () => {
     const clipped = { ...original, elements: [{ ...image, clipBelow: true }] };
     expect(() => planStudioAiInputPage(clipped, [], { ...request(clipped), scope: { imageId: image.id } })).toThrow("unsupported");
   });
+  it("너비를 정한 페이지도 그 크기 그대로 보낸다", async () => {
+    const wide = { ...page(), canvasW: 1200, canvasH: 600 }; const s = surface();
+    s.canvas.width = 1024; s.canvas.height = 512;
+    const capture = vi.fn<typeof captureStudioSkiaDocumentForExport>(async () => ({ status: "captured", canvas: s.canvas, ownedDocumentIds: [image.id] }));
+    const result = await captureStudioAiInput(host(wide), request(wide), () => true, { capture });
+    expect(capture.mock.calls[0]?.[0].exportScale).toBeCloseTo(1024 / 1200, 6);
+    expect(result).toMatchObject({ width: 1024, height: 512, documentWidth: 1200, documentHeight: 600 });
+  });
   it.each(["white", "transparent"] as const)("배경 %s는 detached export 이후 명시 처리하고 선택을 바꾸지 않는다", async (background) => {
     const original = page(); const input = host(original); const s = surface();
     const capture = vi.fn<typeof captureStudioSkiaDocumentForExport>(async () => ({ status: "captured", canvas: s.canvas, ownedDocumentIds: [image.id] }));

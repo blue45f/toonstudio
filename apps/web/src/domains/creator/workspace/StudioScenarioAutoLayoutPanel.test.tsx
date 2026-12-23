@@ -400,7 +400,7 @@ function LayerApplyHarness({
 }) {
   const [preview, setPreview] = useState<ScenarioPreviewItem[] | null>([item]);
   // 실제 호스트의 장면 수정과 최종 적용에서 같은 배치 함수를 사용한다.
-  const layoutOptions = { target: "current-page" as const, elements: [existingFrame], canvasHeight: 1080 };
+  const layoutOptions = { target: "current-page" as const, elements: [existingFrame], canvasWidth: 720, canvasHeight: 1080 };
   return <StudioScenarioAutoLayoutPanel {...panelProps({
     preview,
     onChangeScene: (index, patch) => setPreview((current) => current ? computeStudioScenarioDraftRelayout({
