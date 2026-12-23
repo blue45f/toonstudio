@@ -1,7 +1,6 @@
 import {
   AlertTriangle,
   Box,
-  Camera,
   Check,
   Compass,
   Download,
@@ -10,12 +9,8 @@ import {
   EyeOff,
   FlipHorizontal2,
   FolderPlus,
-  Frame,
   Grid2x2,
-  Lamp,
-  Layers,
   Lock,
-  Magnet,
   Maximize2,
   MessageSquare,
   MessageSquarePlus,
@@ -102,12 +97,6 @@ const ACTION_ICONS: Readonly<Record<RadialDialActionIconKey, LucideIcon>> = {
   "size-lock": Lock,
   "new-layer": FolderPlus,
   bg3d: Box,
-  "camera-fit": Camera,
-  "wall-cutaway": EyeOff,
-  "ground-snap": Magnet,
-  lighting: Lamp,
-  "lt-extract": Layers,
-  snapshot: Frame,
   lettering: MessageSquarePlus,
   "dialogue-batch": Type,
   sfx: Sparkles,
@@ -136,7 +125,7 @@ function readViewport(): { readonly width: number; readonly height: number } {
  * Calm Atelier 8방향 제스처 퀵 다이얼 오버레이.
  *
  * - 18px 기본 데드존 + ±5° 히스테리시스로 마우스·펜 제스처 떨림 없이 8방위 섹터를 선택한다.
- * - `drawing` · `inking` · `bg3d` · `lettering` · `review` 5개 컨텍스트 프리셋을 즉시 전환한다.
+ * - `drawing` · `inking` · `lettering` · `review` 컨텍스트 프리셋을 즉시 전환한다.
  * - 전 슬롯 44×44px 이상 히트 영역, `role="menu"`, 화살표·숫자 1~8·Esc 키보드 제어,
  *   `prefers-reduced-motion`을 기본 준수한다.
  */

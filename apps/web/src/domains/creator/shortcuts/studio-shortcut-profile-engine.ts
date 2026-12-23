@@ -1,7 +1,7 @@
 /**
  * 커스텀 단축키 프로필 · 충돌 감지기 · JSON 직렬화/역직렬화 엔진.
  *
- * - Studio 단축키 맵(`STUDIO_SHORTCUT_ACTIONS`)과 5개 상황별 8방향 퀵 다이얼 슬롯 구성을
+ * - Studio 단축키 맵(`STUDIO_SHORTCUT_ACTIONS`)과 상황별 8방향 퀵 다이얼 슬롯 구성을
  *   단일 버전 관리 프로필(`schemaVersion: 1`)로 묶어 관리한다.
  * - 단축키 간 중복 충돌, 퀵 다이얼 호출키 충돌, 브라우저 예약 단축키 경고를 분리 감지하고
  *   원클릭 자동 정리와 안전한 JSON 내보내기/가져오기를 제공한다.
@@ -17,6 +17,7 @@ import {
 import {
   DEFAULT_RADIAL_DIAL_CONTEXT_SLOTS,
   RADIAL_DIAL_CONTEXT_IDS,
+  RADIAL_DIAL_CONTEXT_META,
   RADIAL_DIAL_DEFAULT_DEADZONE_PX,
   RADIAL_DIAL_DEFAULT_HYSTERESIS_DEG,
   RADIAL_DIAL_SECTOR_COUNT,
@@ -205,7 +206,7 @@ export function createDefaultShortcutAndDialProfile(
     name: overrides?.name?.trim() || "툰스튜디오 표준",
     descriptionKo:
       overrides?.descriptionKo?.trim() ||
-      "기본 단축키와 5개 작업 상황별 8방향 퀵 다이얼 표준 구성이에요.",
+      "기본 단축키와 작업 상황 4가지의 8방향 퀵 다이얼 표준 구성이에요.",
     updatedAtIso: overrides?.updatedAtIso ?? "2026-11-22T00:00:00.000Z",
     shortcuts: Object.freeze(mergedShortcuts),
     dialTriggerShortcut: normalizeProfileShortcutChord(
@@ -408,7 +409,6 @@ export function exportShortcutProfileToJson(
   const normalizedContexts: Record<RadialDialContextId, readonly RadialDialActionId[]> = {
     drawing: profile.dialContexts.drawing.slice(0, RADIAL_DIAL_SECTOR_COUNT),
     inking: profile.dialContexts.inking.slice(0, RADIAL_DIAL_SECTOR_COUNT),
-    bg3d: profile.dialContexts.bg3d.slice(0, RADIAL_DIAL_SECTOR_COUNT),
     lettering: profile.dialContexts.lettering.slice(0, RADIAL_DIAL_SECTOR_COUNT),
     review: profile.dialContexts.review.slice(0, RADIAL_DIAL_SECTOR_COUNT),
   };
@@ -507,7 +507,7 @@ export function importShortcutProfileFromJson(rawJson: string): ShortcutProfileI
       const rawSlots = parsed.dialContexts[contextId];
       if (rawSlots === undefined) continue;
       if (!Array.isArray(rawSlots)) {
-        warnings.push(`${contextId} 퀵 다이얼 슬롯 형식이 손상되어 기본 프리셋을 사용했어요.`);
+        warnings.push(`«${RADIAL_DIAL_CONTEXT_META[contextId].labelKo}» 상황의 다이얼 칸을 읽지 못해 기본 구성을 사용했어요.`);
         continue;
       }
       const nextSlots: RadialDialActionId[] = [];
@@ -522,7 +522,7 @@ export function importShortcutProfileFromJson(rawJson: string): ShortcutProfileI
         }
       }
       if (repairedCount > 0) {
-        warnings.push(`${contextId} 퀵 다이얼의 비정상 슬롯 ${repairedCount}건을 기본 동작으로 채웠어요.`);
+        warnings.push(`«${RADIAL_DIAL_CONTEXT_META[contextId].labelKo}» 상황에서 쓸 수 없는 다이얼 칸 ${repairedCount}개를 기본 동작으로 채웠어요.`);
       }
       dialContexts[contextId] = Object.freeze(nextSlots);
     }

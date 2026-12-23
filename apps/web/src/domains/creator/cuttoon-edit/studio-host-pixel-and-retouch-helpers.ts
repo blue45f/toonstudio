@@ -37,6 +37,8 @@ import type {
 
 import type { StudioQueuedRasterRetouchReplay } from "./studio-host-pixel-stroke-helpers";
 
+import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
+
 type StudioPixelSelectionHistory = ReturnType<typeof createPixelSelectionHistory>;
 type StudioAdvancedFillRunHostInput = Parameters<typeof bindStudioAdvancedFillRun>[0];
 type StudioQueuedRasterRetouchReplayItem = StudioQueuedRasterRetouchReplay;
@@ -581,7 +583,7 @@ export function runStudioToggleSelectedClippingMask({
   readonly announceDrawingShortcut: (message: string) => void;
 }): void {
   if (!selected || selected.type === "frame") {
-    setError("클리핑할 레이어를 먼저 선택하세요.");
+    setError(translateBilingualPair("studio.shortcutNotice", "클리핑할 레이어를 먼저 선택하세요.", "Select a layer to clip first."));
     return;
   }
   const clipped = selected.clipBelow === true;
@@ -590,5 +592,7 @@ export function runStudioToggleSelectedClippingMask({
     return;
   }
   setError(null);
-  announceDrawingShortcut(clipped ? "아래 레이어 클리핑 해제" : "아래 레이어에 클리핑");
+  announceDrawingShortcut(clipped
+    ? translateBilingualPair("studio.shortcutNotice", "아래 레이어 클리핑 해제", "Unclipped from the layer below")
+    : translateBilingualPair("studio.shortcutNotice", "아래 레이어에 클리핑", "Clipped to the layer below"));
 }

@@ -10,7 +10,7 @@ import { StudioRadialQuickDialOverlay } from "./StudioRadialQuickDialOverlay";
 afterEach(cleanup);
 
 describe("StudioRadialQuickDialOverlay", () => {
-  it("닫혀 있을 때는 렌더링하지 않고, 열리면 8개 섹터(44px 타깃·reduced-motion)와 5개 상황 탭을 렌더링한다", () => {
+  it("닫혀 있을 때는 렌더링하지 않고, 열리면 8개 섹터(44px 타깃·reduced-motion)와 상황 탭을 렌더링한다", () => {
     const { rerender } = render(
       <StudioRadialQuickDialOverlay
         open={false}
@@ -44,7 +44,6 @@ describe("StudioRadialQuickDialOverlay", () => {
 
     expect(screen.getByRole("button", { name: "드로잉" }).getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByRole("button", { name: "선화" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "3D 배경" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "식자" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "검수" })).toBeTruthy();
   });

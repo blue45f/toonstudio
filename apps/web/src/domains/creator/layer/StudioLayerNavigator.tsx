@@ -152,7 +152,7 @@ export type StudioLayerNavigatorAction =
   | { type: "move-group"; groupId: string; direction: "up" | "down" }
   | { type: "ungroup"; groupId: string }
   /** 선택 ID 집합 전체를 하나의 삭제 의도로 전달한다. 잠금·히스토리·선택 정리는 상위 문서 어댑터 책임이다. */
-  | { type: "delete-items"; ids: readonly string[] }
+  | { type: "delete-items"; ids: readonly string[]; keepGroups?: boolean }
   /** Merge selected layer with the one below (toward BACK). */
   | { type: "merge-down"; id: string }
   /** Merge all selected layers (2+). */

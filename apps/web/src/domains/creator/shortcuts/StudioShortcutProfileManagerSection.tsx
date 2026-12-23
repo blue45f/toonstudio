@@ -284,7 +284,7 @@ export function StudioShortcutProfileManagerSection({
             <div>
               <p className="text-xs font-semibold text-fg">상황별 8방향 퀵 다이얼 설정</p>
               <p className="text-xs text-fg-3">
-                드로잉, 선화, 3D 배경, 식자, 검수 5개 상황마다 8방향 슬롯과 데드존 반경을 조정해요.
+                드로잉, 선화, 식자, 검수 상황마다 8방향 슬롯과 데드존 반경을 조정해요.
               </p>
             </div>
             <button

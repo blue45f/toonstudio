@@ -15,7 +15,7 @@ import {
 } from "./studio-shortcut-profile-engine";
 
 describe("studio-shortcut-profile-engine", () => {
-  it("내장 프로필 3종은 모두 중복 충돌이 0건이고 5개 컨텍스트×8슬롯을 유효하게 갖춘다", () => {
+  it("내장 프로필 3종은 모두 중복 충돌이 0건이고 모든 상황의 8슬롯을 유효하게 갖춘다", () => {
     expect(BUILTIN_SHORTCUT_AND_DIAL_PROFILES).toHaveLength(3);
     for (const profile of BUILTIN_SHORTCUT_AND_DIAL_PROFILES) {
       const report = detectShortcutProfileConflicts(profile);
@@ -78,7 +78,7 @@ describe("studio-shortcut-profile-engine", () => {
     expect(detectShortcutProfileConflicts(resolved).errorCount).toBe(0);
   });
 
-  it("프로필 JSON 직렬화/역직렬화가 모든 단축키·데드존·히스테리시스·5개 컨텍스트 슬롯을 무손실 왕복한다", () => {
+  it("프로필 JSON 직렬화/역직렬화가 모든 단축키·데드존·히스테리시스·상황별 슬롯을 무손실 왕복한다", () => {
     const custom = createDefaultShortcutAndDialProfile({
       id: "artist-custom-01",
       name: "작가 전용 펜터치",
@@ -159,5 +159,21 @@ describe("studio-shortcut-profile-engine", () => {
     expect(partialCorrupt.warnings.length).toBeGreaterThanOrEqual(3);
     expect(partialCorrupt.profile.dialContexts.drawing).toHaveLength(8);
     expect(partialCorrupt.profile.dialContexts.drawing[0]).toBe("undo");
+  });
+
+  it("예전에 저장한 프로필의 «3D 배경» 상황은 버리고, 거기서 옮겨 둔 칸은 기본 동작으로 채운다", () => {
+    const old = JSON.stringify({
+      schemaVersion: 1,
+      dialContexts: {
+        drawing: ["redo", "bg3d-camera-fit"],
+        bg3d: ["toggle-bg3d", "bg3d-camera-fit", "bg3d-wall-cutaway"],
+      },
+    });
+    const imported = importShortcutProfileFromJson(old);
+    expect(imported.ok).toBe(true);
+    if (!imported.ok) return;
+    expect(Object.keys(imported.profile.dialContexts)).toEqual([...RADIAL_DIAL_CONTEXT_IDS]);
+    expect(imported.profile.dialContexts.drawing.slice(0, 2)).toEqual(["redo", "brush-larger"]);
+    expect(imported.warnings.join()).toContain("드로잉");
   });
 });

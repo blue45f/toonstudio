@@ -24,7 +24,7 @@ export interface StudioVisualShortcutHudProps {
 }
 
 /**
- * 1.4초 자동 소멸 경량 단축키 피드백 HUD와 좌하단 줌 캡슐 · 우하단 유틸리티 클러스터.
+ * 1.4초 뒤(긴 설명은 읽을 만큼) 사라지는 단축키 피드백 HUD와 좌하단 줌 캡슐 · 우하단 유틸리티 클러스터.
  * 포인터 이벤트를 가로채지 않고 캔버스 시야율을 보존한다.
  */
 export function StudioVisualShortcutHud({
@@ -49,7 +49,7 @@ export function StudioVisualShortcutHud({
     setVisibleCue(cue);
     const timer = globalThis.setTimeout(() => {
       setVisibleCue((current) => (current?.id === cue.id ? null : current));
-    }, durationMs);
+    }, Math.max(durationMs, Math.min(5000, 600 + (cue.value?.length ?? 0) * 120)));
     return () => globalThis.clearTimeout(timer);
   }, [cue, durationMs]);
 

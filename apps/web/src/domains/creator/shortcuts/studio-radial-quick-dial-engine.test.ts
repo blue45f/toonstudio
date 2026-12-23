@@ -149,7 +149,7 @@ describe("studio-radial-quick-dial-engine", () => {
     expect(mobileClamped.y).toBeGreaterThan(80);
   });
 
-  it("5개 작업 상황(drawing·inking·bg3d·lettering·review)마다 8개 고유 액션 프리셋과 자동 추론·슬롯 교체를 지원한다", () => {
+  it("작업 상황(drawing·inking·lettering·review)마다 8개 고유 액션 프리셋과 자동 추론·슬롯 교체를 지원한다", () => {
     for (const ctxId of RADIAL_DIAL_CONTEXT_IDS) {
       expect(RADIAL_DIAL_CONTEXT_META[ctxId].labelKo.length).toBeGreaterThan(0);
       const defaults = DEFAULT_RADIAL_DIAL_CONTEXT_SLOTS[ctxId];
@@ -164,7 +164,6 @@ describe("studio-radial-quick-dial-engine", () => {
 
     expect(inferRadialDialContext({ activeSurfaceReviewLocked: true })).toBe("review");
     expect(inferRadialDialContext({ tool: "comment" })).toBe("review");
-    expect(inferRadialDialContext({ bg3dOpen: true })).toBe("bg3d");
     expect(inferRadialDialContext({ tool: "text" })).toBe("lettering");
     expect(inferRadialDialContext({ tool: "draw", drawMode: "pen", stabilizer: 2 })).toBe("inking");
     expect(inferRadialDialContext({ tool: "draw", drawMode: "pen", activeBrushName: "G펜" })).toBe("inking");

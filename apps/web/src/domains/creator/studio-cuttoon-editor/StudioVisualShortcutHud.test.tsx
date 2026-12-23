@@ -31,6 +31,16 @@ describe("StudioVisualShortcutHud", () => {
     expect(screen.queryByRole("status")).toBeNull();
   });
 
+  it("하지 못한 이유처럼 긴 말은 읽을 만큼 더 오래 둔다", () => {
+    vi.useFakeTimers();
+    const reason = "클리핑할 레이어 하나를 먼저 선택하세요.";
+    render(<StudioVisualShortcutHud cue={{ id: 1, keycap: "Q", label: "클리핑 마스크", value: reason }} />);
+    act(() => { vi.advanceTimersByTime(3000); });
+    expect(screen.getByRole("status").textContent).toContain(reason);
+    act(() => { vi.advanceTimersByTime(2000); });
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+
   it("좌하단 줌 캡슐과 우하단 유틸리티 클러스터 액션을 호출한다", () => {
     const onResetZoom = vi.fn();
     const onToggleFlipHorizontal = vi.fn();

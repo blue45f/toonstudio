@@ -415,7 +415,6 @@ export function assignRadialDialContextSlot(
   return {
     drawing: contextId === "drawing" ? Object.freeze(nextForContext) : [...contextSlots.drawing],
     inking: contextId === "inking" ? Object.freeze(nextForContext) : [...contextSlots.inking],
-    bg3d: contextId === "bg3d" ? Object.freeze(nextForContext) : [...contextSlots.bg3d],
     lettering: contextId === "lettering" ? Object.freeze(nextForContext) : [...contextSlots.lettering],
     review: contextId === "review" ? Object.freeze(nextForContext) : [...contextSlots.review],
   };

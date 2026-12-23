@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { runStudioQuickAction } from "../shortcuts/studio-quick-action";
 import { StudioRadialQuickDialTriggerAndHost } from "../shortcuts/StudioRadialQuickDialTriggerAndHost";
 import { defaultStudioAppSettings, type StudioAppSettings } from "../studio-app-settings";
 import { buildStudioShortcutHandler, type StudioShortcutHandlerContext } from "../studio-page-shortcut-dispatcher";
@@ -117,7 +118,12 @@ describe("원형 다이얼의 투명색", () => {
       groups: [], masterEditMode: false,
     };
     const view = render(
-      <StudioRadialQuickDialTriggerAndHost session={session} blocked={blocked} onPushCue={vi.fn()} onResetZoom={vi.fn()} />,
+      <StudioRadialQuickDialTriggerAndHost session={session} blocked={blocked} onPushCue={vi.fn()} onRunAction={(id, say) => {
+        runStudioQuickAction(id, {
+          session: () => session, blockedReason: blocked ? "편집 잠김" : undefined, bt: (ko) => ko, say,
+          fitCanvas: vi.fn(), actualSize: vi.fn(),
+        });
+      }} />,
     );
     fireEvent.click(view.getByRole("button", { name: /8방향 다이얼/u }));
     fireEvent.click(view.getByRole("button", { name: "선화" }));
