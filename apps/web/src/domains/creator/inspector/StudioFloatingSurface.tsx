@@ -73,6 +73,7 @@ import {
 } from "../studio-panel-ui";
 
 import { cn } from "@/shared/lib/utils";
+import { useFloatingSurfaceReturnFocus } from "./use-floating-surface-return-focus";
 
 const KEYBOARD_MOVE_STEP = 10;
 const KEYBOARD_LARGE_STEP = 40;
@@ -341,10 +342,8 @@ export const StudioFloatingSurface = forwardRef<
     ? Math.max(zIndex, Math.round(zIndexFloor))
     : zIndex;
 
-  useLayoutEffect(
-    () => registerStudioFloatingSurface(stackSurfaceId),
-    [stackSurfaceId],
-  );
+  useLayoutEffect(() => registerStudioFloatingSurface(stackSurfaceId), [stackSurfaceId]);
+  useFloatingSurfaceReturnFocus(rootRef);
 
   useLayoutEffect(() => {
     if (pointerSessionRef.current) return;

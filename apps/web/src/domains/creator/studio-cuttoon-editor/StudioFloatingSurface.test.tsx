@@ -392,6 +392,65 @@ describe("StudioFloatingSurface", () => {
     expect(Number(first.style.zIndex)).toBeLessThan(80);
   });
 
+  describe("창을 닫은 뒤의 초점", () => {
+    function OpenerHarness({ keepOpener = true }: { readonly keepOpener?: boolean }) {
+      const [open, setOpen] = useState(false);
+      return (
+        <>
+          {keepOpener || !open ? <button type="button" onClick={() => setOpen(true)}>창 열기</button> : null}
+          <button type="button" onClick={() => setOpen(false)}>밖에서 닫기</button>
+          {open ? <Harness label="초점 창" onClose={() => setOpen(false)} /> : null}
+        </>
+      );
+    }
+
+    function openFromKeyboard(): HTMLElement {
+      const opener = screen.getByRole("button", { name: "창 열기" });
+      opener.focus();
+      fireEvent.click(opener);
+      return within(screen.getByRole("dialog", { name: "초점 창" })).getByRole("button", { name: /닫기/u });
+    }
+
+    it("창 안에서 닫으면 연 단추로 돌아간다", () => {
+      render(<OpenerHarness />);
+      const close = openFromKeyboard();
+      close.focus();
+      fireEvent.click(close);
+      expect(screen.queryByRole("dialog", { name: "초점 창" })).toBeNull();
+      expect(document.activeElement).toBe(screen.getByRole("button", { name: "창 열기" }));
+    });
+
+    it("초점이 이미 창 밖에 있으면 옮기지 않는다", () => {
+      render(<OpenerHarness />);
+      openFromKeyboard();
+      const outside = screen.getByRole("button", { name: "밖에서 닫기" });
+      outside.focus();
+      fireEvent.click(outside);
+      expect(screen.queryByRole("dialog", { name: "초점 창" })).toBeNull();
+      expect(document.activeElement).toBe(outside);
+    });
+
+    it("메뉴 항목으로 연 창은 항목이 사라진 뒤 초점을 받은 메뉴 단추로 돌아간다", () => {
+      render(<OpenerHarness keepOpener={false} />);
+      const close = openFromKeyboard();
+      const menuButton = screen.getByRole("button", { name: "밖에서 닫기" });
+      menuButton.focus();
+      close.focus();
+      fireEvent.click(close);
+      expect(screen.queryByRole("dialog", { name: "초점 창" })).toBeNull();
+      expect(document.activeElement).toBe(menuButton);
+    });
+
+    it("연 단추가 사라졌으면 조용히 넘어간다", () => {
+      render(<OpenerHarness keepOpener={false} />);
+      const close = openFromKeyboard();
+      close.focus();
+      fireEvent.click(close);
+      expect(screen.queryByRole("dialog", { name: "초점 창" })).toBeNull();
+      expect(document.activeElement).toBe(document.body);
+    });
+  });
+
   it("exposes explicit reset and close actions", () => {
     const onLayoutChange = vi.fn();
     const onClose = vi.fn();
