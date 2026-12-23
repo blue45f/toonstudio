@@ -162,7 +162,7 @@ describe("raster export renderer migration", () => {
     const exported = await import("../export/studio-export");
     let output: [number, number] | undefined;
     const drawImage = vi.fn();
-    const ctx = vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(() => ({ fillRect: vi.fn(), drawImage }) as unknown as CanvasRenderingContext2D);
+    const ctx = vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(() => ({ fillRect: vi.fn(), drawImage }) as unknown as GPUCanvasContext);
     const blob = vi.spyOn(exported, "canvasToBlob").mockImplementation(async (canvas) => {
       output = [canvas.width, canvas.height]; return new Blob(["ok"], { type: "image/png" });
     });
@@ -184,7 +184,7 @@ describe("raster export renderer migration", () => {
     // Use a low-memory desktop: a 20MP individual page fits its 32MP budget; the combined source
     // and strip output do not. Avoid a dimension-based split prompt by using one page.
     const smallerPage = { ...page, canvasH: 5000 };
-    const memory = vi.spyOn(globalThis, "navigator", "get").mockReturnValue({ userAgent: "Chrome/130", deviceMemory: 4 } as Navigator);
+    const memory = vi.spyOn(globalThis, "navigator", "get").mockReturnValue({ userAgent: "Chrome/130", deviceMemory: 4 } as unknown as Navigator);
     try {
       await createStudioRasterExportOrchestration({ ...input, activePage: smallerPage, pages: [smallerPage], exportScale: 1, captureReadyStageForPage: prepare }).handleDownloadAll();
       expect(prepare).not.toHaveBeenCalled();
