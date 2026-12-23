@@ -47,6 +47,7 @@ import { useStudioRasterSourcePresentation } from "./render/use-studio-raster-so
 import type { El, ImageEl } from "./studio-element-model";
 
 import { useT } from "@/shared/lib/i18n";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 export type StudioInspectorAsideModel = StudioInspectorAsideProps &
   StudioInspectorAsideHandlers & {
@@ -187,6 +188,7 @@ export function useStudioInspectorAsideModel(
     toggleLocalHidden,
   } = stableHandlers;
   const t = useT(); // 래스터 도구 사유·라벨을 화면 경계에서 로케일로 옮길 때 쓴다.
+  const bt = useBilingual("studio.inspectorLock");
   const selectedRasterPresentation = useStudioRasterSourcePresentation(
     selectedRasterSource,
     { consumer: "studio-inspector-selected-image" },
@@ -275,7 +277,7 @@ export function useStudioInspectorAsideModel(
     activeSurfaceReviewLocked,
     selectedContentMutationLocked,
     masterEditMode,
-  });
+  }, bt);
   const marqueeSelectionMutationLocked = marqueeIds.some((id) => {
     const element = elementById.get(id);
     return element ? isEffectivelyLocked(element, groups) : false;
@@ -283,7 +285,7 @@ export function useStudioInspectorAsideModel(
   const pathBooleanInspectorUnavailableReason =
     inspectorInteractionPolicy.global.reason ??
     (marqueeSelectionMutationLocked
-      ? "선택한 도형 레이어의 잠금을 해제한 뒤 결합할 수 있어요."
+      ? bt("선택한 도형 레이어의 잠금을 해제한 뒤 결합할 수 있어요.", "Unlock the selected shape layers to combine them.")
       : pathBooleanUnavailableReason);
   const normalizedPageBackground = bg.trim().toLowerCase();
   const hasAuthoredPageBackground =

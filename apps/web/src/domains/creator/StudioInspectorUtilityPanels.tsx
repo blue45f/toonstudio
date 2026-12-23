@@ -41,6 +41,7 @@ export function StudioInspectorDisabledReasons({
 }: {
   reasons: readonly string[];
 }) {
+  const bt = useBilingual("studio.inspectorLock");
   if (reasons.length === 0) return null;
 
   return (
@@ -49,7 +50,7 @@ export function StudioInspectorDisabledReasons({
       aria-live="polite"
       className="rounded-xl border border-bad/35 bg-bad/10 px-3 py-2 text-xs leading-relaxed text-bad"
     >
-      <p className="font-semibold">우측 메뉴가 잠긴 이유</p>
+      <p className="font-semibold">{bt("우측 메뉴가 잠긴 이유", "Why the right panel is locked")}</p>
       <ul className="mt-1 list-disc space-y-0.5 pl-4">
         {reasons.map((reason) => (
           <li key={reason}>{reason}</li>
@@ -328,6 +329,7 @@ export function StudioInspectorMutationLockNotice({
   hasActiveSession: boolean;
   onExit: () => void;
 }) {
+  const bt = useBilingual("studio.inspectorLock");
   if (!gate.disabled || !hasActiveSession) return null;
 
   return (
@@ -346,7 +348,7 @@ export function StudioInspectorMutationLockNotice({
           className: "shrink-0",
         })}
       >
-        활성 도구 종료
+        {bt("활성 도구 종료", "Turn off the active tool")}
       </button>
     </div>
   );

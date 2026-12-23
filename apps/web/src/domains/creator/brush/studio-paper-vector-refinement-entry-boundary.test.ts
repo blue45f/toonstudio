@@ -139,7 +139,7 @@ describe("Paper vector refinement production entry boundary", () => {
     expect(page).toContain(
       "cancelPaperVectorRefinement={cancelPaperVectorRefinement}",
     );
-    expect(inspector).toContain('aria-label="잠긴 경로 정리 취소"');
+    expect(inspector).toContain('aria-label={bt("잠긴 경로 정리 취소"');
     expect(inspector).toContain("refinementBusy={paperVectorRefinementBusy}");
     expect(inspector).toContain("onRefine={applyPaperVectorRefinement}");
     // 경로 정리 구역에 다가가는 의도(가리킴·누름·포커스)에서만 명령 본문을 미리 받는다.

@@ -16,7 +16,7 @@ describe("Studio matching-selection boundary", () => {
     expect(bodySource).toContain("!localHiddenElementIds.has(element.id)");
     expect(bodySource).toContain("!isEffectivelyHidden(element, groups)");
     expect(bodySource).toContain(
-      "resolveStudioSelectMatchingOptions(visibleMatchingElements, matchingSourceId)",
+      "resolveStudioSelectMatchingOptions(visibleMatchingElements, matchingSourceId, bt)",
     );
   });
 
