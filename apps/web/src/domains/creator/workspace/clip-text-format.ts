@@ -16,6 +16,7 @@ import type {
   ClipTextLineSpace,
   ClipTextSpan,
 } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-text-types";
+import { DIALOGUE_RUBY_LIMIT, DIALOGUE_SPAN_LIMIT } from "../lettering/studio-dialogue-ruby";
 import type { StudioDialogueRangeFormat, StudioDialogueRubySpan, TextEl } from "../studio-element-model";
 
 export interface ClipLetteringContext {
@@ -58,6 +59,7 @@ export const CLIP_LETTERING_NOTE = {
   ratio: "글자의 가로·세로 비율은 가져오지 않았어요.",
   sideways: "세로쓰기 안에서 가로로 눕힌 글자의 지정은 가져오지 않았어요.",
   align: "줄마다 다른 정렬은 첫 줄에 맞췄어요.",
+  spans: `루비나 부분 서식이 글 하나에 ${DIALOGUE_SPAN_LIMIT}개를 넘어 앞에서부터 ${DIALOGUE_SPAN_LIMIT}개만 가져왔어요.`,
 } as const;
 
 const BLACK: ClipRgb = { r: 0, g: 0, b: 0 };
@@ -230,7 +232,10 @@ export function clipLettering(group: ClipTextGroup, { resolution, scale, colorOf
   const font = fontList(face.name);
   if (font === null) notes.add(CLIP_LETTERING_NOTE.font);
 
-  const rubies = body.place(spans.ruby).filter(({ value }) => !isBlank(value)).map(({ start, end, value }): StudioDialogueRubySpan => ({ start, end, ruby: value }));
+  const rubies = body.place(spans.ruby).flatMap(({ start, end, value }): readonly StudioDialogueRubySpan[] => {
+    const ruby = value.replace(/\p{Cc}/gu, "").trim().slice(0, DIALOGUE_RUBY_LIMIT);
+    return ruby.length === 0 ? [] : [{ start, end, ruby }];
+  });
   const others = faces.filter(({ value }) =>
     Math.abs(sizeOf(value) / fontSize - 1) > SAME_SIZE || fontStyleOf(value) !== fontStyleOf(face) || inkOf(value) !== inkOf(face));
   const isRanged = !vertical && !text.includes("\n") && rubies.length === 0;
@@ -238,6 +243,7 @@ export function clipLettering(group: ClipTextGroup, { resolution, scale, colorOf
     ? others.map(({ start, end, value }): StudioDialogueRangeFormat => ({ start, end, fontSize: rounded(sizeOf(value) * scale, 10), fontStyle: fontStyleOf(value), textColor: inkOf(value) }))
     : [];
   if (others.length > ranges.length || faces.some(({ value }) => value.name !== face.name)) notes.add(CLIP_LETTERING_NOTE.mixed);
+  if (Math.max(rubies.length, ranges.length) > DIALOGUE_SPAN_LIMIT) notes.add(CLIP_LETTERING_NOTE.spans);
 
   const isMarked = (marks: readonly ClipTextSpan<boolean>[], base: boolean): boolean => over(marks, base).some(({ value }) => value);
   if (isMarked(spans.underline, format.underline) || isMarked(spans.strikeout, format.strikeout)) notes.add(CLIP_LETTERING_NOTE.line);
@@ -260,8 +266,8 @@ export function clipLettering(group: ClipTextGroup, { resolution, scale, colorOf
     letterSpacing: rounded(prevailing(over(spans.letterSpace, 0)) * perPoint * scale, 100),
     vertical,
     edge: format.edge === null || edgeWidth === null || !(edgeWidth > 0) ? null : { width: rounded(edgeWidth * scale, 100), color: colorOf(format.edge.color) },
-    ranges,
-    rubies,
+    ranges: ranges.slice(0, DIALOGUE_SPAN_LIMIT),
+    rubies: rubies.slice(0, DIALOGUE_SPAN_LIMIT),
     lineShift: body.lineShift,
   };
 }
