@@ -1,5 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
+import { readStudioAbr } from "./studio-abr-patterns";
 import { studioBrushGrainTextureView } from "./studio-brush-grain-texture-edit";
 import { resolveStudioBrushGrainTileTexels } from "./studio-brush-grain-tile";
 import {
@@ -24,6 +25,26 @@ async function importBrushes(brushes: readonly AbrBytesBrush[], patterns: readon
 }
 
 const brush = (texture: NonNullable<AbrBytesBrush["texture"]>): AbrBytesBrush => ({ name: `질감 ${texture.patternId}`, sampleId: "tip", texture });
+
+function patternVmal(bytes: Uint8Array, index = 0): number {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  let record = String.fromCharCode(...bytes).indexOf("8BIMpatt") + 12;
+  for (let preceding = 0; preceding < index; preceding += 1) record += 4 + Math.ceil(view.getUint32(record) / 4) * 4;
+  const name = record + 4 + 12;
+  const id = name + 4 + view.getUint32(name) * 2;
+  return id + 1 + view.getUint8(id);
+}
+
+const emptyAbr = () => ({ brushes: [], patterns: [], samples: [] });
+
+function emptyPatternRecords(count: number): Uint8Array {
+  const bytes = new Uint8Array(4 + 12 + count * 4);
+  const view = new DataView(bytes.buffer);
+  view.setUint16(0, 6); view.setUint16(2, 2);
+  bytes.set(new TextEncoder().encode("8BIMpatt"), 4);
+  view.setUint32(12, count * 4);
+  return bytes;
+}
 
 describe("포토샵 브러시 파일의 무늬", () => {
   it.each<[string, Partial<AbrBytesPattern>]>([
@@ -85,6 +106,59 @@ describe("포토샵 브러시 파일의 무늬", () => {
     new DataView(bytes.buffer).setUint32(record, 0x00ff_ffff);
     const result = await parseStudioAbrBuffer(bytes.buffer.slice(0) as ArrayBuffer);
     expect(result.brushes.map(({ snapshot }) => snapshot.brushDynamics.grain.tile?.kind)).toEqual(["picture"]);
+  });
+
+  it("빈 무늬 레코드를 많이 적어도 무늬별 파서를 호출하지 않는다", () => {
+    const read = vi.fn(emptyAbr);
+    expect(readStudioAbr(emptyPatternRecords(2_048), read)).toEqual(emptyAbr());
+    expect(read).toHaveBeenCalledTimes(1); // 무늬 대신 나머지 구획만 읽는다.
+  });
+
+  it("과도한 빈 구획은 검증되지 않은 원본 파서로 넘기지 않는다", () => {
+    const bytes = new Uint8Array(4 + 4_097 * 12);
+    const section = new TextEncoder().encode("8BIMdesc");
+    for (let offset = 4; offset < bytes.length; offset += 12) bytes.set(section, offset);
+    const read = vi.fn(emptyAbr);
+    expect(() => readStudioAbr(bytes, read)).toThrow(/구획/u);
+    expect(read).not.toHaveBeenCalled();
+  });
+
+  it.each(["VMAL", "채널"])("%s에 거대한 크기를 적은 작은 무늬는 디코더에 넘기지 않는다", (kind) => {
+    const bytes = studioAbrBytes({ samples: [tip], brushes: [brush({ patternId: "Paper-A" })], patterns: [paper] });
+    const vmal = patternVmal(bytes), view = new DataView(bytes.buffer);
+    const bottom = kind === "VMAL" ? vmal + 16 : vmal + 28 + 20;
+    view.setUint32(bottom, 65_536); view.setUint32(bottom + 4, 65_536);
+    const read = vi.fn(emptyAbr);
+    expect(readStudioAbr(bytes, read)).toEqual(emptyAbr());
+    expect(read).toHaveBeenCalledTimes(1);
+  });
+
+  it("너무 큰 무늬를 거절해도 나머지 정상 무늬는 그대로 가져온다", async () => {
+    const bytes = studioAbrBytes({ samples: [tip], brushes: [brush({ patternId: "Broken" }), brush({ patternId: "Paper-A" })], patterns: [{ ...paper, id: "Broken" }, paper] });
+    const view = new DataView(bytes.buffer), vmal = patternVmal(bytes);
+    view.setUint32(vmal + 16, 65_536); view.setUint32(vmal + 20, 65_536);
+    const result = await parseStudioAbrBuffer(bytes.buffer.slice(0) as ArrayBuffer);
+    expect(result.brushes[0]!.snapshot.brushDynamics.grain.tile).toBeUndefined();
+    expect(result.brushes[0]!.approximatedFeatures).toContain("텍스처 무늬 그림");
+    expect(result.brushes[1]!.snapshot.brushDynamics.grain.tile).toMatchObject({ width: 48, height: 32 });
+  });
+
+  it("디코더가 실패해도 이미 시도한 무늬 크기는 전체 예산에서 차감한다", () => {
+    const input = { ...paper, width: 100, height: 100, gray: new Uint8Array(100 * 100) };
+    const bytes = studioAbrBytes({ samples: [tip], brushes: [brush({ patternId: "Paper-A" })], patterns: [input, input, input] });
+    const view = new DataView(bytes.buffer);
+    for (let index = 0; index < 3; index += 1) {
+      const vmal = patternVmal(bytes, index), channel = vmal + 28;
+      view.setUint32(vmal + 16, 4_096); view.setUint32(vmal + 20, 4_096);
+      view.setUint32(channel + 20, 4_096); view.setUint32(channel + 24, 4_096);
+      view.setUint8(channel + 30, 1); // RLE 줄 길이 영역은 있지만 실제 압축 데이터는 깨진 무늬.
+    }
+    const read = vi.fn((file: Uint8Array) => {
+      if (String.fromCharCode(...file.subarray(4, 12)) === "8BIMpatt") throw new Error("깨진 무늬");
+      return emptyAbr();
+    });
+    expect(readStudioAbr(bytes, read)).toEqual(emptyAbr());
+    expect(read).toHaveBeenCalledTimes(3); // 16MP 두 장의 시도와 나머지 구획만 읽음.
   });
 
   it("촉 그림 둘과 무늬를 함께 쓰는 브러시도 획의 저장 한도를 넘지 않는다", async () => {
