@@ -100,6 +100,13 @@ export interface SvgTextElLike extends SvgElMeta, SkewFields {
   rangeFormats?: readonly import("../studio-element-model").StudioDialogueRangeFormat[];
   textPath?: TextPathConfig;
   rubySpans?: readonly StudioRubySpanInput[];
+  textBackgroundEnabled?: boolean;
+  textBackgroundColor?: string;
+  textBackgroundAlpha?: number;
+  textBackgroundPaddingPx?: number;
+  textHorizontalRatio?: number;
+  textVerticalRatio?: number;
+  stickyNoteFill?: string;
 }
 
 export interface SvgBubbleElLike extends SvgElMeta {
@@ -137,6 +144,8 @@ export interface SvgBubbleElLike extends SvgElMeta {
   starAmplitude?: number;
   customShapePoints?: number[];
   rubySpans?: readonly StudioRubySpanInput[];
+  textHorizontalRatio?: number;
+  textVerticalRatio?: number;
 }
 
 export interface SvgFrameElLike extends SvgElMeta {

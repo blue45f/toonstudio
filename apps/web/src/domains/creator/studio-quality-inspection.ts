@@ -21,6 +21,7 @@ import {
   resolveBubbleLineHeight,
   type BubbleTextMeasurer,
 } from "./lettering/studio-bubble-text-fit";
+import { bubbleBoxBeforeRatio } from "./lettering/studio-bubble-glyph-ratio";
 import { MAX_FRAME_FPS, MIN_FRAME_FPS } from "./studio-frame-animation-timing";
 import {
   hasContiguousLayerGroups,
@@ -459,8 +460,7 @@ function inspectBubbleLettering(
 
   const fitInput = {
     text,
-    boxWidth: el.width,
-    boxHeight: el.height,
+    ...bubbleBoxBeforeRatio(el, fontSize),
     maxFontSize: fontSize,
     minFontSize: el.autoShrinkMinFontSize ?? BUBBLE_AUTO_SHRINK_MIN_FONT_DEFAULT,
     fontFamily,
@@ -508,8 +508,7 @@ function inspectBubbleLettering(
     !bubbleTextFitsInBox(
       {
         text,
-        boxWidth: el.width,
-        boxHeight: el.height,
+        ...bubbleBoxBeforeRatio(el, fontSize),
         fontFamily,
         fontStyle,
         lineHeight,

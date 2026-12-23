@@ -57,6 +57,8 @@ import {
   planDialogueVerticalRubyOverlayPlacements,
   readDialogueRubySpans,
 } from "../lettering/studio-dialogue-ruby-layout";
+import { bubbleBoxBeforeRatio } from "../lettering/studio-bubble-glyph-ratio";
+import { computeTextScaleTransform, readStudioTextBoxStyleFromElement } from "../lettering/studio-text-box-style";
 import { konvaGradientProps } from "./gradient-engine";
 import { withStudioNodeInteractionGuards } from "./node-props";
 
@@ -195,14 +197,15 @@ export function StudioKonvaBubbleNode({
   // 안쪽 여백: 글자 크기 비례(좌우 대칭, 상<하로 시각 중심 보정).
   const bubbleMaxFontSize = resolveBubbleFontSize(el.fontSize);
   const bubbleBlockAlign = verticalBlockAlign(el.align ?? "center");
+  // 대사의 가로·세로 비율. 줄은 비율로 나눈 상자에서 나누고, 다 놓은 글자를 비율만큼 늘이거나 줄인다.
+  const wordScale = computeTextScaleTransform(readStudioTextBoxStyleFromElement(el));
   const bFs = el.autoShrinkText
     ? fitBubbleFontSize(
         {
           // 세로쓰기는 레거시 전치 문자열이 아니라 **원문 + vertical:true** 로 판정한다
           // (studio-bubble-text-fit 의 vertical 경로 계약 — 전치 근사는 열 수를 잘못 센다).
           text: el.text,
-          boxWidth: el.width,
-          boxHeight: el.height,
+          ...bubbleBoxBeforeRatio(el, bubbleMaxFontSize),
           maxFontSize: bubbleMaxFontSize,
           minFontSize: el.autoShrinkMinFontSize ?? BUBBLE_AUTO_SHRINK_MIN_FONT_DEFAULT,
           fontFamily: bubbleFontFamily,
@@ -366,8 +369,9 @@ export function StudioKonvaBubbleNode({
   );
 
   // Text box + optional horizontal ruby overlays (base stays one KText; vertical uses the column core).
-  const textBoxWidth = bubbleTextBoxWidth(el.width, bFs);
-  const textBoxHeight = bubbleTextBoxHeight(el.height, bFs);
+  const { boxWidth, boxHeight } = bubbleBoxBeforeRatio(el, bFs);
+  const textBoxWidth = bubbleTextBoxWidth(boxWidth, bFs);
+  const textBoxHeight = bubbleTextBoxHeight(boxHeight, bFs);
   const bubbleAlign = el.align ?? "center";
   // 세로쓰기는 studio-vertical-text 코어로 조판한다. 레거시 formatVerticalText 는 "가로 문자열을
   // 전치해 가로 렌더러에 먹이는" 근사라, 상자 높이를 넘는 열이 Konva 의 무음 절단에 그대로
@@ -401,7 +405,7 @@ export function StudioKonvaBubbleNode({
       : measureBubbleTextBlock(
           {
             text: el.text,
-            boxWidth: el.width,
+            boxWidth,
             fontSize: bFs,
             fontFamily: bubbleFontFamily,
             fontStyle: bubbleFontStyle,
@@ -428,6 +432,98 @@ export function StudioKonvaBubbleNode({
         letterSpacing: bubbleLetterSpacingPx,
       })
     : null;
+  const words = (
+    <>
+      {verticalLayout ? (
+        <Group
+          x={bHPad + Math.max(0, (textBoxWidth - verticalLayout.width) / 2)}
+          y={bVPadTop + Math.max(0, (textBoxHeight - verticalLayout.height) / 2)}
+        >
+          {verticalLayout.columns.flatMap((column) =>
+            column.items.map((item, itemIndex) => {
+              const { boxWidth, lineHeight: itemLineHeight, scaleX } = verticalTextItemGeometry(
+                item,
+                bFs,
+              );
+              return (
+                <KText
+                  key={`bubble-vcol-${column.index}-${itemIndex}`}
+                  text={item.text}
+                  x={item.x}
+                  y={item.y}
+                  rotation={item.rotation}
+                  scaleX={scaleX}
+                  {...(item.rotation === 0
+                    ? { width: boxWidth, align: "center" as const, wrap: "none" as const }
+                    : {})}
+                  fontSize={bFs}
+                  fontFamily={bubbleFontFamily}
+                  fontStyle={bubbleFontStyle}
+                  fill={el.textFill}
+                  lineHeight={itemLineHeight}
+                  letterSpacing={item.rotation === 90 ? bubbleLetterSpacingPx : 0}
+                />
+              );
+            }),
+          )}
+          {verticalRuby?.placements.map((placement) => (
+            <KText
+              key={`bubble-vertical-ruby-${placement.spanIndex}-${placement.fragmentIndex}`}
+              name="studio-vertical-ruby"
+              text={[...placement.ruby].join("\n")}
+              x={placement.x}
+              y={placement.y}
+              width={placement.width}
+              height={placement.height}
+              align="center"
+              wrap="none"
+              rotation={0}
+              fontSize={placement.rubyFontSize}
+              fontFamily={bubbleFontFamily}
+              fontStyle={bubbleFontStyle}
+              fill={el.textFill}
+              lineHeight={placement.rubyGlyphAdvance / placement.rubyFontSize}
+              listening={false}
+            />
+          ))}
+        </Group>
+      ) : (
+        <KText
+          text={el.text}
+          width={textBoxWidth}
+          height={textPaintHeight}
+          x={bHPad}
+          y={textPaintY}
+          fontSize={bFs}
+          fontFamily={bubbleFontFamily}
+          fontStyle={bubbleFontStyle}
+          fill={el.textFill}
+          align={bubbleAlign}
+          verticalAlign="middle"
+          lineHeight={bubbleLineHeight}
+          letterSpacing={bubbleLetterSpacingPx}
+        />
+      )}
+      {rubyOverlays.map((placement) => (
+        <KText
+          key={`bubble-ruby-${placement.start}-${placement.end}-${placement.ruby}`}
+          text={placement.ruby}
+          // First-line approximation: y is relative to the text box top (verticalAlign middle
+          // is not re-measured). Honest MVP — multi-line wrap is not modelled.
+          x={bHPad + placement.x}
+          y={bVPadTop + placement.y}
+          width={Math.max(placement.baseWidth, 1)}
+          align="center"
+          wrap="none"
+          fontSize={placement.rubyFontSize}
+          fontFamily={bubbleFontFamily}
+          fontStyle={bubbleFontStyle}
+          fill={el.textFill}
+          listening={false}
+        />
+      ))}
+    </>
+  );
 
   return (
     <Group
@@ -636,94 +732,16 @@ export function StudioKonvaBubbleNode({
           lineCap="round"
         />
       )}
-      {verticalLayout ? (
+      {wordScale.scaleX === 1 && wordScale.scaleY === 1 ? words : (
         <Group
-          x={bHPad + Math.max(0, (textBoxWidth - verticalLayout.width) / 2)}
-          y={bVPadTop + Math.max(0, (textBoxHeight - verticalLayout.height) / 2)}
+          x={bHPad * (1 - wordScale.scaleX)}
+          y={bVPadTop * (1 - wordScale.scaleY)}
+          scaleX={wordScale.scaleX}
+          scaleY={wordScale.scaleY}
         >
-          {verticalLayout.columns.flatMap((column) =>
-            column.items.map((item, itemIndex) => {
-              const { boxWidth, lineHeight: itemLineHeight, scaleX } = verticalTextItemGeometry(
-                item,
-                bFs,
-              );
-              return (
-                <KText
-                  key={`bubble-vcol-${column.index}-${itemIndex}`}
-                  text={item.text}
-                  x={item.x}
-                  y={item.y}
-                  rotation={item.rotation}
-                  scaleX={scaleX}
-                  {...(item.rotation === 0
-                    ? { width: boxWidth, align: "center" as const, wrap: "none" as const }
-                    : {})}
-                  fontSize={bFs}
-                  fontFamily={bubbleFontFamily}
-                  fontStyle={bubbleFontStyle}
-                  fill={el.textFill}
-                  lineHeight={itemLineHeight}
-                  letterSpacing={item.rotation === 90 ? bubbleLetterSpacingPx : 0}
-                />
-              );
-            }),
-          )}
-          {verticalRuby?.placements.map((placement) => (
-            <KText
-              key={`bubble-vertical-ruby-${placement.spanIndex}-${placement.fragmentIndex}`}
-              name="studio-vertical-ruby"
-              text={[...placement.ruby].join("\n")}
-              x={placement.x}
-              y={placement.y}
-              width={placement.width}
-              height={placement.height}
-              align="center"
-              wrap="none"
-              rotation={0}
-              fontSize={placement.rubyFontSize}
-              fontFamily={bubbleFontFamily}
-              fontStyle={bubbleFontStyle}
-              fill={el.textFill}
-              lineHeight={placement.rubyGlyphAdvance / placement.rubyFontSize}
-              listening={false}
-            />
-          ))}
+          {words}
         </Group>
-      ) : (
-        <KText
-          text={el.text}
-          width={textBoxWidth}
-          height={textPaintHeight}
-          x={bHPad}
-          y={textPaintY}
-          fontSize={bFs}
-          fontFamily={bubbleFontFamily}
-          fontStyle={bubbleFontStyle}
-          fill={el.textFill}
-          align={bubbleAlign}
-          verticalAlign="middle"
-          lineHeight={bubbleLineHeight}
-          letterSpacing={bubbleLetterSpacingPx}
-        />
       )}
-      {rubyOverlays.map((placement) => (
-        <KText
-          key={`bubble-ruby-${placement.start}-${placement.end}-${placement.ruby}`}
-          text={placement.ruby}
-          // First-line approximation: y is relative to the text box top (verticalAlign middle
-          // is not re-measured). Honest MVP — multi-line wrap is not modelled.
-          x={bHPad + placement.x}
-          y={bVPadTop + placement.y}
-          width={Math.max(placement.baseWidth, 1)}
-          align="center"
-          wrap="none"
-          fontSize={placement.rubyFontSize}
-          fontFamily={bubbleFontFamily}
-          fontStyle={bubbleFontStyle}
-          fill={el.textFill}
-          listening={false}
-        />
-      ))}
       {tailHandle}
     </Group>
   );

@@ -452,6 +452,26 @@ describe("StudioKonvaBubbleNode text and interaction", () => {
     });
   });
 
+  it("대사의 가로 비율을 줄이면 좁아진 글자로 말풍선 안을 채운다", () => {
+    const plain = bubbleElement({ width: 200, height: 100, fontSize: 20, text: "안녕하세요" });
+    const view = render(<StudioKonvaBubbleNode {...commonProps()} el={plain} />);
+    const before = konvaCapture.texts.at(-1)!;
+    const inset = bubbleHorizontalPadding(20);
+    expect(before.width).toBe(200 - inset * 2);
+    konvaCapture.groups.length = 0;
+    view.rerender(<StudioKonvaBubbleNode {...commonProps()} el={{ ...plain, textHorizontalRatio: 80, textVerticalRatio: 125 }} />);
+    const after = konvaCapture.texts.at(-1)!;
+    const words = konvaCapture.groups.at(-1)!;
+    expect(words).toMatchObject({ scaleX: 0.8, scaleY: 1.25 });
+    // 줄은 더 넓은 상자에서 나누지만, 비율을 곱하면 안쪽 여백에 꼭 맞는다.
+    expect(after.width).toBeCloseTo((200 - inset * 2) / 0.8);
+    const left = (words.x as number) + (after.x as number) * 0.8;
+    expect(left).toBeCloseTo(inset);
+    expect(left + (after.width as number) * 0.8).toBeCloseTo(200 - inset);
+    const top = (words.y as number) + (after.y as number) * 1.25;
+    expect(top).toBeCloseTo(bubbleVerticalPadding(20).top);
+  });
+
   it("shows the selected tail handle and preserves clamping, mirroring, and drag reset", () => {
     const onInteractionBegin = vi.fn(() => true);
     const onInteractionEnd = vi.fn();

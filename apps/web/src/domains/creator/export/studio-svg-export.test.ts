@@ -82,6 +82,7 @@ import {
 
 
 import type { StudioDynamicBrushMaterialIdentity } from "../brush/studio-dry-media-dynamic-bridge";
+import { createStudioStickyNoteElement } from "../workspace/sticky-note";
 import type { StudioTextBoxStyle } from "../lettering/studio-text-box-style";
 import type { DrawEl, El } from "../studio-element-model";
 
@@ -4060,5 +4061,18 @@ describe("결과 메타·헬퍼", () => {
     expect(result.svg).toContain('fill="#fff4b8"');
     expect(result.svg).toContain('fill-opacity="0.85"');
     expect(result.svg).toContain('transform="scale(1.25 0.8)"');
+  });
+
+  it("스티키 노트는 카드와 함께, 말풍선 대사는 비율을 곱해 내보낸다", () => {
+    const note = createStudioStickyNoteElement({ id: "note", x: 40, y: 50, presetId: "sky" });
+    const bubble: SvgExportEl = {
+      id: "b", type: "bubble", variant: "speech", text: "안녕", x: 0, y: 200, width: 200, height: 100, rotation: 0,
+      fill: "#ffffff", textFill: "#111111", fontSize: 20, textHorizontalRatio: 80,
+    };
+    const { svg } = exportPageToSvg(page([note, bubble]));
+    expect(svg).toContain('<rect x="-16" y="-16" width="232" height="128" rx="4" fill="#bae6fd"/>');
+    // 안쪽 여백 12px은 그대로 두고 그 안의 글자만 좁힌다.
+    expect(svg).toContain('<g transform="translate(2.4 0) scale(0.8 1)">');
+    expect(exportPageToSvg(page([{ ...bubble, textHorizontalRatio: 100 }])).svg).not.toContain("scale(");
   });
 });

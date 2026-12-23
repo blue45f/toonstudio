@@ -342,11 +342,22 @@ export interface TextEl {
   stickyNoteFill?: string;
   /** 이 글자를 꾸민 효과음 프리셋. 이야기 편집기가 효과음 글자를 알아보고 다시 꾸밀 때 읽는다. */
   sfxPresetId?: string;
+  /** 글자 뒤에 까는 색 상자. 읽을 때는 `readStudioTextBoxStyleFromElement`를 쓴다. */
+  textBackgroundEnabled?: boolean;
+  textBackgroundColor?: string;
+  textBackgroundAlpha?: number;
+  textBackgroundPaddingPx?: number;
+  /** 글자의 가로·세로 비율(%). 없으면 100이다. */
+  textHorizontalRatio?: number;
+  textVerticalRatio?: number;
   skewX?: number; // 가로 기울임(도, -60..60) — studio-skew 직렬화 규약. 미설정=0.
   skewY?: number; // 세로 기울임(도) — studio-skew 직렬화 규약. 미설정=0.
 }
 
 export interface BubbleEl {
+  /** 대사의 가로·세로 비율(%). 없으면 100이다. */
+  textHorizontalRatio?: number;
+  textVerticalRatio?: number;
   id: string;
   type: "bubble";
   variant: BubbleVariant;

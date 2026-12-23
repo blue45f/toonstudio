@@ -199,6 +199,7 @@ const TEXT_ONLY = {
   flowEllipseHeight: undefined, flowShapeId: undefined, flowShiftX: undefined, flowShiftY: undefined, baselineShift: undefined,
   dominantBaseline: undefined, alignmentBaseline: undefined, glyphOffsets: undefined, dynamicText: undefined, sfxPresetId: undefined,
   stickyNotePresetId: undefined, stickyNoteFill: undefined, skewX: undefined, skewY: undefined,
+  textBackgroundEnabled: undefined, textBackgroundColor: undefined, textBackgroundAlpha: undefined, textBackgroundPaddingPx: undefined,
 } satisfies Record<Exclude<keyof TextEl, keyof BubbleEl>, undefined>;
 
 function textToBubble(

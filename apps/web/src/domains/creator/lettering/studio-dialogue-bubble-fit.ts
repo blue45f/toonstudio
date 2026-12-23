@@ -54,6 +54,7 @@ import {
   type BubbleTextMeasurer,
   type BubbleWebtoonTheme,
 } from "./studio-bubble-text-fit";
+import { bubbleBoxBeforeRatio, bubbleHeightAfterRatio } from "./studio-bubble-glyph-ratio";
 
 // ── 구조 타입 — BubbleEl(studio-element-model)의 핏 판정에 필요한 최소 부분집합 ──
 
@@ -211,10 +212,10 @@ export function previewDialogueBubbleFit(
       const fontFamily = resolveBubbleFontFamily(source.font);
       const fontStyle = resolveBubbleFontStyle(source.fontStyle);
       const letterSpacing = bubbleLetterSpacing(options.theme);
+      const room = bubbleBoxBeforeRatio({ ...source, width: boxWidth, height: boxHeight }, fontSize);
       const fitInput = {
         text: el.text,
-        boxWidth,
-        boxHeight,
+        ...room,
         fontFamily,
         fontStyle,
         lineHeight,
@@ -260,20 +261,20 @@ export function previewDialogueBubbleFit(
       }
 
       // 기본 모드 — 커밋 때 늘어날 높이를 미리 계산해 부족분을 숫자로 준다.
-      const requiredHeight = fitBubbleBoxHeightToText(
+      const requiredHeight = bubbleHeightAfterRatio(source, fontSize, fitBubbleBoxHeightToText(
         {
           text: el.text,
-          boxWidth,
+          boxWidth: room.boxWidth,
           fontSize,
           fontFamily,
           fontStyle,
           lineHeight,
           letterSpacing,
           vertical: source.vertical,
-          minHeight: boxHeight,
+          minHeight: room.boxHeight,
         },
         measurer
-      );
+      ));
       const overflowPx = Math.max(1, Math.ceil(requiredHeight - boxHeight));
       warnings.push({
         ...base,

@@ -9,6 +9,8 @@
 export const STUDIO_CRDT_TEXT_LAYOUT_CAPABILITY = "studio-crdt-text-layout-v1";
 /** 구간 서식·글자 이동·외곽선 순서와 보조 꼬리의 부착 대상을 읽는 편집기가 알리는 기능 이름. */
 export const STUDIO_CRDT_LETTERING_CAPABILITY = "studio-crdt-lettering-v1";
+/** 글자 뒤의 색 상자와 글자의 가로·세로 비율을 읽는 편집기가 알리는 기능 이름. */
+export const STUDIO_CRDT_TEXT_BOX_CAPABILITY = "studio-crdt-text-box-v1";
 
 type Check = (value: unknown) => boolean;
 interface LetteringProperty {
@@ -57,10 +59,12 @@ const spansOf = (required: Fields, optional?: Fields): Check => {
 const FONT_STYLE = oneOf("normal", "bold", "italic", "bold italic");
 const layout = (accepts: Check): LetteringProperty => ({ accepts, reader: STUDIO_CRDT_TEXT_LAYOUT_CAPABILITY });
 const lettering = (accepts: Check): LetteringProperty => ({ accepts, reader: STUDIO_CRDT_LETTERING_CAPABILITY });
+const textBox = (accepts: Check): LetteringProperty => ({ accepts, reader: STUDIO_CRDT_TEXT_BOX_CAPABILITY });
 const everyReader = (accepts: Check): LetteringProperty => ({ accepts, reader: null });
 
 const RANGE_FORMATS = lettering(spansOf({}, { fontSize: isSize, fontStyle: FONT_STYLE, textColor: isLabel }));
 const RUBY_SPANS = everyReader(spansOf({ ruby: isPlainText(MAX_RUBY_LENGTH) }));
+const GLYPH_RATIOS = { textHorizontalRatio: textBox(isSize), textVerticalRatio: textBox(isSize) };
 
 const PROPERTIES: Readonly<Record<"text" | "bubble", Readonly<Record<string, LetteringProperty>>>> = {
   text: {
@@ -78,10 +82,16 @@ const PROPERTIES: Readonly<Record<"text" | "bubble", Readonly<Record<string, Let
     glyphOffsets: lettering(listOf(isRecordOf({ dx: isNumber, dy: isNumber }))),
     dynamicText: lettering(isBoolean),
     sfxPresetId: lettering(isPlainText(MAX_ID_LENGTH)),
+    textBackgroundEnabled: textBox(isBoolean),
+    textBackgroundColor: textBox(isLabel),
+    textBackgroundAlpha: textBox(isSize),
+    textBackgroundPaddingPx: textBox(isSize),
+    ...GLYPH_RATIOS,
     rangeFormats: RANGE_FORMATS,
     rubySpans: RUBY_SPANS,
   },
   bubble: {
+    ...GLYPH_RATIOS,
     extraTailAnchorIds: lettering(listOf(isPlainText(MAX_ID_LENGTH), MAX_TAIL_ANCHORS)),
     extraTailAnchorPoints: lettering(listOf(isRecordOf({ x: isNumber, y: isNumber }), MAX_TAIL_ANCHORS)),
     rangeFormats: RANGE_FORMATS,

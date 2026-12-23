@@ -22,6 +22,7 @@ import {
   measureBubbleTextBlock,
   resolveBubbleFontSize,
 } from "./studio-bubble-text-fit";
+import { bubbleBoxBeforeRatio } from "./studio-bubble-glyph-ratio";
 
 import type {
   StudioNodeLike,
@@ -95,6 +96,7 @@ interface StudioOverlayMatrixTransformLike {
 
 interface StudioOverlayContainerNodeLike extends StudioNodeLike {
   findOne?(selector: string): unknown;
+  find?(selector: string): readonly unknown[];
 }
 
 interface StudioOverlayTextNodeLike extends StudioNodeLike {
@@ -178,10 +180,10 @@ function resolveOverlayTextNode(
     const found = typeof group.findOne === "function" ? group.findOne("Text") : null;
     return isOverlayTextNode(found) ? found : null;
   }
-  if (el.type === "text" || el.type === "sticker") {
-    return isOverlayTextNode(raw) ? raw : null;
-  }
-  return null;
+  if (isOverlayTextNode(raw)) return raw;
+  // 배경 상자나 비율이 있는 글자는 상자와 함께 묶여 있다. 여러 조각으로 나눠 그린 글자는 한 줄 입력으로 고칠 수 없다.
+  const inside = (raw as StudioOverlayContainerNodeLike).find?.("Text") ?? [];
+  return inside.length === 1 && isOverlayTextNode(inside[0]) ? inside[0] : null;
 }
 
 function readOverlayVisual(textNode: StudioOverlayTextNodeLike): OverlayVisual {
@@ -313,8 +315,7 @@ export default function StudioTextEditOverlay({
         ? fitBubbleFontSize(
             {
               text: nextValue,
-              boxWidth: el.width,
-              boxHeight: el.height,
+              ...bubbleBoxBeforeRatio(el, maxFontSize),
               maxFontSize,
               minFontSize: el.autoShrinkMinFontSize ?? BUBBLE_AUTO_SHRINK_MIN_FONT_DEFAULT,
               fontFamily,
@@ -327,7 +328,8 @@ export default function StudioTextEditOverlay({
         : maxFontSize;
       const hPad = bubbleHorizontalPadding(fontSize);
       const { top } = bubbleVerticalPadding(fontSize);
-      const boxHeight = bubbleTextBoxHeight(el.height, fontSize);
+      const room = bubbleBoxBeforeRatio(el, fontSize);
+      const boxHeight = bubbleTextBoxHeight(room.boxHeight, fontSize);
       // "크기 고정"(autoShrinkText)은 상자를 넘지 않겠다고 사용자가 고른 모드라 그대로 두고,
       // 기본 모드에서는 실제 필요한 블록 높이만큼 페인트 상자를 넓혀 절단을 막는다(중심 보정
       // 포함 — StudioKonvaBubbleNode 의 textPaintHeight/textPaintY 와 같은 계산이다).
@@ -339,7 +341,7 @@ export default function StudioTextEditOverlay({
               measureBubbleTextBlock(
                 {
                   text: nextValue,
-                  boxWidth: el.width,
+                  boxWidth: room.boxWidth,
                   fontSize,
                   fontFamily,
                   fontStyle,
@@ -353,7 +355,7 @@ export default function StudioTextEditOverlay({
       textNode.fontSize(fontSize);
       textNode.x(hPad);
       textNode.y(top - (paintHeight - boxHeight) / 2);
-      textNode.width(bubbleTextBoxWidth(el.width, fontSize));
+      textNode.width(bubbleTextBoxWidth(room.boxWidth, fontSize));
       textNode.height(paintHeight);
     }
     textNode.getLayer()?.batchDraw();

@@ -212,11 +212,14 @@ describe("Studio Konva lettering node boundary", () => {
     const nodes = moduleShape("../StudioKonvaTextNodes.tsx");
 
     expect(nodes.valueImports).toEqual([
+      // 배경 상자는 그려진 글자의 크기를 재서 맞춘다.
+      "react",
       "react-konva/lib/ReactKonvaCore",
       "./lettering/studio-bubble-text-runtime",
       // Shared horizontal + vertical-rl ruby overlay planners.
       "./lettering/studio-dialogue-ruby-layout",
       "./lettering/studio-text-baseline-shift",
+      "./lettering/studio-text-box-style",
       "./lettering/studio-glyph-offset",
       "./lettering/studio-text-range-runs",
       "./lettering/studio-text-box-wrap",
@@ -296,6 +299,8 @@ describe("Studio Konva lettering node boundary", () => {
       "../lettering/studio-bubble-text-runtime",
       // Shared horizontal + vertical-rl ruby overlay planners.
       "../lettering/studio-dialogue-ruby-layout",
+      "../lettering/studio-bubble-glyph-ratio",
+      "../lettering/studio-text-box-style",
       "./gradient-engine",
       "./node-props",
     ]);

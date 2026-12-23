@@ -172,7 +172,7 @@ function serializeText(ctx: ExportCtx, el: SvgTextElLike): string {
       boxStyle,
     );
     const bgRect = bg
-      ? `<rect x="${fmt(bg.x)}" y="${fmt(bg.y)}" width="${fmt(bg.width)}" height="${fmt(bg.height)}" fill="${escapeXml(bg.hexColor)}"${bg.alpha !== 1 ? att("fill-opacity", bg.alpha) : ""}/>`
+      ? `<rect x="${fmt(bg.x)}" y="${fmt(bg.y)}" width="${fmt(bg.width)}" height="${fmt(bg.height)}"${bg.cornerRadius ? att("rx", bg.cornerRadius) : ""} fill="${escapeXml(bg.hexColor)}"${bg.alpha !== 1 ? att("fill-opacity", bg.alpha) : ""}/>`
       : "";
     return `${bgRect}${scaled}`;
   };
@@ -499,8 +499,11 @@ function serializeBubble(ctx: ExportCtx, el: SvgBubbleElLike): string {
   const lineHeight = el.lineHeight ?? (el.vertical ? 1.4 : theme === "soft" ? 1.35 : theme === "vivid" ? 1.2 : 1.25);
   const letterSpacing = theme === "vivid" ? 0 : 0.3;
   const content = el.text;
-  const boxWidth = Math.max(8, el.width - bHPad * 2);
-  const boxHeight = Math.max(8, el.height - (bVPadTop + bVPadBot));
+  // 대사의 가로·세로 비율. 비율로 나눈 상자에 놓고 다시 늘이거나 줄인다(StudioKonvaBubbleNode와 같다).
+  const { scaleX, scaleY } = computeTextScaleTransform(readStudioTextBoxStyleFromElement(el));
+  const words: string[] = [];
+  const boxWidth = Math.max(8, el.width - bHPad * 2) / scaleX;
+  const boxHeight = Math.max(8, el.height - (bVPadTop + bVPadBot)) / scaleY;
   const bubbleFontStyle = el.fontStyle ?? "bold";
   const rubySpans = readDialogueRubySpans(el.rubySpans);
   if (el.vertical && content.trim().length > 0) {
@@ -546,12 +549,12 @@ function serializeBubble(ctx: ExportCtx, el: SvgBubbleElLike): string {
     });
     const verticalX = bHPad + Math.max(0, (boxWidth - verticalLayout.width) / 2);
     const verticalY = bVPadTop + Math.max(0, (boxHeight - verticalLayout.height) / 2);
-    body.push(`<g transform="translate(${fmt(verticalX)} ${fmt(verticalY)})">${baseMarkup}${rubyMarkup}</g>`);
+    words.push(`<g transform="translate(${fmt(verticalX)} ${fmt(verticalY)})">${baseMarkup}${rubyMarkup}</g>`);
   } else if (content.trim().length > 0) {
     if (content.split("\n").some((line) => estimateLineWidth(line, bFs, letterSpacing) > boxWidth * 1.02)) {
       addSkip(ctx, el, "approximated", { code: "manualWrapOnly", params: { variant: "bubble" } });
     }
-    body.push(
+    words.push(
       textBlockMarkup({
         text: content,
         x: bHPad,
@@ -580,7 +583,7 @@ function serializeBubble(ctx: ExportCtx, el: SvgBubbleElLike): string {
     } else if (rubySpans) {
       addSkip(ctx, el, "skipped", { code: "rubyRangeMissing", params: { variant: "bubble" } });
     }
-    body.push(horizontalRubyBlockMarkup(horizontalRuby, {
+    words.push(horizontalRubyBlockMarkup(horizontalRuby, {
       offsetX: bHPad,
       offsetY: bVPadTop,
       fontFamily,
@@ -589,6 +592,8 @@ function serializeBubble(ctx: ExportCtx, el: SvgBubbleElLike): string {
     }));
   }
 
+  body.push(scaleX === 1 && scaleY === 1 ? words.join("")
+    : `<g transform="translate(${fmt(bHPad * (1 - scaleX))} ${fmt(bVPadTop * (1 - scaleY))}) scale(${fmt(scaleX)} ${fmt(scaleY)})">${words.join("")}</g>`);
   const transform = nodeTransform(el.x, el.y, el.rotation);
   const opacity = el.opacity ?? 1;
   return `<g${transform ? att("transform", transform) : ""}${opacity !== 1 ? att("opacity", opacity) : ""}>${body.join("")}</g>`;

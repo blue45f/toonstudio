@@ -14,6 +14,7 @@ import {
   resolveBubbleFontStyle,
   resolveBubbleLineHeight,
 } from "../lettering/studio-bubble-text-fit";
+import { bubbleBoxBeforeRatio, bubbleHeightAfterRatio } from "../lettering/studio-bubble-glyph-ratio";
 import type {
   StudioDialogueImportApplyResult,
   StudioDialogueImportMatchMode,
@@ -330,10 +331,11 @@ export function computeStudioBubbleFitHeight(input: {
   if (!input.selected || input.selected.type !== "bubble" || isEffectivelyLocked(input.selected, input.groups)) {
     return null;
   }
+  const fontSize = resolveBubbleFontSize(input.selected.fontSize);
   const height = estimateBubbleHeight(
     input.selected.text,
-    input.selected.width,
-    resolveBubbleFontSize(input.selected.fontSize),
+    bubbleBoxBeforeRatio(input.selected, fontSize).boxWidth,
+    fontSize,
     resolveBubbleLineHeight({
       lineHeight: input.selected.lineHeight,
       vertical: input.selected.vertical,
@@ -346,7 +348,7 @@ export function computeStudioBubbleFitHeight(input: {
       vertical: input.selected.vertical,
     },
   );
-  return { id: input.selected.id, height };
+  return { id: input.selected.id, height: bubbleHeightAfterRatio(input.selected, fontSize, height) };
 }
 
 export function buildStudioFxOverlayImageElement(input: {

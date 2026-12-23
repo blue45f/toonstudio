@@ -21,6 +21,7 @@ import type { El } from "./studio-element-model";
 
 const konvaCapture = vi.hoisted(() => ({
   groups: [] as Record<string, unknown>[],
+  rects: [] as Record<string, unknown>[],
   textPaths: [] as Record<string, unknown>[],
   texts: [] as Record<string, unknown>[],
 }));
@@ -43,6 +44,7 @@ vi.mock("react-konva/lib/ReactKonvaCore", async () => {
   };
   return {
     Group: container(konvaCapture.groups),
+    Rect: primitive(konvaCapture.rects),
     Text: primitive(konvaCapture.texts),
     TextPath: primitive(konvaCapture.textPaths),
   };
@@ -102,6 +104,7 @@ function latest<T>(values: readonly T[], label: string): T {
 
 beforeEach(() => {
   konvaCapture.groups.length = 0;
+  konvaCapture.rects.length = 0;
   konvaCapture.textPaths.length = 0;
   konvaCapture.texts.length = 0;
 });
@@ -157,6 +160,39 @@ describe("StudioKonvaTextNode", () => {
       curvedEvent,
       { minFontSize: 10 },
     );
+  });
+
+  it("배경 상자나 비율이 있는 글자는 바깥 묶음 하나로 고르고 옮긴다", () => {
+    const props = commonProps();
+    render(
+      <StudioKonvaTextNode
+        {...props}
+        el={textElement({
+          rotation: 15, opacity: 0.5, textBackgroundEnabled: true, textBackgroundColor: "#fff4b8", textBackgroundAlpha: 0.85, textHorizontalRatio: 80,
+        })}
+      />,
+    );
+    const [outer, words] = konvaCapture.groups as [Record<string, unknown>, Record<string, unknown>];
+    expect(outer).toMatchObject({ studioElementId: "text-1", x: 10, y: 20, width: 220, rotation: 15, opacity: 0.5, draggable: true });
+    expect(words).toMatchObject({ scaleX: 0.8, scaleY: 1, listening: false });
+    expect(latest(konvaCapture.rects, "box")).toMatchObject({ fill: "#fff4b8", opacity: 0.85, cornerRadius: 0 });
+    // 안쪽 글자는 제자리에 똑바로 놓이고, 요소를 찾는 이름표를 달지 않는다.
+    const text = latest(konvaCapture.texts, "words");
+    expect(text).toMatchObject({ text: "대사", x: 0, y: 0, rotation: 0, opacity: 1, width: 220 });
+    expect(text.studioElementId).toBeUndefined();
+    const event = { target: "outer" };
+    (outer as { onTransformEnd: (event: unknown) => void }).onTransformEnd(event);
+    expect(props.onCommitTransform).toHaveBeenCalledWith("text-1", 32, event, { minFontSize: 10, patchWidth: true });
+  });
+
+  it("스티키 노트는 카드와 함께, 보통 글자는 예전 그대로 한 노드로 그린다", () => {
+    const view = render(<StudioKonvaTextNode {...commonProps()} el={textElement({ stickyNoteFill: "#fef08a", stickyNotePresetId: "lemon" })} />);
+    expect(latest(konvaCapture.rects, "card")).toMatchObject({ fill: "#fef08a", opacity: 1, cornerRadius: 4 });
+    konvaCapture.groups.length = 0;
+    konvaCapture.rects.length = 0;
+    view.rerender(<StudioKonvaTextNode {...commonProps()} el={textElement({ textHorizontalRatio: 100 })} />);
+    expect([konvaCapture.groups.length, konvaCapture.rects.length]).toEqual([0, 0]);
+    expect(latest(konvaCapture.texts, "plain")).toMatchObject({ studioElementId: "text-1", x: 10, y: 20 });
   });
 
   it("sizes the curved path by the measured text, not by the element box (D6)", () => {
