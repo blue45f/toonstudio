@@ -35,6 +35,7 @@ import type { StudioToolBeltContentProps } from "../StudioToolBeltContent";
 import { BUBBLE_VARIANTS, type BubbleVariant } from "../studio-assets";
 
 import { useT } from "@/shared/lib/i18n";
+import { withLineBreaks } from "@/shared/lib/text";
 import { cn } from "@/shared/lib/utils";
 
 import "./studio-bubble-tool-i18n";
@@ -287,11 +288,11 @@ export function StudioBubbleToolPopoverBody({
               insertDialogueScript();
             }
           }}
-          placeholder={localizeText(
+          placeholder={withLineBreaks(localizeText(
             t,
             "민수: 안녕?\n지영: 오랜만이야\n(잠시 후)",
             "studio.bubble.inputPlaceholder",
-          )}
+          ))}
           spellCheck
           rows={3}
           aria-label={localizeText(t, "대사 스크립트", "studio.bubble.inputAria")}

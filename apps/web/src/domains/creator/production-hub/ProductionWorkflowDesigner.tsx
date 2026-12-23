@@ -31,6 +31,7 @@ import { moveProductionItem } from "./production-workboard-model";
 import type { ProductionClientCommand } from "./production-api";
 import { productionErrorMessage } from "./production-error-message";
 import { buttonClass } from "@/shared/components/ui/button-utils";
+import { withLineBreaks } from "@/shared/lib/text";
 import { cn } from "@/shared/lib/utils";
 import { hubText } from "./production-hub-text";
 
@@ -516,9 +517,9 @@ export function ProductionWorkflowDesigner({ aggregate, canManage, execute, onCl
                   className={cn(FIELD, "mt-2 min-h-28 resize-y")}
                   value={active.completionCriteria.join("\n")}
                   onChange={(event) => patch({ completionCriteria: event.target.value.split("\n") })}
-                  placeholder={productionText(
+                  placeholder={withLineBreaks(productionText(
                     "파일 규격 확인\\n검수 의견 반영\\n다음 담당자에게 전달할 내용 정리",
-                  )}
+                  ))}
                 />
               </label>
               <button type="button" disabled={!canManage || busy || profile.steps.length >= 32}
