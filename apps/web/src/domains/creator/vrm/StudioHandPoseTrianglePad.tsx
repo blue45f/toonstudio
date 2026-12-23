@@ -54,6 +54,8 @@ export function StudioHandPoseTrianglePad({
   onToggleFingerLock,
 }: StudioHandPoseTrianglePadProps) {
   const padRef = useRef<HTMLDivElement | null>(null);
+  /** 패드를 누른 손가락 · 펜 하나만 따라간다. */
+  const dragPointerRef = useRef<number | null>(null);
   const evaluation = useMemo(
     () => evaluateHandTrianglePose(point, side, lockedFingers, lockedBaselineRotations),
     [point, side, lockedFingers, lockedBaselineRotations],
@@ -67,12 +69,20 @@ export function StudioHandPoseTrianglePad({
 
   const handlePointer = (event: PointerEvent<HTMLDivElement>) => {
     if (disabled || !padRef.current) return;
-    if (event.type === "pointermove" && (event.buttons & 1) === 0) return;
+    if (event.type === "pointerdown" && event.button === 0 && dragPointerRef.current === null) {
+      dragPointerRef.current = event.pointerId;
+      event.currentTarget.setPointerCapture?.(event.pointerId);
+    }
+    if (dragPointerRef.current !== event.pointerId) return;
     const rect = padRef.current.getBoundingClientRect();
     if (rect.width <= 0 || rect.height <= 0) return;
     const nx = (event.clientX - rect.left) / rect.width;
     const ny = (event.clientY - rect.top) / rect.height;
     commitPoint({ x: nx, y: ny });
+  };
+
+  const releasePointer = (event: PointerEvent<HTMLDivElement>) => {
+    if (dragPointerRef.current === event.pointerId) dragPointerRef.current = null;
   };
 
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -151,8 +161,11 @@ export function StudioHandPoseTrianglePad({
         aria-valuetext={`${evaluation.dominantPoseKo} (펴기 ${Math.round(evaluation.weights.open * 100)}%, 쥐기 ${Math.round(evaluation.weights.fist * 100)}%, 가리키기 ${Math.round(evaluation.weights.point * 100)}%, 집기 ${Math.round(evaluation.weights.pinch * 100)}%)`}
         onPointerDown={handlePointer}
         onPointerMove={handlePointer}
+        onPointerUp={releasePointer}
+        onPointerCancel={releasePointer}
+        onLostPointerCapture={releasePointer}
         onKeyDown={handleKeyDown}
-        className="relative mt-2.5 aspect-[1.15/1] w-full cursor-crosshair select-none rounded-lg border border-line bg-panel focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+        className="relative mt-2.5 aspect-[1.15/1] w-full touch-none cursor-crosshair select-none rounded-lg border border-line bg-panel focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
       >
         <svg viewBox="0 0 100 100" className="size-full" aria-hidden="true">
           <polygon

@@ -51,7 +51,7 @@ type DrawerMode = CharacterShaperReferenceDrawerProps["mode"];
 const TABS: readonly { readonly id: DrawerMode; readonly label: string; readonly hint: string }[] = [
   { id: "reference", label: "참고 이미지 AI 추천", hint: "이미지와 닮은 프리셋을 찾고 색을 뽑아요" },
   { id: "photo", label: "사진 포즈", hint: "사진 속 자세를 읽어 모델에 적용해요" },
-  { id: "webcam", label: "웹캠", hint: "카메라로 표정과 머리 각도를 따라 해요" },
+  { id: "webcam", label: "웹캠", hint: "카메라로 표정과 몸, 손 모양을 따라 해요" },
 ];
 
 const ON_DEVICE_NOTE = "MediaPipe 이미지 임베더 · 기기 내 처리 · 업로드 없음";

@@ -45,7 +45,8 @@ export function CharacterFaceMatchManualPoints({ file, width, height, points, on
   const frameRef = useRef<HTMLDivElement>(null);
   const [url, setUrl] = useState<string | null>(null);
   const [active, setActive] = useState<FaceMatchManualPointId>("eyeA");
-  const [dragging, setDragging] = useState<FaceMatchManualPointId | null>(null);
+  /** 점을 잡은 손가락 · 펜 하나만 따라간다. 놓을 때까지 다른 손가락과 손바닥은 듣지 않는다. */
+  const [dragging, setDragging] = useState<{ id: FaceMatchManualPointId; pointerId: number } | null>(null);
   const [announcement, setAnnouncement] = useState("");
 
   useEffect(() => {
@@ -77,20 +78,20 @@ export function CharacterFaceMatchManualPoints({ file, width, height, points, on
   };
 
   const onFramePointerDown = (event: PointerEvent<HTMLDivElement>) => {
-    if (event.target !== event.currentTarget && !(event.target instanceof HTMLImageElement)) return;
+    if (dragging || (event.target !== event.currentTarget && !(event.target instanceof HTMLImageElement))) return;
     const at = toImage(event);
     if (at) commit(placeFaceMatchManualPoint(points, active, at.x, at.y, width, height), active);
   };
 
   const onFramePointerMove = (event: PointerEvent<HTMLElement>) => {
-    if (!dragging) return;
+    if (dragging?.pointerId !== event.pointerId) return;
     const at = toImage(event);
-    if (at) onChange(placeFaceMatchManualPoint(points, dragging, at.x, at.y, width, height));
+    if (at) onChange(placeFaceMatchManualPoint(points, dragging.id, at.x, at.y, width, height));
   };
 
-  const endDrag = () => {
-    if (!dragging) return;
-    setAnnouncement(describeFaceMatchManualPoint(dragging, points, width, height));
+  const endDrag = (event: PointerEvent<HTMLElement>) => {
+    if (dragging?.pointerId !== event.pointerId) return;
+    setAnnouncement(describeFaceMatchManualPoint(dragging.id, points, width, height));
     setDragging(null);
   };
 
@@ -124,12 +125,14 @@ export function CharacterFaceMatchManualPoints({ file, width, height, points, on
               onKeyDown={(event) => onPointKeyDown(id, event)}
               onPointerDown={(event) => {
                 event.stopPropagation();
+                if (dragging) return;
                 event.currentTarget.setPointerCapture?.(event.pointerId);
                 setActive(id);
-                setDragging(id);
+                setDragging({ id, pointerId: event.pointerId });
               }}
               onPointerMove={onFramePointerMove}
               onPointerUp={endDrag}
+              onLostPointerCapture={endDrag}
               className={cn(
                 "absolute grid size-6 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-2 border-panel text-xs font-bold text-on-accent shadow",
                 POINT_TONE[id],
