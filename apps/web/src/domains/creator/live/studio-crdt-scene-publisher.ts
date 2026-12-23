@@ -2,29 +2,25 @@ import { applyStudioBg3dBundlePublication } from "./studio-crdt-bg3d-bundle-pref
 import { planStudioCrdtOrderMoves } from "./studio-crdt-order-moves";
 import { asStudioCrdtDocumentHost } from "./studio-crdt-document-host";
 import { planStudioCrdtBg3dBundleDiff } from "./studio-crdt-bg3d-bundle-refs";
-import {
-  migrateStudioShared3dStageCollectionDocument,
-  studioShared3dStageVisibilityOverlayElementIds,
-} from "../workspace/shared-3d-stage-collection";
+import { isSameStudioCrdtJson } from "./studio-crdt-json-value";
+import { migrateStudioShared3dStageCollectionDocument } from "../workspace/shared-3d-stage-collection";
 
 import {
-  studioLayerGroupToCrdtGroup,
-  studioDrawElementToCrdtStroke,
-  studioElementToCrdtSceneElement,
-  studioPageToCrdtPage,
-  type StudioCrdtCompatibleDrawElement,
-  type StudioCrdtCompatibleElement,
-  type StudioCrdtCompatibleOrderedPage,
-} from "./studio-crdt-page-bridge";
+  studioCrdtDrawTransition,
+  studioCrdtLayerGroupTransition,
+  studioCrdtPageTransition,
+  studioCrdtSceneTransition,
+  type StudioCrdtDrawTransition,
+  type StudioCrdtLayerGroupTransition,
+  type StudioCrdtSceneTransition,
+} from "./studio-crdt-publish-inputs";
 import { StudioCrdtScenePublishError } from "./studio-crdt-scene-publisher-error";
-import { studioCrdtLayerGroupKey } from "./studio-crdt-scene-schema";
 
+import type { StudioCrdtCompatibleElement, StudioCrdtCompatibleOrderedPage } from "./studio-crdt-page-bridge";
 import type {
   StudioCrdtDocument,
   StudioCrdtDrawStrokePayload,
   StudioCrdtJsonObject,
-  StudioCrdtLayerGroupInput,
-  StudioCrdtSceneElementInput,
   StudioCrdtStrokePayloadKey,
 } from "./studio-crdt-document";
 
@@ -62,33 +58,13 @@ const STROKE_SAMPLE_KEYS = [
   "tangentialPressures",
 ] as const satisfies readonly StudioCrdtStrokePayloadKey[];
 
-function jsonValueEqual(left: unknown, right: unknown): boolean {
-  if (Object.is(left, right)) return true;
-  if (Array.isArray(left) || Array.isArray(right)) {
-    return Array.isArray(left) && Array.isArray(right) && left.length === right.length &&
-      left.every((value, index) => jsonValueEqual(value, right[index]!));
-  }
-  if (
-    left === null || right === null || typeof left !== "object" || typeof right !== "object"
-  ) {
-    return false;
-  }
-  const leftRecord = left as Record<string, unknown>;
-  const rightRecord = right as Record<string, unknown>;
-  const leftKeys = Object.keys(leftRecord).sort();
-  const rightKeys = Object.keys(rightRecord).sort();
-  return leftKeys.length === rightKeys.length &&
-    leftKeys.every((key, index) => key === rightKeys[index] &&
-      jsonValueEqual(leftRecord[key], rightRecord[key]));
-}
-
 function diffStrokePayloadKeys(previous: StudioCrdtDrawStrokePayload, next: StudioCrdtDrawStrokePayload): StudioCrdtStrokePayloadKey[] {
   const previousRecord = previous as unknown as Record<string, unknown>;
   const nextRecord = next as unknown as Record<string, unknown>;
   const keys = new Set([...Object.keys(previousRecord), ...Object.keys(nextRecord)]);
   const changed: StudioCrdtStrokePayloadKey[] = [];
   for (const key of keys) {
-    if (!jsonValueEqual(previousRecord[key], nextRecord[key])) {
+    if (!isSameStudioCrdtJson(previousRecord[key], nextRecord[key])) {
       changed.push(key as StudioCrdtStrokePayloadKey);
     }
   }
@@ -113,60 +89,12 @@ function diffProperties(
       unset.push(key);
       continue;
     }
-    if (!(key in previous) || !jsonValueEqual(previous[key]!, next[key]!)) {
+    if (!(key in previous) || !isSameStudioCrdtJson(previous[key]!, next[key]!)) {
       set[key] = next[key]!;
       changed.push(key);
     }
   }
   return { set, unset, changed };
-}
-
-function isCompatibleDrawElement<TElement extends StudioCrdtCompatibleElement>(
-  element: TElement
-): element is TElement & StudioCrdtCompatibleDrawElement {
-  return element.type === "draw";
-}
-
-function supportedSceneInputs<
-  TElement extends StudioCrdtCompatibleElement,
-  TPage extends StudioCrdtCompatibleOrderedPage<TElement>,
->(pages: readonly TPage[]): Map<string, StudioCrdtSceneElementInput> {
-  const result = new Map<string, StudioCrdtSceneElementInput>();
-  for (const page of pages) {
-    const stageVisibilityElementIds = studioShared3dStageVisibilityOverlayElementIds(
-      page.shared3dStage,
-      page.elements,
-    );
-    for (const element of page.elements) {
-      if (isCompatibleDrawElement(element)) continue;
-      if (result.has(element.id)) throw new StudioCrdtScenePublishError("duplicate-scene-element-id");
-      // `hidden` remains the artist-authored visibility scalar. A Shared Stage receipt owns only a
-      // derived overlay, so connect/unlink never creates a cross-root LWW race between the element
-      // scalar and the remove-wins receipt events.
-      const persistentElement = stageVisibilityElementIds.has(element.id)
-        ? { ...element, hidden: false }
-        : element;
-      result.set(
-        element.id,
-        studioElementToCrdtSceneElement(page.id, persistentElement)
-      );
-    }
-  }
-  return result;
-}
-
-function sharedStageVisibilityElementIds<
-  TElement extends StudioCrdtCompatibleElement,
-  TPage extends StudioCrdtCompatibleOrderedPage<TElement>,
->(pages: readonly TPage[]): Set<string> {
-  const result = new Set<string>();
-  for (const page of pages) {
-    for (const id of studioShared3dStageVisibilityOverlayElementIds(
-      page.shared3dStage,
-      page.elements,
-    )) result.add(id);
-  }
-  return result;
 }
 
 function removesSharedStageAuthority(
@@ -187,50 +115,6 @@ function removesSharedStageAuthority(
     receiptRuntimeById.get(receipt.elementId) !== receipt.modelRuntimeKey);
 }
 
-function supportedLayerGroupInputs<
-  TElement extends StudioCrdtCompatibleElement,
-  TPage extends StudioCrdtCompatibleOrderedPage<TElement>,
->(pages: readonly TPage[]): Map<string, StudioCrdtLayerGroupInput> {
-  const result = new Map<string, StudioCrdtLayerGroupInput>();
-  for (const page of pages) {
-    for (const group of page.groups ?? []) {
-      const key = studioCrdtLayerGroupKey(page.id, group.id);
-      if (result.has(key)) throw new StudioCrdtScenePublishError("duplicate-layer-group-id");
-      result.set(key, studioLayerGroupToCrdtGroup(page.id, group));
-    }
-  }
-  return result;
-}
-
-interface StudioCrdtDrawLocation {
-  pageId: string;
-  layerId: string;
-  element: StudioCrdtCompatibleDrawElement;
-}
-
-function supportedDrawInputs<
-  TElement extends StudioCrdtCompatibleElement,
-  TPage extends StudioCrdtCompatibleOrderedPage<TElement>,
->(pages: readonly TPage[]): Map<string, StudioCrdtDrawLocation> {
-  const result = new Map<string, StudioCrdtDrawLocation>();
-  for (const page of pages) {
-    for (const element of page.elements) {
-      if (!isCompatibleDrawElement(element)) continue;
-      if (result.has(element.id)) throw new StudioCrdtScenePublishError("duplicate-draw-id");
-      result.set(element.id, {
-        pageId: page.id,
-        layerId: element.groupId ?? "page-root",
-        element,
-      });
-    }
-  }
-  return result;
-}
-
-function drawInput(location: StudioCrdtDrawLocation) {
-  return studioDrawElementToCrdtStroke(location.pageId, location.element);
-}
-
 /**
  * Publishes draw payload edits using document-global identity. The global comparison is important:
  * a stroke moved from page A to B is a reparent, not a delete on A followed by a resurrection on B.
@@ -245,46 +129,50 @@ export function publishStudioCrdtDrawGraphDiff<
   nextPages: readonly TPage[],
   options: StudioCrdtDrawPublishOptions = {}
 ): number {
-  const previous = supportedDrawInputs(previousPages);
-  const next = supportedDrawInputs(nextPages);
-  const registerNewDraws = options.registerNewDraws ?? true;
+  return publishDrawRecords(document, studioCrdtDrawTransition(previousPages, nextPages), options.registerNewDraws ?? true);
+}
+
+function publishDrawRecords(
+  document: StudioCrdtDocument,
+  { previous, next, touched }: StudioCrdtDrawTransition,
+  registerNewDraws: boolean,
+): number {
   let mutations = 0;
 
-  for (const [id, previousLocation] of previous) {
+  for (const id of previous.ids()) {
     if (next.has(id)) continue;
     let current = document.getStroke(id, true);
     if (!current) {
-      document.replaceStroke(drawInput(previousLocation));
+      document.replaceStroke(previous.getForDeletion(id));
       mutations += 1;
       current = document.getStroke(id, true);
     }
     if (current && !current.deleted && document.deleteStroke(id)) mutations += 1;
   }
 
-  for (const [id, nextLocation] of next) {
-    const previousLocation = previous.get(id) ?? null;
+  for (const { id, next: nextInput, previous: previousInput, added } of touched) {
     const current = document.getStroke(id, true);
-    const nextInput = drawInput(nextLocation);
-    const previousInput = previousLocation ? drawInput(previousLocation) : null;
-    const changedPayloadKeys = previousInput
-      ? diffStrokePayloadKeys(previousInput.payload, nextInput.payload)
+    // 보낼 수 없던 획을 고친 것이면 견줄 옛 값이 없으므로, 실시간 문서에 남은 값과 견준다.
+    const baseline = previousInput ?? (added ? null : current);
+    const changedPayloadKeys = baseline
+      ? diffStrokePayloadKeys(baseline.payload, nextInput.payload)
       : [];
-    const locallyReparented = previousLocation !== null && (
-      previousLocation.pageId !== nextLocation.pageId ||
-      previousLocation.layerId !== nextLocation.layerId
+    const locallyReparented = baseline !== null && (
+      baseline.pageId !== nextInput.pageId ||
+      baseline.layerId !== nextInput.layerId
     );
     const topologyWriteNeeded = locallyReparented && (
-      current?.pageId !== nextLocation.pageId || current.layerId !== nextLocation.layerId
+      current?.pageId !== nextInput.pageId || current.layerId !== nextInput.layerId
     );
     const locallyEdited = changedPayloadKeys.length > 0;
 
     if (!current) {
-      if (!previousLocation) {
+      if (added) {
         if (registerNewDraws) {
           document.replaceStroke(nextInput);
           mutations += 1;
         }
-      } else if (locallyEdited || locallyReparented) {
+      } else if (!baseline || locallyEdited || locallyReparented) {
         // The first real edit of a legacy stroke materializes it in the durable CRDT. Unchanged
         // legacy snapshots remain local until an operation actually touches them.
         document.replaceStroke(nextInput);
@@ -295,21 +183,21 @@ export function publishStudioCrdtDrawGraphDiff<
     if (current.deleted) {
       // Preserve a peer tombstone for stale snapshots. Only an explicit absent -> present local
       // transition (redo/re-add) owns resurrection.
-      if (!previousLocation) {
+      if (added) {
         document.restoreStroke(id);
         document.replaceStroke(nextInput);
         mutations += 2;
       }
       continue;
     }
-    if (!previousLocation) {
+    if (added) {
       // This is the pointer-up/final commit for a draw created after the previous React snapshot.
       // A peer-streaming draw that exists in both snapshots takes the branch below and is untouched.
       if (current.status === "drawing") {
         const completionKeys = diffStrokePayloadKeys(current.payload, nextInput.payload);
         document.patchStroke(id, {
-          pageId: nextLocation.pageId,
-          layerId: nextLocation.layerId,
+          pageId: nextInput.pageId,
+          layerId: nextInput.layerId,
           payload: nextInput.payload,
           changedPayloadKeys: completionKeys,
         });
@@ -320,8 +208,8 @@ export function publishStudioCrdtDrawGraphDiff<
     }
     if (locallyEdited || topologyWriteNeeded) {
       document.patchStroke(id, {
-        pageId: topologyWriteNeeded ? nextLocation.pageId : undefined,
-        layerId: topologyWriteNeeded ? nextLocation.layerId : undefined,
+        pageId: topologyWriteNeeded ? nextInput.pageId : undefined,
+        layerId: topologyWriteNeeded ? nextInput.layerId : undefined,
         payload: nextInput.payload,
         changedPayloadKeys,
       });
@@ -331,73 +219,17 @@ export function publishStudioCrdtDrawGraphDiff<
   return mutations;
 }
 
-function publishDrawTopologyRecords(
-  document: StudioCrdtDocument,
-  previous: ReadonlyMap<string, StudioCrdtDrawLocation>,
-  next: ReadonlyMap<string, StudioCrdtDrawLocation>,
-  registerNewDraws: boolean
-): number {
-  let mutations = 0;
-  for (const [id, previousLocation] of previous) {
-    if (next.has(id)) continue;
-    let current = document.getStroke(id, true);
-    if (!current) {
-      document.replaceStroke(drawInput(previousLocation));
-      mutations += 1;
-      current = document.getStroke(id, true);
-    }
-    if (current && !current.deleted && document.deleteStroke(id)) mutations += 1;
-  }
-  for (const [id, nextLocation] of next) {
-    const previousLocation = previous.get(id) ?? null;
-    const current = document.getStroke(id, true);
-    if (!previousLocation) {
-      if (!current) {
-        if (!registerNewDraws) continue;
-        document.replaceStroke(drawInput(nextLocation));
-        mutations += 1;
-      } else if (current.deleted) {
-        document.restoreStroke(id);
-        document.replaceStroke(drawInput(nextLocation));
-        mutations += 2;
-      }
-      continue;
-    }
-    const locallyReparented = previousLocation.pageId !== nextLocation.pageId ||
-      previousLocation.layerId !== nextLocation.layerId;
-    if (!locallyReparented || current?.deleted) continue;
-    if (
-      current &&
-      current.pageId === nextLocation.pageId &&
-      current.layerId === nextLocation.layerId
-    ) continue;
-    // Missing means a local reparent is the first operation on a legacy stroke. Existing means the
-    // same durable record changes ownership; there is no page-local delete/resurrect window.
-    if (current) {
-      document.patchStroke(id, {
-        pageId: nextLocation.pageId,
-        layerId: nextLocation.layerId,
-      });
-    } else {
-      document.replaceStroke(drawInput(nextLocation));
-    }
-    mutations += 1;
-  }
-  return mutations;
-}
-
 function publishSceneElementRecords(
   document: StudioCrdtDocument,
-  previous: ReadonlyMap<string, StudioCrdtSceneElementInput>,
-  next: ReadonlyMap<string, StudioCrdtSceneElementInput>,
-  forceRegisterIds: ReadonlySet<string> = new Set(),
+  { previous, next, touched, stageOwnedIds }: StudioCrdtSceneTransition,
 ): number {
   let mutations = 0;
 
-  for (const [id, previousInput] of previous) {
+  for (const id of previous.ids()) {
     if (next.has(id)) continue;
     let current = document.getSceneElement(id, true);
     if (!current) {
+      const previousInput = previous.getForDeletion(id);
       document.upsertSceneElement(previousInput, {
         baselineProps: previousInput.payload.props,
         changedProps: [],
@@ -408,8 +240,7 @@ function publishSceneElementRecords(
     if (current && !current.deleted && document.deleteSceneElement(id)) mutations += 1;
   }
 
-  for (const [id, nextInput] of next) {
-    const previousInput = previous.get(id) ?? null;
+  for (const { id, next: nextInput, previous: previousInput, added } of touched) {
     const current = document.getSceneElement(id, true);
     if (!current) {
       if (!previousInput) {
@@ -422,7 +253,7 @@ function publishSceneElementRecords(
         previousInput.layerId !== nextInput.layerId;
       if (
         diff.changed.length === 0 && diff.unset.length === 0 && !reparented
-        && !forceRegisterIds.has(id)
+        && !stageOwnedIds.has(id)
       ) continue;
       document.upsertSceneElement(nextInput, {
         baselineProps: previousInput.payload.props,
@@ -435,28 +266,29 @@ function publishSceneElementRecords(
     if (current.deleted) {
       // A stale React snapshot must not resurrect a peer tombstone. Only a real absent -> present
       // transition (redo or explicit re-add) owns resurrection.
-      if (!previousInput) {
+      if (added) {
         document.upsertSceneElement(nextInput, { resurrect: true });
         mutations += 1;
       }
       continue;
     }
-    if (!previousInput) continue; // Durable remote addition already won; never overwrite it here.
+    if (added) continue; // Durable remote addition already won; never overwrite it here.
     if (current.payload.type !== nextInput.payload.type) {
       throw new StudioCrdtScenePublishError("element-type-change-not-allowed");
     }
-    const diff = diffProperties(previousInput.payload.props, nextInput.payload.props);
+    const baseline = previousInput ?? current;
+    const diff = diffProperties(baseline.payload.props, nextInput.payload.props);
     // A pre-existing topology reference may predate the synchronized image visibility scalar.
     // Shared Stage receipts derive hidden=true in memory, so the durable scalar underneath that
     // overlay must explicitly converge to the normalized next value before an unlink reveals it.
     // Patch only this one scalar: peer placement/filter edits and tombstones remain untouched.
-    const forcedHidden = forceRegisterIds.has(id) &&
+    const forcedHidden = stageOwnedIds.has(id) &&
       typeof nextInput.payload.props.hidden === "boolean" &&
       current.payload.props.hidden !== nextInput.payload.props.hidden
         ? nextInput.payload.props.hidden
         : undefined;
-    const pageChanged = previousInput.pageId !== nextInput.pageId;
-    const layerChanged = previousInput.layerId !== nextInput.layerId;
+    const pageChanged = baseline.pageId !== nextInput.pageId;
+    const layerChanged = baseline.layerId !== nextInput.layerId;
     if (
       diff.changed.length === 0 && diff.unset.length === 0 && forcedHidden === undefined &&
       !pageChanged && !layerChanged
@@ -474,12 +306,12 @@ function publishSceneElementRecords(
 
 function publishLayerGroupRecords(
   document: StudioCrdtDocument,
-  previous: ReadonlyMap<string, StudioCrdtLayerGroupInput>,
-  next: ReadonlyMap<string, StudioCrdtLayerGroupInput>
+  { previous, next, touched }: StudioCrdtLayerGroupTransition,
 ): number {
   let mutations = 0;
-  for (const [key, previousInput] of previous) {
+  for (const key of previous.ids()) {
     if (next.has(key)) continue;
+    const previousInput = previous.getForDeletion(key);
     let current = document.getLayerGroup(previousInput.pageId, previousInput.id, true);
     if (!current) {
       document.upsertLayerGroup(previousInput, {
@@ -497,8 +329,7 @@ function publishLayerGroupRecords(
     }
   }
 
-  for (const [key, nextInput] of next) {
-    const previousInput = previous.get(key) ?? null;
+  for (const { next: nextInput, previous: previousInput, added } of touched) {
     const current = document.getLayerGroup(nextInput.pageId, nextInput.id, true);
     if (!current) {
       if (!previousInput) {
@@ -519,14 +350,14 @@ function publishLayerGroupRecords(
     if (current.deleted) {
       // Stale snapshots cannot revive a peer tombstone. Re-add/redo is the only absent -> present
       // transition that owns an explicit resurrection.
-      if (!previousInput) {
+      if (added) {
         document.upsertLayerGroup(nextInput, { resurrect: true });
         mutations += 1;
       }
       continue;
     }
-    if (!previousInput) continue;
-    const diff = diffProperties(previousInput.payload.props, nextInput.payload.props);
+    if (added) continue;
+    const diff = diffProperties((previousInput ?? current).payload.props, nextInput.payload.props);
     if (diff.changed.length === 0 && diff.unset.length === 0) continue;
     document.patchLayerGroup(nextInput.pageId, nextInput.id, {
       set: diff.set,
@@ -537,61 +368,53 @@ function publishLayerGroupRecords(
   return mutations;
 }
 
-function publishSceneOrderForPage<TElement extends StudioCrdtCompatibleElement>(
+/** 실시간 문서에 적힌 요소의 ID. 지운 것도 들어 있다. */
+function recordedElementIds(document: StudioCrdtDocument): Set<string> {
+  return new Set([
+    ...document.getStrokes({ includeDeleted: true }).map(({ id }) => id),
+    ...document.getSceneElements({ includeDeleted: true }).map(({ id }) => id),
+  ]);
+}
+
+function publishSceneOrderForPage(
   document: StudioCrdtDocument,
   pageId: string,
-  previousElements: readonly TElement[],
-  nextElements: readonly TElement[],
-  previous: ReadonlyMap<string, StudioCrdtSceneElementInput>,
-  next: ReadonlyMap<string, StudioCrdtSceneElementInput>,
-  forceBootstrap: boolean
+  nextElements: readonly StudioCrdtCompatibleElement[],
+  draws: StudioCrdtDrawTransition,
+  scenes: StudioCrdtSceneTransition,
+  recordedIds: Set<string>,
 ): { mutations: number; moves: number } {
   let mutations = 0;
-  const previousMixedOrder = previousElements.map((element) => element.id);
-  const nextMixedOrder = nextElements.map((element) => element.id);
-  if (!forceBootstrap && previousMixedOrder.join("\0") === nextMixedOrder.join("\0")) {
-    return { mutations: 0, moves: 0 };
-  }
 
   // Add/delete/reorder all need complete sibling context, including legacy draw operations.
-  for (const element of nextElements) {
-    if (!isCompatibleDrawElement(element)) {
-      const id = element.id;
-      if (document.getSceneElement(id, true)) continue;
-      const previousInput = previous.get(id);
-      const nextInput = next.get(id);
-      if (!nextInput) continue;
-      if (previousInput) {
-        document.upsertSceneElement(nextInput, {
-          baselineProps: previousInput.payload.props,
-          changedProps: [],
-        });
-      } else {
-        document.addSceneElement(nextInput);
-      }
-      mutations += 1;
-      continue;
-    }
-    const current = document.getStroke(element.id, true);
-    if (current?.deleted) continue;
-    if (!current) {
-      document.replaceStroke(studioDrawElementToCrdtStroke(pageId, element));
-      mutations += 1;
-    }
+  for (const { id } of nextElements) {
+    if (recordedIds.has(id)) continue;
+    const draw = draws.next.find(id), scene = scenes.next.find(id);
+    if (draw) document.replaceStroke(draw);
+    else if (scene) {
+      document.upsertSceneElement(scene, {
+        baselineProps: scene.payload.props,
+        changedProps: [],
+      });
+    } else continue; // 보낼 수 없는 형제는 저장본의 자리에 둔다. 상대에게도 같은 저장본의 것이 있다.
+    recordedIds.add(id);
+    mutations += 1;
   }
 
-  const desiredIds = nextElements.map((element) => element.id)
-    .filter((id) => document.getStroke(id) !== null || document.getSceneElement(id) !== null);
+  const live = [...document.getStrokes(), ...document.getSceneElements()];
+  const liveIds = new Set(live.map(({ id }) => id));
+  const desiredIds = nextElements.map((element) => element.id).filter((id) => liveIds.has(id));
   const desiredSet = new Set(desiredIds);
-  const currentIds = [
-    ...document.getStrokes({ pageId }),
-    ...document.getSceneElements({ pageId }),
-  ].sort((left, right) => left.orderIndex - right.orderIndex || left.id.localeCompare(right.id))
-    .map((record) => record.id)
-    .filter((id) => desiredSet.has(id));
+  const currentIds = live.filter((record) => record.pageId === pageId && desiredSet.has(record.id))
+    .sort((left, right) => left.orderIndex - right.orderIndex || left.id.localeCompare(right.id))
+    .map((record) => record.id);
   const moves = planStudioCrdtOrderMoves(currentIds, desiredIds);
   for (const move of moves) document.moveElement(move.id, move.beforeId);
   return { mutations, moves: moves.length };
+}
+
+function hasSameIds(left: readonly { readonly id: string }[], right: readonly { readonly id: string }[]): boolean {
+  return left === right || (left.length === right.length && left.every(({ id }, index) => id === right[index]?.id));
 }
 
 function publishStudioCrdtSceneGraphDiffUnchecked<
@@ -604,17 +427,8 @@ function publishStudioCrdtSceneGraphDiffUnchecked<
   options: StudioCrdtScenePublishOptions = {}
 ): StudioCrdtScenePublishResult {
   const publishBundles = planStudioCrdtBg3dBundleDiff(asStudioCrdtDocumentHost(document).doc, nextPages);
-  const registerNewDraws = options.registerNewDraws ?? true;
   const previousById = new Map(previousPages.map((page) => [page.id, page]));
   const nextById = new Map(nextPages.map((page) => [page.id, page]));
-  const previousPageInputs = new Map(previousPages.map((page) => [
-    page.id,
-    studioPageToCrdtPage(page),
-  ]));
-  const nextPageInputs = new Map(nextPages.map((page) => [
-    page.id,
-    studioPageToCrdtPage(page),
-  ]));
   const canonicalSharedStageByPage = <T extends TPage>(pages: readonly T[]) => new Map(
     pages.map((page) => {
       const canonical = page.shared3dStage === undefined
@@ -628,20 +442,12 @@ function publishStudioCrdtSceneGraphDiffUnchecked<
   );
   const previousCanonicalSharedStageByPageId = canonicalSharedStageByPage(previousPages);
   const nextCanonicalSharedStageByPageId = canonicalSharedStageByPage(nextPages);
-  const previousSceneInputs = supportedSceneInputs(previousPages);
-  const nextSceneInputs = supportedSceneInputs(nextPages);
-  const sharedStageVisibilityIds = new Set([
-    ...sharedStageVisibilityElementIds(previousPages),
-    ...sharedStageVisibilityElementIds(nextPages),
-  ]);
-  const previousLayerGroupInputs = supportedLayerGroupInputs(previousPages);
-  const nextLayerGroupInputs = supportedLayerGroupInputs(nextPages);
-  const previousDrawInputs = supportedDrawInputs(previousPages);
-  const nextDrawInputs = supportedDrawInputs(nextPages);
-  const managedElementIdsBefore = new Set([
-    ...document.getStrokes({ includeDeleted: true }).map(({ id }) => id),
-    ...document.getSceneElements({ includeDeleted: true }).map(({ id }) => id),
-  ]);
+  // 보낼 값은 모두 여기서 만든다. 보낼 수 없는 값을 문서를 고치던 중에 만나면 편집의 일부만 상대에게 간다.
+  const pageTransition = studioCrdtPageTransition(previousPages, nextPages);
+  const scenes = studioCrdtSceneTransition(previousPages, nextPages);
+  const layerGroups = studioCrdtLayerGroupTransition(previousPages, nextPages, document.getLayerGroups({ includeDeleted: true }));
+  const draws = studioCrdtDrawTransition(previousPages, nextPages);
+  const managedElementIdsBefore = recordedElementIds(document);
   const managedPageIdsBefore = new Set(document.getPages(true).map(({ id }) => id));
   let pageMutations = 0;
 
@@ -664,7 +470,7 @@ function publishStudioCrdtSceneGraphDiffUnchecked<
       && participatesInSharedStage
       && !managedPageIdsBefore.has(pageId);
     const needsUnmanagedStageBootstrap = !managed && nextValue !== undefined;
-    const canonicalChanged = !jsonValueEqual(
+    const canonicalChanged = !isSameStudioCrdtJson(
       previousCanonicalSharedStageByPageId.get(pageId) ?? null,
       nextCanonicalSharedStageByPageId.get(pageId) ?? null,
     );
@@ -691,16 +497,16 @@ function publishStudioCrdtSceneGraphDiffUnchecked<
       { pageDeleted: !nextById.has(pageId) },
     );
   }
-  for (const pageId of sharedStagePageIds) {
-    if (document.getPage(pageId, true)) continue;
-    const nextInput = nextPageInputs.get(pageId);
-    const previousInput = previousPageInputs.get(pageId);
-    const pageInput = nextInput ?? previousInput;
-    if (!pageInput) continue;
-    if (nextInput && !previousInput) document.addPage(nextInput);
+  const missingStagePages = [...sharedStagePageIds].filter((pageId) => !document.getPage(pageId, true)).map((pageId) => ({
+    isKept: nextById.has(pageId),
+    pageInput: nextById.has(pageId) ? pageTransition.next.get(pageId) : pageTransition.previous.getForDeletion(pageId),
+    previousInput: pageTransition.previous.find(pageId),
+  }));
+  for (const { isKept, pageInput, previousInput } of missingStagePages) {
+    if (isKept && !previousInput) document.addPage(pageInput);
     else {
       document.upsertPage(pageInput, {
-        baselineProps: previousInput?.payload.props ?? pageInput.payload.props,
+        baselineProps: (previousInput ?? pageInput).payload.props,
         changedProps: [],
       });
     }
@@ -718,29 +524,9 @@ function publishStudioCrdtSceneGraphDiffUnchecked<
     );
   }
   publishBundles();
-  const layerGroupMutations = publishLayerGroupRecords(
-    document,
-    previousLayerGroupInputs,
-    nextLayerGroupInputs
-  );
-  let sceneElementMutations = publishStudioCrdtDrawGraphDiff(
-    document,
-    previousPages,
-    nextPages,
-    { registerNewDraws }
-  );
-  sceneElementMutations += publishSceneElementRecords(
-    document,
-    previousSceneInputs,
-    nextSceneInputs,
-    sharedStageVisibilityIds,
-  );
-  sceneElementMutations += publishDrawTopologyRecords(
-    document,
-    previousDrawInputs,
-    nextDrawInputs,
-    registerNewDraws
-  );
+  const layerGroupMutations = publishLayerGroupRecords(document, layerGroups);
+  let sceneElementMutations = publishDrawRecords(document, draws, options.registerNewDraws ?? true);
+  sceneElementMutations += publishSceneElementRecords(document, scenes);
   // Unlink after the Stage-owned `hidden` overlay has been removed from the durable scene scalar.
   // If transport stops between these updates, an active receipt still derives hidden=true; after
   // the tombstone arrives the already-visible scalar is revealed, so neither partial order strands
@@ -753,26 +539,12 @@ function publishStudioCrdtSceneGraphDiffUnchecked<
       { pageDeleted: !nextById.has(pageId) },
     );
   }
-  const bootstrapElementOrderPages = new Set<string>();
-  for (const page of nextPages) {
-    if (page.elements.some((element) =>
-      !managedElementIdsBefore.has(element.id) &&
-      (document.getStroke(element.id, true) !== null ||
-        document.getSceneElement(element.id, true) !== null)
-    )) bootstrapElementOrderPages.add(page.id);
-  }
+  const recordedIds = recordedElementIds(document);
   let elementMoves = 0;
-  const pageIds = new Set([...previousById.keys(), ...nextById.keys()]);
-  for (const pageId of pageIds) {
-    const result = publishSceneOrderForPage(
-      document,
-      pageId,
-      previousById.get(pageId)?.elements ?? [],
-      nextById.get(pageId)?.elements ?? [],
-      previousSceneInputs,
-      nextSceneInputs,
-      bootstrapElementOrderPages.has(pageId)
-    );
+  for (const { id: pageId, elements } of nextPages) {
+    const isRegistering = elements.some(({ id }) => !managedElementIdsBefore.has(id) && recordedIds.has(id));
+    if (!isRegistering && hasSameIds(previousById.get(pageId)?.elements ?? [], elements)) continue;
+    const result = publishSceneOrderForPage(document, pageId, elements, draws, scenes, recordedIds);
     sceneElementMutations += result.mutations;
     elementMoves += result.moves;
   }
@@ -781,7 +553,7 @@ function publishStudioCrdtSceneGraphDiffUnchecked<
     if (nextById.has(id)) continue;
     let current = document.getPage(id, true);
     if (!current) {
-      const previousInput = previousPageInputs.get(id)!;
+      const previousInput = pageTransition.previous.getForDeletion(id);
       document.upsertPage(previousInput, {
         baselineProps: previousInput.payload.props,
         changedProps: [],
@@ -791,9 +563,7 @@ function publishStudioCrdtSceneGraphDiffUnchecked<
     }
     if (current && !current.deleted && document.deletePage(id)) pageMutations += 1;
   }
-  for (const id of nextById.keys()) {
-    const nextInput = nextPageInputs.get(id)!;
-    const previousInput = previousById.has(id) ? previousPageInputs.get(id)! : null;
+  for (const { id, next: nextInput, previous: previousInput, added } of pageTransition.touched) {
     const current = document.getPage(id, true);
     if (!current) {
       if (!previousInput) {
@@ -812,32 +582,27 @@ function publishStudioCrdtSceneGraphDiffUnchecked<
       continue;
     }
     if (current.deleted) {
-      if (!previousInput) {
+      if (added) {
         document.upsertPage(nextInput, { resurrect: true });
         pageMutations += 1;
       }
       continue;
     }
-    if (!previousInput) continue;
-    const diff = diffProperties(previousInput.payload.props, nextInput.payload.props);
+    if (added) continue;
+    const diff = diffProperties((previousInput ?? current).payload.props, nextInput.payload.props);
     if (diff.changed.length === 0 && diff.unset.length === 0) continue;
     document.patchPage(id, { set: diff.set, unset: diff.unset });
     pageMutations += 1;
   }
 
-  const previousOrder = previousPages.map((page) => page.id);
-  const nextOrder = nextPages.map((page) => page.id);
-  const pageTopologyChanged = previousOrder.join("\0") !== nextOrder.join("\0");
-  const pageOrderNeedsBootstrap = pageTopologyChanged || nextPages.some(
+  const pageOrderNeedsBootstrap = !hasSameIds(previousPages, nextPages) || nextPages.some(
     (page) => !managedPageIdsBefore.has(page.id) && document.getPage(page.id, true) !== null
   );
   if (pageOrderNeedsBootstrap) {
     for (const page of nextPages) {
       if (document.getPage(page.id, true)) continue;
-      const previousPage = previousById.get(page.id);
-      if (!previousPage) continue;
-      const previousInput = previousPageInputs.get(page.id)!;
-      const nextInput = nextPageInputs.get(page.id)!;
+      const previousInput = pageTransition.previous.find(page.id), nextInput = pageTransition.next.find(page.id);
+      if (!previousInput || !nextInput) continue;
       document.upsertPage(nextInput, {
         baselineProps: previousInput.payload.props,
         changedProps: [],
