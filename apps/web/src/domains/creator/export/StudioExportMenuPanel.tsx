@@ -718,7 +718,6 @@ export function StudioExportMenuPanel({
       if (mountedRef.current) setArchiveBusy(null);
     }
   }
-
   const outW = Math.max(1, Math.round(canvasWidth * exportScale));
   const outH = Math.max(1, Math.round(canvasHeight * exportScale));
   const validation = selectedPreset
