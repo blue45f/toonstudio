@@ -14,7 +14,7 @@ import { studioLivePresenceAlwaysVisible } from "../studio-commercial-residuals"
 
 import { studioLiveParticipantColor } from "./studio-live-canvas-overlay-model";
 import { StudioCoEditingPresenceSection } from "./StudioCoEditingPresenceSection";
-import { useStudioLiveCollaboration } from "./studio-live-collaboration-context";
+import { useStudioLivePresence } from "./studio-live-collaboration-context";
 import {
   setStudioLiveCursorFocus,
   setStudioLiveCursorTrails,
@@ -74,7 +74,7 @@ export function StudioLiveCollaborationQuickControls({
   onOpenTeam,
   onToggleFollow,
 }: StudioLiveCollaborationQuickControlsProps) {
-  const live = useStudioLiveCollaboration();
+  const live = useStudioLivePresence();
   const preferences = useStudioLiveViewportPreferences();
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);

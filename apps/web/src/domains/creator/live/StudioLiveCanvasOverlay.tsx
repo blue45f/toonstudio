@@ -24,7 +24,7 @@ import {
   studioLiveParticipantColor,
   type StudioCanvasCommentPin,
 } from "./studio-live-canvas-overlay-model";
-import { useStudioLiveCollaboration } from "./studio-live-collaboration-context";
+import { useStudioLiveCollaboration, useStudioLivePresence } from "./studio-live-collaboration-context";
 import { selectStudioLivePresentedCursors } from "./studio-live-cursor-presentation";
 import { presentStudioLiveCursorQuality, type StudioLiveCursorQualitySnapshot } from "./studio-live-cursor-quality";
 import { openStudioLiveCompanionTab } from "./studio-live-jam-session";
@@ -1028,7 +1028,7 @@ export function StudioRemoteCursorOverlay({
   flipX = false,
   rotation = 0,
 }: StudioRemoteCursorOverlayProps) {
-  const { room, peers } = useStudioLiveCollaboration();
+  const { room, peers } = useStudioLivePresence();
   const { remoteCursorsVisible } = useStudioLiveViewPreferences();
   const cursorQualityTier = useStudioLiveCursorQuality(room?.workId ?? null)?.tier ?? null;
   const cursors = useStudioRemoteCursors(room);

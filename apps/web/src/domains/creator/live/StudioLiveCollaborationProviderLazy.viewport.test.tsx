@@ -13,7 +13,7 @@ import { useStudioCanvasAutoScale } from "../canvas/use-studio-canvas-auto-scale
 import { fitStudioViewToWidth } from "../studio-view-controls";
 import { defaultStudioAppSettings } from "../studio-app-settings";
 import { StudioScopedWriteAuthorityContext } from "../team-collab/studio-scoped-write-context";
-import { EMPTY_STUDIO_LIVE_CONTEXT, StudioLiveCollaborationContext } from "./studio-live-collaboration-context";
+import * as liveContext from "./studio-live-collaboration-context";
 import { projectStudioLiveSyncSnapshot } from "./studio-live-sync-safety";
 import * as huddleEvents from "./huddle/studio-p2p-huddle-events";
 
@@ -24,6 +24,7 @@ const creatorDirectory = resolve(process.cwd(), "apps/web/src/domains/creator");
 const lazySource = readFileSync(resolve(creatorDirectory, "live/StudioLiveCollaborationProviderLazy.tsx"), "utf8");
 const hostSource = readStudioCuttoonEditorHostSource();
 type Props = StudioLiveCollaborationProviderProps;
+const { EMPTY_STUDIO_LIVE_CONTEXT, StudioLiveCollaborationContext } = liveContext;
 
 function transpile(source: string): string {
   return ts.transpileModule(source, {
@@ -88,7 +89,7 @@ function createFixture() {
     react: React,
     "@/shared/lib/lazy-retry": { lazyRetry: () => React.lazy(() => gate) },
     "../team-collab/studio-scoped-write-context": { StudioScopedWriteAuthorityContext },
-    "./studio-live-collaboration-context": { EMPTY_STUDIO_LIVE_CONTEXT, StudioLiveCollaborationContext },
+    "./studio-live-collaboration-context": liveContext,
     "./studio-live-sync-safety": { projectStudioLiveSyncSnapshot },
     "./huddle/studio-p2p-huddle-events": huddleEvents,
   };
