@@ -54,6 +54,8 @@ export interface StudioImageFilterWorkerSuccessMessage {
   type: "studio-image-filter/success";
   version: typeof STUDIO_IMAGE_FILTER_WORKER_PROTOCOL_VERSION;
   imageData: StudioImageDataLike;
+  /** 그림이 커서 건너뛴 필터가 있다. 그 필터의 효과는 결과에 없다. */
+  skipped?: boolean;
 }
 
 export interface StudioImageFilterWorkerSourceLoadedMessage {
@@ -70,6 +72,7 @@ export interface StudioImageFilterWorkerSourceSuccessMessage {
   sourceGeneration: number;
   requestId: number;
   imageData: StudioImageDataLike;
+  skipped?: boolean;
 }
 
 export interface StudioImageFilterWorkerSourceFailureMessage {

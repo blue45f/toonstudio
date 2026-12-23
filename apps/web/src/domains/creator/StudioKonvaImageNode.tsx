@@ -39,6 +39,7 @@ import {
   registerStudioMountedRasterImagePresentation,
 } from "./render/studio-raster-image-presentation";
 import { useStudioAppliedFilterDraw } from "./filter/studio-applied-filter-context";
+import { announceStudioFilterSkipped, studioFilterTimeoutText } from "./filter/studio-filter-skipped-notice";
 import { refreshStudioRasterPresentationCaches } from "./render/studio-raster-presentation-cache";
 import { useStudioHeldFilteredPicture } from "./render/useStudioHeldFilteredPicture";
 import {
@@ -1211,7 +1212,7 @@ export function StudioKonvaImageNode({
       if (!workerFailureNoticeRef.current) {
         const notice = { key: requestKey };
         workerFailureNoticeRef.current = notice;
-        toast(frozenStatus4Text("studio.frozenStatus4.konva.engineUnavailable", { message: displayMessage }, "선택한 이미지 필터 엔진을 사용할 수 없어요. {message}"), { tone: "info", durationMs: 5_000 });
+        toast(studioFilterTimeoutText(cause) ?? frozenStatus4Text("studio.frozenStatus4.konva.engineUnavailable", { message: displayMessage }, "선택한 이미지 필터 엔진을 사용할 수 없어요. {message}"), { tone: "info", durationMs: 5_000 });
         globalThis.setTimeout(() => {
           if (workerFailureNoticeRef.current === notice) workerFailureNoticeRef.current = null;
         }, 5_000);
@@ -1473,7 +1474,7 @@ export function StudioKonvaImageNode({
             }, { executionMode: "worker", signal: controller.signal });
         pending
           .then((result) => {
-            dispatchSettled = true;
+            dispatchSettled = true; if (result.skipped) announceStudioFilterSkipped();
             commitFilteredPixels(result.imageData);
           })
           .catch((error) => {

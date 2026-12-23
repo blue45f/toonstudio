@@ -3,7 +3,8 @@
  *
  * The kernel module returns an immutable result receipt. Konva and the module Worker expect
  * in-place ImageData filters, so this boundary copies an accepted output back into the caller's
- * exact RGBA extent. Refused work remains a deterministic no-op.
+ * exact RGBA extent. Refused work remains a deterministic no-op, and oversized work is noted
+ * so the canvas can tell the artist why nothing changed.
  */
 import {
   denoiseStudioRgba,
@@ -17,6 +18,7 @@ import {
   type StudioScreentoneRemovalOptions,
   type StudioToneArtifactAppliedResult,
 } from "./tone-artifact-filter-kernels";
+import { noteStudioFilterSkipped } from "../filter/studio-filter-skipped";
 
 import type { ImageFilterFields } from "../render/studio-konva-filter-fields";
 import type { StudioImageDataLike } from "../filter/filters";
@@ -98,6 +100,7 @@ export function applyStudioToneArtifactResultInPlace(
     || result.image.height !== image.height
     || result.image.data.length !== image.data.length
   ) {
+    if (result.status === "refused" && result.reason === "budget-exceeded") noteStudioFilterSkipped();
     return false;
   }
   image.data.set(result.image.data);

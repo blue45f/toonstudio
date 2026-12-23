@@ -28,6 +28,7 @@ import {
   registerI18nLocaleEntries,
   resolveTranslationForDisplay,
 } from "@/shared/lib/i18n";
+import { resolveStudioVectorReferenceErrorFromCause } from "./studio-producer-error-i18n-vector";
 import type { StudioPdfVectorErrorCode } from "../render/studio-canvaskit-pdf-vector-error";
 import type {
   StudioRasterEditErrorCode,
@@ -212,7 +213,7 @@ export function resolveStudioPdfVectorErrorFromCause(cause: unknown): string | n
 
 registerI18nLocaleEntries("ko", {
   "studio.producerError.rasterEdit.invalidPageId": "편집용 복사본을 연결할 페이지를 찾지 못했어요.",
-  "studio.producerError.rasterEdit.invalidDimensionsSource": "현재 페이지는 {requestedPixels}픽셀로 필터 허용치 {maxPixelCount}픽셀을 넘어요. 페이지를 나누거나 해상도를 낮춰 주세요.",
+  "studio.producerError.rasterEdit.invalidDimensionsSource": "페이지 높이가 {height}px예요. 이 기기에서는 {maxHeight}px까지 필터와 픽셀 편집을 할 수 있어요. 페이지를 나눠 주세요.",
   "studio.producerError.rasterEdit.invalidDimensionsPage": "페이지 크기가 올바르지 않아요. 양수 정수 해상도로 조정해 주세요.",
   "studio.producerError.rasterEdit.sourceSelectionMismatchEmpty": "요청한 합성 원본 {ids}이(가) 숨김·제외·누락 또는 완전 투명 상태예요. 표시 상태와 대상을 다시 확인해 주세요.",
   "studio.producerError.rasterEdit.sourceSelectionMismatchChanged": "숨김 대상으로 지정한 원본 {ids}을(를) 현재 문서에서 찾지 못했어요.",
@@ -246,7 +247,7 @@ registerI18nLocaleEntries("ko", {
 
 registerI18nLocaleEntries("en", {
   "studio.producerError.rasterEdit.invalidPageId": "Could not find the page to attach the editable copy to.",
-  "studio.producerError.rasterEdit.invalidDimensionsSource": "This page is {requestedPixels} pixels, over the {maxPixelCount}-pixel filter budget. Please split the page or lower the resolution.",
+  "studio.producerError.rasterEdit.invalidDimensionsSource": "This page is {height}px tall. On this device, filters and pixel edits work up to {maxHeight}px. Please split the page.",
   "studio.producerError.rasterEdit.invalidDimensionsPage": "The page size is invalid. Please use a positive whole-number resolution.",
   "studio.producerError.rasterEdit.sourceSelectionMismatchEmpty": "The requested composite sources {ids} are hidden, excluded, missing, or fully transparent. Please check the visibility and the targets again.",
   "studio.producerError.rasterEdit.sourceSelectionMismatchChanged": "The sources marked to hide ({ids}) are not in the current document.",
@@ -300,7 +301,7 @@ const RASTER_EDIT_REASON_KEYS: Readonly<Record<string, string>> = {
 /** 키별 ko 원문 템플릿 — 미등록 로케일·미해석 시 폴백이며 이관 전 원문과 동일하다. */
 const RASTER_EDIT_REASON_KO: Readonly<Record<string, string>> = {
   "studio.producerError.rasterEdit.invalidPageId": "편집용 복사본을 연결할 페이지를 찾지 못했어요.",
-  "studio.producerError.rasterEdit.invalidDimensionsSource": "현재 페이지는 {requestedPixels}픽셀로 필터 허용치 {maxPixelCount}픽셀을 넘어요. 페이지를 나누거나 해상도를 낮춰 주세요.",
+  "studio.producerError.rasterEdit.invalidDimensionsSource": "페이지 높이가 {height}px예요. 이 기기에서는 {maxHeight}px까지 필터와 픽셀 편집을 할 수 있어요. 페이지를 나눠 주세요.",
   "studio.producerError.rasterEdit.invalidDimensionsPage": "페이지 크기가 올바르지 않아요. 양수 정수 해상도로 조정해 주세요.",
   "studio.producerError.rasterEdit.sourceSelectionMismatchEmpty": "요청한 합성 원본 {ids}이(가) 숨김·제외·누락 또는 완전 투명 상태예요. 표시 상태와 대상을 다시 확인해 주세요.",
   "studio.producerError.rasterEdit.sourceSelectionMismatchChanged": "숨김 대상으로 지정한 원본 {ids}을(를) 현재 문서에서 찾지 못했어요.",
@@ -407,6 +408,8 @@ export function resolveStudioRasterEditError(
 export function resolveStudioRasterEditErrorFromCause(cause: unknown): string | null {
   if (!cause || typeof cause !== "object") return null;
   const { name, code, params } = cause as { name?: unknown; code?: unknown; params?: unknown };
+  // 페이지를 그림으로 바꾸는 일은 벡터 래스터가 맡는다. 거기서 난 오류도 같은 자리에서 말로 바꾼다.
+  if (name === "StudioVectorReferenceError") return resolveStudioVectorReferenceErrorFromCause(cause);
   if (name !== "StudioRasterEditError" && name !== "AbortError") return null;
   if (typeof code !== "string" || !Object.hasOwn(RASTER_EDIT_ERROR_KEYS, code)) return null;
   return resolveStudioRasterEditError({
