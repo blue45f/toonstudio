@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, type MutableRefObject } from "react";
 
+import { rememberStudioCompanionSession, studioCompanionResumeSearch } from "./companion/studio-companion-tab-session";
 import {
   resolveStudioCompanionTool,
   type StudioCompanionToolSource,
@@ -168,7 +169,7 @@ export function useStudioCompanionRuntime(
     const generation = companionRuntimeGenerationRef.current + 1;
     companionRuntimeGenerationRef.current = generation;
     const promise = startStudioToolsCompanionPrimaryRuntime({
-      search: typeof window !== "undefined" ? window.location.search : "",
+      search: typeof window !== "undefined" ? studioCompanionResumeSearch(window) : "",
       getSnapshot: () => {
         const s = companionUiRef.current;
         return {
@@ -233,6 +234,7 @@ export function useStudioCompanionRuntime(
         return null;
       }
       companionRuntimeRef.current = runtime;
+      if (runtime) rememberStudioCompanionSession(window, runtime.sessionId);
       return runtime;
     }).catch(() => null);
     companionRuntimePromiseRef.current = promise;
@@ -246,7 +248,7 @@ export function useStudioCompanionRuntime(
 
   useEffect(() => {
     try {
-      if (new URLSearchParams(window.location.search).has("session")) {
+      if (new URLSearchParams(studioCompanionResumeSearch(window)).has("session")) {
         void ensureStudioToolsCompanionRuntime();
       }
     } catch {
