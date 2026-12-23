@@ -7,6 +7,7 @@
 
 import { COLOR_WHEEL_LONG_PRESS_MS } from "../color/color-wheel";
 import { studioKonvaRuntime as KonvaRuntime } from "../render/studio-konva-runtime";
+import { beginStudioMarqueePress } from "../canvas/studio-marquee-press";
 import type { StudioKonvaEventLike } from "../canvas/studio-stage-handle-types";
 import { isolateStudioPalmTouchIfNeeded } from "./studio-cuttoon-stroke-interruption-guard";
 import { shouldRejectStylusTouchOrHover } from "./stylus-input-guard";
@@ -59,6 +60,7 @@ export function bindStudioCuttoonStagePointersDown(
   } = h;
 
   function onStageDown(e: StudioKonvaEventLike<MouseEvent | TouchEvent>) {
+    beginStudioMarqueePress(e.target.getStage());
     if (
       e.target.name() === "symmetry-handle"
       || e.target.name() === "guide-line-handle"

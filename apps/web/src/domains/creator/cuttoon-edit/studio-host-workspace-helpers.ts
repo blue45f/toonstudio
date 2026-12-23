@@ -1,4 +1,5 @@
 import type { ChangeEvent, Dispatch, MutableRefObject, SetStateAction } from "react";
+import { isStudioMarqueeRelease } from "../canvas/studio-marquee-press";
 import type { StudioKonvaEventLike } from "../canvas/studio-stage-handle-types";
 
 import { STUDIO_WORK_ASSET_MAX_ASSETS_PER_WORK } from "@/shared/lib/studio-work-asset-contract";
@@ -136,6 +137,7 @@ export function runStudioSelectElementFromCanvas(input: {
   readonly applyGroupSelectionState: (next: GroupSelectionState) => void;
   readonly announceDrawingShortcut: (message: string) => void;
 }): void {
+  if (input.evt && isStudioMarqueeRelease(input.evt)) return;
   const nativeEvent = input.evt?.evt as (MouseEvent & Partial<TouchEvent>) | undefined;
   const additive = nativeEvent?.shiftKey === true;
   const current: GroupSelectionState = {
