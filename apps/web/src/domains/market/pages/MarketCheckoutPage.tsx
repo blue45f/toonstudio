@@ -23,8 +23,10 @@ import {
   getMarketplaceCommerceQuote,
   type MarketCommerceOrder,
 } from "../commerce-api";
+import { MarketPointPurchaseOption } from "../components/MarketPointPurchaseOption";
 import { MarketResourceCover } from "../components/MarketResourceCover";
 import { useMarketCart } from "../hooks/use-market-cart";
+import { useMarketCheckoutPoints } from "../hooks/use-market-checkout-points";
 import { useMarketLibrary } from "../hooks/use-market-library";
 import { useMarketResourceDetail } from "../hooks/use-market-resource-detail";
 import { useMarketStudioHandoff } from "../hooks/use-market-studio-handoff";
@@ -83,7 +85,7 @@ function MarketCheckoutResourcePage({ id, ownerId }: { readonly id: string; read
   const { data: session, ready, status } = useSession();
   const { record: detail, loading: resourceLoading, notFound, error: resourceError, staleSavedAt, reload: reloadResource } = useMarketResourceDetail(id);
   const record = !resourceLoading && !resourceError && !staleSavedAt && !notFound && detail?.id === id ? detail : null;
-  const { acquireResource } = useMarketLibrary();
+  const { acquireResource, acquireResourceWithOutcome, verifyResourceAcquisition } = useMarketLibrary();
   const { removeFromCart } = useMarketCart();
   const [completedRecord, setCompletedRecord] = useState<typeof record>(null);
 
@@ -213,11 +215,10 @@ function MarketCheckoutResourcePage({ id, ownerId }: { readonly id: string; read
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
-  const completeAcquisition = useCallback(async () => {
-    if (!active()) return;
+  const resolveTargetAndRecord = useCallback(async () => {
     if (!id) throw new Error(t("리소스 식별자가 없어요.", "Missing resource identifier."));
     const target = await resolveCreatorMarketplaceCloudLibraryAcquisitionTarget(id);
-    if (!active()) return;
+    if (!active()) return null;
     if (target.state !== "available") {
       throw new Error(t("결제는 확인됐지만 현재 공개된 설치 대상을 찾을 수 없어요.", "Payment is confirmed, but no currently available install target was found."));
     }
@@ -225,18 +226,29 @@ function MarketCheckoutResourcePage({ id, ownerId }: { readonly id: string; read
     const targetRecord = record?.id === currentId
       ? record
       : await getCreatorMarketplaceResource(currentId);
+    if (!active()) return null;
+    return { currentId, targetRecord, logicalPackId: target.logicalPackId };
+  }, [active, id, record, t]);
+
+  const markAcquisitionCompleted = useCallback((targetRecord: NonNullable<typeof record>) => {
+    removeFromCart(id);
+    if (targetRecord.id !== id) removeFromCart(targetRecord.id);
+    setCompletedRecord(targetRecord);
+    setCompleted(true);
+    return targetRecord.id;
+  }, [id, removeFromCart]);
+
+  const completeAcquisition = useCallback(async () => {
     if (!active()) return;
-    const acquired = await acquireResource(targetRecord, target.logicalPackId);
+    const resolved = await resolveTargetAndRecord();
+    if (!resolved) return;
+    const acquired = await acquireResource(resolved.targetRecord, resolved.logicalPackId);
     if (!active()) return;
     if (!acquired) {
       throw new Error(t("결제는 확인됐지만 내 소재 보관을 완료하지 못했어요. 주문 내역은 유지돼요.", "Payment is confirmed, but adding to your assets did not complete. Your order history is kept."));
     }
-    removeFromCart(id);
-    if (currentId !== id) removeFromCart(currentId);
-    setCompletedRecord(targetRecord);
-    setCompleted(true);
-    return currentId;
-  }, [acquireResource, active, id, record, removeFromCart, t]);
+    return markAcquisitionCompleted(resolved.targetRecord);
+  }, [acquireResource, active, markAcquisitionCompleted, resolveTargetAndRecord, t]);
 
   useEffect(() => {
     if (!authenticated || !id || !active()) return;
@@ -279,8 +291,28 @@ function MarketCheckoutResourcePage({ id, ownerId }: { readonly id: string; read
       });
   }, [active, authenticated, completeAcquisition, id, location.search, navigate, reportError, t]);
 
+  const { pointSpendRecorded, purchaseWithPoints, verifyPointAcquisition } = useMarketCheckoutPoints({
+    id,
+    ownerId,
+    authenticated,
+    accepted,
+    working,
+    record,
+    quote,
+    quoteGeneration,
+    active,
+    setWorking,
+    setError,
+    reportError,
+    resolveTargetAndRecord,
+    completeAcquisition,
+    markAcquisitionCompleted,
+    acquireResourceWithOutcome,
+    verifyResourceAcquisition,
+  });
+
   const preparePayment = async () => {
-    if (!id || !authenticated || !active() || !accepted || !quote?.checkoutRequired || !quote.checkoutEnabled || working) return;
+    if (!id || !authenticated || !active() || !accepted || !quote?.checkoutRequired || !quote.checkoutEnabled || pointSpendRecorded || working) return;
     const generation = quoteGeneration.current;
     const current = () => active() && generation === quoteGeneration.current;
     setWorking(true);
@@ -431,7 +463,7 @@ function MarketCheckoutResourcePage({ id, ownerId }: { readonly id: string; read
           aria-label={t("리소스 상세로 돌아가기", "Back to resource details")}
         >
           <ArrowLeft size={20} aria-hidden="true" />
-          <span aria-hidden="true">{t("소재", "Resource")}</span>
+          <span aria-hidden="true">{t("리소스", "Resource")}</span>
         </Link>
         {/* 결제는 보호 화면이라 알림 칸이 없다. 복사 결과를 머리 줄에 바로 적는다. */}
         {copyLinkFailed || copiedLink ? (
@@ -543,10 +575,6 @@ function MarketCheckoutResourcePage({ id, ownerId }: { readonly id: string; read
                         {t("로그인", "Sign in")}
                       </button>
                     </div>
-                  ) : !quote.checkoutEnabled ? (
-                    <div className="rounded-xl border border-warn/40 bg-warn/10 p-4 text-sm text-fg [word-break:keep-all]">
-                      {t("결제 서비스 준비 중이에요. 잠시 후 다시 시도해 주세요.", "Payment checkout is being set up. Please try again later.")}
-                    </div>
                   ) : (
                     <>
                       <label className="flex min-h-11 cursor-pointer items-start gap-3 py-2 text-sm text-fg [word-break:keep-all]">
@@ -561,55 +589,73 @@ function MarketCheckoutResourcePage({ id, ownerId }: { readonly id: string; read
                         </span>
                       </label>
 
-                      {order?.provider === "toss" ? (
-                        <div className="space-y-2">
-                          <div id={paymentMethodsId} className="min-h-24 rounded-xl border border-line bg-panel" />
-                          <div id={paymentAgreementId} className="min-h-16 rounded-xl border border-line bg-panel" />
+                      {!quote.checkoutEnabled ? (
+                        <div className="rounded-xl border border-warn/40 bg-warn/10 p-4 text-sm text-fg [word-break:keep-all]">
+                          {t("결제 서비스 준비 중이에요. 잠시 후 다시 시도해 주세요.", "Payment checkout is being set up. Please try again later.")}
                         </div>
-                      ) : null}
-
-                      {!order ? (
-                        <button
-                          type="button"
-                          disabled={!accepted || working}
-                          onClick={() => void preparePayment()}
-                          className={buttonClass({
-                            variant: "solid",
-                            size: "md",
-                            className: "min-h-11 w-full gap-2 disabled:opacity-40",
-                          })}
-                        >
-                          <CreditCard className="size-4" aria-hidden="true" />
-                          {working ? t("결제 준비 중…", "Preparing payment…") : t(`${formatKrw(quote.amount)} 결제 준비`, `Prepare ${formatKrw(quote.amount)} payment`)}
-                        </button>
-                      ) : order.provider === "mock" ? (
-                        <button
-                          type="button"
-                          disabled={!accepted || working}
-                          onClick={() => void confirmMockPayment()}
-                          className={buttonClass({
-                            variant: "solid",
-                            size: "md",
-                            className: "min-h-11 w-full",
-                          })}
-                        >
-                          {working ? t("승인 중…", "Approving…") : t("개발용 모의 결제 승인", "Approve development mock payment")}
-                        </button>
                       ) : (
-                        <button
-                          type="button"
-                          disabled={!accepted || !widgets || working}
-                          onClick={() => void requestTossPayment()}
-                          className={buttonClass({
-                            variant: "solid",
-                            size: "md",
-                            className: "min-h-11 w-full gap-2 disabled:opacity-40",
-                          })}
-                        >
-                          <CreditCard className="size-4" aria-hidden="true" />
-                          {working ? t("결제창 여는 중…", "Opening payment window…") : t(`${formatKrw(order.amount)} 결제하기`, `Pay ${formatKrw(order.amount)}`)}
-                        </button>
+                        <>
+                          {order?.provider === "toss" ? (
+                            <div className="space-y-2">
+                              <div id={paymentMethodsId} className="min-h-24 rounded-xl border border-line bg-panel" />
+                              <div id={paymentAgreementId} className="min-h-16 rounded-xl border border-line bg-panel" />
+                            </div>
+                          ) : null}
+
+                          {!order ? (
+                            <button
+                              type="button"
+                              disabled={!accepted || pointSpendRecorded || working}
+                              onClick={() => void preparePayment()}
+                              className={buttonClass({
+                                variant: "solid",
+                                size: "md",
+                                className: "min-h-11 w-full gap-2 disabled:opacity-40",
+                              })}
+                            >
+                              <CreditCard className="size-4" aria-hidden="true" />
+                              {working ? t("결제 준비 중…", "Preparing payment…") : t(`${formatKrw(quote.amount)} 결제 준비`, `Prepare ${formatKrw(quote.amount)} payment`)}
+                            </button>
+                          ) : order.provider === "mock" ? (
+                            <button
+                              type="button"
+                              disabled={!accepted || working}
+                              onClick={() => void confirmMockPayment()}
+                              className={buttonClass({
+                                variant: "solid",
+                                size: "md",
+                                className: "min-h-11 w-full",
+                              })}
+                            >
+                              {working ? t("승인 중…", "Approving…") : t("개발용 모의 결제 승인", "Approve development mock payment")}
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              disabled={!accepted || !widgets || working}
+                              onClick={() => void requestTossPayment()}
+                              className={buttonClass({
+                                variant: "solid",
+                                size: "md",
+                                className: "min-h-11 w-full gap-2 disabled:opacity-40",
+                              })}
+                            >
+                              <CreditCard className="size-4" aria-hidden="true" />
+                              {working ? t("결제창 여는 중…", "Opening payment window…") : t(`${formatKrw(order.amount)} 결제하기`, `Pay ${formatKrw(order.amount)}`)}
+                            </button>
+                          )}
+                        </>
                       )}
+
+                      <MarketPointPurchaseOption
+                        resourceId={record.id}
+                        resourceName={record.name}
+                        krwAmount={quote.amount}
+                        agreed={accepted}
+                        submitting={working}
+                        onPurchase={() => void purchaseWithPoints()}
+                        onVerifyAcquisition={() => void verifyPointAcquisition()}
+                      />
                     </>
                   )}
                 </>
