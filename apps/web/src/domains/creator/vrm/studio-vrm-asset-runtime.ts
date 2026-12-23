@@ -205,6 +205,7 @@ const VRM_MATERIAL_TEXTURE_SLOTS = [
   "matcap",
   "gradientMap",
   "shadeMultiplyTexture",
+  "rimMultiplyTexture",
   "outlineWidthMultiplyTexture",
   "matcapTexture",
   "uvAnimationMaskTexture",
