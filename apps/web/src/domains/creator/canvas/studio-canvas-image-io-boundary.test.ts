@@ -166,17 +166,22 @@ describe("Studio canvas image I/O module boundary", () => {
     expect(callCount(rasterEditHelpers.sourceFile, "loadStudioPixelEditImage")).toBe(6);
     // 리퀴파이 획·복원·매끄럽게 커밋은 세션 헬퍼로 옮겼다. 원본 로드마다 그 커밋의 취소 신호를 넘긴다.
     const liquifySession = moduleShape("../cuttoon-edit/studio-host-liquify-session-helpers.ts");
-    expect(callCount(page.sourceFile, "loadStudioRetouchSourceImage")).toBe(3);
+    // 의도적 변경(2026-12-23): 닷지/번·혼색 획은 긋는 동안 보이고 뗀 뒤 차례대로 저장하는 모듈로 옮겼다. 긋는 동안 보여 주지
+    // 못한 획만 저장하면서 원본을 한 번 읽는다. 호스트에는 복구·도장의 1회가 남는다(3 → 1).
+    expect(callCount(page.sourceFile, "loadStudioRetouchSourceImage")).toBe(1);
+    const retouchTools = moduleShape("../workspace/retouch-stroke-tools.ts");
+    expect(callCount(retouchTools.sourceFile, "loadStudioRetouchSourceImage")).toBe(1);
+    expect(retouchTools.source).toContain("loadStudioRetouchSourceImage(target.src, signal)");
     expect(callCount(page.sourceFile, "runStudioLiquifyStrokeCommit")).toBe(1);
     expect(callCount(page.sourceFile, "runStudioLiquifyRefinementCommit")).toBe(1);
     expect(callCount(liquifySession.sourceFile, "loadStudioRetouchSourceImage")).toBe(2);
     expect(liquifySession.source.match(
-      /\bloadStudioRetouchSourceImage\(\s*[\w.]+,\s*controller\.signal\s*\)/gu,
+      /\bloadStudioRetouchSourceImage\(\s*[\w.]+,\s*deps\.signal\s*\)/gu,
     )).toHaveLength(2);
     expect(liquifySession.source.match(/\bcreateStudioPixelEditCanvas\b/gu)).toHaveLength(3);
     expect(callCount(liquifyPointerHelpers.sourceFile, "loadStudioRetouchSourceImage")).toBe(1);
-    // 사용처 21개에 슬라이스별 import 3개가 더해진다.
-    expect(page.source.match(/\bcreateStudioPixelEditCanvas\b/gu)).toHaveLength(24);
+    // 사용처 19개에 슬라이스별 import 3개가 더해진다(닷지/번·혼색이 쓰던 둘은 위 모듈로 옮겼다).
+    expect(page.source.match(/\bcreateStudioPixelEditCanvas\b/gu)).toHaveLength(22);
     expect(page.source.match(/import [^;]*?\bcreateStudioPixelEditCanvas\b[^;]*from /gu)).toHaveLength(3);
     expect(rasterEditHelpers.source.match(/\bcreateStudioPixelEditCanvas\b/gu)).toHaveLength(7);
     expect(liquifyPointerHelpers.source.match(/\bcreateStudioPixelEditCanvas\b/gu)).toHaveLength(3);

@@ -236,7 +236,6 @@ export type StudioCuttoonEditorViewSessionCore = {
   document: Document;
   dodgeBurnActive: boolean;
   dodgeBurnArmed: boolean;
-  dodgeBurnBusy: boolean;
   dodgeBurnExposure: number;
   dodgeBurnHardness: number;
   dodgeBurnMode: "dodge" | "burn" | "sponge";

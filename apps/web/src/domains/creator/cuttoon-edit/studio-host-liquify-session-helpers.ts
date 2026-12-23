@@ -24,7 +24,6 @@ import {
 } from "../project/page-editor-runtime-loaders";
 import { findStudioLiquifySession } from "./studio-host-liquify-session-store";
 
-import type { MutableRefObject } from "react";
 import type {
   StudioLiquifyAdjustState,
   StudioLiquifyRefinementSession,
@@ -37,15 +36,14 @@ import type { StudioRasterRetouchNormalizedPoint } from "../workspace/retouch-ra
 import type { StudioLiquifySessionStore } from "./studio-host-liquify-session-store";
 
 export interface StudioLiquifyCommitDeps {
-  readonly busy: boolean;
-  readonly abortRef: MutableRefObject<AbortController | null>;
+  /** 저장을 기다리는 줄이 획을 취소할 때 켜진다(`released-stroke-queue`). */
+  readonly signal: AbortSignal;
   readonly elementsRef: { readonly current: readonly El[] };
   readonly surfaceReviewLocked: boolean;
   readonly isLocked: (element: El) => boolean;
   readonly captureMutationTicket: () => StudioEditorMutationTicket;
   readonly canApplyMutation: (ticket: StudioEditorMutationTicket) => boolean;
   readonly isContentMutationLocked: (elementId: string) => boolean;
-  readonly setBusy: (busy: boolean) => void;
   readonly patchEl: (elementId: string, patch: Partial<El>) => boolean;
   readonly expectStudioRasterImagePresentation: (input: { readonly elementId: string; readonly src: string }) => void;
   /** 실패 안내. 오류 객체가 메시지를 갖지 않으면 호출자가 정한 기본 문구를 쓴다. */
@@ -65,22 +63,8 @@ function stillShows(deps: StudioLiquifyCommitDeps, elementId: string, src: strin
   return latest?.type === "image" && latest.src === src;
 }
 
-function isAbort(controller: AbortController, error: unknown): boolean {
-  return controller.signal.aborted || (error instanceof Error && error.name === "AbortError");
-}
-
-function beginCommit(deps: StudioLiquifyCommitDeps): AbortController | null {
-  if (deps.busy || deps.abortRef.current) return null;
-  const controller = new AbortController();
-  deps.abortRef.current = controller;
-  deps.setBusy(true);
-  return controller;
-}
-
-function endCommit(deps: StudioLiquifyCommitDeps, controller: AbortController): void {
-  if (deps.abortRef.current !== controller) return;
-  deps.abortRef.current = null;
-  deps.setBusy(false);
+function isAbort({ signal }: StudioLiquifyCommitDeps, error: unknown): boolean {
+  return signal.aborted || (error instanceof Error && error.name === "AbortError");
 }
 
 /** 브러시 획 하나를 굽고 커밋한다. 커밋된 획의 변위 필드는 복원·매끄럽게 세션에 누적된다. */
@@ -90,20 +74,17 @@ export async function runStudioLiquifyStrokeCommit(
   points: readonly StudioRasterRetouchNormalizedPoint[],
   mode: StudioLiquifyMode,
 ): Promise<void> {
-  if (deps.busy || deps.abortRef.current) return;
   const target = deps.elementsRef.current.find((element) => element.id === elementId);
   if (!target || target.type !== "image" || deps.surfaceReviewLocked || deps.isLocked(target)) return;
   const applyPoints = thinStudioLiquifyPointsForApply(points);
   const mutationTicket = deps.captureMutationTicket();
-  const controller = beginCommit(deps);
-  if (!controller) return;
   try {
     const [
       { bakeLiquifyStrokeToCanvasWithField },
       { encodeStudioRetouchCanvasPng, loadStudioRetouchSourceImage, studioRetouchSourceDimensions },
     ] = await Promise.all([loadStudioLiquifyBrowserRuntime(), loadStudioPixelEditBrushRuntime()]);
-    const img = await loadStudioRetouchSourceImage(target.src, controller.signal);
-    if (controller.signal.aborted) return;
+    const img = await loadStudioRetouchSourceImage(target.src, deps.signal);
+    if (deps.signal.aborted) return;
     const { width: w, height: h } = studioRetouchSourceDimensions(img);
     const devicePts = applyPoints.map((p) => ({
       x: p.x * w, y: p.y * h, ...(p.pressure === undefined ? {} : { pressure: p.pressure }),
@@ -119,12 +100,12 @@ export async function runStudioLiquifyStrokeCommit(
       img, w, h, devicePts, radiusDevice, deps.strength / 100, createStudioPixelEditCanvas,
       {
         flipX: target.flipped ?? false, flipY: target.flippedY ?? false,
-        mode, stabilizer: 0.18, spacingRatio: 0.4, signal: controller.signal,
+        mode, stabilizer: 0.18, spacingRatio: 0.4, signal: deps.signal,
         ...studioLiquifyStrokeDynamicsOptions("commit"),
       },
     );
     if (!out?.canvas) return;
-    const src = await encodeStudioRetouchCanvasPng(out.canvas as HTMLCanvasElement, { signal: controller.signal });
+    const src = await encodeStudioRetouchCanvasPng(out.canvas as HTMLCanvasElement, { signal: deps.signal });
     if (!deps.canApplyMutation(mutationTicket)) return;
     if (src === target.src || !stillShows(deps, target.id, target.src) || deps.isContentMutationLocked(target.id)) {
       return;
@@ -151,11 +132,9 @@ export async function runStudioLiquifyStrokeCommit(
       }));
     }
   } catch (error) {
-    if (isAbort(controller, error)) return;
+    if (isAbort(deps, error)) return;
     console.error("Failed to apply liquify stroke:", error);
     deps.reportFailure(error);
-  } finally {
-    endCommit(deps, controller);
   }
 }
 
@@ -180,7 +159,6 @@ export async function runStudioLiquifyRefinementCommit(
   elementId: string,
   mode: StudioLiquifySessionRefineMode,
 ): Promise<void> {
-  if (deps.busy || deps.abortRef.current) return;
   const target = deps.elementsRef.current.find((element) => element.id === elementId);
   if (!target || target.type !== "image" || deps.surfaceReviewLocked || deps.isLocked(target)) return;
   const session = findStudioLiquifySession(deps.sessionStore.sessionsRef.current, deps.pageId(), target);
@@ -189,26 +167,24 @@ export async function runStudioLiquifyRefinementCommit(
   const adjust = mode === "adjust" ? planStudioLiquifyAdjust(session) : null;
   if (mode === "adjust" ? adjust === null : !session.hasDisplacement) return;
   const mutationTicket = deps.captureMutationTicket();
-  const controller = beginCommit(deps);
-  if (!controller) return;
   try {
     const [
       { bakeLiquifySessionRefineToCanvas },
       { encodeStudioRetouchCanvasPng, loadStudioRetouchSourceImage, studioRetouchSourceDimensions },
     ] = await Promise.all([loadStudioLiquifyBrowserRuntime(), loadStudioPixelEditBrushRuntime()]);
-    const img = await loadStudioRetouchSourceImage(session.baseSrc, controller.signal);
-    if (controller.signal.aborted) return;
+    const img = await loadStudioRetouchSourceImage(session.baseSrc, deps.signal);
+    if (deps.signal.aborted) return;
     const { width: w, height: h } = studioRetouchSourceDimensions(img);
     if (w !== session.width || h !== session.height) return;
     const out = await bakeLiquifySessionRefineToCanvas(img, w, h, adjust?.reference ?? session.field, {
       mode,
       amount: adjust?.amount ?? deps.strength / 100,
       radiusPx: (deps.radius / Math.max(1, target.width)) * w,
-    }, createStudioPixelEditCanvas, { signal: controller.signal });
+    }, createStudioPixelEditCanvas, { signal: deps.signal });
     if (!out?.field) return;
     const hasDisplacement = out.fieldHasDisplacement === true && out.canvas !== null;
     const src = hasDisplacement
-      ? await encodeStudioRetouchCanvasPng(out.canvas as HTMLCanvasElement, { signal: controller.signal })
+      ? await encodeStudioRetouchCanvasPng(out.canvas as HTMLCanvasElement, { signal: deps.signal })
       : session.baseSrc;
     if (!deps.canApplyMutation(mutationTicket)) return;
     if (src === target.src || !stillShows(deps, target.id, target.src) || deps.isContentMutationLocked(target.id)) {
@@ -223,10 +199,8 @@ export async function runStudioLiquifyRefinementCommit(
       }));
     }
   } catch (error) {
-    if (isAbort(controller, error)) return;
+    if (isAbort(deps, error)) return;
     console.error("Failed to refine liquify displacement:", error);
     deps.reportFailure(error);
-  } finally {
-    endCommit(deps, controller);
   }
 }

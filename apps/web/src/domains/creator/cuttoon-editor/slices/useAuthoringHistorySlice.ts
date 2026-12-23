@@ -155,7 +155,7 @@ export function useAuthoringHistorySlice({
   } = deferredStrokeCommitSlice;
   const {
     setAdvancedFillBusy, setAdvancedFillPreview, setAdvancedFillStatus, advancedFillRunIdRef,
-    advancedFillAbortRef
+    advancedFillAbortRef, releasedStrokes
   } = fillSelectionStateSlice;
   const { canvasEditingGestureIsOwned } = canvasToolsAndExportSlice;
   const { companionReviewProjectionInputRef, companionProjectionRevisionRef, selected } = companionLayerSelectionSlice;
@@ -349,6 +349,11 @@ export function useAuthoringHistorySlice({
   });
   function undo() {
     if (masterEditMode) return; if (collaborationDocumentLocked) { scopedHistory.undo(); return; }
+    // 뗐지만 아직 문서에 들어가지 않은 리터치 획이 있으면 그 획이 마지막 작업이다. 그것만 거둔다.
+    if (releasedStrokes.cancelLatest()) {
+      announceDrawingShortcut(t("studio.hostStatus.retouchStrokeSaveCanceled", "저장 중이던 리터치 획을 취소했어요"));
+      return;
+    }
     const pendingLivingInkHandoff = livingInkCanonicalHandoffRef.current;
     if (pendingLivingInkHandoff) {
       releaseStudioLivingInkPresentation(pendingLivingInkHandoff.token);

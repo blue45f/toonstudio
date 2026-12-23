@@ -20,12 +20,15 @@ import {
   type PixelSelection, SELECTION_BRUSH_RADIUS_DEFAULT, type SelPoint, type SelectionFrame,
   type SelectionOperationMode, type SelectionToolKind
 } from "../../studio-selection-tools";
+import { createReleasedStrokeQueue } from "../../workspace/released-stroke-queue";
 import { SMUDGE_RADIUS_DEFAULT, SMUDGE_STRENGTH_DEFAULT } from "../../workspace/smudge";
 import { useStudioGapRepairPen } from "../../selection/use-studio-gap-repair-pen";
 import type { StudioAdvancedFillVirtualTarget } from "../../drawing/vector-fill-reference";
 import type { StudioAdvancedFillPreview } from "../../fill/advanced-fill-preview";
 import type { El, ImageEl } from "../../studio-element-model";
 import { useStudioLiquifySessionStore } from "../../cuttoon-edit/studio-host-liquify-session-store";
+import type { StudioReleasedStrokeTool } from "../../cuttoon-edit/studio-host-released-retouch-stroke";
+import type { StudioRetouchLive } from "../../cuttoon-edit/studio-host-retouch-live";
 import type { StudioLivingInkExecutionConfig } from "../../studio-living-ink-execution-protocol";
 import type { StudioLivingInkSelectionMask } from "../../studio-living-ink-field";
 import type Konva from "konva";
@@ -200,7 +203,6 @@ export function useFillSelectionStateSlice({
   const [liquifyStrength, setLiquifyStrength] = useState(50);
   const [liquifyMode, setLiquifyMode] = useState<StudioLiquifyMode>("push");
   const [liquifyBusy, setLiquifyBusy] = useState(false);
-  const liquifyAbortRef = useRef<AbortController | null>(null);
   const liquifySessionStore = useStudioLiquifySessionStore();
   const liquifyDragRef = useRef<StudioLiquifyPointerSession | null>(null);
   /** Live warp overlay (Konva.Image); updated outside React during drag. */
@@ -266,8 +268,12 @@ export function useFillSelectionStateSlice({
   const [smudgeActive, setSmudgeActive] = useState(false);
   const [smudgeRadius, setSmudgeRadius] = useState(SMUDGE_RADIUS_DEFAULT);
   const [smudgeStrength, setSmudgeStrength] = useState(SMUDGE_STRENGTH_DEFAULT); // %
-  const [smudgeBusy, setSmudgeBusy] = useState(false);
-  const smudgeAbortRef = useRef<AbortController | null>(null);
+  // 뗀 리터치 획은 차례대로 끝까지 저장한다. 저장하는 동안에도 도구는 켜 둔다.
+  const [releasedStrokes] = useState(() => createReleasedStrokeQueue<StudioReleasedStrokeTool>({
+    onSavingChange: (savingTool, saving) => { if (savingTool === "liquify") setLiquifyBusy(saving); },
+  }));
+  /** 긋는 동안 문서에 보이는 획. 리터치 도구를 켤 때 불러온다. */
+  const retouchLiveRef = useRef<StudioRetouchLive | null>(null);
   const smudgeDragRef = useRef<{
     elId: string;
     frame: SelectionFrame;
@@ -288,7 +294,7 @@ export function useFillSelectionStateSlice({
     pixelSel, pixelSelRef, pixelSelectionHistory, setPixelSelectionHistory, pixelSelectionHistoryRef,
     pixelSelectionDocumentHistoryOwnsLatestEditRef, pixelTool, setPixelTool, setPixelForceCircle,
     pixelForceCircle, liquifyActive, setLiquifyActive, liquifyRadius, setLiquifyRadius, liquifyStrength,
-    setLiquifyStrength, liquifyMode, setLiquifyMode, liquifyBusy, setLiquifyBusy, liquifyAbortRef,
+    setLiquifyStrength, liquifyMode, setLiquifyMode, liquifyBusy,
     liquifySessionStore, liquifyDragRef, liquifyPreviewImageRef, liquifyPreviewBusyRef,
     liquifyPreviewPendingRef, liquifyPreviewTokenRef, liquifyPreviewSourceRef, liquifyCaptureTargetRef,
     liquifyHandledNativeEndEventsRef, liquifyPointerGlobalEndRef, releaseLiquifyPointerCapture,
@@ -298,8 +304,8 @@ export function useFillSelectionStateSlice({
     quickSelectDragRef, setColorRangePickActive, colorRangePickActive, setColorRangeSamples, colorRangeSamples,
     colorRangeFuzziness, setColorRangeFuzziness, colorRangePreviewEnabled, setColorRangePreviewEnabled,
     colorRangeRunIdRef, colorRangeActiveRunIdRef, colorRangeAbortRef, smudgeActive, setSmudgeActive,
-    smudgeRadius, setSmudgeRadius, smudgeStrength, setSmudgeStrength, smudgeBusy, setSmudgeBusy,
-    smudgeAbortRef, smudgeDragRef
+    smudgeRadius, setSmudgeRadius, smudgeStrength, setSmudgeStrength, releasedStrokes, retouchLiveRef,
+    smudgeDragRef
   } as const;
 }
 

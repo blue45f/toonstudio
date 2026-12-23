@@ -9,12 +9,11 @@
  * onStageDown/onStageMove/onStageUp/applyWetMixStroke 가 담당한다(문지르기·닷지/번과 동일하게
  * "패널은 상태만 보여주고 캔버스 제스처는 상위가 처리").
  *
- * 실시간 픽셀 미리보기는 없다 — 브러시 반경 커서만 드래그 중 표시되고, 실제 혼색은 드래그(한
- * 스트로크) 종료 시 한 번에 적용된다(smudge/dodge-burn 과 동일한 "제스처 1회 = 커밋 1회" 관례
- * → undo 1스텝).
+ * 섞이는 색은 긋는 동안 그림의 제자리에 바로 보이고(`cuttoon-edit/studio-host-retouch-live`), 손을 떼면 보이던
+ * 그대로 한 획으로 저장된다(실행 취소 1단계). 저장하는 동안에도 패널을 잠그지 않는다. 다음 획은 앞 획 위에 이어진다.
  *
  * 완전히 controlled — 내부 비즈니스 상태 없음(StudioSmudgePanel/StudioDodgeBurnPanel 과 동일
- * 관례). busy/disabled 잠금은 StudioDodgeBurnPanel 의 locked 규약을 따른다.
+ * 관례). 문서가 잠기면 disabled 로 패널 전체를 잠근다.
  *
  * "섞는 방식"(RGB 평균·분광 물감·잠재 안료·빨노파 색상환)은 mixModel/onMixModelChange 를 넘기면 그 값을 쓰고,
  * 생략하면 `brush/studio-wet-mix-model` 의 탭 단위 선택을 직접 읽고 쓴다(호스트가 획을 보낼 때 같은 값을 읽는다).
@@ -78,8 +77,6 @@ export type StudioWetMixPanelProps = {
   hardness: number;
   /** 현재 그리기 색(CSS 색 문자열) — 어떤 안료가 섞이는지 스와치로 보여준다. */
   paintColor: string;
-  /** 스트로크 커밋(픽셀 재인코딩) 진행 중 — 컨트롤을 잠그고 스피너를 표시한다. */
-  busy?: boolean;
   /** 대상 없음/잠금 등 상위 게이트 — 모든 컨트롤을 비활성화한다. */
   disabled?: boolean;
   onToggleActive: () => void;
@@ -120,7 +117,6 @@ export function StudioWetMixPanel({
   pickup,
   hardness,
   paintColor,
-  busy = false,
   disabled = false,
   onToggleActive,
   onRadiusChange,
@@ -135,7 +131,6 @@ export function StudioWetMixPanel({
   const titleId = useId();
   const modelLegendId = useId();
   const help = studioRetouchToolHelp("wet-mix");
-  const locked = disabled || busy;
   const [mixModel, changeMixModel] = useWetMixModel(mixModelProp, onMixModelChange);
   const t = useT();
   // 패널 문구 한 줄. 키가 등록되지 않았으면 같은 키의 한국어 문구를 쓰고, values 는 문구의 {자리}를 채운다.
@@ -190,7 +185,7 @@ export function StudioWetMixPanel({
 
       <StudioToggleChip
         active={active}
-        disabled={locked}
+        disabled={disabled}
         onClick={onToggleActive}
         aria-label={text(active ? "studio.wetMix.toggleOffLabel" : "studio.wetMix.toggleOnLabel", { name: help.actionName })}
         title={text("studio.wetMix.toggleHint", { summary: help.summary })}
@@ -207,7 +202,7 @@ export function StudioWetMixPanel({
         max={WET_MIX_RADIUS_RANGE.max}
         step={WET_MIX_RADIUS_RANGE.step}
         value={radius}
-        disabled={locked}
+        disabled={disabled}
         onChange={onRadiusChange}
         readout={`${radius}px`}
       />
@@ -218,7 +213,7 @@ export function StudioWetMixPanel({
         max={WET_MIX_STRENGTH_RANGE.max}
         step={WET_MIX_STRENGTH_RANGE.step}
         value={strength}
-        disabled={locked}
+        disabled={disabled}
         onChange={onStrengthChange}
         readout={`${strength}%`}
       />
@@ -229,7 +224,7 @@ export function StudioWetMixPanel({
         max={WET_MIX_WETNESS_RANGE.max}
         step={WET_MIX_WETNESS_RANGE.step}
         value={wetness}
-        disabled={locked}
+        disabled={disabled}
         onChange={onWetnessChange}
         readout={`${wetness}%`}
       />
@@ -240,7 +235,7 @@ export function StudioWetMixPanel({
         max={WET_MIX_PICKUP_RANGE.max}
         step={WET_MIX_PICKUP_RANGE.step}
         value={pickup}
-        disabled={locked}
+        disabled={disabled}
         onChange={onPickupChange}
         readout={`${pickup}%`}
       />
@@ -251,7 +246,7 @@ export function StudioWetMixPanel({
         max={WET_MIX_HARDNESS_RANGE.max}
         step={WET_MIX_HARDNESS_RANGE.step}
         value={hardness}
-        disabled={locked}
+        disabled={disabled}
         onChange={onHardnessChange}
         readout={`${Math.round(hardness * 100)}%`}
       />
@@ -268,7 +263,7 @@ export function StudioWetMixPanel({
           max={100}
           step={1}
           value={Math.round(texture[key] * 100)}
-          disabled={locked}
+          disabled={disabled}
           onChange={(value) => setStudioWetMixTexturePreference({ [key]: value / 100 })}
           readout={`${Math.round(texture[key] * 100)}%`}
         />
@@ -281,7 +276,7 @@ export function StudioWetMixPanel({
             <StudioToggleChip
               key={model}
               active={mixModel === model}
-              disabled={locked}
+              disabled={disabled}
               onClick={() => changeMixModel(model)}
               aria-label={text("studio.wetMix.modelChipLabel", { label: modelLabel(model) })}
               title={modelDescription(model)}
@@ -298,7 +293,6 @@ export function StudioWetMixPanel({
       <StudioRetouchQuickGuide
         toolId="wet-mix"
         active={active}
-        busy={busy}
         disabled={disabled}
         onOpenTutorial={onOpenTutorial}
       />
@@ -335,7 +329,7 @@ export function StudioWetMixPanel({
               max={60}
               step={1}
               value={rebelleEnv.tiltXDeg}
-              disabled={locked}
+              disabled={disabled}
               onChange={(value) => setStudioRebelleEnvironment({ tiltXDeg: value })}
               readout={`${rebelleEnv.tiltXDeg}°`}
             />
@@ -345,14 +339,14 @@ export function StudioWetMixPanel({
               max={60}
               step={1}
               value={rebelleEnv.tiltYDeg}
-              disabled={locked}
+              disabled={disabled}
               onChange={(value) => setStudioRebelleEnvironment({ tiltYDeg: value })}
               readout={`${rebelleEnv.tiltYDeg}°`}
             />
             <div className="flex flex-wrap gap-1.5">
               <StudioToggleChip
                 active={rebelleEnv.dryingMode === "dry"}
-                disabled={locked}
+                disabled={disabled}
                 onClick={() => (rebelleEnv.dryingMode === "dry" ? setStudioRebelleEnvironment({ dryingMode: "auto" }) : triggerStudioWetPaperDryPulse())}
                 aria-label={text("studio.wetMix.paperEnvironment.dryLabel")}
               >
@@ -360,7 +354,7 @@ export function StudioWetMixPanel({
               </StudioToggleChip>
               <StudioToggleChip
                 active={rebelleEnv.dryingMode === "rewet"}
-                disabled={locked}
+                disabled={disabled}
                 onClick={() => (rebelleEnv.dryingMode === "rewet" ? setStudioRebelleEnvironment({ dryingMode: "auto" }) : triggerStudioWetPaperRewetPulse())}
                 aria-label={text("studio.wetMix.paperEnvironment.rewetLabel")}
               >
@@ -368,7 +362,7 @@ export function StudioWetMixPanel({
               </StudioToggleChip>
               <StudioToggleChip
                 active={rebelleEnv.tiltXDeg === 0 && rebelleEnv.tiltYDeg === 0 && rebelleEnv.dryingMode === "auto"}
-                disabled={locked}
+                disabled={disabled}
                 onClick={() => setStudioRebelleEnvironment({ tiltXDeg: 0, tiltYDeg: 0, dryingMode: "auto" })}
                 aria-label={text("studio.wetMix.paperEnvironment.resetLabel")}
               >

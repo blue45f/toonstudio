@@ -379,7 +379,6 @@ export type StudioCuttoonEditorViewSessionRest = {
   smartGuides: import("../workspace/smart-guides").SmartGuideOverlay;
   smudgeActive: boolean;
   smudgeArmed: boolean;
-  smudgeBusy: boolean;
   smudgeCursorRef: StudioReadonlyRef<StudioCircleNodeLike | null>;
   smudgeRadius: number;
   smudgeStrength: number;
@@ -557,7 +556,6 @@ export type StudioCuttoonEditorViewSessionRest = {
   webtoonTheme: "classic" | "soft" | "vivid";
   wetMixActive: boolean;
   wetMixArmed: boolean;
-  wetMixBusy: boolean;
   wetMixHardness: number;
   wetMixPickup: number;
   wetMixRadius: number;

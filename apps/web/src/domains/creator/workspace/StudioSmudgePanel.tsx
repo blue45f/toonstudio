@@ -46,8 +46,6 @@ export type StudioSmudgePanelProps = {
   radius: number;
   /** 문지름 강도(%, SMUDGE_STRENGTH_RANGE). */
   strength: number;
-  /** 스트로크 커밋(픽셀 재인코딩) 진행 중 — 다른 픽셀 도구와 동일 관례로 잠그지 않고 표시만. */
-  busy?: boolean;
   /** 문서 잠금 등 상위 게이트 — 제공되면 패널 전체를 잠그고 복구 안내를 표시한다. */
   disabled?: boolean;
   onToggleActive: () => void;
@@ -63,7 +61,6 @@ export function StudioSmudgePanel({
   active,
   radius,
   strength,
-  busy = false,
   disabled = false,
   onToggleActive,
   onRadiusChange,
@@ -75,7 +72,6 @@ export function StudioSmudgePanel({
   const titleId = useId();
   const mixLegendId = useId();
   const help = studioRetouchToolHelp("smudge");
-  const locked = busy || disabled;
   const t = useT();
   const mixSettings = useSyncExternalStore(
     subscribeStudioSmudgeMixSettings,
@@ -120,14 +116,10 @@ export function StudioSmudgePanel({
 
       <StudioToggleChip
         active={active}
-        disabled={locked}
+        disabled={disabled}
         onClick={onToggleActive}
         aria-label={`${help.actionName} ${active ? "끄기" : "켜기"}`}
-        title={
-          busy
-            ? help.busyMessage
-            : `${help.summary} 결과는 손을 뗄 때 한 획으로 반영돼요.`
-        }
+        title={`${help.summary} 긋는 동안 바로 보이고, 손을 떼면 한 획으로 저장돼요.`}
       >
         <span className="inline-flex items-center gap-1">
           <Blend className="size-3" aria-hidden />
@@ -141,7 +133,7 @@ export function StudioSmudgePanel({
         max={SMUDGE_RADIUS_RANGE.max}
         step={SMUDGE_RADIUS_RANGE.step}
         value={radius}
-        disabled={locked}
+        disabled={disabled}
         onChange={onRadiusChange}
         readout={`${radius}px`}
       />
@@ -152,7 +144,7 @@ export function StudioSmudgePanel({
         max={SMUDGE_STRENGTH_RANGE.max}
         step={SMUDGE_STRENGTH_RANGE.step}
         value={strength}
-        disabled={locked}
+        disabled={disabled}
         onChange={onStrengthChange}
         readout={`${strength}%`}
       />
@@ -163,7 +155,7 @@ export function StudioSmudgePanel({
         max={STUDIO_SMUDGE_HARDNESS_PERCENT_RANGE.max}
         step={STUDIO_SMUDGE_HARDNESS_PERCENT_RANGE.step}
         value={mixSettings.hardnessPercent}
-        disabled={locked}
+        disabled={disabled}
         onChange={(value) => setStudioSmudgeMixSettings({ hardnessPercent: value })}
         readout={`${mixSettings.hardnessPercent}%`}
       />
@@ -175,7 +167,7 @@ export function StudioSmudgePanel({
             <StudioToggleChip
               key={model}
               active={mixSettings.mixModel === model}
-              disabled={locked}
+              disabled={disabled}
               onClick={() => setStudioSmudgeMixSettings({ mixModel: model })}
               aria-label={mixText("studio.smudgeMix.chipLabel", {
                 label: mixText(`studio.smudgeMix.model.${model}.label`),
@@ -210,7 +202,7 @@ export function StudioSmudgePanel({
             <span className="text-fg-2">브러시 동작</span>
             <select
               aria-label="브러시 동작"
-              disabled={locked}
+              disabled={disabled}
               value={resolvedBlend.subMode}
               onChange={(e) =>
                 commitBlendOptions({
@@ -230,7 +222,7 @@ export function StudioSmudgePanel({
             <input
               type="checkbox"
               aria-label="보이는 다른 레이어 색 함께 참조"
-              disabled={locked}
+              disabled={disabled}
               checked={resolvedBlend.referVisibleLayers}
               onChange={(e) =>
                 commitBlendOptions({
@@ -247,7 +239,6 @@ export function StudioSmudgePanel({
       <StudioRetouchQuickGuide
         toolId="smudge"
         active={active}
-        busy={busy}
         disabled={disabled}
         onOpenTutorial={onOpenTutorial}
       />

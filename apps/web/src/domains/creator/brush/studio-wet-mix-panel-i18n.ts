@@ -13,7 +13,7 @@ export const STUDIO_WET_MIX_PANEL_I18N_KO = Object.freeze({
   "studio.wetMix.paintSwatchHint": "현재 그리기 색이에요. 이 색이 안료로 섞여요.",
   "studio.wetMix.toggleOnLabel": "{name} 켜기",
   "studio.wetMix.toggleOffLabel": "{name} 끄기",
-  "studio.wetMix.toggleHint": "{summary} 결과는 손을 뗄 때 한 획으로 반영돼요.",
+  "studio.wetMix.toggleHint": "{summary} 긋는 동안 바로 보이고, 손을 떼면 한 획으로 저장돼요.",
   "studio.wetMix.start": "섞어 칠하기 시작",
   "studio.wetMix.stop": "섞어 칠하기 끝내기",
   "studio.wetMix.radius": "브러시 크기",

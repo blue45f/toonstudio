@@ -100,13 +100,9 @@ export interface StudioImageToolArmingInput {
   readonly selectedIsImage: boolean;
   readonly selectedImageMutationLocked: boolean;
   readonly smudgeActive: boolean;
-  readonly smudgeBusy: boolean;
   readonly dodgeBurnActive: boolean;
-  readonly dodgeBurnBusy: boolean;
   readonly wetMixActive: boolean;
-  readonly wetMixBusy: boolean;
   readonly liquifyActive: boolean;
-  readonly liquifyBusy: boolean;
   /** `healCloneTool !== null` at the call site. */
   readonly healCloneToolActive: boolean;
   readonly layerMaskPaintActive: boolean;
@@ -133,11 +129,13 @@ export function deriveStudioImageToolArming(
   input: StudioImageToolArmingInput,
 ): StudioImageToolArming {
   const targetArmed = input.selectedIsImage && !input.selectedImageMutationLocked;
+  // 앞 획을 저장하는 동안에도 무장을 풀지 않는다. 풀면 그때 그은 획이 그림을 끌어 옮기고 사라진다. 뗀 획은 차례대로
+  // 저장되므로(`released-stroke-queue`) 저장 중에 새 획을 받아도 된다.
   return {
-    smudgeArmed: input.smudgeActive && !input.smudgeBusy && targetArmed,
-    dodgeBurnArmed: input.dodgeBurnActive && !input.dodgeBurnBusy && targetArmed,
-    wetMixArmed: input.wetMixActive && !input.wetMixBusy && targetArmed,
-    liquifyArmed: input.liquifyActive && !input.liquifyBusy && targetArmed,
+    smudgeArmed: input.smudgeActive && targetArmed,
+    dodgeBurnArmed: input.dodgeBurnActive && targetArmed,
+    wetMixArmed: input.wetMixActive && targetArmed,
+    liquifyArmed: input.liquifyActive && targetArmed,
     healCloneArmed: input.healCloneToolActive && targetArmed,
     layerMaskPaintArmed: input.layerMaskPaintActive && targetArmed,
     filterMaskPaintArmed: input.filterMaskPaintActive && targetArmed,

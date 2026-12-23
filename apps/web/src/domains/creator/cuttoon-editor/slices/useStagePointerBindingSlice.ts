@@ -228,7 +228,7 @@ export function useStagePointerBindingSlice({
   const {
     scheduleLiquifyLivePreview, finishLiquifyPointerSession, finishPendingRasterRetouchGesture,
     finishPixelSelectionPointerSession, applySmudgeStroke, applyDodgeBurnStroke, refreshQuickMaskTint,
-    applyWetMixStroke, bakeLayerMaskPaintStroke
+    applyWetMixStroke, beginRetouchStroke, bakeLayerMaskPaintStroke
   } = pixelRetouchSlice;
   const { bakeFilterMaskPaintStroke, bakeHealCloneDragStroke, bakeHistoryBrushDragStroke } = layerMaskSlice;
   const {
@@ -318,6 +318,7 @@ export function useStagePointerBindingSlice({
     autoColorScribbleCanvasArmed,
     autoColorScribbleStrokeRef,
     bakeFilterMaskPaintStroke,
+    beginRetouchStroke,
     bakeHealCloneDragStroke,
     bakeHistoryBrushDragStroke,
     bakeLayerMaskPaintStroke,

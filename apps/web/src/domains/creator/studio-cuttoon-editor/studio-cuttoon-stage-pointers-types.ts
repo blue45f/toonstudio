@@ -41,6 +41,7 @@ export type StudioCuttoonStagePointersHost = {
   applyStudioDrawingColor: any;
   applyVectorEraseToIntersectionAt: any;
   applyWetMixStroke: any;
+  beginRetouchStroke: any;
   armStudioLivingInkCanonicalHandoffTimeout: any;
   autoColorCanvasSeedNonceRef: any;
   autoColorPlanImageSizeRef: any;

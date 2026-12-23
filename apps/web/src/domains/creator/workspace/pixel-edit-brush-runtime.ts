@@ -10,17 +10,8 @@ export { magicWandScanFromImage, sampleImageLuminanceField } from "../studio-mag
 export { quickSelectionScanFromImage } from "../studio-quick-selection-browser";
 export {
   encodeStudioRetouchCanvasPng,
-  getStudioWetMixModelPreference,
-  getStudioWetMixTextureSettings,
   loadStudioRetouchSourceImage,
-  runStudioDodgeBurnRetouch,
-  runStudioWetMixRetouch,
   studioRetouchSourceDimensions,
 } from "./retouch-browser";
-export {
-  planStudioRasterRetouchRegion,
-  translateStudioRasterRetouchPoints,
-} from "../render/studio-raster-retouch-region";
-export { getStudioSmudgeStrokeMixOptions, smudgeStrokeImage } from "./smudge-browser";
 export { createStudioRetouchLive } from "../cuttoon-edit/studio-host-retouch-live";
 export { holdRetouchTool } from "./retouch-stroke-tools";

@@ -67,6 +67,8 @@ export interface StudioCanvasSelectionDecorationsContext {
   readonly isMobile: boolean;
   readonly marqueeIds: readonly string[];
   readonly multiSelectionBounds: { x: number; y: number; w: number; h: number } | null;
+  /** 고른 그림에 칠하는 붓(문지르기·혼색·리퀴파이·마스크…)을 들었는지. */
+  readonly precisionBrushArmed: boolean;
   readonly selected: El | null;
   readonly selectionLockState: "unlocked" | "locked" | "mixed";
   /** Whether the uniform-resize proxy may offer its rotation handle; see the interaction hook. */
@@ -99,6 +101,7 @@ export function renderStudioCanvasSelectionDecorations({
   isMobile,
   marqueeIds,
   multiSelectionBounds,
+  precisionBrushArmed,
   selected,
   selectionLockState,
   selectionRotatable,
@@ -320,6 +323,9 @@ export function renderStudioCanvasSelectionDecorations({
       ) : null}
       {tool === "select" && <StudioNaturalTransformer
         ref={trRef}
+        // 붓을 든 동안에는 손잡이를 숨긴다. 그림을 가리고, 가장자리에서 시작한 획을 크기 조절로 가로챈다.
+        visible={!precisionBrushArmed}
+        listening={!precisionBrushArmed}
         // Draw elements use the dedicated proxy Transformer above. This general Transformer has
         // nodes([]) and paints no pixels for that selection, so it cannot be treated as authored
         // z-order content that blocks the isolated exact draft Layer.

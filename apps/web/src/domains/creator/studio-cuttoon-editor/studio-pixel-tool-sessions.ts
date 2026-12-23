@@ -16,16 +16,12 @@ export type StudioPixelToolSessionToolId = "smudge" | "dodge-burn" | "wet-mix" |
  * there, and these toggles only invoke it.
  */
 export interface StudioPixelToolSessionsContext {
-  readonly smudgeBusy: boolean;
   readonly smudgeActive: boolean;
   readonly setSmudgeActive: (active: boolean) => void;
-  readonly liquifyBusy: boolean;
   readonly liquifyActive: boolean;
   readonly setLiquifyActive: (active: boolean) => void;
-  readonly dodgeBurnBusy: boolean;
   readonly dodgeBurnActive: boolean;
   readonly setDodgeBurnActive: (active: boolean) => void;
-  readonly wetMixBusy: boolean;
   readonly wetMixActive: boolean;
   readonly setWetMixActive: (active: boolean) => void;
   readonly isMobile: boolean;
@@ -51,7 +47,7 @@ export interface StudioPixelToolSessions {
 
 /**
  * Pixel retouch session begin/end wiring extracted from StudioPage. Behavior-identical
- * move: each toggle keeps the exact contract — busy guard first, an active tool exits
+ * move: each toggle keeps the exact contract — an active tool exits
  * through the full `disarmAllPixelTools` block, target acquisition/auto-preparation
  * runs before any state is armed, and arming always goes through disarm-then-arm so
  * the mutual-exclusion invariant can never be skipped.
@@ -60,16 +56,12 @@ export function useStudioPixelToolSessions(
   ctx: StudioPixelToolSessionsContext,
 ): StudioPixelToolSessions {
   const {
-    smudgeBusy,
     smudgeActive,
     setSmudgeActive,
-    liquifyBusy,
     liquifyActive,
     setLiquifyActive,
-    dodgeBurnBusy,
     dodgeBurnActive,
     setDodgeBurnActive,
-    wetMixBusy,
     wetMixActive,
     setWetMixActive,
     isMobile,
@@ -81,7 +73,6 @@ export function useStudioPixelToolSessions(
   } = ctx;
 
   function toggleSmudgeTool() {
-    if (smudgeBusy) return;
     if (smudgeActive) {
       disarmAllPixelTools();
       return;
@@ -98,7 +89,6 @@ export function useStudioPixelToolSessions(
   }
 
   function toggleLiquifyTool() {
-    if (liquifyBusy) return;
     if (liquifyActive) {
       disarmAllPixelTools();
       return;
@@ -115,7 +105,6 @@ export function useStudioPixelToolSessions(
   }
 
   function toggleDodgeBurnTool() {
-    if (dodgeBurnBusy) return;
     if (dodgeBurnActive) {
       disarmAllPixelTools();
       return;
@@ -132,7 +121,6 @@ export function useStudioPixelToolSessions(
   }
 
   function toggleWetMixTool() {
-    if (wetMixBusy) return;
     if (wetMixActive) {
       disarmAllPixelTools();
       return;

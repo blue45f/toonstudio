@@ -91,7 +91,6 @@ export function StudioCuttoonEditorInspectorColumn(s: StudioCuttoonEditorViewSes
     currentTemplate,
     description,
     dodgeBurnActive,
-    dodgeBurnBusy,
     dodgeBurnExposure,
     dodgeBurnHardness,
     dodgeBurnMode,
@@ -364,7 +363,6 @@ export function StudioCuttoonEditorInspectorColumn(s: StudioCuttoonEditorViewSes
     showMobileHint,
     showWebtoonGuides,
     smudgeActive,
-    smudgeBusy,
     smudgeRadius,
     smudgeStrength,
     snapEnabled,
@@ -409,7 +407,6 @@ export function StudioCuttoonEditorInspectorColumn(s: StudioCuttoonEditorViewSes
     webtoonGuides,
     webtoonTheme,
     wetMixActive,
-    wetMixBusy,
     wetMixHardness,
     wetMixPickup,
     wetMixRadius,
@@ -800,7 +797,6 @@ export function StudioCuttoonEditorInspectorColumn(s: StudioCuttoonEditorViewSes
           showGrid={showGrid}
           showWebtoonGuides={showWebtoonGuides}
           smudgeActive={smudgeActive}
-          smudgeBusy={smudgeBusy}
           smudgeRadius={smudgeRadius}
           smudgeStrength={smudgeStrength}
           extendedBlendBusy={layerMergeBusy}
@@ -827,7 +823,6 @@ export function StudioCuttoonEditorInspectorColumn(s: StudioCuttoonEditorViewSes
           }}
           cancelPaperVectorRefinement={cancelPaperVectorRefinement}
           dodgeBurnActive={dodgeBurnActive}
-          dodgeBurnBusy={dodgeBurnBusy}
           dodgeBurnExposure={dodgeBurnExposure}
           dodgeBurnHardness={dodgeBurnHardness}
           dodgeBurnMode={dodgeBurnMode}
@@ -835,7 +830,6 @@ export function StudioCuttoonEditorInspectorColumn(s: StudioCuttoonEditorViewSes
           dodgeBurnRange={dodgeBurnRange}
           dodgeBurnSponge={dodgeBurnSponge}
           wetMixActive={wetMixActive}
-          wetMixBusy={wetMixBusy}
           wetMixHardness={wetMixHardness}
           wetMixPickup={wetMixPickup}
           wetMixRadius={wetMixRadius}
