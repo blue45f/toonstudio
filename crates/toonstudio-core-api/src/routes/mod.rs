@@ -20,6 +20,7 @@ pub mod community_participation;
 mod corporate_b2b;
 pub mod creator_analytics;
 mod creator_ecosystem;
+mod creator_intelligence;
 pub mod creator_resources;
 pub mod creator_resources_books_ref;
 pub mod creator_resources_contract;
@@ -38,10 +39,12 @@ mod creator_support;
 mod customer_support;
 pub mod domain_store;
 mod domain_users;
+mod education;
 pub mod feedback;
 mod fortune;
 pub mod health;
 pub mod incidents;
+mod integration_platform;
 pub mod integrations_developer_manifest;
 mod ip_governance;
 pub mod learning;
@@ -50,6 +53,7 @@ pub mod me;
 pub mod me_canon_world;
 pub mod me_validation;
 mod membership_operations;
+mod membership_wallet;
 mod messaging;
 pub mod music_composition;
 mod native_dispatch;
@@ -124,6 +128,12 @@ pub struct CoreState {
     corporate_b2b: std::sync::Mutex<corporate_b2b::CorporateB2bLedger>,
     customer_support: std::sync::Mutex<customer_support::CustomerSupportLedger>,
     messaging: std::sync::Mutex<messaging::MessagingLedger>,
+    education: std::sync::Mutex<education::EducationLedger>,
+    membership_wallet: std::sync::Mutex<membership_wallet::MembershipWalletLedger>,
+    integration_platform: std::sync::Mutex<integration_platform::IntegrationPlatformLedger>,
+    creator_intelligence: std::sync::Mutex<creator_intelligence::CreatorIntelligenceLedger>,
+    pub(crate) creator_intelligence_runtime:
+        std::sync::Mutex<creator_intelligence::CreatorIntelligenceRuntime>,
     pub config: ServerConfig,
     pub storage: Arc<dyn CoreStorage>,
     pub catalog: CatalogStore,
@@ -224,6 +234,11 @@ impl CoreState {
             corporate_b2b: Default::default(),
             customer_support: Default::default(),
             messaging: Default::default(),
+            education: Default::default(),
+            membership_wallet: Default::default(),
+            integration_platform: Default::default(),
+            creator_intelligence: Default::default(),
+            creator_intelligence_runtime: Default::default(),
             config,
             storage,
             catalog: CatalogStore::new(),

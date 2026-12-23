@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  classifyApiLane,
+  hasExplicitPublicSharedCacheOptIn,
+  isEdgeCacheablePublicRead,
+} from "../edge-api-lane-router.mjs";
+
+import {
   isPublicReadPath,
   resolveStaticPublicReadSnapshotCandidates,
 } from "./edge-public-read-fallback";
@@ -131,6 +137,62 @@ describe("edge-public-read-fallback", () => {
       ]) {
         const url = new URL(`${BASE}${path}`);
         expect(resolveStaticPublicReadSnapshotCandidates(new Request(url), url), path).toEqual([]);
+      }
+    });
+  });
+
+  describe("shared-cache Cache-Control opt-in contract", () => {
+    const ALIGNED_PUBLIC_CACHE_CONTROL =
+      "public, max-age=300, s-maxage=1800, stale-while-revalidate=3600, stale-if-error=604800";
+
+    it("accepts aligned Rust public Cache-Control opt-in on providers and membership catalogs and rejects private, no-store", () => {
+      const alignedPaths = [
+        "/api/creator-resources/providers",
+        "/api/membership/catalog",
+        "/api/membership/growth-milestones",
+        "/api/membership/decorations/catalog",
+      ];
+
+      const publicResponse = new Response("[]", {
+        status: 200,
+        headers: {
+          "content-type": "application/json; charset=utf-8",
+          "cache-control": ALIGNED_PUBLIC_CACHE_CONTROL,
+        },
+      });
+      const privateResponse = new Response("[]", {
+        status: 200,
+        headers: {
+          "content-type": "application/json; charset=utf-8",
+          "cache-control": "private, no-store",
+        },
+      });
+
+      expect(hasExplicitPublicSharedCacheOptIn(publicResponse)).toBe(true);
+      expect(hasExplicitPublicSharedCacheOptIn(privateResponse)).toBe(false);
+
+      for (const pathname of alignedPaths) {
+        const anonymousReq = new Request(`${BASE}${pathname}`);
+        const lane = classifyApiLane(anonymousReq);
+        expect(isPublicReadPath(pathname), pathname).toBe(true);
+        expect(lane.cacheable, pathname).toBe(true);
+        expect(lane.cacheControl, pathname).toBe(ALIGNED_PUBLIC_CACHE_CONTROL);
+        expect(isEdgeCacheablePublicRead(anonymousReq, publicResponse), pathname).toBe(true);
+        expect(isEdgeCacheablePublicRead(anonymousReq, privateResponse), pathname).toBe(false);
+
+        for (const [headerName, headerValue] of [
+          ["cookie", "sid=member-1"],
+          ["authorization", "Bearer secret"],
+          ["x-user-id", "user-42"],
+        ] as const) {
+          const credentialedReq = new Request(`${BASE}${pathname}`, {
+            headers: { [headerName]: headerValue },
+          });
+          expect(
+            isEdgeCacheablePublicRead(credentialedReq, publicResponse),
+            `${pathname} (${headerName})`,
+          ).toBe(false);
+        }
       }
     });
   });
