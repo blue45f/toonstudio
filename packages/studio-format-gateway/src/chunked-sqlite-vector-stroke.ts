@@ -231,7 +231,8 @@ function sectionCover({ flow, edge, hardness, reach }: TipCover, gap: number, bu
  * 구한다. `width`는 덮임을 가운데에서 끝까지 더한 값(0~1), `peak`는 한가운데의 덮임이다. 둘 다 찍기의 불투명도로 나눈 값이다.
  */
 function strokeSection(cover: TipCover, gap: number, buildUp: boolean, { opacity, textureDensity }: ClipBrushStamp, grain: ClipBrushGrain | null): { width: number; peak: number } {
-  const presses = grain?.per === "stamp" ? grain.presses(textureDensity, opacity) : UNTOUCHED;
+  // 찍을 때마다 거는 질감의 한도는 찍기의 흐름이고, 다 쌓은 획에 거는 질감의 한도는 획의 불투명도다(R1).
+  const presses = grain?.per === "stamp" ? grain.presses(textureDensity, cover.flow) : UNTOUCHED;
   const coverAt = (offset: number): number => {
     const laid = sectionCover(cover, gap, buildUp, presses, offset);
     return grain?.per === "stroke" ? grain.press(opacity * laid) / opacity : laid;
