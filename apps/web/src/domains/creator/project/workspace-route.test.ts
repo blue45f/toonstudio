@@ -569,12 +569,30 @@ describe("editor surface navigation boundary", () => {
         expect(href.pathname).toBe(pathname);
         expect([...href.searchParams].sort()).toEqual([...new URLSearchParams(search)].sort());
       }
-      for (const other of ["canvas", "bg3d"] as const) expect(studioDocumentToolNavigation(route, other, location).stay, other).toBe(false);
+      expect(studioDocumentToolNavigation(route, "canvas", location).stay).toBe(true);
+      expect(studioDocumentToolNavigation(route, "bg3d", location).stay).toBe(false);
       // 3D 화면에서 브러시 스튜디오를 부르면 같은 원고의 캔버스로 돌아가서 연다.
       const in3d = parseStudioWorkspaceRoute({ pathname, search: "?workspace=3d&room=team-a" });
       if (!in3d.valid) throw new Error("3D 경로 오류");
       expect(studioDocumentToolNavigation(in3d, "brushes", { ...location, search: "?workspace=3d&room=team-a" }))
         .toMatchObject({ stay: false, href: `${pathname}?room=team-a&workspace=draw` });
+    },
+  );
+
+  it.each(["storyboard", "localization", "animation", "motion", "audio", "design"] as const)(
+    "%s 원고의 추가 도구가 원래 작업공간과 기록 단서를 그대로 유지한다", workspace => {
+      const pathname = "/studio/p/project-a/d/document-a";
+      const search = `?workspace=${workspace}&room=team-a&version=v1&focus=cut%3A8`;
+      const route = parseStudioWorkspaceRoute({ pathname, search });
+      if (!route.valid) throw new Error("원고 경로 오류");
+      const location = { pathname, search, hash: "#panel-4", key: "existing", state: { handoff: true } };
+      for (const tool of ["comic", "animation", "brushes"] as const) {
+        expect(studioDocumentToolNavigation(route, tool, location)).toMatchObject({
+          stay: true, back: false, href: pathname + search + location.hash,
+        });
+      }
+      // Only canvas-owned in-place panels close without replacing their history entry.
+      expect(studioDocumentToolNavigation(route, "canvas", location).stay).toBe(route.surface === "canvas");
     },
   );
 
