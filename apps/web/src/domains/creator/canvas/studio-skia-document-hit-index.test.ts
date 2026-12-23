@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 
+import { DEFAULT_SHAPE_PARAMS } from "../brush/studio-stroke-shapes";
+
 import { createStudioSkiaDocumentHitIndex } from "./studio-skia-document-hit-index";
 
-import type { El } from "../studio-element-model";
+import type { DrawEl, El } from "../studio-element-model";
 
 function image(
   id: string,
@@ -52,6 +54,29 @@ describe("retained Skia document hit index", () => {
     runtime.sync([stroke("diagonal", [0, 0, 100, 100])]);
     expect(runtime.resolve({ x: 50, y: 50 }, 1)?.id).toBe("diagonal");
     expect(runtime.resolve({ x: 50, y: 0 }, 1)).toBeNull();
+    runtime.dispose();
+  });
+
+  it.each<readonly [string, Partial<DrawEl>, readonly [number, number], readonly [number, number]]>([
+    ["사각형", { kind: "rect" }, [90, 20], [200, 50]],
+    ["모서리가 둥근 사각형", { kind: "rect", shapeParams: { ...DEFAULT_SHAPE_PARAMS, cornerRadius: 40 } }, [60, 15], [0, 0]],
+    ["타원", { kind: "ellipse" }, [70, 15], [97, 3]],
+    ["삼각형", { kind: "triangle" }, [50, 40], [20, 20]],
+    ["다각형", { kind: "polygon", shapeParams: { ...DEFAULT_SHAPE_PARAMS, polygonSides: 6 } }, [70, 30], [3, 97]],
+    ["별", { kind: "star" }, [50, 30], [20, 20]],
+  ])("%s은 칠했으면 안쪽을, 칠하지 않았으면 보이는 선만 잡는다", (_name, shape, inside, outside) => {
+    const runtime = createStudioSkiaDocumentHitIndex();
+    const base = { ...(stroke("shape", [0, 0, 100, 100]) as DrawEl), strokeWidth: 1, ...shape } as DrawEl;
+    // 배율이 8이면 1px 안까지만 선으로 친다.
+    const hits = (extra: Partial<DrawEl>, [x, y]: readonly [number, number]) => { runtime.sync([{ ...base, ...extra } as El]); return runtime.resolve({ x, y }, 8)?.id === "shape"; };
+    for (const paint of [{ fill: "#ff0000" }, { gradient: { type: "linear" as const, angleDeg: 0, stops: [] } }]) {
+      expect(hits(paint, inside)).toBe(true);
+      expect(hits(paint, outside)).toBe(false);
+    }
+    expect(hits({}, inside)).toBe(false);
+    // 칠하지 않은 도형의 대각선은 빈 곳이다.
+    expect(hits({}, [50, 50])).toBe(false);
+    expect(hits({}, [50, 0])).toBe(true);
     runtime.dispose();
   });
 

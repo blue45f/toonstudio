@@ -1,4 +1,5 @@
 import { createStudioEngineSceneSpatialIndex } from "../render/studio-engine-scene-spatial-index";
+import { closedShapeOutlinePoints } from "../vector/studio-stroke-knife";
 import { elBounds, type StudioElementBounds } from "../workspace/element-geometry";
 
 import type { El } from "../studio-element-model";
@@ -98,6 +99,10 @@ function drawHit(
   tolerance: number,
 ): boolean {
   if (element.points.length < 2) return false;
+  // 도형은 두 꼭짓점만 적혀 있다. 보이는 테두리로 펼쳐야 둘을 잇는 대각선이 아니라 선과 안쪽을 잡는다.
+  const outline = closedShapeOutlinePoints(element.kind, element.points, element.shapeParams);
+  const isFilled = outline !== null && Boolean(element.fill || element.gradient || element.pattern);
+  const points = outline ?? element.points;
   const radius = Math.max(element.strokeWidth / 2, tolerance);
   const limit = radius * radius;
   if (element.points.length === 2) {
@@ -105,16 +110,16 @@ function drawHit(
     const dy = point.y - element.points[1]!;
     return dx * dx + dy * dy <= limit;
   }
-  for (let index = 2; index + 1 < element.points.length; index += 2) {
-    if (squaredDistanceToSegment(
-      point,
-      element.points[index - 2]!,
-      element.points[index - 1]!,
-      element.points[index]!,
-      element.points[index + 1]!,
-    ) <= limit) return true;
+  let isInside = false;
+  for (let index = 2; index + 1 < points.length; index += 2) {
+    const x1 = points[index - 2]!;
+    const y1 = points[index - 1]!;
+    const x2 = points[index]!;
+    const y2 = points[index + 1]!;
+    if (squaredDistanceToSegment(point, x1, y1, x2, y2) <= limit) return true;
+    if ((y1 > point.y) !== (y2 > point.y) && point.x < ((x2 - x1) * (point.y - y1)) / (y2 - y1) + x1) isInside = !isInside;
   }
-  return false;
+  return isFilled && isInside;
 }
 
 function boxHit(
