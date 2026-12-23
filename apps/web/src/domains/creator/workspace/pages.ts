@@ -1,5 +1,4 @@
 import { remapStudioAutoColorLayerPairCopies } from "../contracts/studio-auto-color-layer-pair-copy";
-import { remapStudioLayerComps } from "../layer/studio-layer-comps-document";
 /**
  * Studio Pages — pure multi-page state operations for cuttoon editor.
  * 페이지 추가/복제/삭제/이동/재배치/일괄 적용 등 다중 페이지 조작의 순수 로직.
@@ -26,7 +25,9 @@ import {
   studioShared3dStageLinkedCharacterElementIds,
 } from "../contracts/studio-shared-3d-stage-collection-eager-ops";
 import { DEFAULT_BG } from "../page/studio-page-constants";
+import { mirrorAnimationTracks, type AnimationTimelineDoc } from "../timeline/anim-tracks";
 import { followStudioElementLinks } from "./element-links";
+import { followStudioPageRecords } from "./page-element-records";
 import { copyStudioSmartShapeSnapshot } from "./smart-shape-copy";
 
 export interface PageElementLike {
@@ -56,6 +57,7 @@ export interface PageLike {
   drawingAssist?: unknown;
   drawingPractice?: unknown;
   layerComps?: unknown;
+  animTimeline?: AnimationTimelineDoc;
   shared3dStage?: unknown;
   linked3dRender?: unknown;
 }
@@ -92,17 +94,12 @@ export function duplicatePageState<P extends PageLike>(page: P, makeId: () => st
         ? [[source.id, nextId] as const]
         : []),
   );
-  const duplicated = {
+  const duplicated = followStudioPageRecords({
     ...page,
     id: nextPageId,
     elements: remapStudioAutoColorLayerPairCopies(copiedElements.map(({ source, nextId }) =>
       copyStudioSmartShapeSnapshot(source, followStudioElementLinks({ ...source, id: nextId }, elementIdMap, false))), elementIdMap),
-  } as P;
-  if (page.layerComps !== undefined) {
-    const comps = remapStudioLayerComps(page.layerComps, elementIdMap);
-    if (comps) duplicated.layerComps = comps;
-    else delete duplicated.layerComps;
-  }
+  } as P, elementIdMap, false);
   if (page.shared3dStage !== undefined) {
     const linkedIds = studioShared3dStageLinkedCharacterElementIds(page.shared3dStage);
     for (const elementId of linkedIds ?? []) {
@@ -267,7 +264,7 @@ export function duplicateMirroredPage<P extends PageLike>(
     return copyStudioSmartShapeSnapshot(el, newEl, { mapPoint: (px, py) => [canvasW - px, py] });
   });
 
-  const mirrored = {
+  const mirrored = followStudioPageRecords({
     ...page,
     id: makeId(),
     elements: remapStudioAutoColorLayerPairCopies(mirroredEls, elementIdMap),
@@ -277,12 +274,8 @@ export function duplicateMirroredPage<P extends PageLike>(
     ...(drawingPractice
       ? { drawingPractice: mirrorStudioDrawingPracticeDocument(drawingPractice, canvasW) }
       : {}),
-  } as P;
-  if (page.layerComps !== undefined) {
-    const comps = remapStudioLayerComps(page.layerComps, elementIdMap);
-    if (comps) mirrored.layerComps = comps;
-    else delete mirrored.layerComps;
-  }
+  } as P, elementIdMap, false);
+  if (mirrored.animTimeline) mirrored.animTimeline = mirrorAnimationTracks(mirrored.animTimeline);
   if (page.shared3dStage !== undefined) {
     const linkedIds = studioShared3dStageLinkedCharacterElementIds(page.shared3dStage);
     for (const elementId of linkedIds ?? []) {

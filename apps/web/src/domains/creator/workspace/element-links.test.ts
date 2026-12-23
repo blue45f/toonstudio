@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { runStudioInsertClip } from "../cuttoon-edit/studio-host-content-insert-helpers";
 import { exportPageToSvg } from "../export/studio-svg-export";
+import { captureLayerComp } from "../layer/studio-layer-comps";
 import { applyStudioDocumentMergeBake, planStudioDocumentMergeBake } from "../layer/studio-layer-merge-document-bake";
 import { createStudioLayerOperations, type StudioLayerOperationsContext } from "../layer/studio-layer-operations";
 import { buildClipboardPayload, planClipboardPaste } from "../studio-page-meta";
@@ -40,6 +41,28 @@ describe("요소를 새 ID로 복사할 때의 연결", () => {
     expect(new Set(elements.map(({ id }) => id)).size).toBe(linked.length);
     expect(exportPageToSvg({ width: 720, height: 400, elements: elements.filter((element) => element.type !== "adjustment") }).svg).toContain("clip-path");
     expect(linked[0]).toBe(ink);
+  });
+
+  it("복제한 페이지의 번역·검수·타임라인·콤프도 복사한 요소의 것이 되고, 좌우 반전이면 움직임도 반대로 간다", () => {
+    const keyframes = [{ frameIndex: 0, frame: { id: "frame", src: "", durationMs: 100 }, transform: { x: 30, y: 5, rotation: 12, scaleX: 1, scaleY: 1 } }, { frameIndex: 4, frame: { id: "still", src: "", durationMs: 100 } }];
+    const source = {
+      ...page,
+      dialogueI18n: { caption: { source: "대사", en: "Line" }, gone: { en: "Gone" } }, dialogueReview: { caption: { en: "approved" as const } },
+      animTimeline: { ...createEmptyAnimationTimelineDoc(), tracks: { ink: keyframes, gone: keyframes } },
+      layerComps: [captureLayerComp("밤", linked.map(({ id }) => ({ id, visible: id !== "ink", opacity: 1 })))],
+    };
+    const copies = [duplicatePageState(source, ids("copy")), duplicateMirroredPage(source, ids("copy"), 720)] as const;
+    for (const copy of copies) {
+      const idOf = (id: string) => copy.elements[linked.findIndex((element) => element.id === id)]?.id ?? "";
+      expect(copy.dialogueI18n).toEqual({ [idOf("caption")]: { source: "대사", en: "Line" } });
+      expect(copy.dialogueReview).toEqual({ [idOf("caption")]: { en: "approved" } });
+      expect(Object.keys(copy.animTimeline.tracks)).toEqual([idOf("ink")]);
+      expect(copy.layerComps[0]?.layerStates[idOf("ink")]).toMatchObject({ layerId: idOf("ink"), visible: false });
+    }
+    const [plain, mirrored] = copies.map(({ animTimeline }) => Object.values(animTimeline.tracks)[0]);
+    expect(plain).toEqual(keyframes);
+    expect(mirrored).toEqual([{ ...keyframes[0], transform: { x: -30, y: 5, rotation: -12, scaleX: 1, scaleY: 1 } }, keyframes[1]]);
+    expect(source.animTimeline.tracks.ink).toBe(keyframes);
   });
 
   it("같은 페이지에 붙이면 함께 복사하지 않은 컷의 연결을 남기고, 다른 페이지에 붙이면 푼다", () => {

@@ -676,6 +676,14 @@ export function duplicateAnimationTracks(
   return tracks ? { ...doc, tracks } : doc;
 }
 
+/** 좌우로 뒤집은 페이지의 타임라인. 옆으로 가는 움직임과 회전이 반대가 된다. */
+export function mirrorAnimationTracks(doc: AnimationTimelineDoc): AnimationTimelineDoc {
+  const mirror = (keyframe: StudioAnimKeyframe): StudioAnimKeyframe => (keyframe.transform
+    ? { ...keyframe, transform: { ...keyframe.transform, x: -keyframe.transform.x, rotation: -keyframe.transform.rotation } }
+    : keyframe);
+  return { ...doc, tracks: Object.fromEntries(Object.entries(doc.tracks).map(([id, track]) => [id, track.map(mirror)])) };
+}
+
 // ── 재생 타이밍 — frameIndexAtElapsed를 그대로 재사용하기 위한 다리(bridge) ─────
 
 /** 전 프레임이 doc.fps 기준 균등 노출시간을 갖는 배열 — frameIndexAtElapsed에 그대로 넘긴다. */
