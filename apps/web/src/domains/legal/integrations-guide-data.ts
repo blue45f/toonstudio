@@ -297,11 +297,11 @@ export const AGENT_SKILL_SNIPPET: IntegrationSnippet = {
 export const CLI_QUICKSTART_SNIPPET: IntegrationSnippet = {
   id: "cli-quickstart",
   label: { ko: "유저 · 개발자용 CLI 빠른 시작", en: "User & developer CLI quick start" },
-  fileHint: { ko: "로컬 실행: pnpm run studio:cli · 글로벌 배포 예정: npx toonstudio", en: "Local runner: pnpm run studio:cli · Planned npm alias: npx toonstudio" },
+  fileHint: { ko: "저장소에서 실행: pnpm run studio:cli · npm 배포 전", en: "Run in the repository: pnpm run studio:cli · Not on npm yet" },
   maturity: "current",
   note: {
-    ko: "현재는 저장소 내 `pnpm run studio:cli` 및 `node tools/toonstudio-mcp/cli.mjs`로 바로 실행합니다. 별도 클론 없이 쓰는 글로벌 `npx toonstudio` 패키지는 베타 공개 배포를 준비 중입니다.",
-    en: "Runs today via `pnpm run studio:cli` or `node tools/toonstudio-mcp/cli.mjs`. Standalone zero-clone `npx toonstudio` npm distribution is queued for public beta.",
+    ko: "현재는 저장소 내 `pnpm run studio:cli` 및 `node tools/toonstudio-mcp/cli.mjs`로 바로 실행합니다. npm 패키지는 아직 배포하지 않았으니 `npx toonstudio`는 실행하지 마세요. 다른 사람이 올린 패키지일 수 있습니다.",
+    en: "Runs today via `pnpm run studio:cli` or `node tools/toonstudio-mcp/cli.mjs`. The npm package is not published yet, so do not run `npx toonstudio`: it could be someone else's package.",
   },
   code: [
     "# Live today: inspect tools and execute local canvas pipeline",
@@ -310,10 +310,6 @@ export const CLI_QUICKSTART_SNIPPET: IntegrationSnippet = {
     "pnpm run studio:cli -- call studio.canvas.draw_stroke --state-file /tmp/ts.json --json '{\"brush\":\"g-pen\",\"points\":[[80,120],[420,360]]}'",
     "pnpm run studio:cli -- call studio.canvas.apply_scene_fx --state-file /tmp/ts.json --json '{\"presetId\":\"impact-frame-burst\",\"intensity\":84}'",
     "pnpm run studio:cli -- call studio.canvas.export_svg --state-file /tmp/ts.json --json '{\"outFile\":\"/tmp/cut-01.svg\"}'",
-    "",
-    "# Upcoming beta (planned global npm CLI package):",
-    "# npx toonstudio init-skill ~/.gemini/config/skills",
-    "# npx toonstudio doctor",
   ].join("\n"),
 };
 

@@ -1,10 +1,8 @@
 import {
   AlertTriangle,
   CheckCircle2,
-  Copy,
   HardDriveDownload,
   Layers,
-  Terminal,
 } from "lucide-react";
 import {
   useCallback,
@@ -39,9 +37,6 @@ export interface StudioFieldCompatibilityAndScriptPanelProps {
   readonly probeGlobals?: FieldDeviceGuardGlobalsLike;
 }
 
-const BTN_PRIMARY =
-  "inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-accent px-3.5 py-2 text-xs font-semibold text-on-accent transition-[background-color,border-color,color,transform] duration-150 enabled:hover:opacity-90 motion-safe:enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
-
 const BTN_SECONDARY =
   "inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-line bg-panel px-3 py-2 text-xs font-medium text-fg-2 transition-[background-color,border-color,color,transform] duration-150 hover:border-accent/50 hover:text-fg motion-safe:enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
@@ -57,11 +52,6 @@ function psdStatusLabel(status: PsdValidationStatus): string {
   return "수정 필요 (FAIL)";
 }
 
-function quoteShellPath(value: string): string {
-  const trimmed = value.trim() || "./assets/academy-hall.skp";
-  return /\s/u.test(trimmed) ? `"${trimmed}"` : trimmed;
-}
-
 export function StudioFieldCompatibilityAndScriptPanel({
   probeGlobals,
 }: StudioFieldCompatibilityAndScriptPanelProps = {}): ReactElement {
@@ -74,12 +64,6 @@ export function StudioFieldCompatibilityAndScriptPanel({
   const [masterDpi, setMasterDpi] = useState(300);
   const [droppedInspection, setDroppedInspection] = useState<BrowserDroppedAssetInspection | null>(null);
   const [isDraggingFile, setIsDraggingFile] = useState(false);
-
-  // 초대형 3D(.skp/.glb) · 장편 .psd 로컬 컴패니언 분할 CLI 생성기 상태
-  const [cliFilePath, setCliFilePath] = useState("./assets/academy-hall.skp");
-  const [cliMaxChunkMb, setCliMaxChunkMb] = useState(64);
-  const [cliOutDir, setCliOutDir] = useState("./chunks");
-  const [cliDryRun, setCliDryRun] = useState(false);
 
   const psdValidation = useMemo(() => {
     const lines = layerListText.split(/\r?\n/u);
@@ -96,19 +80,6 @@ export function StudioFieldCompatibilityAndScriptPanel({
     if (!droppedInspection) return null;
     return evaluateAssetAgainstDeviceTier(droppedInspection, activeDevicePolicy);
   }, [droppedInspection, activeDevicePolicy]);
-
-  const streamPackCommand = useMemo(() => {
-    const parts = [
-      "npx toonstudio stream-pack",
-      quoteShellPath(cliFilePath),
-      "--max-chunk-mb",
-      String(Math.max(1, cliMaxChunkMb)),
-      "--out",
-      quoteShellPath(cliOutDir),
-    ];
-    if (cliDryRun) parts.push("--dry-run");
-    return parts.join(" ");
-  }, [cliFilePath, cliMaxChunkMb, cliOutDir, cliDryRun]);
 
   const handleCopyText = useCallback(async (text: string, label: string) => {
     try {
@@ -130,7 +101,6 @@ export function StudioFieldCompatibilityAndScriptPanel({
         file.size,
       );
       setDroppedInspection(inspection);
-      setCliFilePath(`./assets/${file.name}`);
       if (inspection.widthPx && inspection.widthPx > 0) {
         setMasterWidthPx(inspection.widthPx);
       }
@@ -160,7 +130,6 @@ export function StudioFieldCompatibilityAndScriptPanel({
         setMasterWidthPx(event.inspection.widthPx);
       }
     }
-    setCliFilePath(`./${event.relativePath}`);
     if (event.detectedCutId) {
       const cutId = event.detectedCutId;
       setLayerListText((prev) =>
@@ -173,7 +142,7 @@ export function StudioFieldCompatibilityAndScriptPanel({
   return (
     <section
       data-testid="studio-field-compatibility-script-panel"
-      aria-label="현장 호환·대사표·초대형 3D 분할 작업대"
+      aria-label="현장 호환·대사표 작업대"
       className="flex flex-col gap-5 rounded-2xl border border-line bg-card p-4 text-xs text-fg [word-break:keep-all] sm:p-5"
     >
       {/* 0. 실시간 기기 성능 적응형 티어 가드 · 6대 최신 웹 API · 로컬 .psd 폴더 감시 브리지 */}
@@ -413,107 +382,6 @@ export function StudioFieldCompatibilityAndScriptPanel({
             ))}
           </ol>
         </details>
-      </div>
-
-      {/* 3. 초대형 3D(.skp/.glb) · 장편 .psd 로컬 컴패니언 분할 로드 명령 생성기 */}
-      <div className="flex flex-col gap-3 border-t border-line pt-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <Terminal className="size-4 shrink-0 text-accent" strokeWidth={1.6} aria-hidden="true" />
-            <h3 className="text-sm font-semibold text-fg [text-wrap:balance]">
-              초대형 3D(.skp/.glb) · 장편 .psd 로컬 컴패니언 분할 로드 명령 생성기
-            </h3>
-          </div>
-          <span className="rounded-md border border-line bg-panel px-2 py-0.5 text-xs tabular-nums text-fg-3">
-            브라우저 직접 한도 256 MiB · SHA-256 청크 인덱스
-          </span>
-        </div>
-
-        <div className="grid gap-2.5 sm:grid-cols-3">
-          <label className="flex flex-col gap-1 text-xs text-fg-2">
-            대상 파일 경로 (.skp / .glb / .psd / .psb)
-            <input
-              type="text"
-              aria-label="분할 대상 파일 경로"
-              value={cliFilePath}
-              onChange={(e) => setCliFilePath(e.target.value)}
-              className="min-h-11 rounded-lg border border-line bg-panel px-2.5 font-mono text-xs text-fg sm:min-h-9"
-            />
-          </label>
-          <label className="flex flex-col gap-1 text-xs text-fg-2">
-            청크 최대 크기 (MiB)
-            <input
-              type="number"
-              aria-label="청크 최대 크기 MiB"
-              min={8}
-              max={256}
-              value={cliMaxChunkMb}
-              onChange={(e) => setCliMaxChunkMb(Math.max(1, Number(e.target.value) || 64))}
-              className="min-h-11 rounded-lg border border-line bg-panel px-2.5 text-xs tabular-nums text-fg sm:min-h-9"
-            />
-          </label>
-          <label className="flex flex-col gap-1 text-xs text-fg-2">
-            청크 출력 폴더
-            <input
-              type="text"
-              aria-label="청크 출력 폴더"
-              value={cliOutDir}
-              onChange={(e) => setCliOutDir(e.target.value)}
-              className="min-h-11 rounded-lg border border-line bg-panel px-2.5 font-mono text-xs text-fg sm:min-h-9"
-            />
-          </label>
-        </div>
-
-        <div className="flex flex-col gap-2 rounded-xl border border-line bg-panel/70 p-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-xs text-fg-2">
-              <input
-                type="checkbox"
-                checked={cliDryRun}
-                onChange={(e) => setCliDryRun(e.target.checked)}
-                className="size-4 accent-accent"
-              />
-              <span>사전 계획만 확인 (`--dry-run`, 파일 쓰기 없음)</span>
-            </label>
-            <div className="flex flex-wrap gap-2">
-              <button
-                type="button"
-                data-testid="copy-stream-pack-cmd-btn"
-                onClick={() => void handleCopyText(streamPackCommand, "stream-pack CLI 명령")}
-                style={{ minHeight: "44px", minWidth: "44px" }}
-                className={BTN_PRIMARY}
-              >
-                <Copy className="size-3.5" aria-hidden="true" />
-                분할 명령 복사
-              </button>
-              <button
-                type="button"
-                onClick={() =>
-                  void handleCopyText("npx toonstudio gpu-pair --serve", "로컬 루프백 브리지 명령")
-                }
-                style={{ minHeight: "44px", minWidth: "44px" }}
-                className={BTN_SECONDARY}
-              >
-                <Copy className="size-3.5" aria-hidden="true" />
-                브리지 실행 명령 복사
-              </button>
-            </div>
-          </div>
-
-          <pre
-            data-testid="stream-pack-cli-command-output"
-            className="overflow-x-auto rounded-lg border border-line bg-card p-2.5 font-mono text-xs text-fg"
-          >
-            {streamPackCommand}
-          </pre>
-          <p className="text-xs text-fg-3">
-            분할 완료 후 로컬 터미널에서{" "}
-            <code className="rounded bg-card px-1.5 py-0.5 font-mono text-fg">
-              npx toonstudio gpu-pair --serve
-            </code>
-            를 실행하면 127.0.0.1 루프백으로 청크를 스트리밍 로드합니다.
-          </p>
-        </div>
       </div>
 
       {notice ? (

@@ -108,8 +108,6 @@
 3. 채색과 말풍선 배치: 밑색·빛 레이어를 나누고 텍스트(T)로 대사를 넣은 뒤 화면을 줄여 휴대폰 화면에서도 잘 읽히는지 확인해요.
 4. 저장·권리 확인 후 내보내기: 원본을 안전하게 보관하고 상업 출고 권리를 확인한 뒤 연재처 규격에 맞춰 내보내요.
 
-> **참고:** 개발자나 터미널 작업이 익숙하다면 `toonstudio init ./my-webtoon --template webtoon-vertical` 명령으로 웹·데스크톱 스튜디오에서 바로 열어 이어 그릴 수 있는 로컬 작업 폴더를 만들 수 있어요.
-
 #### 컷 넣기와 나누기
 
 도구 줄의 `컷`을 누르면 컷 창이 열려요. 간단히 화면에서는 `컷·말풍선` 안에 있고, 휴대전화에서는 더보기(⋯)의 모든 원고 도구 › 그리기 도구에 있어요. 검색(F1)에서 ‘컷 추가’를 골라 바로 넣을 수도 있어요.
@@ -657,9 +655,11 @@ ToonStudio의 크레딧 활용 정책은 `추가 과금 ₩0 차단 · 자동 �
 
 > **참고:** 토큰은 현재 탭에만 저장돼요. 설치됐다고 확인돼도 품질을 검증했거나 모든 기능을 지원한다는 뜻은 아니에요.
 
-#### 개발자·고급 사용자를 위한 CLI와 MCP·플러그인 연동(/integrations)
+#### 개발자를 위한 CLI와 MCP·플러그인 연동(/integrations)
 
-연동 허브(/integrations)와 공식 `toonstudio` CLI를 쓰면 터미널에서 로컬 프로젝트 생성(`init`), 연재처 규격 분할 계획(`slice`), 상업 출고 권리 확인(`rights-check`), 내 PC 그래픽 성능 연결(`gpu-pair`), 환경 점검(`doctor`)을 바로 실행할 수 있어요.
+ToonStudio 저장소를 내려받은 개발자는 `toonstudio` CLI로 터미널에서 로컬 프로젝트 생성(`init`), 연재처 규격 분할 계획(`slice`), 상업 출고 권리 확인(`rights-check`), 환경 점검(`doctor`)을 실행할 수 있어요. 저장소에서 `node packages/toonstudio-cli/bin/toonstudio.mjs --help`로 시작해요.
+
+이 CLI는 아직 npm에 올리지 않았어요. `npx toonstudio`나 `npm install toonstudio`는 실행하지 마세요. 같은 이름으로 다른 사람이 올린 패키지일 수 있어요.
 
 Claude·Cursor·Antigravity 같은 외부 AI 도구나 Blender 5.3·Tripo·Meshy 3D 도구를 연결하려면 `toonstudio mcp --client cursor --print-config` 명령으로 표준 MCP 설정을 출력해 붙여 넣으세요.
 
@@ -731,7 +731,7 @@ Open 기본은 허용된 모듈과 따로 설치한 엔진만 연결하고, 비�
 
 상업 연재로 올리기 전에는 권리 확인표(Rights BOM, `rights-bom.json`)로 원고에 들어간 3D 배경·글꼴·소재의 이용 조건을 점검해요. 자유 이용(CC0)과 상업 허용 소재는 바로 통과하고, 출처 표기가 필요한 소재는 크레딧을 안내하며, 비상업 전용이나 출처 미확인 소재는 출고를 막아 줘요.
 
-1. 터미널에서 `toonstudio slice ./episodes/ep01 --platform naver --dry-run`을 실행해 가로 폭·높이·용량 예산과 컷 안전 분할 위치를 확인해요.
+1. CLI를 쓰는 개발자는 터미널에서 `toonstudio slice ./episodes/ep01 --platform naver --dry-run`을 실행해 가로 폭·높이·용량 예산과 컷 안전 분할 위치를 확인해요.
 2. `toonstudio rights-check .`으로 `rights-bom.json`의 상업 이용 가능 여부를 검사해요(문제가 있는 소재가 있으면 종료 코드 `2`로 알려 줘요).
 3. 차단된 비상업 소재가 있다면 상업 허용 소재로 바꾼 뒤 다시 확인하고 내보내기를 진행해요.
 
@@ -806,7 +806,7 @@ Open 기본은 허용된 모듈과 따로 설치한 엔진만 연결하고, 비�
 
 #### 터미널에서 로컬 환경 점검하기(toonstudio doctor)
 
-로컬 CLI를 쓰고 있다면 `toonstudio doctor --offline --json` 명령으로 Node.js 버전, 프로젝트 폴더 구조, Rights BOM 차단 여부, MCP 준비 상태를 읽기 전용으로 빠르게 확인할 수 있어요.
+저장소를 내려받아 CLI를 쓰는 개발자라면 `toonstudio doctor --offline --json` 명령으로 Node.js 버전, 프로젝트 폴더 구조, Rights BOM 차단 여부, MCP 준비 상태를 읽기 전용으로 빠르게 확인할 수 있어요.
 
 네트워크 연결까지 함께 확인하려면 `--offline`을 빼고 `toonstudio doctor`를 실행하세요. 환경변수 API 키 원문은 절대 화면에 출력되지 않아요.
 

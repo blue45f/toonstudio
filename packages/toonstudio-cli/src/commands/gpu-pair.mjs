@@ -415,7 +415,7 @@ export async function runGpuPairCommand(argv, io) {
     ollama,
     zeroCost: true,
     waterfallRole: TIER3_WATERFALL_ROLE,
-    serveCommand: "npx toonstudio gpu-pair --serve",
+    serveCommand: "toonstudio gpu-pair --serve",
   };
 
   if (parsed.values.json) {
