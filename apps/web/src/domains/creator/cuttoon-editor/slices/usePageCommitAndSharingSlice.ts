@@ -26,6 +26,7 @@ import {
   retainStudioMarketplaceDeepLinkLifecycle
 } from "../../assets/marketplace-deep-link";
 import { filterSfxPresets } from "../../project/page-editor-runtime-contracts";
+import { settleStudioFillBeforeCommits } from "../../fill/studio-fill-before-commit";
 import {
   EMPTY_EFFECT_EMOJIS, EMPTY_FX_LINE_PRESETS, EMPTY_STUDIO_OPTIONAL_ASSETS, EMPTY_STUDIO_SFX_PACKS,
   FX_LINE_PRESETS
@@ -119,7 +120,7 @@ export function usePageCommitAndSharingSlice({
     recordStudioHistoryTransition, currentPageId, currentPageIdRef, setCurrentPageId, masterEditMode,
     masterEditModeRef, setMasterEditMode, setMaster, activePage, pageEditLocked, activePageMutationLocked,
     activeSurfaceReviewLocked, collaborationLockMessage, pendingStrokeCommitsRef, drawingRef,
-    drawingPointerTransportRef, flushPendingStrokeCommitsRef
+    drawingPointerTransportRef, flushPendingStrokeCommitsRef, settleAdvancedFillRef
   } = editorNavigationCrdtSlice;
   const {
     elements, canvasW, groups, activeElementsRef, activeGroupsRef, activeSurfaceReviewLockedRef,
@@ -163,7 +164,7 @@ export function usePageCommitAndSharingSlice({
     registerLiveStrokeGpuRequest, buildGpuLiveStrokePlan, activeGpuLiveSourceJournalMatchesPlan
   } = webGpuRecoverySlice;
   const { invalidatePendingRetainedRedo } = deferredStrokeCommitSlice;
-  const { advancedFillApplyingRef } = fillSelectionStateSlice;
+  const { advancedFillApplyingRef, advancedFillPreviewRef } = fillSelectionStateSlice;
   const { canvasEditingGestureIsOwned } = canvasToolsAndExportSlice;
   const { loadAssetsList } = sourceHydrationSlice;
   const { assetSearchQuery, assetSortOrder, setAiNoticeOpen, aiNoticePendingActionRef } = assetGenerationSlice;
@@ -697,8 +698,8 @@ export function usePageCommitAndSharingSlice({
 
   // The commit engine owns synchronous history and canonical-surface handoff outside the compiler boundary.
   const {
-    commit, commitCoalesced, commitPages, expandDeferredStrokeCommitHistory: expandDeferredStrokeCommitHistoryBase,
-    releaseCommittedInkSurfaceCounts, scheduleCommittedInkRetainedRetry, scheduleCommittedInkSurfaceHandoffRetry,
+    expandDeferredStrokeCommitHistory: expandDeferredStrokeCommitHistoryBase,
+    releaseCommittedInkSurfaceCounts, scheduleCommittedInkRetainedRetry, scheduleCommittedInkSurfaceHandoffRetry, ...directCommits
   } = createStudioDeferredStrokeCommitEngine({
       activeGpuLiveSourceJournalMatchesPlan, activePage, advancedFillApplyingRef, applyLiveStrokeBackendPresentationEffects,
       armGpuPinnedRequestWatchdog, bg3dDccSourceRef, buildGpuLiveStrokePlan, coalesceKeyRef, collaborationAccessRef, collaborationLockMessage,
@@ -712,6 +713,12 @@ export function usePageCommitAndSharingSlice({
       recordStudioHistoryJournalPages, recordStudioHistoryTransition, registerLiveStrokeGpuRequest, setError, setMaster, setPagesHi, setPagesHistory,
       setSharedDocumentNotice, studioCrdtDocumentRef, studioCrdtSceneRuntimeRef, studioRevisionProjectGenerationRef, webGpuCanvasHandleRef,
     });
+  const { commit, commitCoalesced, commitPages } = settleStudioFillBeforeCommits(directCommits, {
+    pending: () => advancedFillPreviewRef.current !== null && !advancedFillApplyingRef.current,
+    settle: () => settleAdvancedFillRef.current(false),
+    pages: () => pagesHistoryRef.current[pagesHiRef.current] ?? pages,
+    pageId: activePage.id,
+  });
   const drawingPractice = useStudioDrawingPracticeRuntime({
     traceRequested: tracePracticeRequested, activePage, currentPageId, assets, assetsLoaded, assetsLoading, masterEditMode, activePageMutationLocked, canvasWidth: canvasW, readCurrentPages: () => pagesHistoryRef.current[pagesHiRef.current] ?? pages,
     readCurrentPageId: () => currentPageIdRef.current, readAssets: () => assetsRef.current, replaceAssets: replaceStudioAssets, setAssetsLoaded, loadAssets: () => { void loadAssetsList(); }, markDocumentChanged: markStudioDocumentChanged, commitPages, setError,

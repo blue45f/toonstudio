@@ -55,6 +55,7 @@ import type { PageCommitAndSharingSlice } from "./usePageCommitAndSharingSlice";
 import type { ElementMutationSlice } from "./useElementMutationSlice";
 import type { LayerAndSceneInsertionSlice } from "./useLayerAndSceneInsertionSlice";
 import type { EditorForwardSlots } from "../host/editorForwardSlots";
+import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
 
 export interface AuthoringHistorySliceDeps {
   readonly editorNavigationCrdtSlice: EditorNavigationCrdtSlice;
@@ -155,7 +156,7 @@ export function useAuthoringHistorySlice({
   } = deferredStrokeCommitSlice;
   const {
     setAdvancedFillBusy, setAdvancedFillPreview, setAdvancedFillStatus, advancedFillRunIdRef,
-    advancedFillAbortRef, releasedStrokes
+    advancedFillAbortRef, advancedFillPreviewRef, releasedStrokes
   } = fillSelectionStateSlice;
   const { canvasEditingGestureIsOwned } = canvasToolsAndExportSlice;
   const { companionReviewProjectionInputRef, companionProjectionRevisionRef, selected } = companionLayerSelectionSlice;
@@ -352,6 +353,13 @@ export function useAuthoringHistorySlice({
     // 뗐지만 아직 문서에 들어가지 않은 리터치 획이 있으면 그 획이 마지막 작업이다. 그것만 거둔다.
     if (releasedStrokes.cancelLatest()) {
       announceDrawingShortcut(t("studio.hostStatus.retouchStrokeSaveCanceled", "저장 중이던 리터치 획을 취소했어요"));
+      return;
+    }
+    // 적용하지 않은 채우기나 계산 중인 채우기도 마찬가지다. 그 전에 그은 획까지 지우지 않는다.
+    const fillIsLatest = advancedFillPreviewRef.current !== null || advancedFillAbortRef.current !== null;
+    if (fillIsLatest) {
+      forwardSlots.cancelAdvancedFillPreview();
+      announceDrawingShortcut(translateBilingualPair("FillPreview", "채우기를 되돌렸어요", "Fill undone"));
       return;
     }
     const pendingLivingInkHandoff = livingInkCanonicalHandoffRef.current;

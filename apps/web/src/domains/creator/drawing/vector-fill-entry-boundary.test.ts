@@ -111,7 +111,8 @@ describe("Studio vector line-art advanced fill entry boundary", () => {
   });
 
   it("keeps preview paint-only and applies exactly one image layer in one history commit", () => {
-    const apply = nestedFunction("applyAdvancedFillPreview");
+    // «적용» 단추와, 다음 작업으로 넘어갈 때의 저절로 적용이 같은 함수를 쓴다.
+    const apply = nestedFunction("settleAdvancedFill");
     const cancel = nestedFunction("cancelAdvancedFillPreview");
     const renderStart = viewportSource.indexOf("const canvasRenderElements: El[] =");
     const renderEnd = viewportSource.indexOf("const timelineComposite =", renderStart);

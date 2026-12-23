@@ -102,6 +102,14 @@ describe("Studio Advanced Fill entry decision", () => {
     });
   });
 
+  it("continues the one color layer the bucket made when other images share the page", () => {
+    const own = "advanced-fill-vector-page-1";
+    expect(resolve([{ id: "photo" }, { id: own }, { id: "sketch" }])).toMatchObject({ mode: "auto-select-raster", target: { id: own } });
+    // 작가가 다른 그림을 골랐으면 그 그림에 칠한다. 색 레이어가 둘이면 여전히 물어본다.
+    expect(resolve([{ id: "photo" }, { id: own }], { selectedRasterId: "photo" })).toMatchObject({ mode: "selected-raster", target: { id: "photo" } });
+    expect(resolve([{ id: "photo" }, { id: own }, { id: `${own}-b` }]).mode).toBe("ambiguous-raster");
+  });
+
   it("returns the vector planner failure when neither eligible rasters nor visible vectors exist", () => {
     const decision = resolve(
       [{ id: "locked", unusableReason: "잠긴 레이어" }],

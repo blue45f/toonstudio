@@ -6,6 +6,8 @@
 import { shouldClipToExistingAlpha } from "../selection/alpha-lock";
 import { collectOverlappingStudioFillReferenceLayers, composeStudioFillReferenceImageWithPageReferences } from "../fill/fill-reference";
 import type { StudioFillPageReference, StudioFillReferenceLayer  } from "../fill/fill-reference";
+import type { StudioAdvancedFillSettings } from "../fill/advanced-fill-settings";
+import { isStudioFillLayer, studioFillBoundaryScope } from "../fill/studio-fill-layer";
 import { flipNormalizedPoint } from "../studio-magic-wand";
 import { canvasPointToNormalized } from "../studio-selection-tools";
 import type { SelectionFrame } from "../studio-selection-tools";
@@ -56,6 +58,7 @@ export function bindStudioAdvancedFillRun(h: StudioAdvancedFillRunHost) {
   return async function runAdvancedFillAt(pos: { x: number; y: number }, frame: SelectionFrame) {
     if (advancedFillAbortRef.current || advancedFillBusy || !advancedFillArmed) return;
     const rasterTarget = advancedFillRasterArmed && selected?.type === "image" ? selected : null;
+    const referenceScope = studioFillBoundaryScope(advancedFillSettings.referenceScope, rasterTarget?.id ?? null);
     let vectorTarget = rasterTarget ? null : advancedFillVirtualTarget;
     if (!rasterTarget && !vectorTarget) return;
     const targetFrame = vectorTarget?.frame ?? frame;
@@ -70,6 +73,7 @@ export function bindStudioAdvancedFillRun(h: StudioAdvancedFillRunHost) {
       );
       return;
     }
+    let settings: StudioAdvancedFillSettings = advancedFillSettings;
     const mutationTicket = captureStudioMutationTicket();
     const historyIndex = pagesHiRef.current;
     const sourcePoint = rasterTarget
@@ -130,8 +134,7 @@ export function bindStudioAdvancedFillRun(h: StudioAdvancedFillRunHost) {
           };
           referenceSrc = renderedReference.dataUrl;
         }
-      } else if (rasterTarget && advancedFillSettings.referenceScope !== "current") {
-        const referenceScope = advancedFillSettings.referenceScope;
+      } else if (rasterTarget && referenceScope !== "current") {
         const layers = advancedFillRasterLayers.map((layer) =>
           layer.id === rasterTarget.id ? { ...layer, src: workingSrc } : layer
         );
@@ -189,10 +192,15 @@ export function bindStudioAdvancedFillRun(h: StudioAdvancedFillRunHost) {
           // 유일한 참조였다가 빠지면 곧바로 0이 된다. 대상 레이어 자체를 경계로 삼아
           // 진행하고(현재 레이어 범위와 같은 동작) 두 사실을 모두 문구에 싣는다.
           referenceSrc = undefined;
-          const emptyReferenceNotice = "참조로 남은 레이어가 없어 대상 레이어만 경계로 사용했어요.";
-          vectorReferenceExclusion = vectorReferenceExclusion === null
-            ? emptyReferenceNotice
-            : `${vectorReferenceExclusion} ${emptyReferenceNotice}`;
+          if (vectorReferenceExclusion === null && isStudioFillLayer(rasterTarget.id)) {
+            // 선이 하나도 없는 페이지에 채우기가 깐 색이다. 샐 선이 없으니 배경 전체를 다시 칠하는 것도 막지 않는다.
+            settings = { ...settings, leakGuard: false };
+          } else {
+            const emptyReferenceNotice = "참조로 남은 레이어가 없어 대상 레이어만 경계로 사용했어요.";
+            vectorReferenceExclusion = vectorReferenceExclusion === null
+              ? emptyReferenceNotice
+              : `${vectorReferenceExclusion} ${emptyReferenceNotice}`;
+          }
         } else {
           const projectedLayerIds = new Set([
             rasterTarget.id,
@@ -244,7 +252,7 @@ export function bindStudioAdvancedFillRun(h: StudioAdvancedFillRunHost) {
         xRatio: sourcePoint.x,
         yRatio: sourcePoint.y,
         fillColor: color,
-        settings: advancedFillSettings,
+        settings,
         createSelectionMask: rasterTarget
           ? (width, height) => createAdvancedFillSelectionMask(rasterTarget, width, height)
           : undefined,
@@ -406,6 +414,7 @@ export function bindStudioLassoFillRun(h: StudioAdvancedFillRunHost) {
       return;
     }
     const rasterTarget = advancedFillRasterArmed && selected?.type === "image" ? selected : null;
+    const referenceScope = studioFillBoundaryScope(advancedFillSettings.referenceScope, rasterTarget?.id ?? null);
     let vectorTarget = rasterTarget ? null : advancedFillVirtualTarget;
     if (!rasterTarget && !vectorTarget) return;
     const targetFrame = vectorTarget?.frame ?? frame;
@@ -471,8 +480,7 @@ export function bindStudioLassoFillRun(h: StudioAdvancedFillRunHost) {
           };
           referenceSrc = renderedReference.dataUrl;
         }
-      } else if (rasterTarget && advancedFillSettings.referenceScope !== "current") {
-        const referenceScope = advancedFillSettings.referenceScope;
+      } else if (rasterTarget && referenceScope !== "current") {
         const layers = advancedFillRasterLayers.map((layer) =>
           layer.id === rasterTarget.id ? { ...layer, src: workingSrc } : layer
         );
