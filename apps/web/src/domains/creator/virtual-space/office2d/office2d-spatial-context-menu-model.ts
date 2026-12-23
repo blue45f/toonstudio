@@ -58,7 +58,7 @@ export interface Office2dSpatialQuickEmote {
 
 export const OFFICE2D_SPATIAL_MENU_EMOTES: readonly Office2dSpatialQuickEmote[] = Object.freeze([
   { id: "wave", glyph: "👋", labelKo: "인사", labelEn: "Wave" },
-  { id: "sparkles", glyph: "✨", labelKo: "반짝임", labelEn: "Sparkles" },
+  { id: "sparkles", glyph: "⭐", labelKo: "응원", labelEn: "Cheer" },
   { id: "thumbs-up", glyph: "👍", labelKo: "승인", labelEn: "Approve" },
   { id: "idea", glyph: "💡", labelKo: "아이디어", labelEn: "Idea" },
   { id: "party", glyph: "🎉", labelKo: "축하", labelEn: "Celebrate" },
@@ -106,7 +106,7 @@ export function office2dSpatialTargetKindBadge(kind: Office2dSpatialMenuTarget["
     case "toggle-object":
       return { ko: "오브젝트", en: "Studio Object" };
     case "prop":
-      return { ko: "물리 소품", en: "Physics Prop" };
+      return { ko: "스튜디오 소품", en: "Studio Prop" };
     case "portal":
       return { ko: "이동 게이트", en: "Portal" };
     case "floor":
@@ -117,7 +117,7 @@ export function office2dSpatialTargetKindBadge(kind: Office2dSpatialMenuTarget["
 export function buildOffice2dSpatialMenuActions(
   snapshot: Office2dSpatialMenuSnapshot,
 ): readonly Office2dSpatialMenuAction[] {
-  const { target, claimedSeatId, canKickPropImmediately } = snapshot;
+  const { target, claimedSeatId } = snapshot;
   switch (target.kind) {
     case "peer":
       return [
@@ -155,14 +155,8 @@ export function buildOffice2dSpatialMenuActions(
       ];
     case "prop":
       return [
-        {
-          id: "prop-kick",
-          labelKo: canKickPropImmediately ? "지금 소품 톡 치기" : "소품 앞으로 걸어가기",
-          labelEn: canKickPropImmediately ? "Kick prop right now" : "Walk to prop",
-          ...(canKickPropImmediately ? { hint: "Space" } : {}),
-          accent: true,
-        },
-        { id: "floor-sprint", labelKo: "소품 쪽으로 전력 질주", labelEn: "Sprint to prop", hint: "⚡" },
+        { id: "floor-walk", labelKo: "소품 앞으로 걸어가기", labelEn: "Walk to prop", accent: true },
+        { id: "camera-home", labelKo: "내 캐릭터 시점 중앙 정렬", labelEn: "Center camera on me", hint: "Home" },
       ];
     case "portal":
     case "floor":

@@ -3,6 +3,11 @@ import { createElement, useCallback, useState } from "react";
 import { StudioVirtualSpaceRouteConfirmDialog } from "./StudioVirtualSpaceRouteConfirmDialog";
 import type { StudioPendingRouteNavigation } from "./studio-route-destination-copy";
 
+/** 스튜디오·제작 워크스페이스 내부 경로는 확인 팝업 없이 현재 위치를 자동 저장하고 즉시 이동한다. */
+function isDirectStudioWorkspaceHref(href: string): boolean {
+  return /^\/(?:studio|production)(?:\/|\?|$)/u.test(href);
+}
+
 export function useStudioRouteConfirmation({
   language,
   onNavigate,
@@ -19,8 +24,13 @@ export function useStudioRouteConfirmation({
   const [pending, setPending] = useState<StudioPendingRouteNavigation | null>(null);
   const request = useCallback((next: StudioPendingRouteNavigation) => {
     onAfterRequest?.();
+    if (isDirectStudioWorkspaceHref(next.href)) {
+      onBeforeConfirm?.();
+      onNavigate(next.href);
+      return;
+    }
     setPending(next);
-  }, [onAfterRequest]);
+  }, [onAfterRequest, onBeforeConfirm, onNavigate]);
   const confirm = useCallback(() => {
     if (!pending) return;
     const target = pending.href;

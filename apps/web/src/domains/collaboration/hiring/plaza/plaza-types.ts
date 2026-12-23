@@ -47,6 +47,7 @@ export type PlazaStageThemeId =
   | "sunset-rooftop";
 
 export type PlazaVisualMode = "studio" | "blueprint";
+export type PlazaLightingId = "daylight" | "golden" | "night";
 export type PlazaFacing = "down" | "left" | "right" | "up";
 
 /** 광장 아바타 감정 표현·특수효과(6종). */

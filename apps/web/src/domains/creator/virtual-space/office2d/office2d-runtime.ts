@@ -205,7 +205,7 @@ export class Office2dRuntime {
     this.syncMovementStop();
     this.keys.add(code);
     if (STUDIO_INTERACT_KEY_CODES.has(code)) this.options.bridge.requestInteract();
-    if (code === "Space" && !this.kickNearbyProp()) {
+    if (code === "Space") {
       this.footstepFx.triggerJump(this.self, this.particles, this.currentFootstepSurface(), this.options.getReducedMotion(), this.options.getSoundMuted?.() === true);
     }
     if (code === "KeyG") {

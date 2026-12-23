@@ -10,7 +10,7 @@ import { normalizeSpeakerKey } from "../avatar/plaza-avatar-catalog";
 import { SELF_SPEAKER_KEY } from "../avatar/use-plaza-live-stage";
 import type { PlazaLiveStageState } from "../avatar/use-plaza-live-stage";
 import { availabilityCopyKey, usePlazaCopy } from "../plaza-copy";
-import { PLAZA_GUILD_ICONS } from "../plaza-guild-icons";
+import { PLAZA_GUILD_ICONS, PLAZA_ZONE_PIGMENT } from "../plaza-guild-icons";
 import type { PlazaFacing, PlazaPerson, PlazaPost, PlazaSelf, PlazaZoneId } from "../plaza-types";
 
 import type { PlazaFloorEngine } from "./PlazaFloorEngine";
@@ -81,10 +81,16 @@ export function PlazaFloorLayer(props: PlazaFloorLayerProps) {
 
   const visualMode = liveStage?.visualMode ?? "blueprint";
   const themeId = liveStage?.themeId ?? "creator-plaza";
+  const lightingId = liveStage?.lightingId ?? "daylight";
+  const isStudio = visualMode === "studio";
   const speechBySpeaker = liveStage?.speechBySpeaker ?? EMPTY_SPEECH;
   const emotesBySpeaker = liveStage?.emotesBySpeaker;
   const selfBubble = speechBySpeaker.get(SELF_SPEAKER_KEY)?.text ?? null;
   const selfEmote = emotesBySpeaker?.get(SELF_SPEAKER_KEY)?.emoteId ?? null;
+  const archSeats = useMemo(
+    () => seats.seated.map((entry) => ({ id: entry.person.id, x: entry.x, y: entry.y, zone: entry.person.zone })),
+    [seats.seated],
+  );
 
   return (
     <div
@@ -99,6 +105,8 @@ export function PlazaFloorLayer(props: PlazaFloorLayerProps) {
         activeZone={zoneId}
         visualMode={visualMode}
         themeId={themeId}
+        lightingId={lightingId}
+        seats={archSeats}
         peers={liveStage?.peers ?? []}
         speechBySpeaker={speechBySpeaker}
         onInteractLandmark={liveStage ? liveStage.interactLandmark : noopLandmark}
@@ -108,9 +116,12 @@ export function PlazaFloorLayer(props: PlazaFloorLayerProps) {
         const Icon = PLAZA_GUILD_ICONS[zone.id];
         const signCap = signCapPx(world, zone.rect, scale);
         const name = zoneLabel(zone.id);
+        const pigment = PLAZA_ZONE_PIGMENT[zone.id];
+        const active = zone.id === zoneId;
         const matchCount = selectedSlotId
           ? people.filter((person) => person.zone === zone.id && matchIds.has(person.id)).length
           : 0;
+        const roomy = startCap(world, zone.rect, scale) >= 96;
         return (
           <button
             key={zone.id}
@@ -125,13 +136,32 @@ export function PlazaFloorLayer(props: PlazaFloorLayerProps) {
               maxWidth: Math.min(signCap, Math.max(NOTE_SIGN_RESERVE_PX, zone.rect.w * scale * 0.55)),
             }}
           >
-            {startCap(world, zone.rect, scale) < 96 ? null : <Icon aria-hidden="true" size={14} strokeWidth={1.5} className="shrink-0 text-fg-2" />}
-            <span className="truncate">{name}</span>
-            {matchCount > 0 ? (
-              <span className="shrink-0 text-xs font-medium tabular-nums text-accent">
-                · {pc("zone.matches", { k: matchCount })}
+            {isStudio ? (
+              <span
+                className={`inline-flex max-w-full items-center gap-1.5 rounded-lg border px-2 py-1 transition-colors duration-150 motion-reduce:transition-none ${
+                  active ? "border-accent bg-raised text-fg" : "border-line-strong bg-card text-fg"
+                }`}
+              >
+                <span aria-hidden="true" className="h-3.5 w-1 shrink-0 rounded-full" style={{ backgroundColor: pigment }} />
+                {roomy ? <Icon aria-hidden="true" size={14} strokeWidth={1.6} className="shrink-0 text-fg-2" /> : null}
+                <span className="truncate">{name}</span>
+                {matchCount > 0 ? (
+                  <span className="shrink-0 text-xs font-medium tabular-nums text-accent">
+                    · {pc("zone.matches", { k: matchCount })}
+                  </span>
+                ) : null}
               </span>
-            ) : null}
+            ) : (
+              <>
+                {roomy ? <Icon aria-hidden="true" size={14} strokeWidth={1.5} className="shrink-0 text-fg-2" /> : null}
+                <span className="truncate">{name}</span>
+                {matchCount > 0 ? (
+                  <span className="shrink-0 text-xs font-medium tabular-nums text-accent">
+                    · {pc("zone.matches", { k: matchCount })}
+                  </span>
+                ) : null}
+              </>
+            )}
           </button>
         );
       })}
@@ -154,6 +184,7 @@ export function PlazaFloorLayer(props: PlazaFloorLayerProps) {
               provenance={item.provenance}
               selected={selected}
               linkedFormal={linkedPostIds.has(item.postId)}
+              visualMode={visualMode}
               ariaLabel={pc("token.post", { title: item.title, open: item.open, total: item.total })}
               onPick={() => props.onSelectPost(item.postId)}
             />
@@ -172,6 +203,7 @@ export function PlazaFloorLayer(props: PlazaFloorLayerProps) {
               sync="synced"
               provenance="server"
               selected={false}
+              visualMode={visualMode}
               ariaLabel={pc("token.crowd", { zone: zoneLabel(item.zone), n: item.count })}
               onPick={() => props.onSelectPost(item.postId)}
             />
@@ -189,6 +221,7 @@ export function PlazaFloorLayer(props: PlazaFloorLayerProps) {
             sync="synced"
             provenance="server"
             selected={false}
+            visualMode={visualMode}
             ariaLabel={pc("zone.composeHere", { zone: zoneLabel(item.zone) })}
             onPick={() => props.onComposeInZone(item.zone)}
           />

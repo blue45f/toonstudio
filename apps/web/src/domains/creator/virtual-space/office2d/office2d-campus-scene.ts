@@ -22,9 +22,11 @@ import {
   studioWorldPortals,
   type StudioVirtualSpaceWorldManifest,
 } from "../studio-virtual-space-world-manifest";
+import type { StudioSpaceThemeKey } from "../studio-virtual-space-theme";
 import type { ToonHqFloor } from "./hq/toon-hq-blueprint";
 import type { Office2dCanvas2D } from "./office2d-procedural-art";
 import type { Office2dDrawable } from "./office2d-renderer";
+import { office2dThemeRoomAccent } from "./office2d-theme-tint";
 import type {
   Office2dFloorRegion,
   Office2dLight,
@@ -56,6 +58,7 @@ export function paintCampusFloorMedallions(
   originY: number,
   chunkSize: number,
   getImage: (url: string) => Office2dDrawable | null,
+  spaceTheme?: StudioSpaceThemeKey | null,
 ): void {
   const medallions = [
     { x: 448, y: 468, rx: 148, ry: 72, slot: CAMPUS_MURAL_SLOTS.skyport! },
@@ -70,11 +73,12 @@ export function paintCampusFloorMedallions(
     ) {
       continue;
     }
+    const accent = office2dThemeRoomAccent(spaceTheme, med.slot.accent);
     ctx.save();
     ctx.beginPath();
     ctx.ellipse(med.x, med.y, med.rx, med.ry, 0, 0, Math.PI * 2);
-    ctx.fillStyle = med.slot.accent;
-    ctx.globalAlpha = 0.055;
+    ctx.fillStyle = accent;
+    ctx.globalAlpha = 0.08;
     ctx.fill();
     const img = getImage(med.slot.url);
     if (img) {
@@ -86,8 +90,8 @@ export function paintCampusFloorMedallions(
     }
     ctx.beginPath();
     ctx.ellipse(med.x, med.y, med.rx - 10, med.ry - 6, 0, 0, Math.PI * 2);
-    ctx.strokeStyle = med.slot.accent;
-    ctx.globalAlpha = 0.16;
+    ctx.strokeStyle = accent;
+    ctx.globalAlpha = 0.22;
     ctx.lineWidth = 1.5;
     ctx.stroke();
     ctx.restore();

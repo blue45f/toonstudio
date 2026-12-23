@@ -67,18 +67,18 @@ export interface PlazaOtherTab {
   readonly updatedAtMs: number;
 }
 
-const SKIN = "var(--color-canvas)";
+const SKIN = "var(--color-card)";
 const HAIR = "var(--color-fg)";
 
 export const PLAZA_AVATAR_ARCHETYPES: readonly PlazaAvatarArchetypeSpec[] = Object.freeze([
   { id: "line-artist", copyKey: "avatar.lineArtist", propKind: "stylus", coatFill: "var(--color-pigment-3d)", hairFill: HAIR, accentFill: "var(--color-accent)", skinFill: SKIN },
-  { id: "cgi-director", copyKey: "avatar.cgiDirector", propKind: "visor", coatFill: "var(--color-pigment-collab)", hairFill: HAIR, accentFill: "var(--color-cool)", skinFill: SKIN },
-  { id: "colorist", copyKey: "avatar.colorist", propKind: "beret", coatFill: "var(--color-pigment-draw)", hairFill: HAIR, accentFill: "var(--color-warn)", skinFill: SKIN },
+  { id: "cgi-director", copyKey: "avatar.cgiDirector", propKind: "visor", coatFill: "var(--color-pigment-collab)", hairFill: "var(--color-fg-2)", accentFill: "var(--color-cool)", skinFill: SKIN },
+  { id: "colorist", copyKey: "avatar.colorist", propKind: "beret", coatFill: "var(--color-pigment-draw)", hairFill: "var(--color-pigment-character)", accentFill: "var(--color-warn)", skinFill: SKIN },
   { id: "chief-pd", copyKey: "avatar.chiefPd", propKind: "espresso", coatFill: "var(--color-fg-3)", hairFill: HAIR, accentFill: "var(--color-good)", skinFill: SKIN },
-  { id: "story-writer", copyKey: "avatar.storyWriter", propKind: "glasses", coatFill: "var(--color-pigment-character)", hairFill: HAIR, accentFill: "var(--color-warn)", skinFill: SKIN },
+  { id: "story-writer", copyKey: "avatar.storyWriter", propKind: "glasses", coatFill: "var(--color-pigment-character)", hairFill: "var(--color-fg-2)", accentFill: "var(--color-warn)", skinFill: SKIN },
   { id: "action-mocap", copyKey: "avatar.actionMocap", propKind: "mocap", coatFill: "var(--color-pigment-market)", hairFill: HAIR, accentFill: "var(--color-good)", skinFill: SKIN },
-  { id: "sound-letterer", copyKey: "avatar.soundLetterer", propKind: "headphones", coatFill: "var(--color-cool)", hairFill: HAIR, accentFill: "var(--color-cool)", skinFill: SKIN },
-  { id: "cat-mascot", copyKey: "avatar.catMascot", propKind: "cat", coatFill: "var(--color-warn)", hairFill: HAIR, accentFill: "var(--color-accent)", skinFill: SKIN },
+  { id: "sound-letterer", copyKey: "avatar.soundLetterer", propKind: "headphones", coatFill: "var(--color-cool)", hairFill: "var(--color-pigment-draw)", accentFill: "var(--color-cool)", skinFill: SKIN },
+  { id: "cat-mascot", copyKey: "avatar.catMascot", propKind: "cat", coatFill: "var(--color-warn)", hairFill: "var(--color-accent)", accentFill: "var(--color-accent)", skinFill: SKIN },
 ]);
 
 export const PLAZA_STAGE_THEMES: readonly PlazaStageThemeSpec[] = Object.freeze([

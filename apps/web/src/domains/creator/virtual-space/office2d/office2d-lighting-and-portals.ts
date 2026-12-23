@@ -1,8 +1,10 @@
+import type { StudioSpaceThemeKey } from "../studio-virtual-space-theme";
 import type { Office2dVisibleRect } from "./office2d-camera";
 import { office2dRoundRect, paintOffice2dFallbackObject, type Office2dCanvas2D } from "./office2d-procedural-art";
 import type { Office2dDrawable, Office2dPropVisual } from "./office2d-renderer";
 import type { Office2dScene } from "./office2d-scene";
 import { OFFICE2D_SPRITE_SPECS, office2dObjectUrl } from "./office2d-sprite-catalog";
+import { office2dThemeLightingProfile } from "./office2d-theme-tint";
 
 function withAlpha(hex: string, alpha: number): string {
   const value = Number.parseInt(hex.replace("#", ""), 16);
@@ -99,10 +101,14 @@ export function paintOffice2dLighting(
   time: number,
   reducedMotion: boolean,
   visible: Office2dVisibleRect,
+  spaceTheme?: StudioSpaceThemeKey | null,
 ): void {
-  const night = Math.max(0, Math.min(1, 1 - daylight));
+  const profile = office2dThemeLightingProfile(spaceTheme);
+  const clockNight = Math.max(0, Math.min(1, 1 - daylight));
+  const night = Math.max(clockNight, profile.minNightFactor);
   if (night > 0.02) {
-    ctx.fillStyle = `rgba(22, 28, 64, ${0.42 * night})`;
+    const shadeAlpha = clockNight > 0.02 ? 0.38 * night : Math.min(0.2, 0.42 * profile.minNightFactor);
+    ctx.fillStyle = `rgba(${profile.nightTintRgb}, ${shadeAlpha})`;
     ctx.fillRect(visible.minX, visible.minY, visible.maxX - visible.minX, visible.maxY - visible.minY);
   }
   ctx.globalCompositeOperation = "lighter";
@@ -116,11 +122,11 @@ export function paintOffice2dLighting(
       continue;
     }
     if (light.kind === "window") {
-      const strength = 0.1 * daylight;
+      const strength = 0.1 * Math.max(0.25, daylight);
       if (strength < 0.01) continue;
       const gradient = ctx.createLinearGradient(0, light.y - 60, 0, light.y + light.radius);
-      gradient.addColorStop(0, `rgba(255, 244, 214, ${strength})`);
-      gradient.addColorStop(1, "rgba(255, 244, 214, 0)");
+      gradient.addColorStop(0, `rgba(${profile.windowRgb}, ${strength})`);
+      gradient.addColorStop(1, `rgba(${profile.windowRgb}, 0)`);
       ctx.fillStyle = gradient;
       ctx.beginPath();
       ctx.moveTo(light.x - 40, light.y - 60);
@@ -132,7 +138,7 @@ export function paintOffice2dLighting(
       continue;
     }
     const flicker = light.kind === "screen" && !reducedMotion ? 0.92 + Math.sin(time * 7 + light.x) * 0.04 : 1;
-    const strength = (light.kind === "lamp" ? 0.1 + night * 0.22 : 0.06 + night * 0.16) * flicker;
+    const strength = (light.kind === "lamp" ? 0.1 + night * 0.22 : 0.06 + night * 0.16) * flicker * profile.lampBoost;
     const gradient = ctx.createRadialGradient(light.x, light.y, 0, light.x, light.y, light.radius);
     gradient.addColorStop(0, withAlpha(light.color, strength));
     gradient.addColorStop(1, withAlpha(light.color, 0));

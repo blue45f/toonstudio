@@ -289,3 +289,14 @@ SHA-256·바이트 잠금이 걸린 자산(`toonstudio-product-tour.mp4`, `toons
 | 분식집 탐정단 | `apps/web/public/brand/ink-tide/cuts/snack-{empty-jar,trail,cat,feast}.webp` | `720×1280` WebP 4장 | 위와 같음 |
 
 12장의 크기는 모두 더해 `2.0 MB`다. 파일마다 크기와 SHA-256은 같은 폴더의 `manifest.json`에 적었다.
+
+### 4.17 2026-12-23 구인 광장 아틀리에 원화 4종 — Antigravity 내장 Nano Banana
+
+`2026-12-23`에 Antigravity 구독 포함 `image-generator`(Nano Banana, 추가 결제 `$0`, 외부 Flow 영상·음악 지갑 미차감 · 앱 내 `plan-only` 경계 유지)로 구인 광장(`/collaborate?view=plaza`) 전용 2.5D 탑다운 바닥 원화 3종과 16:9 파노라마 히어로 1종을 생성했다. Pillow + `cwebp`로 모두 `150 KiB` 이하 WebP로 최적화한 뒤 4장 전량 실물 뷰어로 선화·손·도구·무텍스트를 검수했다.
+
+| 파일 (`apps/web/public/brand/atelier-plaza-stage/`) | 규격 / 크기 | SHA-256 앞 16자 | 배선 |
+| --- | --- | --- | --- |
+| `plaza-courtyard-day.webp` | `1200×800` · `140.4 KiB` | `bc2272101a0e063f` | `PlazaVirtualWorldLayer.tsx` (`creator-plaza` 테마 바탕) |
+| `plaza-hanok-garden.webp` | `1200×800` · `147.1 KiB` | `42c573167c0c49c2` | `PlazaVirtualWorldLayer.tsx` (`hanok-atelier` 테마 바탕) |
+| `plaza-sunset-terrace.webp` | `1200×800` · `131.0 KiB` | `17544d80e70124af` | `PlazaVirtualWorldLayer.tsx` (`sunset-rooftop` 테마 바탕) |
+| `hero-plaza-atelier-wide.webp` | `1280×720` · `149.5 KiB` | `44c3d8de8cac5dd8` | `PlazaAtelierMediaStrip.tsx` (광장 시청각 아틀리에 띠) |

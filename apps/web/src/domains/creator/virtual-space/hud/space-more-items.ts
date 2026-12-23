@@ -108,7 +108,7 @@ export function spaceMoreItems({ personal, desktop, panel: openPanelId = null, p
       icon: UserPlus, group: "space" as const, active: openPanelId === "people", shortcut: "P", onSelect: panel("people"),
     }] : []),
     { id: "seats", labelKo: personal ? "내 작업 자리로 걷기" : "작업 자리", labelEn: personal ? "Walk to my desk" : "Work desk", icon: Armchair, group: "work", onSelect: actions.openSeats },
-    { id: "town", labelKo: "제작 공간·미니게임", labelEn: "Production spaces & games", icon: Compass, group: "space", onSelect: panel("town") },
+    { id: "town", labelKo: "제작 구역·자리 배치", labelEn: "Work zones & desks", icon: Compass, group: "space", onSelect: panel("town") },
     ...(personal ? [] : [
       { id: "megaphone", labelKo: "메가폰 방송", labelEn: "Megaphone broadcast", descriptionKo: "방 안이나 공간 전체에 안내 방송을 해요.", descriptionEn: "Announce to the room or the whole space.", icon: Megaphone, group: "space" as const, active: openPanelId === "megaphone", onSelect: panel("megaphone") },
       { id: "poll", labelKo: "투표", labelEn: "Poll", descriptionKo: "즉석 투표를 열고 참여해요.", descriptionEn: "Open a quick poll and vote.", icon: Vote, group: "space" as const, active: openPanelId === "poll", onSelect: panel("poll") },

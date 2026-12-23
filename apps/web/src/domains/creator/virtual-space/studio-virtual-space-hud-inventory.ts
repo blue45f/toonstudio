@@ -1,4 +1,4 @@
-import { BookOpen, CalendarDays, MapPinned, Search, Sparkles, type LucideIcon } from "lucide-react";
+import { BookOpen, CalendarDays, Compass, MapPinned, Search, type LucideIcon } from "lucide-react";
 
 import type { StudioVirtualWorkspacePanel } from "./studio-virtual-space-interaction-orchestrator";
 
@@ -208,7 +208,7 @@ export const STUDIO_VIRTUAL_SPACE_COMMAND_BAR_PRIMARY: readonly StudioVirtualSpa
   },
   {
     panel: "town",
-    icon: Sparkles,
+    icon: Compass,
     ko: "제작 공간",
     en: "Production spaces",
     descriptionKo: "함께 일하는 제작 공간과 이벤트를 연다.",

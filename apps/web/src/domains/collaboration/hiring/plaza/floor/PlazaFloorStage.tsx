@@ -19,6 +19,7 @@ import type { InviteGate, PlazaData, PlazaFit, PlazaLiveness, PlazaPerson, Plaza
 import { PlazaFloorEmpty } from "./PlazaFloorEmpty";
 import { PlazaFloorLayer } from "./PlazaFloorLayer";
 import { PlazaFloorStageCard } from "./PlazaFloorStageCard";
+import { PlazaInteractiveMinimap } from "./PlazaInteractiveMinimap";
 import { floorWorld } from "./plaza-floor-world";
 import { usePlazaFloorEngine } from "./use-plaza-floor-engine";
 import { usePlazaFloorInput } from "./use-plaza-floor-input";
@@ -141,6 +142,7 @@ export function PlazaFloorStage(props: PlazaFloorStageProps) {
   const handledWalk = useRef<{ request: PlazaWalkRequest; engine: typeof engine } | null>(null);
   const handleWalkRequest = useEffectEvent((request: PlazaWalkRequest, currentEngine: typeof engine) => {
     if (request.kind === "person") currentEngine.openPersonCard(request.id, "pointer", true);
+    else if (request.kind === "zone") currentEngine.walkToZone(request.id as PlazaZoneId);
     else {
       const note = notes.find((n) => n.kind === "note" && n.postId === request.id);
       if (note) currentEngine.walkToWorld({ x: note.x, y: note.y + 48 }, false);
@@ -208,7 +210,7 @@ export function PlazaFloorStage(props: PlazaFloorStageProps) {
         onPointerDown={(event) => {
           input.onPointerDown(event);
           const target = event.target instanceof Element ? event.target : null;
-          if (event.button === 0 && event.isPrimary && !target?.closest("button, a, input, [data-plaza-card], [data-testid='plaza-fortune-card']")) {
+          if (event.button === 0 && event.isPrimary && !target?.closest("button, a, input, [data-plaza-card], [data-testid='plaza-fortune-card'], [data-testid='plaza-interactive-minimap']")) {
             // 뒤따르는 mousedown의 초점 이동만 막고 터치 스크롤은 유지한다.
             if (event.pointerType === "mouse") event.preventDefault();
             keyboardRef.current?.focus({ preventScroll: true });
@@ -291,6 +293,15 @@ export function PlazaFloorStage(props: PlazaFloorStageProps) {
           />
         ) : null}
         {showEmpty ? <PlazaFloorEmpty x={snapshot.stageW / 2} y={snapshot.stageH / 2 - 32} onExampleOn={props.onExampleOn} /> : null}
+        {world ? (
+          <PlazaInteractiveMinimap
+            portrait={portrait}
+            activeZone={snapshot.zoneId}
+            people={people}
+            posts={posts}
+            onWalkToZone={(zone) => engine.walkToZone(zone)}
+          />
+        ) : null}
         {portrait ? (
           <button
             type="button"

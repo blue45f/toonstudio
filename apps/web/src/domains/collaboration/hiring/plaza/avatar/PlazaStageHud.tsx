@@ -6,13 +6,13 @@
  * - 제목 태그(h1~h3)와 `data-plaza-primary`를 쓰지 않는다(셸의 주 단추 규칙).
  */
 
-import { Check, MessageSquareText, SlidersHorizontal, SmilePlus, X } from "lucide-react";
+import { Check, MessageSquareText, Moon, SlidersHorizontal, SmilePlus, Sun, Sunset, X } from "lucide-react";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 
 import { usePlazaCopy } from "../plaza-copy";
 import { usePlazaStore } from "../plaza-store";
-import type { PlazaAvatarArchetypeId, PlazaEmoteId, PlazaStageThemeId, PlazaVisualMode } from "../plaza-types";
+import type { PlazaAvatarArchetypeId, PlazaEmoteId, PlazaLightingId, PlazaStageThemeId, PlazaVisualMode } from "../plaza-types";
 
 import { PLAZA_EMOTE_SPECS, PLAZA_STAGE_THEMES, getArchetypeSpec } from "./plaza-avatar-catalog";
 import { openPlazaTalkInput, usePlazaStageStore } from "./plaza-stage-store";
@@ -20,6 +20,7 @@ import { openPlazaTalkInput, usePlazaStageStore } from "./plaza-stage-store";
 export interface PlazaStageHudProps {
   readonly visualMode: PlazaVisualMode;
   readonly themeId: PlazaStageThemeId;
+  readonly lightingId?: PlazaLightingId;
   readonly archetypeId: PlazaAvatarArchetypeId;
   readonly headline: string;
   readonly soundEnabled: boolean;
@@ -30,6 +31,7 @@ export interface PlazaStageHudProps {
   readonly stageToast: string | null;
   readonly onChangeVisualMode: (mode: PlazaVisualMode) => void;
   readonly onChangeTheme: (themeId: PlazaStageThemeId) => void;
+  readonly onChangeLighting?: (lightingId: PlazaLightingId) => void;
   /** 받기만 한다. 캐릭터는 내 상태 시트에서 고른다. */
   readonly onChangeArchetype?: (id: PlazaAvatarArchetypeId) => void;
   /** 받기만 한다. 간판은 내 상태 시트에서 단다. */
@@ -39,6 +41,12 @@ export interface PlazaStageHudProps {
   /** 외침 문장을 대화 입력창에 넣는다(보내지 않는다). */
   readonly onSendQuickBubble: (text: string) => void;
 }
+
+const LIGHTING_OPTIONS = [
+  { id: "daylight" as const, copyKey: "lighting.daylight" as const, Icon: Sun },
+  { id: "golden" as const, copyKey: "lighting.golden" as const, Icon: Sunset },
+  { id: "night" as const, copyKey: "lighting.night" as const, Icon: Moon },
+] as const;
 
 const SHOUTOUT_PRESETS = [
   { id: "ink", chipKey: "shout.chip1", textKey: "shout.preset1" },
@@ -186,21 +194,45 @@ export function PlazaStageHud(props: PlazaStageHudProps) {
                 </div>
               </Field>
               {studio ? (
-                <Field label={pc("theme.pick")} htmlFor={`${baseId}-theme`}>
-                  <select
-                    id={`${baseId}-theme`}
-                    data-testid="plaza-theme-select"
-                    value={props.themeId}
-                    onChange={(event) => props.onChangeTheme(event.target.value as PlazaStageThemeId)}
-                    className={`min-h-11 w-full ${RADIUS} border border-line bg-canvas px-2.5 text-sm text-fg ${FOCUS}`}
-                  >
-                    {PLAZA_STAGE_THEMES.map((theme) => (
-                      <option key={theme.id} value={theme.id}>
-                        {pc(theme.copyKey)}
-                      </option>
-                    ))}
-                  </select>
-                </Field>
+                <>
+                  <Field label={pc("theme.pick")} htmlFor={`${baseId}-theme`}>
+                    <select
+                      id={`${baseId}-theme`}
+                      data-testid="plaza-theme-select"
+                      value={props.themeId}
+                      onChange={(event) => props.onChangeTheme(event.target.value as PlazaStageThemeId)}
+                      className={`min-h-11 w-full ${RADIUS} border border-line bg-canvas px-2.5 text-sm text-fg ${FOCUS}`}
+                    >
+                      {PLAZA_STAGE_THEMES.map((theme) => (
+                        <option key={theme.id} value={theme.id}>
+                          {pc(theme.copyKey)}
+                        </option>
+                      ))}
+                    </select>
+                  </Field>
+                  {props.onChangeLighting ? (
+                    <Field label={pc("hud.lighting")}>
+                      <div data-testid="plaza-lighting-picker" className="grid grid-cols-3 gap-1.5">
+                        {LIGHTING_OPTIONS.map(({ id, copyKey, Icon }) => {
+                          const active = (props.lightingId ?? "daylight") === id;
+                          return (
+                            <button
+                              key={id}
+                              type="button"
+                              data-testid={`plaza-lighting-${id}`}
+                              aria-pressed={active}
+                              onClick={() => props.onChangeLighting?.(id)}
+                              className={`${ITEM} justify-center px-1.5 text-xs ${active ? "border-accent bg-accent-soft font-semibold text-fg" : "text-fg-2"}`}
+                            >
+                              <Icon aria-hidden="true" size={14} strokeWidth={1.6} className="shrink-0" />
+                              <span className="truncate">{pc(copyKey)}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </Field>
+                  ) : null}
+                </>
               ) : null}
               <Field label={pc("hud.look")}>
                 <p className="text-sm text-fg" data-testid="plaza-stage-look">
