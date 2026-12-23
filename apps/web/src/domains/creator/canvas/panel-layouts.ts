@@ -23,7 +23,9 @@ export interface PanelLayoutBubbleSeed {
 export interface PanelLayoutPreset {
   id: string;
   label: string;
+  labelEn: string;
   hint: string;
+  hintEn: string;
   canvasH: number;
   frames: PanelLayoutFrame[];
   bubbles?: PanelLayoutBubbleSeed[];
@@ -148,42 +150,54 @@ export const PANEL_LAYOUTS: PanelLayoutPreset[] = [
   {
     id: "layout_single_hero",
     label: "1컷 일러스트",
+    labelEn: "Single illustration",
     hint: "표지·한 장면 집중",
+    hintEn: "Cover or one key scene",
     canvasH: 900,
     frames: [{ x: M, y: M, width: FULL, height: 900 - M * 2 }],
   },
   {
     id: "layout_two_rows",
     label: "2단 기본",
+    labelEn: "Two rows",
     hint: "상황 → 리액션",
+    hintEn: "Situation, then reaction",
     canvasH: two.canvasH,
     frames: two.frames,
   },
   {
     id: "layout_insta_3",
     label: "3단 세로(인스타툰)",
+    labelEn: "Three squares",
     hint: "정방형 3컷 스크롤",
+    hintEn: "Three square cuts to scroll",
     canvasH: insta3.canvasH,
     frames: insta3.frames,
   },
   {
     id: "layout_yonkoma_titled",
     label: "정통 4컷(제목칸)",
+    labelEn: "Four-cut strip with title",
     hint: "기승전결 + 제목칸",
+    hintEn: "Setup to punchline, plus a title box",
     canvasH: yonkoma.canvasH,
     frames: yonkoma.frames,
   },
   {
     id: "layout_zigzag_5",
     label: "5컷 지그재그",
+    labelEn: "Five-cut zigzag",
     hint: "좌우 교차 리듬",
+    hintEn: "Alternates left and right",
     canvasH: zig5.canvasH,
     frames: zig5.frames,
   },
   {
     id: "layout_spread_2",
     label: "양면 펼침 2컷",
+    labelEn: "Side-by-side pair",
     hint: "나란한 두 장면 대비",
+    hintEn: "Two scenes in contrast",
     canvasH: 720,
     frames: [
       { x: M, y: M, width: (W - M * 3) / 2, height: 720 - M * 2 },
@@ -193,28 +207,36 @@ export const PANEL_LAYOUTS: PanelLayoutPreset[] = [
   {
     id: "layout_stair_3",
     label: "대각선 흐름 3컷",
+    labelEn: "Three-step diagonal",
     hint: "계단식 사선 시선 유도",
+    hintEn: "Leads the eye down in steps",
     canvasH: stairs.canvasH,
     frames: stairs.frames,
   },
   {
     id: "layout_big_top",
     label: "상 1컷 · 하 2컷",
+    labelEn: "One above, two below",
     hint: "큰 장면 → 분할 반응",
+    hintEn: "Big scene, then split reactions",
     canvasH: 1280,
     frames: [{ x: M, y: M, width: FULL, height: 580 }, ...row2(M * 2 + 580, 1280 - M * 3 - 580)],
   },
   {
     id: "layout_big_bottom",
     label: "상 2컷 · 하 1컷",
+    labelEn: "Two above, one below",
     hint: "빌드업 → 한 방",
+    hintEn: "Build-up, then payoff",
     canvasH: 1280,
     frames: [...row2(M, 628), { x: M, y: M * 2 + 628, width: FULL, height: 1280 - M * 3 - 628 }],
   },
   {
     id: "layout_vertical_2col",
     label: "세로 2열 대칭",
+    labelEn: "Two tall columns",
     hint: "동시 진행·비교 연출",
+    hintEn: "Parallel action or comparison",
     canvasH: 1080,
     frames: [
       { x: M, y: M, width: (W - M * 3) / 2, height: 1080 - M * 2 },
@@ -224,21 +246,27 @@ export const PANEL_LAYOUTS: PanelLayoutPreset[] = [
   {
     id: "layout_cinema_3",
     label: "시네마 와이드 3컷",
+    labelEn: "Three wide shots",
     hint: "영화 같은 가로 프레임",
+    hintEn: "Film-style wide frames",
     canvasH: cinema3.canvasH,
     frames: cinema3.frames,
   },
   {
     id: "layout_accent_middle",
     label: "중앙 강조(좁·넓·좁)",
+    labelEn: "Emphasis in the middle",
     hint: "가운데 컷에 힘주기",
+    hintEn: "Tall center cut between short ones",
     canvasH: accentMid.canvasH,
     frames: accentMid.frames,
   },
   {
     id: "layout_talk_2_bubbles",
     label: "대화 2컷 + 말풍선",
+    labelEn: "Two-cut dialogue with bubbles",
     hint: "말풍선까지 미리 배치",
+    hintEn: "Bubbles already placed",
     canvasH: talk2.canvasH,
     frames: talk2.frames,
     bubbles: [
@@ -249,7 +277,9 @@ export const PANEL_LAYOUTS: PanelLayoutPreset[] = [
   {
     id: "layout_title_intro",
     label: "표지 + 내레이션 도입",
+    labelEn: "Cover and narration opening",
     hint: "1화 도입부 틀",
+    hintEn: "Opening for a first episode",
     canvasH: 1500,
     frames: [
       { x: M, y: M, width: FULL, height: 700 },

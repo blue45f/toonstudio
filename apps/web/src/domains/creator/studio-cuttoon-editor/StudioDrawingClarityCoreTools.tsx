@@ -20,6 +20,7 @@ export type StudioDrawingClarityCoreSession = Pick<StudioCuttoonEditorViewSessio
     readonly commentPinArmed?: boolean;
     readonly commentPlacementActive?: boolean;
     readonly clarityPanel?: StudioDrawingClarityPanel | null;
+    readonly menu?: StudioCuttoonEditorViewSession["menu"];
     readonly studioMenubarContentHandlers: Pick<StudioCuttoonEditorViewSession["studioMenubarContentHandlers"], "undo" | "redo">;
   };
 
@@ -111,7 +112,7 @@ function useOptimisticHeldTool(hostTool: RailHeldTool | null) {
 }
 
 /**
- * 9개 핵심 도구 그룹(선택·펜·지우개·색상·레이어·채우기·컷 분할·말풍선·3D 배경)과 검수·모든 도구 하단 레일을 연결한다.
+ * 9개 핵심 도구 그룹(선택·펜·지우개·색상·레이어·채우기·컷·말풍선·3D 배경)과 검수·모든 도구 하단 레일을 연결한다.
  * `compact`(간단히·집중)는 6칸: 선택·펜·지우개·채우기·컷·말풍선(한 칸에서 펴짐)·색. 레이어는 행1,
  * 모든 도구는 `메뉴` 서랍 맨 위 줄, 3D 배경·핀 댓글은 메뉴와 검색에서 같은 명령으로 닿는다.
  */
@@ -143,7 +144,7 @@ export function StudioDrawingClarityCoreTools({ session: s, layersShown = s.clar
         : s.tool === "draw" && s.drawMode === "eraser" ? "eraser" : null;
   const heldTool = useOptimisticHeldTool(hostHeld);
   const colorTitle = bt("색상 선택", "Color picker");
-  const cutTitle = bt("컷 분할", "Cuts");
+  const cutTitle = bt("컷", "Cuts");
   const bubbleTitle = bt("말풍선·대사", "Speech bubble");
   const tip = (label: string, disabled?: boolean) =>
     railTooltip(label, disabled, blocked ? blockedReason : undefined);
@@ -264,7 +265,7 @@ export function StudioDrawingClarityCoreTools({ session: s, layersShown = s.clar
         <StudioDrawingRailPanelTools
           disabled={blocked}
           disabledReasonId={blocked && blockedReason ? blockedReasonId : undefined}
-          cutsOpen={s.clarityPanel === "pages"}
+          cutsOpen={s.menu === "cut"}
           onOpenCutSplit={v4Actions.onOpenCutSplit}
           onOpenBubble={v4Actions.onOpenBubble}
         />
@@ -277,13 +278,14 @@ export function StudioDrawingClarityCoreTools({ session: s, layersShown = s.clar
             data-studio-rail-core-group="true"
             className="studio-drawing-clarity-button"
             disabled={blocked}
-            aria-expanded={s.clarityPanel === "pages"}
+            aria-haspopup="dialog"
+            aria-expanded={s.menu === "cut"}
             aria-describedby={blocked && blockedReason ? blockedReasonId : undefined}
             onClick={(event) => v4Actions.onOpenCutSplit(event.currentTarget)}
             {...tip(cutTitle, blocked)}
           >
             <StudioToolArtwork tool="frame" />
-            <span className="studio-drawing-rail-label">{bt("컷 분할", "Cuts")}</span>
+            <span className="studio-drawing-rail-label">{cutTitle}</span>
           </button>
           <button
             type="button"

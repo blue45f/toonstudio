@@ -59,7 +59,7 @@ import {
   runStudioPickImageFile, runStudioSaveElementAsEmeresLibraryItem
 } from "../../cuttoon-edit/studio-host-project-save-export-helpers";
 import {
-  runStudioAddFrame, runStudioInsertClip
+  runStudioAddFrame, runStudioInsertClip, studioInsertedRowScrollTop, type StudioInsertedRow
 } from "../../cuttoon-edit/studio-host-content-insert-helpers";
 import {
   runStudioRemoveEmeresUnderlays, runStudioToggleSelectedFrameDiagonal
@@ -176,14 +176,23 @@ export function usePixelSelectionSlice({
     return forwardSlots.activatePrimaryCanvasTool(...args);
   }
 
+  function showInsertedRow(row: StudioInsertedRow) {
+    globalThis.requestAnimationFrame?.(() => {
+      const wrap = wrapRef.current;
+      if (!wrap) return;
+      const scrollTop = studioInsertedRowScrollTop(row, { scale: effScale, scrollTop: wrap.scrollTop, clientHeight: wrap.clientHeight });
+      if (scrollTop !== null) wrap.scrollTop = scrollTop;
+    });
+  }
   function addFrame() {
-    runStudioAddFrame({ elements, groups, canvasH, canvasW, updateActivePage, setSelectedId, setTool });
+    showInsertedRow(runStudioAddFrame({ elements, groups, canvasH, canvasW, updateActivePage, setSelectedId, setTool }));
   }
   // 사선 2분할 컷 — 기울어진 분할선으로 두 패널을 깐다(역동적 만화 연출).
   function addDiagonalSplit() {
-    const planned = planStudioDiagonalSplitFrames({ elements, groups, canvasHeight: canvasH, allocateId: uid });
-    updateActivePage(planned);
+    const { inserted, ...page } = planStudioDiagonalSplitFrames({ elements, groups, canvasHeight: canvasH, canvasWidth: canvasW, allocateId: uid });
+    updateActivePage(page);
     setTool("select");
+    showInsertedRow(inserted);
   }
   // 선택한 사각형 프레임을 평행사변형(사선)으로 ↔ 사각형으로 토글.
   function toggleSelectedFrameDiagonal() {

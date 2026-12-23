@@ -12,7 +12,7 @@ import { installStudioCommandExecutionBindings } from "../hardware/command-execu
 import { hasStudioCommandSearchHost, requestStudioCommandSearch, subscribeStudioCommandSearchHostReadiness } from "../studio-help-center-channel";
 import { requestStudioAllTools } from "../inspector/toolbar-channel";
 import { openStudioSupergapRuntimeHub } from "../runtime-leaves/studio-capability-runtime-hub-lazy-bridge";
-import { preloadStudioAssetToolPopoverBody } from "../workspace/tool-belt-lazy-ui";
+import { preloadStudioAssetToolPopoverBody, preloadStudioCutToolPopoverBody } from "../workspace/tool-belt-lazy-ui";
 import { preloadStudioInspectorDrawingSurface } from "../inspector/inspector-aside-loader";
 import { useStudioDrawingCommandPresentation } from "./useStudioDrawingCommandPresentation";
 import { createStudioDrawingClarityCommandBindings } from "./StudioDrawingClarityCommands";
@@ -156,6 +156,7 @@ export function StudioDrawingClarityMobileBar({
         { id: "pages", label: bt("페이지 보기", "View pages"), run: () => s.setMobileSheet("pages") },
         { id: "layers", label: bt("레이어·속성 보기", "View layers and properties"), run: openInspector },
         { id: "history", label: bt("저장 기록", "Save history"), run: () => { s.setMobileSheet(null); s.setHistoryPanelOpen?.(true); } },
+        { id: "cut", label: bt("컷 넣기·나누기", "Add and split cuts"), run: () => { s.setMobileSheet(null); preloadStudioCutToolPopoverBody(); s.setMenu("cut"); } },
         { id: "bubble", label: bt("말풍선·대사", "Speech bubbles and dialogue"), run: () => { s.setMobileSheet(null); s.setMenu("bubble"); } },
         { id: "assets", label: bt("소재 찾기", "Find assets"), run: () => { s.setMobileSheet(null); preloadStudioAssetToolPopoverBody(); s.setMenu("asset"); } },
         { id: "export", label: bt("원고 내보내기", "Export draft"), run: (trigger) => { s.setMobileSheet(null); onExportTrigger?.(trigger); s.setExportMenuOpen(true); } },

@@ -400,7 +400,9 @@ export const STUDIO_MENU_GROUP_SPEC: readonly StudioMenuGroupSpec[] = Object.fre
     rows: [
       part(
         "Panel/Frame Border",
-        "콜라주 레이아웃만 메뉴에 있다. 칸 테두리·컷 분할 편집은 프레임을 고른 인스펙터 전용이다.",
+        "컷 추가, 사선 컷, 나누기, 컷 템플릿과 콜라주는 메뉴에서 연다. 테두리 굵기·색과 분할 비율은 컷을 고른 인스펙터 전용이다.",
+        "comic/add-cut",
+        "comic/cut-tools",
         "comic/collage",
       ),
       part(

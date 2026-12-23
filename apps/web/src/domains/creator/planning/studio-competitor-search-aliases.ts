@@ -58,6 +58,20 @@ export const EXTRA_COMPETITOR_ALIASES_BY_ENTRY_ID: Readonly<
     { vendor: "csp", term: "Balloon", locale: "en" },
     { vendor: "csp", term: "Speech Bubble", locale: "en" },
   ],
+  "insert.text": [
+    { vendor: "toonstudio", term: "글자 넣기", locale: "ko" },
+    { vendor: "toonstudio", term: "글자 추가", locale: "ko" },
+    { vendor: "toonstudio", term: "텍스트 추가", locale: "ko" },
+    { vendor: "toonstudio", term: "텍스트 넣기", locale: "ko" },
+    { vendor: "toonstudio", term: "Add text", locale: "en" },
+  ],
+  "insert.elements": [
+    { vendor: "toonstudio", term: "도형 추가", locale: "ko" },
+    { vendor: "toonstudio", term: "도형 넣기", locale: "ko" },
+    { vendor: "toonstudio", term: "사각형 넣기", locale: "ko" },
+    { vendor: "toonstudio", term: "원 넣기", locale: "ko" },
+    { vendor: "toonstudio", term: "Add shape", locale: "en" },
+  ],
   "insert.mannequin-3d": [
     { vendor: "csp", term: "3D 데생인형", locale: "ko" },
     { vendor: "csp", term: "3D 데생 인형", locale: "ko" },

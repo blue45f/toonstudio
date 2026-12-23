@@ -28,6 +28,7 @@ export const MANUAL_ARTICLE_SCENES: Readonly<Record<string, ArticleScenes>> = {
     head: "draw",
     steps: {
       "beginner-four-step": ["shelf", "trace", "balloon", "press"],
+      "add-cuts": ["guide", "panel", "speed", "chase"],
       "first-panel": ["brush", "layer", "fill", "balloon", "share"],
     },
   },

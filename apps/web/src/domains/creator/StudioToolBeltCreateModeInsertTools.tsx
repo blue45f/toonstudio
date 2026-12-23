@@ -20,6 +20,7 @@ import { writeStudioInsertDragPayload } from "./workspace/insert-drag-writer";
 import { studioToolButtonClass } from "./studio-panel-ui";
 import {
   LazyStudioBubbleToolPopoverBody,
+  LazyStudioCutToolPopoverBody,
   preloadStudioAssetToolPopoverBody,
   preloadStudioBubbleToolPopoverBody,
 } from "./workspace/tool-belt-lazy-ui";
@@ -34,6 +35,7 @@ import type {
 
 import { cn } from "@/shared/lib/utils";
 import { useT } from "@/shared/lib/i18n";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 export interface StudioToolBeltCreateModeInsertToolsProps {
   hints: StudioToolBeltHintMap;
@@ -45,7 +47,6 @@ export const StudioToolBeltCreateModeInsertTools = memo(
   function StudioToolBeltCreateModeInsertTools(
     props: StudioToolBeltCreateModeInsertToolsProps,
   ) {
-    const t = useT();
     const { hints, studioCanvasImageAccept, toolBelt } = props;
     const { color, menu, menuRef, setMenu, recentColors } = toolBelt;
     const {
@@ -137,30 +138,6 @@ export const StudioToolBeltCreateModeInsertTools = memo(
                 말풍선
               </button>
             </StudioToolBeltHintTarget>
-            <StudioFloatingToolPopover
-              open={menu === "bubble"}
-              id="bubble-menu"
-              className="fixed inset-x-2 top-2 z-[80] max-h-[calc(100dvh-1rem)] max-w-[calc(100vw-1rem)] w-auto overflow-y-auto overscroll-contain rounded-2xl border border-line/70 bg-panel p-0 shadow-xl lg:inset-x-auto lg:left-3 lg:top-[4.5rem] lg:max-h-[min(42rem,calc(100dvh-7rem))] lg:w-[22rem] lg:max-w-[calc(100vw-1.5rem)]"
-              desktopWindow={{
-                label: "말풍선",
-                surfaceId: "toolbar-bubble",
-                defaultLayout: STUDIO_FLOATING_MENU_LAYOUTS.bubble,
-                onClose: () => setMenu(null),
-                minWidth: 380,
-                minHeight: 320,
-                maxWidth: 760,
-                maxHeight: 900,
-                contentClassName: "overflow-y-auto",
-              }}
-            >
-              <Suspense
-                fallback={
-                  <StudioPanelLoading label={t("studio.canvas.panelLoading.bubbleMenu", "말풍선 메뉴를 여는 중...")} />
-                }
-              >
-                <LazyStudioBubbleToolPopoverBody toolBelt={toolBelt} />
-              </Suspense>
-            </StudioFloatingToolPopover>
           </div>
           <StudioToolBeltHintTarget hint={hints.image}>
             <label
@@ -213,6 +190,64 @@ export const StudioToolBeltCreateModeInsertTools = memo(
     );
   },
 );
+
+/**
+ * 말풍선·컷 창. 여는 단추는 이 묶음 말고도 도구 줄·메뉴·검색·휴대전화에 있다. 작업 모드가 묶음을 접어도
+ * 창은 떠야 하므로 묶음과 따로, 언제나 붙여 둔다.
+ */
+export function StudioToolBeltInsertWindows({ toolBelt }: { readonly toolBelt: StudioToolBeltContentProps }) {
+  const t = useT();
+  const bt = useBilingual("studio.cutTool");
+  const { menu, setMenu } = toolBelt;
+  return (
+    <>
+      <StudioFloatingToolPopover
+        open={menu === "bubble"}
+        id="bubble-menu"
+        className="fixed inset-x-2 top-2 z-[80] max-h-[calc(100dvh-1rem)] max-w-[calc(100vw-1rem)] w-auto overflow-y-auto overscroll-contain rounded-2xl border border-line/70 bg-panel p-0 shadow-xl lg:inset-x-auto lg:left-3 lg:top-[4.5rem] lg:max-h-[min(42rem,calc(100dvh-7rem))] lg:w-[22rem] lg:max-w-[calc(100vw-1.5rem)]"
+        desktopWindow={{
+          label: "말풍선",
+          surfaceId: "toolbar-bubble",
+          defaultLayout: STUDIO_FLOATING_MENU_LAYOUTS.bubble,
+          onClose: () => setMenu(null),
+          minWidth: 380,
+          minHeight: 320,
+          maxWidth: 760,
+          maxHeight: 900,
+          contentClassName: "overflow-y-auto",
+        }}
+      >
+        <Suspense
+          fallback={
+            <StudioPanelLoading label={t("studio.canvas.panelLoading.bubbleMenu", "말풍선 메뉴를 여는 중...")} />
+          }
+        >
+          <LazyStudioBubbleToolPopoverBody toolBelt={toolBelt} />
+        </Suspense>
+      </StudioFloatingToolPopover>
+      <StudioFloatingToolPopover
+        open={menu === "cut"}
+        id="cut-menu"
+        className="fixed inset-x-2 top-2 z-[80] max-h-[calc(100dvh-1rem)] max-w-[calc(100vw-1rem)] w-auto overflow-y-auto overscroll-contain rounded-2xl border border-line/70 bg-panel p-0 shadow-xl"
+        desktopWindow={{
+          label: bt("컷", "Cuts"),
+          surfaceId: "toolbar-cut",
+          defaultLayout: STUDIO_FLOATING_MENU_LAYOUTS.cut,
+          onClose: () => setMenu(null),
+          minWidth: 340,
+          minHeight: 320,
+          maxWidth: 760,
+          maxHeight: 900,
+          contentClassName: "overflow-y-auto",
+        }}
+      >
+        <Suspense fallback={<StudioPanelLoading label={bt("컷 창을 여는 중…", "Opening cuts…")} />}>
+          <LazyStudioCutToolPopoverBody toolBelt={toolBelt} />
+        </Suspense>
+      </StudioFloatingToolPopover>
+    </>
+  );
+}
 
 function StudioToolBeltHintTarget(
   props: Omit<ComponentProps<typeof StudioToolHintTarget>, "preferredSide">,

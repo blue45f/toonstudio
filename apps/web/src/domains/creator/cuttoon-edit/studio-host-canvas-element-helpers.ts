@@ -28,6 +28,7 @@ import { insertFrame } from "../timeline/frame-animation";
 import { createFrameFolderGroupForNewFrame } from "../studio-frame-folder";
 import type { LayerGroup } from "../layer/layers";
 import type { StudioMacroCommand } from "../studio-macro-recorder";
+import type { StudioInsertedRow } from "./studio-host-content-insert-helpers";
 import type { PageState } from "../project/page-state";
 import {
   layoutScenarioPanels,
@@ -212,14 +213,17 @@ export function planStudioDiagonalSplitFrames(input: {
   readonly elements: readonly El[];
   readonly groups: readonly LayerGroup[];
   readonly canvasHeight: number;
+  readonly canvasWidth?: number;
   readonly allocateId: () => string;
 }): {
   readonly elements: El[];
   readonly groups: LayerGroup[];
   readonly canvasH: number;
+  /** 두 컷이 함께 차지하는 자리. 페이지 값이 아니므로 저장하지 않는다. */
+  readonly inserted: StudioInsertedRow;
 } {
   const margin = 24;
-  const w = CANVAS_W - margin * 2;
+  const w = Math.max(1, (input.canvasWidth ?? CANVAS_W) - margin * 2);
   const frames = input.elements.filter((e): e is FrameEl => e.type === "frame");
   const bottomFrame = frames.reduce<FrameEl | null>(
     (best, f) => (!best || f.y + f.height > best.y + best.height ? f : best),
@@ -256,6 +260,7 @@ export function planStudioDiagonalSplitFrames(input: {
     elements: [...input.elements, upper, lower],
     groups: [...input.groups, ...(folderUpper ? [folderUpper] : []), ...(folderLower ? [folderLower] : [])],
     canvasH: Math.max(input.canvasHeight, top + h + margin),
+    inserted: { top, height: h },
   };
 }
 

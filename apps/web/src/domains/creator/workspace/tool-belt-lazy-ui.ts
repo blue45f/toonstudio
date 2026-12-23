@@ -35,6 +35,9 @@ const studioAiToolPopoverBodyLoader = createStudioIntentLazyLoader(() => {
 const studioBubbleToolPopoverBodyLoader = createStudioIntentLazyLoader(() =>
   import("../lettering/StudioBubbleToolPopoverBody")
 );
+const studioCutToolPopoverBodyLoader = createStudioIntentLazyLoader(() =>
+  import("../template/StudioCutToolPopoverBody")
+);
 
 export const LazyStudioAssetToolPopoverBody = lazyRetry(
   () => studioAssetToolPopoverBodyLoader.load().then((mod) => ({
@@ -66,6 +69,12 @@ export const LazyStudioBubbleToolPopoverBody = lazyRetry(
   })),
   "StudioBubbleToolPopoverBody"
 );
+export const LazyStudioCutToolPopoverBody = lazyRetry(
+  () => studioCutToolPopoverBodyLoader.load().then((mod) => ({
+    default: mod.StudioCutToolPopoverBody,
+  })),
+  "StudioCutToolPopoverBody"
+);
 
 export function preloadStudioAssetToolPopoverBody(): void {
   studioAssetToolPopoverBodyLoader.preload();
@@ -85,4 +94,8 @@ export function preloadStudioAiToolPopoverBody(): void {
 
 export function preloadStudioBubbleToolPopoverBody(): void {
   studioBubbleToolPopoverBodyLoader.preload();
+}
+
+export function preloadStudioCutToolPopoverBody(): void {
+  studioCutToolPopoverBodyLoader.preload();
 }

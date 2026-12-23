@@ -65,8 +65,8 @@ export function StudioDrawingRailPanelTools({
     next.focus({ preventScroll: true });
   };
 
-  const name = bt("컷·말풍선", "Cuts · bubbles");
-  // 좁은 레일에서 가운뎃점 뒤에서만 줄이 바뀐다.
+  // 좁은 레일에서 가운뎃점 뒤에서만 줄이 바뀐다. 영어도 한 낱말이 한 줄에 들어가는 길이로 쓴다(«bubbles»는 «bubble / s»로 갈라졌다).
+  const name = bt("컷·말풍선", "Cuts · Bubble");
   const breakAt = name.indexOf("·") + 1;
   return (
     <div ref={wrapRef} className="studio-drawing-rail-panel-tools" data-studio-rail-panel-tools="true">
@@ -90,7 +90,7 @@ export function StudioDrawingRailPanelTools({
       </button>
       {open ? (
         <div id={flyoutId} role="group" aria-label={name} className="studio-drawing-rail-flyout" data-studio-rail-flyout="true">
-          <button type="button" data-studio-rail-panel-choice="cut-split" data-tooltip={bt("컷 분할", "Cuts")}
+          <button type="button" data-studio-rail-panel-choice="cut-split" data-tooltip={bt("컷", "Cuts")}
             className="studio-drawing-clarity-button" onKeyDown={onChoiceKeyDown} onClick={() => choose(onOpenCutSplit)}>
             <StudioToolArtwork tool="frame" />
             <span className="studio-drawing-rail-label">{bt("컷", "Cuts")}</span>

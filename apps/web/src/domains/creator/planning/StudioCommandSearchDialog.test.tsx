@@ -375,16 +375,17 @@ describe("StudioCommandSearchDialog — 결과 활성화", () => {
     const nothing = { hasSelection: false, selectedType: null, drawing: true, imageToolsAvailable: true } as const;
     const onNavigateInspector = vi.fn();
     openDialog({ ...ALL_HANDLERS, onNavigateInspector, inspectorContext: nothing });
-    type("칸 나누기");
-    const option = screen.getByRole("option");
+    // «칸 나누기»는 컷 창을 여는 명령이 먼저 답한다. 고른 컷에만 있는 설정은 그 설정의 말로 찾는다.
+    type("컷 여백");
+    const option = screen.getAllByRole("option")[0]!;
     expect(option.getAttribute("data-action")).toBe("none");
     expect(option.textContent).toContain("이 설정은 컷을 골랐을 때만 나와요.");
     expect(footerText()).toContain("컷을 먼저 선택하세요");
     cleanup();
 
     openDialog({ ...ALL_HANDLERS, onNavigateInspector, inspectorContext: { ...nothing, hasSelection: true, selectedType: "frame", drawing: false } });
-    type("칸 나누기");
-    fireEvent.click(screen.getByRole("option"));
+    type("컷 여백");
+    fireEvent.click(screen.getAllByRole("option")[0]!);
     expect(onNavigateInspector).toHaveBeenCalledWith({ primary: "properties" }, "element.cut-frame");
   });
 });

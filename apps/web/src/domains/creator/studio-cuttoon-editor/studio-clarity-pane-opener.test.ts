@@ -35,8 +35,8 @@ describe("칸을 닫았을 때 돌아갈 곳", () => {
   it.each([
     ["전체 구성은 찾기 단추", "layers", '<button data-studio-clarity-find-tools="true">찾기</button>', "찾기"],
     ["휴대전화는 더보기", "layers", '<summary data-studio-clarity-more-trigger="true">더보기</summary>', "더보기"],
-    ["페이지는 레일의 컷 분할", "pages", '<button data-studio-clarity-layers-btn="true">레이어</button><button data-studio-rail-tool-id="cut-split">컷 분할</button>', "컷 분할"],
-    ["접힌 레일이면 패널 묶음", "pages", '<button data-studio-clarity-layers-btn="true">레이어</button><button data-studio-rail-tool-id="panel">패널</button>', "패널"],
+    ["전체 구성에서 페이지는 머리 줄의 페이지 단추", "pages", '<button data-studio-rail-tool-id="cut-split">컷</button><button data-studio-instrument-pod="page">1페이지</button>', "1페이지"],
+    ["간단히에서 페이지는 메뉴(레일의 컷은 컷 창을 연다)", "pages", '<button data-studio-rail-tool-id="panel">컷·말풍선</button><button data-studio-clarity-menu-trigger="true">⋯</button>', "⋯"],
     ["레일이 없으면 메뉴", "pages", '<button data-studio-clarity-menu-trigger="true">⋯</button>', "⋯"],
   ] as const)("구성에 따라 있는 단추가 다르다: %s", (_when, panel, html, label) => {
     document.body.innerHTML = html;
