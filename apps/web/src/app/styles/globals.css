@@ -415,6 +415,12 @@
     overflow-x: clip;
   }
 
+  /* 브라우저는 fieldset에만 «내용보다 좁아지지 않기»(min-inline-size: min-content)를 준다. 좁은 칸에서
+     안의 단추와 입력이 칸 밖으로 밀려 잘리므로, 다른 상자처럼 줄어들게 한다. */
+  fieldset {
+    min-width: 0;
+  }
+
   :where(h1, h2, h3, h4) {
     letter-spacing: -0.028em;
     word-break: keep-all;
