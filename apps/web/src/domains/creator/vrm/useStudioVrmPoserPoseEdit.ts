@@ -1279,6 +1279,7 @@ export function useStudioVrmPoserPoseEdit(h: StudioVrmPoserAfterInstall) {
       : degrees;
     const radians = d(safeDegrees);
     setActivePoseId("manual-pose");
+    setJointHandleStatus("");
     if (POSER_FINGER_BONES.includes(key)) {
       const shownRotation = fingerEdits[key] ? undefined : readStudioVrmAuthoredFingers(vrm)[key];
       // Single source of truth: fingers go to fingerEdits only
@@ -1311,6 +1312,7 @@ export function useStudioVrmPoserPoseEdit(h: StudioVrmPoserAfterInstall) {
 
   function handleYOffsetChange(value: number) {
     setCustomYOffset(value);
+    setJointHandleStatus("");
   }
 
   /** 자세는 그대로 두고 옮긴 몸만 되돌린다. 높이는 0이 아니라 지금 자세가 바닥에 닿는 곳이 제자리다. */

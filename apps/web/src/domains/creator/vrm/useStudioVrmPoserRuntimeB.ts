@@ -668,6 +668,7 @@ export function useStudioVrmPoserRuntimeB(h: StudioVrmPoserAfterIk) {
       setJointHandleStatus("손·발 고정점 보정이 끝난 뒤 편집 기록을 복원해 주세요.");
       return;
     }
+    setJointHandleStatus("");
     if (jointHandleInteracting || jointIkTransactionRef.current) {
       cancelJointIkTransaction({
         status: "진행 중인 IK 이동을 취소한 뒤 편집 기록을 복원했어요.",

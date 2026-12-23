@@ -141,6 +141,7 @@ export function StudioVrmPoserPanelBodyB({ h }: { h: StudioVrmPoserHost }) {
     handleStraightenUpperBody,
     handleNaturalizePose,
     handleGroundAndBalancePose,
+    jointHandleStatus,
     togglePoseBoneLock,
     handleBoneRotationChange,
     handleYOffsetChange,
@@ -786,6 +787,10 @@ export function StudioVrmPoserPanelBodyB({ h }: { h: StudioVrmPoserHost }) {
                       <PersonStanding className="size-3.5" aria-hidden />
                       발 접지·균형 맞춤
                     </button>
+                    {/* 같은 말을 관절 핸들 카드가 소리로 읽지만 그 카드는 화면 밖이다. 누른 자리에서 눈으로도 보게 한다. */}
+                    {jointHandleStatus ? (
+                      <p className="col-span-2 px-1 text-xs leading-relaxed text-fg-2" aria-hidden="true">{jointHandleStatus}</p>
+                    ) : null}
                     <button
                       type="button"
                       disabled={!vrm}
