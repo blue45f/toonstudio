@@ -16,7 +16,6 @@ import type { LayerGroup } from "../layer/layers";
 import { STUDIO_LIVING_INK_NEW_PHYSICAL_STROKES_ENABLED } from "../brush/living-ink-brush-admission";
 import type { PageState } from "../project/page-state";
 import { cycleStudioStabilizerStrength } from "../workspace/draw-prefs";
-import { CANVAS_W } from "../studio-assets";
 import { elBounds } from "../workspace/element-geometry";
 import {
   enableStudioPixelArtMode,
@@ -539,7 +538,7 @@ export function buildStudioMainMenuSurfaceActions({
 
 export function buildStudioOnCanvasSurfaceHandlers({
   setStrokeWidth, setBrushOpacity, openColorWheelAt, drawMode, executeQuickAction,
-  reorder, alignSelected, wrapRef, zoomHostRef, canvasH, currentCanvasSelectionIds,
+  reorder, alignSelected, wrapRef, zoomHostRef, canvasW, canvasH, currentCanvasSelectionIds,
   elementById, canvasFlipH, canvasRotation,
 }: {
   readonly setStrokeWidth: Dispatch<SetStateAction<number>>;
@@ -551,6 +550,7 @@ export function buildStudioOnCanvasSurfaceHandlers({
   readonly alignSelected: (mode: StudioSelectionAlignMode) => void;
   readonly wrapRef: MutableRefObject<HTMLDivElement | null>;
   readonly zoomHostRef: MutableRefObject<HTMLDivElement | null>;
+  readonly canvasW: number;
   readonly canvasH: number;
   readonly currentCanvasSelectionIds: () => readonly string[];
   readonly elementById: ReadonlyMap<string, El>;
@@ -595,7 +595,7 @@ export function buildStudioOnCanvasSurfaceHandlers({
       const hostRect = host.getBoundingClientRect();
       if (!(hostRect.width > 0) || !(hostRect.height > 0)) return null;
       return projectStudioDocumentRectToClient({
-        documentWidth: CANVAS_W,
+        documentWidth: canvasW,
         documentHeight: canvasH,
         canvasFlipH,
         canvasRotation,

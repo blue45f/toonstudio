@@ -475,6 +475,7 @@ export function StudioInspectorCanvasControls({
         </div>
 
         <StudioPercentGuideControls
+          canvasWidth={canvasWidth}
           canvasHeight={canvasHeight}
           disabled={controlsDisabled}
           onAddGuide={onAddUserGuide}

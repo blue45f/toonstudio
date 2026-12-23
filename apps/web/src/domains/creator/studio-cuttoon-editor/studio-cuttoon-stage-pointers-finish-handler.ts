@@ -8,7 +8,6 @@
 import { isCompleteStudioDrawOp } from "../brush/studio-draw-completion";
 import { planStudioDrawPointerRelease } from "../brush/studio-draw-pointer-release-plan";
 import { requireStudioDrawingPointerTransport } from "../brush/studio-drawing-pointer-transport";
-import { CANVAS_W } from "../studio-assets";
 import {
   hasStudioCanonicalVNextQualityShadowRuntime,
   submitStudioCanonicalVNextQualityShadowFinalParity,
@@ -107,6 +106,7 @@ export function createStudioCuttoonStagePointerFinishHandler(
     applySmartGuides,
     authorizedWorkAssetScopeId,
     canvasH,
+    canvasW,
     clearDraftPreview,
     DEFERRED_STROKE_COMMIT_IDLE_MS,
     elements,
@@ -189,7 +189,7 @@ export function createStudioCuttoonStagePointerFinishHandler(
         const plan = rasterRuntime.planRasterDrawPromotion({
           element: strokeEl,
           pageId: activePage.id,
-          documentWidth: CANVAS_W,
+          documentWidth: canvasW,
           documentHeight: canvasH,
         });
         if (!plan) continue;
@@ -430,7 +430,7 @@ export function createStudioCuttoonStagePointerFinishHandler(
               ? rasterRuntime.planRasterDrawPromotion({
                   element: finished,
                   pageId: activePage.id,
-                  documentWidth: CANVAS_W,
+                  documentWidth: canvasW,
                   documentHeight: canvasH,
                 })
               : null;

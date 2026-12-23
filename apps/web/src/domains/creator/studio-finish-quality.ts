@@ -7,7 +7,7 @@
  * destination-aware Publish Pack preflight.
  */
 
-import { STUDIO_CANVAS_WIDTH } from "./canvas/studio-canvas-constants";
+import { studioPageCanvasSize, type StudioPageCanvasSize } from "./canvas/studio-page-canvas-size";
 import { auditBubbleTextLegibility } from "./lettering/studio-bubble-legibility-contrast";
 import {
   BUBBLE_AUTO_SHRINK_MIN_FONT_DEFAULT,
@@ -314,21 +314,21 @@ function invalidBox(box: ElementBox): boolean {
   );
 }
 
-function fullyOutsidePage(box: ElementBox, canvasHeight: number): boolean {
+function fullyOutsidePage(box: ElementBox, page: StudioPageCanvasSize): boolean {
   return (
     box.x + box.width <= 0 ||
     box.y + box.height <= 0 ||
-    box.x >= STUDIO_CANVAS_WIDTH ||
-    box.y >= canvasHeight
+    box.x >= page.width ||
+    box.y >= page.height
   );
 }
 
-function partlyOutsidePage(box: ElementBox, canvasHeight: number): boolean {
+function partlyOutsidePage(box: ElementBox, page: StudioPageCanvasSize): boolean {
   return (
     box.x < 0 ||
     box.y < 0 ||
-    box.x + box.width > STUDIO_CANVAS_WIDTH ||
-    box.y + box.height > canvasHeight
+    box.x + box.width > page.width ||
+    box.y + box.height > page.height
   );
 }
 
@@ -1162,7 +1162,7 @@ export function inspectStudioFinishQuality(
         element.type !== "focusLines" &&
         element.type !== "speedLines"
       ) {
-        if (fullyOutsidePage(box, page.canvasH)) {
+        if (fullyOutsidePage(box, studioPageCanvasSize(page))) {
           add({
             ...elementLocation,
             code: "ELEMENT_OUTSIDE_PAGE",
@@ -1171,7 +1171,7 @@ export function inspectStudioFinishQuality(
             title: "요소가 페이지 밖에 있어요",
             message: `${elementLabel(element)}가 최종 원고에 전혀 보이지 않아요.`,
           });
-        } else if (partlyOutsidePage(box, page.canvasH)) {
+        } else if (partlyOutsidePage(box, studioPageCanvasSize(page))) {
           add({
             ...elementLocation,
             code: "ELEMENT_PARTLY_OUTSIDE_PAGE",

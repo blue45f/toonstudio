@@ -6,6 +6,7 @@
  * 문맥은 렌더 중이 아니라 이벤트 시점에 읽으므로 선택이나 스크롤이 바뀐 직후에도 최신 값을 쓴다.
  */
 
+import { studioPageCanvasWidth } from "../canvas/studio-page-canvas-size";
 import { resolveStudioVisibleDocumentPlacement } from "../studio-view-controls";
 import { createStudioCharmBurst, createStudioCharmCascade } from "./studio-charm-cascade";
 
@@ -36,6 +37,8 @@ export interface StudioCharmHostSession {
    * (`createStudioCharmBurst`). 모르면 연달아 붙일 때 대상을 이어 받지 않는다.
    */
   readonly elements?: readonly { readonly id: string }[];
+  /** 지금 페이지. 너비를 정하지 않은 페이지는 기본 너비다. */
+  readonly activePage?: { readonly canvasW?: number };
   readonly canvasH: number;
   readonly canvasFlipH: boolean;
   readonly canvasRotation: number;
@@ -88,11 +91,12 @@ export interface StudioCharmContextReader {
  * 선택은 세션 값을 그대로 쓰되, 직전 붙이기가 만든 요소가 자동으로 선택된 것이라면 그 붙이기가 쓴 선택을 이어 받는다
  * (같은 컷에 연달아 붙이면 매번 그 컷 안에서 계단식으로 이어진다).
  */
-export function createStudioCharmContextReader(documentWidth: number): StudioCharmContextReader {
+export function createStudioCharmContextReader(): StudioCharmContextReader {
   const cascade = createStudioCharmCascade();
   const burst = createStudioCharmBurst<StudioCharmSelectionBounds>();
   return {
     read(session, now = Date.now()) {
+      const documentWidth = studioPageCanvasWidth(session.activePage);
       const selection = burst(session.selected ?? null, session.elements?.map((element) => element.id) ?? null, now);
       return {
         documentWidth,

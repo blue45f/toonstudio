@@ -8,7 +8,6 @@ import {
 } from "./brush/studio-sub-tool-palette-data";
 import { StudioNativeBrushDocumentInspectorMount } from "./brush/StudioNativeBrushDocumentInspectorMount";
 import { StudioSubToolPalette } from "./brush/StudioSubToolPalette";
-import { CANVAS_W } from "./studio-assets";
 import {
   StudioDrawingPaletteStack,
   StudioBrushLibraryPanel,
@@ -99,6 +98,7 @@ export function StudioInspectorDrawingSection({
     brushDynamics,
     brushOpacity,
     canvasH,
+    canvasW,
     changeDrawingPaletteLayout,
     collaborationDocumentLocked,
     color,
@@ -651,7 +651,7 @@ export function StudioInspectorDrawingSection({
                 <StudioHokusaiNaturalMediaInspectorMount
                   visible={drawMode !== "shape" && drawMode !== "pixel"}
                   selected={selected} currentColor={color}
-                  documentWidth={CANVAS_W} documentHeight={canvasH}
+                  documentWidth={canvasW} documentHeight={canvasH}
                   pageId={currentPageId} masterEditMode={masterEditMode}
                   locks={{ collaboration: collaborationDocumentLocked,
                     surfaceReview: activeSurfaceReviewLocked,
@@ -664,13 +664,13 @@ export function StudioInspectorDrawingSection({
                   onReplace={replaceDrawWithHokusaiNaturalMedia}
                 />
                 <StudioNativeBrushDocumentInspectorMount
-                  selected={selected} documentWidth={CANVAS_W} documentHeight={canvasH}
+                  selected={selected} documentWidth={canvasW} documentHeight={canvasH}
                   pageId={currentPageId} masterEditMode={masterEditMode}
                   disabled={collaborationDocumentLocked || activeSurfaceReviewLocked || selectedContentMutationLocked}
                   onPrepare={prepareNativeBrushDocumentConversion}
                 />
                 {drawMode !== "shape" && drawMode !== "pixel" ? (
-                  <StudioProceduralArtisticBrushInspectorSection key={`${currentPageId}:${masterEditMode ? "master" : "page"}`} currentColor={color} canvasHeight={canvasH} pageId={currentPageId} masterEditMode={masterEditMode} disabled={collaborationDocumentLocked || activeSurfaceReviewLocked} disabledReason={collaborationDocumentLocked ? "협업 문서 잠금을 해제한 뒤 절차적 질감을 만들 수 있어요." : activeSurfaceReviewLocked ? "표면 리뷰를 마친 뒤 절차적 질감을 만들 수 있어요." : null} onInsert={addProceduralArtisticBrushRaster} />
+                  <StudioProceduralArtisticBrushInspectorSection key={`${currentPageId}:${masterEditMode ? "master" : "page"}`} currentColor={color} canvasWidth={canvasW} canvasHeight={canvasH} pageId={currentPageId} masterEditMode={masterEditMode} disabled={collaborationDocumentLocked || activeSurfaceReviewLocked} disabledReason={collaborationDocumentLocked ? "협업 문서 잠금을 해제한 뒤 절차적 질감을 만들 수 있어요." : activeSurfaceReviewLocked ? "표면 리뷰를 마친 뒤 절차적 질감을 만들 수 있어요." : null} onInsert={addProceduralArtisticBrushRaster} />
                 ) : null}
                 </StudioInspectorSection>
                 {/* 대칭 그리기 자 (Symmetry Ruler) — RAW 픽셀 입력에는 적용하지 않는다. */}
@@ -680,7 +680,7 @@ export function StudioInspectorDrawingSection({
                     symmetryRadialCount={symmetryRadialCount}
                     symmetryCenterX={symmetryCenterX}
                     symmetryCenterY={symmetryCenterY}
-                    canvasH={canvasH} canvasW={model.canvasW}
+                    canvasH={canvasH} canvasW={canvasW}
                     setSymmetryType={setSymmetryType}
                     setSymmetryRadialCount={setSymmetryRadialCount}
                     setSymmetryCenterX={setSymmetryCenterX}
@@ -692,7 +692,7 @@ export function StudioInspectorDrawingSection({
                   vanishingPoints={vanishingPoints}
                   perspectiveEyeLevelY={perspectiveEyeLevelY}
                   perspectiveLockHorizon={perspectiveLockHorizon}
-                  canvasH={canvasH} canvasW={model.canvasW}
+                  canvasH={canvasH} canvasW={canvasW}
                   drawingAssistControlsDisabled={drawingAssistControlsDisabled}
                   drawingAssistDisabledReason={drawingAssistDisabledReason}
                   isometricGridActive={isometricGridActive}

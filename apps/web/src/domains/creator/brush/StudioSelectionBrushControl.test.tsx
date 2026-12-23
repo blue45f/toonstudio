@@ -19,7 +19,7 @@ vi.mock("../workspace/histogram", () => ({ loadStudioHistogramImageData: vi.fn()
 afterEach(() => { cleanup(); vi.clearAllMocks(); });
 const props = {
   element: { id: "image", type: "image" as const, src: "local", width: 1, height: 1, x: 0, y: 0, rotation: 0 },
-  readableSrc: "local", selection: null, canvasHeight: 900, color: "#223344",
+  readableSrc: "local", selection: null, canvasWidth: 720, canvasHeight: 900, color: "#223344",
   onApply: vi.fn(), onAnnounce: vi.fn(),
 };
 

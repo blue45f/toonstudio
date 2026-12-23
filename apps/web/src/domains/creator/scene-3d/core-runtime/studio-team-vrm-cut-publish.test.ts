@@ -34,7 +34,7 @@ describe("팀 컷 원본을 게시할 때의 불변 식별자", () => {
         vrmScene: createStudioVrmSceneDocument(),
       }] } });
     const rows = new Map<string, ImageEl>(), add = vi.fn((image: ImageEl) => { rows.set(image.id, image); return true; });
-    const publish = () => publishTeamVrmCutLayer({ workId: "A", pageId: "p", session: {}, canvasHeight: 500,
+    const publish = () => publishTeamVrmCutLayer({ workId: "A", pageId: "p", session: {}, canvasWidth: 720, canvasHeight: 500,
       previous: undefined, current: () => true, existing: id => rows.get(id), add,
       result: { kind: "separated", width: 1, height: 1, layers: [], perspectiveGuides: [],
         compositePngDataUrl: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNYxeDyHwAENAHuKmjE9gAAAABJRU5ErkJggg==",

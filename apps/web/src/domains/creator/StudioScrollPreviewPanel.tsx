@@ -31,7 +31,7 @@ import {
 } from "./reader-pins/reader-feedback-pins-model";
 import { StudioReaderFeedbackPinOverlay } from "./reader-pins/StudioReaderFeedbackPinOverlay";
 import { StudioReaderFeedbackPinsWidget } from "./reader-pins/StudioReaderFeedbackPinsWidget";
-import { CANVAS_W } from "./studio-assets";
+import { studioPageCanvasWidth } from "./canvas/studio-page-canvas-size";
 import { pageDisplayName } from "./studio-page-meta";
 import {
   analyzeStudioScrollRhythm,
@@ -226,7 +226,6 @@ function RhythmSummaryCard({
         pages={pages}
         pageLabels={pageLabels}
         pageGapPx={PAGE_GAP_PX}
-        canvasWidthPx={CANVAS_W}
         onJumpToPage={onJumpToPage}
       />
     </aside>
@@ -550,7 +549,7 @@ export function StudioScrollPreviewPanel({
                       <section
                         aria-label={`${index + 1}/${pages.length}페이지`}
                         className="w-full overflow-hidden rounded-lg shadow-sm"
-                        style={{ aspectRatio: `${CANVAS_W} / ${canvasH}` }}
+                        style={{ aspectRatio: `${studioPageCanvasWidth(page)} / ${canvasH}` }}
                       >
                         <StudioPageThumbnail page={page} className="h-full w-full rounded-none border-0" />
                       </section>

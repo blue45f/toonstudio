@@ -59,8 +59,8 @@ export function StoryNativeEditorHandoff({ projectId, documentId, token, editor 
       const applied = editor.apply((pages) => {
         if (!current()) return null;
         return nativeStage && prepared
-          ? nativeStage.appendPreparedStoryNativeStagePages(pages, fresh, prepared, target.width ?? undefined)
-          : appendStoryNativePages(pages, fresh, target.width ?? undefined);
+          ? nativeStage.appendPreparedStoryNativeStagePages(pages, fresh, prepared)
+          : appendStoryNativePages(pages, fresh);
       });
       if (!applied) throw new Error("현재 원고에 적용할 수 없어요. 편집 권한·페이지 한도·기존 적용 여부를 확인해 주세요.");
       setNotice(t("story.handoff.applied", "원본과 편집 가능한 대사를 새 페이지에 추가했어요. 전체 제작 메모는 숨김 레이어에 보관했고 실행 취소로 되돌릴 수 있어요."));

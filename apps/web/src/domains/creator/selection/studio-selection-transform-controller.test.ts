@@ -34,6 +34,7 @@ function setup(elements: El[], marqueeIds: string[]) {
     marqueeIds,
     groups: [],
     activeGroupIdRef: { current: null },
+    canvasW: 720,
     canvasH: 2_000,
     completeSelectedGroupId: () => null,
     commit,

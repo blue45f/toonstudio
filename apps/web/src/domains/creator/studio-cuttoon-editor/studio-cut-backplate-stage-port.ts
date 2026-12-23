@@ -7,7 +7,7 @@
  */
 import { createContext } from "react";
 
-import { STUDIO_CANVAS_WIDTH } from "../canvas/studio-canvas-constants";
+import { studioPageCanvasWidth } from "../canvas/studio-page-canvas-size";
 
 export interface StudioCutBackplateTargetElement {
   readonly id: string;
@@ -39,6 +39,7 @@ export const StudioCutBackplateStageContext = createContext<StudioCutBackplateSt
 /** 편집기 세션에서 포트가 읽는 부분. 렌더마다 바뀌는 세션은 getter 로 늦게 읽는다. */
 export interface StudioCutBackplateSessionSlice {
   readonly stageRef: { readonly current: unknown };
+  readonly activePage: { readonly canvasW?: number };
   readonly canvasH: number;
   readonly effScale: number;
   readonly elementById: ReadonlyMap<string, { readonly type: string } & Partial<StudioCutBackplateTargetElement>>;
@@ -52,7 +53,7 @@ export function createStudioCutBackplateStagePort(
     stage: () => read().stageRef.current ?? null,
     geometry: () => {
       const session = read();
-      return { documentWidth: STUDIO_CANVAS_WIDTH, documentHeight: session.canvasH, effectiveScale: session.effScale };
+      return { documentWidth: studioPageCanvasWidth(session.activePage), documentHeight: session.canvasH, effectiveScale: session.effScale };
     },
     targetElement: () => {
       const session = read();

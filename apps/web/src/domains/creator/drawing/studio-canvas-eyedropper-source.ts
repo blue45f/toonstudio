@@ -4,6 +4,7 @@ import type { PageState } from "../project/page-state";
 import type { PageGrade } from "../project/page-grade";
 import type { captureStudioSkiaDocumentForExport } from "../render/studio-skia-document-export";
 import { acquireStudioImageLayerSource, type StudioImageLayerSourceLease } from "../export/studio-image-layer-source";
+import { studioPageCanvasSize } from "../canvas/studio-page-canvas-size";
 import { readStudioCanvasEyedropperPixels } from "./studio-canvas-eyedropper-pixels";
 
 export type StudioCanvasEyedropperCaptureResult = StudioEyedropperCapture
@@ -63,7 +64,7 @@ export async function captureStudioCanvasEyedropperRegion(
     if (result.status !== "captured") return result;
     canvas = result.canvas;
     if (signal.aborted) return { status: "unavailable", reason: "aborted" };
-    return readStudioCanvasEyedropperPixels(canvas, plan, page.canvasH, input.grade, { readPixels: dependencies.readPixels });
+    return readStudioCanvasEyedropperPixels(canvas, plan, studioPageCanvasSize(page), input.grade, { readPixels: dependencies.readPixels });
   } catch {
     return { status: "unavailable", reason: signal.aborted ? "aborted" : "capture-failed" };
   } finally {

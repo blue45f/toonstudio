@@ -222,6 +222,7 @@ export function useLayerAndSceneInsertionSlice({
     cancelStudioDrawingAssistPreview, resetIsometricOrigin, addAdvancedRuler, duplicateAdvancedRuler, patchAdvancedRuler,
     previewAdvancedRuler, removeAdvancedRuler, selectAdvancedRuler, setActiveAdvancedRuler,
   } = createStudioDrawingAssistHandlers({
+    canvasW,
     canvasH,
     commitStudioDrawingAssistDocument,
     previewStudioDrawingAssistDocument,
@@ -495,7 +496,7 @@ export function useLayerAndSceneInsertionSlice({
   const applyBg3dRenderedImage = bindStudioBg3dRenderedImage({
     setError, activeElementsRef,
     readCurrentPage: () => (pagesHistoryRef.current[pagesHiRef.current] ?? pages).find(page => page.id === activePage.id), setStatusNotice,
-    elementById, groups, patchEl, canvasH, addEl, isRealtimeTeamSession, scopedWriteRuntime, workId, canStoreLocalVrmCut: ownsSoleLocalDraft,
+    elementById, groups, patchEl, canvasW, canvasH, addEl, isRealtimeTeamSession, scopedWriteRuntime, workId, canStoreLocalVrmCut: ownsSoleLocalDraft,
     cutDocumentKey: autosaveKey, elements, activePage, bg3dDccSourceRef, commit, setSelectedId, setTool, announceDrawingShortcut, masterEditMode,
     pageEditLocked, currentStudioDrawingAssistDocument, bg3dDccShotMappingsRef, bg3dMutationTicketRef, canApplyStudioMutation, currentPageIdRef,
     authorizedWorkAssetScopeId, studioAuthUserId, studioCrdtDocumentRef, studioCrdtSceneRuntimeRef, studioCrdtOperationSyncReady,

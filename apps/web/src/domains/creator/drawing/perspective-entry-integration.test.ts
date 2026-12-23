@@ -12,7 +12,7 @@ describe("Studio perspective entry integration", () => {
 
     expect(setterStart).toBeGreaterThanOrEqual(0);
     expect(setter).toContain("if (active && points.length === 0)");
-    expect(setter).toContain("defaultVanishingPointPosition(points, CANVAS_W, canvasH)");
+    expect(setter).toContain("defaultVanishingPointPosition(points, canvasW, canvasH)");
     expect(setter).toContain("points = addVanishingPoint(points");
     expect(setter).toContain("perspective: { ...current.perspective, active, points }");
   });

@@ -40,7 +40,7 @@ it("장소 snapshot이 기기 저장·실제 편집기 인계·재배치·서버
   await vi.waitFor(() => expect(listener).toHaveBeenCalledOnce()); stop();
   expect(listener.mock.calls[0]?.[0].scenes[0]?.worldPlaceSnapshot).toEqual(session.scenes[0]?.worldPlaceSnapshot);
   expect(listener.mock.calls[0]?.[0].comicContext?.worldSelection).toEqual(session.worldSelection);
-  const relayout = computeStudioScenarioDraftRelayout({ items: session.scenes, target: "current-page", elements: [], canvasHeight: 1200 });
+  const relayout = computeStudioScenarioDraftRelayout({ items: session.scenes, target: "current-page", elements: [], canvasWidth: 720, canvasHeight: 1200 });
   expect(relayout.items[0]?.worldPlaceSnapshot).toEqual(session.scenes[0]?.worldPlaceSnapshot);
   const fetchImpl = vi.fn<typeof fetch>(async (_url, init) => Response.json({ ...JSON.parse(String(init?.body)), revision: 2 }));
   const response = await createStudioAiComicDirectorApiClient({ fetchImpl }).createSession(session);

@@ -3,7 +3,6 @@ import { useEffect, useRef, useState, type RefObject } from "react";
 import { studioBg3dSixPassCopyUnavailableReason } from "../studio-cuttoon-editor/runtime/bg3d-six-pass/studio-bg3d-six-pass-copy-guard";
 import { remapStudioBg3dLtCopiedBundles } from "../contracts/studio-bg3d-lt-copy-remap";
 import { hasTrack, normalizeAnimationTimelineDoc } from "../timeline/anim-tracks";
-import { CANVAS_W } from "../studio-assets";
 import {
   isStudioPasteScopeCurrent,
   shouldHandleStudioEditEvent,
@@ -135,6 +134,7 @@ export interface UseStudioPageClipboardOptions {
   readonly marqueeIds: string[];
   readonly groups: LayerGroup[];
   readonly animTimeline: AnimationTimelineDoc;
+  readonly canvasW: number;
   readonly canvasH: number;
   readonly editing: { id: string } | null;
   readonly timelapseCapturing: boolean;
@@ -180,6 +180,7 @@ export function useStudioPageClipboard({
   marqueeIds,
   groups,
   animTimeline,
+  canvasW,
   canvasH,
   editing,
   timelapseCapturing,
@@ -264,7 +265,7 @@ export function useStudioPageClipboard({
     const payload = buildClipboardPayload(
       members,
       {
-        canvasW: CANVAS_W,
+        canvasW,
         canvasH,
         pageId: activePage.id,
       },
@@ -336,7 +337,7 @@ export function useStudioPageClipboard({
     }
     const plan = planClipboardPaste(
       payload,
-      { canvasW: CANVAS_W, canvasH, pageId: activePage.id },
+      { canvasW, canvasH, pageId: activePage.id },
       uid,
       offsetSteps === undefined ? undefined : { offsetSteps },
     );
@@ -633,7 +634,7 @@ export function useStudioPageClipboard({
             ...createCanvasImageElement({
               id: uid(),
               src: entry.image.src,
-              canvasWidth: CANVAS_W,
+              canvasWidth: canvasW,
               canvasHeight: canvasH,
               sourceWidth: entry.image.width,
               sourceHeight: entry.image.height,

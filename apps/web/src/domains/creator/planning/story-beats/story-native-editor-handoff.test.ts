@@ -145,6 +145,19 @@ describe("원본을 보관한 기존 2D 원고 인계", () => {
     expect(appendStoryNativePages(result, handoff)).toBeNull();
     expect(appendStoryNativePages([], handoff, 800)).toEqual(result);
   });
+  it("원고의 너비로 배치하고 그 너비를 새 페이지에 적는다", () => {
+    const { project, target, document } = fixture();
+    const handoff: StoryNativeHandoff = { token: "width", owner: state.owner, projectId: project.id, documentId: target.id, createdAtIso: new Date().toISOString(), document: { ...document, cuts: [{ ...document.cuts[0], generatedImage: source }] } };
+    const last = (current: PageState[], width?: number) => {
+      const page = appendStoryNativePages(current, handoff, width)?.at(-1);
+      return { canvasW: page?.canvasW, image: page?.elements.find((element) => element.type === "image")?.width };
+    };
+    const existing: PageState = { id: "old", bg: "#ffffff", bgGrad: null, canvasH: 1000, elements: [] };
+    expect(last([], 800)).toEqual({ canvasW: 800, image: 800 });
+    // 원고 규격에 너비가 없으면 앞 페이지를 따른다. 기본 너비는 적지 않는다.
+    expect(last([{ ...existing, canvasW: 1200 }])).toEqual({ canvasW: 1200, image: 1200 });
+    expect(last([existing])).toEqual({ canvasW: undefined, image: 720 });
+  });
   it("끄거나 비워 둔 테두리·효과선·효과음은 새 원고에 만들지 않는다", () => {
     const { project, target, document } = fixture();
     const cut: PlotrCutCard = { ...document.cuts[0], effectLine: "none", panelBorderEnabled: false, sfxText: "  " };

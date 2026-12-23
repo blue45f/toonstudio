@@ -19,7 +19,7 @@
  * 문구는 여기 한 곳에만 있다. 호출부는 값만 넘긴다.
  */
 
-import { recordStudioDestructiveOutcome } from "./destructive-action-preview";
+import { recordStudioDestructiveOutcome, withObjectParticle } from "./destructive-action-preview";
 
 import type { StudioDestructiveActionRequest } from "./destructive-action-preview";
 import type { StudioVrmRenderedPoseUseContextInput } from "../vrm/studio-vrm-license-product-gate";
@@ -48,7 +48,7 @@ export function studioSceneSnapshotReplaceRequest(input: {
 }): StudioDestructiveActionRequest {
   return {
     id: "studio.scene-snapshot.replace-page",
-    title: `${input.pageName}을(를) “${input.sceneName}” 장면으로 교체`,
+    title: `${withObjectParticle(input.pageName)} “${input.sceneName}” 장면으로 교체`,
     losses: [
       { label: `${input.pageName}의 요소`, count: input.currentElementCount },
     ],

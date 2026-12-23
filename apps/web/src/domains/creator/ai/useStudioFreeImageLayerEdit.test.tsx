@@ -335,6 +335,13 @@ describe("그림 레이어 AI 편집 훅", () => {
     expect(master.commit).not.toHaveBeenCalled();
   });
 
+  it("페이지 너비까지 넓힐 때는 이 페이지의 너비를 쓴다", async () => {
+    const { result } = await renderReady(harness(IMAGE, { canvasW: 600 }), "expand");
+    act(() => result.current.setExpandRequest({ kind: "page" }));
+    // 화면에서 200만큼 모자라고 원본은 두 배로 촘촘하다: 800 + 400.
+    expect(result.current.expandPlan).toMatchObject({ ok: true, width: 1200, height: 600 });
+  });
+
   it("넓히기는 계획한 여백으로 보내고 프레임을 함께 반영한다", async () => {
     setStudioFreeLayerEditRightsConfirmed(true);
     const target = harness(IMAGE);

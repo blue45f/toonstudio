@@ -2,6 +2,7 @@ import "./story-native-stage-i18n";
 import { translateNow as t } from "@/shared/lib/i18n";
 import { z } from "zod";
 import { planStudioBg3dRealtimeMergedApply } from "../../bg3d/studio-bg3d-lt-apply";
+import { studioPageCanvasWidth } from "../../canvas/studio-page-canvas-size";
 import { createStudioShared3dSceneSession } from "../../workspace/shared-3d-scene-bridge";
 import { findStudioShared3dStageEntryByBundleId, resolveStudioShared3dStageCollectionForBundle } from "../../workspace/shared-3d-stage-collection";
 import { parseStoryNativeStageCapture, storyNativeStageScopeSchema } from "./story-native-stage-capture";
@@ -81,7 +82,7 @@ export function materializeStoryNativeStagePage(input: {
   const plan = planStudioBg3dRealtimeMergedApply({
     result, elements: [...page.elements.filter(({ id: elementId }) => elementId !== imageElementId), ...actors],
     groups: page.groups ?? [], shared3dStage: page.shared3dStage, targetElementId: undefined,
-    canvasHeight: page.canvasH, newElementId: imageElementId, allocatedBundleId: bundleId, allocatedGroupId: groupId, dccSource: null,
+    canvasWidth: studioPageCanvasWidth(page), canvasHeight: page.canvasH, newElementId: imageElementId, allocatedBundleId: bundleId, allocatedGroupId: groupId, dccSource: null,
   });
   if (!plan.ok || !plan.nextShared3dStage) throw new Error(t("storyNativeStage.error.connectStage"));
   const receipt = receiptSchema.parse({ kind: "toonstudio.story-native-stage-page-receipt", version: 1,

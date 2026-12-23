@@ -148,6 +148,7 @@ describe("200% 확대 및 키보드 전용 도구→옵션→캔버스→저장 
         advancedFillArmed: true,
         commentPinArmed: false,
         clarityPanel: "pages",
+        menu: "cut",
         activatePrimaryCanvasTool: vi.fn(),
         setColorWheelOpen: vi.fn(),
         menuEditUndoDisabled: false,
@@ -209,7 +210,7 @@ describe("200% 확대 및 키보드 전용 도구→옵션→캔버스→저장 
     render(<Harness />);
 
     expect(screen.getByRole("button", { name: "채우기" }).getAttribute("aria-pressed")).toBe("true");
-    expect(screen.getByRole("button", { name: "컷 분할" }).getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getByRole("button", { name: "컷" }).getAttribute("aria-expanded")).toBe("true");
     expect(screen.getByRole("button", { name: "핀 댓글" }).getAttribute("aria-pressed")).toBe("false");
 
     const growBtn = screen.getByRole("button", { name: "브러시 크기 키우기" });

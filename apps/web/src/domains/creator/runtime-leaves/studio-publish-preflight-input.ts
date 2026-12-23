@@ -2,7 +2,7 @@
  * 게시 사전검사(preflight) 입력 조립 순수 헬퍼.
  * 패키지 내보내기(`studio-publish-package-export.ts`) 실행 경로는 버튼 클릭 시 지연 로딩한다.
  */
-import { CANVAS_W } from "../studio-assets";
+import { studioPageCanvasWidth } from "../canvas/studio-page-canvas-size";
 import { normalizePageReviewState } from "../studio-page-review";
 
 import type { PageState } from "../project/page-state";
@@ -69,7 +69,7 @@ export function buildStudioPublishPreflightInput(
             id: `render:${page.id}`,
             fileName: `${page.id}.png`,
             mimeType: "image/png",
-            width: CANVAS_W,
+            width: studioPageCanvasWidth(page),
             height: page.canvasH,
             aiGenerated: page.elements.some(
               (element) => "aiProvenance" in element && element.aiProvenance?.action === "generated"

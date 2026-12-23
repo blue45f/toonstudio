@@ -25,12 +25,12 @@ describe("수동 원고 페이지의 편집기 인계", () => {
     if (!saved) throw Error("원고 복원 실패");
     const handoff = createStudioToonProductionHandoff(saved);
     const existing = { type: "frame" as const, id: "old", x: 24, y: 24, width: 672, height: 800 };
-    const imported = planStudioScenarioProductionImport({ handoff, target: "current-page", elements: [existing], canvasH: 1080 });
+    const imported = planStudioScenarioProductionImport({ handoff, target: "current-page", elements: [existing], canvasW: 720, canvasH: 1080 });
     const [first, second] = imported.items;
     expect(first.frame).toEqual({ x: 24, y: 848, width: 336, height: 420 });
     expect(second.frame).toEqual({ ...first.frame, x: 360 });
     expect(imported.nextCanvasH).toBe(1292);
-    const relaid = computeStudioScenarioDraftRelayout({ items: imported.items, target: "new-page", elements: [existing], canvasHeight: 1080 });
+    const relaid = computeStudioScenarioDraftRelayout({ items: imported.items, target: "new-page", elements: [existing], canvasWidth: 720, canvasHeight: 1080 });
     expect(relaid.items.map(item => item.frame)).toEqual([{ ...first.frame, y: 24 }, { ...second.frame, y: 24 }]);
     for (const items of [imported.items, relaid.items]) {
       expect(scenarioCandidateReviewStatus(items[0], scenarioImageReferenceSignature([]))).toBe("approved");
@@ -59,7 +59,7 @@ describe("수동 원고 페이지의 편집기 인계", () => {
     const second = { ...first, ...appendComicPage(first, [{ ...left, frame: { ...left.frame, y: 500 } }, right]) };
     const next = { ...second, ...appendComicPage(second, [auto]) };
     const handoff = createStudioToonProductionHandoff(next);
-    const imported = planStudioScenarioProductionImport({ handoff, target: "new-page", elements: [], canvasH: 1080 });
+    const imported = planStudioScenarioProductionImport({ handoff, target: "new-page", elements: [], canvasW: 720, canvasH: 1080 });
     const [a, b, c, d, e] = imported.items.map(item => item.frame);
     expect(a).toEqual({ x: 24, y: 24, width: 672, height: 360 });
     expect(b.y).toBe(a.y + a.height + 24);

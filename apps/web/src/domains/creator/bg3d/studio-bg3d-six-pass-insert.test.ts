@@ -51,7 +51,7 @@ async function fixture(recapture = false) {
   });
   const setError = vi.fn();
   const bind = (realtime = true, workId?: string, ownsLocalDraft = () => !workId) => bindStudioBg3dRenderedImage({ canStoreLocalVrmCut: ownsLocalDraft, cutDocumentKey: "draft-A", readCurrentPage: () => page, activeElementsRef: { get current() { return page.elements; } }, setError, setStatusNotice: vi.fn(), elementById: new Map(page.elements.map((element) => [element.id, element])),
-    groups: page.groups ?? [], canvasH: page.canvasH, isRealtimeTeamSession: realtime, elements: page.elements, activePage: page,
+    groups: page.groups ?? [], canvasW: 720, canvasH: page.canvasH, isRealtimeTeamSession: realtime, elements: page.elements, activePage: page,
     bg3dDccSourceRef: { current: null }, commit, setSelectedId: vi.fn(), setTool: vi.fn(), announceDrawingShortcut: vi.fn(),
     masterEditMode: false, pageEditLocked: false, currentStudioDrawingAssistDocument: () => null,
     bg3dDccShotMappingsRef: { current: [] }, bg3dMutationTicketRef: { current: { test: "authorized-unit-scope" } }, canApplyStudioMutation: () => true,

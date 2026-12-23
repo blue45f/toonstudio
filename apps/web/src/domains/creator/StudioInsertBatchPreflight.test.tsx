@@ -150,6 +150,20 @@ describe("StudioInsertBatchPreflight", () => {
     expect((emptyInsertButton as HTMLButtonElement).disabled).toBe(true);
   });
 
+  it("너비를 정한 페이지에서는 그 너비 전체에 나눠 놓는다", async () => {
+    const { toolBelt, addRenderedImage } = createToolBelt({ activePage: { canvasW: 1200 } } as never);
+    const view = render(<StudioInsertBatchPreflight toolBelt={toolBelt} />);
+    fireEvent.click(screen.getByRole("button", { name: /여러 이미지 한 번에 배치/u }));
+    await stageFiles(view.container, [new File(["wide"], "wide-a.png", { type: "image/png", lastModified: 1 }), new File(["wide"], "wide-b.png", { type: "image/png", lastModified: 2 })]);
+    fireEvent.click(screen.getByRole("button", { name: "준비된 이미지 2개 삽입" }));
+    await waitFor(() => expect(addRenderedImage).toHaveBeenCalledTimes(2));
+    const placed = addRenderedImage.mock.calls.map((call) => call[5] as { x: number; width: number });
+    const left = Math.min(...placed.map(({ x }) => x)), right = Math.max(...placed.map(({ x, width }) => x + width));
+    expect(right).toBeGreaterThan(720);
+    expect(right).toBeLessThanOrEqual(1200);
+    expect(left).toBeCloseTo(1200 - right, 0);
+  });
+
   it("supports drag-and-drop and clipboard image staging through the same safe loader", async () => {
     const { toolBelt } = createToolBelt();
     const view = render(<StudioInsertBatchPreflight toolBelt={toolBelt} />);

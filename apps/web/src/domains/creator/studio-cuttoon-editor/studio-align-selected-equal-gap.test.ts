@@ -37,6 +37,7 @@ function distribute(
     selected: elements[0],
     groups: [],
     activeGroupIdRef: { current: null },
+    canvasW: 720,
     canvasH: 1_000,
     completeSelectedGroupId: () => null,
     commit: (next) => {

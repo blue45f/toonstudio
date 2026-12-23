@@ -61,6 +61,7 @@ function image(id: string, overrides: Partial<ImageEl> = {}): ImageEl {
 function mountGeometry(elements: readonly El[]) {
   const view = render(
     <StudioFigmaDesignPanel
+      pageWidth={720}
       metrics={resolveStudioFigmaSelectionLayoutMetrics(elements)}
       onChange={() => undefined}
       onFlipHorizontal={() => undefined}

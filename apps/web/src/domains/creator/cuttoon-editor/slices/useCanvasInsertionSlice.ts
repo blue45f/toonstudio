@@ -417,7 +417,7 @@ export function useCanvasInsertionSlice({
   }, []);
 
   function studioInsertState(): StudioPageInsertState {
-    return { ...buildStudioInsertState({ elements, canvasH, selected, viewCenter: currentCanvasInsertionTarget().center }), canvasW };
+    return buildStudioInsertState({ elements, canvasW, canvasH, selected, viewCenter: currentCanvasInsertionTarget().center });
   }
   // 새 요소를 놓을 중심: 선택 컷 → 현재 보이는 캔버스 → 문서 중앙 순서.
   function spawnCenter(

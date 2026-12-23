@@ -22,7 +22,6 @@ import {
   type DialogueTranslationCardContextMap,
 } from "../lettering/studio-dialogue-translate";
 import type { StudioAutoActionPlan, StudioAutoActionSet } from "../workspace/auto-actions";
-import { CANVAS_W } from "../studio-assets";
 import {
   buildStudioCharacterBiblePromptContext,
   type StudioCharacterBible,
@@ -101,7 +100,7 @@ export async function runStudioExecuteGenerateScenario<Ticket>({
   setScenarioStageLabel, characterBible, pendingTextAiProviderContext,
   beginTrackedStudioAiOperation, settleTrackedTextAiOperation, scenarioSceneCountHint,
   activePageId, requestScenarioScenes, canApplyStudioMutation, scenarioApplyTarget,
-  elements, canvasH, setScenarioResult, messages, comicContext,
+  elements, canvasW, canvasH, setScenarioResult, messages, comicContext,
 }: {
   readonly collaborationAccessRef: MutableRefObject<{ locked: boolean }>;
   readonly scenarioAbortControllerRef: MutableRefObject<AbortController | null>;
@@ -143,6 +142,7 @@ export async function runStudioExecuteGenerateScenario<Ticket>({
   readonly canApplyStudioMutation: (ticket: Ticket) => boolean;
   readonly scenarioApplyTarget: "current-page" | "new-page";
   readonly elements: readonly El[];
+  readonly canvasW: number;
   readonly canvasH: number;
   readonly setScenarioResult: Dispatch<SetStateAction<{
     comicContext?: StudioComicEditorContext;
@@ -181,7 +181,7 @@ export async function runStudioExecuteGenerateScenario<Ticket>({
   }
   if (script.kind === "structured") {
     const frames = scenarioApplyTarget === "current-page" ? elements.filter((element): element is FrameEl => element.type === "frame") : [];
-    const result = layoutScenarioPanels(frames, CANVAS_W, scenarioApplyTarget === "current-page" ? canvasH : 1080,
+    const result = layoutScenarioPanels(frames, canvasW, scenarioApplyTarget === "current-page" ? canvasH : 1080,
       script.panels.map(panel => ({ imagePrompt: panel.imagePrompt, dialogue: panel.dialogue,
         comicArtStyleId: comicContext?.creationSettings?.artStyleId,
         sourceScript: { version: 1 as const, page: panel.sourcePage, panel: panel.sourcePanel, text: panel.sourceText },
@@ -253,7 +253,7 @@ export async function runStudioExecuteGenerateScenario<Ticket>({
     const baseCanvasH = scenarioApplyTarget === "current-page" ? canvasH : 1080;
     const { panels, nextCanvasH } = layoutScenarioPanels(
       existingFrames,
-      CANVAS_W,
+      canvasW,
       baseCanvasH,
       scenesResult.data.scenes.map(scene => ({ ...scene, sourceScript: undefined, comicArtStyleId: comicContext?.creationSettings?.artStyleId })),
     );
@@ -442,11 +442,12 @@ export async function runStudioUndoBrushDelete({
 }
 
 export function runStudioFitSelectedToFrame<Ticket>({
-  selected, groups, elements, canvasH, captureStudioMutationTicket, canApplyStudioMutation, patchEl,
+  selected, groups, elements, canvasW, canvasH, captureStudioMutationTicket, canApplyStudioMutation, patchEl,
 }: {
   readonly selected: El | null | undefined;
   readonly groups: LayerGroup[];
   readonly elements: readonly El[];
+  readonly canvasW: number;
   readonly canvasH: number;
   readonly captureStudioMutationTicket: () => Ticket;
   readonly canApplyStudioMutation: (ticket: Ticket) => boolean;
@@ -457,7 +458,7 @@ export function runStudioFitSelectedToFrame<Ticket>({
   const frame = containingPanel(selected, elements);
   const target = frame
     ? { x: frame.x, y: frame.y, width: frame.width, height: frame.height }
-    : { x: 0, y: 0, width: CANVAS_W, height: canvasH };
+    : { x: 0, y: 0, width: canvasW, height: canvasH };
   if (!canApplyStudioMutation(mutationTicket)) return;
   patchEl(selected.id, coverFitInFrame({ width: selected.width, height: selected.height }, target));
 }

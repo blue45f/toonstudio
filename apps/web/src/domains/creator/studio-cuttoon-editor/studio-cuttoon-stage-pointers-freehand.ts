@@ -33,7 +33,6 @@ import { bubbleShapeCanvasPointToLocal, hasCustomBubbleShape, moveBubbleShapePoi
 import { beginStudioAdvancedFillTap, endStudioAdvancedFillTap, moveStudioAdvancedFillTap } from "../studio-advanced-fill-tap";
 import { resolveActiveStudioAdvancedRuler, type StudioAdvancedRuler } from "../workspace/advanced-ruler-document";
 import { snapStudioAdvancedRulerStrokePoint } from "../workspace/advanced-ruler-snap";
-import { CANVAS_W } from "../studio-assets";
 import {
   mapStudioDocumentPointToAutoColorSeed,
   sampleStudioAutoColorStrokeSeeds,

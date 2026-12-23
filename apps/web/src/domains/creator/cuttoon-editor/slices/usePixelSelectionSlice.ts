@@ -202,7 +202,7 @@ export function usePixelSelectionSlice({
   async function fitSelectedToFrame() {
     const { runStudioFitSelectedToFrame } = await import("../../cuttoon-edit/studio-host-async-actions");
     runStudioFitSelectedToFrame({
-      selected, groups, elements, canvasH, captureStudioMutationTicket, canApplyStudioMutation, patchEl,
+      selected, groups, elements, canvasW, canvasH, captureStudioMutationTicket, canApplyStudioMutation, patchEl,
     });
   }
   async function fitBubbleToText() {
@@ -214,18 +214,18 @@ export function usePixelSelectionSlice({
   }
   function addFxOverlay(svgMarkup: string, w: number, h: number) {
     setMenu(null);
-    addEl(buildStudioFxOverlayImageElement({ id: uid(), svgMarkup, width: w, height: h, canvasH, placement: nextAssetInsertionPlacement() }));
+    addEl(buildStudioFxOverlayImageElement({ id: uid(), svgMarkup, width: w, height: h, canvasW, canvasH, placement: nextAssetInsertionPlacement() }));
   }
   async function addTone(svg: string) {
     await runStudioAddToneElement({
-      svg, selected, canvasH, closeMenu: () => setMenu(null), captureMutationTicket: captureStudioMutationTicket,
+      svg, selected, canvasW, canvasH, closeMenu: () => setMenu(null), captureMutationTicket: captureStudioMutationTicket,
       canApplyMutation: canApplyStudioMutation, allocateId: uid, nextPlacement: nextAssetInsertionPlacement, addEl,
     });
   }
   function insertEmeresUnderlay(src: string, sourceWidth: number, sourceHeight: number, emeresSourceId: string) {
     runStudioInsertEmeresUnderlay({
       src, sourceWidth, sourceHeight, emeresSourceId, opacity: studioOptionalAssets.emeresUnderlayOpacity,
-      selected, elements, canvasH, closeMenu: () => setMenu(null), allocateId: uid,
+      selected, elements, canvasW, canvasH, closeMenu: () => setMenu(null), allocateId: uid,
       nextPlacement: nextAssetInsertionPlacement, commit, clearSelection: () => setSelectedId(null),
       activatePenTool: () => activatePrimaryCanvasTool("draw", "pen"),
     });

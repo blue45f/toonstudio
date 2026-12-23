@@ -1,5 +1,6 @@
 import type { TgToTdExportPackage } from "../ai/story-cut-splitter-suite";
 import type { PageState } from "../project/page-state";
+import { studioNewPageWidth, studioPageCanvasWidth } from "../canvas/studio-page-canvas-size";
 import { uid } from "../workspace/studio-id";
 
 const SHOT_TAGS: Readonly<Record<TgToTdExportPackage["cuts"][number]["cameraShotSize"], string>> = {
@@ -19,7 +20,7 @@ export function appendStoryPanels(
       || typeof cut.storyboardContent !== "string" || !cut.storyboardContent.trim() || cut.storyboardContent.length > 100_000)) {
     throw new Error("스토리보드 컷 정보가 올바르지 않아요.");
   }
-  const width = Number.isFinite(canvasWidth) ? Math.min(16_384, Math.max(320, canvasWidth)) : 800;
+  const width = studioPageCanvasWidth({ canvasW: canvasWidth });
   const generated = story.cuts.map((cut): PageState => {
     const contentWidth = width - 64;
     const lineCount = cut.storyboardContent.split("\n").reduce((count, line) => count + Math.max(1, Math.ceil(line.length / Math.max(8, Math.floor(contentWidth / 22)))), 0);
@@ -31,7 +32,7 @@ export function appendStoryPanels(
     ].join("\n");
     return {
       id: uid(), name: `${story.storyTitle || "스토리"} · ${cut.cutNumber}컷`,
-      bg: "#ffffff", bgGrad: null, canvasH: height,
+      bg: "#ffffff", bgGrad: null, ...studioNewPageWidth(width), canvasH: height,
       shotType: cut.cameraAngle === "BirdEyesAngle" ? "birds-eye" : SHOT_TAGS[cut.cameraShotSize], cameraAngle: ANGLE_TAGS[cut.cameraAngle],
       note: `[스토리보드 ${cut.markerCode}]\n${cut.storyboardContent}\n\n${cues}`,
       elements: [

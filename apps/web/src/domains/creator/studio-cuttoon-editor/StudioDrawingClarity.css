@@ -314,6 +314,9 @@ html:not([data-studio-canvas-only=true]):has([data-studio-device-guide-entry=can
 [data-studio-drawing-clarity-panel=layers]:not([data-studio-drawing-clarity-mobile=true]) [data-studio-inspector-dock=left] :is([data-studio-fill-preview-notice=true], [data-studio-rejected-stroke-actions]) {
   left: calc(var(--studio-drawing-inspector-width) + .75rem);
 }
+/* 저장 실패·저장 공간·GPU·실행 취소 알림은 캔버스 오른쪽 아래에 뜬다. 열린 레이어 패널에 덮이면 실패를 모르고 지나친다. */
+[data-studio-drawing-clarity-panel=layers]:not([data-studio-drawing-clarity-mobile=true]) [data-studio-inspector-dock=right] [data-studio-reliability-status-rail]{right:var(--studio-drawing-inspector-width)}
+[data-studio-drawing-clarity-panel=layers]:not([data-studio-drawing-clarity-mobile=true]) [data-studio-inspector-dock=left] [data-studio-reliability-status-rail]{left:var(--studio-drawing-inspector-width)}
 #studio-app-shell[data-studio-drawing-clarity-mobile=true] [data-studio-mobile-editing-dock=true]{background:var(--color-panel);border-top:1px solid var(--color-line)}
 #studio-app-shell[data-studio-drawing-clarity-mobile=true] [data-studio-mobile-primary-actions] :is(button,summary){border:1px solid transparent;border-radius:10px;color:var(--color-fg-2);font-size:12px}
 #studio-app-shell[data-studio-drawing-clarity-mobile=true] [data-studio-mobile-primary-actions] :is(button[aria-pressed=true],button[aria-expanded=true],details[open]>summary){

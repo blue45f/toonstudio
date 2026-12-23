@@ -1,6 +1,5 @@
 // 선택 정렬/분배 — StudioPage 에서 추출. 팩토리가 아니라 순수 함수로, 호출 시점의
 // 렌더 값·헬퍼를 deps 로 주입해 추출 전과 동일한 클로저 의미를 유지한다.
-import { CANVAS_W } from "../studio-assets";
 import { containingPanel, elBounds } from "../workspace/element-geometry";
 import { planAtomicSelectionTranslation } from "../workspace/group-selection";
 import { isEffectivelyLocked } from "../layer/layers";
@@ -24,6 +23,7 @@ export interface StudioAlignSelectedDeps {
   selected: El | null | undefined;
   groups: Parameters<typeof isEffectivelyLocked>[1];
   activeGroupIdRef: { current: string | null };
+  canvasW: number;
   canvasH: number;
   completeSelectedGroupId: () => string | null;
   commit: (next: El[]) => unknown;
@@ -38,6 +38,7 @@ export function alignStudioSelection(mode: StudioAlignMode, deps: StudioAlignSel
     selected,
     groups,
     activeGroupIdRef,
+    canvasW,
     canvasH,
     completeSelectedGroupId,
     commit,
@@ -74,7 +75,7 @@ export function alignStudioSelection(mode: StudioAlignMode, deps: StudioAlignSel
     );
     const originX = frame?.x ?? 0;
     const originY = frame?.y ?? 0;
-    const areaWidth = frame?.width ?? CANVAS_W;
+    const areaWidth = frame?.width ?? canvasW;
     const areaHeight = frame?.height ?? canvasH;
     let deltaX = 0;
     let deltaY = 0;
@@ -149,7 +150,7 @@ export function alignStudioSelection(mode: StudioAlignMode, deps: StudioAlignSel
   const b = elBounds(selected);
   const frame = containingPanel(selected, elements);
   const ox = frame ? frame.x : 0;
-  const ow = frame ? frame.width : CANVAS_W;
+  const ow = frame ? frame.width : canvasW;
   const oy = frame ? frame.y : 0;
   const oh = frame ? frame.height : canvasH;
   let dx = 0;

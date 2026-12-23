@@ -13,7 +13,6 @@
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import { studioCanvasDecodedPixelLimit } from "../canvas/studio-canvas-image-io";
-import { CANVAS_W } from "../studio-assets";
 import { uid } from "../workspace/studio-id";
 import {
   getStudioServerAiStatus,
@@ -175,9 +174,9 @@ export function useStudioFreeImageLayerEdit(model: StudioInspectorAsideModel, in
     ? model.elements.find((el): el is Extract<El, { type: "frame" }> => el.id === selected.frameClipId && el.type === "frame")
     : undefined;
   const frame = frameElement ? { x: frameElement.x, y: frameElement.y, width: frameElement.width, height: frameElement.height } : null;
-  const presets = selected ? studioFreeLayerExpandPresets(selected, frame, CANVAS_W) : { frame: false, page: false, sides: false };
+  const presets = selected ? studioFreeLayerExpandPresets(selected, frame, model.canvasW) : { frame: false, page: false, sides: false };
   const expandPlan: StudioFreeLayerExpandPlan | null = selected && natural
-    ? planStudioFreeLayerExpandPadding(selected, natural, expandRequest, { frame, pageWidth: CANVAS_W, pixelLimit })
+    ? planStudioFreeLayerExpandPadding(selected, natural, expandRequest, { frame, pageWidth: model.canvasW, pixelLimit })
     : null;
 
   useEffect(() => {

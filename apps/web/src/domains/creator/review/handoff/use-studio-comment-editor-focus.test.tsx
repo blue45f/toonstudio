@@ -14,7 +14,7 @@ it("페이지를 바꾼 뒤 회전·반전된 실제 원고 위의 핀을 가운
   wrap.scrollBy = scroll;
   const select = vi.fn(() => true);
   const input = { select, wrapRef: { current: wrap }, hostRef: { current: host },
-    canvasHeight: 2000, canvasFlipH: true, canvasRotation: 180 as const };
+    canvasWidth: 720, canvasHeight: 2000, canvasFlipH: true, canvasRotation: 180 as const };
   const { result, rerender } = renderHook((props) => useStudioCommentEditorFocus({ ...input, ...props }),
     { initialProps: { open: true, documentEpoch: 3, currentPageId: "cut-1" } });
   const pin = { pageId: "cut-2", point: { x: 0.2, y: 0.7 } };

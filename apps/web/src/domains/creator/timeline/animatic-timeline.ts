@@ -7,6 +7,7 @@
  * metadata.
  */
 
+import { studioPageCanvasWidth } from "../canvas/studio-page-canvas-size";
 import { resolveStudioAnimaticError } from "../status-i18n/studio-producer-error-i18n";
 
 export const STUDIO_ANIMATIC_VERSION = 1;
@@ -128,7 +129,7 @@ export interface StudioAnimaticElementLike {
 export interface StudioAnimaticPageLike {
   readonly id: string;
   readonly name?: string;
-  readonly canvasH?: number;
+  readonly canvasW?: number; readonly canvasH?: number;
   readonly elements?: readonly StudioAnimaticElementLike[];
 }
 
@@ -742,9 +743,8 @@ export function createStudioAnimaticFromPages(
             stripY: pageStripY + frame.y,
           }
         : {
-            x: 0,
-            y: 0,
-            width: 720,
+            x: 0, y: 0,
+            width: studioPageCanvasWidth(page),
             height: pageHeight,
             stripY: pageStripY,
           };

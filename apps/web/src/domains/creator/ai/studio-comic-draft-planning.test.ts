@@ -143,7 +143,7 @@ it("설정·원문 출처·화풍은 서버 왕복과 네이티브 재배치 및
   const remote = await createStudioAiComicDirectorApiClient({ fetchImpl }).createSession(session);
   expect(remote).toMatchObject({ ok: true, data: { creationSettings: settings, scenes: [{ sourceScript: { page: 2, panel: 1 } }, { sourceScript: { page: 2, panel: 2 } }] } });
   const handoff = createStudioToonProductionHandoff({ ...session, comicContext: { deviceSession: { id: session.id, actorId: null, workId: null, remixSourceWorkId: null }, creationSettings: settings } });
-  const native = planStudioScenarioProductionImport({ handoff, target: "new-page", elements: [], canvasH: 1_280 });
+  const native = planStudioScenarioProductionImport({ handoff, target: "new-page", elements: [], canvasW: 720, canvasH: 1_280 });
   expect(native.items[0]?.sourceScript).toEqual(plan.scenes[0]?.sourceScript);
   expect(native.items[0]?.dialogue).toBe(plan.scenes[0]?.dialogue);
   expect(native.items[0]?.comicArtStyleId).toBe(settings.artStyleId);

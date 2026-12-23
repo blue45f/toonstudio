@@ -5,7 +5,8 @@ import {
   studioSceneSnapshotReplaceRequest,
   studioStartFromExampleRequest,
 } from "../workspace/destructive-command-catalog";
-import { comipoSeedsToEls } from "../project/page-quick-comic-seeds";
+import { studioPageCanvasWidth } from "../canvas/studio-page-canvas-size";
+import { comipoSeedsToPage } from "../project/page-quick-comic-seeds";
 import {
   loadStudioComipoAssembly,
   type StudioComipoAssemblyModule,
@@ -130,7 +131,8 @@ export function useStudioQuickComic(options: StudioQuickComicOptions) {
         setError("컷 안에 장면과 대사를 배치하지 못했어요. 이전 단계에서 구성을 조정해 주세요.");
         return;
       }
-      setCanvasH(assembled.canvasH);
+      const fitted = comipoSeedsToPage(assembled.seeds, assembled.canvasH, studioPageCanvasWidth(activePage));
+      setCanvasH(fitted.canvasH);
       setBg("#ffffff");
       setBgGrad(null);
       setWebtoonTheme("soft");
@@ -141,7 +143,7 @@ export function useStudioQuickComic(options: StudioQuickComicOptions) {
       if (
         !settleStudioDestructiveCommit(
           quickComicRequest,
-          commit(comipoSeedsToEls(assembled.seeds)),
+          commit(fitted.elements),
           undo
         )
       ) return;
@@ -233,7 +235,7 @@ export function useStudioQuickComic(options: StudioQuickComicOptions) {
       setSelectedId(null);
       settleStudioDestructiveCommit(
         exampleRequest,
-        commit([...createQuickSampleFrames()]),
+        commit(createQuickSampleFrames(studioPageCanvasWidth(activePage))),
         undo
       );
       dismissQuickStart();
@@ -243,16 +245,16 @@ export function useStudioQuickComic(options: StudioQuickComicOptions) {
       setError("예시 페이지를 조립하지 못했어요. 레이아웃을 다시 시도해 주세요.");
       return;
     }
-    const sample: El[] = comipoSeedsToEls(assembled.seeds);
+    const sample = comipoSeedsToPage(assembled.seeds, assembled.canvasH, studioPageCanvasWidth(activePage));
 
-    setCanvasH(assembled.canvasH);
+    setCanvasH(sample.canvasH);
     setBg("#ffffff");
     setBgGrad(null);
     setWebtoonTheme("soft");
     setTool("select");
     setMenu(null);
     setSelectedId(null);
-    settleStudioDestructiveCommit(exampleRequest, commit(sample), undo);
+    settleStudioDestructiveCommit(exampleRequest, commit(sample.elements), undo);
     dismissQuickStart();
   }
 

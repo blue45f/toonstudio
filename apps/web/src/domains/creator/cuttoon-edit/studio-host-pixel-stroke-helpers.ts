@@ -5,7 +5,7 @@ import {
   normalizeStudioDrawingAssistDocument,
   type StudioDrawingAssistDocument,
 } from "../brush/studio-drawing-assist-document";
-import { CANVAS_W } from "../studio-assets";
+import { studioPageCanvasWidth } from "../canvas/studio-page-canvas-size";
 import type { DodgeBurnMode, DodgeBurnRange, DodgeBurnSpongeMode } from "../workspace/dodge-burn";
 import type { StudioEditorMutationTicket } from "../workspace/editor-scope";
 import type { El, ImageEl } from "../studio-element-model";
@@ -401,7 +401,7 @@ export function runStudioPreviewDrawingAssistDocument(input: {
   readonly update: (current: StudioDrawingAssistDocument) => StudioDrawingAssistDocument;
   readonly blocked: boolean;
   readonly current: {
-    readonly page: { readonly id: string; readonly canvasH: number; readonly drawingAssist?: StudioDrawingAssistDocument };
+    readonly page: { readonly id: string; readonly canvasW?: number; readonly canvasH: number; readonly drawingAssist?: StudioDrawingAssistDocument };
     readonly document: StudioDrawingAssistDocument;
   } | null;
   readonly setPreview: (preview: {
@@ -416,7 +416,7 @@ export function runStudioPreviewDrawingAssistDocument(input: {
   }
   if (!input.current) return;
   const next = normalizeStudioDrawingAssistDocument(input.update(input.current.document), {
-    canvasWidth: CANVAS_W,
+    canvasWidth: studioPageCanvasWidth(input.current.page),
     canvasHeight: input.current.page.canvasH,
   });
   input.setPreview({

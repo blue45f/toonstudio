@@ -45,7 +45,6 @@ import type { StudioGpuStroke } from "../render/studio-webgpu-stroke";
 import type { StudioWebGpuViewportSurfacePlan } from "../render/studio-webgpu-viewport";
 import type { StudioLivingInkMaterialControls } from "../runtime-leaves/studio-living-ink-gpu-constants";
 import type { StudioAppSettings } from "../studio-app-settings";
-import { CANVAS_W } from "../studio-assets";
 import type { DrawEl, El, ImageEl } from "../studio-element-model";
 import {
   loadStudioWatermarkPreferencesSqliteModule,
@@ -623,11 +622,13 @@ export function runStudioAppendHokusaiAuthoritativeSuffix({
 }
 
 export function runStudioAppendLivingInkAuthoritativeSuffix({
-  element, requestedStartSampleIndex, livingInkStrokeRef, livingInkConfigRef,
+  element, requestedStartSampleIndex, canvasW, livingInkStrokeRef, livingInkConfigRef,
   livingInkCoordinatorRef, failStudioLivingInkStroke, fallbackErrorMessage,
 }: {
   readonly element: DrawEl;
   readonly requestedStartSampleIndex: number;
+  /** 획을 시작할 때와 같은 너비로 좌표를 바꿔야 선이 이어진다. */
+  readonly canvasW: number;
   readonly livingInkStrokeRef: MutableRefObject<StudioLivingInkPinnedStroke | null>;
   readonly livingInkConfigRef: MutableRefObject<StudioLivingInkExecutionConfig | null>;
   readonly livingInkCoordinatorRef: MutableRefObject<StudioLivingInkStudioCoordinator>;
@@ -653,7 +654,7 @@ export function runStudioAppendLivingInkAuthoritativeSuffix({
   const samples = studioLivingInkSamplesFromDrawElement(
     element,
     start,
-    config.fieldWidth / CANVAS_W,
+    config.fieldWidth / canvasW,
   );
   state.forwardedSampleCount = sampleCount;
   if (

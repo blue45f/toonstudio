@@ -107,6 +107,7 @@ export function runStudioImportScenarioProductionPlan(input: {
   readonly scenarioRegeneratingIndex: number | null;
   readonly scenarioApplyTarget: "current-page" | "new-page";
   readonly elements: readonly El[];
+  readonly canvasW: number;
   readonly canvasH: number;
   readonly setScenarioApplyTarget: Dispatch<SetStateAction<"current-page" | "new-page">>;
   readonly setScenarioStoryText: Dispatch<SetStateAction<string>>;
@@ -124,6 +125,7 @@ export function runStudioImportScenarioProductionPlan(input: {
     handoff: input.handoff,
     target: input.handoff.comicContext?.cover ? "new-page" : input.scenarioApplyTarget,
     elements: [...input.elements],
+    canvasW: input.canvasW,
     canvasH: input.canvasH,
   });
   if (input.handoff.comicContext?.cover) input.setScenarioApplyTarget("new-page");

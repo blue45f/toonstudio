@@ -1,12 +1,11 @@
 import type { Dispatch, SetStateAction } from "react";
-import { CANVAS_W } from "../studio-assets";
 import type { El } from "../studio-element-model";
 import { uid } from "../workspace/studio-id";
 import { createCanvasImageElement } from "../studio-image-placement";
 import type { StudioPublishAiProvenance } from "../studio-publish-preflight";
 
 export function runStudioInsertAiBackgroundImage({
-  dataUrl, width, height, aiProvenance, selected, elements, canvasH,
+  dataUrl, width, height, aiProvenance, selected, elements, canvasW, canvasH,
   patchEl, commit, setSelectedId, setTool,
 }: {
   readonly dataUrl: string;
@@ -15,6 +14,7 @@ export function runStudioInsertAiBackgroundImage({
   readonly aiProvenance: StudioPublishAiProvenance;
   readonly selected: El | undefined;
   readonly elements: readonly El[];
+  readonly canvasW: number;
   readonly canvasH: number;
   readonly patchEl: (id: string, patch: Partial<El>) => boolean;
   readonly commit: (next: El[]) => boolean;
@@ -39,7 +39,7 @@ export function runStudioInsertAiBackgroundImage({
   const el = createCanvasImageElement({
     id: uid(),
     src: dataUrl,
-    canvasWidth: CANVAS_W,
+    canvasWidth: canvasW,
     canvasHeight: canvasH,
     sourceWidth: width,
     sourceHeight: height,
