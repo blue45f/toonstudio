@@ -11,9 +11,10 @@ function openMore() {
   fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
 }
 
-const api = vi.hoisted(() => ({ session: vi.fn(), list: vi.fn(), archive: vi.fn() }));
+const api = vi.hoisted(() => ({ session: vi.fn(), list: vi.fn(), archive: vi.fn(), getResource: vi.fn() }));
 vi.mock("@/domains/auth/public/session/auth-session-store", () => ({ useSession: api.session }));
 vi.mock("@/platform/creator-marketplace-client", () => ({
+  getCreatorMarketplaceResource: api.getResource,
   listCreatorMarketplaceCloudLibrary: api.list,
   setCreatorMarketplaceCloudLibraryArchived: api.archive,
 }));

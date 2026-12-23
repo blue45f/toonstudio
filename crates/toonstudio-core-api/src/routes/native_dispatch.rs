@@ -546,7 +546,7 @@ fn route_native_request(
                 state,
                 state.commerce.as_ref(),
                 req.method.is_read_only(),
-                || super::commerce::handle(req, ctx, &state.config, db, &state.commerce),
+                || super::commerce::handle_with_core(state, req, ctx),
             )? {
                 return Ok(Some(res));
             }

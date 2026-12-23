@@ -20,22 +20,19 @@ pub use super::resource_history::{
     handle_get_by_id, handle_get_identity, handle_list_owned_history, handle_public_history,
 };
 use super::starter_catalog::{
-    all_starters, find_starter_by_id, starter_publisher_ids, starter_publisher_profile,
+    effective_resource, is_starter_system_account, load_marketplace_profiles,
+    starter_catalog_enabled, starter_records,
 };
 use super::types::{
     bad_request_code, is_catalog_sort, is_name_sort, is_price_sort, package_key,
     package_thread_id, ResourceReleaseRecord,
 };
-use super::{private_no_store_json, require_active_actor, CreatorMarketplaceLedger};
+use super::{no_store_json, private_no_store_json, require_active_actor, CreatorMarketplaceLedger};
 use crate::http_types::{HttpRequest, HttpResponse};
 use crate::routes::domain_store::run_ledger;
 use crate::routes::domain_users::Profiles;
 use crate::routes::CoreState;
 use crate::security_middleware::{ApiError, RequestContext};
-
-const PUBLIC_CATALOG_CACHE_CONTROL: &str =
-    "public, max-age=30, s-maxage=180, stale-while-revalidate=600, stale-if-error=86400";
-const PUBLIC_CATALOG_VARY: &str = "Authorization, Cookie, X-User-Id";
 
 pub fn absolute_heads_map(ledger: &CreatorMarketplaceLedger) -> HashMap<String, &ResourceReleaseRecord> {
     let mut heads: HashMap<String, &ResourceReleaseRecord> = HashMap::new();
@@ -46,6 +43,12 @@ pub fn absolute_heads_map(ledger: &CreatorMarketplaceLedger) -> HashMap<String, 
             _ => {
                 heads.insert(key, rec);
             }
+        }
+    }
+    if starter_catalog_enabled(ledger) {
+        for rec in starter_records().values() {
+            let key = package_key(&rec.publisher_id, &rec.package_id);
+            heads.entry(key).or_insert(rec);
         }
     }
     heads
@@ -59,22 +62,8 @@ pub fn is_package_active(ledger: &CreatorMarketplaceLedger, publisher_id: &str, 
 }
 
 pub fn is_publisher_active(profiles: &Profiles, publisher_id: &str) -> bool {
-    match profiles.get(publisher_id) {
-        Some(p) => p.active,
-        None => starter_publisher_profile(publisher_id).is_some(),
-    }
-}
-
-pub fn publisher_ids_for_resource<'a>(
-    ledger: &'a CreatorMarketplaceLedger,
-    id: &str,
-) -> Vec<&'a str> {
-    ledger
-        .resources
-        .get(id)
-        .or_else(|| find_starter_by_id(id))
-        .map(|r| vec![r.publisher_id.as_str()])
-        .unwrap_or_default()
+    profiles.get(publisher_id).is_some_and(|p| p.active)
+        || (profiles.get(publisher_id).is_none() && is_starter_system_account(publisher_id))
 }
 
 pub fn find_public_visible_resource<'a>(
@@ -82,34 +71,31 @@ pub fn find_public_visible_resource<'a>(
     profiles: &Profiles,
     id: &str,
 ) -> Option<&'a ResourceReleaseRecord> {
-    if let Some(rec) = ledger.resources.get(id) {
-        if rec.delisted_at_ms.is_some()
-            || !is_package_active(ledger, &rec.publisher_id, &rec.package_id)
-            || !is_publisher_active(profiles, &rec.publisher_id)
-        {
-            return None;
-        }
-        let heads = absolute_heads_map(ledger);
-        let head = heads.get(&package_key(&rec.publisher_id, &rec.package_id))?;
-        if head.delisted_at_ms.is_some() {
-            return None;
-        }
-        return Some(rec);
-    }
-    let starter = find_starter_by_id(id)?;
-    if !is_package_active(ledger, &starter.publisher_id, &starter.package_id)
-        || !is_publisher_active(profiles, &starter.publisher_id)
+    let rec = effective_resource(ledger, id)?;
+    if rec.delisted_at_ms.is_some()
+        || !is_package_active(ledger, &rec.publisher_id, &rec.package_id)
+        || !is_publisher_active(profiles, &rec.publisher_id)
     {
         return None;
     }
     let heads = absolute_heads_map(ledger);
-    if heads
-        .get(&package_key(&starter.publisher_id, &starter.package_id))
-        .is_some_and(|head| head.delisted_at_ms.is_some())
-    {
+    let head = heads.get(&package_key(&rec.publisher_id, &rec.package_id))?;
+    if head.delisted_at_ms.is_some() {
         return None;
     }
-    Some(starter)
+    Some(rec)
+}
+
+pub fn resolve_public_visible_resource<'a>(
+    state: &CoreState,
+    ledger: &'a CreatorMarketplaceLedger,
+    id: &str,
+) -> Result<Option<(&'a ResourceReleaseRecord, Profiles)>, ApiError> {
+    let pub_ids: Vec<&str> = effective_resource(ledger, id)
+        .map(|r| vec![r.publisher_id.as_str()])
+        .unwrap_or_default();
+    let profiles = load_marketplace_profiles(state, pub_ids, false)?;
+    Ok(find_public_visible_resource(ledger, &profiles, id).map(|rec| (rec, profiles)))
 }
 
 struct RankedCandidate<'a> {
@@ -273,23 +259,12 @@ pub fn query_public_records(
     );
     let decoded = decode_list_cursor(query.cursor.as_deref(), sort, &qhash)?;
 
-    let mut pub_ids: Vec<&str> = ledger
-        .resources
-        .values()
-        .map(|r| r.publisher_id.as_str())
-        .collect();
-    for pid in starter_publisher_ids() {
-        pub_ids.push(pid);
-    }
-    let profiles = state.domain_profiles(pub_ids, false)?;
     let heads = absolute_heads_map(ledger);
+    let pub_ids: Vec<&str> = heads.values().map(|r| r.publisher_id.as_str()).collect();
+    let profiles = load_marketplace_profiles(state, pub_ids, false)?;
 
     let mut ranked = Vec::new();
-    let combined = heads.values().copied().chain(all_starters().iter().filter(|s| {
-        !ledger.resources.contains_key(&s.id)
-            && !heads.contains_key(&package_key(&s.publisher_id, &s.package_id))
-    }));
-    for rec in combined {
+    for rec in heads.values() {
         if rec.delisted_at_ms.is_some()
             || !is_package_active(ledger, &rec.publisher_id, &rec.package_id)
             || !is_publisher_active(&profiles, &rec.publisher_id)
@@ -302,7 +277,6 @@ pub fn query_public_records(
         let pname = profiles
             .get(&rec.publisher_id)
             .and_then(|p| p.name.as_deref())
-            .or_else(|| starter_publisher_profile(&rec.publisher_id).map(|p| p.name.as_str()))
             .unwrap_or("창작자");
         if !matches_facets(rec, query, pname) {
             continue;
@@ -375,13 +349,14 @@ pub fn handle_list_public(
     })?;
     if !crate::routes::native_dispatch::has_sensitive_auth_headers(req) {
         let mut res = HttpResponse::json(200, &val);
-        res.set_header("Cache-Control", PUBLIC_CATALOG_CACHE_CONTROL);
-        res.set_header("Vary", PUBLIC_CATALOG_VARY);
+        res.set_header(
+            "Cache-Control",
+            "public, max-age=30, s-maxage=180, stale-while-revalidate=600, stale-if-error=86400",
+        );
+        res.set_header("Vary", "Authorization, Cookie, X-User-Id");
         return Ok(res);
     }
-    let mut res = private_no_store_json(200, &val);
-    res.set_header("Vary", PUBLIC_CATALOG_VARY);
-    Ok(res)
+    Ok(private_no_store_json(200, &val))
 }
 
 pub fn handle_list_mine(

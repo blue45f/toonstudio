@@ -17,6 +17,7 @@ pub mod catalog_stateless;
 mod client_limits;
 mod collab_hiring;
 pub mod commerce;
+mod commerce_market_contract;
 pub mod community;
 pub mod community_participation;
 mod corporate_b2b;

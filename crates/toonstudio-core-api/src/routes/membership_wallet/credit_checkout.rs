@@ -399,7 +399,22 @@ fn handle_marketplace_credit_payment(
     }
 
     let pg_decision = if let Some(pg) = &state.pg_read {
-        Some(resolve_market_decision_pg(pg, &release_id, &actor.id)?)
+        match resolve_market_decision_pg(pg, &release_id, &actor.id) {
+            Ok(dec) => Some(dec),
+            Err(err) if err.status == 404 => None,
+            Err(err) => return Err(err),
+        }
+    } else {
+        None
+    };
+    let rust_market_target = if pg_decision.is_none() {
+        Some(
+            crate::routes::creator_marketplace::resolve_marketplace_checkout_target(
+                state,
+                &release_id,
+                Some(&actor.id),
+            )?,
+        )
     } else {
         None
     };
@@ -418,7 +433,37 @@ fn handle_marketplace_credit_payment(
 
         let mut decision = match pg_decision {
             Some(dec) => dec,
-            None => resolve_market_decision_standalone(d, &release_id, &actor.id)?,
+            None if d.market_releases.contains_key(&release_id) => {
+                resolve_market_decision_standalone(d, &release_id, &actor.id)?
+            }
+            None => match rust_market_target {
+                Some(crate::routes::creator_marketplace::MarketplaceCheckoutTarget::Available(
+                    info,
+                )) => MarketCheckoutDecision {
+                    publisher_id: info.publisher_id,
+                    product_id: info.product_id,
+                    price_krw: info.price_krw,
+                    operation_mode: info.operation_mode.to_string(),
+                    already_entitled: info.already_entitled,
+                },
+                Some(crate::routes::creator_marketplace::MarketplaceCheckoutTarget::NonHead {
+                    current_head_id,
+                }) => {
+                    return Err(ApiError::conflict(
+                        "commerce_market_current_release_required",
+                        "현재 공개된 최신 버전에서 결제를 시작해 주세요.",
+                        Some(json!({ "currentReleaseId": current_head_id })),
+                    ));
+                }
+                _ => {
+                    return Err(coded_error(
+                        404,
+                        "commerce_market_resource_unavailable",
+                        "구매할 수 있는 마켓 리소스를 찾을 수 없어요.",
+                        None,
+                    ));
+                }
+            },
         };
         if !decision.already_entitled {
             decision.already_entitled = d.entitlements.iter().any(|e| {

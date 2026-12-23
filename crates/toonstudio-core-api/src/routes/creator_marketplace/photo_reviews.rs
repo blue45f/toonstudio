@@ -7,7 +7,7 @@ use std::sync::Mutex;
 use serde_json::{json, Value};
 
 use super::commerce_and_projection::load_verified_purchasers;
-use super::resources_catalog::{find_public_visible_resource, publisher_ids_for_resource};
+use super::resources_catalog::resolve_public_visible_resource;
 use super::review_attachments::{public_attachment_dto, require_photos_enabled};
 use super::social_projection::{
     collect_membership_evidence, negotiate_representation, project_review_json, set_vary_accept,
@@ -166,9 +166,7 @@ pub fn handle_list_photo_reviews(
     let viewer_id = viewer.as_ref().map(|a| a.id.as_str());
 
     let val = run_ledger(state, ledger, true, |d| {
-        let pub_profiles =
-            state.domain_profiles(publisher_ids_for_resource(d, resource_id), false)?;
-        let res = find_public_visible_resource(d, &pub_profiles, resource_id)
+        let (res, _) = resolve_public_visible_resource(state, d, resource_id)?
             .ok_or_else(|| ApiError::not_found("공유 리소스를 찾을 수 없어요."))?;
         let tid = package_thread_id(&res.publisher_id, &res.package_id);
         let curated = rep.include_review_curation;

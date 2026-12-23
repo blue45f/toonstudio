@@ -7,11 +7,12 @@ use serde_json::{json, Value};
 
 use super::commerce_and_projection::{project_owned_release, project_resource_record};
 use super::resources_catalog::{
-    absolute_heads_map, find_public_visible_resource, is_package_active, is_publisher_active,
-    publisher_ids_for_resource,
+    absolute_heads_map, is_package_active, is_publisher_active, resolve_public_visible_resource,
 };
 use super::semver_and_canon::is_valid_resource_key;
-use super::starter_catalog::find_starter_by_id;
+use super::starter_catalog::{
+    effective_package_releases, effective_resource, load_marketplace_profiles,
+};
 use super::types::{
     not_found_code, package_key, ResourceReleaseRecord, MAX_PAGE_SIZE, MAX_RELEASE_ORDINAL,
 };
@@ -131,61 +132,13 @@ pub fn handle_public_history(
 ) -> Result<HttpResponse, ApiError> {
     let (limit, cursor, _) = parse_history_paging(req, false)?;
     let val = run_ledger(state, ledger, true, |d| {
-        let Some(anchor) = d.resources.get(id) else {
-            let Some(starter) = find_starter_by_id(id) else {
-                return Err(not_found_code(
-                    "creator_marketplace_history_anchor_not_found",
-                    "릴리스 이력을 확인할 마켓 리소스를 찾지 못했어요.",
-                ));
-            };
-            let profiles = state.domain_profiles([starter.publisher_id.as_str()], false)?;
-            let heads = absolute_heads_map(d);
-            let head_delisted = heads
-                .get(&package_key(&starter.publisher_id, &starter.package_id))
-                .is_some_and(|h| h.delisted_at_ms.is_some());
-            if !is_package_active(d, &starter.publisher_id, &starter.package_id)
-                || !is_publisher_active(&profiles, &starter.publisher_id)
-                || head_delisted
-            {
-                return Err(not_found_code(
-                    "creator_marketplace_history_anchor_not_found",
-                    "릴리스 이력을 확인할 마켓 리소스를 찾지 못했어요.",
-                ));
-            }
-            let items: Vec<Value> = if cursor.is_none_or(|c| starter.release_ordinal < c) {
-                let mut item = json!({
-                    "id": starter.id,
-                    "releaseOrdinal": starter.release_ordinal,
-                    "name": starter.name,
-                    "resourceVersion": starter.resource_version,
-                    "minimumStudioVersion": starter.minimum_studio_version,
-                    "manifestHash": starter.manifest_hash,
-                    "createdAt": format_iso8601_utc(starter.created_at_ms),
-                    "selected": true,
-                });
-                if let Some(notes) = starter.manifest.get("releaseNotes").and_then(Value::as_str) {
-                    if let Value::Object(ref mut m) = item {
-                        m.insert("releaseNotes".into(), json!(notes));
-                    }
-                }
-                vec![item]
-            } else {
-                Vec::new()
-            };
-            return Ok(json!({
-                "packageId": starter.package_id,
-                "anchor": {
-                    "id": starter.id,
-                    "resourceVersion": starter.resource_version,
-                    "listed": true,
-                },
-                "items": items,
-                "limit": limit,
-                "hasMore": false,
-                "nextCursor": null,
-            }));
-        };
-        let profiles = state.domain_profiles([anchor.publisher_id.as_str()], false)?;
+        let anchor = effective_resource(d, id).ok_or_else(|| {
+            not_found_code(
+                "creator_marketplace_history_anchor_not_found",
+                "릴리스 이력을 확인할 마켓 리소스를 찾지 못했어요.",
+            )
+        })?;
+        let profiles = load_marketplace_profiles(state, [anchor.publisher_id.as_str()], false)?;
         let heads = absolute_heads_map(d);
         let head_listed = heads
             .get(&package_key(&anchor.publisher_id, &anchor.package_id))
@@ -199,16 +152,14 @@ pub fn handle_public_history(
                 "릴리스 이력을 확인할 마켓 리소스를 찾지 못했어요.",
             ));
         }
-        let mut rows: Vec<&ResourceReleaseRecord> = d
-            .resources
-            .values()
-            .filter(|r| {
-                r.publisher_id == anchor.publisher_id
-                    && r.package_id == anchor.package_id
-                    && r.delisted_at_ms.is_none()
-                    && cursor.is_none_or(|c| r.release_ordinal < c)
-            })
-            .collect();
+        let mut rows: Vec<&ResourceReleaseRecord> =
+            effective_package_releases(d, &anchor.publisher_id, &anchor.package_id)
+                .into_iter()
+                .filter(|r| {
+                    r.delisted_at_ms.is_none()
+                        && cursor.is_none_or(|c| r.release_ordinal < c)
+                })
+                .collect();
         rows.sort_by_key(|a| std::cmp::Reverse(a.release_ordinal));
         let has_more = rows.len() > limit;
         let page: Vec<_> = rows.into_iter().take(limit).collect();
@@ -258,27 +209,22 @@ pub fn handle_get_identity(
     id: &str,
 ) -> Result<HttpResponse, ApiError> {
     let val = run_ledger(state, ledger, true, |d| {
-        let rec = d
-            .resources
-            .get(id)
-            .or_else(|| find_starter_by_id(id))
-            .ok_or_else(|| {
-                not_found_code(
-                    "creator_marketplace_identity_not_found",
-                    "확인할 마켓 릴리스 식별자를 찾지 못했어요.",
-                )
-            })?;
-        let profiles = state.domain_profiles([rec.publisher_id.as_str()], false)?;
+        let rec = effective_resource(d, id).ok_or_else(|| {
+            not_found_code(
+                "creator_marketplace_identity_not_found",
+                "확인할 마켓 릴리스 식별자를 찾지 못했어요.",
+            )
+        })?;
+        let profiles = load_marketplace_profiles(state, [rec.publisher_id.as_str()], false)?;
         let heads = absolute_heads_map(d);
-        let head = heads
-            .get(&package_key(&rec.publisher_id, &rec.package_id))
-            .copied()
-            .unwrap_or(rec);
+        let head = heads.get(&package_key(&rec.publisher_id, &rec.package_id));
         let availability = if !is_package_active(d, &rec.publisher_id, &rec.package_id) {
             "moderator-hidden"
         } else if !is_publisher_active(&profiles, &rec.publisher_id) {
             "publisher-unavailable"
-        } else if rec.delisted_at_ms.is_none() && head.delisted_at_ms.is_none() {
+        } else if rec.delisted_at_ms.is_none()
+            && head.is_some_and(|h| h.delisted_at_ms.is_none())
+        {
             "listed"
         } else {
             "owner-delisted"
@@ -300,8 +246,7 @@ pub fn handle_get_by_id(
     id: &str,
 ) -> Result<HttpResponse, ApiError> {
     let val = run_ledger(state, ledger, true, |d| {
-        let profiles = state.domain_profiles(publisher_ids_for_resource(d, id), false)?;
-        let rec = find_public_visible_resource(d, &profiles, id)
+        let (rec, profiles) = resolve_public_visible_resource(state, d, id)?
             .ok_or_else(|| ApiError::not_found("공유 리소스를 찾을 수 없어요."))?;
         Ok(project_resource_record(rec, &profiles, None, None))
     })?;

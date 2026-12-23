@@ -7,7 +7,7 @@ use std::sync::Mutex;
 use serde_json::Value;
 
 pub use super::review_curation::{handle_get_review_curation, handle_set_review_curation};
-use super::resources_catalog::{find_public_visible_resource, publisher_ids_for_resource};
+use super::resources_catalog::resolve_public_visible_resource;
 use super::review_attachments::{bind_attachments_in_ledger, retire_review_attachments};
 use super::social_projection::{
     assert_review_eligible, build_social_page_json, negotiate_representation, set_vary_accept,
@@ -88,10 +88,9 @@ pub fn handle_create_comment(
     let now_ms = unix_timestamp_ms();
 
     let val = run_ledger(state, ledger, false, |d| {
-        let profiles = state.domain_profiles(publisher_ids_for_resource(d, resource_id), false)?;
-        let res = find_public_visible_resource(d, &profiles, resource_id)
-            .ok_or_else(|| ApiError::not_found("공유 리소스를 찾을 수 없어요."))?
-            .clone();
+        let (res_ref, _) = resolve_public_visible_resource(state, d, resource_id)?
+            .ok_or_else(|| ApiError::not_found("공유 리소스를 찾을 수 없어요."))?;
+        let res = res_ref.clone();
         let tid = package_thread_id(&res.publisher_id, &res.package_id);
         if let Some(ref pid) = parent_id {
             let parent = d
@@ -143,10 +142,9 @@ pub fn handle_delete_comment(
     let actor = require_active_actor(state, ctx)?;
     let now_ms = unix_timestamp_ms();
     let val = run_ledger(state, ledger, false, |d| {
-        let profiles = state.domain_profiles(publisher_ids_for_resource(d, resource_id), false)?;
-        let res = find_public_visible_resource(d, &profiles, resource_id)
-            .ok_or_else(|| ApiError::not_found("공유 리소스를 찾을 수 없어요."))?
-            .clone();
+        let (res_ref, _) = resolve_public_visible_resource(state, d, resource_id)?
+            .ok_or_else(|| ApiError::not_found("공유 리소스를 찾을 수 없어요."))?;
+        let res = res_ref.clone();
         let tid = package_thread_id(&res.publisher_id, &res.package_id);
         let target = d
             .comments
@@ -195,10 +193,9 @@ pub fn handle_toggle_comment_like(
 ) -> Result<HttpResponse, ApiError> {
     let actor = require_active_actor(state, ctx)?;
     let val = run_ledger(state, ledger, false, |d| {
-        let profiles = state.domain_profiles(publisher_ids_for_resource(d, resource_id), false)?;
-        let res = find_public_visible_resource(d, &profiles, resource_id)
-            .ok_or_else(|| ApiError::not_found("공유 리소스를 찾을 수 없어요."))?
-            .clone();
+        let (res_ref, _) = resolve_public_visible_resource(state, d, resource_id)?
+            .ok_or_else(|| ApiError::not_found("공유 리소스를 찾을 수 없어요."))?;
+        let res = res_ref.clone();
         let tid = package_thread_id(&res.publisher_id, &res.package_id);
         let valid = d
             .comments
@@ -319,10 +316,9 @@ pub fn handle_upsert_review(
     let mut detached_runtime_ids = Vec::new();
 
     let val = run_ledger(state, ledger, false, |d| {
-        let profiles = state.domain_profiles(publisher_ids_for_resource(d, resource_id), false)?;
-        let res = find_public_visible_resource(d, &profiles, resource_id)
-            .ok_or_else(|| ApiError::not_found("공유 리소스를 찾을 수 없어요."))?
-            .clone();
+        let (res_ref, _) = resolve_public_visible_resource(state, d, resource_id)?
+            .ok_or_else(|| ApiError::not_found("공유 리소스를 찾을 수 없어요."))?;
+        let res = res_ref.clone();
         let (qualification, installed_ver) = assert_review_eligible(d, &res, &actor.id)?;
         if attachment_ids.is_some() && !runtime.photos_enabled() {
             return Err(service_unavailable_code(
@@ -408,10 +404,9 @@ pub fn handle_delete_review(
     let now_ms = unix_timestamp_ms();
     let mut retired_runtime_ids = Vec::new();
     let val = run_ledger(state, ledger, false, |d| {
-        let profiles = state.domain_profiles(publisher_ids_for_resource(d, resource_id), false)?;
-        let res = find_public_visible_resource(d, &profiles, resource_id)
-            .ok_or_else(|| ApiError::not_found("공유 리소스를 찾을 수 없어요."))?
-            .clone();
+        let (res_ref, _) = resolve_public_visible_resource(state, d, resource_id)?
+            .ok_or_else(|| ApiError::not_found("공유 리소스를 찾을 수 없어요."))?;
+        let res = res_ref.clone();
         let tid = package_thread_id(&res.publisher_id, &res.package_id);
         let review_id = d
             .reviews
@@ -449,10 +444,9 @@ pub fn handle_toggle_review_helpful(
 ) -> Result<HttpResponse, ApiError> {
     let actor = require_active_actor(state, ctx)?;
     let val = run_ledger(state, ledger, false, |d| {
-        let profiles = state.domain_profiles(publisher_ids_for_resource(d, resource_id), false)?;
-        let res = find_public_visible_resource(d, &profiles, resource_id)
-            .ok_or_else(|| ApiError::not_found("공유 리소스를 찾을 수 없어요."))?
-            .clone();
+        let (res_ref, _) = resolve_public_visible_resource(state, d, resource_id)?
+            .ok_or_else(|| ApiError::not_found("공유 리소스를 찾을 수 없어요."))?;
+        let res = res_ref.clone();
         let tid = package_thread_id(&res.publisher_id, &res.package_id);
         let review = d
             .reviews

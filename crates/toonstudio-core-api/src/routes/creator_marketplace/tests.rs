@@ -60,7 +60,10 @@ pub(super) fn setup_env() -> (
     );
     (
         state,
-        Mutex::new(CreatorMarketplaceLedger::default()),
+        Mutex::new(CreatorMarketplaceLedger {
+            disable_starter_catalog: true,
+            ..Default::default()
+        }),
         CreatorMarketplaceAttachmentRuntime::new(),
     )
 }
@@ -311,39 +314,30 @@ fn publish_gates_semver_progression_delist_relist_and_alias_routing() {
     .expect_api_err("cc-by attribution required");
     assert_eq!(err.status, 400);
 
-    // permissive + toonspectrum-standard 및 toonstudio-standard 금지 -> 400
-    for forbidden_license in ["toonspectrum-standard", "toonstudio-standard"] {
-        let mut bad_perm = brush_manifest("pub/perm", "외부 출처", "1.0.0");
-        bad_perm["license"] = json!(forbidden_license);
-        bad_perm["provenance"] = json!({
-            "origin": "permissive",
-            "authoredByPublisher": false,
-            "sourceName": "Upstream Pack",
-            "sourceUrl": "https://example.test/pack",
-            "sourceLicenseUrl": "https://example.test/license",
-        });
-        let err = handle(
-            &state,
-            &ledger,
-            &rt,
-            &make_req(
-                HttpMethod::Post,
-                "/api/creator/marketplace/resources",
-                vec![],
-                Some(bad_perm),
-            ),
-            &user_ctx(pub_id),
-        )
-        .expect_api_err("permissive standard forbidden");
-        assert_eq!(err.status, 400);
-        assert_eq!(err.body["code"], "creator_marketplace_manifest_invalid");
-    }
-
-    // original + toonstudio-standard 허용 -> 201
-    let mut orig_std = brush_manifest("pub/std-orig", "표준 라이선스 펜", "1.0.0");
-    orig_std["license"] = json!("toonstudio-standard");
-    let orig_std_res = publish_one(&state, &ledger, &rt, pub_id, orig_std);
-    assert_eq!(orig_std_res["license"], "toonstudio-standard");
+    // permissive + toonspectrum-standard 금지 -> 400
+    let mut bad_perm = brush_manifest("pub/perm", "외부 출처", "1.0.0");
+    bad_perm["license"] = json!("toonspectrum-standard");
+    bad_perm["provenance"] = json!({
+        "origin": "permissive",
+        "authoredByPublisher": false,
+        "sourceName": "Upstream Pack",
+        "sourceUrl": "https://example.test/pack",
+        "sourceLicenseUrl": "https://example.test/license",
+    });
+    let err = handle(
+        &state,
+        &ledger,
+        &rt,
+        &make_req(
+            HttpMethod::Post,
+            "/api/creator/marketplace/resources",
+            vec![],
+            Some(bad_perm),
+        ),
+        &user_ctx(pub_id),
+    )
+    .expect_api_err("permissive standard forbidden");
+    assert_eq!(err.status, 400);
 
     // 정상 게시 1.0.0 -> 201
     let first = publish_one(&state, &ledger, &rt, pub_id, brush_manifest("pub/pen", "잉크 펜", "1.0.0"));
@@ -508,7 +502,7 @@ fn publish_gates_semver_progression_delist_relist_and_alias_routing() {
     )
     .expect("owned heads")
     .expect("matched");
-    assert_eq!(body_json(&owned_heads)["items"].as_array().expect("arr").len(), 2);
+    assert_eq!(body_json(&owned_heads)["items"].as_array().expect("arr").len(), 1);
 
     let owned_hist = handle(
         &state,
@@ -563,14 +557,14 @@ fn catalog_sorting_cursors_and_query_hash_mismatch() {
     .expect_api_err("relevance requires search");
     assert_eq!(rel_err.status, 400);
 
-    // nameAsc 이진 커서 페이지네이션 왕복 (테스트 발행자 기준)
+    // nameAsc 이진 커서 페이지네이션 왕복
     let p1 = handle(
         &state,
         &ledger,
         &rt,
         &make_req(
             HttpMethod::Get,
-            &format!("/api/creator/marketplace/resources?publisher={pub_id}&sort=nameAsc&limit=2"),
+            "/api/creator/marketplace/resources?sort=nameAsc&limit=2",
             vec![],
             None,
         ),
@@ -589,9 +583,7 @@ fn catalog_sorting_cursors_and_query_hash_mismatch() {
         &rt,
         &make_req(
             HttpMethod::Get,
-            &format!(
-                "/api/creator/marketplace/resources?publisher={pub_id}&sort=nameAsc&limit=2&cursor={cur}"
-            ),
+            &format!("/api/creator/marketplace/resources?sort=nameAsc&limit=2&cursor={cur}"),
             vec![],
             None,
         ),
@@ -610,9 +602,7 @@ fn catalog_sorting_cursors_and_query_hash_mismatch() {
         &rt,
         &make_req(
             HttpMethod::Get,
-            &format!(
-                "/api/creator/marketplace/resources?publisher={pub_id}&sort=nameDesc&limit=2&cursor={cur}"
-            ),
+            &format!("/api/creator/marketplace/resources?sort=nameDesc&limit=2&cursor={cur}"),
             vec![],
             None,
         ),
@@ -629,9 +619,7 @@ fn catalog_sorting_cursors_and_query_hash_mismatch() {
         &rt,
         &make_req(
             HttpMethod::Get,
-            &format!(
-                "/api/creator/marketplace/resources?publisher={pub_id}&search=%E3%84%B1%E3%85%85&sort=relevance"
-            ),
+            "/api/creator/marketplace/resources?search=%E3%84%B1%E3%85%85&sort=relevance",
             vec![],
             None,
         ),

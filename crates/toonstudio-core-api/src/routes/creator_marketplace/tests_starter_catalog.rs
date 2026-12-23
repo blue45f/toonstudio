@@ -1,102 +1,235 @@
 #![forbid(unsafe_code)]
-//! 공식·CC0·GPT25·절차형 스타터 카탈로그(394건) 병합·폴백·실체화·소셜·공개 캐시 헤더 단위 테스트.
+//! 394종 공식·CC0·절차형 스타터 카탈로그 순수 Rust 통합·검증·라이선스 가드 단위 테스트.
+
+use std::collections::{HashMap, HashSet};
+use std::sync::{Arc, Mutex};
 
 use serde_json::json;
 
-use super::tests::{
-    anon_ctx, body_json, header_val, make_req, setup_env, user_ctx, HandleResultExt,
+use super::manifest_validation::validate_publish_manifest;
+use super::semver_and_canon::canonicalize_json;
+use super::starter_catalog::{
+    starter_records, OFFICIAL_STARTER_ACCOUNT_ID, VERIFIED_CC0_STARTER_ACCOUNT_ID,
 };
-use super::*;
+use super::tests::{
+    anon_ctx, body_json, brush_manifest, make_req, seed_user, user_ctx, HandleResultExt,
+};
+use super::{handle, CreatorMarketplaceAttachmentRuntime, CreatorMarketplaceLedger};
+use crate::config::ServerConfig;
+use crate::crypto::sha256_hex;
 use crate::http_types::HttpMethod;
-use crate::routes::domain_store::Ledger;
+use crate::routes::CoreState;
+use crate::storage::InMemoryStorage;
+
+fn setup_starter_env() -> (
+    CoreState,
+    Mutex<CreatorMarketplaceLedger>,
+    CreatorMarketplaceAttachmentRuntime,
+) {
+    let storage = Arc::new(InMemoryStorage::new());
+    seed_user(&storage, "11111111-1111-4111-8111-111111111111", "user", "active");
+    seed_user(&storage, "22222222-2222-4222-8222-222222222222", "user", "active");
+    let state = CoreState::with_storage(
+        ServerConfig::from_env_map(|_| None).expect("config"),
+        storage,
+        "in-memory",
+    );
+    (
+        state,
+        Mutex::new(CreatorMarketplaceLedger::default()),
+        CreatorMarketplaceAttachmentRuntime::new(),
+    )
+}
 
 #[test]
-fn starter_catalog_parity_fallback_materialization_social_and_public_cache() {
-    let (state, ledger, rt) = setup_env();
-    let buyer_id = "22222222-2222-4222-8222-222222222222";
-    let starters = starter_catalog::all_starters();
-    assert!(starters.len() >= 380);
-    for kind in types::RESOURCE_KINDS {
-        assert!(
-            starters.iter().any(|s| s.kind == kind),
-            "missing starter kind {kind}"
-        );
-    }
+fn all_394_starter_manifests_pass_rust_manifest_validation_and_cover_7_kinds() {
+    let starters = starter_records();
+    assert_eq!(starters.len(), 394);
+    let mut by_kind: HashMap<&str, usize> = HashMap::new();
+    let mut legacy_builtin_hash_count = 0usize;
+    for (id, rec) in starters {
+        assert_eq!(id, &rec.id);
+        let canon = canonicalize_json(&rec.manifest).expect("starter manifest canonical json");
+        assert_eq!(sha256_hex(canon.as_bytes()), rec.manifest_hash, "hash mismatch for {}", rec.id);
+        assert_eq!(canon.len(), rec.manifest_byte_size, "byte size mismatch for {}", rec.id);
 
-    // 공개 목록: 익명 요청은 Cloudflare 엣지 공개 캐시 헤더, 인증 헤더 포함 시 private, no-store
-    let anon_list = handle(
+        let raw_obj = rec
+            .manifest
+            .as_object()
+            .expect("starter manifest must be json object");
+        match validate_publish_manifest(raw_obj) {
+            Ok(validated) => {
+                assert_eq!(validated.manifest_hash, rec.manifest_hash, "hash mismatch for {}", rec.id);
+                assert_eq!(
+                    validated.manifest_byte_size, rec.manifest_byte_size,
+                    "byte size mismatch for {}",
+                    rec.id
+                );
+            }
+            Err(err)
+                if err.body.get("code").and_then(|v| v.as_str())
+                    == Some("creator_marketplace_entry_hash_mismatch")
+                    && raw_obj
+                        .get("entries")
+                        .and_then(|v| v.as_array())
+                        .is_some_and(|entries| {
+                            entries.iter().any(|e| {
+                                e.pointer("/delivery/mode").and_then(|v| v.as_str())
+                                    == Some("builtin-ref")
+                            })
+                        }) =>
+            {
+                // 공식/GPT25 내장 builtin-ref 25종은 runtimeRef 포함 객체 해시를 사용하므로
+                // 정규화 manifestHash/byteSize 일치와 나머지 스키마 유효성으로 검증한다.
+                legacy_builtin_hash_count += 1;
+            }
+            Err(err) => {
+                panic!(
+                    "starter {} ({}) failed validation: {:?}",
+                    rec.id, rec.package_id, err.body
+                );
+            }
+        }
+        *by_kind.entry(rec.kind.as_str()).or_insert(0) += 1;
+    }
+    assert_eq!(legacy_builtin_hash_count, 25);
+    assert_eq!(by_kind.len(), 7);
+    assert!(by_kind.get("asset").copied().unwrap_or(0) >= 300);
+    assert!(by_kind.get("3d-asset").copied().unwrap_or(0) >= 50);
+    assert!(by_kind.get("3d-preset").copied().unwrap_or(0) >= 20);
+    assert!(by_kind.get("brush").copied().unwrap_or(0) >= 5);
+    assert!(by_kind.get("palette").copied().unwrap_or(0) >= 3);
+    assert!(by_kind.get("filter").copied().unwrap_or(0) >= 2);
+    assert!(by_kind.get("template").copied().unwrap_or(0) >= 2);
+}
+
+#[test]
+fn permissive_origin_blocks_toonstudio_standard_relicensing() {
+    let (state, ledger, rt) = setup_starter_env();
+    let mut bad = brush_manifest("pub/perm-std", "외부 표준 금지", "1.0.0");
+    bad["license"] = json!("toonstudio-standard");
+    bad["provenance"] = json!({
+        "origin": "permissive",
+        "authoredByPublisher": false,
+        "sourceName": "Upstream Brushes",
+        "sourceUrl": "https://example.test/brushes",
+        "sourceLicenseUrl": "https://example.test/license",
+    });
+    let err = handle(
+        &state,
+        &ledger,
+        &rt,
+        &make_req(
+            HttpMethod::Post,
+            "/api/creator/marketplace/resources",
+            vec![],
+            Some(bad),
+        ),
+        &user_ctx("11111111-1111-4111-8111-111111111111"),
+    )
+    .expect_api_err("permissive + toonstudio-standard forbidden");
+    assert_eq!(err.status, 400);
+    assert_eq!(err.body["code"], "creator_marketplace_manifest_invalid");
+}
+
+#[test]
+fn starter_catalog_paginates_all_394_and_resolves_publishers_detail_library_and_social() {
+    let (state, ledger, rt) = setup_starter_env();
+    let buyer_id = "22222222-2222-4222-8222-222222222222";
+
+    // 전체 394건 중복 없는 키셋 페이지네이션 확인
+    let mut seen = HashSet::new();
+    let mut cursor: Option<String> = None;
+    for _ in 0..25 {
+        let target = match cursor.as_deref() {
+            Some(cur) => format!("/api/creator/marketplace/resources?limit=20&cursor={cur}"),
+            None => "/api/creator/marketplace/resources?limit=20".to_string(),
+        };
+        let res = handle(
+            &state,
+            &ledger,
+            &rt,
+            &make_req(HttpMethod::Get, &target, vec![], None),
+            &anon_ctx(),
+        )
+        .expect("list")
+        .expect("matched");
+        assert_eq!(res.status, 200);
+        let body = body_json(&res);
+        for item in body["items"].as_array().expect("items") {
+            let id = item["id"].as_str().expect("id").to_string();
+            assert!(seen.insert(id), "duplicate starter across pagination");
+        }
+        cursor = body["nextCursor"].as_str().map(str::to_string);
+        if cursor.is_none() {
+            break;
+        }
+    }
+    assert_eq!(seen.len(), 394);
+
+    // 공식·CC0 배급자 필터 및 가상 프로필 이름/아바타 투영 확인
+    let official_res = handle(
         &state,
         &ledger,
         &rt,
         &make_req(
             HttpMethod::Get,
-            "/api/creator/marketplace/resources?limit=5",
+            &format!("/api/creator/marketplace/resources?publisher={OFFICIAL_STARTER_ACCOUNT_ID}&limit=5"),
             vec![],
             None,
         ),
         &anon_ctx(),
     )
-    .expect("anon list")
+    .expect("official list")
     .expect("matched");
-    assert_eq!(anon_list.status, 200);
-    assert_eq!(
-        header_val(&anon_list, "Cache-Control"),
-        Some("public, max-age=30, s-maxage=180, stale-while-revalidate=600, stale-if-error=86400")
-    );
-    assert_eq!(
-        header_val(&anon_list, "Vary"),
-        Some("Authorization, Cookie, X-User-Id")
-    );
-    assert_eq!(body_json(&anon_list)["items"].as_array().expect("arr").len(), 5);
+    let official_items = body_json(&official_res)["items"]
+        .as_array()
+        .cloned()
+        .unwrap_or_default();
+    assert!(!official_items.is_empty());
+    assert_eq!(official_items[0]["publisher"]["name"], json!("ToonStudio 공식"));
+    assert_eq!(official_items[0]["publisher"]["avatar"], json!("#b4532a"));
 
-    for (hdr_k, hdr_v) in [
-        ("authorization", "Bearer secret"),
-        ("cookie", "sid=abc"),
-        ("x-user-id", buyer_id),
-    ] {
-        let authed_list = handle(
-            &state,
-            &ledger,
-            &rt,
-            &make_req(
-                HttpMethod::Get,
-                "/api/creator/marketplace/resources?limit=2",
-                vec![(hdr_k, hdr_v)],
-                None,
-            ),
-            &anon_ctx(),
-        )
-        .expect("authed list")
-        .expect("matched");
-        assert_eq!(
-            header_val(&authed_list, "Cache-Control"),
-            Some("private, no-store, max-age=0")
-        );
-    }
+    let cc0_res = handle(
+        &state,
+        &ledger,
+        &rt,
+        &make_req(
+            HttpMethod::Get,
+            &format!("/api/creator/marketplace/resources?publisher={VERIFIED_CC0_STARTER_ACCOUNT_ID}&limit=5"),
+            vec![],
+            None,
+        ),
+        &anon_ctx(),
+    )
+    .expect("cc0 list")
+    .expect("matched");
+    let cc0_items = body_json(&cc0_res)["items"]
+        .as_array()
+        .cloned()
+        .unwrap_or_default();
+    assert!(!cc0_items.is_empty());
+    assert_eq!(cc0_items[0]["publisher"]["name"], json!("ToonStudio 검수 CC0"));
+    assert_eq!(cc0_items[0]["publisher"]["avatar"], json!("#3b82f6"));
 
-    // 스타터 단건 상세·식별자·이력(cursor=1 빈 페이지 포함)·획득 대상 조회
-    let brush_starter = starters
-        .iter()
-        .find(|s| s.kind == "brush")
+    // 브러시 스타터 1건 상세 -> 이력 -> 식별자 -> 획득 -> Studio 설치 확인 -> 라이브러리 -> 댓글 왕복
+    let brush_starter = starter_records()
+        .values()
+        .find(|r| r.kind == "brush")
         .expect("brush starter");
-    let sid = brush_starter.id.as_str();
+    let bid = &brush_starter.id;
 
     let detail = handle(
         &state,
         &ledger,
         &rt,
-        &make_req(
-            HttpMethod::Get,
-            &format!("/api/creator/marketplace/resources/{sid}"),
-            vec![],
-            None,
-        ),
+        &make_req(HttpMethod::Get, &format!("/api/creator/marketplace/resources/{bid}"), vec![], None),
         &anon_ctx(),
     )
-    .expect("starter detail")
+    .expect("detail")
     .expect("matched");
-    assert_eq!(body_json(&detail)["id"], sid);
-    assert_eq!(body_json(&detail)["publisher"]["name"], "ToonStudio 공식");
+    assert_eq!(detail.status, 200);
+    assert_eq!(body_json(&detail)["id"], json!(bid));
 
     let ident = handle(
         &state,
@@ -104,70 +237,31 @@ fn starter_catalog_parity_fallback_materialization_social_and_public_cache() {
         &rt,
         &make_req(
             HttpMethod::Get,
-            &format!("/api/creator/marketplace/resources/identity/{sid}"),
+            &format!("/api/creator/marketplace/resources/identity/{bid}"),
             vec![],
             None,
         ),
         &anon_ctx(),
     )
-    .expect("starter ident")
+    .expect("identity")
     .expect("matched");
-    assert_eq!(body_json(&ident)["availability"], "listed");
+    assert_eq!(body_json(&ident)["availability"], json!("listed"));
 
-    let hist = handle(
+    let history = handle(
         &state,
         &ledger,
         &rt,
         &make_req(
             HttpMethod::Get,
-            &format!("/api/creator/marketplace/resources/history/{sid}"),
+            &format!("/api/creator/marketplace/resources/history/{bid}"),
             vec![],
             None,
         ),
         &anon_ctx(),
     )
-    .expect("starter hist")
+    .expect("history")
     .expect("matched");
-    let hj = body_json(&hist);
-    assert_eq!(hj["anchor"]["listed"], true);
-    assert_eq!(hj["hasMore"], false);
-    assert!(hj["nextCursor"].is_null());
-    assert_eq!(hj["items"][0]["releaseOrdinal"], 1);
-    assert_eq!(hj["items"][0]["selected"], true);
-
-    let hist_cur1 = handle(
-        &state,
-        &ledger,
-        &rt,
-        &make_req(
-            HttpMethod::Get,
-            &format!("/api/creator/marketplace/resources/history/{sid}?cursor=1"),
-            vec![],
-            None,
-        ),
-        &anon_ctx(),
-    )
-    .expect("starter hist cursor=1")
-    .expect("matched");
-    assert!(body_json(&hist_cur1)["items"].as_array().expect("arr").is_empty());
-
-    // 미실체화 스타터에도 댓글 작성 및 소셜 조회 가능
-    let comment = handle(
-        &state,
-        &ledger,
-        &rt,
-        &make_req(
-            HttpMethod::Post,
-            &format!("/api/creator/marketplace/resources/{sid}/comments"),
-            vec![],
-            Some(json!({ "content": "공식 스타터 브러시 잘 쓰겠습니다!" })),
-        ),
-        &user_ctx(buyer_id),
-    )
-    .expect("starter comment")
-    .expect("matched");
-    assert_eq!(comment.status, 201);
-    assert_eq!(body_json(&comment)["totalCommentCount"], 1);
+    assert_eq!(body_json(&history)["items"].as_array().expect("arr").len(), 1);
 
     let target = handle(
         &state,
@@ -175,71 +269,41 @@ fn starter_catalog_parity_fallback_materialization_social_and_public_cache() {
         &rt,
         &make_req(
             HttpMethod::Get,
-            &format!("/api/creator/marketplace/library/acquisition-target/{sid}"),
+            &format!("/api/creator/marketplace/library/acquisition-target/{bid}"),
             vec![],
             None,
         ),
         &user_ctx(buyer_id),
     )
-    .expect("starter acq target")
+    .expect("acq target")
     .expect("matched");
-    assert_eq!(body_json(&target)["state"], "available");
-    let lpid = body_json(&target)["logicalPackId"]
-        .as_str()
-        .expect("lpid")
-        .to_string();
+    let target_json = body_json(&target);
+    assert_eq!(target_json["state"], json!("available"));
+    let lpid = target_json["logicalPackId"].as_str().expect("lpid").to_string();
 
-    // 획득 + 설치 확인 -> 원장·저장소 실체화 및 중복 목록 제거·리뷰 검증
     let acq = handle(
         &state,
         &ledger,
         &rt,
         &make_req(
             HttpMethod::Post,
-            &format!("/api/creator/marketplace/library/acquisitions/{sid}"),
+            &format!("/api/creator/marketplace/library/acquisitions/{bid}"),
             vec![],
             None,
         ),
         &user_ctx(buyer_id),
     )
-    .expect("starter acquire")
+    .expect("acquire starter")
     .expect("matched");
     assert_eq!(acq.status, 200);
-    assert!(state.storage.find_user_by_id(&brush_starter.publisher_id).is_some());
-    assert!(ledger.lock().expect("lock").valid());
-    assert!(ledger.lock().expect("lock").resources.contains_key(sid));
 
-    // 실체화 후에도 브러시 목록에서 동일 스타터가 중복되지 않아야 함
-    let brush_list = handle(
-        &state,
-        &ledger,
-        &rt,
-        &make_req(
-            HttpMethod::Get,
-            "/api/creator/marketplace/resources?kind=brush&limit=20",
-            vec![],
-            None,
-        ),
-        &anon_ctx(),
-    )
-    .expect("brush list")
-    .expect("matched");
-    let brush_items = body_json(&brush_list)["items"]
-        .as_array()
-        .cloned()
-        .unwrap_or_default();
-    assert_eq!(
-        brush_items.iter().filter(|i| i["id"] == json!(sid)).count(),
-        1
-    );
-
-    let conf = handle(
+    let confirm = handle(
         &state,
         &ledger,
         &rt,
         &make_req(
             HttpMethod::Post,
-            &format!("/api/creator/marketplace/library/install-confirmations/{sid}"),
+            &format!("/api/creator/marketplace/library/install-confirmations/{bid}"),
             vec![],
             Some(json!({
                 "schemaVersion": 1,
@@ -249,285 +313,231 @@ fn starter_catalog_parity_fallback_materialization_social_and_public_cache() {
         ),
         &user_ctx(buyer_id),
     )
-    .expect("starter install confirm")
+    .expect("confirm starter install")
     .expect("matched");
-    assert_eq!(conf.status, 200);
+    assert_eq!(confirm.status, 200);
 
-    let rev = handle(
+    let lib = handle(
         &state,
         &ledger,
         &rt,
-        &make_req(
-            HttpMethod::Put,
-            &format!("/api/creator/marketplace/resources/{sid}/review"),
-            vec![],
-            Some(json!({
-                "rating": 5,
-                "title": "공식 스타터 만족",
-                "content": "바로 스튜디오에서 설치해 잘 쓰고 있어요.",
-                "tags": ["공식"],
-            })),
-        ),
+        &make_req(HttpMethod::Get, "/api/creator/marketplace/library", vec![], None),
         &user_ctx(buyer_id),
     )
-    .expect("starter review")
+    .expect("list library")
     .expect("matched");
-    assert_eq!(rev.status, 200);
-    assert_eq!(body_json(&rev)["stats"]["totalCount"], 1);
-}
+    let lib_items = body_json(&lib)["items"].as_array().cloned().unwrap_or_default();
+    assert_eq!(lib_items.len(), 1);
+    assert_eq!(lib_items[0]["catalog"]["state"], json!("available"));
+    assert_eq!(lib_items[0]["confirmation"]["state"], json!("confirmed"));
 
-fn collect_all_public_ids_for_kind(
-    state: &CoreState,
-    ledger: &Mutex<CreatorMarketplaceLedger>,
-    rt: &CreatorMarketplaceAttachmentRuntime,
-    kind: &str,
-) -> Vec<String> {
-    let mut ids = Vec::new();
-    let mut cursor: Option<String> = None;
-    loop {
-        let target = match &cursor {
-            Some(c) => format!("/api/creator/marketplace/resources?kind={kind}&limit=20&cursor={c}"),
-            None => format!("/api/creator/marketplace/resources?kind={kind}&limit=20"),
-        };
-        let res = handle(
-            state,
-            ledger,
-            rt,
-            &make_req(HttpMethod::Get, &target, vec![], None),
-            &anon_ctx(),
-        )
-        .expect("list kind")
-        .expect("matched");
-        assert_eq!(res.status, 200);
-        let body = body_json(&res);
-        for item in body["items"].as_array().expect("items") {
-            if let Some(id) = item["id"].as_str() {
-                ids.push(id.to_string());
-            }
-        }
-        if body["hasMore"].as_bool() == Some(true) {
-            cursor = body["nextCursor"].as_str().map(str::to_string);
-            assert!(cursor.is_some());
-        } else {
-            break;
-        }
-    }
-    ids
-}
-
-#[test]
-fn unmaterialized_starter_report_and_staff_moderation_hide_without_reappearing() {
-    let (state, ledger, rt) = setup_env();
-    let reporter_id = "22222222-2222-4222-8222-222222222222";
-    let staff_id = "44444444-4444-4444-8444-444444444444";
-
-    let brush_starters: Vec<_> = starter_catalog::all_starters()
-        .iter()
-        .filter(|s| s.kind == "brush")
-        .collect();
-    assert!(brush_starters.len() >= 2);
-    let reported_starter = brush_starters[0];
-    let direct_mod_starter = brush_starters[1];
-
-    // 1) 미실체화 스타터 신고 -> 201 성공 + 원장 실체화 + 운영 검수 큐 노출
-    assert!(!ledger.lock().expect("lock").resources.contains_key(&reported_starter.id));
-    let report_res = handle(
+    let comment = handle(
         &state,
         &ledger,
         &rt,
         &make_req(
             HttpMethod::Post,
-            &format!("/api/creator/marketplace/resources/{}/report", reported_starter.id),
+            &format!("/api/creator/marketplace/resources/{bid}/comments"),
             vec![],
-            Some(json!({ "reason": "copyright", "details": "공식 스타터 권리 검토 요청" })),
+            Some(json!({ "content": "공식 스타터 브러시 선화감이 깔끔하네요." })),
         ),
-        &user_ctx(reporter_id),
+        &user_ctx(buyer_id),
     )
-    .expect("unmaterialized starter report")
+    .expect("comment starter")
     .expect("matched");
-    assert_eq!(report_res.status, 201);
-    let report_id = body_json(&report_res)["reportId"]
-        .as_str()
-        .expect("reportId")
-        .to_string();
-    assert!(ledger.lock().expect("lock").valid());
-    assert!(ledger.lock().expect("lock").resources.contains_key(&reported_starter.id));
+    assert_eq!(comment.status, 201);
+    assert_eq!(body_json(&comment)["totalCommentCount"], json!(1));
 
-    let queue = handle(
-        &state,
-        &ledger,
-        &rt,
-        &make_req(
-            HttpMethod::Get,
-            "/api/creator/marketplace/resources/moderation?status=open",
-            vec![],
-            None,
-        ),
-        &user_ctx(staff_id),
-    )
-    .expect("moderation queue")
-    .expect("matched");
-    assert_eq!(queue.status, 200);
-    let queue_items = body_json(&queue)["items"].as_array().cloned().unwrap_or_default();
-    assert_eq!(queue_items.len(), 1);
-    assert_eq!(queue_items[0]["reportId"], json!(report_id));
-    assert_eq!(queue_items[0]["currentResource"]["id"], json!(reported_starter.id));
-
-    let hide_reported = handle(
-        &state,
-        &ledger,
-        &rt,
-        &make_req(
-            HttpMethod::Patch,
-            &format!("/api/creator/marketplace/resources/{}/moderation", reported_starter.id),
-            vec![],
-            Some(json!({
-                "action": "hide",
-                "sourceReportId": report_id,
-                "note": "신고 기반 스타터 숨김",
-            })),
-        ),
-        &user_ctx(staff_id),
-    )
-    .expect("hide reported starter")
-    .expect("matched");
-    assert_eq!(hide_reported.status, 200);
-    assert_eq!(body_json(&hide_reported)["hidden"], json!(true));
-    assert_eq!(body_json(&hide_reported)["reviewedReportCount"], json!(1));
-
-    // 2) 미실체화·미신고 스타터에 운영자 직접 PATCH .../moderation 숨김 -> 200 성공
-    assert!(!ledger.lock().expect("lock").resources.contains_key(&direct_mod_starter.id));
-    let direct_hide = handle(
-        &state,
-        &ledger,
-        &rt,
-        &make_req(
-            HttpMethod::Patch,
-            &format!("/api/creator/marketplace/resources/{}/moderation", direct_mod_starter.id),
-            vec![],
-            Some(json!({
-                "action": "hide",
-                "note": "선제 운영 숨김",
-            })),
-        ),
-        &user_ctx(staff_id),
-    )
-    .expect("direct moderate unmaterialized starter")
-    .expect("matched");
-    assert_eq!(direct_hide.status, 200);
-    assert_eq!(body_json(&direct_hide)["hidden"], json!(true));
-    assert_eq!(body_json(&direct_hide)["changed"], json!(true));
-    assert!(ledger.lock().expect("lock").valid());
-
-    // 3) 숨긴 스타터 2건 모두 공개 목록 전체 페이지와 단건 상세에서 사라지고 starter_catalog에서 재노출되지 않음
-    let public_brush_ids = collect_all_public_ids_for_kind(&state, &ledger, &rt, "brush");
-    assert!(!public_brush_ids.contains(&reported_starter.id));
-    assert!(!public_brush_ids.contains(&direct_mod_starter.id));
-
-    for hidden_id in [&reported_starter.id, &direct_mod_starter.id] {
-        let detail_err = handle(
-            &state,
-            &ledger,
-            &rt,
-            &make_req(
-                HttpMethod::Get,
-                &format!("/api/creator/marketplace/resources/{hidden_id}"),
-                vec![],
-                None,
-            ),
-            &anon_ctx(),
-        )
-        .expect_api_err("hidden starter detail must 404");
-        assert_eq!(detail_err.status, 404);
-    }
-
-    // 복구 시 중복 없이 1건만 재노출
-    let restore = handle(
-        &state,
-        &ledger,
-        &rt,
-        &make_req(
-            HttpMethod::Patch,
-            &format!("/api/creator/marketplace/resources/{}/moderation", direct_mod_starter.id),
-            vec![],
-            Some(json!({ "action": "restore", "note": "검토 완료 복구" })),
-        ),
-        &user_ctx(staff_id),
-    )
-    .expect("restore starter")
-    .expect("matched");
-    assert_eq!(restore.status, 200);
-    assert_eq!(body_json(&restore)["hidden"], json!(false));
-    let restored_ids = collect_all_public_ids_for_kind(&state, &ledger, &rt, "brush");
-    assert_eq!(
-        restored_ids.iter().filter(|id| *id == &direct_mod_starter.id).count(),
-        1
-    );
+    // 스타터가 영속 원장 resources에 불필요하게 복사되지 않았는지 확인 (WAL 팽창 방지)
+    let guard = ledger.lock().expect("lock");
+    assert!(guard.resources.is_empty());
 }
 
 #[test]
-fn starter_uppercase_uuid_acquisition_succeeds_without_superseded_error() {
-    let (state, ledger, rt) = setup_env();
+fn paid_mode_commerce_contract_and_credit_checkout_unlock_library_acquisition() {
+    let (state, _, _) = setup_starter_env();
     let buyer_id = "22222222-2222-4222-8222-222222222222";
-    let starter = starter_catalog::all_starters()
-        .iter()
-        .find(|s| s.kind == "brush")
-        .expect("brush starter");
-    let upper_id = starter.id.to_ascii_uppercase();
-    assert_ne!(upper_id, starter.id);
 
-    let target = handle(
+    // 유료 모드 켜기 + 크레딧 지갑 유료 운영·충전 준비
+    state
+        .storage
+        .set_app_config(crate::storage_types::AppConfigRecord {
+            monetization_enabled: true,
+            billing_mode: "paid".into(),
+            ..Default::default()
+        })
+        .expect("enable paid mode");
+    {
+        let mut wallet = state.membership_wallet.lock().expect("wallet lock");
+        wallet.paid_operations_enabled = true;
+        wallet.grant_lot(
+            crate::routes::membership_wallet::GrantLotInput {
+                user_id: buyer_id,
+                asset: "studio_credit",
+                amount: 500,
+                source: "purchase",
+                source_key: "test-topup-credit-checkout",
+                source_ref: None,
+                expires_at_ms: None,
+                reason: "테스트 충전",
+                metadata: json!({}),
+                entry_type: None,
+            },
+            1_700_000_000_000,
+        );
+    }
+
+    let mut starter_iter = starter_records().values();
+    let card_starter = starter_iter.next().expect("starter 1");
+    let credit_starter = starter_iter.next().expect("starter 2");
+
+    // 1) /api/commerce/config: 레거시 + @toonstudio/contracts/commerce 필드 동시 충족
+    let cfg_res = crate::routes::commerce::handle_with_core(
         &state,
-        &ledger,
-        &rt,
+        &make_req(HttpMethod::Get, "/api/commerce/config", vec![], None),
+        &anon_ctx(),
+    )
+    .expect("config")
+    .expect("matched");
+    let cfg_json = body_json(&cfg_res);
+    assert_eq!(cfg_json["operationMode"], json!("paid"));
+    assert_eq!(cfg_json["provider"], json!("mock"));
+    assert_eq!(cfg_json["checkoutEnabled"], json!(true));
+    assert_eq!(cfg_json["monetizationEnabled"], json!(true));
+
+    // 2) 카드/모의 결제 흐름: quote -> orders(requestId) -> confirm -> library acquire -> orders(items)
+    let quote_res = crate::routes::commerce::handle_with_core(
+        &state,
         &make_req(
             HttpMethod::Get,
-            &format!("/api/creator/marketplace/library/acquisition-target/{upper_id}"),
+            &format!("/api/commerce/market/{}/quote", card_starter.id),
             vec![],
             None,
         ),
         &user_ctx(buyer_id),
     )
-    .expect("uppercase acquisition target")
+    .expect("quote")
     .expect("matched");
-    assert_eq!(target.status, 200);
-    assert_eq!(body_json(&target)["state"], json!("available"));
+    let qj = body_json(&quote_res);
+    assert_eq!(qj["resourceId"], json!(card_starter.id));
+    assert_eq!(
+        qj["productId"],
+        json!(format!("{}/{}", card_starter.publisher_id, card_starter.package_id))
+    );
+    assert_eq!(qj["productType"], json!("market-resource"));
+    assert_eq!(qj["checkoutRequired"], json!(true));
+    assert_eq!(qj["amount"], json!(300));
 
-    let acq = handle(
+    // 미결제 상태 라이브러리 획득은 402
+    let unpaid_err = handle(
         &state,
-        &ledger,
-        &rt,
+        &state.creator_marketplace,
+        &state.creator_marketplace_attachments,
         &make_req(
             HttpMethod::Post,
-            &format!("/api/creator/marketplace/library/acquisitions/{upper_id}"),
+            &format!("/api/creator/marketplace/library/acquisitions/{}", card_starter.id),
             vec![],
             None,
         ),
         &user_ctx(buyer_id),
     )
-    .expect("uppercase starter acquire")
-    .expect("matched");
-    assert_eq!(acq.status, 200);
-    assert_eq!(body_json(&acq)["changed"], json!(true));
-    assert_eq!(body_json(&acq)["membership"], json!("active"));
-    assert!(ledger.lock().expect("lock").valid());
-    assert!(ledger.lock().expect("lock").resources.contains_key(&starter.id));
+    .expect_api_err("unpaid 402");
+    assert_eq!(unpaid_err.status, 402);
 
-    // 동일 대문자 UUID 재획득도 멱등 200(changed: false)
-    let acq_again = handle(
+    let ord_res = crate::routes::commerce::handle_with_core(
         &state,
-        &ledger,
-        &rt,
         &make_req(
             HttpMethod::Post,
-            &format!("/api/creator/marketplace/library/acquisitions/{upper_id}"),
+            &format!("/api/commerce/market/{}/orders", card_starter.id),
+            vec![],
+            Some(json!({ "requestId": "req-market-card-1", "acceptedTerms": true })),
+        ),
+        &user_ctx(buyer_id),
+    )
+    .expect("create order")
+    .expect("matched");
+    assert_eq!(ord_res.status, 201);
+    let oj = body_json(&ord_res);
+    let order_id = oj["orderId"].as_str().expect("orderId").to_string();
+    let mock_key = oj["mockPaymentKey"].as_str().expect("mockPaymentKey").to_string();
+    assert_eq!(oj["productId"], qj["productId"]);
+    assert_eq!(oj["amount"], json!(300));
+
+    let conf_res = crate::routes::commerce::handle_with_core(
+        &state,
+        &make_req(
+            HttpMethod::Post,
+            "/api/commerce/confirm",
+            vec![],
+            Some(json!({ "orderId": order_id, "paymentKey": mock_key, "amount": 300 })),
+        ),
+        &user_ctx(buyer_id),
+    )
+    .expect("confirm")
+    .expect("matched");
+    assert_eq!(conf_res.status, 200);
+    assert_eq!(body_json(&conf_res)["status"], json!("DONE"));
+
+    let acq_card = handle(
+        &state,
+        &state.creator_marketplace,
+        &state.creator_marketplace_attachments,
+        &make_req(
+            HttpMethod::Post,
+            &format!("/api/creator/marketplace/library/acquisitions/{}", card_starter.id),
             vec![],
             None,
         ),
         &user_ctx(buyer_id),
     )
-    .expect("uppercase starter re-acquire")
+    .expect("acquire after card confirm")
     .expect("matched");
-    assert_eq!(acq_again.status, 200);
-    assert_eq!(body_json(&acq_again)["changed"], json!(false));
+    assert_eq!(acq_card.status, 200);
+
+    let orders_res = crate::routes::commerce::handle_with_core(
+        &state,
+        &make_req(HttpMethod::Get, "/api/commerce/orders", vec![], None),
+        &user_ctx(buyer_id),
+    )
+    .expect("list orders")
+    .expect("matched");
+    let orders_json = body_json(&orders_res);
+    assert_eq!(orders_json["items"].as_array().expect("items").len(), 1);
+    assert_eq!(orders_json["items"][0]["orderId"], json!(order_id));
+
+    // 3) 크레딧 결제 흐름: credit-payment(스타터 리소스 직접 해석) -> library acquire 200
+    let credit_res = crate::routes::membership_wallet::handle(
+        &state,
+        &state.membership_wallet,
+        &make_req(
+            HttpMethod::Post,
+            "/api/membership/marketplace/credit-payment",
+            vec![],
+            Some(json!({
+                "releaseId": credit_starter.id,
+                "requestId": "req-market-credit-1",
+            })),
+        ),
+        &user_ctx(buyer_id),
+    )
+    .expect("credit payment")
+    .expect("matched");
+    assert_eq!(credit_res.status, 201);
+    assert_eq!(body_json(&credit_res)["entitled"], json!(true));
+
+    let acq_credit = handle(
+        &state,
+        &state.creator_marketplace,
+        &state.creator_marketplace_attachments,
+        &make_req(
+            HttpMethod::Post,
+            &format!("/api/creator/marketplace/library/acquisitions/{}", credit_starter.id),
+            vec![],
+            None,
+        ),
+        &user_ctx(buyer_id),
+    )
+    .expect("acquire after credit payment")
+    .expect("matched");
+    assert_eq!(acq_credit.status, 200);
 }

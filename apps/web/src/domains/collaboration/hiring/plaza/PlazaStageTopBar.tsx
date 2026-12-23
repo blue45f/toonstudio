@@ -183,7 +183,7 @@ export const PlazaStageTopBar = memo(function PlazaStageTopBar({
                     aria-pressed={active}
                     title={pc(copyKey)}
                     onClick={() => onChangeLighting(id)}
-                    className={`${PILL} ${
+                    className={`${PILL} min-w-11 justify-center ${
                       active
                         ? "border-accent bg-accent-soft font-semibold text-fg"
                         : "border-line bg-canvas text-fg-2 hover:border-line-strong hover:bg-card hover:text-fg"

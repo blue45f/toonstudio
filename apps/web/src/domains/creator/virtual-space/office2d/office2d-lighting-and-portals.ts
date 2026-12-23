@@ -1,3 +1,4 @@
+import type { StudioVirtualDayPhasePreference } from "../studio-virtual-space-environment-preference";
 import type { StudioSpaceThemeKey } from "../studio-virtual-space-theme";
 import type { Office2dVisibleRect } from "./office2d-camera";
 import { office2dRoundRect, paintOffice2dFallbackObject, type Office2dCanvas2D } from "./office2d-procedural-art";
@@ -5,6 +6,25 @@ import type { Office2dDrawable, Office2dPropVisual } from "./office2d-renderer";
 import type { Office2dScene } from "./office2d-scene";
 import { OFFICE2D_SPRITE_SPECS, office2dObjectUrl } from "./office2d-sprite-catalog";
 import { office2dThemeLightingProfile } from "./office2d-theme-tint";
+
+/** 환경 설정의 시간대(새벽·낮·노을·밤)를 2D 캔버스 주광 계수(0~1)로 환산한다. "auto"는 기존 주야 주기를 유지한다. */
+export function resolveOffice2dDaylightForPreference(
+  dayPhase: StudioVirtualDayPhasePreference | null | undefined,
+  cycleDaylight: number,
+): number {
+  switch (dayPhase) {
+    case "dawn":
+      return 0.64;
+    case "day":
+      return 1;
+    case "dusk":
+      return 0.46;
+    case "night":
+      return 0.16;
+    default:
+      return cycleDaylight;
+  }
+}
 
 function withAlpha(hex: string, alpha: number): string {
   const value = Number.parseInt(hex.replace("#", ""), 16);
@@ -110,15 +130,31 @@ export function paintOffice2dLighting(
   reducedMotion: boolean,
   visible: Office2dVisibleRect,
   spaceTheme?: StudioSpaceThemeKey | null,
+  dayPhase?: StudioVirtualDayPhasePreference | null,
 ): void {
   const profile = office2dThemeLightingProfile(spaceTheme);
   const clockNight = Math.max(0, Math.min(1, 1 - daylight));
   const night = Math.max(clockNight, profile.minNightFactor);
+  const viewW = visible.maxX - visible.minX;
+  const viewH = visible.maxY - visible.minY;
+  if (dayPhase === "dusk") {
+    ctx.fillStyle = "rgba(196, 104, 46, 0.14)";
+    ctx.fillRect(visible.minX, visible.minY, viewW, viewH);
+  } else if (dayPhase === "dawn") {
+    ctx.fillStyle = "rgba(88, 108, 162, 0.12)";
+    ctx.fillRect(visible.minX, visible.minY, viewW, viewH);
+  }
   if (night > 0.02) {
     const shadeAlpha = clockNight > 0.02 ? 0.38 * night : Math.min(0.2, 0.42 * profile.minNightFactor);
     ctx.fillStyle = `rgba(${profile.nightTintRgb}, ${shadeAlpha})`;
-    ctx.fillRect(visible.minX, visible.minY, visible.maxX - visible.minX, visible.maxY - visible.minY);
+    ctx.fillRect(visible.minX, visible.minY, viewW, viewH);
   }
+  const windowRgb = dayPhase === "dusk"
+    ? "255, 184, 108"
+    : dayPhase === "dawn"
+      ? "255, 214, 188"
+      : profile.windowRgb;
+  const windowBoost = dayPhase === "dusk" ? 1.55 : dayPhase === "dawn" ? 1.3 : 1;
   ctx.globalCompositeOperation = "lighter";
   for (const light of scene.lights) {
     if (
@@ -130,11 +166,11 @@ export function paintOffice2dLighting(
       continue;
     }
     if (light.kind === "window") {
-      const strength = 0.1 * Math.max(0.25, daylight);
+      const strength = 0.1 * Math.max(0.25, daylight) * windowBoost;
       if (strength < 0.01) continue;
       const gradient = ctx.createLinearGradient(0, light.y - 60, 0, light.y + light.radius);
-      gradient.addColorStop(0, `rgba(${profile.windowRgb}, ${strength})`);
-      gradient.addColorStop(1, `rgba(${profile.windowRgb}, 0)`);
+      gradient.addColorStop(0, `rgba(${windowRgb}, ${strength})`);
+      gradient.addColorStop(1, `rgba(${windowRgb}, 0)`);
       ctx.fillStyle = gradient;
       ctx.beginPath();
       ctx.moveTo(light.x - 40, light.y - 60);

@@ -158,7 +158,7 @@ pub fn validate_publish_manifest(raw: &Map<String, Value>) -> Result<ValidatedMa
     if provenance_origin == "permissive"
         && matches!(
             license.as_str(),
-            "toonspectrum-standard" | "toonstudio-standard"
+            "toonstudio-standard" | "toonspectrum-standard"
         )
     {
         return Err(manifest_err(

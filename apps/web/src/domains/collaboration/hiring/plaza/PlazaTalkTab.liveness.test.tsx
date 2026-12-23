@@ -57,9 +57,14 @@ describe("대화 탭의 상태 글은 셸의 연결 상태 하나를 따른다",
     expect(reload).toHaveBeenCalledTimes(1);
   });
 
-  it("광장이 살아 있고 대화가 비었으면 빈 대화 문장", () => {
+  it("광장이 살아 있고 대화가 비었으면 빈 대화 문장과 원클릭 초안 시작 칩을 보여 주고 클릭 시 전송 없이 입력창만 채운다", () => {
     talk = talkResult("ready");
     renderTab("polling");
     expect(text()).toContain("아직 대화가 없어요");
+    expect(screen.getByTestId("plaza-talk-empty-cafe")).toBeTruthy();
+    fireEvent.click(screen.getByTestId("plaza-talk-starter-ink"));
+    const input = screen.getByRole("textbox") as HTMLTextAreaElement;
+    expect(input.value.trim().length).toBeGreaterThan(0);
+    expect(talk.send).not.toHaveBeenCalled();
   });
 });

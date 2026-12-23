@@ -11,6 +11,7 @@ import { MarketCloudLibraryPage } from "./MarketCloudLibraryPage";
 import { MARKET_LIBRARY_EVENT } from "../hooks/use-market-library";
 
 import type { CreatorMarketplaceCloudLibraryItem, CreatorMarketplaceCloudLibraryPage } from "@/shared/lib/creator-marketplace-cloud-library-contract";
+import type { CreatorMarketplaceResourceRecord } from "@/shared/lib/creator-marketplace-resource-contract";
 
 import { useToastStore } from "@/shared/lib/toast-store";
 import {
@@ -22,9 +23,10 @@ function openMore() {
   fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
 }
 
-const api = vi.hoisted(() => ({ session: vi.fn(), list: vi.fn(), archive: vi.fn() }));
+const api = vi.hoisted(() => ({ session: vi.fn(), list: vi.fn(), archive: vi.fn(), getResource: vi.fn() }));
 vi.mock("@/domains/auth/public/session/auth-session-store", () => ({ useSession: api.session }));
 vi.mock("@/platform/creator-marketplace-client", () => ({
+  getCreatorMarketplaceResource: api.getResource,
   listCreatorMarketplaceCloudLibrary: api.list,
   setCreatorMarketplaceCloudLibraryArchived: api.archive,
 }));
@@ -510,5 +512,83 @@ describe("계정 라이브러리에서 원래 원고로 복귀", () => {
     });
     expect(await screen.findByRole("heading", { name: "방금 설치 확인된 소재" })).toBeTruthy();
     expect(api.list).toHaveBeenCalledTimes(2);
+  });
+});
+
+function fullPreviewRecord(id: string, name: string): CreatorMarketplaceResourceRecord {
+  return {
+    schemaVersion: 1,
+    id,
+    packageId: `pack/${name}`,
+    name,
+    description: `${name} 상세 미리보기 설명`,
+    kind: "3d-asset",
+    resourceVersion: "2.0.0",
+    minimumStudioVersion: "0.1.0",
+    tags: ["3D"],
+    license: "cc0-1.0",
+    attributionText: "",
+    containsAi: false,
+    provenance: { origin: "original", authoredByPublisher: true },
+    compatibility: { engines: ["canvas2d"] },
+    entries: [],
+    manifestHash: "2".repeat(64),
+    manifestByteSize: 1024,
+    publisher: { id: ["00000000", "0000", "4000", "8000", "000000000001"].join("-"), name: "ToonStudio 공식", avatar: "#b4532a" },
+    createdAt: "2026-09-07T00:00:00Z",
+    updatedAt: "2026-09-07T00:00:00Z",
+    isOwner: false,
+    access: "free",
+  };
+}
+
+describe("내 소재 카드 빠른 미리보기", () => {
+  it("공개 카드에서 미리보기를 누르면 리소스를 조회해 다이얼로그를 열고 재클릭 시 캐시를 재사용한다", async () => {
+    const owned = item("미리보기 성검");
+    if (owned.catalog.state !== "available") throw new Error("expected available head");
+    const headId = owned.catalog.head.id;
+    const pending = deferred<CreatorMarketplaceResourceRecord>();
+    api.list.mockResolvedValue(page([owned]));
+    api.getResource.mockReturnValueOnce(pending.promise);
+
+    render(view());
+    const card = within((await screen.findByRole("heading", { name: "미리보기 성검" })).closest("li")!);
+    const previewButton = card.getByRole("button", { name: "미리보기" });
+    expect(previewButton.className).toContain("min-h-11");
+
+    fireEvent.click(previewButton);
+    expect(card.getByRole("button", { name: "미리보기 불러오는 중" })).toHaveProperty("disabled", true);
+    expect(api.getResource).toHaveBeenCalledWith(headId, expect.any(AbortSignal));
+
+    await act(async () => pending.resolve(fullPreviewRecord(headId, "미리보기 성검")));
+    const dialog = screen.getByTestId("market-quick-preview-dialog");
+    expect(dialog.hasAttribute("open")).toBe(true);
+    expect(within(dialog).getByText("미리보기 성검 상세 미리보기 설명")).toBeTruthy();
+
+    fireEvent.click(within(dialog).getByRole("button", { name: "빠른 미리보기 닫기" }));
+    expect(dialog.hasAttribute("open")).toBe(false);
+
+    fireEvent.click(card.getByRole("button", { name: "미리보기" }));
+    expect(dialog.hasAttribute("open")).toBe(true);
+    expect(api.getResource).toHaveBeenCalledTimes(1);
+  });
+
+  it("미리보기 조회에 실패하면 오류 배너를 표시하고 비공개 카드에는 미리보기 버튼을 숨긴다", async () => {
+    const available = item("실패 에셋");
+    const unavailable: CreatorMarketplaceCloudLibraryItem = {
+      ...item("비공개 에셋"),
+      catalog: { state: "unavailable", reason: "removed" },
+    };
+    api.list.mockResolvedValue(page([available, unavailable]));
+    api.getResource.mockRejectedValueOnce(new Error("preview network error"));
+
+    render(view());
+    const availableCard = within((await screen.findByRole("heading", { name: "실패 에셋" })).closest("li")!);
+    const unavailableCard = within(screen.getByRole("heading", { name: "비공개 에셋" }).closest("li")!);
+    expect(unavailableCard.queryByRole("button", { name: "미리보기" })).toBeNull();
+
+    fireEvent.click(availableCard.getByRole("button", { name: "미리보기" }));
+    expect(await screen.findByRole("alert")).toBeTruthy();
+    expect(availableCard.getByRole("button", { name: "미리보기" })).toHaveProperty("disabled", false);
   });
 });
