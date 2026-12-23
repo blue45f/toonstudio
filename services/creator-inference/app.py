@@ -87,9 +87,12 @@ class Runtime:
                     part=directory/f'{i}.part'
                     if not part.exists(): raise HTTPException(409,'Upload is incomplete')
                     data=part.read_bytes();digest.update(data);output.write(data)
-            if target.stat().st_size!=spec['bytes'] or digest.hexdigest()!=spec['sha256']: target.unlink(missing_ok=True);raise ValueError('Upload integrity check failed')
-            if spec['mime']=='model/gltf-binary': validate_glb(target);target.replace(directory/'input.glb')
-            else: normalize_image(target,directory/'input.png');target.unlink(missing_ok=True)
+            try:
+                if target.stat().st_size!=spec['bytes'] or digest.hexdigest()!=spec['sha256']: raise ValueError('Upload integrity check failed')
+                if spec['mime']=='model/gltf-binary': validate_glb(target);target.replace(directory/'input.glb')
+                else: normalize_image(target,directory/'input.png')
+            finally:
+                target.unlink(missing_ok=True)
             for part in directory.glob('*.part'): part.unlink()
             self.db.execute("UPDATE uploads SET state='ready' WHERE id=?",(resource,));self.db.commit()
         return {'id':resource,'state':'ready'}
@@ -191,7 +194,7 @@ class Runtime:
                     if path.suffix=='.glb':validate_glb(path)
                     if path.suffix=='.png':
                         from PIL import Image
-                        with Image.open(path) as image:image.verify()
+                        with Image.open(path, formats=('PNG',)) as image:image.verify()
                     if path.suffix=='.mp4' and path.read_bytes()[4:8]!=b'ftyp':raise ValueError('Invalid MP4 output')
                     artifacts.append({'name':name,'bytes':path.stat().st_size,'mime':MIME[path.suffix],'sha256':hashlib.sha256(path.read_bytes()).hexdigest()})
                 if not artifacts:raise ValueError('Inference produced no output')

@@ -2,12 +2,13 @@
 from __future__ import annotations
 import base64, hashlib, io, json, math, re, struct
 from pathlib import Path
-from PIL import Image, ImageOps
+from PIL import Image, ImageOps, UnidentifiedImageError
 
 CHUNK_SIZE = 1024 * 1024
 MAX_UPLOAD = 32 * CHUNK_SIZE
 MODES = {'image-to-video', 'image-to-3d', 'model-to-2d', 'storyboard-images'}
 MIMES = {'image/png', 'image/jpeg', 'image/webp', 'model/gltf-binary'}
+IMAGE_FORMATS = ('PNG', 'JPEG', 'WEBP')
 ID = re.compile(r'^[a-f0-9]{32}$')
 HEX = re.compile(r'^[a-f0-9]{64}$')
 Image.MAX_IMAGE_PIXELS = 16_000_000
@@ -89,8 +90,12 @@ def validate_glb(path: Path):
     return document
 
 def normalize_image(source: Path, destination: Path):
-    with Image.open(source) as image:
-        if image.format not in {'PNG', 'JPEG', 'WEBP'} or image.width * image.height > 16_000_000 or getattr(image, 'is_animated', False): raise ValueError('Unsupported image dimensions or animation')
+    try:
+        image_handle = Image.open(source, formats=IMAGE_FORMATS)
+    except (UnidentifiedImageError, Image.DecompressionBombError) as error:
+        raise ValueError('Only PNG, JPEG, and WebP images are supported') from error
+    with image_handle as image:
+        if image.format not in IMAGE_FORMATS or image.width * image.height > 16_000_000 or getattr(image, 'is_animated', False): raise ValueError('Unsupported image dimensions or animation')
         image = ImageOps.exif_transpose(image).convert('RGBA')
         image.thumbnail((2048, 2048))
         image.save(destination, format='PNG')
