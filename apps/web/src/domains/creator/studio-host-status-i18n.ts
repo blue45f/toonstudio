@@ -10,6 +10,10 @@
 import { registerI18nLocaleEntries } from "@/shared/lib/i18n";
 
 registerI18nLocaleEntries("ko", {
+  "studio.hostStatus.marketplaceFilterPreviewFailed": "필터 미리보기를 열지 못했어요. 상단 오류 안내를 확인해 주세요.",
+  "studio.hostStatus.marketplace3dModelOpenFailed": "3D 모델을 열지 못했어요.",
+  "studio.hostStatus.marketplace3dModelOpening": "“{name}” 3D 모델을 편집기에 불러오고 있어요…",
+  "studio.hostStatus.marketplace3dModelOpened": "“{name}” 3D 모델을 편집기에 열었어요. 구도를 맞춘 뒤 컷에 삽입하세요.",
   "studio.hostStatus.initialRecoveryPending": "저장된 그림을 확인한 뒤 그릴 수 있어요. 복구 안내에서 다시 이어 열거나, 확인에 실패했다면 새로고침해 주세요.",
   "studio.hostStatus.abrImportRedirect": "ABR 브러시 팩은 ‘내 브러시’의 가져오기에서 변환해요.",
   "studio.hostStatus.accountInstallSyncFailed": "계정 라이브러리 설치 확인을 동기화하지 못했어요.",
@@ -183,6 +187,10 @@ registerI18nLocaleEntries("ko", {
 });
 
 registerI18nLocaleEntries("en", {
+  "studio.hostStatus.marketplaceFilterPreviewFailed": "Could not open the filter preview. Check the error message at the top.",
+  "studio.hostStatus.marketplace3dModelOpenFailed": "Could not open the 3D model.",
+  "studio.hostStatus.marketplace3dModelOpening": "Opening the “{name}” 3D model in the editor…",
+  "studio.hostStatus.marketplace3dModelOpened": "Opened the “{name}” 3D model in the editor. Adjust the composition, then insert it into the cut.",
   "studio.hostStatus.initialRecoveryPending": "You can draw after the saved drawing has been checked. Reopen it from the recovery notice, or refresh if verification failed.",
   "studio.hostStatus.abrImportRedirect": "ABR brush packs are converted from the import option in 'My brushes'.",
   "studio.hostStatus.accountInstallSyncFailed": "The account library install confirmation could not be synced.",

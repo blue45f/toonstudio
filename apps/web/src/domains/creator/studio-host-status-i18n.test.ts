@@ -1,6 +1,9 @@
 import { readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
+import { translateNow, useI18n } from "@/shared/lib/i18n";
+import "./studio-host-status-i18n";
+import { r3c07StatusText } from "./studio-panel-extended-status-i18n";
 
 import { readStudioCuttoonEditorHostSource } from "./studio-cuttoon-editor/read-studio-cuttoon-editor-source";
 
@@ -134,6 +137,10 @@ const HOST_STATUS_KEYS = [
   "studio.hostStatus.lockedLayerClippingBlocked",
   "studio.hostStatus.magneticLassoFieldLoadFailed",
   "studio.hostStatus.marketInstallPrepareFailed",
+  "studio.hostStatus.marketplaceFilterPreviewFailed",
+  "studio.hostStatus.marketplace3dModelOpenFailed",
+  "studio.hostStatus.marketplace3dModelOpening",
+  "studio.hostStatus.marketplace3dModelOpened",
   "studio.hostStatus.maskApplyFailed",
   "studio.hostStatus.maskFromSelectionFailed",
   "studio.hostStatus.maskInvertFailed",
@@ -262,6 +269,23 @@ describe("studio host status i18n batch2", () => {
     expect(blocks.en["studio.hostStatus.newTextInsertFailed"]).toBe(
       "Text cannot be added to the manuscript right now.",
     );
+  });
+
+  it("마켓 오류와 3D 로딩 안내는 현재 언어로 번역하고 모델 이름을 보존한다", () => {
+    const previous = useI18n.getState().lang;
+    try {
+      useI18n.setState({ lang: "en" });
+      expect(translateNow("studio.hostStatus.marketplaceFilterPreviewFailed")).toBe("Could not open the filter preview. Check the error message at the top.");
+      expect(translateNow("studio.hostStatus.marketplace3dModelOpenFailed")).toBe("Could not open the 3D model.");
+      expect(translateNow("studio.hostStatus.marketplace3dModelOpening", { name: "Studio Chair" })).toBe("Opening the “Studio Chair” 3D model in the editor…");
+      expect(translateNow("studio.hostStatus.marketplace3dModelOpened", { name: "Studio Chair" })).toContain("“Studio Chair”");
+      expect(r3c07StatusText("studio.panelStatus.r3c07.creatorPack.applyFailed", "바로 적용하지 못했어요.")).toBe("Could not apply the pack immediately.");
+      useI18n.setState({ lang: "ko" });
+      expect(translateNow("studio.hostStatus.marketplace3dModelOpening", { name: "의자" })).toBe("“의자” 3D 모델을 편집기에 불러오고 있어요…");
+      expect(r3c07StatusText("studio.panelStatus.r3c07.creatorPack.applyFailed", "바로 적용하지 못했어요.")).toBe("바로 적용하지 못했어요.");
+    } finally {
+      useI18n.setState({ lang: previous });
+    }
   });
 
   it("studio.hostStatus 키가 호스트에서 실제로 참조되고 미등록 참조가 없다", () => {
