@@ -179,7 +179,7 @@ function hasImageAuxiliaryStudioCrdtReferenceProps(
     keys.length <= 1 ||
     keys.some((key) => (
       key !== "elementType" &&
-      key !== "hidden" &&
+      key !== "hidden" && key !== "frameClipId" &&
       !(STUDIO_FILTER_MASK_REFERENCE_EDIT_KEYS as readonly string[]).includes(key)
     )) ||
     (Object.hasOwn(props, "hidden") && typeof props.hidden !== "boolean")
