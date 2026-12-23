@@ -1,3 +1,4 @@
+import { QueryInput } from "@/shared/components/QueryInput";
 import { Search, ShieldCheck, X } from "lucide-react";
 
 import {
@@ -72,7 +73,7 @@ export function OpenDataPurposeFilterBar({
           <label className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-lg border border-line bg-canvas px-3 focus-within:border-accent lg:w-64">
             <Search size={15} className="shrink-0 text-fg-3" aria-hidden="true" />
             <span className="sr-only">{bi("제공처·고증 키워드 필터", "Filter archives and research keywords")}</span>
-            <input
+            <QueryInput
               type="search"
               value={query}
               onChange={(event) => onChangeQuery(event.target.value)}

@@ -1,3 +1,4 @@
+import { QueryInput } from "@/shared/components/QueryInput";
 import { r3c07StatusText } from "./studio-panel-extended-status-i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 // 연재 시리즈 상세 — 회차 목록(episodeNo 순) + 첫화부터/최신화 보기 + 소유자 관리.
@@ -447,7 +448,7 @@ export function CreateSeriesPage() {
               <Search size={16} aria-hidden />
               {t("찾기·정렬", "Find & sort")}
             </summary>
-            <input
+            <QueryInput
               type="search"
               data-testid="series-episode-search"
               value={episodeQuery}

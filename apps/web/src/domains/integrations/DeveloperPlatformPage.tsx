@@ -1,3 +1,4 @@
+import { QueryInput } from "@/shared/components/QueryInput";
 import {
   ATELIER_ECOSYSTEM_PAGE_HEROES_24,
   NOTEBOOKLM_ECOSYSTEM_AUDIO_GUIDES_4,
@@ -517,7 +518,7 @@ export function DeveloperPlatformPage() {
               </div>
               <label className="relative block max-w-md">
                 <Search className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-fg-3" aria-hidden />
-                <input
+                <QueryInput
                   type="search"
                   data-testid="developer-contract-search"
                   value={tokenQuery}

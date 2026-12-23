@@ -1,3 +1,4 @@
+import { QueryInput } from "@/shared/components/QueryInput";
 import type { CommerceOrderPublicEntry, CommerceOrderStatus } from "@toonstudio/contracts/commerce";
 import {
   ArrowUpRight,
@@ -487,7 +488,7 @@ export function MarketOrdersPage() {
                   className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-fg-3"
                   aria-hidden="true"
                 />
-                <input
+                <QueryInput
                   type="search"
                   data-testid="market-orders-search"
                   value={search}

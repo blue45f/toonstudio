@@ -156,6 +156,13 @@ describe("resource source cost visibility", () => {
     expect(google?.querySelector("img")).toBeNull();
   });
 
+  it("소재 도감 단추는 도감으로, ambientCG 단추는 ambientCG 검색으로 간다", () => {
+    renderPage();
+    const link = (name: string) => screen.getByRole("link", { name, hidden: true }).getAttribute("href");
+    expect(link("무료 배경·소품 소재 도감 열기")).toBe("/research/materials");
+    expect(link("ambientCG 소재")).toBe("/research/material-assets");
+  });
+
   it("필터와 결과 목록이 설명 섹션보다 먼저 나온다", () => {
     renderPage();
     const filter = screen.getByRole("searchbox", { name: "제공처·분야·비용·상업 준비 상태 필터" });

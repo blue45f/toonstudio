@@ -1,3 +1,4 @@
+import { QueryInput } from "@/shared/components/QueryInput";
 import { BookOpen, Compass, PenTool, Play, Star } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link, Route, Routes, useLocation, useParams, useSearchParams } from "react-router-dom";
@@ -128,7 +129,7 @@ function Curriculum({ store }: { store: LearningStore }) {
         </div>
         <div className="learn-filters">
           <label className="learn-search-label" htmlFor="learn-course-search">강좌 검색
-            <input
+            <QueryInput
               id="learn-course-search"
               type="search"
               maxLength={200}
@@ -214,7 +215,7 @@ function Glossary({ store }: { store: LearningStore }) {
       <PageExtra><p className="learn-intro">{bt("쓰이는 장면과 헷갈리는 개념까지 함께 익혀 보세요. 용어는 제작 맥락에서 풀어쓴 설명이라 도구별 기능과 메뉴 이름은 달라질 수 있어요.", "Learn where each term is used and what it is often confused with. Terms are explained for webtoon production, so feature and menu names can differ between tools.")}</p></PageExtra>
       <div className="learn-filters">
         <label className="learn-search-label" htmlFor="learn-term-search">{bt("용어 검색", "Search terms")}
-          <input id="learn-term-search" type="search" maxLength={200} value={query} placeholder={bt("소실점, clipping, 밑색…", "vanishing point, clipping…")} onChange={(event) => setFilter("q", event.currentTarget.value)} />
+          <QueryInput id="learn-term-search" type="search" maxLength={200} value={query} placeholder={bt("소실점, clipping, 밑색…", "vanishing point, clipping…")} onChange={(event) => setFilter("q", event.currentTarget.value)} />
         </label>
         <label>{bt("분류", "Category")}
           <select value={category ?? "all"} onChange={(event) => setFilter("category", event.currentTarget.value)}>

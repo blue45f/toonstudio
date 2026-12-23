@@ -1,3 +1,4 @@
+import { QueryInput } from "@/shared/components/QueryInput";
 import { ChevronDown, Download, Headphones, Link2, Play, SlidersHorizontal, Text, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
@@ -255,7 +256,7 @@ export function PublishingPage() {
               ))}
             </div>
             <div className="flex items-center gap-2">
-              <input
+              <QueryInput
                 type="search"
                 value={query}
                 aria-label={tx("체크리스트 항목 검색")}

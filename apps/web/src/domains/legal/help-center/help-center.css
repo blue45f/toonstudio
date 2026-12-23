@@ -23,7 +23,6 @@
   transition: box-shadow 160ms var(--ease-out-expo);
 }
 
-.help-search:focus-within { box-shadow: 4px 4px 0 0 var(--color-accent); }
 .help-search__icon { flex: 0 0 auto; color: var(--color-fg); }
 
 .help-search__input {

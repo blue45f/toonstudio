@@ -1,4 +1,5 @@
 import { BookOpen, ExternalLink, Film, Headphones, Link2, Newspaper, Play, Search, X } from "lucide-react";
+import { QueryInput } from "@/shared/components/QueryInput";
 import { PageExtra } from "@/shared/components/scene/PageExtras";
 import { PictureGrid, PictureTile } from "@/shared/components/scene/PictureTile";
 import type { MoreItem } from "@/shared/components/scene/MoreMenu";
@@ -140,11 +141,10 @@ export function NewsPage() {
   );
   const [searchParams, setSearchParams] = useSearchParams();
   const urlTab = parseNewsCategoryParam(searchParams.get("cat"));
-  const urlQuery = searchParams.get("q") ?? "";
+  const q = searchParams.get("q") ?? "";
   const urlRelatedOnly = searchParams.get("withWorks") === "1";
 
   const [tab, setTab] = useState<CategoryFilter>(() => urlTab);
-  const [q, setQ] = useState(() => urlQuery);
   const [relatedOnly, setRelatedOnly] = useState<boolean>(() => urlRelatedOnly);
   const [heroVideoOpen, setHeroVideoOpen] = useState(false);
   const [heroAudioOpen, setHeroAudioOpen] = useState(false);
@@ -152,9 +152,6 @@ export function NewsPage() {
   useEffect(() => {
     setTab(urlTab);
   }, [urlTab]);
-  useEffect(() => {
-    setQ(urlQuery);
-  }, [urlQuery]);
   useEffect(() => {
     setRelatedOnly(urlRelatedOnly);
   }, [urlRelatedOnly]);
@@ -165,7 +162,6 @@ export function NewsPage() {
     readonly withWorks?: boolean;
   }) => {
     if (patch.cat !== undefined) setTab(patch.cat);
-    if (patch.q !== undefined) setQ(patch.q);
     if (patch.withWorks !== undefined) setRelatedOnly(patch.withWorks);
     setSearchParams(
       (prev) => {
@@ -215,7 +211,6 @@ export function NewsPage() {
   ];
   const resetFilters = () => {
     setTab("all");
-    setQ("");
     setRelatedOnly(false);
     setSearchParams(new URLSearchParams(), { replace: true, preventScrollReset: true });
   };
@@ -391,7 +386,7 @@ export function NewsPage() {
             <label className="flex min-h-12 min-w-[15rem] flex-1 max-w-md items-center gap-2.5 rounded-2xl border border-line bg-canvas px-4 transition-colors focus-within:border-accent/60 focus-within:ring-2 focus-within:ring-accent/25">
               <Search size={16} className="shrink-0 text-fg-3" aria-hidden="true" />
               <span className="sr-only">{bt("뉴스 키워드 검색", "Search the news")}</span>
-              <input
+              <QueryInput
                 type="search"
                 value={q}
                 onChange={(event) => syncNewsParams({ q: event.target.value })}

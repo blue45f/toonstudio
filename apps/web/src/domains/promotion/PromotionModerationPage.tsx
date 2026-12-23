@@ -1,3 +1,4 @@
+import { QueryInput } from "@/shared/components/QueryInput";
 import {
   ArrowLeft,
   Eye,
@@ -217,7 +218,7 @@ function PromotionReports({ userId }: { userId: string | null }) {
           </div>
           <label className="relative block">
             <Search size={14} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fg-3" />
-            <input
+            <QueryInput
               type="search"
               data-testid="promo-mod-search"
               value={searchQuery}

@@ -1,3 +1,4 @@
+import { QueryInput } from "@/shared/components/QueryInput";
 import { ChevronDown, ArrowRight, ChartNoAxesColumn, Copyright, Download, Info, Link2, ShieldCheck, SlidersHorizontal } from "lucide-react";
 import { useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
@@ -200,7 +201,7 @@ export function SourcesPage() {
     </section></PageExtra>}
     <div className="grid gap-3">
       <label htmlFor="resource-source-filter" className="sr-only">{tx("제공처·분야·비용·상업 준비 상태 필터")}</label>
-      <input id="resource-source-filter" type="search" className={`${RESOURCE_INPUT} max-w-2xl`} value={query} onChange={(event) => updateFilterParams({ q: event.target.value })} placeholder={tx("예: 무료, 글로벌 판본, 계약 후 이용, 3D")} />
+      <QueryInput id="resource-source-filter" type="search" className={`${RESOURCE_INPUT} max-w-2xl`} value={query} onChange={(event) => updateFilterParams({ q: event.target.value })} placeholder={tx("예: 무료, 글로벌 판본, 계약 후 이용, 3D")} />
       <div className="flex h-3 max-w-2xl gap-0.5 overflow-hidden rounded-full" role="img" aria-label={`${tx("상업 이용 판정 분포")}: ${commercialCounts.map(({ label, count }) => formatI18nTemplate(tx("{v0} {v1}곳"), { v0: tx(label), v1: count })).join(", ")}`}>
         {commercialCounts.filter(({ count }) => count > 0).map(({ label, count }) => <span key={label} className={COMMERCIAL_FILL[label]} style={{ flexGrow: count }} />)}
       </div>
@@ -308,7 +309,7 @@ export function SourcesPage() {
         <p className="m-0">{tx("Poly Haven·ambientCG의 확인된 소재 목록, 한글 검색, 8개 제작 가이드와 출처 내보내기. 추가 가입·API 키·유료 생성 없이 브라우저에서 사용해요.")}</p>
         <div className="flex flex-wrap gap-2">
           <Link className={RESOURCE_BUTTON} to="/research/open-creation">{tx("무료 창작 재료실 열기")}</Link>
-          <Link className={RESOURCE_BUTTON} to="/research/material-assets">{tx("무료 배경·소품 소재 도감 열기")}</Link>
+          <Link className={RESOURCE_BUTTON} to="/research/materials">{tx("무료 배경·소품 소재 도감 열기")}</Link>
           <Link className={RESOURCE_BUTTON} to="/research/packs">{tx("12개 장면 팩으로 연습하기")}</Link>
         </div>
       </div>

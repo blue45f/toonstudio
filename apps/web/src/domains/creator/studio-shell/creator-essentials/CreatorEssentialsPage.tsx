@@ -1,3 +1,4 @@
+import { QueryInput } from "@/shared/components/QueryInput";
 import {
   formatI18nTemplate,
   translateBilingualValueForActiveLocale,
@@ -137,7 +138,7 @@ export default function CreatorEssentialsPage() {
     <section className="mt-6 space-y-3" aria-label={bi("소재 찾기", "Find assets")}>
       <div className="flex flex-col gap-3 sm:flex-row">
         <label className="min-w-0 flex-1 text-sm text-fg-2">{bi("소재 검색", "Search assets")}
-          <input type="search" maxLength={160} value={query} onChange={(event) => change("q", event.target.value)} placeholder={bi("말풍선, 걷기, 책상…", "Balloon, walking, desk…")} className="mt-1 min-h-11 w-full rounded-xl border border-line bg-card px-3 text-sm text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent" />
+          <QueryInput type="search" maxLength={160} value={query} onChange={(event) => change("q", event.target.value)} placeholder={bi("말풍선, 걷기, 책상…", "Balloon, walking, desk…")} className="mt-1 min-h-11 w-full rounded-xl border border-line bg-card px-3 text-sm text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent" />
         </label>
         <label className="min-w-0 text-sm text-fg-2 sm:w-64">{bi("소재 종류", "Asset type")}
           <select value={kind} onChange={(event) => change("category", event.target.value)} className="mt-1 min-h-11 w-full rounded-xl border border-line bg-card px-3 text-sm text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">

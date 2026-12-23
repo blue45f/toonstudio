@@ -12,6 +12,7 @@ import { createPortal } from "react-dom";
 
 import { resolveTooltipPlacementAvoidingPopup, tooltipArrowStyle, tooltipSideStyle, type TooltipPlacement } from "./accessible-tooltip-placement";
 import { actionScopeBadgeClass, resolvePredictableActionPreview, type ActionScope } from "./predictable-action-previews";
+import { returnFocusToClearedSearch } from "./search-clear-focus";
 
 type TooltipSource = Readonly<{
   target: HTMLElement;
@@ -605,6 +606,7 @@ export function AccessibleTooltipLayer(): ReactElement | null {
     globalThis.addEventListener("pointerup", onPointerUp, passiveCapture);
     globalThis.addEventListener("pointercancel", onPointerCancel, passiveCapture);
     document.addEventListener("click", onClick, true);
+    document.addEventListener("click", returnFocusToClearedSearch, true);
     document.addEventListener("contextmenu", onContextMenu, true);
     globalThis.addEventListener("scroll", onViewportChange, passiveCapture);
     globalThis.addEventListener("wheel", onViewportChange, passiveCapture);
@@ -665,6 +667,7 @@ export function AccessibleTooltipLayer(): ReactElement | null {
       globalThis.removeEventListener("pointerup", onPointerUp, passiveCapture);
       globalThis.removeEventListener("pointercancel", onPointerCancel, passiveCapture);
       document.removeEventListener("click", onClick, true);
+      document.removeEventListener("click", returnFocusToClearedSearch, true);
       document.removeEventListener("contextmenu", onContextMenu, true);
       globalThis.removeEventListener("scroll", onViewportChange, passiveCapture);
       globalThis.removeEventListener("wheel", onViewportChange, passiveCapture);

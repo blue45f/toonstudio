@@ -1,3 +1,4 @@
+import { QueryInput } from "@/shared/components/QueryInput";
 import { X } from "lucide-react";
 import { useEffect, useRef } from "react";
 import type { KeyboardEvent as ReactKeyboardEvent } from "react";
@@ -62,7 +63,7 @@ export function MySpaceFinder({ role, query, onRole, onQuery, onClose, onReset, 
   return (
     <section className="my-finder" aria-label={bt("바로가기 찾기", "Find a shortcut")} data-testid="my-space-finder">
       <div className="my-finder__bar">
-        <input
+        <QueryInput
           ref={inputRef}
           id="my-space-destination-search"
           type="search"

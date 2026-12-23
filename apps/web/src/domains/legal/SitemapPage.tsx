@@ -1,3 +1,4 @@
+import { QueryInput } from "@/shared/components/QueryInput";
 import { ArrowLeft, ArrowRight, Check, Command, Download, Link2, Search } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Navigate, useLocation, useParams, useSearchParams } from "react-router-dom";
@@ -211,7 +212,7 @@ export function SitemapPage() {
     <div className="sitemap-lookup">
       <label className="legal-scene__search">
         <Search size={18} aria-hidden="true" />
-        <input
+        <QueryInput
           type="search"
           value={searchQuery}
           maxLength={80}

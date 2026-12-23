@@ -1,3 +1,4 @@
+import { QueryInput } from "@/shared/components/QueryInput";
 import { FileSpreadsheet, FlaskConical, GitCompareArrows, Search } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
@@ -207,7 +208,7 @@ export function MarketWishlistPage() {
           >
               <label className="relative block min-w-0 sm:max-w-sm">
                 <Search className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-fg-3" aria-hidden="true" />
-                <input
+                <QueryInput
                   type="search"
                   data-testid="market-wishlist-search"
                   value={searchQuery}

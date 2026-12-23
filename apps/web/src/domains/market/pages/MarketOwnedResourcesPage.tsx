@@ -1,3 +1,4 @@
+import { QueryInput } from "@/shared/components/QueryInput";
 import {
   ArrowUpRight,
   Edit,
@@ -444,7 +445,7 @@ export function MarketOwnedResourcesPage() {
                 </div>
                 <div className="relative w-full sm:w-60">
                   <Search className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-fg-3" aria-hidden="true" />
-                  <input
+                  <QueryInput
                     type="search"
                     data-testid="market-owned-search"
                     aria-label={t("게시 소재 검색", "Search published assets")}

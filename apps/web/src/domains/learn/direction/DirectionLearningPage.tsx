@@ -1,3 +1,4 @@
+import { QueryInput } from "@/shared/components/QueryInput";
 import { ArrowRight, BookOpen, Check, History, ListOrdered, MessagesSquare, Play, Search } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
@@ -113,7 +114,7 @@ export function DirectionLearningPage() {
         value={group}
         onChange={(value) => setFilter("group", value)}
         options={[{ id: "all", label: t("전체", "All") }, ...GROUPS.map((item) => ({ id: item.id, label: t(item.ko, item.en) }))]}
-      /><label className="direction-search"><Search size={17} aria-hidden="true" /><span className="sr-only">{t("연출 실습 검색", "Search direction practice")}</span><input type="search" maxLength={120} value={query} onChange={(event) => setFilter("q", event.currentTarget.value)} placeholder={t("샷, 스크롤, 색…", "Shot, scroll, color…")} /></label></div>
+      /><label className="direction-search"><Search size={17} aria-hidden="true" /><span className="sr-only">{t("연출 실습 검색", "Search direction practice")}</span><QueryInput type="search" maxLength={120} value={query} onChange={(event) => setFilter("q", event.currentTarget.value)} placeholder={t("샷, 스크롤, 색…", "Shot, scroll, color…")} /></label></div>
       <p className="direction-result-count sr-only" role="status">{t(`${filtered.length}개 실습`, `${filtered.length} practices`)}</p>
       <div className="direction-course-grid">{filtered.map((lesson) => {
         const index = DIRECTION_LESSONS.indexOf(lesson);

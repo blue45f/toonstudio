@@ -15,7 +15,7 @@ import { MaterialFirstVisitGuide } from "./MaterialFirstVisitGuide";
 import { MaterialHomeSpotlight } from "./MaterialHomeSpotlight";
 import { MaterialSearchAutocomplete } from "./MaterialSearchAutocomplete";
 import { MaterialTrendingCarousel } from "./MaterialTrendingCarousel";
-import { buildTrendingMaterials } from "./material-search-ux";
+import { buildTrendingMaterials, saveRecentMaterialSearch } from "./material-search-ux";
 
 const catalog = parseMaterialCatalog(catalogData);
 const assets = catalog ? catalog.assets : [];
@@ -169,6 +169,45 @@ describe("material discovery components", () => {
     expect(screen.getByText("인기 검색어")).toBeTruthy();
     fireEvent.click(screen.getByRole("option", { name: /나무/ }));
     expect(onSubmit).toHaveBeenCalledWith("나무");
+  });
+
+  it("Enter를 누르면 적은 말로 찾고 결과를 가리던 목록을 닫는다", () => {
+    const onSubmit = vi.fn();
+    render(<MaterialSearchAutocomplete value="wo" assets={assets} onChange={vi.fn()} onSubmitSearch={onSubmit} />);
+    const input = screen.getByLabelText("검색어");
+    fireEvent.focus(input);
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect(onSubmit).toHaveBeenCalledExactlyOnceWith("wo");
+    expect(screen.queryByRole("listbox")).toBeNull();
+  });
+
+  it("화살표로 고르고 Enter로 정하며, Escape는 글을 지우지 않고 목록만 닫는다", () => {
+    const onChange = vi.fn();
+    const onSubmit = vi.fn();
+    render(<MaterialSearchAutocomplete value="" assets={assets} onChange={onChange} onSubmitSearch={onSubmit} />);
+    const input = screen.getByLabelText("검색어");
+    fireEvent.focus(input);
+    expect(fireEvent.keyDown(input, { key: "Escape" })).toBe(false);
+    expect(screen.queryByRole("listbox")).toBeNull();
+    fireEvent.keyDown(input, { key: "ArrowDown" });
+    fireEvent.keyDown(input, { key: "ArrowUp" });
+    const last = screen.getAllByRole("option").at(-1);
+    expect(last?.getAttribute("aria-selected")).toBe("true");
+    expect(input.getAttribute("aria-activedescendant")).toBe(last?.id);
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect(onSubmit).toHaveBeenCalledExactlyOnceWith(last?.textContent);
+  });
+
+  it("맞는 추천도 최근 검색도 없으면 빈 목록을 띄우지 않는다", () => {
+    window.localStorage.clear();
+    saveRecentMaterialSearch("벽돌");
+    const { rerender } = render(<MaterialSearchAutocomplete value="constructor" assets={assets} onChange={vi.fn()} onSubmitSearch={vi.fn()} />);
+    fireEvent.focus(screen.getByLabelText("검색어"));
+    expect(screen.queryByRole("listbox")).toBeNull();
+    rerender(<MaterialSearchAutocomplete value="" assets={assets} onChange={vi.fn()} onSubmitSearch={vi.fn()} />);
+    expect(screen.getAllByRole("option", { name: "벽돌" })).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: "최근 검색 지우기" }));
+    expect(screen.queryByRole("group", { name: "최근 검색어" })).toBeNull();
   });
 
   it("검색어 입력 시 태그 자동완성을 보여준다", () => {
