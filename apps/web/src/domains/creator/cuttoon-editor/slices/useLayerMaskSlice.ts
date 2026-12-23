@@ -26,6 +26,7 @@ import type { SelPoint, SelectionFrame } from "../../studio-selection-tools";
 import { currentStudioVectorReferenceBudgets } from "../../drawing/vector-fill-reference";
 import type { StudioAdvancedFillVirtualTarget } from "../../drawing/vector-fill-reference";
 import type { AdvancedFillMaskLike } from "../../fill/advanced-fill";
+import { fillText } from "../../fill/advanced-fill-text";
 import type { El, ImageEl } from "../../studio-element-model";
 import {
   runStudioBakeHistoryBrushDragStroke, runStudioCreateLayerMaskFromSelection
@@ -448,7 +449,11 @@ export function useLayerMaskSlice({
   }
 
   function advancedFillAmbiguousMessage(count: number): string {
-    return `채울 수 있는 래스터가 ${count}개예요. 레이어에서 하나를 선택한 뒤 채우기를 다시 누르세요.`;
+    return fillText(
+      "채울 수 있는 래스터가 {count}개예요. 레이어에서 하나를 선택한 뒤 채우기를 다시 누르세요.",
+      "{count} images here can take the color. Select one in the layers, then press Fill again.",
+      { count },
+    );
   }
 
   function advancedFillUnavailableMessage(
@@ -543,7 +548,11 @@ export function useLayerMaskSlice({
   function advancedFillRasterReadyStatus(target: ImageEl & El): string {
     return advancedFillSettings.lassoFill
       ? t("studio.lassoEraser.fillGuide", "도구를 켜고 채울 영역을 둘러싸세요.")
-      : `‘${target.name || elementLabel(target)}’ 레이어를 선택하고 채우기를 준비했어요. 캔버스의 닫힌 영역을 탭하세요.`;
+      : fillText(
+          "‘{name}’ 레이어를 선택하고 채우기를 준비했어요. 캔버스의 닫힌 영역을 탭하세요.",
+          "Selected “{name}” and ready to fill. Tap a closed area on the canvas.",
+          { name: target.name || elementLabel(target) },
+        );
   }
 
   function toggleAdvancedFill() {
@@ -564,9 +573,9 @@ export function useLayerMaskSlice({
       setAdvancedFillStatus(
         hadPendingCalculation
           ? hasReusablePreview
-            ? "새 계산을 취소했어요. 이전 채우기 미리보기는 적용하거나 취소할 수 있어요."
-            : "고급 채우기 계산을 취소했어요."
-          : "고급 채우기 도구를 해제했어요.",
+            ? fillText("새 계산을 취소했어요. 이전 채우기 미리보기는 적용하거나 취소할 수 있어요.", "Stopped the new fill. You can still apply or cancel the earlier preview.")
+            : fillText("고급 채우기 계산을 취소했어요.", "Fill calculation canceled.")
+          : fillText("고급 채우기 도구를 해제했어요.", "Fill tool turned off."),
       );
       return;
     }
@@ -683,8 +692,8 @@ export function useLayerMaskSlice({
       .catch(() => setAppSettingsPersistenceState("session-only"));
     invalidateAdvancedFillWork(
       advancedFillBusy
-        ? "설정이 바뀌어 진행 중인 계산과 이전 미리보기를 취소했어요. 캔버스를 다시 탭하세요."
-        : "설정이 바뀌어 이전 채우기 미리보기를 취소했어요. 캔버스를 다시 탭하세요.",
+        ? fillText("설정이 바뀌어 진행 중인 계산과 이전 미리보기를 취소했어요. 캔버스를 다시 탭하세요.", "Settings changed, so the running fill and its preview were canceled. Tap the canvas again.")
+        : fillText("설정이 바뀌어 이전 채우기 미리보기를 취소했어요. 캔버스를 다시 탭하세요.", "Settings changed, so the preview was canceled. Tap the canvas again."),
     );
     if (actionChanged) setAdvancedFillStatus(null);
   }
@@ -694,8 +703,8 @@ export function useLayerMaskSlice({
     const clearDormantVectorTarget = advancedFillPreview?.virtualTarget !== undefined && !advancedFillActive;
     invalidateAdvancedFillWork(
       cancelledBusy
-        ? "진행 중인 계산과 채우기 미리보기를 취소했어요."
-        : "채우기 미리보기를 취소했어요.",
+        ? fillText("진행 중인 계산과 채우기 미리보기를 취소했어요.", "Canceled the running fill and its preview.")
+        : fillText("채우기 미리보기를 취소했어요.", "Fill preview canceled."),
     );
     if (clearDormantVectorTarget) {
       setAdvancedFillVirtualTarget(null);

@@ -3,6 +3,7 @@ import { useEffect, useRef, type Dispatch, type MutableRefObject, type SetStateA
 
 import { rememberStudioPickedElement, subscribeStudioActiveDrawingGroupId } from "../layer/studio-active-layer-target-store";
 import type { StudioAdvancedFillPreview } from "../fill/advanced-fill-preview";
+import { fillText } from "../fill/advanced-fill-text";
 import type { StudioAdvancedFillTapGesture } from "../studio-advanced-fill-tap";
 import type { ColorDropSession } from "../studio-colordrop-gesture";
 import type { StudioLassoFillDragSession } from "../selection/lasso-fill-gesture";
@@ -256,13 +257,13 @@ export function useStudioAdvancedFill(ctx: StudioAdvancedFillContext): void {
     // 이 안내 문구조차 뜨지 않았다. 이제 두 경로 모두 미리보기를 살려 둔다.
     if (advancedFillPreview) {
       setAdvancedFillStatus(
-        "다른 도구로 전환했어요. 채우기 미리보기는 아직 적용하거나 취소할 수 있어요.",
+        fillText("다른 도구로 전환했어요. 채우기 미리보기는 아직 적용하거나 취소할 수 있어요.", "Switched tools. You can still apply or cancel the fill preview."),
       );
       return;
     }
     setAdvancedFillVirtualTarget(null);
     clearStudioAdvancedFillVirtualReference(advancedFillVirtualReferenceRef);
-    setAdvancedFillStatus("다른 도구로 바꿔서 고급 채우기 계산을 취소했어요.");
+    setAdvancedFillStatus(fillText("다른 도구로 바꿔서 고급 채우기 계산을 취소했어요.", "Switched tools, so the fill calculation was canceled."));
   }, [
     tool,
     advancedFillActive,

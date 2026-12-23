@@ -1,3 +1,4 @@
+import type { El } from "../studio-element-model";
 import type { StudioCanvasViewportProps } from "./StudioCanvasViewportTypes";
 
 /**
@@ -48,4 +49,12 @@ export function canSelectStudioCanvasElement(state: StudioCanvasElementSelection
     && !state.activeSurfaceReviewLocked
     && !state.canvasInteractionBlocked
     && !isStudioCanvasToolArmed(state);
+}
+
+/** 말풍선 꼬리 자리나 뽑을 색을 캔버스에서 누르게 하는 중인지. 대상이 골라져 있지 않으면 누름은 그림 고르기의 것이다. */
+export function isStudioCanvasPickArmed(
+  picks: { readonly bubbleAnchor: boolean; readonly colorRange: boolean },
+  selectedType: El["type"] | undefined,
+): boolean {
+  return (picks.colorRange && selectedType === "image") || (picks.bubbleAnchor && selectedType === "bubble");
 }

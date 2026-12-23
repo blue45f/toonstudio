@@ -155,7 +155,7 @@ describe("Studio vector line-art advanced fill entry boundary", () => {
     expect(apply.match(/\bcommit\(/gu)).toHaveLength(1);
     expect(apply).toContain("if (!commit(nextElements)) return");
     // 미리보기를 본 뒤 숨긴 레이어로 대상을 바꿔도, 보이지 않는 채색을 저장하지 않는다.
-    expect(apply).toMatch(/if \(refuseBlockedDrawingTarget\(fillLayers\(\), setError, preview\.layerId\)\) \{[\s\S]*insertStudioFillIntoLayer\(/);
+    expect(apply).toMatch(/if \(refuseBlockedDrawingTarget\(fillLayers\(\), setError, preview\.layerId\)\) \{[^}]*return;\s*\}[\s\S]*insertStudioFillIntoLayer\(/);
     // 그리기 대상은 화면을 다시 그리지 않고도 바뀐다. 칠한 레이어에 넣고, 그 레이어가 없을 때만 적용하는 순간의 레이어를 쓴다.
     expect(apply).toMatch(/insertStudioFillIntoLayer\([^;]*resolveStudioFillLayerId\(preview\.layerId, fillLayers\(\), findAdvancedFillLayer\(\)\?\.id\),/u);
     expect(apply).toMatch(/isEffectivelyHidden\(current, activeGroupsRef\.current\)[\s\S]*patchEl\(preview.targetId/u);

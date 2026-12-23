@@ -1,5 +1,5 @@
 import { lazyRetry } from "@/shared/lib/lazy-retry";
-import { Suspense, useEffect, useState, type RefObject } from "react";
+import { Suspense, useEffect, useEffectEvent, useState, type RefObject } from "react";
 import { createPortal } from "react-dom";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -27,17 +27,19 @@ export function StudioDrawingClarityExport({ session: s, triggerRef }: {
 }) {
   const bt = useBilingual("studio.drawingClarity"), handlers = s.studioMenubarContentHandlers;
   const { setExportMenuOpen } = s;
+  // 편집기가 다시 그려질 때마다 닫기 함수가 새로 온다. 그때마다 아래 effect가 다시 돌면 초점이 '닫기'로 튄다.
+  const closeExport = useEffectEvent(() => setExportMenuOpen(false));
   const [promoBusy, setPromoBusy] = useState(false);
   const [imageBusy, setImageBusy] = useState(false);
   useEffect(() => {
     let pressedOutside = false;
     const escape = (event: KeyboardEvent) => {
       if (event.key !== "Escape" || event.defaultPrevented) return;
-      event.preventDefault(); event.stopPropagation(); setExportMenuOpen(false);
+      event.preventDefault(); event.stopPropagation(); closeExport();
     };
     const isOutside = (event: PointerEvent) => event.target instanceof Element && !event.target.closest("[data-studio-export-menu-panel],[data-studio-clarity-export-trigger]");
     const notePress = (event: PointerEvent) => { pressedOutside = isOutside(event); };
-    const outside = (event: PointerEvent) => { if (isOutside(event)) setExportMenuOpen(false); };
+    const outside = (event: PointerEvent) => { if (isOutside(event)) closeExport(); };
     // 편집기의 Esc 처리기나 다른 화면이 먼저 창을 닫기도 한다. 누가 닫았든 초점이 창과 함께 사라졌으면 연 단추로 돌려준다.
     // 바깥을 눌러 닫은 때는 그대로 둔다. 캔버스를 누른 뒤의 단축키가 단추로 가면 안 된다.
     const returnFocus = () => {
@@ -57,7 +59,7 @@ export function StudioDrawingClarityExport({ session: s, triggerRef }: {
       document.removeEventListener("pointerdown", notePress, true); document.removeEventListener("pointerdown", outside);
       returnFocus();
     };
-  }, [setExportMenuOpen, triggerRef]);
+  }, [triggerRef]);
   return createPortal(<div role="dialog" aria-modal="false" aria-label={bt("내보내기", "Export")}><Suspense fallback={<div role="status" className="fixed right-3 top-20 z-[100] rounded-xl border border-line bg-panel p-4 text-sm text-fg">{bt("내보내기를 여는 중…", "Opening export…")}</div>}>
     <ExportPanel canvasWidth={studioPageCanvasWidth(s.activePage)} canvasHeight={s.canvasH} exportScale={s.exportScale}
       exportFormat={s.exportFormat} exportTransparent={s.exportTransparent} exportPresetId={s.exportPresetId}

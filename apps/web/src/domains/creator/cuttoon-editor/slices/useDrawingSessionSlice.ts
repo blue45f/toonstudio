@@ -40,6 +40,7 @@ import {
   runStudioPreviewAdvancedFillColorDrop
 } from "../../cuttoon-edit/studio-host-pixel-and-retouch-helpers";
 import { runStudioDrawingUnmountCleanup } from "../../cuttoon-edit/studio-host-redo-and-history-helpers";
+import { fillText } from "../../fill/advanced-fill-text";
 import type { EditorNavigationCrdtSlice } from "./useEditorNavigationCrdtSlice";
 import type { ArtboardMacroSlice } from "./useArtboardMacroSlice";
 import type { WorkspacePanelsSlice } from "./useWorkspacePanelsSlice";
@@ -215,7 +216,7 @@ export function useDrawingSessionSlice({
         setAdvancedFillPreview(null);
         setAdvancedFillVirtualTarget(null);
         advancedFillVirtualReferenceRef.current = null;
-        setAdvancedFillStatus("문서나 벡터 선화가 바뀌어서 오래된 채우기 미리보기를 취소했어요.");
+        setAdvancedFillStatus(fillText("문서나 벡터 선화가 바뀌어서 오래된 채우기 미리보기를 취소했어요.", "The page or line art changed, so the old fill preview was canceled."));
         return;
       }
       if (advancedFillDocumentUnsupportedReason) {
@@ -254,7 +255,7 @@ export function useDrawingSessionSlice({
         advancedFillApplyingRef.current = false;
         if (!added) advancedFillPreviewRef.current = preview;
       }
-      const status = "벡터 선화 아래에 채색 레이어를 추가했어요. 실행 취소 한 번으로 되돌릴 수 있어요.";
+      const status = fillText("벡터 선화 아래에 채색 레이어를 추가했어요. 실행 취소 한 번으로 되돌릴 수 있어요.", "Added a color layer under the line art. Undo once to take it back.");
       setAdvancedFillPreview(null);
       setAdvancedFillVirtualTarget(null);
       advancedFillVirtualReferenceRef.current = null;
@@ -277,13 +278,13 @@ export function useDrawingSessionSlice({
       current.src !== preview.originalSrc
     ) {
       setAdvancedFillPreview(null);
-      setAdvancedFillStatus("문서나 대상 레이어가 바뀌어서 오래된 채우기 미리보기를 취소했어요.");
+      setAdvancedFillStatus(fillText("문서나 대상 레이어가 바뀌어서 오래된 채우기 미리보기를 취소했어요.", "The page or layer changed, so the old fill preview was canceled."));
       return;
     }
     if (pageEditLocked || activeSurfaceReviewLockedRef.current || isEffectivelyLocked(current, activeGroupsRef.current)) {
       const message = pageEditLocked || activeSurfaceReviewLockedRef.current
-        ? "검토 잠금을 해제한 뒤 채우기 미리보기를 적용하세요."
-        : "레이어 잠금을 해제한 뒤 채우기 미리보기를 적용하세요.";
+        ? fillText("검토 잠금을 해제한 뒤 채우기 미리보기를 적용하세요.", "Turn off the review lock, then apply the fill preview.")
+        : fillText("레이어 잠금을 해제한 뒤 채우기 미리보기를 적용하세요.", "Unlock the layer, then apply the fill preview.");
       setAdvancedFillStatus(message);
       setError(message);
       advancedFillPreviewRef.current = preview;
@@ -303,7 +304,7 @@ export function useDrawingSessionSlice({
       advancedFillApplyingRef.current = false;
     }
     setAdvancedFillPreview(null);
-    setAdvancedFillStatus("고급 채우기를 적용했어요. 실행 취소 한 번으로 되돌릴 수 있어요.");
+    setAdvancedFillStatus(fillText("고급 채우기를 적용했어요. 실행 취소 한 번으로 되돌릴 수 있어요.", "Fill applied. Undo once to take it back."));
     if (!advancedFillSettings.continuousFill) setAdvancedFillActive(false);
     setError(null);
   }

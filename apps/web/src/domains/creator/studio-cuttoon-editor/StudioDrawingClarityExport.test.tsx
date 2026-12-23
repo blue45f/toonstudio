@@ -9,8 +9,14 @@ import { StudioDrawingClarityExport } from "./StudioDrawingClarityExport";
 import type { StudioCuttoonEditorViewSession } from "./StudioCuttoonEditorViewSession";
 
 vi.mock("../export/StudioExportMenuPanel", () => ({
-  StudioExportMenuPanel: ({ onRequestCloseAndReturn }: { onRequestCloseAndReturn: () => void }) => (
-    <div data-studio-export-menu-panel="true"><button type="button" onClick={onRequestCloseAndReturn}>창 닫기</button></div>
+  StudioExportMenuPanel: ({ onRequestCloseAndReturn, setExportFormat }: {
+    onRequestCloseAndReturn: () => void;
+    setExportFormat: (format: string) => void;
+  }) => (
+    <div data-studio-export-menu-panel="true">
+      <button type="button" onClick={onRequestCloseAndReturn}>창 닫기</button>
+      <button type="button" onClick={() => setExportFormat("webp")}>WebP</button>
+    </div>
   ),
 }));
 vi.mock("../export/StudioImageLayerExportSection", () => ({ StudioImageLayerExportSection: () => null }));
@@ -20,6 +26,7 @@ vi.mock("../export/StudioPromoHandoffSection", () => ({ StudioPromoHandoffSectio
 function ExportHost({ menuButtonHidden = false }: { readonly menuButtonHidden?: boolean }) {
   const [open, setOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(true);
+  const [format, setFormat] = useState("png");
   const triggerRef = useRef<HTMLElement | null>(null);
   const editorExportMenuRef = useRef<HTMLDivElement>(null);
   useStudioMenuPopoverDismiss({
@@ -28,7 +35,9 @@ function ExportHost({ menuButtonHidden = false }: { readonly menuButtonHidden?: 
   const openFrom = (trigger: HTMLElement) => { triggerRef.current = trigger; setOpen(true); };
   const page = { id: "page-1", elements: [] };
   const session = {
-    activePage: page, pages: [page], studioMenubarPageLabels: ["1페이지"], studioMenubarContentHandlers: {}, setExportMenuOpen: setOpen,
+    activePage: page, pages: [page], studioMenubarPageLabels: ["1페이지"], studioMenubarContentHandlers: {},
+    // 편집기처럼 그릴 때마다 새 함수를 넘긴다.
+    setExportMenuOpen: (next: boolean) => setOpen(next), exportFormat: format, setExportFormat: setFormat,
   } as unknown as StudioCuttoonEditorViewSession;
   return (
     <>
@@ -37,6 +46,7 @@ function ExportHost({ menuButtonHidden = false }: { readonly menuButtonHidden?: 
         <button type="button" onClick={(event) => { openFrom(event.currentTarget); setMenuOpen(false); }}>메뉴 속 내보내기</button>
       ) : null}
       <button type="button" data-studio-clarity-export-btn="true" onClick={(event) => openFrom(event.currentTarget)}>내보내기</button>
+      <output aria-label="고른 형식">{format}</output>
       <canvas aria-label="원고" />
       {open ? <StudioDrawingClarityExport session={session} triggerRef={triggerRef} /> : null}
     </>
@@ -61,6 +71,18 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+});
+
+describe("내보내기 창의 초점", () => {
+  it("창 안에서 값을 바꿔도 누른 단추에 남는다", async () => {
+    render(<ExportHost />);
+    await openPanelFrom("내보내기");
+    const webp = screen.getByRole("button", { name: "WebP" });
+    webp.focus();
+    fireEvent.click(webp);
+    await waitFor(() => expect(screen.getByLabelText("고른 형식").textContent).toBe("webp"));
+    expect(document.activeElement).toBe(webp);
+  });
 });
 
 describe("내보내기 창을 닫은 뒤의 초점", () => {

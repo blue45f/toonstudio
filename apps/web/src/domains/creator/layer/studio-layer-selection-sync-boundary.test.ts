@@ -51,7 +51,7 @@ describe("Studio canvas and layer navigator selection boundary", () => {
       "selectedIds={marqueeIds.length > 0 ? marqueeIds : selectedId ? [selectedId] : []}",
     );
     expect(inspectorSource).toContain("onSelectionChange={selectLayersFromNavigator}");
-    expect(inspectorSource).toContain('drawingToolActive={(tool === "draw" || (advancedFillActive && selected?.type !== "image")) && !masterEditMode}');
+    expect(inspectorSource).toContain('drawingToolActive={(tool === "draw" || (advancedFillActive && (selected?.type !== "image" || isStudioFillLayer(selected.id)))) && !masterEditMode}');
   });
 
   it("maps navigator 0/1/2+ selection back to the authoritative canvas selection shape", () => {
