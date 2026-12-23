@@ -8,10 +8,9 @@
  * PR #2863 수정 파일과 충돌하지 않도록 설정 홈(`StudioAppSettingsPanel`)과
  * 일반 설정 편집기(`StudioAppSettingsEditor`)에만 깔끔하게 연결한다.
  */
-import { ChevronDown, Coffee, Hand, MonitorSmartphone, MoonStar, RotateCcw, ShieldCheck } from "lucide-react";
-import { Suspense, useEffect, useState, type ReactElement } from "react";
+import { Coffee, Hand, MonitorSmartphone, MoonStar, RotateCcw, ShieldCheck } from "lucide-react";
+import { useEffect, useState, type ReactElement } from "react";
 
-import { MULTI_DEVICE_HUB_SUMMARY } from "../multi-device-ecosystem";
 import { StudioPenCadenceBadge } from "../touch-gestures/StudioPenCadenceBadge";
 
 import {
@@ -41,18 +40,10 @@ import {
 } from "./studio-rest-nudge-timer";
 import { StudioRestNudgeBar } from "./StudioRestNudgeBar";
 
-import { lazyRetry } from "@/shared/lib/lazy-retry";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 import "./studio-ergonomics.css";
-
-const LazyStudioMultiDeviceEcosystemHub = lazyRetry(
-  () =>
-    import("../multi-device-ecosystem/StudioMultiDeviceEcosystemHub").then((module) => ({
-      default: module.StudioMultiDeviceEcosystemHub,
-    })),
-  "StudioMultiDeviceEcosystemHub",
-);
 
 export interface StudioErgonomicsSettingsSectionProps {
   /** 세부 설정 탭 안에서 좁게 표시할 때 true. */
@@ -78,6 +69,7 @@ export function StudioErgonomicsSettingsSection({
   compact = false,
   reduceMotion = false,
 }: StudioErgonomicsSettingsSectionProps): ReactElement {
+  const bt = useBilingual("StudioErgonomicsSettingsSection");
   const prefs = useStudioErgonomicsPreferences();
   const layoutTokens = resolveStudioHandednessLayoutTokens(prefs.handedness);
   const nightIdleEvaluation = evaluateStudioNightComfortGuard(prefs, null);
@@ -87,7 +79,6 @@ export function StudioErgonomicsSettingsSection({
 
   const [previewState, setPreviewState] = useState<StudioRestNudgeState | null>(null);
   const [previewNowMs, setPreviewNowMs] = useState<number>(0);
-  const [multiDeviceOpen, setMultiDeviceOpen] = useState<boolean>(false);
 
   useEffect(() => {
     if (!previewState || (previewState.phase !== "resting" && previewState.phase !== "completed")) {
@@ -333,39 +324,36 @@ export function StudioErgonomicsSettingsSection({
 
       <StudioPenCadenceBadge compact={compact} reduceMotion={reduceMotion} />
 
-      <details
-        data-testid="studio-multidevice-ecosystem-disclosure"
-        className="group/multidevice rounded-xl border border-line bg-panel"
-        onToggle={(event) => setMultiDeviceOpen(event.currentTarget.open)}
-      >
-        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-xs font-semibold text-fg outline-none focus-visible:ring-2 focus-visible:ring-accent [&::-webkit-details-marker]:hidden">
-          <span className="flex min-w-0 items-center gap-2">
-            <MonitorSmartphone className="size-4 shrink-0 text-accent" aria-hidden />
-            <span className="min-w-0 [word-break:keep-all]">
-              {MULTI_DEVICE_HUB_SUMMARY.titleKo} ({MULTI_DEVICE_HUB_SUMMARY.formFactorCount}단계 폼팩터)
-            </span>
-          </span>
-          <ChevronDown
-            className="size-4 shrink-0 text-fg-3 transition-transform group-open/multidevice:rotate-180 motion-reduce:transition-none"
-            aria-hidden
-          />
-        </summary>
-        {multiDeviceOpen ? (
-          <div className="border-t border-line p-3">
-            <Suspense
-              fallback={
-                <div role="status" className="rounded-xl border border-line bg-card p-3 text-xs text-fg-2">
-                  멀티 디바이스 생태계 제어 허브를 불러오는 중이에요.
-                </div>
-              }
+      <article className="space-y-2 rounded-xl border border-line bg-panel p-3">
+        <div className="flex items-center gap-2">
+          <MonitorSmartphone className="size-4 text-accent" aria-hidden />
+          <h4 className="text-xs font-semibold text-fg">{bt("기기 연결과 확인", "Connect and check devices")}</h4>
+        </div>
+        <ul className="space-y-1.5 text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
+          <li>
+            <a
+              href="/devices"
+              target="_blank"
+              rel="noopener"
+              className="studio-ergonomics-touch-target inline-flex min-h-11 items-center rounded-lg font-semibold text-accent underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             >
-              <LazyStudioMultiDeviceEcosystemHub
-                initialHandedness={prefs.handedness === "left-handed" ? "left" : "right"}
-              />
-            </Suspense>
-          </div>
-        ) : null}
-      </details>
+              {bt("발판 페달·게임패드·MIDI 연결 (새 탭)", "Connect a pedal, gamepad or MIDI device (new tab)")}
+            </a>
+          </li>
+          <li>
+            {bt(
+              "펜 필압이 이상하면 이 창의 '기타' 탭에서 '실제 펜 시험선'을 그어 보세요. 그은 세기에 맞춰 필압 곡선을 만들어 줘요.",
+              "If pen pressure feels off, draw a stroke on the pen test line in the 'Other' tab of this window. It fits the pressure curve to your hand.",
+            )}
+          </li>
+          <li>
+            {bt(
+              "이 브라우저에서 무엇을 쓸 수 있는지는 메뉴의 '보기/도움말'에 있는 '기기 · 브라우저 진단'에서 확인해요.",
+              "To see what this browser supports, open 'Device and browser diagnostics' under 'View & Help' in the menu.",
+            )}
+          </li>
+        </ul>
+      </article>
 
       {previewState ? (
         <div data-studio-ergonomics-rest-preview-host="true">

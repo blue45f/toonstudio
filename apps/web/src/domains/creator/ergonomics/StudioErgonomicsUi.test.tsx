@@ -133,6 +133,16 @@ describe("Studio ergonomics UI & runtime integration", () => {
     shell.remove();
   });
 
+  it("기기 구역은 실제로 이어지는 곳만 안내하고, 화면 안에서만 도는 모의 조작을 두지 않는다", () => {
+    const { container } = render(<StudioErgonomicsSettingsSection />);
+    const link = screen.getByRole("link", { name: /발판 페달·게임패드·MIDI 연결/u });
+    expect(link.getAttribute("href")).toBe("/devices");
+    expect(link.getAttribute("target")).toBe("_blank");
+    expect(container.textContent).toContain("실제 펜 시험선");
+    expect(container.textContent).toContain("기기 · 브라우저 진단");
+    expect(container.textContent).not.toMatch(/스마트워치|TourBox|폼팩터|실시간 동기화/u);
+  });
+
   it("실제 StudioAppSettingsPanel 설정 홈과 일반 설정 검색에 깔끔히 연결되어 있다", () => {
     render(
       <StudioAppSettingsPanel
