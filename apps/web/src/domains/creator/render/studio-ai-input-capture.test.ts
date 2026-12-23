@@ -5,6 +5,7 @@ import * as legacyPigment from "../brush/stroke-sandbox/brush-studio-legacy-pigm
 import { captureStudioAiInput, planStudioAiInputPage, type StudioAiInputCaptureHost } from "./studio-ai-input-capture";
 
 import type { StudioAiCanvasCaptureRequest } from "../ai/assist/assist-canvas-ai-capture";
+import type { StudioExportStageLike } from "../canvas/studio-stage-handle-types";
 import type { El } from "../studio-element-model";
 import type { PageState } from "../project/page-state";
 import type { captureStudioSkiaDocumentForExport } from "./studio-skia-document-export";
@@ -19,10 +20,12 @@ function request(value: PageState): StudioAiCanvasCaptureRequest {
   return { pageId: value.id, elements: value.elements, excludedIds: new Set(["local"]), scope: "visible",
     background: "transparent", frameTheme: "soft", maxEdge: 1024, signal: new AbortController().signal };
 }
+/** GPU가 그리는 원고에서는 무대를 보지 않는다. */
+const stage = {} as StudioExportStageLike;
 function host(value: PageState): StudioAiInputCaptureHost {
   return { activePage: value, currentPageId: value.id, masterElements: [], masterEditMode: false,
     ensureSharedDocumentAvailableForExport: () => true,
-    captureReadyStageForPage: vi.fn<StudioAiInputCaptureHost["captureReadyStageForPage"]>(async (ready, onReady) => { onReady?.(ready); }),
+    captureReadyStageForPage: vi.fn<StudioAiInputCaptureHost["captureReadyStageForPage"]>(async (ready, onReady) => { onReady?.(ready); return stage; }),
     preserveStudioViewBeforeCapture: vi.fn(), setIsExporting: vi.fn(), getDocumentGeneration: () => 1 };
 }
 function surface() {
@@ -90,10 +93,10 @@ describe("AI 원고 입력의 정본 캡처", () => {
       expect(capture).not.toHaveBeenCalled();
     } finally { migration.mockRestore(); }
   });
-  it("미지원 Skia 결과는 다른 캡처나 입력으로 대체하지 않는다", async () => {
+  it("이미지 하나만 보낼 때 GPU가 거절하면 무대로 대신하지 않는다", async () => {
     const original = page(); const input = host(original);
     const capture = vi.fn<typeof captureStudioSkiaDocumentForExport>(async () => ({ status: "unsupported", reason: "unsupported-element" }));
-    await expect(captureStudioAiInput(input, request(original), () => true, { capture })).rejects.toMatchObject({ code: "unsupported", detail: "unsupported-element" });
+    await expect(captureStudioAiInput(input, { ...request(original), scope: { imageId: image.id } }, () => true, { capture })).rejects.toMatchObject({ code: "unsupported", detail: "unsupported-element" });
     expect(capture).toHaveBeenCalledTimes(1);
     expect(input.setIsExporting).toHaveBeenLastCalledWith(false);
   });
@@ -109,10 +112,10 @@ describe("AI 원고 입력의 정본 캡처", () => {
   it("readiness 도중 취소·마스터 변경은 생성용 렌더 전에 멈춘다", async () => {
     const original = page(); const controller = new AbortController(); const capture = vi.fn<typeof captureStudioSkiaDocumentForExport>();
     const input = host(original);
-    await expect(captureStudioAiInput({ ...input, captureReadyStageForPage: async () => { controller.abort(); } },
+    await expect(captureStudioAiInput({ ...input, captureReadyStageForPage: async () => { controller.abort(); return stage; } },
       { ...request(original), signal: controller.signal }, () => true, { capture })).rejects.toMatchObject({ name: "AbortError" });
     let master: readonly El[] = [];
-    await expect(captureStudioAiInput({ ...input, getMasterElements: () => master, captureReadyStageForPage: async () => { master = []; } },
+    await expect(captureStudioAiInput({ ...input, getMasterElements: () => master, captureReadyStageForPage: async () => { master = []; return stage; } },
       request(original), () => true, { capture })).rejects.toMatchObject({ code: "changed" });
     expect(capture).not.toHaveBeenCalled();
   });

@@ -1,4 +1,6 @@
 import { studioPageCanvasWidth } from "../canvas/studio-page-canvas-size";
+import { findStudioStageDocument, readStudioStageDocumentOnly } from "../canvas/studio-stage-document-only";
+import { readStudioStageInDocumentView } from "../canvas/studio-stage-document-view";
 import { hasVisibleLegacyMixboxStrokes } from "../brush/stroke-sandbox/brush-studio-legacy-pigment";
 import { isEffectivelyHidden } from "../layer/layers";
 import { normalizePageGrade } from "../project/page-grade";
@@ -6,6 +8,7 @@ import { studioImageLayerExportPage } from "../export/studio-image-layer-raster"
 import { bakeStudioPageGradeIntoCanvas } from "./studio-page-grade-bake";
 
 import type { StudioAiCanvasCapture, StudioAiCanvasCaptureRequest } from "../ai/assist/assist-canvas-ai-capture";
+import type { StudioExportStageLike } from "../canvas/studio-stage-handle-types";
 import type { El } from "../studio-element-model";
 import type { PageState } from "../project/page-state";
 import type { StudioRasterExportOrchestrationInput } from "./studio-raster-export-orchestration-runtime";
@@ -53,12 +56,32 @@ interface Dependencies {
 export type StudioAiInputCaptureHost = Pick<StudioRasterExportOrchestrationInput,
   "activePage" | "currentPageId" | "masterElements" | "getMasterElements" | "getDocumentGeneration"
   | "masterEditMode" | "ensureSharedDocumentAvailableForExport" | "preserveStudioViewBeforeCapture" | "setIsExporting"> & {
-  readonly captureReadyStageForPage: (page: PageState, onReady?: (page: PageState) => void) => Promise<unknown>;
+  readonly captureReadyStageForPage: (page: PageState, onReady?: (page: PageState) => void) => Promise<StudioExportStageLike>;
 };
 
 /**
- * 정본 잉크·자산 준비 장벽 뒤 detached export로 캡처한다.
- * 선택 해제·다운로드·체커보드·뷰포트 복사는 없으며, 미지원 결과를 다른 입력으로 대체하지 않는다.
+ * 무대에 그려 둔 문서를 종이 없이 떠낸다. 보내면 안 되는 요소가 섞였거나 빠진 요소가 있으면 null이다.
+ *
+ * GPU 캡처는 매끈한 펜, 글자, 이미지만 그린다. 연필이나 수채처럼 결이 있는 획은 무대에만 있다.
+ */
+function captureStageDocument(
+  stage: StudioExportStageLike, elements: readonly El[], excludedIds: ReadonlySet<string>, size: { readonly width: number; readonly height: number; readonly scale: number },
+): HTMLCanvasElement | null {
+  const document = findStudioStageDocument(stage);
+  if (!document) return null;
+  const drawn = new Set(stage.find((node) => node.isVisible()).map((node) => node.getAttr("studioElementId")));
+  // 보정 요소는 제 그림 없이 아래 그림을 감싸므로 무대에 표시가 없다.
+  if ([...excludedIds].some((id) => drawn.has(id)) || elements.some(({ id, type }) => type !== "adjustment" && !drawn.has(id))) return null;
+  return readStudioStageDocumentOnly(stage, document, { paper: false }, () => readStudioStageInDocumentView(stage, {
+    documentWidth: size.width, documentHeight: size.height, effectiveScale: size.scale,
+    captureRegion: { x: 0, y: 0, width: Math.ceil(size.width * size.scale), height: Math.ceil(size.height * size.scale) },
+  }, () => stage.toCanvas({ pixelRatio: 1 })));
+}
+
+/**
+ * 정본 잉크와 자산이 준비되기를 기다린 뒤 문서를 떠낸다. 선택 해제, 다운로드, 체커보드, 뷰포트 복사는 없다.
+ *
+ * GPU가 그리지 못하는 원고는 이미지 내보내기처럼 무대에 그려 둔 문서를 쓴다. 이미지 하나만 보낼 때는 무대에서 그 이미지만 떼어 낼 수 없으므로 거절한다.
  */
 export async function captureStudioAiInput(
   input: StudioAiInputCaptureHost,
@@ -84,7 +107,7 @@ export async function captureStudioAiInput(
   input.setIsExporting(true);
   try {
     let readyPage = page;
-    await input.captureReadyStageForPage(page, (value) => { readyPage = value; });
+    const stage = await input.captureReadyStageForPage(page, (value) => { readyPage = value; });
     check(request.signal, current);
     if (readyPage.elements !== request.elements || readyPage.id !== request.pageId) throw new StudioAiInputCaptureError("changed");
     const projection = planStudioAiInputPage(readyPage, master, request);
@@ -101,8 +124,14 @@ export async function captureStudioAiInput(
     });
     if (result.status === "captured") canvas = result.canvas;
     check(request.signal, current);
-    if (result.status !== "captured") throw new StudioAiInputCaptureError("unsupported", result.reason);
-    canvas = result.canvas;
+    if (result.status !== "captured") {
+      // 무대는 나만 숨긴 마스터 요소도 그린다. 그런 요소가 있으면 무대를 쓰지 않는다.
+      const showsMaster = projection.master.length === (readyPage.hideMaster ? 0 : master.length);
+      canvas = request.scope === "visible" && showsMaster
+        ? captureStageDocument(stage, projection.page.elements, request.excludedIds, { width: pageWidth, height: page.canvasH, scale }) : null;
+      if (!canvas) throw new StudioAiInputCaptureError("unsupported", result.reason);
+    }
+    if (!canvas) throw new StudioAiInputCaptureError("unavailable");
     if (canvas.width !== Math.ceil(pageWidth * scale) || canvas.height !== Math.ceil(page.canvasH * scale)) {
       throw new StudioAiInputCaptureError("size");
     }
