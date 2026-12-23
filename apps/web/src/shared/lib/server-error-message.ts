@@ -1,3 +1,5 @@
+import { resolveJosa } from "./resolve-josa";
+
 const HANGUL = /[가-힣]/u;
 
 const GENERIC_HTTP_STATUS_PHRASES = new Set([
@@ -51,11 +53,13 @@ function pickUserFacingCandidate(value: unknown): string | null {
  * NestJS / Zod / Core API 오류 응답에서 사용자에게 그대로 보여줄 수 있는 문구를 추출한다.
  * 기본 HTTP 상태 문구("Bad Request", "Forbidden", "Not Found")와 기계 식별자 토큰을 걸러내며,
  * 의미 있는 `payload.message`(문자열 또는 문자열 배열의 첫 유효 항목)를 `payload.error`보다 우선한다.
+ * 서버가 이름 뒤에 «을(를)»처럼 두 벌로 적어 보낸 조사는 앞말에 맞는 하나로 바꾼다.
  */
 export function extractUserFacingServerMessage(payload: unknown): string | null {
   if (!payload || typeof payload !== "object") return null;
   const record = payload as { readonly message?: unknown; readonly error?: unknown };
-  return pickUserFacingCandidate(record.message) ?? pickUserFacingCandidate(record.error);
+  const message = pickUserFacingCandidate(record.message) ?? pickUserFacingCandidate(record.error);
+  return message === null ? null : resolveJosa(message);
 }
 
 /** 한국어 UI에서 한글 없이 노출된 기계 토큰·원시 JS/HTTP 런타임 오류인지 판별한다. */

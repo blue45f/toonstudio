@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 
+import { getApiErrorMessage } from "./api";
 import { observeApiResponse, toAppApiError } from "./api-error";
 
 import { useI18n } from "@/shared/lib/i18n";
@@ -71,6 +72,20 @@ describe("오류 안내 문구 — 영어 화면에 한글 0", () => {
     expect(toAppApiError(new TypeError("Failed to fetch"), "불러오지 못했어요.").message).not.toMatch(HANGUL);
     const timeout = Object.assign(new Error("timeout"), { name: "TimeoutError" });
     expect(toAppApiError(timeout, "불러오지 못했어요.").message).not.toMatch(HANGUL);
+  });
+});
+
+describe("서버가 조사를 두 벌로 적어 보낸 문구", () => {
+  it.each([
+    ["초안 상태는 만료됨(으)로 바꿀 수 없어요.", "초안 상태는 만료됨으로 바꿀 수 없어요."],
+    ["확인됨 상태는 확인 대기(으)로 바꿀 수 없어요.", "확인됨 상태는 확인 대기로 바꿀 수 없어요."],
+    ["응답 시간(분)은(는) 1~10080 범위여야 해요.", "응답 시간(분)은 1~10080 범위여야 해요."],
+    ["baseRevision은(는) 1 이상의 정수여야 해요.", "baseRevision은 1 이상의 정수여야 해요."],
+  ])("앞말에 맞는 조사 하나로 보여 준다: %s", async (message, expected) => {
+    const failure = await observeApiResponse(jsonResponse(400, { message }), "저장하지 못했어요.");
+    expect(failure?.message).toBe(expected);
+    expect(await getApiErrorMessage(failure, "저장하지 못했어요.")).toBe(expected);
+    expect(resolveApiError({ message }, "저장하지 못했어요.")).toBe(expected);
   });
 });
 
