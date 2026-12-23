@@ -11,7 +11,6 @@ const LEGACY_STUDIO_EDITOR_QUERY_KEYS = new Set([
   "surface",
   "document",
   "demo",
-  "assetMarket",
   "workspace",
   "marketAuthoring",
   "marketResource",
