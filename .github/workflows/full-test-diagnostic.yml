@@ -71,9 +71,15 @@ jobs:
   full-test:
     needs: select
     if: ${{ contains(fromJSON(needs.select.outputs.jobs), 'full-test-diagnostic') }}
-    name: Full pnpm test
+    name: Full pnpm test (${{ matrix.shard }}/4)
     runs-on: ubuntu-24.04
     timeout-minutes: 90
+    # 테스트 파일이 1만 3천 개를 넘어 한 프로세스로는 힙 한도나 90분 제한에 걸려 결과 요약을 남기지 못한다.
+    # 네 묶음으로 나눠 끝까지 돌리고, 한 묶음이 실패해도 나머지는 계속 돌려 실패를 한 번에 모두 보인다.
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     services:
       postgres:
         image: postgres:16-alpine
@@ -92,6 +98,7 @@ jobs:
       CI: "1"
       TEST_DATABASE_URL: postgresql://studio_full_test:studio_full_test@127.0.0.1:5432/studio_full_integration
       TEST_RUNTIME_DATABASE_ROLE: studio_full_runtime
+      TOONSTUDIO_FULL_TEST_SHARD: ${{ matrix.shard }}/4
     steps:
       - name: 체크아웃 전 미사용 SDK 정리와 디스크 여유 확인
         shell: bash

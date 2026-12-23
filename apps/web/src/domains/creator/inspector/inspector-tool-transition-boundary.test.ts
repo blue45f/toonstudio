@@ -13,7 +13,7 @@ const inspectorSource = [
 describe("StudioInspectorAside transient tool boundary", () => {
   it("routes every Inspector navigation through the pointer ownership transition", () => {
     expect(inspectorSource).toContain(
-      'from "./studio-inspector-tool-transition"',
+      'from "./inspector/inspector-tool-transition"',
     );
     expect(inspectorSource).toContain(
       "executeStudioInspectorRouteTransition(",
