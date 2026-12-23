@@ -34,6 +34,7 @@ mod creator_support;
 pub mod domain_store;
 mod domain_users;
 pub mod feedback;
+pub mod fortune_source;
 pub mod health;
 pub mod incidents;
 pub mod integrations_developer_manifest;
@@ -124,6 +125,7 @@ pub struct CoreState {
     pub creator_studio: Arc<creator_studio_store::CreatorStudioState>,
     pub pg_read: Option<Arc<PgReadPool>>,
     pub rust_db_backend: String,
+    pub rate_limiter: shared_rate_limit::SharedRateLimiter,
 }
 
 impl CoreState {
@@ -206,6 +208,7 @@ impl CoreState {
             creator_studio: Arc::new(creator_studio_store::CreatorStudioState::new()),
             pg_read,
             rust_db_backend: rust_db_backend.into(),
+            rate_limiter: shared_rate_limit::SharedRateLimiter::default(),
         };
         state
             .journal
@@ -349,6 +352,67 @@ fn resolve_live_auth_ctx<'a>(
     owned.as_ref().unwrap_or(ctx)
 }
 
+fn matches_domain(path: &str, root: &str) -> bool {
+    path == root
+        || path
+            .strip_prefix(root)
+            .is_some_and(|suffix| suffix.starts_with('/'))
+}
+
+fn will_definitely_handle_natively_in_mixed_mode(
+    req: &HttpRequest,
+    state: &CoreState,
+    rust_db_auth: bool,
+) -> bool {
+    let path = req.normalized_lower_path.as_str();
+    if state.pg_read.is_some()
+        && req.method == HttpMethod::Get
+        && matches!(path, "/api/auth/session" | "/api/auth/accounts")
+    {
+        return true;
+    }
+    if req.method == HttpMethod::Get && req.path == "/api/kmas/references" {
+        return true;
+    }
+    if catalog_cover::will_handle_natively(req, &state.config) {
+        return true;
+    }
+    if (state.pg_read.is_some() || rust_db_auth)
+        && req.method == HttpMethod::Get
+        && req
+            .path
+            .strip_prefix("/api/titles/")
+            .and_then(|s| s.strip_suffix("/reviews"))
+            .is_some_and(|id| !id.is_empty() && !id.contains('/'))
+    {
+        return true;
+    }
+    if studio_ai::matches_route(req, rust_db_auth) {
+        return true;
+    }
+    if crate::realtime::is_native_realtime_path(path, &state.config)
+        && (req.query.contains_key("EIO") || req.query_first("transport") == Some("polling"))
+    {
+        return true;
+    }
+    if rust_db_auth {
+        return matches_domain(path, "/api/studio/space/access")
+            || matches_domain(path, "/api/studio/space/decoration")
+            || matches_domain(path, "/api/studio/space/furniture")
+            || matches_domain(path, "/api/team-subscriptions")
+            || matches_domain(path, "/api/marketplace/settlements")
+            || matches_domain(path, "/api/admin/marketplace/settlements")
+            || matches_domain(path, "/api/admin/incident-status")
+            || matches_domain(path, "/api/admin/incidents")
+            || matches_domain(path, "/api/admin/incident-monitor")
+            || matches_domain(path, "/api/supporter-payments")
+            || matches_domain(path, "/api/admin/supporter-payments")
+            || path == studio_team_trash::PURGE
+            || space_booking::matches(path);
+    }
+    false
+}
+
 fn route_request(
     req: &HttpRequest,
     ctx: &RequestContext,
@@ -356,10 +420,81 @@ fn route_request(
     peer: Option<std::net::IpAddr>,
     state: &CoreState,
 ) -> Result<HttpResponse, ApiError> {
-    let db = state.storage.as_ref();
     let rust_db_auth = state.rust_db_authoritative();
+    let standalone = state.config.legacy_api_upstream_url.is_none();
+    let auth_user_id = ctx.auth_user.as_ref().map(|u| u.user_id.as_str());
+    let client_ip = shared_rate_limit::resolve_rate_limit_client_ip(req, peer, &state.config);
+
+    let may_proxy_to_legacy = !standalone
+        && strangler_proxy::identify_remaining_module_with_mode(
+            &req.normalized_lower_path,
+            rust_db_auth,
+        )
+        .is_some();
+    if !may_proxy_to_legacy || will_definitely_handle_natively_in_mixed_mode(req, state, rust_db_auth)
+    {
+        if let Some(limited) = state.rate_limiter.check_authenticated_request_now(
+            req,
+            auth_user_id,
+            client_ip.as_deref(),
+        ) {
+            return Ok(limited);
+        }
+        if let Some(res) =
+            route_native_request(req, ctx, pg_auth_user, peer, state, rust_db_auth)?
+        {
+            return Ok(res);
+        }
+        return strangler_proxy::handle_with_mode(req, ctx, &state.config, rust_db_auth);
+    }
+
+    if rust_db_auth {
+        if let Some(limited) = state.rate_limiter.peek_authenticated_request_now(
+            req,
+            auth_user_id,
+            client_ip.as_deref(),
+        ) {
+            return Ok(limited);
+        }
+    }
+
+    match route_native_request(req, ctx, pg_auth_user, peer, state, rust_db_auth) {
+        Ok(Some(res)) => {
+            if let Some(limited) = state.rate_limiter.check_authenticated_request_now(
+                req,
+                auth_user_id,
+                client_ip.as_deref(),
+            ) {
+                return Ok(limited);
+            }
+            Ok(res)
+        }
+        Err(err) => {
+            if let Some(limited) = state.rate_limiter.check_authenticated_request_now(
+                req,
+                auth_user_id,
+                client_ip.as_deref(),
+            ) {
+                return Ok(limited);
+            }
+            Err(err)
+        }
+        Ok(None) => strangler_proxy::handle_with_mode(req, ctx, &state.config, rust_db_auth),
+    }
+}
+
+fn route_native_request(
+    req: &HttpRequest,
+    ctx: &RequestContext,
+    pg_auth_user: Option<&PgAuthUser>,
+    peer: Option<std::net::IpAddr>,
+    state: &CoreState,
+    rust_db_auth: bool,
+) -> Result<Option<HttpResponse>, ApiError> {
+    let db = state.storage.as_ref();
     let outbound = state.outbound.as_ref();
     let pg_read = state.pg_read.as_deref();
+    let standalone = state.config.legacy_api_upstream_url.is_none();
 
     if let Some(res) = health::handle(
         req,
@@ -370,11 +505,19 @@ fn route_request(
         rust_db_auth,
         state.trusted_upstream_outbound.as_ref(),
     )? {
-        return Ok(res);
+        return Ok(Some(res));
     }
     if let Some(pg) = pg_read {
         if let Some(res) = auth::handle_pg_read(req, ctx, &state.config, pg, pg_auth_user)? {
-            return Ok(res);
+            return Ok(Some(res));
+        }
+    }
+    if standalone {
+        if let Some(res) = integrations_developer_manifest::handle(req) {
+            return Ok(Some(res));
+        }
+        if let Some(res) = fortune_source::handle(req) {
+            return Ok(Some(res));
         }
     }
     let path = req.normalized_lower_path.as_str();
@@ -396,7 +539,7 @@ fn route_request(
                 auth_extended::handle(req, ctx, &state.config, db, &state.auth_extended)
             })?;
         if let Some(res) = response {
-            return Ok(res);
+            return Ok(Some(res));
         }
     }
     if let Some(res) = catalog::handle(
@@ -413,29 +556,29 @@ fn route_request(
             rust_db_authoritative: rust_db_auth,
         },
     )? {
-        return Ok(res);
+        return Ok(Some(res));
     }
     if let Some(res) = learning::handle(req, &state.learning, outbound)? {
-        return Ok(res);
+        return Ok(Some(res));
     }
     if let Some(res) = creator_resources::handle(req, outbound, &state.creator_resources)? {
-        return Ok(res);
+        return Ok(Some(res));
     }
     if let Some(res) = traffic_og::handle(req, &state.config, db, &state.catalog, rust_db_auth)? {
-        return Ok(res);
+        return Ok(Some(res));
     }
     if let Some(res) = legal::handle(req)? {
-        return Ok(res);
+        return Ok(Some(res));
     }
 
     let mut owned_ctx = None;
     let verified_ctx = resolve_live_auth_ctx(req, ctx, state, &mut owned_ctx);
 
     if let Some(res) = research::handle(req, verified_ctx, &state.research, outbound)? {
-        return Ok(res);
+        return Ok(Some(res));
     }
     if let Some(res) = studio_music::handle(req, verified_ctx, outbound)? {
-        return Ok(res);
+        return Ok(Some(res));
     }
     if let Some(res) = studio_ai::handle(
         req,
@@ -445,50 +588,50 @@ fn route_request(
         &state.ai,
         rust_db_auth,
     )? {
-        return Ok(res);
+        return Ok(Some(res));
     }
 
     if rust_db_auth {
         if in_domain("/api/studio/space/access") {
-            return space_access::handle(req, ctx, state);
+            return space_access::handle(req, ctx, state).map(Some);
         }
         if in_domain("/api/studio/space/decoration") || in_domain("/api/studio/space/furniture") {
-            return space_decoration::handle(req, ctx, state);
+            return space_decoration::handle(req, ctx, state).map(Some);
         }
         if in_domain("/api/team-subscriptions") {
-            return team_billing::handle(req, ctx, state);
+            return team_billing::handle(req, ctx, state).map(Some);
         }
         if in_domain("/api/marketplace/settlements")
             || in_domain("/api/admin/marketplace/settlements")
         {
-            return settlement::handle(req, ctx, state);
+            return settlement::handle(req, ctx, state).map(Some);
         }
         if in_domain("/api/admin/incident-status")
             || in_domain("/api/admin/incidents")
             || in_domain("/api/admin/incident-monitor")
         {
-            return incidents::handle(req, ctx, state);
+            return incidents::handle(req, ctx, state).map(Some);
         }
         if in_domain("/api/supporter-payments") || in_domain("/api/admin/supporter-payments") {
-            return supporter_payment::handle(req, ctx, state, peer);
+            return supporter_payment::handle(req, ctx, state, peer).map(Some);
         }
         if let Some(res) = promotion::handle(req, ctx, state)? {
-            return Ok(res);
+            return Ok(Some(res));
         }
         if let Some(res) = creator_support::handle(req, ctx, state)? {
-            return Ok(res);
+            return Ok(Some(res));
         }
         if let Some(res) = creator_ecosystem::handle(req, ctx, state, peer)? {
-            return Ok(res);
+            return Ok(Some(res));
         }
         if let Some(res) = ip_governance::handle(req, ctx, state)? {
-            return Ok(res);
+            return Ok(Some(res));
         }
         if let Some(res) = admin_boards::handle(req, ctx, state)? {
-            return Ok(res);
+            return Ok(Some(res));
         }
         if let Some(res) = studio_projects::handle(req, ctx, db)? {
-            return Ok(res);
+            return Ok(Some(res));
         }
         if let Some(res) = studio_strokes_tsh1::handle(
             req,
@@ -498,22 +641,22 @@ fn route_request(
             Some(&state.realtime_hub),
             &state.creator_studio,
         )? {
-            return Ok(res);
+            return Ok(Some(res));
         }
         if let Some(res) = studio_uploads::handle(req, ctx, db)? {
-            return Ok(res);
+            return Ok(Some(res));
         }
         if let Some(res) = me::handle(req, ctx, &state.config, db)? {
-            return Ok(res);
+            return Ok(Some(res));
         }
         if let Some(res) = feedback::handle(req, ctx, db)? {
-            return Ok(res);
+            return Ok(Some(res));
         }
         if let Some(res) = community_participation::handle(req, ctx, db)? {
-            return Ok(res);
+            return Ok(Some(res));
         }
         if let Some(res) = creator_analytics::handle(req, ctx, db, &state.catalog)? {
-            return Ok(res);
+            return Ok(Some(res));
         }
         if in_domain("/api/commerce") || in_domain("/api/admin/commerce") {
             if let Some(res) = state.journal.run(
@@ -522,7 +665,7 @@ fn route_request(
                 req.method.is_read_only(),
                 || commerce::handle(req, ctx, &state.config, db, &state.commerce),
             )? {
-                return Ok(res);
+                return Ok(Some(res));
             }
         }
         if in_domain("/api/creator")
@@ -543,27 +686,27 @@ fn route_request(
                     creator_studio::handle(req, ctx, db, &state.creator_studio)
                 },
             )? {
-                return Ok(res);
+                return Ok(Some(res));
             }
         }
         if let Some(res) = operation_policy::handle(req, ctx, db)? {
-            return Ok(res);
+            return Ok(Some(res));
         }
         if let Some(res) = business_inquiry::handle(req, ctx, db)? {
-            return Ok(res);
+            return Ok(Some(res));
         }
     }
 
     if crate::realtime::is_native_realtime_path(&req.normalized_lower_path, &state.config)
         && (req.query.contains_key("EIO") || req.query_first("transport") == Some("polling"))
     {
-        return Ok(crate::realtime::handle_polling_request(
+        return Ok(Some(crate::realtime::handle_polling_request(
             &state.realtime_hub,
             req,
-        ));
+        )));
     }
 
-    strangler_proxy::handle_with_mode(req, ctx, &state.config, rust_db_auth)
+    Ok(None)
 }
 
 #[allow(clippy::too_many_arguments)]
