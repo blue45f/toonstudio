@@ -61,3 +61,13 @@ describe("projectValidatedStudioCrdtDrawStroke의 브러시 지우개 표시", (
     }
   });
 });
+
+describe("종이 결 모델", () => {
+  it.each(["contact-tooth-v2", "contact-tooth-v3"])("%s 획은 어떤 종이 위에 그었는지 잃지 않는다", (paperModel) => {
+    expect(projectValidatedStudioCrdtDrawStroke(stroke("pen", { paperModel }))).toMatchObject({ paperModel });
+  });
+
+  it("모르는 종이 모델은 옮기지 않는다", () => {
+    expect(projectValidatedStudioCrdtDrawStroke(stroke("pen", { paperModel: "contact-tooth-v99" }))).not.toHaveProperty("paperModel");
+  });
+});

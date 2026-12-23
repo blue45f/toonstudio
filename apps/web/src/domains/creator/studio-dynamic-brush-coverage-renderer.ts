@@ -107,6 +107,7 @@ import {
 } from "./brush/studio-paper-granulation-runtime";
 import {
   STUDIO_PAPER_SUBSTRATE_FALLBACK_PRESSURE,
+  studioPaperReachesStrokeEnd,
   studioPaperUsesContactTooth,
   type StudioPaperSubstrateModel,
 } from "./brush/studio-paper-substrate-model";
@@ -114,6 +115,7 @@ import {
   composeStudioPaperTipAlphaMap,
   STUDIO_PAPER_TIP_COMPOSITION_BYTE_BUDGET,
 } from "./brush/studio-paper-tip-composition";
+import { deferStudioPaperTipAlphaMap } from "./brush/studio-paper-tip-map";
 import {
   planStudioCompetitorSpecialtyRibbonCarrier,
   studioCompetitorSpecialtyRibbonCarrierOwnsMaterial,
@@ -1685,7 +1687,13 @@ export function planStudioDynamicBrushCoverageMarks(
       let texturedAlphaMap = tipAlphaMap;
       const paperFitsInsideDab = paperTile !== null
         && 2 * Math.min(radiusX, radiusY) >= STUDIO_PAPER_MIN_FOOTPRINT_TEXELS * paperScale;
-      if (paperTile && paperFitsInsideDab && paperCompositionDabIndex < paperTipCompositionDabCeiling) {
+      if (paperTile && paperFitsInsideDab && paperMedium && studioPaperReachesStrokeEnd(paperModel)) {
+        texturedAlphaMap = deferStudioPaperTipAlphaMap({
+          tip: tipAlphaMap, tile: paperTile, scale: paperScale, medium: paperMedium,
+          pressure: paperContactPressure, gainFloor: kernelTipPaperGainFloor,
+          centerX: composedDab.x, centerY: composedDab.y, radiusX, radiusY, angleRadians,
+        });
+      } else if (paperTile && paperFitsInsideDab && paperCompositionDabIndex < paperTipCompositionDabCeiling) {
         const composed = composeStudioPaperTipAlphaMap({
           tip: tipAlphaMap, tile: paperTile, scale: paperScale,
           centerX: composedDab.x, centerY: composedDab.y, radiusX, radiusY, angleRadians,
