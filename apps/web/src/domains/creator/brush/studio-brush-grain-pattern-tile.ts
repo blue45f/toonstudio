@@ -33,10 +33,21 @@ export interface StudioBrushGrainPatternTile {
 const NARROWEST_TILE = 8;
 /** 성긴 칸으로 옮긴 무늬에 남아야 하는 대비. 화면에서 칸 사이를 이으며 한 번 더 흐려지므로 넉넉히 남긴다. */
 const KEPT_CONTRAST = 0.85;
+/** 가져온 무늬가 커도 중간 Float64 그림은 8MiB 안에 둔다. 화면 쪽 타일 한도는 더 작다. */
+const MAX_FINE_TEXELS = 1_024 * 1_024;
+export const STUDIO_BRUSH_GRAIN_PATTERN_SOURCE_LIMITS = { side: 16_384, texels: 16 * 1_024 * 1_024 } as const;
 
-function spreadOf(values: Float64Array): number {
+export function isStudioBrushGrainPatternSize(width: number, height: number): boolean {
+  const texels = width * height;
+  return Number.isSafeInteger(width) && Number.isSafeInteger(height) && width >= 1 && height >= 1
+    && width <= STUDIO_BRUSH_GRAIN_PATTERN_SOURCE_LIMITS.side && height <= STUDIO_BRUSH_GRAIN_PATTERN_SOURCE_LIMITS.side
+    && Number.isSafeInteger(texels) && texels <= STUDIO_BRUSH_GRAIN_PATTERN_SOURCE_LIMITS.texels;
+}
+
+function spreadOf(values: ArrayLike<number>): number {
   let sum = 0, squares = 0;
-  for (const value of values) {
+  for (let index = 0; index < values.length; index += 1) {
+    const value = values[index]!;
     sum += value;
     squares += value * value;
   }
@@ -44,10 +55,12 @@ function spreadOf(values: Float64Array): number {
 }
 
 /** 가운데 정사각형을 잘라 이음매 없이 잇는다. */
-function cutCentre(values: Float64Array, columns: number, rows: number): ReturnType<typeof tileStudioGrainPicture> {
+function cutCentre(values: ArrayLike<number>, columns: number, rows: number): ReturnType<typeof tileStudioGrainPicture> {
   const side = STUDIO_GRAIN_PICTURE_SIZE, first = ((rows - side) >> 1) * columns + ((columns - side) >> 1);
   const centre = new Float64Array(side * side);
-  for (let row = 0; row < side; row += 1) centre.set(values.subarray(first + row * columns, first + row * columns + side), row * side);
+  for (let row = 0; row < side; row += 1) {
+    for (let column = 0; column < side; column += 1) centre[row * side + column] = values[first + row * columns + column]!;
+  }
   return tileStudioGrainPicture(centre, side);
 }
 
@@ -55,14 +68,30 @@ function cutCentre(values: Float64Array, columns: number, rows: number): ReturnT
 function tileOf(
   { width, height, luminance }: StudioBrushGrainPattern, shrink: number, copies: number,
 ): { readonly tile: StudioBrushGrainPictureTile; readonly patternWidth: number } {
-  const columns = Math.max(1, Math.round(width * copies / shrink)), rows = Math.max(1, Math.round(height / shrink));
+  let columns = Math.max(1, Math.round(width * copies / shrink)), rows = Math.max(1, Math.round(height / shrink));
+  // 원래 크기 무늬는 이미 필요한 텍셀이 있다. 거대한 Float64 사본 없이 직접 줄이거나 고운 결을 그대로 자른다.
+  if (columns * rows > MAX_FINE_TEXELS && shrink === 1 && copies === 1) {
+    const ratio = Math.min(Math.sqrt(LIMITS.texels / (width * height)), LIMITS.side / Math.max(width, height));
+    const across = Math.max(1, Math.floor(width * ratio)), down = Math.max(1, Math.floor(height * ratio));
+    const coarse = averageStudioGray(luminance, width, height, across, down);
+    if (Math.min(width, height) < STUDIO_GRAIN_PICTURE_SIZE || spreadOf(coarse) >= KEPT_CONTRAST * spreadOf(luminance)) {
+      return { tile: encodeStudioBrushGrainPicture(across, down, coarse), patternWidth: width };
+    }
+    const cut = cutCentre(luminance, width, height);
+    return { tile: encodeStudioBrushGrainPicture(cut.width, cut.height, cut.values), patternWidth: cut.width };
+  }
+  while (columns * rows > MAX_FINE_TEXELS) {
+    shrink *= 2;
+    columns = Math.max(1, Math.round(width * copies / shrink));
+    rows = Math.max(1, Math.round(height / shrink));
+  }
   const fine = averageStudioGray(luminance, width, height, columns, rows, copies);
   const ratio = Math.min(1, Math.sqrt(LIMITS.texels / (columns * rows)), LIMITS.side / Math.max(columns, rows));
   if (ratio === 1) return { tile: encodeStudioBrushGrainPicture(columns, rows, fine), patternWidth: width * copies };
   const across = Math.max(1, Math.floor(columns * ratio)), down = Math.max(1, Math.floor(rows * ratio));
   const coarse = averageStudioGray(fine, columns, rows, across, down);
   if (Math.min(columns, rows) < STUDIO_GRAIN_PICTURE_SIZE || spreadOf(coarse) >= KEPT_CONTRAST * spreadOf(fine)) {
-    return { tile: encodeStudioBrushGrainPicture(across, down, coarse), patternWidth: width };
+    return { tile: encodeStudioBrushGrainPicture(across, down, coarse), patternWidth: width * copies };
   }
   const cut = cutCentre(fine, columns, rows);
   return { tile: encodeStudioBrushGrainPicture(cut.width, cut.height, cut.values), patternWidth: cut.width * shrink };
@@ -70,12 +99,17 @@ function tileOf(
 
 /** 무늬 한 장을 여러 브러시가 다른 크기로 쓴다. `pixelSize`는 무늬 1px이 화면에서 차지하는 폭(px)이다. */
 export function studioBrushGrainPatternTiler(pattern: StudioBrushGrainPattern): (pixelSize: number) => StudioBrushGrainPatternTile {
+  if (!isStudioBrushGrainPatternSize(pattern.width, pattern.height) || pattern.luminance.length !== pattern.width * pattern.height) {
+    throw new RangeError("브러시 무늬의 크기가 올바르지 않아요.");
+  }
   const made = new Map<string, ReturnType<typeof tileOf>>();
   return (pixelSize) => {
+    if (!Number.isFinite(pixelSize) || pixelSize <= 0) throw new RangeError("브러시 무늬의 배율이 올바르지 않아요.");
+    pixelSize = Math.max(0.01, pixelSize);
     const shrink = 2 ** Math.max(0, Math.floor(Math.log2(1 / pixelSize)));
     const copies = Math.max(1, Math.ceil(NARROWEST_TILE / (pattern.width * pixelSize)));
     const name = `${shrink}:${copies}`, known = made.get(name) ?? tileOf(pattern, shrink, copies);
     made.set(name, known);
-    return { tile: known.tile, scale: known.patternWidth * pixelSize / STUDIO_BRUSH_GRAIN_TILE_CELLS };
+    return { tile: known.tile, scale: Math.min(512, known.patternWidth * pixelSize / STUDIO_BRUSH_GRAIN_TILE_CELLS) };
   };
 }
