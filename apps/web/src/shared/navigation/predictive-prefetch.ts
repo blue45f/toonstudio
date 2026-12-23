@@ -13,24 +13,123 @@ import { getSharedResourceCache } from "@/shared/runtime/intelligent-resource-ca
 
 export type Studio3dPrefetchToolId = "bg3d" | "mannequin3d" | "vrm3d" | "hybrid-dcc";
 
+export const PREFETCH_DEDUP_CHANNEL_NAME = "toonstudio-prefetch-dedup" as const;
+
 const PREFETCH_COOLDOWN_MS = 3_000;
+const MAX_INTENT_TIMESTAMP_ENTRIES = 512;
+const MAX_INTENT_KEY_LENGTH = 240;
+const DEFAULT_DWELL_ROUTE_MS = 65;
+const MAX_DWELL_ROUTE_MS = 1_000;
+
+interface PrefetchDedupMessage {
+  readonly type: "warmed";
+  readonly key: string;
+  readonly at: number;
+}
+
+type DedupBroadcastChannel = BroadcastChannel & {
+  unref?: () => void;
+};
+
 const intentTimestamps = new Map<string, number>();
+let dedupChannel: DedupBroadcastChannel | null = null;
+let dedupChannelDisabled = false;
+
+function recordIntentTimestamp(intentKey: string, atMs: number): void {
+  const existing = intentTimestamps.get(intentKey);
+  if (existing !== undefined && existing >= atMs) {
+    return;
+  }
+  intentTimestamps.delete(intentKey);
+  intentTimestamps.set(intentKey, atMs);
+  while (intentTimestamps.size > MAX_INTENT_TIMESTAMP_ENTRIES) {
+    const firstKey = intentTimestamps.keys().next().value;
+    if (firstKey === undefined) break;
+    intentTimestamps.delete(firstKey);
+  }
+}
+
+function isValidPrefetchDedupMessage(data: unknown): data is PrefetchDedupMessage {
+  if (typeof data !== "object" || data === null) return false;
+  const candidate = data as Record<string, unknown>;
+  return (
+    candidate["type"] === "warmed"
+    && typeof candidate["key"] === "string"
+    && candidate["key"].length > 0
+    && candidate["key"].length <= MAX_INTENT_KEY_LENGTH
+    && typeof candidate["at"] === "number"
+    && Number.isFinite(candidate["at"])
+    && candidate["at"] >= 0
+  );
+}
+
+function handleDedupMessage(event: MessageEvent<unknown>): void {
+  if (!isValidPrefetchDedupMessage(event.data)) return;
+  const now = Date.now();
+  if (event.data.at > now + PREFETCH_COOLDOWN_MS) return;
+  recordIntentTimestamp(event.data.key, Math.min(event.data.at, now));
+}
+
+function ensureDedupChannel(): DedupBroadcastChannel | null {
+  if (dedupChannel) return dedupChannel;
+  if (dedupChannelDisabled || typeof BroadcastChannel !== "function") return null;
+  try {
+    const channel = new BroadcastChannel(PREFETCH_DEDUP_CHANNEL_NAME) as DedupBroadcastChannel;
+    if (typeof channel.addEventListener === "function") {
+      channel.addEventListener("message", handleDedupMessage);
+    } else {
+      channel.onmessage = handleDedupMessage;
+    }
+    channel.unref?.();
+    dedupChannel = channel;
+    return channel;
+  } catch {
+    dedupChannelDisabled = true;
+    return null;
+  }
+}
+
+function broadcastWarmedIntent(intentKey: string, nowMs: number): void {
+  if (intentKey.length === 0 || intentKey.length > MAX_INTENT_KEY_LENGTH) return;
+  const channel = ensureDedupChannel();
+  if (!channel) return;
+  try {
+    channel.postMessage({ type: "warmed", key: intentKey, at: nowMs } satisfies PrefetchDedupMessage);
+  } catch {
+    // 채널 전송 불가 환경에서는 로컬 프리페치만 유지한다.
+  }
+}
 
 function canRunPrefetch(intentKey: string, nowMs = Date.now()): boolean {
-  const cache = getSharedResourceCache();
-  if (!cache.shouldAllowBackgroundWarmup()) {
-    return false;
-  }
+  if (!getSharedResourceCache().shouldAllowBackgroundWarmup()) return false;
+  ensureDedupChannel();
   const prev = intentTimestamps.get(intentKey);
-  if (prev !== undefined && nowMs - prev < PREFETCH_COOLDOWN_MS) {
-    return false;
+  if (prev !== undefined && nowMs >= prev && nowMs - prev < PREFETCH_COOLDOWN_MS) return false;
+  if (prev !== undefined && nowMs < prev) {
+    intentTimestamps.delete(intentKey);
   }
-  intentTimestamps.set(intentKey, nowMs);
+  recordIntentTimestamp(intentKey, nowMs);
+  broadcastWarmedIntent(intentKey, nowMs);
   return true;
 }
 
 export function resetPredictivePrefetchForTest(): void {
   intentTimestamps.clear();
+  if (dedupChannel) {
+    try {
+      dedupChannel.removeEventListener?.("message", handleDedupMessage);
+      dedupChannel.onmessage = null;
+      dedupChannel.close();
+    } catch {
+      // 이미 닫힌 채널 정리 오류는 무시한다.
+    }
+    dedupChannel = null;
+  }
+  dedupChannelDisabled = false;
+}
+
+export function getPrefetchIntentCacheSizeForTest(): number {
+  return intentTimestamps.size;
 }
 
 export function prefetchRouteIntent(href: string, scopeId = "navigation"): boolean {
@@ -215,6 +314,42 @@ export function warmupEditorPresetsInIdle(
   if (tasks.length > 0) {
     cache.enqueueBackgroundWarmup(tasks);
   }
+}
+
+export interface DwellRoutePrefetchOptions {
+  readonly dwellMs?: number;
+  readonly scopeId?: string;
+}
+
+function clampDwellRouteMs(value: number | undefined): number {
+  if (typeof value !== "number" || !Number.isFinite(value)) return DEFAULT_DWELL_ROUTE_MS;
+  return Math.min(MAX_DWELL_ROUTE_MS, Math.max(0, Math.trunc(value)));
+}
+
+/**
+ * 포인터가 링크·카드 위에 일정 시간(`dwellMs`, 기본 65ms, `[0, 1000]` 클램프) 머무를 때만
+ * `prefetchRouteIntent`를 호출하고, 멱등 `cancel()` 콜백을 반환해 빠른 커서 스침의 낭비를 차단한다.
+ */
+export function scheduleDwellRoutePrefetch(
+  href: string,
+  options: DwellRoutePrefetchOptions = {},
+): () => void {
+  const trimmed = href.trim();
+  if (!trimmed) return () => undefined;
+  const delayMs = clampDwellRouteMs(options.dwellMs);
+  let cancelled = false;
+  let timer: ReturnType<typeof setTimeout> | null = setTimeout(() => {
+    timer = null;
+    if (!cancelled) prefetchRouteIntent(trimmed, options.scopeId);
+  }, delayMs);
+
+  return () => {
+    cancelled = true;
+    if (timer !== null) {
+      clearTimeout(timer);
+      timer = null;
+    }
+  };
 }
 
 /**

@@ -16,10 +16,10 @@ import type {
  * 레인 구분(현행 프로토콜 분류 기준):
  * - reliable 스트림: ping·resume·ack 대상 발행 등 전부. 길이 접두(4바이트
  *   big-endian) + UTF-8 JSON 프레임으로 WebSocket의 메시지 경계를 재현한다.
- * - unreliable 데이터그램: `presence.cursor` 발행 프레임만. 최신 좌표가 이전 것을
- *   대체하는 휘발성 동기화라 유실이 허용된다. 전송 측은 최신값 합치기(전송 중
- *   1개 + 대기 최신 1개)를 적용하고, 협상된 최대 크기를 넘는 프레임은 reliable로
- *   되돌린다. 단, 발행 ack 의미는 서버 계약이 정하므로 이 레인은
+ * - unreliable 데이터그램: `presence.cursor`·`presence.viewport`·`presence.spatial-pose`
+ *   발행 프레임만. 최신 상태가 이전 것을 대체하는 휘발성 동기화라 유실이 허용된다.
+ *   전송 측은 최신값 합치기(전송 중 1개 + 대기 최신 1개)를 적용하고, 협상된 최대 크기를
+ *   넘는 프레임은 reliable로 되돌린다. 단, 발행 ack 의미는 서버 계약이 정하므로 이 레인은
  *   옵션(`datagramCursorLane`)으로 명시 활성화할 때만 열린다.
  *   기본값은 전 프레임 reliable — WebSocket과 동작이 동일하다.
  */
@@ -75,21 +75,44 @@ function defaultCreateTransport(
   return transport as unknown as StudioWebTransportLike;
 }
 
+const VOLATILE_PRESENCE_KINDS = new Set<string>([
+  "presence.cursor",
+  "presence.viewport",
+  "presence.spatial-pose",
+]);
+
 /**
- * 휘발성 프레임 판정: 발행 프레임 중 presence 채널의 커서 이벤트만 데이터그램
- * 후보다. 파싱에 실패한 프레임은 항상 reliable로 보내 안전側에 선다.
+ * 휘발성 프레임 판정: 발행 프레임 중 presence 채널의 커서·뷰포트·공간 포즈
+ * 이벤트만 데이터그램 후보다. `JSON.parse` 전에 길이·핵심 마커 O(1) 사전 필터를
+ * 통과한 작은 프레임만 파싱하며, 파싱 실패 시 항상 reliable로 보내 안전 측에 선다.
  */
 export function isStudioRealtimeVolatileFrame(data: string): boolean {
+  if (
+    data.length === 0 ||
+    data.length > MAX_DATAGRAM_BYTES ||
+    !data.includes('"presence"') ||
+    !data.includes('"publish"') ||
+    !(
+      data.includes('"presence.cursor"') ||
+      data.includes('"presence.viewport"') ||
+      data.includes('"presence.spatial-pose"')
+    )
+  ) {
+    return false;
+  }
   try {
     const frame = JSON.parse(data) as {
       readonly type?: unknown;
       readonly channel?: unknown;
       readonly payload?: { readonly kind?: unknown } | null;
-    };
+    } | null;
     return (
+      frame !== null &&
+      typeof frame === "object" &&
       frame.type === "publish" &&
       frame.channel === "presence" &&
-      frame.payload?.kind === "presence.cursor"
+      typeof frame.payload?.kind === "string" &&
+      VOLATILE_PRESENCE_KINDS.has(frame.payload.kind)
     );
   } catch {
     return false;
@@ -143,6 +166,12 @@ export interface StudioWebTransportSocketOptions {
   readonly datagramCursorLane?: boolean;
 }
 
+export interface StudioWebTransportDatagramTelemetry {
+  readonly sentDatagrams: number;
+  readonly coalescedDrops: number;
+  readonly oversizeStreamFallbacks: number;
+}
+
 export class StudioWebTransportSocket
   implements StudioCloudflareRealtimeWebSocketLike
 {
@@ -156,6 +185,9 @@ export class StudioWebTransportSocket
     null;
   private datagramInFlight = false;
   private datagramPending: Uint8Array | null = null;
+  private sentDatagrams = 0;
+  private coalescedDrops = 0;
+  private oversizeStreamFallbacks = 0;
   private requestedClose: { code: number; reason: string } | null = null;
   private closeDispatched = false;
 
@@ -207,6 +239,14 @@ export class StudioWebTransportSocket
     this.listeners.get(type)?.delete(listener);
   }
 
+  getDatagramTelemetry(): StudioWebTransportDatagramTelemetry {
+    return {
+      sentDatagrams: this.sentDatagrams,
+      coalescedDrops: this.coalescedDrops,
+      oversizeStreamFallbacks: this.oversizeStreamFallbacks,
+    };
+  }
+
   send(data: string): void {
     if (this.state === READY_STATE_CONNECTING) {
       throw new DOMException(
@@ -219,11 +259,13 @@ export class StudioWebTransportSocket
     if (
       this.datagramCursorLane &&
       this.datagramWriter &&
-      bytes.byteLength <= this.effectiveDatagramCap() &&
       isStudioRealtimeVolatileFrame(data)
     ) {
-      this.enqueueDatagram(bytes);
-      return;
+      if (bytes.byteLength <= this.effectiveDatagramCap()) {
+        this.enqueueDatagram(bytes);
+        return;
+      }
+      this.oversizeStreamFallbacks += 1;
     }
     const writer = this.streamWriter;
     if (!writer) return;
@@ -265,6 +307,9 @@ export class StudioWebTransportSocket
    */
   private enqueueDatagram(bytes: Uint8Array): void {
     if (this.datagramInFlight) {
+      if (this.datagramPending !== null) {
+        this.coalescedDrops += 1;
+      }
       this.datagramPending = bytes;
       return;
     }
@@ -273,7 +318,12 @@ export class StudioWebTransportSocket
     this.datagramInFlight = true;
     void writer
       .write(bytes)
-      .catch(() => undefined)
+      .then(
+        () => {
+          this.sentDatagrams += 1;
+        },
+        () => undefined,
+      )
       .finally(() => {
         this.datagramInFlight = false;
         const pending = this.datagramPending;

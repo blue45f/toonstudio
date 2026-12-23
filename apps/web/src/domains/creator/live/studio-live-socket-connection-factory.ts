@@ -3,6 +3,9 @@ import { io } from "socket.io-client";
 import {
   resolveStudioCloudflareRealtimeOrigin,
 } from "./realtime-provider-cloudflare-adapter";
+import {
+  resolveStudioWebTransportEndpoint,
+} from "./realtime-webtransport-adapter";
 
 import {
   parseStudioLiveGesturePreviewPayload,
@@ -83,6 +86,8 @@ export function parseStudioLiveGesturePreviewSocketRelay(
 export interface StudioRealtimePurposeRoutingEnvironment {
   readonly realtimeOrigin?: string;
   readonly providerId?: string;
+  readonly webTransportOrigin?: string;
+  readonly webTransportDatagrams?: boolean;
 }
 
 function resolveStudioRealtimeProviderId(
@@ -107,6 +112,9 @@ export function applyStudioRealtimePurposeRouting(
   );
   const providerId = resolveStudioRealtimeProviderId(environment.providerId);
   if (!realtimeOrigin || !providerId) return primaryFactory;
+  const webTransportEndpoint = resolveStudioWebTransportEndpoint(
+    environment.webTransportOrigin,
+  );
   return (context) => {
     const primary = primaryFactory(context);
     // A browser-local BroadcastChannel cannot provide remote CRDT/locks/chat authority. Wrapping
@@ -118,6 +126,12 @@ export function applyStudioRealtimePurposeRouting(
       primaryFactory: () => primary,
       realtimeOrigin,
       providerId,
+      ...(webTransportEndpoint
+        ? {
+            webTransportEndpoint,
+            datagramCursorLane: environment.webTransportDatagrams === true,
+          }
+        : {}),
       ...(wrapCoordinator ? { wrapCoordinator } : {}),
     })(context);
   };
