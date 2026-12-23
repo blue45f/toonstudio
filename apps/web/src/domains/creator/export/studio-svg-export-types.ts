@@ -269,6 +269,8 @@ export interface SvgExportPageInput {
   bgGrad?: readonly string[] | null;
   transparentBg?: boolean;
   elements: readonly SvgExportEl[];
+  /** elements가 페이지의 일부일 때, 그 요소들을 자를 페이지의 컷. 없으면 elements 안의 컷이다. 여기 있는 컷은 그리지 않는다. */
+  clipPanels?: readonly SvgFrameElLike[];
   groups?: readonly LayerGroup[];
   theme?: SvgExportTheme;
   wetPaperBake?: SvgExportWetPaperBake;

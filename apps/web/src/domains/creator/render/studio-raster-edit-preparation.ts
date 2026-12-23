@@ -26,6 +26,7 @@ import type {
 } from "../drawing/vector-fill-reference";
 import type { StudioVectorReferenceSourceBudgetReceipt } from "../studio-vector-reference-source-budget-receipt";
 
+import { isStudioPanelLinkBroken, studioRasterClipPanels, type StudioRasterClipPanels } from "./studio-raster-edit-clip-panels";
 import { StudioRasterEditError, type StudioRasterEditReason } from "./studio-raster-edit-error";
 import { fidelityActionCode } from "./studio-raster-edit-fidelity-actions";
 import { partitionStudioRasterMigrationSources } from "./studio-raster-migration-sources";
@@ -193,6 +194,8 @@ export interface StudioRasterPreparationSourceSummaryInput {
   readonly width: number;
   readonly height: number;
   readonly elements: readonly El[];
+  /** elements가 페이지의 일부면 그것을 자를 페이지의 컷. 없으면 elements 안의 컷이다. */
+  readonly clipPanels?: StudioRasterClipPanels;
   readonly groups?: readonly LayerGroup[];
   readonly theme?: SvgExportTheme;
   readonly bg?: string;
@@ -206,6 +209,7 @@ export interface StudioEditableRasterCopyPlan {
   readonly width: number;
   readonly height: number;
   readonly sourceElements: readonly El[];
+  readonly clipPanels: StudioRasterClipPanels;
   readonly sourceIds: readonly string[];
   readonly groups: readonly LayerGroup[];
   readonly theme?: SvgExportTheme;
@@ -384,6 +388,7 @@ function fingerprintEditableRasterCopySource(input: {
   readonly width: number;
   readonly height: number;
   readonly sourceElements: readonly El[];
+  readonly clipPanels: StudioRasterClipPanels;
   readonly theme?: SvgExportTheme;
   readonly includeBackground: boolean;
   readonly bg?: string;
@@ -393,6 +398,7 @@ function fingerprintEditableRasterCopySource(input: {
     width: input.width,
     height: input.height,
     elements: input.sourceElements,
+    clipPanels: input.clipPanels,
     theme: input.theme ?? null,
     background: input.includeBackground
       ? { color: input.bg ?? null, gradient: input.bgGrad ?? null }
@@ -825,6 +831,7 @@ function analyzeStudioRasterPreparationSources(
     };
   }
 
+  const clipPanels = input.clipPanels ?? input.elements.filter((element) => element.type === "frame");
   const knownGroupIds = new Set(groups.map((group) => group.id));
   const duplicateElementIds = new Set<string>();
   const seenElementIds = new Set<string>();
@@ -847,6 +854,10 @@ function analyzeStudioRasterPreparationSources(
       structurallyUnsupported.set(element.id, "연결되지 않은 레이어 그룹은 안전하게 합성할 수 없어요.");
       continue;
     }
+    if (isStudioPanelLinkBroken(element, clipPanels)) {
+      structurallyUnsupported.set(element.id, "연결된 컷을 찾을 수 없는 레이어는 그대로 옮길 수 없어요.");
+      continue;
+    }
     const group = element.groupId
       ? groups.find((candidate) => candidate.id === element.groupId)
       : null;
@@ -857,8 +868,8 @@ function analyzeStudioRasterPreparationSources(
   const exported = preparedExport ?? exportPageToSvg({
     width: input.width,
     height: input.height,
-    elements: svgExportElements(migration.replayable),
-    groups,
+    elements: svgExportElements(migration.replayable.filter((element) => !isStudioPanelLinkBroken(element, clipPanels))),
+    clipPanels, groups,
     theme: input.theme, census,
     transparentBg: !(input.hasPageBackground ?? true),
     bg: input.bg,
@@ -955,6 +966,7 @@ interface StudioEditableRasterCopyCandidate {
   readonly width: number;
   readonly height: number;
   readonly sourceElements: readonly El[];
+  readonly clipPanels: StudioRasterClipPanels;
   readonly groups: readonly LayerGroup[];
   readonly theme?: SvgExportTheme;
   readonly includeBackground: boolean;
@@ -1067,6 +1079,7 @@ function preflightStudioEditableRasterCopy(
     input.budgets?.maxSourceBytes,
     EDITABLE_RASTER_COPY_MAX_SOURCE_BYTES,
   );
+  const clipPanels = studioRasterClipPanels(sourceElements, input.elements);
   let sourceBudgetReceipt: StudioVectorReferenceSourceBudgetReceipt;
   let sourceByteLength: number;
   let sourceFingerprint: string;
@@ -1076,7 +1089,7 @@ function preflightStudioEditableRasterCopy(
     sourceFingerprint = fingerprintEditableRasterCopySource({
       width: input.width,
       height: input.height,
-      sourceElements,
+      sourceElements, clipPanels,
       theme: input.theme,
       includeBackground,
       bg: input.bg,
@@ -1102,7 +1115,7 @@ function preflightStudioEditableRasterCopy(
       pageId,
       width: input.width,
       height: input.height,
-      sourceElements,
+      sourceElements, clipPanels,
       groups,
       theme: input.theme,
       includeBackground,
@@ -1126,7 +1139,7 @@ function finalizeStudioEditableRasterCopyPlan(
   const sourceAnalysis = analyzeStudioRasterPreparationSources({
     width: candidate.width,
     height: candidate.height,
-    elements: svgExportElements(candidate.sourceElements),
+    elements: svgExportElements(candidate.sourceElements), clipPanels: candidate.clipPanels,
     groups: candidate.groups,
     theme: candidate.theme,
     bg: candidate.bg,
@@ -1182,7 +1195,7 @@ function finalizeStudioEditableRasterCopyPlan(
       pageId: candidate.pageId,
       width: candidate.width,
       height: candidate.height,
-      sourceElements: candidate.sourceElements,
+      sourceElements: candidate.sourceElements, clipPanels: candidate.clipPanels,
       sourceIds: candidate.sourceElements.map((element) => element.id),
       groups: candidate.groups,
       theme: candidate.theme,
@@ -1221,7 +1234,7 @@ function editableRasterCopyVectorInput(
   return {
     width: candidate.width,
     height: candidate.height,
-    elements: svgExportElements(candidate.sourceElements),
+    elements: svgExportElements(candidate.sourceElements), clipPanels: candidate.clipPanels,
     groups: candidate.groups,
     theme: candidate.theme,
     transparentBg: !candidate.includeBackground,
@@ -1262,7 +1275,7 @@ export async function renderStudioEditableRasterCopy(
   const result = await renderVectorReference({
     width: plan.width,
     height: plan.height,
-    elements: svgExportElements(plan.sourceElements),
+    elements: svgExportElements(plan.sourceElements), clipPanels: plan.clipPanels,
     groups: plan.groups,
     theme: plan.theme,
     transparentBg: !plan.includeBackground,
@@ -1455,7 +1468,7 @@ export function isStudioEditableRasterCopyPlanCurrent(
     return fingerprintEditableRasterCopySource({
       width: current.width,
       height: current.height,
-      sourceElements,
+      sourceElements, clipPanels: studioRasterClipPanels(sourceElements, current.elements),
       theme: current.theme,
       includeBackground,
       bg: current.bg,

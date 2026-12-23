@@ -7,7 +7,7 @@ const FIDELITY_ACTIONS: readonly { readonly match: RegExp; readonly actionCode: 
   { match: /외부 주소/u, actionCode: "external" },
   { match: /혼합 모드|클리핑 마스크|아래 레이어로 자르기/u, actionCode: "blend" },
   { match: /픽셀 필터·색보정/u, actionCode: "filterEffect" },
-  { match: /중복 요소 id|연결되지 않은 레이어 그룹|레이어 그룹 변형|올바르지 않(?:습니다|아요)/u, actionCode: "structure" },
+  { match: /중복 요소 id|연결된 컷|연결되지 않은 레이어 그룹|레이어 그룹 변형|올바르지 않(?:습니다|아요)/u, actionCode: "structure" },
 ];
 
 const FIDELITY_ACTION_BY_SKIP_CODE: Readonly<Record<string, string>> = {

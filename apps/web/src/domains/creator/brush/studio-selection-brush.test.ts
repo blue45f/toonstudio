@@ -4,6 +4,7 @@ import { rectSelectionPolygon, type PixelSelection } from "../studio-selection-t
 import { createStudioSelectionBrush, readStudioPatternSelection } from "./studio-selection-brush";
 import { buildStudioBrushTipAlphaMap, planStudioBrushTipStampWorldSamples } from "./studio-brush-tip-stamp";
 import { sqlRecordToStudioBrush, studioBrushToSqlRecord } from "./studio-brush-library-sqlite-repository";
+import type { DrawEl } from "../studio-element-model";
 
 vi.mock("../workspace/histogram", () => ({ loadStudioHistogramImageData: vi.fn() }));
 
@@ -28,6 +29,18 @@ describe("선택 영역 브러시", () => {
     }, new AbortController().signal);
     expect(read.rgba[4 * 3 + 3]).toBe(0);
     expect(Array.from(read.selectionMask ?? [])).toEqual([255, 255, 0, 0, 255, 255, 0, 0]);
+  });
+
+  it("컷에 연결된 획도 자르지 않고 통째로 무늬가 된다", async () => {
+    const render = vi.spyOn(await import("../drawing/vector-fill-reference"), "renderStudioVectorReference").mockResolvedValue({
+      dataUrl: "data:image/png;base64,iVBORw0KGgo=", fingerprint: "ink", elementCount: 1, width: 720, height: 20, svgByteLength: 1, pngByteLength: 8, execution: "direct",
+    });
+    const source = ink(4, 2);
+    vi.mocked(loadStudioHistogramImageData).mockResolvedValue({ data: source.rgba, width: 4, height: 2 });
+    const element: DrawEl = { id: "ink", type: "draw", kind: "freehand", points: [0, 0, 9, 9], stroke: "#111111", strokeWidth: 4, frameClipId: "panel" };
+    await readStudioPatternSelection({ element, selection: null, readableSrc: null, canvasHeight: 20 }, new AbortController().signal);
+    expect(render.mock.calls[0]?.[0].elements).toEqual([{ ...element, noClip: true }]);
+    render.mockRestore();
   });
 
   it.each(["stamp", "ribbon"] as const)("%s의 사용자 팁을 SQLite에 왕복해도 같은 모양으로 그린다", (mode) => {
