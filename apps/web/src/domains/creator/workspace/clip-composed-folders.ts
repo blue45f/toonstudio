@@ -16,7 +16,6 @@ import { STUDIO_COMPOSITE_PATH_MAX_DEPTH } from "@toonstudio/contracts/studio-co
 
 import type { ClipLayer } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-document-types";
 import { clipLayerEdge } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-edge-paint";
-import { clipBlendMode } from "./clip-blend-mode";
 import { createClipComposite, hasClipOwnMode, isClipLayerDrawn } from "./clip-composite";
 import { isClipLayerShown } from "./clip-coverage";
 import { clipEnclosingFolders, isClipFolder } from "./clip-folder-groups";
@@ -112,9 +111,7 @@ export function findClipComposedFolders(layers: readonly ClipLayer[]): ClipCompo
   };
 
   for (const folder of layers) {
-    if (!isClipFolder(folder) || !folder.effectiveVisible || !hasRoom(folder)) continue;
-    // 색을 미리 바꿔 두어야 하는 합성 모드는 폴더에 걸 수 없다.
-    if (clipBlendMode(composite.modeOf(folder, folder.clipBase !== null)).colors === "kept" && isNeeded(folder)) folders.add(folder.index);
+    if (isClipFolder(folder) && folder.effectiveVisible && hasRoom(folder) && isNeeded(folder)) folders.add(folder.index);
   }
   return { folders, homeOf: (layer) => homesOf(layer)[0], isBase, hasRoom };
 }

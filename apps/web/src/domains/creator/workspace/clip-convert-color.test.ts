@@ -4,7 +4,9 @@ import type { ClipLayer, ClipLayerGradient, ClipVectorContent } from "../../../.
 import type { ClipPreviewColor } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-layer-color";
 import type { DrawEl, El, ImageEl, TextEl } from "../studio-element-model";
 import { convertClipDocumentToStudioElements, type StudioClipConvertResult } from "./clip-convert";
-import { clipBrushStyle, clipCompositePathOf, clipDocument, clipIds, clipLayer, clipStroke, clipTextGroup, clipVectorList } from "./clip-convert-test-kit";
+import {
+  CLIP_DEEP_GROUND, clipBrushStyle, clipCompositePathOf, clipDocument, clipIds, clipLayer, clipStroke, clipTextGroup, clipVectorList, clipWithinDeepFolders,
+} from "./clip-convert-test-kit";
 
 const STYLES = { brushStyles: new Map([[1, clipBrushStyle()]]) };
 const NOTE_FOLDER = "레이어 컬러는 폴더 안의 레이어에 입혀 가져왔어요. Studio에서는 끄거나 바꿀 수 없어요.";
@@ -91,12 +93,12 @@ describe("표현색", () => {
 describe("합성 모드에 맞춘 색", () => {
   const blends = ({ elements }: StudioClipConvertResult): readonly (readonly [string | undefined, number | undefined])[] => elements.map(({ blendMode, opacity }) => [blendMode, opacity]);
 
-  it("나누기 레이어는 레이어 컬러를 입힌 다음 색을 뒤집어 색상 닷지로 얹는다", async () => {
+  it("Studio에 같은 모드가 있으면 레이어 컬러를 입힌 색 그대로 얹는다", async () => {
     const divide = { compositeMode: "divide", opacity: 0.5, ...TINT };
     const result = await convert([pair(0, divide), vector(1, divide), pair(2)]);
 
-    expect(colors(result).slice(1)).toEqual([["#ffff00", undefined], "255,255,0,255,0,0,0,200"]);
-    expect(blends(result)).toEqual([[undefined, undefined], ["color-dodge", 0.5], ["color-dodge", 0.5]]);
+    expect(colors(result).slice(1)).toEqual([["#0000ff", undefined], "0,0,255,255,255,255,255,200"]);
+    expect(blends(result)).toEqual([[undefined, undefined], ["divide", 0.5], ["divide", 0.5]]);
   });
 
   it("발광 닷지 레이어의 불투명도는 색에 넣고, 바깥 폴더의 불투명도만 요소에 남긴다", async () => {
@@ -162,8 +164,9 @@ describe("합성 모드에 맞춘 색", () => {
 
     it("다른 레이어를 자르는 폴더를 합칠 수 없어도, 기준에 이은 레이어는 폴더의 모양을 바꾸지 않으므로 불투명도를 색에 넣는다", async () => {
       const over = pair(0, { clipToBelow: true, clipBase: 1 });
-      const base = clipLayer({ index: 1, kind: "folder", compositeMode: "subtract" });
-      const result = await convert([over, base, glow(2, { parentIndex: 1, clipToBelow: true, clipBase: 3 }), pair(3, { parentIndex: 1 }), pair(4)]);
+      const layers = [over, clipLayer({ index: 1, kind: "folder" }), glow(2, { parentIndex: 1, clipToBelow: true, clipBase: 3 }), pair(3, { parentIndex: 1 }), pair(4)];
+      const deep = await convert(clipWithinDeepFolders(layers));
+      const result = { ...deep, elements: deep.elements.filter(({ name }) => name !== CLIP_DEEP_GROUND) };
       expect(result.elements.map(({ name, clipBelow }) => [name, clipBelow])).toEqual([["레이어 5", undefined], ["레이어 4", undefined], ["레이어 3", true], ["레이어 1", undefined]]);
       expect(colors(result)[2]).toBe("100,100,100,255,100,100,100,255");
     });
@@ -177,7 +180,7 @@ describe("합성 모드에 맞춘 색", () => {
   });
 
   it("원본 화소는 바꾸지 않는다", async () => {
-    const layer = pair(0, { compositeMode: "divide" });
+    const layer = pair(0, { compositeMode: "glow-dodge" });
     await convert([layer]);
 
     expect([...(layer.pixels ?? [])]).toEqual([0, 0, 0, 255, 255, 255, 255, 200]);

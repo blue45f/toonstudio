@@ -152,20 +152,22 @@ describe("클리핑된 레이어", () => {
     expect(right?.[1]).toBe(100);
   });
 
-  it("Studio의 클리핑으로 이은 획은 기준의 합성 모드 때문에 색을 뒤집지 않는다", async () => {
-    const vector = (clipBase: number): ClipLayer => clipLayer({ index: 0, kind: "vector", vector: vectorContent([{ ...line(0), mainColor: { r: 255, g: 0, b: 0 } }]), ...onto(clipBase) });
+  it("기준의 합성 모드는 Studio의 클리핑으로 이은 획에 다시 걸지 않고, 잇지 못해 따로 얹는 획만 나눠 받는다", async () => {
+    const vector = clipLayer({ index: 0, kind: "vector", vector: vectorContent([line(0)]), ...onto(1) });
     const strokeOf = ({ elements }: StudioClipConvertResult) => {
-      const { stroke, blendMode, clipBelow } = elements.at(-1) as DrawEl;
-      return { stroke, blendMode, clipBelow };
+      const { blendMode, clipBelow } = elements.at(-1) as DrawEl;
+      return { blendMode, clipBelow };
     };
     const subtract = { compositeMode: "subtract" } as const;
-    expect(strokeOf(await convert([vector(1), bar(1, 0, 8, subtract)]))).toEqual({ stroke: "#ff0000", blendMode: undefined, clipBelow: true });
-    const folder = [vector(1), clipLayer({ index: 1, kind: "folder", ...subtract }), bar(2, 0, 8, { parentIndex: 1 })];
-    expect(strokeOf(await convert(folder))).toEqual({ stroke: "#ff0000", blendMode: undefined, clipBelow: true });
-    // 색을 뒤집어야 하는 합성 모드는 합성 폴더에 적을 수 없다. 폴더에서 요소가 여럿 나오면 따로 얹고, 폴더의 합성 모드를 나눠 받는다.
-    const spread = await convert([...folder, bar(3, 0, 8, { parentIndex: 1 })]);
-    expect(strokeOf(spread)).toEqual({ stroke: "#00ffff", blendMode: "multiply", clipBelow: undefined });
-    expect(paths(spread)).toEqual([[], [], []]);
+    expect(strokeOf(await convert([vector, bar(1, 0, 8, subtract)]))).toEqual({ blendMode: undefined, clipBelow: true });
+    const folder = [vector, clipLayer({ index: 1, kind: "folder", ...subtract }), bar(2, 0, 8, { parentIndex: 1 })];
+    expect(strokeOf(await convert(folder))).toEqual({ blendMode: undefined, clipBelow: true });
+    // 폴더에서 요소가 여럿 나오면 한 장으로 합쳐 자른다.
+    const many = [...folder, bar(3, 0, 8, { parentIndex: 1 })];
+    const composed = await convert(many);
+    expect(strokeOf(composed)).toEqual({ blendMode: undefined, clipBelow: true });
+    expect(paths(composed)).toEqual([[{ blendMode: "subtract" }], [{ blendMode: "subtract" }], []]);
+    expect(strokeOf(await convert(clipWithinDeepFolders(many)))).toEqual({ blendMode: "subtract", clipBelow: undefined });
   });
 
   it("보이는 것이 없는 기준에는 잇지 않는다. Studio는 기준이 숨으면 자르지 않고 보여 준다", async () => {
@@ -366,9 +368,10 @@ describe("색조 보정", () => {
 
   it("합성 모드가 걸린 폴더를 합칠 수 없으면 안의 보정을 폴더 밖에 두고, 폴더의 그림이 있는 곳에만 건다", async () => {
     const inside = { parentIndex: 0 };
-    const result = await convert([clipLayer({ index: 0, kind: "folder", compositeMode: "subtract" }), adjustment(1, inside), bar(2, 2, 6, inside), bar(3, 0, 8)]);
+    const result = await convertDeep([clipLayer({ index: 0, kind: "folder", compositeMode: "subtract" }), adjustment(1, inside), bar(2, 2, 6, inside), bar(3, 0, 8)]);
     const [, picture, element] = result.elements;
-    expect([picture, element].map((one) => [one?.name, one?.groupId === undefined])).toEqual([["레이어 3", false], ["레이어 2", true]]);
+    const groupOf = (one: El | undefined): string | undefined => result.groups.find(({ id }) => id === one?.groupId)?.name.split(" / ").at(-1);
+    expect([picture, element].map((one) => [one?.name, groupOf(one)])).toEqual([["레이어 3", "레이어 1"], ["레이어 2", "레이어 8"]]);
     expect(element).toMatchObject({ clipToBelow: false, maskSrc: "1000x800:0099990000000000" });
     expect(reasons(result)).toContain("아래에 있는 레이어에 모두 걸리도록 보정을 폴더 밖에 두었어요. 폴더를 숨기거나 옮겨도 이 보정은 따라가지 않아요.");
   });

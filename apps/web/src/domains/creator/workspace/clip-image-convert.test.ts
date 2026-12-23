@@ -128,7 +128,7 @@ describe("clipMaskAlpha", () => {
 });
 
 /** 가리는 것 없이, 다 찬 바탕에 일반 합성으로 얹는다. */
-const PLAIN: ClipImagePlan = { coverOf: async () => null, blendOf: () => clipBlendMode(null), groundOf: async () => null };
+const PLAIN: ClipImagePlan = { coverOf: async () => null, blend: clipBlendMode(null), groundOf: async () => null };
 
 describe("clipLayerImage", () => {
   const encoded: { readonly rgba: Uint8Array; readonly width: number; readonly height: number }[] = [];
@@ -167,14 +167,14 @@ describe("clipLayerImage", () => {
     expect(await clipLayerImage(drawn, context([drawn]), new Set(), PLAIN)).toMatchObject({ opacity: 1, isEdged: true });
   });
 
-  describe("색을 바꿔 얹는 그림", () => {
+  describe("알파를 색에 넣어 얹는 그림", () => {
     /** 가로 4, 세로 2인 흰 그림. 왼쪽 위는 (2, 4)이다. */
     const wide = clipLayer({ index: 0, kind: "raster", extent: { x: 2, y: 4, width: 4, height: 2 }, pixels: new Uint8Array(32).fill(255), opacity: 0.4 });
     /** 캔버스 2px마다 한 칸인 바탕. (2, 4)의 칸만 차 있다. */
     const ground: ClipCover = { grid: { step: 2, width: 4, height: 4, density: 1 }, plane: Uint8Array.from({ length: 16 }, (_value, cell) => (cell === 2 * 4 + 1 ? 255 : 0)) };
     const glow = (asked: string[] = []): ClipImagePlan => ({
       ...PLAIN,
-      blendOf: (shown, opacity) => clipBlendMode("glow-dodge", { pixels: shown, opacity, isShape: false }),
+      blend: clipBlendMode("glow-dodge", true),
       groundOf: async () => {
         asked.push("바탕");
         return ground;
@@ -205,7 +205,7 @@ describe("clipLayerImage", () => {
 
     it("색을 그대로 두면 바탕을 묻지 않는다", async () => {
       const asked: string[] = [];
-      expect(await drawnWith(wide, { ...glow(asked), blendOf: () => clipBlendMode("multiply") })).toEqual(new Array(8).fill([255, 255]));
+      expect(await drawnWith(wide, { ...glow(asked), blend: clipBlendMode("multiply", true) })).toEqual(new Array(8).fill([255, 255]));
       expect(asked).toEqual([]);
       await drawnWith(wide, glow(asked));
       expect(asked).toEqual(["바탕"]);

@@ -226,9 +226,9 @@ describe("채움 레이어의 변환", () => {
     expect(element?.gradient?.stops.at(-1)?.color).toBe("#ffffff");
   });
 
-  it("합성 모드에 맞춰 색을 뒤집거나 불투명도를 색에 곱한다", async () => {
-    const [divided] = (await convert([fillLayer(0, solid(255, 55, 0), { compositeMode: "divide" }), clipLayer({ index: 1, kind: "paper" })])).elements as readonly DrawEl[];
-    expect(divided).toMatchObject({ fill: "#00c8ff", blendMode: "color-dodge" });
+  it("발광 닷지면 불투명도를 색에 곱하고, 다른 합성 모드는 색을 그대로 둔다", async () => {
+    const [divided] = (await convert([fillLayer(0, solid(255, 55, 0), { compositeMode: "divide", opacity: 0.5, opacityRaw: 128 }), clipLayer({ index: 1, kind: "paper" })])).elements as readonly DrawEl[];
+    expect(divided).toMatchObject({ fill: "#ff3700", blendMode: "divide", opacity: 0.5 });
     const [glow] = (await convert([fillLayer(0, solid(200, 100, 0), { compositeMode: "glow-dodge", opacity: 0.5, opacityRaw: 128 }), clipLayer({ index: 1, kind: "paper" })])).elements as readonly DrawEl[];
     expect(glow).toMatchObject({ fill: "#643200", blendMode: "color-dodge" });
     expect(glow?.opacity).toBeUndefined();

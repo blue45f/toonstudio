@@ -28,7 +28,7 @@ import type { LayerGroup } from "../layer/layers";
 import { convertClipAdjustment } from "./clip-adjustment-convert";
 import { clipIsolatedFolder, mustReachClipLayer, reachesFromClipGroup } from "./clip-adjustment-scope";
 import { clipColorPatchElement, clipCutout, clipRingVisibility, coverClipArt, type ClipCoveredArt, type ClipRingVisibility } from "./clip-art-cover";
-import { applyClipBlendColors, clipBlendMode, type ClipBlendMode } from "./clip-blend-mode";
+import { bakeClipAlpha, clipBlendMode, type ClipBlendMode } from "./clip-blend-mode";
 import { findClipComposedFolders } from "./clip-composed-folders";
 import { createClipComposite } from "./clip-composite";
 import { createClipCoverage, isClipLayerShown, type ClipFrameShape } from "./clip-coverage";
@@ -191,32 +191,22 @@ export async function convertClipDocumentToStudioElements(
   };
   const composed = findClipComposedFolders(document.layers);
   const composite = createClipComposite(document.layers, composed.folders);
-  /** 레이어를 얹는 법. `pixels`는 레이어를 그림으로 옮길 때 화면에 보이는 화소이고, `opacity`는 그것을 얹을 불투명도다. */
-  const blendOf = (layer: ClipLayer, pixels?: Uint8Array, opacity = clipOwnOpacity(layer)): ClipBlendMode => {
+  /** 레이어를 얹는 법. `isPicture`는 레이어를 그림 한 장으로 옮기는지다. */
+  const blendOf = (layer: ClipLayer, isPicture = false): ClipBlendMode => {
     const isJoined = runs.isJoined(layer);
-    // 기준에 이은 레이어의 알파는 묶음의 모양을 바꾸지 않는다.
-    const isShape = !isJoined && coverage.isWithinBase(layer);
-    return clipBlendMode(composite.modeOf(layer, isJoined), pixels === undefined ? undefined : { pixels, opacity, isShape });
+    // 알파로 다른 레이어를 자르는 그림은 알파를 지켜야 한다. 기준에 이은 레이어의 알파는 묶음의 모양을 바꾸지 않는다.
+    return clipBlendMode(composite.modeOf(layer, isJoined), isPicture && (isJoined || !coverage.isWithinBase(layer)));
   };
 
-  /** 보이는 색을 레이어를 얹는 법에 맞춘다. */
-  const laidColorOf = (layer: ClipLayer): ((color: ClipRgb) => ClipRgb) =>
-    blendOf(layer).colors === "inverted" ? ({ r, g, b }) => ({ r: 255 - r, g: 255 - g, b: 255 - b }) : (color) => color;
-
-  /** 레이어의 획·도형·글자에 쓸 색. 레이어 컬러와 표현색을 걸고, 얹는 법에 맞춘다. */
+  /** 레이어의 획·도형·글자에 쓸 색. 레이어 컬러와 표현색을 건다. */
   const colorOf = (layer: ClipLayer): ((color: ClipRgb) => string) => {
     const colors = clipLayerColors(document.layers, layer, "drawn");
-    const laid = laidColorOf(layer);
-    return (color) => clipHexColor(laid(mapClipColor(color, colors)));
+    return (color) => clipHexColor(mapClipColor(color, colors));
   };
   /** 획을 칠한 그림에 `colorOf`와 같은 색을 건다. */
   const recolorOf = (layer: ClipLayer): ((pixels: Uint8Array) => void) => {
     const colors = clipLayerColors(document.layers, layer, "drawn");
-    const blend = blendOf(layer);
-    return (pixels) => {
-      recolorClipPixels(pixels, colors);
-      applyClipBlendColors({ pixels, opacity: clipOwnOpacity(layer) }, blend.colors);
-    };
+    return (pixels) => recolorClipPixels(pixels, colors);
   };
   const vectorContext = (layer: ClipLayer): ClipVectorContext => ({
     scale,
@@ -299,7 +289,7 @@ export async function convertClipDocumentToStudioElements(
   const layArt = async (layer: ClipLayer, pieces: readonly ClipArtPiece[], plane: ClipPlane | null): Promise<ClipCoveredArt & { readonly separate: number }> => {
     const covered = await coverArt(pieces, plane);
     const separate = covered.pieces.length;
-    const isBlended = !composed.hasRoom(layer) && (composite.opacityOf(layer, clipOwnOpacity(layer)) < 1 || blendOf(layer).canvas !== undefined);
+    const isBlended = !composed.hasRoom(layer) && (composite.opacityOf(layer, clipOwnOpacity(layer)) < 1 || blendOf(layer).mode !== undefined);
     if (!isBlended && strokeCount <= SEPARATE_STROKES) return { ...covered, separate };
     return { ...covered, pieces: await bundleClipInk(covered.pieces, isBlended ? BLENDED_BUNDLE_POINTS : CLIP_BUNDLE_POINTS, pace), separate };
   };
@@ -326,14 +316,14 @@ export async function convertClipDocumentToStudioElements(
   };
 
   /** 레이어나 폴더를 얹는 값. `own`은 자기 불투명도다. */
-  const laidOf = (layer: ClipLayer, clipBelow: boolean, blend = blendOf(layer), own = blend.colors === "premultiplied" ? 1 : clipOwnOpacity(layer)): Omit<StudioCompositeFolder, "id"> => {
+  const laidOf = (layer: ClipLayer, clipBelow: boolean, blend = blendOf(layer), own = blend.isBaked ? 1 : clipOwnOpacity(layer)): Omit<StudioCompositeFolder, "id"> => {
     if (blend.note !== null && !blendModeReported.has(layer.index)) {
       blendModeReported.add(layer.index);
       skip(layer, "합성 모드", blend.note);
     }
     const opacity = clipBelow ? own : composite.opacityOf(layer, own);
     return {
-      ...(blend.canvas === undefined ? {} : { blendMode: blend.canvas }),
+      ...(blend.mode === undefined ? {} : { blendMode: blend.mode }),
       ...(opacity < 1 ? { opacity } : {}),
       ...(clipBelow ? { clipBelow } : {}),
     };
@@ -402,7 +392,7 @@ export async function convertClipDocumentToStudioElements(
     if (cutout === null) return [];
     noteEdge(layer, "beneath", isOnce);
     const factory = { createId: options.createId, meta: { ...meta, name: `${displayName(layer)} 테두리` } };
-    return [await clipColorPatchElement({ color: laidColorOf(layer)(edge.color), opacity: 1, cutout }, factory, options.encodeRgba)];
+    return [await clipColorPatchElement({ color: edge.color, opacity: 1, cutout }, factory, options.encodeRgba)];
   };
 
   /**
@@ -473,7 +463,7 @@ export async function convertClipDocumentToStudioElements(
     const clipBelow = runs.isJoined(layer);
     const image = await clipLayerImage(layer, images, notes, {
       coverOf: async () => (clipBelow ? null : coverOf(layer, true)),
-      blendOf: (pixels, opacity) => blendOf(layer, pixels, opacity),
+      blend: blendOf(layer, true),
       groundOf: async () => {
         const plane = await coverage.groundOf(layer);
         return plane === null ? null : { grid: coverage.grid, plane };
@@ -654,11 +644,11 @@ export async function convertClipDocumentToStudioElements(
       recolorClipPixels(painter.colors, clipLayerColors(document.layers, layer, "drawn"));
       const clipBelow = runs.isJoined(layer);
       const plane = multiplyClipPlanes(clipBelow ? null : await coverage.surroundings(layer, true), await coverage.ownMask(layer));
-      let blend = blendOf(layer, painter.colors);
+      let blend = blendOf(layer, true);
       // 채움의 색은 자리마다 달리 바꿀 수 없다. 투명한 곳에도 보이면 알파를 색에 넣지 않는다.
-      const ground = blend.colors === "premultiplied" ? await coverage.groundOf(layer) : null;
+      const ground = blend.isBaked ? await coverage.groundOf(layer) : null;
       if (ground?.some((value, cell) => value < 255 && plane?.[cell] !== 0)) blend = blendOf(layer);
-      applyClipBlendColors({ pixels: painter.colors, opacity: clipOwnOpacity(layer) }, blend.colors);
+      if (blend.isBaked) bakeClipAlpha(painter.colors, clipOwnOpacity(layer));
       const { fields, note } = await clipFillArt(painter, { grid: coverage.grid, plane, scale, page: { width: pageWidth, height: pageHeight }, encodeRgba: options.encodeRgba });
       if (note !== null) skip(layer, "채움", note);
       if (!clipBelow) noteUnknownBase(layer, "채움");
@@ -674,7 +664,7 @@ export async function convertClipDocumentToStudioElements(
         ...vectorContext(layer),
         resolution: document.canvas.resolution,
         picture: mediaByLayerIndex.get(layer.index)?.pixels,
-        edge: edge === null ? null : { width: clipEdgeReach(edge) * scale, color: clipHexColor(laidColorOf(layer)(edge.color)) },
+        edge: edge === null ? null : { width: clipEdgeReach(edge) * scale, color: clipHexColor(edge.color) },
       }, notes);
       const isEmpty = countClipTextArt(art) === 0;
       if (isEmpty && (layer.text?.groups ?? []).length === 0) {

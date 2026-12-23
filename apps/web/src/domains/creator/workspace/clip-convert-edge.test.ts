@@ -193,10 +193,10 @@ describe("획과 채움의 테두리", () => {
     expect(result.reasons).not.toContain(CLIP_EDGE_NOTE.blended);
   });
 
-  it("색을 뒤집어 옮기는 합성 모드에서는 테두리의 색도 뒤집는다", async () => {
+  it("따로 얹는 테두리와 획에는 같은 합성 모드를 건다", async () => {
     const result = await convert([vector(0, [line(100)], { ...EDGE, compositeMode: "subtract" })]);
-    expect(result.elements.map(({ blendMode }) => blendMode)).toEqual(["multiply", "multiply"]);
-    expect([...result.pictureOf(imageAt(result, 0).src).rgba]).toEqual([0, 255, 255, 255]);
+    expect(result.elements.map(({ blendMode }) => blendMode)).toEqual(["subtract", "subtract"]);
+    expect([...result.pictureOf(imageAt(result, 0).src).rgba]).toEqual([255, 0, 0, 255]);
   });
 
   it("더 합칠 수 없는 깊이에서는, 한 번에 얹은 것처럼 옅은 획 아래의 테두리를 지운다. 합성 모드까지 걸렸으면 알린다", async () => {

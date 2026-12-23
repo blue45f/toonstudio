@@ -287,7 +287,7 @@ describe("레이어를 고르는 물음", () => {
     expect(layers.map(coverageOf(layers).isWithinBase)).toEqual([false, true, true, false]);
   });
 
-  it("합성 폴더에 든 레이어는 그 폴더 안에서만 기준인지 본다. 폴더가 합친 모양은 바탕을 보고 색을 바꿔 지킨다", () => {
+  it("합성 폴더에 든 레이어는 그 폴더 안에서만 기준인지 본다. 폴더가 합친 모양은 바탕을 보고 알파를 색에 넣어 지킨다", () => {
     const layers = [
       clipped(),
       clipLayer({ index: 1, kind: "folder" }),
@@ -302,14 +302,14 @@ describe("레이어를 고르는 물음", () => {
     expect(layers.map(coverageOf(layers, { homeOf }).isShapeUsed)).toEqual([false, true, true, true, true, true]);
   });
 
-  it("색을 바꿔 얹는 레이어가 있는 합성 폴더에서는 든 레이어의 모양을 모두 다시 쓴다", () => {
+  it("알파를 색에 넣어 얹는 레이어가 있는 합성 폴더에서는 든 레이어의 모양을 모두 다시 쓴다", () => {
     const shapes = (compositeMode: string, isComposed = true): readonly boolean[] => {
       const layers = [clipLayer({ index: 0, kind: "folder" }), bar(1, 0, 1, { parentIndex: 0, compositeMode }), bar(2, 0, 1, { parentIndex: 0 }), bar(3, 0, 1)];
       const homeOf = ({ parentIndex }: ClipLayer) => (parentIndex === null || !isComposed ? undefined : layers[0]);
       return layers.map(coverageOf(layers, { homeOf }).isShapeUsed);
     };
-    for (const mode of ["glow-dodge", "divide", "subtract"]) expect(shapes(mode)).toEqual([false, true, true, false]);
-    expect(shapes("multiply")).toEqual([false, false, false, false]);
+    expect(shapes("glow-dodge")).toEqual([false, true, true, false]);
+    expect(shapes("glow-add")).toEqual([false, false, false, false]);
     // 합치지 않는 폴더에서는 바탕이 페이지라 모양을 묻지 않는다.
     expect(shapes("glow-dodge", false)).toEqual([false, false, false, false]);
   });

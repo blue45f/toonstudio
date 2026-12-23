@@ -14,7 +14,7 @@ import type { ClipLayer } from "../../../../../../packages/studio-format-gateway
 import { clipLayerEdge } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-edge-paint";
 import { invertClipTimelineTransform, type ClipTimelinePoint, type ClipTimelineTransform } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-keyframe";
 import { clipIsolatedFolder } from "./clip-adjustment-scope";
-import { CLIP_RECOLORED_MODES } from "./clip-blend-mode";
+import { CLIP_BAKED_MODE } from "./clip-blend-mode";
 import { clipEdgePlane } from "./clip-edge-convert";
 import { clipEnclosingFolders, isClipFolder } from "./clip-folder-groups";
 import { clipFillPainter, clipFillPlane } from "./clip-fill-layer-convert";
@@ -119,7 +119,7 @@ export function createClipCoverage(source: ClipCoverageSource): ClipCoverage {
   /** 든 레이어의 모양을 모두 다시 쓰는 폴더. */
   const shapedFolders = new Set(layers.flatMap((layer) => [
     ...(isClipFolder(layer) && (bases.has(layer.index) || clipLayerEdge(layer) !== null) ? [layer] : []),
-    ...(CLIP_RECOLORED_MODES.has(layer.compositeMode) ? [source.homeOf(layer)] : []),
+    ...(layer.compositeMode === CLIP_BAKED_MODE ? [source.homeOf(layer)] : []),
   ]));
   const hidingFolders = new Set<number>();
   const children = new Map<number, ClipLayer[]>();

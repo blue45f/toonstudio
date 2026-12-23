@@ -17,7 +17,7 @@ import {
   type ClipTimelinePoint,
   type ClipTimelineTransform,
 } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-keyframe";
-import { applyClipBlendColors, type ClipBlendMode } from "./clip-blend-mode";
+import { bakeClipAlpha, type ClipBlendMode } from "./clip-blend-mode";
 import { clipShownEdge, isClipMaskedBeforeEdge, joinClipEdge } from "./clip-edge-convert";
 import { clipEnclosingFolders } from "./clip-folder-groups";
 import { clipLayerColors, clipOwnOpacity, clipShownPixels } from "./clip-layer-color";
@@ -65,13 +65,12 @@ export interface ClipLayerImage {
   readonly isEdged: boolean;
 }
 
-/** 그림이 있을 때만 정하는 것. */
+/** 그림을 얹는 법과, 그림이 있을 때만 구하는 것. */
 export interface ClipImagePlan {
   /** 레이어를 가리는 모양. 바깥에서 가리는 것이 없으면 null이다. */
   readonly coverOf: () => Promise<ClipCover | null>;
-  /** 화면에 보이는 화소와 그것을 얹을 불투명도로 얹는 법을 고른다. */
-  readonly blendOf: (pixels: Uint8Array, opacity: number) => ClipBlendMode;
-  /** 레이어보다 먼저 그려져 레이어와 섞일 것이 덮는 모양. 모든 곳을 덮으면 null이다. 색을 바꿔 얹을 때만 묻는다. */
+  readonly blend: ClipBlendMode;
+  /** 레이어보다 먼저 그려져 레이어와 섞일 것이 덮는 모양. 모든 곳을 덮으면 null이다. 알파를 색에 넣어 얹을 때만 묻는다. */
   readonly groundOf: () => Promise<ClipCover | null>;
 }
 
@@ -239,7 +238,7 @@ export async function clipLayerImage(
   layer: ClipLayer,
   context: ClipImageContext,
   notes: Set<string>,
-  { coverOf, blendOf, groundOf }: ClipImagePlan,
+  { coverOf, blend, groundOf }: ClipImagePlan,
 ): Promise<ClipLayerImage | null> {
   const picture = await context.pictures.pictureOf(layer);
   if (picture === null) return null;
@@ -254,14 +253,15 @@ export async function clipLayerImage(
   const joined = edge === null ? null : await joinClipEdge(edge, { picture, shown, mask, opacity: isFaded ? own : 1 }, context.pace);
   const { extent, data } = joined ?? { extent: picture.extent, data: mask === undefined ? shown : maskedPixels(shown, mask) };
   const opacity = joined !== null && isFaded ? 1 : own;
-  const blend = blendOf(data, opacity);
   const transforms = clipLayerTransforms(context.layers, layer, picture.transforms);
-  const pixels = blend.colors === "kept" || data !== picture.data ? data : data.slice();
-  const ground = blend.colors === "kept" ? null : await groundOf();
-  const coverAt = ground === null ? undefined : coverSampler(extent, transforms, ground, extent);
-  applyClipBlendColors({ pixels, opacity }, blend.colors, coverAt && ((pixel) => coverAt(pixel % extent.width, Math.floor(pixel / extent.width))));
+  const pixels = blend.isBaked && data === picture.data ? data.slice() : data;
+  if (blend.isBaked) {
+    const ground = await groundOf();
+    const coverAt = ground === null ? undefined : coverSampler(extent, transforms, ground, extent);
+    bakeClipAlpha(pixels, opacity, coverAt && ((pixel) => coverAt(pixel % extent.width, Math.floor(pixel / extent.width))));
+  }
   const src = await context.encodeRgba(pixels, extent.width, extent.height);
-  const image = { src, box: clipImageBox(extent, transforms, context.scale, notes), blend, opacity: blend.colors === "premultiplied" ? 1 : opacity, isEdged: joined !== null };
+  const image = { src, box: clipImageBox(extent, transforms, context.scale, notes), blend, opacity: blend.isBaked ? 1 : opacity, isEdged: joined !== null };
   const isMaskOff = layer.mask !== null && !layer.mask.enabled;
   const cover = await coverOf();
   if (cover === null) {

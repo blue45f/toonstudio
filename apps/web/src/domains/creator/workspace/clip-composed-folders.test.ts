@@ -99,7 +99,7 @@ describe("한 장으로 합칠 폴더", () => {
       { name: "테두리가 없는 채움 하나", nodes: [folder([fill()], FAINT), picture()], expected: [] },
       { name: "그림의 테두리는 그림에 합쳐진다", nodes: [folder([picture(clipEdgeEffects())], FAINT), picture()], expected: [] },
       { name: "숨은 폴더", nodes: [folder([picture(), picture()], { ...FAINT, visible: false }), picture()], expected: [] },
-      { name: "색을 뒤집어야 하는 합성 모드는 폴더에 걸 수 없다", nodes: [folder([picture(), picture()], { compositeMode: "subtract" }), folder([picture(), picture()], { compositeMode: "divide" }), picture()], expected: [] },
+      { name: "Studio에 없는 합성 모드", nodes: [folder([picture(), picture()], { compositeMode: "glow-dodge" }), picture()], expected: [0] },
     ] satisfies readonly { name: string; nodes: readonly Node[]; expected: readonly number[] }[])("$name", ({ nodes, expected }) => {
       expect(composed(nodes)).toEqual(expected);
     });
