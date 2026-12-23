@@ -173,6 +173,29 @@ describe("잠긴 요소 위에서 끌어 고르기", () => {
   });
 });
 
+describe("빈 곳에서 시작한 선택 상자에 둘째 손가락이 더해지면", () => {
+  const FINGER = { pointerType: "touch" } as const, SECOND = { ...FINGER, finger: 1 } as const;
+  const EMPTY = [box("a", 40, 40), box("b", 90, 40)];
+
+  it("화면을 키우고 옮기도록 선택 상자를 접고, 손을 떼어도 고르지 않는다", () => {
+    const canvas = openCanvas(EMPTY);
+    canvas.press(OUTSIDE, FINGER);
+    canvas.move(INSIDE, FINGER);
+    canvas.press({ x: 180, y: 180 }, SECOND);
+    expect(canvas.marqueeStartRef.current).toBeNull();
+    canvas.move(INSIDE, FINGER);
+    canvas.release({ x: 180, y: 180 }, SECOND);
+    canvas.release(INSIDE, FINGER);
+    expect(canvas.selected()).toEqual([]);
+  });
+
+  it("한 손가락이면 지금처럼 고른다", () => {
+    const canvas = openCanvas(EMPTY);
+    canvas.drag(OUTSIDE, INSIDE, FINGER);
+    expect(canvas.selected()).toEqual(["a", "b"]);
+  });
+});
+
 describe("선택 상자를 시작하지 않는 누름", () => {
   it("잠기지 않은 요소는 끌면 움직여야 하므로 시작하지 않는다", () => {
     const canvas = openCanvas([cover("picture"), box("a", 40, 40)]);
