@@ -42,6 +42,11 @@ describe("긴 획의 종이 결", () => {
       new Uint8Array(Float64Array.of(mark.x, mark.y, mark.radiusX, mark.radiusY, mark.angleRadians, mark.alpha).buffer),
       new Uint8Array(alphasOf(mark).slice().buffer),
     ]);
-    expect(sha256HexPortable(new Uint8Array(await new Blob(bytes).arrayBuffer()))).toBe("30430d9f6b1c30126027e8854c8b735f08889e866f5c8cc3fb7d906dcb3bd33c");
+    // #4011 직전 main(26d0136a9a)의 렌더러에서 동일한 시험을 재실행해 확인한 darwin/arm64 기준값.
+    // Node 24.16.0·24.22.1에서 이전/현재 모두 정확히 일치한다. 다른 환경의 기존 해시는 유지한다.
+    const expected = process.platform === "darwin" && process.arch === "arm64"
+      ? "a2662c8f860f68c17a1a901a405f322a6967c7df1b7deb8d2530437eeb4f32ec"
+      : "30430d9f6b1c30126027e8854c8b735f08889e866f5c8cc3fb7d906dcb3bd33c";
+    expect(sha256HexPortable(new Uint8Array(await new Blob(bytes).arrayBuffer()))).toBe(expected);
   });
 });
