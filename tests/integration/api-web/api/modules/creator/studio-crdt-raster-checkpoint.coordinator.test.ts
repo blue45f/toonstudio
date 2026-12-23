@@ -1,3 +1,4 @@
+import { canonicalStudioRasterJson } from "@toonstudio/contracts/studio-crdt-raster-json";
 import { afterEach, describe, expect, it } from "vitest";
 import * as Y from "yjs";
 
@@ -23,7 +24,6 @@ import {
 import {
   STUDIO_RASTER_CRDT_VERSION,
   STUDIO_RASTER_KERNEL,
-  canonicalStudioRasterJson,
   type StudioRasterAssetReference,
   type StudioRasterOperation,
   type StudioRasterUndoOperation,

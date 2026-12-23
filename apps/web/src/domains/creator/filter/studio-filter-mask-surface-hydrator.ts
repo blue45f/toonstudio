@@ -15,10 +15,8 @@ import type {
   StudioRasterSurfaceSpec,
 } from "@/shared/lib/studio-crdt-raster-ops";
 
-import {
-  isStudioFilterMaskSurfaceId,
-  isStudioFilterMaskSurfaceSpec,
-} from "@/shared/lib/studio-filter-mask-surface-contract";
+import { isStudioFilterMaskSurfaceId } from "@/shared/lib/studio-filter-mask-surface-contract";
+import { isStudioFilterMaskSurfaceSpec } from "@toonstudio/contracts/studio-filter-mask-surface-spec";
 
 export const STUDIO_FILTER_MASK_MAX_CONCURRENT_HYDRATIONS = 2;
 export const STUDIO_FILTER_MASK_MAX_OBSERVED_SURFACES = 256;

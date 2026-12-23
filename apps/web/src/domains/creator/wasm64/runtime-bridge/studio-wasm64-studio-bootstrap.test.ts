@@ -11,17 +11,19 @@ import {
 } from "@toonstudio/studio-brush-platform";
 import { runCanonicalLinkedInkBarycentricSuite } from "@toonstudio/studio-brush-platform/linked-ink";
 import {
-  computeImpastoReliefNormals,
   createDipPenNibFlexState,
+  MANGA_NIB_PERSONALITY_PROFILES,
+  stepDipPenNibFlex,
+} from "@toonstudio/studio-brush-platform/natural-media";
+import {
+  computeImpastoReliefNormals,
   createImpastoOilWindow,
   depositImpastoOilWindow,
-  MANGA_NIB_PERSONALITY_PROFILES,
   measureImpastoVolume,
   pushImpastoOilWindow,
   scrapeImpastoPaletteKnife,
-  stepDipPenNibFlex,
   stepImpastoBinghamLeveling,
-} from "@toonstudio/studio-brush-platform/natural-media";
+} from "@toonstudio/studio-brush-platform/impasto-oil-window";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { scanFloodRegionMask } from "../../workspace/flood-fill";

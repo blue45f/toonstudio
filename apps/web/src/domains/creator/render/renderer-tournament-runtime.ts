@@ -4,11 +4,13 @@ import {
   RemoteKillSwitch,
   WinnerCache,
   createFuzzyNeighborhoodGate,
-  runShadowComparison,
-  type ShadowComparisonReport,
   type VisualEquivalenceGate,
   type WinnerCacheEntry,
 } from "@toonstudio/studio-engine-registry/tournament";
+import {
+  runShadowComparison,
+  type ShadowComparisonReport,
+} from "@toonstudio/studio-engine-registry/tournament-execution";
 
 /**
  * V12 §5 runtime wiring — RUNTIME_RENDERER_TOURNAMENT + SHADOW_RENDERING.

@@ -1,3 +1,8 @@
+import { canonicalStudioRasterJson } from "@toonstudio/contracts/studio-crdt-raster-json";
+import {
+  createStudioFilterMaskSurfaceId,
+  createStudioFilterMaskSurfaceSpec,
+} from "@toonstudio/contracts/studio-filter-mask-surface-spec";
 import { describe, expect, it } from "vitest";
 import * as Y from "yjs";
 
@@ -8,13 +13,6 @@ import {
 import {
   STUDIO_CRDT_RASTER_SURFACES_ROOT,
 } from "../../../../../../apps/web/src/shared/lib/studio-crdt-raster-document-contract";
-import {
-  canonicalStudioRasterJson,
-} from "../../../../../../apps/web/src/shared/lib/studio-crdt-raster-ops";
-import {
-  createStudioFilterMaskSurfaceId,
-  createStudioFilterMaskSurfaceSpec,
-} from "../../../../../../apps/web/src/shared/lib/studio-filter-mask-surface-contract";
 
 
 const MASK_ID = createStudioFilterMaskSurfaceId(

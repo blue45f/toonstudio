@@ -15,9 +15,9 @@ import type { StudioRasterOperationLog } from "@/shared/lib/studio-crdt-raster-o
 
 import {
   isStudioFilterMaskSurfaceId,
-  isStudioFilterMaskSurfaceSpec,
   type StudioFilterMaskSurfaceId,
 } from "@/shared/lib/studio-filter-mask-surface-contract";
+import { isStudioFilterMaskSurfaceSpec } from "@toonstudio/contracts/studio-filter-mask-surface-spec";
 
 const FILTER_MASK_ARCHIVE_DEFAULT_CONCURRENCY = 2;
 const FILTER_MASK_ARCHIVE_MAX_CONCURRENCY = 4;

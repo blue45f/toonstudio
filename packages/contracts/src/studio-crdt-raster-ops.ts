@@ -9,6 +9,8 @@
  * A derived operation is skipped atomically when any tile base hash no longer matches.
  */
 
+import { canonicalStudioRasterJson, StudioRasterContractError } from "./studio-crdt-raster-json";
+
 export const STUDIO_RASTER_CRDT_VERSION = 1 as const;
 export const STUDIO_RASTER_KERNEL = "toonstudio-raster-v1" as const;
 
@@ -189,20 +191,14 @@ export interface StudioRasterReplayResult {
   readonly appliedPatchCount: number;
 }
 
-export class StudioRasterContractError extends Error {
-  readonly code: string;
-  readonly path: string;
-
-  constructor(code: string, path: string, message: string) {
-    super(`${path}: ${message}`);
-    this.name = "StudioRasterContractError";
-    this.code = code;
-    this.path = path;
-  }
-}
-
 function fail(code: string, path: string, message: string): never {
   throw new StudioRasterContractError(code, path, message);
+}
+
+function isPlainRecord(value: unknown): value is Record<string, unknown> {
+  if (value === null || typeof value !== "object" || Array.isArray(value)) return false;
+  const prototype = Object.getPrototypeOf(value);
+  return prototype === Object.prototype || prototype === null;
 }
 
 function expectContract(
@@ -212,12 +208,6 @@ function expectContract(
   message: string
 ): asserts condition {
   if (!condition) fail(code, path, message);
-}
-
-function isPlainRecord(value: unknown): value is Record<string, unknown> {
-  if (value === null || typeof value !== "object" || Array.isArray(value)) return false;
-  const prototype = Object.getPrototypeOf(value);
-  return prototype === Object.prototype || prototype === null;
 }
 
 function assertExactKeys(
@@ -439,28 +429,11 @@ function assertPatch(
   }
 }
 
-function stableJson(value: unknown): string {
-  if (value === null || typeof value === "boolean" || typeof value === "string") return JSON.stringify(value);
-  if (typeof value === "number") {
-    if (!Number.isFinite(value)) fail("invalid_number", "value", "유한한 JSON 숫자가 필요해요.");
-    return JSON.stringify(value);
-  }
-  if (Array.isArray(value)) return `[${value.map(stableJson).join(",")}]`;
-  if (isPlainRecord(value)) {
-    return `{${Object.keys(value).sort().map((key) => `${JSON.stringify(key)}:${stableJson(value[key])}`).join(",")}}`;
-  }
-  fail("invalid_json", "value", "정규 JSON 값만 직렬화할 수 있어요.");
-}
-
-export function canonicalStudioRasterJson(value: unknown): string {
-  return stableJson(value);
-}
-
 function uniqueReferencedAssets(operation: StudioRasterOperation): StudioRasterAssetReference[] {
   const byId = new Map<string, StudioRasterAssetReference>();
   const add = (asset: StudioRasterAssetReference, path: string) => {
     const existing = byId.get(asset.assetId);
-    if (existing && stableJson(existing) !== stableJson(asset)) {
+    if (existing && canonicalStudioRasterJson(existing) !== canonicalStudioRasterJson(asset)) {
       fail("asset_identity_conflict", path, "같은 assetId가 서로 다른 내용 해시나 메타데이터를 가리켜요.");
     }
     byId.set(asset.assetId, asset);
@@ -516,7 +489,7 @@ export function assertStudioRasterOperation(
     );
     replaceBaseByTile.set(tile, patch.effect.baseTileSha256);
   });
-  const descriptorBytes = TEXT_ENCODER.encode(stableJson(value)).byteLength;
+  const descriptorBytes = TEXT_ENCODER.encode(canonicalStudioRasterJson(value)).byteLength;
   expectContract(
     descriptorBytes <= STUDIO_RASTER_MAX_OPERATION_DESCRIPTOR_BYTES,
     "operation_descriptor_limit",
@@ -651,7 +624,7 @@ export function assertStudioRasterOperationLog(
     for (const asset of uniqueReferencedAssets(operation)) {
       const existing = assetsById.get(asset.assetId);
       if (existing) {
-        expectContract(stableJson(existing) === stableJson(asset), "asset_identity_conflict", `${path}.operations`, "같은 assetId가 문서에서 다른 자산을 가리켜요.");
+        expectContract(canonicalStudioRasterJson(existing) === canonicalStudioRasterJson(asset), "asset_identity_conflict", `${path}.operations`, "같은 assetId가 문서에서 다른 자산을 가리켜요.");
       } else {
         assetsById.set(asset.assetId, asset);
         totalAssetBytes += asset.byteLength;
@@ -704,7 +677,7 @@ function mergeImmutableById<T>(
     for (const value of group) {
       const id = idOf(value);
       const existing = merged.get(id);
-      if (existing && stableJson(existing) !== stableJson(value)) {
+      if (existing && canonicalStudioRasterJson(existing) !== canonicalStudioRasterJson(value)) {
         fail("immutable_identity_conflict", path, `불변 이벤트 ${id}의 내용이 복제본마다 달라요.`);
       }
       merged.set(id, value);
@@ -719,9 +692,9 @@ export function mergeStudioRasterOperationLogs(
 ): StudioRasterOperationLog {
   expectContract(replicas.length > 0, "empty_merge", "replicas", "병합할 복제본이 없어요.");
   replicas.forEach((replica, index) => assertStudioRasterOperationLog(replica, `replicas[${index}]`));
-  const surfaceJson = stableJson(replicas[0]!.surface);
+  const surfaceJson = canonicalStudioRasterJson(replicas[0]!.surface);
   expectContract(
-    replicas.every((replica) => stableJson(replica.surface) === surfaceJson),
+    replicas.every((replica) => canonicalStudioRasterJson(replica.surface) === surfaceJson),
     "surface_mismatch",
     "replicas",
     "서로 다른 래스터 표면은 병합할 수 없어요."

@@ -1,25 +1,24 @@
 import { sceneIRSchema } from "@toonstudio/studio-project-model";
 import { describe, expect, it } from "vitest";
 
+import { computeSceneFingerprint } from "../scene-fingerprint";
 import {
-  computeSceneFingerprint,
   createFuzzyNeighborhoodGate,
   HysteresisPolicy,
-  PromotionRegistry,
   ProviderCostModel,
   quantizePow2Bucket,
   RemoteKillSwitch,
+  WinnerCache,
+} from "../tournament";
+import {
+  PromotionRegistry,
   runShadowComparison,
   runTournament,
   TournamentError,
-  WinnerCache,
-} from "../tournament";
+} from "../tournament-execution";
 
-import type {
-  DeviceWorkloadProfile,
-  ShadowComparisonReport,
-  TournamentCandidate,
-} from "../tournament";
+import type { DeviceWorkloadProfile } from "../tournament";
+import type { ShadowComparisonReport, TournamentCandidate } from "../tournament-execution";
 import type { SceneIR } from "@toonstudio/studio-project-model";
 
 /* ------------------------------------------------------------------ */

@@ -6,7 +6,6 @@ import {
   STUDIO_RASTER_MAX_PATCHES_PER_OPERATION,
   assertStudioRasterAssetReference,
   assertStudioRasterSurfaceSpec,
-  canonicalStudioRasterJson,
   createStudioRasterOperationLog,
   type StudioRasterAssetReference,
   type StudioRasterOperation,
@@ -14,6 +13,7 @@ import {
   type StudioRasterSurfaceSpec,
   type StudioRasterTilePatch,
 } from "@/shared/lib/studio-crdt-raster-ops";
+import { canonicalStudioRasterJson } from "@toonstudio/contracts/studio-crdt-raster-json";
 
 export const STUDIO_RASTER_PATCH_PUBLISH_MAX_CONCURRENCY = 16;
 export const STUDIO_RASTER_PATCH_PUBLISH_DEFAULT_CONCURRENCY = 4;

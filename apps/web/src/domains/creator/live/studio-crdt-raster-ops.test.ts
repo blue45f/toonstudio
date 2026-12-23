@@ -4,7 +4,6 @@ import {
   STUDIO_RASTER_CRDT_VERSION,
   STUDIO_RASTER_KERNEL,
   STUDIO_RASTER_MAX_ASSET_BYTES,
-  StudioRasterContractError,
   createStudioRasterOperationLog,
   mergeStudioRasterOperationLogs,
   replayStudioRasterOperationLog,
@@ -17,6 +16,7 @@ import {
   type StudioRasterUndoAcknowledgement,
   type StudioRasterUndoOperation,
 } from "./studio-crdt-raster-ops";
+import { StudioRasterContractError } from "@toonstudio/contracts/studio-crdt-raster-json";
 
 const sha = (character: string) => character.repeat(64);
 const uuid = (value: number) => `00000000-0000-4000-8000-${String(value).padStart(12, "0")}`;

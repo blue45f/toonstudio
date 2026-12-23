@@ -6,7 +6,6 @@ import {
 import {
   STUDIO_RASTER_MAX_ASSET_BYTES,
   STUDIO_RASTER_MAX_TILE_SIZE,
-  canonicalStudioRasterJson,
   compareStudioRasterEventOrder,
   createStudioRasterOperationLog,
   studioRasterUndoneOperationIds,
@@ -16,6 +15,7 @@ import {
   type StudioRasterSurfaceSpec,
   type StudioRasterTilePatch,
 } from "@/shared/lib/studio-crdt-raster-ops";
+import { canonicalStudioRasterJson } from "@toonstudio/contracts/studio-crdt-raster-json";
 
 export const STUDIO_RASTER_REPLAY_DEFAULT_CONCURRENCY = 4;
 export const STUDIO_RASTER_REPLAY_MAX_CONCURRENCY = 8;

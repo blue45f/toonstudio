@@ -2,7 +2,7 @@ import { createHash, timingSafeEqual } from "node:crypto";
 
 import { and, eq, inArray } from "drizzle-orm";
 
-import { canonicalStudioRasterJson } from "@toonstudio/contracts/studio-crdt-raster-ops";
+import { canonicalStudioRasterJson } from "@toonstudio/contracts/studio-crdt-raster-json";
 import {
   creatorWorkCrdtUpdateReceipts,
   creatorWorkCrdtUpdates,
