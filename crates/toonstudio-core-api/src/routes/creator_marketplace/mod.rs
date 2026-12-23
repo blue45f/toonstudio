@@ -19,6 +19,7 @@ mod review_curation;
 mod semver_and_canon;
 mod social_and_curation;
 mod social_projection;
+pub mod starter_catalog;
 pub mod types;
 
 #[cfg(test)]
@@ -37,6 +38,8 @@ mod tests_review_attachments;
 mod tests_security_audit;
 #[cfg(test)]
 mod tests_social_and_attachments;
+#[cfg(test)]
+mod tests_starter_catalog;
 
 use std::collections::{BTreeMap, HashMap};
 use std::sync::Mutex;

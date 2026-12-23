@@ -7,6 +7,7 @@ use std::sync::Mutex;
 use serde_json::{json, Value};
 
 use super::resources_catalog::{absolute_heads_map, is_publisher_active};
+use super::starter_catalog;
 use super::types::{
     bad_request_code, not_found_code, package_key, too_many_requests_code,
     PackageModerationDecisionRecord, PackageModerationRecord, ResourceReportRecord,
@@ -56,14 +57,22 @@ pub fn handle_report(
     };
     let now_ms = unix_timestamp_ms();
     let rkey_hash = reporter_gate_key(&actor.id);
+    let id_norm = id.to_ascii_lowercase();
 
     let val = run_ledger(state, ledger, false, |d| {
-        let Some(rec) = d.resources.get(id).cloned() else {
+        let Some(rec) = d
+            .resources
+            .get(id)
+            .or_else(|| d.resources.get(&id_norm))
+            .or_else(|| starter_catalog::find_starter_by_id(&id_norm))
+            .cloned()
+        else {
             return Err(not_found_code(
                 "creator_marketplace_report_target_not_found",
                 "신고할 수 있는 공개 마켓 리소스를 찾지 못했어요.",
             ));
         };
+        let is_unmaterialized_starter = !d.resources.contains_key(&rec.id);
         let pkey = package_key(&rec.publisher_id, &rec.package_id);
         let mod_rec = d.package_moderation.get(&pkey);
         if mod_rec.is_some_and(|m| m.state != "active") {
@@ -79,12 +88,7 @@ pub fn handle_report(
             .filter(|r| r.publisher_id == rec.publisher_id && r.package_id == rec.package_id)
             .map(|r| r.release_ordinal)
             .max()
-            .ok_or_else(|| {
-                not_found_code(
-                    "creator_marketplace_report_target_not_found",
-                    "신고할 수 있는 공개 마켓 리소스를 찾지 못했어요.",
-                )
-            })?;
+            .unwrap_or(rec.release_ordinal);
         if rec.publisher_id == actor.id {
             return Err(bad_request_code(
                 "creator_marketplace_self_report_forbidden",
@@ -107,15 +111,24 @@ pub fn handle_report(
             ));
         }
 
-        let events = d.report_events.entry(rkey_hash.clone()).or_default();
         let cutoff = now_ms.saturating_sub(REPORT_WINDOW_MS);
-        events.retain(|&ts| ts > cutoff);
-        if events.len() >= REPORT_RATE_LIMIT {
+        let active_event_count = d
+            .report_events
+            .get(&rkey_hash)
+            .map_or(0, |ev| ev.iter().filter(|&&ts| ts > cutoff).count());
+        if active_event_count >= REPORT_RATE_LIMIT {
             return Err(too_many_requests_code(
                 "creator_marketplace_report_rate_limited",
                 "오늘 제출할 수 있는 마켓 신고 수를 초과했어요.",
             ));
         }
+
+        if is_unmaterialized_starter {
+            starter_catalog::materialize_starter_into_ledger(state, d, &rec.id)?;
+        }
+
+        let events = d.report_events.entry(rkey_hash.clone()).or_default();
+        events.retain(|&ts| ts > cutoff);
         events.push(now_ms);
 
         let report_id = random_uuid_v4();
@@ -134,12 +147,13 @@ pub fn handle_report(
             "manifestByteSize": rec.manifest_byte_size,
             "releaseCreatedAt": format_iso8601_utc(rec.created_at_ms),
         });
+        let canonical_resource_id = rec.id.clone();
         d.reports.insert(
             report_id.clone(),
             ResourceReportRecord {
                 id: report_id.clone(),
-                resource_id: Some(rec.id),
-                resource_snapshot_id: id.to_string(),
+                resource_id: Some(canonical_resource_id.clone()),
+                resource_snapshot_id: canonical_resource_id,
                 package_publisher_id: rec.publisher_id,
                 package_id: rec.package_id,
                 package_moderation_revision: mod_rev,
@@ -342,20 +356,22 @@ pub fn handle_moderate_resource(
         _ => return Err(ApiError::bad_request("sourceReportId는 UUID여야 해요.")),
     };
     let now_ms = unix_timestamp_ms();
+    let id_norm = id.to_ascii_lowercase();
 
     let val = run_ledger(state, ledger, false, |d| {
-        let Some(anchor) = d.resources.get(id).cloned() else {
+        let Some(anchor) = d
+            .resources
+            .get(id)
+            .or_else(|| d.resources.get(&id_norm))
+            .or_else(|| starter_catalog::find_starter_by_id(&id_norm))
+            .cloned()
+        else {
             return Err(not_found_code(
                 "creator_marketplace_moderation_target_not_found",
                 "검수할 마켓 리소스를 찾지 못했어요.",
             ));
         };
-        let head_delisted = d
-            .resources
-            .values()
-            .filter(|r| r.publisher_id == anchor.publisher_id && r.package_id == anchor.package_id)
-            .max_by_key(|r| r.release_ordinal)
-            .is_some_and(|h| h.delisted_at_ms.is_some());
+        let is_unmaterialized_starter = !d.resources.contains_key(&anchor.id);
 
         if let Some(ref src_id) = source_report_id {
             let valid_source = d.reports.get(src_id).is_some_and(|rep| {
@@ -371,6 +387,17 @@ pub fn handle_moderate_resource(
                 ));
             }
         }
+
+        if is_unmaterialized_starter {
+            starter_catalog::materialize_starter_into_ledger(state, d, &anchor.id)?;
+        }
+
+        let head_delisted = d
+            .resources
+            .values()
+            .filter(|r| r.publisher_id == anchor.publisher_id && r.package_id == anchor.package_id)
+            .max_by_key(|r| r.release_ordinal)
+            .is_some_and(|h| h.delisted_at_ms.is_some());
 
         let pkey = package_key(&anchor.publisher_id, &anchor.package_id);
         let mod_entry = d
@@ -409,7 +436,7 @@ pub fn handle_moderate_resource(
                     action: action.clone(),
                     reviewer_id: staff.id.clone(),
                     note: note.clone(),
-                    source_resource_id: id.to_string(),
+                    source_resource_id: anchor.id.clone(),
                     source_report_id: source_report_id.clone(),
                     created_at_ms: now_ms,
                 });

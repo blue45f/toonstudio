@@ -144,15 +144,27 @@ pub fn project_resource_record(
     };
     map.remove("rightsConfirmed");
     let prof = profiles.get(&rec.publisher_id);
+    let starter_prof = super::starter_catalog::starter_publisher_profile(&rec.publisher_id);
     let pub_name = prof
         .and_then(|p| p.name.as_deref())
         .map(str::trim)
         .filter(|s| !s.is_empty())
+        .or_else(|| {
+            starter_prof
+                .map(|p| p.name.trim())
+                .filter(|s| !s.is_empty())
+        })
         .unwrap_or("창작자");
     let pub_avatar = prof
         .and_then(|p| p.avatar.as_deref())
         .map(str::trim)
         .filter(|s| !s.is_empty())
+        .or_else(|| {
+            starter_prof
+                .and_then(|p| p.avatar.as_deref())
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+        })
         .map(|s| json!(s))
         .unwrap_or(Value::Null);
 

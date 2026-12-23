@@ -378,7 +378,7 @@ fn h4_h5_m1_m6_m9_cross_workspace_me_boundary_sse_cleanup_and_sealed_market() {
 
         let list_sorted = c.send(
             "GET",
-            "/api/creator/marketplace/resources?sort=priceAsc",
+            "/api/creator/marketplace/resources?sort=priceDesc",
             &[],
             &[],
         );

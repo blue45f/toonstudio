@@ -97,13 +97,18 @@ fn edge_origin_auth_security_headers_cors_and_body_limits_over_keepalive() {
 
     let caps = client.send("GET", "/api/health/capabilities", &edge_hdr, &[]);
     assert_eq!(caps.status, 200);
-    assert_eq!(caps.json()["edgeOriginAuth"], json!("enforced"));
+    let caps_json = caps.json();
+    assert_eq!(caps_json["edgeOriginAuth"], json!("enforced"));
+    assert_eq!(caps_json["status"], json!("available"));
+    assert!(caps_json["incidentId"].is_null());
+    assert_eq!(caps_json["capabilities"]["realtimeCollaboration"], json!("available"));
+    assert_eq!(caps_json["capabilities"]["publishing"], json!("available"));
 
     let ledger = client.send("GET", "/api/health/migration-ledger", &edge_hdr, &[]);
     assert_eq!(ledger.status, 200);
     let lj = ledger.json();
-    assert_eq!(lj["migratedCount"], json!(60));
-    assert_eq!(lj["remainingCount"], json!(2));
+    assert_eq!(lj["migratedCount"], json!(62));
+    assert_eq!(lj["remainingCount"], json!(0));
 
     let oversized = vec![b'a'; 20 * 1024];
     let limit_res = client.send(

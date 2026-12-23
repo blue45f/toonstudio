@@ -18,6 +18,8 @@ pub struct CommerceOrderRecord {
     pub id: String,
     pub user_id: String,
     pub title_id: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub resource_id: Option<String>,
     pub amount: u64,
     pub currency: String,
     pub provider: String,
@@ -26,6 +28,17 @@ pub struct CommerceOrderRecord {
     pub idempotency_key: Option<String>,
     pub created_at: String,
     pub updated_at: String,
+}
+
+/// 마켓플레이스 릴리스 UUID(스타터 카탈로그 또는 공개 릴리스 식별자)를 정규화한다.
+pub fn resolve_marketplace_release_uuid(title_id: &str) -> Option<String> {
+    let trimmed = title_id.trim();
+    if let Some(starter) =
+        super::creator_marketplace::starter_catalog::find_starter_by_id(trimmed)
+    {
+        return Some(starter.id.clone());
+    }
+    super::me_validation::is_valid_uuid(trimmed).then(|| trimmed.to_ascii_lowercase())
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -280,17 +293,21 @@ fn get_market_quote(
     let uid = ctx.auth_user.as_ref().map(|p| p.user_id.as_str());
     let (purchasable, price_krw, owned, reason) =
         resolve_quote_locked(title_id, uid, storage, &guard);
-    Ok(no_store_json(
-        200,
-        &json!({
-            "titleId": title_id,
-            "purchasable": purchasable,
-            "priceKrw": price_krw,
-            "currency": "KRW",
-            "owned": owned,
-            "reason": reason,
-        }),
-    ))
+    let mut payload = json!({
+        "titleId": title_id,
+        "purchasable": purchasable,
+        "priceKrw": price_krw,
+        "currency": "KRW",
+        "owned": owned,
+        "reason": reason,
+    });
+    if let (Some(rid), Some(map)) = (
+        resolve_marketplace_release_uuid(title_id),
+        payload.as_object_mut(),
+    ) {
+        map.insert("resourceId".into(), json!(rid));
+    }
+    Ok(no_store_json(200, &payload))
 }
 
 fn create_market_order(
@@ -330,14 +347,15 @@ fn create_market_order(
                         None,
                     ));
                 }
-                return Ok(no_store_json(
-                    201,
-                    &json!({
-                        "orderId": existing.id,
-                        "order": existing,
-                        "idempotentReplay": true,
-                    }),
-                ));
+                let mut replay = json!({
+                    "orderId": existing.id,
+                    "order": existing,
+                    "idempotentReplay": true,
+                });
+                if let (Some(rid), Some(map)) = (&existing.resource_id, replay.as_object_mut()) {
+                    map.insert("resourceId".into(), json!(rid));
+                }
+                return Ok(no_store_json(201, &replay));
             }
         }
     }
@@ -365,10 +383,12 @@ fn create_market_order(
     } else {
         "mock"
     };
+    let resource_id = resolve_marketplace_release_uuid(title_id);
     let order = CommerceOrderRecord {
         id: order_id.clone(),
         user_id: uid.to_string(),
         title_id: title_id.to_string(),
+        resource_id: resource_id.clone(),
         amount: price_krw,
         currency: "KRW".to_string(),
         provider: provider.to_string(),
@@ -384,15 +404,16 @@ fn create_market_order(
             .idempotency_orders
             .insert((uid.to_string(), key), order_id.clone());
     }
-    Ok(no_store_json(
-        201,
-        &json!({
-            "orderId": order_id,
-            "order": order,
-            "amount": price_krw,
-            "currency": "KRW",
-        }),
-    ))
+    let mut created = json!({
+        "orderId": order_id,
+        "order": order,
+        "amount": price_krw,
+        "currency": "KRW",
+    });
+    if let (Some(rid), Some(map)) = (resource_id, created.as_object_mut()) {
+        map.insert("resourceId".into(), json!(rid));
+    }
+    Ok(no_store_json(201, &created))
 }
 
 fn list_my_orders(ctx: &RequestContext, state: &CommerceState) -> Result<HttpResponse, ApiError> {
@@ -473,10 +494,11 @@ fn confirm_payment(
             .entitlements
             .get(&(uid.to_string(), existing.title_id.clone()))
             .cloned();
-        return Ok(no_store_json(
-            200,
-            &json!({ "ok": true, "order": existing, "entitlement": ent, "idempotent": true }),
-        ));
+        let mut resp = json!({ "ok": true, "order": existing, "entitlement": ent, "idempotent": true });
+        if let (Some(rid), Some(map)) = (&existing.resource_id, resp.as_object_mut()) {
+            map.insert("resourceId".into(), json!(rid));
+        }
+        return Ok(no_store_json(200, &resp));
     }
     let now_iso = format_iso8601_utc(unix_timestamp_ms());
     let order_mut = guard
@@ -497,10 +519,11 @@ fn confirm_payment(
         (uid.to_string(), updated_order.title_id.clone()),
         ent.clone(),
     );
-    Ok(no_store_json(
-        200,
-        &json!({ "ok": true, "order": updated_order, "entitlement": ent }),
-    ))
+    let mut resp = json!({ "ok": true, "order": updated_order, "entitlement": ent });
+    if let (Some(rid), Some(map)) = (&updated_order.resource_id, resp.as_object_mut()) {
+        map.insert("resourceId".into(), json!(rid));
+    }
+    Ok(no_store_json(200, &resp))
 }
 
 fn handle_toss_webhook(req: &HttpRequest, state: &CommerceState) -> Result<HttpResponse, ApiError> {
@@ -753,9 +776,13 @@ impl super::domain_store::DomainState for CommerceState {
     }
     fn restore(&self, value: Value) -> Result<(), super::domain_store::StoreError> {
         use super::domain_store::StoreError;
-
-        *self.inner.write().map_err(|_| StoreError)? =
-            serde_json::from_value(value).map_err(|_| StoreError)?;
+        let mut inner: CommerceInner = serde_json::from_value(value).map_err(|_| StoreError)?;
+        for order in inner.orders.values_mut() {
+            if order.resource_id.is_none() {
+                order.resource_id = resolve_marketplace_release_uuid(&order.title_id);
+            }
+        }
+        *self.inner.write().map_err(|_| StoreError)? = inner;
         Ok(())
     }
 }

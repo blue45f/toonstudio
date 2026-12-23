@@ -137,8 +137,13 @@ describe("classifyApiLane — 목적별 4-Lane 분류", () => {
       new Request(`${BASE}/api/creator/challenges/weekly-1`),
       new Request(`${BASE}/api/integrations/catalog`),
       new Request(`${BASE}/api/ip-governance/titles/hwasan-return/audit`),
-      new Request(`${BASE}/api/creator/marketplace/resources`),
       new Request(`${BASE}/api/creator/marketplace/resources/res-1`),
+      new Request(`${BASE}/api/creator/marketplace/resources/mine`),
+      new Request(`${BASE}/api/creator/marketplace/library`),
+      new Request(`${BASE}/api/studio-ecosystem/plaza/parties/party-1/starter-kit`),
+      new Request(`${BASE}/api/studio-ecosystem/plaza/trust-badges/record`),
+      new Request(`${BASE}/api/education/lti/launch`),
+      new Request(`${BASE}/api/education/lti/jwks/extra`),
     ];
 
     for (const request of cases) {
@@ -1048,6 +1053,10 @@ describe("Rust 네이티브 공개 읽기 엣지 캐시 실드 확장 및 비공
     ["/api/research/status", 15, 120, 30, 3600, "research-status"],
     ["/api/community/boards", 120, 1800, 600, 86400, "community-boards"],
     ["/api/studio-ecosystem/rbac/roles", 300, 3600, 1800, 86400, "studio-ecosystem-rbac-roles"],
+    ["/api/creator/marketplace/resources", 30, 600, 180, 86400, "creator-marketplace-resources"],
+    ["/api/studio-ecosystem/plaza/parties", 15, 300, 60, 3600, "studio-ecosystem-plaza-parties"],
+    ["/api/studio-ecosystem/plaza/trust-badges", 15, 300, 60, 3600, "studio-ecosystem-plaza-trust-badges"],
+    ["/api/education/lti/jwks", 300, 3600, 3600, 86400, "education-lti-jwks"],
   ];
 
   it("확장된 공개 읽기 GET/HEAD 경로는 명시적 s-maxage·SWR·stale-if-error 정책으로 edge-public-read에 분류된다", () => {

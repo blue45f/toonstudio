@@ -63,6 +63,7 @@ mod native_dispatch;
 mod oauth_unlink_webhooks;
 pub mod operation_policy;
 mod personal_cloud;
+pub mod production_collaboration;
 mod promotion;
 pub mod research;
 pub mod research_provider;
@@ -146,6 +147,9 @@ pub struct CoreState {
     pub(crate) creator_marketplace: std::sync::Mutex<creator_marketplace::CreatorMarketplaceLedger>,
     pub(crate) creator_marketplace_attachments:
         creator_marketplace::CreatorMarketplaceAttachmentRuntime,
+    pub(crate) production_collaboration:
+        std::sync::Mutex<production_collaboration::ProductionCollaborationLedger>,
+    pub(crate) production_presence: production_collaboration::PresenceRuntime,
     pub config: ServerConfig,
     pub storage: Arc<dyn CoreStorage>,
     pub catalog: CatalogStore,
@@ -258,6 +262,8 @@ impl CoreState {
             admin_console: Default::default(),
             creator_marketplace: Default::default(),
             creator_marketplace_attachments: Default::default(),
+            production_collaboration: Default::default(),
+            production_presence: Default::default(),
             config,
             storage,
             catalog: CatalogStore::new(),

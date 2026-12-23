@@ -746,3 +746,49 @@ fn sse_stream_guard_drop_unsubscribes_immediately_without_heartbeat_wait() {
     assert_eq!(runtime.subscriber_count(), 0);
     runtime.shutdown();
 }
+
+#[test]
+fn plaza_parties_and_trust_badges_public_read_cache_headers() {
+    let (state, ledger, runtime) = make_harness();
+    let expected_pub =
+        "public, max-age=15, s-maxage=60, stale-while-revalidate=300, stale-if-error=3600";
+
+    for path in [
+        "/api/studio-ecosystem/plaza/parties",
+        "/api/studio-ecosystem/plaza/trust-badges",
+    ] {
+        for method in [HttpMethod::Get, HttpMethod::Head] {
+            let res = handle(
+                &state,
+                &ledger,
+                &runtime,
+                &make_req(method, path, vec![], None),
+                &make_ctx(None),
+            )
+            .expect("anon ok")
+            .expect("handled");
+            assert_eq!(res.status, 200);
+            assert_eq!(header_val(&res, "cache-control"), Some(expected_pub));
+            assert_eq!(header_val(&res, "vary"), Some("Authorization, Cookie, X-User-Id"));
+        }
+
+        for (hdr_k, hdr_v) in [
+            ("authorization", "Bearer tok"),
+            ("cookie", "sid=1"),
+            ("x-user-id", "u-1"),
+        ] {
+            let res = handle(
+                &state,
+                &ledger,
+                &runtime,
+                &make_req(HttpMethod::Get, path, vec![(hdr_k, hdr_v)], None),
+                &make_ctx(None),
+            )
+            .expect("hdr bypass ok")
+            .expect("handled");
+            assert_eq!(header_val(&res, "cache-control"), Some("private, no-store, max-age=0"));
+            assert_eq!(header_val(&res, "vary"), Some("Authorization, Cookie, X-User-Id"));
+        }
+    }
+    runtime.shutdown();
+}

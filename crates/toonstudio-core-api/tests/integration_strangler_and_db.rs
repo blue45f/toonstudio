@@ -155,11 +155,13 @@ fn developer_manifest_serves_natively_in_standalone_and_keeps_unmigrated_routes_
         let res = client.send("GET", path, &[], &[]);
         assert_eq!(res.status, 200, "expected native response for {path}");
     }
-    for path in ["/api/education/lti-platforms", "/api/production/projects"] {
-        let res = client.send("GET", path, &[], &[]);
-        assert_eq!(res.status, 501, "unexpected native ownership for {path}");
-        assert_eq!(res.json()["code"], "NOT_MIGRATED_YET");
-    }
+    let lti_jwks = client.send("GET", "/api/education/lti/jwks", &[], &[]);
+    assert_eq!(lti_jwks.status, 503, "expected native LTI key-unset 503");
+    let prod = client.send("GET", "/api/production/projects", &[], &[]);
+    assert_eq!(prod.status, 403, "expected native production auth gate 403");
+    let legacy_partial = client.send("GET", "/api/creator/dashboard", &[], &[]);
+    assert_eq!(legacy_partial.status, 501);
+    assert_eq!(legacy_partial.json()["code"], "NOT_MIGRATED_YET");
     handle.shutdown();
 }
 

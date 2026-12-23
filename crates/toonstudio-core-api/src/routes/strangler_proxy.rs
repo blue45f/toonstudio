@@ -32,9 +32,6 @@ const STRANGLER_PREFIXES: &[(&str, &str)] = &[
     ("/api/organizations", "organizations"),
     ("/api/creator/dashboard", "creator"),
     ("/api/creator/keepalive-check", "creator"),
-    ("/api/education/lti", "education-lti"),
-    ("/api/education/lti-platforms", "education-lti"),
-    ("/api/production", "production-collaboration"),
 ];
 
 // These native domains are still upstream-owned in hybrid Postgres mode.
@@ -174,7 +171,10 @@ pub fn identify_remaining_module_with_mode(
     rust_db_authoritative: bool,
 ) -> Option<&'static str> {
     if super::education::is_education_lti_path(path) {
-        return Some("education-lti");
+        return (!rust_db_authoritative).then_some("education-lti");
+    }
+    if super::production_collaboration::matches_path(path) {
+        return (!rust_db_authoritative).then_some("production-collaboration");
     }
     if let Some((_, module)) = NATIVE_LEDGER_PREFIXES
         .iter()
@@ -209,11 +209,6 @@ pub fn identify_remaining_module_with_mode(
                 _ => {}
             }
         }
-    }
-    if (path.starts_with("/api/education/institutions/") && path.ends_with("/lti-platforms"))
-        || (path.starts_with("/api/education/submissions/") && path.ends_with("/lti-score"))
-    {
-        return Some("education-lti");
     }
     if is_org_sso(path) {
         return Some("organization-sso");

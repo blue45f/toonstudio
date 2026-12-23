@@ -6,8 +6,9 @@ use std::collections::{HashMap, HashSet};
 use serde_json::{json, Value};
 
 use super::commerce_and_projection::load_verified_purchasers;
-use super::resources_catalog::find_public_visible_resource;
+use super::resources_catalog::{find_public_visible_resource, publisher_ids_for_resource};
 use super::review_attachments::public_attachments_for_reviews;
+use super::starter_catalog::starter_publisher_profile;
 use super::types::{
     package_thread_id, placement_priority, studio_confirmable_kind, MarketCommentRecord,
     MarketReviewRecord, ResourceReleaseRecord, COMMENT_PAGE_SIZE, PURCHASE_VERIFICATION_MEDIA_TYPE,
@@ -169,10 +170,16 @@ pub fn project_author(
         });
     }
     let prof = profiles.get(user_id);
+    let starter_prof = starter_publisher_profile(user_id);
     let name: String = prof
         .and_then(|p| p.name.as_deref())
         .map(str::trim)
         .filter(|s| !s.is_empty())
+        .or_else(|| {
+            starter_prof
+                .map(|p| p.name.trim())
+                .filter(|s| !s.is_empty())
+        })
         .unwrap_or("창작자")
         .chars()
         .take(80)
@@ -181,6 +188,12 @@ pub fn project_author(
         .and_then(|p| p.avatar.as_deref())
         .map(str::trim)
         .filter(|s| !s.is_empty())
+        .or_else(|| {
+            starter_prof
+                .and_then(|p| p.avatar.as_deref())
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+        })
         .map(|s| json!(s.chars().take(2048).collect::<String>()))
         .unwrap_or(Value::Null);
     json!({
@@ -260,12 +273,8 @@ pub fn build_social_page_json(
     viewer_is_staff: bool,
     rep: SocialRepresentation,
 ) -> Result<Value, ApiError> {
-    let pub_ids: Vec<&str> = ledger
-        .resources
-        .get(resource_id)
-        .map(|r| vec![r.publisher_id.as_str()])
-        .unwrap_or_default();
-    let pub_profiles = state.domain_profiles(pub_ids, false)?;
+    let pub_profiles =
+        state.domain_profiles(publisher_ids_for_resource(ledger, resource_id), false)?;
     let resource = find_public_visible_resource(ledger, &pub_profiles, resource_id)
         .ok_or_else(|| ApiError::not_found("공유 리소스를 찾을 수 없어요."))?;
     let tid = package_thread_id(&resource.publisher_id, &resource.package_id);

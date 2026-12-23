@@ -155,7 +155,12 @@ pub fn validate_publish_manifest(raw: &Map<String, Value>) -> Result<ValidatedMa
     }
 
     let (provenance_origin, provenance_val) = validate_provenance(raw.get("provenance"))?;
-    if provenance_origin == "permissive" && license == "toonspectrum-standard" {
+    if provenance_origin == "permissive"
+        && matches!(
+            license.as_str(),
+            "toonspectrum-standard" | "toonstudio-standard"
+        )
+    {
         return Err(manifest_err(
             "외부 허용 리소스를 ToonStudio 표준 사용권으로 재라이선스할 수 없어요.",
         ));

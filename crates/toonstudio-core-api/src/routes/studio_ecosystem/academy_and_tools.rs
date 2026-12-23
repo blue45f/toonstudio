@@ -14,7 +14,8 @@ use super::types::{
 };
 use super::{
     bounded_integer, bounded_text, conflict_error, no_store_json, now_iso, optional_bool,
-    optional_text, parse_json_object, random_hex, require_actor, service_unavailable, with_ledger,
+    optional_text, parse_json_object, plaza_public_read_json, random_hex, require_actor,
+    service_unavailable, with_ledger,
 };
 use crate::crypto::constant_time_eq;
 use crate::http_types::{HttpRequest, HttpResponse};
@@ -85,12 +86,14 @@ fn to_badge_record_json(raw: &StoredTrustBadge) -> Value {
 pub(super) fn handle_list_trust_badges(
     state: &CoreState,
     ledger: &Mutex<StudioEcosystemLedger>,
+    req: &HttpRequest,
+    ctx: &RequestContext,
 ) -> Result<HttpResponse, ApiError> {
     let val = with_ledger(state, ledger, true, |data| {
         let items: Vec<Value> = data.trust_badges.values().map(to_badge_record_json).collect();
         Ok(json!({ "items": items }))
     })?;
-    Ok(no_store_json(200, &val))
+    Ok(plaza_public_read_json(req, ctx, &val))
 }
 
 pub(super) fn handle_record_verified_handoff(

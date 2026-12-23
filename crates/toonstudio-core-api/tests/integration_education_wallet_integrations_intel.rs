@@ -212,8 +212,8 @@ fn four_migrated_domains_and_lti_have_single_authority_in_inventory() {
         .expect("controller inventory");
     assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
     let routes: Vec<Value> = serde_json::from_slice(&out.stdout).expect("inventory json");
-    assert_eq!(MIGRATED_RUST_MODULES.len(), 60);
-    assert_eq!(REMAINING_NEST_MODULES.len(), 2);
+    assert_eq!(MIGRATED_RUST_MODULES.len(), 62);
+    assert_eq!(REMAINING_NEST_MODULES.len(), 0);
 
     for name in ["education", "membership-wallet", "integration-platform", "creator-intelligence"] {
         assert_eq!(MIGRATED_RUST_MODULES.iter().filter(|(m, _)| *m == name).count(), 1);
@@ -231,7 +231,7 @@ fn four_migrated_domains_and_lti_have_single_authority_in_inventory() {
     assert_eq!(lti_rows.len(), 9, "expected 9 education-lti routes");
     for row in lti_rows {
         let path = row["route"].as_str().expect("lti route").to_ascii_lowercase();
-        assert_eq!(identify_remaining_module_with_mode(&path, true), Some("education-lti"));
+        assert_eq!(identify_remaining_module_with_mode(&path, true), None);
         assert_eq!(identify_remaining_module_with_mode(&path, false), Some("education-lti"));
     }
     assert_eq!(
@@ -259,9 +259,8 @@ fn education_lifecycle_sealed_restart_and_stored_zip_portfolio() {
             None,
         );
         assert_eq!(c.send("GET", "/api/education/institutions", &[], &[]).status, 403);
-        let lti = c.send("GET", "/api/education/lti-platforms", &[], &[]);
-        assert_eq!(lti.status, 501);
-        assert_eq!(lti.json()["code"], "NOT_MIGRATED_YET");
+        let lti = c.send("GET", "/api/education/lti/jwks", &[], &[]);
+        assert_eq!(lti.status, 503);
 
         let t_cookie = login_cookie(&mut c, teacher_email);
         let (s_cookie, _) = signup_and_login(&mut c, "edu-student@toonstudio.test");

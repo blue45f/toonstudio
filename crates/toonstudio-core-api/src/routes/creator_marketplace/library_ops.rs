@@ -12,6 +12,7 @@ use super::library_projection::{
     project_library_item,
 };
 use super::resources_catalog::{absolute_heads_map, is_package_active, is_publisher_active};
+use super::starter_catalog::{find_starter_by_id, materialize_starter_into_ledger};
 use super::types::{
     bad_request_code, is_hex64_lower, logical_pack_id, not_found_code, package_key,
     package_key_hash_hex, studio_confirmable_kind, LibraryItemRecord, MAX_LIBRARY_PAGE_SIZE,
@@ -136,23 +137,24 @@ pub fn handle_resolve_acquisition_target(
     release_id: &str,
 ) -> Result<HttpResponse, ApiError> {
     let _actor = require_active_actor(state, ctx)?;
+    let release_id_norm = release_id.to_ascii_lowercase();
     let val = run_ledger(state, ledger, true, |d| {
-        let anchor = d.resources.get(release_id).ok_or_else(|| {
-            not_found_code(
-                "creator_marketplace_library_acquisition_not-found",
-                "획득할 마켓 릴리스를 찾을 수 없어요.",
-            )
-        })?;
-        let heads = absolute_heads_map(d);
-        let head = heads
-            .get(&package_key(&anchor.publisher_id, &anchor.package_id))
-            .copied()
+        let anchor = d
+            .resources
+            .get(release_id)
+            .or_else(|| d.resources.get(&release_id_norm))
+            .or_else(|| find_starter_by_id(&release_id_norm))
             .ok_or_else(|| {
                 not_found_code(
                     "creator_marketplace_library_acquisition_not-found",
                     "획득할 마켓 릴리스를 찾을 수 없어요.",
                 )
             })?;
+        let heads = absolute_heads_map(d);
+        let head = heads
+            .get(&package_key(&anchor.publisher_id, &anchor.package_id))
+            .copied()
+            .unwrap_or(anchor);
         let profiles = state.domain_profiles([anchor.publisher_id.as_str()], false)?;
         let lpid = logical_pack_id(&anchor.publisher_id, &anchor.package_id);
         let mut out = json!({
@@ -192,14 +194,22 @@ pub fn handle_acquire(
     release_id: &str,
 ) -> Result<HttpResponse, ApiError> {
     let actor = require_active_actor(state, ctx)?;
+    let release_id_norm = release_id.to_ascii_lowercase();
     let now_ms = unix_timestamp_ms();
     let val = run_ledger(state, ledger, false, |d| {
-        let anchor = d.resources.get(release_id).cloned().ok_or_else(|| {
-            not_found_code(
-                "creator_marketplace_library_acquisition_not-found",
-                "획득할 마켓 릴리스를 찾을 수 없어요.",
-            )
-        })?;
+        let anchor = d
+            .resources
+            .get(release_id)
+            .or_else(|| d.resources.get(&release_id_norm))
+            .or_else(|| find_starter_by_id(&release_id_norm))
+            .cloned()
+            .ok_or_else(|| {
+                not_found_code(
+                    "creator_marketplace_library_acquisition_not-found",
+                    "획득할 마켓 릴리스를 찾을 수 없어요.",
+                )
+            })?;
+        let is_unmaterialized_starter = !d.resources.contains_key(&anchor.id);
         if !is_package_active(d, &anchor.publisher_id, &anchor.package_id) {
             return Err(not_found_code(
                 "creator_marketplace_library_acquisition_moderated",
@@ -219,13 +229,8 @@ pub fn handle_acquire(
             .filter(|r| r.publisher_id == anchor.publisher_id && r.package_id == anchor.package_id)
             .max_by_key(|r| r.release_ordinal)
             .cloned()
-            .ok_or_else(|| {
-                not_found_code(
-                    "creator_marketplace_library_acquisition_not-found",
-                    "획득할 마켓 릴리스를 찾을 수 없어요.",
-                )
-            })?;
-        if head.id != release_id {
+            .unwrap_or_else(|| anchor.clone());
+        if !head.id.eq_ignore_ascii_case(&release_id_norm) {
             return Err(not_found_code(
                 "creator_marketplace_library_acquisition_superseded",
                 "이전 릴리스 대신 현재 패키지 버전을 라이브러리에 추가해 주세요.",
@@ -239,6 +244,10 @@ pub fn handle_acquire(
         }
 
         check_paid_acquisition_gate(state, d, &actor.id, &head)?;
+
+        if is_unmaterialized_starter {
+            materialize_starter_into_ledger(state, d, &head.id)?;
+        }
 
         let hash_hex = package_key_hash_hex(&head.publisher_id, &head.package_id);
         let existing_id = d
@@ -324,14 +333,22 @@ pub fn handle_confirm_studio_install(
         .ok_or_else(|| ApiError::bad_request("packageFingerprint 형식이 올바르지 않아요."))?
         .to_string();
     let now_ms = unix_timestamp_ms();
+    let release_id_norm = release_id.to_ascii_lowercase();
 
     let val = run_ledger(state, ledger, false, |d| {
-        let release = d.resources.get(release_id).cloned().ok_or_else(|| {
-            not_found_code(
-                "creator_marketplace_library_confirmation_release_not_found",
-                "설치 확인 대상 마켓 릴리스를 찾을 수 없어요.",
-            )
-        })?;
+        let release = d
+            .resources
+            .get(release_id)
+            .or_else(|| d.resources.get(&release_id_norm))
+            .or_else(|| find_starter_by_id(&release_id_norm))
+            .cloned()
+            .ok_or_else(|| {
+                not_found_code(
+                    "creator_marketplace_library_confirmation_release_not_found",
+                    "설치 확인 대상 마켓 릴리스를 찾을 수 없어요.",
+                )
+            })?;
+        let is_unmaterialized_starter = !d.resources.contains_key(&release.id);
         if !studio_confirmable_kind(&release.kind) {
             return Err(bad_request_code(
                 "creator_marketplace_library_studio_kind_unsupported",
@@ -394,6 +411,10 @@ pub fn handle_confirm_studio_install(
                 }
             }
             return Err(not_found_code(err_code, err_msg));
+        }
+
+        if is_unmaterialized_starter {
+            materialize_starter_into_ledger(state, d, &release.id)?;
         }
 
         let (row, changed) = if let Some(eid) = existing_id {

@@ -10,6 +10,10 @@ use crate::crypto::random_uuid_v4;
 use crate::routes::domain_store::Ledger;
 use crate::security_middleware::ApiError;
 
+use super::lti_types::{
+    LtiAccountLinkRecord, LtiContextRecord, LtiLaunchRecord, LtiPlatformRecord,
+    LtiResourceLinkRecord,
+};
 use super::policy::{
     is_canvas_base_url, is_canvas_criterion_id, is_canvas_id, is_canvas_rubric_points_possible,
     is_class_role, is_classroom_template_id, is_institution_kind, is_rubric_axis,
@@ -325,13 +329,25 @@ pub(crate) struct EducationLedger {
     pub(super) portfolio_exports: BTreeMap<String, PortfolioExportRecord>,
     #[serde(default)]
     pub(super) conversations: BTreeMap<String, ConversationRecord>,
+    #[serde(default)]
+    pub(super) lti_platforms: BTreeMap<String, LtiPlatformRecord>,
+    #[serde(default)]
+    pub(super) lti_contexts: BTreeMap<String, LtiContextRecord>,
+    #[serde(default)]
+    pub(super) lti_resource_links: BTreeMap<String, LtiResourceLinkRecord>,
+    #[serde(default)]
+    pub(super) lti_launches: BTreeMap<String, LtiLaunchRecord>,
+    #[serde(default)]
+    pub(super) lti_account_links: BTreeMap<String, LtiAccountLinkRecord>,
+    #[serde(default)]
+    pub lti_used_nonces: BTreeMap<String, u64>,
 }
 
 impl Ledger for EducationLedger {
     const NAME: &'static str = "education";
 
     fn valid(&self) -> bool {
-        self.valid_core() && self.valid_integrations_and_conversations()
+        self.valid_core() && self.valid_integrations_and_conversations() && self.valid_lti()
     }
 }
 
