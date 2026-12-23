@@ -14,6 +14,8 @@ import { requireStudioDrawingPointerTransport } from "../../brush/studio-drawing
 import { useStudioCanvasEyedropper } from "../../drawing/useStudioCanvasEyedropper";
 import type { FixedRateStrokeFramePump } from "../../workspace/fixed-rate-stroke-frame-pump";
 import { isEffectivelyLocked } from "../../layer/layers";
+import { resolveStudioDrawingTarget } from "../../layer/studio-active-layer-target-store";
+import { insertStudioFillIntoLayer } from "../../layer/studio-layer-fill-place";
 import { persistStudioPrimaryTool } from "../../project/page-workspace-persistence";
 import { executeStudioPrimaryCanvasToolTransition } from "../../workspace/primary-canvas-tool-transition";
 import type { SelectionFrame } from "../../studio-selection-tools";
@@ -218,8 +220,10 @@ export function useDrawingSessionSlice({
         setError(message);
         return;
       }
-      const nextElements = [...vectorInput.elements];
-      nextElements.splice(currentPlan.target.insertionIndex, 0, materialized);
+      const nextElements = insertStudioFillIntoLayer(
+        vectorInput.elements as El[], materialized, currentPlan.target.insertionIndex,
+        masterEditMode ? undefined : resolveStudioDrawingTarget(groups)?.id,
+      );
       advancedFillApplyingRef.current = true;
       try {
         if (!commit(nextElements)) return;

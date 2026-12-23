@@ -60,7 +60,7 @@ function liveAnnouncement(): string {
   return [...document.querySelectorAll('[aria-live="polite"]')].map((node) => node.textContent ?? "").join(" ");
 }
 
-function renderNavigator(selectedIds: string[], extra: { onSelectionChange?: (ids: readonly string[]) => void } = {}) {
+function renderNavigator(selectedIds: string[], extra: { onSelectionChange?: (ids: readonly string[]) => void; drawingToolActive?: boolean } = {}) {
   const actions: StudioLayerNavigatorAction[] = [];
   render(
     <StudioLayerNavigator
@@ -70,6 +70,7 @@ function renderNavigator(selectedIds: string[], extra: { onSelectionChange?: (id
       pageKey="reorder-paths"
       localHiddenIds={new Set()}
       onToggleLocalHidden={() => {}}
+      drawingToolActive={extra.drawingToolActive}
       onSelectionChange={extra.onSelectionChange ?? (() => {})}
       onAction={(action) => actions.push(action)}
     />
@@ -155,6 +156,23 @@ describe("StudioLayerNavigator drag workbench", () => {
       side: "front",
       mode: "units",
     });
+  });
+
+  it("treats the blank space under the list as the very bottom", () => {
+    const actions = renderNavigator(["middle"]);
+    const transfer = dataTransfer();
+    fireEvent.dragStart(screen.getByRole("button", { name: "주인공 대사 레이어 끌어 순서 변경" }), { dataTransfer: transfer });
+    const tree = screen.getByRole("tree", { name: "레이어 트리" });
+    const last = tree.lastElementChild!.closest<HTMLElement>('[role="treeitem"]') ?? tree.lastElementChild!.querySelector<HTMLElement>('[role="treeitem"]')!;
+    const box = { top: 100, bottom: 140, left: 0, right: 300, width: 300, height: 40, x: 0, y: 100, toJSON: () => ({}) };
+    vi.spyOn(last, "getBoundingClientRect").mockReturnValue(box);
+    vi.spyOn(tree.lastElementChild!, "getBoundingClientRect").mockReturnValue(box);
+    dragOverAt(tree, transfer, 120);
+    expect(tree.querySelector("[data-studio-layer-drop-indicator]")).toBeNull();
+    dragOverAt(tree, transfer, 150);
+    expect(last.querySelector('[data-studio-layer-drop-indicator="back"]')).not.toBeNull();
+    fireEvent.drop(tree, { dataTransfer: transfer, clientY: 150 });
+    expect(actions).toContainEqual({ type: "drop-items", ids: ["front"], targetId: "back", side: "back", mode: "units" });
   });
 
   it("supports the middle 40% clip-to-target drop zone and keyboard clip toggle fallback", () => {
@@ -311,6 +329,19 @@ describe("StudioLayerNavigator drag workbench", () => {
     expect(actions).toContainEqual({ type: "drop-items", ids: ["back"], targetId: "front", side: "front", mode: "units" });
     expect(onSelectionChange).toHaveBeenCalledWith(["back"]);
     expect(liveAnnouncement()).toContain("배경 채색의 레이어 순서를 변경했어요.");
+  });
+
+  it("펜을 든 채 끌면 차례만 바꾸고 선택과 도구를 건드리지 않는다", () => {
+    const onSelectionChange = vi.fn();
+    const actions = renderNavigator([], { onSelectionChange, drawingToolActive: true });
+    const transfer = dataTransfer();
+    fireEvent.dragStart(screen.getByRole("button", { name: "배경 채색 레이어 끌어 순서 변경" }), { dataTransfer: transfer });
+    const target = layerRow(/주인공 대사/);
+    vi.spyOn(target, "getBoundingClientRect").mockReturnValue(ROW_RECT);
+    dragOverAt(target, transfer, 105);
+    fireEvent.drop(target, { dataTransfer: transfer, clientY: 105 });
+    expect(actions).toEqual([{ type: "drop-items", ids: ["back"], targetId: "front", side: "front", mode: "units" }]);
+    expect(onSelectionChange).not.toHaveBeenCalled();
   });
 
   it("does not select anything when a drag is cancelled", () => {

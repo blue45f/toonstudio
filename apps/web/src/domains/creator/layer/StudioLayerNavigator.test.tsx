@@ -91,7 +91,9 @@ describe("StudioLayerNavigator", () => {
     );
 
     expect(html).toContain('aria-label="전문 레이어 내비게이터"');
-    expect(html).toContain("flex h-full min-h-0 flex-col");
+    expect(html).toContain("flex min-h-full flex-col");
+    // 선택 도구 막대가 떠도 목록은 14rem 아래로 눌리지 않는다.
+    expect(html).toContain("flex min-h-56 flex-[1_1_0px] flex-col overflow-y-auto");
     expect(html).toContain('aria-label="레이어 이름, 텍스트, 그룹 검색"');
     expect(html).toContain('role="tree"');
     expect(html).toContain('aria-multiselectable="true"');
@@ -104,7 +106,7 @@ describe("StudioLayerNavigator", () => {
     );
     expect(html).toContain('data-studio-shortcut-boundary="true"');
     expect(html).toContain("레이어 3");
-    expect(html).toContain("결과 3 · 선택 1");
+    expect(html.replace(/<[^>]+>/gu, "")).toContain("결과 3 · 선택 1");
     expect(html).toContain("표시 3 · 숨김 0 · 잠금 2");
     expect(html).toContain("대사 / 주인공");
     expect(html).toContain("레터링");
@@ -365,6 +367,8 @@ describe("StudioLayerNavigator", () => {
     );
     expect(html).toContain(`data-studio-layer-available-row-count="${groupCount}"`);
     expect(html).toContain('data-studio-layer-render-window="true"');
-    expect(html).not.toContain(`빈 그룹 ${groupCount}`);
+    // 나이를 모르는 예전 그룹은 받은 순서를 지키므로, 범위 밖으로 밀리는 쪽은 맨 뒤의 그룹이다.
+    expect(html).toContain("빈 그룹 1, 그룹");
+    expect(html).not.toContain(`빈 그룹 ${groupCount}, 그룹`);
   });
 });

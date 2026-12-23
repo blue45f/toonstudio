@@ -201,7 +201,7 @@ export interface StudioInspectorAsideHandlers {
   reorder: (dir: "front" | "back" | "forward" | "backward") => void;
   resetIsometricOrigin: () => void;
   resetPageGrade: () => void;
-  selectLayersFromNavigator: (ids: readonly string[]) => void;
+  selectLayersFromNavigator: (ids: readonly string[], options?: { readonly keepTool?: boolean }) => void;
   selectAdvancedRuler: (id: string | null) => void;
   setActiveAdvancedRuler: (id: string | null) => void;
   setBg: (newBg: string | ((prev: string) => string)) => void;

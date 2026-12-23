@@ -51,6 +51,7 @@ describe("Studio canvas and layer navigator selection boundary", () => {
       "selectedIds={marqueeIds.length > 0 ? marqueeIds : selectedId ? [selectedId] : []}",
     );
     expect(inspectorSource).toContain("onSelectionChange={selectLayersFromNavigator}");
+    expect(inspectorSource).toContain('drawingToolActive={(tool === "draw" || (advancedFillActive && selected?.type !== "image")) && !masterEditMode}');
   });
 
   it("maps navigator 0/1/2+ selection back to the authoritative canvas selection shape", () => {
@@ -75,6 +76,11 @@ describe("Studio canvas and layer navigator selection boundary", () => {
         && call.arguments[0].text === "select",
     );
     expect(selectToolCall).toBeDefined();
+    // 펜을 든 채 그리기 대상만 옮길 때(`keepTool`)만 도구를 그대로 둔다. 그 밖에는 언제나 선택 도구다.
+    const toolGuard = selectToolCall!.parent.parent;
+    expect(ts.isIfStatement(toolGuard) && toolGuard.expression.getText(pageFile))
+      .toBe("options?.keepTool !== true");
+    expect(calls.filter((call) => calledIdentifier(call) === "setTool")).toHaveLength(1);
 
     const applySelectionCall = calls.find(
       (call) => calledIdentifier(call) === "applyGroupSelectionState",

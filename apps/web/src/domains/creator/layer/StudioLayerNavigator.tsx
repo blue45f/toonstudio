@@ -72,6 +72,7 @@ import { StudioLayerQuickCreateBar } from "./StudioLayerQuickCreateBar";
 import { useCreatedStudioLayerReveal } from "./use-created-studio-layer-reveal";
 import { getStudioActiveDrawingGroupId, subscribeStudioActiveDrawingGroupId } from "./studio-active-layer-target-store";
 import { studioLayerReorderBlockedMessage, studioLayerReorderEdges } from "./studio-layer-reorder-edges";
+import { focusTopStudioLayerRow } from "./studio-layer-row-focus";
 import { EMPTY_STUDIO_LAYER_SOLO_STATE, applyLayerSoloToggle, commonLayerFieldValue, computeMergeGroupFallbackNote, createRecentlyDeletedLedger, isLayerRowControlTarget, layerSelectionModeFromPointer, purgeRecentlyDeletedEntry, recordRecentlyDeletedEntry, resolveStudioLayerMaintenanceView, restoreRecentlyDeletedEntry, stableFrontToBackItems, uniqueLayerGroups, type LayerMaintenanceItem, type RecentlyDeletedLedger, type RecentlyDeletedTrashEntry, type StudioLayerSoloState } from "./studio-layer-quick-maintenance";
 import { StudioLayerMoveButtons, StudioLayerReorderIdleHint } from "./StudioLayerReorderControls";
 import { useStudioLayerRowReorderMotion } from "./useStudioLayerRowReorderMotion";
@@ -198,7 +199,9 @@ export interface StudioLayerNavigatorProps {
   recentlyDeletedEntries?: readonly RecentlyDeletedTrashEntry[];
   onRestoreDeletedEntry?: (entry: RecentlyDeletedTrashEntry) => void;
   onPurgeDeletedEntry?: (entryId: string) => void;
-  onSelectionChange: (ids: readonly string[]) => void;
+  /** 펜을 들고 있으면 레이어 행 누름은 그리기 대상만 옮긴다(`keepTool`). */
+  drawingToolActive?: boolean;
+  onSelectionChange: (ids: readonly string[], options?: { readonly keepTool?: boolean }) => void;
   onAction: (action: StudioLayerNavigatorAction) => void;
 }
 
@@ -241,6 +244,7 @@ export function StudioLayerNavigator({
   soloLayerId = null,
   onToggleLayerSolo,
   blendModeById, onPreviewBlendMode, onCommitBlendMode, recentlyDeletedEntries, onRestoreDeletedEntry, onPurgeDeletedEntry,
+  drawingToolActive = false,
   onSelectionChange,
   onAction,
 }: StudioLayerNavigatorProps) {
@@ -535,9 +539,7 @@ export function StudioLayerNavigator({
       if (fallback) {
         setFocusedKey(fallbackKey);
         fallback.focus();
-      } else {
-        searchInputRef.current?.focus();
-      }
+      } else focusTopStudioLayerRow(rowRefs.current);
     });
   }, [
     actionTargetId,
@@ -580,6 +582,13 @@ export function StudioLayerNavigator({
     if (itemIds.length === 0) return;
     onSelectionChange([...new Set(itemIds)].slice(0, 500));
     setSelectionAnchorId(itemIds[0] ?? null);
+  }
+
+  function pickDrawingLayer(group: LayerGroup) {
+    keyboardRangeAnchorRef.current = typeaheadRef.current = null;
+    if (!mutationDisabled) onAction({ type: "activate-group", groupId: group.id });
+    onSelectionChange([], { keepTool: true });
+    setSelectionAnchorId(null);
   }
 
   function focusRow(key: string) {
@@ -828,7 +837,8 @@ export function StudioLayerNavigator({
     if (event.key === "Enter") {
       event.preventDefault();
       event.stopPropagation();
-      if (target.kind === "item") applyItemSelection(target.entry.item.id, "replace");
+      if (drawingToolActive && target.kind === "group") pickDrawingLayer(target.group);
+      else if (target.kind === "item") applyItemSelection(target.entry.item.id, "replace");
       else if (target.itemIds.length > 0) setGroupCollapsed(target.group.id, target.expanded);
       return;
     }
@@ -840,6 +850,7 @@ export function StudioLayerNavigator({
         return;
       }
       if (target.kind === "item") applyItemSelection(target.entry.item.id, "toggle");
+      else if (drawingToolActive && !event.metaKey && !event.ctrlKey) pickDrawingLayer(target.group);
       else selectGroupItems(target.itemIds);
       return;
     }
@@ -1051,7 +1062,7 @@ export function StudioLayerNavigator({
     event.preventDefault();
     event.stopPropagation();
     reorderMotion.capture();
-    dragSelectOnDropRef.current?.();
+    if (!drawingToolActive) dragSelectOnDropRef.current?.(); // 펜을 든 채 끌면 차례만 바꾸고 도구·대상·선택은 그대로 둔다.
     if (intent.kind === "into-group") {
       onAction({ type: "assign-items-to-group", ids: [...payload.ids], groupId: intent.groupId });
       setDragAnnouncement(frozenStatus3Text("studio.frozenStatus3.layer.movedIntoGroup", { label: payload.label }, "{label}를 그룹 안으로 이동했어요."));
@@ -1196,7 +1207,7 @@ export function StudioLayerNavigator({
 
   return (
     <section
-      className="relative flex h-full min-h-0 flex-col rounded-xl border border-line bg-panel/50 shadow-[inset_0_1px_0_oklch(0.95_0.01_85/0.03)]"
+      className="relative flex min-h-full flex-col rounded-xl border border-line bg-panel/50 shadow-[inset_0_1px_0_oklch(0.95_0.01_85/0.03)]"
       aria-label="전문 레이어 내비게이터"
       data-page-key={pageKey}
       data-studio-shortcut-boundary="true"
@@ -1224,12 +1235,12 @@ export function StudioLayerNavigator({
             <Layers3 size={16} />
           </span>
           <div className="min-w-0 flex-1" data-studio-layer-list-stats={filterActive || filterOpen || mobileMultiSelect || selectionCount > 1 ? "active" : "idle"}>
-            <div className="flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
-              <h3 className="whitespace-nowrap text-xs font-bold tracking-tight text-fg">
+            <div className="flex items-baseline gap-x-1.5">
+              <h3 className="shrink-0 whitespace-nowrap text-xs font-bold tracking-tight text-fg">
                 레이어 {stats.total.toLocaleString("ko-KR")}
               </h3>
-              <span id={resultStatusId} role="status" aria-live="polite" className="whitespace-nowrap rounded-full bg-raised px-1.5 py-0.5 text-xs font-semibold tabular-nums text-fg-3">
-                결과 {results.length.toLocaleString("ko-KR")}{selectionCount > 0 ? ` · 선택 ${selectionCount.toLocaleString("ko-KR")}` : ""}
+              <span id={resultStatusId} role="status" aria-live="polite" className="min-w-0 truncate rounded-full bg-raised px-1.5 py-0.5 text-xs font-semibold tabular-nums text-fg-3">
+                {selectionCount > 0 ? <><span className={filterActive ? undefined : "sr-only"}>결과 {results.length.toLocaleString("ko-KR")} · </span>선택 {selectionCount.toLocaleString("ko-KR")}</> : <>결과 {results.length.toLocaleString("ko-KR")}</>}
               </span>
             </div>
             <p className="truncate text-xs text-fg-3 lg:text-xs">
@@ -1461,35 +1472,7 @@ export function StudioLayerNavigator({
         stats={stats}
       />
 
-      {selectedIds.length > 0 ? (
-        <StudioLayerNavigatorBatchBar
-          selectedIds={selectedIds}
-          outsideSelectionCount={outsideSelectionCount}
-          batchSelectedIds={batchSelectedIds}
-          batchShowIds={batchShowIds}
-          batchUnlockIds={batchUnlockIds}
-          batchShowBlockedCount={batchShowBlockedCount}
-          batchUnlockBlockedCount={batchUnlockBlockedCount}
-          mutationDisabled={mutationDisabled}
-          readOnly={readOnly}
-          reorderDisabled={mutationDisabled || filterActive || batchSelectedIds.length === 0}
-          reorderUnavailableReason={readOnly ? frozenStatus3Text("studio.frozenStatus3.layer.reorderReadOnly", "읽기 전용 작업공간에서는 레이어 순서를 바꿀 수 없어요.") : filterActive ? frozenStatus3Text("studio.frozenStatus3.layer.reorderAllFilterFirst", "검색·필터를 지운 뒤 전체 레이어 순서를 바꿀 수 있어요.") : liveSelectionBlocked ? selectionEditGate.reason ?? undefined : batchSelectedIds.length === 0 ? frozenStatus3Text("studio.frozenStatus3.layer.selectLayerFirst", "먼저 레이어를 선택하세요.") : undefined}
-          batchMergeFallbackNote={batchMergeFallbackNote}
-          flattenVisibleFallbackNote={flattenVisibleFallbackNote}
-          mergeFallbackNoteId={mergeFallbackNoteId}
-          flattenFallbackNoteId={flattenFallbackNoteId}
-          actionPopoverId={actionPopoverId}
-          actionTargetKind={actionTarget?.kind ?? null}
-          onAction={onAction}
-          onOpenActionMenu={openActionMenu}
-          emptyLayerCount={emptyLayerIds.length} onDeleteEmptyLayers={() => handleDeleteWithTrash(emptyLayerIds, `빈 레이어 ${emptyLayerIds.length}개`)}
-          soloLayerId={effectiveSoloLayerId} onToggleLayerSolo={handleToggleSolo} activeBlendMode={activeBlendMode}
-          onPreviewBlendMode={handlePreviewBlend} onCommitBlendMode={handleCommitBlend}
-          recentlyDeletedEntries={effectiveTrashEntries} onRestoreDeletedEntry={handleRestoreTrash} onPurgeDeletedEntry={handlePurgeTrash}
-        />
-      ) : null}
-
-      <div className="min-h-0 flex-1 overflow-y-auto p-1.5 overscroll-contain [scrollbar-gutter:stable]">
+      <div className="flex min-h-56 flex-[1_1_0px] flex-col overflow-y-auto p-1.5 overscroll-contain [scrollbar-gutter:stable]">
         <StudioLayerNavigatorTree
           nodes={renderedNodes}
           activeGroupId={effectiveActiveGroupId}
@@ -1501,24 +1484,13 @@ export function StudioLayerNavigator({
           dragEnabled={!readOnly && !filterActive}
           dragHelpId={dragHelpId}
           dropIntent={dropIntent}
-          isGroupDragBlocked={(itemIds) =>
-            studioLiveSelectionEditGate({
-              selectedIds: itemIds,
-              ownershipByItemId: liveOwnershipByItemId,
-            }).allowed === false
-          }
-          onGroupDragStart={(event, group, itemIds) =>
-            beginGroupLayerDrag(event, group.id, group.name, itemIds)
-          }
+          isGroupDragBlocked={(itemIds) => studioLiveSelectionEditGate({ selectedIds: itemIds, ownershipByItemId: liveOwnershipByItemId }).allowed === false}
+          onGroupDragStart={(event, group, itemIds) => beginGroupLayerDrag(event, group.id, group.name, itemIds)}
           onGroupDragEnd={finishLayerDrag}
-          onGroupDragOver={(event, group, key, itemIds) =>
-            updateGroupLayerDrop(event, group.id, key, itemIds)
-          }
+          onGroupDragOver={(event, group, key, itemIds) => updateGroupLayerDrop(event, group.id, key, itemIds)}
           onGroupDragLeave={leaveLayerDropTarget}
-          onGroupDrop={commitLayerDrop}
-          getGroupItemIds={(groupId) =>
-            displayItems.filter((item) => item.groupId === groupId).map((item) => item.id)
-          }
+          onGroupDrop={commitLayerDrop} onItemDragOver={updateItemLayerDrop}
+          getGroupItemIds={(groupId) => displayItems.filter((item) => item.groupId === groupId).map((item) => item.id)}
           rowRefs={rowRefs}
           renameTarget={renameTarget}
           actionTargetKind={actionTarget?.kind ?? null}
@@ -1530,6 +1502,7 @@ export function StudioLayerNavigator({
           handleTreeItemKeyDown={handleTreeItemKeyDown}
           selectGroupItems={selectGroupItems}
           replaceWithGroupItems={replaceWithGroupItems}
+          drawingToolActive={drawingToolActive} pickDrawingLayer={pickDrawingLayer}
           beginRename={beginRename}
           renderRenameInput={renderRenameInput}
           setGroupCollapsed={setGroupCollapsed}
@@ -1595,6 +1568,34 @@ export function StudioLayerNavigator({
           </div>
         ) : null}
       </div>
+
+      {selectedIds.length > 0 ? (
+        <StudioLayerNavigatorBatchBar
+          selectedIds={selectedIds}
+          outsideSelectionCount={outsideSelectionCount}
+          batchSelectedIds={batchSelectedIds}
+          batchShowIds={batchShowIds}
+          batchUnlockIds={batchUnlockIds}
+          batchShowBlockedCount={batchShowBlockedCount}
+          batchUnlockBlockedCount={batchUnlockBlockedCount}
+          mutationDisabled={mutationDisabled}
+          readOnly={readOnly}
+          reorderDisabled={mutationDisabled || filterActive || batchSelectedIds.length === 0}
+          reorderUnavailableReason={readOnly ? frozenStatus3Text("studio.frozenStatus3.layer.reorderReadOnly", "읽기 전용 작업공간에서는 레이어 순서를 바꿀 수 없어요.") : filterActive ? frozenStatus3Text("studio.frozenStatus3.layer.reorderAllFilterFirst", "검색·필터를 지운 뒤 전체 레이어 순서를 바꿀 수 있어요.") : liveSelectionBlocked ? selectionEditGate.reason ?? undefined : batchSelectedIds.length === 0 ? frozenStatus3Text("studio.frozenStatus3.layer.selectLayerFirst", "먼저 레이어를 선택하세요.") : undefined}
+          batchMergeFallbackNote={batchMergeFallbackNote}
+          flattenVisibleFallbackNote={flattenVisibleFallbackNote}
+          mergeFallbackNoteId={mergeFallbackNoteId}
+          flattenFallbackNoteId={flattenFallbackNoteId}
+          actionPopoverId={actionPopoverId}
+          actionTargetKind={actionTarget?.kind ?? null}
+          onAction={onAction}
+          onOpenActionMenu={openActionMenu}
+          emptyLayerCount={emptyLayerIds.length} onDeleteEmptyLayers={() => handleDeleteWithTrash(emptyLayerIds, `빈 레이어 ${emptyLayerIds.length}개`)}
+          soloLayerId={effectiveSoloLayerId} onToggleLayerSolo={handleToggleSolo} activeBlendMode={activeBlendMode}
+          onPreviewBlendMode={handlePreviewBlend} onCommitBlendMode={handleCommitBlend}
+          recentlyDeletedEntries={effectiveTrashEntries} onRestoreDeletedEntry={handleRestoreTrash} onPurgeDeletedEntry={handlePurgeTrash}
+        />
+      ) : null}
 
       {actionTarget && (actionTarget.kind === "batch" || activeItem || activeGroup) ? (
         <div
@@ -1751,7 +1752,7 @@ export function StudioLayerNavigator({
                 onClick={() => {
                   handleDeleteWithTrash(batchSelectedIds);
                   setActionTarget(null);
-                  globalThis.requestAnimationFrame?.(() => searchInputRef.current?.focus());
+                  globalThis.requestAnimationFrame?.(() => focusTopStudioLayerRow(rowRefs.current));
                 }}
                 className={cn(compactControl, "text-bad")}
               >
@@ -1762,7 +1763,7 @@ export function StudioLayerNavigator({
                 onClick={() => {
                   onSelectionChange([]);
                   setActionTarget(null);
-                  globalThis.requestAnimationFrame?.(() => searchInputRef.current?.focus());
+                  globalThis.requestAnimationFrame?.(() => focusTopStudioLayerRow(rowRefs.current));
                 }}
                 className={cn(compactControl, "col-span-2")}
               >

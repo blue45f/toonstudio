@@ -1,3 +1,5 @@
+import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
+
 import type { LayerGroup } from "./layers";
 
 /**
@@ -35,4 +37,25 @@ export function subscribeStudioActiveDrawingGroupId(
   return () => {
     listeners.delete(listener);
   };
+}
+
+let lockedNoticeShown = false;
+
+/** 잠긴 레이어를 그리기 대상으로 고르면 대상을 그대로 두고 이유를 알린다. 다음에 고를 수 있게 되면 그 안내를 거둔다. */
+export function refuseLockedDrawingLayer(
+  target: LayerGroup | undefined,
+  setError: (message: string | null) => void,
+): boolean {
+  if (target?.locked) {
+    lockedNoticeShown = true;
+    setError(translateBilingualPair(
+      "studio.drawingTarget.locked",
+      "잠긴 레이어예요. 자물쇠를 풀면 그릴 수 있어요.",
+      "This layer is locked. Unlock it to draw on it.",
+    ));
+    return true;
+  }
+  if (lockedNoticeShown) setError(null);
+  lockedNoticeShown = false;
+  return false;
 }

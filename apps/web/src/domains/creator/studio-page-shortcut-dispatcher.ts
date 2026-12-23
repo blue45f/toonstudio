@@ -504,15 +504,13 @@ export function buildStudioShortcutHandler(
             (modal) => !modal.hidden && !modal.inert && modal.getClientRects().length > 0
           );
       if (openModals.length > 0) {
-        if (
-          e.key === "Escape"
-          && mobileSheet
-          && openModals.every((modal) => modal.dataset.studioMobileSheet === "true")
-        ) {
+        const sheetsOnly = openModals.every((modal) => modal.dataset.studioMobileSheet === "true");
+        if (e.key === "Escape" && mobileSheet && sheetsOnly) {
           e.preventDefault();
           dismissActiveMobileSheet();
         }
-        return;
+        // 편집기 자신의 아래 서랍 위에서는 되돌리기·다시 실행만 원고로 보낸다.
+        if (!sheetsOnly || typing || !isStudioUndoRedoChord(e)) return;
       }
       // 파일 메뉴(`임시저장`)와 Quick Access deck이 ⌘S를 광고하므로 실제 핸들러를 여기에 둔다.
       // 광고만 되고 바인딩이 없으면 브라우저 "페이지 저장" 대화상자가 대신 뜬다.
