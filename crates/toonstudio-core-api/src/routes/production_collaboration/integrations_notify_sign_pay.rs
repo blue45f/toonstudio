@@ -534,6 +534,16 @@ fn find_active_verifier_assignment(agg: &Value, actor_id: &str) -> Result<(Strin
 
 fn handle_toss_confirm(state: &CoreState, ledger: &Mutex<ProductionCollaborationLedger>, req: &HttpRequest, ctx: &RequestContext, project_id: &str) -> Result<HttpResponse, ApiError> {
     let (actor, agg) = auth_project(state, ledger, ctx, project_id, "manage")?;
+    // The native provider confirmation is not yet bound to an invoice-scoped
+    // reservation or globally unique provider payment key. Never start a new
+    // production provider charge until durable settlement is implemented.
+    if state.config.is_production() {
+        return Err(ApiError::new(503, json!({
+            "statusCode": 503,
+            "code": super::integrations_artifacts_oauth::NATIVE_TOSS_DISABLED_CODE,
+            "message": "안전한 제작 결제 정산 전환을 준비 중이에요. 기존 지급 기록은 확인할 수 있어요."
+        })));
+    }
     let map = parse_json_object(req)?;
     if map.keys().any(|k| !matches!(k.as_str(), "mutationId" | "paymentKey" | "orderId" | "amount" | "invoiceId")) {
         return Err(ApiError::bad_request("허용되지 않은 필드가 포함되어 있어요."));

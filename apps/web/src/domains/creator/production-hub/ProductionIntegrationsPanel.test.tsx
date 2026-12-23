@@ -217,6 +217,17 @@ describe("ProductionIntegrationsPanel zero-cost integration UI", () => {
     expect(screen.getByText("현재 모드: live-blocked")).toBeTruthy();
   });
 
+  it("운영 네이티브 결제 준비 중 사유를 표시하고 검증 요청을 막는다", async () => {
+    await renderReady({ payments: { tossConfigured: false, mode: "disabled", disabledReason: "production_native_toss_unavailable" } });
+    fireEvent.change(screen.getByLabelText("Toss paymentKey"), { target: { value: "payment-key" } });
+    fireEvent.change(screen.getByLabelText("Toss orderId"), { target: { value: "order_123456" } });
+    const button = screen.getByRole("button", { name: "결제 검증" }) as HTMLButtonElement;
+    expect(button.disabled).toBe(true);
+    expect(screen.getByText(/안전한 제작 결제 정산 전환/)).toBeTruthy();
+    fireEvent.click(button);
+    expect(api.toss).not.toHaveBeenCalled();
+  });
+
   it("소수·거대 금액으로는 테스트 결제 검증을 열지 않는다", async () => {
     await renderReady({
       payments: { tossConfigured: true, mode: "test" },
