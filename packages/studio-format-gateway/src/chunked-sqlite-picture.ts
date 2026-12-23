@@ -27,3 +27,21 @@ export function halveClipPicture({ width, height, data }: ClipPicture): ClipPict
   }
   return { width: halfWidth, height: halfHeight, data: half };
 }
+
+/** 줄인 단계의 최대(25 %). R0의 그림은 모두 100·50·25% 세 단계다. */
+const MAX_REDUCTIONS = 2;
+
+const reducedPictures = new WeakMap<ClipPicture, ClipPicture>();
+
+/** 그리는 배율 `ratio`보다 작지 않은 가장 작은 단계와 그 단계의 배율. 같은 그림의 단계는 한 번만 만든다. */
+export function reduceClipPicture(image: ClipPicture, ratio: number): { readonly picture: ClipPicture; readonly share: number } {
+  let picture = image;
+  let share = 1;
+  for (let step = 0; step < MAX_REDUCTIONS && ratio <= share / 2 && picture.width > 1 && picture.height > 1; step += 1) {
+    const reduced = reducedPictures.get(picture) ?? halveClipPicture(picture);
+    reducedPictures.set(picture, reduced);
+    picture = reduced;
+    share /= 2;
+  }
+  return { picture, share };
+}
