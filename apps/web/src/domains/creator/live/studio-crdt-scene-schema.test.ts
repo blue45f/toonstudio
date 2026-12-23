@@ -9,8 +9,6 @@ import {
 import { STUDIO_CURVE_MAX_CONTROL_POINTS } from "../workspace/curves";
 
 import {
-  STUDIO_CRDT_MAX_RUBY_READING_LENGTH,
-  STUDIO_CRDT_MAX_RUBY_SPANS,
   STUDIO_CRDT_PAGE_PAYLOAD_VERSION,
   STUDIO_CRDT_SCENE_ELEMENT_PAYLOAD_VERSION,
   isStudioCrdtImageAuxiliaryReferencePayload,
@@ -511,17 +509,16 @@ describe("studio CRDT dialogue ruby spans", () => {
   });
 
   it("admits the authoring ceilings with headroom instead of undercutting them", () => {
-    const spans = Array.from({ length: STUDIO_CRDT_MAX_RUBY_SPANS }, (_unused, index) => ({
+    // 편집기는 요소 하나에 64구간, 읽기 80자까지 적는다.
+    const spans = Array.from({ length: 256 }, (_unused, index) => ({
       start: index * 2,
       end: index * 2 + 1,
       ruby: "가",
     }));
     expect(() => validateScene("text", textProps({ rubySpans: spans }))).not.toThrow();
-    expect(STUDIO_CRDT_MAX_RUBY_SPANS).toBeGreaterThanOrEqual(64);
-    expect(STUDIO_CRDT_MAX_RUBY_READING_LENGTH).toBeGreaterThanOrEqual(80);
     expect(() =>
       validateScene("text", textProps({
-        rubySpans: [{ start: 0, end: 2, ruby: "가".repeat(STUDIO_CRDT_MAX_RUBY_READING_LENGTH) }],
+        rubySpans: [{ start: 0, end: 2, ruby: "가".repeat(256) }],
       }))
     ).not.toThrow();
   });
@@ -540,10 +537,10 @@ describe("studio CRDT dialogue ruby spans", () => {
       [{ start: -1, end: 2, ruby: "한자" }],
       [{ start: 0.5, end: 2, ruby: "한자" }],
       [{ start: 0, end: Number.MAX_SAFE_INTEGER, ruby: "한자" }],
-      [{ start: 0, end: 2, ruby: "가".repeat(STUDIO_CRDT_MAX_RUBY_READING_LENGTH + 1) }],
+      [{ start: 0, end: 2, ruby: "가".repeat(257) }],
       [null],
       [["start", 0]],
-      Array.from({ length: STUDIO_CRDT_MAX_RUBY_SPANS + 1 }, (_unused, index) => ({
+      Array.from({ length: 257 }, (_unused, index) => ({
         start: index * 2,
         end: index * 2 + 1,
         ruby: "가",
@@ -553,10 +550,10 @@ describe("studio CRDT dialogue ruby spans", () => {
     for (const rubySpans of invalidSpans) {
       expect(() =>
         validateScene("bubble", bubbleProps({ rubySpans: rubySpans as never }))
-      ).toThrow(/루비 구간|장면 확장/u);
+      ).toThrow(/rubySpans 값|장면 확장/u);
       expect(() =>
         validateScene("text", textProps({ rubySpans: rubySpans as never }))
-      ).toThrow(/루비 구간|장면 확장/u);
+      ).toThrow(/rubySpans 값|장면 확장/u);
     }
   });
 

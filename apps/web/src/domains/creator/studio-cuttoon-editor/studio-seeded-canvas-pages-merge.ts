@@ -221,7 +221,6 @@ function toKonvaElement(
       hidden?: boolean;
       locked?: boolean;
       groupId?: string;
-      sfxPresetId?: string;
     } = {
       id: el.id,
       type: "text",
