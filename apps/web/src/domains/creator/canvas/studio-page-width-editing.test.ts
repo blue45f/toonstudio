@@ -69,13 +69,13 @@ describe(`폭 ${WIDTH}px 페이지에 넣고 맞춘다`, () => {
     expect(patch.x + patch.width).toBeGreaterThanOrEqual(WIDTH);
   });
 
-  it("시나리오 컷은 지금 페이지에 넣을 때 그 너비를 쓰고, 새 페이지는 기본 너비로 나눈다", () => {
+  it("시나리오 컷은 지금 페이지에 넣든 새 페이지에 넣든 그 너비로 나눈다", () => {
     const items = [{ beatType: "setup", summary: "장면", imagePrompt: "", dialogue: "" }] as never;
     const layout = (target: "current-page" | "new-page") =>
       computeStudioScenarioDraftRelayout({ items, target, elements: [], canvasWidth: WIDTH, canvasHeight: 1600 }).items[0]!.frame;
     const here = layout("current-page"), fresh = layout("new-page");
     expect(WIDTH - (here.x + here.width)).toBe(here.x);
-    expect(720 - (fresh.x + fresh.width)).toBe(fresh.x);
+    expect(WIDTH - (fresh.x + fresh.width)).toBe(fresh.x);
   });
 });
 

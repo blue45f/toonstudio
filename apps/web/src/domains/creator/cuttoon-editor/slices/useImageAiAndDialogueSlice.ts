@@ -387,10 +387,8 @@ export function useImageAiAndDialogueSlice({
       setScenarioError("이 페이지는 검토 잠금 상태예요. 새 페이지에 적용하거나 잠금을 해제해 주세요.");
       return false;
     }
-    const layoutForApply =
-      scenarioApplyTarget === "current-page"
-        ? relayoutScenarioDrafts(scenarioResult.items, "current-page")
-        : { items: scenarioResult.items, nextCanvasH: scenarioResult.nextCanvasH };
+    // 초안을 만든 뒤 다른 너비의 페이지로 옮겨 갔을 수 있다. 넣기 직전에 지금 페이지의 너비로 다시 나눈다.
+    const layoutForApply = relayoutScenarioDrafts(scenarioResult.items, scenarioApplyTarget);
     if (layoutForApply.items.length === 0) return false;
     if (scenarioApplyTarget === "new-page") {
       let planned: ReturnType<typeof planStudioComicNativePageInsertion>;

@@ -68,7 +68,7 @@ export function planStudioComicNativePageInsertion(input: {
     if (!Number.isFinite(canvasH) || translated.some(item => Object.values(item.frame).some(value => !Number.isFinite(value))))
       throw Error("원고의 컷 배치를 확인할 수 없어요. 기존 페이지는 유지했어요.");
     const insertionIndex = afterIndex + groupIndex + 1;
-    pages = insertBlankPageAt(pages, insertionIndex, input.allocateId, canvasH);
+    pages = insertBlankPageAt(pages, insertionIndex, input.allocateId, canvasH, input.pages[afterIndex]?.canvasW);
     const inserted = pages[insertionIndex];
     if (!inserted) throw Error("새 원고 페이지를 준비하지 못했어요.");
     const elements = buildStudioComicNativeElements(translated, input.allocateId, input.textAiProvenance);

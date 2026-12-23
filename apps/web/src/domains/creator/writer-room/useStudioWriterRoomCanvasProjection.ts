@@ -92,6 +92,7 @@ export function useStudioWriterRoomCanvasProjection({
     const createdPages = activeModules.pages.buildStudioWriterRoomCanvasPages({
       plan: args.plan,
       writerRoom,
+      canvasWidth,
     });
     const nextPages = activeModules.pages.insertStudioWriterRoomCanvasPages(
       args.pages,

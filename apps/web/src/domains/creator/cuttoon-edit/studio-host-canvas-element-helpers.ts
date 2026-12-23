@@ -317,8 +317,8 @@ export function computeStudioScenarioDraftRelayout(input: {
       : [];
   const layout = layoutScenarioPanels(
     existingFrames,
-    // 새 페이지는 기본 너비로 만든다.
-    input.target === "current-page" ? input.canvasWidth : CANVAS_W,
+    // 새 페이지도 지금 페이지와 같은 너비로 만든다.
+    input.canvasWidth,
     input.target === "current-page" ? input.canvasHeight : 1080,
     input.items.map((item) => ({
       sourceScript: item.sourceScript,

@@ -22,7 +22,6 @@ import {
   type DialogueTranslationCardContextMap,
 } from "../lettering/studio-dialogue-translate";
 import type { StudioAutoActionPlan, StudioAutoActionSet } from "../workspace/auto-actions";
-import { CANVAS_W } from "../studio-assets";
 import {
   buildStudioCharacterBiblePromptContext,
   type StudioCharacterBible,
@@ -159,8 +158,6 @@ export async function runStudioExecuteGenerateScenario<Ticket>({
 }): Promise<void> {
   if (collaborationAccessRef.current.locked) return;
   if (scenarioAbortControllerRef.current) return;
-  // 새 페이지는 기본 너비로 만든다.
-  const layoutWidth = scenarioApplyTarget === "current-page" ? canvasW : CANVAS_W;
   const mutationTicket = captureStudioMutationTicket();
   const authScope = captureStudioComicAuthScope();
   const isCurrent = () => studioComicAuthScopeIsCurrent(authScope) && canApplyStudioMutation(mutationTicket) && studioComicEditorContextIsCurrent(comicContext);
@@ -184,7 +181,7 @@ export async function runStudioExecuteGenerateScenario<Ticket>({
   }
   if (script.kind === "structured") {
     const frames = scenarioApplyTarget === "current-page" ? elements.filter((element): element is FrameEl => element.type === "frame") : [];
-    const result = layoutScenarioPanels(frames, layoutWidth, scenarioApplyTarget === "current-page" ? canvasH : 1080,
+    const result = layoutScenarioPanels(frames, canvasW, scenarioApplyTarget === "current-page" ? canvasH : 1080,
       script.panels.map(panel => ({ imagePrompt: panel.imagePrompt, dialogue: panel.dialogue,
         comicArtStyleId: comicContext?.creationSettings?.artStyleId,
         sourceScript: { version: 1 as const, page: panel.sourcePage, panel: panel.sourcePanel, text: panel.sourceText },
@@ -256,7 +253,7 @@ export async function runStudioExecuteGenerateScenario<Ticket>({
     const baseCanvasH = scenarioApplyTarget === "current-page" ? canvasH : 1080;
     const { panels, nextCanvasH } = layoutScenarioPanels(
       existingFrames,
-      layoutWidth,
+      canvasW,
       baseCanvasH,
       scenesResult.data.scenes.map(scene => ({ ...scene, sourceScript: undefined, comicArtStyleId: comicContext?.creationSettings?.artStyleId })),
     );
