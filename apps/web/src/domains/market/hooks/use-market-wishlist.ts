@@ -84,6 +84,9 @@ export function useMarketWishlist() {
   // 같은 계약. 게스트는 "guest" 파티션을 쓴다.
   const [ownerKey, setOwnerKey] = useState(() => getAuthUserId() ?? "guest");
   const [wishlistIds, setWishlistIds] = useState<string[]>(() => getStoredWishlistIds(ownerKey));
+  const [guestWishlistCount, setGuestWishlistCount] = useState<number>(() =>
+    ownerKey === "guest" ? 0 : getStoredWishlistIds("guest").length,
+  );
 
   useEffect(() => {
     const syncOwner = (session: Session) => {
@@ -96,8 +99,10 @@ export function useMarketWishlist() {
   }, []);
 
   // 소유자가 바뀌면 그 파티션을 다시 읽어 화면 상태를 갈아끼운다.
+  // 공용 브라우저 개인정보 보호를 위해 로그인 시 게스트 목록은 자동 병합하지 않는다.
   useEffect(() => {
     setWishlistIds(getStoredWishlistIds(ownerKey));
+    setGuestWishlistCount(ownerKey === "guest" ? 0 : getStoredWishlistIds("guest").length);
     setStorageError(null);
   }, [ownerKey]);
 
@@ -106,9 +111,14 @@ export function useMarketWishlist() {
       // 다른 탭의 변경은 활성 소유자 키(또는 전체 삭제)일 때만 반영한다.
       if (event.type === "storage") {
         const storageEvent = event as StorageEvent;
+        if (ownerKey !== "guest" && storageEvent.key === wishlistStorageKey("guest")) {
+          setGuestWishlistCount(getStoredWishlistIds("guest").length);
+          return;
+        }
         if (storageEvent.key !== null && storageEvent.key !== wishlistStorageKey(ownerKey)) return;
       }
       setWishlistIds(getStoredWishlistIds(ownerKey));
+      setGuestWishlistCount(ownerKey === "guest" ? 0 : getStoredWishlistIds("guest").length);
     };
     window.addEventListener(MARKET_WISHLIST_EVENT, onUpdate);
     window.addEventListener("storage", onUpdate);
@@ -151,17 +161,57 @@ export function useMarketWishlist() {
     setWishlistIds(next);
   }, [ownerKey]);
 
+  const importGuestWishlist = useCallback((): number => {
+    if (ownerKey === "guest" || (getAuthUserId() ?? "guest") !== ownerKey) return 0;
+    const guestIds = getStoredWishlistIds("guest");
+    if (guestIds.length === 0) return 0;
+    const current = getStoredWishlistIds(ownerKey);
+    const merged = [...new Set([...guestIds, ...current])];
+    if (!saveWishlistIds(merged, ownerKey)) {
+      setStorageError(storageFailureMessage());
+      return 0;
+    }
+    try {
+      localStorage.removeItem(wishlistStorageKey("guest"));
+    } catch {
+      // Keep current merged owner wishlist even if clearing guest failed.
+    }
+    window.dispatchEvent(new CustomEvent(MARKET_WISHLIST_EVENT));
+    setStorageError(null);
+    setWishlistIds(merged);
+    setGuestWishlistCount(0);
+    return guestIds.length;
+  }, [ownerKey]);
+
+  const discardGuestWishlist = useCallback((): boolean => {
+    if (ownerKey === "guest" || (getAuthUserId() ?? "guest") !== ownerKey) return false;
+    try {
+      localStorage.removeItem(wishlistStorageKey("guest"));
+    } catch {
+      setStorageError(storageFailureMessage());
+      return false;
+    }
+    window.dispatchEvent(new CustomEvent(MARKET_WISHLIST_EVENT));
+    setStorageError(null);
+    setGuestWishlistCount(0);
+    return true;
+  }, [ownerKey]);
+
   const wishlistItems: CreatorMarketplaceResourceRecord[] = wishlistIds
     .map((id) => findMergedMarketResourceById(id))
     .filter((item): item is CreatorMarketplaceResourceRecord => item !== null);
 
   return {
+    ownerKey,
     wishlistIds,
     wishlistItems,
     wishlistCount: wishlistIds.length,
+    guestWishlistCount,
     isWishlisted,
     toggleWishlist,
     removeFromWishlist,
+    importGuestWishlist,
+    discardGuestWishlist,
     storageError,
   };
 }

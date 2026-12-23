@@ -53,7 +53,7 @@ export function MarketFitVisualSummaryBar({
             {isKo ? `검토 ${counts.review}` : `Review ${counts.review}`}
           </span>
           <span className="inline-flex items-center gap-1">
-            <span className="size-2 rounded-full bg-danger" aria-hidden="true" />
+            <span className="size-2 rounded-full bg-bad" aria-hidden="true" />
             {isKo ? `차단 ${counts.blocked}` : `Blocked ${counts.blocked}`}
           </span>
         </div>
@@ -67,7 +67,7 @@ export function MarketFitVisualSummaryBar({
         >
           {counts.ready > 0 ? <span style={{ width: `${readyPct}%` }} className="h-full bg-good" /> : null}
           {counts.review > 0 ? <span style={{ width: `${reviewPct}%` }} className="h-full bg-warn" /> : null}
-          {counts.blocked > 0 ? <span style={{ width: `${blockedPct}%` }} className="h-full bg-danger" /> : null}
+          {counts.blocked > 0 ? <span style={{ width: `${blockedPct}%` }} className="h-full bg-bad" /> : null}
         </div>
       ) : null}
     </section>

@@ -1,12 +1,6 @@
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type ReactElement,
-  type ReactNode,
-} from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement, type ReactNode } from "react";
+
+import { MarketplaceAssetQualityMatrix } from "./MarketplaceAssetQualityMatrix";
 
 import {
   CREATOR_MARKETPLACE_AUTHORING_KINDS,
@@ -78,6 +72,30 @@ const ENGINE_LABELS: Readonly<Record<CreatorMarketplaceBrushEngineKind, string>>
   glow: "글로우",
   "post-process": "후처리",
 };
+
+const RIGHTS_LABELS: Readonly<
+  Record<
+    "commercialUse" | "redistribution" | "aiTrainingAllowed" | "containsThirdPartyContent",
+    string
+  >
+> = {
+  commercialUse: "상업적 사용 허용",
+  redistribution: "재배포 허용",
+  aiTrainingAllowed: "AI 학습 허용",
+  containsThirdPartyContent: "제3자 콘텐츠 포함",
+};
+
+const DIAGNOSTIC_SEVERITY_LABELS: Readonly<
+  Record<CreatorMarketplaceAuthoringDiagnostic["severity"], string>
+> = {
+  error: "오류",
+  warning: "권장",
+  info: "안내",
+};
+
+const STEP_LABEL_BY_ID: Readonly<Record<string, string>> = Object.fromEntries(
+  STEPS.map((item) => [item.id, item.label]),
+);
 
 const USE_SCENARIOS = [
   "가는 선·빠른 선",
@@ -207,28 +225,26 @@ function downloadJson(fileName: string, value: unknown): void {
 }
 
 function diagnosticClass(diagnostic: CreatorMarketplaceAuthoringDiagnostic): string {
-  if (diagnostic.severity === "error") return "border-danger/30 bg-danger/5 text-danger";
+  if (diagnostic.severity === "error") return "border-bad/30 bg-bad/5 text-bad";
   if (diagnostic.severity === "warning") return "border-warning/30 bg-warning/5 text-fg";
   return "border-line bg-raised text-fg-2";
 }
 
-export function MarketplaceAuthoringWorkshop(): ReactElement {
+export function MarketplaceAuthoringWorkshop({
+  onApplyToServerPublish,
+}: {
+  readonly onApplyToServerPublish?: (manifestJson: string, fileName: string) => void;
+} = {}): ReactElement {
   const t = useT();
   const [draft, setDraft] = useState<CreatorMarketplaceAuthoringDraft>(() =>
-    loadCreatorMarketplaceAuthoringDraft()
-      ?? createCreatorMarketplaceAuthoringDraft(),
+    loadCreatorMarketplaceAuthoringDraft() ?? createCreatorMarketplaceAuthoringDraft(),
   );
   const [step, setStep] = useState<StepId>("source");
   const [tagInput, setTagInput] = useState("");
   const [status, setStatus] = useState("자동 저장 준비됨");
   const [expandedEngine, setExpandedEngine] = useState<string | null>(null);
-  const [selectedEngine, setSelectedEngine] =
-    useState<CreatorMarketplaceBrushEngineKind>("dry-media");
-  const [scenarios, setScenarios] = useState<readonly string[]>([
-    "가는 선·빠른 선",
-    "느린 필압 변화",
-    "교차선·급코너",
-  ]);
+  const [selectedEngine, setSelectedEngine] = useState<CreatorMarketplaceBrushEngineKind>("dry-media");
+  const [scenarios, setScenarios] = useState<readonly string[]>(["가는 선·빠른 선", "느린 필압 변화", "교차선·급코너"]);
   const fileRef = useRef<HTMLInputElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
@@ -237,20 +253,11 @@ export function MarketplaceAuthoringWorkshop(): ReactElement {
     if (handoff) setDraft(handoff);
   }, []);
 
-  const normalized = useMemo(
-    () => normalizeCreatorMarketplaceAuthoringDraft(draft),
-    [draft],
-  );
-  const diagnostics = useMemo(
-    () => validateCreatorMarketplaceAuthoringDraft(normalized),
-    [normalized],
-  );
+  const normalized = useMemo(() => normalizeCreatorMarketplaceAuthoringDraft(draft), [draft]);
+  const diagnostics = useMemo(() => validateCreatorMarketplaceAuthoringDraft(normalized), [normalized]);
   const errors = diagnostics.filter((item) => item.severity === "error");
   const warnings = diagnostics.filter((item) => item.severity === "warning");
-  const combinations = useMemo(
-    () => creatorMarketplaceBrushCombinationCount(normalized),
-    [normalized],
-  );
+  const combinations = useMemo(() => creatorMarketplaceBrushCombinationCount(normalized), [normalized]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -402,6 +409,13 @@ export function MarketplaceAuthoringWorkshop(): ReactElement {
   };
 
   const applyToForm = (): void => {
+    if (onApplyToServerPublish) {
+      const manifest = buildCreatorMarketplaceAuthoringManifest(normalized);
+      const fileName = `${normalized.title.trim().replace(/[^0-9A-Za-z가-힣._-]+/gu, "-") || "market-asset"}.toonmarket.json`;
+      onApplyToServerPublish(JSON.stringify(manifest, null, 2), fileName);
+      setStatus("공개 명세서로 변환해 서버 게시 화면으로 넘겼어요.");
+      return;
+    }
     const result = applyDraftToPublishForm(normalized);
     setStatus(
       result.packageAttached
@@ -420,8 +434,8 @@ export function MarketplaceAuthoringWorkshop(): ReactElement {
       <header className="border-b border-line bg-gradient-to-br from-raised via-card to-card p-5 sm:p-7">
         <div className="flex flex-col gap-5 xl:flex-row xl:items-start xl:justify-between">
           <div className="max-w-3xl">
-            <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-accent">
-              Creator publishing workshop
+            <p className="mb-2 text-xs font-semibold text-accent">
+              소재 제작 워크숍
             </p>
             <h2
               id="marketplace-authoring-heading"
@@ -435,7 +449,7 @@ export function MarketplaceAuthoringWorkshop(): ReactElement {
             </p>
           </div>
           <div className="grid min-w-[260px] grid-cols-3 gap-2" aria-label="게시 준비 상태">
-            <Metric label={t("market.workshop.metricErrors", "오류")} value={errors.length} tone={errors.length > 0 ? "danger" : "ok"} />
+            <Metric label={t("market.workshop.metricErrors", "오류")} value={errors.length} tone={errors.length > 0 ? "bad" : "ok"} />
             <Metric label="권고" value={warnings.length} tone={warnings.length > 0 ? "warn" : "ok"} />
             <Metric
               label="조합"
@@ -783,7 +797,7 @@ export function MarketplaceAuthoringWorkshop(): ReactElement {
                                 ),
                               },
                             }))}
-                            className="size-10 rounded-lg border border-line text-danger disabled:opacity-30"
+                            className="size-10 rounded-lg border border-line text-bad disabled:opacity-30"
                             aria-label="엔진 삭제"
                           >×</button>
                         </div>
@@ -986,6 +1000,10 @@ export function MarketplaceAuthoringWorkshop(): ReactElement {
                 </label>
               ))}
             </div>
+            <MarketplaceAssetQualityMatrix
+              draft={normalized}
+              onChange={(nextDraft) => updateDraft(() => nextDraft)}
+            />
             <div className="grid gap-3 md:grid-cols-3">
               {(["cover", "stroke-sheet", normalized.kind === "3d" ? "turntable" : "before-after"] as const)
                 .map((kind) => (
@@ -1026,7 +1044,7 @@ export function MarketplaceAuthoringWorkshop(): ReactElement {
                           ...current,
                           media: current.media.filter((item) => item.id !== media.id),
                         }))}
-                        className="text-xs text-danger"
+                        className="text-xs text-bad"
                       >삭제</button>
                     </div>
                     <p className="mt-2 text-xs text-fg-2">{media.alt}</p>
@@ -1118,7 +1136,7 @@ export function MarketplaceAuthoringWorkshop(): ReactElement {
                       ...current,
                       bundle: current.bundle.filter((entry) => entry.id !== item.id),
                     }))}
-                    className="min-h-10 rounded-lg border border-line px-3 text-xs text-danger"
+                    className="min-h-10 rounded-lg border border-line px-3 text-xs text-bad"
                   >삭제</button>
                 </div>
               ))}
@@ -1233,7 +1251,7 @@ export function MarketplaceAuthoringWorkshop(): ReactElement {
                   .map((key) => (
                     <ToggleCard
                       key={key}
-                      label={key}
+                      label={RIGHTS_LABELS[key]}
                       checked={normalized.rights[key]}
                       onChange={(checked) => updateDraft((current) => ({
                         ...current,
@@ -1374,8 +1392,8 @@ export function MarketplaceAuthoringWorkshop(): ReactElement {
                 >
                   <div className="flex flex-col gap-1 sm:flex-row sm:items-start sm:justify-between">
                     <strong className="text-sm">{diagnostic.message}</strong>
-                    <span className="text-xs uppercase tracking-wider">
-                      {diagnostic.severity} · {diagnostic.step}
+                    <span className="text-xs font-semibold">
+                      {DIAGNOSTIC_SEVERITY_LABELS[diagnostic.severity]} · {STEP_LABEL_BY_ID[diagnostic.step] ?? diagnostic.step}
                     </span>
                   </div>
                   <p className="mt-1 text-xs opacity-80">{diagnostic.action}</p>
@@ -1420,17 +1438,9 @@ export function MarketplaceAuthoringWorkshop(): ReactElement {
   );
 }
 
-function Metric({
-  label,
-  value,
-  tone,
-}: {
-  label: string;
-  value: number;
-  tone: "danger" | "warn" | "ok" | "neutral";
-}): ReactElement {
-  const toneClass = tone === "danger"
-    ? "border-danger/30 bg-danger/5"
+function Metric({ label, value, tone }: { label: string; value: number; tone: "bad" | "warn" | "ok" | "neutral" }): ReactElement {
+  const toneClass = tone === "bad"
+    ? "border-bad/30 bg-bad/5"
     : tone === "warn"
       ? "border-warning/30 bg-warning/5"
       : tone === "ok"
@@ -1439,9 +1449,7 @@ function Metric({
   return (
     <div className={`rounded-xl border p-3 text-center ${toneClass}`}>
       <div className="text-xl font-bold tabular-nums text-fg">{formatNumber(value)}</div>
-      <div className="mt-1 text-xs font-semibold uppercase tracking-wider text-fg-2">
-        {label}
-      </div>
+      <div className="mt-1 text-xs font-semibold uppercase tracking-wider text-fg-2">{label}</div>
     </div>
   );
 }
@@ -1455,17 +1463,7 @@ function SectionTitle({ title, description }: { title: string; description: stri
   );
 }
 
-function Field({
-  label,
-  hint,
-  children,
-  compact = false,
-}: {
-  label: string;
-  hint?: string;
-  children: ReactNode;
-  compact?: boolean;
-}): ReactElement {
+function Field({ label, hint, children, compact = false }: { label: string; hint?: string; children: ReactNode; compact?: boolean }): ReactElement {
   return (
     <label className={`block ${compact ? "flex-1" : ""}`}>
       <span className="mb-1.5 block text-sm font-semibold text-fg">{label}</span>
@@ -1475,19 +1473,7 @@ function Field({
   );
 }
 
-function SourceCard({
-  title,
-  description,
-  action,
-  onClick,
-  emphasized = false,
-}: {
-  title: string;
-  description: string;
-  action: string;
-  onClick: () => void;
-  emphasized?: boolean;
-}): ReactElement {
+function SourceCard({ title, description, action, onClick, emphasized = false }: { title: string; description: string; action: string; onClick: () => void; emphasized?: boolean }): ReactElement {
   return (
     <button
       type="button"
@@ -1505,15 +1491,7 @@ function SourceCard({
   );
 }
 
-function ToggleCard({
-  label,
-  checked,
-  onChange,
-}: {
-  label: string;
-  checked: boolean;
-  onChange: (checked: boolean) => void;
-}): ReactElement {
+function ToggleCard({ label, checked, onChange }: { label: string; checked: boolean; onChange: (checked: boolean) => void }): ReactElement {
   return (
     <label className={`flex min-h-14 items-center justify-between gap-3 rounded-xl border p-3 text-sm font-semibold ${
       checked ? "border-accent/40 bg-accent/5 text-fg" : "border-line bg-card text-fg-2"
@@ -1524,15 +1502,7 @@ function ToggleCard({
   );
 }
 
-function CheckRow({
-  label,
-  checked,
-  onChange,
-}: {
-  label: string;
-  checked: boolean;
-  onChange: (checked: boolean) => void;
-}): ReactElement {
+function CheckRow({ label, checked, onChange }: { label: string; checked: boolean; onChange: (checked: boolean) => void }): ReactElement {
   return (
     <label className="flex min-h-11 items-center gap-3 text-sm text-fg">
       <input type="checkbox" checked={checked} onChange={(event) => onChange(event.target.checked)} />

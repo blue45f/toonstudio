@@ -19,6 +19,11 @@ import {
   useMarketSearchHistory,
 } from "../hooks/use-market-search-history";
 import {
+  ENGINE_LABELS,
+  marketKindMeta,
+  marketLicenseMeta,
+} from "../models/market-kind";
+import {
   MARKET_MAX_EXCLUDE_TERMS,
   MARKET_MAX_EXCLUDE_TERM_LENGTH,
   serializeExcludeTerms,
@@ -94,6 +99,13 @@ const USAGE_SCOPE_PRESETS: readonly {
     labelKo: "표준 스튜디오 작품 사용권",
     labelEn: "Standard Studio Work License",
   },
+  {
+    id: "toonstudio-standard",
+    license: "toonstudio-standard",
+    commercial: "true",
+    labelKo: "ToonStudio 표준 사용권",
+    labelEn: "ToonStudio Standard License",
+  },
 ] as const;
 
 const QUICK_WORKFLOW_TAGS = [
@@ -161,12 +173,15 @@ export function MarketBrowseFacetBar({
   const handleSaveCurrentPreset = () => {
     const parts: string[] = [];
     if (query.search) parts.push(`“${query.search}”`);
-    if (query.kind) parts.push(query.kind);
+    if (query.kind) {
+      const kindMeta = marketKindMeta(query.kind);
+      parts.push(t(kindMeta.label, kindMeta.english));
+    }
     if (query.containsAi === false) parts.push("No-AI");
     if (query.commercial === true) parts.push(t("상업허용", "Commercial"));
-    if (query.engine) parts.push(query.engine);
+    if (query.engine) parts.push(ENGINE_LABELS[query.engine] ?? query.engine);
     if (query.tag) parts.push(`#${query.tag}`);
-    if (query.license) parts.push(query.license);
+    if (query.license) parts.push(marketLicenseMeta(query.license).label);
     if (query.hideAcquired) parts.push(t("보유제외", "HideOwned"));
     if (query.excludeTerms && query.excludeTerms.length > 0) {
       parts.push(`-${query.excludeTerms.join(",")}`);
@@ -283,14 +298,14 @@ export function MarketBrowseFacetBar({
               onChange={(event) =>
                 onChangeDisplaySort(event.target.value as MarketDisplaySortMode)
               }
-              className="min-h-11 rounded-lg border border-line bg-panel px-2 text-xs font-medium text-fg focus:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
+              className="min-h-11 rounded-lg border border-line bg-panel px-2 text-base font-medium text-fg focus:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70 sm:text-xs"
             >
               <option value="server">{t("서버 기본 순서", "Server order")}</option>
               <option value="relevanceBoost">{t("동의어·초성 정밀순", "Synonym & Choseong match")}</option>
               <option value="commercialSafeFirst">{t("상업 안전·No-AI 우선", "Commercial & No-AI first")}</option>
               <option value="updatedDesc">{t("최근 업데이트순", "Recently updated")}</option>
               <option value="nameAsc">{t("이름 가나다순", "Name A–Z")}</option>
-              <option value="byteSizeAsc">{t("경량 패키지순", "Smallest manifest")}</option>
+              <option value="byteSizeAsc">{t("경량 패키지순", "Smallest package")}</option>
               <option value="entriesDesc">{t("구성 항목 많은 순", "Most entries")}</option>
             </select>
           </label>
@@ -395,7 +410,7 @@ export function MarketBrowseFacetBar({
             onChange={(event) => setExcludeDraft(event.target.value)}
             aria-label={t("제외할 키워드 입력", "Enter keyword to exclude")}
             placeholder={t("예: 호러, 실험용 (최대 5개)", "e.g. horror, draft (max 5)")}
-            className="min-h-11 w-44 rounded-lg border border-line bg-panel px-2.5 text-xs text-fg placeholder:text-fg-3 focus:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70 disabled:opacity-50"
+            className="min-h-11 w-44 rounded-lg border border-line bg-panel px-2.5 text-base text-fg placeholder:text-fg-3 focus:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70 disabled:opacity-50 sm:text-sm"
           />
           <button
             type="button"

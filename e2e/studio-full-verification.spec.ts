@@ -314,10 +314,11 @@ test.describe("스튜디오 & 창작 마켓 mock 브라우저 검증", () => {
     // 5) 스튜디오 딥링크 확인 및 클릭
     const installLink = page.getByRole("link", { name: "스튜디오에 브러시 팩 설치", exact: true }).first();
     await expect(installLink).toBeVisible();
-    await expect(installLink).toHaveAttribute(
-      "href",
-      `/studio?installMarketResource=${mockResourceId}&assetMarket=community`
-    );
+    const installHref = (await installLink.getAttribute("href")) ?? "";
+    const installUrl = new URL(installHref, "http://localhost");
+    expect(installUrl.pathname).toBe("/studio");
+    expect(installUrl.searchParams.get("installMarketResource")).toBe(mockResourceId);
+    expect(installUrl.searchParams.get("assetMarket")).toBe("community");
 
     // 6) 딥링크가 Studio에서 실제 리소스 요청과 가시적 설치 상태로 소비되는지 검증
     await installLink.click();
@@ -328,7 +329,7 @@ test.describe("스튜디오 & 창작 마켓 mock 브라우저 검증", () => {
     await expect(
       page.locator("[data-studio-global-status-rail]").getByRole("status")
         .filter({ hasText: "마스터 잉크 펜" }),
-    ).toContainText(/설치|내장/u);
+    ).toContainText(/설치|내장|적용/u);
     await expect.poll(() => {
       const url = new URL(page.url());
       return {
@@ -365,11 +366,11 @@ test.describe("스튜디오 & 창작 마켓 mock 브라우저 검증", () => {
     await fold("받기·보관").locator(":scope > summary").click();
     await expect(page.locator('[data-market-device-install-state="installed-current"]'))
       .toContainText("이 기기·브라우저에 v1.0.0 설치 확인됨");
-    await expect(page.getByRole("link", { name: "Studio에서 설치 관리" }))
-      .toHaveAttribute(
-        "href",
-        `/studio?installMarketResource=${mockResourceId}&assetMarket=community`,
-      );
+    const manageHref = (await page.getByRole("link", { name: "Studio에서 설치 관리" }).getAttribute("href")) ?? "";
+    const manageUrl = new URL(manageHref, "http://localhost");
+    expect(manageUrl.pathname).toBe("/studio");
+    expect(manageUrl.searchParams.get("installMarketResource")).toBe(mockResourceId);
+    expect(manageUrl.searchParams.get("assetMarket")).toBe("community");
   });
 
   test("5. 마켓 팔레트·필터 mock 상세 프리뷰 렌더링 검증", async ({ page }) => {

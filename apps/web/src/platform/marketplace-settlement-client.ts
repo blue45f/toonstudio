@@ -107,7 +107,7 @@ export async function fetchMyMarketplaceSettlementSales(period: string): Promise
   sellerId: string;
   period: string;
   settlement: MarketplaceSettlement | null;
-  totals: MarketplaceSettlementAwaitingPeriod;
+  totals: Omit<MarketplaceSettlementAwaitingPeriod, "period">;
   items: readonly MarketplaceSettlementSale[];
 }> {
   return api.get(

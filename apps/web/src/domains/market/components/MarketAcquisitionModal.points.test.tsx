@@ -47,6 +47,7 @@ vi.mock("../models/market-acquisition-target", () => ({
 
 vi.mock("../commerce-api", () => ({
   getMarketplaceCommerceQuote: mocks.getQuote,
+  getCommerceConfig: vi.fn(() => new Promise(() => undefined)),
 }));
 
 vi.mock("react-router-dom", async (importOriginal) => {

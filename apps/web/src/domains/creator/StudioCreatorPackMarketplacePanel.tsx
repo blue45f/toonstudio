@@ -35,9 +35,24 @@ import {
 } from "./studio-creator-pack-runtime";
 import { inspectLocalRenderCacheReadiness } from "./local-render-cache";
 import { filterStudioMarketplacePackages } from "./assets/marketplace-packages";
+import type { StudioMarketplacePackApplyOptions } from "./assets/marketplace-deep-link-auto-apply";
 import { StudioAssetMarketPlanSection } from "./assets/StudioAssetMarketPlanSection";
+import { useStudioMarketplaceApply } from "./assets/StudioMarketplaceApplyContext";
 
 import { cx } from "@/shared/lib/cx";
+
+const HEX_COLOR_RE = /^#[0-9a-f]{6}$/iu;
+
+function extractEntryPaletteColors(
+  entry: StudioCreatorPackDefinition["entries"][number] | undefined,
+): readonly string[] {
+  if (!entry || entry.delivery.mode !== "portable-json") return [];
+  const rawColors = entry.delivery.definition.colors;
+  if (!Array.isArray(rawColors)) return [];
+  return rawColors
+    .filter((value): value is string => typeof value === "string" && HEX_COLOR_RE.test(value))
+    .slice(0, 8);
+}
 
 const FOCUS =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-1 focus-visible:ring-offset-panel";
@@ -68,12 +83,15 @@ function PackCard({
   pack,
   refreshToken,
   onStatus,
+  onApplyStatus,
 }: {
   readonly pack: StudioCreatorPackDefinition;
   readonly refreshToken: number;
   readonly onStatus: (result: StudioCreatorPackInstallResult) => void;
+  readonly onApplyStatus: (result: StudioCreatorPackInstallResult) => void;
 }) {
   const storage = browserStudioCreatorPackStorage();
+  const applyContext = useStudioMarketplaceApply();
   const usesSqlCatalog = pack.metadata.kind === "filter"
     || pack.metadata.kind === "brush"
     || pack.metadata.kind === "palette";
@@ -83,6 +101,8 @@ function PackCard({
       : inspectStudioCreatorPackInstallState(pack, storage),
   );
   const [pending, setPending] = useState(usesSqlCatalog);
+  const [applying, setApplying] = useState(false);
+  const [selectedEntryId, setSelectedEntryId] = useState(() => pack.entries[0]?.id ?? "");
   useEffect(() => {
     let active = true;
     setPending(true);
@@ -107,9 +127,35 @@ function PackCard({
   }, [onStatus, pack, refreshToken, storage, usesSqlCatalog]);
   const bundled = state === "bundled";
   const installed = state === "installed";
+  const isDirectKind = pack.resourceKind === "brush"
+    || pack.resourceKind === "palette"
+    || pack.resourceKind === "filter";
+  const selectedEntry = pack.entries.find((entry) => entry.id === selectedEntryId)
+    ?? pack.entries[0];
+  const paletteSwatches = installed && pack.resourceKind === "palette"
+    ? extractEntryPaletteColors(selectedEntry)
+    : [];
   const blocked = state === "invalid"
     || state === "conflict"
     || state === "downgrade-blocked";
+  const runDirectApply = (options?: StudioMarketplacePackApplyOptions) => {
+    if (!applyContext) return;
+    setApplying(true);
+    void applyContext
+      .applyInstalledPack(pack, options)
+      .then((r) => ({
+        status: r.status === "applied" ? "installed" as const : "invalid" as const,
+        installedCount: 1,
+        message: `${pack.metadata.name} · ${r.message}`,
+      }))
+      .catch((caught: unknown) => ({
+        status: "invalid" as const,
+        installedCount: 0,
+        message: `${pack.metadata.name} · ${caught instanceof Error && caught.message.trim() ? caught.message : "바로 적용하지 못했어요."}`,
+      }))
+      .then(onApplyStatus)
+      .finally(() => setApplying(false));
+  };
   const actionLabel = bundled
     ? "Studio 내장됨"
     : installed
@@ -207,6 +253,70 @@ function PackCard({
               : "기기 로컬"}
         </span>
       </div>
+      {applyContext && (bundled || installed) ? (
+        <div className="mt-1.5 space-y-1.5">
+          {installed && isDirectKind && pack.entries.length > 1 ? (
+            <select
+              value={selectedEntry?.id ?? ""}
+              disabled={applying || pending}
+              aria-label={`${pack.metadata.name} 적용할 항목 선택`}
+              onChange={(event) => setSelectedEntryId(event.target.value)}
+              className={cx(
+                "min-h-11 w-full rounded-lg border border-line bg-panel px-2.5 text-xs font-medium text-fg disabled:cursor-not-allowed disabled:opacity-50",
+                FOCUS,
+              )}
+            >
+              {pack.entries.map((entry) => (
+                <option key={entry.id} value={entry.id}>
+                  {entry.name}
+                </option>
+              ))}
+            </select>
+          ) : null}
+          {paletteSwatches.length > 0 && selectedEntry ? (
+            <div
+              role="group"
+              aria-label={`${selectedEntry.name} 색상 바로 쓰기`}
+              className="flex flex-wrap gap-1.5"
+            >
+              {paletteSwatches.map((hex, index) => (
+                <button
+                  key={`${selectedEntry.id}:${hex}:${index}`}
+                  type="button"
+                  disabled={applying || pending}
+                  aria-label={`${hex.toUpperCase()} 바로 쓰기`}
+                  title={hex.toUpperCase()}
+                  style={{ backgroundColor: hex }}
+                  onClick={() => runDirectApply({ entryId: selectedEntry.id, colorHex: hex })}
+                  className={cx(
+                    "size-9 min-h-9 min-w-9 shrink-0 rounded-md border border-line-strong transition-transform hover:scale-105 disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transform-none motion-reduce:transition-none",
+                    FOCUS,
+                  )}
+                />
+              ))}
+            </div>
+          ) : null}
+          <button
+            type="button"
+            disabled={applying || pending}
+            onClick={() => {
+              if (bundled) {
+                setApplying(true);
+                void applyContext
+                  .openBundledPack(pack)
+                  .then((r) => ({ status: r.status === "opened" ? "installed" as const : "invalid" as const, installedCount: 1, message: `${pack.metadata.name} · ${r.message}` }))
+                  .then(onApplyStatus)
+                  .finally(() => setApplying(false));
+                return;
+              }
+              runDirectApply(selectedEntry ? { entryId: selectedEntry.id } : undefined);
+            }}
+            className={cx("inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg bg-accent px-3 text-xs font-bold text-on-accent hover:bg-accent/90 disabled:opacity-50", FOCUS)}
+          >
+            {applying ? "열고 있어요…" : bundled ? (pack.resourceKind === "template" ? "장면 템플릿 열기" : "3D 편집기에서 열기") : (pack.resourceKind === "brush" ? "브러시 바로 적용" : pack.resourceKind === "palette" ? "팔레트 색 바로 적용" : "필터 바로 열기")}
+          </button>
+        </div>
+      ) : null}
     </article>
   );
 }
@@ -344,6 +454,7 @@ export function StudioCreatorPackMarketplacePanel({
                   key={`${pack.metadata.id}:${refreshToken}`}
                   pack={pack}
                   refreshToken={refreshToken}
+                  onApplyStatus={setStatus}
                   onStatus={(result) => {
                     setStatus(result);
                     setRefreshToken((value) => value + 1);

@@ -1,3 +1,4 @@
+import { LogIn } from "lucide-react";
 import { useState } from "react";
 
 import { formatMarketDateTime, marketKindMeta } from "../models/market-kind";
@@ -9,8 +10,10 @@ import {
 } from "../models/market-group-buy";
 import type { SellerListing } from "../models/market-seller-listings";
 
+import { requestAuthModalOpen } from "@/domains/auth/public/session/auth-modal-intent";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import Link from "@/shared/navigation/router-link";
 
 type Translate = (ko: string, en: string) => string;
 
@@ -70,6 +73,10 @@ export function MarketGroupBuyCard({
     ? campaign.participations.some((entry) => entry.buyerId === viewerId)
     : false;
   const pendingRefunds = countPendingGroupBuyRefunds(campaign);
+  const safeTargetCount = Math.max(0, campaign.targetCount);
+  const progressPercent = safeTargetCount > 0
+    ? Math.min(100, (campaign.participations.length / safeTargetCount) * 100)
+    : 0;
   const canJoin =
     campaign.status === "open"
     && viewerId !== null
@@ -136,14 +143,14 @@ export function MarketGroupBuyCard({
         className="mt-3 h-2 overflow-hidden rounded-full bg-raised"
         role="progressbar"
         aria-valuemin={0}
-        aria-valuemax={campaign.targetCount}
-        aria-valuenow={campaign.participations.length}
+        aria-valuemax={safeTargetCount}
+        aria-valuenow={Math.min(campaign.participations.length, safeTargetCount)}
         aria-label={bt("공동구매 달성률", "Group buy progress")}
       >
         <div
-          className="h-full bg-accent"
+          className="h-full bg-accent transition-[width] duration-200 motion-reduce:transition-none"
           style={{
-            width: `${Math.min(100, (campaign.participations.length / campaign.targetCount) * 100)}%`,
+            width: `${progressPercent}%`,
           }}
         />
       </div>
@@ -160,9 +167,25 @@ export function MarketGroupBuyCard({
       {campaign.status === "open" ? (
         <div className="mt-4">
           {viewerId === null ? (
-            <p className="text-xs text-fg-3">
-              {bt("로그인하면 포인트를 예약하고 참여할 수 있어요.", "Log in to reserve points and join.")}
-            </p>
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="text-xs text-fg-3 [word-break:keep-all]">
+                {bt("로그인하면 포인트를 예약하고 참여할 수 있어요.", "Log in to reserve points and join.")}
+              </p>
+              <button
+                type="button"
+                onClick={() =>
+                  requestAuthModalOpen({
+                    reason: "protected-action",
+                    source: "market-group-buy",
+                    mode: "login",
+                  })
+                }
+                className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5" })}
+              >
+                <LogIn className="size-4" aria-hidden="true" />
+                {bt("로그인하고 참여하기", "Sign in to join")}
+              </button>
+            </div>
           ) : joined ? (
             <p className="text-sm font-semibold text-fg">
               {bt("참여 중이에요. 미달로 끝나면 예약 포인트는 전액 환불돼요.", "You're in. If it ends below target, your reserved points are fully refunded.")}
@@ -181,6 +204,21 @@ export function MarketGroupBuyCard({
               {bt("포인트 예약하고 참여", "Reserve points and join")}
             </button>
           )}
+        </div>
+      ) : campaign.status === "succeeded" ? (
+        <div className="mt-4 flex flex-wrap items-center gap-2">
+          <Link
+            href="/studio"
+            className={buttonClass({ variant: "solid", size: "sm", className: "min-h-11" })}
+          >
+            {bt("스튜디오 열기", "Open Studio")}
+          </Link>
+          <Link
+            href="/market/browse"
+            className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11" })}
+          >
+            {bt("마켓에서 소재 찾아보기", "Browse market assets")}
+          </Link>
         </div>
       ) : null}
 

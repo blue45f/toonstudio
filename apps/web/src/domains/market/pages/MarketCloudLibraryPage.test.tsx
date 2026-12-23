@@ -8,6 +8,7 @@ import { CampusContext } from "@/shared/components/spatial-campus/campus-context
 import { campusDistrict } from "@/shared/lib/spatial-campus/campus-model";
 
 import { MarketCloudLibraryPage } from "./MarketCloudLibraryPage";
+import { MARKET_LIBRARY_EVENT } from "../hooks/use-market-library";
 
 import type { CreatorMarketplaceCloudLibraryItem, CreatorMarketplaceCloudLibraryPage } from "@/shared/lib/creator-marketplace-cloud-library-contract";
 
@@ -112,7 +113,7 @@ describe("account library page behavior", () => {
     expect(card.getByRole("link", { name: "3D 소재 라이브러리 열기" }).getAttribute("href"))
       .toContain("123e4567-e89b-42d3-a456-426614174002");
     expect(screen.getByText("계정 이력 · Studio v2.0.0 설치 확인")).toBeTruthy();
-    expect(screen.getByText("계정 이력 · 확인된 Studio 설치 없음")).toBeTruthy();
+    expect(screen.getByText("Studio에서 바로 열기 가능")).toBeTruthy();
     expect(card.queryByText(/이 기기·브라우저/u)).toBeNull();
   });
 
@@ -468,5 +469,46 @@ describe("계정 라이브러리에서 원래 원고로 복귀", () => {
     open();
     fireEvent.click(screen.getByRole("menuitem", { name: "새로고침" }));
     await waitFor(() => expect(api.list).toHaveBeenCalledTimes(2));
+  });
+
+  it("highlights the ?resource= target card and shows non-blocking guest browsing paths", async () => {
+    const asset = item("강조소재");
+    api.list.mockResolvedValue(page([item("다른소재"), asset]));
+    render(
+      <MemoryRouter initialEntries={[`/market/library?resource=${asset.id}`]}>
+        <MarketCloudLibraryPage />
+      </MemoryRouter>,
+    );
+    const heading = await screen.findByRole("heading", { name: "강조소재" });
+    expect(heading.closest("li")?.getAttribute("data-highlighted")).toBe("true");
+
+    cleanup();
+    api.session.mockReturnValue({ data: null, ready: true, status: "unauthenticated" });
+    render(view());
+    expect(screen.getByRole("button", { name: "로그인하고 계속" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "무료 소재 바로 쓰기" }).getAttribute("href"))
+      .toBe("/studio/assets?view=essentials");
+    expect(screen.getByRole("link", { name: "마켓 둘러보기" }).getAttribute("href"))
+      .toBe("/market/browse");
+  });
+
+  it("외부 Studio 설치 확인 등 MARKET_LIBRARY_EVENT가 같은 계정에 도착하면 목록을 다시 불러온다", async () => {
+    api.list.mockResolvedValueOnce(page([item("기존 소재")]));
+    api.list.mockResolvedValueOnce(page([item("기존 소재"), item("방금 설치 확인된 소재")]));
+    render(view());
+
+    expect(await screen.findByRole("heading", { name: "기존 소재" })).toBeTruthy();
+    expect(api.list).toHaveBeenCalledTimes(1);
+
+    act(() => {
+      window.dispatchEvent(new CustomEvent(MARKET_LIBRARY_EVENT, { detail: { userId: "account-other" } }));
+    });
+    expect(api.list).toHaveBeenCalledTimes(1);
+
+    act(() => {
+      window.dispatchEvent(new CustomEvent(MARKET_LIBRARY_EVENT, { detail: { userId: "account-a" } }));
+    });
+    expect(await screen.findByRole("heading", { name: "방금 설치 확인된 소재" })).toBeTruthy();
+    expect(api.list).toHaveBeenCalledTimes(2);
   });
 });

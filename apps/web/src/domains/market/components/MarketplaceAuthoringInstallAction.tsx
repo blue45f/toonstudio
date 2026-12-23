@@ -253,7 +253,7 @@ export function MarketplaceAuthoringInstallAction({
           {busy ? marketStatusText("market.status.authoringInstall.preparing", "준비 중") : targetLabel}
         </button>
       </div>
-      {error && <p role="alert" className="mt-2 text-xs text-danger">{error}</p>}
+      {error && <p role="alert" className="mt-2 text-xs text-bad">{error}</p>}
     </div>
   );
 }

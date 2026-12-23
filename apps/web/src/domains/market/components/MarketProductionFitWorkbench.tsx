@@ -44,14 +44,14 @@ const STATUS_META = {
     labelKo: "현재 환경에서는 사용 어려움",
     labelEn: "Incompatible with current setup",
     icon: ShieldX,
-    className: "border-danger/35 bg-danger/10 text-danger",
+    className: "border-bad/35 bg-bad/10 text-bad",
   },
 } as const;
 
 const CHECK_META = {
   pass: { labelKo: "문제 없음", labelEn: "Pass", icon: CheckCircle2, className: "border-good/30 bg-good/10 text-good" },
   review: { labelKo: "확인 필요", labelEn: "Review", icon: CircleAlert, className: "border-warn/35 bg-warn/10 text-warn" },
-  block: { labelKo: marketStatusText("market.status.productionFit.blockLabel", "사용 불가"), labelEn: "Blocked", icon: ShieldX, className: "border-danger/35 bg-danger/10 text-danger" },
+  block: { labelKo: marketStatusText("market.status.productionFit.blockLabel", "사용 불가"), labelEn: "Blocked", icon: ShieldX, className: "border-bad/35 bg-bad/10 text-bad" },
 } as const;
 
 export function MarketProductionFitWorkbench({ record, className }: MarketProductionFitWorkbenchProps) {
@@ -101,7 +101,7 @@ export function MarketProductionFitWorkbench({ record, className }: MarketProduc
         >
           <span className="rounded-full bg-good/10 px-2.5 py-1 text-good">{bt(`문제 없음 ${evaluation.passCount}`, `Passed ${evaluation.passCount}`)}</span>
           {evaluation.reviewCount > 0 ? <span className="rounded-full bg-warn/10 px-2.5 py-1 text-warn">{bt(`확인 필요 ${evaluation.reviewCount}`, `Review ${evaluation.reviewCount}`)}</span> : null}
-          {evaluation.blockCount > 0 ? <span className="rounded-full bg-danger/10 px-2.5 py-1 text-danger">{bt(`사용 불가 ${evaluation.blockCount}`, `Blocked ${evaluation.blockCount}`)}</span> : null}
+          {evaluation.blockCount > 0 ? <span className="rounded-full bg-bad/10 px-2.5 py-1 text-bad">{bt(`사용 불가 ${evaluation.blockCount}`, `Blocked ${evaluation.blockCount}`)}</span> : null}
         </div>
       </div>
 

@@ -117,7 +117,7 @@ export function marketProjectAssetShelfHref(
 ): string {
   const projectId = normalizedProjectId(activeProjectId);
   if (projectId) {
-    return `/studio/assets?project=${encodeURIComponent(projectId)}&view=market&resource=${encodeURIComponent(resourceId)}`;
+    return `/studio/assets?project=${encodeURIComponent(projectId)}&view=library&resource=${encodeURIComponent(resourceId)}`;
   }
   return `/market/library?resource=${encodeURIComponent(resourceId)}`;
 }
@@ -141,6 +141,12 @@ export function marketStudioResourceHref(
   const projectId = normalizedProjectId(options?.activeProjectId);
   const baseHref = safeDocumentTarget ?? "/studio";
   const url = new URL(baseHref, "https://campus.invalid");
+  if (safeDocumentTarget) {
+    url.pathname = url.pathname.replace(
+      /^(\/studio\/work\/[^/]+)\/(?:review|storyworld|bg3d)\/?$/u,
+      "$1/canvas",
+    );
+  }
   if (!safeDocumentTarget && projectId) {
     url.searchParams.set("project", projectId);
   }

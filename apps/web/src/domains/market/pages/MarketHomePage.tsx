@@ -6,11 +6,14 @@ import {
   Compass,
   Download,
   Film,
+  GitCompareArrows,
   Headphones,
+  Heart,
   HelpCircle,
   Library,
   Link2,
   Music2,
+  Plus,
   RefreshCw,
   Store,
   Upload,
@@ -75,8 +78,10 @@ import type { MoreItem } from "@/shared/components/scene/MoreMenu";
 import { ScenePanel } from "@/shared/components/scene/ScenePanel";
 import { SceneAction } from "@/shared/components/scene/SceneAction";
 import { Container } from "@/shared/components/section";
-import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
-import type { CreatorMarketplaceResourceRecord } from "@/shared/lib/creator-marketplace-resource-contract";
+import {
+  CREATOR_MARKETPLACE_RESOURCE_MAX_PAGE_SIZE,
+  type CreatorMarketplaceResourceRecord,
+} from "@/shared/lib/creator-marketplace-resource-contract";
 import { normalizeLocaleCode, useI18n } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import Link from "@/shared/navigation/router-link";
@@ -137,7 +142,48 @@ export function MarketHomePage() {
   const [searchDraft, setSearchDraft] = useState("");
   const [copiedHomeLink, setCopiedHomeLink] = useState(false);
   const [activeHeroMedia, setActiveHeroMedia] = useState<"bgm" | "guide" | "reel" | null>(null);
-  const latest = useMarketResources({ limit: 12, sort: "newest" });
+  const headRef = useRef<HTMLDivElement>(null);
+  // 공유한 조건은 저장된 추천 목표와 섞지 않는다. 생략되거나 잘못된 조건은 전체다.
+  const initialStarterGoal = hasUrlFilters ? null : resolveMarketBeginnerGoal(loadSavedMarketBeginnerGoal());
+  const [activePresetId, setActivePresetId] = useState<MarketEcosystemPresetId>(
+    () => urlPreset ?? initialStarterGoal?.presetId ?? "all",
+  );
+  const [quickFilterId, setQuickFilterId] = useState<MarketRightsFilterId>(
+    () => urlRights ?? normalizeRightsFilter(initialStarterGoal?.quickFilterId),
+  );
+  const [beginnerGoalId, setBeginnerGoalId] = useState<MarketBeginnerGoalId | null>(
+    () => initialStarterGoal?.id ?? null,
+  );
+  const lastFilterQueryRef = useRef(filterQuery);
+  const [quickPreviewRecord, setQuickPreviewRecord] =
+    useState<CreatorMarketplaceResourceRecord | null>(null);
+
+  // 필터 주소(popstate 포함)가 바뀐 경우만 복원한다. 구역·해시 이동은 화면에서 고른 조건을 유지한다.
+  useEffect(() => {
+    if (lastFilterQueryRef.current === filterQuery) return;
+    lastFilterQueryRef.current = filterQuery;
+    const nextParams = new URLSearchParams(search);
+    const nextHasUrlFilters = nextParams.has("preset") || nextParams.has("rights");
+    const nextStarterGoal = nextHasUrlFilters ? null : resolveMarketBeginnerGoal(loadSavedMarketBeginnerGoal());
+    setActivePresetId(parseMarketHomePresetParam(nextParams.get("preset")) ?? nextStarterGoal?.presetId ?? "all");
+    setQuickFilterId(parseMarketHomeRightsParam(nextParams.get("rights")) ?? normalizeRightsFilter(nextStarterGoal?.quickFilterId));
+    setBeginnerGoalId(nextStarterGoal?.id ?? null);
+  }, [filterQuery, search]);
+
+  const latestQuery = useMemo(() => {
+    if (section !== "buy") {
+      return { limit: CREATOR_MARKETPLACE_RESOURCE_MAX_PAGE_SIZE, sort: "newest" as const };
+    }
+    return {
+      limit: CREATOR_MARKETPLACE_RESOURCE_MAX_PAGE_SIZE,
+      sort: "newest" as const,
+      ...(activePresetId === "brush-2d" ? { kind: "brush" as const } : {}),
+      ...(activePresetId === "bg-3d" ? { kind: "3d-asset" as const } : {}),
+      ...(quickFilterId === "commercial" ? { commercial: true } : {}),
+      ...(quickFilterId === "no-ai" ? { containsAi: false } : {}),
+    };
+  }, [activePresetId, quickFilterId, section]);
+  const latest = useMarketResources(latestQuery);
   const { isPaidMode } = useCommerceConfig();
   const hasLatestItems = latest.items.length > 0;
   const hasFatalLatestError = Boolean(latest.error) && !hasLatestItems;
@@ -177,29 +223,7 @@ export function MarketHomePage() {
   const materials3D = latest.items.filter(
     (item) => item.kind === "3d-asset" || item.kind === "3d-preset",
   );
-  const headRef = useRef<HTMLDivElement>(null);
-  // 공유한 조건은 저장된 추천 목표와 섞지 않는다. 생략되거나 잘못된 조건은 전체다.
-  const initialStarterGoal = hasUrlFilters ? null : resolveMarketBeginnerGoal(loadSavedMarketBeginnerGoal());
-  const [activePresetId, setActivePresetId] = useState<MarketEcosystemPresetId>(
-    () => urlPreset ?? initialStarterGoal?.presetId ?? "all",
-  );
-  const [quickFilterId, setQuickFilterId] = useState<MarketRightsFilterId>(
-    () => urlRights ?? normalizeRightsFilter(initialStarterGoal?.quickFilterId),
-  );
-  const [beginnerGoalId, setBeginnerGoalId] = useState<MarketBeginnerGoalId | null>(
-    () => initialStarterGoal?.id ?? null,
-  );
-  const [previousFilterQuery, setPreviousFilterQuery] = useState(filterQuery);
-  const [quickPreviewRecord, setQuickPreviewRecord] =
-    useState<CreatorMarketplaceResourceRecord | null>(null);
-
-  // 필터 주소가 바뀐 경우만 복원한다. 구역·해시 이동은 화면에서 고른 조건을 유지한다.
-  if (previousFilterQuery !== filterQuery) {
-    setPreviousFilterQuery(filterQuery);
-    setActivePresetId(urlPreset ?? initialStarterGoal?.presetId ?? "all");
-    setQuickFilterId(urlRights ?? normalizeRightsFilter(initialStarterGoal?.quickFilterId));
-    setBeginnerGoalId(initialStarterGoal?.id ?? null);
-  }
+  const displayedExploreMaterials3D = materials3D.slice(0, 4);
 
   const handleSelectBeginnerGoal = (goal: MarketBeginnerGoal) => {
     setBeginnerGoalId(goal.id);
@@ -313,6 +337,20 @@ export function MarketHomePage() {
     return [...map.values()].sort((a, b) => b.count - a.count).slice(0, 4);
   }, [latest.items]);
 
+  const browseFilteredHref = useMemo(() => {
+    const params = new URLSearchParams();
+    if (activePresetId === "brush-2d") params.set("kind", "brush");
+    else if (activePresetId === "bg-3d") params.set("kind", "3d-asset");
+    else if (activePresetId === "char-pose-3d") params.set("family", "3d");
+    else if (activePresetId === "tone-sfx") params.set("family", "look");
+    if (quickFilterId === "commercial") params.set("commercial", "true");
+    else if (quickFilterId === "no-ai") params.set("containsAi", "false");
+    else if (quickFilterId === "free-cc0") params.set("license", "cc0-1.0");
+    else if (quickFilterId === "team-ready") params.set("license", "cc-by-4.0");
+    const qs = params.toString();
+    return qs ? `/market/browse?${qs}` : "/market/browse";
+  }, [activePresetId, quickFilterId]);
+
   const activePreset = MARKET_ECOSYSTEM_PRESETS.find((preset) => preset.id === activePresetId);
   // 목적 화면 이동은 기존 쿼리·해시·이동 상태를 그대로 싣는다.
   const goSection = (target: "explore" | "sell" | "guide") =>
@@ -322,7 +360,10 @@ export function MarketHomePage() {
     { label: t("소재 공유", "Share materials"), icon: Upload, onSelect: () => goSection("sell") },
     { label: t("이용 안내", "Usage guide"), icon: HelpCircle, onSelect: () => goSection("guide") },
     { label: t("내 소재", "My materials"), icon: Library, to: "/market/library" },
+    { label: t("찜한 소재", "Wishlist"), icon: Heart, to: "/market/wishlist" },
+    { label: t("소재 비교", "Compare"), icon: GitCompareArrows, to: "/market/compare" },
     { label: t("판매자 센터", "Seller center"), icon: Store, to: "/market/seller" },
+    { label: t("소재 등록", "Register asset"), icon: Plus, to: "/market/publish" },
     ...(activePreset && activePreset.id !== "all"
       ? [{ label: t("스튜디오에 장착", "Mount in Studio"), icon: Wrench, to: activePreset.studioMountRoute }]
       : [{ label: t("스튜디오 보관함", "Studio library"), icon: Wrench, to: "/studio/assets" }]),
@@ -542,6 +583,18 @@ export function MarketHomePage() {
                   )}
                 />
 
+                {!latest.loading && hasLatestItems && presetFilteredItems.length > 0 && latest.hasMore && (activePresetId !== "all" || quickFilterId !== "all") ? (
+                  <div className="mt-5 flex justify-center">
+                    <Link
+                      href={browseFilteredHref}
+                      className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card px-4 text-xs font-semibold text-fg transition-colors duration-150 hover:border-accent hover:text-accent motion-reduce:transition-none [word-break:keep-all]"
+                    >
+                      <span>{t("전체 목록에서 계속 보기", "View all matching in browse")}</span>
+                      <ArrowRight size={15} aria-hidden="true" />
+                    </Link>
+                  </div>
+                ) : null}
+
                 {!latest.loading && hasLatestItems && presetFilteredItems.length === 0 ? (
                   <div role="status" className="market-home-recent__empty">
                     <ScenePanel scene="shelf" ratio="wide" decorative />
@@ -568,20 +621,6 @@ export function MarketHomePage() {
       {section === "explore" ? (
         <>
           <Container size="wide" className="pt-4">
-            <SurfaceTelemetryAudioHud
-              testId="market-home-explore-telemetry-hud"
-              audioButtonTestId="market-home-explore-audio-btn"
-              locale={isKo ? "ko" : "en"}
-              className="mb-4"
-              title={t("소재 탐색 카탈로그 분포", "Material catalog explore pulse")}
-              summaryBadge={t(`최근 ${latest.items.length}종`, `${latest.items.length} recent`)}
-              segments={[
-                { id: "3d", label: t("3D 에셋", "3D assets"), value: materials3D.length, tone: "accent" },
-                { id: "noai", label: t("No-AI 소재", "No-AI assets"), value: latest.items.filter((i) => i.containsAi === false).length, tone: "good" },
-                { id: "pubs", label: t("주요 제작사", "Top creators"), value: featuredPublishers.length, tone: "cool" },
-                { id: "tags", label: t("인기 태그", "Popular tags"), value: popularTags.length, tone: "muted" },
-              ]}
-            />
             <MarketMaterialPreview />
           </Container>
           <MarketHomeExploreBand
@@ -613,7 +652,7 @@ export function MarketHomePage() {
 
       <MarketQuickPreviewDialog
         record={quickPreviewRecord}
-        items={presetFilteredItems}
+        items={section === "explore" ? displayedExploreMaterials3D : presetFilteredItems}
         onPreview={setQuickPreviewRecord}
         returnTo={returnTo}
         onClose={() => setQuickPreviewRecord(null)}

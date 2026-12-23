@@ -26,6 +26,7 @@ import { copyText } from "@/shared/lib/copy-text";
 
 import { getCommerceConfig, listMyCommerceOrders, type CommerceConfigResponse } from "../commerce-api";
 import { MarketNavHeader } from "../components/MarketNavHeader";
+import { useMarketStudioHandoff } from "../hooks/use-market-studio-handoff";
 import { formatMarketDateTime } from "../models/market-kind";
 import { buildMarketOrdersCsv } from "../models/market-orders-csv";
 
@@ -102,6 +103,48 @@ function classifyOrderGroup(status: CommerceOrderStatus): Exclude<OrderFilterGro
 
 function formatKrw(amount: number): string {
   return `₩${new Intl.NumberFormat("ko-KR").format(amount)}`;
+}
+
+function providerModeLabel(
+  mode: string | null | undefined,
+  t: (ko: string, en: string) => string,
+): string {
+  switch (mode) {
+    case "mock":
+      return t("테스트 결제", "Test payment");
+    case "test":
+      return t("모의 결제", "Sandbox payment");
+    default:
+      return t("테스트 환경", "Test mode");
+  }
+}
+
+function resolveOrderResourceId(order: CommerceOrderPublicEntry): string | null {
+  const explicit = typeof order.resourceId === "string" ? order.resourceId.trim() : "";
+  if (explicit) return explicit;
+  // productId가 publisherId/packageId 형태면 UUID 상세 라우트에 넘기지 않아 400을 막는다.
+  return order.productId && !order.productId.includes("/") ? order.productId : null;
+}
+
+function OrderStudioApplyLink({ resourceId }: { readonly resourceId: string }) {
+  const t = useBilingual("MarketOrdersPage");
+  const studioHandoff = useMarketStudioHandoff({
+    id: resourceId,
+    kind: "asset",
+    resourceVersion: "1.0.0",
+  });
+  return (
+    <Link
+      href={studioHandoff.href}
+      className={buttonClass({
+        variant: "solid",
+        size: "sm",
+        className: "min-h-11 gap-1 text-xs [word-break:keep-all]",
+      })}
+    >
+      {t("스튜디오에서 적용", "Apply in Studio")}
+    </Link>
+  );
 }
 
 export function MarketOrdersPage() {
@@ -241,7 +284,8 @@ export function MarketOrdersPage() {
       return (
         order.productName.toLowerCase().includes(normalizedQuery) ||
         order.orderId.toLowerCase().includes(normalizedQuery) ||
-        order.productId.toLowerCase().includes(normalizedQuery)
+        order.productId.toLowerCase().includes(normalizedQuery) ||
+        (order.resourceId?.toLowerCase().includes(normalizedQuery) ?? false)
       );
     });
     if (sortMode === "amount-desc") {
@@ -376,7 +420,7 @@ export function MarketOrdersPage() {
 
       {!ready ? (
         <div role="status" className="mt-8 rounded-2xl border border-line bg-card p-8 text-center">
-          <LoaderCircle className="mx-auto size-8 animate-spin text-accent" aria-hidden="true" />
+          <LoaderCircle className="mx-auto size-8 animate-spin motion-reduce:animate-none text-accent" aria-hidden="true" />
           <p className="mt-3 text-sm text-fg-2">
             {t("계정 정보를 확인하고 있어요…", "Checking your session…")}
           </p>
@@ -473,7 +517,7 @@ export function MarketOrdersPage() {
                 value={sortMode}
                 onChange={(event) => updateOrderParams({ sort: event.target.value as OrderSortMode })}
                 aria-label={t("주문 정렬", "Sort orders")}
-                className="min-h-11 rounded-xl border border-line bg-card px-3 text-xs text-fg focus:border-accent focus:outline-none"
+                className="min-h-11 rounded-xl border border-line bg-card px-3 text-base text-fg focus:border-accent focus:outline-none sm:text-sm"
               >
                 <option value="newest">{t("최신 주문순", "Newest first")}</option>
                 <option value="amount-desc">{t("결제 금액 높은순", "Highest amount")}</option>
@@ -490,7 +534,7 @@ export function MarketOrdersPage() {
                   onChange={(event) => updateOrderParams({ q: event.target.value })}
                   aria-label={t("주문번호 또는 소재명 검색", "Search by order ID or asset name")}
                   placeholder={t("주문번호·소재명 검색…", "Search order ID or asset…")}
-                  className="min-h-11 w-full rounded-xl border border-line bg-card pl-9 pr-3 text-xs text-fg focus:border-accent focus:outline-none"
+                  className="min-h-11 w-full rounded-xl border border-line bg-card pl-9 pr-3 text-base text-fg focus:border-accent focus:outline-none sm:text-sm"
                 />
               </div>
             </div>
@@ -565,6 +609,10 @@ export function MarketOrdersPage() {
                 const partiallyRefunded = order.status === "PARTIAL_CANCELED";
                 const refundBalance = order.balanceAmount ?? null;
                 const isCopied = copiedOrderId === order.orderId;
+                const resolvedResourceId = resolveOrderResourceId(order);
+                const canApplyToStudio =
+                  resolvedResourceId !== null
+                  && (order.status === "DONE" || order.status === "PARTIAL_CANCELED");
 
                 return (
                   <li
@@ -602,8 +650,8 @@ export function MarketOrdersPage() {
                             </span>
                           ) : null}
                           {order.providerMode !== "live" ? (
-                            <span className="rounded bg-raised px-1.5 py-0.5 text-xs font-semibold uppercase text-fg-3">
-                              {order.providerMode}
+                            <span className="rounded bg-raised px-1.5 py-0.5 text-xs font-semibold text-fg-3">
+                              {providerModeLabel(order.providerMode, t)}
                             </span>
                           ) : null}
                         </div>
@@ -637,6 +685,9 @@ export function MarketOrdersPage() {
                           <p className="numeral tnum text-lg font-extrabold text-fg">{formatKrw(order.balanceAmount ?? order.amount)}</p>
                         )}
                         <div className="flex flex-wrap items-center gap-2">
+                          {canApplyToStudio ? (
+                            <OrderStudioApplyLink resourceId={resolvedResourceId} />
+                          ) : null}
                           {order.receiptUrl ? (
                             <a
                               href={order.receiptUrl}
@@ -645,24 +696,26 @@ export function MarketOrdersPage() {
                               className={buttonClass({
                                 variant: "outline",
                                 size: "sm",
-                                className: "min-h-11 gap-1 text-xs",
+                                className: "min-h-11 gap-1 text-xs [word-break:keep-all]",
                               })}
                             >
                               {t("영수증", "Receipt")}
                               <ExternalLink className="size-3" aria-hidden="true" />
                             </a>
                           ) : null}
-                          <Link
-                            href={`/market/resource/${encodeURIComponent(order.productId)}`}
-                            className={buttonClass({
-                              variant: "ghost",
-                              size: "sm",
-                              className: "min-h-11 gap-1 text-xs",
-                            })}
-                          >
-                            {t("소재 상세", "Asset details")}
-                            <ArrowUpRight className="size-3.5" aria-hidden="true" />
-                          </Link>
+                          {resolvedResourceId ? (
+                            <Link
+                              href={`/market/resource/${encodeURIComponent(resolvedResourceId)}`}
+                              className={buttonClass({
+                                variant: "ghost",
+                                size: "sm",
+                                className: "min-h-11 gap-1 text-xs [word-break:keep-all]",
+                              })}
+                            >
+                              {t("소재 상세", "Asset details")}
+                              <ArrowUpRight className="size-3.5" aria-hidden="true" />
+                            </Link>
+                          ) : null}
                         </div>
                       </div>
                     </div>

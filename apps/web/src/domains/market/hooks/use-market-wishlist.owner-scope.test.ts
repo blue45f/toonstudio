@@ -165,4 +165,33 @@ describe("마켓 찜 소유자 스코프", () => {
     });
     expect(result.current.wishlistIds).toEqual([first.id, second.id]);
   });
+
+  it("명시적 importGuestWishlist 호출 시에만 게스트 찜을 현재 계정으로 옮기고 비운다", () => {
+    const { result } = renderHook(() => useMarketWishlist());
+    act(() => { result.current.toggleWishlist(first); });
+    actSwitch("user-a");
+    expect(result.current.wishlistIds).toEqual([]);
+    expect(result.current.guestWishlistCount).toBe(1);
+    act(() => { expect(result.current.importGuestWishlist()).toBe(1); });
+    expect(result.current.wishlistIds).toEqual([first.id]);
+    expect(result.current.guestWishlistCount).toBe(0);
+    expect(localStorage.getItem(wishlistStorageKey("guest"))).toBeNull();
+    actSwitch("user-b");
+    expect(result.current.wishlistIds).toEqual([]);
+  });
+
+  it("명시적 discardGuestWishlist 호출 시 게스트 찜만 지우고 현재 계정 찜은 유지한다", () => {
+    const { result } = renderHook(() => useMarketWishlist());
+    act(() => { result.current.toggleWishlist(first); });
+    expect(result.current.discardGuestWishlist()).toBe(false);
+
+    actSwitch("user-a");
+    act(() => { result.current.toggleWishlist(second); });
+    expect(result.current.guestWishlistCount).toBe(1);
+
+    act(() => { expect(result.current.discardGuestWishlist()).toBe(true); });
+    expect(result.current.guestWishlistCount).toBe(0);
+    expect(result.current.wishlistIds).toEqual([second.id]);
+    expect(localStorage.getItem(wishlistStorageKey("guest"))).toBeNull();
+  });
 });

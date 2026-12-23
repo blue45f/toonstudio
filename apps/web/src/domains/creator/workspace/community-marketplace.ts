@@ -23,6 +23,7 @@ import { sha256HexPortable } from "../studio-sha256";
 import { studioMarketplaceCc0EntrySourceMatches } from "../assets/marketplace-cc0-provenance";
 import { resolveStudioMarketplaceCc0Entry } from "../assets/marketplace-cc0-assets";
 import { inspectStudioMarketplaceProceduralRecord } from "../bg3d/studio-marketplace-procedural-reference";
+import { isOfficialStarter3dMarketplaceRecord } from "../bg3d/studio-marketplace-official-3d-reference";
 
 import type {
   StudioCreatorPackDefinition,
@@ -47,6 +48,9 @@ import {
   isCreatorMarketplaceSemver,
   normalizeCreatorMarketplaceLegacySemver,
 } from "@/shared/lib/creator-marketplace-semver";
+import {
+  sanitizeBrushSnapshotForMarketplacePortable,
+} from "@/shared/lib/creator-marketplace-studio-draft-handoff";
 import {
   createCreatorMarketplacePortableDelivery,
 } from "@/platform/creator-marketplace-client";
@@ -409,9 +413,8 @@ export function projectCreatorMarketplaceRecordToStudioPack(
   }
   if (
     record.kind === "3d-asset"
-    && !record.entries.every((entry) =>
-      resolveStudioMarketplaceCc0Entry(record, entry) !== null
-    )
+    && !isOfficialStarter3dMarketplaceRecord(record)
+    && !record.entries.every((entry) => resolveStudioMarketplaceCc0Entry(record, entry) !== null)
   ) {
     return {
       status: "unsupported",
@@ -708,9 +711,22 @@ export async function createStudioCommunityPublishManifest(
       "릴리스 버전은 1.2.3 같은 정확한 SemVer 형식이어야 해요. 숫자 prerelease에는 앞자리에 0을 쓸 수 없어요.",
     );
   }
+  let definition = candidate.definition;
+  if (candidate.kind === "brush") {
+    const rawSnapshot = definition.snapshot;
+    if (rawSnapshot && typeof rawSnapshot === "object" && !Array.isArray(rawSnapshot)) {
+      definition = {
+        ...definition,
+        snapshot: sanitizeBrushSnapshotForMarketplacePortable(
+          rawSnapshot as Record<string, unknown>,
+          { mode: "publish" },
+        ),
+      };
+    }
+  }
   const delivery = await createCreatorMarketplacePortableDelivery(
     candidate.kind,
-    candidate.definition,
+    definition,
   );
   const identity = resolveStudioCommunityShareCandidateIdentity(
     candidate,

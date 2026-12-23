@@ -12,6 +12,7 @@ import {
   type StudioCc0StyleFilter,
 } from "./assets/cc0-curation";
 import { useStudioModalSheet } from "./workspace/useStudioModalSheet";
+import { useStudioMarketplaceApply } from "./assets/StudioMarketplaceApplyContext";
 
 import type { StudioAsset } from "./assets/asset-library";
 
@@ -38,6 +39,8 @@ export function StudioCc0AssetLibraryPanel({
   readonly onUseAsset: (asset: StudioAsset) => boolean;
   readonly onPlaceModelIn3dScene?: (instance: StudioCc0SceneObjectInstance, asset: StudioCc0Asset) => boolean;
 }) {
+  const applyContext = useStudioMarketplaceApply();
+  const effectivePlaceModelIn3d = onPlaceModelIn3dScene ?? applyContext?.placeCc0ModelIn3d;
   const searchId = useId();
   const previewTitleId = useId();
   const rootRef = useRef<HTMLDetailsElement>(null);
@@ -126,9 +129,9 @@ export function StudioCc0AssetLibraryPanel({
     }
   }
   function placeIn3dScene(asset: StudioCc0Asset): void {
-    if (!onPlaceModelIn3dScene || asset.kind !== "model") return;
+    if (!effectivePlaceModelIn3d || asset.kind !== "model") return;
     const instance = createStudioCc0SceneObjectInstance(asset, placed3dCount);
-    const placed = onPlaceModelIn3dScene(instance, asset);
+    const placed = effectivePlaceModelIn3d(instance, asset);
     if (placed) {
       setPlaced3dCount(count => count + 1);
       setPreview(null);
@@ -144,7 +147,7 @@ export function StudioCc0AssetLibraryPanel({
         {inserting === asset.id ? panelStatusText("studio.panelStatus.cc0Library.inserting", "검증·삽입 중…") : "2D 미리보기 삽입"}
       </button>
     );
-    const place3dBtn = onPlaceModelIn3dScene ? (
+    const place3dBtn = effectivePlaceModelIn3d ? (
       <button className={`${CONTROL} w-full`} type="button" data-cc0-place-3d={asset.id} disabled={inserting !== null} onClick={() => placeIn3dScene(asset)}>
         3D 씬에 배치
       </button>

@@ -1,5 +1,5 @@
 import { Eye, Search, Star, X } from "lucide-react";
-import { useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { creatorSub2StatusText } from "../status-i18n/studio-sub-extended-status-i18n";
 
 import { queryStudioCatalog, type StudioCatalogSort } from "./studio-catalog-query";
@@ -14,10 +14,11 @@ import type { StudioCatalogPreferencesRepository } from "./studio-catalog-prefer
 
 import "./studio-catalog-browser.css";
 
-export function StudioSceneTemplateBrowser({ templates, categories, loading, error, onAdd, acquirePreferences }: {
+export function StudioSceneTemplateBrowser({ templates, categories, loading, error, onAdd, acquirePreferences, highlightedTemplateId = null }: {
   templates: readonly SceneTemplate[]; categories: readonly { id: string; label: string }[];
   loading: boolean; error: string | null; onAdd: (template: SceneTemplate) => Promise<boolean | void>;
   acquirePreferences?: () => Promise<StudioCatalogPreferencesRepository>;
+  highlightedTemplateId?: string | null;
 }) {
   const searchId = useId();
   const [query, setQuery] = useState("");
@@ -28,7 +29,21 @@ export function StudioSceneTemplateBrowser({ templates, categories, loading, err
   const [pendingId, setPendingId] = useState<string | null>(null);
   const inserting = useRef(false);
   const [notice, setNotice] = useState("");
+  const gridRef = useRef<HTMLDivElement>(null);
   const preferences = useStudioCatalogPreferences("scenes", acquirePreferences);
+  useEffect(() => {
+    if (!highlightedTemplateId || loading) return;
+    const target = templates.find((template) => template.id === highlightedTemplateId);
+    if (!target) return;
+    setCategory("all");
+    setFavoritesOnly(false);
+    setQuery("");
+    const timer = globalThis.setTimeout(() => {
+      const card = gridRef.current?.querySelector<HTMLElement>(`[data-studio-scene-card="${CSS.escape(highlightedTemplateId)}"]`);
+      card?.scrollIntoView?.({ block: "nearest", behavior: "smooth" });
+    }, 60);
+    return () => globalThis.clearTimeout(timer);
+  }, [highlightedTemplateId, loading, templates]);
   const summaries = useMemo(() => new Map(templates.map((template) => [template.id, summarizeStudioSceneTemplate(template)])), [templates]);
   const catalog = useMemo(() => templates.map((template) => ({ ...template,
     keywords: [categories.find((entry) => entry.id === template.category)?.label ?? template.category],
@@ -81,8 +96,8 @@ export function StudioSceneTemplateBrowser({ templates, categories, loading, err
       {(query || category !== "all" || favoritesOnly) && <button type="button" className={STUDIO_CATALOG_CONTROL} onClick={reset}>필터 초기화</button>}</div>
     {!loading && visible.length === 0 && <div className="rounded-xl border border-dashed border-line p-4 text-center">
       <p className="text-sm font-medium text-fg">{creatorSub2StatusText("studio.creatorSub2.status.catalog.sceneTemplate.empty", "조건에 맞는 장면이 없어요")}</p><button type="button" onClick={reset} className={`${STUDIO_CATALOG_CONTROL} mt-2`}>전체 장면 보기</button></div>}
-    <div className="studio-catalog-grid max-h-96 overflow-y-auto overscroll-contain" data-view={preferences.state.view}>
-      {visible.map((template) => <article key={template.id} className="studio-catalog-card rounded-xl border border-line bg-card" data-studio-scene-card={template.id}>
+    <div ref={gridRef} className="studio-catalog-grid max-h-96 overflow-y-auto overscroll-contain" data-view={preferences.state.view}>
+      {visible.map((template) => <article key={template.id} className={`studio-catalog-card rounded-xl border bg-card ${highlightedTemplateId === template.id ? "border-accent ring-2 ring-accent/35" : "border-line"}`} data-studio-scene-card={template.id} data-studio-scene-highlighted={highlightedTemplateId === template.id ? "true" : undefined}>
         <button type="button" aria-label={`${template.label} 구성 미리보기`} onClick={() => setPreviewId(template.id)} className="studio-catalog-primary block w-full rounded-lg p-2 text-left focus-visible:ring-2 focus-visible:ring-accent">
           <div className="studio-catalog-thumbnail overflow-hidden rounded-lg bg-card p-1"><StudioSceneTemplateMap summary={summaries.get(template.id)!} label={template.label} /></div>
           <span className="studio-catalog-name mt-2 block truncate text-xs font-semibold text-fg">{template.label}</span>
