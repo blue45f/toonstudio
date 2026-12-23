@@ -777,4 +777,15 @@ describe("asynchronous marketplace image insertion", () => {
     pending.resolve(true);
     expect((await operation).status).toBe("stale");
   });
+  it("waits for auth session hydration and matching autosaveKey before running the deep-link", () => {
+    const bootStart = studioPageSource.indexOf("const handledDeepLinkKeyRef = useRef<string | null>(null);");
+    const bootEnd = studioPageSource.indexOf("void openAssetMarketDeepLink();", bootStart);
+    const bootGate = studioPageSource.slice(bootStart, bootEnd);
+    expect(bootStart).toBeGreaterThan(-1);
+    expect(bootEnd).toBeGreaterThan(bootStart);
+    expect(bootGate).toContain("!studioAuthReady");
+    expect(bootGate).toContain("autosaveCheckedDocumentKey !== autosaveKey");
+    expect(bootGate).toContain("hasAutosave && !autosaveRestoreBlockedReason");
+    expect(bootGate).toContain("${studioAuthUserId ?? \"guest\"}");
+  });
 });

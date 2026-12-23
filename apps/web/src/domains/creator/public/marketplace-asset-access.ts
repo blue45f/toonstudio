@@ -22,7 +22,11 @@ export {
 } from "../assets/cc0-asset-delivery";
 export {
   findStudioOriginalFreeAsset,
+  STUDIO_ORIGINAL_FREE_ASSETS,
 } from "../workspace/original-free-asset-packs";
+export {
+  STUDIO_BG3D_PROCEDURAL_STARTER_PACK_ID,
+} from "../bg3d/studio-bg3d-procedural-starter-pack";
 export {
   resolveStudioMarketplaceCc0Entry,
 } from "../assets/marketplace-cc0-assets";
