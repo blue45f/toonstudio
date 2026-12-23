@@ -797,6 +797,14 @@ describe("MarketCheckoutPage 포인트 구매", () => {
     expect(ownedResourceIds(events).has(RESOURCE_ID)).toBe(true);
   });
 
+  it("새 유료 구매 중단 사유를 결제 화면에서 명시한다", async () => {
+    useApp.setState({ userId: "user-1" });
+    api.getQuote.mockResolvedValue(quote(500, { checkoutEnabled: false, disabledReason: "commerce_native_purchase_unavailable" }));
+    render(view());
+    expect(await screen.findByText(/안전한 결제 정산 전환/)).toBeTruthy();
+    expect(api.createOrder).not.toHaveBeenCalled();
+  });
+
   it("카드 결제 공급자가 비활성 상태여도 동의 후 활동 포인트로 구매할 수 있다", async () => {
     useApp.setState({ userId: "user-1" });
     expect(useAssetPointsStore.getState().earn("auth.login.daily", "login:checkout-2").granted).toBe(true);

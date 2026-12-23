@@ -6,7 +6,7 @@ use crate::crypto::base64_encode;
 use crate::http_types::percent_encode_component;
 use crate::outbound_http::{OutboundHttpClient, OutboundRequest};
 use crate::security_middleware::ApiError;
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 
 #[derive(Clone, Default)]
 pub struct Settings {
@@ -33,11 +33,7 @@ impl Settings {
         let read = |key| get(key).unwrap_or_default().trim().to_owned();
         let first = |a, b| {
             let value = read(a);
-            if value.is_empty() {
-                read(b)
-            } else {
-                value
-            }
+            if value.is_empty() { read(b) } else { value }
         };
         let client = first("TOSS_PAYMENTS_CLIENT_KEY", "TOSS_CLIENT_KEY");
         let secret = first("TOSS_PAYMENTS_SECRET_KEY", "TOSS_SECRET_KEY");
@@ -128,6 +124,25 @@ pub(super) struct VerifiedPayment {
     pub method: Option<String>,
     pub approved_at: Option<String>,
     pub provider_mode: Option<String>,
+}
+
+// Commerce와 membership wallet은 별도 CAS 원장이다. 단일 origin을
+// 단일 writer 보증으로 간주하지 않는다. 기존 Nest authority는 이 경로를 호출하지 않는다.
+pub(super) const NATIVE_PURCHASE_DISABLED_CODE: &str = "commerce_native_purchase_unavailable";
+pub(super) const NATIVE_PURCHASE_DISABLED_REASON: &str =
+    "안전한 결제 정산 전환을 준비 중이에요. 현재 새 유료 구매를 시작할 수 없어요.";
+
+pub(super) fn require_new_native_purchase(production: bool) -> Result<(), ApiError> {
+    if production {
+        return Err(ApiError::new(
+            503,
+            json!({
+                "code": NATIVE_PURCHASE_DISABLED_CODE,
+                "message": NATIVE_PURCHASE_DISABLED_REASON,
+            }),
+        ));
+    }
+    Ok(())
 }
 
 pub(super) fn unavailable() -> ApiError {
@@ -328,15 +343,17 @@ mod tests {
         let order: CommerceOrderRecord = serde_json::from_value(json!({"id":"ord_old","userId":"viewer","titleId":"pack","amount":300,"currency":"KRW","provider":"toss","status":"DONE","paymentKey":"fixture-key","idempotencyKey":null,"createdAt":"2026-12-01T00:00:00Z","updatedAt":"2026-12-01T00:00:00Z"})).expect("old order schema reads unchanged");
         assert!(!order.provider_verified);
         assert!(order.provider_mode.is_none());
-        assert!(verify_payment(
-            &test_settings(),
-            &Fake,
-            false,
-            &order,
-            "fixture-key",
-            Action::Confirm
-        )
-        .is_err());
+        assert!(
+            verify_payment(
+                &test_settings(),
+                &Fake,
+                false,
+                &order,
+                "fixture-key",
+                Action::Confirm
+            )
+            .is_err()
+        );
         let verified = verify_payment(
             &test_settings(),
             &Fake,

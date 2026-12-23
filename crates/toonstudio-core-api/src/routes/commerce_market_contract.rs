@@ -53,7 +53,11 @@ pub fn resolve_runtime_policy(
 ) -> CommerceRuntimePolicy {
     let app_cfg = storage.get_app_config();
     let settings = &config.commerce_payment;
-    let client_key = settings.client_key(config.is_production());
+    let client_key = if config.is_production() {
+        None
+    } else {
+        settings.client_key(false)
+    };
     let provider = settings.provider();
     let provider_mode = settings.mode();
     let provider_ready = settings.checkout_enabled(config.is_production());
@@ -76,9 +80,11 @@ pub fn resolve_runtime_policy(
         provider,
         provider_mode,
         client_key,
-        checkout_enabled: paid && provider_ready,
+        checkout_enabled: paid && provider_ready && !config.is_production(),
         disabled_reason: if !paid {
             Some("현재 무료 운영 모드예요.")
+        } else if config.is_production() {
+            Some(super::commerce_payment_provider::NATIVE_PURCHASE_DISABLED_CODE)
         } else if !provider_ready {
             Some("결제 설정이 아직 준비되지 않았어요.")
         } else {

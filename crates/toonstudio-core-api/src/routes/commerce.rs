@@ -2,17 +2,17 @@
 //! 상거래(`/api/commerce/*`, `/api/admin/commerce/*`) 결제·주문·권한·웹훅·관리자 설정 핸들러.
 
 use serde::{Deserialize, Serialize};
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use std::collections::HashMap;
 use std::sync::{Mutex, MutexGuard, RwLock};
 
+use super::CoreState;
 use super::commerce_market_contract::{
     admin_cancel_order, admin_get_settings, admin_list_orders, admin_patch_settings,
     admin_set_market_price, confirm_payment_json, market_order_created_json, market_quote_json,
     project_order_public_entry, public_config_json, resolve_optional_market_info,
     resolve_runtime_policy,
 };
-use super::CoreState;
 use crate::config::ServerConfig;
 use crate::crypto::{format_iso8601_utc, random_uuid_v4, unix_timestamp_ms};
 use crate::http_types::{HttpMethod, HttpRequest, HttpResponse};
@@ -475,6 +475,7 @@ fn create_market_order(
             Some(json!({ "orderId": order.id })),
         ));
     }
+    super::commerce_payment_provider::require_new_native_purchase(config.is_production())?;
     let now_iso = format_iso8601_utc(unix_timestamp_ms());
     let order_id = format!("ord_{}", random_uuid_v4());
     let pol = resolve_runtime_policy(storage, config);

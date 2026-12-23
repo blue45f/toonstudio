@@ -31,7 +31,7 @@ import { useMarketLibrary } from "../hooks/use-market-library";
 import { useMarketResourceDetail } from "../hooks/use-market-resource-detail";
 import { useMarketStudioHandoff } from "../hooks/use-market-studio-handoff";
 import { marketLicenseMeta } from "../models/market-kind";
-import { isMarketQuoteForRecord } from "../models/market-quote";
+import { isMarketQuoteForRecord, isNativePurchaseUnavailable, nativePurchaseUnavailableMessage } from "../models/market-quote";
 
 import { getAuthUserId, useSession } from "@/domains/auth/public/session/auth-session-store";
 import { requestAuthModalOpen } from "@/domains/auth/public/session/auth-modal-intent";
@@ -591,7 +591,7 @@ function MarketCheckoutResourcePage({ id, ownerId }: { readonly id: string; read
 
                       {!quote.checkoutEnabled ? (
                         <div className="rounded-xl border border-warn/40 bg-warn/10 p-4 text-sm text-fg [word-break:keep-all]">
-                          {t("결제 서비스 준비 중이에요. 잠시 후 다시 시도해 주세요.", "Payment checkout is being set up. Please try again later.")}
+                          {isNativePurchaseUnavailable(quote) ? nativePurchaseUnavailableMessage(t) : t("결제 서비스 준비 중이에요. 잠시 후 다시 시도해 주세요.", "Payment checkout is being set up. Please try again later.")}
                         </div>
                       ) : (
                         <>

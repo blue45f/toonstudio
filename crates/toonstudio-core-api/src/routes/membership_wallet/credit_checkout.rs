@@ -3,7 +3,7 @@
 
 use std::sync::Mutex;
 
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 
 use super::catalog_and_pricing::{
     credits_for_krw, decoration_catalog_json, estimate_credits, find_decoration_credit_item,
@@ -12,15 +12,15 @@ use super::catalog_and_pricing::{
 use super::wallet_and_admin::user_created_at_ms;
 use super::wallet_ledger::GrantLotInput;
 use super::{
-    bounded_text, catalog_cache_json, coded_error, no_store_json, parse_body_object,
-    parse_safe_i64, require_user_actor, require_user_actor_coded, MarketplaceEntitlementRecord,
-    MembershipWalletLedger, PAID_OPERATIONS_DISABLED,
+    MarketplaceEntitlementRecord, MembershipWalletLedger, PAID_OPERATIONS_DISABLED, bounded_text,
+    catalog_cache_json, coded_error, no_store_json, parse_body_object, parse_safe_i64,
+    require_user_actor, require_user_actor_coded,
 };
 use crate::crypto::random_uuid_v4;
 use crate::http_types::{HttpMethod, HttpRequest, HttpResponse};
-use crate::routes::domain_store::run_ledger;
 use crate::routes::CoreState;
-use crate::security_middleware::{database_unavailable_503, ApiError, RequestContext};
+use crate::routes::domain_store::run_ledger;
+use crate::security_middleware::{ApiError, RequestContext, database_unavailable_503};
 
 pub(crate) fn handle(
     state: &CoreState,
@@ -519,6 +519,9 @@ fn handle_marketplace_credit_payment(
                 None,
             ));
         }
+        super::super::commerce_payment_provider::require_new_native_purchase(
+            state.config.is_production(),
+        )?;
         let price_credits = credits_for_krw(decision.price_krw);
         if price_credits == 0 || price_credits > 1_000_000 {
             return Err(coded_error(

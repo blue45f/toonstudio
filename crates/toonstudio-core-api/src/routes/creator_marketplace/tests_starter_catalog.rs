@@ -201,7 +201,9 @@ fn starter_catalog_paginates_all_394_and_resolves_publishers_detail_library_and_
         &rt,
         &make_req(
             HttpMethod::Get,
-            &format!("/api/creator/marketplace/resources?publisher={OFFICIAL_STARTER_ACCOUNT_ID}&limit=5"),
+            &format!(
+                "/api/creator/marketplace/resources?publisher={OFFICIAL_STARTER_ACCOUNT_ID}&limit=5"
+            ),
             vec![],
             None,
         ),
@@ -757,4 +759,187 @@ fn credit_market_settles_per_buyer_and_restores_failed_memory_transaction() {
         json!("marketplace_seller_credit_failed")
     );
     assert_eq!(*state.membership_wallet.lock().unwrap(), before_failure);
+}
+
+#[test]
+fn production_native_checkout_blocks_new_paid_orders_but_keeps_free_and_existing_access() {
+    let (mut state, _, _) = setup_starter_env();
+    let buyer = "22222222-2222-4222-8222-222222222222";
+    let mut starters = starter_records().values();
+    let existing = starters.next().unwrap();
+    let free = starters.next().unwrap();
+    let paid = starters.next().unwrap();
+    let set_paid = |state: &CoreState, paid: bool| {
+        state
+            .storage
+            .set_app_config(crate::storage_types::AppConfigRecord {
+                monetization_enabled: paid,
+                billing_mode: if paid { "paid" } else { "free" }.into(),
+                ..Default::default()
+            })
+            .unwrap();
+    };
+    let acquire = |state: &CoreState, id: &str| {
+        handle(
+            state,
+            &state.creator_marketplace,
+            &state.creator_marketplace_attachments,
+            &make_req(
+                HttpMethod::Post,
+                &format!("/api/creator/marketplace/library/acquisitions/{id}"),
+                vec![],
+                None,
+            ),
+            &user_ctx(buyer),
+        )
+    };
+    let order = |state: &CoreState, id: &str, key: &str| {
+        crate::routes::commerce::handle_with_core(
+            state,
+            &make_req(
+                HttpMethod::Post,
+                &format!("/api/commerce/market/{id}/orders"),
+                vec![],
+                Some(json!({"requestId":key,"acceptedTerms":true})),
+            ),
+            &user_ctx(buyer),
+        )
+    };
+    // 합성 live 키와 완전 격리된 outbound mock으로 기존 주문 승인·취소를 검증한다.
+    use crate::outbound_http::{
+        OutboundError, OutboundHttpClient, OutboundRequest, OutboundResponse,
+    };
+    #[derive(Default)]
+    struct FixtureProvider(Mutex<serde_json::Value>, Mutex<Vec<String>>);
+    impl OutboundHttpClient for FixtureProvider {
+        fn execute(&self, request: &OutboundRequest) -> Result<OutboundResponse, OutboundError> {
+            assert!(request
+                .url
+                .starts_with("https://api.tosspayments.com/v1/payments/"));
+            self.1.lock().unwrap().push(request.url.clone());
+            Ok(OutboundResponse {
+                status: 200,
+                headers: vec![],
+                body: self.0.lock().unwrap().to_string().into(),
+            })
+        }
+    }
+    let provider = Arc::new(FixtureProvider::default());
+    state = state.with_outbound(provider.clone());
+    state.config.commerce_payment =
+        crate::routes::commerce_payment_provider::Settings::from_env(|key| match key {
+            "TOSS_PAYMENTS_CLIENT_KEY" => Some("live_ck_fixture".into()),
+            "TOSS_PAYMENTS_SECRET_KEY" => Some("live_sk_fixture".into()),
+            "COMMERCE_PAYMENTS_ENABLED" | "PRODUCTION_TOSS_ALLOW_LIVE" => Some("true".into()),
+            "PRODUCTION_INTEGRATION_COST_POLICY" => Some("explicit-cost-enabled".into()),
+            _ => None,
+        });
+    set_paid(&state, true);
+    let o = body_json(
+        &order(&state, &existing.id, "existing-order")
+            .unwrap()
+            .unwrap(),
+    );
+    let fixture_key = "fixture-payment-key";
+    let mut result = json!({"orderId":o["orderId"],"paymentKey":fixture_key,
+        "totalAmount":300,"balanceAmount":300,"status":"DONE","currency":"KRW"});
+    *provider.0.lock().unwrap() = result.clone();
+    crate::routes::commerce::handle_with_core(
+        &state,
+        &make_req(
+            HttpMethod::Post,
+            "/api/commerce/confirm",
+            vec![],
+            Some(json!({"orderId":o["orderId"],"paymentKey":fixture_key,"amount":300})),
+        ),
+        &user_ctx(buyer),
+    )
+    .unwrap();
+    state
+        .membership_wallet
+        .lock()
+        .unwrap()
+        .paid_operations_enabled = true;
+    state.config.node_env = "production".into();
+    let cfg = body_json(
+        &crate::routes::commerce::handle_with_core(
+            &state,
+            &make_req(HttpMethod::Get, "/api/commerce/config", vec![], None),
+            &anon_ctx(),
+        )
+        .unwrap()
+        .unwrap(),
+    );
+    assert_eq!(cfg["checkoutEnabled"], false);
+    assert!(cfg["clientKey"].is_null());
+    assert_eq!(
+        cfg["disabledReason"],
+        "commerce_native_purchase_unavailable"
+    );
+    let bad =
+        order(&state, &paid.id, "new-paid").expect_api_err("production paid card unavailable");
+    assert_eq!(bad.status, 503);
+    let denied = crate::routes::membership_wallet::handle(
+        &state,
+        &state.membership_wallet,
+        &make_req(
+            HttpMethod::Post,
+            "/api/membership/marketplace/credit-payment",
+            vec![],
+            Some(json!({"releaseId":paid.id,"requestId":"new-credit"})),
+        ),
+        &user_ctx(buyer),
+    )
+    .expect_api_err("production paid credit unavailable");
+    assert_eq!(denied.status, 503);
+    let old_order = body_json(
+        &crate::routes::commerce::handle_with_core(
+            &state,
+            &make_req(HttpMethod::Get, "/api/commerce/orders", vec![], None),
+            &user_ctx(buyer),
+        )
+        .unwrap()
+        .unwrap(),
+    );
+    assert_eq!(old_order["items"][0]["orderId"], o["orderId"]);
+    assert_eq!(acquire(&state, &existing.id).unwrap().unwrap().status, 200);
+    let mut admin = state.storage.find_user_by_id(buyer).unwrap();
+    admin.id = "99999999-9999-4999-8999-999999999999".into();
+    admin.email = "admin-fixture@example.test".into();
+    admin.role = "admin".into();
+    let admin_id = admin.id.clone();
+    state.storage.create_user(admin).unwrap();
+    result["status"] = json!("CANCELED");
+    result["balanceAmount"] = json!(0);
+    *provider.0.lock().unwrap() = result;
+    let cancel = crate::routes::commerce::handle_with_core(
+        &state,
+        &make_req(
+            HttpMethod::Post,
+            &format!(
+                "/api/admin/commerce/orders/{}/cancel",
+                o["orderId"].as_str().unwrap()
+            ),
+            vec![],
+            None,
+        ),
+        &user_ctx(&admin_id),
+    )
+    .unwrap()
+    .unwrap();
+    assert_eq!(cancel.status, 200);
+    assert!(provider
+        .1
+        .lock()
+        .unwrap()
+        .iter()
+        .any(|url| url.ends_with("/cancel")));
+    assert_eq!(
+        acquire(&state, &existing.id)
+            .expect_api_err("cancelled purchase")
+            .status,
+        402
+    );
+    set_paid(&state, false);
+    assert_eq!(acquire(&state, &free.id).unwrap().unwrap().status, 200);
 }
