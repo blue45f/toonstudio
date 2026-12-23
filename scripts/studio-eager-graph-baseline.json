@@ -14,8 +14,8 @@
   },
   "entryTotals": {
     "apps/web/src/app/main.tsx": {
-      "modules": 237,
-      "bytes": 1088751
+      "modules": 235,
+      "bytes": 1065790
     },
     "apps/web/src/domains/creator/studio-legacy-editor-adapter.tsx": {
       "modules": 1671,
@@ -389,10 +389,6 @@
       "modules": 66,
       "bytes": 779049
     },
-    "apps/web/src/domains/creator/localization": {
-      "modules": 2,
-      "bytes": 23394
-    },
     "apps/web/src/domains/creator/offline": {
       "modules": 10,
       "bytes": 33808
@@ -474,8 +470,8 @@
       "bytes": 21252
     },
     "apps/web/src/domains/creator/team-collab": {
-      "modules": 13,
-      "bytes": 68520
+      "modules": 12,
+      "bytes": 67029
     },
     "apps/web/src/domains/creator/template": {
       "modules": 1,
@@ -503,7 +499,7 @@
     },
     "apps/web/src/domains/creator/wasm64": {
       "modules": 6,
-      "bytes": 51269
+      "bytes": 50798
     },
     "apps/web/src/domains/creator/workspace": {
       "modules": 221,
@@ -1474,8 +1470,6 @@
     "apps/web/src/domains/creator/live/studio-pending-stroke-admission.ts": 2,
     "apps/web/src/domains/creator/live/studio-rejected-stroke-recovery-persistence.ts": 2,
     "apps/web/src/domains/creator/live/use-studio-live-transport-auth.ts": 2,
-    "apps/web/src/domains/creator/localization/studio-i18n-loader.ts": 1,
-    "apps/web/src/domains/creator/localization/studio-i18n-priority-loader.ts": 1,
     "apps/web/src/domains/creator/offline/StudioOfflineOwnerPreview.tsx": 2,
     "apps/web/src/domains/creator/offline/StudioOfflineRuntimeBoundary.tsx": 1,
     "apps/web/src/domains/creator/offline/branch-merge/createStudioOfflineCapableResourceLeaseController.ts": 2,
@@ -1707,7 +1701,6 @@
     "apps/web/src/domains/creator/studio-colordrop-gesture.ts": 2,
     "apps/web/src/domains/creator/studio-commercial-residuals.ts": 2,
     "apps/web/src/domains/creator/studio-creator-work-project.ts": 2,
-    "apps/web/src/domains/creator/studio-cuttoon-editor/StudioBrushDeleteUndoNotice.tsx": 2,
     "apps/web/src/domains/creator/studio-cuttoon-editor/StudioCuttoonEditorCanvasColumn.tsx": 2,
     "apps/web/src/domains/creator/studio-cuttoon-editor/StudioCuttoonEditorChrome.tsx": 2,
     "apps/web/src/domains/creator/studio-cuttoon-editor/StudioCuttoonEditorHosts.tsx": 2,
@@ -1724,7 +1717,6 @@
     "apps/web/src/domains/creator/studio-cuttoon-editor/StudioInspectorFirstDisplay.tsx": 2,
     "apps/web/src/domains/creator/studio-cuttoon-editor/StudioLessonMissionBarSlot.tsx": 2,
     "apps/web/src/domains/creator/studio-cuttoon-editor/StudioMobileBackStackHost.tsx": 2,
-    "apps/web/src/domains/creator/studio-cuttoon-editor/StudioScopedWriteTargetPicker.tsx": 2,
     "apps/web/src/domains/creator/studio-cuttoon-editor/runtime/bg3d-six-pass/studio-bg3d-six-pass-copy-guard.ts": 2,
     "apps/web/src/domains/creator/studio-cuttoon-editor/runtime/bg3d-six-pass/studio-bg3d-six-pass-history-retention.ts": 2,
     "apps/web/src/domains/creator/studio-cuttoon-editor/runtime/bg3d-six-pass/studio-bg3d-six-pass-persistence-markers.ts": 2,
@@ -1939,7 +1931,6 @@
     "apps/web/src/domains/creator/team-collab/studio-scoped-write-context.ts": 2,
     "apps/web/src/domains/creator/team-collab/studio-scoped-write-mutation.ts": 2,
     "apps/web/src/domains/creator/team-collab/use-studio-scoped-save-pending.ts": 2,
-    "apps/web/src/domains/creator/team-collab/use-studio-temporal-clock.ts": 2,
     "apps/web/src/domains/creator/template/studio-template-layout-controller.ts": 2,
     "apps/web/src/domains/creator/timeline/anim-tracks.ts": 2,
     "apps/web/src/domains/creator/timeline/animated-image-filter-runtime.ts": 2,
