@@ -3,9 +3,10 @@ import type { ClipExtent, ClipLayer } from "../../../../../../packages/studio-fo
 import { applyClipTimelineTransform, type ClipTimelineTransform } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-keyframe";
 import { clipBlendMode } from "./clip-blend-mode";
 import { convertClipDocumentToStudioElements } from "./clip-convert";
-import { clipDocument, clipIds, clipLayer, stubEncoder } from "./clip-convert-test-kit";
+import { clipDocument, clipEdgeEffects, clipIds, clipLayer, stubEncoder } from "./clip-convert-test-kit";
 import { clipImageBox, clipLayerImage, clipLayerMaskSrc, clipLayerTransforms, clipMaskAlpha, type ClipImageBox, type ClipImageContext, type ClipImagePlan } from "./clip-image-convert";
 import { createClipPictures } from "./clip-layer-picture";
+import type { ClipCover } from "./clip-plane";
 import { skewDegToKonva } from "./skew";
 
 const still: ClipTimelineTransform = { center: { x: 0, y: 0 }, position: { x: 0, y: 0 }, scaleX: 1, scaleY: 1, rotationDegrees: 0 };
@@ -126,8 +127,8 @@ describe("clipMaskAlpha", () => {
   });
 });
 
-/** 가리는 것 없이 일반 합성으로 얹는다. */
-const PLAIN: ClipImagePlan = { coverOf: async () => null, blendOf: () => clipBlendMode(null) };
+/** 가리는 것 없이, 다 찬 바탕에 일반 합성으로 얹는다. */
+const PLAIN: ClipImagePlan = { coverOf: async () => null, blend: clipBlendMode(null), groundOf: async () => null };
 
 describe("clipLayerImage", () => {
   const encoded: { readonly rgba: Uint8Array; readonly width: number; readonly height: number }[] = [];
@@ -140,6 +141,7 @@ describe("clipLayerImage", () => {
       encoded.push({ rgba, width, height });
       return `${width}x${height}:${rgba[0]}`;
     },
+    pace: async () => {},
   });
   const extent: ClipExtent = { x: 2, y: 4, width: 2, height: 1 };
   const pixels = new Uint8Array(8).fill(7);
@@ -148,7 +150,7 @@ describe("clipLayerImage", () => {
   it("레이어에 든 그림과 마스크를 같은 크기의 PNG로 만들고, 싱크로 받은 것이 있으면 그것을 쓴다", async () => {
     encoded.length = 0;
     const layer = clipLayer({ index: 0, kind: "raster", extent, pixels, mask });
-    expect(await clipLayerImage(layer, context([layer]), new Set(), PLAIN)).toEqual({ src: "2x1:7", maskSrc: "2x1:255", box: { x: 1, y: 2, width: 1, height: 0.5, rotation: 0 }, blend: clipBlendMode(null) });
+    expect(await clipLayerImage(layer, context([layer]), new Set(), PLAIN)).toEqual({ src: "2x1:7", maskSrc: "2x1:255", box: { x: 1, y: 2, width: 1, height: 0.5, rotation: 0 }, blend: clipBlendMode(null), opacity: 1, isEdged: false });
     expect(encoded.map(({ rgba }) => [...rgba])).toEqual([[...pixels], [255, 255, 255, 9, 255, 255, 255, 8]]);
 
     encoded.length = 0;
@@ -156,6 +158,58 @@ describe("clipLayerImage", () => {
     const media = new Map([[0, { pixels: { extent, data: new Uint8Array(8).fill(3) }, mask: { extent, data: new Uint8Array([1, 2]) } }]]);
     expect((await clipLayerImage(streamed, context([streamed], media), new Set(), PLAIN))?.src).toBe("2x1:3");
     expect([...encoded[1]!.rgba]).toEqual([255, 255, 255, 1, 255, 255, 255, 2]);
+  });
+
+  it("테두리를 두를 곳이 없는 그림은 불투명도를 요소에 남긴다", async () => {
+    const layer = clipLayer({ index: 0, kind: "raster", extent, pixels: new Uint8Array(8), opacity: 0.5, ...clipEdgeEffects() });
+    expect(await clipLayerImage(layer, context([layer]), new Set(), PLAIN)).toMatchObject({ opacity: 0.5, isEdged: false });
+    const drawn = { ...layer, pixels: new Uint8Array(8).fill(255) };
+    expect(await clipLayerImage(drawn, context([drawn]), new Set(), PLAIN)).toMatchObject({ opacity: 1, isEdged: true });
+  });
+
+  describe("알파를 색에 넣어 얹는 그림", () => {
+    /** 가로 4, 세로 2인 흰 그림. 왼쪽 위는 (2, 4)이다. */
+    const wide = clipLayer({ index: 0, kind: "raster", extent: { x: 2, y: 4, width: 4, height: 2 }, pixels: new Uint8Array(32).fill(255), opacity: 0.4 });
+    /** 캔버스 2px마다 한 칸인 바탕. (2, 4)의 칸만 차 있다. */
+    const ground: ClipCover = { grid: { step: 2, width: 4, height: 4, density: 1 }, plane: Uint8Array.from({ length: 16 }, (_value, cell) => (cell === 2 * 4 + 1 ? 255 : 0)) };
+    const glow = (asked: string[] = []): ClipImagePlan => ({
+      ...PLAIN,
+      blend: clipBlendMode("glow-dodge", true),
+      groundOf: async () => {
+        asked.push("바탕");
+        return ground;
+      },
+    });
+    /** 그림의 화소마다 색과 알파. */
+    const drawnWith = async (layer: ClipLayer, plan: ClipImagePlan): Promise<readonly (readonly [number, number])[]> => {
+      encoded.length = 0;
+      await clipLayerImage(layer, context([layer]), new Set(), plan);
+      const { rgba } = encoded[0]!;
+      return Array.from({ length: rgba.length / 4 }, (_value, pixel) => [rgba[pixel * 4]!, rgba[pixel * 4 + 3]!] as const);
+    };
+    const [full, empty] = [[102, 255], [255, 102]] as const;
+
+    it("화소마다 놓일 자리의 바탕이 차 있는지 보고 바꾼다", async () => {
+      expect(await drawnWith(wide, glow())).toEqual([full, full, empty, empty, full, full, empty, empty]);
+      expect(await drawnWith(wide, { ...glow(), groundOf: async () => null })).toEqual(new Array(8).fill(full));
+      // 가로 2, 세로 4인 그림은 아래쪽 두 줄이 비어 있는 칸에 놓인다.
+      expect(await drawnWith({ ...wide, extent: { x: 2, y: 4, width: 2, height: 4 } }, glow())).toEqual([full, full, full, full, empty, empty, empty, empty]);
+    });
+
+    it("키프레임으로 옮긴 그림은 옮긴 자리의 바탕을 본다", async () => {
+      const moved = { ...wide, transform: { ...still, center: { x: 2, y: 4 }, position: { x: 0, y: 4 } } };
+      expect(await drawnWith(moved, glow())).toEqual([empty, empty, full, full, empty, empty, full, full]);
+      const flipped = { ...wide, transform: { ...still, center: { x: 4, y: 4 }, position: { x: 4, y: 4 }, scaleX: -1 } };
+      expect(await drawnWith(flipped, glow())).toEqual([empty, empty, full, full, empty, empty, full, full]);
+    });
+
+    it("색을 그대로 두면 바탕을 묻지 않는다", async () => {
+      const asked: string[] = [];
+      expect(await drawnWith(wide, { ...glow(asked), blend: clipBlendMode("multiply", true) })).toEqual(new Array(8).fill([255, 255]));
+      expect(asked).toEqual([]);
+      await drawnWith(wide, glow(asked));
+      expect(asked).toEqual(["바탕"]);
+    });
   });
 
   it("그림이나 마스크를 읽지 못했으면 만들지 않는다", async () => {

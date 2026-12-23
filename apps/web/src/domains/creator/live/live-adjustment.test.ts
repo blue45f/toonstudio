@@ -135,21 +135,103 @@ describe("recovered graph review regressions", () => {
     const overElement = buildStudioLiveAdjustmentRenderTree([image("ink"), adjustment, clipped("shade")], () => true);
     expect(overElement[1]).toMatchObject({ kind: "content", clipBase: { kind: "adjustment-el", children: [{ id: "ink" }] } });
   });
-  it("아래 하나에만 거는 보정은 묶음의 기준을 바꾸지 않는다", () => {
+  it("아래 하나에만 거는 보정 위의 요소는 보정하기 전의 그림으로 자른다", () => {
     const correction = { ...invert(), adjustmentLayer: { version: 1 as const, scope: "clip-previous" as const } };
     const tree = buildStudioLiveAdjustmentRenderTree([image("ink"), correction, { ...image("shade"), clipBelow: true }], () => true);
     expect(tree[0]).toMatchObject({ kind: "adjustment", children: [{ id: "ink" }] });
-    // 기준은 보정 전의 그림이다. 화면은 위치로 그 그림을 찾아 마스크로 쓴다.
-    expect(tree[1]).toMatchObject({ kind: "content", id: "shade" });
-    expect(tree[1]).not.toHaveProperty("clipBase");
+    expect(tree[1]).toMatchObject({ kind: "content", id: "shade", clipBase: { kind: "content", id: "ink" } });
   });
   it("includes the content-layer master once in root adjustment scope but not an isolated folder", () => {
-    const tree = buildStudioLiveAdjustmentRenderTree([image("ink"), invert()], () => true, "master");
+    const tree = buildStudioLiveAdjustmentRenderTree([image("ink"), invert()], () => true, { underlayId: "master" });
     expect(tree).toHaveLength(1);
     expect(tree[0]).toMatchObject({ kind: "adjustment", children: [{ kind: "underlay", id: "master" }, { id: "ink" }] });
-    const folder = buildStudioLiveAdjustmentRenderTree([{ ...image("ink"), groupId: "folder" }, { ...invert(), groupId: "folder" }], () => true, "master");
+    const folder = buildStudioLiveAdjustmentRenderTree([{ ...image("ink"), groupId: "folder" }, { ...invert(), groupId: "folder" }], () => true, { underlayId: "master" });
     expect(folder[0]).toEqual({ kind: "underlay", id: "master" });
     expect(folder[1]).toMatchObject({ kind: "group", children: [{ children: [{ id: "ink" }] }] });
+  });
+  it("그룹은 보정이 걸릴 때만 묶는다", () => {
+    const inGroup = (element: El, groupId: string): El => ({ ...element, groupId });
+    const shade: El = { ...image("shade"), clipBelow: true };
+    const build = (...elements: readonly El[]) => buildStudioLiveAdjustmentRenderTree(elements, () => true);
+    // 묶음은 그룹을 넘어 이어질 수 있다. 그룹을 노드로 묶으면 화면이 묶음을 한 장으로 합치지 못한다.
+    expect(build(inGroup(image("ink"), "a"), inGroup(shade, "a"), image("top"))).toMatchObject([
+      { kind: "content", id: "ink" }, { kind: "content", id: "shade", clipBase: { id: "ink" } }, { kind: "content", id: "top" },
+    ]);
+    expect(build(image("back"), inGroup(image("ink"), "a"), inGroup(invert(), "a"), inGroup(image("top"), "a"), image("front"))).toMatchObject([
+      { id: "back" }, { kind: "group", id: "a", children: [{ kind: "adjustment", children: [{ id: "ink" }] }, { id: "top" }] }, { id: "front" },
+    ]);
+    // 그룹 바로 위에 클리핑한 보정은 그룹의 맨 위 요소가 아니라 그룹 전체에 걸린다.
+    const onGroup = { ...invert(), adjustmentLayer: { version: 1 as const, scope: "clip-previous" as const } };
+    expect(build(image("back"), inGroup(image("ink"), "a"), inGroup(image("top"), "a"), onGroup)).toMatchObject([
+      { id: "back" }, { kind: "adjustment", children: [{ kind: "group", children: [{ id: "ink" }, { id: "top" }] }] },
+    ]);
+  });
+  it("합성 폴더는 노드 하나가 되고, 폴더를 기준으로 자른 것은 그 노드를 가리킨다", () => {
+    const groups = [
+      { id: "lines", name: "선", compositePath: [{ id: "drawing", blendMode: "multiply" }] },
+      { id: "paint", name: "색", compositePath: [{ id: "drawing", blendMode: "multiply" }, { id: "paint", opacity: 0.5 }] },
+    ];
+    const elements: El[] = [
+      image("back"), { ...image("pen"), groupId: "lines" }, { ...image("red"), groupId: "paint" }, { ...invert(), groupId: "paint" },
+      { ...image("ink"), groupId: "lines" }, { ...image("light"), clipBelow: true },
+    ];
+    const tree = buildStudioLiveAdjustmentRenderTree(elements, () => true, { groups });
+    expect(tree).toMatchObject([
+      { kind: "content", id: "back" },
+      { kind: "folder", id: "drawing", children: [
+        { kind: "content", id: "pen" },
+        // 폴더 안의 보정은 그 폴더의 것에만 걸린다. 바깥 폴더의 선에는 닿지 않는다.
+        { kind: "folder", id: "paint", folder: { opacity: 0.5 }, children: [{ kind: "adjustment", children: [{ id: "red" }] }] },
+        { kind: "content", id: "ink" },
+      ] },
+      { kind: "content", id: "light", clipBase: { kind: "folder", id: "drawing" } },
+    ]);
+    expect(tree[2]).toHaveProperty("clipBase", tree[1]);
+  });
+  it("클리핑한 합성 폴더는 기준을 가리키고, 폴더 위의 보정은 폴더 앞에 놓인 그룹까지 묶지 않는다", () => {
+    const groups = [{ id: "sheet", name: "한 장", compositePath: [{ id: "sheet", blendMode: "multiply", clipBelow: true }] }];
+    const [ink, pen, red]: El[] = [{ ...image("ink"), groupId: "a" }, { ...image("pen"), groupId: "sheet" }, { ...image("red"), groupId: "a" }];
+    const build = (...elements: readonly El[]) => buildStudioLiveAdjustmentRenderTree(elements, () => true, { groups });
+    expect(build(ink!, pen!)).toMatchObject([{ id: "ink" }, { kind: "folder", id: "sheet", clipBase: { id: "ink" } }]);
+    // 바로 아래 하나에만 거는 보정은 폴더 한 장을 받고, 그 한 장을 폴더의 합성 모드로 얹는다.
+    const onFolder = { ...invert(), adjustmentLayer: { version: 1 as const, scope: "clip-previous" as const } };
+    expect(build(ink!, pen!, onFolder)).toMatchObject([{ kind: "content", id: "ink" }, { kind: "adjustment", composite: "multiply", children: [{ kind: "folder", id: "sheet" }] }]);
+    // 폴더를 사이에 두고 갈라진 그룹에서는 보정이 폴더 아래까지 내려가지 않는다.
+    expect(build(ink!, pen!, red!, { ...invert(), groupId: "a" })).toMatchObject([
+      { kind: "content", id: "ink" }, { kind: "folder", id: "sheet" }, { kind: "group", id: "a", children: [{ kind: "adjustment", children: [{ id: "red" }] }] },
+    ]);
+  });
+  it("클리핑한 보정은 바로 아래에 깔린 마스터 페이지를 거두지 않는다", () => {
+    const onMaster = { ...invert(), adjustmentLayer: { version: 1 as const, scope: "clip-previous" as const } };
+    expect(buildStudioLiveAdjustmentRenderTree([onMaster], () => true, { underlayId: "master" })).toMatchObject([
+      { kind: "underlay", id: "master" }, { kind: "adjustment", children: [] },
+    ]);
+  });
+  it("보이는 것이 없는 합성 폴더는 그리지 않고, 떨어져 놓인 같은 폴더는 이름이 겹치지 않는다", () => {
+    const groups = [{ id: "a", name: "가", compositePath: [{ id: "sheet" }] }];
+    const inSheet = (id: string, hidden = false): El => ({ ...image(id), groupId: "a", ...(hidden ? { hidden } : {}) });
+    const build = (...elements: readonly El[]) => buildStudioLiveAdjustmentRenderTree(elements, (element) => !element.hidden, { groups });
+    expect(build(inSheet("ink", true), { ...image("light"), clipBelow: true })).toMatchObject([{ id: "light" }]);
+    expect(build(inSheet("ink", true), { ...image("light"), clipBelow: true })[0]).not.toHaveProperty("clipBase");
+    expect(build(inSheet("ink"), image("top"), inSheet("pen")).map(({ id }) => id)).toEqual(["sheet", "top", "sheet:1"]);
+  });
+  it("그림의 고침 번호는 폴더의 설정과 기준까지 담고, 같은 나무에 나온 기준은 이름만 적는다", () => {
+    const [ink, pen] = [image("ink"), image("pen")].map((element): El => ({ ...element, groupId: "a" }));
+    const light: El = { ...image("light"), clipBelow: true };
+    const sheet = (opacity: number) => [{ id: "a", name: "가", compositePath: [{ id: "sheet", opacity }] }];
+    const [half, faint] = [sheet(0.5), sheet(0.2)];
+    const revisionsOf = (groups: typeof half, ...elements: readonly El[]) =>
+      buildStudioLiveAdjustmentRenderTree(elements, () => true, { groups }).map((node) => studioLiveAdjustmentRenderRevision(node));
+    const before = revisionsOf(half!, ink!, pen!, light);
+    expect(revisionsOf(half!, ink!, pen!, light)).toEqual(before);
+    // 폴더를 고치면 폴더로 자른 요소의 그림도 달라진다.
+    for (const after of [revisionsOf(faint!, ink!, pen!, light), revisionsOf(half!, ink!, { ...pen! }, light)]) {
+      expect(after[0]).not.toBe(before[0]);
+      expect(after[1]).not.toBe(before[1]);
+    }
+    const [folded] = revisionsOf(half!, ink!, pen!, light, invert());
+    expect(folded).toContain(`${before[0]},`);
+    expect(folded!.split(before[0]!)).toHaveLength(2);
   });
   it("keys immutable revisions without reading multi-megabyte source strings", () => {
     const source = image("source");

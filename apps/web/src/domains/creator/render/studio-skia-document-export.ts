@@ -7,6 +7,7 @@ import { resolveStudioPaperGrainVisibleV1 } from "../brush/studio-paper-grain-vi
 import { studioPageCanvasWidth } from "../canvas/studio-page-canvas-size";
 import type { El } from "../studio-element-model";
 import { isEffectivelyHidden } from "../layer/layers";
+import { hasStudioCompositeFolder } from "../layer/studio-clip-base";
 import { composeMasterRenderElements } from "../workspace/master-page";
 import type { PageState } from "../project/page-state";
 import { parseSupportedCssColorToIR } from "./studio-document-scene-lower";
@@ -197,6 +198,7 @@ export async function captureStudioSkiaDocumentForExport(
   }
 
   const elements = visibleExportElements(page, input.masterElements ?? []);
+  if (hasStudioCompositeFolder(elements, page.groups ?? [])) return { status: "unsupported", reason: "composite-folder" };
   const projector = createStudioSkiaDocumentProjector();
   let projection: StudioSkiaSpecialistDocumentProjection | null = null;
   let renderer: SkiaDocumentRenderer | null = null;

@@ -38,6 +38,27 @@ describe("StudioAdjustmentLayerInspector", () => {
     );
   });
 
+  it("색조·채도·명도를 밝기 기준과 명도 기준 가운데 어느 쪽으로 계산할지 고른다", () => {
+    const onUpdateLayer = vi.fn();
+    const layer: StudioAdjustmentLayerSpec = {
+      id: "adj-hue", name: "색조 보정", adjustment: "hsl", parameters: { hue: 10, saturation: -20, lightness: 5 },
+      enabled: true, opacity: 1, blendMode: "source-over", clipToBelow: false,
+    };
+    const inspector = (parameters: StudioAdjustmentLayerSpec["parameters"]) => (
+      <StudioAdjustmentLayerInspector layers={[{ ...layer, parameters }]} selectedLayerId="adj-hue" onAddLayer={vi.fn()} onUpdateLayer={onUpdateLayer} onRemoveLayer={vi.fn()} />
+    );
+    const pressed = () => ["밝기 기준 (HSL)", "명도 기준 (HSV)"].map((name) => screen.getByRole("button", { name }).getAttribute("aria-pressed"));
+    const { rerender } = render(inspector(layer.parameters));
+    expect(pressed()).toEqual(["true", "false"]);
+    fireEvent.click(screen.getByRole("button", { name: "명도 기준 (HSV)" }));
+    expect(onUpdateLayer).toHaveBeenLastCalledWith("adj-hue", expect.objectContaining({ parameters: { hue: 10, saturation: -20, lightness: 5, colorModel: "hsv" } }));
+
+    rerender(inspector({ ...layer.parameters, colorModel: "hsv" }));
+    expect(pressed()).toEqual(["false", "true"]);
+    fireEvent.click(screen.getByRole("button", { name: "밝기 기준 (HSL)" }));
+    expect(onUpdateLayer).toHaveBeenLastCalledWith("adj-hue", expect.objectContaining({ parameters: expect.objectContaining({ colorModel: "hsl" }) }));
+  });
+
   it("선택된 톤 커브·클리핑·불투명도·PSD 직렬화를 비파괴로 갱신한다", () => {
     const layers: StudioAdjustmentLayerSpec[] = [
       {

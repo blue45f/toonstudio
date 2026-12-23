@@ -108,8 +108,10 @@ function renderMaskCoverage(
   }
 }
 
-export function StudioAdjustmentElGroup({ element, width, height, cacheKey, pixelRatio = 1, children }: {
+export function StudioAdjustmentElGroup({ element, composite = "source-over", width, height, cacheKey, pixelRatio = 1, children }: {
   element: AdjustmentElement;
+  /** 보정한 그림을 아래 그림에 얹는 합성 모드. 바로 아래 요소에 클리핑된 조정이면 그 요소의 것이다. */
+  composite?: string;
   width: number;
   height: number;
   cacheKey: string;
@@ -208,5 +210,5 @@ export function StudioAdjustmentElGroup({ element, width, height, cacheKey, pixe
       node.filters([]);
     };
   }, [cacheKey, width, height, pixelRatio, element.maskEnabled, element.maskSrc]);
-  return <Group ref={ref}>{children}</Group>;
+  return <Group ref={ref} globalCompositeOperation={composite as GlobalCompositeOperation}>{children}</Group>;
 }

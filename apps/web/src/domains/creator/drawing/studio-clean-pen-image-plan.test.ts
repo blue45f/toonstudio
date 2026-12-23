@@ -49,6 +49,10 @@ describe("선 정리 결과의 원자적 원본 보존 계획", () => {
     expect(studioCleanPenImageAdmission({ ...context,
       elements: [source, { ...sibling, groupId: "another-group", clipBelow: true }] }))
       .toMatchObject({ status: "refused", reason: "clipped" });
+    const folded = (clipBelow: boolean) => studioCleanPenImageAdmission({ ...context,
+      groups: [...context.groups, { id: "sheet", name: "폴더", compositePath: [{ id: "folder", clipBelow }] }] });
+    expect(folded(true)).toMatchObject({ status: "refused", reason: "clipped" });
+    expect(folded(false).status).toBe("ready");
   });
   it("애니메이션 표시 또는 GIF 데이터는 단일 PNG 편집으로 바꾸지 않는다", () => {
     const { context, source } = cleanPenImageContext();

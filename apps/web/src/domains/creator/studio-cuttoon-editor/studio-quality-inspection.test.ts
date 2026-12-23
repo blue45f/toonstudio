@@ -73,7 +73,7 @@ describe("studio quality inspection", () => {
     const image = (id: string, extra: Partial<Extract<El, { type: "image" }>> = {}): El => ({
       id, type: "image", src: "data:image/png;base64,AA==", x: 0, y: 0, width: 100, height: 100, rotation: 0, ...extra,
     });
-    const orphans = (elements: readonly El[]) => inspectStudioQuality({ pages: [page(elements)] }, { textMeasurer: deterministicMeasurer })
+    const orphans = (elements: readonly El[], groups?: PageState["groups"]) => inspectStudioQuality({ pages: [page(elements, { groups })] }, { textMeasurer: deterministicMeasurer })
       .issues.filter((issue) => issue.code === "ORPHAN_CLIPPING_LAYER").map((issue) => issue.elementId).sort();
     const run = [image("shade", { clipBelow: true }), image("light", { clipBelow: true })];
 
@@ -81,6 +81,15 @@ describe("studio quality inspection", () => {
     // 둘째 레이어의 바로 아래에는 보이는 레이어가 있다. 그래도 자를 기준은 숨긴 레이어다.
     expect(orphans([image("ink", { hidden: true }), ...run])).toEqual(["light", "shade"]);
     expect(orphans(run)).toEqual(["light", "shade"]);
+
+    // 폴더를 기준으로 자른 묶음은 폴더에 보이는 레이어가 하나라도 남아 있으면 온전하다.
+    const drawing = (hidden: boolean) => [image("ink", { groupId: "drawing", hidden: true }), image("paint", { groupId: "drawing", hidden })];
+    const folder = [{ id: "drawing", name: "그림", compositePath: [{ id: "sheet" }] }];
+    expect(orphans([...drawing(false), ...run], folder)).toEqual([]);
+    expect(orphans([...drawing(true), ...run], folder)).toEqual(["light", "shade"]);
+    // 폴더가 아니면 맨 위에 있는 레이어 하나가 기준이다.
+    const paper = [image("ink"), image("paint", { hidden: true })];
+    expect(orphans([...paper, ...run])).toEqual(["light", "shade"]);
   });
 
   it("reports damaged document identities, geometry, and missing raster sources", () => {

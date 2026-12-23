@@ -169,6 +169,32 @@ describe("PSD 내보내기 조정 레이어 라운드트립 (exportPagePsd 경�
     });
   });
 
+  it("명도 기준(HSV) 색조/채도는 값을 그대로 적고 Photoshop의 색이 다를 수 있다고 알린다", async () => {
+    const hue = (parameters: Record<string, number | string>): PsdExportEl => ({
+      id: "adj-hue", type: "adjustment", x: 0, y: 0, width: 16, height: 24,
+      name: "색조 보정", adjustment: "hsl", parameters, clipToBelow: false,
+    });
+    const result = await exportPagePsd(stage, [hue({ hue: 12, saturation: -40, lightness: 33, colorModel: "hsv" })], 16, 24, 1, { scale: 1 });
+    expect(result.skipped).toEqual([expect.stringMatching(/색조 보정: 명도 기준\(HSV\)으로 계산한 .*Photoshop/u)]);
+    const psd = readPsd(await result.blob.arrayBuffer(), { useImageData: true, skipCompositeImageData: true });
+    expect(psd.children![0]!.adjustment).toMatchObject({ type: "hue/saturation", master: { hue: 12, saturation: -40, lightness: 33 } });
+
+    // 색조만 돌리거나 밝기 기준(HSL)이면 Photoshop과 같은 계산이다.
+    for (const parameters of [{ hue: 12, saturation: 0, lightness: 0, colorModel: "hsv" }, { hue: 12, saturation: -40, lightness: 33, colorModel: "hsl" }]) {
+      expect((await exportPagePsd(stage, [hue(parameters)], 16, 24, 1, { scale: 1 })).skipped).toEqual([]);
+    }
+  });
+
+  it("레벨의 소수점은 PSD가 적는 정수로 반올림한다", async () => {
+    const parameters = { rgbShadowInput: 33.61, rgbHighlightInput: 249.5, rgbShadowOutput: 0.4, rgbHighlightOutput: 199.8, rgbMidtoneInput: 0.804 };
+    const levels: PsdExportEl = { id: "adj-levels", type: "adjustment", x: 0, y: 0, width: 16, height: 24, name: "레벨 보정", adjustment: "levels", parameters, clipToBelow: false };
+    const result = await exportPagePsd(stage, [levels], 16, 24, 1, { scale: 1 });
+    const psd = readPsd(await result.blob.arrayBuffer(), { useImageData: true, skipCompositeImageData: true });
+    expect(convertPsdAdjustmentLayer(psd.children![0]!.adjustment!)).toMatchObject({
+      parameters: { rgbShadowInput: 34, rgbHighlightInput: 250, rgbShadowOutput: 0, rgbHighlightOutput: 200, rgbMidtoneInput: 0.8 },
+    });
+  });
+
   it("PSD 대응 종류가 없는 조정 레이어는 레이어를 만들지 않고 dropped 로 기록한다", async () => {
     const labOnly: PsdExportEl[] = [{
       id: "adj-lab", type: "adjustment", x: 0, y: 0, width: 16, height: 24,

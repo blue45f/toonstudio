@@ -14,7 +14,8 @@
  *  - levels/curves/color-balance/channel-mixer/gradient-map: PSD 파라미터를
  *    전용 엔진의 구조체로 번역해 위임한다(아래 번역 규칙 참조).
  *  - hsl: 마스터 색조/채도/명도만 적용한다(범위별 조정은 변환 단계 고지대로
- *    파라미터 보존 전용 — B4 대응표의 근사 판정과 일치).
+ *    파라미터 보존 전용 — B4 대응표의 근사 판정과 일치). `colorModel`이
+ *    "hsv"면 밝기 대신 명도로 계산한다(`.clip`의 색상·채도·명도 보정).
  *  - 마스크: 요소에 실물 마스크 픽셀(maskSrc에서 디코드한 커버리지)이
  *    공급되면 픽셀별 반영 비율에 곱한다. maskHash만으로는 픽셀을 복원할
  *    수 없어 적용 대상이 아니다(아래 AdjustmentMaskCoverage 참조).
@@ -39,10 +40,12 @@ import {
   type StudioAdjustmentParameters,
 } from "../filter/studio-adjustment-executor";
 import type { StudioAdjustmentKind } from "../filter/studio-adjustment-effect-graph";
+import { applyStudioHsvAdjustment } from "../filter/studio-hsv-adjustment";
 import { applyChannelMixer, type ChannelMixer, type MixerChannel } from "../workspace/channel-mixer";
 import { applyColorBalance, type ColorBalance } from "../studio-color-balance";
 import { applyCurveChannels, DEFAULT_CURVE, type CurvePoint } from "../workspace/curves";
 import type { StudioImageDataLike } from "../filter/filters";
+import { blendExtendedRgb, isStudioExtendedLayerBlendModeId, type StudioExtendedLayerBlendModeId } from "../studio-extended-blend";
 import { applyGradientMap, type GradientMap, type GradientStop } from "../workspace/gradient-map";
 import { applyLevelsChannels, type LevelsParams } from "../workspace/levels";
 import { hslToRgb, rgbToHsl } from "../workspace/selective-hsl";
@@ -50,6 +53,7 @@ import type { El } from "../studio-element-model";
 import type { StudioLiveAdjustmentRenderTree } from "../live/live-adjustment";
 import { buildStudioLiveAdjustmentRenderTree } from "../live/live-adjustment";
 
+import type { LayerGroup } from "./layers";
 import { adjustmentSpecFromEl, type AdjustmentElement } from "./studio-adjustment-layer-elements";
 
 // ── 파라미터 읽기 보조 ────────────────────────────────────────────────────────
@@ -234,6 +238,10 @@ function applyHslMasterFromPsdParameters(
   const hue = clamp(numParam(parameters, "hue") ?? 0, -180, 180);
   const saturation = clamp(numParam(parameters, "saturation") ?? 0, -100, 100);
   const lightness = clamp(numParam(parameters, "lightness") ?? 0, -100, 100);
+  if (parameters.colorModel === "hsv") {
+    applyStudioHsvAdjustment(img, { hue, saturation, value: lightness });
+    return;
+  }
   if (hue === 0 && saturation === 0 && lightness === 0) return;
   const shift = (value: number, amount: number): number =>
     amount >= 0 ? value + (1 - value) * (amount / 100) : value + value * (amount / 100);
@@ -292,10 +300,12 @@ export function applyAdjustmentKindPixels(
 
 // ── 블렌드·불투명도 합성 (런타임 패스 합성과 같은 규칙) ───────────────────────
 
-export type AdjustmentCompositeBlendMode =
+type CanvasBlendMode =
   | "normal" | "multiply" | "screen" | "overlay" | "soft-light" | "hard-light"
   | "darken" | "lighten" | "color-dodge" | "color-burn" | "difference"
   | "exclusion" | "hue" | "saturation" | "color" | "luminosity";
+
+export type AdjustmentCompositeBlendMode = CanvasBlendMode | StudioExtendedLayerBlendModeId;
 
 const BLEND_MODES: ReadonlySet<string> = new Set([
   "multiply", "screen", "overlay", "soft-light", "hard-light", "darken",
@@ -308,6 +318,7 @@ export function resolveAdjustmentCompositeBlendMode(
   raw: string | undefined,
 ): AdjustmentCompositeBlendMode {
   if (!raw || raw === "source-over" || raw === "normal") return "normal";
+  if (isStudioExtendedLayerBlendModeId(raw)) return raw;
   return BLEND_MODES.has(raw) ? (raw as AdjustmentCompositeBlendMode) : "normal";
 }
 
@@ -370,7 +381,7 @@ function setSaturation(
 }
 
 function blendChannel(
-  mode: Exclude<AdjustmentCompositeBlendMode, "color" | "luminosity" | "hue" | "saturation">,
+  mode: Exclude<CanvasBlendMode, "color" | "luminosity" | "hue" | "saturation">,
   base: number,
   blend: number,
 ): number {
@@ -421,6 +432,7 @@ export function blendAdjustmentRgb(
   base: readonly [number, number, number],
   blend: readonly [number, number, number],
 ): [number, number, number] {
+  if (isStudioExtendedLayerBlendModeId(mode)) return blendExtendedRgb(mode, base, blend);
   if (mode === "hue") {
     return setLuminance(
       setSaturation(blend, saturationOf(base[0], base[1], base[2])),
@@ -607,6 +619,8 @@ export interface ExecuteAdjustmentCompositeInput {
    * 그 조정은 마스크 없이 전체 적용된다(기존 동작).
    */
   readonly maskCoverageFor?: (element: AdjustmentElement) => AdjustmentMaskCoverage | undefined;
+  /** 요소가 든 그룹. 합성 폴더가 적힌 그룹의 요소는 먼저 한 장으로 합친다. */
+  readonly groups?: readonly LayerGroup[];
 }
 
 export interface ExecuteAdjustmentCompositeResult {
@@ -632,6 +646,7 @@ export function executeAdjustmentElComposite(
   const tree = buildStudioLiveAdjustmentRenderTree(
     elements,
     input.visible ?? ((element) => element.hidden !== true),
+    { groups: input.groups },
   );
   const evaluate = (nodes: readonly StudioLiveAdjustmentRenderTree[]): StudioImageDataLike => {
     let acc = transparentBuffer(input.width, input.height);
@@ -662,9 +677,16 @@ export function executeAdjustmentElComposite(
         acc = compositeSourceOver(acc, imageData);
         continue;
       }
-      let content = input.renderContent(node.element, node.index);
-      assertBufferSize(content, input.width, input.height, node.id);
-      content = cloneImageData(content);
+      let content: StudioImageDataLike;
+      if (node.kind === "folder") {
+        content = evaluate(node.children);
+        const { opacity = 1 } = node.folder;
+        for (let i = 3; opacity < 1 && i < content.data.length; i += 4) content.data[i] = content.data[i]! * opacity;
+      } else {
+        content = input.renderContent(node.element, node.index);
+        assertBufferSize(content, input.width, input.height, node.id);
+        content = cloneImageData(content);
+      }
       if (node.clipBase) {
         // 호스트(ClipMaskGroup)의 source-in 규칙과 동일: 베이스 합성의 알파로만 자른다.
         const baseBuffer = evaluate([node.clipBase]);

@@ -26,7 +26,7 @@ import {
   hasContiguousLayerGroups,
   missingLayerGroupIds,
 } from "./layer/layers";
-import { studioElementClipBases } from "./layer/studio-clip-base";
+import { studioClipOrphanIndexes } from "./layer/studio-clip-base";
 import { normalizePageReviewState } from "./studio-page-review";
 
 import type {
@@ -1216,7 +1216,7 @@ export function inspectStudioQuality(
     let visibleElementCount = 0;
     let hiddenMeaningfulCount = 0;
 
-    const clipBases = studioElementClipBases(page.elements);
+    const clipOrphans = studioClipOrphanIndexes(page.elements, groups, (element) => effectiveHidden(element, page));
     for (let elementIndex = 0; elementIndex < page.elements.length; elementIndex += 1) {
       const sourceElement = page.elements[elementIndex]!;
       const invalidText =
@@ -1370,22 +1370,18 @@ export function inspectStudioQuality(
         });
       }
 
-      if (el.clipBelow) {
-        // 묶음의 둘째 요소부터는 바로 아래가 아니라 묶음의 기준이 보여야 한다.
-        const base = page.elements[clipBases[elementIndex] ?? -1];
-        if (!base || effectiveHidden(base, page) || (el.groupId ?? null) !== (base.groupId ?? null)) {
-          add({
-            code: "ORPHAN_CLIPPING_LAYER",
-            category: "layer",
-            severity: "error",
-            title: "클리핑 기준 레이어 누락",
-            message: `${pageName}의 클리핑 레이어 아래에 쓸 수 있는 기준 레이어가 없어요.`,
-            remediation: "클리핑을 해제하거나 같은 그룹에서 기준 레이어 바로 위로 이동하세요.",
-            pageId: page.id,
-            pageIndex,
-            elementId: el.id,
-          });
-        }
+      if (clipOrphans.has(elementIndex)) {
+        add({
+          code: "ORPHAN_CLIPPING_LAYER",
+          category: "layer",
+          severity: "error",
+          title: "클리핑 기준 레이어 누락",
+          message: `${pageName}의 클리핑 레이어 아래에 쓸 수 있는 기준 레이어가 없어요.`,
+          remediation: "클리핑을 해제하거나 같은 그룹에서 기준 레이어 바로 위로 이동하세요.",
+          pageId: page.id,
+          pageIndex,
+          elementId: el.id,
+        });
       }
 
       if (el.type === "image") inspectImageAsset(page, pageIndex, el, add);

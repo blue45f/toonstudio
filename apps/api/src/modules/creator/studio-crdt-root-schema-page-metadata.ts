@@ -1,3 +1,4 @@
+import { isStudioCompositePath } from "@toonstudio/contracts/studio-composite-folder";
 import { isBoundedStudioCrdtId } from "./studio-crdt-identifiers";
 import {
   STUDIO_CRDT_LAYER_GROUP_ROOT_PREFIX,
@@ -26,7 +27,18 @@ export const STUDIO_CRDT_PAGE_KEYS = new Set([
   "layerComps",
 ]);
 
-export const STUDIO_CRDT_LAYER_GROUP_KEYS = new Set(["name", "hidden", "locked"]);
+const STUDIO_CRDT_LAYER_GROUP_VALIDATORS = new Map<string, (value: unknown) => boolean>([
+  ["name", (value) => boundedExactText(value, 512)],
+  ["hidden", (value) => typeof value === "boolean"],
+  ["locked", (value) => typeof value === "boolean"],
+  ["compositePath", isStudioCompositePath],
+]);
+export const STUDIO_CRDT_LAYER_GROUP_KEYS: ReadonlySet<string> = new Set(STUDIO_CRDT_LAYER_GROUP_VALIDATORS.keys());
+
+/** 그룹의 칸에 적을 수 있는 값인지. 모르는 칸은 `readReservedProperties`가 거절하므로 여기서는 가리지 않는다. */
+export function isValidStudioCrdtLayerGroupProperty(property: string, value: unknown): boolean {
+  return STUDIO_CRDT_LAYER_GROUP_VALIDATORS.get(property)?.(value) ?? true;
+}
 
 export interface StudioCrdtLayerGroupIdentity {
   key: string;

@@ -661,6 +661,22 @@ describe("planClipboardPaste", () => {
     }]);
   });
 
+  it("한 장으로 합쳐 얹는 폴더는 붙여넣은 그룹끼리만 같은 폴더로 남는다", () => {
+    const folder = { id: "folder", blendMode: "multiply" };
+    const groups = [
+      { id: "shade", name: "그림자", compositePath: [folder] },
+      { id: "glow", name: "그림자 / 빛", compositePath: [folder, { id: "inner", opacity: 0.5 }] },
+    ];
+    const payload = buildClipboardPayload(
+      groups.map(({ id }) => ({ ...imageEl(`${id}-image`), groupId: id })), SRC, 1, { groups },
+    );
+    const plan = planClipboardPaste(payload, { canvasW: 720, canvasH: 1080, pageId: "page-1" }, seqId("copy"))!;
+    const [shade, glow] = plan.groups.map(({ compositePath }) => compositePath);
+    expect(shade).toEqual([{ id: expect.stringMatching(/^copy-/u), blendMode: "multiply" }]);
+    expect(glow).toEqual([shade![0], { id: expect.stringMatching(/^copy-/u), opacity: 0.5 }]);
+    expect(new Set([...plan.groups.map(({ id }) => id), ...glow!.map(({ id }) => id)]).size).toBe(4);
+  });
+
   it("외부 말풍선 앵커는 같은 페이지에서 유지하고 다른 페이지에서 끊으며 절대 꼬리 좌표를 보정", () => {
     const payload = buildClipboardPayload(
       [{

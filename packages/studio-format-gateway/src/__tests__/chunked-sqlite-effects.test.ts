@@ -82,7 +82,7 @@ function sampleLikeInfo(): Uint8Array {
       sized("EffectTonePosterize", 0, 1, 60, 50),
       bytesOf("EffectWaterEdge", 40, 0, "f64:5", "f64:50", "f64:20", "f64:10"),
       sized("EffectLine", 0, 1, 0xf0f0_f0f0, 0, 0, 0, 0, 15),
-      // 절 뒤의 칸(CSP가 읽지만 이 판은 쓰지 않는다).
+      // 절 뒤의 칸: 표현색을 따르는지와 안티에일리어싱.
       bytesOf(0, 1),
     ),
   );
@@ -94,7 +94,7 @@ describe("parseClipLayerEffectInfo", () => {
       effects: {
         version: 2,
         enabled: ["edge"],
-        edge: { enabled: true, width: 7, color: { r: 255, g: 128, b: 0 } },
+        edge: { enabled: true, width: 7, color: { r: 255, g: 128, b: 0 }, antiAlias: true, followsOpacity: false, followsPreviewColor: false },
         tone: sampleTone,
         textureMap: sampleTexture,
         waterEdge: sampleWaterEdge,
@@ -109,7 +109,7 @@ describe("parseClipLayerEffectInfo", () => {
     const tone = { enabled: true, resolution: 350, dotShape: 1, densitySource: 0, fixedDensity: 20, frequency: 85, angle: -30, reflectLayerOpacity: null, posterize: null };
     for (const [version, toneBytes] of [[0, tone0], [1, tone1]] as const) {
       const parsed = parseClipLayerEffectInfo(withHead(version, concat(edge(0, 2, [0, 0, 0]), toneBytes, sized("EffectLine", 1))));
-      expect(parsed.effects).toEqual({ version, enabled: ["tone", "line"], edge: { enabled: false, width: 2, color: { r: 0, g: 0, b: 0 } }, tone, ...noExtras });
+      expect(parsed.effects).toEqual({ version, enabled: ["tone", "line"], edge: { enabled: false, width: 2, color: { r: 0, g: 0, b: 0 }, antiAlias: true, followsOpacity: false, followsPreviewColor: false }, tone, ...noExtras });
     }
   });
 
@@ -117,6 +117,28 @@ describe("parseClipLayerEffectInfo", () => {
     expect(parseClipLayerEffectInfo(withHead(2, concat(tone2(1), sized("EffectWaterEdge", 1)))).effects).toEqual({ version: 2, enabled: ["tone"], edge: null, tone: tone2Parsed(1), ...noExtras });
     expect(parseClipLayerEffectInfo(withHead(2, concat(edge(1, 3, [0, 0, 0]), sized("EffectWaterEdge", 1)))).effects!.enabled).toEqual(["edge"]);
     expect(parseClipLayerEffectInfo(withHead(2, new Uint8Array(0)))).toEqual({ effects: { version: 2, enabled: [], edge: null, tone: null, ...noExtras }, issue: null });
+  });
+
+  it("절 뒤의 칸에서 테두리를 두르는 법을 읽는다: 차례로 표현색을 따르는지, 안티에일리어싱, 톤 계산의 판, 불투명도를 따르는지다(31차 개정)", () => {
+    const painting = (tail: readonly number[], tone = tone2(0)) => {
+      const { antiAlias, followsOpacity, followsPreviewColor } = parseClipLayerEffectInfo(withHead(2, concat(edge(1, 3, [0, 0, 0]), tone, sized("EffectLine", 0), bytesOf(...tail)))).effects!.edge!;
+      return { antiAlias, followsOpacity, followsPreviewColor };
+    };
+
+    // 칸이 없으면 부드럽게 두르고, 불투명도도 표현색도 따르지 않는다.
+    expect(painting([])).toEqual({ antiAlias: true, followsOpacity: false, followsPreviewColor: false });
+    expect(painting([1])).toEqual({ antiAlias: true, followsOpacity: false, followsPreviewColor: true });
+    expect(painting([0, 0, 200])).toEqual({ antiAlias: false, followsOpacity: false, followsPreviewColor: false });
+    expect(painting([0, 1, 200, 1, 1])).toEqual({ antiAlias: true, followsOpacity: true, followsPreviewColor: false });
+    expect(painting([0, 1, 200, 0, 1])).toEqual({ antiAlias: true, followsOpacity: false, followsPreviewColor: false });
+    // 머리에 적힌 전체 길이를 넘는 칸은 읽지 않는다.
+    const cut = concat(withHead(2, concat(edge(1, 3, [0, 0, 0]), tone2(0), bytesOf(0, 0))), bytesOf(200, 1));
+    expect(parseClipLayerEffectInfo(cut).effects!.edge).toMatchObject({ antiAlias: false, followsOpacity: false });
+  });
+
+  it("톤 절이 없어도 테두리 절 바로 뒤에서 같은 칸을 읽는다(31차 개정)", () => {
+    const parsed = parseClipLayerEffectInfo(withHead(2, concat(edge(1, 3, [0, 0, 0]), bytesOf(1, 0, 100, 1))));
+    expect(parsed.effects!.edge).toMatchObject({ antiAlias: false, followsOpacity: true, followsPreviewColor: true });
   });
 
   it("길이 있는 절은 길이를 따라 건너뛰므로 새 판이 늘린 칸이 있어도 다음 절을 읽고, 빠진 절은 건너뛴다", () => {
@@ -246,6 +268,24 @@ describe("importChunkedSqliteDocument: 레이어 효과 설정", () => {
     expect(notApplied.map((issue) => [issue.message, issue.path])).toEqual([["레이어 효과(테두리): 효과를 적용하지 않고 효과 전 픽셀을 싣는다", 'layers[2] (id 2 "fx-2")']]);
     expect(CLIP_BY_DESIGN_UNSUPPORTED_CODES.has("clip-layer-effect-not-applied")).toBe(true);
     expect(result.warnings).toEqual([]);
+  });
+
+  it("마스크로 자른 모양에 효과를 거는 레이어를 알린다. 열이 없으면 효과를 건 다음 자른다고 본다(31차 개정)", async () => {
+    const spec = { layers: [{ id: 1, children: [2, 3] }, effectLayer(2, sampleLikeInfo()), effectLayer(3, sampleLikeInfo())] };
+    const before = async (column: boolean): Promise<readonly boolean[]> => {
+      const { layers } = await importSpec({
+        ...spec,
+        afterBuild: (run) => {
+          attach([2, 3])(run);
+          if (!column) return;
+          run("ALTER TABLE Layer ADD COLUMN EffectRangeType");
+          run("UPDATE Layer SET EffectRangeType = 1 WHERE MainId = 3");
+        },
+      });
+      return [2, 3].map((id) => byId(layers, id).masksBeforeEffects);
+    };
+    expect(await before(true)).toEqual([false, true]);
+    expect(await before(false)).toEqual([false, false]);
   });
 
   it("설정 칸은 레이어 행에서 16개씩 한도 + 1바이트로 다시 읽는다", async () => {

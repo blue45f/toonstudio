@@ -17,6 +17,8 @@ import {
 import { publishStudioCrdtSceneGraphDiff } from "./studio-crdt-scene-publisher";
 import { studioCrdtLayerGroupKey } from "./studio-crdt-scene-schema";
 
+import type { StudioCompositeFolder } from "@toonstudio/contracts/studio-composite-folder";
+
 function group(
   pageId: string,
   id = "cast",
@@ -90,6 +92,7 @@ interface TestPage {
     hidden?: boolean;
     locked?: boolean;
     collapsed?: boolean;
+    compositePath?: readonly StudioCompositeFolder[];
   }>;
 }
 
@@ -282,6 +285,38 @@ describe("studio CRDT layer groups", () => {
     expect(document.getLayerGroup("page-a", "cast", true)?.deleted).toBe(true);
     expect(document.getLayerGroup("page-b", "cast")?.payload.props.name).toBe("주연");
     document.destroy();
+  });
+
+  it("합성 폴더 목록은 통째로 바꾸고, 그룹의 이름과는 따로 합친다", () => {
+    const cast = { id: "cast", name: "등장인물" };
+    const folders = (opacity: number) => [{ id: "outer", opacity }, { id: "inner", blendMode: "multiply", clipBelow: true }];
+    const before = [page("page-a", [{ ...cast, compositePath: folders(0.5) }])];
+    const seed = new StudioCrdtDocument();
+    publishStudioCrdtSceneGraphDiff(seed, [], before);
+    const left = new StudioCrdtDocument(seed.encodeStateAsUpdate()), right = new StudioCrdtDocument(seed.encodeStateAsUpdate());
+    const received = (pages: readonly TestPage[]) => reconcileStudioCrdtSceneGraphPages(pages, [], [], left.getPages(), left.getLayerGroups()).pages;
+    try {
+      // 내용이 같은 목록을 받으면 페이지를 새로 만들지 않는다.
+      expect(received(before)[0]).toBe(before[0]);
+      expect(publishStudioCrdtSceneGraphDiff(left, before, structuredClone(before)).layerGroupMutations).toBe(0);
+
+      publishStudioCrdtSceneGraphDiff(left, before, [page("page-a", [{ ...cast, name: "주연", compositePath: folders(0.5) }])]);
+      publishStudioCrdtSceneGraphDiff(right, before, [page("page-a", [{ ...cast, compositePath: folders(0.25) }])]);
+      left.applyUpdate(right.encodeStateAsUpdate());
+      expect(received(before)[0]?.groups).toEqual([{ id: "cast", name: "주연", compositePath: folders(0.25) }]);
+
+      publishStudioCrdtSceneGraphDiff(right, [page("page-a", [{ ...cast, compositePath: folders(0.25) }])], [page("page-a", [cast])]);
+      left.applyUpdate(right.encodeStateAsUpdate());
+      expect(received(before)[0]?.groups).toEqual([{ id: "cast", name: "주연" }]);
+    } finally {
+      for (const document of [seed, left, right]) document.destroy();
+    }
+  });
+
+  it("저장본에 적힌 틀린 폴더 목록은 보내지 않고 그룹의 다른 칸만 보낸다", () => {
+    const compositePath = [{ id: "outer", opacity: 2 }];
+    expect(studioLayerGroupToCrdtGroup("page-a", { id: "cast", name: "등장인물", hidden: true, compositePath }).payload.props)
+      .toEqual({ name: "등장인물", hidden: true });
   });
 
   it("reconciles remote hidden/locked metadata through every undo snapshot but keeps collapse local", () => {

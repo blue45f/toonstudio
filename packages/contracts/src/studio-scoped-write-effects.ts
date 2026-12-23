@@ -1,9 +1,12 @@
 import { canonicalJson } from "@toonstudio/studio-project-model/digest";
 import { studioFrameClip } from "@toonstudio/studio-project-model/frame-clip";
 
-import { studioClipBaseIndexes } from "./studio-clip-run";
+import { studioClipTree } from "./studio-clip-run";
+import { isStudioCompositePath } from "./studio-composite-folder";
 import { studioCrdtProjectionGroupKey } from "./studio-crdt-authoring/group-key";
 
+import type { StudioClipNode } from "./studio-clip-run";
+import type { StudioCompositeFolder } from "./studio-composite-folder";
 import type { StudioScopedEntityKind, StudioScopedWriteContext, StudioScopedWriteTarget } from "./studio-scoped-write";
 
 export class StudioScopedWriteDeniedError extends Error {
@@ -216,25 +219,46 @@ function isClippedToBelow(value: Readonly<Record<string, unknown>>): boolean {
   return Boolean(value.clipBelow ?? (scopedRecord(value.adjustmentLayer)?.scope === "clip-previous"));
 }
 
+/** 요소를 담은 그룹이 적은 합성 폴더. 요소와 폴더의 클리핑을 화면과 같은 규칙으로 센다. */
+function compositePathOf(state: StudioScopedDocumentState, entity: StudioScopedEntityState): readonly StudioCompositeFolder[] | undefined {
+  if (entity.layerId === "page-root") return undefined;
+  const group = state.entities.get(scopedEntityKey("group", entity.layerId, entity.pageId)), path = group?.value.compositePath;
+  return group?.deleted !== true && isStudioCompositePath(path) ? path : undefined;
+}
+
+/** 실제 객체가 아니라 의존 관계를 모아 두는 가상 이름의 앞머리. */
+const RENDER_NODE_PREFIX = "@render-";
+
 /** 페인터 순서에서 다른 객체의 알파·합성을 읽는 실제 의존성을 보존한다. */
 function renderDependencies(state: StudioScopedDocumentState): ReadonlyMap<string, readonly string[]> {
   const dependencies = new Map<string, readonly string[]>();
   for (const [orderKey, order] of state.entityOrder) {
     if (!orderKey.endsWith(":elements")) continue;
-    const clipBases = studioClipBaseIndexes(order.map((key) => {
+    const { items } = studioClipTree(order.map((key) => {
       const entity = state.entities.get(key);
-      return { clipped: entity !== undefined && isClippedToBelow(entity.value), groupId: entity?.layerId ?? null };
+      return { clipped: entity !== undefined && isClippedToBelow(entity.value), groupId: entity?.layerId ?? null,
+        folders: entity && compositePathOf(state, entity) };
     }));
+    // 폴더를 기준으로 잘린 요소마다 폴더의 내용을 모두 적으면 목록이 곱으로 늘어난다. 폴더마다 한 번만 적고 그 이름을 가리킨다.
+    const nodeKey = (node: StudioClipNode | null): readonly string[] => {
+      if (!node) return [];
+      if (node.kind === "item") return order.slice(node.index, node.index + 1);
+      const key = `${RENDER_NODE_PREFIX}folder:${node.folder.id}:${order[node.first]}`;
+      if (!dependencies.has(key)) dependencies.set(key, order.slice(node.first, node.last + 1));
+      return [key];
+    };
     for (let index = 0; index < order.length; index += 1) {
-      const key = order[index], element = key ? state.entities.get(key) : undefined;
-      if (!key || !element) continue;
-      const prefix = `@render-prefix:${orderKey}:${index}`, previousPrefix = `@render-prefix:${orderKey}:${index - 1}`;
+      const key = order[index], element = key ? state.entities.get(key) : undefined, item = items[index];
+      if (!key || !element || !item) continue;
+      const prefix = `${RENDER_NODE_PREFIX}prefix:${orderKey}:${index}`, previousPrefix = `${RENDER_NODE_PREFIX}prefix:${orderKey}:${index - 1}`;
       dependencies.set(prefix, index > 0 ? [previousPrefix, key] : [key]);
       const adjustment = element.value.type === "adjustment" || element.value.adjustmentLayer !== undefined;
-      const clipBase = clipBases[index];
-      if (adjustment) {
-        dependencies.set(key, isClippedToBelow(element.value) ? order.slice(Math.max(0, index - 1), index) : index > 0 ? [previousPrefix] : []);
-      } else if (typeof clipBase === "number") dependencies.set(key, order.slice(clipBase, clipBase + 1));
+      const read = adjustment
+        ? isClippedToBelow(element.value) ? [...nodeKey(item.below)] : index > 0 ? [previousPrefix] : []
+        : [...nodeKey(item.base)];
+      // 담고 있는 폴더가 클리핑돼 있으면 그 기준이 이 요소까지 자른다.
+      for (let folder = item.parent; folder; folder = folder.parent) read.push(...nodeKey(folder.base));
+      if (read.length > 0) dependencies.set(key, read);
     }
   }
   return dependencies;
@@ -459,7 +483,7 @@ function admitScopedOnlyWriteEffects(input: StudioScopedWriteEffectsInput): Stud
     for (const consumer of key ? consumers.get(key) ?? [] : []) if (!affected.has(consumer)) { affected.add(consumer); pending.push(consumer); }
   }
   for (const key of affected) {
-    if (key.startsWith("@render-prefix:")) continue;
+    if (key.startsWith(RENDER_NODE_PREFIX)) continue;
     const targetId = ownerFor(key), target = targetId ? targets.get(targetId) : undefined;
     const previous = before.entities.get(key), next = after.entities.get(key);
     if (!target || (previous && !matchesTarget(previous, target, before)) || (next && !matchesTarget(next, target, after))) fail("ambiguous");

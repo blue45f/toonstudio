@@ -11,9 +11,9 @@
  * 부드러운 끝의 확대.
  *
  * 옮기지 않은 것(CSP와 값이 달라지는 자리는 이유를 돌려주거나 아래에 적었다):
- * - 리본 설정(`StyleFlag` 0x20): CSP가 다른 계산으로 그린다. `clipBrushStamp`는 이유를 돌려준다.
- * - 끝 모양 고르기(`StyleFlag` 0x10이고 스프레이가 아닐 때): 끝 모양 표(`BrushPatternStyle`)를 읽지 않으므로 부르는 쪽이 `chooseTip`으로 준다
- *   (`ClipBrushTipChoice`).
+ * - 리본 설정(`StyleFlag` 0x20): CSP가 다른 계산으로 그린다(`chunked-sqlite-ribbon.ts`). `clipBrushStamp`는 이유를 돌려준다.
+ * - 끝 모양 고르기(`StyleFlag` 0x10이고 스프레이가 아닐 때)는 부르는 쪽이 `chooseTip`으로 준다. 파일의 끝 모양 표를 읽었으면
+ *   `createClipBrushTipPicker`(`chunked-sqlite-brush-tips.ts`)가 만든 함수를 그대로 넘긴다.
  * - 스프레이 설정(`SprayFlag` 0x1)의 입자 단계: 이 계산의 결과는 입자를 뿌리는 단계의 입력이고, 그 단계(입자 자리, 입자 회전 등)는 옮기지 않았다.
  * - 색 효과(보조 색·색조·채도·명도·색 섞기·흐리기): CSP는 찍기마다 이 계산보다 먼저 그 효과들을 같은 난수 상태로 계산한다. 그 효과에 난수(0x80)가
  *   켜진 설정은 부르는 쪽이 그만큼 난수 상태를 먼저 넘겨야 CSP와 같은 난수 열이 된다.
@@ -83,9 +83,8 @@ export interface ClipBrushStampOptions {
   /**
    * 끝 모양 고르기. `StyleFlag` 0x10(끝 모양 그림)이고 스프레이가 아닌 설정에서 크기 계산 뒤, 회전 계산 앞에 한 번 부른다. CSP는 여기서 끝 모양을
    * 고르면서 같은 난수 상태를 쓸 수 있고(무작위 차례, 무작위 뒤집기) 뒤집기와 "끝"을 정한다(`ClipBrushTipChoice`). `advance`가 거짓이면 CSP는
-   * 끝 모양 차례를 넘기지 않는다. 판독기는 끝 모양 표를 읽지 않으므로 이 함수가 없으면 그런 설정은 계산하지 않는다. 끝 모양이 하나이고 뒤집기가
-   * 없으며 차례 방식이 "한 번씩만"이 아닌 설정이면 `() => ({ flip: false })`가 CSP와 같다(R1. "한 번씩만"인 설정은 끝 모양이 하나여도 첫 "센다"
-   * 찍기 뒤로 `end`가 참이다).
+   * 끝 모양 차례를 넘기지 않는다. 이 함수가 없으면 그런 설정은 계산하지 않는다. 끝 모양이 하나이고 뒤집기가 없으며 차례 방식이 "한 번씩만"이 아닌
+   * 설정이면 `() => ({ flip: false })`가 CSP와 같다(R1. "한 번씩만"인 설정은 끝 모양이 하나여도 첫 "센다" 찍기 뒤로 `end`가 참이다).
    */
   readonly chooseTip?: (random: { state: number }, advance: boolean) => ClipBrushTipChoice;
 }
@@ -192,7 +191,7 @@ export function clipBrushUsesLineDirection(style: Pick<ClipBrushStyle, "integers
 }
 
 /** 효과의 난수 항만 건다(R1: 0x80이 있으면 (1 − 최소) × 난수 + 최소를 곱한다). 점의 배율을 바로 쓰는 구간에서 쓴다. */
-function applyRandomTerm(value: number, effector: ClipBrushEffector, random: { state: number }): number {
+export function applyClipBrushRandomTerm(value: number, effector: ClipBrushEffector, random: { state: number }): number {
   if ((effector.flags & CLIP_BRUSH_EFFECTOR_FLAG.random) === 0) return value;
   const draw = nextClipBrushRandom(random);
   const min = Math.fround(effector.randomMin);
@@ -262,7 +261,7 @@ export function clipBrushStamp(
   } else if (SizeEffector.flags === 1) {
     stampSize = size;
   } else if (point.directSize) {
-    stampSize = applyRandomTerm(size, SizeEffector, random);
+    stampSize = applyClipBrushRandomTerm(size, SizeEffector, random);
   } else {
     stampSize = applyClipBrushEffector(size, SizeEffector, point, random);
   }
@@ -353,7 +352,7 @@ export function clipBrushStamp(
   if ((flowFlags & 0x1) !== 0) {
     if (flowFlags === 1) flow = values.FlowBase;
     else if (!point.directFlow) flow = applyClipBrushEffector(values.FlowBase, FlowEffector, point, effectRandom);
-    else flow = spray ? values.FlowBase : applyRandomTerm(values.FlowBase, FlowEffector, random);
+    else flow = spray ? values.FlowBase : applyClipBrushRandomTerm(values.FlowBase, FlowEffector, random);
     flow *= point.opacity;
   }
 
