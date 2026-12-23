@@ -31,6 +31,7 @@ import {
 } from "./clip-convert";
 import type { StudioClipRgbaEncoder } from "./clip-image-convert";
 import type { StudioClipLayerMedia } from "./clip-layer-picture";
+import { CLIP_STROKE_NOTE } from "./clip-stroke-paint";
 import { createClipSqliteOpener } from "./clip-sqlite-reader";
 import type {
   StudioInterchangeLossConstraint,
@@ -274,6 +275,7 @@ export function createStudioClipImportLossPreview(
       editability: "layered",
     },
     proxy: { enabled: false, originalRetained: false },
+    clipRasterizedStrokes: converted.skipped.some(({ reason }) => reason === CLIP_STROKE_NOTE.painted),
     constraints,
   };
 }

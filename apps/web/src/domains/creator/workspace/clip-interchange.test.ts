@@ -14,6 +14,7 @@ import {
 } from "./clip-interchange";
 import type { DrawEl } from "../studio-element-model";
 import type { StudioClipConvertResult } from "./clip-convert";
+import { CLIP_STROKE_NOTE } from "./clip-stroke-paint";
 import { summarizeStudioInterchangeLoss } from "./interchange-loss-preview";
 import { clipDocument, clipLayer, stubEncoder } from "./clip-convert-test-kit";
 
@@ -168,4 +169,21 @@ describe("CLIP 요소 수 미리보기", () => {
     expect(summarizeStudioInterchangeLoss(preview).canConfirm).toBe(count <= 10_000);
     expect(preview.constraints?.some((constraint) => constraint.gate === "blocking")).toBe(count > 10_000);
   });
+});
+
+
+it("래스터화한 CLIP 획의 편집 제한과 원본 미보관을 접힌 미리보기에도 정확히 알린다", () => {
+  const doc = stubDocument([rasterLayer(0)]);
+  const converted = { paper: null, elements: [{ id: "image", type: "image", src: "x", x: 0, y: 0, width: 4, height: 4, rotation: 0 } as never], skipped: [{ layerName: "pen", kind: "벡터", reason: CLIP_STROKE_NOTE.painted }], summary: { layers: 1, converted: 1, skipped: 1, raster: 0, vector: 1, text: 0, adjustment: 0, fill: 0, frame: 0 } };
+  const input = createStudioClipImportLossPreview("sample.clip", doc, converted, { canvasWidth: 100, maxEmbeddedBytes: 1000 });
+  const summary = summarizeStudioInterchangeLoss(input);
+  const editability = summary.findings.find(({ category }) => category === "editability");
+  expect(editability).toMatchObject({ severity: "warning", summary: "레이어 구조로 가져오지만 일부 획은 이미지로 바뀌어 개별 편집할 수 없어요." });
+  expect(editability?.notes).toContain(`pen: ${CLIP_STROKE_NOTE.painted}`);
+  expect(summary.findings.find(({ category }) => category === "proxy")?.detail).toContain("원본 .clip 파일은 프로젝트에 저장되지 않아요.");
+  const plain = summarizeStudioInterchangeLoss(createStudioClipImportLossPreview("plain.clip", doc, { ...converted, skipped: [] }, { canvasWidth: 100, maxEmbeddedBytes: 1000 }));
+  expect(plain.findings.find(({ category }) => category === "editability")?.summary).toBe("레이어 구조 편집 범위를 유지해요.");
+  const ora = summarizeStudioInterchangeLoss({ ...input, format: "ora", constraints: [] });
+  expect(ora.findings.find(({ category }) => category === "editability")?.summary).toBe("레이어 구조 편집 범위를 유지해요.");
+  expect(ora.findings.find(({ category }) => category === "proxy")?.detail).toBe("가져온 결과가 원본 데이터를 그대로 써요.");
 });
