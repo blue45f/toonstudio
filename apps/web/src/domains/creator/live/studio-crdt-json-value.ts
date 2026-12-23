@@ -92,3 +92,24 @@ export function jsonObject(value: unknown): StudioCrdtJsonObject | undefined {
     ? normalized
     : undefined;
 }
+
+/** 두 JSON 값이 같은지. 객체는 열쇠의 순서를 보지 않는다. */
+export function isSameStudioCrdtJson(left: unknown, right: unknown): boolean {
+  if (Object.is(left, right)) return true;
+  if (Array.isArray(left) || Array.isArray(right)) {
+    return Array.isArray(left) && Array.isArray(right) && left.length === right.length &&
+      left.every((value, index) => isSameStudioCrdtJson(value, right[index]));
+  }
+  if (
+    left === null || right === null || typeof left !== "object" || typeof right !== "object"
+  ) {
+    return false;
+  }
+  const leftRecord = left as Record<string, unknown>;
+  const rightRecord = right as Record<string, unknown>;
+  const leftKeys = Object.keys(leftRecord).sort();
+  const rightKeys = Object.keys(rightRecord).sort();
+  return leftKeys.length === rightKeys.length &&
+    leftKeys.every((key, index) => key === rightKeys[index] &&
+      isSameStudioCrdtJson(leftRecord[key], rightRecord[key]));
+}

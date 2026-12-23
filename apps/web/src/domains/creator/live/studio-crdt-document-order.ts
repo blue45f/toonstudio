@@ -21,6 +21,48 @@ import type {
   StudioCrdtStrokeInput,
 } from "./studio-crdt-document-types";
 
+/** 요소마다 순서 배열에서 지금 놓인 자리, 곧 켜진 항목 가운데 마지막 것의 위치. */
+interface ActiveOrderPlaces {
+  readonly strokeId: Map<string, number>;
+  readonly elementId: Map<string, number>;
+  /** 여기까지 적은 배열의 길이. */
+  length: number;
+}
+
+// 요소를 하나 찾을 때마다 배열 전체를 훑으면, 요소가 많은 원고를 처음 공유하거나 고칠 때 그 시간이 대부분이 된다.
+const ACTIVE_ORDER_PLACES = new WeakMap<object, ActiveOrderPlaces>();
+
+function noteActiveOrderEntry(places: ActiveOrderPlaces, entry: unknown): void {
+  const index = places.length;
+  places.length += 1;
+  if (!(entry instanceof Y.Map) || entry.get("active") !== true) return;
+  for (const key of ["strokeId", "elementId"] as const) {
+    const id = orderEntryValue(entry, key);
+    if (id !== null) places[key].set(id, index);
+  }
+}
+
+function activeOrderPlaces(host: StudioCrdtDocumentHost): ActiveOrderPlaces {
+  const known = ACTIVE_ORDER_PLACES.get(host.order);
+  // 바뀐 순서는 거래가 끝나고 차례가 되어야 알려 온다. 그전에는 적어 둔 자리를 믿지 않는다.
+  if (host.doc._transaction === null && known?.length === host.order.length) return known;
+  const places: ActiveOrderPlaces = { strokeId: new Map(), elementId: new Map(), length: 0 };
+  host.order.forEach((entry) => noteActiveOrderEntry(places, entry));
+  ACTIVE_ORDER_PLACES.set(host.order, places);
+  return places;
+}
+
+/** 순서 배열이 바뀔 때마다 부른다. 끝에 덧붙이기만 했으면 이어 적고, 아니면 버려서 다음에 찾을 때 다시 적게 한다. */
+export function trackActiveOrder(host: StudioCrdtDocumentHost, events: Parameters<Parameters<typeof host.order.observeDeep>[0]>[0]): void {
+  const places = ACTIVE_ORDER_PLACES.get(host.order);
+  if (!places) return;
+  const [event] = events;
+  const delta = events.length === 1 && event?.target === host.order ? event.changes.delta : [];
+  const added = delta.at(-1)?.insert;
+  if (delta[0]?.retain === places.length && Array.isArray(added)) for (const entry of added) noteActiveOrderEntry(places, entry);
+  else ACTIVE_ORDER_PLACES.delete(host.order);
+}
+
 export function createOrderEntry(host: StudioCrdtDocumentHost, input: Pick<StudioCrdtStrokeInput, "id" | "pageId" | "layerId">) {
     const entry = new Y.Map<unknown>();
     entry.set("strokeId", input.id);
@@ -147,16 +189,7 @@ export function liveMixedOrderSuccessorId(host: StudioCrdtDocumentHost,
   }
 
 export function lastActiveMixedOrderIndex(host: StudioCrdtDocumentHost, id: string, idKey: "strokeId" | "elementId"): number {
-    let result = Number.MAX_SAFE_INTEGER;
-    host.order.forEach((entry, index) => {
-      if (
-        entry instanceof Y.Map && entry.get("active") === true &&
-        orderEntryValue(entry, idKey) === id
-      ) {
-        result = index;
-      }
-    });
-    return result;
+    return activeOrderPlaces(host)[idKey].get(id) ?? Number.MAX_SAFE_INTEGER;
   }
 
 export function createPageOrderEntry(host: StudioCrdtDocumentHost, id: string): Y.Map<unknown> {
@@ -279,15 +312,5 @@ export function assertOrderEditBound(host: StudioCrdtDocumentHost, id: string): 
   }
 
 export function lastActiveOrderIndex(host: StudioCrdtDocumentHost, id: string): number {
-    let result = Number.MAX_SAFE_INTEGER;
-    host.order.forEach((entry, index) => {
-      if (
-        entry instanceof Y.Map &&
-        entry.get("active") === true &&
-        orderEntryValue(entry, "strokeId") === id
-      ) {
-        result = index;
-      }
-    });
-    return result;
+    return lastActiveMixedOrderIndex(host, id, "strokeId");
   }

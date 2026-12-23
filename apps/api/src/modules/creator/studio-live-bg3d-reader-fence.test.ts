@@ -20,8 +20,7 @@ function harness() {
   const sender = { id: "sender", to } as unknown as StudioLiveSocket;
   const host = { server: { in: vi.fn(() => ({ fetchSockets })), to: vi.fn(() => ({ emit: direct })) } } as unknown as StudioLiveGatewayHost;
   /** 이 기능을 알린 편집기가 방금 방송을 받는지. Socket.IO는 `to`의 방에 있고 `except`의 방에는 없는 연결에 보낸다. */
-  const reaches = (room: string, capabilities: readonly string[]) => {
-    const joined = studioReaderRooms(room, capabilities);
+  const reaches = (room: string, capabilities: readonly string[], joined = studioReaderRooms(room, capabilities)) => {
     return to.mock.calls.some(([target]) => joined.includes(target)) && !except.mock.calls.flat(2).some((left) => joined.includes(left));
   };
   return { sender, host, emit, direct, fetchSockets, to, except, reaches };
@@ -72,6 +71,14 @@ describe("6패스 수신 reader fence", () => {
       expect(wrong, required.join("+")).toEqual([]);
       expect(h.emit).toHaveBeenCalledExactlyOnceWith("update", { id: 1 });
     }
+  });
+  it("서버를 차례로 바꾸는 동안, 새 기능을 모르는 서버에 붙은 편집기에는 새 기능을 쓴 변경을 보내지 않는다", async () => {
+    const newest = EVERY_READER.at(-1) ?? "", known = EVERY_READER.slice(0, -1);
+    // 옛 서버는 새 기능의 방을 하나도 만들지 않는다.
+    const joined = studioReaderRooms("work-room", known).filter((room) => !room.endsWith(newest));
+    const h = harness(); await broadcastStudioBg3dReaderSafe(h.host, h.sender, "work-room", "update", {}, [CAP, newest]);
+    expect(h.reaches("work-room", known, joined)).toBe(false);
+    expect(h.reaches("work-room", EVERY_READER)).toBe(true);
   });
   it("방송 하나가 적는 방은 요구한 기능 수를 넘지 않는다", async () => {
     // 서버가 여럿이면 방 이름을 모두 적은 알림이 Postgres를 지난다. 8,000바이트를 넘으면 표에 쓰고 다시 읽는다.

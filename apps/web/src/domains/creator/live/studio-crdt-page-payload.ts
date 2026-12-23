@@ -86,8 +86,9 @@ export type StudioCrdtPageMetadata = Pick<
 export function hasSameStudioCrdtPageMetadata<TPage extends StudioCrdtPageMetadata>(
   previous: StudioCrdtPageMetadata | null | undefined,
   page: TPage,
+  isEqual: (left: unknown, right: unknown) => boolean = Object.is,
 ): boolean {
-  return previous != null && PAGE_PAYLOAD_KEYS.every((key) => Object.is(previous[key], page[key]));
+  return previous != null && PAGE_PAYLOAD_KEYS.every((key) => isEqual(previous[key], page[key]));
 }
 
 export function studioPageToCrdtPage<TPage extends StudioCrdtPageMetadata>(
