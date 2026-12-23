@@ -45,6 +45,7 @@ import { bundleClipInk, CLIP_BUNDLE_POINTS } from "./clip-ink-bundle";
 import { clipLayerColors, clipOwnOpacity, clipEffectSourceColors } from "./clip-layer-color";
 import { clipLayerNotes } from "./clip-layer-notes";
 import { createClipPictures, type StudioClipLayerMedia } from "./clip-layer-picture";
+import { clipShownLine } from "./clip-line-convert";
 import { CLIP_TEXTURE_BLANK_NOTE, clipTextureImages, createClipTextures } from "./clip-overlay-texture-convert";
 import { clipPictureElement } from "./clip-page-picture";
 import { clipShownArea, paintClipArt, paintClipFill, type ClipPaintedLayer } from "./clip-painted-layer";
@@ -54,9 +55,9 @@ import { createClipRunState } from "./clip-run-state";
 import { createClipVectorBudget } from "./clip-stroke-convert";
 import { clipTextArt, countClipTextArt, splitClipBubbles } from "./clip-text-convert";
 import { clipTimelineNotes } from "./clip-timeline-convert";
-import { clipToneNotes, createClipTones } from "./clip-tone-convert";
+import { createClipTones } from "./clip-tone-convert";
 import { clipDrawElement, clipLinePieces, clipVectorArt, type ClipArtPiece, type ClipVectorContext } from "./clip-vector-convert";
-import { CLIP_WATER_EDGE_NOTE, clipRimmedFillArea, clipShownWaterEdge } from "./clip-water-edge-convert";
+import { clipRimmedFillArea, clipShownWaterEdge } from "./clip-water-edge-convert";
 
 export interface StudioClipConvertSkipEntry {
   /** 건너뛴 레이어 이름(없으면 종류로 표기). */
@@ -209,7 +210,7 @@ export async function convertClipDocumentToStudioElements(
   /** 화소마다 걸어 옮기는 효과. 있으면 레이어를 원본 해상도의 그림으로 옮긴다. */
   const bakedOf = (layer: ClipLayer): ClipBakedEffect => {
     if (textures.textureOf(layer) !== null) return "texture";
-    return toneOf(layer) !== null || clipShownWaterEdge(document.layers, layer, document.canvas) !== null ? "merged" : null;
+    return toneOf(layer) !== null || [clipShownWaterEdge, clipShownLine].some((shown) => shown(document.layers, layer, document.canvas) !== null) ? "merged" : null;
   };
 
   /** 레이어의 획·도형·글자·채움에 걸 색: 레이어 컬러와 표현색이다. */
@@ -515,9 +516,7 @@ export async function convertClipDocumentToStudioElements(
     if (image === null) return false;
     for (const note of notes) skip(layer, "이미지", note);
     if (image.isEdged) noteEdge(layer, "joined", true);
-    const tone = toneOf(layer);
-    for (const note of tone === null ? [] : clipToneNotes(tone)) skip(layer, "레이어 효과", note);
-    if (image.isWaterEdged) skip(layer, "레이어 효과", CLIP_WATER_EDGE_NOTE);
+    for (const note of image.effectNotes) skip(layer, "레이어 효과", note);
     if (!clipBelow) noteUnknownBase(layer, "이미지");
     place(layer, [imageElement(layer, image, clipBelow)]);
     summary.raster += 1;

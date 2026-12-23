@@ -28,7 +28,7 @@ const pictureOf = (layer: ClipLayer, source: Partial<ClipPictureSource> = {}): P
 const reds = ({ extent, data }: ClipLayerPicture): string[] =>
   Array.from({ length: extent.height }, (_row, y) => Array.from({ length: extent.width }, (_cell, x) => (data[(y * extent.width + x) * 4 + 3] === 0 ? "." : `${data[(y * extent.width + x) * 4]}`)).join(" "));
 
-const NOTE_PAINTED = "이미지 소재의 되풀이·원근·표현색·톤·수채 경계는 요소로 나타낼 수 없어, 캔버스에 보이는 만큼 그린 이미지로 가져왔어요.";
+const NOTE_PAINTED = "이미지 소재의 되풀이·원근·표현색·레이어 효과는 요소로 나타낼 수 없어, 캔버스에 보이는 만큼 그린 이미지로 가져왔어요.";
 const NOTE_WARPED = "이미지 소재의 메시·퍼펫 변형은 옮기지 못해, 변형하기 전 모습으로 놓았어요.";
 const NOTE_TOO_LARGE = "이미지 소재를 캔버스 크기로 그리기에 너무 커서, 되풀이나 원근 없이 원본을 한 번만 놓았어요.";
 const NOTE_RENDERED = "이미지 소재의 원본이나 놓는 법을 읽지 못해, 저장된 그림으로 가져왔어요.";
@@ -110,6 +110,18 @@ describe("캔버스에 그려 옮기는 소재", () => {
     const layer = materialLayer({ original: { origin: { x: 1, y: 1 }, placement } });
     expect(await pictureOf(layer)).toMatchObject({ extent: layer.extent, transforms: [placement], note: null });
     expect(await pictureOf(layer, { needsCanvas: (asked) => asked === layer })).toMatchObject({ extent: { x: 1, y: 1, width: 5, height: 2 }, transforms: [], note: NOTE_PAINTED });
+  });
+
+  it("한 번만 놓아 그린 소재에는 네 귀퉁이와 키운 배율을 함께 준다. 되풀이한 무늬와 저장된 그림에는 둘레가 없다", async () => {
+    const placement = { ...still, center: { x: 1, y: 1 }, position: { x: 2, y: 2 }, scaleX: -3, scaleY: 1 };
+    const needsCanvas = (): boolean => true;
+    const placed = (await pictureOf(materialLayer({ original: { origin: { x: 1, y: 1 }, placement } }), { needsCanvas }))!;
+    // 뒤집은 그림은 왼쪽으로 뻗는다. 캔버스 밖으로 나간 귀퉁이도 그대로 준다.
+    expect(placed.extent).toMatchObject({ x: 0, y: 2 });
+    expect(placed.frame).toEqual({ corners: [{ x: 2, y: 0 }, { x: -7, y: 0 }, { x: -7, y: 2 }, { x: 2, y: 2 }], enlargement: 3 });
+    expect((await pictureOf(materialLayer({ tile: TILE }), { needsCanvas }))!.frame).toBeUndefined();
+    expect((await pictureOf(materialLayer({ shape: "mesh", tile: null }), { needsCanvas }))!.frame).toBeUndefined();
+    expect((await pictureOf(materialLayer({ original: { origin: { x: 1, y: 1 }, placement } })))!.frame).toBeUndefined();
   });
 
   it("원근과, 화소가 네모나게 보이게 키운 그림도 그려서 옮긴다", async () => {

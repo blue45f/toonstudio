@@ -152,7 +152,7 @@ describe("clipLayerImage", () => {
   it("레이어에 든 그림과 마스크를 같은 크기의 PNG로 만들고, 싱크로 받은 것이 있으면 그것을 쓴다", async () => {
     encoded.length = 0;
     const layer = clipLayer({ index: 0, kind: "raster", extent, pixels, mask });
-    expect(await clipLayerImage(layer, context([layer]), new Set(), PLAIN)).toEqual({ src: "2x1:7", maskSrc: "2x1:255", box: { x: 1, y: 2, width: 1, height: 0.5, rotation: 0 }, blend: clipBlendMode(null), opacity: 1, isEdged: false, isWaterEdged: false });
+    expect(await clipLayerImage(layer, context([layer]), new Set(), PLAIN)).toEqual({ src: "2x1:7", maskSrc: "2x1:255", box: { x: 1, y: 2, width: 1, height: 0.5, rotation: 0 }, blend: clipBlendMode(null), opacity: 1, isEdged: false, effectNotes: [] });
     expect(encoded.map(({ rgba }) => [...rgba])).toEqual([[...pixels], [255, 255, 255, 9, 255, 255, 255, 8]]);
 
     encoded.length = 0;
@@ -164,7 +164,7 @@ describe("clipLayerImage", () => {
 
   it("테두리를 두를 곳이 없는 그림은 불투명도를 요소에 남긴다", async () => {
     const layer = clipLayer({ index: 0, kind: "raster", extent, pixels: new Uint8Array(8), opacity: 0.5, ...clipEdgeEffects() });
-    expect(await clipLayerImage(layer, context([layer]), new Set(), PLAIN)).toMatchObject({ opacity: 0.5, isEdged: false, isWaterEdged: false });
+    expect(await clipLayerImage(layer, context([layer]), new Set(), PLAIN)).toMatchObject({ opacity: 0.5, isEdged: false, effectNotes: [] });
     const drawn = { ...layer, pixels: new Uint8Array(8).fill(255) };
     expect(await clipLayerImage(drawn, context([drawn]), new Set(), PLAIN)).toMatchObject({ opacity: 1, isEdged: true });
   });

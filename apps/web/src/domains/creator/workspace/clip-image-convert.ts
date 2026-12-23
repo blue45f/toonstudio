@@ -8,8 +8,8 @@
  * Studio의 마스크 그림은 이미지와 같은 칸에 펼쳐지고 알파만 쓰인다. 그래서 그림의 화소마다 마스크 값을 하나씩 뽑아 흰색에 알파로 싣는다. 바깥 폴더의
  * 마스크와 클리핑이 레이어를 가리면(`clip-coverage.ts`) 레이어 자신의 마스크까지 곱한 모양을 성긴 칸으로 뽑아 싣는다.
  *
- * 레이어 효과의 톤은 그림을 망점으로 바꾸고(`clip-tone-convert.ts`), 수채 경계와 테두리는 그림에 합친다(`clip-water-edge-convert.ts`,
- * `clip-edge-convert.ts`). 테두리와 흐린 수채 경계만큼 칸이 넓어진다.
+ * 레이어 효과의 톤은 그림을 망점으로(`clip-tone-convert.ts`), 선 추출은 찾은 선으로(`clip-line-convert.ts`) 바꾸고, 수채 경계와 테두리는 그림에
+ * 합친다(`clip-water-edge-convert.ts`, `clip-edge-convert.ts`). 테두리와 흐린 수채 경계만큼 칸이 넓어진다.
  */
 import type { ClipExtent, ClipLayer } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-document-types";
 import {
@@ -25,9 +25,10 @@ import { clipEnclosingFolders } from "./clip-folder-groups";
 import { clipLayerColors, clipOwnOpacity, clipShownPixels } from "./clip-layer-color";
 import type { ClipLayerPicture, ClipPictures, StudioClipLayerMedia } from "./clip-layer-picture";
 import type { ClipCover } from "./clip-plane";
-import type { ClipCanvas, ClipPaintedLayer } from "./clip-painted-layer";
-import type { ClipTones } from "./clip-tone-convert";
-import { clipShownWaterEdge, paintClipPictureWaterEdge } from "./clip-water-edge-convert";
+import { clipLineNotes, clipShownLine, paintClipPictureLine } from "./clip-line-convert";
+import { layClipPainted, type ClipCanvas, type ClipPaintedLayer } from "./clip-painted-layer";
+import { clipToneNotes, type ClipTones } from "./clip-tone-convert";
+import { CLIP_WATER_EDGE_NOTE, clipShownWaterEdge, paintClipPictureWaterEdge } from "./clip-water-edge-convert";
 import { SKEW_MAX_DEG, serializeSkewValue } from "./skew";
 
 /** RGBA 버퍼를 데이터 URL PNG로 인코딩한다(주입 지점). */
@@ -70,8 +71,8 @@ export interface ClipLayerImage {
   readonly opacity: number;
   /** 레이어 효과의 테두리를 그림에 합쳤는지. */
   readonly isEdged: boolean;
-  /** 레이어 효과의 수채 경계를 그림에 합쳤는지. */
-  readonly isWaterEdged: boolean;
+  /** 그림에 건 톤과 수채 경계와 선 추출을 알릴 말. */
+  readonly effectNotes: readonly string[];
 }
 
 /** 그림을 얹는 법과, 그림이 있을 때만 구하는 것. */
@@ -259,18 +260,22 @@ export async function clipLayerImage(
   const edge = clipShownEdge(context.layers, layer);
   const tone = context.toneOf(layer);
   const waterEdge = clipShownWaterEdge(context.layers, layer, context.canvas);
+  const line = clipShownLine(context.layers, layer, context.canvas);
   // 효과보다 먼저 거는 마스크는 그림에 건다. 요소에는 마스크를 적지 않는다.
-  const first = isClipMaskedBeforeEffects(layer, tone !== null || waterEdge !== null) ? layerMaskAlpha(layer, source, context) : undefined;
-  const picture = waterEdge === null
-    ? source
-    : { ...source, ...(await paintClipPictureWaterEdge(waterEdge, layer, first === undefined ? source : { ...source, data: maskedPixels(source.data, first) }, context.canvas, context.pace)) };
+  const first = isClipMaskedBeforeEffects(layer, tone !== null || waterEdge !== null || line !== null) ? layerMaskAlpha(layer, source, context) : undefined;
+  const cut = first === undefined || (waterEdge === null && line === null) ? source : { ...source, data: maskedPixels(source.data, first) };
+  const picture = waterEdge === null ? source : { ...source, ...(await paintClipPictureWaterEdge(waterEdge, layer, cut, context.canvas, context.pace)) };
   const mask = waterEdge === null ? first : undefined;
   const toned = tone === null ? undefined : clipShownPixels(layer, await paintClipTone(tone, { extent: picture.extent, data: picture.data, mask }, context.pace), colors);
   const shown = toned === undefined ? clipShownPixels(layer, picture.data, colors) : picture.data;
+  // 선은 그림 대신 얹는다. 톤을 건 그림과 수채 경계는 선 아래에 남는다. 톤 위의 선은 CSP가 곱하기로 얹으므로 흰 바탕이 보이지 않는다.
+  const drawn = line === null ? undefined : clipShownPixels(layer, await paintClipPictureLine(line, layer, cut, tone !== null, context.pace), colors);
+  const beneath = toned ?? (waterEdge === null ? undefined : shown);
+  const replaced = drawn === undefined || beneath === undefined ? (drawn ?? toned) : layClipPainted({ extent: source.extent, data: drawn }, { extent: picture.extent, data: beneath });
   // CSP가 테두리와 그림을 하나씩 얹는 레이어는, 옅은 그림에 테두리가 비치게 불투명도를 미리 건다. 클리핑의 기준은 둘을 불투명하게 합친 다음 한 번만 얹는다.
   const isFaded = edge !== null && !edge.followsOpacity && !context.layers.some(({ clipBase }) => clipBase === layer.index);
-  const joined = edge === null ? null : await joinClipEdge(edge, { picture, shown, mask, toned, opacity: isFaded ? own : 1 }, context.pace);
-  const { extent, data } = joined ?? { extent: picture.extent, data: toned ?? (mask === undefined ? shown : maskedPixels(shown, mask)) };
+  const joined = edge === null ? null : await joinClipEdge(edge, { picture, shown, mask, replaced, opacity: isFaded ? own : 1 }, context.pace);
+  const { extent, data } = joined ?? { extent: picture.extent, data: replaced ?? (mask === undefined ? shown : maskedPixels(shown, mask)) };
   const opacity = joined !== null && isFaded ? 1 : own;
   const transforms = clipLayerTransforms(context.layers, layer, picture.transforms);
   const pixels = blend.isBaked && data === picture.data ? data.slice() : data;
@@ -280,7 +285,8 @@ export async function clipLayerImage(
     bakeClipAlpha(pixels, opacity, coverAt && ((pixel) => coverAt(pixel % extent.width, Math.floor(pixel / extent.width))));
   }
   const src = await context.encodeRgba(pixels, extent.width, extent.height);
-  const image = { src, box: clipImageBox(extent, transforms, context.scale, notes), blend, opacity: blend.isBaked ? 1 : opacity, isEdged: joined !== null, isWaterEdged: waterEdge !== null };
+  const effectNotes = [...(tone === null ? [] : clipToneNotes(tone)), ...(waterEdge === null ? [] : [CLIP_WATER_EDGE_NOTE]), ...(line === null ? [] : clipLineNotes(layer))];
+  const image = { src, box: clipImageBox(extent, transforms, context.scale, notes), blend, opacity: blend.isBaked ? 1 : opacity, isEdged: joined !== null, effectNotes };
   const isMaskOff = layer.mask !== null && !layer.mask.enabled;
   const cover = await coverOf();
   if (cover === null) {

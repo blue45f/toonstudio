@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import type { ClipLayer } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-document-types";
 import { paintClipEdge, type ClipEdge } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-edge-paint";
-import { clipEdgeEffects, clipLayer } from "./clip-convert-test-kit";
+import { clipEdgeEffects, clipLayer, clipLineEffects } from "./clip-convert-test-kit";
 import {
   clipEdgePlane,
   clipEdgeReach,
@@ -33,6 +33,13 @@ describe("clipMissingEffectNote", () => {
     // 결로 쓰는 레이어에서는 테두리를 옮기지 않는다.
     expect(noteOf({ effects: { ...effects, enabled: ["edge", "texture-map"] } }, "texture")).toBe("테두리 효과는 적용하지 않고 원본 그대로 가져왔어요.");
     expect(noteOf({ effects: { ...effects, enabled: ["texture-map"] } }, "texture")).toBeNull();
+    // 톤을 건 그림이 결이 되므로 톤은 빠지지 않는다.
+    expect(noteOf({ effects: { ...effects, enabled: ["tone", "line", "texture-map"] } }, "texture")).toBe("선 추출 효과는 적용하지 않고 원본 그대로 가져왔어요.");
+    // 선 추출은 채움에 걸 수 없고, 설정을 읽지 못하면 옮기지 못한다.
+    const { effects: lined } = clipLineEffects();
+    expect(noteOf({ kind: "raster", effects: lined }, "merged")).toBeNull();
+    expect(noteOf({ kind: "raster", effects: { ...lined, line: null } }, "merged")).toBe("선 추출 효과는 적용하지 않고 원본 그대로 가져왔어요.");
+    expect(noteOf({ kind: "fill", effects: { ...lined, enabled: ["tone", "line"] } }, "merged")).toBe("선 추출 효과는 적용하지 않고 원본 그대로 가져왔어요.");
     expect(noteOf({ effects: { ...effects, enabled: ["water-edge"] } })).toBe("수채 경계 효과는 적용하지 않고 원본 그대로 가져왔어요.");
     expect(noteOf(clipEdgeEffects({ width: Number.NaN }))).toBe("테두리 효과는 적용하지 않고 원본 그대로 가져왔어요.");
     expect(noteOf({ effects: null })).toBe("레이어 효과의 설정을 읽지 못해 효과 없이 가져왔어요.");
@@ -166,8 +173,8 @@ describe("joinClipEdge", () => {
 
   it("톤을 건 그림이 있으면 테두리는 톤을 걸기 전의 그림에 두르고, 그 위에 톤을 건 그림을 얹는다", async () => {
     // 톤은 첫 화소를 흰 점 사이로 비우고, 둘째 화소를 검게 찍었다.
-    const toned = Uint8Array.of(0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 0);
-    const joined = (await join({}, { toned, mask: Uint8Array.of(255, 128, 255) }))!;
+    const replaced = Uint8Array.of(0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 0);
+    const joined = (await join({}, { replaced, mask: Uint8Array.of(255, 128, 255) }))!;
     expect(joined.extent).toEqual((await join({}, { mask: Uint8Array.of(255, 128, 255) }))!.extent);
     expect(pixelAt(joined, 100, 50)).toEqual([200, 100, 0, 255]);
     // 마스크는 톤을 건 그림에 이미 걸려 있어 다시 곱하지 않는다.

@@ -16,6 +16,7 @@ import {
   type ClipEdgePicture,
 } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-edge-paint";
 import { clipLayerEffectKindName } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-effects";
+import { clipLayerLine } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-line-paint";
 import { mapClipColor } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-layer-color";
 import { clipOuterColors } from "./clip-layer-color";
 import type { ClipLayerPicture } from "./clip-layer-picture";
@@ -30,16 +31,17 @@ export const CLIP_EDGE_NOTE = {
   blended: "합성 모드가 걸린 레이어여서, 테두리와 그림이 겹친 곳의 색이 원본과 다를 수 있어요.",
 } as const;
 
-/** 레이어의 그림을 화소마다 바꿔 옮기는 방법: 톤이나 수채 경계를 합치거나(`merged`), 오버레이 텍스처의 결로 쓴다(`texture`). 없으면 null이다. */
+/** 레이어의 그림을 화소마다 바꿔 옮기는 방법: 톤이나 수채 경계나 선 추출을 그림에 걸거나(`merged`), 오버레이 텍스처의 결로 쓴다(`texture`). 없으면 null이다. */
 export type ClipBakedEffect = "merged" | "texture" | null;
 
 /** 레이어 효과 가운데 옮기지 못한 것을 알릴 말. 없으면 null이다. */
-export function clipMissingEffectNote(layer: Pick<ClipLayer, "effectsAttached" | "effects" | "expressionColor" | "previewColor">, baked: ClipBakedEffect): string | null {
+export function clipMissingEffectNote(layer: Pick<ClipLayer, "kind" | "effectsAttached" | "effects" | "expressionColor" | "previewColor">, baked: ClipBakedEffect): string | null {
   if (!layer.effectsAttached) return null;
   if (layer.effects === null) return "레이어 효과의 설정을 읽지 못해 효과 없이 가져왔어요.";
   const missing = layer.effects.enabled.filter((kind) => {
-    if (baked === "texture") return kind !== "texture-map";
-    return kind === "edge" ? clipLayerEdge(layer) === null : baked === null || (kind !== "tone" && kind !== "water-edge");
+    if (baked === "texture") return kind !== "texture-map" && kind !== "tone";
+    if (kind === "edge") return clipLayerEdge(layer) === null;
+    return baked === null || kind === "texture-map" || (kind === "line" && (layer.kind === "fill" || clipLayerLine(layer) === null));
   });
   return missing.length === 0 ? null : `${missing.map(clipLayerEffectKindName).join("·")} 효과는 적용하지 않고 원본 그대로 가져왔어요.`;
 }
@@ -50,7 +52,7 @@ export function clipShownEdge(layers: readonly ClipLayer[], layer: ClipLayer): C
   return edge === null ? null : { ...edge, color: mapClipColor(edge.color, clipOuterColors(layers, layer)) };
 }
 
-/** 마스크로 자른 그림에 효과를 거는지. 그러면 마스크는 테두리와 망점과 수채 경계를 자르지 않는다. `isMerged`는 톤이나 수채 경계를 합치는지다. */
+/** 마스크로 자른 그림에 효과를 거는지. 그러면 마스크는 테두리와 망점과 수채 경계와 찾은 선을 자르지 않는다. `isMerged`는 그림을 화소마다 바꾸는 효과가 있는지다. */
 export function isClipMaskedBeforeEffects(layer: ClipLayer, isMerged: boolean): boolean {
   return layer.masksBeforeEffects && layer.mask?.enabled === true && (isMerged || clipLayerEdge(layer) !== null);
 }
@@ -129,14 +131,14 @@ export interface ClipEdgeJoin {
   readonly shown: Uint8Array;
   /** 테두리를 두르기 전에 그림을 자를 마스크(같은 칸, 화소마다 하나). */
   readonly mask: Uint8Array | undefined;
-  /** `shown`에 톤을 건 그림. 테두리는 톤을 걸기 전의 그림에 두르고, 그 위에는 이것을 얹는다. 마스크는 이미 걸려 있다. */
-  readonly toned?: Uint8Array | undefined;
+  /** 톤이나 선 추출이 `shown` 대신 얹는 그림. 테두리는 바꾸기 전의 그림에 두르고, 그 위에는 이것을 얹는다. 마스크는 이미 걸려 있다. */
+  readonly replaced?: Uint8Array | undefined;
   /** 테두리와 그림에 미리 걸 불투명도. */
   readonly opacity: number;
 }
 
 /** 그림에 테두리를 합친다. 보이는 테두리가 없으면 null이다. */
-export async function joinClipEdge(edge: ClipEdge, { picture, shown, mask, toned, opacity }: ClipEdgeJoin, pace: () => Promise<void>): Promise<ClipEdgedPicture | null> {
+export async function joinClipEdge(edge: ClipEdge, { picture, shown, mask, replaced, opacity }: ClipEdgeJoin, pace: () => Promise<void>): Promise<ClipEdgedPicture | null> {
   const { extent, transforms } = picture;
   const scale = pixelsPerCanvas(transforms);
   if (scale === null) return null;
@@ -150,6 +152,6 @@ export async function joinClipEdge(edge: ClipEdge, { picture, shown, mask, toned
   if (around === null) return null;
   return {
     extent: { x: extent.x + around.x, y: extent.y + around.y, width: around.width, height: around.height },
-    data: layOverEdge({ extent, data: toned ?? shown }, toned === undefined ? mask : undefined, around, edge.color, opacity),
+    data: layOverEdge({ extent, data: replaced ?? shown }, replaced === undefined ? mask : undefined, around, edge.color, opacity),
   };
 }

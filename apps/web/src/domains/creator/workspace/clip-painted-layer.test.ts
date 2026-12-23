@@ -1,7 +1,7 @@
 /** 레이어 효과를 걸 그림을 원본 해상도로 칠하는 규칙. */
 import { describe, expect, it } from "vitest";
 import type { ClipFillPainter } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-gradient-paint";
-import { clipShownArea, paintClipArt, paintClipFill, type ClipPaintedLayer } from "./clip-painted-layer";
+import { type ClipPaintedLayer, clipShownArea, layClipPainted, paintClipArt, paintClipFill } from "./clip-painted-layer";
 import type { ClipArtPiece } from "./clip-vector-convert";
 
 const pace = async (): Promise<void> => {};
@@ -52,6 +52,25 @@ describe("paintClipFill", () => {
     const solid: ClipFillPainter = { colors: Uint8Array.of(0, 0, 0, 255), indexAt: () => 0, detail: Infinity, line: null };
     await paintClipFill(solid, { x: 0, y: 0, width: 1, height: 129 }, async () => { rests += 1; });
     expect(rests).toBe(3);
+  });
+});
+
+describe("layClipPainted", () => {
+  it("아래 그림의 칸에 맞춰 겹치고, 받은 그림은 바꾸지 않는다", () => {
+    const under = { extent: { x: 0, y: 0, width: 3, height: 2 }, data: new Uint8Array(24).fill(200) };
+    const top = { extent: { x: 1, y: 1, width: 2, height: 1 }, data: Uint8Array.of(0, 0, 0, 255, 9, 9, 9, 0) };
+    const laid = layClipPainted(top, under);
+    expect([...laid.subarray(0, 16)]).toEqual(new Array<number>(16).fill(200));
+    expect([...laid.subarray(16)]).toEqual([0, 0, 0, 255, 200, 200, 200, 200]);
+    expect(under.data.every((value) => value === 200)).toBe(true);
+    // 칸의 자리는 둘의 왼쪽 위를 견줘 정한다. 거의 투명한 것도 남는다.
+    const base = { extent: { x: 5, y: 7, width: 3, height: 3 }, data: new Uint8Array(36) };
+    const cells = { extent: { x: 6, y: 8, width: 2, height: 2 }, data: Uint8Array.from([1, 2, 3, 4].flatMap((level) => [level, level, level, level])) };
+    const alphas = layClipPainted(cells, base).filter((_value, at) => at % 4 === 3);
+    expect([...alphas]).toEqual([0, 0, 0, 0, 1, 2, 0, 3, 4]);
+    // 반만 덮으면 아래의 색이 비친다.
+    const half = layClipPainted({ ...top, data: Uint8Array.of(100, 0, 0, 51, 0, 0, 0, 0) }, { ...under, data: new Uint8Array(24).fill(255) });
+    expect([...half.subarray(16, 20)]).toEqual([224, 204, 204, 255]);
   });
 });
 
