@@ -211,6 +211,34 @@ describe("CutsFeedPage 준비 상태", () => {
     });
   });
 
+  it("폰에서는 보고 있는 클립의 더보기 하나에 화면의 할 일까지 모인다", async () => {
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: query.includes("max-width: 47.99rem"), media: query, addEventListener: () => undefined, removeEventListener: () => undefined,
+    }));
+    vi.stubGlobal("IntersectionObserver", class {
+      constructor(private readonly report: (entries: { target: Element; intersectionRatio: number }[]) => void) {}
+      observe(target: Element) {
+        if (target === document.querySelector(".cuts-feed__item")) queueMicrotask(() => act(() => this.report([{ target, intersectionRatio: 1 }])));
+      }
+      unobserve() {}
+      disconnect() {}
+    });
+    try {
+      render(<MemoryRouter initialEntries={["/cuts"]}><CutsFeedPage /></MemoryRouter>);
+      await waitFor(() => expect(document.querySelector(".cuts-feed__item")).not.toBeNull());
+      await waitFor(() => expect(screen.queryByRole("button", { name: "더보기" })).toBeNull());
+      fireEvent.click(screen.getAllByRole("button", { name: "이 클립 더보기" })[0]!);
+      const sheet = within(screen.getByRole("dialog", { name: "이 클립 더보기" }));
+      expect(sheet.getByRole("button", { name: "공유하기" })).toBeTruthy();
+      expect(sheet.getByRole("link", { name: "리워드" }).getAttribute("href")).toBe("/cuts/rewards");
+      expect(sheet.getByRole("button", { name: "재생·음성 옵션" })).toBeTruthy();
+      fireEvent.click(sheet.getByRole("button", { name: "인기순" }));
+      expect(screen.getByRole("button", { name: "필터 풀기" }).textContent).toBe("인기순");
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("클립의 반응·공유·리믹스는 클립마다 하나씩 있는 더보기에 모여 있다", () => {
     render(
       <MemoryRouter initialEntries={["/cuts"]}>

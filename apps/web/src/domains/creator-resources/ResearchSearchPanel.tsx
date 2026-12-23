@@ -61,6 +61,8 @@ export function ResearchSearchPanel({
   const bt = useBilingual("ResearchSearchPanel");
   const [searchQuery, setSearchQuery] = useState("");
   const [searchError, setSearchError] = useState("");
+  /** 찾는 곳은 검색 칸을 쓰기 시작한 뒤에 나온다. 기본값이 아닌 곳을 골라 두었으면 처음부터 보인다. */
+  const [searchUsed, setSearchUsed] = useState(false);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const modeButtonRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const searchMode = session.lastMode;
@@ -129,7 +131,7 @@ export function ResearchSearchPanel({
   };
 
   return <section id="research-command" className="space-y-4" aria-label={bt("리서치 통합 검색", "Research search")}>
-    <form className="space-y-3" onSubmit={submitSearch} noValidate role="search">
+    <form className="space-y-3" onSubmit={submitSearch} onFocus={() => setSearchUsed(true)} noValidate role="search">
       <label htmlFor="research-command-query" className="sr-only">{currentSearchMode.label} 검색</label>
       <SearchExamples className="open-material-search" filled={searchQuery.trim().length > 0} submitLabel={bt("검색", "Search")}
         examples={suggestions.map((suggestion) => ({
@@ -166,7 +168,7 @@ export function ResearchSearchPanel({
       {searchError
         ? <p id="research-command-error" role="alert" className="text-sm font-semibold text-fg">{searchError}</p>
         : <p id="research-command-help" className="sr-only">{bt("추천 검색어를 누르면 검색 칸에 채워져요. 검색어를 입력하면 다른 근거 경로와 함께 비교할 수 있어요.", "Tap a suggestion to fill the field. Once you type, you can compare other evidence routes.")}</p>}
-      <details className="resource-refine">
+      <details className="resource-refine" hidden={!searchUsed && !searchQuery && searchMode === RESEARCH_SEARCH_MODES[0].id}>
         <summary>{currentSearchMode.label}<ChevronDown size={16} aria-hidden="true" /></summary>
         <div className="grid gap-3">
       <div className="flex flex-wrap gap-2" role="group" aria-label="리서치 검색 유형">

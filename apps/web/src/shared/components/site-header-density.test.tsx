@@ -16,6 +16,7 @@ import { useI18n } from "@/shared/lib/i18n";
 import { useUi } from "@/shared/lib/ui-store";
 import { oklchContrastRatio, oklchRelativeLuminance } from "@/shared/lib/spectrum-editorial-tokens";
 import { SITE_OST_PANEL_OPEN_EVENT } from "@/shared/lib/site-background-music";
+import { PwaInstallShowcaseHost } from "@/shared/pwa/PwaInstallShowcaseHost";
 
 vi.mock("../../domains/auth/components/auth-menu-shell", () => ({
   AuthMenuShell: () => <button type="button">계정</button>,
@@ -70,7 +71,7 @@ describe("단일 창작 헤더", () => {
     window.addEventListener(SITE_OST_PANEL_OPEN_EVENT, listener);
     try {
       render(<HeaderWithAppearance pathname="/promo-library" />);
-      const trigger = screen.getByRole("button", { name: /^전체 메뉴/u });
+      const trigger = within(screen.getByRole("banner")).getByRole("button", { name: /^전체 메뉴/u });
       expect(trigger.getAttribute("data-site-menu-entry")).toBe("available");
       fireEvent.click(trigger);
       const dialog = await screen.findByRole("dialog", { name: "전체 메뉴" }, { timeout: 5000 });
@@ -84,7 +85,7 @@ describe("단일 창작 헤더", () => {
 
   it.each(["/promo-library", "/settings"])("%s의 메뉴에서 설정으로 이동하면 사라진 메뉴 링크 대신 전체 메뉴 버튼으로 초점을 돌린다", async (pathname) => {
     render(<HeaderWithAppearance pathname={pathname} />);
-    const trigger = screen.getByRole("button", { name: /^전체 메뉴/u });
+    const trigger = within(screen.getByRole("banner")).getByRole("button", { name: /^전체 메뉴/u });
     fireEvent.click(trigger);
     const dialog = await screen.findByRole("dialog", { name: "전체 메뉴" });
     const settings = await within(dialog).findByRole("link", { name: /^설정$/u });
@@ -99,6 +100,28 @@ describe("단일 창작 헤더", () => {
     expect(trigger.closest("[inert]")).toBeNull();
   });
 
+  it("메뉴에서 연 앱 설치 안내를 Esc로 닫으면 메뉴를 연 단추로 초점이 돌아온다(두 번째에도)", async () => {
+    render(<><HeaderWithAppearance pathname="/promo-library" /><MemoryRouter initialEntries={["/promo-library"]}><PwaInstallShowcaseHost /></MemoryRouter></>);
+    const trigger = within(screen.getByRole("banner")).getByRole("button", { name: /^전체 메뉴/u });
+    for (let round = 0; round < 2; round += 1) {
+      fireEvent.click(trigger);
+      const menu = await screen.findByRole("dialog", { name: "전체 메뉴" });
+      await within(menu).findByRole("searchbox");
+      const install = menu.querySelector<HTMLElement>("[data-site-menu-install]");
+      if (!install) throw new Error("앱 설치 단추가 없습니다.");
+      install.focus();
+      fireEvent.click(install);
+      await waitFor(() => {
+        const guide = screen.getByRole("dialog");
+        expect(guide).not.toBe(menu);
+        expect(guide.contains(document.activeElement)).toBe(true);
+      }, { timeout: 10_000 });
+      fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+      expect(document.activeElement).toBe(trigger);
+    }
+  });
+
   it("모바일과 PC 사이 크기를 바꾸어도 열린 메뉴의 검색·초점과 배경 잠금을 유지한다", async () => {
     let mobile = true;
     const listeners = new Set<() => void>();
@@ -110,7 +133,7 @@ describe("단일 창작 헤더", () => {
       addListener: vi.fn(), removeListener: vi.fn(), dispatchEvent: vi.fn(),
     })));
     render(<HeaderWithAppearance pathname="/promo-library" />);
-    const trigger = screen.getByRole("button", { name: /^전체 메뉴/u });
+    const trigger = within(screen.getByRole("banner")).getByRole("button", { name: /^전체 메뉴/u });
     fireEvent.click(trigger);
     const dialog = await screen.findByRole("dialog", { name: "전체 메뉴" });
     const close = within(dialog).getByRole("button", { name: "전체 메뉴 닫기" });
@@ -233,8 +256,7 @@ describe("단일 창작 헤더", () => {
     fireEvent.pointerDown(menu);
     fireEvent.click(menu);
     const dialog = await screen.findByRole("dialog", { name: "전체 메뉴" });
-    fireEvent.click(await within(dialog).findByRole("button", { name: "내 공간" }));
-    fireEvent.click(within(dialog).getByRole("button", { name: "베타 안내" }));
+    fireEvent.click(await within(dialog).findByRole("button", { name: "베타 안내" }));
     const region = await screen.findByRole("region", { name: "툰스튜디오는 현재 베타 테스트 중이에요" });
     expect(region.getAttribute("data-site-beta-notice")).toBe("true");
     expect(screen.queryByRole("dialog", { name: "전체 메뉴" })).toBeNull();
@@ -351,7 +373,7 @@ describe("단일 창작 헤더", () => {
     expect(container.querySelector(".site-header__appearance")).toBeNull();
   });
 
-  // 하단 탭은 한 벌이다: 홈을 포함해 어느 공개 경로든 폰 폭에서 같은 5칸(홈·만들기·내 작업·연재 관리·더보기)을 둔다.
+  // 하단 탭은 한 벌이다: 홈을 포함해 어느 공개 경로든 폰 폭에서 같은 5칸(홈·만들기·내 작업·연재 관리·메뉴)을 둔다.
   it.each([
     "/",
     "/?from=gallery#works",
@@ -370,7 +392,8 @@ describe("단일 창작 헤더", () => {
 
     await waitFor(() => expect(container.querySelector("[data-site-mobile-utilities]")).not.toBeNull());
     const quickAccess = screen.getByRole("navigation", { name: "빠른 이동" });
-    expect(Array.from(quickAccess.querySelectorAll("a, button"), (item) => item.getAttribute("aria-label"))).toEqual(["홈", "만들기", "내 작업", "연재 관리", "더보기"]);
+    expect(Array.from(quickAccess.querySelectorAll("a, button"), (item) => item.getAttribute("aria-label"))).toEqual(["홈", "만들기", "내 작업", "연재 관리", "전체 메뉴"]);
+    expect(Array.from(quickAccess.querySelectorAll("a, button"), (item) => item.textContent)).toEqual(["홈", "만들기", "내 작업", "연재 관리", "메뉴"]);
   });
 
   it("공개 하위 페이지는 주 메뉴 한 줄만 두고 /market/* 진입 시 소재 마켓 축을 정확히 활성화한다", () => {

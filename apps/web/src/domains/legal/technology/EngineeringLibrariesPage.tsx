@@ -18,6 +18,7 @@ import {
   translateBilingualValueForActiveLocale,
   useBilingualI18nRevision,
 } from "@/shared/lib/i18n-bilingual-copy";
+import type { SceneId } from "@/shared/components/scene/scene-media";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
 
 const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
@@ -38,6 +39,8 @@ function parseGroupFilter(raw: string | null): "all" | LibraryAreaGroupId {
   if (!raw || raw === "all") return "all";
   return LIBRARY_AREA_GROUPS.some((g) => g.id === raw) ? (raw as LibraryAreaGroupId) : "all";
 }
+
+const GROUP_SCENES: Readonly<Record<LibraryAreaGroupId, SceneId>> = { screen: "draw", share: "together", tools: "engine" };
 
 function groupAreas(areas: readonly LibraryGuideArea[]): readonly GroupedAreas[] {
   return LIBRARY_AREA_GROUPS.map((group) => ({
@@ -97,7 +100,7 @@ export function EngineeringLibrariesPage() {
         onSelect={(id) => updateGroup(selectedGroup === id ? "all" : id)}
         options={[
           { id: "all", label: bi("전체", "All"), count: LIBRARY_GUIDE_AREAS.length },
-          ...allGroups.map(({ group, areas }) => ({ id: group.id, label: text(group.label), count: areas.length })),
+          ...allGroups.map(({ group, areas }) => ({ id: group.id, label: text(group.label), count: areas.length, scene: GROUP_SCENES[group.id] })),
         ]}
       />
 

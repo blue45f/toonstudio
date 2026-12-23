@@ -2,7 +2,7 @@
  * 첫 화면의 비교 그래프. 이름줄을 누르면 그 서비스만 또렷해진다.
  */
 
-import { ChartPie, X } from "lucide-react";
+import { ChartColumn, Columns2, Crosshair, Radar, Replace, ListChecks, X, type LucideIcon } from "lucide-react";
 import { useState, type ReactElement } from "react";
 
 import {
@@ -18,7 +18,7 @@ import {
 import { DomainPeerGroupedBarSvg } from "./DomainPeerGroupedBarSvg";
 import { DomainPeerRadarChart } from "./DomainPeerRadarChart";
 
-import { MoreMenu } from "@/shared/components/scene/MoreMenu";
+import { MoreMenu, type MoreItem } from "@/shared/components/scene/MoreMenu";
 import { cn } from "@/shared/lib/utils";
 
 export interface DomainPeerChartSectionProps {
@@ -37,15 +37,19 @@ export interface DomainPeerChartSectionProps {
 
 type ChartView = "radar" | "bars" | "both";
 
+const VIEWS: readonly { readonly id: ChartView; readonly icon: LucideIcon }[] = [
+  { id: "radar", icon: Radar },
+  { id: "bars", icon: ChartColumn },
+  { id: "both", icon: Columns2 },
+];
+
 const COPY = {
   ko: {
     region: "비교 그래프",
-    presets: "추천",
-    pick: "바꾸기",
-    view: "그래프 모양",
-    views: { radar: "레이더", bars: "막대", both: "둘 다" },
-    axis: "항목별 점수",
-    axisShort: "점수",
+    tools: "비교 도구",
+    pick: "서비스 바꾸기",
+    views: { radar: "레이더 그래프", bars: "막대 그래프", both: "그래프 둘 다" },
+    axis: (name: string) => `${name} 점수`,
     remove: (name: string) => `${name} 빼기`,
     chartTitle: (names: string) => `서비스 비교: ${names}`,
     chartDesc: "공개 기능 스펙 기준 자체 편집 지수(0~5)입니다. 미실측 속도나 프레임 수치가 아니며, 색상과 기호(● ■ ◆ ▲)로 각 서비스를 구분합니다.",
@@ -53,12 +57,10 @@ const COPY = {
   },
   en: {
     region: "Comparison chart",
-    presets: "Suggested",
-    pick: "Change",
-    view: "Chart type",
-    views: { radar: "Radar", bars: "Bars", both: "Both" },
-    axis: "Score by criterion",
-    axisShort: "Scores",
+    tools: "Comparison tools",
+    pick: "Change services",
+    views: { radar: "Radar chart", bars: "Bar chart", both: "Both charts" },
+    axis: (name: string) => `${name} score`,
     remove: (name: string) => `Remove ${name}`,
     chartTitle: (names: string) => `Service comparison: ${names}`,
     chartDesc: "Editorial 0-to-5 capability index derived from public specifications — not measured speed multipliers. Distinct colors and markers (● ■ ◆ ▲) separate each peer.",
@@ -78,6 +80,21 @@ export function DomainPeerChartSection(props: DomainPeerChartSectionProps): Reac
 
   const spotlightId = selectedServices.some((service) => service.id === pinnedId) ? pinnedId : null;
   const focusedAxis = axes.find((axis) => axis.id === focusedAxisId) ?? null;
+  /** 자주 안 쓰는 도구는 단추 하나에 모은다. 서비스 바꾸기 · 추천 묶음 · 그래프 모양 · 항목별 점수 차례다. */
+  const tools: readonly MoreItem[] = [
+    { id: "pick", label: copy.pick, icon: Replace, opensPanel: true, onSelect: onPickServices },
+    ...presets.map((preset) => ({
+      id: `preset-${preset.id}`, label: pickDomainText(preset.label, locale), icon: ListChecks,
+      active: preset.id === activePresetId, onSelect: () => onSelectPreset(preset.id),
+    })),
+    ...VIEWS.map(({ id, icon }) => ({
+      id: `view-${id}`, label: copy.views[id], icon, active: view === id, onSelect: () => setView(id),
+    })),
+    ...axes.map((axis) => ({
+      id: `axis-${axis.id}`, label: copy.axis(pickDomainText(axis.label, locale)), icon: Crosshair,
+      active: axis.id === focusedAxis?.id, onSelect: () => setFocusedAxisId(axis.id === focusedAxis?.id ? null : axis.id),
+    })),
+  ];
   const chart = {
     locale,
     testIdPrefix: prefix,
@@ -128,46 +145,7 @@ export function DomainPeerChartSection(props: DomainPeerChartSectionProps): Reac
             );
           })}
         </ul>
-        <div className="flex flex-wrap items-center gap-2">
-          <MoreMenu
-            label={copy.presets}
-            text={copy.presets}
-            items={presets.map((preset) => ({
-              id: preset.id,
-              label: pickDomainText(preset.label, locale),
-              active: preset.id === activePresetId,
-              onSelect: () => onSelectPreset(preset.id),
-            }))}
-          />
-          <MoreMenu
-            label={`${copy.view}: ${copy.views[view]}`}
-            icon={ChartPie}
-            items={(["radar", "bars", "both"] as const).map((id) => ({
-              id,
-              label: copy.views[id],
-              active: view === id,
-              onSelect: () => setView(id),
-            }))}
-          />
-          <MoreMenu
-            label={copy.axis}
-            text={focusedAxis ? pickDomainText(focusedAxis.shortLabel, locale) : copy.axisShort}
-            items={axes.map((axis) => ({
-              id: axis.id,
-              label: pickDomainText(axis.label, locale),
-              active: axis.id === focusedAxis?.id,
-              onSelect: () => setFocusedAxisId(axis.id === focusedAxis?.id ? null : axis.id),
-            }))}
-          />
-        </div>
-        <button
-          type="button"
-          data-testid={`${prefix}-pick-services`}
-          onClick={onPickServices}
-          className="min-h-11 min-w-11 justify-self-start text-left text-sm font-bold text-fg underline decoration-2 underline-offset-4 focus-visible:outline-2 focus-visible:outline-accent"
-        >
-          {copy.pick}
-        </button>
+        <MoreMenu label={copy.tools} className="justify-self-start" items={tools} />
         <p role="status" aria-live="polite" data-testid={`${prefix}-live`} className="text-sm text-fg-2 empty:hidden">{liveMessage}</p>
       </div>
 

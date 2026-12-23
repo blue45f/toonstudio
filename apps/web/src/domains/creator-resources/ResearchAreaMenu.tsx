@@ -1,10 +1,13 @@
 import { MoreMenu } from "@/shared/components/scene/MoreMenu";
+import type { SceneId } from "@/shared/components/scene/scene-media";
 import { siteTabId } from "@/domains/legal/public/site-tabs";
 
 export interface ResearchArea<T extends string> {
   readonly id: T;
   readonly label: string;
   readonly badge?: number | string;
+  /** 목록에서 이름보다 먼저 읽히는 그림. */
+  readonly scene?: SceneId;
 }
 
 /**
@@ -28,6 +31,7 @@ export function ResearchAreaMenu<T extends string>({ areas, value, onChange, lab
         items={areas.map((area) => ({
           id: area.id,
           label: area.badge == null ? area.label : `${area.label} ${area.badge}`,
+          scene: area.scene,
           active: area.id === value,
           onSelect: () => onChange(area.id),
         }))}

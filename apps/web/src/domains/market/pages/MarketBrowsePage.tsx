@@ -393,7 +393,7 @@ export function MarketBrowsePage({ embedded = false }: { readonly embedded?: boo
                       type="button"
                       aria-label={t("검색어 지우기", "Clear search")}
                       onClick={() => { clearSearch(); searchInput.current?.focus({ preventScroll: true }); }}
-                      className="absolute right-11 top-1/2 grid size-12 -translate-y-1/2 place-items-center rounded-[8px] text-fg-3 hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
+                      className="absolute right-12 top-1/2 grid size-12 -translate-y-1/2 place-items-center rounded-[8px] text-fg-3 hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
                     >
                       <X className="size-4" aria-hidden="true" />
                     </button>

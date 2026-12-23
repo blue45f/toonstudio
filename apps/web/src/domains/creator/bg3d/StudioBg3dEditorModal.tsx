@@ -498,7 +498,7 @@ function EditorDialog({ h, children, navigate }: StudioBg3dEditorModalProps & {
             >
               {experienceMode === "simple" ? null : <button
                 type="button"
-                aria-pressed={experienceMode === "simple"}
+                aria-pressed={false}
                 disabled={framingCaptureOwner}
                 className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md px-2 text-xs font-bold whitespace-nowrap text-fg-2 hover:text-fg aria-pressed:bg-accent-soft aria-pressed:text-fg sm:px-3"
                 onClick={() => {

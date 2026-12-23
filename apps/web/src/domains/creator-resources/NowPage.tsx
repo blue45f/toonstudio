@@ -247,10 +247,10 @@ export function NowPage() {
     { id: "csv", label: bt("진행 CSV 내보내기", "Export progress CSV"), icon: Download, onSelect: exportProgressCsv },
   ];
   const areas: readonly ResearchArea<NowTab>[] = [
-    { id: "mission", label: bt("미션", "Mission"), badge: `${progressPercent}%` },
-    { id: "plan", label: bt("연출", "Directing") },
-    { id: "variation", label: bt("변주", "Variations") },
-    { id: "archive", label: bt("지난 장면", "Past"), badge: savedInArchive || undefined },
+    { id: "mission", label: bt("미션", "Mission"), scene: "draw", badge: `${progressPercent}%` },
+    { id: "plan", label: bt("연출", "Directing"), scene: "filming" },
+    { id: "variation", label: bt("변주", "Variations"), scene: "twobrushes" },
+    { id: "archive", label: bt("지난 장면", "Past"), scene: "history", badge: savedInArchive || undefined },
   ];
 
   return (

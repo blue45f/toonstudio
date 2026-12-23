@@ -130,7 +130,7 @@ describe("모바일 전체 메뉴", () => {
     expect(dialog.querySelectorAll(".site-menu-tile")).toHaveLength(6);
     expect(dialog.querySelectorAll("[data-menu-group]")).toHaveLength(7);
     expect(dialog.querySelectorAll("[data-menu-group]:not([hidden])")).toHaveLength(0);
-    // 첫 화면에서 누를 것은 열여섯 개를 넘지 않는다.
+    // 첫 화면에서 누를 것은 열여섯 개를 넘지 않는다. 앱 설치는 '내 공간' 안에 있다.
     const pressable = [...dialog.querySelectorAll("a[href], button, input")].filter((element) => !element.closest("[hidden]"));
     expect(pressable.length).toBeLessThanOrEqual(16);
     expect([...dialog.querySelectorAll("a.site-menu-group__all")].map((link) => link.getAttribute("href"))).toEqual([
@@ -219,7 +219,7 @@ describe("모바일 전체 메뉴", () => {
     expect(document.body.style.overflow).toBe("hidden");
 
     const first = within(dialog).getByRole("link", { name: "도움말" });
-    const last = within(dialog).getByRole("button", { name: "앱 설치" });
+    const last = within(dialog).getByRole("button", { name: "베타 안내" });
     last.focus();
     fireEvent.keyDown(last, { key: "Tab" });
     expect(document.activeElement).toBe(first);
@@ -295,7 +295,7 @@ describe("모바일의 공통 다섯 행동 현재 위치", () => {
     expect(within(nav).getByRole("link", { name: label }).getAttribute("aria-current")).toBe("page");
   });
 
-  it("더보기는 연결된 소유자의 메뉴를 열고 작업 화면에서는 독을 숨길 수 있다", () => {
+  it("메뉴는 연결된 소유자의 메뉴를 열고 작업 화면에서는 독을 숨길 수 있다", () => {
     const onOpenMenu = vi.fn();
     const navigation = (hidden: boolean) => <MemoryRouter initialEntries={["/sitemap/all"]}>
       <MobileHeaderNavigation menuOpen={false} menuId="dock-menu" panelRef={createRef<HTMLDivElement>()}
@@ -305,7 +305,7 @@ describe("모바일의 공통 다섯 행동 현재 위치", () => {
     const view = render(navigation(false));
     const nav = screen.getByRole("navigation", { name: "nav.quickAccess" });
     expect(within(nav).getAllByRole("link")).toHaveLength(4);
-    const more = within(nav).getByRole("button", { name: "더보기" });
+    const more = within(nav).getByRole("button", { name: "nav.allMenu" });
     expect(nav.querySelectorAll("[aria-current]")).toHaveLength(1);
     expect(more.getAttribute("aria-current")).toBe("true");
     expect(more.getAttribute("aria-haspopup")).toBe("dialog");
@@ -327,13 +327,13 @@ describe("모바일의 공통 다섯 행동 현재 위치", () => {
     expect(current[0]?.getAttribute("href")).toBe("/sitemap");
   });
 
-  it.each(["/sitemap", "/sitemap/create", "/sitemap/all"])("%s에서 더보기는 현재 탭이고 전체 기능 링크는 정확한 목적지만 표시한다", async (pathname) => {
+  it.each(["/sitemap", "/sitemap/create", "/sitemap/all"])("%s에서 메뉴는 현재 탭이고 전체 기능 링크는 정확한 목적지만 표시한다", async (pathname) => {
     const onOpenMenu = vi.fn();
     const closeMenu = vi.fn();
     const view = render(menu(false, closeMenu, pathname, onOpenMenu));
     const nav = screen.getByRole("navigation", { name: "nav.quickAccess" });
     expect(nav.querySelectorAll("[aria-current]")).toHaveLength(1);
-    expect(within(nav).getByRole("button", { name: "더보기", current: true })).toBeTruthy();
+    expect(within(nav).getByRole("button", { name: "nav.allMenu", current: true })).toBeTruthy();
 
     view.rerender(menu(true, closeMenu, pathname, onOpenMenu));
     await within(screen.getByRole("dialog")).findByRole("searchbox");
@@ -342,7 +342,7 @@ describe("모바일의 공통 다섯 행동 현재 위치", () => {
     expect(directory.getAttribute("aria-current")).toBe(pathname === "/sitemap/all" ? "page" : null);
   });
 
-  // 작업공간 셸과 같은 규칙: 원고는 내 작업, 일정은 연재 관리, 작품 찾기·소재·계정은 더보기(site-header-mobile-tabs.ts).
+  // 작업공간 셸과 같은 규칙: 원고는 내 작업, 일정은 연재 관리, 작품 찾기·소재·계정은 메뉴(site-header-mobile-tabs.ts).
   it.each([
     ["/production/projects", "/production"], ["/studio/publish", "/production"], ["/publish", "/production"], ["/studio/assets", "/studio"],
     ["/discover", "/sitemap"], ["/market", "/sitemap"], ["/my", "/sitemap"],
@@ -366,9 +366,9 @@ describe("모바일의 공통 다섯 행동 현재 위치", () => {
     expect(nav.querySelector(".site-bottom-tabs__ink")?.getAttribute("data-visible")).toBe("true");
   });
 
-  it("더보기 판은 연 곳에서 온다: 하단 탭에서 열면 아래, 머리에서 열면 위", () => {
+  it("메뉴 판은 연 곳에서 온다: 하단 탭에서 열면 아래, 머리에서 열면 위", () => {
     const { rerender } = render(menu(false, vi.fn(), "/market", vi.fn()));
-    fireEvent.pointerDown(screen.getByRole("button", { name: "더보기" }));
+    fireEvent.pointerDown(screen.getByRole("button", { name: "nav.allMenu" }));
     rerender(menu(true, vi.fn(), "/market", vi.fn()));
     expect(document.querySelector("[data-site-menu-overlay]")?.getAttribute("data-menu-origin")).toBe("bottom");
 
@@ -379,19 +379,21 @@ describe("모바일의 공통 다섯 행동 현재 위치", () => {
     expect(document.querySelector("[data-site-menu-overlay]")?.getAttribute("data-menu-origin")).toBe("top");
   });
 
-  it("전체 메뉴에 베타 안내를 다시 여는 줄이 있다(머리의 BETA는 표시일 뿐이다)", async () => {
+  it("베타 안내는 메뉴를 열자마자 아래 도구 줄에 있다(머리의 BETA는 표시일 뿐이다)", async () => {
     await renderReadyMenu(true, vi.fn(), "/studio");
     const dialog = screen.getByRole("dialog");
+    const tools = within(dialog).getByRole("region", { name: "설정과 음악" });
+    expect(Array.from(tools.querySelectorAll("a, button"), (item) => item.textContent)).toEqual(["설정", "배경 음악", "베타 안내"]);
+    expect(within(tools).getByRole("button", { name: "베타 안내" }).getAttribute("data-site-menu-beta-notice")).toBe("true");
     fireEvent.click(within(dialog).getByRole("button", { name: "내 공간" }));
-    const line = within(dialog).getByRole("button", { name: "베타 안내" });
-    expect(line.getAttribute("data-site-menu-beta-notice")).toBe("true");
+    expect(document.querySelectorAll("[data-site-menu-beta-notice]")).toHaveLength(1);
   });
-  it.each(["/opportunities", "/now"])("%s처럼 더보기 시트로만 닿는 화면에서는 '더보기'만 켜지고 '내 작업'은 켜지지 않는다", (pathname) => {
+  it.each(["/opportunities", "/now"])("%s처럼 메뉴 시트로만 닿는 화면에서는 '메뉴'만 켜지고 '내 작업'은 켜지지 않는다", (pathname) => {
     render(menu(false, vi.fn(), pathname, vi.fn()));
     const nav = screen.getByRole("navigation", { name: "nav.quickAccess" });
     const current = nav.querySelectorAll("[aria-current]");
     expect(current).toHaveLength(1);
-    expect(current[0]).toBe(within(nav).getByRole("button", { name: "더보기" }));
+    expect(current[0]).toBe(within(nav).getByRole("button", { name: "nav.allMenu" }));
     expect(within(nav).getByRole("link", { name: "내 작업" }).hasAttribute("aria-current")).toBe(false);
     expect(within(nav).getByRole("link", { name: "홈" }).hasAttribute("aria-current")).toBe(false);
   });

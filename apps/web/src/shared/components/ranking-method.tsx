@@ -3,6 +3,8 @@ import { Flag, Flame, FunctionSquare, Gem, Heart, Info, Sprout, Star, TrendingUp
 import { RANK_AXES, type RankAxis } from "@/shared/lib/ranking";
 import { translateBilingualValueForActiveLocale } from "@/shared/lib/i18n-bilingual-copy";
 
+import { RANK_AXIS_EN } from "./ranking-axis-names";
+
 const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
   translateBilingualValueForActiveLocale("ranking-method", ko, en);
 
@@ -88,7 +90,7 @@ export function RankingMethod() {
               </div>
               <p className="mb-2 text-xs text-fg-3">{bi(a.desc, AXIS_EN[a.key].desc)}</p>
               <code className="block overflow-x-auto rounded-md bg-canvas px-2.5 py-1.5 font-mono text-xs leading-relaxed text-fg-2">
-                {a.formula}
+                {bi(a.formula, RANK_AXIS_EN[a.key].formula)}
               </code>
             </div>
           );

@@ -261,7 +261,7 @@ export function SitemapPage() {
       {!filtering ? <details className="legal-fold">
         <summary>
           <h2 className="text-base font-bold">{bt("목록으로 보기", "View as a list")}</h2>
-          <span className="legal-fold__count">{filteredGroups.reduce((sum, entry) => sum + entry.cards.length, SITE_UTILITY_NAVIGATION.length)}</span>
+          <span className="legal-fold__count">{filteredGroups.reduce<number>((sum, entry) => sum + entry.cards.length, SITE_UTILITY_NAVIGATION.length)}</span>
         </summary>
         {filteredGroups.map(({ group, cards }) => (
           <section key={group.id} className="sitemap-entry-group" aria-label={siteNavigationText(group.label, locale)}>

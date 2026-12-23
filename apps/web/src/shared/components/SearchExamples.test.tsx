@@ -68,4 +68,27 @@ describe("SearchExamples", () => {
     expect(document.activeElement).toBe(input);
     expect(list()).toBeNull();
   });
+
+  it("손가락 화면에서는 눌러 고를 때만 자판을 내리고, 키보드로 고르면 초점이 칸에 남는다", () => {
+    const original = window.matchMedia;
+    window.matchMedia = ((query: string) => ({ matches: query === "(pointer: coarse)" })) as typeof window.matchMedia;
+    try {
+      render(<Harness />);
+      const input = screen.getByRole("searchbox");
+      act(() => input.focus());
+      fireEvent.keyDown(input, { key: "ArrowDown" });
+      // 단추에서 Enter를 치면 브라우저는 detail이 0인 click을 낸다.
+      fireEvent.click(example("달"), { detail: 0 });
+      expect(input).toHaveProperty("value", "달");
+      expect(document.activeElement).toBe(input);
+
+      fireEvent.change(input, { target: { value: "" } });
+      fireEvent.keyDown(input, { key: "ArrowDown" });
+      fireEvent.click(example("화성"), { detail: 1 });
+      expect(input).toHaveProperty("value", "화성");
+      expect(document.activeElement).not.toBe(input);
+    } finally {
+      window.matchMedia = original;
+    }
+  });
 });

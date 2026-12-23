@@ -70,6 +70,7 @@ const PACK_LABELS: Readonly<Record<string, string>> = {
 };
 
 /** 시작 기획별 아트 배정 (디자인 웨이브 7) — 검색어(소재) 기준. 무드 신호일 뿐 자료 데이터가 아니다. */
+const FORMAT_SCENE: Readonly<Record<KitFormat, SceneId>> = { comic: "panel", character: "figure", world: "popup", promo: "film", study: "brush", article: "pinboard" };
 const PACK_SCENE: Readonly<Record<string, SceneId>> = {
   "한복": "robe",
   "갑옷": "armor",
@@ -352,7 +353,7 @@ export function OpenCreationPage() {
       <div className="flex" title={tx(KIT_FORMATS.find((item) => item.id === format)?.detail ?? "")}><MoreMenu
         label={`${bt("브리프 형식", "Brief format")}: ${tx(KIT_FORMATS.find((item) => item.id === format)?.title ?? "")}`}
         text={tx(KIT_FORMATS.find((item) => item.id === format)?.title ?? "")}
-        items={KIT_FORMATS.map((item) => ({ id: item.id, label: tx(item.title), active: format === item.id, onSelect: () => { setFormat(item.id); setCopyStatus(""); syncUrlParams({ format: item.id }); } }))}
+        items={KIT_FORMATS.map((item) => ({ id: item.id, label: tx(item.title), scene: FORMAT_SCENE[item.id], active: format === item.id, onSelect: () => { setFormat(item.id); setCopyStatus(""); syncUrlParams({ format: item.id }); } }))}
       /></div>
       <label className="block text-sm font-semibold">{tx("작품·콘텐츠 주제")}<input className={`${RESOURCE_INPUT} mt-2`} value={subject} maxLength={120} placeholder={tx("예: 잊힌 도자기를 고치는 소녀")} onChange={(event) => setSubject(event.target.value)} /></label>
       <SiteDisclosure title={bt("더 적기", "Add more")} badge={2} bodyClassName="grid gap-4">

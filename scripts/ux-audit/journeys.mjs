@@ -18,13 +18,13 @@ import { firstLine } from "./util.mjs";
 
 const STEP_TIMEOUT_MS = 60_000;
 const EDITOR_SELECTORS = Object.freeze({
-  modes: '[role="tablist"][aria-label="작업 모드"]',
+  back: '[aria-label="이전 화면으로 돌아가기"]',
   canvas: '[aria-label="캔버스 작업영역"]',
 });
 
-/** 에디터가 열렸는지: 작업 모드 탭과 캔버스 작업영역이 모두 보인다. */
+/** 에디터가 열렸는지: 머리의 돌아가기와 캔버스 작업영역이 모두 보인다. */
 async function waitForEditor(page, timeout = STEP_TIMEOUT_MS) {
-  await page.locator(EDITOR_SELECTORS.modes).first().waitFor({ state: "visible", timeout });
+  await page.locator(EDITOR_SELECTORS.back).first().waitFor({ state: "visible", timeout });
   await page.locator(EDITOR_SELECTORS.canvas).first().waitFor({ state: "visible", timeout });
 }
 
@@ -61,20 +61,19 @@ function obstructionReason(error) {
   return `${tag}${classes}${name ? ` "${name}"` : ""} 가 클릭을 가로챔`;
 }
 
-const startButton = (page) => page.getByRole("button", { name: /시작$/ }).last();
-
 /** 여정 정의. run 은 { page, context, step, count, friction, url, credentials } 를 받는다(friction: 완주는 했지만 막힌 곳을 우회한 기록). */
 const DEFINITIONS = Object.freeze({
   "new-work-to-editor": {
     authenticated: true,
     async run({ page, step, count, url }) {
+      const verticalWebtoon = page.getByRole("button", { name: /^세로 웹툰 · /u });
       await step("새 작품 화면 열기", async () => {
         await page.goto(url("/studio/new"), { waitUntil: "domcontentloaded" });
-        await page.getByRole("textbox", { name: "프로젝트 이름" }).waitFor({ timeout: STEP_TIMEOUT_MS });
+        await verticalWebtoon.waitFor({ timeout: STEP_TIMEOUT_MS });
       }, { action: true });
-      await step("프로젝트 이름 입력", () => page.getByRole("textbox", { name: "프로젝트 이름" }).fill("UX 감사 시험 작품"), { action: true });
-      await step("시작 버튼 누르기", async () => {
-        await startButton(page).click();
+      // 판형 하나를 누르면 이름을 묻지 않고 바로 원고가 열린다.
+      await step("세로 웹툰 누르기", async () => {
+        await verticalWebtoon.click();
         await page.waitForURL(/\/studio\/p\//u, { timeout: STEP_TIMEOUT_MS });
       }, { action: true });
       await step("에디터 진입", () => enterEditorFromProject(page, count));
@@ -83,7 +82,7 @@ const DEFINITIONS = Object.freeze({
   "open-example-project": {
     authenticated: true,
     async run({ page, step, url }) {
-      const exampleLink = page.getByRole("link", { name: "예제 · 첫 웹툰 한 컷 이어서 작업" });
+      const exampleLink = page.getByRole("link", { name: /^이어서 작업: 예제 · 첫 웹툰 한 컷/u });
       await step("스튜디오 라이브러리 열기", async () => {
         await page.goto(url("/studio"), { waitUntil: "domcontentloaded" });
         await exampleLink.waitFor({ timeout: STEP_TIMEOUT_MS });
@@ -97,17 +96,22 @@ const DEFINITIONS = Object.freeze({
   "template-to-work": {
     authenticated: true,
     async run({ page, step, count, url }) {
+      const tile = page.getByRole("button", { name: "4컷·컷툰", exact: true });
       await step("템플릿 화면 열기", async () => {
         await page.goto(url("/studio/templates"), { waitUntil: "domcontentloaded" });
-        await page.getByRole("link", { name: "이 템플릿으로 시작" }).first().waitFor({ timeout: STEP_TIMEOUT_MS });
+        await tile.waitFor({ timeout: STEP_TIMEOUT_MS });
       }, { action: true });
       await step("4컷·컷툰 템플릿 선택", async () => {
-        const card = page.locator("article").filter({ hasText: "4컷·컷툰" }).first();
-        await card.getByRole("link", { name: "이 템플릿으로 시작" }).click();
+        await tile.click();
+        count();
+        await page.getByRole("link", { name: "이 템플릿으로 시작" }).click();
         await page.getByRole("textbox", { name: "프로젝트 이름" }).waitFor({ timeout: STEP_TIMEOUT_MS });
       }, { action: true });
       await step("시작 버튼 누르기", async () => {
-        await startButton(page).click();
+        // 이름이 이미 채워져 있어 확인 단계로 바로 넘어간다.
+        await page.getByRole("button", { name: "다음: 시작 확인", exact: true }).click();
+        count();
+        await page.locator("#studio-create-primary-action").click();
         await page.waitForURL(/\/studio\/p\//u, { timeout: STEP_TIMEOUT_MS });
       }, { action: true });
       await step("에디터 진입", () => enterEditorFromProject(page, count));

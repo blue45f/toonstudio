@@ -66,7 +66,8 @@ const KIND_EN: Record<EducationKind, string> = {
   online: "Online · hybrid",
 };
 
-const KIND_SCENE: Record<Exclude<EducationKind, "all">, SceneId> = {
+const KIND_SCENE: Record<EducationKind, SceneId> = {
+  all: "townmap",
   university: "lesson",
   academy: "crew",
   public: "gathering",
@@ -361,9 +362,9 @@ export function EducationHubPage() {
         </label>
           <MoreMenu
             label={`${bt("교육기관 유형", "Institution type")}: ${kindLabel(kind)}`}
-            text={kindLabel(kind)}
+            text={kind === "all" ? bt("기관 유형", "Type") : kindLabel(kind)}
             items={(Object.keys(KIND_KO) as EducationKind[]).map((value) => ({
-              id: value, label: kindLabel(value), active: kind === value, onSelect: () => syncEducationParams(value, query),
+              id: value, label: kindLabel(value), scene: KIND_SCENE[value], active: kind === value, onSelect: () => syncEducationParams(value, query),
             }))}
           />
         </div>

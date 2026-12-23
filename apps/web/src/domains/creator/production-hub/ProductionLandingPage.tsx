@@ -2,7 +2,7 @@ import "./production-hub-i18n";
 import "../studio-shell/creator-workflow-surfaces.css";
 import "./production-front-door.css";
 import {
-  BarChart3, Bell, BookOpen, ChevronDown, ClipboardCheck, Columns2, Download, Link2, LogIn, MapPin, MoreHorizontal, Plus, RefreshCw, SlidersHorizontal, Users, Workflow,
+  BarChart3, Bell, BookOpen, ChevronDown, ClipboardCheck, Columns2, Download, Link2, MapPin, MoreHorizontal, Plus, RefreshCw, SlidersHorizontal, Users, Workflow,
 } from "lucide-react";
 import { Suspense, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
@@ -57,7 +57,6 @@ import {
 } from "./collab-notification-landing-source";
 import { listStudioTeamComments } from "../workspace/team-comment-client";
 
-import { requestAuthModalOpen } from "@/domains/auth/public/session/auth-modal-intent";
 import {
   ATELIER_ECOSYSTEM_PAGE_HEROES_24,
   NOTEBOOKLM_ECOSYSTEM_AUDIO_GUIDES_4,
@@ -65,6 +64,7 @@ import {
 } from "@/shared/audio/atelier-ecosystem-media-packs";
 import { AtelierFoldedPageGuide } from "@/shared/components/AtelierFoldedPageGuide";
 import { MoreMenu, type MoreItem } from "@/shared/components/scene/MoreMenu";
+import { SceneAction } from "@/shared/components/scene/SceneAction";
 import { PageExtrasDock } from "@/shared/components/scene/PageExtras";
 import { usePageExtrasMenu } from "@/shared/components/scene/use-page-extras-menu";
 import "@/shared/components/scene/scene.css";
@@ -537,7 +537,7 @@ function SeriesHome({ userId }: { readonly userId: string | null }) {
   };
 
   const more: MoreItem[] = [
-    { label: bt("새 작품 시작", "New work"), icon: Plus, to: "/create" },
+    ...(userId ? [{ label: bt("새 작품 시작", "New work"), icon: Plus, to: "/create" }] : []),
     { label: bt("예시 작품", "Sample series"), icon: BookOpen, to: `${SAMPLE_BASE}/overview` },
     ...(directoryMode ? [] : [{ label: bt("팀 프로젝트 찾기", "Find team projects"), icon: Users, to: "/production/projects" }]),
     ...(hasProjects ? [
@@ -592,12 +592,8 @@ function SeriesHome({ userId }: { readonly userId: string | null }) {
 
   const action = userId
     ? <ProductionCreateProjectEntry actorId={userId} first={!hasProjects} />
-    : (
-      <button type="button" className="scene-action" data-tone="fill"
-        onClick={() => requestAuthModalOpen({ reason: "protected-action", source: "production-landing", mode: "login" })}>
-        <LogIn size={20} aria-hidden="true" />{bt("로그인", "Sign in")}
-      </button>
-    );
+    // 로그인은 화면 머리에 늘 있다. 여기서는 로그인 없이 바로 되는 일을 권한다.
+    : <SceneAction label={bt("새 작품 시작", "New work")} icon={Plus} to="/create" />;
 
   return (
     <div

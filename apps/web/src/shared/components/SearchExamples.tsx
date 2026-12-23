@@ -77,7 +77,8 @@ export function SearchExamples({ filled, examples, submitLabel, disabled, classN
               onMouseDown={(event) => event.preventDefault()}
               onClick={(event) => {
                 const input = event.currentTarget.closest(".search-examples")?.querySelector("input");
-                if (touchScreen()) input?.blur();
+                // 키보드로 고르면(detail 0) 손가락 화면이라도 초점을 칸에 남긴다.
+                if (event.detail > 0 && touchScreen()) input?.blur();
                 else input?.focus();
                 setOpen(false);
                 example.onPick();

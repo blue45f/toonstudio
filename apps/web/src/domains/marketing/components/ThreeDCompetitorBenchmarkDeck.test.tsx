@@ -234,7 +234,7 @@ describe("ThreeDToolsBenchmarkPage — 상호 비교 인터랙션·접근성·�
     expect(document.getElementById(describedBy!)?.querySelectorAll("li")).toHaveLength(10);
 
     const preset = THREE_D_COMPARE_PRESETS.find((item) => item.id === "bg-render-lt-four");
-    fireEvent.keyDown(screen.getByRole("button", { name: "추천" }), { key: "Enter" });
+    fireEvent.keyDown(screen.getByRole("button", { name: "비교 도구" }), { key: "Enter" });
     fireEvent.click(screen.getByRole("menuitemcheckbox", { name: preset?.label.ko }));
     expect(slots()).toEqual(["abler", "snaptoon", "toonit", "csp-3d"]);
 

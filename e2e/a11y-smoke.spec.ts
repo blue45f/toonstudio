@@ -171,7 +171,7 @@ for (const route of DESKTOP_A11Y_ROUTES) {
 
 test("작업 바로가기와 소재 검색은 세 폭에서 겹치지 않고 포인터·키보드로 열린다", async ({ page }) => {
   // 작업공간 머리는 한 줄이다(검색 · 더보기 · 계정). 예전 둘째 줄(역할 여정 바)은 없고, 소재 검색·공간 지도는 더보기 안에 있다.
-  // 767px 이하에서는 머리의 더보기 대신 아래 탭의 더보기(전체 메뉴)가 같은 일을 연다.
+  // 767px 이하에서는 머리의 더보기 대신 아래 탭의 메뉴가 같은 일을 연다.
   await page.goto("/production", { waitUntil: "domcontentloaded" });
   const topbar = page.locator('[data-slot="workspace-topbar"]');
   await expect(topbar).toBeVisible();
@@ -191,7 +191,7 @@ test("작업 바로가기와 소재 검색은 세 폭에서 겹치지 않고 포
     const moreTrigger = wide ? headMore : tabMore;
     await expect(moreTrigger).toBeVisible();
     await expect(headMore).toHaveCount(wide ? 1 : 0);
-    await expect(moreTrigger).toHaveAccessibleName("더보기");
+    await expect(moreTrigger).toHaveAccessibleName(wide ? "더보기" : "전체 메뉴");
     // 검색 단추는 768px 이상에서만 머리에 있고, 그보다 좁으면 전체 메뉴의 찾기 칸이 맡는다.
     await expect(searchTrigger).toHaveCount(viewport.width >= 768 ? 1 : 0);
 
@@ -216,7 +216,7 @@ test("작업 바로가기와 소재 검색은 세 폭에서 겹치지 않고 포
           const top = document.elementFromPoint(box.left + x, box.top + y);
           return top !== null && control.contains(top);
         }));
-        return { name: control.className || "아래 탭 더보기", width: box.width, height: box.height, inViewport: box.left >= 0 && box.right <= window.innerWidth, hits };
+        return { name: control.className || "아래 탭 메뉴", width: box.width, height: box.height, inViewport: box.left >= 0 && box.right <= window.innerWidth, hits };
       });
       return { overflow: bar.scrollWidth - bar.clientWidth, overlaps, targets };
     });
@@ -271,7 +271,7 @@ test.describe("mobile shell accessibility", () => {
     await expect(page.locator('.route-stage[data-route-state="ready"]')).toBeVisible();
     await expect(page.locator("[data-route-loading-fallback]")).toHaveCount(0);
     await page.getByRole("navigation", { name: "빠른 이동", exact: true })
-      .getByRole("button", { name: "더보기", exact: true }).click();
+      .getByRole("button", { name: "전체 메뉴", exact: true }).click();
     const dialog = page.locator('[role="dialog"][data-site-menu-panel="true"]');
     await expect(dialog).toBeVisible();
     await dialog.getByRole("searchbox", { name: "어떤 작업을 찾으세요?", exact: true }).fill("배우기");
@@ -381,7 +381,10 @@ test.describe("mobile shell accessibility", () => {
     const panel = player.locator('[data-site-ost-panel="true"]');
     await expect(banner).toBeVisible();
     await expect(banner.locator("button, a")).toHaveCount(0);
-    await expect(player).toHaveCount(1);
+    // 조용할 때는 재생기를 그리지 않고, 메뉴의 '배경 음악'으로 열 수 있다는 표지만 남긴다.
+    const ostEntry = page.locator('[data-site-ost-entry="ready"]');
+    await expect(ostEntry).toHaveCount(1);
+    await expect(player).toHaveCount(0);
     await expect(player).toBeHidden();
     const scrollBeforeMenu = await page.evaluate(() => ({ body: document.body.style.overflow, root: document.documentElement.style.overflow }));
     const menuTrigger = page.locator('button[data-site-mobile-menu-trigger="true"]:visible');
@@ -416,13 +419,13 @@ test.describe("mobile shell accessibility", () => {
         expanded: true, settingsVisible: true, panelButtonCount: 8, panelInViewport: true, noOverlap: true,
       });
       await player.getByRole("button", { name: "OST 플레이어 접기", exact: true }).click();
-      await expect(player).not.toHaveAttribute("data-site-ost-expanded", "true");
+      await expect(player).toHaveCount(0);
       await expect(panel).toHaveCount(0);
-      await expect(player).toBeHidden();
+      await expect(ostEntry).toHaveCount(1);
       await expect(menuTrigger).toBeFocused();
       await expect(banner).toBeVisible();
       await expect.poll(() => readServiceOstGeometry(page), { message: `OST 닫은 뒤 본문 안내 복원 ${width}px` }).toMatchObject({
-        bannerPresent: true, ostMounted: true, expanded: false, settingsVisible: false, ostVisible: false,
+        bannerPresent: true, ostMounted: false, expanded: false, settingsVisible: false, ostVisible: false,
         floating: false, bannerControlCount: 0, bannerInViewport: true, bannerOnTop: true,
       });
     }

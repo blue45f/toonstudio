@@ -15,7 +15,9 @@ import { useSearchParams } from "react-router-dom";
 import Link from "@/shared/navigation/router-link";
 import { SiteContextualSubNav } from "@/shared/components/site-contextual-subnav";
 import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
-import { MoreMenu } from "@/shared/components/scene/MoreMenu";
+import { MoreMenu, type MoreItem } from "@/shared/components/scene/MoreMenu";
+import { SCENE_NARROW } from "@/shared/components/scene/scene-breakpoint";
+import { useMediaQuery } from "@/shared/hooks/use-media-query";
 import { ActionableEmptyState } from "@/shared/components/ActionableEmptyState";
 import { ErrorState } from "@/shared/components/feedback/error-state";
 import { LoadingState } from "@/shared/components/LoadingState";
@@ -60,6 +62,7 @@ function CutsFeedItem({
   fanRemixCount,
   motionEngine,
   dubbingMode,
+  feedItems,
 }: Readonly<{
   clip: CutsClip;
   active: boolean;
@@ -72,6 +75,8 @@ function CutsFeedItem({
   fanRemixCount: number;
   motionEngine: CutsMotionEngineMode;
   dubbingMode: CutsDubbingMode;
+  /** 폰에서 이 클립의 ⋯에 이어 붙일 화면의 할 일. */
+  feedItems: readonly MoreItem[];
 }>) {
   const t = useBilingual("cuts");
   const actorId = useAuthActorId();
@@ -195,6 +200,7 @@ function CutsFeedItem({
             { id: "share", label: t("공유하기", "Share"), icon: Share2, onSelect: () => void handleShare() },
             ...(clip.remix ? [{ id: "original", label: t("원작 보러 가기", "View the original work"), icon: BookOpen, to: clip.remix.originalHref }] : []),
             ...(remixAllowed ? [{ id: "remix", label: t("이 작품으로 리믹스 만들기", "Create a remix of this title"), icon: Shuffle, to: `/cuts/studio?remixOf=${clip.titleId}:${clip.episodeNumber}` }] : []),
+            ...feedItems,
           ]}
         />
       </div>
@@ -275,6 +281,7 @@ export function CutsFeedPage() {
     [fanOf],
   );
 
+  const narrow = useMediaQuery(SCENE_NARROW);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [muted, setMuted] = useState(true);
   // 저장소(IndexedDB) 하이드레이션이 끝나고 시드까지 확인한 뒤에만 피드를 연다.
@@ -451,6 +458,20 @@ export function CutsFeedPage() {
     { id: "remixable", label: t("리믹스 가능", "Remixable") },
     { id: "popular", label: t("인기순", "Popular") },
   ] as const;
+  const feedItems: MoreItem[] = [
+    { id: "make", label: t("만들기", "Create"), icon: Clapperboard, to: "/cuts/studio" },
+    ...feedFilters.map((item) => ({
+      id: `filter-${item.id}`, label: item.label, active: feedCategory === item.id, onSelect: () => setFeedCategory(item.id),
+    })),
+    { id: "rewards", label: t("리워드", "Rewards"), icon: Coins, to: "/cuts/rewards" },
+    { id: "promo", label: t("예고편 스튜디오", "Promo studio"), icon: Film, to: "/showcase/promo" },
+    { id: "suggest", label: t("다음 연출 고르기", "Suggest next cut"), icon: Lightbulb, active: openPanel === "suggest", onSelect: () => togglePanel("suggest") },
+    { id: "playback", label: t("재생·음성 옵션", "Playback & voice"), icon: Settings2, active: openPanel === "playback", onSelect: () => togglePanel("playback") },
+  ];
+  // 폰은 ⋯가 하나다. 보고 있는 클립이 있으면 그 클립의 ⋯ 끝에 화면의 할 일을 잇는다.
+  const feedItemsOnClip = narrow && feedReady && visibleClips.some((clip) => clip.id === activeId);
+  // 만들기와 예고편은 왼쪽 위 이웃 화면 목록에도 있다. 한 화면에 두 번 두지 않는다.
+  const clipFeedItems = feedItems.filter((item) => item.id !== "make" && item.id !== "promo");
 
   return (
     <div className="cuts-feed-shell" data-spectrum-domain="draw">
@@ -462,21 +483,12 @@ export function CutsFeedPage() {
             {feedFilters.find((item) => item.id === feedCategory)?.label}<X size={16} aria-hidden="true" />
           </button>
         ) : null}
-        <div className="cuts-feed__header-actions">
+        {feedItemsOnClip ? null : <div className="cuts-feed__header-actions">
           <MoreMenu
             label={t("더보기", "More")}
-            items={[
-              { id: "make", label: t("만들기", "Create"), icon: Clapperboard, to: "/cuts/studio" },
-              ...feedFilters.map((item) => ({
-                id: `filter-${item.id}`, label: item.label, active: feedCategory === item.id, onSelect: () => setFeedCategory(item.id),
-              })),
-              { id: "rewards", label: t("리워드", "Rewards"), icon: Coins, to: "/cuts/rewards" },
-              { id: "promo", label: t("예고편 스튜디오", "Promo studio"), icon: Film, to: "/showcase/promo" },
-              { id: "suggest", label: t("다음 연출 고르기", "Suggest next cut"), icon: Lightbulb, active: openPanel === "suggest", onSelect: () => togglePanel("suggest") },
-              { id: "playback", label: t("재생·음성 옵션", "Playback & voice"), icon: Settings2, active: openPanel === "playback", onSelect: () => togglePanel("playback") },
-            ]}
+            items={feedItems}
           />
-        </div>
+        </div>}
       </header>
       {openPanel ? (
         <div className="cuts-feed__toolbar-strip">
@@ -669,6 +681,7 @@ export function CutsFeedPage() {
             onToggleMute={toggleMute}
             motionEngine={motionEngine}
             dubbingMode={dubbingMode}
+            feedItems={feedItemsOnClip && clip.id === activeId ? clipFeedItems : []}
             remixAllowed={isClipRemixAllowed(clip, DEMO_EPISODES, remixPolicyOverrides)}
             fanRemixCount={countFanRemixes(clips, clip.titleId)}
             registerItemRef={(clipId, element) => {

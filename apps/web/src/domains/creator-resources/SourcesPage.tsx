@@ -178,7 +178,7 @@ export function SourcesPage() {
     ...(isAboutData ? [{ id: "about", label: tx("서비스 소개"), icon: Info, to: "/about" }] : []),
     { id: "insights", label: tx("기존 인사이트 보기"), icon: ChartNoAxesColumn, to: "/insights" },
   ];
-  return <ResourceLayout title={bt("자료 출처", "Sources")} more={more} intro={tx("구현된 검색 어댑터, 신청 예정 API, 계약 검토 대상과 운영 제외 소스를 구분해요. 연결 상태와 개별 자료 권리는 별도이며, 권리가 확인되지 않은 자료는 Studio 가져오기와 상업 활용을 차단해요.")}>
+  return <ResourceLayout title={bt("자료 출처", "Sources")} more={more} libraryInMore={isAboutData} intro={tx("구현된 검색 어댑터, 신청 예정 API, 계약 검토 대상과 운영 제외 소스를 구분해요. 연결 상태와 개별 자료 권리는 별도이며, 권리가 확인되지 않은 자료는 Studio 가져오기와 상업 활용을 차단해요.")}>
     <PageExtra>
       <div data-sources-overview="" className="grid gap-4">
         <p className="m-0 text-sm font-semibold leading-6 text-fg">{formatI18nTemplate(tx("제공처 {v0}곳 · 실제 검색 연결 {v1}곳 · 가입·키 없이 바로 사용 {v2}곳 · 분야 {v3}개"), { v0: RESOURCE_SOURCES.length, v1: liveCount, v2: keylessCount, v3: categoryCount })}</p>

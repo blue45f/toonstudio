@@ -65,7 +65,7 @@ export function StudioStageScenePreview({
           {showSetOnly ? bt("배경 미리보기", "Set preview") : bt("장면 미리보기", "Scene preview")}
         </h3>
         <span className="text-xs font-medium tabular-nums text-fg-2">{index + 1} / {count}</span>
-        <button type="button" className={control} aria-label={bt("빈 무대 보기", "Show the empty stage")}
+        <button type="button" data-stage-preview-close className={control} aria-label={bt("빈 무대 보기", "Show the empty stage")}
           title={bt("빈 무대 보기", "Show the empty stage")} onClick={surface.onClose}>
           <Box aria-hidden size={18} />
         </button>

@@ -72,7 +72,7 @@ describe("Studio beta notice wiring", () => {
     expect(bubble).toContain("중요한 작업은 별도 백업");
   });
 
-  it("머리의 BETA는 표시이고, 안내는 전체 메뉴와 더보기의 '베타 안내'로 다시 연다", () => {
+  it("머리의 BETA는 표시이고, 안내는 전체 메뉴와 머리 더보기의 '베타 안내'로 다시 연다", () => {
     expect(header).toMatch(/<span data-site-brand-beta="true" className="site-header__beta">BETA<\/span>/u);
     expect(header).not.toContain("requestSiteBetaNotice");
     expect(mobileMenu).toMatch(/<button[\s\S]*?data-site-menu-beta-notice="true"/u);

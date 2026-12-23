@@ -1,14 +1,13 @@
 import { rankingCompareHref } from "./ranking-compare-link";
 import "./catalog-page-controls.css";
 import "./ranking-page-density.css";
-import { Calculator, ChevronDown, Compass, GitCompare, Headphones, HelpCircle, PenLine, Play, Share2, Trophy, X } from "lucide-react";
+import { Calculator, CalendarDays, ChevronDown, Compass, GitCompare, Headphones, HelpCircle, PenLine, Play, Search, Share2, SlidersHorizontal, Trophy, X } from "lucide-react";
 import { useCallback, useState, type CSSProperties } from "react";
 import { useSearchParams } from "react-router-dom";
 
 import type { RankingResponse } from "@/shared/components/ranking-board-types";
 import type { PlatformId } from "@/shared/lib/types";
 
-import { DiscoverHubNavTabs } from "./DiscoverHubNavTabs";
 import { useInstallLocalSearchBridge, useLocalCatalogFallback } from "./local-catalog-fallback";
 import {
   ATELIER_ECOSYSTEM_PAGE_HEROES_24,
@@ -341,7 +340,11 @@ export function RankingPage() {
     ...(topItems.length > 0
       ? [{ label: bt("왜 이 순위?", "Why this rank?"), icon: HelpCircle, active: explainTop, onSelect: () => setExplainTop((open) => !open) }]
       : []),
-    { label: bt("조건으로 탐색", "Explore by filters"), icon: Compass, to: "/explore" },
+    // 이웃 허브는 사이트 머리글의 '작품 찾기'와 겹치지 않게 더보기 안에 둔다.
+    { label: bt("발견 홈", "Discover"), icon: Compass, to: "/discover" },
+    { label: bt("조건으로 탐색", "Explore by filters"), icon: SlidersHorizontal, to: "/explore" },
+    { label: bt("요일별", "By day"), icon: CalendarDays, to: "/calendar" },
+    { label: bt("검색", "Search"), icon: Search, to: "/search" },
     {
       label: topItems.length >= 2 ? bt("1·2위 비교", "Compare #1 vs #2") : bt("두 작품 비교", "Compare two"),
       icon: GitCompare,
@@ -364,7 +367,6 @@ export function RankingPage() {
           size="strip"
           title={bt("인기", "Popular")}
           titleId="ranking-title"
-          corner={<DiscoverHubNavTabs current="ranking" />}
           className="mb-4"
           action={
             leadTitle

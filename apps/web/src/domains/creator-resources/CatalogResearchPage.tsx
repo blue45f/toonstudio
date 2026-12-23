@@ -196,8 +196,8 @@ export function CatalogResearchPage() {
         label={`${tx("작품 리서치 도구")}: ${notebookView ? notesLabel : bt("작품", "Titles")}`}
         text={notebookView ? notesLabel : bt("작품", "Titles")}
         items={[
-          { id: "titles", label: tx("작품 탐색·분포"), icon: BookOpen, to: `/research/catalog${suffix}`, active: !notebookView },
-          { id: "notes", label: formatI18nTemplate(tx("비교·기획 노트 ({v0}/4)"), { v0: selected.length }), icon: NotebookPen, to: `/research/catalog/notebook${suffix}`, active: notebookView },
+          { id: "titles", label: tx("작품 탐색·분포"), icon: BookOpen, scene: "bookstacks", to: `/research/catalog${suffix}`, active: !notebookView },
+          { id: "notes", label: formatI18nTemplate(tx("비교·기획 노트 ({v0}/4)"), { v0: selected.length }), icon: NotebookPen, scene: "note", to: `/research/catalog/notebook${suffix}`, active: notebookView },
         ]}
       />
     </nav>

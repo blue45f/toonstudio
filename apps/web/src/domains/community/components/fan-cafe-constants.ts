@@ -1,5 +1,6 @@
 import { KIND_LABEL, KIND_LABEL_EN } from "./fan-cafe-utils";
 
+import type { SceneId } from "@/shared/components/scene/scene-media";
 import type { FanCafePostKind } from "@/shared/lib/types";
 
 export const TAG_CHIP_LIMIT = 10;
@@ -11,14 +12,15 @@ export const FAN_CAFE_ACTIVITY_STORAGE_KEY = "toonstudio-fan-cafe-activity-log-v
 
 export type FanCafeKindFilter = FanCafePostKind | "all";
 
-export const KIND_ITEMS: { value: FanCafeKindFilter; label: string; labelEn: string }[] = [
-  { value: "all", label: "전체", labelEn: "All" },
-  { value: "talk", label: KIND_LABEL.talk, labelEn: KIND_LABEL_EN.talk },
-  { value: "theory", label: KIND_LABEL.theory, labelEn: KIND_LABEL_EN.theory },
-  { value: "fanart", label: KIND_LABEL.fanart, labelEn: KIND_LABEL_EN.fanart },
-  { value: "cosplay", label: KIND_LABEL.cosplay, labelEn: KIND_LABEL_EN.cosplay },
-  { value: "event", label: KIND_LABEL.event, labelEn: KIND_LABEL_EN.event },
-  { value: "cheer", label: KIND_LABEL.cheer, labelEn: KIND_LABEL_EN.cheer },
+/** 글 갈래. 고르는 목록은 그림판이라 갈래마다 그림을 하나씩 건다. */
+export const KIND_ITEMS: { value: FanCafeKindFilter; label: string; labelEn: string; scene: SceneId }[] = [
+  { value: "all", label: "전체", labelEn: "All", scene: "pinboard" },
+  { value: "talk", label: KIND_LABEL.talk, labelEn: KIND_LABEL_EN.talk, scene: "together" },
+  { value: "theory", label: KIND_LABEL.theory, labelEn: KIND_LABEL_EN.theory, scene: "seek" },
+  { value: "fanart", label: KIND_LABEL.fanart, labelEn: KIND_LABEL_EN.fanart, scene: "portrait" },
+  { value: "cosplay", label: KIND_LABEL.cosplay, labelEn: KIND_LABEL_EN.cosplay, scene: "armor" },
+  { value: "event", label: KIND_LABEL.event, labelEn: KIND_LABEL_EN.event, scene: "fest" },
+  { value: "cheer", label: KIND_LABEL.cheer, labelEn: KIND_LABEL_EN.cheer, scene: "champion" },
 ];
 
 export const MAX_REPLY_DEPTH = 4;

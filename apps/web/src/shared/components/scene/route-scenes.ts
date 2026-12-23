@@ -54,7 +54,7 @@ export const ROUTE_SCENES: Readonly<Record<string, SceneId>> = {
   "/calendar": "calendar",
   "/character-chat": "alive",
   "/character-chat/manage": "pair",
-  "/collaborate": "pinboard",
+  "/collaborate": "noticeboard",
   "/collaborate/gallery": "history",
   "/collaborate/moderation": "sortdesk",
   "/collaborate/new": "baton",

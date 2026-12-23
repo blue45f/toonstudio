@@ -78,6 +78,8 @@ function MissionAndProgress({
   progressPercent: number;
   onToggleProgress: (stepId: NowProgressStepId) => void;
 }) {
+  // 지금 할 단계 하나만 크게 보이고, 끝내면 같은 자리에 다음 단계가 온다. 전체는 아래에 접어 둔다.
+  const current = NOW_PROGRESS_STEPS.find((step) => !selectedProgress.includes(step.id));
   return (
     <section className="grid gap-4 lg:grid-cols-[minmax(0,1.08fr)_minmax(22rem,0.92fr)]">
       <article
@@ -102,32 +104,23 @@ function MissionAndProgress({
             style={{ width: `${progressPercent}%` }}
           />
         </div>
-        <div className="mt-4 space-y-2 sm:mt-5">
-          {NOW_PROGRESS_STEPS.map((step) => {
-            const checked = selectedProgress.includes(step.id);
-            return (
-              <label
-                aria-label={`${step.label}: ${step.detail}`}
-                key={step.id}
-                className={cn(
-                  "flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border p-3 transition-colors motion-reduce:transition-none sm:items-start",
-                  checked ? "border-good/35 bg-good/10" : "border-line bg-canvas/50 hover:border-accent/35",
-                )}
-              >
-                <input
-                  type="checkbox"
-                  className="size-5 shrink-0 accent-accent sm:mt-0.5"
-                  checked={checked}
-                  onChange={() => onToggleProgress(step.id)}
-                />
-                <span className="min-w-0">
-                  <strong className="block text-sm text-fg">{step.label}</strong>
-                  <span className="sr-only">{step.detail}</span>
-                </span>
-              </label>
-            );
-          })}
-        </div>
+        {current ? (
+          <label
+            aria-label={`${current.label}: ${current.detail}`}
+            className="mt-4 flex min-h-14 cursor-pointer items-start gap-3 rounded-xl border border-line bg-canvas/50 p-4 transition-colors hover:border-accent/35 motion-reduce:transition-none sm:mt-5"
+          >
+            <input
+              type="checkbox"
+              className="mt-0.5 size-5 shrink-0 accent-accent"
+              checked={false}
+              onChange={() => onToggleProgress(current.id)}
+            />
+            <span className="min-w-0">
+              <strong className="block text-base text-fg">{current.label}</strong>
+              <span className="mt-1 block break-keep text-sm leading-6 text-fg-2">{current.detail}</span>
+            </span>
+          </label>
+        ) : null}
         {progressPercent === 100 && (
           <p
             className="mt-4 rounded-xl border border-good/30 bg-good/10 p-4 text-sm font-semibold leading-6 text-good"
@@ -138,8 +131,9 @@ function MissionAndProgress({
         )}
       </article>
 
-      <SiteDisclosure title={<h2 className="m-0 text-base font-bold">5컷 미션</h2>} className="self-start">
-        <p className="m-0 max-w-[60ch] break-keep text-base leading-8 text-fg-2">{theme.mission}</p>
+      <section aria-labelledby="five-panel-mission-title" className="self-start lg:row-span-2">
+        <h2 id="five-panel-mission-title" className="m-0 text-xl font-bold text-fg">5컷 미션</h2>
+        <p className="m-0 mt-3 max-w-[60ch] break-keep text-base leading-8 text-fg-2">{theme.mission}</p>
         <dl className="m-0 mt-4 grid grid-cols-2 gap-3 border-t border-line pt-4 sm:grid-cols-3">
           <div>
             <dt className="text-xs font-bold text-fg-3">시간</dt>
@@ -154,6 +148,35 @@ function MissionAndProgress({
             <dd className="m-0 mt-1 text-sm font-semibold leading-6 text-fg">#{withObjectParticle(theme.moods[0] ?? "분위기")} 직접 설명하지 않기</dd>
           </div>
         </dl>
+      </section>
+
+      <SiteDisclosure
+        title="전체 단계"
+        badge={<span className="text-sm tabular-nums text-fg-2">{selectedProgress.length}/{NOW_PROGRESS_STEPS.length}</span>}
+        className="self-start"
+        bodyClassName="space-y-2"
+      >
+        {NOW_PROGRESS_STEPS.map((step) => {
+          const checked = selectedProgress.includes(step.id);
+          return (
+            <label
+              aria-label={`${step.label}: ${step.detail}`}
+              key={step.id}
+              className={cn(
+                "flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border p-3 transition-colors motion-reduce:transition-none",
+                checked ? "border-good/35 bg-good/10" : "border-line bg-canvas/50 hover:border-accent/35",
+              )}
+            >
+              <input
+                type="checkbox"
+                className="size-5 shrink-0 accent-accent"
+                checked={checked}
+                onChange={() => onToggleProgress(step.id)}
+              />
+              <strong className="min-w-0 text-sm text-fg">{step.label}</strong>
+            </label>
+          );
+        })}
       </SiteDisclosure>
     </section>
   );

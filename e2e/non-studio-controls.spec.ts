@@ -69,7 +69,7 @@ test.describe("mobile campus map keyboard focus", () => {
   test("campus map opens, closes with Escape and restores keyboard focus", async ({ page }) => {
     await page.goto("/fortune?content=rest");
     await expect(page.locator('[role="dialog"][aria-labelledby="beta-open-gate-title"]')).toHaveCount(0);
-    // 공간 지도는 넓은 화면에서 작업공간 머리의 ⋯, 폰에서 아래 탭의 더보기 안에 있다.
+    // 공간 지도는 넓은 화면에서 작업공간 머리의 ⋯, 폰에서 아래 탭의 메뉴 안에 있다.
     const trigger = page.locator(".workspace-more-trigger, [data-workspace-menu-trigger]");
     const menu = page.locator('.more-menu__popover[role="menu"], [data-site-menu-panel="true"]');
     const map = page.getByRole("dialog", { name: "공간 지도", exact: true });

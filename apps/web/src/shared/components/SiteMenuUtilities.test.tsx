@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, renderHook, screen, waitFor, within } from "@testing-library/react";
 import { StrictMode, useCallback, useRef, useState } from "react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -29,22 +29,27 @@ function MenuOwner({ activeHref }: { readonly activeHref?: string }) {
 }
 
 describe("전체 메뉴의 설정과 음악", () => {
-  it("메뉴에 설정을 한 번만 두고 음악·앱 설치 단추에 보이는 목적 이름을 제공한다", async () => {
+  it("메뉴에 설정을 한 번만 두고 음악 단추에 보이는 목적 이름을 제공한다. 앱 설치는 내 공간 안에 있다", async () => {
     render(<MemoryRouter><MenuOwner /></MemoryRouter>);
     expect((await screen.findByRole("link", { name: /^설정$/u })).getAttribute("href")).toBe("/settings");
     expect(document.querySelectorAll('a[href="/settings"]')).toHaveLength(1);
     expect(screen.getByRole("button", { name: /배경 음악/u })).toBeTruthy();
-    expect(screen.getByRole("button", { name: /앱 설치/u })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "앱 설치" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "내 공간" }));
+    expect(within(screen.getByRole("region", { name: "내 공간" })).getByRole("button", { name: "앱 설치" })).toBeTruthy();
   });
 
   it("떠 있던 설치 안내 대신 '앱 설치'를 누르면 메뉴를 닫고 설치 안내를 한 번 연다", async () => {
-    const opened = vi.fn();
+    // 메뉴가 먼저 걷혀 있어야 안내가 닫힐 때 돌아갈 자리(메뉴를 연 단추)를 기억한다.
+    const opened = vi.fn(() => { expect(screen.queryByRole("dialog")).toBeNull(); });
     window.addEventListener(PWA_INSTALL_SHOWCASE_OPEN_EVENT, opened);
     try {
       render(<MemoryRouter><MenuOwner /></MemoryRouter>);
-      fireEvent.click(await screen.findByRole("button", { name: /앱 설치/u }));
-      expect(opened).toHaveBeenCalledOnce();
+      fireEvent.click(await screen.findByRole("button", { name: "내 공간" }));
+      fireEvent.click(screen.getByRole("button", { name: "앱 설치" }));
       await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+      await waitFor(() => expect(opened).toHaveBeenCalledOnce());
+      expect(opened.mock.results.map((result) => result.type)).toEqual(["return"]);
     } finally { window.removeEventListener(PWA_INSTALL_SHOWCASE_OPEN_EVENT, opened); }
   });
 

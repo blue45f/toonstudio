@@ -74,8 +74,17 @@ function openSheet(name: string) {
   return within(screen.getByRole("dialog", { name }));
 }
 
-function choose(name: string) {
-  fireEvent.click(openSheet("거르기").getByRole("button", { name }));
+/** 첫 화면의 거르기는 더보기 안에 있다. 한 번 열었거나 켜진 조건이 있으면 단추가 따로 나온다. */
+function openFilter() {
+  if (!screen.queryByRole("button", { name: "거르기" })) {
+    fireEvent.click(openSheet("더보기").getByRole("button", { name: "거르기" }));
+    return screen.findByRole("dialog", { name: "거르기" }).then((sheet) => within(sheet));
+  }
+  return Promise.resolve(openSheet("거르기"));
+}
+
+async function choose(name: string) {
+  fireEvent.click((await openFilter()).getByRole("button", { name }));
 }
 
 function marks() {
@@ -84,6 +93,18 @@ function marks() {
 }
 
 describe("MarketHomePage", () => {
+  it("소개·소리·숫자는 더보기 안에서 열리고, 닫으면 초점이 더보기로 돌아온다", async () => {
+    useResources.mockReturnValue(marketPage());
+    render(<MemoryRouter><MarketHomePage /></MemoryRouter>);
+    expect(screen.queryByRole("button", { name: "소개·소리·숫자" })).toBeNull();
+    fireEvent.click(openSheet("더보기").getByRole("button", { name: "소개·소리·숫자" }));
+    const close = await screen.findByRole("button", { name: "소개·소리·숫자 닫기" });
+    expect(document.querySelector(".market-home-head [data-page-extras-panel]")?.getAttribute("data-open")).toBe("true");
+    fireEvent.click(close);
+    expect(screen.queryByRole("button", { name: "소개·소리·숫자 닫기" })).toBeNull();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "더보기" }));
+  });
+
   it("첫 화면은 제목·돋보기·종류 그림 여섯 장이고, 나머지 길은 거르기와 더보기에 있다", () => {
     useResources.mockReturnValue(marketPage());
     const { container } = render(<MemoryRouter initialEntries={["/market"]}><MarketHomePage /></MemoryRouter>);
@@ -334,10 +355,10 @@ it("더보기의 목적 이동도 중복 쿼리·해시·이동 상태와 앞뒤
   expect(screen.getByLabelText("현재 이동 상태").textContent).toBe('{"source":"my-work"}');
 });
 
-it("목적 이동과 뒤로가기는 URL·기존 쿼리·고른 종류를 보존한다", () => {
+it("목적 이동과 뒤로가기는 URL·기존 쿼리·고른 종류를 보존한다", async () => {
   useResources.mockReturnValue(marketPage({ items: [{ ...cachedRecord, kind: "brush" }] }));
   render(<MemoryRouter initialEntries={["/market?context=kept"]}><HistoryControls /><MarketHomePage /></MemoryRouter>);
-  choose("브러시");
+  await choose("브러시");
   fireEvent.click(openSheet("더보기").getByRole("button", { name: "이용 안내" }));
   expect(screen.getByLabelText("현재 주소").textContent).toBe("/market?context=kept&section=guide");
   expect(screen.queryByRole("heading", { name: "최근" })).toBeNull();
@@ -378,7 +399,7 @@ it("고른 종류와 공개 조건을 복귀 주소에만 담고, 거르기의 '
   expect(screen.getByTestId("resource-brush").getAttribute("data-return")).toBe("/market?preset=brush-2d&rights=no-ai");
   expect(screen.queryByTestId("resource-tone")).toBeNull();
   expect(marks()).toEqual(["브러시 해제", "No-AI 해제"]);
-  choose("전체");
+  await choose("전체");
   expect(screen.getByTestId("resource-tone").getAttribute("data-return")).toBe("/market?preset=all&rights=all");
   // 시트를 닫으면 초점은 시트를 연 거르기 단추로 돌아간다.
   await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "거르기" })));
@@ -397,10 +418,10 @@ it("켜진 표식 하나를 누르면 그 조건만 지우고 나머지는 남�
   expect(screen.getByTestId("resource-ai-brush")).toBeTruthy();
 });
 
-it("고른 종류에 맞는 최근 소재가 없으면 다른 소재로 대신하지 않고 조건 지우기를 둔다", () => {
+it("고른 종류에 맞는 최근 소재가 없으면 다른 소재로 대신하지 않고 조건 지우기를 둔다", async () => {
   useResources.mockReturnValue(marketPage({ items: [{ ...cachedRecord, kind: "palette" }] }));
   render(<MemoryRouter><MarketHomePage /></MemoryRouter>);
-  choose("브러시");
+  await choose("브러시");
   expect(screen.queryByTestId("resource-cached-resource")).toBeNull();
   expect(screen.getByText("맞는 소재가 없어요")).toBeTruthy();
   expect(screen.queryByTestId("market-home-empty")).toBeNull();
@@ -410,22 +431,22 @@ it("고른 종류에 맞는 최근 소재가 없으면 다른 소재로 대신�
   expect(document.activeElement).toBe(screen.getByRole("heading", { level: 1 }));
 });
 
-it("고른 종류의 실제 일치 결과만 표시한다", () => {
+it("고른 종류의 실제 일치 결과만 표시한다", async () => {
   useResources.mockReturnValue(marketPage({ items: [
     { ...cachedRecord, kind: "palette" },
     { ...cachedRecord, id: "brush-resource", kind: "brush" },
   ] }));
   render(<MemoryRouter><MarketHomePage /></MemoryRouter>);
-  choose("브러시");
+  await choose("브러시");
   expect(screen.getByTestId("resource-brush-resource")).toBeTruthy();
   expect(screen.queryByTestId("resource-cached-resource")).toBeNull();
   expect(screen.queryByText("맞는 소재가 없어요")).toBeNull();
 });
 
-it("거르기는 탭을 가장하지 않고, 켜짐을 알리는 버튼 하나의 목록에 전체·이용 조건·종류·추천 목표를 담는다", () => {
+it("거르기는 탭을 가장하지 않고, 켜짐을 알리는 버튼 하나의 목록에 전체·이용 조건·종류·추천 목표를 담는다", async () => {
   useResources.mockReturnValue(marketPage());
   render(<MemoryRouter><MarketHomePage /></MemoryRouter>);
-  const sheet = openSheet("거르기");
+  const sheet = await openFilter();
   expect(sheet.queryByRole("tab")).toBeNull();
   const labels = sheet.getAllByRole("button").map((button) => button.textContent);
   expect(labels).toEqual([
@@ -436,23 +457,23 @@ it("거르기는 탭을 가장하지 않고, 켜짐을 알리는 버튼 하나�
   expect(sheet.getAllByRole("button").filter((button) => button.getAttribute("aria-pressed") === "true").map((button) => button.textContent))
     .toEqual(["전체"]);
   fireEvent.click(sheet.getByRole("button", { name: "3D 배경" }));
-  const again = openSheet("거르기");
+  const again = await openFilter();
   expect(again.getByRole("button", { name: "3D 배경" }).getAttribute("aria-pressed")).toBe("true");
   expect(again.getByRole("button", { name: /전체$/u }).getAttribute("aria-pressed")).toBe("false");
 });
 
-it("고른 종류의 스튜디오 장착 길과 전체 목록 진입은 더보기와 '모두'에 남는다", () => {
+it("고른 종류의 스튜디오 장착 길과 전체 목록 진입은 더보기와 '모두'에 남는다", async () => {
   useResources.mockReturnValue(marketPage());
   render(<MemoryRouter><MarketHomePage /></MemoryRouter>);
   expect(openSheet("더보기").getByRole("link", { name: "스튜디오 보관함" }).getAttribute("href")).toBe("/studio/assets");
   fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
-  choose("브러시");
+  await choose("브러시");
   expect(openSheet("더보기").getByRole("link", { name: "스튜디오에 장착" }).getAttribute("href")).toBe("/studio/brushes");
   fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
   expect(screen.getByRole("link", { name: "모두" }).getAttribute("href")).toBe("/market/browse");
 });
 
-it("이용 조건은 종류와 따로 켜고 끄며, 켜진 조건은 모양이 다른 표식으로만 남는다", () => {
+it("이용 조건은 종류와 따로 켜고 끄며, 켜진 조건은 모양이 다른 표식으로만 남는다", async () => {
   useResources.mockReturnValue(
     marketPage({
       items: [
@@ -464,24 +485,24 @@ it("이용 조건은 종류와 따로 켜고 끄며, 켜진 조건은 모양이 
   const { container } = render(<MemoryRouter><MarketHomePage /></MemoryRouter>);
   expect(screen.queryByTestId("market-active-marks")).toBeNull();
 
-  choose("상업 허용");
+  await choose("상업 허용");
   expect(marks()).toEqual(["상업 허용 해제"]);
   expect(container.querySelector(".market-home-head__shape")?.getAttribute("data-shape")).toBe("square");
   expect(screen.getByTestId("resource-cc0-bg")).toBeTruthy();
   expect(screen.queryByTestId("resource-nc-brush")).toBeNull();
 
-  choose("No-AI");
+  await choose("No-AI");
   expect(marks()).toEqual(["No-AI 해제"]);
   expect(container.querySelector(".market-home-head__shape")?.getAttribute("data-shape")).toBe("triangle");
   expect(screen.queryByTestId("resource-nc-brush")).toBeNull();
 
   // 켜진 조건을 다시 고르면 끈다.
-  choose("No-AI");
+  await choose("No-AI");
   expect(marks()).toEqual([]);
   expect(screen.getByTestId("resource-nc-brush")).toBeTruthy();
 });
 
-it("추천 목표를 고르면 실제 목록이 곧바로 걸러지고, 목표 표식의 '선택 해제'로 되돌린다", () => {
+it("추천 목표를 고르면 실제 목록이 곧바로 걸러지고, 목표 표식의 '선택 해제'로 되돌린다", async () => {
   useResources.mockReturnValue(
     marketPage({
       items: [
@@ -492,7 +513,7 @@ it("추천 목표를 고르면 실제 목록이 곧바로 걸러지고, 목표 �
   );
   render(<MemoryRouter><MarketHomePage /></MemoryRouter>);
 
-  choose("배경 3D 빨리 채우기");
+  await choose("배경 3D 빨리 채우기");
   expect(screen.getByTestId("resource-starter-3d")).toBeTruthy();
   expect(screen.queryByTestId("resource-starter-brush")).toBeNull();
   expect(marks()).toEqual(["선택 해제"]);

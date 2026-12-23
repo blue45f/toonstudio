@@ -227,7 +227,7 @@ for (const width of [320, 390, 820, 1440]) {
     const header = page.locator('[data-site-chrome="header"]');
     // The bottom navigation owns the menu below the shared 1180px breakpoint.
     const menuTrigger = width < 1180
-      ? page.getByRole("navigation", { name: "빠른 이동", exact: true }).getByRole("button", { name: "더보기", exact: true })
+      ? page.getByRole("navigation", { name: "빠른 이동", exact: true }).getByRole("button", { name: "전체 메뉴", exact: true })
       : header.getByRole("button", { name: "전체 메뉴", exact: true });
     await menuTrigger.click();
     const menu = page.getByRole("dialog", { name: "전체 메뉴", exact: true });
@@ -261,8 +261,9 @@ for (const width of [320, 390, 820, 1440]) {
 
 test("task-first search opens the global command palette without losing the query", async ({ page }) => {
   await seedGuestSession(page);
-  await page.goto("/home");
-  await page.getByRole("button", { name: "작품·도구·메뉴 검색 ⌘ K", exact: true }).click();
+  // 비로그인 /home에는 머리 검색이 없다. 공개 머리의 검색 단추로 연다.
+  await page.goto("/about/studio");
+  await page.locator("header").getByRole("button", { name: /^검색 ⌘K/u }).click();
   const search = page.getByPlaceholder(/작품 제목, 작가, 기능 명령/u);
   await expect(search).toBeVisible();
   await search.fill("비 오는 교실 배경");

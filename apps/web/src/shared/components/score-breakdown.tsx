@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 
 import type { Title } from "@/shared/lib/types";
 
+import { useI18n } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import {
   RANK_AXES,
@@ -12,6 +13,8 @@ import {
 } from "@/shared/lib/ranking";
 import { cn } from "@/shared/lib/utils";
 import Link from "@/shared/navigation/router-link";
+
+import { RANK_AXIS_EN } from "./ranking-axis-names";
 
 const AXIS_EN_LABEL: Readonly<Record<RankAxis, string>> = {
   popular: "Popular",
@@ -48,6 +51,7 @@ export function ScoreBreakdown({
   className?: string;
 }) {
   const bt = useBilingual("ScoreBreakdown");
+  const lang = useI18n((state) => state.lang);
   const [selectedAxis, setSelectedAxis] = useState<RankAxis>(axis);
 
   useEffect(() => {
@@ -55,7 +59,7 @@ export function ScoreBreakdown({
   }, [axis]);
 
   const activeAxis = allowAxisSwitch ? selectedAxis : axis;
-  const factors = explainScore(title, activeAxis);
+  const factors = explainScore(title, activeAxis, lang.startsWith("ko") ? "ko" : "en");
   const meta = axisMeta(activeAxis);
   if (!factors.length) return null;
 
@@ -171,7 +175,7 @@ export function ScoreBreakdown({
           <span className="eyebrow mr-1.5 text-xs text-accent">
             {bt("산식", "Formula")}
           </span>
-          {meta.formula}
+          {bt(meta.formula, RANK_AXIS_EN[activeAxis].formula)}
         </p>
       </div>
     </div>

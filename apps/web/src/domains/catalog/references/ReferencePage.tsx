@@ -3,6 +3,7 @@ import {
   ArrowDownToLine,
   ArrowRight,
   Bookmark,
+  BookOpen,
   ChevronLeft,
   ChevronRight,
   Clock,
@@ -517,6 +518,8 @@ export function ReferencePage() {
       titleId="reference-title"
       moreLabel={bt("더보기", "More")}
       more={[
+        { id: "guide", label: t(REFERENCE_VIEW_TAB_KEYS.guide), icon: BookOpen, active: view === "guide", onSelect: () => switchView("guide") },
+        { id: "official-guide", label: t("ref.officialGuide"), icon: ExternalLink, href: GUIDE_URL },
         { id: "studio", label: t("ref.studio"), icon: ArrowRight, to: "/studio" },
         { id: "ideas", label: bt("새 각도 발상실로 연결", "Remix in Fresh Ideas"), icon: Compass, to: "/studio?tool=fresh-ideas" },
         { id: "copy", label: bt("현재 주소 복사", "Copy current link"), icon: Link2, onSelect: () => { void copyCurrentUrl(); } },
@@ -554,7 +557,7 @@ export function ReferencePage() {
       </AtelierPageVisualHero>
     </div>
     <nav className="ref-tabs" aria-label={t("ref.nav")}>
-      {REFERENCE_VIEWS.map((key) => <button key={key} type="button" className="min-h-11" aria-current={view === key ? "page" : undefined} onClick={() => switchView(key)}>
+      {REFERENCE_VIEWS.filter((key) => key !== "guide" || view === "guide").map((key) => <button key={key} type="button" className="min-h-11" aria-current={view === key ? "page" : undefined} onClick={() => switchView(key)}>
         {t(REFERENCE_VIEW_TAB_KEYS[key])}{key === "notes" && <span className="ref-tab-count">{storage.notes.length}</span>}
       </button>)}
     </nav>
@@ -624,7 +627,7 @@ export function ReferencePage() {
       </SiteDisclosure>
     </section>}
     {view === "guide" && <ReferenceGuide />}
-    <footer className="ref-source-footer"><p>{t("ref.attribution")}</p><a href={GUIDE_URL} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-1">{t("ref.officialGuide")}<ExternalLink size={13} aria-hidden="true" /></a></footer>
+    <footer className="ref-source-footer"><p>{t("ref.attribution")}</p></footer>
     <Dialog.Root open={selected !== null} onOpenChange={(opened) => { if (!opened) closeDetails(); }}>
       <Dialog.Portal><Dialog.Overlay className="ref-dialog-overlay" /><Dialog.Content className="ref-dialog" onCloseAutoFocus={(event) => { event.preventDefault(); (triggerRef.current?.isConnected ? triggerRef.current : document.getElementById("main-content"))?.focus(); }}>
         <Dialog.Close className="ref-icon-button ref-dialog-close min-h-11 min-w-11" aria-label={t("ref.close")}><X size={21} /></Dialog.Close>

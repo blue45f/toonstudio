@@ -142,10 +142,17 @@ describe("daily inspiration dashboard", () => {
   it("records all five workflow checks, completion, and streak", async () => {
     renderPage();
     const progressArticle = screen.getByRole("heading", { name: "진행률" }).closest("article")!;
-    const checks = within(progressArticle).getAllByRole("checkbox");
+    // 지금 할 단계 하나만 밖에 있고, 끝내면 같은 자리에 다음 단계가 온다. 전체 단계는 접힌 칸에 있다.
+    const allSteps = screen.getByText("전체 단계").closest("details")!;
+    expect(allSteps.open).toBe(false);
+    const checks = within(allSteps).getAllByRole("checkbox", { hidden: true });
     expect(checks).toHaveLength(NOW_PROGRESS_STEPS.length);
-
-    for (const checkbox of checks) fireEvent.click(checkbox);
+    for (const step of NOW_PROGRESS_STEPS) {
+      expect(within(progressArticle).getAllByRole("checkbox")).toHaveLength(1);
+      fireEvent.click(within(progressArticle).getByRole("checkbox", { name: `${step.label}: ${step.detail}` }));
+    }
+    expect(within(progressArticle).queryByRole("checkbox")).toBeNull();
+    for (const checkbox of checks) expect((checkbox as HTMLInputElement).checked).toBe(true);
 
     await waitFor(() => {
       expect(screen.getByRole("progressbar").getAttribute("aria-valuenow")).toBe("100");

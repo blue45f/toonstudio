@@ -15,7 +15,7 @@ const MOBILE_TABS = [
   { id: "make", tag: "A", href: "/create", label: "만들기" },
   { id: "studio", tag: "A", href: "/studio", label: "내 작업" },
   { id: "production", tag: "A", href: "/production", label: "연재 관리" },
-  { id: "all-menu", tag: "BUTTON", href: null, label: "더보기" },
+  { id: "all-menu", tag: "BUTTON", href: null, label: "전체 메뉴" },
 ];
 const MENU_GROUPS = [
   { id: "create", label: "원고 제작", links: ["/studio/comic"] },
@@ -43,7 +43,7 @@ const MENU_ONLY_ROUTES = new Set(["/my", "/settings", "/notifications"]);
 // 여기서 보는 것은 배치와 초점이지 속도가 아니므로(속도는 CWV 게이트의 몫) 기다림 한도만 넉넉히 둔다.
 const LAYOUT_WAIT = Object.freeze({ timeout: 20_000 });
 
-/** 모바일 고정 링크와 더보기 버튼의 역할, 순서, 출처, 현재 표시를 함께 검사한다. */
+/** 모바일 고정 링크와 메뉴 버튼의 역할, 순서, 출처, 현재 표시를 함께 검사한다. */
 export function assertPublicMobileNavigationSnapshot(snapshot, route, origin) {
   const controls = snapshot.controls.map(({ id, tag, href, label }) => {
     assert(href === null || href.trim(), "모바일 링크에 비어 있는 주소를 허용하지 않는다");
@@ -54,12 +54,12 @@ export function assertPublicMobileNavigationSnapshot(snapshot, route, origin) {
     }
     return { id, tag, href: url?.pathname ?? null, label };
   });
-  assert.deepEqual(controls, MOBILE_TABS, "모바일은 홈·만들기·내 작업·연재 관리 링크와 더보기 버튼을 정본 순서로 제공한다");
+  assert.deepEqual(controls, MOBILE_TABS, "모바일은 홈·만들기·내 작업·연재 관리 링크와 메뉴 버튼을 정본 순서로 제공한다");
   const activeLink = LINK_TAB_BY_ROUTE.get(route);
   const menuCurrent = ROUTE_MENU_GROUPS.has(route) || MENU_ONLY_ROUTES.has(route) || /^\/sitemap(?:\/|$)/u.test(route);
   const expected = activeLink ? [[activeLink, "page"]] : menuCurrent ? [["all-menu", "true"]] : [];
   const actual = snapshot.controls.filter((tab) => tab.current !== null).map(({ id, current }) => [id, current]);
-  assert.deepEqual(actual, expected, "현재 링크나 더보기만 표시하며 별도 메뉴가 없는 페이지에 선택을 강제하지 않는다");
+  assert.deepEqual(actual, expected, "현재 링크나 메뉴만 표시하며 별도 메뉴가 없는 페이지에 선택을 강제하지 않는다");
 }
 
 async function assertMobileTouchTarget(control) {
@@ -100,7 +100,7 @@ async function leaveMenuGroup(page, { tile, group }) {
   await expect(tile).toBeFocused(LAYOUT_WAIT);
 }
 
-/** 빠른 이동과 더보기를 열어 실제 목적지·검색·키보드 복귀를 검사한다. */
+/** 빠른 이동과 메뉴를 열어 실제 목적지·검색·키보드 복귀를 검사한다. */
 export async function assertPublicMobileNavigation(page, route) {
   const currentUrl = page.url();
   const quick = page.getByRole("navigation", { name: "빠른 이동", exact: true });
@@ -121,7 +121,7 @@ export async function assertPublicMobileNavigation(page, route) {
 
   // 메뉴가 열리면 빠른 이동은 hidden/inert이므로 버튼의 같은 DOM 노드를 계속 추적한다.
   const trigger = page.locator('nav.site-bottom-tabs button[data-mobile-tab="all-menu"]');
-  await expect(quick.getByRole("button", { name: "더보기", exact: true })).toHaveCount(1, LAYOUT_WAIT);
+  await expect(quick.getByRole("button", { name: "전체 메뉴", exact: true })).toHaveCount(1, LAYOUT_WAIT);
   await expect(trigger).toHaveAttribute("aria-haspopup", "dialog");
   await expect(trigger).toHaveAttribute("aria-expanded", "false");
   await trigger.focus();
@@ -137,7 +137,7 @@ export async function assertPublicMobileNavigation(page, route) {
   await expect(trigger).toHaveAttribute("aria-controls", menuId);
   const close = dialog.getByRole("button", { name: "전체 메뉴 닫기", exact: true });
   const first = dialog.getByRole("link", { name: "도움말", exact: true });
-  const last = dialog.getByRole("button", { name: "앱 설치", exact: true });
+  const last = dialog.getByRole("button", { name: "베타 안내", exact: true });
   await expect(close).toBeFocused(LAYOUT_WAIT);
   // 묶음과 아래 도구는 나중에 도착한다. 다 그려진 뒤에 초점이 도는 범위를 본다.
   await expect(last).toBeVisible(LAYOUT_WAIT);

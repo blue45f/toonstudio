@@ -51,14 +51,14 @@
   border-block-start: 1px solid var(--folio-rule);
 }
 .site-menu-dock__set { display: contents; }
-/* 작업공간에서만 붙는 둘째 묶음. 첫 줄과 같은 칸에 맞춘다. */
+/* 작업공간에서만 붙는 묶음. 메뉴를 열면 그 화면의 도구가 맨 먼저 보인다. */
 .site-menu-dock__group {
   display: grid;
-  grid-column: 1 / -1;
-  grid-template-columns: subgrid;
-  margin-block-start: 0.375rem;
-  padding-block-start: 0.375rem;
-  border-block-start: 1px solid var(--folio-rule);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0 0.25rem;
+  margin-block-end: 0.5rem;
+  padding-block-end: 0.375rem;
+  border-block-end: 1px solid var(--folio-rule);
 }
 .site-menu-dock__item {
   display: grid;
@@ -170,6 +170,7 @@
 }
 @media (prefers-contrast: more) {
   .site-menu-dock,
+  .site-menu-dock__group,
   .site-menu-task__sublink { border-color: var(--folio-ink); }
 }
 @media (forced-colors: active) {

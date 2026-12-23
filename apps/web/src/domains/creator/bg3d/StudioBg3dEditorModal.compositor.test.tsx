@@ -320,7 +320,7 @@ describe("BG3D modal compositor boundary", () => {
     }
     render(<StudioRouterContext><Workspace /></StudioRouterContext>);
     if (source === "가이드") {
-      fireEvent.click(screen.getByLabelText("더보기"));
+      fireEvent.click(screen.getByLabelText("편집기 메뉴"));
       fireEvent.click(screen.getByTestId("bg3d-motion-guide-toggle"));
     }
     const link = source === "헤더" ? screen.getByTestId("bg3d-open-hybrid-dcc-link")
@@ -565,7 +565,7 @@ describe("BG3D modal compositor boundary", () => {
     const h = host({ handlePanelTabChange: vi.fn() });
     renderModal(h);
     const menu = screen.getByTestId("bg3d-header-more") as HTMLDetailsElement;
-    const summary = within(menu).getByLabelText("더보기");
+    const summary = within(menu).getByLabelText("편집기 메뉴");
     const templates = within(menu).getByText("장면 템플릿");
     menu.open = true;
     fireEvent.keyDown(summary, { key: "ArrowDown" });
@@ -574,6 +574,13 @@ describe("BG3D modal compositor boundary", () => {
     expect(menu.open).toBe(false);
     expect(document.activeElement).toBe(summary);
     expect(h.requestUserClose).not.toHaveBeenCalled();
+    // 고른 항목은 닫힌 목록과 함께 사라지므로 초점은 여는 단추로 돌아온다.
+    const guide = screen.getByTestId("bg3d-motion-guide-toggle");
+    menu.open = true;
+    guide.focus();
+    fireEvent.click(guide);
+    expect(menu.open).toBe(false);
+    expect(document.activeElement).toBe(summary);
     menu.open = true;
     fireEvent.pointerDown(document.body);
     expect(menu.open).toBe(false);

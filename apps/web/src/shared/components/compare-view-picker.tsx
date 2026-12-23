@@ -9,17 +9,22 @@ import { TitlePoster } from "./title-poster";
 import type { Title } from "@/shared/lib/types";
 
 import { statsAreEstimated } from "@/shared/lib/estimate";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { TYPE_LABEL } from "@/shared/lib/taxonomy";
 
 export function Picker({
+  place,
   value,
   onPick,
   onClear,
 }: {
+  /** 비교에서 몇째 작품인지. 두 칸이 이름으로 구분된다. */
+  place: 1 | 2;
   value: Title | null;
   onPick: (t: Title) => void;
   onClear: () => void;
 }) {
+  const bt = useBilingual("ComparePicker");
   const [q, setQ] = useState("");
   const [results, setResults] = useState<Title[]>([]);
   const [loading, setLoading] = useState(false);
@@ -59,7 +64,7 @@ export function Picker({
         <button
           onClick={onClear}
           className="absolute right-2 top-2 z-10 grid min-h-11 min-w-11 place-items-center rounded-lg border border-[oklch(0.95_0.01_85/0.22)] bg-[oklch(0.16_0.01_70/0.58)] text-[oklch(0.95_0.01_85/0.82)] backdrop-blur-md [-webkit-backdrop-filter:blur(12px)] transition-colors hover:text-fg motion-reduce:transition-none"
-          aria-label="선택 해제"
+          aria-label={place === 1 ? bt("첫째 작품 빼기", "Remove the first title") : bt("둘째 작품 빼기", "Remove the second title")}
         >
           <X size={14} />
         </button>
@@ -88,7 +93,7 @@ export function Picker({
             }
           }}
           placeholder={restStatusText("rest.status.comparePicker.searchPrompt", "비교할 작품을 검색하세요")}
-          aria-label="작품 검색"
+          aria-label={place === 1 ? bt("첫째 작품 검색", "Search the first title") : bt("둘째 작품 검색", "Search the second title")}
           className="h-11 flex-1 bg-transparent text-sm outline-none placeholder:text-fg-3"
         />
       </div>

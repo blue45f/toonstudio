@@ -17,7 +17,7 @@ import { resolveSpectrumNavDomain, type SpectrumNavDomain } from "./icons/spectr
 import { LoadErrorLine } from "./feedback/load-error-line";
 import { loadChunkWithReloadRecovery } from "@/shared/lib/chunk-load-recovery";
 import { usePaletteImeGuard } from "@/shared/lib/palette-ime-guard";
-import { SiteMenuUtilities } from "./SiteMenuUtilities";
+import { SiteMenuInstallShortcut, SiteMenuUtilities } from "./SiteMenuUtilities";
 import { useSiteMenuAudioHandoff } from "./use-site-menu-audio-handoff";
 import { siteMobilePurposeHref, type SiteMobilePurposeHref } from "./site-mobile-purpose";
 import {
@@ -43,7 +43,7 @@ const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
 
 /** 모바일 탭은 짧은 행동 이름을 쓰고, 실제 목적지와 접근 정책은 정본 지도를 유지한다. */
 
-/** 하단 탭 줄(공개 셸·작업공간 셸). 여기서 연 더보기 판은 아래에서 올라온다. */
+/** 하단 탭 줄(공개 셸·작업공간 셸). 여기서 연 메뉴 판은 아래에서 올라온다. */
 /** 아래 탭 재누름: 창과 작업공간 본문 칸을 함께 맨 위로 올린다. 움직임 줄이기 설정이면 바로 올린다. */
 function scrollCurrentPageToTop(): void {
   if (typeof window === "undefined") return;
@@ -82,7 +82,7 @@ interface MobileHeaderNavigationProps {
   /** Responsive gate: the bottom tab bar renders only on the mobile viewport,
    * even if the CSS `md:hidden` rule were ever lost in a build. */
   isMobileViewport?: boolean;
-  /** 작업공간 머리의 ⋯가 하던 일 한 묶음. 베타 안내도 이 안에 있어 내 공간에는 다시 두지 않는다. */
+  /** 작업공간 머리의 ⋯가 하던 일 한 묶음. 메뉴 맨 위에 온다. 베타 안내도 이 안에 있어 아래 줄에는 다시 두지 않는다. */
   workspaceTools?: ReactNode;
 }
 
@@ -445,9 +445,15 @@ export function MobileHeaderNavigation({
               {SiteMenuDestinations ? <SiteMenuDestinations locale={locale} currentGroupId={currentGroupId}
                 currentPathname={pathname} isActive={isActive} menuId={menuId}
                 reservedDestinationHrefs={["/sitemap/all", "/settings", "/help"]}
-                personalExtra={
-                  // 베타 안내는 사라지면 안 되는 정보다. 머리의 BETA는 표시일 뿐이라 여기서 다시 연다.
-                  workspaceTools ? null : <button
+                lead={workspaceTools} personalEnd={<SiteMenuInstallShortcut onLeave={closeMenu} />}>
+                <Link href="/sitemap/all" aria-current={isActive("/sitemap/all", true) ? "page" : undefined} className="site-menu-dock__item">
+                  <LayoutGrid size={22} strokeWidth={1.8} aria-hidden="true" />
+                  <span>{bi("전체 기능", "All tools")}</span>
+                </Link>
+
+                <SiteMenuUtilities onOpenMusic={openMusic} settingsActive={isActive("/settings")}>
+                  {/* 베타 안내는 사라지면 안 되는 정보다. 머리의 BETA는 표시일 뿐이라 여기서 다시 연다. */}
+                  {workspaceTools ? null : <button
                     type="button"
                     data-site-menu-beta-notice="true"
                     onClick={() => {
@@ -456,18 +462,12 @@ export function MobileHeaderNavigation({
                       (closeForUtility ?? closeMenu)();
                       requestSiteBetaNotice(opener, { instant: siteTabInputIsKeyboard() });
                     }}
-                    className="site-menu-group__all"
+                    className="site-menu-dock__item"
                   >
-                    {bi("베타 안내", "Beta notice")}<Info size={16} aria-hidden="true" />
-                  </button>
-                }>
-                <Link href="/sitemap/all" aria-current={isActive("/sitemap/all", true) ? "page" : undefined} className="site-menu-dock__item">
-                  <LayoutGrid size={22} strokeWidth={1.8} aria-hidden="true" />
-                  <span>{bi("전체 기능", "All tools")}</span>
-                </Link>
-
-                <SiteMenuUtilities onOpenMusic={openMusic} onLeave={closeForUtility ?? closeMenu} settingsActive={isActive("/settings")} />
-                {workspaceTools}
+                    <Info size={22} strokeWidth={1.8} aria-hidden="true" />
+                    <span>{bi("베타 안내", "Beta notice")}</span>
+                  </button>}
+                </SiteMenuUtilities>
               </SiteMenuDestinations> : <div data-site-menu-loading className="space-y-3 p-4">
                 {menuLoadFailed
                   ? <LoadErrorLine title={bi("메뉴를 불러오지 못했어요.", "Couldn't load the menu.")} onRetry={() => {
@@ -506,7 +506,7 @@ export function MobileHeaderNavigation({
               const Icon = item.icon;
               const label = item.id === "home" ? bi("홈", "Home")
                 : item.id === "make" ? bi("만들기", "Create")
-                  : item.id === "all-menu" ? bi("더보기", "More")
+                  : item.id === "all-menu" ? bi("메뉴", "Menu")
                     : item.id === "production" ? bi("연재 관리", "Series")
                       : siteNavigationText(item.label, locale);
               const tabRole = resolvePageRoleJourney(item.href);
@@ -546,13 +546,13 @@ export function MobileHeaderNavigation({
                 scrollCurrentPageToTop();
               };
               return item.id === "all-menu" && onOpenMenu ? <button
-                key={item.id} type="button" className={className} aria-label={label}
+                key={item.id} type="button" className={className} aria-label={t("nav.allMenu")}
                 data-mobile-tab={item.id} data-accent-tone={tabRole.accentTone}
                 aria-current={active ? "true" : undefined}
                 aria-haspopup="dialog" aria-expanded={menuOpen} aria-controls={menuOpen ? menuId : undefined}
                 onClick={(event) => onOpenMenu(event.currentTarget)}
               >{content}</button> : <Link
-                key={item.id} href={item.href} className={className} aria-label={label}
+                key={item.id} href={item.href} className={className} aria-label={item.id === "all-menu" ? t("nav.allMenu") : label}
                 aria-current={active ? "page" : undefined}
                 onPointerDown={pressTab}
                 onClick={retapToTop}

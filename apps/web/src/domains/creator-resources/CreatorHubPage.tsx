@@ -205,11 +205,11 @@ export function CreatorHubPage({ refineMaterialSentence }: CreatorHubPageProps =
   };
 
   const deskAreas: readonly ResearchArea<DeskTab>[] = [
-    { id: "materials", label: bt("장면으로 찾기", "Find a scene") },
-    { id: "overview", label: bt("진행 현황", "Progress") },
-    { id: "focus", label: bt("리서치 초점", "Focus") },
-    { id: "notes", label: bt("판단 노트", "Notes"), badge: researchNotebook.entries.length || undefined },
-    { id: "board", label: bt("저장 보드", "Saved board"), badge: summary.savedCount || undefined },
+    { id: "materials", label: bt("장면으로 찾기", "Find a scene"), scene: "panel" },
+    { id: "overview", label: bt("진행 현황", "Progress"), scene: "bars" },
+    { id: "focus", label: bt("리서치 초점", "Focus"), scene: "seek" },
+    { id: "notes", label: bt("판단 노트", "Notes"), scene: "note", badge: researchNotebook.entries.length || undefined },
+    { id: "board", label: bt("저장 보드", "Saved board"), scene: "pinboard", badge: summary.savedCount || undefined },
   ];
 
   return <ResourceLayout

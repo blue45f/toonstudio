@@ -80,7 +80,7 @@ export function StudioBg3dHeaderMenu({ modelerPath, routed, locked, guideOpen, o
         if (event.currentTarget.open) event.currentTarget.dataset.studioEscapeScope = "true";
         else delete event.currentTarget.dataset.studioEscapeScope;
       }}>
-      <summary aria-label={bt("더보기", "More")} title={bt("더보기", "More")}
+      <summary aria-label={bt("편집기 메뉴", "Editor menu")} title={bt("편집기 메뉴", "Editor menu")}
         className={studioBg3dClassNames(STUDIO_BG3D_ICON_BUTTON, "cursor-pointer list-none group-open/more:bg-raised group-open/more:text-fg [&::-webkit-details-marker]:hidden")}>
         <MoreHorizontal size={19} aria-hidden />
       </summary>
@@ -94,7 +94,12 @@ export function StudioBg3dHeaderMenu({ modelerPath, routed, locked, guideOpen, o
         {routed ? <Link to={modelerPath} {...modeler}>{modelerBody}</Link> : <a href={modelerPath} {...modeler}>{modelerBody}</a>}
         <button type="button" data-testid="bg3d-motion-guide-toggle" data-bg3d-more-item className={ITEM}
           aria-expanded={guideOpen} aria-controls="bg3d-motion-guide-region"
-          onClick={() => { close(); onGuideOpenChange(!guideOpen); }}>
+          onClick={() => {
+            // 닫힌 목록 안에는 초점을 둘 수 없다. 여는 단추로 돌려준다.
+            root.current?.querySelector("summary")?.focus({ preventScroll: true });
+            close();
+            onGuideOpenChange(!guideOpen);
+          }}>
           <CirclePlay size={19} aria-hidden />
           {guideOpen ? bt("4초 가이드 닫기", "Close 4-second guide") : bt("4초 가이드", "4-second guide")}
         </button>

@@ -29,6 +29,8 @@ import {
 } from "@/shared/audio/atelier-ecosystem-media-packs";
 import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { PageExtra } from "@/shared/components/scene/PageExtras";
+import { SCENE_NARROW } from "@/shared/components/scene/scene-breakpoint";
+import { useMediaQuery } from "@/shared/hooks/use-media-query";
 import { toast } from "@/shared/lib/toast-store";
 import { copyText } from "@/shared/lib/copy-text";
 import {
@@ -54,6 +56,7 @@ export function PublishingPage() {
   const [showDetail, setShowDetail] = useState(false);
   const [filterOpen, setFilterOpen] = useState(false);
   const [showRest, setShowRest] = useState(false);
+  const narrow = useMediaQuery(SCENE_NARROW);
   const [heroAudioOpen, setHeroAudioOpen] = useState(false);
   const { workspace, update, error, ready, saving, writable } = useCreatorWorkspace();
 
@@ -119,11 +122,11 @@ export function PublishingPage() {
     { id: "copy-link", label: tx("필터 링크 복사"), icon: Link2, onSelect: () => void copyChecklistLink() },
   ];
 
-  // 아직 못 끝낸 것 네 개까지만 먼저 보인다. 하나를 끝내면 다음 항목이 나온다.
-  const fourthPending = filteredItems.filter((item) => !checkedSet.has(`publish-${item.id}`))[3];
-  const shownItems = showRest || isFiltered || !fourthPending
+  // 아직 못 끝낸 것 네 개(폰은 두 개)까지만 먼저 보인다. 하나를 끝내면 다음 항목이 나온다.
+  const lastPending = filteredItems.filter((item) => !checkedSet.has(`publish-${item.id}`))[narrow ? 1 : 3];
+  const shownItems = showRest || isFiltered || !lastPending
     ? filteredItems
-    : filteredItems.slice(0, filteredItems.indexOf(fourthPending) + 1);
+    : filteredItems.slice(0, filteredItems.indexOf(lastPending) + 1);
 
   return (
     <ResourceLayout

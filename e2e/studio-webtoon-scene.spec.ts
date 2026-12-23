@@ -436,7 +436,9 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
           expect(saved.scene.background).toMatchObject({ skyPresetId: "apricot", stageScenery: "street", fogEnabled: true });
           expect(saved.scene.lighting).toMatchObject({ ambientIntensity: 1.55, key: { intensity: 1.8 } });
           expect(saved.scene.shots).toHaveLength(1);
-          expect(Object.keys(saved.scene.shots?.[0] ?? {}).sort()).toEqual(["camera", "id", "name"]);
+          expect(Object.keys(saved.scene.shots?.[0] ?? {}).sort()).toEqual(["camera", "id", "name", "output"]);
+          // 비율을 따로 고르지 않은 구도는 '자동'을 기록한다. 다른 출력값은 구도에 끼어들지 않는다.
+          expect(saved.scene.shots?.[0].output).toEqual({ exportAspectRatio: null });
           expect(saved.scene.shots?.[0].camera.fovDegrees).toBeCloseTo(camera.fovDegrees);
           expect(saved.scene.shots?.[0].camera.target).toEqual(camera.target);
           expect(camera.fovDegrees).toBeCloseTo(31);

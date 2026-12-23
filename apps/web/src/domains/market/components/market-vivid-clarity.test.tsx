@@ -192,7 +192,13 @@ describe("소재 마켓 Zero-Violet · 절차적 커버 · 직관적 필터 · �
     expect(screen.queryByTestId("market-beginner-starter-bar")).toBeNull();
     expect(screen.queryByTestId("market-active-marks")).toBeNull();
 
-    fireEvent.keyDown(screen.getByRole("button", { name: "거르기" }), { key: "Enter" });
+    // 첫 화면의 단추는 더보기 하나다. 거르기는 그 첫 항목이고, 고르면 목록이 바로 열린다.
+    expect(screen.queryByRole("button", { name: "거르기" })).toBeNull();
+    fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    const entry = screen.getAllByRole("menuitem")[0];
+    expect(entry?.textContent).toBe("거르기");
+    if (entry) fireEvent.click(entry);
+    await screen.findByRole("menu", { name: "거르기" });
     // 켜짐 상태가 있는 고르기 항목이라 모두 menuitemcheckbox다.
     const choices = screen.getAllByRole("menuitemcheckbox");
     const items = choices.map((item) => item.textContent);

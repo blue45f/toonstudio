@@ -2,7 +2,7 @@
 // 호스트 객체의 참조를 유지한 채 값이 바뀌면 도우미와 공용 뷰포트를 함께 갱신한다.
 
 import { useMediaQuery } from "@/shared/hooks/use-media-query";
-import type { StudioStagePreviewSurface } from "./StudioStageScenePreview";
+import type { StudioStagePreviewSurface } from "./StudioStageScenePreview"; import { useStagePreviewClosed } from "./use-stage-preview-closed";
 import { ArrowLeft, ArrowRight, Box, CircleUserRound, ImagePlus, Loader2, LockKeyhole, LockKeyholeOpen, Redo2, SlidersHorizontal, Undo2, Upload, UserPlus } from "lucide-react";
 import { lazy, Suspense, useEffect, useLayoutEffect, useReducer, useRef, useState } from "react";
 
@@ -309,7 +309,7 @@ export function StudioBg3dSceneAssistantWorkspace({
     return () => setAssistantStep?.(null);
   }, [setAssistantStep, step]);
   const [previewTarget, setPreviewTarget] = useState<HTMLDivElement | null>(null);
-  const [previewClosed, setPreviewClosed] = useState(false);
+  const { previewClosed, setPreviewClosed, togglePreview } = useStagePreviewClosed();
   const narrow = useMediaQuery("(max-width: 1023px)");
   const [cast, setCast] = useState<WebtoonStageCast | null>(null);
   const [goal, setGoal] = useState<StudioBg3dAssistantGoal>("background");
@@ -362,7 +362,7 @@ export function StudioBg3dSceneAssistantWorkspace({
     ? { sheet: sheetState, start: startSlot, onExpand: () => { setPreviewClosed(false); setSheetState("peek"); } }
     : null;
   const preview = canPreview && previewTarget && (!previewClosed || compact)
-    ? { target: previewTarget, compact, onClose: () => setPreviewClosed(true) } : null;
+    ? { target: previewTarget, compact, onClose: () => togglePreview(true) } : null;
   const preparingText = preparingModel ? bt(`${preparingModel} 배치 준비 중…`, `Preparing ${preparingModel} for placement…`) : null;
   const foldedNotice = narrow && sheetState === "peek" && step === "arrange" && !placementActive
     ? preparingText || (placementError && (h.error || placementError)) : null;
@@ -399,7 +399,7 @@ export function StudioBg3dSceneAssistantWorkspace({
     else if (hasScene) setStep("arrange");
     else if (window.matchMedia?.("(max-width: 1023px)")?.matches) setSheetState("full");
   }, [hasScene, startWithCast, waitingForCast, modalOpen,
-    readinessPhase, restoringScene, setSheetState]);
+    readinessPhase, restoringScene, setPreviewClosed, setSheetState]);
   const assistantAssets = ((h.modelLibrary ?? []) as readonly AssistantAsset[])
     .filter((entry) => classifyAssistantAsset(entry, h.genericModelClassifications) === goal);
 
@@ -658,7 +658,7 @@ export function StudioBg3dSceneAssistantWorkspace({
         </div>
         <div ref={setPreviewTarget} className="contents" />
         {canPreview && !compact && previewClosed && (
-          <button type="button" data-stage-preview-open onClick={() => setPreviewClosed(false)}
+          <button type="button" data-stage-preview-open onClick={() => togglePreview(false)}
             className="absolute bottom-14 left-1/2 z-20 min-h-11 -translate-x-1/2 rounded-xl border border-line bg-panel px-3 text-sm font-semibold text-fg shadow-sm focus-visible:ring-2 focus-visible:ring-accent">
             {bt("미리보기 열기", "Open preview")}
           </button>

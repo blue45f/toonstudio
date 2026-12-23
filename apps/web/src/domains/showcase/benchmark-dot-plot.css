@@ -3,14 +3,19 @@
 
 .bench-plot { display: grid; gap: 0.75rem; }
 .bench-plot__scale {
-  display: flex;
-  justify-content: space-between;
-  margin-inline-start: var(--bench-axis-w, 7.5rem);
+  --bench-axis-w: 7.5rem;
+  display: grid;
+  grid-template-columns: var(--bench-axis-w) 1fr auto;
+  align-items: center;
   color: var(--color-fg-3);
   font-size: 0.75rem;
   font-weight: 700;
 }
-.bench-plot__rows { display: grid; gap: 0.25rem; }
+/* 고른 축 이름은 자르지 않는다. 좁은 화면에서는 단추가 윗줄을 다 쓰고, 눈금은 점 줄의 시작과 끝에 맞춘다. */
+.bench-plot__pick { grid-column: 1 / -1; justify-self: start; max-inline-size: 100%; }
+.bench-plot__pick > span { white-space: nowrap; }
+.bench-plot__scale > :nth-last-child(2) { grid-column: 2; padding-inline-start: 0.875rem; }
+.bench-plot__rows { display: grid; gap: 0.25rem; margin: 0; padding: 0; list-style: none; }
 .bench-plot__row {
   --bench-axis-w: 7.5rem;
   display: grid;
@@ -24,19 +29,14 @@
   display: grid;
   gap: 0.1rem;
   justify-items: start;
+  align-content: center;
   min-block-size: 2.75rem;
   padding: 0.25rem 0.5rem;
-  border: 0;
-  border-radius: 0.625rem;
-  background: none;
   color: var(--color-fg);
   font-size: 0.8125rem;
   font-weight: 750;
-  text-align: start;
-  cursor: pointer;
   word-break: keep-all;
 }
-.bench-plot__axis:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 1px; }
 .bench-plot__behind {
   color: var(--color-warn, var(--color-fg-2));
   font-size: 0.6875rem;
@@ -147,8 +147,9 @@
 .bench-card--own { border-color: var(--color-accent); }
 
 @media (min-width: 48rem) {
-  .bench-plot__row { --bench-axis-w: 10rem; }
-  .bench-plot__scale { --bench-axis-w: 10rem; }
+  .bench-plot__row { --bench-axis-w: 13rem; }
+  .bench-plot__scale { --bench-axis-w: 13rem; }
+  .bench-plot__pick { grid-column: 1; }
 }
 @media (prefers-reduced-motion: reduce) {
   .bench-plot__row, .bench-plot__dot circle, .bench-fold__chevron { transition: none; }

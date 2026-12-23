@@ -2,6 +2,7 @@ import type { LucideIcon } from "lucide-react";
 import { useEffect, useRef } from "react";
 
 import { MoreMenu } from "@/shared/components/scene/MoreMenu";
+import type { SceneId } from "@/shared/components/scene/scene-media";
 import { cx } from "@/shared/lib/cx";
 
 export interface EngineeringPickerOption<Id extends string> {
@@ -12,6 +13,8 @@ export interface EngineeringPickerOption<Id extends string> {
   /** 고르기 전에 알아야 할 짧은 말. 목록 안에서만 이름 뒤에 붙는다. */
   readonly hint?: string;
   readonly icon?: LucideIcon;
+  /** 분야처럼 그림이 이름보다 먼저 읽힐 때만 준다. */
+  readonly scene?: SceneId;
   readonly disabled?: boolean;
 }
 
@@ -41,6 +44,7 @@ export function EngineeringPicker<Id extends string>({ label, options, value, on
           id: option.id,
           label: optionText(option),
           icon: option.icon,
+          scene: option.scene,
           active: option.id === value,
           disabled: option.disabled,
           opensPanel: movesFocus,

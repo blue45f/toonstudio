@@ -38,7 +38,7 @@ export const ENGINEERING_TONE_BAND: Record<EngineeringTone, string> = {
   good: "bg-good text-canvas",
   accent: "bg-accent text-on-accent",
   warn: "bg-warn text-canvas",
-  neutral: "bg-line-strong text-fg",
+  neutral: "bg-fg-3 text-canvas",
   cool: "bg-cool text-canvas",
   bad: "bg-bad text-canvas",
   faint: "bg-line text-fg",

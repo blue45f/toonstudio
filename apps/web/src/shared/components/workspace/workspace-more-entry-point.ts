@@ -1,4 +1,4 @@
-/** 더 많은 일을 여는 단추. 머리의 ⋯가 있으면 그것, 폰에서는 아래 탭의 '더보기'. 창을 닫으면 여기로 돌아온다. */
+/** 더 많은 일을 여는 단추. 머리의 ⋯가 있으면 그것, 폰에서는 아래 탭의 '메뉴'. 창을 닫으면 여기로 돌아온다. */
 export function workspaceMoreEntry(): HTMLElement | null {
   return document.querySelector<HTMLElement>(".workspace-more-trigger")
     ?? document.querySelector<HTMLElement>("[data-workspace-menu-trigger]");

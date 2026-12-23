@@ -90,16 +90,18 @@ interface CopyableSnippetCardProps {
   readonly onCopy: (id: string, text: string) => void;
   /** 이 화면의 할 일 하나일 때만 색을 채운다. */
   readonly primary?: boolean;
+  /** 복사 앞에 오는 고르기. 주면 지원 상태 표시는 카드 제목 곁에서 맡는다. */
+  readonly lead?: ReactNode;
 }
 
-function CopyableSnippetCard({ snippet, ko, copiedId, onCopy, primary = false }: CopyableSnippetCardProps) {
+function CopyableSnippetCard({ snippet, ko, copiedId, onCopy, primary = false, lead }: CopyableSnippetCardProps) {
   const copied = copiedId === snippet.id;
   const pick = (text: BilingualCopy) => (ko ? text.ko : text.en);
   return (
     <div className="ig-code-box">
       <div className="ig-code-header">
         <div className="flex flex-wrap items-center gap-2">
-          <MaturityBadge maturity={snippet.maturity} ko={ko} />
+          {lead ?? <MaturityBadge maturity={snippet.maturity} ko={ko} />}
         </div>
         <button
           type="button"
@@ -222,7 +224,7 @@ export function IntegrationsGuidePage() {
     MCP_CLIENT_SNIPPETS.find((item) => item.clientId === activeMcpClient) ?? MCP_CLIENT_SNIPPETS[0];
 
   const more: MoreItem[] = [
-    { id: "flow", label: ko ? "Google Flow · AI Studio 무료 범위 확인" : "Check Google Flow and AI Studio benefits", to: "/settings/integrations?view=guide", icon: Settings2 },
+    { id: "flow", label: ko ? "Google 무료 범위" : "Google free tier", to: "/settings/integrations?view=guide", icon: Settings2 },
     { id: "copy", label: ko ? (copiedGuideLink ? "연동 주소 복사됨" : "연동 주소 복사") : (copiedGuideLink ? "Link copied" : "Copy guide link"), icon: copiedGuideLink ? Check : Link2, onSelect: () => void handleCopyGuideLink() },
     { id: "csv", label: ko ? "파일 왕복 규격 CSV" : "Export roundtrip CSV", icon: Download, onSelect: handleExportCsv },
   ];
@@ -315,6 +317,8 @@ export function IntegrationsGuidePage() {
           <dd>{ko ? "로컬 MCP 서버, 에이전트 스킬, CLI, Ollama, 파일 주고받기" : "Local MCP server, agent skill, CLI, Ollama, file round trips"}</dd>
           <dt className="font-bold text-fg">{ko ? "준비 중이에요" : "In progress"}</dt>
           <dd>{ko ? "npx 설치, 원격 MCP, 다른 PC의 GPU 빌려 쓰기" : "npx install, remote MCP, borrowing another PC's GPU"}</dd>
+          <dt className="font-bold text-fg">{ko ? "Google 무료 범위" : "Google free tier"}</dt>
+          <dd>Google Flow · AI Studio</dd>
         </dl>
       </details>
         <details className="ig-note">
@@ -372,31 +376,35 @@ export function IntegrationsGuidePage() {
             className="space-y-6"
           >
             <article className="ig-card p-5 sm:p-6 space-y-4">
-              <div className="flex flex-wrap items-end justify-between gap-3">
-                <div className="space-y-1">
-                  <h3 className="text-lg font-bold text-fg">
-                    {ko ? "설정 붙여넣기" : "Paste the config"}
-                  </h3>
-                  <Note ko={ko}><p className="text-sm text-fg-2">
-                    {ko
-                      ? "사용 중인 클라이언트를 고른 뒤 설정을 복사하세요. 원고 원본(OPFS)을 건드리지 않는 격리 상태 파일로 실행됩니다."
-                      : "Pick your client and copy the config snippet. It runs against an isolated state file without overwriting browser OPFS manuscripts."}
-                  </p></Note>
-                </div>
-                <MoreMenu
-                  label={ko ? "MCP 클라이언트 선택" : "Select MCP client"}
-                  text={pick(activeSnippet.label)}
-                  items={MCP_CLIENT_SNIPPETS.map((item) => ({
-                    id: item.id,
-                    label: pick(item.label),
-                    active: item.clientId === activeMcpClient,
-                    onSelect: () => selectMcpClient(item.clientId ?? "claude-desktop"),
-                  }))}
-                />
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-lg font-bold text-fg">
+                  {ko ? "설정 붙여넣기" : "Paste the config"}
+                </h3>
+                <MaturityBadge maturity={activeSnippet.maturity} ko={ko} />
               </div>
+              {/* 고르기 → 복사가 한눈에 이어지게, 설명은 머리의 더보기로 보낸다. */}
+              <PageExtra>
+                <p className="m-0 text-sm leading-6 text-fg-2">
+                  {ko
+                    ? "사용 중인 클라이언트를 고른 뒤 설정을 복사하세요. 원고 원본(OPFS)을 건드리지 않는 격리 상태 파일로 실행됩니다."
+                    : "Pick your client and copy the config snippet. It runs against an isolated state file without overwriting browser OPFS manuscripts."}
+                </p>
+              </PageExtra>
 
               <CopyableSnippetCard
                 snippet={activeSnippet}
+                lead={
+                  <MoreMenu
+                    label={ko ? "MCP 클라이언트 선택" : "Select MCP client"}
+                    text={pick(activeSnippet.label)}
+                    items={MCP_CLIENT_SNIPPETS.map((item) => ({
+                      id: item.id,
+                      label: pick(item.label),
+                      active: item.clientId === activeMcpClient,
+                      onSelect: () => selectMcpClient(item.clientId ?? "claude-desktop"),
+                    }))}
+                  />
+                }
                 primary
                 ko={ko}
                 copiedId={copiedId}
@@ -405,16 +413,16 @@ export function IntegrationsGuidePage() {
             </article>
 
             <article className="ig-card p-5 sm:p-6 space-y-4">
-              <div className="space-y-1">
-                <h3 className="text-lg font-bold text-fg">
-                  {ko ? "3D 가져오기" : "Bring in 3D"}
-                </h3>
-                <Note ko={ko}><p className="text-sm text-fg-2">
+              <h3 className="text-lg font-bold text-fg">
+                {ko ? "3D 가져오기" : "Bring in 3D"}
+              </h3>
+              <PageExtra>
+                <p className="m-0 text-sm leading-6 text-fg-2">
                   {ko
                     ? "생성형 3D 초안을 Blender 5.3으로 실측 정리하고 매니폴드 검수를 통과한 GLB·VRM만 스튜디오로 반입하는 표준 경로입니다."
                     : "The standard pipeline for cleaning AI 3D blockouts in Blender 5.3 and passing manifold checks before studio intake."}
-                </p></Note>
-              </div>
+                </p>
+              </PageExtra>
 
               <ol className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
                 {MCP_3D_BRIDGE_STEPS.map((step) => (

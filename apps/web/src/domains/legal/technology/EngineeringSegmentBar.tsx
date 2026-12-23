@@ -48,7 +48,7 @@ export function EngineeringSegmentBar<Id extends string>({ label, segments, valu
             icon: segment.icon ?? engineeringToneDot(segment.tone),
             disabled: segment.count === 0 && value !== segment.id,
           })),
-          ...(rest && restCount > 0 ? [{ id: "rest", label: rest.label, count: restCount, icon: engineeringToneDot("neutral"), disabled: true }] : []),
+          ...(rest && restCount > 0 ? [{ id: "rest", label: rest.label, count: restCount, icon: engineeringToneDot("faint"), disabled: true }] : []),
         ]}
       />
       <div aria-hidden="true" className="flex h-8 min-w-0 flex-1 gap-0.5 overflow-hidden rounded-full">
@@ -63,7 +63,8 @@ export function EngineeringSegmentBar<Id extends string>({ label, segments, valu
             )}
             style={{ flexGrow: segment.count, flexBasis: 0 }}
           >
-            <span className="hidden truncate px-2 text-center text-xs font-bold @min-[4.75rem]:block">{segment.label}</span>
+            {/* 흐려진 조각의 글자는 읽히지 않으므로 고른 조각에만 이름을 남긴다. */}
+            {value === "all" || value === segment.id ? <span className="hidden truncate px-2 text-center text-xs font-bold @min-[4.75rem]:block">{segment.label}</span> : null}
           </span>
         ))}
         {restCount > 0 ? <span className="min-w-0 bg-line-strong" style={{ flexGrow: restCount, flexBasis: 0 }} /> : null}

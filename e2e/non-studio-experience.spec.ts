@@ -138,7 +138,7 @@ test("public and workspace navigation connects references, research, discovery a
   // 공개 페이지의 빠른 이동과 작업실의 주 메뉴는 같은 실제 목적지를 연결한다.
   const navigation = page.getByRole("navigation", { name: /^(?:빠른 이동|주 메뉴)$/u });
   await expect(navigation).toHaveCount(1);
-  await navigation.getByRole("button", { name: /^(?:전체 메뉴|더보기)$/u }).click();
+  await navigation.getByRole("button", { name: "전체 메뉴", exact: true }).click();
   const menu = page.getByRole("dialog", { name: "전체 메뉴", exact: true });
   await expect(menu).toBeVisible();
   const directory = menu.getByRole("link", { name: "전체 기능", exact: true });
@@ -160,8 +160,8 @@ test("public and workspace navigation connects references, research, discovery a
   await expect(page.getByRole("heading", { level: 1, name: "리서치", exact: true })).toBeVisible();
   await expect(page.getByRole("region", { name: "리서치 통합 검색", exact: true })).toBeVisible();
 
-  // 공개 모바일 화면에서는 더보기의 메뉴 검색으로 작품 탐색에 도달한다.
-  const more = navigation.getByRole("button", { name: "더보기", exact: true });
+  // 공개 모바일 화면에서는 전체 메뉴의 검색으로 작품 탐색에 도달한다.
+  const more = navigation.getByRole("button", { name: "전체 메뉴", exact: true });
   await expect(more).toHaveAttribute("aria-haspopup", "dialog");
   await more.click();
   const discoveryMenu = page.getByRole("dialog", { name: "전체 메뉴", exact: true });

@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { SourcesPage } from "./SourcesPage";
-import { isIntroShown, moreItem, openIntro } from "./scene-test-helpers";
+import { isIntroShown, moreItem, openIntro, openLibrary, pickMore } from "./scene-test-helpers";
 import { RESOURCE_SOURCES } from "./sources";
 
 function renderPage() {
@@ -119,6 +119,26 @@ describe("resource source cost visibility", () => {
     expect(isIntroShown(band)).toBe(false);
     expect(moreItem("저작권 안내").getAttribute("href")).toBe("/copyright");
     expect(moreItem("서비스 소개").getAttribute("href")).toBe("/about");
+  });
+
+  it("/about/data에서는 자료실이 더보기 안에 있고, 닫으면 더보기로 초점이 돌아온다", async () => {
+    render(
+      <MemoryRouter initialEntries={["/about/data"]}>
+        <SourcesPage />
+      </MemoryRouter>,
+    );
+    expect(screen.queryByRole("button", { name: "자료실, 다른 화면으로" })).toBeNull();
+    pickMore("자료실");
+    const library = await screen.findByRole("dialog", { name: "자료실" });
+    expect(within(library).getByRole("link", { name: "리서치 데스크" }).getAttribute("href")).toBe("/research");
+    fireEvent.keyDown(library, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "자료실" })).toBeNull());
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "더보기" })));
+  });
+
+  it("/insights/resources에서는 자료실 이름표가 그림 귀퉁이에 그대로 있다", () => {
+    renderPage();
+    expect(openLibrary().panel).toBeTruthy();
   });
 
   it("/insights/resources에서는 소개용 투명성 밴드를 보여 주지 않는다", () => {

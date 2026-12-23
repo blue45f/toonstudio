@@ -300,6 +300,31 @@ describe("구인·의뢰 게시판 상태", () => {
     await waitFor(() => expect(list).toHaveBeenCalledTimes(2));
   });
 
+  it("공고 종류와 구인 광장은 그림으로 고르고, 폰에서는 필터도 같은 목록에서 연다", async () => {
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: query.includes("max-width: 47.99rem"), media: query, addEventListener: () => undefined, removeEventListener: () => undefined,
+    }));
+    try {
+      list.mockResolvedValue({ items: [], nextCursor: null, hasMore: false, canModerate: false });
+      renderBoard();
+      expect(screen.queryByTestId("collab-filter-toggle")).toBeNull();
+      const trigger = document.querySelector<HTMLElement>("#collab-view-switch button")!;
+      fireEvent.click(trigger);
+      const sheet = within(screen.getByRole("dialog", { name: "공고 보기" }));
+      const pictures = ["전체 공고", "팀원 모집", "작업 의뢰", "작업자 홍보", "구인 광장"]
+        .map((name) => sheet.getByRole("button", { name }).querySelector("img")?.getAttribute("src"));
+      expect(pictures.every(Boolean)).toBe(true);
+      expect(new Set(pictures).size).toBe(pictures.length);
+      fireEvent.click(sheet.getByRole("button", { name: "필터" }));
+      const filters = await screen.findByTestId("collab-filter-sheet");
+      fireEvent.click(within(filters).getByRole("button", { name: "닫기" }));
+      expect(screen.queryByTestId("collab-filter-sheet")).toBeNull();
+      expect(document.activeElement).toBe(document.querySelector("#collab-view-switch button"));
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("목록이 정해진 시간 안에 오지 않으면 골격을 멈추고 실패 상태와 [다시 불러오기]를 보여 준다", async () => {
     vi.useFakeTimers();
     try {

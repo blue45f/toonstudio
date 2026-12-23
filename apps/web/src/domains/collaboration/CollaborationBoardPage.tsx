@@ -41,15 +41,18 @@ import { Container } from "@/shared/components/section";
 import { HorizontalScrollRail } from "@/shared/components/HorizontalScrollRail";
 import { MoreMenu, type MoreItem } from "@/shared/components/scene/MoreMenu";
 import { PictureGrid } from "@/shared/components/scene/PictureTile";
+import { SCENE_NARROW } from "@/shared/components/scene/scene-breakpoint";
+import type { SceneId } from "@/shared/components/scene/scene-media";
+import { useMediaQuery } from "@/shared/hooks/use-media-query";
 import { useApp } from "@/shared/lib/store";
 import { cn } from "@/shared/lib/utils";
 
 const SCOPE = "domains.collaboration.CollaborationBoardPage";
 
 const categories = [
-  { type: "team", label: "팀원 모집", enLabel: "Hire teammates", icon: UsersRound },
-  { type: "commission", label: "작업 의뢰", enLabel: "Commission work", icon: Handshake },
-  { type: "available", label: "작업자 홍보", enLabel: "Promote yourself", icon: Megaphone },
+  { type: "team", label: "팀원 모집", enLabel: "Hire teammates", icon: UsersRound, scene: "crew" },
+  { type: "commission", label: "작업 의뢰", enLabel: "Commission work", icon: Handshake, scene: "baton" },
+  { type: "available", label: "작업자 홍보", enLabel: "Promote yourself", icon: Megaphone, scene: "brushes" },
 ] as const;
 const templates = [
   { kind: "ink", label: "선화 보조 의뢰", enLabel: "Line-art help" },
@@ -79,6 +82,7 @@ const ROLE_FILTER_CHIPS: readonly { readonly role: string; readonly labelKo: str
 ];
 
 const VIEW_ICONS = { all: LayoutList, plaza: Compass, mine: FileText, applied: Send, saved: Bookmark } as const;
+const VIEW_SCENES = { all: "pinboard", plaza: "gathering", mine: "flyers", applied: "mail", saved: "shells" } as const satisfies Record<keyof typeof VIEW_ICONS, SceneId>;
 
 const EN_LABELS: Record<string, string> = {
   "유료": "Paid",
@@ -137,6 +141,7 @@ export function CollaborationBoardPage() {
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const [compare, setCompare] = useState(false);
+  const narrow = useMediaQuery(SCENE_NARROW);
   function setParams(next: URLSearchParams) {
     const hash = location.hash === "#plaza" && next.get("view") !== "plaza" ? "" : location.hash;
     navigate({ pathname: location.pathname, search: next.toString(), hash }, { state: location.state });
@@ -171,6 +176,11 @@ export function CollaborationBoardPage() {
     next.delete("cursor");
     setParams(next);
   }
+  // 폰에서는 필터 단추가 공고 보기 목록 안에 있다. 닫으면 연 단추로 초점을 돌려준다.
+  function closeFilters() {
+    setFiltersOpen(false);
+    (filterButtonRef.current ?? document.getElementById(VIEW_SWITCH_ID)?.querySelector("button"))?.focus();
+  }
   function handleSelectQuickMatch(scenario: CollaborationQuickMatchScenario) {
     setParams(applyQuickMatchToSearchParams(params, scenario));
   }
@@ -195,8 +205,7 @@ export function CollaborationBoardPage() {
       if (event.key !== "Escape" || event.defaultPrevented || event.isComposing) return;
       event.preventDefault();
       event.stopPropagation();
-      setFiltersOpen(false);
-      filterButtonRef.current?.focus();
+      closeFilters();
     };
     sheet.addEventListener("keydown", handleKeyDown);
     return () => sheet.removeEventListener("keydown", handleKeyDown);
@@ -225,16 +234,22 @@ export function CollaborationBoardPage() {
     else next.set("type", category);
     setParams(next);
   }
+  const filterInMenu = narrow && !isPlazaView;
   const viewItems: MoreItem[] = [
-    { id: "all", label: viewLabel("all"), icon: VIEW_ICONS.all, active: activeView === "all" && !activeCategory, onSelect: browseAll },
+    { id: "all", label: viewLabel("all"), icon: VIEW_ICONS.all, scene: VIEW_SCENES.all, active: activeView === "all" && !activeCategory, onSelect: browseAll },
     ...categories.map((category) => ({
-      id: category.type, label: bt(category.label, category.enLabel), icon: category.icon,
+      id: category.type, label: bt(category.label, category.enLabel), icon: category.icon, scene: category.scene,
       active: activeCategory?.type === category.type, onSelect: () => chooseCategory(category.type),
     })),
-    { id: "plaza", label: viewLabel("plaza"), icon: VIEW_ICONS.plaza, active: isPlazaView, onSelect: handleOpenPlazaView },
+    { id: "plaza", label: viewLabel("plaza"), icon: VIEW_ICONS.plaza, scene: VIEW_SCENES.plaza, active: isPlazaView, onSelect: handleOpenPlazaView },
     ...(userId ? (["mine", "applied", "saved"] as const).map((key) => ({
-      id: key, label: viewLabel(key), icon: VIEW_ICONS[key], active: activeView === key, onSelect: () => change("view", key),
+      id: key, label: viewLabel(key), icon: VIEW_ICONS[key], scene: VIEW_SCENES[key], active: activeView === key, onSelect: () => change("view", key),
     })) : []),
+    // 폰은 단추 하나로 모은다. 고른 조건은 검색 칸 아래 표식으로 따로 보인다.
+    ...(filterInMenu ? [{
+      id: "filter", label: activeFilterCount > 0 ? `${bt("필터", "Filters")} ${activeFilterCount}` : bt("필터", "Filters"),
+      icon: SlidersHorizontal, opensPanel: true, onSelect: () => setFiltersOpen(true),
+    }] : []),
   ];
 
   const renderSuiteDisclosure = (
@@ -321,11 +336,11 @@ export function CollaborationBoardPage() {
           <form role="search" className="mt-3 flex gap-2" onSubmit={(event) => { event.preventDefault(); change("q", String(new FormData(event.currentTarget).get("q") || "").trim()); }}>
             <div className="relative min-w-0 flex-1"><Search size={16} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fg-3" /><input key={params.get("q") || ""} name="q" type="search" aria-label={bt("공고 검색어", "Post search keyword")} maxLength={100} defaultValue={params.get("q") || ""} placeholder={bt("제목·작업 소개 검색", "Search titles and descriptions")} className={cn(collabInput, "peer mt-0 pl-9 pr-11")} />
               <button className="absolute right-0 top-0 grid size-11 place-items-center rounded-xl text-fg-2 hover:text-fg focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent peer-placeholder-shown:hidden" type="submit" aria-label={bt("검색", "Search")}><ArrowRight size={17} aria-hidden="true" /></button></div>
-            <button ref={filterButtonRef} type="button" aria-expanded={filtersOpen} aria-controls={FILTER_SHEET_ID} data-testid="collab-filter-toggle" onClick={() => setFiltersOpen((open) => !open)} className={cn(collabButton, "shrink-0 px-3", filtersOpen || activeFilterCount > 0 ? "border-accent" : "")}>
+            {filterInMenu ? null : <button ref={filterButtonRef} type="button" aria-expanded={filtersOpen} aria-controls={FILTER_SHEET_ID} data-testid="collab-filter-toggle" onClick={() => setFiltersOpen((open) => !open)} className={cn(collabButton, "shrink-0 px-3", filtersOpen || activeFilterCount > 0 ? "border-accent" : "")}>
               <SlidersHorizontal size={17} aria-hidden="true" className={activeFilterCount > 0 ? "text-accent" : undefined} />
               <span>{bt("필터", "Filters")}</span>
               {activeFilterCount > 0 ? <span className="tabular-nums text-accent"><span className="sr-only">{bt("적용 ", "applied ")}</span>{activeFilterCount}</span> : null}
-            </button>
+            </button>}
           </form>
           {filtersOpen ? (
             <div id={FILTER_SHEET_ID} role="region" aria-labelledby={filterSheetTitleId} data-testid="collab-filter-sheet" ref={filterSheetRef} className="mt-3 rounded-2xl border border-line bg-panel p-4">
@@ -346,7 +361,7 @@ export function CollaborationBoardPage() {
               ] as const).map(([key, label, options]) => <label key={key} className="text-xs font-medium text-fg-2">{bt(label, EN_LABELS[label] ?? label)}<select aria-label={bt(label, EN_LABELS[label] ?? label)} className={collabInput} value={params.get(key) || (key === "status" && view === "all" ? "open" : "all")} onChange={(event) => change(key, event.target.value)}><option value="all">{bt("전체", "All")}</option>{Object.entries(options).map(([value, text]) => <option key={value} value={value}>{bt(String(text), EN_LABELS[String(text)] ?? String(text))}</option>)}</select></label>)}</div>
               <div className="mt-3 flex justify-end gap-2">
                 <button type="button" onClick={() => setParams(clearCollaborationQuickMatchParams(params))} className="min-h-11 px-2 text-sm text-fg-2 underline underline-offset-4 hover:text-fg">{bt("필터 초기화", "Reset filters")}</button>
-                <button type="button" onClick={() => { setFiltersOpen(false); filterButtonRef.current?.focus(); }} className={collabButton}>{bt("닫기", "Close")}</button>
+                <button type="button" onClick={() => { closeFilters(); }} className={collabButton}>{bt("닫기", "Close")}</button>
               </div>
             </div>
           ) : null}

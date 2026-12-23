@@ -4,6 +4,7 @@ import { PageExtra } from "@/shared/components/scene/PageExtras";
 import { PictureGrid, PictureTile } from "@/shared/components/scene/PictureTile";
 import { MoreMenu } from "@/shared/components/scene/MoreMenu";
 import type { MoreItem } from "@/shared/components/scene/MoreMenu";
+import type { SceneId } from "@/shared/components/scene/scene-media";
 import { SceneHead } from "@/shared/components/scene/SceneHead";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
@@ -63,6 +64,9 @@ const CATEGORY_LABEL: Readonly<Record<NewsCategory, readonly [ko: string, en: st
   event: ["공모전·행사", "Contests & events"],
   novel: ["웹소설", "Web novels"],
   title: ["신작", "New releases"],
+};
+const CATEGORY_SCENE: Readonly<Record<NewsCategory, SceneId>> = {
+  industry: "printing", adaptation: "filming", event: "fest", novel: "bookstacks", title: "unveil",
 };
 const CATEGORY_ORDER: readonly NewsCategory[] = ["industry", "adaptation", "event", "novel", "title"];
 
@@ -205,9 +209,9 @@ export function NewsPage() {
   const filterActive = tab !== "all" || query.length > 0 || relatedOnly;
   const generatedAtLabel = data?.generatedAt ? fmtGeneratedAt(data.generatedAt) : "";
   const categoryItems: MoreItem[] = [
-    { id: "all", label: `${bt("전체", "All")} ${items.length}`, active: tab === "all", onSelect: () => syncNewsParams({ cat: "all" }) },
+    { id: "all", label: `${bt("전체", "All")} ${items.length}`, scene: "kiosk", active: tab === "all", onSelect: () => syncNewsParams({ cat: "all" }) },
     ...CATEGORY_ORDER.map((id) => ({
-      id, label: `${bt(...CATEGORY_LABEL[id])} ${countByCategory[id] ?? 0}`, active: tab === id, onSelect: () => syncNewsParams({ cat: id }),
+      id, label: `${bt(...CATEGORY_LABEL[id])} ${countByCategory[id] ?? 0}`, scene: CATEGORY_SCENE[id], active: tab === id, onSelect: () => syncNewsParams({ cat: id }),
     })),
   ];
   const tabLabel = tab === "all" ? bt("전체", "All") : bt(...CATEGORY_LABEL[tab]);
@@ -384,7 +388,7 @@ export function NewsPage() {
           />
           </PageExtra>
           <div className="flex flex-wrap items-center gap-2">
-            <MoreMenu label={`${bt("소식 카테고리", "News categories")}: ${tabLabel}`} text={tabLabel} items={categoryItems} />
+            <MoreMenu label={`${bt("소식 카테고리", "News categories")}: ${tabLabel}`} text={tab === "all" ? bt("갈래", "Topics") : tabLabel} items={categoryItems} />
             <label className="flex min-h-12 min-w-[12rem] flex-1 max-w-md items-center gap-2.5 rounded-2xl border border-line bg-canvas px-4 transition-colors focus-within:border-accent/60 focus-within:ring-2 focus-within:ring-accent/25">
               <Search size={16} className="shrink-0 text-fg-3" aria-hidden="true" />
               <span className="sr-only">{bt("뉴스 키워드 검색", "Search the news")}</span>

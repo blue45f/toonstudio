@@ -39,7 +39,7 @@ import {
   type AboutWorkflowStepItem,
 } from "./AboutPipelineVisualStage";
 import { DocumentToneSurface } from "./document-tone-surface";
-import { AboutSectionNav } from "./AboutSectionNav";
+import { ABOUT_ITEMS } from "./about-section-items";
 import { copyPageAddress } from "./copy-page-address";
 
 import Link from "@/shared/navigation/router-link";
@@ -259,7 +259,9 @@ export function AboutPage() {
 
   const resourceFold = useFoldOpen(Boolean(trimmedQuery));
   const more: MoreItem[] = [
-    { label: bi("9분 18초 제품 투어 보기", "Watch the 9-minute 18-second tour"), to: "/product-tour", icon: CirclePlay },
+    { label: bi("제품 투어", "Product tour"), to: "/product-tour", icon: CirclePlay },
+    // 갈 곳을 여는 단추를 하나로 모은다. 나머지 소개 화면에는 이름표가 그대로 있다.
+    ...ABOUT_ITEMS.filter((item) => item.href !== "/about").map((item) => ({ label: bi(item.ko, item.en).label, to: item.href, icon: item.icon })),
     ...PAGE_JUMPS.map((item) => ({ label: bi(item.ko, item.en), href: `#${item.target}`, icon: item.icon })),
     { label: bi("소개 주소 복사", "Copy about link"), icon: Link2, onSelect: () => void handleCopyAboutLink() },
     { label: bi("서비스 구성 CSV", "Export overview CSV"), icon: Download, onSelect: handleExportCsv },
@@ -273,7 +275,6 @@ export function AboutPage() {
           size="hero"
           title={bi("툰스튜디오", "ToonStudio")}
           titleId="about-title"
-          corner={<AboutSectionNav variant="switch" />}
           action={{ label: bi("그려 보기", "Draw"), to: "/create", icon: Pencil }}
           more={more}
           moreLabel={bi("더보기", "More")}

@@ -39,12 +39,13 @@ export function metricFor(
   }
 }
 
-export function formatUpdatedAt(value?: string) {
-  if (!value) return "대기 중";
-  return `${new Intl.DateTimeFormat("ko-KR", {
+export function formatUpdatedAt(value?: string, lang: "ko" | "en" = "ko") {
+  if (!value) return lang === "ko" ? "대기 중" : "pending";
+  const locale = lang === "ko" ? "ko-KR" : "en-US";
+  return `${new Intl.DateTimeFormat(locale, {
     month: "2-digit",
     day: "2-digit",
-  }).format(new Date(value))} ${new Intl.DateTimeFormat("ko-KR", {
+  }).format(new Date(value))} ${new Intl.DateTimeFormat(locale, {
     hour: "2-digit",
     minute: "2-digit",
     second: "2-digit",

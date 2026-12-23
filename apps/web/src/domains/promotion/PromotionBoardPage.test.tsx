@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { PROMOTION_KINDS, PROMOTION_STAGES } from "@toonstudio/contracts/promotion";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -81,8 +82,17 @@ describe("PromotionBoardPage REA launch trailer & conversion funnel simulator", 
 
     expect(screen.getByRole("group", { name: "런칭 홍보 채널" })).toBeTruthy();
     expect(screen.getByRole("group", { name: "예고편 핵심 구간" })).toBeTruthy();
+    // 활동 단계와 소개 종류는 이름표 하나의 그림판에서 고르고, 고른 것이 이름표에 적힌다.
+    const pick = screen.getByRole("button", { name: /소개 종류$/u });
+    fireEvent.keyDown(pick, { key: "Enter" });
+    const choices = screen.getAllByRole("menuitemcheckbox");
+    expect(choices).toHaveLength(1 + Object.keys(PROMOTION_STAGES).length + Object.keys(PROMOTION_KINDS).length);
+    expect(choices.filter((item) => item.getAttribute("aria-checked") === "true").map((item) => item.textContent)).toEqual([PROMOTION_KINDS.trailer]);
+    expect(pick.textContent).toBe(PROMOTION_KINDS.trailer);
+    fireEvent.click(screen.getByRole("menuitemcheckbox", { name: PROMOTION_STAGES.amateur }));
+    expect(screen.getByRole("button", { name: /소개 종류$/u }).textContent).toBe(`${PROMOTION_STAGES.amateur} · ${PROMOTION_KINDS.trailer}`);
+
     fireEvent.click(screen.getByRole("button", { name: "거르기" }));
-    expect(screen.getByRole("group", { name: "게시물 유형" })).toBeTruthy();
     expect(screen.getByRole("group", { name: "탐색 상세 필터" })).toBeTruthy();
 
     const activeChannelBtn = screen.getByTestId("promotion-rea-channel-canvas-first-ep-hook");

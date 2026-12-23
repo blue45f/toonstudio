@@ -77,8 +77,8 @@ describe("purpose-first product UX foundation", () => {
   });
 
   it.each([
-    { pathname: "/sitemap/all", dockLabel: "더보기", dockHref: null, drawerLabel: "전체 기능", href: "/sitemap/all", current: "page" },
-    { pathname: "/title/example", dockLabel: "더보기", dockHref: null, drawerLabel: "전체 기능", href: "/sitemap/all", current: null },
+    { pathname: "/sitemap/all", dockLabel: "전체 메뉴", dockHref: null, drawerLabel: "전체 기능", href: "/sitemap/all", current: "page" },
+    { pathname: "/title/example", dockLabel: "전체 메뉴", dockHref: null, drawerLabel: "전체 기능", href: "/sitemap/all", current: null },
     { pathname: "/create", dockLabel: "만들기", dockHref: "/create", drawerLabel: "작품 시작하기", href: "/create", current: "page" },
     // 작업실 하위 경로도 하단의 내 작업에 속한다. 전체 메뉴의 내 작업은 /studio에서만 현재 페이지다.
     { pathname: "/studio/new", dockLabel: "내 작업", dockHref: "/studio", drawerLabel: "내 작업", href: "/studio", current: null },
@@ -93,8 +93,8 @@ describe("purpose-first product UX foundation", () => {
     render(createElement(MemoryRouter, { initialEntries: [pathname] }, createElement(SiteHeader)));
 
     const dock = await screen.findByRole("navigation", { name: "빠른 이동" });
-    const more = within(dock).getByRole("button", { name: "더보기" });
-    const purpose = dockLabel === "더보기" ? more : within(dock).getByRole("link", { name: dockLabel });
+    const more = within(dock).getByRole("button", { name: "전체 메뉴" });
+    const purpose = dockLabel === "전체 메뉴" ? more : within(dock).getByRole("link", { name: dockLabel });
     expect(dock.querySelectorAll("[aria-current]")).toHaveLength(1);
     expect(purpose.getAttribute("href")).toBe(dockHref);
     expect(purpose.getAttribute("aria-current")).toBe(purpose === more ? "true" : "page");

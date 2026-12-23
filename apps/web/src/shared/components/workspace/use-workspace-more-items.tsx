@@ -79,7 +79,7 @@ export function useWorkspaceMoreItems({ withSearch = false, withMusic = false, w
     setMapOpen(true);
   } });
   if (campus?.binding.surface === "room") {
-    // 집중 보기를 오가면 여는 단추가 머리(⋯)와 아래 탭(더보기) 사이에서 바뀐다.
+    // 집중 보기를 오가면 여는 단추가 머리(⋯)와 아래 탭(메뉴) 사이에서 바뀐다.
     const view = (mode: CampusMode) => () => {
       campus.setMode(mode);
       focusWorkspaceMoreEntry();

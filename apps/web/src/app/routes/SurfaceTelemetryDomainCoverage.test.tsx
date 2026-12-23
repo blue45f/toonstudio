@@ -165,7 +165,9 @@ describe("전 도메인 시청각 텔레메트리 HUD 커버리지 검증", () =
     );
     const eduHud = screen.getByTestId("education-hub-telemetry-hud");
     expect(eduHud.textContent).toContain("4개 기관");
-    fireEvent.click(screen.getByRole("button", { name: "대학 · 학과" }));
+    fireEvent.keyDown(screen.getByRole("button", { name: /교육기관 유형/u }), { key: "Enter" });
+    fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "대학 · 학과" }));
+    expect(screen.getByRole("button", { name: /교육기관 유형/u }).textContent).toBe("대학 · 학과");
     expect(eduHud.textContent).toContain("1개 기관");
     fireEvent.click(screen.getByTestId("education-hub-audio-btn"));
     expect(spokenUtterances.at(-1)?.lang).toBe("ko-KR");

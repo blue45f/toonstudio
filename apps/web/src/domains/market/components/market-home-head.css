@@ -37,6 +37,10 @@
   gap: 0.5rem;
 }
 
+/* 소개·소리·숫자는 ⋯에서 연다. 판이 열린 동안의 닫기 단추는 판 위 오른쪽에 둔다. */
+.market-home-head > .page-extras__trigger { position: static; justify-self: end; }
+.market-home-head > .page-extras__panel { margin-block-start: 0; }
+
 .market-home-head__marks {
   display: flex;
   flex-wrap: wrap;
@@ -90,4 +94,15 @@
 
 @media (forced-colors: active) {
   .market-home-head__shape { fill: CanvasText; }
+}
+
+/* 쪽 머리(scene-head)가 있는 화면처럼 위치 줄은 화면 읽기용으로만 남기고, 탭으로 들어오면 그 자리에 띄운다. */
+[data-route-breadcrumb]:has(~ * .market-home-head) { position: absolute; z-index: 5; background: var(--color-canvas); }
+[data-route-breadcrumb]:has(~ * .market-home-head):not(:focus-within) {
+  inline-size: 1px;
+  block-size: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }

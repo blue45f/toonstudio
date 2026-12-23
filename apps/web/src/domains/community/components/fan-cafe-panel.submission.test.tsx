@@ -26,6 +26,10 @@ vi.mock("@/shared/hooks/use-celebrate", () => ({ useCelebrate: () => vi.fn() }))
 vi.mock("@/shared/components/spatial-campus/CampusObjectSource", () => ({ CampusObjectSource: () => null }));
 vi.mock("./fan-cafe-post-card", () => ({ default: ({ post }: { post: { title: string } }) => <article>{post.title}</article> }));
 
+function refreshFeed() {
+  fireEvent.keyDown(screen.getByRole("button", { name: /글 갈래와 정렬/u }), { key: "Enter" });
+  fireEvent.click(screen.getByRole("menuitem", { name: "새로고침" }));
+}
 const created = { id: "saved-post", kind: "talk", scope: "pencafe", targetId: "board-a", targetLabel: "카페 A",
   author: { id: "member-a", name: "작성자" }, title: "보낸 제목", text: "보낸 내용", images: [], tags: ["테스트"],
   replyCount: 0, createdAt: "2026-12-09T00:00:00.000Z" };
@@ -187,7 +191,7 @@ it("동일 범위 갱신은 읽은 페이지를 검증하고 focus·차단 변�
   render(panel()); await screen.findByText("첫 페이지");
   fireEvent.click(screen.getByRole("button", { name: /더 보기|더 불러오기/u }));
   await screen.findByText("이전 두 번째 페이지"); fill("작성 중", "집중한 원고");
-  refreshed = true; fireEvent.click(screen.getByRole("button", { name: "새로고침" }));
+  refreshed = true; refreshFeed();
   await screen.findByText("현재 두 번째 페이지");
   expect(screen.queryByText("이전 두 번째 페이지")).toBeNull();
   expect(input("본문").value).toBe("집중한 원고");
@@ -210,7 +214,7 @@ it("focus 재검증 실패나 이전 요청의 늦은 응답이 이전 글을 �
   render(panel()); await screen.findByText(created.title, { selector: "article" }); fill("작성 중", "현재 원고");
   const previous = deferred<{ items: typeof created[]; hasMore: boolean; nextCursor: null }>();
   mocks.get.mockReturnValueOnce(previous.promise).mockRejectedValueOnce(new Error("focus offline"));
-  fireEvent.click(screen.getByRole("button", { name: "새로고침" })); fireEvent.focus(window);
+  refreshFeed(); fireEvent.focus(window);
   expect(screen.queryByText(created.title, { selector: "article" })).toBeNull();
   await screen.findByRole("alert");
   await act(async () => { previous.resolve({ items: [created], hasMore: false, nextCursor: null }); });
