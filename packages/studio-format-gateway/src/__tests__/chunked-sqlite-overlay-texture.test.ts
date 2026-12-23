@@ -15,6 +15,7 @@ const source = (textureMap: Partial<TextureMap> = {}, enabled: ClipLayerEffects[
     tone: null,
     textureMap: { enabled: true, effectRate: 50, averageDensity: 128, ...textureMap },
     waterEdge: null,
+    line: null,
   } satisfies ClipLayerEffects,
   expressionColor: null,
   previewColor: null,
@@ -51,10 +52,14 @@ describe("clipLayerOverlayTexture", () => {
     expect(clipLayerOverlayTexture({ ...source(), effects: { ...source().effects, textureMap: null } })).toBeNull();
   });
 
-  it("톤, 선 추출, 수채 경계, 불투명도를 따르는 테두리를 켠 레이어에는 걸지 않는다. 둘레를 두르는 테두리는 상관없다", () => {
-    for (const kind of ["tone", "line", "water-edge"] as const) expect(clipLayerOverlayTexture(source({}, [kind, "texture-map"]))).toBeNull();
+  it("선 추출, 수채 경계, 불투명도를 따르는 테두리를 켠 레이어에는 걸지 않는다. 둘레를 두르는 테두리는 상관없다", () => {
+    for (const kind of ["line", "water-edge"] as const) expect(clipLayerOverlayTexture(source({}, [kind, "texture-map"]))).toBeNull();
     expect(clipLayerOverlayTexture(source({}, ["edge", "texture-map"], true))).toBeNull();
     expect(clipLayerOverlayTexture(source({}, ["edge", "texture-map"]))).not.toBeNull();
+  });
+
+  it("톤을 켠 레이어에는 톤을 건 그림으로 건다. 선 추출이나 수채 경계를 함께 켜도 그렇다", () => {
+    for (const kinds of [["tone"], ["tone", "line"], ["water-edge", "tone"]] as const) expect(clipLayerOverlayTexture(source({}, [...kinds, "texture-map"]))).not.toBeNull();
   });
 });
 

@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { ClipLayer } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-document-types";
 import type { ImageEl } from "../studio-element-model";
 import { convertClipDocumentToStudioElements, type StudioClipConvertResult } from "./clip-convert";
-import { clipBrushStyle, clipDocument, clipFillStyle, clipIds, clipLayer, clipStroke, clipTextureEffects, clipVectorList } from "./clip-convert-test-kit";
+import { clipBrushStyle, clipDocument, clipFillStyle, clipIds, clipLayer, clipStroke, clipTextureEffects, clipToneEffects, clipVectorList } from "./clip-convert-test-kit";
 
 const STYLES = { brushStyles: new Map([[1, clipBrushStyle()]]), fillStyles: new Map([[1, clipFillStyle()]]) };
 const NOTE_SPLIT = "오버레이 텍스처 효과는 어두운 결과 밝은 결의 이미지로 나눠 가져왔어요. 두 이미지의 불투명도로 세기를 바꿀 수 있어요.";
@@ -126,6 +126,21 @@ describe("오버레이 텍스처를 켠 레이어", () => {
     };
     const red = { r: 200, g: 0, b: 0 };
     expect(await sheetsOf({ drawColorEnabled: true, drawColor: red, drawSubColor: red, previewColor })).toEqual(await sheetsOf({}));
+  });
+
+  it("톤을 함께 켜면 톤을 건 그림이 결이 된다", async () => {
+    const effects = { ...clipToneEffects({ densitySource: 2, fixedDensity: 40 }).effects, enabled: ["tone", "texture-map"] as const, textureMap: clipTextureEffects().effects.textureMap };
+    const result = await convert(grain({ effects }), paper(1, WHITE));
+    // 점만 찍은 그림에서는 점이 옅고(짙은 정도 0) 사이가 짙다(255). 그래서 두 결이 서로의 자리를 채운다.
+    const [dark, bright] = imagesOf(result).map(({ src }) => result.pictureOf(src).rgba.filter((_value, at) => at % 4 === 3));
+    expect(new Set(dark)).toEqual(new Set([0, 255]));
+    expect(dark!.every((value, at) => value === 0 === bright![at]! > 0)).toBe(true);
+    expect(dark!.filter((value) => value > 0).length / dark!.length).toBeCloseTo(0.4, 1);
+    expect(result.reasons).toEqual([NOTE_SPLIT]);
+    // 그림의 색을 쓰는 톤은 점이 짙고 흰 사이가 옅다. 점은 짙은 정도(178과 88)만큼 채운다.
+    const colored = await convert(grain({ effects: { ...effects, tone: clipToneEffects({ densitySource: 0 }).effects.tone } }), paper(1, WHITE));
+    const [shadow] = imagesOf(colored).map(({ src }) => colored.pictureOf(src).rgba.filter((_value, at) => at % 4 === 3));
+    expect(shadow!.filter((value) => value > 0).length / shadow!.length).toBeCloseTo(1 - (178 + 88) / 255 / 2, 1);
   });
 
   it("채움과 벡터도 원본 해상도로 칠해 결로 쓴다", async () => {

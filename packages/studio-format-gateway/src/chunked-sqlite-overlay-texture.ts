@@ -17,12 +17,16 @@ export interface ClipOverlayTexture {
   readonly shifts: Int16Array;
 }
 
-/** 레이어의 그림을 결로 쓰는 설정. 꺼져 있으면 null이다. CSP는 톤, 선 추출, 수채 경계, 불투명도를 따르는 테두리를 켠 레이어에는 텍스처를 걸지 않는다. */
+/**
+ * 레이어의 그림을 결로 쓰는 설정. 꺼져 있으면 null이다. 톤을 켠 레이어는 톤을 건 그림이 결이 된다. 톤이 없으면, 선 추출이나 수채 경계나 불투명도를 따르는 테두리를 켠
+ * 레이어에는 CSP가 텍스처를 걸지 않는다.
+ */
 export function clipLayerOverlayTexture(layer: Pick<ClipLayer, "effects" | "expressionColor" | "previewColor">): ClipOverlayTexture | null {
   const { effects } = layer;
   const settings = effects?.textureMap ?? null;
   if (effects === null || settings === null || settings.effectRate === null || settings.averageDensity === null || !effects.enabled.includes("texture-map")) return null;
-  if ((["tone", "line", "water-edge"] as const).some((kind) => effects.enabled.includes(kind)) || clipLayerEdge(layer)?.followsOpacity === true) return null;
+  const isReplaced = effects.enabled.includes("line") || effects.enabled.includes("water-edge") || clipLayerEdge(layer)?.followsOpacity === true;
+  if (isReplaced && !effects.enabled.includes("tone")) return null;
   const strength = Math.round((settings.effectRate / 100) * 256);
   const average = settings.averageDensity;
   return { shifts: Int16Array.from({ length: 256 }, (_value, density) => Math.min(255, Math.max(-255, Math.floor(((density - average) * strength) / 256)))) };
