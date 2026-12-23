@@ -6,6 +6,7 @@
 
 use alloc::vec::Vec;
 
+use crate::scalar_clamp_sort::heapsort_by;
 use crate::Scene3dKernelError;
 
 /// VRAM 레지던시 액션 코드.
@@ -121,7 +122,7 @@ pub fn plan_vram_residency_actions(
     }
 
     // 비가시 텍스처: 오래 미사용 → 원거리 → 대용량 순
-    invisible_candidates.sort_unstable_by(|&a, &b| {
+    heapsort_by(&mut invisible_candidates, |&a, &b| {
         let age_a = current_tick.saturating_sub(last_used_ticks[a]);
         let age_b = current_tick.saturating_sub(last_used_ticks[b]);
         let da = if distances_m[a].is_finite() {
@@ -142,7 +143,7 @@ pub fn plan_vram_residency_actions(
     });
 
     let sort_visible_farthest = |indices: &mut Vec<usize>| {
-        indices.sort_unstable_by(|&a, &b| {
+        heapsort_by(indices, |&a, &b| {
             let da = if distances_m[a].is_finite() {
                 distances_m[a]
             } else {

@@ -8,6 +8,7 @@
 
 #![forbid(unsafe_code)]
 
+use crate::scalar_clamp_sort::clamp_f64;
 use crate::simd_math::{acos_f64, atan2_f64, hypot_f64, sqrt_f64};
 use crate::{sin_cos_f64, Scene3dKernelError};
 
@@ -155,7 +156,7 @@ fn quat_from_bone_and_pole(bone_dir: [f64; 3], pole_dir: [f64; 3]) -> [f64; 4] {
     }
     let a = [proj_cur[0] / cur_len, proj_cur[1] / cur_len, proj_cur[2] / cur_len];
     let b = [proj_tgt[0] / tgt_len, proj_tgt[1] / tgt_len, proj_tgt[2] / tgt_len];
-    let cos_a = v3_dot(a, b).clamp(-1.0, 1.0);
+    let cos_a = clamp_f64(v3_dot(a, b), -1.0, 1.0);
     let sin_a = v3_dot(v3_cross(a, b), bone_dir);
     let half = atan2_f64(sin_a, cos_a) * 0.5;
     let (sh, ch) = sin_cos_f64(half);
@@ -237,16 +238,22 @@ pub fn solve_batch_two_bone_ik_f32(
         if dist > max_reach {
             status |= IK_STATUS_SOFT_CLAMPED;
         }
-        let clamped_dist = dist.clamp(min_reach, max_reach);
+        let clamped_dist = clamp_f64(dist, min_reach, max_reach);
         let dir = v3_norm(delta, [0.0, -1.0, 0.0]);
 
-        let cos_root = ((upper_len * upper_len + clamped_dist * clamped_dist - lower_len * lower_len)
-            / (2.0 * upper_len * clamped_dist))
-            .clamp(-1.0, 1.0);
+        let cos_root = clamp_f64(
+            (upper_len * upper_len + clamped_dist * clamped_dist - lower_len * lower_len)
+                / (2.0 * upper_len * clamped_dist),
+            -1.0,
+            1.0,
+        );
         let sin_root = sqrt_f64((1.0 - cos_root * cos_root).max(0.0));
-        let cos_mid = ((upper_len * upper_len + lower_len * lower_len - clamped_dist * clamped_dist)
-            / (2.0 * upper_len * lower_len))
-            .clamp(-1.0, 1.0);
+        let cos_mid = clamp_f64(
+            (upper_len * upper_len + lower_len * lower_len - clamped_dist * clamped_dist)
+                / (2.0 * upper_len * lower_len),
+            -1.0,
+            1.0,
+        );
         let bend_angle_rad = core::f64::consts::PI - acos_f64(cos_mid);
 
         let to_pole = v3_sub(pole, root);
@@ -319,7 +326,7 @@ fn solve_weighted_twist_slerp(q: [f64; 4], weight: f64) -> [f64; 4] {
     if u[3] < 0.0 {
         u = [-u[0], -u[1], -u[2], -u[3]];
     }
-    let t = weight.clamp(0.0, 1.0);
+    let t = clamp_f64(weight, 0.0, 1.0);
     if (t - 0.5).abs() <= 1e-6 {
         // `solveHalfAngleTwistSlerp` 정본 공식과 비트 동등
         return quat_norm([u[0] * 0.5, u[1] * 0.5, u[2] * 0.5, 0.5 + u[3] * 0.5]);
@@ -405,12 +412,15 @@ pub fn distribute_quat_twist_and_gaze_f32(
                 let raw_pitch = atan2_f64(dy, horiz) * RAD_TO_DEG;
                 let in_comfort = raw_yaw.abs() <= 75.0 && raw_pitch.abs() <= 50.0;
 
-                let cy = raw_yaw.clamp(-85.0, 85.0);
-                let cp = raw_pitch.clamp(-55.0, 55.0);
+                let cy = clamp_f64(raw_yaw, -85.0, 85.0);
+                let cp = clamp_f64(raw_pitch, -55.0, 55.0);
                 let spine = (cy * 0.15, cp * 0.15);
                 let neck = (cy * 0.25, cp * 0.25);
                 let head = (cy * 0.35, cp * 0.35);
-                let eyes = ((cy * 0.25).clamp(-28.0, 28.0), (cp * 0.25).clamp(-22.0, 22.0));
+                let eyes = (
+                    clamp_f64(cy * 0.25, -28.0, 28.0),
+                    clamp_f64(cp * 0.25, -22.0, 22.0),
+                );
 
                 let q_spine = quat_from_yaw_pitch_deg(spine.0, spine.1);
                 let q_neck = quat_from_yaw_pitch_deg(neck.0, neck.1);

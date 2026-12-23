@@ -24,6 +24,7 @@ pub mod lt_six_pass_compositor;
 pub mod mesh_sculpt_and_skp;
 pub mod pathtrace_sah_bvh;
 pub mod pose_ik_kinematics;
+pub(crate) mod scalar_clamp_sort;
 pub mod simd_math;
 pub mod skp_topology_and_hybrid_sculpt;
 pub mod tile_vram_budget;
@@ -281,7 +282,7 @@ pub(crate) fn exp_f64(x: f64) -> f64 {
                                 + r * (1.0 / 5040.0
                                     + r * (1.0 / 40_320.0
                                         + r * (1.0 / 362_880.0 + r * (1.0 / 3_628_800.0))))))))));
-    let scale_exp = (k + 1023).clamp(1, 2046) as u64;
+    let scale_exp = scalar_clamp_sort::clamp_i32(k + 1023, 1, 2046) as u64;
     p * f64::from_bits(scale_exp << 52)
 }
 

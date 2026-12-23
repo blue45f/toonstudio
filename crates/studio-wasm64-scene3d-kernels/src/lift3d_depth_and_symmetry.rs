@@ -6,6 +6,7 @@
 use alloc::vec;
 use alloc::vec::Vec;
 
+use crate::scalar_clamp_sort::clamp_f64;
 use crate::{clamp01_f64, floor_f64, pow_unit_f64, round_js_f64, sqrt_f64, Scene3dKernelError};
 
 const CHAMFER_ORTHO: i32 = 3;
@@ -221,7 +222,7 @@ pub fn build_lift3d_depth_field_f64(
         let lum = luminance.ok_or(Scene3dKernelError::BufferLengthMismatch)?;
         if lum.len() != size { return Err(Scene3dKernelError::BufferLengthMismatch); }
         if !cfg.relief_gamma.is_finite() { return Err(Scene3dKernelError::InvalidParameter); }
-        let gamma = cfg.relief_gamma.clamp(0.2, 4.0);
+        let gamma = clamp_f64(cfg.relief_gamma, 0.2, 4.0);
         let taper = clamp01_f64(cfg.edge_taper);
         let (mut min_l, mut max_l) = (f64::INFINITY, f64::NEG_INFINITY);
         for (&c, &v) in cells.iter().zip(lum.iter()) {

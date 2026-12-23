@@ -8,19 +8,20 @@
 #![forbid(unsafe_code)]
 
 use crate::floor_f64;
+use crate::scalar_clamp_sort::clamp_f64;
 
 #[cfg(all(target_arch = "wasm32", target_feature = "simd128"))]
 use core::arch::wasm32::{
     f32x4, f32x4_abs, f32x4_add, f32x4_extract_lane, f32x4_max, f32x4_min, f32x4_mul,
-    f32x4_splat, f32x4_sqrt, f32x4_sub, f64x2, f64x2_add, f64x2_div, f64x2_extract_lane,
-    f64x2_max, f64x2_min, f64x2_mul, f64x2_splat, f64x2_sqrt,
+    f32x4_pmax, f32x4_pmin, f32x4_splat, f32x4_sqrt, f32x4_sub, f64x2, f64x2_add, f64x2_div,
+    f64x2_extract_lane, f64x2_max, f64x2_min, f64x2_mul, f64x2_splat, f64x2_sqrt, v128,
 };
 
 #[cfg(all(target_arch = "wasm64", target_feature = "simd128"))]
 use core::arch::wasm64::{
     f32x4, f32x4_abs, f32x4_add, f32x4_extract_lane, f32x4_max, f32x4_min, f32x4_mul,
-    f32x4_splat, f32x4_sqrt, f32x4_sub, f64x2, f64x2_add, f64x2_div, f64x2_extract_lane,
-    f64x2_max, f64x2_min, f64x2_mul, f64x2_splat, f64x2_sqrt,
+    f32x4_pmax, f32x4_pmin, f32x4_splat, f32x4_sqrt, f32x4_sub, f64x2, f64x2_add, f64x2_div,
+    f64x2_extract_lane, f64x2_max, f64x2_min, f64x2_mul, f64x2_splat, f64x2_sqrt, v128,
 };
 
 /// Three.js `RGBADepthPacking` `f64` 언팩 계수 (`studio-bg3d-lt-render.ts` 0-ULP 비트 동등).
@@ -216,7 +217,7 @@ pub fn acos_f64(x: f64) -> f64 {
     if !x.is_finite() {
         return 0.0;
     }
-    let c = x.clamp(-1.0, 1.0);
+    let c = clamp_f64(x, -1.0, 1.0);
     atan2_f64(sqrt_f64((1.0 - c * c).max(0.0)), c)
 }
 
@@ -307,7 +308,7 @@ pub fn decode_three_rgba_depth_4px(src: &[u8; 16]) -> [f32; 4] {
                 + f64::from(src[o + 1]) * DEPTH_G_F64
                 + f64::from(src[o + 2]) * DEPTH_B_F64
                 + f64::from(src[o + 3]) * DEPTH_A_F64;
-            *slot = val.clamp(0.0, 1.0) as f32;
+            *slot = clamp_f64(val, 0.0, 1.0) as f32;
         }
         out
     }
@@ -362,7 +363,7 @@ pub fn decode_rec709_luma_4px(src: &[u8; 16]) -> [f32; 4] {
                 + f64::from(src[o + 1]) * LUMA_G_F64
                 + f64::from(src[o + 2]) * LUMA_B_F64)
                 / 255.0;
-            *slot = lum.clamp(0.0, 1.0) as f32;
+            *slot = clamp_f64(lum, 0.0, 1.0) as f32;
         }
         out
     }
@@ -528,7 +529,7 @@ pub fn sculpt_falloff_from_dist_sq_4(d2: [f32; 4], inv_radius: f32) -> [f32; 4] 
     {
         let mut fall = [0.0f32; 4];
         for i in 0..4 {
-            let t = (1.0 - sqrt_f32(d2[i]) * inv_radius).clamp(0.0, 1.0);
+            let t = crate::scalar_clamp_sort::clamp_f32(1.0 - sqrt_f32(d2[i]) * inv_radius, 0.0, 1.0);
             fall[i] = t * t * (3.0 - 2.0 * t);
         }
         fall
@@ -647,5 +648,82 @@ pub fn add_scaled_f32_simd(out: &mut [f32], delta: &[f32], weight: f32) {
         for (o, &d) in out_rem.iter_mut().zip(delta_rem.iter()) {
             *o += d * weight;
         }
+    }
+}
+
+/// 4레인 `f32` AABB 벡터 (`wasm32`/`wasm64` + `simd128`에서는 네이티브 `v128` 레지스터).
+///
+/// `pmin(cur, val)` = `if val < cur { val } else { cur }`, `pmax(cur, val)` = `if val > cur { val } else { cur }`로
+/// IEEE-754 `-0.0`·`NaN` 순서까지 스칼라 비교와 100% 비트 동등하다.
+#[derive(Clone, Copy)]
+#[repr(transparent)]
+pub(crate) struct Vec4f(
+    #[cfg(all(any(target_arch = "wasm32", target_arch = "wasm64"), target_feature = "simd128"))]
+    v128,
+    #[cfg(not(all(any(target_arch = "wasm32", target_arch = "wasm64"), target_feature = "simd128")))]
+    [f32; 4],
+);
+
+impl Vec4f {
+    #[inline(always)]
+    pub(crate) fn new(x: f32, y: f32, z: f32, w: f32) -> Self {
+        #[cfg(all(any(target_arch = "wasm32", target_arch = "wasm64"), target_feature = "simd128"))]
+        { Self(f32x4(x, y, z, w)) }
+        #[cfg(not(all(any(target_arch = "wasm32", target_arch = "wasm64"), target_feature = "simd128")))]
+        { Self([x, y, z, w]) }
+    }
+
+    #[inline(always)]
+    pub(crate) fn splat(v: f32) -> Self {
+        #[cfg(all(any(target_arch = "wasm32", target_arch = "wasm64"), target_feature = "simd128"))]
+        { Self(f32x4_splat(v)) }
+        #[cfg(not(all(any(target_arch = "wasm32", target_arch = "wasm64"), target_feature = "simd128")))]
+        { Self([v; 4]) }
+    }
+
+    /// 레인별 `if val < self { val } else { self }` (`f32x4.pmin` 하드웨어 단일 명령).
+    #[inline(always)]
+    pub(crate) fn pmin(self, val: Self) -> Self {
+        #[cfg(all(any(target_arch = "wasm32", target_arch = "wasm64"), target_feature = "simd128"))]
+        { Self(f32x4_pmin(self.0, val.0)) }
+        #[cfg(not(all(any(target_arch = "wasm32", target_arch = "wasm64"), target_feature = "simd128")))]
+        {
+            Self([
+                if val.0[0] < self.0[0] { val.0[0] } else { self.0[0] },
+                if val.0[1] < self.0[1] { val.0[1] } else { self.0[1] },
+                if val.0[2] < self.0[2] { val.0[2] } else { self.0[2] },
+                if val.0[3] < self.0[3] { val.0[3] } else { self.0[3] },
+            ])
+        }
+    }
+
+    /// 레인별 `if val > self { val } else { self }` (`f32x4.pmax` 하드웨어 단일 명령).
+    #[inline(always)]
+    pub(crate) fn pmax(self, val: Self) -> Self {
+        #[cfg(all(any(target_arch = "wasm32", target_arch = "wasm64"), target_feature = "simd128"))]
+        { Self(f32x4_pmax(self.0, val.0)) }
+        #[cfg(not(all(any(target_arch = "wasm32", target_arch = "wasm64"), target_feature = "simd128")))]
+        {
+            Self([
+                if val.0[0] > self.0[0] { val.0[0] } else { self.0[0] },
+                if val.0[1] > self.0[1] { val.0[1] } else { self.0[1] },
+                if val.0[2] > self.0[2] { val.0[2] } else { self.0[2] },
+                if val.0[3] > self.0[3] { val.0[3] } else { self.0[3] },
+            ])
+        }
+    }
+
+    #[inline(always)]
+    pub(crate) fn to_xyz(self) -> [f32; 3] {
+        #[cfg(all(any(target_arch = "wasm32", target_arch = "wasm64"), target_feature = "simd128"))]
+        {
+            [
+                f32x4_extract_lane::<0>(self.0),
+                f32x4_extract_lane::<1>(self.0),
+                f32x4_extract_lane::<2>(self.0),
+            ]
+        }
+        #[cfg(not(all(any(target_arch = "wasm32", target_arch = "wasm64"), target_feature = "simd128")))]
+        { [self.0[0], self.0[1], self.0[2]] }
     }
 }
