@@ -210,7 +210,9 @@ describe("clipTextArt: 글자", () => {
 
   it("글자 테두리는 바깥쪽만 보이게 두 배로 긋고, 구간 서식과 읽는 소리를 적는다", () => {
     const edge = clipTextFormat({ edge: { width: 2, unitCode: 0, color: { r: 255, g: 255, b: 255 } } });
-    expect(labelOf(clipTextGroup("글", { format: edge })).fields).toMatchObject({ stroke: "#ffffff", strokeWidth: 4, paintOrder: "stroke" });
+    const outlined = labelOf(clipTextGroup("글", { format: edge })).fields;
+    expect(outlined).toMatchObject({ stroke: "#ffffff", strokeWidth: 4 });
+    expect(outlined.paintOrder).not.toBe("fill");
     // 레이어의 테두리 효과는 자기 테두리가 없는 글자에만 걸고, 나머지는 알린다.
     const { art, notes } = read([clipTextGroup("글", { format: edge }), clipTextGroup("쾅")], [], { edge: { width: 4.5, color: "#ff0000" } });
     expect(art.labels.map(({ fields: { stroke, strokeWidth } }) => [stroke, strokeWidth])).toEqual([["#ffffff", 4], ["#ff0000", 9]]);

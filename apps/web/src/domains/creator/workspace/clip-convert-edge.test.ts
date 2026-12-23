@@ -1,6 +1,7 @@
 /** 레이어 효과 '테두리'가 레이어의 종류마다 어떤 요소가 되는지 변환기 전체로 확인한다. */
 import { describe, expect, it } from "vitest";
 import type { ClipLayer, ClipTextGroup, ClipVectorObject } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-document-types";
+import { studioElementToCrdtSceneElement } from "../live/studio-crdt-page-bridge";
 import type { El, ImageEl, TextEl } from "../studio-element-model";
 import { convertClipDocumentToStudioElements, type StudioClipConvertResult } from "./clip-convert";
 import {
@@ -266,14 +267,16 @@ describe("글자의 테두리", () => {
       ...partial,
     });
   const strokeOf = (element: El | undefined) => {
-    const { stroke, strokeWidth, paintOrder } = element as TextEl;
-    return { stroke, strokeWidth, paintOrder };
+    const { stroke, strokeWidth } = element as TextEl;
+    return { stroke, strokeWidth };
   };
 
   it("말풍선에 들지 않은 글자는 글자의 테두리로 옮긴다. 선의 절반은 글자에 가리므로 두 배로 긋는다", async () => {
     const result = await convert([text([clipTextGroup("쾅")])], 500);
     expect(result.elements).toHaveLength(1);
-    expect(strokeOf(result.elements[0])).toEqual({ stroke: "#ff0000", strokeWidth: 4.5, paintOrder: "stroke" });
+    expect(strokeOf(result.elements[0])).toEqual({ stroke: "#ff0000", strokeWidth: 4.5 });
+    // 글자의 외곽선 순서(`paintOrder`)를 적으면 실시간 공동 편집이 요소를 거부한다.
+    expect(() => studioElementToCrdtSceneElement("p", result.elements[0]!)).not.toThrow();
     expect(result.reasons).toEqual([CLIP_EDGE_NOTE.lettering]);
   });
 

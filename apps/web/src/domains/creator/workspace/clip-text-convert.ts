@@ -254,8 +254,8 @@ function textLabel(lettering: ClipLettering, block: TextBlock, edge: ClipLetteri
       ...(vertical ? { vertical } : {}),
       ...(turn.skewX === 0 ? {} : { skewX: turn.skewX }),
       ...(turn.skewY === 0 ? {} : { skewY: turn.skewY }),
-      // 테두리는 글자의 둘레를 따라 양쪽으로 그어진다. 글자를 그 위에 얹어 바깥쪽만 남긴다.
-      ...(edge === null ? {} : { stroke: edge.color, strokeWidth: edge.width * 2, paintOrder: "stroke" as const }),
+      // 테두리는 글자의 둘레를 따라 양쪽으로 그어진다. Studio는 글자를 그 위에 얹으므로 바깥쪽만 남는다.
+      ...(edge === null ? {} : { stroke: edge.color, strokeWidth: edge.width * 2 }),
       ...(ranges.length === 0 ? {} : { rangeFormats: ranges }),
       ...(rubies.length === 0 ? {} : { rubySpans: rubies }),
     },
