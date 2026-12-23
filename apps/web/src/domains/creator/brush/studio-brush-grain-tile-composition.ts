@@ -11,6 +11,7 @@
  * 무늬가 사라진다. 획에 고정한 질감만 획마다 다른 자리에서 시작한다.
  */
 
+import { deferStudioBrushTipAlphaMap, studioBrushTipAlphasAt } from "./studio-brush-deferred-alpha-map";
 import { STUDIO_BRUSH_GRAIN_TILE_CELLS, type StudioBrushGrainTileTexels } from "./studio-brush-grain-tile";
 import { resolveStudioBrushGrainMovementAnchor } from "./studio-brush-grain-movement";
 import { mixedUnit } from "./studio-brush-r8-grain-runtime";
@@ -45,53 +46,6 @@ export function studioBrushDabMapSize(radiusX: number, radiusY: number): number 
   return size;
 }
 
-type AxisTaps = readonly (readonly (readonly [index: number, weight: number])[])[];
-
-/** 한 축의 표본: 줄일 때는 덮는 구간의 평균, 늘릴 때는 두 이웃의 보간. */
-function axisTaps(from: number, to: number): AxisTaps {
-  const ratio = from / to;
-  return Array.from({ length: to }, (_, target) => {
-    if (ratio <= 1) {
-      const center = (target + 0.5) * ratio - 0.5, left = Math.floor(center), weight = center - left;
-      return [[Math.max(0, left), 1 - weight], [Math.min(from - 1, left + 1), weight]] as const;
-    }
-    const start = target * ratio, end = start + ratio;
-    const taps: [number, number][] = [];
-    for (let index = Math.floor(start); index < end && index < from; index += 1) {
-      taps.push([index, (Math.min(end, index + 1) - Math.max(start, index)) / ratio]);
-    }
-    return taps;
-  });
-}
-
-const RESIZED_TIPS = new WeakMap<StudioBrushTipAlphaMap, Map<number, Float32Array>>();
-
-/** 촉 그림을 자국 크기로 옮긴다. 이름(revision)이 없는 촉은 고쳐질 수 있어 기억하지 않는다. */
-function tipAlphasAt(tip: StudioBrushTipAlphaMap, size: number): Float32Array {
-  if (tip.size === size) return tip.alphas;
-  const known = tip.revision === undefined ? undefined : RESIZED_TIPS.get(tip) ?? new Map<number, Float32Array>();
-  const cached = known?.get(size);
-  if (cached) return cached;
-  const taps = axisTaps(tip.size, size), source = tip.alphas;
-  const rows = new Float32Array(tip.size * size), resized = new Float32Array(size * size);
-  for (let y = 0; y < tip.size; y += 1) {
-    for (let x = 0; x < size; x += 1) {
-      let sum = 0;
-      for (const [index, weight] of taps[x]!) sum += source[y * tip.size + index]! * weight;
-      rows[y * size + x] = sum;
-    }
-  }
-  for (let y = 0; y < size; y += 1) {
-    for (let x = 0; x < size; x += 1) {
-      let sum = 0;
-      for (const [index, weight] of taps[y]!) sum += rows[index * size + x]! * weight;
-      resized[y * size + x] = sum;
-    }
-  }
-  if (known) RESIZED_TIPS.set(tip, known.set(size, resized));
-  return resized;
-}
-
 function wrap(index: number, size: number): number {
   const rest = index % size;
   return rest < 0 ? rest + size : rest;
@@ -99,7 +53,7 @@ function wrap(index: number, size: number): number {
 
 function composeAlphas(dab: StudioBrushGrainTileDab, size: number): Float32Array {
   const { grain, radiusX, radiusY, tile: { texels, width, height } } = dab;
-  const tip = tipAlphasAt(dab.tip, size);
+  const tip = studioBrushTipAlphasAt(dab.tip, size);
   const anchor = resolveStudioBrushGrainMovementAnchor(grain, dab.centerX, dab.centerY, dab.strokeOriginX, dab.strokeOriginY);
   const anchorX = anchor.space === "stroke-fixed" ? anchor.strokeOriginX ?? 0 : 0;
   const anchorY = anchor.space === "stroke-fixed" ? anchor.strokeOriginY ?? 0 : 0;
@@ -153,29 +107,8 @@ function revisionOf(dab: StudioBrushGrainTileDab, size: number): string | undefi
   ].join("|");
 }
 
-let latest: { readonly owner: StudioBrushTipAlphaMap; readonly alphas: Float32Array } | null = null;
-
-class DeferredGrainTileAlphaMap implements StudioBrushTipAlphaMap {
-  readonly deferred = true;
-  readonly custom = true;
-  readonly shape: StudioBrushTipAlphaMap["shape"];
-  readonly softness: number;
-  readonly revision: string | undefined;
-
-  constructor(private readonly dab: StudioBrushGrainTileDab, readonly size: number) {
-    this.shape = dab.tip.shape;
-    this.softness = dab.tip.softness;
-    this.revision = revisionOf(dab, size);
-  }
-
-  /** 읽을 때마다 만든다. 바로 앞에 읽은 자국 하나만 기억한다. */
-  get alphas(): Float32Array {
-    if (latest?.owner !== this) latest = { owner: this, alphas: composeAlphas(this.dab, this.size) };
-    return latest.alphas;
-  }
-}
-
 /** 도장 하나의 자국. 만드는 데 드는 일은 `alphas`를 읽을 때까지 미룬다. */
 export function deferStudioBrushGrainTileAlphaMap(dab: StudioBrushGrainTileDab): StudioBrushTipAlphaMap {
-  return new DeferredGrainTileAlphaMap(dab, studioBrushDabMapSize(dab.radiusX, dab.radiusY));
+  const size = studioBrushDabMapSize(dab.radiusX, dab.radiusY);
+  return deferStudioBrushTipAlphaMap(dab.tip, size, () => revisionOf(dab, size), () => composeAlphas(dab, size));
 }
