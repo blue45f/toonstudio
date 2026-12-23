@@ -21,6 +21,7 @@ import { STUDIO_COMMAND_CATALOG } from "./studio-command-catalog";
 import { currentStudioShortcut } from "./shortcuts/studio-command-shortcut";
 import { searchStudio } from "./studio-command-search";
 import { studioGuidedHelpArticleForCommand } from "./drawing/guided-help";
+import { studioCommandPlace } from "./planning/studio-command-search-place";
 
 import type { StudioCommandCatalogEntry } from "./studio-command-catalog";
 import type { StudioSearchEntry } from "./studio-command-search";
@@ -49,6 +50,8 @@ export interface StudioToolHelpView {
   /** 카탈로그가 들고 있는 한 줄 설명. 없으면 `null` — 지어내지 않는다. */
   readonly description: string | null;
   readonly shortcut: string | null;
+  /** 화면에서 찾아가는 자리. 예: «메뉴 › 파일». */
+  readonly location: string;
   readonly helpNodeId: string;
   /** 이 명령 ID에 연결된 작성형 Guided Help 문서가 실제로 출하됐는가. */
   readonly authoredHelp: boolean;
@@ -122,6 +125,7 @@ export function buildStudioToolHelp(commandId: string): StudioToolHelpView | nul
     labelEn: en.label,
     description: ko.description ?? en.description,
     shortcut: currentStudioShortcut(entry.id, entry.shortcut) ?? null,
+    location: studioCommandPlace(entry),
     helpNodeId: entry.helpNodeId,
     authoredHelp: studioGuidedHelpArticleForCommand(entry.id) !== null,
     aliases: entry.aliases,

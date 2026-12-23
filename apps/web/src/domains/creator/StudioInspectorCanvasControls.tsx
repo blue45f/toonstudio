@@ -13,6 +13,7 @@ import { BG_PRESETS, type BgPreset } from "./assets/studio-page-templates";
 import { GRADIENT_PRESETS, gradientToBgGrad } from "./workspace/gradients";
 import { normalizeSurfaceColor, surfaceGradientsMatch } from "./inspector/inspector-surface-selection";
 import { MAGIC_RESIZE_DEFAULT_STRATEGY, type MagicResizePreset, type MagicResizeStrategy } from "./workspace/magic-resize";
+import { StudioChosenSizeNote } from "./export/StudioChosenSizeNote";
 import { STUDIO_GUTTER_SEMANTIC_PRESETS, STUDIO_TEMPLATE_GUTTER_MAX, STUDIO_TEMPLATE_GUTTER_MIN, STUDIO_TEMPLATE_GUTTER_STEP, type StudioTemplateGutterUnavailableReason } from "./project/template-gutter-layout";
 import { StudioInspectorSection } from "./StudioInspectorSection";
 import { StudioMagicResizePanel } from "./StudioMagicResizePanel";
@@ -229,6 +230,7 @@ export function StudioInspectorCanvasControls({
             </button>
           </span>
         </div>
+        <StudioChosenSizeNote canvasWidth={canvasWidth} canvasHeight={canvasHeight} />
 
         <StudioCanvasGridRow
           checkboxClass={checkboxClass}

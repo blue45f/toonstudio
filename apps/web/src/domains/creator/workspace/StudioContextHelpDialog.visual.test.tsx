@@ -32,4 +32,14 @@ describe("StudioContextHelpDialog visual guidance", () => {
     ]);
     expect(visuals.every((image) => image.getAttribute("loading") === "lazy")).toBe(true);
   });
+
+  it("길잡이가 없는 명령은 없는 글을 약속하지 않고 어디에 있는지 알려 준다", () => {
+    render(<StudioContextHelpDialog open toolCommandId="file.save-draft" onClose={vi.fn()} onOpenSection={vi.fn()} />);
+    const where = document.querySelector('[data-studio-command-where-help="true"]');
+    expect(where?.textContent).toContain("메뉴 › 파일");
+    const names = [...(where?.querySelectorAll("li") ?? [])].map((item) => item.textContent);
+    expect(names).toContain("저장하기");
+    expect(new Set(names).size).toBe(names.length);
+    expect(document.body.textContent).not.toMatch(/준비 중|file\.save-draft/u);
+  });
 });

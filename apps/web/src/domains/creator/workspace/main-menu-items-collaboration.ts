@@ -54,6 +54,7 @@ export function buildStudioCollaborationMenuItems({
     {
       id: "page-review",
       commandId: "collaboration.page-review",
+      searchActivation: "execute",
       label: "페이지 검토 · 승인…",
       labelEn: "Page review and approval…",
       icon: ClipboardCheck,
@@ -80,6 +81,7 @@ export function buildStudioCollaborationMenuItems({
     {
       id: "ephemeral-board",
       commandId: "collaboration.ephemeral-board",
+      searchActivation: "execute",
       label: "빠른 화이트보드…",
       labelEn: "Quick whiteboard…",
       icon: Presentation,

@@ -176,7 +176,7 @@ export type StudioCuttoonEditorViewSessionRest = {
   setExportFormat: (value: import("react").SetStateAction<import("../export/studio-export").ExportFormat>) => void;
   setExportMenuOpen: (update: import("react").SetStateAction<boolean>) => void;
   setExportPresetId: (value: import("react").SetStateAction<string | null>) => void;
-  setExportScale: import("react").Dispatch<import("react").SetStateAction<number>>;
+  setExportScale: (scale: number | null) => void;
   setExportTransparent: (value: import("react").SetStateAction<boolean>) => void;
   setExtendedBlendMode: (value: import("react").SetStateAction<import("../studio-extended-blend").StudioExtendedBlendModeId>) => void;
   setExtendedBlendOpacity: (value: import("react").SetStateAction<number>) => void;

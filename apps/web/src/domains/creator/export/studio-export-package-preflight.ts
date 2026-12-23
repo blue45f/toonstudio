@@ -19,7 +19,7 @@ import {
   formatDialogueTextWithRubyPreview,
   type DialogueRubySpan,
 } from "../lettering/studio-dialogue-ruby";
-
+import { exportScaleLabel } from "./export-scale-label";
 import { resolveStudioExportPageSelection } from "./studio-export-page-selection";
 
 export type StudioExportPageRange = {
@@ -398,7 +398,7 @@ export function planStudioExportPrintGeometry(
     planIssue = issue(
       "PRINT_DPI_BELOW_TARGET",
       "error",
-      `현재 배율 ${currentScale}×는 ${current.widthPx}×${current.heightPx}px = 실제 `
+      `현재 배율 ${exportScaleLabel(currentScale)}는 ${current.widthPx}×${current.heightPx}px = 실제 `
         + `${Math.round(current.dpi)}DPI라 목표 ${Math.round(input.dpi)}DPI에 못 미쳐요. `
         + `"배율 권장"으로 ${recommendedScale}×(${recommended.widthPx}×${recommended.heightPx}px, `
         + `${Math.round(recommended.dpi)}DPI)를 적용하세요.`

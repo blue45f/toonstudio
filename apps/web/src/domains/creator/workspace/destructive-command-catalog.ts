@@ -19,6 +19,7 @@
  * 문구는 여기 한 곳에만 있다. 호출부는 값만 넘긴다.
  */
 
+import { exportScaleLabel } from "../export/export-scale-label";
 import type { StudioDestructiveActionRequest } from "./destructive-action-preview";
 import type { StudioVrmRenderedPoseUseContextInput } from "../vrm/studio-vrm-license-product-gate";
 
@@ -462,11 +463,11 @@ export function studioExportSplitChoiceRequest(input: {
     id: "studio.export.split-choice",
     title: "한 장으로 합치면 캔버스 한계를 넘어요",
     intro:
-      `${input.scale}×로 모든 페이지를 한 장에 합치면 브라우저 캔버스 한계`
+      `${exportScaleLabel(input.scale)}로 모든 페이지를 한 장에 합치면 브라우저 캔버스 한계`
       + `(약 ${input.maxCanvasDimLabel}px)를 넘어요. 저장 방식을 골라 주세요.`,
     losses: [],
     gains: [
-      `나눠 저장: ${input.scale}× 화질 그대로 ${input.partCount}개 파일`,
+      `나눠 저장: ${exportScaleLabel(input.scale)} 화질 그대로 ${input.partCount}개 파일`,
       `한 파일로 저장: ${input.fittingScale}×로 배율을 낮춰 1개 파일`,
     ],
     reversibility: "document-untouched",
@@ -484,7 +485,7 @@ export function studioExportSplitRequiredRequest(input: {
     id: "studio.export.split-required",
     title: "나눠 저장해야 해요",
     intro:
-      `페이지가 길어서 ${input.scale}× 한 파일로는 저장할 수 없어요. `
+      `페이지가 길어서 ${exportScaleLabel(input.scale)} 한 파일로는 저장할 수 없어요. `
       + `${input.partCount}개 파일로 나눠 저장할까요?`,
     losses: [],
     reversibility: "document-untouched",

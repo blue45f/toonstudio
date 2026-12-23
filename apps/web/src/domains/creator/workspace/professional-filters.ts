@@ -8,6 +8,7 @@
 
 import { normalizeColorToAlpha, type ColorToAlpha } from "../color/color-to-alpha";
 import {
+  DEFAULT_STUDIO_PROFESSIONAL_FILTER_WORK_BUDGET,
   applyStudioProfessionalFilter,
   normalizeStudioDifferenceOfGaussiansOptions,
   normalizeStudioDustScratchesOptions,
@@ -17,6 +18,7 @@ import {
   type StudioProfessionalFilterKernelId,
   type StudioTileableBlurOptions,
 } from "./professional-filter-kernels";
+import { noteStudioFilterSkipped } from "../filter/studio-filter-skipped";
 
 import type { ImageFilterFields } from "../render/studio-konva-filter-fields";
 import type { StudioImageDataLike } from "../filter/filters";
@@ -98,6 +100,9 @@ function optionsFromAttrs(
   });
 }
 
+/** 이음매 없는 블러는 가로·세로로 나눠 계산해 표본 하나가 다른 필터의 10분의 1만 걸린다. 가장 긴 페이지에서도 30초 안에 끝난다. */
+const TILEABLE_BLUR_BUDGET = { ...DEFAULT_STUDIO_PROFESSIONAL_FILTER_WORK_BUDGET, maxSamples: 3_000_000_000 };
+
 function applyProfessionalFilter(
   engine: StudioProfessionalFilterKernelId,
   image: StudioImageDataLike,
@@ -113,6 +118,7 @@ function applyProfessionalFilter(
     attrs.professionalFilterExecution !== "worker"
     && work > STUDIO_PROFESSIONAL_FILTER_DIRECT_MAX_WORK_UNITS
   ) {
+    noteStudioFilterSkipped();
     return;
   }
   const result = engine === "color-to-alpha"
@@ -121,8 +127,9 @@ function applyProfessionalFilter(
       ? applyStudioProfessionalFilter({ kernel: engine, source: image, options })
       : engine === "dust-scratches"
         ? applyStudioProfessionalFilter({ kernel: engine, source: image, options })
-        : applyStudioProfessionalFilter({ kernel: engine, source: image, options });
+        : applyStudioProfessionalFilter({ kernel: engine, source: image, options }, TILEABLE_BLUR_BUDGET);
   if (result.status === "applied") image.data.set(result.image.data);
+  else if (result.reason === "budget-exceeded") noteStudioFilterSkipped();
 }
 
 export function professionalColorToAlphaKonvaFilter(

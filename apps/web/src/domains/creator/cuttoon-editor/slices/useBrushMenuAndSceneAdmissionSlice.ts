@@ -132,6 +132,7 @@ export function useBrushMenuAndSceneAdmissionSlice({
     if (studioRoute.surface === surface && options?.force !== true) return;
     const next = studioDocumentToolNavigation(studioRoute, surface, location);
     if (next.back) { navigate(-1); return; }
+    if (next.stay) return;
     const guard = window.history.state;
     const catalogEntry = next.state && guard?.__studioMobileBackDepth === 1 && guard.__studioMobileBackLayer === "modal:catalog";
     navigate(next.href, { replace: options?.replace === true || next.switchTool || Boolean(catalogEntry),

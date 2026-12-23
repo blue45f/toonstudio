@@ -96,6 +96,7 @@ import { StudioToolHintTarget } from "./inspector/StudioToolHint";
 import { StudioWorkspaceContextControls } from "./workspace-presets/StudioWorkspaceContextControls";
 import { StudioMenubarStatusSlots } from "./studio-shell/StudioMenubarStatusSlots";
 import type { StudioAiProvenanceDocument } from "./ai/studio-ai-provenance";
+import { exportScaleLabel } from "./export/export-scale-label";
 import type { ExportFormat } from "./export/studio-export";
 import type { PsdExportResult } from "./export/studio-psd-export";
 import type { SvgExportResult } from "./export/studio-svg-export";
@@ -1011,7 +1012,7 @@ export interface StudioMenubarContentProps {
   setExportFormat: Dispatch<SetStateAction<ExportFormat>>;
   setExportMenuOpen: Dispatch<SetStateAction<boolean>>; setStudioStatusNotice?: Dispatch<SetStateAction<string | null>>;
   setExportPresetId: Dispatch<SetStateAction<string | null>>;
-  setExportScale: Dispatch<SetStateAction<number>>;
+  setExportScale: (scale: number | null) => void;
   setExportTransparent: Dispatch<SetStateAction<boolean>>;
   setMenu: Dispatch<SetStateAction<StudioMenu | null>>;
   setProductionInsightsOpen: Dispatch<SetStateAction<boolean>>;
@@ -2230,7 +2231,7 @@ export const StudioMenubarContent = memo(function StudioMenubarContent({
               <button
                 type="button" onClick={() => handleDownload()} {...studioExportPrefetchProps(preloadStudioExportMenuPanel)}
                 data-studio-primary-action="export"
-                aria-label={`다운로드 ${exportScale}× ${exportFormat.toUpperCase()}${exportTransparent && exportFormat === "png" ? " · 투명" : ""} · 현재 페이지`}
+                aria-label={`다운로드 ${exportScaleLabel(exportScale)} ${exportFormat.toUpperCase()}${exportTransparent && exportFormat === "png" ? " · 투명" : ""} · 현재 페이지`}
                 className={cn(
                   buttonClass({ size: "sm", variant: "quiet", className: "min-h-11 min-w-11 shrink-0 whitespace-nowrap gap-1.5 pr-2" }),
                   // 모바일 도크의 '내보내기' 가 같은 핸들러다. 메뉴바에는 배율·포맷을 고르는
@@ -2238,10 +2239,9 @@ export const StudioMenubarContent = memo(function StudioMenubarContent({
                   isMobile && "hidden"
                 )}
               >
-                <Download size={14} aria-hidden /> <span className="max-2xl:sr-only">다운로드</span>
-                {" "}
+                <Download size={14} aria-hidden /> <span className="max-2xl:sr-only">다운로드</span>{" "}
                 <span className="text-xs font-semibold tabular-nums text-fg-3 max-2xl:hidden">
-                  {exportScale}× {exportFormat.toUpperCase()}
+                  {exportScaleLabel(exportScale)} {exportFormat.toUpperCase()}
                   {exportTransparent && exportFormat === "png" ? " · 투명" : null}
                 </span>
               </button>

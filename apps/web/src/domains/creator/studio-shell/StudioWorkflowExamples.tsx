@@ -162,7 +162,7 @@ export function StudioExportPageMap({ actual, format }: {
 }) {
   const bt = useBilingual("StudioExportPanel");
   const [inspectedPage, setInspectedPage] = useState<number | null>(null);
-  const { selectedPages, hasLocalManuscript, plannedExportScale } = actual;
+  const { selectedPages, hasLocalManuscript } = actual;
   const index = Math.max(0, selectedPages.findIndex((page) => page.pageNumber === inspectedPage));
   const active = selectedPages[index];
   if (!actual.selectionValid || !active) return null;
@@ -170,8 +170,9 @@ export function StudioExportPageMap({ actual, format }: {
   const start = Math.floor(index / PAGES_PER_GROUP) * PAGES_PER_GROUP;
   const pages = selectedPages.slice(start, start + PAGES_PER_GROUP);
   const scale = pages.reduce((ratio, page) => Math.min(ratio, 62 / page.width, 78 / page.height), Infinity);
-  const outputWidth = Math.max(1, Math.round(active.width * plannedExportScale));
-  const outputHeight = Math.max(1, Math.round(active.height * plannedExportScale));
+  const exportScale = actual.sourceCanvasWidth ? actual.plannedOutputWidth / actual.sourceCanvasWidth : 1;
+  const outputWidth = Math.max(1, Math.round(active.width * exportScale));
+  const outputHeight = Math.max(1, Math.round(active.height * exportScale));
   const title = hasLocalManuscript
     ? bt("출력 순서 미리보기", "Preview page order")
     : bt("출력 예시", "Export example");

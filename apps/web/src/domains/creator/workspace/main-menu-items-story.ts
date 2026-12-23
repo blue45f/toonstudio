@@ -87,6 +87,7 @@ export function buildStudioComicMenuItems({
     {
       id: "page",
       commandId: "insert.page",
+      searchActivation: "execute",
       legacyPath: "insert/page",
       label: "새 페이지",
       icon: Plus,
@@ -133,6 +134,7 @@ export function buildStudioComicMenuItems({
     {
       id: "collage",
       commandId: "insert.collage",
+      searchActivation: "execute",
       legacyPath: "insert/collage",
       label: "콜라주",
       icon: Grid2x2,
@@ -202,6 +204,7 @@ export function buildStudioAiMenuItems({
     {
       id: "ai-assist",
       commandId: "ai.assist",
+      searchActivation: "execute",
       label: "AI 어시스트",
       icon: Bot,
       onSelect: () => {
@@ -211,6 +214,7 @@ export function buildStudioAiMenuItems({
     {
       id: "stock",
       commandId: "ai.stock-images",
+      searchActivation: "execute",
       label: "스톡 이미지",
       icon: Images,
       onSelect: () => {
@@ -220,6 +224,7 @@ export function buildStudioAiMenuItems({
     {
       id: "integrations",
       commandId: "ai.integrations",
+      searchActivation: "execute",
       label: "연동 설정",
       icon: Settings2,
       onSelect: () => {

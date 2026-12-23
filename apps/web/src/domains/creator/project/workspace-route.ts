@@ -423,7 +423,8 @@ export function studio2dSurfaceNavigationHref(
       search: params,
     });
   }
-  return surface === "canvas"
+  // 원고 주소에는 스토리보드·타임라인·브러시 스튜디오의 자리가 없다. 다른 주소로 옮기면 원고를 떠난다.
+  return surface === "canvas" || route.documentWorkspace !== null
     ? studioCanvasReturnHref(route, search)
     : studio2dHref({
         remixSourceWorkId: route.remixSourceWorkId,
@@ -778,11 +779,15 @@ export function studioDocumentToolNavigation(
     // 검증한 원고의 복귀 기록만 다음 도구에 전달한다. 이전 배경의 편집 대상은 넘기지 않는다.
     state = { studioWorkspaceReturn: (location.state as StudioDccNavigationState).studioWorkspaceReturn };
   }
+  // Closing an in-place panel must not replace the unchanged canvas history entry or discard its state.
+  const stay = route.documentWorkspace !== null && route.documentWorkspace !== "3d"
+    && !opening && (target !== "canvas" || route.surface === "canvas");
   return {
     back: target === "canvas" && returnHref !== null,
+    stay,
     switchTool: opening && route.documentWorkspace === "3d",
     state,
-    href: (target === "canvas" && route.surface === "canvas" && route.documentWorkspace !== null
+    href: (stay
       ? location.pathname + location.search
       : studio2dSurfaceNavigationHref(route, target, location.search)) + (location.hash ?? ""),
   };

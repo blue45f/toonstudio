@@ -4,6 +4,7 @@ import { preloadStudioAssetToolPopoverBody } from "../../workspace/tool-belt-laz
 import { hostErrorText } from "../../status-i18n/studio-host-reason-i18n";
 import { Command } from "lucide-react";
 import { type ReactNode, useCallback, useMemo } from "react";
+import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
 import { useStudioReviewCaptureHost } from "../../review/capture/useStudioReviewCaptureHost";
 import { studioPageCanvasWidth } from "../../canvas/studio-page-canvas-size";
 import { STUDIO_ICON_SIZE, STUDIO_ICON_STROKE, studioChromeIconClass } from "../../workspace/chrome-ui";
@@ -117,7 +118,7 @@ export function useQuickActionsAndExportSlice({
     scopedDraftSaveState, pages, pagesHistory, setPagesHi, pagesHi, pagesHistoryRef, pagesHiRef, currentPageId,
     currentPageIdRef, setCurrentPageId, masterEditMode, master, setMasterEditMode, writerRoom, aiProvenance,
     releaseSchedule, publicationAnalytics, activePage, activePageMutationLocked, showGrid, showRulers,
-    pendingStrokeCommitsRef, drawingRef, drawingPointerTransportRef, flushPendingStrokeCommitsRef
+    pendingStrokeCommitsRef, drawingRef, drawingPointerTransportRef, flushPendingStrokeCommitsRef, uiDensityMode
   } = editorNavigationCrdtSlice;
   const {
     ensureSharedDocumentAvailableForExport, elements, bg, bgGrad, canvasH, canvasW, pageGrade, groups, hi,
@@ -198,9 +199,9 @@ export function useQuickActionsAndExportSlice({
       pixelSelectionTool: menuPixelSelectionTool, quickMaskActive, animationTimelineOpen: timelineOpen,
       onionSkinEnabled: onionSkin.enabled, documentCommentsOpen: commentsOpen, canvasGridVisible: showGrid,
       webtoonGuidesVisible: showWebtoonGuides, vectorEraseToIntersection: eraseToIntersection,
-      commandBarVisible: menuCommandBarVisible, masterEditMode, pixelArtEnabled: pixelArtMode.enabled,
+      commandBarVisible: menuCommandBarVisible, masterEditMode, pixelArtEnabled: pixelArtMode.enabled, uiDensityMode,
     }),
-    [commentsOpen, eraseToIntersection, masterEditMode, menuCommandBarVisible, menuPixelSelectionTool, onionSkin.enabled, pixelArtMode.enabled, quickMaskActive, showGrid, showWebtoonGuides, timelineOpen],
+    [uiDensityMode, commentsOpen, eraseToIntersection, masterEditMode, menuCommandBarVisible, menuPixelSelectionTool, onionSkin.enabled, pixelArtMode.enabled, quickMaskActive, showGrid, showWebtoonGuides, timelineOpen],
   );
   const studioMainMenuGroups = useMemo(
     () =>
@@ -431,6 +432,7 @@ export function useQuickActionsAndExportSlice({
     exportRevision: loadedWork?.revision ?? sharedDocument?.revision ?? studioRevisionProjectGenerationRef.current,
     ensureSharedDocumentAvailableForExport, ensureWatermarkLoaded, captureReadyStageForPage, preserveStudioViewBeforeCapture, setExportMenuOpen,
     setSelectedId, selectedId, setMasterEditMode, setIsExporting, setError, setCurrentPageId,
+    onCopied: () => announceDrawingShortcut(translateBilingualPair("studio.copyPageImage", "이 페이지의 그림을 복사했어요", "Copied this page as an image")),
   });
   const {
     handleDownload, exportCurrentPageToRasterInterchange, exportCurrentPageImageAssets, handleDownloadAll,

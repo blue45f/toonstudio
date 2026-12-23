@@ -1,3 +1,5 @@
+import { studioFilterSkippedDuring } from "./studio-filter-skipped";
+import { announceStudioFilterSkipped } from "./studio-filter-skipped-notice";
 import {
   studioFilterDraftToPatch,
   type StudioFilterDraft,
@@ -99,7 +101,10 @@ export async function applyStudioFilterDraftToRgba(
     data: copied,
   };
   if (built.filters.length > 0) {
-    applyImageFilters(target, built.filters, built.attrs);
+    if (studioFilterSkippedDuring(() => applyImageFilters(target, built.filters, built.attrs))) {
+      announceStudioFilterSkipped();
+      throw new Error("Image too large for all selected filters.");
+    }
   }
   return {
     width: source.width,

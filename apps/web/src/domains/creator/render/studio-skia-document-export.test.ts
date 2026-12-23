@@ -115,6 +115,13 @@ describe("detached Skia document export", () => {
     expect(deps.harness.renderer.dispose).toHaveBeenCalledOnce();
   });
 
+  it("소수 배율에서도 고른 크기와 같은 정수 크기로 만든다", async () => {
+    const deps = dependencies();
+    // B5 원고(1760×2508): 720 × (1760 / 720)은 1760.0000000000002라서, 올림하면 1761px이 된다.
+    await captureStudioSkiaDocumentForExport({ page: page({ canvasH: 1026 }), exportScale: 1760 / 720, transparent: false }, deps.value);
+    expect(deps.output).toMatchObject({ width: 1760, height: 2508 });
+  });
+
   it.each([false, true])("지우개 마스크 뒤에만 종이를 합성하고 투명 출력 선택을 지킨다 (%s)", async transparent => {
     const deps = dependencies();
     const paperPass = vi.fn();

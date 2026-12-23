@@ -82,12 +82,12 @@ describe("filter unavailable reason localization", () => {
     );
     expect(
       localizeStudioFilterUnavailableReason(
-        "현재 페이지는 90000000픽셀로 필터 허용치 40000000픽셀을 넘어요. 페이지를 나누거나 해상도를 낮춰 주세요.",
+        "페이지 높이가 20,000px예요. 이 기기에서는 16,384px까지 필터와 픽셀 편집을 할 수 있어요. 페이지를 나눠 주세요.",
         englishT,
       ),
     ).toBe(
-      "This page is 90000000 pixels, over the 40000000-pixel filter budget."
-      + " Please split the page or lower the resolution.",
+      "This page is 20,000px tall. On this device, filters and pixel edits work up to 16,384px."
+      + " Please split the page.",
     );
   });
 

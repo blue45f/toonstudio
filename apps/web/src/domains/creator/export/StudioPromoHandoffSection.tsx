@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { PROMO_DOCUMENT_CUTS_MAX } from "../promo/promo-handoff-contract";
 import { SHOWCASE_PROMO_PATH } from "../publishing/showcase-links";
 import { downloadBlob } from "./studio-export";
+import { exportScaleLabel } from "./export-scale-label";
 import { subStatusText } from "../status-i18n/studio-sub-status-i18n";
 import {
   exceedsStudioPromoCutLimit,
@@ -308,7 +309,7 @@ export function StudioPromoHandoffSection({
             {cutsReady && cuts ? (
               <ul className={`mt-1 list-disc space-y-0.5 pl-4 ${NOTE}`}>
                 <li>컷 이미지에는 말풍선이 그려진 채로 들어가요. 영상 자막이 겹쳐 보이면 홍보 편집기에서 자막을 비워 두세요.</li>
-                {scaleLow ? <li>내보내기 배율이 {exportScale}×예요. 영상에서는 {STUDIO_PROMO_CUT_RECOMMENDED_SCALE}× 이상을 권장해요.</li> : null}
+                {scaleLow ? <li>내보내기 배율이 {exportScaleLabel(exportScale)}예요. 영상에서는 {STUDIO_PROMO_CUT_RECOMMENDED_SCALE}× 이상을 권장해요.</li> : null}
                 {translations && translations.translatedVisibleCount > 0 ? (
                   <li>말풍선 {translations.translatedVisibleCount}개가 번역 언어로 보이고 있어요. 자막이 번역문으로 담겨요. 원문 언어로 돌린 뒤 내보내는 것을 권장해요.</li>
                 ) : null}

@@ -593,8 +593,9 @@ describe("studio-cuttoon-edit extracted host helpers", () => {
           commandBarVisible: true,
           masterEditMode: false,
           pixelArtEnabled: false,
-        }).animationTimelineOpen,
-      ).toBe(true);
+          uiDensityMode: "simple",
+        }),
+      ).toMatchObject({ animationTimelineOpen: true, uiDensityMode: "simple" });
 
       const idle: Parameters<typeof deriveStudioRasterHandoffGates>[0] = {
         isExporting: false,

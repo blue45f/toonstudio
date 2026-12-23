@@ -727,6 +727,7 @@ export const studioSkiaSpecialistRasterBrowserDependencies: StudioSkiaSpecialist
       signal: input.signal,
       executionMode: "worker",
     });
+    if (result.skipped) throw new StudioSkiaSpecialistRasterError("filter-failed", "이미지가 커서 일부 필터를 적용하지 못했어요.");
     return result.imageData;
   },
   async encodePng(imageData, signal) {

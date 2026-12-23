@@ -21,6 +21,7 @@ import {
   sobel,
 } from "./studio-filter-illustration-plugins";
 import { STUDIO_FILTER_UNION_WAVE_KINDS } from "./studio-filter-pack-registry";
+import { noteStudioFilterSkipped } from "./studio-filter-skipped";
 
 import type { StudioFilterUnionWaveKind } from "./studio-filter-pack-registry";
 import type { StudioImageDataLike } from "./filters";
@@ -51,7 +52,8 @@ export type StudioFilterUnionWave = {
 
 export const STUDIO_FILTER_UNION_WAVE_EDGE_POLICY = "clamp-to-edge" as const;
 export const STUDIO_FILTER_UNION_WAVE_MAX_PIXELS = 16_777_216;
-export const STUDIO_FILTER_UNION_WAVE_MAX_WORK_UNITS = 100_000_000;
+/** 가장 무거운 필터(12)도 픽셀 한도까지 돈다. 이보다 낮으면 긴 페이지에서 그 필터만 말없이 원본을 남긴다. */
+const STUDIO_FILTER_UNION_WAVE_MAX_WORK_UNITS = STUDIO_FILTER_UNION_WAVE_MAX_PIXELS * 12;
 
 const KIND_SET: ReadonlySet<string> = new Set(STUDIO_FILTER_UNION_WAVE_KINDS);
 const DEFAULT_SPATIAL = {
@@ -91,6 +93,14 @@ const WORK_UNITS_BY_KIND: Readonly<Record<StudioFilterUnionWaveKind, number>> = 
   "line-width-correct": 9,
   "film-camera-style": 4,
 };
+
+/** 이 필터가 한 번에 계산하는 가장 큰 그림. 넘으면 원본을 그대로 둔다. */
+export function studioFilterUnionWaveMaxPixels(kind: StudioFilterUnionWaveKind): number {
+  return Math.min(
+    STUDIO_FILTER_UNION_WAVE_MAX_PIXELS,
+    Math.floor(STUDIO_FILTER_UNION_WAVE_MAX_WORK_UNITS / WORK_UNITS_BY_KIND[kind]),
+  );
+}
 
 type FilterThis = { attrs?: Record<string, unknown> };
 
@@ -168,9 +178,7 @@ function imagePixelCount(
   const pixels = width * height;
   if (
     !Number.isSafeInteger(pixels) ||
-    pixels > STUDIO_FILTER_UNION_WAVE_MAX_PIXELS ||
-    pixels * WORK_UNITS_BY_KIND[kind] >
-      STUDIO_FILTER_UNION_WAVE_MAX_WORK_UNITS ||
+    pixels > studioFilterUnionWaveMaxPixels(kind) ||
     pixels * 4 > data.length
   ) {
     return 0;
@@ -691,7 +699,10 @@ export function applyStudioFilterUnionWave(
 ): boolean {
   if (isIdentityStudioFilterUnionWave(value)) return false;
   const effect = value!;
-  if (imagePixelCount(image, effect.kind) === 0) return false;
+  if (imagePixelCount(image, effect.kind) === 0) {
+    if (image.width * image.height > studioFilterUnionWaveMaxPixels(effect.kind)) noteStudioFilterSkipped();
+    return false;
+  }
 
   switch (effect.kind) {
     case "wave-warp":

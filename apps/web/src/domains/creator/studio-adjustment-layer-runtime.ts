@@ -1,3 +1,4 @@
+import { studioFilterSkippedDuring } from "./filter/studio-filter-skipped";
 import { canonicalizeStudioLiveAdjustmentElement } from "./contracts/studio-live-adjustment-contract";
 import { buildStudioAdjustmentLayerCompositorPlan } from "./filter/adjustment-layer-plan";
 import type { StudioLiveAdjustmentElement } from "./live/live-adjustment";
@@ -794,10 +795,9 @@ function runCpuFilterOperations(
     { smartFilterOperations: operations },
     cpuFilterRegistry,
   );
-  applyImageFilters(output, filters, attrs);
+  if (studioFilterSkippedDuring(() => applyImageFilters(output, filters, attrs))) fail("LIMIT_EXCEEDED", "Image too large for all selected filters.");
   return output;
 }
-
 export const studioAdjustmentLayerCpuAdapter: StudioAdjustmentLayerFilterAdapter =
   Object.freeze({
     contractVersion: STUDIO_ADJUSTMENT_LAYER_ADAPTER_CONTRACT_VERSION,
@@ -817,7 +817,6 @@ export const studioAdjustmentLayerCpuAdapter: StudioAdjustmentLayerFilterAdapter
       };
     },
   });
-
 export function createStudioAdjustmentLayerWorkerAdapter(
   options: Pick<
     StudioImageFilterWorkerClientOptions,
@@ -839,6 +838,7 @@ export function createStudioAdjustmentLayerWorkerAdapter(
         { ...options, signal: input.signal },
       );
       throwIfAborted(input.signal);
+      if (result.skipped) fail("LIMIT_EXCEEDED", "Image too large for all selected filters.");
       return {
         contractVersion: STUDIO_ADJUSTMENT_LAYER_ADAPTER_CONTRACT_VERSION,
         backend: result.execution,
@@ -1351,7 +1351,6 @@ function* studioAdjustmentLayerExecution(
     trace: Object.freeze(trace),
   });
 }
-
 
 /** Same validated compositor as Worker/GPU execution, for an atomic Konva cache draw. */
 export function executeStudioAdjustmentLayerRuntimeSync(

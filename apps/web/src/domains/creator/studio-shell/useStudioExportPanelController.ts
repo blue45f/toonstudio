@@ -58,11 +58,11 @@ function createTargetDraftState(
         ? {
             ...recommended,
             documentId: manuscript.documentId,
-            width: basis.sourceWidth,
-            height: basis.sourceHeight,
+            width: basis.defaultWidth,
+            height: basis.defaultHeight,
             estimatedFileSizeBytes: estimateStudioExportBytes({
-              width: basis.sourceWidth,
-              height: basis.sourceHeight,
+              width: basis.defaultWidth,
+              height: basis.defaultHeight,
               format: recommended.format,
             }),
           }
@@ -120,7 +120,7 @@ export function useStudioExportPanelController(projectId: string, locale: "ko" |
         ? urlState.format
         : base.format;
     const basis = computeManuscriptBasis(syncManuscript, initialMode, initialExpr);
-    const nextWidth = urlState?.width ?? (basis ? basis.sourceWidth : base.width);
+    const nextWidth = urlState?.width ?? (basis ? basis.defaultWidth : base.width);
     const scale = basis ? clampStudioExportScale(nextWidth / basis.sourceWidth) : 1;
     const nextHeight = basis ? Math.max(1, Math.round(basis.sourceHeight * scale)) : base.height;
     return {
@@ -197,7 +197,7 @@ export function useStudioExportPanelController(projectId: string, locale: "ko" |
         urlState.format && targetProfile.allowedFormats.includes(urlState.format)
           ? urlState.format
           : current.draft.format;
-      const nextWidth = urlState.width ?? (!current.userEditedWidth && basis ? basis.sourceWidth : current.draft.width);
+      const nextWidth = urlState.width ?? (!current.userEditedWidth && basis ? basis.defaultWidth : current.draft.width);
       const scale = basis ? clampStudioExportScale(nextWidth / basis.sourceWidth) : 1;
       const nextHeight = basis
         ? Math.max(1, Math.round(basis.sourceHeight * scale))
@@ -241,7 +241,7 @@ export function useStudioExportPanelController(projectId: string, locale: "ko" |
                   StudioExportTargetId,
                   TargetDraftState,
                 ][]) {
-                  const nextWidth = state.userEditedWidth ? state.draft.width : basis.sourceWidth;
+                  const nextWidth = state.userEditedWidth ? state.draft.width : basis.defaultWidth;
                   const scale = clampStudioExportScale(nextWidth / basis.sourceWidth);
                   const nextHeight = state.userEditedHeight
                     ? state.draft.height
@@ -376,8 +376,8 @@ export function useStudioExportPanelController(projectId: string, locale: "ko" |
     draft.colorSpace !== recommendedDraft.colorSpace;
   const isAtActualManuscriptSize =
     manuscriptBasis !== null &&
-    draft.width === manuscriptBasis.sourceWidth &&
-    draft.height === manuscriptBasis.sourceHeight;
+    draft.width === manuscriptBasis.defaultWidth &&
+    draft.height === manuscriptBasis.defaultHeight;
 
   const savedResult = owner === undefined ? null :
     workspace.state?.exportPreflights.find(
@@ -404,7 +404,7 @@ export function useStudioExportPanelController(projectId: string, locale: "ko" |
       const current =
         prev[target] ??
         createTargetDraftState(projectId, target, manuscript, nextMode, nextExpression);
-      const scale = current.userEditedWidth ? clampStudioExportScale(current.draft.width / nextBasis.sourceWidth) : 1;
+      const scale = clampStudioExportScale((current.userEditedWidth ? current.draft.width : nextBasis.defaultWidth) / nextBasis.sourceWidth);
       const nextWidth = Math.max(1, Math.round(nextBasis.sourceWidth * scale));
       const nextHeight = Math.max(1, Math.round(nextBasis.sourceHeight * scale));
       return {
@@ -649,7 +649,6 @@ export function useStudioExportPanelController(projectId: string, locale: "ko" |
         baseEditorHref: manuscript.localEditorHref,
         target,
         format: draft.format,
-        scale: scopeSummary.actual.plannedExportScale,
         outputWidth: scopeSummary.actual.plannedOutputWidth,
         sourceWidth: scopeSummary.actual.sourceCanvasWidth,
         selectionMode,

@@ -21,6 +21,7 @@ export type StudioRasterEditReasonCode =
   | "invalidPageId"
   | "documentLocked"
   | "invalidDimensions.source"
+  | "invalidDimensions.width"
   | "invalidDimensions.page"
   | "sourceSelectionMismatch.empty"
   | "sourceSelectionMismatch.changed"

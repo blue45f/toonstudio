@@ -135,6 +135,8 @@ describe("Studio router bundle boundaries", () => {
     // 호스트가 기록을 한 칸 되돌릴 수 있는 경우는 같은 원고의 2D 도구 복귀 판정뿐이다.
     const documentToolBack = /const next = studioDocumentToolNavigation\(studioRoute, surface, location\);\s*if \(next\.back\) \{\s*navigate\(-1\);\s*return;\s*\}/u;
     expect(legacyEditorSource).toMatch(documentToolBack);
+    // 스토리보드·타임라인·브러시 스튜디오를 열 때 원고를 떠나지 않는다.
+    expect(legacyEditorSource).toMatch(/navigate\(-1\);\s*return;\s*\}\s*if \(next\.stay\) return;/u);
     expect(legacyEditorSource.replace(documentToolBack, "")).not.toMatch(/\bnavigate\(\s*-1\s*\)/u);
     // Surface-scoped lifecycle (pagehide flush, denied-access auto-close) moved with it, and it
     // lives in the component half so it can only run while the DCC surface node is mounted.

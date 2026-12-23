@@ -6,7 +6,7 @@ import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { StudioMainMenu } from "../workspace/StudioMainMenu";
 import { isStudioWorkMode, STUDIO_WORK_MODES, STUDIO_WORK_MODE_META } from "../project/work-mode";
 import type { StudioCuttoonEditorViewSession } from "./StudioCuttoonEditorViewSession";
-import { studioDrawingCommandDestination } from "./StudioDrawingClarityCommands";
+import { studioDrawingCommandDestination, studioDrawingCommandItem } from "./StudioDrawingClarityCommands";
 import { useStudioDrawingClarity } from "./StudioDrawingClarityContext";
 import { useStudioDrawingCommandPresentation } from "./useStudioDrawingCommandPresentation";
 import "./StudioDrawingProjectTools.css";
@@ -24,7 +24,7 @@ export function StudioDrawingProjectTools({ session: s, children }: {
     items: group.items.map((item) => {
       if (!presentation || item.disabled || item.keepOpenOnSelect) return item;
       const reveal = studioDrawingCommandDestination(item.commandId, presentation);
-      return { ...item, onSelect: () => { (reveal ?? close)?.(); item.onSelect(); } };
+      return { ...studioDrawingCommandItem(item), onSelect: () => { (reveal ?? close)?.(); item.onSelect(); } };
     }),
   })), [s.studioMainMenuGroups, presentation, close]);
 

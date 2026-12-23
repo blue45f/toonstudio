@@ -1,9 +1,10 @@
-import { Check, ChevronDown, Copy } from "lucide-react";
+import { Check, Copy } from "lucide-react";
 import { useId, useRef, type ReactNode, type RefObject } from "react";
 
 import { cx } from "@/shared/lib/cx";
 import { translateBilingualValueForActiveLocale } from "@/shared/lib/i18n-bilingual-copy";
-import { EXPORT_FORMATS, EXPORT_SCALES, canCopyImageToClipboard, exportFormatLabel } from "./studio-export";
+import { StudioExportScaleOptions } from "./StudioExportScaleOptions";
+import { EXPORT_FORMATS, canCopyImageToClipboard, exportFormatLabel } from "./studio-export";
 import { exportMenuText } from "./studio-export-menu-i18n";
 import { StudioExportFormatArt } from "./StudioExportFormatArt";
 import { StudioExportMoreSection } from "./StudioExportMoreSection";
@@ -31,7 +32,7 @@ export function StudioExportBasicOptions({
   const instanceId = useId(), summaryId = `${instanceId}-output`, formatHelpId = `${instanceId}-format-help`, summaryRef = useRef<HTMLElement>(null);
   const busyHelpId = `${instanceId}-busy-help`, transparencyHelpId = `${instanceId}-transparency-help`, signatureHelpId = `${instanceId}-signature-help`;
   const locked = busy || isExporting;
-  const outputWidth = Math.round(canvasWidth * exportScale), outputHeight = Math.round(canvasHeight * exportScale);
+  const outputWidth = Math.max(1, Math.round(canvasWidth * exportScale)), outputHeight = Math.max(1, Math.round(canvasHeight * exportScale));
   const formatHelp = exportMenuText(exportFormat === "png" ? "pngHelp" : exportFormat === "jpg" ? "jpgHelp" : "webpHelp");
 
   const returnToDownload = () => { const button = downloadRef?.current; if (button && !button.disabled) button.focus(); else summaryRef.current?.focus(); };
@@ -68,28 +69,8 @@ export function StudioExportBasicOptions({
         </div>
         <p id={formatHelpId} className="sr-only">{formatHelp}</p>
       </fieldset>
-      <details className="studio-export-resolution group mt-2 min-w-0 rounded-lg border border-line" data-studio-export-resolution="true">
-        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-3 py-3 text-xs text-fg-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
-          <span>{bi("이미지 크기 변경", "Change image size")}</span>
-          <span className="flex shrink-0 items-center gap-2 font-semibold tabular-nums text-fg">
-            {exportScale}×<ChevronDown size={16} aria-hidden="true" className="group-open:rotate-180" />
-          </span>
-        </summary>
-        <fieldset className="min-w-0 px-2 pb-2" disabled={locked} aria-describedby={locked ? busyHelpId : undefined}>
-        <legend className="sr-only">{exportMenuText("scale")}</legend>
-        <div className="grid min-w-0 grid-cols-3 gap-1.5">
-          {EXPORT_SCALES.map((scale) => (
-            <button key={scale} type="button" disabled={locked}
-              onClick={() => { if (!locked) { setExportScale(scale); setExportPresetId(null); } }}
-              aria-pressed={exportScale === scale}
-              className={cx(
-                "min-h-11 min-w-11 rounded-lg border px-2.5 text-xs font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50",
-                exportScale === scale ? "border-accent bg-accent-soft text-fg" : "border-line bg-card text-fg-2 hover:bg-raised",
-              )}>{scale}×</button>
-          ))}
-        </div>
-        </fieldset>
-      </details>
+      <StudioExportScaleOptions {...{ canvasWidth, canvasHeight, exportScale, setExportScale, setExportPresetId, locked }}
+        {...(locked ? { describedBy: busyHelpId } : {})} />
       <StudioExportOutputSummary format={exportFormat} width={outputWidth} height={outputHeight}
         transparent={exportTransparent} watermark={watermark} summaryId={summaryId} summaryRef={summaryRef} />
       {front}

@@ -21,6 +21,8 @@ import {
   type StudioTiltShiftBlurOptions,
 } from "./advanced-blur-filter-kernels";
 
+import { noteStudioFilterSkipped } from "./studio-filter-skipped";
+
 import type { ImageFilterFields } from "../render/studio-konva-filter-fields";
 import type { StudioImageDataLike } from "./filters";
 
@@ -283,6 +285,7 @@ function applyAdvancedBlur(
     attrs.advancedBlurExecution !== "worker"
     && sourceSamples > STUDIO_ADVANCED_BLUR_DIRECT_MAX_SOURCE_SAMPLES
   ) {
+    noteStudioFilterSkipped();
     return;
   }
   const result = kernel === "lens-blur"
@@ -309,6 +312,7 @@ function applyAdvancedBlur(
             options: options as StudioSelectiveGaussianBlurOptions,
           });
   if (result.status === "applied") imageData.data.set(result.image.data);
+  else if (result.reason === "budget-exceeded") noteStudioFilterSkipped();
 }
 
 export function lensBlurKonvaFilter(this: FilterThis, imageData: StudioImageDataLike): void {

@@ -118,6 +118,8 @@ const STUDIO_FILTER_REASON_EN: Readonly<Record<string, string>> = {
     "The page size is invalid. Please use a positive whole-number resolution.",
   "페이지를 나누거나 해상도를 낮춰 주세요.":
     "Please split the page or lower the resolution.",
+  "페이지를 나눠 주세요.":
+    "Please split the page.",
   "표시 상태와 대상을 다시 확인해 주세요.":
     "Please check the visibility and the targets again.",
   "요소 또는 그룹 잠금을 해제한 뒤 다시 시도해 주세요.":
@@ -189,8 +191,12 @@ const STUDIO_FILTER_REASON_PATTERNS: readonly {
     en: (m) => `Layers to check: ${m[1]}.`,
   },
   {
-    match: /^현재 페이지는 (.+?)픽셀로 필터 허용치 (.+?)픽셀을 넘어요\.$/u,
-    en: (m) => `This page is ${m[1]} pixels, over the ${m[2]}-pixel filter budget.`,
+    match: /^페이지 높이가 (.+?)px예요\.$/u,
+    en: (m) => `This page is ${m[1]}px tall.`,
+  },
+  {
+    match: /^이 기기에서는 (.+?)px까지 필터와 픽셀 편집을 할 수 있어요\.$/u,
+    en: (m) => `On this device, filters and pixel edits work up to ${m[1]}px.`,
   },
   {
     match: /^요청한 합성 원본 (.+?)이\(가\) 숨김·제외·누락 또는 완전 투명 상태예요\.$/u,

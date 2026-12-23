@@ -20,7 +20,7 @@ beforeEach(() => { vi.clearAllMocks(); });
 afterEach(() => { vi.unstubAllGlobals(); });
 
 function editor() {
-  const originalPage = { id: "page-1", elements: [] as { id: string; src?: string }[] };
+  const originalPage = { id: "page-1", canvasH: 1080, elements: [] as { id: string; src?: string }[] };
   const acceptedStroke = { id: "accepted-stroke", src: "blob:accepted-ink" };
   const document = {
     drawingRef: { current: null as object | null },
@@ -212,7 +212,7 @@ describe("document capture includes accepted deferred ink", () => {
 
   it("takes a fresh canonical snapshot for each page in a multi-page export", async () => {
     const state = editor();
-    const secondPage = { id: "page-2", elements: [{ id: "second", src: "blob:second" }] };
+    const secondPage = { id: "page-2", canvasH: 1080, elements: [{ id: "second", src: "blob:second" }] };
     state.document.flushPendingStrokes.mockImplementation(() => {
       state.document.pagesHistoryRef.current = [[
         { ...state.originalPage, elements: [state.acceptedStroke] }, secondPage,

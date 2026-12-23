@@ -14,6 +14,7 @@
  * Pure types only — no React, no browser, no page state.
  */
 
+import type { StudioUiDensityMode } from "../studio-ui-density";
 import type { StudioWebtoonCanvasPresetId } from "../studio-webtoon-canvas-presets";
 
 /**
@@ -45,6 +46,8 @@ export interface StudioMainMenuSurfaceState {
   readonly vectorEraseToIntersection: boolean;
   /** Menubar command bar visibility, persisted on the authored workspace layout. */
   readonly commandBarVisible?: boolean;
+  /** 지금 쓰는 작업 화면(집중·표준·전체). 메뉴가 고른 것에 표시를 한다. */
+  readonly uiDensityMode?: StudioUiDensityMode;
   /** Master-page editing suspends the document timeline and page review. */
   readonly masterEditMode: boolean;
   /** 픽셀 아트 제한 팔레트 모드 — 그리기 메뉴 체크 표시. */
