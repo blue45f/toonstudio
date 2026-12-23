@@ -387,7 +387,7 @@ export function StudioEmeresLibraryPanel({
                 onChange={(e) => handleCategoryChange(i.id, e.target.value)}
                 disabled={mutationBusy}
                 aria-label={`${i.name} 분류`}
-                className="mb-1 h-5 w-full rounded border border-line bg-panel px-1 text-xs text-fg-3 outline-none focus:border-accent"
+                className="mb-1 h-7 w-full rounded border border-line bg-panel px-1 text-xs text-fg-3 outline-none focus:border-accent"
               >
                 <option value="">미분류</option>
                 {EMERES_CATEGORIES.map((cat) => (

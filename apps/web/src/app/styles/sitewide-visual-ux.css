@@ -684,6 +684,10 @@ body:has([data-studio-beta-notice-host="true"]) > [data-beta-open-prompt="engage
   background-position: right 0.65rem center;
   background-size: 0.95rem 0.95rem;
 }
+/* 높이를 직접 정한 상자(h-*)는 여백이 높이 안으로 들어와 글자를 자른다. 여백이 없어도 글자는 세로 가운데에 온다. */
+:root[data-design-theme] :where(select:is([class^="h-"], [class*=" h-"]):not(.h-auto, .h-full, .h-fit, [multiple], [size], [data-select-native])) {
+  padding-block: 0;
+}
 :root[data-design-theme][dir="rtl"] :where(select:not([multiple]):not([size]):not([data-select-native])) {
   background-position: left 0.65rem center;
 }
