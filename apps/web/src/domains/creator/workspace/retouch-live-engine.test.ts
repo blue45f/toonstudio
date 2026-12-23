@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 
+import { isPaintPigmentTableBaked } from "../brush/stroke-sandbox/pigment/paint-pigment-mixer";
 import { wetMixStroke, type WetMixSettings } from "../brush/studio-wet-mix";
 import { dodgeBurnStroke, type DodgeBurnSettings } from "./dodge-burn";
 import { createRetouchLiveEngine } from "./retouch-live-engine";
 import { smudgeStroke } from "./smudge";
 
+import type { RetouchDabPoint } from "./retouch-dab-path";
 import type { RetouchLiveFrame, RetouchLiveRequest, RetouchLiveTool } from "./retouch-live-protocol";
 
 const W = 160, H = 120;
@@ -18,7 +20,7 @@ function ground(): Uint8ClampedArray {
 const wetSettings: WetMixSettings = { radiusPx: 9, hardness: 0.5, strength: 0.7, wetness: 0.5, pickup: 0.4, paintColor: { r: 255, g: 211, b: 0 }, loadDepletion: 0.06 };
 const wetMix: RetouchLiveTool = { kind: "wet-mix", settings: wetSettings };
 const points = Array.from({ length: 24 }, (_, index) => ({ x: 20 + index * 4.5, y: 60 + 20 * Math.sin(index / 3) }));
-const xy = (list: readonly { x: number; y: number }[]) => Float64Array.from(list.flatMap(({ x, y }) => [x, y]));
+const samples = (list: readonly RetouchDabPoint[]) => Float64Array.from(list.flatMap(({ x, y, size = 1, strength = 1 }) => [x, y, size, strength]));
 
 /** 엔진이 돌려준 네모들을 화면 쪽 그림에 붙인다. */
 function screen(engine: ReturnType<typeof createRetouchLiveEngine>) {
@@ -46,9 +48,9 @@ function open() {
   return s;
 }
 
-function draw(s: ReturnType<typeof open>, stroke: number, tool: RetouchLiveTool, list: readonly { x: number; y: number }[], chunk: number, margin = 2) {
+function draw(s: ReturnType<typeof open>, stroke: number, tool: RetouchLiveTool, list: readonly RetouchDabPoint[], chunk: number, margin = 2) {
   s.send({ type: "begin", stroke, tool, margin });
-  for (let index = 0; index < list.length; index += chunk) s.send({ type: "points", stroke, xy: xy(list.slice(index, index + chunk)) });
+  for (let index = 0; index < list.length; index += chunk) s.send({ type: "points", stroke, samples: samples(list.slice(index, index + chunk)) });
   s.send({ type: "end", stroke });
 }
 
@@ -63,6 +65,25 @@ describe("긋는 동안 픽셀 획을 계산하는 엔진", () => {
     expect(largestDifference(s.shown, once())).toBeLessThanOrEqual(1);
     expect(s.frames.at(-1)).toMatchObject({ stroke: 1, done: true });
     expect(s.frames.filter((frame) => frame.done)).toHaveLength(1);
+  });
+
+  it("점마다 받은 크기와 세기로 찍는다", () => {
+    const pressed = points.map((point, index) => ({ ...point, size: 0.4 + index / 40, strength: 1 - index / 30 }));
+    const s = open(), once = ground();
+    draw(s, 1, wetMix, pressed, 3);
+    wetMixStroke(once, W, H, pressed, wetSettings);
+    expect(s.shown).toEqual(once);
+    expect(once).not.toEqual(wetMixStroke(ground(), W, H, points, wetSettings));
+  });
+
+  // 표를 굽는 데 0.3초쯤 걸린다. 첫 획에서 구우면 그만큼 늦게 보인다.
+  it("붓을 들 때 부탁하면 잠재 안료의 표를 미리 굽는다. 다른 방식에서는 굽지 않는다", () => {
+    const s = open();
+    s.send({ type: "warm", mixModel: "lerp" });
+    expect(isPaintPigmentTableBaked()).toBe(false);
+    s.send({ type: "warm", mixModel: "latent-pigment" });
+    expect(isPaintPigmentTableBaked()).toBe(true);
+    expect(s.frames).toEqual([]);
   });
 
   it("다음 획은 앞 획이 그린 그림 위에서 이어진다", () => {
@@ -95,7 +116,7 @@ describe("긋는 동안 픽셀 획을 계산하는 엔진", () => {
     draw(s, 1, wetMix, points, 4);
     s.send({ type: "begin", stroke: 2, tool, margin: 2 });
     const scribble = Array.from({ length: 60 }, (_, index) => ({ x: 80 + 70 * Math.sin(index / 5), y: 60 + 55 * Math.cos(index / 7) }));
-    for (let index = 0; index < scribble.length; index += 3) s.send({ type: "points", stroke: 2, xy: xy(scribble.slice(index, index + 3)) });
+    for (let index = 0; index < scribble.length; index += 3) s.send({ type: "points", stroke: 2, samples: samples(scribble.slice(index, index + 3)) });
     s.send({ type: "cancel", stroke: 2 });
     expect(s.frames.at(-1)).toEqual({ type: "frame", stroke: 2, rect: null, data: null, done: true });
 
@@ -110,7 +131,7 @@ describe("긋는 동안 픽셀 획을 계산하는 엔진", () => {
     const s = open();
     s.send({ type: "begin", stroke: 1, tool: wetMix, margin: 2 });
     s.send({ type: "open", width: W, height: H, pixels: ground() });
-    s.send({ type: "points", stroke: 1, xy: xy(points) });
+    s.send({ type: "points", stroke: 1, samples: samples(points) });
     s.send({ type: "end", stroke: 1 });
     expect(s.frames).toEqual([]);
     draw(s, 2, wetMix, points, 5);

@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { DEFAULT_STUDIO_SMUDGE_MIX_SETTINGS, setStudioSmudgeMixSettings } from "../brush/studio-smudge-mix-settings";
 import { getStudioWetMixModelPreference, setStudioWetMixModelPreference } from "../brush/studio-wet-mix-model";
+import { DEFAULT_RETOUCH_PRESSURE, setRetouchPressure } from "./retouch-pressure";
 import { holdRetouchTool, type RetouchStrokeSettings } from "./retouch-stroke-tools";
 
 const mocks = vi.hoisted(() => ({
@@ -41,6 +42,7 @@ afterEach(() => {
   vi.clearAllMocks();
   setStudioWetMixModelPreference(model);
   setStudioSmudgeMixSettings(DEFAULT_STUDIO_SMUDGE_MIX_SETTINGS);
+  for (const tool of ["smudge", "wet-mix", "dodge-burn"] as const) setRetouchPressure(tool, DEFAULT_RETOUCH_PRESSURE);
 });
 
 describe("리터치 도구 설정 굳히기", () => {
@@ -59,6 +61,26 @@ describe("리터치 도구 설정 굳히기", () => {
     expect(held.live(200, 800)).toEqual({ kind: "smudge", radiusPx: expect.closeTo(112), strength: 0.45, options: { hardness: 0.4, mixModel: "pigment" } });
     await held.render(target, points, signal);
     expect(mocks.smudge).toHaveBeenCalledExactlyOnceWith("앞 그림", points, 28 / 200, 0.45, { flipX: true, flipY: false, signal, hardness: 0.4, mixModel: "pigment" });
+  });
+
+  it("펜 필압도 긋는 동안과 저장할 때 같은 크기와 세기가 되고, 시작한 뒤 설정을 바꿔도 그 획은 그대로다", async () => {
+    const pressed = [{ x: 0.2, y: 0.5, pressure: 0 }, { x: 0.3, y: 0.5, pressure: 1 }, { x: 0.4, y: 0.5 }];
+    for (const [settings, run] of [[wetMix, mocks.wet], [dodge, mocks.dodge], [{ tool: "smudge", radius: 28, strength: 45 }, mocks.smudge]] as const) {
+      setRetouchPressure(settings.tool, { size: true, strength: true, minimumPercent: 40 });
+      const held = holdRetouchTool(settings);
+      setRetouchPressure(settings.tool, { size: false, strength: false });
+      expect([held.weigh(0), held.weigh(1), held.weigh(undefined)]).toEqual([{ size: 0.4, strength: 0.4 }, { size: 1, strength: 1 }, {}]);
+      await held.render(target, pressed, signal);
+      const drawn = (run.mock.calls as unknown[][])[0]!.find((value): value is Record<string, number>[] => Array.isArray(value))!;
+      expect(drawn.map(({ size, strength }) => [size, strength]), settings.tool).toEqual([[0.4, 0.4], [1, 1], [undefined, undefined]]);
+      expect(drawn.every((point) => !("pressure" in point))).toBe(true);
+    }
+  });
+
+  it("작가가 고른 필압 곡선을 함께 굳힌다", () => {
+    const weight = (pressureCurve?: number) => holdRetouchTool({ ...wetMix, pressureCurve }).weigh(0.3).strength!;
+    expect(weight(0.65)).toBeGreaterThan(weight(1));
+    expect(weight()).toBe(weight(1));
   });
 
   it("획을 시작한 뒤 패널에서 섞는 방식을 바꿔도 그 획은 그대로다", () => {

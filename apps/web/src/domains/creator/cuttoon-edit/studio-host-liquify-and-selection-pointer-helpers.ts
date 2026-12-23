@@ -1,3 +1,4 @@
+import type { LiquifyPressure } from "../liquify/studio-liquify-pressure";
 import type { StudioImageNodeLike, StudioReadonlyRef, StudioStageLike } from "../canvas/studio-stage-handle-types";
 import type { MutableRefObject } from "react";
 
@@ -90,6 +91,7 @@ export interface RunStudioLiquifyLivePreviewPumpInput {
   readonly liquifyPreviewImageRef: StudioReadonlyRef<StudioImageNodeLike | null>;
   readonly liquifyRadius: number;
   readonly liquifyStrength: number;
+  readonly liquifyPressure: LiquifyPressure;
 }
 
 export async function runStudioLiquifyLivePreviewPump(
@@ -126,7 +128,7 @@ export async function runStudioLiquifyLivePreviewPump(
           source.image as HTMLImageElement,
         );
         const plan = planStudioLiquifyLivePreview({
-          points: session.points,
+          points: input.liquifyPressure.points(session.points),
           sourceWidth: w,
           sourceHeight: h,
           elementWidth: target.width,
@@ -140,6 +142,7 @@ export async function runStudioLiquifyLivePreviewPump(
           stabilizer: 0.12,
           spacingRatio: 0.45,
           ...studioLiquifyStrokeDynamicsOptions("preview"),
+          ...input.liquifyPressure.options,
         } as const;
         const node = input.liquifyPreviewImageRef.current;
         if (!node) continue;

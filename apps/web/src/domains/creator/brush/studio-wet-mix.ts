@@ -287,6 +287,11 @@ function sampleWetMixDabAverageInto(
   return true;
 }
 
+/** 이 방식이 쓰는 표를 미리 굽는다. 이미 구웠거나 표가 없는 방식이면 아무 것도 하지 않는다. */
+export function warmWetMixModel(model: StudioWetMixModel): void {
+  if (model === "latent-pigment") mixSrgb8PaintPigmentInto(0, 0, 0, 255, 255, 255, 0.5, new Float64Array(3));
+}
+
 const SAMPLE_SCRATCH = new Float64Array(3);
 const KM7_DEPOSIT_SCRATCH = new Float64Array(3);
 let kmBridgePreloadTriggered = false;
@@ -529,8 +534,10 @@ export function createWetMixStrokeSession(
   const dabColor = { r: paintR, g: paintG, b: paintB };
   const sampleOut = new Float64Array(3);
 
+  const radiusOf = (dabIndex: number): number => Math.max(1, safeRadius * dabs[dabIndex]!.size);
   const stampDab = (dabIndex: number, speed: number): void => {
     const p = dabs[dabIndex]!;
+    const dabRadius = radiusOf(dabIndex);
     const prevP = dabIndex > 0 ? dabs[dabIndex - 1]! : p;
     const nextP = dabs[dabIndex + 1] ?? p;
     const tangentX = nextP.x - prevP.x || 1;
@@ -539,7 +546,7 @@ export function createWetMixStrokeSession(
       speed,
       family: spectralMix ? "oil" : "wash",
     });
-    if (sampleWetMixDabAverageInto(data, w, h, p, safeRadius, hardness, sampleOut)) {
+    if (sampleWetMixDabAverageInto(data, w, h, p, dabRadius, hardness, sampleOut)) {
       const sR = sampleOut[0]!, sG = sampleOut[1]!, sB = sampleOut[2]!;
       if (!hasWell) {
         wellR = sR;
@@ -645,7 +652,7 @@ export function createWetMixStrokeSession(
       depG = varied[1];
       depB = varied[2];
     }
-    const baseDabStrength = strength * load * feel.coverageScale * dilutionScale;
+    const baseDabStrength = strength * load * feel.coverageScale * dilutionScale * p.strength;
     const dabStrength = settings.alphaThreshold && settings.alphaThreshold > 0
       ? computeSpeedDynamicsSpacingAndAlphaThreshold({
           baseSpacingPx: step,
@@ -658,7 +665,7 @@ export function createWetMixStrokeSession(
     applyWetMixDab(
       data, w, h, p,
       dabColor,
-      safeRadius,
+      dabRadius,
       hardness,
       dabStrength,
       bristleStreak > 0 || paperGrainDepth > 0
@@ -667,7 +674,7 @@ export function createWetMixStrokeSession(
     );
     if (blurPlanes && blurLine) {
       const dabBlur = blur * (1 - blurJitter * wetMixDabUnit(jitterSeed, dabIndex, 0x68e3_1da4));
-      if (dabBlur > 0) blurWetMixFootprint(data, w, h, p, safeRadius, hardness, dabBlur, blurPlanes, blurLine);
+      if (dabBlur > 0) blurWetMixFootprint(data, w, h, p, dabRadius, hardness, dabBlur * p.strength, blurPlanes, blurLine);
     }
     if (depletion > 0 && load > 0) {
       load = Math.max(0, load * (1 - depletion));
@@ -683,7 +690,7 @@ export function createWetMixStrokeSession(
       if (!ended && bristleStreak > 0 && stamped + 1 >= dabs.length) break;
       const speed = speeds.at(stamped, ended);
       if (speed === null) break;
-      area.touch(dabs[stamped]!);
+      area.touch(dabs[stamped]!, radiusOf(stamped));
       stampDab(stamped, speed);
       stamped += 1;
     }

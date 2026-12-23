@@ -201,6 +201,16 @@ describe("studio liquify pointer ownership", () => {
     expect(mouse.points).toEqual([{ x: 0.2, y: 0.2 }]);
   });
 
+  // 펜은 화면에서 떨어지는 순간 필압 0을 보낸다. 그대로 쓰면 획의 끝이 사라진다.
+  it("떼는 순간의 필압 0은 마지막으로 닿아 있던 필압으로 적는다", () => {
+    const session = beginStudioLiquifyPointerSession({
+      elId: "image-1", frame, point: { x: 0.1, y: 0.1 }, pointer: { pointerId: 31, pointerType: "pen", pressure: 0.6 },
+    })!;
+    expect(endStudioLiquifyPointerSession(
+      session, { pointerId: 31, pointerType: "pen", pressure: 0 }, { cancelled: false, releasePoint: { x: 0.9, y: 0.9 } },
+    )).toMatchObject({ kind: "apply", points: [{ x: 0.1, y: 0.1, pressure: 0.6 }, { x: 0.9, y: 0.9, pressure: 0.6 }] });
+  });
+
   it("move 누적은 세션 소유 배열에 O(1) append하고 거리 필터 시 할당하지 않는다", () => {
     const session = beginStudioLiquifyPointerSession({
       elId: "image-1",

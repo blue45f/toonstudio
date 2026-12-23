@@ -102,7 +102,7 @@ describe("마스크 브러시 궤적 — 제자리 추가가 불변 추가와 �
   });
 
   it("다섯 개 픽셀 브러시 드래그 전부가 제자리 추가를 쓴다", () => {
-    const inPlaceCalls = POINTER_SOURCE.match(/appendBrushPointInPlace\(session\.points/gu) ?? [];
+    const inPlaceCalls = POINTER_SOURCE.match(/appendBrushPointInPlace\((?:session\.)?points,/gu) ?? [];
     expect(inPlaceCalls).toHaveLength(5);
     // 궤적을 통째로 다시 만드는 옛 경로가 남아 있으면 안 된다.
     expect(POINTER_SOURCE).not.toContain("session.points = nextPoints");

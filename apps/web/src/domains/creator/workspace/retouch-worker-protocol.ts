@@ -1,4 +1,5 @@
 import { isStudioWetMixModel } from "../brush/studio-wet-mix-model";
+import { isRetouchDabWeight } from "./retouch-dab-path";
 
 import type {
   WetMixPixelPoint,
@@ -97,6 +98,9 @@ function assertPoints(value: unknown): void {
     if (!isRecord(point)) throw new TypeError("리터치 스트로크 좌표가 올바르지 않아요.");
     assertFiniteNumber(point.x, "리터치 스트로크 x 좌표");
     assertFiniteNumber(point.y, "리터치 스트로크 y 좌표");
+    if (!isRetouchDabWeight(point.size) || !isRetouchDabWeight(point.strength)) {
+      throw new RangeError("리터치 스트로크의 필압 값이 올바르지 않아요.");
+    }
   }
 }
 

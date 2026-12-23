@@ -57,6 +57,7 @@ import { RebelleGravityCompassSvg } from "../brush/StudioRebelleVisualWidgets";
 import { useStudioInspectorRevealWhenActive } from "../inspector/inspector-focus-effect";
 import { StudioSliderRow, StudioToggleChip } from "../studio-panel-ui";
 import { studioRetouchToolHelp } from "./retouch-help";
+import { StudioRetouchPressureControls } from "./StudioRetouchPressureControls";
 import { StudioRetouchQuickGuide } from "../StudioRetouchQuickGuide";
 
 import type { ReactElement } from "react";
@@ -257,6 +258,8 @@ export function StudioWetMixPanel({
       <p className="text-[11px] leading-snug text-fg-3 [word-break:keep-all]">
         {text("studio.wetMix.blendHint")}
       </p>
+
+      <StudioRetouchPressureControls tool="wet-mix" disabled={disabled} />
 
       {/* Procreate Wet Mix › Dilution·Charge·Grade·Blur·Blur Jitter·Wetness Jitter: 탭 단위 선택이라 호스트가 획을 보낼 때 읽는다. */}
       {(["dilution", "charge", "grade", "blur", "blurJitter", "wetnessJitter"] as const).map((key) => (
