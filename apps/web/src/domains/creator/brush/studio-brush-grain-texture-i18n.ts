@@ -1,5 +1,5 @@
 /**
- * 브러시 그레인 질감 섹션(섞는 방식·깊이를 바꾸는 입력·깊이 흔들림·최소 깊이·뒤집기) 문구.
+ * 브러시 그레인 질감 섹션(섞는 방식·깊이를 바꾸는 입력·깊이 흔들림·최소 깊이·뒤집기)과 내 그림으로 질감 만들기 문구.
  *
  * 섞는 방식 이름은 레이어 혼합 모드 화면이 이미 쓰는 말(곱하기·어둡게·오버레이·색상 닷지·색상 번·선형 번·하드 믹스·빼기)을
  * 그대로 따르고, 높이·선형 높이만 이 섹션의 말이다. 펜 입력 이름은 두께·농도 조절이 쓰는 말과 같다.
@@ -56,6 +56,22 @@ export const STUDIO_BRUSH_GRAIN_TEXTURE_I18N_KO = Object.freeze({
   "studio.brushGrainTexture.invert": "질감 뒤집기",
   "studio.brushGrainTexture.soft": "부드러운 질감",
   "studio.brushGrainTexture.invertForEraser": "지우개에서 질감 반전",
+  "studio.brushGrainTexture.ownImage": "내 그림",
+  "studio.brushGrainTexture.ownImageMake": "내 그림으로 질감 만들기",
+  "studio.brushGrainTexture.ownImageMaking": "질감 만드는 중…",
+  "studio.brushGrainTexture.ownImageFile": "질감으로 쓸 그림 고르기",
+  "studio.brushGrainTexture.ownImageHint": "종이나 천을 찍은 사진, 스캔한 무늬를 고르면 사방이 이어지는 질감으로 만들어요. 원본 그림은 저장하지 않아요.",
+  "studio.brushGrainTexture.ownImagePreview": "이어 붙인 질감 미리보기",
+  "studio.brushGrainTexture.ownImageLightInk": "밝은 곳에 색이 더 묻어요.",
+  "studio.brushGrainTexture.ownImageDarkInk": "어두운 곳에 색이 더 묻어요.",
+  "studio.brushGrainTexture.ownImageCoverage": "그림에서 쓸 넓이",
+  "studio.brushGrainTexture.ownImageErrorEmpty": "그림 파일이 비어 있어요. 다른 그림을 골라 주세요.",
+  "studio.brushGrainTexture.ownImageErrorType": "PNG, JPG, WebP 그림만 질감으로 만들 수 있어요.",
+  "studio.brushGrainTexture.ownImageErrorBytes": "그림 파일은 16MB 이하여야 해요. 크기를 줄인 뒤 다시 골라 주세요.",
+  "studio.brushGrainTexture.ownImageErrorSmall": "가로세로가 16px 이상인 그림을 골라 주세요.",
+  "studio.brushGrainTexture.ownImageErrorPixels": "그림 해상도가 너무 커요. 5천만 화소 이하로 줄인 뒤 다시 골라 주세요.",
+  "studio.brushGrainTexture.ownImageErrorDecode": "그림을 읽지 못했어요. PNG나 JPG로 다시 저장한 뒤 골라 주세요.",
+  "studio.brushGrainTexture.ownImageErrorBlank": "이 부분에는 무늬가 거의 없어요. 결이나 무늬가 잘 보이는 그림을 고르거나 쓸 넓이를 바꿔 주세요.",
 });
 
 export const STUDIO_BRUSH_GRAIN_TEXTURE_I18N_EN = Object.freeze({
@@ -105,6 +121,22 @@ export const STUDIO_BRUSH_GRAIN_TEXTURE_I18N_EN = Object.freeze({
   "studio.brushGrainTexture.invert": "Invert texture",
   "studio.brushGrainTexture.soft": "Soft texture",
   "studio.brushGrainTexture.invertForEraser": "Invert texture when erasing",
+  "studio.brushGrainTexture.ownImage": "My image",
+  "studio.brushGrainTexture.ownImageMake": "Make a texture from my image",
+  "studio.brushGrainTexture.ownImageMaking": "Making the texture…",
+  "studio.brushGrainTexture.ownImageFile": "Choose an image for the texture",
+  "studio.brushGrainTexture.ownImageHint": "Pick a photo of paper or cloth, or a scanned pattern, and it becomes a texture that tiles in every direction. The original image is not saved.",
+  "studio.brushGrainTexture.ownImagePreview": "Preview of the tiled texture",
+  "studio.brushGrainTexture.ownImageLightInk": "Light areas take more ink.",
+  "studio.brushGrainTexture.ownImageDarkInk": "Dark areas take more ink.",
+  "studio.brushGrainTexture.ownImageCoverage": "Area of the image to use",
+  "studio.brushGrainTexture.ownImageErrorEmpty": "This image file is empty. Choose another image.",
+  "studio.brushGrainTexture.ownImageErrorType": "Only PNG, JPG and WebP images can become a texture.",
+  "studio.brushGrainTexture.ownImageErrorBytes": "The image file must be 16 MB or smaller. Make it smaller and choose it again.",
+  "studio.brushGrainTexture.ownImageErrorSmall": "Choose an image at least 16 px wide and tall.",
+  "studio.brushGrainTexture.ownImageErrorPixels": "This image has too many pixels. Reduce it to 50 megapixels or less and choose it again.",
+  "studio.brushGrainTexture.ownImageErrorDecode": "This image could not be read. Save it again as PNG or JPG and choose it.",
+  "studio.brushGrainTexture.ownImageErrorBlank": "There is almost no pattern here. Choose an image with a clear texture, or change the area to use.",
 });
 
 registerI18nLocaleEntries("ko", STUDIO_BRUSH_GRAIN_TEXTURE_I18N_KO);

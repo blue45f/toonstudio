@@ -457,7 +457,24 @@ export function studioBrushGrainTextureEnablePatch(
 }
 
 /**
- * 절차적 노이즈를 고를 때 소스와 함께 쓸 패치. 꺼진 종이 질감 브러시가 아니면 null 이다(소스만 바꾸면 된다).
+ * 종이·무늬 그림을 고를 때 그림과 함께 쓸 패치. 꺼진 그레인은 켜고, 절차적 노이즈에서 옮길 때는 진하기를 기본 진하기까지
+ * 올린다 — 노이즈는 20% 밑에서도 얼룩이 뚜렷하지만 그림은 그 진하기에서 거의 보이지 않는다. 그림끼리 옮길 때와 높이
+ * 계열(진하기가 붓이 눌리는 깊이라 얕아야 결이 보인다)은 진하기를 그대로 둔다.
+ */
+export function studioBrushGrainTexturePictureSourcePatch(
+  grain: NormalizedStudioBrushGrainSettings,
+): StudioBrushGrainTexturePatch | null {
+  const faint = !readsPaperImage(grain) && !isHeightMode(sectionOf(grain).mode)
+    && studioBrushGrainTextureStrength(grain) < STUDIO_BRUSH_GRAIN_TEXTURE_FALLBACK_STRENGTH;
+  return faint
+    ? studioBrushGrainTextureEditPatch(grain, { strength: STUDIO_BRUSH_GRAIN_TEXTURE_FALLBACK_STRENGTH })
+    : studioBrushGrainTextureEnablePatch(grain);
+}
+
+/**
+ * 절차적 노이즈를 고를 때 소스와 함께 쓸 패치. 소스만 바꾸면 되면 null 이다. `noiseStrength`는 노이즈를 떠날 때의
+ * 진하기로, 알면 그 진하기로 되돌린다(높이 계열은 진하기의 뜻이 달라 그대로 둔다).
+ *
  * 꺼진 종이 질감 브러시는 섹션에 깊이가 숨어 있어도 꺼짐·진하기 0 으로 보이는데, 절차적 노이즈의 발자국 경로는
  * amount 를 보지 않고 섹션을 그대로 적용하므로 소스만 바꾸면 숨은 깊이로 켜진다. 그래서 보이던 그대로 꺼진 채
  * 옮긴다: amount 0, 섹션 깊이 0. 부드럽지 않은 높이 계열은 깊이 0 에서 색이 묻지 않아 섹션을 남기면 빈 획이 되므로
@@ -465,9 +482,12 @@ export function studioBrushGrainTextureEnablePatch(
  */
 export function studioBrushGrainTextureProceduralSourcePatch(
   grain: NormalizedStudioBrushGrainSettings,
+  noiseStrength: number | null = null,
 ): StudioBrushGrainTexturePatch | null {
-  if (!paperGrainIsOff(grain)) return null;
   const section = sectionOf(grain);
+  if (!paperGrainIsOff(grain)) {
+    return noiseStrength === null || isHeightMode(section.mode) ? null : studioBrushGrainTextureEditPatch(grain, { strength: noiseStrength });
+  }
   return inksNothingWhenShallow(section) || isIdentitySection(section)
     ? { amount: 0, texture: null }
     : { amount: 0, texture: section };

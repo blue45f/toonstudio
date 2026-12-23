@@ -573,8 +573,10 @@ describe("종이 결 무늬의 질감 진하기와 질감 섹션", () => {
       { grain: { amount: 0, texture: { mode: "subtract", depth: 0 } }, expected: { amount: 0.5, texture: { mode: "subtract", depth: 0.5 } } },
       // 예전 화면에서 amount 만 0 으로 내린 브러시: 섹션에 남은 진하기로 켠다.
       { grain: { amount: 0, texture: { mode: "multiply", depth: 0.8, soft: true } }, expected: { amount: 0.8, texture: { depth: 0.8, soft: true } } },
-      // 켜져 있는 브러시는 진하기를 건드리지 않는다.
-      { grain: { amount: 0.3 }, expected: { amount: 0.3 } },
+      // 노이즈에서 옅게 쓰던 진하기로는 종이 질감이 거의 보이지 않아 기본 진하기까지 올린다.
+      { grain: { amount: 0.3 }, expected: { amount: 0.5 } },
+      // 이미 그만큼 진하거나 높이 계열이면 진하기를 건드리지 않는다.
+      { grain: { amount: 0.7 }, expected: { amount: 0.7 } },
       { grain: { amount: 0.6, texture: { mode: "height", depth: 0.6 } }, expected: { amount: 0.6, texture: { mode: "height", depth: 0.6 } } },
     ];
     for (const { grain, expected } of cases) {
