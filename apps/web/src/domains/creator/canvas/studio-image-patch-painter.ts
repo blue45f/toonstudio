@@ -189,7 +189,7 @@ export function openStudioImagePatchPainter(node: Konva.Image, source: StudioIma
   /** 저장한 뒤 문서가 새 그림을 고르기를 기다리는 동안, 문서가 들고 있던 앞 그림. */
   let settling: { readonly shown: unknown } | null = null;
 
-  attrs.sceneFunc = (context) => {
+  const drawShown = (context: Context) => {
     if (settling && attrs.image !== settling.shown) { settling = null; image = null; }
     if (!image) { node._sceneFunc(context); return; }
     context.save();
@@ -210,6 +210,7 @@ export function openStudioImagePatchPainter(node: Konva.Image, source: StudioIma
     }
     context.restore();
   };
+  attrs.sceneFunc = drawShown;
   // 문서가 레이어를 다시 그렸으면 다른 요소나 보기가 바뀌었을 수 있다. 떠 둔 장을 버리고 다음 조각에서 새로 뜬다.
   const forgetSteps = () => { steps = null; };
   layer?.on(DRAW_EVENT, forgetSteps);
@@ -312,6 +313,8 @@ export function openStudioImagePatchPainter(node: Konva.Image, source: StudioIma
       steps = null;
       partCanvas = null;
       layer?.off(DRAW_EVENT, forgetSteps);
+      // 그 뒤에 같은 노드에 연 표시가 있으면 그대로 둔다. 이 표시는 이제 문서의 그림을 그린다.
+      if (attrs.sceneFunc !== drawShown) return;
       if (ownSceneFunc) attrs.sceneFunc = ownSceneFunc;
       else delete attrs.sceneFunc;
     },
