@@ -2,7 +2,10 @@ import { describe, expect, it } from "vitest";
 
 import { computeStudioMannequinJointFrames } from "./studio-mannequin-forward-kinematics";
 import { buildStudioMannequinSpec, STUDIO_MANNEQUIN_DEFAULT_BODY_PARAMS } from "./studio-mannequin-model";
-import { createStudioMannequinPhotoPoseApplyPlan, hasSufficientStudioMannequinPhotoJoints } from "./studio-mannequin-photo-pose-apply";
+import {
+  createStudioMannequinPhotoPoseApplyPlan, hasSufficientStudioMannequinPhotoJoints, standStudioMannequinPhotoPose,
+} from "./studio-mannequin-photo-pose-apply";
+import { measureStudioMannequinBodyFloor } from "./studio-mannequin-pose-ground-contact";
 
 import type { PoseLandmark } from "./studio-mannequin-webcam-tracking";
 import type { HandLandmark } from "../vrm/studio-vrm-hand-solver";
@@ -279,5 +282,53 @@ describe("createStudioMannequinPhotoPoseApplyPlan", () => {
     expect(plan.appliedJoints).toEqual([]);
     expect(plan.skippedJoints).toContain("leftHand");
     expect(plan.pose.joints.leftHand?.[0]).toBeCloseTo(0.2);
+  });
+});
+
+/** 뒷모습으로 의자에 앉듯 무릎을 굽힌 사람. 좌표의 기준이 골반이라 몸이 얼마나 내려왔는지는 사진에 없다. */
+function crouchingBody(): PoseLandmark[] {
+  const landmarks = mediaPipeBody();
+  for (const [side, x] of [[0, 0.42], [1, 0.58]] as const) {
+    Object.assign(landmarks[25 + side]!, { x, y: 0.55, z: 0.2 });
+    Object.assign(landmarks[27 + side]!, { x, y: 0.75, z: 0.2 });
+    Object.assign(landmarks[29 + side]!, { x, y: 0.78, z: 0.15 });
+    Object.assign(landmarks[31 + side]!, { x, y: 0.78, z: 0.3 });
+  }
+  return landmarks;
+}
+
+describe("standStudioMannequinPhotoPose", () => {
+  const params = STUDIO_MANNEQUIN_DEFAULT_BODY_PARAMS;
+  const current: StudioMannequinPose = { joints: {}, pelvisOffset: [0.2, 0.05, 0.1] };
+  const planOf = (extra: Parameters<typeof createStudioMannequinPhotoPoseApplyPlan>[0] = {}) =>
+    createStudioMannequinPhotoPoseApplyPlan({ currentPose: current, mediaPipeLandmarks: crouchingBody(), mirrorMode: false, minimumVisibility: 0.35, ...extra });
+  const lowest = (pose: StudioMannequinPose, body = params) => measureStudioMannequinBodyFloor(buildStudioMannequinSpec(body), pose).lowestY;
+
+  it.each([["기본 체형", params], ["머리가 큰 120cm 체형", { ...params, heightCm: 120, headCount: 3 }]])("%s: 무릎을 굽힌 사진도 발이 바닥에 닿게 놓는다", (_, body) => {
+    const plan = planOf();
+    expect(lowest(plan.pose, body)).toBeGreaterThan(0.1);
+    const stood = standStudioMannequinPhotoPose(plan, { current, params: body });
+    expect(lowest(stood, body)).toBeCloseTo(0, 6);
+    expect(stood.joints).toEqual(plan.pose.joints);
+    expect([stood.pelvisOffset[0], stood.pelvisOffset[2]]).toEqual([0.2, 0.1]);
+  });
+
+  it("다리가 안 보이거나 상체·팔만 적용하면 높이를 그대로 둔다", () => {
+    const legless = crouchingBody().map((point, index) => index >= 25 ? { ...point, visibility: 0 } : point);
+    for (const plan of [planOf({ mediaPipeLandmarks: legless }), planOf({ jointScope: "upper" }), planOf({ jointScope: "arms" })]) {
+      expect(plan.appliedJoints).toContain("leftUpperArm");
+      expect(standStudioMannequinPhotoPose(plan, { current, params })).toBe(plan.pose);
+    }
+  });
+
+  it("두 다리를 잠갔으면 높이를 그대로 두고, 한쪽만 잠갔으면 잠긴 다리까지 넣어 가장 낮은 곳을 바닥에 놓는다", () => {
+    const plan = planOf();
+    const left = { leftUpperLeg: true, leftLowerLeg: true, leftFoot: true };
+    const both = { ...left, rightUpperLeg: true, rightLowerLeg: true, rightFoot: true };
+    expect(standStudioMannequinPhotoPose(plan, { current, params, locks: both }).pelvisOffset).toEqual(current.pelvisOffset);
+    const oneLeg = standStudioMannequinPhotoPose(plan, { current, params, locks: left });
+    expect(oneLeg.joints.leftUpperLeg).toBeUndefined();
+    expect(oneLeg.joints.rightUpperLeg).toEqual(plan.pose.joints.rightUpperLeg);
+    expect(lowest(oneLeg)).toBeCloseTo(0, 6);
   });
 });

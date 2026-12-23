@@ -55,7 +55,7 @@ import {
   type StudioMannequinJointId, type StudioMannequinMaterialStyle, type StudioMannequinVec3,
 } from "./studio-mannequin-model";
 import { STUDIO_MANNEQUIN_FOV_DEFAULT_DEG, clampStudioMannequinFovDeg } from "./studio-mannequin-quad-view";
-import { createStudioMannequinPhotoPoseApplyPlan, hasSufficientStudioMannequinPhotoJoints } from "./studio-mannequin-photo-pose-apply";
+import { createStudioMannequinPhotoPoseApplyPlan, hasSufficientStudioMannequinPhotoJoints, standStudioMannequinPhotoPose } from "./studio-mannequin-photo-pose-apply";
 import {
   createStudioMannequinHandFrameResult, disposeStudioMannequinHandLandmarker,
   getStudioMannequinHandTrackingErrorMessage, initStudioMannequinHandLandmarker, type StudioMannequinHandLandmarker,
@@ -1298,13 +1298,17 @@ export function StudioMannequinPoserPanel({
       return false;
     }
     const preservePlacement = payload.applyScope === "upper" || payload.applyScope === "arms";
-    if (editingPartner && !duo.editPartner(() => ({ pose: plan.pose }), { preservePlacement })) return false;
-    const applied = editingPartner ? duoPartnerRef.current?.pose : commitPoseWithHistory(plan.pose, {}, { reconcileContacts: true, preservePlacement });
+    const figure = editingPartner ? duoPartnerRef.current : stateRef.current;
+    // 가져온 모델은 인형의 체형으로 잰 높이가 맞지 않아 그대로 둔다.
+    const nextPose = !figure || importedModelsRef.current?.[editingPartner ? "partner" : "lead"] ? plan.pose
+      : standStudioMannequinPhotoPose(plan, { current: activePose, params: figure.params, locks: editingPartner ? {} : jointLocks });
+    if (editingPartner && !duo.editPartner(() => ({ pose: nextPose }), { preservePlacement })) return false;
+    const applied = editingPartner ? duoPartnerRef.current?.pose : commitPoseWithHistory(nextPose, {}, { reconcileContacts: true, preservePlacement });
     if (!applied || applied === activePose) return false;
     setLastPhoto({ pose: applied, partner: editingPartner, sourceName: payload.sourceName, confidencePercent: Math.round(payload.confidence.overall * 100), appliedJointCount });
     setError(null);
     return true;
-  }, [activePose, commitPoseWithHistory, duo, editingPartner, jointLocks]);
+  }, [activePose, commitPoseWithHistory, duo, editingPartner, importedModelsRef, jointLocks]);
 
   const handleShaperPresetApply = useCallback((patch: Partial<ShaperPresetSelection>) => {
     if (patch.face || patch.eye || patch.nose) {

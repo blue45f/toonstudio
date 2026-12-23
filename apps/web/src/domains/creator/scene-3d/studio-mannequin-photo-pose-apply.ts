@@ -8,6 +8,8 @@ import {
   solveMannequinHandTurnsFromDetections,
   type StudioMannequinHandDetectionInput,
 } from "./studio-mannequin-hand-tracking";
+import { applyStudioMannequinJointLocks, type StudioMannequinJointLockMap } from "./studio-mannequin-kinematics";
+import { groundStudioMannequinPresetPoseForBody } from "./studio-mannequin-pose-ground-contact";
 import {
   normalizeStudioMannequinPose,
   type StudioMannequinPose,
@@ -244,4 +246,21 @@ export function createStudioMannequinPhotoPoseApplyPlan(
     appliedJoints: Object.freeze(appliedJoints),
     skippedJoints: Object.freeze(skippedJoints),
   });
+}
+
+/**
+ * 사진의 관절 좌표는 골반이 기준이라 몸이 바닥에서 얼마나 높은지는 나오지 않는다. 다리가 움직인
+ * 사진은 프리셋처럼 지금 체형에서 가장 낮은 곳을 바닥에 놓고, 다리가 그대로면 높이도 그대로 둔다.
+ */
+export function standStudioMannequinPhotoPose(
+  plan: StudioMannequinPhotoPoseApplyPlan,
+  { current, params, locks = {} }: {
+    readonly current: StudioMannequinPose;
+    readonly params: unknown;
+    readonly locks?: StudioMannequinJointLockMap;
+  },
+): StudioMannequinPose {
+  if (!plan.appliedJoints.some((joint) => PHOTO_POSE_LEG_JOINTS.has(joint) && !locks[joint])) return plan.pose;
+  // 잠긴 관절은 적용할 때 지금 각도로 돌아가므로, 그 자세로 재야 발이 뜨거나 묻히지 않는다.
+  return groundStudioMannequinPresetPoseForBody(applyStudioMannequinJointLocks(current, plan.pose, locks), params, undefined);
 }

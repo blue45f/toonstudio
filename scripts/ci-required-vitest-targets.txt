@@ -1065,8 +1065,10 @@ apps/web/src/domains/creator/scene-3d/core-runtime/studio-layers.test.ts
 apps/web/src/domains/creator/scene-3d/core-runtime/studio-scene3d-cut-organization.test.ts
 apps/web/src/domains/creator/scene-3d/story-scene-cues.test.ts
 apps/web/src/domains/creator/scene-3d/studio-mannequin-foot-grounding-status-text.test.ts
+apps/web/src/domains/creator/scene-3d/studio-mannequin-foot-grounding.test.ts
 apps/web/src/domains/creator/scene-3d/studio-mannequin-hand-pose-adapter.test.ts
 apps/web/src/domains/creator/scene-3d/studio-mannequin-hand-tracking.test.ts
+apps/web/src/domains/creator/scene-3d/studio-mannequin-photo-pose-apply.test.ts
 apps/web/src/domains/creator/scene-3d/studio-mannequin-tracked-pose.test.ts
 apps/web/src/domains/creator/scene-3d/studio-mannequin-webcam-tracking.test.ts
 apps/web/src/domains/creator/selection/StudioInspectorMultiSelectionSection.stroke-width.test.tsx

@@ -5,7 +5,7 @@ import {
   buildStudioMannequinFootContactSnapshot,
   groundStudioMannequinPose,
 } from "./studio-mannequin-foot-grounding";
-import { groundStudioMannequinPresetPoseForBody } from "./studio-mannequin-pose-ground-contact";
+import { groundStudioMannequinPresetPoseForBody, measureStudioMannequinBodyFloor } from "./studio-mannequin-pose-ground-contact";
 import {
   STUDIO_MANNEQUIN_POSE_PRESETS,
   createStudioMannequinRestPose,
@@ -57,6 +57,29 @@ describe("groundStudioMannequinPose", () => {
     expect(again.applied).toBe(false);
     expect(again.groundingState.isLeftGrounded).toBe(true);
     expect(again.groundingState.isRightGrounded).toBe(true);
+  });
+
+  it.each([["왼발의 발끝이", "left", 35], ["발끝을 든 오른발의 뒤꿈치가", "right", -25]] as const)("%s 묻히면 어림값이 아니라 발이 실제로 묻힌 만큼 든다", (_, side, pitch) => {
+    const pose: StudioMannequinPose = { joints: { [`${side}Foot`]: [deg(pitch), 0, 0] }, pelvisOffset: [0, -0.03, 0] };
+    const { lowestY, regionLowestY } = measureStudioMannequinBodyFloor(spec, pose);
+    expect(regionLowestY[`${side}Foot`]).toBe(lowestY);
+    expect(lowestY).toBeLessThan(-0.032);
+    const result = groundStudioMannequinPose(pose, spec);
+    expect(result.applied).toBe(true);
+    expect(result.pelvisLiftMeters).toBeCloseTo(-lowestY, 6);
+    expect(result.groundingState[`${side}PenetrationDepth`]).toBeCloseTo(-lowestY, 6);
+    expect(result.groundingState.pelvisVerticalOffset).toBeCloseTo(-lowestY, 6);
+    expect(measureStudioMannequinBodyFloor(spec, result.pose).lowestY).toBeCloseTo(0, 6);
+    expect(groundStudioMannequinPose(result.pose, spec).applied).toBe(false);
+  });
+
+  it("바닥에 놓인 프리셋은 하나도 다시 들어 올리지 않고, 공중 자세로 부르지 않는다", () => {
+    for (const { id, pose, ground } of STUDIO_MANNEQUIN_POSE_PRESETS) {
+      const placed = groundStudioMannequinPresetPoseForBody(pose, undefined, ground);
+      const result = groundStudioMannequinPose(placed, spec);
+      expect({ id, applied: result.applied, airborne: result.stance === "airborne" })
+        .toEqual({ id, applied: false, airborne: ground?.support === "airborne" });
+    }
   });
 
   it("접지된 rest 자세는 건드리지 않는다", () => {

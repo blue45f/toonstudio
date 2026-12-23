@@ -10,13 +10,14 @@ import {
 } from "../workspace/destructive-action-preview";
 
 import { computeStudioMannequinJointFrames } from "./studio-mannequin-forward-kinematics";
-import { STUDIO_MANNEQUIN_DEFAULT_BODY_PARAMS, buildStudioMannequinSpec, type StudioMannequinJointId } from "./studio-mannequin-model";
+import { STUDIO_MANNEQUIN_DEFAULT_BODY_PARAMS, STUDIO_MANNEQUIN_JOINT_IDS, buildStudioMannequinSpec, type StudioMannequinJointId } from "./studio-mannequin-model";
 import { STUDIO_MANNEQUIN_DEFAULT_LIGHTING_PLAN } from "./studio-mannequin-lighting";
 import { groundStudioMannequinPresetPoseForBody, measureStudioMannequinBodyFloor } from "./studio-mannequin-pose-ground-contact";
 import { STUDIO_MANNEQUIN_POSE_PRESETS, normalizeStudioMannequinPose, type StudioMannequinPose } from "./studio-mannequin-poses";
 
 import { Studio3dPoseQuickGizmoBar } from "./Studio3dPoseQuickGizmoBar";
 import { snapshotStudioMannequinLightingPlan, type StudioMannequinSceneHandle } from "./studio-mannequin-scene";
+import { parseStudioMannequinImportedState, type StudioMannequinImportedState } from "./imported-rig/studio-mannequin-imported-state";
 import { useI18n } from "@/shared/lib/i18n";
 
 // Three.js 뷰포트는 jsdom 에서 만들 수 없으니 씬 계층 전체를 결정적 스텁으로 대체한다.
@@ -142,8 +143,17 @@ const photoPoseScannerMocks = vi.hoisted(() => {
     const sign = side === "left" ? 1 : -1;
     return palmPoints.map(([x, y, z]) => ({ x: -z, y, z: sign * x }));
   };
+  // 뒷모습으로 의자에 앉듯 무릎을 굽힌 사람. 몸이 얼마나 내려왔는지는 사진 좌표에 없다.
+  const crouching = worldLandmarks.map((point) => ({ ...point }));
+  for (const [side, x] of [[0, 0.42], [1, 0.58]] as const) {
+    Object.assign(crouching[25 + side]!, { x, y: 0.55, z: 0.2 });
+    Object.assign(crouching[27 + side]!, { x, y: 0.75, z: 0.2 });
+    Object.assign(crouching[29 + side]!, { x, y: 0.78, z: 0.15 });
+    Object.assign(crouching[31 + side]!, { x, y: 0.78, z: 0.3 });
+  }
   return {
     payload,
+    crouching: { ...payload, landmarks: crouching, worldLandmarks: crouching },
     arms: { ...payload, applyScope: "arms" as const },
     upper: { ...payload, applyScope: "upper" as const },
     lowPayload: {
@@ -184,6 +194,11 @@ vi.mock("./studio-mannequin-hand-tracking", async (importOriginal) => {
   };
 });
 
+vi.mock("./imported-rig/studio-mannequin-imported-loader-lazy", async (importOriginal) => ({
+  ...await importOriginal<typeof import("./imported-rig/studio-mannequin-imported-loader-lazy")>(),
+  restoreStudioMannequinImportedModel: async ({ model }: { model: unknown }) => ({ model, dispose: () => undefined }),
+}));
+
 vi.mock("./studio-mannequin-bg3d-preset-sqlite-repository", () => ({
   getProductStudioMannequinStateSqliteRepository: () => ({
     authority: "sqlite",
@@ -201,6 +216,7 @@ vi.mock("../vrm/StudioVrmPhotoPoseScanner", () => ({
       <button type="button" disabled={disabled} onClick={() => onApply(photoPoseScannerMocks.payload)}>테스트 사진 포즈 적용</button>
       <button type="button" disabled={disabled} onClick={() => onApply(photoPoseScannerMocks.lowPayload)}>테스트 낮은 신뢰도 포즈 적용</button>
       <button type="button" disabled={disabled} onClick={() => onApply(photoPoseScannerMocks.handPayload)}>테스트 손 포함 사진 포즈 적용</button>
+      <button type="button" disabled={disabled} onClick={() => onApply(photoPoseScannerMocks.crouching)}>무릎을 굽힌 사진 포즈 적용</button>
       <button type="button" disabled={disabled} onClick={() => onApply(photoPoseScannerMocks.arms)}>사진에서 팔만 적용</button>
       <button type="button" disabled={disabled} onClick={() => onApply(photoPoseScannerMocks.upper)}>사진에서 상체만 적용</button>
     </div>
@@ -660,6 +676,82 @@ describe("StudioMannequinPoserPanel", () => {
     click("다시실행 (1개 가능)");
     expect(setPartner.mock.lastCall?.[0]).toEqual(applied);
     expect(vi.mocked(sceneHandle.setPose).mock.lastCall).toBe(lead);
+  });
+
+  it.each(["ON", "OFF"])("무릎을 굽힌 사진은 자동 접지가 %s여도 주인공과 상대를 각자의 체형대로 바닥에 놓는다", async (grounding) => {
+    const params = STUDIO_MANNEQUIN_DEFAULT_BODY_PARAMS, small = { ...params, heightCm: 120 };
+    const pose = normalizeStudioMannequinPose({ joints: {} });
+    persistenceRuntimeMocks.load.mockResolvedValueOnce({
+      params, pose, partner: { params: small, pose, offset: [0.76, 0, 0], yawRad: 0, handPresetId: "hand-peace" },
+    });
+    await act(async () => { renderPanel(); });
+    await waitForPersistenceReady();
+    const stage = document.querySelector<HTMLElement>('[data-studio-mannequin-stage="true"]');
+    if (!stage) throw new Error("인형 선택 영역이 없습니다.");
+    if (grounding === "OFF") fireEvent.click(screen.getByRole("button", { name: /자동 접지 ON/ }));
+    const apply = () => fireEvent.click(screen.getByRole("button", { name: "무릎을 굽힌 사진 포즈 적용" }));
+    const lowest = (body: typeof params, shown: StudioMannequinPose) =>
+      measureStudioMannequinBodyFloor(buildStudioMannequinSpec(body), shown).lowestY;
+
+    apply();
+    // 무릎을 굽히면 발이 골반 쪽으로 올라온다. 골반이 그만큼 내려와야 발이 바닥에 남는다.
+    expect(shownPose().pelvisOffset[1]).toBeLessThan(-0.2);
+    expect(lowest(params, shownPose())).toBeCloseTo(0, 6);
+    fireEvent.click(within(stage).getByRole("button", { name: "상대" }));
+    apply();
+    const partner = setPartner.mock.lastCall?.[0];
+    expect(partner?.pose.pelvisOffset[1]).toBeLessThan(-0.1);
+    expect(lowest(small, partner!.pose)).toBeCloseTo(0, 6);
+  });
+
+  it.each(["lead", "partner"] as const)("가져온 모델(%s)은 인형의 체형으로 재지 않고, 무릎을 굽힌 사진을 입혀도 있던 높이에 둔다", async (figure) => {
+    const params = STUDIO_MANNEQUIN_DEFAULT_BODY_PARAMS, pose = normalizeStudioMannequinPose({ joints: {}, pelvisOffset: [0, 0.12, 0] });
+    const imported = parseStudioMannequinImportedState({ [figure]: {
+      version: 1, calibration: "canonical-rest-v1", joints: Object.fromEntries(STUDIO_MANNEQUIN_JOINT_IDS.map((id, index) => [id, `0/${index}`])),
+      model: { id: "model-1", name: "model.glb", mime: "model/gltf-binary", byteSize: 2000, hash: `sha256:${"a".repeat(64)}`,
+        rights: { status: "unknown", commercialUse: false, attributionRequired: false }, source: "upload" },
+    } });
+    if (!imported) throw new Error("가져온 모델의 저장 형식이 맞지 않습니다.");
+    let models: StudioMannequinImportedState | undefined;
+    createScene.mockReturnValueOnce({ ...sceneHandle, importedModels: {
+      getState: () => models, hasFigure: () => true, canEditJoint: () => true, loadContext: () => ({ host: document.createElement("div") }),
+      apply: vi.fn(), remove: vi.fn(), restore: () => { models = imported; },
+    } });
+    persistenceRuntimeMocks.load.mockResolvedValueOnce({ params, pose, imported, partner: { params, pose, offset: [0.76, 0, 0], yawRad: 0 } });
+    await act(async () => { renderPanel(); });
+    await waitForPersistenceReady();
+    const stage = document.querySelector<HTMLElement>('[data-studio-mannequin-stage="true"]');
+    if (!stage) throw new Error("인형 선택 영역이 없습니다.");
+    if (figure === "partner") fireEvent.click(within(stage).getByRole("button", { name: "상대" }));
+    fireEvent.click(screen.getByRole("button", { name: "무릎을 굽힌 사진 포즈 적용" }));
+    const shown = figure === "partner" ? setPartner.mock.lastCall?.[0]?.pose : shownPose();
+    expect(shown?.joints.leftUpperLeg).toBeDefined();
+    expect(shown?.pelvisOffset).toEqual(pose.pelvisOffset);
+  });
+
+  it("다리를 잠그고 무릎을 굽힌 사진을 입히면 주인공은 잠긴 다리로 바닥을 딛고, 상대는 잠금과 상관없이 두 다리를 굽힌다", async () => {
+    const params = STUDIO_MANNEQUIN_DEFAULT_BODY_PARAMS, pose = normalizeStudioMannequinPose({ joints: {} });
+    persistenceRuntimeMocks.load.mockResolvedValueOnce({ params, pose, partner: { params, pose, offset: [0.76, 0, 0], yawRad: 0 } });
+    await act(async () => { renderPanel(); });
+    await waitForPersistenceReady();
+    fireEvent.click(screen.getByRole("button", { name: /^관절/ }));
+    for (const joint of ["leftUpperLeg", "leftLowerLeg", "leftFoot"]) {
+      fireEvent.change(screen.getByRole("combobox", { name: /관절 선택/u }), { target: { value: joint } });
+      fireEvent.click(screen.getByRole("button", { name: /선택 관절 잠금/u }));
+    }
+    fireEvent.click(screen.getByRole("button", { name: /^포즈/ }));
+    fireEvent.click(screen.getByRole("button", { name: /자동 접지 ON/ }));
+    fireEvent.click(screen.getByRole("button", { name: "무릎을 굽힌 사진 포즈 적용" }));
+    expect(shownPose().joints.leftUpperLeg).toBeUndefined();
+    expect(shownPose().joints.rightUpperLeg).toBeDefined();
+    expect(shownPose().pelvisOffset[1]).toBeCloseTo(0, 6);
+    const stage = document.querySelector<HTMLElement>('[data-studio-mannequin-stage="true"]');
+    if (!stage) throw new Error("인형 선택 영역이 없습니다.");
+    fireEvent.click(within(stage).getByRole("button", { name: "상대" }));
+    fireEvent.click(screen.getByRole("button", { name: "무릎을 굽힌 사진 포즈 적용" }));
+    const partner = setPartner.mock.lastCall?.[0]?.pose;
+    expect(partner?.joints.leftUpperLeg).toBeDefined();
+    expect(partner?.pelvisOffset[1]).toBeLessThan(-0.2);
   });
 
   it("낮은 신뢰도의 사진 포즈는 기존 마네킹 포즈를 변경하지 않는다", async () => {
