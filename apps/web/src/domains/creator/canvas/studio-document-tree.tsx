@@ -34,6 +34,29 @@ export interface StudioDocumentTreeHost {
   readonly pointsDraft: { readonly elId: string; readonly points: number[] } | null;
   readonly page: { readonly width: number; readonly height: number };
   readonly pixelRatio: number;
+  /** 지우는 중인 획과, 그 획이 지울 폴더. 폴더를 정하지 않으면 그린 것을 모두 지우도록 맨 위에 놓는다. */
+  readonly eraseDraft?: { readonly node: ReactNode; readonly folderId: string | undefined } | undefined;
+}
+
+/**
+ * 지우는 중인 획을 넣을 폴더. 같은 폴더가 여러 토막이면 가장 위에 놓인 것이다. 화면에 없는 폴더면 null이다.
+ *
+ * 보정이 걸리거나 따로 잘리는 폴더는 그려 둔 그림을 다시 쓰므로, 그 안에 넣은 획은 확정할 때까지 보이지 않는다. 그런 폴더뿐이면
+ * `"cached"`를 돌려준다.
+ */
+function findEraseFolder(
+  tree: readonly StudioLiveAdjustmentRenderTree[], folderId: string, isDrawn: StudioDocumentTreeHost["isDrawn"],
+): StudioLiveAdjustmentRenderTree | "cached" | null {
+  let found: StudioLiveAdjustmentRenderTree | "cached" | null = null;
+  for (const node of foldStudioClipRuns(tree, isDrawn)) {
+    const isCached = node.kind === "adjustment" || node.kind === "adjustment-el" || (node.kind === "folder" && node.clipBase !== undefined);
+    for (const part of node.kind === "clip-run" ? [node.base, ...node.clipped] : [node]) {
+      if (!("children" in part)) continue;
+      const inside = part.kind === "folder" && part.folder.id === folderId ? part : findEraseFolder(part.children, folderId, isDrawn);
+      if (inside) found = isCached ? "cached" : inside;
+    }
+  }
+  return found;
 }
 
 /** 노드를 그리는 자리. */
@@ -49,12 +72,16 @@ interface Place {
 const NORMAL = "source-over";
 
 export function renderStudioDocumentTree(tree: readonly StudioLiveAdjustmentRenderTree[], host: StudioDocumentTreeHost): ReactNode[] {
+  const { eraseDraft } = host;
+  const eraseFolder = eraseDraft?.folderId === undefined ? "cached" : findEraseFolder(tree, eraseDraft.folderId, host.isDrawn);
+
   /** 자를 기준은 보지 않고 노드 자신만 그린다. */
   const renderBare = (node: StudioClipRunNode, { neutral, maskPrefix, sized }: Place, composite = neutral ? NORMAL : undefined): ReactNode => {
     if (node.kind === "folder") {
       return (
         <StudioCompositeFolderGroup key={node.id} composite={composite ?? studioRenderTreeComposite(node)} opacity={node.folder.opacity}>
           {renderNodes(node.children, { neutral: false, maskPrefix, sized: true })}
+          {node === eraseFolder && !maskPrefix ? eraseDraft?.node : null}
         </StudioCompositeFolderGroup>
       );
     }
@@ -139,5 +166,7 @@ export function renderStudioDocumentTree(tree: readonly StudioLiveAdjustmentRend
       ? layBlended(node.id, studioRenderTreeComposite(node.base), place, (at) => renderRun(node, at))
       : layBlended(node.id, studioRenderTreeComposite(node), place, (at) => renderNode(node, at))));
 
-  return renderNodes(tree, { neutral: false, maskPrefix: "", sized: false });
+  const drawn = renderNodes(tree, { neutral: false, maskPrefix: "", sized: false });
+  // 폴더가 화면에 없으면 고른 레이어에 그림이 없는 것이라, 지워 보일 것도 없다.
+  return eraseDraft && eraseFolder === "cached" ? [...drawn, <Fragment key="erase-draft">{eraseDraft.node}</Fragment>] : drawn;
 }

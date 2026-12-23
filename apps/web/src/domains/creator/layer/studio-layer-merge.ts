@@ -9,6 +9,7 @@
 import { findGroup, isEffectivelyHidden, isEffectivelyLocked, type LayerGroup, type LayerItemLike } from "./layers";
 import { studioCompositePathOf } from "./studio-clip-base";
 import { isWithinOneCompositeFolder } from "./studio-composite-folders";
+import { isStudioEraseFolder } from "./studio-layer-erase-scope";
 
 import type { StudioCompositeFolder } from "@toonstudio/contracts/studio-composite-folder";
 
@@ -128,8 +129,12 @@ function planFromIndices(
     zIndex,
   }));
   const removeIds = sources.map((source) => source.id);
-  if (!isWithinOneCompositeFolder(sorted.map((zIndex) => items[zIndex]!), groups)) {
-    return { ok: false, reason: "한 장으로 합쳐 얹는 폴더 안팎의 레이어는 함께 합칠 수 없어요. 같은 폴더의 레이어만 고르거나 폴더를 ‘통과’로 바꿔 주세요." };
+  const chosen = sorted.map((zIndex) => items[zIndex]!);
+  if (!isWithinOneCompositeFolder(chosen, groups)) {
+    const erased = chosen.map(({ groupId }) => findGroup(groups, groupId)).find((group) => group && studioCompositePathOf(group)?.some(isStudioEraseFolder));
+    return { ok: false, reason: erased
+      ? `«${erased.name}» 레이어는 지우개를 써서 다른 레이어와 합칠 수 없어요. 합치면 아래 그림까지 지워져요.`
+      : "한 장으로 합쳐 얹는 폴더 안팎의 레이어는 함께 합칠 수 없어요. 같은 폴더의 레이어만 고르거나 폴더를 ‘통과’로 바꿔 주세요." };
   }
   const { groupId } = items[sorted[0]!]!;
   const group = findGroup(groups, groupId);

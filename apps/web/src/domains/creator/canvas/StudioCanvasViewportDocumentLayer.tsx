@@ -68,11 +68,13 @@ export function StudioCanvasViewportDocumentLayer({
   drawingRef,
   effScale,
   endLiveResourceEdit,
+  eraseDraft,
+  eraseScope,
   filterMaskPaintArmed,
   frameAnimOpen,
   frameAnimTargetId,
   groupMovementBlockedIds,
-  groups,
+  groups: pageGroups,
   healCloneArmed,
   historyBrushArmed,
   isCanvasGroupDragActive,
@@ -120,6 +122,8 @@ export function StudioCanvasViewportDocumentLayer({
   webtoonTheme,
   wetMixArmed,
 }: StudioCanvasViewportDocumentLayerProps) {
+                // 지우개를 든 동안에는 지울 레이어를 미리 따로 합성한다.
+                const groups = eraseScope?.groups ?? pageGroups;
                 const selectionEnabled = canSelectStudioCanvasElement({
                   activeSurfaceReviewLocked, canvasInteractionBlocked, commentPinArmed,
                   tool, advancedFillArmed, autoColorScribbleCanvasArmed, pixelToolArmed,
@@ -808,7 +812,7 @@ export function StudioCanvasViewportDocumentLayer({
                 });
                 const mainEls = renderStudioDocumentTree(renderTree, {
                   renderElement: renderWithOwnMask, isDrawn: isDrawnHere, elementRevision, contextRevision, underlay: masterUnderlay, pointsDraft: nodeEditDraft,
-                  page, pixelRatio,
+                  page, pixelRatio, eraseDraft: { node: eraseDraft, folderId: eraseScope?.folderId },
                 });
                 return (
                   <>

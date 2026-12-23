@@ -6,6 +6,8 @@
  */
 import { useCallback, useEffect, useState, useSyncExternalStore, type SetStateAction } from "react";
 
+import { setStudioPenErases, useStudioPenErases } from "./studio-pen-erase-store";
+
 import type { DrawMode } from "../workspace/editor-tool-model";
 
 let active = false;
@@ -48,12 +50,15 @@ export function useStudioPaintColorState(initial: string) {
 /** 펜이 아닌 도구로 옮기면 끈다. 나중에 펜으로 돌아왔을 때 모르는 사이에 지우지 않게 한다. */
 export function useStudioTransparentColorToolSync(tool: string, drawMode: DrawMode): void {
   useEffect(() => {
-    if (tool !== "draw" || drawMode !== "pen") setStudioTransparentColorActive(false);
+    if (tool === "draw" && drawMode === "pen") return;
+    setStudioTransparentColorActive(false);
+    setStudioPenErases(false);
   }, [tool, drawMode]);
 }
 
-/** 화면 표면을 고를 때 쓸 그리기 방식. 투명색으로 칠하는 동안에는 지우개처럼 본문에서 바로 지워져야 한다. */
+/** 화면 표면을 고를 때 쓸 그리기 방식. 투명색으로 칠하거나 펜의 뒤쪽으로 지우는 동안에는 지우개처럼 본문에서 바로 지워져야 한다. */
 export function useStudioSurfaceDrawMode(tool: string, drawMode: DrawMode): DrawMode {
   const transparent = useStudioTransparentColorActive();
-  return transparent && tool === "draw" && drawMode === "pen" ? "eraser" : drawMode;
+  const penErases = useStudioPenErases();
+  return (transparent || penErases) && tool === "draw" && drawMode === "pen" ? "eraser" : drawMode;
 }

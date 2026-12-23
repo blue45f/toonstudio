@@ -33,6 +33,7 @@ import {
   stripStudioPendingStrokeEchoes,
   type StudioPagesHistoryAppendResult,
 } from "../workspace/pending-stroke-durability";
+import { studioErasedLayerPatch } from "../layer/studio-layer-erase-scope";
 import {
   STUDIO_PROJECT_MAX_CANVAS_HEIGHT,
 } from "../project/project-file";
@@ -43,6 +44,7 @@ import {
   studioWorkAssetDocumentSourceTransitionReason,
   studioWorkAssetSourceTransitionReason,
 } from "../project/work-asset-edit-guard";
+import type { LayerGroup } from "../layer/layers";
 import type { StudioCollaborationWiringContext } from "../live/studio-collaboration-wiring";
 import type { StudioCrdtDocument } from "../live/studio-crdt-document";
 import type { StudioLiveDynamicBrushOverlayRenderer } from "../live/studio-live-dynamic-brush-overlay";
@@ -179,6 +181,7 @@ export interface StudioDeferredStrokeCommitEngineContext extends Pick<
 }
 export interface StudioDeferredStrokeBatchCommitInput {
   readonly baseElements: El[];
+  readonly baseGroups: readonly LayerGroup[] | undefined;
   readonly batch: PendingStrokeCommitBatch;
   readonly commit: StudioDeferredStrokeCommitEngine["commit"];
   readonly document: StudioCrdtDocument | null;
@@ -188,6 +191,7 @@ export interface StudioDeferredStrokeBatchCommitInput {
 /** Commit one retained batch and finalize any CRDT strokes that are still marked as drawing. */
 export function commitStudioDeferredStrokeBatch({
   baseElements,
+  baseGroups,
   batch,
   commit,
   document,
@@ -195,7 +199,7 @@ export function commitStudioDeferredStrokeBatch({
 }: StudioDeferredStrokeBatchCommitInput): boolean {
   const committed = commit(
     mergeStudioPendingStrokeElements(baseElements, batch.strokes),
-    undefined,
+    studioErasedLayerPatch(baseGroups, baseElements, batch.strokes),
     batch.pageId,
   );
   if (!committed) return false;

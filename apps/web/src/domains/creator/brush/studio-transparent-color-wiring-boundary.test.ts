@@ -28,7 +28,10 @@ describe("투명색으로 칠하기 연결", () => {
     const stage = source("../canvas/StudioCanvasViewportStageHost.tsx");
     const mainLayer = stage.slice(stage.indexOf("<Layer ref={mainLayerRef}>"), stage.indexOf("<StudioCanvasViewportToolLayers "));
     const documentAt = mainLayer.indexOf("<StudioCanvasViewportDocumentLayer ");
-    const draftAt = mainLayer.indexOf("<StudioBrushEraseLiveDraft ");
+    const draftAt = mainLayer.indexOf("eraseDraft");
+    // 문서를 다른 화면이 그릴 때만 여기서 그리고, 아니면 문서 레이어가 지울 레이어 안에 넣어 그린다.
+    expect(stage).toContain("eraseDraft, eraseScope,");
+    expect(source("../canvas/StudioEraseLiveDraft.tsx")).toContain("<StudioBrushEraseLiveDraft ");
     // 따라 그리기 안내와 선택 표시는 지우지 않으므로 그보다 먼저 그린다.
     expect(documentAt).toBeGreaterThan(0);
     expect(draftAt).toBeGreaterThan(documentAt);

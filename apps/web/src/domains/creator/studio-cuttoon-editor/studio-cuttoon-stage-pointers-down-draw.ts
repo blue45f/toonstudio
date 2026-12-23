@@ -23,6 +23,7 @@ import { getStudioPenButtonPolicySnapshot } from "../brush/studio-pen-button-pol
 import { beginStudioStrokePointerSession } from "../brush/studio-pen-pointer-session";
 import { getStudioStylusPressureProfileSnapshot } from "../brush/studio-stylus-pressure-profile-store";
 import { isStudioTransparentColorActive } from "../brush/studio-transparent-color-store";
+import { setStudioPenErases } from "../brush/studio-pen-erase-store";
 import { getStudioRebelleEnvironment } from "../brush/studio-rebelle-physics-store";
 import { resolveStudioWetPaperStrokeEnvironment } from "../brush/wet-paper/studio-watercolor-settled-surface";
 import { requireStudioDrawingPointerTransport } from "../brush/studio-drawing-pointer-transport";
@@ -116,7 +117,10 @@ export function bindStudioCuttoonStagePointersDownDraw(
       );
       const strokeInputOpacity = momentaryPenEraser ? 1 : brushOpacity;
       const stylusPressureProfile = getStudioStylusPressureProfileSnapshot();
-      if (momentaryPenEraser) pointerSample.preventDefault();
+      if (momentaryPenEraser) {
+        pointerSample.preventDefault();
+        setStudioPenErases(true);
+      }
       // Capture the frame-clock anchor alongside pointerdown, before CRDT/render setup can add
       // device-dependent latency. The pump later maps this elapsed time back to the event clock.
       const pointerDownFrameTimeStamp =

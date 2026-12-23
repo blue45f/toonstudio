@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { createStudioDrawingShortcutNoticeStore } from "./studio-drawing-shortcut-notice-store";
+import { createStudioDrawingShortcutNoticeStore, studioDrawingShortcutNoticeMs } from "./studio-drawing-shortcut-notice-store";
 
 describe("studio drawing shortcut notice store", () => {
   it("keeps snapshots stable and does not extend a duplicate active notice", () => {
@@ -48,4 +48,9 @@ describe("studio drawing shortcut notice store", () => {
     expect(store.clear(repeatedAfterDismissal!.id)).toBe(true);
     expect(listener).toHaveBeenCalledTimes(4);
   });
+});
+
+it("짧은 안내는 금방 걷고, 긴 문장은 읽을 만큼 남긴다", () => {
+  expect(studioDrawingShortcutNoticeMs("펜")).toBe(1_400);
+  expect(studioDrawingShortcutNoticeMs("가".repeat(70))).toBe(5_600);
 });

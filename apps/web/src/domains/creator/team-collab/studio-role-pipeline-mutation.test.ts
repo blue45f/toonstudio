@@ -6,7 +6,7 @@ import type { DrawEl, FrameEl } from "../studio-element-model";
 import { planStudioDrawPointerStart } from "../brush/studio-draw-pointer-start-plan";
 import { createStudioScopedWriteFixture } from "./studio-scoped-write.test-fixture";
 import { bindStudioScopedWriteAuthority } from "./studio-scoped-write-authority";
-import { admitStudioScopedDrawStart, admitStudioScopedPagesCommit, assertStudioScopedDrawContinuation } from "./studio-scoped-write-mutation";
+import { admitStudioScopedDrawStart, admitStudioScopedPagesCommit, assertStudioScopedDrawContinuation, canPatchStudioLayers } from "./studio-scoped-write-mutation";
 import { createStudioCrdtTransitionPublisher } from "../studio-cuttoon-editor/runtime/createStudioCrdtTransitionPublisher";
 import { StudioCrdtDocument } from "../live/studio-crdt-document";
 import { studioDrawElementToCrdtStroke } from "../live/studio-crdt-page-bridge";
@@ -68,6 +68,19 @@ function deferredEditor(fullEdit: boolean) {
     history, reportError: e.reportError, lockMessage: () => "잠금" });
   return { ...e, document, fresh, next, first, capture, commit, dispose: () => { unbindLive?.(); e.unbind(); document.destroy(); } };
 }
+
+it("맡은 범위에만 쓰는 참여자는 획에 레이어 설정을 얹으면 거절되므로, 획만 저장하게 한다", () => {
+  const scoped = deferredEditor(false);
+  try {
+    const groups = [{ id: "line", name: "선화", compositePath: [{ id: "erase:line" }] }];
+    expect(scoped.commit(scoped.page, { ...scoped.next, groups })).toBe(false);
+    expect(scoped.commit(scoped.page, scoped.next)).toBe(true);
+    expect(canPatchStudioLayers(scoped.owner)).toBe(false);
+  } finally { scoped.dispose(); }
+  const mapped = editor();
+  try { expect(canPatchStudioLayers(mapped.owner)).toBe(false); } finally { mapped.unbind?.(); }
+  expect(canPatchStudioLayers({ current: { locked: false } })).toBe(true);
+});
 
 describe("전체 편집자의 명시 매핑 원고 경계", () => {
   it("opt-in OFF에서는 기존 전체 편집을 보존하고 전역 잠금을 올리지 않는다", () => {

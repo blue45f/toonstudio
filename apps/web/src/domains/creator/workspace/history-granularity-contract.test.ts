@@ -134,7 +134,7 @@ describe("E — 지연 커밋 배치는 획 개수만큼의 히스토리 항목�
       "const completedStrokes = [...(merged?.strokes ?? []), finished]",
     );
     const commitIndex = immediate.indexOf(
-      "const committed = commit(committedElements, undefined, activePage.id)",
+      "const committed = commit(committedElements, layerPatch, activePage.id)",
     );
     const expandIndex = immediate.indexOf("expandDeferredStrokeCommitHistory({");
     expect(commitIndex).toBeGreaterThanOrEqual(0);

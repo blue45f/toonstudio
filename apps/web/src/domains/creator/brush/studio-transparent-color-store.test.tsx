@@ -3,6 +3,7 @@
 import { act, cleanup, render, renderHook, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { setStudioPenErases } from "./studio-pen-erase-store";
 import {
   isStudioTransparentColorActive,
   planStudioTransparentColorToggle,
@@ -19,6 +20,7 @@ import type { DrawMode } from "../workspace/editor-tool-model";
 afterEach(() => {
   cleanup();
   setStudioTransparentColorActive(false);
+  setStudioPenErases(false);
 });
 
 function Probe() {
@@ -88,6 +90,19 @@ describe("투명색으로 칠하기 상태", () => {
       rerender(next);
       expect(isStudioTransparentColorActive()).toBe(false);
     }
+  });
+
+  it("펜의 뒤쪽으로 지우는 동안에도 지우개일 때와 같은 표면을 쓰고, 펜이 아닌 도구로 옮기면 돌아온다", () => {
+    const start: { tool: string; drawMode: DrawMode } = { tool: "draw", drawMode: "pen" };
+    const { result, rerender } = renderHook(({ tool, drawMode }) => {
+      useStudioTransparentColorToolSync(tool, drawMode);
+      return useStudioSurfaceDrawMode(tool, drawMode);
+    }, { initialProps: start });
+    act(() => setStudioPenErases(true));
+    expect(result.current).toBe("eraser");
+    rerender({ tool: "select", drawMode: "pen" });
+    rerender(start);
+    expect(result.current).toBe("pen");
   });
 
   it("펜으로 투명색을 칠하는 동안에만 화면이 지우개일 때와 같은 표면을 쓴다", () => {
