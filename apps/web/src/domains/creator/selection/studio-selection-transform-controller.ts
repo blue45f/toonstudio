@@ -1,3 +1,5 @@
+import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
+
 import {
   alignStudioSelection,
   type StudioAlignMode,
@@ -12,15 +14,16 @@ import {
 import { setStudioLayerOpacity, studioSelectedLayer } from "../layer/studio-layer-opacity";
 import {
   planStudioSelectionFlip,
-  planStudioSelectionQuarterTurn,
-  planStudioSelectionShear,
   selectStudioFigmaDesignTargets,
 } from "../workspace/autolayout-selection-ux";
 import { planStudioMultiSelectionLayoutPatch } from "./selection-transform-multi";
 import { planStudioSelectionLayoutPatch } from "./selection-transform-single";
+import { planStudioSelectionQuarterTurn, planStudioSelectionShear } from "./studio-selection-turn";
 
 import type { El } from "../studio-element-model";
 import type { StudioFigmaSelectionLayoutPatch } from "./selection-transform-contract";
+
+const say = (ko: string, en: string): string => translateBilingualPair("studio.selectionTransform", ko, en);
 
 export interface StudioSelectionTransformOptions {
   elements: El[];
@@ -130,11 +133,11 @@ export function useStudioSelectionTransform(options: StudioSelectionTransformOpt
     );
     if (!next) return;
     if (next.every((element, index) => element === elements[index])) {
-      announceDrawingShortcut("이 선택은 반전할 수 없어요 · 이미지나 여러 요소를 골라 보세요");
+      announceDrawingShortcut(say("이 선택은 반전할 수 없어요 · 이미지나 여러 요소를 골라 보세요", "This selection can't be flipped · Pick an image or several items"));
       return;
     }
     if (!commit(next)) return;
-    announceDrawingShortcut(axis === "horizontal" ? "좌우 반전" : "상하 반전");
+    announceDrawingShortcut(axis === "horizontal" ? say("좌우 반전", "Flipped left to right") : say("상하 반전", "Flipped top to bottom"));
   }
 
   function rotateSelectedQuarter() {
@@ -148,11 +151,12 @@ export function useStudioSelectionTransform(options: StudioSelectionTransformOpt
       setError("잠긴 레이어는 돌릴 수 없어요. 잠금을 해제한 뒤 다시 시도하세요.");
       return;
     }
-    const next = planStudioSelectionQuarterTurn(elements, targets.map((element) => element.id));
-    if (!next) return;
-    if (next.every((element, index) => element === elements[index])) return;
-    if (!commit(next)) return;
-    announceDrawingShortcut(targets.length > 1 ? `${targets.length}개 요소를 90° 돌렸어요` : "90° 회전");
+    const plan = planStudioSelectionQuarterTurn(elements, targets.map((element) => element.id));
+    if (plan.kind === "refused") { announceDrawingShortcut(plan.reason); return; }
+    if (!commit(plan.next)) return;
+    announceDrawingShortcut(targets.length > 1
+      ? say("{count}개 요소를 90° 돌렸어요", "Turned {count} items 90°").replace("{count}", String(targets.length))
+      : say("90° 회전", "Turned 90°"));
   }
 
   function shearSelected() {
@@ -166,14 +170,12 @@ export function useStudioSelectionTransform(options: StudioSelectionTransformOpt
       setError("잠긴 레이어는 기울일 수 없어요. 잠금을 해제한 뒤 다시 시도하세요.");
       return;
     }
-    const next = planStudioSelectionShear(elements, targets.map((element) => element.id));
-    if (!next) return;
-    if (next.every((element, index) => element === elements[index])) {
-      announceDrawingShortcut("더 기울일 수 없어요 · 가로 기울임은 60°까지예요");
-      return;
-    }
-    if (!commit(next)) return;
-    announceDrawingShortcut(targets.length > 1 ? `${targets.length}개 요소를 가로로 기울였어요` : "가로 기울임");
+    const plan = planStudioSelectionShear(elements, targets.map((element) => element.id));
+    if (plan.kind === "refused") { announceDrawingShortcut(plan.reason); return; }
+    if (!commit(plan.next)) return;
+    announceDrawingShortcut(targets.length > 1
+      ? say("{count}개 요소를 가로로 기울였어요", "Slanted {count} items").replace("{count}", String(targets.length))
+      : say("가로 기울임", "Slanted"));
   }
 
   function applyFigmaSelectionLayoutPatch(patch: StudioFigmaSelectionLayoutPatch) {
