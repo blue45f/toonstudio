@@ -32,7 +32,7 @@ const UP = new THREE.Vector3(0, 1, 0);
 
 function poseModel(vrm: VRM, id: string) {
   const pose = POSES.get(id);
-  if (!pose || !applyPoseToVrm(vrm, retargetStudioVrmPresetPose(vrm, pose.bones), pose.yOffset ?? 0)) {
+  if (!pose || !applyPoseToVrm(vrm, retargetStudioVrmPresetPose(vrm, pose.bones), 0)) {
     throw new Error(`작업실 포즈를 적용할 수 없어요 (${id}).`);
   }
   vrm.springBoneManager?.reset();

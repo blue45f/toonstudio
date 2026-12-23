@@ -107,7 +107,7 @@ async function review(id: string) {
     for (const poseId of ["default", "wave", "sit", "run"]) {
       const preset = POSE_PRESETS.find((pose) => pose.id === poseId);
       if (!preset) throw new Error(`Missing production preset ${poseId}`);
-      applyPoserVisualState(vrm, { bones: preset.bones, yOffset: preset.yOffset });
+      applyPoserVisualState(vrm, { bones: preset.bones, yOffset: 0 });
       vrm.update(0);
       vrm.scene.updateMatrixWorld(true);
       const points = sampledPositions(meshes);
@@ -122,7 +122,7 @@ async function review(id: string) {
       builtinPoses.push({ poseId, maxVertexDelta: delta, rightHand: hand.toArray(), rightShoulder: shoulder.toArray(), ...await captureModel(vrm) });
     }
     const neutral = POSE_PRESETS.find((pose) => pose.id === "default")!;
-    applyPoserVisualState(vrm, { bones: neutral.bones, yOffset: neutral.yOffset });
+    applyPoserVisualState(vrm, { bones: neutral.bones, yOffset: 0 });
     vrm.update(0);
     vrm.scene.updateMatrixWorld(true);
     const capture = await captureModel(vrm);

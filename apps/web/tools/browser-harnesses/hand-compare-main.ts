@@ -157,7 +157,7 @@ async function loadVrm(url: string): Promise<VRM> {
 function applyNaturalIdle(vrm: VRM, characterId: string) {
   const pose = pickNaturalIdlePose(characterId);
   // Single path: applyPoseToVrm already runs fingers + one palm pass (same as Studio).
-  applyPoseToVrm(vrm, retargetStudioVrmPresetPose(vrm, pose.bones as PoseBoneMap), pose.yOffset ?? 0);
+  applyPoseToVrm(vrm, retargetStudioVrmPresetPose(vrm, pose.bones as PoseBoneMap), 0);
   vrm.humanoid?.update();
   vrm.scene.updateMatrixWorld(true);
   return pose;

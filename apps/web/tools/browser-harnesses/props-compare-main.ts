@@ -301,7 +301,7 @@ async function selectCharacter(id: string, url: string, name: string) {
     const bones = pose.bones as PoseBoneMap;
 
     // Production order: stripped body pose → metrics → auto-grip → finger authority → palm twist.
-    applyPoseToVrm(vrm, retargetStudioVrmPresetPose(vrm, stripFingerBones(bones)), pose.yOffset ?? 0, undefined, {
+    applyPoseToVrm(vrm, retargetStudioVrmPresetPose(vrm, stripFingerBones(bones)), 0, undefined, {
       skipPalmCorrect: true,
     });
     const metrics = measureVrmPropRigMetrics(vrm);

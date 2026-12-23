@@ -117,7 +117,7 @@ function pose(vrm: VRM) {
   prepareStudioVrmExpressionContours(vrm);
   vrm.update(0);
   const idle = NATURAL_IDLE_POSES[0];
-  if (!idle || !applyPoseToVrm(vrm, retargetStudioVrmPresetPose(vrm, idle.bones), idle.yOffset ?? 0)) {
+  if (!idle || !applyPoseToVrm(vrm, retargetStudioVrmPresetPose(vrm, idle.bones), 0)) {
     throw new Error("촬영할 캐릭터의 기본 자세를 잡지 못했어요.");
   }
   vrm.springBoneManager?.reset();
