@@ -144,7 +144,7 @@ export interface UseStudioPageClipboardOptions {
   readonly masterEditModeRef: RefObject<boolean>;
   readonly captureStudioMutationTicket: () => StudioEditorMutationTicket;
   readonly canApplyStudioMutation: (ticket: StudioEditorMutationTicket) => boolean;
-  readonly deleteLayerElements: (ids: string[]) => boolean;
+  readonly deleteLayerElements: (ids: string[], keepGroups?: boolean) => boolean;
   readonly commit: (
     nextElements: El[],
     extraPatch?: Partial<Omit<PageState, "id" | "elements">>,
@@ -310,7 +310,7 @@ export function useStudioPageClipboard({
     const captured = captureSelectedStudioClipboard();
     if (!captured) return false;
     persistStudioClipboardPayload(captured.payload);
-    if (!deleteLayerElements(captured.memberIds)) return false;
+    if (!deleteLayerElements(captured.memberIds, false)) return false; // 레이어째 옮기는 일이므로 빈 레이어를 남기지 않는다.
     announceDrawingShortcut("잘라내기");
     return true;
   }

@@ -24,6 +24,8 @@ export interface StudioLayerQuickCreateBarProps {
   readonly groups: readonly LayerGroup[];
   readonly disabled: boolean;
   readonly onCreateLayer: (name: string) => void;
+  /** 지금 레이어 안에 그리고 있을 때만 준다. 대상을 비워 레이어 밖에 그리게 한다. */
+  readonly onLeaveLayer?: () => void;
 }
 
 /**
@@ -35,6 +37,7 @@ export function StudioLayerQuickCreateBar({
   groups,
   disabled,
   onCreateLayer,
+  onLeaveLayer,
 }: StudioLayerQuickCreateBarProps) {
   const bt = useBilingual("studio.layerQuickCreate");
   return (
@@ -58,6 +61,20 @@ export function StudioLayerQuickCreateBar({
         <Plus size={14} aria-hidden />
         <span>{bt("새 그리기 그룹", "New drawing group")}</span>
       </button>
+      {onLeaveLayer ? (
+        <button
+          type="button"
+          disabled={disabled}
+          onClick={onLeaveLayer}
+          className={cn(
+            "inline-flex min-h-11 items-center justify-center rounded-md border border-line bg-card px-3 text-xs font-medium text-fg-2 transition-colors duration-150 [word-break:keep-all] hover:border-accent/50 hover:bg-raised hover:text-fg disabled:cursor-not-allowed disabled:opacity-40 motion-reduce:transition-none",
+            coarseTarget,
+            focusRing,
+          )}
+        >
+          {bt("레이어 밖에 그리기", "Draw outside layers")}
+        </button>
+      ) : null}
       <details data-testid="layer-quick-presets-details" className="group min-w-0 flex-1">
         <summary
           className={cn(

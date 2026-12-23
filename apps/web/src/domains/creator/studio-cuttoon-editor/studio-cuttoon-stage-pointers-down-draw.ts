@@ -27,7 +27,7 @@ import { getStudioRebelleEnvironment } from "../brush/studio-rebelle-physics-sto
 import { resolveStudioWetPaperStrokeEnvironment } from "../brush/wet-paper/studio-watercolor-settled-surface";
 import { requireStudioDrawingPointerTransport } from "../brush/studio-drawing-pointer-transport";
 import { studioDrawElementToCrdtStroke } from "../live/studio-crdt-draw-bridge";
-import { setStudioActiveDrawingGroupId } from "../layer/studio-active-layer-target-store";
+import { resolveStudioDrawingTarget } from "../layer/studio-active-layer-target-store";
 import { resolveActiveStudioAdvancedRuler } from "../workspace/advanced-ruler-document";
 import {
   setStudioStrokeFocusActivity,
@@ -44,6 +44,7 @@ import { planStudioStageDownStrokeInterruption } from "./studio-cuttoon-stroke-i
 import {
   buildStudioDownDrawBackdropBoundaryInput,
   initializeStudioDownDrawStrokeFilters,
+  refuseHiddenDrawingTarget,
   snapStudioDownDrawInitialShapeOrigin,
 } from "./studio-cuttoon-stage-pointers-down-draw-helpers";
 import type { StudioCuttoonStagePointersHost } from "./studio-cuttoon-stage-pointers-types";
@@ -63,7 +64,7 @@ export function bindStudioCuttoonStagePointersDownDraw(
     drawingInkTimeOriginRef, drawingInputSettingsRef, drawingLastAuthoritativePointerRef,
     drawingPointerTransportRef, drawingPracticeTargetGroupId, drawingRef, effScale,
     endLiveResourceEdit, flushPendingStrokeCommitsRef, flushScrollViewportCommitRef, isRealtimeTeamSession, isSpacePressed,
-    isometricAngleDeg, isometricAxisRayRef, isometricGridActive, marqueeStartRef,
+    isometricAngleDeg, isometricAxisRayRef, isometricGridActive, marqueeStartRef, masterEditMode,
     perspectiveGuideSnapRef, perspectiveRayRef, perspectiveRulerActive, postCorrection,
     preserveCorners, pressureCurve, pressureMinSize, quickShapeActive, scheduleLiveDrawPressure,
     selected, setActiveGroupId, setError, setMarqueeIds, setSelectedId, settleZoomGestureRef,
@@ -144,6 +145,13 @@ export function bindStudioCuttoonStagePointersDownDraw(
       } else if (interruptionPlan.action === "discard-stale-and-proceed") {
         discardDrawingPointerSession();
       }
+
+      // 레이어 패널이 «그리기 대상»으로 보여 주는 레이어. `activeGroupIdRef`는 캔버스 선택이 그룹 안에 들어가
+      // 있는지를 나타내고 원고 기록이 바뀔 때마다 풀리므로, 대상으로 읽으면 획이 레이어 밖에 저장된다.
+      const drawingTarget = drawingPracticeTargetGroupId || masterEditMode
+        ? null
+        : resolveStudioDrawingTarget(activePage?.groups);
+      if (refuseHiddenDrawingTarget(drawingTarget, setError)) return;
 
       if (flushScrollViewportCommitRef?.current) {
         flushScrollViewportCommitRef.current();
@@ -263,16 +271,7 @@ export function bindStudioCuttoonStagePointersDownDraw(
       const { causalInitialSample, causalInputPlan, pressure, stylus } = drawStartPlan;
       let next = drawStartPlan.element;
       next = routeStudioDrawingPracticeStroke(next, drawingPracticeTargetGroupId);
-      if (!drawingPracticeTargetGroupId && !next.groupId && activeGroupIdRef?.current) {
-        const pageGroups = Array.isArray(activePage?.groups) ? activePage.groups : [];
-        const targetGroup = pageGroups.find(
-          (group: { id: string; locked?: boolean }) =>
-            group.id === activeGroupIdRef?.current && group.locked !== true,
-        );
-        if (targetGroup) {
-          next = { ...next, groupId: targetGroup.id };
-        }
-      }
+      if (drawingTarget && !next.groupId) next = { ...next, groupId: drawingTarget.id };
       const linked3dCorrection =
         !isRealtimeTeamSession && strokeDrawMode === "pen"
           ? createStudioLinked3dCorrectionProvenance(activePage.linked3dRender, selected?.id)
@@ -426,7 +425,6 @@ export function bindStudioCuttoonStagePointersDownDraw(
       setMarqueeIds([]);
       if (activeGroupIdRef) activeGroupIdRef.current = null;
       setActiveGroupId?.(null);
-      setStudioActiveDrawingGroupId(null);
       if (!isSpacePressed) {
         const pos = e.target.getStage()?.getRelativePointerPosition();
         if (pos) {

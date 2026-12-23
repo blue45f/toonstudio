@@ -34,7 +34,7 @@ import { studioShared3dStageCollectionEntries } from "../contracts/studio-shared
 
 import { applyStudioLayerClipDrop } from "./studio-layer-drag";
 import { createStudioLayerMergeSources } from "./studio-layer-merge-source";
-import { setStudioActiveDrawingGroupId } from "./studio-active-layer-target-store";
+import { resolveStudioDrawingTarget, setStudioActiveDrawingGroupId } from "./studio-active-layer-target-store";
 import {
   applyStudioLayerMergePlan,
   planStudioLayerFlattenVisible,
@@ -111,7 +111,7 @@ export interface StudioLayerOperations {
   ) => Promise<void>;
   readonly applyExtendedBlendMergeDown: () => Promise<void>;
   readonly handleLayerNavigatorAction: (action: StudioLayerNavigatorAction) => void;
-  readonly deleteLayerElements: (ids: readonly string[]) => boolean;
+  readonly deleteLayerElements: (ids: readonly string[], keepGroups?: boolean) => boolean;
   readonly addLayerGroup: (seedElId?: string) => boolean;
   readonly groupSelectedElements: () => boolean;
   readonly completeSelectedGroupId: () => string | null;
@@ -343,7 +343,6 @@ export function createStudioLayerOperations(
     if (activeGroupIdRef.current === groupId) {
       activeGroupIdRef.current = null;
       setActiveGroupId(null);
-      setStudioActiveDrawingGroupId(null);
     }
   }
   // 요소를 그룹에 넣기/빼기(연속성 유지). groupId=undefined면 그룹에서 제거.
@@ -595,7 +594,6 @@ export function createStudioLayerOperations(
           announceDrawingShortcut(`${group.name} 그리기 대상`);
         } else if (seedIds.length > 0) {
           applyGroupSelectionState({ ...selectionShapeForIds(seedIds), activeGroupId: null });
-          setStudioActiveDrawingGroupId(null);
         }
         return;
       }
@@ -787,7 +785,7 @@ export function createStudioLayerOperations(
         if (!masterEditMode) deleteLayerGroup(action.groupId);
         return;
       case "delete-items": {
-        deleteLayerElements(action.ids, action.keepGroups);
+        deleteLayerElements(action.ids, action.keepGroups ?? false);
         return;
       }
     }
@@ -795,7 +793,8 @@ export function createStudioLayerOperations(
 
   // 삭제 버튼·Delete 키·퀵 액션·내비게이터가 모두 같은 명시적 삭제 정책을 사용한다. 잠금은
   // 이동/변형을 막지만 사용자가 직접 요청한 삭제는 허용하며, 실제로 제거된 ID의 타임라인만 함께 지운다.
-  function deleteLayerElements(ids: readonly string[], keepGroups = false) {
+  // `keepGroups`를 주지 않으면 비게 된 그룹은 치우되, 작가가 그리던 레이어만은 이어 그릴 수 있게 남긴다.
+  function deleteLayerElements(ids: readonly string[], keepGroups?: boolean) {
     if (activeSurfaceReviewLocked) {
       setError(frozenStatus6Text("studio.frozenStatus6.layerOps.reviewLockedDelete", "이 페이지는 검토 잠금 상태예요. 잠금을 해제한 뒤 레이어를 삭제해 주세요."));
       return false;
@@ -844,6 +843,7 @@ export function createStudioLayerOperations(
         .map((element) => element.groupId as string)
     );
     const emptyAfterRemoval = new Set(keepGroups ? [] : emptyGroupIds(nextItems, groups));
+    if (keepGroups === undefined) emptyAfterRemoval.delete(resolveStudioDrawingTarget(groups)?.id ?? "");
     const groupsEmptiedByRemoval = new Set(
       [...removedGroupIds].filter((groupId) => emptyAfterRemoval.has(groupId))
     );
@@ -874,7 +874,6 @@ export function createStudioLayerOperations(
       // 다음 클릭이 "유령 그룹" 내부 선택처럼 동작한다.
       activeGroupIdRef.current = null;
       setActiveGroupId(null);
-      setStudioActiveDrawingGroupId(null);
     }
     if (selectedId && idSet.has(selectedId)) setSelectedId(null);
     setMarqueeIds((current) => current.filter((id) => !idSet.has(id)));

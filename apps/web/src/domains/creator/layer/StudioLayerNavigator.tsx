@@ -1259,6 +1259,7 @@ export function StudioLayerNavigator({
           groups={availableGroups}
           disabled={readOnly || groupingDisabled || filterActive}
           onCreateLayer={(name) => onAction({ type: "create-group", seedIds: [], name, activateForDrawing: true })}
+          onLeaveLayer={availableGroups.some((group) => group.id === effectiveActiveGroupId && !group.locked) ? () => onAction({ type: "activate-group", groupId: null }) : undefined}
         />
 
         {selectionOwnership.bannerLabel ? (

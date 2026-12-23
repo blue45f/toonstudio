@@ -1,8 +1,10 @@
+import type { LayerGroup } from "./layers";
+
 /**
- * Reactive bridge for the currently active drawing target layer group (`activeGroupId`).
- * Synchronized by `studio-layer-operations` and `studio-cuttoon-stage-pointers-down-draw`
- * so `StudioLayerNavigator` reflects the live drawing target immediately without requiring
- * extra prop threading through unrelated shell containers.
+ * 작가가 마지막으로 고른 «그리기 대상» 레이어. 레이어 패널이 이 값을 보여 주고 새 획이 이 값을 따른다.
+ *
+ * 캔버스 선택이 그룹 안에 들어가 있는지를 나타내는 `activeGroupId`와는 다른 값이다. 그쪽은 선택이나 원고
+ * 기록이 바뀌면 풀리지만, 이 값은 작가가 레이어 패널에서 다른 레이어를 고르거나 레이어 밖으로 나갈 때만 바뀐다.
  */
 type StudioActiveDrawingGroupListener = () => void;
 
@@ -19,6 +21,11 @@ export function setStudioActiveDrawingGroupId(next: string | null): void {
   if (activeDrawingGroupId === normalized) return;
   activeDrawingGroupId = normalized;
   for (const listener of listeners) listener();
+}
+
+/** 이 페이지에서 새 획이 들어갈 레이어. 잠긴 레이어와 이 페이지에 없는 레이어는 대상이 아니다. */
+export function resolveStudioDrawingTarget(groups: readonly LayerGroup[] | undefined): LayerGroup | null {
+  return groups?.find((group) => group.id === activeDrawingGroupId && group.locked !== true) ?? null;
 }
 
 export function subscribeStudioActiveDrawingGroupId(
