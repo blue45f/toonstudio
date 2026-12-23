@@ -9,6 +9,7 @@ import {
   readStudioLiquifyAdjustAmount,
   setStudioLiquifyAdjustTarget,
 } from "../liquify/studio-liquify-adjust-store";
+import { holdLiquifyPressure } from "../liquify/studio-liquify-pressure";
 
 import type { StudioLiquifyRefinementSession } from "../liquify/studio-liquify-session-state";
 import type { LiquifyDisplacementField } from "../studio-liquify";
@@ -100,6 +101,18 @@ describe("liquify session commit helpers", () => {
     // 두 번째 획은 첫 세션 누적 필드를 Worker 에 넘기고, 원본은 그대로 첫 획 직전 이미지다.
     expect(strokeBake.mock.calls[1]?.[0]).toBe(h.sessions()[1]?.field);
     expect(h.sessions()[0]).toMatchObject({ baseSrc: "original", resultSrc: "encoded-2" });
+  });
+
+  it("펜 필압은 획을 뗄 때 굳힌 규칙대로 점과 옵션에 실려 간다. 굳힌 것이 없으면 필압을 보내지 않는다", async () => {
+    const h = harness();
+    strokeBake.mockResolvedValue({ canvas: {}, field: field(3), fieldComposed: false, fieldHasDisplacement: true });
+    const pressed = [{ x: 0.1, y: 0.5, pressure: 0 }, { x: 0.9, y: 0.5, pressure: 1 }];
+    await runStudioLiquifyStrokeCommit({ ...h.deps, pressure: holdLiquifyPressure() }, "img", pressed, "push");
+    expect(strokeBake.mock.calls[0]![4]).toEqual([{ x: 10, y: 40, pressure: 0.3 }, { x: 90, y: 40, pressure: 1 }]);
+    expect(strokeBake.mock.calls[0]![8]).toMatchObject({ pressureAffectsStrength: true });
+    await runStudioLiquifyStrokeCommit(h.deps, "img", pressed, "push");
+    expect(strokeBake.mock.calls[1]![4]).toEqual([{ x: 10, y: 40 }, { x: 90, y: 40 }]);
+    expect(strokeBake.mock.calls[1]![8]).not.toHaveProperty("pressureAffectsStrength");
   });
 
   it("restores the session source without baking when reconstruct removes all displacement", async () => {

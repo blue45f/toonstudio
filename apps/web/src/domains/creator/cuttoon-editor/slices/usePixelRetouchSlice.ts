@@ -30,6 +30,7 @@ import type { El, ImageEl } from "../../studio-element-model";
 import { studioLiquifySessionCanRefine } from "../../cuttoon-edit/studio-host-liquify-session-store";
 import type { StudioLiquifyCommitDeps } from "../../cuttoon-edit/studio-host-liquify-session-helpers";
 import type { StudioLiquifySessionRefineMode } from "../../liquify/studio-liquify-session-state";
+import { holdLiquifyPressure } from "../../liquify/studio-liquify-pressure";
 import type Konva from "konva";
 import {
   runStudioLiquifyLivePreviewPump, runStudioLiquifyPointerSessionFinish,
@@ -391,7 +392,7 @@ export function usePixelRetouchSlice({
     elementsRef: activeElementsRef, surfaceReviewLocked: activeSurfaceReviewLocked,
     isLocked: (element) => isEffectivelyLocked(element, groups), captureMutationTicket: captureStudioMutationTicket,
     canApplyMutation: canApplyStudioMutation, isContentMutationLocked: isLatestLayerContentMutationLocked,
-    expectStudioRasterImagePresentation, radius: liquifyRadius, strength: liquifyStrength,
+    expectStudioRasterImagePresentation, radius: liquifyRadius, strength: liquifyStrength, pressure: holdLiquifyPressure(pressureCurve),
     sessionStore: liquifySessionStore, pageId: () => currentPageIdRef.current,
     reportFailure: (err) => setError(err instanceof Error ? err.message : t("studio.hostStatus.liquifyApplyFailed", "리퀴파이 적용에 실패했어요.")),
   });
@@ -443,6 +444,7 @@ export function usePixelRetouchSlice({
     await runStudioLiquifyLivePreviewPump({
       liquifyPreviewBusyRef, liquifyPreviewPendingRef, liquifyDragRef, activeElementsRef,
       liquifyPreviewTokenRef, liquifyPreviewSourceRef, liquifyPreviewImageRef, liquifyRadius, liquifyStrength,
+      liquifyPressure: holdLiquifyPressure(pressureCurve),
     });
   }
 
