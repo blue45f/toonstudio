@@ -81,6 +81,10 @@ const POSE_PRESET_HAND_PAIR: Readonly<
   magic: ["open", "open"],
   surprise: ["open", "open"],
   pray: ["open", "open"],
+  think: ["relaxed", "cupGrip"],
+  thinking: ["cupGrip", "cupGrip"],
+  phone: ["relaxed", "phoneGrip"],
+  salute: ["relaxed", "open"],
 };
 
 export function extractStudioVrmFingerRotations(

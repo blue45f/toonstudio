@@ -1,13 +1,13 @@
-import { Quaternion, Vector3 } from "three";
+import { Vector3 } from "three";
 
-import { STUDIO_VRM_BASE_ROTATION_Y_KEY } from "./studio-vrm-asset-runtime";
 import { studioVrmHandCoverInPose } from "./studio-vrm-body-surface";
-import { isStudioVrmLimbFree, moveStudioVrmLimbEnd } from "./studio-vrm-limb-end";
-import { createStudioVrmPoseEvaluationRig } from "./studio-vrm-pose-evaluation-rig";
+import { keepStudioVrmHandsInView } from "./studio-vrm-hands-in-view";
+import { isStudioVrmLimbFree, moveStudioVrmLimbEnd, STUDIO_VRM_LIMB_IN_PLACE_M, studioVrmHandSize } from "./studio-vrm-limb-end";
+import { createStudioVrmFrontRig } from "./studio-vrm-pose-evaluation-rig";
 import { applyPoserVisualState } from "./studio-vrm-poser-utils";
 
 import type { FingerRotationMap, PoseBoneMap, Vec3 } from "./studio-vrm-poser-utils";
-import type { VRM, VRMHumanBoneName } from "@pixiv/three-vrm";
+import type { VRM } from "@pixiv/three-vrm";
 
 /** 두 손이 서로 만나는 자세. */
 export interface StudioVrmHandsTogether {
@@ -18,22 +18,6 @@ export interface StudioVrmHandsTogether {
 }
 
 const HANDS = ["leftHand", "rightHand"] as const;
-/** 이만큼(m) 안이면 이미 만난 것으로 본다. */
-const TOUCHING = 0.002;
-/** 손의 4분의 1까지는 소매나 옷깃에 가려도 손 모양이 읽힌다. */
-const HIDDEN = 0.25;
-/** 손가락 뼈가 없는 캐릭터의 손 크기를 아래팔 길이로 어림하는 비율. */
-const HAND_PER_FOREARM = 0.35;
-
-function placeOf(rig: VRM, bone: VRMHumanBoneName): Vector3 | null {
-  return rig.humanoid.getNormalizedBoneNode(bone)?.getWorldPosition(new Vector3()) ?? null;
-}
-
-function handSize(rig: VRM, side: "left" | "right"): number {
-  const wrist = placeOf(rig, `${side}Hand`)!;
-  const knuckle = placeOf(rig, `${side}MiddleProximal`) ?? placeOf(rig, `${side}IndexProximal`);
-  return knuckle ? wrist.distanceTo(knuckle) : wrist.distanceTo(placeOf(rig, `${side}LowerArm`)!) * HAND_PER_FOREARM;
-}
 
 /**
  * 두 손이 만나는 자세를 지금 캐릭터의 몸에 맞춘다.
@@ -49,33 +33,21 @@ export function bringStudioVrmHandsTogether(
   lockedBones: readonly string[] = [],
 ): PoseBoneMap {
   if (!vrm?.scene || !HANDS.every((hand) => isStudioVrmLimbFree(hand, lockedBones))) return bones;
-  // 몸을 돌려 둔 캐릭터도 앞(+Z)을 보고 선 채로 맞춘다.
-  const front = new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), Number(vrm.scene.userData[STUDIO_VRM_BASE_ROTATION_Y_KEY] ?? 0));
-  const rig = createStudioVrmPoseEvaluationRig(vrm, { position: [0, 0, 0], rotation: front.toArray() });
-  const take = (next: PoseBoneMap) => { applyPoserVisualState(rig, { bones: next, fingerEdits, yOffset: 0 }); };
-  take(bones);
-  const [left, right] = HANDS.map((hand) => placeOf(rig, hand)!) as [Vector3, Vector3];
-  const missing = new Vector3(...apart).multiplyScalar((handSize(rig, "left") + handSize(rig, "right")) / 2).add(right).sub(left);
-  if (missing.length() < TOUCHING) return bones;
+  const rig = createStudioVrmFrontRig(vrm);
+  applyPoserVisualState(rig, { bones, fingerEdits, yOffset: 0 });
+  const [left, right] = HANDS.map((hand) => rig.humanoid.getNormalizedBoneNode(hand)!.getWorldPosition(new Vector3())) as [Vector3, Vector3];
+  const size = (studioVrmHandSize(rig, "leftHand") + studioVrmHandSize(rig, "rightHand")) / 2;
+  const missing = new Vector3(...apart).multiplyScalar(size).add(right).sub(left);
+  if (missing.length() < STUDIO_VRM_LIMB_IN_PLACE_M) return bones;
 
-  const out = new Vector3();
-  /** 두 손을 모아 `out`만큼 내민 자세. */
-  const joined = (): PoseBoneMap => ({
-    ...bones,
-    ...moveStudioVrmLimbEnd(rig, "leftHand", left.clone().addScaledVector(missing, 0.5).add(out)),
-    ...moveStudioVrmLimbEnd(rig, "rightHand", right.clone().addScaledVector(missing, -0.5).add(out)),
-  });
   const side = clear === "back" ? -1 : 1;
-  const before = studioVrmHandCoverInPose(vrm, rig, side).share;
-  let result = joined();
-  take(result);
-  let cover = studioVrmHandCoverInPose(vrm, rig, side);
-  if (cover.share > HIDDEN && clear) {
-    out.z = side * cover.depth;
-    result = joined();
-    take(result);
-    cover = studioVrmHandCoverInPose(vrm, rig, side);
-  }
-  // 팔이 짧아 몸을 돌아 나오지 못하면, 손이 몸속으로 사라지느니 적어 둔 자리에 벌어진 채 둔다.
-  return cover.share > Math.max(HIDDEN, before + 0.1) ? bones : result;
+  const measure = () => studioVrmHandCoverInPose(vrm, rig, side);
+  return keepStudioVrmHandsInView(rig, { bones, fingerEdits }, { measure, side, pushOut: clear !== undefined }, (out) => {
+    const forward = new Vector3(0, 0, out);
+    return {
+      ...bones,
+      ...moveStudioVrmLimbEnd(rig, "leftHand", left.clone().addScaledVector(missing, 0.5).add(forward)),
+      ...moveStudioVrmLimbEnd(rig, "rightHand", right.clone().addScaledVector(missing, -0.5).add(forward)),
+    };
+  });
 }
