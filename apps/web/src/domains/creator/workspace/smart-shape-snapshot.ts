@@ -14,7 +14,29 @@ export interface StudioSmartShapeEditSnapshot {
   original: DrawEl;
 }
 export const STUDIO_SMART_SHAPE_EDIT_MAX_COORDINATES = 16_384;
+/** 점마다 하나씩 적는 값들. 획이 길수록 늘어난다. */
+export const STUDIO_SMART_SHAPE_SAMPLE_CHANNELS = [
+  "pressures", "tiltXs", "tiltYs", "twists", "speeds", "tangentialPressures", "altitudeAngles", "azimuthAngles",
+  "contactWidths", "contactHeights", "sampleTimeOffsets",
+] as const;
 const MAX_SNAPSHOT_BYTES = 1_000_000;
+
+/** 원본을 안에 함께 담은 획이 저장 한도를 넘는가. */
+function exceedsMetadataLimit(stroke: DrawEl): boolean {
+  const withSnapshot: DrawEl = stroke.smartShape ? stroke : { ...stroke, smartShape: { version: 1, kind: "line", original: stroke } };
+  return payloadMetadataByteLength(studioDrawElementToCrdtStroke("smart-shape-check", withSnapshot).payload) > STUDIO_CRDT_METADATA_MAX_BYTES;
+}
+
+/** 같은 브러시로 그을 수 있는 가장 짧은 획. 점마다 적는 값도 첫 두 점의 것만 남긴다. */
+function shortestStrokeLike(stroke: DrawEl): DrawEl {
+  const shortest: DrawEl = { ...stroke, points: stroke.points.slice(0, 4) };
+  for (const channel of STUDIO_SMART_SHAPE_SAMPLE_CHANNELS) {
+    const values = stroke[channel];
+    if (values) shortest[channel] = values.slice(0, 2);
+  }
+  delete shortest.smartShape;
+  return shortest;
+}
 
 export function studioSmartShapeEditReason(stroke: DrawEl | null | undefined): string | null {
   if (!stroke) return "교정할 펜 스트로크를 먼저 그려 주세요.";
@@ -30,9 +52,10 @@ export function studioSmartShapeEditReason(stroke: DrawEl | null | undefined): s
   }
   try {
     if (JSON.stringify(stroke).length > MAX_SNAPSHOT_BYTES) return "원본을 보존하기에 스트로크가 너무 커요.";
-    const withSnapshot = stroke.smartShape ? stroke : { ...stroke, smartShape: { version: 1, kind: "line", original: stroke } };
-    if (payloadMetadataByteLength(studioDrawElementToCrdtStroke("smart-shape-check", withSnapshot).payload) > STUDIO_CRDT_METADATA_MAX_BYTES) {
-      return "원본을 함께 저장하기에는 스트로크가 너무 커요. 더 짧은 스트로크를 그려 주세요.";
+    if (exceedsMetadataLimit(stroke)) {
+      return exceedsMetadataLimit(shortestStrokeLike(stroke))
+        ? "이 브러시는 설정이 커서 원본을 함께 저장할 수 없어요. 직접 만든 촉이나 질감 그림을 뺀 브러시로 그은 획은 교정할 수 있어요."
+        : "원본을 함께 저장하기에는 스트로크가 너무 커요. 더 짧은 스트로크를 그려 주세요.";
     }
   } catch { return "원본 스트로크를 읽을 수 없어요."; }
   return null;

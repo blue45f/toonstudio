@@ -1,4 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { captureStudioInkInputContractV2 } from "@/shared/lib/studio-ink-input-contract";
+import { studioCatalogStroke, studioStraightPoints } from "../__fixtures__/studio-catalog-stroke.test-support";
+import { encodeStudioBrushGrayTile } from "../brush/studio-brush-grain-tile";
 import { studioDrawElementToCrdtStroke } from "../live/studio-crdt-draw-bridge";
 import { studioCrdtStrokeToDrawElement } from "../live/studio-crdt-page-bridge";
 
@@ -60,6 +63,23 @@ describe("editable Smart Shape document workflow", () => {
     const huge = { ...source(), points: Array.from({ length: 3000 }, (_, index) => index + 0.123456789), pressures: undefined };
     expect(studioSmartShapeEditReason(huge)).toContain("너무 커요");
     expect(commitStudioSmartShapeEdit(huge, "line", [0, 0, 1, 1])).toBeNull();
+  });
+  /** 편집기에서 그은 획처럼 점마다 펜 각도·닿은 면·시각까지 적힌 획. */
+  const penStroke = async (length: number, grain?: Parameters<typeof studioCatalogStroke>[1]["grain"]): Promise<DrawEl> => {
+    const points = studioStraightPoints(10, 20, length);
+    const each = <T,>(value: (index: number) => T) => Array.from({ length: points.length / 2 }, (_, index) => value(index));
+    return {
+      ...await studioCatalogStroke("chalk", { points, ...(grain ? { grain } : {}) }), inkInput: captureStudioInkInputContractV2("pen"),
+      altitudeAngles: each(() => 1), azimuthAngles: each(() => 0.5), contactWidths: each(() => 1), contactHeights: each(() => 1),
+      sampleTimeOffsets: each((index) => index * 8),
+    };
+  };
+  it("짧게 그어도 원본을 함께 저장할 수 없는 브러시면, 획이 길어서가 아니라 설정이 커서라고 알린다", async () => {
+    expect(studioSmartShapeEditReason(await penStroke(80))).toBeNull();
+    const textured = await penStroke(80, { tile: encodeStudioBrushGrayTile(96, new Uint8Array(96 * 96).fill(120)) });
+    expect(studioSmartShapeEditReason(textured)).toMatch(/^이 브러시는 설정이 커서 .*촉이나 질감 그림을 뺀/);
+    expect(commitStudioSmartShapeEdit(textured, "line", [0, 0, 1, 1])).toBeNull();
+    expect(studioSmartShapeEditReason(await penStroke(12_000))).toContain("더 짧은 스트로크");
   });
   it("does not silently edit an older stroke when the latest drawing uses an unsupported brush", () => {
     const older = source();

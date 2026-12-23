@@ -9,7 +9,7 @@ import {
 
 import {
   readStudioSmartShapeSnapshot, studioSmartShapeEditReason, STUDIO_SMART_SHAPE_EDIT_MAX_COORDINATES,
-  type StudioSmartShapeEditKind,
+  STUDIO_SMART_SHAPE_SAMPLE_CHANNELS, type StudioSmartShapeEditKind,
 } from "./smart-shape-snapshot";
 
 import type { DrawEl } from "../studio-element-model";
@@ -84,8 +84,7 @@ export function commitStudioSmartShapeEdit(stroke: DrawEl, kind: StudioSmartShap
   const original = structuredClone(readStudioSmartShapeSnapshot(stroke)?.original ?? stroke);
   delete original.smartShape;
   const result: DrawEl = { ...stroke, kind: "freehand", points: [...points], smartShape: { version: 1, kind, original } };
-  const channels = ["pressures", "tiltXs", "tiltYs", "twists", "speeds", "tangentialPressures", "altitudeAngles", "azimuthAngles", "contactWidths", "contactHeights", "sampleTimeOffsets"] as const;
-  for (const field of channels) {
+  for (const field of STUDIO_SMART_SHAPE_SAMPLE_CHANNELS) {
     const source = stroke[field];
     if (!source?.length) continue;
     result[field] = Array.from({ length: points.length / 2 }, (_, index) => {
