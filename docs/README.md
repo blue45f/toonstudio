@@ -124,7 +124,7 @@ CC0 MyPaint 브러시 라이브러리(2026-10-29, 현재 구현)는 다음 문�
 4. [`evidence/rea-brush-filter-internalization-20261029.json`](evidence/rea-brush-filter-internalization-20261029.json) — 위 보고서의 REA 증거 원장(증거 ID·원본 해시·통계)
 5. [`reports/drawing-app-public-doc-coverage-2026-11-29.md`](reports/drawing-app-public-doc-coverage-2026-11-29.md) — Procreate·ibisPaint·MediBang·Clip Studio·Photopea·습식 잉크 공개 문서 832개 항목 대조, 빈자리 순위와 채운 것, 근거 경계(역사 자료)
 6. [`features/brush-texture-pen-depth.md`](features/brush-texture-pen-depth.md) — 필압·기울기·속도가 도장마다 종이 질감의 깊이를 바꾸는 계산, 저장 호환, 화면·PNG·SVG·GPU 계획 경로, 측정값과 한계(현재 구현)
-7. [`features/brush-texture-images.md`](features/brush-texture-images.md) — 내장 종이·무늬 열 장과 직접 고른 그림을 사방으로 이어지는 타일로 만들어 브러시와 획에 저장하는 방식, 저장 크기, 진하기 규칙, 화면·PNG·SVG 경로, 측정값과 한계(현재 구현)
+7. [`features/brush-texture-images.md`](features/brush-texture-images.md) — 내장 종이·무늬 열 장, 직접 고른 그림, 가져온 Photoshop·Procreate 브러시의 무늬를 사방으로 이어지는 타일로 브러시와 획에 저장하는 방식, 그림을 작게 적는 형식, 저장 크기, 진하기 규칙, 화면·PNG·SVG 경로, 측정값과 한계(현재 구현)
 
 참조 사이트(플로터·1toon) 분석과 도입 결정(2026-10-16, 역사 자료)은 다음 문서를 추가로 본다.
 
