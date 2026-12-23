@@ -1,7 +1,12 @@
 import * as THREE from "three";
 import { describe, expect, it, vi } from "vitest";
 
-import { measureStudioVrmSkirtBodyProfile, readStudioVrmSkirtBodyProfileSignature } from "./studio-vrm-skirt-body-profile";
+import {
+  createStudioVrmSkirtBodyProfileHashScratch,
+  measureStudioVrmSkirtBodyProfile,
+  readStudioVrmSkirtBodyProfileHash,
+  readStudioVrmSkirtBodyProfileSignature,
+} from "./studio-vrm-skirt-body-profile";
 
 function fixture() {
   const scene = new THREE.Group();
@@ -244,5 +249,58 @@ describe("lower-body profile shape dependencies", () => {
     expect(readStudioVrmSkirtBodyProfileSignature(scene, bones)).toBe(before);
     mesh.morphTargetInfluences![40] = 0.5;
     expect(readStudioVrmSkirtBodyProfileSignature(scene, bones)).not.toBe(before);
+  });
+
+  it("zero-alloc body hash tracks visibility, morphs, NaN influences, and ignores face-only blink deltas", () => {
+    const { scene, mesh, inputs } = fixture();
+    const head = new THREE.Bone(); scene.add(head);
+    const geometry = mesh.geometry;
+    geometry.setAttribute("position", new THREE.Float32BufferAttribute([...geometry.getAttribute("position").array, 0, 1.4, 0], 3));
+    geometry.setAttribute("skinIndex", new THREE.Uint16BufferAttribute([...geometry.getAttribute("skinIndex").array, 2, 0, 0, 0], 4));
+    geometry.setAttribute("skinWeight", new THREE.Uint8BufferAttribute([...geometry.getAttribute("skinWeight").array, 255, 0, 0, 0], 4, true));
+    scene.updateMatrixWorld(true);
+    mesh.bind(new THREE.Skeleton([...inputs.map((input) => input.bone), head]));
+    const position = geometry.getAttribute("position");
+    const blink = new Float32Array(position.count * 3); blink[blink.length - 2] = 0.03;
+    const body = new Float32Array(blink.length); body[0] = 0.02;
+    geometry.morphTargetsRelative = true;
+    geometry.morphAttributes.position = [new THREE.BufferAttribute(blink, 3), new THREE.BufferAttribute(body, 3)];
+    mesh.updateMorphTargets();
+    const bones = inputs.map((input) => input.bone);
+    const scratch = createStudioVrmSkirtBodyProfileHashScratch();
+
+    readStudioVrmSkirtBodyProfileHash(scene, bones, scratch);
+    const baseLo = scratch.hashLo;
+    const baseHi = scratch.hashHi;
+    expect(scratch.meshCount).toBe(1);
+
+    // Steady-state face blink animation produces identical hash with zero skinWeight rescans.
+    const weightsRead = vi.spyOn(geometry.getAttribute("skinWeight"), "getComponent");
+    for (const influence of [0.2, 0.6, 1.0, 0]) {
+      mesh.morphTargetInfluences![0] = influence;
+      readStudioVrmSkirtBodyProfileHash(scene, bones, scratch);
+      expect(scratch.hashLo).toBe(baseLo);
+      expect(scratch.hashHi).toBe(baseHi);
+    }
+    expect(weightsRead).not.toHaveBeenCalled();
+
+    // NaN morph influence invalidates hash.
+    mesh.morphTargetInfluences![0] = Number.NaN;
+    readStudioVrmSkirtBodyProfileHash(scene, bones, scratch);
+    expect(scratch.hashLo === baseLo && scratch.hashHi === baseHi).toBe(false);
+
+    // Body morph change invalidates hash.
+    mesh.morphTargetInfluences![0] = 0;
+    mesh.morphTargetInfluences![1] = 0.4;
+    readStudioVrmSkirtBodyProfileHash(scene, bones, scratch);
+    expect(scratch.hashLo === baseLo && scratch.hashHi === baseHi).toBe(false);
+
+    // Visibility hide invalidates hash and reports 0 eligible meshes.
+    mesh.morphTargetInfluences![1] = 0;
+    mesh.visible = false;
+    readStudioVrmSkirtBodyProfileHash(scene, bones, scratch);
+    expect(scratch.meshCount).toBe(0);
+    expect(scratch.hashLo === baseLo && scratch.hashHi === baseHi).toBe(false);
+    weightsRead.mockRestore();
   });
 });

@@ -3,6 +3,8 @@
  * 그래프 컬러링 독립 배치·정점 법선 계산 모듈.
  */
 
+import { recomputeAreaWeightedNormalsInto } from "../../mesh-topology/editable-mesh-fast-normals";
+
 export type ClothVec3 = readonly [number, number, number];
 export type ClothGarmentPreset = "cape" | "shirt" | "skirt" | "grid";
 export type ClothPinMode = "top-row" | "top-corners" | "left-edge" | "none";
@@ -351,37 +353,54 @@ export function colorConstraintBatches<T>(
   return { ordered, batches };
 }
 
-/** 현재 변형된 의상 메쉬의 면적 가중 정점 법선을 계산한다. */
+/** 현재 변형된 의상 메쉬의 면적 가중 정점 법선을 계산한다(WASM SIMD128 제자리 경로 우선, 미로딩 시 JS 폴백). */
 export function computeClothVertexNormals(
   positions: Float32Array,
   indices: Uint32Array,
   particleCount: number,
+  outNormals?: Float32Array,
 ): Float32Array {
-  const normals = new Float32Array(particleCount * 3);
+  const needed = particleCount * 3;
+  const normals = outNormals && outNormals.length >= needed
+    ? outNormals
+    : new Float32Array(needed);
+  const posView = positions.length === needed ? positions : positions.subarray(0, needed);
+  if (recomputeAreaWeightedNormalsInto(posView, indices, normals)) {
+    return normals;
+  }
+
+  if (outNormals) normals.fill(0, 0, needed);
   const triCount = Math.floor(indices.length / 3);
 
   for (let t = 0; t < triCount; t += 1) {
     const i0 = indices[t * 3] ?? 0;
     const i1 = indices[t * 3 + 1] ?? 0;
     const i2 = indices[t * 3 + 2] ?? 0;
-    const ax = positions[i0 * 3] ?? 0;
-    const ay = positions[i0 * 3 + 1] ?? 0;
-    const az = positions[i0 * 3 + 2] ?? 0;
-    const e1x = (positions[i1 * 3] ?? 0) - ax;
-    const e1y = (positions[i1 * 3 + 1] ?? 0) - ay;
-    const e1z = (positions[i1 * 3 + 2] ?? 0) - az;
-    const e2x = (positions[i2 * 3] ?? 0) - ax;
-    const e2y = (positions[i2 * 3 + 1] ?? 0) - ay;
-    const e2z = (positions[i2 * 3 + 2] ?? 0) - az;
+    const o0 = i0 * 3;
+    const o1 = i1 * 3;
+    const o2 = i2 * 3;
+    const ax = positions[o0] ?? 0;
+    const ay = positions[o0 + 1] ?? 0;
+    const az = positions[o0 + 2] ?? 0;
+    const e1x = (positions[o1] ?? 0) - ax;
+    const e1y = (positions[o1 + 1] ?? 0) - ay;
+    const e1z = (positions[o1 + 2] ?? 0) - az;
+    const e2x = (positions[o2] ?? 0) - ax;
+    const e2y = (positions[o2 + 1] ?? 0) - ay;
+    const e2z = (positions[o2 + 2] ?? 0) - az;
     const nx = e1y * e2z - e1z * e2y;
     const ny = e1z * e2x - e1x * e2z;
     const nz = e1x * e2y - e1y * e2x;
 
-    for (const vi of [i0, i1, i2]) {
-      normals[vi * 3] = (normals[vi * 3] ?? 0) + nx;
-      normals[vi * 3 + 1] = (normals[vi * 3 + 1] ?? 0) + ny;
-      normals[vi * 3 + 2] = (normals[vi * 3 + 2] ?? 0) + nz;
-    }
+    normals[o0] = (normals[o0] ?? 0) + nx;
+    normals[o0 + 1] = (normals[o0 + 1] ?? 0) + ny;
+    normals[o0 + 2] = (normals[o0 + 2] ?? 0) + nz;
+    normals[o1] = (normals[o1] ?? 0) + nx;
+    normals[o1 + 1] = (normals[o1 + 1] ?? 0) + ny;
+    normals[o1 + 2] = (normals[o1 + 2] ?? 0) + nz;
+    normals[o2] = (normals[o2] ?? 0) + nx;
+    normals[o2 + 1] = (normals[o2 + 1] ?? 0) + ny;
+    normals[o2 + 2] = (normals[o2 + 2] ?? 0) + nz;
   }
 
   for (let v = 0; v < particleCount; v += 1) {

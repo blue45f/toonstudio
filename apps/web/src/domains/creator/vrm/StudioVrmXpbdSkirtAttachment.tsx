@@ -4,6 +4,7 @@ import { createPortal, useFrame } from "@react-three/fiber";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import * as THREE from "three";
 
+import { recomputeAreaWeightedNormalsInto } from "../mesh-topology/editable-mesh-fast-normals";
 import {
   applyStudioVrmGarmentMToonStyle, attachStudioVrmGarmentOutlineMesh,
   createStudioVrmGarmentMToonMaterial, createStudioVrmGarmentWeaveNormalTexture,
@@ -13,8 +14,22 @@ import {
 } from "./studio-vrm-custom-part-material";
 import { applyGarmentRegionMaterial } from "./studio-vrm-garment-region-material";
 import {
-  measureStudioVrmSkirtBodyProfile, readStudioVrmSkirtBodyProfileSignature, type StudioVrmSkirtBodyProfile,
+  createStudioVrmSkirtBodyProfileHashScratch,
+  measureStudioVrmSkirtBodyProfile,
+  readStudioVrmSkirtBodyProfileHash,
+  type StudioVrmSkirtBodyProfile,
 } from "./studio-vrm-skirt-body-profile";
+import {
+  createStudioVrmXpbdSkirtRigScratch,
+  deriveStudioVrmXpbdSkirtMetrics,
+  formatSkirtPoseSignature,
+  sampleCanonicalSkirtRestRig,
+  sampleSkirtRigFrame as sampleRig,
+  sampleSkirtRigIntoScratch,
+  syncQuantizedSkirtRigScratch,
+  type SampledSkirtRig,
+  type SkirtRigBoneNodes as SkirtRigNodes,
+} from "./studio-vrm-xpbd-skirt-rig-sampler";
 import { sanitizeWardrobeMetrics, type WardrobeEquip, type WardrobeMetrics, type WardrobeSlot } from "./studio-vrm-wardrobe";
 import { resolveGarmentPartColor } from "./studio-vrm-wardrobe-regions";
 import {
@@ -25,14 +40,14 @@ import {
   type StudioVrmXpbdSkirtBodyProxies,
   type StudioVrmXpbdSkirtCapsuleProxy,
   type StudioVrmXpbdSkirtKind,
-  type StudioVrmXpbdSkirtMetrics,
   type StudioVrmXpbdSkirtSolveReceipt,
   type StudioVrmXpbdSkirtTopology,
   type StudioVrmXpbdSkirtVec3,
-  type StudioVrmXpbdSkirtWaistFrame,
 } from "./studio-vrm-xpbd-skirt";
 
 import type { MToonMaterial, VRM, VRMHumanBoneName } from "@pixiv/three-vrm";
+
+export { deriveStudioVrmXpbdSkirtMetrics };
 
 /** Runs after normalized pose/prop IK/VRM raw-bone commit and before R3F's automatic render. */
 export const VRM_FRAME_XPBD_SKIRT_PRIORITY = -0.5;
@@ -263,25 +278,6 @@ function clamp(value: number, minimum: number, maximum: number): number {
   return Math.min(maximum, Math.max(minimum, value));
 }
 
-function tuple(vector: THREE.Vector3): StudioVrmXpbdSkirtVec3 {
-  return [Math.fround(vector.x), Math.fround(vector.y), Math.fround(vector.z)];
-}
-
-function finiteVector(vector: THREE.Vector3): boolean {
-  return Number.isFinite(vector.x) && Number.isFinite(vector.y) && Number.isFinite(vector.z);
-}
-
-interface SkirtRigNodes {
-  readonly hips: THREE.Object3D;
-  readonly spine: THREE.Object3D;
-  readonly leftUpperLeg: THREE.Object3D;
-  readonly rightUpperLeg: THREE.Object3D;
-  readonly leftLowerLeg: THREE.Object3D;
-  readonly rightLowerLeg: THREE.Object3D;
-  readonly leftFoot: THREE.Object3D | null;
-  readonly rightFoot: THREE.Object3D | null;
-}
-
 function resolveRigNodes(
   vrm: VRM,
   kind: StudioVrmXpbdSkirtKind,
@@ -318,99 +314,6 @@ function resolveRigNodes(
       rightFoot,
     },
   };
-}
-
-function sceneLocalPosition(scene: THREE.Object3D, node: THREE.Object3D): THREE.Vector3 | null {
-  const world = node.getWorldPosition(new THREE.Vector3());
-  const local = scene.worldToLocal(world);
-  return finiteVector(local) ? local : null;
-}
-
-interface SampledSkirtRig {
-  readonly waist: StudioVrmXpbdSkirtWaistFrame;
-  readonly points: {
-    readonly leftUpperLeg: StudioVrmXpbdSkirtVec3;
-    readonly rightUpperLeg: StudioVrmXpbdSkirtVec3;
-    readonly leftLowerLeg: StudioVrmXpbdSkirtVec3;
-    readonly rightLowerLeg: StudioVrmXpbdSkirtVec3;
-    readonly leftFoot: StudioVrmXpbdSkirtVec3 | null;
-    readonly rightFoot: StudioVrmXpbdSkirtVec3 | null;
-  };
-}
-
-function sampleRig(
-  scene: THREE.Object3D,
-  nodes: SkirtRigNodes,
-  metrics: WardrobeMetrics,
-  readPosition: (node: THREE.Object3D) => THREE.Vector3 | null = (node) => sceneLocalPosition(scene, node),
-): SampledSkirtRig | null {
-  scene.updateMatrixWorld(true);
-  const hips = readPosition(nodes.hips);
-  const spine = readPosition(nodes.spine);
-  const leftUpperLeg = readPosition(nodes.leftUpperLeg);
-  const rightUpperLeg = readPosition(nodes.rightUpperLeg);
-  const leftLowerLeg = readPosition(nodes.leftLowerLeg);
-  const rightLowerLeg = readPosition(nodes.rightLowerLeg);
-  const leftFoot = nodes.leftFoot ? readPosition(nodes.leftFoot) : null;
-  const rightFoot = nodes.rightFoot ? readPosition(nodes.rightFoot) : null;
-  if (
-    !hips || !spine || !leftUpperLeg || !rightUpperLeg || !leftLowerLeg || !rightLowerLeg
-    || (nodes.leftFoot && !leftFoot) || (nodes.rightFoot && !rightFoot)
-  ) return null;
-
-  const right = leftUpperLeg.clone().sub(rightUpperLeg).normalize();
-  const suppliedUp = spine.clone().sub(hips);
-  const up = suppliedUp.addScaledVector(right, -suppliedUp.dot(right)).normalize();
-  const forward = right.clone().cross(up).normalize();
-  if (
-    !finiteVector(right) || !finiteVector(up) || !finiteVector(forward)
-    || right.lengthSq() < 0.99 || up.lengthSq() < 0.99 || forward.lengthSq() < 0.99
-  ) return null;
-  const center = hips.clone().addScaledVector(up, metrics.hipsToSpine * 0.55);
-  return {
-    waist: {
-      center: tuple(center),
-      right: tuple(right),
-      up: tuple(up),
-      forward: tuple(forward),
-    },
-    points: {
-      leftUpperLeg: tuple(leftUpperLeg),
-      rightUpperLeg: tuple(rightUpperLeg),
-      leftLowerLeg: tuple(leftLowerLeg),
-      rightLowerLeg: tuple(rightLowerLeg),
-      leftFoot: leftFoot ? tuple(leftFoot) : null,
-      rightFoot: rightFoot ? tuple(rightFoot) : null,
-    },
-  };
-}
-
-/** Reconstruct rest rotations in scratch matrices; equipping clothes never resets the user's pose. */
-function sampleCanonicalRestRig(vrm: VRM, nodes: SkirtRigNodes, metrics: WardrobeMetrics): SampledSkirtRig | null {
-  const restRotations = new Map<THREE.Object3D, THREE.Quaternion>();
-  for (const [name, pose] of Object.entries(vrm.humanoid.rawRestPose ?? {})) {
-    const node = vrm.humanoid.getRawBoneNode(name as VRMHumanBoneName);
-    if (node && pose?.rotation) restRotations.set(node, new THREE.Quaternion(...pose.rotation));
-  }
-  const matrices = new Map<THREE.Object3D, THREE.Matrix4>([[vrm.scene, new THREE.Matrix4()]]);
-  const matrixFor = (node: THREE.Object3D): THREE.Matrix4 | null => {
-    const cached = matrices.get(node);
-    if (cached) return cached;
-    if (!node.parent) return null;
-    const parent = matrixFor(node.parent);
-    if (!parent) return null;
-    // Bone positions/scales can encode edited proportions; rest rotation removes only pose.
-    const local = new THREE.Matrix4().compose(node.position, restRotations.get(node) ?? node.quaternion, node.scale);
-    const matrix = parent.clone().multiply(local);
-    matrices.set(node, matrix);
-    return matrix;
-  };
-  return sampleRig(vrm.scene, nodes, metrics, (node) => {
-    const matrix = matrixFor(node);
-    if (!matrix) return null;
-    const point = new THREE.Vector3().setFromMatrixPosition(matrix);
-    return finiteVector(point) ? point : null;
-  });
 }
 
 function capsule(
@@ -492,46 +395,6 @@ function bodyProxies(
   return result;
 }
 
-function sampledRigSignature(sample: SampledSkirtRig): string {
-  const values = [
-    ...sample.waist.center,
-    ...sample.waist.right,
-    ...sample.waist.up,
-    ...sample.waist.forward,
-    ...sample.points.leftUpperLeg,
-    ...sample.points.rightUpperLeg,
-    ...sample.points.leftLowerLeg,
-    ...sample.points.rightLowerLeg,
-    ...(sample.points.leftFoot ?? []),
-    ...(sample.points.rightFoot ?? []),
-  ];
-  // This is only a cheap change detector. Authoritative outputs retain the core SHA receipts.
-  return values.map((value) => Math.round(value * 100_000)).join(",");
-}
-
-export function deriveStudioVrmXpbdSkirtMetrics(
-  rawMetrics: WardrobeMetrics,
-): StudioVrmXpbdSkirtMetrics {
-  const metrics = sanitizeWardrobeMetrics(rawMetrics);
-  const upperLeg = (metrics.upperLeg.left.len + metrics.upperLeg.right.len) * 0.5;
-  const lowerLeg = (metrics.lowerLeg.left.len + metrics.lowerLeg.right.len) * 0.5;
-  const legLength = clamp(upperLeg + lowerLeg, 0.1, 2.2);
-  const hipsHeight = clamp(legLength + metrics.ankleH, 0.1, 2.8);
-  const estimatedHeadLength = clamp(metrics.shoulderW * 0.64, 0.08, 0.42);
-  const totalHeight = clamp(
-    hipsHeight + metrics.hipsToSpine + metrics.spineToNeck + estimatedHeadLength,
-    0.35,
-    3.5,
-  );
-  return Object.freeze({
-    totalHeight,
-    headUnits: clamp(totalHeight / estimatedHeadLength, 1.5, 14),
-    hipsHeight,
-    legLength,
-    shoulderSpan: clamp(metrics.shoulderW, 0.03, 1.2),
-  });
-}
-
 function applySurfaceMaterial(
   material: MToonMaterial,
   color: string,
@@ -555,9 +418,13 @@ export function createStudioVrmXpbdSkirtSurface(
   profile?: StudioVrmBodyMtoonProfile,
 ): StudioVrmXpbdSkirtSurface {
   const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute("position", new THREE.BufferAttribute(new Float32Array(topology.restPositions), 3));
+  const positionArray = new Float32Array(topology.restPositions);
+  const indexArray = new Uint32Array(topology.triangleIndices);
+  const normalArray = new Float32Array(positionArray.length);
+  geometry.setAttribute("position", new THREE.BufferAttribute(positionArray, 3));
   geometry.setAttribute("uv", new THREE.BufferAttribute(new Float32Array(topology.uvs), 2));
-  geometry.setIndex(new THREE.BufferAttribute(new Uint32Array(topology.triangleIndices), 1));
+  geometry.setIndex(new THREE.BufferAttribute(indexArray, 1));
+  geometry.setAttribute("normal", new THREE.BufferAttribute(normalArray, 3));
   const skinIndex = new Uint16Array(topology.particleCount * 4);
   const skinWeight = new Float32Array(topology.particleCount * 4);
   for (let particle = 0; particle < topology.particleCount; particle += 1) {
@@ -565,7 +432,9 @@ export function createStudioVrmXpbdSkirtSurface(
   }
   geometry.setAttribute("skinIndex", new THREE.BufferAttribute(skinIndex, 4));
   geometry.setAttribute("skinWeight", new THREE.BufferAttribute(skinWeight, 4));
-  geometry.computeVertexNormals();
+  if (!recomputeAreaWeightedNormalsInto(positionArray, indexArray, normalArray)) {
+    geometry.computeVertexNormals();
+  }
 
   const weaveNormal = createStudioVrmGarmentWeaveNormalTexture(fabricId);
   const material = createStudioVrmGarmentMToonMaterial(null, color, fabricId, weaveNormal, profile);
@@ -680,7 +549,7 @@ export function createStudioVrmXpbdSkirtAttachmentRuntime({
   const resolvedNodes = resolveRigNodes(vrm, kind);
   if (!resolvedNodes.ok) return resolvedNodes;
   const metrics = sanitizeWardrobeMetrics(rawMetrics);
-  const restRig = sampleCanonicalRestRig(vrm, resolvedNodes.nodes, metrics);
+  const restRig = sampleCanonicalSkirtRestRig(vrm, resolvedNodes.nodes, metrics);
   if (!restRig) return unavailable("invalid-rig-frame", "The skirt rig frame is non-finite or degenerate.");
   const restBody = bodyProxies(kind, restRig, restRig, metrics);
   if (!restBody) return unavailable("missing-bone", "The skirt body proxy endpoints are unavailable.");
@@ -705,7 +574,16 @@ export function createStudioVrmXpbdSkirtAttachmentRuntime({
   const initialBody = initialRig && bodyProxies(kind, initialRig, initialRig, metrics);
   if (!initialBody) return unavailable("invalid-rig-frame", "The current body measurement frame is unavailable.");
   let bodyProfile = measureBody(initialBody);
-  let bodyProfileSignature = readStudioVrmSkirtBodyProfileSignature(vrm.scene, measurementBones);
+  const rigScratch = createStudioVrmXpbdSkirtRigScratch();
+  const bodyHashScratch = createStudioVrmSkirtBodyProfileHashScratch();
+  readStudioVrmSkirtBodyProfileHash(vrm.scene, measurementBones, bodyHashScratch);
+  let solvedBodyHashLo = bodyHashScratch.hashLo;
+  let solvedBodyHashHi = bodyHashScratch.hashHi;
+  let hasCachedSignature = false;
+  let cachedRigCount = 0;
+  let cachedBodyHashLo = 0;
+  let cachedBodyHashHi = 0;
+  let cachedPoseSignature = "";
   const fit = clamp(Number.isFinite(effectiveFit) ? effectiveFit : 1, 0.75, 1.35);
   const createTopology = (profile: StudioVrmSkirtBodyProfile) => createStudioVrmXpbdSkirtTopology({
     kind,
@@ -746,10 +624,33 @@ export function createStudioVrmXpbdSkirtAttachmentRuntime({
       return solveCount;
     },
     readPoseSignature() {
-      const currentRig = sampleRig(vrm.scene, resolvedNodes.nodes, metrics);
-      return currentRig
-        ? `${sampledRigSignature(currentRig)}|body=${readStudioVrmSkirtBodyProfileSignature(vrm.scene, measurementBones)}`
-        : null;
+      const valueCount = sampleSkirtRigIntoScratch(vrm.scene, resolvedNodes.nodes, metrics, rigScratch);
+      if (valueCount === 0) return null;
+      readStudioVrmSkirtBodyProfileHash(vrm.scene, measurementBones, bodyHashScratch);
+      const rigUnchanged = syncQuantizedSkirtRigScratch(
+        rigScratch.values,
+        valueCount,
+        rigScratch.quantized,
+        hasCachedSignature && valueCount === cachedRigCount,
+      );
+      if (
+        rigUnchanged
+        && bodyHashScratch.hashLo === cachedBodyHashLo
+        && bodyHashScratch.hashHi === cachedBodyHashHi
+      ) {
+        return cachedPoseSignature;
+      }
+      hasCachedSignature = true;
+      cachedRigCount = valueCount;
+      cachedBodyHashLo = bodyHashScratch.hashLo;
+      cachedBodyHashHi = bodyHashScratch.hashHi;
+      cachedPoseSignature = formatSkirtPoseSignature(
+        rigScratch.quantized,
+        valueCount,
+        cachedBodyHashLo,
+        cachedBodyHashHi,
+      );
+      return cachedPoseSignature;
     },
     step(expectedTopologyGeneration, poseGeneration) {
       if (surface.disposed) return unavailable("disposed", "The XPBD skirt surface was disposed.");
@@ -771,10 +672,12 @@ export function createStudioVrmXpbdSkirtAttachmentRuntime({
       }
       const currentRig = sampleRig(vrm.scene, resolvedNodes.nodes, metrics);
       if (!currentRig) return unavailable("invalid-rig-frame", "The current skirt rig frame is unavailable.");
-      const currentBodySignature = readStudioVrmSkirtBodyProfileSignature(vrm.scene, measurementBones);
+      readStudioVrmSkirtBodyProfileHash(vrm.scene, measurementBones, bodyHashScratch);
+      const currentBodyHashLo = bodyHashScratch.hashLo;
+      const currentBodyHashHi = bodyHashScratch.hashHi;
       let nextProfile = bodyProfile;
       let nextTopology = topology;
-      if (currentBodySignature !== bodyProfileSignature) {
+      if (currentBodyHashLo !== solvedBodyHashLo || currentBodyHashHi !== solvedBodyHashHi) {
         const currentBody = bodyProxies(kind, currentRig, currentRig, metrics);
         if (!currentBody) return unavailable("missing-bone", "The current body surface endpoints are unavailable.");
         nextProfile = measureBody(currentBody);
@@ -812,13 +715,21 @@ export function createStudioVrmXpbdSkirtAttachmentRuntime({
       // Pose-only edits preserve the same topology, GPU arrays and fixed waistband shape.
       topology = nextTopology;
       bodyProfile = nextProfile;
-      bodyProfileSignature = currentBodySignature;
+      solvedBodyHashLo = currentBodyHashLo;
+      solvedBodyHashHi = currentBodyHashHi;
       surface.updateTopologyReceipt(topology);
       position.array.set(solved.mesh.positions);
       position.needsUpdate = true;
-      surface.geometry.computeVertexNormals();
-      const normal = surface.geometry.getAttribute("normal");
-      normal.needsUpdate = true;
+      const normalAttr = surface.geometry.getAttribute("normal");
+      const indexArr = surface.geometry.getIndex()?.array;
+      if (
+        !(normalAttr?.array instanceof Float32Array)
+        || !(indexArr instanceof Uint32Array || indexArr instanceof Uint16Array)
+        || !recomputeAreaWeightedNormalsInto(position.array, indexArr, normalAttr.array)
+      ) {
+        surface.geometry.computeVertexNormals();
+      }
+      surface.geometry.getAttribute("normal").needsUpdate = true;
       surface.mesh.userData.studioVrmXpbdSkirtSolveReceipt = solved.mesh.receipt;
       lastPoseGeneration = poseGeneration;
       solveCount += 1;

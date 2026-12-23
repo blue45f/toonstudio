@@ -29,16 +29,20 @@ import {
   type Scene3dWasmKernel,
 } from "./scene3d-wasm64-loader";
 import {
+  SCENE3D_XPBD_BUILD_SELF_COLLISION_PAIRS_EXPORT_NAME,
   SCENE3D_XPBD_FINALIZE_VELOCITY_METRICS_EXPORT_NAME,
   SCENE3D_XPBD_PROJECT_BODY_CAPSULES_EXPORT_NAME,
   SCENE3D_XPBD_SOLVE_CAPSULES_EXPORT_NAME,
   SCENE3D_XPBD_SOLVE_DISTANCE_EXPORT_NAME,
   SCENE3D_XPBD_SOLVE_SELF_COLLISION_EXPORT_NAME,
+  SCENE3D_XPBD_STEP_SUBSTEP_EXPORT_NAME,
+  tryWasmBuildXpbdSelfCollisionPairs,
   tryWasmFinalizeXpbdVelocityFrictionAndMetrics,
   tryWasmProjectVrmGarmentBodyCapsuleContacts,
   tryWasmSolveXpbdDistanceConstraints,
   tryWasmSolveXpbdSampledCapsules,
   tryWasmSolveXpbdSelfCollisionPairs,
+  tryWasmStepXpbdSubstep,
   type WasmXpbdNamedBodyCapsule,
   type WasmXpbdSelectedCapsuleContact,
 } from "./scene3d-wasm64-xpbd-cloth-ops";
@@ -158,14 +162,17 @@ describe("XPBD 의상 거리 제약·스웹 캡슐 충돌·인체 캡슐 접촉 
     kernel32.dispose();
   });
 
-  it("실물 wasm64/wasm32 바이너리가 신규 XPBD 5종 심볼을 모두 export한다", () => {
+  it("실물 wasm64/wasm32 바이너리가 XPBD 7종 심볼(전체 52개 export)을 모두 export한다", () => {
     for (const kernel of [kernel64, kernel32]) {
       const ex = kernel.getRawAccess().exports;
+      expect(Object.keys(ex).length).toBe(52);
       expect(typeof ex[SCENE3D_XPBD_SOLVE_DISTANCE_EXPORT_NAME]).toBe("function");
       expect(typeof ex[SCENE3D_XPBD_SOLVE_CAPSULES_EXPORT_NAME]).toBe("function");
       expect(typeof ex[SCENE3D_XPBD_PROJECT_BODY_CAPSULES_EXPORT_NAME]).toBe("function");
       expect(typeof ex[SCENE3D_XPBD_SOLVE_SELF_COLLISION_EXPORT_NAME]).toBe("function");
       expect(typeof ex[SCENE3D_XPBD_FINALIZE_VELOCITY_METRICS_EXPORT_NAME]).toBe("function");
+      expect(typeof ex[SCENE3D_XPBD_STEP_SUBSTEP_EXPORT_NAME]).toBe("function");
+      expect(typeof ex[SCENE3D_XPBD_BUILD_SELF_COLLISION_PAIRS_EXPORT_NAME]).toBe("function");
     }
   });
 
@@ -986,6 +993,298 @@ describe("XPBD 의상 거리 제약·스웹 캡슐 충돌·인체 캡슐 접촉 
     expect(tryWasmSolveXpbdSelfCollisionPairs(uPos, uInv, 0.14, uKin, uPairs, 0, uLam, 1, ephemeral)).toBeNull();
     expect(tryWasmFinalizeXpbdVelocityFrictionAndMetrics({
       positions: uPos, oldPositions: uPos, inverseMasses: uInv, kinematicMask: uKin, dt: 1 / 120, velocities: velBuf,
+    }, ephemeral)).toBeNull();
+  });
+
+  it("Export #51/#52: 단일 호출 융합 서브스텝 및 무문자열 정수 공간 해시 브로드페이즈가 JS 기준과 0-ULP·통계·예산 컷오프·receiptSha256 완전 일치한다", () => {
+    // 1) 음수 좌표·다중 셀·정렬/비정렬 제외쌍이 섞인 브로드페이즈 비트 동등성 및 예산 컷오프 검증
+    const n = 24;
+    const bpPos = new Float32Array(n * 3);
+    const bpRad = new Float32Array(n);
+    for (let i = 0; i < n; i += 1) {
+      const layer = i % 3;
+      const cell = Math.floor(i / 3);
+      bpPos[i * 3] = Math.fround((cell - 3) * 0.08 + layer * 0.015);
+      bpPos[i * 3 + 1] = Math.fround(((cell % 2) - 0.5) * 0.09 - layer * 0.01);
+      bpPos[i * 3 + 2] = Math.fround(((i % 5) - 2) * 0.012);
+      bpRad[i] = Math.fround(0.045 + (i % 4) * 0.005);
+    }
+    const maxRad = Math.max(...bpRad);
+    const cellSize = maxRad * 2;
+    const sortedExcl = new Uint32Array([0, 1, 1, 2, 3, 4, 6, 7, 9, 10, 12, 13]);
+    const unsortedExcl = new Uint32Array([13, 12, 1, 0, 7, 6, 2, 1, 4, 3, 10, 9]);
+
+    // JS 기준 buildSelfCollisionPairs 로직 그대로 참조 계산
+    const runJsBroadphase = (availWork: number, iters: number, maxPairs: number) => {
+      let checks = 0;
+      let work = sortedExcl.length / 2;
+      let reserved = 0;
+      if (work > availWork) return { kind: "work-budget-exceeded" as const, candidateCheckCount: checks, broadphaseWorkUnits: work };
+      const cells = new Map<string, number[]>();
+      const coords = new Float64Array(n * 3);
+      for (let p = 0; p < n; p += 1) {
+        const o = p * 3;
+        const x = Math.floor(bpPos[o]! / cellSize);
+        const y = Math.floor(bpPos[o + 1]! / cellSize);
+        const z = Math.floor(bpPos[o + 2]! / cellSize);
+        coords[o] = x; coords[o + 1] = y; coords[o + 2] = z;
+        work += 1;
+        if (work + reserved > availWork) return { kind: "work-budget-exceeded" as const, candidateCheckCount: checks, broadphaseWorkUnits: work };
+        const key = `${x},${y},${z}`;
+        const bucket = cells.get(key);
+        if (bucket) bucket.push(p); else cells.set(key, [p]);
+      }
+      const exclSet = new Set<string>();
+      for (let i = 0; i < sortedExcl.length; i += 2) exclSet.add(`${sortedExcl[i]}:${sortedExcl[i + 1]}`);
+      const list: number[] = [];
+      for (let a = 0; a < n; a += 1) {
+        const a3 = a * 3;
+        const cx = coords[a3]!, cy = coords[a3 + 1]!, cz = coords[a3 + 2]!;
+        for (let dz = -1; dz <= 1; dz += 1) {
+          for (let dy = -1; dy <= 1; dy += 1) {
+            for (let dx = -1; dx <= 1; dx += 1) {
+              work += 1;
+              if (work + reserved > availWork) return { kind: "work-budget-exceeded" as const, candidateCheckCount: checks, broadphaseWorkUnits: work };
+              const bucket = cells.get(`${cx + dx},${cy + dy},${cz + dz}`);
+              if (!bucket) continue;
+              for (const b of bucket) {
+                checks += 1; work += 1;
+                if (work + reserved > availWork) return { kind: "work-budget-exceeded" as const, candidateCheckCount: checks, broadphaseWorkUnits: work };
+                if (b <= a) continue;
+                work += 1;
+                if (work + reserved > availWork) return { kind: "work-budget-exceeded" as const, candidateCheckCount: checks, broadphaseWorkUnits: work };
+                if (exclSet.has(`${a}:${b}`)) continue;
+                const b3 = b * 3;
+                const sx = bpPos[b3]! - bpPos[a3]!, sy = bpPos[b3 + 1]! - bpPos[a3 + 1]!, sz = bpPos[b3 + 2]! - bpPos[a3 + 2]!;
+                const md = bpRad[a]! + bpRad[b]!;
+                if (sx * sx + sy * sy + sz * sz >= md * md) continue;
+                list.push(a, b);
+                reserved += iters;
+                if (work + reserved > availWork) return { kind: "work-budget-exceeded" as const, candidateCheckCount: checks, broadphaseWorkUnits: work };
+                if (list.length / 2 > maxPairs) return { kind: "pair-budget-exceeded" as const, candidateCheckCount: checks, broadphaseWorkUnits: work };
+              }
+            }
+          }
+        }
+      }
+      const cnt = list.length / 2;
+      work += cnt > 1 ? cnt * (1 + Math.ceil(Math.log2(cnt))) : cnt;
+      if (work + reserved > availWork) return { kind: "work-budget-exceeded" as const, candidateCheckCount: checks, broadphaseWorkUnits: work };
+      const sorted = Array.from({ length: cnt }, (_, i) => [list[i * 2]!, list[i * 2 + 1]!] as const)
+        .sort((l, r) => l[0] - r[0] || l[1] - r[1]);
+      return { kind: "ok" as const, pairs: Uint32Array.from(sorted.flat()), candidateCheckCount: checks, broadphaseWorkUnits: work };
+    };
+
+    const jsFull = runJsBroadphase(500_000, 8, 1024);
+    expect(jsFull.kind).toBe("ok");
+    if (jsFull.kind !== "ok") throw new Error("expected ok");
+    expect(jsFull.pairs.length).toBeGreaterThan(20);
+
+    const jsWorkCut = runJsBroadphase(Math.floor(jsFull.broadphaseWorkUnits / 2), 8, 1024);
+    expect(jsWorkCut.kind).toBe("work-budget-exceeded");
+    const jsPairCut = runJsBroadphase(500_000, 8, Math.floor(jsFull.pairs.length / 4));
+    expect(jsPairCut.kind).toBe("pair-budget-exceeded");
+
+    for (const kernel of [kernel64, kernel32]) {
+      for (const excl of [sortedExcl, unsortedExcl]) {
+        const wFull = tryWasmBuildXpbdSelfCollisionPairs({
+          positions: bpPos, particleRadii: bpRad, exclusionPairs: excl, cellSize,
+          availableWorkUnits: 500_000, solverIterations: 8, maxSelfCollisionPairs: 1024,
+        }, kernel);
+        expect(wFull).toEqual(jsFull);
+      }
+      const wWorkCut = tryWasmBuildXpbdSelfCollisionPairs({
+        positions: bpPos, particleRadii: bpRad, exclusionPairs: sortedExcl, cellSize,
+        availableWorkUnits: Math.floor(jsFull.broadphaseWorkUnits / 2), solverIterations: 8, maxSelfCollisionPairs: 1024,
+      }, kernel);
+      expect(wWorkCut).toEqual(jsWorkCut);
+      const wPairCut = tryWasmBuildXpbdSelfCollisionPairs({
+        positions: bpPos, particleRadii: bpRad, exclusionPairs: sortedExcl, cellSize,
+        availableWorkUnits: 500_000, solverIterations: 8, maxSelfCollisionPairs: Math.floor(jsFull.pairs.length / 4),
+      }, kernel);
+      expect(wPairCut).toEqual(jsPairCut);
+      expect(kernel.getSlabUsedBytes()).toBe(0);
+    }
+
+    // 2) 고정 + 정적(invMass=0, fixedMask=0) + 키네마틱 핀 + 캡슐 + 자가충돌 다중 스텝 + 예산 초과 오류 문자 단위 동등성
+    const restPos = new Float32Array([
+      0, 0.2, 0, 0.2, 0.2, 0, 0, 0, 0, 0.2, 0, 0,
+      0.01, 0.2, 0.01, 0.21, 0.2, 0.01, 0.01, 0, 0.01, 0.21, 0, 0.01,
+    ]);
+    const tris = new Uint32Array([0, 2, 1, 1, 2, 3, 4, 6, 5, 5, 6, 7]);
+    const invMasses = new Float32Array([0, 0, 1, 1, 1, 1, 1, 1]); // p=0 fixed, p=1 static(non-fixed)
+    const modelRes = compileStudioClothXpbdModelV2({
+      restPositions: restPos, triangleIndices: tris, inverseMasses: invMasses,
+      particleRadii: new Float32Array(8).fill(0.065),
+      fixedParticleIndices: new Uint32Array([0]),
+      seams: [{ id: "hem", pairs: new Uint32Array([2, 6]), restLengths: new Float32Array([0.04]), compliance: 0.0002 }],
+      structuralCompliance: 0.000_01, bendCompliance: 0.000_04, selfCollisionCompliance: 0.000_01,
+      selfCollisionEnabled: true, dampingPerSecond: 0.75, gravity: [0.2, -9.81, -0.15], solverIterations: 6,
+    });
+    if (!modelRes.ok) throw new Error(modelRes.detail);
+    const shiftedInit = new Float32Array(restPos);
+    shiftedInit.set([0.23, 0.22, -0.02], 3); // static p=1 must keep initial position, not restPositions
+    const caps: StudioClothXpbdCapsuleFrameV2[] = [{
+      id: "body", previousHead: [0.1, -0.08, -0.04], previousTail: [0.1, 0.28, -0.04],
+      currentHead: [0.11, -0.07, 0.015], currentTail: [0.11, 0.29, 0.015],
+      radius: 0.065, friction: 0.55, compliance: 0.000_01,
+    }];
+    const runMulti = (kernel: Scene3dWasmKernel | null) => {
+      resetScene3dWasmKernelCache(kernel);
+      const rt = createStudioClothXpbdRuntimeV2(modelRes.model, { positions: shiftedInit });
+      if (!rt.ok) throw new Error(rt.detail);
+      const hashes: string[] = [];
+      for (let step = 0; step < 5; step += 1) {
+        const r = stepStudioClothXpbdV2(rt.runtime, {
+          expectedStepIndex: step, expectedTopologySha256: modelRes.model.topologySha256,
+          kinematicPins: [{ particle: 4, previous: [0.01 + step * 0.003, 0.2, 0.01], current: [0.01 + (step + 1) * 0.003, 0.202, 0.01] }],
+          capsules: caps,
+        });
+        if (!r.ok) throw new Error(`${r.code}: ${r.detail}`);
+        hashes.push(r.receipt.receiptSha256);
+      }
+      return { hashes, pos: Array.from(rt.runtime.positions), vel: Array.from(rt.runtime.velocities) };
+    };
+    const jsMulti = runMulti(null);
+    expect(jsMulti.pos.slice(3, 6)).toEqual(Array.from(shiftedInit.slice(3, 6)));
+    expect(jsMulti.vel.slice(3, 6)).toEqual([0, 0, 0]);
+    for (const kernel of [kernel64, kernel32]) {
+      const wMulti = runMulti(kernel);
+      expect(wMulti).toEqual(jsMulti);
+      expect(kernel.getSlabUsedBytes()).toBe(0);
+    }
+
+    // 3) 적대적 예산 초과(work-budget-exceeded)에서 JS vs WASM64/WASM32 실패 detail 문자 단위 일치 + 런타임 미변형
+    const advCount = 2_400;
+    const advPos = new Float32Array(advCount * 3);
+    const advTri = new Uint32Array(advCount);
+    const advRad = new Float32Array(advCount).fill(Math.fround(0.000_001));
+    advRad[0] = 100;
+    for (let t = 0; t < advCount / 3; t += 1) {
+      const p = t * 3;
+      const x = (t % 20) * 0.1, y = (Math.floor(t / 20) % 20) * 0.1, z = Math.floor(t / 400) * 0.1;
+      advPos.set([x, y, z, x + 0.002, y, z, x, y + 0.002, z], p * 3);
+      advTri.set([p, p + 1, p + 2], p);
+    }
+    const advCompile = compileStudioClothXpbdModelV2({
+      restPositions: advPos, triangleIndices: advTri, particleRadii: advRad,
+      gravity: [0, 0, 0], structuralCompliance: 1, selfCollisionEnabled: true,
+    });
+    if (!advCompile.ok) throw new Error(advCompile.detail);
+    const runAdv = (kernel: Scene3dWasmKernel | null) => {
+      resetScene3dWasmKernelCache(kernel);
+      const rt = createStudioClothXpbdRuntimeV2(advCompile.model);
+      if (!rt.ok) throw new Error(rt.detail);
+      const before = Array.from(rt.runtime.positions);
+      const res = stepStudioClothXpbdV2(rt.runtime, { expectedStepIndex: 0 });
+      expect(Array.from(rt.runtime.positions)).toEqual(before);
+      expect(rt.runtime.stepIndex).toBe(0);
+      return res;
+    };
+    const jsAdv = runAdv(null);
+    expect(jsAdv).toMatchObject({ ok: false, code: "budget-exceeded" });
+    for (const kernel of [kernel64, kernel32]) {
+      expect(runAdv(kernel)).toEqual(jsAdv);
+      expect(kernel.getSlabUsedBytes()).toBe(0);
+    }
+  });
+
+  it("Export #51/#52 Fail-Closed: 별칭 포인터·NaN/Inf·인덱스 범위초과·음수/0 셀 크기·극단 좌표 i64 오버플로 시 음수 오류와 출력 0-변형을 보장한다", async () => {
+    for (const kernel of [kernel64, kernel32]) {
+      const raw = kernel.getRawAccess();
+      const buildFn = raw.exports[SCENE3D_XPBD_BUILD_SELF_COLLISION_PAIRS_EXPORT_NAME] as (...a: (number | bigint)[]) => number;
+      const stepFn = raw.exports[SCENE3D_XPBD_STEP_SUBSTEP_EXPORT_NAME] as (...a: (number | bigint)[]) => number;
+
+      // Raw C-ABI alias / negative cellSize / NaN / OOB / extreme i64 overflow check
+      const posPtr = raw.alloc(18 * 4, 16), velPtr = raw.alloc(18 * 4, 16), restPtr = raw.alloc(18 * 4, 16);
+      const invPtr = raw.alloc(6 * 4, 16), radPtr = raw.alloc(6 * 4, 16), fixPtr = raw.alloc(16, 16);
+      const exclPtr = raw.alloc(4 * 4, 16), outPairsPtr = raw.alloc(16 * 4, 16), outStatsPtr = raw.alloc(4 * 4, 16);
+      const paramsPtr = raw.alloc(9 * 8, 16), outMetPtr = raw.alloc(10 * 4, 16), outCntPtr = raw.alloc(5 * 4, 16);
+      try {
+        const initPos = new Float32Array([0, 0, 0, 0.05, 0, 0, 0, 0.1, 0, 0.05, 0.1, 0, 0, 0.2, 0, 0.05, 0.2, 0]);
+        const initVel = new Float32Array(18).fill(3.5);
+        const initOutPairs = new Uint32Array(16).fill(0xdead_beef);
+        const initStats = new Uint32Array([11, 22, 33, 44]);
+        const initMet = new Float32Array(10).fill(7.25);
+        const initCnt = new Uint32Array([5, 6, 7, 8, 9]);
+        const buf = raw.memory.buffer;
+        new Float32Array(buf, raw.toOffset(posPtr), 18).set(initPos);
+        new Float32Array(buf, raw.toOffset(velPtr), 18).set(initVel);
+        new Float32Array(buf, raw.toOffset(restPtr), 18).set(initPos);
+        new Float32Array(buf, raw.toOffset(invPtr), 6).set([0, 1, 1, 1, 1, 1]);
+        new Float32Array(buf, raw.toOffset(radPtr), 6).fill(0.1);
+        new Uint8Array(buf, raw.toOffset(fixPtr), 6).set([1, 0, 0, 0, 0, 0]);
+        new Uint32Array(buf, raw.toOffset(exclPtr), 4).set([0, 1, 2, 99]); // OOB index 99
+        new Uint32Array(buf, raw.toOffset(outPairsPtr), 16).set(initOutPairs);
+        new Uint32Array(buf, raw.toOffset(outStatsPtr), 4).set(initStats);
+        new Float64Array(buf, raw.toOffset(paramsPtr), 9).set([1 / 120, 0.995, 0, -9.81, 0, 0, 0, 0, 0.2]);
+        new Float32Array(buf, raw.toOffset(outMetPtr), 10).set(initMet);
+        new Uint32Array(buf, raw.toOffset(outCntPtr), 5).set(initCnt);
+
+        // Export #52: alias (out_pairs == out_stats), negative cellSize, zero cellSize, NaN cellSize, OOB excl
+        expect(buildFn(posPtr, 6, radPtr, raw.nullPtr, 0, 0.2, 10000, 4, 16, outPairsPtr, 8, outPairsPtr)).toBe(-1);
+        expect(buildFn(posPtr, 6, radPtr, raw.nullPtr, 0, -0.2, 10000, 4, 16, outPairsPtr, 8, outStatsPtr)).toBe(-3);
+        expect(buildFn(posPtr, 6, radPtr, raw.nullPtr, 0, 0, 10000, 4, 16, outPairsPtr, 8, outStatsPtr)).toBe(-3);
+        expect(buildFn(posPtr, 6, radPtr, raw.nullPtr, 0, Number.NaN, 10000, 4, 16, outPairsPtr, 8, outStatsPtr)).toBe(-3);
+        expect(buildFn(posPtr, 6, radPtr, exclPtr, 2, 0.2, 10000, 4, 16, outPairsPtr, 8, outStatsPtr)).toBe(-5);
+        expect(Array.from(new Uint32Array(raw.memory.buffer, raw.toOffset(outPairsPtr), 16))).toEqual(Array.from(initOutPairs));
+        expect(Array.from(new Uint32Array(raw.memory.buffer, raw.toOffset(outStatsPtr), 4))).toEqual(Array.from(initStats));
+
+        // Export #51: alias (pos == vel, outMet == pos), OOB excl, NaN damping, Inf gravity
+        expect(stepFn(posPtr, posPtr, restPtr, 6, invPtr, radPtr, fixPtr, raw.nullPtr, raw.nullPtr, 0, raw.nullPtr, raw.nullPtr, raw.nullPtr, raw.nullPtr, raw.nullPtr, 0, raw.nullPtr, 0, paramsPtr, 4, 1, 10000, 16, outMetPtr, outCntPtr)).toBe(-1);
+        expect(stepFn(posPtr, velPtr, restPtr, 6, invPtr, radPtr, fixPtr, raw.nullPtr, raw.nullPtr, 0, raw.nullPtr, raw.nullPtr, raw.nullPtr, raw.nullPtr, raw.nullPtr, 0, exclPtr, 2, paramsPtr, 4, 1, 10000, 16, outMetPtr, outCntPtr)).toBe(-5);
+        new Float64Array(raw.memory.buffer, raw.toOffset(paramsPtr), 9)[1] = Number.NaN;
+        expect(stepFn(posPtr, velPtr, restPtr, 6, invPtr, radPtr, fixPtr, raw.nullPtr, raw.nullPtr, 0, raw.nullPtr, raw.nullPtr, raw.nullPtr, raw.nullPtr, raw.nullPtr, 0, raw.nullPtr, 0, paramsPtr, 4, 1, 10000, 16, outMetPtr, outCntPtr)).toBe(-3);
+        new Float64Array(raw.memory.buffer, raw.toOffset(paramsPtr), 9).set([1 / 120, 0.995, Number.POSITIVE_INFINITY, -9.81, 0, 0, 0, 0, 0.2]);
+        expect(stepFn(posPtr, velPtr, restPtr, 6, invPtr, radPtr, fixPtr, raw.nullPtr, raw.nullPtr, 0, raw.nullPtr, raw.nullPtr, raw.nullPtr, raw.nullPtr, raw.nullPtr, 0, raw.nullPtr, 0, paramsPtr, 4, 1, 10000, 16, outMetPtr, outCntPtr)).toBe(-3);
+        expect(Array.from(new Float32Array(raw.memory.buffer, raw.toOffset(posPtr), 18))).toEqual(Array.from(initPos));
+        expect(Array.from(new Float32Array(raw.memory.buffer, raw.toOffset(velPtr), 18))).toEqual(Array.from(initVel));
+        expect(Array.from(new Float32Array(raw.memory.buffer, raw.toOffset(outMetPtr), 10))).toEqual(Array.from(initMet));
+        expect(Array.from(new Uint32Array(raw.memory.buffer, raw.toOffset(outCntPtr), 5))).toEqual(Array.from(initCnt));
+      } finally {
+        raw.free(posPtr, 18 * 4, 16); raw.free(velPtr, 18 * 4, 16); raw.free(restPtr, 18 * 4, 16);
+        raw.free(invPtr, 6 * 4, 16); raw.free(radPtr, 6 * 4, 16); raw.free(fixPtr, 16, 16);
+        raw.free(exclPtr, 4 * 4, 16); raw.free(outPairsPtr, 16 * 4, 16); raw.free(outStatsPtr, 4 * 4, 16);
+        raw.free(paramsPtr, 9 * 8, 16); raw.free(outMetPtr, 10 * 4, 16); raw.free(outCntPtr, 5 * 4, 16);
+      }
+
+      // TS 래퍼 Fail-Closed: 극단 좌표 i64 오버플로, 음수 셀 크기, NaN 입력, 해제된 커널
+      const posBuf = new Float32Array([0, 0, 0, 0.05, 0, 0]);
+      const velBuf = new Float32Array([1, 2, 3, 4, 5, 6]);
+      const posSnap = Array.from(posBuf), velSnap = Array.from(velBuf);
+      expect(tryWasmBuildXpbdSelfCollisionPairs({
+        positions: new Float32Array([1e30, 0, 0, 0, 0, 0]), particleRadii: new Float32Array([0.1, 0.1]),
+        exclusionPairs: new Uint32Array(0), cellSize: 1e-6, availableWorkUnits: 1000, solverIterations: 4, maxSelfCollisionPairs: 16,
+      }, kernel)).toBeNull();
+      expect(tryWasmBuildXpbdSelfCollisionPairs({
+        positions: posBuf, particleRadii: new Float32Array([0.1, 0.1]),
+        exclusionPairs: new Uint32Array(0), cellSize: -0.1, availableWorkUnits: 1000, solverIterations: 4, maxSelfCollisionPairs: 16,
+      }, kernel)).toBeNull();
+      expect(tryWasmStepXpbdSubstep({
+        positions: posBuf, velocities: velBuf, restPositions: posBuf, inverseMasses: new Float32Array([0, 1]),
+        particleRadii: new Float32Array([0.1, 0.1]), fixedMask: new Uint8Array([1, 0]),
+        stepSeconds: 1 / 120, damping: Number.NaN, gravity: [0, -9.81, 0],
+        structuralCompliance: 0, bendCompliance: 0, selfCollisionCompliance: 0,
+        selfCollisionEnabled: true, selfCollisionCellSize: 0.2, solverIterations: 4, availableWorkUnits: 1000, maxSelfCollisionPairs: 16,
+      }, kernel)).toBeNull();
+      expect(Array.from(posBuf)).toEqual(posSnap);
+      expect(Array.from(velBuf)).toEqual(velSnap);
+      expect(kernel.getSlabUsedBytes()).toBe(0);
+    }
+
+    const ephemeral = await loadScene3dWasmKernelFromBytes(readWasmBinary("studio-wasm64-scene3d-kernels.wasm"), { expectMemory64: false });
+    ephemeral.dispose();
+    expect(tryWasmBuildXpbdSelfCollisionPairs({
+      positions: new Float32Array([0, 0, 0, 0.05, 0, 0]), particleRadii: new Float32Array([0.1, 0.1]),
+      exclusionPairs: new Uint32Array(0), cellSize: 0.2, availableWorkUnits: 1000, solverIterations: 4, maxSelfCollisionPairs: 16,
+    }, ephemeral)).toBeNull();
+    expect(tryWasmStepXpbdSubstep({
+      positions: new Float32Array([0, 0, 0, 0.05, 0, 0]), velocities: new Float32Array(6),
+      restPositions: new Float32Array([0, 0, 0, 0.05, 0, 0]), inverseMasses: new Float32Array([0, 1]),
+      particleRadii: new Float32Array([0.1, 0.1]), fixedMask: new Uint8Array([1, 0]),
+      stepSeconds: 1 / 120, damping: 0.995, gravity: [0, -9.81, 0],
+      structuralCompliance: 0, bendCompliance: 0, selfCollisionCompliance: 0,
+      selfCollisionEnabled: false, selfCollisionCellSize: 0, solverIterations: 4, availableWorkUnits: 1000, maxSelfCollisionPairs: 16,
     }, ephemeral)).toBeNull();
   });
 });

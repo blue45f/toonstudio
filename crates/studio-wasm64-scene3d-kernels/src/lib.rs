@@ -32,6 +32,7 @@ pub mod vrm_garment_conform;
 pub mod vrm_springbone_morph;
 pub mod xpbd_cloth_capsules;
 pub mod xpbd_self_and_finalize;
+pub mod xpbd_substep_and_broadphase;
 
 /// FFI 경계 모듈 (선형 메모리 포인터 검증·슬라이스 변환 전용 최소 `unsafe` 격리).
 #[allow(unsafe_code)]
@@ -52,6 +53,10 @@ pub mod wasm_ffi_vrm_garment;
 /// XPBD 의상 거리 제약·스웹 캡슐 충돌·인체 캡슐 접촉 투영 FFI 경계 모듈.
 #[allow(unsafe_code)]
 pub mod wasm_ffi_xpbd_cloth;
+
+/// XPBD 의상 단일 호출 융합 서브스텝·정수 공간 해시 자가충돌 브로드페이즈 FFI 경계 모듈.
+#[allow(unsafe_code)]
+pub mod wasm_ffi_xpbd_substep;
 
 #[cfg(test)]
 mod tests;
@@ -182,7 +187,6 @@ pub(crate) fn round_clamp_u8_f64(v: f64) -> u8 {
 }
 
 /// `#![no_std]` 고정밀 `(sin(x), cos(x))` (`f64` 범위 축소 + 13차 다항식, 오차 `< 1e-13`).
-#[inline]
 pub(crate) fn sin_cos_f64(x: f64) -> (f64, f64) {
     if !x.is_finite() {
         return (0.0, 1.0);
@@ -238,7 +242,6 @@ pub(crate) fn sin_cos_f64(x: f64) -> (f64, f64) {
 }
 
 /// `#![no_std]` 결정론적 `ln(x)` (`x > 0.0`).
-#[inline]
 pub(crate) fn ln_f64(x: f64) -> f64 {
     const LN2: f64 = core::f64::consts::LN_2;
     const SQRT2: f64 = core::f64::consts::SQRT_2;
@@ -265,7 +268,6 @@ pub(crate) fn ln_f64(x: f64) -> f64 {
 }
 
 /// `#![no_std]` 결정론적 `exp(x)` (스크린톤 감마·보간용).
-#[inline]
 pub(crate) fn exp_f64(x: f64) -> f64 {
     const LN2: f64 = core::f64::consts::LN_2;
     if !x.is_finite() {

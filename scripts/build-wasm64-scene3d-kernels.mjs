@@ -84,6 +84,8 @@ export const REQUIRED_WASM_EXPORTS = Object.freeze([
   "wasm_scene3d_xpbd_project_body_capsule_contacts_f32",
   "wasm_scene3d_xpbd_solve_self_collision_f32",
   "wasm_scene3d_xpbd_finalize_velocity_friction_and_metrics_f32",
+  "wasm_scene3d_xpbd_step_substep_f32",
+  "wasm_scene3d_xpbd_build_self_collision_pairs_f32",
 ]);
 
 function readVarUint32(bytes, offset) {
@@ -225,7 +227,7 @@ function maybeRunWasmOpt({ input, output, enableMemory64 }) {
     copyFileSync(input, output);
     return { optimizedByWasmOpt: false };
   }
-  const args = ["-Oz", "--strip-debug", "--strip-producers", "--enable-bulk-memory", "--enable-nontrapping-float-to-int", "--enable-sign-ext", "--enable-simd"];
+  const args = ["-Oz", "--converge", "--strip-debug", "--strip-producers", "--enable-bulk-memory", "--enable-nontrapping-float-to-int", "--enable-sign-ext", "--enable-simd"];
   if (enableMemory64) args.push("--enable-memory64");
   args.push(input, "-o", output);
   const result = spawnSync(wasmOpt, args, { cwd: REPO_ROOT, stdio: "inherit" });
@@ -579,7 +581,7 @@ function verifyScene3dKernelsSmoke(exportsObj, expectMemory64) {
   const xPairPtr = h.alloc(2 * 4), xRestPtr = h.alloc(16), xLamPtr = h.alloc(16), xMaskPtr = h.alloc(16);
   const xCapPtr = h.alloc(15 * 8), xSelIdxPtr = h.alloc(2 * 4), xSelF32Ptr = h.alloc(16 * 4);
   const xFbPtr = h.alloc(3 * 8), xSumPtr = h.alloc(2 * 8), xPerCapPtr = h.alloc(16);
-  const xCntPtr = h.alloc(16), xMetPtr = h.alloc(10 * 4);
+  const xCntPtr = h.alloc(16), xMetPtr = h.alloc(10 * 4), xSubP = h.alloc(9 * 8), xSubC = h.alloc(20);
   try {
     new Float32Array(exportsObj.memory.buffer, h.off(xPosPtr), 6).set([0, 0, 0, 2, 0, 0]);
     new Float32Array(exportsObj.memory.buffer, h.off(xInvPtr), 2).set([0, 1]);
@@ -630,13 +632,29 @@ function verifyScene3dKernelsSmoke(exportsObj, expectMemory64) {
     assert.ok(Math.abs(new Float32Array(exportsObj.memory.buffer, h.off(xVelPtr), 6)[3] - 12) < 1e-4);
     assert.ok(Math.abs(new Float32Array(exportsObj.memory.buffer, h.off(xMetPtr), 10)[0] - 0.1) < 1e-5);
     assert.ok(Math.abs(new Float32Array(exportsObj.memory.buffer, h.off(xMetPtr), 10)[5] - 0.25) < 1e-6);
+
+    // 11. XPBD 정수 공간 해시 자가충돌 브로드페이즈(#52) + 단일 호출 융합 서브스텝(#51) 스모크
+    new Float32Array(exportsObj.memory.buffer, h.off(xPosPtr), 6).set([0, 0, 0, 0.05, 0, 0]);
+    new Float32Array(exportsObj.memory.buffer, h.off(xRadPtr), 2).set([0.1, 0.1]);
+    assert.equal(Number(exportsObj.wasm_scene3d_xpbd_build_self_collision_pairs_f32(xPosPtr, 2, xRadPtr, h.nullPtr, 0, 0.2, 10000, 4, 16, xPairPtr, 1, xSubC)), 1);
+    assert.deepEqual(Array.from(new Uint32Array(exportsObj.memory.buffer, h.off(xPairPtr), 2)), [0, 1]);
+    assert.equal(new Uint32Array(exportsObj.memory.buffer, h.off(xSubC), 4)[3], 0);
+    assert.ok(Number(exportsObj.wasm_scene3d_xpbd_build_self_collision_pairs_f32(xPosPtr, 2, xRadPtr, h.nullPtr, 0, -0.1, 10000, 4, 16, xPairPtr, 1, xSubC)) < 0);
+
+    new Float32Array(exportsObj.memory.buffer, h.off(xOldPtr), 6).set([0, 0, 0, 0.05, 0, 0]);
+    new Float32Array(exportsObj.memory.buffer, h.off(xVelPtr), 6).fill(0);
+    new Uint8Array(exportsObj.memory.buffer, h.off(xKinPtr), 2).set([1, 0]);
+    new Float64Array(exportsObj.memory.buffer, h.off(xSubP), 9).set([1 / 120, Math.exp(-0.5 / 120), 0, -9.81, 0, 0, 0, 0, 0.2]);
+    assert.equal(Number(exportsObj.wasm_scene3d_xpbd_step_substep_f32(xPosPtr, xVelPtr, xOldPtr, 2, xInvPtr, xRadPtr, xKinPtr, h.nullPtr, h.nullPtr, 0, h.nullPtr, h.nullPtr, h.nullPtr, h.nullPtr, h.nullPtr, 0, h.nullPtr, 0, xSubP, 4, 1, 10000, 16, xMetPtr, xSubC)), 2);
+    assert.equal(new Uint32Array(exportsObj.memory.buffer, h.off(xSubC), 5)[1], 1);
+    assert.ok(Number(exportsObj.wasm_scene3d_xpbd_step_substep_f32(xPosPtr, xPosPtr, xOldPtr, 2, xInvPtr, xRadPtr, xKinPtr, h.nullPtr, h.nullPtr, 0, h.nullPtr, h.nullPtr, h.nullPtr, h.nullPtr, h.nullPtr, 0, h.nullPtr, 0, xSubP, 4, 1, 10000, 16, xMetPtr, xSubC)) < 0);
   } finally {
     h.free(xPosPtr, 6 * 4); h.free(xOldPtr, 6 * 4); h.free(xVelPtr, 6 * 4);
     h.free(xInvPtr, 2 * 4); h.free(xRadPtr, 2 * 4); h.free(xKinPtr, 16);
     h.free(xPairPtr, 2 * 4); h.free(xRestPtr, 16); h.free(xLamPtr, 16); h.free(xMaskPtr, 16);
     h.free(xCapPtr, 15 * 8); h.free(xSelIdxPtr, 2 * 4); h.free(xSelF32Ptr, 16 * 4);
     h.free(xFbPtr, 3 * 8); h.free(xSumPtr, 2 * 8); h.free(xPerCapPtr, 16);
-    h.free(xCntPtr, 16); h.free(xMetPtr, 10 * 4);
+    h.free(xCntPtr, 16); h.free(xMetPtr, 10 * 4); h.free(xSubP, 9 * 8); h.free(xSubC, 20);
   }
 }
 
