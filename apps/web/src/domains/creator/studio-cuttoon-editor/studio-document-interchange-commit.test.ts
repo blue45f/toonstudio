@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { prepareStudioDocumentInterchangeCommit, type PendingStudioInterchangeImport } from "../project/document-interchange-commit";
 import { parseStudioProjectFile, serializeStudioProjectFile } from "../project/project-file";
 import type { DrawEl } from "../studio-element-model";
+import type { StudioClipImportResult } from "../workspace/clip-interchange";
 import type { StudioInterchangeLossPreviewInput } from "../workspace/interchange-loss-preview";
 
 import type { PageState } from "../project/page-state";
@@ -173,7 +174,7 @@ describe("CLIP 원고 적용과 프로젝트 저장 한도", () => {
     }));
   }
 
-  function clipImport(elements: DrawEl[]): PendingStudioInterchangeImport {
+  function clipImport(elements: DrawEl[], paper: StudioClipImportResult["paper"] = null): PendingStudioInterchangeImport {
     const preview: StudioInterchangeLossPreviewInput = {
       format: "clip", source: { pageCount: 1 }, result: { layerCount: elements.length },
     };
@@ -181,7 +182,7 @@ describe("CLIP 원고 적용과 프로젝트 저장 한도", () => {
       kind: "clip", fileName: "artwork.clip", preview,
       result: {
         fileName: "artwork.clip", sourceWidth: 1_080, sourceHeight: 1_080,
-        canvasWidth: 1_080, canvasHeight: 1_080, elements, groups: [], skipped: [],
+        canvasWidth: 1_080, canvasHeight: 1_080, paper, elements, groups: [], skipped: [],
         summary: { layers: 2, converted: elements.length, skipped: 0, raster: 0, vector: 2, text: 0, adjustment: 0, fill: 0, frame: 0 },
         codecWarnings: [], codecUnsupported: [], originalFile: new File([], "artwork.clip"), lossPreview: preview,
       },
@@ -203,6 +204,29 @@ describe("CLIP 원고 적용과 프로젝트 저장 한도", () => {
     const reopened = parseStudioProjectFile(JSON.parse(serializeStudioProjectFile({ version: 2, pagesList: draft.pages })));
     expect(reopened.pagesList[1].elements).toEqual(elements);
     expect(source).toEqual([page("anchor")]);
+  });
+
+  describe("용지", () => {
+    const ground: DrawEl = { id: "paper", type: "draw", kind: "rect", points: [0, 0, 1_080, 1_080], fill: "#faf0dc", stroke: "transparent", strokeWidth: 1 };
+    const existing = strokes(1, "existing"), source = [{ ...page("anchor"), elements: existing }];
+
+    it("새 페이지는 용지의 색을 배경으로 하고, 용지와 같은 색의 사각형이 있으면 맨 아래에 놓는다", async () => {
+      const create = async (paper: StudioClipImportResult["paper"]) => (await prepareStudioDocumentInterchangeCommit(clipImport(strokes(2), paper), options(source, "new-page"))).pages[1];
+      expect(await create({ color: "#faf0dc", element: ground })).toMatchObject({ bg: "#faf0dc", elements: [ground, ...strokes(2)] });
+      expect(await create({ color: "#faf0dc", element: null })).toMatchObject({ bg: "#faf0dc", elements: strokes(2) });
+      expect(await create(null)).toMatchObject({ bg: "#fff", elements: strokes(2) });
+    });
+
+    it("지금 페이지에 얹을 때는 배경도 사각형도 가져오지 않는다", async () => {
+      const { pages } = await prepareStudioDocumentInterchangeCommit(clipImport(strokes(2), { color: "#faf0dc", element: ground }), options(source, "current-page"));
+      expect(pages).toEqual([{ ...source[0], elements: [...existing, ...strokes(2)], groups: [] }]);
+    });
+
+    it("새 페이지에서는 사각형까지 저장 한도에 넣는다", async () => {
+      const pending = clipImport(strokes(10_000), { color: "#faf0dc", element: ground });
+      await expect(prepareStudioDocumentInterchangeCommit(pending, options([page("anchor")], "new-page"))).rejects.toThrow(/10,001개가 되어 저장 한도/u);
+      await expect(prepareStudioDocumentInterchangeCommit(pending, options([page("anchor")], "current-page"))).resolves.toBeDefined();
+    });
   });
 
   it.each([10_001, 13_821])("저장 불가능한 %i개 요소는 새 페이지를 만들기 전에 거절한다", async (count) => {

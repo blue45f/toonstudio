@@ -68,6 +68,8 @@ describe("paintClipPicture", () => {
   it("칸 하나에 화소가 여럿이면 평균하고, 화소가 칸보다 크면 되풀이한다", () => {
     expect(painted(pictureOf(4, 2, [255, 255, 0, 0, 255, 0, 0, 100], { pixel: 0.5 }), gridOf(2, 1))).toEqual([Math.round(765 / 4), 25]);
     expect(painted(pictureOf(2, 1, [10, 20], { pixel: 2 }), gridOf(4, 2))).toEqual([10, 10, 20, 20, 10, 10, 20, 20]);
+    // 칸 하나가 화소 1.5개면 반올림한 자리까지의 화소를 평균한다: 첫 칸은 0과 1, 둘째 칸은 2.
+    expect(painted(pictureOf(3, 3, [255, 0, 255, 255, 0, 255, 255, 0, 255]), gridOf(2, 2, 2 / 3))).toEqual([128, 255, 128, 255]);
   });
 
   it("그림이 반만 걸친 칸은 반만 덮이고, 칸 밖은 잘린다", () => {

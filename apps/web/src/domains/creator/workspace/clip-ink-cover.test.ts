@@ -53,16 +53,36 @@ describe("createClipInkCutter", () => {
     expect(Math.min(...inks[1]!.x.map((x, index) => x - inks[1]!.radius[index]!))).toBeGreaterThan(119.4);
   });
 
-  it("옆이 가려진 굵은 선은 남은 폭만큼 가늘게 옮긴다", () => {
-    const value = (_x: number, y: number): number => (y < 55 ? 0 : 255);
+  it.each<readonly [string, (y: number) => boolean, number]>([
+    // 세로로 55~72가 남는다.
+    ["위", (y) => y < 55, 63.5],
+    // 세로로 48~65가 남는다.
+    ["아래", (y) => y >= 65, 56.5],
+  ])("%s쪽 옆이 가려진 굵은 선은 남은 폭만큼 가늘게 옮긴다", (_side, isHidden, middle) => {
+    const value = (_x: number, y: number): number => (isHidden(y) ? 0 : 255);
     const { inks } = cut(line(12), value)!;
     expect(inks).toHaveLength(1);
-    // 세로로 55~72가 남는다.
-    expect(inks[0]!.y[Math.floor(inks[0]!.y.length / 2)]).toBeCloseTo(63.5, 0);
+    expect(inks[0]!.y[Math.floor(inks[0]!.y.length / 2)]).toBeCloseTo(middle, 0);
     expect(inks[0]!.radius[Math.floor(inks[0]!.y.length / 2)]).toBeCloseTo(8.5, 0);
     const { missing, beyond } = misfit(line(12), inks, value);
     expect(missing).toBeLessThan(0.03);
     expect(beyond).toBeLessThan(0.01);
+  });
+
+  it("가는 선을 반만 가려도, 가까운 곳의 값이 고르다고 보지 않는다", () => {
+    for (const isShown of [(y: number) => y < 68, (y: number) => y >= 68]) {
+      const { inks } = cut({ x: [20, 180], y: [68, 68], radius: [1.5, 1.5] }, (_x, y) => (isShown(y) ? 255 : 0))!;
+      expect(inks).toHaveLength(1);
+      expect(inks[0]!.radius[1]).toBeCloseTo(0.75, 1);
+    }
+  });
+
+  it("왼쪽이나 위로 가는 선도 끝까지 보고 자른다", () => {
+    const leftward = cut({ x: [180, 20], y: [60, 60], radius: [3, 3] }, (x) => (x < 100 ? 0 : 255))!;
+    expect(Math.min(...leftward.inks.flatMap(({ x }) => x))).toBeCloseTo(100 + 3, -1);
+    const upward = cut({ x: [60, 60], y: [110, 10], radius: [3, 3] }, (_x, y) => (y < 60 ? 0 : 255))!;
+    expect(Math.min(...upward.inks.flatMap(({ y }) => y))).toBeCloseTo(60 + 3, -1);
+    for (const { inks } of [leftward, upward]) expect(inks).toHaveLength(1);
   });
 
   it("비스듬한 경계와 구멍도 따라 자른다", () => {
@@ -94,6 +114,9 @@ describe("createClipInkCutter", () => {
     expect(inks[0]!.x[0]).toBeCloseTo(58, 0);
     expect(inks[0]!.radius[0]).toBeCloseTo(6, 0);
     expect(cut(dot, (x) => (x < 52 ? 255 : 0))!.inks).toEqual([]);
+    // 경계가 가로로 놓이면 세로로 물러난다.
+    const [below] = cut(dot, (_x, y) => (y < 64 ? 255 : 0))!.inks;
+    expect([below!.x[0], Math.round(below!.y[0]!), Math.round(below!.radius[0]!)]).toEqual([60, 58, 6]);
   });
 
   it("계산 횟수가 모자라면 null을 준다", () => {

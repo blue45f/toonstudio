@@ -2,13 +2,14 @@
 "use no memo";
 
 import { isStudioBrushCursorMode } from "../canvas/studio-canvas-cursor";
+import { noteStudioMarqueeDrawn } from "../canvas/studio-marquee-press";
 import {
   appendStudioLiquifyPointerPoint,
   isStudioLiquifyPointerOwner,
 } from "../filter/liquify-pointer";
 import { studioLiquifyDragMinDistance } from "../filter/liquify-stroke-sampling";
 import { appendStudioRasterRetouchDragPoint } from "../render/studio-raster-retouch-stroke-sampling";
-import { normalizeMarqueeRect } from "../selection/selection";
+import { isMeaningfulMarquee, normalizeMarqueeRect } from "../selection/selection";
 import {
   appendBrushPointInPlace,
   canvasPointToNormalized,
@@ -261,10 +262,13 @@ export function handleStudioStagePointerRetouchAndCursorMove(
   }
 
   if (marqueeStartRef.current) {
-    const pos = e.target.getStage()?.getRelativePointerPosition();
-    if (pos) {
+    const stage = e.target.getStage();
+    const pos = stage?.getRelativePointerPosition();
+    if (stage && pos) {
       const s = marqueeStartRef.current;
-      scheduleMarqueeRect(normalizeMarqueeRect(s.x, s.y, pos.x, pos.y));
+      const rect = normalizeMarqueeRect(s.x, s.y, pos.x, pos.y);
+      scheduleMarqueeRect(rect);
+      if (isMeaningfulMarquee(rect)) noteStudioMarqueeDrawn(stage);
     }
     return true;
   }

@@ -163,6 +163,15 @@ describe("halveClipPicture", () => {
     expect(half).toEqual(picture(1, 1, [150, 25, 10, 85]));
   });
 
+  it("네 화소마다 제자리의 화소 하나가 된다", () => {
+    const quads = [[8, 0, 0, 255], [0, 8, 0, 255], [0, 0, 8, 255], [8, 8, 0, 255]] as const;
+    // 4 × 4 그림의 사분면마다 색이 다르다.
+    const wide = Array.from({ length: 16 }, (_cell, at) => quads[(at >> 3) * 2 + ((at % 4) >> 1)]!);
+    expect(halveClipPicture(picture(4, 4, ...wide))).toEqual(picture(2, 2, ...quads));
+    // 네 화소의 알파를 더해 1이어도 색은 남고, 알파는 반올림해 0이 된다.
+    expect(halveClipPicture(picture(2, 2, [90, 40, 20, 1], [9, 9, 9, 0], [9, 9, 9, 0], [9, 9, 9, 0]))).toEqual(picture(1, 1, [90, 40, 20, 0]));
+  });
+
   it("홀수 변의 남는 줄은 버리고, 투명한 곳은 0으로 둔다", () => {
     const row = [[1, 1, 1, 255], [1, 1, 1, 255], [8, 8, 8, 255]] as const;
     expect(halveClipPicture(picture(3, 3, ...row, ...row, ...row))).toEqual(picture(1, 1, [1, 1, 1, 255]));

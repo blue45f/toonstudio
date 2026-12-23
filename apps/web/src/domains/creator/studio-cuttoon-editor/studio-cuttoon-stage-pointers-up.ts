@@ -321,7 +321,8 @@ export function bindStudioCuttoonStagePointersUp(
           elements,
           (el) => elBounds(el),
           rect,
-          { include: (el) => !isEffectivelyHidden(el, groups) },
+          // 잠긴 요소는 함께 옮기거나 바꿀 수 없다. 눌러서 고를 수는 있다.
+          { include: (el) => !isEffectivelyHidden(el, groups) && !isEffectivelyLocked(el, groups) },
         );
         const ids = expandSelectionIdsToGroupUnits(
           elements,

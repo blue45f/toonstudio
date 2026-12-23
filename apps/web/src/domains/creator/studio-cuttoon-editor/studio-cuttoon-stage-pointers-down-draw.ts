@@ -27,6 +27,7 @@ import { getStudioRebelleEnvironment } from "../brush/studio-rebelle-physics-sto
 import { resolveStudioWetPaperStrokeEnvironment } from "../brush/wet-paper/studio-watercolor-settled-surface";
 import { requireStudioDrawingPointerTransport } from "../brush/studio-drawing-pointer-transport";
 import { studioDrawElementToCrdtStroke } from "../live/studio-crdt-draw-bridge";
+import { isEffectivelyLocked } from "../layer/layers";
 import { resolveStudioDrawingTarget } from "../layer/studio-active-layer-target-store";
 import { resolveActiveStudioAdvancedRuler } from "../workspace/advanced-ruler-document";
 import {
@@ -38,6 +39,7 @@ import { CANVAS_W } from "../studio-assets";
 import { uid } from "../workspace/studio-id";
 import { studioInkGestureTimeOrigin } from "../studio-legacy-editor-runtime-helpers";
 import { createStudioLinked3dCorrectionProvenance } from "../workspace/linked-3d-render-document";
+import { studioElementIdOf } from "../canvas/studio-canvas-shared-runtime";
 import type { DrawEl } from "../studio-element-model";
 import type { StudioKonvaEventLike } from "../canvas/studio-stage-handle-types";
 import { planStudioStageDownStrokeInterruption } from "./studio-cuttoon-stroke-interruption-guard";
@@ -62,8 +64,8 @@ export function bindStudioCuttoonStagePointersDownDraw(
     drawMode, drawShape, drawingAssistDocument, drawingCrdtPublishErrorRef, drawingCrdtPublisherRef,
     drawingCrdtStrokeActiveRef, drawingGesturePreviewPublisherRef, drawingImmediateCausalInputRef,
     drawingInkTimeOriginRef, drawingInputSettingsRef, drawingLastAuthoritativePointerRef,
-    drawingPointerTransportRef, drawingPracticeTargetGroupId, drawingRef, effScale,
-    endLiveResourceEdit, flushPendingStrokeCommitsRef, flushScrollViewportCommitRef, isRealtimeTeamSession, isSpacePressed,
+    drawingPointerTransportRef, drawingPracticeTargetGroupId, drawingRef, effScale, elementById,
+    endLiveResourceEdit, flushPendingStrokeCommitsRef, flushScrollViewportCommitRef, groups, isRealtimeTeamSession, isSpacePressed,
     isometricAngleDeg, isometricAxisRayRef, isometricGridActive, marqueeStartRef, masterEditMode,
     perspectiveGuideSnapRef, perspectiveRayRef, perspectiveRulerActive, postCorrection,
     preserveCorners, pressureCurve, pressureMinSize, quickShapeActive, scheduleLiveDrawPressure,
@@ -76,6 +78,19 @@ export function bindStudioCuttoonStagePointersDownDraw(
   const updateBrushCursor: StudioCuttoonStagePointersApi["updateBrushCursor"] = (
     ...args
   ) => api.updateBrushCursor(...args);
+
+  /**
+   * 잠긴 요소를 마우스나 펜으로 눌렀는지. 잠긴 요소는 끌어도 움직이지 않으므로, 그 위에서 끌면 빈 곳에서처럼 선택 상자를 시작한다. 누르기만 하면
+   * 지금처럼 그 요소가 골라진다.
+   */
+  function pressesLockedElement(e: StudioKonvaEventLike<MouseEvent | TouchEvent>): boolean {
+    const press = e.evt as PointerEvent;
+    // Shift는 누른 요소를 선택에 더하거나 빼는 누름이다. 손가락은 이어서 둘째 손가락으로 화면을 키우거나 옮길 수 있게 비워 둔다.
+    if (tool !== "select" || press.button !== 0 || press.shiftKey || press.pointerType === "touch") return false;
+    const id = studioElementIdOf(e.target);
+    const element = id === null ? undefined : elementById.get(id);
+    return element !== undefined && isEffectivelyLocked(element, groups);
+  }
 
   function tryStageDownDraw(
     e: StudioKonvaEventLike<MouseEvent | TouchEvent>,
@@ -420,17 +435,18 @@ export function bindStudioCuttoonStagePointersDownDraw(
       startFixedRateStrokePump(pointerSample, pointerDownFrameTimeStamp);
       return;
     }
-    if (e.target === e.target.getStage() || e.target.name() === "bg") {
+    const isBackground = e.target === e.target.getStage() || e.target.name() === "bg";
+    if (isBackground) {
       if (selected) setSelectedId(null);
       setMarqueeIds([]);
       if (activeGroupIdRef) activeGroupIdRef.current = null;
       setActiveGroupId?.(null);
-      if (!isSpacePressed) {
-        const pos = e.target.getStage()?.getRelativePointerPosition();
-        if (pos) {
-          marqueeStartRef.current = { x: pos.x, y: pos.y };
-          clearMarqueePreview();
-        }
+    }
+    if (!isSpacePressed && (isBackground || pressesLockedElement(e))) {
+      const pos = e.target.getStage()?.getRelativePointerPosition();
+      if (pos) {
+        marqueeStartRef.current = { x: pos.x, y: pos.y };
+        clearMarqueePreview();
       }
     }
   }

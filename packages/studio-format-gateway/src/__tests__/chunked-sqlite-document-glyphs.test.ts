@@ -166,6 +166,36 @@ describe("importChunkedSqliteDocument: 텍스트 레이어의 글자 이미지(2
     expect([...layer.pixels!]).toEqual([127, 0, 128, 255]);
   });
 
+  it.each([
+    { alpha: 255, expected: [68, 44, 36, 255] },
+    // 아래도 비치면 위의 것이 가리지 않은 몫만 남는다: 77 + 100 × 178 ÷ 255 = 146.8.
+    { alpha: 100, expected: [110, 62, 40, 147] },
+  ])("불투명도가 $alpha인 묶음 위에 섞은 색은 반올림한다", async ({ alpha, expected }) => {
+    const below: FixtureOffscreenRef = { width: 1, height: 1, kind: "rgba", pixelAt: () => [10, 20, 30, alpha] };
+    const above: FixtureOffscreenRef = { width: 1, height: 1, kind: "rgba", pixelAt: () => [201, 100, 50, 77] };
+    const spec = glyphSpec({ first: { bounds: [0, 0, 0, 0], renderedOffscreenId: 501 }, second: { bounds: [0, 0, 0, 0], renderedOffscreenId: 502 } });
+    const result = await importSpec({ ...spec, textImages: [{ offscreenId: 501, layerId: 2, offscreen: below }, { offscreenId: 502, layerId: 2, offscreen: above }] });
+    expect([...textLayer(result.layers).pixels!]).toEqual(expected);
+  });
+
+  it("합성에 쓴 묶음 이미지의 몫은 돌려주어, 다음 레이어가 그만큼 더 쓸 수 있다", async () => {
+    const label = (id: number, renderedOffscreenId: number): FixtureLayer => ({
+      id,
+      name: `글 ${id}`,
+      layerType: 0,
+      overrides: { TextLayerString: utf8("글"), TextLayerAttributes: encodeTextAttributes({ bounds: [0, 0, 3, 2], renderedOffscreenId, size: [3, 2] }) },
+    });
+    const spec: FixtureDocumentSpec = {
+      layers: [{ id: 1, children: [2, 3] }, label(2, 501), label(3, 502)],
+      textImages: [{ offscreenId: 501, layerId: 2, offscreen: red }, { offscreenId: 502, layerId: 3, offscreen: red }],
+    };
+    // 이미지 하나(4x3)를 풀고 합성하는 데 48바이트씩 든다. 둘째 레이어를 합성할 때 남아 있는 것은 48 × 3이다.
+    const enough = await importSpec(spec, { limits: { maxDecodedBytes: 48 * 3 } });
+    expect(enough.layers.map((layer) => layer.pixels?.byteLength)).toEqual([48, 48]);
+    const short = await importSpec(spec, { limits: { maxDecodedBytes: 48 * 3 - 1 } });
+    expect(short.layers.filter((layer) => layer.pixels !== null)).toHaveLength(1);
+  });
+
   it("회색 이미지는 회색 RGB로 합성한다", async () => {
     const gray: FixtureOffscreenRef = { width: 2, height: 1, kind: "gray8", pixelAt: (x) => [x === 0 ? 0 : 90, 255] };
     const result = await importSpec({ ...glyphSpec(), textImages: [{ offscreenId: 501, layerId: 2, offscreen: gray }, { offscreenId: 502, layerId: 2, offscreen: blue }] });

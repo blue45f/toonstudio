@@ -136,6 +136,7 @@ describe("동작 문서 고르기", () => {
     // 문서도 저장된 값도 없으면 셀을 그대로 둔다.
     const empty = await read([{ layerId: 10 }]);
     expect([hidden(empty), reports(empty)]).toEqual([[], ["clip-timeline-motion-unreadable"]]);
+    expect(empty.unsupported.find((issue) => issue.code === "clip-timeline-motion-unreadable")!.message).toContain("(동작 문서가 없다)");
   });
 
   it("현재 프레임과 다른 저장된 값은 쓰지 않는다", async () => {

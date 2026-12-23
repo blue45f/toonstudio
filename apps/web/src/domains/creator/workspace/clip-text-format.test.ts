@@ -53,6 +53,29 @@ describe("clipLettering: 본문", () => {
   });
 });
 
+describe("clipLettering: 편집기의 한도", () => {
+  const each = <T>(count: number, valueAt: (index: number) => T) => Array.from({ length: count }, (_, index) => ({ start: index, end: index + 1, value: valueAt(index) }));
+
+  it("루비에서 제어 문자를 빼고 80자까지만 적는다. 남는 글자가 없으면 적지 않는다", () => {
+    const rubies = (value: string) => read("가나다", formatted({ ruby: [{ start: 0, end: 1, value }] })).lettering.rubies;
+    expect(rubies(" か\nん\u0007じ ")).toEqual([{ start: 0, end: 1, ruby: "かんじ" }]);
+    expect(rubies("\u0001 \n")).toEqual([]);
+    expect(rubies("ｶﾞ ㄱ")[0]?.ruby).toBe("ｶﾞ ㄱ");
+    expect(rubies("あ".repeat(100))[0]?.ruby).toBe("あ".repeat(80));
+  });
+
+  it("루비와 구간 서식은 편집기가 받는 64개까지만 가져오고 알린다", () => {
+    const ruby = (count: number) => read("가".repeat(count), formatted({ ruby: each(count, () => "か") }));
+    expect(ruby(64)).toMatchObject({ lettering: { rubies: { length: 64 } }, notes: [] });
+    expect(ruby(65)).toMatchObject({ lettering: { rubies: { length: 64 } }, notes: [CLIP_LETTERING_NOTE.spans] });
+    // 두 글자마다 하나가 굵다.
+    const styled = (count: number) => read("가".repeat(count * 2 + 1), formatted({ font: each(count * 2, (index) => ({ ...PLAIN_FACE, bold: index % 2 === 0 })) }));
+    expect(styled(64)).toMatchObject({ lettering: { fontStyle: "normal", ranges: { length: 64 } }, notes: [] });
+    expect(styled(65)).toMatchObject({ lettering: { ranges: { length: 64 } }, notes: [CLIP_LETTERING_NOTE.spans] });
+    expect(styled(65).lettering.ranges.at(-1)).toMatchObject({ start: 126, end: 127, fontStyle: "bold" });
+  });
+});
+
 describe("clipLettering: 글꼴", () => {
   it("서식을 읽지 못한 묶음은 검은 보통 글자로 왼쪽에 맞춘다", () => {
     const { lettering, notes } = read("글", { format: null, layout: null, size: null });
@@ -142,6 +165,9 @@ describe("clipLettering: 줄과 글자 사이", () => {
     expect(three(2 * 28 + 25.2, { lineSpace: [{ start: 0, end: 5, value: gap(4) }] })).toBe(1.4);
     expect(three(2 * 36 + 25.2, { lineSpace: [{ start: 0, end: 5, value: percent(150) }] })).toBe(1.8);
     expect(three(2 * 24 + 25.2, {})).toBe(1.2);
+    // 144dpi에서는 1pt가 2px이다. 글자 40px, 줄 높이 48px, 더하는 간격 8px이다.
+    const dense = read("가\n나\n다", { fontSizePt: 20, size: { width: 60, height: 2 * 56 + 50.4 }, ...formatted({ lineSpace: [{ start: 0, end: 5, value: gap(4) }] }) }, { resolution: 144 });
+    expect(dense.lettering.lineHeight).toBe(1.4);
   });
 
   it("첫 줄의 값은 쓰지 않고, 더하는지 곱하는지는 첫 글자의 구간이 정한다", () => {

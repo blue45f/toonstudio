@@ -7,6 +7,7 @@
 
 import { COLOR_WHEEL_LONG_PRESS_MS } from "../color/color-wheel";
 import { studioKonvaRuntime as KonvaRuntime } from "../render/studio-konva-runtime";
+import { beginStudioMarqueePress } from "../canvas/studio-marquee-press";
 import type { StudioKonvaEventLike } from "../canvas/studio-stage-handle-types";
 import { isolateStudioPalmTouchIfNeeded } from "./studio-cuttoon-stroke-interruption-guard";
 import { shouldRejectStylusTouchOrHover } from "./stylus-input-guard";
@@ -22,6 +23,7 @@ export function bindStudioCuttoonStagePointersDown(
     applyVectorEraseToIntersectionAt,
     bubbleAnchorPickActive,
     bubbleShapeDragRef,
+    clearMarqueePreview,
     colorWheelOpen,
     colorWheelPressRef,
     colorWheelTimerRef,
@@ -37,6 +39,7 @@ export function bindStudioCuttoonStagePointersDown(
     journalPendingPixelSelectionRasterGesture,
     journalPendingRasterRetouchGesture,
     liquifyDragRef,
+    marqueeStartRef,
     nodeEditDragRef,
     nodeEditTool,
     openColorWheelAt,
@@ -59,6 +62,7 @@ export function bindStudioCuttoonStagePointersDown(
   } = h;
 
   function onStageDown(e: StudioKonvaEventLike<MouseEvent | TouchEvent>) {
+    beginStudioMarqueePress(e.target.getStage());
     if (
       e.target.name() === "symmetry-handle"
       || e.target.name() === "guide-line-handle"
@@ -68,6 +72,12 @@ export function bindStudioCuttoonStagePointersDown(
       return;
     }
     const stagePointerEvent = e.evt as PointerEvent;
+    // 선택 상자를 그리던 손가락에 손가락이 더해지면 화면을 키우거나 옮기려는 것이다. 선택 상자가 제스처를 쥐고 있으면 막히므로 접는다.
+    if (marqueeStartRef.current && stagePointerEvent.isPrimary === false) {
+      marqueeStartRef.current = null;
+      clearMarqueePreview();
+      return;
+    }
     const activePenSession = h.drawingPointerTransportRef?.current?.getSession?.() ?? null;
     if (
       isolateStudioPalmTouchIfNeeded(activePenSession, h.drawingRef?.current, stagePointerEvent)

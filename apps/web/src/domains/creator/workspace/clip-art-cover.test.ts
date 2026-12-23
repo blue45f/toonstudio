@@ -98,6 +98,8 @@ describe("clipCutout", () => {
     const plane = planeOf((column, row) => (column === 7 && row === 3 ? 9 : column === 5 && row === 6 ? 200 : 0));
     expect(clipCutout({ grid, plane })).toEqual({ alpha: Uint8Array.of(0, 0, 9, 0, 0, 0, 0, 0, 0, 200, 0, 0), columns: 3, rows: 4, box: { x: 2.5, y: 1.5, width: 1.5, height: 2 } });
     expect(clipCutout({ grid, plane: planeOf(() => 0) })).toBeNull();
+    // 첫 칸 한 줄뿐이어도 오려 낸다.
+    expect(clipCutout({ grid, plane: planeOf((x) => (x === 0 ? 7 : 0)) })).toMatchObject({ columns: 1, rows: grid.height, box: { x: 0, y: 0, width: 1 / grid.density } });
   });
 
   it("색 한 점에 모양을 마스크로 붙인 이미지 요소가 된다", async () => {

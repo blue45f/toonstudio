@@ -105,11 +105,17 @@ describe("합성 모드에 맞춘 색", () => {
     const glow = { compositeMode: "glow-dodge", opacity: 0.5 };
     // 합성 모드가 든 통과 폴더는 바탕과 섞여야 하므로 한 장으로 합치지 않는다.
     const folder = clipLayer({ index: 0, kind: "folder", opacity: 0.6, passThrough: true });
-    const result = await convert([folder, pair(1, { ...glow, parentIndex: 0 }), pair(2, { parentIndex: 0 })]);
+    const result = await convert([folder, pair(1, { ...glow, parentIndex: 0 }), pair(2, { parentIndex: 0 }), clipLayer({ index: 3, kind: "paper" })]);
 
     // 흰 화소는 255 × 200/255 × 0.5 = 100이 된다.
     expect(colors(result)).toEqual(["0,0,0,255,255,255,255,200", "0,0,0,255,100,100,100,255"]);
     expect(blends(result)).toEqual([[undefined, 0.6], ["color-dodge", 0.6]]);
+  });
+
+  it("용지가 없는 페이지에서는 먼저 그린 것이 있는 곳에서만 불투명도를 색에 넣는다", async () => {
+    const [ground, glow] = colors(await convert([pair(0, { compositeMode: "glow-dodge", opacity: 0.5, pixels: Uint8Array.of(255, 255, 255, 200, 255, 255, 255, 200) }), pair(1, { pixels: Uint8Array.of(0, 0, 0, 255, 0, 0, 0, 0) })]));
+    expect(ground).toBe("0,0,0,255,0,0,0,0");
+    expect(glow).toBe("100,100,100,255,255,255,255,100");
   });
 
   describe("한 장으로 합치는 폴더의 발광 닷지", () => {

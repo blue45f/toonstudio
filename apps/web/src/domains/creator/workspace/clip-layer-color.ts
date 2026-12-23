@@ -11,6 +11,7 @@ import {
   convertClipPreviewPixels,
   recolorClipPixels,
   type ClipColorMap,
+  type ClipRgb,
 } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-layer-color";
 import { clipEnclosingFolders } from "./clip-folder-groups";
 
@@ -22,6 +23,11 @@ export function clipLayerColors(layers: readonly ClipLayer[], layer: ClipLayer, 
   const isPlain = layer.kind === "paper" || layer.kind === "frame-folder";
   const own = isPlain ? null : target === "stored" ? clipStoredColorMap(layer) : clipDrawnColorMap(layer);
   return [...(own === null ? [] : [own]), ...clipOuterColors(layers, layer)];
+}
+
+/** 용지의 색. 적히지 않았으면 흰색이다. */
+export function clipPaperColor({ drawColor }: Pick<ClipLayer, "drawColor">): ClipRgb {
+  return drawColor ?? { r: 255, g: 255, b: 255 };
 }
 
 /** 바깥 폴더들의 레이어 컬러. 안쪽 폴더의 것부터 온다. */

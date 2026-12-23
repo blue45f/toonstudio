@@ -78,6 +78,8 @@ export interface StudioClipImportResult {
   readonly sourceHeight: number;
   readonly canvasWidth: number;
   readonly canvasHeight: number;
+  /** 새 페이지로 가져올 때 배경이 될 용지. 지금 페이지에 얹을 때는 쓰지 않는다. */
+  readonly paper: StudioClipConvertResult["paper"];
   readonly elements: readonly El[];
   readonly groups: readonly LayerGroup[];
   readonly skipped: readonly StudioClipConvertSkipEntry[];
@@ -165,7 +167,7 @@ function unexpectedUnsupported(document: ClipDocumentImportResult): ClipDocument
 export function createStudioClipImportLossPreview(
   fileName: string,
   document: ClipDocumentImportResult,
-  converted: Pick<StudioClipConvertResult, "elements" | "skipped" | "summary">,
+  converted: Pick<StudioClipConvertResult, "paper" | "elements" | "skipped" | "summary">,
   options: { readonly canvasWidth: number; readonly maxEmbeddedBytes: number },
 ): StudioInterchangeLossPreviewInput {
   const scale = Math.min(1, options.canvasWidth / Math.max(1, document.canvas.width));
@@ -206,6 +208,14 @@ export function createStudioClipImportLossPreview(
     });
   }
 
+  if (converted.paper !== null && (converted.paper.element !== null || converted.paper.color !== "#ffffff")) {
+    constraints.push({
+      category: "editability",
+      severity: "notice",
+      message: `${converted.paper.element === null ? "용지의 색은 페이지 배경으로 옮겨요." : "합성 모드나 색조 보정이 용지에도 걸려서, 용지와 같은 색의 잠긴 사각형을 맨 아래에 놓아요."} 지금 페이지에 얹을 때는 용지를 가져오지 않아요.`,
+    });
+  }
+
   constraints.push({
     category: "editability",
     severity: "notice",
@@ -226,11 +236,12 @@ export function createStudioClipImportLossPreview(
     });
   }
   // 숨겨진 애니메이션 셀도 저장 요소이므로 편집 가능한 요소 수 전체를 검사한다.
-  if (converted.elements.length > STUDIO_PROJECT_MAX_ELEMENTS_PER_PAGE_OR_MASTER) {
+  const elementCount = converted.elements.length + (converted.paper?.element ? 1 : 0);
+  if (elementCount > STUDIO_PROJECT_MAX_ELEMENTS_PER_PAGE_OR_MASTER) {
     constraints.push({
       category: "editability",
       gate: "blocking",
-      message: `변환된 요소 ${converted.elements.length.toLocaleString("ko-KR")}개가 페이지 저장 한도 ${STUDIO_PROJECT_MAX_ELEMENTS_PER_PAGE_OR_MASTER.toLocaleString("ko-KR")}개를 넘어요. 원본을 여러 파일로 나눠 가져와 주세요.`,
+      message: `변환된 요소 ${elementCount.toLocaleString("ko-KR")}개가 페이지 저장 한도 ${STUDIO_PROJECT_MAX_ELEMENTS_PER_PAGE_OR_MASTER.toLocaleString("ko-KR")}개를 넘어요. 원본을 여러 파일로 나눠 가져와 주세요.`,
     });
   }
   if (displayedHeight > STUDIO_PROJECT_MAX_CANVAS_HEIGHT) {
@@ -255,7 +266,7 @@ export function createStudioClipImportLossPreview(
     },
     result: {
       pageCount: 1,
-      layerCount: converted.elements.length,
+      layerCount: elementCount,
       width: displayedWidth,
       height: displayedHeight,
       alpha: "present",
@@ -349,6 +360,7 @@ export async function importStudioClipBytes(
     sourceHeight: document.canvas.height,
     canvasWidth: Math.max(1, Math.round(document.canvas.width * scale)),
     canvasHeight: Math.max(1, Math.round(document.canvas.height * scale)),
+    paper: converted.paper,
     elements: converted.elements,
     groups: converted.groups,
     skipped: converted.skipped,
