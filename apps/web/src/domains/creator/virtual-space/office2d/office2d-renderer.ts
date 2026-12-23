@@ -690,13 +690,6 @@ export class Office2dRenderer {
         drawOffice2dKeycap(ctx, point.x, point.y, "E");
       }
     }
-    if (frame.nearbyPropId && !frame.schematicMode && !frame.extensions?.schematicMode) {
-      const prop = frame.props.find((item) => item.id === frame.nearbyPropId);
-      if (prop) {
-        const point = frame.camera.worldToScreen({ x: prop.x, y: prop.y - prop.radius - 12 });
-        drawOffice2dKeycap(ctx, point.x, point.y, "Space");
-      }
-    }
     drawOffice2dOverlay(ctx, overlay, frame);
     if (frame.hoveredTarget && (frame.viewVeil === undefined || frame.viewVeil < 0.25)) {
       paintOffice2dHoverHintPill(ctx, frame.camera, frame.language, frame.hoveredTarget);

@@ -2361,6 +2361,7 @@
   "productionHub.workbench.compareNotFound": "Salinan semakan perbandingan yang diminta tidak ditemui.",
   "productionHub.workbench.emptyCompare": "Tiada salinan semakan terpaku untuk dibandingkan.",
   "productionHub.workbench.paneCannotShow": "Salinan semakan terpaku ini tidak dapat dipaparkan.",
+  "productionHub.integrations.nativeTossUnavailable": "We are preparing a safe production payment settlement transition. You can still view existing payment records.",
   "ranking.detailTitle": "Lihat pecahan skor",
   "ranking.metric.views": "Tontonan",
   "ranking.why": "Mengapa",

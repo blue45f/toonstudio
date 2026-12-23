@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { studioFocusTakesKey } from "../shortcuts/studio-quick-launcher-key";
 import type { StudioUiDensityMode } from "../studio-ui-density";
 import { resolveCoreActionProjection } from "./studio-core-action-spec";
 
@@ -10,13 +11,6 @@ export interface UseStudioProgressiveDisclosureOptions {
   readonly disclosureShortcut?: "Backquote" | "Alt+Backquote";
   readonly onChangeDensity: (mode: StudioUiDensityMode) => void;
   readonly onOpenCommandSearch?: (trigger?: HTMLElement) => void;
-}
-
-function isEditableKeyboardTarget(target: EventTarget | null): boolean {
-  if (!(target instanceof HTMLElement)) return false;
-  if (target.isContentEditable) return true;
-  const tag = target.tagName.toLowerCase();
-  return tag === "input" || tag === "textarea" || tag === "select";
 }
 
 function readIsDrawingStroke(cur: UseStudioProgressiveDisclosureOptions): boolean {
@@ -83,7 +77,7 @@ export function useStudioProgressiveDisclosure(options: UseStudioProgressiveDisc
   useEffect(() => {
     if (typeof window === "undefined") return;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || isEditableKeyboardTarget(event.target)) return;
+      if (event.defaultPrevented || studioFocusTakesKey(event.target, event)) return;
       const expectedAlt = (optionsRef.current.disclosureShortcut ?? "Backquote") === "Alt+Backquote";
       if (event.code === "Backquote" && !event.metaKey && !event.ctrlKey && event.altKey === expectedAlt) {
         event.preventDefault();

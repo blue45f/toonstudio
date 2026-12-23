@@ -236,5 +236,6 @@
   "productionHub.voice.trackSummary": "{author} · {duration} · స్థానాలు: {count}",
   "productionHub.workbench.compareNotFound": "అభ్యర్థించిన పోలిక సమీక్ష కాపీ కనుగొనబడలేదు.",
   "productionHub.workbench.emptyCompare": "పోల్చడానికి పిన్ చేసిన సమీక్ష కాపీలు లేవు.",
-  "productionHub.workbench.paneCannotShow": "ఈ పిన్ చేసిన సమీక్ష కాపీని ప్రదర్శించలేరు."
+  "productionHub.workbench.paneCannotShow": "ఈ పిన్ చేసిన సమీక్ష కాపీని ప్రదర్శించలేరు.",
+  "productionHub.integrations.nativeTossUnavailable": "We are preparing a safe production payment settlement transition. You can still view existing payment records."
 }

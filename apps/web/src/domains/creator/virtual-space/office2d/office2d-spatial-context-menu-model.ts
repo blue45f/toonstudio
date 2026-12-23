@@ -155,7 +155,13 @@ export function buildOffice2dSpatialMenuActions(
       ];
     case "prop":
       return [
-        { id: "floor-walk", labelKo: "소품 앞으로 걸어가기", labelEn: "Walk to prop", accent: true },
+        {
+          id: "prop-kick",
+          labelKo: snapshot.canKickPropImmediately ? "살짝 밀어 동선 비우기" : "다가가서 살짝 밀기",
+          labelEn: snapshot.canKickPropImmediately ? "Nudge aside" : "Walk over & nudge",
+          accent: true,
+        },
+        { id: "floor-walk", labelKo: "소품 앞으로 걸어가기", labelEn: "Walk to prop" },
         { id: "camera-home", labelKo: "내 캐릭터 시점 중앙 정렬", labelEn: "Center camera on me", hint: "Home" },
       ];
     case "portal":

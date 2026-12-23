@@ -236,5 +236,6 @@
   "productionHub.voice.trackSummary": "{author} · {duration} · ຕຳແໜ່ງ: {count}",
   "productionHub.workbench.compareNotFound": "ບໍ່ພົບສຳເນົາກວດສອບການປຽບທຽບຕາມທີ່ຮ້ອງ.",
   "productionHub.workbench.emptyCompare": "ບໍ່ມີສຳເນົາກວດສອບທີ່ປັກໝຸດທີ່ຈະປຽບທຽບ.",
-  "productionHub.workbench.paneCannotShow": "ບໍ່ສາມາດສະແດງສຳເນົາກວດສອບທີ່ປັກໝຸດນີ້ໄດ້."
+  "productionHub.workbench.paneCannotShow": "ບໍ່ສາມາດສະແດງສຳເນົາກວດສອບທີ່ປັກໝຸດນີ້ໄດ້.",
+  "productionHub.integrations.nativeTossUnavailable": "We are preparing a safe production payment settlement transition. You can still view existing payment records."
 }

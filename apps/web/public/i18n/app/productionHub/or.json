@@ -236,5 +236,6 @@
   "productionHub.voice.trackSummary": "{author} · {duration} · ଅବସ୍ଥାନ: {count}",
   "productionHub.workbench.compareNotFound": "ଅନୁରୋଧ କରାଯାଇଥିବା ତୁଳନା ସମୀକ୍ଷା କପି ମିଳିଲା ନାହିଁ।",
   "productionHub.workbench.emptyCompare": "ତୁଳନା କରିବାକୁ କୌଣସି ପିନ୍ ହୋଇଥିବା ସମୀକ୍ଷା କପି ନାହିଁ।",
-  "productionHub.workbench.paneCannotShow": "ଏହି ପିନ୍ ହୋଇଥିବା ସମୀକ୍ଷା କପି ଦେଖାଯାଇପାରିବ ନାହିଁ।"
+  "productionHub.workbench.paneCannotShow": "ଏହି ପିନ୍ ହୋଇଥିବା ସମୀକ୍ଷା କପି ଦେଖାଯାଇପାରିବ ନାହିଁ।",
+  "productionHub.integrations.nativeTossUnavailable": "We are preparing a safe production payment settlement transition. You can still view existing payment records."
 }

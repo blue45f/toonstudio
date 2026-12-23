@@ -236,5 +236,6 @@
   "productionHub.voice.trackSummary": "{author} · {duration} · অৱস্থান: {count}",
   "productionHub.workbench.compareNotFound": "অনুৰোধ কৰা তুলনা পৰ্যালোচনা প্ৰতিলিপি পোৱা নগ’ল.",
   "productionHub.workbench.emptyCompare": "তুলনা কৰিবলগীয়া কোনো পিন কৰা পৰ্যালোচনা প্ৰতিলিপি নাই.",
-  "productionHub.workbench.paneCannotShow": "এই পিন কৰা পৰ্যালোচনা প্ৰতিলিপি দেখুৱাব নোৱাৰি."
+  "productionHub.workbench.paneCannotShow": "এই পিন কৰা পৰ্যালোচনা প্ৰতিলিপি দেখুৱাব নোৱাৰি.",
+  "productionHub.integrations.nativeTossUnavailable": "We are preparing a safe production payment settlement transition. You can still view existing payment records."
 }

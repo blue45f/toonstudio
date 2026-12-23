@@ -473,6 +473,7 @@ export function MarketPublishAuthorityPage() {
                   id="market-authority-manifest-file"
                   type="file"
                   accept=".json,.toonmarket,application/json"
+                  aria-label={t("공개 명세서(.toonmarket.json) 파일 선택", "Choose public manifest (.toonmarket.json) file")}
                   className="sr-only"
                   onChange={(event) => {
                     const file = event.currentTarget.files?.[0];

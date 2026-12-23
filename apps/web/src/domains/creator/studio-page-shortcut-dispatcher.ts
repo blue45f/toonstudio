@@ -37,6 +37,7 @@ import {
   type SelectionToolKind,
 } from "./studio-selection-tools";
 import { resolveStudioViewShortcut } from "./studio-view-controls";
+import { studioFocusTakesKey } from "./shortcuts/studio-quick-launcher-key";
 import { readStudioSettingsKey } from "./shortcuts/studio-settings-key-reading";
 import type { StudioShortcutAnnouncement } from "./project/page-shortcut-notice";
 
@@ -487,13 +488,7 @@ export function buildStudioShortcutHandler(
       if (e.defaultPrevented) return;
       if (e.isComposing || e.keyCode === 229) return;
       const target = e.target instanceof HTMLElement ? e.target : null;
-      const typing = !!target && (
-        target.tagName === "INPUT" ||
-        target.tagName === "TEXTAREA" ||
-        target.tagName === "SELECT" ||
-        target.isContentEditable ||
-        target.getAttribute("role") === "textbox"
-      );
+      const typing = studioFocusTakesKey(target, e);
       const insideShortcutBoundary = e.target instanceof Element &&
         e.target.closest("[data-studio-shortcut-boundary='true'], [aria-modal='true']") !== null;
       // 포커스를 아직 모달 안으로 옮기지 못한 첫 프레임에도 Delete/Undo/B/E가 뒤 원고에 닿지 않게,

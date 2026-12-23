@@ -2361,6 +2361,7 @@
   "productionHub.workbench.compareNotFound": "मागिएको तुलना समीक्षा प्रतिलिपि भेटिएन।",
   "productionHub.workbench.emptyCompare": "दाँज्न पिन गरिएका समीक्षा प्रतिलिपि छैनन्।",
   "productionHub.workbench.paneCannotShow": "यो पिन गरिएको समीक्षा प्रतिलिपि देखाउन सकिँदैन।",
+  "productionHub.integrations.nativeTossUnavailable": "We are preparing a safe production payment settlement transition. You can still view existing payment records.",
   "ranking.detailTitle": "स्कोरको विभाजन हेर्नुहोस्",
   "ranking.metric.views": "दृश्यहरू",
   "ranking.why": "किन",

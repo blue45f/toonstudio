@@ -236,5 +236,6 @@
   "productionHub.voice.trackSummary": "{author} · {duration} · Pozicije: {count}",
   "productionHub.workbench.compareNotFound": "Traženi primjerak za poređenje recenzije nije pronađen.",
   "productionHub.workbench.emptyCompare": "Nema prikovanih primjeraka za recenziju za poređenje.",
-  "productionHub.workbench.paneCannotShow": "Ovaj prikovani primjerak za recenziju ne može se prikazati."
+  "productionHub.workbench.paneCannotShow": "Ovaj prikovani primjerak za recenziju ne može se prikazati.",
+  "productionHub.integrations.nativeTossUnavailable": "We are preparing a safe production payment settlement transition. You can still view existing payment records."
 }

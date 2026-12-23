@@ -2361,6 +2361,7 @@
   "productionHub.workbench.compareNotFound": "Hindi mahanap ang hiniling na kopya ng paghahambing na pagsusuri.",
   "productionHub.workbench.emptyCompare": "Walang mga naka-pin na kopya ng pagsusuri na ihahambing.",
   "productionHub.workbench.paneCannotShow": "Hindi maipakita ang naka-pin na kopya ng pagsusuring ito.",
+  "productionHub.integrations.nativeTossUnavailable": "We are preparing a safe production payment settlement transition. You can still view existing payment records.",
   "ranking.detailTitle": "Tingnan breakdown ng score",
   "ranking.metric.views": "Mga pananaw",
   "ranking.why": "Bakit?",

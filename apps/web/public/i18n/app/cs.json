@@ -2361,6 +2361,7 @@
   "productionHub.workbench.compareNotFound": "Požadovanou kontrolní kopii pro porovnání se nepodařilo najít.",
   "productionHub.workbench.emptyCompare": "Žádné připnuté kontrolní kopie k porovnání.",
   "productionHub.workbench.paneCannotShow": "Tuto připnutou kontrolní kopii nelze zobrazit.",
+  "productionHub.integrations.nativeTossUnavailable": "We are preparing a safe production payment settlement transition. You can still view existing payment records.",
   "ranking.detailTitle": "Zobrazit rozdělení skóre",
   "ranking.metric.views": "Zhlédnutí",
   "ranking.why": "Proč",

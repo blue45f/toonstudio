@@ -1,12 +1,10 @@
 import { QueryInput } from "@/shared/components/QueryInput";
 import type { CommerceOrderPublicEntry, CommerceOrderStatus } from "@toonstudio/contracts/commerce";
 import {
-  ArrowUpRight,
   Check,
   CheckCircle2,
   Clock,
   Copy,
-  ExternalLink,
   FileSpreadsheet,
   Headphones,
   Library,
@@ -23,12 +21,18 @@ import { StatePicture } from "@/domains/auth/public/StatePicture";
 import { PageExtra } from "@/shared/components/scene/PageExtras";
 import { SceneHead } from "@/shared/components/scene/SceneHead";
 import { copyText } from "@/shared/lib/copy-text";
+import type { CreatorMarketplaceResourceRecord } from "@/shared/lib/creator-marketplace-resource-contract";
 
 import { getCommerceConfig, listMyCommerceOrders, type CommerceConfigResponse } from "../commerce-api";
 import { MarketNavHeader } from "../components/MarketNavHeader";
-import { useMarketStudioHandoff } from "../hooks/use-market-studio-handoff";
+import {
+  MarketOrderResourceActions,
+  MarketOrderResourceBadge,
+} from "../components/MarketOrderResourceActions";
+import { MarketQuickPreviewDialog } from "../components/MarketQuickPreviewDialog";
 import { formatMarketDateTime } from "../models/market-kind";
 import { buildMarketOrdersCsv } from "../models/market-orders-csv";
+import { getCreatorMarketplaceResource } from "../remotes/market-resource-remote";
 
 import { useSession } from "@/domains/auth/public/session/auth-session-store";
 import {
@@ -126,27 +130,6 @@ function resolveOrderResourceId(order: CommerceOrderPublicEntry): string | null 
   return order.productId && !order.productId.includes("/") ? order.productId : null;
 }
 
-function OrderStudioApplyLink({ resourceId }: { readonly resourceId: string }) {
-  const t = useBilingual("MarketOrdersPage");
-  const studioHandoff = useMarketStudioHandoff({
-    id: resourceId,
-    kind: "asset",
-    resourceVersion: "1.0.0",
-  });
-  return (
-    <Link
-      href={studioHandoff.href}
-      className={buttonClass({
-        variant: "solid",
-        size: "sm",
-        className: "min-h-11 gap-1 text-xs [word-break:keep-all]",
-      })}
-    >
-      {t("스튜디오에서 적용", "Apply in Studio")}
-    </Link>
-  );
-}
-
 export function MarketOrdersPage() {
   const t = useBilingual("MarketOrdersPage");
   const lang = useI18n((state) => state.lang);
@@ -171,10 +154,60 @@ export function MarketOrdersPage() {
   const [copiedOrderId, setCopiedOrderId] = useState<string | null>(null);
   const [failedOrderCopyId, setFailedOrderCopyId] = useState<string | null>(null);
   const [ordersAudioOpen, setOrdersAudioOpen] = useState(false);
+  const [resolvedResources, setResolvedResources] = useState<
+    Readonly<Record<string, CreatorMarketplaceResourceRecord>>
+  >({});
+  const [quickPreviewRecord, setQuickPreviewRecord] =
+    useState<CreatorMarketplaceResourceRecord | null>(null);
   const requestGenerationRef = useRef(0);
+  const attemptedResourceIdsRef = useRef<Set<string>>(new Set());
   const { orders, config, loading, error } = orderState.ownerId === userId
     ? orderState
     : { ...EMPTY_ORDERS_STATE, loading: userId !== null };
+
+  useEffect(() => {
+    attemptedResourceIdsRef.current.clear();
+    setResolvedResources({});
+    setQuickPreviewRecord(null);
+  }, [userId]);
+
+  useEffect(() => {
+    if (!userId || orders.length === 0) return;
+    const missingIds = [
+      ...new Set(
+        orders
+          .map((order) => resolveOrderResourceId(order))
+          .filter(
+            (id): id is string =>
+              id !== null && !attemptedResourceIdsRef.current.has(id),
+          ),
+      ),
+    ];
+    if (missingIds.length === 0) return;
+    for (const id of missingIds) attemptedResourceIdsRef.current.add(id);
+
+    const controller = new AbortController();
+    void Promise.allSettled(
+      missingIds.map(async (id) => ({
+        id,
+        record: await getCreatorMarketplaceResource(id, controller.signal),
+      })),
+    ).then((results) => {
+      if (controller.signal.aborted) return;
+      const additions: Record<string, CreatorMarketplaceResourceRecord> = {};
+      for (const result of results) {
+        if (result.status === "fulfilled" && result.value.record) {
+          additions[result.value.id] = result.value.record;
+        }
+      }
+      if (Object.keys(additions).length > 0) {
+        setResolvedResources((previous) => ({ ...previous, ...additions }));
+      }
+    });
+    return () => {
+      controller.abort();
+    };
+  }, [orders, userId]);
 
   const loadOrders = useCallback(async () => {
     const generation = ++requestGenerationRef.current;
@@ -610,6 +643,9 @@ export function MarketOrdersPage() {
                 const refundBalance = order.balanceAmount ?? null;
                 const isCopied = copiedOrderId === order.orderId;
                 const resolvedResourceId = resolveOrderResourceId(order);
+                const resolvedRecord = resolvedResourceId
+                  ? (resolvedResources[resolvedResourceId] ?? null)
+                  : null;
                 const canApplyToStudio =
                   resolvedResourceId !== null
                   && (order.status === "DONE" || order.status === "PARTIAL_CANCELED");
@@ -639,7 +675,11 @@ export function MarketOrdersPage() {
                             data-testid={`market-order-copy-${order.orderId}`}
                             onClick={() => void handleCopyOrderId(order.orderId)}
                             className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-line bg-panel px-2.5 text-xs font-semibold text-fg-2 hover:text-fg"
-                            aria-label={t(`주문번호 ${order.orderId} 복사`, `Copy order ID ${order.orderId}`)}
+                            aria-label={
+                              isCopied
+                                ? t(`복사됨 · 주문번호 ${order.orderId}`, `Copied · order ID ${order.orderId}`)
+                                : t(`번호 복사 · 주문번호 ${order.orderId}`, `Copy ID · order ${order.orderId}`)
+                            }
                           >
                             {isCopied ? <Check className="size-3 text-good" aria-hidden="true" /> : <Copy className="size-3" aria-hidden="true" />}
                             {isCopied ? t("복사됨", "Copied") : t("번호 복사", "Copy ID")}
@@ -654,6 +694,7 @@ export function MarketOrdersPage() {
                               {providerModeLabel(order.providerMode, t)}
                             </span>
                           ) : null}
+                          <MarketOrderResourceBadge record={resolvedRecord} />
                         </div>
 
                         <h2 className="mt-1.5 truncate text-base font-bold text-fg">
@@ -684,39 +725,13 @@ export function MarketOrdersPage() {
                         ) : (
                           <p className="numeral tnum text-lg font-extrabold text-fg">{formatKrw(order.balanceAmount ?? order.amount)}</p>
                         )}
-                        <div className="flex flex-wrap items-center gap-2">
-                          {canApplyToStudio ? (
-                            <OrderStudioApplyLink resourceId={resolvedResourceId} />
-                          ) : null}
-                          {order.receiptUrl ? (
-                            <a
-                              href={order.receiptUrl}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className={buttonClass({
-                                variant: "outline",
-                                size: "sm",
-                                className: "min-h-11 gap-1 text-xs [word-break:keep-all]",
-                              })}
-                            >
-                              {t("영수증", "Receipt")}
-                              <ExternalLink className="size-3" aria-hidden="true" />
-                            </a>
-                          ) : null}
-                          {resolvedResourceId ? (
-                            <Link
-                              href={`/market/resource/${encodeURIComponent(resolvedResourceId)}`}
-                              className={buttonClass({
-                                variant: "ghost",
-                                size: "sm",
-                                className: "min-h-11 gap-1 text-xs [word-break:keep-all]",
-                              })}
-                            >
-                              {t("소재 상세", "Asset details")}
-                              <ArrowUpRight className="size-3.5" aria-hidden="true" />
-                            </Link>
-                          ) : null}
-                        </div>
+                        <MarketOrderResourceActions
+                          resourceId={resolvedResourceId}
+                          record={resolvedRecord}
+                          canApplyToStudio={canApplyToStudio}
+                          receiptUrl={order.receiptUrl}
+                          onQuickPreview={setQuickPreviewRecord}
+                        />
                       </div>
                     </div>
                   </li>
@@ -725,6 +740,13 @@ export function MarketOrdersPage() {
             </ul>
           )}
           {ordersVisualHero}
+          {quickPreviewRecord ? (
+            <MarketQuickPreviewDialog
+              record={quickPreviewRecord}
+              onClose={() => setQuickPreviewRecord(null)}
+              returnTo="/market/orders"
+            />
+          ) : null}
         </>
       )}
     </Container>

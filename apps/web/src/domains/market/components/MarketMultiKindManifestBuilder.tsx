@@ -1,14 +1,19 @@
-import { CheckCircle2, Plus, Compass, Trash2, Wand2 } from "lucide-react";
+import { CheckCircle2, Compass, Wand2 } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { MARKET_KINDS, MARKET_LICENSES } from "../models/market-kind";
 import {
   AUTHORING_KIND_BY_RESOURCE_KIND,
+  DEFAULT_MANIFEST_BUILDER_ORIGINAL_2D_ID,
   DEFAULT_MANIFEST_BUILDER_SWATCHES,
+  MANIFEST_BUILDER_CC0_LICENSE_URL,
   MANIFEST_BUILDER_ENGINE_OPTIONS,
   buildMarketMultiKindManifest,
+  defaultManifestRecipeForKind,
+  type ManifestBuilderVerifiedAssetOption,
 } from "../models/market-multi-kind-manifest";
 
+import { MarketMultiKindPayloadFields } from "./MarketMultiKindPayloadFields";
 import { MarketResourceCard } from "./MarketResourceCard";
 import { MarketplaceAssetQualityMatrix } from "./MarketplaceAssetQualityMatrix";
 import { MarketplaceBrushRecipeAccelerator } from "./MarketplaceBrushRecipeAccelerator";
@@ -67,22 +72,22 @@ export function MarketMultiKindManifestBuilder({
   const [origin, setOrigin] = useState<"original" | "permissive">("original");
   const [sourceName, setSourceName] = useState("Poly Haven");
   const [sourceUrl, setSourceUrl] = useState("https://polyhaven.com");
-  const [sourceLicenseUrl, setSourceLicenseUrl] = useState(
-    "https://creativecommons.org/publicdomain/zero/1.0/",
+  const [sourceLicenseUrl, setSourceLicenseUrl] = useState<string>(
+    MANIFEST_BUILDER_CC0_LICENSE_URL,
   );
   const [engines, setEngines] = useState<CreatorMarketplaceResourceEngine[]>(["canvas2d"]);
 
   // Kind-specific visual state
   const [swatches, setSwatches] = useState<string[]>(DEFAULT_MANIFEST_BUILDER_SWATCHES);
   const [newSwatch, setNewSwatch] = useState("#1f4435");
-  const [filterEngine, setFilterEngine] = useState("color-grade");
+  const [filterEngine, setFilterEngine] = useState("film-camera-style");
   const [filterStrength, setFilterStrength] = useState(72);
   const [filterWarmth, setFilterWarmth] = useState(18);
-  const [templateId, setTemplateId] = useState("vertical-webtoon-4cut");
+  const [templateId, setTemplateId] = useState("confession");
   const [recipeMode, setRecipeMode] = useState<"procedural-recipe" | "builtin-ref">(
     "procedural-recipe",
   );
-  const [recipeId, setRecipeId] = useState("procedural-studio-kit-v1");
+  const [recipeId, setRecipeId] = useState(DEFAULT_MANIFEST_BUILDER_ORIGINAL_2D_ID);
   const [detailLevel, setDetailLevel] = useState(2);
   const [brushSize, setBrushSize] = useState(14);
   const [brushSmoothing, setBrushSmoothing] = useState(16);
@@ -90,6 +95,9 @@ export function MarketMultiKindManifestBuilder({
   const [qualityDraft, setQualityDraft] = useState<CreatorMarketplaceAuthoringDraft>(() =>
     createCreatorMarketplaceAuthoringDraft("palette"),
   );
+
+  const isStandardLicense = (value: CreatorMarketplaceResourceLicense) =>
+    value === "toonstudio-standard" || value === "toonspectrum-standard";
 
   const handleSelectKind = (nextKind: CreatorMarketplaceResourceKind) => {
     setKind(nextKind);
@@ -103,6 +111,19 @@ export function MarketMultiKindManifestBuilder({
     } else {
       setEngines(["canvas2d"]);
     }
+
+    const preset = defaultManifestRecipeForKind(nextKind, nextKind === "3d-asset" ? "permissive" : "original");
+    if (preset) {
+      setRecipeId(preset.recipeId);
+      setOrigin(preset.origin);
+      if (preset.license) setLicense(preset.license);
+      if (preset.sourceName) setSourceName(preset.sourceName);
+      if (preset.sourceUrl) setSourceUrl(preset.sourceUrl);
+      if (preset.sourceLicenseUrl) setSourceLicenseUrl(preset.sourceLicenseUrl);
+      if (preset.recipeMode) setRecipeMode(preset.recipeMode);
+    } else if (origin === "permissive" && nextKind !== "3d-asset") {
+      setOrigin("original");
+    }
   };
 
   const toggleEngine = (engine: CreatorMarketplaceResourceEngine) => {
@@ -114,14 +135,41 @@ export function MarketMultiKindManifestBuilder({
     });
   };
 
-  const isStandardLicense = (value: CreatorMarketplaceResourceLicense) =>
-    value === "toonstudio-standard" || value === "toonspectrum-standard";
-
   const handleOriginChange = (nextOrigin: "original" | "permissive") => {
     setOrigin(nextOrigin);
     if (nextOrigin === "permissive" && isStandardLicense(license)) {
       setLicense("cc0-1.0");
     }
+    if (kind === "asset" || kind === "3d-asset") {
+      const preset = defaultManifestRecipeForKind(kind, nextOrigin);
+      if (preset) {
+        setRecipeId(preset.recipeId);
+        if (preset.sourceName) setSourceName(preset.sourceName);
+        if (preset.sourceUrl) setSourceUrl(preset.sourceUrl);
+        if (preset.sourceLicenseUrl) setSourceLicenseUrl(preset.sourceLicenseUrl);
+      }
+    }
+  };
+
+  const handleSelectVerifiedAsset = (option: ManifestBuilderVerifiedAssetOption) => {
+    setRecipeId(option.id);
+    if (option.sourceUrl) {
+      setOrigin("permissive");
+      setLicense("cc0-1.0");
+      setSourceName(option.provider ?? "Poly Haven");
+      setSourceUrl(option.sourceUrl);
+      setSourceLicenseUrl(MANIFEST_BUILDER_CC0_LICENSE_URL);
+    }
+  };
+
+  const handleBrushPresetFamilyChange = (nextFamily: string) => {
+    setQualityDraft((prev) => ({
+      ...prev,
+      brush: {
+        ...prev.brush,
+        presetFamily: nextFamily,
+      },
+    }));
   };
 
   const builtResult = useMemo(
@@ -329,7 +377,7 @@ export function MarketMultiKindManifestBuilder({
                 value={description}
                 onChange={(event) => setDescription(event.target.value)}
                 maxLength={300}
-                className="mt-1 block h-9 w-full rounded-lg border border-line bg-panel px-3 text-xs text-fg"
+                className="mt-1 block min-h-11 w-full rounded-lg border border-line bg-panel px-3 text-base text-fg sm:text-xs"
               />
             </label>
             <label className="block text-xs font-semibold text-fg">
@@ -337,21 +385,21 @@ export function MarketMultiKindManifestBuilder({
               <input
                 value={tagsRaw}
                 onChange={(event) => setTagsRaw(event.target.value)}
-                className="mt-1 block h-9 w-full rounded-lg border border-line bg-panel px-3 text-xs text-fg"
+                className="mt-1 block min-h-11 w-full rounded-lg border border-line bg-panel px-3 text-base text-fg sm:text-xs"
               />
             </label>
           </div>
 
           {/* Provenance & AI disclosure */}
           <div className="flex flex-wrap items-center gap-3 rounded-xl border border-line bg-panel/60 p-3 text-xs">
-            <div className="flex items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-1.5">
               <span className="font-semibold text-fg">{t("출처 구분:", "Provenance:")}</span>
               <button
                 type="button"
                 aria-pressed={origin === "original"}
                 onClick={() => handleOriginChange("original")}
                 className={cn(
-                  "rounded-md border px-2 py-1 font-semibold",
+                  "inline-flex min-h-11 items-center rounded-lg border px-3 font-semibold [word-break:keep-all]",
                   origin === "original"
                     ? "border-accent bg-accent/15 text-accent"
                     : "border-line bg-card text-fg-2",
@@ -364,7 +412,7 @@ export function MarketMultiKindManifestBuilder({
                 aria-pressed={origin === "permissive"}
                 onClick={() => handleOriginChange("permissive")}
                 className={cn(
-                  "rounded-md border px-2 py-1 font-semibold",
+                  "inline-flex min-h-11 items-center rounded-lg border px-3 font-semibold [word-break:keep-all]",
                   origin === "permissive"
                     ? "border-accent bg-accent/15 text-accent"
                     : "border-line bg-card text-fg-2",
@@ -374,11 +422,12 @@ export function MarketMultiKindManifestBuilder({
               </button>
             </div>
 
-            <label className="inline-flex items-center gap-1.5 font-medium text-fg-2">
+            <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 font-medium text-fg-2">
               <input
                 type="checkbox"
                 checked={containsAi}
                 onChange={(event) => setContainsAi(event.target.checked)}
+                className="size-4 accent-accent"
               />
               {t("AI 생성·보조 포함 공개", "Contains AI assistance")}
             </label>
@@ -392,7 +441,7 @@ export function MarketMultiKindManifestBuilder({
                   aria-pressed={engines.includes(engine.id)}
                   onClick={() => toggleEngine(engine.id)}
                   className={cn(
-                    "rounded border px-2 py-0.5 text-xs font-semibold",
+                    "inline-flex min-h-11 items-center rounded-lg border px-3 text-xs font-semibold",
                     engines.includes(engine.id)
                       ? "border-accent bg-accent/15 text-accent"
                       : "border-line bg-card text-fg-3",
@@ -411,7 +460,7 @@ export function MarketMultiKindManifestBuilder({
                 value={attributionText}
                 onChange={(event) => setAttributionText(event.target.value)}
                 placeholder={`© ${publisherName}`}
-                className="mt-1 block h-9 w-full rounded-lg border border-line bg-panel px-3 text-xs text-fg"
+                className="mt-1 block min-h-11 w-full rounded-lg border border-line bg-panel px-3 text-base text-fg sm:text-xs"
               />
             </label>
           ) : null}
@@ -423,7 +472,7 @@ export function MarketMultiKindManifestBuilder({
                 <input
                   value={sourceName}
                   onChange={(event) => setSourceName(event.target.value)}
-                  className="mt-1 block h-8 w-full rounded border border-line bg-card px-2 text-xs text-fg"
+                  className="mt-1 block min-h-11 w-full rounded-lg border border-line bg-card px-2.5 text-base text-fg sm:text-xs"
                 />
               </label>
               <label className="block text-xs font-semibold text-fg">
@@ -431,7 +480,7 @@ export function MarketMultiKindManifestBuilder({
                 <input
                   value={sourceUrl}
                   onChange={(event) => setSourceUrl(event.target.value)}
-                  className="mt-1 block h-8 w-full rounded border border-line bg-card px-2 font-mono text-xs text-fg"
+                  className="mt-1 block min-h-11 w-full rounded-lg border border-line bg-card px-2.5 font-mono text-base text-fg sm:text-xs"
                 />
               </label>
               <label className="block text-xs font-semibold text-fg">
@@ -439,190 +488,42 @@ export function MarketMultiKindManifestBuilder({
                 <input
                   value={sourceLicenseUrl}
                   onChange={(event) => setSourceLicenseUrl(event.target.value)}
-                  className="mt-1 block h-8 w-full rounded border border-line bg-card px-2 font-mono text-xs text-fg"
+                  className="mt-1 block min-h-11 w-full rounded-lg border border-line bg-card px-2.5 font-mono text-base text-fg sm:text-xs"
                 />
               </label>
             </div>
           ) : null}
 
-          {/* Kind-specific visual payload editor */}
-          <div className="rounded-xl border border-accent/25 bg-panel/60 p-3.5">
-            {kind === "palette" ? (
-              <div className="space-y-2.5">
-                <strong className="block text-xs font-bold text-fg">
-                  {t("팔레트 컬러 스와치 구성", "Palette hex swatches")} ({swatches.length}/64)
-                </strong>
-                <div className="flex flex-wrap items-center gap-1.5">
-                  {swatches.map((hex) => (
-                    <span
-                      key={hex}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-card px-2 py-1 font-mono text-xs text-fg"
-                    >
-                      <span
-                        aria-hidden="true"
-                        className="size-3.5 rounded border border-line"
-                        style={{ backgroundColor: hex }}
-                      />
-                      {hex}
-                      {swatches.length > 1 ? (
-                        <button
-                          type="button"
-                          aria-label={`${hex} 색상 제거`}
-                          onClick={() =>
-                            setSwatches((prev) => prev.filter((item) => item !== hex))
-                          }
-                          className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-md text-fg-3 hover:text-bad focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                        >
-                          <Trash2 className="size-3" aria-hidden="true" />
-                        </button>
-                      ) : null}
-                    </span>
-                  ))}
-                </div>
-                <div className="flex items-center gap-2">
-                  <input
-                    type="color"
-                    aria-label={t("추가할 스와치 색상 선택", "Pick swatch color")}
-                    value={/^#[0-9a-f]{6}$/iu.test(newSwatch) ? newSwatch : "#1f4435"}
-                    onChange={(event) => setNewSwatch(event.target.value.toLowerCase())}
-                    className="h-11 w-12 cursor-pointer rounded border border-line bg-card p-0.5"
-                  />
-                  <input
-                    value={newSwatch}
-                    onChange={(event) => setNewSwatch(event.target.value.toLowerCase())}
-                    aria-label={t("추가할 스와치 HEX 코드", "New swatch HEX code")}
-                    className="min-h-11 w-28 rounded border border-line bg-card px-2 font-mono text-base text-fg sm:text-xs"
-                  />
-                  <button
-                    type="button"
-                    onClick={addSwatch}
-                    className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1 text-xs" })}
-                  >
-                    <Plus className="size-3.5" aria-hidden="true" />
-                    {t("색상 추가", "Add swatch")}
-                  </button>
-                </div>
-              </div>
-            ) : kind === "filter" ? (
-              <div className="grid gap-3 sm:grid-cols-3">
-                <label className="block text-xs font-semibold text-fg">
-                  {t("필터 파이프라인 엔진", "Filter engine")}
-                  <select
-                    value={filterEngine}
-                    onChange={(event) => setFilterEngine(event.target.value)}
-                    className="mt-1 block h-8 w-full rounded border border-line bg-card px-2 text-xs text-fg"
-                  >
-                    <option value="color-grade">color-grade (색보정)</option>
-                    <option value="halftone-screen">halftone-screen (스크린톤)</option>
-                    <option value="bloom-atmosphere">bloom-atmosphere (발광·무드)</option>
-                    <option value="ink-contrast">ink-contrast (선화 대비)</option>
-                  </select>
-                </label>
-                <label className="block text-xs font-semibold text-fg">
-                  {t("적용 강도 (%)", "Strength (%)")}: {filterStrength}%
-                  <input
-                    type="range"
-                    min={5}
-                    max={100}
-                    value={filterStrength}
-                    onChange={(event) => setFilterStrength(Number(event.target.value))}
-                    className="mt-2 block w-full"
-                  />
-                </label>
-                <label className="block text-xs font-semibold text-fg">
-                  {t("색온도 오프셋", "Warmth offset")}: {filterWarmth}
-                  <input
-                    type="range"
-                    min={-50}
-                    max={50}
-                    value={filterWarmth}
-                    onChange={(event) => setFilterWarmth(Number(event.target.value))}
-                    className="mt-2 block w-full"
-                  />
-                </label>
-              </div>
-            ) : kind === "template" ? (
-              <label className="block text-xs font-semibold text-fg">
-                {t("장면 템플릿 식별자 (templateId)", "Scene templateId")}
-                <input
-                  value={templateId}
-                  onChange={(event) => setTemplateId(event.target.value)}
-                  className="mt-1 block h-8 w-full rounded border border-line bg-card px-2.5 font-mono text-xs text-fg"
-                />
-              </label>
-            ) : kind === "brush" ? (
-              <div className="grid gap-3 sm:grid-cols-2">
-                <label className="block text-xs font-semibold text-fg">
-                  {t("기본 브러시 크기 (px)", "Default size (px)")}
-                  <input
-                    type="number"
-                    min={1}
-                    max={200}
-                    value={brushSize}
-                    onChange={(event) => {
-                      const next = Number(event.target.value);
-                      setBrushSize(Number.isFinite(next) && next >= 1 ? Math.min(200, next) : 1);
-                    }}
-                    className="mt-1 block min-h-11 w-full rounded border border-line bg-card px-2.5 font-mono text-base text-fg tabular-nums sm:text-xs"
-                  />
-                </label>
-                <label className="block text-xs font-semibold text-fg">
-                  {t("손떨림 보정 기본값", "Stabilization")}
-                  <input
-                    type="number"
-                    min={0}
-                    max={100}
-                    value={brushSmoothing}
-                    onChange={(event) => {
-                      const next = Number(event.target.value);
-                      setBrushSmoothing(Number.isFinite(next) ? Math.max(0, Math.min(100, next)) : 0);
-                    }}
-                    className="mt-1 block min-h-11 w-full rounded border border-line bg-card px-2.5 font-mono text-base text-fg tabular-nums sm:text-xs"
-                  />
-                </label>
-              </div>
-            ) : (
-              <div className="grid gap-3 sm:grid-cols-3">
-                <label className="block text-xs font-semibold text-fg">
-                  {t("전달 모드", "Delivery mode")}
-                  <select
-                    value={recipeMode}
-                    onChange={(event) =>
-                      setRecipeMode(event.target.value as "procedural-recipe" | "builtin-ref")
-                    }
-                    className="mt-1 block h-8 w-full rounded border border-line bg-card px-2 text-xs text-fg"
-                  >
-                    <option value="procedural-recipe">procedural-recipe (절차형 레시피)</option>
-                    <option value="builtin-ref">builtin-ref (내장 런타임 참조)</option>
-                  </select>
-                </label>
-                <label className="block text-xs font-semibold text-fg">
-                  {t("레시피 / 런타임 슬러그", "Recipe / runtime slug")}
-                  <input
-                    value={recipeId}
-                    onChange={(event) => setRecipeId(event.target.value)}
-                    className="mt-1 block h-8 w-full rounded border border-line bg-card px-2.5 font-mono text-xs text-fg"
-                  />
-                </label>
-                {recipeMode === "procedural-recipe" ? (
-                  <label className="block text-xs font-semibold text-fg">
-                    {t("디테일 단계 (1~5)", "Detail level (1–5)")}
-                    <input
-                      type="number"
-                      min={1}
-                      max={5}
-                      value={detailLevel}
-                      onChange={(event) => {
-                        const next = Number(event.target.value);
-                        setDetailLevel(Number.isFinite(next) && next >= 1 ? Math.min(5, next) : 1);
-                      }}
-                      className="mt-1 block min-h-11 w-full rounded border border-line bg-card px-2.5 font-mono text-base text-fg tabular-nums sm:text-xs"
-                    />
-                  </label>
-                ) : null}
-              </div>
-            )}
-          </div>
+          <MarketMultiKindPayloadFields
+            kind={kind}
+            origin={origin}
+            swatches={swatches}
+            newSwatch={newSwatch}
+            onNewSwatchChange={setNewSwatch}
+            onAddSwatch={addSwatch}
+            onRemoveSwatch={(hex) => setSwatches((prev) => prev.filter((item) => item !== hex))}
+            filterEngine={filterEngine}
+            filterStrength={filterStrength}
+            filterWarmth={filterWarmth}
+            onFilterEngineChange={setFilterEngine}
+            onFilterStrengthChange={setFilterStrength}
+            onFilterWarmthChange={setFilterWarmth}
+            templateId={templateId}
+            onTemplateIdChange={setTemplateId}
+            brushPresetFamily={qualityDraft.brush.presetFamily}
+            brushSize={brushSize}
+            brushSmoothing={brushSmoothing}
+            onBrushPresetFamilyChange={handleBrushPresetFamilyChange}
+            onBrushSizeChange={setBrushSize}
+            onBrushSmoothingChange={setBrushSmoothing}
+            recipeMode={recipeMode}
+            recipeId={recipeId}
+            detailLevel={detailLevel}
+            onRecipeModeChange={setRecipeMode}
+            onRecipeIdChange={setRecipeId}
+            onSelectVerifiedAsset={handleSelectVerifiedAsset}
+            onDetailLevelChange={setDetailLevel}
+          />
 
           <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
             {builtResult.ok ? (

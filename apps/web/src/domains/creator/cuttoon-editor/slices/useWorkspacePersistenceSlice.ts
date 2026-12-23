@@ -547,7 +547,7 @@ export function useWorkspacePersistenceSlice({
     setPanelSplitRatio, contextMenu, setContextMenu, setScrollPos, scrollPos, scrollPosRef,
     scrollViewportStore, pendingScrollCommitRef, scrollCommitSettleTimerRef, flushScrollViewportCommitRef,
     scrollRafRef, updateScrollPosRef, revokeStudioRasterHandoffRef, hasAutosave, setHasAutosave,
-    autosaveChecked, setAutosaveChecked, setAutosaveCheckedDocumentKey, setAutosaveCheckFailed,
+    autosaveChecked, autosaveCheckedDocumentKey, setAutosaveChecked, setAutosaveCheckedDocumentKey, setAutosaveCheckFailed,
     autosaveCheckFailed, setAutosaveRetryNonce, autosaveRetryNonce, lastAutosaveRetryNonceRef,
     projectBackupUnavailableReason, sharedRecoveryVisit, initialRecoveryChecked, setInitialRecoveryChecked,
     initialRecoveryAdmission, initialRecoveryBlocked, initialRecoverySessionRevision,

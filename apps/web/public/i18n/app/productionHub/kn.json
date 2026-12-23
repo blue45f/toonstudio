@@ -236,5 +236,6 @@
   "productionHub.voice.trackSummary": "{author} · {duration} · ಸ್ಥಾನಗಳು: {count}",
   "productionHub.workbench.compareNotFound": "ವಿನಂತಿಸಿದ ಹೋಲಿಕೆ ಪರಿಶೀಲನಾ ಪ್ರತು ಕಂಡುಬಂದಿಲ್ಲ.",
   "productionHub.workbench.emptyCompare": "ಹೋಲಿಸಲು ಯಾವುದೇ ಪಿನ್ ಮಾಡಿದ ಪರಿಶೀಲನಾ ಪ್ರತಿಗಳು ಇಲ್ಲ.",
-  "productionHub.workbench.paneCannotShow": "ಈ ಪಿನ್ ಮಾಡಿದ ಪರಿಶೀಲನಾ ಪ್ರತನ್ನು ಪ್ರದರ್ಶಿಸಲಾಗುವುದಿಲ್ಲ."
+  "productionHub.workbench.paneCannotShow": "ಈ ಪಿನ್ ಮಾಡಿದ ಪರಿಶೀಲನಾ ಪ್ರತನ್ನು ಪ್ರದರ್ಶಿಸಲಾಗುವುದಿಲ್ಲ.",
+  "productionHub.integrations.nativeTossUnavailable": "We are preparing a safe production payment settlement transition. You can still view existing payment records."
 }

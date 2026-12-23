@@ -236,5 +236,6 @@
   "productionHub.voice.trackSummary": "{author} · {duration} · Položaji: {count}",
   "productionHub.workbench.compareNotFound": "Zahtevane primerjalne pregledne kopije ni bilo mogoče najti.",
   "productionHub.workbench.emptyCompare": "Ni pripetih preglednih kopij za primerjavo.",
-  "productionHub.workbench.paneCannotShow": "Te pripete pregledne kopije ni mogoče prikazati."
+  "productionHub.workbench.paneCannotShow": "Te pripete pregledne kopije ni mogoče prikazati.",
+  "productionHub.integrations.nativeTossUnavailable": "We are preparing a safe production payment settlement transition. You can still view existing payment records."
 }

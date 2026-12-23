@@ -9,6 +9,7 @@ import {
   subscribeStudioCommandSearchRequests,
   type StudioCommandSearchRequest,
 } from "../studio-help-center-channel";
+import { studioFocusTakesKey } from "../shortcuts/studio-quick-launcher-key";
 
 /**
  * 모바일 인스펙터 시트의 검색 호스트가 지연 로드되는 동안 명시적 요청 하나를 맡아 둔다.
@@ -40,12 +41,9 @@ export function useStudioDeferredCommandSearch(
     // ⌘K / Ctrl+K(앱 셸 브리지)도 같은 시트로 받아 사이트 전역 검색으로 새지 않게 한다.
     const unsubscribeAppShell = subscribeStudioCommandSearchFromAppShell(open);
     const onKeyDown = (event: KeyboardEvent) => {
-      const target = event.target;
       // 붙어 있는 호스트가 F1 을 직접 받으므로 기본 동작을 막기 전에 물러난다.
       if (event.key !== "F1" || event.defaultPrevented || hasStudioCommandSearchHost()) return;
-      if (target instanceof HTMLElement && (
-        target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName)
-      )) return;
+      if (studioFocusTakesKey(event.target, event)) return;
       event.preventDefault();
       open({ scope: "all" });
     };

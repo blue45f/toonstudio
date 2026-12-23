@@ -2361,6 +2361,7 @@
   "productionHub.workbench.compareNotFound": "Պահանջվող համեմատության ստուգման օրինակը չգտնվեց։",
   "productionHub.workbench.emptyCompare": "Համեմատելու ամրացված ստուգման օրինակներ չկան։",
   "productionHub.workbench.paneCannotShow": "Այս ամրացված ստուգման օրինակը չի կարող ցուցադրվել։",
+  "productionHub.integrations.nativeTossUnavailable": "We are preparing a safe production payment settlement transition. You can still view existing payment records.",
   "ranking.detailTitle": "Նայեք վարկանիշի բաժանում",
   "ranking.metric.views": "Դիտումներ",
   "ranking.why": "Ինչո՞ւ",

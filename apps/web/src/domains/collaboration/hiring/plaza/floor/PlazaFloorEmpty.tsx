@@ -22,6 +22,12 @@ export function PlazaFloorEmpty({ x, y, onExampleOn }: PlazaFloorEmptyProps) {
       className="pointer-events-none absolute left-0 top-0 z-[5] flex w-[min(320px,calc(100%-24px))] flex-col items-center gap-2.5 rounded-2xl border border-line-strong bg-raised p-3.5 text-center shadow-[var(--elevation-2)]"
       style={{ transform: `translate3d(${Math.round(x)}px, ${Math.round(y)}px, 0) translate(-50%, -100%)` }}
     >
+      <span
+        aria-hidden="true"
+        data-testid="plaza-floor-empty-banner"
+        className="block h-16 w-full rounded-xl border border-line bg-card bg-cover bg-center [forced-colors:hidden]"
+        style={{ backgroundImage: "url('/brand/atelier-plaza-stage/hero-plaza-atelier-wide.webp')" }}
+      />
       <div className="flex flex-col gap-1">
         <p className="text-sm font-semibold leading-5 text-fg [word-break:keep-all]">{pc("stage.empty")}</p>
         <p className="text-xs leading-4 text-fg-2 [word-break:keep-all]">{pc("stage.emptyHint")}</p>

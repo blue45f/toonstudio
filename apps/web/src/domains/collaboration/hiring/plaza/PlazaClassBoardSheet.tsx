@@ -3,7 +3,7 @@
  * 서버 시드 수업(acad-seed-01)은 그리지 않는다. 만들지 못하면 그렇게 말한다 — 참여 코드를 지어내지 않는다.
  */
 
-import { X } from "lucide-react";
+import { Check, Copy, X } from "lucide-react";
 import { useEffect, useEffectEvent, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
@@ -11,8 +11,11 @@ import { studioEcosystemClient } from "@/platform/studio-ecosystem-client";
 import type { AcademyClassroomView } from "@/platform/studio-ecosystem-client";
 
 import { usePlazaCopy } from "./plaza-copy";
+import { PLAZA_ZONE_PIGMENT } from "./plaza-guild-icons";
 import { isSeedClassroomId } from "./plaza-provenance";
+import { PLAZA_ZONE_ROOM_ART } from "./plaza-room-art-catalog";
 import type { PlazaActor } from "./plaza-types";
+import { copyText } from "./steps/plaza-step-ui";
 
 export interface PlazaClassBoardSheetProps {
   readonly open: boolean;
@@ -37,6 +40,17 @@ export function PlazaClassBoardSheet({ open, onClose, actor }: PlazaClassBoardSh
   const [cohort, setCohort] = useState(0);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<{ kind: "made"; room: AcademyClassroomView } | { kind: "fail" } | null>(null);
+  const [copiedCode, setCopiedCode] = useState<string | null>(null);
+
+  const handleCopyCode = async (code: string) => {
+    const ok = await copyText(code);
+    if (ok) {
+      setCopiedCode(code);
+      window.setTimeout(() => {
+        setCopiedCode((current) => (current === code ? null : current));
+      }, 2000);
+    }
+  };
 
   useEffect(() => {
     if (!open) return;
@@ -136,6 +150,22 @@ export function PlazaClassBoardSheet({ open, onClose, actor }: PlazaClassBoardSh
           </button>
         </div>
 
+        <div
+          data-testid="plaza-class-room-banner"
+          className="relative overflow-hidden rounded-xl border border-line bg-canvas [forced-colors:hidden]"
+        >
+          <span
+            aria-hidden="true"
+            className="block h-16 w-full bg-card bg-cover bg-center"
+            style={{ backgroundImage: `url('${PLAZA_ZONE_ROOM_ART["story-directing"].src}')` }}
+          />
+          <span
+            aria-hidden="true"
+            className="absolute inset-x-0 top-0 h-1"
+            style={{ backgroundColor: PLAZA_ZONE_PIGMENT["story-directing"] }}
+          />
+        </div>
+
         <form
           className="grid gap-3 sm:grid-cols-2"
           onSubmit={(e) => {
@@ -163,16 +193,26 @@ export function PlazaClassBoardSheet({ open, onClose, actor }: PlazaClassBoardSh
         </form>
 
         {result ? (
-          <p role="status" className={`text-sm ${result.kind === "fail" ? "text-bad" : "text-fg"}`} data-plaza-class-result={result.kind}>
+          <div role="status" className={`flex flex-wrap items-center justify-between gap-2 text-sm ${result.kind === "fail" ? "text-bad" : "text-fg"}`} data-plaza-class-result={result.kind}>
             {result.kind === "fail" ? (
-              pc("class.fail")
+              <span>{pc("class.fail")}</span>
             ) : (
               <>
-                {L("보드를 만들었어요 · 참여 코드 ", "Board created · join code ")}
-                <span className="font-mono tabular-nums">{result.room.inviteCode}</span>
+                <span>
+                  {L("보드를 만들었어요 · 참여 코드 ", "Board created · join code ")}
+                  <span className="font-mono tabular-nums">{result.room.inviteCode}</span>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => void handleCopyCode(result.room.inviteCode)}
+                  className={`inline-flex min-h-11 min-w-11 items-center gap-1.5 rounded-lg border border-line bg-canvas px-2.5 text-xs font-medium text-fg hover:border-accent hover:text-accent ${FOCUS}`}
+                >
+                  {copiedCode === result.room.inviteCode ? <Check className="size-3.5" aria-hidden="true" /> : <Copy className="size-3.5" aria-hidden="true" />}
+                  <span>{copiedCode === result.room.inviteCode ? L("복사됨", "Copied") : L("코드 복사", "Copy code")}</span>
+                </button>
               </>
             )}
-          </p>
+          </div>
         ) : null}
 
         <section className="flex flex-col gap-2" aria-label={L("만든 보드", "Boards")}>
@@ -189,7 +229,7 @@ export function PlazaClassBoardSheet({ open, onClose, actor }: PlazaClassBoardSh
           {list.kind === "ready" && list.items.length > 0 ? (
             <ul className="flex flex-col divide-y divide-line">
               {list.items.map((room) => (
-                <li key={room.classroomId} className="flex flex-wrap items-baseline justify-between gap-2 py-2 text-sm">
+                <li key={room.classroomId} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
                   <span className="min-w-0 [word-break:keep-all]">
                     <span className="font-medium text-fg" data-user-content>
                       {room.institutionName}
@@ -200,7 +240,17 @@ export function PlazaClassBoardSheet({ open, onClose, actor }: PlazaClassBoardSh
                     </span>
                     <span className="text-fg-3 tabular-nums">{L(` · ${room.cohortSize}명`, ` · ${room.cohortSize} students`)}</span>
                   </span>
-                  <span className="font-mono text-xs tabular-nums text-fg-2">{room.inviteCode}</span>
+                  <div className="flex items-center gap-1.5">
+                    <span className="font-mono text-xs tabular-nums text-fg-2">{room.inviteCode}</span>
+                    <button
+                      type="button"
+                      onClick={() => void handleCopyCode(room.inviteCode)}
+                      aria-label={L(`${room.inviteCode} 참여 코드 복사`, `Copy join code ${room.inviteCode}`)}
+                      className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-line bg-canvas px-2 text-xs text-fg-2 hover:border-accent hover:text-accent ${FOCUS}`}
+                    >
+                      {copiedCode === room.inviteCode ? <Check className="size-3.5 text-good" aria-hidden="true" /> : <Copy className="size-3.5" aria-hidden="true" />}
+                    </button>
+                  </div>
                 </li>
               ))}
             </ul>

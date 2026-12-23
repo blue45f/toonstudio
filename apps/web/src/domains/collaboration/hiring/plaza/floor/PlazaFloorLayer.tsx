@@ -275,6 +275,8 @@ export function PlazaFloorLayer(props: PlazaFloorLayerProps) {
           x={crowd.x * scale}
           y={crowd.y * scale}
           count={crowd.count}
+          visualMode={visualMode}
+          zone={crowd.zone}
           ariaLabel={pc("token.crowd", { zone: zoneLabel(crowd.zone), n: crowd.count })}
           onPick={() => props.onFilterPeopleByZone(crowd.zone)}
         />

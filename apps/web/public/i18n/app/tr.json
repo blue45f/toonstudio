@@ -2361,6 +2361,7 @@
   "productionHub.workbench.compareNotFound": "İstenen karşılaştırma inceleme kopyası bulunamadı.",
   "productionHub.workbench.emptyCompare": "Karşılaştırılacak sabitlenmiş inceleme kopyası yok.",
   "productionHub.workbench.paneCannotShow": "Bu sabitlenmiş inceleme kopyası görüntülenemiyor.",
+  "productionHub.integrations.nativeTossUnavailable": "We are preparing a safe production payment settlement transition. You can still view existing payment records.",
   "ranking.detailTitle": "Görüş puanları",
   "ranking.metric.views": "Görüşler",
   "ranking.why": "Neden ?",

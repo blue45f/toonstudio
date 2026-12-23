@@ -111,7 +111,7 @@ export function usePageCommitAndSharingSlice({
   const { studioRoute, remixId } = props;
   const {
     navigate, location, t, params, tracePracticeRequested, ecosystemSampleImportRef, workId, setError,
-    studioAuthUserId, studioHasAuthenticatedSession, studioCrdtDocumentRef, studioCrdtSceneRuntimeRef,
+    studioAuthReady, studioAuthUserId, studioHasAuthenticatedSession, autosaveKey, autosaveDocumentLeadership, studioCrdtDocumentRef, studioCrdtSceneRuntimeRef,
     publishStudioCrdtSceneTransitionRef, uiDensityMode, studioMarketplaceCloudSyncRetry,
     setStudioMarketplaceCloudSyncRetry, studioMarketplaceCloudSyncRetryPending,
     setStudioMarketplaceCloudSyncRetryPending, studioMarketplaceCloudSyncRetryControllerRef,
@@ -131,7 +131,7 @@ export function usePageCommitAndSharingSlice({
   } = artboardMacroSlice;
   const { isMobile, openInspectorRoute, menu, setMenu } = workspacePanelsSlice;
   const {
-    hasAutosave, autosaveChecked, pendingStrokeRealtimeHistory, setTool, tool, primaryToolActivatedRef,
+    hasAutosave, autosaveChecked, autosaveCheckedDocumentKey, autosaveRestoreBlockedReason, pendingStrokeRealtimeHistory, setTool, tool, primaryToolActivatedRef,
     setSelectedId, selectedId, setMarqueeIds, marqueeIds, groupResizeRef, currentCanvasResizeSelectionIds
   } = workspacePersistenceSlice;
   const {
@@ -625,13 +625,13 @@ export function usePageCommitAndSharingSlice({
   const deepLinkAssetMarket = params.get("assetMarket") ?? "";
   const deepLinkInstallId = params.get("installMarketResource") ?? "";
   useEffect(() => {
-    if (!uiBooleanPreferencesReady || !workHydrated || !autosaveChecked) return;
+    if (!studioAuthReady || !uiBooleanPreferencesReady || !workHydrated || !autosaveChecked || autosaveCheckedDocumentKey !== autosaveKey || (hasAutosave && !autosaveRestoreBlockedReason && autosaveDocumentLeadership?.role !== "follower")) return;
     if (!deepLinkAssetMarket && !deepLinkInstallId) return;
-    const key = `${studioRoute.documentId ?? ""}:${deepLinkAssetMarket}:${deepLinkInstallId}`;
+    const key = `${studioAuthUserId ?? "guest"}:${studioRoute.documentId ?? ""}:${deepLinkAssetMarket}:${deepLinkInstallId}`;
     if (handledDeepLinkKeyRef.current === key) return;
     handledDeepLinkKeyRef.current = key;
     void openAssetMarketDeepLink();
-  }, [uiBooleanPreferencesReady, workHydrated, autosaveChecked, deepLinkAssetMarket, deepLinkInstallId, studioRoute.documentId]);
+  }, [studioAuthReady, studioAuthUserId, uiBooleanPreferencesReady, workHydrated, autosaveChecked, autosaveCheckedDocumentKey, autosaveKey, hasAutosave, autosaveRestoreBlockedReason, autosaveDocumentLeadership, deepLinkAssetMarket, deepLinkInstallId, studioRoute.documentId]);
 
   // 빈 문서는 그리기로 열린다(감사 §2.1). 기존 문서는 문서별 마지막 도구를 복원하고 새 문서는 이전 프로젝트 도구를 누출하지 않는다.
   const initialToolDecision = useStudioDocumentScopedInitialToolSync({

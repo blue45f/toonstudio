@@ -236,5 +236,6 @@
   "productionHub.voice.trackSummary": "{author} · {duration} · स्थाने: {count}",
   "productionHub.workbench.compareNotFound": "मागितलेली तुलना पुनरावलोकन प्रत सापडली नाही.",
   "productionHub.workbench.emptyCompare": "तुलना करायला कोणत्याही पिन केलेल्या पुनरावलोकन प्रती नाहीत.",
-  "productionHub.workbench.paneCannotShow": "ही पिन केलेली पुनरावलोकन प्रत दाखवता येत नाही."
+  "productionHub.workbench.paneCannotShow": "ही पिन केलेली पुनरावलोकन प्रत दाखवता येत नाही.",
+  "productionHub.integrations.nativeTossUnavailable": "We are preparing a safe production payment settlement transition. You can still view existing payment records."
 }

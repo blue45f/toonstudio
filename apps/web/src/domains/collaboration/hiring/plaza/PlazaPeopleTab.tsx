@@ -13,7 +13,8 @@ import { normalizeSpeakerKey } from "./avatar/plaza-avatar-catalog";
 import type { PlazaLiveStageState } from "./avatar/use-plaza-live-stage";
 import { legendCopyKey, usePlazaCopy } from "./plaza-copy";
 import { sortPeopleByFit } from "./plaza-fit";
-import { PLAZA_GUILD_ICONS } from "./plaza-guild-icons";
+import { PLAZA_GUILD_ICONS, PLAZA_ZONE_ORDER, PLAZA_ZONE_PIGMENT } from "./plaza-guild-icons";
+import { PLAZA_LANDMARK_ART_URLS, PLAZA_ZONE_ROOM_ART } from "./plaza-room-art-catalog";
 import { usePlazaStore } from "./plaza-store";
 import type {
   FitAxis,
@@ -105,6 +106,47 @@ export function PlazaPeopleTab({
             </button>
           ) : null}
         </div>
+        <div
+          role="group"
+          aria-label={bt("분야별 사람 보기", "Filter people by area")}
+          data-testid="plaza-people-zone-filters"
+          className="flex flex-wrap items-center gap-1.5"
+        >
+          <button
+            type="button"
+            data-testid="plaza-people-filter-all"
+            aria-pressed={peopleZone === null}
+            onClick={() => filterPeopleByZone(null)}
+            className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border px-2.5 text-xs font-medium transition-colors duration-150 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+              peopleZone === null
+                ? "border-accent bg-accent-soft font-semibold text-fg"
+                : "border-line bg-canvas text-fg-2 hover:border-line-strong hover:text-fg"
+            }`}
+          >
+            {bt("전체", "All")}
+          </button>
+          {PLAZA_ZONE_ORDER.map((zoneId) => {
+            const active = peopleZone === zoneId;
+            return (
+              <button
+                key={zoneId}
+                type="button"
+                data-testid={`plaza-people-filter-${zoneId}`}
+                aria-pressed={active}
+                onClick={() => filterPeopleByZone(active ? null : zoneId)}
+                className={`inline-flex min-h-11 min-w-11 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors duration-150 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+                  active
+                    ? "border-accent bg-accent-soft font-semibold text-fg"
+                    : "border-line bg-canvas text-fg-2 hover:border-line-strong hover:text-fg"
+                }`}
+              >
+                <span aria-hidden="true" className="h-3 w-1 shrink-0 rounded-full" style={{ backgroundColor: PLAZA_ZONE_PIGMENT[zoneId] }} />
+                {createElement(PLAZA_GUILD_ICONS[zoneId], { size: 13, strokeWidth: 1.6, "aria-hidden": true, className: "shrink-0 text-fg-2" })}
+                <span>{zoneLabel(zoneId)}</span>
+              </button>
+            );
+          })}
+        </div>
         {peopleZone ? (
           <div className="flex items-center gap-2">
             <span className="inline-flex items-center gap-1.5 rounded-lg border border-line px-2 py-1 text-sm text-fg" data-plaza-people-zone={peopleZone}>
@@ -132,13 +174,26 @@ export function PlazaPeopleTab({
       </div>
 
       {ordered.length === 0 ? (
-        <p className="text-sm text-fg-2 [word-break:keep-all]" data-plaza-people-empty="">
-          {liveness === "loading" && people.length === 0
-            ? pc("live.loading")
-            : peopleZone && people.length > 0
-              ? bt(`${zoneLabel(peopleZone)}에는 지금 사람이 없어요.`, `No one in ${zoneLabel(peopleZone)} right now.`)
-              : pc("people.empty")}
-        </p>
+        liveness === "loading" && people.length === 0 ? (
+          <p className="text-sm text-fg-2 [word-break:keep-all]" data-plaza-people-empty="">
+            {pc("live.loading")}
+          </p>
+        ) : (
+          <div data-testid="plaza-people-empty-card" className="overflow-hidden rounded-xl border border-line bg-card">
+            <span
+              aria-hidden="true"
+              className="block h-20 w-full bg-panel bg-cover bg-center [forced-colors:hidden]"
+              style={{
+                backgroundImage: `url('${peopleZone ? PLAZA_ZONE_ROOM_ART[peopleZone].src : PLAZA_LANDMARK_ART_URLS["inspiration-fountain"]}')`,
+              }}
+            />
+            <p className="p-3 text-sm text-fg-2 [word-break:keep-all]" data-plaza-people-empty="">
+              {peopleZone && people.length > 0
+                ? bt(`${zoneLabel(peopleZone)}에는 지금 사람이 없어요.`, `No one in ${zoneLabel(peopleZone)} right now.`)
+                : pc("people.empty")}
+            </p>
+          </div>
+        )
       ) : (
         <ul aria-label={pc("tab.people")} className="flex flex-col">
           {ordered.map((person) => {
