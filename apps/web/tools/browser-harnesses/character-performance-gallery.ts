@@ -13,6 +13,7 @@ import { prepareStudioVrmPortraitSurface } from "../../src/domains/creator/vrm/s
 import { applyExpressionWeightsToVrm, applyPoseToVrm } from "../../src/domains/creator/vrm/studio-vrm-poser-utils";
 import { resolveVrmForwardAxisFromVrm } from "../../src/domains/creator/vrm/vrm-forward-axis-normalizer";
 
+import { createCoveredSkinProbe } from "./character-covered-skin";
 import { collectFingerSurface, frameCharacterHand, inkCharacterHand } from "./character-hand-portraits";
 import { prepareStudioVrmHarnessPreset } from "./studio-vrm-harness-preset";
 
@@ -29,9 +30,11 @@ type Kind = keyof typeof GRID;
 
 const POSES = new Map([...NATURAL_IDLE_POSES, ...EXTRA_POSE_PRESETS].map((pose) => [pose.id, pose]));
 const UP = new THREE.Vector3(0, 1, 0);
-const DOWN = new THREE.Vector3(0, -1, 0);
-/** 서 있는 자세의 허벅지는 모두 9° 안에 있고, 앉거나 뛰거나 누운 자세는 한쪽이라도 41° 넘게 들린다. */
-const LIFTED_THIGH = THREE.MathUtils.degToRad(25);
+/** 카드를 찍을 수 있는 방향. 좌우(rad)는 정면에 가까운 쪽을 먼저 보고 옆모습 가까이까지만 돈다. 위쪽은 앞으로 1만큼 갈 때 오르는 높이다. */
+const NEAR_FRONT = [0.07, -0.13, 0.48, -0.48];
+const FROM_SIDE = [0.65, 0.8, 0.95, 1.1, 1.2, 1.3].flatMap((yaw) => [yaw, -yaw]);
+const FROM_ABOVE = [0.35, 0.6, 0.8];
+type CoveredSkinProbe = ReturnType<typeof createCoveredSkinProbe>;
 
 function poseModel(vrm: VRM, id: string) {
   const pose = POSES.get(id);
@@ -49,13 +52,13 @@ function bone(vrm: VRM, name: VRMHumanBoneName): THREE.Vector3 {
   return node.getWorldPosition(new THREE.Vector3());
 }
 
-function liftsThigh(vrm: VRM): boolean {
-  return (["left", "right"] as const).some((side) =>
-    bone(vrm, `${side}LowerLeg`).sub(bone(vrm, `${side}UpperLeg`)).angleTo(DOWN) > LIFTED_THIGH);
-}
-
-/** 정면에 가깝게 두되 카메라를 향해 뻗은 손과 발이 한 점으로 뭉치면 사선에서 본다. */
-function bodyDirection(vrm: VRM, front: THREE.Vector3): THREE.Vector3 {
+/**
+ * 카드에 쓸 방향. 정면에 가깝게 두되 카메라를 향해 뻗은 손과 발이 한 점으로 뭉치면 사선에서 본다.
+ *
+ * 다리를 들거나 벌리면 앞에서 치마 속이 보이거나 허벅지가 치마를 뚫고 나오고, 깊이 앉으면 살갗이 바지를 뚫고 나온다. 그런 방향은 쓰지 않고
+ * 살갗이 가려지는 옆이나 위쪽을 고른다. 쓸 방향이 없으면 null이다.
+ */
+function bodyDirection(vrm: VRM, front: THREE.Vector3, coveredSkin: CoveredSkinProbe): THREE.Vector3 | null {
   const limbs = ["left", "right"] as const;
   const segments = limbs.flatMap((side) => [
     bone(vrm, `${side}Hand`).sub(bone(vrm, `${side}LowerArm`)).normalize(),
@@ -65,18 +68,14 @@ function bodyDirection(vrm: VRM, front: THREE.Vector3): THREE.Vector3 {
   ]);
   const standing = Math.abs(bone(vrm, "head").sub(bone(vrm, "hips")).normalize().y);
   const pitch = standing < 0.55 ? 0.65 : 0.06;
-  let best = front;
-  let penalty = Infinity;
-  for (const yaw of [0.07, -0.13, 0.48, -0.48]) {
-    const view = front.clone().applyAxisAngle(UP, yaw).setY(pitch).normalize();
-    const score = segments.reduce((sum, vector) =>
-      sum + Math.max(0, Math.abs(vector.dot(view)) - 0.77), Math.abs(yaw) * 0.22);
-    if (score < penalty) {
-      best = view;
-      penalty = score;
-    }
-  }
-  return best;
+  const from = (yaws: readonly number[], heights: readonly number[]) => yaws.flatMap((yaw) => heights.map((height) => {
+    const view = front.clone().applyAxisAngle(UP, yaw).setY(height).normalize();
+    const penalty = segments.reduce((sum, vector) =>
+      sum + Math.max(0, Math.abs(vector.dot(view)) - 0.77), Math.abs(yaw) * 0.22 + Math.abs(Math.atan(height) - Math.atan(pitch)) * 0.45);
+    return { view, yaw, penalty };
+  })).sort((a, b) => a.penalty - b.penalty);
+  return [...from(NEAR_FRONT, [pitch]), ...from([...NEAR_FRONT, ...FROM_SIDE], [pitch, ...FROM_ABOVE])]
+    .find(({ view, yaw }) => coveredSkin.hides(view, NEAR_FRONT.includes(yaw)))?.view ?? null;
 }
 
 /** 실제 스키닝과 표정이 반영된 정점을 카메라 좌표에서 잰다. 손끝이 기본 자세 바깥으로 뻗어도 포함된다. */
@@ -97,10 +96,12 @@ function projectedBounds(vrm: VRM, camera: THREE.Camera): THREE.Box3 {
   return box;
 }
 
-function frameModel(vrm: VRM, kind: Kind): THREE.OrthographicCamera {
+function frontOf(vrm: VRM): THREE.Vector3 {
   const [x, , z] = resolveVrmForwardAxisFromVrm(vrm).worldForward;
-  const front = new THREE.Vector3(x, 0, z).normalize();
-  const direction = kind === "pose" ? bodyDirection(vrm, front) : front.applyAxisAngle(UP, 0.055).setY(0.018).normalize();
+  return new THREE.Vector3(x, 0, z).normalize();
+}
+
+function frameModel(vrm: VRM, kind: Kind, direction: THREE.Vector3): THREE.OrthographicCamera {
   const camera = new THREE.OrthographicCamera();
   camera.position.copy(direction);
   camera.lookAt(0, 0, 0);
@@ -261,7 +262,7 @@ function finishCard(card: CanvasRenderingContext2D, kind: Kind, bottom: number) 
   card.restore();
 }
 
-function drawSheet(kind: Kind, vrm: VRM, renderer: THREE.WebGLRenderer, scene: THREE.Scene, kept: HTMLImageElement | null) {
+function drawSheet(kind: Kind, vrm: VRM, renderer: THREE.WebGLRenderer, scene: THREE.Scene, coveredSkin: CoveredSkinProbe | null, standIn: HTMLImageElement | null) {
   const entries = listCharacterSlotEntries(kind === "hand-left" || kind === "hand-right" ? "hand-pose" : kind);
   const { columns, rows } = GRID[kind];
   if (entries.length !== columns * rows || new Set(entries.map((entry) => entry.id)).size !== entries.length) {
@@ -271,7 +272,7 @@ function drawSheet(kind: Kind, vrm: VRM, renderer: THREE.WebGLRenderer, scene: T
   const card = context(WIDTH, HEIGHT, true);
   const source = context(WIDTH * SCALE, HEIGHT * SCALE, true);
   if (kind === "expression") poseModel(vrm, "ni_calm_front");
-  const portrait = kind === "expression" ? frameModel(vrm, kind) : null;
+  const portrait = kind === "expression" ? frameModel(vrm, kind, frontOf(vrm).applyAxisAngle(UP, 0.055).setY(0.018).normalize()) : null;
   const side = kind === "hand-left" ? "left" : kind === "hand-right" ? "right" : null;
   const fingers = side ? collectFingerSurface(vrm, side) : null;
   const cells = entries.map((entry, index) => {
@@ -279,14 +280,18 @@ function drawSheet(kind: Kind, vrm: VRM, renderer: THREE.WebGLRenderer, scene: T
     const x = (index % columns) * WIDTH;
     const y = Math.floor(index / columns) * HEIGHT;
     let camera = portrait;
+    let direction: THREE.Vector3 | null = null;
     if (side && fingers && entry.apply.kind === "hand-pose") {
       camera = frameCharacterHand(vrm, side, entry.apply.poseType, WIDTH / HEIGHT, fingers);
     } else if (kind === "pose" && entry.apply.kind === "pose") {
       poseModel(vrm, entry.apply.presetId);
-      if (kept && liftsThigh(vrm)) {
-        sheet.drawImage(kept, x, y, WIDTH, HEIGHT, x, y, WIDTH, HEIGHT);
+      direction = coveredSkin && bodyDirection(vrm, frontOf(vrm), coveredSkin);
+      if (!direction) {
+        if (!standIn) throw new Error(`어느 방향에서도 옷에 가려질 살갗이 드러나요 (${entry.id}).`);
+        sheet.drawImage(standIn, x, y, WIDTH, HEIGHT, x, y, WIDTH, HEIGHT);
         return { id: entry.id, margins: null, missing };
       }
+      camera = frameModel(vrm, kind, direction);
     } else if (kind === "expression" && entry.preview.kind === "expression") {
       const { weights } = entry.preview;
       const names = Object.keys(weights);
@@ -299,9 +304,9 @@ function drawSheet(kind: Kind, vrm: VRM, renderer: THREE.WebGLRenderer, scene: T
     } else {
       throw new Error(`카드와 실행 항목이 일치하지 않아요 (${entry.id}).`);
     }
-    camera ??= frameModel(vrm, kind);
     let margins: ReturnType<typeof inkBounds>;
     try {
+      if (!camera) throw new Error("촬영할 방향이 정해지지 않았어요.");
       margins = captureCard(renderer, scene, camera, kind, source, card);
     } catch (cause) {
       const detail = cause instanceof Error ? cause.message : String(cause);
@@ -309,25 +314,22 @@ function drawSheet(kind: Kind, vrm: VRM, renderer: THREE.WebGLRenderer, scene: T
     }
     finishCard(card, kind, margins.bottom);
     sheet.drawImage(card.canvas, x, y);
-    return { id: entry.id, margins, missing };
+    return { id: entry.id, margins, missing, direction: direction?.toArray().map((value) => Number(value.toFixed(4))) };
   });
   const webp = sheet.canvas.toDataURL("image/webp", 0.94);
   if (!webp.startsWith("data:image/webp;base64,")) throw new Error("브라우저에서 WebP를 만들 수 없어요.");
   return { kind, columns, rows, width: sheet.canvas.width, height: sheet.canvas.height, cells, webp };
 }
 
-/**
- * `keepLifted`는 이 모델의 지금 포즈 시트 주소다. 치마를 입은 모델은 다리를 들거나 벌리는 자세를 앞에서 찍으면 속옷이 보이므로,
- * 주소를 주면 그런 칸은 찍지 않고 지금 그림을 옮긴다.
- */
-export async function renderCharacterPerformanceGallery(url: string, hands = false, keepLifted: string | null = null) {
+/** `standInUrl`은 어느 방향에서도 옷에 가려질 살갗이 드러나는 자세에 대신 넣을 포즈 시트의 주소다. */
+export async function renderCharacterPerformanceGallery(url: string, hands = false, standInUrl: string | null = null) {
   if (!/^\/vrm\/[\w/-]+\.vrm$/u.test(url)) throw new Error("승인한 번들 VRM의 로컬 경로만 사용할 수 있어요.");
-  const kept = keepLifted ? new Image() : null;
-  if (kept && keepLifted) {
-    kept.src = keepLifted;
-    await kept.decode();
-    if (kept.width !== GRID.pose.columns * WIDTH || kept.height !== GRID.pose.rows * HEIGHT) {
-      throw new Error("지금 포즈 시트의 크기가 달라 그림을 옮길 수 없어요.");
+  const standIn = standInUrl ? new Image() : null;
+  if (standIn && standInUrl) {
+    standIn.src = standInUrl;
+    await standIn.decode();
+    if (standIn.width !== GRID.pose.columns * WIDTH || standIn.height !== GRID.pose.rows * HEIGHT) {
+      throw new Error("대신 넣을 포즈 시트의 크기가 달라요.");
     }
   }
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
@@ -358,7 +360,12 @@ export async function renderCharacterPerformanceGallery(url: string, hands = fal
     vrm.scene.traverse((object) => { object.frustumCulled = false; });
     scene.add(vrm.scene);
     const selected: readonly Kind[] = hands ? ["hand-left", "hand-right"] : ["pose", "expression"];
-    return selected.map(kind => drawSheet(kind, vrm, renderer, scene, kept));
+    const coveredSkin = hands ? null : createCoveredSkinProbe(vrm, renderer, scene);
+    try {
+      return selected.map(kind => drawSheet(kind, vrm, renderer, scene, coveredSkin, standIn));
+    } finally {
+      coveredSkin?.dispose();
+    }
   } finally {
     VRMUtils.deepDispose(scene);
     renderer.dispose();
