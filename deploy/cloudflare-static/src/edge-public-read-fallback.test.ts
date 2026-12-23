@@ -36,6 +36,10 @@ describe("edge-public-read-fallback", () => {
         "/api/membership/growth-milestones",
         "/api/membership/decorations/catalog",
         "/api/commerce/config",
+        "/api/community/boards",
+        "/api/community/boards/",
+        "/api/studio-ecosystem/rbac/roles",
+        "/api/studio-ecosystem/rbac/roles/",
       ];
 
       for (const pathname of allowedPaths) {
@@ -82,6 +86,12 @@ describe("edge-public-read-fallback", () => {
         "/api/fortune/calendar#section",
         "/api/catalog/ingest",
         "/api/ranking/personal",
+        "/api/community/posts",
+        "/api/community/boards/general",
+        "/api/community/boards/../posts",
+        "/api/studio-ecosystem/rbac/assign",
+        "/api/studio-ecosystem/rbac/roles/editor",
+        "/api/studio-ecosystem/events/stream",
       ];
 
       for (const pathname of blockedPaths) {
@@ -134,6 +144,8 @@ describe("edge-public-read-fallback", () => {
         "/api/studio-ai/status",
         "/api/studio-music/status",
         "/api/research/status",
+        "/api/community/boards",
+        "/api/studio-ecosystem/rbac/roles",
       ]) {
         const url = new URL(`${BASE}${path}`);
         expect(resolveStaticPublicReadSnapshotCandidates(new Request(url), url), path).toEqual([]);

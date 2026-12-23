@@ -158,6 +158,8 @@ export const PUBLIC_READ_ROUTE_POLICIES = Object.freeze([
   routePolicy("studio-ai-status", "exact", "/api/studio-ai/status", 15, 120, 30, 3600),
   routePolicy("studio-music-status", "exact", "/api/studio-music/status", 15, 120, 30, 3600),
   routePolicy("research-status", "exact", "/api/research/status", 15, 120, 30, 3600),
+  routePolicy("community-boards", "exact", "/api/community/boards", 120, 1800, 600, 86400),
+  routePolicy("studio-ecosystem-rbac-roles", "exact", "/api/studio-ecosystem/rbac/roles", 300, 3600, 1800, 86400),
 ]);
 
 const EXACT_PUBLIC_READ_POLICY_MAP = new Map(

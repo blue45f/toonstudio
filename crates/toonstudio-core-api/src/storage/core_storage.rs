@@ -14,6 +14,14 @@ pub trait CoreStorage: Send + Sync {
     fn create_user(&self, user: UserRecord) -> Result<bool, StorageError>;
     fn verify_user_email(&self, user_id: &str, verified_at: &str) -> Result<bool, StorageError>;
     fn revoke_user_sessions(&self, user_id: &str) -> Result<u64, StorageError>;
+    fn revoke_all_user_sessions(&self, min_session_version: u64) -> Result<usize, StorageError>;
+    fn admin_set_user_role(&self, user_id: &str, role: &str) -> Result<bool, StorageError>;
+    fn admin_set_user_status(
+        &self,
+        user_id: &str,
+        status: &str,
+        now_iso: &str,
+    ) -> Result<bool, StorageError>;
     fn unlink_provider(&self, user_id: &str, provider: &str) -> Result<(bool, u64), StorageError>;
     fn force_unlink_provider(&self, user_id: &str, provider: &str) -> Result<bool, StorageError>;
     fn issue_one_time_token(

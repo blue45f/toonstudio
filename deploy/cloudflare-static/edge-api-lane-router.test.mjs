@@ -1046,6 +1046,8 @@ describe("Rust 네이티브 공개 읽기 엣지 캐시 실드 확장 및 비공
     ["/api/studio-ai/status", 15, 120, 30, 3600, "studio-ai-status"],
     ["/api/studio-music/status", 15, 120, 30, 3600, "studio-music-status"],
     ["/api/research/status", 15, 120, 30, 3600, "research-status"],
+    ["/api/community/boards", 120, 1800, 600, 86400, "community-boards"],
+    ["/api/studio-ecosystem/rbac/roles", 300, 3600, 1800, 86400, "studio-ecosystem-rbac-roles"],
   ];
 
   it("확장된 공개 읽기 GET/HEAD 경로는 명시적 s-maxage·SWR·stale-if-error 정책으로 edge-public-read에 분류된다", () => {
@@ -1194,6 +1196,13 @@ describe("Rust 네이티브 공개 읽기 엣지 캐시 실드 확장 및 비공
       new Request(`${BASE}/api/legal/policies/%2e%2e/admin`),
       new Request(`${BASE}/api/studio-music/generate`, { method: "POST" }),
       new Request(`${BASE}/api/research/brief`, { method: "POST" }),
+      new Request(`${BASE}/api/community/posts`),
+      new Request(`${BASE}/api/community/posts`, { method: "POST", body: "{}" }),
+      new Request(`${BASE}/api/community/boards/general`),
+      new Request(`${BASE}/api/studio-ecosystem/rbac/assign`),
+      new Request(`${BASE}/api/studio-ecosystem/rbac/assign`, { method: "POST", body: "{}" }),
+      new Request(`${BASE}/api/studio-ecosystem/rbac/roles/editor`),
+      new Request(`${BASE}/api/studio-ecosystem/events/stream`),
     ];
 
     for (const req of nonPublicSiblingRequests) {

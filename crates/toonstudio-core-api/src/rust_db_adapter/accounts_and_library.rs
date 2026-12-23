@@ -1,10 +1,43 @@
 use super::*;
 impl RustDbStorage {
-    pub(super) fn db_create_user(&self, user: UserRecord) -> Result<bool, StorageError> {
+    pub(super) fn hydrate_session_floor_from_db(
+        handle: &mut DbHandle,
+        cache: &InMemoryStorage,
+    ) -> Result<(), ToonDbError> {
+        let rows = handle.execute(
+            "SELECT payload_json FROM core_state_kv WHERE ns = $1 AND k = $2",
+            &[
+                DbValue::Text("auth_meta".into()),
+                DbValue::Text("min_session_version".into()),
+            ],
+        )?;
+        if let Some(json_str) = rows
+            .rows
+            .first()
+            .and_then(|r| r.first())
+            .and_then(DbValue::as_str)
+        {
+            if let Ok(min_ver) = serde_json::from_str::<u64>(json_str) {
+                if let Ok(mut g) = cache.inner.write() {
+                    g.min_session_version = g.min_session_version.max(min_ver);
+                }
+            }
+        }
+        Ok(())
+    }
+    pub(super) fn db_create_user(&self, mut user: UserRecord) -> Result<bool, StorageError> {
         let mut db = self.lock_db()?;
         if self.cache.find_user_by_email(&user.email).is_some() {
             return Ok(false);
         }
+        let floor = self
+            .cache
+            .inner
+            .read()
+            .map_err(|_| StorageError::Unavailable("cache lock poisoned".into()))?
+            .min_session_version
+            .max(1);
+        user.session_version = user.session_version.max(floor);
         db.with_txn(&self.fail_next_writes, |h, txn| {
             persist_user_txn(h, txn, &user)
         })?;
@@ -39,11 +72,18 @@ impl RustDbStorage {
             return Ok(1);
         }
         let mut db = self.lock_db()?;
+        let floor = self
+            .cache
+            .inner
+            .read()
+            .map_err(|_| StorageError::Unavailable("cache lock poisoned".into()))?
+            .min_session_version
+            .max(1);
         let mut u = self
             .cache
             .find_user_by_id(user_id)
             .ok_or_else(|| StorageError::NotFound("user_not_found".into()))?;
-        u.session_version += 1;
+        u.session_version = u.session_version.saturating_add(1).max(floor);
         let next_ver = u.session_version;
         db.with_txn(&self.fail_next_writes, |h, txn| {
             persist_user_txn(h, txn, &u)
@@ -52,6 +92,101 @@ impl RustDbStorage {
         drop(db);
         self.notify_r2_dirty();
         Ok(next_ver)
+    }
+    pub(super) fn db_revoke_all_user_sessions(
+        &self,
+        min_session_version: u64,
+    ) -> Result<usize, StorageError> {
+        let mut db = self.lock_db()?;
+        let (next_floor, mutated_users) = {
+            let g = self
+                .cache
+                .inner
+                .read()
+                .map_err(|_| StorageError::Unavailable("cache lock poisoned".into()))?;
+            let next_floor = g.min_session_version.max(min_session_version.max(1));
+            let users: Vec<UserRecord> = g
+                .users_by_id
+                .values()
+                .cloned()
+                .map(|mut u| {
+                    u.session_version = u.session_version.saturating_add(1).max(next_floor);
+                    u
+                })
+                .collect();
+            (next_floor, users)
+        };
+        db.with_txn(&self.fail_next_writes, |h, txn| {
+            upsert_kv_txn(h, txn, "auth_meta", "min_session_version", &next_floor)?;
+            for u in &mutated_users {
+                persist_user_txn(h, txn, u)?;
+            }
+            Ok(())
+        })?;
+        let count = self.cache.revoke_all_user_sessions(next_floor)?;
+        drop(db);
+        self.notify_r2_dirty();
+        Ok(count)
+    }
+    pub(super) fn db_admin_set_user_role(
+        &self,
+        user_id: &str,
+        role: &str,
+    ) -> Result<bool, StorageError> {
+        let mut db = self.lock_db()?;
+        let floor = self
+            .cache
+            .inner
+            .read()
+            .map_err(|_| StorageError::Unavailable("cache lock poisoned".into()))?
+            .min_session_version
+            .max(1);
+        let Some(mut u) = self.cache.find_user_by_id(user_id) else {
+            return Ok(false);
+        };
+        u.role = role.to_string();
+        u.session_version = u.session_version.saturating_add(1).max(floor);
+        db.with_txn(&self.fail_next_writes, |h, txn| {
+            persist_user_txn(h, txn, &u)
+        })?;
+        let out = self.cache.admin_set_user_role(user_id, role)?;
+        drop(db);
+        self.notify_r2_dirty();
+        Ok(out)
+    }
+    pub(super) fn db_admin_set_user_status(
+        &self,
+        user_id: &str,
+        status: &str,
+        now_iso: &str,
+    ) -> Result<bool, StorageError> {
+        let mut db = self.lock_db()?;
+        let floor = self
+            .cache
+            .inner
+            .read()
+            .map_err(|_| StorageError::Unavailable("cache lock poisoned".into()))?
+            .min_session_version
+            .max(1);
+        let Some(mut u) = self.cache.find_user_by_id(user_id) else {
+            return Ok(false);
+        };
+        u.status = status.to_string();
+        if status == "active" {
+            u.deleted_at = None;
+        } else {
+            if status == "deleted" {
+                u.deleted_at = Some(now_iso.to_string());
+            }
+            u.session_version = u.session_version.saturating_add(1).max(floor);
+        }
+        db.with_txn(&self.fail_next_writes, |h, txn| {
+            persist_user_txn(h, txn, &u)
+        })?;
+        let out = self.cache.admin_set_user_status(user_id, status, now_iso)?;
+        drop(db);
+        self.notify_r2_dirty();
+        Ok(out)
     }
     pub(super) fn db_unlink_provider(
         &self,

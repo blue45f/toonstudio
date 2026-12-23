@@ -11,7 +11,7 @@ use crate::routes::me_validation::{
 };
 use crate::security_middleware::{session_cookie_name, ApiError, RequestContext};
 use crate::storage::CoreStorage;
-use crate::storage_domain_types::MeReviewInput;
+use crate::storage_domain_types::{CollectionMutationCommand, MeReviewInput};
 use crate::storage_types::StorageError;
 
 const VALID_READ_STATES: [&str; 6] = ["want", "reading", "paused", "hiatus", "done", "dropped"];
@@ -61,8 +61,19 @@ fn require_body_obj(req: &HttpRequest) -> Result<Value, ApiError> {
     Ok(val)
 }
 
+fn reject_reserved_market_id(id: &str) -> Result<(), ApiError> {
+    if crate::routes::creator_marketplace::is_market_social_reserved_id(id) {
+        return Err(ApiError::bad_request(
+            crate::routes::creator_marketplace::MARKET_SOCIAL_BOUNDARY_MESSAGE,
+        ));
+    }
+    Ok(())
+}
+
 fn require_title_id(body: &Value) -> Result<String, ApiError> {
-    parse_title_id(body.get("titleId"))
+    let id = parse_title_id(body.get("titleId"))?;
+    reject_reserved_market_id(&id)?;
+    Ok(id)
 }
 
 fn map_storage_error(err: StorageError) -> ApiError {
@@ -189,6 +200,7 @@ fn toggle_review_like(
     if review_id.is_empty() {
         return Err(ApiError::bad_request("reviewId 필요"));
     }
+    reject_reserved_market_id(review_id)?;
     let liked = storage
         .toggle_me_review_like(uid, review_id)
         .map_err(map_storage_error)?;
@@ -265,6 +277,15 @@ fn mutate_collection(
     let uid = require_uid(ctx)?;
     let body = require_body_obj(req)?;
     let cmd = parse_collection_mutation(&body)?;
+    match &cmd {
+        CollectionMutationCommand::SetItem { title_id, .. }
+        | CollectionMutationCommand::Toggle { title_id, .. } => {
+            reject_reserved_market_id(title_id)?;
+        }
+        CollectionMutationCommand::Create { .. }
+        | CollectionMutationCommand::Rename { .. }
+        | CollectionMutationCommand::Delete { .. } => {}
+    }
     let now_iso = format_iso8601_utc(unix_timestamp_ms());
     let out = storage
         .mutate_me_collection(uid, cmd, &now_iso)
@@ -280,9 +301,169 @@ fn merge_me(
     let uid = require_uid(ctx)?;
     let body = require_body_obj(req)?;
     let parsed = parse_merge_input(&body);
+    for tid in parsed
+        .ratings
+        .iter()
+        .map(|(id, _)| id)
+        .chain(parsed.reads.iter().map(|(id, _)| id))
+        .chain(parsed.subscriptions.iter())
+        .chain(parsed.reviews.iter().map(|r| &r.title_id))
+        .chain(parsed.liked_reviews.iter())
+        .chain(parsed.collections.iter().flat_map(|c| c.title_ids.iter()))
+    {
+        reject_reserved_market_id(tid)?;
+    }
     let now_iso = format_iso8601_utc(unix_timestamp_ms());
     let out = storage
         .merge_me_data(uid, parsed, &now_iso)
         .map_err(map_storage_error)?;
     Ok(no_store(201, &out))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::aes_gcm::VerifiedSession;
+    use crate::http_types::parse_request_target;
+    use crate::storage::InMemoryStorage;
+    use crate::storage_types::UserRecord;
+    use bytes::Bytes;
+    use std::collections::BTreeSet;
+
+    fn test_storage_and_ctx() -> (InMemoryStorage, ServerConfig, RequestContext) {
+        let storage = InMemoryStorage::new();
+        let _ = storage.create_user(UserRecord {
+            id: "u-me-1".into(),
+            email: "me@example.invalid".into(),
+            name: Some("유저".into()),
+            avatar: "#336699".into(),
+            image: None,
+            bio: None,
+            password_hash: None,
+            email_verified_at: None,
+            role: "user".into(),
+            status: "active".into(),
+            session_version: 1,
+            created_at: "2026-01-01T00:00:00.000Z".into(),
+            deleted_at: None,
+            linked_providers: BTreeSet::new(),
+            creator_role_profile: None,
+            region_settings: None,
+        });
+        let config = ServerConfig::from_env_map(|_| None).expect("config");
+        let ctx = RequestContext {
+            request_id: "req-me".into(),
+            auth_user: Some(VerifiedSession {
+                user_id: "u-me-1".into(),
+                session_version: 1,
+                expires_at_ms: u64::MAX,
+            }),
+            auth_source: None,
+        };
+        (storage, config, ctx)
+    }
+
+    fn post_json(target: &str, body: Value) -> HttpRequest {
+        let (path, normalized_lower_path, raw_query, query) = parse_request_target(target);
+        HttpRequest {
+            method: HttpMethod::Post,
+            raw_target: target.to_string(),
+            path,
+            normalized_lower_path,
+            raw_query,
+            query,
+            headers: Vec::new(),
+            body: Bytes::from(serde_json::to_vec(&body).expect("json")),
+        }
+    }
+
+    #[test]
+    fn collection_rejects_whitespace_padded_reserved_market_ids() {
+        let (storage, config, ctx) = test_storage_and_ctx();
+        let created = handle(
+            &post_json(
+                "/api/me/collection",
+                json!({ "action": "create", "name": "내 책장" }),
+            ),
+            &ctx,
+            &config,
+            &storage,
+        )
+        .expect("create")
+        .expect("handled");
+        assert_eq!(created.status, 201);
+
+        for body in [
+            json!({
+                "action": "toggle",
+                "id": "col-1",
+                "titleId": "  toonspectrum:market-package:abc  "
+            }),
+            json!({
+                "action": "set-item",
+                "id": "col-1",
+                "titleId": "\tmarket-review:999\n",
+                "included": true
+            }),
+        ] {
+            let err = handle(&post_json("/api/me/collection", body), &ctx, &config, &storage)
+                .map(|_| ())
+                .expect_err("reserved market id must be blocked after trim");
+            assert_eq!(err.status, 400);
+        }
+    }
+
+    #[test]
+    fn merge_rejects_reserved_market_ids_in_liked_reviews_and_collections() {
+        let (storage, config, ctx) = test_storage_and_ctx();
+
+        let liked_err = handle(
+            &post_json(
+                "/api/me/merge",
+                json!({
+                    "likedReviews": { "  market-review:42  ": true }
+                }),
+            ),
+            &ctx,
+            &config,
+            &storage,
+        )
+        .map(|_| ())
+        .expect_err("reserved liked review blocked");
+        assert_eq!(liked_err.status, 400);
+
+        let col_err = handle(
+            &post_json(
+                "/api/me/merge",
+                json!({
+                    "collections": [{
+                        "name": "정주행",
+                        "titleIds": ["title-ok", "  toonspectrum:market-package:pkg-7  "]
+                    }]
+                }),
+            ),
+            &ctx,
+            &config,
+            &storage,
+        )
+        .map(|_| ())
+        .expect_err("reserved collection titleId blocked");
+        assert_eq!(col_err.status, 400);
+
+        let ok = handle(
+            &post_json(
+                "/api/me/merge",
+                json!({
+                    "likedReviews": { "rev-normal-1": true },
+                    "collections": [{ "name": "정주행", "titleIds": ["title-ok"] }]
+                }),
+            ),
+            &ctx,
+            &config,
+            &storage,
+        )
+        .expect("normal merge ok")
+        .expect("handled");
+        assert_eq!(ok.status, 201);
+    }
 }

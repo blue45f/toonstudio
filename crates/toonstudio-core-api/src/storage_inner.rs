@@ -32,6 +32,7 @@ pub(crate) struct MutationReceiptRecord {
 #[derive(Debug, Default)]
 pub(crate) struct StoreInner {
     pub app_config: AppConfigRecord,
+    pub min_session_version: u64,
     pub users_by_id: HashMap<String, UserRecord>,
     pub user_id_by_email: HashMap<String, String>,
     pub one_time_tokens: HashMap<(String, String), OneTimeTokenEntry>,
@@ -113,12 +114,16 @@ pub(crate) fn is_session_allowed(
     user_id: &str,
     session_version: u64,
 ) -> bool {
-    if user_id.starts_with("demo-") && session_version == 1 {
-        return true;
-    }
     let Ok(g) = inner.read() else {
         return false;
     };
+    let floor = g.min_session_version.max(1);
+    if session_version.max(1) < floor {
+        return false;
+    }
+    if user_id.starts_with("demo-") && session_version == 1 {
+        return true;
+    }
     let Some(user) = g.users_by_id.get(user_id) else {
         return false;
     };
@@ -127,7 +132,7 @@ pub(crate) fn is_session_allowed(
 
 pub(crate) fn create_user(
     inner: &RwLock<StoreInner>,
-    user: UserRecord,
+    mut user: UserRecord,
 ) -> Result<bool, StorageError> {
     let mut g = inner
         .write()
@@ -135,6 +140,8 @@ pub(crate) fn create_user(
     if g.user_id_by_email.contains_key(&user.email) {
         return Ok(false);
     }
+    let floor = g.min_session_version.max(1);
+    user.session_version = user.session_version.max(floor);
     g.user_id_by_email
         .insert(user.email.clone(), user.id.clone());
     g.users_by_id.insert(user.id.clone(), user);
@@ -169,11 +176,71 @@ pub(crate) fn revoke_user_sessions(
     let mut g = inner
         .write()
         .map_err(|_| StorageError::Unavailable("lock".into()))?;
+    let floor = g.min_session_version.max(1);
     let Some(u) = g.users_by_id.get_mut(user_id) else {
         return Err(StorageError::NotFound("user_not_found".into()));
     };
-    u.session_version += 1;
+    u.session_version = u.session_version.saturating_add(1).max(floor);
     Ok(u.session_version)
+}
+
+pub(crate) fn revoke_all_user_sessions(
+    inner: &RwLock<StoreInner>,
+    min_session_version: u64,
+) -> Result<usize, StorageError> {
+    let mut g = inner
+        .write()
+        .map_err(|_| StorageError::Unavailable("lock".into()))?;
+    let next_floor = g.min_session_version.max(min_session_version.max(1));
+    g.min_session_version = next_floor;
+    let mut updated = 0usize;
+    for u in g.users_by_id.values_mut() {
+        u.session_version = u.session_version.saturating_add(1).max(next_floor);
+        updated += 1;
+    }
+    Ok(updated)
+}
+
+pub(crate) fn admin_set_user_role(
+    inner: &RwLock<StoreInner>,
+    user_id: &str,
+    role: &str,
+) -> Result<bool, StorageError> {
+    let mut g = inner
+        .write()
+        .map_err(|_| StorageError::Unavailable("lock".into()))?;
+    let floor = g.min_session_version.max(1);
+    let Some(u) = g.users_by_id.get_mut(user_id) else {
+        return Ok(false);
+    };
+    u.role = role.to_string();
+    u.session_version = u.session_version.saturating_add(1).max(floor);
+    Ok(true)
+}
+
+pub(crate) fn admin_set_user_status(
+    inner: &RwLock<StoreInner>,
+    user_id: &str,
+    status: &str,
+    now_iso: &str,
+) -> Result<bool, StorageError> {
+    let mut g = inner
+        .write()
+        .map_err(|_| StorageError::Unavailable("lock".into()))?;
+    let floor = g.min_session_version.max(1);
+    let Some(u) = g.users_by_id.get_mut(user_id) else {
+        return Ok(false);
+    };
+    u.status = status.to_string();
+    if status == "active" {
+        u.deleted_at = None;
+    } else {
+        if status == "deleted" {
+            u.deleted_at = Some(now_iso.to_string());
+        }
+        u.session_version = u.session_version.saturating_add(1).max(floor);
+    }
+    Ok(true)
 }
 
 pub(crate) fn unlink_provider(

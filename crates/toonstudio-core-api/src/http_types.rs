@@ -117,10 +117,26 @@ impl HttpRequest {
             .map(String::as_str)
     }
 }
+pub struct SseStreamGuard(Option<Box<dyn FnOnce() + Send>>);
+
+impl SseStreamGuard {
+    pub fn new(on_drop: impl FnOnce() + Send + 'static) -> Self {
+        Self(Some(Box::new(on_drop)))
+    }
+}
+
+impl Drop for SseStreamGuard {
+    fn drop(&mut self) {
+        if let Some(cb) = self.0.take() {
+            cb();
+        }
+    }
+}
+
 pub enum ResponseBody {
     Bytes(Bytes),
     SseFrames(Vec<String>),
-    SseChannel(Receiver<String>),
+    SseChannel(Receiver<String>, Option<SseStreamGuard>),
 }
 
 pub struct HttpResponse {
@@ -402,6 +418,58 @@ pub(crate) fn write_pair(
         }
     }
     Ok(())
+}
+
+/// SSE 채널 프레임을 청크 전송하면서 피어 소켓 종료(FIN/RST)를 최대 50ms 내에 감지해
+/// 호출자의 `SseStreamGuard`와 워커 스레드를 즉시 회수한다.
+pub(crate) fn stream_sse_channel(
+    writer: &mut std::net::TcpStream,
+    rx: Receiver<String>,
+) -> std::io::Result<()> {
+    use std::io::{ErrorKind, Write};
+    use std::sync::mpsc::RecvTimeoutError;
+    use std::time::Duration;
+
+    let write_frame = |w: &mut std::net::TcpStream, data: &[u8]| -> std::io::Result<()> {
+        if data.is_empty() {
+            return Ok(());
+        }
+        let header = format!("{:x}\r\n", data.len());
+        w.write_all(header.as_bytes())?;
+        w.write_all(data)?;
+        w.write_all(b"\r\n")?;
+        w.flush()
+    };
+
+    loop {
+        match rx.recv_timeout(Duration::from_millis(50)) {
+            Ok(frame) => write_frame(writer, frame.as_bytes())?,
+            Err(RecvTimeoutError::Timeout) => {
+                if writer.set_nonblocking(true).is_ok() {
+                    let mut probe = [0_u8; 1];
+                    let peer_closed = match writer.peek(&mut probe) {
+                        Ok(0) => true,
+                        Ok(_) => false,
+                        Err(e)
+                            if matches!(e.kind(), ErrorKind::WouldBlock | ErrorKind::Interrupted) =>
+                        {
+                            false
+                        }
+                        Err(_) => true,
+                    };
+                    let _ = writer.set_nonblocking(false);
+                    if peer_closed {
+                        return Ok(());
+                    }
+                }
+            }
+            Err(RecvTimeoutError::Disconnected) => {
+                writer.write_all(b"0\r\n\r\n")?;
+                writer.flush()?;
+                return Ok(());
+            }
+        }
+    }
 }
 #[cfg(test)]
 mod tests {
