@@ -12,6 +12,9 @@ use super::library_projection::{
     project_library_item,
 };
 use super::resources_catalog::{absolute_heads_map, is_package_active, is_publisher_active};
+use super::starter_catalog::{
+    effective_package_releases, effective_resource, load_marketplace_profiles,
+};
 use super::types::{
     bad_request_code, is_hex64_lower, logical_pack_id, not_found_code, package_key,
     package_key_hash_hex, studio_confirmable_kind, LibraryItemRecord, MAX_LIBRARY_PAGE_SIZE,
@@ -110,7 +113,7 @@ pub fn handle_list_library(
             .iter()
             .filter_map(|r| r.publisher_id.as_deref())
             .collect();
-        let profiles = state.domain_profiles(pub_ids, false)?;
+        let profiles = load_marketplace_profiles(state, pub_ids, false)?;
         let heads = absolute_heads_map(d);
         let items: Vec<Value> = visible
             .iter()
@@ -137,7 +140,7 @@ pub fn handle_resolve_acquisition_target(
 ) -> Result<HttpResponse, ApiError> {
     let _actor = require_active_actor(state, ctx)?;
     let val = run_ledger(state, ledger, true, |d| {
-        let anchor = d.resources.get(release_id).ok_or_else(|| {
+        let anchor = effective_resource(d, release_id).ok_or_else(|| {
             not_found_code(
                 "creator_marketplace_library_acquisition_not-found",
                 "획득할 마켓 릴리스를 찾을 수 없어요.",
@@ -153,7 +156,7 @@ pub fn handle_resolve_acquisition_target(
                     "획득할 마켓 릴리스를 찾을 수 없어요.",
                 )
             })?;
-        let profiles = state.domain_profiles([anchor.publisher_id.as_str()], false)?;
+        let profiles = load_marketplace_profiles(state, [anchor.publisher_id.as_str()], false)?;
         let lpid = logical_pack_id(&anchor.publisher_id, &anchor.package_id);
         let mut out = json!({
             "requestReleaseId": release_id,
@@ -194,7 +197,7 @@ pub fn handle_acquire(
     let actor = require_active_actor(state, ctx)?;
     let now_ms = unix_timestamp_ms();
     let val = run_ledger(state, ledger, false, |d| {
-        let anchor = d.resources.get(release_id).cloned().ok_or_else(|| {
+        let anchor = effective_resource(d, release_id).cloned().ok_or_else(|| {
             not_found_code(
                 "creator_marketplace_library_acquisition_not-found",
                 "획득할 마켓 릴리스를 찾을 수 없어요.",
@@ -206,17 +209,15 @@ pub fn handle_acquire(
                 "이 마켓 릴리스는 현재 획득할 수 없어요.",
             ));
         }
-        let profiles = state.domain_profiles([anchor.publisher_id.as_str()], false)?;
+        let profiles = load_marketplace_profiles(state, [anchor.publisher_id.as_str()], false)?;
         if !is_publisher_active(&profiles, &anchor.publisher_id) {
             return Err(not_found_code(
                 "creator_marketplace_library_acquisition_publisher-unavailable",
                 "현재 활동 중인 배급자의 릴리스만 획득할 수 있어요.",
             ));
         }
-        let head = d
-            .resources
-            .values()
-            .filter(|r| r.publisher_id == anchor.publisher_id && r.package_id == anchor.package_id)
+        let head = effective_package_releases(d, &anchor.publisher_id, &anchor.package_id)
+            .into_iter()
             .max_by_key(|r| r.release_ordinal)
             .cloned()
             .ok_or_else(|| {
@@ -326,7 +327,7 @@ pub fn handle_confirm_studio_install(
     let now_ms = unix_timestamp_ms();
 
     let val = run_ledger(state, ledger, false, |d| {
-        let release = d.resources.get(release_id).cloned().ok_or_else(|| {
+        let release = effective_resource(d, release_id).cloned().ok_or_else(|| {
             not_found_code(
                 "creator_marketplace_library_confirmation_release_not_found",
                 "설치 확인 대상 마켓 릴리스를 찾을 수 없어요.",
@@ -354,15 +355,12 @@ pub fn handle_confirm_studio_install(
         }
         check_paid_acquisition_gate(state, d, &actor.id, &release)?;
 
-        let profiles = state.domain_profiles([release.publisher_id.as_str()], false)?;
-        let head_delisted = d
-            .resources
-            .values()
-            .filter(|r| {
-                r.publisher_id == release.publisher_id && r.package_id == release.package_id
-            })
-            .max_by_key(|r| r.release_ordinal)
-            .is_some_and(|h| h.delisted_at_ms.is_some());
+        let profiles = load_marketplace_profiles(state, [release.publisher_id.as_str()], false)?;
+        let head_delisted =
+            effective_package_releases(d, &release.publisher_id, &release.package_id)
+                .into_iter()
+                .max_by_key(|r| r.release_ordinal)
+                .is_some_and(|h| h.delisted_at_ms.is_some());
 
         let unavailable = if !is_package_active(d, &release.publisher_id, &release.package_id) {
             Some(("creator_marketplace_library_acquisition_moderated", "이 마켓 릴리스는 현재 획득할 수 없어요."))

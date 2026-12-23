@@ -19,6 +19,10 @@ use super::commerce_and_projection::{
 pub use super::resource_history::{
     handle_get_by_id, handle_get_identity, handle_list_owned_history, handle_public_history,
 };
+use super::starter_catalog::{
+    effective_resource, is_starter_system_account, load_marketplace_profiles,
+    starter_catalog_enabled, starter_records,
+};
 use super::types::{
     bad_request_code, is_catalog_sort, is_name_sort, is_price_sort, package_key,
     package_thread_id, ResourceReleaseRecord,
@@ -41,6 +45,12 @@ pub fn absolute_heads_map(ledger: &CreatorMarketplaceLedger) -> HashMap<String, 
             }
         }
     }
+    if starter_catalog_enabled(ledger) {
+        for rec in starter_records().values() {
+            let key = package_key(&rec.publisher_id, &rec.package_id);
+            heads.entry(key).or_insert(rec);
+        }
+    }
     heads
 }
 
@@ -53,6 +63,7 @@ pub fn is_package_active(ledger: &CreatorMarketplaceLedger, publisher_id: &str, 
 
 pub fn is_publisher_active(profiles: &Profiles, publisher_id: &str) -> bool {
     profiles.get(publisher_id).is_some_and(|p| p.active)
+        || (profiles.get(publisher_id).is_none() && is_starter_system_account(publisher_id))
 }
 
 pub fn find_public_visible_resource<'a>(
@@ -60,7 +71,7 @@ pub fn find_public_visible_resource<'a>(
     profiles: &Profiles,
     id: &str,
 ) -> Option<&'a ResourceReleaseRecord> {
-    let rec = ledger.resources.get(id)?;
+    let rec = effective_resource(ledger, id)?;
     if rec.delisted_at_ms.is_some()
         || !is_package_active(ledger, &rec.publisher_id, &rec.package_id)
         || !is_publisher_active(profiles, &rec.publisher_id)
@@ -73,6 +84,18 @@ pub fn find_public_visible_resource<'a>(
         return None;
     }
     Some(rec)
+}
+
+pub fn resolve_public_visible_resource<'a>(
+    state: &CoreState,
+    ledger: &'a CreatorMarketplaceLedger,
+    id: &str,
+) -> Result<Option<(&'a ResourceReleaseRecord, Profiles)>, ApiError> {
+    let pub_ids: Vec<&str> = effective_resource(ledger, id)
+        .map(|r| vec![r.publisher_id.as_str()])
+        .unwrap_or_default();
+    let profiles = load_marketplace_profiles(state, pub_ids, false)?;
+    Ok(find_public_visible_resource(ledger, &profiles, id).map(|rec| (rec, profiles)))
 }
 
 struct RankedCandidate<'a> {
@@ -236,13 +259,9 @@ pub fn query_public_records(
     );
     let decoded = decode_list_cursor(query.cursor.as_deref(), sort, &qhash)?;
 
-    let pub_ids: Vec<&str> = ledger
-        .resources
-        .values()
-        .map(|r| r.publisher_id.as_str())
-        .collect();
-    let profiles = state.domain_profiles(pub_ids, false)?;
     let heads = absolute_heads_map(ledger);
+    let pub_ids: Vec<&str> = heads.values().map(|r| r.publisher_id.as_str()).collect();
+    let profiles = load_marketplace_profiles(state, pub_ids, false)?;
 
     let mut ranked = Vec::new();
     for rec in heads.values() {
