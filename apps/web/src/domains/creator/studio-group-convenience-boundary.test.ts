@@ -422,9 +422,9 @@ describe("Studio PPT-style group convenience boundary", () => {
   });
 
   it("uses the live group union for guides and keeps partial transforms fail-closed", () => {
-    const transformerStart = pageSource.indexOf("// 트랜스포머를 선택 노드");
+    const transformerStart = pageSource.indexOf("// 하나만 고른 요소에 손잡이를 붙인다.");
     const transformerTerminator =
-      "}, [activeSurfaceReviewLocked, selectedId, marqueeIds, tool, elements, groups, trRef, nodeRefsRef]);";
+      "}, [activeSurfaceReviewLocked, selectedId, marqueeIds, tool, elements, groups, selectionTransformer]);";
     const transformerEnd = pageSource.indexOf(
       transformerTerminator,
       transformerStart,
@@ -439,7 +439,9 @@ describe("Studio PPT-style group convenience boundary", () => {
     const dragEnd = pageSource.indexOf("function onStageDragEnd", dragStart);
     const dragSource = pageSource.slice(dragStart, dragEnd);
 
-    expect(transformerSource).toContain("tr.nodes([])");
+    // 여러 개를 골랐으면 하나용 손잡이는 떼어 둔다.
+    expect(transformerSource).toContain("marqueeIds.length === 0");
+    expect(transformerSource).toMatch(/selectionTransformer\.show\(picked && .* \? picked\.id : null\)/);
     expect(transformerSource).not.toContain("element.type !== \"draw\"");
     expect(dragSource).toContain("liveSelectionRect()");
     expect(dragSource).toContain("liveCanvasElementRect");

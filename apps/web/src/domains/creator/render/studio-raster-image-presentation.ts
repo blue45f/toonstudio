@@ -129,6 +129,8 @@ export function waitForStudioRasterImagePresentations(
 export function acknowledgeStudioRasterImagePresentationDraw(
   identity: StudioRasterImagePresentationIdentity,
 ): void {
+  // 레이어를 그릴 때마다 불린다. 열쇠에는 수 MB 짜리 그림 문자열이 들어가므로 기다리는 쪽이 있을 때만 만든다.
+  if (studioRasterImagePresentationWaiters.size === 0) return;
   const key = presentationIdentityKey(identity);
   const sourceOnlyKey = presentationIdentityKey({ elementId: identity.elementId, src: identity.src });
   for (const waiter of [...studioRasterImagePresentationWaiters]) {

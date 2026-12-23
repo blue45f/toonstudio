@@ -575,7 +575,6 @@ export interface StudioInspectorAsideProps {
   showGrid: boolean;
   showWebtoonGuides: boolean;
   smudgeActive: boolean;
-  smudgeBusy: boolean;
   smudgeRadius: number;
   smudgeStrength: number;
   extendedBlendBusy: boolean;
@@ -590,7 +589,6 @@ export interface StudioInspectorAsideProps {
   paperVectorRefinementBusy: boolean;
   paperVectorRefinementUnavailableReason: string | null;
   dodgeBurnActive: boolean;
-  dodgeBurnBusy: boolean;
   dodgeBurnExposure: number;
   dodgeBurnHardness: number;
   dodgeBurnMode: DodgeBurnMode;
@@ -598,7 +596,6 @@ export interface StudioInspectorAsideProps {
   dodgeBurnRange: DodgeBurnRange;
   dodgeBurnSponge: DodgeBurnSpongeMode;
   wetMixActive: boolean;
-  wetMixBusy: boolean;
   wetMixHardness: number;
   wetMixPickup: number;
   wetMixRadius: number;

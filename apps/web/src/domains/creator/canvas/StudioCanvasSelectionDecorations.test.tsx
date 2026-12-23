@@ -15,8 +15,10 @@ vi.mock("react-konva/lib/ReactKonvaCore", () => ({
   Group: () => null,
   Rect: () => null,
   Text: () => null,
-  Transformer: ({ ref, keepRatio }: { ref: Ref<HTMLDivElement>; keepRatio: boolean }) => (
-    <div ref={ref} data-testid="transformer" data-keep-ratio={keepRatio} />
+  Transformer: ({ ref, keepRatio, visible, listening }: {
+    ref: Ref<HTMLDivElement>; keepRatio: boolean; visible?: boolean; listening?: boolean;
+  }) => (
+    <div ref={ref} data-testid="transformer" data-keep-ratio={keepRatio} data-visible={visible} data-listening={listening} />
   ),
 }));
 vi.mock("../studio-page-lazy-ui", () => ({ StudioDrawSelectionOverlay: () => null }));
@@ -48,6 +50,7 @@ it("그리기와 손 도구에서는 단일 객체 핸들을 떼고 선택으로
     isMobile: false,
     marqueeIds: [],
     multiSelectionBounds: null,
+    precisionBrushArmed: false,
     selected,
     selectionLockState: "unlocked",
     selectionRotatable: true,
@@ -68,4 +71,13 @@ it("그리기와 손 도구에서는 단일 객체 핸들을 떼고 선택으로
   view.rerender(renderStudioCanvasSelectionDecorations(context));
   expect(trRef.current).toBe(view.getByTestId("transformer"));
   expect(view.getByTestId("transformer").getAttribute("data-keep-ratio")).toBe("true");
+
+  // 픽셀 붓을 든 동안에는 손잡이가 그림을 가리지도, 가장자리에 댄 펜을 가로채지도 않는다. 떼지 않고 숨기기만 해야
+  // 붓을 놓았을 때 같은 그림에 그대로 돌아온다.
+  const handles = () => ["data-visible", "data-listening"].map((name) => view.getByTestId("transformer").getAttribute(name));
+  expect(handles()).toEqual(["true", "true"]);
+  const attached = trRef.current;
+  view.rerender(renderStudioCanvasSelectionDecorations({ ...context, precisionBrushArmed: true }));
+  expect(handles()).toEqual(["false", "false"]);
+  expect(trRef.current).toBe(attached);
 });

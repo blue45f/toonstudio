@@ -27,7 +27,7 @@
 | --- | --- | --- |
 | MyPaint 브러시를 근사 엔진으로만 그림(실제 libmypaint WASM은 이미 있었음) | mypaint-brushes(CC0) 196종을 실제 libmypaint 1.6.1 WASM으로 변환. 표면 요구 분류와 첫 샘플 프라이밍을 더함. 리뷰 뒤 변환 여백을 곡선 직선 연장·저장된 획 속도·추적 잡음으로 추정하도록 고침 | current |
 | 절차 브러시(이웃 점 연결·털·리본 등)가 없음 | 브러시 스튜디오 V6 위상 커널로 16종을 더함. Harmony 개념 10종은 독립 구현, Klecks sketchy·chemy는 MIT 이식, Krita 매뉴얼 개념 4종 | current |
-| 잠재 안료 혼합이 CPU 반복 풀이뿐이라 획 단위로만 씀 | 33³ 표 고속 경로(약 75배), WGSL·GLSL 셰이더와 TS 재현, 혼색 브러시 "섞는 방식" 선택 | current. 셰이더는 아직 제품 GPU 렌더러에 연결되지 않음 |
+| 잠재 안료 혼합이 CPU 반복 풀이뿐이라 획 단위로만 씀 | 33³ 표 고속 경로(약 75배), WGSL·GLSL 셰이더와 TS 재현, 혼색 브러시 "섞는 방식" 선택 | current. 2026-12-23부터 [긋는 동안 섞이는 색이 보인다](../features/retouch-brush-live-display.md)(Worker의 CPU 계산). 셰이더는 아직 제품 GPU 렌더러에 연결되지 않음 |
 | 필압 곡선·종이 이빨을 셰이더 안에서 평가하지 않음 | 텍스처 브러시 셰이더가 필압 LUT와 이빨 문턱을 직접 평가 | 구현됨, 제품에서는 꺼짐(CPU 기준 렌더러 패리티 조건) |
 | §15.3 "Filter Gallery" 행이 비어 있음(absent) | 효과를 최대 8겹 쌓는 비파괴 필터 갤러리와 효과 103종 | partial(겹별 썸네일·사용자 프리셋 없음) |
 | 습식 잉크·수채 확산(MoXi·Curtis 계열) 굽기가 없음 | 젖은 종이 정착 솔버(MoXi LBM·Curtis 안료·Chu & Tai 갈필)와 레인 4종. 커밋 획을 Canvas 시분할·SVG PNG로 굽는다. 갈필 강모 지도는 Sumi MIT 이식 | current, 실험 단계. 흐름층 WGSL 커널은 준비 확인만 하고 계산은 CPU 가 함(8절) |

@@ -59,15 +59,13 @@ function harness(patchSucceeds = true): Harness {
     return true;
   });
   const deps = {
-    busy: false,
-    abortRef: { current: null },
+    signal: new AbortController().signal,
     elementsRef: { current: [element] },
     surfaceReviewLocked: false,
     isLocked: () => false,
     captureMutationTicket: () => ({}),
     canApplyMutation: () => true,
     isContentMutationLocked: () => false,
-    setBusy: () => undefined,
     patchEl,
     expectStudioRasterImagePresentation: () => undefined,
     reportFailure: () => undefined,

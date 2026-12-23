@@ -128,9 +128,6 @@ describe("StudioWetMixPanel", () => {
 
     rerender(<StudioWetMixPanel {...baseProps({ active: true })} />);
     expect(screen.getByRole("status").textContent).toContain("바닥색 위를 드래그");
-
-    rerender(<StudioWetMixPanel {...baseProps({ active: true, busy: true })} />);
-    expect(screen.getByRole("status").textContent).toContain("반영 중");
   });
 
   it("disables every control at the panel boundary and swallows interactions", () => {
@@ -184,15 +181,15 @@ describe("StudioWetMixPanel", () => {
     expect(onMixModelChange).toHaveBeenCalledWith("ryb");
     expect(getStudioWetMixModelPreference()).toBe("lerp");
 
-    rerender(<StudioWetMixPanel {...baseProps({ mixModel: "spectral-wgm", onMixModelChange, busy: true })} />);
+    rerender(<StudioWetMixPanel {...baseProps({ mixModel: "spectral-wgm", onMixModelChange, disabled: true })} />);
     const chip = screen.getByRole("button", { name: "섞는 방식: 잠재 안료" }) as HTMLButtonElement;
     expect(chip.disabled).toBe(true);
     fireEvent.click(chip);
     expect(onMixModelChange).toHaveBeenCalledTimes(1);
   });
 
-  it("locks controls while busy without losing the current values", () => {
-    const props = baseProps({ active: true, busy: true });
+  it("잠긴 문서에서는 지금 값을 잃지 않고 조절을 막는다", () => {
+    const props = baseProps({ active: true, disabled: true });
     render(<StudioWetMixPanel {...props} />);
 
     const sliders = screen.getAllByRole("slider") as HTMLInputElement[];
@@ -297,7 +294,7 @@ describe("StudioWetMixPanel · 번역 키로 읽는 문구", () => {
 
     const toggle = screen.getByRole("button", { name: `${help.actionName} 켜기` });
     expect(toggle.textContent).toBe("섞어 칠하기 시작");
-    expect(toggle.getAttribute("title")).toBe(`${help.summary} 결과는 손을 뗄 때 한 획으로 반영돼요.`);
+    expect(toggle.getAttribute("title")).toBe(`${help.summary} 긋는 동안 바로 보이고, 손을 떼면 한 획으로 저장돼요.`);
     expect(sliderLabels(screen.getAllByRole("slider")).slice(0, 5)).toEqual([
       "브러시 크기", "칠하는 양", "바닥색 섞기", "색 줍기", "가장자리 단단함",
     ]);
@@ -335,7 +332,7 @@ describe("StudioWetMixPanel · 번역 키로 읽는 문구", () => {
       expect(screen.getByTestId("wet-mix-paint-swatch").getAttribute("aria-label")).toBe("현재 칠할 색");
       const toggle = screen.getByRole("button", { name: `${help.actionName} 켜기` });
       expect(toggle.textContent).toBe("섞어 칠하기 시작");
-      expect(toggle.getAttribute("title")).toBe(`${help.summary} 결과는 손을 뗄 때 한 획으로 반영돼요.`);
+      expect(toggle.getAttribute("title")).toBe(`${help.summary} 긋는 동안 바로 보이고, 손을 떼면 한 획으로 저장돼요.`);
       expect(sliderLabels(screen.getAllByRole("slider")).slice(0, 5)).toEqual([
         "브러시 크기", "칠하는 양", "바닥색 섞기", "색 줍기", "가장자리 단단함",
       ]);

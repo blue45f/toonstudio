@@ -17,7 +17,7 @@ import {
   Undo2,
   Waves,
 } from "lucide-react";
-import { useId } from "react";
+import { useId, useRef } from "react";
 
 import { STUDIO_LIQUIFY_REFINE_I18N_KO } from "../liquify/studio-liquify-refine-i18n";
 import { STUDIO_LIQUIFY_STROKE_DYNAMICS_I18N_KO } from "../liquify/studio-liquify-stroke-dynamics-i18n";
@@ -35,6 +35,7 @@ import {
 } from "./liquify-contract";
 import { StudioPanelChip, StudioSliderRow, StudioToggleChip } from "../studio-panel-ui";
 import { studioRetouchToolHelp } from "../workspace/retouch-help";
+import { useStudioInspectorRevealWhenActive } from "../inspector/inspector-focus-effect";
 import { StudioRetouchQuickGuide } from "../StudioRetouchQuickGuide";
 
 import type { LucideIcon } from "lucide-react";
@@ -194,6 +195,8 @@ export function StudioLiquifyPanel({
   onOpenTutorial,
 }: StudioLiquifyPanelProps): ReactElement {
   const titleId = useId();
+  const panelRef = useRef<HTMLElement>(null);
+  useStudioInspectorRevealWhenActive(active, panelRef);
   const t = useT();
   const help = studioRetouchToolHelp("liquify");
   const locked = busy || disabled;
@@ -212,6 +215,7 @@ export function StudioLiquifyPanel({
 
   return (
     <section
+      ref={panelRef}
       className="mt-2.5 space-y-2.5 rounded-xl border border-line bg-card/45 p-2.5"
       aria-labelledby={titleId}
     >

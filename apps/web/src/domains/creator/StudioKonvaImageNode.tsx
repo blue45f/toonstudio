@@ -26,6 +26,7 @@ import {
   imageFilterCacheKey,
   type ImageFilterFields,
 } from "./render/studio-konva-filter-fields";
+import { useStudioImageSourceToken } from "./render/studio-image-source-token";
 import { studioKonvaRuntime as KonvaRuntime } from "./render/studio-konva-runtime";
 import {
   getStudioRasterEditSurfaceSnapshot,
@@ -731,8 +732,7 @@ export function StudioKonvaImageNode({
   // referenced mask is loading, missing, malformed, or rejected.
   const filterMaskActivationBlocked = filterMaskRequested && !activeFilterMask;
   // 마스크가 섞인 필터 결과는 별도 정체성으로 캐시한다 — imageFilterCacheKey(다른 소유자의
-  // 파일)는 건드리지 않고, 이 노드가 소유한 모든 결과 캐시 키에 마스크 data URL을 함께 섞는다
-  // (el.src를 키에 그대로 쓰는 기존 관례와 동일 — 내용이 곧 정체성).
+  // 파일)는 건드리지 않고, 이 노드가 소유한 모든 결과 캐시 키에 마스크 data URL을 함께 섞는다.
   const maskedFilterKey = filterMaskWantedSrc
     ? JSON.stringify([filterCacheKey, filterMaskWantedSrc])
     : filterCacheKey;
@@ -885,8 +885,9 @@ export function StudioKonvaImageNode({
     typeof filterWorkerClient?.studioImageFilterRequiresWorker === "function"
     && filterWorkerClient.studioImageFilterRequiresWorker(el, workerWidth, workerHeight);
 
+  const sourceToken = useStudioImageSourceToken(el.src);
   const animatedFilterRequestKey = JSON.stringify([
-    el.src,
+    sourceToken,
     maskedFilterKey,
     el.width,
     el.height,
@@ -980,7 +981,7 @@ export function StudioKonvaImageNode({
     && gpuFilterModuleSettled
     && gpuLaneAdmission !== "unknown";
   const workerRequestKey = JSON.stringify([
-    el.src,
+    sourceToken,
     filterCacheKey,
     workerWidth,
     workerHeight,

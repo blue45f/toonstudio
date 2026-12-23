@@ -56,6 +56,7 @@ import { resolveStudioCurrentMagneticLassoField } from "../../cuttoon-edit/studi
 import { buildStudioMenuAssetLoaderEntries } from "../../cuttoon-edit/studio-host-assets-catalog-helpers";
 import { runStudioMagneticLassoFieldEffect } from "../../cuttoon-edit/studio-host-pixel-selection-helpers";
 import { runStudioLoadPublishContextEffect } from "../../cuttoon-edit/studio-host-server-revision-helpers";
+import { deriveStudioImageToolArming } from "../../studio-cuttoon-editor/studio-tool-arming";
 import type { EditorNavigationCrdtSlice } from "./useEditorNavigationCrdtSlice";
 import type { ArtboardMacroSlice } from "./useArtboardMacroSlice";
 import type { WorkspacePanelsSlice } from "./useWorkspacePanelsSlice";
@@ -137,11 +138,10 @@ export function useSourceHydrationSlice({
   const {
     setAdvancedFillActive, setAdvancedFillBusy, setAdvancedFillPreview, setAdvancedFillStatus,
     advancedFillRunIdRef, advancedFillAbortRef, advancedFillTapGestureRef, advancedFillTapPayloadRef,
-    advancedFillTouchPanRef, pixelTool, liquifyActive, liquifyBusy, cancelLiquifyPointerSession, smudgeActive,
-    smudgeBusy
+    advancedFillTouchPanRef, pixelTool, liquifyActive, cancelLiquifyPointerSession, smudgeActive
   } = fillSelectionStateSlice;
   const {
-    dodgeBurnActive, dodgeBurnBusy, wetMixActive, wetMixBusy, pixelMagneticLasso, pixelMagneticFieldStateRef,
+    dodgeBurnActive, wetMixActive, pixelMagneticLasso, pixelMagneticFieldStateRef,
     pixelMagneticFieldRunIdRef, selectedImageElementId
   } = rasterRetouchGestureSlice;
   const {
@@ -250,31 +250,18 @@ const cropArmed =
       announceDrawingShortcut(t("studio.hostStatus.bubbleMinPoints", "말풍선 외곽선에는 최소 3개의 점이 필요해요"));
     }
   }
-const smudgeArmed =
-    smudgeActive && !smudgeBusy && selected?.type === "image" && !selectedImageMutationLocked;
-const dodgeBurnArmed =
-    dodgeBurnActive && !dodgeBurnBusy && selected?.type === "image" && !selectedImageMutationLocked;
-const wetMixArmed =
-    wetMixActive && !wetMixBusy && selected?.type === "image" && !selectedImageMutationLocked;
-const liquifyArmed =
-    liquifyActive && !liquifyBusy && selected?.type === "image" && !selectedImageMutationLocked;
+  // 픽셀 도구의 무장: 무장 중에는 스테이지 드래그가 도구 조작으로 가고 요소 드래그와 선택 전환을 막는다.
+  const {
+    smudgeArmed, dodgeBurnArmed, wetMixArmed, liquifyArmed, healCloneArmed, layerMaskPaintArmed,
+    filterMaskPaintArmed, quickMaskArmed, historyBrushArmed, puppetWarpArmed,
+  } = deriveStudioImageToolArming({
+    selectedIsImage: selected?.type === "image", selectedImageMutationLocked, smudgeActive, dodgeBurnActive,
+    wetMixActive, liquifyActive, healCloneToolActive: healCloneTool !== null, layerMaskPaintActive,
+    filterMaskPaintActive, quickMaskActive, historyBrushActive, puppetWarpActive,
+  });
   useEffect(() => {
     if (!liquifyArmed) cancelLiquifyPointerSession();
   }, [cancelLiquifyPointerSession, liquifyArmed]);
-const healCloneArmed =
-    healCloneTool !== null && selected?.type === "image" && !selectedImageMutationLocked;
-const layerMaskPaintArmed =
-    layerMaskPaintActive && selected?.type === "image" && !selectedImageMutationLocked;
-const filterMaskPaintArmed =
-    filterMaskPaintActive && selected?.type === "image" && !selectedImageMutationLocked;
-const quickMaskArmed =
-    quickMaskActive && selected?.type === "image" && !selectedImageMutationLocked;
-const historyBrushArmed =
-    historyBrushActive && selected?.type === "image" && !selectedImageMutationLocked;
-  // 퍼펫 워프 무장(이미지 요소 선택 + 모드 on) — crop과 동일한 정책(무장 중 다른 스테이지
-  // 제스처·요소 드래그/선택 전환을 막는다).
-const puppetWarpArmed =
-    puppetWarpActive && selected?.type === "image" && !selectedImageMutationLocked;
   const contextMenuEl = contextMenu.elId ? (elementById.get(contextMenu.elId) ?? null) : null;
   const { linked3dRender, shared3dStage } = activePage;
   const resolveBg3dEditSource = useCallback((element: El | null) =>

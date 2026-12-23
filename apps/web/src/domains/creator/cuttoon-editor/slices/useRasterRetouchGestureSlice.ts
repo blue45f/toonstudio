@@ -36,6 +36,7 @@ import {
   runStudioClearPaintRetouchStrokePreview, runStudioReleasePendingPixelGestureCapture,
   runStudioReleasePendingRetouchGestureCapture
 } from "../../cuttoon-edit/studio-host-pixel-and-retouch-helpers";
+import type { StudioPixelBrushContact } from "../../studio-cuttoon-editor/studio-cuttoon-pixel-brush-contact";
 import type { EditorNavigationCrdtSlice } from "./useEditorNavigationCrdtSlice";
 import type { WorkspacePersistenceSlice } from "./useWorkspacePersistenceSlice";
 import type { FilterBrushStateSlice } from "./useFilterBrushStateSlice";
@@ -63,7 +64,7 @@ export function useRasterRetouchGestureSlice({
   } = filterBrushStateSlice;
   const {
     setPixelSel, pixelSelRef, setPixelSelectionHistory, pixelSelectionHistoryRef,
-    pixelSelectionDocumentHistoryOwnsLatestEditRef, liquifyAbortRef, smudgeAbortRef
+    pixelSelectionDocumentHistoryOwnsLatestEditRef, releasedStrokes, retouchLiveRef
   } = fillSelectionStateSlice;
   const smudgeCursorRef = useRef<Konva.Circle>(null);
   /** Shared live stroke trail for smudge / dodge-burn / wet-mix (ref-mutated, no React re-render). */
@@ -74,13 +75,21 @@ export function useRasterRetouchGestureSlice({
     radiusNorm: number;
     points: SelPoint[];
   } | null>(null);
-  const schedulePaintRetouchStrokePreview = (session: { frame: SelectionFrame; radiusNorm: number; points: SelPoint[] }) =>
+  const schedulePaintRetouchStrokePreview = (session: { frame: SelectionFrame; radiusNorm: number; points: SelPoint[] }) => {
+    // 획이 문서에 바로 보이면 지나간 자리를 따로 표시하지 않는다.
+    if (retouchLiveRef.current?.update(session)) return;
     runStudioSchedulePaintRetouchStrokePreview({
       session, pendingRef: pendingPaintRetouchStrokePreviewRef, rafRef: paintRetouchStrokeRafRef, lineRef: paintRetouchStrokeLineRef,
     });
-  const clearPaintRetouchStrokePreview = () => runStudioClearPaintRetouchStrokePreview({
+  };
+  const hidePaintRetouchStrokeTrail = useCallback(() => runStudioClearPaintRetouchStrokePreview({
     pendingPaintRetouchStrokePreviewRef, paintRetouchStrokeRafRef, paintRetouchStrokeLineRef,
-  });
+  }), []);
+  /** 떼지 않은 획의 표시를 모두 거둔다. 뗀 획은 저장될 때까지 그대로 보인다. */
+  const clearPaintRetouchStrokePreview = () => {
+    retouchLiveRef.current?.cancel();
+    hidePaintRetouchStrokeTrail();
+  };
   // 닷지/번/스펀지 브러시 — 스머지와 동일한 armed 픽셀 툴 패턴(설정값은 disarm 후에도 유지).
   const [dodgeBurnActive, setDodgeBurnActive] = useState(false);
   const [dodgeBurnMode, setDodgeBurnMode] = useState<DodgeBurnMode>("dodge");
@@ -89,8 +98,6 @@ export function useRasterRetouchGestureSlice({
   const [dodgeBurnRadius, setDodgeBurnRadius] = useState(DODGE_BURN_RADIUS_DEFAULT);
   const [dodgeBurnHardness, setDodgeBurnHardness] = useState(DODGE_BURN_HARDNESS_DEFAULT);
   const [dodgeBurnExposure, setDodgeBurnExposure] = useState(DODGE_BURN_EXPOSURE_DEFAULT); // %
-  const [dodgeBurnBusy, setDodgeBurnBusy] = useState(false);
-  const dodgeBurnAbortRef = useRef<AbortController | null>(null);
   const dodgeBurnDragRef = useRef<{
     elId: string;
     frame: SelectionFrame;
@@ -104,24 +111,18 @@ export function useRasterRetouchGestureSlice({
   const [wetMixWetness, setWetMixWetness] = useState(WET_MIX_WETNESS_DEFAULT); // %
   const [wetMixPickup, setWetMixPickup] = useState(WET_MIX_PICKUP_DEFAULT); // %
   const [wetMixHardness, setWetMixHardness] = useState(WET_MIX_HARDNESS_DEFAULT); // 0..1
-  const [wetMixBusy, setWetMixBusy] = useState(false);
-  const wetMixAbortRef = useRef<AbortController | null>(null);
   const wetMixDragRef = useRef<{
     elId: string;
     frame: SelectionFrame;
     points: SelPoint[];
     radiusNorm: number;
   } | null>(null);
+  /** 픽셀 붓의 획을 쥔 손가락이나 펜(studio-cuttoon-pixel-brush-contact). */
+  const pixelBrushContactRef = useRef<StudioPixelBrushContact | null>(null);
   useEffect(() => () => {
-    smudgeAbortRef.current?.abort();
-    smudgeAbortRef.current = null;
-    dodgeBurnAbortRef.current?.abort();
-    dodgeBurnAbortRef.current = null;
-    wetMixAbortRef.current?.abort();
-    wetMixAbortRef.current = null;
-    liquifyAbortRef.current?.abort();
-    liquifyAbortRef.current = null;
-  }, [liquifyAbortRef, smudgeAbortRef]);
+    releasedStrokes.cancelAll();
+    retouchLiveRef.current?.close();
+  }, [releasedStrokes, retouchLiveRef]);
   // 진행 중 드래그 — ref 가 원본(포인터 이벤트마다 갱신), 미리보기 상태는 RAF 로 합쳐 반영(마퀴와
   // 동일 패턴). frame 은 드래그 시작 시점 스냅샷 — 제스처 중 좌표 변환이 흔들리지 않는다.
   const pixelDragRef = useRef<StudioPixelDragSession | null>(null);
@@ -254,13 +255,13 @@ export function useRasterRetouchGestureSlice({
   }
   return {
     smudgeCursorRef, paintRetouchStrokeLineRef, schedulePaintRetouchStrokePreview,
-    clearPaintRetouchStrokePreview, dodgeBurnActive, setDodgeBurnActive, dodgeBurnMode, setDodgeBurnMode,
+    hidePaintRetouchStrokeTrail, clearPaintRetouchStrokePreview, pixelBrushContactRef,
+    dodgeBurnActive, setDodgeBurnActive, dodgeBurnMode, setDodgeBurnMode,
     dodgeBurnRange, setDodgeBurnRange, dodgeBurnSponge, setDodgeBurnSponge, dodgeBurnRadius,
     setDodgeBurnRadius, dodgeBurnHardness, setDodgeBurnHardness, dodgeBurnExposure, setDodgeBurnExposure,
-    dodgeBurnBusy, setDodgeBurnBusy, dodgeBurnAbortRef, dodgeBurnDragRef, wetMixActive, setWetMixActive,
+    dodgeBurnDragRef, wetMixActive, setWetMixActive,
     wetMixRadius, setWetMixRadius, wetMixStrength, setWetMixStrength, wetMixWetness, setWetMixWetness,
-    wetMixPickup, setWetMixPickup, wetMixHardness, setWetMixHardness, wetMixBusy, setWetMixBusy,
-    wetMixAbortRef, wetMixDragRef, pixelDragRef, pixelSelectionAutoTargetRef, pixelMagneticLasso,
+    wetMixPickup, setWetMixPickup, wetMixHardness, setWetMixHardness, wetMixDragRef, pixelDragRef, pixelSelectionAutoTargetRef, pixelMagneticLasso,
     setPixelMagneticLasso, pixelMagneticFieldStateRef, pixelMagneticFieldRunIdRef,
     pixelSelectionCaptureTargetRef, pixelSelectionHandledNativeEndEventsRef, pixelSelectionPointerGlobalEndRef,
     pixelDragRafRef, pendingPixelDragRef, setPixelDragPreview, pixelDragPreview, polyLassoSessionRef,

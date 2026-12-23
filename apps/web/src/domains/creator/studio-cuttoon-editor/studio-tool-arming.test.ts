@@ -21,13 +21,9 @@ const imageBase: StudioImageToolArmingInput = {
   selectedIsImage: true,
   selectedImageMutationLocked: false,
   smudgeActive: false,
-  smudgeBusy: false,
   dodgeBurnActive: false,
-  dodgeBurnBusy: false,
   wetMixActive: false,
-  wetMixBusy: false,
   liquifyActive: false,
-  liquifyBusy: false,
   healCloneToolActive: false,
   layerMaskPaintActive: false,
   filterMaskPaintActive: false,
@@ -123,43 +119,19 @@ describe("deriveStudioPixelToolArming", () => {
 });
 
 describe("deriveStudioImageToolArming", () => {
-  it("arms a busy-gated tool only when active, idle, and the target is an unlocked image", () => {
-    expect(
-      deriveStudioImageToolArming({ ...imageBase, smudgeActive: true }).smudgeArmed,
-    ).toBe(true);
-    expect(
-      deriveStudioImageToolArming({ ...imageBase, smudgeActive: true, smudgeBusy: true })
-        .smudgeArmed,
-    ).toBe(false);
-    expect(
-      deriveStudioImageToolArming({ ...imageBase, liquifyActive: true, selectedIsImage: false })
-        .liquifyArmed,
-    ).toBe(false);
-    expect(
-      deriveStudioImageToolArming({
-        ...imageBase,
-        wetMixActive: true,
-        selectedImageMutationLocked: true,
-      }).wetMixArmed,
-    ).toBe(false);
-  });
+  const TOOLS = [
+    ["smudgeActive", "smudgeArmed"], ["dodgeBurnActive", "dodgeBurnArmed"], ["wetMixActive", "wetMixArmed"],
+    ["liquifyActive", "liquifyArmed"], ["healCloneToolActive", "healCloneArmed"], ["layerMaskPaintActive", "layerMaskPaintArmed"],
+    ["filterMaskPaintActive", "filterMaskPaintArmed"], ["quickMaskActive", "quickMaskArmed"],
+    ["historyBrushActive", "historyBrushArmed"], ["puppetWarpActive", "puppetWarpArmed"],
+  ] as const;
 
-  it("arms the ungated tools from their active flag alone (plus the target gate)", () => {
-    const arming = deriveStudioImageToolArming({
-      ...imageBase,
-      healCloneToolActive: true,
-      layerMaskPaintActive: true,
-      filterMaskPaintActive: true,
-      quickMaskActive: true,
-      historyBrushActive: true,
-      puppetWarpActive: true,
-    });
-    expect(arming.healCloneArmed).toBe(true);
-    expect(arming.layerMaskPaintArmed).toBe(true);
-    expect(arming.filterMaskPaintArmed).toBe(true);
-    expect(arming.quickMaskArmed).toBe(true);
-    expect(arming.historyBrushArmed).toBe(true);
-    expect(arming.puppetWarpArmed).toBe(true);
-    expect(arming.dodgeBurnArmed).toBe(false);
+  // 저장하는 동안 무장을 풀면 그때 그은 획이 그림을 끌어 옮긴다. 그래서 무장은 도구와 고른 그림만 보고 정한다.
+  it.each(TOOLS)("%s 는 켜져 있고 고른 것이 잠기지 않은 그림이면 %s", (active, armed) => {
+    const on = { ...imageBase, [active]: true };
+    const arming = deriveStudioImageToolArming(on);
+    expect(Object.entries(arming).filter(([, value]) => value)).toEqual([[armed, true]]);
+    expect(deriveStudioImageToolArming({ ...on, selectedIsImage: false })[armed]).toBe(false);
+    expect(deriveStudioImageToolArming({ ...on, selectedImageMutationLocked: true })[armed]).toBe(false);
   });
 });

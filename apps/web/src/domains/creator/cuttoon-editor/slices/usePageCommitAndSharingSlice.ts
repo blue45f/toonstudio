@@ -38,7 +38,6 @@ import { useStudioDrawingPracticeRuntime } from "../../drawing/use-studio-drawin
 import { sameCategoryItems } from "../../ai/similar-style";
 import type { FxPickerSection } from "../../StudioToolBeltContent";
 import type { StudioAsset } from "../../assets/asset-library";
-import type { El } from "../../studio-element-model";
 import type { PageState } from "../../project/page-state";
 import type { StudioAssetShareOptions } from "../../assets/StudioAssetMenuPanel";
 import type { CreatorAssetReportReason } from "@/shared/lib/creator-asset-contract";
@@ -146,7 +145,7 @@ export function usePageCommitAndSharingSlice({
     setQuickStartOpen, uiBooleanPreferencesReady, rememberedPrimaryTool, setTitle, sceneTemplates, studioSfx
   } = quickStartViewportSlice;
   const {
-    nextAssetInsertionPlacement, loadCommunityAssetContent, recordCommunityAssetUse, trRef, nodeRefsRef
+    nextAssetInsertionPlacement, loadCommunityAssetContent, recordCommunityAssetUse, selectionTransformer
   } = documentDropSlice;
   const {
     draftPreviewStoreRef, gpuLiveSourceJournalRef, gpuLiveSourceJournalFirstStrokeIndexRef,
@@ -677,27 +676,13 @@ export function usePageCommitAndSharingSlice({
     });
   }
 
-  // 트랜스포머를 선택 노드(또는 마퀴 다중선택 노드들)에 부착.
+  // 하나만 고른 요소에 손잡이를 붙인다. 여러 개를 골랐거나 선화면 전용 손잡이가 맡는다.
   useEffect(() => {
-    const tr = trRef.current;
-    if (!tr) return;
-    const lookup = new Map<string, El>();
-    for (const element of elements) lookup.set(element.id, element);
-    if (activeSurfaceReviewLocked || tool !== "select") {
-      tr.nodes([]);
-    } else if (marqueeIds.length > 0) {
-      tr.nodes([]);
-    } else {
-      const selectedElement = selectedId ? lookup.get(selectedId) : undefined;
-      const selLocked = selectedElement ? isEffectivelyLocked(selectedElement, groups) : false;
-      const node =
-        selectedId && !selLocked && selectedElement?.type !== "draw"
-          ? nodeRefsRef.current[selectedId]
-          : null;
-      tr.nodes(node ? [node] : []);
-    }
-    tr.getLayer()?.batchDraw();
-  }, [activeSurfaceReviewLocked, selectedId, marqueeIds, tool, elements, groups, trRef, nodeRefsRef]);
+    const picked = tool === "select" && !activeSurfaceReviewLocked && marqueeIds.length === 0
+      ? elements.find((element) => element.id === selectedId)
+      : undefined;
+    selectionTransformer.show(picked && picked.type !== "draw" && !isEffectivelyLocked(picked, groups) ? picked.id : null);
+  }, [activeSurfaceReviewLocked, selectedId, marqueeIds, tool, elements, groups, selectionTransformer]);
 
   const { publishHistoryTransition: publishStudioCrdtHistoryTransition,
     publishSceneTransition: publishStudioCrdtSceneTransition } =

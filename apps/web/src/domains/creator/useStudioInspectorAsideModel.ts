@@ -117,7 +117,6 @@ export function useStudioInspectorAsideModel(
     cropRect,
     currentBrushSnapshot,
     dodgeBurnActive,
-    dodgeBurnBusy,
     drawMode,
     elementById,
     elements,
@@ -165,7 +164,6 @@ export function useStudioInspectorAsideModel(
     setStrokeWidth,
     setTool,
     smudgeActive,
-    smudgeBusy,
     stableHandlers,
     studioFilterPreparationBusy,
     timelinePlaying,
@@ -173,7 +171,6 @@ export function useStudioInspectorAsideModel(
     visibleRightPanelOpen,
     webtoonTheme,
     wetMixActive,
-    wetMixBusy,
   } = props;
   const {
     announceDrawingShortcut,
@@ -395,9 +392,9 @@ export function useStudioInspectorAsideModel(
       case "retouch":
         return [
           rasterAvailability("pixel-marquee", pixelBusy),
-          rasterAvailability("smudge", smudgeBusy),
-          rasterAvailability("dodge-burn", dodgeBurnBusy),
-          rasterAvailability("wet-mix", wetMixBusy),
+          rasterAvailability("smudge"),
+          rasterAvailability("dodge-burn"),
+          rasterAvailability("wet-mix"),
           rasterAvailability("liquify", liquifyBusy),
           rasterAvailability("heal", healCloneBusy),
         ];

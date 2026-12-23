@@ -6,7 +6,7 @@ export type SmudgePixelPoint = { x: number; y: number };
 export const SMUDGE_RADIUS_DEFAULT = 28;
 export const SMUDGE_STRENGTH_DEFAULT = 45;
 // 병적으로 길거나 루프도는 스트로크 방어 상한 — MAGIC_WAND_MAX_LOOPS 와 같은 정신의 안전판.
-const SMUDGE_MAX_RESAMPLED_POINTS = 2000;
+export const SMUDGE_MAX_RESAMPLED_POINTS = 2000;
 
 /**
  * 폴리라인을 일정 간격(step, 픽셀)으로 리샘플 — screentoneDotsForStroke(studio-brush.ts)와 동일 기법.

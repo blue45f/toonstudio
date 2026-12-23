@@ -386,6 +386,16 @@ export function useStudioCanvasViewportInteraction(props: StudioCanvasViewportPr
     recordStudioHotPathRender("studio:canvas");
   });
   const editingUseOverlay = !!editingTarget && !editingFallbackToModal;
+  const precisionBrushArmed =
+    smudgeArmed
+    || dodgeBurnArmed
+    || wetMixArmed
+    || liquifyArmed
+    || healCloneArmed
+    || historyBrushArmed
+    || layerMaskPaintArmed
+    || filterMaskPaintArmed
+    || quickMaskArmed;
   const canvasCursorInput = {
     tool,
     drawMode,
@@ -402,16 +412,7 @@ export function useStudioCanvasViewportInteraction(props: StudioCanvasViewportPr
     bubbleShapeArmed,
     puppetWarpArmed,
     perspectiveRulerActive,
-    precisionBrushArmed:
-      smudgeArmed
-      || dodgeBurnArmed
-      || wetMixArmed
-      || liquifyArmed
-      || healCloneArmed
-      || historyBrushArmed
-      || layerMaskPaintArmed
-      || filterMaskPaintArmed
-      || quickMaskArmed,
+    precisionBrushArmed,
   } as const;
   const viewportCursorClassName = studioCanvasViewportCursorClassName(canvasCursorInput);
   const canvasCursorClassName = studioCanvasCursorClassName(canvasCursorInput);
@@ -734,6 +735,7 @@ export function useStudioCanvasViewportInteraction(props: StudioCanvasViewportPr
     narrowCanvasSelectionOnRelease,
     patchEl,
     patchElementAfterDragRestore,
+    precisionBrushArmed,
     selectionLockState,
     selectionMutationDisabledReason,
     selectionRotatable,

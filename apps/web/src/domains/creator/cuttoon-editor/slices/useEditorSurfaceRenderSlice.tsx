@@ -284,15 +284,15 @@ export function useEditorSurfaceRenderSlice({
     setPixelBrushRadius, setWandTolerance, wandTolerance, quickSelectTolerance, setQuickSelectTolerance,
     colorRangePickActive, setColorRangePickActive, colorRangeSamples, setColorRangeSamples,
     colorRangeFuzziness, setColorRangeFuzziness, colorRangePreviewEnabled, setColorRangePreviewEnabled,
-    smudgeActive, setSmudgeRadius, smudgeRadius, setSmudgeStrength, smudgeStrength, smudgeBusy
+    smudgeActive, setSmudgeRadius, smudgeRadius, setSmudgeStrength, smudgeStrength
   } = fillSelectionStateSlice;
   const {
     smudgeCursorRef, paintRetouchStrokeLineRef, dodgeBurnActive, dodgeBurnMode, setDodgeBurnMode,
     dodgeBurnRange, setDodgeBurnRange, dodgeBurnSponge, setDodgeBurnSponge, dodgeBurnRadius,
     setDodgeBurnRadius, dodgeBurnHardness, setDodgeBurnHardness, dodgeBurnExposure, setDodgeBurnExposure,
-    dodgeBurnBusy, wetMixActive, setWetMixRadius, wetMixRadius, setWetMixStrength, wetMixStrength,
+    wetMixActive, setWetMixRadius, wetMixRadius, setWetMixStrength, wetMixStrength,
     setWetMixWetness, wetMixWetness, setWetMixPickup, wetMixPickup, setWetMixHardness, wetMixHardness,
-    wetMixBusy, pixelMagneticLasso, setPixelMagneticLasso, pixelDragPreview, polyLassoSession, polyLassoHover,
+    pixelMagneticLasso, setPixelMagneticLasso, pixelDragPreview, polyLassoSession, polyLassoHover,
     commitPixelSelectionState, resetPixelSelectionHistoryState, applyPixelSelectionHistoryCommand
   } = rasterRetouchGestureSlice;
   const {
@@ -479,7 +479,7 @@ export function useEditorSurfaceRenderSlice({
       currentPageIdRef, currentPublishPackageCreditsText, currentStudioFilterPageRasterContext, currentStudioWorkspaceDeviceKind,
       appliedWorkspaceDeviceKind: workspaceDeviceKind, currentTemplate, currentWorkspaceOwnerScope, description, dialogueBatchOpen, dialogueScript,
       dialogueTranslateOpen, dismissActiveMobileSheet, dismissPendingInterchangeImport, displayLinkedTitleId, document, dodgeBurnActive, dodgeBurnArmed,
-      dodgeBurnBusy, dodgeBurnExposure, dodgeBurnHardness, dodgeBurnMode, dodgeBurnRadius, dodgeBurnRange, dodgeBurnSponge, draftPreviewDynamicLayerRef,
+      dodgeBurnExposure, dodgeBurnHardness, dodgeBurnMode, dodgeBurnRadius, dodgeBurnRange, dodgeBurnSponge, draftPreviewDynamicLayerRef,
       draftPreviewNormalLayerRef, draftPreviewStore, drawMode, drawShape, drawSheetRef, drawingPaletteCancelEpoch, drawingPaletteLayout, drawingRef,
       drawingPerspectiveGuide, drawingPerspectiveGuideSegments, drawingPerspectiveGuideVanishingPoints,
       onDrawingPerspectiveGuideChange: setDrawingPerspectiveGuide, duplicateSelected, editMenuImageInputRef, editing, effectFavoriteState,
@@ -578,7 +578,7 @@ export function useEditorSurfaceRenderSlice({
       setWetMixWetness, setWillImportChoice, setWriterRoomAiDirection, setWriterRoomAiReview, setWriterRoomOpen, setZoom, setZoomLocked, sfxError,
       sfxLoading, sfxPacks, shapeFill, shared, sharedDocument, sharedDocumentNotice, sharedError, sharedGutters, sharedLoading, sharedLoadingMore,
       sharedNextOffset, shortcutsOpen, showAlignmentGuides, showGrid, showMobileHint, showRulers, showWebtoonGuides, silkGenerativeSpec, smartGuides,
-      smudgeActive, smudgeArmed, smudgeBusy, smudgeCursorRef, smudgeRadius, smudgeStrength, sourceHydrationPending, stabilizer,
+      smudgeActive, smudgeArmed, smudgeCursorRef, smudgeRadius, smudgeStrength, sourceHydrationPending, stabilizer,
       stabilizerMode, stageRef, stampTuning, startStudioCommentPlacementSession, storyboardGridOpen, strokeGuideRef, strokeWidth, studioAuthUserId,
       studioBgSceneAssetsError, studioBgSceneAssetsLoaded, studioBgSceneAssetsLoading, studioBlendPreview, studioBrushCatalogHandlers,
       studioBrushR8GrainRenderElements, studioCanvasCommentPins, studioCanvasViewportHandlers, studioCanvasWorkAssetRenderProjection, studioCommentActor,
@@ -606,7 +606,7 @@ export function useEditorSurfaceRenderSlice({
       translateProgress, translateTargetLocale, tutorialHubOpen, tutorialInitialId, uiDensityMode, dismissWorkModeSuggestion, undo, undoBrushDelete,
       useVelocityPressure, userGuides, vanishingPoints, velocitySensitivity, viewTool, viewTransformSuppressed, wandTolerance, watermark,
       watermarkPreferenceSnapshot, webGpuPreviewAuthorized, webGpuPreviewStrokes, webGpuViewportSurface, webtoonGuides, webtoonTheme, wetMixActive,
-      wetMixArmed, wetMixBusy, wetMixHardness, wetMixPickup, wetMixRadius, wetMixStrength, wetMixWetness, willImportChoice, workHydrated,
+      wetMixArmed, wetMixHardness, wetMixPickup, wetMixRadius, wetMixStrength, wetMixWetness, willImportChoice, workHydrated,
       workHydrationFailed, workHydrationError, workHydrationUnsupportedFormat, workId, workspaceControlSide, workspaceMenuEpoch, workspacePersistence,
       workspaceState, studioDrawingClarityBaseline, workspaceSyncNotice, writerRoom, writerRoomAiBusy, writerRoomAiDirection, writerRoomAiError,
       writerRoomAiReview, writerRoomCanvasPlan, writerRoomOpen, zoom, zoomLocked, autosaveDocumentLeadership, bg, densityShowsStatusRail, hi,
