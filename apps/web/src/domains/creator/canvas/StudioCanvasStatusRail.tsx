@@ -231,6 +231,7 @@ function SelectionLayoutAction({
         onClick={onClick}
         disabled={disabled}
         className={cn(
+          Icon && !children ? "grid place-items-center" : null,
           className,
           "min-h-6 min-w-6 max-lg:min-h-11 max-lg:min-w-11 pointer-coarse:min-h-11 pointer-coarse:min-w-11",
           "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent",
