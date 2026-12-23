@@ -1,6 +1,7 @@
 /**
  * 얼굴 파츠 추천(G05) — 화면 흐름의 순수 부분: 미리 고르기 · 적용 목록 · 수동 점 옮기기 · 상태 문구.
  */
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 import {
   FACE_MATCH_CATEGORY_LABELS,
   FACE_MATCH_MANUAL_POINT_LABELS,
@@ -87,5 +88,5 @@ export function faceMatchResultSummary(report: FaceMatchReport): string {
   const ranked = report.categories.filter((category) => category.status === "ranked").map((category) => category.label);
   const skipped = report.categories.filter((category) => category.status !== "ranked").map((category) => category.label);
   const head = ranked.length > 0 ? `${ranked.join(" · ")} 후보를 3개씩 골랐어요.` : "미리 고를 만큼 확실한 후보가 없어요.";
-  return skipped.length > 0 ? `${head} ${skipped.join(" · ")}은(는) 측정이 불확실해 미리 고르지 않았어요.` : head;
+  return skipped.length > 0 ? resolveJosa(`${head} ${skipped.join(" · ")}은(는) 측정이 불확실해 미리 고르지 않았어요.`) : head;
 }

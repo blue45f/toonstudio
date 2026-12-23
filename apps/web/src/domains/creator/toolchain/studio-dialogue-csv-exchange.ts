@@ -288,7 +288,7 @@ export function parseDialogueFromCsv(csvText: string): DialogueCsvParseResult {
   const requiredHeaders: readonly DialogueCsvColumn[] = ["cutId", "balloonId", "sourceKo"];
   for (const required of requiredHeaders) {
     if (!colIndex.has(required)) {
-      errors.push(`필수 헤더 컬럼 "${required}"이(가) 누락되었습니다.`);
+      errors.push(`필수 헤더 컬럼 "${required}"가 누락되었습니다.`);
     }
   }
 

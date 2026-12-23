@@ -15,6 +15,7 @@
  */
 import { useEffect, useEffectEvent, useMemo, useState } from "react";
 import { AlertTriangle, Info, ShieldAlert, ShieldCheck } from "lucide-react";
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 import { r3c04StatusText } from "../studio-creator-workflow-status-i18n";
 import { LoreNameCollisionStatusVisual } from "./StudioStoryPlanningVisuals";
 
@@ -253,7 +254,7 @@ export function StudioLoreNameCheckPanel({
                       )}
                       {finding.suggestion && (
                         <button type="button" onClick={() => applySuggestion(finding)}>
-                          이 글에서 "{finding.suggestion}"(으)로 바꾸기
+                          {resolveJosa(`이 글에서 "${finding.suggestion}"(으)로 바꾸기`)}
                         </button>
                       )}{" "}
                       {finding.code === "name-variant"

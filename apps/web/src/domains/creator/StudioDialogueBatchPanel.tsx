@@ -52,7 +52,7 @@ import { StudioCharacterSheetCitation } from "./planning/StudioCharacterSheetCit
 import type { StudioStoryBibleNarrative } from "./planning/studio-character-profile";
 import type { StudioStoryBible } from "./planning/story-bible";
 
-import { cx } from "@/shared/lib/cx";
+import { cx } from "@/shared/lib/cx"; import { resolveJosa } from "@/shared/lib/resolve-josa";
 import { frozenStatus2Text } from "./status-i18n/studio-collaboration-publish-status-i18n";
 import { resolveStudioDialogueFdxLossDetail, resolveStudioDialogueInterchangeError, resolveStudioDialogueInterchangeWarning } from "./status-i18n/studio-producer-error-i18n-dialogue";
 
@@ -422,7 +422,7 @@ export function StudioDialogueBatchPanel({
     onApplyFormat(ids, patch);
     setFormatStatus({
       tone: "good",
-      text: `${label ?? "서식"}을(를) 대사 ${ids.length}개에 적용했어요. ⌘/Ctrl+Z로 한 번에 되돌릴 수 있어요.`,
+      text: resolveJosa(`${label ?? "서식"}을(를) 대사 ${ids.length}개에 적용했어요. ⌘/Ctrl+Z로 한 번에 되돌릴 수 있어요.`),
     });
   };
 

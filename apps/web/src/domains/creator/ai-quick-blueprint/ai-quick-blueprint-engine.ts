@@ -9,6 +9,7 @@
  */
 
 import type { StoryField } from "@/shared/lib/creator-resources";
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 
 import type { StudioStoryBeatKind } from "../planning/storyboard-planner";
 
@@ -525,7 +526,7 @@ export function buildContextualInterviewAnswer(options: {
       case "who":
         return `‘${shortSeed}’ 사건의 중심에 선 주인공과 비밀을 알고 있는 파트너`;
       case "where":
-        return `비 개인 저녁빛이 스며드는 골목 끝, ‘${shortSeed}’이(가) 시작된 장소`;
+        return resolveJosa(`비 개인 저녁빛이 스며드는 골목 끝, ‘${shortSeed}’이(가) 시작된 장소`);
       case "event":
         return cleanSeed;
       case "problem":

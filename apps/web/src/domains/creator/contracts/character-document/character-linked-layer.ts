@@ -1,3 +1,5 @@
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 export const CHARACTER_LINKED_LAYER_VERSION = 1 as const;
 
 export type CharacterLinkedLayerVector2 = readonly [number, number];
@@ -250,7 +252,7 @@ export function reconcileCharacterLinkedLayer(
       conflicts.push(conflict(
         anchor.anchorId,
         "topology-revision-changed",
-        `Topology가 ${anchor.topologyRevision}에서 ${input.currentTopologyRevision}(으)로 바뀌어 재투영이 필요해요.`,
+        resolveJosa(`Topology가 ${anchor.topologyRevision}에서 ${input.currentTopologyRevision}(으)로 바뀌어 재투영이 필요해요.`),
       ));
     }
     if (anchor.kind === "object-mask" && anchor.objectId > 0xffffff) {

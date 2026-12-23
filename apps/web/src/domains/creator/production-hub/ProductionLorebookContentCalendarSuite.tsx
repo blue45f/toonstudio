@@ -36,6 +36,7 @@ import {
   type PlatformSubmissionStatus,
 } from "./production-lorebook-content-calendar-model";
 import { formatI18nTemplate, getCurrentUiLocale, translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 import { hubText } from "./production-hub-text";
 
 const INITIAL_CALENDAR_RECORDS: readonly NotionContentCalendarEpisodeRecord[] = [
@@ -154,7 +155,7 @@ export function ProductionNotionContentCalendarSuite() {
 
   const handleStatusChange = (episodeId: string, nextStatus: PlatformSubmissionStatus) => {
     setRecords((prev) => prev.map((r) => (r.episodeId === episodeId ? { ...r, platformSubmissionStatus: nextStatus } : r)));
-    setFeedbackNotice(`회차(${episodeId}) 플랫폼 제출 상태를 '${PLATFORM_SUBMISSION_STATUS_LABELS[nextStatus]}'(으)로 변경했어요.`);
+    setFeedbackNotice(resolveJosa(`회차(${episodeId}) 플랫폼 제출 상태를 '${PLATFORM_SUBMISSION_STATUS_LABELS[nextStatus]}'(으)로 변경했어요.`));
   };
 
   const handlePaymentStatusChange = (episodeId: string, lineItemId: string, nextPaymentStatus: AssistantPaymentStatus) => {
@@ -165,7 +166,7 @@ export function ProductionNotionContentCalendarSuite() {
           : { ...r, assistantSettlements: r.assistantSettlements.map((l) => (l.id === lineItemId ? { ...l, paymentStatus: nextPaymentStatus } : l)) },
       ),
     );
-    setFeedbackNotice(`정산 항목(${lineItemId}) 상태를 '${ASSISTANT_PAYMENT_STATUS_LABELS[nextPaymentStatus]}'(으)로 업데이트했어요.`);
+    setFeedbackNotice(resolveJosa(`정산 항목(${lineItemId}) 상태를 '${ASSISTANT_PAYMENT_STATUS_LABELS[nextPaymentStatus]}'(으)로 업데이트했어요.`));
   };
 
   const handleShiftTimeline = (episodeId: string, deltaDays: number) => {

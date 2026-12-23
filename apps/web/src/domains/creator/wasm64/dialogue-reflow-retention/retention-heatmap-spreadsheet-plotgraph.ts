@@ -5,6 +5,7 @@
  * 미회수 복선·사망 캐릭터 재등장·소품 소유권 충돌·시계열 모순을 오프라인에서 진단한다.
  */
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 import {
   dedupeSortedNumbers,
   tokenizeContinuityText,
@@ -437,7 +438,7 @@ export class EpisodeContinuityGraphDb {
             "character",
             char.characterId,
             ep,
-            `${char.name}(${char.characterId})이(가) ${char.deathEpisode}화 사망 이후 ${ep}화에 회상 표기 없이 재등장했습니다.`,
+            resolveJosa(`${char.name}(${char.characterId})이(가) ${char.deathEpisode}화 사망 이후 ${ep}화에 회상 표기 없이 재등장했습니다.`),
           );
         }
       }
@@ -483,7 +484,7 @@ export class EpisodeContinuityGraphDb {
             "prop",
             prop.propId,
             ev.episode,
-            `소품 '${prop.name}'이(가) 최초 등장(${prop.introducedEpisode}화) 이전(${ev.episode}화)에 사용되었습니다.`,
+            resolveJosa(`소품 '${prop.name}'이(가) 최초 등장(${prop.introducedEpisode}화) 이전(${ev.episode}화)에 사용되었습니다.`),
           );
         }
         if (destroyedAt !== null && ev.episode > destroyedAt && ev.status === "active") {
@@ -493,7 +494,7 @@ export class EpisodeContinuityGraphDb {
             "prop",
             prop.propId,
             ev.episode,
-            `소품 '${prop.name}'이(가) ${destroyedAt}화 파괴 이후 ${ev.episode}화에 활성 상태로 재사용되었습니다.`,
+            resolveJosa(`소품 '${prop.name}'이(가) ${destroyedAt}화 파괴 이후 ${ev.episode}화에 활성 상태로 재사용되었습니다.`),
           );
         }
         if (ev.status === "destroyed" && destroyedAt === null) {
@@ -508,7 +509,7 @@ export class EpisodeContinuityGraphDb {
               "prop",
               prop.propId,
               ev.episode,
-              `소품 '${prop.name}'이(가) ${ev.episode}화에서 인수인계 표기 없이 두 인물(${priorHolder}, ${ev.holderCharacterId})에게 동시 귀속되었습니다.`,
+              resolveJosa(`소품 '${prop.name}'이(가) ${ev.episode}화에서 인수인계 표기 없이 두 인물(${priorHolder}, ${ev.holderCharacterId})에게 동시 귀속되었습니다.`),
             );
           }
           holdersByEpisode.set(ev.episode, ev.holderCharacterId);
@@ -527,7 +528,7 @@ export class EpisodeContinuityGraphDb {
             "foreshadow",
             hook.hookId,
             hook.plantedEpisode,
-            `복선 '${hook.title}'이(가) 미등록 캐릭터(${cid})를 참조합니다.`,
+            resolveJosa(`복선 '${hook.title}'이(가) 미등록 캐릭터(${cid})를 참조합니다.`),
           );
         }
       }
@@ -540,7 +541,7 @@ export class EpisodeContinuityGraphDb {
             "foreshadow",
             hook.hookId,
             hook.plantedEpisode,
-            `복선 '${hook.title}'이(가) 미등록 소품(${pid})을 참조합니다.`,
+            resolveJosa(`복선 '${hook.title}'이(가) 미등록 소품(${pid})을 참조합니다.`),
           );
         }
       }
@@ -582,8 +583,8 @@ export class EpisodeContinuityGraphDb {
           hook.hookId,
           hook.plantedEpisode,
           pastDeadline
-            ? `핵심 복선 '${hook.title}'이(가) 목표 회수 시점(${hook.expectedPayoffByEpisode}화)을 지나 ${currentEpisode}화까지 미회수 상태입니다.`
-            : `복선 '${hook.title}'이(가) 마지막 언급(${lastTouchedEp}화) 이후 ${staleEpisodes}화 동안 미회수 방치되었습니다.`,
+            ? resolveJosa(`핵심 복선 '${hook.title}'이(가) 목표 회수 시점(${hook.expectedPayoffByEpisode}화)을 지나 ${currentEpisode}화까지 미회수 상태입니다.`)
+            : resolveJosa(`복선 '${hook.title}'이(가) 마지막 언급(${lastTouchedEp}화) 이후 ${staleEpisodes}화 동안 미회수 방치되었습니다.`),
         );
       }
     });

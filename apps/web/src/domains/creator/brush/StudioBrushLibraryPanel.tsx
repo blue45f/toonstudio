@@ -79,7 +79,7 @@ import type {
   BrushVariantGroup,
 } from "./studio-brush-catalog-lifecycle";
 
-import { cx } from "@/shared/lib/cx";
+import { cx } from "@/shared/lib/cx"; import { resolveJosa } from "@/shared/lib/resolve-josa";
 
 const MAX_IMPORT_FILE_BYTES = BRUSH_SOURCE_ARCHIVE_MAX_BYTES;
 const PREVIEW_SWATCH_MIN = 10;
@@ -622,10 +622,10 @@ export function StudioBrushLibraryPanel({
       const onlyBrush = imported === 1 ? committed.materialized[0] : undefined;
       const details = [product.authority === "sqlite"
         ? onlyBrush
-          ? `${label} 브러시 "${onlyBrush.name}"을(를) SQLite 내 브러시에 저장했어요.`
+          ? resolveJosa(`${label} 브러시 "${onlyBrush.name}"을(를) SQLite 내 브러시에 저장했어요.`)
           : `${label}에서 브러시 ${imported}개를 SQLite 내 브러시에 저장했어요.`
         : onlyBrush
-          ? `${label} 브러시 "${onlyBrush.name}"을(를) 현재 비영속 세션에 추가했어요.`
+          ? resolveJosa(`${label} 브러시 "${onlyBrush.name}"을(를) 현재 비영속 세션에 추가했어요.`)
           : `${label}에서 브러시 ${imported}개를 현재 비영속 세션에 추가했어요.`];
       if (skipped > 0) details.push(frozenStatusText("studio.frozenStatus.brush.importSkippedDuplicates", { count: skipped }, "중복 ID {count}개는 건너뛰었어요."));
       if (product.authority === "memory-session") {

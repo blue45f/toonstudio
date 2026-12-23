@@ -4,6 +4,7 @@
  * 화면(점검 목록)과 표지(Markdown/PDF)가 같은 문구를 쓰도록 한 곳에 둔다. React 훅을 쓰지 않으므로 표지를
  * 만드는 순수 함수에서도 호출할 수 있다.
  */
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 import { formatStudioByteSize } from "../../export/studio-episode-byte-budget";
 
 import type { SubmissionCompletenessKey, SubmissionIssue, SubmissionIssueCode, SubmissionPackageLocale } from "./submission-package-types";
@@ -67,7 +68,7 @@ const ISSUE_TEXT: Readonly<Record<SubmissionIssueCode, IssueTextPair>> = {
   },
   "text-too-long": {
     ko: (p) => ({
-      title: `${fieldLabel(p.field, "ko")}${p.name ? `(${text(p.name)})` : ""}이(가) 너무 길어요 (${text(p.length)}자 / 최대 ${text(p.max)}자)`,
+      title: resolveJosa(`${fieldLabel(p.field, "ko")}${p.name ? `(${text(p.name)})` : ""}이(가) 너무 길어요 (${text(p.length)}자 / 최대 ${text(p.max)}자)`),
       hint: "내용을 줄여 주세요. 표지에 잘라서 넣지 않고, 줄이기 전에는 패키지를 만들지 않아요.",
     }),
     en: (p) => ({
@@ -110,20 +111,20 @@ const ISSUE_TEXT: Readonly<Record<SubmissionIssueCode, IssueTextPair>> = {
     en: (p) => ({ title: `Too many images in one episode (${text(p.actual)} of ${text(p.max)})`, hint: "Merge them into longer vertical images or split the episode." }),
   },
   "page-unsupported": {
-    ko: (p) => ({ title: `‘${text(p.name)}’은(는) 담을 수 없는 형식이에요`, hint: "PNG, JPEG, WebP 이미지만 담을 수 있어요. 에디터에서 PNG나 JPEG로 내보내 주세요." }),
+    ko: (p) => ({ title: `‘${text(p.name)}’ 파일은 담을 수 없는 형식이에요`, hint: "PNG, JPEG, WebP 이미지만 담을 수 있어요. 에디터에서 PNG나 JPEG로 내보내 주세요." }),
     en: (p) => ({ title: `“${text(p.name)}” is not a supported format`, hint: "Only PNG, JPEG and WebP images can be packed. Export PNG or JPEG from the editor." }),
   },
   "page-unreadable": {
-    ko: (p) => ({ title: `‘${text(p.name)}’을(를) 읽지 못했어요`, hint: "파일이 손상됐거나 중간에 잘렸을 수 있어요. 다시 내보내서 추가해 주세요." }),
+    ko: (p) => ({ title: `‘${text(p.name)}’ 파일을 읽지 못했어요`, hint: "파일이 손상됐거나 중간에 잘렸을 수 있어요. 다시 내보내서 추가해 주세요." }),
     en: (p) => ({ title: `Could not read “${text(p.name)}”`, hint: "The file may be damaged or cut short. Export it again and re-add it." }),
   },
   "page-empty": {
-    ko: (p) => ({ title: `‘${text(p.name)}’은(는) 빈 파일이에요`, hint: "내용이 있는 이미지로 바꿔 주세요." }),
+    ko: (p) => ({ title: `‘${text(p.name)}’ 파일은 비어 있어요`, hint: "내용이 있는 이미지로 바꿔 주세요." }),
     en: (p) => ({ title: `“${text(p.name)}” is an empty file`, hint: "Replace it with an image that has content." }),
   },
   "page-too-large": {
     ko: (p) => ({
-      title: `‘${text(p.name)}’이(가) ${bytes(p.bytes)}로 너무 커요 (최대 ${bytes(p.max)})`,
+      title: `‘${text(p.name)}’ 파일이 ${bytes(p.bytes)}로 너무 커요 (최대 ${bytes(p.max)})`,
       hint: "이미지를 나누거나 JPEG로 내보내 용량을 줄여 주세요. 이 상한은 브라우저 메모리를 지키려고 앱이 정한 값이에요.",
     }),
     en: (p) => ({
@@ -132,7 +133,7 @@ const ISSUE_TEXT: Readonly<Record<SubmissionIssueCode, IssueTextPair>> = {
     }),
   },
   "page-large": {
-    ko: (p) => ({ title: `‘${text(p.name)}’이(가) ${bytes(p.bytes)}로 커요`, hint: `${bytes(p.max)}를 넘으면 메일·클라우드 업로드가 느리거나 막힐 수 있어요. 앱의 권장선이에요.` }),
+    ko: (p) => ({ title: `‘${text(p.name)}’ 파일이 ${bytes(p.bytes)}로 커요`, hint: `${bytes(p.max)}를 넘으면 메일·클라우드 업로드가 느리거나 막힐 수 있어요. 앱의 권장선이에요.` }),
     en: (p) => ({ title: `“${text(p.name)}” is large at ${bytes(p.bytes)}`, hint: `Above ${bytes(p.max)}, email and cloud uploads can be slow or blocked. This is the app's recommended line.` }),
   },
   "package-files-too-many": {

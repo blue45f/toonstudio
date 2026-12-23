@@ -7,6 +7,8 @@
  * - 300DPI 도련 픽셀을 `trimPx + 2 * bleedPx`로 대칭 계산해 1px 비대칭 오차를 제거한다.
  */
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 export type TankobonTrimPreset = "JIS-B5" | "A5";
 export type TankobonBindingDirection = "ko-ltr" | "jp-rtl";
 export type TankobonPageSide = "left" | "right";
@@ -196,7 +198,7 @@ function checkSinglePageBalloons(
       warnings.push({
         pageNumber, cutId: cut.cutId, balloonId: b.balloonId, textPreview: b.textPreview,
         severity: intrusionMm >= 4 ? "error" : "warning", intrusionMm,
-        messageKo: `${pageNumber}쪽(${side === "left" ? "좌면" : "우면"}) 말풍선 "${b.textPreview}"이(가) 제본 안쪽 텍스트 안전 여백(${safeSpineLimit}mm)을 ${intrusionMm}mm 침범했습니다.`,
+        messageKo: resolveJosa(`${pageNumber}쪽(${side === "left" ? "좌면" : "우면"}) 말풍선 "${b.textPreview}"이(가) 제본 안쪽 텍스트 안전 여백(${safeSpineLimit}mm)을 ${intrusionMm}mm 침범했습니다.`),
       });
     }
   }
@@ -238,7 +240,7 @@ function checkDoubleSpreadBalloons(
       warnings.push({
         pageNumber: ownerPageNum, cutId: cut.cutId, balloonId: b.balloonId, textPreview: b.textPreview,
         severity: "error", intrusionMm,
-        messageKo: `${ownerPageNum}쪽(${sideLabel}, 스프레드 ${leftPageNum}↔${rightPageNum}) 말풍선 "${b.textPreview}"이(가) 중앙 제본선(±${dangerHalfZone}mm)을 ${intrusionMm}mm 침범했습니다.`,
+        messageKo: resolveJosa(`${ownerPageNum}쪽(${sideLabel}, 스프레드 ${leftPageNum}↔${rightPageNum}) 말풍선 "${b.textPreview}"이(가) 중앙 제본선(±${dangerHalfZone}mm)을 ${intrusionMm}mm 침범했습니다.`),
       });
     }
   }

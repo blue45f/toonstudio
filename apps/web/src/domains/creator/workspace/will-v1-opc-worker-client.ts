@@ -1,3 +1,4 @@
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 import {
   STUDIO_WILL_V1_LIMITS,
   type StudioWillV1Limits,
@@ -380,7 +381,7 @@ function resolveClientLimit(
   ) {
     throw clientError(
       "OPTIONS_INVALID",
-      `${optionName}은(는) 0 이상 ${hardMaximum} 이하의 safe integer여야 해요.`
+      resolveJosa(`${optionName}은(는) 0 이상 ${hardMaximum} 이하의 safe integer여야 해요.`)
     );
   }
   return supplied;

@@ -9,6 +9,8 @@
  * - preview → apply → revert 3단계 옵트인 안전 흐름을 강제한다.
  */
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 export type WorkbenchToolId =
   | "gpen"
   | "eraser"
@@ -580,8 +582,8 @@ export function buildWorkbenchProposal(
       usageCount: state.usageCounts[spec.id] ?? 0,
       partnerToolId,
       reasonKo: partnerSpec
-        ? `${partnerSpec.labelKo}와 자주 교차하는 ${spec.labelKo}을(를) 왼손 홈키 ${freeKey}로 승격`
-        : `고빈도 도구 ${spec.labelKo}을(를) 왼손 즉시 호출 키 ${freeKey}로 승격`,
+        ? resolveJosa(`${partnerSpec.labelKo}와 자주 교차하는 ${spec.labelKo}을(를) 왼손 홈키 ${freeKey}로 승격`)
+        : resolveJosa(`고빈도 도구 ${spec.labelKo}을(를) 왼손 즉시 호출 키 ${freeKey}로 승격`),
       reasonEn: partnerSpec
         ? `Promote ${spec.labelEn} (paired often with ${partnerSpec.labelEn}) to left-hand key ${freeKey}`
         : `Promote frequent tool ${spec.labelEn} to ergonomic left-hand key ${freeKey}`,

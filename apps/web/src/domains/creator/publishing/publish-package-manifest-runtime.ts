@@ -91,7 +91,7 @@ function rejectFutureVersion(record: Record<string, unknown>, label: string): vo
     Number.isFinite(numericVersion) &&
     numericVersion > STUDIO_PUBLISH_PACKAGE_VERSION
   ) {
-    throw new Error(`이 ${label}은(는) 더 최신 버전에서 만들어졌어요.`);
+    throw new Error(`이 ${label}는 더 최신 버전에서 만들어졌어요.`);
   }
 }
 

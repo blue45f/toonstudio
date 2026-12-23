@@ -1,3 +1,4 @@
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 import type { StudioStoryBeat } from "./storyboard-planner";
 import type { EpisodePlanWithSynopsis } from "./studio-episode-synopsis";
 import {
@@ -366,7 +367,7 @@ export function diffStudioWorldLore(
         afterName: null,
         beforeAliases: Object.freeze([...before.aliases]),
         removedAliases: Object.freeze([...before.aliases]),
-        summaryKo: `설정 '${label}'이(가) 삭제됐어요`,
+        summaryKo: resolveJosa(`설정 '${label}'이(가) 삭제됐어요`),
         summaryEn: `Lore entry '${label}' was removed`,
         severity: "error",
         detail: "removed",
@@ -390,7 +391,7 @@ export function diffStudioWorldLore(
         afterName: after.name,
         beforeAliases: Object.freeze([...before.aliases]),
         removedAliases,
-        summaryKo: `설정 이름이 '${label}'에서 '${after.name}'(으)로 바뀌었어요`,
+        summaryKo: resolveJosa(`설정 이름이 '${label}'에서 '${after.name}'(으)로 바뀌었어요`),
         summaryEn: `Lore entry '${label}' was renamed to '${after.name}'`,
         severity: "warning",
         detail: `name:${before.name}->${after.name}`,
@@ -448,7 +449,7 @@ function impactReason(
   switch (change.kind) {
     case "entry-renamed":
       return {
-        reasonKo: `아직 옛 표기 '${reference.matchedSurface}'(으)로 적혀 있어요`,
+        reasonKo: resolveJosa(`아직 옛 표기 '${reference.matchedSurface}'(으)로 적혀 있어요`),
         reasonEn: `Still written with the previous wording '${reference.matchedSurface}'`,
       };
     case "entry-aliases-changed": {
@@ -458,7 +459,7 @@ function impactReason(
         return null;
       }
       return {
-        reasonKo: `사라진 별칭 '${reference.matchedSurface}'(으)로 적혀 있어요`,
+        reasonKo: resolveJosa(`사라진 별칭 '${reference.matchedSurface}'(으)로 적혀 있어요`),
         reasonEn: `Written with the removed alias '${reference.matchedSurface}'`,
       };
     }
@@ -469,7 +470,7 @@ function impactReason(
             reasonEn: "Linked to this entry — check it against the updated content",
           }
         : {
-            reasonKo: `설정 '${reference.matchedSurface}'을(를) 언급해요. 바뀐 내용 기준으로 확인하세요`,
+            reasonKo: resolveJosa(`설정 '${reference.matchedSurface}'을(를) 언급해요. 바뀐 내용 기준으로 확인하세요`),
             reasonEn: `Mentions '${reference.matchedSurface}' — check it against the updated content`,
           };
     case "entry-removed":
@@ -479,7 +480,7 @@ function impactReason(
             reasonEn: "Links to the removed entry",
           }
         : {
-            reasonKo: `삭제된 설정 '${reference.matchedSurface}'을(를) 언급해요`,
+            reasonKo: resolveJosa(`삭제된 설정 '${reference.matchedSurface}'을(를) 언급해요`),
             reasonEn: `Mentions the removed entry '${reference.matchedSurface}'`,
           };
   }

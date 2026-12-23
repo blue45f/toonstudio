@@ -6,6 +6,8 @@
  * - 파일 드롭 시 브라우저에서는 앞 64 KiB만 슬라이스해 헤더를 읽으므로 초대형 파일도 안전하다.
  */
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 export interface CanonicalPsdFolderSpec {
   readonly name: string;
   readonly order: number;
@@ -318,7 +320,7 @@ export function validateStudioPsdHandoffLayers(
         id: "duplicate-cut-folder",
         severity: "warn",
         target: cutName,
-        messageKo: `컷 폴더 \`${cutName}\`이(가) ${count}번 중복 선언되었습니다.`,
+        messageKo: resolveJosa(`컷 폴더 \`${cutName}\`이(가) ${count}번 중복 선언되었습니다.`),
         fixGuideKo: "동일 컷 번호 폴더를 하나로 합치거나 다음 컷 번호로 정리해 주세요.",
       });
     }

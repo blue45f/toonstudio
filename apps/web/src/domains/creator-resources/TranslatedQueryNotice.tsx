@@ -49,7 +49,7 @@ export function TranslatedQueryNotice({
       </p>
       {translation.unresolved.length > 0 && translation.source === "dictionary" && (
         <p className="text-xs leading-5 text-fg-3">
-          사전에 없는 표현 ‘{translation.unresolved.join(", ")}’은(는) 원문 그대로 함께 검색해요.
+          {resolveJosa(`사전에 없는 표현 ‘${translation.unresolved.join(", ")}’은(는) 원문 그대로 함께 검색해요.`)}
         </p>
       )}
       {modelPending && (

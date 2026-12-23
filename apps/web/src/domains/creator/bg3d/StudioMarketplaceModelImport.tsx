@@ -4,6 +4,7 @@ import { createStudioCc0ModelFile, studioCc0AssetUrl } from "../assets/cc0-asset
 import { resolveStudioMarketplaceCc0Model } from "../assets/marketplace-cc0-registry";
 
 import { useT } from "@/shared/lib/i18n";
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 import "../studio-bg3d-panel-status-i18n";
 
 import type { StudioBg3dModelImportActions } from "./studio-bg3d-editor-model-import-actions";
@@ -41,7 +42,7 @@ export function StudioMarketplaceModelImport({ modelId, scopeKey, disabled, onIm
         licenseName: "CC0 1.0", attribution: `${asset.provider} — ${asset.sourceUrl}`,
       }, controller.signal);
       if (controller.signal.aborted || controllerRef.current !== controller) return;
-      setNotice(imported ? `${asset.name}을(를) 장면에 배치했어요.` : t("studio.bg3dPanelStatus.marketplaceImport.placeFailed", "모델을 배치하지 못했어요. 3D 편집기의 오류 안내와 기기 예산을 확인해 주세요."));
+      setNotice(imported ? resolveJosa(`${asset.name}을(를) 장면에 배치했어요.`) : t("studio.bg3dPanelStatus.marketplaceImport.placeFailed", "모델을 배치하지 못했어요. 3D 편집기의 오류 안내와 기기 예산을 확인해 주세요."));
     } catch (error: unknown) {
       if (!controller.signal.aborted && controllerRef.current === controller) {
         setNotice(error instanceof Error ? error.message : t("studio.bg3dPanelStatus.marketplaceImport.importFailed", "모델을 가져오지 못했어요."));

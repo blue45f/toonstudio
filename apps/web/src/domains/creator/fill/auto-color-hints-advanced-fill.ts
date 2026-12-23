@@ -7,6 +7,7 @@
  * explicit caller encoding the result.
  */
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 import {
   applyAdvancedFill,
   type AdvancedFillImageDataLike,
@@ -224,7 +225,7 @@ export function planStudioAutoColorHintsAdvancedFillJobs(
     if (!component) {
       return {
         ok: false,
-        reason: `영역 #${operation.componentLabel} 을(를) 찾지 못했어요.`,
+        reason: resolveJosa(`영역 #${operation.componentLabel} 을(를) 찾지 못했어요.`),
       };
     }
     jobs.push({

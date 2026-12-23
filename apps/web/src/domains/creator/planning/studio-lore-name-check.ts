@@ -27,6 +27,7 @@
  * 혼용 판정에만 쓰고, 흔들림 판정은 단일 토큰 표면형으로만 한다. 토큰 경계를
  * 넘는 흔들림(띄어쓰기 차이)은 이 검사가 아니라 맞춤법 검사의 영역이다.
  */
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 import type { StudioStoryBible } from "./story-bible";
 import type { StudioLoreEntryKind, StudioWorldLore } from "./studio-world-lore";
 
@@ -353,7 +354,7 @@ export function checkLoreNames(
         found: stem,
         suggestion: null,
         sourceId: null,
-        message: `"${stem}"이(가) 이 글에 ${value.count}번 나오는데 설정 사전에 없어요. 고유명사라면 등록해 두면 다음부터 표기 흔들림까지 검사해요.`,
+        message: resolveJosa(`"${stem}"이(가) 이 글에 ${value.count}번 나오는데 설정 사전에 없어요. 고유명사라면 등록해 두면 다음부터 표기 흔들림까지 검사해요.`),
       });
     }
   }

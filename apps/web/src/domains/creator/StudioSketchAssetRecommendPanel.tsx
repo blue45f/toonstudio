@@ -9,6 +9,7 @@
  * 닮은 소재가 없을 때의 안내 + 모양 이름 텍스트 검색 전환 버튼.
  * 데이터는 전부 props이며, 그리기 상태만 내부에 둔다.
  */
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 import { r3c07StatusText } from "./studio-panel-extended-status-i18n";
 import { Eraser, PencilLine, Search, Shapes, Compass } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
@@ -113,7 +114,7 @@ export function StudioSketchAssetRecommendPanel({
           ? r3c07StatusText("studio.panelStatus.r3c07.sketchRecommend.assetUnavailable", "현재 캔버스에서는 이 소재를 사용할 수 없어요.")
           : item.useMode === "open"
             ? `${item.title} 제작 도구를 열었어요.`
-            : `${item.title}을(를) 배치했어요.`,
+            : resolveJosa(`${item.title}을(를) 배치했어요.`),
       );
     } catch (cause: unknown) {
       setNotice(cause instanceof Error ? cause.message : r3c07StatusText("studio.panelStatus.r3c07.sketchRecommend.useFailed", "소재를 사용하지 못했어요."));

@@ -8,6 +8,8 @@
  * - 구조 텐서 접선 보간과 색역 안전 OKLCH 채도 정돈으로 저해상도 원고를 인쇄급 선명도로 복원한다.
  */
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 const DEG_TO_RAD = Math.PI / 180;
 const MAD_NORMAL_SCALE = 1.4826;
 
@@ -195,7 +197,7 @@ export function detectMultiEpisodeAnthropometricDrift(
       if (az >= watchZThreshold) {
         drifted.push(key);
         const pct = Math.round(((item.ratios[key] - refMap[key]) / Math.max(1e-4, refMap[key])) * 1000) / 10;
-        notesKo.push(`${METRIC_LABELS_KO[key]}이(가) 기준(${refMap[key]}) 대비 ${pct > 0 ? `+${pct}` : `${pct}`}% 이탈했습니다(Z=${rz}).`);
+        notesKo.push(resolveJosa(`${METRIC_LABELS_KO[key]}이(가) 기준(${refMap[key]}) 대비 ${pct > 0 ? `+${pct}` : `${pct}`}% 이탈했습니다(Z=${rz}).`));
       }
     }
 

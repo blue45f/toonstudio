@@ -1,3 +1,4 @@
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 import type {
   AiBlueprintCut,
   AiBlueprintFormatId,
@@ -145,7 +146,7 @@ export function buildInitialCuts(
         shotAngle: `와이드 상황 설정 샷${motionTag}`,
         scene: `첫눈에 상황이 읽히는 도입 — ${idea}`,
         dialogue: "아니, 오늘따라 왜 이런 일이 생기는 건데?",
-        narration: `평범했던 하루에 ‘${topic}’이(가) 툭 떨어졌다.`,
+        narration: resolveJosa(`평범했던 하루에 ‘${topic}’이(가) 툭 떨어졌다.`),
         sfx: flavor.sfxOpen,
         stage3dHint: "배경 전체 구도 + 말풍선 상단 안전 영역",
         remixRevision: 0,

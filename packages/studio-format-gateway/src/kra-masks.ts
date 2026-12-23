@@ -129,7 +129,7 @@ export function applyKraTransparencyMasks(layer: Pick<KraLayer, "extent" | "pixe
   let work = 0;
   for (const mask of applicable) if (mask.values !== null || mask.defaultValue !== 255) work += width * height;
   if (work > maxPixelOps) {
-    throw new KraError(`마스크 적용 작업량 ${work}이(가) 한도 ${maxPixelOps}을(를) 넘는다`, "limit-exceeded");
+    throw new KraError(`마스크 적용 작업량(${work})이 한도(${maxPixelOps})를 넘는다`, "limit-exceeded");
   }
   const out = pixels.slice();
   const table = getMultiplyTable();

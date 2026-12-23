@@ -11,6 +11,7 @@
 import { StudioRasterWorkerClient } from "../studio-raster-worker-client";
 import type { RasterRequest } from "../studio-raster-protocol";
 import { createWorkerRing, prepareWorkerBinary, type WorkerBinarySource, type SabByteRingBuffer } from "@/shared/runtime/zero-copy-transport-buffers";
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 import {
   STUDIO_COMPUTE_WORKER_PROTOCOL_VERSION,
   collectInputTransferables,
@@ -446,7 +447,7 @@ export class StudioComputeWorkerPool {
 
     const abortError = new StudioWorkerPoolError(
       "aborted",
-      `작업 #${job.jobId}이(가) AbortSignal에 의해 취소됐어요.`,
+      resolveJosa(`작업 #${job.jobId}이(가) AbortSignal에 의해 취소됐어요.`),
     );
 
     const queueIdx = this.queue.indexOf(job);
@@ -556,7 +557,7 @@ export class StudioComputeWorkerPool {
         active,
         new StudioWorkerPoolError(
           "worker-crashed",
-          `워커 슬롯 #${slot.slotIndex} 크래시로 작업 #${active.jobId}이(가) 중단됐어요: ${reasonMessage}`,
+          resolveJosa(`워커 슬롯 #${slot.slotIndex} 크래시로 작업 #${active.jobId}이(가) 중단됐어요: ${reasonMessage}`),
         ),
         "failed",
       );
@@ -665,7 +666,7 @@ export class StudioComputeWorkerPool {
         job,
         new StudioWorkerPoolError(
           "timeout",
-          `작업 #${job.jobId}이(가) 제한 시간(${job.timeoutMs}ms)을 초과했어요.`,
+          resolveJosa(`작업 #${job.jobId}이(가) 제한 시간(${job.timeoutMs}ms)을 초과했어요.`),
         ),
         "timeout",
       );
@@ -734,7 +735,7 @@ export class StudioComputeWorkerPool {
           job,
           new StudioWorkerPoolError(
             "timeout",
-            `폴백 작업 #${job.jobId}이(가) 제한 시간(${job.timeoutMs}ms)을 초과했어요.`,
+            resolveJosa(`폴백 작업 #${job.jobId}이(가) 제한 시간(${job.timeoutMs}ms)을 초과했어요.`),
           ),
           "timeout",
         );

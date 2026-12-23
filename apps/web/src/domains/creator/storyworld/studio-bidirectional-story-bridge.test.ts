@@ -57,7 +57,7 @@ describe("studio-bidirectional-story-bridge", () => {
 
     expect(compiled.chapterHeading).toBe("4화. 네온 옥상의 시계");
     expect(compiled.proseTxt).toContain("[제4화] 네온 옥상의 시계");
-    expect(compiled.proseTxt).toContain('서연이(가) 입을 열었다.\n"3년 전에 잃어버린 시계가 왜 여기 있지?"');
+    expect(compiled.proseTxt).toContain('서연이 입을 열었다.\n"3년 전에 잃어버린 시계가 왜 여기 있지?"');
     expect(compiled.proseTxt).toContain("쏴아아 소리가 공기를 갈랐다.");
     expect(compiled.proseTxt).toContain("***");
     expect(compiled.markdownText).toContain("## 장면 · 비상 계단실 · 심야");

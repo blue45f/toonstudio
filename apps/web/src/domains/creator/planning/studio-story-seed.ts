@@ -354,7 +354,7 @@ export function buildLocalStorySeed(input: StorySeedInput): StorySeedDraft | nul
     .slice(0, 3);
   const loreNote =
     loreNames.length > 0
-      ? ` 배경 설정으로는 ${loreNames.join(" · ")}을(를) 인용한다. 이 설정과 어긋나는 장면은 쓰지 않는다.`
+      ? resolveJosa(` 배경 설정으로는 ${loreNames.join(" · ")}을(를) 인용한다. 이 설정과 어긋나는 장면은 쓰지 않는다.`)
       : "";
   const synopsisDraft =
     `${toneNote}${loglineCandidates[0]} ${fill(kit.conflict, slots)} ` +

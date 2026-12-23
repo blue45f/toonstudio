@@ -5,6 +5,7 @@
  * 3) 파손·유실된 소품의 미회수 재등장(Broken Prop Resurrection) 검출
  * 4) 대사 원문 100% 보존 자동 공간 브리지·조명·소품 상태 보정 및 연속성 점검표(`.tsv`).
  */
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 import type { PlotrCutCard, PlotrDocumentState, PlotrLightingMoodId } from "./story-beat-types";
 
 export type SpatialPropViolationKind =
@@ -134,7 +135,7 @@ export function auditSpatialPropAndChronologyState(
           cutId: cut.id,
           cutNumber: i + 1,
           entityName: sharedChar,
-          messageKo: `${i + 1}컷에서 '${sharedChar}'이(가) 공간 전환 설정샷 없이 '${prevLocation}'→'${loc}'(으)로 급작 이동했어요.`,
+          messageKo: resolveJosa(`${i + 1}컷에서 '${sharedChar}'이(가) 공간 전환 설정샷 없이 '${prevLocation}'→'${loc}'(으)로 급작 이동했어요.`),
         });
       }
     }
@@ -177,7 +178,7 @@ export function auditSpatialPropAndChronologyState(
             cutId: cut.id,
             cutNumber: i + 1,
             entityName: pName,
-            messageKo: `앞서 파손된 소품 '${pName}'이(가) ${i + 1}컷에 복원·회수 단서 없이 다시 등장했어요.`,
+            messageKo: resolveJosa(`앞서 파손된 소품 '${pName}'이(가) ${i + 1}컷에 복원·회수 단서 없이 다시 등장했어요.`),
           });
         }
         if (PROP_BREAK_RE.test(cut.actionSummary)) {

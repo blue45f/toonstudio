@@ -30,6 +30,8 @@
  * §5. 충돌 판정
  */
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 // ── §1. 정규화 ────────────────────────────────────────────────────────────────
 
 function normalizeNfkc(value: string): string {
@@ -267,7 +269,7 @@ export function findStudioTranslationMemoryGlossaryConflicts(input: {
         kind: "missing-target",
         sourceTerm: group.displaySource,
         expectedTargets,
-        message: `“${group.displaySource}”은(는) “${expectedTargets[0]}” 규칙과 일치하지 않아요.`,
+        message: resolveJosa(`“${group.displaySource}”은(는) “${expectedTargets[0]}” 규칙과 일치하지 않아요.`),
       });
     }
   }

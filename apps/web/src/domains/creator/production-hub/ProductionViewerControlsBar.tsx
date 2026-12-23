@@ -25,6 +25,7 @@ import {
   type ViewerLayoutMode,
 } from "./production-viewer-controls-model";
 import { formatI18nTemplate } from "@/shared/lib/i18n-bilingual-copy";
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 import { hubText } from "./production-hub-text";
 
 export interface ProductionViewerControlsBarProps {
@@ -174,7 +175,7 @@ export function ProductionViewerControlsBar({
   const handleBulkVisibilityChange = (nextScope: FeedbackVisibilityScope) => {
     setFeedbacks((prev) => bulkUpdateFeedbackVisibility(prev, selectedFeedbackIds, nextScope));
     setStatusNotice(
-      `선택된 피드백 ${selectedFeedbackIds.size}건의 공개 범위를 '${VISIBILITY_LABELS[nextScope]}'(으)로 일괄 변경했어요.`,
+      resolveJosa(`선택된 피드백 ${selectedFeedbackIds.size}건의 공개 범위를 '${VISIBILITY_LABELS[nextScope]}'(으)로 일괄 변경했어요.`),
     );
   };
 

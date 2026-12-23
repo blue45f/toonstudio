@@ -5,6 +5,7 @@
  * - 선할당 `Int32Array(S * S * 6)` 3차원 화자×청자×어미 텐서 위에서
  *   동일 인물 쌍 사이의 비일관적 어미 급변(예: 해요체↔해체 무단 혼용)을 대사 손실 없이 진단한다.
  */
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 import type { PlotrOutputFormat } from "./story-beat-types";
 
 export type KoreanSpeechLevelId =
@@ -289,7 +290,7 @@ export function annotateIntentionalRegisterShifts(
     const drift = driftByLine.get(i);
     if (drift) {
       out.push(
-        `[감정 전환 지문: ${drift.speaker}, ${drift.listener}을(를) 향한 거리감을 허물며 ${SPEECH_LEVEL_LABEL_KO[drift.dominantLevel]}에서 ${SPEECH_LEVEL_LABEL_KO[drift.driftedLevel]}로 어조가 돌변한다.]`,
+        resolveJosa(`[감정 전환 지문: ${drift.speaker}, ${drift.listener}을(를) 향한 거리감을 허물며 ${SPEECH_LEVEL_LABEL_KO[drift.dominantLevel]}에서 ${SPEECH_LEVEL_LABEL_KO[drift.driftedLevel]}로 어조가 돌변한다.]`),
       );
       annotatedCount += 1;
     }

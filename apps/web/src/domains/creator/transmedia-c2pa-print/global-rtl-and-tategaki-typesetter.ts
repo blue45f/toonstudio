@@ -569,7 +569,7 @@ export function typesetJapaneseTategaki(
           currentCol.push(token);
           kinsokuAdjustments.push({
             kind: "gyoto-burasage", character: token.originalText, columnIndex: rawColumns.length - 1,
-            noteKo: `구두점 "${token.originalText}"을(를) 열 말미에 매달아 행두 금칙을 준수했습니다.`,
+            noteKo: `구두점("${token.originalText}")을 열 말미에 매달아 행두 금칙을 준수했습니다.`,
           });
           continue;
         }

@@ -7,6 +7,7 @@
  * - 3) `auditEyeLineAndPropContinuity`: 180도 시선 법칙 & 소품 손 위치 연속성 검사기
  */
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 import {
   COMPLIANCE_REGION_POLICIES,
   CONTENT_SIGNAL_RULES,
@@ -663,9 +664,9 @@ export function auditEyeLineAndPropContinuity(
             previousHand: prev.hand,
             currentHand: prop.hand,
             severity: cutGap <= 2 ? "block" : "warn",
-            reasonKo: `${prev.cutNumber}컷에서 ${handLabelKo(prev.hand)}에 들었던 '${prop.propName}'이(가) 전환 연출 없이 ${cut.cutNumber}컷에서 ${handLabelKo(
+            reasonKo: resolveJosa(`${prev.cutNumber}컷에서 ${handLabelKo(prev.hand)}에 들었던 '${prop.propName}'이(가) 전환 연출 없이 ${cut.cutNumber}컷에서 ${handLabelKo(
               prop.hand,
-            )}으로 급변했어요.`,
+            )}으로 급변했어요.`),
             fixSuggestionKo: `'${prop.propName}' 소품 레이어를 ${handLabelKo(
               prev.hand,
             )}으로 교정하거나 손을 바꿔 쥐는 동작을 명시하세요.`,

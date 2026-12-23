@@ -7,6 +7,7 @@
  * - 실루엣 가독성 점수(0..100) 및 단조 개선 교정 포즈(suggestSilhouetteRefinementPose) 산출
  */
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 import {
   buildWebtoonAnatomyPose,
   projectAnatomyForeshortening,
@@ -421,7 +422,7 @@ export function auditPoseBalanceAndSilhouette(
         clearancePx,
         screenPoint: { x: joint2D.screenX, y: joint2D.screenY },
         severity: clearancePx < -4 ? "error" : "warn",
-        messageKo: `${JOINT_LABELS_KO[jointId]}이(가) 몸통 윤곽선 안쪽으로 파묻혀 실루엣이 뭉개진다(여유 ${Math.round(clearancePx * 10) / 10}px).`,
+        messageKo: resolveJosa(`${JOINT_LABELS_KO[jointId]}이(가) 몸통 윤곽선 안쪽으로 파묻혀 실루엣이 뭉개진다(여유 ${Math.round(clearancePx * 10) / 10}px).`),
       });
     }
   }
@@ -456,7 +457,7 @@ export function auditPoseBalanceAndSilhouette(
             y: (a2D.screenY + b2D.screenY) * 0.5,
           },
           severity: reportedGap <= 6 ? "error" : "warn",
-          messageKo: `${JOINT_LABELS_KO[jointA]}과(와) ${JOINT_LABELS_KO[jointB]}이(가) 화면에서 ${Math.round(reportedGap * 10) / 10}px 간격으로 어색하게 스친다(접선 충돌).`,
+          messageKo: resolveJosa(`${JOINT_LABELS_KO[jointA]}과(와) ${JOINT_LABELS_KO[jointB]}이(가) 화면에서 ${Math.round(reportedGap * 10) / 10}px 간격으로 어색하게 스친다(접선 충돌).`),
         });
       }
     }

@@ -27,6 +27,7 @@
 
 import { EncryptedPDFError, PDFDocument, degrees } from "pdf-lib";
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 import {
   buildPdfOutputPlan,
   buildPdfSplitPlans,
@@ -100,12 +101,12 @@ async function loadDocument(bytes: Uint8Array, name: string): Promise<PDFDocumen
     if (error instanceof EncryptedPDFError) {
       throw new PdfWorkbenchLoadError(
         "encrypted",
-        `"${name}"은(는) 암호가 걸려 있어 열 수 없어요. 암호를 해제한 PDF로 다시 시도해 주세요.`,
+        resolveJosa(`"${name}"은(는) 암호가 걸려 있어 열 수 없어요. 암호를 해제한 PDF로 다시 시도해 주세요.`),
       );
     }
     throw new PdfWorkbenchLoadError(
       "invalid",
-      `"${name}"을(를) PDF로 읽지 못했어요. 파일이 손상됐거나 PDF가 아닐 수 있어요.`,
+      resolveJosa(`"${name}"을(를) PDF로 읽지 못했어요. 파일이 손상됐거나 PDF가 아닐 수 있어요.`),
     );
   }
 }

@@ -20,6 +20,7 @@ import { ASSIST_DEFAULT_MODEL_ID, assistModelSupportsEffort } from "@/shared/ai/
 import { resolveAssistRequestModel } from "@/shared/ai/assist/assist-protocol";
 import { resolveAssistRoute, type AssistRoute } from "@/shared/ai/assist/assist-route";
 import { assistCreate } from "@/shared/ai/assist/assist-transport";
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 
 import {
   buildBgmPlacementPrompt,
@@ -336,7 +337,7 @@ export async function runAssistPlotSummaryAndSynopsis(
   } catch (error) {
     if (options.fallbackOnError !== false && !options.signal?.aborted) {
       return {
-        plotSummaryKo: `${input.characters.join("·")}이(가) ${input.premise} 속에서 결정적 전환점을 맞이하는 회차.`,
+        plotSummaryKo: resolveJosa(`${input.characters.join("·")}이(가) ${input.premise} 속에서 결정적 전환점을 맞이하는 회차.`),
         synopsisDraftKo: `[로그라인] ${input.premise}\n[줄거리] ${input.characters.join(", ")} 중심의 ${input.tone} 서사.`,
       };
     }

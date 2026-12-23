@@ -1,7 +1,7 @@
 import {
   compareCreatorMarketplaceSemver,
   isCreatorMarketplaceSemver,
-} from "@/shared/lib/creator-marketplace-semver";
+} from "@/shared/lib/creator-marketplace-semver"; import { resolveJosa } from "@/shared/lib/resolve-josa";
 
 /**
  * Local-first package contract shared by Studio assets, brushes, filters, palettes,
@@ -800,7 +800,7 @@ export function resolveStudioMarketplaceImport(
       status: "update",
       recommendedAction: "update",
       installedVersion: installed.version,
-      message: `이 기기의 패키지를 ${installed.version}에서 ${pkg.version}(으)로 업데이트할 수 있어요.`,
+      message: resolveJosa(`이 기기의 패키지를 ${installed.version}에서 ${pkg.version}(으)로 업데이트할 수 있어요.`),
     };
   }
   if (versionComparison < 0) {

@@ -17,6 +17,7 @@ import {
 } from "./production-batch-schedule-model";
 import { hubText } from "./production-hub-text";
 import { formatI18nTemplate } from "@/shared/lib/i18n-bilingual-copy";
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 
 const INITIAL_MANAGED_EPISODES: readonly ManagedEpisodeEntry[] = [
   {
@@ -169,7 +170,7 @@ export function ProductionBatchScheduleSuite() {
       },
     ]);
     setStatusMessage(
-      `특별 회차 '${specialTitle}'을(를) 기준 회차 ${specialPlacement === "before" ? "앞" : "뒤"}에 배치했어요.`,
+      resolveJosa(`특별 회차 '${specialTitle}'을(를) 기준 회차 ${specialPlacement === "before" ? "앞" : "뒤"}에 배치했어요.`),
     );
   };
 

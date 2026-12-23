@@ -1,3 +1,4 @@
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 import {
   rankCreatorRoleTasks,
   type CreatorRoleTaskReason,
@@ -111,12 +112,12 @@ function blockerPhrase(blocker: RoleTodayBlocker): string {
       return "앞 공정 정보를 찾을 수 없음";
     case "blocked":
       return blocker.blockedReason
-        ? `앞 공정 '${blocker.title}'이(가) 멈춰 있음 (${blocker.blockedReason})`
-        : `앞 공정 '${blocker.title}'이(가) 차단 상태로 멈춰 있음`;
+        ? resolveJosa(`앞 공정 '${blocker.title}'이(가) 멈춰 있음 (${blocker.blockedReason})`)
+        : resolveJosa(`앞 공정 '${blocker.title}'이(가) 차단 상태로 멈춰 있음`);
     case "in-progress":
-      return `앞 공정 '${blocker.title}'이(가) 아직 진행 중`;
+      return resolveJosa(`앞 공정 '${blocker.title}'이(가) 아직 진행 중`);
     case "not-started":
-      return `앞 공정 '${blocker.title}'이(가) 아직 시작 전`;
+      return resolveJosa(`앞 공정 '${blocker.title}'이(가) 아직 시작 전`);
     default:
       return "앞 공정이 끝나지 않음";
   }

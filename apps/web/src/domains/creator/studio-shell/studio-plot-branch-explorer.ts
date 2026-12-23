@@ -5,6 +5,7 @@
  * 작품 스토리 바이블(캐릭터·로어북) 문맥을 결합해 3갈래 전개 분기(정공법 직진 / 역발상 반전 / 감정선 서스펜스),
  * 예상 독자 반응 댓글, 4컷 콘티 비트를 즉시 산출하는 로컬 결정론적 기획 엔진.
  */
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 import type { StudioStoryBeat } from "../planning/storyboard-planner";
 import type { StoryBibleMatchedContextItem } from "./studio-ai-story-bible-bridge";
 
@@ -84,7 +85,7 @@ export function buildThreeWayPlotBranches(options: {
       sceneId: "scene:branch-direct",
       order: 1,
       kind: "action",
-      summary: `[미디엄 더치앵글] ${leadKo}이(가) 망설임 없이 핵심 장애물 정면으로 발을 내딛는다.`,
+      summary: resolveJosa(`[미디엄 더치앵글] ${leadKo}이(가) 망설임 없이 핵심 장애물 정면으로 발을 내딛는다.`),
       dialogue: "",
       characterIds: [],
       locationId: null,
@@ -127,7 +128,7 @@ export function buildThreeWayPlotBranches(options: {
       sceneId: "scene:branch-twist",
       order: 1,
       kind: "dialogue",
-      summary: `[오버더숄더] ${leadKo}이(가) 상대의 말 속 모순을 짚어내며 공기 흐름이 급변한다.`,
+      summary: resolveJosa(`[오버더숄더] ${leadKo}이(가) 상대의 말 속 모순을 짚어내며 공기 흐름이 급변한다.`),
       dialogue: `${leadKo}: "방금 그 말… 당신이 어떻게 알고 있지?"`,
       characterIds: [],
       locationId: null,
@@ -204,7 +205,7 @@ export function buildThreeWayPlotBranches(options: {
       badgeEn: "Branch A · Direct Escalation",
       titleKo: `${leadKo}의 정면 승부로 쾌감을 당기는 전개`,
       titleEn: `Proactive confrontation led by ${leadEn}`,
-      openingHookKo: `첫 컷부터 ${anchorKo}의 위기 한복판에 ${leadKo}을(를) 세워 3초 안에 목표를 선명히 각인`,
+      openingHookKo: resolveJosa(`첫 컷부터 ${anchorKo}의 위기 한복판에 ${leadKo}을(를) 세워 3초 안에 목표를 선명히 각인`),
       openingHookEn: `Drop ${leadEn} straight into the crisis at ${anchorEn} within the first scroll`,
       midpointTurnKo: "회피 대신 정면 돌파를 택하면서 판의 주도권을 단숨에 빼앗음",
       midpointTurnEn: "Seize momentum at the midpoint through an irreversible bold move",

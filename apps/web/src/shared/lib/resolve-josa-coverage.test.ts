@@ -1,0 +1,136 @@
+import { readdirSync, readFileSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+import ts from "typescript";
+import { describe, expect, it } from "vitest";
+
+/**
+ * 이름이나 숫자 뒤에 «은(는)»처럼 조사 두 벌을 적으면 화면에 그대로 보인다. 새로 적은 곳이 resolveJosa를 거치는지
+ * 소스에서 확인한다. 걸리면 문장 전체를 resolveJosa(`…`)로 감싸거나, 앞말이 늘 영문이면 조사가 필요 없게 고쳐 쓴다.
+ */
+
+const SRC_ROOT = fileURLToPath(new URL("../../", import.meta.url));
+const PACKAGES_ROOT = fileURLToPath(new URL("../../../../../packages/", import.meta.url));
+const JOSA_MARK = /은\(는\)|는\(은\)|이\(가\)|가\(이\)|을\(를\)|를\(을\)|과\(와\)|와\(과\)|\(으\)로|으로\(로\)|로\(으로\)/gu;
+
+/** 이 함수에 넘긴 글은 이름을 채운 뒤 resolveJosa를 거친다. */
+const RESOLVING_CALLS: ReadonlySet<string> = new Set([
+  "resolveJosa", "formatI18nTemplate", "frozenStatus2Text", "frozenStatus3Text", "frozenStatus4Text", "frozenStatus5Text",
+]);
+
+const SHARED_FILLER = "shared/lib/i18n-bilingual-copy.ts";
+/** «{name}을(를)»로 적어 둔 문구 표 → 이름을 채우면서 resolveJosa를 부르는 파일. */
+const COPY_TABLES: Readonly<Record<string, string>> = {
+  "domains/creator/ai/reference-palette/studio-reference-palette-i18n.ts": "shared/lib/i18n-core.ts",
+  "domains/creator/planning/studio-story-seed.ts": "domains/creator/planning/studio-story-seed.ts",
+  "domains/creator/production-hub/quality-gaps/font-license-ledger-model.ts": SHARED_FILLER,
+  "domains/creator/production-hub/quality-gaps/soft-lock-presence-model.ts": SHARED_FILLER,
+  "domains/creator/production-hub/role-division/cut-slice-partition-stitch.ts": SHARED_FILLER,
+  "domains/creator/status-i18n/studio-collaboration-publish-status-i18n.ts": "domains/creator/status-i18n/studio-collaboration-publish-status-i18n.ts",
+  "domains/creator/status-i18n/studio-producer-error-i18n-bible.ts": "domains/creator/status-i18n/studio-producer-error-i18n-bible.ts",
+  "domains/creator/status-i18n/studio-producer-error-i18n-exports-raster.ts": "domains/creator/status-i18n/studio-producer-error-i18n-exports-raster.ts",
+  "domains/creator/status-i18n/studio-producer-error-i18n-publish.ts": "domains/creator/status-i18n/studio-producer-error-i18n-publish.ts",
+  "domains/creator/status-i18n/studio-producer-error-i18n-storyworld.ts": "domains/creator/status-i18n/studio-producer-error-i18n-storyworld.ts",
+  "domains/creator/status-i18n/studio-producer-error-i18n.ts": "domains/creator/status-i18n/studio-producer-error-i18n.ts",
+  "domains/creator/status-i18n/studio-viewport-chrome-status-i18n.ts": "domains/creator/status-i18n/studio-viewport-chrome-status-i18n.ts",
+  "domains/creator/studio-authoring-tools-status-i18n.ts": "domains/creator/studio-authoring-tools-status-i18n.ts",
+  "domains/creator/studio-media-poser-status-i18n.ts": "domains/creator/status-i18n/studio-media-poser-status-i18n-core.ts",
+};
+
+/** 일부러 두 벌을 남긴 곳. 까닭과 함께 적고, 적힌 개수보다 늘지 못한다. */
+const LEFT_ON_PURPOSE: Readonly<Record<string, { readonly atMost: number; readonly reason: string }>> = {
+  "shared/lib/resolve-josa.ts": { atMost: 11, reason: "바꿀 표기를 적은 표" },
+  "domains/creator-resources/resource-status-i18n.ts": { atMost: 1, reason: "검색어가 다른 태그에 있어 TranslatedQueryNotice가 검색어와 함께 푼다" },
+  "domains/creator/editorial-remix/channel-drafts/distribution-quality.ts": { atMost: 4, reason: "작가 글에 남은 표기를 알려 주는 설명" },
+  "domains/creator/editorial-remix/lenses/continuity-term-guard.ts": { atMost: 6, reason: "작가 글에서 찾아낸 표기와 견주는 값" },
+  "domains/creator/layer/StudioLayerNavigator.tsx": { atMost: 1, reason: "레이어 목록을 고치는 작업에서 함께 바꾼다" },
+};
+
+interface Finding {
+  readonly file: string;
+  readonly line: number;
+  readonly copy: string;
+  /** «{name}» 자리표 바로 뒤라서 문구 표가 풀어 줄 수 있는 글. */
+  readonly placeholder: boolean;
+}
+
+function sourceFiles(root: string): string[] {
+  return readdirSync(root, { recursive: true, encoding: "utf8" })
+    .map((file) => file.split(path.sep).join("/"))
+    .filter((file) => /\.tsx?$/u.test(file) && !/\.(?:test|spec)\.tsx?$|\.d\.ts$|(?:^|\/)(?:node_modules|dist|__tests__)\//u.test(file));
+}
+
+function isCopy(node: ts.Node): boolean {
+  return ts.isStringLiteralLike(node) || ts.isTemplateHead(node) || ts.isTemplateMiddle(node) || ts.isTemplateTail(node) || ts.isJsxText(node);
+}
+
+/** 두 벌 조사가 적힌 글 가운데 resolveJosa를 거치지 않는 것. 주석은 보지 않는다. */
+function unresolvedJosa(file: string, source: string): Finding[] {
+  const tree = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true, file.endsWith("x") ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
+  const findings: Finding[] = [];
+  const visit = (node: ts.Node, resolved: boolean): void => {
+    if (isCopy(node) && !resolved) {
+      const start = node.getStart(tree, false);
+      for (const match of source.slice(start, node.getEnd()).matchAll(JOSA_MARK)) {
+        const at = start + match.index;
+        findings.push({
+          file,
+          line: tree.getLineAndCharacterOfPosition(at).line + 1,
+          copy: source.slice(Math.max(start, at - 24), at + match[0].length + 12).replace(/\s+/gu, " "),
+          placeholder: ts.isStringLiteralLike(node) && /\}[\s"'”’»]*$/u.test(source.slice(start, at).replaceAll("\\", "")),
+        });
+      }
+    }
+    const resolves = ts.isCallExpression(node) && ts.isIdentifier(node.expression) && RESOLVING_CALLS.has(node.expression.text);
+    ts.forEachChild(node, (child) => visit(child, resolved || resolves));
+  };
+  visit(tree, false);
+  return findings;
+}
+
+function scan(root: string): Finding[] {
+  return sourceFiles(root).flatMap((file) => {
+    const source = readFileSync(path.join(root, file), "utf8");
+    return source.search(JOSA_MARK) < 0 ? [] : unresolvedJosa(file, source);
+  });
+}
+
+const describeFinding = ({ file, line, copy }: Finding) => `${file}:${line} …${copy}…`;
+
+describe("두 벌 조사가 화면까지 가지 않게 막기", () => {
+  it("감싸지 않은 템플릿·이어 붙인 글·JSX 글을 찾아낸다", () => {
+    const source = [
+      "const a = `${name}을(를) 옮겼어요`;",
+      "const b = resolveJosa(`${name}을(를) 옮겼어요`);",
+      "const c = field.ko + \"을(를) 적어 주세요\";",
+      "const d = <p>{name}이(가) 없어요</p>;",
+      "const e = <p>{resolveJosa(`${name}이(가) 없어요`)}</p>;",
+      "const f = formatI18nTemplate(bt(\"{name}을(를) 옮기기\", \"Move {name}\"), { name });",
+      "const g = \"“{name}”은(는) 없어요\"; // 은(는)은 주석에 적어도 된다",
+    ].join("\n");
+    expect(unresolvedJosa("sample.tsx", source).map(({ line, placeholder }) => [line, placeholder]))
+      .toEqual([[1, false], [3, false], [4, false], [7, true]]);
+  });
+
+  it("웹 소스의 두 벌 조사는 모두 resolveJosa를 거친다", () => {
+    const left = new Map<string, number>();
+    const unresolved = scan(SRC_ROOT).filter((finding) => {
+      if (finding.placeholder && COPY_TABLES[finding.file]) return false;
+      const count = (left.get(finding.file) ?? 0) + 1;
+      left.set(finding.file, count);
+      return count > (LEFT_ON_PURPOSE[finding.file]?.atMost ?? 0);
+    });
+    expect(unresolved.map(describeFinding)).toEqual([]);
+  });
+
+  it("문구 표를 푸는 파일은 이름을 채운 뒤 resolveJosa를 부른다", () => {
+    for (const resolver of new Set(Object.values(COPY_TABLES))) {
+      expect(readFileSync(path.join(SRC_ROOT, resolver), "utf8"), resolver).toContain("resolveJosa(");
+    }
+  });
+
+  it("resolveJosa를 부를 수 없는 packages에는 두 벌 조사를 적지 않는다", () => {
+    expect(scan(PACKAGES_ROOT).map(describeFinding)).toEqual([]);
+  });
+});

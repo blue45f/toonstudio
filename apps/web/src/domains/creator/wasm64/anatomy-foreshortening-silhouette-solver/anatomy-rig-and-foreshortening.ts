@@ -2,6 +2,7 @@
  * Wave 118 — 17-관절 웹툰 해부학 리깅 · ROM 가동 범위 감사 · 핀홀 3D 원근 단축(Foreshortening) 투영기.
  */
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 import {
   ANATOMY_JOINT_IDS,
   DEG_TO_RAD,
@@ -237,7 +238,7 @@ export function auditJointRangeOfMotion(angles: AnatomyPoseAngles): JointRomAudi
         maxDeg,
         severity: isHyper ? "error" : "warn",
         messageKo: isHyper
-          ? `${labelKo}이(가) ${Math.round(rawDeg * 10) / 10}°로 역꺾임 상태다(허용 ${minDeg}°~${maxDeg}°).`
+          ? resolveJosa(`${labelKo}이(가) ${Math.round(rawDeg * 10) / 10}°로 역꺾임 상태다(허용 ${minDeg}°~${maxDeg}°).`)
           : `${labelKo} 각도(${Math.round(rawDeg * 10) / 10}°)가 해부학 하한(${minDeg}°)을 벗어났다.`,
       });
     } else if (rawDeg > maxDeg + 1e-6) {

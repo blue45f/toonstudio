@@ -7,6 +7,8 @@
  * - JSON 및 시맨틱 HTML5(`article`/`figure`/`figcaption`/`details`/`dl`) 내보내기를 제공한다.
  */
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 export type AltTextLocale = "ko" | "en";
 export type WebtoonPanelRole = "establishing" | "dialogue" | "action" | "reaction" | "narration" | "cliffhanger";
 export type WebtoonCameraShot = "wide" | "medium" | "closeup" | "extreme-closeup" | "bird-eye" | "low-angle";
@@ -250,12 +252,12 @@ function formatCharacterClause(
     const moodParts = [emotion, expression].filter(Boolean);
     const moodText = moodParts.length > 0 ? `${moodParts.join("·")} 표정으로 ` : "";
     if (action) {
-      return `${lead}이(가) ${moodText}${action}.`;
+      return resolveJosa(`${lead}이(가) ${moodText}${action}.`);
     }
     if (moodParts.length > 0) {
-      return `${lead}이(가) ${moodParts.join("·")} 감정을 드러낸다.`;
+      return resolveJosa(`${lead}이(가) ${moodParts.join("·")} 감정을 드러낸다.`);
     }
-    return `${lead}이(가) 장면에 등장한다.`;
+    return resolveJosa(`${lead}이(가) 장면에 등장한다.`);
   }
 
   const moodParts = [emotion, expression].filter(Boolean);
@@ -289,7 +291,7 @@ function formatDialogueClause(
       return `${BUBBLE_VERBS[style].ko}: "${quote}".`;
     }
     const attributed = speaker || "화자";
-    return `${attributed}이(가) ${BUBBLE_VERBS[style].ko}: "${quote}".`;
+    return resolveJosa(`${attributed}이(가) ${BUBBLE_VERBS[style].ko}: "${quote}".`);
   }
 
   if (style === "narration" || style === "caption") {

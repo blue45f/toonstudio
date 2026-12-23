@@ -15,7 +15,7 @@ import { StudioProjectCenterDisabledGuidance } from "../planning/StudioProjectCe
 import { StudioSurfaceState } from "../workspace/StudioSurfaceState";
 import { frozenStatus5Text } from "../status-i18n/studio-viewport-chrome-status-i18n";
 
-import { cn } from "@/shared/lib/utils";
+import { cn } from "@/shared/lib/utils"; import { resolveJosa } from "@/shared/lib/resolve-josa";
 
 const StudioFileControlCenter = lazy(async () => {
   const module = await import("../StudioFileControlCenter");
@@ -640,7 +640,7 @@ export function StudioProjectCenterSearch(): ReactElement {
     setAnnouncement(
       removing
         ? `‘${action.label}’ 즐겨찾기를 해제했어요.`
-        : `‘${action.label}’을(를) 즐겨찾기에 추가했어요.`,
+        : resolveJosa(`‘${action.label}’을(를) 즐겨찾기에 추가했어요.`),
     );
   }, []);
 

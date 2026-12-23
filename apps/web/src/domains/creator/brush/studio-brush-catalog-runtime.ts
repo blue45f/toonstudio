@@ -1,4 +1,5 @@
 /** Lazy, exact materialization of V6 catalogue selections. */
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 import {
   brushStudioV6ActiveNodes,
   BRUSH_STUDIO_V6_RECIPES,
@@ -70,7 +71,7 @@ function selectionBlockForProgram(
     licenseProfile: plan.licenseProfile,
     blockedNodeIds: plan.blockedNodeIds,
     blockedNodes: plan.blockedNodes,
-    reason: `${program.name}은(는) 현재 라이선스 프로필에서 제공되지 않는 재료를 사용해요: ${plan.blockedNodeIds.join(", ")}`,
+    reason: resolveJosa(`${program.name}은(는) 현재 라이선스 프로필에서 제공되지 않는 재료를 사용해요: ${plan.blockedNodeIds.join(", ")}`),
   });
   BLOCK_BY_CATALOG_ID.set(catalogId, block);
   return block;

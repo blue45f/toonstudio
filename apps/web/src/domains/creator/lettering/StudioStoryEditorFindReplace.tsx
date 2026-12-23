@@ -75,6 +75,7 @@ import { StudioStoryEditorBalloonActionBar } from "./StudioStoryEditorBalloonAct
 import { StudioStoryScriptSeedSection } from "./StudioStoryScriptSeedSection";
 
 import { cn } from "@/shared/lib/utils";
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 
 export interface StudioStoryEditorFindReplaceProps {
   readonly pages: readonly DialoguePageLike[];
@@ -192,7 +193,7 @@ export function StudioStoryEditorFindReplace({
     const nextPages = replaceSingleStoryMatch(pages, activeMatch, replaceText);
     if (nextPages === pages) return;
     captureUndo();
-    setStatusMessage(`${activeMatch.pageIndex + 1}페이지 대사 1건을 "${replaceText}"(으)로 바꿨어요.`);
+    setStatusMessage(resolveJosa(`${activeMatch.pageIndex + 1}페이지 대사 1건을 "${replaceText}"(으)로 바꿨어요.`));
     onApplyPages(nextPages, { replacedCount: 1 });
   }, [captureUndo, activeMatch, disabled, onApplyPages, pages, replaceText]);
 

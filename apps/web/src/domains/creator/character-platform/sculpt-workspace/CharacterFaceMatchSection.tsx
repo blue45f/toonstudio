@@ -37,6 +37,7 @@ import { findCharacterSlotEntry } from "./character-sculpt-catalog";
 import type { CharacterShaperBinding } from "./character-sculpt-ui-contract";
 
 import { cn } from "@/shared/lib/utils";
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 
 const INDEX = faceMatchIndex as CharacterFaceMatchIndex;
 type Style = keyof typeof FACE_MATCH_STYLE_LABELS;
@@ -185,7 +186,7 @@ export function CharacterFaceMatchSection({ file, binding }: CharacterFaceMatchS
     const result = binding.commitEntries(toApply, faceMatchApplyLabel(toApply));
     const skipped = result.skipped.map((item) => findCharacterSlotEntry(item.entryId)?.label ?? item.entryId);
     const message = result.ok
-      ? `${result.applied.length}개 파츠를 한 번에 적용했어요. 실행 취소 한 번이면 모두 되돌아가요.${skipped.length > 0 ? ` 이 모델에서 못 쓰는 ${skipped.join(", ")}은(는) 건너뛰었어요.` : ""}`
+      ? resolveJosa(`${result.applied.length}개 파츠를 한 번에 적용했어요. 실행 취소 한 번이면 모두 되돌아가요.${skipped.length > 0 ? ` 이 모델에서 못 쓰는 ${skipped.join(", ")}은(는) 건너뛰었어요.` : ""}`)
       : result.reason ?? "지금은 적용할 수 없어요.";
     setApplied(message);
     setStatus(message);
@@ -356,7 +357,7 @@ function CategoryChoice({
       ) : null}
       <label className="mt-1.5 inline-flex min-h-11 cursor-pointer items-center gap-1.5 text-xs font-semibold text-fg-2">
         <input type="radio" name={name} checked={selected === null} onChange={() => onSelect(null)} className="accent-[var(--color-accent)]" />
-        {category.label}은(는) 그대로 두기
+        {resolveJosa(`${category.label}은(는) 그대로 두기`)}
       </label>
     </fieldset>
   );

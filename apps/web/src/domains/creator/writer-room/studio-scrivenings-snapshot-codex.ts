@@ -10,6 +10,7 @@
  *   폐기·격리 설정 언급 시 즉시 경고를 발생시킨다.
  */
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 import type {
   CharacterVoiceProfile,
   SpeechRegister,
@@ -602,9 +603,9 @@ export function scanTextForCodexMatches(
       const isRetired = out.entity.status === "deprecated" || out.entity.status === "quarantined";
       const warningKo =
         out.entity.status === "deprecated"
-          ? `폐기된 설정 '${out.entity.canonical}'이(가) 대본에 언급됐어요.`
+          ? resolveJosa(`폐기된 설정 '${out.entity.canonical}'이(가) 대본에 언급됐어요.`)
           : out.entity.status === "quarantined"
-            ? `격리된 설정 '${out.entity.canonical}'이(가) 대본에 언급됐어요.`
+            ? resolveJosa(`격리된 설정 '${out.entity.canonical}'이(가) 대본에 언급됐어요.`)
             : null;
       candidates.push(
         Object.freeze({

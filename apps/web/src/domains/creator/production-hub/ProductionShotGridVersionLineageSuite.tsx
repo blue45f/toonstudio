@@ -17,6 +17,7 @@ import {
 } from "./production-shotgrid-version-lineage-model";
 import { hubText } from "./production-hub-text";
 import { formatI18nTemplate } from "@/shared/lib/i18n-bilingual-copy";
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 
 const COMPARE_MODE_LABELS: Readonly<Record<ShotGridReviewCompareMode, string>> = {
   "side-by-side": "나란히 대조 (Side-by-Side)",
@@ -85,7 +86,7 @@ export function ProductionShotGridVersionLineageSuite() {
       return;
     }
     setVersions(result.versions);
-    setStatusFeedback(`버전 상태를 '${SHOTGRID_STATUS_META[nextStatus].labelKo}'(으)로 변경했어요.`);
+    setStatusFeedback(resolveJosa(`버전 상태를 '${SHOTGRID_STATUS_META[nextStatus].labelKo}'(으)로 변경했어요.`));
   };
 
   const handleAppendVersion = () => {

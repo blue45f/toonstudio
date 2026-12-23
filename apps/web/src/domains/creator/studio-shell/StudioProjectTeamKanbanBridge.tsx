@@ -16,6 +16,7 @@ import { useCallback, useEffect, useId, useMemo, useState } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 import Link from "@/shared/navigation/router-link";
 
 import {
@@ -205,7 +206,7 @@ export function StudioProjectTeamKanbanBridge({
       if (stageMeta) {
         setLastAnnouncement(
           bt(
-            `${stageMeta.ko} 상태를 '${statusMeta.ko}'(으)로 저장했어요.`,
+            resolveJosa(`${stageMeta.ko} 상태를 '${statusMeta.ko}'(으)로 저장했어요.`),
             `Updated ${stageMeta.en} to ${statusMeta.en}.`,
           ),
         );

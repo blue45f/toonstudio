@@ -455,7 +455,7 @@ export function buildStoryBeats(theme: DailyTheme, mode: DirectingMode): StoryBe
       id: "clue",
       label: "2컷",
       title: "평범해 보이는 단서",
-      body: `${theme.object}을(를) 장면 안에 놓아요. ${mode.beatDirectives[1]}`,
+      body: resolveJosa(`${theme.object}을(를) 장면 안에 놓아요. ${mode.beatDirectives[1]}`),
     },
     {
       id: "shift",

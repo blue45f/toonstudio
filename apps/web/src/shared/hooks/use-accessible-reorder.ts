@@ -17,6 +17,8 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from "react";
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 export type AccessibleReorderOrientation = "horizontal" | "vertical";
 export type AccessibleReorderMode = "pointer" | "keyboard";
 export type AccessibleReorderItemVisualState = "idle" | "grabbed" | "dragging" | "drop-target";
@@ -317,9 +319,9 @@ export function useAccessibleReorder<TId extends string = string>(
             toIndex: session.targetIndex,
             mode: "pointer",
           });
-          setAnnouncement(`${label}을(를) ${session.targetIndex + 1}번 위치로 옮겼어요.`);
+          setAnnouncement(resolveJosa(`${label}을(를) ${session.targetIndex + 1}번 위치로 옮겼어요.`));
         } else {
-          setAnnouncement(`${label}을(를) 원래 ${session.originIndex + 1}번 위치에 두었어요.`);
+          setAnnouncement(resolveJosa(`${label}을(를) 원래 ${session.originIndex + 1}번 위치에 두었어요.`));
         }
       };
 
@@ -369,7 +371,7 @@ export function useAccessibleReorder<TId extends string = string>(
         publishState({ activeId: id, originIndex: index, targetIndex: index, mode: "keyboard" });
         const directionHint = axis === "horizontal" ? "좌우 방향키" : "위아래 방향키";
         setAnnouncement(
-          `${label}을(를) 집었어요. 현재 ${total}개 중 ${index + 1}번 위치예요. ${directionHint}로 옮기고 Space나 Enter로 놓거나 Esc로 취소하세요.`
+          resolveJosa(`${label}을(를) 집었어요. 현재 ${total}개 중 ${index + 1}번 위치예요. ${directionHint}로 옮기고 Space나 Enter로 놓거나 Esc로 취소하세요.`)
         );
         return;
       }
@@ -390,9 +392,9 @@ export function useAccessibleReorder<TId extends string = string>(
         publishState(null);
         if (targetIndex !== originIndex) {
           currentOptions.onReorder({ id, fromIndex: originIndex, toIndex: targetIndex, mode: "keyboard" });
-          setAnnouncement(`${label}을(를) ${targetIndex + 1}번 위치에 놓았어요.`);
+          setAnnouncement(resolveJosa(`${label}을(를) ${targetIndex + 1}번 위치에 놓았어요.`));
         } else {
-          setAnnouncement(`${label}을(를) 원래 ${originIndex + 1}번 위치에 두었어요.`);
+          setAnnouncement(resolveJosa(`${label}을(를) 원래 ${originIndex + 1}번 위치에 두었어요.`));
         }
         return;
       }

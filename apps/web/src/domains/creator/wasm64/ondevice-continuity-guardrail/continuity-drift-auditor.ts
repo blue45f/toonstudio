@@ -7,6 +7,7 @@
  *  작가 과거 회차 기반 비례 z-score·상대 신장 / 장면 내 소품 회귀 / 장면 내 의상 불일치)
  */
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 import {
   computeCiede2000,
   formatOklchCss,
@@ -567,8 +568,8 @@ export function auditCutContinuityGuardrail(
             characterId: canon.characterId,
             titleKo: `${canon.displayName} 장면 내 의상 불일치`,
             messageKo:
-              `같은 장면(${observation.sceneId}) ${refLabel}의 '${prev.outfitLabel}' 의상이 ` +
-              `장면 전환 없이 '${curr.outfitLabel}'(으)로 바뀌었어요.`,
+              resolveJosa(`같은 장면(${observation.sceneId}) ${refLabel}의 '${prev.outfitLabel}' 의상이 ` +
+              `장면 전환 없이 '${curr.outfitLabel}'(으)로 바뀌었어요.`),
             referenceCut: priorCostume.at,
             citationKo: `동일 장면 ${refLabel} 기준`,
             anchor: costumeAnchor,

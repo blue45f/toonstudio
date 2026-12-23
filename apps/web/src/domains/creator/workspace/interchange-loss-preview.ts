@@ -6,6 +6,8 @@
  * CBZ, PSD bridges, and ordinary raster insertion use the same severity and blocking vocabulary.
  */
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 export type StudioInterchangeLossFormat = "cbz" | "clip" | "ora" | "psd" | "raster";
 
 export type StudioInterchangeLossCategory =
@@ -431,7 +433,7 @@ function colorSpaceFinding(
     ...common,
     severity: "warning",
     gate: "advisory",
-    summary: `${sourceValue}에서 ${resultValue}(으)로 변환돼요.`,
+    summary: `${sourceValue} 색공간에서 ${resultValue} 색공간으로 변환돼요.`,
     detail: "프로필을 변환하거나 지우면서 채도와 명암이 달라질 수 있어요.",
   };
 }
@@ -486,7 +488,7 @@ function editabilityFinding(
       ...common,
       severity: "warning",
       gate: "advisory",
-      summary: `${sourceValue}에서 ${resultValue}(으)로 제한돼요.`,
+      summary: resolveJosa(`${sourceValue}에서 ${resultValue}(으)로 제한돼요.`),
       detail: "원본의 텍스트, 벡터, 레이어를 결과에서 따로 편집하지 못할 수 있어요.",
     };
   }
@@ -494,7 +496,7 @@ function editabilityFinding(
     ...common,
     severity: "notice",
     gate: "advisory",
-    summary: `${sourceValue}가 ${resultValue}(으)로 다시 구성돼요.`,
+    summary: resolveJosa(`${sourceValue}가 ${resultValue}(으)로 다시 구성돼요.`),
     detail: "편집 단위가 늘어나도 원본의 구조가 자동으로 되살아나지는 않아요.",
   };
 }

@@ -12,6 +12,7 @@
 import { BookOpenCheck, Clapperboard, Film, Plus, Save, Trash2, UserRound } from "lucide-react";
 import { Suspense, lazy, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useT } from "@/shared/lib/i18n";
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 import "./storyworld-status-i18n";
 import { projectStoryworldToStudioProjectStory } from "./studio-storyworld-project-projection";
 
@@ -480,7 +481,7 @@ export function StudioStoryworldSettings({ project, onChange, focusRequest }: {
 
         <div className="storyworld-settings-layout">
           <div className="storyworld-settings-list" role="listbox" aria-label={`${KIND_LABELS[kind]} 목록`}>
-            {elements.length === 0 ? <p className="storyworld-settings-hint">아직 {KIND_LABELS[kind]}이(가) 없어요. 위에서 추가하세요.</p> : null}
+            {elements.length === 0 ? <p className="storyworld-settings-hint">{resolveJosa(`아직 ${KIND_LABELS[kind]}이(가) 없어요. 위에서 추가하세요.`)}</p> : null}
             {elements.map((element) => (
               <button
                 aria-selected={selectedId === element.id}

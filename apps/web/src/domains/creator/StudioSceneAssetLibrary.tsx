@@ -1,3 +1,4 @@
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 import { r3c07StatusText } from "./studio-panel-extended-status-i18n";
 import { useId, useRef, useState } from "react";
 
@@ -39,7 +40,7 @@ export function StudioSceneAssetLibrary({ items, onUseItem }: {
     try {
       const used = await onUseItem(item);
       setNotice(used === false ? r3c07StatusText("studio.panelStatus.r3c07.sceneAssetLibrary.assetUnavailable", "현재 캔버스에서는 이 소재를 사용할 수 없어요.")
-        : item.useMode === "open" ? `${item.title} 제작 도구를 열었어요.` : used === true ? `${item.title}을(를) 배치했어요.` : r3c07StatusText("studio.panelStatus.r3c07.sceneAssetLibrary.placementRequested", { title: item.title }, "{title} 배치를 요청했어요. 캔버스와 오류 안내를 확인해 주세요."));
+        : item.useMode === "open" ? `${item.title} 제작 도구를 열었어요.` : used === true ? resolveJosa(`${item.title}을(를) 배치했어요.`) : r3c07StatusText("studio.panelStatus.r3c07.sceneAssetLibrary.placementRequested", { title: item.title }, "{title} 배치를 요청했어요. 캔버스와 오류 안내를 확인해 주세요."));
     } catch (cause: unknown) {
       setNotice(cause instanceof Error ? cause.message : r3c07StatusText("studio.panelStatus.r3c07.sceneAssetLibrary.useFailed", "소재를 사용하지 못했어요."));
     } finally { busyRef.current = false; setPending(null); }

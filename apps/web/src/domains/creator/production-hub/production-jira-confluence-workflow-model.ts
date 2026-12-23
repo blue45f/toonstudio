@@ -4,6 +4,7 @@
  * Confluence 설정집·컬러 스크립트 양방향 스마트 링크 도메인 모델.
  */
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 import type { ShotGridPipelineStep } from "./production-shotgrid-version-lineage-model";
 
 export type WebtoonTicketStatus =
@@ -341,7 +342,7 @@ export function submitWebtoonTicketForPdReview(
     createdAt: submittedAt,
     channels,
     acknowledged: false,
-    message: `[자동 검수 알림] ${input.workerName} 담당자가 '${target.title}' (${target.issueKey}) 작업을 완료하고 ShotGrid 버전 ${versionCode}을(를) 제출했어요. ${target.reporterPdName} PD님의 검수가 필요해요.`,
+    message: resolveJosa(`[자동 검수 알림] ${input.workerName} 담당자가 '${target.title}' (${target.issueKey}) 작업을 완료하고 ShotGrid 버전 ${versionCode}을(를) 제출했어요. ${target.reporterPdName} PD님의 검수가 필요해요.`),
   };
 
   const nextTickets = tickets.map((item) =>
@@ -667,6 +668,6 @@ export const INITIAL_PD_NOTIFICATIONS: readonly PdReviewAutoNotification[] = [
     channels: ["in-app", "push", "webhook"],
     acknowledged: true,
     message:
-      "[자동 검수 알림] 정선우 (메인 선화) 담당자가 '화산귀환 48화 선화·펜터치 요청' (HSGH-4801) 작업을 완료하고 ShotGrid 버전 v002을(를) 제출했어요. 김현준 메인 PD님의 검수가 필요해요.",
+      "[자동 검수 알림] 정선우 (메인 선화) 담당자가 '화산귀환 48화 선화·펜터치 요청' (HSGH-4801) 작업을 완료하고 ShotGrid 버전 v002를 제출했어요. 김현준 메인 PD님의 검수가 필요해요.",
   },
 ];

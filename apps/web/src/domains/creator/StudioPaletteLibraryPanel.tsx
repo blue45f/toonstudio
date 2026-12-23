@@ -29,7 +29,7 @@ import {
   StudioPaletteSqliteRepositoryError,
 } from "./color/palette-sqlite-repository";
 
-import { cx } from "@/shared/lib/cx";
+import { cx } from "@/shared/lib/cx"; import { resolveJosa } from "@/shared/lib/resolve-josa";
 
 import { frozenStatusText } from "./studio-library-export-status-i18n";
 import { resolveStudioPaletteInterchangeErrorFromCause, resolveStudioPaletteInterchangeWarning } from "./status-i18n/studio-producer-error-i18n-palette";
@@ -474,7 +474,7 @@ export function StudioPaletteLibraryPanel({
       if (outcome === "durable" && mountedRef.current) {
         setMessage({
           tone: "success",
-          title: `“${duplicated.name}”을(를) 복제했어요.`,
+          title: resolveJosa(`“${duplicated.name}”을(를) 복제했어요.`),
           details: [`${duplicated.colors.length}색`],
         });
       }
@@ -505,7 +505,7 @@ export function StudioPaletteLibraryPanel({
       if (outcome === "durable" && mountedRef.current) {
         setMessage({
           tone: "success",
-          title: `웹툰 프리셋 “${p.name}”을(를) 저장했어요.`,
+          title: resolveJosa(`웹툰 프리셋 “${p.name}”을(를) 저장했어요.`),
           details: [`${p.colors.length}색`],
         });
       }
