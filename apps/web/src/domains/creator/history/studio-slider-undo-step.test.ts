@@ -11,7 +11,7 @@ const text = { id: "say", type: "text", text: "가나다", x: 0, y: 0, width: 20
 
 /** 실제 커밋 처리기에 슬라이더의 신호를 보낸다. */
 function open() {
-  const page: PageState = { id: "A", elements: [text], bg: "#ffffff", bgGrad: null, canvasH: 1080 };
+  const page: PageState = { id: "A", elements: [text, { ...text, id: "remote" }], bg: "#ffffff", bgGrad: null, canvasH: 1080 };
   const state = {
     activePage: page, pages: [page], elements: page.elements, editorMountedRef: { current: true }, documentSaveInFlightRef: { current: false },
     collaborationAccessRef: { current: { locked: false } }, collaborationLockMessage: () => "locked", bg3dDccSourceRef: { current: null },
@@ -26,7 +26,7 @@ function open() {
   document.body.innerHTML = '<input type="range" id="a"><input type="range" id="b"><button id="c"></button>';
   for (const control of document.body.children) {
     for (const name of ["input", "click"]) control.addEventListener(name, (event) => {
-      if (event instanceof CustomEvent) engine.commit([{ ...text, letterSpacing: event.detail as number }]);
+      if (event instanceof CustomEvent) engine.commit(state.pagesHistoryRef.current[state.pagesHiRef.current]![0]!.elements.map((element) => element.id === text.id ? { ...element, letterSpacing: event.detail as number } as El : element));
     });
   }
   const move = (id: string, value: number) => document.getElementById(id)!.dispatchEvent(new CustomEvent(id === "c" ? "click" : "input", { detail: value, bubbles: true }));
@@ -72,12 +72,25 @@ describe("슬라이더와 되돌리기", () => {
     expect(a).not.toBeNull(); expect(b).not.toBe(a); expect(c).not.toBe(b);
   });
 
-  it("실시간 문서가 있으면 원격 세대와 섞이지 않도록 스냅샷을 합치지 않는다", () => {
+  it("실시간 문서에서도 같은 local drag는 합치고 원격 재조정 세대는 새 단계로 보존한다", () => {
     const { move, steps, state } = open();
     Object.assign(state.studioCrdtDocumentRef, { current: {} });
     move("a", 1); move("a", 2);
-    expect(steps()).toEqual([0, 1, 2]);
-    expect(state.publishStudioCrdtSceneTransition).toHaveBeenCalledTimes(2);
+    expect(steps()).toEqual([0, 2]);
+    // Remote property reconciliation replaces the head with a different authoritative snapshot.
+    const history = state.pagesHistoryRef.current;
+    const remote = { ...history[1]![0]!, elements: history[1]![0]!.elements.map((el) => el.id === "remote" ? { ...el, fill: "#abcdef" } as El : el) };
+    state.pagesHistoryRef.current = [history[0]!, [remote]];
+    Object.assign(state.collaborationAccessRef.current, { documentGeneration: 1 });
+    move("a", 3); move("a", 4);
+    expect(steps()).toEqual([0, 2, 4]);
+    expect(state.pagesHistoryRef.current[1]![0]!.elements[1]).toMatchObject({ fill: "#abcdef" });
+    expect(state.pagesHistoryRef.current[2]![0]!.elements[1]).toMatchObject({ fill: "#abcdef" });
+    expect(state.publishStudioCrdtSceneTransition).toHaveBeenCalledTimes(4);
+    const calls = state.recordStudioHistoryTransition.mock.calls as unknown as [{ coalesceKey: string }][];
+    expect(calls[0]![0].coalesceKey).toBe(calls[1]![0].coalesceKey);
+    expect(calls[2]![0].coalesceKey).not.toBe(calls[1]![0].coalesceKey);
+    expect(calls[2]![0].coalesceKey).toBe(calls[3]![0].coalesceKey);
   });
 
   it("단추를 눌러 바꾼 것은 누를 때마다 한 단계다", () => {

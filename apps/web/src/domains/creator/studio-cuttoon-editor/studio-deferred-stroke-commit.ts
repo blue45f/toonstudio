@@ -3,7 +3,7 @@ import { normalizeStudioProceduralSourceTransition, normalizeStudioProceduralDoc
 import { registerStudioPendingStrokeCommitFlusher } from "./studio-pending-stroke-commit-flusher";
 import { requireStudioDrawingPointerTransport } from "../brush/studio-drawing-pointer-transport";
 import { studioPageCanvasWidth } from "../canvas/studio-page-canvas-size";
-import { studioSliderEditKey } from "../history/studio-slider-edit-key";
+import { noteStudioSliderHistoryHead, planStudioSliderHistoryEdit } from "../history/studio-slider-edit-key";
 import { admitStudioScopedPagesCommit } from "../team-collab/studio-scoped-write-mutation";
 import { studioPageSetCommitAdmissionError, studioPageContentCommitAdmissionError } from "../page/studio-page-set-commit-admission";
 import {
@@ -528,8 +528,7 @@ export function createStudioDeferredStrokeCommitEngine(
       }
     }
     // 슬라이더를 이어서 끄는 중이면 맨 위 단계를 바꿔 끼운다. 그 밖의 일반 커밋은 합치기 체인을 끊는다.
-    const sliderKey = extraPatch || targetPageId || studioCrdtDocumentRef.current ? null : studioSliderEditKey(commitPageId, commitBaseElements, resolved);
-    const sameDrag = sliderKey !== null && sliderKey === coalesceKeyRef.current && currentHistoryIndex > 0 && currentHistoryIndex === currentHistory.length - 1;
+    const { sliderKey, sameDrag } = planStudioSliderHistoryEdit({ control: coalesceKeyRef, pages: commitBasePages, atTip: currentHistoryIndex > 0 && currentHistoryIndex === currentHistory.length - 1, pageId: commitPageId, previous: commitBaseElements, next: resolved, enabled: !extraPatch && !targetPageId });
     coalesceKeyRef.current = null;
     const localNextPages = commitBasePages.map((p) => p.id === commitPageId ? { ...p, ...finalExtraPatch, elements: resolved } : p);
     if (!admitStudioScopedPagesCommit({ owner: collaborationAccessRef, reportError: setError, lockMessage: collaborationLockMessage, previous: commitBasePages, next: localNextPages }) || !publishStudioCrdtSceneTransition(commitBasePages, localNextPages)) return false;
@@ -549,6 +548,7 @@ export function createStudioDeferredStrokeCommitEngine(
     pagesHistoryRef.current = appended.history;
     pagesHiRef.current = appended.historyIndex;
     coalesceKeyRef.current = sliderKey;
+    noteStudioSliderHistoryHead(coalesceKeyRef, appended.history[appended.historyIndex]!);
     if (!sameDrag) recordStudioHistoryJournalPages(1, appended.historyIndex);
     noteStudioHistoryRetention(appended);
     setPagesHistory(appended.history);
