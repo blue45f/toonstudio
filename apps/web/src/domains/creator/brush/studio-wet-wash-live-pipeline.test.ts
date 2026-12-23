@@ -151,6 +151,31 @@ describe("planStudioWetWashLivePipeline", () => {
     expect(rewritten!.carrierPlan).toEqual(rewrittenBatch.carrierPlan);
   });
 
+  it("앞에서부터 다시 바뀌지 않는 dab 수를 알려 주고, 계획을 처음부터 다시 세우면 번호를 바꾼다", () => {
+    const brush = "ink-wash--moxi-bake";
+    const settings = resolveStudioBrushAliasWatercolorPlanSettings(brush, 30);
+    const { points, pressures } = growingStroke(mulberry32(0x57ab), 80);
+    const plan = (count: number) => {
+      const live = planStudioWetWashLivePipeline("stable", {
+        brushId: brush, carrierSeed: CARRIER_SEED,
+        input: { ...granularDraftInput(points.slice(0, count * 2), pressures.slice(0, count)), ...settings },
+      });
+      if (!live) throw new Error("초안 계획이 없습니다.");
+      return { generation: live.generation, stable: live.dabs.slice(0, live.stableDabCount), total: live.dabs.length };
+    };
+    let previous = plan(2);
+    for (let count = 5; count <= 80; count += 3) {
+      const next = plan(count);
+      expect(next.generation).toBe(previous.generation);
+      expect(next.stable.slice(0, previous.stable.length)).toEqual(previous.stable);
+      // 맨 끝은 다음 점이 들어오면 자리를 바꾸는 미리보기 끝점이다.
+      expect(next.total).toBeGreaterThan(next.stable.length);
+      previous = next;
+    }
+    expect(previous.stable.length).toBeGreaterThan(40);
+    expect(plan(40).generation).not.toBe(previous.generation);
+  });
+
   it("delegates wet-texture program lanes to the batch chain (null)", () => {
     const random = mulberry32(0xb100);
     const { points, pressures } = growingStroke(random, 12);

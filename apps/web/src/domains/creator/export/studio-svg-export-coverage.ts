@@ -9,6 +9,7 @@ import {
   svgAlphaMapTextureAsset,
   svgSoftFalloffTextureAsset,
 } from "./studio-svg-export-png";
+import { serializeStudioTexturedStroke } from "./studio-svg-export-textured-stroke";
 import { StudioSvgMarkupChunks } from "./studio-svg-markup-chunks";
 import {
   STUDIO_SVG_R8_STREAMING_RGBA_BYTE_BUDGET,
@@ -21,6 +22,20 @@ import type { NormalizedStudioBrushDynamicsSettings } from "../brush/studio-brus
 import type { StudioDynamicBrushMaterialIdentity } from "../brush/studio-dry-media-dynamic-bridge";
 import type { StudioDynamicBrushCoverageMark } from "../studio-dynamic-brush-coverage-renderer";
 import type { ExportCtx } from "./studio-svg-export-types";
+
+/**
+ * 도장끼리 나눠 쓰는 질감을 한 쪽에 싣는 한도(글자 4Mi개, 약 4MB). 굵은 분필 한 획이 13MB라서, 한도가 없으면 두 획만으로
+ * SVG를 거치는 채우기·페이지 필터·픽셀 선택이 멈춘다.
+ */
+const SHARED_TEXTURE_UTF16_BYTE_LIMIT = 8 * 1_024 * 1_024;
+/** 질감 PNG는 압축하지 않은 RGBA라 텍셀마다 4바이트고, base64 글자는 2바이트로 센다. */
+const UTF16_BYTES_PER_TEXEL = 4 * (4 / 3) * 2;
+
+function svgMaterialAttributes(materialIdentity: StudioDynamicBrushMaterialIdentity | undefined): string {
+  if (!materialIdentity) return "";
+  return (materialIdentity.dryMediaPresetId === "pastel" ? ` data-brush-carrier="soft-pigment-fiber"` : "")
+    + ` data-brush-material="${escapeXml(materialIdentity.brushId)}"`;
+}
 
 export function serializeStudioDynamicCoverageMark(
   ctx: ExportCtx,
@@ -36,14 +51,7 @@ export function serializeStudioDynamicCoverageMark(
   );
   const angleDegrees = mark.angleRadians * 180 / Math.PI;
   const transform = `rotate(${fmtCoverageNumber(angleDegrees)} ${fmtCoverageNumber(mark.x)} ${fmtCoverageNumber(mark.y)})`;
-  const materialAttributes = materialIdentity
-    ? (
-        (materialIdentity.dryMediaPresetId === "pastel"
-          ? ` data-brush-carrier="soft-pigment-fiber"`
-          : "")
-        + ` data-brush-material="${escapeXml(materialIdentity.brushId)}"`
-      )
-    : "";
+  const materialAttributes = svgMaterialAttributes(materialIdentity);
 
   if (
     "ribbon" in mark
@@ -135,7 +143,8 @@ export function serializeStudioDynamicCoverageMark(
     );
   }
 
-  if (mark.texture?.kind === "alpha-map") {
+  // 집계는 그림을 쓰지 않는다. 도장마다 질감 PNG를 만들면 굵은 획 몇 개로 몇 초가 걸리고 용량 한도를 넘는다.
+  if (mark.texture?.kind === "alpha-map" && !ctx.census) {
     const asset = svgAlphaMapTextureAsset(
       ctx,
       mark.texture.alphaMap,
@@ -194,6 +203,24 @@ export function serializeStudioDynamicCoverageMark(
   );
 }
 
+/**
+ * 이 획까지 도장별 질감으로 실으면 한 쪽에 싣는 그림이 한도를 넘는가. 도장마다 질감이 다른 획(`deferred`)은 나눠 쓸 것이
+ * 없으므로 늘 그렇다. 새로 싣는 질감만 센다.
+ */
+function exceedsSharedTextures(ctx: ExportCtx, marks: readonly StudioDynamicBrushCoverageMark[]): boolean {
+  const fresh = new Map<unknown, number>();
+  let deferred = false;
+  for (const { texture } of marks) {
+    if (!texture) return false;
+    const { alphaMap } = texture;
+    deferred ||= alphaMap.deferred === true;
+    if (!ctx.brushTextureAssetsByAlphaMap.has(alphaMap)) fresh.set(alphaMap.revision ?? alphaMap, alphaMap.size ** 2);
+  }
+  let texels = 0;
+  for (const count of fresh.values()) texels += count;
+  return deferred || ctx.brushTextureSerializedUtf16Bytes + texels * UTF16_BYTES_PER_TEXEL > SHARED_TEXTURE_UTF16_BYTE_LIMIT;
+}
+
 export function serializeStudioDynamicCoverageMarks(
   ctx: ExportCtx,
   marks: readonly StudioDynamicBrushCoverageMark[],
@@ -202,6 +229,11 @@ export function serializeStudioDynamicCoverageMarks(
   materialIdentity: StudioDynamicBrushMaterialIdentity | undefined,
 ): string | null {
   if (marks.length === 0) return null;
+  // 섞을 수 없는 색 표기면 null이다. 그런 획은 아래에서 도장마다 싣는다.
+  const flattened = !ctx.census && exceedsSharedTextures(ctx, marks)
+    ? serializeStudioTexturedStroke(ctx, marks, strokeOpacity, boundedFlow, svgMaterialAttributes(materialIdentity))
+    : null;
+  if (flattened) return flattened;
   const initialDefsLength = ctx.defs.length;
   const initialSequence = ctx.seq;
   const initialAssetKeys = new Set(ctx.brushTextureAssets.keys());

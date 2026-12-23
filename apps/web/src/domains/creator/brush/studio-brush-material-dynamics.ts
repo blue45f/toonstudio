@@ -15,14 +15,10 @@ import {
 } from "../workspace/spectral-wgm-mix";
 
 import {
-  normalizeStudioBrushR8TextureGrainSource,
-  type StudioBrushR8TextureGrainSource,
-} from "./studio-brush-r8-grain-asset-contract";
-
-import {
   resolveStudioBrushGrainMovementAnchor,
   studioBrushGrainMovementEntry,
 } from "./studio-brush-grain-movement";
+import { withStudioBrushGrainPattern, type StudioBrushGrainTile } from "./studio-brush-grain-tile";
 
 import {
   applyStudioBrushTextureV1,
@@ -38,6 +34,8 @@ import {
   studioBrushStrokeSecondaryJitterField,
   type StudioBrushInputColorSettings,
 } from "./studio-brush-input-color-dynamics";
+
+import type { StudioBrushR8TextureGrainSource } from "./studio-brush-r8-grain-asset-contract";
 
 export type {
   StudioBrushR8GrainAssetReference,
@@ -130,6 +128,8 @@ export interface StudioBrushGrainSettings {
    * Unknown or malformed sources fail closed to a disabled grain during normalization.
    */
   source?: StudioBrushR8TextureGrainSource | null;
+  /** Texture the stroke carries itself (built-in by name or a small gray image); replaces `source`. */
+  tile?: StudioBrushGrainTile | null;
   /**
    * Optional texture section (brush-textures G1·G2·G3 wiring). When present, the pattern value
    * that used to feed only the legacy alpha-multiply grain is instead combined through
@@ -151,6 +151,8 @@ export interface NormalizedStudioBrushGrainSettings {
   movement?: number;
   /** Present only for a strictly admitted content-addressed R8 paper source. */
   source?: Readonly<StudioBrushR8TextureGrainSource>;
+  /** Present only for a self-contained texture; never together with `source`. */
+  tile?: StudioBrushGrainTile;
   /** Present only when the snapshot authored a texture section. Legacy grain has no key. */
   texture?: NormalizedStudioBrushTextureSettingsV1;
 }
@@ -359,23 +361,11 @@ export function normalizeStudioBrushGrainSettings(
     seed: uint32(source.seed, DEFAULT_GRAIN.seed),
     ...studioBrushGrainMovementEntry(source.movement),
   } satisfies NormalizedStudioBrushGrainSettings;
-  const sourceProperty = ownEnumerableDataProperty(source, "source");
-  let base: NormalizedStudioBrushGrainSettings;
-  if (
-    sourceProperty.status === "absent"
-    || (sourceProperty.status === "data" && sourceProperty.value == null)
-  ) {
-    // Do not add a discriminator for legacy procedural grain. Its canonical JSON is persisted in
-    // authored strokes and must stay byte-for-byte stable.
-    base = procedural;
-  } else if (sourceProperty.status === "poisoned") {
-    base = { ...procedural, amount: 0 };
-  } else {
-    const r8Source = normalizeStudioBrushR8TextureGrainSource(sourceProperty.value);
-    base = r8Source
-      ? { ...procedural, source: r8Source }
-      : { ...procedural, amount: 0 };
-  }
+  const base: NormalizedStudioBrushGrainSettings = withStudioBrushGrainPattern(
+    procedural,
+    ownEnumerableDataProperty(source, "tile"),
+    ownEnumerableDataProperty(source, "source"),
+  );
   // Texture section appended last, under the same fail-closed own-data discipline as `source`:
   // absent/null adds no key (legacy canonical bytes unchanged), a poisoned accessor drops only
   // the texture section (the procedural grain itself stays usable), and a non-record value is
@@ -404,6 +394,11 @@ export function studioBrushGrainUsesR8Texture(
   value?: unknown,
 ): boolean {
   return normalizeStudioBrushGrainSettings(value).source?.kind === "r8-texture-v1";
+}
+
+/** Is an image texture (stored asset or carried tile) switched on? The procedural sampler then stays neutral. */
+export function studioBrushGrainSamplesImage(grain: NormalizedStudioBrushGrainSettings): boolean {
+  return grain.amount > 0 && (grain.source !== undefined || grain.tile !== undefined);
 }
 
 export function studioBrushColorDynamicsIsActive(value?: unknown): boolean {
@@ -699,9 +694,9 @@ export function resolveNormalizedStudioBrushGrainAlphaMultiplierAt(
   settings: NormalizedStudioBrushGrainSettings,
   dabIndex = 0
 ): number {
-  // This helper is the historical procedural sampler. An admitted R8 source must be sampled by an
-  // R8-aware renderer; falling back to unrelated noise would produce divergent replay pixels.
-  if (settings.source?.kind === "r8-texture-v1") return 1;
+  // This helper is the historical procedural sampler. An admitted image texture must be sampled by an
+  // image-aware renderer; falling back to unrelated noise would produce divergent replay pixels.
+  if (settings.source !== undefined || settings.tile !== undefined) return 1;
   if (!settings.texture) {
     // Legacy path, expression-for-expression: texture-less grain stays byte-for-byte identical.
     if (settings.amount <= 0) return 1;
@@ -747,7 +742,7 @@ export function resolveNormalizedStudioBrushFootprintGrainAlphaMultiplierAt(
   precomputedCos?: number,
   precomputedSin?: number,
 ): number {
-  if (settings.source?.kind === "r8-texture-v1") return 1;
+  if (settings.source !== undefined || settings.tile !== undefined) return 1;
   if (!settings.texture && settings.amount <= 0) return 1;
   const x = finiteNumber(centerX, 0);
   const y = finiteNumber(centerY, 0);

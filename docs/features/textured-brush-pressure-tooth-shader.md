@@ -78,8 +78,9 @@
 
 ## 5. 제품 경로에서의 위치
 
-- 이 런타임은 제품의 드라이 미디어 캔버스(`StudioCanonicalVNextDryMediaCanvas.tsx` → `studio-canonical-vnext-dry-media-presentation-controller.ts`)가 쓰는 바로 그 런타임이다. 새 렌더러를 만들지 않았고, 계획이 단계를 선언하면 같은 경로에서 셰이더가 평가한다.
-- 현재 제품 어댑터(`studio-canonical-vnext-dry-media-product-adapter.ts`)는 단계를 싣지 않는다. 그 캔버스는 GPU 프레임이 Canvas 문서 렌더러와 **채널 오차 0**으로 같을 때만 화면 권한을 주는데(`studio-canonical-dry-media-document-parity.ts`), 문서 렌더러는 필압 프로필을 입력 때 이미 적용해 저장하고 GPU LUT·이빨 문턱을 평가하지 않는다. 이 상태에서 단계를 켜면 패리티가 깨져 GPU 프레임이 표시되지 않는다. 켜려면 CPU 기준 렌더러가 같은 단계를 먼저 채택해야 한다(target).
+- 이 런타임은 제품의 드라이 미디어 캔버스(`StudioCanonicalVNextDryMediaCanvas.tsx` → `planning/canonical-vnext-dry-media-presentation-controller.ts`)가 쓰는 바로 그 런타임이다. 새 렌더러를 만들지 않았고, 계획이 단계를 선언하면 같은 경로에서 셰이더가 평가한다.
+- 현재 제품 어댑터(`planning/canonical-vnext-dry-media-product-adapter.ts`)는 단계를 싣지 않는다. 그 캔버스는 GPU 프레임이 Canvas 문서 렌더러와 **채널 오차 0**으로 같을 때만 화면 권한을 주는데(`planning/canonical-dry-media-document-parity.ts`), 문서 렌더러는 필압 프로필을 입력 때 이미 적용해 저장하고 GPU LUT·이빨 문턱을 평가하지 않는다. 이 상태에서 단계를 켜면 패리티가 깨져 GPU 프레임이 표시되지 않는다. 켜려면 CPU 기준 렌더러가 같은 단계를 먼저 채택해야 한다(target).
+- 필압이 종이 질감을 바꾸는 일은 이 단계 없이도 제품에서 동작한다. CPU가 도장마다 질감 깊이를 계산하고, 어댑터는 그 값을 도장의 `grainDepth`에 싣는다([펜 입력으로 바뀌는 질감 깊이](brush-texture-pen-depth.md)). 이 셰이더는 질감을 곱하기만 하므로, 다른 방식으로 섞는 질감은 어댑터에 오기 전에 자격 검사(`canvas/studio-canonical-dry-media-authority.ts`)가 Canvas로 돌린다.
 
 ## 6. 한계와 열린 항목
 

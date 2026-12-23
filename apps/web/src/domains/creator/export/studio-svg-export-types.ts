@@ -272,6 +272,11 @@ export interface SvgExportPageInput {
   groups?: readonly LayerGroup[];
   theme?: SvgExportTheme;
   wetPaperBake?: SvgExportWetPaperBake;
+  /**
+   * 무엇을 그대로 옮길 수 있는지(`skipped`·`elementCount`)만 볼 때 켠다. 젖은 종이를 굽지 않고 브러시 질감 PNG도 만들지
+   * 않으므로 나온 `svg`를 그림으로 쓰면 안 된다. 화면을 그리는 중이나 획을 그을 때마다 부르는 호출자용이다.
+   */
+  census?: boolean;
 }
 
 /**
@@ -324,4 +329,5 @@ export interface ExportCtx {
   /** 젖은 종이 굽기 방식(없으면 "bake")과 이번 내보내기에서 쓴 굽기 작업량(격자 셀 × 스텝). */
   wetPaperBake?: SvgExportWetPaperBake;
   wetPaperCellSteps?: number;
+  census?: boolean;
 }

@@ -4,10 +4,11 @@
  * 결과는 dab 수치 서명으로, 래스터는 색으로 구분하고 항목·셀·픽셀 LRU 상한을 지킨다.
  * 최근 요청·합성 중 결과를 핀해 대칭 획의 재계산 루프를 막고, 하드 상한 거절은 잠시 기억한다.
  * 같은 요청자의 새 입력은 이전 작업에서 빠지고, 언마운트한 소유자는 완료를 다시 게시하지 않는다.
- * 갈필 침착 미리보기는 별도 lazy 캐시이며 최종 결과를 덮어쓰지 않는다.
- * waitForStudioWetPaperBakesIdle은 최종 준비 완료 경계다. 아직 준비되지 않으면 리졸버가 대체 표면을 고른다.
+ * 그리는 동안의 그림은 별도 진행기(`studio-wet-live.ts`)가 맡고 이 캐시를 읽거나 쓰지 않는다.
+ * waitForStudioWetPaperBakesIdle은 최종 준비 완료 경계다. 라이브 그림이 남아 있으면 먼저 끝낸다.
  */
 
+import { finishStudioWetLive, releaseStudioWetLive, resetStudioWetLiveForTests, studioWetLiveSettling } from "./studio-wet-live";
 import { normalizeStudioWetPaperBakeRequestKey, studioWetPaperBakeEnvironmentCacheSuffix } from "./studio-wet-paper-program-ids";
 
 import type { StudioWetPaperEnvironment } from "@toonstudio/contracts/studio-wet-paper-environment";
@@ -590,10 +591,12 @@ function requestBake(
 
 /**
  * 대기 중인 굽기·합성이 모두 끝나면(또는 런타임을 불러오지 못하면) 풀리는 약속. 캡처 준비가 커밋 획이 굽힌
- * 래스터로 그려질 때까지 기다리는 데 쓴다. signal 이 중단되면 거부한다.
+ * 래스터로 그려질 때까지 기다리는 데 쓴다. 아직 번지고 있는 커밋 획은 바로 최종 그림을 쓰게 한다. signal 이
+ * 중단되면 거부한다.
  */
 export function waitForStudioWetPaperBakesIdle(signal?: AbortSignal): Promise<void> {
   if (signal?.aborted) return Promise.reject(signal.reason);
+  finishStudioWetLive();
   if (!studioWetPaperBakesPending()) return Promise.resolve();
   return new Promise<void>((resolve, reject) => {
     const onAbort = (): void => {
@@ -609,9 +612,9 @@ export function waitForStudioWetPaperBakesIdle(signal?: AbortSignal): Promise<vo
   });
 }
 
-/** 대기 중인 굽기·합성이 있는지(런타임을 불러오지 못했으면 굽지 않으므로 false). */
+/** 커밋 획이 아직 최종 그림을 쓰지 않는지(런타임을 불러오지 못했으면 굽기는 기다리지 않는다). */
 export function studioWetPaperBakesPending(): boolean {
-  return !runtimeFailed && (solveJobs.size > 0 || compositeJobs.size > 0);
+  return studioWetLiveSettling() || (!runtimeFailed && (solveJobs.size > 0 || compositeJobs.size > 0));
 }
 
 /** 굽힌 래스터를 요소 로컬 좌표에 그린다(획 불투명도는 globalAlpha로 한 번 곱한다). */
@@ -666,8 +669,7 @@ export function rememberStudioWetPaperBakeResult(
 
 /** 테스트 격리: 캐시·대기 작업을 비운다(로드된 런타임은 유지). */
 export function resetStudioWetPaperBakeHostForTests(): void {
-  dryEpoch += 1; dryModule?.resetStudioDryBrushLiveHostForTests();
-  dryModule = null; dryLoad = null; dryFailed = false; dryWaiting.clear(); dryNotifying = false;
+  resetStudioWetLiveForTests();
   bakeCache.clear();
   bakeCacheCells = 0;
   rasterPixels = 0;
@@ -706,52 +708,6 @@ export function studioWetPaperBakeHostStatsForTests(): {
   };
 }
 
-type DryModule = typeof import("./studio-dry-brush-live-host");
-let dryModule: DryModule | null = null;
-let dryLoad: Promise<DryModule | null> | null = null;
-let dryFailed = false;
-let dryEpoch = 0;
-let dryNotifying = false;
-const dryWaiting = new Map<string | (() => void), () => void>();
-
-/** 선택 의도가 있을 때만 공용 강모와 지연 모듈을 준비한다. 준비 실패는 기존 워시로 복귀한다. */
-export async function prewarmStudioDryBrushLiveBake(): Promise<boolean> {
-  if (dryFailed) return false;
-  const epoch = dryEpoch;
-  dryLoad ??= import("./studio-dry-brush-live-host").then((module) => {
-    if (epoch !== dryEpoch) return null;
-    dryModule = module; return module;
-  }, () => { if (epoch === dryEpoch) dryFailed = true; return null; });
-  const module = await dryLoad;
-  if (!module || epoch !== dryEpoch) return false;
-  await module.prewarmStudioDryBrushLiveHost();
-  return epoch === dryEpoch;
-}
-
-export function requestStudioDryBrushLiveBake(
-  dabs: readonly WetPaperInputDab[], request: StudioWetPaperBakeRequest, color: string,
-  onReady: () => void, requester?: string, allowCreate = true,
-): StudioWetPaperCanvasBake | null {
-  if (dryModule) return dryModule.requestStudioDryBrushLiveHost(dabs, request, color, onReady, requester, allowCreate);
-  if (request.programId !== "chu-tai-dry-brush" || dabs.length === 0 || !Number.isFinite(request.seed) || dryFailed) {
-    dryWaiting.delete(requester ?? onReady); return null;
-  }
-  if (!allowCreate) { dryWaiting.delete(requester ?? onReady); return null; }
-  dryWaiting.set(requester ?? onReady, onReady);
-  while (dryWaiting.size > 128) { const oldest = dryWaiting.keys().next().value; if (oldest !== undefined) dryWaiting.delete(oldest); }
-  if (!dryNotifying) {
-    dryNotifying = true;
-    const epoch = dryEpoch;
-    void prewarmStudioDryBrushLiveBake().then((ready) => {
-      if (epoch !== dryEpoch) return;
-      dryNotifying = false;
-      const waiting = [...dryWaiting.values()]; dryWaiting.clear();
-      if (ready) for (const notify of waiting) notify();
-    });
-  }
-  return null;
-}
-
 /** 언마운트·취소한 렌더 소유자는 다른 소유자의 같은 키 완료에도 다시 게시하지 않는다. */
 export function releaseStudioWetPaperBakeRequesters(prefix: string): void {
   const matches = (key: string) => key === prefix || key.startsWith(`${prefix}#`);
@@ -761,13 +717,8 @@ export function releaseStudioWetPaperBakeRequesters(prefix: string): void {
     detachRequester(compositeJobs, `${state.key}|${state.color}`, key);
     requesterStates.delete(key);
   }
-  for (const key of dryWaiting.keys()) if (typeof key === "string" && matches(key)) dryWaiting.delete(key);
-  dryModule?.releaseStudioDryBrushLiveHost(prefix);
+  releaseStudioWetLive(prefix);
   resolveIdleWaiters();
-}
-
-export function releaseStudioDryBrushLiveBakeRequester(requester?: string): void {
-  if (requester) { dryWaiting.delete(requester); dryModule?.releaseStudioDryBrushLiveHost(requester); }
 }
 
 /** WebGPU D2Q9 LBM 습식 수채 가속기를 지연 로드한다(실패 시 CPU 8ms 솔버 유지). */

@@ -16,7 +16,7 @@ import { studioWetInkBrushDepositsPigment } from "../apps/web/src/domains/creato
 
 import { hasMeaningfulPixelChange, prepareStudioBrushHistoryEvidence, verifySettledBrushUndo } from "./lib/studio-brush-history-evidence";
 import { studioLongBrushRoute } from "./lib/studio-brush-long-route";
-import { studioLongBrushHasSettledDiffusion, waitForWetPaperFrame } from "./lib/studio-brush-wet-paper-evidence";
+import { studioLongBrushHasSettledDiffusion, waitForWetPaperFrame, WET_PAPER_STILL_MS } from "./lib/studio-brush-wet-paper-evidence";
 import { activateDesktopPen } from "./lib/studio-desktop-brush-activation";
 import { waitForStudioDrawingReady } from "./lib/studio-drawing-readiness";
 import { readStudioDurabilityViewport } from "./lib/studio-durability-viewport";
@@ -266,7 +266,7 @@ export async function verifyLongPreset(
     ? await waitForWetPaperFrame(page, () => wetPaper.capture("settled"), async (frame) =>
         hasMeaningfulPixelChange(await compareScreenshotPixels(page, wetPaperLive, frame))
         && hasMeaningfulPixelChange(await compareScreenshotPixels(page, wetPaper.before, frame)),
-      `${preset.id}: 젖은 안료가 원고에 정착하지 않았습니다.`)
+      `${preset.id}: 젖은 안료가 원고에 정착하지 않았습니다.`, WET_PAPER_STILL_MS)
     : null;
   const settled = await page.screenshot({ animations: "disabled", clip });
   const descriptor = studioBrushPackDescriptorById(preset.id);

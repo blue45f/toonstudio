@@ -286,6 +286,54 @@ describe("studio full alpha-tip textured stamp", () => {
     });
   });
 
+  it("그릴 때 만드는 자국은 도장마다 그림이 달라도 크기마다 한 장의 면을 돌려 쓰고 색까지 바로 적는다", () => {
+    const surfaces: PixelSurface[] = [];
+    const factory = (width: number, height: number): StudioBrushTextureStampSurface => {
+      const surface = new PixelSurface(width, height);
+      surfaces.push(surface);
+      return surface as unknown as StudioBrushTextureStampSurface;
+    };
+    let read = 0;
+    const deferredMap = (index: number): StudioBrushTipAlphaMap => ({
+      size: 8,
+      shape: "hard",
+      softness: 0,
+      custom: true,
+      revision: `dab-${index}`,
+      deferred: true,
+      get alphas() {
+        read += 1;
+        return Float32Array.from({ length: 64 }, (_, cell) => ((cell + index) % 64) / 63);
+      },
+    });
+    for (let index = 0; index < 3_000; index += 1) {
+      const surface = acquireStudioBrushTextureStampSurface(deferredMap(index), index % 2 ? "#336699" : "#cc884480", factory);
+      if (index >= 4) continue;
+      expect((surface as unknown as PixelSurface).context.pixels).toEqual(
+        rasterizeStudioBrushTextureStampRgba({ ...deferredMap(index) }, index % 2 ? "#336699" : "#cc884480"),
+      );
+    }
+
+    expect(surfaces).toHaveLength(1);
+    // 자국 하나를 그릴 때 그림을 한 번만 만든다. 위에서 비교하느라 네 번 더 읽었다.
+    expect(read).toBe(3_000 + 4);
+    expect(studioBrushTextureStampCacheStats()).toMatchObject({
+      entries: 0,
+      scratchSurfaces: 1,
+      surfaceAllocations: 1,
+      tintPasses: 0,
+    });
+  });
+
+  it("읽는 순간 그림이 망가져 있는 자국은 그리지 않는다", () => {
+    const factory = (width: number, height: number) => new PixelSurface(width, height) as unknown as StudioBrushTextureStampSurface;
+    const broken = (alphas: Float32Array): StudioBrushTipAlphaMap => ({
+      size: 8, shape: "hard", softness: 0, custom: true, revision: "broken", deferred: true, alphas,
+    });
+    expect(acquireStudioBrushTextureStampSurface(broken(new Float32Array(64).fill(Number.NaN)), "#336699", factory)).toBeNull();
+    expect(acquireStudioBrushTextureStampSurface(broken(new Float32Array(63)), "#336699", factory)).toBeNull();
+  });
+
   it("bounds promoted exact-colour surfaces with LRU eviction", () => {
     const surfaces: PixelSurface[] = [];
     const factory = (width: number, height: number): StudioBrushTextureStampSurface => {

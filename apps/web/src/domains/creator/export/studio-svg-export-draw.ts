@@ -11,6 +11,7 @@ import {
   type StudioDynamicBrushDab,
 } from "../brush/studio-brush-dynamics";
 import { isStudioBrushEraseStroke, studioBrushEraseStrokePaintView } from "../brush/studio-brush-erase-stroke";
+import { studioBrushGrainSamplesImage } from "../brush/studio-brush-material-dynamics";
 import {
   planStudioDynamicBrushRenderBudget,
   STUDIO_DYNAMIC_BRUSH_CAUSAL_CONTINUATION_MARK_BUDGET,
@@ -380,6 +381,7 @@ function serializeDrawMarkup(ctx: ExportCtx, el: SvgDrawElLike): string {
         } else if (
           usesCausalDepositPlan
           || materialIdentity.dryMediaPresetId !== null
+          || studioBrushGrainSamplesImage(dynamics.grain)
         ) {
           // Canvas(`studio-dynamic-brush-render-plan`)와 **같은 순서로 같은 값**을 해석한다.
           // 획이 들고 있는 키만 읽으므로, 키 없는 획의 SVG는 예전과 비트 단위로 같다.

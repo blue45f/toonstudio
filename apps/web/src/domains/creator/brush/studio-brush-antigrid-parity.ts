@@ -24,6 +24,7 @@ import {
   studioDynamicBrushDepositPipelineUsesContinuation,
   type NormalizedStudioBrushDynamicsSettings,
 } from "./studio-brush-dynamics";
+import { studioBrushGrainSamplesImage } from "./studio-brush-material-dynamics";
 import { studioBrushDualBrushIsActive } from "./studio-brush-tip-composition";
 import {
   isStudioFxPressureBrushId,
@@ -261,11 +262,11 @@ export function studioDynamicBrushUsesFullTextureAuthority(
   );
 }
 
-/** 활성 R8 페이퍼 그레인 에셋이 설정된 경우 대브당 1 `drawImage` 텍스처 명령으로 내려간다. */
+/** 질감 그림(저장된 R8 에셋이나 획이 든 타일)이 켜져 있으면 대브당 1 `drawImage` 텍스처 명령으로 내려간다. */
 export function studioDynamicBrushHasActiveR8Grain(
   settings: NormalizedStudioBrushDynamicsSettings,
 ): boolean {
-  return settings.grain.amount > 0 && settings.grain.source !== undefined;
+  return studioBrushGrainSamplesImage(settings.grain);
 }
 
 /**

@@ -52,6 +52,7 @@
      - 필터 4종(`color.km7-spectral-gradient-map`, `color.km7-pigment-temperature-shift`, `color.km7-traditional-glazing`, `color.km7-pigment-harmonizer`)은 필터 갤러리 지연 청크에 통합되어 WebGPU Compute와 동일 수학 CPU 폴백을 모두 제공한다.
 3. **잔여 권리 정리 대상 (`legacy exception` / `target`)**:
    - 기존 저장 원고 호환용 `pigment-mixbox` 노드 식별자는 현재 자체 `toonstudio-latent-pigment-v1`으로 라우팅된다([`latent-pigment-mixing.md`](../features/latent-pigment-mixing.md)). 해당 4안료 3차 다항식 구조의 방법·특허 비침해 여부와 [`third_party/mixbox/LICENSE-GRANT.md`](../../third_party/mixbox/LICENSE-GRANT.md) 서면 합의 식별자는 미기재 상태다.
+   - 2026-12-22부터 혼색 브러시의 "잠재 안료" 방식과 선택 안료 `pigment-paint`는 `toonstudio-paint-pigment-v1`을 쓴다([`paint-pigment-mixing.md`](../features/paint-pigment-mixing.md)). 다항식은 쓰지 않지만 "농도 네 개 + 잔차" 구조가 같으므로 위 항목과 같은 방법·특허 확인 대상이다. 실측 반사율은 미국 지질조사국의 공공 영역 자료다.
    - 신규 제작 브러시와 필터는 모두 독자 7밴드 분광 KM(`pigment-km7-spectral`) 또는 38밴드 KM(`@toonstudio/studio-brush-platform`)을 기본으로 사용해 과거 잠재 다항식 의존도를 점진적으로 축소한다(`target`).
 
 ---
@@ -63,7 +64,7 @@
 | **매 릴리스 전 (1인 기업 현재)** | 제3자 라이선스 인벤토리·해시·금지 패키지(`mixbox`) 감사 통과 및 고지서 생성 | `pnpm run audit:licenses` 및 `pnpm run build` (`dist/legal/THIRD_PARTY_NOTICES.generated.md` 배포 포함 확인) |
 | **문서 정합성 정리 (단기)** | `THIRD_PARTY_NOTICES.md` 표에 적힌 `remotion`/`@remotion/player` 버전(`4.0.536`을 `4.0.543`으로)과 `web-ifc` 버전(`0.0.77`을 `0.0.79`로) 맞추기 | `THIRD_PARTY_NOTICES.md` 버전 표 갱신 후 `pnpm run audit:licenses` 재검증 |
 | **LGPL/SGI 의존 그래프 축소 (중기)** | `p5.brush`의 `p5`(LGPL-2.1)·`libtess`(SGI-B-2.0) peer 의존 격리 또는 클린룸 7밴드 KM 브러시로 완전 대체 | `pnpm-lock.yaml`에서 `p5`/`libtess` 제거 후 `pnpm run audit:licenses` 재검증 |
-| **상용 공개 출시 전 법무 확인** | `opencascade.js@1.1.1`(LGPL-2.1-only) 동적 WASM 교체 경계 및 `toonstudio-latent-pigment-v1` 권리 검토 | 법률 자문 확인서 보관(또는 미사용 시 OCCT 선택 기능 플래그 비활성화) |
+| **상용 공개 출시 전 법무 확인** | `opencascade.js@1.1.1`(LGPL-2.1-only) 동적 WASM 교체 경계 및 `toonstudio-latent-pigment-v1`·`toonstudio-paint-pigment-v1` 권리 검토 | 법률 자문 확인서 보관(또는 미사용 시 OCCT 선택 기능 플래그 비활성화) |
 | **팀 규모 4인 이상 전환 시점** | **Remotion License 무료 적격 종료** (영리기업 3인 이하 초과) | Remotion Company License 계약 체결 또는 Product Tour를 순수 HTML/WebCodecs/MP4 정적 자산으로 교체 |
 
 ---

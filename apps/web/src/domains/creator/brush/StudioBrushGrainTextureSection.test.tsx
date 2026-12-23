@@ -313,15 +313,15 @@ describe("StudioBrushGrainTextureSection", () => {
     expect(screen.getByText(reason)).toBeTruthy();
   });
 
-  it("깊이 컨트롤이 걸린 섹션은 흔들림이 0 이어도 최소 깊이를 풀어 둔다", () => {
-    const { grainNow } = setup({ texture: { mode: "multiply", depth: 0.6, depthControl: { source: "pressure", strength: 0.8 } } });
+  it("도장마다 적용하는 깊이 컨트롤이 걸린 섹션은 흔들림이 0 이어도 최소 깊이를 풀어 둔다", () => {
+    const { grainNow } = setup({ texture: { mode: "multiply", depth: 0.6, depthControl: { source: "pressure", strength: 0.8, perDab: true } } });
     const slider = minimumDepthSlider();
     expect(slider.disabled).toBe(false);
     expect(slider.hasAttribute("aria-describedby")).toBe(false);
     fireEvent.change(slider, { target: { value: "0.3" } });
     expect(grainNow().texture).toMatchObject({
       minimumDepth: 0.3,
-      depthControl: { source: "pressure", strength: 0.8, curve: 1, invert: false },
+      depthControl: { source: "pressure", strength: 0.8, curve: 1, invert: false, perDab: true },
     });
   });
 
@@ -344,10 +344,10 @@ describe("StudioBrushGrainTextureSection", () => {
     fireEvent.change(raised, { target: { value: "0.8" } });
     expect(grainNow().texture).toMatchObject({ depth: 0.02, depthJitter: 1, minimumDepth: 0.8 });
 
-    // 설명은 하한이 막지 못하는 경우를 숨기지 않는다: 높이 방식은 매끄러운 질감에서 흔들림이 크면 빈 획이 생길 수 있다.
-    expect(note).toContain("높이 방식은 질감이 매끄러우면 깊이 흔들림이 클 때 색이 묻지 않는 획이 생길 수 있어요");
+    // 설명은 하한이 막지 못하는 경우를 숨기지 않는다: 높이 방식은 매끄러운 질감에서 깊이가 얕으면 색이 묻지 않을 수 있다.
+    expect(note).toContain("높이 방식은 질감이 매끄러우면 깊이가 얕을 때 색이 묻지 않을 수 있어요");
     expect(STUDIO_BRUSH_GRAIN_TEXTURE_I18N_EN["studio.brushGrainTexture.minimumDepthHeightFloor"])
-      .toContain("In Height, smooth textures can still leave some strokes empty");
+      .toContain("In Height, a smooth texture can still take no ink where the depth is shallow");
 
     // 선형 높이도 하한이 올라가면 같은 설명으로 그 이유를 알린다.
     cleanup();
