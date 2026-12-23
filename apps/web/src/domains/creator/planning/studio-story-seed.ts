@@ -12,6 +12,7 @@
  * 초안은 "작가가 고치고 채우는 골격"이며 완성 원고로 표기하지 않는다.
  */
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 import type { EpisodePlanWithSynopsis } from "./studio-episode-synopsis";
 
 export interface StorySeedSettingRef {
@@ -309,11 +310,11 @@ interface Slots {
 }
 
 function fill(template: string, slots: Slots): string {
-  return template
+  return resolveJosa(template
     .replaceAll("{주인공}", slots.protagonist)
     .replaceAll("{무대}", slots.stage)
     .replaceAll("{키워드2}", slots.keyword2)
-    .replaceAll("{키워드}", slots.keyword);
+    .replaceAll("{키워드}", slots.keyword));
 }
 
 /**

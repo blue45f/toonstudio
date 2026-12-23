@@ -1,3 +1,5 @@
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 export interface DailyTheme {
   id: string;
   title: string;
@@ -490,18 +492,9 @@ export function calculateStreak(completedDates: readonly string[], todayIso: str
   return streak;
 }
 
-const HANGUL_START = 0xac00;
-const HANGUL_END = 0xd7a3;
-const HANGUL_FINAL_CONSONANTS = 28;
-
-/**
- * 목적격 조사 — 마지막 글자에 받침이 있으면 "을", 없으면 "를"(한글로 끝나지 않으면 "을(를)").
- * 예: 안개 → "를", 장갑 → "을".
- */
+/** 목적격 조사만 고른다. 예: 안개 → "를", 장갑 → "을". 읽는 소리를 모르면 "을(를)". */
 export function objectParticle(word: string): string {
-  const code = word.trim().slice(-1).codePointAt(0) ?? 0;
-  if (code < HANGUL_START || code > HANGUL_END) return "을(를)";
-  return (code - HANGUL_START) % HANGUL_FINAL_CONSONANTS === 0 ? "를" : "을";
+  return resolveJosa("을(를)", word);
 }
 
 /** 낱말 + 목적격 조사. 예: 안개 → "안개를". */

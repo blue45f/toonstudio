@@ -22,7 +22,7 @@
  * 보장하지 못하므로 fallback 으로도 사용하지 않는다.
  */
 
-import { pickJosa } from "@/shared/lib/hangul";
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 
 /**
  * 되돌림 등급.
@@ -279,10 +279,9 @@ export interface StudioDestructiveActionInput {
 
 export type StudioDestructiveRunStatus = "declined" | StudioDestructiveOutcome;
 
-/** 따옴표나 괄호로 끝나면 그 안의 마지막 글자로 조사를 고른다. 한글이 아니면 읽는 소리를 알 수 없어 둘 다 적는다. */
+/** 작가가 붙인 이름 끝의 따옴표와 이모지는 읽지 않으므로 그 앞 글자에 맞는 목적격 조사를 붙인다. */
 export function withObjectParticle(phrase: string): string {
-  const last = phrase.replace(/[^\p{L}\p{N}]+$/u, "").slice(-1);
-  return `${phrase}${/[가-힣]/u.test(last) ? pickJosa(last, "을/를") : "을(를)"}`;
+  return `${phrase}${resolveJosa("을(를)", phrase.replace(/[^\p{L}\p{N})%]+$/u, ""))}`;
 }
 
 /** 성공 고지 문구 — 되돌림 등급별로 사실만 말한다. */

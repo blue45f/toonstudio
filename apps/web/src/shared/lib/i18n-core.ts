@@ -33,6 +33,7 @@ import {
   getRuntimeTranslationBundle,
   loadRuntimeTranslationBundle,
 } from "./i18n-runtime-translation";
+import { resolveJosa } from "./resolve-josa";
 
 export {
   DICT,
@@ -154,9 +155,9 @@ function getTranslationResolver(lang: string, authoredEpoch?: number): Translati
     const text = resolveTranslationForDisplay(normalized, key, FALLBACK_CHAIN, fallback);
     if (!fallbackOrValues || typeof fallbackOrValues === "string") return text;
     // Replace once so literal braces inside user-supplied values are never reinterpreted.
-    return text.replace(/\{([A-Za-z0-9_]+)\}/gu, (placeholder, token: string) =>
+    return resolveJosa(text.replace(/\{([A-Za-z0-9_]+)\}/gu, (placeholder, token: string) =>
       Object.hasOwn(fallbackOrValues, token) ? String(fallbackOrValues[token]) : placeholder,
-    );
+    ));
   };
   translationResolvers.set(normalized, { epoch, resolver });
   return resolver;

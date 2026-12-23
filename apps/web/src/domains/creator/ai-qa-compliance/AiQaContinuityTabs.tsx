@@ -13,6 +13,7 @@ import {
 } from "./webtoon-ai-qa-continuity-engine";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 
 const REGIONS: readonly ComplianceRegion[] = ["KR", "JP", "SEA", "US"];
 const RATINGS: readonly AgeRatingTier[] = ["ALL", "12+", "15+", "19+"];
@@ -147,7 +148,7 @@ export function RegionalComplianceTabView({
                   {isApplied
                     ? bt("예시 되돌리기", "Undo in the sample")
                     : finding.suggestedReplacementText
-                      ? bt('"{name}"(으)로 바꿔 보기', 'Try "{name}" instead').replace("{name}", finding.suggestedReplacementText)
+                      ? resolveJosa(bt('"{name}"(으)로 바꿔 보기', 'Try "{name}" instead').replace("{name}", finding.suggestedReplacementText))
                       : bt("가림 레이어 추가해 보기", "Try a cover layer")}
                 </button>
               </div>

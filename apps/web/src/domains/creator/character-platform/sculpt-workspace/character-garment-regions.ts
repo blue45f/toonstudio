@@ -2,6 +2,8 @@
  * 셰이퍼 「부위별 색 · 무늬」 목록의 보기 모델(G09). 뷰포트 없이 목록만으로 부위를 고를 수 있게 모든 영역을 한
  * 줄씩 만든다. React · three 를 가져오지 않는다(이미지 파일 읽기만 브라우저 API 를 쓴다).
  */
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 import { GARMENT_PATTERN_LIMITS, type GarmentColorRegionId, type GarmentPattern } from "../../contracts/character-document/character-garment-look";
 import { hexToRgb } from "../../vrm/studio-vrm-costume";
 import { costumeRegionColor, costumeRegionLabel } from "../../vrm/studio-vrm-costume-regions";
@@ -72,12 +74,9 @@ export function buildGarmentRegionGroups(input: {
   return groups;
 }
 
-/** 받침이 있으면 「을」, 없으면 「를」. 한글로 끝나지 않으면 「을(를)」. */
+/** 받침이 있으면 「을」, 없으면 「를」. 읽는 소리를 모르면 「을(를)」. */
 export function koreanObjectParticle(word: string): string {
-  const last = word.trim().slice(-1);
-  const code = last.charCodeAt(0) - 0xac00;
-  if (!last || code < 0 || code > 11171) return "을(를)";
-  return code % 28 === 0 ? "를" : "을";
+  return resolveJosa("을(를)", word);
 }
 
 /* ── 견본 대비 ───────────────────────────────────────────────────────── */

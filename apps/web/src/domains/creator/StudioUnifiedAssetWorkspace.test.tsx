@@ -259,7 +259,7 @@ describe("StudioUnifiedAssetWorkspace", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "비 오는 밤 학교 배경 삽입" }));
     await waitFor(() => expect(onUseItem).toHaveBeenCalledWith(items[0], "auto"));
-    expect(await screen.findByText("비 오는 밤 학교을(를) 캔버스에 삽입했어요.")).toBeTruthy();
+    expect(await screen.findByText("비 오는 밤 학교를 캔버스에 삽입했어요.")).toBeTruthy();
   });
 
   it("미리보기 더블클릭은 원고를 변경하지 않는다", () => {
@@ -686,7 +686,7 @@ describe("StudioUnifiedAssetWorkspace", () => {
     expect(onUseItem).toHaveBeenCalledOnce();
     await act(async () => { if (!finish) throw new Error("삽입 완료 콜백이 없습니다"); finish(true); });
     await waitFor(() => expect((screen.getByRole("button", { name: "배경 삽입" }) as HTMLButtonElement).disabled).toBe(false));
-    expect(screen.getByText("출처 확인 배경을(를) 캔버스에 삽입했어요.")).toBeTruthy();
+    expect(screen.getByText("출처 확인 배경을 캔버스에 삽입했어요.")).toBeTruthy();
     expect(window.localStorage.getItem("toonstudio-studio-insert-hub:v1")).toContain("scene:caution");
     fireEvent.change(screen.getByRole("searchbox", { name: "소재 통합 검색" }), { target: { value: "" } });
     fireEvent.click(screen.getByRole("button", { name: "비 오는 밤 학교 상세 미리보기" }));

@@ -126,8 +126,7 @@ registerI18nLocaleEntries("en", Object.fromEntries(Object.entries(en).map(([key,
 export function useReferencePaletteText() {
   const t = useT();
   return (key: CopyKey, params: Readonly<Record<string, string | number>> = {}): string =>
-    t(prefix + key, ko[key]).replace(/\{([A-Za-z0-9_]+)\}/gu, (match, token: string) =>
-      Object.hasOwn(params, token) ? String(params[token]) : match);
+    t(prefix + key, params, ko[key]);
 }
 
 export function isReferencePaletteCopyKey(value: string): value is CopyKey {

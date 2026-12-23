@@ -180,7 +180,7 @@ const STUDIO_FILTER_REASON_EN: Readonly<Record<string, string>> = {
 
 /**
  * 값이 끼어드는 문장(요소 id·픽셀 수·바이트 한도)은 통문장 표에 못 담는다 — 패턴으로 옮긴다.
- * 순서대로 첫 일치를 쓴다.
+ * 순서대로 첫 일치를 쓴다. 이름 뒤의 조사는 앞말에 맞춰 바뀌고, 읽는 소리를 모르면 두 벌로 남는다.
  */
 const STUDIO_FILTER_REASON_PATTERNS: readonly {
   readonly match: RegExp;
@@ -199,16 +199,16 @@ const STUDIO_FILTER_REASON_PATTERNS: readonly {
     en: (m) => `On this device, filters and pixel edits work up to ${m[1]}px.`,
   },
   {
-    match: /^요청한 합성 원본 (.+?)이\(가\) 숨김·제외·누락 또는 완전 투명 상태예요\.$/u,
+    match: /^요청한 합성 원본 (.+?)(?:이\(가\)|이|가) 숨김·제외·누락 또는 완전 투명 상태예요\.$/u,
     en: (m) =>
       `The requested composite sources ${m[1]} are hidden, excluded, missing, or fully transparent.`,
   },
   {
-    match: /^숨김 대상으로 지정한 원본 (.+?)을\(를\) 현재 문서에서 찾지 못했어요\.$/u,
+    match: /^숨김 대상으로 지정한 원본 (.+?)(?:을\(를\)|을|를) 현재 문서에서 찾지 못했어요\.$/u,
     en: (m) => `The sources marked to hide (${m[1]}) are not in the current document.`,
   },
   {
-    match: /^잠긴 원본 (.+?)은\(는\) 숨길 수 없어요\.$/u,
+    match: /^잠긴 원본 (.+?)(?:은\(는\)|은|는) 숨길 수 없어요\.$/u,
     en: (m) => `Locked sources ${m[1]} cannot be hidden.`,
   },
   {

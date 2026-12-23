@@ -131,7 +131,7 @@ describe("StudioVrmAvatarForgeGenerateSection expression editing", () => {
     // 프리셋 이름은 바꾸지 않고 이유를 입력란에 붙여 알린다.
     expect(authoringOf(changes.at(-1))?.expressions?.custom?.map((entry) => entry.name)).toEqual(["wink"]);
     expect(field.getAttribute("aria-invalid")).toBe("true");
-    expect(within(region).getByText("Happy은(는) VRM 기본 표정 이름이라 쓸 수 없어요.")).toBeTruthy();
+    expect(within(region).getByText("Happy 이름은 VRM 기본 표정이라 쓸 수 없어요.")).toBeTruthy();
 
     fireEvent.change(field, { target: { value: " 장난 윙크 " } });
     fireEvent.submit(field.closest("form")!);
