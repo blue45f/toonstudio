@@ -154,6 +154,10 @@ overrides:
   # @capacitor/assets -> node-html-parser -> css-select 경로의 선택자 스택 오버플로와
   # 원시 CSS 구분자 주입을 수정한 8.1.0으로 올린다(Node >=24 require(esm) 호환).
   'css-what@<8.1.0': 8.1.0
+  # GHSA-42h4-gpjh-8xhf(removeSubsets의 과도한 CPU)·GHSA-5pwf-qwq7-cwxj·GHSA-f3vc-4w2g-4762(깊은 문서의 호출 스택 소진)·
+  # GHSA-pvqx-4ghw-x6gp(위치 비교의 제곱 시간): 같은 경로의 domutils. 2.x·3.x에는 수정 릴리스가 없어 4.x로 올린다.
+  # 4.x는 ESM 전용이라 require(esm)으로 읽는다. css-select는 4를 유지한다: 7은 node-html-parser 5의 closest()를 깨뜨린다.
+  'domutils@<4.0.3': 4.1.2
   'body-parser@>=1.0.0 <1.20.9': 1.20.9
   'body-parser@>=2.0.0 <2.4.0': 2.4.0
   'zod@<4.6.6': 4.6.7
@@ -194,6 +198,13 @@ overrides:
   # GHSA-rfgr-cjwv-66j6: node-semver range ReDoS — 취약한 6.x(<6.3.2)·7.x(<7.8.6) 범위를 수정 릴리스로 수렴한다.
   'semver@>=6.0.0 <6.3.2': 6.3.2
   'semver@>=7.0.0 <7.8.6': 7.8.6
+  # GHSA-rwwr-mcmf-whxp: plist 바이너리 해석기의 무제한 재귀. 3.x·4.x에는 수정 릴리스가 없어 5.x로 수렴한다.
+  # 5.x는 ESM 전용이다. electron-builder와 Capacitor가 쓰는 CommonJS 경로는 Node >=24의 require(esm)으로 읽는다.
+  # <data>가 Buffer가 아니라 Uint8Array로 오므로 native-run은 아래 패치로 맞춘다. 회귀는
+  # scripts/plist-security-compat.test.mjs가 지킨다.
+  'plist@<5.0.1': 5.2.2
+  # GHSA-wp8c-jm64-5g84: parse5의 잘못된 하위 서로게이트 처리 DoS. @types/jsdom만 8.1.0을 잠그고 있었다.
+  'parse5@>=7.0.0 <8.1.1': 8.1.1
 
 # eslint-plugin-jsx-a11y 6.10.2 is the current release and has not yet widened
 # its peer range for ESLint 10. The repository executes the plugin under
@@ -218,3 +229,4 @@ patchedDependencies:
   manifold-3d@3.5.1: patches/manifold-3d@3.5.1.patch
   p5.brush@2.2.1: patches/p5.brush@2.2.1.patch
   temp@0.9.4: patches/temp@0.9.4.patch
+  native-run@2.1.0: patches/native-run@2.1.0.patch

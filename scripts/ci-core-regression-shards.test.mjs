@@ -652,6 +652,8 @@ test("native proof와 실제 보안 패치 회귀는 기존 required Node 명령
     ["scripts/creator-bundle-native-proof.test.mjs", "studio-foundation"],
     ["scripts/qs-security-compat.test.mjs", "product"],
     ["scripts/deepmerge-security-compat.test.mjs", "product"],
+    ["scripts/plist-security-compat.test.mjs", "product"],
+    ["scripts/domutils-security-compat.test.mjs", "product"],
   ]) {
     const owners = commands.filter(({ command }) => command.split(/\s+/u).includes(file));
     assert.equal(owners.length, 1, `${file}: Node 실행 수가 달라졌습니다.`);

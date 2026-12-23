@@ -1534,6 +1534,7 @@ apps/web/src/shared/lib/trim-trailing-slashes.test.ts
 apps/web/tests/vite-react-compiler-runtime-interop.test.ts
 apps/web/tools/browser-harnesses/plasticine-materials/browser-png-illustration.test.mjs
 apps/web/tools/browser-harnesses/studio-p2p-direct-diagnostics.test.ts
+apps/web/tools/browser-harnesses/studio-vrm-harness-preset.test.ts
 deploy/cloudflare-analytics/src/index.test.ts
 deploy/cloudflare-apex-redirect/src/index.test.ts
 deploy/cloudflare-static/src/edge-cover-fallback.test.ts
