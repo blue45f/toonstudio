@@ -61,12 +61,9 @@ import {
   type DialogueReviewPageLike,
   type DialogueReviewStatus,
 } from "./studio-dialogue-review";
-import {
-  DIALOGUE_LOCALE_PRESETS,
-  SOURCE_LOCALE,
-  localeLabel,
-  type DialogueTranslationCardContextMap,
-} from "./studio-dialogue-translate";
+import { localeLabel, type DialogueTranslationCardContextMap } from "./studio-dialogue-translate";
+import { DIALOGUE_LOCALE_PRESETS } from "./studio-dialogue-locales";
+import { SOURCE_LOCALE } from "./studio-dialogue-source-locale";
 import {
   computeStudioDialogueTranslateQaSnapshot,
   studioDialogueTranslateQaFingerprint,

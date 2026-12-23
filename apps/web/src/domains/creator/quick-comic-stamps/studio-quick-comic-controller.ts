@@ -17,7 +17,7 @@ import {
   createQuickSampleFrames,
 } from "../project/page-shell-runtime";
 
-import type { TemplateSpec } from "../studio-assets";
+import type { TemplateSpec } from "../assets/studio-page-templates";
 import type { ComipoAssemblyInput } from "../workspace/quick-comic-assembly";
 import type { StudioEditorMutationTicket } from "../workspace/editor-scope";
 import type { StudioMenu, Tool } from "../workspace/editor-tool-model";

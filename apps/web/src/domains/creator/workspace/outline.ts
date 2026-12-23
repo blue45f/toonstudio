@@ -23,7 +23,7 @@
  * 로직과 단위 테스트가 공유한다. 전부 순수·결정적(랜덤 없음).
  */
 
-import { hexToRgb } from "../filter/filters";
+import { hexToRgb } from "../filter/filter-primitives";
 
 import type { StudioImageDataLike } from "../filter/filters";
 

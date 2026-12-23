@@ -21,7 +21,7 @@
  *
  * 순수·결정적 — DOM/Konva/난수/시간 의존 없음. polygon-clipping 로드만 비동기다.
  */
-import { unionStudioPolygons, type StudioPathPolygon, type StudioPathRing } from "../studio-path-boolean";
+import { unionStudioPolygons, type StudioPathPolygon, type StudioPathRing } from "../vector/studio-polygon-union";
 
 import {
   bubbleShapeLocalPointToCanvas,

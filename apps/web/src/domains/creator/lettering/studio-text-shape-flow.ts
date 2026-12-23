@@ -1,7 +1,7 @@
 import { wrapTextInCircle, wrapTextInTriangle } from "./studio-text-ellipse-flow";
 import { readDialogueRubySpans } from "./studio-dialogue-ruby-layout";
 import { isFlatTextPath, normalizeTextPath } from "./studio-text-path";
-import { closedShapeOutlinePoints } from "../vector/studio-stroke-knife";
+import { closedShapeOutlinePoints } from "../vector/studio-closed-shape-outline";
 import type { VectorSurgeryCommitPatch } from "../vector/studio-vector-surgery-pointer-session";
 import type { DrawEl, El, TextEl } from "../studio-element-model";
 import { layoutTextInShape, outlineBounds } from "./studio-text-shape-layout";

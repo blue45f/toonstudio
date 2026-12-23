@@ -47,7 +47,7 @@ import { StudioTransparentColorChipMark } from "./workspace/StudioTransparentCol
 import { useStudioColorWorkspace } from "./color/StudioColorWorkspaceContext";
 import { requestStudioAllTools } from "./inspector/toolbar-channel";
 import { preloadStudioAssetToolPopoverBody } from "./workspace/tool-belt-lazy-ui";
-import { studioTouchGestureHint } from "./studio-cuttoon-editor/studio-touch-gesture-policy";
+import { studioTouchGestureHint } from "./studio-cuttoon-editor/studio-palm-rejection";
 import type { StudioAppSettings } from "./studio-app-settings";
 import { StudioToolArtwork } from "./tool-artwork/StudioToolArtwork";
 import { STUDIO_DRAW_SHAPE_PICKER_KINDS } from "./brush/studio-draw-hud";

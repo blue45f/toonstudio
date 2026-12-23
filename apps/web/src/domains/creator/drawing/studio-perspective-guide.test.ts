@@ -3,28 +3,30 @@ import { describe, expect, it } from "vitest";
 import { createStudioPerspectiveRuler } from "./studio-rulers";
 import {
   buildPerspectiveAuxiliarySegments,
-  buildPerspectiveDisplaySegments,
   buildPerspectiveGridSegments,
-  buildPerspectiveGuideSegments,
   buildVanishingGuideLines,
   clipGuideLineToCanvas,
+  normalizePerspectiveGuide,
+  PERSPECTIVE_GRID_DENSITY_DIVISIONS,
+  perspectiveGridDivisionsForDensity,
+  perspectiveVanishingPoints,
+  projectPointToLine,
+  warpPerspectivePointForFisheye,
+} from "./studio-perspective-guide";
+import {
+  buildPerspectiveDisplaySegments,
+  buildPerspectiveGuideSegments,
   createDefaultPerspectiveGuide,
   createPerspectiveGuideFromScenePreset,
   isPerspectiveScenePresetId,
-  normalizePerspectiveGuide,
   normalizePerspectiveGridDensity,
-  PERSPECTIVE_GRID_DENSITY_DIVISIONS,
   PERSPECTIVE_SCENE_PRESETS,
-  perspectiveGridDivisionsForDensity,
   perspectiveGuideFromPerspectiveRuler,
   perspectiveKindForPointCount,
   perspectiveScenePresetById,
-  perspectiveVanishingPoints,
-  projectPointToLine,
   snapPointToGuides,
   vanishingPointsFromPerspectiveGuide,
-  warpPerspectivePointForFisheye,
-} from "./studio-perspective-guide";
+} from "./studio-perspective-guide-authoring";
 
 const CANVAS = { width: 320, height: 240 } as const;
 

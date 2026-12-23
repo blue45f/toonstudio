@@ -64,7 +64,8 @@ import { normalizeColorToAlpha, isIdentityColorToAlpha } from "../color/color-to
 import { curveKonvaFilter, normalizeCurve, normalizeCurveChannels, isIdentityCurve, isIdentityCurveChannels, curveToFlat } from "../workspace/curves";
 import { detailKonvaFilter, normalizeDetail, isIdentityDetail } from "../workspace/detail";
 import { distortKonvaFilter, normalizeDistort, isIdentityDistort } from "../workspace/distort";
-import { STUDIO_PIXEL_FILTERS, STUDIO_POSTERIZE_MAX_LEVELS, type StudioImageDataLike } from "../filter/filters";
+import { STUDIO_PIXEL_FILTERS, type StudioImageDataLike } from "../filter/filters";
+import { STUDIO_POSTERIZE_MAX_LEVELS } from "../filter/filter-primitives";
 import { glowKonvaFilter, normalizeGlow, isIdentityGlow } from "../workspace/glow";
 import { normalizeGradientMap } from "../workspace/gradient-map";
 import { gradientMapKonvaFilter, gradientMapToFlat } from "../workspace/gradient-map-filter";

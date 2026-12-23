@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { STUDIO_POSTERIZE_MAX_LEVELS } from "./filters";
+import { STUDIO_POSTERIZE_MAX_LEVELS } from "./filter-primitives";
 import { STUDIO_LOOKS } from "../workspace/looks";
 
 import { studioLookPatchAtStrength } from "./studio-look-strength";

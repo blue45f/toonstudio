@@ -11,7 +11,7 @@
  */
 import { useMemo } from "react";
 
-import { SOURCE_LOCALE } from "./studio-dialogue-translate";
+import { SOURCE_LOCALE } from "./studio-dialogue-source-locale";
 
 import { getLanguageDisplayName, getSupportedIntlLocale, useI18n } from "@/shared/lib/i18n";
 

@@ -32,11 +32,8 @@
  */
 
 import { collectDialogueItems, isDialogueElement } from "./studio-dialogue-batch";
-import {
-  SOURCE_LOCALE,
-  type DialogueLocaleMap,
-  type DialogueTranslatePageLike,
-} from "./studio-dialogue-translate";
+import type { DialogueLocaleMap, DialogueTranslatePageLike } from "./studio-dialogue-locales";
+import { SOURCE_LOCALE } from "./studio-dialogue-source-locale";
 
 // ── 데이터 모델 ───────────────────────────────────────────────────────────
 

@@ -18,11 +18,13 @@ import {
 } from "../workspace/capability-budgets";
 import {
   classifyStudioCapabilityTier,
-  type StudioCapabilityAdapterLimits,
   type StudioCapabilityClassification,
-  type StudioCapabilitySnapshotInput,
   type StudioCapabilityTier,
 } from "../studio-capability-tier";
+import type {
+  StudioCapabilityAdapterLimits,
+  StudioCapabilitySnapshotInput,
+} from "../hardware/studio-capability-snapshot";
 
 const MIB = 1024 * 1024;
 const GIB = 1024 * MIB;

@@ -57,7 +57,7 @@ import {
   applyDialogueTranslations,
   switchDialogueLocale,
   type DialogueTranslationResultItem,
-} from "./studio-dialogue-translate";
+} from "./studio-dialogue-locales";
 
 export { studioDialogueOcrBackupId } from "./studio-dialogue-ocr-source";
 

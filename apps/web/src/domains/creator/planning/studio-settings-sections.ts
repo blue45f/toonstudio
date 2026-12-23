@@ -7,7 +7,7 @@
 import { inspectorSectionLabel } from "../studio-inspector-density";
 
 import type { StudioInspectorFocusTarget } from "../studio-inspector-focus";
-import type { StudioInspectorActionContext } from "../studio-inspector-layout";
+import type { StudioInspectorActionContext } from "../inspector/studio-inspector-actions";
 import type { TerminologyAlias } from "@toonstudio/studio-command-registry";
 
 /** 요소를 골라야 화면에 나오는 설정과, 그때 고를 것. */

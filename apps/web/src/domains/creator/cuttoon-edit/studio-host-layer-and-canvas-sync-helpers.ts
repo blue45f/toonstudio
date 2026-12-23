@@ -3,7 +3,7 @@ import type Konva from "konva";
 import type { StudioFilterTargetLabel } from "../filter/studio-filter-target-presentation";
 import { isEffectivelyHidden, reorderLayerItem, type LayerGroup } from "../layer/layers";
 import { EMPTY_STUDIO_LAYER_SOLO_STATE, type StudioLayerSoloState } from "../layer/studio-layer-solo";
-import { type StudioEditAvailability } from "../studio-edit-controls";
+import type { StudioEditAvailability } from "../studio-edit-controls";
 import type { El } from "../studio-element-model";
 import { createStudioAutosaveMonotonicGate } from "../studio-cuttoon-editor/runtime/studio-autosave-monotonic-gate";
 import { clampGlobalFrameIndex } from "../timeline/anim-tracks";

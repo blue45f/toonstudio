@@ -1,7 +1,7 @@
 import { inspectComfyInputRasterBytes } from "@toonstudio/contracts/scenario-node-pipeline";
 import { describe, expect, it } from "vitest";
 
-import { createDefaultPerspectiveGuide } from "../drawing/studio-perspective-guide";
+import { createDefaultPerspectiveGuide } from "../drawing/studio-perspective-guide-authoring";
 
 import {
   clearStagedStudioComfyLineartGuide,

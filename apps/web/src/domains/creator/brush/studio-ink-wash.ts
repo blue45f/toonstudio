@@ -23,7 +23,7 @@
  * Math.random/DOM/Konva에 의존하지 않아 같은 입력·설정·seed는 항상 같은 결과를 낸다.
  */
 
-import { hexToRgb } from "../filter/filters";
+import { hexToRgb } from "../filter/filter-primitives";
 
 import {
   DEFAULT_PAPER_GRAIN_KIND,

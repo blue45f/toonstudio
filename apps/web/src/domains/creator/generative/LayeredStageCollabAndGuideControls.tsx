@@ -11,10 +11,8 @@ import {
   type BalloonSafeZoneMaskLayout,
 } from "../ai/studio-comfy-balloon-safezone-mask";
 import { stage2dPerspectiveComfyGuide } from "../ai/studio-comfy-perspective-guide-bridge";
-import type {
-  PerspectiveAuxiliaryGuideKind,
-  PerspectiveGuideDisplayMode,
-} from "../drawing/studio-perspective-guide";
+import type { PerspectiveAuxiliaryGuideKind } from "../drawing/studio-perspective-guide";
+import type { PerspectiveGuideDisplayMode } from "../drawing/studio-perspective-guide-authoring";
 import {
   exportCssClassPalette,
   type StudioPaletteInterchangeColor,

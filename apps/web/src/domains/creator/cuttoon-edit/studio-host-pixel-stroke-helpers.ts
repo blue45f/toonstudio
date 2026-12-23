@@ -13,7 +13,7 @@ import {
   createFixedRateStrokeFramePump,
   type FixedRateStrokeFramePump,
 } from "../workspace/fixed-rate-stroke-frame-pump";
-import { hexToRgb } from "../filter/filters";
+import { hexToRgb } from "../filter/filter-primitives";
 import { isEffectivelyHidden, isEffectivelyLocked, type LayerGroup } from "../layer/layers";
 import { studioLinked3dPassDestructiveEditReason } from "../workspace/linked-3d-raster-edit-policy";
 import type { StudioLiquifyMode } from "../filter/liquify-contract";

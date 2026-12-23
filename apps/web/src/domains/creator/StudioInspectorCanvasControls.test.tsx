@@ -3,7 +3,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { BG_PRESETS } from "./studio-assets";
+import { BG_PRESETS } from "./assets/studio-page-templates";
 import { GRADIENT_PRESETS, gradientToBgGrad } from "./workspace/gradients";
 import { resetStudioGuideColorForTests } from "./canvas/studio-guide-color";
 import { resetStudioInspectorSectionStateCache } from "./inspector/inspector-section-state";

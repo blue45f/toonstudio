@@ -7,7 +7,8 @@ import {
 } from "../../fill/advanced-fill-settings";
 import type { StudioAdvancedFillTapGesture } from "../../studio-advanced-fill-tap";
 import type { ColorDropGestureView, ColorDropSession } from "../../studio-colordrop-gesture";
-import { COLOR_RANGE_FUZZINESS_DEFAULT, type ColorRangeSample } from "../../studio-color-range";
+import type { ColorRangeSample } from "../../studio-color-range";
+import { COLOR_RANGE_FUZZINESS_DEFAULT } from "../../selection/studio-color-range-limits";
 import type { StudioEditorMutationTicket } from "../../workspace/editor-scope";
 import { acquireProductStudioUiPreferencesRepository } from "../../studio-legacy-editor-runtime-helpers";
 import type { StudioLiquifyMode } from "../../filter/liquify-contract";

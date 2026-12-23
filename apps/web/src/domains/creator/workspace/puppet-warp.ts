@@ -28,7 +28,7 @@ import {
   isStudioWasmDrawingToolsAccelerationEnabled,
   tryWasmDelaunayTriangulate2d,
 } from "../wasm64/runtime-bridge/studio-wasm64-drawing-tools-bridge";
-import { tryWasmWarpMeshRigidMls } from "../wasm64/runtime-bridge/studio-wasm64-hotpath-accelerators";
+import { tryWasmWarpMeshRigidMls } from "../wasm64/runtime-bridge/studio-wasm64-warp-mesh-accelerator";
 
 import type { MaskCanvasLike, MaskCtx2DLike, MaskImageSource, SelPoint } from "../studio-selection-tools";
 

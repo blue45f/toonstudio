@@ -27,14 +27,14 @@ import {
   studioSearchTextMatches,
   tokenizeStudioSearchQuery,
 } from "./studio-command-search";
-import { studioInspectorActions } from "./studio-inspector-layout";
+import { studioInspectorActions } from "./inspector/studio-inspector-actions";
 import { STUDIO_SEARCH_CORPUS } from "./workspace/search-corpus";
 
 import type {
   StudioSearchKind,
   StudioSearchOutcome,
 } from "./studio-command-search";
-import type { StudioInspectorActionContext } from "./studio-inspector-layout";
+import type { StudioInspectorActionContext } from "./inspector/studio-inspector-actions";
 
 const index = studioSearchIndex();
 
@@ -319,13 +319,13 @@ describe("통합 Command Search — 네 검색창이 같은 규칙을 쓴다", (
   const SURFACES: readonly [string, string][] = [
     ["StudioShortcutsHelp.tsx", "단축키 도움말"],
     ["studio-quick-access.ts", "⇧Q 빠른 액세스"],
-    ["studio-inspector-layout.ts", "인스펙터 네비게이터"],
+    ["inspector/studio-inspector-actions.ts", "인스펙터 네비게이터"],
     ["StudioFeatureTutorialHub.tsx", "튜토리얼 허브"],
   ];
 
   it.each(SURFACES)("%s (%s) 가 공유 매처를 쓴다", (file) => {
     const source = readFileSync(path.join(__dirname, file), "utf-8");
-    expect(source).toContain('from "./workspace/search-text"');
+    expect(source).toMatch(/from "\.{1,2}\/workspace\/search-text"/u);
     expect(source).toMatch(/studioSearchTextMatches\(/u);
   });
 

@@ -24,7 +24,7 @@ import type { StudioComicOcrErrorCode } from "../onnx-comic-ocr/studio-comic-ocr
 import { STUDIO_FOCUS_RING, STUDIO_TOUCH_TARGET } from "../studio-panel-ui";
 
 import { useStudioDialogueOcrFormat, type StudioDialogueOcrFormat } from "./studio-dialogue-ocr-format";
-import { SOURCE_LOCALE } from "./studio-dialogue-translate";
+import { SOURCE_LOCALE } from "./studio-dialogue-source-locale";
 import type {
   StudioDialogueOcrCandidate,
   StudioDialogueOcrDeviceState,

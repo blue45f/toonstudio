@@ -6,7 +6,7 @@ import { useEffect, useLayoutEffect } from "react";
 import { isLayerMetadataPatch } from "../../studio-cuttoon-editor/studio-layer-metadata-patch";
 import { commitStudioDeferredStrokeBatch } from "../../studio-cuttoon-editor/studio-deferred-stroke-commit";
 import { canPatchStudioLayers } from "../../team-collab/studio-scoped-write-mutation";
-import { resolveStudioCanvasPresetSize } from "../../canvas/studio-canvas-size";
+import { resolveStudioCanvasPresetSize } from "../../canvas/studio-canvas-preset-size";
 import { studioPageCanvasSizeError } from "../../canvas/studio-page-canvas-size";
 import {
   type StudioCommittedInkAuthorityEvidence, type StudioCommittedInkSurfaceCounts,

@@ -24,21 +24,8 @@ import {
   type StudioRuler,
   type StudioRulerKind,
 } from "./studio-rulers";
-import {
-  buildPerspectiveGuideSegments,
-  createDefaultPerspectiveGuide,
-  createPerspectiveGuideFromScenePreset,
-  PERSPECTIVE_GRID_DENSITIES,
-  PERSPECTIVE_SCENE_PRESETS,
-  PERSPECTIVE_KINDS,
-  perspectiveVanishingPoints,
-  type PerspectiveAuxiliaryGuideKind,
-  type PerspectiveGridDensity,
-  type PerspectiveGuide,
-  type PerspectiveGuideDisplayMode,
-  type PerspectiveKind,
-  type PerspectiveScenePresetId,
-} from "./studio-perspective-guide";
+import { perspectiveVanishingPoints, type PerspectiveAuxiliaryGuideKind, type PerspectiveGridDensity, type PerspectiveGuide, type PerspectiveKind } from "./studio-perspective-guide";
+import { buildPerspectiveGuideSegments, createDefaultPerspectiveGuide, createPerspectiveGuideFromScenePreset, PERSPECTIVE_GRID_DENSITIES, PERSPECTIVE_SCENE_PRESETS, PERSPECTIVE_KINDS, type PerspectiveGuideDisplayMode, type PerspectiveScenePresetId } from "./studio-perspective-guide-authoring";
 import {
   STUDIO_SYMMETRY_FOLDS_MAX,
   STUDIO_SYMMETRY_FOLDS_MIN,

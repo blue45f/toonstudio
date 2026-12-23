@@ -7,7 +7,7 @@ import {
 import {
   useStudioDocumentMutationSetter
 } from "../../studio-cuttoon-editor/runtime/useStudioDocumentMutationSetter";
-import type { TemplateSpec } from "../../studio-assets";
+import type { TemplateSpec } from "../../assets/studio-page-templates";
 import type { StudioPendingStrokeDurabilityReason } from "../../studio-autosave";
 import { recordStudioHotPathRender } from "../../canvas/studio-canvas-shared-runtime";
 import type { StudioClip } from "../../workspace/clips";

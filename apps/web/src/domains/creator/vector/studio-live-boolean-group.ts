@@ -14,15 +14,13 @@ import {
   studioPathBooleanPieceToDrawElSeed,
   studioPathSignedArea,
   studioShapeToPolygon,
-  unionStudioPolygons,
   type StudioPathBooleanBounds,
   type StudioPathBooleanOp,
   type StudioPathBooleanOutput,
   type StudioPathBooleanShapeSpec,
-  type StudioPathPolygon,
-  type StudioPathRing,
   type StudioShapeToPolygonOptions,
 } from "../studio-path-boolean";
+import { unionStudioPolygons, type StudioPathPolygon, type StudioPathRing } from "./studio-polygon-union";
 
 import type { DrawEl } from "../studio-element-model";
 

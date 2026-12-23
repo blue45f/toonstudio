@@ -7,7 +7,7 @@ import {
   type StudioAssetFavoriteState,
 } from "../assets/asset-favorites";
 import { STUDIO_GUIDE_COLOR_EVENT, studioGuideColorForDocument } from "../canvas/studio-guide-color";
-import { type StudioLayerNavigatorItem } from "../layer/studio-layer-navigator";
+import type { StudioLayerNavigatorItem } from "../layer/studio-layer-navigator";
 import type { StudioWorkspacePersistenceRuntime } from "../project/workspace-sqlite-runtime";
 import type { El } from "../studio-element-model";
 import type { StudioInspectorLayout } from "../studio-inspector-layout";
@@ -36,7 +36,7 @@ import {
   type StudioWorkspaceState,
 } from "../studio-workspaces";
 import type { StudioMobileSheet } from "../StudioMobileEditingDock";
-import { type AnimationTimelineDoc } from "../timeline/anim-tracks";
+import type { AnimationTimelineDoc } from "../timeline/anim-tracks";
 import type { StudioDrawingClarityBaseline } from "../studio-cuttoon-editor/StudioDrawingClarityPolicy";
 import type { PendingStudioWorkspaceSync } from "../project/page-editor-ui-contracts";
 

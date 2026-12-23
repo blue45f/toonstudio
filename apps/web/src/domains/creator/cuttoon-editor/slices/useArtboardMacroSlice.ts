@@ -17,7 +17,8 @@ import { studioPageCanvasWidth } from "../../canvas/studio-page-canvas-size";
 import {
   createStudioCommentThreadSessionState, reduceStudioCommentThreadSession
 } from "../../review/comment-thread-session";
-import { DIALOGUE_LOCALE_PRESETS, SOURCE_LOCALE } from "../../lettering/studio-dialogue-translate";
+import { DIALOGUE_LOCALE_PRESETS } from "../../lettering/studio-dialogue-locales";
+import { SOURCE_LOCALE } from "../../lettering/studio-dialogue-source-locale";
 import { projectStudioFilterMaskSurfacesForRender } from "../../filter/studio-filter-mask-surface-projection";
 import { useStudioHybridDccPersistence } from "../../contracts/studio-hybrid-dcc-persistence";
 import {

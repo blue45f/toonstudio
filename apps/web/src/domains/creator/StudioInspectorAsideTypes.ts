@@ -34,7 +34,7 @@ import type {
   StudioAdvancedRuler,
   StudioAdvancedRulerDocument,
 } from "./workspace/advanced-ruler-document";
-import type { BgPreset, TemplateSpec } from "./studio-assets";
+import type { BgPreset, TemplateSpec } from "./assets/studio-page-templates";
 import type { BrushPreset } from "./brush/brush";
 import type { ColorRangeSample } from "./studio-color-range";
 import type { CropAspectId, CropRect } from "./selection/crop";

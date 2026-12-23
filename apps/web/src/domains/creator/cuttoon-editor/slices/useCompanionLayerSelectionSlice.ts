@@ -10,9 +10,8 @@ import type { CanvasImagePlacement } from "../../studio-image-placement";
 import {
   createStudioLayerLiftSessionLazy, resolveStudioLayerLiftDisabledReason
 } from "../../layer/studio-layer-lift-session-lazy";
-import {
-  type StudioLayerNavigatorItem, normalizeStudioLayerColor, normalizeStudioLayerRole
-} from "../../layer/studio-layer-navigator";
+import type { StudioLayerNavigatorItem } from "../../layer/studio-layer-navigator";
+import { normalizeStudioLayerColor, normalizeStudioLayerRole } from "../../layer/studio-layer-role-color";
 import { isEffectivelyLocked } from "../../layer/layers";
 import { studioLinked3dPassDestructiveEditReason } from "../../workspace/linked-3d-raster-edit-policy";
 import { useStudioCompanionRuntime } from "../../studio-page-companion-runtime";

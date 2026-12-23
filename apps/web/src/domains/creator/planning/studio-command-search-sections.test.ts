@@ -10,7 +10,7 @@ import { resolveStudioSearchEntryUnavailability, studioDiscoverableSearchIndex }
 
 import type { StudioCommandExecutionBinding } from "../hardware/command-execution-registry";
 import type { StudioInspectorPanelId } from "../studio-inspector-density";
-import type { StudioInspectorActionContext } from "../studio-inspector-layout";
+import type { StudioInspectorActionContext } from "../inspector/studio-inspector-actions";
 
 const index = studioDiscoverableSearchIndex();
 const find = (query: string) =>

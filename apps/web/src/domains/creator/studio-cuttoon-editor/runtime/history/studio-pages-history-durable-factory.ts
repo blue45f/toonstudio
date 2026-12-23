@@ -9,7 +9,7 @@ import { createStudioOpfsRecoveryRuntime, type StudioOpfsRecoveryRuntime } from 
 import { createStudioPagesHistoryCommandJournal, restoreStudioPagesHistoryCommandJournal,
 } from "../../../workspace/pages-history-command-journal";
 import { createStudioPagesHistorySqliteRecovery } from "../../../workspace/pages-history-sqlite-recovery";
-import { requestStudioAutosaveDocumentLeadership } from "../../../storage/autosave-document-leader";
+import { requestStudioAutosaveDocumentLeadership } from "../../../storage/autosave-document-leadership-lease";
 import { StudioAutosaveDocumentBusyError } from "../../../storage/autosave-opfs-error";
 import { createStudioPagesHistoryWriterSession } from "./studio-pages-history-writer-session";
 import { hashStudioPagesHistoryIdentity, studioPagesHistoryRecoveryIdentity, studioPagesHistoryRecoveryPageId, studioPagesHistoryDocumentKey } from "./studio-pages-history-recovery-identity";

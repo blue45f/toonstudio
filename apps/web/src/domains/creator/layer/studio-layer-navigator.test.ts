@@ -8,9 +8,7 @@ import {
   countActiveStudioLayerFilters,
   countStudioLayerSelectionOutsideResults,
   filterStudioLayerNavigatorItems,
-  normalizeStudioLayerColor,
   normalizeStudioLayerNavigatorFilters,
-  normalizeStudioLayerRole,
   reduceStudioLayerSelection,
   selectStudioLayerRange,
   studioLayerKindForType,
@@ -19,6 +17,7 @@ import {
   type StudioLayerNavigatorFilters,
   type StudioLayerNavigatorItem,
 } from "./studio-layer-navigator";
+import { normalizeStudioLayerColor, normalizeStudioLayerRole } from "./studio-layer-role-color";
 
 function layer(
   id: string,

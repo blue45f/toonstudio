@@ -10,7 +10,7 @@ import { hasActiveImageFilters } from "../render/studio-konva-filter-fields";
 import { reopenStudioVrmCut } from "./studio-reopen-vrm-cut";
 import { StudioEdgeRailButton } from "../workspace/chrome-tool-rail";
 import { LazyStudioInspectorAside } from "../inspector/inspector-aside-loader";
-import { StudioInspectorAsideFallback } from "../studio-mobile-dock-presets";
+import { StudioInspectorAsideFallback } from "./StudioInspectorAsideFallback";
 import { STUDIO_MOBILE_EDITING_DOCK_UI } from "../hardware/mobile-dock-presets-config";
 import { StudioMobileEditingDock } from "../hardware/mobile-editing-dock-loader";
 import { resolveStudioPathBooleanReasonCode } from "../status-i18n/studio-producer-error-i18n-path-boolean";

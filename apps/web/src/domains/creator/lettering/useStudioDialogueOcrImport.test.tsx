@@ -15,7 +15,7 @@ import type { PageState } from "../project/page-state";
 import { studioDialogueOcrBackupId } from "./studio-dialogue-ocr-commit-plan";
 import { ocrBlocksFromPlainText } from "./studio-dialogue-ocr-import";
 import type { StudioDialogueOcrTranslateRequest } from "./studio-dialogue-ocr-translate";
-import { SOURCE_LOCALE } from "./studio-dialogue-translate";
+import { SOURCE_LOCALE } from "./studio-dialogue-source-locale";
 import { useStudioDialogueOcrImport, type UseStudioDialogueOcrImportInput } from "./useStudioDialogueOcrImport";
 
 const runtime = vi.hoisted(() => ({
