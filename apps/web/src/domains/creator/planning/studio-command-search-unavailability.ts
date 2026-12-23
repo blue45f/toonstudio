@@ -16,6 +16,8 @@ import type { UnavailableStudioFeatureMatch } from "@/shared/components/unified-
 import { STUDIO_FEATURE_TUTORIALS } from "../workspace/feature-tutorials";
 import { buildStudioSearchIndex, searchStudio } from "../studio-command-search";
 
+import { studioSearchEnglish } from "./studio-command-search-copy";
+
 import type { StudioCommandExecutionBinding } from "../hardware/command-execution-registry";
 import type { StudioSearchEntry, StudioSearchIndex } from "../studio-command-search";
 import type { StudioInspectorFocusTarget } from "../studio-inspector-focus";
@@ -650,16 +652,27 @@ export function searchUnavailableStudioFeaturesForDocument(
           ? "이 작품 원고 편집기 열기"
           : "스튜디오 원고 편집기 열기";
 
-    return {
-      id: entry.id,
+    const copy = {
       label: entry.label,
       location: entry.location,
       reason,
       requiredMode: inferCanvasFeatureRequiredMode(entry.id),
-      primaryHref,
       primaryActionLabel,
-      secondaryHref: "/studio/manual",
       secondaryActionLabel: "스튜디오 매뉴얼 보기",
+    };
+    return {
+      ...copy,
+      id: entry.id,
+      primaryHref,
+      secondaryHref: "/studio/manual",
+      english: {
+        label: entry.labelEn ?? entry.label,
+        location: studioSearchEnglish(copy.location),
+        reason: studioSearchEnglish(copy.reason),
+        requiredMode: studioSearchEnglish(copy.requiredMode),
+        primaryActionLabel: studioSearchEnglish(copy.primaryActionLabel),
+        secondaryActionLabel: studioSearchEnglish(copy.secondaryActionLabel),
+      },
     };
   });
 }

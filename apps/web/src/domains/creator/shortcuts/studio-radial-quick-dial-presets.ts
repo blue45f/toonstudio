@@ -1,14 +1,11 @@
 /**
- * 8방향 제스처 퀵 다이얼 상황별 컨텍스트 프리셋(`drawing` · `inking` · `bg3d` · `lettering` · `review`)
+ * 8방향 제스처 퀵 다이얼 상황별 컨텍스트 프리셋(`drawing` · `inking` · `lettering` · `review`)
  * 및 액션 카탈로그 정의.
  */
-
-import type { StudioShortcutActionId } from "../studio-app-settings";
 
 export const RADIAL_DIAL_CONTEXT_IDS = [
   "drawing",
   "inking",
-  "bg3d",
   "lettering",
   "review",
 ] as const;
@@ -33,14 +30,8 @@ export const RADIAL_DIAL_CONTEXT_META: Readonly<Record<RadialDialContextId, Radi
     inking: {
       id: "inking",
       labelKo: "선화",
-      summaryKo: "손떨림 보정, 스트로크 교정, 원근 스냅, 선화 레이어를 빠르게 다뤄요.",
+      summaryKo: "손떨림 보정, 선 교정, 원근 스냅, 선화 레이어를 빠르게 다뤄요.",
       badgeKo: "펜터치",
-    },
-    bg3d: {
-      id: "bg3d",
-      labelKo: "3D 배경",
-      summaryKo: "3D 무대 시점 맞춤, 앞벽 숨기기, 바닥 접지, LT 선화 추출을 즉시 실행해요.",
-      badgeKo: "3D 무대",
     },
     lettering: {
       id: "lettering",
@@ -72,12 +63,6 @@ export type RadialDialActionIconKey =
   | "size-lock"
   | "new-layer"
   | "bg3d"
-  | "camera-fit"
-  | "wall-cutaway"
-  | "ground-snap"
-  | "lighting"
-  | "lt-extract"
-  | "snapshot"
   | "lettering"
   | "dialogue-batch"
   | "sfx"
@@ -107,13 +92,6 @@ export type RadialDialActionId =
   | "toggle-size-lock"
   | "new-layer"
   | "toggle-bg3d"
-  | "bg3d-camera-fit"
-  | "bg3d-wall-cutaway"
-  | "bg3d-ground-snap"
-  | "bg3d-lighting-toggle"
-  | "bg3d-sync-perspective"
-  | "bg3d-lt-extract"
-  | "bg3d-snapshot"
   | "tool-lettering"
   | "lettering-batch-edit"
   | "lettering-sfx-place"
@@ -133,16 +111,12 @@ export interface RadialDialActionDefinition {
   readonly shortLabelKo: string;
   readonly hintKo: string;
   readonly iconKey: RadialDialActionIconKey;
-  readonly linkedShortcutActionId?: StudioShortcutActionId;
-  readonly defaultShortcut?: string;
-  readonly recommendedContexts: readonly RadialDialContextId[];
 }
 
 export interface RadialDialContextSignals {
   readonly activeSurfaceReviewLocked?: boolean;
   readonly reviewMode?: boolean;
   readonly exportMenuOpen?: boolean;
-  readonly bg3dOpen?: boolean;
   readonly tool?: string;
   readonly drawMode?: string;
   readonly stabilizer?: number;
@@ -158,9 +132,6 @@ export const RADIAL_DIAL_ACTION_CATALOG: readonly RadialDialActionDefinition[] =
     shortLabelKo: "취소",
     hintKo: "방금 그린 획이나 편집을 한 단계 되돌려요.",
     iconKey: "undo",
-    linkedShortcutActionId: "undo",
-    defaultShortcut: "Mod+Z",
-    recommendedContexts: ["drawing", "inking", "lettering"],
   },
   {
     id: "redo",
@@ -168,9 +139,6 @@ export const RADIAL_DIAL_ACTION_CATALOG: readonly RadialDialActionDefinition[] =
     shortLabelKo: "다시",
     hintKo: "취소한 작업을 다시 복원해요.",
     iconKey: "redo",
-    linkedShortcutActionId: "redo",
-    defaultShortcut: "Mod+Shift+Z",
-    recommendedContexts: ["drawing", "inking"],
   },
   {
     id: "brush-larger",
@@ -178,9 +146,6 @@ export const RADIAL_DIAL_ACTION_CATALOG: readonly RadialDialActionDefinition[] =
     shortLabelKo: "두께+",
     hintKo: "현재 펜·지우개 두께를 한 단계 키워요.",
     iconKey: "brush-plus",
-    linkedShortcutActionId: "brush-larger",
-    defaultShortcut: "]",
-    recommendedContexts: ["drawing", "inking"],
   },
   {
     id: "brush-smaller",
@@ -188,9 +153,6 @@ export const RADIAL_DIAL_ACTION_CATALOG: readonly RadialDialActionDefinition[] =
     shortLabelKo: "두께−",
     hintKo: "현재 펜·지우개 두께를 한 단계 줄여요.",
     iconKey: "brush-minus",
-    linkedShortcutActionId: "brush-smaller",
-    defaultShortcut: "[",
-    recommendedContexts: ["drawing", "inking"],
   },
   {
     id: "tool-fill",
@@ -198,9 +160,6 @@ export const RADIAL_DIAL_ACTION_CATALOG: readonly RadialDialActionDefinition[] =
     shortLabelKo: "채우기",
     hintKo: "닫힌 선 영역을 현재 색으로 채워요.",
     iconKey: "fill",
-    linkedShortcutActionId: "tool-fill",
-    defaultShortcut: "G",
-    recommendedContexts: ["drawing"],
   },
   {
     id: "tool-eyedropper",
@@ -208,9 +167,6 @@ export const RADIAL_DIAL_ACTION_CATALOG: readonly RadialDialActionDefinition[] =
     shortLabelKo: "스포이드",
     hintKo: "캔버스에서 원하는 색을 바로 추출해요.",
     iconKey: "eyedropper",
-    linkedShortcutActionId: "tool-eyedropper",
-    defaultShortcut: "I",
-    recommendedContexts: ["drawing"],
   },
   {
     id: "flip-canvas",
@@ -218,9 +174,6 @@ export const RADIAL_DIAL_ACTION_CATALOG: readonly RadialDialActionDefinition[] =
     shortLabelKo: "반전",
     hintKo: "원본을 건드리지 않고 보기만 좌우 반전해 균형을 확인해요.",
     iconKey: "flip-h",
-    linkedShortcutActionId: "flip-canvas",
-    defaultShortcut: "H",
-    recommendedContexts: ["drawing", "inking", "review"],
   },
   {
     id: "tool-eraser",
@@ -228,9 +181,6 @@ export const RADIAL_DIAL_ACTION_CATALOG: readonly RadialDialActionDefinition[] =
     shortLabelKo: "지우개",
     hintKo: "지우개 모드로 즉시 전환해요.",
     iconKey: "eraser",
-    linkedShortcutActionId: "tool-eraser",
-    defaultShortcut: "E",
-    recommendedContexts: ["drawing", "inking"],
   },
   {
     id: "cycle-stabilizer",
@@ -238,18 +188,13 @@ export const RADIAL_DIAL_ACTION_CATALOG: readonly RadialDialActionDefinition[] =
     shortLabelKo: "보정",
     hintKo: "손떨림 보정을 끔, 약함, 표준, 강함 순서로 바꿔요.",
     iconKey: "stabilizer",
-    defaultShortcut: "Alt+S",
-    recommendedContexts: ["inking", "drawing"],
   },
   {
     id: "correct-current-stroke",
     labelKo: "현재 스트로크 교정",
     shortLabelKo: "선 교정",
-    hintKo: "방금 그은 선의 떨림과 끝맺음을 매끄럽게 정돈해요.",
+    hintKo: "방금 그은 선을 매끄럽게 다듬는 조절 창을 열어요.",
     iconKey: "stroke-fix",
-    linkedShortcutActionId: "correct-current-stroke",
-    defaultShortcut: "Alt+Shift+Q",
-    recommendedContexts: ["inking"],
   },
   {
     id: "toggle-transparent-color",
@@ -257,9 +202,6 @@ export const RADIAL_DIAL_ACTION_CATALOG: readonly RadialDialActionDefinition[] =
     shortLabelKo: "투명색",
     hintKo: "지금 브러시의 모양·질감 그대로 지워요. 다시 고르면 원래 색으로 돌아와요.",
     iconKey: "transparent",
-    linkedShortcutActionId: "toggle-transparent-color",
-    defaultShortcut: "Shift+C",
-    recommendedContexts: ["inking", "drawing"],
   },
   {
     id: "toggle-perspective-snap",
@@ -267,8 +209,6 @@ export const RADIAL_DIAL_ACTION_CATALOG: readonly RadialDialActionDefinition[] =
     shortLabelKo: "원근스냅",
     hintKo: "소실점 방사선에 맞춰 직선과 배경선을 정렬해요.",
     iconKey: "perspective",
-    defaultShortcut: "Alt+P",
-    recommendedContexts: ["inking", "bg3d"],
   },
   {
     id: "toggle-size-lock",
@@ -276,8 +216,6 @@ export const RADIAL_DIAL_ACTION_CATALOG: readonly RadialDialActionDefinition[] =
     shortLabelKo: "크기고정",
     hintKo: "브러시를 바꿔도 선화 두께를 일정하게 유지해요.",
     iconKey: "size-lock",
-    defaultShortcut: "Alt+L",
-    recommendedContexts: ["inking", "drawing"],
   },
   {
     id: "new-layer",
@@ -285,7 +223,6 @@ export const RADIAL_DIAL_ACTION_CATALOG: readonly RadialDialActionDefinition[] =
     shortLabelKo: "새레이어",
     hintKo: "새 선화 레이어를 만들고 바로 그려요.",
     iconKey: "new-layer",
-    recommendedContexts: ["inking", "drawing"],
   },
   {
     id: "toggle-bg3d",
@@ -293,81 +230,13 @@ export const RADIAL_DIAL_ACTION_CATALOG: readonly RadialDialActionDefinition[] =
     shortLabelKo: "3D 무대",
     hintKo: "3D 배경 스테이지 편집기를 열고 닫아요.",
     iconKey: "bg3d",
-    defaultShortcut: "Alt+3",
-    recommendedContexts: ["bg3d"],
-  },
-  {
-    id: "bg3d-camera-fit",
-    labelKo: "카메라 구도 맞춤",
-    shortLabelKo: "시점맞춤",
-    hintKo: "3D 배경 카메라를 현재 컷 프레임에 맞춰요.",
-    iconKey: "camera-fit",
-    defaultShortcut: "Home",
-    recommendedContexts: ["bg3d"],
-  },
-  {
-    id: "bg3d-wall-cutaway",
-    labelKo: "앞벽 숨기기",
-    shortLabelKo: "앞벽숨김",
-    hintKo: "카메라를 가리는 벽면을 그림자만 남기고 숨겨요.",
-    iconKey: "wall-cutaway",
-    defaultShortcut: "Alt+W",
-    recommendedContexts: ["bg3d"],
-  },
-  {
-    id: "bg3d-ground-snap",
-    labelKo: "바닥 접지 정렬",
-    shortLabelKo: "바닥접지",
-    hintKo: "인물과 소품을 3D 바닥 높이에 정확히 맞춰요.",
-    iconKey: "ground-snap",
-    defaultShortcut: "Alt+G",
-    recommendedContexts: ["bg3d"],
-  },
-  {
-    id: "bg3d-lighting-toggle",
-    labelKo: "조명·그림자 전환",
-    shortLabelKo: "조명",
-    hintKo: "주광, 역광, 그림자 미리보기 구성을 바꿔요.",
-    iconKey: "lighting",
-    defaultShortcut: "Alt+I",
-    recommendedContexts: ["bg3d"],
-  },
-  {
-    id: "bg3d-sync-perspective",
-    labelKo: "원근 자 동기화",
-    shortLabelKo: "원근연동",
-    hintKo: "3D 카메라 소실점을 2D 원근 자에 동기화해요.",
-    iconKey: "perspective",
-    defaultShortcut: "Alt+R",
-    recommendedContexts: ["bg3d", "inking"],
-  },
-  {
-    id: "bg3d-lt-extract",
-    labelKo: "LT 선화 추출",
-    shortLabelKo: "선화추출",
-    hintKo: "현재 3D 배경 시점에서 웹툰 선화와 톤 레이어를 뽑아요.",
-    iconKey: "lt-extract",
-    defaultShortcut: "Alt+E",
-    recommendedContexts: ["bg3d"],
-  },
-  {
-    id: "bg3d-snapshot",
-    labelKo: "3D 구도 스냅샷",
-    shortLabelKo: "스냅샷",
-    hintKo: "현재 3D 카메라 구도를 컷 레퍼런스로 저장해요.",
-    iconKey: "snapshot",
-    defaultShortcut: "Alt+K",
-    recommendedContexts: ["bg3d"],
   },
   {
     id: "tool-lettering",
     labelKo: "말풍선·대사 추가",
     shortLabelKo: "말풍선",
-    hintKo: "말풍선과 대사 입력 도구로 전환해요.",
+    hintKo: "말풍선을 골라 넣는 창을 열어요.",
     iconKey: "lettering",
-    linkedShortcutActionId: "tool-lettering",
-    defaultShortcut: "T",
-    recommendedContexts: ["lettering"],
   },
   {
     id: "lettering-batch-edit",
@@ -375,8 +244,6 @@ export const RADIAL_DIAL_ACTION_CATALOG: readonly RadialDialActionDefinition[] =
     shortLabelKo: "대사목록",
     hintKo: "회차 전체 대사와 말풍선을 표에서 한꺼번에 교정해요.",
     iconKey: "dialogue-batch",
-    defaultShortcut: "Alt+B",
-    recommendedContexts: ["lettering"],
   },
   {
     id: "lettering-sfx-place",
@@ -384,8 +251,6 @@ export const RADIAL_DIAL_ACTION_CATALOG: readonly RadialDialActionDefinition[] =
     shortLabelKo: "효과음",
     hintKo: "웹툰 효과음 타이포 패널을 열어 컷에 배치해요.",
     iconKey: "sfx",
-    defaultShortcut: "Alt+X",
-    recommendedContexts: ["lettering"],
   },
   {
     id: "toggle-webtoon-guides",
@@ -393,8 +258,6 @@ export const RADIAL_DIAL_ACTION_CATALOG: readonly RadialDialActionDefinition[] =
     shortLabelKo: "폭가이드",
     hintKo: "모바일 세로 독자 화면(690·720px) 안전 폭선을 켜고 꺼요.",
     iconKey: "mobile-guide",
-    defaultShortcut: "Alt+M",
-    recommendedContexts: ["lettering", "review"],
   },
   {
     id: "actual-size-view",
@@ -402,18 +265,13 @@ export const RADIAL_DIAL_ACTION_CATALOG: readonly RadialDialActionDefinition[] =
     shortLabelKo: "100%",
     hintKo: "실제 출고 픽셀 배율(100%)로 가독성을 확인해요.",
     iconKey: "actual-size",
-    linkedShortcutActionId: "actual-size-view",
-    defaultShortcut: "Mod+1",
-    recommendedContexts: ["lettering", "review"],
   },
   {
     id: "lettering-overflow-check",
     labelKo: "말풍선 넘침 점검",
     shortLabelKo: "넘침점검",
-    hintKo: "번역하거나 모바일에서 줄였을 때 글자가 잘리지 않는지 미리 점검해요.",
+    hintKo: "말풍선 밖으로 넘치는 글자를 찾는 검사 창을 열어요.",
     iconKey: "overflow-check",
-    defaultShortcut: "Alt+O",
-    recommendedContexts: ["lettering", "review"],
   },
   {
     id: "tool-select",
@@ -421,9 +279,6 @@ export const RADIAL_DIAL_ACTION_CATALOG: readonly RadialDialActionDefinition[] =
     shortLabelKo: "선택",
     hintKo: "말풍선이나 레이어 위치를 옮기는 선택 도구로 바꿔요.",
     iconKey: "select",
-    linkedShortcutActionId: "tool-select",
-    defaultShortcut: "V",
-    recommendedContexts: ["lettering", "drawing"],
   },
   {
     id: "tool-comment",
@@ -431,9 +286,6 @@ export const RADIAL_DIAL_ACTION_CATALOG: readonly RadialDialActionDefinition[] =
     shortLabelKo: "댓글핀",
     hintKo: "수정 요청 지점에 핀 댓글을 남겨요.",
     iconKey: "comment",
-    linkedShortcutActionId: "tool-comment",
-    defaultShortcut: "Alt+C",
-    recommendedContexts: ["review"],
   },
   {
     id: "fit-view",
@@ -441,9 +293,6 @@ export const RADIAL_DIAL_ACTION_CATALOG: readonly RadialDialActionDefinition[] =
     shortLabelKo: "화면맞춤",
     hintKo: "현재 작업 화면 폭에 원고 전체를 맞춰요.",
     iconKey: "fit-view",
-    linkedShortcutActionId: "fit-view",
-    defaultShortcut: "Mod+0",
-    recommendedContexts: ["review", "drawing"],
   },
   {
     id: "toggle-chrome",
@@ -451,18 +300,13 @@ export const RADIAL_DIAL_ACTION_CATALOG: readonly RadialDialActionDefinition[] =
     shortLabelKo: "집중보기",
     hintKo: "주변 패널을 접고 원고 흐름만 집중해서 확인해요.",
     iconKey: "canvas-only",
-    linkedShortcutActionId: "toggle-chrome",
-    defaultShortcut: "`",
-    recommendedContexts: ["review", "drawing"],
   },
   {
     id: "open-export-menu",
     labelKo: "마감·출고 열기",
     shortLabelKo: "출고",
-    hintKo: "회차 내보내기와 권리 BOM 점검 창을 열어요.",
+    hintKo: "회차를 내보내는 창을 열어요.",
     iconKey: "export",
-    defaultShortcut: "Mod+Shift+E",
-    recommendedContexts: ["review"],
   },
   {
     id: "reset-view",
@@ -470,9 +314,6 @@ export const RADIAL_DIAL_ACTION_CATALOG: readonly RadialDialActionDefinition[] =
     shortLabelKo: "화면리셋",
     hintKo: "확대, 회전, 좌우 반전을 기본 보기로 되돌려요.",
     iconKey: "reset-view",
-    linkedShortcutActionId: "reset-view",
-    defaultShortcut: "Shift+0",
-    recommendedContexts: ["review", "drawing"],
   },
 ]);
 
@@ -502,16 +343,6 @@ export const DEFAULT_RADIAL_DIAL_CONTEXT_SLOTS: Readonly<
     "toggle-perspective-snap",
     "toggle-size-lock",
     "new-layer",
-  ] as const),
-  bg3d: Object.freeze([
-    "toggle-bg3d",
-    "bg3d-camera-fit",
-    "bg3d-wall-cutaway",
-    "bg3d-ground-snap",
-    "bg3d-lighting-toggle",
-    "bg3d-sync-perspective",
-    "bg3d-lt-extract",
-    "bg3d-snapshot",
   ] as const),
   lettering: Object.freeze([
     "tool-lettering",
@@ -554,9 +385,6 @@ export function inferRadialDialContext(signals: RadialDialContextSignals): Radia
   if (signals.activeSurfaceReviewLocked || signals.reviewMode || signals.tool === "comment") {
     return "review";
   }
-  if (signals.bg3dOpen) {
-    return "bg3d";
-  }
   if (
     signals.letteringActive ||
     signals.tool === "text" ||
@@ -592,7 +420,6 @@ export function cloneDefaultRadialDialContextSlots(): Record<
   return {
     drawing: [...DEFAULT_RADIAL_DIAL_CONTEXT_SLOTS.drawing],
     inking: [...DEFAULT_RADIAL_DIAL_CONTEXT_SLOTS.inking],
-    bg3d: [...DEFAULT_RADIAL_DIAL_CONTEXT_SLOTS.bg3d],
     lettering: [...DEFAULT_RADIAL_DIAL_CONTEXT_SLOTS.lettering],
     review: [...DEFAULT_RADIAL_DIAL_CONTEXT_SLOTS.review],
   };

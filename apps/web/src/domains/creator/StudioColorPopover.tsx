@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 import { StudioColorEditor } from "./color/StudioColorEditor";
 import { StudioSpectralBlendPreviewChip } from "./canvas-chrome/StudioSpectralBlendPreviewChip";
 import { resolveStudioColorSurfacePosition } from "./color/studio-color-surface-position";
-import { useStudioColorTargetKey } from "./color/StudioColorWorkspaceContext";
+import { useStudioColorTargetKey, useStudioColorWorkspace } from "./color/StudioColorWorkspaceContext";
 import { useStudioColorSession } from "./color/useStudioColorSession";
 import { studioColorPopoverTriggerHint, type StudioColorPopoverPurpose } from "./studio-color-popover-hints";
 import type { StudioRecentColorsStatus } from "./workspace/recent-colors-bridge";
@@ -54,6 +54,7 @@ export function StudioColorPopover({ value, onChange, recentColors, documentColo
 }: StudioColorPopoverProps) {
   const [open, setOpen] = useState(initialOpen);
   const targetKey = useStudioColorTargetKey(purpose, controlId, explicitTarget ?? label);
+  const manuscriptColorCheck = useStudioColorWorkspace()?.manuscriptColorCheck;
   const triggerRef = useRef<HTMLButtonElement>(null);
   const popupRef = useRef<HTMLDivElement>(null);
   const portalRef = useRef<HTMLDivElement>(null);
@@ -204,6 +205,9 @@ export function StudioColorPopover({ value, onChange, recentColors, documentColo
               compact={position.compact} error={message} historyStatus={historyStatus} onRetryHistory={onRetryHistory}
               onRequestCanvasEyedropper={onRequestCanvasEyedropper ? () => {
                 if (finish(false)) onRequestCanvasEyedropper();
+              } : undefined}
+              onOpenManuscriptColors={manuscriptColorCheck ? () => {
+                if (finish(false)) manuscriptColorCheck.setOpen(true, triggerRef.current);
               } : undefined} />
             <details
               data-studio-spectral-blend-disclosure="true"

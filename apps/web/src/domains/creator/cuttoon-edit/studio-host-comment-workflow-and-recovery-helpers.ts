@@ -27,6 +27,7 @@ import type { ScenarioPreviewItem } from "../workspace/scenario-layout";
 import type { StudioTeamCommentMutationPlan } from "../workspace/team-comment-mutation-plan";
 import type { StudioTeamCommentReadMarkingDeps } from "../workspace/team-comment-read-marking";
 import { uid } from "../workspace/studio-id";
+import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
 import { planStudioScenarioProductionImport, runStudioExecuteSuggestColorPalette, runStudioExecuteSuggestDialogueLines, type StudioAiDialogueLockedTarget } from "./studio-host-ai-assist-helpers";
 
 export type StudioCommentThreadSessionAction = Parameters<typeof reduceStudioCommentThreadSession>[1];
@@ -47,7 +48,9 @@ export function runStudioToggleCommentPinPlacement(input: {
     input.stopStudioCommentPlacementSession();
     input.setPointCommentComposer(null);
     input.setPointCommentAnchor(null);
-    input.announceDrawingShortcut(wasComposing ? "위치 댓글 작성 취소" : "댓글 핀 배치 취소");
+    input.announceDrawingShortcut(wasComposing
+      ? translateBilingualPair("studio.shortcutNotice", "위치 댓글 작성 취소", "Comment writing cancelled")
+      : translateBilingualPair("studio.shortcutNotice", "댓글 핀 배치 취소", "Comment pin placement cancelled"));
     if (wasComposing) input.restoreStudioCanvasViewportFocus();
     return;
   }

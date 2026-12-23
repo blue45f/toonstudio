@@ -22,6 +22,8 @@ export function StudioPaletteWorkbench({ value, recentColors, onPreviewColor, on
   return <section aria-label="색상 작업실" data-studio-palette-workbench="true" className="p-2">
     <StudioColorEditor session={session} onChange={change} onGestureCommit={() => { commit(); }}
       onApplyRequest={() => { commit(); }} onCancelRequest={cancel} recentColors={recentColors}
-      documentColors={workspace?.documentColors} libraryContent={libraryContent} error={message} />
+      documentColors={workspace?.documentColors} libraryContent={libraryContent} error={message}
+      onOpenManuscriptColors={workspace?.manuscriptColorCheck
+        ? () => workspace.manuscriptColorCheck?.setOpen(true) : undefined} />
   </section>;
 }

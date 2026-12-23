@@ -42,6 +42,8 @@
 
 import { Circle, Contrast, Lasso, Pipette, Spline, SquareDashed, Wand2 } from "lucide-react";
 
+import { studioMainMenuReason } from "./workspace/main-menu-unavailable";
+
 import type { StudioMainMenuItemContext } from "./studio-main-menu-contract";
 import type { StudioMainMenuItem } from "./workspace/main-menu-model";
 import type { StudioPixelSelectionToolId } from "./workspace/main-menu-surface-contract";
@@ -51,6 +53,7 @@ interface SelectToolRow {
   readonly commandId: string;
   readonly tool: StudioPixelSelectionToolId;
   readonly label: string;
+  readonly labelEn: string;
   readonly icon: StudioMainMenuItem["icon"];
   readonly shortcut?: string;
   readonly separatorAfter?: boolean;
@@ -63,6 +66,7 @@ const SELECT_TOOL_ROWS: readonly SelectToolRow[] = [
     commandId: "tool.marquee-rect",
     tool: "rect",
     label: "사각 선택",
+    labelEn: "Rectangular marquee",
     icon: SquareDashed,
     shortcut: "M",
   },
@@ -71,6 +75,7 @@ const SELECT_TOOL_ROWS: readonly SelectToolRow[] = [
     commandId: "tool.marquee-ellipse",
     tool: "circle",
     label: "원형 선택",
+    labelEn: "Elliptical marquee",
     icon: Circle,
     shortcut: "⇧M",
   },
@@ -79,6 +84,7 @@ const SELECT_TOOL_ROWS: readonly SelectToolRow[] = [
     commandId: "tool.lasso",
     tool: "lasso",
     label: "올가미",
+    labelEn: "Lasso select",
     icon: Lasso,
     shortcut: "L",
   },
@@ -87,6 +93,7 @@ const SELECT_TOOL_ROWS: readonly SelectToolRow[] = [
     commandId: "tool.poly-lasso",
     tool: "poly-lasso",
     label: "다각형 올가미",
+    labelEn: "Polygonal lasso",
     icon: Spline,
     separatorAfter: true,
   },
@@ -95,6 +102,7 @@ const SELECT_TOOL_ROWS: readonly SelectToolRow[] = [
     commandId: "tool.magic-wand",
     tool: "wand",
     label: "자동 선택 (마술봉)",
+    labelEn: "Magic wand",
     icon: Wand2,
   },
   {
@@ -102,6 +110,7 @@ const SELECT_TOOL_ROWS: readonly SelectToolRow[] = [
     commandId: "tool.color-range",
     tool: "color-range",
     label: "색 범위 선택",
+    labelEn: "Color range select",
     icon: Pipette,
     separatorAfter: true,
   },
@@ -111,10 +120,14 @@ const SELECT_TOOL_ROWS: readonly SelectToolRow[] = [
 // 그 값은 페이지에서 `mutationLocked || !rasterRetouchTargetAvailable` 로 계산되고,
 // `rasterRetouchTargetAvailable` 이 곧 "선택/유일 이미지가 있거나, 보이는 페이지
 // 내용을 편집 가능한 래스터로 만들 수 있다" 다 — 픽셀 선택이 실패하는 지점과 같다.
-const PIXEL_SELECTION_UNAVAILABLE_REASON =
-  "픽셀 선택은 편집할 수 있는 이미지에서만 쓸 수 있어요. 이미지 레이어를 추가하거나 고르고, 아니면 먼저 펜이나 도형, 텍스트로 그려 보세요.";
-const QUICK_MASK_UNAVAILABLE_REASON =
-  "퀵 마스크는 편집할 수 있는 이미지 레이어 위에 칠해요. 이미지 레이어를 먼저 고르고 편집 잠금을 해제하세요.";
+const pixelSelectionUnavailableReason = (): string => studioMainMenuReason(
+  "픽셀 선택은 편집할 수 있는 이미지에서만 쓸 수 있어요. 이미지 레이어를 추가하거나 고르고, 아니면 먼저 펜이나 도형, 텍스트로 그려 보세요.",
+  "Pixel selections need an editable image. Add or select an image layer, or draw something with the pen, a shape, or text first.",
+);
+const quickMaskUnavailableReason = (): string => studioMainMenuReason(
+  "퀵 마스크는 편집할 수 있는 이미지 레이어 위에 칠해요. 이미지 레이어를 먼저 고르고 편집 잠금을 해제하세요.",
+  "Quick mask paints on an editable image layer. Select an image layer and unlock editing first.",
+);
 
 /**
  * Select tool rows. Radio semantics: arming one disarms the rest, and picking the
@@ -136,12 +149,13 @@ export function buildStudioSelectToolMenuItems({
       id: row.id,
       commandId: row.commandId,
       label: row.label,
+      labelEn: row.labelEn,
       icon: row.icon,
       ...(row.shortcut === undefined ? {} : { shortcut: row.shortcut }),
       checked: armed,
       selectionRole: "radio" as const,
       disabled: blocked,
-      ...(blocked ? { unavailableReason: PIXEL_SELECTION_UNAVAILABLE_REASON } : {}),
+      ...(blocked ? { unavailableReason: pixelSelectionUnavailableReason() } : {}),
       ...(row.separatorAfter === undefined ? {} : { separatorAfter: row.separatorAfter }),
       onSelect: () => {
         ui.activatePixelSelectionTool(row.tool);
@@ -157,13 +171,14 @@ export function buildStudioSelectToolMenuItems({
     id: "quick-mask",
     commandId: "select.quick-mask",
     label: state.quickMaskActive ? "퀵 마스크 끝내고 선택 만들기" : "퀵 마스크로 칠하기",
+    labelEn: state.quickMaskActive ? "Finish quick mask and select" : "Paint with quick mask",
     icon: Contrast,
     // 단독 `Q` 는 이제 이 명령만의 것이다 — 색각 검수 흑백 명암은 `⌥Q` 로 옮겼다.
     shortcut: "Q",
     checked: state.quickMaskActive,
     selectionRole: "checkbox",
     disabled: quickMaskBlocked,
-    ...(quickMaskBlocked ? { unavailableReason: QUICK_MASK_UNAVAILABLE_REASON } : {}),
+    ...(quickMaskBlocked ? { unavailableReason: quickMaskUnavailableReason() } : {}),
     separatorAfter: true,
     onSelect: () => {
       if (state.quickMaskActive) ui.commitQuickMask();

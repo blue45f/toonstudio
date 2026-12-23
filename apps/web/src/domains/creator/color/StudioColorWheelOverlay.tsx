@@ -10,9 +10,11 @@ import {
   hitTestColorWheel,
   isKeyboardActivatedClick,
 } from "./color-wheel";
+import { useStudioColorWorkspace } from "./StudioColorWorkspaceContext";
 import { WEBTOON_SWATCH_SECTIONS } from "./webtoon-swatch-sections";
 
 import { cx } from "@/shared/lib/cx";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 const DEFAULT_WHEEL_COLORS = [
   "#111111",
@@ -150,6 +152,8 @@ export function StudioColorWheelOverlay({
   onSelect,
   onClose,
 }: StudioColorWheelOverlayProps): React.ReactElement | null {
+  const bt = useBilingual("StudioColorWheelOverlay");
+  const manuscriptColorCheck = useStudioColorWorkspace()?.manuscriptColorCheck;
   const rootRef = useRef<HTMLDivElement>(null);
   const svAreaRef = useRef<HTMLDivElement>(null);
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
@@ -476,7 +480,20 @@ export function StudioColorWheelOverlay({
         ))}
       </div>
 
-      <footer className="flex items-center justify-end border-t border-line pt-2">
+      <footer className="flex flex-wrap items-center justify-end gap-2 border-t border-line pt-2">
+        {manuscriptColorCheck ? (
+          <button
+            type="button"
+            onClick={() => {
+              onClose();
+              // 이 창과 함께 사라지는 단추 대신, 닫은 뒤 돌아올 도구줄의 색상 단추를 넘긴다.
+              manuscriptColorCheck.setOpen(true, document.querySelector<HTMLElement>('[data-studio-rail-tool-id="color"]'));
+            }}
+            className="mr-auto min-h-11 rounded-xl border border-line px-3 text-xs font-semibold text-fg transition-colors duration-150 hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent"
+          >
+            {bt("원고에서 쓴 색 보기", "See colors used")}
+          </button>
+        ) : null}
         <button
           type="button"
           onClick={onClose}

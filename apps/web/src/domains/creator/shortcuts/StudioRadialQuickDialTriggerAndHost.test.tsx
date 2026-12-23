@@ -2,15 +2,15 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { createEmptyAnimationTimelineDoc } from "../timeline/anim-tracks";
 import { STUDIO_SHORTCUT_ACTIONS } from "../studio-app-settings";
-import { createLayerGroup } from "../layer/layers";
+import { layerOperationsContext as context } from "../layer/__fixtures__/layer-operations-context";
 import { createStudioLayerOperations, type StudioLayerOperationsContext } from "../layer/studio-layer-operations";
 import { getStudioActiveDrawingGroupId, setStudioActiveDrawingGroupId } from "../layer/studio-active-layer-target-store";
 import type { StudioDrawingErgonomicsSession } from "../studio-cuttoon-editor/StudioDrawingQuickErgonomicsBar";
 
 import { StudioRadialQuickDialTriggerAndHost } from "./StudioRadialQuickDialTriggerAndHost";
 import { RADIAL_DIAL_ACTION_CATALOG } from "./studio-radial-quick-dial-presets";
+import { runStudioQuickAction } from "./studio-quick-action";
 import { createDefaultShortcutAndDialProfile } from "./studio-shortcut-profile-engine";
 
 const clarity = vi.hoisted(() => ({ open: vi.fn() }));
@@ -22,24 +22,6 @@ vi.mock("../studio-legacy-editor-runtime-helpers", () => ({
 
 beforeEach(() => { vi.clearAllMocks(); setStudioActiveDrawingGroupId(null); });
 afterEach(() => { cleanup(); setStudioActiveDrawingGroupId(null); });
-
-function context(overrides: Partial<StudioLayerOperationsContext> = {}) {
-  const groups = [createLayerGroup("ink", "선화"), createLayerGroup("ink-2", "선화 2")];
-  const ctx = {
-    markStudioDocumentChanged: vi.fn(() => true), elements: [], groups,
-    elementById: new Map(), selected: null, selectedId: null,
-    activePage: { id: "page", elements: [], groups, bg: "#ffffff", bgGrad: null, canvasH: 100 },
-    animTimeline: createEmptyAnimationTimelineDoc(),
-    masterEditMode: false, pageEditLocked: false, activeSurfaceReviewLocked: false,
-    layerMergeBusy: false, extendedBlendMode: "marker", extendedBlendOpacity: 1,
-    coalesceKeyRef: { current: null }, activeGroupIdRef: { current: null }, marqueeIdsRef: { current: [] },
-    currentCanvasSelectionIds: () => [], beginLiveResourceEditAsync: vi.fn(async () => true), endLiveResourceEdit: vi.fn(),
-    commit: vi.fn<StudioLayerOperationsContext["commit"]>(() => true), updateActivePage: vi.fn<StudioLayerOperationsContext["updateActivePage"]>(), patchLayerItems: vi.fn(),
-    moveLayer: vi.fn(), applyGroupSelectionState: vi.fn(), setError: vi.fn(), setLayerMergeBusy: vi.fn(),
-    setSelectedId: vi.fn(), setMarqueeIds: vi.fn(), setActiveGroupId: vi.fn(), announceDrawingShortcut: vi.fn(),
-  } satisfies StudioLayerOperationsContext;
-  return Object.assign(ctx, overrides);
-}
 
 function mount(ctx: StudioLayerOperationsContext, blocked = false, overrides: Partial<StudioDrawingErgonomicsSession> = {}) {
   const session: StudioDrawingErgonomicsSession = {
@@ -54,7 +36,12 @@ function mount(ctx: StudioLayerOperationsContext, blocked = false, overrides: Pa
   };
   const cue = vi.fn();
   render(<><input aria-label="원고 제목" /><StudioRadialQuickDialTriggerAndHost
-    session={session} blocked={blocked} onPushCue={cue} onResetZoom={vi.fn()} /></>);
+    session={session} blocked={blocked} onPushCue={cue} onRunAction={(id, say) => {
+      runStudioQuickAction(id, {
+        session: () => session, blockedReason: blocked ? "편집 잠김" : undefined, bt: (ko) => ko, say,
+        fitCanvas: vi.fn(), actualSize: vi.fn(),
+      });
+    }} /></>);
   return { cue };
 }
 
@@ -63,6 +50,42 @@ function createFromDial() {
   fireEvent.click(screen.getByRole("button", { name: "선화" }));
   fireEvent.click(screen.getByRole("menuitem", { name: /새 선화 레이어/u }));
 }
+
+describe("다이얼을 여는 키", () => {
+  const open = (init: KeyboardEventInit = {}) => {
+    fireEvent.keyDown(document.body, { key: "w", code: "KeyW", altKey: true, ...init });
+    return screen.queryByRole("menu") !== null;
+  };
+
+  it("⌥W로 열고 닫고, ⌥Q는 흑백 보기에 맡긴다", () => {
+    mount(context());
+    fireEvent.keyDown(document.body, { key: "q", code: "KeyQ", altKey: true });
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(open()).toBe(true);
+    expect(open()).toBe(false);
+  });
+
+  it("편집기가 먼저 쓴 키와 한글 조합 중인 키로는 열지 않는다", () => {
+    mount(context());
+    expect(open({ isComposing: true })).toBe(false);
+    const take = (event: KeyboardEvent) => event.preventDefault();
+    window.addEventListener("keydown", take, true);
+    expect(open()).toBe(false);
+    window.removeEventListener("keydown", take, true);
+    expect(open()).toBe(true);
+  });
+
+  it("다른 창이 열려 있으면 그 위로 열지 않는다", () => {
+    mount(context());
+    const modal = document.createElement("div");
+    modal.setAttribute("aria-modal", "true");
+    modal.getClientRects = () => [{}] as unknown as DOMRectList;
+    document.body.append(modal);
+    expect(open()).toBe(false);
+    modal.remove();
+    expect(open()).toBe(true);
+  });
+});
 
 describe("원형 다이얼의 실제 새 선화 레이어", () => {
   it("기존 레이어 생성 권위로 고유한 새 레이어를 저장 대상으로 표시하고 다음 획의 그리기 대상으로 선택한다", () => {
@@ -86,10 +109,10 @@ describe("원형 다이얼의 실제 새 선화 레이어", () => {
     expect(cue).not.toHaveBeenCalled();
   });
 
-  it("선화 상황에서 기존 Alt+Q 열기와 숫자 8 선택으로 같은 생성 권위를 실행한다", () => {
+  it("선화 상황에서 Alt+W 열기와 숫자 8 선택으로 같은 생성 권위를 실행한다", () => {
     const ctx = context();
     mount(ctx);
-    fireEvent.keyDown(window, { key: "q", altKey: true });
+    fireEvent.keyDown(window, { key: "w", altKey: true });
     expect(screen.getByRole("menuitem", { name: /8\. 새 선화 레이어/u })).toBeTruthy();
     fireEvent.keyDown(window, { key: "8" });
     expect(ctx.updateActivePage).toHaveBeenCalledOnce();
@@ -136,7 +159,7 @@ describe("원형 다이얼의 실제 새 선화 레이어", () => {
     mount(ctx);
     const input = screen.getByRole("textbox", { name: "원고 제목" });
     input.focus();
-    fireEvent.keyDown(input, { key: "q", altKey: true });
+    fireEvent.keyDown(input, { key: "w", altKey: true });
     expect(screen.queryByRole("menu")).toBeNull();
     createFromDial();
     expect(ctx.updateActivePage).not.toHaveBeenCalled();
@@ -149,7 +172,6 @@ describe("원형 다이얼의 실제 새 선화 레이어", () => {
     expect(profile.dialContexts.inking).toContain("new-layer");
     const action = RADIAL_DIAL_ACTION_CATALOG.find((entry) => entry.id === "new-layer");
     expect(action?.hintKo).toBe("새 선화 레이어를 만들고 바로 그려요.");
-    expect(action?.defaultShortcut).toBeUndefined();
-    expect(action?.linkedShortcutActionId).toBeUndefined();
+    expect(RADIAL_DIAL_ACTION_CATALOG.filter((entry) => "defaultShortcut" in entry || "linkedShortcutActionId" in entry)).toEqual([]);
   });
 });

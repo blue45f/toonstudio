@@ -1,263 +1,201 @@
-import { creatorRestStatusText } from "../creator-rest-status-i18n";
-import { useMemo, useState } from "react";
+/**
+ * 이야기 글에서 고쳐 볼 문장을 찾아 고치기 전과 후를 나란히 보여 주는 목록.
+ *
+ * 적용을 눌러야만 본문이 바뀐다. 문장마다 뜻이 달라지지 않는지 작가가 봐야 해서 모두 적용하는 단추는 두지 않는다.
+ * 점수도 매기지 않는다. 정해 둔 몇 가지만 찾으므로, 찾지 못했다고 잘 쓴 글이라 말할 수 없다.
+ */
+import { useDeferredValue, useEffect, useMemo, useRef, useState, type ReactElement } from "react";
 
-import type { CharacterVoiceProfile } from "./dialogue-voice-cadence-guard";
-import { StudioDialogueVoiceCadenceSection } from "./StudioDialogueVoiceCadenceSection";
-import { StudioKoreanEditorialAuditSection } from "./StudioKoreanEditorialAuditSection";
+import { useI18n } from "@/shared/lib/i18n";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { STORY_BUTTON_CLASS } from "../ai/story-workspace-ui";
+import { creatorRestStatusText } from "../creator-rest-status-i18n";
+import { suggestStoryPolish } from "./story-prose-polish";
 import {
   applyWritingPolishSuggestion,
-  applyWritingPolishSuggestions,
   diffWritingWords,
-  suggestWritingPolish,
-  summarizeWritingPolish,
-  WRITING_POLISH_RULE_LABELS,
-  type WritingPolishDocument,
+  isWritingPolishApplicable,
+  type WritingPolishRuleId,
   type WritingPolishSuggestion,
 } from "./studio-writing-polish";
-import {
-  polishWithProvider,
-  type WritingPolishProvider,
-} from "./studio-writing-polish-provider";
 
-/**
- * 글 고도화 제안 패널 — 시놉시스·대사 문장을 문장 단위로 다듬어 제안한다.
- *
- * 동선: 문서 목록(호스트가 시놉시스/대사 블록을 넘김) → 문장별 원문/제안
- * 비교(뺀 말은 취소선, 넣은 말은 강조) → [이 제안 적용]은 그 문장만,
- * [이 글 모두 적용]은 문서 단위 일괄 → 적용은 전부 onApplyDocument 로
- * 호스트에 새 텍스트를 넘긴다(패널은 저장소를 직접 만지지 않는다).
- * [무시]는 세션 상태로만 제외한다 — 저장 데이터에 흔적을 남기지 않는다.
- * 제안은 선택지라는 안내를 상시 표기하고, 자동 적용은 어디에도 없다.
- * 기본은 로컬 규칙 제공자(동기·비용 없음). 원격 제공자는 호스트가 provider
- * prop 으로 주입하며, 실패하면 폴백 사실을 문구로 드러낸다.
- */
+/** 한 번에 보여 주는 문장 수. */
+const PAGE = 20;
 
-const BUTTON =
-  "min-h-11 rounded-lg border border-line bg-card px-3 text-xs font-semibold text-fg-2 hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-not-allowed disabled:opacity-50";
+interface UndoStep {
+  readonly before: string;
+  readonly after: string;
+}
 
-export function StudioWritingPolishPanel({
-  documents,
-  provider,
-  voiceProfiles,
-  onApplyDocument,
-}: {
-  readonly documents: readonly WritingPolishDocument[];
-  /** 미지정 시 로컬 규칙으로 즉시 제안한다. 지정 시 [표현 제안 받기]로 비동기 조회. */
-  readonly provider?: WritingPolishProvider;
-  /** 선택적 캐릭터 말투 프로파일 목록(반말/존댓말·호칭·금지어 일관성 검사). */
-  readonly voiceProfiles?: readonly CharacterVoiceProfile[];
-  /** 제안 적용 결과 — 호스트가 해당 문서 텍스트를 이 값으로 교체·저장한다. */
-  readonly onApplyDocument: (documentId: string, nextText: string) => void;
-}) {
-  const [dismissed, setDismissed] = useState<ReadonlySet<string>>(new Set());
-  const [remote, setRemote] = useState<{
-    readonly key: string;
-    readonly suggestions: readonly WritingPolishSuggestion[];
-    readonly usedFallback: boolean;
-  } | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [notice, setNotice] = useState<string | null>(null);
+export function StudioWritingPolishPanel({ text, onApplyText }: {
+  readonly text: string;
+  /** 문장 하나를 고친 본문 전체를 넘긴다. */
+  readonly onApplyText: (nextText: string) => void;
+}): ReactElement {
+  const bt = useBilingual("StudioWritingPolishPanel");
+  const korean = useI18n((state) => state.lang === "ko");
+  const scanned = useDeferredValue(text);
+  const suggestions = useMemo(() => suggestStoryPolish(scanned), [scanned]);
+  const [ignored, setIgnored] = useState<ReadonlySet<string>>(new Set());
+  const [limit, setLimit] = useState(PAGE);
+  const [undoSteps, setUndoSteps] = useState<readonly UndoStep[]>([]);
+  const [missedText, setMissedText] = useState<string | null>(null);
+  const statusRef = useRef<HTMLParagraphElement>(null);
+  const listRef = useRef<HTMLUListElement>(null);
+  const nextFocus = useRef<number | null>(null);
 
-  const docKey = useMemo(
-    () => documents.map((doc) => `${doc.id}:${doc.text.length}:${doc.text.slice(0, 24)}`).join("|"),
-    [documents],
-  );
-  const localSuggestions = useMemo(() => suggestWritingPolish(documents), [documents]);
-  const effective =
-    provider && remote && remote.key === docKey ? remote.suggestions : provider ? null : localSuggestions;
-  const visible = (effective ?? []).filter((suggestion) => !dismissed.has(suggestion.id));
-  const summary = useMemo(() => summarizeWritingPolish(documents, visible), [documents, visible]);
+  const open = useMemo(() => suggestions.filter((item) => !ignored.has(item.id)), [suggestions, ignored]);
+  const hiddenCount = suggestions.length - open.length;
+  const lastStep = undoSteps.at(-1);
+  // 고친 뒤 직접 쓴 글이 있으면 되돌리기가 그 글까지 지우므로 막는다.
+  const canUndo = lastStep?.after === text;
 
-  const fetchRemote = async () => {
-    if (!provider || busy) return;
-    setBusy(true);
-    setNotice(null);
-    try {
-      const outcome = await polishWithProvider(provider, { documents });
-      setRemote({ key: docKey, suggestions: outcome.suggestions, usedFallback: outcome.usedFallback });
-      if (outcome.usedFallback) setNotice("기본 다듬기(규칙 기반)로 제안했어요.");
-    } finally {
-      setBusy(false);
-    }
+  // 누른 단추는 목록에서 사라진다. 다음 문장으로 초점을 옮기되, 그사이 다른 곳을 누른 작가의 초점은 빼앗지 않는다.
+  useEffect(() => {
+    const index = nextFocus.current;
+    if (index === null) return;
+    nextFocus.current = null;
+    const active = document.activeElement;
+    const focusKept = active !== null && active !== document.body && !active.matches(":disabled");
+    if (focusKept && !listRef.current?.contains(active)) return;
+    const buttons = listRef.current?.querySelectorAll<HTMLButtonElement>("[data-polish-apply]");
+    (buttons?.[Math.min(index, buttons.length - 1)] ?? statusRef.current)?.focus();
+  }, [open, limit]);
+
+  const labels: Readonly<Record<WritingPolishRuleId, string>> = {
+    "redundant-pair": bt("겹친 말", "Repeated meaning"),
+    "double-passive": bt("이중 피동", "Double passive"),
+    "verbose-phrase": bt("늘어진 표현", "Wordy phrase"),
+    "nominal-ending": bt("‘것이다’로 끝난 문장", "Sentence ending in “geosida”"),
+    "filler-opener": bt("첫머리 군말", "Filler opening"),
+    "repeated-intensifier": bt("겹친 강조", "Repeated emphasis"),
+    "duplicate-sentence": bt("똑같은 문장", "Repeated sentence"),
+    "long-sentence-split": bt("긴 문장", "Long sentence"),
   };
 
-  const applyOne = (suggestion: WritingPolishSuggestion) => {
-    const doc = documents.find((candidate) => candidate.id === suggestion.documentId);
-    if (!doc) return;
-    const next = applyWritingPolishSuggestion(doc.text, suggestion);
-    if (next === doc.text) {
-      setNotice(creatorRestStatusText("creatorRest.status.writingPolish.staleSuggestion", "원문이 바뀌어 이 제안을 적용할 수 없어요. 제안을 새로 받아 주세요."));
+  const replaceText = (after: string) => {
+    setUndoSteps((steps) => [...steps, { before: text, after }]);
+    setMissedText(null);
+    onApplyText(after);
+  };
+
+  const apply = (picked: WritingPolishSuggestion, index: number) => {
+    // 목록은 한 박자 늦게 새로 찾으므로, 앞 문장이 바뀌어 자리가 밀렸으면 지금 본문에서 다시 찾는다.
+    const current = isWritingPolishApplicable(text, picked)
+      ? picked
+      : suggestStoryPolish(text).find((item) => item.id === picked.id);
+    if (!current) {
+      setMissedText(text);
       return;
     }
-    onApplyDocument(doc.id, next);
-    // 적용된 제안이 원격 목록에 남아 있으면 같은 id 를 무시 목록에도 넣어 숨긴다.
-    setDismissed((prev) => new Set(prev).add(suggestion.id));
+    nextFocus.current = index;
+    replaceText(applyWritingPolishSuggestion(text, current));
   };
 
-  const applyAllForDocument = (doc: WritingPolishDocument) => {
-    const mine = visible.filter((suggestion) => suggestion.documentId === doc.id);
-    if (mine.length === 0) return;
-    const next = applyWritingPolishSuggestions(doc.text, mine);
-    if (next !== doc.text) onApplyDocument(doc.id, next);
-    setDismissed((prev) => {
-      const nextSet = new Set(prev);
-      for (const suggestion of mine) nextSet.add(suggestion.id);
-      return nextSet;
-    });
+  const undo = () => {
+    if (!lastStep || !canUndo) return;
+    nextFocus.current = 0;
+    setUndoSteps((steps) => steps.slice(0, -1));
+    onApplyText(lastStep.before);
   };
+
+  const status = missedText === text
+    ? creatorRestStatusText("creatorRest.status.writingPolish.staleSuggestion", "본문이 그사이 바뀌어 고치지 않았어요. 새로 찾은 제안을 봐 주세요.")
+    : open.length > 0
+      ? bt("고쳐 볼 문장 {count}개", "Sentences to look at: {count}").replace("{count}", String(open.length))
+      : !scanned.trim()
+        ? bt("본문을 쓰면 고쳐 볼 문장을 여기에 보여 드려요.", "Write some text and sentences to look at will appear here.")
+        : !/[가-힣]/u.test(scanned)
+          ? bt("한국어로 쓴 글에서만 찾아요.", "Only Korean text is checked.")
+          : hiddenCount > 0
+            ? bt("남은 제안이 없어요.", "No suggestions left.")
+            : creatorRestStatusText("creatorRest.status.writingPolish.empty", "고쳐 볼 문장을 찾지 못했어요. 정해 둔 몇 가지만 찾으니 글을 평가한 결과는 아니에요.");
 
   return (
-    <section aria-label="글 고도화 제안" className="flex flex-col gap-3">
-      <header className="flex flex-col gap-1">
-        <h2 className="text-sm font-semibold text-fg">글 다듬기 제안</h2>
-        <p className="text-xs text-fg-3">
-          맞춤법이 아니라 표현을 다듬는 제안이에요. 제안은 선택지예요 — 적용을 눌러야만 글이 바뀝니다.
-        </p>
-      </header>
-
-      {provider && (
-        <div>
-          <button type="button" className={BUTTON} disabled={busy} onClick={() => void fetchRemote()}>
-            {busy ? "제안을 받는 중…" : "표현 제안 받기"}
-          </button>
-        </div>
-      )}
-      {notice && (
-        <p role="status" className="text-xs text-fg-3">
-          {notice}
-        </p>
-      )}
-
-      {effective === null && !busy && (
-        <p className="text-xs text-fg-3">[표현 제안 받기]를 누르면 문장별 제안을 보여 드려요.</p>
-      )}
-      {effective !== null && visible.length === 0 && (
-        <p className="text-xs text-fg-3">{creatorRestStatusText("creatorRest.status.writingPolish.empty", "지금 글에서는 다듬을 곳을 찾지 못했어요. 잘 쓰인 글이에요.")}</p>
-      )}
-      {visible.length > 0 && (
-        <p className="text-xs text-fg-3">
-          제안 {summary.suggestionCount}개 · 모두 적용하면 {summary.totalCharsSaved}자 줄어요.
-        </p>
-      )}
-
-      {documents.map((doc) => {
-        const mine = visible.filter((suggestion) => suggestion.documentId === doc.id);
-        if (mine.length === 0) return null;
-        return (
-          <section key={doc.id} aria-label={doc.label} className="flex flex-col gap-2">
-            <div className="flex items-center justify-between gap-2">
-              <h3 className="text-xs font-semibold text-fg-2">{doc.label}</h3>
-              {mine.length > 1 && (
-                <button type="button" className={BUTTON} onClick={() => applyAllForDocument(doc)}>
-                  이 글 모두 적용
+    <div className="flex flex-col gap-2 text-xs [overflow-wrap:anywhere] [word-break:keep-all]">
+      <p className="leading-relaxed text-fg-3">
+        {bt(
+          "지문에서 겹친 말, 이중 피동, 긴 문장, 똑같은 문장을 찾아요. AI를 쓰지 않고 정해진 규칙으로만 찾으며, 적용을 눌러야 본문이 바뀌어요. 따옴표 안의 대사와 ‘이름: 대사’ 줄은 건너뛰어요. 일부러 쓴 표현이면 무시하세요.",
+          "Finds repeated meanings, double passives, long sentences and repeated sentences in the narration. It uses fixed rules, not AI, and your text changes only when you select Apply. Lines in quotation marks and “Name: line” dialogue are skipped. Ignore anything you wrote on purpose.",
+        )}
+      </p>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p ref={statusRef} role="status" tabIndex={-1} className="min-w-[min(100%,10rem)] flex-1 font-semibold text-fg-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">{status}</p>
+        <button type="button" className={STORY_BUTTON_CLASS} disabled={!canUndo} onClick={undo}>
+          {bt("방금 고친 것 되돌리기", "Undo last change")}
+        </button>
+      </div>
+      {open.length > 0 ? (
+        <ul ref={listRef} className="flex flex-col gap-2">
+          {open.slice(0, limit).map((item, index) => (
+            <li key={`${item.id}:${open.slice(0, index).filter((other) => other.id === item.id).length}`} className="flex flex-col gap-1.5 rounded border border-line p-2">
+              <p className="font-semibold text-fg-2">{item.ruleIds.map((ruleId) => labels[ruleId]).join(" · ")}</p>
+              <SentenceChange item={item} beforeLabel={bt("지금", "Now")} afterLabel={bt("고치면", "After")} />
+              {korean ? <p className="leading-relaxed text-fg-3">{item.reason}</p> : null}
+              <div className="flex flex-wrap gap-1">
+                <button type="button" data-polish-apply className={STORY_BUTTON_CLASS} onClick={() => apply(item, index)}>
+                  {item.suggested ? bt("적용", "Apply") : bt("빼기", "Remove")}
                 </button>
-              )}
-            </div>
-            <ul className="flex flex-col gap-2">
-              {mine.map((suggestion) => (
-                <li
-                  key={suggestion.id}
-                  className="flex flex-col gap-2 rounded-lg border border-line bg-panel/50 p-3"
-                >
-                  <p className="flex flex-wrap gap-1">
-                    {suggestion.ruleIds.map((ruleId) => (
-                      <span
-                        key={ruleId}
-                        className="rounded-full border border-line px-2 py-0.5 text-xs text-fg-3"
-                      >
-                        {WRITING_POLISH_RULE_LABELS[ruleId]}
-                      </span>
-                    ))}
-                    <span className="text-xs text-fg-3">
-                      {suggestion.sentenceIndex + 1}번째 문장
-                      {suggestion.charDelta < 0 ? ` · ${-suggestion.charDelta}자 줄어요` : ""}
-                    </span>
-                  </p>
-                  <div className="flex flex-col gap-1 text-sm leading-relaxed">
-                    <p aria-label="원문" className="text-fg-3">
-                      <span className="mr-1 font-semibold">원문</span>
-                      {suggestion.original || "(빈 문장)"}
-                    </p>
-                    {suggestion.suggested !== "" && (
-                      <WritingPolishRemovedLine
-                        original={suggestion.original}
-                        suggested={suggestion.suggested}
-                      />
-                    )}
-                    <p aria-label="제안" className="text-fg">
-                      <span className="mr-1 font-semibold">제안</span>
-                      {suggestion.suggested === "" ? (
-                        "(이 문장 빼기)"
-                      ) : (
-                        <DiffLine original={suggestion.original} suggested={suggestion.suggested} />
-                      )}
-                    </p>
-                  </div>
-                  <p className="text-xs text-fg-3">{suggestion.reason}</p>
-                  <div className="flex gap-2">
-                    <button type="button" className={BUTTON} onClick={() => applyOne(suggestion)}>
-                      이 제안 적용
-                    </button>
-                    <button
-                      type="button"
-                      className={BUTTON}
-                      onClick={() => setDismissed((prev) => new Set(prev).add(suggestion.id))}
-                    >
-                      무시
-                    </button>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </section>
-        );
-      })}
-      <StudioKoreanEditorialAuditSection
-        documents={documents}
-        onApplyDocument={onApplyDocument}
-      />
-      <StudioDialogueVoiceCadenceSection
-        documents={documents}
-        voiceProfiles={voiceProfiles}
-        onApplySplitDocument={onApplyDocument}
-      />
-    </section>
+                <button type="button" className={STORY_BUTTON_CLASS} onClick={() => {
+                  nextFocus.current = index;
+                  setIgnored((previous) => new Set(previous).add(item.id));
+                }}>
+                  {bt("무시", "Ignore")}
+                </button>
+              </div>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {open.length > limit || hiddenCount > 0 ? (
+        <div className="flex flex-wrap gap-1">
+          {open.length > limit ? (
+            <button type="button" className={STORY_BUTTON_CLASS} onClick={() => {
+              nextFocus.current = limit;
+              setLimit(limit + PAGE);
+            }}>
+              {bt("더 보기 ({count}개)", "Show more ({count})").replace("{count}", String(open.length - limit))}
+            </button>
+          ) : null}
+          {hiddenCount > 0 ? (
+            <button type="button" className={STORY_BUTTON_CLASS} onClick={() => {
+              nextFocus.current = 0;
+              setIgnored(new Set());
+            }}>
+              {bt("무시한 제안 {count}개 다시 보기", "Show {count} ignored").replace("{count}", String(hiddenCount))}
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+    </div>
   );
 }
 
-function DiffLine({ original, suggested }: { readonly original: string; readonly suggested: string }) {
-  const segments = diffWritingWords(original, suggested);
+/** 빠지는 말은 줄을 긋고, 새로 들어가는 말은 밑줄로 짚는다. */
+function SentenceChange({ item, beforeLabel, afterLabel }: {
+  readonly item: WritingPolishSuggestion;
+  readonly beforeLabel: string;
+  readonly afterLabel: string;
+}): ReactElement {
+  const parts = diffWritingWords(item.original, item.suggested);
   return (
-    <>
-      {segments.map((segment, index) =>
-        segment.type === "same" ? (
-          <span key={index}>{segment.text}</span>
-        ) : segment.type === "added" ? (
-          <mark key={index} className="bg-accent/20 text-fg">
-            {segment.text}
-          </mark>
-        ) : null,
-      )}
-    </>
-  );
-}
-
-/** 원문 쪽에서 빠지는 말을 보여 주는 보조 줄. */
-function WritingPolishRemovedLine({
-  original,
-  suggested,
-}: {
-  readonly original: string;
-  readonly suggested: string;
-}) {
-  const segments = diffWritingWords(original, suggested);
-  const removed = segments.filter((segment) => segment.type === "removed");
-  if (removed.length === 0) return null;
-  return (
-    <p aria-label="빠지는 말" className="text-xs text-fg-3">
-      {removed.map((segment, index) => (
-        <del key={index}>{segment.text}</del>
-      ))}
-    </p>
+    <dl className="grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-2 gap-y-1 text-sm leading-relaxed">
+      <dt className="text-xs leading-relaxed text-fg-3">{beforeLabel}</dt>
+      <dd lang="ko" className="text-fg-2">
+        {parts.map((part, index) => part.type === "added" ? null
+          : part.type === "removed" ? <del key={index} className="text-bad">{part.text}</del>
+            : <span key={index}>{part.text}</span>)}
+      </dd>
+      {item.suggested ? (
+        <>
+          <dt className="text-xs leading-relaxed text-fg-3">{afterLabel}</dt>
+          <dd lang="ko" className="text-fg">
+            {parts.map((part, index) => part.type === "removed" ? null
+              : part.type === "added" ? <ins key={index} className="font-semibold decoration-accent underline-offset-4">{part.text}</ins>
+                : <span key={index}>{part.text}</span>)}
+          </dd>
+        </>
+      ) : null}
+    </dl>
   );
 }

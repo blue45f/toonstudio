@@ -45,6 +45,7 @@ import type { StudioSelectionAlignMode } from "../selection/StudioSelectionConte
 import type { StudioInspectorAsideHandlers } from "../StudioInspectorAside";
 import type { StudioLazyPanelStackHandlers } from "../StudioLazyPanelStack";
 import type { StudioOptionsBarsHandlers } from "../StudioOptionsBars";
+import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
 
 type StudioLayerCompDeps = Parameters<typeof createStudioLayerCompHandlers>[0];
 type StudioLayerCompSyncInput = ReturnType<Parameters<typeof captureStudioLayerCompSynchronization>[0]>;
@@ -334,9 +335,9 @@ export function buildStudioOptionsBarsRestHandlers<
       if (next) {
         activatePrimaryCanvasTool("draw", "pen");
         setEyedropperActive(false);
-        announceDrawingShortcut("스마트 도형 켜짐 · 그려서 손을 떼면 다듬어요");
+        announceDrawingShortcut(translateBilingualPair("studio.shortcutNotice", "스마트 도형 켜짐 · 그려서 손을 떼면 다듬어요", "Smart shape on · Draw, then lift to clean it up"));
       } else {
-        announceDrawingShortcut("스마트 도형 꺼짐");
+        announceDrawingShortcut(translateBilingualPair("studio.shortcutNotice", "스마트 도형 꺼짐", "Smart shape off"));
       }
       setQuickShapeActive(next);
     },
@@ -344,7 +345,9 @@ export function buildStudioOptionsBarsRestHandlers<
       const { prefs: next } = commitProDrawPrefsMutation(
         (latest) => ({ ...latest, sizeLocked: !latest.sizeLocked }),
       );
-      announceDrawingShortcut(next.sizeLocked ? "크기 잠금" : "크기 잠금 해제");
+      announceDrawingShortcut(next.sizeLocked
+        ? translateBilingualPair("studio.shortcutNotice", "크기 잠금", "Size locked")
+        : translateBilingualPair("studio.shortcutNotice", "크기 잠금 해제", "Size lock released"));
     },
   };
 }
@@ -406,7 +409,7 @@ export function buildStudioMainMenuSurfaceActions({
   activatePixelSelectionToolFromInspector, setRightPanelOpenWithOverride,
   workspacePersistenceRef, persistStudioWorkspaceState, enterQuickMask, commitQuickMask,
   setTimelineOpen, openFrameAnimationForSelected, setOnionSkin, setAnimaticTimelineOpen,
-  setCommentsOpen, setTeamPanelOpen, setPageReviewOpen, setCheckpointPanelOpen,
+  setCommentsOpen, setTeamPanelOpen, setPageReviewOpen, setCheckpointPanelOpen, setTimelapseOpen,
   setWriterRoomOpen, setStoryboardGridOpen, setScrollPreviewOpen, setContinuityOpen,
   setProductionBibleOpen, setWebtoonAssistantOpen, setAiSuperSuiteOpen,
   sendCurrentPageToCompareReview, setQuickStartOpen, setPublishPackageOpen,
@@ -431,6 +434,7 @@ export function buildStudioMainMenuSurfaceActions({
   readonly setTeamPanelOpen: Dispatch<SetStateAction<boolean>>;
   readonly setPageReviewOpen: Dispatch<SetStateAction<boolean>>;
   readonly setCheckpointPanelOpen: (open: boolean) => void;
+  readonly setTimelapseOpen: Dispatch<SetStateAction<boolean>>;
   readonly setWriterRoomOpen: Dispatch<SetStateAction<boolean>>;
   readonly setStoryboardGridOpen: Dispatch<SetStateAction<boolean>>;
   readonly setScrollPreviewOpen: Dispatch<SetStateAction<boolean>>;
@@ -484,6 +488,7 @@ export function buildStudioMainMenuSurfaceActions({
     toggleDocumentComments: () => { setTeamPanelOpen(false); setCommentsOpen((open) => !open); },
     openPageReview: () => setPageReviewOpen(true),
     openCheckpointPanel: () => setCheckpointPanelOpen(true),
+    openTimelapse: () => setTimelapseOpen(true),
     openWriterRoom: () => setWriterRoomOpen(true),
     openStoryboardGrid: () => setStoryboardGridOpen(true),
     openScrollPreview: () => setScrollPreviewOpen(true),

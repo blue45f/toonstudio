@@ -365,6 +365,7 @@ describe("StudioDrawingPaletteStack", () => {
   it.each<StudioInspectorFocusTarget>([
     "tool.brush-studio",
     "tool.brush-engines",
+    "tool.line-correction",
   ])("opens the tool-properties popup before honoring the %s deep link", (target) => {
     render(<Harness defaultPresentation="icon-popup" />);
 

@@ -9,6 +9,7 @@
  * 사전은 카탈로그 별칭에서 **파생**된다. 여기에 손으로 적는 항목은 없다.
  */
 
+import { currentStudioShortcut } from "../shortcuts/studio-command-shortcut";
 import { studioSearchIndex } from "../studio-command-search";
 
 import type { TerminologyVendor } from "@toonstudio/studio-command-registry";
@@ -50,7 +51,8 @@ export function studioTerminologyRows(): readonly StudioTerminologyRow[] {
         ourLabel: entry.label,
         ourId: entry.id,
         location: entry.location,
-        ...(entry.shortcut === undefined ? {} : { shortcut: entry.shortcut }),
+        // 목록은 한 번만 만들지만 키는 작가가 바꿀 수 있어, 보여 줄 때 읽는다.
+        get shortcut() { return currentStudioShortcut(entry.id, entry.shortcut); },
         ...(alias.note === undefined ? {} : { note: alias.note }),
       });
     }

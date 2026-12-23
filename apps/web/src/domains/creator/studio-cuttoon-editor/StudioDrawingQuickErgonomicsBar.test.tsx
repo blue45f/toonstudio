@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { Compass } from "lucide-react";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -852,9 +853,29 @@ describe("StudioDrawingQuickErgonomicsBar", () => {
       expect(screen.getByRole("menuitem", { name: "2. Flip view" })).toBeTruthy();
     });
 
-    it("퀵 휠 '화면 맞춤'은 100%가 아니라 원고 전체 보기로 간다", () => {
-      const src = readFileSync(resolve(__dirname, "StudioDrawingQuickErgonomicsBar.tsx"), "utf8");
-      expect(src).toContain('actionId === "fit-canvas") { fitCanvas(); }');
+    it("퀵 휠 '화면 맞춤'은 100%가 아니라 원고 전체 보기로 간다", async () => {
+      const zoomToFit = vi.fn(), setActualPixelView = vi.fn();
+      render(<StudioDrawingQuickErgonomicsBar session={createErgonomicsSession({
+        studioMenubarContentHandlers: { zoomToFit }, studioToolBeltContentHandlers: { setActualPixelView },
+      })} />);
+      fireEvent.keyDown(window, { key: "q" });
+      fireEvent.click(await screen.findByRole("menuitem", { name: "6. 화면 맞춤" }));
+      expect(zoomToFit).toHaveBeenCalledOnce();
+      expect(setActualPixelView).not.toHaveBeenCalled();
+    });
+
+    it("퀵 휠에서 지금 못 하는 칸을 고르면 메뉴에 적힌 이유를 보여 준다", async () => {
+      const onSelect = vi.fn();
+      const unavailableReason = "클리핑할 레이어 하나를 먼저 선택하세요.";
+      render(<StudioDrawingQuickErgonomicsBar session={createErgonomicsSession({
+        studioMainMenuGroups: [{ id: "layer", label: "레이어", items: [
+          { id: "clipping-mask", commandId: "layer.clipping-mask", label: "클리핑 마스크", icon: Compass, onSelect, disabled: true, unavailableReason },
+        ] }],
+      })} />);
+      fireEvent.keyDown(window, { key: "q" });
+      fireEvent.click(await screen.findByRole("menuitem", { name: "4. 클리핑 마스크" }));
+      expect((await screen.findByText(unavailableReason)).closest('[role="status"]')?.textContent).toContain("클리핑 마스크");
+      expect(onSelect).not.toHaveBeenCalled();
     });
   });
 });

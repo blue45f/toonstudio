@@ -156,7 +156,7 @@ export const MANUAL_SECTION_TOOLS: Readonly<Record<string, Readonly<Record<strin
   },
   "ai-director": {
     what: { href: "/studio/generate", label: { ko: "생성 실험실 열기", en: "Open the generative lab" } },
-    "style-habit-tone-automation": { href: "/studio", label: { ko: "화풍 DNA·코파일럿 팝오버 열기", en: "Open style DNA & copilot" } },
+    "style-habit-tone-automation": { href: "/studio/canvas", label: { ko: "캔버스에서 원고 색 보기", en: "Open the canvas to see its colors" } },
     "zero-billing-credits": { href: "/studio/ai-lab", label: { ko: "₩0 무료 크레딧·AI 설정 확인", en: "Check ₩0 free AI credits" } },
     "ask-luna": { href: "/studio/ai-lab#ai-director", label: { ko: "루나에게 바로 묻기", en: "Ask Luna now" } },
     conditions: { href: "/settings/ai", label: { ko: "AI 설정 열기", en: "Open AI settings" } },

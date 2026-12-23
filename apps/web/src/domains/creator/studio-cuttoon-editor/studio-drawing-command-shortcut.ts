@@ -1,7 +1,10 @@
 import { defaultStudioShortcuts, normalizeStudioShortcutChordKey, type StudioShortcutActionId } from "../studio-app-settings";
 
 const defaults = defaultStudioShortcuts();
-export type DrawingCommandSettings = { readonly shortcuts: Partial<Record<StudioShortcutActionId, string>> };
+export type DrawingCommandSettings = {
+  readonly shortcuts: Partial<Record<StudioShortcutActionId, string>>;
+  readonly general?: { readonly confirmBeforeClearLayer: boolean };
+};
 
 /**
  * 키캡 표기를 한 곳에서 만든다(사용자가 바꾼 키 반영). 기존 디스패처와 같은 설정·키 정규화를 써서

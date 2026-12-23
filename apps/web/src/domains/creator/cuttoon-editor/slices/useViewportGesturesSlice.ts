@@ -25,6 +25,7 @@ import type { SceneRecoveryTimelineSlice } from "./useSceneRecoveryTimelineSlice
 import type { QuickStartViewportSlice } from "./useQuickStartViewportSlice";
 import type { GpuStrokeFallbackSlice } from "./useGpuStrokeFallbackSlice";
 import type { EditorForwardSlots } from "../host/editorForwardSlots";
+import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
 
 export interface ViewportGesturesSliceDeps {
   readonly editorNavigationCrdtSlice: EditorNavigationCrdtSlice;
@@ -200,7 +201,7 @@ export function useViewportGesturesSlice({
     setPointCommentAnchor(null);
     setPointCommentComposer(null);
     setStudioCommentPlacementPhase("placing");
-    announceDrawingShortcut("댓글 · 캔버스에서 핀 위치를 선택하세요");
+    announceDrawingShortcut(translateBilingualPair("studio.shortcutNotice", "댓글 · 캔버스에서 핀 위치를 선택하세요", "Comment · Choose where to place the pin"));
   }
   function toggleStudioCommentPinPlacement(): void {
     runStudioToggleCommentPinPlacement({

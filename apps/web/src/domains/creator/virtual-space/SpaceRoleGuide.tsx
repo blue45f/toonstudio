@@ -1,11 +1,10 @@
 import { ArrowUpRight, MapPin } from "lucide-react";
-import { Suspense, useMemo, useState } from "react";
+import { useMemo } from "react";
 
 import type { ProductionProjectAggregate, ProductionTask } from "@toonstudio/contracts/production";
 
 import Link from "@/shared/navigation/router-link";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
-import { lazyRetry } from "@/shared/lib/lazy-retry";
 
 import { rankCreatorProductionWork } from "../production-hub/creator-role-production-work";
 import {
@@ -19,45 +18,6 @@ import type { SpaceRolePreset } from "./use-space-role-preset";
 
 const MAX_ROLE_WORK = 2;
 
-const LazyStudioHyperAutomationOsPanel = lazyRetry(
-  () =>
-    import("../batch-macro-automation/StudioHyperAutomationPanel").then((module) => ({
-      default: module.StudioHyperAutomationOsPanel,
-    })),
-  "StudioHyperAutomationOsPanel",
-);
-
-/**
- * 제작 단계별 자동화 계획 패널의 접이식 진입점.
- * 비로그인 게스트와 직군 미설정 사용자도 /studio/space 작업 시작 안내에서
- * 1클릭으로 도달할 수 있도록 독립 노출하고, 펼칠 때만 본체를 지연 마운트한다.
- * 이름표는 사용자가 하는 일(단계마다 자동화 정도 정하기)만 적는다 — 근거 없는 비율·'원클릭 자동 생성' 약속은 쓰지 않는다.
- */
-export function HyperAutomationOsDisclosure() {
-  const bt = useBilingual("SpaceRoleGuide");
-  const [hyperAutoOpen, setHyperAutoOpen] = useState(false);
-
-  return (
-    <details
-      className="hyper-auto-os__disclosure"
-      data-testid="studio-hyper-automation-os-disclosure"
-      onToggle={(event) => setHyperAutoOpen(event.currentTarget.open)}
-    >
-      <summary>
-        {bt(
-          "제작 단계별 자동화 정도 정하기",
-          "Set how much each production step is automated",
-        )}
-      </summary>
-      {hyperAutoOpen ? (
-        <Suspense fallback={<p>{bt("불러오는 중…", "Loading…")}</p>}>
-          <LazyStudioHyperAutomationOsPanel />
-        </Suspense>
-      ) : null}
-    </details>
-  );
-}
-
 /**
  * 작업 시작 안내 안에 들어가는 직군 가이드.
  *
@@ -70,14 +30,11 @@ export function SpaceRoleGuide({
   aggregate,
   onGuide,
   onGuidePlace,
-  showHyperAutomationDisclosure = true,
 }: {
   readonly role: SpaceRolePreset;
   readonly aggregate: ProductionProjectAggregate | null;
   readonly onGuide?: (destination: StudioVirtualProductionDestination) => void;
   readonly onGuidePlace?: (roomId: string) => void;
-  /** 바깥 컨테이너(StudioVirtualSpaceOfficeStart)가 이미 노출 중이면 중복 렌더를 막기 위해 false로 둔다. */
-  readonly showHyperAutomationDisclosure?: boolean;
 }) {
   const bt = useBilingual("SpaceRoleGuide");
   const { definition } = role;
@@ -145,6 +102,5 @@ export function SpaceRoleGuide({
         ))}
       </div>
     </div> : null}
-    {showHyperAutomationDisclosure ? <HyperAutomationOsDisclosure /> : null}
   </div>;
 }

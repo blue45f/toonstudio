@@ -575,18 +575,6 @@ export function StudioExpandedToolRunnerHost({
                   : t("studio.expandedToolSample.mode.engine", "엔진 예시 실행")}
               </span>
             </div>
-            {card.shortcutKeycaps.length > 0 ? (
-              <div className="mt-1 flex flex-wrap items-center gap-1" aria-label={`단축키 ${command.shortcut}`}>
-                {card.shortcutKeycaps.map((cap) => (
-                  <kbd
-                    key={cap}
-                    className="rounded border border-line bg-card px-1.5 py-0.5 font-mono text-xs text-fg-2"
-                  >
-                    {cap}
-                  </kbd>
-                ))}
-              </div>
-            ) : null}
           </div>
         </div>
 

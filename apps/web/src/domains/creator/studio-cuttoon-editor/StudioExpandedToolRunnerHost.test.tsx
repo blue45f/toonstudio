@@ -12,7 +12,6 @@ import {
   STUDIO_FREE_LAYER_EDIT_OPEN_EVENT,
   takeStudioFreeLayerEditRequest,
 } from "../ai/studio-free-image-layer-edit-request";
-import { STUDIO_EXPANDED_ECOSYSTEM_COMMANDS } from "../shortcuts/studio-expanded-ecosystem-commands";
 import { StudioExpandedToolRunnerHost } from "./StudioExpandedToolRunnerHost";
 import {
   STUDIO_ECOSYSTEM_LAZY_ENTRIES,
@@ -60,7 +59,6 @@ function getCardForLoader(loaderId: StudioEcosystemLoaderId) {
       surfaceKind: "panel" as const,
       primaryProduct: "Plotr" as const,
       aliasPreviewTerms: ["Plotr"],
-      shortcutKeycaps: [],
       matchedField: null,
     };
   }
@@ -215,7 +213,7 @@ describe("StudioExpandedToolRunnerHost", () => {
     }
   });
 
-  it("신규 실행 호스트 소스에서 원시 색상·transition-all·any·@ts-ignore가 0건이며 단축키 키캡을 노출한다", () => {
+  it("신규 실행 호스트 소스에서 원시 색상·transition-all·any·@ts-ignore가 0건이다", () => {
     const files = [
       resolve(__dirname, "./StudioExpandedToolRunnerHost.tsx"),
       resolve(__dirname, "./StudioExpandedToolUiStage.tsx"),
@@ -239,12 +237,22 @@ describe("StudioExpandedToolRunnerHost", () => {
       expect(src, file).not.toContain("@ts-ignore");
       expect(src, file).not.toContain("@ts-nocheck");
     }
+  });
 
-    // 단축키가 있는 도구(예: mesh-warp-overlay)는 헤더에 <kbd>를 표시해야 한다
-    const shortcutCmd = STUDIO_EXPANDED_ECOSYSTEM_COMMANDS.find(
-      (cmd) => cmd.panelLoaderId === "mesh-warp-overlay",
+  it("도구 머리말에는 실제로 듣는 Esc만 보이고 받아 주는 곳이 없는 단축키는 없다", async () => {
+    const card = getCardForLoader("mesh-warp-overlay");
+    const loadedModule = await loadEcosystemModule("mesh-warp-overlay");
+    render(
+      <StudioExpandedToolRunnerHost
+        command={card.command}
+        card={card}
+        loadedModule={loadedModule}
+        projectId="proj-runner-keys"
+        onBack={vi.fn()}
+      />,
     );
-    expect(shortcutCmd?.shortcut).toBeTruthy();
+    const runner = screen.getByTestId("studio-expanded-tool-runner");
+    expect([...runner.querySelectorAll("kbd")].map((key) => key.textContent)).toEqual(["Esc"]);
   });
 
   it("언더페인팅 카드는 문서에 그리지 않는다고 밝히고 자동 명암을 열며, Rive 예시 실행은 문서·작업 사본에 아무것도 쓰지 않는다", async () => {

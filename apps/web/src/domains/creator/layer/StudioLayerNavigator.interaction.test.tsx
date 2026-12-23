@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { createLayerGroup } from "./layers";
 import { resolveNextArtistLayerName } from "./studio-drawing-layer-name";
+import { publishStudioShortcuts } from "../shortcuts/studio-command-shortcut";
 import { activateStudioModalSheet } from "../workspace/useStudioModalSheet";
 
 import {
@@ -124,6 +125,32 @@ describe("StudioLayerNavigator selection interaction", () => {
       { type: "group-selection" },
       { type: "ungroup-selection" },
     ]);
+  });
+
+  it("묶기 키를 옮기면 처음 키로는 묶지 않는다", () => {
+    const actions: StudioLayerNavigatorAction[] = [];
+    const unpublish = publishStudioShortcuts({ "group-layers": "Alt+G" });
+    try {
+      render(
+        <StudioLayerNavigator
+          items={ITEMS}
+          groups={[]}
+          selectedIds={["middle", "front"]}
+          pageKey="page-moved-shortcut"
+          localHiddenIds={new Set()}
+          onToggleLocalHidden={() => {}}
+          onSelectionChange={() => {}}
+          onAction={(action) => actions.push(action)}
+        />
+      );
+      const target = row(/주인공 대사/);
+      fireEvent.keyDown(target, { key: "g", code: "KeyG", ctrlKey: true });
+      expect(actions).toEqual([]);
+      fireEvent.keyDown(target, { key: "G", code: "KeyG", metaKey: true, shiftKey: true });
+      expect(actions).toEqual([{ type: "ungroup-selection" }]);
+    } finally {
+      unpublish();
+    }
   });
 
   it("disables direct regrouping when the selection already contains grouped layers", () => {

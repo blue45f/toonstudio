@@ -198,8 +198,8 @@ export const AUTOMATION_BENCHMARK_SERVICES: readonly DomainServiceProfile[] = [
     isSelfPosition: true,
     roleBadge: { ko: "비파괴 공정 자동화 + 결정적 배치 + Rights BOM", en: "Non-Destructive Stage Automation + Rights BOM" },
     summary: {
-      ko: "대본→콘티 파이프라인, 3D 씬 매크로·6패스 선화 추출, ₩0 로컬 WebGPU/Watershed 밑색, 다국어 말풍선 리플로, 안전 슬라이싱·Rights BOM을 조건부 배치 매크로로 연결합니다.",
-      en: "Chains storyboard pipelines, 3D episode macros, 6-pass lineart, zero-fee local WebGPU/Watershed flatting, multilingual reflow and safe slicing + Rights BOM under conditional macros.",
+      ko: "대본→콘티 파이프라인, 3D 씬 매크로·6패스 선화 추출, ₩0 로컬 WebGPU/Watershed 밑색, 다국어 말풍선 리플로, 안전 슬라이싱·Rights BOM을 갖추고, 반복 조작은 오토 액션으로 여러 페이지에 한 번에 적용합니다.",
+      en: "Covers storyboard pipelines, 3D episode macros, 6-pass lineart, zero-fee local WebGPU/Watershed flatting, multilingual reflow and safe slicing + Rights BOM, with Auto Actions replaying repeated edits across pages.",
     },
     strengths: {
       ko: "작가의 선화와 편집 권리를 덮어쓰지 않는 결정적·비파괴 자동화(₩0 로컬)를 우선해 저작권 안전성과 전 공정 연결성을 동시에 확보합니다.",
@@ -218,7 +218,7 @@ export const AUTOMATION_BENCHMARK_SERVICES: readonly DomainServiceProfile[] = [
     officialUrl: "https://www.toonstudio.cloud",
     scores: {
       "script-to-storyboard": 4, "staging-3d-auto": 5, "flatting-color-auto": 5, "lettering-slice-auto": 5,
-      "deterministic-macro": 5, "human-editability": 5, "rights-zero-fee-safety": 5, "end-to-end-pipeline": 5,
+      "deterministic-macro": 3, "human-editability": 5, "rights-zero-fee-safety": 5, "end-to-end-pipeline": 5,
     },
   },
 ];

@@ -25,11 +25,8 @@ import {
   type StudioAiReferenceAttachment,
 } from "../ai/studio-ai-reference-attachments";
 import { collectDialogueItems } from "../lettering/studio-dialogue-batch";
-import {
-  joinDialogueContextLines,
-  recommendLocalDialogueCandidates,
-  type DialogueSuggestionCandidate,
-} from "../lettering/studio-dialogue-suggest";
+import { joinDialogueContextLines, recommendLocalDialogueCandidates } from "../lettering/studio-dialogue-suggest-local";
+import type { DialogueSuggestionCandidate } from "../lettering/studio-dialogue-suggest";
 import { CANVAS_W } from "../studio-assets";
 import {
   buildStudioCharacterBiblePromptContext,

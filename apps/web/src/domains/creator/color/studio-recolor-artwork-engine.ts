@@ -198,14 +198,17 @@ export function extractArtworkColorTargetsFromElements(elements: readonly El[]):
     if (el.hidden) continue;
     if (el.type === "draw" && el.mode !== "eraser") {
       if (el.strokeWidth > 0) push(el.id, "stroke", el.stroke, estimateDrawAreaWeight(el.points, el.strokeWidth, false));
-      push(el.id, "fill", el.fill, estimateDrawAreaWeight(el.points, el.strokeWidth, true));
+      // 무늬나 그라데이션이 있으면 단색 채우기는 그 아래에 가려 보이지 않는다.
+      if (!el.gradient && !el.pattern) push(el.id, "fill", el.fill, estimateDrawAreaWeight(el.points, el.strokeWidth, true));
     } else if (el.type === "bubble") {
       const a = Math.max(1, el.width * el.height);
-      push(el.id, "fill", el.fill, a); push(el.id, "textFill", el.textFill, a * 0.2);
+      if (!el.gradient) push(el.id, "fill", el.fill, a);
+      push(el.id, "textFill", el.textFill, a * 0.2);
       push(el.id, "stroke", el.stroke, (el.width + el.height) * 2 * Math.max(1, el.strokeWidth ?? 2));
     } else if (el.type === "text") {
       const a = Math.max(1, el.width * el.fontSize * 1.4);
-      push(el.id, "fill", el.fill, a); push(el.id, "stroke", el.stroke, a * 0.25);
+      if (!el.gradient && el.fillType !== "gradient") push(el.id, "fill", el.fill, a);
+      push(el.id, "stroke", el.stroke, a * 0.25);
     } else if (el.type === "frame") {
       push(el.id, "bg", el.bgColor ?? el.bg, Math.max(1, el.width * el.height));
       push(el.id, "stroke", el.stroke, (el.width + el.height) * 2 * Math.max(1, el.strokeWidth ?? 2));
@@ -366,7 +369,7 @@ export function applyRecolorMoodPreset(state: RecolorWheelState, presetId: Recol
   return evaluateRecolorMapping({ ...state, linked: false, preserveLuminance: preset.preserveLuminance, clusterOverrides: overrides });
 }
 
-export function applyRecolorMappingToElements(elements: readonly El[], mapping: RecolorMappingResult): { readonly elements: readonly El[]; readonly changedElementIds: readonly string[] } {
+export function applyRecolorMappingToElements(elements: readonly El[], mapping: Pick<RecolorMappingResult, "colorMap">): { readonly elements: readonly El[]; readonly changedElementIds: readonly string[] } {
   const changedElementIds: string[] = [];
   const remap = (raw: string | undefined): string | undefined => {
     const norm = raw ? normalizeHexColor(raw) : null;

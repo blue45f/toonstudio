@@ -32,11 +32,12 @@ import { ToonStudioWordmark } from "@/shared/components/toonstudio-brand";
 import { ToonStudioMark } from "@/shared/components/toonstudio-mark";
 import { cn } from "@/shared/lib/utils";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
-import { translateCurrentStaticSourceText } from "@/shared/lib/i18n-bilingual-copy";
+import { translateBilingualPair, translateCurrentStaticSourceText } from "@/shared/lib/i18n-bilingual-copy";
 import {
   evaluateStudioCspBenchmarkScorecard,
   resolveStudioDeviceFormFactor,
 } from "../drawing/studio-illustration-benchmark-scorecard";
+import { useStudioColorWorkspace } from "../color/StudioColorWorkspaceContext";
 import { returnFromStudioEditorInBrowser } from "../workspace/editor-return-navigation";
 import { StudioEditorReturnButton } from "../workspace/StudioEditorReturnButton";
 import { isStudioDraftSaveConflictMessage } from "./studio-draft-save-error";
@@ -50,7 +51,6 @@ const LazyStudioDrawingClarityExport = lazyRetry(
   () => import("./StudioDrawingClarityExport").then((module) => ({ default: module.StudioDrawingClarityExport })),
   "StudioDrawingClarityExport",
 );
-const LazyStudioPersonalStyleQuickHubDialog = lazyRetry(() => import("../ai/StudioPersonalStyleQuickHub").then((m) => ({ default: m.StudioPersonalStyleQuickHubDialog })), "StudioPersonalStyleQuickHubDialog");
 
 const QUICK_STROKE_WIDTHS = [2, 5, 12, 28, 64] as const;
 const QUICK_OPACITIES = [1, 0.75, 0.5, 0.25] as const;
@@ -112,13 +112,12 @@ function nextInCycle<T extends number>(list: readonly T[], current: number): T {
 export function StudioDrawingAppBar({ session }: { readonly session: StudioCuttoonEditorViewSession }) {
   const s = session;
   const routerLocation = useLocation();
+  const colorCheck = useStudioColorWorkspace()?.manuscriptColorCheck;
   const headerRef = useRef<HTMLElement>(null);
   const exportToggleRef = useRef<HTMLButtonElement>(null);
-  const styleHubToggleRef = useRef<HTMLButtonElement>(null);
   const advancedToggleRef = useRef<HTMLButtonElement>(null);
   const mobileStripToggleRef = useRef<HTMLButtonElement>(null);
   const [advancedOpen, setAdvancedOpen] = useState(false);
-  const [styleHubOpen, setStyleHubOpen] = useState(false);
   const [mobileStripCollapsed, setMobileStripCollapsed] = useState(true);
 
   const brushName = s.activeCatalogBrush?.name ?? s.brush ?? "브러시";
@@ -138,6 +137,7 @@ export function StudioDrawingAppBar({ session }: { readonly session: StudioCutto
   const zoomRatio = clamp(typeof s.zoom === "number" && Number.isFinite(s.zoom) ? s.zoom : 1, 0.1, 16);
   const zoomPercent = Math.round(zoomRatio * 100);
   const tx = (source: string) => translateCurrentStaticSourceText("StudioDrawingAppBar", "ko", source);
+  const bt = (ko: string, en: string) => translateBilingualPair("StudioDrawingAppBar", ko, en);
 
   const activeAdvancedCount =
     (stabilizer > 0 ? 1 : 0) +
@@ -225,7 +225,6 @@ export function StudioDrawingAppBar({ session }: { readonly session: StudioCutto
   useEffect(() => {
     if (s.canvasOnlyMode || s.mobileSheet) {
       setAdvancedOpen(false);
-      setStyleHubOpen(false);
     }
   }, [s.canvasOnlyMode, s.mobileSheet]);
 
@@ -511,9 +510,11 @@ export function StudioDrawingAppBar({ session }: { readonly session: StudioCutto
           <button type="button" className={cn(buttonClass({ variant: s.visibleRightPanelOpen ? "solid" : "quiet", size: "icon" }), "hidden lg:inline-flex")} aria-pressed={Boolean(s.visibleRightPanelOpen)} aria-label={tx("레이어·속성 패널")} title={tx("레이어·속성 패널")} onClick={() => s.setRightPanelOpenWithOverride?.(!s.visibleRightPanelOpen)}>
             <Layers3 size={17} aria-hidden="true" />
           </button>
-          <button ref={styleHubToggleRef} type="button" data-testid="drawing-appbar-personal-style-toggle" className={buttonClass({ variant: styleHubOpen ? "solid" : "outline", size: "sm", className: "min-h-11 gap-1 px-2.5 text-xs font-bold" })} aria-pressed={styleHubOpen} aria-expanded={styleHubOpen} aria-label={tx("내 화풍")} title={tx("나만의 화풍 · Style DNA (5종 엔진)")} onClick={() => setStyleHubOpen((prev) => !prev)}>
-            <SwatchBook size={15} aria-hidden="true" /><span className="hidden sm:inline">{tx("내 화풍")}</span>
-          </button>
+          {colorCheck ? (
+            <button type="button" className={buttonClass({ variant: colorCheck.open ? "solid" : "outline", size: "sm", className: "min-h-11 gap-1 px-2.5 text-xs font-bold" })} aria-expanded={colorCheck.open} aria-label={bt("원고 색·붓", "Colors used")} title={bt("원고에서 쓴 색과 붓 확인", "See the colors and brushes used in this manuscript")} onClick={(event) => colorCheck.setOpen(!colorCheck.open, event.currentTarget)}>
+              <SwatchBook size={15} aria-hidden="true" /><span className="hidden sm:inline">{bt("원고 색·붓", "Colors used")}</span>
+            </button>
+          ) : null}
           <button
             ref={exportToggleRef}
             type="button"
@@ -779,7 +780,6 @@ export function StudioDrawingAppBar({ session }: { readonly session: StudioCutto
         <LazyStudioDrawingClarityExport session={s} triggerRef={exportToggleRef} />
       </Suspense>
     ) : null}
-    {styleHubOpen && !s.canvasOnlyMode ? <Suspense fallback={null}><LazyStudioPersonalStyleQuickHubDialog open={styleHubOpen} onClose={() => setStyleHubOpen(false)} triggerRef={styleHubToggleRef} workTitle={docTitle} currentBrushName={brushName} /></Suspense> : null}
     </>
   );
 }

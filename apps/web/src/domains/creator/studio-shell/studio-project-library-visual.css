@@ -311,7 +311,7 @@
 .studio-library-first-options :is(summary, a):focus-visible,
 .studio-library-list-options :is(summary, a, select, button):focus-visible,
 .studio-library-toolbox > summary:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 3px; }
-.studio-library-toolbox :is(.studio-vivid-start-tile, .studio-vivid-start-tile:hover, [data-studio-specialty-quick-launch], [data-studio-personal-style-drawer]) {
+.studio-library-toolbox :is(.studio-vivid-start-tile, .studio-vivid-start-tile:hover, [data-studio-specialty-quick-launch]) {
   border-color: var(--library-rule);
   border-radius: 4px;
   background: transparent;

@@ -178,6 +178,7 @@ function createTrackedMocks() {
     toggleDocumentComments: track(),
     openPageReview: track(),
     openCheckpoints: track(),
+    openTimelapse: track(),
     openWriterRoom: track(),
     openContinuityCheck: track(),
     openProductionBible: track(),
@@ -283,6 +284,48 @@ describe("경쟁 앱 27종 커맨드 팔레트 라이브 실행 바인딩 실측
     } finally {
       uninstall();
     }
+  });
+
+  /** 고르면 무엇이 몇 번 불리는지. 모의 함수가 하나라도 더 불리면 총횟수가 달라진다. */
+  function runTool(toolId: string) {
+    const mocks = createTrackedMocks();
+    const groups = buildStudioMainMenuGroups({ state: AVAILABLE_STATE, editor: mocks.editor, ui: mocks.ui, t: (_key, fallback) => fallback ?? _key });
+    const uninstall = installStudioCommandExecutionBindings(createStudioCommandExecutionBindings(groups));
+    try {
+      render(<StudioCommandSearchHost hideTrigger onNavigateInspector={mocks.onNavigateInspector} />);
+      const tool = PALETTE_STUDIO_TOOLS.find((candidate) => candidate.id === toolId)!;
+      expect(tool.shortcutKey).toBe("");
+      const request = { commandId: tool.studioCommandId!, toolId, label: tool.name };
+      expect(inspectStudioCommandExecutionFromPalette(request).status).toBe("executable");
+      expect(requestStudioCommandExecutionFromPalette(request)).toBe(true);
+      expect(mocks.getInvocations()).toBe(1);
+      return mocks;
+    } finally {
+      uninstall();
+    }
+  }
+
+  it.each([
+    ["tool-layers", [{ primary: "layers" }]], ["tool-work-panel", [{ primary: "properties" }]], ["tool-alpha-lock", [{ primary: "layers" }]],
+    ["tool-puppet-warp", [{ primary: "properties", image: "transform" }]],
+    // 이미 그은 획을 고치는 명령이 아니라 보정 세기를 고르는 칸이다.
+    ["tool-streamline", [{ primary: "properties" }, "tool.line-correction"]],
+  ])("%s는 단축키를 흉내 내거나 다른 명령을 부르지 않고 그 기능이 있는 자리를 바로 연다", (toolId, place) => {
+    expect(runTool(toolId).onNavigateInspector.mock.calls).toEqual([place]);
+  });
+
+  it("타임랩스는 내보내기 창이 아니라 그리기 과정 영상 창을 연다", () => {
+    expect(runTool("tool-timelapse").ui.openTimelapse).toHaveBeenCalledOnce();
+  });
+
+  it.each(["tool-import-skp", "tool-scene-camera"])("%s는 .skp와 카메라 저장이 있는 3D 배경 편집기를 연다", (toolId) => {
+    expect(runTool(toolId).ui.openBackground3d).toHaveBeenCalledOnce();
+  });
+
+  it("편집기 밖에서 골라도 그 기능이 있는 화면으로 간다", () => {
+    const path = (toolId: string) => PALETTE_STUDIO_TOOLS.find((tool) => tool.id === toolId)?.actionPath;
+    expect(path("tool-import-skp")).toBe("/studio/bg3d");
+    expect(path("tool-streamline")).toBe("/studio/canvas");
   });
 
   it("비활성(disabled) 상태인 필터 명령은 unavailableReason과 함께 실행을 거부한다", () => {

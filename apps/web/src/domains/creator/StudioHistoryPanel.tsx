@@ -6,6 +6,7 @@ import { r3c07StatusText } from "./studio-panel-extended-status-i18n";
 import { History as HistoryIcon, Paintbrush, Play, X } from "lucide-react";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 
+import { useStudioShortcut } from "./shortcuts/use-studio-shortcut";
 import {
   buildHistoryTimeline,
   planHistoryJump,
@@ -77,6 +78,9 @@ export function StudioHistoryPanel({
   const visible = showAll ? timeline : sliced.visible;
   const hiddenCount = showAll ? 0 : sliced.hiddenCount;
   const newestFirst = [...visible].reverse();
+
+  const undoKey = useStudioShortcut("edit.undo", "⌘Z");
+  const redoKey = useStudioShortcut("edit.redo", "⇧⌘Z");
 
   // Esc 로 닫기 — 입력 필드 안의 Esc 는 각 필드의 몫이므로 제외(대사 패널과 동일 규약).
   useEffect(() => {
@@ -252,7 +256,9 @@ export function StudioHistoryPanel({
       </ol>
 
       <p className="border-t border-line/60 px-3 py-1.5 text-xs leading-snug text-fg-3">
-        항목을 누르면 그 시점으로 즉시 이동해요 · ⌘Z 실행취소 · ⇧⌘Z 다시실행
+        항목을 누르면 그 시점으로 즉시 이동해요
+        {undoKey && ` · ${undoKey} 실행취소`}
+        {redoKey && ` · ${redoKey} 다시실행`}
         {onDesignateBrushSource && " · 붓 아이콘으로 이전 시점 붓 기준 지정"}
       </p>
     </section>

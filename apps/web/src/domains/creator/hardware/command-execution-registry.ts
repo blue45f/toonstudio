@@ -56,6 +56,7 @@ const AUTO_EXECUTE_COMMAND_IDS = new Set([
   "file.copy-image-to-clipboard",
   "file.export",
   "file.project-tools",
+  "file.timelapse",
 ]);
 
 /** Executing this from inside the search would reopen the same surface and immediately close it. */

@@ -65,7 +65,7 @@ registerI18nLocaleEntries("ko", {
   "studio.brushCanvasStatus.color.recentSaving": "최근 색 저장 중…",
   "studio.brushCanvasStatus.color.reload": "다시 불러오기",
   "studio.brushCanvasStatus.color.retrySave": "저장 다시 시도",
-  "studio.brushCanvasStatus.color.swatchesAuthoredEmpty": "이 원고에 지정된 색상이 없어요. 이미지의 색상 추출 결과는 별도로 표시돼요.",
+  "studio.brushCanvasStatus.color.swatchesAuthoredEmpty": "이 페이지에 지정된 색상이 없어요. 이미지의 색상 추출 결과는 별도로 표시돼요.",
   "studio.brushCanvasStatus.color.swatchesRecentEmpty": "확정한 색상이 없어요. 색을 적용하면 이곳에 쌓여요.",
   "studio.brushCanvasStatus.lettering.anchorTargetMissing": "부착 대상을 찾을 수 없어요(삭제됨). 부착이 자동으로 해제돼요.",
   "studio.brushCanvasStatus.lettering.bubbleFitUnmeasurable": "확인 불가",
@@ -80,8 +80,6 @@ registerI18nLocaleEntries("ko", {
   "studio.brushCanvasStatus.lettering.textPathCurveLockedReason": "모양이 \"없음\"이면 휘어짐을 조절할 수 없어요. 다른 모양을 먼저 고르세요.",
   "studio.brushCanvasStatus.lettering.textPathStartLabel": "시작 위치",
   "studio.brushCanvasStatus.lettering.textPathStartLockedReason": "모양이 \"없음\"이면 시작 위치를 조절할 수 없어요. 다른 모양을 먼저 고르세요.",
-  "studio.brushCanvasStatus.lettering.voiceNoCharacters": "캐릭터 정보가 없어 말투 지문을 만들 수 없어요. 스토리 바이블에 캐릭터를 등록하면 캐릭터별 말투를 모아요.",
-  "studio.brushCanvasStatus.lettering.voiceNoDeviations": "지문에서 크게 벗어난 대사가 없어요.",
 });
 
 registerI18nLocaleEntries("en", {
@@ -142,7 +140,7 @@ registerI18nLocaleEntries("en", {
   "studio.brushCanvasStatus.color.recentSaving": "Saving recent colors…",
   "studio.brushCanvasStatus.color.reload": "Load again",
   "studio.brushCanvasStatus.color.retrySave": "Retry saving",
-  "studio.brushCanvasStatus.color.swatchesAuthoredEmpty": "No colors are assigned to this manuscript. Image color extraction results are shown separately.",
+  "studio.brushCanvasStatus.color.swatchesAuthoredEmpty": "No colors are assigned on this page. Image color extraction results are shown separately.",
   "studio.brushCanvasStatus.color.swatchesRecentEmpty": "No confirmed colors. Colors you apply collect here.",
   "studio.brushCanvasStatus.lettering.anchorTargetMissing": "The attachment target could not be found (deleted). The attachment will be released automatically.",
   "studio.brushCanvasStatus.lettering.bubbleFitUnmeasurable": "Cannot check",
@@ -157,8 +155,6 @@ registerI18nLocaleEntries("en", {
   "studio.brushCanvasStatus.lettering.textPathCurveLockedReason": "When the shape is “None”, the curve cannot be adjusted. Choose another shape first.",
   "studio.brushCanvasStatus.lettering.textPathStartLabel": "Start position",
   "studio.brushCanvasStatus.lettering.textPathStartLockedReason": "When the shape is “None”, the start position cannot be adjusted. Choose another shape first.",
-  "studio.brushCanvasStatus.lettering.voiceNoCharacters": "No character information, so speech fingerprints cannot be built. Register characters in the story bible to collect each character's speech style.",
-  "studio.brushCanvasStatus.lettering.voiceNoDeviations": "No lines stray far from the fingerprint.",
 });
 
 export { brushCanvasStatusText } from "./status-i18n/studio-brush-canvas-status-i18n-core";

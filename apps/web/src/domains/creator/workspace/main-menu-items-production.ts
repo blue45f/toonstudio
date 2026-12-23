@@ -39,6 +39,7 @@ export function buildStudioProductionMenuItems({
       commandId: "comic.tone",
       searchActivation: "execute",
       label: "톤 · 스크린톤",
+      labelEn: "Screentone library",
       icon: Wallpaper,
       separatorAfter: true,
       onSelect: () => {
@@ -49,6 +50,7 @@ export function buildStudioProductionMenuItems({
       id: "writer-room",
       commandId: "comic.writer-room",
       label: "Writer Room · 대본…",
+      labelEn: "Writer Room…",
       icon: NotebookPen,
       onSelect: () => {
         ui.openWriterRoom();
@@ -58,6 +60,7 @@ export function buildStudioProductionMenuItems({
       id: "storyboard",
       commandId: "comic.storyboard",
       label: "스토리보드 그리드…",
+      labelEn: "Storyboard grid…",
       icon: Clapperboard,
       onSelect: () => {
         ui.openStoryboardGrid();
@@ -67,6 +70,7 @@ export function buildStudioProductionMenuItems({
       id: "story-bible",
       commandId: "comic.story-bible",
       label: "제작 바이블…",
+      labelEn: "Production bible…",
       icon: BookOpenCheck,
       separatorAfter: true,
       onSelect: () => {
@@ -77,6 +81,7 @@ export function buildStudioProductionMenuItems({
       id: "continuity",
       commandId: "comic.continuity",
       label: "마감·품질 검사…",
+      labelEn: "Finishing quality inspection…",
       icon: ScanEye,
       onSelect: () => {
         ui.openContinuityCheck();
@@ -86,6 +91,7 @@ export function buildStudioProductionMenuItems({
       id: "scroll-preview",
       commandId: "comic.scroll-preview",
       label: "세로 스크롤 미리보기…",
+      labelEn: "Vertical scroll preview…",
       icon: ScrollText,
       onSelect: () => {
         ui.openScrollPreview();
@@ -95,6 +101,7 @@ export function buildStudioProductionMenuItems({
       id: "animatic",
       commandId: "comic.animatic",
       label: "애니매틱 타임라인…",
+      labelEn: "Animatic timeline…",
       icon: PlaySquare,
       onSelect: () => {
         ui.openAnimaticTimeline();
@@ -104,6 +111,7 @@ export function buildStudioProductionMenuItems({
       id: "webtoon-assistant",
       commandId: "comic.webtoon-assistant",
       label: "웹툰 창작 보조 센터…",
+      labelEn: "Webtoon Creator Assistant…",
       icon: Bot,
       onSelect: () => {
         ui.openWebtoonAssistant?.();
@@ -113,6 +121,7 @@ export function buildStudioProductionMenuItems({
       id: "ai-super-suite",
       commandId: "comic.ai-super-suite",
       label: "AI 웹툰 생성 슈퍼 스위트…",
+      labelEn: "AI + Smart Webtoon Suite…",
       icon: Bot,
       onSelect: () => {
         if (ui.openAiSuperSuite) {

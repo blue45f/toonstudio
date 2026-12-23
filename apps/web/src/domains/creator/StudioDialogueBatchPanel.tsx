@@ -1194,7 +1194,7 @@ export function StudioDialogueBatchPanel({
       <StudioStoryEditorLauncherBar
         pages={pages}
         currentPageId={currentPageId}
-        selectedId={selectedId} characterSheets={characterSheets}
+        selectedId={selectedId}
         onSelectElement={onSelectElement}
         onPatchText={onPatchText}
         onSplitText={onSplitText}

@@ -6,7 +6,7 @@
 
 export type ActionScope = "undoable" | "local-save" | "navigate" | "panel" | "safe-view";
 export type ActionPreviewEntry = Readonly<{
-  id: string; scope: ActionScope; defaultShortcut?: string; keys: readonly string[];
+  id: string; scope: ActionScope; keys: readonly string[];
   hrefPrefixes?: readonly string[]; pattern: RegExp; ko: string; en: string;
 }>;
 export type ActionPreviewInput = Readonly<{ title?: string; shortcut?: string; korean: boolean }>;
@@ -28,17 +28,17 @@ const ACTION_SCOPE_META: Readonly<Record<ActionScope, ScopeMeta>> = {
 
 function def(
   id: string, scope: ActionScope, keys: readonly string[], pattern: RegExp,
-  ko: string, en: string, extra?: Readonly<{ shortcut?: string; hrefs?: readonly string[] }>,
+  ko: string, en: string, extra?: Readonly<{ hrefs?: readonly string[] }>,
 ): ActionPreviewEntry {
-  return { id, scope, keys, pattern, ko, en, defaultShortcut: extra?.shortcut, hrefPrefixes: extra?.hrefs };
+  return { id, scope, keys, pattern, ko, en, hrefPrefixes: extra?.hrefs };
 }
 
 /** 드로잉 툴·레이어·필터·3D·저장/출고·탐색 핵심 동작 28종 사전(구체 매처 우선). */
 export const PREDICTABLE_ACTION_CATALOG: readonly ActionPreviewEntry[] = Object.freeze([
   def("redo", "undoable", ["redo", "edit-redo"], /다시\s*실행|다시실행|^다시(?:\s*[·(/]|$)|\bredo\b/iu,
-    "방금 되돌린 작업을 다시 적용해요.", "Reapplies the edit you just undid.", { shortcut: "⌘⇧Z" }),
+    "방금 되돌린 작업을 다시 적용해요.", "Reapplies the edit you just undid."),
   def("undo", "undoable", ["undo", "edit-undo"], /실행\s*취소|실행취소|되돌리기|\bundo\b/iu,
-    "방금 한 작업을 한 단계 전으로 되돌려요.", "Reverts the most recent edit one step back.", { shortcut: "⌘Z" }),
+    "방금 한 작업을 한 단계 전으로 되돌려요.", "Reverts the most recent edit one step back."),
   def("pose-vrm", "panel", ["pose", "vrm", "3d-pose", "character-pose"], /\bvrm\b|3d\s*포즈|캐릭터\s*포즈|인체\s*포즈|포즈\s*(?:편집|열기|도구|프리셋)|마네킹|\bpose\b/iu,
     "3D 인체나 VRM 캐릭터 포즈를 열어 관절과 각도를 맞춰요.", "Opens 3D figure and VRM pose controls for character reference."),
   def("bg3d", "panel", ["bg3d", "3d-bg", "3d-stage", "stage-3d"], /\bbg3d\b|3d\s*배경|3d\s*무대|3d\s*스테이지|3d\s*공간|3d\s*(?:background|stage|scene)/iu,
@@ -46,31 +46,31 @@ export const PREDICTABLE_ACTION_CATALOG: readonly ActionPreviewEntry[] = Object.
   def("color-picker", "panel", ["color", "color-picker", "color-wheel", "swatch"], /색상\s*선택|컬러\s*(?:휠|피커|팔레트)|색상환|color\s*(?:picker|wheel)/iu,
     "색상환과 팔레트를 열어 그릴 색을 골라요.", "Opens the color wheel and swatches to choose a drawing color."),
   def("eyedropper", "safe-view", ["eyedropper", "dropper", "color-sample", "tool-eyedropper"], /스포이트|색\s*추출|eyedropper|color\s*sampler/iu,
-    "캔버스의 색을 찍어 현재 브러시 색으로 가져와요.", "Samples a color from the canvas without changing artwork.", { shortcut: "I" }),
+    "캔버스의 색을 찍어 현재 브러시 색으로 가져와요.", "Samples a color from the canvas without changing artwork."),
   def("vector-edit", "undoable", ["vector-edit", "vector-line", "node-edit", "path-edit"], /벡터\s*선|벡터\s*노드|선\s*수정|경로\s*(?:편집|정리)|vector\s*(?:edit|line|node)|path\s*edit/iu,
     "그린 벡터 선의 제어점과 굵기를 다시 다듬어요.", "Adjusts control points and stroke weight on existing vector lines."),
   def("ruler-perspective", "undoable", ["ruler", "perspective", "symmetry-ruler", "tool-ruler"], /투시선|투시자|대칭자|스냅\s*자|자\s*·\s*투시|자\/투시|^자(?:\s*[·(/]|$)|자\s*도구|\bruler\b|perspective\s*(?:guide|ruler)/iu,
-    "투시선이나 대칭자 가이드를 켜서 선이 반듯하게 붙게 도와요.", "Places perspective or symmetry guides that snap your strokes.", { shortcut: "R" }),
+    "투시선이나 대칭자 가이드를 켜서 선이 반듯하게 붙게 도와요.", "Places perspective or symmetry guides that snap your strokes."),
   def("screentone", "undoable", ["screentone", "halftone", "tone"], /스크린톤|만화\s*망점|망점|하프톤|톤\s*붙이기|screentone|halftone/iu,
     "선택 영역이나 레이어에 만화 망점과 톤 패턴을 입혀요.", "Applies manga halftone dots and tone patterns to the artwork."),
   def("eraser", "undoable", ["eraser", "tool-eraser"], /지우개|\beraser\b/iu,
-    "현재 레이어의 선과 색을 문질러 지워요.", "Erases strokes and paint on the active layer.", { shortcut: "E" }),
+    "현재 레이어의 선과 색을 문질러 지워요.", "Erases strokes and paint on the active layer."),
   def("pen-brush", "undoable", ["pen", "brush", "pen-brush", "pencil", "tool-pen", "tool-brush"], /브러시|연필|만년필|잉크\s*펜|지펜|g펜|^펜(?:\s*[·(/]|$)|펜\s*도구|\bpen\b|\bbrush\b|\bpencil\b/iu,
-    "필압과 손떨림 보정으로 캔버스에 선화와 스케치를 그려요.", "Draws pressure-sensitive ink lines and sketches on the canvas.", { shortcut: "B" }),
+    "필압과 손떨림 보정으로 캔버스에 선화와 스케치를 그려요.", "Draws pressure-sensitive ink lines and sketches on the canvas."),
   def("lasso", "undoable", ["lasso", "free-select", "tool-lasso"], /올가미|자유\s*선택|다각형\s*선택|\blasso\b/iu,
-    "원하는 윤곽을 직접 그려 그 영역만 선택해요.", "Draws a freehand outline to isolate an area for editing.", { shortcut: "L" }),
+    "원하는 윤곽을 직접 그려 그 영역만 선택해요.", "Draws a freehand outline to isolate an area for editing."),
   def("magic-wand", "undoable", ["magic-wand", "wand", "auto-select", "tool-wand"], /마법봉|매직\s*완드|자동\s*선택|magic\s*wand|\bwand\b/iu,
-    "비슷한 색이 이어진 영역을 한 번에 선택해요.", "Selects connected regions of similar color in one click.", { shortcut: "W" }),
+    "비슷한 색이 이어진 영역을 한 번에 선택해요.", "Selects connected regions of similar color in one click."),
   def("select-transform", "undoable", ["select", "transform", "move-object", "tool-select"], /^선택(?:\s*[·(/]|$)|선택\s*도구|오브젝트\s*선택|개체\s*선택|\bselect\b|\btransform\b/iu,
-    "요소를 선택해 위치를 옮기거나 크기와 각도를 조절해요.", "Selects elements to move, resize, or rotate on the canvas.", { shortcut: "V" }),
+    "요소를 선택해 위치를 옮기거나 크기와 각도를 조절해요.", "Selects elements to move, resize, or rotate on the canvas."),
   def("fill-bucket", "undoable", ["fill", "bucket", "paint-bucket", "tool-fill"], /채우기|버킷|페인트\s*통|틈\s*닫기|\bfill\b|\bbucket\b/iu,
-    "닫힌 선화 안쪽을 현재 색으로 한 번에 채워요.", "Fills an enclosed area inside line art with the active color.", { shortcut: "G" }),
+    "닫힌 선화 안쪽을 현재 색으로 한 번에 채워요.", "Fills an enclosed area inside line art with the active color."),
   def("hand-pan", "safe-view", ["hand", "pan", "hand-pan", "tool-hand"], /손바닥|화면\s*이동|캔버스\s*이동|손\s*도구|패닝|\bhand\b|\bpan\b/iu,
-    "그림을 건드리지 않고 캔버스 화면 위치만 옮겨요.", "Pans the canvas view without editing any strokes.", { shortcut: "H" }),
+    "그림을 건드리지 않고 캔버스 화면 위치만 옮겨요.", "Pans the canvas view without editing any strokes."),
   def("text-bubble", "undoable", ["text", "bubble", "speech-bubble", "lettering", "tool-text"], /말풍선|텍스트|대사\s*(?:입력|추가|편집)|식자|레터링|speech\s*bubble|\bbubble\b|\btext\b|lettering/iu,
-    "말풍선이나 대사 텍스트를 캔버스에 추가해 편집해요.", "Adds and edits speech bubbles or dialogue text on the canvas.", { shortcut: "T" }),
+    "말풍선이나 대사 텍스트를 캔버스에 추가해 편집해요.", "Adds and edits speech bubbles or dialogue text on the canvas."),
   def("shape-frame", "undoable", ["shape", "frame", "cut-split", "cut-frame", "tool-shape"], /컷\s*분할|컷\s*프레임|프레임\s*(?:나누기|추가|편집)|칸\s*나누기|도형|\bshape\b|cut\s*frame|panel\s*frame/iu,
-    "도형이나 웹툰 컷 프레임을 반듯하게 그려 나눠요.", "Draws clean geometric shapes or splits comic panel frames.", { shortcut: "U" }),
+    "도형이나 웹툰 컷 프레임을 반듯하게 그려 나눠요.", "Draws clean geometric shapes or splits comic panel frames."),
   def("layers", "panel", ["layers", "layer", "layer-panel"], /레이어|\blayers?\b/iu,
     "선화, 채색, 배경 레이어의 순서와 투명도를 관리해요.", "Opens layer order, visibility, blending, and opacity controls."),
   def("smart-filter", "undoable", ["smart-filter", "filter", "adjustment"], /스마트\s*필터|필터|색감\s*보정|보정\s*효과|흐림\s*효과|smart\s*filter|\bfilter\b/iu,
@@ -80,11 +80,11 @@ export const PREDICTABLE_ACTION_CATALOG: readonly ActionPreviewEntry[] = Object.
   def("export-work", "local-save", ["export", "download", "deliver", "publish-export"], /내보내기|출고|원본\s*다운로드|다운로드|\bexport\b|\bdownload\b/iu,
     "완성본을 이미지나 PDF, 웹툰 규격 파일로 저장해 내보내요.", "Exports your artwork as image, PDF, or webtoon-ready files."),
   def("save-local", "local-save", ["save", "autosave", "local-save"], /자동\s*저장|로컬\s*저장|임시\s*저장|^저장(?:\s*[·(/]|$)|저장하기|autosave|auto-save|\bsave\b/iu,
-    "지금 작업 내용을 이 기기에 안전하게 기록해요.", "Saves your current work safely on this device.", { shortcut: "⌘S" }),
+    "지금 작업 내용을 이 기기에 안전하게 기록해요.", "Saves your current work safely on this device."),
   def("ai-assistant", "panel", ["ai", "ai-assistant", "assistant", "copilot"], /ai\s*(?:도우미|어시스턴트|채팅|상담|보조|assistant|copilot|helper)/iu,
     "AI 도우미 패널을 열어 작업 제안과 질문을 확인해요.", "Opens the AI assistant panel for workflow help and suggestions."),
   def("search", "panel", ["search", "command-palette", "quick-find"], /검색|명령\s*팔레트|빠른\s*찾기|\bsearch\b|command\s*palette/iu,
-    "작품과 소재, 도구 명령을 키워드로 한 번에 찾아요.", "Opens quick search for works, assets, and studio commands.", { shortcut: "⌘K" }),
+    "작품과 소재, 도구 명령을 키워드로 한 번에 찾아요.", "Opens quick search for works, assets, and studio commands."),
   def("new-work", "navigate", ["new-work", "create", "new-project"], /새\s*작품|작품\s*시작|새\s*프로젝트|새\s*캔버스|new\s*(?:work|project|canvas)|start\s*creating/iu,
     "새 캔버스나 템플릿을 골라 작품을 시작하는 화면으로 이동해요.", "Opens the setup screen to start a new canvas or template.", { hrefs: ["/create", "/studio/new"] }),
   def("explore-discover", "navigate", ["explore", "discover", "ranking"], /작품\s*찾기|작품\s*탐색|^탐색(?:\s*[·(/]|$)|랭킹|\bdiscover\b|\bexplore\b|\branking\b/iu,
@@ -94,11 +94,9 @@ export const PREDICTABLE_ACTION_CATALOG: readonly ActionPreviewEntry[] = Object.
 ]);
 
 const ENTRY_BY_KEY = new Map<string, ActionPreviewEntry>();
-const ENTRY_BY_SHORTCUT = new Map<string, ActionPreviewEntry>();
 for (const entry of PREDICTABLE_ACTION_CATALOG) {
   ENTRY_BY_KEY.set(entry.id, entry);
   for (const key of entry.keys) ENTRY_BY_KEY.set(key.toLowerCase(), entry);
-  if (entry.defaultShortcut) ENTRY_BY_SHORTCUT.set(entry.defaultShortcut.toUpperCase(), entry);
 }
 
 function cleanText(value: string | null | undefined): string | undefined {
@@ -113,18 +111,7 @@ function normalizeHrefPath(href: string | null | undefined): string | undefined 
   return path?.startsWith("/") ? path : undefined;
 }
 
-function shortcutAlreadyInTitle(title: string | undefined, shortcut: string): boolean {
-  if (!title) return false;
-  const upperTitle = title.toUpperCase();
-  const upperKey = shortcut.toUpperCase();
-  if (upperTitle.includes(upperKey)) return true;
-  if (upperKey === "⌘⇧Z") return /SHIFT\s*\+\s*Z/iu.test(title);
-  if (upperKey === "⌘Z") return /(?:CTRL|CMD|META|⌘)[^A-Z]*\+?\s*Z(?![A-Z])/iu.test(title);
-  if (upperKey === "⌘K") return /(?:CTRL|CMD|META|⌘)[^A-Z]*\+?\s*K(?![A-Z])/iu.test(title);
-  if (upperKey === "⌘S") return /(?:CTRL|CMD|META|⌘)[^A-Z]*\+?\s*S(?![A-Z])/iu.test(title);
-  return /^[A-Z]$/u.test(upperKey) && new RegExp(`(?:[·(/-]|\\s)${upperKey}(?:\\)|$)`, "u").test(upperTitle);
-}
-
+/** 어느 화면에서나 뜻이 같은 조합만 본다. 글자 하나짜리 키는 화면마다 다른 일을 하므로 짐작하지 않는다. */
 function matchByShortcut(shortcut: string | undefined): ActionPreviewEntry | undefined {
   const raw = cleanText(shortcut);
   if (!raw) return undefined;
@@ -132,8 +119,7 @@ function matchByShortcut(shortcut: string | undefined): ActionPreviewEntry | und
   if (/(?:control|meta|mod)\+z/iu.test(raw) || raw.includes("⌘Z")) return ENTRY_BY_KEY.get("undo");
   if (/(?:control|meta|mod)\+k/iu.test(raw) || raw.includes("⌘K")) return ENTRY_BY_KEY.get("search");
   if (/(?:control|meta|mod)\+s/iu.test(raw) || raw.includes("⌘S")) return ENTRY_BY_KEY.get("save-local");
-  const single = raw.split(/\s+/u)[0]?.toUpperCase();
-  return single?.length === 1 ? ENTRY_BY_SHORTCUT.get(single) : undefined;
+  return undefined;
 }
 
 /** 범위 표시의 글자 클래스를 반환한다(의미 토큰만, 원시 색상 0건). */
@@ -251,11 +237,9 @@ export function resolvePredictableActionPreview(
   // 3. 핵심 동작 28종 사전 또는 커스텀 data-action-preview 적용
   if (matched || customPreview) {
     const scope = matched?.scope ?? (isNavigationLink ? "navigate" : undefined);
-    const resolvedShortcut = shortcut
-      ?? (matched?.defaultShortcut && !shortcutAlreadyInTitle(title, matched.defaultShortcut) ? matched.defaultShortcut : undefined);
     return toPreview(korean, {
       id: matched?.id, description: customPreview ?? (matched ? (korean ? matched.ko : matched.en) : undefined),
-      scope, shortcut: resolvedShortcut,
+      scope, shortcut,
     });
   }
 

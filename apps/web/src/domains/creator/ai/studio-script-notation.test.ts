@@ -63,6 +63,16 @@ describe("콘티가 대본 표기를 읽는 법", () => {
     expect(prompt(line)).not.toContain("뭐라고");
   });
 
+  it.each([
+    ["장면(밤): 옥상에 선 민지", "밤, 옥상에 선 민지"],
+    ["배경(노을): 골목", "노을, 골목"],
+    ["Scene (night): Mia stands on the roof", "night, Mia stands on the roof"],
+    ["민지(울면서): 가지 마. 장면(밤): 골목길", "울면서 밤, 골목길"],
+  ])("장면 이름표 옆에 지문을 적어도 장면 글을 잃지 않고 그림 설명에 넣는다: %s", (line, scene) => {
+    expect(read(line).scene).toBe(scene);
+    expect(prompt(line)).toContain(scene.split(", ")[1]);
+  });
+
   it("대본 칸 아래에 예시로 보여 주는 표기를 그대로 적으면 안내한 대로 읽는다", () => {
     const { ko, en } = SCRIPT_NOTATION_EXAMPLES;
     expect(read(ko.dialogue)).toEqual({ speaker: "민지", dialogue: "안녕?" });

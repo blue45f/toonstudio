@@ -133,7 +133,7 @@ export function StudioLineCorrectionControls({
           aria-label="선 보정 프리셋"
           className={cx(
             "min-w-0 rounded-lg border border-line bg-card px-2 text-fg outline-none focus:border-accent",
-            touch ? "min-h-11 flex-1 text-xs" : "h-7 w-32 text-xs"
+            touch ? "min-h-11 flex-1 text-xs" : "min-h-9 w-32 text-xs"
           )}
         >
           <option value="">직접 설정</option>
@@ -180,7 +180,7 @@ export function StudioLineCorrectionControls({
           aria-describedby={`${descriptionId} ${latencyDescriptionId}`}
           className={cx(
             "min-w-0 rounded-lg border border-line bg-card px-2 text-fg outline-none focus:border-accent",
-            touch ? "min-h-11 flex-1 text-xs" : "h-7 w-32 text-xs"
+            touch ? "min-h-11 flex-1 text-xs" : "min-h-9 w-32 text-xs"
           )}
         >
           {STUDIO_STABILIZER_MODES.map((candidate) => (

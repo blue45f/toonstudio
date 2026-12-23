@@ -22,16 +22,6 @@
  */
 
 import type { BubbleVariant } from "../studio-assets";
-import {
-  detectCharacterVoiceMismatches,
-  evaluateMobileBubbleCadenceBatch,
-  extractAndTranslateSfxInText,
-  type CharacterVoiceConsistencyReport,
-  type CharacterVoiceProfile,
-  type DialogueUtteranceInput,
-  type MobileBubbleCadenceReport,
-  type SfxInlineAdaptation,
-} from "./dialogue-voice-cadence-guard";
 
 export type WritingPolishTargetKind = "synopsis" | "dialogue" | "general";
 
@@ -92,14 +82,6 @@ export interface WritingPolishOptions {
   readonly includeInfo?: boolean;
 }
 
-export interface WritingPolishSummary {
-  readonly documentCount: number;
-  readonly suggestionCount: number;
-  readonly byRule: Readonly<Partial<Record<WritingPolishRuleId, number>>>;
-  /** 적용하면 줄어드는 총 글자 수(양수=축약량). */
-  readonly totalCharsSaved: number;
-}
-
 // ── 문장 분리 ────────────────────────────────────────────────────────────────
 
 export interface WritingSentenceSpan {
@@ -152,34 +134,101 @@ export function splitWritingSentences(text: string): readonly WritingSentenceSpa
 
 interface PhraseRule {
   readonly pattern: RegExp;
-  readonly replacement: string;
+  readonly replacement: string | ((match: string, ...groups: string[]) => string);
   readonly reason: string;
 }
 
-/** 겹친 표현 — 두 말이 같은 뜻이라 하나면 충분한 짝. */
-const REDUNDANT_PAIRS: readonly PhraseRule[] = [
-  { pattern: /다시\s+또/g, replacement: "다시", reason: "\"다시\"와 \"또\"는 뜻이 겹쳐요. 하나면 충분해요." },
-  { pattern: /서로\s+상호/g, replacement: "서로", reason: "\"서로\"와 \"상호\"는 뜻이 겹쳐요." },
-  { pattern: /상호\s+서로/g, replacement: "서로", reason: "\"상호\"와 \"서로\"는 뜻이 겹쳐요." },
-  { pattern: /미리\s+사전에/g, replacement: "미리", reason: "\"미리\"와 \"사전에\"는 뜻이 겹쳐요." },
-  { pattern: /사전에\s+미리/g, replacement: "미리", reason: "\"사전에\"와 \"미리\"는 뜻이 겹쳐요." },
-  { pattern: /현재\s+지금/g, replacement: "지금", reason: "\"현재\"와 \"지금\"은 뜻이 겹쳐요." },
-  { pattern: /가장\s+최고/g, replacement: "최고", reason: "\"가장\"과 \"최고\"는 뜻이 겹쳐요." },
-  { pattern: /더욱\s+더/g, replacement: "더욱", reason: "\"더욱\"과 \"더\"는 뜻이 겹쳐요." },
-  { pattern: /각각\s+각자/g, replacement: "각각", reason: "\"각각\"과 \"각자\"는 뜻이 겹쳐요." },
+/**
+ * 앞말의 뜻이 뒷말에 이미 들어 있는 짝. 앞말만 지운다.
+ * 세 번째 칸은 뒷말에 붙으면 다른 낱말이 되는 글자다(열기구, 장발장).
+ */
+const COVERED_WORDS: readonly (readonly [front: string, word: string, other?: string])[] = [
+  ["따뜻한", "온기"], ["따듯한", "온기"], ["차가운", "냉기"], ["뜨거운", "열기", "구"],
+  ["하얀", "백발"], ["흰", "백발"], ["검은", "흑발"], ["까만", "흑발"], ["붉은", "홍조"],
+  ["긴", "장발", "장"], ["짧은", "단발"], ["늙은", "노인"], ["젊은", "청년"], ["죽은", "시체"],
+  ["높은", "고층"], ["시끄러운", "소음"], ["남은", "여생", "도"], ["마지막", "최후"], ["최후의", "마지막"],
 ];
+
+/** '재-'와 '예-'가 붙은 말 뒤에 오는 '하다', '되다'의 꼴. '예고편'처럼 다른 낱말이면 건드리지 않는다. */
+const VERB_FORM = "(?:하|했|한|할|해|되|된|될|됐|돼)";
+
+/** 겹친 표현 — 두 말이 같은 뜻이라 하나면 충분한 짝. 뒤에 한글이 이어지면 다른 낱말일 수 있어 막는다(다시 또렷한). */
+const REDUNDANT_PAIRS: readonly PhraseRule[] = [
+  { pattern: /(?<![가-힣])다시\s+또(?![가-힣])/g, replacement: "다시", reason: "\"다시\"와 \"또\"는 뜻이 겹쳐요. 하나면 충분해요." },
+  { pattern: /(?<![가-힣])서로\s+상호(?![가-힣])/g, replacement: "서로", reason: "\"서로\"와 \"상호\"는 뜻이 겹쳐요." },
+  { pattern: /(?<![가-힣])상호\s+서로/g, replacement: "서로", reason: "\"상호\"와 \"서로\"는 뜻이 겹쳐요." },
+  { pattern: /(?<![가-힣])미리\s+사전에(?![가-힣])/g, replacement: "미리", reason: "\"미리\"와 \"사전에\"는 뜻이 겹쳐요." },
+  { pattern: /(?<![가-힣])사전에\s+미리(?![가-힣])/g, replacement: "미리", reason: "\"사전에\"와 \"미리\"는 뜻이 겹쳐요." },
+  { pattern: /(?<![가-힣])현재\s+지금/g, replacement: "지금", reason: "\"현재\"와 \"지금\"은 뜻이 겹쳐요." },
+  { pattern: /(?<![가-힣])가장\s+최고/g, replacement: "최고", reason: "\"가장\"과 \"최고\"는 뜻이 겹쳐요." },
+  { pattern: /(?<![가-힣])각각\s+각자/g, replacement: "각자", reason: "\"각각\"과 \"각자\"는 뜻이 겹쳐요." },
+  { pattern: /(?<![가-힣])(?:아직도?\s+여전히|여전히\s+아직도?)(?![가-힣])/g, replacement: "여전히", reason: "\"아직\"과 \"여전히\"는 뜻이 겹쳐요." },
+  {
+    pattern: new RegExp(`(?<![가-힣])다시\\s+(?=재(?:회|개|발|시작|도전|등장|결합|확인|시도|건)${VERB_FORM})`, "gu"),
+    replacement: "",
+    reason: "뒤에 오는 말의 \"재-\"에 \"다시\"라는 뜻이 들어 있어요.",
+  },
+  {
+    pattern: new RegExp(`(?<![가-힣])미리\\s+(?=예(?:고|측|상|견|방|약|매)${VERB_FORM})`, "gu"),
+    replacement: "",
+    reason: "뒤에 오는 말의 \"예-\"에 \"미리\"라는 뜻이 들어 있어요.",
+  },
+  // 앞말과 이어진 말이 있으면('머리가 하얀 백발', '길고, 검은 흑발') 앞말만 지울 수 없다. 끝 글자로 안전한 자리만 고른다.
+  ...COVERED_WORDS.map(([front, word, other]): PhraseRule => ({
+    pattern: new RegExp(`(?<=^|(?:[의은는을를에서한던:]|으로|(?<![가-힣])[그이저])\\s+)${front}\\s+(?=${word}${other ? `(?!${other})` : ""})`, "gu"),
+    replacement: "",
+    reason: `"${word}"에 "${front}"의 뜻이 이미 들어 있어요.`,
+  })),
+];
+
+/**
+ * 이미 피동인 말(-이·히·리·기-). 여기에 '-어지다'가 또 붙으면 피동이 겹친다.
+ * '알려지다', '밝혀지다', '부풀려지다'처럼 타동사에 한 번 붙은 피동은 바른 말이라 넣지 않는다.
+ */
+const PASSIVE_STEMS = (
+  "되어 나뉘어 보여 쓰여 놓여 덮여 쌓여 섞여 짜여 파여 꼬여 엮여 묶여 깎여 꺾여"
+  + " 잊혀 닫혀 잡혀 묻혀 막혀 갇혀 읽혀 먹혀 뽑혀 박혀 찍혀 꽂혀 얽혀 적혀 뒤집혀"
+  + " 열려 불려 들려 팔려 풀려 걸려 밀려 잘려 흔들려 뚫려 끌려 눌려"
+  + " 찢겨 쫓겨 믿겨 뺏겨 빼앗겨 끊겨 담겨 잠겨 씻겨 뜯겨"
+).split(" ");
+
+const HANGUL_START = 0xac00;
+const VOWEL_YEO = 6;
+const VOWEL_I = 20;
+
+/** 잊혀+진 → 잊힌, 열려+졌 → 열렸, 되어+질 → 될. 받침은 '-지다' 쪽 것을 쓴다. */
+function dropSecondPassive(_match: string, stem: string, ending: string): string {
+  const joined = ending === "져" || ending === "졌";
+  const final = (ending.charCodeAt(0) - HANGUL_START) % 28;
+  const root = stem.slice(0, -1);
+  const last = stem.charCodeAt(stem.length - 1) - HANGUL_START;
+  if (stem.endsWith("어")) {
+    if (!joined) return root.slice(0, -1) + String.fromCharCode(root.charCodeAt(root.length - 1) + final);
+    if (root === "되") return final ? "됐" : "돼";
+    return root + (final ? "었" : "어");
+  }
+  const initial = Math.floor(last / 588);
+  return root + String.fromCharCode(HANGUL_START + initial * 588 + (joined ? VOWEL_YEO : VOWEL_I) * 28 + final);
+}
 
 /** 이중 피동 — 피동이 두 번 겹친 형태. */
 const DOUBLE_PASSIVES: readonly PhraseRule[] = [
-  { pattern: /되어진다/g, replacement: "된다", reason: "\"되어진다\"는 피동이 겹쳤어요. \"된다\"로 충분해요." },
-  { pattern: /되어지는/g, replacement: "되는", reason: "\"되어지는\"은 피동이 겹쳤어요. \"되는\"으로 충분해요." },
-  { pattern: /되어져/g, replacement: "돼", reason: "\"되어져\"는 피동이 겹쳤어요. \"돼\"로 충분해요." },
-  { pattern: /보여진다/g, replacement: "보인다", reason: "\"보여진다\"는 피동이 겹쳤어요. \"보인다\"로 충분해요." },
+  {
+    // '갇혀지내다'는 띄어쓰기만 빠진 '갇혀 지내다'다.
+    pattern: new RegExp(`(?<!부(?=풀려))(${PASSIVE_STEMS.join("|")})(?!지[내냈낸낼냄냅])([지진질집짐졌져])`, "gu"),
+    replacement: dropSecondPassive,
+    reason: "피동이 두 번 겹쳤어요. 한 번만 써도 뜻이 같아요.",
+  },
 ];
 
 /** 장황한 연결 표현 — 짧은 형태로 바꿔도 뜻이 유지되는 것. */
 const VERBOSE_PHRASES: readonly PhraseRule[] = [
-  { pattern: /에 있어서/g, replacement: "에서", reason: "\"에 있어서\"는 \"에서\"로 줄일 수 있어요." },
+  {
+    // '집에 있어서', '서랍에 있어서'는 정말 그곳에 있다는 말이다. 장소나 물건이 될 수 없는 말 뒤에서만 줄인다.
+    pattern: /(?<=(?:삶|인생|일|사랑|연애|결혼|관계|문제|과정|선택|결정|싸움|전투|승부|이야기|연출|작업|창작|예술|사업|정치|교육|성장|성공))에 있어서/g,
+    replacement: "에서",
+    reason: "\"에 있어서\"는 \"에서\"로 줄일 수 있어요.",
+  },
   { pattern: /에 대하여/g, replacement: "에 대해", reason: "\"에 대하여\"는 \"에 대해\"로 줄일 수 있어요." },
   { pattern: /에 관하여/g, replacement: "에 관해", reason: "\"에 관하여\"는 \"에 관해\"로 줄일 수 있어요." },
   { pattern: /인 것으로 보인다/g, replacement: "인 듯하다", reason: "\"인 것으로 보인다\"는 \"인 듯하다\"로 줄일 수 있어요." },
@@ -207,11 +256,20 @@ const FILLER_OPENERS: readonly PhraseRule[] = [
   { pattern: /^말하자면[,\s]+/g, replacement: "", reason: "\"말하자면\"은 군더더기일 수 있어요. 말투면 그대로 두세요." },
 ];
 
+/** '방법은 …하는 것이다'처럼 앞말을 풀이하는 문장. '것이다'를 빼면 주어와 서술어가 어긋난다. */
+const DEFINES_SUBJECT =
+  /(?:방법|목표|목적|이유|원인|역할|단계|조건|요구|꿈|소원|바람|희망|계획|임무|과제|문제|결론|핵심|뜻|의미|길|일|것|건|점)(?:은|는|이|가)\s/u;
+
 const LONG_SENTENCE_DEFAULTS: Readonly<Record<WritingPolishTargetKind, number>> = {
   synopsis: 70,
   general: 70,
   dialogue: 45,
 };
+
+/** 이만큼 긴 문장이 글자까지 똑같으면 멀리 떨어져 있어도 복사하다 겹친 것으로 본다. */
+const LONG_REPEAT_CHARS = 20;
+/** 짧은 문장은 자연스럽게 되풀이되므로 이만큼 가까이 있을 때만 알린다. */
+const NEAR_REPEAT_SENTENCES = 3;
 
 // ── 내부 유틸 ────────────────────────────────────────────────────────────────
 
@@ -244,7 +302,9 @@ function applyPhraseRules(
     if (rule.pattern.test(next)) {
       hits.push({ ruleId, reason: rule.reason });
       rule.pattern.lastIndex = 0;
-      next = next.replace(rule.pattern, rule.replacement);
+      next = typeof rule.replacement === "string"
+        ? next.replace(rule.pattern, rule.replacement)
+        : next.replace(rule.pattern, rule.replacement);
     }
   }
   return next;
@@ -264,11 +324,17 @@ function applyRepeatedIntensifier(sentence: string, hits: TransformHit[]): strin
 
 /**
  * 긴 문장 나누기 — 절 경계가 문법적으로 고정되는 패턴에서만 제안한다.
- *  - "~지만, " → "~다. 하지만 " (어간+다 종결은 지만 앞에서 고정된다)
+ *  - "~지만, " → "~다. 하지만 " (과거형이나 '있다', '없다'처럼 어간에 '다'만 붙여 끝낼 수 있는 말에서만.
+ *    현재형 동사는 '가지만'이 '간다'가 되어야 해서 나누지 않는다)
  *  - 과거 연결 "~었고/았고/였고/했고, " → "~었다/았다/였다/했다. "
  *  - "것이며/것이고, " → "것이다. "
  * 경계가 문장 앞쪽 1/4~뒤쪽 1/4 사각에 있으면 나누지 않는다(조각 문장 방지).
  */
+function endsWithPlainDa(stem: string): boolean {
+  const PAST_FINAL = 20; // ㅆ 받침: 했, 갔, 있, 겠
+  return (stem.charCodeAt(0) - HANGUL_START) % 28 === PAST_FINAL || "없싶같좋많".includes(stem);
+}
+
 function splitLongSentence(sentence: string): string | null {
   const patterns: readonly { readonly pattern: RegExp; readonly build: (stem: string) => string }[] = [
     { pattern: /([가-힣])지만,\s+/g, build: (stem) => `${stem}다. 하지만 ` },
@@ -286,6 +352,7 @@ function splitLongSentence(sentence: string): string | null {
     const at = match.index;
     const ratio = at / Math.max(1, sentence.length);
     if (ratio < 0.25 || ratio > 0.8) continue;
+    if (match[1] && !endsWithPlainDa(match[1])) continue;
     // 지만 패턴은 매치 첫 글자(어간 끝 음절)를 보존하고, 나머지는 매치 구간을 통째로 교체한다.
     const rebuilt = match[1]
       ? sentence.slice(0, at) + build(match[1]) + sentence.slice(at + match[0].length)
@@ -339,8 +406,11 @@ export function suggestWritingPolishForText(
     // 1) 같은 문장 되풀이 — 뒤쪽 문장 삭제를 제안(짧은 감탄·대답은 연출이라 제외).
     if (!disabled.has("duplicate-sentence")) {
       const key = sentence.replace(/\s+/g, " ").trim();
-      const first = seenSentences.get(key);
-      if (first && countNonSpace(key) >= 8) {
+      const previous = seenSentences.get(key);
+      seenSentences.set(key, span);
+      const length = countNonSpace(key);
+      if (previous && length >= 8
+        && (length >= LONG_REPEAT_CHARS || span.index - previous.index <= NEAR_REPEAT_SENTENCES)) {
         suggestions.push(
           makeSuggestion(
             doc,
@@ -348,12 +418,11 @@ export function suggestWritingPolishForText(
             "",
             ["duplicate-sentence"],
             "suggestion",
-            `${first.index + 1}번째 문장과 똑같은 문장이에요. 복사 실수가 아니면 호흡을 위해 빼는 걸 권해요.`,
+            "앞에 똑같은 문장이 있어요. 복사하다 겹쳤으면 빼고, 일부러 되풀이했으면 그대로 두세요.",
           ),
         );
         continue;
       }
-      if (!first) seenSentences.set(key, span);
     }
 
     // 2) 긴 문장 나누기 — 안전한 절 경계가 있을 때만.
@@ -367,7 +436,7 @@ export function suggestWritingPolishForText(
             split,
             ["long-sentence-split"],
             "suggestion",
-            `한 문장이 길어요(공백 제외 ${countNonSpace(sentence)}자). 절 경계에서 나누면 읽기 쉬워요.`,
+            `한 문장이 길어요(띄어쓰기를 빼고 ${countNonSpace(sentence)}자). 둘로 나누면 읽기 쉬워요.`,
           ),
         );
         continue;
@@ -380,7 +449,7 @@ export function suggestWritingPolishForText(
     if (!disabled.has("redundant-pair")) next = applyPhraseRules(next, REDUNDANT_PAIRS, "redundant-pair", hits);
     if (!disabled.has("double-passive")) next = applyPhraseRules(next, DOUBLE_PASSIVES, "double-passive", hits);
     if (!disabled.has("verbose-phrase")) next = applyPhraseRules(next, VERBOSE_PHRASES, "verbose-phrase", hits);
-    if (!disabled.has("nominal-ending") && doc.kind !== "dialogue") {
+    if (!disabled.has("nominal-ending") && doc.kind !== "dialogue" && !DEFINES_SUBJECT.test(sentence)) {
       next = applyPhraseRules(next, NOMINAL_ENDINGS, "nominal-ending", hits);
     }
     const hasMainHit = hits.length > 0;
@@ -411,32 +480,6 @@ export function suggestWritingPolishForText(
     );
   }
   return Object.freeze(suggestions);
-}
-
-/** 여러 문서를 한 번에 — 표면(시놉시스+대사 목록)이 그대로 넘기는 진입점. */
-export function suggestWritingPolish(
-  documents: readonly WritingPolishDocument[],
-  options: WritingPolishOptions = {},
-): readonly WritingPolishSuggestion[] {
-  return Object.freeze(documents.flatMap((doc) => suggestWritingPolishForText(doc, options)));
-}
-
-export function summarizeWritingPolish(
-  documents: readonly WritingPolishDocument[],
-  suggestions: readonly WritingPolishSuggestion[],
-): WritingPolishSummary {
-  const byRule: Partial<Record<WritingPolishRuleId, number>> = {};
-  let saved = 0;
-  for (const suggestion of suggestions) {
-    for (const ruleId of suggestion.ruleIds) byRule[ruleId] = (byRule[ruleId] ?? 0) + 1;
-    if (suggestion.charDelta < 0) saved += -suggestion.charDelta;
-  }
-  return Object.freeze({
-    documentCount: documents.length,
-    suggestionCount: suggestions.length,
-    byRule: Object.freeze(byRule),
-    totalCharsSaved: saved,
-  });
 }
 
 // ── 적용 ─────────────────────────────────────────────────────────────────────
@@ -522,82 +565,3 @@ export function diffWritingWords(original: string, suggested: string): readonly 
   while (j < b.length) push("added", b[j++] as string);
   return Object.freeze(segments);
 }
-
-export const WRITING_POLISH_RULE_LABELS: Readonly<Record<WritingPolishRuleId, string>> = {
-  "redundant-pair": "겹친 표현",
-  "double-passive": "이중 피동",
-  "verbose-phrase": "장황한 표현",
-  "nominal-ending": "명사형 종결",
-  "filler-opener": "첫머리 군더더기",
-  "repeated-intensifier": "강조 겹침",
-  "duplicate-sentence": "같은 문장 반복",
-  "long-sentence-split": "긴 문장 나누기",
-};
-
-export interface StudioDialoguePolishPackReport {
-  readonly polishSuggestions: readonly WritingPolishSuggestion[];
-  readonly voiceConsistency: CharacterVoiceConsistencyReport;
-  readonly mobileBubbleCadence: readonly MobileBubbleCadenceReport[];
-  readonly sfxAdaptationsByDocId: Readonly<Record<string, readonly SfxInlineAdaptation[]>>;
-}
-
-/**
- * 표현 다듬기 + 캐릭터 말투 일관성 + 모바일 390px 말풍선 호흡 + 의성어 문화권 대체를 한 번에 분석한다.
- */
-export function analyzeStudioDialoguePolishPack(
-  documents: readonly WritingPolishDocument[],
-  options: WritingPolishOptions & {
-    readonly voiceProfiles?: readonly CharacterVoiceProfile[];
-  } = {},
-): StudioDialoguePolishPackReport {
-  const polishSuggestions = suggestWritingPolish(documents, options);
-  const dialogueDocs = documents.filter((doc) => doc.kind === "dialogue");
-  const utterances: DialogueUtteranceInput[] = dialogueDocs.map((doc) => ({
-    id: doc.id,
-    documentId: doc.id,
-    characterId: doc.characterId ?? "",
-    text: doc.text,
-    bubbleVariant: doc.bubbleVariant,
-    addresseeName: doc.addresseeName,
-  }));
-
-  const voiceConsistency = detectCharacterVoiceMismatches(
-    utterances,
-    options.voiceProfiles ?? [],
-  );
-  const mobileBubbleCadence = evaluateMobileBubbleCadenceBatch(utterances);
-  const sfxMap: Record<string, readonly SfxInlineAdaptation[]> = {};
-  for (const doc of documents) {
-    const found = extractAndTranslateSfxInText(doc.text);
-    if (found.length > 0) {
-      sfxMap[doc.id] = found;
-    }
-  }
-
-  return Object.freeze({
-    polishSuggestions,
-    voiceConsistency,
-    mobileBubbleCadence,
-    sfxAdaptationsByDocId: Object.freeze(sfxMap),
-  });
-}
-
-export {
-  applyTerminologyUnificationToText,
-  auditKoreanAiAndTranslationese,
-  extractPreservedLockTokens,
-  inspectKoreanOrthography,
-  inspectKoreanStyleConsistency,
-  runKoreanThreeStagePipeline,
-  verifyLockTokensPreserved,
-  type DocumentHumanizerAuditReport,
-  type DocumentOrthographyReport,
-  type DocumentRegisterMixWarning,
-  type HumanizerSignalSeverity,
-  type KoreanNaturalnessGrade,
-  type KoreanOrthographyIssue,
-  type KoreanStyleConsistencyReport,
-  type OrthographyConfidence,
-  type SpanGroundedHumanizerEdit,
-  type TerminologyDriftItem,
-} from "./korean-editorial-humanizer-style-engine";

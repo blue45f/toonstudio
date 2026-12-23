@@ -48,6 +48,7 @@ import {
   resolveRadialWheelSlotFromDrag,
   type StudioRadialQuickWheelSlot,
 } from "./studio-drawing-ergonomics-presets";
+import { openQuickMenuTakesKey } from "../shortcuts/studio-quick-launcher-key";
 import { loadRadialQuickMenuSlots, saveRadialQuickMenuExtraSlots } from "./studio-radial-quickmenu-preferences";
 
 import "./StudioDrawingJewelChrome.css";
@@ -232,6 +233,7 @@ export function StudioRadialQuickWheel({
     }
 
     const handleKeyDown = (event: KeyboardEvent) => {
+      if (!openQuickMenuTakesKey(event)) return;
       if (event.key === "Escape") {
         event.preventDefault();
         if (editingSlots) {

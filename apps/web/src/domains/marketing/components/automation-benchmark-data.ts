@@ -115,17 +115,17 @@ export const AUTOMATION_BENCHMARK_DATASET: DomainBenchmarkDataset = {
   ],
   defaultPresetId: "automation-core-four",
   selfPositionIntro: {
-    ko: "작가의 화풍을 덮어쓰는 블랙박스 원클릭 생성 대신, 콘티→3D→밑색→식자→출고의 반복 노동을 결정적 파이프라인과 조건부 배치 매크로로 줄입니다.",
+    ko: "작가의 화풍을 덮어쓰는 블랙박스 원클릭 생성 대신, 콘티→3D→밑색→식자→출고의 반복 노동을 결정적 파이프라인과 오토 액션으로 줄입니다.",
     en: "Replaces black-box one-click overrides with inspectable, non-destructive pipelines across storyboards, 3D macros, local flatting, lettering and export.",
   },
   selfPositionPoints: [
     {
       id: "auto-current-pipeline",
       maturity: "current",
-      title: { ko: "조건부 에피소드 배치 매크로 · 3D 씬 매크로 · WebGPU 밑색 파이프라인", en: "Conditional Episode Macros, 3D Scene Macros & WebGPU Flatting" },
+      title: { ko: "오토 액션 일괄 적용 · 3D 씬 매크로 · WebGPU 밑색 파이프라인", en: "Batch Auto Actions, 3D Scene Macros & WebGPU Flatting" },
       detail: {
-        ko: "자동화 스펙트럼 파이프라인 엔진, 조건부 배치 매크로, 3D 6패스 선화 레시피와 로컬 WebGPU 밑색 파이프라인이 코드베이스에 구현돼 있습니다.",
-        en: "Ships the automation spectrum pipeline engine, conditional episode batch macros, 3D 6-pass recipes and local WebGPU flatting.",
+        ko: "글꼴·불투명도·색보정 같은 조작을 녹음해 여러 페이지에 한 번에 적용하는 오토 액션, 3D 6패스 선화 레시피와 로컬 WebGPU 밑색 파이프라인이 코드베이스에 구현돼 있습니다.",
+        en: "Ships Auto Actions that replay recorded font, opacity and color-grade edits across pages, 3D 6-pass recipes and local WebGPU flatting.",
       },
     },
     {
@@ -158,16 +158,16 @@ export const AUTOMATION_BENCHMARK_DATASET: DomainBenchmarkDataset = {
   ],
   insights: [
     {
-      id: "insight-conditional-macro",
+      id: "insight-auto-actions",
       sourceService: "Clip Studio Auto Action",
-      title: { ko: "선형 녹화를 넘어선 조건부 에피소드 배치 매크로 엔진", en: "Conditional Episode Batch Macro & Spectrum Pipeline Engine" },
+      title: { ko: "바뀔 범위를 먼저 보여 주고 한 번에 되돌릴 수 있는 오토 액션", en: "Auto Actions With an Impact Preview and One-Step Undo" },
       takeaway: {
-        ko: "단순 반복 녹화를 조건 분기·드라이런 미리보기·롤백이 가능한 에피소드 배치 파이프라인으로 발전시켰습니다.",
-        en: "Extended deterministic macros into conditional episode batch pipelines with dry-run previews and safe rollback.",
+        ko: "녹음한 조작을 실행하기 전에 바뀔 페이지와 요소 수를 보여 주고, 복구 지점을 만든 뒤 실행 취소 한 단계로 적용합니다.",
+        en: "Shows how many pages and elements a recorded action will change, saves a recovery checkpoint, then applies everything as one undo step.",
       },
       evidencePaths: [
-        "apps/web/src/domains/creator/batch-macro-automation/automation-spectrum-pipeline-engine.ts",
-        "apps/web/src/domains/creator/batch-macro-automation/conditional-episode-batch-macro.ts",
+        "apps/web/src/domains/creator/workspace/auto-actions.ts",
+        "apps/web/src/domains/creator/workspace/auto-actions-controller.ts",
       ],
     },
     {

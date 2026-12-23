@@ -50,7 +50,6 @@ import { StudioAiEpisodeProductionGateway } from "./StudioAiEpisodeProductionGat
 import { StudioAiGenerationQueueGateway } from "./StudioAiGenerationQueueGateway";
 import { StudioAiSuperSuiteGateway } from "./StudioAiSuperSuiteGateway";
 import { StudioProductionWorkflowPanel } from "./StudioProductionWorkflowPanel";
-import { StudioCreatorCopilotAndStyleSyncDrawer } from "./StudioCreatorCopilotAndStyleSyncDrawer";
 import { StudioComicWorldDraftButton } from "./world/StudioComicWorldDraftButton";
 
 import type { StudioMenu } from "../workspace/editor-tool-model";
@@ -699,23 +698,6 @@ export function StudioAiToolPopoverBody({
                         revisionId,
                       });
                     }}
-                  />
-                  <StudioCreatorCopilotAndStyleSyncDrawer
-                    activePage={activePage}
-                    currentBrushId={toolBelt.drawMode}
-                    onSelectColorHex={(hex) => toolBelt.setColor(hex)}
-                    onSavePaletteSwatches={(name, colors) =>
-                      saveSuggestedPaletteToLibrary({
-                        name,
-                        colors: colors.map((c) => ({ hex: c.hex, role: c.role })),
-                      })
-                    }
-                    onSwitchBrushMode={(brushId) =>
-                      toolBelt.stableHandlers.activatePrimaryCanvasTool(
-                        "draw",
-                        brushId === "eraser" ? "eraser" : "pen",
-                      )
-                    }
                   />
                 </>
               }

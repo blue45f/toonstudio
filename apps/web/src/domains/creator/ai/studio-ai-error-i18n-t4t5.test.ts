@@ -168,6 +168,8 @@ describe("episode 이슈 표시 시점 해석 (T4)", () => {
       "costume-change-without-transition",
       "cut-1-long-dialogue",
       "cut-3-repeated-shot",
+      // 마지막 컷도 대본대로 미디엄 샷이라 2~4번 컷이 같은 샷으로 이어진다.
+      "cut-4-repeated-shot",
       "input-empty",
       "input-too-few-cuts",
       "missing-character-anchor",

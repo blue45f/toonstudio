@@ -62,7 +62,7 @@ const TEST_ROUTE = {
   model: "claude-opus-5-5",
 };
 
-/** 놀라는 컷(가까이), 싸우는 컷(멀리), 이름 없는 지문이 섞인 대본. */
+/** 장소를 보여 주는 첫 컷(멀리), 놀라는 컷(가까이), 싸우는 컷(멀리), 보통 컷이 섞인 대본. */
 const MIXED_SCRIPT = "비 내리는 골목.\n민지: 놀라서 눈빛이 흔들린다!\n준호: 주먹을 휘두른다!\n민지: 괜찮아?";
 const MIXED_INPUT: WebtoonProductionAssistInput = { scriptText: MIXED_SCRIPT };
 
@@ -76,7 +76,7 @@ function answerWith(parsed: object): void {
 describe("작화 지시 9가지: 기본 템플릿과 AI 답 정리", () => {
   it("선 굵기: 가까운 컷은 굵게, 인물이 작은 컷은 가늘게 잡고, AI가 낸 굵기는 그릴 수 있는 범위로 맞춘다", async () => {
     const local = buildLocalSketchToLineartLayerSplit(MIXED_INPUT);
-    expect(local.cutSpecs.map((cut) => cut.outerStrokePx)).toEqual([4, 5, 3, 3]);
+    expect(local.cutSpecs.map((cut) => cut.outerStrokePx)).toEqual([3, 5, 3, 4]);
     expect(local.layers.map((layer) => layer.layerCode)).toEqual(["lineart", "shadow", "flat-color", "background"]);
     expect(local.lineArtSummaryKo).not.toContain("선 느낌은");
     expect(buildLocalSketchToLineartLayerSplit(SAMPLE_INPUT).lineArtSummaryKo).toContain("'K-웹툰 마스터 화풍'");

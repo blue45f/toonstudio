@@ -9,6 +9,9 @@ import type {
 /** 영어 화면에서는 영어 문장으로. 로케일 팩에 `…unavailable` 키가 있으면 메뉴 현지화가 그 키를 먼저 쓴다. */
 const reason = (ko: string, en: string): string => translateBilingualPair("studio.mainMenu.unavailable", ko, en);
 
+/** 행을 만드는 모듈이 스스로 적는 이유도 같은 방식으로 화면 언어에 맞춘다. 메뉴를 만들 때마다 불러야 언어가 바뀐다. */
+export { reason as studioMainMenuReason };
+
 /**
  * Keyed by the item's **authoring** path (`legacyPath` when the §15.3 regroup
  * moved it), so relocating a command never changes the sentence a blocked user

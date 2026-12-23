@@ -1,7 +1,7 @@
 /**
  * 커스텀 단축키 프로필 · 충돌 감지기 · JSON 직렬화/역직렬화 엔진.
  *
- * - Studio 단축키 맵(`STUDIO_SHORTCUT_ACTIONS`)과 5개 상황별 8방향 퀵 다이얼 슬롯 구성을
+ * - Studio 단축키 맵(`STUDIO_SHORTCUT_ACTIONS`)과 상황별 8방향 퀵 다이얼 슬롯 구성을
  *   단일 버전 관리 프로필(`schemaVersion: 1`)로 묶어 관리한다.
  * - 단축키 간 중복 충돌, 퀵 다이얼 호출키 충돌, 브라우저 예약 단축키 경고를 분리 감지하고
  *   원클릭 자동 정리와 안전한 JSON 내보내기/가져오기를 제공한다.
@@ -17,6 +17,7 @@ import {
 import {
   DEFAULT_RADIAL_DIAL_CONTEXT_SLOTS,
   RADIAL_DIAL_CONTEXT_IDS,
+  RADIAL_DIAL_CONTEXT_META,
   RADIAL_DIAL_DEFAULT_DEADZONE_PX,
   RADIAL_DIAL_DEFAULT_HYSTERESIS_DEG,
   RADIAL_DIAL_SECTOR_COUNT,
@@ -25,12 +26,13 @@ import {
   type RadialDialActionId,
   type RadialDialContextId,
 } from "./studio-radial-quick-dial-engine";
+import { STUDIO_EDITOR_FIXED_KEYS } from "./studio-editor-fixed-keys";
 import { autoResolveStudioShortcutConflicts } from "./studio-shortcut-conflict-guide";
-import type { ShortcutCommandBinding } from "../workspace-layout/shortcut-bindings";
 
 export const STUDIO_SHORTCUT_PROFILE_SCHEMA_VERSION = 1 as const;
 export const STUDIO_SHORTCUT_PROFILE_MAX_BYTES = 100_000 as const;
-export const DEFAULT_RADIAL_DIAL_TRIGGER_SHORTCUT = "Alt+Q" as const;
+/** `Alt+Q`는 흑백 보기의 고정 키라서 쓰지 않는다. */
+export const DEFAULT_RADIAL_DIAL_TRIGGER_SHORTCUT = "Alt+W" as const;
 export const STUDIO_SHORTCUT_PROFILE_APPLIED_EVENT = "toonstudio:shortcut-profile-applied" as const;
 
 export interface StudioShortcutAndDialProfile {
@@ -46,7 +48,7 @@ export interface StudioShortcutAndDialProfile {
   readonly dialContexts: Readonly<Record<RadialDialContextId, readonly RadialDialActionId[]>>;
 }
 
-export type ShortcutConflictScope = "shortcut" | "dial-trigger" | "browser-reserved";
+export type ShortcutConflictScope = "shortcut" | "editor-fixed" | "dial-trigger" | "browser-reserved";
 export type ShortcutConflictSeverity = "error" | "warning";
 
 export interface ShortcutConflictEntry {
@@ -122,11 +124,10 @@ const BROWSER_RESERVED_CHORDS: ReadonlyMap<string, string> = new Map([
 ]);
 
 const DIAL_TRIGGER_FALLBACK_CANDIDATES: readonly string[] = Object.freeze([
-  "Alt+Q",
-  "Alt+Shift+D",
+  DEFAULT_RADIAL_DIAL_TRIGGER_SHORTCUT,
+  "Alt+X",
   "Alt+Shift+W",
-  "Shift+Q",
-  "Alt+D",
+  "Alt+Shift+D",
 ]);
 
 function isPlainRecord(value: unknown): value is Record<string, unknown> {
@@ -205,7 +206,7 @@ export function createDefaultShortcutAndDialProfile(
     name: overrides?.name?.trim() || "툰스튜디오 표준",
     descriptionKo:
       overrides?.descriptionKo?.trim() ||
-      "기본 단축키와 5개 작업 상황별 8방향 퀵 다이얼 표준 구성이에요.",
+      "기본 단축키와 작업 상황 4가지의 8방향 퀵 다이얼 표준 구성이에요.",
     updatedAtIso: overrides?.updatedAtIso ?? "2026-11-22T00:00:00.000Z",
     shortcuts: Object.freeze(mergedShortcuts),
     dialTriggerShortcut: normalizeProfileShortcutChord(
@@ -235,7 +236,6 @@ export const BUILTIN_SHORTCUT_AND_DIAL_PROFILES: readonly StudioShortcutAndDialP
         "toggle-transparent-color": "C",
         "tool-crop": "Shift+C",
       },
-      dialTriggerShortcut: "Alt+Q",
       dialDeadzonePx: 18,
       dialHysteresisDeg: 6,
       dialContexts: {
@@ -260,7 +260,6 @@ export const BUILTIN_SHORTCUT_AND_DIAL_PROFILES: readonly StudioShortcutAndDialP
         "brush-smaller": "[",
         "brush-larger": "]",
       },
-      dialTriggerShortcut: "Alt+Q",
       dialDeadzonePx: 22,
       dialHysteresisDeg: 7,
       dialContexts: {
@@ -303,6 +302,8 @@ export function detectShortcutProfileConflicts(
   const triggerChord = normalizeProfileShortcutChord(profile.dialTriggerShortcut);
   if (triggerChord) {
     const bucket = byChord.get(triggerChord) ?? [];
+    const fixed = STUDIO_EDITOR_FIXED_KEYS.get(triggerChord);
+    if (fixed) bucket.push({ scope: "editor-fixed", id: "editor-fixed", labelKo: fixed });
     bucket.push({
       scope: "dial-trigger",
       id: "radial-quick-dial",
@@ -380,7 +381,7 @@ export function autoResolveShortcutProfileConflicts(
   }
 
   let nextTrigger = normalizeProfileShortcutChord(profile.dialTriggerShortcut);
-  if (nextTrigger && occupied.has(nextTrigger)) {
+  if (nextTrigger && (occupied.has(nextTrigger) || STUDIO_EDITOR_FIXED_KEYS.has(nextTrigger))) {
     const fallback = DIAL_TRIGGER_FALLBACK_CANDIDATES.find(
       (candidate) => !occupied.has(normalizeProfileShortcutChord(candidate)),
     );
@@ -408,7 +409,6 @@ export function exportShortcutProfileToJson(
   const normalizedContexts: Record<RadialDialContextId, readonly RadialDialActionId[]> = {
     drawing: profile.dialContexts.drawing.slice(0, RADIAL_DIAL_SECTOR_COUNT),
     inking: profile.dialContexts.inking.slice(0, RADIAL_DIAL_SECTOR_COUNT),
-    bg3d: profile.dialContexts.bg3d.slice(0, RADIAL_DIAL_SECTOR_COUNT),
     lettering: profile.dialContexts.lettering.slice(0, RADIAL_DIAL_SECTOR_COUNT),
     review: profile.dialContexts.review.slice(0, RADIAL_DIAL_SECTOR_COUNT),
   };
@@ -507,7 +507,7 @@ export function importShortcutProfileFromJson(rawJson: string): ShortcutProfileI
       const rawSlots = parsed.dialContexts[contextId];
       if (rawSlots === undefined) continue;
       if (!Array.isArray(rawSlots)) {
-        warnings.push(`${contextId} 퀵 다이얼 슬롯 형식이 손상되어 기본 프리셋을 사용했어요.`);
+        warnings.push(`«${RADIAL_DIAL_CONTEXT_META[contextId].labelKo}» 상황의 다이얼 칸을 읽지 못해 기본 구성을 사용했어요.`);
         continue;
       }
       const nextSlots: RadialDialActionId[] = [];
@@ -522,7 +522,7 @@ export function importShortcutProfileFromJson(rawJson: string): ShortcutProfileI
         }
       }
       if (repairedCount > 0) {
-        warnings.push(`${contextId} 퀵 다이얼의 비정상 슬롯 ${repairedCount}건을 기본 동작으로 채웠어요.`);
+        warnings.push(`«${RADIAL_DIAL_CONTEXT_META[contextId].labelKo}» 상황에서 쓸 수 없는 다이얼 칸 ${repairedCount}개를 기본 동작으로 채웠어요.`);
       }
       dialContexts[contextId] = Object.freeze(nextSlots);
     }
@@ -623,50 +623,6 @@ export function diffShortcutProfiles(
     dialHysteresisChanged,
     changedDialSlots: Object.freeze(changedDialSlots),
     totalChanges,
-  });
-}
-
-const COMMAND_ID_TO_STUDIO_ACTION: Readonly<Record<string, StudioShortcutActionId>> = {
-  undo: "undo",
-  redo: "redo",
-  brush: "tool-pen",
-  eraser: "tool-eraser",
-  fill: "tool-fill",
-};
-
-/** `ShortcutCustomizer`의 간이 바인딩 배열을 통합 단축키 프로필로 반영한다. */
-export function bridgeBindingsToShortcutProfile(
-  bindings: readonly ShortcutCommandBinding[],
-  baseProfile: StudioShortcutAndDialProfile,
-): StudioShortcutAndDialProfile {
-  const nextShortcuts: Record<StudioShortcutActionId, string> = {
-    ...baseProfile.shortcuts,
-  };
-  for (const binding of bindings) {
-    const actionId = COMMAND_ID_TO_STUDIO_ACTION[binding.commandId];
-    if (!actionId) continue;
-    nextShortcuts[actionId] = normalizeProfileShortcutChord(binding.keys);
-  }
-  return Object.freeze({
-    ...baseProfile,
-    shortcuts: Object.freeze(nextShortcuts),
-  });
-}
-
-/** 통합 단축키 프로필에서 `ShortcutCustomizer` 테이블 바인딩 배열을 갱신한다. */
-export function extractShortcutBindingsFromProfile(
-  profile: StudioShortcutAndDialProfile,
-  baseBindings: readonly ShortcutCommandBinding[],
-): ShortcutCommandBinding[] {
-  return baseBindings.map((binding) => {
-    const actionId = COMMAND_ID_TO_STUDIO_ACTION[binding.commandId];
-    if (!actionId) return { ...binding };
-    const chord = profile.shortcuts[actionId] ?? "";
-    const displayForTable = chord.replace(/^Mod\+/u, "Ctrl+");
-    return {
-      ...binding,
-      keys: displayForTable,
-    };
   });
 }
 

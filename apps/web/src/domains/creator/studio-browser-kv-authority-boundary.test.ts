@@ -670,7 +670,6 @@ describe("Studio browser-KV authority boundary", () => {
       "editorial-remix/pacing/serialization-pace-model.ts",
       "studio-shell/studio-project-team-kanban-store.ts",
       "virtual-space/studio-virtual-space-work-status.ts",
-      "batch-macro-automation/hyper-automation-catalog.ts",
       "support-chat-ai/support-ai-chat-client.ts",
       "localization-model-sync/studio-offline-sync-legacy-export.ts",
       "generative/layered-stage-legacy-reader.ts",

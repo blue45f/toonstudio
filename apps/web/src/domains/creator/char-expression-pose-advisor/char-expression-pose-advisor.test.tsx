@@ -73,6 +73,15 @@ describe("1. 한국어 대사·문장부호 기반 8대 감정 분류기", () =>
     expect(res.suggestedIntensity).toBeLessThanOrEqual(3);
   });
 
+  it("다른 낱말 속 글자를 감정 어휘로 읽지 않는다", () => {
+    for (const dialogue of ["겨울에 서울 가자", "휴대폰 좀 줘", "흥미가 생겼어", "아파트 앞에서 봐", "What a sight"]) {
+      expect(analyzeDialogueIntent({ dialogue }).detectedSignals, dialogue).toEqual(["기본 어조"]);
+    }
+    expect(analyzeDialogueIntent({ dialogue: "울지 마" })).toMatchObject({ primaryEmotion: "sadness", detectedSignals: ["어휘:울다"] });
+    expect(analyzeDialogueIntent({ dialogue: "흥" })).toMatchObject({ primaryEmotion: "smirk", detectedSignals: ["어휘:흥"] });
+    expect(analyzeDialogueIntent({ dialogue: "휴" })).toMatchObject({ primaryEmotion: "tired", detectedSignals: ["어휘:휴"] });
+  });
+
   it("반드시·지켜·물러서지 등 결의 어휘를 determined로 분류한다", () => {
     const res = analyzeDialogueIntent({ dialogue: "반드시 지켜낼 거야! 끝까지 물러서지 않아!", archetype: "stoic", intensity: 5 });
     expect(res.primaryEmotion).toBe("determined");

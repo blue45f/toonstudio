@@ -11,6 +11,7 @@
  * 도달할 내용을 잃지 않게(정직성 규약). 파싱 상한은 studio-dialogue-suggest의 MAX_PARSED와 같은
  * "앞에서부터만" 정책으로 UI 폭주를 막는다.
  */
+import { hasScriptCue, type ScriptCueId } from "../planning/script-word-cues";
 
 export const STUDIO_AI_COMPOSITION_SUGGESTION_NORMALIZE_LIMITS = Object.freeze({
   /** 이 개수까지만 문자열 리프를 취한다(UI 과다 방어). */
@@ -81,9 +82,10 @@ export function buildLocalSceneCompositionSuggestion(sceneText: string): string 
   const trimmed = sceneText.trim();
   if (!trimmed) return "";
 
-  const isAction = /달리|충돌|폭발|베다|공격|추격|문을 벌컥|뛰어|검|칼|휘두르|돌진|결투|액션/u.test(trimmed);
-  const isCloseEmotion = /눈물|침묵|속삭|떨리|독백|눈이 마주|바라보/u.test(trimmed);
-  const isWideEntry = /전학|교실|거리|광장|왕궁|옥상|복도|들어와/u.test(trimmed);
+  const has = (...ids: readonly ScriptCueId[]) => ids.some((id) => hasScriptCue(trimmed, id));
+  const isAction = has("run", "fight", "blade", "blast", "shoot") || /문을 벌컥|액션/u.test(trimmed);
+  const isCloseEmotion = has("cry", "grief", "detail") || /침묵|속삭|떨리|독백|눈이 마주/u.test(trimmed);
+  const isWideEntry = has("place") || /전학|왕궁|들어와/u.test(trimmed);
   const hasDialogue = /["“”'‘’]|:/u.test(trimmed);
 
   const shotBullet = isAction

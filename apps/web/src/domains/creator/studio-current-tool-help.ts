@@ -18,6 +18,7 @@
  */
 
 import { STUDIO_COMMAND_CATALOG } from "./studio-command-catalog";
+import { currentStudioShortcut } from "./shortcuts/studio-command-shortcut";
 import { searchStudio } from "./studio-command-search";
 import { studioGuidedHelpArticleForCommand } from "./drawing/guided-help";
 
@@ -101,14 +102,13 @@ export function buildStudioToolHelp(commandId: string): StudioToolHelpView | nul
       if (target.type === "tutorial") tutorialIds.push(target.tutorialId);
       if (result.entry.id === entry.id) continue;
       if (related.length >= RELATED_LIMIT) continue;
+      const shortcut = currentStudioShortcut(result.entry.id, result.entry.shortcut);
       related.push({
         id: result.entry.id,
         kind: result.entry.kind,
         label: result.entry.label,
         location: result.entry.location,
-        ...(result.entry.shortcut === undefined
-          ? {}
-          : { shortcut: result.entry.shortcut }),
+        ...(shortcut === undefined ? {} : { shortcut }),
         ...(result.entry.description === undefined
           ? {}
           : { description: result.entry.description }),
@@ -121,7 +121,7 @@ export function buildStudioToolHelp(commandId: string): StudioToolHelpView | nul
     label,
     labelEn: en.label,
     description: ko.description ?? en.description,
-    shortcut: entry.shortcut ?? null,
+    shortcut: currentStudioShortcut(entry.id, entry.shortcut) ?? null,
     helpNodeId: entry.helpNodeId,
     authoredHelp: studioGuidedHelpArticleForCommand(entry.id) !== null,
     aliases: entry.aliases,

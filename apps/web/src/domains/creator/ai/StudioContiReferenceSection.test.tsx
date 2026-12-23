@@ -29,8 +29,9 @@ const TRAINED_STYLE: StoryboardArtistStyleBinding = {
 beforeEach(() => { useI18n.setState({ lang: "ko" }); });
 afterEach(cleanup);
 
-function Workspace({ script: initial = EPISODE_SCRIPT, conflict = "사라진 떡볶이 값", level = "aspiring", onRelationship }: {
+function Workspace({ script: initial = EPISODE_SCRIPT, conflict = "사라진 떡볶이 값", genre = "", level = "aspiring", onRelationship }: {
   readonly script?: string;
+  readonly genre?: string;
   readonly conflict?: string;
   readonly level?: "aspiring" | "pro";
   readonly onRelationship?: (id: CharacterRelationshipDynamicId) => void;
@@ -43,7 +44,7 @@ function Workspace({ script: initial = EPISODE_SCRIPT, conflict = "사라진 떡
       <output data-testid="script">{script}</output>
       <StudioContiReferenceSection
         scriptInput={script}
-        storyGenre=""
+        storyGenre={genre}
         coreConflict={conflict}
         creatorLevel={level}
         targetLocale="ko"
@@ -98,6 +99,37 @@ describe("예시와 참고 자료", () => {
     fireEvent.click(inSection().getByRole("button", { name: "예시 대본을 끝에 추가" }));
     expect(script().startsWith(`${EPISODE_SCRIPT}\n`)).toBe(true);
     expect(script()).toContain("계약서 제3조");
+  });
+
+  it("고른 단계의 장면을 대본에 들어갈 글 그대로 보여 주고, 그 장면만 대본 끝에 붙인다", () => {
+    render(<Workspace genre="판타지" />);
+    choose("이야기 단계", "중간 발견");
+    choose("전개", "예언의 재해석");
+    const preview = inSection().getByTestId("conti-stage-scene").textContent ?? "";
+    fireEvent.click(inSection().getByRole("button", { name: "이 장면을 대본 끝에 추가" }));
+    expect(script()).toBe(`${EPISODE_SCRIPT}\n${preview}`);
+
+    const mine = new StudioAiStoryboardDirector().direct(EPISODE_SCRIPT).cuts;
+    const { cuts, notes } = new StudioAiStoryboardDirector().direct(script());
+    // 어떤 전개인지는 메모로 남고, 그 글이 그릴 장면에 섞이지 않는다.
+    expect(notes.at(-1)).toBe("예언의 재해석: 예언의 한 구절이 전혀 다른 뜻으로 읽히며 여정의 목적이 바뀐다");
+    const added = cuts.slice(mine.length);
+    expect(added.map(({ shotScale, cameraAngle, stageDirection, narration, speaker }) => ({ shotScale, cameraAngle, stageDirection, narration, speaker }))[0])
+      .toEqual({ shotScale: "birds-eye", cameraAngle: "high-angle", stageDirection: "숨겨져 있던 진실의 단서가 바닥에 드러나며 주인공이 홀로 서 있다.", narration: undefined, speaker: undefined });
+    expect(added[1]).toMatchObject({ narration: "믿어 왔던 마지막 단서마저 한순간에 뒤집혔다." });
+    expect(added[1]?.stageDirection).toBeUndefined();
+    expect(added).toHaveLength(3);
+  });
+
+  it("장르를 고르기 전에는 어느 장르에나 맞는 전개만 보여 준다", () => {
+    render(<Workspace />);
+    choose("이야기 단계", "중간 발견");
+    const beats = () => within(inSection().getByRole("group", { name: "전개" })).getAllByRole("button").map((button) => button.textContent);
+    expect(beats()).toEqual(["진짜 문제의 발견", "믿음의 균열", "숨은 연결"]);
+    cleanup();
+    render(<Workspace genre="판타지" />);
+    choose("이야기 단계", "중간 발견");
+    expect(beats()).toEqual(["예언의 재해석", "진짜 문제의 발견", "믿음의 균열", "숨은 연결"]);
   });
 
   it("붙인 예시를 콘티가 대사와 나레이션으로 나눠 읽는다", () => {

@@ -24,6 +24,8 @@ import { StudioToolArtwork } from "../tool-artwork/StudioToolArtwork";
 import { normalizeHexColor } from "../color/color-utils";
 import { cycleStudioStabilizerStrength } from "../workspace/draw-prefs";
 import { drawingCommandShortcut, type DrawingCommandSettings } from "./studio-drawing-command-shortcut";
+import { runStudioQuickAction, type StudioQuickActionId, type StudioQuickActionSession } from "../shortcuts/studio-quick-action";
+import { acceptsQuickLauncherKey } from "../shortcuts/studio-quick-launcher-key";
 import { StudioRadialQuickDialTriggerAndHost } from "../shortcuts/StudioRadialQuickDialTriggerAndHost";
 import { useStudioDrawingClarity } from "./StudioDrawingClarityContext";
 import type { StudioCuttoonEditorViewSession } from "./StudioCuttoonEditorViewSession";
@@ -86,11 +88,12 @@ export type StudioDrawingErgonomicsSession = Pick<
   | "bg3dOpen"
   | "exportMenuOpen"
   | "setExportMenuOpen"
-> & {
+> & StudioQuickActionSession & {
   readonly groups?: StudioCuttoonEditorViewSession["groups"];
   readonly masterEditMode?: boolean;
   readonly studioInspectorAsideHandlers?: Pick<StudioCuttoonEditorViewSession["studioInspectorAsideHandlers"], "handleLayerNavigatorAction">;
-  readonly studioLeftToolRailHandlers: Pick<StudioCuttoonEditorViewSession["studioLeftToolRailHandlers"], "toggleBg3dEditor">;
+  readonly studioLeftToolRailHandlers: Pick<StudioCuttoonEditorViewSession["studioLeftToolRailHandlers"], "toggleBg3dEditor">
+    & Partial<Pick<StudioCuttoonEditorViewSession["studioLeftToolRailHandlers"], "toggleStudioCommentPinPlacement">>;
   readonly appSettings?: DrawingCommandSettings;
   readonly brush?: string;
   readonly activeCatalogBrush?: {
@@ -119,13 +122,12 @@ export type StudioDrawingErgonomicsSession = Pick<
       trigger: HTMLButtonElement,
     ) => void;
   };
-  readonly studioOptionsBarsHandlers?: {
-    readonly toggleSizeLock?: () => void;
-    readonly toggleQuickShape?: () => void;
-    readonly flipCanvasHorizontal?: () => void;
-    readonly openBrushStudio?: (trigger?: HTMLElement | null) => void;
-  };
-  readonly studioToolBeltContentHandlers?: { readonly setActualPixelView?: () => void };
+  /** 이름은 편집기가 실제로 넘기는 처리기에서만 고른다. 없는 이름을 부르면 버튼이 조용히 아무 일도 하지 않는다. */
+  readonly studioOptionsBarsHandlers?: Partial<Pick<
+    StudioCuttoonEditorViewSession["studioOptionsBarsHandlers"],
+    "toggleSizeLock" | "toggleQuickShape" | "toggleCanvasFlip" | "flipCanvasHorizontal" | "openBrushStudio"
+  >>;
+  readonly studioToolBeltContentHandlers?: { readonly setActualPixelView?: () => void; readonly resetView?: () => void };
   readonly pressureCurvePreset?: PressureCurvePresetId;
   readonly onChangePressureCurvePreset?: (
     next: PressureCurvePresetId,
@@ -183,7 +185,6 @@ export function StudioDrawingQuickErgonomicsBar({
   const liveFeelCount = useStudioDrawingLiveFeelCount();
   const [handedness, setHandedness] = useState<StudioDrawingHandedness>(() => readStudioShellHandedness());
   const [shortcutCue, setShortcutCue] = useState<StudioShortcutHudCue | null>(null);
-  const quickWheelTriggerRef = useRef<HTMLButtonElement>(null);
   const colorInputRef = useRef<HTMLInputElement>(null);
   const miniDockTriggerRef = useRef<HTMLButtonElement>(null);
   const activePressurePreset = s.pressureCurvePreset ?? localPressurePreset;
@@ -309,37 +310,24 @@ export function StudioDrawingQuickErgonomicsBar({
     else resetZoomToActualPixel();
   }, [bt, pushCue, resetZoomToActualPixel, s, zoomDisabled]);
 
-  const handleQuickWheelAction = useCallback(
-    (actionId: QuickMenuActionId) => {
-      pushCue("Q", bt(QUICK_MENU_ACTION_LABELS_KO[actionId], QUICK_MENU_ACTION_LABELS_EN[actionId]));
-      if (actionId === "undo") { s.undo?.(); }
-      else if (actionId === "cycle-stabilizer") { s.setStabilizer((current) => cycleStudioStabilizerStrength(current)); }
-      else if (actionId === "toggle-quickshape") { quickShapeToggleRef.current(); }
-      else if (actionId === "toggle-size-lock") { s.studioOptionsBarsHandlers?.toggleSizeLock?.(); }
-      else if (actionId === "cycle-symmetry") { s.changeStudioSymmetryType?.(resolveNextSymmetryMode(s.symmetryType)); }
-      else if (actionId === "toggle-webtoon-guides") { s.setShowWebtoonGuides((visible) => !visible); }
-      else if (actionId === "redo") { s.redo?.(); }
-      else if (actionId === "eyedropper") { s.setEyedropperActive?.(true); }
-      else if (actionId === "flip-canvas-h") {
-        if (s.studioOptionsBarsHandlers?.flipCanvasHorizontal) s.studioOptionsBarsHandlers.flipCanvasHorizontal();
-        else s.toggleCanvasFlipX?.();
-      } else if (actionId === "fit-canvas") { fitCanvas(); }
-      else if (actionId === "toggle-alpha-lock" || actionId === "toggle-clipping-mask" || actionId === "merge-down" || actionId === "clear-layer") {
-        const trigger = quickWheelTriggerRef.current ?? (document.activeElement instanceof HTMLElement ? document.activeElement : document.body);
-        clarity?.open("layers", trigger);
-      } else if (actionId === "colordrop-fill") { s.activatePrimaryCanvasTool("draw", "pen"); }
-    },
-    [bt, clarity, fitCanvas, pushCue, s],
-  );
+  const sessionRef = useRef(s);
+  useEffect(() => { sessionRef.current = s; });
+  const runQuickAction = (id: StudioQuickActionId, say: (note?: string) => void) => {
+    runStudioQuickAction(id, {
+      session: () => sessionRef.current, blockedReason, viewBlockedReason: zoomDisabledReason, bt, say,
+      fitCanvas, actualSize: resetZoomToActualPixel,
+    });
+  };
+  const handleQuickWheelAction = (id: QuickMenuActionId) => {
+    runQuickAction(id, (note) => { pushCue("Q", bt(QUICK_MENU_ACTION_LABELS_KO[id], QUICK_MENU_ACTION_LABELS_EN[id]), note); });
+  };
 
   useEffect(() => {
     const handleGlobalQuickWheelKey = (event: KeyboardEvent) => {
       // 휠 단축키는 Q 하나다. Shift+Q는 빠른 액세스 팔레트 단축키라(studio-page-shortcut-dispatcher) 여기서 휠까지
       // 열면 화면 전체를 덮는 휠 배경이 막 열린 빠른 액세스를 가려 누를 수 없게 된다. 다른 처리기가 이미 쓴 키도 넘긴다.
-      if (blocked || event.repeat || event.defaultPrevented || event.shiftKey || event.metaKey || event.ctrlKey || event.altKey) return;
+      if (blocked || event.shiftKey || event.metaKey || event.ctrlKey || event.altKey || !acceptsQuickLauncherKey(event)) return;
       if (event.key !== "q" && event.key !== "Q") return;
-      const target = event.target instanceof HTMLElement ? event.target : null;
-      if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT" || target.isContentEditable)) return;
       event.preventDefault();
       setQuickWheelAnchor(null);
       setQuickWheelOpen((open) => !open);
@@ -355,8 +343,6 @@ export function StudioDrawingQuickErgonomicsBar({
     s.onChangePressureCurvePreset?.(next, PRESSURE_CURVE_PRESETS[next]);
   };
   const toggleQuickShape = () => s.studioOptionsBarsHandlers?.toggleQuickShape?.();
-  const quickShapeToggleRef = useRef(toggleQuickShape);
-  useEffect(() => { quickShapeToggleRef.current = toggleQuickShape; });
   const toggleOptions = (trigger: HTMLElement) => {
     optionsTriggerRef.current = trigger;
     setOptionsAnchor(studioRowPopoverAnchor(trigger));
@@ -659,7 +645,6 @@ export function StudioDrawingQuickErgonomicsBar({
         {optionsInline ? (
           <>
             <button
-              ref={quickWheelTriggerRef}
               type="button"
               className="studio-drawing-ergonomics-chip"
               disabled={blocked}
@@ -734,7 +719,7 @@ export function StudioDrawingQuickErgonomicsBar({
           session={s}
           blocked={blocked}
           onPushCue={pushCue}
-          onResetZoom={resetZoomToActualPixel}
+          onRunAction={runQuickAction}
           hideTrigger={optionsInline && !optionsPopoverOpen}
           triggerTarget={optionsInline ? dialTriggerHost : undefined}
         />

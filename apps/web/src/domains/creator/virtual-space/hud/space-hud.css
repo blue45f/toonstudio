@@ -1751,7 +1751,6 @@ button.space-status-chip { cursor: pointer; padding-right: 14px; font-weight: 70
   /* 높이가 잘리는 폰에서는 줄 사이 여백을 줄여 375×812에서 카드가 다 들어오게 한다. */
   .space-hud:has(.space-joystick) .studio-vspace-office-start p { margin: 2px 0 8px; }
   .space-hud:has(.space-joystick) .studio-vspace-office-start footer { margin-top: 4px; }
-  .space-hud:has(.space-joystick) .studio-vspace-office-start > .hyper-auto-os__disclosure { margin-top: 4px; }
   /* 더 짧은 화면에서 안쪽 스크롤이 남으면 아래 가장자리를 흐려 '아래에 더 있음'을 보인다.
      흐림 폭은 남은 스크롤 거리만큼(최대 28px)이라 거의 다 들어오면 글자를 가리지 않고, 끝까지 내리면 0이 된다. */
   @supports (animation-timeline: scroll()) {

@@ -17,6 +17,7 @@
  *   여기는 그 보고서를 장면 단위로 다시 묶어 태그만 붙인다.
  * - 장면 카드는 studio-structure-scene-cards의 타입을 그대로 받는다.
  */
+import { countScriptKeyword, SCRIPT_CUES, scriptKeywordLabel, type ScriptKeyword } from "./script-word-cues";
 import type { ScriptEditAssistReport } from "./studio-script-edit-assist";
 import type { StructureSceneCard } from "./studio-structure-scene-cards";
 
@@ -140,25 +141,26 @@ export interface TaggedScene {
   readonly confidence: "high" | "low";
 }
 
-const EMOTION_KEYWORDS: Readonly<Record<SceneEmotion, readonly string[]>> =
+const CUES = SCRIPT_CUES;
+const EMOTION_KEYWORDS: Readonly<Record<SceneEmotion, readonly ScriptKeyword[]>> =
   Object.freeze({
-    joy: ["웃", "기쁘", "행복", "즐겁", "신나", "환호", "미소", "축하", "좋아"],
-    sorrow: ["눈물", "울", "슬프", "그리워", "이별", "상실", "먹먹", "흐느"],
-    anger: ["분노", "화나", "소리치", "고함", "짜증", "노려", "주먹", "때리"],
-    anxiety: ["불안", "걱정", "초조", "떨리", "두렵", "무섭", "망설", "겁"],
-    flutter: ["설레", "두근", "떨리는 마음", "수줍", "얼굴이 붉", "심장"],
-    calm: ["평온", "고요", "차분", "잔잔", "느긋", "쉬", "숨을 고르"],
-    tension: ["긴장", "숨죽", "대치", "추격", "위기", "폭발", "총", "칼", "도망"],
+    joy: [CUES.smile, "축하", "좋아"],
+    sorrow: [CUES.cry, CUES.grief, "그리워", "이별", "상실", "먹먹"],
+    anger: [CUES.anger, CUES.fight, "소리치"],
+    anxiety: [CUES.fear, "불안", "걱정", "초조", "떨리", "망설"],
+    flutter: [CUES.flutter],
+    calm: [CUES.rest, "평온", "고요", "차분", "잔잔", "느긋", "숨을 고르"],
+    tension: [CUES.crisis, CUES.blast, CUES.gun, CUES.blade, "긴장", "숨죽", "대치하", "대치한", "대치 중", "추격", "도망"],
   });
 
-const MOOD_KEYWORDS: Readonly<Record<SceneMood, readonly string[]>> =
+const MOOD_KEYWORDS: Readonly<Record<SceneMood, readonly ScriptKeyword[]>> =
   Object.freeze({
-    bright: ["햇살", "아침", "환하", "맑", "햇빛", "낮"],
-    dark: ["밤", "어둠", "어두", "그림자", "새벽", "달빛"],
+    bright: [CUES.day, "햇살", "아침", "환하", "맑", "햇빛"],
+    dark: [CUES.night, "어둠", "어두", "그림자", "새벽", "달빛"],
     warm: ["노을", "따뜻", "온기", "난로", "황혼", "포근"],
-    cold: ["비", "눈보라", "차가", "서리", "겨울", "바람이 차"],
-    dreamy: ["꿈", "안개", "몽환", "흐릿", "아른", "환상"],
-    daily: ["교실", "집", "카페", "거리", "학교", "사무실"],
+    cold: [CUES.rain, CUES.cold],
+    dreamy: [CUES.dream, "안개", "몽환", "흐릿", "아른", "환상"],
+    daily: [CUES.home, CUES.street, "교실", "카페", "학교", "사무실"],
   });
 
 /** 샷 지시어. 먼저 걸리는 쪽이 이기므로 구체적인 지시를 앞에 둔다. */
@@ -173,20 +175,9 @@ const SHOT_KEYWORDS: readonly (readonly [SceneShotType, readonly string[]])[] =
     ["full", ["풀샷", "전신", "온몸", "걸어 들어"]],
   ]);
 
-function countOccurrences(text: string, needle: string): number {
-  if (!needle) return 0;
-  let count = 0;
-  let index = text.indexOf(needle);
-  while (index >= 0) {
-    count += 1;
-    index = text.indexOf(needle, index + needle.length);
-  }
-  return count;
-}
-
 function scoreKeywords<T extends string>(
   text: string,
-  dictionary: Readonly<Record<T, readonly string[]>>,
+  dictionary: Readonly<Record<T, readonly ScriptKeyword[]>>,
 ): { best: T | null; bestScore: number; hits: readonly string[] } {
   let best: T | null = null;
   let bestScore = 0;
@@ -194,10 +185,10 @@ function scoreKeywords<T extends string>(
   for (const key of Object.keys(dictionary) as T[]) {
     let score = 0;
     for (const keyword of dictionary[key]) {
-      const found = countOccurrences(text, keyword);
+      const found = countScriptKeyword(text, keyword);
       if (found > 0) {
         score += found;
-        hits.push(keyword);
+        hits.push(scriptKeywordLabel(keyword));
       }
     }
     if (score > bestScore) {
@@ -219,13 +210,13 @@ export function countEmotionSignals(text: string): {
   let keywordHits = 0;
   for (const emotion of SCENE_EMOTIONS) {
     for (const keyword of EMOTION_KEYWORDS[emotion]) {
-      keywordHits += countOccurrences(text, keyword);
+      keywordHits += countScriptKeyword(text, keyword);
     }
   }
-  const exclamations = countOccurrences(text, "!");
-  const questions = countOccurrences(text, "?");
+  const exclamations = countScriptKeyword(text, "!");
+  const questions = countScriptKeyword(text, "?");
   const ellipses =
-    countOccurrences(text, "…") + countOccurrences(text, "...");
+    countScriptKeyword(text, "…") + countScriptKeyword(text, "...");
   return Object.freeze({
     keywordHits,
     exclamations,

@@ -20,7 +20,6 @@ import { normalizeStudioInspectorLayout } from "./studio-inspector-layout";
 import { useStudioInspectorDockSide } from "./inspector/inspector-dock";
 import { requestStudioInspectorFocus } from "./studio-inspector-focus";
 import type { StudioLayerEffectsStack } from "./layer/studio-layer-effects-stack";
-import type { StudioInspectorFocusTarget } from "./studio-inspector-focus";
 import type { StudioInspectorTabA11y } from "./inspector/inspector-tab-a11y";
 import { executeStudioInspectorRouteTransition } from "./inspector/inspector-tool-transition";
 import { isEffectivelyHidden } from "./layer/layers";
@@ -33,6 +32,7 @@ import {
   loadStudioDetachablePanelState,
   saveStudioDetachablePanelState,
 } from "./workspace/detachable-panels";
+import { isDrawingSectionFocusTarget } from "./brush/studio-drawing-palette-focus";
 import { StudioLayerNavigator } from "./studio-page-lazy-ui";
 import { STUDIO_WORKSPACE_RIGHT_PANEL_WIDTH } from "./studio-workspaces";
 import { STUDIO_INSPECTOR_LAYER_SPLIT_MIN_WIDTH } from "./project/workspace-layout-metrics";
@@ -69,14 +69,6 @@ const StudioLayerEffectsStackPanel = lazyRetry(
   () => import("./layer/StudioLayerEffectsStackPanel").then((m) => ({ default: m.StudioLayerEffectsStackPanel })),
   "StudioLayerEffectsStackPanel",
 );
-
-function isDrawingInspectorFocusTarget(
-  target: StudioInspectorFocusTarget,
-): boolean {
-  return target === "tool.brush-studio"
-    || target === "tool.brush-engines"
-    || target === "brush.saved-library";
-}
 
 export function StudioInspectorAsideShell({
   model,
@@ -273,7 +265,7 @@ export function StudioInspectorAsideShell({
             onNavigateInspector={(route, focusTarget) => {
               setRightPanelOpen(true);
               const drawingFocusTarget = focusTarget
-                ? isDrawingInspectorFocusTarget(focusTarget)
+                ? isDrawingSectionFocusTarget(focusTarget)
                 : false;
               if (drawingFocusTarget) activateCanvasTool("draw", "pen");
               // Command Search and other deep links can request an image-tool route while a

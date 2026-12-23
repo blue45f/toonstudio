@@ -1,5 +1,4 @@
-import { ArrowRight, ChevronDown, ChevronRight, MessageSquareText, PenLine, Rocket, Save, Search } from "lucide-react";
-import type { LucideIcon } from "lucide-react";
+import { ArrowRight, ChevronDown, ChevronRight, Search } from "lucide-react";
 import { Link } from "react-router-dom";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -8,6 +7,7 @@ import { ManualCategoryIcon } from "./ManualCategoryIcon";
 import { ManualCrossToolTranslator, ManualFiveStageCompass } from "./ManualInteractiveWorkbench";
 import { ManualPipelineCompassSection } from "./ManualPipelineCompassSection";
 import { ManualRolePlaybookAndXray } from "./ManualRolePlaybookAndXray";
+import { MANUAL_QUICK_START } from "./manual-quick-start";
 import { MANUAL_CROSS_TOOL_CONCEPTS, preserveManualReturnQuery } from "./manual-workbench-model";
 import { MANUAL_CATEGORIES, type ManualArticle } from "./studio-manual-data";
 import {
@@ -29,13 +29,6 @@ const CATEGORY_DOMAIN_PIGMENT: Readonly<Record<string, "draw" | "3d" | "characte
   output: "collab",
   help: "3d",
 };
-
-const QUICK_START: readonly { readonly id: string; readonly icon: LucideIcon; readonly ko: string; readonly en: string; readonly detailKo: string; readonly detailEn: string }[] = [
-  { id: "getting-started", icon: Rocket, ko: "작업 준비", en: "Set up", detailKo: "캔버스를 열고 연습 문서 만들기", detailEn: "Open a canvas and a practice file" },
-  { id: "brushes", icon: PenLine, ko: "그리기", en: "Draw", detailKo: "브러시 고르고 시험 획 긋기", detailEn: "Pick a brush and test strokes" },
-  { id: "lettering", icon: MessageSquareText, ko: "대사 넣기", en: "Add dialogue", detailKo: "말풍선과 읽기 순서 확인", detailEn: "Balloons and reading order" },
-  { id: "save-recovery", icon: Save, ko: "안전하게 보관", en: "Keep it safe", detailKo: "저장 상태와 백업 확인", detailEn: "Check saves and backups" },
-];
 
 function HighlightedText({ text, query }: { readonly text: string; readonly query: string }) {
   return (
@@ -151,7 +144,7 @@ export function ManualHomeView({
           <p>{bt("도구를 전부 외우기보다 작은 작업 하나를 순서대로 완성해 보세요.", "Instead of memorizing every tool, finish one small task step by step.")}</p>
         </div>
         <ol className="manual-steps">
-          {QUICK_START.map((step, index) => {
+          {MANUAL_QUICK_START.map((step, index) => {
             const Icon = step.icon;
             return (
               <li key={step.id}>
@@ -180,8 +173,8 @@ export function ManualHomeView({
       <section className="manual-atelier-showcase manual-no-print" aria-labelledby="manual-atelier-showcase-title">
         <div className="manual-section-heading">
           <span className="manual-eyebrow">Workflow illustration</span>
-          <h2 id="manual-atelier-showcase-title">{bt("기획·화풍·3D 한눈에 보기", "Planning, style & 3D at a glance")}</h2>
-          <p>{bt("스토리 마인드맵에서 개인화 화풍 적용까지, 아틀리에 안내 일러스트로 전체 동선을 확인하세요.", "From mindmap story planning to on-device style DNA, preview key studio flows via editorial diagrams.")}</p>
+          <h2 id="manual-atelier-showcase-title">{bt("기획과 AI 초안 한눈에 보기", "Planning and AI drafts at a glance")}</h2>
+          <p>{bt("이야기 지도로 기획하고 AI 디렉터에게 초안을 받는 흐름을 안내 그림으로 먼저 확인하세요.", "See how to plan on a story map and get drafts from the AI director, with guide illustrations.")}</p>
         </div>
         <div className="manual-atelier-showcase-grid">
           <Link
@@ -209,15 +202,15 @@ export function ManualHomeView({
           >
             <img
               src="/images/atelier-ai-director-stage.webp"
-              alt={bt("온디바이스 화풍 DNA와 AI 디렉터 작업 무대 안내 일러스트", "On-device Style DNA and AI Creative Director workspace illustration")}
+              alt={bt("컷 구도 초안을 띄운 태블릿과 포즈 스케치가 놓인 책상 안내 그림", "Guide illustration of a desk with a tablet showing a shot draft and pose sketches")}
               width={1376}
               height={768}
               loading="lazy"
               decoding="async"
             />
             <div className="manual-atelier-showcase-copy">
-              <strong>{bt("개인화 화풍 DNA · 온디바이스 LoRA · AI 디렉터", "Style DNA, LoRA & AI Director")}</strong>
-              <span>{bt("내 선화·색감 DNA와 무료 AI 라우팅을 한 화면에서 조율합니다.", "Coordinate personal style DNA and zero-cost AI routing in one place.")}</span>
+              <strong>{bt("AI 디렉터 · 외부 AI 연결", "AI director & external AI")}</strong>
+              <span>{bt("이야기·구도·번역 초안을 글로 받고, 어떤 AI가 연결됐는지 한 화면에서 확인합니다.", "Get written drafts for story, shots and translation, and see which AI is connected, on one screen.")}</span>
             </div>
           </Link>
         </div>

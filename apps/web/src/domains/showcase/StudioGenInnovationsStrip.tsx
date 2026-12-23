@@ -47,22 +47,22 @@ const INNOVATION_CARDS: readonly NextGenInnovationCardSpec[] = [
   {
     id: "crossmedia-ip",
     statusToneClass: "ts-status-cool",
-    statusBadge: { ko: "구현 완료 · 6방향 엔진", en: "Live · 6-Way Engine" },
-    title: { ko: "크로스-미디어 IP 자동 변환기", en: "Cross-Media IP Auto-Transformer" },
+    statusBadge: { ko: "구현 완료 · 파일 저장", en: "Live · File Export" },
+    title: { ko: "웹툰 대본을 게임 대사 파일로", en: "Webtoon Script to Game Dialogue File" },
     summary: {
-      ko: "웹툰 원고 한 편을 Remotion 숏폼 트레일러, 3D 씬, Unity·Unreal·Godot·Phaser 게임 소재로 자동 변환해요. 3단계 LOD, 4/8방향 아틀라스, Ink·Yarn 대사 JSON을 생성해요.",
-      en: "Transforms one webtoon episode into Remotion trailers, 3D scenes, and Unity, Unreal, Godot and Phaser assets with 3-tier LODs, 4/8-way atlases, and Ink/Yarn dialogue JSON.",
+      ko: "콘티 대본을 비주얼노벨 엔진 Ren'Py의 스크립트나 CSV 표로 저장해요. 대사와 속마음, 해설을 적힌 순서대로 나누고 누가 말했는지 붙여요. 그림과 소리는 만들지 않고, 넣을 자리를 메모로 남겨요.",
+      en: "Saves a storyboard script as a Ren'Py visual novel script or a CSV table. Dialogue, inner voice and narration stay in order with the speaker's name. It does not make pictures or sound; it leaves notes where they belong.",
     },
     technicalNote: {
-      ko: "6방향 IP 변환 플래너 + 게임 엔진 프로파일 매니페스트 + 상업 라이선스 자동 감사",
-      en: "6-way IP transform planner + game engine profile manifest + commercial license audit",
+      ko: "대본 표기 읽기 + Ren'Py 글자 규칙 변환(공식 SDK로 검사) + CSV 저장. 브라우저 안에서만 처리",
+      en: "Script notation reader + Ren'Py character escaping (checked with the official SDK) + CSV export, all in the browser",
     },
     modules: [
-      "apps/web/src/domains/creator/ip-market-guide/ip-game-transformer-engine.ts",
-      "apps/web/src/domains/creator/ip-market-guide/IpGameTransformTabPanel.tsx",
+      "apps/web/src/domains/creator/ai/assist/script-game-dialogue.ts",
+      "apps/web/src/domains/creator/ai/StudioGameDialogueExport.tsx",
     ],
-    experienceHref: "/tech",
-    experienceLabel: { ko: "Remotion · IP 파이프라인", en: "Explore Remotion & IP" },
+    experienceHref: "/studio/growth-ip",
+    experienceLabel: { ko: "작가 성장·IP 확장 열기", en: "Open Creator growth & IP" },
   },
   {
     id: "rights-ledger",

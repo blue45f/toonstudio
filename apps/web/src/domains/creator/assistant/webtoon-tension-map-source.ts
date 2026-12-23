@@ -40,7 +40,7 @@ export const TENSION_MAP_SAMPLE_SCRIPT = [
   "교실 문이 쾅 하고 열리며 그림자가 드리운다.",
   '낯선 남자가 "그 편지, 내놔."라고 낮게 말하며 다가온다.',
   "주인공이 편지를 움켜쥐고 주먹에 힘을 준다.",
-  "주인공이 고개를 들고 어둠 속으로 한 걸음 내딛는다.",
+  "주인공이 각오를 다지고 어둠 속으로 한 걸음 내딛는다.",
 ].join("\n");
 
 export type TensionMapEmptyReason = "no-script" | "no-panels" | "no-scorable-cut";

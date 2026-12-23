@@ -157,7 +157,7 @@ const COMMAND_CATALOG: readonly Omit<
     description: "원고 폭이 작업 영역에 맞도록 보기를 조정해요.",
     category: "보기",
     keywords: ["맞춤", "줌", "fit"],
-    shortcut: "Home",
+    shortcut: "⌘0",
   },
   {
     id: "properties",
@@ -172,7 +172,7 @@ const COMMAND_CATALOG: readonly Omit<
     description: "선택한 요소를 복제해요.",
     category: "편집",
     keywords: ["복사", "duplicate"],
-    shortcut: "⌘D",
+    shortcut: "⌘J",
   },
   {
     id: "delete",

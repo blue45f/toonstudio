@@ -23,10 +23,14 @@ import {
   consumeStudioInspectorFocusRequest,
   studioInspectorFocusSnapshot,
   subscribeStudioInspectorFocus,
-  type StudioInspectorFocusTarget,
 } from "../studio-inspector-focus";
 import { STUDIO_EASE, STUDIO_FOCUS_RING } from "../studio-panel-ui";
 
+import {
+  DRAWING_PALETTE_FOCUS_TARGETS,
+  isDrawingPaletteFocusTarget,
+  isPaletteOnlyFocusTarget,
+} from "./studio-drawing-palette-focus";
 import {
   DEFAULT_STUDIO_DRAWING_PALETTE_LAYOUT,
   STUDIO_DRAWING_PALETTE_IDS,
@@ -83,29 +87,6 @@ const SPLIT_KEYBOARD_LARGE_STEP = 8;
 const DOUBLE_TAP_MAX_DELAY_MS = 350;
 const TAP_MAX_TRAVEL_PX = 8;
 const DOUBLE_TAP_MAX_DISTANCE_PX = 24;
-const DRAWING_PALETTE_FOCUS_TARGETS = {
-  "palette.sub-tools": "sub-tools",
-  "palette.tool-properties": "tool-properties",
-  "tool.brush-studio": "tool-properties",
-  "tool.brush-engines": "tool-properties",
-  "brush.saved-library": "sub-tools",
-} as const satisfies Partial<
-  Record<StudioInspectorFocusTarget, StudioDrawingPaletteId>
->;
-
-type DrawingPaletteFocusTarget = keyof typeof DRAWING_PALETTE_FOCUS_TARGETS;
-
-function isDrawingPaletteFocusTarget(
-  target: StudioInspectorFocusTarget,
-): target is DrawingPaletteFocusTarget {
-  return target in DRAWING_PALETTE_FOCUS_TARGETS;
-}
-
-function isPaletteOnlyFocusTarget(
-  target: StudioInspectorFocusTarget,
-): target is "palette.sub-tools" | "palette.tool-properties" {
-  return target === "palette.sub-tools" || target === "palette.tool-properties";
-}
 
 interface ResizeTap {
   readonly at: number;

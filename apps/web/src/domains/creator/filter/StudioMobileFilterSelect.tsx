@@ -8,16 +8,11 @@ import { frozenStatus4Text } from "../studio-media-poser-status-i18n";
 import { localizeStudioText } from "../workspace/localize-text";
 import { STUDIO_EASE } from "../studio-panel-ui";
 import { StudioToolArtwork } from "../tool-artwork/StudioToolArtwork";
-import { STUDIO_FILTER_DIALOG_CATALOG, studioFilterGroupLabel, type StudioFilterCatalogGroup } from "./studio-filter-catalog";
+import { STUDIO_FILTER_DIALOG_CATALOG } from "./studio-filter-catalog";
+import { studioFilterGroupDisplayLabel } from "./studio-filter-catalog-meta";
 import type { StudioFilterTargetLabel } from "./studio-filter-target-presentation";
 import type { StudioFilterKind } from "./studio-filter-menu";
 import { STUDIO_FILTER_DIALOG_GROUP_ORDER } from "./studio-filter-menu-groups";
-
-const GROUP_NAMES_EN: Record<StudioFilterCatalogGroup, string> = {
-  tone: "Brightness and contrast", color: "Color correction", blur: "Blur and focus",
-  detail: "Sharpen", repair: "Line art and repair", light: "Light and lens",
-  stylize: "Style", texture: "Texture and noise", transform: "Transform and distort",
-};
 
 const groups = STUDIO_FILTER_DIALOG_GROUP_ORDER.map((id) => ({
   id, entries: STUDIO_FILTER_DIALOG_CATALOG.filter((entry) => entry.group === id),
@@ -81,7 +76,7 @@ export function StudioMobileFilterSelect({
       }}>
       <option value="" disabled>{bt("필터 선택", "Choose a filter")}</option>
       <option value="filter-gallery">{bt("필터 갤러리 · 효과 쌓기", "Filter gallery · Stack effects")}</option>
-      {groups.map(({ id, entries }) => <optgroup key={id} label={bt(studioFilterGroupLabel(id), GROUP_NAMES_EN[id])}>
+      {groups.map(({ id, entries }) => <optgroup key={id} label={studioFilterGroupDisplayLabel(id)}>
         {entries.map(({ kind, title }) => <option key={kind} value={kind}>
           {localizeStudioText(t, title, `studio.mainMenu.item.filter.${kind}`)}
         </option>)}

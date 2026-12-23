@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useLayoutEffect, use
 import { collectStudioDocumentColors } from "../project/document-colors";
 import type { El } from "../studio-element-model";
 import type { StudioColorPopoverPurpose } from "../studio-color-popover-hints";
+import type { ManuscriptColorCheckControl } from "./use-manuscript-color-check";
 
 type ColorTarget = "primary" | "secondary";
 export interface StudioColorWorkspaceInputs {
@@ -20,6 +21,8 @@ export interface StudioColorWorkspaceInputs {
   readonly onRevealDock: () => void;
   readonly onBeforePopupOpen: () => void;
   readonly onRequestSample?: (apply: (color: string) => void) => void;
+  /** 원고 전체의 색과 붓을 보는 창. 편집기 화면에만 있다. */
+  readonly manuscriptColorCheck?: ManuscriptColorCheckControl;
 }
 
 interface StudioColorWorkspaceValue extends StudioColorWorkspaceInputs {

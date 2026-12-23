@@ -1,7 +1,6 @@
 import { formatI18nTemplate, translateBilingualValueForActiveLocale, useBilingualI18nRevision } from "@/shared/lib/i18n-bilingual-copy";
-import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { Archive, ArrowRight, ChevronDown, FileUp, FileText, GraduationCap, LayoutGrid, ListTree, MessageSquareText, Pencil, Search, Trash2 } from "lucide-react";
-import { Suspense, useEffect, useLayoutEffect, useRef, useState, type ComponentProps } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ComponentProps } from "react";
 
 import Link from "@/shared/navigation/router-link";
 import { SceneHead } from "@/shared/components/scene/SceneHead";
@@ -41,11 +40,6 @@ const INITIAL_SECTION_PROJECT_COUNT = 24;
 /** 시작 안내: 배우기의 Studio 실습 과정(세 컷 초안부터 연재 예약까지, 과정마다 약 20분). */
 const STUDIO_PRACTICE_COURSE_HREF = "/learn/studio";
 const SECTION_PROJECT_STEP = 24;
-
-const LazyStudioPersonalStyleQuickHub = lazyRetry(
-  () => import("../ai/StudioPersonalStyleQuickHub").then((module) => ({ default: module.StudioPersonalStyleQuickHub })),
-  "StudioPersonalStyleQuickHub",
-);
 
 const QUICK_VIEWS = [
   ["story", "script"],
@@ -110,7 +104,6 @@ export function StudioProjectLibraryManagementContent({
   const [visibleRecoveryCount, setVisibleRecoveryCount] = useState(INITIAL_SECTION_PROJECT_COUNT);
   const [selectionMode, setSelectionMode] = useState(false);
   const [largeFileUploadOpen, setLargeFileUploadOpen] = useState(false);
-  const [personalStyleActivated, setPersonalStyleActivated] = useState(false);
   const quickDraw = useStudioQuickStartLink("webtoon");
   const openCommandPalette = useUi((state) => state.openCommandPalette);
   const recentRename = useStudioProjectCardRename();
@@ -300,30 +293,6 @@ export function StudioProjectLibraryManagementContent({
           </Link>
         ))}
       </nav>
-      <details
-        data-studio-personal-style-drawer="true"
-        onToggle={(event) => { if (event.currentTarget.open) setPersonalStyleActivated(true); }}
-        className="group rounded-2xl border border-line bg-panel"
-      >
-        <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 rounded-2xl px-4 py-3 text-sm font-semibold text-fg transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
-          <span className="flex min-w-0 items-center gap-2.5 [word-break:keep-all]">
-            <WorkflowIllustration kind="brushes" decorative className="!h-12 !w-16 shrink-0" />
-            <span className="min-w-0">
-              <span className="block text-sm font-semibold text-fg">{bi("나만의 화풍", "My art style")}</span>
-            </span>
-          </span>
-          <span className="flex shrink-0 items-center gap-2">
-            <ChevronDown size={16} strokeWidth={1.6} aria-hidden="true" className="shrink-0 text-fg-3 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
-          </span>
-        </summary>
-        {personalStyleActivated ? (
-          <div className="border-t border-line p-3 sm:p-4">
-            <Suspense fallback={<p role="status" className="text-xs text-fg-2">{bi("개인화 화풍 엔진을 불러오는 중이에요…", "Loading personalized art style engines…")}</p>}>
-              <LazyStudioPersonalStyleQuickHub locale={locale.startsWith("ko") ? "ko" : "en"} workTitle={recentProps?.project.title} />
-            </Suspense>
-          </div>
-        ) : null}
-      </details>
       <StudioProjectLibraryWorkflowDrawer />
       <StudioProjectLibrarySpecialistTools />
       </div>
