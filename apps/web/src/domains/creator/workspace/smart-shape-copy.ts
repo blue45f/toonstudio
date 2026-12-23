@@ -7,6 +7,7 @@ interface SmartShapeCopyElement {
   type?: unknown;
   smartShape?: unknown;
   groupId?: unknown;
+  frameClipId?: unknown;
   hidden?: unknown;
   locked?: unknown;
 }
@@ -18,7 +19,7 @@ export interface StudioSmartShapeCopyTransform {
 
 /**
  * Carry a validated authored stroke through the same copy/geometry operation as its outer shape.
- * Call after assigning the copied element's ID, group and visibility. The caller owns the outer
+ * Call after assigning the copied element's ID, group, panel link and visibility. The caller owns the outer
  * geometry; only the retained original receives these transforms. Invalid snapshots are not repaired.
  */
 export function copyStudioSmartShapeSnapshot<E extends SmartShapeCopyElement>(
@@ -34,6 +35,8 @@ export function copyStudioSmartShapeSnapshot<E extends SmartShapeCopyElement>(
   original.id = copied.id;
   if (typeof copied.groupId === "string") original.groupId = copied.groupId;
   else delete original.groupId;
+  if (typeof copied.frameClipId === "string") original.frameClipId = copied.frameClipId;
+  else delete original.frameClipId;
   for (const key of ["hidden", "locked"] as const) {
     const value = copied[key];
     if (typeof value === "boolean") original[key] = value;

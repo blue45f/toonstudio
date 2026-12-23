@@ -14,6 +14,7 @@ import {
   type StudioAnimKeyframe,
 } from "./timeline/anim-tracks";
 import { renewStudioCompositeFolders } from "./layer/studio-composite-folders";
+import { followStudioElementLinks } from "./workspace/element-links";
 import { copyStudioSmartShapeSnapshot } from "./workspace/smart-shape-copy";
 import { STUDIO_UPLOAD_DESKTOP_MAX_DECODED_PIXELS } from "./studio-upload-image-safety";
 import { serializeStudioVrmSceneDocument } from "./contracts/studio-vrm-scene-document";
@@ -870,12 +871,7 @@ export function planClipboardPaste(
       if (!groupMap.has(group)) groupMap.set(group, makeId());
       next.groupId = groupMap.get(group);
     }
-    if (el.type === "bubble" && typeof el.tailAnchorId === "string") {
-      const copiedAnchorId = idMap.get(el.tailAnchorId);
-      if (copiedAnchorId) next.tailAnchorId = copiedAnchorId;
-      else if (!samePage) delete next.tailAnchorId;
-    }
-    return copyStudioSmartShapeSnapshot(shifted, next);
+    return copyStudioSmartShapeSnapshot(shifted, followStudioElementLinks(next, idMap, samePage));
   });
 
   // Preserve user-authored group names, but pasted content always starts expanded, visible and

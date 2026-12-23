@@ -26,6 +26,7 @@ import {
   studioShared3dStageLinkedCharacterElementIds,
 } from "../contracts/studio-shared-3d-stage-collection-eager-ops";
 import { DEFAULT_BG } from "../page/studio-page-constants";
+import { followStudioElementLinks } from "./element-links";
 import { copyStudioSmartShapeSnapshot } from "./smart-shape-copy";
 
 export interface PageElementLike {
@@ -95,7 +96,7 @@ export function duplicatePageState<P extends PageLike>(page: P, makeId: () => st
     ...page,
     id: nextPageId,
     elements: remapStudioAutoColorLayerPairCopies(copiedElements.map(({ source, nextId }) =>
-      copyStudioSmartShapeSnapshot(source, { ...source, id: nextId })), elementIdMap),
+      copyStudioSmartShapeSnapshot(source, followStudioElementLinks({ ...source, id: nextId }, elementIdMap, false))), elementIdMap),
   } as P;
   if (page.layerComps !== undefined) {
     const comps = remapStudioLayerComps(page.layerComps, elementIdMap);
@@ -225,14 +226,17 @@ export function duplicateMirroredPage<P extends PageLike>(
   for (const element of page.elements) {
     sourceIdCounts.set(element.id, (sourceIdCounts.get(element.id) ?? 0) + 1);
   }
-  const mirroredEls = page.elements.map((el) => {
+  const nextIds = page.elements.map((el) => {
+    const nextId = makeId();
+    if (sourceIdCounts.get(el.id) === 1) elementIdMap.set(el.id, nextId);
+    return nextId;
+  });
+  const mirroredEls = page.elements.map((el, index) => {
     const w = typeof el.width === "number" ? el.width : 0;
     const x = typeof el.x === "number" ? el.x : 0;
     const newX = canvasW - x - w;
     const rot = typeof el.rotation === "number" ? el.rotation : 0;
-    const nextId = makeId();
-    if (sourceIdCounts.get(el.id) === 1) elementIdMap.set(el.id, nextId);
-    const newEl: PageElementLike = { ...el, id: nextId, x: newX, rotation: -rot };
+    const newEl: PageElementLike = followStudioElementLinks({ ...el, id: nextIds[index] ?? el.id, x: newX, rotation: -rot }, elementIdMap, false);
 
     // draw freehand/shape points: x좌표만 반전
     if (Array.isArray(el.points) && el.points.length > 0) {

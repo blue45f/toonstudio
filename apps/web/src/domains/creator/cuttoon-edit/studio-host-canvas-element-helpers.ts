@@ -19,6 +19,7 @@ import {
   resolveBubbleFontStyle,
   resolveBubbleLineHeight,
 } from "../lettering/studio-bubble-text-fit";
+import { relinkStudioSplitPanel } from "../canvas/panel-split-links";
 import { studioKonvaRuntime as KonvaRuntime } from "../render/studio-konva-runtime";
 import { CANVAS_W } from "../studio-assets";
 import { elBounds } from "../workspace/element-geometry";
@@ -195,7 +196,7 @@ export function planStudioSplitFrameSelected(input: {
     };
   }
 
-  const nextElements = input.elements.filter((e) => e.id !== f.id);
+  const nextElements = relinkStudioSplitPanel(input.elements.filter((e) => e.id !== f.id), f.id, f1, f2);
   const splitLabel =
     "name" in f && typeof f.name === "string" && f.name.trim() ? f.name : "컷";
   const folder1 = createFrameFolderGroupForNewFrame({ frameLabel: splitLabel, groupId: input.allocateId() });

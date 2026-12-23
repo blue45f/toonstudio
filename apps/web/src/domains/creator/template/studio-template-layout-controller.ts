@@ -1,5 +1,6 @@
 import { svgToDataUrl } from "../contracts/character-model";
 import { confirmStudioDestructiveAction } from "../workspace/destructive-action-preview";
+import { releaseStudioPanelLinks } from "../workspace/element-links";
 import {
   studioApplyCollageRequest,
   studioApplyPanelLayoutRequest,
@@ -90,7 +91,8 @@ export function instantiateStudioTemplateFrames(
   currentEls: El[],
   uid: () => string,
 ): El[] {
-  const nonFrames = currentEls.filter((el) => el.type !== "frame");
+  const removedIds = new Set(currentEls.flatMap((el) => (el.type === "frame" ? [el.id] : [])));
+  const nonFrames = releaseStudioPanelLinks(currentEls.filter((el) => el.type !== "frame"), removedIds);
   const newFrames = nextFrames.map((f) => ({
     id: uid(),
     type: "frame" as const,
