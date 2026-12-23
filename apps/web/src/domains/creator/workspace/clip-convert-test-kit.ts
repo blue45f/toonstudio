@@ -398,6 +398,12 @@ export const clipWaterEdgeEffects = (waterEdge: Partial<NonNullable<ClipLayerEff
   },
 });
 
+/** 켜진 오버레이 텍스처 하나. 강도 50%, 평균 농도 128에서 바꿀 값만 적는다. */
+export const clipTextureEffects = (textureMap: Partial<NonNullable<ClipLayerEffects["textureMap"]>> = {}): { readonly effectsAttached: true; readonly effects: ClipLayerEffects } => ({
+  effectsAttached: true,
+  effects: { ...clipEdgeEffects({ enabled: false }).effects, enabled: ["texture-map"], textureMap: { enabled: true, effectRate: 50, averageDensity: 128, ...textureMap } },
+});
+
 /** 레이어 화소 좌표의 (0, 0)에 제 크기로 놓인 소재. `original`에는 원본을 캔버스에 놓는 법을 넣는다. */
 export const clipMaterial = (partial: Partial<ClipLayerMaterial> & Pick<ClipLayerMaterial, "width" | "height" | "original">): ClipLayerMaterial => ({
   shape: "place",
