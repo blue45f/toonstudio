@@ -140,6 +140,7 @@ Procreate·ibisPaint·MediBang 의 기능 범위를 이 대조로 채운다.
 | 젖은 붓이 그리는 동안 번지기(습식 잉크·수채 일부) | N. S.-H. Chu·C.-L. Tai, "MoXi: Real-Time Ink Dispersion in Absorbent Paper"(ACM TOG 2005, [DOI](https://doi.org/10.1145/1073204.1073221))의 흡수지 위 물 흐름, Curtis et al. "Computer-Generated Watercolor"(SIGGRAPH 1997, [프로젝트 쪽](https://grail.cs.washington.edu/projects/watercolor/))의 안료 이동·침전 | 먹 번짐·백런·입자 침전 브러시가 붓을 따라 번지고 뗀 뒤에도 2.5초까지 이어 번진다([blue45f/toonstudio#3991](https://github.com/blue45f/toonstudio/pull/3991)). 물과 안료의 계산은 저장되는 최종 그림과 같은 함수이고, 다른 것은 놓는 때와 마르는 때다. 60~2000 px/s 로 그은 획에서 다 마른 넓이의 평균 오차는 최종 그림의 2.8~5.2% 다. 갈필은 긋는 동안 사라졌다 나타나기를 되풀이하던 깜박임이 없어졌다. 라이브 그림은 화면에만 쓰고 저장·내보내기는 최종 그림만 담는다. 아주 길고 빠른 획은 계산 창을 벗어난 앞부분이 먼저 굳는다. 계산은 CPU 가 하며 GPU 계산과 실제 휴대전화·태블릿 확인은 아직 |
 | 파랑과 노랑이 맑은 초록으로 섞이는 물감 혼색(소유자 목표) | 교과서의 두 상수 Kubelka–Munk 식과 Saunderson 표면 보정, 미국 지질조사국 분광 라이브러리 7판(Kokaly 외, 2017, [DOI](https://doi.org/10.5066/F7RR1WDJ), 공공 영역)의 이산화티타늄·한자 옐로·프탈로시아닌 블루 실측 반사율 | 혼색 브러시의 "잠재 안료" 방식을 새 물감 모델로 바꾸고 Brush Studio 안료에 "맑은 물감"을 더했다([blue45f/toonstudio#3991](https://github.com/blue45f/toonstudio/pull/3991), [설명](../features/paint-pigment-mixing.md)). 남색 `#002185` 와 노랑 `#fcd300` 을 반반 섞으면 `#59812c` 다(전에는 탁한 `#1f4d41`). 노랑과 파랑은 실측을 고쳐 쓰고 자홍과 산란은 설계값이라 실제 물감의 재현은 아니다. 혼색 브러시의 기본값은 RGB 평균 그대로고, 기본 제공 "자체 안료" 브러시 23종은 저장 호환 때문에 앞 모델을 쓴다. 원본 Mixbox 와 같은 색, GPU 셰이더는 아직 |
 | 필압·기울기로 바뀌는 질감 깊이(순위 34 일부) | Krita 설명서 [Texture](https://docs.krita.org/en/reference_manual/brushes/brush_settings/texture.html)(Strength 로 질감을 펜 센서에 연결), CSP 사용 설명서 [Sub tool T](https://help.clip-studio.com/en-us/manual_en/810_subtools/T.htm)(Texture density 를 필압·속도에 연결, Apply by each plot), Procreate 핸드북 [Brush Studio Settings](https://help.procreate.com/procreate/handbook/brushes/brush-studio-settings)(Grain: 필압이 질감 대비를 바꾸고, Depth Minimum 은 필압과 상관없는 하한) | 브러시 설정 "종이 결 무늬"의 "깊이를 바꾸는 입력"과 깊이 반응 세기·곡선·뒤집기([blue45f/toonstudio#3991](https://github.com/blue45f/toonstudio/pull/3991), [설명](../features/brush-texture-pen-depth.md)). 필압·배럴 압력·속도·기울기·기울기 방향·펜 회전·획 방향 중 하나가 도장마다 질감 깊이를 바꾼다. 계산은 전부터 엔진에 있었지만 어떤 렌더러도 입력을 넘기지 않았다. 화면·PNG·SVG·시험 패드가 같은 함수를 쓰고, 팁마다 질감을 입히는 Photoshop 브러시는 새로 가져올 때 그 설정을 살린다. 저장된 그림은 그대로다. 드로잉 키트가 도장을 직접 만드는 `web-*` 브러시와 실제 펜 태블릿 확인은 아직 |
+| 내 그림으로 만드는 브러시 질감과 사방 무이음(순위 11 나머지) | Procreate 핸드북 [Brush Studio Settings](https://help.procreate.com/procreate/handbook/brushes/brush-studio-settings)(가져온 그림을 그레인으로 쓰고 Auto Repeat 로 이음매 없는 타일을 만든다), CSP 사용 설명서 [Sub tool T](https://help.clip-studio.com/en-us/manual_en/810_subtools/T.htm)(종이 질감에 쓸 그림 소재 선택), Krita 설명서 [Pattern docker](https://docs.krita.org/en/reference_manual/dockers/pattern_docker.html)(무늬 가져오기) | 브러시 편집기 "그레인 소스"의 "내 그림으로 질감 만들기"([blue45f/toonstudio#3991](https://github.com/blue45f/toonstudio/pull/3991), [설명](../features/brush-texture-images.md)). 고른 PNG·JPG·WebP의 되풀이 간격과 기울기를 찾아 사방으로 이어지는 회색 타일로 만들고 브러시와 획에 함께 저장한다. 편집기에서 고르면 그 뒤의 획이 모두 거절되던 내장 질감 열 장도 이제 그려진다. 자동으로 이음매를 없앤다고 적은 문서는 네 앱 가운데 Procreate뿐이고, 잇는 방법과 숫자는 이 제품이 정했다. 캔버스 선택 영역을 질감으로 쓰기와 ABR 무늬 그림 읽기는 아직이다 |
 
 2026-11-30 main 에는 다른 작업(커밋 `b82d0862a`, "기존 드로잉 엔진을 원고 편집과 브러시 설정에 연결")이 아래 4절의 1·4·5·6·10·12위에
 해당하는 기능을 연결했다: 올가미 지우개(`fill/studio-lasso-eraser.ts`), 틈 메우기 펜과 작은 영역 선택(`selection/studio-gap-repair-pen.ts`·
@@ -166,7 +167,7 @@ Procreate·ibisPaint·MediBang 의 기능 범위를 이 대조로 채운다.
 | 8 | 손떨림 보정 확장(필압 평활·모션 필터링·빠른 획 강화) | CSP·Procreate·ibisPaint | M | 채움: 프리셋 8종(빠를 때만·고정 + 빠를 때 포함), 브러시별 필압 평활·모션 필터링(3절) |
 | 9 | 래스터 그라데이션 도구 | ibisPaint | M | 도형·배경 전용 엔진, 필터 갤러리 그라데이션 칠하기(직선·원·타원, 다섯 마디까지, 칠 범위 셋, 물감처럼 섞기, 바깥 처리 넷, 미리보기 끌기, 3절)와 파형 그라데이션. 캔버스에서 바로 끄는 그라데이션 도구는 아직 |
 | 10 | 그라데이션 맵 편집기·사용자 라이브러리 | Procreate·MediBang | M | 다른 작업이 사용자 라이브러리 연결(3절) |
-| 11 | 팁·그레인 만들기 + 무이음 자동 반복 | 네 앱 | M | 등록기 엔진만 |
+| 11 | 팁·그레인 만들기 + 무이음 자동 반복 | 네 앱 | M | 채움: 획·선택 영역으로 팁 등록(6절), 내 그림으로 그레인 만들기와 사방 무이음(3절). 선택 영역으로 그레인 만들기는 아직 |
 | 12 | 선화 추출 통합 대화상자 | CSP·MediBang | M | 다른 작업이 원고 선화 추출 대화상자 연결(3절). 필터 갤러리 선화 추출(레벨, 3점 레벨·종이 → 투명) |
 | 13 | 망점(톤) 체계 확장 | 네 앱 | M | 필터 갤러리 망점 톤(선수·농도·각도·위치·9모양·풀컬러, 3절). 톤 레이어 대화상자·명도 구간 분리·망점 브러시는 아직 |
 | 14 | 사진·3D → 웹툰 배경 변환(만화 선+톤 / 아티스틱 색면+선) | CSP·ibisPaint | M | 필터 갤러리 선화·톤 변환·색·선 아티스틱(3절). 3D 캡처 입력·선/톤 레이어 나누기·변환 프리셋은 아직 |
@@ -206,7 +207,7 @@ Procreate·ibisPaint·MediBang 의 기능 범위를 이 대조로 채운다.
 | 1 | 올가미 안쪽을 현재 래스터 레이어나 표시 중인 편집 가능 래스터 레이어들에서 지운다. 여러 레이어를 한 번에 되돌릴 수 있으며 잠금·참조 레이어를 보호한다. |
 | 10 | 그라데이션 맵의 색상 지점을 추가·이동·삭제하고 이름을 붙여 다른 컷에서 다시 불러온다. 적용한 색상표는 원고에 저장된다. |
 | 6·19 | 그리기 전에 브러시 혼합 모드를 선택한다. 스캐터 스탬프에서 한 번에 찍는 개수와 그 변동 폭을 설정한다. |
-| 11 | 직접 그린 획이나 이미지 선택 영역으로 도장·리본 팁을 등록해 브러시 목록에서 다시 쓴다. 리본은 가로 이음새를 보정한다. 사방 무이음 그레인은 별도 항목이다. |
+| 11 | 직접 그린 획이나 이미지 선택 영역으로 도장·리본 팁을 등록해 브러시 목록에서 다시 쓴다. 리본은 가로 이음새를 보정한다. 사방 무이음 그레인은 2026-12-23에 따로 연결했다(3절). |
 | 12 | 선택한 사진·3D 배경·3D 장면 캡처에 맞는 선화 설정이 열린다. 확인한 미리보기 결과를 적용하며 3D 원본은 보존한다. |
 | 18 | 현재 편집 세션에서 마지막 리퀴파이 획을 그리기 전 상태로 복원하거나 그 획의 변위를 평활화한다. |
 | 4 | 먼지 선택은 연결된 작은 영역을 실제 픽셀 선택으로 만든다. 보정 펜은 그은 자리에 닿는 작은 미채색 틈에 주변 색을 이어 칠한다. 두 경로의 영역 검출에는 공통 OpenCV 연결 성분 워커를 사용한다. |
