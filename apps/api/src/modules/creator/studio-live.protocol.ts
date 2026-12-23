@@ -1153,8 +1153,8 @@ export interface StudioLiveIdentityClaim {
 
 export interface StudioLiveSocketData extends ProjectSpaceIdentitySocketData {
   studioReaderCapabilities?: readonly string[];
-  studioBg3dReaderRoom?: string;
-  studioPreservedDrawReaderRooms?: readonly string[];
+  /** 들어가 있는 기능 방. 들어간 차례대로 적는다. */
+  studioReaderRooms?: readonly string[];
   /**
    * Shared Socket.IO adapters expose `socket.data` through `fetchSockets()`, so this discovery
    * surface contains only public presence plus a comparison-only HMAC identity claim. Never place

@@ -1,4 +1,4 @@
-import { studioSupportedReaderRooms, broadcastStudioBg3dReaderSafe } from "./studio-live-bg3d-reader-fence";
+import { studioReaderRooms, broadcastStudioBg3dReaderSafe } from "./studio-live-bg3d-reader-fence";
 import {
   encodeStudioCrdtBinaryEnvelope,
   fragmentStudioCrdtBinarySyncEnvelope,
@@ -196,7 +196,7 @@ export async function selectCrdtBinaryWire(
     try {
       selection.pendingJoin ??= (async () => {
         await client.join(studioLiveCrdtBinaryRoom(parsed.data.workId));
-        for (const room of studioSupportedReaderRooms(studioLiveCrdtBinaryRoom(parsed.data.workId), client.data.studioReaderCapabilities)) await client.join(room);
+        for (const room of studioReaderRooms(studioLiveCrdtBinaryRoom(parsed.data.workId), client.data.studioReaderCapabilities)) await client.join(room);
       })();
       await selection.pendingJoin;
     } catch {

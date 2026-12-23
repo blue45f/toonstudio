@@ -1,4 +1,4 @@
-import { studioAllReaderRooms } from "./studio-live-bg3d-reader-fence";
+import { studioJoinedReaderRooms } from "./studio-live-bg3d-reader-fence";
 import {
   STUDIO_LIVE_ACCESS_CACHE_MS,
   STUDIO_LIVE_MAX_CONNECTIONS_PER_USER,
@@ -96,7 +96,7 @@ export function beginCrdtBinarySelectionCleanup(
       }
     }
     await selection.socket.leave(studioLiveCrdtBinaryRoom(selection.workId));
-    for (const room of studioAllReaderRooms(studioLiveCrdtBinaryRoom(selection.workId), selection.socket.rooms)) await selection.socket.leave(room);
+    for (const room of studioJoinedReaderRooms(studioLiveCrdtBinaryRoom(selection.workId), selection.socket.rooms)) await selection.socket.leave(room);
   })();
   selection.cleanup = cleanup;
   return cleanup;
