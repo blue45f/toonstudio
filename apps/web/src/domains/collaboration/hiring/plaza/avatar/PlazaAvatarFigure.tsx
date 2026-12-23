@@ -15,6 +15,7 @@ import type {
 } from "../plaza-types";
 
 import { getArchetypeSpec } from "./plaza-avatar-catalog";
+import { PLAZA_CAST_IDLE_URL, PLAZA_CAST_WORK_URL } from "./plaza-cast-sprites";
 
 export interface PlazaAvatarFigureProps {
   readonly archetypeId: PlazaAvatarArchetypeId;
@@ -22,6 +23,7 @@ export interface PlazaAvatarFigureProps {
   readonly freshness?: Freshness;
   readonly facing?: PlazaFacing;
   readonly moving?: boolean;
+  readonly pose?: "idle" | "work";
   readonly emoteId?: PlazaEmoteId | null;
   /** 받기만 한다. 예전 분수대 꾸밈 효과는 없앴다(셸이 아직 넘기는 값). */
   readonly auraActive?: boolean;
@@ -143,6 +145,7 @@ export const PlazaAvatarFigure = memo(function PlazaAvatarFigure({
   freshness = "fresh",
   facing = "down",
   moving = false,
+  pose = "idle",
   emoteId = null,
   kind = "person",
   size = 48,
@@ -161,6 +164,8 @@ export const PlazaAvatarFigure = memo(function PlazaAvatarFigure({
   const ringStroke = isMe ? "var(--color-accent)" : isExample ? "var(--color-fg-3)" : "var(--color-line-strong)";
   const ringDash = isExample ? "3 2.5" : recent ? RECENT_RING_DASH : undefined;
   const figureState = isMe ? "me" : (availability ?? "unknown");
+  const spriteUrl = pose === "work" ? PLAZA_CAST_WORK_URL[archetypeId] : PLAZA_CAST_IDLE_URL[archetypeId];
+  const spriteTransform = [flipX < 0 ? "scaleX(-1)" : "", moving ? "translateY(-2px)" : ""].filter(Boolean).join(" ") || undefined;
 
   return (
     <span
@@ -172,9 +177,10 @@ export const PlazaAvatarFigure = memo(function PlazaAvatarFigure({
       className="pointer-events-none relative inline-flex shrink-0 items-center justify-center select-none"
       style={{ width: `${size}px`, height: `${size}px`, opacity: recent ? 0.7 : 1 }}
     >
-      <svg width={size} height={size} viewBox="0 0 64 64" focusable="false">
+      {/* 바닥 접지·L9 상태 고리·고대비 폴백 SVG */}
+      <svg width={size} height={size} viewBox="0 0 64 64" focusable="false" className="absolute inset-0">
         {/* 발밑 부드러운 접지 그림자 */}
-        <ellipse cx={32} cy={55.5} rx={15} ry={4} style={{ fill: "var(--color-fg)", opacity: isMe ? 0.14 : 0.1 }} />
+        <ellipse cx={32} cy={55.5} rx={16} ry={4.2} style={{ fill: "var(--color-fg)", opacity: isMe ? 0.2 : 0.14 }} />
 
         {/* 발밑 고리: L9 상태 모양 계약 유지 */}
         <ellipse
@@ -203,7 +209,7 @@ export const PlazaAvatarFigure = memo(function PlazaAvatarFigure({
           </g>
         ) : null}
 
-        <g opacity={deadline ? 0.5 : 1}>
+        <g className="hidden [forced-colors:inline]" opacity={deadline ? 0.5 : 1}>
           {/* 전신 웹툰 크리에이터 아바타 */}
           <g transform={`translate(32, ${32 + strideLift}) scale(${flipX}, 1)`}>
             {/* 코트·작업복 뒷자락 */}
@@ -339,9 +345,30 @@ export const PlazaAvatarFigure = memo(function PlazaAvatarFigure({
           </g>
         </g>
 
-        {/* 감정 표현·VFX 배지 */}
-        {emoteId ? <EmoteBadgeSvg emoteId={emoteId} /> : null}
       </svg>
+
+      {/* 가상 스튜디오 동급 투명 배경 전신 크리에이터 일러스트(CSS background-image 전용 · <img> 0건) */}
+      <span
+        aria-hidden="true"
+        data-plaza-cast-sprite={archetypeId}
+        data-plaza-cast-pose={pose}
+        className="pointer-events-none absolute inset-x-[4%] bottom-[13%] top-[2%] bg-contain bg-bottom bg-no-repeat transition-transform duration-150 motion-reduce:transform-none motion-reduce:transition-none [forced-colors:hidden]"
+        style={{
+          backgroundImage: `url('${spriteUrl}')`,
+          opacity: deadline ? 0.62 : 1,
+          transform: spriteTransform,
+          filter: isMe
+            ? "drop-shadow(0 2px 3px color-mix(in oklch, var(--color-fg) 30%, transparent))"
+            : "drop-shadow(0 1px 2px color-mix(in oklch, var(--color-fg) 22%, transparent))",
+        }}
+      />
+
+      {/* 감정 표현·VFX 배지(캐릭터 위 최상단 레이어) */}
+      {emoteId ? (
+        <svg width={size} height={size} viewBox="0 0 64 64" focusable="false" className="pointer-events-none absolute inset-0">
+          <EmoteBadgeSvg emoteId={emoteId} />
+        </svg>
+      ) : null}
     </span>
   );
 });

@@ -313,3 +313,15 @@ SHA-256·바이트 잠금이 걸린 자산(`toonstudio-product-tour.mp4`, `toons
 | `room-bg3d-rigging.webp` | `1280×720` · `125.4 KiB` | `a445c8e8f7bfe1ae` | 위 4곳 (`배경·3D`) |
 | `room-lettering-global.webp` | `1280×720` · `124.5 KiB` | `07de5211d4da3432` | 위 4곳 (`식자·번역`) |
 | `room-production-ip.webp` | `1280×720` · `126.5 KiB` | `2c846f93de20d785` | 위 4곳 (`제작·IP`) |
+
+### 4.19 구인 광장 4대 건축 명소 2.5D 디오라마 원화 (`2026-12-23` · Nano Banana 구독 포함 `$0`)
+
+- **생성 경로·검수:** Antigravity `image-generator`(Nano Banana 구독 포함, 추가 과금 `$0`)로 1:1 정사각 2.5D 건축 디오라마 4종 생성 후 육안 검수(문자·로고·워터마크·네온 슬롭 0건)를 통과하고, Pillow 6% 여백 트리밍 + `512×512` 리사이즈 및 `cwebp -q 82 -m 6 -size 68000`으로 4종 모두 `75 KiB` 이하로 경량화했다.
+- **저장 위치:** `apps/web/public/brand/atelier-plaza-landmarks/`
+
+| 파일명 | 해상도 · 크기 | SHA-256 앞 16자 | 연결 표면 |
+| --- | --- | --- | --- |
+| `landmark-recruit-fountain.webp` | `512×512` · `66.4 KiB` | `e3c4f116ad1f8dc4` | `PlazaVirtualWorldLayer.tsx` (`모집 보기` 분수 공고대) |
+| `landmark-talk-cafe.webp` | `512×512` · `30.8 KiB` | `ef820b7a7bdb9139` | `PlazaVirtualWorldLayer.tsx` (`광장 대화` 에스프레소 테라스) |
+| `landmark-brief-kiosk.webp` | `512×512` · `64.6 KiB` | `9a179f4ea61acab1` | `PlazaVirtualWorldLayer.tsx` (`요청 팁` 의뢰 보관대) |
+| `landmark-interview-conservatory.webp` | `512×512` · `66.3 KiB` | `8231d594d25f4ae4` | `PlazaVirtualWorldLayer.tsx` (`면접실` 보태니컬 온실) |

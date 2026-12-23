@@ -69,7 +69,7 @@ function ZoneFill({
   readonly active: boolean;
   readonly translucent: boolean;
 }) {
-  const opacity = translucent ? (active ? 0.24 : 0.13) : active ? 0.7 : 0.45;
+  const opacity = translucent ? (active ? 0.06 : 0.035) : active ? 0.7 : 0.45;
   const fill = (id: string) => <rect x={rect.x} y={rect.y} width={rect.w} height={rect.h} style={{ fill: `url(#${prefix}-${id})` }} />;
   const stroke = { stroke: LINE, strokeWidth: 1, vectorEffect: "non-scaling-stroke" as const, fill: "none" };
   return (
@@ -187,7 +187,7 @@ export const PlazaFloorPatterns = memo(function PlazaFloorPatterns({ world, scal
             width={zone.rect.w}
             height={zone.rect.h}
             rx={translucent ? 10 : 0}
-            style={{ fill: "var(--color-panel)", fillOpacity: translucent ? 0.24 : 1 }}
+            style={{ fill: "var(--color-panel)", fillOpacity: translucent ? (zone.id === activeZone ? 0.06 : 0.03) : 1 }}
           />
           <ZoneFill rect={zone.rect} kind={PLAZA_ZONE_PATTERN[zone.id]} prefix={prefix} s={scale} active={zone.id === activeZone} translucent={translucent} />
           <ZoneBorder rect={zone.rect} active={zone.id === activeZone} />

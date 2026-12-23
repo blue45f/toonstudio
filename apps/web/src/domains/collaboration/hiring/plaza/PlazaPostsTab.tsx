@@ -132,7 +132,8 @@ export function PlazaPostsTab(props: PlazaPostsTabProps) {
   }
 
   const visible = view.postFilter === "mine" ? posts.filter((post) => post.mine) : posts;
-  const showEmpty = visible.length === 0 && liveness !== "loading" && liveness !== "down";
+  const showEmptyCopy = visible.length === 0 && liveness !== "loading" && liveness !== "down";
+  const showQuickCompose = visible.length === 0;
   const open = plazaPrimaryProps(props.primaryId, "post-open");
   const filters: readonly PostFilter[] = ["all", "mine"];
 
@@ -189,10 +190,10 @@ export function PlazaPostsTab(props: PlazaPostsTabProps) {
             </li>
           ))}
       </ul>
-      {showEmpty ? (
+      {showQuickCompose ? (
         <div className="flex flex-col gap-3 px-3 py-4" data-testid="plaza-posts-empty-atelier">
           <div className="flex flex-col gap-1">
-            <p className="text-sm font-medium text-fg">{pc("posts.empty")}</p>
+            {showEmptyCopy ? <p className="text-sm font-medium text-fg">{pc("posts.empty")}</p> : null}
             <p className="text-xs text-fg-2">{pc("posts.quickAreas")}</p>
           </div>
           <div className="grid grid-cols-2 gap-2">
@@ -218,16 +219,19 @@ export function PlazaPostsTab(props: PlazaPostsTabProps) {
                       className="aspect-video w-full object-cover"
                     />
                   </div>
-                  <span className="flex items-center gap-1.5 px-2 py-2 text-xs font-semibold text-fg">
-                    <span aria-hidden="true" className="h-3 w-1 shrink-0 rounded-full" style={{ backgroundColor: pigment }} />
-                    {createElement(PLAZA_GUILD_ICONS[zoneId], {
-                      size: 13,
-                      strokeWidth: 1.6,
-                      "aria-hidden": true,
-                      className: "shrink-0 text-fg-2",
-                    })}
-                    <span className="truncate">{zoneLabel(zoneId)}</span>
-                  </span>
+                  <div className="flex flex-col gap-0.5 px-2 py-2">
+                    <span className="flex items-center gap-1.5 text-xs font-semibold text-fg">
+                      <span aria-hidden="true" className="h-3 w-1 shrink-0 rounded-full" style={{ backgroundColor: pigment }} />
+                      {createElement(PLAZA_GUILD_ICONS[zoneId], {
+                        size: 13,
+                        strokeWidth: 1.6,
+                        "aria-hidden": true,
+                        className: "shrink-0 text-fg-2",
+                      })}
+                      <span className="truncate">{zoneLabel(zoneId)}</span>
+                    </span>
+                    <span className="truncate text-[11px] text-fg-3">{pc(roomArt.craftSummaryKey)}</span>
+                  </div>
                 </button>
               );
             })}

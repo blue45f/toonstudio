@@ -541,7 +541,6 @@ export function VirtualSpaceSidePanelContent(props: VirtualSpaceSidePanelContent
     case "settings":
       return (
         <StudioVirtualSpacePanelGate active>
-          <SpaceAtmosphereSettings value={atmosphere} localOnly={connectivityLocalOnly} onChange={changeAtmosphere} />
           <StudioVirtualSpaceEnvironmentPanel
             value={preferences.environmentPreference}
             artStyle={artStyle}
@@ -549,6 +548,7 @@ export function VirtualSpaceSidePanelContent(props: VirtualSpaceSidePanelContent
             spaceTheme={preferences.spaceTheme}
             onSpaceThemeChange={preferences.selectSpaceTheme}
           />
+          <SpaceAtmosphereSettings value={atmosphere} localOnly={connectivityLocalOnly} onChange={changeAtmosphere} />
           {/* 0~24시 시간대 태양 고도·실내등 디머 패널 */}
           <StudioVirtualSpaceLightingPanel
             fixtures={lighting.lightFixtures}

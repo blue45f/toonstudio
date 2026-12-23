@@ -43,18 +43,18 @@ export interface Office2dRoomArtSpec {
 export const OFFICE2D_ROOM_ART_SPECS: Readonly<Record<string, Office2dRoomArtSpec>> = Object.freeze({
   "hq-story-room": {
     roomId: "hq-story-room",
-    backdropUrl: "/assets/virtual-studio/studio-art-v14/rooms/tarot-story-oracle-pavilion.webp",
+    backdropUrl: "/brand/atelier-plaza-rooms/room-story-directing.webp",
     propUrl: "/assets/virtual-studio/studio-art-v10/props/lofi-bookshelf-lounge.webp",
     workstationId: "nb-cowork-tarot-pavilion",
-    badgeKo: "🔮 세계관·콘티 오라클",
-    badgeEn: "Story Oracle",
+    badgeKo: "📋 시나리오·콘티 보드룸",
+    badgeEn: "Story & Storyboard Room",
     sfxKo: "번뜩—!! 💡",
     sfxEn: "EUREKA—!! 💡",
     accent: "#f59e0b",
   },
   "hq-ink-bay": {
     roomId: "hq-ink-bay",
-    backdropUrl: "/assets/virtual-studio/studio-art-v11/themes/seoul-editorial-hq.webp",
+    backdropUrl: "/brand/atelier-plaza-rooms/room-character-art.webp",
     propUrl: "/assets/virtual-studio/studio-art-v13/props/dual-cintiq-critique-pod.webp",
     workstationId: "nb-plaza-cintiq-pod",
     badgeKo: "✒️ 듀얼 신티크 펜선 포드",
@@ -65,32 +65,32 @@ export const OFFICE2D_ROOM_ART_SPECS: Readonly<Record<string, Office2dRoomArtSpe
   },
   "hq-color-lab": {
     roomId: "hq-color-lab",
-    backdropUrl: "/assets/virtual-studio/studio-art-v11/themes/cyber-neon-lab.webp",
+    backdropUrl: "/brand/atelier-plaza-rooms/room-coloring-vfx.webp",
     propUrl: "/assets/virtual-studio/studio-art-v10/props/cintiq-drawing-desk.webp",
     workstationId: "nb-studio-main-cintiq",
-    badgeKo: "🎨 HDR 컬러·역광 랩",
-    badgeEn: "HDR Color Lab",
+    badgeKo: "🎨 채색·조명 캘리브레이션 랩",
+    badgeEn: "Color Calibration Lab",
     sfxKo: "채색 ON 🎨",
     sfxEn: "COLOR ON 🎨",
     accent: "#0d9488",
   },
   "hq-bg3d-lab": {
     roomId: "hq-bg3d-lab",
-    backdropUrl: "/assets/virtual-studio/studio-art-v13/themes/abyssal-bioluminescent-worldlab.webp",
+    backdropUrl: "/brand/atelier-plaza-rooms/room-bg3d-rigging.webp",
     propUrl: "/assets/virtual-studio/studio-art-v13/props/blender-hologram-stage-table.webp",
     workstationId: "nb-plaza-hologram-table",
-    badgeKo: "🧊 3D 배경 홀로그램 턴테이블",
-    badgeEn: "3D Hologram Stage",
+    badgeKo: "🧊 배경·3D 레이아웃 랩",
+    badgeEn: "Background & 3D Lab",
     sfxKo: "위이잉— 🧊",
     sfxEn: "RENDER— 🧊",
     accent: "#fbbf24",
   },
   "hq-reference-library": {
     roomId: "hq-reference-library",
-    backdropUrl: "/assets/virtual-studio/studio-art-v13/themes/magic-academy-astral-library.webp",
+    backdropUrl: "/brand/atelier-editorial/hero-sunlit-atelier.webp",
     workstationId: "nb-cafe-lofi-storyhouse",
-    badgeKo: "📚 아스트랄 설정 도서관",
-    badgeEn: "Reference Library",
+    badgeKo: "📚 작화 레퍼런스·설정 자료실",
+    badgeEn: "Reference & Setting Library",
     sfxKo: "사락— 📖",
     sfxEn: "FLIP— 📖",
     accent: "#0ea5e9",
@@ -107,11 +107,11 @@ export const OFFICE2D_ROOM_ART_SPECS: Readonly<Record<string, Office2dRoomArtSpe
   },
   "hq-lettering-desk": {
     roomId: "hq-lettering-desk",
-    backdropUrl: "/assets/virtual-studio/studio-art-v13/themes/dolby-sound-dubbing-studio.webp",
+    backdropUrl: "/brand/atelier-plaza-rooms/room-lettering-global.webp",
     propUrl: "/assets/virtual-studio/studio-art-v13/props/webtoon-sound-foley-booth.webp",
     workstationId: "nb-plaza-foley-booth",
-    badgeKo: "🎧 의성어·폴리 사운드 부스",
-    badgeEn: "SFX & Lettering",
+    badgeKo: "💬 식자·말풍선·효과음 데스크",
+    badgeEn: "Lettering & SFX Desk",
     sfxKo: "콰아앙—!! ⚡",
     sfxEn: "BOOM—!! ⚡",
     accent: "#14b8a6",
@@ -129,10 +129,10 @@ export const OFFICE2D_ROOM_ART_SPECS: Readonly<Record<string, Office2dRoomArtSpe
   },
   "hq-war-room": {
     roomId: "hq-war-room",
-    backdropUrl: "/assets/virtual-studio/studio-art-v12/themes/scifi-orbital-command.webp",
+    backdropUrl: "/brand/atelier-plaza-rooms/room-production-ip.webp",
     workstationId: "nb-talk-ip-boardroom",
-    badgeKo: "📡 마감 칸반 커맨드룸",
-    badgeEn: "Deadline Command",
+    badgeKo: "🗓️ 회차 마감·칸반 상황실",
+    badgeEn: "Episode Deadline Room",
     sfxKo: "컷 전진 🚀",
     sfxEn: "CUT ADVANCE 🚀",
     accent: "#f97316",
@@ -153,8 +153,8 @@ export const OFFICE2D_ROOM_ART_SPECS: Readonly<Record<string, Office2dRoomArtSpe
     backdropUrl: "/assets/virtual-studio/studio-art-v11/themes/lofi-cat-storyhouse.webp",
     propUrl: "/assets/virtual-studio/studio-art-v13/props/deadline-espresso-cat-lounge.webp",
     workstationId: "nb-plaza-espresso-cat-lounge",
-    badgeKo: "☕ 에스프레소 & 캣 라운지",
-    badgeEn: "Espresso Cat Lounge",
+    badgeKo: "☕ 에스프레소 · 아트북 라운지",
+    badgeEn: "Espresso & Artbook Lounge",
     sfxKo: "보글보글 ☕",
     sfxEn: "BREWING ☕",
     accent: "#f59e0b",
@@ -163,8 +163,8 @@ export const OFFICE2D_ROOM_ART_SPECS: Readonly<Record<string, Office2dRoomArtSpe
     roomId: "hq-meeting-room",
     backdropUrl: "/assets/virtual-studio/studio-art-v14/rooms/global-ip-pitch-boardroom.webp",
     workstationId: "nb-talk-ip-boardroom",
-    badgeKo: "🎬 글로벌 IP 피칭 보드룸",
-    badgeEn: "IP Pitch Boardroom",
+    badgeKo: "🎬 작품 기획·주간 회의실",
+    badgeEn: "Series Planning Room",
     sfxKo: "똑똑 · 노크 🔔",
     sfxEn: "KNOCK 🔔",
     accent: "#38bdf8",
@@ -178,7 +178,7 @@ export const OFFICE2D_ROOM_ART_SPECS: Readonly<Record<string, Office2dRoomArtSpe
     badgeEn: "Global Publish Desk",
     sfxKo: "업로드 완료 🎉",
     sfxEn: "PUBLISHED 🎉",
-    accent: "#ec4899",
+    accent: "#d97706",
   },
 });
 
@@ -264,6 +264,24 @@ export function paintOffice2dRoomFloorBackdrops(
     office2dRoundRect(ctx, insetX + 8, insetY + 8, Math.max(24, insetW - 16), Math.max(24, insetH - 16), 11);
     ctx.globalAlpha = 0.12;
     ctx.lineWidth = 1;
+    ctx.stroke();
+    // 테마 악센트 건축 코너 브래킷
+    const arm = 12;
+    ctx.globalAlpha = 0.28;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(insetX + 4, insetY + 4 + arm);
+    ctx.lineTo(insetX + 4, insetY + 4);
+    ctx.lineTo(insetX + 4 + arm, insetY + 4);
+    ctx.moveTo(insetX + insetW - 4 - arm, insetY + 4);
+    ctx.lineTo(insetX + insetW - 4, insetY + 4);
+    ctx.lineTo(insetX + insetW - 4, insetY + 4 + arm);
+    ctx.moveTo(insetX + 4, insetY + insetH - 4 - arm);
+    ctx.lineTo(insetX + 4, insetY + insetH - 4);
+    ctx.lineTo(insetX + 4 + arm, insetY + insetH - 4);
+    ctx.moveTo(insetX + insetW - 4 - arm, insetY + insetH - 4);
+    ctx.lineTo(insetX + insetW - 4, insetY + insetH - 4);
+    ctx.lineTo(insetX + insetW - 4, insetY + insetH - 4 - arm);
     ctx.stroke();
     ctx.restore();
   }

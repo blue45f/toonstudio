@@ -286,4 +286,12 @@ describe("캐릭터 발밑 고리는 표지 모양으로 상태를 가른다(L9)
     fireEvent.click(within(panel).getByRole("button", { name: "노을 빛" }));
     expect(screen.getByTestId("probe-lighting").textContent).toBe("golden");
   });
+
+  it("전신 아바타는 img 태그 없이 CSS 스프라이트(idle/work)와 L9 고리를 함께 렌더링한다", () => {
+    const { container } = render(<PlazaAvatarFigure archetypeId="colorist" pose="work" availability="now" />);
+    expect(container.querySelector("img")).toBeNull();
+    const sprite = container.querySelector("[data-plaza-cast-sprite='colorist']") as HTMLElement | null;
+    expect(sprite?.getAttribute("data-plaza-cast-pose")).toBe("work");
+    expect(sprite?.style.backgroundImage).toContain("colorist-work.webp");
+  });
 });

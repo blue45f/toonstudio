@@ -182,24 +182,92 @@ export function paintOffice2dStudioObjectArt(
   }
   if (sprite === "espresso-bar") {
     ctx.save();
-    // 월넛 카운터
-    office2dRoundRect(ctx, x - width / 2, y - height * 0.55, width, height * 0.55, 5);
-    ctx.fillStyle = "#7c4a2d";
+    const left = x - width / 2;
+    const top = y - height;
+    // 접지 그림자
+    ctx.fillStyle = "rgba(38, 28, 20, 0.22)";
+    office2dRoundRect(ctx, left + 2, y - 9, width - 4, 11, 5);
     ctx.fill();
-    ctx.strokeStyle = "#422414";
+    // 월넛 슬랫 앞면 카운터
+    office2dRoundRect(ctx, left, y - height * 0.56, width, height * 0.52, 5);
+    ctx.fillStyle = "#7b5134";
+    ctx.fill();
+    ctx.strokeStyle = "#2b211a";
+    ctx.lineWidth = 1.8;
+    ctx.stroke();
+    // 수직 우드 루버 결
+    ctx.strokeStyle = "rgba(43, 33, 26, 0.34)";
+    ctx.lineWidth = 1;
+    for (let sx = left + 9; sx < left + width - 7; sx += 8) {
+      ctx.beginPath();
+      ctx.moveTo(sx, y - height * 0.44);
+      ctx.lineTo(sx, y - 5);
+      ctx.stroke();
+    }
+    // 밝은 오크 상판(3/4 상면)
+    office2dRoundRect(ctx, left - 2, y - height * 0.64, width + 4, height * 0.2, 4);
+    ctx.fillStyle = "#dcb88c";
+    ctx.fill();
+    ctx.strokeStyle = "#2b211a";
+    ctx.lineWidth = 1.7;
+    ctx.stroke();
+    // 좌측 크림·황동 듀얼 에스프레소 머신
+    const mW = width * 0.42;
+    const mH = height * 0.4;
+    const mX = left + width * 0.08;
+    const mY = top + height * 0.04;
+    office2dRoundRect(ctx, mX, mY, mW, mH, 4);
+    ctx.fillStyle = "#ece6d8";
+    ctx.fill();
+    ctx.strokeStyle = "#2b211a";
     ctx.lineWidth = 1.6;
     ctx.stroke();
-    // 스틸 에스프레소 머신 + 스팀 컵
-    office2dRoundRect(ctx, x - width * 0.28, y - height, width * 0.56, height * 0.54, 4);
-    ctx.fillStyle = "#d1d5db";
+    ctx.fillStyle = "#2f4f42";
+    ctx.fillRect(mX + 3, mY + mH * 0.48, mW - 6, mH * 0.42);
+    // 황동 압력 게이지 & 포터필터
+    ctx.fillStyle = "#c89347";
+    ctx.beginPath();
+    ctx.arc(mX + mW * 0.5, mY + mH * 0.26, 3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "#2b211a";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(mX + mW * 0.32, mY + mH * 0.66);
+    ctx.lineTo(mX + mW * 0.68, mY + mH * 0.66);
+    ctx.stroke();
+    // 우측 도자기 머그컵 2개 + 유리 페이스트리 클로슈
+    for (const [cx, cy, cupColor] of [
+      [x + width * 0.06, y - height * 0.58, "#faf8f3"],
+      [x + width * 0.18, y - height * 0.56, "#d9b68c"],
+    ] as const) {
+      office2dRoundRect(ctx, cx, cy, 8, 8, 2);
+      ctx.fillStyle = cupColor;
+      ctx.fill();
+      ctx.strokeStyle = "#2b211a";
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+    }
+    // 유리 페이스트리 돔 & 크루아상
+    ctx.fillStyle = "#c6894b";
+    ctx.beginPath();
+    ctx.ellipse(x + width * 0.34, y - height * 0.55, 6.5, 3.6, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "rgba(255, 252, 245, 0.46)";
+    ctx.strokeStyle = "#2b211a";
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.arc(x + width * 0.34, y - height * 0.55, 9, Math.PI, 0);
+    ctx.closePath();
     ctx.fill();
     ctx.stroke();
-    ctx.fillStyle = "#f59e0b";
+    // 잔잔한 커피 김(reducedMotion 존중)
+    const steamShift = reducedMotion ? 0 : Math.sin(time * 2.4) * 1.6;
+    ctx.strokeStyle = "rgba(250, 248, 243, 0.65)";
+    ctx.lineWidth = 1.2;
     ctx.beginPath();
-    ctx.arc(x, y - height * 0.76, 3.2, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = "#fffaf0";
-    ctx.fillRect(x + width * 0.14, y - height * 0.64, 7, 6);
+    ctx.moveTo(x + width * 0.1, y - height * 0.61);
+    ctx.quadraticCurveTo(x + width * 0.1 + steamShift, y - height * 0.72, x + width * 0.1 - steamShift * 0.6, y - height * 0.8);
+    ctx.stroke();
     ctx.restore();
     return true;
   }
@@ -235,42 +303,77 @@ export function paintOffice2dStudioObjectArt(
   }
   if (sprite === "tablet-desk") {
     ctx.save();
-    office2dRoundRect(ctx, x - width / 2, y - height * 0.68, width, height * 0.68, 5);
-    ctx.fillStyle = "#b8895c";
+    const left = x - width / 2;
+    // 접지 그림자 + 원목 책상 본체
+    ctx.fillStyle = "rgba(38, 28, 20, 0.2)";
+    office2dRoundRect(ctx, left + 2, y - 9, width - 4, 10, 4);
     ctx.fill();
-    ctx.strokeStyle = "#5c3d22";
-    ctx.lineWidth = 1.6;
+    office2dRoundRect(ctx, left, y - height * 0.64, width, height * 0.6, 5);
+    ctx.fillStyle = "#b58558";
+    ctx.fill();
+    ctx.strokeStyle = "#2b211a";
+    ctx.lineWidth = 1.7;
     ctx.stroke();
-    // 기울어진 액정 타블렛 화면
-    office2dRoundRect(ctx, x - width * 0.28, y - height * 0.96, width * 0.56, height * 0.48, 4);
-    ctx.fillStyle = "#1e293b";
+    // 오크 상판 하이라이트
+    office2dRoundRect(ctx, left + 2, y - height * 0.64, width - 4, height * 0.2, 3);
+    ctx.fillStyle = "#d8b489";
     ctx.fill();
-    ctx.fillStyle = "#e0f2fe";
-    ctx.fillRect(x - width * 0.23, y - height * 0.9, width * 0.46, height * 0.34);
-    ctx.strokeStyle = "#38bdf8";
-    ctx.lineWidth = 1.2;
-    ctx.strokeRect(x - width * 0.23, y - height * 0.9, width * 0.46, height * 0.34);
+    // 24인치 기울어진 액정 펜 디스플레이 + 웹툰 3컷 가이드
+    office2dRoundRect(ctx, x - width * 0.3, y - height * 0.96, width * 0.6, height * 0.52, 4);
+    ctx.fillStyle = "#26303d";
+    ctx.fill();
+    ctx.strokeStyle = "#2b211a";
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.fillStyle = "#faf8f3";
+    ctx.fillRect(x - width * 0.25, y - height * 0.9, width * 0.5, height * 0.38);
+    ctx.strokeStyle = "#2b211a";
+    ctx.lineWidth = 0.9;
+    ctx.strokeRect(x - width * 0.21, y - height * 0.86, width * 0.42, height * 0.12);
+    ctx.strokeRect(x - width * 0.21, y - height * 0.71, width * 0.2, height * 0.15);
+    ctx.strokeRect(x + width * 0.02, y - height * 0.71, width * 0.19, height * 0.15);
+    // 좌측 단축키 패드 + 우측 펜 꽂이
+    office2dRoundRect(ctx, left + 5, y - height * 0.5, 9, 12, 2);
+    ctx.fillStyle = "#334155";
+    ctx.fill();
+    ctx.fillStyle = "#1f4435";
+    ctx.fillRect(x + width * 0.35, y - height * 0.54, 6, 10);
     ctx.restore();
     return true;
   }
   if (sprite === "pd-review-board") {
     ctx.save();
-    office2dRoundRect(ctx, x - width / 2, y - height, width, height * 0.86, 5);
-    ctx.fillStyle = "#f8fafc";
-    ctx.fill();
-    ctx.strokeStyle = "#1f4435";
-    ctx.lineWidth = 2.2;
-    ctx.stroke();
-    // 3D 원근 투시 가이드 선 + PASS 뱃지
-    ctx.strokeStyle = "#0ea5e9";
-    ctx.lineWidth = 1.2;
-    ctx.strokeRect(x - width * 0.36, y - height * 0.84, width * 0.72, height * 0.48);
+    const left = x - width / 2;
+    // 원목 이젤 다리
+    ctx.strokeStyle = "#5c3d22";
+    ctx.lineWidth = 2.4;
     ctx.beginPath();
-    ctx.moveTo(x - width * 0.36, y - height * 0.84);
-    ctx.lineTo(x + width * 0.36, y - height * 0.36);
+    ctx.moveTo(x - width * 0.26, y - height * 0.14);
+    ctx.lineTo(x - width * 0.32, y - 2);
+    ctx.moveTo(x + width * 0.26, y - height * 0.14);
+    ctx.lineTo(x + width * 0.32, y - 2);
     ctx.stroke();
-    ctx.fillStyle = "#10b981";
-    ctx.fillRect(x - width * 0.24, y - height * 0.28, width * 0.48, 7);
+    // 원목 보드 프레임 + 크림 원고 시트
+    office2dRoundRect(ctx, left, y - height, width, height * 0.86, 5);
+    ctx.fillStyle = "#7b5134";
+    ctx.fill();
+    ctx.strokeStyle = "#2b211a";
+    ctx.lineWidth = 1.7;
+    ctx.stroke();
+    office2dRoundRect(ctx, left + 4, y - height + 4, width - 8, height * 0.74, 3);
+    ctx.fillStyle = "#faf8f3";
+    ctx.fill();
+    // 상단 황동 집게 + 3컷 콘티 교정지 + 승인 도장 바
+    ctx.fillStyle = "#c89347";
+    ctx.fillRect(x - 8, y - height + 1, 16, 5);
+    ctx.strokeStyle = "#2b211a";
+    ctx.lineWidth = 1;
+    ctx.strokeRect(left + 9, y - height * 0.82, width - 18, height * 0.24);
+    ctx.strokeRect(left + 9, y - height * 0.53, (width - 22) * 0.5, height * 0.22);
+    ctx.strokeRect(x + 2, y - height * 0.53, (width - 22) * 0.5, height * 0.22);
+    ctx.fillStyle = "#1f6f54";
+    office2dRoundRect(ctx, x - width * 0.22, y - height * 0.26, width * 0.44, 6.5, 3);
+    ctx.fill();
     ctx.restore();
     return true;
   }

@@ -111,9 +111,11 @@ describe("PlazaPostsTab", () => {
     expect(screen.getByRole("button", { name: "로그인하고 올리기" })).toBeTruthy();
   });
 
-  it("서버가 응답하지 않으면 빈 문구를 섞지 않는다", () => {
+  it("서버가 응답하지 않으면 빈 문구를 섞지 않되 6개 분야 빠른 작성 카드는 유지한다", () => {
     renderTab({ posts: [], liveness: "down" });
     expect(screen.queryByText("아직 올라온 모집이 없어요.")).toBeNull();
+    expect(screen.getByTestId("plaza-posts-empty-atelier")).toBeTruthy();
+    expect(screen.getByTestId("plaza-empty-compose-zone-story-directing")).toBeTruthy();
   });
 
   it("폼 맨 윗줄은 게시판 함께 올리기 선택에 따라 올라가는 곳을 말한다(한 화면에서 정반대 말 0)", () => {

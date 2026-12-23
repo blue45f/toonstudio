@@ -70,4 +70,33 @@ describe("PlazaStageTopBar", () => {
     expect(screen.queryByTestId("plaza-topbar-theme-hanok-atelier")).toBeNull();
     expect(screen.queryByTestId("plaza-topbar-lighting-golden")).toBeNull();
   });
+
+  it("내 캐릭터 원클릭 팝오버에서 8종 아키타입을 전환하고 Escape로 닫는다", () => {
+    const onArchetype = vi.fn();
+    render(
+      <PlazaStageTopBar
+        visualMode="studio"
+        themeId="creator-plaza"
+        lightingId="daylight"
+        archetypeId="line-artist"
+        onChangeVisualMode={vi.fn()}
+        onChangeTheme={vi.fn()}
+        onChangeLighting={vi.fn()}
+        onChangeArchetype={onArchetype}
+      />,
+    );
+
+    const trigger = screen.getByTestId("plaza-topbar-character-btn");
+    fireEvent.click(trigger);
+    expect(screen.getByTestId("plaza-topbar-character-popover")).toBeTruthy();
+
+    fireEvent.click(screen.getByTestId("plaza-topbar-character-opt-cat-mascot"));
+    expect(onArchetype).toHaveBeenCalledWith("cat-mascot");
+    expect(screen.queryByTestId("plaza-topbar-character-popover")).toBeNull();
+
+    fireEvent.click(trigger);
+    expect(screen.getByTestId("plaza-topbar-character-popover")).toBeTruthy();
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByTestId("plaza-topbar-character-popover")).toBeNull();
+  });
 });

@@ -4,7 +4,7 @@
  */
 
 import type { PlazaCopyKey } from "./plaza-copy";
-import type { PlazaStageThemeId, PlazaZoneId } from "./plaza-types";
+import type { PlazaLandmarkId, PlazaStageThemeId, PlazaZoneId } from "./plaza-types";
 
 export interface PlazaZoneRoomArtSpec {
   readonly zoneId: PlazaZoneId;
@@ -73,3 +73,11 @@ export const PLAZA_CURATED_STAGE_THEMES: readonly PlazaQuickThemePreset[] = Obje
   { id: "sunset-rooftop", copyKey: "topbar.themeSunset" },
   { id: "seoul-editorial", copyKey: "topbar.themeEditorial" },
 ]);
+
+/** 광장 중앙 회랑 4대 건축 명소 미니어처 원화(CSS background-image 전용). */
+export const PLAZA_LANDMARK_ART_URLS: Readonly<Record<PlazaLandmarkId, string>> = Object.freeze({
+  "inspiration-fountain": "/brand/atelier-plaza-landmarks/landmark-recruit-fountain.webp",
+  "campfire-coffee": "/brand/atelier-plaza-landmarks/landmark-talk-cafe.webp",
+  "fortune-capsule": "/brand/atelier-plaza-landmarks/landmark-brief-kiosk.webp",
+  "interview-conservatory": "/brand/atelier-plaza-landmarks/landmark-interview-conservatory.webp",
+});
