@@ -167,6 +167,8 @@ function isOverlayTextNode(node: unknown): node is StudioOverlayTextNodeLike {
     typeof candidate.getAbsoluteTransform === "function"
     && typeof candidate.text === "function"
     && typeof candidate.fontSize === "function"
+    // 곡선을 따라 그리는 노드에는 행간이 없다.
+    && typeof candidate.lineHeight === "function"
   );
 }
 

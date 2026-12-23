@@ -57,6 +57,7 @@ import {
   planDialogueVerticalRubyOverlayPlacements,
   readDialogueRubySpans,
 } from "../lettering/studio-dialogue-ruby-layout";
+import { studioDoublePressProps } from "../canvas/studio-double-press";
 import { bubbleBoxBeforeRatio } from "../lettering/studio-bubble-glyph-ratio";
 import { computeTextScaleTransform, readStudioTextBoxStyleFromElement } from "../lettering/studio-text-box-style";
 import { konvaGradientProps } from "./gradient-engine";
@@ -541,9 +542,7 @@ export function StudioKonvaBubbleNode({
       shadowOpacity={bShadowOpacity}
       shadowOffset={bShadowOffset}
       onMouseDown={onSelect}
-      onTap={onSelect}
-      onDblClick={onEdit}
-      onDblTap={onEdit}
+      {...studioDoublePressProps(el.id, onSelect, onEdit)}
       {...bubbleInteractionProps}
     >
       {showCustomShape ? (

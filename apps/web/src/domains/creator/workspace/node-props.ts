@@ -7,6 +7,8 @@
  *
  * Soft-lock: optional onInteractionBegin/End claim live collaboration resources for the gesture.
  */
+import { studioDoublePressProps } from "../canvas/studio-double-press";
+
 import type { StudioKonvaEventLike, StudioNodeLike, StudioPoint2D } from "../canvas/studio-stage-handle-types";
 
 type DragEvt = StudioKonvaEventLike<DragEvent>;
@@ -110,9 +112,7 @@ export function textNodeProps<T>(opts: {
     draggable,
     dragBoundFunc,
     onMouseDown: onSelect,
-    onTap: onSelect,
-    onDblClick: () => onEdit(id),
-    onDblTap: () => onEdit(id),
+    ...studioDoublePressProps(id, onSelect, () => onEdit(id)),
     onDragEnd: (e: DragEvt) => onPatch(id, { x: e.target.x(), y: e.target.y() } as T),
   };
   return withStudioNodeInteractionGuards(base, { onInteractionBegin, onInteractionEnd });

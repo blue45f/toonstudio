@@ -212,6 +212,13 @@ describe("배경 상자와 비율이 있는 글자의 캔버스 편집", () => {
     expect(node.state.text).toBe("고친 대사");
   });
 
+  it("행간이 없는 곡선 글자나 여러 조각으로 그린 글자를 만나도 편집기가 멈추지 않는다", () => {
+    const { lineHeight: _lineHeight, ...curved } = fakeTextNode(typing);
+    open(text, curved);
+    open(text, { find: () => [fakeTextNode(typing), fakeTextNode(typing)] });
+    expect(screen.queryByRole("textbox")).toBeNull();
+  });
+
   it("장평을 줄인 말풍선에서는 줄도 더 넓은 상자에서 나눈다", () => {
     const node = fakeTextNode({ ...typing, lineHeight: 1.25 });
     const el = bubbleEl({ textHorizontalRatio: 80 });
