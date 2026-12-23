@@ -11,6 +11,7 @@ import {
   dimClipEdgeUnder,
   isClipMaskedBeforeEffects,
   joinClipEdge,
+  type ClipBakedEffect,
   type ClipEdgeJoin,
 } from "./clip-edge-convert";
 import type { ClipPlaneGrid } from "./clip-plane";
@@ -22,12 +23,16 @@ const layer = (partial: Partial<ClipLayer> = {}): ClipLayer => clipLayer({ index
 describe("clipMissingEffectNote", () => {
   it("켜진 효과 가운데 옮기지 못한 것만 알린다", () => {
     const { effects } = clipEdgeEffects();
-    const noteOf = (partial: Partial<ClipLayer>, isToned = false) => clipMissingEffectNote(layer(partial), isToned);
+    const noteOf = (partial: Partial<ClipLayer>, baked: ClipBakedEffect = null) => clipMissingEffectNote(layer(partial), baked);
     expect(noteOf({})).toBeNull();
     expect(noteOf({ effects: { ...effects, enabled: [] } })).toBeNull();
     expect(noteOf({ effects: { ...effects, enabled: ["edge", "tone", "line"] } })).toBe("톤·선 추출 효과는 적용하지 않고 원본 그대로 가져왔어요.");
-    expect(noteOf({ effects: { ...effects, enabled: ["edge", "tone", "line"] } }, true)).toBe("선 추출 효과는 적용하지 않고 원본 그대로 가져왔어요.");
-    expect(noteOf({ effects: { ...effects, enabled: ["edge", "tone"] } }, true)).toBeNull();
+    expect(noteOf({ effects: { ...effects, enabled: ["edge", "tone", "line"] } }, "merged")).toBe("선 추출 효과는 적용하지 않고 원본 그대로 가져왔어요.");
+    expect(noteOf({ effects: { ...effects, enabled: ["edge", "tone"] } }, "merged")).toBeNull();
+    expect(noteOf({ effects: { ...effects, enabled: ["water-edge", "texture-map"] } }, "merged")).toBe("텍스처 효과는 적용하지 않고 원본 그대로 가져왔어요.");
+    // 결로 쓰는 레이어에서는 테두리를 옮기지 않는다.
+    expect(noteOf({ effects: { ...effects, enabled: ["edge", "texture-map"] } }, "texture")).toBe("테두리 효과는 적용하지 않고 원본 그대로 가져왔어요.");
+    expect(noteOf({ effects: { ...effects, enabled: ["texture-map"] } }, "texture")).toBeNull();
     expect(noteOf({ effects: { ...effects, enabled: ["water-edge"] } })).toBe("수채 경계 효과는 적용하지 않고 원본 그대로 가져왔어요.");
     expect(noteOf(clipEdgeEffects({ width: Number.NaN }))).toBe("테두리 효과는 적용하지 않고 원본 그대로 가져왔어요.");
     expect(noteOf({ effects: null })).toBe("레이어 효과의 설정을 읽지 못해 효과 없이 가져왔어요.");

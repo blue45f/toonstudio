@@ -56,16 +56,17 @@ function previewedColor({ r, g, b }: ClipRgb, preview: ClipPreviewColor): ClipRg
 export function clipLayerEdge({ effects, expressionColor, previewColor }: Pick<ClipLayer, "effects" | "expressionColor" | "previewColor">): ClipEdge | null {
   const edge = effects?.edge ?? null;
   if (effects === null || edge === null || !effects.enabled.includes("edge") || !(edge.width >= 0)) return null;
-  const isLineArt = effects.enabled.includes("line");
+  // 톤을 켠 레이어의 테두리는 망점처럼 딱 자른다.
+  const isToned = effects.enabled.includes("tone");
   const isStoredMonochrome = expressionColor?.mode === "monochrome";
   const isShownMonochrome = previewColor?.mode === "monochrome";
-  const followsOpacity = edge.followsOpacity && !isLineArt && !isStoredMonochrome && !isShownMonochrome;
+  const followsOpacity = edge.followsOpacity && !isToned && !isStoredMonochrome && !isShownMonochrome;
   return {
     width: Math.min(CLIP_EDGE_MAX_WIDTH, edge.width),
     color: previewColor === null ? edge.color : previewedColor(edge.color, previewColor),
     followsOpacity,
-    isAliased: !followsOpacity && (isLineArt || isStoredMonochrome || isShownMonochrome || !edge.antiAlias),
-    followsPreviewColor: edge.followsPreviewColor && previewColor !== null && !isLineArt,
+    isAliased: !followsOpacity && (isToned || isStoredMonochrome || isShownMonochrome || !edge.antiAlias),
+    followsPreviewColor: edge.followsPreviewColor && previewColor !== null && !isToned,
   };
 }
 

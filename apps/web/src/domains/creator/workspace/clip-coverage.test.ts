@@ -23,7 +23,7 @@ const still: ClipTimelineTransform = { center: { x: 0, y: 0 }, position: { x: 0,
 
 const coverageOf = (layers: readonly ClipLayer[], source: Partial<ClipCoverageSource> = {}): ClipCoverage => {
   const shared = { layers, canvas: { width: WIDTH, height: 1 }, mediaByLayerIndex: new Map(), needsCanvas: () => false, pace: async () => {}, ...source };
-  return createClipCoverage({ scale: 1, artOf: () => undefined, frameOf: () => undefined, inkShareOf: () => 1, isJoined: () => false, homeOf: () => undefined, hasPaper: true, pictures: createClipPictures(shared), ...shared });
+  return createClipCoverage({ scale: 1, artOf: () => undefined, frameOf: () => undefined, inkShareOf: () => 1, isOverlay: () => false, isJoined: () => false, homeOf: () => undefined, hasPaper: true, pictures: createClipPictures(shared), ...shared });
 };
 
 /** 칸마다의 값을 0~9로 줄인 글자(9가 255). 가리는 것이 없으면 "없음". */

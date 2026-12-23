@@ -30,11 +30,17 @@ export const CLIP_EDGE_NOTE = {
   blended: "합성 모드가 걸린 레이어여서, 테두리와 그림이 겹친 곳의 색이 원본과 다를 수 있어요.",
 } as const;
 
-/** 레이어 효과 가운데 옮기지 못한 것을 알릴 말. 없으면 null이다. `isToned`는 톤을 옮기는지다(`clip-tone-convert.ts`). */
-export function clipMissingEffectNote(layer: Pick<ClipLayer, "effectsAttached" | "effects" | "expressionColor" | "previewColor">, isToned: boolean): string | null {
+/** 레이어의 그림을 화소마다 바꿔 옮기는 방법: 톤이나 수채 경계를 합치거나(`merged`), 오버레이 텍스처의 결로 쓴다(`texture`). 없으면 null이다. */
+export type ClipBakedEffect = "merged" | "texture" | null;
+
+/** 레이어 효과 가운데 옮기지 못한 것을 알릴 말. 없으면 null이다. */
+export function clipMissingEffectNote(layer: Pick<ClipLayer, "effectsAttached" | "effects" | "expressionColor" | "previewColor">, baked: ClipBakedEffect): string | null {
   if (!layer.effectsAttached) return null;
   if (layer.effects === null) return "레이어 효과의 설정을 읽지 못해 효과 없이 가져왔어요.";
-  const missing = layer.effects.enabled.filter((kind) => (kind === "edge" ? clipLayerEdge(layer) === null : kind !== "tone" || !isToned));
+  const missing = layer.effects.enabled.filter((kind) => {
+    if (baked === "texture") return kind !== "texture-map";
+    return kind === "edge" ? clipLayerEdge(layer) === null : baked === null || (kind !== "tone" && kind !== "water-edge");
+  });
   return missing.length === 0 ? null : `${missing.map(clipLayerEffectKindName).join("·")} 효과는 적용하지 않고 원본 그대로 가져왔어요.`;
 }
 
@@ -44,9 +50,9 @@ export function clipShownEdge(layers: readonly ClipLayer[], layer: ClipLayer): C
   return edge === null ? null : { ...edge, color: mapClipColor(edge.color, clipOuterColors(layers, layer)) };
 }
 
-/** 마스크로 자른 그림에 테두리를 두르거나 톤을 거는지. 그러면 마스크는 테두리와 망점을 자르지 않는다. */
-export function isClipMaskedBeforeEffects(layer: ClipLayer, isToned: boolean): boolean {
-  return layer.masksBeforeEffects && layer.mask?.enabled === true && (isToned || clipLayerEdge(layer) !== null);
+/** 마스크로 자른 그림에 효과를 거는지. 그러면 마스크는 테두리와 망점과 수채 경계를 자르지 않는다. `isMerged`는 톤이나 수채 경계를 합치는지다. */
+export function isClipMaskedBeforeEffects(layer: ClipLayer, isMerged: boolean): boolean {
+  return layer.masksBeforeEffects && layer.mask?.enabled === true && (isMerged || clipLayerEdge(layer) !== null);
 }
 
 /** 테두리의 바깥이 그림의 둘레에서 떨어진 거리(캔버스 px). */

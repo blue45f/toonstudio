@@ -197,17 +197,18 @@ describe("clipLayerEdge", () => {
     expect(clipLayerEdge(source({ width: 1e9 }))!.width).toBe(CLIP_EDGE_MAX_WIDTH);
   });
 
-  it("모노크롬 그림, 모노크롬 미리보기, 선 추출, 안티에일리어싱 끄기는 딱 자른 테두리가 된다", () => {
+  it("모노크롬 그림, 모노크롬 미리보기, 톤, 안티에일리어싱 끄기는 딱 자른 테두리가 된다. 선 추출은 상관없다", () => {
     const isAliased = (value: EdgeSource): boolean => clipLayerEdge(value)!.isAliased;
     expect(isAliased(source({}, ["edge"], stored("gray")))).toBe(false);
     expect(isAliased(source({}, ["edge"], stored("monochrome")))).toBe(true);
     expect(isAliased(source({}, ["edge"], { previewColor: PREVIEW }))).toBe(true);
     expect(isAliased(source({}, ["edge"], { previewColor: { ...PREVIEW, mode: "gray" } }))).toBe(false);
-    expect(isAliased(source({}, ["edge", "line"]))).toBe(true);
+    expect(isAliased(source({}, ["edge", "tone"]))).toBe(true);
+    expect(isAliased(source({}, ["edge", "line"]))).toBe(false);
     expect(isAliased(source({ antiAlias: false }))).toBe(true);
   });
 
-  it("불투명도를 따르는 설정은 모노크롬이나 선 추출이 아닐 때만 쓰고, 그때는 안티에일리어싱 설정을 보지 않는다", () => {
+  it("불투명도를 따르는 설정은 모노크롬이 아니고 톤도 없을 때만 쓰고, 그때는 안티에일리어싱 설정을 보지 않는다", () => {
     const formOf = (value: EdgeSource) => {
       const { followsOpacity, isAliased } = clipLayerEdge(value)!;
       return [followsOpacity, isAliased];
@@ -216,7 +217,8 @@ describe("clipLayerEdge", () => {
     expect(formOf(source({ followsOpacity: true }, ["edge"], stored("gray")))).toEqual([true, false]);
     expect(formOf(source({ followsOpacity: true }, ["edge"], stored("monochrome")))).toEqual([false, true]);
     expect(formOf(source({ followsOpacity: true }, ["edge"], { previewColor: PREVIEW }))).toEqual([false, true]);
-    expect(formOf(source({ followsOpacity: true }, ["edge", "line"]))).toEqual([false, true]);
+    expect(formOf(source({ followsOpacity: true }, ["edge", "tone"]))).toEqual([false, true]);
+    expect(formOf(source({ followsOpacity: true }, ["edge", "line"]))).toEqual([true, false]);
   });
 
   it("표현색 미리보기는 테두리의 색을 바꾸고, 저장된 표현색은 바꾸지 않는다", () => {
@@ -232,11 +234,12 @@ describe("clipLayerEdge", () => {
     expect(colorOf(stored("monochrome"))).toEqual({ r: 10, g: 200, b: 30 });
   });
 
-  it("표현색 미리보기를 건 그림에 두르는 것은 그 설정과 미리보기가 모두 켜지고 선 추출이 꺼졌을 때뿐이다", () => {
+  it("표현색 미리보기를 건 그림에 두르는 것은 그 설정과 미리보기가 모두 켜지고 톤이 꺼졌을 때뿐이다", () => {
     const follows = (value: EdgeSource): boolean => clipLayerEdge(value)!.followsPreviewColor;
     expect(follows(source({ followsPreviewColor: true }, ["edge"], { previewColor: PREVIEW }))).toBe(true);
     expect(follows(source({ followsPreviewColor: false }, ["edge"], { previewColor: PREVIEW }))).toBe(false);
     expect(follows(source({ followsPreviewColor: true }))).toBe(false);
-    expect(follows(source({ followsPreviewColor: true }, ["edge", "line"], { previewColor: PREVIEW }))).toBe(false);
+    expect(follows(source({ followsPreviewColor: true }, ["edge", "tone"], { previewColor: PREVIEW }))).toBe(false);
+    expect(follows(source({ followsPreviewColor: true }, ["edge", "line"], { previewColor: PREVIEW }))).toBe(true);
   });
 });
