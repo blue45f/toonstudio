@@ -120,7 +120,7 @@ export function useProjectRestoreSlice({
     setAiProvenance, setMaster, setPublicationAnalytics, setReferenceBoard, setReleaseSchedule, master,
     setStudioComments, activePageIndex, activePage, autosaveDocumentLeaseRef, autosaveOpfsSessionRef,
     autosaveSqliteStoreRef, autosaveLeadershipGuardRef, activePageMutationLocked, collaborationLockMessage,
-    pendingStrokeCommitsRef, drawingRef, drawingPointerTransportRef, flushPendingStrokeCommitsRef
+    pendingStrokeCommitsRef, drawingRef, drawingPointerTransportRef, flushPendingStrokeCommitsRef, settleAdvancedFillRef
   } = editorNavigationCrdtSlice;
   const {
     ensureSharedDocumentAvailableForExport, setWebtoonTheme, setAutoActionsOpen, autoActionSet,
@@ -619,10 +619,13 @@ export function useProjectRestoreSlice({
     workId, remixId, currentPageId, title, isMobile, projectArchiveBusy, sharedDocumentRevision: sharedDocument?.revision ?? null,
     projectDocumentSessionScopeKey: studioProjectDocumentSessionScopeKey, revisionProjectGenerationRef: studioRevisionProjectGenerationRef,
     projectDocumentSessionRef: studioProjectDocumentSessionRef, ensureSharedDocumentAvailableForExport, ensureProjectBackupAvailable,
-    prepareDocumentForExport: async () => (await loadStudioCaptureReadinessRuntime()).flushStudioDocumentInkForExport({
-      drawingRef, drawingPointerTransportRef, pendingStrokeCommitsRef,
-      flushPendingStrokes: () => flushSync(() => flushPendingStrokeCommitsRef.current()),
-    }),
+    prepareDocumentForExport: async () => {
+      flushSync(() => settleAdvancedFillRef.current(false));
+      return (await loadStudioCaptureReadinessRuntime()).flushStudioDocumentInkForExport({
+        drawingRef, drawingPointerTransportRef, pendingStrokeCommitsRef,
+        flushPendingStrokes: () => flushSync(() => flushPendingStrokeCommitsRef.current()),
+      });
+    },
     currentStudioProjectSnapshot, filterMaskSurfaceArchiveDependencies, loadStudioReleaseScheduleRuntime,
     normalizeStudioPublicationAnalyticsDeferred, captureStudioMutationTicket, canApplyStudioMutation, applyStudioProjectSnapshot,
     applyStudioProjectSnapshotWithPreparedDocuments, requestStudioVrmProjectArchiveUseContext, setProjectArchiveBusy, setProjectArchiveStatus,

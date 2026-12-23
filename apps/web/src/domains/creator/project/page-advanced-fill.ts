@@ -1,4 +1,4 @@
-import { useEffect, type Dispatch, type MutableRefObject, type SetStateAction } from "react";
+import { useEffect, useRef, type Dispatch, type MutableRefObject, type SetStateAction } from "react";
 
 
 import type { StudioAdvancedFillPreview } from "../fill/advanced-fill-preview";
@@ -115,6 +115,8 @@ export interface StudioAdvancedFillContext extends StudioAdvancedFillRunRefs {
     SetStateAction<StudioAdvancedFillVirtualTarget | null>
   >;
   readonly setAdvancedFillStatus: Dispatch<SetStateAction<string | null>>;
+  /** 적용하지 않은 채우기를 원고에 넣는다. `keepFilling`이면 그 색 레이어에서 이어서 칠한다. */
+  readonly settleAdvancedFill: (keepFilling: boolean) => void;
   readonly advancedFillAutoArmTargetRef: MutableRefObject<{
     targetId: string;
     status: string;
@@ -149,6 +151,7 @@ export function useStudioAdvancedFill(ctx: StudioAdvancedFillContext): void {
     setAdvancedFillPreview,
     setAdvancedFillVirtualTarget,
     setAdvancedFillStatus,
+    settleAdvancedFill,
     advancedFillRunIdRef,
     advancedFillAbortRef,
     advancedFillTapGestureRef,
@@ -160,9 +163,14 @@ export function useStudioAdvancedFill(ctx: StudioAdvancedFillContext): void {
     advancedFillColorRef,
     advancedFillVirtualReferenceRef,
   } = ctx;
+  /** 계산하는 동안 다음 색을 골랐다. 계산이 끝나면 앞의 색을 원고에 넣는다. */
+  const settleWhenDoneRef = useRef(false);
   useEffect(() => {
     void activePageId;
     void selectedId;
+    // 다른 것을 고르면 아래에서 미리보기를 치운다. 채운 색은 먼저 원고에 넣는다.
+    settleAdvancedFill(false);
+    settleWhenDoneRef.current = false;
     const pendingAutoArm = takeStudioAdvancedFillAutoArmTarget(advancedFillAutoArmTargetRef);
     invalidateStudioAdvancedFillRun({
       advancedFillRunIdRef,
@@ -212,6 +220,7 @@ export function useStudioAdvancedFill(ctx: StudioAdvancedFillContext): void {
     setAdvancedFillPreview,
     setAdvancedFillStatus,
     setAdvancedFillVirtualTarget,
+    settleAdvancedFill,
   ]);
   useEffect(() => {
     if (tool === "select" || (!advancedFillActive && !advancedFillBusy && !advancedFillPreview)) return;
@@ -268,35 +277,15 @@ export function useStudioAdvancedFill(ctx: StudioAdvancedFillContext): void {
   ]);
   useEffect(() => {
     if (!syncStudioAdvancedFillColor(advancedFillColorRef, color)) return;
-    if (!advancedFillBusy && !advancedFillPreview) return;
-    invalidateStudioAdvancedFillRun({
-      advancedFillRunIdRef,
-      advancedFillAbortRef,
-      advancedFillTapGestureRef,
-      advancedFillTapPayloadRef,
-      advancedFillLassoDragRef,
-      advancedFillColorDropRef,
-      advancedFillTouchPanRef,
-    });
-    setAdvancedFillBusy(false);
-    setAdvancedFillPreview(null);
-    setAdvancedFillStatus("채우기 색이 바뀌어 이전 미리보기를 취소했어요. 캔버스를 다시 탭하세요.");
-  }, [
-    color,
-    advancedFillBusy,
-    advancedFillPreview,
-    advancedFillAbortRef,
-    advancedFillColorRef,
-    advancedFillColorDropRef,
-    advancedFillLassoDragRef,
-    advancedFillRunIdRef,
-    advancedFillTapGestureRef,
-    advancedFillTapPayloadRef,
-    advancedFillTouchPanRef,
-    setAdvancedFillBusy,
-    setAdvancedFillPreview,
-    setAdvancedFillStatus,
-  ]);
+    // 다음 색을 고른 것이다. 앞에서 칠한 색은 남긴다. 아직 계산하고 있으면 끝난 뒤에 넣는다.
+    if (advancedFillAbortRef.current || advancedFillBusy) settleWhenDoneRef.current = true;
+    else settleAdvancedFill(true);
+  }, [color, advancedFillAbortRef, advancedFillBusy, advancedFillColorRef, settleAdvancedFill]);
+  useEffect(() => {
+    if (advancedFillBusy || !settleWhenDoneRef.current) return;
+    settleWhenDoneRef.current = false;
+    settleAdvancedFill(true);
+  }, [advancedFillBusy, settleAdvancedFill]);
   useEffect(
     () => () => {
       abortStudioAdvancedFillOnUnmount({

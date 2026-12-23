@@ -105,7 +105,7 @@ export function useDrawingSessionSlice({
     canApplyStudioMutation, studioRevisionProjectGenerationRef, pagesHiRef, pagesHistoryRef, pages,
     currentPageIdRef, master, masterEditMode, masterEditModeRef, endLiveResourceEdit, pageEditLocked,
     activeSurfaceReviewLocked, pendingStrokeCommitsRef, drawingRef, drawingPointerTransportRef,
-    flushPendingStrokeCommitsRef
+    flushPendingStrokeCommitsRef, settleAdvancedFillRef
   } = editorNavigationCrdtSlice;
   const {
     elements, groups, activeElementsRef, activeGroupsRef, activeSurfaceReviewLockedRef,
@@ -114,7 +114,7 @@ export function useDrawingSessionSlice({
   const { isMobile, cancelPendingMobileSheet, openInspectorRoute } = workspacePanelsSlice;
   const {
     revokeStudioRasterHandoffRef, lifecycleMasterStrokeRecoveryRef, recoverActiveStrokeOnUnmountRef, tool,
-    setTool, primaryToolActivatedRef, marqueeIds, selectedIdRef
+    setTool, primaryToolActivatedRef, marqueeIds, selectedIdRef, setSelectedId, setMarqueeIds
   } = workspacePersistenceSlice;
   const {
     toolOperationMemoryTouchedRef, toolOperationMemoryRef, lastQueuedToolOperationMemoryRef, color,
@@ -155,8 +155,9 @@ export function useDrawingSessionSlice({
   const { resetLiveDraftDirectFlags } = liveDraftFlushSlice;
   const { clearDraftPreview } = deferredStrokeCommitSlice;
   const {
-    setAdvancedFillActive, advancedFillBusy, setAdvancedFillBusy, advancedFillSettings,
+    advancedFillActive, setAdvancedFillActive, advancedFillBusy, setAdvancedFillBusy, advancedFillSettings,
     setAdvancedFillSettingsState, advancedFillSettingsRef, advancedFillUserRevisionRef, advancedFillPreview,
+    advancedFillPreviewRef, advancedFillAutoArmTargetRef,
     setAdvancedFillPreview, setAdvancedFillVirtualTarget, advancedFillVirtualTarget, setAdvancedFillStatus,
     advancedFillRunIdRef, advancedFillAbortRef, advancedFillApplyingRef, advancedFillColorDropRef,
     advancedFillColorDropPreviewBusyRef, advancedFillColorDropPreviewToleranceRef,
@@ -183,9 +184,12 @@ export function useDrawingSessionSlice({
     return forwardSlots.runQuickShapeTick(...args);
   }
 
-  function applyAdvancedFillPreview() {
-    const preview = advancedFillPreview;
-    if (!preview) return;
+  const applyAdvancedFillPreview = () => settleAdvancedFill(true);
+  /** 미리보기를 원고에 넣는다. 다음 작업으로 넘어갈 때도 불러서 채운 색을 잃지 않게 한다. */
+  function settleAdvancedFill(keepFilling: boolean) {
+    const preview = advancedFillPreviewRef.current;
+    if (!preview || advancedFillApplyingRef.current) return;
+    advancedFillPreviewRef.current = null;
     if (preview.virtualTarget) {
       const vectorInput = currentAdvancedFillVectorInput();
       const currentPlan = planStudioAdvancedFillVectorTarget(vectorInput);
@@ -230,12 +234,19 @@ export function useDrawingSessionSlice({
       } finally {
         advancedFillApplyingRef.current = false;
       }
+      const status = "벡터 선화 아래에 채색 레이어를 추가했어요. 실행 취소 한 번으로 되돌릴 수 있어요.";
       setAdvancedFillPreview(null);
       setAdvancedFillVirtualTarget(null);
       advancedFillVirtualReferenceRef.current = null;
       setAdvancedFillActive(false);
-      setAdvancedFillStatus("벡터 선화 아래에 채색 레이어를 추가했어요. 실행 취소 한 번으로 되돌릴 수 있어요.");
+      setAdvancedFillStatus(status);
       setError(null);
+      if (keepFilling && advancedFillActive && advancedFillSettings.continuousFill) {
+        // 방금 만든 색 레이어를 골라 이어서 칠한다. 고른 것이 바뀌면 `useStudioAdvancedFill`이 채우기를 다시 켠다.
+        advancedFillAutoArmTargetRef.current = { targetId: materialized.id, status };
+        setMarqueeIds([]);
+        setSelectedId(materialized.id);
+      }
       return;
     }
     const current = activeElementsRef.current.find((element) => element.id === preview.targetId);
@@ -472,6 +483,8 @@ export function useDrawingSessionSlice({
     nextDrawMode?: DrawMode,
     selectionWillReplaceToolSnapshot = false, source: "command" | "launch" = "command",
   ) {
+    // 이어서 그으면 원고가 바뀌어 적용하지 않은 채우기가 사라진다. 붓을 들 때 먼저 넣는다.
+    if (nextTool === "draw") settleAdvancedFill(false);
     // 기본 도구 전이의 단일 정본이므로, "무엇을 마지막으로 썼는가"의 기록도 여기 한 곳이다.
     primaryToolActivatedRef.current = true;
     if (source === "command") persistStudioPrimaryTool(nextTool);
@@ -620,6 +633,7 @@ export function useDrawingSessionSlice({
   forwardSlots.activatePrimaryCanvasTool = activatePrimaryCanvasTool;
   forwardSlots.discardDrawingPointerSession = discardDrawingPointerSession;
   forwardSlots.hasActiveDrawingPointerSession = hasActiveDrawingPointerSession;
+  settleAdvancedFillRef.current = settleAdvancedFill;
   return {
     applyAdvancedFillPreview, runAdvancedFillAt, runAdvancedFillLassoPath, runAdvancedFillColorDropCommit,
     previewAdvancedFillColorDrop, cancelAdvancedFillColorDropPreview, applyCropToSelectedImage,

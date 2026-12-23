@@ -70,7 +70,7 @@ export function useFillSelectionStateSlice({
 }: FillSelectionStateSliceDeps) {
   const {
     setError, setAppSettingsPersistenceState, captureStudioMutationTicket, canApplyStudioMutation,
-    currentPageId, currentPageIdRef, masterEditMode, activePage
+    currentPageId, currentPageIdRef, masterEditMode, activePage, settleAdvancedFillRef
   } = editorNavigationCrdtSlice;
   const { activeElementsRef, isLatestLayerContentMutationLocked } = artboardMacroSlice;
   const { tool, selectedId, selectedIdRef } = workspacePersistenceSlice;
@@ -159,6 +159,7 @@ export function useFillSelectionStateSlice({
       cancelled = true;
     };
   }, [setAppSettingsPersistenceState]);
+  const settleAdvancedFill = useCallback((keepFilling: boolean) => settleAdvancedFillRef.current(keepFilling), [settleAdvancedFillRef]);
   // 고급 채우기 무효화/정리 effect — studio-page-advanced-fill 훅으로 추출.
   // 상태·setter·ref 는 위에서 페이지가 소유하고(핫패스 제스처 소유권 검사와 명령 경로가 안정
   // 참조를 요구한다), 훅은 그 안정 참조로 동일한 effect 계약만 수행한다.
@@ -175,6 +176,7 @@ export function useFillSelectionStateSlice({
     setAdvancedFillPreview,
     setAdvancedFillVirtualTarget,
     setAdvancedFillStatus,
+    settleAdvancedFill,
     advancedFillRunIdRef,
     advancedFillAbortRef,
     advancedFillTapGestureRef,

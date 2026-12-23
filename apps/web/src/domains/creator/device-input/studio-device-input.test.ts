@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { isStudioTransparentColorActive, setStudioTransparentColorActive } from "../brush/studio-transparent-color-store";
 import { isStudioEyedropperHeld } from "../drawing/studio-held-eyedropper";
 import { studioActionKeyPress } from "../shortcuts/studio-action-key-press";
+import { defaultStudioAppSettings } from "../studio-app-settings";
 import { buildStudioShortcutHandler, type StudioShortcutHandlerContext } from "../studio-page-shortcut-dispatcher";
 import { createPixelSelectionHistory } from "../studio-pixel-selection-history";
 import type { DrawMode, Tool } from "../workspace/editor-tool-model";
@@ -22,7 +23,15 @@ import {
 } from "./studio-device-input-settings";
 import { listenStudioDeviceKeys, listenStudioGamepads, listenStudioMidi } from "./studio-device-input-source";
 import { attachStudioDeviceInput, type StudioDeviceInputHost } from "./studio-device-input-editor";
-import { holdStudioTool, studioArmedToolShortcut, type StudioArmedTools, type StudioHeldToolEditor } from "./studio-held-tool";
+import {
+  holdStudioTool,
+  rememberStudioTool,
+  studioArmedToolShortcut,
+  studioToolComesBack,
+  studioToolShortcut,
+  type StudioArmedTools,
+  type StudioHeldToolEditor,
+} from "./studio-held-tool";
 
 const key = (type: "keydown" | "keyup", code: string, init: KeyboardEventInit = {}) =>
   new KeyboardEvent(type, { key: code, code, bubbles: true, cancelable: true, ...init });
@@ -390,6 +399,7 @@ describe("누르는 동안만 쓰는 도구", () => {
       armed: { ...nothingArmed, ...armed },
       activate: (next, mode) => { now.tool = next; if (mode) now.drawMode = mode; setStudioTransparentColorActive(false); log.push(`${next} ${mode ?? ""}`.trim()); },
       activateHand: () => { now.tool = "hand"; log.push("hand"); },
+      otherToolActive: false,
       eyedropperActive: false,
       setEyedropperActive: (active) => { log.push(`eyedropper ${active}`); },
       setHandHeld: (held) => { log.push(`space ${held}`); },
@@ -408,6 +418,32 @@ describe("누르는 동안만 쓰는 도구", () => {
     const { editor, log, run } = heldEditor(tool, drawMode, armed);
     holdStudioTool("hold-eraser", () => editor, run)();
     expect(log).toEqual(expected);
+  });
+
+  it.each([
+    ["select", "pen", "select", "pen"],
+    ["select", "eraser", "select", "eraser"],
+    ["select", "pen", "draw", "eraser"],
+    ["draw", "pen", "select", "pen"],
+    ["draw", "eraser", "draw", "pen"],
+    ["hand", "pen", "select", "pen"],
+    ["hand", "pen", "draw", "eraser"],
+  ] as const)("%s·%s로 돌아올 때, 화면이 다시 그려지기 전에 도구를 두 번 바꿔도 끝이 맞다(누르던 도구 %s·%s)", (tool, drawMode, heldTool, heldMode) => {
+    // 편집기의 도구 바꾸기는 화면에 그려진 도구와 비교해, 같으면 아무것도 하지 않는다.
+    let shown: { tool: Tool; drawMode: DrawMode } = { tool, drawMode };
+    const next = { ...shown };
+    const { editor } = heldEditor(tool, drawMode);
+    const live: StudioHeldToolEditor = {
+      ...editor,
+      currentTool: () => shown,
+      activate: (to, mode) => { if (to !== shown.tool) next.tool = to; if (to === "draw" && mode) next.drawMode = mode; },
+      activateHand: () => { next.tool = "hand"; },
+    };
+    const back = rememberStudioTool(() => live, () => undefined);
+    shown = { tool: heldTool, drawMode: heldMode };
+    Object.assign(next, shown);
+    back();
+    expect(next).toEqual({ tool, drawMode });
   });
 
   it("투명색으로 칠하던 중이면 돌아온 뒤에도 투명색이다", () => {
@@ -452,17 +488,66 @@ describe("누르는 동안만 쓰는 도구", () => {
     expect(studioArmedToolShortcut({ ...nothingArmed, pixelTool: "ellipse", pixelForceCircle: true })).toBe("tool-marquee-circle");
     expect(studioArmedToolShortcut({ ...nothingArmed, pixelTool: "wand" })).toBeNull();
   });
+
+  it("지금 쓰는 도구의 단축키와, 그 도구로 돌아올 수 있는지를 안다", () => {
+    const shortcut = (...args: Parameters<typeof heldEditor>) => studioToolShortcut(heldEditor(...args).editor);
+    expect(shortcut("draw", "pen")).toBe("tool-pen");
+    expect(shortcut("draw", "eraser")).toBe("tool-eraser");
+    expect(shortcut("draw", "shape")).toBeNull();
+    expect(shortcut("select", "eraser")).toBe("tool-select");
+    expect(shortcut("select", "pen", { smudgeActive: true })).toBe("tool-blend");
+    expect(shortcut("select", "pen", { pixelTool: "wand" })).toBeNull();
+    const { editor } = heldEditor("select", "pen");
+    expect(studioToolShortcut({ ...editor, eyedropperActive: true })).toBe("tool-eyedropper");
+    expect(studioToolComesBack(heldEditor("draw", "shape").editor)).toBe(true);
+    expect(studioToolComesBack(heldEditor("select", "pen", { pixelTool: "wand" }).editor)).toBe(false);
+    expect(studioToolComesBack({ ...editor, otherToolActive: true })).toBe(false);
+    expect(studioToolShortcut({ ...editor, otherToolActive: true })).toBeNull();
+  });
 });
 
 describe("편집기 연결", () => {
+  const editorHost = (host: Partial<StudioDeviceInputHost>): StudioDeviceInputHost => ({
+    pressShortcut: () => undefined, currentTool: () => ({ tool: "draw", drawMode: "pen" }), armed: nothingArmed, otherToolActive: false,
+    activate: () => undefined, activateHand: () => undefined, eyedropperActive: false, setEyedropperActive: () => undefined,
+    setHandHeld: () => undefined, scrollBy: () => undefined, strokeActive: () => false, calculating: () => false,
+    settings: defaultStudioAppSettings, onCanvas: () => false,
+    ...host,
+  });
+
+  it("도구 단축키를 누르고 있다가 떼면 쓰던 붓으로 돌아오고, 설정을 끄면 돌아오지 않는다", async () => {
+    let drawMode: DrawMode = "pen";
+    const settings = defaultStudioAppSettings();
+    const host = editorHost({
+      currentTool: () => ({ tool: "draw", drawMode }),
+      activate: (_tool, mode) => { drawMode = mode ?? drawMode; },
+      settings: () => settings,
+    });
+    const stop = attachStudioDeviceInput(window, () => host);
+    const editor = (event: KeyboardEvent) => { if (event.code === "KeyE") drawMode = "eraser"; };
+    window.addEventListener("keydown", editor);
+    const holdEraser = async () => {
+      document.body.dispatchEvent(key("keydown", "KeyE", { key: "e" }));
+      expect(drawMode).toBe("eraser");
+      const up = key("keyup", "KeyE", { key: "e" });
+      Object.defineProperty(up, "timeStamp", { value: up.timeStamp + 700 });
+      document.body.dispatchEvent(up);
+      await frames();
+    };
+    await holdEraser();
+    expect(drawMode).toBe("pen");
+    settings.other.holdToolKeys = false;
+    await holdEraser();
+    expect(drawMode).toBe("eraser");
+    window.removeEventListener("keydown", editor);
+    stop();
+  });
+
   it("다른 탭에서 바꾼 설정을 바로 따르고, 글자를 입력하는 동안에는 키를 그대로 넘긴다", () => {
     const log: string[] = [];
-    const host: StudioDeviceInputHost = {
+    const host = editorHost({
       pressShortcut: (_press, shortcuts) => { log.push(...Object.entries(shortcuts).filter(([, chord]) => chord).map(([action]) => action)); },
-      currentTool: () => ({ tool: "draw", drawMode: "pen" }), armed: nothingArmed,
-      activate: () => undefined, activateHand: () => undefined, eyedropperActive: false, setEyedropperActive: () => undefined,
-      setHandHeld: () => undefined, scrollBy: () => undefined, strokeActive: () => false,
-    };
+    });
     const stop = attachStudioDeviceInput(window, () => host);
     document.body.dispatchEvent(key("keydown", "F14"));
     document.body.dispatchEvent(key("keyup", "F14"));

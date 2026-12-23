@@ -369,6 +369,8 @@ export function useEditorNavigationCrdtSlice({ props, forwardSlots }: EditorNavi
   // 마지막 획 후 짧은 유휴(또는 강제 플러시)에 한 번의 React 커밋으로 동기화한다.
   // 연속 스트로크가 커밋 렌더(수백 ms)에 절대 막히지 않는다 — 필기감의 구조적 핵심.
   const flushPendingStrokeCommitsRef = useRef<() => boolean>(() => true);
+  /** 적용하지 않은 채우기를 원고에 넣는다. true를 주면 그 색 레이어에서 이어서 칠한다. */
+  const settleAdvancedFillRef = useRef<(keepFilling: boolean) => void>(() => undefined);
   const setCurrentPageId = useCallback((next: Parameters<typeof setCurrentPageIdState>[0]): boolean => {
     const currentPage = currentPageIdRef.current;
     const nextPageId = typeof next === "function" ? next(currentPage) : next;
@@ -388,6 +390,7 @@ export function useEditorNavigationCrdtSlice({ props, forwardSlots }: EditorNavi
         );
         return false;
       }
+      settleAdvancedFillRef.current(false);
     }
     currentPageIdRef.current = nextPageId;
     setCurrentPageIdState(nextPageId);
@@ -686,7 +689,7 @@ export function useEditorNavigationCrdtSlice({ props, forwardSlots }: EditorNavi
     collaborationRoleLabel, setSnapEnabled, snapEnabled, setShowGrid, showGrid, gridSize, setGridSize,
     setShowRulers, showRulers, setShowAlignmentGuides, showAlignmentGuides, forceRightPanelOpen,
     setForceRightPanelOpen, pendingStrokeCommitsRef, drawingRef, drawingPointerTransportRef,
-    flushPendingStrokeCommitsRef
+    flushPendingStrokeCommitsRef, settleAdvancedFillRef
   } as const;
 }
 

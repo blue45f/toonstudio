@@ -226,6 +226,8 @@ export type StudioAppSettings = {
   other: {
     pressureCurve: number;
     reduceMotion: boolean;
+    /** 도구 단축키를 누르고 있는 동안만 그 도구를 쓰고, 떼면 쓰던 도구로 돌아간다. */
+    holdToolKeys: boolean;
   };
 };
 
@@ -313,6 +315,7 @@ export function defaultStudioAppSettings(): StudioAppSettings {
       reduceMotion: typeof window !== "undefined" && typeof window.matchMedia === "function"
         ? window.matchMedia("(prefers-reduced-motion: reduce)").matches
         : false,
+      holdToolKeys: true,
     },
   };
 }
@@ -644,6 +647,7 @@ export function normalizeStudioAppSettings(value?: unknown): StudioAppSettings {
     other: {
       pressureCurve: asNum(other.pressureCurve, defaults.other.pressureCurve, 0.35, 2.5),
       reduceMotion: asBool(other.reduceMotion, defaults.other.reduceMotion),
+      holdToolKeys: asBool(other.holdToolKeys, defaults.other.holdToolKeys),
     },
   };
 }

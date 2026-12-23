@@ -30,6 +30,7 @@ import {
   type GeminiLocalizationLanguage,
   type GeminiSingleCheckResult,
 } from "./gemini-cache-batch-engine";
+import { readWrittenText } from "../text-import/read-written-text";
 
 const BTN_SECONDARY =
   "inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-panel px-3.5 text-xs font-bold text-fg transition-[background-color,border-color,color,transform] duration-150 hover:bg-raised enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none";
@@ -76,16 +77,6 @@ function triggerTextFileDownload(filename: string, content: string, mimeType: st
   } finally {
     globalThis.setTimeout(() => URL.revokeObjectURL(objectUrl), 10_000);
   }
-}
-
-async function readUploadedTextFile(file: File): Promise<string> {
-  if (typeof file.text === "function") return file.text();
-  return new Promise<string>((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(typeof reader.result === "string" ? reader.result : "");
-    reader.onerror = () => reject(new Error("file-read-failed"));
-    reader.readAsText(file, "utf-8");
-  });
 }
 
 /**
@@ -167,7 +158,7 @@ export function GeminiCacheBatchWorkbench() {
     event.target.value = "";
     if (!file) return;
     try {
-      const content = await readUploadedTextFile(file);
+      const content = await readWrittenText(file);
       if (!content.trim()) {
         setStatusMessage(t("선택한 파일에 텍스트가 없어요.", "Selected file has no readable text."));
         return;
