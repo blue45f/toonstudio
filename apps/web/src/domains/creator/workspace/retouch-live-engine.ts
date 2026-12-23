@@ -2,15 +2,10 @@
 
 import { createWetMixStrokeSession, warmWetMixModel } from "../brush/studio-wet-mix";
 import { createDodgeBurnStrokeSession } from "./dodge-burn";
-import {
-  RETOUCH_LIVE_MAX_DABS,
-  type RetouchLiveFrame,
-  type RetouchLiveRequest,
-  type RetouchLiveTool,
-} from "./retouch-live-protocol";
+import { RETOUCH_MOST_DABS, type RetouchDabPoint } from "./retouch-dab-path";
 import { createSmudgeStrokeSession } from "./smudge";
 
-import type { RetouchDabPoint } from "./retouch-dab-path";
+import type { RetouchLiveFrame, RetouchLiveRequest, RetouchLiveTool } from "./retouch-live-protocol";
 import type { RetouchDirtyRect, RetouchStrokeSession, RetouchStrokeSessionOptions } from "./retouch-stroke-session";
 
 interface OpenImage {
@@ -122,7 +117,7 @@ export function createRetouchLiveEngine(): (request: RetouchLiveRequest) => Reto
     if (!image) return null;
     if (request.type === "begin") {
       const tiles = keepTouchedTiles(image);
-      const options = { dabLimit: RETOUCH_LIVE_MAX_DABS, beforeDab: tiles.keep };
+      const options = { dabLimit: RETOUCH_MOST_DABS, beforeDab: tiles.keep };
       active = {
         stroke: request.stroke, margin: request.margin,
         session: beginSession(image, request.tool, options), undo: tiles.restore,

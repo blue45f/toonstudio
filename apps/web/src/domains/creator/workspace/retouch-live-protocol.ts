@@ -49,6 +49,3 @@ export interface RetouchLiveFrame {
 }
 
 export type RetouchLiveWorkerResponse = RetouchLiveFrame | { readonly type: "failure"; readonly message: string };
-
-/** 한 획이 찍을 수 있는 도장 수. 긋는 동안에는 새 도장만 계산하므로 한 번에 굽는 경로보다 훨씬 길게 허용한다. */
-export const RETOUCH_LIVE_MAX_DABS = 100_000;

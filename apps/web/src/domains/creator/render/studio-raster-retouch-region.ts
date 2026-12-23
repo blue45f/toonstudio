@@ -27,9 +27,10 @@ function finitePositiveInteger(value: number): number {
  * Returns an image-clamped, end-exclusive rectangle covering every brush footprint.
  *
  * The two-pixel halo covers the engines' floor/ceil, rounded source sampling, and fractional dab
- * centres. A region is deliberately a little conservative: correctness at the region boundary is
- * more important than shaving a handful of pixels, while its area still scales with the stroke
- * instead of the complete page.
+ * centres. Smudge also reads a little past the bends of its path, so it must pass `smudgeReadMargin`. A
+ * region is deliberately a little conservative: correctness at the region boundary is more important
+ * than shaving a handful of pixels, while its area still scales with the stroke instead of the
+ * complete page.
  */
 export function planStudioRasterRetouchRegion(
   points: readonly StudioRasterRetouchPoint[],

@@ -1,14 +1,17 @@
 #!/usr/bin/env node
 /**
- * Wasm64 Wave 실연결 AST 감사 CLI (`scripts/audit-wasm64-live-wiring.mjs`).
+ * WASM 묶음 실연결 감사 CLI (`scripts/audit-wasm64-live-wiring.mjs`).
  *
- * 실제 Vite 엔트리포인트(`apps/web/src/app/main.tsx`)에서 출발해 TypeScript AST
- * (`ts.preProcessFile`)로 정적 + 동적 import 그래프를 추적하고, `wasm64-wave*`
- * 디렉터리별 실제 도달 가능 등급을 분류한다.
+ * 실제 Vite 엔트리포인트(`apps/web/src/app/main.tsx`)에서 출발해 TypeScript 파서로 정적 import, 동적 import,
+ * Worker 모듈(`new Worker(new URL("./x.worker.ts", import.meta.url))`)을 따라가고, `domains/creator/wasm64/` 아래 폴더(묶음)마다
+ * 실제 도달 가능 등급을 분류한다. 묶음의 예전 이름은 `wasm64-wave<번호>-<이름>`이었다. JSON 필드와 옵션의 wave 는 그 이름을
+ * 쓰던 때의 것을 그대로 둔 것이다.
  *
- * - Tier A: Hub(`studio-supergap-runtime-hub`)를 제외해도 실제 에디터·익스포트·브러시·프로덕션 경로에서 도달 가능
- * - Tier B: Hub 경유로만 도달 가능
+ * - Tier A: 허브(`runtime-loopback-extensions`)를 제외해도 실제 에디터·익스포트·브러시·프로덕션 경로에서 도달 가능
+ * - Tier B: 허브 경유로만 도달 가능
  * - Tier C: 저장소에 존재하지만 `main.tsx` 기준 런타임 도달 호출자 0건
+ *
+ * 묶음이나 허브의 폴더를 찾지 못하면 실패한다. 묶음 폴더가 옮겨지면 0개로, 허브가 옮겨지면 모두 Tier A로 잘못 세기 때문이다.
  *
  * 사용법:
  *   node scripts/audit-wasm64-live-wiring.mjs [--json] [--min-tier-a <n>] [--verbose]
@@ -25,7 +28,7 @@ import ts from "typescript";
 const DEFAULT_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const DEFAULT_ENTRY = "apps/web/src/app/main.tsx";
 const DEFAULT_HUB_DIR = "apps/web/src/domains/creator/runtime-loopback-extensions";
-const DEFAULT_WAVES_DIR = "apps/web/src/domains/creator";
+const DEFAULT_WAVES_DIR = "apps/web/src/domains/creator/wasm64";
 
 const CODE_EXTENSIONS = [".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs"];
 const CODE_EXTENSION_SET = new Set(CODE_EXTENSIONS);
@@ -37,7 +40,6 @@ const ASSET_EXTENSION_SET = new Set([
 ]);
 const DECLARATION_PATTERN = /\.d\.[cm]?ts$/u;
 const TEST_FILE_PATTERN = /(?:\.test|\.spec)\.[cm]?[jt]sx?$/u;
-const WAVE_DIR_PATTERN = /^wasm64-wave(\d+)(?:-|$)/u;
 
 const USAGE = [
   "사용법: node scripts/audit-wasm64-live-wiring.mjs [--json] [--min-tier-a <n>] [--verbose]",
@@ -53,16 +55,6 @@ function toPosix(value) {
 function compareText(left, right) {
   if (left < right) return -1;
   return left > right ? 1 : 0;
-}
-
-function waveSortKey(dirName) {
-  const match = WAVE_DIR_PATTERN.exec(dirName);
-  return match ? Number.parseInt(match[1], 10) : Number.MAX_SAFE_INTEGER;
-}
-
-function compareWaveDirNames(left, right) {
-  const diff = waveSortKey(left) - waveSortKey(right);
-  return diff !== 0 ? diff : compareText(left, right);
 }
 
 function isUnderDir(filePosix, dirPosix) {
@@ -151,9 +143,31 @@ function isTypeOnlyReferenceAt(sourceText, specifierPos) {
 }
 
 /**
- * `ts.preProcessFile` 기반으로 단일 모듈의 정적 + 동적 런타임 import 지정자를 추출한다.
+ * Vite 가 따로 묶는 Worker 모듈의 지정자: `new Worker(new URL("./x.worker.ts", import.meta.url))`. import 문이 아니라서
+ * `ts.preProcessFile`에 나오지 않는다.
  */
-export function extractModuleImportSpecifiers(sourceText) {
+function extractModuleUrlSpecifiers(sourceText, fileName) {
+  if (!sourceText.includes("import.meta.url") || !/\bnew\s+URL\b/u.test(sourceText)) return [];
+  const source = ts.createSourceFile(fileName, sourceText, ts.ScriptTarget.Latest);
+  const specifiers = [];
+  const visit = (node) => {
+    if (ts.isNewExpression(node) && /^(?:(?:globalThis|window|self)\.)?(?:Worker|SharedWorker)$/u.test(node.expression.getText(source))) {
+      const url = node.arguments?.[0];
+      if (url && ts.isNewExpression(url) && url.expression.getText(source) === "URL" && url.arguments?.length === 2) {
+        const [target, base] = url.arguments;
+        if (ts.isStringLiteralLike(target) && base.getText(source) === "import.meta.url") specifiers.push(target.text);
+      }
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(source);
+  return specifiers;
+}
+
+/**
+ * 단일 모듈의 정적 import, 동적 import, Worker 모듈의 런타임 지정자를 추출한다.
+ */
+export function extractModuleImportSpecifiers(sourceText, fileName = "module.ts") {
   const preProcessed = ts.preProcessFile(sourceText, true, true);
   const runtimeSpecifiers = new Set();
   let typeOnlySkippedCount = 0;
@@ -167,6 +181,7 @@ export function extractModuleImportSpecifiers(sourceText) {
     }
     runtimeSpecifiers.add(specifier);
   }
+  for (const specifier of extractModuleUrlSpecifiers(sourceText, fileName)) runtimeSpecifiers.add(specifier);
 
   return {
     specifiers: [...runtimeSpecifiers],
@@ -291,14 +306,13 @@ function createFastModuleResolver(root) {
 
 function listWaveDirectories(realRoot, wavesDirPosix) {
   const absDir = path.join(realRoot, wavesDirPosix);
-  if (!fs.existsSync(absDir)) {
-    throw new Error(`Wave 탐색 경로를 찾을 수 없어요: ${wavesDirPosix}`);
+  const names = fs.existsSync(absDir)
+    ? fs.readdirSync(absDir, { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => entry.name)
+    : [];
+  if (names.length === 0) {
+    throw new Error(`묶음 폴더를 하나도 찾지 못했어요: ${wavesDirPosix} (폴더를 옮겼다면 DEFAULT_WAVES_DIR 나 --waves-dir 를 고치세요)`);
   }
-  return fs
-    .readdirSync(absDir, { withFileTypes: true })
-    .filter((entry) => entry.isDirectory() && entry.name.startsWith("wasm64-wave"))
-    .map((entry) => entry.name)
-    .sort(compareWaveDirNames);
+  return names.sort(compareText);
 }
 
 function reconstructShortestPath(parentMap, targetFile) {
@@ -312,7 +326,7 @@ function reconstructShortestPath(parentMap, targetFile) {
 
 /**
  * 실제 엔트리포인트로부터 전체 도달 그래프 및 Hub 제외 도달 그래프를 구축해
- * 모든 `wasm64-wave*` 디렉터리를 Tier A / Tier B / Tier C로 분류한다.
+ * 모든 묶음 폴더를 Tier A / Tier B / Tier C로 분류한다.
  */
 export function auditWaveLiveWiring(rawOptions = {}) {
   const startedMs = performance.now();
@@ -326,6 +340,10 @@ export function auditWaveLiveWiring(rawOptions = {}) {
   if (!fs.existsSync(absEntry)) {
     throw new Error(`엔트리포인트 파일을 찾을 수 없어요: ${entry} (--root 또는 --entry 경로를 확인하세요)`);
   }
+  if (!fs.existsSync(path.join(realRoot, hubDir))) {
+    throw new Error(`허브 폴더를 찾을 수 없어요: ${hubDir} (폴더를 옮겼다면 DEFAULT_HUB_DIR 나 --hub-dir 를 고치세요)`);
+  }
+  const waveDirs = listWaveDirectories(realRoot, wavesDir);
 
   const edgeCache = new Map();
   let totalTypeOnlySkipped = 0;
@@ -334,7 +352,7 @@ export function auditWaveLiveWiring(rawOptions = {}) {
     const cached = edgeCache.get(filePosix);
     if (cached !== undefined) return cached;
     const text = fs.readFileSync(path.join(realRoot, filePosix), "utf8");
-    const { specifiers, typeOnlySkippedCount } = extractModuleImportSpecifiers(text);
+    const { specifiers, typeOnlySkippedCount } = extractModuleImportSpecifiers(text, filePosix);
     totalTypeOnlySkipped += typeOnlySkippedCount;
     const resolved = [];
     const seen = new Set();
@@ -379,7 +397,6 @@ export function auditWaveLiveWiring(rawOptions = {}) {
   const fullGraph = runBfs(false);
   const nonHubGraph = runBfs(true);
 
-  const waveDirs = listWaveDirectories(realRoot, wavesDir);
   const wavesPrefix = `${wavesDir}/`;
   const waveResults = [];
   const tierAWaves = [];
@@ -444,7 +461,8 @@ export function auditWaveLiveWiring(rawOptions = {}) {
 
     waveResults.push({
       waveDir,
-      waveNumber: waveSortKey(waveDir) === Number.MAX_SAFE_INTEGER ? null : waveSortKey(waveDir),
+      // 이전 JSON 소비자와의 호환성: 새 묶음 이름에는 번호가 없다.
+      waveNumber: null,
       tier,
       reachedModuleCount: tier === "A" ? nonHubReachedFiles.length : fullReachedFiles.length,
       directImporters,
@@ -483,9 +501,9 @@ export function auditWaveLiveWiring(rawOptions = {}) {
 function formatHumanReport(report, options) {
   const { summary, graphStats } = report;
   const lines = [
-    `Wasm64 Wave 실연결 AST 감사 완료 (${String(report.elapsedMs)}ms)`,
-    `  엔트리: ${report.entry} (전체 도달 ${String(graphStats.fullReachableModules)}모듈 · Hub 제외 ${String(graphStats.nonHubReachableModules)}모듈)`,
-    `  분류 합계 (${String(summary.totalWaves)}개 Wave): Tier A(실전 직접 연결) ${String(summary.tierA)}개 · Tier B(Hub 경유) ${String(summary.tierB)}개 · Tier C(미연결) ${String(summary.tierC)}개`,
+    `WASM 묶음 실연결 감사 완료 (${String(report.elapsedMs)}ms)`,
+    `  엔트리: ${report.entry} (전체 도달 ${String(graphStats.fullReachableModules)}모듈 · 허브 제외 ${String(graphStats.nonHubReachableModules)}모듈)`,
+    `  분류 합계 (${String(summary.totalWaves)}개 묶음): Tier A(실전 직접 연결) ${String(summary.tierA)}개 · Tier B(허브 경유) ${String(summary.tierB)}개 · Tier C(미연결) ${String(summary.tierC)}개`,
   ];
 
   if (report.tiers.tierA.length > 0) {
@@ -496,7 +514,7 @@ function formatHumanReport(report, options) {
   }
 
   if (options.verbose && report.tiers.tierB.length > 0) {
-    lines.push("", `Tier B Hub 경유 (${String(report.tiers.tierB.length)}개):`);
+    lines.push("", `Tier B 허브 경유 (${String(report.tiers.tierB.length)}개):`);
     for (const name of report.tiers.tierB) lines.push(`  - ${name}`);
   }
   if (options.verbose && report.tiers.tierC.length > 0) {
@@ -533,7 +551,7 @@ export function main(argv = process.argv.slice(2), { log = console.log, error = 
 
     if (!gatePassed) {
       error(
-        `회귀 게이트 실패: Tier A 실연결 Wave 수(${String(report.summary.tierA)})가 ` +
+        `회귀 게이트 실패: Tier A 실연결 묶음 수(${String(report.summary.tierA)})가 ` +
           `최소 기준(--min-tier-a ${String(options.minTierA)})보다 적어요. ` +
           `상세 확인: node scripts/audit-wasm64-live-wiring.mjs --verbose`,
       );

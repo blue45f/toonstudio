@@ -9,6 +9,7 @@ import {
   loadStudioRetouchSourceImage,
   studioRetouchSourceDimensions,
 } from "./retouch-browser";
+import { smudgeReadMargin } from "./smudge-path";
 import { runStudioSmudgeWorker } from "./smudge-worker-client";
 
 import type { SelPoint } from "../studio-selection-tools";
@@ -69,7 +70,8 @@ export async function smudgeStrokeImage(
   });
 
   const radiusPx = Number.isFinite(radiusNorm) ? Math.max(1, radiusNorm * w) : 1;
-  const region = planStudioRasterRetouchRegion(pixelPoints, radiusPx, w, h);
+  if (!planStudioRasterRetouchRegion(pixelPoints, radiusPx, w, h)) return src; // 그림에 닿지 않았다.
+  const region = planStudioRasterRetouchRegion(pixelPoints, radiusPx, w, h, smudgeReadMargin(radiusPx));
   if (!region) return src;
   const imageData = ctx.getImageData(region.x, region.y, region.width, region.height);
   const regionPoints = translateStudioRasterRetouchPoints(pixelPoints, region);

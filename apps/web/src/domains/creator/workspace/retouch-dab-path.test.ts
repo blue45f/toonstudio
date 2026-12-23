@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { createRetouchDabPath } from "./retouch-dab-path";
-import { resampleSmudgePath, type SmudgePixelPoint } from "./smudge-path";
+import type { SmudgePixelPoint } from "./smudge-path";
 
 /** 멈춘 구간과 아주 짧은 구간이 섞인 구불구불한 획. */
 function wander(count: number, seed: number): SmudgePixelPoint[] {
@@ -17,13 +17,46 @@ function wander(count: number, seed: number): SmudgePixelPoint[] {
   return points;
 }
 
+/** 획 전체를 한 번에 보고 구한 자리: 획을 따라 step 마다 하나, 마지막 점에 하나. 멈춘 구간에는 찍지 않는다. */
+function evenlySpaced(points: readonly SmudgePixelPoint[], step: number): SmudgePixelPoint[] {
+  const spots = [points[0]!];
+  let from = points[0]!, carried = 0;
+  for (const to of points.slice(1)) {
+    const length = Math.hypot(to.x - from.x, to.y - from.y);
+    if (length === 0) continue;
+    let travelled = step - carried;
+    for (; travelled <= length; travelled += step) {
+      const t = travelled / length;
+      spots.push({ x: from.x + (to.x - from.x) * t, y: from.y + (to.y - from.y) * t });
+    }
+    carried = length - (travelled - step);
+    from = to;
+  }
+  const last = spots.at(-1)!, end = points.at(-1)!;
+  if (last.x !== end.x || last.y !== end.y) spots.push(end);
+  return spots;
+}
+
 describe("점이 오는 대로 구하는 도장 자리", () => {
   it.each([[1, 5.6], [2, 5.6], [60, 5.6], [60, 0.7], [60, 90]])("점 %s개, 간격 %s: 나눠 넣어도 한 번에 구한 것과 같다", (count, step) => {
     const points = wander(count, 7);
     const path = createRetouchDabPath(step, 2000);
     for (let index = 0; index < points.length; index += 1 + (index % 3)) path.extend(points.slice(index, index + 1 + (index % 3)));
     path.end();
-    expect(path.dabs.map(({ x, y }) => ({ x, y }))).toEqual(resampleSmudgePath(points, step));
+    expect(path.dabs.map(({ x, y }) => ({ x, y }))).toEqual(evenlySpaced(points, step));
+  });
+
+  it("획을 따라 고르게 찍는다", () => {
+    const path = createRetouchDabPath(2.5, 2000);
+    path.extend([{ x: 0, y: 0 }, { x: 6, y: 8 }]);
+    expect(path.dabs.map(({ x, y }) => [Number(x.toFixed(6)), Number(y.toFixed(6))])).toEqual([[0, 0], [1.5, 2], [3, 4], [4.5, 6], [6, 8]]);
+  });
+
+  it("멈춘 구간에는 겹쳐 찍지 않는다", () => {
+    const path = createRetouchDabPath(3, 2000);
+    path.extend([{ x: 0, y: 0 }, { x: 0, y: 0 }, { x: 0, y: 0 }, { x: 10, y: 0 }]);
+    path.end();
+    expect(path.dabs.map(({ x }) => x)).toEqual([0, 3, 6, 9, 10]);
   });
 
   it("끝점 도장은 획이 끝날 때만 더해지고, 그전까지 나온 자리는 바뀌지 않는다", () => {

@@ -95,7 +95,6 @@ export {
   tryWasmLiquifyFieldInPlace,
   tryWasmRasterAdjustmentInPlace,
   tryWasmScanFloodRegionMask,
-  tryWasmSmudgeStrokeInPlace,
   tryWasmStabilizeStrokeSamples,
   warmStudioWasmDrawingToolsRuntime,
   type StudioWasmDrawingToolsTelemetry,

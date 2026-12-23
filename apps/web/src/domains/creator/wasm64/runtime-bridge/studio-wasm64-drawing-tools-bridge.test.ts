@@ -13,7 +13,6 @@ import { scanFloodRegionMask } from "../../workspace/flood-fill";
 import { applyHealCloneDabs } from "../../workspace/heal-clone";
 import { applyLiquifyDisplacement, buildLiquifyDisplacementField } from "../../studio-liquify";
 import { delaunayTriangulate } from "../../workspace/puppet-warp";
-import { smudgeStroke } from "../../workspace/smudge";
 import {
   attachStudioWasmDrawingToolsFromBytes,
   getStudioWasmDrawingToolsTelemetry,
@@ -73,26 +72,7 @@ describe("Studio 프로 드로잉 툴 Native wasm64(memory64) 실런타임 통�
     const maskJs = scanFloodRegionMask(base, w, h, 4, 4, 45);
     expect(Array.from(maskWasm)).toEqual(Array.from(maskJs));
 
-    // 2. Smudge stroke
-    const smudgeWasmImg = { width: w, height: h, data: new Uint8ClampedArray(base) };
-    const smudgeJsImg = { width: w, height: h, data: new Uint8ClampedArray(base) };
-    setStudioWasmDrawingToolsAccelerationEnabled(true);
-    smudgeStroke(smudgeWasmImg.data, w, h, [{ x: 3, y: 3 }, { x: 11, y: 10 }], 4, 0.65, {
-      hardness: 0.5,
-      fingerPaintColor: { r: 220, g: 40, b: 80, a: 255 },
-      fingerPaintAmount: 0.35,
-    });
-    setStudioWasmDrawingToolsAccelerationEnabled(false);
-    smudgeStroke(smudgeJsImg.data, w, h, [{ x: 3, y: 3 }, { x: 11, y: 10 }], 4, 0.65, {
-      hardness: 0.5,
-      fingerPaintColor: { r: 220, g: 40, b: 80, a: 255 },
-      fingerPaintAmount: 0.35,
-    });
-    for (let i = 0; i < base.length; i += 1) {
-      expect(Math.abs(smudgeWasmImg.data[i]! - smudgeJsImg.data[i]!)).toBeLessThanOrEqual(1);
-    }
-
-    // 3. Dodge / Burn stroke
+    // 2. Dodge / Burn stroke
     const dodgeWasmImg = { width: w, height: h, data: new Uint8ClampedArray(base) };
     const dodgeJsImg = { width: w, height: h, data: new Uint8ClampedArray(base) };
     setStudioWasmDrawingToolsAccelerationEnabled(true);
@@ -119,7 +99,7 @@ describe("Studio 프로 드로잉 툴 Native wasm64(memory64) 실런타임 통�
       expect(Math.abs(dodgeWasmImg.data[i]! - dodgeJsImg.data[i]!)).toBeLessThanOrEqual(1);
     }
 
-    // 4. Heal / Clone dabs
+    // 3. Heal / Clone dabs
     const healSrc = { width: w, height: h, data: new Uint8ClampedArray(base) };
     const healWasmDst = { width: w, height: h, data: new Uint8ClampedArray(base) };
     const healJsDst = { width: w, height: h, data: new Uint8ClampedArray(base) };
@@ -135,7 +115,7 @@ describe("Studio 프로 드로잉 툴 Native wasm64(memory64) 실런타임 통�
       expect(Math.abs(healWasmDst.data[i]! - healJsDst.data[i]!)).toBeLessThanOrEqual(1);
     }
 
-    // 5. Liquify displacement field rendering
+    // 4. Liquify displacement field rendering
     const field = buildLiquifyDisplacementField(
       [{ x: 4, y: 4 }, { x: 11, y: 10 }],
       5,
@@ -155,7 +135,7 @@ describe("Studio 프로 드로잉 툴 Native wasm64(memory64) 실런타임 통�
       expect(Math.abs(liqWasmDst.data[i]! - liqJsDst.data[i]!)).toBeLessThanOrEqual(1);
     }
 
-    // 6. Puppet Warp 2D Delaunay triangulation
+    // 5. Puppet Warp 2D Delaunay triangulation
     setStudioWasmDrawingToolsAccelerationEnabled(true);
     const trisWasm = delaunayTriangulate([
       { x: 0, y: 0 },
@@ -165,7 +145,7 @@ describe("Studio 프로 드로잉 툴 Native wasm64(memory64) 실런타임 통�
       { x: 8, y: 7 },
     ]);
     expect(trisWasm.length).toBe(4);
-    expect(getStudioWasmDrawingToolsTelemetry().wasmExecCount).toBeGreaterThanOrEqual(6);
+    expect(getStudioWasmDrawingToolsTelemetry().wasmExecCount).toBeGreaterThanOrEqual(5);
   });
 
   it("래스터 보정 10종(3D .cube LUT 포함)이 memory64 경로와 JS 폴백에서 0~1 LSB 이내로 일치한다", async () => {

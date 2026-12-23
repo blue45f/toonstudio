@@ -4,7 +4,8 @@
  * 그림의 픽셀은 Worker가 들고 있고, 여기서는 획마다 캔버스를 하나 만들어 바뀐 네모만 붙인다. 끝난 획의 캔버스는 다시
  * 건드리지 않는다. 그래서 보이던 그대로 저장할 수 있고, 저장하는 동안에도 다음 획을 그 위에 이어 그을 수 있다.
  *
- * 점은 앞에 보낸 것의 답이 온 뒤에 모아서 보낸다. 계산이 느린 붓에서도 보낸 점이 쌓이지 않고, 화면은 늘 가장 최근 것을 보인다.
+ * 점은 앞에 보낸 것의 답이 온 뒤에 모아서 보낸다. 가벼운 붓은 밀린 점을 한꺼번에 따라잡는다. 큰 그림의 큰 붓처럼 계산이 펜보다 느리면
+ * 답이 금방 올 만큼만 나눠 보낸다. 한꺼번에 보내면 답이 갈수록 늦어져 화면이 몇 초씩 멈춘다.
  */
 import { flipNormalizedPoint } from "../studio-magic-wand";
 import { unionRetouchDirtyRect } from "./retouch-stroke-session";
@@ -17,6 +18,11 @@ import type { RetouchDirtyRect } from "./retouch-stroke-session";
 
 /** 이보다 큰 그림은 긋는 동안 보여 주지 않는다. 저장한 그림을 곧바로 다시 보여 주는 캐시의 한도와 같다. */
 export const RETOUCH_LIVE_MAX_PIXELS = 24 * 1024 * 1024;
+
+/** 한 번에 보내는 점은 이만큼(ms) 걸릴 만큼이다. */
+const ANSWER_GOAL_MS = 60;
+/** 붓이 얼마나 느린지 아직 모를 때 보내는 점의 수. */
+const FIRST_POINTS = 8;
 
 export interface RetouchLivePatch {
   readonly image: CanvasImageSource;
@@ -86,6 +92,10 @@ interface StrokeState {
   points: readonly StrokePoint[];
   sent: number;
   lastSent: StrokePoint | null;
+  /** 마지막으로 보낸 때와 점의 수, 그 답으로 잰 점 하나의 시간(ms). */
+  sentAt: number;
+  sentCount: number;
+  pace: number | null;
   margin: number;
   phase: "waiting" | "drawing" | "closed";
   answersDue: number;
@@ -131,12 +141,13 @@ export function openRetouchLiveSurface({ load, flipX, flipY, onPatch, onFailure,
   };
 
   const takeNewPoints = (stroke: StrokeState, { width, height }: OpenImage): Float64Array<ArrayBuffer> => {
-    const fresh = stroke.points.slice(stroke.sent);
+    const most = stroke.pace === null ? FIRST_POINTS : Math.max(1, Math.floor(ANSWER_GOAL_MS / stroke.pace));
+    const fresh = stroke.points.slice(stroke.sent, stroke.sent + most);
+    stroke.sent += fresh.length;
     const last = stroke.points.at(-1);
     // 획의 기록이 꽉 차면 길이는 그대로인 채 마지막 점만 갈아 끼워진다.
     if (fresh.length === 0 && last && last !== stroke.lastSent) fresh.push(last);
-    stroke.sent = stroke.points.length;
-    stroke.lastSent = last ?? null;
+    stroke.lastSent = fresh.at(-1) ?? stroke.lastSent;
     const samples = new Float64Array(fresh.length * 4);
     fresh.forEach((point, index) => {
       const own = flipNormalizedPoint(point, flipX, flipY);
@@ -158,9 +169,11 @@ export function openRetouchLiveSurface({ load, flipX, flipY, onPatch, onFailure,
     const samples = takeNewPoints(stroke, image);
     if (samples.length > 0) {
       stroke.answersDue += 1;
+      stroke.sentAt = performance.now();
+      stroke.sentCount = samples.length / 4;
       worker.postMessage({ type: "points", stroke: stroke.id, samples }, [samples.buffer]);
     }
-    if (stroke.ending) {
+    if (stroke.ending && stroke.sent === stroke.points.length) {
       stroke.phase = "closed";
       stroke.answersDue += 1;
       worker.postMessage({ type: "end", stroke: stroke.id }, []);
@@ -186,6 +199,8 @@ export function openRetouchLiveSurface({ load, flipX, flipY, onPatch, onFailure,
     const stroke = strokes[0];
     if (!stroke || !image || stroke.id !== response.stroke) return; // 취소했거나 앞 그림의 획이다.
     stroke.answersDue -= 1;
+    // 아무것도 칠하지 않은 답은 금방 온다. 그것으로 재면 밀린 점을 한꺼번에 보내게 된다.
+    if (!response.done && response.rect) stroke.pace = (performance.now() - stroke.sentAt) / stroke.sentCount;
     if (response.rect && response.data) draw(stroke, image, response.rect, response.data);
     if (!response.done) { pump(); return; }
     if (stroke.canvas) image.newest = stroke.canvas;
@@ -215,7 +230,7 @@ export function openRetouchLiveSurface({ load, flipX, flipY, onPatch, onFailure,
       let settle: StrokeState["settle"] = () => undefined;
       const result = new Promise<RetouchLiveResult>((resolve) => { settle = resolve; });
       const stroke: StrokeState = {
-        id: nextStrokeId, input, result, settle, points: [], sent: 0, lastSent: null, margin: 0,
+        id: nextStrokeId, input, result, settle, points: [], sent: 0, lastSent: null, sentAt: 0, sentCount: 0, pace: null, margin: 0,
         phase: "waiting", answersDue: 0, ending: false, canvas: null, touched: null,
       };
       nextStrokeId += 1;

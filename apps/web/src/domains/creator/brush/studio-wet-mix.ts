@@ -128,10 +128,9 @@ export const WET_MIX_WETNESS_DEFAULT = 55;
 export const WET_MIX_PICKUP_RANGE = { min: 0, max: 100, step: 1 } as const;
 export const WET_MIX_PICKUP_DEFAULT = 45;
 
-// 리샘플 간격 = radiusPx * 이 비율(SMUDGE_STEP_RATIO/DODGE_BURN_STEP_RATIO 와 동일값 — 도장
-// 겹침 밀도 통일).
+// 리샘플 간격 = radiusPx * 이 비율(DODGE_BURN_STEP_RATIO 와 동일값 — 도장 겹침 밀도 통일).
 const WET_MIX_STEP_RATIO = 0.35;
-// 병적으로 긴 스트로크 방어 상한 — SMUDGE_MAX_RESAMPLED_POINTS 와 같은 정신.
+// 병적으로 긴 스트로크 방어 상한.
 const WET_MIX_MAX_DABS = 2000;
 // 샘플 가중 합이 이보다 작으면 "발자국 전체가 투명" 으로 본다(0 나눗셈 방어).
 const WET_MIX_SAMPLE_EPSILON = 1e-6;

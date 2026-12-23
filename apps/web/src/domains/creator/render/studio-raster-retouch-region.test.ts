@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { wetMixStroke } from "../brush/studio-wet-mix";
 import { dodgeBurnStroke } from "../workspace/dodge-burn";
 import { smudgeStroke } from "../workspace/smudge";
+import { smudgeReadMargin } from "../workspace/smudge-path";
 
 import {
   planStudioRasterRetouchRegion,
@@ -132,4 +133,41 @@ describe("Studio raster retouch dirty regions", () => {
       }
     },
   );
+
+  it("문지르기는 완만하게 꺾인 자리의 바깥 색도 조금 읽으므로, 그만큼 넉넉히 떼어야 전체를 문지른 것과 같다", () => {
+    const width = 460, height = 340, radiusPx = 100;
+    // 위쪽 끝을 따라 가다가 23° 아래로 꺾는다. 꺾인 다음 도장은 그 반대쪽, 곧 획보다 위를 읽는다.
+    const points = [{ x: 130, y: 130 }, { x: 230, y: 130 }, { x: 330, y: 172 }];
+    const smudgedInRegion = (haloPx?: number) => {
+      const pixels = texturedPixels(width, height);
+      const region = planStudioRasterRetouchRegion(points, radiusPx, width, height, haloPx)!;
+      const patch = cropPixels(pixels, width, region);
+      smudgeStroke(patch, region.width, region.height, translateStudioRasterRetouchPoints(points, region), radiusPx, 0.9, { hardness: 1 });
+      pastePixels(pixels, width, region, patch);
+      return pixels;
+    };
+    const whole = texturedPixels(width, height);
+    smudgeStroke(whole, width, height, points, radiusPx, 0.9, { hardness: 1 });
+
+    expect(smudgedInRegion(smudgeReadMargin(radiusPx))).toEqual(whole);
+    expect(smudgedInRegion()).not.toEqual(whole);
+  });
+
+  it("픽셀의 한가운데를 지나는 획도, 떼어 문지른 것이 전체를 문지른 것과 같다", () => {
+    // 떼어 낸 네모의 좌표로 옮기면 x.5 가 x.4999999 가 되기도 한다.
+    const width = 720, height = 300, radiusPx = 19;
+    const points = Array.from({ length: 21 }, (_, index) => ({ x: 400 - index * 10, y: 150.5 }));
+    const lines = () => {
+      const pixels = new Uint8ClampedArray(width * height * 4).fill(255);
+      for (let y = 0; y < height; y += 1) for (let x = 0; x < width; x += 1) if (x % 40 < 3) pixels.set([20, 20, 20], (y * width + x) * 4);
+      return pixels;
+    };
+    const whole = lines(), cut = lines();
+    smudgeStroke(whole, width, height, points, radiusPx, 0.45);
+    const region = planStudioRasterRetouchRegion(points, radiusPx, width, height, smudgeReadMargin(radiusPx))!;
+    const patch = cropPixels(cut, width, region);
+    smudgeStroke(patch, region.width, region.height, translateStudioRasterRetouchPoints(points, region), radiusPx, 0.45);
+    pastePixels(cut, width, region, patch);
+    expect(Buffer.compare(Buffer.from(cut.buffer), Buffer.from(whole.buffer))).toBe(0);
+  });
 });
