@@ -208,7 +208,7 @@ describe("2D 스튜디오 착석 방향·Y-Sort 등받이·다중접속·인터�
     expect(layout.get("peer-2")?.lift).toBeGreaterThan(layout.get("peer-1")!.lift);
   });
 
-  it("6종 신규 동적 포즈와 6종 인터랙티브 소품(요가·체조·에스프레소·턴테이블·타블렛·3D 리뷰) 및 /studio·/studio/bg3d 동선을 검증한다", () => {
+  it("동적 포즈·스튜디오 가구 렌더러와 정제된 라운지 소품(에스프레소 바·티 테이블·타블렛·3D 리뷰) 및 /studio·/studio/bg3d 동선을 검증한다", () => {
     const manifest = studioVirtualToonHqManifest(false);
     const scene = office2dSceneFor(manifest);
     const { ctx } = makeCanvasRecorder();
@@ -227,43 +227,15 @@ describe("2D 스튜디오 착석 방향·Y-Sort 등받이·다중접속·인터�
       expect(paintOffice2dStudioObjectArt(ctx, sprite, 200, 200, 80, 48, "#2d6a4f", 1.5, false)).toBe(true);
     }
 
-    // 실제 런타임에서 요가 매트 → 체조 패드 → DJ 턴테이블(동료 동시 댄스 싱크) 상호작용
-    let tMs = 1000;
-    const bridge = new StudioVirtualSpaceEngineBridge();
-    const nearbyPeer = makePeer("peer-dj", 1180, 1320, "down");
-    const runtime = new Office2dRuntime({
-      manifest,
-      selfIdentity: "self",
-      clock: () => tMs,
-      host: { createSurface: () => null, image: () => null },
-      bridge,
-      getSnapshot: () => makeSnapshot([nearbyPeer], 760, 1405),
-      getSeatedActors: () => [],
-      getLanguage: () => "ko",
-      getSelfName: () => "서하",
-      getReducedMotion: () => false,
-      getSoundMuted: () => true,
-      getCallbacks: () => ({ onLocalState: vi.fn(), onInteract: vi.fn(), onZoneChange: vi.fn(), onPeerSelect: vi.fn(), onCancelFollow: vi.fn() }),
-    });
-    runtime.start();
-    // 요가 매트 진입으로 자동 요가 포즈 전환
-    runtime.frame(1 / 60);
-    const selfObj = (runtime as unknown as { self: { emote: { kind: string } | null } }).self;
-    expect(selfObj.emote?.kind).toBe("yoga-tree");
-
-    // DJ 턴테이블 앞 E키 인터랙션 시 주변 동료까지 dance-groove 싱크
-    bridge.requestTeleport({ x: 1140, y: 1325 });
-    tMs += 200;
-    runtime.frame(1 / 60);
-    bridge.requestInteract();
-    tMs += 50;
-    runtime.frame(1 / 60);
-    expect(selfObj.emote?.kind).toBe("dance-groove");
-    const peerActor = [...(runtime as unknown as { peers: Map<string, { emote: { kind: string } | null }> }).peers.values()][0];
-    expect(peerActor?.emote?.kind).toBe("dance-groove");
+    // 탕비 라운지에서 이질적인 요가·체조 패드·DJ 턴테이블을 제거하고 아트북 티 테이블·에스프레소 바만 유지한다.
+    const interactions = studioWorldInteractions(manifest);
+    expect(interactions.some((i) => i.id === "hq-lounge-yoga-mat")).toBe(false);
+    expect(interactions.some((i) => i.id === "hq-lounge-gym-pad")).toBe(false);
+    expect(interactions.some((i) => i.id === "hq-lounge-dj-turntable")).toBe(false);
+    expect(interactions.some((i) => i.id === "hq-lounge-tea-table")).toBe(true);
+    expect(interactions.some((i) => i.id === "hq-lounge-espresso-bar")).toBe(true);
 
     // 3D 리뷰 보드 / 타블렛 데스크 인터랙션이 /studio/bg3d, /studio 라우트로 연결되는지 검증
-    const interactions = studioWorldInteractions(manifest);
     const bg3dBoard = interactions.find((i) => i.id === "hq-bg3d-review-board")!;
     const tabletDesk = interactions.find((i) => i.id === "hq-story-tablet-desk")!;
     const bg3dRoom = TOON_HQ_ROOMS.find((r) => r.id === "hq-bg3d-lab")!;

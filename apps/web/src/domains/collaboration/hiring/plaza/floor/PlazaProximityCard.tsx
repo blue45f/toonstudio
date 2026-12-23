@@ -13,6 +13,7 @@ import { PlazaAvatarFigure } from "../avatar/PlazaAvatarFigure";
 import { PlazaCastPortrait } from "../avatar/PlazaCastPortrait";
 import { resolveArchetypeForRole } from "../avatar/plaza-avatar-catalog";
 import { availabilityCopyKey, gateReasonCopyKey, usePlazaCopy, writeErrorCopyKey } from "../plaza-copy";
+import { PLAZA_ZONE_ROOM_ART } from "../plaza-room-art-catalog";
 import type {
   FitAxis,
   InviteGate,
@@ -251,11 +252,35 @@ export function PlazaZoneCard(props: ZoneCardProps) {
   const { pc, zoneLabel } = usePlazaCopy();
   const name = zoneLabel(props.zone);
   const empty = props.peopleCount === 0;
+  const roomArt = PLAZA_ZONE_ROOM_ART[props.zone];
+  const [imgSrc, setImgSrc] = useState(roomArt.src);
+
+  useEffect(() => {
+    setImgSrc(roomArt.src);
+  }, [roomArt.src]);
+
   return (
     <CardFrame variant={props.variant} x={props.x} y={props.y} animate={props.animate} label={name} onEscape={props.onClose}>
-      <p className="text-[14px] font-semibold leading-5 text-fg" data-plaza-zone-card={props.zone}>
-        {empty ? pc("zone.emptyCard", { zone: name }) : pc("zone.peopleCard", { zone: name, n: props.peopleCount })}
-      </p>
+      <div className="w-full overflow-hidden rounded-lg border border-line bg-card [forced-colors:hidden]">
+        <img
+          src={imgSrc}
+          alt={pc(roomArt.altKey)}
+          width={320}
+          height={180}
+          loading="lazy"
+          decoding="async"
+          onError={() => {
+            if (imgSrc !== roomArt.fallbackSrc) setImgSrc(roomArt.fallbackSrc);
+          }}
+          className="aspect-video w-full object-cover"
+        />
+      </div>
+      <div className="flex w-full flex-col gap-0.5">
+        <p className="text-[14px] font-semibold leading-5 text-fg" data-plaza-zone-card={props.zone}>
+          {empty ? pc("zone.emptyCard", { zone: name }) : pc("zone.peopleCard", { zone: name, n: props.peopleCount })}
+        </p>
+        <p className="text-xs leading-4 text-fg-2">{pc(roomArt.craftSummaryKey)}</p>
+      </div>
       <div className="flex flex-wrap items-center gap-2">
         {empty ? null : (
           <button type="button" onClick={props.onSeePeople} className={BUTTON}>

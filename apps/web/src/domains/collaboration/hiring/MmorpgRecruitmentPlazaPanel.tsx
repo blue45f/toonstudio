@@ -11,6 +11,7 @@ import { PlazaPeopleTab } from "./plaza/PlazaPeopleTab";
 import { PlazaPostsTab } from "./plaza/PlazaPostsTab";
 import { PlazaPresenceSheet } from "./plaza/PlazaPresenceSheet";
 import { PlazaStageFooter } from "./plaza/PlazaStageFooter";
+import { PlazaStageTopBar } from "./plaza/PlazaStageTopBar";
 import { PlazaStatusLine } from "./plaza/PlazaStatusLine";
 import { PlazaTalkTab } from "./plaza/PlazaTalkTab";
 import { PlazaStageHud } from "./plaza/avatar/PlazaStageHud";
@@ -258,6 +259,14 @@ export function MmorpgRecruitmentPlazaPanel({ initialParties = NO_PARTIES, initi
       <div className="flex min-w-0 flex-col gap-3 lg:grid lg:h-[var(--plaza-wb-h)] lg:grid-cols-[minmax(0,1fr)_340px] lg:grid-rows-[minmax(0,1fr)] lg:gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
         <div className="flex min-w-0 flex-col lg:min-h-0">
           <div data-plaza-stage-slot className="relative flex h-[var(--plaza-stage-h)] scroll-mt-[var(--site-header-height,60px)] flex-col overflow-hidden rounded-xl border border-line bg-canvas md:h-[var(--plaza-stage-h-md)] lg:h-auto lg:min-h-0 lg:flex-1">
+            <PlazaStageTopBar
+              visualMode={liveStage.visualMode}
+              themeId={liveStage.themeId}
+              lightingId={liveStage.lightingId}
+              onChangeVisualMode={liveStage.setVisualMode}
+              onChangeTheme={liveStage.setThemeId}
+              onChangeLighting={liveStage.setLightingId}
+            />
             <div className="relative min-h-0 flex-1">
               <PlazaFloorStage
                 people={people} posts={posts} self={data.self} liveness={data.liveness}
