@@ -64,7 +64,7 @@ export function useRasterRetouchGestureSlice({
   } = filterBrushStateSlice;
   const {
     setPixelSel, pixelSelRef, setPixelSelectionHistory, pixelSelectionHistoryRef,
-    pixelSelectionDocumentHistoryOwnsLatestEditRef, releasedStrokes, retouchLiveRef
+    pixelSelectionDocumentHistoryOwnsLatestEditRef, releasedStrokes, retouchLiveRef, liquifyLiveRef
   } = fillSelectionStateSlice;
   const smudgeCursorRef = useRef<Konva.Circle>(null);
   /** Shared live stroke trail for smudge / dodge-burn / wet-mix (ref-mutated, no React re-render). */
@@ -122,7 +122,8 @@ export function useRasterRetouchGestureSlice({
   useEffect(() => () => {
     releasedStrokes.cancelAll();
     retouchLiveRef.current?.close();
-  }, [releasedStrokes, retouchLiveRef]);
+    liquifyLiveRef.current?.close();
+  }, [releasedStrokes, retouchLiveRef, liquifyLiveRef]);
   // 진행 중 드래그 — ref 가 원본(포인터 이벤트마다 갱신), 미리보기 상태는 RAF 로 합쳐 반영(마퀴와
   // 동일 패턴). frame 은 드래그 시작 시점 스냅샷 — 제스처 중 좌표 변환이 흔들리지 않는다.
   const pixelDragRef = useRef<StudioPixelDragSession | null>(null);

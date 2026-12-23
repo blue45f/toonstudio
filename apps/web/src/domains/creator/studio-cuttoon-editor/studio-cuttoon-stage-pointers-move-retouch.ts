@@ -81,9 +81,9 @@ export function handleStudioStagePointerRetouchAndCursorMove(
     scheduleHealCloneDragPreview,
     scheduleHistoryBrushDragPreview,
     scheduleLayerMaskDragPreview,
-    scheduleLiquifyLivePreview,
     scheduleMarqueeRect,
     schedulePaintRetouchStrokePreview,
+    showLiquifyStroke,
     schedulePixelDragPreview,
     scheduleQuickMaskDragPreview,
     scheduleQuickSelectionStrokeScan,
@@ -193,8 +193,7 @@ export function handleStudioStagePointerRetouchAndCursorMove(
       liquifyDragRef.current = appendStudioLiquifyPointerPoint(liquifyDragRef.current, event, point, studioLiquifyDragMinDistance(radiusNorm));
       return true;
     })) {
-      schedulePaintRetouchStrokePreview({ frame, radiusNorm, points: liquifyDragRef.current.points });
-      scheduleLiquifyLivePreview();
+      showLiquifyStroke(liquifyDragRef.current);
     }
     return true;
   }

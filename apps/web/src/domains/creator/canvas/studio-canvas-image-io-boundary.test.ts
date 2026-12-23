@@ -157,9 +157,9 @@ describe("Studio canvas image I/O module boundary", () => {
     const rasterEditHelpers = moduleShape(
       "../cuttoon-edit/studio-host-raster-edit-and-shape-helpers.ts",
     );
-    const liquifyPointerHelpers = moduleShape(
-      "../cuttoon-edit/studio-host-liquify-and-selection-pointer-helpers.ts",
-    );
+    // 의도적 변경(2026-12-23): 긋는 동안의 리퀴파이는 겹쳐 그리던 미리보기 대신 다른 픽셀 붓처럼 그림 노드에 보인다. 포인터 헬퍼의
+    // 원본 1회·캔버스 2회(획 네모, 줄인 전체 그림)가 그 모듈로 옮겨졌다.
+    const liquifyLive = moduleShape("../cuttoon-edit/studio-host-liquify-live.ts");
     // 의도적 변경(2026-12): applySelectionFrameScale에서 대상 이미지 1회 로드 및 마스크/변형 캔버스 2회,
     // historyBrushStroke에서 원본+현재 2회 로드로 호스트 15 + 래스터 편집 헬퍼 6.
     expect(callCount(page.sourceFile, "loadStudioPixelEditImage")).toBe(15);
@@ -179,12 +179,12 @@ describe("Studio canvas image I/O module boundary", () => {
       /\bloadStudioRetouchSourceImage\(\s*[\w.]+,\s*deps\.signal\s*\)/gu,
     )).toHaveLength(2);
     expect(liquifySession.source.match(/\bcreateStudioPixelEditCanvas\b/gu)).toHaveLength(3);
-    expect(callCount(liquifyPointerHelpers.sourceFile, "loadStudioRetouchSourceImage")).toBe(1);
+    expect(liquifyLive.source).toContain("loadImage = loadStudioRetouchSourceImage");
     // 사용처 19개에 슬라이스별 import 3개가 더해진다(닷지/번·혼색이 쓰던 둘은 위 모듈로 옮겼다).
     expect(page.source.match(/\bcreateStudioPixelEditCanvas\b/gu)).toHaveLength(22);
     expect(page.source.match(/import [^;]*?\bcreateStudioPixelEditCanvas\b[^;]*from /gu)).toHaveLength(3);
     expect(rasterEditHelpers.source.match(/\bcreateStudioPixelEditCanvas\b/gu)).toHaveLength(7);
-    expect(liquifyPointerHelpers.source.match(/\bcreateStudioPixelEditCanvas\b/gu)).toHaveLength(3);
+    expect(liquifyLive.source).toContain("createWork: createStudioPixelEditCanvas,");
     const layerOperations = moduleShape("../layer/studio-layer-operations.ts");
     expect(callCount(layerOperations.sourceFile, "loadStudioPixelEditImage")).toBe(1);
     expect(layerOperations.source.match(/\bcreateStudioPixelEditCanvas\b/gu)).toHaveLength(3);

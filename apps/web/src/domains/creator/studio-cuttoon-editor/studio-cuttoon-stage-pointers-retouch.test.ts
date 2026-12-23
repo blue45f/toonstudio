@@ -135,7 +135,7 @@ it.each(CIRCLES)("%s: 긋는 동안 붓 크기 원이 펜을 따라온다", (_na
     host: {
       tool: "select", recentColors: [], selected: picture, [drag]: { current: session }, [circle]: { current: node },
       liquifyRadius: 20, quickMaskRadius: 20, layerMaskRadius: 20, filterMaskRadius: 20,
-      schedulePaintRetouchStrokePreview: () => undefined, scheduleLiquifyLivePreview: () => undefined,
+      schedulePaintRetouchStrokePreview: () => undefined, showLiquifyStroke: () => undefined,
       scheduleQuickMaskDragPreview: () => undefined, scheduleLayerMaskDragPreview: () => undefined, scheduleFilterMaskDragPreview: () => undefined,
     },
   });
@@ -167,7 +167,7 @@ it.each(FOLLOWING)("%s: 한 화면 사이에 펜이 지나간 자리를 모두 �
     host: {
       tool: "select", recentColors: [], selected: picture, [drag]: { current: session },
       liquifyRadius: 10, quickMaskRadius: 10, layerMaskRadius: 10, filterMaskRadius: 10,
-      schedulePaintRetouchStrokePreview: preview, scheduleLiquifyLivePreview: () => undefined, scheduleQuickMaskDragPreview: preview,
+      showLiquifyStroke: preview, scheduleQuickMaskDragPreview: preview,
       scheduleLayerMaskDragPreview: preview, scheduleFilterMaskDragPreview: preview, scheduleHealCloneDragPreview: preview, scheduleHistoryBrushDragPreview: preview,
     },
   });

@@ -84,6 +84,7 @@ const BROWSER_ORCHESTRATORS = [
   "../studio-quick-selection-browser",
   "./retouch-browser",
   "./retouch-stroke-tools",
+  "../cuttoon-edit/studio-host-liquify-live",
   "../cuttoon-edit/studio-host-retouch-live",
 ] as const;
 
@@ -95,6 +96,7 @@ const PAGE_BROWSER_ORCHESTRATORS = [
   "./workspace/retouch-browser",
   "./workspace/retouch-stroke-tools",
   "./workspace/smudge-browser",
+  "./cuttoon-edit/studio-host-liquify-live",
   "./cuttoon-edit/studio-host-retouch-live",
 ] as const;
 

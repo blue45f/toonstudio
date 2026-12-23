@@ -3,7 +3,6 @@
 import type {
   StudioCircleNodeLike,
   StudioGroupNodeLike,
-  StudioImageNodeLike,
   StudioLineNodeLike,
   StudioReadonlyRef,
   StudioRectNodeLike,
@@ -403,7 +402,6 @@ export type StudioCuttoonEditorViewSessionCore = {
   liquifyArmed: boolean;
   liquifyBusy: boolean;
   liquifyMode: "push" | "twirl-clockwise" | "twirl-counterclockwise" | "pinch" | "bloat" | "crystals" | "edge" | "push-left" | "push-right";
-  liquifyPreviewImageRef: StudioReadonlyRef<StudioImageNodeLike | null>;
   liquifyRadius: number;
   liquifyStrength: number;
   liveDraftDirectRef: import("react").RefObject<boolean>;
