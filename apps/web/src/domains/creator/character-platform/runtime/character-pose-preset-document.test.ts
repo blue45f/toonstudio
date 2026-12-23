@@ -57,7 +57,7 @@ describe("VRM 포즈 preset의 문서 선계산", () => {
     expected.scene.scale.setScalar(1.2);
     const preset = findPoseById("xp_punch");
     if (!preset) throw new Error("포즈 fixture 없음");
-    expect(applyPoseToVrm(expected, preset.bones, preset.yOffset ?? 0)).toBe(true);
+    expect(applyPoseToVrm(expected, preset.bones, 0)).toBe(true);
     const expectedPose = captureCharacterPoseRuntimeV3({ source: expected, poseId: "xp_punch", generationId: 3 });
     for (const [name, rotation] of Object.entries(expectedPose.bones)) {
       const actual = calculated.bones[name];
@@ -76,6 +76,24 @@ describe("VRM 포즈 preset의 문서 선계산", () => {
       // 두 뼈대는 앞뒤만 반대라, 같은 동작이면 회전축의 X·Z 부호만 다르다.
       return Object.entries(expected).flatMap(([bone, [x, y, z, w]]) =>
         new Quaternion(-x, y, -z, w).angleTo(new Quaternion(...actual[bone])) > 0.001 ? [`${id} ${bone}`] : []);
+    });
+    expect(different).toEqual([]);
+  });
+
+  it.each(["1", "0"] as const)("몸을 돌려 둔 VRM %s 캐릭터에서도 앞을 볼 때와 같은 관절로 계산한다", (version) => {
+    const source = createAuthoringPoseVrm(version);
+    const presets = [...NATURAL_IDLE_POSES, ...EXTRA_POSE_PRESETS];
+    const resolveAll = () => {
+      const previous = captureCharacterPoseRuntimeV3({ source, poseId: "pose:before", generationId: 0 });
+      return presets.map(({ id }) => resolveCharacterPosePresetDocument(source, id, previous).bones);
+    };
+    const facingFront = resolveAll();
+    source.scene.rotation.y += 1.9;
+    const turnedAround = resolveAll();
+    const different = presets.flatMap(({ id }, index) => {
+      const turned = turnedAround[index]!;
+      return Object.entries(facingFront[index]!).flatMap(([bone, rotation]) =>
+        new Quaternion(...rotation).angleTo(new Quaternion(...turned[bone]!)) > 0.001 ? [`${id} ${bone}`] : []);
     });
     expect(different).toEqual([]);
   });

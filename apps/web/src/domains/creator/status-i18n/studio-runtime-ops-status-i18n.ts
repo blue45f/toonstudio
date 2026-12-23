@@ -339,6 +339,24 @@ registerI18nLocaleEntries("en", {
   "studio.frozenStatus6.vrmPins.rolledBack": "Your last change was undone. {reason}",
 });
 
+// ── vrm/studio-vrm-ground-balance-status-text.ts
+registerI18nLocaleEntries("ko", {
+  "studio.frozenStatus6.vrmGroundBalance.settled": "현재 자세는 이미 바닥에 접지되어 있고 무게중심도 지지 범위 안에 있어요.",
+  "studio.frozenStatus6.vrmGroundBalance.applied": "발 접지와 무게중심 보정을 적용했어요.",
+  "studio.frozenStatus6.vrmGroundBalance.floor": "발 높이를 {millimetres}mm 맞췄어요.",
+  "studio.frozenStatus6.vrmGroundBalance.upperBody": "상체 무게중심을 {millimetres}mm 지지 범위 쪽으로 옮겼어요.",
+  "studio.frozenStatus6.vrmGroundBalance.limited": "관절 이동 안전 범위 안에서 가능한 만큼만 적용했어요.",
+  "studio.frozenStatus6.vrmGroundBalance.outOfReach": "무게중심이 지지 범위에서 멀어 상체를 옮겨서는 균형을 맞출 수 없어요. 의자나 벽에 기댄 자세가 아니라면 발 위치를 넓히거나 든 발을 내려 보세요.",
+});
+registerI18nLocaleEntries("en", {
+  "studio.frozenStatus6.vrmGroundBalance.settled": "This pose already rests on the floor and its center of mass is within the support area.",
+  "studio.frozenStatus6.vrmGroundBalance.applied": "The feet were grounded and the balance was adjusted.",
+  "studio.frozenStatus6.vrmGroundBalance.floor": "Foot height was adjusted by {millimetres} mm.",
+  "studio.frozenStatus6.vrmGroundBalance.upperBody": "The upper body was moved {millimetres} mm toward the support area.",
+  "studio.frozenStatus6.vrmGroundBalance.limited": "Only the amount the joints can safely move was applied.",
+  "studio.frozenStatus6.vrmGroundBalance.outOfReach": "The center of mass is too far from the support area to balance by moving the upper body. Unless the character leans on a chair or wall, widen the stance or lower the raised foot.",
+});
+
 // ── studio-cuttoon-editor/studio-deferred-stroke-commit.ts
 registerI18nLocaleEntries("ko", {
   "studio.frozenStatus6.deferred.saveInProgress": "저장 중에는 원고를 변경할 수 없어요. 저장이 끝난 뒤 다시 시도해 주세요.",

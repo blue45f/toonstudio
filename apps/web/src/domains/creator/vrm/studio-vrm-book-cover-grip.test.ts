@@ -108,7 +108,7 @@ describe("원본 양장본과 스키닝된 손가락의 접촉", () => {
     if (vrm.meta.metaVersion === "0") VRMUtils.rotateVRM0(vrm);
     const metrics = measureVrmPropRigMetrics(vrm);
     const pose = pickNaturalIdlePose(id);
-    applyPoseToVrm(vrm, stripFingerBones(pose.bones), pose.yOffset ?? 0, undefined, { skipPalmCorrect: true });
+    applyPoseToVrm(vrm, stripFingerBones(pose.bones), 0, undefined, { skipPalmCorrect: true });
     const book = createPropInstance("book", "book-cover");
     const def = propDefById("book");
     if (!book?.rig?.secondary || !def) throw new Error("책의 양손 장착점이 없습니다.");

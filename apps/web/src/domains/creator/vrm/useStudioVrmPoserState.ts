@@ -237,7 +237,7 @@ export function useStudioVrmPoserState({
   const [vrm, setVrm] = useState<VRM | null>(null);
   const [activePoseId, setActivePoseId] = useState("default");
   const [customBones, setCustomBones] = useState<PoseBoneMap>(POSE_PRESETS[0].bones);
-  const [customYOffset, setCustomYOffset] = useState<number>(POSE_PRESETS[0].yOffset ?? 0);
+  const [customYOffset, setCustomYOffset] = useState<number>(0);
   const [poseTranslations, setPoseTranslations] = useState<StudioVrmPoseTranslations>(() =>
     cloneStudioVrmPoseTranslations(EMPTY_STUDIO_VRM_POSE_TRANSLATIONS)
   );

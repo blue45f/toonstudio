@@ -20,6 +20,8 @@ export interface HandLandmark {
 
 export type FingerEulerMap = Record<string, readonly [number, number, number]>;
 
+export type HandSide = "left" | "right";
+
 /** MediaPipe Hand 랜드마크 인덱스. */
 export const HAND_LM = {
   wrist: 0,
@@ -158,10 +160,12 @@ function fingerSpread(
 /**
  * 한 손의 21개 랜드마크 → 지정한 아바타 측(left/right)의 VRM 손가락 본 Euler 맵.
  * sign 은 아바타 측에서 결정되므로, 미러는 호출부가 avatarSide 를 스왑하는 것으로 처리된다.
+ * landmarkSide 는 이 점들이 어느 손의 모양인지다. 거울 따라하기에서는 avatarSide 와 다르다.
  */
 export function solveHandToFingerBones(
   landmarks: readonly HandLandmark[] | undefined,
-  avatarSide: "left" | "right"
+  avatarSide: HandSide,
+  landmarkSide: HandSide = avatarSide,
 ): FingerEulerMap {
   const out: Record<string, readonly [number, number, number]> = {};
   if (!landmarks || landmarks.length < 21) return out;
@@ -196,7 +200,9 @@ export function solveHandToFingerBones(
       const angle = angleBetween(projected, palm.forward);
       thumbOpposition = clamp((Math.PI / 2 - angle) * 0.85, -0.7, 0.7);
     }
-    thumbOutOfPlane = clamp(Math.asin(clamp(dot(thumbDirection, palm.normal), -1, 1)), -0.45, 0.45);
+    // palm.normal 은 오른손이면 손바닥 쪽, 왼손이면 손등 쪽을 본다. 본에서는 어느 손이든 +X 가 손바닥 쪽이다.
+    const towardPalm = dot(thumbDirection, palm.normal) * (landmarkSide === "left" ? -1 : 1);
+    thumbOutOfPlane = clamp(Math.asin(clamp(towardPalm, -1, 1)), -0.45, 0.45);
   }
   out[`${avatarSide}ThumbMetacarpal`] = [
     thumbOutOfPlane * 0.72,
@@ -213,18 +219,45 @@ export function solveHandToFingerBones(
   });
 }
 
+/** PoseLandmarker 의 손목 번호. */
+const BODY_WRIST = { left: 15, right: 16 } as const;
+/** 한쪽 손목까지의 거리가 반대쪽의 이 비율보다 짧아야 그 팔의 손으로 본다. */
+const CLEARLY_NEARER = 0.5;
+
 /**
- * MediaPipe HandLandmarker handedness("Left"/"Right") + 미러 → 아바타 측.
+ * 인식된 손이 사람의 어느 손인지 정한다.
  *
- * 주의: HandLandmarker 의 handedness 는 "셀카(미러)" 입력을 가정해 분류된다 — 즉
- * PoseLandmarker 의 해부학적 left/right 랜드마크 라벨과 반대다(같은 물리적 손인데 라벨이 뒤집힘).
- * 손가락은 팔(pose 솔버)이 올려놓은 아바타 손에 얹혀야 손바닥 방향이 팔과 일치한다.
- * pose 솔버는 미러 시 좌우를 스왑해 "거울 따라하기"를 만들므로, 손가락도 같은 측을 골라야 한다:
- *   - mirror(셀카 거울): HandLandmarker 라벨을 그대로 사용(이미 미러 기준이라 스왑하면 이중반전 → 손바닥 반대).
- *   - non-mirror: 라벨을 스왑해 해부학적 측으로 되돌린다.
+ * HandLandmarker 의 라벨은 그림에 보이는 사람의 실제 손이다. 거울처럼 뒤집힌 라벨이 아니다.
+ * 다만 그림체가 강한 그림에서는 셋 중 하나꼴로 틀린다. 그래서 몸 인식기가 찾은 손목 하나가
+ * 뚜렷하게 가까우면 그 팔의 손으로 보고, 두 손목이 비슷하게 멀거나 몸을 못 찾았을 때만 라벨을 따른다.
+ * wrist 와 bodyLandmarks 는 같은 그림의 정규화 좌표다.
  */
-export function avatarSideForHand(handedness: string, mirror: boolean): "left" | "right" {
-  const labelSide = handedness.toLowerCase().startsWith("l") ? "left" : "right";
-  if (mirror) return labelSide;
-  return labelSide === "left" ? "right" : "left";
+export function bodySideOfHand(
+  handedness: string,
+  wrist: Readonly<{ x: number; y: number }> | undefined,
+  bodyLandmarks: readonly Readonly<{ x: number; y: number }>[] | undefined,
+): HandSide {
+  const [left, right] = [bodyLandmarks?.[BODY_WRIST.left], bodyLandmarks?.[BODY_WRIST.right]];
+  if (wrist && left && right) {
+    const toLeft = Math.hypot(wrist.x - left.x, wrist.y - left.y);
+    const toRight = Math.hypot(wrist.x - right.x, wrist.y - right.y);
+    if (toLeft < toRight * CLEARLY_NEARER) return "left";
+    if (toRight < toLeft * CLEARLY_NEARER) return "right";
+  }
+  return handSideOfLabel(handedness);
+}
+
+/** HandLandmarker 라벨("Left"/"Right")이 가리키는 손. 인식된 점들도 이 손의 모양이다. */
+export function handSideOfLabel(handedness: string): HandSide {
+  return handedness.toLowerCase().startsWith("l") ? "left" : "right";
+}
+
+/**
+ * 사람의 손을 따라 움직일 아바타의 손. 팔을 푸는 pose 솔버와 같은 쪽이어야 손가락이 제 팔에 붙는다.
+ * 사진은 본 그대로 옮기고, 거울 따라하기는 왼손을 아바타의 오른손이 따라간다.
+ */
+export function avatarSideForHand(handedness: string, mirror: boolean): HandSide {
+  const side = handSideOfLabel(handedness);
+  if (!mirror) return side;
+  return side === "left" ? "right" : "left";
 }

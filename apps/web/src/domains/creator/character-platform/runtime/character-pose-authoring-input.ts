@@ -4,11 +4,13 @@ import { STUDIO_HUMANOID_BONE_NAMES, getStudioHumanoidBoneDescriptor } from "../
 import { createStudioVrmPhotoPoseApplyPlan } from "../../vrm/studio-vrm-photo-pose-apply";
 import { fitStudioVrmHandPresetContact } from "../../vrm/studio-vrm-hand-preset-contact";
 import type { StudioVrmHandPoseType } from "../../vrm/studio-vrm-hand-poses";
+import { movesStudioVrmLegs } from "../../vrm/studio-vrm-pose-floor";
 import { applyFingerRotations } from "../../vrm/studio-vrm-poser-utils";
 import { vrmBonesFaceBack } from "../../vrm/vrm-forward-axis-normalizer";
 import { applyCharacterPoseRuntimeV3, captureCharacterPoseRuntimeV3 } from "../pose-document/character-pose-runtime-adapter";
 import { validateCharacterPoseDocumentV3 } from "../pose-document/character-pose";
 import { assertCharacterPoseConstraintAdmission } from "./character-pose-constraint-admission";
+import { lowestCharacterPoseHeight, placeCharacterPoseAtHeight } from "./character-pose-floor";
 import { createCharacterPoseEvaluationVrm } from "./character-pose-preset-document";
 
 import type { VRM } from "@pixiv/three-vrm";
@@ -91,7 +93,7 @@ export function planCharacterPoseAuthoringInput(input: CharacterPoseAuthoringInp
     }
     bones = authored;
   }
-  const result = validateCharacterPoseDocumentV3({
+  const planned: CharacterPoseDocumentV3 = {
     ...input.previous, root: fingerOnly && input.yOffset === undefined ? input.previous.root : captured.root, bones,
     poseId: captured.poseId, generationId: captured.generationId, source: input.kind,
     confidence: { ...input.previous.confidence, overall: input.confidence ?? input.previous.confidence.overall },
@@ -100,7 +102,12 @@ export function planCharacterPoseAuthoringInput(input: CharacterPoseAuthoringInp
       ...(plan.skippedMissing.length ? [`모델에 없는 관절 ${plan.skippedMissing.length}개는 적용하지 않았어요.`] : []),
       ...(plan.skippedInvalid.length ? [`유효하지 않은 관절 ${plan.skippedInvalid.length}개는 적용하지 않았어요.`] : []),
     ], solveReceipt: null,
-  });
+  };
+  const placed = input.kind === "photo" && input.yOffset === undefined
+    ? placeCharacterPoseAtHeight(input.source, planned,
+      movesStudioVrmLegs(plan.appliedBodyBones) ? 0 : lowestCharacterPoseHeight(input.source, input.previous))
+    : planned;
+  const result = validateCharacterPoseDocumentV3(placed);
   assertCharacterPoseConstraintAdmission(input.source, input.previous, result);
   return result;
 }

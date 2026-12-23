@@ -7,12 +7,20 @@ import {
   type StudioVrmWebcamSessionContext,
 } from "./use-studio-vrm-webcam-session";
 
+const detectors = vi.hoisted(() => ({ pose: { detectForVideo: vi.fn() }, hand: { detectForVideo: vi.fn() } }));
+
 vi.mock("./studio-vrm-webcam-tracking", () => ({
-  initFaceLandmarker: async () => ({}),
-  initPoseLandmarker: async () => ({}),
+  initFaceLandmarker: async () => ({ detectForVideo: () => ({}) }),
+  initPoseLandmarker: async () => detectors.pose,
+  initHandLandmarker: async () => detectors.hand,
   disposeFaceLandmarker: vi.fn(),
   disposePoseLandmarker: vi.fn(),
   disposeHandLandmarker: vi.fn(),
+  processTrackingResult: () => null,
+  processPoseResult: () => ({}),
+  convertChannelsToVrmData: () => ({ bones: {} }),
+  warmupLandmarkers: vi.fn(),
+  NEUTRAL_CHANNELS: {},
 }));
 
 function makeSession(getUserMedia: MediaDevices["getUserMedia"]) {
@@ -90,5 +98,40 @@ describe("VRM mobile webcam session recovery", () => {
     expect(context.setWebcamActive).not.toHaveBeenCalledWith(false);
     expect(context.setBrowserPermissionState).not.toHaveBeenCalledWith("denied");
     expect(video.srcObject).toBe(stream);
+  });
+
+  it("거울 따라하기에서 두 손의 라벨이 같아도 손목이 놓인 팔을 따라 손가락을 나눈다", async () => {
+    const getUserMedia = vi.fn<MediaDevices["getUserMedia"]>();
+    const { context, render, stream, video } = makeSession(getUserMedia);
+    getUserMedia.mockResolvedValue(stream);
+    vi.spyOn(video, "play").mockResolvedValue();
+    const frames: (() => void)[] = [];
+    Object.assign(video, { requestVideoFrameCallback: (run: () => void) => frames.push(run), cancelVideoFrameCallback: vi.fn() });
+    Object.defineProperty(video, "readyState", { value: 4 });
+    Object.assign(context, {
+      trackingOptions: { fingerTracking: true, mirrorMode: true, smoothing: 0 },
+      channelSmootherRef: { current: { reset: vi.fn(), smooth: (channels: object) => channels } },
+      blinkStabilizerRef: { current: { reset: vi.fn(), process: () => ({ left: 0, right: 0 }) } },
+      calibrationRef: { current: null },
+    });
+    const hand = (x: number) => Array.from({ length: 21 }, (_, index) => ({ x: x + index * 0.004, y: 0.5 - index * 0.01, z: 0 }));
+    const body = Array.from({ length: 33 }, () => ({ x: 0.5, y: 0.4, z: 0 }));
+    body[15] = { x: 0.8, y: 0.5, z: 0 };
+    body[16] = { x: 0.2, y: 0.5, z: 0 };
+    detectors.pose.detectForVideo.mockReturnValue({ landmarks: [body], worldLandmarks: [body] });
+    const [left, right] = [hand(0.8), hand(0.2)];
+    detectors.hand.detectForVideo.mockReturnValue({
+      landmarks: [left, right], worldLandmarks: [left, right],
+      handedness: [[{ categoryName: "Left", score: 0.9 }], [{ categoryName: "Left", score: 0.6 }]],
+    });
+
+    const { unmount } = render();
+    await waitFor(() => expect(context.handLandmarkerRef.current).toBe(detectors.hand));
+    await waitFor(() => expect(frames).toHaveLength(1));
+    act(() => frames[0]!());
+    const fingers = Object.keys(context.lastFingersRef.current ?? {});
+    expect(fingers.some((name) => name.startsWith("left"))).toBe(true);
+    expect(fingers.some((name) => name.startsWith("right"))).toBe(true);
+    unmount();
   });
 });

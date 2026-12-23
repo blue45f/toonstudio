@@ -21,6 +21,7 @@ import {
 import {
   parseAvatarForgeState,
 } from "./studio-vrm-avatar-forge";
+import { restStudioVrmBodyOnFloor } from "./studio-vrm-body-on-floor";
 import {
   applyStudioVrmCostumeState,
 } from "./studio-vrm-costume-runtime";
@@ -32,9 +33,11 @@ import {
   planStudioVrmGroundBalance,
   sampleStudioVrmGroundBalance,
 } from "./studio-vrm-ground-balance";
+import { groundBalanceStatusText } from "./studio-vrm-ground-balance-status-text";
 import {
   cloneStudioVrmIkConstraints,
   mirrorStudioVrmIkConstraints,
+  turnStudioVrmIkConstraints,
 } from "./studio-vrm-ik-constraints";
 import {
   canonicalizeStudioVrmJointAngle,
@@ -50,7 +53,7 @@ import {
   settleVrmPhysics,
   countSpringBoneJoints,
 } from "./studio-vrm-physics";
-import { createStudioVrmPoseApplyPlan } from "./studio-vrm-pose-apply";
+import { createStudioVrmPoseApplyPlan, type StudioVrmPoseApplyPlan } from "./studio-vrm-pose-apply";
 import { retargetStudioVrmPresetPose } from "./studio-vrm-preset-retarget";
 import {
   STUDIO_VRM_DIRECT_EDIT_BONES,
@@ -65,6 +68,12 @@ import {
   straightenStudioVrmUpperBody,
   type StudioVrmPoseMirrorScope,
 } from "./studio-vrm-pose-editing";
+import { movesStudioVrmLegs, studioVrmPoseHeightOnFloor } from "./studio-vrm-pose-floor";
+import {
+  studioVrmaCutClearanceM,
+  studioVrmaCutPoseId,
+  type StudioVrmaMotionPoseResult,
+} from "./studio-vrm-motion-clips";
 import {
   naturalizeStudioVrmPose,
 } from "./studio-vrm-pose-naturalization";
@@ -130,7 +139,7 @@ import {
 import {
   mergeWardrobeCostumeVisibility,
 } from "./studio-vrm-wardrobe";
-import { convertWebtoonPresetToVrmPoseBones } from "./studio-vrm-webtoon-preset-adapter";
+import { convertWebtoonPresetToVrmPoseBones, fitWebtoonPoseToStudioVrm, webtoonPresetClearanceM } from "./studio-vrm-webtoon-preset-adapter";
 import {
   listStudioVrmPhotoPoseLowConfidenceBones,
 } from "./studio-vrm-photo-pose-confidence";
@@ -201,6 +210,7 @@ export function useStudioVrmPoserPoseEdit(h: StudioVrmPoserAfterInstall) {
     bodyScale,
     fingerEdits,
     setFingerEdits,
+    effectiveFingerEdits,
     setLighting,
     setLightingTone,
     savedPoses,
@@ -262,11 +272,15 @@ export function useStudioVrmPoserPoseEdit(h: StudioVrmPoserAfterInstall) {
     if (transaction) restoreViewportHandIkPreview(transaction);
   }, []);
 
+  function isPoseBoneAvailable(bone: VRMHumanBoneName): boolean {
+    const humanoid = vrmRef.current?.humanoid;
+    return !humanoid || Boolean(humanoid.getNormalizedBoneNode(bone));
+  }
+
   function handlePoseSelect(poseId: string) {
     const pose = findPose(poseId);
     const strippedBones = stripFingerBones(pose.bones);
     const poseFingers = extractStudioVrmFingerRotations(pose.bones, pose.id);
-    const nextYOffset = pose.yOffset ?? 0;
     const nextTranslations = cloneStudioVrmPoseTranslations(EMPTY_STUDIO_VRM_POSE_TRANSLATIONS);
     const before = captureFullState();
     const presetPlan = createStudioVrmPoseApplyPlan({
@@ -275,11 +289,7 @@ export function useStudioVrmPoserPoseEdit(h: StudioVrmPoserAfterInstall) {
       incomingBones: strippedBones,
       ...(Object.keys(poseFingers).length > 0 ? { incomingFingerEdits: poseFingers } : {}),
       lockedBones: lockedPoseBones,
-      isBoneAvailable: (bone) => {
-        const humanoid = vrmRef.current?.humanoid;
-        if (!humanoid) return true;
-        return Boolean(humanoid.getNormalizedBoneNode(bone));
-      },
+      isBoneAvailable: isPoseBoneAvailable,
       clampRotation: jointLimitsEnabled
         ? (bone, axisIndex, radians) => d(clampStudioVrmJointDegrees(
             bone,
@@ -289,6 +299,8 @@ export function useStudioVrmPoserPoseEdit(h: StudioVrmPoserAfterInstall) {
         : undefined,
     });
     const plan = { ...presetPlan, bones: retargetStudioVrmPresetPose(vrmRef.current, presetPlan.bones, presetPlan.appliedBodyBones) };
+    if (pose.bodyOnFloor) plan.bones = restStudioVrmBodyOnFloor(vrmRef.current, plan, lockedPoseBones);
+    const nextYOffset = studioVrmPoseHeightOnFloor(vrmRef.current, plan, { floorHeight: rigFloorHeight, clearanceM: pose.clearanceM });
     const after = serializeFullVrmState({
       ...before,
       poseId,
@@ -316,6 +328,10 @@ export function useStudioVrmPoserPoseEdit(h: StudioVrmPoserAfterInstall) {
         preserveExpression ? expressionWeights : {},
       );
     }
+    reportSkippedPoseBones(plan);
+  }
+
+  function reportSkippedPoseBones(plan: StudioVrmPoseApplyPlan): void {
     const appliedCount = plan.appliedBodyBones.length + plan.appliedFingerBones.length;
     if (plan.skippedLocked.length > 0) {
       setJointHandleStatus(
@@ -328,17 +344,58 @@ export function useStudioVrmPoserPoseEdit(h: StudioVrmPoserAfterInstall) {
     }
   }
 
-  // 웹툰 포즈 프리셋: 기존 프리셋과 같은 명령으로 VRM에 입힌다.
+  /** 데생 인형에서 옮긴 자세를 기존 프리셋과 같은 명령으로 VRM에 입힌다. 자세가 정하지 않는 관절은 기본 자세로 되돌린다. */
+  function selectMannequinPose({ poseId, incomingBones, clearanceM, fit }: {
+    readonly poseId: string;
+    readonly incomingBones: PoseBoneMap;
+    readonly clearanceM: number;
+    readonly fit: (vrm: VRM, pose: { readonly bones: PoseBoneMap; readonly fingerEdits: FingerRotationMap }) => PoseBoneMap;
+  }): void {
+    const currentVrm = vrmRef.current ?? vrm;
+    if (!currentVrm) return;
+    const before = captureFullState();
+    const plan = createStudioVrmPoseApplyPlan({
+      currentBones: Object.fromEntries(
+        Object.entries(customBones).filter(([bone]) => (lockedPoseBones as readonly string[]).includes(bone)),
+      ),
+      currentFingerEdits: fingerEdits,
+      incomingBones,
+      lockedBones: lockedPoseBones,
+      isBoneAvailable: isPoseBoneAvailable,
+    });
+    const bones = fit(currentVrm, {
+      bones: retargetStudioVrmPresetPose(currentVrm, plan.bones, plan.appliedBodyBones), fingerEdits,
+    });
+    const yOffset = studioVrmPoseHeightOnFloor(currentVrm, { bones, fingerEdits, poseTranslations: before.poseTranslations }, {
+      floorHeight: rigFloorHeight, clearanceM,
+    });
+    commitStudioVrmPoseCommand(h, before, serializeFullVrmState({ ...before, poseId, bones, yOffset }), { releasesPins: true });
+    setCustomYOffset(yOffset);
+    reportSkippedPoseBones(plan);
+  }
+
   function handleWebtoonPoseSelect(presetId: string): void {
     const preset = getWebtoonPosePresetById(presetId);
-    const currentVrm = vrmRef.current ?? vrm;
-    if (!preset || !currentVrm) return;
-    const before = captureFullState();
-    commitStudioVrmPoseCommand(h, before, serializeFullVrmState({
-      ...before,
+    if (!preset) return;
+    selectMannequinPose({
       poseId: `webtoon-${preset.id}`,
-      bones: convertWebtoonPresetToVrmPoseBones(preset, currentVrm),
-    }), { releasesPins: true });
+      incomingBones: convertWebtoonPresetToVrmPoseBones(preset),
+      clearanceM: webtoonPresetClearanceM(preset),
+      fit: (currentVrm, pose) => fitWebtoonPoseToStudioVrm(currentVrm, preset, pose, lockedPoseBones),
+    });
+  }
+
+  function handleMotionClipSelect({ clip, cutIndex, bones, clearanceM }: StudioVrmaMotionPoseResult): void {
+    selectMannequinPose({
+      poseId: studioVrmaCutPoseId(clip.id, cutIndex),
+      incomingBones: bones,
+      clearanceM,
+      fit: (currentVrm, pose) => (
+        clip.twoFooted && clearanceM === 0
+          ? restStudioVrmBodyOnFloor(currentVrm, pose, lockedPoseBones, { standing: true })
+          : pose.bones
+      ),
+    });
   }
 
   function handleResetActivePose(): void {
@@ -388,7 +445,13 @@ export function useStudioVrmPoserPoseEdit(h: StudioVrmPoserAfterInstall) {
     }
 
     const poseId = "photo-scan";
-    const nextYOffset = payload.yOffset ?? before.yOffset;
+    const { poseTranslations } = before;
+    const nextYOffset = payload.yOffset ?? studioVrmPoseHeightOnFloor(currentVrm, {
+      bones: plan.bones, fingerEdits: plan.fingerEdits, poseTranslations,
+    }, {
+      floorHeight: movesStudioVrmLegs(plan.appliedBodyBones) ? rigFloorHeight : before.yOffset
+        - studioVrmPoseHeightOnFloor(currentVrm, { bones: customBones, fingerEdits: effectiveFingerEdits, poseTranslations }),
+    });
     const after = serializeFullVrmState({
       ...before,
       poseId,
@@ -489,7 +552,11 @@ export function useStudioVrmPoserPoseEdit(h: StudioVrmPoserAfterInstall) {
     const mirroredBones = mirrorStudioVrmPoseBones(customBones, scope);
     const mirroredFingers = mirrorStudioVrmFingerRotations(fingerEdits, scope);
     const mirroredTranslations = mirrorStudioVrmPoseTranslations(poseTranslations, scope);
-    const mirroredConstraints = mirrorStudioVrmIkConstraints(ikConstraints, scope);
+    // 몸을 기준으로 좌우를 바꾼다. 돌아선 캐릭터를 화면 기준으로 뒤집으면 손이 닿지 않는 뒤쪽에 고정된다.
+    const facingFront = turnStudioVrmIkConstraints(ikConstraints, -bodyRotation, poseTranslations.root);
+    const mirroredConstraints = turnStudioVrmIkConstraints(
+      mirrorStudioVrmIkConstraints(facingFront, scope), bodyRotation, mirroredTranslations.root,
+    );
     const before = captureFullState();
     const plan = createStudioVrmPoseApplyPlan({
       currentBones: customBones,
@@ -497,11 +564,7 @@ export function useStudioVrmPoserPoseEdit(h: StudioVrmPoserAfterInstall) {
       incomingBones: mirroredBones,
       incomingFingerEdits: mirroredFingers,
       lockedBones: lockedPoseBones,
-      isBoneAvailable: (bone) => {
-        const humanoid = vrmRef.current?.humanoid;
-        if (!humanoid) return true;
-        return Boolean(humanoid.getNormalizedBoneNode(bone));
-      },
+      isBoneAvailable: isPoseBoneAvailable,
       clampRotation: jointLimitsEnabled
         ? (bone, axisIndex, radians) => d(clampStudioVrmJointDegrees(
             bone,
@@ -587,11 +650,7 @@ export function useStudioVrmPoserPoseEdit(h: StudioVrmPoserAfterInstall) {
       currentFingerEdits: fingerEdits,
       incomingBones: straightenedBones,
       lockedBones: lockedPoseBones,
-      isBoneAvailable: (bone) => {
-        const humanoid = vrmRef.current?.humanoid;
-        if (!humanoid) return true;
-        return Boolean(humanoid.getNormalizedBoneNode(bone));
-      },
+      isBoneAvailable: isPoseBoneAvailable,
     });
     const after = serializeFullVrmState({
       ...before,
@@ -732,8 +791,11 @@ export function useStudioVrmPoserPoseEdit(h: StudioVrmPoserAfterInstall) {
       balanceTranslation.appliedWorld[0],
       balanceTranslation.appliedWorld[2],
     );
+    const status = groundBalanceStatusText({
+      floorM: floorAppliedM, balanceM: balanceAppliedM, limited: balanceTranslation.limited, balanced: balancePlan.balanced,
+    });
     if (Math.abs(floorAppliedM) <= 1e-5 && balanceAppliedM <= 1e-5) {
-      setJointHandleStatus("현재 자세는 이미 바닥에 접지되어 있고 무게중심도 양발 지지 영역 안에 있어요.");
+      setJointHandleStatus(status);
       return;
     }
 
@@ -754,18 +816,7 @@ export function useStudioVrmPoserPoseEdit(h: StudioVrmPoserAfterInstall) {
     setCustomYOffset(nextYOffset);
     setPoseTranslations(nextTranslations);
 
-    const floorSummary = Math.abs(floorAppliedM) > 1e-5
-      ? ` 발 높이를 ${Math.round(Math.abs(floorAppliedM) * 1000)}mm 맞췄어요.`
-      : "";
-    const balanceSummary = balanceAppliedM > 1e-5
-      ? ` 상체 무게중심을 ${Math.round(balanceAppliedM * 1000)}mm 지지 영역 쪽으로 옮겼어요.`
-      : "";
-    const limitedSummary = balanceTranslation.limited
-      ? " 관절 이동 안전 범위 안에서 가능한 만큼만 적용했어요."
-      : "";
-    setJointHandleStatus(
-      `발 접지와 무게중심 보정을 적용했어요.${floorSummary}${balanceSummary}${limitedSummary}`,
-    );
+    setJointHandleStatus(status);
   }
 
   function togglePoseBoneLock(boneName: VRMHumanBoneName) {
@@ -1228,6 +1279,7 @@ export function useStudioVrmPoserPoseEdit(h: StudioVrmPoserAfterInstall) {
       : degrees;
     const radians = d(safeDegrees);
     setActivePoseId("manual-pose");
+    setJointHandleStatus("");
     if (POSER_FINGER_BONES.includes(key)) {
       const shownRotation = fingerEdits[key] ? undefined : readStudioVrmAuthoredFingers(vrm)[key];
       // Single source of truth: fingers go to fingerEdits only
@@ -1260,6 +1312,22 @@ export function useStudioVrmPoserPoseEdit(h: StudioVrmPoserAfterInstall) {
 
   function handleYOffsetChange(value: number) {
     setCustomYOffset(value);
+    setJointHandleStatus("");
+  }
+
+  /** 자세는 그대로 두고 옮긴 몸만 되돌린다. 높이는 0이 아니라 지금 자세가 바닥에 닿는 곳이 제자리다. */
+  function handleResetPoseTranslations() {
+    const cleared = cloneStudioVrmPoseTranslations(EMPTY_STUDIO_VRM_POSE_TRANSLATIONS);
+    const shown = { bones: customBones, fingerEdits: effectiveFingerEdits };
+    const yOffset = studioVrmPoseHeightOnFloor(vrmRef.current, shown, {
+      floorHeight: rigFloorHeight,
+      clearanceM: findPoseById(activePoseId)?.clearanceM
+        ?? studioVrmaCutClearanceM(activePoseId)
+        ?? webtoonPresetClearanceM({ id: activePoseId.replace(/^webtoon-/u, "") }),
+    });
+    setPoseTranslations(cleared);
+    setCustomYOffset(yOffset);
+    if (vrmRef.current) applyPoserVisualState(vrmRef.current, { ...shown, yOffset, poseTranslations: cleared, bodyScale });
   }
 
   function applyFingerPosePatch(patch: FingerRotationMap, preset?: { side: "left" | "right"; kind: StudioVrmHandPoseType }) {
@@ -1386,6 +1454,7 @@ export function useStudioVrmPoserPoseEdit(h: StudioVrmPoserAfterInstall) {
   return Object.assign(h, {
     handlePoseSelect,
     handleWebtoonPoseSelect,
+    handleMotionClipSelect,
     handleResetActivePose,
     rememberCharacterSelection,
     handlePhotoPoseApply,
@@ -1401,6 +1470,7 @@ export function useStudioVrmPoserPoseEdit(h: StudioVrmPoserAfterInstall) {
     handleViewportHandIkDrag,
     handleBoneRotationChange,
     handleYOffsetChange,
+    handleResetPoseTranslations,
     updateFingerCurl,
     applyHandPosePreset,
     handleExpressionSelect,

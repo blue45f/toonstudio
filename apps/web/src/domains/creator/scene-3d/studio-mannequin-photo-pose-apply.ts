@@ -5,9 +5,11 @@ import {
   type StudioMannequinVec3,
 } from "./studio-mannequin-model";
 import {
-  solveMannequinHandWristsFromDetections,
+  solveMannequinHandTurnsFromDetections,
   type StudioMannequinHandDetectionInput,
 } from "./studio-mannequin-hand-tracking";
+import { applyStudioMannequinJointLocks, type StudioMannequinJointLockMap } from "./studio-mannequin-kinematics";
+import { groundStudioMannequinPresetPoseForBody } from "./studio-mannequin-pose-ground-contact";
 import {
   normalizeStudioMannequinPose,
   type StudioMannequinPose,
@@ -68,7 +70,7 @@ export interface StudioMannequinPhotoPoseInput {
   readonly mediaPipeLandmarks?: readonly PoseLandmark[];
   /**
    * Validated MediaPipe Hand detections from the shared VRM photo scanner.
-   * 있으면 손목 관절(leftHand/rightHand)에 손바닥 방향을 반영한다.
+   * 있으면 아래팔과 손목에 손바닥 방향을 반영한다.
    * 데생 인형의 손가락은 관절이 아니라 장식 프리미티브라 손가락 굴곡은 적용하지 않는다.
    */
   readonly handDetections?: readonly StudioMannequinHandDetectionInput[];
@@ -131,6 +133,10 @@ export function createStudioMannequinPhotoPoseApplyPlan(
     }
   };
 
+  // 사진은 "있는 그대로 복사" 경로라 미러 반사를 적용하지 않는다.
+  const { hands, skippedSides } = solveMannequinHandTurnsFromDetections(input.handDetections);
+  for (const side of skippedSides) skippedJoints.push(`${side}Hand`);
+  let body: readonly PoseLandmark[] = [];
   if (input.mediaPipeLandmarks) {
     const minimumVisibility = input.minimumVisibility ?? 0.35;
     const validLandmarks = input.mediaPipeLandmarks.length === 33
@@ -146,43 +152,34 @@ export function createStudioMannequinPhotoPoseApplyPlan(
       && minimumVisibility >= 0
       && minimumVisibility <= 1;
 
-    if (!validLandmarks) {
-      skippedJoints.push("mediaPipeLandmarks");
-    } else {
-      const solved = solvePoseToMannequinJoints(input.mediaPipeLandmarks, {
-        mirrorMode: input.mirrorMode ?? false,
-        minVisibility: minimumVisibility,
-      });
-      for (const [key, value] of Object.entries(solved)) {
-        if (
-          isStudioMannequinJointId(key)
-          && !isStudioMannequinJointInPhotoPoseScope(key, input.jointScope)
-        ) {
-          // 범위 밖 관절은 건너뛰고 현재 포즈를 유지한다(스킵으로 보고).
-          skippedJoints.push(key);
-          continue;
-        }
-        // 어깨는 사진에서 읽은 각도가 아니라 팔을 잰 기준 자세다. 되돌리기만 하고 적용한 관절로 세지 않는다.
-        if (key === "leftShoulder" || key === "rightShoulder") joints[key] = value;
-        else applyJoint(key, value);
-      }
+    if (validLandmarks) body = input.mediaPipeLandmarks;
+    else skippedJoints.push("mediaPipeLandmarks");
+  }
+  // 손바닥을 맞추려면 팔을 어떻게 돌렸는지 알아야 해서 몸과 손을 함께 푼다.
+  const solved = solvePoseToMannequinJoints(body, {
+    mirrorMode: input.mirrorMode ?? false,
+    minVisibility: input.minimumVisibility ?? 0.35,
+    hands,
+    current: currentPose.joints,
+  });
+  for (const [key, value] of Object.entries(solved)) {
+    if (!isStudioMannequinJointId(key)) continue;
+    if (!isStudioMannequinJointInPhotoPoseScope(key, input.jointScope)) {
+      // 범위 밖 관절은 건너뛰고 현재 포즈를 유지한다(스킵으로 보고).
+      skippedJoints.push(key);
+      continue;
     }
+    // 어깨는 팔을 잰 기준 자세이고, 위팔 없이 온 아래팔은 보이는 손에 맞춰 돌린 것이다.
+    // 사진에서 읽은 관절이 아니므로 값만 넣고 적용한 관절로 세지 않는다.
+    const read = !key.endsWith("Shoulder")
+      && (!key.endsWith("LowerArm") || solved[key.replace("Lower", "Upper") as StudioMannequinJointId]);
+    if (read) applyJoint(key, value);
+    else joints[key] = value;
   }
 
   if (input.joints) {
     for (const [key, value] of Object.entries(input.joints)) {
       applyJoint(key, value);
-    }
-  }
-
-  if (input.handDetections && input.handDetections.length > 0) {
-    // 사진은 "있는 그대로 복사" 경로라 미러 반사를 적용하지 않는다.
-    const hands = solveMannequinHandWristsFromDetections(input.handDetections);
-    for (const side of hands.skippedSides) {
-      skippedJoints.push(`${side}Hand`);
-    }
-    for (const [jointId, euler] of Object.entries(hands.wrists)) {
-      applyJoint(jointId, euler);
     }
   }
 
@@ -249,4 +246,21 @@ export function createStudioMannequinPhotoPoseApplyPlan(
     appliedJoints: Object.freeze(appliedJoints),
     skippedJoints: Object.freeze(skippedJoints),
   });
+}
+
+/**
+ * 사진의 관절 좌표는 골반이 기준이라 몸이 바닥에서 얼마나 높은지는 나오지 않는다. 다리가 움직인
+ * 사진은 프리셋처럼 지금 체형에서 가장 낮은 곳을 바닥에 놓고, 다리가 그대로면 높이도 그대로 둔다.
+ */
+export function standStudioMannequinPhotoPose(
+  plan: StudioMannequinPhotoPoseApplyPlan,
+  { current, params, locks = {} }: {
+    readonly current: StudioMannequinPose;
+    readonly params: unknown;
+    readonly locks?: StudioMannequinJointLockMap;
+  },
+): StudioMannequinPose {
+  if (!plan.appliedJoints.some((joint) => PHOTO_POSE_LEG_JOINTS.has(joint) && !locks[joint])) return plan.pose;
+  // 잠긴 관절은 적용할 때 지금 각도로 돌아가므로, 그 자세로 재야 발이 뜨거나 묻히지 않는다.
+  return groundStudioMannequinPresetPoseForBody(applyStudioMannequinJointLocks(current, plan.pose, locks), params, undefined);
 }

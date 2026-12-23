@@ -37,9 +37,9 @@ export function StudioVrmMotionClipSection({
       mirrorPose: nextMirror,
     });
     onApplyVrmaPreset(evaluated);
-    const groundingLabel = evaluated.retargetResult.allFeetGrounded ? "지면 접지 완료" : "접지 확인 필요";
+    const groundingLabel = evaluated.clearanceM === 0 ? " · 지면 접지 완료" : "";
     setAppliedSummary(
-      `${evaluated.clip.labelKo} · 컷 ${evaluated.cutIndex + 1}/${CUT_STEPS.length} (${evaluated.boneCount}개 관절 · ${groundingLabel}${nextMirror ? " · 좌우 미러" : ""})`,
+      `${evaluated.clip.labelKo} · 컷 ${evaluated.cutIndex + 1}/${CUT_STEPS.length} (${evaluated.boneCount}개 관절${groundingLabel}${nextMirror ? " · 좌우 미러" : ""})`,
     );
   };
 

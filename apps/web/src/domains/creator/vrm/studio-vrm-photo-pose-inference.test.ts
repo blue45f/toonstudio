@@ -144,6 +144,30 @@ describe("studio VRM photo-pose main-thread inference boundary", () => {
     }
   });
 
+  it("puts the fingers on the arm that holds the hand, whether or not the photo was flipped first", () => {
+    // 인식기는 이미 뒤집힌 사진을 본다. 라벨까지 다시 뒤집으면 왼손 손가락이 오른손에 들어간다.
+    for (const mirrorHorizontal of [false, true]) {
+      const image = preprocessed();
+      const flipped = { ...image, output: { ...image.output, mirrorHorizontal } };
+      const scan = inferStudioVrmPhotoPoseFromImage(flipped, { detect: () => poseResult() }, {
+        expectedGenerationId: 3,
+        handDetector: { detect: () => handResult(["Left"]) },
+      });
+      expect(scan.hands.detectedSides).toEqual(["left"]);
+    }
+
+    // 손목이 왼팔 끝에 있으면 라벨이 틀려도 왼손이다.
+    const body = landmarks();
+    body[15] = { ...body[15]!, x: 0.02, y: 0.02 };
+    body[16] = { ...body[16]!, x: 0.9, y: 0.6 };
+    const scan = inferStudioVrmPhotoPoseFromImage(
+      preprocessed(),
+      { detect: () => ({ landmarks: [body], worldLandmarks: [landmarks()], close: vi.fn() }) },
+      { expectedGenerationId: 3, handDetector: { detect: () => handResult(["Right"]) } },
+    );
+    expect(scan.hands.detectedSides).toEqual(["left"]);
+  });
+
   it("keeps a valid body result when optional hand detection throws or returns malformed data", () => {
     const thrown = preprocessed(11);
     const thrownScan = inferStudioVrmPhotoPoseFromImage(

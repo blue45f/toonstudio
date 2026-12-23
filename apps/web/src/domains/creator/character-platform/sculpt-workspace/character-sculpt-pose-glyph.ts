@@ -13,7 +13,7 @@
  *    toward the viewer, the same cue perspective gives in the 3D view.
  *  - Rotation-only limbs rotate the T-pose rest direction with the poser's Euler orders
  *    (YXZ for arms, XYZ otherwise); a rotated parent carries its child, as bone hierarchy does.
- *  - Shoulders and hips are fixed; torso rotations only pitch/roll the head. `yOffset` is ignored.
+ *  - Shoulders and hips are fixed; torso rotations only pitch/roll the head. The height above the floor is not drawn.
  *
  * Pure module: no DOM, no three.js, deterministic output for the same preset.
  */

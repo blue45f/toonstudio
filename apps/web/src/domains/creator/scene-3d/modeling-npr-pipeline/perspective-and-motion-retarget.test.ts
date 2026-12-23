@@ -1,3 +1,4 @@
+import { Euler, MathUtils, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -31,9 +32,9 @@ function buildActionSegment(id: string, durationSec: number, crossfadeSec = 0): 
         boneRotationsDeg: {
           hips: [0, 10, 0],
           rightUpperArm: [-30, 15, -20],
-          rightLowerArm: [45, 0, 0],
+          rightLowerArm: [-45, 0, 0],
           leftUpperLeg: [-15, 0, 0],
-          leftLowerLeg: [-20, 0, 0],
+          leftLowerLeg: [20, 0, 0],
         },
       },
       {
@@ -42,9 +43,9 @@ function buildActionSegment(id: string, durationSec: number, crossfadeSec = 0): 
         boneRotationsDeg: {
           hips: [10, 40, -5],
           rightUpperArm: [110, -25, -45],
-          rightLowerArm: [15, 10, 0],
+          rightLowerArm: [-15, 10, 0],
           leftUpperLeg: [-65, 5, 0],
-          leftLowerLeg: [-80, 0, 0],
+          leftLowerLeg: [80, 0, 0],
         },
       },
       {
@@ -53,9 +54,9 @@ function buildActionSegment(id: string, durationSec: number, crossfadeSec = 0): 
         boneRotationsDeg: {
           hips: [5, 25, 0],
           rightUpperArm: [20, 0, -10],
-          rightLowerArm: [35, 0, 0],
+          rightLowerArm: [-35, 0, 0],
           leftUpperLeg: [-20, 0, 0],
-          leftLowerLeg: [-25, 0, 0],
+          leftLowerLeg: [25, 0, 0],
         },
       },
     ],
@@ -184,14 +185,14 @@ describe("extreme-perspective-and-motion-retarget", () => {
       boneRotationsDeg: {
         hips: [10, 35, -12],
         leftUpperArm: [45, 20, 60],
-        rightLowerArm: [80, -15, 5],
+        rightLowerArm: [-80, -15, 5],
       },
     });
     expect(first.hipsPosition).toEqual([-0.2, 0.95, -0.2]);
     expect(first.groundClamped).toBe(false);
     expect(first.boneRotationsDeg.hips).toEqual([10, -35, 12]);
     expect(first.boneRotationsDeg.rightUpperArm).toEqual([45, -20, -60]);
-    expect(first.boneRotationsDeg.leftLowerArm).toEqual([80, 15, -5]);
+    expect(first.boneRotationsDeg.leftLowerArm).toEqual([-80, 15, -5]);
 
     const restored = mirrorHumanoidPoseAcrossVerticalPlane({
       hipsPosition: first.hipsPosition,
@@ -201,7 +202,7 @@ describe("extreme-perspective-and-motion-retarget", () => {
     expect(restored.hipsPosition).toEqual([0.4, 0.95, -0.2]);
     expect(restored.boneRotationsDeg.hips).toEqual([10, 35, -12]);
     expect(restored.boneRotationsDeg.leftUpperArm).toEqual([45, 20, 60]);
-    expect(restored.boneRotationsDeg.rightLowerArm).toEqual([80, -15, 5]);
+    expect(restored.boneRotationsDeg.rightLowerArm).toEqual([-80, -15, 5]);
 
     const underground = mirrorHumanoidPoseAcrossVerticalPlane({
       hipsPosition: [0, -0.35, 0],
@@ -239,7 +240,7 @@ describe("extreme-perspective-and-motion-retarget", () => {
             hipsPosition: [0, 0.25, 0.65],
             boneRotationsDeg: {
               neck: [120, -140, 95],
-              leftLowerLeg: [80, 90, 50],
+              leftLowerLeg: [-80, 90, 50],
               rightUpperLeg: [-180, 0, 0],
             },
           },
@@ -289,7 +290,7 @@ describe("extreme-perspective-and-motion-retarget", () => {
       const neck = cut?.boneRotationsDeg.neck;
       const knee = cut?.boneRotationsDeg.leftLowerLeg;
       expect(neck?.[0]).toBeLessThanOrEqual(VRM_HUMANOID_JOINT_LIMITS.neck.x[1]);
-      expect(knee?.[0]).toBeLessThanOrEqual(VRM_HUMANOID_JOINT_LIMITS.leftLowerLeg.x[1]);
+      expect(knee?.[0]).toBeGreaterThanOrEqual(VRM_HUMANOID_JOINT_LIMITS.leftLowerLeg.x[0]);
     }
 
     const mirroredUniform = retargetVrmaMotionToMultiCutKeyframes({
@@ -361,5 +362,29 @@ describe("extreme-perspective-and-motion-retarget", () => {
         targetCutCount: 2.5,
       }),
     ).toThrow(RangeError);
+  });
+
+  it("6. 팔꿈치는 앞으로, 무릎은 뒤로만 접고, 발 높이는 캐릭터에 입힌 다리로 잰다", () => {
+    const pose = (boneRotationsDeg: VrmaMotionSegmentInput["keyframes"][number]["boneRotationsDeg"]) => (
+      retargetVrmaMotionToMultiCutKeyframes({
+        clipId: "one-pose",
+        segments: [{ segmentId: "only", durationSec: 1, keyframes: [{ timeSec: 0, hipsPosition: [0, 1.6, 0], boneRotationsDeg }] }],
+        sourceHipsHeightM: 1,
+        targetHipsHeightM: 1,
+        targetCutCount: 1,
+      }).extractedCuts[0]!
+    );
+    const folded = pose({ leftLowerArm: [-120, 0, 0], rightLowerArm: [120, 0, 0], leftLowerLeg: [120, 0, 0], rightLowerLeg: [-120, 0, 0] });
+    expect(folded.boneRotationsDeg).toMatchObject({
+      leftLowerArm: [-120, 0, 0], rightLowerArm: [10, 0, 0], leftLowerLeg: [120, 0, 0], rightLowerLeg: [-5, 0, 0],
+    });
+
+    const [hips, thigh, knee] = [[20, 35, -10], [-60, 50, 40], [70, 0, 0]] as const;
+    const turned = (length: number, ...joints: (readonly [number, number, number])[]) => joints.reduce(
+      (bone, [x, y, z]) => bone.applyEuler(new Euler(MathUtils.degToRad(x), MathUtils.degToRad(y), MathUtils.degToRad(z), "XYZ")),
+      new Vector3(0, -length, 0),
+    ).y;
+    expect(pose({ hips, leftUpperLeg: thigh, leftLowerLeg: knee }).leftFootY)
+      .toBeCloseTo(1.6 + turned(0.48, thigh, hips) + turned(0.44, knee, thigh, hips) - 0.08, 3);
   });
 });

@@ -67,7 +67,7 @@ it("알리시아의 실제 치맛단과 컵 교선을 제거하고 두 손의 �
   for (const other of ["walk", "custom-manuscript", undefined]) expect(idleGripClearanceItems(items, metrics, other)).toEqual([]);
   expect(idleGripClearanceItems([{ ...mug, rig: { ...mug.rig, anchorId: "primary" } }], metrics, pose.id)).toEqual([]);
   expect(createIdleGripBodyClearance(vrm, mug, metrics, cup, ["rightLowerArm"])).toBeNull();
-  applyPoseToVrm(vrm, retargetStudioVrmPresetPose(vrm, stripFingerBones(pose.bones)), pose.yOffset ?? 0, undefined, { skipPalmCorrect: true });
+  applyPoseToVrm(vrm, retargetStudioVrmPresetPose(vrm, stripFingerBones(pose.bones)), 0, undefined, { skipPalmCorrect: true });
   applyFingerRotations(vrm, fingers); correctVrmHangingHandPalmTwist(vrm);
   vrm.humanoid.update(); vrm.scene.updateMatrixWorld(true); cup.updateMatrixWorld(true);
   const fit = resolvePropAttachment(def, mug, metrics);
