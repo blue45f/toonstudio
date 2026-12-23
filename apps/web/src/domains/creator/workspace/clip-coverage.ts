@@ -57,6 +57,8 @@ export interface ClipCoverageSource {
   readonly isJoined: (layer: ClipLayer) => boolean;
   /** 레이어를 담은 가장 안쪽의 합성 폴더. */
   readonly homeOf: (layer: ClipLayer) => ClipLayer | undefined;
+  /** 불투명한 용지가 페이지의 맨 아래에 깔려 있는지. */
+  readonly hasPaper: boolean;
   readonly pace: () => Promise<void>;
 }
 
@@ -83,7 +85,10 @@ export interface ClipCoverage {
    * 클리핑으로도 자른다. `pieces`를 주면 레이어 전체가 아니라 그것들에만 두른다. 두를 것이 없으면 null이다.
    */
   readonly edgeBeneath: (layer: ClipLayer, clipped: boolean, pieces?: readonly ClipArtPiece[]) => Promise<{ readonly edge: ClipPlane; readonly content: ClipPlane | null } | null>;
-  /** 레이어와 섞일 것이 덮는 모양. 페이지나 클리핑의 기준에 얹으면 바탕이 불투명하므로 null이다. 합성 폴더에서는 폴더에서 먼저 그려진 것만 레이어와 섞인다. */
+  /**
+   * 레이어와 섞일 것이 덮는 모양. 용지가 깔린 페이지나 클리핑의 기준에 얹으면 바탕이 불투명하므로 null이다. 합성 폴더와 용지가 없는 페이지에서는 먼저 그려진
+   * 것만 레이어와 섞인다.
+   */
   readonly groundOf: (layer: ClipLayer) => Promise<ClipPlane | null>;
   /** 레이어의 알파가 다른 레이어를 자르는지: 클리핑의 기준이거나 그런 폴더에 들어 있다. 합성 폴더에 든 레이어는 그 폴더 안에서만 본다. */
   readonly isWithinBase: (layer: ClipLayer) => boolean;
@@ -121,10 +126,12 @@ export function createClipCoverage(source: ClipCoverageSource): ClipCoverage {
     ...(isClipFolder(layer) && (bases.has(layer.index) || clipLayerEdge(layer) !== null) ? [layer] : []),
     ...(layer.compositeMode === CLIP_BAKED_MODE ? [source.homeOf(layer)] : []),
   ]));
+  /** 용지가 없는 페이지에 바로 얹으며 `groundOf`로 물을 레이어가 있는지. 그러면 페이지에 든 레이어의 모양을 모두 다시 쓴다. */
+  const isPageShaped = !source.hasPaper && layers.some((layer) => layer.compositeMode === CLIP_BAKED_MODE && source.homeOf(layer) === undefined);
   const hidingFolders = new Set<number>();
-  const children = new Map<number, ClipLayer[]>();
+  /** 폴더에 바로 든 레이어. 페이지에 바로 든 것은 null에 담는다. */
+  const children = new Map<number | null, ClipLayer[]>();
   for (const layer of layers) {
-    if (layer.parentIndex === null) continue;
     const siblings = children.get(layer.parentIndex);
     if (siblings === undefined) children.set(layer.parentIndex, [layer]);
     else siblings.push(layer);
@@ -163,11 +170,11 @@ export function createClipCoverage(source: ClipCoverageSource): ClipCoverage {
     return (layer.kind === "text" || source.artOf(layer.index) === undefined) && !pictures.hasPicture(layer) && layer.storedBlocks !== 0;
   };
 
-  /** 폴더에 든 레이어들이 덮는 모양. 폴더의 마스크는 넣지 않는다. `top`이 있으면 그보다 아래에 있는 레이어만 본다. */
-  const contents = async (folder: ClipLayer, top?: ClipLayer): Promise<Uint8Array> => {
+  /** 폴더나 페이지(null)에 든 레이어들이 덮는 모양. 폴더의 마스크는 넣지 않는다. `top`이 있으면 그보다 아래에 있는 레이어만 본다. */
+  const contents = async (folder: ClipLayer | null, top?: ClipLayer): Promise<Uint8Array> => {
     const plane = new Uint8Array(grid.width * grid.height);
     const around = top === undefined ? [] : clipEnclosingFolders(layers, top);
-    for (const child of children.get(folder.index) ?? []) {
+    for (const child of children.get(folder?.index ?? null) ?? []) {
       const isAround = around.includes(child);
       if (top !== undefined && child.index <= top.index && !isAround) continue;
       if (child.clipBase !== null || SHAPELESS_KINDS.has(child.kind) || !isClipLayerShown(layers, child)) continue;
@@ -203,7 +210,7 @@ export function createClipCoverage(source: ClipCoverageSource): ClipCoverage {
 
   /** 레이어가 그리는 모양. 마스크와 테두리는 넣지 않는다. 모든 곳을 덮으면 null이다. */
   const drawn = async (layer: ClipLayer): Promise<ClipPlane | null> => {
-    if (layer.kind === "fill") {
+    if (layer.kind === "fill" || layer.kind === "paper") {
       const painter = clipFillPainter(layer);
       return painter === null ? null : clipFillPlane(painter, grid);
     }
@@ -230,7 +237,6 @@ export function createClipCoverage(source: ClipCoverageSource): ClipCoverage {
 
   /** 레이어가 덮는 모양. 레이어의 불투명도와 클리핑은 넣지 않는다. 모든 곳을 덮으면 null이다. */
   const coverage = async (layer: ClipLayer): Promise<ClipPlane | null> => {
-    if (layer.kind === "paper") return null;
     const [shape, mask] = [await drawn(layer), await maskOf(layer)];
     const inside = multiplyClipPlanes(shape, mask);
     const plane = await edgeAround(layer, shape, mask);
@@ -307,8 +313,9 @@ export function createClipCoverage(source: ClipCoverageSource): ClipCoverage {
   };
 
   const groundOf = async (layer: ClipLayer): Promise<ClipPlane | null> => {
-    const home = source.isJoined(layer) ? undefined : source.homeOf(layer);
-    return home === undefined ? null : contents(home, layer);
+    if (source.isJoined(layer)) return null;
+    const home = source.homeOf(layer);
+    return home === undefined && source.hasPaper ? null : contents(home ?? null, layer);
   };
 
   return {
@@ -324,7 +331,7 @@ export function createClipCoverage(source: ClipCoverageSource): ClipCoverage {
       const home = source.homeOf(layer);
       return path.slice(0, home === undefined ? path.length : path.indexOf(home)).some(({ index }) => bases.has(index));
     },
-    isShapeUsed: (layer) => bases.has(layer.index) || clipEnclosingFolders(layers, layer).some((folder) => shapedFolders.has(folder)),
+    isShapeUsed: (layer) => isPageShaped || bases.has(layer.index) || clipEnclosingFolders(layers, layer).some((folder) => shapedFolders.has(folder)),
     isShapeUnknown,
     hidingFolders,
   };

@@ -48,6 +48,7 @@ import { bundleClipInk, CLIP_BUNDLE_POINTS } from "./clip-ink-bundle";
 import { clipLayerColors, clipOwnOpacity } from "./clip-layer-color";
 import { createClipPictures, type StudioClipLayerMedia } from "./clip-layer-picture";
 import { clipPictureElement } from "./clip-page-picture";
+import { clipPaperElement, findClipPaper, isClipPaperMixed, recolorsClipPaper } from "./clip-paper-convert";
 import { multiplyClipPlanes, type ClipCover, type ClipPlane } from "./clip-plane";
 import { createClipRunState } from "./clip-run-state";
 import { createClipVectorBudget } from "./clip-stroke-convert";
@@ -77,6 +78,12 @@ export interface StudioClipConvertOptions {
 }
 
 export interface StudioClipConvertResult {
+  /** 페이지의 배경이 될 용지. 용지가 없거나 숨겼으면 null이다. */
+  readonly paper: {
+    readonly color: string;
+    /** 맨 아래에 놓을, 용지와 같은 색의 사각형. 용지에도 걸리는 합성 모드나 보정이 있을 때만 만든다. */
+    readonly element: El | null;
+  } | null;
   readonly elements: readonly El[];
   readonly groups: readonly LayerGroup[];
   /** 변환하지 않고 기록만 남긴 요소. */
@@ -98,7 +105,7 @@ export interface StudioClipConvertResult {
 /** 키프레임의 변환을 적용하지 못하는 종류. */
 const UNMOVED_KINDS: ReadonlySet<ClipLayer["kind"]> = new Set(["vector", "text", "fill", "frame-folder"]);
 /** 요소로 옮기지 않는 종류. */
-const UNPLACED_KINDS: ReadonlySet<ClipLayer["kind"]> = new Set(["paper", "story-info", "audio"]);
+const UNPLACED_KINDS: ReadonlySet<ClipLayer["kind"]> = new Set(["story-info", "audio"]);
 
 function displayName(layer: ClipLayer): string {
   return layer.name.trim().length > 0 ? layer.name : `${layer.kind} 레이어`;
@@ -189,6 +196,7 @@ export async function convertClipDocumentToStudioElements(
     await rest();
     throwIfAborted(options.signal);
   };
+  const paper = findClipPaper(document.layers);
   const composed = findClipComposedFolders(document.layers);
   const composite = createClipComposite(document.layers, composed.folders);
   /** 레이어를 얹는 법. `isPicture`는 레이어를 그림 한 장으로 옮기는지다. */
@@ -234,6 +242,7 @@ export async function convertClipDocumentToStudioElements(
     frameOf: (index) => frames.get(index)?.shape,
     isJoined: runs.isJoined,
     homeOf: composed.homeOf,
+    hasPaper: paper !== null,
     pace,
   });
 
@@ -357,6 +366,8 @@ export async function convertClipDocumentToStudioElements(
    */
   const reachesInGroup = (layer: ClipLayer, folder: ClipLayer | undefined, groupId: string | undefined): boolean => {
     if (groupId !== undefined && folder !== undefined && composite.modeOf(folder) !== null) return false;
+    // 용지는 그룹에 들지 않는다.
+    if (groupId !== undefined && paper !== null && recolorsClipPaper(document.layers, paper, layer)) return false;
     return reachesFromClipGroup(groupId, elements, (element) => {
       const owner = owners.get(element);
       return owner !== undefined && element.hidden !== true && owner.effectiveVisible && mustReachClipLayer(document.layers, layer, owner);
@@ -532,6 +543,11 @@ export async function convertClipDocumentToStudioElements(
     if (layer.effectiveVisible && composite.isSpread(layer)) {
       skip(layer, "폴더", "폴더의 불투명도와 합성 모드는 안에 든 레이어마다 나눠 적용했어요. 레이어끼리 겹친 곳의 색이 원본과 다를 수 있어요.");
     }
+    if (layer === paper?.layer) continue;
+    if (layer.kind === "paper" && !layer.effectiveVisible) {
+      skip(layer, "용지", "숨긴 용지는 가져오지 않았어요.");
+      continue;
+    }
     if (layer.drawColorEnabled && layer.effectiveVisible && layer.kind !== "paper") {
       skip(layer, "레이어 컬러", `레이어 컬러는 ${isClipFolder(layer) ? "폴더 안의 레이어" : "레이어"}에 입혀 가져왔어요. Studio에서는 끄거나 바꿀 수 없어요.`);
     }
@@ -550,10 +566,6 @@ export async function convertClipDocumentToStudioElements(
         runs.interrupt();
       }
       closeFolder(layer);
-      continue;
-    }
-    if (layer.kind === "paper") {
-      skip(layer, "용지", "용지 레이어는 캔버스 배경으로 가져오지 않았어요.");
       continue;
     }
     if (layer.kind === "story-info") {
@@ -635,7 +647,7 @@ export async function convertClipDocumentToStudioElements(
       continue;
     }
 
-    if (layer.kind === "fill") {
+    if (layer.kind === "fill" || layer.kind === "paper") {
       const painter = clipFillPainter(layer);
       if (painter === null) {
         skip(layer, "채움", "채움 설정을 읽지 못해 가져오지 않았어요.");
@@ -744,6 +756,10 @@ export async function convertClipDocumentToStudioElements(
 
   return {
     ...splitClipGroupRuns(elements, groups.finish(), options.createId),
+    paper: paper === null ? null : {
+      color: clipHexColor(paper.color),
+      element: isClipPaperMixed(document.layers, paper) ? clipPaperElement(paper, options.createId(), { width: pageWidth, height: pageHeight }, frames.size > 0) : null,
+    },
     skipped,
     summary,
   };
