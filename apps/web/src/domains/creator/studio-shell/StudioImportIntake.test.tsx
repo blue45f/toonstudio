@@ -196,7 +196,7 @@ describe("편집기로 넘길 길이 없는 형식은 막다른 길 대신 차�
     expect(summary?.textContent).toContain("Review conversion");
     expect(summary?.textContent).not.toContain("Import blocked");
     expect(summary?.textContent).not.toMatch(/[ㄱ-ㆎ가-힣]/u);
-    expect(summary?.textContent).toContain("Layer effects · some blend modes · 3D/material/keyframe editing · original file retention");
+    expect(summary?.textContent).toContain("Textured stroke editing · some blend modes · 3D/material/keyframe editing · original file retention");
     expect(view.getByText("Convert CLIP layers to editable Studio elements. Review what is lost before importing. Keep the original .clip file separately because it is not stored in the project.")).toBeTruthy();
     expect(view.queryByLabelText("편집기 주소")).toBeNull();
     const continueButton = view.getByRole("button", { name: "Import in editor" });
@@ -239,6 +239,65 @@ describe("편집기로 넘길 길이 없는 형식은 막다른 길 대신 차�
   });
 });
 
+describe("여러 쪽짜리 CLIP 작품", () => {
+  const choose = (...names: readonly string[]) => {
+    const files = names.map((name) => new File(["x"], name));
+    const view = render(
+      <MemoryRouter initialEntries={["/studio/import"]}>
+        <Routes>
+          <Route path="/studio/import" element={<StudioImportIntake locale="ko" />} />
+          <Route path="/studio/canvas" element={<StudioCanvasLocationProbe />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    const input = view.getByLabelText("파일 선택") as HTMLInputElement;
+    expect(input.multiple).toBe(true);
+    fireEvent.change(input, { target: { files } });
+    return { view, files };
+  };
+
+  it("작품 파일과 페이지 파일을 함께 편집기로 넘긴다", async () => {
+    const { view, files } = choose("page0002.clip", "page0001.clip", "책.cmc");
+    expect(view.getByText("책.cmc")).toBeTruthy();
+    expect(view.getByText("외 2개")).toBeTruthy();
+    expect(view.container.querySelector("article")?.textContent).toContain("페이지 순서");
+    fireEvent.click(view.getByRole("button", { name: "편집기에서 가져오기" }));
+    const editorHref = await view.findByLabelText("편집기 주소");
+    const token = new URL(editorHref.textContent ?? "", "https://toonstudio.test").searchParams.get(STUDIO_IMPORT_HANDOFF_QUERY_KEY);
+    const handoff = consumeStudioImportHandoff(token ?? "");
+    expect(handoff).toMatchObject({ target: "interchange", companions: [files[0], files[1]] });
+    expect(handoff?.file).toBe(files[2]);
+  });
+
+  it("페이지 파일만 여럿 골라도 함께 넘긴다", () => {
+    const { view } = choose("a.clip", "b.clip");
+    expect(view.getByText("a.clip")).toBeTruthy();
+    expect(view.getByText("외 1개")).toBeTruthy();
+    expect(view.getByRole("button", { name: "편집기에서 가져오기" }).hasAttribute("disabled")).toBe(false);
+  });
+
+  it("작품 파일만 고르면 페이지 파일도 고르라고 안내한다", () => {
+    const { view } = choose("책.cmc");
+    expect(view.getByText("가져오기 차단")).toBeTruthy();
+    expect(view.getByText("페이지 파일(.clip)을 고르지 않음")).toBeTruthy();
+    expect(view.getByText("같은 폴더의 .clip 파일을 모두 .cmc와 함께 골라 주세요.")).toBeTruthy();
+    expect(view.getByRole("button", { name: "편집기에서 가져오기" }).hasAttribute("disabled")).toBe(true);
+  });
+
+  it("다른 형식은 한 번에 하나만 받는다", () => {
+    const { view } = choose("a.png", "b.png");
+    expect(view.getByRole("alert").textContent).toContain("한 번에 파일 하나만 가져와요");
+    expect(view.container.querySelector("article")).toBeNull();
+    // 앞서 고른 파일이 남아 있으면 무엇을 가져오는지 헷갈린다.
+    const input = view.getByLabelText("파일 선택");
+    fireEvent.change(input, { target: { files: [new File(["x"], "앞선 그림.png")] } });
+    expect(view.getByText("앞선 그림.png")).toBeTruthy();
+    expect(view.queryByText(/^외 \d+개$/u)).toBeNull();
+    fireEvent.change(input, { target: { files: [new File(["x"], "a.png"), new File(["x"], "b.png")] } });
+    expect(view.container.querySelector("article")).toBeNull();
+  });
+});
+
 describe("StudioImportIntake 파일 선택창 형식", () => {
   afterEach(() => {
     vi.restoreAllMocks();
@@ -255,12 +314,11 @@ describe("StudioImportIntake 파일 선택창 형식", () => {
     return view.getByLabelText("파일 선택") as HTMLInputElement;
   }
 
-  it("데스크톱 선택창은 실제로 가져오는 형식만 보여 준다(.clip은 받지 않는다)", () => {
+  it("데스크톱 선택창은 실제로 가져오는 형식을 보여 준다", () => {
     const accept = renderIntakeInput().getAttribute("accept") ?? "";
-    for (const format of [".toonstudio", ".toonproject.zip", ".json", ".psd", ".ora", ".cbz", ".abr", "image/*"]) {
+    for (const format of [".toonstudio", ".toonproject.zip", ".json", ".psd", ".ora", ".cbz", ".clip", ".cmc", ".abr", "image/*"]) {
       expect(accept.split(",")).toContain(format);
     }
-    expect(accept).not.toMatch(/clip/iu);
   });
 
   it.each([

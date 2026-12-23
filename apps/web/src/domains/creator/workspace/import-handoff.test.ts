@@ -38,6 +38,7 @@ describe("Studio import handoff", () => {
     expect(studioImportHandoffTargetForFormat("psd")).toBe("psd");
     expect(studioImportHandoffTargetForFormat("ora")).toBe("interchange");
     expect(studioImportHandoffTargetForFormat("clip")).toBe("interchange");
+    expect(studioImportHandoffTargetForFormat("cmc")).toBe("interchange");
     expect(studioImportHandoffTargetForFormat("abr")).toBe("brush-pack");
     expect(studioImportHandoffTargetForFormat("png")).toBe("image");
     expect(studioImportHandoffTargetForFormat("glb")).toBeNull();
