@@ -1,5 +1,5 @@
 import { sha256HexPortable } from "../studio-sha256";
-import { tryWasmSolveXpbdDistanceConstraints, tryWasmSolveXpbdSampledCapsules } from "../wasm64/scene3d-accelerator/scene3d-wasm64-xpbd-cloth-ops";
+import { tryWasmFinalizeXpbdVelocityFrictionAndMetrics, tryWasmSolveXpbdDistanceConstraints, tryWasmSolveXpbdSampledCapsules, tryWasmSolveXpbdSelfCollisionPairs } from "../wasm64/scene3d-accelerator/scene3d-wasm64-xpbd-cloth-ops";
 
 /**
  * Deterministic, CPU reference cloth kernel.
@@ -1301,6 +1301,7 @@ function solveSelfCollisionPairs(
   pairs: Uint32Array,
   lambdas: Float32Array,
 ): void {
+  if (tryWasmSolveXpbdSelfCollisionPairs(positions, model.inverseMasses, model.particleRadii, kinematicMask, pairs, model.selfCollisionCompliance, lambdas)) return;
   const inverseStepSquared =
     1 / (STUDIO_CLOTH_XPBD_FIXED_STEP_SECONDS * STUDIO_CLOTH_XPBD_FIXED_STEP_SECONDS);
   const alphaTilde = model.selfCollisionCompliance * inverseStepSquared;
@@ -1791,7 +1792,15 @@ function stepStudioClothXpbdV2Unchecked(
     restoreFixedAndKinematicPositions(model, positions, pins);
   }
 
-  for (let particle = 0; particle < model.particleCount; particle += 1) {
+  const wasmMetrics = tryWasmFinalizeXpbdVelocityFrictionAndMetrics({
+    positions, oldPositions, inverseMasses: model.inverseMasses, particleRadii: model.particleRadii,
+    kinematicMask, pins, selectedContacts: selectedCapsuleContacts, dt: stepSeconds, velocities,
+    structuralPairs: model.structuralPairs, structuralRestLengths: model.structuralRestLengths, structuralLambdas,
+    bendPairs: model.bendPairs, bendRestLengths: model.bendRestLengths, bendLambdas,
+    seamPairs: model.seamPairs, seamRestLengths: model.seamRestLengths, seamLambdas,
+    selfPairs, selfCollisionLambdas, capsules, capsuleLambdas,
+  });
+  if (!wasmMetrics) for (let particle = 0; particle < model.particleCount; particle += 1) {
     const offset = particle * 3;
     if (model.inverseMasses[particle] === 0) {
       velocities[offset] = 0;
@@ -1847,28 +1856,21 @@ function stepStudioClothXpbdV2Unchecked(
   const outputVelocityError = validateOutput(velocities, "output.velocities");
   if (outputVelocityError) return failure("numerical-failure", outputVelocityError);
 
-  const diagnostics: StudioClothXpbdStepDiagnosticsV2 = Object.freeze({
-    maxStructuralError: maximumDistanceError(
-      positions,
-      model.structuralPairs,
-      model.structuralRestLengths,
-    ),
-    maxBendError: maximumDistanceError(positions, model.bendPairs, model.bendRestLengths),
-    maxSeamError: maximumDistanceError(positions, model.seamPairs, model.seamRestLengths),
-    maxCapsulePenetration: maximumCapsulePenetration(
-      model,
-      positions,
-      capsules,
-      kinematicMask,
-    ),
-    maxSelfCollisionPenetration: maximumSelfCollisionPenetration(model, positions, selfPairs),
-    structuralLambdaL1: lambdaL1(structuralLambdas),
-    bendLambdaL1: lambdaL1(bendLambdas),
-    seamLambdaL1: lambdaL1(seamLambdas),
-    capsuleLambdaL1: lambdaL1(capsuleLambdas),
-    selfCollisionLambdaL1: lambdaL1(selfCollisionLambdas),
-    nonFiniteCount: 0,
-  });
+  const diagnostics: StudioClothXpbdStepDiagnosticsV2 = Object.freeze(wasmMetrics
+    ? { ...wasmMetrics, nonFiniteCount: 0 }
+    : {
+      maxStructuralError: maximumDistanceError(positions, model.structuralPairs, model.structuralRestLengths),
+      maxBendError: maximumDistanceError(positions, model.bendPairs, model.bendRestLengths),
+      maxSeamError: maximumDistanceError(positions, model.seamPairs, model.seamRestLengths),
+      maxCapsulePenetration: maximumCapsulePenetration(model, positions, capsules, kinematicMask),
+      maxSelfCollisionPenetration: maximumSelfCollisionPenetration(model, positions, selfPairs),
+      structuralLambdaL1: lambdaL1(structuralLambdas),
+      bendLambdaL1: lambdaL1(bendLambdas),
+      seamLambdaL1: lambdaL1(seamLambdas),
+      capsuleLambdaL1: lambdaL1(capsuleLambdas),
+      selfCollisionLambdaL1: lambdaL1(selfCollisionLambdas),
+      nonFiniteCount: 0,
+    });
   const receiptWithoutHash: Omit<StudioClothXpbdStepReceiptV2, "receiptSha256"> = {
     revision: STUDIO_CLOTH_XPBD_KERNEL_V2_REVISION,
     complete: true,

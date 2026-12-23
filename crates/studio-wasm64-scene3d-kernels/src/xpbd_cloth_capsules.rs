@@ -67,17 +67,17 @@ fn closest_point_on_segment(
 }
 
 #[inline]
-fn all_finite_f32(values: &[f32]) -> bool {
+pub(crate) fn all_finite_f32(values: &[f32]) -> bool {
     values.iter().all(|v| v.is_finite())
 }
 
 #[inline]
-fn all_nonneg_finite_f32(values: &[f32]) -> bool {
+pub(crate) fn all_nonneg_finite_f32(values: &[f32]) -> bool {
     values.iter().all(|&v| v.is_finite() && v >= 0.0)
 }
 
 #[inline]
-fn all_finite_f64(values: &[f64]) -> bool {
+pub(crate) fn all_finite_f64(values: &[f64]) -> bool {
     values.iter().all(|v| v.is_finite())
 }
 
@@ -198,32 +198,61 @@ pub fn xpbd_solve_distance_constraints_f32(
     Ok(c_cnt)
 }
 
-fn capsule_contact_at_particle(
-    p: [f64; 3],
-    particle: u32,
-    particle_radius: f64,
+#[derive(Clone, Copy)]
+pub(crate) struct PrecomputedCapsuleSegments {
+    pub(crate) head: [[f64; 3]; 3],
+    pub(crate) seg: [[f64; 3]; 3],
+    pub(crate) len_sq: [f64; 3],
+    pub(crate) radius: f64,
+}
+
+#[inline]
+pub(crate) fn precompute_capsule_segments(
     cap: &[f64; XPBD_SAMPLED_CAPSULE_F64_STRIDE],
-    capsule_index: u32,
-) -> (f64, [f64; 3], [f64; 3]) {
+) -> PrecomputedCapsuleSegments {
     let prev_h = [cap[0], cap[1], cap[2]];
     let prev_t = [cap[3], cap[4], cap[5]];
     let cur_h = [cap[6], cap[7], cap[8]];
     let cur_t = [cap[9], cap[10], cap[11]];
-    let (mut best_dist, mut best_d, mut best_proj) = (f64::INFINITY, [0.0_f64; 3], 0.0_f64);
-
-    for alpha in [0.0_f64, 0.5_f64, 1.0_f64] {
-        let head = [
+    let mut head = [[0.0_f64; 3]; 3];
+    let mut seg = [[0.0_f64; 3]; 3];
+    let mut len_sq = [0.0_f64; 3];
+    for (k, alpha) in [0.0_f64, 0.5_f64, 1.0_f64].into_iter().enumerate() {
+        let h = [
             prev_h[0] + (cur_h[0] - prev_h[0]) * alpha,
             prev_h[1] + (cur_h[1] - prev_h[1]) * alpha,
             prev_h[2] + (cur_h[2] - prev_h[2]) * alpha,
         ];
-        let tail = [
+        let t = [
             prev_t[0] + (cur_t[0] - prev_t[0]) * alpha,
             prev_t[1] + (cur_t[1] - prev_t[1]) * alpha,
             prev_t[2] + (cur_t[2] - prev_t[2]) * alpha,
         ];
-        let (closest, proj) = closest_point_on_segment(p, head, tail, XPBD_MIN_DISTANCE_F64);
-        let d = [p[0] - closest[0], p[1] - closest[1], p[2] - closest[2]];
+        let s = [t[0] - h[0], t[1] - h[1], t[2] - h[2]];
+        head[k] = h;
+        seg[k] = s;
+        len_sq[k] = s[0] * s[0] + s[1] * s[1] + s[2] * s[2];
+    }
+    PrecomputedCapsuleSegments { head, seg, len_sq, radius: cap[12] }
+}
+
+#[inline]
+pub(crate) fn capsule_best_distance(
+    p: [f64; 3],
+    pre: &PrecomputedCapsuleSegments,
+) -> (f64, [f64; 3], f64) {
+    let (mut best_dist, mut best_d, mut best_proj) = (f64::INFINITY, [0.0_f64; 3], 0.0_f64);
+    for k in 0..3 {
+        let h = pre.head[k];
+        let s = pre.seg[k];
+        let l2 = pre.len_sq[k];
+        let proj = if l2 > XPBD_MIN_DISTANCE_F64 {
+            let dot = (p[0] - h[0]) * s[0] + (p[1] - h[1]) * s[1] + (p[2] - h[2]) * s[2];
+            clamp01_f64(dot / l2)
+        } else {
+            0.0
+        };
+        let d = [p[0] - (h[0] + s[0] * proj), p[1] - (h[1] + s[1] * proj), p[2] - (h[2] + s[2] * proj)];
         let dist = hypot3_f64(d[0], d[1], d[2]);
         if dist < best_dist {
             best_dist = dist;
@@ -231,24 +260,16 @@ fn capsule_contact_at_particle(
             best_proj = proj;
         }
     }
+    (best_dist, best_d, best_proj)
+}
 
-    let vel = [
-        ((cur_h[0] + (cur_t[0] - cur_h[0]) * best_proj)
-            - (prev_h[0] + (prev_t[0] - prev_h[0]) * best_proj))
-            / XPBD_FIXED_DT_F64,
-        ((cur_h[1] + (cur_t[1] - cur_h[1]) * best_proj)
-            - (prev_h[1] + (prev_t[1] - prev_h[1]) * best_proj))
-            / XPBD_FIXED_DT_F64,
-        ((cur_h[2] + (cur_t[2] - cur_h[2]) * best_proj)
-            - (prev_h[2] + (prev_t[2] - prev_h[2]) * best_proj))
-            / XPBD_FIXED_DT_F64,
-    ];
-    let min_dist = cap[12] + particle_radius;
-    if best_dist > XPBD_MIN_DISTANCE_F64 {
-        (min_dist - best_dist, [best_d[0] / best_dist, best_d[1] / best_dist, best_d[2] / best_dist], vel)
-    } else {
-        (min_dist, stable_pair_normal(particle, capsule_index.wrapping_add(1_000_000)), vel)
-    }
+#[inline]
+fn capsule_velocity_at_proj(cap: &[f64; XPBD_SAMPLED_CAPSULE_F64_STRIDE], proj: f64) -> [f64; 3] {
+    [
+        ((cap[6] + (cap[9] - cap[6]) * proj) - (cap[0] + (cap[3] - cap[0]) * proj)) / XPBD_FIXED_DT_F64,
+        ((cap[7] + (cap[10] - cap[7]) * proj) - (cap[1] + (cap[4] - cap[1]) * proj)) / XPBD_FIXED_DT_F64,
+        ((cap[8] + (cap[11] - cap[8]) * proj) - (cap[2] + (cap[5] - cap[2]) * proj)) / XPBD_FIXED_DT_F64,
+    ]
 }
 
 /// 2) 3점 샘플링(`0, 0.5, 1`) 스웹 캡슐 충돌 해결 (`cloth-xpbd-kernel.ts:solveCapsules` 동등).
@@ -309,6 +330,12 @@ pub fn xpbd_solve_sampled_capsules_f32(
         return Ok(p_cnt);
     }
 
+    let mut pre_caps = Vec::new();
+    pre_caps.try_reserve_exact(c_cnt).map_err(|_| Scene3dKernelError::AllocationFailed)?;
+    for cap in cap_chunks {
+        pre_caps.push(precompute_capsule_segments(cap));
+    }
+
     let (pos_v, _) = positions.as_chunks_mut::<3>();
     for (p, (((((pos, &inv_m), &rad_f), &kin), (lam_row, mask_row)), (sel_idx, sel_out))) in pos_v
         .iter_mut()
@@ -324,19 +351,30 @@ pub fn xpbd_solve_sampled_capsules_f32(
             continue;
         }
         let p_rad = f64::from(rad_f);
-        for (ci, ((cap, lam_slot), mask_slot)) in cap_chunks
+        for (ci, (((cap, pre), lam_slot), mask_slot)) in cap_chunks
             .iter()
+            .zip(pre_caps.iter())
             .zip(lam_row.iter_mut())
             .zip(mask_row.iter_mut())
             .enumerate()
         {
             let pt = [f64::from(pos[0]), f64::from(pos[1]), f64::from(pos[2])];
-            let (penetration, normal, vel) =
-                capsule_contact_at_particle(pt, p as u32, p_rad, cap, ci as u32);
+            let (best_dist, best_d, best_proj) = capsule_best_distance(pt, pre);
+            let min_dist = pre.radius + p_rad;
+            let penetration = if best_dist > XPBD_MIN_DISTANCE_F64 {
+                min_dist - best_dist
+            } else {
+                min_dist
+            };
             let prev_lambda = f64::from(*lam_slot);
             if penetration <= 0.0 && prev_lambda == 0.0 {
                 continue;
             }
+            let normal = if best_dist > XPBD_MIN_DISTANCE_F64 {
+                [best_d[0] / best_dist, best_d[1] / best_dist, best_d[2] / best_dist]
+            } else {
+                stable_pair_normal(p as u32, (ci as u32).wrapping_add(1_000_000))
+            };
             let alpha_tilde = cap[14] * XPBD_INV_DT_SQ_F64;
             let unclamped = (penetration - alpha_tilde * prev_lambda) / (weight + alpha_tilde);
             let raw_next = prev_lambda + unclamped;
@@ -355,6 +393,7 @@ pub fn xpbd_solve_sampled_capsules_f32(
                     || penetration > prev_pen
                     || (penetration == prev_pen && ci_i32 < prev_idx)
                 {
+                    let vel = capsule_velocity_at_proj(cap, best_proj);
                     *sel_idx = ci_i32;
                     *sel_out = [
                         penetration as f32,

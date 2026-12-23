@@ -29,12 +29,16 @@ import {
   type Scene3dWasmKernel,
 } from "./scene3d-wasm64-loader";
 import {
+  SCENE3D_XPBD_FINALIZE_VELOCITY_METRICS_EXPORT_NAME,
   SCENE3D_XPBD_PROJECT_BODY_CAPSULES_EXPORT_NAME,
   SCENE3D_XPBD_SOLVE_CAPSULES_EXPORT_NAME,
   SCENE3D_XPBD_SOLVE_DISTANCE_EXPORT_NAME,
+  SCENE3D_XPBD_SOLVE_SELF_COLLISION_EXPORT_NAME,
+  tryWasmFinalizeXpbdVelocityFrictionAndMetrics,
   tryWasmProjectVrmGarmentBodyCapsuleContacts,
   tryWasmSolveXpbdDistanceConstraints,
   tryWasmSolveXpbdSampledCapsules,
+  tryWasmSolveXpbdSelfCollisionPairs,
   type WasmXpbdNamedBodyCapsule,
   type WasmXpbdSelectedCapsuleContact,
 } from "./scene3d-wasm64-xpbd-cloth-ops";
@@ -154,12 +158,14 @@ describe("XPBD 의상 거리 제약·스웹 캡슐 충돌·인체 캡슐 접촉 
     kernel32.dispose();
   });
 
-  it("실물 wasm64/wasm32 바이너리가 신규 XPBD 3종 심볼을 모두 export한다", () => {
+  it("실물 wasm64/wasm32 바이너리가 신규 XPBD 5종 심볼을 모두 export한다", () => {
     for (const kernel of [kernel64, kernel32]) {
       const ex = kernel.getRawAccess().exports;
       expect(typeof ex[SCENE3D_XPBD_SOLVE_DISTANCE_EXPORT_NAME]).toBe("function");
       expect(typeof ex[SCENE3D_XPBD_SOLVE_CAPSULES_EXPORT_NAME]).toBe("function");
       expect(typeof ex[SCENE3D_XPBD_PROJECT_BODY_CAPSULES_EXPORT_NAME]).toBe("function");
+      expect(typeof ex[SCENE3D_XPBD_SOLVE_SELF_COLLISION_EXPORT_NAME]).toBe("function");
+      expect(typeof ex[SCENE3D_XPBD_FINALIZE_VELOCITY_METRICS_EXPORT_NAME]).toBe("function");
     }
   });
 
@@ -746,11 +752,240 @@ describe("XPBD 의상 거리 제약·스웹 캡슐 충돌·인체 캡슐 접촉 
 
     expect(w64Hash).toBe(jsHash);
     expect(w32Hash).toBe(jsHash);
+
+    // 5) 자가충돌 + 후처리 속도/마찰/메트릭 단독 벤치
+    const scPairCnt = 8_000;
+    const scPairs = pairs.subarray(0, scPairCnt * 2);
+    const scRadii = new Float32Array(pCnt).fill(0.025);
+    const runSelfJs = (pos: Float32Array, lam: Float32Array) => {
+      const at = 0.000_01 * invDtSq;
+      for (let i = 0; i < scPairCnt; i += 1) {
+        const a = scPairs[i * 2]!, b = scPairs[i * 2 + 1]!;
+        const a3 = a * 3, b3 = b * 3;
+        const dx = pos[b3]! - pos[a3]!, dy = pos[b3 + 1]! - pos[a3 + 1]!, dz = pos[b3 + 2]! - pos[a3 + 2]!;
+        const d = Math.hypot(dx, dy, dz);
+        const err = d - (scRadii[a]! + scRadii[b]!);
+        if (err >= 0 && lam[i] === 0) continue;
+        const nx = d > 1e-8 ? dx / d : 1, ny = d > 1e-8 ? dy / d : 0, nz = d > 1e-8 ? dz / d : 0;
+        const wa = kin[a] === 0 ? invM[a]! : 0, wb = kin[b] === 0 ? invM[b]! : 0;
+        if (wa + wb === 0) continue;
+        const nxt = Math.max(0, lam[i]! + (-err - at * lam[i]!) / (wa + wb + at));
+        const dl = nxt - lam[i]!;
+        lam[i] = Math.fround(nxt);
+        if (wa > 0) {
+          pos[a3] = Math.fround(pos[a3]! - wa * nx * dl);
+          pos[a3 + 1] = Math.fround(pos[a3 + 1]! - wa * ny * dl);
+          pos[a3 + 2] = Math.fround(pos[a3 + 2]! - wa * nz * dl);
+        }
+        if (wb > 0) {
+          pos[b3] = Math.fround(pos[b3]! + wb * nx * dl);
+          pos[b3 + 1] = Math.fround(pos[b3 + 1]! + wb * ny * dl);
+          pos[b3 + 2] = Math.fround(pos[b3 + 2]! + wb * nz * dl);
+        }
+      }
+    };
+    const ts0 = performance.now();
+    for (let r = 0; r < rounds; r += 1) runSelfJs(new Float32Array(basePos), new Float32Array(scPairCnt));
+    const selfJsMs = (performance.now() - ts0) / rounds;
+    const ts1 = performance.now();
+    for (let r = 0; r < rounds; r += 1) {
+      expect(tryWasmSolveXpbdSelfCollisionPairs(new Float32Array(basePos), invM, scRadii, kin, scPairs, 0.000_01, new Float32Array(scPairCnt), 1, kernel64)).toBe(true);
+    }
+    const selfWasm64Ms = (performance.now() - ts1) / rounds;
+
+    const finOld = new Float32Array(basePos);
+    const finPos = new Float32Array(basePos);
+    for (let i = 0; i < finPos.length; i += 1) finPos[i] = Math.fround(finOld[i]! + ((i % 7) - 3) * 0.001);
+    const finSel: Array<WasmXpbdSelectedCapsuleContact | undefined> = Array.from({ length: pCnt }, (_, i) => (
+      i % 2 === 0 ? { capsuleIndex: 0, penetration: 0.004, nx: 0, ny: 1, nz: 0, friction: 0.45, colliderVx: 0.3, colliderVy: 0.1, colliderVz: -0.2 } : undefined
+    ));
+    const finDistLam = new Float32Array(cCnt).fill(-0.003);
+    const finSelfLam = new Float32Array(scPairCnt).fill(0.002);
+    const finCapLam = new Float32Array(pCnt * capCnt).fill(0.001);
+    const dt = 1 / 120;
+    const runFinJs = (vel: Float32Array) => {
+      for (let p = 0; p < pCnt; p += 1) {
+        const o = p * 3;
+        if (invM[p] === 0) { vel[o] = 0; vel[o + 1] = 0; vel[o + 2] = 0; continue; }
+        let vx = (finPos[o]! - finOld[o]!) / dt, vy = (finPos[o + 1]! - finOld[o + 1]!) / dt, vz = (finPos[o + 2]! - finOld[o + 2]!) / dt;
+        const sc = finSel[p];
+        if (sc && sc.friction > 0) {
+          let rvx = vx - sc.colliderVx, rvy = vy - sc.colliderVy, rvz = vz - sc.colliderVz;
+          const nv = rvx * sc.nx + rvy * sc.ny + rvz * sc.nz;
+          if (nv < 0) { rvx -= nv * sc.nx; rvy -= nv * sc.ny; rvz -= nv * sc.nz; }
+          const anv = rvx * sc.nx + rvy * sc.ny + rvz * sc.nz;
+          rvx -= (rvx - anv * sc.nx) * sc.friction; rvy -= (rvy - anv * sc.ny) * sc.friction; rvz -= (rvz - anv * sc.nz) * sc.friction;
+          vx = rvx + sc.colliderVx; vy = rvy + sc.colliderVy; vz = rvz + sc.colliderVz;
+        }
+        vel[o] = Math.fround(vx); vel[o + 1] = Math.fround(vy); vel[o + 2] = Math.fround(vz);
+      }
+      let maxErr = 0, l1 = 0, maxSelf = 0, selfL1 = 0, maxCap = 0, capL1 = 0;
+      for (let c = 0; c < cCnt; c += 1) {
+        const a3 = pairs[c * 2]! * 3, b3 = pairs[c * 2 + 1]! * 3;
+        maxErr = Math.max(maxErr, Math.abs(Math.hypot(finPos[b3]! - finPos[a3]!, finPos[b3 + 1]! - finPos[a3 + 1]!, finPos[b3 + 2]! - finPos[a3 + 2]!) - rest[c]!));
+        l1 += Math.abs(finDistLam[c]!);
+      }
+      for (let i = 0; i < scPairCnt; i += 1) {
+        const a = scPairs[i * 2]!, b = scPairs[i * 2 + 1]!, a3 = a * 3, b3 = b * 3;
+        maxSelf = Math.max(maxSelf, scRadii[a]! + scRadii[b]! - Math.hypot(finPos[b3]! - finPos[a3]!, finPos[b3 + 1]! - finPos[a3 + 1]!, finPos[b3 + 2]! - finPos[a3 + 2]!));
+        selfL1 += Math.abs(finSelfLam[i]!);
+      }
+      for (let p = 0; p < pCnt; p += 1) {
+        if (kin[p] !== 0 || invM[p] === 0) continue;
+        const o = p * 3;
+        for (let ci = 0; ci < capCnt; ci += 1) {
+          const cap = benchCaps[ci]!;
+          let bestD = Infinity;
+          for (const a of [0, 0.5, 1]) {
+            const hx = cap.previousHead[0] + (cap.currentHead[0] - cap.previousHead[0]) * a;
+            const hy = cap.previousHead[1] + (cap.currentHead[1] - cap.previousHead[1]) * a;
+            const hz = cap.previousHead[2] + (cap.currentHead[2] - cap.previousHead[2]) * a;
+            const sx = cap.previousTail[0] + (cap.currentTail[0] - cap.previousTail[0]) * a - hx;
+            const sy = cap.previousTail[1] + (cap.currentTail[1] - cap.previousTail[1]) * a - hy;
+            const sz = cap.previousTail[2] + (cap.currentTail[2] - cap.previousTail[2]) * a - hz;
+            const l2 = sx * sx + sy * sy + sz * sz;
+            const pr = l2 > 1e-8 ? Math.max(0, Math.min(1, ((finPos[o]! - hx) * sx + (finPos[o + 1]! - hy) * sy + (finPos[o + 2]! - hz) * sz) / l2)) : 0;
+            bestD = Math.min(bestD, Math.hypot(finPos[o]! - (hx + sx * pr), finPos[o + 1]! - (hy + sy * pr), finPos[o + 2]! - (hz + sz * pr)));
+          }
+          maxCap = Math.max(maxCap, cap.radius + scRadii[p]! - bestD);
+        }
+      }
+      for (let i = 0; i < finCapLam.length; i += 1) capL1 += Math.abs(finCapLam[i]!);
+      return Math.fround(maxErr) + Math.fround(l1) + Math.fround(maxSelf) + Math.fround(selfL1) + Math.fround(maxCap) + Math.fround(capL1);
+    };
+    const tf0 = performance.now();
+    for (let r = 0; r < rounds; r += 1) runFinJs(new Float32Array(pCnt * 3));
+    const finJsMs = (performance.now() - tf0) / rounds;
+    const tf1 = performance.now();
+    for (let r = 0; r < rounds; r += 1) {
+      expect(tryWasmFinalizeXpbdVelocityFrictionAndMetrics({
+        positions: finPos, oldPositions: finOld, inverseMasses: invM, particleRadii: scRadii,
+        kinematicMask: kin, selectedContacts: finSel, dt, velocities: new Float32Array(pCnt * 3),
+        structuralPairs: pairs, structuralRestLengths: rest, structuralLambdas: finDistLam,
+        selfPairs: scPairs, selfCollisionLambdas: finSelfLam, capsules: benchCaps, capsuleLambdas: finCapLam,
+      }, kernel64)).not.toBeNull();
+    }
+    const finWasm64Ms = (performance.now() - tf1) / rounds;
+
     console.info(
       `[xpbd-cloth-wasm-bench] dist(8000x8): JS=${distJsMs.toFixed(2)}ms WASM64=${distWasm64Ms.toFixed(2)}ms (${(distJsMs / Math.max(0.01, distWasm64Ms)).toFixed(2)}x) | `
       + `capsules(2048x12): JS=${capJsMs.toFixed(2)}ms WASM64=${capWasm64Ms.toFixed(2)}ms (${(capJsMs / Math.max(0.01, capWasm64Ms)).toFixed(2)}x) | `
       + `project(768x6x8): JS=${projJsMs.toFixed(2)}ms WASM64=${projWasm64Ms.toFixed(2)}ms (${(projJsMs / Math.max(0.01, projWasm64Ms)).toFixed(2)}x) | `
+      + `selfCollision(8000): JS=${selfJsMs.toFixed(2)}ms WASM64=${selfWasm64Ms.toFixed(2)}ms (${(selfJsMs / Math.max(0.01, selfWasm64Ms)).toFixed(2)}x) | `
+      + `finalize(2048p+8000c+12cap): JS=${finJsMs.toFixed(2)}ms WASM64=${finWasm64Ms.toFixed(2)}ms (${(finJsMs / Math.max(0.01, finWasm64Ms)).toFixed(2)}x) | `
       + `outer-long bake: JS=${bakeJsMs.toFixed(2)}ms WASM64=${bakeW64Ms.toFixed(2)}ms (${(bakeJsMs / Math.max(0.01, bakeW64Ms)).toFixed(2)}x) WASM32=${bakeW32Ms.toFixed(2)}ms`,
     );
+  });
+
+  it("자가충돌·후처리 속도/마찰·10종 메트릭이 selfCollisionEnabled=true 다중 스텝에서 JS와 0-ULP 및 Fail-Closed 일치한다", async () => {
+    // 겹치는 두 겹 천 메시 + 움직이는 캡슐 마찰 + 키네마틱 핀으로 5개 XPBD 커널을 모두 실행한다
+    const restPositions = new Float32Array([
+      0, 0.2, 0, 0.2, 0.2, 0, 0, 0, 0, 0.2, 0, 0,
+      0.01, 0.2, 0.01, 0.21, 0.2, 0.01, 0.01, 0, 0.01, 0.21, 0, 0.01,
+    ]);
+    const triangleIndices = new Uint32Array([
+      0, 2, 1, 1, 2, 3,
+      4, 6, 5, 5, 6, 7,
+    ]);
+    const compiled = compileStudioClothXpbdModelV2({
+      restPositions,
+      triangleIndices,
+      particleRadii: new Float32Array(8).fill(0.06),
+      fixedParticleIndices: new Uint32Array([0]),
+      seams: [{ id: "edge", pairs: new Uint32Array([1, 5]), restLengths: new Float32Array([0.05]), compliance: 0.0001 }],
+      structuralCompliance: 0.000_01,
+      bendCompliance: 0.000_05,
+      selfCollisionCompliance: 0.000_02,
+      selfCollisionEnabled: true,
+      gravity: [0.3, -9.81, -0.2],
+      solverIterations: 6,
+    });
+    if (!compiled.ok) throw new Error(compiled.detail);
+    const capsules: StudioClothXpbdCapsuleFrameV2[] = [{
+      id: "moving-arm",
+      previousHead: [0.1, -0.1, -0.05],
+      previousTail: [0.1, 0.3, -0.05],
+      currentHead: [0.12, -0.09, 0.01],
+      currentTail: [0.12, 0.31, 0.01],
+      radius: 0.07,
+      friction: 0.65,
+      compliance: 0.000_01,
+    }];
+
+    const runAll = (kernel: Scene3dWasmKernel | null) => {
+      resetScene3dWasmKernelCache(kernel);
+      const rt = createStudioClothXpbdRuntimeV2(compiled.model);
+      if (!rt.ok) throw new Error(rt.detail);
+      const receipts: string[] = [];
+      let peakSelfLambdaL1 = 0;
+      let peakCapsuleLambdaL1 = 0;
+      let lastDiag = null;
+      for (let step = 0; step < 5; step += 1) {
+        const res = stepStudioClothXpbdV2(rt.runtime, {
+          expectedStepIndex: step,
+          expectedTopologySha256: compiled.model.topologySha256,
+          kinematicPins: [{
+            particle: 4,
+            previous: [0.01 + step * 0.002, 0.2, 0.01],
+            current: [0.01 + (step + 1) * 0.002, 0.201, 0.01],
+          }],
+          capsules,
+        });
+        if (!res.ok) throw new Error(`${res.code}: ${res.detail}`);
+        receipts.push(res.receipt.receiptSha256);
+        peakSelfLambdaL1 = Math.max(peakSelfLambdaL1, res.receipt.diagnostics.selfCollisionLambdaL1);
+        peakCapsuleLambdaL1 = Math.max(peakCapsuleLambdaL1, res.receipt.diagnostics.capsuleLambdaL1);
+        lastDiag = res.receipt.diagnostics;
+      }
+      return { positions: rt.runtime.positions, velocities: rt.runtime.velocities, receipts, lastDiag, peakSelfLambdaL1, peakCapsuleLambdaL1 };
+    };
+
+    const jsRes = runAll(null);
+    expect(jsRes.peakSelfLambdaL1).toBeGreaterThan(0);
+    expect(jsRes.peakCapsuleLambdaL1).toBeGreaterThan(0);
+    for (const kernel of [kernel64, kernel32]) {
+      const wasmRes = runAll(kernel);
+      expect(wasmRes.receipts).toEqual(jsRes.receipts);
+      expect(wasmRes.lastDiag).toEqual(jsRes.lastDiag);
+      expect(Array.from(wasmRes.positions)).toEqual(Array.from(jsRes.positions));
+      expect(Array.from(wasmRes.velocities)).toEqual(Array.from(jsRes.velocities));
+      expect(kernel.getSlabUsedBytes()).toBe(0);
+    }
+
+    // 단독 uniform thickness 자가충돌 및 Fail-Closed 검증
+    const uPos = new Float32Array([0, 0, 0, 0, 0, 0]);
+    const uInv = new Float32Array([1, 1]);
+    const uKin = new Uint8Array([0, 0]);
+    const uPairs = new Uint32Array([0, 1]);
+    const uLam = new Float32Array([0]);
+    expect(tryWasmSolveXpbdSelfCollisionPairs(uPos, uInv, 0.14, uKin, uPairs, 0, uLam, 2, kernel64)).toBe(true);
+    expect(Math.hypot(uPos[3]! - uPos[0]!, uPos[4]! - uPos[1]!, uPos[5]! - uPos[2]!)).toBeCloseTo(0.14, 5);
+
+    const posSnap = Array.from(uPos);
+    const velBuf = new Float32Array([7, 8, 9, 10, 11, 12]);
+    const velSnap = Array.from(velBuf);
+    resetScene3dWasmKernelCache(null);
+    expect(tryWasmSolveXpbdSelfCollisionPairs(uPos, uInv, 0.14, uKin, uPairs, 0, uLam)).toBeNull();
+    expect(tryWasmFinalizeXpbdVelocityFrictionAndMetrics({
+      positions: uPos, oldPositions: uPos, inverseMasses: uInv, kinematicMask: uKin, dt: 1 / 120, velocities: velBuf,
+    })).toBeNull();
+    expect(tryWasmSolveXpbdSelfCollisionPairs(uPos, uInv, Number.NaN, uKin, uPairs, 0, uLam, 1, kernel64)).toBeNull();
+    expect(tryWasmSolveXpbdSelfCollisionPairs(uPos, uInv, 0.14, uKin, new Uint32Array([0, 9]), 0, uLam, 1, kernel64)).toBeNull();
+    expect(tryWasmFinalizeXpbdVelocityFrictionAndMetrics({
+      positions: uPos, oldPositions: uPos, inverseMasses: uInv, kinematicMask: uKin, dt: 0, velocities: velBuf,
+    }, kernel64)).toBeNull();
+    expect(tryWasmFinalizeXpbdVelocityFrictionAndMetrics({
+      positions: uPos, oldPositions: uPos, inverseMasses: uInv, kinematicMask: uKin, dt: 1 / 120, velocities: velBuf,
+      pins: [{ particle: 9, previous: [0, 0, 0], current: [1, 0, 0] }],
+    }, kernel64)).toBeNull();
+    expect(Array.from(uPos)).toEqual(posSnap);
+    expect(Array.from(velBuf)).toEqual(velSnap);
+
+    const ephemeral = await loadScene3dWasmKernelFromBytes(readWasmBinary("studio-wasm64-scene3d-kernels.wasm"), { expectMemory64: false });
+    ephemeral.dispose();
+    expect(tryWasmSolveXpbdSelfCollisionPairs(uPos, uInv, 0.14, uKin, uPairs, 0, uLam, 1, ephemeral)).toBeNull();
+    expect(tryWasmFinalizeXpbdVelocityFrictionAndMetrics({
+      positions: uPos, oldPositions: uPos, inverseMasses: uInv, kinematicMask: uKin, dt: 1 / 120, velocities: velBuf,
+    }, ephemeral)).toBeNull();
   });
 });

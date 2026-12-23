@@ -11,7 +11,13 @@ use crate::xpbd_cloth_capsules::{
     xpbd_solve_sampled_capsules_f32, XPBD_BODY_CAPSULE_F64_STRIDE, XPBD_SAMPLED_CAPSULE_F64_STRIDE,
     XPBD_SELECTED_CONTACT_F32_STRIDE,
 };
-use crate::{map_kernel_error, FFI_ERR_INVALID_PARAMETER};
+use crate::xpbd_self_and_finalize::{
+    xpbd_finalize_velocity_friction_and_metrics_f32, xpbd_solve_self_collision_f32,
+    XPBD_FINALIZE_METRICS_F32_LEN, XPBD_PIN_FRAME_F64_STRIDE,
+};
+use crate::{
+    map_kernel_error, FFI_ERR_INVALID_DIMENSIONS, FFI_ERR_INVALID_PARAMETER, FFI_ERR_NULL_OR_ALIAS,
+};
 
 /// 1) 순차 Gauss-Seidel XPBD 거리 제약 해결 FFI.
 ///
@@ -226,6 +232,211 @@ pub unsafe extern "C" fn wasm_scene3d_xpbd_project_body_capsule_contacts_f32(
     })
 }
 
+/// 4) 순차 Gauss-Seidel XPBD 자가충돌 쌍 부등식 거리 투영 FFI.
+///
+/// `particle_radii_ptr`가 비-null이면 `radii[a] + radii[b]`, null이면 `uniform_min_distance`를 사용한다.
+///
+/// # Safety
+/// 모든 비-null 포인터는 지정 길이·정렬·비중첩 유효 선형 메모리여야 한다.
+#[no_mangle]
+#[allow(clippy::too_many_arguments)]
+pub unsafe extern "C" fn wasm_scene3d_xpbd_solve_self_collision_f32(
+    positions_ptr: *mut f32,
+    particle_count: u32,
+    inverse_masses_ptr: *const f32,
+    particle_radii_ptr: *const f32,
+    uniform_min_distance: f64,
+    kinematic_mask_ptr: *const u8,
+    pairs_ptr: *const u32,
+    pair_count: u32,
+    compliance: f64,
+    lambdas_ptr: *mut f32,
+    iterations: u32,
+) -> i32 {
+    run_ffi(|| {
+        if !compliance.is_finite()
+            || compliance < 0.0
+            || !uniform_min_distance.is_finite()
+            || (particle_radii_ptr.is_null() && uniform_min_distance < 0.0)
+        {
+            return Err(FFI_ERR_INVALID_PARAMETER);
+        }
+        let p_cnt = particle_count as usize;
+        let pair_cnt = pair_count as usize;
+        let pos_len = cmul(p_cnt, 3)?;
+        let rad_len = if particle_radii_ptr.is_null() { 0 } else { p_cnt };
+        let pair_len = cmul(pair_cnt, 2)?;
+        check_alias(&[
+            reg_w(positions_ptr, pos_len)?,
+            reg_r(inverse_masses_ptr, p_cnt)?,
+            reg_r(particle_radii_ptr, rad_len)?,
+            reg_r(kinematic_mask_ptr, p_cnt)?,
+            reg_r(pairs_ptr, pair_len)?,
+            reg_w(lambdas_ptr, pair_cnt)?,
+        ])?;
+        // SAFETY: 전 영역 검증 및 비중첩 확인 완료.
+        let (positions, inv_masses, radii, kin_mask, pairs, lambdas) = unsafe {
+            (
+                rw(positions_ptr, pos_len),
+                ro(inverse_masses_ptr, p_cnt),
+                opt_ro(particle_radii_ptr, rad_len),
+                ro(kinematic_mask_ptr, p_cnt),
+                ro(pairs_ptr, pair_len),
+                rw(lambdas_ptr, pair_cnt),
+            )
+        };
+        xpbd_solve_self_collision_f32(
+            positions,
+            inv_masses,
+            radii,
+            uniform_min_distance,
+            kin_mask,
+            pairs,
+            compliance,
+            lambdas,
+            iterations,
+        )
+        .map(count_to_i32)
+        .map_err(map_kernel_error)
+    })
+}
+
+/// 5) 후처리 속도 도출 · 접촉 법선 클램프 및 마찰 감쇠 · 10종 진단 메트릭 일괄 계산 FFI.
+///
+/// `dist_counts_ptr`: `[structural_cnt, bend_cnt, seam_cnt]` (null이면 모두 0).
+/// `out_metrics_f32_ptr`: 10×`f32` (`maxStructural/Bend/SeamError`, `maxCapsule/SelfPen`, `5×LambdaL1`).
+///
+/// # Safety
+/// 모든 비-null 포인터는 지정 길이·정렬·비중첩 유효 선형 메모리여야 한다.
+#[no_mangle]
+#[allow(clippy::too_many_arguments)]
+pub unsafe extern "C" fn wasm_scene3d_xpbd_finalize_velocity_friction_and_metrics_f32(
+    positions_ptr: *const f32,
+    old_positions_ptr: *const f32,
+    particle_count: u32,
+    inverse_masses_ptr: *const f32,
+    particle_radii_ptr: *const f32,
+    kinematic_mask_ptr: *const u8,
+    pin_indices_ptr: *const u32,
+    pin_frames_f64_ptr: *const f64,
+    pin_count: u32,
+    selected_capsule_idx_ptr: *const i32,
+    selected_contact_f32_ptr: *const f32,
+    dt: f64,
+    velocities_ptr: *mut f32,
+    dist_pairs_ptr: *const u32,
+    dist_rest_lengths_ptr: *const f32,
+    dist_lambdas_ptr: *const f32,
+    dist_counts_ptr: *const u32,
+    self_pairs_ptr: *const u32,
+    self_lambdas_ptr: *const f32,
+    self_pair_count: u32,
+    capsules_f64_ptr: *const f64,
+    capsule_lambdas_ptr: *const f32,
+    capsule_count: u32,
+    out_metrics_f32_ptr: *mut f32,
+) -> i32 {
+    run_ffi(|| {
+        if !dt.is_finite() || dt <= 0.0 {
+            return Err(FFI_ERR_INVALID_PARAMETER);
+        }
+        if selected_capsule_idx_ptr.is_null() != selected_contact_f32_ptr.is_null() {
+            return Err(FFI_ERR_NULL_OR_ALIAS);
+        }
+        let p_cnt = particle_count as usize;
+        let pin_cnt = pin_count as usize;
+        let self_cnt = self_pair_count as usize;
+        let cap_cnt = capsule_count as usize;
+        if (self_cnt > 0 || cap_cnt > 0) && particle_radii_ptr.is_null() {
+            return Err(FFI_ERR_NULL_OR_ALIAS);
+        }
+        let pos_len = cmul(p_cnt, 3)?;
+        let rad_len = if particle_radii_ptr.is_null() { 0 } else { p_cnt };
+        let pin_frame_len = cmul(pin_cnt, XPBD_PIN_FRAME_F64_STRIDE)?;
+        let sel_idx_len = if selected_capsule_idx_ptr.is_null() { 0 } else { p_cnt };
+        let sel_f32_len = if selected_contact_f32_ptr.is_null() {
+            0
+        } else {
+            cmul(p_cnt, XPBD_SELECTED_CONTACT_F32_STRIDE)?
+        };
+        let dist_counts_len = if dist_counts_ptr.is_null() { 0 } else { 3 };
+        let dist_counts_reg = reg_r(dist_counts_ptr, dist_counts_len)?;
+        let dist_counts = if dist_counts_len == 3 {
+            // SAFETY: `reg_r(dist_counts_ptr, 3)`로 비-null·정렬·선형 메모리 경계를 검증했다.
+            let c = unsafe { ro(dist_counts_ptr, 3) };
+            [c[0] as usize, c[1] as usize, c[2] as usize]
+        } else {
+            [0, 0, 0]
+        };
+        let total_dist = dist_counts[0]
+            .checked_add(dist_counts[1])
+            .and_then(|v| v.checked_add(dist_counts[2]))
+            .ok_or(FFI_ERR_INVALID_DIMENSIONS)?;
+        let dist_pair_len = cmul(total_dist, 2)?;
+        let self_pair_len = cmul(self_cnt, 2)?;
+        let cap_len = cmul(cap_cnt, XPBD_SAMPLED_CAPSULE_F64_STRIDE)?;
+        let cap_lam_len = cmul(p_cnt, cap_cnt)?;
+
+        check_alias(&[
+            reg_r(positions_ptr, pos_len)?,
+            reg_r(old_positions_ptr, pos_len)?,
+            reg_r(inverse_masses_ptr, p_cnt)?,
+            reg_r(particle_radii_ptr, rad_len)?,
+            reg_r(kinematic_mask_ptr, p_cnt)?,
+            reg_r(pin_indices_ptr, pin_cnt)?,
+            reg_r(pin_frames_f64_ptr, pin_frame_len)?,
+            reg_r(selected_capsule_idx_ptr, sel_idx_len)?,
+            reg_r(selected_contact_f32_ptr, sel_f32_len)?,
+            reg_w(velocities_ptr, pos_len)?,
+            reg_r(dist_pairs_ptr, dist_pair_len)?,
+            reg_r(dist_rest_lengths_ptr, total_dist)?,
+            reg_r(dist_lambdas_ptr, total_dist)?,
+            dist_counts_reg,
+            reg_r(self_pairs_ptr, self_pair_len)?,
+            reg_r(self_lambdas_ptr, self_cnt)?,
+            reg_r(capsules_f64_ptr, cap_len)?,
+            reg_r(capsule_lambdas_ptr, cap_lam_len)?,
+            reg_w(out_metrics_f32_ptr, XPBD_FINALIZE_METRICS_F32_LEN)?,
+        ])?;
+        // SAFETY: 전 영역 검증 및 비중첩 확인 완료.
+        let (
+            positions, old_positions, inv_masses, radii, kin_mask,
+            pin_indices, pin_frames, sel_idx, sel_f32, velocities,
+            dist_pairs, dist_rest, dist_lam, self_pairs, self_lam,
+            capsules, cap_lam, out_metrics,
+        ) = unsafe {
+            (
+                ro(positions_ptr, pos_len),
+                ro(old_positions_ptr, pos_len),
+                ro(inverse_masses_ptr, p_cnt),
+                opt_ro(particle_radii_ptr, rad_len),
+                ro(kinematic_mask_ptr, p_cnt),
+                ro(pin_indices_ptr, pin_cnt),
+                ro(pin_frames_f64_ptr, pin_frame_len),
+                opt_ro(selected_capsule_idx_ptr, sel_idx_len),
+                opt_ro(selected_contact_f32_ptr, sel_f32_len),
+                rw(velocities_ptr, pos_len),
+                ro(dist_pairs_ptr, dist_pair_len),
+                ro(dist_rest_lengths_ptr, total_dist),
+                ro(dist_lambdas_ptr, total_dist),
+                ro(self_pairs_ptr, self_pair_len),
+                ro(self_lambdas_ptr, self_cnt),
+                ro(capsules_f64_ptr, cap_len),
+                ro(capsule_lambdas_ptr, cap_lam_len),
+                rw(out_metrics_f32_ptr, XPBD_FINALIZE_METRICS_F32_LEN),
+            )
+        };
+        xpbd_finalize_velocity_friction_and_metrics_f32(
+            positions, old_positions, inv_masses, radii, kin_mask,
+            pin_indices, pin_frames, sel_idx, sel_f32, dt, velocities,
+            dist_pairs, dist_rest, dist_lam, dist_counts,
+            self_pairs, self_lam, capsules, cap_lam, out_metrics,
+        )
+        .map(count_to_i32)
+        .map_err(map_kernel_error)
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -338,6 +549,73 @@ mod tests {
             assert!((b_pos[3] - 0.11).abs() < 1e-6);
             assert!(summary[1] <= 1e-6);
             assert!(per_cap[0] <= 1e-6);
+
+            // Self-collision pairs: alias / NaN / happy
+            let mut sc_pos = [0.0_f32, 0.0, 0.0, 0.05, 0.0, 0.0];
+            let sc_inv = [1.0_f32, 1.0];
+            let sc_rad = [0.1_f32, 0.1];
+            let mut sc_lam = [0.0_f32];
+            assert_eq!(
+                wasm_scene3d_xpbd_solve_self_collision_f32(
+                    sc_pos.as_mut_ptr(), 2, sc_inv.as_ptr(), sc_rad.as_ptr(), 0.0,
+                    kin.as_ptr(), pairs.as_ptr(), 1, 0.0, sc_pos.as_mut_ptr(), 1,
+                ),
+                FFI_ERR_NULL_OR_ALIAS,
+            );
+            assert_eq!(
+                wasm_scene3d_xpbd_solve_self_collision_f32(
+                    sc_pos.as_mut_ptr(), 2, sc_inv.as_ptr(), sc_rad.as_ptr(), 0.0,
+                    kin.as_ptr(), pairs.as_ptr(), 1, f64::NAN, sc_lam.as_mut_ptr(), 1,
+                ),
+                FFI_ERR_INVALID_PARAMETER,
+            );
+            assert_eq!(
+                wasm_scene3d_xpbd_solve_self_collision_f32(
+                    sc_pos.as_mut_ptr(), 2, sc_inv.as_ptr(), sc_rad.as_ptr(), 0.0,
+                    kin.as_ptr(), pairs.as_ptr(), 1, 0.0, sc_lam.as_mut_ptr(), 2,
+                ),
+                1,
+            );
+            assert!(((sc_pos[3] - sc_pos[0]).abs() - 0.2).abs() < 1e-5);
+
+            // Finalize velocity/friction/metrics: null metrics / bad dt / happy
+            let f_old = [0.0_f32, 0.0, 0.0, 1.0, 0.0, 0.0];
+            let f_pos = [0.0_f32, 0.0, 0.0, 1.1, 0.0, 0.0];
+            let mut f_vel = [0.0_f32; 6];
+            let d_counts = [1u32, 0, 0];
+            let mut f_metrics = [0.0_f32; XPBD_FINALIZE_METRICS_F32_LEN];
+            assert_eq!(
+                wasm_scene3d_xpbd_finalize_velocity_friction_and_metrics_f32(
+                    f_pos.as_ptr(), f_old.as_ptr(), 2, inv_m.as_ptr(), core::ptr::null(), kin.as_ptr(),
+                    core::ptr::null(), core::ptr::null(), 0, core::ptr::null(), core::ptr::null(),
+                    1.0 / 120.0, f_vel.as_mut_ptr(), pairs.as_ptr(), rest.as_ptr(), d_lam.as_ptr(),
+                    d_counts.as_ptr(), core::ptr::null(), core::ptr::null(), 0,
+                    core::ptr::null(), core::ptr::null(), 0, core::ptr::null_mut(),
+                ),
+                FFI_ERR_NULL_OR_ALIAS,
+            );
+            assert_eq!(
+                wasm_scene3d_xpbd_finalize_velocity_friction_and_metrics_f32(
+                    f_pos.as_ptr(), f_old.as_ptr(), 2, inv_m.as_ptr(), core::ptr::null(), kin.as_ptr(),
+                    core::ptr::null(), core::ptr::null(), 0, core::ptr::null(), core::ptr::null(),
+                    0.0, f_vel.as_mut_ptr(), pairs.as_ptr(), rest.as_ptr(), d_lam.as_ptr(),
+                    d_counts.as_ptr(), core::ptr::null(), core::ptr::null(), 0,
+                    core::ptr::null(), core::ptr::null(), 0, f_metrics.as_mut_ptr(),
+                ),
+                FFI_ERR_INVALID_PARAMETER,
+            );
+            assert_eq!(
+                wasm_scene3d_xpbd_finalize_velocity_friction_and_metrics_f32(
+                    f_pos.as_ptr(), f_old.as_ptr(), 2, inv_m.as_ptr(), core::ptr::null(), kin.as_ptr(),
+                    core::ptr::null(), core::ptr::null(), 0, core::ptr::null(), core::ptr::null(),
+                    1.0 / 120.0, f_vel.as_mut_ptr(), pairs.as_ptr(), rest.as_ptr(), d_lam.as_ptr(),
+                    d_counts.as_ptr(), core::ptr::null(), core::ptr::null(), 0,
+                    core::ptr::null(), core::ptr::null(), 0, f_metrics.as_mut_ptr(),
+                ),
+                2,
+            );
+            assert_eq!(&f_vel[0..3], &[0.0, 0.0, 0.0]);
+            assert!((f_vel[3] - 12.0).abs() < 1e-4 && (f_metrics[0] - 0.1).abs() < 1e-5);
         }
     }
 }

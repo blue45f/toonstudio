@@ -2,7 +2,7 @@
 /**
  * `crates/studio-wasm64-scene3d-kernels` 순수 안전 `#![no_std]+alloc` Rust 크레이트를
  * 실제 Rust nightly `wasm64-unknown-unknown` (`-Z build-std=core,alloc`, Section 5 `flags & 0x04 === 0x04`)과
- * `wasm32-unknown-unknown` (`flags === 0x00`)으로 오프라인 컴파일·선택적 `wasm-opt`·V8 스모크 검증한다.
+ * `wasm32-unknown-unknown` (`-Z build-std=core,alloc`, `panic=immediate-abort`, `flags === 0x00`)으로 오프라인 컴파일·선택적 `wasm-opt`·V8 스모크 검증한다.
  *
  * 사용법:
  *   node scripts/build-wasm64-scene3d-kernels.mjs          # 빌드 + 선택적 최적화 + V8 검증 + 배포 경로 복사
@@ -24,28 +24,14 @@ export const CRATE_DIR = join(REPO_ROOT, "crates", "studio-wasm64-scene3d-kernel
 export const CRATE_MANIFEST = join(CRATE_DIR, "Cargo.toml");
 export const NIGHTLY_TOOLCHAIN = "nightly-aarch64-apple-darwin";
 
-export const PUBLIC_WASM64_PATH = join(
-  REPO_ROOT,
-  "apps",
-  "web",
-  "public",
-  "wasm",
-  "studio-wasm64-scene3d-kernels-memory64.wasm",
-);
-export const PUBLIC_WASM32_PATH = join(
-  REPO_ROOT,
-  "apps",
-  "web",
-  "public",
-  "wasm",
-  "studio-wasm64-scene3d-kernels.wasm",
-);
+export const PUBLIC_WASM64_PATH = join(REPO_ROOT, "apps", "web", "public", "wasm", "studio-wasm64-scene3d-kernels-memory64.wasm");
+export const PUBLIC_WASM32_PATH = join(REPO_ROOT, "apps", "web", "public", "wasm", "studio-wasm64-scene3d-kernels.wasm");
 
 export const EXPECTED_ABI_VERSION = 1;
 export const EXPECTED_CAPABILITIES_MASK = 0x1f;
 export const EXPECTED_EXT_CAPABILITIES_MASK = 0x1f;
 export const MAX_WASM_BYTE_LENGTH = 192 * 1024;
-const FORBIDDEN_PATH_MARKERS = Object.freeze(["/Users/", "/home/", "\\Users\\"]);
+const FORBIDDEN_PATH_MARKERS = Object.freeze(["/Users/", "/home/", "/private/", "\\Users\\"]);
 
 export const REQUIRED_WASM_EXPORTS = Object.freeze([
   "memory",
@@ -96,6 +82,8 @@ export const REQUIRED_WASM_EXPORTS = Object.freeze([
   "wasm_scene3d_xpbd_solve_distance_constraints_f32",
   "wasm_scene3d_xpbd_solve_sampled_capsules_f32",
   "wasm_scene3d_xpbd_project_body_capsule_contacts_f32",
+  "wasm_scene3d_xpbd_solve_self_collision_f32",
+  "wasm_scene3d_xpbd_finalize_velocity_friction_and_metrics_f32",
 ]);
 
 function readVarUint32(bytes, offset) {
@@ -190,12 +178,7 @@ export function resolveWasmOptBinary() {
 function buildToolchainEnv(extraRustFlags) {
   const home = homedir();
   const cargoHome = process.env.CARGO_HOME ?? join(home, ".cargo");
-  const preferredDirs = [
-    join(cargoHome, "bin"),
-    join(home, ".cargo", "bin"),
-    "/opt/homebrew/bin",
-    "/usr/local/bin",
-  ];
+  const preferredDirs = [join(cargoHome, "bin"), join(home, ".cargo", "bin"), "/opt/homebrew/bin", "/usr/local/bin"];
   const currentPath = (process.env.PATH ?? "").split(":").filter(Boolean);
   for (const dir of [...preferredDirs].reverse()) {
     if (existsSync(dir)) {
@@ -225,20 +208,7 @@ function runCargoBuild({ toolchain, target, buildStd, extraRustFlags }) {
   const targetDir = process.env.CARGO_TARGET_DIR ? resolve(process.env.CARGO_TARGET_DIR) : join(CRATE_DIR, "target");
   const args = [];
   if (toolchain) args.push(`+${toolchain}`);
-  args.push(
-    "build",
-    "--offline",
-    "--manifest-path",
-    WORKSPACE_MANIFEST,
-    "--target-dir",
-    targetDir,
-    "--profile",
-    "wasm-release",
-    "--target",
-    target,
-    "-p",
-    "studio-wasm64-scene3d-kernels",
-  );
+  args.push("build", "--offline", "--manifest-path", WORKSPACE_MANIFEST, "--target-dir", targetDir, "--profile", "wasm-release", "--target", target, "-p", "studio-wasm64-scene3d-kernels");
   if (buildStd) args.push("-Z", "build-std=core,alloc");
 
   const result = spawnSync("cargo", args, { cwd: REPO_ROOT, env, stdio: "inherit" });
@@ -255,15 +225,7 @@ function maybeRunWasmOpt({ input, output, enableMemory64 }) {
     copyFileSync(input, output);
     return { optimizedByWasmOpt: false };
   }
-  const args = [
-    "-Oz",
-    "--strip-debug",
-    "--strip-producers",
-    "--enable-bulk-memory",
-    "--enable-nontrapping-float-to-int",
-    "--enable-sign-ext",
-    "--enable-simd",
-  ];
+  const args = ["-Oz", "--strip-debug", "--strip-producers", "--enable-bulk-memory", "--enable-nontrapping-float-to-int", "--enable-sign-ext", "--enable-simd"];
   if (enableMemory64) args.push("--enable-memory64");
   args.push(input, "-o", output);
   const result = spawnSync(wasmOpt, args, { cwd: REPO_ROOT, stdio: "inherit" });
@@ -611,11 +573,13 @@ function verifyScene3dKernelsSmoke(exportsObj, expectMemory64) {
     h.free(bP2Ptr, 6 * 4); h.free(bN2Ptr, 6 * 4); h.free(gSumPtr, 3 * 8); h.free(gMaskPtr, 16);
   }
 
-  // 10. XPBD 의상 거리 제약 · 스웹 캡슐 충돌 · 인체 캡슐 접촉 투영 스모크
-  const xPosPtr = h.alloc(6 * 4), xInvPtr = h.alloc(2 * 4), xRadPtr = h.alloc(2 * 4), xKinPtr = h.alloc(16);
+  // 10. XPBD 의상 거리 제약 · 스웹 캡슐 · 인체 투영 · 자가충돌 · 후처리 속도/마찰/메트릭 스모크
+  const xPosPtr = h.alloc(6 * 4), xOldPtr = h.alloc(6 * 4), xVelPtr = h.alloc(6 * 4);
+  const xInvPtr = h.alloc(2 * 4), xRadPtr = h.alloc(2 * 4), xKinPtr = h.alloc(16);
   const xPairPtr = h.alloc(2 * 4), xRestPtr = h.alloc(16), xLamPtr = h.alloc(16), xMaskPtr = h.alloc(16);
   const xCapPtr = h.alloc(15 * 8), xSelIdxPtr = h.alloc(2 * 4), xSelF32Ptr = h.alloc(16 * 4);
   const xFbPtr = h.alloc(3 * 8), xSumPtr = h.alloc(2 * 8), xPerCapPtr = h.alloc(16);
+  const xCntPtr = h.alloc(16), xMetPtr = h.alloc(10 * 4);
   try {
     new Float32Array(exportsObj.memory.buffer, h.off(xPosPtr), 6).set([0, 0, 0, 2, 0, 0]);
     new Float32Array(exportsObj.memory.buffer, h.off(xInvPtr), 2).set([0, 1]);
@@ -647,11 +611,32 @@ function verifyScene3dKernelsSmoke(exportsObj, expectMemory64) {
     assert.ok(Math.abs(new Float32Array(exportsObj.memory.buffer, h.off(xPosPtr), 6)[3] - 0.11) < 1e-5);
     assert.ok(new Float64Array(exportsObj.memory.buffer, h.off(xSumPtr), 2)[1] <= 1e-6);
     assert.ok(Number(exportsObj.wasm_scene3d_xpbd_project_body_capsule_contacts_f32(xPosPtr, 2, xKinPtr, xRadPtr, xCapPtr, 1, xFbPtr, 8, h.nullPtr, xPerCapPtr)) < 0);
+
+    new Float32Array(exportsObj.memory.buffer, h.off(xPosPtr), 6).set([0, 0, 0, 0.05, 0, 0]);
+    new Uint8Array(exportsObj.memory.buffer, h.off(xKinPtr), 2).set([0, 0]);
+    new Float32Array(exportsObj.memory.buffer, h.off(xRadPtr), 2).set([0.1, 0.1]);
+    new Float32Array(exportsObj.memory.buffer, h.off(xLamPtr), 2).set([0, 0]);
+    assert.equal(Number(exportsObj.wasm_scene3d_xpbd_solve_self_collision_f32(xPosPtr, 2, xInvPtr, xRadPtr, 0, xKinPtr, xPairPtr, 1, 0, xLamPtr, 2)), 1);
+    const scPos = new Float32Array(exportsObj.memory.buffer, h.off(xPosPtr), 6);
+    assert.ok(Math.abs(Math.abs(scPos[3] - scPos[0]) - 0.2) < 1e-5);
+    assert.ok(Number(exportsObj.wasm_scene3d_xpbd_solve_self_collision_f32(xPosPtr, 2, xInvPtr, xRadPtr, 0, xKinPtr, xPairPtr, 1, Number.NaN, xLamPtr, 1)) < 0);
+
+    new Float32Array(exportsObj.memory.buffer, h.off(xOldPtr), 6).set([0, 0, 0, 1, 0, 0]);
+    new Float32Array(exportsObj.memory.buffer, h.off(xPosPtr), 6).set([0, 0, 0, 1.1, 0, 0]);
+    new Float32Array(exportsObj.memory.buffer, h.off(xInvPtr), 2).set([0, 1]);
+    new Uint32Array(exportsObj.memory.buffer, h.off(xCntPtr), 3).set([1, 0, 0]);
+    new Float32Array(exportsObj.memory.buffer, h.off(xLamPtr), 1).set([-0.25]);
+    assert.equal(Number(exportsObj.wasm_scene3d_xpbd_finalize_velocity_friction_and_metrics_f32(xPosPtr, xOldPtr, 2, xInvPtr, h.nullPtr, xKinPtr, h.nullPtr, h.nullPtr, 0, h.nullPtr, h.nullPtr, 1 / 120, xVelPtr, xPairPtr, xRestPtr, xLamPtr, xCntPtr, h.nullPtr, h.nullPtr, 0, h.nullPtr, h.nullPtr, 0, xMetPtr)), 2);
+    assert.ok(Math.abs(new Float32Array(exportsObj.memory.buffer, h.off(xVelPtr), 6)[3] - 12) < 1e-4);
+    assert.ok(Math.abs(new Float32Array(exportsObj.memory.buffer, h.off(xMetPtr), 10)[0] - 0.1) < 1e-5);
+    assert.ok(Math.abs(new Float32Array(exportsObj.memory.buffer, h.off(xMetPtr), 10)[5] - 0.25) < 1e-6);
   } finally {
-    h.free(xPosPtr, 6 * 4); h.free(xInvPtr, 2 * 4); h.free(xRadPtr, 2 * 4); h.free(xKinPtr, 16);
+    h.free(xPosPtr, 6 * 4); h.free(xOldPtr, 6 * 4); h.free(xVelPtr, 6 * 4);
+    h.free(xInvPtr, 2 * 4); h.free(xRadPtr, 2 * 4); h.free(xKinPtr, 16);
     h.free(xPairPtr, 2 * 4); h.free(xRestPtr, 16); h.free(xLamPtr, 16); h.free(xMaskPtr, 16);
     h.free(xCapPtr, 15 * 8); h.free(xSelIdxPtr, 2 * 4); h.free(xSelF32Ptr, 16 * 4);
     h.free(xFbPtr, 3 * 8); h.free(xSumPtr, 2 * 8); h.free(xPerCapPtr, 16);
+    h.free(xCntPtr, 16); h.free(xMetPtr, 10 * 4);
   }
 }
 
@@ -735,10 +720,10 @@ async function buildAndVerifyAll() {
     const report64 = await verifyScene3dKernelsBinary(optWasm64, { expectMemory64: true });
 
     const rawWasm32 = runCargoBuild({
-      toolchain: null,
+      toolchain: NIGHTLY_TOOLCHAIN,
       target: "wasm32-unknown-unknown",
-      buildStd: false,
-      extraRustFlags: "-C target-feature=+simd128,+bulk-memory",
+      buildStd: true,
+      extraRustFlags: "-Z unstable-options -C panic=immediate-abort -C target-feature=+simd128,+bulk-memory",
     });
     const optWasm32 = join(scratchDir, "studio-wasm64-scene3d-kernels.wasm");
     const opt32Info = maybeRunWasmOpt({ input: rawWasm32, output: optWasm32, enableMemory64: false });
