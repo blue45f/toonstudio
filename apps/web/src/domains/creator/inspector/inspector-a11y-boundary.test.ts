@@ -24,6 +24,10 @@ const inspectorSources = [
     ),
   },
   {
+    file: "StudioCanvasGridRow.tsx",
+    source: readFileSync(new URL("./StudioCanvasGridRow.tsx", import.meta.url), "utf8"),
+  },
+  {
     file: "StudioPercentGuideControls.tsx",
     source: readFileSync(
       new URL("../StudioPercentGuideControls.tsx", import.meta.url),

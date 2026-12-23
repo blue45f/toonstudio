@@ -18,6 +18,7 @@ const DICTIONARY = read("./studio-panel-labels-i18n.ts");
 const CONSUMERS = {
   assetMenu: read("../assets/StudioAssetMenuPanel.tsx"),
   canvasControls: read("../StudioInspectorCanvasControls.tsx"),
+  canvasGridRow: read("../inspector/StudioCanvasGridRow.tsx"),
   paperSurface: read("../workspace/StudioPaperSurfacePicker.tsx"),
   toolsCompanion: read("../StudioToolsCompanionPage.tsx"),
 } as const;
@@ -98,7 +99,7 @@ describe("creator 루트 패널 라벨 사전", () => {
     }
   });
 
-  it("문구를 그리는 네 화면은 모두 이 사전을 불러온다", () => {
+  it("문구를 그리는 화면은 모두 이 사전을 불러온다", () => {
     for (const [name, source] of Object.entries(CONSUMERS)) {
       expect(source, name).toMatch(/import "\.\.?\/localization\/studio-panel-labels-i18n";/u);
     }

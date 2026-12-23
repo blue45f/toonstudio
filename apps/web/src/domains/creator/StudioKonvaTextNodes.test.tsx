@@ -9,6 +9,7 @@ import {
   textPathAdvanceWidth,
   textPathLength,
 } from "./lettering/studio-text-path";
+import { BUBBLE_TEXT_MEASURER } from "./lettering/studio-bubble-text-runtime";
 import { StudioTextShapeFlowSelect } from "./lettering/StudioTextShapeFlowSelect";
 import { textWithShapeFlow } from "./lettering/studio-text-shape-flow";
 import {
@@ -214,8 +215,10 @@ describe("StudioKonvaTextNode", () => {
       ["다", 0, 4],
     ]);
     // 회전 런은 앞선 직립 두 글자(20px×2) 다음에 시작하고, 마침표는 그 런의 폭만큼 더 내려간
-    // 뒤 0.5em 위로 올라간다(가로쓰기 좌하단 → 세로쓰기 우상단).
-    expect(konvaCapture.texts.map((text) => text.y)).toEqual([0, 40, 63, 0]);
+    // 뒤 0.5em 위로 올라간다(가로쓰기 좌하단 → 세로쓰기 우상단). 폭은 설치된 글꼴에 따라 달라 같은 측정기로 구한다.
+    const latinRun = BUBBLE_TEXT_MEASURER.measureWidth("ABC", 20, "Pretendard, sans-serif", "bold");
+    expect(latinRun).toBeGreaterThan(20);
+    expect(konvaCapture.texts.map((text) => text.y)).toEqual([0, 40, 40 + latinRun - 10, 0]);
   });
 
   it("commits vertical transforms through the same width-patching contract", () => {

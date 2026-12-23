@@ -166,7 +166,7 @@ it("coalesces imperative camera movement and does not rebuild the React display 
     act(() => { camera = { ...camera, offsetX: -100 }; notify(); camera = { ...camera, offsetY: -200 }; notify(); });
     const canvas = h.parent.querySelector<HTMLCanvasElement>("[data-studio-skia-document-surface]")!;
     expect(canvas.style.visibility).toBe("visible");
-    expect(canvas.style.transform).toBe("translate3d(-100px, -200px, 0)");
+    expect(canvas.style.transform).toBe("translate3d(-100px, -200px, 0px)");
     expect(canvas.dataset.studioSkiaCameraBridge).toBe("retained-translation");
     act(() => scheduled(0));
     expect(requests).toHaveLength(2);
@@ -198,15 +198,15 @@ it("rebases the retained scroll bridge when an intermediate GPU frame finishes l
   const cancel = vi.spyOn(globalThis, "cancelAnimationFrame").mockImplementation(() => undefined);
   try {
     act(() => { camera = { ...camera, offsetX: -100 }; notify(); });
-    expect(canvas.style.transform).toBe("translate3d(-100px, 0px, 0)");
+    expect(canvas.style.transform).toBe("translate3d(-100px, 0px, 0px)");
     act(() => scheduled.shift()!(0));
     expect(requests).toHaveLength(2);
 
     act(() => { camera = { ...camera, offsetX: -200 }; notify(); });
-    expect(canvas.style.transform).toBe("translate3d(-200px, 0px, 0)");
+    expect(canvas.style.transform).toBe("translate3d(-200px, 0px, 0px)");
     await act(async () => { requests[1]!.finish(success(requests[1]!.frame)); });
     expect(canvas.style.visibility).toBe("visible");
-    expect(canvas.style.transform).toBe("translate3d(-100px, 0px, 0)");
+    expect(canvas.style.transform).toBe("translate3d(-100px, 0px, 0px)");
 
     act(() => scheduled.shift()!(16));
     expect(requests).toHaveLength(3);
