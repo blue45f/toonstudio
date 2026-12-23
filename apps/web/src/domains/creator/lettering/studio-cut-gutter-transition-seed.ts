@@ -378,8 +378,9 @@ export function buildKonvaGutterTransitionElement(params: {
     points: [0, y, width, y + height],
     fill: preset.fillHex,
     gradient: isFinal ? preset.cliffhangerGradient : preset.gradient,
+    // 저장 규칙은 굵기 0인 획을 받지 않는다. 보이지 않는 선이라 굵기는 모양에 영향이 없다.
     stroke: "transparent",
-    strokeWidth: 0,
+    strokeWidth: 1,
     opacity: preset.opacity,
     gutterTransitionPresetId: preset.id,
     gutterSourceFrameId: params.sourceFrameId,
