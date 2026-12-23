@@ -278,9 +278,7 @@ describe("Studio Konva image node boundary", () => {
       "commitDisplayImage(createStudioRasterFlippedDisplaySource(img, flipped, flippedY));"
     );
     expect(source).toContain("?? currentGpuFilteredCanvas");
-    expect(source).toContain(
-      "? (showComputedCanvas ? visibleComputedCanvas! : displayImg)"
-    );
+    expect(source).toContain("raw: displayImg, filtered: visibleComputedCanvas,");
     expect(source).toContain('layer.on("draw.studioRasterPresentation", acknowledgeAfterDraw);');
     expect(source).toContain("node.image() !== rasterPresentationSource");
     expect(source).toContain(
