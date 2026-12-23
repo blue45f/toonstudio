@@ -779,8 +779,7 @@ export function studioDocumentToolNavigation(
     // 검증한 원고의 복귀 기록만 다음 도구에 전달한다. 이전 배경의 편집 대상은 넘기지 않는다.
     state = { studioWorkspaceReturn: (location.state as StudioDccNavigationState).studioWorkspaceReturn };
   }
-  // In-place panel close events can force a canvas navigation even though the canvas never left.
-  // Do not replace the existing history entry (and discard its state) in that case.
+  // Closing an in-place panel must not replace the unchanged canvas history entry or discard its state.
   const stay = route.documentWorkspace !== null && route.documentWorkspace !== "3d"
     && !opening && (target !== "canvas" || route.surface === "canvas");
   return {
