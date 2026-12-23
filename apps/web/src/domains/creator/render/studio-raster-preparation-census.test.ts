@@ -67,6 +67,28 @@ describe("픽셀로 옮길 수 있는지 세기", () => {
     expect(exported()[1]).toContain("data:image/png");
   });
 
+  it("합성 폴더에 굵은 분필이 있어도 집계와 실제 내보내기의 클리핑 판정은 같다", async () => {
+    const chalk = await Promise.all([0, 1, 2, 3].map((index) => stroke("chalk", index, 59)));
+    const elements: DrawEl[] = [
+      { id: "paper", type: "draw", kind: "rect", points: [0, 0, PAGE.width, PAGE.height], stroke: "#ffcc88", strokeWidth: 0, fill: "#ffcc88" },
+      ...chalk.map((element) => ({ ...element, groupId: "g" })),
+    ];
+    const groups = [{ id: "g", name: "합성 폴더", compositePath: [{ id: "f", opacity: 0.6 }] }];
+    const input = { pageId: "page", ...PAGE, bg: "#ffffff", elements, groups };
+    expect(planStudioEditableRasterCopy(input, true)).toEqual(planStudioEditableRasterCopy(input));
+    expect(planStudioEditableRasterCopy(input, true)).toMatchObject({ ok: true });
+    const exact = svgExport.exportPageToSvg(input);
+    expect(exact.skipped).toEqual([]);
+    expect(exact.svg.match(/data-brush-coverage="textured-stroke"/gu)).toHaveLength(4);
+    expect(exact.svg).toContain("isolation:isolate");
+
+    const clipped = { ...input, groups: [{ ...groups[0]!, compositePath: [{ id: "f", opacity: 0.6, clipBelow: true }] }] };
+    const clippedCensus = planStudioEditableRasterCopy(clipped, true);
+    expect(clippedCensus).toEqual(planStudioEditableRasterCopy(clipped));
+    expect(clippedCensus).toMatchObject({ ok: false });
+    expect(svgExport.exportPageToSvg(clipped).skipped).toContainEqual(expect.objectContaining({ mode: "approximated", label: { code: "clipMaskUnsupported" } }));
+  });
+
   it("획을 그을 때마다 도는 필터 사전점검은 그림을 만들지 않는다", async () => {
     vi.useFakeTimers();
     try {
