@@ -1356,6 +1356,29 @@ describe("StudioKonvaImageNode product capture readiness", () => {
     expect(parent.cache).toHaveBeenCalledTimes(cacheCount + 1);
   });
 
+  // 만화 한 쪽 그림의 src 는 수 MB 다. 그릴 때마다 그 글자를 담은 열쇠를 만들고 비교하면 획을 저장할 때마다 화면이 멈춘다.
+  it("다시 그려질 때 그림의 내용을 담은 열쇠를 만들지 않는다", async () => {
+    const element = filtered(1);
+    const view = render(renderNode(element));
+    await resolveLatestImage();
+    const stringify = vi.spyOn(JSON, "stringify");
+    view.rerender(renderNode({ ...element, x: 40 }));
+    expect(stringify).toHaveBeenCalled();
+    expect(stringify.mock.results.filter(({ value }) => String(value).includes(element.src))).toEqual([]);
+  });
+
+  it("그림이 같은 동안은 열쇠가 그대로이고, 그림이 바뀌면 열쇠도 바뀐다", async () => {
+    const element = filtered(1);
+    const view = render(renderNode(element));
+    const requestKey = () => snapshotStudioMountedRasterImagePresentations().map((mounted) => mounted.requestKey).join();
+    const first = requestKey();
+    expect(first).not.toBe("");
+    view.rerender(renderNode({ ...element, x: 40 }));
+    expect(requestKey()).toBe(first);
+    view.rerender(renderNode({ ...element, src: "data:image/png;base64,othr" }));
+    expect(requestKey()).not.toBe(first);
+  });
+
   it("클리핑 마스크 사본도 늦게 도착한 그림으로 상위 캐시를 다시 만든다", async () => {
     vi.useFakeTimers();
     render(<ClipMaskGroup cacheKey="unchanged-mask">
