@@ -25,11 +25,13 @@ import { resolveStudioVrmExpressionConflicts } from "./studio-vrm-expression-con
 import { TrackingChannelFilterBank } from "./studio-vrm-one-euro";
 import { solvePoseToVrmBones } from "./studio-vrm-pose-solver";
 
+import type { VrmTrackingData } from "./studio-vrm-webcam-frame";
 import type {
   FaceLandmarkerResult,
   PoseLandmarkerResult,
 } from "@mediapipe/tasks-vision";
 
+export type { VrmTrackingData };
 
 /* ── Public Types ─────────────────────────────────────────────────────── */
 
@@ -91,20 +93,6 @@ export interface TrackingOptions {
    * 뽑아 지원되는 표정만 깎는 일을 막는다(모델에 없는 이름은 적용 단계에서 버려진다).
    */
   availableExpressions?: readonly string[];
-}
-
-/** VRM 캐릭터에 적용할 뼈 회전 + 표정 가중치. */
-export interface VrmTrackingData {
-  bones: Record<string, readonly [number, number, number]>;
-  /** VRM 표정 이름 → 0-1 가중치. */
-  expressions: Record<string, number>;
-  /** 현재 프레임의 얼굴 검출 여부. 얼굴을 잃고 중립으로 감쇠하는 프레임은 false다. */
-  faceDetected?: boolean;
-  /** 검출 손가락의 저작 축 Euler와 화면에 스무딩을 적용한 실제 값. */
-  fingers?: Record<string, readonly [number, number, number]>;
-  displayedFingers?: VrmTrackingData["fingers"];
-  /** 미러가 반영된 도 단위 시선. lookAt 미지원 모델은 look* 표정을 사용한다. */
-  lookAt?: { yawDeg: number; pitchDeg: number };
 }
 
 export interface StudioVrmMediaPipeLandmarkerInitOptions {

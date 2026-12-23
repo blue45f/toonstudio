@@ -199,6 +199,12 @@ describe("고급 포저의 웹캠 고정", () => {
       expect(studioVrmControlQuaternion("leftUpperArm", after!.bones.leftUpperArm!.rotation!).angleTo(shown)).toBeLessThan(1e-5);
     }
   });
+  it("두 다리가 다 보인 자세만 바닥에 맞춘 높이에 두고, 손만 고정할 때는 높이를 그대로 둔다", () => {
+    const heightOf = (faceDetected: boolean, standing: boolean) => planStudioVrmWebcamFreeze({ ...before, yOffset: 0.2 }, {
+      faceDetected, standing, bones: { leftUpperLeg: [-1, 0, 0] }, expressions: {}, fingers: { leftIndexProximal: [0, 0, -0.8] },
+    }, [], () => true, false, () => -0.3)?.yOffset;
+    expect([heightOf(true, true), heightOf(true, false), heightOf(false, true)]).toEqual([-0.3, 0.2, 0.2]);
+  });
   it("손이 사라지거나 검출된 관절이 잠겼으면 고정을 건너뛴다", () => {
     const frame = { faceDetected: false, bones: {}, expressions: {} };
     expect(planStudioVrmWebcamFreeze(before, { ...frame, fingers: {} }, [], () => true, false)).toBeNull();

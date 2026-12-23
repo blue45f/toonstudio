@@ -7,7 +7,11 @@ import {
   type StudioVrmWebcamSessionContext,
 } from "./use-studio-vrm-webcam-session";
 
-const detectors = vi.hoisted(() => ({ pose: { detectForVideo: vi.fn() }, hand: { detectForVideo: vi.fn() } }));
+const detectors = vi.hoisted(() => ({
+  pose: { detectForVideo: vi.fn() }, hand: { detectForVideo: vi.fn() },
+  /** 몸의 관절 자리에서 푼 관절 각도. */
+  bones: {} as Record<string, readonly [number, number, number]>,
+}));
 
 vi.mock("./studio-vrm-webcam-tracking", () => ({
   initFaceLandmarker: async () => ({ detectForVideo: () => ({}) }),
@@ -17,8 +21,8 @@ vi.mock("./studio-vrm-webcam-tracking", () => ({
   disposePoseLandmarker: vi.fn(),
   disposeHandLandmarker: vi.fn(),
   processTrackingResult: () => null,
-  processPoseResult: () => ({}),
-  convertChannelsToVrmData: () => ({ bones: {} }),
+  processPoseResult: () => detectors.bones,
+  convertChannelsToVrmData: () => ({ bones: { head: [0.1, 0, 0] } }),
   warmupLandmarkers: vi.fn(),
   NEUTRAL_CHANNELS: {},
 }));
@@ -37,6 +41,7 @@ function makeSession(getUserMedia: MediaDevices["getUserMedia"]) {
     videoRef: { current: video },
     streamRef: { current: null },
     trackingOptions: { fingerTracking: false },
+    lockedPoseBones: [],
     setBrowserPermissionState: vi.fn(),
     setWebcamActive: vi.fn(), setWebcamLoading: vi.fn(), setWebcamError: vi.fn(), setWebcamErrorStage: vi.fn(),
     setFaceDetected: vi.fn(), setFaceLostLong: vi.fn(), setCalibrating: vi.fn(),
@@ -100,21 +105,35 @@ describe("VRM mobile webcam session recovery", () => {
     expect(video.srcObject).toBe(stream);
   });
 
-  it("거울 따라하기에서 두 손의 라벨이 같아도 손목이 놓인 팔을 따라 손가락을 나눈다", async () => {
+  /** 켜진 웹캠. `play`를 부를 때마다 영상 한 장을 읽는다. */
+  async function startTracking(options: object = {}) {
     const getUserMedia = vi.fn<MediaDevices["getUserMedia"]>();
     const { context, render, stream, video } = makeSession(getUserMedia);
     getUserMedia.mockResolvedValue(stream);
     vi.spyOn(video, "play").mockResolvedValue();
     const frames: (() => void)[] = [];
     Object.assign(video, { requestVideoFrameCallback: (run: () => void) => frames.push(run), cancelVideoFrameCallback: vi.fn() });
-    Object.defineProperty(video, "readyState", { value: 4 });
+    let time = 0;
+    Object.defineProperties(video, { readyState: { value: 4 }, currentTime: { get: () => time += 1 } });
     Object.assign(context, {
       trackingOptions: { fingerTracking: true, mirrorMode: true, smoothing: 0 },
       channelSmootherRef: { current: { reset: vi.fn(), smooth: (channels: object) => channels } },
       blinkStabilizerRef: { current: { reset: vi.fn(), process: () => ({ left: 0, right: 0 }) } },
       calibrationRef: { current: null },
-    });
-    const hand = (x: number) => Array.from({ length: 21 }, (_, index) => ({ x: x + index * 0.004, y: 0.5 - index * 0.01, z: 0 }));
+    }, options);
+    const { rerender, unmount } = render();
+    await waitFor(() => expect(context.handLandmarkerRef.current).toBe(detectors.hand));
+    await waitFor(() => expect(frames).toHaveLength(1));
+    return {
+      unmount,
+      play: () => { act(() => { for (const run of frames.splice(0)) run(); }); return context.trackingDataRef.current; },
+      lock: (lockedPoseBones: readonly string[]) => { Object.assign(context, { lockedPoseBones }); rerender({ webcamActive: true }); },
+    };
+  }
+
+  const hand = (x: number) => Array.from({ length: 21 }, (_, index) => ({ x: x + index * 0.004, y: 0.5 - index * 0.01, z: 0 }));
+
+  it("거울 따라하기에서 두 손의 라벨이 같아도 손목이 놓인 팔을 따라 손가락을 나눈다", async () => {
     const body = Array.from({ length: 33 }, () => ({ x: 0.5, y: 0.4, z: 0 }));
     body[15] = { x: 0.8, y: 0.5, z: 0 };
     body[16] = { x: 0.2, y: 0.5, z: 0 };
@@ -125,13 +144,54 @@ describe("VRM mobile webcam session recovery", () => {
       handedness: [[{ categoryName: "Left", score: 0.9 }], [{ categoryName: "Left", score: 0.6 }]],
     });
 
-    const { unmount } = render();
-    await waitFor(() => expect(context.handLandmarkerRef.current).toBe(detectors.hand));
-    await waitFor(() => expect(frames).toHaveLength(1));
-    act(() => frames[0]!());
-    const fingers = Object.keys(context.lastFingersRef.current ?? {});
+    const { play, unmount } = await startTracking();
+    const fingers = Object.keys(play()?.fingers ?? {});
     expect(fingers.some((name) => name.startsWith("left"))).toBe(true);
     expect(fingers.some((name) => name.startsWith("right"))).toBe(true);
     unmount();
+  });
+
+  describe("몸이 화면에 보일 때", () => {
+    const LEGS = { leftUpperLeg: [-1, 0, 0], leftLowerLeg: [1.5, 0, 0], rightUpperLeg: [-1, 0, 0], rightLowerLeg: [1.5, 0, 0] } as const;
+    /** 두 발목이 이 높이에 보인다. 1보다 크면 화면 아래로 나간 것이다. */
+    const see = (left: number, right: number) => {
+      const body = Array.from({ length: 33 }, () => ({ x: 0.5, y: 0.5, z: 0, visibility: 0.9 }));
+      [body[27]!.y, body[28]!.y] = [left, right];
+      detectors.pose.detectForVideo.mockReturnValue({ landmarks: [body], worldLandmarks: [body] });
+      detectors.hand.detectForVideo.mockReturnValue({
+        landmarks: [hand(0.5)], worldLandmarks: [hand(0.5)], handedness: [[{ categoryName: "Left", score: 0.9 }]],
+      });
+    };
+
+    it("두 다리가 다 보이면 바닥에 세우고, 한쪽이 가려진 동안은 이어 가고, 다 안 보이면 그만둔다", async () => {
+      detectors.bones = LEGS;
+      const { play, unmount } = await startTracking();
+      const answers = ([[0.9, 1.3], [0.9, 0.9], [0.9, 1.3], [1.3, 1.3], [0.9, 1.3]] as const).map(([left, right]) => {
+        see(left, right);
+        return play()?.standing;
+      });
+      expect(answers).toEqual([false, true, true, false, false]);
+      unmount();
+    });
+
+    it("웹캠을 켠 채 잠근 관절은 몸 · 머리 · 손가락 모두 넘기지 않고, 다리를 다 잠그면 높이도 그대로 둔다", async () => {
+      detectors.bones = { ...LEGS, leftUpperArm: [0, 0, 1] };
+      see(0.9, 0.9);
+      const { lock, play, unmount } = await startTracking();
+      const [finger, ...others] = Object.keys(play()?.fingers ?? {});
+      expect(others.length).toBeGreaterThan(5);
+
+      lock(["leftUpperArm", "head", finger!]);
+      const seen = play();
+      expect(Object.keys(seen?.bones ?? {})).toEqual(Object.keys(LEGS));
+      expect(Object.keys(seen?.fingers ?? {})).toEqual(others);
+      expect(seen?.standing).toBe(true);
+
+      lock(Object.keys(LEGS));
+      const still = play();
+      expect(Object.keys(still?.bones ?? {})).toEqual(["head", "leftUpperArm"]);
+      expect(still?.standing).toBe(false);
+      unmount();
+    });
   });
 });

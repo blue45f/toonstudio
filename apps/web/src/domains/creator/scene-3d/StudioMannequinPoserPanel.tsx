@@ -82,17 +82,18 @@ import { useStudioMannequinFootGrounding } from "./use-studio-mannequin-foot-gro
 import { resolveStudioMannequinRenderFrame } from "./studio-mannequin-render-pipeline";
 import {
   disposeStudioMannequinPoseLandmarker,
+  followStudioMannequinWebcam,
   getStudioMannequinWebcamErrorMessage,
   initStudioMannequinPoseLandmarker,
   isStudioMannequinWebcamAbortError,
   requestStudioMannequinCameraStream,
   solvePoseToMannequinJoints,
   stopStudioMannequinMediaStream,
-  smoothMannequinJointRotations,
   type PoseLandmark,
   type StudioMannequinPoseLandmarker,
   type StudioMannequinWebcamErrorStage,
 } from "./studio-mannequin-webcam-tracking";
+import { standsInWebcamView } from "../vrm/studio-vrm-webcam-frame";
 import {
   buildShaperLayeredPsd,
   SHAPER_MANNEQUIN_SUPPORTED_CATEGORIES,
@@ -644,6 +645,7 @@ export function StudioMannequinPoserPanel({
   useEffect(() => {
     if (!webcamActive) return;
     let lastVideoTime = -1;
+    let standing = false;
     // 손을 못 읽은 프레임도 몸은 따라간다.
     const readHands = (video: HTMLVideoElement, bodyLandmarks?: readonly PoseLandmark[]) => {
       const landmarker = handTrackingRef.current ? handLandmarkerRef.current : null;
@@ -684,14 +686,15 @@ export function StudioMannequinPoserPanel({
           const detection = landmarker.detectForVideo(video, performance.now());
           try {
             const { joints } = poseRef.current;
+            standing = standsInWebcamView(detection.landmarks?.[0], standing);
             // 화면 좌표는 가로세로 비율만큼 찌그러져 있어 각도는 실제 크기(m)로 잰 좌표에서 구한다.
             const seen = solvePoseToMannequinJoints(detection.worldLandmarks?.[0] ?? [], {
               mirrorMode: mirrorModeRef.current, hands: readHands(video, detection.landmarks?.[0]), current: joints,
             });
             if (Object.keys(seen).length > 0) {
-              const updatedPose = applyStudioMannequinJointLocks(
-                poseRef.current, { ...poseRef.current, joints: smoothMannequinJointRotations(joints, seen) }, jointLocksRef.current,
-              );
+              // 가져온 모델은 인형의 체형으로 잰 높이가 맞지 않아 그대로 둔다.
+              const updatedPose = followStudioMannequinWebcam(poseRef.current, seen, jointLocksRef.current,
+                standing && !importedModelsRef.current?.lead ? stateRef.current.params : undefined);
               commitPose(updatedPose);
               sceneRef.current?.setPose(updatedPose);
             }
@@ -716,7 +719,7 @@ export function StudioMannequinPoserPanel({
         webcamFrameRef.current = null;
       }
     };
-  }, [commitPose, releaseHandTrackingResources, releaseWebcamResources, webcamActive]);
+  }, [commitPose, importedModelsRef, releaseHandTrackingResources, releaseWebcamResources, webcamActive]);
 
   const hydrateLoadedMannequinBase = useCallback((loaded: StudioMannequinPersistentState, userEdit = false) => {
     clearFingerLocks(); setMultiHandSync(false);
