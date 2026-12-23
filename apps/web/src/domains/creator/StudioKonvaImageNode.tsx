@@ -40,6 +40,7 @@ import {
 } from "./render/studio-raster-image-presentation";
 import { useStudioAppliedFilterDraw } from "./filter/studio-applied-filter-context";
 import { refreshStudioRasterPresentationCaches } from "./render/studio-raster-presentation-cache";
+import { useStudioHeldFilteredPicture } from "./render/useStudioHeldFilteredPicture";
 import {
   evaluateStudioAnimatedImageFilterCapability,
   startStudioAnimatedImageFilterFrameLoop,
@@ -1694,7 +1695,6 @@ export function StudioKonvaImageNode({
     ?? currentGpuFilteredCanvas
     ?? retainedWorkerFilteredCanvas
     ?? currentProxyFilteredCanvas;
-  const showComputedCanvas = filterPipelineActive && !!visibleComputedCanvas;
   const synchronousCompatibilityBlocked =
     filterMaskActivationBlocked
     || paddedWorkerRequiredBlocked
@@ -1877,9 +1877,9 @@ export function StudioKonvaImageNode({
   // prop. Keep the receipt tied to that concrete visible source: a proxy or retained GPU canvas is
   // valid for responsive drag presentation, but only the exact settled CPU canvas may close a
   // canonical raster presentation fence.
-  const imageSource: CanvasImageSource | undefined = displayImg
-    ? (showComputedCanvas ? visibleComputedCanvas! : displayImg)
-    : undefined;
+  const imageSource = useStudioHeldFilteredPicture({
+    raw: displayImg, filtered: visibleComputedCanvas, filtering: filterPipelineActive && (!!visibleComputedCanvas || workerRequiredFailureKey !== workerRequestKey),
+    sameLook: [el.id, maskedFilterKey, workerBaseWidth, workerBaseHeight, el.width, el.height, flipped, flippedY].join("|") });
   const rasterPresentationSource = !imageSource
     ? undefined
     : filterPipelineActive

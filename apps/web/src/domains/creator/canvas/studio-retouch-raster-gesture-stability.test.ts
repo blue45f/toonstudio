@@ -181,6 +181,16 @@ describe("pending raster retouch terminal state and point ownership", () => {
     }
   });
 
+  it("records the last contact pressure when the pen lifts and reports zero", () => {
+    const pen = { pointerId: 7, pointerType: "pen" };
+    const active = begin();
+    appendStudioPendingRasterRetouchGesturePoint(active, { ...pen, pressure: 0.6 }, { x: 70, y: 80 });
+    const released = endStudioPendingRasterRetouchGesture(active, { ...pen, pressure: 0 }, {
+      cancelled: false, releasePoint: { x: 90, y: 100 },
+    });
+    assert.deepEqual(released.points.at(-1), { x: 90, y: 100, pressure: 0.6 });
+  });
+
   it("keeps the sample cap and latest endpoint after repeated pointer moves", () => {
     const gesture = begin();
     for (let index = 1; index <= 20_000; index += 1) {

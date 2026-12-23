@@ -6,6 +6,7 @@ import {
   ChevronRight,
   Copy,
   Download,
+  Eye,
   FlaskConical,
   Heart,
   Link2,
@@ -14,14 +15,20 @@ import {
   Search,
   Trash2,
 } from "lucide-react";
-import { useMemo, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { useLocation, useSearchParams } from "react-router-dom";
 
 import { MarketCompareReadinessVisualHud } from "../components/MarketCompareReadinessVisualHud";
 import { MarketCompareEmptyState, MarketCompareSpecMatrix } from "../components/MarketCompareSpecMatrix";
+import { MarketGuestStorageImportBanner } from "../components/MarketGuestStorageImportBanner";
 import { MarketNavHeader } from "../components/MarketNavHeader";
+import { MarketQuickPreviewDialog } from "../components/MarketQuickPreviewDialog";
 import { MarketResourceCover } from "../components/MarketResourceCover";
+import { useMarketCardPrice } from "../components/use-market-card-price";
 import { MARKET_COMPARE_MAX_ITEMS, useMarketCompare } from "../hooks/use-market-compare";
+import { useMarketLibrary } from "../hooks/use-market-library";
+import { useMarketProductionProfile } from "../hooks/use-market-production-profile";
+import { useMarketStudioHandoff } from "../hooks/use-market-studio-handoff";
 import { useMarketWishlist } from "../hooks/use-market-wishlist";
 import {
   createMarketComparisonRows,
@@ -29,15 +36,13 @@ import {
   type MarketComparisonRow,
 } from "../models/market-comparison";
 import { copyWithNotice } from "../models/market-copy-notice";
+import { findMergedMarketResourceById } from "../models/market-custom-registry";
 import { marketKindMeta, marketLicenseMeta } from "../models/market-kind";
 import {
-  DEFAULT_MARKET_PRODUCTION_PROFILE,
-  MARKET_PRODUCTION_PROFILE_STORAGE_KEY,
   evaluateMarketProductionFit,
   marketProductionFitReasonLine,
-  parseMarketProductionProfile,
 } from "../models/market-production-fit";
-import { marketStudioResourceHref } from "../models/market-studio-handoff";
+import { getCreatorMarketplaceResource } from "../remotes/market-resource-remote";
 import {
   buildComparisonMarkdown,
   buildMarketCompareCsv,
@@ -53,21 +58,61 @@ import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero
 import { introItemProps } from "@/shared/components/page-intro/page-intro-utils";
 import { Container } from "@/shared/components/section";
 import { buttonClass } from "@/shared/components/ui/button-utils";
+import type { CreatorMarketplaceResourceRecord } from "@/shared/lib/creator-marketplace-resource-contract";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 import Link from "@/shared/navigation/router-link";
 import { useDocumentTitle, useMetaDescription } from "@/shared/seo/use-document-title";
 
-function readStoredProductionProfile() {
-  if (typeof window === "undefined") return DEFAULT_MARKET_PRODUCTION_PROFILE;
-  try {
-    const raw = localStorage.getItem(MARKET_PRODUCTION_PROFILE_STORAGE_KEY);
-    return raw
-      ? parseMarketProductionProfile(JSON.parse(raw) as unknown)
-      : DEFAULT_MARKET_PRODUCTION_PROFILE;
-  } catch {
-    return DEFAULT_MARKET_PRODUCTION_PROFILE;
+function parseCompareIdsParam(raw: string | null): string[] {
+  if (!raw) return [];
+  const seen = new Set<string>();
+  const ids: string[] = [];
+  for (const part of raw.split(",")) {
+    const cleaned = part.trim();
+    if (!cleaned || seen.has(cleaned)) continue;
+    seen.add(cleaned);
+    ids.push(cleaned);
+    if (ids.length >= MARKET_COMPARE_MAX_ITEMS) break;
   }
+  return ids;
+}
+
+function MarketCompareStudioLink({ record }: { readonly record: CreatorMarketplaceResourceRecord }) {
+  const t = useBilingual("MarketComparePage");
+  const price = useMarketCardPrice(record);
+  const { isAcquired } = useMarketLibrary();
+  const handoff = useMarketStudioHandoff(record);
+  const requiresPurchase =
+    (price.kind === "paid" || price.kind === "paid-unknown") && !isAcquired(record.id);
+  if (requiresPurchase) {
+    return (
+      <Link
+        href={`/market/resource/${encodeURIComponent(record.id)}`}
+        className={buttonClass({
+          variant: "solid",
+          size: "sm",
+          className: "min-h-11 min-w-11 flex-1 gap-1 rounded-[8px] [word-break:keep-all]",
+        })}
+      >
+        {t("구매·조건", "Buy / terms")}
+        <ArrowUpRight className="size-3" aria-hidden="true" />
+      </Link>
+    );
+  }
+  return (
+    <Link
+      href={handoff.href}
+      className={buttonClass({
+        variant: "solid",
+        size: "sm",
+        className: "min-h-11 min-w-11 flex-1 gap-1 rounded-[8px] [word-break:keep-all]",
+      })}
+    >
+      <Palette className="size-3" aria-hidden="true" />
+      {t("스튜디오", "Studio")}
+    </Link>
+  );
 }
 
 export function MarketComparePage() {
@@ -75,26 +120,110 @@ export function MarketComparePage() {
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
   const onlyDiffs = parseMarketCompareDiffOnlyParam(searchParams.get("diff"));
-  const rowQuery = parseMarketCompareRowQueryParam(searchParams.get("row"));
+  const urlRowParam = searchParams.get("row") ?? "";
+  const urlIdsParam = searchParams.get("ids");
+  const sharedIds = useMemo(() => parseCompareIdsParam(urlIdsParam), [urlIdsParam]);
+  const [rowDraft, setRowDraft] = useState(() => parseMarketCompareRowQueryParam(urlRowParam));
+  useEffect(() => {
+    setRowDraft(urlRowParam);
+  }, [urlRowParam]);
+
   useDocumentTitle(t("소재 비교 · 소재 마켓", "Compare assets · Material Market"));
   useMetaDescription(
     t(
-      "마켓 소재의 라이선스, Studio 호환성, 버전, 출처와 패키지 구성을 게시 manifest 기준으로 비교해요.",
-      "Compare market assets' licenses, Studio compatibility, versions, provenance, and package contents against their published manifests.",
+      "마켓 소재의 라이선스, Studio 호환성, 버전, 출처와 패키지 구성을 공개 명세서 기준으로 비교해요.",
+      "Compare market assets' licenses, Studio compatibility, versions, provenance, and package contents against their published specifications.",
     ),
   );
 
   const compare = useMarketCompare();
-  const { compareItems, compareCount, removeCompare, clearCompare } = compare;
+  const { compareItems: storedCompareItems, removeCompare, clearCompare } = compare;
   const toggleCompare =
     "toggleCompare" in compare && typeof compare.toggleCompare === "function"
       ? compare.toggleCompare
       : null;
-  const { wishlistItems } = useMarketWishlist();
+  const compareOwnerKey =
+    "ownerKey" in compare && typeof compare.ownerKey === "string"
+      ? compare.ownerKey
+      : "guest";
+  const guestCompareCount =
+    "guestCompareCount" in compare && typeof compare.guestCompareCount === "number"
+      ? compare.guestCompareCount
+      : 0;
+  const importGuestCompare =
+    "importGuestCompare" in compare && typeof compare.importGuestCompare === "function"
+      ? compare.importGuestCompare
+      : null;
+  const discardGuestCompare =
+    "discardGuestCompare" in compare && typeof compare.discardGuestCompare === "function"
+      ? compare.discardGuestCompare
+      : null;
+  const { wishlistIds, wishlistItems } = useMarketWishlist();
+  const { profile: productionProfile } = useMarketProductionProfile();
+  const [sharedResolvedItems, setSharedResolvedItems] = useState<readonly CreatorMarketplaceResourceRecord[]>([]);
+  const [serverWishlistMap, setServerWishlistMap] = useState<Readonly<Record<string, CreatorMarketplaceResourceRecord>>>({});
   const [copiedMarkdown, setCopiedMarkdown] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
+  const [quickPreviewRecord, setQuickPreviewRecord] =
+    useState<CreatorMarketplaceResourceRecord | null>(null);
   const tableViewportRef = useRef<HTMLDivElement>(null);
-  const productionProfile = useMemo(() => readStoredProductionProfile(), []);
+
+  useEffect(() => {
+    if (sharedIds.length === 0) {
+      setSharedResolvedItems([]);
+      return;
+    }
+    const controller = new AbortController();
+    const localMap = new Map<string, CreatorMarketplaceResourceRecord>();
+    const missing: string[] = [];
+    for (const id of sharedIds) {
+      const fromStore = storedCompareItems.find((item) => item.id === id) ?? findMergedMarketResourceById(id);
+      if (fromStore) localMap.set(id, fromStore);
+      else missing.push(id);
+    }
+    setSharedResolvedItems(sharedIds.map((id) => localMap.get(id)).filter((item): item is CreatorMarketplaceResourceRecord => Boolean(item)));
+    if (missing.length === 0) return () => controller.abort();
+    void Promise.allSettled(
+      missing.map(async (id) => ({ id, record: await getCreatorMarketplaceResource(id, controller.signal) })),
+    ).then((results) => {
+      if (controller.signal.aborted) return;
+      for (const result of results) {
+        if (result.status === "fulfilled" && result.value.record) {
+          localMap.set(result.value.id, result.value.record);
+        }
+      }
+      setSharedResolvedItems(sharedIds.map((id) => localMap.get(id)).filter((item): item is CreatorMarketplaceResourceRecord => Boolean(item)));
+    });
+    return () => controller.abort();
+  }, [sharedIds, storedCompareItems]);
+
+  const compareItems = sharedIds.length > 0 ? sharedResolvedItems : storedCompareItems;
+  const compareCount = compareItems.length;
+
+  useEffect(() => {
+    if (!toggleCompare || compareCount >= MARKET_COMPARE_MAX_ITEMS) return;
+    const localWishlistIds = new Set(wishlistItems.map((item) => item.id));
+    const unresolved = wishlistIds
+      .filter((id) => !localWishlistIds.has(id) && !(id in serverWishlistMap) && !compareItems.some((c) => c.id === id))
+      .slice(0, 6);
+    if (unresolved.length === 0) return;
+    const controller = new AbortController();
+    void Promise.allSettled(
+      unresolved.map(async (id) => ({ id, record: await getCreatorMarketplaceResource(id, controller.signal) })),
+    ).then((results) => {
+      if (controller.signal.aborted) return;
+      const additions: Record<string, CreatorMarketplaceResourceRecord> = {};
+      for (const result of results) {
+        if (result.status === "fulfilled" && result.value.record) {
+          additions[result.value.id] = result.value.record;
+        }
+      }
+      if (Object.keys(additions).length > 0) {
+        setServerWishlistMap((prev) => ({ ...prev, ...additions }));
+      }
+    });
+    return () => controller.abort();
+  }, [compareCount, compareItems, serverWishlistMap, toggleCompare, wishlistIds, wishlistItems]);
 
   const evaluations = useMemo(
     () =>
@@ -130,17 +259,53 @@ export function MarketComparePage() {
   }, [compareItems, evaluations, t]);
 
   const visibleRows = useMemo(
-    () => filterMarketComparisonRows(rows, onlyDiffs, rowQuery),
-    [onlyDiffs, rowQuery, rows],
+    () => filterMarketComparisonRows(rows, onlyDiffs, rowDraft),
+    [onlyDiffs, rowDraft, rows],
   );
   const summary = useMemo(
     () => summarizeMarketComparison(compareItems),
     [compareItems],
   );
-  const wishlistCandidates = useMemo(
-    () => wishlistItems.filter((item) => !compareItems.some((compared) => compared.id === item.id)),
-    [compareItems, wishlistItems],
-  );
+  const wishlistCandidates = useMemo(() => {
+    const merged: CreatorMarketplaceResourceRecord[] = [];
+    const seen = new Set<string>();
+    for (const item of wishlistItems) {
+      if (seen.has(item.id)) continue;
+      seen.add(item.id);
+      merged.push(item);
+    }
+    for (const id of wishlistIds) {
+      const serverItem = serverWishlistMap[id];
+      if (!serverItem || seen.has(id)) continue;
+      seen.add(id);
+      merged.push(serverItem);
+    }
+    return merged.filter((item) => !compareItems.some((compared) => compared.id === item.id));
+  }, [compareItems, serverWishlistMap, wishlistIds, wishlistItems]);
+
+  function handleRemoveItem(id: string) {
+    if (sharedIds.length > 0) {
+      const remaining = sharedIds.filter((candidate) => candidate !== id);
+      setSearchParams((previous) => {
+        const next = new URLSearchParams(previous);
+        if (remaining.length > 0) next.set("ids", remaining.join(","));
+        else next.delete("ids");
+        return next;
+      }, { replace: true });
+    }
+    removeCompare(id);
+  }
+
+  function handleClearAll() {
+    if (sharedIds.length > 0) {
+      setSearchParams((previous) => {
+        const next = new URLSearchParams(previous);
+        next.delete("ids");
+        return next;
+      }, { replace: true });
+    }
+    clearCompare();
+  }
 
   function toggleOnlyDiffs() {
     setCopiedMarkdown(false);
@@ -154,10 +319,10 @@ export function MarketComparePage() {
 
   function updateRowQuery(value: string) {
     setCopiedMarkdown(false);
+    setRowDraft(value);
     setSearchParams((previous) => {
       const next = new URLSearchParams(previous);
-      const trimmed = value.trim();
-      if (trimmed) next.set("row", trimmed);
+      if (value.trim()) next.set("row", value.slice(0, 60));
       else next.delete("row");
       return next;
     }, { replace: true });
@@ -178,8 +343,13 @@ export function MarketComparePage() {
   }
 
   async function handleCopyCompareLink(): Promise<void> {
+    const shareParams = new URLSearchParams(location.search);
+    if (compareItems.length > 0) {
+      shareParams.set("ids", compareItems.map((item) => item.id).join(","));
+    }
+    const qs = shareParams.toString();
     const copied = await copyWithNotice(
-      `${window.location.origin}${location.pathname}${location.search}${location.hash}`,
+      `${window.location.origin}${location.pathname}${qs ? `?${qs}` : ""}${location.hash}`,
       t("주소를 복사했어요", "Link copied"),
       t("복사하지 못했어요. 주소창에서 직접 복사해 주세요.", "Could not copy. Copy the link from the address bar."),
     );
@@ -222,7 +392,7 @@ export function MarketComparePage() {
               { id: "copy-markdown", label: copiedMarkdown ? t("표 복사됨", "Table copied") : t("표 복사", "Copy table"), icon: copiedMarkdown ? Check : Copy, onSelect: () => void handleCopyMarkdown() },
               { id: "copy-link", label: copiedLink ? t("주소 복사됨", "Link copied") : t("주소 복사", "Copy link"), icon: copiedLink ? Check : Link2, onSelect: () => void handleCopyCompareLink() },
               { id: "export-csv", label: t("CSV 받기", "Download CSV"), icon: Download, onSelect: handleExportCsv },
-              { label: t("전체 비우기", "Clear all"), icon: Trash2, onSelect: clearCompare, danger: true },
+              { label: t("전체 비우기", "Clear all"), icon: Trash2, onSelect: handleClearAll, danger: true },
             ] : []),
           ]}
         />
@@ -232,7 +402,7 @@ export function MarketComparePage() {
                 "브러시와 배경 소재의 사양표를 나란히 놓고 대조하는 비교 작업대 일러스트",
                 "Illustration of a side-by-side comparison desk inspecting brush and background asset specs",
               )}
-              eyebrow={t("사양 · 사용권 대조", "Manifest comparison")}
+              eyebrow={t("사양 · 사용권 대조", "Spec comparison")}
               title={t("소재 사양 나란히 비교", "Compare asset specs side by side")}
               subtitle={t(
                 "사용권·호환 엔진·작업 적합도를 한 표에서 비교해요.",
@@ -256,7 +426,7 @@ export function MarketComparePage() {
                         label: t("최대 비교", "Max items"),
                         value: `${MARKET_COMPARE_MAX_ITEMS}${t("개", "")}`,
                       },
-                      { label: t("기준", "Source"), value: t("공개 manifest", "Public manifest") },
+                      { label: t("기준", "Source"), value: t("공개 명세서", "Public specs") },
                       { label: t("적합성", "Fit check"), value: t("프로필 연동", "Profile linked") },
                     ]
               }
@@ -265,8 +435,8 @@ export function MarketComparePage() {
             >
               <p className="m-0">
                 {t(
-                  "공개 manifest 검증 사양과 작업 프로필 적합성만 나란히 대조해요.",
-                  "Side-by-side verified manifest specs and production profile fit.",
+                  "공개 명세서 검증 사양과 작업 프로필 적합성만 나란히 대조해요.",
+                  "Side-by-side verified spec sheets and production profile fit.",
                 )}
               </p>
               <p className="m-0">
@@ -277,11 +447,19 @@ export function MarketComparePage() {
               </p>
               <p className="m-0">
                 {t(
-                  "공개 manifest 기준이며, 실제 프로젝트 영향은 Studio 적용 단계에서 최종 확인돼요.",
-                  "Based on public manifests; final project impact is verified upon Studio apply.",
+                  "공개 명세서 기준이며, 실제 프로젝트 영향은 Studio 적용 단계에서 최종 확인돼요.",
+                  "Based on public specifications; final project impact is verified upon Studio apply.",
                 )}
               </p>
             </AtelierPageVisualHero>
+        {compareOwnerKey !== "guest" && guestCompareCount > 0 && importGuestCompare && discardGuestCompare ? (
+          <MarketGuestStorageImportBanner
+            kind="compare"
+            guestCount={guestCompareCount}
+            onImport={importGuestCompare}
+            onDiscard={discardGuestCompare}
+          />
+        ) : null}
         {compareCount === 0 ? (
           <MarketCompareEmptyState />
         ) : (
@@ -329,7 +507,7 @@ export function MarketComparePage() {
                         </div>
                         <button
                           type="button"
-                          onClick={() => removeCompare(record.id)}
+                          onClick={() => handleRemoveItem(record.id)}
                           aria-label={t(
                             `${record.name} 비교 목록에서 제거`,
                             `Remove ${record.name} from the compare list`,
@@ -371,9 +549,22 @@ export function MarketComparePage() {
                         </div>
                       </div>
 
-                      <div className="mt-3 flex gap-2">
+                      <div className="mt-3 flex flex-wrap gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setQuickPreviewRecord(record)}
+                          aria-label={t(`${record.name} 미리보기`, `Preview ${record.name}`)}
+                          className={buttonClass({
+                            variant: "outline",
+                            size: "sm",
+                            className: "min-h-11 min-w-11 flex-1 gap-1 rounded-[8px] [word-break:keep-all]",
+                          })}
+                        >
+                          <Eye className="size-3.5" aria-hidden="true" />
+                          {t("미리보기", "Preview")}
+                        </button>
                         <Link
-                          href={`/market/resource/${record.id}`}
+                          href={`/market/resource/${encodeURIComponent(record.id)}`}
                           className={buttonClass({
                             variant: "outline",
                             size: "sm",
@@ -383,17 +574,7 @@ export function MarketComparePage() {
                           {t("상세", "Details")}
                           <ArrowUpRight className="size-3" aria-hidden="true" />
                         </Link>
-                        <Link
-                          href={marketStudioResourceHref(record.id)}
-                          className={buttonClass({
-                            variant: "solid",
-                            size: "sm",
-                            className: "min-h-11 min-w-11 flex-1 gap-1 rounded-[8px]",
-                          })}
-                        >
-                          <Palette className="size-3" aria-hidden="true" />
-                          Studio
-                        </Link>
+                        <MarketCompareStudioLink record={record} />
                       </div>
                     </div>
                   </li>
@@ -449,10 +630,10 @@ export function MarketComparePage() {
                     id="market-compare-row-search"
                     type="search"
                     data-testid="market-compare-row-search"
-                    value={rowQuery}
+                    value={rowDraft}
                     onChange={(event) => updateRowQuery(event.target.value)}
                     placeholder={t("비교 항목 검색", "Filter rows")}
-                    className="min-h-11 rounded-[8px] border border-line bg-panel px-3 text-xs text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
+                    className="min-h-11 rounded-[8px] border border-line bg-panel px-3 text-base text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70 sm:text-sm"
                   />
                   <button
                     type="button"
@@ -505,7 +686,7 @@ export function MarketComparePage() {
                 role="region"
                 // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 가로 스크롤 영역의 키보드 접근성(WCAG 2.1.1 / scrollable-region-focusable) 보장
                 tabIndex={0}
-                aria-label={t("소재 manifest 비교표", "Asset manifest comparison table")}
+                aria-label={t("소재 사양 비교표", "Asset specification comparison table")}
                 className="overflow-x-auto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               >
                 <table
@@ -602,6 +783,12 @@ export function MarketComparePage() {
 
         <MarketCompareSpecMatrix compareCount={compareCount} />
       </Container>
+      <MarketQuickPreviewDialog
+        record={quickPreviewRecord}
+        items={compareItems}
+        onPreview={setQuickPreviewRecord}
+        onClose={() => setQuickPreviewRecord(null)}
+      />
     </div>
   );
 }

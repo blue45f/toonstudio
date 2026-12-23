@@ -55,7 +55,14 @@ export function paintOffice2dPropVisual(
   const vx = prop.vx ?? 0;
   const vy = prop.vy ?? 0;
   const speed = Math.hypot(vx, vy);
-  if (speed > 95) {
+  // 묵직한 작업실 가구 접지 그림자
+  ctx.save();
+  ctx.fillStyle = "rgba(28, 22, 18, 0.2)";
+  ctx.beginPath();
+  ctx.ellipse(prop.x, baseY - 2, prop.width * 0.42, Math.max(5, prop.radius * 0.34), 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+  if (prop.rolls && speed > 95) {
     ctx.save();
     ctx.strokeStyle = "rgba(255, 248, 230, 0.28)";
     ctx.lineWidth = Math.min(5, prop.radius * 0.32);
@@ -65,7 +72,8 @@ export function paintOffice2dPropVisual(
     ctx.stroke();
     ctx.restore();
   }
-  const squash = Math.max(0, Math.min(0.22, prop.impactSquash ?? 0));
+  const maxSquash = prop.rolls ? 0.22 : 0.04;
+  const squash = Math.max(0, Math.min(maxSquash, prop.impactSquash ?? 0));
   const scaleX = 1 + squash;
   const scaleY = 1 / scaleX;
   const bodyAngle = prop.angle ?? 0;
@@ -84,7 +92,7 @@ export function paintOffice2dPropVisual(
     ctx.restore();
     return;
   }
-  const wobble = Math.sin(prop.spin * 3) * 0.03 + Math.sin(bodyAngle) * 0.32;
+  const wobble = Math.sin(bodyAngle) * 0.08;
   ctx.save();
   ctx.translate(prop.x, baseY);
   ctx.scale(scaleX, scaleY);

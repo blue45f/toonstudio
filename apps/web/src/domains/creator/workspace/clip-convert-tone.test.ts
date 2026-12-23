@@ -133,17 +133,19 @@ describe("그림으로 옮기는 레이어의 톤", () => {
     expect(result.reasons).toContain(NOTE_PAINTED);
   });
 
-  it("표현색 미리보기를 따르는 테두리는 톤을 걸어도 미리보기가 남긴 모양에 두른다", async () => {
+  it("톤을 건 레이어의 테두리는 표현색 미리보기를 걸기 전의 그림에 딱 자른 모양으로 두른다", async () => {
     // 오른쪽 절반은 옅어서 흑백 미리보기에서 사라진다.
     const pixels = Uint8Array.from({ length: 800 }, (_value, at) => (at % 4 < 3 ? 0 : (at >> 2) % 20 < 10 ? 255 : 100));
     const previewColor = { mode: "monochrome", black: true, white: true, colorToAlpha: false, applyOpacity: false, imageThreshold: 128, alphaThreshold: 128 } as const;
-    const edgeFor = async (followsPreviewColor: boolean) => {
-      const { edge } = clipEdgeEffects({ width: 2, color: { r: 0, g: 0, b: 0 }, followsPreviewColor }).effects;
+    const edgeFor = async (follows: boolean) => {
+      const { edge } = clipEdgeEffects({ width: 2, color: { r: 0, g: 0, b: 0 }, followsPreviewColor: follows, followsOpacity: follows }).effects;
       const result = await convert(raster({ pixels, previewColor, effects: { ...clipToneEffects({ densitySource: 2, fixedDensity: 5 }).effects, enabled: ["edge", "tone"], edge } }));
-      return imageAt(result);
+      return { image: imageAt(result), picture: result.pictureOf(imageAt(result).src) };
     };
     const [followed, whole] = [await edgeFor(true), await edgeFor(false)];
-    expect([followed.x + followed.width, whole.x + whole.width]).toEqual([113, 123]);
+    expect([followed.image.x + followed.image.width, whole.image.x + whole.image.width]).toEqual([123, 123]);
+    expect(followed.picture).toEqual(whole.picture);
+    expect(new Set(whole.picture.rgba.filter((_value, at) => at % 4 === 3))).toEqual(new Set([0, 255]));
   });
 
   it("이미지 소재는 놓은 크기로 그린 다음 톤을 건다", async () => {

@@ -29,6 +29,7 @@ import { SellerSettlementVisualWaterfall } from "../components/SellerSettlementV
 import { useMarketGroupBuy } from "../hooks/use-market-group-buy";
 import { useMarketSeller } from "../hooks/use-market-seller";
 import { MarketCreatorRevenueCalculator, type CreatorTier } from "../models/market-creator-revenue-calculator";
+import { marketKindMeta } from "../models/market-kind";
 import { buildSellerListingsCsv } from "../models/market-seller-listings-csv";
 import "../components/market-library-experience.css";
 
@@ -48,6 +49,7 @@ import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useI18n } from "@/shared/lib/i18n";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
+import Link from "@/shared/navigation/router-link";
 import { useDocumentTitle, useMetaDescription } from "@/shared/seo/use-document-title";
 
 const LazyStudioMarketplaceSellerPanel = lazyRetry(
@@ -383,7 +385,7 @@ export function MarketSellerPage() {
                   onChange={(event) => updateListingParams({ q: event.target.value })}
                   placeholder={bt("제목·판매자·설명 검색", "Search title, seller, or description")}
                   aria-label={bt("제목·판매자·설명 검색", "Search title, seller, or description")}
-                  className="min-h-11 w-full rounded-xl border border-line bg-card pl-8 pr-3 text-xs text-fg outline-none focus:border-accent"
+                  className="min-h-11 w-full rounded-xl border border-line bg-card pl-8 pr-3 text-base text-fg outline-none focus:border-accent sm:text-sm"
                 />
               </label>
               <select
@@ -391,11 +393,11 @@ export function MarketSellerPage() {
                 value={listingKind}
                 onChange={(event) => updateListingParams({ kind: event.target.value })}
                 aria-label={bt("리스팅 종류 필터", "Filter listing kind")}
-                className="min-h-11 rounded-xl border border-line bg-card px-3 text-xs text-fg outline-none focus:border-accent"
+                className="min-h-11 rounded-xl border border-line bg-card px-3 text-base text-fg outline-none focus:border-accent sm:text-sm"
               >
                 <option value="all">{bt("모든 종류", "All kinds")}</option>
                 {listingKinds.map((kind) => (
-                  <option key={kind} value={kind}>{kind}</option>
+                  <option key={kind} value={kind}>{marketKindMeta(kind).label}</option>
                 ))}
               </select>
             </div>
@@ -440,9 +442,9 @@ export function MarketSellerPage() {
               tone={nowCard.tone}
               dismissible={nowCard.dismissible}
               action={(
-                <a href={actionHref(nowCard.href)} className={buttonClass({ variant: "solid", size: "md", className: "min-h-11" })}>
+                <Link href={actionHref(nowCard.href)} className={buttonClass({ variant: "solid", size: "md", className: "min-h-11" })}>
                   {nowCard.actionLabel}
-                </a>
+                </Link>
               )}
             />
           </div>
@@ -536,7 +538,7 @@ export function MarketSellerPage() {
                 onChange={(event) =>
                   setSimPriceKrw(Math.max(0, Math.min(10_000_000, Math.floor(Number(event.target.value) || 0))))
                 }
-                className="numeral tnum mt-2 min-h-11 w-full rounded-lg border border-line bg-card px-3 text-sm text-fg"
+                className="numeral tnum mt-2 min-h-11 w-full rounded-lg border border-line bg-card px-3 text-base tabular-nums text-fg sm:text-sm"
               />
             </label>
 
@@ -581,7 +583,7 @@ export function MarketSellerPage() {
                 onChange={(event) =>
                   setSimBoostTipKrw(Math.max(0, Math.min(1_000_000, Math.floor(Number(event.target.value) || 0))))
                 }
-                className="numeral tnum mt-2 min-h-11 w-full rounded-lg border border-line bg-card px-3 text-sm text-fg"
+                className="numeral tnum mt-2 min-h-11 w-full rounded-lg border border-line bg-card px-3 text-base tabular-nums text-fg sm:text-sm"
               />
             </label>
           </div>

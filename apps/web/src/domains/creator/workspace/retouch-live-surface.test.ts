@@ -110,6 +110,18 @@ describe("긋는 동안 보이는 픽셀 획", () => {
     expect(result.status === "drawn" && read(result.canvas)).toEqual(wetMixStroke(read(ground()), W, H, pixelsOf(points), settings));
   });
 
+  it("펜 필압은 획을 시작할 때 굳힌 규칙대로 점마다 크기와 세기가 된다. 필압이 없는 점은 고른 그대로다", async () => {
+    const h = await open();
+    const stroke = h.surface.beginStroke({ tool: wetMix, margin: () => 3, weigh: (pressure) => (pressure === undefined ? {} : { size: 0.5 + pressure / 2, strength: pressure }) });
+    const points = line(0.4).map((point, index) => (index < 4 ? point : { ...point, pressure: index / 16 }));
+    stroke.update(points);
+    const finished = stroke.finish(points);
+    h.drain();
+    await finished;
+    const weighted = pixelsOf(points).map((point, index) => (index < 4 ? point : { ...point, size: 0.5 + index / 32, strength: index / 16 }));
+    expect(h.screen()).toEqual(wetMixStroke(read(ground()), W, H, weighted, settings));
+  });
+
   it("Worker 가 바쁘면 점을 모아 한 번에 보낸다: 보낸 점이 쌓이지 않는다", async () => {
     const h = await open();
     h.step(); // open
@@ -119,7 +131,7 @@ describe("긋는 동안 보이는 픽셀 획", () => {
     h.step(); h.step();
     expect(h.inbox).toHaveLength(1);
     expect(h.inbox[0]).toMatchObject({ type: "points" });
-    expect(h.inbox[0]!.type === "points" && h.inbox[0]!.xy.length / 2).toBe(points.length - 1);
+    expect(h.inbox[0]!.type === "points" && h.inbox[0]!.samples.length / 4).toBe(points.length - 1);
   });
 
   it("앞 획이 저장되기 전에 이어 그은 획은 앞 획의 그림 위에 그려지고, 앞 획의 그림은 그대로 남는다", async () => {

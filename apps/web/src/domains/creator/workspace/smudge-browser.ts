@@ -12,6 +12,7 @@ import {
 import { runStudioSmudgeWorker } from "./smudge-worker-client";
 
 import type { SelPoint } from "../studio-selection-tools";
+import type { RetouchDabWeights } from "./retouch-dab-path";
 import type { SmudgeMixModel } from "./smudge";
 import type { SmudgePixelPoint } from "./smudge-path";
 
@@ -36,7 +37,7 @@ export { getStudioSmudgeStrokeMixOptions } from "../brush/studio-smudge-mix-sett
  */
 export async function smudgeStrokeImage(
   src: string,
-  strokePoints: readonly SelPoint[],
+  strokePoints: readonly (SelPoint & RetouchDabWeights)[],
   radiusNorm: number,
   strength: number,
   opts?: {
@@ -64,7 +65,7 @@ export async function smudgeStrokeImage(
   const flipY = opts?.flipY ?? false;
   const pixelPoints: SmudgePixelPoint[] = strokePoints.map((p) => {
     const unflipped = flipNormalizedPoint(p, flipX, flipY);
-    return { x: unflipped.x * w, y: unflipped.y * h };
+    return { ...p, x: unflipped.x * w, y: unflipped.y * h };
   });
 
   const radiusPx = Number.isFinite(radiusNorm) ? Math.max(1, radiusNorm * w) : 1;

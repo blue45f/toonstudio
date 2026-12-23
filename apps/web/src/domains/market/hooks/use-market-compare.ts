@@ -89,6 +89,9 @@ export function useMarketCompare() {
   const [compareItems, setCompareItems] = useState<CreatorMarketplaceResourceRecord[]>(
     () => readMarketCompareRecords(ownerKey),
   );
+  const [guestCompareCount, setGuestCompareCount] = useState<number>(() =>
+    ownerKey === "guest" ? 0 : readMarketCompareRecords("guest").length,
+  );
 
   useEffect(() => {
     const syncOwner = (session: Session) => {
@@ -101,20 +104,25 @@ export function useMarketCompare() {
   }, []);
 
   // 소유자가 바뀌면 그 파티션을 다시 읽어 화면 상태를 갈아끼운다.
+  // 공용 브라우저 개인정보 보호를 위해 로그인 시 게스트 비교 목록은 자동 병합하지 않는다.
   useEffect(() => {
     setCompareItems(readMarketCompareRecords(ownerKey));
+    setGuestCompareCount(ownerKey === "guest" ? 0 : readMarketCompareRecords("guest").length);
   }, [ownerKey]);
 
   useEffect(() => {
     const refresh = (event?: Event) => {
-      if (
-        event instanceof StorageEvent
-        && event.key !== null
-        && event.key !== compareStorageKey(ownerKey)
-      ) {
-        return;
+      if (event instanceof StorageEvent) {
+        if (ownerKey !== "guest" && event.key === compareStorageKey("guest")) {
+          setGuestCompareCount(readMarketCompareRecords("guest").length);
+          return;
+        }
+        if (event.key !== null && event.key !== compareStorageKey(ownerKey)) {
+          return;
+        }
       }
       setCompareItems(readMarketCompareRecords(ownerKey));
+      setGuestCompareCount(ownerKey === "guest" ? 0 : readMarketCompareRecords("guest").length);
     };
     window.addEventListener(MARKET_COMPARE_EVENT, refresh);
     window.addEventListener("storage", refresh);
@@ -170,13 +178,67 @@ export function useMarketCompare() {
     setCompareItems([]);
   }, [ownerKey]);
 
+  const importGuestCompare = useCallback((): number => {
+    if (ownerKey === "guest" || (getAuthUserId() ?? "guest") !== ownerKey) return 0;
+    const guestRecords = readMarketCompareRecords("guest");
+    if (guestRecords.length === 0) return 0;
+    const current = readMarketCompareRecords(ownerKey);
+    const seen = new Set(current.map((record) => record.id));
+    const merged = [...current];
+    const remainingGuest: CreatorMarketplaceResourceRecord[] = [];
+    let importedCount = 0;
+    for (const candidate of guestRecords) {
+      if (seen.has(candidate.id)) {
+        importedCount += 1;
+        continue;
+      }
+      if (merged.length < MARKET_COMPARE_MAX_ITEMS) {
+        merged.push(candidate);
+        seen.add(candidate.id);
+        importedCount += 1;
+      } else {
+        remainingGuest.push(candidate);
+      }
+    }
+    saveMarketCompareRecords(merged, ownerKey);
+    if (remainingGuest.length === 0) {
+      try {
+        localStorage.removeItem(compareStorageKey("guest"));
+      } catch {
+        // Keep merged owner state even if clearing guest fails.
+      }
+    } else {
+      saveMarketCompareRecords(remainingGuest, "guest");
+    }
+    window.dispatchEvent(new CustomEvent(MARKET_COMPARE_EVENT));
+    setCompareItems(merged);
+    setGuestCompareCount(remainingGuest.length);
+    return importedCount;
+  }, [ownerKey]);
+
+  const discardGuestCompare = useCallback((): boolean => {
+    if (ownerKey === "guest" || (getAuthUserId() ?? "guest") !== ownerKey) return false;
+    try {
+      localStorage.removeItem(compareStorageKey("guest"));
+    } catch {
+      return false;
+    }
+    window.dispatchEvent(new CustomEvent(MARKET_COMPARE_EVENT));
+    setGuestCompareCount(0);
+    return true;
+  }, [ownerKey]);
+
   return {
+    ownerKey,
     compareItems,
     compareCount: compareItems.length,
+    guestCompareCount,
     isFull: compareItems.length >= MARKET_COMPARE_MAX_ITEMS,
     isCompared,
     toggleCompare,
     removeCompare,
     clearCompare,
+    importGuestCompare,
+    discardGuestCompare,
   };
 }

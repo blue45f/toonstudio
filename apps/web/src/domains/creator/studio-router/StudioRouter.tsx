@@ -5,7 +5,6 @@ import { Navigate, useLocation, useNavigate } from "react-router-dom";
 
 import { StudioRouteLoading } from "../StudioLazySurfaceFallback";
 import { isStudioCanonicalHref } from "../project/workspace-route";
-import { resolveEffectiveCompanionHash } from "../companion/companion-hash-route";
 import { StudioAiComicDirectorRoute, StudioLift3dPage } from "./studio-lazy-surfaces";
 import { StudioCompanionRoute } from "./routes/StudioCompanionRoute";
 import { StudioEditorRoute } from "./routes/StudioEditorRoute";
@@ -25,9 +24,8 @@ export function StudioRouter() {
   useStudioI18nPriorityLoading();
   const location = useLocation();
   const navigate = useNavigate();
-  const effectiveHash = resolveEffectiveCompanionHash(location.hash);
   const resolution = resolveStudioRoute({
-    hash: effectiveHash,
+    hash: location.hash,
     pathname: location.pathname,
     search: location.search,
   });
@@ -44,7 +42,7 @@ export function StudioRouter() {
   const currentHref = `${location.pathname}${location.search}`;
   const canonicalHref = resolveStudioRouterCanonicalHref(resolution, location.search);
   if (!isStudioCanonicalHref(currentHref, canonicalHref)) {
-    return <Navigate replace state={location.state} to={`${canonicalHref}${effectiveHash}`} />;
+    return <Navigate replace state={location.state} to={`${canonicalHref}${location.hash}`} />;
   }
 
   switch (resolution.kind) {
@@ -65,13 +63,7 @@ export function StudioRouter() {
         </Suspense>
       );
     case "companion":
-      return (
-        <StudioCompanionRoute
-          pathname={location.pathname}
-          search={location.search}
-          effectiveHash={effectiveHash}
-        />
-      );
+      return <StudioCompanionRoute />;
     case "production":
       return <StudioProductionRoute resolution={resolution} />;
     case "stories":

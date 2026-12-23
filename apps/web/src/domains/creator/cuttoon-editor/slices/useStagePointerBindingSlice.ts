@@ -227,7 +227,7 @@ export function useStagePointerBindingSlice({
     runColorRangeSample
   } = pixelSelectionSlice;
   const {
-    scheduleLiquifyLivePreview, finishLiquifyPointerSession, finishPendingRasterRetouchGesture,
+    beginLiquifyStroke, showLiquifyStroke, finishLiquifyPointerSession, finishPendingRasterRetouchGesture,
     finishPixelSelectionPointerSession, applySmudgeStroke, applyDodgeBurnStroke, refreshQuickMaskTint,
     applyWetMixStroke, beginRetouchStroke, bakeLayerMaskPaintStroke
   } = pixelRetouchSlice;
@@ -560,7 +560,8 @@ export function useStagePointerBindingSlice({
     quickSelectDragRef,
     scheduleQuickSelectionStrokeScan,
     finishQuickSelectionStroke,
-    scheduleLiquifyLivePreview,
+    beginLiquifyStroke,
+    showLiquifyStroke,
     session,
     setActiveGroupId,
     setAutoColorCanvasSeedHit,

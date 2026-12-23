@@ -1,5 +1,6 @@
 import type { StudioCanvasEyedropperPick } from "../drawing/studio-canvas-eyedropper-context";
 import type { StudioStageLike } from "../canvas/studio-stage-handle-types";
+import type { StudioLiquifyPointerSession } from "../filter/liquify-pointer";
 import type { StudioNodeEditPointerSession } from "../vector/studio-node-edit-pointer-session";
 import type { StudioPixelBrushContact } from "./studio-cuttoon-pixel-brush-contact";
 
@@ -289,7 +290,8 @@ export type StudioCuttoonStagePointersHost = {
   quickSelectDragRef: any;
   scheduleQuickSelectionStrokeScan: any;
   finishQuickSelectionStroke: any;
-  scheduleLiquifyLivePreview: any;
+  beginLiquifyStroke: (session: StudioLiquifyPointerSession) => void;
+  showLiquifyStroke: (session: StudioLiquifyPointerSession) => void;
   session: any;
   setActiveGroupId: any;
   setAutoColorCanvasSeedHit: any;

@@ -1,8 +1,4 @@
-import {
-  formatWatchTimer,
-  type WatchCutProgress,
-  type WatchQuickNote,
-} from "./watch-quick-notes-store";
+import type { WatchCutProgress, WatchQuickNote } from "./watch-quick-notes-store";
 import { downloadCsvFile, escapeCsvCell } from "@/shared/lib/csv";
 
 export type WatchPanelId = "quick-note" | "focus-timer" | "studio-status";
@@ -54,25 +50,12 @@ export function syncWatchCompanionUrlState(next: {
 export function buildWatchCompanionCsv(
   notes: readonly WatchQuickNote[],
   cutProgress: WatchCutProgress,
-  timerSeconds: number,
 ): string {
-  const header = ["구분", "태그또는항목", "메모또는수치", "마감라벨", "남은타이머"];
-  const timerLabel = formatWatchTimer(timerSeconds);
-  const progressRow = [
-    "마감진행률",
-    "완료컷",
-    `${cutProgress.completedCuts}/${cutProgress.targetCuts}`,
-    cutProgress.deadlineLabel,
-    timerLabel,
-  ];
-  const noteRows = notes.map((note) => [
-    "장면메모",
-    note.tag,
-    note.text,
-    cutProgress.deadlineLabel,
-    timerLabel,
-  ]);
-  const lines = [header, progressRow, ...noteRows].map((cols) =>
+  const lines = [
+    ["구분", "항목", "내용", "적은 시각"],
+    ["컷", "완성/목표", `${cutProgress.completedCuts}/${cutProgress.targetCuts}`, ""],
+    ...notes.map((note) => ["메모", note.tag, note.text, note.createdAt]),
+  ].map((cols) =>
     cols.map(escapeWatchCompanionCsvCell).join(","),
   );
   return `\uFEFF${lines.join("\r\n")}`;

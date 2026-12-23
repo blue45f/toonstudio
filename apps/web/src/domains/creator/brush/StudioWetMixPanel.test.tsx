@@ -17,6 +17,10 @@ import { i18nDict, registerI18nLocaleEntries, useI18n } from "@/shared/lib/i18n"
 
 const INITIAL_LANGUAGE = useI18n.getState().lang;
 
+/** 이 붓만의 슬라이더. 함께 쓰는 "펜 필압" 칸은 StudioRetouchPressureControls 의 시험이 본다. */
+const brushSliders = (): HTMLInputElement[] =>
+  screen.getAllByRole<HTMLInputElement>("slider").filter((slider) => !slider.closest('[data-testid="retouch-pressure"]'));
+
 function baseProps(overrides: Partial<StudioWetMixPanelProps> = {}): StudioWetMixPanelProps {
   return {
     active: false,
@@ -71,7 +75,7 @@ describe("StudioWetMixPanel", () => {
       <StudioWetMixPanel
         {...baseProps({
           wetness: 70,
-          pickup: 30,
+          pickup: 35,
           onRadiusChange,
           onStrengthChange,
           onWetnessChange,
@@ -81,12 +85,12 @@ describe("StudioWetMixPanel", () => {
       />
     );
 
-    const sliders = screen.getAllByRole("slider") as HTMLInputElement[];
+    const sliders = brushSliders();
     expect(sliders).toHaveLength(11);
     expect(screen.getByText("32px")).toBeTruthy();
     expect(screen.getByText("60%")).toBeTruthy(); // 도포량 readout
     expect(screen.getByText("70%")).toBeTruthy(); // 혼색율 readout
-    expect(screen.getByText("30%")).toBeTruthy(); // 묻힘율 readout
+    expect(screen.getByText("35%")).toBeTruthy(); // 묻힘율 readout
     expect(screen.getAllByText("50%")).toHaveLength(2); // 경도 0.5 readout, 물감 양 기본 50%
 
     fireEvent.change(sliders[0]!, { target: { value: "64" } });
@@ -135,7 +139,7 @@ describe("StudioWetMixPanel", () => {
     render(<StudioWetMixPanel {...props} />);
 
     const toggle = screen.getByRole("button", { name: "물감 섞어 칠하기 켜기" }) as HTMLButtonElement;
-    const sliders = screen.getAllByRole("slider") as HTMLInputElement[];
+    const sliders = brushSliders();
     expect(toggle.disabled).toBe(true);
     expect(sliders.every((slider) => slider.disabled)).toBe(true);
     expect(toggle.className).toContain("pointer-coarse:min-h-11");
@@ -157,7 +161,7 @@ describe("StudioWetMixPanel", () => {
     expect(chips.filter((chip) => chip.getAttribute("aria-pressed") === "true")).toHaveLength(1);
     expect(screen.getByTestId("wet-mix-model-description").textContent).toContain("RGB 값을 그대로 평균");
     // The model chips add no sliders: five base sliders plus the six paint-control sliders.
-    expect(screen.getAllByRole("slider")).toHaveLength(11);
+    expect(brushSliders()).toHaveLength(11);
   });
 
   it("selecting a model updates the shared preference read by the stroke host", () => {
@@ -192,7 +196,7 @@ describe("StudioWetMixPanel", () => {
     const props = baseProps({ active: true, disabled: true });
     render(<StudioWetMixPanel {...props} />);
 
-    const sliders = screen.getAllByRole("slider") as HTMLInputElement[];
+    const sliders = brushSliders();
     expect(sliders.every((slider) => slider.disabled)).toBe(true);
     expect((screen.getByRole("button", { name: "물감 섞어 칠하기 끄기" }) as HTMLButtonElement).disabled).toBe(true);
     expect(sliders[0]!.value).toBe("32");
@@ -295,7 +299,7 @@ describe("StudioWetMixPanel · 번역 키로 읽는 문구", () => {
     const toggle = screen.getByRole("button", { name: `${help.actionName} 켜기` });
     expect(toggle.textContent).toBe("섞어 칠하기 시작");
     expect(toggle.getAttribute("title")).toBe(`${help.summary} 긋는 동안 바로 보이고, 손을 떼면 한 획으로 저장돼요.`);
-    expect(sliderLabels(screen.getAllByRole("slider")).slice(0, 5)).toEqual([
+    expect(sliderLabels(brushSliders()).slice(0, 5)).toEqual([
       "브러시 크기", "칠하는 양", "바닥색 섞기", "색 줍기", "가장자리 단단함",
     ]);
     expect(screen.getByText("칠하는 양(새 색)과 바닥색 섞기·색 줍기(이전 색 끌어오기)를 조절해 자연스럽게 블렌딩해요.")).toBeTruthy();
@@ -306,7 +310,7 @@ describe("StudioWetMixPanel · 번역 키로 읽는 문구", () => {
     expect(paperSectionCopy()).toEqual(KOREAN_PAPER_SECTION);
     expect(paperStatusesAfterEachChip()).toEqual(["건조", "재적심", "수평"]);
     // 기울어 있으면 상태 자리에 각도를 그대로 보여 준다(번역할 문구가 아니다).
-    fireEvent.change(screen.getAllByRole("slider")[11]!, { target: { value: "12" } });
+    fireEvent.change(brushSliders()[11]!, { target: { value: "12" } });
     expect(paperSummary()[1]).toBe("12°/0°");
 
     rerender(<StudioWetMixPanel {...baseProps({ active: true })} />);
@@ -333,7 +337,7 @@ describe("StudioWetMixPanel · 번역 키로 읽는 문구", () => {
       const toggle = screen.getByRole("button", { name: `${help.actionName} 켜기` });
       expect(toggle.textContent).toBe("섞어 칠하기 시작");
       expect(toggle.getAttribute("title")).toBe(`${help.summary} 긋는 동안 바로 보이고, 손을 떼면 한 획으로 저장돼요.`);
-      expect(sliderLabels(screen.getAllByRole("slider")).slice(0, 5)).toEqual([
+      expect(sliderLabels(brushSliders()).slice(0, 5)).toEqual([
         "브러시 크기", "칠하는 양", "바닥색 섞기", "색 줍기", "가장자리 단단함",
       ]);
     } finally {
@@ -352,7 +356,7 @@ describe("StudioWetMixPanel · 번역 키로 읽는 문구", () => {
     const toggle = screen.getByRole("button", { name: `Turn on ${help.actionName}` });
     expect(toggle.textContent).toBe("Start mix painting");
     expect(toggle.getAttribute("title")).toBe(`${help.summary} The result is applied as one stroke when you release.`);
-    expect(sliderLabels(screen.getAllByRole("slider")).slice(0, 5)).toEqual([
+    expect(sliderLabels(brushSliders()).slice(0, 5)).toEqual([
       "Brush size", "Paint amount", "Canvas color mix", "Color pickup", "Edge hardness",
     ]);
     expect(screen.getByText(
@@ -433,7 +437,7 @@ describe("StudioWetMixPanel · 말리기·다시 적시기 칩", () => {
     expect(chip().getAttribute("aria-pressed")).toBe("false");
 
     // 수평 복원과 달리 기울기를 지우지 않는다.
-    fireEvent.change(screen.getAllByRole("slider")[11]!, { target: { value: "12" } });
+    fireEvent.change(brushSliders()[11]!, { target: { value: "12" } });
     fireEvent.click(chip());
     fireEvent.click(chip());
     expect(getStudioRebelleEnvironment()).toMatchObject({ tiltXDeg: 12, tiltYDeg: 0, dryingMode: "auto" });
@@ -463,7 +467,7 @@ describe("StudioWetMixPanel · 브라우저에 기억하는 선택", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "섞는 방식: 분광 물감" }));
     expect(storedRecord()).toBe('{"version":1,"mixModel":"spectral-wgm"}');
-    fireEvent.change(screen.getAllByRole("slider")[8]!, { target: { value: "40" } }); // 물감 흐림
+    fireEvent.change(brushSliders()[8]!, { target: { value: "40" } }); // 물감 흐림
     expect(JSON.parse(storedRecord() ?? "null")).toEqual({
       version: 1,
       mixModel: "spectral-wgm",
@@ -480,7 +484,7 @@ describe("StudioWetMixPanel · 브라우저에 기억하는 선택", () => {
   it("고른 섞는 방식과 물감 질감이 다시 연 패널에 그대로 나온다", async () => {
     render(<StudioWetMixPanel {...baseProps()} />);
     fireEvent.click(screen.getByRole("button", { name: "섞는 방식: 잠재 안료" }));
-    fireEvent.change(screen.getAllByRole("slider")[8]!, { target: { value: "40" } }); // 물감 흐림
+    fireEvent.change(brushSliders()[8]!, { target: { value: "40" } }); // 물감 흐림
     cleanup();
 
     // 저장소는 그대로 두고 모듈 상태만 새로 만든다 — 탭을 다시 연 것과 같다.
@@ -492,7 +496,7 @@ describe("StudioWetMixPanel · 브라우저에 기억하는 선택", () => {
     expect(screen.getByRole("button", { name: "섞는 방식: 잠재 안료" }).getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByRole("button", { name: "섞는 방식: RGB 평균" }).getAttribute("aria-pressed")).toBe("false");
     expect(screen.getByTestId("wet-mix-model-description").textContent).toContain("파랑과 노랑을 섞으면 맑은 초록");
-    const sliders = screen.getAllByRole("slider") as HTMLInputElement[];
+    const sliders = brushSliders();
     expect(sliders[8]!.value).toBe("40");
     expect(sliderLabels(sliders)[8]).toBe("물감 흐림");
     expect(sliders[6]!.value).toBe("50"); // 물감 양은 기본값 그대로
@@ -505,7 +509,7 @@ describe("StudioWetMixPanel · 브라우저에 기억하는 선택", () => {
     render(<reopened.StudioWetMixPanel {...baseProps()} />);
 
     expect(screen.getByRole("button", { name: "섞는 방식: RGB 평균" }).getAttribute("aria-pressed")).toBe("true");
-    const sliders = screen.getAllByRole("slider") as HTMLInputElement[];
+    const sliders = brushSliders();
     expect(sliders.slice(5).map((slider) => slider.value)).toEqual(["0", "50", "0", "0", "0", "0"]);
   });
 
@@ -535,7 +539,7 @@ describe("StudioWetMixPanel · 브라우저에 기억하는 선택", () => {
     vi.resetModules();
     const reopened = await import("../workspace/StudioWetMixPanel");
     render(<reopened.StudioWetMixPanel {...baseProps()} />);
-    const sliders = screen.getAllByRole("slider") as HTMLInputElement[];
+    const sliders = brushSliders();
     expect(sliderLabels(sliders).slice(7, 9)).toEqual(["결 깊이", "물감 흐림"]);
     expect(sliders[8]!.value).toBe("40");
 

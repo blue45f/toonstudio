@@ -71,8 +71,34 @@ describe("MarketMultiKindManifestBuilder", () => {
     }
 
     fireEvent.click(screen.getByRole("button", { name: "브러시" }));
+    const stabilization = screen.getByLabelText("손떨림 보정 기본값") as HTMLInputElement;
+    fireEvent.change(stabilization, { target: { value: "0" } });
+    expect(stabilization.value).toBe("0");
     fireEvent.click(screen.getByRole("button", { name: "품질 시나리오·레시피 열기" }));
     expect(screen.getByTestId("market-asset-quality-matrix")).toBeTruthy();
     expect(screen.getByTestId("market-brush-recipe-lab")).toBeTruthy();
+  });
+
+  it("uses toonstudio-standard by default, deduplicates standard license options, and hides both standard licenses for permissive origin", () => {
+    render(
+      <MemoryRouter>
+        <MarketMultiKindManifestBuilder onApplyManifest={vi.fn()} />
+      </MemoryRouter>,
+    );
+
+    const licenseSelect = screen.getByLabelText("빌더 사용권") as HTMLSelectElement;
+    expect(licenseSelect.value).toBe("toonstudio-standard");
+    const originalOptionValues = Array.from(licenseSelect.options).map((opt) => opt.value);
+    expect(originalOptionValues).toContain("toonstudio-standard");
+    expect(originalOptionValues).not.toContain("toonspectrum-standard");
+    expect(
+      Array.from(licenseSelect.options).filter((opt) => opt.textContent === "ToonStudio 표준 사용권"),
+    ).toHaveLength(1);
+
+    fireEvent.click(screen.getByRole("button", { name: "외부 허용 출처" }));
+    expect(licenseSelect.value).toBe("cc0-1.0");
+    const permissiveOptionValues = Array.from(licenseSelect.options).map((opt) => opt.value);
+    expect(permissiveOptionValues).not.toContain("toonstudio-standard");
+    expect(permissiveOptionValues).not.toContain("toonspectrum-standard");
   });
 });

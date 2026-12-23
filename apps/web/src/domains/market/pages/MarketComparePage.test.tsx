@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -15,18 +15,47 @@ function openMore() {
 }
 
 const comparison = vi.hoisted(() => ({
+  ownerKey: "guest" as string,
   items: [] as readonly CreatorMarketplaceResourceRecord[],
+  guestCompareCount: 0,
+  acquiredIds: new Set<string>(),
   removeCompare: vi.fn(),
   clearCompare: vi.fn(),
+  importGuestCompare: vi.fn(),
+  discardGuestCompare: vi.fn(),
+}));
+
+vi.mock("../hooks/use-market-library", () => ({
+  useMarketLibrary: () => ({
+    items: [],
+    activeItems: [],
+    archivedItems: [],
+    totalCount: comparison.acquiredIds.size,
+    loading: false,
+    hydrated: true,
+    isAcquired: (resourceId: string) => comparison.acquiredIds.has(resourceId),
+    acquireResource: vi.fn(),
+    acquireResourceWithOutcome: vi.fn(),
+    verifyResourceAcquisition: vi.fn(),
+    archiveItem: vi.fn(),
+    removeItem: vi.fn(),
+  }),
 }));
 
 vi.mock("../hooks/use-market-compare", () => ({
   MARKET_COMPARE_MAX_ITEMS: 4,
   useMarketCompare: () => ({
+    ownerKey: comparison.ownerKey,
     compareItems: comparison.items,
     compareCount: comparison.items.length,
+    guestCompareCount: comparison.guestCompareCount,
+    isCompared: (id: string) => comparison.items.some((item) => item.id === id),
+    isFull: comparison.items.length >= 4,
+    toggleCompare: vi.fn(),
     removeCompare: comparison.removeCompare,
     clearCompare: comparison.clearCompare,
+    importGuestCompare: comparison.importGuestCompare,
+    discardGuestCompare: comparison.discardGuestCompare,
   }),
 }));
 
@@ -40,7 +69,16 @@ vi.mock("@/shared/seo/use-document-title", () => ({
 }));
 
 beforeEach(() => {
+  comparison.ownerKey = "guest";
   comparison.items = CREATOR_MARKETPLACE_STARTER_RECORDS.slice(0, 2);
+  comparison.guestCompareCount = 0;
+  comparison.acquiredIds.clear();
+  HTMLDialogElement.prototype.showModal = vi.fn(function (this: HTMLDialogElement) {
+    this.setAttribute("open", "");
+  });
+  HTMLDialogElement.prototype.close = vi.fn(function (this: HTMLDialogElement) {
+    this.removeAttribute("open");
+  });
   vi.clearAllMocks();
 });
 
@@ -53,7 +91,7 @@ function renderPage() {
 describe("MarketComparePage", () => {
   it("uses native buttons to move the named comparison viewport in both directions", () => {
     renderPage();
-    const viewport = screen.getByRole("region", { name: "소재 manifest 비교표" });
+    const viewport = screen.getByRole("region", { name: "소재 사양 비교표" });
     const previous = screen.getByRole("button", { name: "이전 열 보기" });
     const next = screen.getByRole("button", { name: "다음 열 보기" });
 
@@ -109,6 +147,74 @@ describe("MarketComparePage", () => {
     expect(String(writeText.mock.calls[0]?.[0] ?? "")).toContain("내 작업 프로필 적합성");
     openMore();
     expect(await screen.findByRole("menuitem", { name: "표 복사됨" })).toBeTruthy();
+  });
+
+  it("shows the guest compare import banner only when authenticated with guest items", () => {
+    comparison.ownerKey = "guest";
+    comparison.guestCompareCount = 2;
+    const { rerender } = renderPage();
+    expect(screen.queryByTestId("market-guest-compare-import-banner")).toBeNull();
+
+    comparison.ownerKey = "user-a";
+    comparison.items = [];
+    rerender(<MemoryRouter><MarketComparePage /></MemoryRouter>);
+    expect(screen.getByTestId("market-guest-compare-import-banner")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "내 비교함으로 가져오기" }));
+    expect(comparison.importGuestCompare).toHaveBeenCalledOnce();
+    fireEvent.click(screen.getByRole("button", { name: "버리기" }));
+    expect(comparison.discardGuestCompare).toHaveBeenCalledOnce();
+  });
+
+  it("유료 미보유 소재는 스튜디오 직행 대신 구매·조건 링크로 제한하고 보유 또는 무료 소재만 스튜디오 링크를 연다", () => {
+    const first = CREATOR_MARKETPLACE_STARTER_RECORDS[0]!;
+    const second = CREATOR_MARKETPLACE_STARTER_RECORDS[1]!;
+    const paidRecord: CreatorMarketplaceResourceRecord = {
+      ...first,
+      id: "11111111-1111-4111-8111-111111111111",
+      name: "유료 배경 팩",
+      catalog: { priceKrw: 4900 },
+    };
+    const freeRecord: CreatorMarketplaceResourceRecord = {
+      ...second,
+      id: "22222222-2222-4222-8222-222222222222",
+      name: "무료 먹선 브러시",
+      catalog: { priceKrw: 0 },
+    };
+    comparison.items = [paidRecord, freeRecord];
+
+    const { rerender } = renderPage();
+    const paidCard = screen.getByRole("heading", { name: paidRecord.name }).closest("li")!;
+    const freeCard = screen.getByRole("heading", { name: freeRecord.name }).closest("li")!;
+
+    const buyLink = within(paidCard).getByRole("link", { name: "구매·조건" });
+    expect(buyLink.getAttribute("href")).toBe(`/market/resource/${encodeURIComponent(paidRecord.id)}`);
+    expect(within(paidCard).queryByRole("link", { name: "스튜디오" })).toBeNull();
+
+    const freeStudioLink = within(freeCard).getByRole("link", { name: "스튜디오" });
+    expect(freeStudioLink.getAttribute("href")).toContain(`installMarketResource=${encodeURIComponent(freeRecord.id)}`);
+
+    comparison.acquiredIds.add(paidRecord.id);
+    rerender(<MemoryRouter><MarketComparePage /></MemoryRouter>);
+    const acquiredCard = screen.getByRole("heading", { name: paidRecord.name }).closest("li")!;
+    expect(within(acquiredCard).queryByRole("link", { name: "구매·조건" })).toBeNull();
+    expect(within(acquiredCard).getByRole("link", { name: "스튜디오" }).getAttribute("href"))
+      .toContain(`installMarketResource=${encodeURIComponent(paidRecord.id)}`);
+  });
+
+  it("비교 카드의 미리보기 버튼을 누르면 빠른 미리보기 모달이 열린다", () => {
+    const first = comparison.items[0]!;
+    renderPage();
+
+    const previewBtn = screen.getByRole("button", { name: `${first.name} 미리보기` });
+    expect(previewBtn.className).toContain("min-h-11");
+    fireEvent.click(previewBtn);
+
+    const dialog = screen.getByTestId("market-quick-preview-dialog");
+    expect(dialog.hasAttribute("open")).toBe(true);
+    expect(within(dialog).getByRole("heading", { name: first.name })).toBeTruthy();
+
+    fireEvent.click(screen.getByTestId("market-quick-preview-footer-close"));
+    expect(dialog.hasAttribute("open")).toBe(false);
   });
 });
 

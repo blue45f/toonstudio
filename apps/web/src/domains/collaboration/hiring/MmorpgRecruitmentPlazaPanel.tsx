@@ -263,9 +263,11 @@ export function MmorpgRecruitmentPlazaPanel({ initialParties = NO_PARTIES, initi
               visualMode={liveStage.visualMode}
               themeId={liveStage.themeId}
               lightingId={liveStage.lightingId}
+              archetypeId={liveStage.archetypeId}
               onChangeVisualMode={liveStage.setVisualMode}
               onChangeTheme={liveStage.setThemeId}
               onChangeLighting={liveStage.setLightingId}
+              onChangeArchetype={liveStage.setArchetypeId}
             />
             <div className="relative min-h-0 flex-1">
               <PlazaFloorStage

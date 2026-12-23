@@ -28,7 +28,7 @@ const pictureOf = (layer: ClipLayer, source: Partial<ClipPictureSource> = {}): P
 const reds = ({ extent, data }: ClipLayerPicture): string[] =>
   Array.from({ length: extent.height }, (_row, y) => Array.from({ length: extent.width }, (_cell, x) => (data[(y * extent.width + x) * 4 + 3] === 0 ? "." : `${data[(y * extent.width + x) * 4]}`)).join(" "));
 
-const NOTE_PAINTED = "이미지 소재의 되풀이·원근·표현색·톤은 요소로 나타낼 수 없어, 캔버스에 보이는 만큼 그린 이미지로 가져왔어요.";
+const NOTE_PAINTED = "이미지 소재의 되풀이·원근·표현색·톤·수채 경계는 요소로 나타낼 수 없어, 캔버스에 보이는 만큼 그린 이미지로 가져왔어요.";
 const NOTE_WARPED = "이미지 소재의 메시·퍼펫 변형은 옮기지 못해, 변형하기 전 모습으로 놓았어요.";
 const NOTE_TOO_LARGE = "이미지 소재를 캔버스 크기로 그리기에 너무 커서, 되풀이나 원근 없이 원본을 한 번만 놓았어요.";
 const NOTE_RENDERED = "이미지 소재의 원본이나 놓는 법을 읽지 못해, 저장된 그림으로 가져왔어요.";

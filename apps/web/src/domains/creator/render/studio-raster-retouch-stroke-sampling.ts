@@ -10,6 +10,8 @@ import {
   type SelPoint,
 } from "../studio-selection-tools";
 
+import type { StudioRasterRetouchNormalizedPoint } from "../workspace/retouch-raster-gesture";
+
 /** Hard cap on journaled drag samples (matches pending-retouch gesture budget). */
 export const STUDIO_RASTER_RETOUCH_DRAG_MAX_POINTS = 8_192;
 
@@ -20,8 +22,8 @@ export const STUDIO_RASTER_RETOUCH_DRAG_MAX_POINTS = 8_192;
 export const STUDIO_RASTER_RETOUCH_APPLY_MAX_POINTS = 512;
 
 export function appendStudioRasterRetouchDragPoint(
-  points: SelPoint[],
-  next: SelPoint,
+  points: StudioRasterRetouchNormalizedPoint[],
+  next: StudioRasterRetouchNormalizedPoint,
   radiusNorm: number,
 ): boolean {
   if (points.length === 0) {
@@ -37,7 +39,7 @@ export function appendStudioRasterRetouchDragPoint(
   const tail = appendBrushPoint([last], next, radiusNorm);
   const appended = tail[1];
   if (!appended) return false;
-  points.push(appended);
+  points.push(next.pressure === undefined ? appended : { ...appended, pressure: next.pressure });
   return true;
 }
 

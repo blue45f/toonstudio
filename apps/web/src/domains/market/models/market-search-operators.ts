@@ -274,6 +274,12 @@ export function extractMarketInlineOperators(
       continue;
     }
 
+    if (lower === "commercial" || lower === "상업허용") {
+      patch.commercial = "true";
+      hasInlineOperators = true;
+      continue;
+    }
+
     remainingWords.push(token);
   }
 

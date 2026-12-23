@@ -162,6 +162,31 @@ export class CreatorMarketplaceService {
     try {
       const anchor = await this.repository.findHistoryAnchor(id);
       if (!anchor) {
+        const starter = findStarterMarketplaceResourceById(id);
+        if (starter) {
+          return CreatorMarketplaceResourceHistoryPageSchema.parse({
+            packageId: starter.packageId,
+            anchor: {
+              id: starter.id,
+              resourceVersion: starter.resourceVersion,
+              listed: true,
+            },
+            items: [{
+              id: starter.id,
+              releaseOrdinal: 1,
+              name: starter.name,
+              resourceVersion: starter.resourceVersion,
+              minimumStudioVersion: starter.minimumStudioVersion,
+              ...(starter.releaseNotes === undefined ? {} : { releaseNotes: starter.releaseNotes }),
+              manifestHash: starter.manifestHash,
+              createdAt: starter.createdAt,
+              selected: true,
+            }],
+            limit: query.limit,
+            hasMore: false,
+            nextCursor: null,
+          });
+        }
         throw new NotFoundException({
           code: "creator_marketplace_history_anchor_not_found",
           message: "릴리스 이력을 확인할 마켓 리소스를 찾지 못했어요.",
@@ -222,6 +247,16 @@ export class CreatorMarketplaceService {
     try {
       const row = await this.repository.findIdentityById(id);
       if (!row) {
+        const starter = findStarterMarketplaceResourceById(id);
+        if (starter) {
+          return CreatorMarketplaceResourceIdentitySchema.parse({
+            id: starter.id,
+            publisherId: starter.publisher.id,
+            packageId: starter.packageId,
+            kind: starter.kind,
+            availability: "listed",
+          });
+        }
         throw new NotFoundException({
           code: "creator_marketplace_identity_not_found",
           message: "확인할 마켓 릴리스 식별자를 찾지 못했어요.",

@@ -123,4 +123,33 @@ describe("계정별 브라우저 장바구니", () => {
     act(() => { localStorage.clear(); window.dispatchEvent(new StorageEvent("storage", { key: null })); });
     expect(first.result.current.resourceIds).toEqual([]);
   });
+
+  it("로그인 후 사용자의 명시적 요청으로만 게스트 장바구니를 가져오고 게스트 버킷을 비운다", () => {
+    const { result } = renderHook(() => useMarketCart());
+    act(() => {
+      result.current.addToCart(id(1));
+      result.current.addToCart(id(2));
+    });
+    switchAccount("alice");
+    expect(result.current.resourceIds).toEqual([]);
+    expect(result.current.guestItemCount).toBe(2);
+    act(() => { result.current.addToCart(id(2)); });
+    act(() => { expect(result.current.importGuestCart()).toBe(2); });
+    expect(result.current.resourceIds).toEqual([id(2), id(1)]);
+    expect(result.current.guestItemCount).toBe(0);
+    expect(localStorage.getItem(marketCartStorageKey("guest"))).toBeNull();
+    switchAccount("bob");
+    expect(result.current.resourceIds).toEqual([]);
+    expect(result.current.guestItemCount).toBe(0);
+  });
+
+  it("clearCart는 현재 소유자의 장바구니만 비운다", () => {
+    auth.userId = "alice";
+    localStorage.setItem(marketCartStorageKey("account:bob"), JSON.stringify([id(9)]));
+    const { result } = renderHook(() => useMarketCart());
+    act(() => { result.current.addToCart(id(1)); });
+    act(() => { expect(result.current.clearCart()).toBe(true); });
+    expect(result.current.resourceIds).toEqual([]);
+    expect(localStorage.getItem(marketCartStorageKey("account:bob"))).toBe(JSON.stringify([id(9)]));
+  });
 });

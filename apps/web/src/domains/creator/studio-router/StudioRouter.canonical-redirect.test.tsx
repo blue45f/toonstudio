@@ -231,36 +231,18 @@ describe("StudioRouter canonical redirect", () => {
     expect(finalLocation?.state).toBe(workspaceReturnState);
   });
 
-  it("preserves QR palette hash across tools-companion canonical redirect and renders interactive palette without skeleton stall", async () => {
+  it("없앤 휴대폰 리모컨의 옛 주소도 보조 창을 열고, 주소의 # 뒤를 지킨다", async () => {
     renderStudioShell({
       pathname: "/studio/tools-companion",
       hash: "#session=qr-abcdef123456&mode=qr-palette",
       state: workspaceReturnState,
     });
 
-    const paletteView = await screen.findByTestId("studio-companion-qr-palette-view");
-    expect(paletteView).toBeTruthy();
-    expect(probe.fallbackHrefs).toEqual([]);
+    await screen.findByTestId("companion-surface");
     const finalLocation = observedLocations.at(-1);
     expect(finalLocation?.pathname).toBe("/studio/companion/workspace");
     expect(finalLocation?.search).toBe("?view=workspace");
     expect(finalLocation?.hash).toBe("#session=qr-abcdef123456&mode=qr-palette");
-    expect(finalLocation?.state).toBe(workspaceReturnState);
-  });
-
-  it("preserves short qr-test session hash across tools-companion canonical redirect", async () => {
-    renderStudioShell({
-      pathname: "/studio/tools-companion",
-      hash: "#session=qr-test",
-      state: workspaceReturnState,
-    });
-
-    const paletteView = await screen.findByTestId("studio-companion-qr-palette-view");
-    expect(paletteView).toBeTruthy();
-    const finalLocation = observedLocations.at(-1);
-    expect(finalLocation?.pathname).toBe("/studio/companion/workspace");
-    expect(finalLocation?.search).toBe("?view=workspace");
-    expect(finalLocation?.hash).toBe("#session=qr-test");
     expect(finalLocation?.state).toBe(workspaceReturnState);
   });
 

@@ -75,9 +75,6 @@ export function StudioVirtualSpaceEnvironmentPanel({ value, onChange, artStyle =
         <h2 id="studio-environment-title">{bt("공간 테마와 조도", "Studio theme & lighting")}</h2>
         <span>{bt("핵심 5종 작업실 테마와 화면 외관(라이트·다크·고대비), 시간대를 한곳에서 맞춥니다.", "Configure one of 5 studio themes, UI appearance (light/dark/contrast), and time of day in one place.")}</span>
       </div>
-      {spaceTheme && onSpaceThemeChange ? (
-        <StudioVirtualSpaceThemePicker value={spaceTheme} onChange={onSpaceThemeChange} />
-      ) : null}
       <div className="studio-environment-panel__options">
         <fieldset>
           <legend>{bt("화면 외관 (UI 패널)", "UI appearance")}</legend>
@@ -108,6 +105,9 @@ export function StudioVirtualSpaceEnvironmentPanel({ value, onChange, artStyle =
           </div>
         </fieldset>
       </div>
+      {spaceTheme && onSpaceThemeChange ? (
+        <StudioVirtualSpaceThemePicker value={spaceTheme} onChange={onSpaceThemeChange} />
+      ) : null}
       <details className="rounded-xl border border-line bg-card/60 p-2.5 [word-break:keep-all]">
         <summary className="cursor-pointer select-none text-xs font-semibold text-fg">
           {bt("세부 분위기 프리셋 · 날씨", "Additional atmosphere presets & weather")}
@@ -127,7 +127,7 @@ export function StudioVirtualSpaceEnvironmentPanel({ value, onChange, artStyle =
             </fieldset>
           </div>
           <fieldset className="studio-environment-panel__backdrops">
-            <legend>{bt("원경 배경 (호환 모드)", "Horizon backdrop (legacy mode)")}</legend>
+            <legend>{bt("창밖 원경 풍경", "Window horizon view")}</legend>
             <div>
               {STUDIO_VIRTUAL_BACKDROPS.map((backdrop) => {
                 const [ko, en, detailKo, detailEn] = BACKDROP_COPY[backdrop];

@@ -16,7 +16,7 @@ const harmonyCss = readFileSync(
 const appShellSource = readFileSync(new URL("../AppShell.tsx", import.meta.url), "utf8");
 const mainSource = readFileSync(new URL("../main.tsx", import.meta.url), "utf8");
 
-describe("스마트워치 컴패니언 라우트 및 5단 반응형 조화 계약", () => {
+describe("손목 타이머와 메모 라우트 및 5단 반응형 조화 계약", () => {
   it("/watch 라우트가 등록·시각분류·제목·PWA·앰비언트 가드를 일관되게 만족한다", () => {
     const matched = matchRoutes(appRoutes, "/watch")?.at(-1)?.route;
     expect(matched?.id).toBe("pwa-watch");
@@ -28,7 +28,7 @@ describe("스마트워치 컴패니언 라우트 및 5단 반응형 조화 계�
     const identityTranslate = ((key: string) => key) as unknown as Parameters<
       typeof resolveRouteTitle
     >[1];
-    expect(resolveRouteTitle("/watch", identityTranslate)).toBe("스마트워치 컴패니언");
+    expect(resolveRouteTitle("/watch", identityTranslate)).toBe("손목 타이머와 메모");
     expect(supportsPwaInstallPrompts("/watch")).toBe(false);
     expect(isAmbientRouteAllowed("/watch")).toBe(false);
   });

@@ -1,23 +1,12 @@
-import type { StudioImageNodeLike, StudioReadonlyRef, StudioStageLike } from "../canvas/studio-stage-handle-types";
+import type { StudioStageLike } from "../canvas/studio-stage-handle-types";
 import type { MutableRefObject } from "react";
 
-import type { El } from "../studio-element-model";
-import { studioLiquifyStrokeDynamicsOptions } from "../liquify/studio-liquify-stroke-dynamics-store";
-import { createStudioPixelEditCanvas } from "../studio-legacy-editor-runtime-helpers";
 import type { StudioLiquifyMode } from "../filter/liquify-contract";
-import {
-  mapLiquifyRoiToDocumentFrame,
-  planStudioLiquifyLivePreview,
-} from "../filter/liquify-live-preview";
 import {
   endStudioLiquifyPointerSession,
   isStudioLiquifyPointerOwner,
   type StudioLiquifyPointerSession,
 } from "../filter/liquify-pointer";
-import {
-  loadStudioLiquifyBrowserRuntime,
-  loadStudioPixelEditBrushRuntime,
-} from "../project/page-editor-runtime-loaders";
 import type { PixelSelectionHistoryOperation } from "../workspace/pixel-selection-session-history";
 import {
   endStudioPendingRasterRetouchGesture,
@@ -41,11 +30,7 @@ import {
   type SelPoint,
 } from "../studio-selection-tools";
 
-export interface StudioLiquifyPreviewSource {
-  elId: string;
-  src: string;
-  image: CanvasImageSource;
-}
+import type { StudioLiquifyDrawing, StudioLiquifyLive } from "./studio-host-liquify-live";
 
 export interface StudioPendingPixelSelectionRasterGesture {
   runId: number;
@@ -80,148 +65,6 @@ export type StudioPixelSelectionStateUpdate =
   | null
   | ((current: PixelSelection | null) => PixelSelection | null);
 
-export interface RunStudioLiquifyLivePreviewPumpInput {
-  readonly liquifyPreviewBusyRef: MutableRefObject<boolean>;
-  readonly liquifyPreviewPendingRef: MutableRefObject<boolean>;
-  readonly liquifyDragRef: MutableRefObject<StudioLiquifyPointerSession | null>;
-  readonly activeElementsRef: MutableRefObject<El[]>;
-  readonly liquifyPreviewTokenRef: MutableRefObject<number>;
-  readonly liquifyPreviewSourceRef: MutableRefObject<StudioLiquifyPreviewSource | null>;
-  readonly liquifyPreviewImageRef: StudioReadonlyRef<StudioImageNodeLike | null>;
-  readonly liquifyRadius: number;
-  readonly liquifyStrength: number;
-}
-
-export async function runStudioLiquifyLivePreviewPump(
-  input: RunStudioLiquifyLivePreviewPumpInput,
-): Promise<void> {
-  if (input.liquifyPreviewBusyRef.current) return;
-  input.liquifyPreviewBusyRef.current = true;
-  try {
-    while (input.liquifyPreviewPendingRef.current && input.liquifyDragRef.current) {
-      input.liquifyPreviewPendingRef.current = false;
-      const session = input.liquifyDragRef.current;
-      if (!session) break;
-      const target = input.activeElementsRef.current.find((element) => element.id === session.elId);
-      if (!target || target.type !== "image") break;
-      const token = input.liquifyPreviewTokenRef.current + 1;
-      input.liquifyPreviewTokenRef.current = token;
-      try {
-        const [
-          { bakeLiquifyStrokeToCanvas, bakeLiquifyStrokeRoiPreview },
-          { loadStudioRetouchSourceImage, studioRetouchSourceDimensions },
-        ] = await Promise.all([
-          loadStudioLiquifyBrowserRuntime(),
-          loadStudioPixelEditBrushRuntime(),
-        ]);
-        if (token !== input.liquifyPreviewTokenRef.current || !input.liquifyDragRef.current) break;
-        let source = input.liquifyPreviewSourceRef.current;
-        if (!source || source.elId !== target.id || source.src !== target.src) {
-          const image = await loadStudioRetouchSourceImage(target.src);
-          if (token !== input.liquifyPreviewTokenRef.current || !input.liquifyDragRef.current) break;
-          source = { elId: target.id, src: target.src, image };
-          input.liquifyPreviewSourceRef.current = source;
-        }
-        const { width: w, height: h } = studioRetouchSourceDimensions(
-          source.image as HTMLImageElement,
-        );
-        const plan = planStudioLiquifyLivePreview({
-          points: session.points,
-          sourceWidth: w,
-          sourceHeight: h,
-          elementWidth: target.width,
-          radiusCanvasPx: input.liquifyRadius,
-        });
-        if (!plan) continue;
-        const dynamics = {
-          flipX: target.flipped ?? false,
-          flipY: target.flippedY ?? false,
-          mode: session.mode,
-          stabilizer: 0.12,
-          spacingRatio: 0.45,
-          ...studioLiquifyStrokeDynamicsOptions("preview"),
-        } as const;
-        const node = input.liquifyPreviewImageRef.current;
-        if (!node) continue;
-        const frame = session.frame;
-
-        if (plan.mode === "roi-full-res") {
-          const roi = await bakeLiquifyStrokeRoiPreview(
-            source.image as never,
-            plan.width,
-            plan.height,
-            plan.points,
-            plan.radiusDevice,
-            input.liquifyStrength / 100,
-            createStudioPixelEditCanvas,
-            dynamics,
-          );
-          if (token !== input.liquifyPreviewTokenRef.current || !input.liquifyDragRef.current || !roi) {
-            continue;
-          }
-          const place = mapLiquifyRoiToDocumentFrame(
-            roi.region,
-            roi.sourceWidth,
-            roi.sourceHeight,
-            {
-              x: frame.x,
-              y: frame.y,
-              width: frame.width,
-              height: frame.height,
-              rotation: frame.rotation ?? 0,
-            },
-            Boolean(target.flipped),
-            Boolean(target.flippedY),
-          );
-          node.image(roi.canvas as HTMLCanvasElement);
-          node.x(place.x);
-          node.y(place.y);
-          node.width(place.width);
-          node.height(place.height);
-          node.scaleX(place.scaleX);
-          node.scaleY(place.scaleY);
-          node.rotation(place.rotation);
-          node.visible(true);
-          node.getLayer()?.batchDraw();
-        } else {
-          const out = await bakeLiquifyStrokeToCanvas(
-            source.image as never,
-            plan.width,
-            plan.height,
-            plan.points,
-            plan.radiusDevice,
-            input.liquifyStrength / 100,
-            createStudioPixelEditCanvas,
-            dynamics,
-          );
-          if (token !== input.liquifyPreviewTokenRef.current || !input.liquifyDragRef.current || !out) {
-            continue;
-          }
-          const flipX = target.flipped ? -1 : 1;
-          const flipY = target.flippedY ? -1 : 1;
-          node.image(out as HTMLCanvasElement);
-          node.x(frame.x + (flipX < 0 ? frame.width : 0));
-          node.y(frame.y + (flipY < 0 ? frame.height : 0));
-          node.width(frame.width);
-          node.height(frame.height);
-          node.scaleX(flipX);
-          node.scaleY(flipY);
-          node.rotation(frame.rotation);
-          node.visible(true);
-          node.getLayer()?.batchDraw();
-        }
-      } catch (cause) {
-        if (cause instanceof Error && cause.name === "AbortError") continue;
-      }
-    }
-  } finally {
-    input.liquifyPreviewBusyRef.current = false;
-    if (input.liquifyPreviewPendingRef.current && input.liquifyDragRef.current) {
-      void runStudioLiquifyLivePreviewPump(input);
-    }
-  }
-}
-
 export function runStudioLiquifyPointerSessionFinish(input: {
   readonly pointerEvent: PointerEvent;
   readonly cancelled: boolean;
@@ -229,11 +72,13 @@ export function runStudioLiquifyPointerSessionFinish(input: {
   readonly liquifyDragRef: MutableRefObject<StudioLiquifyPointerSession | null>;
   readonly releaseCapture: (session: StudioLiquifyPointerSession) => void;
   readonly clearStrokePreview: () => void;
-  readonly clearLivePreview: () => void;
+  /** 긋는 동안 그림에 보이던 획. 뗀 획은 저장된 그림이 나타날 때까지 남긴다. */
+  readonly display: Pick<StudioLiquifyLive, "finish" | "cancel"> | null;
   readonly applyStroke: (
     elId: string,
     points: readonly StudioRasterRetouchNormalizedPoint[],
     mode: StudioLiquifyMode,
+    drawing: StudioLiquifyDrawing | null,
   ) => Promise<void>;
 }): boolean {
   const session = input.liquifyDragRef.current;
@@ -258,10 +103,9 @@ export function runStudioLiquifyPointerSessionFinish(input: {
   input.liquifyDragRef.current = null;
   input.releaseCapture(session);
   input.clearStrokePreview();
-  input.clearLivePreview();
   if (outcome.kind === "apply") {
-    void input.applyStroke(outcome.elId, outcome.points, session.mode);
-  }
+    void input.applyStroke(outcome.elId, outcome.points, session.mode, input.display?.finish(session, outcome.points) ?? null);
+  } else input.display?.cancel();
   return true;
 }
 

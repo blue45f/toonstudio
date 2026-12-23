@@ -48,14 +48,26 @@ describe("StudioLiquifyPanel", () => {
     ]);
   });
 
-  it("현재 모드에 맞는 동작·상태 문구를 제공하고 busy 동안 조작을 잠근다", () => {
-    render(<StudioLiquifyPanel {...props({ active: true, busy: true, mode: "bloat", onModeChange: vi.fn() })} />);
+  it("현재 모드에 맞는 동작·상태 문구를 제공하고 문서가 잠겨 있으면 조작을 잠근다", () => {
+    render(<StudioLiquifyPanel {...props({ active: true, disabled: true, mode: "bloat", onModeChange: vi.fn() })} />);
     expect(screen.getByRole("heading", { name: "형태 밀어 변형 · 리퀴파이 · 부풀리기" })).toBeTruthy();
-    expect(screen.getByRole("status").textContent).toContain("형태 변형 한 획");
     expect((screen.getByRole("button", { name: "바깥으로 부풀리기 끄기" }) as HTMLButtonElement).disabled).toBe(true);
     expect((screen.getByRole("button", { name: "밀기" }) as HTMLButtonElement).disabled).toBe(true);
     expect((screen.getByRole("slider", { name: /브러시 크기/ }) as HTMLInputElement).disabled).toBe(true);
     expect((screen.getByRole("slider", { name: /강도/ }) as HTMLInputElement).disabled).toBe(true);
+  });
+
+  // 획은 줄을 서서 저장되므로 그동안에도 다음 획을 고르고 그을 수 있다. 획마다 패널이 흐려졌다 돌아오면 눈에 거슬린다.
+  it("획을 저장하는 동안에는 저장된 변형을 고치는 것만 잠근다", () => {
+    render(<StudioLiquifyPanel {...props({
+      active: true, busy: true, onModeChange: vi.fn(), distortion: 0, onDistortionChange: vi.fn(), hardness: 50, onHardnessChange: vi.fn(),
+      onReconstruct: vi.fn(), onSmooth: vi.fn(), onAdjust: vi.fn(),
+    })} />);
+    expect(screen.getByRole("status").textContent).toContain("형태 변형 한 획");
+    expect(screen.getAllByRole("button").filter((button) => button.matches(":disabled")).map((button) => button.textContent))
+      .toEqual(["원형 복원", "변위 매끄럽게"]);
+    expect(screen.getAllByRole("slider").filter((slider) => slider.matches(":disabled")))
+      .toEqual([screen.getByRole("slider", { name: /효과 양/ })]);
   });
 
   it("비정상 런타임 mode 값은 안전하게 Push로 표현한다", () => {
@@ -63,27 +75,14 @@ describe("StudioLiquifyPanel", () => {
     expect(screen.getByRole("heading", { name: "형태 밀어 변형 · 리퀴파이 · 밀기" })).toBeTruthy();
   });
 
-  it("연결된 고급 설정만 점진적으로 노출하고 필압 최소 크기의 의존 상태를 설명한다", () => {
+  it("연결된 고급 설정만 점진적으로 노출한다", () => {
     const onHardnessChange = vi.fn();
-    const onMinimumRadiusChange = vi.fn();
-    const onTogglePressureRadius = vi.fn();
-    render(<StudioLiquifyPanel {...props({
-      hardness: 65,
-      minimumRadius: 25,
-      pressureAffectsRadius: false,
-      onHardnessChange,
-      onMinimumRadiusChange,
-      onTogglePressureRadius,
-    })} />);
+    render(<StudioLiquifyPanel {...props({ hardness: 65, onHardnessChange })} />);
 
     expect(screen.getByText("세부 조절")).toBeTruthy();
     fireEvent.click(screen.getByText("세부 조절"));
-    const hardness = screen.getByRole("slider", { name: /경도/ });
-    const minimumRadius = screen.getByRole("slider", { name: /최소 크기/ }) as HTMLInputElement;
-    expect((hardness as HTMLInputElement).value).toBe("65");
-    expect(minimumRadius.disabled).toBe(true);
-    fireEvent.click(screen.getByRole("button", { name: "필압으로 크기 조절 켜기" }));
-    expect(onTogglePressureRadius).toHaveBeenCalledOnce();
+    expect((screen.getByRole("slider", { name: /경도/ }) as HTMLInputElement).value).toBe("65");
+    expect(screen.queryByRole("slider", { name: /안정화/ })).toBeNull();
   });
 
   it("누적 변위 세션이 연결된 경우에만 복원과 스무딩 작업을 제공한다", () => {
@@ -102,7 +101,7 @@ describe("StudioLiquifyPanel", () => {
     expect(onSmooth).toHaveBeenCalledOnce();
   });
 
-  it("흐트러짐·관성은 연결된 호출부에서만 슬라이더로 보이고 값을 그대로 넘기며 busy 동안 잠근다", () => {
+  it("흐트러짐·관성은 연결된 호출부에서만 슬라이더로 보이고 값을 그대로 넘긴다", () => {
     const onDistortionChange = vi.fn();
     const onMomentumChange = vi.fn();
     const connected = { distortion: 35, momentum: 60, onDistortionChange, onMomentumChange };
@@ -119,9 +118,6 @@ describe("StudioLiquifyPanel", () => {
     fireEvent.change(momentum, { target: { value: "75" } });
     expect(onDistortionChange).toHaveBeenCalledWith(50);
     expect(onMomentumChange).toHaveBeenCalledWith(75);
-    rerender(<StudioLiquifyPanel {...props({ ...connected, busy: true })} />);
-    expect((screen.getByRole("slider", { name: /흐트러짐/ }) as HTMLInputElement).disabled).toBe(true);
-    expect((screen.getByRole("slider", { name: /관성/ }) as HTMLInputElement).disabled).toBe(true);
   });
 
   it("효과 양은 연결된 호출부에서만 슬라이더로 보이고 끄는 동안은 넘기지 않다가 손을 뗄 때 한 번 넘긴다", () => {

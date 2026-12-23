@@ -1,6 +1,6 @@
 /** 그림 하나를 펼쳐 두고, 긋는 획의 새 도장만 찍어 바뀐 네모를 돌려준다. Worker 안에서 돈다. */
 
-import { createWetMixStrokeSession } from "../brush/studio-wet-mix";
+import { createWetMixStrokeSession, warmWetMixModel } from "../brush/studio-wet-mix";
 import { createDodgeBurnStrokeSession } from "./dodge-burn";
 import {
   RETOUCH_LIVE_MAX_DABS,
@@ -91,9 +91,11 @@ function copyRect({ data, width }: OpenImage, rect: RetouchDirtyRect): Uint8Clam
   return copy;
 }
 
-function readPoints(xy: Float64Array): RetouchDabPoint[] {
+function readPoints(samples: Float64Array): RetouchDabPoint[] {
   const points: RetouchDabPoint[] = [];
-  for (let index = 0; index + 1 < xy.length; index += 2) points.push({ x: xy[index]!, y: xy[index + 1]! });
+  for (let at = 0; at + 3 < samples.length; at += 4) {
+    points.push({ x: samples[at]!, y: samples[at + 1]!, size: samples[at + 2]!, strength: samples[at + 3]! });
+  }
   return points;
 }
 
@@ -113,6 +115,10 @@ export function createRetouchLiveEngine(): (request: RetouchLiveRequest) => Reto
       active = null;
       return null;
     }
+    if (request.type === "warm") {
+      warmWetMixModel(request.mixModel);
+      return null;
+    }
     if (!image) return null;
     if (request.type === "begin") {
       const tiles = keepTouchedTiles(image);
@@ -125,7 +131,7 @@ export function createRetouchLiveEngine(): (request: RetouchLiveRequest) => Reto
     }
     if (active?.stroke !== request.stroke) return null;
     if (request.type === "points") {
-      return frame(active, active.session.extend(readPoints(request.xy)), false);
+      return frame(active, active.session.extend(readPoints(request.samples)), false);
     }
     const ended = active;
     active = null;

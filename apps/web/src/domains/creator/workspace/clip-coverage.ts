@@ -56,6 +56,8 @@ export interface ClipCoverageSource {
   readonly frameOf: (index: number) => ClipFrameShape | undefined;
   /** 레이어의 모양에서 톤의 점이 차지하는 비율(0~1). 톤을 걸지 않은 레이어는 1이다. */
   readonly inkShareOf: (layer: ClipLayer) => number;
+  /** 아래에 그려진 것의 색만 바꾸고 스스로는 아무것도 덮지 않는 레이어인지(오버레이 텍스처). */
+  readonly isOverlay: (layer: ClipLayer) => boolean;
   /** 레이어를 Studio의 클리핑으로 기준에 잇는지. 폴더를 통째로 이었으면 안에 든 것을 기준의 모양으로 다시 자르지 않는다. */
   readonly isJoined: (layer: ClipLayer) => boolean;
   /** 레이어를 담은 가장 안쪽의 합성 폴더. */
@@ -124,13 +126,14 @@ export function createClipCoverage(source: ClipCoverageSource): ClipCoverage {
   const { layers, pictures, mediaByLayerIndex, pace } = source;
   const grid = clipPlaneGrid(source.canvas, source.scale);
   const bases = new Set(layers.flatMap(({ clipBase }) => clipBase ?? []));
+  const asksGround = (layer: ClipLayer): boolean => layer.compositeMode === CLIP_BAKED_MODE || source.isOverlay(layer);
   /** 든 레이어의 모양을 모두 다시 쓰는 폴더. */
   const shapedFolders = new Set(layers.flatMap((layer) => [
     ...(isClipFolder(layer) && (bases.has(layer.index) || clipLayerEdge(layer) !== null) ? [layer] : []),
-    ...(layer.compositeMode === CLIP_BAKED_MODE ? [source.homeOf(layer)] : []),
+    ...(asksGround(layer) ? [source.homeOf(layer)] : []),
   ]));
   /** 용지가 없는 페이지에 바로 얹으며 `groundOf`로 물을 레이어가 있는지. 그러면 페이지에 든 레이어의 모양을 모두 다시 쓴다. */
-  const isPageShaped = !source.hasPaper && layers.some((layer) => layer.compositeMode === CLIP_BAKED_MODE && source.homeOf(layer) === undefined);
+  const isPageShaped = !source.hasPaper && layers.some((layer) => asksGround(layer) && source.homeOf(layer) === undefined);
   const hidingFolders = new Set<number>();
   /** 폴더에 바로 든 레이어. 페이지에 바로 든 것은 null에 담는다. */
   const children = new Map<number | null, ClipLayer[]>();
@@ -213,6 +216,7 @@ export function createClipCoverage(source: ClipCoverageSource): ClipCoverage {
 
   /** 레이어가 그리는 모양. 마스크와 테두리는 넣지 않는다. 모든 곳을 덮으면 null이다. */
   const drawn = async (layer: ClipLayer): Promise<ClipPlane | null> => {
+    if (source.isOverlay(layer)) return new Uint8Array(grid.width * grid.height);
     if (layer.kind === "fill" || layer.kind === "paper") {
       const painter = clipFillPainter(layer);
       return painter === null ? null : clipFillPlane(painter, grid);

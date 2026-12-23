@@ -571,6 +571,7 @@ describe("bootstrap SQL and repository contract", () => {
       "0167_studio_project_member",
       "0168_studio_pinned_review_decision",
       "0169_studio_team_comment_visibility_target",
+      "0170_creator_marketplace_toonstudio_standard_license",
     ]);
     expect(contract.fingerprint).toMatch(/^[0-9a-f]{64}$/u);
     expect(contract.fingerprintPaths).toEqual(expect.arrayContaining([

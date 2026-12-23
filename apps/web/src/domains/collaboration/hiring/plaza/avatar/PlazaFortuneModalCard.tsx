@@ -7,6 +7,7 @@ import { Lightbulb, X } from "lucide-react";
 import { useEffect, useRef } from "react";
 
 import { usePlazaCopy } from "../plaza-copy";
+import { PLAZA_LANDMARK_ART_URLS } from "../plaza-room-art-catalog";
 
 import { PLAZA_REQUEST_TIP_KEYS } from "./plaza-avatar-catalog";
 
@@ -44,7 +45,8 @@ export function PlazaFortuneModalCard({ open, fortuneIndex, onRedraw, onShareToC
 
   if (!open) return null;
 
-  const key = PLAZA_REQUEST_TIP_KEYS[fortuneIndex % PLAZA_REQUEST_TIP_KEYS.length];
+  const tipIndex = ((fortuneIndex % PLAZA_REQUEST_TIP_KEYS.length) + PLAZA_REQUEST_TIP_KEYS.length) % PLAZA_REQUEST_TIP_KEYS.length;
+  const key = PLAZA_REQUEST_TIP_KEYS[tipIndex];
 
   return (
     <div
@@ -54,12 +56,28 @@ export function PlazaFortuneModalCard({ open, fortuneIndex, onRedraw, onShareToC
       data-plaza-card="tip"
       className="absolute inset-x-3 bottom-3 z-20 mx-auto max-w-md rounded-xl border border-line bg-raised p-3.5 shadow-[var(--elevation-2)] [word-break:keep-all]"
     >
-      <div className="flex items-center justify-between gap-2">
-        <p className="flex items-center gap-1.5 text-sm font-semibold text-fg">
-          <Lightbulb className="size-4 shrink-0 text-fg-2" strokeWidth={1.5} aria-hidden="true" />
-          <span>{pc("tip.title")}</span>
-        </p>
-        <button ref={closeRef} type="button" aria-label={pc("tip.close")} onClick={onClose} className={`inline-flex size-11 items-center justify-center rounded-[var(--site-control-radius,0.625rem)] text-fg-2 hover:text-fg ${FOCUS}`}>
+      <div className="flex items-start justify-between gap-2.5">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <span
+            aria-hidden="true"
+            data-plaza-tip-art="brief-kiosk"
+            className="size-14 shrink-0 rounded-lg border border-line bg-card bg-cover bg-center [forced-colors:hidden]"
+            style={{ backgroundImage: `url('${PLAZA_LANDMARK_ART_URLS["fortune-capsule"]}')` }}
+          />
+          <div className="min-w-0">
+            <p className="flex flex-wrap items-center gap-1.5 text-sm font-semibold text-fg">
+              <Lightbulb className="size-4 shrink-0 text-accent" strokeWidth={1.6} aria-hidden="true" />
+              <span>{pc("tip.title")}</span>
+              <span
+                data-testid="plaza-fortune-step"
+                className="rounded-md border border-line bg-canvas px-1.5 py-0.5 text-[11px] font-semibold text-fg-2 tabular-nums"
+              >
+                {tipIndex + 1} / {PLAZA_REQUEST_TIP_KEYS.length}
+              </span>
+            </p>
+          </div>
+        </div>
+        <button ref={closeRef} type="button" aria-label={pc("tip.close")} onClick={onClose} className={`inline-flex size-11 shrink-0 items-center justify-center rounded-[var(--site-control-radius,0.625rem)] text-fg-2 hover:text-fg ${FOCUS}`}>
           <X className="size-4" strokeWidth={1.5} aria-hidden="true" />
         </button>
       </div>

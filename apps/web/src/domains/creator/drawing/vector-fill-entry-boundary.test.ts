@@ -142,7 +142,8 @@ describe("Studio vector line-art advanced fill entry boundary", () => {
 
     expect(apply).toContain("planStudioAdvancedFillVectorTarget(vectorInput)");
     expect(apply).toContain("materializeStudioAdvancedFillVectorTarget(currentPlan.target, preview.resultSrc)");
-    expect(apply).toContain("nextElements.splice(currentPlan.target.insertionIndex, 0, materialized)");
+    // 자리는 layer/studio-layer-fill-place.test.ts 가 본다.
+    expect(apply).toMatch(/insertStudioFillIntoLayer\(\s*vectorInput\.elements as El\[\], materialized, currentPlan\.target\.insertionIndex,/u);
     expect(apply.match(/\bcommit\(/gu)).toHaveLength(1);
     expect(apply).toContain("if (!commit(nextElements)) return");
     expect(cancel).not.toContain("commit(");

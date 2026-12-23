@@ -45,9 +45,10 @@ function pointerId(pointer: StudioRasterRetouchGesturePointer): number {
   return Number.isFinite(pointer.pointerId) ? Number(pointer.pointerId) : 1;
 }
 
-function pointWithPressure(
+/** 펜이 보낸 필압을 점에 적는다. 펜이 아니거나 필압을 모르면 적지 않는다. */
+export function withPenPressure(
   point: { readonly x: number; readonly y: number },
-  pointer: StudioRasterRetouchGesturePointer,
+  pointer: Pick<StudioRasterRetouchGesturePointer, "pointerType" | "pressure">,
 ): StudioRasterRetouchGesturePoint {
   const pressure = pointer.pointerType === "pen" && Number.isFinite(pointer.pressure)
     ? Math.min(1, Math.max(0, Number(pointer.pressure)))
@@ -57,6 +58,16 @@ function pointWithPressure(
   return pressure === undefined
     ? { x: point.x, y: point.y }
     : { x: point.x, y: point.y, pressure };
+}
+
+/** 펜은 화면에서 떨어지는 순간 필압 0을 보낸다. 획의 끝이 사라지지 않도록 마지막으로 닿아 있던 필압을 쓴다. */
+export function releasedPenPointer<Pointer extends Pick<StudioRasterRetouchGesturePointer, "pointerId" | "pointerType" | "pressure">>(
+  pointer: Pointer,
+  last: { readonly pressure?: number } | undefined,
+): Pointer | { readonly pointerId?: number; readonly pointerType?: string; readonly pressure?: number } {
+  return pointer.pointerType === "pen" && pointer.pressure === 0 && last?.pressure !== undefined
+    ? { pointerId: pointer.pointerId, pointerType: "pen", pressure: last.pressure }
+    : pointer;
 }
 
 export function beginStudioPendingRasterRetouchGesture(input: {
@@ -75,7 +86,7 @@ export function beginStudioPendingRasterRetouchGesture(input: {
     pageId: input.pageId,
     pointerId: pointerId(input.pointer),
     pointerType: input.pointer.pointerType || "mouse",
-    points: [pointWithPressure(input.point, input.pointer)],
+    points: [withPenPressure(input.point, input.pointer)],
     released: false,
     runId: input.runId,
     tool: input.tool,
@@ -91,7 +102,7 @@ export function appendStudioPendingRasterRetouchGesturePoint(
   if (gesture.released || gesture.cancelled || pointerId(pointer) !== gesture.pointerId) {
     return gesture;
   }
-  const next = pointWithPressure(point, pointer);
+  const next = withPenPressure(point, pointer);
   const last = gesture.points.at(-1);
   if (last && Math.hypot(next.x - last.x, next.y - last.y) < minimumDistance) {
     return gesture;
@@ -127,7 +138,7 @@ export function endStudioPendingRasterRetouchGesture(
   const withRelease = !options.cancelled && options.releasePoint
     ? appendStudioPendingRasterRetouchGesturePoint(
         gesture,
-        pointer,
+        releasedPenPointer(pointer, gesture.points.at(-1)),
         options.releasePoint,
         1e-6,
       )

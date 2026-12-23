@@ -29,6 +29,7 @@ import type {
   StudioLiquifyRefinementSession,
   StudioLiquifySessionRefineMode,
 } from "../liquify/studio-liquify-session-state";
+import type { LiquifyPressure } from "../liquify/studio-liquify-pressure";
 import type { StudioEditorMutationTicket } from "../workspace/editor-scope";
 import type { El } from "../studio-element-model";
 import type { StudioLiquifyMode } from "../filter/liquify-contract";
@@ -52,6 +53,8 @@ export interface StudioLiquifyCommitDeps {
   readonly radius: number;
   /** 0..100(%). 획 강도이자 복원·매끄럽게의 양이다. */
   readonly strength: number;
+  /** 획을 뗄 때 굳힌 펜 필압의 규칙. 없으면 필압을 읽지 않는다. */
+  readonly pressure?: LiquifyPressure;
   /** 커밋 시점의 현재 페이지 id(요소 id 는 페이지마다 따로다). */
   readonly pageId: () => string;
   readonly sessionStore: StudioLiquifySessionStore;
@@ -86,8 +89,8 @@ export async function runStudioLiquifyStrokeCommit(
     const img = await loadStudioRetouchSourceImage(target.src, deps.signal);
     if (deps.signal.aborted) return;
     const { width: w, height: h } = studioRetouchSourceDimensions(img);
-    const devicePts = applyPoints.map((p) => ({
-      x: p.x * w, y: p.y * h, ...(p.pressure === undefined ? {} : { pressure: p.pressure }),
+    const devicePts = (deps.pressure?.points(applyPoints) ?? applyPoints.map(({ x, y }) => ({ x, y }))).map((p) => ({
+      ...p, x: p.x * w, y: p.y * h,
     }));
     const radiusDevice = (deps.radius / Math.max(1, target.width)) * w;
     // 요소가 어떤 세션 상태의 결과 그대로면(실행 취소로 돌아온 경우 포함) 그 누적 필드 위에 잇는다.
@@ -102,6 +105,7 @@ export async function runStudioLiquifyStrokeCommit(
         flipX: target.flipped ?? false, flipY: target.flippedY ?? false,
         mode, stabilizer: 0.18, spacingRatio: 0.4, signal: deps.signal,
         ...studioLiquifyStrokeDynamicsOptions("commit"),
+        ...deps.pressure?.options,
       },
     );
     if (!out?.canvas) return;

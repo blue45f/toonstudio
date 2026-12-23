@@ -26,6 +26,7 @@ vi.mock("../models/market-acquisition-target", () => ({
 
 vi.mock("../commerce-api", () => ({
   getMarketplaceCommerceQuote: mocks.getQuote,
+  getCommerceConfig: vi.fn(() => new Promise(() => undefined)),
 }));
 
 vi.mock("react-router-dom", async (importOriginal) => {
@@ -248,6 +249,26 @@ describe("MarketAcquisitionModal", () => {
     expect(screen.getByText("확인 불가")).toBeTruthy();
     expect(screen.queryByText("무료", { exact: true })).toBeNull();
     expect(screen.getByRole("button", { name: /가격 확인하고 추가/ })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "보관 없이 Studio에서 열어 보기" })).toBeTruthy();
+  });
+
+  it("hides the open-without-saving Studio bypass link when quote fails for a paid resource", async () => {
+    mocks.getQuote.mockRejectedValueOnce(new Error("network down"));
+    const paidCatalogRecord: CreatorMarketplaceResourceRecord = {
+      ...historicalRecord,
+      catalog: { priceKrw: 3900 },
+    };
+    render(
+      <MarketAcquisitionModal
+        open
+        onClose={vi.fn()}
+        record={paidCatalogRecord}
+        studioHandoff={marketStudioHandoff(paidCatalogRecord)}
+      />,
+    );
+
+    await screen.findByText("가격과 결제 정책을 불러오지 못했어요. 네트워크를 확인한 뒤 다시 열어 주세요.");
+    expect(screen.queryByRole("link", { name: "보관 없이 Studio에서 열어 보기" })).toBeNull();
   });
 
   it("explains separate scene preparation and cut insertion before acquiring a pose", async () => {

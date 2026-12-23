@@ -340,10 +340,12 @@ describe("MarketBrowsePage", () => {
     expect(screen.getByRole("button", { name: "조건 초기화" }).className)
       .toContain("min-h-12");
     expect(screen.getByText(/현재/, { selector: "p[aria-live='polite']" }).textContent).toContain("현재 0개 표시");
-    // 단일 작업군 선택기에서 전환해도 원래 URL 계약으로 이어진다.
+    // 단일 작업군 선택기에서 다중 종류 작업군(3D)을 고르면 family=3d로 모든 하위 종류를 조회한다.
     pickFamily("3D");
     expect(Object.fromEntries(new URLSearchParams(screen.getByLabelText("현재 검색 쿼리").textContent ?? "")))
-      .toEqual({ q: "ink", kind: "3d-asset", license: "cc0-1.0" });
+      .toEqual({ q: "ink", family: "3d", license: "cc0-1.0" });
+    expect(useResources).toHaveBeenCalledWith(expect.objectContaining({ kind: "3d-asset", search: "ink", license: "cc0-1.0" }));
+    expect(useResources).toHaveBeenCalledWith(expect.objectContaining({ kind: "3d-preset", search: "ink", license: "cc0-1.0" }));
     expect(currentFamily()).toBe("소재 종류: 3D");
     pickFamily("브러시");
     expect(Object.fromEntries(new URLSearchParams(screen.getByLabelText("현재 검색 쿼리").textContent ?? "")))
@@ -666,7 +668,7 @@ it("AI 미포함·상업 연재 허용·렌더러 서버 패싯과 필터 프리
   fireEvent.click(screen.getByRole("button", { name: "조건 초기화" }));
   expect(screen.getByLabelText("현재 검색 쿼리").textContent).toBe("");
 
-  fireEvent.click(screen.getByRole("button", { name: "No-AI · 상업허용 · canvas2d" }));
+  fireEvent.click(screen.getByRole("button", { name: "No-AI · 상업허용 · 2D 캔버스" }));
   const restored = new URLSearchParams(screen.getByLabelText("현재 검색 쿼리").textContent ?? "");
   expect(Object.fromEntries(restored)).toEqual({
     containsAi: "false",
@@ -749,14 +751,16 @@ describe("소재 찾기의 기본·보조 작업 구분", () => {
 });
 
 
-it("단일 작업군 선택기는 검색·사용권을 보존하고 전체 소재로 돌아갈 수 있다", () => {
+it("단일 작업군 선택기는 검색·사용권을 보존하고 다중 종류를 모두 조회한 뒤 전체 소재로 돌아갈 수 있다", () => {
   render(<MemoryRouter initialEntries={["/market/browse?q=ink&kind=brush&license=cc0-1.0"]}><MarketBrowsePage /><LocationProbe /></MemoryRouter>);
   pickFamily("3D");
   const selected = new URLSearchParams(screen.getByLabelText("현재 검색 쿼리").textContent ?? "");
-  expect(selected.get("kind")).toBe("3d-asset"); expect(selected.get("q")).toBe("ink"); expect(selected.get("license")).toBe("cc0-1.0");
+  expect(selected.get("family")).toBe("3d"); expect(selected.get("kind")).toBeNull(); expect(selected.get("q")).toBe("ink"); expect(selected.get("license")).toBe("cc0-1.0");
+  expect(useResources).toHaveBeenCalledWith(expect.objectContaining({ kind: "3d-asset" }));
+  expect(useResources).toHaveBeenCalledWith(expect.objectContaining({ kind: "3d-preset" }));
   pickFamily("전체");
   const reset = new URLSearchParams(screen.getByLabelText("현재 검색 쿼리").textContent ?? "");
-  expect(reset.get("kind")).toBeNull(); expect(reset.get("q")).toBe("ink"); expect(reset.get("license")).toBe("cc0-1.0");
+  expect(reset.get("family")).toBeNull(); expect(reset.get("kind")).toBeNull(); expect(reset.get("q")).toBe("ink"); expect(reset.get("license")).toBe("cc0-1.0");
 });
 
 

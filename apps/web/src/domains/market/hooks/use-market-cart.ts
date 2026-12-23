@@ -61,8 +61,12 @@ export function useMarketCart() {
   const subscribe = useCallback((listener: () => void) => {
     const update = (event: Event) => {
       if (event instanceof StorageEvent
-        && event.key !== null && event.key !== marketCartStorageKey(ownerKey)) return;
-      if (event instanceof CustomEvent && event.detail !== ownerKey) return;
+        && event.key !== null
+        && event.key !== marketCartStorageKey(ownerKey)
+        && !(ownerKey !== "guest" && event.key === marketCartStorageKey("guest"))) return;
+      if (event instanceof CustomEvent
+        && event.detail !== ownerKey
+        && !(ownerKey !== "guest" && event.detail === "guest")) return;
       listener();
     };
     window.addEventListener("storage", update);
@@ -75,6 +79,15 @@ export function useMarketCart() {
   const getSnapshot = useCallback(() => readCart(ownerKey), [ownerKey]);
   const raw = useSyncExternalStore(subscribe, getSnapshot, () => EMPTY_CART);
   const resourceIds = useMemo(() => parseCart(raw), [raw]);
+  const getGuestSnapshot = useCallback(
+    () => (ownerKey === "guest" ? EMPTY_CART : readCart("guest")),
+    [ownerKey],
+  );
+  const guestRaw = useSyncExternalStore(subscribe, getGuestSnapshot, () => EMPTY_CART);
+  const guestItemCount = useMemo(
+    () => (ownerKey === "guest" ? 0 : parseCart(guestRaw).length),
+    [guestRaw, ownerKey],
+  );
 
   const change = useCallback((resourceId: string, adding: boolean): boolean => {
     // 이전 계정 화면에서 잡힌 이벤트나 늦은 작업은 새 계정의 장바구니를 바꿀 수 없다.
@@ -100,6 +113,78 @@ export function useMarketCart() {
     return true;
   }, [ownerKey]);
 
+  const clearCart = useCallback((): boolean => {
+    if (getMarketCartOwnerKey() !== ownerKey) return false;
+    try {
+      window.localStorage.setItem(marketCartStorageKey(ownerKey), EMPTY_CART);
+    } catch {
+      setFailure({ ownerKey, reason: "storage" });
+      return false;
+    }
+    setFailure(null);
+    window.dispatchEvent(new CustomEvent(MARKET_CART_EVENT, { detail: ownerKey }));
+    return true;
+  }, [ownerKey]);
+
+  const importGuestCart = useCallback((): number => {
+    if (ownerKey === "guest" || getMarketCartOwnerKey() !== ownerKey) return 0;
+    const latestOwner = readCart(ownerKey);
+    const latestGuest = readCart("guest");
+    if (latestOwner === null || latestGuest === null) {
+      setFailure({ ownerKey, reason: "storage" });
+      return 0;
+    }
+    const ownerIds = parseCart(latestOwner);
+    const guestIds = parseCart(latestGuest);
+    if (guestIds.length === 0) return 0;
+    const ownerSet = new Set(ownerIds);
+    const merged = [...ownerIds];
+    const remainingGuest: string[] = [];
+    let importedCount = 0;
+    for (const candidate of guestIds) {
+      if (ownerSet.has(candidate)) {
+        // 이미 계정에 담긴 중복 항목은 게스트 버킷에서 소비해 다음 계정으로 새지 않게 한다.
+        importedCount += 1;
+        continue;
+      }
+      if (merged.length < MARKET_CART_MAX_ITEMS) {
+        merged.push(candidate);
+        ownerSet.add(candidate);
+        importedCount += 1;
+      } else {
+        remainingGuest.push(candidate);
+      }
+    }
+    try {
+      window.localStorage.setItem(marketCartStorageKey(ownerKey), JSON.stringify(merged));
+      if (remainingGuest.length === 0) {
+        window.localStorage.removeItem(marketCartStorageKey("guest"));
+      } else {
+        window.localStorage.setItem(marketCartStorageKey("guest"), JSON.stringify(remainingGuest));
+      }
+    } catch {
+      setFailure({ ownerKey, reason: "storage" });
+      return 0;
+    }
+    setFailure(remainingGuest.length > 0 ? { ownerKey, reason: "limit" } : null);
+    window.dispatchEvent(new CustomEvent(MARKET_CART_EVENT, { detail: ownerKey }));
+    window.dispatchEvent(new CustomEvent(MARKET_CART_EVENT, { detail: "guest" }));
+    return importedCount;
+  }, [ownerKey]);
+
+  const discardGuestCart = useCallback((): boolean => {
+    if (ownerKey === "guest" || getMarketCartOwnerKey() !== ownerKey) return false;
+    try {
+      window.localStorage.removeItem(marketCartStorageKey("guest"));
+    } catch {
+      setFailure({ ownerKey, reason: "storage" });
+      return false;
+    }
+    setFailure(null);
+    window.dispatchEvent(new CustomEvent(MARKET_CART_EVENT, { detail: "guest" }));
+    return true;
+  }, [ownerKey]);
+
   const lastFailure = failure?.ownerKey === ownerKey ? failure.reason : null;
   const reason = raw === null ? "storage"
     : lastFailure === "limit" && resourceIds.length < MARKET_CART_MAX_ITEMS ? null : lastFailure;
@@ -115,9 +200,13 @@ export function useMarketCart() {
     ownerKey,
     resourceIds,
     cartCount: resourceIds.length,
+    guestItemCount,
     storageError,
     isInCart: (resourceId: string) => resourceIds.includes(resourceId.toLowerCase()),
     addToCart: (resourceId: string) => change(resourceId, true),
     removeFromCart: (resourceId: string) => change(resourceId, false),
+    clearCart,
+    importGuestCart,
+    discardGuestCart,
   };
 }

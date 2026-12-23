@@ -8,16 +8,7 @@ import { memo, useState } from "react";
 
 import type { PlazaAvatarArchetypeId } from "../plaza-types";
 
-const PLAZA_CAST_PORTRAIT_URL: Readonly<Record<PlazaAvatarArchetypeId, string>> = Object.freeze({
-  "line-artist": "/assets/virtual-studio/studio-art-v11/cast/line-artist-idle.webp",
-  "cgi-director": "/assets/virtual-studio/studio-art-v11/cast/cgi-director-idle.webp",
-  colorist: "/assets/virtual-studio/studio-art-v11/cast/colorist-idle.webp",
-  "chief-pd": "/assets/virtual-studio/studio-art-v11/cast/chief-pd-idle.webp",
-  "story-writer": "/assets/virtual-studio/studio-art-v12/cast/story-writer-idle.webp",
-  "action-mocap": "/assets/virtual-studio/studio-art-v12/cast/action-mocap-actor-idle.webp",
-  "sound-letterer": "/assets/virtual-studio/studio-art-v12/cast/sound-letterer-idle.webp",
-  "cat-mascot": "/assets/virtual-studio/studio-art-v12/cast/studio-cat-mascot-idle.webp",
-});
+import { PLAZA_CAST_IDLE_URL } from "./plaza-cast-sprites";
 
 export interface PlazaCastPortraitProps {
   readonly archetypeId: PlazaAvatarArchetypeId;
@@ -41,7 +32,7 @@ export const PlazaCastPortrait = memo(function PlazaCastPortrait({
       style={{ width: size, height: size }}
     >
       <img
-        src={PLAZA_CAST_PORTRAIT_URL[archetypeId]}
+        src={PLAZA_CAST_IDLE_URL[archetypeId]}
         alt=""
         width={size}
         height={size}

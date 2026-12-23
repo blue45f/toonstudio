@@ -1,5 +1,4 @@
 export {
-  attachQrMobileRemoteBroadcastChannel,
   clearStudioHardwareCommandBusForTest,
   dispatchStudioHardwareCommand,
   formatHardwareCommandSummaryKo,
@@ -10,7 +9,6 @@ export {
   isDestructiveHardwareCommand,
   isHardwareBusStrokeActive,
   notifyHardwareBusStrokeState,
-  parseQrMobileRemoteMessage,
   subscribeStudioHardwareBusState,
   subscribeStudioHardwareCommands,
   type HardwareCommandSource,

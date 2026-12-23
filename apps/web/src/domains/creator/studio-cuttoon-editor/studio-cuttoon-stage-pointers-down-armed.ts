@@ -161,7 +161,7 @@ import {
 } from "../render/studio-raster-retouch-stroke-sampling";
 import { QUICKSHAPE_KIND_LABELS } from "../workspace/quickshape-labels";
 import { replaceStudioRawPenInkPreview, syncStudioRawPenInkPreviewAuthority } from "../workspace/raw-pen-ink-preview";
-import { appendStudioPendingRasterRetouchGesturePoint } from "../workspace/retouch-raster-gesture";
+import { appendStudioPendingRasterRetouchGesturePoint, withPenPressure } from "../workspace/retouch-raster-gesture";
 import { normalizeMarqueeRect, selectIdsByMarquee } from "../selection/selection";
 import {
   appendBrushPointInPlace,
@@ -259,6 +259,7 @@ export function bindStudioCuttoonStagePointersDownArmed(
     colorRangePickActive,
     cropDragRef,
     cropRect,
+    beginLiquifyStroke,
     beginRetouchStroke,
     dodgeBurnDragRef,
     dodgeBurnRadius,
@@ -281,7 +282,6 @@ export function bindStudioCuttoonStagePointersDownArmed(
     liquifyCaptureTargetRef,
     liquifyDragRef,
     liquifyMode,
-    liquifyRadius,
     nodeEditDragRef,
     nodeEditTool,
     nodeSmoothStrength,
@@ -292,7 +292,6 @@ export function bindStudioCuttoonStagePointersDownArmed(
     puppetWarpBusy,
     quickMaskDragRef,
     runColorRangeSample,
-    scheduleLiquifyLivePreview,
     session,
     setAutoColorCanvasSeedHit,
     setAutoColorCanvasSeedHits,
@@ -326,7 +325,6 @@ export function bindStudioCuttoonStagePointersDownArmed(
     scheduleHealCloneDragPreview,
     scheduleHistoryBrushDragPreview,
     scheduleLayerMaskDragPreview,
-    schedulePaintRetouchStrokePreview,
     scheduleQuickMaskDragPreview,
     selected,
     smudgeArmed,
@@ -578,7 +576,7 @@ export function bindStudioCuttoonStagePointersDownArmed(
       retouch.dragRef.current = {
         elId: selected.id,
         frame,
-        points: [canvasPointToNormalized(pos.x, pos.y, frame)],
+        points: [withPenPressure(canvasPointToNormalized(pos.x, pos.y, frame), stagePointerEvent)],
         radiusNorm: retouch.radius / Math.max(1, frame.width),
       };
       beginRetouchStroke(retouch.tool, retouch.dragRef.current);
@@ -611,14 +609,8 @@ export function bindStudioCuttoonStagePointersDownArmed(
       });
       if (!session) return true;
       liquifyDragRef.current = session;
-      const radiusNorm = liquifyRadius / Math.max(1, frame.width);
-      schedulePaintRetouchStrokePreview({
-        frame,
-        radiusNorm,
-        points: session.points,
-      });
-      // Twirl/pinch/bloat can be a single dab — kick a preview immediately on down.
-      scheduleLiquifyLivePreview();
+      // 비틀기·오므리기·부풀리기는 한 점만으로도 변형되므로 누르는 순간부터 보여 준다.
+      beginLiquifyStroke(session);
       const captureTarget = stagePointerEvent.target instanceof Element
         ? stagePointerEvent.target
         : e.target.getStage()?.container() ?? null;

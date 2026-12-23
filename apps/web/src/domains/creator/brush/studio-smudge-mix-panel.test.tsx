@@ -28,6 +28,10 @@ const INITIAL_LANGUAGE = useI18n.getState().lang;
 const KEY = STUDIO_SMUDGE_MIX_SETTINGS_STORAGE_KEY;
 const PIGMENT_HINT_KO = "물감은 파랑과 노랑이 만나면 초록이 돼요. 기본보다 조금 느려요.";
 
+/** 이 붓만의 슬라이더. 함께 쓰는 "펜 필압" 칸은 StudioRetouchPressureControls 의 시험이 본다. */
+const brushSliders = (): HTMLInputElement[] =>
+  screen.getAllByRole<HTMLInputElement>("slider").filter((slider) => !slider.closest('[data-testid="retouch-pressure"]'));
+
 function baseProps(overrides: Partial<StudioSmudgePanelProps> = {}): StudioSmudgePanelProps {
   return {
     active: false,
@@ -92,7 +96,7 @@ describe("StudioSmudgePanel · 색 섞기와 가장자리 단단함", () => {
     expect([slider.min, slider.max, slider.step, slider.value]).toEqual(["0", "100", "1", "0"]);
     expect(sliderRow(slider)).toEqual(["가장자리 단단함", "0%"]);
     // 슬라이더는 브러시 크기·밀기 강도 다음, 세 번째다.
-    expect(screen.getAllByRole<HTMLInputElement>("slider").map((item) => sliderRow(item)[0]))
+    expect(brushSliders().map((item) => sliderRow(item)[0]))
       .toEqual(["브러시 크기", "밀기 강도", "가장자리 단단함"]);
     // 아무것도 고르지 않았으면 저장소에 쓰지 않는다.
     expect(window.localStorage.getItem(KEY)).toBeNull();
@@ -146,7 +150,7 @@ describe("StudioSmudgePanel · 색 섞기와 가장자리 단단함", () => {
     const props = baseProps();
     render(<StudioSmudgePanel {...props} />);
     // 슬라이더 순서는 [브러시 크기, 밀기 강도, 가장자리 단단함] 이다(첫 시험이 순서를 고정한다).
-    const sliders = screen.getAllByRole<HTMLInputElement>("slider");
+    const sliders = brushSliders();
 
     fireEvent.change(sliders[0]!, { target: { value: "60" } });
     fireEvent.change(sliders[1]!, { target: { value: "80" } });

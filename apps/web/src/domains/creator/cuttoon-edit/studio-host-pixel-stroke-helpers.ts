@@ -34,6 +34,7 @@ export interface StudioPaintRetouchStrokePreviewSession {
 /** 고른 그림에 긋고 있는 리터치 획. */
 export interface StudioRetouchDragSession extends StudioPaintRetouchStrokePreviewSession {
   readonly elId: string;
+  readonly points: StudioRasterRetouchNormalizedPoint[];
 }
 
 export interface StudioQueuedRasterRetouchReplay {

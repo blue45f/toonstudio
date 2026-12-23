@@ -132,7 +132,7 @@ export function MarketDetailPackageInspector({
                     type="button"
                     aria-pressed={active}
                     onClick={() => setDeliveryModeFilter(modeKey)}
-                    className={`min-h-9 rounded-lg border px-2.5 text-xs font-medium transition-colors ${
+                    className={`min-h-11 rounded-lg border px-2.5 text-xs font-medium transition-colors ${
                       active ? "border-accent bg-accent-soft text-accent" : "border-line bg-panel text-fg-2 hover:text-fg"
                     }`}
                   >

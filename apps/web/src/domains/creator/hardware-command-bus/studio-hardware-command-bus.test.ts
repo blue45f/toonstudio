@@ -33,7 +33,6 @@ import {
 } from "../studio-stroke-focus-activity";
 import {
   applyStudioHardwareCommandToEditor,
-  attachQrMobileRemoteBroadcastChannel,
   bindStudioEditorHardwareCommandBus,
   clearStudioHardwareCommandBusForTest,
   dispatchStudioHardwareCommand,
@@ -46,7 +45,6 @@ import {
   mapLeftHandHidActionToHardwareCommand,
   mapWatchRouteResultToHardwareCommand,
   notifyHardwareBusStrokeState,
-  parseQrMobileRemoteMessage,
   subscribeStudioHardwareCommands,
   type StudioEditorHardwareBridgeActions,
   type StudioHardwareCommand,
@@ -101,7 +99,6 @@ function createMockEditorHarness(initial?: {
     activatePrimaryCanvasTool: (tool, drawMode) => { toolCalls.push({ tool, mode: drawMode }); },
     hasActiveStroke: () => activeStroke,
     announceShortcut: (msg) => { announcements.push(msg); },
-    enableQrBroadcastChannel: false,
   };
 
   return {
@@ -115,7 +112,7 @@ function createMockEditorHarness(initial?: {
   };
 }
 
-describe("studio-hardware-command-bus: 워치 BLE · WebHID · QR 리모컨 실캔버스 커맨드 버스", () => {
+describe("studio-hardware-command-bus: 워치 예제 · WebHID 실캔버스 커맨드 버스", () => {
   beforeEach(() => {
     clearStudioHardwareCommandBusForTest();
     resetStudioStrokeFocusActivityForTests();
@@ -243,190 +240,7 @@ describe("studio-hardware-command-bus: 워치 BLE · WebHID · QR 리모컨 실�
     });
   });
 
-  describe("3. QR 모바일 리모컨 파서 & Fail-Closed 검증", () => {
-    it("표준 JSON 문자열 9종 커맨드를 모두 정규 StudioHardwareCommand로 파싱한다", () => {
-      expect(parseQrMobileRemoteMessage('{"kind":"brush-size-delta","deltaPx":8}')).toEqual({ kind: "brush-size-delta", deltaPx: 8, source: "qr-mobile-remote" });
-      expect(parseQrMobileRemoteMessage('{"kind":"canvas-zoom-delta","deltaPercent":-25}')).toEqual({ kind: "canvas-zoom-delta", deltaPercent: -25, source: "qr-mobile-remote" });
-      expect(parseQrMobileRemoteMessage('{"kind":"canvas-rotate-delta","deltaDeg":90}')).toEqual({ kind: "canvas-rotate-delta", deltaDeg: 90, source: "qr-mobile-remote" });
-      expect(parseQrMobileRemoteMessage('{"kind":"layer-opacity-delta","deltaPercent":10}')).toEqual({ kind: "layer-opacity-delta", deltaPercent: 10, source: "qr-mobile-remote" });
-      expect(parseQrMobileRemoteMessage('{"kind":"toggle-layer-visibility"}')).toEqual({ kind: "toggle-layer-visibility", source: "qr-mobile-remote" });
-      expect(parseQrMobileRemoteMessage('{"kind":"history-undo"}')).toEqual({ kind: "history-undo", source: "qr-mobile-remote" });
-      expect(parseQrMobileRemoteMessage('{"kind":"history-redo"}')).toEqual({ kind: "history-redo", source: "qr-mobile-remote" });
-      expect(parseQrMobileRemoteMessage('{"kind":"activate-eyedropper"}')).toEqual({ kind: "activate-eyedropper", source: "qr-mobile-remote" });
-      expect(parseQrMobileRemoteMessage('{"kind":"activate-tool","tool":"eraser"}')).toEqual({ kind: "activate-tool", tool: "eraser", source: "qr-mobile-remote" });
-      expect(parseQrMobileRemoteMessage({
-        kind: "palette-swatch",
-        cssOklch: "oklch(0.28 0.04 162)",
-        labelKo: "먹색 선화",
-        l: 0.28,
-        c: 0.04,
-        h: 162,
-        source: "qr-mobile-remote",
-      })).toEqual({
-        kind: "palette-swatch",
-        cssOklch: "oklch(0.28 0.04 162)",
-        labelKo: "먹색 선화",
-        l: 0.28,
-        c: 0.04,
-        h: 162,
-        source: "qr-mobile-remote",
-      });
-      expect(parseQrMobileRemoteMessage({
-        kind: "light-angle",
-        azimuthDeg: 0,
-        elevationDeg: 35,
-        intensity: 0.85,
-        source: "qr-mobile-remote",
-      })).toEqual({
-        kind: "light-angle",
-        azimuthDeg: 0,
-        elevationDeg: 35,
-        intensity: 0.85,
-        source: "qr-mobile-remote",
-      });
-    });
-
-    it("모바일 DataChannel 압축 opcode(bs/zm/rt/op/lv/u/r/ed/tl)와 v:1 스키마를 해석한다", () => {
-      expect(parseQrMobileRemoteMessage({ v: 1, op: "bs", d: -4 })).toEqual({ kind: "brush-size-delta", deltaPx: -4, source: "qr-mobile-remote" });
-      expect(parseQrMobileRemoteMessage({ v: 1, op: "zm", d: 20 })).toEqual({ kind: "canvas-zoom-delta", deltaPercent: 20, source: "qr-mobile-remote" });
-      expect(parseQrMobileRemoteMessage({ v: 1, op: "rt", d: -90 })).toEqual({ kind: "canvas-rotate-delta", deltaDeg: -90, source: "qr-mobile-remote" });
-      expect(parseQrMobileRemoteMessage({ v: 1, op: "op", d: -15 })).toEqual({ kind: "layer-opacity-delta", deltaPercent: -15, source: "qr-mobile-remote" });
-      expect(parseQrMobileRemoteMessage({ v: 1, op: "tl", t: "pen", source: "companion-bridge" })).toEqual({ kind: "activate-tool", tool: "pen", source: "companion-bridge" });
-      expect(parseQrMobileRemoteMessage({ v: 1, op: "lv" })).toEqual({ kind: "toggle-layer-visibility", source: "qr-mobile-remote" });
-      expect(parseQrMobileRemoteMessage({ v: 1, op: "u" })).toEqual({ kind: "history-undo", source: "qr-mobile-remote" });
-      expect(parseQrMobileRemoteMessage({ v: 1, op: "r" })).toEqual({ kind: "history-redo", source: "qr-mobile-remote" });
-      expect(parseQrMobileRemoteMessage({ v: 1, op: "ed" })).toEqual({ kind: "activate-eyedropper", source: "qr-mobile-remote" });
-    });
-
-    it("깨진 JSON, 빈 문자열, 1024바이트 초과, 배열/원시 페이로드를 fail-closed 거부한다", () => {
-      expect(parseQrMobileRemoteMessage("")).toBeNull();
-      expect(parseQrMobileRemoteMessage("{broken")).toBeNull();
-      expect(parseQrMobileRemoteMessage(" ".repeat(1025))).toBeNull();
-      expect(parseQrMobileRemoteMessage(null)).toBeNull();
-      expect(parseQrMobileRemoteMessage(undefined)).toBeNull();
-      expect(parseQrMobileRemoteMessage(42)).toBeNull();
-      expect(parseQrMobileRemoteMessage(["history-undo"])).toBeNull();
-    });
-
-    it("프로토타입 오염 키(__proto__, constructor, prototype)가 포함된 JSON을 차단한다", () => {
-      expect(parseQrMobileRemoteMessage('{"kind":"history-undo","__proto__":{"polluted":true}}')).toBeNull();
-      expect(parseQrMobileRemoteMessage('{"kind":"history-undo","constructor":{}}')).toBeNull();
-      expect(parseQrMobileRemoteMessage('{"kind":"history-undo","prototype":{}}')).toBeNull();
-    });
-
-    it("미지원 버전, 미등록 opcode, 스푸핑 source, 잘못된 tool 이름을 차단한다", () => {
-      expect(parseQrMobileRemoteMessage({ v: 2, op: "u" })).toBeNull();
-      expect(parseQrMobileRemoteMessage({ kind: "delete-document" })).toBeNull();
-      expect(parseQrMobileRemoteMessage({ kind: "history-undo", source: "watch-ble" })).toBeNull();
-      expect(parseQrMobileRemoteMessage({ kind: "history-undo", source: "untrusted" })).toBeNull();
-      expect(parseQrMobileRemoteMessage({ kind: "activate-tool", tool: "liquify" })).toBeNull();
-      expect(parseQrMobileRemoteMessage({ kind: "activate-tool" })).toBeNull();
-    });
-
-    it("문자열 숫자, 0 델타, NaN/Infinity, 안전 범위 초과 델타를 차단한다", () => {
-      expect(parseQrMobileRemoteMessage({ kind: "brush-size-delta", deltaPx: "10" })).toBeNull();
-      expect(parseQrMobileRemoteMessage({ kind: "brush-size-delta", deltaPx: 0 })).toBeNull();
-      expect(parseQrMobileRemoteMessage({ kind: "brush-size-delta", deltaPx: Number.NaN })).toBeNull();
-      expect(parseQrMobileRemoteMessage({ kind: "brush-size-delta", deltaPx: 250 })).toBeNull();
-      expect(parseQrMobileRemoteMessage({ kind: "canvas-zoom-delta", deltaPercent: 999 })).toBeNull();
-      expect(parseQrMobileRemoteMessage({ kind: "canvas-rotate-delta", deltaDeg: 720 })).toBeNull();
-      expect(parseQrMobileRemoteMessage({ kind: "layer-opacity-delta", deltaPercent: -150 })).toBeNull();
-      expect(parseQrMobileRemoteMessage({ kind: "palette-swatch", cssOklch: "javascript:alert(1)", labelKo: "오염", l: 0.5, c: 0.1, h: 120 })).toBeNull();
-      expect(parseQrMobileRemoteMessage({ kind: "palette-swatch", cssOklch: "oklch(0.5 0.1 120)", labelKo: "", l: 0.5, c: 0.1, h: 120 })).toBeNull();
-      expect(parseQrMobileRemoteMessage({ kind: "palette-swatch", cssOklch: "oklch(0.5 0.1 120)", labelKo: "범위초과", l: 1.5, c: 0.1, h: 120 })).toBeNull();
-      expect(parseQrMobileRemoteMessage({ kind: "light-angle", azimuthDeg: 240, elevationDeg: 35, intensity: 0.85 })).toBeNull();
-      expect(parseQrMobileRemoteMessage({ kind: "light-angle", azimuthDeg: 30, elevationDeg: 35, intensity: 2 })).toBeNull();
-    });
-
-    it("BroadcastChannel 어댑터가 QR ping에 pong을 응답하고 palette-swatch/light-angle을 ACK와 함께 전달한다", () => {
-      const listeners: ((ev: MessageEvent<unknown>) => void)[] = [];
-      const posted: unknown[] = [];
-      class FakeAckBroadcastChannel {
-        readonly name: string;
-        constructor(name: string) { this.name = name; }
-        addEventListener(_type: string, fn: (ev: MessageEvent<unknown>) => void) { listeners.push(fn); }
-        removeEventListener(_type: string, fn: (ev: MessageEvent<unknown>) => void) {
-          const idx = listeners.indexOf(fn);
-          if (idx >= 0) listeners.splice(idx, 1);
-        }
-        postMessage(payload: unknown) { posted.push(payload); }
-        close() {}
-      }
-      vi.stubGlobal("BroadcastChannel", FakeAckBroadcastChannel);
-
-      const received: StudioHardwareCommand[] = [];
-      const unsub = subscribeStudioHardwareCommands((cmd) => received.push(cmd));
-      const detach = attachQrMobileRemoteBroadcastChannel("toonstudio-hardware-remote-v1");
-
-      for (const fn of listeners) {
-        fn({ data: { kind: "qr-remote-ping", sessionId: "qr-test", source: "qr-mobile-remote" } } as MessageEvent<unknown>);
-        fn({
-          data: {
-            kind: "palette-swatch",
-            sessionId: "qr-test",
-            seq: 1,
-            source: "qr-mobile-remote",
-            labelKo: "먹색 선화",
-            cssOklch: "oklch(0.28 0.04 162)",
-            l: 0.28,
-            c: 0.04,
-            h: 162,
-          },
-        } as MessageEvent<unknown>);
-      }
-
-      expect(received).toEqual([{
-        kind: "palette-swatch",
-        labelKo: "먹색 선화",
-        cssOklch: "oklch(0.28 0.04 162)",
-        l: 0.28,
-        c: 0.04,
-        h: 162,
-        source: "qr-mobile-remote",
-      }]);
-      expect(posted).toEqual([
-        { kind: "qr-remote-pong", sessionId: "qr-test", source: "companion-bridge" },
-        { kind: "qr-remote-ack", sessionId: "qr-test", seq: 1, source: "companion-bridge" },
-      ]);
-      expect(formatHardwareCommandSummaryKo(received[0]!)).toBe("팔레트 먹색 선화");
-      expect(formatHardwareCommandSummaryKo({ kind: "light-angle", azimuthDeg: 60, elevationDeg: 35, intensity: 0.85, source: "qr-mobile-remote" })).toBe("3D 조명 60°");
-      detach();
-      unsub();
-    });
-
-    it("BroadcastChannel 어댑터가 정상 QR 메시지만 버스로 전달하고 오염 메시지는 무시한다", () => {
-      const listeners: ((ev: MessageEvent<unknown>) => void)[] = [];
-      let closed = false;
-      class FakeBroadcastChannel {
-        readonly name: string;
-        constructor(name: string) { this.name = name; }
-        addEventListener(_type: string, fn: (ev: MessageEvent<unknown>) => void) { listeners.push(fn); }
-        removeEventListener(_type: string, fn: (ev: MessageEvent<unknown>) => void) {
-          const idx = listeners.indexOf(fn);
-          if (idx >= 0) listeners.splice(idx, 1);
-        }
-        close() { closed = true; }
-      }
-      vi.stubGlobal("BroadcastChannel", FakeBroadcastChannel);
-
-      const received: StudioHardwareCommand[] = [];
-      const unsub = subscribeStudioHardwareCommands((cmd) => received.push(cmd));
-      const detach = attachQrMobileRemoteBroadcastChannel("test-qr-channel");
-
-      for (const fn of listeners) {
-        fn({ data: '{"v":1,"op":"bs","d":6}' } as MessageEvent<unknown>);
-        fn({ data: '{"v":99,"op":"evil"}' } as MessageEvent<unknown>);
-      }
-
-      expect(received).toEqual([{ kind: "brush-size-delta", deltaPx: 6, source: "qr-mobile-remote" }]);
-      detach();
-      unsub();
-      expect(closed).toBe(true);
-      expect(listeners).toHaveLength(0);
-    });
-  });
-
-  describe("4. 펜 다운 스트로크 안전 가드 · 보류 큐 · FIFO 플러시", () => {
+  describe("3. 펜 다운 스트로크 안전 가드 · 보류 큐 · FIFO 플러시", () => {
     it("비파괴 연속 명령 4종은 펜 다운 스트로크 중에도 즉시 실행된다", () => {
       const received: StudioHardwareCommand[] = [];
       subscribeStudioHardwareCommands((cmd) => received.push(cmd));
@@ -437,7 +251,7 @@ describe("studio-hardware-command-bus: 워치 BLE · WebHID · QR 리모컨 실�
         { kind: "brush-size-delta", deltaPx: 4, source: "watch-ble" },
         { kind: "canvas-zoom-delta", deltaPercent: 10, source: "watch-ble" },
         { kind: "canvas-rotate-delta", deltaDeg: 15, source: "webhid-left-hand" },
-        { kind: "layer-opacity-delta", deltaPercent: -5, source: "qr-mobile-remote" },
+        { kind: "layer-opacity-delta", deltaPercent: -5, source: "webhid-left-hand" },
       ];
       for (const cmd of continuous) {
         expect(isDestructiveHardwareCommand(cmd)).toBe(false);
@@ -456,7 +270,7 @@ describe("studio-hardware-command-bus: 워치 BLE · WebHID · QR 리모컨 실�
         { kind: "history-undo", source: "watch-ble" },
         { kind: "toggle-layer-visibility", source: "watch-ble" },
         { kind: "activate-eyedropper", source: "webhid-left-hand" },
-        { kind: "activate-tool", tool: "eraser", source: "qr-mobile-remote" },
+        { kind: "activate-tool", tool: "eraser", source: "webhid-left-hand" },
         { kind: "history-redo", source: "webhid-left-hand" },
       ];
       for (const cmd of destructive) {
@@ -473,7 +287,7 @@ describe("studio-hardware-command-bus: 워치 BLE · WebHID · QR 리모컨 실�
       notifyHardwareBusStrokeState(true);
 
       const first: StudioHardwareCommand = { kind: "history-undo", source: "watch-ble" };
-      const second: StudioHardwareCommand = { kind: "activate-tool", tool: "pen", source: "qr-mobile-remote" };
+      const second: StudioHardwareCommand = { kind: "activate-tool", tool: "pen", source: "webhid-left-hand" };
       const third: StudioHardwareCommand = { kind: "toggle-layer-visibility", source: "watch-ble" };
       dispatchStudioHardwareCommand(first);
       dispatchStudioHardwareCommand(second);
@@ -520,8 +334,8 @@ describe("studio-hardware-command-bus: 워치 BLE · WebHID · QR 리모컨 실�
       expect(noSubRes.entry.summaryKo).toBe("브러시 크기 +5px");
 
       subscribeStudioHardwareCommands(() => undefined);
-      dispatchStudioHardwareCommand({ kind: "activate-tool", tool: "select", source: "qr-mobile-remote" });
-      expect(formatHardwareCommandSummaryKo({ kind: "activate-tool", tool: "eraser", source: "qr-mobile-remote" })).toBe("지우개 도구 전환");
+      dispatchStudioHardwareCommand({ kind: "activate-tool", tool: "select", source: "webhid-left-hand" });
+      expect(formatHardwareCommandSummaryKo({ kind: "activate-tool", tool: "eraser", source: "webhid-left-hand" })).toBe("지우개 도구 전환");
 
       const recent = getRecentHardwareCommandLog(1);
       expect(recent).toHaveLength(1);
@@ -531,7 +345,7 @@ describe("studio-hardware-command-bus: 워치 BLE · WebHID · QR 리모컨 실�
     });
   });
 
-  describe("5. 구독자 수명주기 & 실캔버스 에디터 브리지", () => {
+  describe("4. 구독자 수명주기 & 실캔버스 에디터 브리지", () => {
     it("복수 구독자 팬아웃과 개별 해제가 정확히 동작한다", () => {
       const a = vi.fn();
       const b = vi.fn();
@@ -564,11 +378,11 @@ describe("studio-hardware-command-bus: 워치 BLE · WebHID · QR 리모컨 실�
 
       applyStudioHardwareCommandToEditor({ kind: "canvas-zoom-delta", deltaPercent: 25, source: "watch-ble" }, harness.actions);
       expect(harness.getState().zoom).toBe(1.25);
-      applyStudioHardwareCommandToEditor({ kind: "canvas-zoom-delta", deltaPercent: 900, source: "qr-mobile-remote" }, harness.actions);
+      applyStudioHardwareCommandToEditor({ kind: "canvas-zoom-delta", deltaPercent: 900, source: "webhid-left-hand" }, harness.actions);
       expect(harness.getState().zoom).toBe(5);
 
       applyStudioHardwareCommandToEditor({ kind: "canvas-rotate-delta", deltaDeg: -15, source: "webhid-left-hand" }, harness.actions);
-      applyStudioHardwareCommandToEditor({ kind: "canvas-rotate-delta", deltaDeg: 180, source: "qr-mobile-remote" }, harness.actions);
+      applyStudioHardwareCommandToEditor({ kind: "canvas-rotate-delta", deltaDeg: 180, source: "webhid-left-hand" }, harness.actions);
       expect(harness.getState().rotations).toEqual(["left", "right", "right"]);
     });
 
@@ -605,9 +419,9 @@ describe("studio-hardware-command-bus: 워치 BLE · WebHID · QR 리모컨 실�
       expect(harness.getState().eyedropperActive).toBe(true);
       expect(harness.getState().disarmCount).toBe(1);
 
-      applyStudioHardwareCommandToEditor({ kind: "activate-tool", tool: "select", source: "qr-mobile-remote" }, harness.actions);
-      applyStudioHardwareCommandToEditor({ kind: "activate-tool", tool: "pen", source: "qr-mobile-remote" }, harness.actions);
-      applyStudioHardwareCommandToEditor({ kind: "activate-tool", tool: "eraser", source: "qr-mobile-remote" }, harness.actions);
+      applyStudioHardwareCommandToEditor({ kind: "activate-tool", tool: "select", source: "webhid-left-hand" }, harness.actions);
+      applyStudioHardwareCommandToEditor({ kind: "activate-tool", tool: "pen", source: "webhid-left-hand" }, harness.actions);
+      applyStudioHardwareCommandToEditor({ kind: "activate-tool", tool: "eraser", source: "webhid-left-hand" }, harness.actions);
       expect(harness.getState().toolCalls).toEqual([
         { tool: "select", mode: undefined },
         { tool: "draw", mode: "pen" },
@@ -644,7 +458,7 @@ describe("studio-hardware-command-bus: 워치 BLE · WebHID · QR 리모컨 실�
     });
   });
 
-  describe("6. 패널 -> 버스 -> 실캔버스 End-to-End 통합 & 코드 위생", () => {
+  describe("5. 패널 -> 버스 -> 실캔버스 End-to-End 통합 & 코드 위생", () => {
     it("StudioSpatialDeviceHubPanel 워치 크라운·더블탭 클릭이 실캔버스 브리지와 동기화 배지를 갱신한다", () => {
       const harness = createMockEditorHarness({ strokeWidth: 24 });
       render(

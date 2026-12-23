@@ -27,6 +27,8 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("@/domains/auth/public/session/auth-session-state", () => ({
   getAuthSessionRevision: () => mocks.revision,
+  getAuthUserId: () => mocks.owner,
+  listeners: new Set(),
 }));
 vi.mock("@/domains/auth/public/session/auth-session-store", () => ({
   getAuthUserId: () => mocks.owner,
@@ -53,7 +55,10 @@ vi.mock("./MarketPointPurchaseOption", () => ({
 vi.mock("../hooks/use-market-library", () => ({
   useMarketLibrary: () => ({ acquireResource: mocks.acquire, acquireResourceWithOutcome: mocks.outcome, verifyResourceAcquisition: mocks.verify }),
 }));
-vi.mock("../commerce-api", () => ({ getMarketplaceCommerceQuote: mocks.getQuote }));
+vi.mock("../commerce-api", () => ({
+  getMarketplaceCommerceQuote: mocks.getQuote,
+  getCommerceConfig: vi.fn(() => new Promise(() => undefined)),
+}));
 vi.mock("../models/market-acquisition-target", () => ({ resolveCurrentMarketAcquisitionRecord: mocks.resolve }));
 vi.mock("react-router-dom", async (importOriginal) => ({
   ...await importOriginal<typeof import("react-router-dom")>(),

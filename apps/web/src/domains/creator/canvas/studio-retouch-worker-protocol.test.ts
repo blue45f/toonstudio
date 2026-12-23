@@ -50,6 +50,10 @@ describe("Studio retouch Worker protocol", () => {
 
   it("rejects malformed dimensions, buffers, settings, points and oversized rasters", () => {
     const valid = message().request;
+    expect(() => assertStudioRetouchWorkerRequest({ ...valid, points: [{ x: 2, y: 2, size: 0, strength: 1 }] })).not.toThrow();
+    for (const weights of [{ size: 1.2 }, { strength: -0.1 }, { size: Number.NaN }, { strength: "1" }]) {
+      expect(() => assertStudioRetouchWorkerRequest({ ...valid, points: [{ x: 2, y: 2, ...weights }] })).toThrow(/필압/u);
+    }
     expect(() => assertStudioRetouchWorkerRequest({
       ...valid,
       data: new Uint8ClampedArray(4),

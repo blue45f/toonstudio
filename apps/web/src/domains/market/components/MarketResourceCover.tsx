@@ -6,6 +6,7 @@ import { marketKindArtForRecord } from "../models/market-kind-tiles";
 import {
   brushPreviewData,
   filterPreviewData,
+  marketFilterCss,
   marketProceduralPreviewSource,
   marketSceneReferenceImage,
   palettePreviewColors,
@@ -19,16 +20,30 @@ import { MarketVerifiedAssetPreview } from "./MarketVerifiedAssetPreview";
 import type { CreatorMarketplaceResourceRecord } from "@/shared/lib/creator-marketplace-resource-contract";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
+const RASTER_EXTENSION_PATTERN = /\.(png|jpe?g|webp)$/iu;
+
+function stripRasterExtension(src: string): string | null {
+  const queryStart = src.search(/[?#]/u);
+  if (queryStart !== -1) return null;
+  if (!RASTER_EXTENSION_PATTERN.test(src)) return null;
+  return src.replace(RASTER_EXTENSION_PATTERN, "");
+}
+
 function MarketCoverThumbnail({ src, className }: {
   readonly src: string;
   readonly className: string;
 }) {
-  const [useOriginal, setUseOriginal] = useState(false);
-  const base = src.slice(0, -4);
+  const base = stripRasterExtension(src);
+  const [useOriginal, setUseOriginal] = useState(base === null);
+  const [failed, setFailed] = useState(false);
+
+  if (failed) {
+    return <span aria-hidden="true" data-market-cover-fallback="true" className="absolute inset-0 bg-panel" />;
+  }
 
   return (
     <picture className="contents">
-      {!useOriginal ? <source
+      {!useOriginal && base ? <source
         type="image/webp"
         srcSet={`${base}-320.webp 320w, ${base}-720.webp 720w`}
         sizes="auto, (max-width: 639px) calc(100vw - 44px), 420px"
@@ -39,23 +54,13 @@ function MarketCoverThumbnail({ src, className }: {
         loading="lazy"
         decoding="async"
         className={className}
-        onError={useOriginal ? undefined : () => setUseOriginal(true)}
+        onError={() => {
+          if (!useOriginal) setUseOriginal(true);
+          else setFailed(true);
+        }}
       />
     </picture>
   );
-}
-
-function compactFilterCss(values: Record<string, number | string | boolean>): string {
-  const filters: string[] = [];
-  if (typeof values.brightness === "number") filters.push(`brightness(${values.brightness})`);
-  if (typeof values.contrast === "number") filters.push(`contrast(${values.contrast})`);
-  if (typeof values.saturate === "number") filters.push(`saturate(${values.saturate})`);
-  else if (typeof values.saturation === "number") filters.push(`saturate(${1 + values.saturation / 100})`);
-  if (typeof values.hue === "number") filters.push(`hue-rotate(${values.hue}deg)`);
-  else if (typeof values.hueRotate === "number") filters.push(`hue-rotate(${values.hueRotate}deg)`);
-  if (typeof values.sepia === "number") filters.push(`sepia(${values.sepia})`);
-  if (typeof values.grayscale === "number") filters.push(`grayscale(${values.grayscale})`);
-  return filters.length > 0 ? filters.join(" ") : "contrast(1.08) saturate(1.08)";
 }
 
 function ProceduralAssetCardArtwork({ recipeId }: { readonly recipeId: string }) {
@@ -147,24 +152,34 @@ export function MarketResourceCover({ record }: { readonly record: CreatorMarket
       ) : null}
 
       {record.kind === "brush" && !paletteColors ? (
-        <svg
+        <span
           aria-hidden="true"
-          className="absolute inset-0 size-full opacity-55 transition-opacity duration-200 group-hover:opacity-80"
-          viewBox="0 0 240 120"
-          preserveAspectRatio="none"
+          className="absolute inset-0"
+          style={{
+            background: (brushPreviews?.[0]?.color && /^#[0-5][0-9a-f][0-5][0-9a-f][0-5][0-9a-f]$/iu.test(brushPreviews[0].color))
+              ? "linear-gradient(155deg, #f7f3eb 0%, #eae3d5 100%)"
+              : undefined,
+          }}
         >
-          {(brushPreviews ?? []).slice(0, 3).map((brush, index) => (
-            <path
-              key={`${brush.name}-${index}`}
-              d={`M 12 ${34 + index * 27} C 58 ${8 + index * 18}, 103 ${72 + index * 8}, 148 ${35 + index * 16} S 207 ${28 + index * 22}, 230 ${42 + index * 23}`}
-              fill="none"
-              stroke={brush.color ?? `oklch(0.82 0.12 ${kind.hue + index * 24})`}
-              strokeOpacity={brush.opacity ?? 0.82}
-              strokeWidth={Math.max(3, Math.min(16, (brush.size ?? 8) * (0.7 + index * 0.14)))}
-              strokeLinecap="round"
-            />
-          ))}
-        </svg>
+          <svg
+            aria-hidden="true"
+            className="absolute inset-0 size-full opacity-90 transition-opacity duration-200 group-hover:opacity-100 motion-reduce:transition-none"
+            viewBox="0 0 240 120"
+            preserveAspectRatio="none"
+          >
+            {(brushPreviews ?? []).slice(0, 3).map((brush, index) => (
+              <path
+                key={`${brush.name}-${index}`}
+                d={`M 12 ${34 + index * 27} C 58 ${8 + index * 18}, 103 ${72 + index * 8}, 148 ${35 + index * 16} S 207 ${28 + index * 22}, 230 ${42 + index * 23}`}
+                fill="none"
+                stroke={brush.color ?? `oklch(0.82 0.12 ${kind.hue + index * 24})`}
+                strokeOpacity={brush.opacity ?? 0.9}
+                strokeWidth={Math.max(3, Math.min(16, (brush.size ?? 8) * (0.7 + index * 0.14)))}
+                strokeLinecap="round"
+              />
+            ))}
+          </svg>
+        </span>
       ) : null}
 
       {record.kind === "template" && !paletteColors && templatePreview ? (
@@ -196,7 +211,7 @@ export function MarketResourceCover({ record }: { readonly record: CreatorMarket
               decoding="async"
               onError={() => setFilterBgFailed(true)}
               className="h-full max-w-none object-cover opacity-95"
-              style={{ width: "200%", filter: compactFilterCss(filterPreview.values) }}
+              style={{ width: "200%", filter: marketFilterCss({ ...filterPreview.values, blur: 0 }) }}
             />
           </div>
         </div>
@@ -253,7 +268,7 @@ export function MarketResourceCover({ record }: { readonly record: CreatorMarket
         </div>
       ) : null}
 
-      {!paletteColors && !brushPreviews?.length && !filterPreview && !templatePreview && !recipe ? (
+      {(!paletteColors && !brushPreviews?.length && (!filterPreview || filterBgFailed) && !templatePreview && !recipe) ? (
         <span aria-hidden="true" data-market-kind-cover={record.kind} className="absolute inset-0">
           <MarketKindArt kind={marketKindArtForRecord(record.kind, record.tags)} />
         </span>

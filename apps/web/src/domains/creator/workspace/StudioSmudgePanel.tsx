@@ -2,12 +2,12 @@
  * Studio Smudge Panel
  * 문지르기 브러시 컨트롤 — 켜면 메인 캔버스에서 선택된 이미지 위 드래그가 문지르기 스트로크로
  * 처리된다. 이 패널 자신은 드래그도 픽셀 블렌드도 하지 않는 순수 컨트롤(무장 토글 + 브러시
- * 크기·강도·가장자리 단단함 슬라이더 + 색 섞기 칩)이다 — 실제 스트로크 수집·비동기 블렌드 적용은 StudioPage 의
+ * 크기·강도·가장자리 단단함 슬라이더 + 색 섞기 칩 + 펜 필압)이다 — 실제 스트로크 수집·비동기 블렌드 적용은 StudioPage 의
  * onStageDown/onStageMove/onStageUp/applySmudgeStroke 가 담당한다(크롭·마술봉과 동일하게
  * "패널은 상태만 보여주고 캔버스 제스처는 상위가 처리").
  *
- * 실시간 픽셀 미리보기는 없다 — 브러시 반경 커서만 드래그 중 표시되고, 실제 블렌드는 드래그(한
- * 스트로크) 종료 시 한 번에 적용된다(crop/픽셀 조정과 동일한 "제스처 1회 = 커밋 1회" 관례).
+ * 긋는 동안 문질러지는 모습은 `cuttoon-edit/studio-host-retouch-live` 가 문서에 바로 보여 주고, 떼면 보이던 그대로 한 번에
+ * 저장한다(획 1회 = 실행 취소 1단계).
  *
  * "색 섞기"(기본·물감)와 "가장자리 단단함"은 props 가 아니라 `brush/studio-smudge-mix-settings` 의 탭 단위 설정을 직접
  * 읽고 쓴다(호스트가 획을 보낼 때 같은 값을 읽고, 브라우저에 기억돼 다시 열어도 이어진다). 이 둘의 문구는
@@ -34,6 +34,7 @@ import { useStudioInspectorRevealWhenActive } from "../inspector/inspector-focus
 import { StudioSliderRow, StudioToggleChip } from "../studio-panel-ui";
 import { studioRetouchToolHelp } from "./retouch-help";
 import { SMUDGE_RADIUS_RANGE, SMUDGE_STRENGTH_RANGE } from "./smudge";
+import { StudioRetouchPressureControls } from "./StudioRetouchPressureControls";
 import { StudioRetouchQuickGuide } from "../StudioRetouchQuickGuide";
 
 import type { ReactElement } from "react";
@@ -163,6 +164,8 @@ export function StudioSmudgePanel({
         onChange={(value) => setStudioSmudgeMixSettings({ hardnessPercent: value })}
         readout={`${mixSettings.hardnessPercent}%`}
       />
+
+      <StudioRetouchPressureControls tool="smudge" disabled={disabled} />
 
       <div role="group" aria-labelledby={mixLegendId} className="space-y-1" data-testid="smudge-mix-model-group">
         <p id={mixLegendId} className="text-xs text-fg-2">{mixText("studio.smudgeMix.heading")}</p>

@@ -86,7 +86,6 @@ import type {
   StudioCircleNodeLike,
   StudioExportStageLike,
   StudioGroupNodeLike,
-  StudioImageNodeLike,
   StudioKonvaEventLike,
   StudioLineNodeLike,
   StudioNodeLike,
@@ -546,7 +545,6 @@ export interface StudioCanvasViewportProps {
    * Live liquify warp preview (downscaled canvas/ImageData). Mutated outside React during drag;
    * cleared on pointerup before the full-resolution bake commits.
    */
-  liquifyPreviewImageRef: StudioReadonlyRef<StudioImageNodeLike | null>;
   smudgeRadius: number;
   sourceHydrationPending: boolean;
   stabilizer: number;

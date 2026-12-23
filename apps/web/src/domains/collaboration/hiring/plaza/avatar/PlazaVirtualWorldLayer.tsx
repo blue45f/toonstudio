@@ -8,7 +8,7 @@
 import { memo, useId, useMemo } from "react";
 
 import { usePlazaCopy } from "../plaza-copy";
-import { PLAZA_ZONE_ROOM_ART } from "../plaza-room-art-catalog";
+import { PLAZA_LANDMARK_ART_URLS, PLAZA_ZONE_ROOM_ART } from "../plaza-room-art-catalog";
 import { PlazaFloorPatterns } from "../floor/PlazaFloorPatterns";
 import { PlazaZoneArchitectureSvg } from "../floor/PlazaZoneArchitectureSvg";
 import type { PlazaArchitectureSeatPoint } from "../floor/PlazaZoneArchitectureSvg";
@@ -53,8 +53,14 @@ const STAGE_THEME_BACKDROP_URLS: Readonly<Record<PlazaStageThemeId, string>> = O
 });
 
 const FOCUS = "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)]";
-const ICON_BOX = "inline-flex size-11 shrink-0 items-center justify-center rounded-[var(--site-control-radius,0.625rem)] border border-line-strong bg-canvas text-fg-2 transition-colors duration-150 group-hover:border-accent group-hover:bg-card group-hover:text-fg motion-reduce:transition-none";
-const CAPTION = "max-w-20 truncate text-xs font-medium leading-4 text-fg-2 [paint-order:stroke_fill] [-webkit-text-stroke:2px_var(--color-canvas)] group-hover:text-fg";
+const ICON_BOX = "relative inline-flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-[var(--site-control-radius,0.625rem)] border border-line-strong bg-canvas text-fg-2 transition-colors duration-150 group-hover:border-accent group-hover:bg-card group-hover:text-fg motion-reduce:transition-none";
+const CAPTION = "max-w-20 truncate rounded-md bg-canvas/90 px-1.5 py-0.5 text-[11px] font-semibold leading-3.5 text-fg group-hover:text-accent";
+
+const LIGHTING_MURAL_FILTER: Readonly<Record<PlazaLightingId, string>> = Object.freeze({
+  daylight: "brightness(1.02) saturate(1.04)",
+  golden: "sepia(0.16) saturate(1.12) brightness(0.96)",
+  night: "brightness(0.75) contrast(1.06)",
+});
 
 /** 바탕 무늬 한 장. 선·점 색은 글자 색을 아주 옅게(테마를 따라간다). */
 function StageBackdrop({ pattern, width, height }: { readonly pattern: PlazaStagePattern; readonly width: number; readonly height: number }) {
@@ -165,8 +171,8 @@ export const PlazaVirtualWorldLayer = memo(function PlazaVirtualWorldLayer({
           className="pointer-events-none absolute inset-0 overflow-hidden"
         >
           <div
-            className="absolute inset-0 bg-cover bg-center opacity-[0.34] [forced-colors:hidden]"
-            style={{ backgroundImage: `url('${backdropUrl}')` }}
+            className="absolute inset-0 bg-cover bg-center opacity-[0.42] [forced-colors:hidden]"
+            style={{ backgroundImage: `url('${backdropUrl}')`, filter: LIGHTING_MURAL_FILTER[lightingId] }}
           />
           {world.zones.map((zone) => {
             const roomArt = PLAZA_ZONE_ROOM_ART[zone.id];
@@ -175,17 +181,26 @@ export const PlazaVirtualWorldLayer = memo(function PlazaVirtualWorldLayer({
               <div
                 key={`room-mural-${zone.id}`}
                 data-plaza-room-mural={zone.id}
-                className={`absolute overflow-hidden rounded-[10px] bg-cover bg-center [forced-colors:hidden] ${
-                  active ? "opacity-[0.54]" : "opacity-[0.42]"
+                className={`absolute overflow-hidden rounded-[10px] bg-cover bg-center transition-opacity duration-200 motion-reduce:transition-none [forced-colors:hidden] ${
+                  active ? "opacity-[0.94]" : "opacity-[0.82]"
                 }`}
                 style={{
-                  left: Math.round(zone.rect.x * scale),
-                  top: Math.round(zone.rect.y * scale),
-                  width: Math.round(zone.rect.w * scale),
-                  height: Math.round(zone.rect.h * scale),
+                  left: Math.round(zone.rect.x * scale) + 2,
+                  top: Math.round(zone.rect.y * scale) + 2,
+                  width: Math.max(0, Math.round(zone.rect.w * scale) - 4),
+                  height: Math.max(0, Math.round(zone.rect.h * scale) - 4),
                   backgroundImage: `url('${roomArt.src}')`,
+                  filter: LIGHTING_MURAL_FILTER[lightingId],
                 }}
-              />
+              >
+                <div
+                  className="absolute inset-0"
+                  style={{
+                    backgroundImage:
+                      "linear-gradient(180deg, color-mix(in oklch, var(--color-canvas) 74%, transparent) 0%, transparent 28%, transparent 74%, color-mix(in oklch, var(--color-canvas) 62%, transparent) 100%)",
+                  }}
+                />
+              </div>
             );
           })}
           <StageBackdrop pattern={theme.pattern} width={width} height={height} />
@@ -214,10 +229,24 @@ export const PlazaVirtualWorldLayer = memo(function PlazaVirtualWorldLayer({
           height: box.h,
           transform: `translate(${Math.round(landmark.x * scale - box.w / 2)}px, ${Math.round(landmark.y * scale - box.h / 2)}px)`,
         };
+        const landmarkArtUrl = PLAZA_LANDMARK_ART_URLS[landmark.id];
         const body = (
           <>
             <span aria-hidden="true" className={ICON_BOX}>
-              {isStudio ? <PlazaLandmarkMiniatureSvg id={landmark.id} /> : <Icon size={18} strokeWidth={1.5} />}
+              {isStudio ? (
+                <>
+                  <span
+                    data-plaza-landmark-art={landmark.id}
+                    className="absolute inset-0 bg-cover bg-center [forced-colors:hidden]"
+                    style={{ backgroundImage: `url('${landmarkArtUrl}')` }}
+                  />
+                  <span className="hidden [forced-colors:inline]">
+                    <PlazaLandmarkMiniatureSvg id={landmark.id} />
+                  </span>
+                </>
+              ) : (
+                <Icon size={18} strokeWidth={1.5} />
+              )}
             </span>
             {portrait ? null : (
               <span aria-hidden="true" className={CAPTION}>

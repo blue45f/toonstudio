@@ -20,15 +20,21 @@ import {
   studioRetouchSourceDimensions,
   type StudioRetouchBrowserOptions,
 } from "./retouch-browser";
+import { getRetouchPressure, retouchPressureWeights } from "./retouch-pressure";
 import { getStudioSmudgeStrokeMixOptions, smudgeStrokeImage } from "./smudge-browser";
 
 import type { SelPoint } from "../studio-selection-tools";
 import type { DodgeBurnMode, DodgeBurnRange, DodgeBurnSpongeMode } from "./dodge-burn";
+import type { RetouchDabWeights } from "./retouch-dab-path";
+import type { StudioRasterRetouchNormalizedPoint as StrokePoint } from "./retouch-raster-gesture";
 import type { RetouchLiveTool } from "./retouch-live-protocol";
 import type { SmudgePixelPoint } from "./smudge-path";
 
 /** 패널이 고른 값. radius 는 문서에서 보이는 픽셀, strength·wetness·pickup·exposure 는 0~100 이다. */
-export type RetouchStrokeSettings =
+export type RetouchStrokeSettings = {
+  /** 작가가 펜에 맞춰 고른 필압 곡선의 지수. 없으면 1. */
+  readonly pressureCurve?: number;
+} & (
   | { readonly tool: "smudge"; readonly radius: number; readonly strength: number }
   | {
       readonly tool: "dodge-burn"; readonly radius: number; readonly hardness: number; readonly exposure: number;
@@ -37,7 +43,8 @@ export type RetouchStrokeSettings =
   | {
       readonly tool: "wet-mix"; readonly radius: number; readonly hardness: number; readonly strength: number;
       readonly wetness: number; readonly pickup: number; readonly color: string;
-    };
+    }
+);
 
 export type RetouchStrokeToolId = RetouchStrokeSettings["tool"];
 
@@ -50,16 +57,20 @@ export interface RetouchStrokeTarget {
 }
 
 export interface HeldRetouchTool {
+  /** 펜 필압이 도장의 크기와 세기에 하는 일. */
+  readonly weigh: (pressure: number | undefined) => RetouchDabWeights;
   /** 문서에서 shownWidth 로 보이는 그림의 원래 폭이 naturalWidth 일 때의 커널 설정. */
   readonly live: (shownWidth: number, naturalWidth: number) => RetouchLiveTool;
   /** 그림에 획을 처음부터 그린 새 그림(data URL). 바뀐 것이 없으면 받은 src 를 그대로 돌려준다. */
-  readonly render: (target: RetouchStrokeTarget, points: readonly SelPoint[], signal: AbortSignal) => Promise<string>;
+  readonly render: (target: RetouchStrokeTarget, points: readonly StrokePoint[], signal: AbortSignal) => Promise<string>;
 }
+
+type WeightedPoint = SelPoint & RetouchDabWeights;
 
 /** 획이 닿는 네모만 Worker로 보내고, 돌아온 픽셀을 그 자리에 붙인다. */
 async function renderInRegion<Settings extends { readonly radiusPx: number }>(
   target: RetouchStrokeTarget,
-  points: readonly SelPoint[],
+  points: readonly WeightedPoint[],
   signal: AbortSignal,
   settingsFor: (naturalWidth: number) => Settings,
   run: (
@@ -73,7 +84,7 @@ async function renderInRegion<Settings extends { readonly radiusPx: number }>(
   const settings = settingsFor(width);
   const pixelPoints = points.map((point) => {
     const own = flipNormalizedPoint(point, target.flipped ?? false, target.flippedY ?? false);
-    return { x: own.x * width, y: own.y * height };
+    return { ...point, x: own.x * width, y: own.y * height };
   });
   const region = planStudioRasterRetouchRegion(pixelPoints, settings.radiusPx, width, height);
   if (!region) return target.src;
@@ -96,13 +107,18 @@ async function renderInRegion<Settings extends { readonly radiusPx: number }>(
 export function holdRetouchTool(settings: RetouchStrokeSettings): HeldRetouchTool {
   const radiusPx = (shownWidth: number, naturalWidth: number) =>
     Math.max(1, (settings.radius / Math.max(1, shownWidth)) * naturalWidth);
+  const weigh = retouchPressureWeights(getRetouchPressure(settings.tool), settings.pressureCurve);
+  // 마우스와 손가락으로 그은 획은 받은 점을 그대로 넘긴다.
+  const weighted = (points: readonly StrokePoint[]): readonly WeightedPoint[] =>
+    points.some(({ pressure }) => pressure !== undefined) ? points.map(({ x, y, pressure }) => ({ x, y, ...weigh(pressure) })) : points;
   if (settings.tool === "smudge") {
     const options = getStudioSmudgeStrokeMixOptions();
     const strength = settings.strength / 100;
     return {
+      weigh,
       live: (shownWidth, naturalWidth) => ({ kind: "smudge", radiusPx: radiusPx(shownWidth, naturalWidth), strength, options }),
       render: (target, points, signal) => smudgeStrokeImage(
-        target.src, points, settings.radius / Math.max(1, target.width), strength,
+        target.src, weighted(points), settings.radius / Math.max(1, target.width), strength,
         { flipX: target.flipped, flipY: target.flippedY, signal, ...options },
       ),
     };
@@ -112,9 +128,10 @@ export function holdRetouchTool(settings: RetouchStrokeSettings): HeldRetouchToo
     const kernel = (shownWidth: number, naturalWidth: number) =>
       ({ radiusPx: radiusPx(shownWidth, naturalWidth), hardness, exposure, mode, range, sponge });
     return {
+      weigh,
       live: (shownWidth, naturalWidth) => ({ kind: "dodge-burn", settings: kernel(shownWidth, naturalWidth) }),
       render: (target, points, signal) =>
-        renderInRegion(target, points, signal, (naturalWidth) => kernel(target.width, naturalWidth), runStudioDodgeBurnRetouch),
+        renderInRegion(target, weighted(points), signal, (naturalWidth) => kernel(target.width, naturalWidth), runStudioDodgeBurnRetouch),
     };
   }
   const { hardness, strength, wetness, pickup, color } = settings;
@@ -126,8 +143,9 @@ export function holdRetouchTool(settings: RetouchStrokeSettings): HeldRetouchToo
   };
   const kernel = (shownWidth: number, naturalWidth: number) => ({ ...mix, radiusPx: radiusPx(shownWidth, naturalWidth) });
   return {
+    weigh,
     live: (shownWidth, naturalWidth) => ({ kind: "wet-mix", settings: kernel(shownWidth, naturalWidth) }),
     render: (target, points, signal) =>
-      renderInRegion(target, points, signal, (naturalWidth) => kernel(target.width, naturalWidth), runStudioWetMixRetouch),
+      renderInRegion(target, weighted(points), signal, (naturalWidth) => kernel(target.width, naturalWidth), runStudioWetMixRetouch),
   };
 }

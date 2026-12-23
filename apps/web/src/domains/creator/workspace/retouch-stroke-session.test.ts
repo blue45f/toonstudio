@@ -108,6 +108,52 @@ describe("긋는 동안 이어서 계산하는 리터치 획", () => {
     });
   });
 
+  describe("도장마다 크기와 세기가 다른 획", () => {
+    const dodge: DodgeBurnSettings = { radiusPx: 12, hardness: 0.4, exposure: 40, mode: "burn", range: "midtones", sponge: "saturate" };
+    type Brush = (data: Uint8ClampedArray, radius: number, strength: number) => RetouchStrokeSession;
+    const brushes: readonly (readonly [string, Brush])[] = [
+      ["문지르기", (data, radius, strength) => createSmudgeStrokeSession(data, W, H, 12 * radius, 0.5 * strength, {})],
+      ["물감처럼 문지르기", (data, radius, strength) => createSmudgeStrokeSession(data, W, H, 12 * radius, 0.5 * strength, { mixModel: "pigment", hardness: 0.6 })],
+      ["닷지/번", (data, radius, strength) => createDodgeBurnStrokeSession(data, W, H, { ...dodge, radiusPx: 12 * radius, exposure: 40 * strength })],
+      ["혼색", (data, radius, strength) => createWetMixStrokeSession(data, W, H, { ...wetMix[1]![1], radiusPx: 12 * radius, strength: 0.6 * strength, blur: 0.5 * strength })],
+    ];
+    const drawn = (brush: Brush, points: readonly SmudgePixelPoint[], radius = 1, strength = 1) => {
+      const data = ground();
+      drive(brush(data, radius, strength), points, points.length);
+      return data;
+    };
+    const evenly = (weight: { readonly size?: number; readonly strength?: number }) => wander(70, 5).map((point) => ({ ...point, ...weight }));
+
+    it.each(brushes)("%s: 세기를 고르게 절반으로 누른 획은 세기가 절반인 붓의 획과 같다", (_name, brush) => {
+      expect(drawn(brush, evenly({ strength: 0.5 }))).toEqual(drawn(brush, wander(70, 5), 1, 0.5));
+      expect(drawn(brush, evenly({ strength: 1, size: 1 }))).toEqual(drawn(brush, wander(70, 5)));
+    });
+
+    // 혼색은 손의 빠르기를 고른 붓 크기로 재므로, 크기만 줄인 획이 작은 붓의 획과 똑같지는 않다.
+    it.each(brushes.slice(0, 3))("%s: 크기를 고르게 절반으로 누른 획은 반경이 절반인 붓의 획과 같다", (_name, brush) => {
+      expect(drawn(brush, evenly({ size: 0.5 }))).toEqual(drawn(brush, wander(70, 5), 0.5));
+    });
+
+    it("혼색: 크기를 줄이면 칠하는 폭이 그만큼 준다", () => {
+      const height = (size: number) => {
+        const data = drawn(brushes[3]![1], straight.map((point) => ({ ...point, size }))), before = ground();
+        const rows = Array.from({ length: H }, (_, y) => y).filter((y) => data.subarray(y * W * 4, (y + 1) * W * 4).some((value, at) => value !== before[y * W * 4 + at]));
+        return rows.at(-1)! - rows[0]! + 1;
+      };
+      expect(height(1)).toBeGreaterThan(20);
+      expect(height(0.5)).toBeLessThanOrEqual(Math.ceil(height(1) / 2) + 1);
+    });
+
+    it.each(brushes)("%s: 긋는 사이 크기와 세기가 바뀌어도, 나눠 넣은 결과가 같고 바뀐 네모 밖은 그대로다", (_name, brush) => {
+      const points = wander(70, 5).map((point, index) => ({ ...point, size: 0.2 + (index * 7 % 9) / 10, strength: (index * 5 % 11) / 10 }));
+      const whole = drawn(brush, points), live = ground();
+      const rects = drive(brush(live, 1, 1), points, 1);
+      expect(live).toEqual(whole);
+      expect(whole).not.toEqual(drawn(brush, wander(70, 5)));
+      expect(changedOutside(ground(), live, rects)).toBe(0);
+    });
+  });
+
   it("긋는 동안에는 도장 수의 상한을 따로 정할 수 있다: 긴 획이 중간에서 끊기지 않는다", () => {
     const long = Array.from({ length: 2600 }, (_, index) => ({ x: 20 + (index % 180), y: 20 + Math.floor(index / 180) * 7 }));
     const tiny: WetMixSettings = { ...base, radiusPx: 2 };

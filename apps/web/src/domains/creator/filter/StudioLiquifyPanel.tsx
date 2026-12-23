@@ -25,7 +25,6 @@ import { STUDIO_LIQUIFY_STROKE_DYNAMICS_I18N_KO } from "../liquify/studio-liquif
 import {
   LIQUIFY_DISTORTION_RANGE,
   LIQUIFY_HARDNESS_RANGE,
-  LIQUIFY_MIN_RADIUS_RANGE,
   LIQUIFY_MOMENTUM_RANGE,
   LIQUIFY_RADIUS_RANGE,
   LIQUIFY_STABILIZER_RANGE,
@@ -37,6 +36,7 @@ import { StudioPanelChip, StudioSliderRow, StudioToggleChip } from "../studio-pa
 import { studioRetouchToolHelp } from "../workspace/retouch-help";
 import { useStudioInspectorRevealWhenActive } from "../inspector/inspector-focus-effect";
 import { StudioRetouchQuickGuide } from "../StudioRetouchQuickGuide";
+import { StudioRetouchPressureControls } from "../workspace/StudioRetouchPressureControls";
 
 import type { LucideIcon } from "lucide-react";
 import type { ReactElement } from "react";
@@ -129,7 +129,7 @@ export type StudioLiquifyPanelProps = {
   strength: number;
   /** 생략하면 기존 호환 동작인 Push. */
   mode?: StudioLiquifyMode;
-  /** 스트로크 커밋(변위 필드 렌더) 진행 중. */
+  /** 뗀 획을 저장하는 중. */
   busy?: boolean;
   /** 문서 잠금 등 상위 게이트 — 제공되면 패널 전체를 잠그고 복구 안내를 표시한다. */
   disabled?: boolean;
@@ -145,15 +145,9 @@ export type StudioLiquifyPanelProps = {
   onMomentumChange?: (value: number) => void;
   /** 아래 고급 props는 연결된 항목만 점진적으로 노출한다. */
   hardness?: number;
-  minimumRadius?: number;
   stabilizer?: number;
-  pressureAffectsRadius?: boolean;
-  pressureAffectsStrength?: boolean;
   onHardnessChange?: (value: number) => void;
-  onMinimumRadiusChange?: (value: number) => void;
   onStabilizerChange?: (value: number) => void;
-  onTogglePressureRadius?: () => void;
-  onTogglePressureStrength?: () => void;
   /** 누적 displacement 세션이 준비된 호출부에서만 제공한다. */
   onReconstruct?: () => void;
   onSmooth?: () => void;
@@ -179,15 +173,9 @@ export function StudioLiquifyPanel({
   onDistortionChange,
   onMomentumChange,
   hardness = 50,
-  minimumRadius = 20,
   stabilizer = 0,
-  pressureAffectsRadius = false,
-  pressureAffectsStrength = false,
   onHardnessChange,
-  onMinimumRadiusChange,
   onStabilizerChange,
-  onTogglePressureRadius,
-  onTogglePressureStrength,
   onReconstruct,
   onSmooth,
   adjustPercent = 100,
@@ -199,19 +187,14 @@ export function StudioLiquifyPanel({
   useStudioInspectorRevealWhenActive(active, panelRef);
   const t = useT();
   const help = studioRetouchToolHelp("liquify");
-  const locked = busy || disabled;
+  // 획은 줄을 서서 저장된다. 그동안에도 다음 획을 고를 수 있고, 저장된 변형을 고치는 것만 기다린다.
+  const refineLocked = busy || disabled;
   const safeMode = normalizeStudioLiquifyMode(mode);
   const current =
     LIQUIFY_MODE_PRESENTATIONS.find((presentation) => presentation.mode === safeMode) ??
     LIQUIFY_MODE_PRESENTATIONS[0]!;
   const CurrentIcon = current.icon;
-  const hasAdvancedControls = Boolean(
-    onHardnessChange
-    || onMinimumRadiusChange
-    || onStabilizerChange
-    || onTogglePressureRadius
-    || onTogglePressureStrength
-  );
+  const hasAdvancedControls = Boolean(onHardnessChange || onStabilizerChange);
 
   return (
     <section
@@ -239,7 +222,7 @@ export function StudioLiquifyPanel({
       </div>
 
       {onModeChange ? (
-        <fieldset disabled={locked} className="min-w-0">
+        <fieldset disabled={disabled} className="min-w-0">
           <legend className="mb-1.5 text-xs font-medium text-fg-3">왜곡 방식</legend>
           <div className="flex flex-wrap gap-1.5">
             {LIQUIFY_MODE_PRESENTATIONS.map((presentation) => {
@@ -248,7 +231,7 @@ export function StudioLiquifyPanel({
                 <StudioPanelChip
                   key={presentation.mode}
                   active={safeMode === presentation.mode}
-                  disabled={locked}
+                  disabled={disabled}
                   onClick={() => onModeChange(presentation.mode)}
                   title={presentation.description}
                 >
@@ -265,7 +248,7 @@ export function StudioLiquifyPanel({
 
       <StudioToggleChip
         active={active}
-        disabled={locked}
+        disabled={disabled}
         onClick={onToggleActive}
         aria-label={`${current.action} ${active ? "끄기" : "켜기"}`}
         title={`${current.description} 결과는 손을 뗄 때 한 번에 반영돼요.`}
@@ -283,7 +266,7 @@ export function StudioLiquifyPanel({
         step={LIQUIFY_RADIUS_RANGE.step}
         value={radius}
         onChange={onRadiusChange}
-        disabled={locked}
+        disabled={disabled}
         readout={`${radius}px`}
       />
 
@@ -294,9 +277,11 @@ export function StudioLiquifyPanel({
         step={LIQUIFY_STRENGTH_RANGE.step}
         value={strength}
         onChange={onStrengthChange}
-        disabled={locked}
+        disabled={disabled}
         readout={`${strength}%`}
       />
+
+      <StudioRetouchPressureControls tool="liquify" disabled={disabled} />
 
       {onDistortionChange ? (
         <StudioSliderRow
@@ -306,7 +291,7 @@ export function StudioLiquifyPanel({
           step={LIQUIFY_DISTORTION_RANGE.step}
           value={distortion}
           onChange={onDistortionChange}
-          disabled={locked}
+          disabled={disabled}
           readout={`${distortion}%`}
         />
       ) : null}
@@ -319,7 +304,7 @@ export function StudioLiquifyPanel({
           step={LIQUIFY_MOMENTUM_RANGE.step}
           value={momentum}
           onChange={onMomentumChange}
-          disabled={locked}
+          disabled={disabled}
           readout={`${momentum}%`}
         />
       ) : null}
@@ -338,7 +323,7 @@ export function StudioLiquifyPanel({
           <div className="flex flex-wrap gap-1.5">
             {onReconstruct ? (
               <StudioPanelChip
-                disabled={locked}
+                disabled={refineLocked}
                 onClick={onReconstruct}
                 title={t(
                   "studio.liquifyRefine.reconstructHint",
@@ -351,7 +336,7 @@ export function StudioLiquifyPanel({
             ) : null}
             {onSmooth ? (
               <StudioPanelChip
-                disabled={locked}
+                disabled={refineLocked}
                 onClick={onSmooth}
                 title={t(
                   "studio.liquifyRefine.smoothHint",
@@ -373,7 +358,7 @@ export function StudioLiquifyPanel({
                 value={adjustPercent}
                 onChange={() => undefined}
                 onCommit={onAdjust}
-                disabled={locked}
+                disabled={refineLocked}
                 formatReadout={(draft) => `${draft}%`}
               />
               <p className="mt-1 text-xs leading-relaxed text-fg-3 text-pretty">
@@ -391,11 +376,11 @@ export function StudioLiquifyPanel({
               <SlidersHorizontal className="size-3.5" aria-hidden />
               세부 조절
             </span>
-            <span className="text-xs font-normal text-fg-3 group-open:hidden">경도 · 필압</span>
+            <span className="text-xs font-normal text-fg-3 group-open:hidden">경도 · 안정화</span>
             <span className="hidden text-xs font-normal text-fg-3 group-open:inline">접기</span>
           </summary>
 
-          <fieldset disabled={locked} className="mt-1.5 space-y-2.5 px-1 pb-0.5">
+          <fieldset disabled={disabled} className="mt-1.5 space-y-2.5 px-1 pb-0.5">
             <legend className="sr-only">리퀴파이 세부 조절</legend>
             {onHardnessChange ? (
               <StudioSliderRow
@@ -405,7 +390,7 @@ export function StudioLiquifyPanel({
                 step={LIQUIFY_HARDNESS_RANGE.step}
                 value={hardness}
                 onChange={onHardnessChange}
-                disabled={locked}
+                disabled={disabled}
                 readout={`${hardness}%`}
               />
             ) : null}
@@ -418,51 +403,8 @@ export function StudioLiquifyPanel({
                 step={LIQUIFY_STABILIZER_RANGE.step}
                 value={stabilizer}
                 onChange={onStabilizerChange}
-                disabled={locked}
+                disabled={disabled}
                 readout={`${stabilizer}%`}
-              />
-            ) : null}
-
-            {onTogglePressureRadius || onTogglePressureStrength ? (
-              <div>
-                <p className="mb-1.5 text-xs font-medium text-fg-3">펜 필압</p>
-                <div className="flex flex-wrap gap-1.5">
-                  {onTogglePressureRadius ? (
-                    <StudioToggleChip
-                      active={pressureAffectsRadius}
-                      disabled={locked}
-                      onClick={onTogglePressureRadius}
-                      aria-label={`필압으로 크기 조절 ${pressureAffectsRadius ? "끄기" : "켜기"}`}
-                      title="펜을 세게 누를수록 브러시 반경이 커져요."
-                    >
-                      크기
-                    </StudioToggleChip>
-                  ) : null}
-                  {onTogglePressureStrength ? (
-                    <StudioToggleChip
-                      active={pressureAffectsStrength}
-                      disabled={locked}
-                      onClick={onTogglePressureStrength}
-                      aria-label={`필압으로 강도 조절 ${pressureAffectsStrength ? "끄기" : "켜기"}`}
-                      title="펜을 세게 누를수록 왜곡 강도가 커져요."
-                    >
-                      늘림 강도
-                    </StudioToggleChip>
-                  ) : null}
-                </div>
-              </div>
-            ) : null}
-
-            {onMinimumRadiusChange ? (
-              <StudioSliderRow
-                label="최소 크기"
-                min={LIQUIFY_MIN_RADIUS_RANGE.min}
-                max={LIQUIFY_MIN_RADIUS_RANGE.max}
-                step={LIQUIFY_MIN_RADIUS_RANGE.step}
-                value={minimumRadius}
-                onChange={onMinimumRadiusChange}
-                disabled={locked || !pressureAffectsRadius}
-                readout={`${minimumRadius}%`}
               />
             ) : null}
           </fieldset>

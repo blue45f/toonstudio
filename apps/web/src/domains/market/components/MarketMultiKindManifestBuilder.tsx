@@ -61,7 +61,7 @@ export function MarketMultiKindManifestBuilder({
   );
   const [tagsRaw, setTagsRaw] = useState("웹툰, 노을, 채색");
   const [license, setLicense] =
-    useState<CreatorMarketplaceResourceLicense>("toonspectrum-standard");
+    useState<CreatorMarketplaceResourceLicense>("toonstudio-standard");
   const [attributionText, setAttributionText] = useState("");
   const [containsAi, setContainsAi] = useState(false);
   const [origin, setOrigin] = useState<"original" | "permissive">("original");
@@ -74,7 +74,7 @@ export function MarketMultiKindManifestBuilder({
 
   // Kind-specific visual state
   const [swatches, setSwatches] = useState<string[]>(DEFAULT_MANIFEST_BUILDER_SWATCHES);
-  const [newSwatch, setNewSwatch] = useState("#7950f2");
+  const [newSwatch, setNewSwatch] = useState("#1f4435");
   const [filterEngine, setFilterEngine] = useState("color-grade");
   const [filterStrength, setFilterStrength] = useState(72);
   const [filterWarmth, setFilterWarmth] = useState(18);
@@ -114,9 +114,12 @@ export function MarketMultiKindManifestBuilder({
     });
   };
 
+  const isStandardLicense = (value: CreatorMarketplaceResourceLicense) =>
+    value === "toonstudio-standard" || value === "toonspectrum-standard";
+
   const handleOriginChange = (nextOrigin: "original" | "permissive") => {
     setOrigin(nextOrigin);
-    if (nextOrigin === "permissive" && license === "toonspectrum-standard") {
+    if (nextOrigin === "permissive" && isStandardLicense(license)) {
       setLicense("cc0-1.0");
     }
   };
@@ -202,14 +205,14 @@ export function MarketMultiKindManifestBuilder({
     >
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-4">
         <div>
-          <p className="eyebrow text-accent">7-KIND VISUAL MANIFEST BUILDER</p>
-          <h2 id="market-multikind-builder-heading" className="mt-1 text-lg font-bold text-fg">
-            {t("7종 리소스 시각 명세서(Manifest) 빌더", "7-Kind visual manifest builder")}
+          <p className="eyebrow text-accent">{t("7종 소재 구성 도우미", "7-KIND VISUAL BUILDER")}</p>
+          <h2 id="market-multikind-builder-heading" className="mt-1 text-lg font-bold text-fg [word-break:keep-all]">
+            {t("7종 소재 시각 구성 빌더", "7-Kind visual asset builder")}
           </h2>
-          <p className="mt-1 max-w-2xl text-xs leading-relaxed text-fg-2">
+          <p className="mt-1 max-w-2xl text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
             {t(
-              "브러시뿐만 아니라 팔레트·필터·템플릿·2D 소재·3D 배경·3D 오브젝트까지 Studio 런타임 계약을 만족하는 공개 manifest JSON을 시각 폼으로 즉시 생성하고 카드 모습을 미리 확인해요.",
-              "Visually author contract-valid public manifests across all 7 marketplace resource kinds with live card preview.",
+              "브러시·팔레트·필터·템플릿·2D 소재·3D 배경·3D 오브젝트까지 Studio 규격에 맞는 공개 명세서 JSON을 화면에서 바로 만들고 카드 모습을 확인해요.",
+              "Visually build contract-valid public specs across all 7 marketplace resource kinds with live card preview.",
             )}
           </p>
         </div>
@@ -217,7 +220,7 @@ export function MarketMultiKindManifestBuilder({
           type="button"
           aria-expanded={qualityOpen}
           onClick={() => setQualityOpen((prev) => !prev)}
-          className={buttonClass({ variant: "outline", size: "sm", className: "gap-1.5" })}
+          className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5" })}
         >
           <Compass className="size-3.5 text-accent" aria-hidden="true" />
           {qualityOpen
@@ -242,7 +245,7 @@ export function MarketMultiKindManifestBuilder({
               aria-pressed={active}
               onClick={() => handleSelectKind(meta.kind)}
               className={cn(
-                "inline-flex min-h-9 items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors",
+                "inline-flex min-h-11 items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors motion-reduce:transition-none [word-break:keep-all]",
                 active
                   ? "border-accent bg-accent text-on-accent"
                   : "border-line bg-panel text-fg-2 hover:border-accent/40 hover:text-fg",
@@ -264,7 +267,7 @@ export function MarketMultiKindManifestBuilder({
                 value={builderName}
                 onChange={(event) => setBuilderName(event.target.value)}
                 maxLength={80}
-                className="mt-1 block h-9 w-full rounded-lg border border-line bg-panel px-3 text-xs text-fg"
+                className="mt-1 block min-h-11 w-full rounded-lg border border-line bg-panel px-3 text-base text-fg sm:text-xs"
               />
             </label>
             <label className="block text-xs font-semibold text-fg">
@@ -273,19 +276,19 @@ export function MarketMultiKindManifestBuilder({
                 value={slug}
                 onChange={(event) => setSlug(event.target.value)}
                 maxLength={64}
-                className="mt-1 block h-9 w-full rounded-lg border border-line bg-panel px-3 font-mono text-xs text-fg"
+                className="mt-1 block min-h-11 w-full rounded-lg border border-line bg-panel px-3 font-mono text-base text-fg sm:text-xs"
               />
             </label>
           </div>
 
           <div className="grid gap-3 sm:grid-cols-3">
             <label className="block text-xs font-semibold text-fg">
-              {t("빌더 릴리스 버전 (SemVer)", "Release SemVer")}
+              {t("릴리스 버전 (예: 1.0.0)", "Release version (e.g. 1.0.0)")}
               <input
                 value={version}
                 onChange={(event) => setVersion(event.target.value)}
                 placeholder="1.0.0"
-                className="mt-1 block h-9 w-full rounded-lg border border-line bg-panel px-3 font-mono text-xs text-fg"
+                className="mt-1 block min-h-11 w-full rounded-lg border border-line bg-panel px-3 font-mono text-base text-fg sm:text-xs"
               />
             </label>
             <label className="block text-xs font-semibold text-fg">
@@ -294,22 +297,23 @@ export function MarketMultiKindManifestBuilder({
                 value={minStudioVersion}
                 onChange={(event) => setMinStudioVersion(event.target.value)}
                 placeholder="1.0.0"
-                className="mt-1 block h-9 w-full rounded-lg border border-line bg-panel px-3 font-mono text-xs text-fg"
+                className="mt-1 block min-h-11 w-full rounded-lg border border-line bg-panel px-3 font-mono text-base text-fg sm:text-xs"
               />
             </label>
             <label className="block text-xs font-semibold text-fg">
               {t("빌더 사용권", "License")}
               <select
-                value={origin === "permissive" && license === "toonspectrum-standard" ? "cc0-1.0" : license}
+                value={origin === "permissive" && isStandardLicense(license) ? "cc0-1.0" : license}
                 onChange={(event) =>
                   setLicense(event.target.value as CreatorMarketplaceResourceLicense)
                 }
-                className="mt-1 block h-9 w-full rounded-lg border border-line bg-panel px-2.5 text-xs text-fg"
+                className="mt-1 block min-h-11 w-full rounded-lg border border-line bg-panel px-2.5 text-base text-fg sm:text-xs"
               >
-                {MARKET_LICENSES.filter(
-                  (item) =>
-                    !(origin === "permissive" && item.license === "toonspectrum-standard"),
-                ).map((item) => (
+                {MARKET_LICENSES.filter((item) => {
+                  if (item.license === "toonspectrum-standard") return false;
+                  if (origin === "permissive" && isStandardLicense(item.license)) return false;
+                  return true;
+                }).map((item) => (
                   <option key={item.license} value={item.license}>
                     {item.label}
                   </option>
@@ -479,20 +483,20 @@ export function MarketMultiKindManifestBuilder({
                   <input
                     type="color"
                     aria-label={t("추가할 스와치 색상 선택", "Pick swatch color")}
-                    value={/^#[0-9a-f]{6}$/iu.test(newSwatch) ? newSwatch : "#7950f2"}
+                    value={/^#[0-9a-f]{6}$/iu.test(newSwatch) ? newSwatch : "#1f4435"}
                     onChange={(event) => setNewSwatch(event.target.value.toLowerCase())}
-                    className="h-8 w-10 cursor-pointer rounded border border-line bg-card p-0.5"
+                    className="h-11 w-12 cursor-pointer rounded border border-line bg-card p-0.5"
                   />
                   <input
                     value={newSwatch}
                     onChange={(event) => setNewSwatch(event.target.value.toLowerCase())}
                     aria-label={t("추가할 스와치 HEX 코드", "New swatch HEX code")}
-                    className="h-8 w-28 rounded border border-line bg-card px-2 font-mono text-xs text-fg"
+                    className="min-h-11 w-28 rounded border border-line bg-card px-2 font-mono text-base text-fg sm:text-xs"
                   />
                   <button
                     type="button"
                     onClick={addSwatch}
-                    className={buttonClass({ variant: "outline", size: "sm", className: "min-h-8 gap-1 text-xs" })}
+                    className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1 text-xs" })}
                   >
                     <Plus className="size-3.5" aria-hidden="true" />
                     {t("색상 추가", "Add swatch")}
@@ -555,8 +559,11 @@ export function MarketMultiKindManifestBuilder({
                     min={1}
                     max={200}
                     value={brushSize}
-                    onChange={(event) => setBrushSize(Number(event.target.value) || 12)}
-                    className="mt-1 block h-8 w-full rounded border border-line bg-card px-2.5 font-mono text-xs text-fg"
+                    onChange={(event) => {
+                      const next = Number(event.target.value);
+                      setBrushSize(Number.isFinite(next) && next >= 1 ? Math.min(200, next) : 1);
+                    }}
+                    className="mt-1 block min-h-11 w-full rounded border border-line bg-card px-2.5 font-mono text-base text-fg tabular-nums sm:text-xs"
                   />
                 </label>
                 <label className="block text-xs font-semibold text-fg">
@@ -566,8 +573,11 @@ export function MarketMultiKindManifestBuilder({
                     min={0}
                     max={100}
                     value={brushSmoothing}
-                    onChange={(event) => setBrushSmoothing(Number(event.target.value) || 15)}
-                    className="mt-1 block h-8 w-full rounded border border-line bg-card px-2.5 font-mono text-xs text-fg"
+                    onChange={(event) => {
+                      const next = Number(event.target.value);
+                      setBrushSmoothing(Number.isFinite(next) ? Math.max(0, Math.min(100, next)) : 0);
+                    }}
+                    className="mt-1 block min-h-11 w-full rounded border border-line bg-card px-2.5 font-mono text-base text-fg tabular-nums sm:text-xs"
                   />
                 </label>
               </div>
@@ -602,8 +612,11 @@ export function MarketMultiKindManifestBuilder({
                       min={1}
                       max={5}
                       value={detailLevel}
-                      onChange={(event) => setDetailLevel(Number(event.target.value) || 2)}
-                      className="mt-1 block h-8 w-full rounded border border-line bg-card px-2.5 font-mono text-xs text-fg"
+                      onChange={(event) => {
+                        const next = Number(event.target.value);
+                        setDetailLevel(Number.isFinite(next) && next >= 1 ? Math.min(5, next) : 1);
+                      }}
+                      className="mt-1 block min-h-11 w-full rounded border border-line bg-card px-2.5 font-mono text-base text-fg tabular-nums sm:text-xs"
                     />
                   </label>
                 ) : null}
@@ -637,7 +650,7 @@ export function MarketMultiKindManifestBuilder({
               className={buttonClass({
                 variant: "solid",
                 size: "sm",
-                className: "gap-1.5 disabled:opacity-45",
+                className: "min-h-11 gap-1.5 disabled:opacity-45",
               })}
             >
               <Wand2 className="size-3.5" aria-hidden="true" />

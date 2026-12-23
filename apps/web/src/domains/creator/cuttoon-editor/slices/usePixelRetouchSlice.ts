@@ -9,6 +9,7 @@ import {
   yieldStudioPixelEditMainThread
 } from "../../studio-legacy-editor-runtime-helpers";
 import type { StudioLiquifyMode } from "../../filter/liquify-contract";
+import type { StudioLiquifyPointerSession } from "../../filter/liquify-pointer";
 import { flipNormalizedPoint } from "../../studio-magic-wand";
 import {
   loadStudioLiquifySessionCommitRuntime, loadStudioPixelEditBrushRuntime
@@ -28,11 +29,13 @@ import {
 } from "../../selection/studio-selection-frame-scale";
 import type { El, ImageEl } from "../../studio-element-model";
 import { studioLiquifySessionCanRefine } from "../../cuttoon-edit/studio-host-liquify-session-store";
+import type { StudioLiquifyDrawing } from "../../cuttoon-edit/studio-host-liquify-live";
 import type { StudioLiquifyCommitDeps } from "../../cuttoon-edit/studio-host-liquify-session-helpers";
 import type { StudioLiquifySessionRefineMode } from "../../liquify/studio-liquify-session-state";
+import { holdLiquifyPressure } from "../../liquify/studio-liquify-pressure";
 import type Konva from "konva";
 import {
-  runStudioLiquifyLivePreviewPump, runStudioLiquifyPointerSessionFinish,
+  runStudioLiquifyPointerSessionFinish,
   runStudioPendingPixelSelectionRasterGestureFinish, runStudioPendingRasterRetouchGestureFinish,
   runStudioPixelSelectionPointerSessionFinish
 } from "../../cuttoon-edit/studio-host-liquify-and-selection-pointer-helpers";
@@ -90,14 +93,13 @@ export function usePixelRetouchSlice({
   const { setTool, setSelectedId } = workspacePersistenceSlice;
   const {
     pendingPixelSelectionRasterGestureRef, pendingRasterRetouchGestureRef, pendingRasterRetouchTargetRef,
-    applyQueuedRasterRetouchReplayRef, announceDrawingShortcut, color, setPixelBusy
+    applyQueuedRasterRetouchReplayRef, announceDrawingShortcut, color, setPixelBusy, pressureCurve
   } = filterBrushStateSlice;
   const { stageRef, nodeRefsRef } = documentDropSlice;
   const {
     pixelSel, setPixelSel, pixelSelRef, pixelSelectionDocumentHistoryOwnsLatestEditRef, liquifyRadius,
     liquifyStrength, liquifyMode, liquifySessionStore,
-    liquifyDragRef, liquifyPreviewImageRef, liquifyPreviewBusyRef, liquifyPreviewPendingRef,
-    liquifyPreviewTokenRef, liquifyPreviewSourceRef, liquifyPointerGlobalEndRef, releaseLiquifyPointerCapture,
+    liquifyActive, liquifyDragRef, liquifyLiveRef, liquifyPointerGlobalEndRef, releaseLiquifyPointerCapture,
     gapPen, pixelBusy, smudgeActive, smudgeRadius, smudgeStrength, releasedStrokes, retouchLiveRef
   } = fillSelectionStateSlice;
   const {
@@ -391,7 +393,7 @@ export function usePixelRetouchSlice({
     elementsRef: activeElementsRef, surfaceReviewLocked: activeSurfaceReviewLocked,
     isLocked: (element) => isEffectivelyLocked(element, groups), captureMutationTicket: captureStudioMutationTicket,
     canApplyMutation: canApplyStudioMutation, isContentMutationLocked: isLatestLayerContentMutationLocked,
-    expectStudioRasterImagePresentation, radius: liquifyRadius, strength: liquifyStrength,
+    expectStudioRasterImagePresentation, radius: liquifyRadius, strength: liquifyStrength, pressure: holdLiquifyPressure(pressureCurve),
     sessionStore: liquifySessionStore, pageId: () => currentPageIdRef.current,
     reportFailure: (err) => setError(err instanceof Error ? err.message : t("studio.hostStatus.liquifyApplyFailed", "리퀴파이 적용에 실패했어요.")),
   });
@@ -403,47 +405,47 @@ export function usePixelRetouchSlice({
     points: readonly StudioRasterRetouchNormalizedPoint[],
     strokeMode: StudioLiquifyMode = liquifyMode,
     refinement?: StudioLiquifySessionRefineMode,
+    drawing: StudioLiquifyDrawing | null = null,
   ) {
     const held = liquifyCommitDeps();
+    let showing = drawing;
+    const stopShowing = () => { showing?.dropped(); showing = null; };
     await releasedStrokes.add("liquify", async (signal, entered) => {
       const { runStudioLiquifyRefinementCommit, runStudioLiquifyStrokeCommit } = await loadStudioLiquifySessionCommitRuntime();
       const before = activeElementsRef.current;
       let committed = false;
-      // 저장을 기다리는 동안 다시 그려진 문서 위에서 바꾼다.
+      // 저장을 기다리는 동안 다시 그려진 문서 위에서 바꾼다. 보이던 획은 문서가 새 그림을 그릴 때까지 남는다.
       const patchLatest: StudioLiquifyCommitDeps["patchEl"] = (id, patch) => {
+        showing?.beforeCommit();
         committed = forwardSlots.patchEl(id, patch);
         if (committed) entered();
+        if (committed && "src" in patch && patch.src) {
+          showing?.committed(patch.src);
+          showing?.done();
+          showing = null;
+        }
         return committed;
       };
       const deps: StudioLiquifyCommitDeps = { ...held, signal, patchEl: patchLatest };
       if (refinement) await runStudioLiquifyRefinementCommit(deps, elId, refinement);
       else await runStudioLiquifyStrokeCommit(deps, elId, points, strokeMode);
       if (committed) await untilStudioElementsRendered(activeElementsRef, before);
-    });
+    }, stopShowing).finally(stopShowing);
   }
 
-  function clearLiquifyLivePreview() {
-    liquifyPreviewTokenRef.current += 1;
-    liquifyPreviewPendingRef.current = false;
-    const node = liquifyPreviewImageRef.current;
-    if (node) {
-      node.visible(false);
-      node.image(undefined);
-      node.getLayer()?.batchDraw();
+  /** 리퀴파이 획을 그림의 제자리에 보여 준다. 아직 보이지 않으면 지나간 자리만 표시한다. */
+  function showLiquifyStroke(session: StudioLiquifyPointerSession) {
+    if (liquifyLiveRef.current?.update(session)) return;
+    const { frame, points } = session;
+    schedulePaintRetouchStrokePreview({ frame, points, radiusNorm: liquifyRadius / Math.max(1, frame.width) });
+  }
+  function beginLiquifyStroke(session: StudioLiquifyPointerSession) {
+    if (liquifyTarget?.id === session.elId) {
+      liquifyLiveRef.current?.begin(session, liquifyTarget, {
+        mode: session.mode, radius: liquifyRadius, strength: liquifyStrength, pressure: holdLiquifyPressure(pressureCurve),
+      });
     }
-  }
-
-  function scheduleLiquifyLivePreview() {
-    liquifyPreviewPendingRef.current = true;
-    if (liquifyPreviewBusyRef.current) return;
-    void pumpLiquifyLivePreview();
-  }
-
-  async function pumpLiquifyLivePreview() {
-    await runStudioLiquifyLivePreviewPump({
-      liquifyPreviewBusyRef, liquifyPreviewPendingRef, liquifyDragRef, activeElementsRef,
-      liquifyPreviewTokenRef, liquifyPreviewSourceRef, liquifyPreviewImageRef, liquifyRadius, liquifyStrength,
-    });
+    showLiquifyStroke(session);
   }
 
   function finishLiquifyPointerSession(
@@ -453,8 +455,8 @@ export function usePixelRetouchSlice({
   ): boolean {
     return runStudioLiquifyPointerSessionFinish({
       pointerEvent, cancelled, stage, liquifyDragRef, releaseCapture: releaseLiquifyPointerCapture,
-      clearStrokePreview: clearPaintRetouchStrokePreview, clearLivePreview: clearLiquifyLivePreview,
-      applyStroke: applyLiquifyStroke,
+      clearStrokePreview: clearPaintRetouchStrokePreview, display: liquifyLiveRef.current,
+      applyStroke: (elId, points, mode, drawing) => applyLiquifyStroke(elId, points, mode, undefined, drawing),
     });
   }
   liquifyPointerGlobalEndRef.current = (event, cancelled) =>
@@ -501,22 +503,21 @@ export function usePixelRetouchSlice({
 
   // ── 문지르기·닷지/번·혼색 획 ── 긋는 동안 문서에 보이고(retouchLiveRef), 떼면 보이던 그대로 차례대로 저장한다(획 1회 = 실행 취소 1단계).
   function retouchStrokeSettings(tool: RetouchStrokeToolId): RetouchStrokeSettings {
-    if (tool === "smudge") return { tool, radius: smudgeRadius, strength: smudgeStrength };
+    if (tool === "smudge") return { tool, pressureCurve, radius: smudgeRadius, strength: smudgeStrength };
     if (tool === "dodge-burn") {
       return {
-        tool, radius: dodgeBurnRadius, hardness: dodgeBurnHardness, exposure: dodgeBurnExposure,
+        tool, pressureCurve, radius: dodgeBurnRadius, hardness: dodgeBurnHardness, exposure: dodgeBurnExposure,
         mode: dodgeBurnMode, range: dodgeBurnRange, sponge: dodgeBurnSponge,
       };
     }
     return {
-      tool, radius: wetMixRadius, hardness: wetMixHardness, strength: wetMixStrength,
+      tool, pressureCurve, radius: wetMixRadius, hardness: wetMixHardness, strength: wetMixStrength,
       wetness: wetMixWetness, pickup: wetMixPickup, color,
     };
   }
-  const retouchTarget = (smudgeActive || dodgeBurnActive || wetMixActive)
-    && selected?.type === "image" && !selectedImageMutationLocked
-    ? selected
-    : null;
+  const pictureToBrush = selected?.type === "image" && !selectedImageMutationLocked ? selected : null;
+  const retouchTarget = smudgeActive || dodgeBurnActive || wetMixActive ? pictureToBrush : null;
+  const liquifyTarget = liquifyActive ? pictureToBrush : null;
   useEffect(() => {
     if (!retouchTarget) {
       retouchLiveRef.current?.close();
@@ -527,13 +528,27 @@ export function usePixelRetouchSlice({
       retouchLiveRef.current ??= createStudioRetouchLive({
         nodeOf: (elementId) => nodeRefsRef.current[elementId], onShown: hidePaintRetouchStrokeTrail,
       });
-      if (current) retouchLiveRef.current.prepare(retouchTarget);
+      if (current) retouchLiveRef.current.prepare(retouchTarget, wetMixActive);
     }, (error: unknown) => {
       // 긋는 동안 보여 주지 못할 뿐이다. 뗀 획을 저장할 때 다시 불러온다.
       console.error("Failed to load the live retouch display:", error);
     });
     return () => { current = false; };
-  }, [hidePaintRetouchStrokeTrail, nodeRefsRef, retouchLiveRef, retouchTarget]);
+  }, [hidePaintRetouchStrokeTrail, nodeRefsRef, retouchLiveRef, retouchTarget, wetMixActive]);
+  useEffect(() => {
+    if (!liquifyTarget) {
+      liquifyLiveRef.current?.close();
+      return undefined;
+    }
+    let current = true;
+    void loadStudioPixelEditBrushRuntime().then(({ createStudioLiquifyLive }) => {
+      liquifyLiveRef.current ??= createStudioLiquifyLive({
+        nodeOf: (elementId) => nodeRefsRef.current[elementId], onShown: hidePaintRetouchStrokeTrail,
+      });
+      if (current) liquifyLiveRef.current.prepare(liquifyTarget);
+    }, (error: unknown) => { console.error("Failed to load the live liquify display:", error); });
+    return () => { current = false; };
+  }, [hidePaintRetouchStrokeTrail, nodeRefsRef, liquifyLiveRef, liquifyTarget]);
 
   /** 펜을 댔다. 그림에 바로 보여 줄 수 없으면 지나간 자리만 표시한다. */
   function beginRetouchStroke(tool: RetouchStrokeToolId, session: StudioRetouchDragSession) {
@@ -663,7 +678,7 @@ export function usePixelRetouchSlice({
   forwardSlots.exitQuickMask = exitQuickMask;
   return {
     extractPixelSelectionToLayer, applyPixelSelectionContentTransform, applySelectionFrameScale,
-    applyContentAwareFill, canRefineLiquify, applyLiquifyStroke, scheduleLiquifyLivePreview,
+    applyContentAwareFill, canRefineLiquify, applyLiquifyStroke, beginLiquifyStroke, showLiquifyStroke,
     finishLiquifyPointerSession, finishPendingRasterRetouchGesture, finishPixelSelectionPointerSession,
     applySmudgeStroke, applyDodgeBurnStroke, refreshQuickMaskTint, enterQuickMask, exitQuickMask,
     commitQuickMask, invertQuickMask, applyWetMixStroke, beginRetouchStroke, bakeLayerMaskPaintStroke

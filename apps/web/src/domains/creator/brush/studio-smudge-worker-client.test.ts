@@ -346,6 +346,22 @@ describe("runStudioSmudgeWorker — 가장자리 단단함·색 섞기 방식", 
     expect(Object.keys(posted).toSorted()).toEqual([...LEGACY_KEYS, "hardness", "mixModel"].toSorted());
   });
 
+  it("펜 필압이 정한 점마다의 크기와 세기도 싣고, 없는 점은 예전 모양 그대로 보낸다", async () => {
+    const points = [{ x: 3, y: 4, size: 0.5, strength: 0.25 }, { x: 5, y: 5, strength: 1 }, { x: 8, y: 6 }];
+    expect((await postedRequest({ ...request(), points })).points).toEqual(points);
+    expect(Object.keys((await postedRequest(request())).points[0]!)).toEqual(["x", "y"]);
+    const { data, w, h, radiusPx, strength } = request();
+    expect((await runStudioSmudgeWorker({ ...request(), points }, { executionMode: "direct" })).data)
+      .toEqual(smudgeStroke(data, w, h, points, radiusPx, strength));
+  });
+
+  it.each([Number.NaN, -0.1, 1.5])("0..1 을 벗어난 크기나 세기 %s 는 거절한다", async (weight) => {
+    for (const key of ["size", "strength"] as const) {
+      await expect(runStudioSmudgeWorker({ ...request(), points: [{ x: 3, y: 4, [key]: weight }, { x: 8, y: 6 }] }, { executionMode: "direct" }))
+        .rejects.toThrow(/필압/u);
+    }
+  });
+
   it("단단함 0 과 rgb 방식도 값이 있으면 빠뜨리지 않는다", async () => {
     const posted = await postedRequest({ ...request(), hardness: 0, mixModel: "rgb" });
     expect(posted.hardness).toBe(0);

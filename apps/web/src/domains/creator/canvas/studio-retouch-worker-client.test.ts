@@ -267,6 +267,15 @@ describe("runStudioRetouchWorker", () => {
     },
   );
 
+  it.each(["dodge-burn", "wet-mix"] as const)("%s: 펜 필압이 정한 점마다의 크기와 세기가 Worker 를 거쳐도 남는다", async (kind) => {
+    const plain = request(kind);
+    const input = { ...request(kind), points: plain.points.map((point, index) => ({ ...point, size: 0.6 + index / 100, strength: 0.4 })) };
+    const expected = applyStudioRetouchWorkerRequest(structuredClone(input)).data;
+    const result = await runStudioRetouchWorker(input, { workerFactory: () => new ApplyingWorker() });
+    expect(result.data).toEqual(expected);
+    expect(result.data).not.toEqual(applyStudioRetouchWorkerRequest(plain).data);
+  });
+
   it("clones partial views before transfer and leaves unrelated backing bytes attached", async () => {
     const base = request();
     const backing = new ArrayBuffer(base.data.byteLength + 16);

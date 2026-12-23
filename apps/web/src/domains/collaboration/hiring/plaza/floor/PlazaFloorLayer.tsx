@@ -121,7 +121,12 @@ export function PlazaFloorLayer(props: PlazaFloorLayerProps) {
         const matchCount = selectedSlotId
           ? people.filter((person) => person.zone === zone.id && matchIds.has(person.id)).length
           : 0;
-        const roomy = startCap(world, zone.rect, scale) >= 96;
+        const zonePeopleCount = people.filter((person) => person.zone === zone.id).length;
+        const zoneHasTopNote = notes.some((item) => item.zone === zone.id);
+        const roomy = startCap(world, zone.rect, scale) >= 92;
+        const zoneMaxW = zoneHasTopNote
+          ? Math.max(NOTE_SIGN_RESERVE_PX, zone.rect.w * scale * 0.58)
+          : zone.rect.w * scale * 0.76;
         return (
           <button
             key={zone.id}
@@ -133,13 +138,13 @@ export function PlazaFloorLayer(props: PlazaFloorLayerProps) {
             style={{
               transform: `translate(${zone.rect.x * scale}px, ${zone.rect.y * scale}px)`,
               height: Math.max(44, FLOOR_SIGN_BAND * scale),
-              maxWidth: Math.min(signCap, Math.max(NOTE_SIGN_RESERVE_PX, zone.rect.w * scale * 0.55)),
+              maxWidth: Math.min(signCap, zoneMaxW),
             }}
           >
             {isStudio ? (
               <span
                 className={`inline-flex max-w-full items-center gap-1.5 rounded-lg border px-2 py-1 transition-colors duration-150 motion-reduce:transition-none ${
-                  active ? "border-accent bg-raised text-fg" : "border-line-strong bg-card text-fg"
+                  active ? "border-accent bg-raised text-fg" : "border-line-strong bg-card/95 text-fg"
                 }`}
               >
                 <span aria-hidden="true" className="h-3.5 w-1 shrink-0 rounded-full" style={{ backgroundColor: pigment }} />
@@ -148,6 +153,10 @@ export function PlazaFloorLayer(props: PlazaFloorLayerProps) {
                 {matchCount > 0 ? (
                   <span className="shrink-0 text-xs font-medium tabular-nums text-accent">
                     · {pc("zone.matches", { k: matchCount })}
+                  </span>
+                ) : zonePeopleCount > 0 ? (
+                  <span className="shrink-0 rounded-full bg-panel px-1.5 text-[11px] font-semibold tabular-nums text-fg-2">
+                    {zonePeopleCount}
                   </span>
                 ) : null}
               </span>
@@ -307,5 +316,5 @@ function startCap(world: FloorWorld, rect: FloorWorld["zones"][number]["rect"], 
   const start = defaultStart(world);
   const below = rect.y > start.y && rect.y - start.y <= FLOOR_GUTTER;
   if (!below || start.x <= rect.x || start.x >= rect.x + rect.w) return Number.POSITIVE_INFINITY;
-  return Math.max(48, (start.x - rect.x) * scale - 28);
+  return Math.max(56, (start.x - rect.x) * scale - 10);
 }

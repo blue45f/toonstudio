@@ -10,7 +10,6 @@ import {
   Link2,
   Settings2,
   Terminal,
-  Watch,
   type LucideIcon,
 } from "lucide-react";
 import { useCallback, useState, type ReactNode } from "react";
@@ -183,8 +182,8 @@ export function IntegrationsGuidePage() {
   );
   useMetaDescription(
     ko
-      ? "Claude Desktop·Cursor·Antigravity MCP 연동, 공식 toonstudio-creator 에이전트 스킬, CLI, 내 PC 유휴 GPU·Ollama 로컬 AI, 스마트워치·보조 기기, PSD·CLIP·GLB·VRM 규격을 안내합니다."
-      : "Connect Claude Desktop, Cursor and Antigravity via MCP, install toonstudio-creator Agent Skills, run local CLI and Ollama GPU workflows, pair devices/watch, and inspect file roundtrip specs.",
+      ? "Claude Desktop·Cursor·Antigravity MCP 연동, 공식 toonstudio-creator 에이전트 스킬, CLI, 내 PC 유휴 GPU·Ollama 로컬 AI, 발판 페달·게임패드·MIDI, PSD·CLIP·GLB·VRM 규격을 안내합니다."
+      : "Connect Claude Desktop, Cursor and Antigravity via MCP, install toonstudio-creator Agent Skills, run local CLI and Ollama GPU workflows, connect pedals, gamepads and MIDI, and inspect file roundtrip specs.",
   );
 
   const handleCopy = useCallback((id: string, text: string) => {
@@ -518,13 +517,6 @@ export function IntegrationsGuidePage() {
                   >
                     {ko ? "보조 기기 허브" : "Device hub"}
                     <ArrowRight size={15} aria-hidden="true" />
-                  </Link>
-                  <Link
-                    href="/watch"
-                    className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-line-strong bg-card px-4 py-2 text-sm font-semibold text-fg-2 hover:text-fg"
-                  >
-                    <Watch size={15} aria-hidden="true" />
-                    {ko ? "스마트워치 연동" : "Smartwatch"}
                   </Link>
                 </div>
               </div>

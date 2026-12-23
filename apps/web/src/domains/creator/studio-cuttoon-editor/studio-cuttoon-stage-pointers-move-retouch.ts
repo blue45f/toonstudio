@@ -10,16 +10,35 @@ import {
 import { studioLiquifyDragMinDistance } from "../filter/liquify-stroke-sampling";
 import { appendStudioRasterRetouchDragPoint } from "../render/studio-raster-retouch-stroke-sampling";
 import { isMeaningfulMarquee, normalizeMarqueeRect } from "../selection/selection";
+import { snapshotStudioStagePointerBatchMapper } from "../canvas/studio-stage-pointer-coordinate";
 import {
   appendBrushPointInPlace,
   canvasPointToNormalized,
   translateSelection,
   updateSelectionDrag,
   type SelectionFrame,
+  type SelPoint,
 } from "../studio-selection-tools";
+import { withPenPressure } from "../workspace/retouch-raster-gesture";
 import type { StudioKonvaEventLike } from "../canvas/studio-stage-handle-types";
 import type { StudioCuttoonStagePointersHost } from "./studio-cuttoon-stage-pointers-types";
 import type { StudioCuttoonStagePointersApi } from "./studio-cuttoon-stage-pointers-api";
+
+/** 이 이벤트가 알려 주는 포인터의 자리. 화면을 한 번 그리는 사이에 펜이 지나간 자리까지 차례대로 돌려준다. */
+function pointerSamples(e: StudioKonvaEventLike<MouseEvent | TouchEvent>): { readonly at: { x: number; y: number }; readonly event: PointerEvent }[] {
+  const stage = e.target.getStage();
+  const event = e.evt as PointerEvent;
+  const passed = event.getCoalescedEvents?.() ?? [];
+  if (stage && passed.length > 1) {
+    const mapper = snapshotStudioStagePointerBatchMapper(stage);
+    return passed.flatMap((sample) => {
+      const at = mapper.pointFor(sample);
+      return at ? [{ at, event: sample }] : [];
+    });
+  }
+  const at = stage?.getRelativePointerPosition();
+  return at ? [{ at, event }] : [];
+}
 
 /**
  * 픽셀 선택·리터치·마스크 드래그 및 호버 브러시 커서 갱신 분기를 처리한다.
@@ -62,9 +81,9 @@ export function handleStudioStagePointerRetouchAndCursorMove(
     scheduleHealCloneDragPreview,
     scheduleHistoryBrushDragPreview,
     scheduleLayerMaskDragPreview,
-    scheduleLiquifyLivePreview,
     scheduleMarqueeRect,
     schedulePaintRetouchStrokePreview,
+    showLiquifyStroke,
     schedulePixelDragPreview,
     scheduleQuickMaskDragPreview,
     scheduleQuickSelectionStrokeScan,
@@ -86,6 +105,15 @@ export function handleStudioStagePointerRetouchAndCursorMove(
     cursorNode.position(cursorPos);
     if (!cursorNode.visible()) cursorNode.visible(true);
     cursorNode.getLayer()?.batchDraw();
+  };
+
+  /** 포인터가 지나간 자리를 모두 획에 잇는다. 하나라도 이어졌으면 true. */
+  const follow = (frame: SelectionFrame, add: (point: SelPoint, event: PointerEvent) => boolean): boolean => {
+    let grew = false;
+    for (const { at, event } of pointerSamples(e)) {
+      if (add(canvasPointToNormalized(at.x, at.y, frame), event)) grew = true;
+    }
+    return grew;
   };
 
   if (pixelDragRef.current) {
@@ -148,12 +176,9 @@ export function handleStudioStagePointerRetouchAndCursorMove(
   const retouchDrag = smudgeDragRef.current ?? dodgeBurnDragRef.current ?? wetMixDragRef.current;
   if (retouchDrag) {
     moveBrushCircle(smudgeCursorRef);
-    const pos = e.target.getStage()?.getRelativePointerPosition();
-    if (pos) {
-      const next = canvasPointToNormalized(pos.x, pos.y, retouchDrag.frame);
-      if (appendStudioRasterRetouchDragPoint(retouchDrag.points, next, retouchDrag.radiusNorm)) {
-        schedulePaintRetouchStrokePreview(retouchDrag);
-      }
+    const { points, radiusNorm } = retouchDrag;
+    if (follow(retouchDrag.frame, (point, event) => appendStudioRasterRetouchDragPoint(points, withPenPressure(point, event), radiusNorm))) {
+      schedulePaintRetouchStrokePreview(retouchDrag);
     }
     return true;
   }
@@ -162,66 +187,38 @@ export function handleStudioStagePointerRetouchAndCursorMove(
     const pointerEvent = e.evt as PointerEvent;
     if (!isStudioLiquifyPointerOwner(liquifyDragRef.current, pointerEvent)) return true;
     moveBrushCircle(smudgeCursorRef);
-    const pos = e.target.getStage()?.getRelativePointerPosition();
-    if (pos) {
-      const session = liquifyDragRef.current;
-      const next = canvasPointToNormalized(pos.x, pos.y, session.frame);
-      const radiusNorm = liquifyRadius / Math.max(1, session.frame.width);
-      liquifyDragRef.current = appendStudioLiquifyPointerPoint(
-        session,
-        pointerEvent,
-        next,
-        studioLiquifyDragMinDistance(radiusNorm),
-      );
-      schedulePaintRetouchStrokePreview({
-        frame: session.frame,
-        radiusNorm,
-        points: liquifyDragRef.current.points,
-      });
-      scheduleLiquifyLivePreview();
+    const { frame } = liquifyDragRef.current;
+    const radiusNorm = liquifyRadius / Math.max(1, frame.width);
+    if (follow(frame, (point, event) => {
+      liquifyDragRef.current = appendStudioLiquifyPointerPoint(liquifyDragRef.current, event, point, studioLiquifyDragMinDistance(radiusNorm));
+      return true;
+    })) {
+      showLiquifyStroke(liquifyDragRef.current);
     }
     return true;
   }
 
   if (quickMaskDragRef.current) {
     moveBrushCircle(layerMaskCursorRef);
-    const pos = e.target.getStage()?.getRelativePointerPosition();
-    if (pos) {
-      const session = quickMaskDragRef.current;
-      const p = canvasPointToNormalized(pos.x, pos.y, session.frame);
-      const radiusNorm = quickMaskRadius / Math.max(1, session.frame.width);
-      if (appendBrushPointInPlace(session.points, p, radiusNorm)) {
-        scheduleQuickMaskDragPreview({ points: session.points });
-      }
-    }
+    const { frame, points } = quickMaskDragRef.current;
+    const radiusNorm = quickMaskRadius / Math.max(1, frame.width);
+    if (follow(frame, (point) => appendBrushPointInPlace(points, point, radiusNorm))) scheduleQuickMaskDragPreview({ points });
     return true;
   }
 
   if (layerMaskDragRef.current) {
     moveBrushCircle(layerMaskCursorRef);
-    const pos = e.target.getStage()?.getRelativePointerPosition();
-    if (pos) {
-      const session = layerMaskDragRef.current;
-      const p = canvasPointToNormalized(pos.x, pos.y, session.frame);
-      const radiusNorm = layerMaskRadius / Math.max(1, session.frame.width);
-      if (appendBrushPointInPlace(session.points, p, radiusNorm)) {
-        scheduleLayerMaskDragPreview({ points: session.points });
-      }
-    }
+    const { frame, points } = layerMaskDragRef.current;
+    const radiusNorm = layerMaskRadius / Math.max(1, frame.width);
+    if (follow(frame, (point) => appendBrushPointInPlace(points, point, radiusNorm))) scheduleLayerMaskDragPreview({ points });
     return true;
   }
 
   if (filterMaskDragRef.current) {
     moveBrushCircle(filterMaskCursorRef);
-    const pos = e.target.getStage()?.getRelativePointerPosition();
-    if (pos) {
-      const session = filterMaskDragRef.current;
-      const p = canvasPointToNormalized(pos.x, pos.y, session.frame);
-      const radiusNorm = filterMaskRadius / Math.max(1, session.frame.width);
-      if (appendBrushPointInPlace(session.points, p, radiusNorm)) {
-        scheduleFilterMaskDragPreview({ points: session.points });
-      }
-    }
+    const { frame, points } = filterMaskDragRef.current;
+    const radiusNorm = filterMaskRadius / Math.max(1, frame.width);
+    if (follow(frame, (point) => appendBrushPointInPlace(points, point, radiusNorm))) scheduleFilterMaskDragPreview({ points });
     return true;
   }
 
@@ -231,7 +228,7 @@ export function handleStudioStagePointerRetouchAndCursorMove(
       const session = healCloneDragRef.current;
       const p = canvasPointToNormalized(pos.x, pos.y, session.frame);
       api.updateHealCloneCursorNodes(p, session.frame);
-      if (appendBrushPointInPlace(session.points, p, session.radiusNorm)) {
+      if (follow(session.frame, (point) => appendBrushPointInPlace(session.points, point, session.radiusNorm))) {
         scheduleHealCloneDragPreview(session);
       }
     }
@@ -244,7 +241,7 @@ export function handleStudioStagePointerRetouchAndCursorMove(
       const session = historyBrushDragRef.current;
       const p = canvasPointToNormalized(pos.x, pos.y, session.frame);
       api.updateHistoryBrushCursorNode(p, session.frame);
-      if (appendBrushPointInPlace(session.points, p, session.radiusNorm)) {
+      if (follow(session.frame, (point) => appendBrushPointInPlace(session.points, point, session.radiusNorm))) {
         scheduleHistoryBrushDragPreview({ points: session.points });
       }
     }

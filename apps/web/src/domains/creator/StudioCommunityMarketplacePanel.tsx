@@ -46,6 +46,7 @@ import type { StudioAsset } from "./assets/asset-library";
 import { createStudioMarketplaceImageRecord } from "./assets/marketplace-assets";
 import type { StudioMarketplaceRuntimeCompatibilityContext } from "./assets/marketplace-runtime-compatibility";
 import type { StudioSavedBrush } from "./brush/studio-brush-library";
+import { STUDIO_BRUSH_LIBRARY_CHANGED_EVENT } from "./brush/studio-brush-library-events";
 import {
   openProductBrushLibraryRepository,
   readAllBrushesFromRepository,
@@ -54,30 +55,14 @@ import type { StudioNamedPalette } from "./color/palette-library";
 import { getProductStudioPaletteSqliteRepository } from "./color/palette-sqlite-repository";
 import { loadStudioCloudLibraryEntries } from "./community-marketplace/cloud-library-loader";
 import { StudioCloudLibraryUnavailableCard } from "./community-marketplace/CloudLibraryUnavailableCard";
+import { CommunityRecordApplyAction } from "./community-marketplace/CommunityRecordApplyAction";
 import { CommunityRecordCardView } from "./community-marketplace/CommunityRecordCardView";
-import {
-  errorText,
-  FOCUS,
-  hasExactCreatorMarketplacePublicEvidence,
-  localizeText,
-  marketplaceImageAssetName,
-  nextMarketplaceTabView,
-  tText,
-  type StudioCloudLibraryEntry,
-} from "./community-marketplace/marketplace-constants";
+import { errorText, FOCUS, hasExactCreatorMarketplacePublicEvidence, localizeText, marketplaceImageAssetName, nextMarketplaceTabView, tText, type StudioCloudLibraryEntry } from "./community-marketplace/marketplace-constants";
 import { useMarketplaceBrowseController } from "./community-marketplace/marketplace-listing-loader";
 import { MarketplacePanelBrowseView } from "./community-marketplace/MarketplacePanelBrowseView";
-import {
-  runAssetInsertAction,
-  runCloudConfirmationRetry,
-  runInstallPackAction,
-  useRecordFocusRestoreEffects,
-} from "./community-marketplace/record-install-controller";
+import { runAssetInsertAction, runCloudConfirmationRetry, runInstallPackAction, useRecordFocusRestoreEffects } from "./community-marketplace/record-install-controller";
 import { ShareResourceFormFields } from "./community-marketplace/ShareResourceFormFields";
-import {
-  useOwnedCandidateHead,
-  useShareFilterPresets,
-} from "./community-marketplace/use-owned-candidate-head";
+import { useOwnedCandidateHead, useShareFilterPresets } from "./community-marketplace/use-owned-candidate-head";
 import { frozenStatus2Text } from "./status-i18n/studio-collaboration-publish-status-i18n";
 import { frozenD1Text } from "./status-i18n/studio-community-live-status-i18n";
 import {
@@ -297,6 +282,11 @@ function CommunityRecordCard({
       current = await getCreatorMarketplaceResource(record.id, controller.signal);
     } catch (caught: unknown) {
       if (controller.signal.aborted || publicActionGenerationRef.current !== generation) return null;
+      if (!(caught instanceof NotFoundError)) {
+        const { loadOfficialStarterMarketplaceRecordFallback } = await import("./assets/marketplace-deep-link-auto-apply");
+        const starter = await loadOfficialStarterMarketplaceRecordFallback(record.id);
+        if (starter && hasExactCreatorMarketplacePublicEvidence(record, starter)) return starter;
+      }
       throw publicRevalidationError(record, action, caught);
     }
     if (controller.signal.aborted || publicActionGenerationRef.current !== generation) return null;
@@ -420,6 +410,7 @@ function CommunityRecordCard({
       cloudConfirmationNeeded={cloudConfirmationNeeded}
       cloudSyncButtonRef={cloudSyncButtonRef}
       onRetryCloudConfirmation={() => { void retryCloudConfirmation(); }}
+      applyAction={<CommunityRecordApplyAction pack={projection.status === "installable" ? projection.pack : null} bundled={bundled} installed={installed} onStatus={onStatus} />}
     />
   );
 }
@@ -440,27 +431,33 @@ export function ShareResourceForm({
   const [palettes, setPalettes] = useState<readonly StudioNamedPalette[]>([]);
   const [creativeLoadError, setCreativeLoadError] = useState<string | null>(null);
 
+  const { ready: sessionReady, status: sessionStatus } = useSession();
+  const isAuthenticated = sessionReady && sessionStatus === "authenticated";
+
   useEffect(() => {
     let active = true;
     const paletteRepository = getProductStudioPaletteSqliteRepository();
     async function loadCreativeLibraries(): Promise<void> {
+      const errors: string[] = [];
+      let storedBrushes: readonly StudioSavedBrush[] = [];
+      let storedPalettes: readonly StudioNamedPalette[] = [];
       try {
         const brushProduct = await openProductBrushLibraryRepository();
         if (brushProduct.authority !== "sqlite") {
           throw new Error(frozenStatus2Text("studio.frozenStatus2.community.brushAuthorityUnavailable", "브러시 SQLite/OPFS 권위를 사용할 수 없어요."));
         }
-        const [storedBrushes, storedPalettes] = await Promise.all([
-          readAllBrushesFromRepository(brushProduct.repository),
-          paletteRepository.list(),
-        ]);
-        if (active) { setBrushes(storedBrushes); setPalettes(storedPalettes); setCreativeLoadError(null); }
-      } catch (error) {
-        if (active) { setBrushes([]); setPalettes([]); setCreativeLoadError(error instanceof Error ? error.message : String(error)); }
-      }
+        storedBrushes = await readAllBrushesFromRepository(brushProduct.repository);
+      } catch (error) { errors.push(error instanceof Error ? error.message : String(error)); }
+      try {
+        storedPalettes = await paletteRepository.list();
+      } catch (error) { errors.push(error instanceof Error ? error.message : String(error)); }
+      if (active) { setBrushes(storedBrushes); setPalettes(storedPalettes); setCreativeLoadError(errors.length > 0 ? errors.join(" · ") : null); }
     }
     void loadCreativeLibraries();
-    const unsubscribe = paletteRepository.subscribe(() => void loadCreativeLibraries());
-    return () => { active = false; unsubscribe(); };
+    const reload = () => { void loadCreativeLibraries(); };
+    const unsubscribe = paletteRepository.subscribe(reload);
+    if (typeof window !== "undefined") window.addEventListener(STUDIO_BRUSH_LIBRARY_CHANGED_EVENT, reload);
+    return () => { active = false; unsubscribe(); if (typeof window !== "undefined") window.removeEventListener(STUDIO_BRUSH_LIBRARY_CHANGED_EVENT, reload); };
   }, [refreshToken]);
 
   const candidates = listStudioCommunityShareCandidates({
@@ -473,7 +470,7 @@ export function ShareResourceForm({
   const [description, setDescription] = useState("");
   const [releaseNotes, setReleaseNotes] = useState("");
   const [resourceVersion, setResourceVersion] = useState("1.0.0");
-  const [license, setLicense] = useState<CreatorMarketplaceResourceLicense>("toonspectrum-standard");
+  const [license, setLicense] = useState<CreatorMarketplaceResourceLicense>("toonstudio-standard");
   const [attributionText, setAttributionText] = useState("");
   const [containsAi, setContainsAi] = useState(false);
   const [ownsRights, setOwnsRights] = useState(false);
@@ -491,10 +488,10 @@ export function ShareResourceForm({
   const candidateV2 = candidate ? studioCommunityShareCandidateIdentity({ id: candidate.id, kind: candidate.kind }) : null;
   const candidateLegacy = candidate ? studioCommunityShareCandidateLegacyIdentity({ id: candidate.id, kind: candidate.kind }) : null;
   const { ownedHead, ownedHeadStatus, ownedHeadError, resolvedIdentity } = useOwnedCandidateHead({
-    candidatePackageId: candidateV2?.packageId ?? null,
-    candidateEntryId: candidateV2?.entryId ?? null,
-    candidateLegacyPackageId: candidateLegacy?.packageId ?? null,
-    candidateLegacyEntryId: candidateLegacy?.entryId ?? null,
+    candidatePackageId: isAuthenticated ? (candidateV2?.packageId ?? null) : null,
+    candidateEntryId: isAuthenticated ? (candidateV2?.entryId ?? null) : null,
+    candidateLegacyPackageId: isAuthenticated ? (candidateLegacy?.packageId ?? null) : null,
+    candidateLegacyEntryId: isAuthenticated ? (candidateLegacy?.entryId ?? null) : null,
     ownedHeadRetryToken,
     versionTouchedRef,
     setResourceVersion,
@@ -508,6 +505,7 @@ export function ShareResourceForm({
   const normalizedResourceVersion = resourceVersion.trim();
   const resourceVersionValid = isCreatorMarketplaceSemver(normalizedResourceVersion);
   const ready = Boolean(candidate)
+    && isAuthenticated
     && ownedHeadStatus === "ready"
     && resolvedIdentity !== null
     && !ownedHead?.hidden
@@ -553,6 +551,7 @@ export function ShareResourceForm({
   return (
     <ShareResourceFormFields
       t={t}
+      isAuthenticated={isAuthenticated}
       releaseVersionInputId={releaseVersionInputId}
       refreshToken={refreshToken}
       filterLoadError={filterLoadError}

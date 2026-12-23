@@ -1,12 +1,15 @@
 // @vitest-environment jsdom
 
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { MarketplaceAuthoringWorkshop } from "./MarketplaceAuthoringWorkshop";
+import { parseAuthoritativeMarketManifest } from "../models/market-authority";
 
 import {
   CREATOR_MARKETPLACE_AUTHORING_HANDOFF_KEY,
+  CREATOR_MARKETPLACE_AUTHORING_STORAGE_KEY,
+  createCreatorMarketplaceAuthoringDraft,
   createCreatorMarketplaceDraftFromBrushStudio,
   serializeCreatorMarketplaceAuthoringDraft,
 } from "@/shared/lib/creator-marketplace-authoring-workshop";
@@ -93,5 +96,75 @@ describe("MarketplaceAuthoringWorkshop", () => {
     const errorMessages = within(screen.getByTestId("market-authoring-diagnostics"))
       .queryAllByText(/필요합니다|없습니다|아닙니다/u);
     expect(errorMessages.map((node) => node.textContent).join(" ")).not.toContain("원본 제작 권리");
+  });
+
+  it("hands off a valid workshop manifest directly to onApplyToServerPublish", () => {
+    const onApplyToServerPublish = vi.fn();
+    const base = createCreatorMarketplaceAuthoringDraft("brush");
+    window.localStorage.setItem(
+      CREATOR_MARKETPLACE_AUTHORING_STORAGE_KEY,
+      JSON.stringify({
+        ...base,
+        title: "라운드트립 펜",
+        technical: { qualityScenarios: ["brush-fast-slow", "brush-pressure", "brush-crossing"] },
+        rights: { ...base.rights, originalWorkAttested: true, previewRightsAttested: true },
+      }),
+    );
+
+    render(<MarketplaceAuthoringWorkshop onApplyToServerPublish={onApplyToServerPublish} />);
+    const apply = screen.getByTestId("market-authoring-apply") as HTMLButtonElement;
+    expect(apply.disabled).toBe(false);
+    fireEvent.click(apply);
+
+    expect(onApplyToServerPublish).toHaveBeenCalledTimes(1);
+    const [manifestJson, fileName] = onApplyToServerPublish.mock.calls[0] as [string, string];
+    expect(fileName).toBe("라운드트립-펜.toonmarket.json");
+    expect(parseAuthoritativeMarketManifest(manifestJson).state).toBe("valid");
+    expect(screen.getByText("공개 명세서로 변환해 서버 게시 화면으로 넘겼어요.")).toBeTruthy();
+  });
+
+  it("lets a creator complete required quality scenarios in the preview tab without localStorage seeding", () => {
+    const onApplyToServerPublish = vi.fn();
+    render(<MarketplaceAuthoringWorkshop onApplyToServerPublish={onApplyToServerPublish} />);
+
+    const apply = screen.getByTestId("market-authoring-apply") as HTMLButtonElement;
+    expect(apply.disabled).toBe(true);
+
+    fireEvent.change(screen.getByTestId("market-authoring-title"), {
+      target: { value: "현장 테스트 잉크펜" },
+    });
+    fireEvent.click(screen.getByRole("tab", { name: /미리보기/u }));
+    fireEvent.click(screen.getByRole("button", { name: /stroke-sheet/u }));
+    const matrix = screen.getByTestId("market-asset-quality-matrix");
+    fireEvent.click(within(matrix).getByRole("button", { name: /빠른·느린 선/u }));
+    fireEvent.click(within(matrix).getByRole("button", { name: /필압 전 구간/u }));
+    fireEvent.click(within(matrix).getByRole("button", { name: /교차·급코너/u }));
+
+    fireEvent.click(screen.getByRole("tab", { name: /권리/u }));
+    const confirmations = screen.getAllByRole("checkbox");
+    for (const checkbox of confirmations.slice(-2)) fireEvent.click(checkbox);
+
+    expect(apply.disabled).toBe(false);
+    fireEvent.click(apply);
+    expect(onApplyToServerPublish).toHaveBeenCalledTimes(1);
+    const [manifestJson] = onApplyToServerPublish.mock.calls[0] as [string, string];
+    expect(parseAuthoritativeMarketManifest(manifestJson).state).toBe("valid");
+  });
+
+  it("renders plain Korean workshop eyebrow, rights toggle labels, and diagnostic badges", () => {
+    render(<MarketplaceAuthoringWorkshop />);
+    expect(screen.getByText("소재 제작 워크숍")).toBeTruthy();
+    expect(screen.queryByText("Creator publishing workshop")).toBeNull();
+
+    fireEvent.click(screen.getByRole("tab", { name: /권리/u }));
+    expect(screen.getByLabelText("상업적 사용 허용")).toBeTruthy();
+    expect(screen.getByLabelText("재배포 허용")).toBeTruthy();
+    expect(screen.getByLabelText("AI 학습 허용")).toBeTruthy();
+    expect(screen.getByLabelText("제3자 콘텐츠 포함")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("tab", { name: /검수·배포/u }));
+    const diagnostics = screen.getByTestId("market-authoring-diagnostics");
+    expect(diagnostics.textContent).toContain("오류 · 제작 원본");
+    expect(diagnostics.textContent).not.toContain("error · source");
   });
 });

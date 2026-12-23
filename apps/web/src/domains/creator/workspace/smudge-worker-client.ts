@@ -1,5 +1,6 @@
 import { isStudioSmudgeMixModel } from "../brush/studio-smudge-mix-settings";
 import { createStudioAbortableSerialQueue } from "./abortable-serial-queue";
+import { copyRetouchDabPoint, isRetouchDabWeight } from "./retouch-dab-path";
 import { smudgeStroke } from "./smudge";
 import {
   STUDIO_SMUDGE_WORKER_PROTOCOL_VERSION,
@@ -113,6 +114,9 @@ function cloneSafeRequest(request: StudioSmudgeWorkerRunRequest): StudioSmudgeWo
     if (!Number.isFinite(point.x) || !Number.isFinite(point.y)) {
       throw new TypeError("문지르기 스트로크 좌표가 올바르지 않아요.");
     }
+    if (!isRetouchDabWeight(point.size) || !isRetouchDabWeight(point.strength)) {
+      throw new RangeError("문지르기 스트로크의 필압 값이 올바르지 않아요.");
+    }
   }
   if (!Number.isFinite(radiusPx) || radiusPx <= 0) {
     throw new RangeError("문지르기 반경이 올바르지 않아요.");
@@ -140,7 +144,7 @@ function cloneSafeRequest(request: StudioSmudgeWorkerRunRequest): StudioSmudgeWo
     data: transferable,
     w,
     h,
-    points: points.map(({ x, y }) => ({ x, y })),
+    points: points.map(copyRetouchDabPoint),
     radiusPx,
     strength,
     ...(hardness === undefined ? {} : { hardness }),

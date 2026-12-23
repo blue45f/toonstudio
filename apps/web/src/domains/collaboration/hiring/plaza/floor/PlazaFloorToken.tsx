@@ -24,6 +24,9 @@ import type {
 const LABEL_CLASS =
   "pointer-events-none absolute left-1/2 top-full mt-1 max-w-24 -translate-x-1/2 truncate whitespace-nowrap text-[12px] leading-4 text-fg [paint-order:stroke_fill] [-webkit-text-stroke:2px_var(--color-canvas)]";
 
+const STUDIO_LABEL_CLASS =
+  "pointer-events-none absolute left-1/2 top-full mt-0.5 max-w-28 -translate-x-1/2 truncate whitespace-nowrap rounded-full border border-line-strong bg-canvas/95 px-2 py-0.5 text-[11px] font-semibold leading-4 text-fg";
+
 const BUBBLE_CLASS =
   "pointer-events-none absolute bottom-full left-1/2 z-[6] mb-1 max-w-44 -translate-x-1/2 truncate whitespace-nowrap rounded-xl border border-accent bg-raised px-2.5 py-1 text-xs font-medium text-fg shadow-[var(--elevation-1)]";
 
@@ -102,15 +105,16 @@ export const PersonToken = memo(function PersonToken({
           availability={person.availability}
           freshness={person.freshness}
           facing={person.facing ?? "down"}
+          pose="work"
           emoteId={activeEmote}
           kind={example ? "example" : "person"}
-          size={48}
+          size={54}
         />
       ) : (
         <PlazaPersonGlyph roleCode={person.roleCode} availability={person.availability} freshness={person.freshness} kind={example ? "example" : "person"} size={40} />
       )}
       {showLabel ? (
-        <span aria-hidden="true" className={LABEL_CLASS} data-user-content={example ? undefined : "true"}>
+        <span aria-hidden="true" className={isStudio ? STUDIO_LABEL_CLASS : LABEL_CLASS} data-user-content={example ? undefined : "true"}>
           {label}
         </span>
       ) : null}
@@ -305,14 +309,15 @@ export function MeToken({
           archetypeId={resolvedArchetype}
           facing={facing}
           moving={moving}
+          pose="idle"
           emoteId={emoteId}
           kind="me"
-          size={50}
+          size={56}
         />
       ) : (
         <PlazaPersonGlyph roleCode={roleCode} availability={null} kind="me" size={40} />
       )}
-      <span aria-hidden="true" className={LABEL_CLASS}>
+      <span aria-hidden="true" className={isStudio ? `${STUDIO_LABEL_CLASS} border-accent text-fg` : LABEL_CLASS}>
         {label}
       </span>
     </div>

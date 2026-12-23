@@ -8,6 +8,10 @@ import {
   type StudioDodgeBurnPanelProps,
 } from "../workspace/StudioDodgeBurnPanel";
 
+/** 이 붓만의 슬라이더. 함께 쓰는 "펜 필압" 칸은 StudioRetouchPressureControls 의 시험이 본다. */
+const brushSliders = (): HTMLInputElement[] =>
+  screen.getAllByRole<HTMLInputElement>("slider").filter((slider) => !slider.closest('[data-testid="retouch-pressure"]'));
+
 function baseProps(
   overrides: Partial<StudioDodgeBurnPanelProps> = {}
 ): StudioDodgeBurnPanelProps {
@@ -95,7 +99,7 @@ describe("StudioDodgeBurnPanel", () => {
       />
     );
 
-    const sliders = screen.getAllByRole("slider") as HTMLInputElement[];
+    const sliders = brushSliders();
     expect(sliders).toHaveLength(3);
     expect(screen.getByText("32px")).toBeTruthy();
     expect(screen.getByText("50%")).toBeTruthy(); // 경도 0.5 readout
@@ -126,7 +130,7 @@ describe("StudioDodgeBurnPanel", () => {
     const chips = ["밝게 · 닷지", "어둡게 · 번", "채도 · 스펀지", "중간 영역"].map(
       (name) => screen.getByRole("button", { name }) as HTMLButtonElement
     );
-    const sliders = screen.getAllByRole("slider") as HTMLInputElement[];
+    const sliders = brushSliders();
     expect(toggle.disabled).toBe(true);
     expect(chips.every((chip) => chip.disabled)).toBe(true);
     expect(sliders.every((slider) => slider.disabled)).toBe(true);
@@ -146,7 +150,7 @@ describe("StudioDodgeBurnPanel", () => {
     const props = baseProps({ active: true, disabled: true });
     render(<StudioDodgeBurnPanel {...props} />);
 
-    const sliders = screen.getAllByRole("slider") as HTMLInputElement[];
+    const sliders = brushSliders();
     expect(sliders.every((slider) => slider.disabled)).toBe(true);
     expect((screen.getByRole("button", { name: "밝게 · 닷지" }) as HTMLButtonElement).disabled).toBe(true);
     expect(sliders[0]!.value).toBe("32");

@@ -1,4 +1,5 @@
 import { createStudioAbortableSerialQueue } from "./abortable-serial-queue";
+import { copyRetouchDabPoint } from "./retouch-dab-path";
 import {
   assertStudioRetouchWorkerRequest,
   STUDIO_RETOUCH_DIRECT_MAX_IMAGE_PIXELS,
@@ -106,7 +107,7 @@ function cloneSafeRequest(
     data: transferable,
     w: request.w,
     h: request.h,
-    points: request.points.map(({ x, y }) => ({ x, y })),
+    points: request.points.map(copyRetouchDabPoint),
   };
   if (request.kind === "dodge-burn") {
     const { radiusPx, hardness, exposure, mode, range, sponge } = request.settings;

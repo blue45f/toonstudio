@@ -1,4 +1,4 @@
-import { Layer, Rect, Circle as KCircle, Line, Shape, Image as KImage } from "react-konva/lib/ReactKonvaCore";
+import { Layer, Rect, Circle as KCircle, Line, Shape } from "react-konva/lib/ReactKonvaCore";
 
 import {
   studioBrushAliasEffectiveDiameter,
@@ -85,7 +85,6 @@ export interface StudioCanvasViewportToolLayersProps {
   layerMaskPaintMode: StudioCanvasViewportProps["layerMaskPaintMode"];
   layerMaskRadius: StudioCanvasViewportProps["layerMaskRadius"];
   liquifyArmed: StudioCanvasViewportProps["liquifyArmed"];
-  liquifyPreviewImageRef: StudioCanvasViewportProps["liquifyPreviewImageRef"];
   liquifyRadius: StudioCanvasViewportProps["liquifyRadius"];
   liveDraftDirectRef: StudioCanvasViewportProps["liveDraftDirectRef"];
   liveDraftLayerRef: StudioCanvasViewportProps["liveDraftLayerRef"];
@@ -231,7 +230,6 @@ export function StudioCanvasViewportToolLayers({
   layerMaskPaintMode,
   layerMaskRadius,
   liquifyArmed,
-  liquifyPreviewImageRef,
   liquifyRadius,
   liveDraftDirectRef,
   liveDraftLayerRef,
@@ -413,16 +411,6 @@ export function StudioCanvasViewportToolLayers({
               ) : null}
             {!isExporting && (smudgeArmed || liquifyArmed || dodgeBurnArmed || wetMixArmed) && (
               <Layer listening={false}>
-                {liquifyArmed ? (
-                  <KImage
-                    ref={liquifyPreviewImageRef as RefObject<Konva.Image | null>}
-                    // Filled imperatively during drag; ImageConfig requires an image key.
-                    image={undefined as unknown as HTMLCanvasElement}
-                    visible={false}
-                    listening={false}
-                    opacity={0.92}
-                  />
-                ) : null}
                 <Line
                   ref={paintRetouchStrokeLineRef as RefObject<Konva.Line | null>}
                   visible={false}

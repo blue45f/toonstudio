@@ -12,6 +12,7 @@ import {
   filterStarterMarketplaceCatalog,
   type FilterStarterRecordsOptions,
 } from "./creator-marketplace-search-engine";
+import { buildStarterBrushSnapshot } from "./creator-marketplace-starter-brush-snapshot";
 import { sha256HexPortable } from "./sha256-portable";
 
 import type {
@@ -263,11 +264,11 @@ const RAW_STARTER_DEFS: readonly StarterItemDef[] = [
     ],
   },
 
-  // ── 3. 브러시 (Brushes - Clip Studio Top Materials) ──
+  // ── 3. 브러시 (Brushes - Webtoon Production Essentials) ──
   {
     id: "e0000003-0000-4000-8000-000000000001",
     packageId: "official/brush/pro-real-g-pen",
-    name: "클립스튜디오 스타일 리얼 G펜",
+    name: "웹툰 연재 표준 리얼 G펜",
     description: "섬세한 필압 반응과 날렵한 손떨림 보정이 적용된 웹툰 메인 펜선용 정통 G펜 브러시. 잉크 농담과 테이퍼링이 살아있습니다.",
     kind: "brush",
     tags: ["브러시", "G펜", "펜선", "선화", "필압", "기본", "공식"],
@@ -278,14 +279,17 @@ const RAW_STARTER_DEFS: readonly StarterItemDef[] = [
         delivery: {
           mode: "portable-json",
           definition: {
-            snapshot: {
-              presetId: "real-g-pen",
-              family: "pen",
-              size: 8,
-              opacity: 1,
-              flow: 0.95,
+            snapshot: buildStarterBrushSnapshot({
+              sourcePresetId: "pro-real-g-pen",
+              sourcePresetName: "리얼 G펜",
+              brushId: "gpen",
+              strokeWidth: 7,
+              brushOpacity: 1,
               color: "#18181b",
-            },
+              stabilizer: 4,
+              pressureCurve: 0.9,
+              pressureMinSize: 0.08,
+            }),
           },
         },
       },
@@ -295,7 +299,7 @@ const RAW_STARTER_DEFS: readonly StarterItemDef[] = [
     id: "e0000003-0000-4000-8000-000000000002",
     packageId: "official/brush/rofan-lace-frills",
     name: "로판 드레스 레이스 & 프릴 브러시",
-    description: "로맨스 판타지 귀족 드레스 옷단, 소매, 베일 장식에 슥 긋기만 하면 화려하게 수놓아지는 고해상도 연속 패턴 브러시.",
+    description: "로맨스 판타지 귀족 드레스 옷단, 소매, 베일 장식에 슥 긋기만 하면 화려하게 수놓아지는 연속 스티치 패턴 브러시.",
     kind: "brush",
     tags: ["브러시", "레이스", "프릴", "로판", "드레스", "패턴"],
     entries: [
@@ -305,14 +309,16 @@ const RAW_STARTER_DEFS: readonly StarterItemDef[] = [
         delivery: {
           mode: "portable-json",
           definition: {
-            snapshot: {
-              presetId: "lace-frills-ribbon",
-              family: "pattern",
-              size: 28,
-              opacity: 0.95,
-              flow: 1.0,
+            snapshot: buildStarterBrushSnapshot({
+              sourcePresetId: "rofan-lace-frills",
+              sourcePresetName: "황실 레이스 브러시",
+              brushId: "web-dash-stitch",
+              strokeWidth: 24,
+              brushOpacity: 0.95,
               color: "#f8fafc",
-            },
+              stabilizer: 5,
+              pressureMinSize: 0.35,
+            }),
           },
         },
       },
@@ -332,14 +338,16 @@ const RAW_STARTER_DEFS: readonly StarterItemDef[] = [
         delivery: {
           mode: "portable-json",
           definition: {
-            snapshot: {
-              presetId: "action-speedline-brush",
-              family: "fx",
-              size: 36,
-              opacity: 1,
-              flow: 0.9,
+            snapshot: buildStarterBrushSnapshot({
+              sourcePresetId: "action-speedlines-dynamic",
+              sourcePresetName: "액션 속도선 펜",
+              brushId: "web-radial-burst",
+              strokeWidth: 32,
+              brushOpacity: 1,
               color: "#09090b",
-            },
+              stabilizer: 2,
+              pressureMinSize: 0.1,
+            }),
           },
         },
       },
@@ -359,14 +367,16 @@ const RAW_STARTER_DEFS: readonly StarterItemDef[] = [
         delivery: {
           mode: "portable-json",
           definition: {
-            snapshot: {
-              presetId: "sparkle-bokeh-scatter",
-              family: "particle",
-              size: 32,
-              opacity: 0.85,
-              flow: 0.75,
+            snapshot: buildStarterBrushSnapshot({
+              sourcePresetId: "emotional-sparkles-bokeh",
+              sourcePresetName: "스파클 보케 브러시",
+              brushId: "sparkle-star",
+              strokeWidth: 28,
+              brushOpacity: 0.9,
               color: "#fbbf24",
-            },
+              stabilizer: 3,
+              pressureMinSize: 0.2,
+            }),
           },
         },
       },
@@ -386,14 +396,16 @@ const RAW_STARTER_DEFS: readonly StarterItemDef[] = [
         delivery: {
           mode: "portable-json",
           definition: {
-            snapshot: {
-              presetId: "ink-wash-sumi",
-              family: "watercolor",
-              size: 24,
-              opacity: 0.75,
-              flow: 0.6,
+            snapshot: buildStarterBrushSnapshot({
+              sourcePresetId: "traditional-ink-wash",
+              sourcePresetName: "수묵 먹선 붓",
+              brushId: "ink-wash",
+              strokeWidth: 26,
+              brushOpacity: 0.72,
               color: "#27272a",
-            },
+              stabilizer: 4,
+              pressureMinSize: 0.15,
+            }),
           },
         },
       },
@@ -504,8 +516,8 @@ const RAW_STARTER_DEFS: readonly StarterItemDef[] = [
         delivery: {
           mode: "portable-json",
           definition: {
-            engine: "studio-filter-stack-v1",
-            values: { temperature: 28, contrast: 1.18, vignette: 0.25, saturation: 1.1 },
+            engine: "film-camera-style",
+            values: { amount: 72, scale: 88, detail: 124, seed: 1975 },
           },
         },
       },
@@ -515,7 +527,7 @@ const RAW_STARTER_DEFS: readonly StarterItemDef[] = [
     id: "e0000005-0000-4000-8000-000000000002",
     packageId: "official/filter/rofan-dreamy-glow",
     name: "로판 감성 몽환적 소프트 글로우 필터",
-    description: "인물의 하이라이트를 부드럽게 확산시켜 순정만화 주인공처럼 돋보이게 만드는 소프트 블룸 필터.",
+    description: "인물의 하이라이트를 부드럽게 확산시켜 순정만화 주인공처럼 돋보이게 만드는 소프트 빛줄기 필터.",
     kind: "filter",
     tags: ["필터", "로판", "글로우", "블룸", "감성"],
     entries: [
@@ -525,8 +537,8 @@ const RAW_STARTER_DEFS: readonly StarterItemDef[] = [
         delivery: {
           mode: "portable-json",
           definition: {
-            engine: "studio-filter-stack-v1",
-            values: { bloom: 0.45, brightness: 1.06, highlights: 1.2, softness: 0.3 },
+            engine: "god-rays",
+            values: { amount: 64, scale: 7, detail: 148, centerX: 50, centerY: 22 },
           },
         },
       },
@@ -584,14 +596,25 @@ const RAW_STARTER_DEFS: readonly StarterItemDef[] = [
         id: "comic-emphasis-bubbles/main",
         name: "감정 말풍선 컬렉션",
         delivery: {
-          mode: "procedural-recipe",
-          recipeId: "comic-speech-bubble-emphasis",
-          parameters: { bubbleStyle: "jagged-burst", strokeWidth: 3, tailAngle: 45 },
+          mode: "builtin-ref",
+          runtimeRef: `${CREATOR_MARKETPLACE_BUILTIN_PREFIX_BY_KIND.asset}comic-speech-bubble-emphasis`,
         },
       },
     ],
   },
 ];
+
+function starterEnginesForKind(
+  kind: CreatorMarketplaceResourceKind,
+): readonly ("canvas2d" | "webgl2" | "webgpu" | "three")[] {
+  if (kind === "3d-asset" || kind === "3d-preset") {
+    return ["webgl2", "webgpu", "three"];
+  }
+  if (kind === "filter") {
+    return ["canvas2d", "webgl2"];
+  }
+  return ["canvas2d"];
+}
 
 function buildStarterRecord(def: StarterItemDef): CreatorMarketplaceResourceRecord {
   const entries = def.entries.map((entry) => {
@@ -659,6 +682,7 @@ function buildStarterRecord(def: StarterItemDef): CreatorMarketplaceResourceReco
     };
   });
 
+  const compatibilityEngines = [...starterEnginesForKind(def.kind)];
   const manifestToHash = {
     schemaVersion: 1 as const,
     packageId: def.packageId,
@@ -673,7 +697,7 @@ function buildStarterRecord(def: StarterItemDef): CreatorMarketplaceResourceReco
     containsAi: false,
     rightsConfirmed: true as const,
     provenance: { origin: "original" as const, authoredByPublisher: true as const },
-    compatibility: { engines: ["canvas2d" as const, "three" as const] },
+    compatibility: { engines: compatibilityEngines },
     entries,
   };
 
@@ -691,7 +715,7 @@ function buildStarterRecord(def: StarterItemDef): CreatorMarketplaceResourceReco
     attributionText: "",
     containsAi: false,
     provenance: { origin: "original", authoredByPublisher: true },
-    compatibility: { engines: ["canvas2d", "three"] },
+    compatibility: { engines: compatibilityEngines },
     entries,
     manifestHash: sha256Hex(manifestToHash),
     manifestByteSize: creatorMarketplaceJsonByteSize(manifestToHash),

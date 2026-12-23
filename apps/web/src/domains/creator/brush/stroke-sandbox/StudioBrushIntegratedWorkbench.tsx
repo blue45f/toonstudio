@@ -1,9 +1,11 @@
 import { loadBrushStudioSavedMaterial } from "./brush-studio-saved-material-loader";
 import { serializeBrushStudioV6Authoring } from "./brush-studio-authoring-document";
 import { downloadBrushStudioSource } from "./brush-studio-source-download";
+import { createBrushStudioV6ProductBrush } from "./brush-studio-product-bridge";
 import type { BrushStudioV6Program } from "./brush-studio-engine";
+import { DEFAULT_STUDIO_BRUSH_SNAPSHOT, sanitizeBrushSnapshot } from "../studio-brush-library";
 import { LoaderCircle } from "lucide-react";
-import { useEffectEvent, useLayoutEffect, useRef, useState } from "react";
+import { useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate, useNavigationType } from "react-router-dom";
 import { translateNow, useT } from "@/shared/lib/i18n";
 
@@ -20,6 +22,36 @@ import {
 } from "./brush-studio-version-integration";
 
 const BRUSH_V6_PROGRAM_EVENT = "toonspectrum:brush-v6-program";
+
+function isBrushV6Program(value: unknown): value is BrushStudioV6Program {
+  return value !== null && typeof value === "object" && "slots" in value && "tuning" in value && "input" in value;
+}
+
+function toMarketplaceBrushSnapshot(value: unknown): unknown {
+  if (value === null || value === undefined) return null;
+  if (!isBrushV6Program(value)) return value;
+  const safePresetId = value.id.trim() ? `v6--${value.id.trim().replaceAll(":", "--")}` : undefined;
+  try {
+    const product = createBrushStudioV6ProductBrush(value);
+    const { snapshot } = sanitizeBrushSnapshot({
+      ...product,
+      ...(safePresetId ? { sourcePresetId: safePresetId } : {}),
+    });
+    return { ...snapshot, name: value.name };
+  } catch {
+    const { snapshot } = sanitizeBrushSnapshot({
+      ...DEFAULT_STUDIO_BRUSH_SNAPSHOT,
+      brushId: "brush",
+      ...(safePresetId ? { sourcePresetId: safePresetId } : {}),
+      sourcePresetName: value.name,
+      strokeWidth: value.tuning.size,
+      brushOpacity: value.tuning.opacity,
+      color: value.tuning.primaryColor,
+      tiltEnabled: value.input.tiltEnabled,
+    });
+    return { ...snapshot, name: value.name };
+  }
+}
 
 type PendingRecipe = Readonly<{
   requested: BrushStudioRequestedRecipe;
@@ -52,6 +84,7 @@ export function StudioBrushIntegratedWorkbench({ scope }: { readonly scope: stri
   const [initialProgram, setInitialProgram] = useState<BrushStudioV6Program>();
   const [pendingMigration, setPendingMigration] = useState<Awaited<ReturnType<typeof loadBrushStudioSavedMaterial>> | null>(null);
   const [pendingRecipe, setPendingRecipe] = useState<PendingRecipe | null>(null);
+  const marketplaceSnapshot = useMemo(() => toMarketplaceBrushSnapshot(snapshot), [snapshot]);
   const scopedRecipe = isStudioBrushWorkOrRemixScope(scope);
   const storageKey = brushStudioV6StorageKey(scope);
 
@@ -242,7 +275,7 @@ export function StudioBrushIntegratedWorkbench({ scope }: { readonly scope: stri
           원고에서 사용한 재료 설정은 획마다 보존되며, 그리기와 내보내기에 같은 접촉 계산을 사용해요.
         </p>
         <div className="mt-3">
-          <MarketplaceBrushStudioBridge snapshot={snapshot} visible={snapshot !== null} />
+          <MarketplaceBrushStudioBridge snapshot={marketplaceSnapshot} visible={marketplaceSnapshot !== null} />
         </div>
         <details className="mt-3 rounded-xl border border-line bg-panel/60">
           <summary className="min-h-11 cursor-pointer px-3 py-2.5 text-xs font-semibold text-fg-2 hover:text-fg [word-break:keep-all]">
