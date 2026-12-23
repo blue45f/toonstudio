@@ -55,10 +55,75 @@ pub(crate) fn persist_user_txn(
 }
 
 impl RustDbStorage {
+    pub(super) fn open_from_env_impl() -> Result<Self, ToonDbError> {
+        let r2_cfg = r2_durability::R2DurabilityConfig::from_env().map_err(ToonDbError::Io)?;
+        if let Ok(path) = std::env::var("TOONSTUDIO_RUST_DB_PATH") {
+            let trimmed = path.trim();
+            if !trimmed.is_empty() {
+                let db_path = Path::new(trimmed);
+                let Some(cfg) = r2_cfg else {
+                    return Self::open_file(db_path);
+                };
+                let _ = r2_durability::restore_from_r2_if_missing(db_path, &cfg)
+                    .map_err(ToonDbError::Io)?;
+                let mut handle = DbHandle::File(ToonDb::open_with_config(
+                    db_path,
+                    ToonDbConfig {
+                        buffer_frames: cfg.pager_cache_pages,
+                        ..ToonDbConfig::default()
+                    },
+                )?);
+                let cache = InMemoryStorage::new();
+                init_and_hydrate(&mut handle, &cache)?;
+                let db = Arc::new(Mutex::new(handle));
+                let r2_handle = r2_durability::R2DurabilityHandle::spawn(
+                    Arc::clone(&db),
+                    db_path.to_path_buf(),
+                    cfg,
+                )
+                .map_err(ToonDbError::Io)?;
+                return Ok(Self {
+                    db,
+                    cache,
+                    fail_next_writes: AtomicUsize::new(0),
+                    poisoned: AtomicBool::new(false),
+                    backend_label: "toonstudio-rust-db (file-wal+r2)".to_string(),
+                    r2_durability: Some(r2_handle),
+                });
+            }
+        }
+        if r2_cfg.is_some() {
+            return Err(ToonDbError::Io(
+                "R2 내구성이 설정되었으나 TOONSTUDIO_RUST_DB_PATH가 비어 있습니다(fail-closed)"
+                    .into(),
+            ));
+        }
+        Self::open_in_memory()
+    }
+
     pub(super) fn lock_db(&self) -> Result<std::sync::MutexGuard<'_, DbHandle>, StorageError> {
-        self.db
-            .lock()
-            .map_err(|_| StorageError::Unavailable("db lock poisoned".into()))
+        self.db.lock().map_err(|_| {
+            self.poisoned.store(true, Ordering::SeqCst);
+            StorageError::Unavailable("db lock poisoned".into())
+        })
+    }
+
+    pub(super) fn write_with_db<T>(
+        &self,
+        f: impl FnOnce(&mut DbHandle) -> Result<T, StorageError>,
+    ) -> Result<T, StorageError> {
+        let mut db = self.lock_db()?;
+        let out = f(&mut db)?;
+        drop(db);
+        self.notify_r2_dirty();
+        Ok(out)
+    }
+
+    pub(super) fn write_domain<T>(
+        &self,
+        f: impl FnOnce(&mut DbHandle, &AtomicUsize, &InMemoryStorage) -> Result<T, StorageError>,
+    ) -> Result<T, StorageError> {
+        self.write_with_db(|db| f(db, &self.fail_next_writes, &self.cache))
     }
 
     pub(super) fn exec_graph_op<F>(
@@ -81,6 +146,20 @@ impl RustDbStorage {
             restore_graph_backup(&self.cache.inner, backup);
             return Err(err);
         }
+        drop(db);
+        self.notify_r2_dirty();
         Ok(out)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn is_ready_is_lock_free_while_db_mutex_is_held() {
+        let storage = RustDbStorage::open_in_memory().expect("open in-memory");
+        let _guard = storage.lock_db().expect("lock db");
+        assert!(storage.is_ready());
     }
 }

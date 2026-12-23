@@ -31,6 +31,9 @@ impl DomainStore for RustDbStorage {
         db.with_txn(&self.fail_next_writes, |db, txn| {
             upsert_kv_txn(db, txn, "domain", name, next)
         })
-        .map_err(|_| StoreError)
+        .map_err(|_| StoreError)?;
+        drop(db);
+        self.notify_r2_dirty();
+        Ok(())
     }
 }

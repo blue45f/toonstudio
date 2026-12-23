@@ -36,4 +36,4 @@ studio-crdt-sync-kernel = { path = "../studio-crdt-sync-kernel" }
 studio-llm-hybrid-store = { path = "../studio-llm-hybrid-store" }
 studio-realtime-data-plane = { path = "../studio-realtime-data-plane" }
 studio-unified-fabric = { path = "../studio-unified-fabric" }
-toonstudio-rust-db = { path = "../toonstudio-rust-db" }
+toonstudio-rust-db = { path = "../toonstudio-rust-db", features = ["r2-tls"] }

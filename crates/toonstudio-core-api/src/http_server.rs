@@ -42,6 +42,7 @@ pub struct ServerHandle {
     stop: Arc<AtomicBool>,
     active_ws: Arc<AtomicUsize>,
     pool: Arc<WorkerPool>,
+    storage: Arc<dyn crate::storage::CoreStorage>,
     threads: Vec<JoinHandle<()>>,
 }
 
@@ -55,11 +56,16 @@ impl ServerHandle {
     }
 
     pub fn shutdown(mut self) {
+        self.finalize_shutdown();
+    }
+
+    fn finalize_shutdown(&mut self) {
         self.signal_stop();
         for handle in self.threads.drain(..) {
             let _ = handle.join();
         }
         drain_ws_tunnels(&self.active_ws);
+        self.storage.flush_durability();
     }
 
     fn signal_stop(&self) {
@@ -83,11 +89,7 @@ impl ServerHandle {
 
 impl Drop for ServerHandle {
     fn drop(&mut self) {
-        self.signal_stop();
-        for handle in self.threads.drain(..) {
-            let _ = handle.join();
-        }
-        drain_ws_tunnels(&self.active_ws);
+        self.finalize_shutdown();
     }
 }
 
@@ -131,6 +133,7 @@ pub fn start_with_listener(
         stop,
         active_ws,
         pool,
+        storage: Arc::clone(&state.storage),
         threads,
     })
 }
@@ -155,6 +158,7 @@ pub fn serve_blocking(listener: TcpListener, state: Arc<CoreState>) -> std::io::
     for worker in workers {
         let _ = worker.join();
     }
+    state.storage.flush_durability();
     Ok(())
 }
 

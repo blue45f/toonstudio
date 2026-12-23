@@ -320,4 +320,5 @@ pub trait CoreStorage: Send + Sync {
         status: &str,
         now_iso: &str,
     ) -> Result<Value, StorageError>;
+    fn flush_durability(&self) {}
 }
