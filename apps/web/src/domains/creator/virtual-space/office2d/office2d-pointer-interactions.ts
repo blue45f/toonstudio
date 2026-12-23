@@ -7,6 +7,7 @@ import {
   type StudioVirtualSpaceWorldManifest,
   type StudioWorldInteractionDefinition,
 } from "../studio-virtual-space-world-manifest";
+import type { StudioVirtualWeather } from "../studio-virtual-space-environment-preference";
 import type { Office2dActor } from "./office2d-actors";
 import { office2dActorContainsPoint } from "./office2d-actor-geometry";
 import type { Office2dCamera } from "./office2d-camera";
@@ -194,9 +195,13 @@ export function stepOffice2dAmbientParticles(params: {
   readonly particles: Office2dParticles;
   readonly self: Office2dActor;
   readonly daylight: number;
+  readonly weather?: StudioVirtualWeather | undefined;
 }): void {
-  const { scene, camera, particles, self, daylight } = params;
+  const { scene, camera, particles, self, daylight, weather } = params;
   const visible = camera.visibleRect();
+  if (weather && weather !== "clear" && particles.count < 210) {
+    particles.emitWeather(weather, visible);
+  }
   for (const object of scene.objects) {
     if (
       object.sprite !== "coffee-machine" ||

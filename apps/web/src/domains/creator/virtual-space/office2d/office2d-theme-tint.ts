@@ -27,7 +27,7 @@ const FLOOR_TONE = {
 const hex = (value: number): string => `#${value.toString(16).padStart(6, "0")}`;
 
 /** 벽 기본색에 테마 벽색을 섞는 비율. */
-export const OFFICE2D_THEME_WALL_MIX = 0.5;
+export const OFFICE2D_THEME_WALL_MIX = 0.62;
 
 function parseHex(color: string): readonly [number, number, number] | null {
   const short = /^#([0-9a-f])([0-9a-f])([0-9a-f])$/iu.exec(color);

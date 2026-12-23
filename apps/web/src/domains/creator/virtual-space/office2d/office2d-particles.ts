@@ -272,6 +272,63 @@ export class Office2dParticles {
     }
   }
 
+  /** 환경 설정의 날씨(비·꽃잎·눈)에 맞춰 가시 영역 위로 잔잔한 대기 파티클을 흘린다. */
+  emitWeather(
+    weather: "rain" | "petals" | "snow",
+    visible: { readonly minX: number; readonly maxX: number; readonly minY: number; readonly maxY: number },
+  ): void {
+    const spanX = Math.max(120, visible.maxX - visible.minX);
+    const spanY = Math.max(120, visible.maxY - visible.minY);
+    if (weather === "petals") {
+      for (let i = 0; i < 2; i += 1) {
+        this.push({
+          kind: "petal",
+          x: visible.minX + this.random() * spanX,
+          y: visible.minY + this.random() * spanY * 0.45,
+          vx: -16 - this.random() * 14,
+          vy: 16 + this.random() * 18,
+          life: 0,
+          maxLife: 2.2 + this.random() * 1.4,
+          size: 3.2 + this.random() * 2.1,
+          color: PETAL_COLORS[Math.floor(this.random() * PETAL_COLORS.length)] ?? "#fbcfe8",
+          spin: this.random() * Math.PI * 2,
+        });
+      }
+      return;
+    }
+    if (weather === "snow") {
+      for (let i = 0; i < 3; i += 1) {
+        this.push({
+          kind: "mote",
+          x: visible.minX + this.random() * spanX,
+          y: visible.minY + this.random() * spanY * 0.55,
+          vx: (this.random() - 0.5) * 10,
+          vy: 14 + this.random() * 14,
+          life: 0,
+          maxLife: 2.6 + this.random() * 1.6,
+          size: 1.8 + this.random() * 1.8,
+          color: this.random() > 0.35 ? "rgba(248, 250, 252, 0.92)" : "rgba(224, 242, 254, 0.88)",
+          spin: 0,
+        });
+      }
+      return;
+    }
+    for (let i = 0; i < 4; i += 1) {
+      this.push({
+        kind: "speedline",
+        x: visible.minX + this.random() * spanX,
+        y: visible.minY + this.random() * spanY * 0.85,
+        vx: -48 - this.random() * 18,
+        vy: 160 + this.random() * 65,
+        life: 0,
+        maxLife: 0.32 + this.random() * 0.16,
+        size: 10 + this.random() * 6,
+        color: "rgba(148, 197, 255, 0.52)",
+        spin: 0,
+      });
+    }
+  }
+
   /** 상황별 다중 레이어 화려한 이펙트 프리셋을 한 번에 방출한다. */
   emitComboBurst(preset: Office2dComboBurstPreset, x: number, y: number, strength = 1): void {
     if (![x, y, strength].every(Number.isFinite)) return;
