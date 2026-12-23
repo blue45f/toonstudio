@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { RECIPES } from "./recipes";
 import { RecipesPage } from "./RecipesPage";
+import { isIntroShown, openIntro } from "./scene-test-helpers";
 
 afterEach(() => {
   cleanup();
@@ -18,8 +19,11 @@ function renderRecipes(path = "/learn/recipes") {
 describe("웹툰 제작 레시피", () => {
   it("첫 화면에서 목적과 실습 여섯 종을 펼쳐 보인다", () => {
     renderRecipes();
-    expect(screen.getByRole("heading", { level: 1, name: "웹툰 제작 레시피" })).toBeTruthy();
-    expect(screen.getByText(/값을 바꾸어 차이를 확인하세요/)).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "연출 실습" })).toBeTruthy();
+    const purpose = screen.getByText(/값을 바꾸어 차이를 확인하세요/);
+    expect(isIntroShown(purpose)).toBe(false);
+    openIntro();
+    expect(isIntroShown(purpose)).toBe(true);
     const index = screen.getByRole("region", { name: "실습 고르기" });
     const cards = within(index).getAllByRole("button");
     expect(cards).toHaveLength(RECIPES.length);
@@ -28,7 +32,7 @@ describe("웹툰 제작 레시피", () => {
     }
     // 기본 실습(첫 번째)이 선택 상태로 표시되고 본문에도 열린다.
     expect(cards[0].getAttribute("aria-pressed")).toBe("true");
-    expect(screen.getByRole("heading", { level: 2, name: RECIPES[0].title })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 2, name: `${RECIPES[0].title} ${RECIPES[0].minutes}분` })).toBeTruthy();
   });
 
   it("리서치 셸(데스크 키커·리서치 메뉴)을 입지 않는다", () => {
@@ -42,7 +46,7 @@ describe("웹툰 제작 레시피", () => {
     const index = screen.getByRole("region", { name: "실습 고르기" });
     const camera = RECIPES.find((recipe) => recipe.id === "camera") ?? RECIPES[2];
     fireEvent.click(within(index).getByRole("button", { name: new RegExp(camera.title, "u") }));
-    expect(screen.getByRole("heading", { level: 2, name: camera.title })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 2, name: `${camera.title} ${camera.minutes}분` })).toBeTruthy();
     expect(within(index).getByRole("button", { name: new RegExp(camera.title, "u") }).getAttribute("aria-pressed")).toBe("true");
     // 슬라이더 라벨도 고른 실습의 것으로 바뀐다.
     expect(screen.getByLabelText(new RegExp(camera.control, "u"))).toBeTruthy();
@@ -63,7 +67,7 @@ describe("웹툰 제작 레시피", () => {
   it("딥링크(?lesson=)로 들어오면 그 실습이 열린 채로 시작한다", () => {
     const beats = RECIPES.find((recipe) => recipe.id === "beats") ?? RECIPES[5];
     renderRecipes(`/learn/recipes?lesson=${beats.id}`);
-    expect(screen.getByRole("heading", { level: 2, name: beats.title })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 2, name: `${beats.title} ${beats.minutes}분` })).toBeTruthy();
     const index = screen.getByRole("region", { name: "실습 고르기" });
     expect(within(index).getByRole("button", { name: new RegExp(beats.title, "u") }).getAttribute("aria-pressed")).toBe("true");
   });

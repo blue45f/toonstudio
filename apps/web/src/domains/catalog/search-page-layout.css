@@ -1,45 +1,6 @@
 /* 검색 전용 배치다. 공유 SearchExplorer의 상태·필터·카드 계약은 유지하면서 컨트롤 반경과 무게만 단정히 정리한다.
  * SearchPage.layout.test.tsx 계약상 이 시트에는 animation/transition 속성을 선언하지 않는다. */
 .search-page-workspace { min-width: 0; }
-.search-page-heading {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: .5rem 1rem;
-  margin-bottom: 1rem;
-}
-.search-page-modes {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: .375rem;
-  margin-bottom: 1rem;
-}
-.search-page-mode {
-  display: flex;
-  min-width: 0;
-  min-height: 3rem;
-  align-items: center;
-  justify-content: center;
-  gap: .5rem;
-  padding: .5rem .375rem;
-  border: 1px solid var(--color-line);
-  border-radius: .5rem;
-  background: var(--color-card);
-  color: var(--color-fg-2);
-  font-size: .75rem;
-  font-weight: 500;
-  line-height: 1.25;
-  text-align: center;
-  overflow-wrap: anywhere;
-}
-.search-page-mode[aria-current="page"] {
-  border-color: var(--color-accent);
-  background: var(--color-accent-soft);
-  color: var(--color-fg);
-}
-.search-page-mode:hover { border-color: var(--color-line-strong); color: var(--color-fg); }
-.search-page-mode:focus-visible,
 .search-page-tools-summary:focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: 3px;
@@ -143,17 +104,12 @@
 .search-page-results [role="tablist"] span[aria-hidden="true"] {
   border-radius: .375rem !important;
 }
-.search-page-heading > a { min-height: 3rem; }
 .search-page-results > section {
   min-width: 0;
   grid-template-columns: minmax(0, 1fr);
 }
 .search-page-results > section > [data-search-results] { min-width: 0; }
 .search-page-results > section > [data-search-results] [role="tablist"] { flex-shrink: 0; }
-@media (min-width: 640px) {
-  .search-page-modes { max-width: 40rem; gap: .5rem; }
-  .search-page-mode { font-size: .875rem; }
-}
 @media (min-width: 1024px) {
   .search-page-results > section { grid-template-columns: 16rem minmax(0, 1fr); }
 }
@@ -192,17 +148,3 @@
 .search-facet-group > summary { list-style: none; }
 .search-facet-group > summary::-webkit-details-marker { display: none; }
 .search-facet-group[open] > summary svg { transform: rotate(180deg); }
-
-/* 작품 검색과 결과를 다른 탐색 방식보다 먼저 표시하며 320px/375px 폭에서도 제목·버튼이 겹치지 않게 줄바꿈한다. */
-.search-page-heading-compact { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem 1rem; min-height: 3rem; margin-bottom: 1.25rem; }
-.search-page-heading-compact > h1 { display: inline-flex; min-width: 0; min-height: 3rem; flex: 1 1 10rem; align-items: center; word-break: keep-all; }
-.search-page-methods { min-width: 0; max-width: 100%; }
-.search-page-methods[open] { flex: 1 0 100%; }
-.search-page-methods-summary { display: inline-flex; max-width: 100%; min-height: 3rem; align-items: center; gap: .375rem; padding: .5rem .75rem; border: 1px solid var(--color-line); border-radius: .5rem; color: var(--color-fg-2); font-size: .8125rem; font-weight: 500; cursor: pointer; list-style: none; word-break: keep-all; }
-.search-page-methods-summary > svg { flex-shrink: 0; }
-.search-page-methods-summary::-webkit-details-marker { display: none; }
-.search-page-methods-summary:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 3px; }
-.search-page-methods[open] > .search-page-methods-summary svg { transform: rotate(180deg); }
-.search-page-methods > .search-page-modes { max-width: none; margin: .75rem 0 .5rem; }
-.search-page-methods > a { margin-bottom: .5rem; }
-@media (max-width: 639px) { .search-page-heading-compact > h1 { font-size: 1.25rem; min-height: 2.75rem; } }

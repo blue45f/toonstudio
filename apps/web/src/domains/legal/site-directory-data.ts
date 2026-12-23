@@ -271,7 +271,7 @@ export const SITEMAP_EXTENDED_DESTINATION_GROUPS: readonly ExtendedDestinationGr
       destination("/studio/storyworld", "스토리월드", "Storyworld", "인물, 장소, 설정의 관계 정리", "Organize characters, locations and story relationships"),
       destination("/studio/character-convert", "캐릭터 변환", "Character conversion", "2D 캐릭터를 제작용 형식으로 변환", "Convert 2D characters into production-ready formats"),
       destination("/studio/pdf-workbench", "PDF·전자책 워크벤치", "PDF & eBook workbench", "원고를 인쇄, 전자책, 포트폴리오용 PDF로 조판하고 내보내기", "Typeset and export manuscripts as print, eBook or portfolio PDFs"),
-      destination("/cuts", "숏폼 컷츠 피드", "Cuts short-form feed", "세로형 웹툰 명장면 클립을 감상하고 원작으로 바로 이동", "Watch vertical webtoon highlight clips and jump to the original work"),
+      destination("/cuts", "컷츠", "Cuts", "세로형 웹툰 명장면 클립을 감상하고 원작으로 바로 이동", "Watch vertical webtoon highlight clips and jump to the original work"),
       destination("/cuts/studio", "컷츠 클립 스튜디오", "Cuts clip studio", "웹툰 컷에 자막·모션을 더해 숏폼 클립 만들기", "Add captions and motion to webtoon panels to create short-form clips"),
       destination("/cuts/rewards", "컷츠 창작 리워드", "Cuts creator rewards", "컷츠 클립 조회·원작 유입 기반 리워드 확인", "Review rewards earned from Cuts clip views and original work referrals"),
       destination("/character-chat", "AI 캐릭터 토크", "Character Talk", "작가가 승인한 캐논 설정으로 작품 속 캐릭터와 대화", "Chat with story characters using author-approved canon settings"),

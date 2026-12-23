@@ -4,10 +4,15 @@ import { assertPublicSiteNavigation } from "./public-navigation-browser-contract
 
 const hrefsOf = (locator) => locator.evaluateAll((links) => links.map((link) => link.getAttribute("href")));
 
-/** 히어로 아래 밴드 순서. 히어로 장면 릴 → 시작 → 10초 체험 → 증거 → 마지막 한 번 더. */
-export const PUBLIC_HOME_BANDS = ["hero", "start", "try", "proof", "finale"];
-/** 히어로 아래(푸터 제외)에 보이는 조작 요소 상한. 로그인한 사람의 "이어서 하기" 한 줄을 포함한다. */
+/** 홈은 한 편의 짧은 웹툰이다. 첫 컷 → 장면 컷 셋 → 해보기 → 노을. */
+export const PUBLIC_HOME_BANDS = ["hero", "start", "try", "finale"];
+/** 장면 컷이 여는 곳. 첫 컷은 같은 쪽의 해보기 칸으로 내려간다. */
+const HOME_CUT_HREFS = ["#home-try", "/create?intent=my-story", "/production/projects/sample-project/overview"];
+/** 마지막 컷의 ⋯ 안에 있는 둘째 길. */
+const HOME_MORE_HREFS = ["/about", "/product-tour", "/production", "/discover"];
+/** 첫 컷 아래(푸터 제외)에 보이는 조작 요소 상한. */
 export const PUBLIC_HOME_BELOW_HERO_CONTROL_BUDGET = 12;
+const HOME_COVER_FILE = /^\/brand\/ink-tide\/scenes\/courier-cover-(?:portrait-)?\d+\.webp$/u;
 
 async function assertHomeTouchTarget(control) {
   await control.scrollIntoViewIfNeeded();
@@ -29,128 +34,87 @@ async function scrollThroughHome(page) {
   await page.evaluate(() => window.scrollTo(0, 0));
 }
 
-/**
- * 실제 편집 예시는 재생 요청을 받기 전까지 동영상 파일과 플레이어를 전혀 읽지 않는다.
- */
+/** 움직임을 줄인 방문자에게는 영상 요소를 만들지 않는다. 장면은 정지 그림 그대로 보인다. */
 export async function assertPublicHomeVideoBudget(page) {
-  assert.equal(await page.locator("video").count(), 0, "시연을 열기 전에는 영상 요소를 만들지 않는다");
+  assert.equal(await page.locator("video").count(), 0, "움직임 줄이기에서는 영상 요소를 만들지 않는다");
 }
 
-/**
- * 히어로에는 직접 제공하는 현재 컷 한 장만 놓는다. 데이터 절약 시에는 인라인 원고 한 장을 쓴다.
- * 움직임 줄이기에서는 무대 애니메이션 0(끝 그림)이다.
- */
+/** 첫 컷에는 화면 비율에 맞는 자체 원화 한 장만 놓는다. 움직임 줄이기에서는 애니메이션이 없다. */
 export async function assertPublicHomeStage(page) {
-  const stage = page.locator(".home-reel__stage");
-  await expect(stage).toHaveAttribute("aria-hidden", "true");
-  assert.equal(await stage.locator("video").count(), 0, "무대에 별도 영상을 넣지 않는다");
-  if (await page.evaluate(() => navigator.connection?.saveData === true)) {
-    await expect(stage.locator(".home-reel-desk")).toHaveCount(1);
-    await expect(stage.locator("img, picture, source")).toHaveCount(0);
-    await expect(stage.locator('.home-reel-scene[data-state="active"], .home-reel-scene[data-state="backdrop"]').first()).toBeAttached();
-    assert(await stage.locator('.home-reel-scene[data-state="active"]').count() <= 1, "데이터 절약 무대는 한 장씩 그린다");
-  } else {
-    await expect(stage.locator("picture")).toHaveCount(1);
-    await expect(stage.locator("picture > source")).toHaveCount(1);
-    await expect(stage.locator("picture > source")).toHaveAttribute("media", "(max-width: 480px)");
-    await expect(stage.locator("img")).toHaveCount(1);
-    await expect(stage.locator("picture > img.comic-plate__art")).toHaveCount(1);
-    const cover = stage.locator("img.comic-plate__art");
-    await expect(cover).toHaveAttribute("alt", "");
-    await expect(cover).toHaveAttribute("srcset", /-small\.jpg 768w, .*\.jpg 1536w/u);
-    await expect.poll(() => cover.evaluate((image) => image.complete && image.naturalWidth > 0)).toBe(true);
-    assert(await cover.evaluate((image) => {
-      const url = new URL(image.currentSrc);
-      if (matchMedia("(max-width: 480px)").matches && !url.pathname.endsWith("-small.jpg")) return false;
-      return url.origin === location.origin && /^\/brand\/ink-tide\/(?:courier|chase|storyboard|sunset)(?:-small)?\.jpg$/u.test(url.pathname);
-    }), "화면 크기에 맞는 자체 원화만 불러온다");
-    await expect(stage.locator(".home-reel-desk")).toHaveCount(0);
-  }
-  const reduced = await page.evaluate(() => matchMedia("(prefers-reduced-motion: reduce)").matches);
-  if (reduced) {
+  const hero = page.locator('[data-reference-dashboard="true"] [data-home-band="hero"]');
+  assert.equal(await hero.locator("video").count(), 0, "첫 컷에 영상을 넣지 않는다");
+  await expect(hero.locator("picture")).toHaveCount(1);
+  await expect(hero.locator("picture > source")).toHaveCount(2);
+  const cover = hero.locator("picture > img.home-cover__art");
+  await expect(cover).toHaveCount(1);
+  await expect(cover).toHaveAttribute("alt", "");
+  await expect(cover).toHaveAttribute("aria-hidden", "true");
+  await expect.poll(() => cover.evaluate((image) => image.complete && image.naturalWidth > 100)).toBe(true);
+  // 폭을 바꾼 직후에는 이전 후보가 잠시 남으므로 새 후보로 바뀔 때까지 기다린다.
+  await expect.poll(() => cover.evaluate((image) => {
+    const url = new URL(image.currentSrc);
+    const upright = url.pathname.includes("-portrait-");
+    return url.origin === location.origin && upright === matchMedia("(width < 768px)").matches ? url.pathname : "";
+  }), { message: "화면 비율에 맞는 자체 원화만 불러온다" }).toMatch(HOME_COVER_FILE);
+  if (await page.evaluate(() => matchMedia("(prefers-reduced-motion: reduce)").matches)) {
     const running = await page.evaluate(() => document.getAnimations()
-      .filter((animation) => animation.effect?.target?.closest?.(".home-reel__stage")).length);
-    assert.equal(running, 0, "움직임 줄이기에서는 무대 애니메이션이 없다");
+      .filter((animation) => animation.effect?.target?.closest?.('[data-home-band="hero"]')).length);
+    assert.equal(running, 0, "움직임 줄이기에서는 첫 컷 애니메이션이 없다");
   }
 }
 
 /**
- * 넓은 화면(1024px 이상) 제목 계약: 제목 글자는 크게 두되, 줄마다 글자 끝이 원고(맨 위 종이의 왼쪽 모서리)
- * 시작선보다 2rem 넘게 앞에서 끝난다. 제목이 원고에 닿지 않게 하려고 글자를 줄이던 회귀(85px → 56~63px)를 막는다.
+ * 첫 컷 배치 계약: 제목은 알아볼 크기로 잘리지 않고, 내레이션 칸과 단추 묶음이 겹치지 않으며,
+ * 주 행동은 스크롤하지 않고 누를 수 있다(하단 탭이 있으면 그 위).
  */
-export async function assertPublicHomeTitleClearsSheet(page) {
+export async function assertPublicHomeCoverLayout(page) {
+  await page.evaluate(() => window.scrollTo(0, 0));
   const layout = await page.evaluate(() => {
-    const title = document.querySelector(".home-reel__title");
-    const lines = [...(title?.querySelectorAll(".home-reel__line > span") ?? [])].map((line) => {
-      const range = document.createRange();
-      range.selectNodeContents(line);
-      return range.getBoundingClientRect().right;
-    });
-    const papers = [...document.querySelectorAll(".comic-plate__paper, .home-reel-desk > use")]
-      .map((element) => element.getBoundingClientRect())
-      .filter((box) => box.width > 100);
+    const box = (selector) => document.querySelector(selector)?.getBoundingClientRect().toJSON() ?? null;
+    const title = document.querySelector(".home-cover__title");
+    const tabs = document.querySelector("nav.site-bottom-tabs");
     return {
-      wide: innerWidth >= 1024,
-      hangul: title?.getAttribute("data-script") === "hangul",
+      title: box(".home-cover__title"), narration: box(".home-cover__narration"), dock: box(".home-cover__dock"), start: box(".home-cover__start"),
       fontSize: title ? Number.parseFloat(getComputedStyle(title).fontSize) : 0,
-      lineEnd: Math.max(...lines),
-      sheetStart: Math.min(...papers.map((box) => box.left)),
+      clipped: title ? title.scrollWidth > title.clientWidth + 1 : true,
+      floor: tabs?.checkVisibility() ? tabs.getBoundingClientRect().top : innerHeight,
+      width: innerWidth,
     };
   });
-  if (!layout.wide) return;
-  assert(Number.isFinite(layout.sheetStart), "원고의 왼쪽 경계가 존재한다");
-  assert(layout.fontSize >= (layout.hangul ? 68 : 42), `화면 및 문자에 맞는 제목 크기: ${layout.fontSize}px`);
-  assert(layout.sheetStart - layout.lineEnd >= 32,
-    `제목 줄 끝(${Math.round(layout.lineEnd)})이 원고 시작선(${Math.round(layout.sheetStart)})보다 2rem 넘게 앞에서 끝나야 한다`);
+  assert(layout.title && layout.narration && layout.dock && layout.start, "제목·내레이션 칸·단추 묶음이 모두 있다");
+  assert(layout.fontSize >= 26, `화면에 맞는 제목 크기: ${layout.fontSize}px`);
+  assert(!layout.clipped && layout.title.left >= 0 && layout.title.right <= layout.width + 1, "제목이 잘리지 않는다");
+  assert(layout.narration.bottom <= layout.dock.top, "내레이션 칸이 단추를 덮지 않는다");
+  assert(layout.start.bottom <= layout.floor + 1, `주 행동이 첫 화면에 다 보인다: ${Math.round(layout.start.bottom)} ≤ ${Math.round(layout.floor)}`);
 }
 
 /**
- * 멈춤 계약(움직임을 켠 방문자 전용): 첫 방문에는 정지 화면만 표시한다.
- * 재생을 눌러야 장면이 이어서 돌고, 다시 누르면 진행 막대와 무대가 그 자리에 서서 장면 하나 길이보다
- * 오래 기다려도 넘어가지 않는다. 또 누르면 이어서 돈다. 진행 막대의 animation 단축 속성이
- * 멈춤 규칙을 덮어 장면이 몰래 넘어가던 회귀를 막는다.
+ * 쉼 계약(움직임을 켠 방문자 전용): 장면은 5초 안에 한 번만 움직이고 첫 그림에서 쉰다(WCAG 2.2.2).
+ * 동시에 움직이는 장면은 둘까지이고, 화면 밖으로 나간 장면은 멈춘다.
  */
-export async function assertPublicHomeReelPause(page, { holdMs = 7000 } = {}) {
-  const reel = page.locator(".home-reel");
-  const snapshot = () => page.evaluate(() => {
-    const root = document.querySelector(".home-reel");
-    const fill = document.querySelector('.home-reel__scene[data-state="active"] .home-reel__fill')?.getAnimations()[0];
-    const stage = [...document.querySelectorAll('.comic-plate__paper, .home-reel-scene[data-state="active"] *')].flatMap((element) => element.getAnimations());
-    return {
-      scene: root?.getAttribute("data-reel-scene"),
-      fill: fill?.playState ?? "none",
-      fillTime: Math.round(Number(fill?.currentTime ?? -1)),
-      stageRunning: stage.filter((animation) => animation.playState === "running").length,
-    };
-  });
-  const toggle = page.locator(".home-reel__pause");
-  await expect(reel).toHaveAttribute("data-reel-playback", "still");
-  await expect(reel).toHaveAttribute("data-reel-auto", "false");
-  await expect(reel).toHaveAttribute("data-reel-running", "false");
-  await expect(toggle).toHaveAttribute("aria-pressed", "false");
-  await toggle.click();
-  await expect(toggle).toHaveAttribute("aria-pressed", "true");
-  await expect(reel).toHaveAttribute("data-reel-auto", "true");
-  await expect(reel).toHaveAttribute("data-reel-running", "true", { timeout: 15000 });
-  await toggle.click();
-  await expect(toggle).toHaveAttribute("aria-pressed", "false");
-  await expect(reel).toHaveAttribute("data-reel-running", "false");
-  // 속성이 바뀐 뒤 멈춤 규칙이 스타일에 반영될 한 프레임을 기다린 다음 잰다.
-  await page.waitForTimeout(150);
-  const before = await snapshot();
-  await page.waitForTimeout(holdMs);
-  const after = await snapshot();
-  assert.equal(after.scene, before.scene, `멈춘 뒤 장면이 넘어가면 안 된다: ${before.scene} → ${after.scene}`);
-  assert.equal(after.fill, "paused", "멈춘 동안 진행 막대는 paused다");
-  assert.equal(after.fillTime, before.fillTime, "멈춘 동안 진행 막대가 차오르지 않는다");
-  assert.equal(after.stageRunning, 0, "멈춘 동안 무대 애니메이션은 돌지 않는다");
-  await toggle.click();
-  await expect(toggle).toHaveAttribute("aria-pressed", "true");
-  await expect(reel).toHaveAttribute("data-reel-running", "true");
+export async function assertPublicHomeSceneRest(page) {
+  const finale = page.locator('[data-home-band="finale"] .scene-panel');
+  await finale.evaluate((element) => element.scrollIntoView({ block: "center", behavior: "instant" }));
+  const clip = finale.locator("video");
+  await expect(clip).toHaveCount(1, { timeout: 15000 });
+  await expect(finale).toHaveAttribute("data-running", "true", { timeout: 15000 });
+  const facts = await clip.evaluate((video) => ({ loop: video.loop, muted: video.muted, autoplay: video.autoplay, duration: video.duration }));
+  assert(facts.duration > 0 && facts.duration < 5, `장면은 5초를 넘기지 않는다: ${facts.duration}s`);
+  assert.deepEqual([facts.loop, facts.muted, facts.autoplay], [false, true, false], "장면은 소리 없이 한 번만 돈다");
+  const running = await page.locator('.scene-panel[data-running="true"]').count();
+  assert(running <= 2, `동시에 움직이는 장면은 둘까지다: ${running}`);
+  await expect(finale).toHaveAttribute("data-running", "false", { timeout: 15000 });
+  await page.waitForTimeout(1500);
+  await expect(finale).toHaveAttribute("data-running", "false");
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect.poll(() => page.locator("video").evaluateAll((videos) => videos.filter((video) => {
+    const box = video.getBoundingClientRect();
+    return !video.paused && (box.bottom < 0 || box.top > innerHeight);
+  }).length), { message: "화면 밖 장면은 멈춘다" }).toBe(0);
 }
 
 /**
- * 공개 홈은 히어로 아래 밴드 넷(시작 · 10초 체험 · 증거 · 마지막 한 번 더)만 보여 준다.
+ * 공개 홈은 첫 컷 아래로 장면 컷·해보기·노을만 보여 준다.
  * 개인 작업공간(/home)과 다른 실제 동선을 검증하며, 이 함수는 홈을 벗어나는 이동을 하지 않는다.
  */
 export async function assertPublicCreatorHome(page) {
@@ -162,28 +126,27 @@ export async function assertPublicCreatorHome(page) {
   await expect(page.locator('[data-workspace-surface="home"]')).toHaveCount(0);
   await assertPublicHomeVideoBudget(page);
   await assertPublicHomeStage(page);
-  await assertPublicHomeTitleClearsSheet(page);
+  await assertPublicHomeCoverLayout(page);
   await assertPublicSiteNavigation(page, "/");
   assert.deepEqual(await dashboard.locator("[data-home-band]").evaluateAll((bands) => bands.map((band) => band.getAttribute("data-home-band"))),
-    PUBLIC_HOME_BANDS, "홈은 히어로·시작·10초 체험·증거·마지막 밴드 순서다");
+    PUBLIC_HOME_BANDS, "홈은 첫 컷·장면·해보기·노을 순서다");
   await expect(dashboard.locator("details")).toHaveCount(0);
 
-  const heroStart = dashboard.locator(".home-reel__start");
-  await expect(heroStart).toHaveAttribute("href", "/create");
-  await assertHomeTouchTarget(heroStart);
+  const heroLinks = dashboard.locator(".home-cover__dock").getByRole("link");
+  assert.deepEqual(await hrefsOf(heroLinks), ["/create", "/production"]);
+  for (const link of await heroLinks.all()) await assertHomeTouchTarget(link);
 
-  const start = dashboard.locator('[data-home-band="start"]').getByRole("link");
-  assert.deepEqual(await hrefsOf(start), ["/create", "/create?intent=my-story", "/production"]);
-  for (const link of await start.all()) {
+  const cuts = dashboard.locator('[data-home-band="start"]').getByRole("link");
+  assert.deepEqual(await hrefsOf(cuts), HOME_CUT_HREFS);
+  for (const link of await cuts.all()) {
     await assertHomeTouchTarget(link);
     await link.focus();
     await expect(link).toBeFocused();
   }
 
   const finale = dashboard.locator('[data-home-band="finale"]');
-  await expect(finale.locator(".hb-finale-start")).toHaveAttribute("href", "/create");
-  await expect(finale.locator('[data-service-flow-next="home"]')).toHaveAttribute("href", "/about");
-  for (const link of await finale.getByRole("link").all()) await assertHomeTouchTarget(link);
+  await expect(finale.locator(".home-finale__start")).toHaveAttribute("href", "/create");
+  for (const control of await finale.locator("a, button").all()) await assertHomeTouchTarget(control);
 
   await scrollThroughHome(page);
   await expect(dashboard.locator('[data-home-try-pad="mounted"] canvas')).toHaveCount(1, { timeout: 15000 });
@@ -199,74 +162,63 @@ export async function assertPublicCreatorHome(page) {
     return [...document.querySelectorAll('[data-reference-dashboard] :is(a[href], button, input, select, textarea, summary)')]
       .filter((element) => visible(element) && element.getBoundingClientRect().top + scrollY >= heroBottom).length;
   });
-  assert(belowHero <= PUBLIC_HOME_BELOW_HERO_CONTROL_BUDGET, `히어로 아래 조작 요소는 ${PUBLIC_HOME_BELOW_HERO_CONTROL_BUDGET}개 이하여야 한다: ${belowHero}`);
+  assert(belowHero <= PUBLIC_HOME_BELOW_HERO_CONTROL_BUDGET, `첫 컷 아래 조작 요소는 ${PUBLIC_HOME_BELOW_HERO_CONTROL_BUDGET}개 이하여야 한다: ${belowHero}`);
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), "Public home must not overflow horizontally");
 }
 
-/** 방향키·Enter로 장면을 선택하고, 시연을 요청한 뒤 Escape로 원래 위치까지 복귀한다. */
-export async function assertHomeIllustratedTour(page, { name, output, tour = true, videoRequests }) {
-  const sceneRail = page.getByRole("toolbar").filter({ has: page.locator("[data-scene-tab]") });
-  const first = sceneRail.locator('[data-scene-tab="draw"]');
-  await first.focus();
-  await first.press("ArrowRight");
-  const panels = sceneRail.locator('[data-scene-tab="panel"]');
-  await expect(panels).toBeFocused();
-  await panels.press("Enter");
-  await expect(panels).toHaveAttribute("aria-current", "true");
-  await expect(page.locator(".comic-plate__art")).toHaveAttribute("src", "/brand/ink-tide/chase.jpg");
-  await assertPublicHomeStage(page);
-  await page.locator(".home-reel").screenshot({ path: `${output}/panels-${name}.png`, animations: "disabled" });
-  if (videoRequests) assert.equal(videoRequests.length, 0, "장면 이동은 영상을 받지 않는다");
-  if (tour) {
-    const tourTrigger = page.locator(".hb-tour-trigger");
-    await tourTrigger.focus();
-    await tourTrigger.press("Enter");
-    const demo = page.locator(".hb-tour[open]");
-    await expect(demo).toBeVisible();
-    await expect(demo.locator("video[autoplay]")).toHaveCount(0);
-    await expect(demo.locator("video track[kind=captions]")).toHaveCount(2);
-    await expect(demo.locator(".hb-tour-scenes button")).toHaveCount(6);
-    await expect(demo.locator(".hb-tour-try")).toHaveAttribute("href", "/create?section=pipeline");
-    assert.equal(await demo.evaluate((element) => element.scrollWidth > element.clientWidth + 1), false, `영상 창 너비: ${name}`);
-    await page.keyboard.press("Escape");
-    await expect(tourTrigger).toBeFocused();
-    await expect(page.locator("video")).toHaveCount(0);
-    const gallery = page.locator("[data-home-product-steps]");
-    await expect(gallery).toHaveAccessibleDescription(/예제 원고|sample pages/iu);
-    const scenes = gallery.getByRole("button");
-    await expect(scenes).toHaveCount(3);
-    await tourTrigger.press("Tab");
-    await expect(scenes.first()).toBeFocused();
-    await page.keyboard.press("ArrowRight");
-    await expect(scenes.nth(1)).toBeFocused();
-    await page.keyboard.press("End");
-    await expect(scenes.last()).toBeFocused();
-    await page.keyboard.press("Home");
-    await expect(scenes.first()).toBeFocused();
-    for (const [item, index, href] of [
-      ["draw", 1, "/studio/canvas"],
-      ["review", 4, "/production/projects/sample-project/review"],
-      ["export", 5, "/studio/publish"],
-    ]) {
-      const clip = gallery.locator(`[data-home-product-step="${item}"] button[aria-haspopup="dialog"]`);
-      await clip.focus();
-      await clip.press("Enter");
-      await expect(demo).toBeVisible();
-      await expect(demo.locator(".hb-tour-scenes button").nth(index)).toHaveAttribute("aria-pressed", "true");
-      const action = demo.locator(".hb-tour-try");
-      await expect(action).toHaveAttribute("href", href);
-      await action.focus();
-      await expect(action).toBeFocused();
-      if (item === "export") {
-        await page.keyboard.press("Tab");
-        await expect(demo.locator('a[href="/production"]')).toBeFocused();
-      } else {
-        await expect(demo.locator(".hb-tour-series")).toHaveCount(0);
-      }
-      assert.equal(await demo.evaluate((element) => element.scrollWidth > element.clientWidth + 1), false, name);
-      await page.keyboard.press("Escape");
-      await expect(clip).toBeFocused();
-      await expect(page.locator("video")).toHaveCount(0);
-    }
-  }
+/**
+ * 키보드만으로 장면 컷에서 해보기까지 내려가고, 노을의 ⋯에서 둘째 길을 확인한 뒤 Escape로 돌아온다.
+ * 시연 영상과 자막은 제품 투어 화면이 맡으므로 tour가 켜져 있으면 그 화면까지 들어가 확인하고 돌아온다.
+ */
+export async function assertHomeStoryJourney(page, { name, output, tour = true, videoRequests }) {
+  const cuts = page.locator('[data-home-band="start"]').getByRole("link");
+  await cuts.first().focus();
+  await page.keyboard.press("Tab");
+  await expect(cuts.nth(1)).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(cuts.nth(2)).toBeFocused();
+  const address = page.url();
+  await cuts.first().focus();
+  await page.keyboard.press("Enter");
+  const pad = page.locator("#home-try");
+  await expect(pad).toBeInViewport();
+  assert.equal(page.url(), address, "같은 쪽 안의 이동은 주소를 바꾸지 않는다");
+  await expect.poll(() => pad.evaluate((element) => element.contains(document.activeElement)),
+    { message: "내려간 칸으로 초점도 따라간다" }).toBe(true);
+  await page.locator('[data-home-band="start"]').screenshot({ path: `${output}/cuts-${name}.png`, animations: "disabled" });
+
+  const more = page.locator('[data-home-band="finale"] .more-menu__trigger');
+  await more.focus();
+  await more.press("Enter");
+  const menu = page.locator('.more-menu__popover[role="menu"], .more-menu__sheet[role="dialog"]');
+  await expect(menu).toBeVisible();
+  assert.deepEqual(await hrefsOf(menu.locator("a[href]")), HOME_MORE_HREFS);
+  for (const link of await menu.locator("a[href]").all()) await assertHomeTouchTarget(link);
+  await page.keyboard.press("Escape");
+  await expect(menu).toHaveCount(0);
+  await expect(more).toBeFocused();
+  if (videoRequests) assert.equal(videoRequests.length, 0, "홈을 읽는 동안 영상을 받지 않는다");
+  if (!tour) return;
+
+  await more.press("Enter");
+  await menu.locator('a[href="/product-tour"]').press("Enter");
+  await expect(page).toHaveURL(/\/product-tour$/u);
+  await expect(page.locator("main h1")).toBeVisible({ timeout: 30000 });
+  await expect(page.locator("video")).toHaveCount(0);
+  if (videoRequests) assert.equal(videoRequests.length, 0, "투어도 재생을 누르기 전에는 영상을 받지 않는다");
+  // 머리의 재생 하나가 접어 둔 재생 상자를 열고 바로 튼다.
+  await expect(page.locator("#product-tour-video")).toHaveCount(0);
+  await page.locator('main a[href="#product-tour-video"]').first().press("Enter");
+  const player = page.locator("#product-tour-video");
+  await expect(player).toHaveAttribute("data-player-started", "true", { timeout: 15000 });
+  await expect(player.getByRole("button", { name: /^(?:자막|Captions)$/u })).toHaveAttribute("aria-pressed", "true");
+  // 기본 재생은 화면에서 직접 그린다. 호환 재생으로 바꾸면 자막 둘이 붙은 영상이 나온다.
+  await player.locator("summary").filter({ hasText: /소리·음성 설정|Sound and voice/u }).press("Enter");
+  await player.getByRole("button", { name: /^(?:호환 재생|Compatibility playback)$/u }).press("Enter");
+  const film = player.locator("video").first();
+  await expect(film).toBeAttached({ timeout: 15000 });
+  await expect(film.locator("track[kind=captions]")).toHaveCount(2);
+  assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `제품 투어 가로 넘침: ${name}`);
+  await page.goBack();
+  await expect(page.locator('[data-home-band="finale"]')).toBeAttached({ timeout: 30000 });
 }

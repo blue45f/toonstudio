@@ -3,6 +3,7 @@
  * (2026-10-03 파일 크기 래칫 해소로 FortunePage에서 추출 — 동작 변경 없음.)
  */
 
+import type { SceneId } from "@/shared/components/scene/scene-media";
 import type { TarotSpreadId } from "@toonstudio/contracts/fortune";
 
 import type { FortunePanel } from "./fortune-types";
@@ -135,15 +136,21 @@ export type FortuneTab = "today" | "monthly" | "yearly" | "saju" | "compatibilit
 
 // 탭 메타데이터 단일 소스 — 라벨·히어로 영문·태그라인을 한 곳에서 관리.
 // (기존 TAB_LABEL_KO + 탭 배열 + 헤더 삼항 체인을 대체)
-export const FORTUNE_TAB_META: Record<FortuneTab, { labelKo: string; taglineKo: string }> = {
-  today: { labelKo: "오늘의 운세", taglineKo: "오늘 하루의 종합 운세 기운" },
-  monthly: { labelKo: "월간 운세", taglineKo: "이번 달의 흐름과 테마" },
-  yearly: { labelKo: "연간 운세", taglineKo: "올해의 큰 흐름과 월별 운세" },
-  zodiac: { labelKo: "별자리", taglineKo: "생일로 보는 별자리 오늘의 운세" },
-  saju: { labelKo: "사주팔자", taglineKo: "생년월일 오행 밸런스 결과" },
-  compatibility: { labelKo: "인연 궁합", taglineKo: "두 사람의 기운 융합 및 매칭 스코어" },
-  prescription: { labelKo: "독서 처방", taglineKo: "당신의 고민을 위로해 줄 맞춤 추천 책장" },
-  tarot: { labelKo: "타로 리딩", taglineKo: "선택한 카드의 오늘 기운" },
+export const FORTUNE_TAB_META: Record<FortuneTab, { labelKo: string; labelEn: string; taglineKo: string }> = {
+  today: { labelKo: "오늘의 운세", labelEn: "Today", taglineKo: "오늘 하루의 종합 운세 기운" },
+  monthly: { labelKo: "월간 운세", labelEn: "This month", taglineKo: "이번 달의 흐름과 테마" },
+  yearly: { labelKo: "연간 운세", labelEn: "This year", taglineKo: "올해의 큰 흐름과 월별 운세" },
+  zodiac: { labelKo: "별자리", labelEn: "Zodiac", taglineKo: "생일로 보는 별자리 오늘의 운세" },
+  saju: { labelKo: "사주팔자", labelEn: "Four pillars", taglineKo: "생년월일 오행 밸런스 결과" },
+  compatibility: { labelKo: "인연 궁합", labelEn: "Compatibility", taglineKo: "두 사람의 기운 융합 및 매칭 스코어" },
+  prescription: { labelKo: "독서 처방", labelEn: "Book remedy", taglineKo: "당신의 고민을 위로해 줄 맞춤 추천 책장" },
+  tarot: { labelKo: "타로 리딩", labelEn: "Tarot", taglineKo: "선택한 카드의 오늘 기운" },
+};
+/** 운세마다 쪽 머리에 거는 장면. */
+/** 운세 첫 화면이 fortune 장면을 쓰므로 여기서는 쓰지 않는다. */
+export const FORTUNE_TAB_SCENE: Record<FortuneTab, SceneId> = {
+  today: "onecard", monthly: "calendar", yearly: "wall", zodiac: "zodiac",
+  saju: "map", compatibility: "pair", prescription: "shelf", tarot: "cards",
 };
 export const FORTUNE_TAB_ORDER: FortuneTab[] = ["today", "monthly", "yearly", "zodiac", "saju", "compatibility", "prescription", "tarot"];
 

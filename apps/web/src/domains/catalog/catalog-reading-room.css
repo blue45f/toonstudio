@@ -3,7 +3,7 @@
   color: var(--folio-ink);
   font-family: var(--folio-face);
 }
-:is(.discover-hub-header, .explore-page-heading, .ranking-page-heading-wrap, .calendar-page-heading-wrap, .search-page-heading) h1 {
+:is(.discover-hub-header, .ranking-page-heading-wrap, .search-page-heading) h1 {
   margin: 0;
   max-inline-size: 100%;
   color: var(--folio-ink);
@@ -212,8 +212,8 @@
 .discover-room-related a { color: var(--folio-ink); font-size: 0.875rem; overflow-wrap: anywhere; }
 .discover-room-related a strong { color: var(--folio-action); }
 
-.explore-page-layout .explore-page-compact-controls > :is(select, button),
-.explore-page-layout .explore-page-genres button,
+.explore-page-layout .explore-page-dialog-row > select,
+.explore-page-layout .explore-page-filter-trigger,
 .explore-room-applied button {
   min-block-size: 48px;
   border: 1px solid var(--folio-rule);
@@ -221,16 +221,12 @@
   background: var(--folio-paper);
   color: var(--folio-ink);
 }
-.explore-page-layout .explore-page-genres { gap: 0.25rem; }
-.explore-page-layout .explore-page-genres button { padding-inline: 0.75rem; font-weight: 600; }
-.explore-page-layout .explore-page-genres [aria-pressed="true"],
 .explore-page-layout .explore-page-density [aria-pressed="true"] {
   border-color: var(--folio-ink);
   background: var(--folio-ink);
   color: var(--folio-paper);
 }
 .explore-page-layout .explore-page-filter-trigger.is-active,
-.explore-page-layout .explore-page-all-genres[aria-expanded="true"] { border-color: var(--folio-action); color: var(--folio-action); }
 .explore-page-layout .explore-page-filter-trigger > span { color: currentColor; font: 700 0.875rem/1 var(--folio-mono); }
 .explore-room-applied { gap: 0.25rem 0.5rem; }
 .explore-room-applied button {
@@ -255,10 +251,10 @@
   text-underline-offset: 0.2em;
 }
 .explore-room-full-search { align-self: start; }
-.explore-page-layout :is(.explore-page-mode-menu, .explore-page-view) > summary,
+.explore-page-layout .explore-page-view > summary,
 .explore-page-layout :is(.explore-page-density, .explore-page-filter-heading) button,
 .explore-page-layout :is(.explore-page-filter-dialog, .explore-page-disclosure),
-.explore-page-layout :is(.explore-page-view-body, .explore-page-modes),
+.explore-page-layout :is(.explore-page-view-body),
 .search-page-workspace :is(.search-page-tools, .search-page-methods, .search-page-mode) {
   border-radius: 0;
   color: var(--folio-ink);
@@ -268,7 +264,7 @@
   background: var(--folio-action);
   color: var(--folio-on-action);
 }
-.explore-page-layout :is(.explore-page-filter-dialog, .explore-page-disclosure, .explore-page-view-body, .explore-page-modes) {
+.explore-page-layout :is(.explore-page-filter-dialog, .explore-page-disclosure, .explore-page-view-body) {
   border-color: var(--folio-ink);
   background: var(--folio-paper);
 }
@@ -340,7 +336,6 @@
   }
   .discover-hub-page .discover-hub-search-form label { padding-inline: 0.625rem 0; gap: 0.25rem; }
   .explore-room-confirm button { width: 100%; }
-  .explore-page-layout .explore-page-genres button { padding-inline: 0.625rem; }
   .explore-room-applied .explore-room-reset { margin-inline-start: 0; }
   .explore-page-layout .explore-page-results[data-density="compact"] > div.grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
@@ -372,7 +367,6 @@
   .explore-room-full-search:hover,
   .discover-room-related a:hover,
   .discover-room-matches-heading a:hover { color: var(--folio-action); text-decoration: underline; text-underline-offset: 0.22em; }
-  .explore-page-layout .explore-page-genres button:hover,
   .explore-room-applied button:hover { border-color: var(--folio-action); }
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -380,6 +374,5 @@
   .discover-room-cover:is(:hover, :focus-visible) .discover-spotlight-art img { scale: 1.04; }
 }
 @media (forced-colors: active) {
-  .discover-hub-page .discover-spotlight-switch-btn[aria-pressed="true"],
-  .explore-page-layout .explore-page-genres [aria-pressed="true"] { outline: 2px solid Highlight; outline-offset: -3px; }
+  .discover-hub-page .discover-spotlight-switch-btn[aria-pressed="true"] { outline: 2px solid Highlight; outline-offset: -3px; }
 }

@@ -6,7 +6,7 @@
  * 게스트에게 로그인 유도를 띄운다.
  */
 
-import { ArrowLeft, ArrowRight, Check, ChevronDown, Clapperboard, Coins, Copy, Film, Headphones, Play, Shuffle, Upload, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, ChevronDown, Clapperboard, Coins, Copy, Film, Headphones, Play, Search, Shuffle, SlidersHorizontal, Upload, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 
@@ -17,8 +17,12 @@ import {
 } from "@/shared/audio/atelier-ecosystem-media-packs";
 import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
+import { PageExtra } from "@/shared/components/scene/PageExtras";
+import { SceneHead } from "@/shared/components/scene/SceneHead";
 import { SiteContextualSubNav } from "@/shared/components/site-contextual-subnav";
 import Link from "@/shared/navigation/router-link";
+import { openTuckedFold, TUCKED_FOLD } from "@/shared/components/scene/tucked-fold";
+import { cn } from "@/shared/lib/utils";
 import { useI18n } from "@/shared/lib/i18n-core";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { awardCutsClipPublished } from "@/domains/account/public/asset-points";
@@ -58,9 +62,9 @@ import "./cuts.css";
 type StudioStep = "select" | "preview" | "done";
 
 const STEP_LABELS = [
-  { id: "select", ko: "1. 회차 선택", en: "1. Pick an episode" },
-  { id: "preview", ko: "2. 변환 미리보기", en: "2. Preview conversion" },
-  { id: "done", ko: "3. 게시 완료", en: "3. Published" },
+  { id: "select", ko: "회차 고르기", en: "Pick an episode" },
+  { id: "preview", ko: "미리보기", en: "Preview" },
+  { id: "done", ko: "게시 완료", en: "Published" },
 ] as const;
 
 const CUTS_STUDIO_HERO = ATELIER_ECOSYSTEM_PAGE_HEROES_24["cuts-studio"];
@@ -88,7 +92,8 @@ function Stepper({ step }: Readonly<{ step: StudioStep }>) {
           }
           aria-current={index === currentIndex ? "step" : undefined}
         >
-          {t(label.ko, label.en)}
+          <span className="cuts-studio__step-dot" aria-hidden="true">{index + 1}</span>
+          <span className={index === currentIndex ? undefined : "sr-only"}>{t(label.ko, label.en)}</span>
         </li>
       ))}
     </ol>
@@ -398,26 +403,27 @@ export function CutsStudioPage() {
 
   return (
     <div className="cuts-studio">
-      <SiteContextualSubNav pathnameOverride="/cuts/studio" />
-      <nav className="flex flex-wrap items-center gap-2" aria-label={t("컷츠 및 영상 도구 이동", "Cuts and video tool navigation")}>
-        <Link href="/cuts" className="cuts-button cuts-button--ghost">
-          <ArrowLeft size={16} aria-hidden="true" /> {t("피드로 돌아가기", "Back to feed")}
-        </Link>
-        <Link href="/cuts/rewards" className="cuts-button cuts-button--ghost">
-          <Coins size={16} aria-hidden="true" /> {t("리워드 정산", "Reward settlement")}
-        </Link>
-        <Link href="/showcase/promo" className="cuts-button cuts-button--ghost">
-          <Clapperboard size={16} aria-hidden="true" /> {t("예고편·트레일러 스튜디오", "Promo trailer studio")}
-        </Link>
-        <Link href="/studio/motion-webtoon" className="cuts-button cuts-button--ghost">
-          {t("모션 웹툰 스튜디오", "Motion webtoon studio")}
-        </Link>
-      </nav>
-      <h1>
-        <Clapperboard size={24} aria-hidden="true" /> {t("컷츠 클립 만들기", "Create a Cuts clip")}
-      </h1>
+      <SceneHead
+        scene="slice"
+        size="strip"
+        title={t("클립 만들기", "Create a clip")}
+        titleId="cuts-studio-title"
+        corner={<SiteContextualSubNav pathnameOverride="/cuts/studio" />}
+        moreLabel={t("더보기", "More")}
+        more={[
+          ...(step === "select" ? [
+            { id: "find", label: t("회차 찾기", "Find an episode"), icon: Search, opensPanel: true, onSelect: () => openTuckedFold("cuts-episode-finder") },
+            { id: "policy", label: t("리믹스 허용·리워드", "Remix & rewards"), icon: Shuffle, opensPanel: true, onSelect: () => openTuckedFold("cuts-studio-policy") },
+          ] : []),
+          { id: "advanced", label: t("고급 설정", "Advanced"), icon: SlidersHorizontal, opensPanel: true, onSelect: () => openTuckedFold("cuts-studio-advanced") },
+          { id: "feed", label: t("피드로 돌아가기", "Back to feed"), icon: ArrowLeft, to: "/cuts" },
+          { id: "rewards", label: t("리워드 정산", "Reward settlement"), icon: Coins, to: "/cuts/rewards" },
+          { id: "promo", label: t("예고편·트레일러 스튜디오", "Promo trailer studio"), icon: Clapperboard, to: "/showcase/promo" },
+          { id: "motion", label: t("모션 웹툰 스튜디오", "Motion webtoon studio"), icon: Film, to: "/studio/motion-webtoon" },
+        ]}
+      />
 
-      <div className="my-3">
+      <div>
         <AtelierPageVisualHero
           testId="cuts-studio-atelier-visual-hero"
           imageSrc={CUTS_STUDIO_HERO.src}
@@ -526,6 +532,7 @@ export function CutsStudioPage() {
 
       <Stepper step={step} />
 
+      <PageExtra>
       <SurfaceTelemetryAudioHud
         testId="cuts-studio-telemetry-hud"
         title={t("클립 변환 준비·리믹스 현황", "Clip conversion & remix readiness")}
@@ -538,6 +545,7 @@ export function CutsStudioPage() {
           { id: "shots", label: t("현재 클립 컷", "Active clip shots"), value: activeDraftShots, tone: "cool" },
         ]}
       />
+      </PageExtra>
 
       {remixParamInvalid ? (
         <p className="cuts-studio__notice" role="note">
@@ -586,22 +594,26 @@ export function CutsStudioPage() {
             onSelect={handleSelect}
             remixOverrides={remixPolicyOverrides}
           />
+          {/* 회차를 고르면 다음 단추가 나온다. */}
+          {selected ? (
           <div className="cuts-studio__actions">
             <button
               type="button"
-              className="cuts-button cuts-button--primary"
-              disabled={!selected || remixNotAllowed}
+              className="cuts-button cuts-button--primary inline-flex items-center gap-2 whitespace-nowrap"
+              disabled={remixNotAllowed}
               onClick={() => setStep("preview")}
             >
               {t("클립으로 변환하기", "Convert to clip")} <ArrowRight size={16} aria-hidden="true" />
             </button>
           </div>
+          ) : null}
           <details
+            id="cuts-studio-policy"
             data-testid="cuts-studio-creator-policy-disclosure"
-            className="group/cuts-policy mt-5 rounded-2xl border border-line bg-panel/60"
+            className={cn("group/cuts-policy mt-5 rounded-2xl border border-line bg-panel/60", TUCKED_FOLD)}
           >
             <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-2xl px-4 py-3 text-sm font-semibold text-fg transition-colors hover:bg-card/70 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [word-break:keep-all] [&::-webkit-details-marker]:hidden">
-              <span>{t("작가 리믹스 허용 · 리워드 펀드 설정", "Creator remix permissions & reward fund settings")}</span>
+              <span>{t("리믹스 허용·리워드", "Remix & rewards")}</span>
               <ChevronDown
                 size={16}
                 aria-hidden="true"

@@ -112,6 +112,8 @@ export async function clipImagePlane(grid: ClipPlaneGrid, image: ClipPlaneImage,
 }
 
 /** 두 그림이 모두 덮는 정도. null은 모든 곳을 덮는 그림이다. */
+export function multiplyClipPlanes(first: ClipPlane, second: ClipPlane | null): ClipPlane;
+export function multiplyClipPlanes(first: ClipPlane | null, second: ClipPlane | null): ClipPlane | null;
 export function multiplyClipPlanes(first: ClipPlane | null, second: ClipPlane | null): ClipPlane | null {
   if (first === null || second === null) return first ?? second;
   return first.map((value, index) => Math.round((value * second[index]!) / 255));

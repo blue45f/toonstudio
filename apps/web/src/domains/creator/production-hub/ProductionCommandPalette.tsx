@@ -71,16 +71,23 @@ const SURFACE_ITEMS: readonly {
 export function ProductionCommandPalette({
   aggregate,
   className,
+  open: controlledOpen,
+  onOpenChange,
 }: {
   readonly aggregate: ProductionProjectAggregate;
   readonly className?: string;
+  /** 다른 메뉴에서 여는 경우. 주면 자기 단추를 그리지 않는다. */
+  readonly open?: boolean;
+  readonly onOpenChange?: (open: boolean) => void;
 }) {
   const navigate = useNavigate();
   const inputRef = useRef<HTMLInputElement>(null);
   const dialogRef = useRef<HTMLElement>(null);
   const t = useT();
   const bi = useBilingualLocalizer("domains.creator.ProductionCommandPalette");
-  const [open, setOpen] = useState(false);
+  const [ownOpen, setOwnOpen] = useState(false);
+  const open = controlledOpen ?? ownOpen;
+  const setOpen = onOpenChange ?? setOwnOpen;
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
   const imeGuard = usePaletteImeGuard(open);
@@ -132,7 +139,7 @@ export function ProductionCommandPalette({
       if ((event.metaKey || event.ctrlKey) && !event.altKey && event.key.toLocaleLowerCase("en-US") === "k") {
         if (isEditableTarget(event.target)) return;
         event.preventDefault();
-        setOpen((value) => !value);
+        setOpen(!open);
         return;
       }
       if (event.key === "Escape" && !imeGuard.shouldIgnoreKeyDown(event) && !event.defaultPrevented) {
@@ -141,7 +148,7 @@ export function ProductionCommandPalette({
     };
     globalThis.addEventListener("keydown", handler);
     return () => globalThis.removeEventListener("keydown", handler);
-  }, [imeGuard]);
+  }, [imeGuard, open, setOpen]);
 
   // Tab 가둠·배경 inert·닫을 때 열었던 버튼으로 포커스 복귀. Escape는 IME 가드와 함께
   // 기존 핸들러가 맡으므로 onEscape는 넘기지 않는다.
@@ -166,7 +173,7 @@ export function ProductionCommandPalette({
 
   return (
     <>
-      <button
+      {onOpenChange ? null : <button
         type="button"
         className={cn(buttonClass({ variant: "outline", size: "sm" }), className)}
         onClick={() => setOpen(true)}
@@ -176,7 +183,7 @@ export function ProductionCommandPalette({
         <Search className="size-4" aria-hidden="true" />
         {hubText("빠른 이동")}
         <kbd className="ml-1 rounded border border-line bg-raised px-1.5 py-0.5 text-xs text-fg-3">⌘K</kbd>
-      </button>
+      </button>}
 
       {open ? (
         <div

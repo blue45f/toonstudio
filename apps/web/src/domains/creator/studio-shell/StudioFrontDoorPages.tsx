@@ -5,22 +5,22 @@
  * 라우트 연결이 없는 중복 표면이라 2026-10-02에 제거했다. 딥링크는 두 표면 모두
  * 원래 라우트에 연결된 적이 없어 영향이 없다.
  */
-import { getActiveI18nLocale, translateBilingualValueForActiveLocale, useBilingualI18nRevision } from "@/shared/lib/i18n-bilingual-copy";
-import { ArrowRight, Boxes, Brush, FilePlus2, Music2, Palette, Store, UserRoundPen } from "lucide-react";
-import type { LucideIcon } from "lucide-react";
+import { ChevronRight, FolderOpen, Store } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
+import type { MoreItem } from "@/shared/components/scene/MoreMenu";
+import { PageExtra } from "@/shared/components/scene/PageExtras";
+import { PictureGrid, PictureTile } from "@/shared/components/scene/PictureTile";
+import { SceneHead } from "@/shared/components/scene/SceneHead";
+import type { SceneId } from "@/shared/components/scene/scene-media";
+import { Container } from "@/shared/components/section";
+import { translateBilingualValueForActiveLocale, useBilingualI18nRevision } from "@/shared/lib/i18n-bilingual-copy";
 import Link from "@/shared/navigation/router-link";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
-import { Container } from "@/shared/components/section";
-import { buttonClass } from "@/shared/components/ui/button-utils";
-import { useI18n } from "@/shared/lib/i18n";
 
 import {
   CREATOR_ESSENTIALS,
   ESSENTIALS_KINDS,
-  ESSENTIALS_LABELS,
-  essentialsFormat,
   type CreatorEssential,
 } from "./creator-essentials/creator-essentials-catalog";
 import { RecoverableActionNotice, StudioTaskFlow, type StudioTaskFlowStep } from "./StudioTaskFlow";
@@ -28,206 +28,84 @@ import { RecoverableActionNotice, StudioTaskFlow, type StudioTaskFlowStep } from
 const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
   translateBilingualValueForActiveLocale("StudioFrontDoorPages", ko, en);
 
-type StudioFrontDoorLocale = "ko" | "en";
-type StudioFrontDoorAuthoredLocale = "ko" | "en";
-
-type FrontDoorCard = Readonly<{
+type FrontDoorPicture = Readonly<{
   href: string;
-  icon: LucideIcon;
-  title: Readonly<Record<StudioFrontDoorAuthoredLocale, string>>;
-  description: Readonly<Record<StudioFrontDoorAuthoredLocale, string>>;
-  badge?: Readonly<Record<StudioFrontDoorAuthoredLocale, string>>;
+  scene: SceneId;
+  ko: string;
+  en: string;
+  detailKo: string;
+  detailEn: string;
 }>;
 
-/** Normalize an application language tag to a supported Studio front-door locale. */
-function studioFrontDoorLocale(_language: string): StudioFrontDoorLocale {
-  return getActiveI18nLocale() === "ko" ? "ko" : "en";
-}
-
-const ASSET_CATEGORIES: readonly FrontDoorCard[] = [
-  {
-    href: "/studio/assets?view=essentials",
-    icon: Boxes,
-    title: { ko: "무료 제작 소재 48종", en: "48 free creator essentials" },
-    description: { ko: "말풍선·효과·2D 포즈 시트와 3D 데생 인형·소품을 원본 파일로 저장해요.", en: "Download original balloons, effects, 2D pose sheets, 3D mannequins and props." },
-    badge: { ko: "CC0 · 무료", en: "CC0 · Free" },
-  },
-  {
-    href: "/studio/brushes",
-    icon: Brush,
-    title: { ko: "브러시", en: "Brushes" },
-    description: { ko: "전체 브러시를 찾고 최근·즐겨찾기·내 브러시를 관리해요.", en: "Browse all brushes and manage recent, favorites and personal brushes." },
-  },
-  {
-    href: "/studio/assets/brushes/new",
-    icon: Palette,
-    title: { ko: "브러시 만들기", en: "Create a brush" },
-    description: { ko: "기본 설정부터 자연 매체와 전문 엔진까지 한 편집기에서 조절해요.", en: "Edit quick settings, natural media and advanced engines in one editor." },
-  },
-  {
-    href: "/studio/assets/characters/new",
-    icon: UserRoundPen,
-    title: { ko: "캐릭터·포즈", en: "Characters & poses" },
-    description: { ko: "캐릭터, 표정, 포즈와 3D 데생 참고를 준비해요.", en: "Prepare characters, expressions, poses and 3D drawing reference." },
-  },
-  {
-    href: "/studio/bg3d",
-    icon: Boxes,
-    title: { ko: "장면 도우미", en: "Scene assistant" },
-    description: { ko: "장소·인물·소품을 고르고 구도와 작화 스타일을 정해 현재 컷에 적용해요.", en: "Choose a place, character or prop, frame the shot, and apply it to the current panel." },
-  },
-  {
-    href: "/studio/assets/audio",
-    icon: Music2,
-    title: { ko: "음악·효과음", en: "Music & sound effects" },
-    description: { ko: "애니매틱·모션·피칭에 사용할 오디오를 제작해요.", en: "Create audio for animatics, motion and pitches." },
-  },
-  {
-    href: "/market",
-    icon: Store,
-    title: { ko: "소재 마켓", en: "Asset market" },
-    description: { ko: "상업 이용·호환성을 확인하고 새 소재를 찾아요.", en: "Find assets with clear commercial-use and compatibility information." },
-  },
+const ASSET_PICTURES: readonly FrontDoorPicture[] = [
+  { href: "/studio/brushes", scene: "twobrushes", ko: "브러시", en: "Brushes", detailKo: "전체 브러시를 찾고 최근·즐겨찾기·내 브러시를 관리해요", detailEn: "Browse all brushes and manage recent, favorite and personal ones" },
+  { href: "/studio/assets/characters/new", scene: "model", ko: "캐릭터", en: "Characters", detailKo: "캐릭터와 표정, 포즈를 준비해요", detailEn: "Prepare characters, expressions and poses" },
+  { href: "/studio/bg3d", scene: "minitown", ko: "3D 배경", en: "3D sets", detailKo: "장소와 소품을 놓고 구도를 잡아 컷에 넣어요", detailEn: "Place a set, frame the shot and send it to a panel" },
+  { href: "/studio/assets/audio", scene: "record", ko: "음악·효과음", en: "Sound", detailKo: "장면에 깔 음악과 효과음을 골라요", detailEn: "Pick music and effects for a scene" },
+  { href: "/studio/assets?view=essentials", scene: "crate", ko: "무료 소재", en: "Free assets", detailKo: "말풍선·효과·포즈와 3D 소품을 원본 파일로 받아요", detailEn: "Download balloons, effects, poses and 3D props" },
+  { href: "/studio/assets/brushes/new", scene: "brush", ko: "붓 만들기", en: "Make a brush", detailKo: "굵기와 질감을 바꿔 내 붓을 만들어요", detailEn: "Shape your own brush" },
 ];
 
-/**
- * 소재 홈 카테고리 타일 — 선 아이콘·이름·설명·배지 글자만. 예전의 생성형 머리 그림과 떠오름 효과는 걷었다.
- * (홈·새로 만들기 표면이 쓰던 공용 카드는 그 표면들과 함께 제거됐다.)
- */
-function AssetCategoryTile({ card, locale: _locale }: { readonly card: FrontDoorCard; readonly locale: StudioFrontDoorLocale }) {
+const IMPORT_PICTURES: readonly FrontDoorPicture[] = [
+  { href: "/studio/brushes", scene: "twobrushes", ko: "브러시", en: "Brushes", detailKo: "ToonStudio 브러시와 ABR·MYB·KPP 파일을 내 브러시에 추가해요", detailEn: "Add ToonStudio, ABR, MYB and KPP files to your brushes" },
+  { href: "/studio/bg3d", scene: "minitown", ko: "3D 모델", en: "3D models", detailKo: "GLB·glTF·OBJ 같은 3D 파일을 3D 배경 장면으로 불러와요", detailEn: "Load GLB, glTF, OBJ and other 3D files into 3D background scenes" },
+  { href: "/studio/assets/audio#music-import", scene: "record", ko: "오디오", en: "Audio", detailKo: "MP3·WAV 음악·효과음·음성을 애니매틱과 모션 작업에 추가해요", detailEn: "Add MP3 or WAV music, sound effects and voice to animatics and motion work" },
+];
+
+/** 주소의 작품 번호를 다음 화면까지 들고 간다. */
+function withProject(href: string, projectId: string | null): string {
+  if (!projectId) return href;
+  const [path = href, hash] = href.split("#");
+  return `${path}${path.includes("?") ? "&" : "?"}project=${encodeURIComponent(projectId)}${hash ? `#${hash}` : ""}`;
+}
+
+function FrontDoorPictures({ pictures, projectId, label, min = "clamp(8.5rem, 25vw, 18rem)" }: {
+  readonly pictures: readonly FrontDoorPicture[];
+  readonly projectId: string | null;
+  readonly label: string;
+  readonly min?: string;
+}) {
   useBilingualI18nRevision();
-  const Icon = card.icon;
-  const title = bi((card.title).ko, (card.title).en);
   return (
-    <Link
-      href={card.href}
-      className="group flex min-h-11 min-w-0 flex-col rounded-xl border border-line bg-card p-4 transition-[background-color,border-color,color] duration-150 hover:border-line-strong hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70 motion-reduce:transition-none sm:p-5"
-    >
-      <span className="flex min-w-0 items-center gap-2.5">
-        <Icon size={18} className="shrink-0 text-fg-3" aria-hidden="true" />
-        <strong className="min-w-0 break-words text-[0.95rem] leading-snug text-fg">{title}</strong>
-      </span>
-      <span className="mt-2 min-w-0 flex-1 break-words text-xs leading-5 text-fg-3">{bi((card.description).ko, (card.description).en)}</span>
-      {card.badge ? (
-        <span className="mt-2 min-w-0 break-words text-xs font-medium text-fg-2">{bi((card.badge).ko, (card.badge).en)}</span>
-      ) : null}
-    </Link>
+    <PictureGrid min={min} label={label}>
+      {pictures.map((picture) => (
+        <PictureTile key={picture.href} scene={picture.scene} label={bi(picture.ko, picture.en)}
+          description={bi(picture.detailKo, picture.detailEn)} to={withProject(picture.href, projectId)} />
+      ))}
+    </PictureGrid>
   );
 }
 
-/** 종류별로 두 점씩 고른 무료 소재 미리보기 — 실제 카탈로그의 preview 이미지를 그대로 쓴다. */
+/** 종류별로 두 점씩 고른 무료 소재. 실제 카탈로그의 미리보기 그림을 그대로 쓴다. */
 const ESSENTIALS_PREVIEW: readonly CreatorEssential[] = ESSENTIALS_KINDS.flatMap((kind) =>
   CREATOR_ESSENTIALS.filter((asset) => asset.kind === kind).slice(0, 2),
 );
 
-/** 소재 홈에서 실제 무료 소재를 그림으로 먼저 보여 주는 스트립. 전체 목록은 essentials 뷰가 맡는다. */
-function AssetEssentialsPreview({ locale: _locale }: { readonly locale: StudioFrontDoorLocale }) {
+function AssetEssentialsPreview({ projectId }: { readonly projectId: string | null }) {
   useBilingualI18nRevision();
+  const href = withProject("/studio/assets?view=essentials", projectId);
   return (
-    <section className="mt-10 min-w-0" aria-labelledby="studio-asset-essentials-preview">
-      <div className="flex min-w-0 flex-wrap items-end justify-between gap-3">
-        <div className="min-w-0">
-          <h2 id="studio-asset-essentials-preview" className="break-words text-lg font-semibold text-fg">
-            {bi("무료 소재, 먼저 그림으로 보기", "Free essentials, pictures first")}
-          </h2>
-          <p className="mt-1 break-words text-sm leading-6 text-fg-3">
-            {bi("전부 CC0예요. 저장해 두면 캔버스와 3D 장면에서 바로 꺼내 쓸 수 있어요.", "All CC0. Save one and it is ready to use on the canvas and in 3D scenes.")}
-          </p>
-        </div>
-        <Link
-          href="/studio/assets?view=essentials"
-          className="inline-flex min-h-11 shrink-0 items-center gap-1 text-sm font-bold text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
-        >
-          <span className="break-words">{bi(`${CREATOR_ESSENTIALS.length}종 전체 보기`, `Browse all ${CREATOR_ESSENTIALS.length}`)}</span>
-          <ArrowRight size={15} className="shrink-0" aria-hidden="true" />
+    <section className="mt-9 min-w-0" aria-labelledby="studio-asset-essentials-preview">
+      <div className="flex min-w-0 items-center justify-between gap-3">
+        <h2 id="studio-asset-essentials-preview" className="m-0 break-words text-lg font-bold text-fg">{bi("무료 소재", "Free assets")}</h2>
+        <Link href={href}
+          className="inline-flex min-h-11 shrink-0 items-center gap-1 text-sm font-bold text-fg-2 hover:text-fg focus-visible:outline-2 focus-visible:outline-accent">
+          {bi(`${CREATOR_ESSENTIALS.length}개 모두`, `All ${CREATOR_ESSENTIALS.length}`)}
+          <ChevronRight size={16} aria-hidden="true" />
         </Link>
       </div>
-      <ul className="mt-4 grid min-w-0 grid-cols-2 gap-3 md:grid-cols-4">
+      <ul className="m-0 mt-2 grid min-w-0 list-none grid-cols-4 gap-2 p-0 lg:grid-cols-8">
         {ESSENTIALS_PREVIEW.map((asset) => (
           <li key={asset.id} className="min-w-0">
-            <Link
-              href="/studio/assets?view=essentials"
-              className="group block min-h-11 min-w-0 overflow-hidden rounded-xl border border-line bg-card transition-[background-color,border-color,color] duration-150 hover:border-line-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70 motion-reduce:transition-none"
-            >
-              <span className="relative block aspect-[4/3] bg-panel">
-                <img
-                  src={asset.preview}
-                  alt=""
-                  loading="lazy"
-                  decoding="async"
-                  className="absolute inset-0 h-full w-full object-contain p-3"
-                />
-                <span className="absolute right-2.5 top-2.5 rounded-md border border-line bg-card/90 px-1.5 py-0.5 text-xs font-medium text-fg-2">
-                  {essentialsFormat(asset)}
-                </span>
-              </span>
-              <span className="block min-w-0 p-3">
-                <span className="block break-words text-xs font-medium leading-5 text-fg">{bi((asset.label).ko, (asset.label).en)}</span>
-                <span className="mt-0.5 block break-words text-xs leading-4 text-fg-3">{bi(ESSENTIALS_LABELS[asset.kind].ko, ESSENTIALS_LABELS[asset.kind].en)}</span>
-              </span>
+            <Link href={href}
+              className="relative block aspect-square min-h-11 min-w-0 overflow-hidden rounded-lg bg-raised focus-visible:outline-2 focus-visible:outline-accent">
+              <img src={asset.preview} alt={bi(asset.label.ko, asset.label.en)} loading="lazy" decoding="async"
+                className="absolute inset-0 size-full object-contain p-2" />
             </Link>
           </li>
         ))}
       </ul>
     </section>
-  );
-}
-
-/** Render the shared localized heading and command-search action for Studio entry pages. */
-function PageHeader({
-  title,
-  description,
-  locale: _locale,
-  action,
-  crumbs,
-}: {
-  readonly title: string;
-  readonly description: string;
-  readonly locale: StudioFrontDoorLocale;
-  readonly action?: ReactNode;
-  readonly crumbs?: readonly { readonly label: string; readonly href?: string }[];
-}) {
-  useBilingualI18nRevision();
-  return (
-    <header className="relative min-w-0 rounded-2xl border border-line bg-panel p-5 sm:p-8 lg:p-10">
-      {crumbs && crumbs.length > 0 ? (
-        <nav aria-label={bi("현재 위치", "Current location")} className="relative mb-6 flex min-w-0 flex-wrap items-center gap-2 text-xs text-fg-3">
-          {crumbs.map((crumb, index) => {
-            const last = index === crumbs.length - 1;
-            return (
-              <span key={crumb.label} className="flex min-w-0 items-center gap-2">
-                {index > 0 ? <span aria-hidden="true" className="select-none text-fg-3/60">/</span> : null}
-                {crumb.href && !last ? (
-                  <Link href={crumb.href} className="inline-flex min-h-11 min-w-11 shrink-0 items-center rounded-lg px-2 font-semibold transition-colors hover:bg-raised/60 hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
-                    {crumb.label}
-                  </Link>
-                ) : (
-                  <span aria-current={last ? "page" : undefined} className="min-w-0 truncate font-semibold text-fg-2">
-                    {crumb.label}
-                  </span>
-                )}
-              </span>
-            );
-          })}
-        </nav>
-      ) : null}
-      <div className="relative flex min-w-0 flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
-        <div className="min-w-0 max-w-3xl">
-          <h1 className="break-words text-pretty font-display text-[clamp(1.75rem,4vw,2.75rem)] font-bold leading-[1.1] tracking-[-0.03em] text-fg [word-break:keep-all]">
-            {title}
-          </h1>
-          <p className="mt-3 max-w-2xl break-words text-sm leading-7 text-fg-2 [word-break:keep-all] sm:text-base">{description}</p>
-        </div>
-        <div className="flex w-full min-w-0 flex-wrap gap-2 lg:w-auto lg:shrink-0 lg:justify-end">
-          {action ?? (
-            <Link href="/studio/new" className={buttonClass({ size: "lg", className: "w-full min-w-0 gap-2 sm:w-auto" })}>
-              <FilePlus2 size={17} className="shrink-0" aria-hidden="true" />
-              <span className="break-words">{bi("새로 만들기", "Create new")}</span>
-            </Link>
-          )}
-        </div>
-      </div>
-    </header>
   );
 }
 
@@ -273,92 +151,41 @@ export function StudioImportPage({ children }: { readonly children: ReactNode })
     ]);
 
   return (
-    <Container size="wide" className="min-w-0 pt-4 pb-7 sm:py-8">
-      <header>
-        <nav
-          aria-label={bi("현재 위치", "Current location")}
-          data-studio-import-breadcrumb="true"
-          className="flex min-w-0 flex-wrap items-center gap-1.5 text-xs text-fg-3"
-        >
-          <Link
-            href="/studio"
-            className="-ml-2 inline-flex min-h-11 min-w-11 shrink-0 items-center rounded-lg px-2 font-semibold text-fg-3 transition-colors duration-150 hover:bg-raised/70 hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-          >
-            {bi("내 작업", "My work")}
-          </Link>
-          <span aria-hidden="true" className="select-none text-fg-3/60">/</span>
-          <span aria-current="page" className="min-w-0 font-semibold text-fg-2 [word-break:keep-all]">
-            {bi("가져오기", "Import")}
-          </span>
-        </nav>
-        <h1 className="mt-2 break-words font-display text-3xl font-bold tracking-tight text-fg [word-break:keep-all] sm:text-4xl">
-          {bi("파일 가져오기", "Import files")}
-        </h1>
-      </header>
+    <Container size="wide" className="min-w-0 pb-7 pt-4 sm:py-6">
+      <SceneHead
+        scene="parcels"
+        size="strip"
+        title={bi("파일 가져오기", "Import files")}
+        more={[{ id: "work", label: bi("내 작업으로", "My work"), icon: FolderOpen, to: "/studio" }]}
+      />
+      <PageExtra>
+        <StudioTaskFlow steps={steps} ariaLabel={bi("파일 가져오기 단계", "File import steps")} />
+        <RecoverableActionNotice
+          tone="neutral"
+          title={bi("가져오기 전에 바뀌는 것을 먼저 보여 줘요", "See what changes before you import")}
+          description={bi("파일을 고르면 그대로 남는 것과 바뀌거나 빠지는 것을 나눠 보여 주고, 원본 파일은 따로 보관해요.", "After you choose a file, you see what stays as it is and what changes or is left out. The original file is kept separately.")}
+          className="mt-4"
+        />
+      </PageExtra>
       <div ref={intakeHostRef} data-studio-import-stage={importStage}>
         {children}
       </div>
-      <div className="mt-5 grid min-w-0 gap-3 md:grid-cols-3">
-        {[
-          {
-            href: "/studio/brushes",
-            icon: Brush,
-            title: bi("브러시", "Brushes"),
-            body: bi("ToonStudio 브러시와 ABR·MYB·KPP 파일을 내 브러시에 추가해요.", "Add ToonStudio, ABR, MYB and KPP files to your brushes."),
-          },
-          {
-            href: "/studio/bg3d",
-            icon: Boxes,
-            title: bi("3D 모델", "3D models"),
-            body: bi("GLB·glTF·OBJ 같은 3D 파일을 3D 배경 장면으로 불러와요.", "Load GLB, glTF, OBJ and other 3D files into 3D background scenes."),
-          },
-          {
-            href: "/studio/assets/audio",
-            icon: Music2,
-            title: bi("오디오", "Audio"),
-            body: bi("MP3·WAV 음악·효과음·음성을 애니매틱과 모션 작업에 추가해요.", "Add MP3 or WAV music, sound effects and voice to animatics and motion work."),
-          },
-        ].map(({ href, icon: Icon, title, body }) => (
-          <Link
-            key={href}
-            href={href}
-            data-studio-import-card="true"
-            className="group flex min-h-11 min-w-0 flex-col rounded-xl border border-line bg-card p-5 transition-[background-color,border-color,color] duration-150 hover:border-line-strong hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none"
-          >
-            <span className="flex min-w-0 items-center gap-2.5">
-              <Icon size={18} className="shrink-0 text-fg-3" aria-hidden="true" />
-              <strong className="block min-w-0 break-words text-sm font-bold text-fg [word-break:keep-all]">{title}</strong>
-            </span>
-            <span className="mt-1.5 block flex-1 break-words text-xs leading-5 text-fg-3 [word-break:keep-all]">{body}</span>
-            <span className="mt-3 inline-flex min-w-0 items-center gap-1 text-xs font-semibold text-fg-2 underline-offset-4 group-hover:text-fg group-hover:underline">
-              <span className="break-words [word-break:keep-all]">{bi("열기", "Open")}</span>
-              <ArrowRight size={13} className="shrink-0" aria-hidden="true" />
-            </span>
-          </Link>
-        ))}
+      <div className="mt-7">
+        <FrontDoorPictures pictures={IMPORT_PICTURES} projectId={null} min="clamp(6rem, 25vw, 18rem)" label={bi("다른 파일", "Other files")} />
       </div>
-
-      <details className="mt-5 min-w-0">
-        <summary className="min-h-11 cursor-pointer content-center rounded-md text-sm font-semibold text-fg transition-colors duration-150 hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [word-break:keep-all]">
-          {bi("파일을 가져오는 순서", "How file import works")}
-        </summary>
-        <StudioTaskFlow steps={steps} ariaLabel={bi("파일 가져오기 단계", "File import steps")} className="mt-3" />
-      </details>
-      <RecoverableActionNotice
-        tone="neutral"
-        title={bi("가져오기 전에 바뀌는 것을 먼저 보여 줘요", "See what changes before you import")}
-        description={bi("파일을 고르면 그대로 남는 것과 바뀌거나 빠지는 것을 나눠 보여 주고, 원본 파일은 따로 보관해요.", "After you choose a file, you see what stays as it is and what changes or is left out. The original file is kept separately.")}
-        className="mt-6"
-      />
     </Container>
   );
 }
 
-/** Render the Studio asset hub and its canonical category destinations. */
-export function StudioAssetsPage() {
+/** 소재 홈: 갈 곳은 그림으로 고르고, 이웃 화면은 이름표 하나에, 링크 복사 같은 일은 더보기에 둔다. */
+export function StudioAssetsPage({ projectId = null, corner, more = [], children }: {
+  readonly projectId?: string | null;
+  readonly corner?: ReactNode;
+  readonly more?: readonly MoreItem[];
+  /** 그림 귀퉁이 단추로 들어갈 소개. */
+  readonly children?: ReactNode;
+} = {}) {
   useBilingualI18nRevision();
-  const language = useI18n((state) => state.lang);
-  const locale = studioFrontDoorLocale(language);
   useDocumentTitle(bi("소재", "Materials"));
   const steps: readonly StudioTaskFlowStep[] = bi([
       { id: "find", label: "소재 찾기", description: "목적·장르·호환성 검색", state: "current" },
@@ -373,39 +200,23 @@ export function StudioAssetsPage() {
     ]);
 
   return (
-    <Container size="wide" className="min-w-0 py-7 sm:py-10 lg:py-12">
-      <PageHeader
-        title={bi("찾기부터 제작, 설치, 사용까지 한곳에서 해요.", "Discover, create, install and use materials in one place.")}
-        description={bi("브러시, 캐릭터, 3D, 오디오를 따로따로 찾지 않고, 현재 프로젝트에 필요한 소재로 바로 연결해요.", "Use brushes, characters, 3D and audio as project materials instead of separate products.")}
-        locale={locale}
-        crumbs={[
-          { label: bi("내 작업", "My work"), href: "/studio" },
-          { label: bi("소재", "Materials") },
-        ]}
-        action={
-          <Link href="/studio/assets?view=market" className={buttonClass({ size: "lg", className: "w-full min-w-0 gap-2 sm:w-auto" })}>
-            <Store size={17} className="shrink-0" aria-hidden="true" />
-            <span className="break-words">{bi("마켓에서 찾기", "Browse market")}</span>
-          </Link>
-        }
+    <Container size="wide" className="min-w-0 pt-4 sm:pt-6">
+      <SceneHead
+        scene="drawer"
+        size="strip"
+        title={bi("소재", "Materials")}
+        corner={corner}
+        action={{ label: bi("마켓에서 찾기", "Browse market"), icon: Store, to: withProject("/studio/assets?view=market", projectId) }}
+        more={[{ id: "market", label: bi("소재 마켓 전체", "Whole asset market"), icon: Store, to: "/market" }, ...more]}
       />
-      <section className="mt-8 min-w-0" aria-labelledby="studio-asset-categories">
-        <div className="flex min-w-0 flex-wrap items-end justify-between gap-3">
-          <div className="min-w-0">
-            <h2 id="studio-asset-categories" className="break-words text-lg font-semibold text-fg">{bi("소재 종류", "Material categories")}</h2>
-            <p className="mt-1 break-words text-sm leading-6 text-fg-3">
-              {bi("종류를 골라 들어가세요. 종류마다 찾는 법과 넣는 법이 같아요.", "Pick a category. Every category works the same way once you are in.")}
-            </p>
-          </div>
-        </div>
-        <div className="mt-4 grid min-w-0 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {ASSET_CATEGORIES.map((card) => <AssetCategoryTile key={card.href} card={card} locale={locale} />)}
-        </div>
-      </section>
-
-      <AssetEssentialsPreview locale={locale} />
-
-      <StudioTaskFlow steps={steps} ariaLabel={bi("소재 사용 흐름", "Material usage flow")} className="mt-10" />
+      {children}
+      <PageExtra>
+        <StudioTaskFlow steps={steps} ariaLabel={bi("소재 사용 흐름", "Material usage flow")} />
+      </PageExtra>
+      <div className="mt-5">
+        <FrontDoorPictures pictures={ASSET_PICTURES} projectId={projectId} label={bi("소재 종류", "Material kinds")} />
+      </div>
+      <AssetEssentialsPreview projectId={projectId} />
     </Container>
   );
 }

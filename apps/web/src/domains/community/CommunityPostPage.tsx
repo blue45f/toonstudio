@@ -1,20 +1,27 @@
-import { preferredScrollBehavior } from "@/shared/lib/preferred-scroll-behavior";
 import { communityStatusText } from "./community-status-i18n";
 import {
   translateCurrentStaticSourceText,
 } from "@/shared/lib/i18n-bilingual-copy";
-import { ArrowLeft, Check, Link2, MessageCircle, Trash2 } from "lucide-react";
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { ArrowLeft, Flag, Home, Link2, MessageCircle, Trash2, UserX } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 
 import type { FanCafePost } from "@/shared/lib/types";
 
 import { FanPostImages, FanPostReplySection } from "./components/fan-cafe-panel";
 import { CommunityPostAttachments } from "./attachments/CommunityPostAttachments";
-import { KIND_LABEL } from "./components/fan-cafe-utils";
+import { KIND_LABEL, KIND_SCENE } from "./components/fan-cafe-utils";
 import { PostLikeButton } from "./components/post-like-button";
 import { PostReportForm } from "./components/post-report-form";
 import { MemberBlockButton } from "./components/member-block-button";
+import { CommentFold } from "./public/CommentFold";
+import { openFold, splitOpening } from "./public/open-fold";
+import { PostStage } from "./public/PostStage";
+import { SceneEmpty } from "./public/SceneEmpty";
+import type { MoreItem } from "@/shared/components/scene/MoreMenu";
+import { PageExtra } from "@/shared/components/scene/PageExtras";
+import { ScenePanel } from "@/shared/components/scene/ScenePanel";
+import { openTuckedFold, TUCKED_FOLD } from "@/shared/components/scene/tucked-fold";
 import { Container } from "@/shared/components/section";
 import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { COMMUNITY_SCOPE_LABEL, getCommunityScopeTargetLink } from "@/shared/lib/community-ui";
@@ -22,7 +29,9 @@ import {
   canShareCommunityPost,
   compactPublicShareDescription,
 } from "@/shared/lib/public-share-policy";
+import { isAllowedImageDataUrl } from "@/shared/lib/image-attach";
 import { useApp } from "@/shared/lib/store";
+import { toast } from "@/shared/lib/toast-store";
 import { relativeDate } from "@/shared/lib/utils";
 import Link from "@/shared/navigation/router-link";
 import {
@@ -33,13 +42,12 @@ import {
 import { api } from "@/platform/api";
 import { useCommunityResource } from "./use-community-resource";
 
-// 토론 스레드 상세 — 목록 카드에서 진입하는 분할 라우트(/community/post/:id).
-// 글 전문 + 첨부 + 답글 트리를 한 화면에 모으고, 보드(작품/작가/펜카페/카페)로 돌아가는 길을 연다.
-const SharePageButton = lazy(async () => {
-  const module = await import("@/shared/components/share-page-button");
-  return { default: module.SharePageButton };
-});
+const tx = (text: string) => translateCurrentStaticSourceText("domains.community.CommunityPostPage", "ko", text);
+const REPLIES = "community-post-replies";
+const BLOCK_FOLD = "community-post-block";
+const REPORT_FOLD = "community-post-report";
 
+// 글 하나(/community/post/:id). 그림이나 첫 문장이 먼저 보이고, 할 일은 답하기 하나다.
 export function CommunityPostPage() {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -49,7 +57,6 @@ export function CommunityPostPage() {
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [replyCount, setReplyCount] = useState<number | null>(null);
-  const [linkCopied, setLinkCopied] = useState(false);
 
   const { data: post, loading, error, notFound, reload } = useCommunityResource<FanCafePost>(
     id ? `/api/community/posts/${encodeURIComponent(id)}` : null,
@@ -60,14 +67,14 @@ export function CommunityPostPage() {
   const sharePath = id ? `/community/post/${encodeURIComponent(id)}` : "/community";
   const shareDescription = compactPublicShareDescription(
     shareable && post ? `${post.targetLabel} · ${post.text}` : null,
-    translateCurrentStaticSourceText("domains.community.CommunityPostPage", "ko", "웹툰 작품과 작가를 주제로 나누는 커뮤니티 토론이에요."),
+    tx("웹툰 작품과 작가를 주제로 나누는 커뮤니티 토론이에요."),
   );
-  const publicMetaTitle = shareable && post ? post.title : translateCurrentStaticSourceText("domains.community.CommunityPostPage", "ko", "커뮤니티 토론");
+  const publicMetaTitle = shareable && post ? post.title : tx("커뮤니티 토론");
   const publicMetaDescription = shareable
     ? shareDescription
-    : translateCurrentStaticSourceText("domains.community.CommunityPostPage", "ko", "웹툰 작품과 작가를 주제로 이야기를 나누는 커뮤니티예요.");
+    : tx("웹툰 작품과 작가를 주제로 이야기를 나누는 커뮤니티예요.");
 
-  useDocumentTitle(post ? post.title : notFound ? communityStatusText("community.status.post.notFoundTitle", "토론 글을 찾을 수 없어요") : translateCurrentStaticSourceText("domains.community.CommunityPostPage", "ko", "커뮤니티 토론"));
+  useDocumentTitle(post ? post.title : notFound ? communityStatusText("community.status.post.notFoundTitle", "토론 글을 찾을 수 없어요") : tx("커뮤니티 토론"));
   useMetaDescription(post ? publicMetaDescription : null);
   usePageSocialMeta({
     canonicalPath: sharePath,
@@ -78,23 +85,13 @@ export function CommunityPostPage() {
 
   if (loading) {
     return (
-      <Container size="default" className="py-10">
-        {/* 글 상세 실루엣 — 이동 경로·머리말·이미지 무대·본문 줄의 골격을 미리 보여준다. */}
-        <div aria-hidden="true">
-          <div className="skeleton h-4 w-44 rounded-md" />
-          <div className="mt-6 rounded-3xl border border-line bg-card p-5 sm:p-7">
-            <div className="flex items-start gap-3">
-              <div className="skeleton size-11 shrink-0 rounded-full" />
-              <div className="min-w-0 flex-1">
-                <div className="skeleton h-4 w-28 rounded-md" />
-                <div className="skeleton mt-2 h-6 w-3/5 rounded-md" />
-                <div className="skeleton mt-1.5 h-3 w-16 rounded-md" />
-              </div>
-            </div>
-            <div className="skeleton mt-5 aspect-[16/10] w-full rounded-xl" />
-            <div className="skeleton mt-5 h-3.5 w-full rounded-md" />
-            <div className="skeleton mt-1.5 h-3.5 w-5/6 rounded-md" />
-            <div className="skeleton mt-1.5 h-3.5 w-4/6 rounded-md" />
+      <Container size="wide" className="py-6 lg:py-10">
+        <div aria-hidden="true" className="post-stage" data-kind="picture">
+          <div className="skeleton h-[46svh] w-full rounded-2xl" />
+          <div className="space-y-4 pt-3">
+            <div className="skeleton h-9 w-4/5 rounded-md" />
+            <div className="skeleton h-4 w-2/5 rounded-md" />
+            <div className="skeleton h-14 w-full max-w-72 rounded-full" />
           </div>
         </div>
       </Container>
@@ -103,35 +100,18 @@ export function CommunityPostPage() {
 
   if (notFound || (!post && !error)) {
     return (
-      <Container size="default" className="py-16">
-        <div className="rounded-2xl border border-dashed border-line bg-panel/35 px-6 py-12 text-center">
-          <MessageCircle className="mx-auto mb-3 text-fg-3" size={22} />
-          <p className="text-xs font-medium text-accent">{translateCurrentStaticSourceText("domains.community.CommunityPostPage", "ko", "커뮤니티 대화")}</p>
-          <h1 className="mt-1.5 text-xl font-semibold text-fg">{translateCurrentStaticSourceText("domains.community.CommunityPostPage", "ko", "토론 글을 찾을 수 없어요")}</h1>
-          <p className="mt-2 text-sm text-fg-3">{translateCurrentStaticSourceText("domains.community.CommunityPostPage", "ko", "삭제됐거나 비공개 처리된 글일 수 있어요.")}</p>
-          <Link
-            href="/community"
-            className="mt-6 inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-accent px-4 py-2 text-sm font-medium text-on-accent"
-          >
-            <ArrowLeft size={15} />
-            {translateCurrentStaticSourceText("domains.community.CommunityPostPage", "ko", "커뮤니티로 돌아가기")}</Link>
-        </div>
+      <Container size="default" className="py-10">
+        <h1 className="sr-only">{tx("커뮤니티")}</h1>
+        <SceneEmpty scene="lost" text={tx("토론 글을 찾을 수 없어요")} action={{ label: tx("커뮤니티로 돌아가기"), to: "/community", icon: ArrowLeft }} />
       </Container>
     );
   }
 
   if (error || !post) {
     return (
-      <Container size="default" className="py-16">
-        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-panel/50 px-5 py-4">
-          <p className="text-sm font-medium text-fg">{error ?? translateCurrentStaticSourceText("domains.community.CommunityPostPage", "ko", "토론 글을 불러오지 못했어요.")}</p>
-          <button
-            type="button"
-            onClick={reload}
-            className="min-h-11 rounded-lg border border-line bg-raised px-3.5 py-2 text-xs font-medium text-fg hover:border-accent/50"
-          >
-            {translateCurrentStaticSourceText("domains.community.CommunityPostPage", "ko", "다시 시도")}</button>
-        </div>
+      <Container size="default" className="py-10">
+        <h1 className="sr-only">{tx("커뮤니티")}</h1>
+        <SceneEmpty scene="lost" role="alert" text={error ?? tx("토론 글을 불러오지 못했어요.")} action={{ label: tx("다시 시도"), onSelect: reload }} />
       </Container>
     );
   }
@@ -161,174 +141,118 @@ export function CommunityPostPage() {
     if (!shareable) return;
     try {
       await navigator.clipboard.writeText(`${window.location.origin}${sharePath}`);
-      setLinkCopied(true);
-      window.setTimeout(() => setLinkCopied(false), 1800);
+      toast(tx("주소를 복사했어요."), { tone: "success" });
     } catch {
-      setLinkCopied(false);
+      toast(tx("주소를 복사하지 못했어요."), { tone: "error" });
     }
   }
 
-  function jumpToReplies() {
-    const target = document.getElementById("community-post-replies");
-    target?.scrollIntoView?.({ behavior: preferredScrollBehavior(), block: "start" });
-  }
+  const boardLabel = `${COMMUNITY_SCOPE_LABEL[post.scope]} · ${post.targetLabel}`;
+  const images = (post.images ?? []).filter(isAllowedImageDataUrl);
+  const { opening, rest } = images.length > 0 ? { opening: "", rest: post.text } : splitOpening(post.text);
+  const more: MoreItem[] = [
+    ...(shareable ? [{ label: tx("글 주소 복사"), icon: Link2, onSelect: () => void handleCopyPostLink() }] : []),
+    { label: tx("커뮤니티 홈"), icon: Home, to: "/community" },
+    ...(userId && !isOwner ? [{ label: tx("작성자 차단"), icon: UserX, opensPanel: true, onSelect: () => openTuckedFold(BLOCK_FOLD) }] : []),
+    ...(userId ? [{ label: tx("글 신고"), icon: Flag, opensPanel: true, onSelect: () => openTuckedFold(REPORT_FOLD) }] : []),
+    ...(isOwner ? [{ label: deleting ? tx("삭제 중...") : tx("글 삭제"), icon: Trash2, danger: true, disabled: deleting, opensPanel: true, onSelect: () => setDeleteConfirmOpen(true) }] : []),
+  ];
 
   return (
-    <Container size="default" className="py-8 lg:py-10">
-      <nav aria-label={translateCurrentStaticSourceText("domains.community.CommunityPostPage", "ko", "이동 경로")} className="mb-5 flex flex-wrap items-center gap-2 text-xs text-fg-3">
-        <Link href="/community" className="inline-flex min-h-11 items-center transition-colors hover:text-fg">
-          {translateCurrentStaticSourceText("domains.community.CommunityPostPage", "ko", "커뮤니티")}</Link>
-        <span aria-hidden>/</span>
-        <Link href={boardHref} className="inline-flex min-h-11 items-center gap-1 transition-colors hover:text-fg">
-          {COMMUNITY_SCOPE_LABEL[post.scope]} · {post.targetLabel}
-        </Link>
-      </nav>
-
-      <article className="rounded-3xl border border-line bg-card p-5 sm:p-7">
-        <header className="flex flex-wrap items-start gap-3">
-          <span
-            className="grid size-11 shrink-0 place-items-center rounded-full text-sm font-bold text-[oklch(0.97_0.012_85)] ring-1 ring-[oklch(0.95_0.01_85/0.14)]"
-            style={{ background: `linear-gradient(140deg, ${post.author.avatar}, oklch(0.26 0.04 60))` }}
-          >
-            {post.author.name.charAt(0)}
-          </span>
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-md border border-accent/35 bg-accent-soft px-1.5 py-0.5 text-xs font-semibold text-accent">
-                {KIND_LABEL[post.kind]}
-              </span>
-              <span className="text-xs text-fg-3">
-                {COMMUNITY_SCOPE_LABEL[post.scope]} · {post.targetLabel}
-              </span>
-              <span className="text-xs text-fg-3">{relativeDate(post.createdAt)}</span>
-            </div>
-            <h1 className="mt-1.5 [overflow-wrap:anywhere] text-xl font-bold leading-snug text-fg sm:text-2xl">
-              {post.title}
-            </h1>
-            <p className="mt-1 text-xs text-fg-3">{post.author.name}</p>
-          </div>
-          {(shareable || isOwner) && (
-            <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
-              {shareable && (
-                <>
-                  <Suspense fallback={null}>
-                    <SharePageButton
-                      path={sharePath}
-                      text={post.title}
-                      description={shareDescription}
-                      label={translateCurrentStaticSourceText("domains.community.CommunityPostPage", "ko", "글 공유")}
-                      actionLabel={translateCurrentStaticSourceText("domains.community.CommunityPostPage", "ko", "토론 보기")}
-                      className="rounded-lg px-2.5"
-                    />
-                  </Suspense>
-                  <button
-                    type="button"
-                    data-testid="community-post-copy-link"
-                    onClick={() => void handleCopyPostLink()}
-                    className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line px-2.5 py-1.5 text-xs font-medium text-fg-2 transition-colors hover:border-accent/45 hover:text-fg"
-                  >
-                    {linkCopied ? <Check size={13} aria-hidden /> : <Link2 size={13} aria-hidden />}
-                    {linkCopied
-                      ? translateCurrentStaticSourceText("domains.community.CommunityPostPage", "ko", "주소 복사됨")
-                      : translateCurrentStaticSourceText("domains.community.CommunityPostPage", "ko", "글 주소 복사")}
-                  </button>
-                </>
-              )}
-              {isOwner && (
-                <button
-                  type="button"
-                  onClick={() => setDeleteConfirmOpen(true)}
-                  disabled={deleting}
-                  className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line px-2.5 py-1.5 text-xs font-medium text-fg-3 transition-colors hover:border-bad/45 hover:text-bad disabled:opacity-45"
-                >
-                  <Trash2 size={13} />
-                  {deleting ? translateCurrentStaticSourceText("domains.community.CommunityPostPage", "ko", "삭제 중...") : translateCurrentStaticSourceText("domains.community.CommunityPostPage", "ko", "글 삭제")}
-                </button>
-              )}
-            </div>
+    <Container size="wide" className="py-5 lg:py-10">
+      <article>
+        <PostStage
+          back={{ to: boardHref, label: boardLabel }}
+          pictureKind={images.length > 0 || !opening ? "picture" : "words"}
+          picture={images.length > 0 ? (
+            <img src={images[0]} alt={`${post.title} ${tx("첨부 이미지")} 1`} data-fit="whole" decoding="async" />
+          ) : opening ? (
+            <>
+              <p className="post-stage__words">{opening}</p>
+              <ScenePanel scene={KIND_SCENE[post.kind]} ratio="fill" decorative className="post-stage__stamp" />
+            </>
+          ) : (
+            <ScenePanel scene={KIND_SCENE[post.kind]} ratio="fill" decorative />
           )}
-        </header>
+          title={post.title}
+          byline={<>
+            <span className="font-semibold text-fg">{post.author.name}</span>
+            <span>{KIND_LABEL[post.kind]}</span>
+            <span>{relativeDate(post.createdAt)}</span>
+          </>}
+          action={{ label: tx("답하기"), icon: MessageCircle, onSelect: () => openFold(REPLIES) }}
+          aside={
+            <PostLikeButton
+              key={post.id}
+              postId={post.id}
+              userId={userId}
+              sessionToken={sessionToken}
+              initialLiked={post.viewerLiked ?? false}
+              initialCount={post.likeCount ?? 0}
+            />
+          }
+          moreLabel={tx("더보기")}
+          more={more}
+          share={shareable ? { label: tx("글 공유"), payload: { title: post.title, text: shareDescription, url: sharePath, buttonLabel: tx("토론 보기") } } : undefined}
+        >
+          {rest ? <p className="m-0 max-w-[62ch] whitespace-pre-wrap break-words text-base leading-relaxed text-fg-2">{rest}</p> : null}
+          <CommunityPostAttachments post={post} />
+          {deleteError && <p role="alert" className="m-0 text-sm text-bad">{deleteError}</p>}
+        </PostStage>
+        {images.length > 1 ? <FanPostImages title={post.title} images={images.slice(1)} firstNumber={2} /> : null}
+      </article>
 
-        <MemberBlockButton userId={post.author.id} name={post.author.name} />
-
-        {/* 첨부 이미지가 본체인 글(팬아트·코스프레)은 아트가 본문보다 먼저 닿게 한다. */}
-        <FanPostImages title={post.title} images={post.images} />
-        <CommunityPostAttachments post={post} />
-        <p className="mt-5 whitespace-pre-wrap break-words text-[0.95rem] leading-relaxed text-fg-2">{post.text}</p>
-        {post.tags.length > 0 && (
-          <div className="mt-4 flex flex-wrap gap-1.5">
+      {post.tags.length > 0 ? (
+        <PageExtra>
+          <div className="flex flex-wrap gap-1.5">
             {post.tags.map((tag) => (
               <Link
                 key={tag}
                 href={`/search?q=${encodeURIComponent(tag)}`}
                 data-testid={`community-post-tag-${tag}`}
-                className="inline-flex min-h-11 items-center rounded-md border border-line bg-raised/70 px-2.5 py-1 text-xs text-fg-2 transition-colors hover:border-accent/45 hover:text-accent"
+                className="inline-flex min-h-11 items-center px-2 text-sm font-semibold text-fg-2 underline-offset-4 hover:text-fg hover:underline"
               >
                 #{tag}
               </Link>
             ))}
           </div>
-        )}
-        {deleteError && <p role="alert" className="mt-3 text-xs text-bad">{deleteError}</p>}
-        <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-4">
-          <PostLikeButton
-            key={post.id}
-            postId={post.id}
-            userId={userId}
-            sessionToken={sessionToken}
-            initialLiked={post.viewerLiked ?? false}
-            initialCount={post.likeCount ?? 0}
-          />
-          <button
-            type="button"
-            data-testid="community-post-jump-replies"
-            onClick={jumpToReplies}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-raised/50 px-3 py-1.5 text-xs font-medium text-fg-2 transition-colors hover:border-accent/45 hover:text-fg"
-          >
-            <MessageCircle size={14} aria-hidden />
-            {translateCurrentStaticSourceText("domains.community.CommunityPostPage", "ko", "댓글 바로가기")} ({displayReplyCount})
-          </button>
-        </div>
-      </article>
-
+        </PageExtra>
+      ) : null}
       <SurfaceTelemetryAudioHud
         testId="community-post-telemetry-hud"
         audioButtonTestId="community-post-audio-btn"
-        className="mt-4"
-        title={translateCurrentStaticSourceText("domains.community.CommunityPostPage", "ko", "토론 스레드 반응·첨부 분포")}
+        title={tx("토론 스레드 반응·첨부 분포")}
         summaryBadge={`${displayReplyCount}`}
         segments={[
-          { id: "likes", label: translateCurrentStaticSourceText("domains.community.CommunityPostPage", "ko", "공감 수"), value: post.likeCount ?? 0, tone: "good" },
-          { id: "replies", label: translateCurrentStaticSourceText("domains.community.CommunityPostPage", "ko", "답글 수"), value: displayReplyCount, tone: "accent" },
-          { id: "assets", label: translateCurrentStaticSourceText("domains.community.CommunityPostPage", "ko", "이미지·태그"), value: (post.images?.length ?? 0) + (post.tags?.length ?? 0), tone: "cool" },
+          { id: "likes", label: tx("공감 수"), value: post.likeCount ?? 0, tone: "good" },
+          { id: "replies", label: tx("답글 수"), value: displayReplyCount, tone: "accent" },
+          { id: "assets", label: tx("이미지·태그"), value: (post.images?.length ?? 0) + (post.tags?.length ?? 0), tone: "cool" },
         ]}
       />
 
-      {userId && <PostReportForm postId={post.id} sessionToken={sessionToken} />}
-
-      <section id="community-post-replies" className="mt-6" aria-label={translateCurrentStaticSourceText("domains.community.CommunityPostPage", "ko", "댓글")}>
-        <h2 className="mb-3 inline-flex items-center gap-2 text-sm font-semibold text-fg">
-          <MessageCircle size={15} className="text-accent" />
-          {translateCurrentStaticSourceText("domains.community.CommunityPostPage", "ko", "댓글 ")}{displayReplyCount}
-        </h2>
-        <FanPostReplySection
-          key={post.id}
-          postId={post.id}
-          initialReplies={post.replies}
-          onCountChange={setReplyCount}
-        />
-      </section>
-
-      {/* 본문과 댓글을 다 읽은 자리에서도 상단까지 되돌아가지 않고 보드로 나갈 수 있게 한다. */}
-      <div className="mt-8 border-t border-line pt-5">
-        <Link
-          href={boardHref}
-          className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-fg-2 transition-colors hover:text-fg"
-        >
-          <ArrowLeft size={15} aria-hidden />
-          {COMMUNITY_SCOPE_LABEL[post.scope]} · {post.targetLabel}
-        </Link>
+      <div className="mt-6 grid gap-3">
+        <CommentFold id={REPLIES} title={tx("댓글")} count={displayReplyCount}>
+          <FanPostReplySection
+            key={post.id}
+            postId={post.id}
+            initialReplies={post.replies}
+            onCountChange={setReplyCount}
+          />
+        </CommentFold>
+        {userId && !isOwner ? (
+          <details id={BLOCK_FOLD} className={`rounded-2xl border border-line bg-panel/60 px-4 pb-4 ${TUCKED_FOLD}`}>
+            <summary className="flex min-h-14 cursor-pointer items-center text-sm font-bold text-fg">{post.author.name}</summary>
+            <MemberBlockButton userId={post.author.id} name={post.author.name} />
+          </details>
+        ) : null}
+        {userId ? <PostReportForm id={REPORT_FOLD} postId={post.id} sessionToken={sessionToken} /> : null}
       </div>
+
+      {/* 댓글까지 읽은 자리에서도 온 곳으로 바로 돌아간다. */}
+      <Link href={boardHref} className="mt-4 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-fg-2 hover:text-fg">
+        <ArrowLeft size={15} aria-hidden />
+        {boardLabel}
+      </Link>
 
       <DeletePostConfirmDialog
         open={deleteConfirmOpen}
@@ -400,7 +324,7 @@ function DeletePostConfirmDialog({
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <button
         type="button"
-        aria-label={translateCurrentStaticSourceText("domains.community.CommunityPostPage", "ko", "취소")}
+        aria-label={tx("취소")}
         onClick={onCancel}
         className="absolute inset-0 cursor-default bg-canvas/80"
       />
@@ -417,10 +341,10 @@ function DeletePostConfirmDialog({
           <Trash2 size={20} aria-hidden />
         </span>
         <h2 id="community-post-delete-title" className="mt-4 text-lg font-bold text-fg">
-          {translateCurrentStaticSourceText("domains.community.CommunityPostPage", "ko", "이 글을 삭제할까요?")}
+          {tx("이 글을 삭제할까요?")}
         </h2>
         <p id="community-post-delete-desc" className="mt-2 text-sm leading-6 text-fg-2">
-          {translateCurrentStaticSourceText("domains.community.CommunityPostPage", "ko", "삭제하면 답글도 함께 사라지며 되돌릴 수 없어요.")}
+          {tx("삭제하면 답글도 함께 사라지며 되돌릴 수 없어요.")}
         </p>
         <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           <button
@@ -430,7 +354,7 @@ function DeletePostConfirmDialog({
             disabled={busy}
             className="inline-flex min-h-11 items-center justify-center rounded-xl border border-line px-4 text-sm font-semibold text-fg-2 transition-colors hover:bg-raised disabled:opacity-50"
           >
-            {translateCurrentStaticSourceText("domains.community.CommunityPostPage", "ko", "취소")}
+            {tx("취소")}
           </button>
           <button
             type="button"
@@ -441,8 +365,8 @@ function DeletePostConfirmDialog({
           >
             <Trash2 size={15} aria-hidden />
             {busy
-              ? translateCurrentStaticSourceText("domains.community.CommunityPostPage", "ko", "삭제 중...")
-              : translateCurrentStaticSourceText("domains.community.CommunityPostPage", "ko", "삭제하기")}
+              ? tx("삭제 중...")
+              : tx("삭제하기")}
           </button>
         </div>
       </div>

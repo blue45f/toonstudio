@@ -1,5 +1,7 @@
 import {
   avatarSideForHand,
+  bodySideOfHand,
+  handSideOfLabel,
   solveHandToFingerBones,
   type FingerEulerMap,
   type HandLandmark,
@@ -36,7 +38,10 @@ export interface StudioVrmPhotoHandInferenceResult {
 }
 
 interface StudioVrmPhotoHandOptions {
-  readonly mirrorHorizontal: boolean;
+  /** 몸 솔버에 준 mirror 와 같은 값. 사진을 좌우로 뒤집었는지는 상관없다. 인식기는 이미 뒤집힌 그림을 본다. */
+  readonly mirror: boolean;
+  /** 같은 사진에서 찾은 몸의 정규화 랜드마크. 손이 어느 팔 끝에 있는지 가린다. */
+  readonly bodyLandmarks?: readonly Readonly<{ x: number; y: number }>[];
   readonly minimumHandednessConfidence?: number;
 }
 
@@ -106,7 +111,7 @@ export function createStudioVrmPhotoHandInferenceResult(
   rawResult: unknown,
   options: StudioVrmPhotoHandOptions,
 ): StudioVrmPhotoHandInferenceResult {
-  if (!isRecord(rawResult) || typeof options.mirrorHorizontal !== "boolean") {
+  if (!isRecord(rawResult) || typeof options.mirror !== "boolean") {
     throw new StudioVrmPhotoPoseError("protocol");
   }
   const minimumConfidence = options.minimumHandednessConfidence ?? 0.5;
@@ -151,7 +156,8 @@ export function createStudioVrmPhotoHandInferenceResult(
     ) {
       throw new StudioVrmPhotoPoseError("protocol");
     }
-    const side = avatarSideForHand(handedness, options.mirrorHorizontal);
+    const bodySide = bodySideOfHand(handedness, normalizedLandmarks[0], options.bodyLandmarks);
+    const side = avatarSideForHand(bodySide, options.mirror);
     if (confidence < minimumConfidence) {
       lowConfidenceSides.push(side);
       continue;
@@ -176,7 +182,7 @@ export function createStudioVrmPhotoHandInferenceResult(
   for (const detection of accepted) {
     Object.assign(
       fingerEdits,
-      solveHandToFingerBones(detection.worldLandmarks, detection.side),
+      solveHandToFingerBones(detection.worldLandmarks, detection.side, handSideOfLabel(detection.handedness)),
     );
   }
   const warnings: StudioVrmPhotoHandWarningCode[] = [];

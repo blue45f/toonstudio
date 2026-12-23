@@ -1,21 +1,30 @@
-import { useId } from "react";
+import { useId, useState } from "react";
+import type { ReactNode } from "react";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import type { StoryToolDefinition } from "./story-tool-catalog";
 import type { StoryToolInputIssue } from "./story-tool-prompts";
 
 export const STORY_TOOL_CONTROL_CLASS = "min-h-11 w-full min-w-0 rounded-xl border border-line-strong bg-card px-3 py-2 text-sm text-fg outline-none focus-visible:ring-2 focus-visible:ring-accent";
 
-export function StudioStoryToolFields({ definition, values, onChange, issues, disabled }: {
+/** 꼭 필요한 칸만 먼저 보이고, 선택 칸은 "더 자세히" 안에 있다. 고칠 곳이 있으면 스스로 펼친다. */
+export function StudioStoryToolFields({ definition, values, onChange, issues, disabled, children }: {
   readonly definition: StoryToolDefinition;
   readonly values: Readonly<Record<string, string>>;
   readonly onChange: (id: string, value: string) => void;
   readonly issues: readonly StoryToolInputIssue[];
   readonly disabled: boolean;
+  /** "더 자세히" 안에 함께 둘 설정. */
+  readonly children?: ReactNode;
 }) {
   const bt = useBilingual("StudioStoryToolFields");
   const prefix = useId();
-  return <div className="space-y-4">
-    {definition.fields.map((field) => {
+  const [open, setOpen] = useState(false);
+  const required = definition.fields.filter((field) => field.required);
+  const main = required.length ? required : definition.fields.slice(0, 1);
+  const extra = definition.fields.filter((field) => !main.includes(field));
+  const extraNeedsFix = extra.some((field) => issues.some((issue) => issue.fieldId === field.id)
+    || (values[field.id] ?? "").length > field.maxLength);
+  const renderField = (field: StoryToolDefinition["fields"][number]) => {
       const id = `story-tool-field-${prefix}-${field.id}`;
       const value = values[field.id] ?? field.defaultValue ?? "";
       const errors = issues.filter((issue) => issue.fieldId === field.id);
@@ -41,6 +50,15 @@ export function StudioStoryToolFields({ definition, values, onChange, issues, di
           {errors.map((issue) => <p key={issue.code}>{bt(issue.messageKo, issue.messageEn)}</p>)}
         </div>
       </div>;
-    })}
+  };
+  return <div className="space-y-4">
+    {main.map(renderField)}
+    {extra.length || children ? <details open={open || extraNeedsFix} onToggle={(event) => setOpen(event.currentTarget.open)} className="border-y border-line">
+      <summary className="flex min-h-11 cursor-pointer items-center text-sm font-bold text-fg-2">{bt("더 자세히", "More detail")}</summary>
+      <div className="space-y-4 pb-4">
+        {children}
+        {extra.map(renderField)}
+      </div>
+    </details> : null}
   </div>;
 }

@@ -22,19 +22,3 @@ export const THREE_D_VALID_SERVICE_IDS: ReadonlySet<string> = new Set(
 export function getThreeDServiceById(id: string): ThreeDServiceProfile | undefined {
   return THREE_D_BENCHMARK_SERVICE_MAP.get(id);
 }
-
-export function resolveSelectedThreeDServices(
-  ids: readonly string[],
-): readonly ThreeDServiceProfile[] {
-  const resolved: ThreeDServiceProfile[] = [];
-  const seen = new Set<string>();
-  for (const id of ids) {
-    if (seen.has(id)) continue;
-    const item = THREE_D_BENCHMARK_SERVICE_MAP.get(id);
-    if (item) {
-      seen.add(id);
-      resolved.push(item);
-    }
-  }
-  return resolved;
-}

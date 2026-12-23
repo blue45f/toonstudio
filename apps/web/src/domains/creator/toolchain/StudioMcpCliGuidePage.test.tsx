@@ -14,7 +14,10 @@ describe("StudioMcpCliGuidePage", () => {
       </MemoryRouter>,
     );
 
-    expect(screen.getByRole("heading", { name: /MCP · CLI 연동 안내/u })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "MCP 연동" })).toBeTruthy();
+    // 설정은 "연결하기"가 연다. 같은 곳을 여는 접기를 처음부터 겹쳐 두지 않는다.
+    expect(screen.queryByRole("region", { name: "클라이언트별 설정 스니펫" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "연결하기" }));
     const snippets = within(screen.getByRole("region", { name: "클라이언트별 설정 스니펫" }));
     expect(snippets.getByText(/claude_desktop_config\.json/u, { selector: "p" })).toBeTruthy();
     expect(snippets.getByText(/TOONSTUDIO_ZERO_BILL_GUARD/u, { selector: "code" })).toBeTruthy();

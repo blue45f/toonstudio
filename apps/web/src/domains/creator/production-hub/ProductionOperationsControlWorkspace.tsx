@@ -1,4 +1,4 @@
-import { AlertTriangle, BarChart3, Bot, CalendarDays, ChevronDown, Coins, CheckCircle2, ClipboardList, Clock3, Copy, GitBranch, LayoutDashboard, Link2, LoaderCircle, Play, Rocket, Save, Scissors, ShieldCheck, UserRound, type LucideIcon } from "lucide-react";
+import { AlertTriangle, BarChart3, CalendarDays, Coins, CheckCircle2, ClipboardList, Clock3, Copy, GitBranch, Link2, LoaderCircle, Play, Rocket, Save, Scissors, ShieldCheck, UserRound } from "lucide-react";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { canonicalProductionProcessKey } from "@toonstudio/contracts/production-workflow";
 import "./production-hub-i18n";
@@ -11,6 +11,9 @@ import { ProductionNotificationPolicyEditor } from "./ProductionNotificationPoli
 import { ProductionAutomationExecutionControl } from "./ProductionAutomationExecutionControl";
 
 import { downloadBlob } from "../export/studio-export";
+import { CriticalPathArt } from "./CriticalPathArt";
+import { DESK_ART } from "./production-desk-art";
+import { ProductionDesk, type DeskAction, type DeskPanel } from "./ProductionDesk";
 import { copyText } from "@/shared/lib/copy-text";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { cn } from "@/shared/lib/utils";
@@ -35,21 +38,16 @@ const CLOSED_STATUSES = new Set<ProductionTask["status"]>([
   "cancelled",
   "out-of-scope",
 ]);
-const VIEWS: readonly {
-  readonly id: ControlView;
-  readonly label: string;
-  readonly description: string;
-  readonly icon: LucideIcon;
-}[] = [
-  { id: "schedule", label: "일정 회복", description: "핵심 흐름·대안", icon: GitBranch },
-  { id: "inbox", label: "개인 작업함", description: "내 업무·검수", icon: ClipboardList },
-  { id: "calendar", label: "근무 캘린더", description: "휴가·가용량", icon: CalendarDays },
-  { id: "cuts", label: "컷 분배", description: "컷 범위 배정", icon: Scissors },
-  { id: "release", label: "연재 계획", description: "플랫폼·현지화", icon: Rocket },
-  { id: "review", label: "외부 검수", description: "만료·워터마크", icon: Link2 },
-  { id: "automation", label: "자동화·알림", description: "규칙·에스컬레이션", icon: Bot },
-  { id: "analytics", label: "분석·예산", description: "병목·비용 전망", icon: BarChart3 },
-  { id: "views", label: "저장된 보기", description: "개인화·공유", icon: LayoutDashboard },
+const VIEWS: readonly { readonly id: ControlView; readonly label: string; readonly picture: string }[] = [
+  { id: "schedule", label: "일정 회복", picture: DESK_ART.wait },
+  { id: "inbox", label: "개인 작업함", picture: DESK_ART.mail },
+  { id: "calendar", label: "근무 캘린더", picture: DESK_ART.table },
+  { id: "cuts", label: "컷 분배", picture: DESK_ART.panels },
+  { id: "release", label: "연재 계획", picture: DESK_ART.publish },
+  { id: "review", label: "외부 검수", picture: DESK_ART.send },
+  { id: "automation", label: "자동화·알림", picture: DESK_ART.bell },
+  { id: "analytics", label: "분석·예산", picture: DESK_ART.coins },
+  { id: "views", label: "저장된 보기", picture: DESK_ART.drawer },
 ];
 
 function id(prefix: string): string {
@@ -236,7 +234,17 @@ export function ProductionOperationsControlWorkspace({  aggregate,
   const defaultAssignmentId = assignments.find((entry) => entry.roleType === "producer")?.id
     ?? assignments[0]?.id
     ?? "";
+  // 저장된 보기에는 마지막으로 열어 본 운영 화면이 담긴다.
   const [view, setView] = useState<ControlView>("schedule");
+  const [lastView, setLastView] = useState<ControlView>("schedule");
+  const [panelOpen, setPanelOpen] = useState(false);
+  const openView = (next: string | null) => {
+    const match = VIEWS.find((item) => item.id === next);
+    setPanelOpen(match !== undefined);
+    if (!match) return;
+    setView(match.id);
+    if (match.id !== "views") setLastView(match.id);
+  };
   const [selectedAssignmentId, setSelectedAssignmentId] = useState(defaultAssignmentId);
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -628,7 +636,7 @@ export function ProductionOperationsControlWorkspace({  aggregate,
       ownerAssignmentId: selectedAssignmentId || null,
       name: savedViewName.trim() || "운영 보기",
       resource: "portfolio",
-      filters: { role: selectedAssignmentId || "all", controlView: view },
+      filters: { role: selectedAssignmentId || "all", controlView: lastView },
       sort: [{ field: "risk", direction: "desc" }],
       columns: ["episode", "process", "owner", "dueAt", "risk", "progress"],
       density: savedViewDensity,
@@ -642,81 +650,24 @@ export function ProductionOperationsControlWorkspace({  aggregate,
 
   const unreadNotifications = (aggregate.notifications ?? []).filter((entry) => entry.status === "unread");
   const activeExternalReviews = (aggregate.externalReviewAccesses ?? []).filter((entry) => entry.status === "active");
-  const activeAdvancedView = VIEWS.slice(5).find((item) => item.id === view);
-  const renderTab = ({ id: itemId, label, description, icon: Icon }: (typeof VIEWS)[number]) => (
-    <button key={itemId} type="button" aria-pressed={view === itemId} className={cn("flex min-h-12 items-center gap-2 rounded-xl px-3 text-left transition-colors", view === itemId ? "bg-accent text-on-accent" : "text-fg-2 hover:bg-raised hover:text-fg")} onClick={() => setView(itemId)}>
-      <Icon className="size-4 shrink-0" aria-hidden="true" />
-      <span><span className="block text-xs font-semibold">{label}</span><span className={cn("mt-0.5 block text-xs", view === itemId ? "text-on-accent/75" : "text-fg-3")}>{description}</span></span>
-    </button>
+  const messages = (
+    <>
+      {notice ? <div role="status" className="rounded-xl border border-good/35 bg-good/10 px-4 py-3 text-xs font-semibold text-fg">{notice}</div> : null}
+      {error ? <div role="alert" className="rounded-xl border border-bad/35 bg-bad/10 px-4 py-3 text-xs font-semibold text-fg">{error}</div> : null}
+    </>
   );
-
-  return (
-    <div className="space-y-4" data-production-operations-control>
+  const readinessNotice = (
+    <>
       {!schedule.inputReadiness.complete ? <section className="space-y-2 rounded-xl border border-warn/40 bg-warn/10 p-4" aria-label={hubText("일정 계산 입력 확인")}>
         <h3 className="font-semibold">{hubText("아직 확인되지 않은 일정 입력이 있어요.")}</h3>
         <p className="text-sm">{formatI18nTemplate(hubText("예상 시간 미입력 {v0}개 · 미배정·비활성 담당 업무 {v1}개 · 근무 시간·시간대 확인 필요 {v2}명 · 누락 선행 작업 {v3}개 · 순환 의존 업무 {v4}개"), { v0: schedule.inputReadiness.missingEstimateIds.length, v1: schedule.inputReadiness.missingAssignmentTaskIds.length, v2: schedule.inputReadiness.missingCalendarAssignmentIds.length, v3: schedule.inputReadiness.missingDependencyIds.length, v4: schedule.inputReadiness.cycleTaskIds.length })}</p>
         <p className="text-xs">{hubText("모르는 값을 0시간이나 기본 8시간으로 확정하지 않아요. 실제 공수·가용량을 저장하기 전에는 완료일·신뢰도를 확정 표시하거나 일정 회복안을 적용하지 않아요.")}</p>
-        <button type="button" className="min-h-11 rounded-lg border border-line px-3 text-sm" onClick={() => setView("calendar")}>{hubText("가용 시간 확인하기")}</button>
+        <button type="button" className="min-h-11 rounded-lg border border-line px-3 text-sm" onClick={() => openView("calendar")}>{hubText("가용 시간 확인하기")}</button>
       </section> : null}
-      <section className="overflow-hidden rounded-2xl border border-line bg-card">
-        <div className="grid gap-5 p-5 sm:p-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-center">
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <Pill tone="accent">{hubText("제작 운영")}</Pill>
-              <Pill tone={schedule.cycleTaskIds.length > 0 ? "danger" : schedule.marginHours !== null && schedule.marginHours < 0 ? "warning" : "success"}>
-                {schedule.cycleTaskIds.length > 0
-                  ? formatI18nTemplate(hubText("의존 순환 {v0}건"), { v0: schedule.cycleTaskIds.length })
-                  : schedule.marginHours === null
-                    ? hubText("게시 목표 미연결")
-                    : schedule.marginHours < 0
-                      ? formatI18nTemplate(hubText("예상 {v0}일 지연"), { v0: Math.ceil(Math.abs(schedule.marginHours) / 24) })
-                      : formatI18nTemplate(hubText("게시 여유 {v0}일"), { v0: Math.floor(schedule.marginHours / 24) })}
-              </Pill>
-            </div>
-            <h2 className="mt-3 text-2xl font-semibold tracking-tight text-fg sm:text-3xl">{hubText("운영 센터")}</h2>
-            <p className="mt-2 max-w-3xl text-sm leading-6 text-fg-2">
-              {hubText("실제 근무 캘린더, 마감을 좌우하는 핵심 작업, 컷 배정, 플랫폼별 연재, 외부 검수, 자동화와 개인화 설정을 한곳에서 관리해요.")}
-            </p>
-          </div>
-          <div className="grid grid-cols-2 gap-2">
-            <div className="rounded-xl border border-line bg-panel p-3">
-              <p className="text-xs font-medium text-fg-3">{hubText("핵심 업무")}</p>
-              <p className="mt-1 text-xl font-semibold tabular-nums text-fg">{schedule.criticalTaskIds.length}</p>
-            </div>
-            <div className="rounded-xl border border-line bg-panel p-3">
-              <p className="text-xs font-medium text-fg-3">{hubText("완료 신뢰도")}</p>
-              <p className="mt-1 text-xl font-semibold tabular-nums text-fg">{schedule.confidencePercent === null ? "—" : `${schedule.confidencePercent}%`}</p>
-            </div>
-            <div className="rounded-xl border border-line bg-panel p-3">
-              <p className="text-xs font-medium text-fg-3">{hubText("외부 검수")}</p>
-              <p className="mt-1 text-xl font-semibold tabular-nums text-fg">{activeExternalReviews.length}</p>
-            </div>
-            <div className={cn("rounded-xl border p-3", unreadNotifications.length > 0 ? "border-warn/35 bg-warn/10" : "border-line bg-panel")}>
-              <p className="text-xs font-medium text-fg-3">{hubText("읽지 않은 알림")}</p>
-              <p className="mt-1 text-xl font-semibold tabular-nums text-fg">{unreadNotifications.length}</p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <nav aria-label={hubText("제작 운영 도구")} className="space-y-2 overflow-x-auto overscroll-x-contain rounded-2xl border border-line bg-card p-2">
-        <div className="flex min-w-max gap-1">{VIEWS.slice(0, 5).map(renderTab)}</div>
-        <details data-testid="production-ops-advanced-tabs" className="group border-t border-line pt-2">
-          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-xl px-2 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent [&::-webkit-details-marker]:hidden">
-            <span className="flex items-center gap-2">
-              <span>{hubText("고급 운영 · 4개")}</span>
-              {activeAdvancedView ? <Pill tone="accent">{activeAdvancedView.label}</Pill> : null}
-            </span>
-            <ChevronDown className="size-4 shrink-0 text-fg-3 transition-transform group-open:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
-          </summary>
-          <div className="mt-1 flex min-w-max gap-1">{VIEWS.slice(5).map(renderTab)}</div>
-        </details>
-      </nav>
-
-      {notice ? <div role="status" className="rounded-xl border border-good/35 bg-good/10 px-4 py-3 text-xs font-semibold text-fg">{notice}</div> : null}
-      {error ? <div role="alert" className="rounded-xl border border-bad/35 bg-bad/10 px-4 py-3 text-xs font-semibold text-fg">{error}</div> : null}
-
-      {view === "schedule" ? (
+    </>
+  );
+  const views: Readonly<Record<ControlView, () => ReactNode>> = {
+    schedule: () => (
         <div className="space-y-4">
           <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4">
             <div className="rounded-2xl border border-line bg-card p-4"><p className="text-xs font-medium text-fg-3">{hubText("예상 완료")}</p><p className="mt-2 text-lg font-semibold tabular-nums text-fg">{schedule.inputReadiness.complete ? formatProductionDateTime(schedule.projectFinishAt, hubText("미정")) : hubText("입력 확인 필요")}</p></div>
@@ -831,9 +782,9 @@ export function ProductionOperationsControlWorkspace({  aggregate,
             )}
           </Section>
         </div>
-      ) : null}
+    ),
 
-      {view === "inbox" ? (
+    inbox: () => (
         <div className="space-y-4">
           <Section
             title={hubText("개인 통합 작업함")}
@@ -894,9 +845,9 @@ export function ProductionOperationsControlWorkspace({  aggregate,
             </div>
           </Section>
         </div>
-      ) : null}
+    ),
 
-      {view === "calendar" ? (
+    calendar: () => (
         <div className="grid gap-4 xl:grid-cols-[minmax(0,0.9fr)_minmax(20rem,0.6fr)]">
           <Section
             title={hubText("근무 캘린더와 가용량")}
@@ -994,9 +945,9 @@ export function ProductionOperationsControlWorkspace({  aggregate,
             </div>
           </Section>
         </div>
-      ) : null}
+    ),
 
-      {view === "cuts" ? (
+    cuts: () => (
         <div className="grid gap-4 xl:grid-cols-[minmax(0,0.8fr)_minmax(22rem,0.7fr)]">
           <Section
             title={hubText("컷 범위 업무 배정")}
@@ -1036,9 +987,9 @@ export function ProductionOperationsControlWorkspace({  aggregate,
             </div>
           </Section>
         </div>
-      ) : null}
+    ),
 
-      {view === "release" ? (
+    release: () => (
         <div className="grid gap-4 xl:grid-cols-[minmax(0,0.9fr)_minmax(22rem,0.6fr)]">
           <Section
             title={hubText("플랫폼·언어별 연재 계획")}
@@ -1099,9 +1050,9 @@ export function ProductionOperationsControlWorkspace({  aggregate,
             </div>
           </Section>
         </div>
-      ) : null}
+    ),
 
-      {view === "review" ? (
+    review: () => (
         <div className="grid gap-4 xl:grid-cols-[minmax(0,0.85fr)_minmax(22rem,0.65fr)]">
           <Section title={hubText("외부 검수 링크 생성")} description={hubText("승인된 불변 제출본만 선택하고, 만료, 워터마크, 권한을 고정한 일회성 전달 링크를 만들어요.")}>
             <div className="grid gap-3">
@@ -1158,9 +1109,9 @@ export function ProductionOperationsControlWorkspace({  aggregate,
             </div>
           </Section>
         </div>
-      ) : null}
+    ),
 
-      {view === "automation" ? (
+    automation: () => (
         <div className="grid gap-4 xl:grid-cols-[minmax(0,0.85fr)_minmax(22rem,0.65fr)]">
           <div className="space-y-4">
             <Section title={hubText("자동화 규칙")} description={hubText("자동화는 알림과 조치 업무를 만드는 데까지만 해요. 승인, 공개, 계약 선정, 지급과 원본 삭제는 사람 검토 없이 실행하지 않아요.")}>
@@ -1185,9 +1136,9 @@ export function ProductionOperationsControlWorkspace({  aggregate,
             </Section>
           </div>
         </div>
-      ) : null}
+    ),
 
-      {view === "analytics" ? (
+    analytics: () => (
         <div className="space-y-4">
           <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4">
             {[
@@ -1217,9 +1168,9 @@ export function ProductionOperationsControlWorkspace({  aggregate,
             </Section>
           </div>
         </div>
-      ) : null}
+    ),
 
-      {view === "views" ? (
+    views: () => (
         <div className="grid gap-4 xl:grid-cols-[minmax(0,0.75fr)_minmax(24rem,0.75fr)]">
           <Section title={hubText("운영 보기 저장")} description={hubText("현재 역할·운영 탭, 정렬, 열, 밀도와 대시보드 위젯을 개인 또는 팀 공유 보기로 저장해요.")}>
             <div className="grid gap-3">
@@ -1244,7 +1195,54 @@ export function ProductionOperationsControlWorkspace({  aggregate,
             </div>
           </Section>
         </div>
-      ) : null}
+    ),
+  };
+
+  const viewState: Readonly<Record<ControlView, Pick<DeskPanel, "value" | "tone">>> = {
+    schedule: { value: schedule.confidencePercent === null ? undefined : `${schedule.confidencePercent}%`, tone: schedule.cycleTaskIds.length > 0 ? "bad" : schedule.inputReadiness.complete ? "good" : "wait" },
+    inbox: { value: String(inbox.dueToday.length + inbox.inProgress.length + inbox.review.length) },
+    calendar: { value: schedule.inputReadiness.missingCalendarAssignmentIds.length ? String(schedule.inputReadiness.missingCalendarAssignmentIds.length) : undefined, tone: schedule.inputReadiness.missingCalendarAssignmentIds.length ? "wait" : "good" },
+    cuts: {},
+    release: { value: String((aggregate.releasePlans ?? []).length) },
+    review: { value: String(activeExternalReviews.length) },
+    automation: { value: String(unreadNotifications.length), tone: unreadNotifications.length ? "wait" : "none" },
+    analytics: {},
+    views: { value: String((aggregate.savedViews ?? []).length) },
+  };
+  const panels: readonly DeskPanel[] = VIEWS.map((item) => ({
+    id: item.id, label: hubText(item.label), picture: item.picture, wide: true, ...viewState[item.id],
+    content: () => (
+      <div className="space-y-4">
+        {messages}
+        {item.id === "schedule" || item.id === "calendar" ? readinessNotice : null}
+        {views[item.id]()}
+      </div>
+    ),
+  }));
+  const marginLabel = schedule.cycleTaskIds.length > 0
+    ? formatI18nTemplate(hubText("의존 순환 {v0}건"), { v0: schedule.cycleTaskIds.length })
+    : schedule.marginHours === null
+      ? hubText("게시 목표 미연결")
+      : schedule.marginHours < 0
+        ? formatI18nTemplate(hubText("예상 {v0}일 지연"), { v0: Math.ceil(Math.abs(schedule.marginHours) / 24) })
+        : formatI18nTemplate(hubText("게시 여유 {v0}일"), { v0: Math.floor(schedule.marginHours / 24) });
+  const action: DeskAction = !schedule.inputReadiness.complete
+    ? { label: hubText("가용 시간 확인하기"), icon: CalendarDays, panel: "calendar" }
+    : schedule.marginHours !== null && schedule.marginHours < 0
+      ? { label: hubText("일정 회복 계획"), icon: GitBranch, panel: "schedule" }
+      : { label: hubText("개인 통합 작업함"), icon: ClipboardList, panel: "inbox" };
+
+  return (
+    <div data-production-operations-control>
+      <ProductionDesk
+        label={hubText("운영 센터")}
+        notice={panelOpen ? null : messages}
+        art={<CriticalPathArt aggregate={aggregate} taskIds={schedule.criticalTaskIds} caption={marginLabel} />}
+        action={action}
+        panels={panels}
+        openId={panelOpen ? view : null}
+        onOpenChange={openView}
+      />
     </div>
   );
 }

@@ -1,5 +1,7 @@
 import { useId, useState } from "react";
 import { downloadTextFile } from "@/shared/components/contract-review/contract-review-export";
+import { SceneEmpty } from "@/domains/community/public/SceneEmpty";
+import { PageExtra } from "@/shared/components/scene/PageExtras";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { copyText } from "@/shared/lib/copy-text";
 import { useI18n } from "@/shared/lib/i18n";
@@ -27,23 +29,23 @@ export function StudioStoryToolResult({ state, runner, onOpenComposer, currentDr
   const output = useId();
   const [actionMessage, setActionMessage] = useState("");
   const result = state.result;
-  if (!result) return <section aria-labelledby={heading} className="rounded-2xl border border-line bg-card p-5">
-    <h2 id={heading} className="text-lg font-bold text-fg">{bt("초안이 만들어질 자리", "Your draft will appear here")}</h2>
-    <StoryToolEmptyVisualPipeline isKo={isKo} />
+  if (!result) return <section aria-label={bt("초안이 만들어질 자리", "Your draft will appear here")}>
+    <SceneEmpty scene="note" text={bt("쓴 글이 여기에 나와요", "Your draft appears here")} />
+    <PageExtra><StoryToolEmptyVisualPipeline isKo={isKo} /></PageExtra>
   </section>;
   const definition = getStoryToolDefinition(result.input.presetId);
   const edited = state.draftText !== result.content;
   const composeTooLong = state.draftText.length > STORY_TOOL_COMPOSE_TEXT_LIMIT;
   const blocked = state.phase === "generating" || state.composeSaving;
   const actionClass = buttonClass({ variant: "outline", className: "h-auto min-h-11 whitespace-normal px-3 py-2" });
-  return <section aria-labelledby={heading} className="min-w-0 space-y-3.5 rounded-2xl border border-line bg-card p-4 sm:p-5">
+  return <section aria-labelledby={heading} className="min-w-0 space-y-3.5">
     <header className="flex flex-wrap items-start justify-between gap-2">
       <div className="space-y-1">
         <h2 id={heading} className="text-lg font-bold text-fg">{bt("생성한 초안", "Generated draft")}</h2>
         <p className="text-sm font-semibold text-fg">{definition ? bt(definition.nameKo, definition.nameEn) : result.input.presetId}</p>
       </div>
       <p className="rounded-lg bg-panel px-2.5 py-1 font-mono text-xs text-fg-2 [overflow-wrap:anywhere]">
-        {bt("생성 제공자", "Generation provider")}: {result.provider} · {result.model}
+        {bt("쓴 AI", "Generation provider")}: {result.provider} · {result.model}
         {result.requestId && <> · {bt("요청 ID", "Request ID")}: {result.requestId}</>}
       </p>
     </header>

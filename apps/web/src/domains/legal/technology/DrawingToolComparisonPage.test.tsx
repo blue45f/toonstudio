@@ -2,11 +2,12 @@
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { DrawingToolComparisonPage } from "./DrawingToolComparisonPage";
+import { openMoreItem } from "./engineering-page-test-helpers";
 import {
   COMPETITOR_ADVANTAGES,
   DRAWING_COMPARE_SNAPSHOT_DATE,
@@ -43,12 +44,13 @@ describe("DrawingToolComparisonPage (/about/technology/drawing-compare)", () => 
     cleanup();
   });
 
-  it("8종 드로잉 툴, 7개 기술 영역, 37개(>=35) 비교 항목과 트랙 1 형제 내비게이션을 렌더링한다", () => {
+  it("8종 드로잉 툴, 7개 기술 영역, 37개(>=35) 비교 항목과 이웃 문서 링크를 렌더링한다", () => {
     const { container } = renderPage();
 
     expect(
-      screen.getByRole("heading", { level: 1, name: /드로잉 툴 8종 기술 비교/u }),
+      screen.getByRole("heading", { level: 1, name: "드로잉 비교" }),
     ).toBeTruthy();
+    expect(screen.getByText("드로잉 도구 8종 비교")).toBeTruthy();
     expect(document.title).toContain("드로잉 툴 8종 기술 비교");
     expect(screen.getAllByText(new RegExp(DRAWING_COMPARE_SNAPSHOT_DATE, "u")).length).toBeGreaterThan(0);
 
@@ -70,11 +72,14 @@ describe("DrawingToolComparisonPage (/about/technology/drawing-compare)", () => 
       expect(screen.getByTestId(`drawing-profile-${profile.id}`)).toBeTruthy();
     }
 
-    // 기술 허브 트랙 1 형제 바 연동 확인 (자기 자신 중복 링크 없음)
-    const trackBar = screen.getByRole("navigation", { name: "현재 트랙 빠른 이동" });
-    expect(trackBar.textContent).toContain("트랙 1 · 개요와 비교");
-    expect(within(trackBar).getByRole("link", { name: /경쟁 비교/u }).getAttribute("href")).toBe("/about/compare");
-    expect(container.querySelectorAll('a[href="/about/technology/drawing-compare"]')).toHaveLength(1);
+    // 도구마다 지원 정도를 한 줄 막대로 먼저 보여 준다.
+    for (const profile of DRAWING_TOOL_PROFILES) {
+      expect(screen.getByTestId(`drawing-support-bar-${profile.id}`)).toBeTruthy();
+    }
+
+    // 이웃 문서는 더보기에서 간다(지금 쪽으로 가는 링크는 만들지 않는다).
+    expect(openMoreItem(/경쟁 비교/u).getAttribute("href")).toBe("/about/compare");
+    expect(container.querySelectorAll('a[href="/about/technology/drawing-compare"]')).toHaveLength(0);
   });
 
   it("카테고리 탭 필터링과 검색, 빈 결과 초기화가 정확히 동작한다", () => {
@@ -175,7 +180,7 @@ describe("DrawingToolComparisonPage (/about/technology/drawing-compare)", () => 
     });
 
     expect(
-      screen.getByRole("heading", { level: 1, name: /8 drawing tools compared in depth/u }),
+      screen.getByRole("heading", { level: 1, name: "Draw compare" }),
     ).toBeTruthy();
     expect(document.title).toContain("8 Drawing Tools Deep Technical Comparison");
     expect(HANGUL.test(container.textContent ?? "")).toBe(false);

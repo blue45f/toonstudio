@@ -2,9 +2,11 @@ import { ArrowLeft, ArrowRight, Check, Eye, EyeOff, Loader2, Compass } from "luc
 import { useEffect, useMemo, useState } from "react";
 
 import { creatorRoleWorkspacePreset } from "../workspace/creator-role-workspace-presets";
+import { creatorRoleArt } from "../onboarding/creator-role-art";
 import { resolveRolePipelinePreset, type WebtoonPipelineStageId } from "../manga-toolkit/webtoon-role-pipeline-orchestrator";
 
 import { updateMyProfile, type MeProfile } from "@/platform/me-client";
+import { PictureTile } from "@/shared/components/scene/PictureTile";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import {
   CREATOR_ROLE_DEFINITIONS,
@@ -292,30 +294,21 @@ export function CreatorRoleOnboarding({
                 );
               })}
             </div>
-            <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="mt-4 grid grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-6">
               {activeCategoryRoles.map((role) => {
                 const definition = creatorRoleDefinition(role);
                 if (!definition) return null;
                 const selected = draft.primaryRole === role;
                 return (
-                  <button
-                    key={role}
-                    type="button"
-                    aria-pressed={selected}
-                    onClick={() => selectRole(role)}
-                    className={cn(
-                      "min-h-24 rounded-2xl border p-3 text-left transition-colors",
-                      selected ? "border-accent bg-accent-soft" : "border-line bg-panel hover:border-accent/40",
-                    )}
-                  >
-                    <span className={cn("flex items-center gap-1.5 text-sm font-bold", selected ? "text-accent" : "text-fg")}>
-                      {selected ? <Check size={14} aria-hidden="true" /> : null}
-                      {creatorText(definition.label, locale)}
-                    </span>
-                    <span className="mt-2 block text-xs leading-5 text-fg-2">
-                      {creatorText(definition.description, locale)}
-                    </span>
-                  </button>
+                  <PictureTile
+                    key={definition.id}
+                    label={creatorText(definition.shortLabel, locale)}
+                    description={`${creatorText(definition.label, locale)}. ${creatorText(definition.description, locale)}`}
+                    ratio="square"
+                    art={<img src={creatorRoleArt(definition.id)} alt="" loading="lazy" decoding="async" />}
+                    selected={selected}
+                    onSelect={() => selectRole(definition.id)}
+                  />
                 );
               })}
             </div>

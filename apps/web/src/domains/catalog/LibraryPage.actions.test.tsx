@@ -4,6 +4,8 @@ import type { ComponentProps, ReactNode } from "react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { useToastStore } from "@/shared/lib/toast-store";
+
 import { LibraryPage } from "./LibraryPage";
 
 const mocks = vi.hoisted(() => ({
@@ -76,8 +78,9 @@ describe("LibraryPage 더보기 속 컬렉션·감상 일기 건수·서재 탭 
       expect(writeText).toHaveBeenCalledTimes(1);
     });
     expect(String(writeText.mock.calls[0]?.[0])).toContain("/library?tab=collections");
-    fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
-    expect(await screen.findByRole("menuitem", { name: "서재 주소 복사됨" })).toBeTruthy();
+    await waitFor(() => {
+      expect(useToastStore.getState().toasts.at(-1)).toMatchObject({ message: "서재 주소를 복사했어요", tone: "success" });
+    });
   });
 
   it("영어(en) 로케일에서 더보기 동선에 한글이 남지 않는다", () => {

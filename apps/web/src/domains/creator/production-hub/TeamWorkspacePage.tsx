@@ -1,22 +1,47 @@
 import "../studio-shell/creator-workflow-surfaces.css";
 import type { EffectiveOperationPolicy } from "@toonstudio/contracts/operation-policy";
-import { Download, Link2 } from "lucide-react";
+import { BookOpen, Building2, Download, Link2, LogIn, Ticket, UsersRound } from "lucide-react";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { isWorkspaceManager, type InvitableWorkspaceRole, type TeamWorkspaceCommandInput,
-  type TeamWorkspaceDetail, type TeamWorkspaceSummary, type WorkspaceUsageResponse } from "@toonstudio/contracts/production-workspace";
+import {
+  isWorkspaceManager,
+  type InvitableWorkspaceRole,
+  type TeamWorkspaceCommandInput,
+  type TeamWorkspaceDetail,
+  type TeamWorkspaceSummary,
+  type WorkspaceUsageResponse,
+} from "@toonstudio/contracts/production-workspace";
+import { StatePicture } from "@/domains/auth/public/StatePicture";
+import { PageExtra } from "@/shared/components/scene/PageExtras";
+import { SceneHead } from "@/shared/components/scene/SceneHead";
 import { useApp } from "@/shared/lib/store";
 import { requestAuthModalOpen } from "@/domains/auth/public/session/auth-modal-intent";
 import { useSession } from "@/domains/auth/public/session/auth-session-store";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { getApiErrorMessage } from "@/platform/api";
 import { TeamAreaNavigation } from "@/shared/components/TeamAreaNavigation";
-import { normalizeCollaborationOnboardingCandidate, readCollaborationOnboardingCandidate, type CollaborationOnboardingCandidate } from "@/shared/lib/collaboration-onboarding";
+import {
+  normalizeCollaborationOnboardingCandidate,
+  readCollaborationOnboardingCandidate,
+  type CollaborationOnboardingCandidate,
+} from "@/shared/lib/collaboration-onboarding";
 import { copyText } from "@/shared/lib/copy-text";
 import { inviteStudioTeamMember, type StudioTeamAssignableRole } from "../workspace/team-client";
 import { listProductionProjects, type ProductionProjectSummary } from "./production-dashboard-api";
-import { getEffectiveOperationPolicy, commandTeamWorkspace, createTeamWorkspace, getTeamUsage, getTeamWorkspace, listTeamWorkspaces } from "./team-workspace-api";
-import { parseProductionRolePresetId, PRODUCTION_ROLE_PRESETS, productionRolePreset, type ProductionRolePreset } from "./production-manuscript-competitive-model";
+import {
+  getEffectiveOperationPolicy,
+  commandTeamWorkspace,
+  createTeamWorkspace,
+  getTeamUsage,
+  getTeamWorkspace,
+  listTeamWorkspaces,
+} from "./team-workspace-api";
+import {
+  parseProductionRolePresetId,
+  PRODUCTION_ROLE_PRESETS,
+  productionRolePreset,
+  type ProductionRolePreset,
+} from "./production-manuscript-competitive-model";
 import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { ProductionHubDisclosure } from "./ProductionHubDisclosure";
 import { MemberWorkAccessPanel } from "./MemberWorkAccessPanel";
@@ -162,19 +187,19 @@ function UsageCard({ usage }: { usage: WorkspaceUsageResponse }) {
 function SignedOutTeamIntro() {
   const bt = useBilingual("TeamWorkspacePage");
   return <>
-    <section aria-labelledby="team-signed-out-title" className="rounded-2xl border border-line bg-card p-5 sm:p-6">
-      <h2 id="team-signed-out-title" className="text-lg font-semibold text-fg">{bt("로그인하면 팀을 만들고 사람을 초대할 수 있어요", "Sign in to create a team and invite people")}</h2>
-      <div className="mt-4 flex flex-wrap gap-2">
-        <button type="button" className={buttonClass({ className: "min-h-11" })} onClick={() => requestAuthModalOpen({ reason: "protected-action", source: "team-workspace", mode: "login" })}>{bt("로그인하고 팀 만들기", "Sign in to create a team")}</button>
-        <Link className={buttonClass({ variant: "outline", className: "min-h-11" })} to="/team/people/join">{bt("초대 코드로 참여", "Join with an invite code")}</Link>
-        <Link className={buttonClass({ variant: "ghost", className: "min-h-11" })} to="/production/projects/sample-project/settings">{bt("샘플 팀 권한 둘러보기", "Explore the sample team")}</Link>
-      </div>
-      <ProductionHubDisclosure label={bt("초대 수락·샘플 체험 안내", "Invite & sample guide")}>
-        <p className="max-w-2xl">{bt("초대를 받았다면 초대받은 이메일로 로그인한 뒤 초대 코드로 참여하세요. 로그인 없이도 샘플 프로젝트에서 역할과 권한 화면을 둘러볼 수 있어요.", "Got an invite? Sign in with the invited email and join with the code. Without signing in, you can explore roles in the sample project.")}</p>
-      </ProductionHubDisclosure>
-    </section>
-    <TeamAccessGuide />
+    <StatePicture className="mt-8" art="key" title={bt("로그인하면 팀을 만들 수 있어요", "Sign in to create a team")} />
+    <PageExtra>
+      <p className="m-0 text-sm leading-6 text-fg-2">{bt("초대를 받았다면 초대받은 이메일로 로그인한 뒤 초대 코드로 참여하세요. 로그인 없이도 샘플 프로젝트에서 역할과 권한 화면을 둘러볼 수 있어요.", "Got an invite? Sign in with the invited email and join with the code. Without signing in, you can explore roles in the sample project.")}</p>
+    </PageExtra>
+    <TeamRoleGuideDisclosure />
   </>;
+}
+function TeamRoleGuideDisclosure() {
+  const bt = useBilingual("TeamWorkspacePage");
+  return <details className="group rounded-2xl border border-line bg-panel">
+      <summary className="flex min-h-12 cursor-pointer list-none items-center px-5 text-sm font-bold text-fg outline-none focus-visible:ring-2 focus-visible:ring-accent [&::-webkit-details-marker]:hidden">{bt("역할과 초대 방법 알아보기", "Learn about roles and invites")}</summary>
+      <div className="border-t border-line p-5"><TeamAccessGuide /></div>
+    </details>;
 }
 export function TeamWorkspacePage() {
   const userId = useApp((state) => state.userId);
@@ -339,24 +364,26 @@ function TeamWorkspaceConsole({ userId }: { userId: string | null }) {
           { label: bt("작품 권한", "Project access"), value: bt("분리", "Separate") },
         ];
   const onboardingRouteState = onboarding ? { collaborationOnboarding: onboarding } : undefined;
-  return <div data-creator-workflow="team" data-route-ready="team-workspace" className="min-h-dvh bg-canvas px-4 py-6 text-fg">
-    <div className="mx-auto max-w-6xl space-y-5"><TeamAreaNavigation />
-    <header className="flex flex-wrap items-end justify-between gap-3 pt-2">
-      <h1 className="text-2xl font-semibold [word-break:keep-all]">{bt("사람·권한 관리", "People & access")}</h1>
-      <div className="flex flex-wrap items-center gap-2">
-        <nav aria-label={bt("팀 관리", "Team management")} className="flex flex-wrap gap-x-4 text-sm"><Link className="inline-flex min-h-11 min-w-11 items-center justify-center text-fg-2 hover:text-fg hover:underline" to="/team/people">{bt("전체 팀", "All teams")}</Link><Link className="inline-flex min-h-11 min-w-11 items-center justify-center text-fg-2 hover:text-fg hover:underline" to="/team/organization">{bt("조직 홈", "Organization home")}</Link><Link className="inline-flex min-h-11 min-w-11 items-center justify-center text-fg-2 hover:text-fg hover:underline" to="/team/people/join">{bt("초대 수락", "Accept invite")}</Link></nav>
-        {userId ? <div className="flex flex-wrap items-center gap-2">
-          <button type="button" onClick={() => void handleCopyTeamUrl()} className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5" })}>
-            <Link2 className="size-4" aria-hidden="true" />
-            {copiedTeamUrl === "copied" ? bt("팀 관리 링크 복사됨", "Copied link") : copiedTeamUrl === "failed" ? bt("복사하지 못했어요. 주소창에서 직접 복사해 주세요", "Copy failed. Copy it from the address bar") : bt("팀 관리 링크 복사", "Copy team link")}
-          </button>
-          <button type="button" onClick={handleExportTeamCsv} className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5" })}>
-            <Download className="size-4" aria-hidden="true" />
-            {bt("팀·구성원 현황 CSV", "Export team CSV")}
-          </button>
-        </div> : null}
-      </div>
-    </header>
+  return <div data-creator-workflow="team" data-route-ready="team-workspace" className="min-h-dvh bg-canvas px-4 py-4 text-fg sm:py-6">
+    <div className="mx-auto max-w-6xl space-y-5">
+    <SceneHead
+      scene="crew"
+      size="strip"
+      title={bt("사람·권한 관리", "People & access")}
+      corner={<TeamAreaNavigation />}
+      action={userId ? undefined : { label: bt("로그인", "Sign in"), icon: LogIn, onSelect: () => requestAuthModalOpen({ reason: "protected-action", source: "team-workspace", mode: "login" }) }}
+      moreLabel={bt("더보기", "More")}
+      more={[
+        ...(workspaceId ? [{ label: bt("전체 팀", "All teams"), icon: UsersRound, to: "/team/people" }] : []),
+        { label: bt("초대 코드로 참여", "Join with an invite code"), icon: Ticket, to: "/team/people/join" },
+        { label: bt("조직 홈", "Organization"), icon: Building2, to: "/team/organization" },
+        ...(userId ? [
+          { label: bt("팀 관리 링크 복사", "Copy team link"), icon: Link2, onSelect: () => void handleCopyTeamUrl() },
+          { label: bt("팀·구성원 현황 CSV", "Export team CSV"), icon: Download, onSelect: handleExportTeamCsv },
+        ] : [{ label: bt("샘플 팀 권한 둘러보기", "Explore the sample team"), icon: BookOpen, to: "/production/projects/sample-project/settings" }]),
+      ]}
+    />
+    {copiedTeamUrl === "idle" ? null : <p role="status" className="text-sm text-fg-2">{copiedTeamUrl === "copied" ? bt("팀 관리 링크 복사됨", "Copied link") : bt("복사하지 못했어요. 주소창에서 직접 복사해 주세요", "Copy failed. Copy it from the address bar")}</p>}
     <AtelierPageVisualHero
       imageSrc="/brand/atelier-page-heroes/hero-team-workspace.webp"
       imageAlt={bt("햇살이 드는 작업실의 원목 제도대 주위에 세 명의 창작자가 모여 콘티 시트를 함께 검토하는 수채화 일러스트", "Watercolor studio where three creators gather around a wooden drafting table reviewing storyboard sheets")}
@@ -405,10 +432,7 @@ function TeamWorkspaceConsole({ userId }: { userId: string | null }) {
       <form id="team-create-workspace" className="mt-5 flex flex-wrap gap-3" onSubmit={(event: FormEvent) => { event.preventDefault(); void run(async () => { const result = await createTeamWorkspace(name); navigate(`/team/people/${result.workspaceId}${searchParams.toString() ? `?${searchParams.toString()}` : ""}`, { state: onboardingRouteState }); }); }}>
         <label className="flex flex-col gap-2">{bt("새 워크스페이스 이름", "New workspace name")}<input required maxLength={20} value={name} onChange={(event) => setName(event.target.value)} className={fieldClass} /></label>
         <button disabled={busy || !name.trim() || !operationPolicy?.features["team-workspace"].enabled} className={`${buttonClass({ className: "min-h-11" })} self-end`} type="submit">{bt("워크스페이스 만들기", "Create workspace")}</button></form></Card>}
-    {!workspaceId && <details className="group rounded-2xl border border-line bg-panel">
-      <summary className="flex min-h-12 cursor-pointer list-none items-center px-5 text-sm font-bold text-fg outline-none focus-visible:ring-2 focus-visible:ring-accent [&::-webkit-details-marker]:hidden">{bt("역할과 초대 방법 알아보기", "Learn about roles and invites")}</summary>
-      <div className="border-t border-line p-5"><TeamAccessGuide /></div>
-    </details>}
+    {!workspaceId && <TeamRoleGuideDisclosure />}
     {loading && workspaceId && !detail && <WorkspaceDetailSkeleton />}
     {detail && <><Card title={detail.workspace.name}><p className="text-sm text-fg-2">{bt("현재 역할:", "Current role:")} {bt(ROLE_LABELS[detail.workspace.role].ko, ROLE_LABELS[detail.workspace.role].en)}</p>
       <ul aria-label={bt("팀 요약", "Team summary")} className="mt-3 flex flex-wrap gap-2 text-sm">

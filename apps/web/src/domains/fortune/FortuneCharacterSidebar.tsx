@@ -1,106 +1,58 @@
-import { Pause, Play, RotateCcw } from "lucide-react";
+import { Flame, UsersRound } from "lucide-react";
 
 import { resolveAssetUrl } from "@/shared/catalog/catalog-static";
 
 import type { Character } from "./fortune-page-data";
-import type { useFortunePlayback } from "./useFortunePlayback";
 
 /**
- * 운세 본문 좌측 사이드바 — 선택된 캐릭터 에이전트 프로필, 연속 출석 스트릭,
- * 인사말(AGENT'S VOICE) 및 웹툰 음성 재생 상태 표시.
- * FortunePage에서 표현 계층을 분리한 순수 프레젠테이션 컴포넌트(동작·마크업 변경 없음).
+ * 운세를 읽어 준 캐릭터 — 둥근 얼굴, 말풍선 한마디, 이름, 연속 출석, 캐릭터 바꾸기.
+ * 웹툰 재생은 만화 위 FortunePlaybackBar 한 곳에만 둔다.
  */
 export interface FortuneCharacterSidebarProps {
   selectedChar: Character;
   streak: number;
-  hasPanels: boolean;
-  playback: Pick<ReturnType<typeof useFortunePlayback>, "supported" | "status" | "activeStep" | "steps">;
-  onTogglePlay: () => void;
   onResetCharacter: () => void;
   tx: (source: string) => string;
 }
 
-export function FortuneCharacterSidebar({
-  selectedChar,
-  streak,
-  hasPanels,
-  playback,
-  onTogglePlay,
-  onResetCharacter,
-  tx,
-}: FortuneCharacterSidebarProps) {
+export function FortuneCharacterSidebar({ selectedChar, streak, onResetCharacter, tx }: FortuneCharacterSidebarProps) {
+  const streakLabel = `${streak}${tx("일 연속 출석")}`;
   return (
-    <aside className="lg:col-span-4 flex flex-col gap-4">
-      <div className="rounded-2xl border border-line bg-panel/35 p-5 flex flex-col items-center text-center">
-        <div className="relative aspect-square w-24 overflow-hidden rounded-full bg-gradient-to-br from-accent/20 to-panel border-2 flex items-center justify-center shadow-lg" style={{ borderColor: "var(--char-accent)" }}>
-          {selectedChar.avatarUrl ? (
-            <img
-              src={resolveAssetUrl(selectedChar.avatarUrl)}
-              alt={selectedChar.name}
-              className="absolute inset-0 h-full w-full object-cover"
-            />
-          ) : (
-            <span className="font-display text-3xl font-extrabold text-accent">{selectedChar.name[0]}</span>
-          )}
-        </div>
-        <h2 className="mt-3 text-lg font-bold text-fg">{selectedChar.name}</h2>
-        <span className="text-xs text-fg-3">《{selectedChar.origin}》</span>
-
-        {/* 연속 출석 스트릭 */}
-        {streak > 0 && (
-          <span className="mt-2 inline-flex items-center gap-1 rounded-full border border-accent/25 bg-accent-soft px-2.5 py-0.5 text-xs font-bold text-accent">
-            🔥 {streak}일 연속 출석
-          </span>
+    <aside aria-label={tx("캐릭터의 한마디")} className="flex items-start gap-3 border-t border-line/60 pt-6 sm:gap-5">
+      <div
+        className="relative grid h-16 w-16 shrink-0 place-items-center overflow-hidden rounded-full border-2 bg-raised sm:h-24 sm:w-24"
+        style={{ borderColor: "var(--char-accent)" }}
+      >
+        {selectedChar.avatarUrl ? (
+          <img src={resolveAssetUrl(selectedChar.avatarUrl)} alt="" className="absolute inset-0 h-full w-full object-cover" />
+        ) : (
+          <span aria-hidden="true" className="font-display text-3xl font-extrabold text-accent">{selectedChar.name[0]}</span>
         )}
-
-        <button
-          onClick={onResetCharacter}
-          className="mt-4 flex items-center gap-1.5 rounded-full border border-line px-3 py-1 text-xs text-fg-2 hover:bg-card transition-colors"
-        >
-          <RotateCcw className="h-3 w-3" /> {tx("다른 캐릭터 선택")}
-        </button>
       </div>
 
-      {/* 에이전트 인사말 + 음성 안내 패널 */}
-      <div className="flex-1 rounded-2xl border border-line bg-card/40 p-5 flex flex-col gap-4">
-        <div>
-          <span className="text-xs tracking-wider text-accent font-bold mb-2 block">캐릭터의 한마디</span>
-          <p className="font-serif text-sm leading-relaxed text-fg-2 whitespace-pre-wrap">
-            {`"${selectedChar.greeting}"`}
-          </p>
-        </div>
-
-        {/* {tx("웹툰 재생")} 상태 — 결과가 있을 때만 노출 */}
-        {hasPanels ? (
-          <div className="mt-auto rounded-xl bg-raised/65 p-3 space-y-2">
-            <span className="text-xs font-bold uppercase tracking-wider text-fg-3">{tx("웹툰 음성 재생")}</span>
-            {playback.supported ? (
-              <button
-                type="button"
-                onClick={onTogglePlay}
-                className="flex w-full items-center justify-center gap-1.5 rounded-lg bg-accent py-2 text-xs font-bold text-on-accent transition-colors hover:bg-accent-2"
-              >
-                {playback.status === "playing" ? (
-                  <><Pause className="h-3.5 w-3.5" /> {tx("일시정지")}</>
-                ) : playback.status === "paused" ? (
-                  <><Play className="h-3.5 w-3.5" /> {tx("이어 보기")}</>
-                ) : (
-                  <><Play className="h-3.5 w-3.5" /> {tx("웹툰 재생")}</>
-                )}
-              </button>
-            ) : (
-              <p className="text-center text-xs leading-relaxed text-fg-3">
-                이 브라우저는 음성을 지원하지 않아요. (Chrome·Safari 권장)
-              </p>
-            )}
-            {playback.status === "playing" && (
-              <p className="flex items-center justify-center gap-1.5 text-center text-xs text-accent">
-                <span aria-hidden="true" className="inline-flex h-1.5 w-1.5 rounded-full bg-accent" />
-                {playback.activeStep + 1} / {playback.steps.length} 컷 상영 중…
-              </p>
-            )}
+      <div className="min-w-0 flex-1">
+        {selectedChar.greeting ? (
+          <div className="relative w-fit max-w-full rounded-2xl bg-raised px-3.5 py-2.5">
+            <span aria-hidden="true" className="absolute -left-1.5 top-6 h-3.5 w-3.5 rotate-45 bg-raised" />
+            <p className="relative whitespace-pre-wrap text-sm leading-relaxed text-fg [word-break:keep-all]">{selectedChar.greeting}</p>
           </div>
         ) : null}
+        <div className="mt-1 flex flex-wrap items-center gap-x-3">
+          <p className="text-base font-bold text-fg" title={`《${selectedChar.origin}》`}>{selectedChar.name}</p>
+          {streak > 0 && (
+            <span role="img" aria-label={streakLabel} title={streakLabel} className="inline-flex items-center gap-1 text-sm font-bold text-warn">
+              <Flame aria-hidden="true" className="h-4 w-4" />
+              {streak}
+            </span>
+          )}
+          <button
+            type="button"
+            onClick={onResetCharacter}
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-sm font-semibold text-fg-2 transition-colors hover:bg-card hover:text-fg"
+          >
+            <UsersRound aria-hidden="true" className="h-4 w-4" /> {tx("다른 캐릭터")}
+          </button>
+        </div>
       </div>
     </aside>
   );

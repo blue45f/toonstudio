@@ -20,3 +20,9 @@ export function isLearnSceneHome(pathname: string, search: string, hash: string)
 export function isLearnLessonPath(pathname: string): boolean {
   return (trimTrailingSlashes(pathname) || "/").startsWith("/learn/lessons/");
 }
+
+/** 쪽 머리(LearnSceneHead)가 이웃 화면 이름표와 공유 단추를 맡는 화면. 탭 허브와 제작 레시피만 셸 메뉴를 쓴다. */
+export function hasLearnSceneHead(pathname: string): boolean {
+  const path = trimTrailingSlashes(pathname) || "/";
+  return path.startsWith("/learn/") && path !== "/learn/recipes" && !isLearnLessonPath(path);
+}

@@ -10,41 +10,6 @@ main[data-public-experience] {
 main[data-public-experience] :is(h1, h2[id], section[id]) {
   scroll-margin-top: var(--site-header-sticky-offset, 8rem);
 }
-/* A framed editorial surface gives the public hubs a common visual identity. */
-main[data-public-experience] .public-story-hero {
-  position: relative;
-  isolation: isolate;
-  border: 1px solid color-mix(in oklch, var(--color-accent) 28%, var(--color-line));
-  border-radius: 28px;
-  background: linear-gradient(135deg, color-mix(in oklch, var(--public-coral) 7%, var(--color-panel)), var(--color-panel) 55%);
-  box-shadow: 0 18px 60px -38px color-mix(in oklch, var(--public-violet) 38%, transparent);
-}
-main[data-public-experience] .public-story-hero__copy {
-  padding: clamp(24px, 4vw, 52px);
-}
-main[data-public-experience] .public-story-hero::before {
-  position: absolute;
-  z-index: 1;
-  inset: 0 15% auto;
-  height: 2px;
-  content: "";
-  pointer-events: none;
-  background: linear-gradient(90deg, transparent, var(--public-coral), var(--public-violet), transparent);
-}
-main[data-public-experience] .public-story-hero__figure figcaption {
-  padding: 12px 16px;
-  border: 1px solid oklch(0.95 0.01 85 / 0.2);
-  border-radius: 12px;
-  background: oklch(0.18 0.02 290 / 0.82);
-}
-main[data-public-experience] .public-story-route {
-  padding-inline: 16px;
-  border-radius: 16px;
-  transition: background 180ms ease-out, border-color 180ms ease-out;
-}
-main[data-public-experience] .public-story-route:hover {
-  background: color-mix(in oklch, var(--color-accent) 6%, var(--color-panel));
-}
 /* Keep account and utility pages functional, with restrained shared surface depth. */
 main[data-public-experience] .purpose-experience-stage {
   box-shadow: 0 18px 60px -42px color-mix(in oklch, var(--public-violet) 40%, transparent);
@@ -92,16 +57,12 @@ main[data-public-experience] .purpose-experience-stage {
   .public-wayfinder__card strong { font-size: 16px; }
   .public-wayfinder__card > span:not(.public-wayfinder__icon) { grid-column: 2; }
   .public-wayfinder__arrow { right: 15px; top: 22px; }
-  main[data-public-experience] .public-story-hero { border-radius: 22px; }
-  main[data-public-experience] .public-story-hero__figure figcaption { inset-inline: 16px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .public-wayfinder__card,
-  main[data-public-experience] .public-story-route { transition: none; }
+  .public-wayfinder__card { transition: none; }
   .public-wayfinder__card:hover { transform: none; }
 }
 @media (forced-colors: active) {
-  .public-wayfinder, .public-wayfinder__card, .public-wayfinder__icon,
-  main[data-public-experience] .public-story-hero { border-color: CanvasText; background: Canvas; box-shadow: none; }
+  .public-wayfinder, .public-wayfinder__card, .public-wayfinder__icon { border-color: CanvasText; background: Canvas; box-shadow: none; }
   .public-wayfinder a:focus-visible { outline-color: Highlight; }
 }

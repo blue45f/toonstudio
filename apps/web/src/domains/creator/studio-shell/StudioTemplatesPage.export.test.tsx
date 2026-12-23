@@ -70,21 +70,27 @@ describe("StudioTemplatesPage URL filter sync & CSV export", () => {
       </MemoryRouter>,
     );
 
-    expect(screen.getByRole("button", { name: /^발표 자료$|^Presentation$/u }).getAttribute("aria-pressed")).toBe("true");
+    const openMenu = (name: RegExp) => fireEvent.keyDown(screen.getByRole("button", { name }), { key: "Enter" });
+    openMenu(/종류 고르기|Choose a kind/u);
+    expect(screen.getByRole("menuitemcheckbox", { name: /^발표 자료$|^Presentation$/u }).getAttribute("aria-checked")).toBe("true");
+    fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
     expect((screen.getByRole("searchbox") as HTMLInputElement).value).toBe("피칭");
 
-    fireEvent.click(screen.getByRole("button", { name: /^전체$|^All$/u }));
+    openMenu(/종류 고르기|Choose a kind/u);
+    fireEvent.click(screen.getByRole("menuitemcheckbox", { name: /^전체$|^All$/u }));
     expect(screen.getByTestId("loc-probe").textContent).toBe("/studio/templates?q=%ED%94%BC%EC%B9%AD");
 
-    fireEvent.click(screen.getByRole("button", { name: /필터 링크 복사|Copy filter link/u }));
+    openMenu(/^더보기$|^More$/u);
+    fireEvent.click(screen.getByRole("menuitem", { name: /필터 링크 복사|Copy filter link/u }));
     await waitFor(() => {
       expect(copyTextMock).toHaveBeenCalledWith(
         `${window.location.origin}/studio/templates?q=%ED%94%BC%EC%B9%AD`,
       );
     });
-    expect(screen.getByRole("button", { name: /필터 링크 복사됨|Copied link/u })).toBeTruthy();
+    expect(await screen.findByText(/필터 링크를 복사했어요|Copied the filter link/u)).toBeTruthy();
 
-    fireEvent.click(screen.getByRole("button", { name: /템플릿 목록 CSV|Export templates CSV/u }));
+    openMenu(/^더보기$|^More$/u);
+    fireEvent.click(screen.getByRole("menuitem", { name: /템플릿 목록 CSV|Export templates CSV/u }));
     expect(createObjectUrlSpy).toHaveBeenCalledOnce();
     expect(clickSpy).toHaveBeenCalledOnce();
 

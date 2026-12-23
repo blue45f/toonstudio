@@ -1,4 +1,4 @@
-import { ArrowUpRight, BookOpen, Briefcase, Check, Compass, FileSpreadsheet, Film, GraduationCap, Headphones, Landmark, Link2, MonitorSmartphone, Play, Search, SearchX, X } from "lucide-react";
+import { ArrowUpRight, BookOpen, Check, Compass, FileSpreadsheet, Film, Headphones, Link2, Play, Search, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useLocation, useSearchParams } from "react-router-dom";
 
@@ -13,9 +13,10 @@ import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero
 import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { copyText } from "@/shared/lib/copy-text";
 import type { MoreItem } from "@/shared/components/scene/MoreMenu";
+import { ScenePanel } from "@/shared/components/scene/ScenePanel";
+import type { SceneId } from "@/shared/components/scene/scene-media";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
-import type { LucideIcon } from "lucide-react";
 
 const SCOPE = "domains.creator-ecosystem.EducationHubPage";
 const EDUCATION_HERO = ATELIER_ECOSYSTEM_PAGE_HEROES_24["education-hub"];
@@ -64,11 +65,11 @@ const KIND_EN: Record<EducationKind, string> = {
   online: "Online · hybrid",
 };
 
-const KIND_ART: Record<Exclude<EducationKind, "all">, { icon: LucideIcon; art: string }> = {
-  university: { icon: GraduationCap, art: "edu-art-university" },
-  academy: { icon: Briefcase, art: "edu-art-academy" },
-  public: { icon: Landmark, art: "edu-art-public" },
-  online: { icon: MonitorSmartphone, art: "edu-art-online" },
+const KIND_SCENE: Record<Exclude<EducationKind, "all">, SceneId> = {
+  university: "lesson",
+  academy: "crew",
+  public: "gathering",
+  online: "cabin",
 };
 
 const EDUCATION_ENTRIES: EducationEntry[] = [
@@ -205,6 +206,7 @@ export function EducationHubPage() {
 
   return (
     <CreatorEcosystemLayout
+      scene="artclass"
       title={bt("성장 · 교육", "Growth")}
       intro={bt(
         "대학·학원·공공 교육과 지원사업을 공식 출처 확인일 기준으로 한눈에 비교해요.",
@@ -388,13 +390,10 @@ export function EducationHubPage() {
 
       <section className="grid gap-4 md:grid-cols-2">
         {items.map((item) => {
-          const { icon: KindIcon, art } = KIND_ART[item.kind];
           return (
             <article key={item.id} className="overflow-hidden rounded-2xl border border-line bg-panel">
-              <div className={`edu-card-art ${art} relative flex h-24 items-center gap-4 overflow-hidden px-5`} aria-hidden="true">
-                <KindIcon size={36} strokeWidth={1.5} className="edu-card-art-icon shrink-0" />
-                <span className="edu-card-art-kind">{kindLabel(item.kind)}</span>
-                <BookOpen size={20} className="edu-card-art-spark absolute right-5 top-5" aria-hidden="true" />
+              <div className="relative h-28 overflow-hidden sm:h-32">
+                <ScenePanel scene={KIND_SCENE[item.kind]} ratio="fill" playback="still" decorative />
               </div>
               <div className="p-5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -439,9 +438,7 @@ export function EducationHubPage() {
 
       {!items.length ? (
         <div className="flex flex-col items-center gap-4 rounded-2xl border border-dashed border-line bg-panel px-6 py-12 text-center">
-          <span className="grid size-16 place-items-center rounded-2xl bg-gradient-to-br from-accent to-accent-2 text-on-accent shadow-lg">
-            <SearchX size={28} aria-hidden="true" />
-          </span>
+          <ScenePanel scene="lost" playback="still" decorative className="w-full max-w-xs" />
           <div>
             <h2 className="text-lg font-bold">{bt("조건에 맞는 교육기관이 없어요", "No institutions match")}</h2>
             <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-fg-2">

@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { readFileSync } from "node:fs";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -173,8 +174,12 @@ describe("PromotionPostPage comment deep-link filter & public summary CSV export
     expect(screen.getByTestId("promotion-comments").textContent).toContain("연출이 정말 인상적이에요");
     expect(screen.getByTestId("promotion-comments").textContent).not.toContain("삭제된 댓글 본문");
 
-    const exportBtn = screen.getByTestId("promotion-post-export-csv");
-    expect(exportBtn.className).toContain("min-h-11");
+    fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    const exportBtn = screen.getByRole("menuitem", { name: "소개 요약 CSV" });
+    // 더보기 항목의 44px 높이는 scene.css의 .more-menu__item이 정한다.
+    const sceneCss = readFileSync(`${process.cwd()}/apps/web/src/shared/components/scene/scene.css`, "utf8");
+    expect(/\.more-menu__item \{[^}]*min-block-size: 2\.75rem/u.test(sceneCss)).toBe(true);
+    expect(exportBtn.className).toContain("more-menu__item");
     fireEvent.click(exportBtn);
     expect(createObjectURL).toHaveBeenCalledTimes(1);
     expect(clickSpy).toHaveBeenCalledTimes(1);

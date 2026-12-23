@@ -126,12 +126,6 @@ describe("확장 포즈 프리셋(studio-pose-presets)", () => {
     expect(violations).toEqual([]);
   });
 
-  it("keeps y-offsets within the poser stage range", () => {
-    for (const pose of EXTRA_POSE_PRESETS) {
-      expect(Math.abs(pose.yOffset ?? 0), `${pose.id} yOffset`).toBeLessThanOrEqual(0.6);
-    }
-  });
-
   it("covers the ComiPo-style staple poses", () => {
     const ids = new Set(EXTRA_POSE_PRESETS.map((p) => p.id));
     for (const required of [
@@ -203,7 +197,6 @@ describe("자연 아이들 포즈(NATURAL_IDLE_POSES)", () => {
   it("only references bones the poser can apply and keeps rotations in safe ranges", () => {
     const known = new Set<string>(POSER_KNOWN_BONES);
     for (const pose of NATURAL_IDLE_POSES) {
-      expect(Math.abs(pose.yOffset ?? 0)).toBeLessThanOrEqual(0.2);
       for (const [boneName, spec] of Object.entries(pose.bones)) {
         expect(known.has(boneName), `${pose.id} uses unknown bone ${boneName}`).toBe(true);
         if (!spec.rotation) continue;

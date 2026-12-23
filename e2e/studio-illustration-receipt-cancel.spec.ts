@@ -4,6 +4,7 @@ import { expect, test } from "@playwright/test";
 
 import { LAYERED_TEST_STATUS } from "../tests/fixtures/layered-stage";
 
+import { chooseArtworkMenu } from "./fixtures/layered-stage-menu";
 import { expectReadableControl } from "./helpers/expect-readable-control";
 
 const actor = { id: "receipt-cancel-artist", name: "복구 작가", email: "receipt@example.test", image: null, role: "creator" };
@@ -86,15 +87,15 @@ test("기기 작화 영수증을 다시 열어 기존 요청만 명시적으로 
   await page.goto("/studio/generate", { waitUntil: "domcontentloaded" });
 
   const workbench = page.locator("[data-layered-stage-workbench]");
-  const toggle = workbench.getByRole("button", { name: "기기에서 작화", exact: true });
+  const togglePanel = () => chooseArtworkMenu(workbench, "기기에서 작화");
   const panel = workbench.getByRole("group", { name: "기기에서 작화" });
   const row = (requestId: string) => panel.getByRole("listitem").filter({ hasText: requestId });
   const heading = panel.getByRole("heading", { name: "접수된 LoRA 이미지" });
-  await toggle.click();
+  await togglePanel();
   await expect(heading).toBeVisible();
-  await toggle.click();
+  await togglePanel();
   await expect(heading).toHaveCount(0);
-  await toggle.click();
+  await togglePanel();
   await expect(row("scope-receipt").getByRole("button", { name: cancelName })).toBeEnabled();
   expect(calls).toEqual([]);
 
@@ -111,7 +112,7 @@ test("기기 작화 영수증을 다시 열어 기존 요청만 명시적으로 
   await row("running-receipt").getByRole("button", { name: cancelName }).click();
   await expect(row("running-receipt").getByRole("status")).toHaveText("취소 요청 접수 · 완료 미확인");
   await page.reload({ waitUntil: "domcontentloaded" });
-  await toggle.click();
+  await togglePanel();
   await expect(row("queued-receipt").getByRole("status")).toHaveText("제공자 취소 완료");
   await expect(row("running-receipt").getByRole("button", { name: cancelName })).toHaveCount(0);
   await row("running-receipt").getByRole("button", { name: /기존 결과 조회/u }).click();

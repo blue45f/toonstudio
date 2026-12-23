@@ -1,8 +1,6 @@
 /* 검토 예시는 원고와 분리하고, 출력 도식은 현재 선택과 같은 순서로 그린다. */
 .studio-review-example,
 .studio-export-page-map {
-  margin-block-start: 1.25rem;
-  border-block: 1px solid var(--folio-rule);
   color: var(--folio-ink);
 }
 
@@ -151,11 +149,11 @@
   text-underline-offset: .35rem;
 }
 
-[aria-labelledby="project-export-title"] > div[tabindex="-1"] {
+[aria-labelledby="project-export-title"] div[tabindex="-1"] {
   scroll-margin-block-start: 5rem;
 }
 
-[aria-labelledby="project-export-title"] > div[tabindex="-1"]:focus {
+[aria-labelledby="project-export-title"] div[tabindex="-1"]:focus {
   outline: 2px solid var(--folio-action);
   outline-offset: 3px;
 }
@@ -165,7 +163,6 @@
   gap: 1rem;
   justify-content: space-between;
   align-items: center;
-  padding-block: 1rem;
 }
 
 .studio-export-page-map figcaption {
@@ -183,7 +180,6 @@
   display: flex;
   gap: .5rem;
   flex-wrap: wrap;
-  margin-block-start: .75rem;
   font-size: .875rem;
   color: var(--folio-action);
 }
@@ -426,4 +422,16 @@
 }
 @media (forced-colors: active) {
   .studio-reading-window { border: 1px solid CanvasText; }
+}
+
+/* 넓은 화면에서는 할 일 옆에 비교 그림을 크게 둔다. */
+@media (min-width: 64rem) {
+  .studio-export-page-map .studio-reading-window {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    max-inline-size: none;
+    text-align: center;
+  }
+  .studio-export-page-map .studio-reading-window > svg { max-inline-size: 22rem; }
+  .studio-export-page-map .studio-reading-window > section { inline-size: 100%; }
 }

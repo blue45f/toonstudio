@@ -138,8 +138,9 @@ export interface FormatCompatibilityPreflightReport {
 const SUPPORTED_BLEND_MODES = new Set([
   "normal", "pass-through", "darken", "multiply", "color-burn", "linear-burn",
   "lighten", "screen", "color-dodge", "glow-dodge", "add", "glow-add",
-  "overlay", "soft-light", "hard-light", "linear-light", "difference",
-  "exclusion", "subtract", "divide", "hue", "saturation", "color", "luminosity",
+  "overlay", "soft-light", "hard-light", "linear-light", "vivid-light", "pin-light",
+  "hard-mix", "difference", "exclusion", "subtract", "divide", "darker-color",
+  "lighter-color", "hue", "saturation", "color", "luminosity",
 ]);
 
 const SUPPORTED_ADJUSTMENTS = new Set([

@@ -98,11 +98,7 @@ export function Scene3dExtractLensTabs({ activeTab }: { readonly activeTab: Extr
     return (
       <div className="s3e-panel" data-testid="s3e-tab-webtoon-3layer">
         <div className="s3e-card">
-          <h3 className="s3e-card-title">1. 원클릭 3D → 한국 웹툰 3계층 선화·톤 추출</h3>
-          <p className="s3e-card-desc">
-            깊이·법선 버퍼에서 외곽선(G펜 2.4px), 내부 디테일선(마루펜 0.9px), 2단 셀 명암을
-            독립 레이어로 분리해요.
-          </p>
+          <h3 className="s3e-card-title">선과 명암을 세 겹으로</h3>
           <div className="s3e-pill-row" role="group" aria-label="샘플 3D 씬 선택">
             {WEBTOON_EXTRACT_SCENE_PRESETS.map((item) => (
               <button
@@ -152,7 +148,7 @@ export function Scene3dExtractLensTabs({ activeTab }: { readonly activeTab: Extr
           </div>
         </div>
         <div className="s3e-card">
-          <h4 className="s3e-card-title">독립 3계층 실시간 SVG 미리보기</h4>
+          <h4 className="s3e-card-title">미리보기</h4>
           <div className="s3e-preview-stage">
             <svg
               className="s3e-svg"
@@ -184,9 +180,6 @@ export function Scene3dExtractLensTabs({ activeTab }: { readonly activeTab: Extr
                 </g>
               ) : null}
             </svg>
-            <span className="s3e-metric-label s3e-num">
-              매니페스트 해시: {extractResult.manifestFingerprint} · 비용 ₩{extractResult.costKrw}
-            </span>
           </div>
         </div>
       </div>
@@ -197,11 +190,7 @@ export function Scene3dExtractLensTabs({ activeTab }: { readonly activeTab: Extr
     return (
       <div className="s3e-panel" data-testid="s3e-tab-hero-lens">
         <div className="s3e-card">
-          <h3 className="s3e-card-title">2. 박력 과장 원근 렌즈 (히어로 퍼스펙티브)</h3>
-          <p className="s3e-card-desc">
-            카메라에 가까운 손·무기 정점만 1.0x~1.6x 비선형 과장 배율을 적용하고, 인물 몸통과
-            얼굴 비율은 왜곡 없이 1.000x로 유지해요.
-          </p>
+          <h3 className="s3e-card-title">가까운 손과 무기만 크게</h3>
           <div className="s3e-field">
             <div className="s3e-field-head">
               <label htmlFor={`${baseId}-hero-scale`}>근접 손·무기 과장 배율</label>
@@ -256,7 +245,7 @@ export function Scene3dExtractLensTabs({ activeTab }: { readonly activeTab: Extr
           </div>
         </div>
         <div className="s3e-card">
-          <h4 className="s3e-card-title">정점별 비선형 과장 대비표</h4>
+          <h4 className="s3e-card-title">부위별 배율</h4>
           <ul className="s3e-list">
             {heroResult.vertices.map((vertex) => (
               <li key={vertex.id} className="s3e-list-item">
@@ -278,11 +267,7 @@ export function Scene3dExtractLensTabs({ activeTab }: { readonly activeTab: Extr
     return (
       <div className="s3e-panel" data-testid="s3e-tab-couple-snap">
         <div className="s3e-card">
-          <h3 className="s3e-card-title">3. 2~4인 커플·액션 자석 포즈 스냅</h3>
-          <p className="s3e-card-desc">
-            포옹, 손잡기, 업기, 검 맞대기·등 맞대기 자세에서 키 차이가 변해도 무릎·상체 각도를 자동
-            보정해 손·어깨 접점 오차를 0.000m로 유지해요.
-          </p>
+          <h3 className="s3e-card-title">키가 달라도 맞닿게</h3>
           <div className="s3e-pill-row" role="group" aria-label="커플·액션 자석 포즈 선택">
             {MULTI_CHARACTER_SNAP_PRESETS.map((preset) => (
               <button
@@ -345,7 +330,7 @@ export function Scene3dExtractLensTabs({ activeTab }: { readonly activeTab: Extr
           </div>
         </div>
         <div className="s3e-card">
-          <h4 className="s3e-card-title">자석 접점 정렬 명세</h4>
+          <h4 className="s3e-card-title">맞닿는 곳</h4>
           <p className="s3e-card-desc">{snapResult.postureNoticeKo}</p>
           <ul className="s3e-list">
             {snapResult.contacts.map((contact) => (
@@ -365,11 +350,7 @@ export function Scene3dExtractLensTabs({ activeTab }: { readonly activeTab: Extr
   return (
     <div className="s3e-panel" data-testid="s3e-tab-face-sdf">
       <div className="s3e-card">
-        <h3 className="s3e-card-title">4. 얼굴 미형 툰 그림자(Face SDF) & 시선 자동 추적</h3>
-        <p className="s3e-card-desc">
-          광원 각도가 바뀌어도 코·광대의 지저분한 그림자를 차단하고, 눈동자가 해부학적 가동 한계
-          안에서 카메라나 상대를 자연스럽게 응시해요.
-        </p>
+        <h3 className="s3e-card-title">얼굴 그림자는 깔끔하게</h3>
         <div className="s3e-field">
           <div className="s3e-field-head">
             <label htmlFor={`${baseId}-sdf-az`}>광원 수평 각도 (Azimuth)</label>
@@ -417,7 +398,7 @@ export function Scene3dExtractLensTabs({ activeTab }: { readonly activeTab: Extr
         </div>
       </div>
       <div className="s3e-card">
-        <h4 className="s3e-card-title">미형 툰 그림자 & 안구 가동 검증</h4>
+        <h4 className="s3e-card-title">그림자와 눈 각도</h4>
         <div className="s3e-metrics-grid">
           <div className="s3e-metric">
             <span className="s3e-metric-label">코·광대 잡그림자</span>

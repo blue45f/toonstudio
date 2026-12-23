@@ -33,6 +33,8 @@ vi.mock("@/domains/market/public/market-owned-resources-page", () => ({
   MarketManagePage: () => <div>seller center content</div>,
 }));
 
+const openMenu = (name: RegExp) => fireEvent.keyDown(screen.getByRole("button", { name }), { key: "Enter" });
+
 beforeEach(() => {
   vi.clearAllMocks();
   useI18n.getState().setLang("ko");
@@ -72,15 +74,17 @@ describe("StudioAssetHubPage link copy & CSV export", () => {
       </MemoryRouter>,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "현재 화면 링크 복사" }));
+    openMenu(/^더보기$/u);
+    fireEvent.click(screen.getByRole("menuitem", { name: "현재 화면 링크 복사" }));
     await waitFor(() => {
       expect(copyTextMock).toHaveBeenCalledWith(
         `${window.location.origin}/studio/assets?project=project-12&view=library`,
       );
     });
-    expect(screen.getByRole("button", { name: "화면 링크 복사됨" })).toBeTruthy();
+    expect(await screen.findByText("화면 링크를 복사했어요.")).toBeTruthy();
 
-    fireEvent.click(screen.getByRole("button", { name: "소재 화면 구성 CSV" }));
+    openMenu(/^더보기$/u);
+    fireEvent.click(screen.getByRole("menuitem", { name: "소재 화면 구성 CSV" }));
     expect(createObjectUrlSpy).toHaveBeenCalledOnce();
     expect(clickSpy).toHaveBeenCalledOnce();
 

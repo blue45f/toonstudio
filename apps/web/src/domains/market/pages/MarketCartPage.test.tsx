@@ -42,7 +42,7 @@ describe("상품별 장바구니 화면", () => {
     </Routes></MemoryRouter>);
     fireEvent.click(screen.getByRole("button", { name: "3D 교실 장바구니 담기" }));
     fireEvent.click(screen.getByRole("link", { name: "3D 교실 담김 · 장바구니 보기" }));
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toContain("장바구니1개");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("장바구니");
     const navigation = screen.getByRole("navigation", { name: "마켓" });
     fireEvent.keyDown(within(navigation).getByRole("button", { name: "장바구니 1, 마켓" }), { key: "Enter" });
     const current = within(screen.getByRole("menu")).getByRole("menuitem", { name: "장바구니 1" });
@@ -94,7 +94,7 @@ describe("상품별 장바구니 화면", () => {
   it("비어 있는 장바구니에서 소재 탐색으로 이어진다", () => {
     mount();
     expect(screen.getByRole("heading", { name: "담아 둔 소재가 없어요" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: "소재 찾아보기" }).getAttribute("href")).toBe("/market/browse");
+    expect(screen.getByRole("link", { name: "소재 찾기" }).getAttribute("href")).toBe("/market/browse");
     expect(renderedRow).not.toHaveBeenCalled();
   });
 });

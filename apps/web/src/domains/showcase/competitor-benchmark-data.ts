@@ -276,7 +276,7 @@ export const BENCHMARK_AXES: readonly BenchmarkAxis[] = [
     id: "install-device",
     order: 1,
     category: "drawing-tactile",
-    shortLabel: bi("설치·멀티기기", "Zero-Install"),
+    shortLabel: bi("설치와 기기", "Install & devices"),
     title: bi("01 · 설치 장벽 · OS 자유도 · 멀티 디바이스 입력", "01 · Zero-Install Access & Multi-Device I/O"),
     summary: bi(
       "링크 클릭만으로 PC·태블릿·모바일에서 바로 캔버스를 열고, 디지타이저·트랙패드·웹 표준 I/O를 연결하는 축이에요.",
@@ -301,7 +301,7 @@ export const BENCHMARK_AXES: readonly BenchmarkAxis[] = [
     id: "drawing-pigment",
     order: 2,
     category: "drawing-tactile",
-    shortLabel: bi("2D 작화·분광", "2D Spectral"),
+    shortLabel: bi("그리기", "Drawing"),
     title: bi("02 · 2D 브러시 · 분광 혼색 · 종이 질감", "02 · 2D Brush Engine, Spectral Mixing & Paper Grain"),
     summary: bi(
       "선화 안정성, 실제 물감에 가까운 Kubelka-Munk 분광 혼색, 종이 요철 질감 표현력을 정직하게 비교해요.",
@@ -326,7 +326,7 @@ export const BENCHMARK_AXES: readonly BenchmarkAxis[] = [
     id: "scene3d-vrm",
     order: 3,
     category: "scene3d-webtoon",
-    shortLabel: bi("3D 세트·VRM", "3D & VRM"),
+    shortLabel: bi("3D 배경·인물", "3D sets & cast"),
     title: bi("03 · 내장 3D 배경 세트 · VRM 캐릭터 포즈 · 선화 브리지", "03 · Built-in 3D Sets, VRM Posing & Live Ink Bridge"),
     summary: bi(
       "별도 3D 프로그램 전환 없이 배경 구도·조명·캐릭터 포즈를 잡고 2D 컷 선화로 바로 굽는 작업 효율을 비교해요.",
@@ -352,7 +352,7 @@ export const BENCHMARK_AXES: readonly BenchmarkAxis[] = [
     id: "webtoon-animatic",
     order: 4,
     category: "scene3d-webtoon",
-    shortLabel: bi("웹툰·애니매틱", "Webtoon & Video"),
+    shortLabel: bi("웹툰·움직임", "Webtoon & motion"),
     title: bi("04 · 세로 스크롤 식자 · 다국어 말풍선 · Remotion 쇼츠", "04 · Vertical Scroll Lettering & Remotion Animatics"),
     summary: bi(
       "웹툰 전용 세로 스크롤 가독선, 말풍선·효과음 다국어화, 컷 원고에서 홍보 쇼츠·애니매틱으로 이어지는 흐름이에요.",
@@ -377,7 +377,7 @@ export const BENCHMARK_AXES: readonly BenchmarkAxis[] = [
     id: "collab-local-db",
     order: 5,
     category: "collab-delivery",
-    shortLabel: bi("협업·OPFS 저장", "Collab & OPFS"),
+    shortLabel: bi("협업과 저장", "Team & saving"),
     title: bi("05 · 실시간 공동 작업 · 브라우저 로컬 OPFS 영속 저장", "05 · Live CRDT Collaboration & Local OPFS Persistence"),
     summary: bi(
       "어시스턴트·PD와의 실시간 피드백·공동 편집과 네트워크가 끊겨도 작업이 유실되지 않는 로컬 정본 설계를 비교해요.",
@@ -404,7 +404,7 @@ export const BENCHMARK_AXES: readonly BenchmarkAxis[] = [
     id: "rights-delivery",
     order: 6,
     category: "collab-delivery",
-    shortLabel: bi("권리 BOM·출고", "Rights BOM"),
+    shortLabel: bi("저작권·내보내기", "Rights & export"),
     title: bi("06 · 상업 라이선스 자동 검증(Rights BOM) & 플랫폼 출고", "06 · Automated Commercial Rights BOM & Platform Export"),
     summary: bi(
       "원고에 들어간 3D 모델·브러시·폰트·음원의 상업적 사용 권리를 출고 전에 자동 검증하고 플랫폼 규격으로 묶는 기능이에요.",
@@ -429,7 +429,7 @@ export const BENCHMARK_AXES: readonly BenchmarkAxis[] = [
     id: "pricing-interop",
     order: 7,
     category: "collab-delivery",
-    shortLabel: bi("비용·상호운용", "Cost & Interop"),
+    shortLabel: bi("가격·호환", "Price & formats"),
     title: bi("07 · 과금 구조 · 로컬 ₩0 단위경제 · 기존 도구 공존성", "07 · Billing Structure, KRW 0 Local Economics & Interop"),
     summary: bi(
       "타사 도구를 억지로 버리게 하지 않고 PSD·GLB·VRM·SKP로 공존하면서 초기 고정비를 낮추는 구조예요.",
@@ -531,7 +531,7 @@ export const BENCHMARK_AXES: readonly BenchmarkAxis[] = [
     id: "nondestructive-assist",
     order: 9,
     category: "scene3d-webtoon",
-    shortLabel: bi("비파괴 연출 어시", "Directing Assist"),
+    shortLabel: bi("연출 도움", "Directing help"),
     title: bi("09 · 웹툰 연출 제안과 적용 범위", "09 · Webtoon Directing Suggestions & Scope"),
     summary: bi(
       "표정·조명·카메라·말풍선·손 그립·설정집 대조를 비파괴로 미리 보고, 4대 원라인 연출 번들을 실제 편집기 컷에 커밋·되돌리기(Ctrl+Z)·OPFS 자동저장까지 연결해요.",

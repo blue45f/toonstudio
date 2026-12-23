@@ -60,8 +60,6 @@ export function StudioPublishRoute({ resolution }: {
   return (
     <StudioDocumentRuntimeBoundary documentKey={publishKey}>
       <ReturnContextBanner />
-      {resolution.workId === null && !["id", "handoff", "seriesId", "challengeId", "titleId", "episodeId", "result"]
-        .some((key) => searchParams.has(key)) && <StudioFileExportChoice key={authScopeKey ?? "device"} />}
       {resolution.workId === null && searchParams.has("projectId") && searchParams.has("episodeId") && (
         <Suspense fallback={null}>
           <EpisodeReviewHandoff params={searchParams} />
@@ -70,6 +68,8 @@ export function StudioPublishRoute({ resolution }: {
       <Suspense fallback={<StudioRouteLoading label={t("studio.canvas.shell.loadingPublishCenter", "검수·내보내기를 여는 중…")} />}>
         <StudioPublishingCommandCenter workId={resolution.workId} />
       </Suspense>
+      {resolution.workId === null && !["id", "handoff", "seriesId", "challengeId", "titleId", "episodeId", "result"]
+        .some((key) => searchParams.has(key)) && <StudioFileExportChoice key={authScopeKey ?? "device"} />}
       {seriesId ? (
         <>
           <Suspense fallback={null}>

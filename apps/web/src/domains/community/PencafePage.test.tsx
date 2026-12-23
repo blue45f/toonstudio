@@ -43,6 +43,12 @@ afterEach(() => {
   useI18n.setState({ lang: "ko" });
 });
 
+/** 더보기나 고르개를 열고 항목을 돌려준다. */
+function menuItem(menu: string | RegExp, item: string | RegExp) {
+  fireEvent.keyDown(screen.getByRole("button", { name: menu }), { key: "Enter" });
+  return screen.getByRole("menuitem", { name: item });
+}
+
 function renderPage(entry: string) {
   return render(
     <MemoryRouter initialEntries={[entry]}>
@@ -88,8 +94,10 @@ describe("PencafePage", () => {
   it("REA 팬덤 등급·라이브 워치파티 워크벤치를 44px 터치 타깃으로 렌더링하고 양방향 상태를 전환한다", () => {
     renderPage("/community/pencafe");
 
-    expect(screen.getByRole("link", { name: /창작 쇼케이스/u }).getAttribute("href")).toBe("/showcase");
-    expect(screen.getByRole("link", { name: /새 작품 시작/u }).getAttribute("href")).toBe("/create");
+    expect(menuItem("더보기", "창작 쇼케이스").getAttribute("href")).toBe("/showcase");
+    expect(screen.getByRole("menuitem", { name: "번역·어시 협업" }).getAttribute("href")).toBe("/collaborate");
+    expect(screen.getByRole("menuitem", { name: "새 작품 시작" }).getAttribute("href")).toBe("/create");
+    fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
 
     const bar = screen.getByTestId("pencafe-rea-watchparty-bar");
     expect(bar.textContent).toContain("팬덤 등급 · 라이브 워치파티 구성");
@@ -142,7 +150,8 @@ describe("PencafePage", () => {
 
     const bar = screen.getByTestId("pencafe-rea-watchparty-bar");
     expect(bar.textContent).not.toMatch(/[가-힣]/u);
-    expect(screen.getByRole("link", { name: /Creator Showcase/u }).getAttribute("href")).toBe("/showcase");
+    expect(menuItem("More", "Creator Showcase").getAttribute("href")).toBe("/showcase");
+    fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
 
     fireEvent.click(screen.getByTestId("pencafe-rea-tier-patron-inner-circle"));
     fireEvent.click(screen.getByTestId("pencafe-rea-live-goods-group-order"));
@@ -165,5 +174,5 @@ it("팬카페 피드는 공유·팬덤 도구 앞에 두고 기존 도구는 명
   if (!summary) throw new Error("팬덤 보조 도구 누락");
   fireEvent.click(summary);
   expect(details?.open).toBe(true);
-  expect(screen.getByRole("link", { name: /새 작품 시작/u }).getAttribute("href")).toBe("/create");
+  expect(menuItem("더보기", "새 작품 시작").getAttribute("href")).toBe("/create");
 });

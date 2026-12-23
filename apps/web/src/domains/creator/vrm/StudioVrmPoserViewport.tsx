@@ -18,10 +18,10 @@ import { getStudioVrmQualityTier } from "./studio-vrm-gpu-capability";
 import { frozenStatus5Text } from "../status-i18n/studio-viewport-chrome-status-i18n";
 import { buildStudioVrmJointLimitProximityMap } from "./studio-vrm-joint-limit-proximity";
 import {
-  evaluateStudioVrmPoseBalance,
   studioVrmPoseBalanceSignature,
   type StudioVrmPoseBalanceReport,
 } from "./studio-vrm-pose-balance";
+import { measureStudioVrmPoseBalance } from "./studio-vrm-pose-balance-sample";
 import { useStudioVrmViewportBudget } from "./useStudioVrmViewportBudget";
 import type { StudioVrmIkConstraint } from "./studio-vrm-scene-document";
 import { StudioToolHintTarget } from "../inspector/StudioToolHint";
@@ -64,56 +64,33 @@ import {
   StudioVrmWardrobeAttachment,
 } from "./StudioVrmWardrobePropsProjection";
 import { StudioVrmGarmentRegionPicker } from "./StudioVrmGarmentRegionPicker";
+import { StudioVrmWebcamGround } from "./StudioVrmWebcamGround";
 
 import { StudioVrmViewportPropAttachments } from "./StudioVrmViewportPropAttachments";
 import { useStudioVrmGripIntent } from "./use-studio-vrm-grip-intent";
 import type { StudioVrmPoserHost } from "./StudioVrmPoserHost";
 import type { StudioVrmTexturePaintPanelSettings } from "./StudioVrmTexturePaintPanel";
-import type {
-  VRM,
-  VRMHumanBoneName,
-} from "@pixiv/three-vrm";
-import type { CharacterVector3 } from "../character-platform/pose/character-pose";
-
-/** 균형·접지 판정에 필요한 본 — 질량 세그먼트와 접점 후보를 함께 커버한다. */
-const POSE_BALANCE_BONES = [
-  "hips", "spine", "chest", "upperChest", "neck", "head",
-  "leftShoulder", "rightShoulder",
-  "leftUpperArm", "leftLowerArm", "leftHand",
-  "rightUpperArm", "rightLowerArm", "rightHand",
-  "leftUpperLeg", "leftLowerLeg", "leftFoot", "leftToes",
-  "rightUpperLeg", "rightLowerLeg", "rightFoot", "rightToes",
-] as const satisfies readonly VRMHumanBoneName[];
+import type { VRM } from "@pixiv/three-vrm";
 
 /**
  * 수동 포징 루프의 균형·접지 실시간 판정 브리지(§5.4-3, 표시 전용).
  *
- * Canvas 안에서 약 150ms 간격으로 본 월드 위치를 읽어 pose-v3 지지 다각형·무게중심
+ * Canvas 안에서 약 150ms 간격으로 관절과 몸 겉면의 자리를 읽어 pose-v3 지지 다각형·무게중심
  * 판정(studio-vrm-pose-balance)에 넘기고, 판정 서명이 바뀔 때만 바깥으로 보고한다.
  * 포즈를 고치거나 막지 않는다 — 경고 배지 표시가 유일한 효과다.
  */
-function StudioVrmPoseBalanceBridge({ vrm, onReport }: {
+function StudioVrmPoseBalanceBridge({ vrm, floorHeight, onReport }: {
   vrm: VRM;
+  floorHeight: number;
   onReport: (report: StudioVrmPoseBalanceReport) => void;
 }) {
   const elapsedRef = useRef(0);
   const signatureRef = useRef("");
-  const scratchRef = useRef(new THREE.Vector3());
   useFrame((_, delta) => {
     elapsedRef.current += delta;
     if (elapsedRef.current < 0.15) return;
     elapsedRef.current = 0;
-    vrm.scene?.updateMatrixWorld(false);
-    vrm.humanoid?.normalizedHumanBonesRoot?.updateMatrixWorld(false);
-    const bones: Partial<Record<string, CharacterVector3>> = {};
-    for (const name of POSE_BALANCE_BONES) {
-      const node = vrm.humanoid.getNormalizedBoneNode(name);
-      if (!node) continue;
-      if (!node.parent) node.updateWorldMatrix(false, false);
-      const world = node.getWorldPosition(scratchRef.current);
-      bones[name] = [world.x, world.y, world.z];
-    }
-    const report = evaluateStudioVrmPoseBalance(bones);
+    const report = measureStudioVrmPoseBalance(vrm, floorHeight);
     const signature = studioVrmPoseBalanceSignature(report);
     if (signature === signatureRef.current) return;
     signatureRef.current = signature;
@@ -527,6 +504,7 @@ export function StudioVrmPoserViewport({ h, presentation = "poser", framingPoseI
                     <StudioVrmPoseBalanceBridge
                       key={installedModelId ?? "empty"}
                       vrm={vrm}
+                      floorHeight={h.rigFloorHeight}
                       onReport={handlePoseBalanceReport}
                     />
                   ) : null}
@@ -558,6 +536,12 @@ export function StudioVrmPoserViewport({ h, presentation = "poser", framingPoseI
                       physicsPreview={physicsPreview}
                       capturePaused={isCapturing}
                       webcamActive={webcamActive}
+                    />
+                  ) : null}
+                  {vrm ? (
+                    <StudioVrmWebcamGround
+                      vrm={vrm} webcamActive={webcamActive} trackingDataRef={trackingDataRef}
+                      yOffset={customYOffset} floorHeight={h.rigFloorHeight} capturePaused={isCapturing}
                     />
                   ) : null}
                   {vrm && wardrobeMetrics

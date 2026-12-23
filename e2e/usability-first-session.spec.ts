@@ -4,6 +4,8 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Locator, type Page, type TestInfo } from "@playwright/test";
 import { unzipSync } from "fflate";
 
+import { openFoldsAround } from "./fixtures/open-folds";
+
 const IDEA = "비 오는 날 작은 서점에서 학생이 길 잃은 고양이를 만난다.";
 const ANSWERS = [
   "학생과 서점 주인, 길 잃은 고양이",
@@ -137,6 +139,7 @@ for (const count of [4, 8]) {
     await selectOriginalSizePng(exports);
     await downloadPageArchive(page, testInfo, `all-${count}`, count, `페이지 1–${count}`);
     if (count === 8) {
+      await openFoldsAround(exports.locator('[data-studio-export-section="range"]'));
       await exports.locator('[data-studio-export-section="range"] summary').click();
       await exports.getByRole("button", { name: "직접 지정", exact: true }).click();
       await exports.getByRole("textbox", { name: "내보내기 페이지 직접 지정", exact: true }).fill("8, 1, 3, 1");
@@ -153,6 +156,7 @@ async function downloadPageArchive(page: Page, testInfo: TestInfo, name: string,
 
   await expect(panel.locator('[data-studio-export-section="range"] summary')).toContainText(range);
   const exchange = panel.locator('[data-studio-export-section="exchange"]');
+  await openFoldsAround(exchange);
   if (await exchange.getAttribute("open") === null) await exchange.locator("summary").click();
   const pending = page.waitForEvent("download");
   await exchange.getByRole("button", { name: `CBZ · ${pageCount}P`, exact: true }).click();
@@ -161,7 +165,7 @@ async function downloadPageArchive(page: Page, testInfo: TestInfo, name: string,
   expect(download.suggestedFilename()).toMatch(/\.cbz$/u);
   const path = testInfo.outputPath(name + ".cbz");
   await download.saveAs(path);
-  await expect(exchange.getByText(`CBZ ${pageCount}페이지와 ComicInfo.xml을 저장했어요. (${range})`, { exact: true })).toBeVisible();
+  await expect(exchange.getByText(`CBZ ${pageCount}페이지와 ComicInfo.xml 다운로드를 시작했어요. (${range})`, { exact: true })).toBeVisible();
   const entries = unzipSync(await readFile(path));
   expect(Buffer.from(entries["ComicInfo.xml"] ?? []).toString("utf8")).toContain(`<PageCount>${pageCount}</PageCount>`);
   const pngEntries = Object.entries(entries).filter(([file]) => file.endsWith(".png"));
@@ -314,12 +318,10 @@ test("밝은 테마와 고대비에서도 시작 행동과 글자를 구분할 �
   await page.setViewportSize({ width: 1280, height: 900 });
   for (const theme of [{ label: "페이퍼", mode: "light", id: "light" }, { label: "고대비", mode: "dark", id: "contrast" }]) {
     await page.goto("/settings", { waitUntil: "domcontentloaded" });
-    await page.getByRole("tab", { name: "화면·음성", exact: true }).click();
-    const appearance = page.getByRole("region", { name: "디자인 테마", exact: true });
-    const radio = appearance.getByRole("radio", { name: theme.label, exact: true });
-    await appearance.locator("label").filter({
-      has: page.getByRole("radio", { name: theme.label, exact: true }),
-    }).click();
+    await page.getByRole("tab", { name: "화면", exact: true }).click();
+    const radio = page.getByRole("radiogroup", { name: "테마", exact: true })
+      .getByRole("radio", { name: theme.label, exact: true });
+    await radio.click();
     await expect(radio).toBeChecked();
 
     await page.goto("/create", { waitUntil: "domcontentloaded" });

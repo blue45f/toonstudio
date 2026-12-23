@@ -11,7 +11,7 @@ type MenuModule = typeof import("./WorkspaceMoreMenu");
  * 머리의 ⋯ 단추. 단추는 처음부터 있고 메뉴 몸은 화면이 뜬 뒤에 받는다.
  * 받기 전에 누르면 받자마자 열고, 받지 못했으면 누를 때 다시 받는다.
  */
-export function WorkspaceMoreEntry({ withSearch }: { readonly withSearch: boolean }) {
+export function WorkspaceMoreEntry({ withSearch, withMusic = false }: { readonly withSearch: boolean; readonly withMusic?: boolean }) {
   const bt = useBilingual("WorkspaceMoreMenu");
   const [menu, setMenu] = useState<MenuModule | null>(null);
   const [presses, setPresses] = useState(0);
@@ -25,7 +25,7 @@ export function WorkspaceMoreEntry({ withSearch }: { readonly withSearch: boolea
     return () => { alive = false; };
   }, [presses]);
 
-  if (menu) return <menu.WorkspaceMoreMenu withSearch={withSearch} defaultOpen={presses > 0} />;
+  if (menu) return <menu.WorkspaceMoreMenu withSearch={withSearch} withMusic={withMusic} defaultOpen={presses > 0} />;
   return (
     <button
       type="button"

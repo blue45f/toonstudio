@@ -114,6 +114,7 @@ const EXTRACTED_CONSUMERS = [
   "page/studio-page-set-commit-admission.ts",
   "bg3d/studio-bg3d-asset-placement-actions.ts",
   "vrm/studio-vrm-pin-status-text.ts",
+  "vrm/studio-vrm-ground-balance-status-text.ts",
 ] as const;
 const CONSUMERS = [
   "studio-pdf-conformance-profile.ts",

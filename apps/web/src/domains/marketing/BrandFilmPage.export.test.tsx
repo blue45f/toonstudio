@@ -17,10 +17,6 @@ vi.mock("./CreatorBrandFilm", () => ({
   CreatorBrandFilm: () => <div data-testid="creator-brand-film" />,
 }));
 
-vi.mock("./BrandFilmStoryboard", () => ({
-  BrandFilmStoryboard: () => <div data-testid="brand-film-storyboard" />,
-}));
-
 vi.mock("@/shared/components/site-contextual-subnav", () => ({
   SiteContextualSubNav: () => null,
 }));
@@ -92,5 +88,12 @@ describe("BrandFilmPage ?edition= deep-link filter & film specs CSV export", () 
     fireEvent.click(exportBtn);
     expect(createObjectURL).toHaveBeenCalledTimes(1);
     expect(clickSpy).toHaveBeenCalledTimes(1);
+
+    // 비율을 '전체'로 되돌려 주소에서 edition이 빠져도 보고 있던 접기는 닫히지 않는다.
+    const fold = portraitBtn.closest("details")!;
+    expect(fold.open).toBe(true);
+    fireEvent.click(screen.getByTestId("brand-film-edition-all"));
+    expect(portraitBtn.getAttribute("aria-pressed")).toBe("false");
+    expect(fold.open).toBe(true);
   });
 });

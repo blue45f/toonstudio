@@ -24,7 +24,7 @@ describe("AiToolsBenchmarkPage CSV & Share", () => {
     expect(csv).toContain("서비스ID,서비스명,역할구분,평균지수,과금구조,실행환경,공식주소");
   });
 
-  it("영어 모드 한글 누수 없이 44px CSV 내보내기 버튼을 렌더링한다", () => {
+  it("영어 모드 한글 누수 없이 더보기에서 CSV를 저장한다", () => {
     const createObjectURL = vi.fn(() => "blob:ai-bm-csv");
     const revokeObjectURL = vi.fn();
     Object.defineProperty(URL, "createObjectURL", { configurable: true, value: createObjectURL });
@@ -38,9 +38,10 @@ describe("AiToolsBenchmarkPage CSV & Share", () => {
     );
 
     expect(container.textContent).not.toMatch(/[\uAC00-\uD7A3]/u);
-    const exportBtn = screen.getByTestId("ai-benchmark-export-csv");
-    expect(exportBtn.className).toContain("min-h-11");
-    fireEvent.click(exportBtn);
+    fireEvent.keyDown(screen.getByRole("button", { name: "More" }), { key: "Enter" });
+    const menu = screen.getByRole("menu");
+    expect(menu.textContent).not.toMatch(/[\uAC00-\uD7A3]/u);
+    fireEvent.click(screen.getByRole("menuitem", { name: "Save CSV" }));
     expect(createObjectURL).toHaveBeenCalledTimes(1);
     expect(clickSpy).toHaveBeenCalledTimes(1);
   });

@@ -57,6 +57,7 @@ import {
   exportSettlementLedgerToJson,
 } from "./studio-royalty-ledger";
 
+import { openProductionFold } from "../production-fold-test-utils";
 import { ProductionProjectPage } from "../ProductionHubPage";
 import { resetProductionDemoSession } from "../production-demo-adapter";
 import { useI18n } from "@/shared/lib/i18n";
@@ -483,6 +484,7 @@ describe("Wave 7 Division OS — ProductionHubPage 지연 마운트 및 4대 역
     );
     await settleLazy();
 
+    await openProductionFold("production-tools");
     const disclosure = screen.getByTestId("studio-division-os-disclosure") as HTMLDetailsElement;
     expect(disclosure.open).toBe(false);
     expect(screen.queryByTestId("studio-division-os-hub")).toBeNull();
@@ -557,7 +559,8 @@ describe("Wave 7 Division OS — ProductionHubPage 지연 마운트 및 4대 역
         </MemoryRouter>,
       );
       await settleLazy();
-      const disclosure = screen.getByTestId("studio-division-os-disclosure") as HTMLDetailsElement;
+      await openProductionFold("production-tools");
+    const disclosure = screen.getByTestId("studio-division-os-disclosure") as HTMLDetailsElement;
       await act(async () => {
         disclosure.open = true;
         fireEvent(disclosure, new Event("toggle"));

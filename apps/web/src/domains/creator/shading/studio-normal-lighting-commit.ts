@@ -1,6 +1,6 @@
 import { hasActiveImageFilters } from "../render/studio-konva-filter-fields";
 import { isEffectivelyLocked } from "../layer/layers";
-import { studioElementClipBases } from "../layer/studio-clip-base";
+import { studioClipNodeElements, studioElementClipTree } from "../layer/studio-clip-base";
 import { isNormalLightingSettings, isStudioNormalLightingDocument } from "./studio-normal-lighting-document";
 
 import type { El, ImageEl } from "../studio-element-model";
@@ -50,9 +50,9 @@ export function planStudioNormalLightingCommit(
       || (entry.normalLightingAttachment.role !== "shadow" && entry.normalLightingAttachment.role !== "light");
   })) return { ok: false, reason: "changed" };
   // 지울 출력 레이어를 기준으로 잘린 다른 레이어가 있으면, 지우는 순간 그 레이어의 기준이 바뀐다.
-  const clipBases = studioElementClipBases(elements);
-  if (elements.some((element, index) => !previousOutputs.has(element.id)
-    && previousOutputs.has(elements[clipBases[index] ?? -1]?.id ?? ""))) return { ok: false, reason: "changed" };
+  if (studioElementClipTree(elements, context.groups).items.some(({ index, base }) => base !== null
+    && !previousOutputs.has(elements[index]?.id ?? "")
+    && studioClipNodeElements(base, elements).every(({ id }) => previousOutputs.has(id)))) return { ok: false, reason: "changed" };
   if (elements.some((element) => previousOutputs.has(element.id) && isEffectivelyLocked(element, [...context.groups]))) {
     return { ok: false, reason: "locked" };
   }

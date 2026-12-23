@@ -5,11 +5,12 @@ import { downloadBlob } from "../export/studio-export";
 import type { EasyComicProject } from "./easy-comic-catalog";
 import type { EasyComicLibraryController } from "./easy-comic-project-controller";
 
-export function EasyComicPdfExportButton({ project, controller, onStatus, assetDataUrls }: {
+export function EasyComicPdfExportButton({ project, controller, onStatus, assetDataUrls, className }: {
   readonly project: EasyComicProject;
   readonly assetDataUrls?: Readonly<Record<string, string>>;
   readonly controller: EasyComicLibraryController;
   readonly onStatus: (message: string) => void;
+  readonly className?: string;
 }) {
   const bt = useBilingual("EasyComicPdfExportButton");
   const mounted = useRef(false);
@@ -42,7 +43,7 @@ export function EasyComicPdfExportButton({ project, controller, onStatus, assetD
   };
 
   return <button type="button" disabled={busy} onClick={() => void exportPdf()}
-    className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-panel px-3.5 text-xs font-semibold text-fg hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none">
+    className={className ?? "inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-panel px-3.5 text-xs font-semibold text-fg hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none"}>
     <FileDown size={15} aria-hidden />{busy ? bt("PDF 준비 중…", "Preparing PDF…") : bt("PDF 저장", "Save PDF")}
   </button>;
 }

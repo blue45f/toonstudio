@@ -212,8 +212,9 @@ describe("D4 pilot — display-side resolution keeps ko copy identical", () => {
     // R24+OVERSIZED_PANEL: 외부 혼색 원본 보관 출처 1키 + scrollRhythm OVERSIZED_PANEL 3키 — 전체 누적 2,385키.
     expect(source).toContain('"studio.producerError.livePageBridge.legacyPigmentArchiveInvalid": "외부 혼색 원본의 보관 출처가 올바르지 않아요. 원본 보관본을 다시 확인해 주세요."');
     expect(source).toContain('"studio.producerError.livePageBridge.legacyPigmentArchiveInvalid": "The archived pigment source provenance is invalid. Check the original archive again."');
-    expect(new Set(accumulated.ko).size).toBe(2385);
-    expect(accumulated.ko).toHaveLength(2385);
+    // exports에 SVG에 없는 합성 모드를 가장 비슷한 모드로 바꿨다는 안내 1키(blendModeApproximated)를 더했다 — 전체 누적 2,386키.
+    expect(new Set(accumulated.ko).size).toBe(2386);
+    expect(accumulated.ko).toHaveLength(2386);
     expect(accumulated.en).toEqual(accumulated.ko);
   });
 });

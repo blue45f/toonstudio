@@ -217,24 +217,27 @@ export function SiteHeader({
               </span>
               <span id={`${menuId}-brand-description`} className="sr-only">{brandTagline}</span>
             </Link>
-            <button
-              type="button"
-              data-site-beta-trigger="true"
-              aria-label={bi("BETA 안내", "Beta notice")}
-              aria-expanded={betaNotice !== null}
-              onClick={(event) => {
-                if (betaNotice) closeSiteBetaNotice();
-                else requestSiteBetaNotice(event.currentTarget, { instant: event.detail === 0 });
-              }}
-              className="site-header__beta-trigger"
-            >
-              <span
-                data-site-brand-beta="true"
-                className="site-header__beta"
+            {/* 휴대폰에서는 더보기 → 내 공간의 '베타 안내'로 연다. */}
+            {isMobileNavigationViewport ? null : (
+              <button
+                type="button"
+                data-site-beta-trigger="true"
+                aria-label={bi("BETA 안내", "Beta notice")}
+                aria-expanded={betaNotice !== null}
+                onClick={(event) => {
+                  if (betaNotice) closeSiteBetaNotice();
+                  else requestSiteBetaNotice(event.currentTarget, { instant: event.detail === 0 });
+                }}
+                className="site-header__beta-trigger"
               >
-                BETA
-              </span>
-            </button>
+                <span
+                  data-site-brand-beta="true"
+                  className="site-header__beta"
+                >
+                  BETA
+                </span>
+              </button>
+            )}
           </div>
 
           {/* 휴대폰에서는 하단 탭과 전체 메뉴를 쓴다. 숨겨진 PC 메뉴의 하위 링크·측정을 만들지 않는다. */}

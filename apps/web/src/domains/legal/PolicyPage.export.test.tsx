@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { getStaticPolicyDocument } from "./policy-content";
@@ -12,27 +12,17 @@ afterEach(() => {
 });
 
 describe("조항 주소", () => {
-  const openClauses = () => Array.from(document.querySelectorAll("details.policy-clause[open]"), ({ id }) => id);
+  const openClauses = () => Array.from(document.querySelectorAll("details.policy-clause[open]"), (clause) => clause.closest("section")?.id);
 
-  it("주소로 들어온 조항과 목차에서 고른 조항을 펼친다", async () => {
-    window.history.replaceState(null, "", "/terms#policy-section-4");
-    render(<TermsPage />);
+  it.each([["이용약관", TermsPage], ["개인정보처리방침", PrivacyPage]])("%s: 주소가 가리키는 조항을 펼치고, 닫은 뒤 같은 링크를 다시 눌러도 펼친다", (_name, Page) => {
+    window.history.replaceState(null, "", "#policy-section-4");
+    render(<Page />);
     expect(openClauses()).toEqual(["policy-section-4"]);
 
-    const contents = screen.getByRole("complementary", { name: "정책 목차" });
-    fireEvent.click(within(contents).getByRole("link", { name: /제3조/ }));
-    await waitFor(() => expect(openClauses()).toEqual(["policy-section-4", "policy-section-5"]));
-
-    // 브라우저는 이미 가 있는 주소의 목차를 다시 눌러도 popstate를 보낸다. jsdom은 보내지 않아 직접 보낸다.
-    document.getElementById("policy-section-5")!.removeAttribute("open");
+    // 브라우저는 이미 가 있는 주소의 링크를 다시 누르면 popstate만 보낸다. jsdom은 보내지 않아 직접 보낸다.
+    document.querySelector("details.policy-clause[open]")!.removeAttribute("open");
     window.dispatchEvent(new PopStateEvent("popstate"));
-    expect(openClauses()).toEqual(["policy-section-4", "policy-section-5"]);
-  });
-
-  it("개인정보처리방침도 주소로 들어온 조항을 펼친다", () => {
-    window.history.replaceState(null, "", "/privacy#policy-section-3");
-    render(<PrivacyPage />);
-    expect(openClauses()).toEqual(["policy-section-3"]);
+    expect(openClauses()).toEqual(["policy-section-4"]);
   });
 });
 

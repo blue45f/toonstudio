@@ -10,9 +10,11 @@ import { isEasyComicArtworkStorageAvailable, listEasyComicPendingResults, readEa
 const BUTTON = "inline-flex min-h-11 items-center justify-center rounded-xl border border-line bg-panel px-3 text-xs font-semibold text-fg hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-45";
 type Incoming = Awaited<ReturnType<typeof readEasyComicArtworkHandoff>>;
 
-export function EasyComicProjectControls({ controller, state, locked: externalBusy, selectedPanelId, assetDataUrls, onBusyChange, onArtworkApplied }: {
+export function EasyComicProjectControls({ controller, state, editing, locked: externalBusy, selectedPanelId, assetDataUrls, onBusyChange, onArtworkApplied }: {
   readonly controller: EasyComicLibraryController;
   readonly state: EasyComicLibrarySnapshot;
+  /** 컷을 고치는 중일 때만 그 컷의 작화 단추를 보인다. */
+  readonly editing: boolean;
   readonly locked: boolean;
   readonly selectedPanelId: string;
   readonly assetDataUrls: Readonly<Record<string, string>>;
@@ -59,8 +61,9 @@ export function EasyComicProjectControls({ controller, state, locked: externalBu
   const locked = externalBusy || busy || state.switching;
   const selectedArtwork = state.project.panels.find(panel => panel.id === selectedPanelId)?.artwork;
 
-  return <section aria-label={bt("원고 작화 인계", "Artwork handoff")} className="mb-4 space-y-3 rounded-xl border border-line p-3 [word-break:keep-all]">
-    <div className="flex flex-wrap gap-2">
+  if (!editing && !incoming && !error) return null;
+  return <section aria-label={bt("원고 작화 인계", "Artwork handoff")} className="space-y-3 [word-break:keep-all]">
+    {editing ? <div className="flex flex-wrap gap-2">
       <button type="button" data-testid="easy-comic-open-artwork" className={BUTTON} disabled={locked || state.error === "conflict"} onClick={() => void run(async () => {
         if (!await controller.save()) throw new Error(bt("작품을 저장하지 못해 인계를 멈췄어요.", "The comic could not be saved. Handoff stopped."));
         assertCurrent();
@@ -74,15 +77,15 @@ export function EasyComicProjectControls({ controller, state, locked: externalBu
           status: "pending", createdAtIso: new Date().toISOString() }, asset, { ...controller.artworkAccess, canAccess: current });
         assertCurrent();
         navigate(`/studio/generate?document=${encodeURIComponent(documentId)}&comicHandoff=${encodeURIComponent(packet.id)}`);
-      })}>{bt("선택 컷을 작화 원고로 열기", "Open selected panel as artwork")}</button>
+      })}>{bt("이 컷 직접 그리기", "Open selected panel as artwork")}</button>
       {selectedArtwork ? <button type="button" className={BUTTON} disabled={locked} onClick={() => {
         controller.editProject((project) => ({ ...project, panels: project.panels.map((panel) => {
           if (panel.id !== selectedPanelId) return panel;
           const { artwork: _artwork, ...original } = panel; return original;
         }) }));
-      }}>{bt("원래 장면 그림으로 되돌리기", "Restore original scene art")}</button> : null}
-    </div>
-    {selectedArtwork ? <p className="text-xs leading-5 text-fg-2">{bt("작화 그림을 표시하고 있어요. 대사와 말풍선은 계속 편집할 수 있어요. 인물·포즈·배경 설정을 그림에 반영하려면 원래 장면 그림으로 되돌려 주세요.", "Artwork is displayed. Dialogue and balloons remain editable. Restore the original scene to display changes to cast, poses, or backgrounds.")}</p> : null}
+      }}>{bt("원래 그림으로", "Restore original scene art")}</button> : null}
+    </div> : null}
+    {editing && selectedArtwork ? <p className="text-xs leading-5 text-fg-2">{bt("작화 그림을 표시하고 있어요. 대사와 말풍선은 계속 편집할 수 있어요. 인물·포즈·배경 설정을 그림에 반영하려면 원래 장면 그림으로 되돌려 주세요.", "Artwork is displayed. Dialogue and balloons remain editable. Restore the original scene to display changes to cast, poses, or backgrounds.")}</p> : null}
     {incoming ? <div data-testid="easy-comic-incoming-artwork" className="space-y-2 rounded-xl border border-accent/40 p-3">
       <h2 className="text-sm font-semibold text-fg">{bt("원고에서 돌아온 그림 확인", "Review returned artwork")}</h2>
       <img src={easyComicAssetDataUrl(incoming.asset)} alt={bt("컷에 적용하기 전 작화 그림", "Artwork preview before applying")} className="max-h-64 max-w-full rounded-lg object-contain" />

@@ -285,7 +285,7 @@ describe("연결 컷 백플레이트", () => {
     expect(layer?.getAttribute("data-character-backplate-source")).toBe("cut");
     const frame = container.querySelector<HTMLElement>("[data-character-backplate-frame]");
     // 1200×800 표면, 컷 render 900×1300: 세로 전체 · 가로 (900/1300)/(1200/800).
-    // CSS 숫자는 브라우저처럼 유효 숫자 여섯 자리(46.1538%)까지만 남는다.
+    // jsdom 31은 CSS 숫자를 유효 숫자 여섯 자리로 돌려준다(46.1538%). 그 자릿수까지만 견준다.
     const width = (900 / 1300) / 1.5;
     expect(parseFloat(frame!.style.width)).toBeCloseTo(width * 100, 3);
     expect(parseFloat(frame!.style.left)).toBeCloseTo((1 - width) / 2 * 100, 3);

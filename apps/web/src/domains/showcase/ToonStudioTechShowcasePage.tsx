@@ -1,9 +1,7 @@
 import {
-  ArrowRight,
   BookOpen,
   Bot,
   Check,
-  CheckCircle2,
   ChevronDown,
   Code2,
   Contrast,
@@ -13,13 +11,14 @@ import {
   Gauge,
   Layers,
   Link2,
+  PenTool,
   Plug,
   Presentation,
   RefreshCw,
   Scale,
   Terminal,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { useSearchParams } from "react-router-dom";
 
@@ -52,8 +51,8 @@ import {
   TechChromeApiReadinessBar,
   TechHeroEmblemGauge,
   TechLayerArchitectureDiagram,
-  type TechSpectrumDomain,
 } from "./TechArchitectureVisualDeck";
+import { TechArchitectureCards } from "./TechArchitectureCards";
 import {
   TechLlmMcpApiPanel,
   TechResearchPapersAndUxPanel,
@@ -62,21 +61,19 @@ import { TechPresentationDeckSection } from "./TechPresentationDeckSection";
 import { TechShowcaseTelemetryHud } from "./TechShowcaseTelemetryHud";
 
 import { Container } from "@/shared/components/section";
+import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
+import { PageExtra } from "@/shared/components/scene/PageExtras";
+import { SceneHead } from "@/shared/components/scene/SceneHead";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useI18n } from "@/shared/lib/i18n";
+import { toast } from "@/shared/lib/toast-store";
 import { cn } from "@/shared/lib/utils";
-import Link from "@/shared/navigation/router-link";
 import {
   DocumentDownloadSection,
   buildNextGenTechDocument,
 } from "@/domains/marketing/public/technical-document-downloads";
 
 import "./showcase-modern-motion.css";
-
-const TECH_ARCH_CARD_DOMAINS: Readonly<Record<string, TechSpectrumDomain>> = {
-  "webgpu-wasm64": "draw", "sqlite-opfs": "3d", "yjs-webrtc": "collab", "remotion-pipeline": "character",
-  "ai-agent-harness": "market", "multi-device-io": "3d", "webaudio-foley": "character", "chrome-nextgen-apis": "draw",
-};
 
 function pick(text: BilingualText, locale: "ko" | "en"): string {
   return locale === "ko" ? text.ko : text.en;
@@ -105,6 +102,8 @@ export function ToonStudioTechShowcasePage() {
     useState<SpeculationRulesInstallResult["status"]>("unsupported");
   const [lastTransition, setLastTransition] = useState<ViewTransitionResult | null>(null);
   const [transitionPulse, setTransitionPulse] = useState(0);
+  const [topicsOpen, setTopicsOpen] = useState(false);
+  const topicButton = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     const result = installSpeculationRulesOnce();
@@ -161,9 +160,11 @@ export function ToonStudioTechShowcasePage() {
       if (navigator.clipboard?.writeText) {
         await navigator.clipboard.writeText(shareUrl);
         setCopiedShowcaseLink(true);
+        toast(locale === "en" ? "Link copied" : "주소를 복사했어요", { tone: "success" });
       }
     } catch {
       setCopiedShowcaseLink(false);
+      toast(locale === "en" ? "Copy the link from the address bar" : "주소창에서 직접 복사해 주세요", { tone: "error" });
     }
   };
 
@@ -208,6 +209,10 @@ export function ToonStudioTechShowcasePage() {
     { id: "papers-rd", label: copy.tabPapersRd, icon: BookOpen },
   ];
 
+  const currentTab = tabs.find((tab) => tab.id === activeTab) ?? tabs[0]!;
+  const CurrentTabIcon = currentTab.icon;
+  const topicCount = `${tabs.indexOf(currentTab) + 1}/${tabs.length}`;
+
   const copyLinkLabel =
     locale === "en"
       ? copiedShowcaseLink
@@ -219,88 +224,32 @@ export function ToonStudioTechShowcasePage() {
   const exportCsvLabel = locale === "en" ? "Export tech CSV" : "기술 명세 CSV";
 
   return (
-    <Container size="wide" className="py-7 sm:py-10 lg:py-12">
+    <Container size="wide" className="break-keep py-4 sm:py-8">
       <div
         data-testid="tech-showcase-page"
         data-showcase-high-contrast={highContrast ? "true" : "false"}
-        className="ts-showcase-root space-y-8 sm:space-y-10"
+        className="ts-showcase-root space-y-5"
       >
-        {/* 1. 기술 쇼케이스 히어로 */}
-        <header className="ts-showcase-hero overflow-hidden rounded-3xl p-5 sm:p-7 lg:p-8">
-          <div className="grid items-center gap-5 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
-            <div className="min-w-0">
-              <h1 className="text-2xl font-bold tracking-[-0.03em] text-fg sm:text-4xl">
-                {copy.title}
-              </h1>
-              <p className="mt-3 max-w-3xl text-sm leading-6 text-fg-2 sm:text-base">
-                {copy.subtitle}
-              </p>
-              <div className="mt-6 flex flex-wrap items-center gap-2.5">
-                <button
-                  type="button"
-                  data-testid="tech-hero-open-deck"
-                  onClick={() => handleTabChange("presentation")}
-                  className={buttonClass({ size: "md", className: "min-h-11 motion-reduce:transition-none" })}
-                >
-                  <Presentation size={15} aria-hidden="true" />
-                  {copy.ctaPresentationDeck}
-                </button>
-                <Link
-                  href="/product-tour"
-                  className={buttonClass({ variant: "outline", size: "md", className: "min-h-11" })}
-                >
-                  <Film size={15} aria-hidden="true" />
-                  {copy.ctaTour}
-                </Link>
-              </div>
-              <details className="group mt-2" data-testid="tech-showcase-secondary-actions">
-                <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-lg px-2 text-sm font-medium text-fg-2 hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
-                  {locale === "en" ? "Compare · share · display" : "비교·공유·화면 설정"}
-                  <ChevronDown size={15} aria-hidden="true" className="transition-transform group-open:rotate-180 motion-reduce:transition-none" />
-                </summary>
-                <div className="flex flex-wrap gap-2 pb-2 pt-1">
-                  <Link
-                    href="/compare/studio"
-                    className={buttonClass({ variant: "outline", size: "md", className: "min-h-11" })}
-                  >
-                    <Scale size={15} aria-hidden="true" />
-                    {copy.ctaCompare}
-                  </Link>
-                  <button
-                    type="button"
-                    data-testid="tech-high-contrast-toggle"
-                    aria-pressed={highContrast}
-                    onClick={() => setHighContrast((prev) => !prev)}
-                    className={buttonClass({ variant: "outline", size: "md", className: "min-h-11" })}
-                  >
-                    <Contrast size={15} aria-hidden="true" />
-                    {highContrast ? copy.highContrastOn : copy.highContrastOff}
-                  </button>
-                  <button
-                    type="button"
-                    data-testid="tech-showcase-copy-link"
-                    onClick={() => {
-                      void handleCopyShowcaseLink();
-                    }}
-                    className={buttonClass({ variant: "outline", size: "md", className: "min-h-11" })}
-                  >
-                    <Link2 size={15} aria-hidden="true" />
-                    {copyLinkLabel}
-                  </button>
-                  <button
-                    type="button"
-                    data-testid="tech-showcase-export-csv"
-                    onClick={handleExportCsv}
-                    className={buttonClass({ variant: "outline", size: "md", className: "min-h-11" })}
-                  >
-                    <Download size={15} aria-hidden="true" />
-                    {exportCsvLabel}
-                  </button>
-                </div>
-              </details>
-            </div>
-            <TechHeroEmblemGauge locale={locale} probe={probe} />
-          </div>
+        <SceneHead
+          scene="engine"
+          size="strip"
+          title={locale === "en" ? "Our technology" : "만든 기술"}
+          titleId="tech-showcase-title"
+          action={{ label: locale === "en" ? "Open the deck" : "발표 자료 보기", icon: Presentation, onSelect: () => handleTabChange("presentation") }}
+          moreLabel={locale === "en" ? "More" : "더보기"}
+          more={[
+            { label: copy.ctaTour, icon: Film, to: "/product-tour" },
+            { label: copy.ctaCompare, icon: Scale, to: "/compare/studio" },
+            { label: copy.ctaStudio, icon: PenTool, to: "/studio/new" },
+            { id: "copy-link", label: copyLinkLabel, icon: Link2, onSelect: () => void handleCopyShowcaseLink() },
+            { id: "csv", label: exportCsvLabel, icon: Download, onSelect: handleExportCsv },
+            { id: "contrast", label: locale === "en" ? "High contrast" : "고대비로 보기", icon: Contrast, active: highContrast, onSelect: () => setHighContrast((prev) => !prev) },
+          ]}
+        />
+        <PageExtra>
+          <p className="m-0 text-sm font-bold text-fg">{copy.title}</p>
+          <p className="m-0 text-sm leading-6 text-fg-2">{copy.subtitle}</p>
+          <TechHeroEmblemGauge locale={locale} probe={probe} />
           <TechShowcaseTelemetryHud
             locale={locale}
             currentArchCount={TECH_ARCHITECTURE_CARDS.filter((c) => c.status === "current").length}
@@ -309,13 +258,30 @@ export function ToonStudioTechShowcasePage() {
             totalApis={probe.totalCount}
             activeTab={activeTab}
           />
-        </header>
+        </PageExtra>
 
-        {/* 2. 인터랙티브 탭 내비게이션 (모바일 1줄 가로 스냅) */}
+        {/* 지금 주제 하나만 보이고, 누르면 나머지 주제가 펼쳐진다. */}
+        <div>
+        <button
+          ref={topicButton}
+          type="button"
+          data-testid="tech-topic-picker"
+          aria-expanded={topicsOpen}
+          aria-controls="tech-topics"
+          aria-label={`${locale === "en" ? "Choose a topic, now" : "주제 고르기, 지금"} ${currentTab.label} ${topicCount}`}
+          onClick={() => setTopicsOpen((open) => !open)}
+          className="flex min-h-14 w-full items-center gap-3 rounded-2xl border border-line bg-card px-4 text-left text-base font-bold text-fg transition-colors hover:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:w-96"
+        >
+          <CurrentTabIcon size={20} aria-hidden="true" className="shrink-0 text-accent" />
+          <span className="min-w-0 flex-1 truncate">{currentTab.label}</span>{" "}
+          <span className="text-sm font-medium tabular-nums text-fg-2">{topicCount}</span>
+          <ChevronDown size={18} aria-hidden="true" className={topicsOpen ? "rotate-180" : undefined} />
+        </button>
+        <div id="tech-topics" hidden={!topicsOpen}>
         <div
           role="tablist"
           aria-label={copy.tabsAria}
-          className="flex flex-nowrap gap-2 overflow-x-auto snap-x pb-1 [scrollbar-width:none] sm:flex-wrap sm:overflow-visible"
+          className="mt-2 flex flex-wrap gap-2"
         >
           {tabs.map((tab) => {
             const Icon = tab.icon;
@@ -330,7 +296,11 @@ export function ToonStudioTechShowcasePage() {
                 tabIndex={selected ? 0 : -1}
                 aria-controls={`tech-panel-${tab.id}`}
                 data-testid={`tech-tab-${tab.id}`}
-                onClick={() => handleTabChange(tab.id)}
+                onClick={() => {
+                  handleTabChange(tab.id);
+                  setTopicsOpen(false);
+                  topicButton.current?.focus({ preventScroll: true });
+                }}
                 onKeyDown={(event) => {
                   if (event.altKey || event.ctrlKey || event.metaKey || !["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
                   event.preventDefault();
@@ -356,6 +326,8 @@ export function ToonStudioTechShowcasePage() {
             );
           })}
         </div>
+        </div>
+        </div>
 
         {/* 3. 탭 패널 콘텐츠 */}
         <div className="ts-showcase-stage" data-vt-stage="tech">
@@ -377,76 +349,12 @@ export function ToonStudioTechShowcasePage() {
               aria-labelledby="tech-tab-architecture"
               className="space-y-6"
             >
-              <div className="rounded-3xl border border-line bg-panel p-5 sm:p-6">
-                <h2 id="tech-arch-heading" className="mt-1 text-xl font-bold text-fg sm:text-2xl">
-                  {copy.archHeading}
-                </h2>
-                <p className="mt-1.5 max-w-3xl text-sm leading-6 text-fg-2">{copy.archSubtitle}</p>
-                <TechLayerArchitectureDiagram locale={locale} />
-              </div>
-
-              <div className="grid gap-4 md:grid-cols-2">
-                {TECH_ARCHITECTURE_CARDS.map((card) => {
-                  const domain = TECH_ARCH_CARD_DOMAINS[card.id] ?? "3d";
-                  return (
-                    <article
-                      key={card.id}
-                      data-testid={`tech-arch-card-${card.id}`}
-                      data-spectrum-domain={domain}
-                      className="atelier-chromatic-card ts-showcase-reveal flex flex-col justify-between rounded-3xl p-5"
-                    >
-                      <div>
-                        <div className="flex items-start justify-between gap-3">
-                          <div className="flex min-w-0 items-start gap-3">
-                            {card.spritePath ? (
-                              <span aria-hidden="true" data-spectrum-domain={domain} className="atelier-emblem-stage size-12 shrink-0 p-1.5">
-                                <img src={card.spritePath} alt="" width={192} height={192} loading="lazy" decoding="async" className="size-full object-contain" />
-                              </span>
-                            ) : null}
-                            <div className="min-w-0">
-                              <span className="inline-flex items-center rounded-md border border-[var(--spectrum-domain-pigment-border,var(--color-line))] bg-[var(--spectrum-domain-pigment-soft,var(--color-raised))] px-2 py-0.5 font-display text-[0.6875rem] font-bold text-fg">
-                                {card.indexLabel}
-                              </span>
-                              <h3 className="mt-1.5 text-base font-bold text-fg [word-break:keep-all] sm:text-lg">
-                                {pick(card.title, locale)}
-                              </h3>
-                            </div>
-                          </div>
-                          <span
-                            className={cn(
-                              "ts-status-pill shrink-0",
-                              card.status === "current" ? "ts-status-good" : "ts-status-warn",
-                            )}
-                          >
-                            {card.status === "current" ? copy.archStatusCurrent : copy.archStatusExpanding}
-                          </span>
-                        </div>
-
-                        <p className="mt-3 text-xs font-semibold leading-5 text-fg-2 [word-break:keep-all] sm:text-sm">
-                          {pick(card.subtitle, locale)}
-                        </p>
-                      </div>
-
-                      <div className="mt-4 space-y-2.5 border-t border-line/60 pt-3">
-                        <div className="flex flex-wrap gap-1.5">
-                          {card.stackTags.map((tag) => (
-                            <span key={tag} className="ts-status-pill ts-status-neutral">
-                              {tag}
-                            </span>
-                          ))}
-                        </div>
-                        <details className="rounded-lg bg-panel/70 px-2.5 py-1 text-xs text-fg-3">
-                          <summary className="min-h-11 cursor-pointer rounded px-1 py-3 font-semibold text-fg-2 [word-break:keep-all] focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
-                            {locale === "ko" ? "구현 모듈 위치" : "Implementation paths"}
-                          </summary>
-                          <p className="pb-1.5 text-xs leading-5 text-fg-2 [word-break:keep-all]">{pick(card.whyInteresting, locale)}</p>
-                          <p className="pb-1.5 font-mono leading-relaxed">{card.repoPaths.join(" · ")}</p>
-                        </details>
-                      </div>
-                    </article>
-                  );
-                })}
-              </div>
+              <h2 id="tech-arch-heading" className="sr-only">{copy.archHeading}</h2>
+              <TechLayerArchitectureDiagram locale={locale} />
+              <SiteDisclosure title={copy.archHeading} badge={<span className="text-sm font-semibold tabular-nums text-fg-2">{TECH_ARCHITECTURE_CARDS.length}</span>}>
+                <p className="m-0 mb-4 text-sm leading-6 text-fg-2">{copy.archSubtitle}</p>
+                <TechArchitectureCards locale={locale} currentLabel={copy.archStatusCurrent} expandingLabel={copy.archStatusExpanding} />
+              </SiteDisclosure>
             </section>
           ) : null}
 
@@ -688,7 +596,7 @@ export function ToonStudioTechShowcasePage() {
         <details
           data-testid="tech-reading-guide"
           aria-labelledby="tech-reading-guide-heading"
-          className="group rounded-3xl border border-line bg-panel px-5 py-3 sm:px-6"
+          className="group rounded-2xl border border-line bg-panel/60 px-4 py-1.5"
         >
           <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-base font-bold text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent sm:text-lg [&::-webkit-details-marker]:hidden">
             <h2 id="tech-reading-guide-heading" className="m-0 text-base font-bold text-fg sm:text-lg">
@@ -716,36 +624,16 @@ export function ToonStudioTechShowcasePage() {
           </div>
         </details>
 
-        <DocumentDownloadSection
-          document={buildNextGenTechDocument(locale)}
-          locale={locale}
-          heading={copy.downloadTitle}
-          description={copy.downloadBody}
-          testId="tech-showcase-download"
-        />
+        <SiteDisclosure icon={Download} title={locale === "en" ? "Get it as a document" : "문서로 받기"}>
+          <DocumentDownloadSection
+            document={buildNextGenTechDocument(locale)}
+            locale={locale}
+            heading={copy.downloadTitle}
+            description={copy.downloadBody}
+            testId="tech-showcase-download"
+          />
+        </SiteDisclosure>
 
-        {/* 4. 하단 크로스 링크 */}
-        <nav
-          aria-label={copy.footerNavAria}
-          className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-line bg-panel p-5"
-        >
-          <div className="flex items-center gap-2 text-sm font-semibold text-fg">
-            <CheckCircle2 size={18} className="text-good" aria-hidden="true" />
-            <span>{copy.footerHint}</span>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <Link href="/compare/studio" className={buttonClass({ size: "md", className: "min-h-11" })}>
-              {copy.ctaCompare}
-              <ArrowRight size={15} aria-hidden="true" />
-            </Link>
-            <Link
-              href="/studio/new"
-              className={buttonClass({ variant: "outline", size: "md", className: "min-h-11" })}
-            >
-              {copy.ctaStudio}
-            </Link>
-          </div>
-        </nav>
       </div>
     </Container>
   );

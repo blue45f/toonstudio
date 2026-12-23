@@ -107,7 +107,10 @@ try {
     assert.equal(noteTransmissions.length, 0, "Notes must not be posted");
     let livePreview = false;
     if (width === 1440) {
-      await page.getByRole("checkbox", { name: "제공처 미리보기 이미지 불러오기" }).check();
+      const previews = page.getByRole("button", { name: "그림 보기" });
+      await expect(previews).toHaveAttribute("aria-pressed", "false");
+      await previews.click();
+      await expect(previews).toHaveAttribute("aria-pressed", "true");
       const image = page.locator('[aria-label="소재 검색 결과"] img').first();
       await image.scrollIntoViewIfNeeded();
       await expect.poll(() => image.evaluate((element) => element instanceof HTMLImageElement && element.complete && element.naturalWidth > 0), { timeout: 20000 }).toBe(true);

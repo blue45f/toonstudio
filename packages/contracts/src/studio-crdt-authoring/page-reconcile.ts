@@ -1,8 +1,12 @@
 import { parseStudioBg3dSixPassBundleImageReference } from "../studio-bg3d-six-pass-reference";
+import { isSameStudioCompositePath, type StudioCompositeFolder } from "../studio-composite-folder";
 import { isStudioProceduralSvgReference } from "../studio-procedural-svg";
 /** 브라우저와 서버가 같은 순서·삭제·원본 자산 보존 규칙을 사용한다. 의미 검증은 각 admission 경계가 소유한다. */
 export interface StudioCrdtCompatibleElement { id: string; type: string }
-export interface StudioCrdtCompatibleLayerGroup { id: string; name: string; hidden?: boolean; locked?: boolean; collapsed?: boolean }
+export interface StudioCrdtCompatibleLayerGroup {
+  id: string; name: string; hidden?: boolean; locked?: boolean; collapsed?: boolean;
+  compositePath?: readonly StudioCompositeFolder[];
+}
 export interface StudioCrdtCompatibleOrderedPage<T extends StudioCrdtCompatibleElement> {
   id: string; elements: T[]; groups?: StudioCrdtCompatibleLayerGroup[];
   layerComps?: unknown; colorProof?: unknown; canvasW?: number;
@@ -604,7 +608,7 @@ function reconcileStudioCrdtSceneGraphPages<
       const next = groups[index];
       return next !== undefined && group.id === next.id && group.name === next.name &&
         group.hidden === next.hidden && group.locked === next.locked &&
-        group.collapsed === next.collapsed;
+        group.collapsed === next.collapsed && isSameStudioCompositePath(group.compositePath, next.compositePath);
     });
     if (same) return page;
     groupChanged = true;

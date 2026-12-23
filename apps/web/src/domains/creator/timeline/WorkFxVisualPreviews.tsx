@@ -217,14 +217,14 @@ export function WorkFxMarkDelayTrack({
             <span
               key={idx}
               style={{ left: `${pct}%` }}
-              className="numeral absolute top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-accent px-1.5 py-0.5 text-[10px] font-bold leading-none text-on-accent"
+              className="numeral absolute top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-accent px-1.5 py-0.5 text-[11px] font-bold leading-none text-on-accent"
             >
               {idx + 1}
             </span>
           );
         })}
       </div>
-      <div className="mt-1 flex justify-between font-mono text-[10px] text-fg-3 tabular-nums">
+      <div className="mt-1 flex justify-between font-mono text-[11px] text-fg-3 tabular-nums">
         <span>0.0s</span>
         <span>{(SEQ_MAX_DELAY_MS / 1000).toFixed(1)}s</span>
       </div>

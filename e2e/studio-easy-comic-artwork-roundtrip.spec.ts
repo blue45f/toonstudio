@@ -212,7 +212,21 @@ async function drawStroke(page: Page, workbench: Locator): Promise<void> {
   await page.mouse.up();
   await expect(workbench.getByRole("status", { name: "원고 저장 상태" })).toContainText("자동 저장됨");
 }
-async function comicReady(page: Page) { await expect(page.getByTestId("easy-comic-save-status")).toContainText("이 기기에 저장됨"); }
+// 저장 상태는 작품 보관함 판을 닫아도 만화 아래에 늘 보인다.
+async function comicReady(page: Page) { await expect(page.locator("main p[role=status]").filter({ hasText: "이 기기에 저장됨" })).toBeVisible(); }
+/** 저장·새 작품·작품 열기는 머리의 더보기에서 여는 작품 보관함 판에 있다. */
+async function withLibrary(page: Page, work: (library: Locator) => Promise<unknown>) {
+  await page.locator("main .scene-head__more").click();
+  await page.locator(".more-menu__item").filter({ hasText: /^작품 보관함$/u }).click();
+  const library = page.getByRole("dialog", { name: "작품 보관함", exact: true });
+  await expect(library).toBeVisible();
+  await work(library);
+  await comicReady(page);
+  // 작품을 바꾸면 새 작업 화면이 열리며 판도 함께 닫힌다.
+  if (await library.count()) await page.keyboard.press("Escape");
+  await expect(library).toHaveCount(0);
+}
+const saveNow = (page: Page) => withLibrary(page, (library) => library.getByRole("button", { name: "지금 저장", exact: true }).click());
 async function imageReady(image: Locator) {
   await expect.poll(() => image.evaluate((node) => node instanceof HTMLImageElement && node.complete && node.naturalWidth > 0 && node.naturalHeight > 0)).toBe(true);
 }
@@ -240,18 +254,21 @@ test("쉬운 웹툰의 저장·컷 원고 왕복·재열기에서 픽셀과 원�
     const untouchedDefault = await artwork(page);
 
     await page.goto("/studio/easy-comic", { waitUntil: "domcontentloaded" });
-    await page.getByRole("button", { name: "지금 저장", exact: true }).click(); await comicReady(page);
+    await saveNow(page);
     const initiallySaved = await projects(page); expect(initiallySaved).toHaveLength(1);
     const projectId = initiallySaved[0].project.id; expect(projectId).toMatch(/^[a-f0-9-]{36}$/u);
     await page.getByLabel("한 줄 이야기 입력", { exact: true }).fill("마감 직전 새 그림을 완성하고 친구에게 보여 주는 이야기");
     await page.getByTestId("easy-comic-assemble-btn").click();
     await page.getByTestId("easy-comic-panel-2").getByRole("button", { name: "2번 컷 선택", exact: true }).click();
     await page.getByLabel("선택한 컷 대사 입력", { exact: true }).fill(DIALOGUE);
+    // 편집 판은 대사·인물·배경·효과·점검 가운데 하나씩 보여 준다.
+    await page.getByRole("button", { name: "효과", exact: true }).click();
     const effects = page.getByTestId("easy-comic-effects-disclosure"); await effects.locator("summary").click();
     await effects.getByLabel("컷 하단 장면 메모", { exact: true }).fill(CAPTION);
+    await page.getByRole("button", { name: "인물", exact: true }).click();
     const cast = page.getByTestId("easy-comic-character-customizer"); await cast.locator("summary").click();
     await cast.getByLabel("캐릭터 이름", { exact: true }).fill(CHARACTER);
-    await page.getByRole("button", { name: "지금 저장", exact: true }).click(); await comicReady(page);
+    await saveNow(page);
     await expect.poll(async () => (await project(page, projectId)).project.panels[SOURCE_PANEL_INDEX].bubble.text).toBe(DIALOGUE);
     const before = await project(page, projectId);
     expect(before.project.panels[SOURCE_PANEL_INDEX].bubble.text).toBe(DIALOGUE);
@@ -261,11 +278,15 @@ test("쉬운 웹툰의 저장·컷 원고 왕복·재열기에서 픽셀과 원�
     const sourcePanel = before.project.panels[SOURCE_PANEL_INDEX];
 
     // 두 번째 작품을 실제 UI로 만들고 원작을 다시 열어 ID 충돌과 덮어쓰기를 확인한다.
-    await page.getByRole("button", { name: "새 작품", exact: true }).click(); await comicReady(page);
+    await withLibrary(page, (library) => library.getByRole("button", { name: "새 작품", exact: true }).click());
     await expect.poll(async () => (await projects(page)).length).toBe(2);
     await expect(page).toHaveURL(/\/studio\/easy-comic\?project=[a-f0-9-]{36}$/u);
     const secondId = new URL(page.url()).searchParams.get("project"); expect(secondId).toBeTruthy(); expect(secondId).not.toBe(projectId);
-    await page.getByRole("combobox", { name: "저장한 작품 열기", exact: true }).selectOption(projectId);
+    const openSaved = (id: string) => withLibrary(page, async (library) => {
+      await library.getByRole("combobox", { name: "저장한 작품 열기", exact: true }).selectOption(id);
+      await expect(page).toHaveURL(new RegExp("[?&]project=" + id + "(?:&|$)", "u"));
+    });
+    await openSaved(projectId);
     await comicReady(page);
     await expect(page).toHaveURL(new RegExp("[?&]project=" + projectId + "(?:&|$)", "u"));
     await page.reload({ waitUntil: "domcontentloaded" }); await comicReady(page);
@@ -337,12 +358,11 @@ test("쉬운 웹툰의 저장·컷 원고 왕복·재열기에서 픽셀과 원�
     expect((await project(page, projectId)).project).toEqual(before.project);
     // 반환 직후 다른 작품을 둘러봐도 첫 작품의 그림과 원래 판본을 잃지 않아야 한다.
     if (!secondId) throw new Error("다른 작품을 찾을 수 없어요.");
-    const library = page.getByRole("combobox", { name: "저장한 작품 열기", exact: true });
-    await library.selectOption(secondId);
+    await openSaved(secondId);
     await expect(page).toHaveURL(new RegExp("[?&]project=" + secondId + "(?:&|$)", "u"));
     await comicReady(page);
     await expect(page.getByTestId("easy-comic-incoming-artwork")).toHaveCount(0);
-    await library.selectOption(projectId);
+    await openSaved(projectId);
     await expect(page).toHaveURL(new RegExp("[?&]project=" + projectId + "(?:&|$)", "u"));
     await comicReady(page);
     await expect(page.getByTestId("easy-comic-incoming-artwork")).toBeVisible();
@@ -366,6 +386,7 @@ test("쉬운 웹툰의 저장·컷 원고 왕복·재열기에서 픽셀과 원�
     expect((await asset(page, returnedAsset.id)).base64).toBe(returnedAsset.base64);
     expect(await artwork(page, documentId)).toEqual(edited); expect(await artwork(page)).toEqual(untouchedDefault);
     await expect(page.getByTestId("easy-comic-apply-artwork")).toHaveCount(0);
+    await page.getByTestId("easy-comic-panel-2").getByRole("button", { name: "2번 컷 선택", exact: true }).click();
     await expect(page.getByLabel("선택한 컷 대사 입력", { exact: true })).toHaveValue(DIALOGUE);
 
     await imageReady(page.getByTestId("easy-comic-panel-2").getByRole("img"));
@@ -378,7 +399,11 @@ test("쉬운 웹툰의 저장·컷 원고 왕복·재열기에서 픽셀과 원�
     expect(rendered.images).toEqual([resultUrl]); expect(rendered.bubbles).toBe(1); expect(rendered.dialogue).toBe(DIALOGUE);
 
     // 실제 다운로드에도 bytes가 포함돼 재열기만 가능한 참조 JSON으로 축소되지 않는다.
-    const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "JSON 저장", exact: true }).click()]);
+    await page.locator("main .scene-head__more").click();
+    await page.locator(".more-menu__item").filter({ hasText: /^내보내기$/u }).click();
+    const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("dialog").getByRole("button", { name: "JSON 저장", exact: true }).click()]);
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
     expect(await download.failure()).toBeNull();
     const portable = z.object({ schema: z.literal("toonstudio.easy-comic"), schemaVersion: z.literal(2), project: savedEasyComicProjectSchema.shape.project,
       assets: z.array(z.object({ id: z.string(), dataUrl: z.string() })) }).parse(JSON.parse((await downloadBytes(download)).toString("utf8")));

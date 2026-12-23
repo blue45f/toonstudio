@@ -44,6 +44,7 @@ import {
   getPoseBoneRotation,
   ZERO_ROTATION,
 } from "./studio-vrm-poser-utils";
+import { restingStudioVrmAuthoredFinger } from "./studio-vrm-rendered-fingers";
 import {
   WARDROBE_SLOTS,
   WARDROBE_SLOT_LABELS,
@@ -140,6 +141,7 @@ export function StudioVrmPoserPanelBodyB({ h }: { h: StudioVrmPoserHost }) {
     handleStraightenUpperBody,
     handleNaturalizePose,
     handleGroundAndBalancePose,
+    jointHandleStatus,
     togglePoseBoneLock,
     handleBoneRotationChange,
     handleYOffsetChange,
@@ -785,6 +787,10 @@ export function StudioVrmPoserPanelBodyB({ h }: { h: StudioVrmPoserHost }) {
                       <PersonStanding className="size-3.5" aria-hidden />
                       발 접지·균형 맞춤
                     </button>
+                    {/* 같은 말을 관절 핸들 카드가 소리로 읽지만 그 카드는 화면 밖이다. 누른 자리에서 눈으로도 보게 한다. */}
+                    {jointHandleStatus ? (
+                      <p className="col-span-2 px-1 text-xs leading-relaxed text-fg-2" aria-hidden="true">{jointHandleStatus}</p>
+                    ) : null}
                     <button
                       type="button"
                       disabled={!vrm}
@@ -839,7 +845,7 @@ export function StudioVrmPoserPanelBodyB({ h }: { h: StudioVrmPoserHost }) {
                       const label = BONE_LABELS[boneName] || boneName;
                       const isFinger = POSER_FINGER_BONES.includes(boneName);
                       const rot = isFinger
-                        ? (fingerEdits[boneName] || [0, 0, 0])
+                        ? fingerEdits[boneName] ?? (vrm ? restingStudioVrmAuthoredFinger(vrm, boneName) : ZERO_ROTATION)
                         : getPoseBoneRotation(customBones[boneName]);
                       const [xRad, yRad, zRad] = rot as [number, number, number];
                       const xDeg = Math.round(THREE.MathUtils.radToDeg(xRad));
@@ -977,8 +983,8 @@ export function StudioVrmPoserPanelBodyB({ h }: { h: StudioVrmPoserHost }) {
                     </span>
                     <input
                       type="range"
-                      min="-0.30"
-                      max="0.30"
+                      min="-1.20"
+                      max="0.60"
                       step="0.01"
                       aria-label="캐릭터 높이 조정 (Y-Offset)"
                       value={customYOffset}

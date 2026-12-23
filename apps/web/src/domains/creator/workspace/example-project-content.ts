@@ -29,7 +29,29 @@ export const EXAMPLE_EDITOR_HREF =
   `/studio/p/${EXAMPLE_PROJECT_ID}/d/${EXAMPLE_DOCUMENT_ID}?workspace=comic`;
 
 const INK = "#22252d";
-const PAPER = "#fdf6ec";
+
+/**
+ * 예제 컷 그림. 다른 컷으로 바꿀 때는 여기만 고친다(위쪽 1/4이 빈 하늘인 그림이어야 한다).
+ * `sky`는 구름 자리의 하늘색이다. 지우개는 색판까지 지우므로, 컷 바탕이 같은 색이어야
+ * 구름을 지운 자리가 하늘로 이어지고 그림이 늦게 와도 빈 종이로 보이지 않는다.
+ */
+const EXAMPLE_CUT = { file: "first-panel", sky: "#f1d4a8" } as const;
+const EXAMPLE_FRAME_BORDER = 4;
+const EXAMPLE_ART_BASE = "/assets/studio/samples";
+
+function artLayer(id: string, name: string, layer: "colour" | "ink"): El {
+  return {
+    id,
+    type: "image",
+    name,
+    src: `${EXAMPLE_ART_BASE}/${EXAMPLE_CUT.file}-${layer}.webp`,
+    x: 40,
+    y: 40,
+    width: STUDIO_CANVAS_WIDTH - 80,
+    height: EXAMPLE_PAGE_CANVAS_H - 80,
+    rotation: 0,
+  };
+}
 
 function inkStroke(
   id: string,
@@ -70,8 +92,11 @@ function colourShape(
 }
 
 /**
- * 선화(프리핸드 먹선)·채색(채워진 도형)·말풍선(대사)이 한 페이지에 함께 든 예제 페이지.
- * 요소 순서는 곧 z 순서다: 컷 틀 → 채색 → 선화 → 말풍선 → 안내 문구.
+ * 선화·채색·말풍선(대사)이 한 페이지에 함께 든 예제 페이지.
+ * 인물과 배경은 색판·먹선 그림 두 장이고, 하늘의 해·구름·새는 바로 지우고 색을 바꿀 수
+ * 있는 진짜 도형과 펜 획이다(여정의 "선화 한 획"·"채색 한 곳" 단계가 이것을 쓴다).
+ * 요소 순서는 곧 z 순서다: 컷 틀 → 채색·선화 그림 → 해·구름·새 → 말풍선 → 안내 문구.
+ * 고칠 도형이 먹선 그림보다 앞에 있어야 눌렀을 때 그림 대신 도형이 잡힌다.
  * 모든 좌표는 캔버스(720×1200) 안에 들어간다.
  */
 export function buildExampleProjectPage(): PageState {
@@ -80,43 +105,32 @@ export function buildExampleProjectPage(): PageState {
       id: "example-panel-1",
       type: "frame",
       name: "컷 틀",
-      x: 40,
-      y: 40,
-      width: STUDIO_CANVAS_WIDTH - 80,
-      height: EXAMPLE_PAGE_CANVAS_H - 80,
-      bgColor: PAPER,
+      x: 40 - EXAMPLE_FRAME_BORDER,
+      y: 40 - EXAMPLE_FRAME_BORDER,
+      width: STUDIO_CANVAS_WIDTH - 80 + EXAMPLE_FRAME_BORDER * 2,
+      height: EXAMPLE_PAGE_CANVAS_H - 80 + EXAMPLE_FRAME_BORDER * 2,
+      bgColor: EXAMPLE_CUT.sky,
       stroke: INK,
-      strokeWidth: 2,
+      strokeWidth: EXAMPLE_FRAME_BORDER * 2,
     },
-    colourShape("example-colour-sky", "채색 · 저녁 노을 하늘", "rect", [40, 40, 680, 740], "#f7dfc2"),
-    colourShape("example-colour-sun", "채색 · 따뜻한 햇살", "ellipse", [428, 126, 616, 314], "#f3c57a"),
-    colourShape("example-colour-city", "채색 · 원경 스카이라인", "rect", [40, 620, 680, 920], "#c8d0de"),
-    colourShape("example-colour-hill", "채색 · 난간과 바닥", "rect", [40, 880, 680, 1160], "#8da89b"),
-    colourShape("example-colour-hair-back", "채색 · 뒷머리 실루엣", "ellipse", [232, 326, 488, 602], "#2d2633"),
-    colourShape("example-colour-coat", "채색 · 재킷", "rect", [232, 600, 488, 924], "#364f6b"),
-    colourShape("example-colour-shirt", "채색 · 셔츠 깃", "rect", [318, 578, 402, 742], "#f4f6fa"),
-    colourShape("example-colour-scarf", "채색 · 포인트 스카프", "rect", [296, 560, 424, 618], "#d95d56"),
-    colourShape("example-colour-face", "채색 · 인물 얼굴", "ellipse", [272, 368, 448, 566], "#ffe0cb"),
-    inkStroke("example-ink-horizon", "선화 · 난간 수평선", [40, 880, 680, 880], 4),
-    inkStroke("example-ink-building-l", "선화 · 건물 왼편", [54, 640, 186, 640, 186, 880], 3),
-    inkStroke("example-ink-building-r", "선화 · 건물 오른편", [524, 580, 668, 580, 668, 880], 3),
-    inkStroke("example-ink-hair-l", "선화 · 왼옆머리 흐름", [254, 520, 260, 392, 316, 338, 368, 328], 6),
-    inkStroke("example-ink-hair-r", "선화 · 오른옆머리 흐름", [466, 520, 460, 392, 404, 338, 356, 328], 6),
-    inkStroke("example-ink-bangs", "선화 · 앞머리 갈래", [276, 426, 316, 456, 358, 412, 402, 458, 444, 424], 5),
-    inkStroke("example-ink-jaw", "선화 · 턱선 윤곽", [282, 476, 304, 544, 360, 572, 416, 544, 438, 476], 5),
-    inkStroke("example-ink-eye-left", "선화 · 왼쪽 눈 속눈썹", [304, 466, 326, 454, 344, 464], 5),
-    inkStroke("example-ink-eye-right", "선화 · 오른쪽 눈 속눈썹", [376, 464, 394, 454, 416, 466], 5),
-    inkStroke("example-ink-smile", "선화 · 입", [340, 514, 360, 524, 380, 514], 4),
-    inkStroke("example-ink-coat-l", "선화 · 왼쪽 옷깃과 어깨", [214, 924, 232, 628, 304, 594, 344, 676], 5),
-    inkStroke("example-ink-coat-r", "선화 · 오른쪽 옷깃과 어깨", [506, 924, 488, 628, 416, 594, 376, 676], 5),
+    artLayer("example-colour-art", "채색 · 인물과 배경", "colour"),
+    artLayer("example-ink-art", "선화 · 인물과 배경", "ink"),
+    colourShape("example-colour-sun", "채색 · 해", "ellipse", [556, 204, 648, 296], "#f2793d"),
+    inkStroke("example-ink-cloud-1", "선화 · 구름", [
+      432, 172, 420, 160, 424, 144, 442, 138, 458, 144, 462, 122, 484, 106, 510, 108,
+      526, 126, 526, 138, 540, 122, 564, 124, 576, 140, 572, 154, 592, 152, 602, 164, 592, 174,
+    ], 5),
+    inkStroke("example-ink-cloud-2", "선화 · 구름 밑줄", [454, 186, 510, 190, 570, 186], 4),
+    inkStroke("example-ink-bird-1", "선화 · 새 1", [440, 254, 452, 242, 462, 252, 474, 242, 486, 254], 4),
+    inkStroke("example-ink-bird-2", "선화 · 새 2", [474, 294, 483, 285, 491, 293, 500, 285, 509, 294], 4),
     {
       id: "example-bubble-1",
       type: "bubble",
       variant: "speech",
       name: "말풍선 · 첫 대사",
       text: "안녕! 여기가 내 첫 컷이야.",
-      x: 64,
-      y: 84,
+      x: 72,
+      y: 92,
       width: 316,
       height: 118,
       fill: "#ffffff",
@@ -135,9 +149,9 @@ export function buildExampleProjectPage(): PageState {
       name: "안내 문구",
       text: "예제예요. 지우고, 칠하고, 대사를 바꿔 보세요.",
       x: 70,
-      y: 1088,
+      y: 1168,
       width: 580,
-      fontSize: 25,
+      fontSize: 20,
       fill: "#3f5540",
       rotation: 0,
       align: "center",
@@ -191,16 +205,16 @@ export function exampleJourneySteps(editorHref: string = EXAMPLE_EDITOR_HREF): r
       id: "touch-lineart",
       titleKo: "선화 한 획 지우고 다시 긋기",
       titleEn: "Erase one line and redraw it",
-      hintKo: "지우개로 머리카락 획 하나를 지우고 펜으로 다시 그어 보세요.",
-      hintEn: "Erase one hair stroke and draw it again with the pen.",
+      hintKo: "하늘의 구름 획 하나를 지우고 펜으로 다시 그어 보세요.",
+      hintEn: "Erase one cloud line in the sky and draw it again with the pen.",
       href: editorHref,
     },
     {
       id: "change-colour",
       titleKo: "채색 한 곳 색 바꾸기",
       titleEn: "Change one colour",
-      hintKo: "코트나 해의 색을 골라 다른 색으로 칠해 보세요.",
-      hintEn: "Pick the coat or the sun and repaint it in another colour.",
+      hintKo: "하늘의 해를 골라 다른 색으로 바꿔 보세요.",
+      hintEn: "Pick the sun in the sky and change it to another colour.",
       href: editorHref,
     },
     {

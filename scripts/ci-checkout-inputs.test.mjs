@@ -233,22 +233,26 @@ test("Creative 화면은 실제 공간 배경 PNG만 최초 체크아웃하고 �
   }
 });
 
-test("3D 작업의 목록에는 중복과 동적 경로를 허용하지 않고 다른 작업에 전달하지 않는다", () => {
-  const file = "/apps/web/public/assets/3d/webtoon-scenes/mint-mobile.glb";
-  const sample = [
-    "    env:", "      STUDIO_STAGE_PATHS: |-", "        " + file,
-    "    steps:", "      - name: 입력 확인", "        with:",
-    "          sparse-checkout: |", "            /*", "            !/apps/web/public/assets/",
-    "            ${{ matrix.shard == 'studio-3d' && env.STUDIO_STAGE_PATHS || '' }}", "",
-  ].join("\n");
-  assert.deepEqual(sparsePatterns(sample, { shard: "studio-3d" }), ["/*", "!/apps/web/public/assets/", file]);
-  assert.deepEqual(sparsePatterns(sample, { shard: "product" }), ["/*", "!/apps/web/public/assets/"]);
-  for (const change of [
-    sample.replace(file, file + "\n        " + file),
-    sample.replace(file, "${{ inputs.extra }}"),
-    sample.replace("studio-3d", "product"),
-    sample.replace("env.STUDIO_STAGE_PATHS", "env.OTHER_PATHS"),
-  ]) assert.throws(() => sparsePatterns(change), { code: "ERR_ASSERTION" });
+test("3D·캐릭터 작업의 목록에는 중복과 동적 경로를 허용하지 않고 다른 작업에 전달하지 않는다", () => {
+  for (const [name, shard, file] of [
+    ["STUDIO_STAGE_PATHS", "studio-3d", "/apps/web/public/assets/3d/webtoon-scenes/mint-mobile.glb"],
+    ["STUDIO_CHARACTER_PATHS", "studio-character", "/apps/web/public/vrm/Teddy.vrm"],
+  ]) {
+    const sample = [
+      "    env:", `      ${name}: |-`, "        " + file,
+      "    steps:", "      - name: 입력 확인", "        with:",
+      "          sparse-checkout: |", "            /*", "            !/apps/web/public/assets/",
+      `            \${{ matrix.shard == '${shard}' && env.${name} || '' }}`, "",
+    ].join("\n");
+    assert.deepEqual(sparsePatterns(sample, { shard }), ["/*", "!/apps/web/public/assets/", file]);
+    assert.deepEqual(sparsePatterns(sample, { shard: "product" }), ["/*", "!/apps/web/public/assets/"]);
+    for (const change of [
+      sample.replace(file, file + "\n        " + file),
+      sample.replace(file, "${{ inputs.extra }}"),
+      sample.replace(shard, "product"),
+      sample.replace(`env.${name}`, "env.OTHER_PATHS"),
+    ]) assert.throws(() => sparsePatterns(change), { code: "ERR_ASSERTION" }, name);
+  }
 });
 
 test("3D 인물 매니페스트는 공통 입력이고 실제 장면 모델과 미리보기는 3D 회귀와 세션 PR에서 복원한다", async () => {

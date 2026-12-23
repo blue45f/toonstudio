@@ -228,6 +228,8 @@ export function AccessibleTooltipLayer(): ReactElement | null {
 
   useEffect(() => {
     let hoveredTarget: HTMLElement | null = null;
+    // 방금 누른 단추. 누르면 아이콘이 바뀌며 진입 사건이 다시 오므로, 벗어날 때까지 설명을 또 띄우지 않는다.
+    let pressedTarget: HTMLElement | null = null;
     let focusedTarget: HTMLElement | null = null;
     let bubbleHovered = false;
     let touchHoldTimer = 0;
@@ -413,7 +415,7 @@ export function AccessibleTooltipLayer(): ReactElement | null {
       const source = sourceForEventTarget(event.target);
       const current = activeRef.current;
       if (source) {
-        if (pointerFocusSuppressedTarget === source.target) return;
+        if (pointerFocusSuppressedTarget === source.target || pressedTarget === source.target) return;
         hoveredTarget = source.target;
         scheduleOpen(source, false);
         return;
@@ -443,6 +445,7 @@ export function AccessibleTooltipLayer(): ReactElement | null {
       if (!currentTarget) return;
       if (isInsideTarget(currentTarget, event.relatedTarget)) return;
       if (hoveredTarget === currentTarget) hoveredTarget = null;
+      if (pressedTarget === currentTarget) pressedTarget = null;
       if (pointerFocusSuppressedTarget === currentTarget) {
         clearPointerFocusSuppression();
       }
@@ -571,6 +574,7 @@ export function AccessibleTooltipLayer(): ReactElement | null {
       // Pointer/focus tooltips are descriptive, not interactive popovers. Once a normal control
       // click commits an action, close immediately so the old help bubble cannot cover the modal
       // or sheet that the action just opened.
+      if (event.detail > 0) pressedTarget = sourceForEventTarget(event.target)?.target ?? null;
       close(true);
     }
 

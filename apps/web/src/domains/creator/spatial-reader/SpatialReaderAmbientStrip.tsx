@@ -7,6 +7,7 @@ import {
   STUDIO_CRAFT_AUDIOVISUAL_PRESETS_6,
 } from "@/shared/audio/studio-craft-visual-packs";
 import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
+import { PageExtra } from "@/shared/components/scene/PageExtras";
 import { useI18n } from "@/shared/lib/i18n";
 
 export interface SpatialReaderAmbientStripProps {
@@ -187,63 +188,65 @@ export function SpatialReaderAmbientStrip({
         </div>
       </AtelierPageVisualHero>
 
-      {activeAudioId === "ambient" ? (
-        <div
-          data-testid="spatial-ambient-audio-deck"
-          className="mt-3 rounded-2xl border border-line bg-card p-3"
-        >
-          <p className="mb-2 text-xs font-semibold text-fg">
-            {pick(SPATIAL_AMBIENT_PRESET.audioLabelKo, SPATIAL_AMBIENT_PRESET.audioLabelEn)}
-          </p>
-          <audio
-            data-testid="spatial-ambient-audio-player"
-            src={SPATIAL_AMBIENT_PRESET.audioSrc}
-            controls
-            preload="none"
-            className="w-full"
-            aria-label={pick(
-              SPATIAL_AMBIENT_PRESET.audioLabelKo,
-              SPATIAL_AMBIENT_PRESET.audioLabelEn,
-            )}
+      <PageExtra>
+        {activeAudioId === "ambient" ? (
+          <div
+            data-testid="spatial-ambient-audio-deck"
+            className="mt-3 rounded-2xl border border-line bg-card p-3"
           >
-            <track
-              kind="captions"
-              src={EMPTY_VTT_DATA_URI}
-              srcLang={ko ? "ko" : "en"}
-              label={pick(
+            <p className="mb-2 text-xs font-semibold text-fg">
+              {pick(SPATIAL_AMBIENT_PRESET.audioLabelKo, SPATIAL_AMBIENT_PRESET.audioLabelEn)}
+            </p>
+            <audio
+              data-testid="spatial-ambient-audio-player"
+              src={SPATIAL_AMBIENT_PRESET.audioSrc}
+              controls
+              preload="none"
+              className="w-full"
+              aria-label={pick(
                 SPATIAL_AMBIENT_PRESET.audioLabelKo,
                 SPATIAL_AMBIENT_PRESET.audioLabelEn,
               )}
-            />
-          </audio>
-        </div>
-      ) : null}
+            >
+              <track
+                kind="captions"
+                src={EMPTY_VTT_DATA_URI}
+                srcLang={ko ? "ko" : "en"}
+                label={pick(
+                  SPATIAL_AMBIENT_PRESET.audioLabelKo,
+                  SPATIAL_AMBIENT_PRESET.audioLabelEn,
+                )}
+              />
+            </audio>
+          </div>
+        ) : null}
 
-      {activeAudioId === "guide" ? (
-        <div
-          data-testid="spatial-guide-audio-deck"
-          className="mt-3 rounded-2xl border border-line bg-card p-3"
-        >
-          <p className="mb-2 text-xs font-semibold text-fg">
-            {pick(SPATIAL_AUDIO_GUIDE.titleKo, SPATIAL_AUDIO_GUIDE.titleEn)}
-          </p>
-          <audio
-            data-testid="spatial-guide-audio-player"
-            src={SPATIAL_AUDIO_GUIDE.src}
-            controls
-            preload="none"
-            className="w-full"
-            aria-label={pick(SPATIAL_AUDIO_GUIDE.titleKo, SPATIAL_AUDIO_GUIDE.titleEn)}
+        {activeAudioId === "guide" ? (
+          <div
+            data-testid="spatial-guide-audio-deck"
+            className="mt-3 rounded-2xl border border-line bg-card p-3"
           >
-            <track
-              kind="captions"
-              src={SPATIAL_AUDIO_GUIDE.captionsSrc}
-              srcLang={ko ? "ko" : "en"}
-              label={pick(SPATIAL_AUDIO_GUIDE.titleKo, SPATIAL_AUDIO_GUIDE.titleEn)}
-            />
-          </audio>
-        </div>
-      ) : null}
+            <p className="mb-2 text-xs font-semibold text-fg">
+              {pick(SPATIAL_AUDIO_GUIDE.titleKo, SPATIAL_AUDIO_GUIDE.titleEn)}
+            </p>
+            <audio
+              data-testid="spatial-guide-audio-player"
+              src={SPATIAL_AUDIO_GUIDE.src}
+              controls
+              preload="none"
+              className="w-full"
+              aria-label={pick(SPATIAL_AUDIO_GUIDE.titleKo, SPATIAL_AUDIO_GUIDE.titleEn)}
+            >
+              <track
+                kind="captions"
+                src={SPATIAL_AUDIO_GUIDE.captionsSrc}
+                srcLang={ko ? "ko" : "en"}
+                label={pick(SPATIAL_AUDIO_GUIDE.titleKo, SPATIAL_AUDIO_GUIDE.titleEn)}
+              />
+            </audio>
+          </div>
+        ) : null}
+      </PageExtra>
     </div>
   );
 }

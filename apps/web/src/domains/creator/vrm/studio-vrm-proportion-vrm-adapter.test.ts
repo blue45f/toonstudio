@@ -68,6 +68,26 @@ describe("three-vrm proportion adapter", () => {
     expect(scene.children.filter((child) => child === after)).toHaveLength(1);
   });
 
+  it("returns constrained helper bones to their authored rotation before their rest is captured again", () => {
+    const { constraintInit, vrm } = createRig();
+    const helper = new THREE.Object3D();
+    helper.quaternion.setFromEuler(new THREE.Euler(0.2, 0, 0));
+    const authored = helper.quaternion.clone();
+    Object.assign(vrm.nodeConstraintManager!, { constraints: new Set([{ destination: helper, source: new THREE.Object3D() }]) });
+    const captured: THREE.Quaternion[] = [];
+    constraintInit.mockImplementation(() => { captured.push(helper.quaternion.clone()); });
+    const adapter = createStudioVrmProportionVrmAdapter({ vrm, getCurrentModelGeneration: () => 1, reapplyAuthoredPose: () => true });
+
+    for (let apply = 0; apply < 2; apply += 1) {
+      helper.rotateX(1); // the authored pose turns the helper along with the bone it follows
+      adapter.resetNormalizedPoseAndSyncRawRest();
+      adapter.setNodeConstraintInitState?.();
+    }
+
+    expect(captured).toHaveLength(2);
+    for (const rest of captured) expect(rest.angleTo(authored)).toBeCloseTo(0, 5);
+  });
+
   it("measures a finite model-local head length from rest eyes with a bounded fallback", () => {
     const { vrm } = createRig();
     const receipt = measureStudioVrmProportionHeadLength(vrm);

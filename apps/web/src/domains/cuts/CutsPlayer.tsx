@@ -7,18 +7,19 @@
  * 감정 템포 프리셋·배속·시네마 프레임·샷 점프·재생/일시정지를 지원한다.
  */
 
-import { Pause, Play, Volume2, VolumeX } from "lucide-react";
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { Play, Volume2, VolumeX } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent, ReactNode } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
-import { shotIndexAt } from "./cuts-clip-builder";
+import { kenBurnsKeyframes, shotIndexAt } from "./cuts-clip-builder";
 import {
   getCutsRhythmPreset,
   type CutsPlaybackRate,
   type CutsRhythmPresetId,
 } from "./cuts-rhythm-director";
-import type { CutsClip, CutsShot, KenBurnsMove } from "./cuts-types";
+import type { CutsClip, CutsShot } from "./cuts-types";
 import { useCutsNarration } from "./use-cuts-narration";
 
 import "./cuts.css";
@@ -56,15 +57,6 @@ function resolveMotionProfile(
     default:
       return { amplitude: 1, easing: presetEasing, rateFactor: 1 };
   }
-}
-
-function kenBurnsKeyframes(move: KenBurnsMove, amplitude = 1): Keyframe[] {
-  const scaleDelta = (move.to.scale - move.from.scale) * amplitude;
-  const xDelta = (move.to.x - move.from.x) * amplitude;
-  const yDelta = (move.to.y - move.from.y) * amplitude;
-  const from = `scale(${move.from.scale}) translate(${move.from.x}%, ${move.from.y}%)`;
-  const to = `scale(${(move.from.scale + scaleDelta).toFixed(3)}) translate(${(move.from.x + xDelta).toFixed(2)}%, ${(move.from.y + yDelta).toFixed(2)}%)`;
-  return [{ transform: from }, { transform: to }];
 }
 
 function prefersReducedMotion(): boolean {
@@ -168,6 +160,24 @@ export function CutsPlayer({
     [clip.shots],
   );
 
+  // 구간 막대는 고르개 하나다. 누른 자리의 컷으로 가고, 좌우 화살표로 한 컷씩 넘긴다.
+  const jumpToPointer = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const box = event.currentTarget.getBoundingClientRect();
+    if (box.width <= 0) return;
+    const ratio = (event.clientX - box.left) / box.width;
+    jumpToShot(Math.min(clip.shots.length - 1, Math.max(0, Math.floor(ratio * clip.shots.length))));
+  };
+  const handleSegmentKey = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+    const last = clip.shots.length - 1;
+    const next = event.key === "ArrowRight" ? Math.min(last, shotIndex + 1)
+      : event.key === "ArrowLeft" ? Math.max(0, shotIndex - 1)
+        : event.key === "Home" ? 0
+          : event.key === "End" ? last : null;
+    if (next === null) return;
+    event.preventDefault();
+    jumpToShot(next);
+  };
+
   useEffect(() => {
     if (!jumpRequest) return;
     jumpToShot(jumpRequest.shotIndex);
@@ -253,11 +263,24 @@ export function CutsPlayer({
       <span className="cuts-player__letterbox-bottom" aria-hidden="true" />
       {overlay}
 
-      {clip.shots.length > 1 ? (
+      {active && clip.shots.length > 1 ? (
         <div
           className="cuts-player__segments"
-          role="group"
-          aria-label={t("컷별 구간 이동", "Jump between shots")}
+          role="slider"
+          tabIndex={0}
+          aria-label={t("컷 고르기", "Pick a shot")}
+          aria-valuemin={1}
+          aria-valuemax={clip.shots.length}
+          aria-valuenow={shotIndex + 1}
+          aria-valuetext={t(`컷 ${shotIndex + 1}: ${shot?.caption ?? ""}`, `Shot ${shotIndex + 1}: ${shot?.caption ?? ""}`)}
+          onPointerDown={(event) => {
+            event.currentTarget.setPointerCapture?.(event.pointerId);
+            jumpToPointer(event);
+          }}
+          onPointerMove={(event) => {
+            if (event.currentTarget.hasPointerCapture?.(event.pointerId)) jumpToPointer(event);
+          }}
+          onKeyDown={handleSegmentKey}
         >
           {clip.shots.map((candidate, index) => {
             const fillRatio =
@@ -269,24 +292,9 @@ export function CutsPlayer({
                     ? Math.max(0, Math.min(1, (positionMs - candidate.startMs) / candidate.durationMs))
                     : 0;
             return (
-              <button
-                key={candidate.id}
-                type="button"
-                className="cuts-player__segment-btn"
-                onClick={() => jumpToShot(index)}
-                aria-current={index === shotIndex ? "true" : undefined}
-                aria-label={t(
-                  `컷 ${index + 1}로 이동: ${candidate.caption}`,
-                  `Jump to shot ${index + 1}: ${candidate.caption}`,
-                )}
-              >
-                <span className="cuts-player__segment-track" aria-hidden="true">
-                  <span
-                    className="cuts-player__segment-fill"
-                    style={{ transform: `scaleX(${fillRatio})` }}
-                  />
-                </span>
-              </button>
+              <span key={candidate.id} className="cuts-player__segment-track" aria-hidden="true">
+                <span className="cuts-player__segment-fill" style={{ transform: `scaleX(${fillRatio})` }} />
+              </span>
             );
           })}
         </div>
@@ -303,25 +311,29 @@ export function CutsPlayer({
         <div className="cuts-player__progress-bar" style={{ width: `${progress * 100}%` }} />
       </div>
 
-      <button
-        type="button"
-        className="cuts-player__play-toggle"
-        onClick={() => setPaused((value) => !value)}
-        aria-pressed={paused}
-        aria-label={paused ? t("다시 재생", "Resume playback") : t("일시정지", "Pause playback")}
-      >
-        {paused ? <Play size={18} aria-hidden="true" /> : <Pause size={18} aria-hidden="true" />}
-      </button>
-
-      <button
-        type="button"
-        className="cuts-player__mute"
-        onClick={onToggleMute}
-        aria-pressed={!muted}
-        aria-label={muted ? t("소리 켜기", "Unmute") : t("음소거", "Mute")}
-      >
-        {muted ? <VolumeX size={20} aria-hidden="true" /> : <Volume2 size={20} aria-hidden="true" />}
-      </button>
+      {/* 그림 전체가 멈춤·재생 단추다. 멈췄을 때만 표시가 뜬다. 지나친 클립과 다음 클립에는 조작을 두지 않는다. */}
+      {active ? (
+        <>
+          <button
+            type="button"
+            className="cuts-player__play-toggle"
+            onClick={() => setPaused((value) => !value)}
+            aria-pressed={paused}
+            aria-label={paused ? t("다시 재생", "Resume playback") : t("일시정지", "Pause playback")}
+          >
+            {paused ? <span className="cuts-player__play-mark"><Play size={28} fill="currentColor" aria-hidden="true" /></span> : null}
+          </button>
+          <button
+            type="button"
+            className="cuts-player__mute"
+            onClick={onToggleMute}
+            aria-pressed={!muted}
+            aria-label={muted ? t("소리 켜기", "Unmute") : t("음소거", "Mute")}
+          >
+            {muted ? <VolumeX size={20} aria-hidden="true" /> : <Volume2 size={20} aria-hidden="true" />}
+          </button>
+        </>
+      ) : null}
     </div>
   );
 }

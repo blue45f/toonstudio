@@ -7,6 +7,7 @@ import { useCallback, useEffect, useState, type Dispatch, type SetStateAction } 
 import { ActionableEmptyState } from "./ActionableEmptyState";
 import { METRICS } from "./compare-view-constants";
 import { Picker } from "./compare-view-picker";
+import { LoadErrorLine } from "./feedback/load-error-line";
 import { GenreChip } from "./ui/chip";
 import { GenreSpectrum } from "./ui/spectrum-bar";
 
@@ -85,12 +86,15 @@ export function CompareView({
   focusLens = "retention-completion",
   focusCohort = "ep1-to-ep3",
   radarPreset,
+  onReadyChange,
 }: {
   initialA?: string;
   initialB?: string;
   focusLens?: CompareFocusLens;
   focusCohort?: CompareFocusCohort;
   radarPreset?: CompareRadarPreset;
+  /** 두 작품이 모두 채워졌는지 알린다. 비교 기준은 그때부터 뜻이 있다. */
+  onReadyChange?: (ready: boolean) => void;
 }) {
   const reduceMotion = useReducedMotion();
   const [loading, setLoading] = useState(true);
@@ -166,6 +170,12 @@ export function CompareView({
     };
   }, [initialA, initialB, pickA, pickB, attempt]);
 
+  const ready = Boolean(a && b);
+  const nothingLoaded = loadFailed && !a && !b;
+  useEffect(() => {
+    onReadyChange?.(ready);
+  }, [onReadyChange, ready]);
+
   const fillExamplePair = useCallback(() => {
     if (popularPair.length < 2) return;
     pickA(popularPair[0] ?? null);
@@ -203,32 +213,27 @@ export function CompareView({
       data-compare-focus-cohort={focusCohort}
       className="flex flex-col gap-8"
     >
+      {nothingLoaded ? (
+        <LoadErrorLine
+          title={restStatusText("rest.status.compare.loadFailed", "작품 목록을 불러오지 못했어요.")}
+          detail={restStatusText("rest.status.compare.loadFailedMessage", "네트워크 상태를 확인한 뒤 다시 시도해 주세요. 작품을 아직 고르지 않은 상태와는 다른, 불러오기 실패 상태예요.")}
+          onRetry={() => setAttempt((value) => value + 1)}
+        />
+      ) : null}
       <section aria-label={bi("비교할 작품 선택", "Choose works to compare")} className="grid min-w-0 grid-cols-1 items-start gap-3 sm:grid-cols-[1fr_auto_1fr] sm:gap-6">
         <Picker value={a} onPick={pickA} onClear={() => setA(null)} />
-        <div className="group mx-auto grid size-11 shrink-0 rotate-90 place-items-center rounded-full border border-accent/40 bg-accent-soft text-accent shadow-[0_0_12px_var(--color-accent-soft)] transition-[background-color,border-color,color,transform] duration-200 hover:scale-105 hover:bg-accent hover:text-on-accent motion-reduce:transition-none motion-reduce:transform-none sm:mx-0 sm:mt-16 sm:rotate-0 sm:hover:rotate-6">
+        <div className={cn("group mx-auto grid size-11 shrink-0 rotate-90 place-items-center rounded-full border border-accent/40 bg-accent-soft text-accent shadow-[0_0_12px_var(--color-accent-soft)] transition-[background-color,border-color,color,transform] duration-200 hover:scale-105 hover:bg-accent hover:text-on-accent motion-reduce:transition-none motion-reduce:transform-none sm:mx-0 sm:rotate-0 sm:hover:rotate-6", (a || b) && "sm:mt-16")}>
           <Swords size={18} aria-hidden="true" />
         </div>
         <Picker value={b} onPick={pickB} onClear={() => setB(null)} />
       </section>
 
-      {loadFailed && !a && !b ? (
-        <div role="alert" className="rounded-2xl border border-bad/40 bg-bad/10 p-5 text-center">
-          <p className="text-sm font-semibold text-fg">{restStatusText("rest.status.compare.loadFailed", "작품 목록을 불러오지 못했어요.")}</p>
-          <p className="mt-1 text-xs leading-5 text-fg-2">{restStatusText("rest.status.compare.loadFailedMessage", "네트워크 상태를 확인한 뒤 다시 시도해 주세요. 작품을 아직 고르지 않은 상태와는 다른, 불러오기 실패 상태예요.")}</p>
-          <button
-            type="button"
-            onClick={() => setAttempt((value) => value + 1)}
-            className="mt-4 min-h-11 rounded-xl bg-accent px-4 text-sm font-bold text-on-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-          >
-            {restStatusText("rest.status.common.retry", "다시 시도")}
-          </button>
-        </div>
-      ) : !a || !b ? (
+      {nothingLoaded || (a && b) ? null : (
         <ActionableEmptyState
           icon={Swords}
           art="search"
-          title={bi("두 작품을 골라 나란히 비교해 보세요", "Pick two titles to compare side by side")}
-          description={bi("위에서 작품 두 개를 선택하면 별점·조회·관심·완독률과 볼 수 있는 플랫폼까지 한 화면에서 맞대볼 수 있어요.", "Choose two titles above to compare ratings, views, interest, completion and where to read them on one screen.")}
+          title={bi("두 작품을 골라 비교해요", "Pick two titles to compare side by side")}
+          description={bi("별점·조회·완독률과 볼 수 있는 곳을 나란히 보여 줘요.", "See ratings, views, completion and where to read, side by side.")}
           primary={{ href: "/discover", label: bi("작품 찾으러 가기", "Find titles") }}
         >
           {popularPair.length >= 2 ? (
@@ -241,7 +246,7 @@ export function CompareView({
             </button>
           ) : null}
         </ActionableEmptyState>
-      ) : null}
+      )}
 
       {a && b && (
         <motion.div

@@ -139,23 +139,25 @@ describe("MarketFitLabPage", () => {
 
     render(<MemoryRouter><MarketFitLabPage /></MemoryRouter>);
 
-    expect(screen.getByRole("heading", { name: "제작 적합성 랩" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "소재 맞춤" })).toBeTruthy();
     expect(screen.getByTestId("market-fit-lab-guide")).toBeTruthy();
     expect(screen.getByTestId("market-fit-rea-benchmark-bar")).toBeTruthy();
     fireEvent.click(screen.getByTestId("market-fit-rea-preset-vrm-humanoid-rig"));
     expect(screen.getByTestId("market-fit-rea-benchmark-status").textContent).toContain("VRM 1.0 · Mixamo 52");
     expect(screen.getAllByTestId("fit-card").map((element) => element.textContent))
       .toEqual(["Ready", "Blocked"]);
-    expect(screen.getByRole("button", { name: /조건 일치 1/ })).toBeTruthy();
-    expect(screen.getByRole("button", { name: /차단 1/ })).toBeTruthy();
+    fireEvent.keyDown(screen.getByRole("button", { name: /전체 2/ }), { key: "Enter" });
+    expect(screen.getByRole("menuitemcheckbox", { name: /조건 일치 1/ })).toBeTruthy();
+    expect(screen.getByRole("menuitemcheckbox", { name: /차단 1/ })).toBeTruthy();
     expect(screen.getByText(/서버의 최신순 페이지 안에서 제작 적합성을 다시 계산해요/))
       .toBeTruthy();
 
-    fireEvent.click(screen.getByRole("button", { name: /차단 1/ }));
+    fireEvent.click(screen.getByRole("menuitemcheckbox", { name: /차단 1/ }));
     expect(screen.getAllByTestId("fit-card").map((element) => element.textContent))
       .toEqual(["Blocked"]);
 
-    fireEvent.click(screen.getByRole("button", { name: /전체 2/ }));
+    fireEvent.keyDown(screen.getByRole("button", { name: /차단 1/ }), { key: "Enter" });
+    fireEvent.click(screen.getByRole("menuitemcheckbox", { name: /전체 2/ }));
     fireEvent.change(screen.getByLabelText("불러온 마켓 결과 안에서 검색"), {
       target: { value: "ready" },
     });

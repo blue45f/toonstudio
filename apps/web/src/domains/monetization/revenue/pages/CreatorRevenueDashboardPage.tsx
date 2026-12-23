@@ -49,10 +49,7 @@ import { RevenueChart } from "../components/RevenueChart";
 import { CountUp } from "@/shared/components/count-up";
 import { PeriodDeltaBadge } from "../components/PeriodDeltaBadge";
 import { RevenueSpectrumBar } from "../components/RevenueSpectrumBar";
-import {
-  revenueSourceColor,
-  sharePercent,
-} from "../components/revenue-source-presentation";
+import { revenueSourceColor, sharePercent } from "../components/revenue-source-presentation";
 import { SettlementCard } from "../components/SettlementCard";
 import { PayoutDialog } from "../components/PayoutDialog";
 import { CreatorRevenueSimulatorPanel } from "../components/CreatorRevenueSimulatorPanel";
@@ -257,12 +254,12 @@ export function CreatorRevenueDashboardPage() {
 
   if (!authenticated || !summary) {
     return (
-      <Container className="py-10">
-        <SceneHead scene="shells" title={pickLang("수익", "Revenue")} titleId="revenue-title"
+      <Container className="py-4 sm:py-6">
+        <SceneHead scene="jars" size="strip" title={pickLang("수익", "Revenue")} titleId="revenue-title"
+          corner={<CreatorMonetizationNav current="/creator/revenue" />}
           action={{ label: pickLang("로그인", "Log in"), icon: LogIn, onSelect: () => requestAuthModalOpen({ reason: "protected-action", source: "creator-revenue", mode: "login" }) }} />
         <div className="mt-5">{revenueVisualHero}</div>
-        <SiteDisclosure title={pickLang("수익화 메뉴 · 정산 시뮬레이터", "Monetization menu and payout simulator")} className="mt-5">
-          <CreatorMonetizationNav current="/creator/revenue" />
+        <SiteDisclosure title={pickLang("정산 시뮬레이터", "Payout simulator")} className="mt-5">
           {reaPayoutBar}
         </SiteDisclosure>
       </Container>
@@ -307,8 +304,9 @@ export function CreatorRevenueDashboardPage() {
   };
 
   return (
-    <Container className="py-8">
-      <SceneHead scene="shells" size="strip" title={pickLang("수익", "Revenue")} titleId="revenue-title" />
+    <Container className="py-4 sm:py-6">
+      <SceneHead scene="jars" size="strip" title={pickLang("수익", "Revenue")} titleId="revenue-title"
+        corner={<CreatorMonetizationNav current="/creator/revenue" />} />
       <header className="mt-4 flex flex-wrap items-end justify-end gap-3">
         <div className="flex flex-wrap items-center gap-2">
           <div className="flex gap-1 rounded-xl border border-line p-1" role="group" aria-label={t("revenue.dashboard.periodLabel")}>
@@ -518,8 +516,7 @@ export function CreatorRevenueDashboardPage() {
       </div>
 
       <PayoutDialog open={payoutOpen} netKrw={netKrw} onClose={() => setPayoutOpen(false)} />
-      <SiteDisclosure title={pickLang("수익화 메뉴 · 정산 시뮬레이터", "Monetization menu and payout simulator")} className="mt-5">
-        <CreatorMonetizationNav current="/creator/revenue" />
+      <SiteDisclosure title={pickLang("정산 시뮬레이터", "Payout simulator")} className="mt-5">
         {reaPayoutBar}
       </SiteDisclosure>
     </Container>

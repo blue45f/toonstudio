@@ -184,7 +184,8 @@ describe("목적별 기획 입력", () => {
     if (!(actions instanceof HTMLElement) || !preview) throw new Error("단계 끝 조작 또는 미리보기 누락");
     expect(actions.classList.contains("static")).toBe(true);
     expect(actions.classList.contains("sticky")).toBe(false);
-    expect(actions.classList.contains("lg:sticky")).toBe(true);
+    // 넓은 화면에서도 입력 칸을 덮지 않는다.
+    expect(actions.className).not.toMatch(/(?:sticky|fixed|bottom-)/u);
     expect(preview.compareDocumentPosition(actions) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(save.closest("details")).toBeNull();
     expect(within(actions).getByRole("button", { name: "이전 단계" })).toBeTruthy();

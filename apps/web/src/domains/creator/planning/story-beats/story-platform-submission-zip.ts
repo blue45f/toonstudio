@@ -30,7 +30,7 @@ import { buildMovieTimelineCmx3600Edl, buildMovieTimelineFcpxml } from "./story-
 import { buildMovieTimelineOpenTimelineIoJson } from "./story-nle-opentimelineio-exporter";
 import { buildEpisodeStoryboardPdf14Bytes } from "./story-pdf14-storyboard-exporter";
 import { exportPlatformLaunchCtrCardJson } from "./story-pitch-title-ctr-phonetics-optimizer";
-import { buildSubmissionAnalyticCatalogEntries } from "./story-platform-submission-zip-catalog";
+import { buildSubmissionAnalyticCatalogEntries, omittedSoundPathsFor } from "./story-platform-submission-zip-catalog";
 import { compositeEpisodePlatformThumbnails } from "./story-platform-thumbnail-compositor";
 import { exportCodexWorldbuildingCompendiumMarkdown } from "./story-scrivenings-codex-continuity-resolver";
 import { analyzeScriveningsScenePacing, exportScriveningsSceneRhythmChartSvg } from "./story-scrivenings-scene-pacing-balancer";
@@ -239,6 +239,8 @@ export interface EpisodeSubmissionMasterZipResult {
   readonly zipBytes: Uint8Array;
   readonly entries: readonly ParsedZipDirectoryEntry[];
   readonly sliceCount: number;
+  /** 2분이 넘는 회차라서 담지 못한 소리 분석 파일. */
+  readonly omittedSoundPaths: readonly string[];
 }
 
 /**
@@ -261,6 +263,7 @@ export function buildEpisodeSubmissionMasterZip(
     cameraAzimuthDeg: -28, cameraElevationDeg: 8, focalLengthMm: 50, roomPreset: "room-studio" as const, hiddenSurfaces: ["south" as const],
   };
   const encoder = new TextEncoder();
+  const omittedSoundPaths = omittedSoundPathsFor(timeline);
 
   const files: ZipArchiveInputEntry[] = [
     { path: "00-pitch-reader.html", bytes: encoder.encode(buildStandaloneStoryPitchReaderHtml(doc)) },
@@ -299,11 +302,11 @@ export function buildEpisodeSubmissionMasterZip(
     { path: "atlas/episode-sprite-atlas.png", bytes: pngDataUrlToBinaryBytes(spriteAtlas.atlasPngDataUrl) },
     { path: "atlas/episode-sprite-atlas.json", bytes: encoder.encode(spriteAtlas.atlasJson) },
     ...buildSubmissionAnalyticCatalogEntries(doc, timeline),
-    { path: "manifest/submission-preflight-bom.json", bytes: encoder.encode(JSON.stringify({ schemaVersion: 1, platform, projectId: doc.projectId, title: doc.title, cutCount: doc.cuts.length, sliceCount: strip.slices.length, midPanelViolationCount: strip.midPanelViolationCount, bubbleContrastRatio: preflight.bubbleContrastRatio, wcagAaaPassed: preflight.wcagAaaPassed, rightsBomClean: preflight.rightsBomClean }, null, 2)) },
+    { path: "manifest/submission-preflight-bom.json", bytes: encoder.encode(JSON.stringify({ schemaVersion: 1, platform, projectId: doc.projectId, title: doc.title, cutCount: doc.cuts.length, sliceCount: strip.slices.length, midPanelViolationCount: strip.midPanelViolationCount, bubbleContrastRatio: preflight.bubbleContrastRatio, wcagAaaPassed: preflight.wcagAaaPassed, rightsBomClean: preflight.rightsBomClean, omittedSoundPaths }, null, 2)) },
   ];
   files.push({ path: "manifest/sha256-provenance-checksums.json", bytes: encoder.encode(JSON.stringify(buildSubmissionSha256ProvenanceManifest(doc, files), null, 2)) });
   const zipBytes = encodePkzipStoreArchive(files);
-  return { platform, zipBytes, entries: inspectPkzipCentralDirectory(zipBytes), sliceCount: strip.slices.length };
+  return { platform, zipBytes, entries: inspectPkzipCentralDirectory(zipBytes), sliceCount: strip.slices.length, omittedSoundPaths };
 }
 
 export function triggerStoryZipDownload(filename: string, zipBytes: Uint8Array): boolean {

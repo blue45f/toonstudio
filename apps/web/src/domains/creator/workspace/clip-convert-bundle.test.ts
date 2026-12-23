@@ -3,7 +3,17 @@ import type { ClipLayer } from "../../../../../../packages/studio-format-gateway
 import type { ClipVectorObject } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-vector-types";
 import type { DrawEl } from "../studio-element-model";
 import { convertClipDocumentToStudioElements, type StudioClipConvertResult } from "./clip-convert";
-import { clipBrushStyle, clipDocument, clipIds, clipLayer, clipStroke, clipVectorList, stubEncoder } from "./clip-convert-test-kit";
+import {
+  clipBrushStyle,
+  clipCompositePathOf,
+  clipDocument,
+  clipIds,
+  clipLayer,
+  clipStroke,
+  clipVectorList,
+  clipWithinDeepFolders,
+  stubEncoder,
+} from "./clip-convert-test-kit";
 
 const convert = (layers: readonly ClipLayer[]): Promise<StudioClipConvertResult> =>
   convertClipDocumentToStudioElements(clipDocument(layers, { brushStyles: new Map([[1, clipBrushStyle()]]) }), {
@@ -49,35 +59,47 @@ describe("벡터 레이어의 획 묶기", () => {
   });
 
   it.each([
-    { name: "불투명도가 낮은 레이어", partial: { opacity: 0.5, opacityRaw: 128 }, bundled: true },
-    { name: "섞는 레이어", partial: { compositeMode: "multiply" }, bundled: true },
-    { name: "보통 레이어", partial: {}, bundled: false },
-  ] satisfies readonly { name: string; partial: Partial<ClipLayer>; bundled: boolean }[])("$name: 획이 적어도 겹친 곳이 두 번 칠해지지 않아야 하면 묶는다", async ({ partial, bundled }) => {
+    { name: "불투명도가 낮은 레이어", partial: { opacity: 0.5, opacityRaw: 128 }, own: [{ opacity: 0.5 }] },
+    { name: "섞는 레이어", partial: { compositeMode: "multiply" }, own: [{ blendMode: "multiply" }] },
+    { name: "보통 레이어", partial: {}, own: [] },
+  ] satisfies readonly { name: string; partial: Partial<ClipLayer>; own: readonly object[] }[])("$name: 겹친 곳이 두 번 칠해지지 않아야 하면 획을 한 장으로 합쳐 얹는다. 합칠 수 없으면 묶는다", async ({ partial, own }) => {
     const result = await convert([vector(0, CROSS, partial)]);
-    expect(draws(result)).toHaveLength(bundled ? 1 : 2);
-    expect(bundleNotes(result)).toHaveLength(bundled ? 1 : 0);
+    expect(draws(result).map((element) => [element.opacity, element.blendMode])).toEqual([[undefined, undefined], [undefined, undefined]]);
+    expect(draws(result).map((element) => clipCompositePathOf(result, element))).toEqual([own, own]);
+    expect(bundleNotes(result)).toEqual([]);
+    const deep = await convert(clipWithinDeepFolders([vector(0, CROSS, partial)]));
+    expect(draws(deep)).toHaveLength(own.length === 0 ? 2 : 1);
+    expect(draws(deep)[0]).toMatchObject(partial.compositeMode === undefined ? {} : { blendMode: "multiply" });
+    expect(bundleNotes(deep)).toHaveLength(own.length);
   });
 
-  it("불투명도가 낮은 폴더 안의 획도 묶는다", async () => {
-    const folder = clipLayer({ index: 0, kind: "folder", opacity: 0.5, opacityRaw: 128 });
-    expect(draws(await convert([folder, vector(1, CROSS, { parentIndex: 0, depth: 1 })]))).toHaveLength(1);
+  it("불투명도가 낮은 폴더 안의 획도, 폴더를 합칠 수 없으면 묶는다", async () => {
+    const layers = [clipLayer({ index: 0, kind: "folder", opacity: 0.5, opacityRaw: 128 }), vector(1, CROSS, { parentIndex: 0, depth: 1 })];
+    expect(draws(await convert(layers))).toHaveLength(2);
+    expect(draws(await convert(clipWithinDeepFolders(layers)))).toHaveLength(1);
   });
 
-  it("묶지 못한 획이 저장 한도를 넘으면 알린다", async () => {
-    // 색이 번갈아 나오면 차례를 바꿀 수 없어 묶이지 않는다.
-    const striped = (count: number): readonly ClipVectorObject[] => strokes(count).map((stroke, index) => ({ ...stroke, mainColor: { r: index % 2 === 0 ? 0 : 255, g: 0, b: 0 } }));
-    const limitNotes = ({ skipped }: StudioClipConvertResult): readonly string[] => skipped.filter(({ kind }) => kind === "요소 수").map(({ reason }) => reason);
-    const over = await convert([vector(0, striped(10_001))]);
-    expect(draws(over)).toHaveLength(10_001);
-    expect(limitNotes(over)).toEqual(["가져온 요소가 10,001개라 프로젝트를 저장할 수 없어요. 한 페이지에 10,000개까지 저장되니 요소를 줄여 주세요."]);
-    expect(limitNotes(await convert([vector(0, striped(10_000))]))).toEqual([]);
+  it("한 장으로 합치는 레이어도 획이 많은 페이지에서는 묶는다", async () => {
+    const result = await convert([vector(0, strokes(1_001), { opacity: 0.5 })]);
+    expect(draws(result)).toHaveLength(Math.ceil(1_001 / 75));
+    expect(clipCompositePathOf(result, draws(result)[0])).toEqual([{ opacity: 0.5 }]);
   });
 
-  it("요소 하나로 묶인 레이어는 위 레이어를 자르는 기준이 된다", async () => {
+  it("색이 번갈아 나오는 획은 겹치는 차례를 지키느라 묶지 않는다", async () => {
+    const striped = strokes(1_001).map((stroke, index) => ({ ...stroke, mainColor: { r: index % 2 === 0 ? 0 : 255, g: 0, b: 0 } }));
+    const result = await convert([vector(0, striped)]);
+    expect(draws(result)).toHaveLength(1_001);
+    expect(bundleNotes(result)).toEqual([]);
+  });
+
+  it("획이 여럿인 레이어는 한 장으로 합쳐 위 레이어를 자르는 기준이 된다. 합칠 수 없으면 요소 하나로 묶였을 때만 기준이 된다", async () => {
     const above = vector(0, [clipStroke([{ x: 150, y: 200 }, { x: 250, y: 200 }], 9)], { clipToBelow: true, clipBase: 1 });
-    const native = await convert([above, vector(1, CROSS, { compositeMode: "multiply" })]);
+    const result = await convert([above, vector(1, CROSS)]);
+    expect(draws(result).map(({ clipBelow }) => clipBelow)).toEqual([undefined, undefined, true]);
+    expect(draws(result).map((element) => clipCompositePathOf(result, element))).toEqual([[{}], [{}], []]);
+    const native = await convert(clipWithinDeepFolders([above, vector(1, CROSS, { compositeMode: "multiply" })]));
     expect(draws(native).map(({ clipBelow }) => clipBelow)).toEqual([undefined, true]);
-    const separate = await convert([above, vector(1, CROSS)]);
+    const separate = await convert(clipWithinDeepFolders([above, vector(1, CROSS)]));
     expect(draws(separate).map(({ clipBelow }) => clipBelow)).toEqual([undefined, undefined, undefined]);
   });
 });

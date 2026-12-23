@@ -1,4 +1,3 @@
-import { ArrowRight } from "lucide-react";
 import { useState } from "react";
 
 import type { NextGenWebApiProbeReport } from "./modern-tech-showcase-data";
@@ -10,6 +9,9 @@ export type TechSpectrumDomain = "draw" | "3d" | "character" | "market" | "colla
 
 interface ArchitectureLayerItem {
   readonly id: "l1" | "l2" | "l3" | "l4";
+  /** 처음 보는 사람도 아는 이름. */
+  readonly nameKo: string;
+  readonly nameEn: string;
   readonly badge: string;
   readonly code: string;
   readonly domain: TechSpectrumDomain;
@@ -22,28 +24,28 @@ interface ArchitectureLayerItem {
 
 const ARCHITECTURE_LAYERS: readonly ArchitectureLayerItem[] = [
   {
-    id: "l1", badge: "L1", code: "GPU / WASM", domain: "draw", pigmentVar: "var(--spectrum-pigment-draw)",
+    id: "l1", nameKo: "그리기", nameEn: "Drawing", badge: "L1", code: "GPU / WASM", domain: "draw", pigmentVar: "var(--spectrum-pigment-draw)",
     ko: "WebGPU KM7 브러시 · Vello/Hokusai WASM · Web Audio Foley",
     en: "WebGPU KM7 brush · Vello/Hokusai WASM · Web Audio Foley",
     flowKo: "입력 필압과 7-band 분광 연산을 탭 안에서 처리해 L2 로컬 저장소로 커밋합니다.",
     flowEn: "Processes stylus pressure and 7-band spectral strokes locally before L2 commit.",
   },
   {
-    id: "l2", badge: "L2", code: "LOCAL DB & CRDT", domain: "3d", pigmentVar: "var(--spectrum-pigment-3d)",
+    id: "l2", nameKo: "저장·함께", nameEn: "Saving & sharing", badge: "L2", code: "LOCAL DB & CRDT", domain: "3d", pigmentVar: "var(--spectrum-pigment-3d)",
     ko: "SQLite WASM + OPFS 로컬 정본 · Yjs CRDT + WebRTC P2P",
     en: "SQLite WASM + OPFS local authority · Yjs CRDT + WebRTC P2P",
     flowKo: "OPFS SQLite 정본과 Yjs 상태 벡터로 오프라인 복구와 팀 동시 편집을 유지합니다.",
     flowEn: "Keeps crash-safe OPFS SQLite authority and lock-free Yjs CRDT merges in sync.",
   },
   {
-    id: "l3", badge: "L3", code: "VIDEO & RIGHTS", domain: "character", pigmentVar: "var(--spectrum-pigment-character)",
+    id: "l3", nameKo: "영상·권리", nameEn: "Video & rights", badge: "L3", code: "VIDEO & RIGHTS", domain: "character", pigmentVar: "var(--spectrum-pigment-character)",
     ko: "Remotion React 컴포지션 · Rights BOM 라이선스 검증 · 출고 팩",
     en: "Remotion React compositions · Rights BOM validator · Export pack",
     flowKo: "확정된 원고 컷을 Remotion 코드 영상과 Rights BOM 검수 팩으로 변환합니다.",
     flowEn: "Turns finalized comic cuts into deterministic Remotion videos and Rights BOM packs.",
   },
   {
-    id: "l4", badge: "L4", code: "EDGE HYBRID", domain: "market", pigmentVar: "var(--spectrum-pigment-market)",
+    id: "l4", nameKo: "서버", nameEn: "Servers", badge: "L4", code: "EDGE HYBRID", domain: "market", pigmentVar: "var(--spectrum-pigment-market)",
     ko: "Cloudflare 정적/실시간 엣지 + 서울 onpod API 하이브리드",
     en: "Cloudflare static/realtime edge + Seoul onpod API hybrid",
     flowKo: "정적 자산은 Cloudflare 엣지에서, 인증·메타데이터는 서울 onpod API에서 처리합니다.",
@@ -133,88 +135,76 @@ export function TechHeroEmblemGauge({ locale, probe }: { readonly locale: "ko" |
   );
 }
 
+/** 비스듬히 놓인 판 하나. 위에서 아래로 쌓여 도구가 서로 기대는 모습을 보여 준다. */
+function LayerPlate({ layer, index, selected }: { readonly layer: ArchitectureLayerItem; readonly index: number; readonly selected: boolean }) {
+  const y = 14 + index * 42;
+  return (
+    <g>
+      <polygon points={`20,${y + 40} 160,${y + 80} 300,${y + 40} 300,${y + 52} 160,${y + 92} 20,${y + 52}`} fill={layer.pigmentVar} />
+      <polygon
+        points={`160,${y} 300,${y + 40} 160,${y + 80} 20,${y + 40}`}
+        fill={selected ? layer.pigmentVar : "var(--color-card)"}
+        stroke={layer.pigmentVar}
+        strokeWidth="2.5"
+        strokeLinejoin="round"
+      />
+    </g>
+  );
+}
+
 export function TechLayerArchitectureDiagram({ locale }: { readonly locale: "ko" | "en" }) {
   const [selectedLayerId, setSelectedLayerId] = useState<ArchitectureLayerItem["id"]>("l1");
   const activeLayer = ARCHITECTURE_LAYERS.find((item) => item.id === selectedLayerId) ?? ARCHITECTURE_LAYERS[0]!;
+  const ko = locale === "ko";
 
   return (
-    <div data-testid="tech-layer-architecture-diagram" className="mt-5 space-y-4">
-      {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 가로 스크롤 아키텍처 도식의 키보드 접근성(WCAG 2.1.1 / scrollable-region-focusable) 보장 */}
-      <div tabIndex={0} role="region" aria-label={locale === "ko" ? "4계층 아키텍처 도식" : "Four-layer architecture diagram"} className="overflow-x-auto rounded-2xl border border-line/70 bg-canvas/70 px-3 py-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
-        <svg
-          viewBox="0 0 760 88"
-          className="h-auto w-full min-w-[34rem]"
-          role="img"
-          aria-label={
-            locale === "ko"
-              ? "L1 GPU/WASM에서 L2 로컬 DB, L3 영상·권리, L4 엣지 하이브리드로 이어지는 4계층 스택 도식"
-              : "4-layer architecture flow diagram from L1 GPU/WASM through L2 local DB, L3 video and rights, to L4 edge hybrid"
-          }
-        >
-          {ARCHITECTURE_LAYERS.map((layer, index) => {
-            const x = 12 + index * 190;
+    <div data-testid="tech-layer-architecture-diagram" className="grid items-center gap-5 md:grid-cols-[minmax(0,20rem)_minmax(0,1fr)] md:gap-10">
+      <svg
+        viewBox="0 0 320 240"
+        className="mx-auto h-auto w-full max-w-72 md:max-w-none"
+        role="img"
+        aria-label={
+          ko
+            ? "L1 GPU/WASM에서 L2 로컬 DB, L3 영상·권리, L4 엣지 하이브리드로 이어지는 4계층 스택 도식"
+            : "4-layer architecture flow diagram from L1 GPU/WASM through L2 local DB, L3 video and rights, to L4 edge hybrid"
+        }
+      >
+        {[...ARCHITECTURE_LAYERS].reverse().map((layer) => (
+          <LayerPlate key={layer.id} layer={layer} index={ARCHITECTURE_LAYERS.indexOf(layer)} selected={layer.id === selectedLayerId} />
+        ))}
+      </svg>
+
+      <div className="min-w-0">
+        <div role="group" aria-label={ko ? "4계층 아키텍처 스택 선택" : "Select architecture stack layer"} className="grid grid-cols-2 gap-2">
+          {ARCHITECTURE_LAYERS.map((layer) => {
             const isSelected = layer.id === selectedLayerId;
             return (
-              <g key={layer.id}>
-                <rect
-                  x={x} y={12} width={162} height={64} rx={14} fill="var(--color-card)"
-                  stroke={isSelected ? layer.pigmentVar : "var(--color-line-strong)"}
-                  strokeWidth={isSelected ? 2.5 : 1.25}
-                />
-                <rect x={x + 12} y={24} width={34} height={20} rx={6} fill={layer.pigmentVar} />
-                <text x={x + 29} y={38} textAnchor="middle" fill="var(--color-canvas)" fontSize="11" fontWeight="700">{layer.badge}</text>
-                <text x={x + 54} y={38} fill="var(--color-fg)" fontSize="11" fontWeight="700">{layer.code}</text>
-                <rect x={x + 12} y={54} width={138} height={6} rx={3} fill="var(--color-raised)" />
-                <rect x={x + 12} y={54} width={isSelected ? 138 : 88} height={6} rx={3} fill={layer.pigmentVar} />
-                {index < ARCHITECTURE_LAYERS.length - 1 ? (
-                  <g stroke="var(--color-line-strong)" strokeWidth="2" fill="none" strokeLinecap="round">
-                    <line x1={x + 166} y1={44} x2={x + 184} y2={44} />
-                    <polyline points={`${x + 178},38 ${x + 185},44 ${x + 178},50`} />
-                  </g>
-                ) : null}
-              </g>
+              <button
+                key={layer.id}
+                type="button"
+                data-testid={`tech-layer-step-${layer.id}`}
+                aria-pressed={isSelected}
+                onClick={() => setSelectedLayerId(layer.id)}
+                className={cn(
+                  "flex min-h-14 items-center gap-3 rounded-xl border-2 bg-card px-4 text-left text-base font-bold text-fg transition-colors hover:border-line-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+                  isSelected ? "border-fg" : "border-line",
+                )}
+              >
+                <span aria-hidden="true" className="size-4 shrink-0 rounded-sm" style={{ background: layer.pigmentVar }} />
+                {ko ? layer.nameKo : layer.nameEn}
+              </button>
             );
           })}
-        </svg>
+        </div>
+        <details className="mt-3">
+          <summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold text-fg-2 focus-visible:outline-2 focus-visible:outline-accent">{ko ? "어떻게 움직이나" : "How it works"}</summary>
+          <div data-testid="tech-layer-flow-detail" className="space-y-1 text-sm leading-6 text-fg-2">
+            <p className="m-0 font-bold text-fg">{activeLayer.badge} · {activeLayer.code}</p>
+            <p className="m-0">{ko ? activeLayer.ko : activeLayer.en}</p>
+            <p className="m-0">{ko ? activeLayer.flowKo : activeLayer.flowEn}</p>
+          </div>
+        </details>
       </div>
-
-      <div role="group" aria-label={locale === "ko" ? "4계층 아키텍처 스택 선택" : "Select architecture stack layer"} className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
-        {ARCHITECTURE_LAYERS.map((layer, index) => {
-          const isSelected = layer.id === selectedLayerId;
-          return (
-            <button
-              key={layer.id}
-              type="button"
-              data-testid={`tech-layer-step-${layer.id}`}
-              data-spectrum-domain={layer.domain}
-              aria-pressed={isSelected}
-              onClick={() => setSelectedLayerId(layer.id)}
-              className={cn(
-                "atelier-chromatic-card flex min-h-11 flex-col items-start justify-between gap-2 rounded-2xl p-4 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
-                isSelected && "ring-2 ring-[var(--spectrum-domain-pigment,var(--color-accent))]",
-              )}
-            >
-              <div className="flex w-full items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 font-display text-xs font-bold text-fg">
-                  <span className="atelier-visual-strip__index">{layer.badge}</span>
-                  <span>{layer.code}</span>
-                </span>
-                {index < ARCHITECTURE_LAYERS.length - 1 ? <ArrowRight size={14} className="shrink-0 text-fg-3" aria-hidden="true" /> : null}
-              </div>
-              <p className="text-xs leading-5 text-fg-2 [word-break:keep-all] sm:text-sm">{locale === "ko" ? layer.ko : layer.en}</p>
-            </button>
-          );
-        })}
-      </div>
-
-      <p
-        data-testid="tech-layer-flow-detail"
-        data-spectrum-domain={activeLayer.domain}
-        className="flex flex-wrap items-center gap-2 rounded-xl border border-[var(--spectrum-domain-pigment-border,var(--color-line))] bg-[var(--spectrum-domain-pigment-soft,var(--color-card))] px-3.5 py-2.5 text-xs font-medium leading-5 text-fg [word-break:keep-all]"
-      >
-        <span className="font-display font-bold">{activeLayer.badge} · {activeLayer.code}</span>
-        <span className="text-fg-2">{locale === "ko" ? activeLayer.flowKo : activeLayer.flowEn}</span>
-      </p>
     </div>
   );
 }

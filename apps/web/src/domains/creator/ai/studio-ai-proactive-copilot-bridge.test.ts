@@ -84,7 +84,7 @@ describe("studio-ai-proactive-copilot-bridge", () => {
     expect(source).toContain('import("../local-creator-copilot/local-habit-learner")');
     expect(source).toContain('import("../creator-trust/ondevice-stroke-habit-analyzer")');
     expect(source).toContain('import("../auto-style-dna-pipeline/auto-style-dna-library")');
-    expect(source).toContain('import("../hyper-automation-os/conditional-episode-batch-macro")');
+    expect(source).toContain('import("../batch-macro-automation/conditional-episode-batch-macro")');
     expect(source).not.toMatch(/^import\s+\{[^}]*\}\s+from\s+["']\.\.\/local-creator-copilot\/local-habit-learner/m);
   });
 });

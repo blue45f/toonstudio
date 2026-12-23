@@ -18,6 +18,7 @@ import {
 } from "./now-mission-progress-csv";
 import { SESSION_PRESETS } from "./now-page/config";
 import { NowPage } from "./NowPage";
+import { pickMore } from "./scene-test-helpers";
 
 function LocationProbe() {
   const location = useLocation();
@@ -95,12 +96,12 @@ describe("오늘의 영감 URL 프리셋·필터 동기화 및 CSV 내보내기"
     fireEvent.click(screen.getByRole("button", { name: /20\s*MIN.*집중 제작/u }));
     expect(screen.getByTestId("now-location").textContent).not.toContain("preset=");
 
-    fireEvent.click(screen.getByRole("tab", { name: /지난 영감/u }));
+    fireEvent.click(screen.getByRole("tab", { name: /지난 장면/u }));
     fireEvent.click(screen.getByRole("button", { name: /완주\s*0/u }));
     expect(screen.getByTestId("now-location").textContent).toContain("archiveFilter=completed");
 
     const todayIso = getKstDay().iso;
-    fireEvent.click(screen.getByRole("button", { name: "미션·진행 CSV 내보내기" }));
+    pickMore("진행 CSV 내보내기");
     expect(createUrl).toHaveBeenCalledTimes(1);
     expect(anchorClick.mock.instances[0]).toHaveProperty("download", `toonstudio-now-mission-${todayIso}.csv`);
   });

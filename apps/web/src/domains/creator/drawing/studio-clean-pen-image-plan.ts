@@ -1,5 +1,6 @@
 import type { El } from "../studio-element-model";
 import { isEffectivelyHidden, isEffectivelyLocked, type LayerGroup } from "../layer/layers";
+import { studioCompositePathOf } from "../layer/studio-clip-base";
 import { planStudioFreeLayerEditNewLayer } from "../ai/studio-free-image-layer-edit-plan";
 
 export type StudioCleanPenImageTarget = Extract<El, { type: "image" }>;
@@ -39,8 +40,11 @@ export function studioCleanPenImageAdmission(context: StudioCleanPenImageContext
     || (source.colorizeMask && source.colorizeMaskEnabled !== false)) {
     return { status: "refused", reason: "composite" };
   }
-  // 그룹을 포함한 알파 연결 순서를 별도 추정하지 않는다. 최초 범위는 클리핑 없는 원고로 제한한다.
-  if (context.elements.some(element => element.clipBelow)) return { status: "refused", reason: "clipped" };
+  // 그룹을 포함한 알파 연결 순서를 별도 추정하지 않는다. 최초 범위는 요소에도 합성 폴더에도 클리핑이 없는 원고로 제한한다.
+  if (context.elements.some(element => element.clipBelow)
+    || groups.some(group => studioCompositePathOf(group)?.some(folder => folder.clipBelow))) {
+    return { status: "refused", reason: "clipped" };
+  }
   return { status: "ready", basis: { context, source, src: source.src } };
 }
 

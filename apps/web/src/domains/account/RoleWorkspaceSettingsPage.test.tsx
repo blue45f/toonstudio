@@ -68,14 +68,22 @@ beforeEach(() => {
 
 afterEach(cleanup);
 
+function openSwitch(current: string) {
+  const tag = screen.getByRole("button", { name: /직군·작업환경 설정$/u });
+  expect(tag.textContent).toBe(current);
+  fireEvent.keyDown(tag, { key: "Enter" });
+}
+
 describe("내 직군 · 작업환경 설정 (R-3)", () => {
   it("로그인하지 않으면 직군을 저장할 수 없다는 안내와 로그인 링크를 보인다", () => {
     renderPage();
     expect(screen.getByText("로그인이 필요해요")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "로그인하기" }).getAttribute("href")).toBe("/auth/login");
+    expect(screen.getByRole("link", { name: "로그인" }).getAttribute("href")).toBe("/auth/login");
     expect(screen.queryByTestId("role-workspace-rea-ergonomics-bar")).toBeNull();
     expect(screen.queryByText(/Affinity|Procreate|CSP·Krita/u)).toBeNull();
-    expect(screen.getByRole("link", { name: "스튜디오 캔버스 열기" }).getAttribute("href")).toBe("/studio/canvas");
+    fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    expect(screen.getByRole("menuitem", { name: "스튜디오 캔버스 열기" }).getAttribute("href")).toBe("/studio/canvas");
+    expect(screen.getByRole("menuitem", { name: "설정으로 돌아가기" }).getAttribute("href")).toBe("/settings");
     expect(getMyProfile).not.toHaveBeenCalled();
   });
 
@@ -121,53 +129,37 @@ describe("내 직군 · 작업환경 설정 (R-3)", () => {
     expect(screen.queryByTestId("role-editor")).toBeNull();
   });
 
-  it("탭을 누르면 주소에 남고 활성 탭 대비·44px 타깃·포커스 표시 계약을 유지한다", async () => {
+  it("이름표에서 작업환경을 고르면 주소에 남고 제목과 화면이 함께 바뀐다", async () => {
     useApp.setState({ userId: "user-1" });
     vi.mocked(getMyProfile).mockResolvedValue(profile);
     renderPage();
+    expect(screen.getByRole("heading", { level: 1, name: "내 직군" })).toBeTruthy();
 
-    const tablist = screen.getByRole("tablist", { name: "직군·작업환경 설정" });
-    expect(tablist.closest("[data-own-control-size]")).toBeTruthy();
-
-    const profileTab = screen.getByRole("tab", { name: "내 직군" });
-    const workspaceTab = screen.getByRole("tab", { name: "작업환경" });
-    expect(profileTab.className).toContain("text-accent");
-    expect(profileTab.className).not.toContain("text-white");
-    expect(profileTab.className).toContain("min-h-11");
-    expect(profileTab.className).toContain("focus-visible:ring-2");
-
-    const canvasLink = screen.getByRole("link", { name: /스튜디오 캔버스 열기/ });
-    expect(canvasLink.className).toContain("min-h-11");
-    expect(canvasLink.className).toContain("focus-visible:outline-2");
-
-    fireEvent.click(workspaceTab);
+    openSwitch("내 직군");
+    expect(screen.getByRole("menuitemcheckbox", { name: "내 직군" }).getAttribute("aria-checked")).toBe("true");
+    fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "작업환경" }));
     expect(await screen.findByTestId("personalize-panels")).toBeTruthy();
-    expect(workspaceTab.getAttribute("aria-selected")).toBe("true");
-    expect(workspaceTab.className).toContain("text-accent");
-    expect(workspaceTab.className).not.toContain("text-white");
+    expect(screen.getByRole("heading", { level: 1, name: "작업환경" })).toBeTruthy();
+    expect(screen.queryByRole("region", { name: "내 직군" })).toBeNull();
   });
 
-  it("방향키로 탭을 이동해도 저장하지 않은 직군을 유지한다", async () => {
+  it("화면을 옮겨 다녀도 저장하지 않은 직군을 유지한다", async () => {
     useApp.setState({ userId: "user-1" });
     vi.mocked(getMyProfile).mockResolvedValue(profile);
     renderPage("/settings/role?source=settings");
 
-    const profileTab = screen.getByRole("tab", { name: "내 직군" });
-    const workspaceTab = screen.getByRole("tab", { name: "작업환경" });
     await screen.findByTestId("role-editor");
     fireEvent.click(screen.getByRole("button", { name: "직군 바꾸기" }));
 
-    profileTab.focus();
-    fireEvent.keyDown(profileTab, { key: "ArrowRight" });
-    expect(document.activeElement).toBe(workspaceTab);
-    expect(workspaceTab.getAttribute("aria-selected")).toBe("true");
+    openSwitch("내 직군");
+    fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "작업환경" }));
     expect(screen.getByTestId("role-location").textContent).toBe("?source=settings&tab=workspace");
     expect(await screen.findByTestId("personalize-panels")).toBeTruthy();
 
-    fireEvent.keyDown(workspaceTab, { key: "Home" });
-    expect(document.activeElement).toBe(profileTab);
+    openSwitch("작업환경");
+    fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "내 직군" }));
     expect(screen.getByTestId("role-location").textContent).toBe("?source=settings");
-    expect(within(screen.getByRole("tabpanel")).getByText("color")).toBeTruthy();
+    expect(within(screen.getByRole("region", { name: "내 직군" })).getByText("color")).toBeTruthy();
     expect(screen.getByText("저장 전 변경 사항이 있어요")).toBeTruthy();
     expect(getMyProfile).toHaveBeenCalledTimes(1);
     expect(updateMyProfile).not.toHaveBeenCalled();

@@ -1,10 +1,11 @@
-import { Cpu, Download, Link2 } from "lucide-react";
+import { Download, Link2 } from "lucide-react";
 
-import { cn } from "@/shared/lib/utils";
-import Link from "@/shared/navigation/router-link";
+import { MoreMenu } from "@/shared/components/scene/MoreMenu";
+import { PageExtra } from "@/shared/components/scene/PageExtras";
+import { PictureTile } from "@/shared/components/scene/PictureTile";
 
 import type { AiStageCategory } from "./personal-inference-csv";
-import { AI_STAGE_CATEGORIES, type AiStageAssistantCard } from "./personal-inference-stage-cards";
+import { AI_STAGE_CARDS, AI_STAGE_CATEGORIES, type AiStageAssistantCard } from "./personal-inference-stage-cards";
 
 export interface PersonalInferenceWorkbenchSectionProps {
   readonly stageCategory: AiStageCategory;
@@ -28,94 +29,55 @@ export function PersonalInferenceWorkbenchSection({
   onCopyWorkbenchLink,
   onExportWorkbenchCsv,
 }: PersonalInferenceWorkbenchSectionProps) {
+  const current = AI_STAGE_CATEGORIES.find((item) => item.id === stageCategory);
   return (
-    <section
-      id="ai-stage-workbench"
-      aria-labelledby="ai-stage-workbench-title"
-      className="scroll-mt-24 rounded-3xl border border-line bg-card/75 p-5 sm:p-6"
-    >
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-        <div className="max-w-2xl">
-          <p className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-accent">
-            <Cpu size={13} aria-hidden="true" />
-            {bt("단계별 AI 보조 도구", "Smart AI assist by stage")}
-          </p>
-          <h2 id="ai-stage-workbench-title" className="mt-1 text-2xl font-bold tracking-[-0.03em] text-fg">
-            {bt("공정별 스마트 AI 창작 보조 워크벤치", "Smart AI Assist Workbench by Creation Stage")}
-          </h2>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <div role="group" aria-label={bt("창작 공정 필터", "Creation stage filter")} className="flex flex-wrap gap-1.5">
-            {AI_STAGE_CATEGORIES.map((cat) => {
-              const active = stageCategory === cat.id;
-              return (
-                <button
-                  key={cat.id}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => onSelectStageCategory(cat.id)}
-                  className={cn(
-                    "min-h-11 min-w-11 rounded-full px-3.5 text-xs font-bold transition-colors",
-                    active
-                      ? "bg-accent text-on-accent"
-                      : "bg-raised/70 text-fg-2 hover:bg-raised hover:text-fg",
-                  )}
-                >
-                  {bt(cat.label.ko, cat.label.en)}
-                </button>
-              );
-            })}
-          </div>
-          <button
-            type="button"
-            onClick={onCopyWorkbenchLink}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line bg-panel px-3.5 text-xs font-bold text-fg-2 transition-colors hover:bg-raised hover:text-fg"
-          >
-            <Link2 size={14} aria-hidden="true" />
-            {copiedLink ? bt("공정 링크 복사됨", "Copied link") : bt("공정 링크 복사", "Copy stage link")}
-          </button>
-          <button
-            type="button"
-            onClick={onExportWorkbenchCsv}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line bg-panel px-3.5 text-xs font-bold text-fg-2 transition-colors hover:bg-raised hover:text-fg"
-          >
-            <Download size={14} aria-hidden="true" />
-            {bt("AI 공정표 CSV", "Export AI stage CSV")}
-          </button>
-        </div>
+    <section id="ai-stage-workbench" aria-labelledby="ai-stage-workbench-title" className="scroll-mt-24">
+      <div className="mb-4 flex flex-wrap items-center gap-3">
+        <h2 id="ai-stage-workbench-title" className="mr-auto text-xl font-bold text-fg">
+          {bt("단계별 AI 도구", "AI tools by stage")}
+        </h2>
+        <MoreMenu
+          label={bt(`${current?.label.ko ?? "전체"}, 창작 공정 필터`, `${current?.label.en ?? "All"}, creation stage filter`)}
+          text={current ? bt(current.label.ko, current.label.en) : bt("전체", "All")}
+          items={AI_STAGE_CATEGORIES.map((item) => ({
+            id: item.id,
+            label: bt(item.label.ko, item.label.en),
+            active: item.id === stageCategory,
+            onSelect: () => onSelectStageCategory(item.id),
+          }))}
+        />
+        <MoreMenu
+          label={bt("공정 더보기", "More for stages")}
+          items={[
+            { id: "copy", label: copiedLink ? bt("공정 링크 복사됨", "Copied link") : bt("공정 링크 복사", "Copy stage link"), icon: Link2, onSelect: onCopyWorkbenchLink },
+            { id: "csv", label: bt("AI 공정표 CSV", "Export AI stage CSV"), icon: Download, onSelect: onExportWorkbenchCsv },
+          ]}
+        />
+        <span role="status" className="sr-only">{copiedLink ? bt("공정 링크를 복사했어요.", "Stage link copied.") : ""}</span>
       </div>
 
-      <ul className="mt-5 grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+      <ul className="grid grid-cols-2 gap-x-4 gap-y-6 lg:grid-cols-3">
         {visibleStageCards.map((card) => (
           <li key={card.id} className="min-w-0">
-            <article className="flex h-full flex-col justify-between rounded-2xl bg-raised/65 p-4 transition-colors hover:bg-raised">
-              <div>
-                <span
-                  aria-hidden="true"
-                  className="mb-3 block h-28 w-full rounded-xl bg-cover bg-center"
-                  style={{ backgroundImage: `url(${card.image})` }}
-                />
-                <p className="text-xs font-bold uppercase tracking-wide text-accent">
-                  {bt(card.badge.ko, card.badge.en)}
-                </p>
-                <h3 className="mt-1 text-base font-bold leading-snug text-fg">
-                  {bt(card.title.ko, card.title.en)}
-                </h3>
-                <p className="mt-1.5 text-xs leading-5 text-fg-2">
-                  {bt(card.description.ko, card.description.en)}
-                </p>
-              </div>
-              <Link
-                href={card.href}
-                className="mt-3.5 inline-flex min-h-11 items-center gap-1 self-start rounded-xl bg-accent-soft/70 px-3 text-xs font-bold text-accent hover:bg-accent-soft"
-              >
-                {bt(card.cta.ko, card.cta.en)}
-                <span aria-hidden="true">→</span>
-              </Link>
-            </article>
+            <PictureTile
+              label={bt(card.short.ko, card.short.en)}
+              art={<img src={card.image} alt="" width={480} height={480} loading="lazy" decoding="async" />}
+              to={card.href}
+              description={`${bt(card.description.ko, card.description.en)} ${bt(card.cta.ko, card.cta.en)}`}
+            />
           </li>
         ))}
       </ul>
+      <PageExtra>
+        <dl className="m-0 grid gap-2">
+          {AI_STAGE_CARDS.map((card) => (
+            <div key={card.id}>
+              <dt className="font-bold text-fg">{bt(card.short.ko, card.short.en)}</dt>
+              <dd className="m-0">{bt(card.title.ko, card.title.en)}. {bt(card.description.ko, card.description.en)}</dd>
+            </div>
+          ))}
+        </dl>
+      </PageExtra>
     </section>
   );
 }

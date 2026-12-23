@@ -1,7 +1,9 @@
-import { ArrowLeft, ArrowRight, ArrowUpRight, Check, ChevronLeft, ChevronRight, Copy, Download, FileText, Film, Maximize2, Minimize2, Pause, Play, Presentation, Printer } from "lucide-react";
+import { ArrowUpRight, ChevronLeft, ChevronRight, Download, FileText, Film, Minimize2, Pause, Play, Presentation, Printer } from "lucide-react";
 import { Suspense, lazy, useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useSearchParams } from "react-router-dom";
 
+import { DocumentToneSurface } from "../document-tone-surface";
+import { copyAddressItem, neighborItems, relatedItems } from "./engineering-page-menu";
 import { TechSlideVisualDiagram } from "./TechSlideVisualDiagram";
 import { downloadTechPresentationDeckCsv, parseInitialPptSlideIndex } from "./tech-presentation-deck-csv";
 import {
@@ -11,7 +13,10 @@ import {
 } from "./tech-presentation-deck-data";
 import "./tech-presentation-deck.css";
 
-import { PageShell } from "@/shared/components/layout/PageShell";
+import { SceneHead } from "@/shared/components/scene/SceneHead";
+import { SceneSwitch } from "@/shared/components/scene/SceneSwitch";
+import { PageExtra } from "@/shared/components/scene/PageExtras";
+import { Container } from "@/shared/components/section";
 import { cx } from "@/shared/lib/cx";
 import { useI18n } from "@/shared/lib/i18n";
 import Link from "@/shared/navigation/router-link";
@@ -55,11 +60,14 @@ function SlideCardBody({
   total,
   locale,
   isPrint = false,
+  detailsOpen = false,
 }: {
   readonly slide: TechDeckSlide;
   readonly total: number;
   readonly locale: "ko" | "en";
   readonly isPrint?: boolean;
+  /** 발표(전체 화면) 중에는 지표와 설명을 펼쳐 둔다. */
+  readonly detailsOpen?: boolean;
 }) {
   const ko = locale === "ko";
   const progressPercent = Math.round((slide.slideNumber / total) * 100);
@@ -70,15 +78,7 @@ function SlideCardBody({
       data-slide-number={slide.slideNumber}
       className="tech-ppt-stage flex flex-col justify-between gap-4 rounded-3xl p-5 sm:p-7"
     >
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="tech-ppt-badge-current inline-flex items-center rounded-full px-3 py-1 text-xs font-extrabold tracking-wider">
-            {pickDeckText(slide.kicker, locale)}
-          </span>
-          <span className="tech-ppt-ink-3 text-xs font-bold tracking-wide">
-            TOONSTUDIO ARCHITECTURE DECK
-          </span>
-        </div>
+      <div className="flex items-center justify-end border-b border-line pb-3">
         <span
           data-testid={isPrint ? undefined : "tech-ppt-slide-counter"}
           className="tech-ppt-forest font-display text-sm font-bold tabular-nums sm:text-base"
@@ -99,47 +99,46 @@ function SlideCardBody({
             <h2 className="tech-ppt-ink text-balance break-keep text-2xl font-bold leading-tight tracking-tight sm:text-3xl">
               {pickDeckText(slide.title, locale)}
             </h2>
-            <p className="tech-ppt-ink-2 break-keep text-sm leading-6">
-              {pickDeckText(slide.subtitle, locale)}
-            </p>
           </div>
 
-          <ul
-            aria-label={ko ? "슬라이드 핵심 지표" : "Slide key metrics"}
-            className="grid gap-2 sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3"
-          >
-            {slide.keyMetrics.map((metric) => (
-              <li
-                key={metric.label.ko}
-                className="tech-ppt-surface-card flex flex-col justify-between gap-1.5 rounded-2xl p-3"
-              >
-                <span className="tech-ppt-forest font-display text-2xl font-bold tabular-nums">
-                  {metric.value}
-                </span>
-                <span className="tech-ppt-ink-2 flex items-center gap-1.5 break-keep text-xs font-bold leading-4">
-                  <span
-                    aria-hidden="true"
-                    title={metric.status === "target" ? (ko ? "향후 목표" : "Target") : (ko ? "현재 구현" : "Current")}
-                    className={cx(
-                      "size-2.5 shrink-0 rounded-full",
-                      metric.status === "target" ? "tech-ppt-badge-target" : "tech-ppt-badge-current",
-                    )}
-                  />
-                  {pickDeckText(metric.label, locale)}
-                  <span className="sr-only">
-                    {metric.status === "target" ? (ko ? "(향후 목표)" : "(Target)") : (ko ? "(현재 구현)" : "(Current)")}
-                  </span>
-                </span>
-              </li>
-            ))}
-          </ul>
-
-          {/* 한 화면에는 다이어그램·큰 숫자만 두고, 설명 문장은 접어 둔다(인쇄본은 펼친다). */}
-          <details open={isPrint || undefined} className="tech-ppt-surface-linen rounded-xl px-3.5 py-2.5">
+          {/* 한 화면에는 제목과 그림만 두고, 지표와 설명은 접어 둔다(인쇄본과 전체 화면은 펼친다). */}
+          <details key={detailsOpen ? "open" : "closed"} open={isPrint || detailsOpen || undefined} className="tech-ppt-surface-linen rounded-xl px-3.5 py-2.5">
             <summary className="flex min-h-11 cursor-pointer list-none items-center text-xs font-extrabold">
               {ko ? "상세 보기" : "Details"}
             </summary>
             <div className="grid gap-2 pb-1.5 text-xs leading-5">
+            <p className="tech-ppt-ink-2 break-keep text-sm leading-6">
+              {pickDeckText(slide.subtitle, locale)}
+            </p>
+            <ul
+              aria-label={ko ? "슬라이드 핵심 지표" : "Slide key metrics"}
+              className="grid gap-2 sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3"
+            >
+              {slide.keyMetrics.map((metric) => (
+                <li
+                  key={metric.label.ko}
+                  className="tech-ppt-surface-card flex flex-col justify-between gap-1.5 rounded-2xl p-3"
+                >
+                  <span className="tech-ppt-forest font-display text-2xl font-bold tabular-nums">
+                    {metric.value}
+                  </span>
+                  <span className="tech-ppt-ink-2 flex items-center gap-1.5 break-keep text-xs font-bold leading-4">
+                    <span
+                      aria-hidden="true"
+                      title={metric.status === "target" ? (ko ? "향후 목표" : "Target") : (ko ? "현재 구현" : "Current")}
+                      className={cx(
+                        "size-2.5 shrink-0 rounded-full",
+                        metric.status === "target" ? "tech-ppt-badge-target" : "tech-ppt-badge-current",
+                      )}
+                    />
+                    {pickDeckText(metric.label, locale)}
+                    <span className="sr-only">
+                      {metric.status === "target" ? (ko ? "(향후 목표)" : "(Target)") : (ko ? "(현재 구현)" : "(Current)")}
+                    </span>
+                  </span>
+                </li>
+              ))}
+            </ul>
               <p className="break-keep">
                 <span className="tech-ppt-badge-current mr-2 inline-flex rounded-full px-2 py-0.5 font-extrabold">
                   {ko ? "현재 구현" : "Current"}
@@ -176,12 +175,11 @@ function SlideCardBody({
             <Link
               href={slide.deepLink.href}
               data-testid={isPrint ? undefined : "tech-ppt-slide-deeplink"}
-              className="tech-ppt-primary-btn inline-flex min-h-11 items-center gap-2 rounded-xl px-4 py-2 text-xs font-extrabold transition-colors duration-150 enabled:active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent motion-reduce:transition-none"
+              className="tech-ppt-forest inline-flex min-h-11 items-center gap-2 text-sm font-bold hover:underline transition-colors duration-150 enabled:active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent motion-reduce:transition-none"
             >
               <span>{pickDeckText(slide.deepLink.label, locale)}</span>
               <ArrowUpRight size={15} aria-hidden="true" />
             </Link>
-            <span className="tech-ppt-ink-3 font-mono text-xs">{slide.deepLink.href}</span>
           </div>
         </div>
       </div>
@@ -214,7 +212,6 @@ export function TechPresentationDeckPage() {
   const [nativeFullscreen, setNativeFullscreen] = useState(false);
   const [remotionMode, setRemotionMode] = useState(false);
   const [statusNotice, setStatusNotice] = useState("");
-  const [copiedSlide, setCopiedSlide] = useState(false);
 
   const stageWrapRef = useRef<HTMLDivElement>(null);
   const currentSlide = TECH_PRESENTATION_DECK_SLIDES[currentIndex] ?? TECH_PRESENTATION_DECK_SLIDES[0];
@@ -260,11 +257,6 @@ export function TechPresentationDeckPage() {
       return clamped;
     });
   }, [syncSlideParam, totalSlides]);
-
-  const copySlideLink = async () => {
-    await navigator.clipboard?.writeText(`${window.location.origin}${location.pathname}${location.search}`);
-    setCopiedSlide(true);
-  };
 
   const toggleAutoAdvance = useCallback(() => {
     setAutoAdvance((prev) => {
@@ -393,43 +385,41 @@ export function TechPresentationDeckPage() {
   }, []);
 
   return (
-    <PageShell surfaceKind="explanation">
-      <div className="tech-ppt-root grid gap-5 pb-12">
-        <header className="tech-ppt-screen-only flex flex-wrap items-end justify-between gap-4 rounded-3xl border border-line bg-panel/75 p-5 sm:p-6">
-          <div className="grid gap-2">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-accent-soft px-3 py-1 text-xs font-extrabold text-accent">
-                <Presentation size={14} aria-hidden="true" />
-                {ko ? "10슬라이드 비주얼 PPT 발표 모드" : "10-Slide Visual PPT Deck Mode"}
-              </span>
-            </div>
-            <h1 className="text-balance break-keep text-2xl font-bold tracking-tight text-fg sm:text-3xl">
-              {ko
-                ? "ToonStudio 아키텍처 · 직군별 워크플로우 PPT 발표 덱"
-                : "ToonStudio Architecture & Role Workflow PPT Deck"}
-            </h1>
-            <p className="text-xs font-semibold text-fg-2">
+    <DocumentToneSurface kind="explanation">
+      <Container size="wide" className="py-4 sm:py-6">
+      <div className="tech-ppt-root mx-auto grid min-w-0 max-w-5xl gap-5 pb-12">
+        <div className="tech-ppt-screen-only">
+          <SceneHead
+            scene="cinema"
+            size="strip"
+            title={ko ? "PPT 발표" : "PPT deck"}
+            corner={(
+              <SceneSwitch
+                label={ko ? "기술 문서" : "Engineering documents"}
+                items={[
+                  { label: ko ? "PPT 발표" : "PPT deck", icon: Presentation, to: "/about/technology/deck/ppt", active: true },
+                  ...neighborItems("deck", ""),
+                ]}
+              />
+            )}
+            action={{ label: ko ? "발표 시작" : "Start presenting", icon: Play, onSelect: toggleFullscreen }}
+            moreLabel={ko ? "더보기" : "More"}
+            more={[
+              { ...copyAddressItem(`${location.pathname}${location.search}`), label: ko ? "슬라이드 링크" : "Slide link" },
+              { label: ko ? "덱 요약 CSV" : "Deck CSV", icon: Download, onSelect: () => downloadTechPresentationDeckCsv(TECH_PRESENTATION_DECK_SLIDES, locale) },
+              { label: ko ? "인쇄·PDF" : "Print · PDF", icon: Printer, onSelect: handlePrint },
+              ...relatedItems(),
+            ]}
+          />
+          <PageExtra>
+            <p className="text-sm leading-7 text-fg-2">
+              {ko ? "ToonStudio의 구조와 직군별 작업 흐름을 10장으로 발표합니다." : "Ten slides on ToonStudio's architecture and role workflows."}
+            </p>
+            <p className="text-xs font-semibold text-fg-3">
               {ko ? "←/→ 이동 · Space 자동 넘김 · F 전체 화면 · N 노트" : "←/→ Step · Space Auto · F Fullscreen · N Notes"}
             </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <Link
-              href="/about/technology"
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card px-3.5 py-2 text-xs font-bold text-fg-2 transition-colors duration-150 hover:border-accent/50 hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent motion-reduce:transition-none"
-            >
-              <ArrowLeft size={14} aria-hidden="true" />
-              {ko ? "기술 허브" : "Tech hub"}
-            </Link>
-            <Link
-              href="/about/technology/deck"
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card px-3.5 py-2 text-xs font-bold text-fg-2 transition-colors duration-150 hover:border-accent/50 hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent motion-reduce:transition-none"
-            >
-              {ko ? "세미나 4트랙 발표 모드" : "4-track seminar deck"}
-              <ArrowRight size={14} aria-hidden="true" />
-            </Link>
-          </div>
-        </header>
+          </PageExtra>
+        </div>
 
         <div
           ref={stageWrapRef}
@@ -442,7 +432,7 @@ export function TechPresentationDeckPage() {
           <div
             role="toolbar"
             aria-label={ko ? "PPT 발표 제어 도구" : "Presentation controls"}
-            className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-line bg-panel/85 p-2.5"
+            className="flex flex-wrap items-center justify-between gap-2"
           >
             <div className="flex flex-wrap items-center gap-2">
               <button
@@ -453,8 +443,7 @@ export function TechPresentationDeckPage() {
                 className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-xl border border-line bg-card px-3 text-xs font-bold text-fg transition-colors duration-150 hover:border-accent disabled:cursor-not-allowed disabled:opacity-40 enabled:active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent motion-reduce:transition-none"
               >
                 <ChevronLeft size={16} aria-hidden="true" />
-                <span>{ko ? "이전" : "Prev"}</span>
-              </button>
+                              </button>
 
               <button
                 type="button"
@@ -463,8 +452,7 @@ export function TechPresentationDeckPage() {
                 aria-label={ko ? "다음 슬라이드" : "Next slide"}
                 className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-xl border border-line bg-card px-3 text-xs font-bold text-fg transition-colors duration-150 hover:border-accent disabled:cursor-not-allowed disabled:opacity-40 enabled:active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent motion-reduce:transition-none"
               >
-                <span>{ko ? "다음" : "Next"}</span>
-                <ChevronRight size={16} aria-hidden="true" />
+                                <ChevronRight size={16} aria-hidden="true" />
               </button>
 
               <button
@@ -472,14 +460,14 @@ export function TechPresentationDeckPage() {
                 aria-pressed={autoAdvance}
                 onClick={toggleAutoAdvance}
                 className={cx(
-                  "inline-flex min-h-11 items-center gap-1.5 rounded-xl border px-3.5 text-xs font-bold transition-colors duration-150 enabled:active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent motion-reduce:transition-none",
+                  "inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-xl border px-3 text-xs font-bold transition-colors duration-150 enabled:active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent motion-reduce:transition-none",
                   autoAdvance
                     ? "tech-ppt-primary-btn"
                     : "border-line bg-card text-fg hover:border-accent",
                 )}
               >
                 {autoAdvance ? <Pause size={15} aria-hidden="true" /> : <Play size={15} aria-hidden="true" />}
-                <span>
+                <span className="sr-only">
                   {autoAdvance
                     ? (ko ? "자동 넘김 일시정지" : "Pause advance")
                     : (ko ? "자동 넘김 재생" : "Auto-advance")}
@@ -493,14 +481,14 @@ export function TechPresentationDeckPage() {
                 aria-pressed={remotionMode}
                 onClick={() => setRemotionMode((value) => !value)}
                 className={cx(
-                  "inline-flex min-h-11 items-center gap-1.5 rounded-xl border px-3.5 text-xs font-bold transition-colors duration-150 enabled:active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent motion-reduce:transition-none",
+                  "inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-xl border px-3 text-xs font-bold transition-colors duration-150 enabled:active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent motion-reduce:transition-none",
                   remotionMode
                     ? "tech-ppt-primary-btn"
                     : "border-line bg-card text-fg hover:border-accent",
                 )}
               >
                 <Film size={15} aria-hidden="true" />
-                <span>{remotionMode ? (ko ? "SVG 슬라이드 보기" : "SVG slide view") : (ko ? "Remotion 16:9 영상" : "Remotion 16:9 player")}</span>
+                <span className="sr-only">{remotionMode ? (ko ? "SVG 슬라이드 보기" : "SVG slide view") : (ko ? "Remotion 16:9 영상" : "Remotion 16:9 player")}</span>
               </button>
 
               <button
@@ -508,54 +496,26 @@ export function TechPresentationDeckPage() {
                 aria-pressed={notesOpen}
                 onClick={() => setNotesOpen((open) => !open)}
                 className={cx(
-                  "inline-flex min-h-11 items-center gap-1.5 rounded-xl border px-3.5 text-xs font-bold transition-colors duration-150 enabled:active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent motion-reduce:transition-none",
+                  "inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-xl border px-3 text-xs font-bold transition-colors duration-150 enabled:active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent motion-reduce:transition-none",
                   notesOpen
                     ? "tech-ppt-primary-btn"
                     : "border-line bg-card text-fg hover:border-accent",
                 )}
               >
                 <FileText size={15} aria-hidden="true" />
-                <span>{ko ? "발표자 노트" : "Speaker notes"}</span>
+                <span className="sr-only">{ko ? "발표자 노트" : "Speaker notes"}</span>
               </button>
 
-              <button
-                type="button"
-                data-testid="tech-ppt-copy-link"
-                onClick={() => void copySlideLink()}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card px-3.5 text-xs font-bold text-fg transition-colors duration-150 hover:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-              >
-                {copiedSlide ? <Check size={15} aria-hidden="true" /> : <Copy size={15} aria-hidden="true" />}
-                <span>{copiedSlide ? (ko ? "슬라이드 복사됨" : "Slide copied") : (ko ? "슬라이드 링크" : "Slide link")}</span>
-              </button>
-
-              <button
-                type="button"
-                data-testid="tech-ppt-export-csv"
-                onClick={() => downloadTechPresentationDeckCsv(TECH_PRESENTATION_DECK_SLIDES, locale)}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card px-3.5 text-xs font-bold text-fg transition-colors duration-150 hover:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-              >
-                <Download size={15} aria-hidden="true" />
-                <span>{ko ? "덱 요약 CSV" : "Deck CSV"}</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={handlePrint}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card px-3.5 text-xs font-bold text-fg transition-colors duration-150 hover:border-accent enabled:active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent motion-reduce:transition-none"
-              >
-                <Printer size={15} aria-hidden="true" />
-                <span>{ko ? "인쇄 · PDF" : "Print · PDF"}</span>
-              </button>
-
-              <button
-                type="button"
-                aria-pressed={isFullscreen}
-                onClick={toggleFullscreen}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card px-3.5 text-xs font-bold text-fg transition-colors duration-150 hover:border-accent enabled:active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent motion-reduce:transition-none"
-              >
-                {isFullscreen ? <Minimize2 size={15} aria-hidden="true" /> : <Maximize2 size={15} aria-hidden="true" />}
-                <span>{isFullscreen ? (ko ? "전체 화면 닫기" : "Exit fullscreen") : (ko ? "전체 화면" : "Fullscreen")}</span>
-              </button>
+              {isFullscreen ? (
+                <button
+                  type="button"
+                  onClick={toggleFullscreen}
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card px-3.5 text-xs font-bold text-fg transition-colors hover:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent motion-reduce:transition-none"
+                >
+                  <Minimize2 size={15} aria-hidden="true" />
+                  <span>{ko ? "전체 화면 닫기" : "Exit fullscreen"}</span>
+                </button>
+              ) : null}
             </div>
           </div>
 
@@ -583,7 +543,7 @@ export function TechPresentationDeckPage() {
               />
             </Suspense>
           ) : (
-            <SlideCardBody slide={currentSlide} total={totalSlides} locale={locale} />
+            <SlideCardBody slide={currentSlide} total={totalSlides} locale={locale} detailsOpen={isFullscreen} />
           )}
 
           {notesOpen ? (
@@ -610,7 +570,7 @@ export function TechPresentationDeckPage() {
 
           <nav
             aria-label={ko ? "슬라이드 필름스트립 이동" : "Slide filmstrip navigation"}
-            className="grid grid-cols-2 gap-2 sm:grid-cols-5 lg:grid-cols-10"
+            className="grid grid-cols-5 gap-2 sm:grid-cols-10"
           >
             {TECH_PRESENTATION_DECK_SLIDES.map((slide, idx) => {
               const active = idx === currentIndex;
@@ -619,16 +579,17 @@ export function TechPresentationDeckPage() {
                   key={slide.id}
                   type="button"
                   aria-current={active ? "step" : undefined}
+                  title={pickDeckText(slide.title, locale)}
                   onClick={() => goToSlide(idx)}
                   className={cx(
-                    "flex min-h-14 flex-col items-start justify-between rounded-xl border p-2.5 text-left transition-colors duration-150 enabled:active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent motion-reduce:transition-none",
+                    "grid min-h-11 place-items-center rounded-xl border transition-colors duration-150 enabled:active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent motion-reduce:transition-none",
                     active ? "tech-ppt-filmstrip-active" : "tech-ppt-filmstrip-idle",
                   )}
                 >
-                  <span className="font-display text-xs font-bold tabular-nums opacity-85">
+                  <span className="font-display text-xs font-bold tabular-nums">
                     {String(slide.slideNumber).padStart(2, "0")}
                   </span>
-                  <span className="line-clamp-2 break-keep text-xs font-bold leading-snug">
+                  <span className="sr-only">
                     {pickDeckText(slide.title, locale)}
                   </span>
                 </button>
@@ -649,6 +610,7 @@ export function TechPresentationDeckPage() {
           ))}
         </div>
       </div>
-    </PageShell>
+      </Container>
+    </DocumentToneSurface>
   );
 }

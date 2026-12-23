@@ -13,6 +13,10 @@ import {
   parseMemberRoleFilterParam,
 } from "./team-workspace-csv";
 
+function openMore() {
+  fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+}
+
 vi.mock("@/shared/lib/store", () => ({ useApp: () => "owner" }));
 vi.mock("@/platform/api", () => ({ getApiErrorMessage: async (_e: unknown, fb: string) => fb }));
 vi.mock("./production-dashboard-api", () => ({ listProductionProjects: vi.fn().mockResolvedValue({ projects: [] }) }));
@@ -129,8 +133,9 @@ describe("TeamWorkspacePage role filter & CSV export", () => {
     expect(await screen.findByText("외부검수")).toBeTruthy();
     expect(screen.queryByText("팀장")).toBeNull();
 
-    const exportBtn = screen.getByRole("button", { name: "팀·구성원 현황 CSV" });
-    expect(exportBtn.className).toContain("min-h-11");
+    openMore();
+    const exportBtn = screen.getByRole("menuitem", { name: "팀·구성원 현황 CSV" });
+    expect(exportBtn.className).toContain("more-menu__item");
     fireEvent.click(exportBtn);
     expect(createObjectUrl).toHaveBeenCalledTimes(1);
     expect(anchorClick).toHaveBeenCalledTimes(1);

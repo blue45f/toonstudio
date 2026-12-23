@@ -118,7 +118,7 @@ export function TeamCreditQuotaDisclosure({
   return (
     <details
       data-testid="team-credit-quota-disclosure"
-      className="mt-4 rounded-xl border border-line bg-panel p-3.5 sm:p-4"
+      className="mt-5 border-t border-line pt-3"
     >
       <summary className="flex min-h-11 cursor-pointer list-none flex-wrap items-center justify-between gap-2 text-xs font-bold text-fg">
         <span className="inline-flex items-center gap-1.5">
@@ -133,7 +133,7 @@ export function TeamCreditQuotaDisclosure({
         </span>
       </summary>
 
-      <div className="mt-3 border-t border-line pt-3 text-xs">
+      <div className="mt-2 text-xs">
         <p className="text-xs leading-[1.5] text-fg-3 [word-break:keep-all]">
           {bi(
             "스튜디오 대표·PD의 팀 크레딧 안에서 이번 회차 합류 어시스턴트에게 백업·검수·선택형 AI 사용 한도만 열어 주고, 원고 납품 승인이 끝나면 버튼 하나로 잔여 한도와 열람 권한을 함께 회수해요.",

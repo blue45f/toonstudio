@@ -58,7 +58,7 @@ function renderPage() {
 /** 연결 전 상태에서 사용자가 직접 예시 보기를 고른 뒤의 화면. */
 function renderPageWithSample() {
   const view = renderPage();
-  fireEvent.click(screen.getByRole("button", { name: "예시 데이터로 둘러보기" }));
+  fireEvent.click(screen.getByRole("button", { name: "예시 보기" }));
   return view;
 }
 
@@ -75,25 +75,26 @@ afterEach(() => {
 describe("CreatorAnalyticsPage", () => {
   it("연결 전(404)에서는 샘플 숫자를 자동으로 표시하지 않고 연결 전 상태와 발행·출고 브리지를 보여 준다", () => {
     renderPage();
-    expect(screen.getByText("실제 집계가 아직 연결되지 않았어요")).toBeTruthy();
-    const publishBridge = screen.getByTestId("creator-analytics-publish-bridge");
-    expect(within(publishBridge).getByRole("link", { name: /연재·배급 허브/u }).getAttribute("href")).toBe("/publish");
-    expect(within(publishBridge).getByRole("link", { name: /스튜디오 원고 출고/u }).getAttribute("href")).toBe("/studio/export");
+    expect(screen.getByText("아직 집계가 없어요")).toBeTruthy();
+    fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    expect(screen.getByRole("menuitem", { name: "연재 허브" }).getAttribute("href")).toBe("/publish");
+    expect(screen.getByRole("menuitem", { name: "원고 출고" }).getAttribute("href")).toBe("/studio/export");
+    fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
     expect(screen.queryByRole("article", { name: "조회수" })).toBeNull();
     expect(screen.queryByRole("note", { name: "예시 데이터 안내" })).toBeNull();
     expect(screen.queryByText("예시 데이터로 보는 중")).toBeNull();
 
-    fireEvent.click(screen.getByRole("button", { name: "실제 데이터 다시 불러오기" }));
+    fireEvent.click(screen.getByRole("button", { name: "다시 불러오기" }));
     expect(api.reload).toHaveBeenCalledTimes(1);
   });
 
   it("서버가 목(mock:true)을 돌려줘도 샘플 숫자를 표시하지 않고 연결 전 상태로 취급한다", () => {
     api.state = { data: buildClientMockAnalytics("30d"), loading: false, error: null, notFound: false, appError: null, stale: false };
     renderPage();
-    expect(screen.getByText("실제 집계가 아직 연결되지 않았어요")).toBeTruthy();
+    expect(screen.getByText("아직 집계가 없어요")).toBeTruthy();
     expect(screen.queryByRole("article", { name: "조회수" })).toBeNull();
 
-    fireEvent.click(screen.getByRole("button", { name: "예시 데이터로 둘러보기" }));
+    fireEvent.click(screen.getByRole("button", { name: "예시 보기" }));
     const note = screen.getByRole("note", { name: "예시 데이터 안내" });
     expect(note.textContent).toContain("서버가 예시 데이터를 돌려주고 있어요");
     expect(screen.getByRole("article", { name: "조회수" })).toBeTruthy();
@@ -168,13 +169,13 @@ describe("CreatorAnalyticsPage", () => {
   it("서버 오류에는 예시를 몰래 채우지 않고, 사용자가 고르면 예시와 실제 데이터 재요청을 제공한다", () => {
     api.state = { data: null, loading: false, error: "일시적으로 사용할 수 없습니다.", notFound: false, appError: { kind: "unreachable" }, stale: false };
     renderPage();
-    expect(screen.getByText("애널리틱스를 잠시 불러올 수 없어요")).toBeTruthy();
+    expect(screen.getByText("지금은 불러올 수 없어요")).toBeTruthy();
     expect(screen.queryByRole("article", { name: "조회수" })).toBeNull();
 
-    fireEvent.click(screen.getByRole("button", { name: "다시 시도" }));
+    fireEvent.click(screen.getByRole("button", { name: "다시 불러오기" }));
     expect(api.reload).toHaveBeenCalledTimes(1);
 
-    fireEvent.click(screen.getByRole("button", { name: "예시 데이터로 둘러보기" }));
+    fireEvent.click(screen.getByRole("button", { name: "예시 보기" }));
     const note = screen.getByRole("note", { name: "예시 데이터 안내" });
     expect(note.textContent).toContain("연결을 기다리는 동안");
     fireEvent.click(within(note).getByRole("button", { name: "실제 데이터 다시 불러오기" }));
@@ -185,8 +186,8 @@ describe("CreatorAnalyticsPage", () => {
   it("로그인이 필요하면 로그인 안내와 예시 둘러보기를 제공한다", () => {
     api.state = { data: null, loading: false, error: "로그인이 필요합니다.", notFound: false, appError: { kind: "unauthorized" }, stale: false };
     renderPage();
-    expect(screen.getByText("로그인하면 내 작품의 지표를 볼 수 있어요")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "로그인하기" }));
+    expect(screen.getByText("로그인하면 내 작품이 보여요")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "로그인" }));
     expect(auth.requestAuthModalOpen).toHaveBeenCalledWith(expect.objectContaining({ source: "creator-analytics" }));
   });
 

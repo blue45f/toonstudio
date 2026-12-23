@@ -1,79 +1,15 @@
-/* /brand-film — marketing-page.css의 --mk-* 토큰만 사용한다. 재생기는 creator-brand-film.css. */
+/* /brand-film — marketing-page.css의 --mk-* 토큰만 사용한다. 재생기는 creator-brand-film.css, 장면 그림은 brand-film-storyboard.css. */
 .brand-film-page { overflow-x: clip; }
+.brand-film-page__film-shell { padding-block: 20px 4px; }
+.brand-film-page__more { padding-block: 20px 0; }
 
-.brand-film-page__hero {
-  display: grid;
-  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
-  align-items: end;
-  gap: 16px clamp(28px, 5vw, 72px);
-  padding-block: clamp(20px, 3.4vw, 44px) clamp(14px, 2vw, 24px);
-}
-
-.brand-film-page__hero-copy {
-  display: grid;
-  justify-items: start;
-  gap: 16px;
-  min-width: 0;
-}
-
-.brand-film-page__hero-side {
-  display: grid;
-  justify-items: start;
-  gap: 16px;
-  min-width: 0;
-}
-
-.brand-film-page__film-shell { padding-block: 4px 8px; }
-
-/* 영상 제작 방법(접힘)·마무리·돌아가기 — 제품 투어의 __more와 같은 섹션 간격 */
-.brand-film-page__more { display: grid; gap: 14px; padding-block: clamp(20px, 3.4vw, 44px) 0; }
-.brand-film-page__production-body { max-width: 70ch; margin-top: 4px; }
-.brand-film-page__production-note { max-width: 70ch; margin-top: 8px; font-weight: 650; }
-.brand-film-page__production-links { display: flex; flex-wrap: wrap; gap: 0 20px; margin-top: 4px; }
-.brand-film-page__production-grid { display: grid; gap: 16px; padding-block: 12px 4px; }
-.brand-film-page__closing { position: relative; overflow: hidden; margin-top: 6px; }
-
-/* 마무리 배경 클립: 생성형 AI 영상을 패널 맨 뒤에 깔고 표면색 스크림으로 본문
-   가독성을 지킨다. 성격은 패널 안 배지로 밝히고, 움직임 최소화·고대비에서는
-   영상 자체를 숨긴다(투어 배경 클립과 같은 장식 영상 계약). */
-.brand-film-page__closing-media {
-  position: absolute;
-  inset: 0;
-}
-
-.brand-film-page__closing-media video {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  opacity: 0.45;
-}
-
-.brand-film-page__closing-media::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(100deg,
-    color-mix(in srgb, var(--mk-surface) 84%, transparent) 30%,
-    color-mix(in srgb, var(--mk-surface) 58%, transparent) 75%);
-}
-
-.brand-film-page__closing > :not(.brand-film-page__closing-media) { position: relative; }
-
-.brand-film-page__clip-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  width: fit-content;
-  padding: 5px 10px;
-  border-radius: 999px;
-  background: var(--mk-media-scrim);
-  color: var(--mk-on-media);
-  font-size: 12px;
-  font-weight: 750;
-}
-.brand-film-page__journey { margin: 4px 12px 12px; }
-.brand-film-page__back { display: flex; }
+/* 제작 정보(접힘): 비율·사양 → 제작 방법 → 기술·발표 자료 */
+.brand-film-page__production-body { display: grid; gap: 14px; }
+.brand-film-page__production-title { margin-top: 8px; font-size: 17px; font-weight: 800; }
+.brand-film-page__production-body > .mk-body { max-width: 70ch; }
+.brand-film-page__production-note { font-weight: 650; }
+.brand-film-page__production-links { display: flex; flex-wrap: wrap; gap: 0 20px; }
+.brand-film-page__production-grid { display: grid; gap: 16px; }
 
 .brand-film-page__production-grid article {
   display: grid;
@@ -93,12 +29,8 @@
 .brand-film-page__production-grid h3 { font-size: 17px; font-weight: 800; }
 .brand-film-page__production-grid p { color: var(--mk-fg-2); font-size: 14px; line-height: 1.75; }
 
-@media (max-width: 900px) {
-  .brand-film-page__hero { grid-template-columns: minmax(0, 1fr); }
-}
-
 @media (max-width: 720px) {
-  .brand-film-page__hero { padding-top: 20px; }
+  .brand-film-page__film-shell { padding-top: 16px; }
 }
 
 @media (max-width: 460px) {
@@ -108,12 +40,9 @@
 
 @media (prefers-reduced-motion: reduce) {
   .brand-film-page * { scroll-behavior: auto; }
-  .brand-film-page__closing-media { display: none; }
 }
 
 @media (prefers-contrast: more), (forced-colors: active) {
   .brand-film-page__production-grid article { border: 2px solid CanvasText; background: Canvas; color: CanvasText; }
   .brand-film-page__production-grid svg { color: CanvasText; }
-  .brand-film-page__closing-media { display: none; }
-  .brand-film-page__clip-badge { border: 2px solid CanvasText; background: Canvas; color: CanvasText; }
 }

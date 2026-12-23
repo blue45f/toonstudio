@@ -32,7 +32,7 @@ describe("StoryToolsPacingAudioStrip", () => {
   it("renders the verified story tools hero and mounts audio preload=none only on click", () => {
     const { container } = render(<StoryToolsPacingAudioStrip />);
 
-    const heroImg = container.querySelector('img[src="/brand/atelier-page-heroes/hero-story-tools.webp"]');
+    const heroImg = container.querySelector('img[src="/brand/ink-tide/scenes/story.webp"]');
     expect(heroImg).toBeTruthy();
     expect(container.querySelector("audio")).toBeNull();
 

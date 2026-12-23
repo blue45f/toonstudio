@@ -1,18 +1,12 @@
 // 사용 환경 안내 — 현재 브라우저 기능 진단(성장·IP 작업대와 같은 판정)과 앱 설치(PWA) 상태, 작업별 권장 환경.
-import {
-  ArrowRight,
-  Clapperboard,
-  Download,
-  ExternalLink,
-  Headphones,
-  MonitorCheck,
-  ShieldCheck,
-} from "lucide-react";
+import { Accessibility, AppWindow, BookOpen, Clapperboard, Download, ExternalLink, FileDown, Headphones, MonitorCheck, PenTool, ShieldCheck, Wrench } from "lucide-react";
 import { useMemo, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 
+import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
+import { PageExtra } from "@/shared/components/scene/PageExtras";
+import { SceneHead } from "@/shared/components/scene/SceneHead";
 import { Container } from "@/shared/components/section";
-import { SectionArt } from "@/shared/components/section-art";
 import { SharePageButton } from "@/shared/components/share-page-button";
 import {
   translateBilingualValueForActiveLocale,
@@ -20,7 +14,6 @@ import {
 } from "@/shared/lib/i18n-bilingual-copy";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
 
-import { StudioPageIntro } from "../page-intro/StudioPageIntro";
 import { describeEnvironmentCapabilities, detectEnvironmentSupport } from "./environment-capabilities";
 import {
   buildEnvironmentDiagnosticsCsv,
@@ -29,16 +22,22 @@ import {
   parseEnvironmentFilterParam,
   type EnvironmentFilter,
 } from "./environment-guide-csv";
+import { CapabilityBoard, StateDot } from "./EnvironmentCapabilityBoard";
 import { CapabilityGrid, PwaStatusPanel } from "./EnvironmentStatus";
 import { GrowthIpVisualHeroStrip } from "./GrowthIpVisualHeroStrip";
 import { requestPwaInstallMessage, usePwaInstallSnapshot } from "./pwa-status";
 
 const bi = <T,>(ko: T, en: T): T =>
   translateBilingualValueForActiveLocale("CreatorEnvironmentGuidePage", ko, en);
-const CARD = "rounded-2xl border border-line bg-card p-4 sm:p-5";
 const BUTTON_BASE = "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border px-3 py-2 text-sm font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 const BUTTON = `${BUTTON_BASE} border-line bg-card text-fg-2 hover:bg-raised hover:text-fg`;
-const PRIMARY = `${BUTTON_BASE} border-accent/40 bg-accent text-on-accent hover:bg-accent-2`;
+
+/** 하는 일마다 권하는 환경. */
+const RECOMMENDED = [
+  { id: "draw", icon: PenTool, title: { ko: "드로잉·3D", en: "Drawing & 3D" }, items: { ko: ["최신 Safari/Chrome/Edge", "펜 입력은 Pointer Events 지원", "3D는 WebGL2 및 하드웨어 가속 권장", "긴 작업 전 로컬 저장공간 확인"], en: ["Current Safari/Chrome/Edge", "Pointer Events for pen input", "WebGL2 + hardware acceleration for 3D", "Check local storage before long sessions"] } },
+  { id: "call", icon: Headphones, title: { ko: "음성·화상 협업", en: "Voice & video collaboration" }, items: { ko: ["HTTPS 환경", "카메라·마이크 권한은 필요한 순간에만 허용", "헤드셋 사용 시 에코 감소", "음성 대사 자동재생은 기본 꺼짐"], en: ["HTTPS context", "Grant camera/microphone only when needed", "Headsets reduce echo", "Voice-dialogue autoplay is off by default"] } },
+  { id: "storage", icon: ShieldCheck, title: { ko: "저장·오프라인", en: "Storage & offline" }, items: { ko: ["IndexedDB/Service Worker 허용", "시크릿 모드는 장기 작업에 비권장", "업데이트 전 작업 저장", "중요 원본은 별도 백업 유지"], en: ["Allow IndexedDB/Service Worker", "Avoid private mode for long work", "Save before applying updates", "Keep independent backups of important originals"] } },
+];
 
 export function CreatorEnvironmentGuidePage() {
   useBilingualI18nRevision();
@@ -53,6 +52,8 @@ export function CreatorEnvironmentGuidePage() {
   );
   const pwa = usePwaInstallSnapshot();
   const [notice, setNotice] = useState<string | null>(null);
+  // 걸러 보는 주소로 들어오면 자세한 목록부터 연다.
+  const [detailOpen, setDetailOpen] = useState(statusFilter !== "all");
   const readyCount = capabilities.filter((item) => item.supported).length;
   const unsupportedCount = capabilities.length - readyCount;
 
@@ -78,59 +79,45 @@ export function CreatorEnvironmentGuidePage() {
   };
 
   return (
-    <Container size="wide" className="py-7 sm:py-10 lg:py-12">
-      <header className="relative isolate overflow-hidden rounded-3xl border border-line bg-card p-6 sm:p-8">
-        <div
-          aria-hidden
-          className="pointer-events-none absolute -right-24 -top-28 -z-10 size-80 rounded-full opacity-70 blur-3xl"
-          style={{ background: "radial-gradient(circle, color-mix(in oklch, var(--color-accent-2) 30%, transparent), transparent 70%)" }}
-        />
-        <div className="flex gap-6">
-          <div className="min-w-0 flex-1">
-        <p className="text-xs font-bold uppercase tracking-wide text-accent">ENVIRONMENT · PWA · PERMISSIONS</p>
-        <h1 className="mt-2 max-w-4xl text-3xl font-bold tracking-tight text-fg sm:text-5xl">
-          {bi("내 기기에서 어떤 기능을 쓸 수 있는지 바로 확인하세요", "See what your device can actually run")}
-        </h1>
-        <StudioPageIntro motif="leaf" className="mt-2" />
-        <p className="mt-4 max-w-4xl text-sm leading-7 text-fg-2">
-          {bi("정적인 권장 사양표 대신 현재 브라우저의 기능을 직접 확인해요. 드로잉 입력, 저장, PWA, 웹캠·마이크, 공유, 3D, 음성 안내 상태와 해결 방법을 함께 보여 줘요.", "Instead of a static compatibility table, this page detects browser capabilities and explains readiness for drawing input, storage, PWA, camera/microphone, sharing, 3D and voice guidance.")}
-        </p>
-        <div className="mt-5 flex flex-wrap gap-2">
-          <button type="button" className={PRIMARY} disabled={pwa.status === "installed"} onClick={install}>
-            <Download size={16} aria-hidden />{pwa.status === "installed" ? bi("앱 설치됨", "App installed") : bi("앱 설치 / 설치 안내", "Install app / help")}
-          </button>
-          <button type="button" className={BUTTON} disabled={!filteredCapabilities.length} onClick={exportDiagnosticsCsv}>
-            <Download size={16} aria-hidden />
-            {bi("진단 리포트 CSV", "Export diagnostics CSV")}
-          </button>
-          <SharePageButton path="/studio/environment" text={bi("ToonStudio 사용 환경 안내", "ToonStudio environment guide")} description={bi("내 브라우저 기능과 PWA 설치 상태 점검", "Check browser capabilities and PWA install readiness")} label={bi("안내 공유", "Share guide")} className="min-h-11 rounded-xl" />
-          <Link to="/product-tour" className={BUTTON}><Clapperboard size={16} aria-hidden />{bi("제품 영상 보기", "Watch product tour")}</Link>
-        </div>
-          </div>
-          <div className="hidden w-60 shrink-0 self-center lg:block xl:w-72" aria-hidden="true">
-            <SectionArt image="studio-lobby" className="aspect-[16/10] w-full rounded-2xl border border-line object-cover" />
-          </div>
-        </div>
-      </header>
+    <Container size="wide" className="break-keep py-4 sm:py-8">
+      <SceneHead
+        scene="cablecar"
+        size="strip"
+        title={bi("내 기기 확인", "Check my device")}
+        action={{
+          label: pwa.status === "installed" ? bi("앱 설치됨", "App installed") : bi("앱 설치", "Install app"),
+          icon: Download,
+          disabled: pwa.status === "installed",
+          onSelect: install,
+        }}
+        moreLabel={bi("더보기", "More")}
+        more={[
+          { label: bi("진단 리포트 CSV", "Export diagnostics CSV"), icon: FileDown, disabled: !filteredCapabilities.length, onSelect: exportDiagnosticsCsv },
+          { label: bi("제품 영상 보기", "Watch product tour"), icon: Clapperboard, to: "/product-tour" },
+          { label: bi("Studio 공식 가이드", "Studio guide"), icon: BookOpen, to: "/studio/manual" },
+          { label: bi("접근성 안내", "Accessibility"), icon: Accessibility, to: "/accessibility" },
+          { label: bi("PWA·기술 심화", "PWA & technical notes"), icon: Wrench, to: "/about/technology/field-notes" },
+          { label: "MDN PWA", icon: ExternalLink, href: "https://developer.mozilla.org/docs/Web/Progressive_web_apps" },
+        ]}
+      />
+      <PageExtra>
+        <p className="m-0 text-sm leading-6 text-fg-2">{bi("정해진 권장 사양표 대신, 지금 쓰는 브라우저의 기능을 그 자리에서 확인해요. 권한은 요청하지 않아요.", "Instead of a fixed compatibility table, this checks the browser you are using right now. It does not ask for permissions.")}</p>
+        <SharePageButton path="/studio/environment" text={bi("ToonStudio 사용 환경 안내", "ToonStudio environment guide")} description={bi("내 브라우저 기능과 PWA 설치 상태 점검", "Check browser capabilities and PWA install readiness")} label={bi("안내 공유", "Share guide")} className="min-h-11 rounded-xl" />
+      </PageExtra>
+      <GrowthIpVisualHeroStrip variant="environment" />
 
-      <div className="mt-6">
-        <GrowthIpVisualHeroStrip variant="environment" />
-      </div>
+      <p role="status" className={notice ? "mt-4 rounded-xl border border-line bg-card px-4 py-3 text-sm leading-6 text-fg" : "sr-only"}>{notice ?? ""}</p>
 
-      <p role="status" className={notice ? "mt-4 rounded-xl border border-line bg-card px-4 py-3 text-sm leading-6 text-fg-2" : "sr-only"}>{notice ?? ""}</p>
-
-      <section className="mt-8 grid gap-4 xl:grid-cols-[1fr_22rem]" aria-labelledby="environment-summary-title">
-        <div className={CARD}>
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div><p className="text-xs font-bold uppercase tracking-wide text-accent">LIVE CHECK</p><h2 id="environment-summary-title" className="mt-1 text-2xl font-bold text-fg">{bi("현재 환경 진단", "Current environment")}</h2></div>
-            <span className="rounded-full bg-accent-soft px-3 py-1 text-xs font-bold text-fg">{readyCount}/{capabilities.length} {bi("사용 가능", "ready")}</span>
-          </div>
-          <div role="group" aria-label={bi("진단 상태 필터", "Diagnostic status filter")} className="mt-4 flex flex-wrap gap-2">
+      <section className="mt-6" aria-labelledby="environment-summary-title">
+        <h2 id="environment-summary-title" className="sr-only">{bi("현재 환경 진단", "Current environment")}</h2>
+        <CapabilityBoard capabilities={capabilities} open={detailOpen} onToggle={() => setDetailOpen((open) => !open)} controls="environment-details" />
+        <div id="environment-details" hidden={!detailOpen}>
+          <div role="group" aria-label={bi("진단 상태 필터", "Diagnostic status filter")} className="my-4 flex flex-wrap gap-2">
             {(
               [
-                { id: "all", label: `${bi("전체 진단", "All checks")} (${capabilities.length})` },
-                { id: "ready", label: `${bi("사용 가능", "Supported")} (${readyCount})` },
-                { id: "unsupported", label: `${bi("점검 필요", "Needs attention")} (${unsupportedCount})` },
+                { id: "all", label: `${bi("전체", "All")} ${capabilities.length}` },
+                { id: "ready", label: `${bi("사용 가능", "Ready")} ${readyCount}` },
+                { id: "unsupported", label: `${bi("확인 필요", "Check")} ${unsupportedCount}` },
               ] as const
             ).map((item) => (
               <button
@@ -138,48 +125,35 @@ export function CreatorEnvironmentGuidePage() {
                 type="button"
                 aria-pressed={statusFilter === item.id}
                 onClick={() => selectFilter(item.id)}
-                className={statusFilter === item.id ? `${BUTTON} border-accent bg-accent-soft text-accent` : BUTTON}
+                className={statusFilter === item.id ? `${BUTTON} border-accent bg-accent-soft text-fg` : BUTTON}
               >
                 {item.label}
               </button>
             ))}
           </div>
-          <div className="mt-4">
-            {filteredCapabilities.length > 0 ? (
-              <CapabilityGrid capabilities={filteredCapabilities} />
-            ) : (
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-dashed border-line bg-panel p-4 text-sm text-fg-2">
-                <span>{bi("선택한 상태에 해당하는 진단 항목이 없어요.", "No diagnostic items match the selected filter.")}</span>
-                <button type="button" className={BUTTON} onClick={() => selectFilter("all")}>
-                  {bi("전체 진단 보기", "Show all checks")}
-                </button>
-              </div>
-            )}
-          </div>
+          {filteredCapabilities.length > 0 ? (
+            <CapabilityGrid capabilities={filteredCapabilities} />
+          ) : (
+            <p className="m-0 text-sm text-fg-2">{bi("해당하는 항목이 없어요.", "Nothing matches.")}</p>
+          )}
         </div>
+      </section>
 
-        <aside className={CARD} aria-label={bi("앱 설치 상태", "App install status")}>
+      <div className="mt-6 grid gap-3">
+        <SiteDisclosure icon={AppWindow} title={bi("앱으로 쓰기", "Use as an app")} badge={<StateDot on={pwa.status === "installed"} />}>
           <PwaStatusPanel pwa={pwa} onInstall={install} />
-        </aside>
-      </section>
-
-      <section className="mt-8 grid gap-4 lg:grid-cols-3" aria-label={bi("기능별 권장 사용 환경", "Recommended environment by workflow")}>
-        {[
-          { icon: MonitorCheck, title: bi("드로잉·3D", "Drawing & 3D"), items: bi(["최신 Safari/Chrome/Edge", "펜 입력은 Pointer Events 지원", "3D는 WebGL2 및 하드웨어 가속 권장", "긴 작업 전 로컬 저장공간 확인"], ["Current Safari/Chrome/Edge", "Pointer Events for pen input", "WebGL2 + hardware acceleration for 3D", "Check local storage before long sessions"]) },
-          { icon: Headphones, title: bi("음성·화상 협업", "Voice & video collaboration"), items: bi(["HTTPS 환경", "카메라·마이크 권한은 필요한 순간에만 허용", "헤드셋 사용 시 에코 감소", "음성 대사 자동재생은 기본 꺼짐"], ["HTTPS context", "Grant camera/microphone only when needed", "Headsets reduce echo", "Voice-dialogue autoplay is off by default"]) },
-          { icon: ShieldCheck, title: bi("저장·오프라인", "Storage & offline"), items: bi(["IndexedDB/Service Worker 허용", "시크릿 모드는 장기 작업에 비권장", "업데이트 전 작업 저장", "중요 원본은 별도 백업 유지"], ["Allow IndexedDB/Service Worker", "Avoid private mode for long work", "Save before applying updates", "Keep independent backups of important originals"]) },
-        ].map(({ icon: Icon, title, items }) => <article key={title} className={CARD}><span aria-hidden className="grid size-10 place-items-center rounded-xl bg-accent-soft text-accent"><Icon size={18} /></span><h2 className="mt-3 font-bold text-fg">{title}</h2><ul className="mt-3 grid gap-2 text-xs leading-5 text-fg-2">{items.map((item) => <li key={item}>· {item}</li>)}</ul></article>)}
-      </section>
-
-      <section className={`${CARD} mb-12 mt-8`}>
-        <h2 className="font-bold text-fg">{bi("더 자세한 안내", "More guidance")}</h2>
-        <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-          <Link to="/studio/manual" className={BUTTON}>{bi("Studio 공식 가이드", "Studio guide")}<ArrowRight size={14} aria-hidden /></Link>
-          <Link to="/accessibility" className={BUTTON}>{bi("접근성 안내", "Accessibility")}<ArrowRight size={14} aria-hidden /></Link>
-          <Link to="/about/technology/field-notes" className={BUTTON}>{bi("PWA·기술 심화", "PWA & technical notes")}<ArrowRight size={14} aria-hidden /></Link>
-          <a href="https://developer.mozilla.org/docs/Web/Progressive_web_apps" target="_blank" rel="noopener noreferrer" className={BUTTON}>MDN PWA<ExternalLink size={14} aria-hidden /></a>
-        </div>
-      </section>
+        </SiteDisclosure>
+        <SiteDisclosure icon={MonitorCheck} title={bi("추천 환경", "Recommended setup")} badge={<span className="text-sm font-semibold tabular-nums text-fg-2">{RECOMMENDED.length}</span>}>
+          <div className="grid gap-5 lg:grid-cols-3">
+            {RECOMMENDED.map(({ id, icon: Icon, title, items }) => (
+              <section key={id}>
+                <h3 className="m-0 flex items-center gap-2 font-bold text-fg"><Icon size={18} aria-hidden className="text-accent" />{bi(title.ko, title.en)}</h3>
+                <ul className="mb-0 mt-2 grid list-disc gap-1.5 pl-5 text-sm leading-6 text-fg-2">{bi(items.ko, items.en).map((item) => <li key={item}>{item}</li>)}</ul>
+              </section>
+            ))}
+          </div>
+        </SiteDisclosure>
+      </div>
     </Container>
   );
 }

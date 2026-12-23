@@ -15,6 +15,17 @@ import * as manuscriptFacts from "./studio-manuscript-export-facts";
 import { extractPagePreflightDetails } from "./studio-manuscript-preflight-targets";
 import { StudioExportPanel } from "./StudioExportPanel";
 
+/** 이름이 같은 접기를 실제로 눌러 연다. 접혀 있던 것만 센다. */
+function openFold(name: string): HTMLDetailsElement {
+  const fold = Array.from(document.querySelectorAll<HTMLDetailsElement>("details[data-site-disclosure]"))
+    .find((item) => item.querySelector("summary strong")?.textContent === name);
+  if (!fold) throw new Error(`접기 없음: ${name}`);
+  expect(fold.open).toBe(false);
+  fireEvent.click(fold.querySelector("summary")!);
+  expect(fold.open).toBe(true);
+  return fold;
+}
+
 function renderGuestPanel(projectId: string) {
   return render(
     <SessionContext.Provider value={{ data: null, ready: true, status: "unauthenticated", update: async () => null }}>
@@ -60,17 +71,21 @@ describe("StudioExportPanel", () => {
   it("출력 단계는 검사나 파일 생성을 실행하지 않고 해당 조작으로만 이동한다", () => {
     renderGuestPanel("export-guide");
     const next = screen.getByRole("navigation", { name: "다음 화 준비" });
+    expect(openFold("다음 화").contains(next)).toBe(true);
     expect(Array.from(next.querySelectorAll("a"), (link) => link.getAttribute("href"))).toEqual([
       "/studio/p/export-guide/story?view=episodes", "/production",
     ]);
-    expect(screen.getByText("공유용 이미지와 단행본 표지 만들기")).toBeTruthy();
-    expect(screen.getByText("30초 컷츠와 웹용 영상 만들기")).toBeTruthy();
+    const clips = openFold("영상·표지");
+    expect(clips.contains(screen.getByText("공유용 이미지와 단행본 표지 만들기"))).toBe(true);
+    expect(clips.contains(screen.getByText("30초 컷츠와 웹용 영상 만들기"))).toBe(true);
     expect(screen.getByRole("figure", { name: "출력 예시" })).toBeTruthy();
+    openFold("연재 규격과 순서");
     for (const name of ["① 올릴 곳 선택", "② 현재 상태 검사", "③ 편집기에서 파일 저장"]) {
       const step = screen.getByRole("button", { name });
       fireEvent.click(step);
       expect(step.getAttribute("aria-controls")).toBe(document.activeElement?.id);
     }
+    expect(screen.getByTestId("studio-export-commercial-gate-summary").closest("details")?.open).toBe(true);
     expect(screen.queryByRole("status")).toBeNull();
     expect(screen.getByTestId("studio-export-nextgen-hub").compareDocumentPosition(
       screen.getByTestId("studio-export-finalize-link"),
@@ -82,16 +97,19 @@ describe("StudioExportPanel", () => {
 
     expect(
       screen.getByRole("heading", {
-        name: "올릴 곳을 고르면 알맞은 규격을 자동으로 맞춰 드려요",
+        name: "어디에 올리나요",
       }),
     ).toBeTruthy();
 
     expect(screen.getByTestId("studio-export-preset-summary").textContent).toContain("자동 맞춤 적용됨");
     expect(screen.getByTestId("studio-export-commercial-gate-summary").textContent).toContain("사용한 소재 상업");
 
-    const advanced = screen.getByTestId("studio-export-advanced-settings") as HTMLDetailsElement;
-    expect(advanced.open).toBe(false);
+    const advanced = screen.getByTestId("studio-export-advanced-settings").closest("details");
+    expect(advanced?.open).toBe(false);
+    expect(openFold("세부 설정")).toBe(advanced);
+    expect(openFold("파일 형식").querySelector("summary")?.textContent).toContain("PNG");
 
+    expect(openFold("점검").contains(screen.getByRole("button", { name: "현재 상태 검사" }))).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: "현재 상태 검사" }));
     expect(screen.getByRole("status").textContent).toContain("출고 전 점검을 마치고 결과를 저장했어요");
 
@@ -140,12 +158,22 @@ describe("StudioExportPanel", () => {
     // 웹툰 플랫폼(800px 고정 폭) 점검 시 실제 원고 폭 차이를 잡아낸다.
     fireEvent.click(screen.getByRole("button", { name: "현재 상태 검사" }));
     expect(screen.getByText(/꼭 고칠 항목 1건/u)).toBeTruthy();
+    // 접어도 차단 신호와 고치기가 남는다. 접기 밖에 있는 저장 알림도 그대로다.
+    const signal = screen.getByTestId("studio-export-signal");
+    expect(signal.dataset.grade).toBe("blocked");
+    expect(signal.textContent).toContain("차단 1");
+    const checks = signal.closest("details");
+    expect(checks?.open).toBe(false);
+    expect(signal.closest("summary")?.textContent).toContain("고치기");
+    expect(screen.getByRole("status").closest("details")).toBeNull();
 
     // 원클릭 권장값 복원 후 재검사하면 통과한다.
     fireEvent.click(screen.getByTestId("studio-export-reset-recommended"));
     expect(screen.getByTestId("studio-export-preset-summary").textContent).toContain("자동 맞춤 적용됨");
     fireEvent.click(screen.getByRole("button", { name: "현재 상태 검사" }));
     expect(screen.getByText(/꼭 고칠 항목 0건/u)).toBeTruthy();
+    expect(signal.textContent).toContain("차단 0");
+    expect(signal.closest("summary")?.textContent).not.toContain("고치기");
 
     // 비로그인 로컬 편집기 저장과 커뮤니티 공개 게시 링크가 명확히 분리된다.
     const finalizeLink = screen.getByTestId("studio-export-finalize-link");
@@ -293,8 +321,11 @@ describe("StudioExportPanel", () => {
     fireEvent.change(screen.getByLabelText("가로 폭"), { target: { value: "960" } });
     expect(screen.getByTestId("studio-export-preset-summary").textContent).toContain("960 ×");
 
+    // 목적지는 그림 타일이다. 그림 비율(16:9)과 최소 너비(8.5rem)가 44px보다 큰 누름 자리를 보장한다.
     const socialButton = screen.getByRole("button", { name: "SNS" });
-    expect(socialButton.className).toContain("min-h-11");
+    expect(socialButton.className).toContain("picture-tile");
+    expect(socialButton.querySelector(".picture-tile__art")?.getAttribute("data-ratio")).toBe("wide");
+    expect(socialButton.closest<HTMLElement>(".picture-grid")?.style.getPropertyValue("--picture-min")).toBe("8.5rem");
     fireEvent.click(socialButton);
     expect(screen.getByTestId("studio-export-preset-summary").textContent).not.toContain("960 ×");
 
@@ -315,7 +346,7 @@ describe("StudioExportPanel", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "현재 상태 검사" }));
     expect(screen.getByRole("group", { name: "사전검사 오류 복구" })).toBeTruthy();
-    expect(screen.getByRole("alert")).toBeTruthy();
+    expect(screen.getByRole("alert").closest("details")).toBeNull();
 
     const retryButton = screen.getByRole("button", { name: "다시 시도" });
     expect(retryButton.className).toContain("min-h-11");

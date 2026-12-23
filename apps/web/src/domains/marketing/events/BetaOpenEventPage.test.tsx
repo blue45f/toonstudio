@@ -1,7 +1,5 @@
 // @vitest-environment jsdom
 
-import { readFileSync } from "node:fs";
-
 import { cleanup, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -30,9 +28,8 @@ describe("BetaOpenEventPage 세션 판정 중 CTA", () => {
         <BetaOpenEventPage />
       </MemoryRouter>,
     );
-    // 하단 마감 섹션도 같은 게이트를 지켜야 한다 — 판정 전에 가입 버튼이 노출되면
-    // 이미 로그인한 사용자에게 가입 모달이 뜬다. 확인 중 표시는 상·하단 2곳이다.
-    expect(screen.getAllByText(/로그인 상태 확인 중/).length).toBe(2);
+    // 판정 전에 가입 버튼이 노출되면 이미 로그인한 사용자에게 가입 모달이 뜬다. 할 일은 한 곳뿐이다.
+    expect(screen.getAllByText(/로그인 상태 확인 중/).length).toBe(1);
     expect(screen.queryByRole("button", { name: /가입하고/ })).toBeNull();
   });
 
@@ -45,12 +42,12 @@ describe("BetaOpenEventPage 세션 판정 중 CTA", () => {
       </MemoryRouter>,
     );
     expect(screen.queryByText(/로그인 상태 확인 중/)).toBeNull();
-    expect(screen.getAllByRole("link", { name: /바로 시작하기/ }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole("link", { name: /바로 시작하기/ })).toHaveLength(1);
   });
 });
 
-describe("BetaOpenEventPage 캠페인 토큰 (S1-T9)", () => {
-  it("페이지 색을 하드코딩 클래스가 아니라 캠페인 토큰 스코프로 건다", () => {
+describe("BetaOpenEventPage 첫 화면", () => {
+  it("장면 머리 하나와 채운 단추 하나, 큰 숫자 하나를 두고 빛 번짐 장식은 쓰지 않는다", () => {
     session.ready = true;
     session.status = "unauthenticated";
     const { container } = render(
@@ -58,27 +55,12 @@ describe("BetaOpenEventPage 캠페인 토큰 (S1-T9)", () => {
         <BetaOpenEventPage />
       </MemoryRouter>,
     );
-    const root = container.querySelector(".campaign-beta-open");
-    expect(root).toBeTruthy();
-    // 배경 oklch·글로우 그라디언트 같은 원시 색 리터럴이 마크업에 남아 있으면 안 된다.
-    expect(root?.className).not.toContain("oklch");
-    expect(container.querySelector(".campaign-beta-open__glow")).toBeTruthy();
-  });
-
-  it("캠페인 CSS 토큰 값이 토큰화 이전 하드코딩 색과 같다", () => {
-    // vitest는 repo 루트에서 실행하는 것이 정본 — 루트 기준 상대 경로로 읽는다
-    // (jsdom 환경에서는 import.meta.url이 file 스킴이 아니다).
-    const css = readFileSync(
-      "apps/web/src/domains/marketing/events/beta-open-event.css",
-      "utf8",
-    );
-    expect(css).toContain("--campaign-bg: oklch(0.145 0.025 232)");
-    expect(css).toContain("--campaign-fg: #fff");
-    expect(css).toContain("--campaign-glow-warm: oklch(0.8 0.16 75 / 0.2)");
-    expect(css).toContain("--campaign-glow-magenta: oklch(0.72 0.19 352 / 0.18)");
-    expect(css).toContain("--campaign-glow-sky: oklch(0.68 0.15 235 / 0.14)");
-    // 고대비에서는 글로우를 끄는 규칙이 OS 설정과 앱 토글 양쪽에 있어야 한다.
-    expect(css).toContain("@media (prefers-contrast: more)");
-    expect(css).toContain(':root[data-contrast="more"] .campaign-beta-open__glow');
+    expect(container.querySelectorAll(".scene-head")).toHaveLength(1);
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("베타 오픈");
+    expect(container.querySelectorAll('.scene-action[data-tone="fill"]')).toHaveLength(1);
+    expect(screen.getByRole("region", { name: "무료 기간" }).textContent).toContain("12개월까지 무료");
+    // 색은 테마 토큰을 따른다. 원시 색과 번지는 빛은 마크업에 남기지 않는다.
+    expect(container.innerHTML).not.toMatch(/oklch|glow|blur-/u);
+    expect(container.innerHTML).not.toContain("hero-studio.webp");
   });
 });

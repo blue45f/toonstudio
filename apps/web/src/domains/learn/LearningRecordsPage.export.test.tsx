@@ -10,6 +10,7 @@ import {
   escapeLearningRecordsCsvCell,
   parseLearningRecordMetricParam,
 } from "./learning-records-csv";
+import { openMoreItem } from "./learn-scene-head.test-support";
 
 afterEach(() => {
   cleanup();
@@ -52,12 +53,10 @@ describe("LearningRecordsPage metric filter & summary CSV", () => {
       </MemoryRouter>,
     );
 
-    const bookmarksBtn = screen.getByRole("button", { name: "북마크" });
+    const bookmarksBtn = screen.getByRole("button", { name: /북마크/u });
     expect(bookmarksBtn.getAttribute("aria-pressed")).toBe("true");
 
-    const exportBtn = screen.getByRole("button", { name: "학습 진도 요약 CSV" });
-    expect(exportBtn.className).toContain("min-h-11");
-    fireEvent.click(exportBtn);
+    fireEvent.click(openMoreItem("학습 진도 요약 CSV"));
     expect(createObjectUrl).toHaveBeenCalledTimes(1);
     expect(anchorClick).toHaveBeenCalledTimes(1);
 

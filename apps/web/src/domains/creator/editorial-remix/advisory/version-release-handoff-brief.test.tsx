@@ -171,6 +171,9 @@ describe("studio-version-share-stage-handoff-brief (EpisodeStageHandoffSection +
       </MemoryRouter>,
     );
 
+    fireEvent.keyDown(await screen.findByRole("button", { name: "더보기" }), { key: "Enter" });
+    fireEvent.click(await screen.findByRole("menuitem", { name: "음성 브리핑" }));
+
     const toggle = await screen.findByTestId("version-share-brief-voice-toggle");
     fireEvent.click(toggle);
 

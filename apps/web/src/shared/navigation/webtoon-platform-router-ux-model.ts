@@ -113,7 +113,7 @@ export const COMPETITOR_DISCOVERY_ROUTER_PRESETS: readonly CompetitorRouterPrese
     competitorSource: "mangaplus",
     competitorRoute: "/ranking/hottest",
     toonstudioHref: "/ranking?axis=popular",
-    koLabel: "실시간 인기 (Hottest)",
+    koLabel: "실시간 인기",
     enLabel: "Hottest Ranking",
   },
   {
@@ -121,7 +121,7 @@ export const COMPETITOR_DISCOVERY_ROUTER_PRESETS: readonly CompetitorRouterPrese
     competitorSource: "mangaplus",
     competitorRoute: "/ranking/trending",
     toonstudioHref: "/ranking?axis=trending",
-    koLabel: "급상승 트렌딩 (Trending)",
+    koLabel: "급상승",
     enLabel: "Trending Now",
   },
   {
@@ -129,7 +129,7 @@ export const COMPETITOR_DISCOVERY_ROUTER_PRESETS: readonly CompetitorRouterPrese
     competitorSource: "mangaplus",
     competitorRoute: "/ranking/completed",
     toonstudioHref: "/explore?status=completed&sort=popular",
-    koLabel: "완결 명작 랭킹 (Completed)",
+    koLabel: "완결 명작",
     enLabel: "Completed Hits",
   },
   {
@@ -137,7 +137,7 @@ export const COMPETITOR_DISCOVERY_ROUTER_PRESETS: readonly CompetitorRouterPrese
     competitorSource: "kakao-webtoon",
     competitorRoute: "/[[...home]]?tab=timetable",
     toonstudioHref: "/calendar",
-    koLabel: "요일별 연재표 (Timetable)",
+    koLabel: "요일별 연재표",
     enLabel: "Weekly Timetable",
   },
   {
@@ -145,7 +145,7 @@ export const COMPETITOR_DISCOVERY_ROUTER_PRESETS: readonly CompetitorRouterPrese
     competitorSource: "manta",
     competitorRoute: "/new-and-now",
     toonstudioHref: "/explore?status=ongoing&sort=newest",
-    koLabel: "신작·최신 업데이트 (New & Now)",
+    koLabel: "신작·업데이트",
     enLabel: "New & Now",
   },
   {
@@ -167,7 +167,6 @@ export interface PersonalLibrarySegmentSpec {
   readonly id: "view" | "purchases" | "likes" | "collections";
   readonly postypeRoute: string;
   readonly tapasRoute: string;
-  readonly naverRoute: string;
   readonly toonstudioHref: string;
   readonly koLabel: string;
   readonly enLabel: string;
@@ -178,7 +177,6 @@ export const PERSONAL_LIBRARY_SEGMENTS: readonly PersonalLibrarySegmentSpec[] = 
     id: "view",
     postypeRoute: "/library/view",
     tapasRoute: "/library/recent",
-    naverRoute: "/mypage/recently",
     toonstudioHref: "/library?tab=diary",
     koLabel: "최근 감상·일기",
     enLabel: "Recent & Diary",
@@ -187,7 +185,6 @@ export const PERSONAL_LIBRARY_SEGMENTS: readonly PersonalLibrarySegmentSpec[] = 
     id: "likes",
     postypeRoute: "/library/likes",
     tapasRoute: "/library/subscribed",
-    naverRoute: "/mypage/favorite",
     toonstudioHref: "/library?tab=shelf",
     koLabel: "관심·구독 작품",
     enLabel: "Saved & Subscribed",
@@ -196,7 +193,6 @@ export const PERSONAL_LIBRARY_SEGMENTS: readonly PersonalLibrarySegmentSpec[] = 
     id: "purchases",
     postypeRoute: "/library/purchases",
     tapasRoute: "/library/unlocked",
-    naverRoute: "/mypage/bookmark",
     toonstudioHref: "/library?tab=rated",
     koLabel: "평가·소장 기록",
     enLabel: "Rated & Unlocked",
@@ -205,7 +201,6 @@ export const PERSONAL_LIBRARY_SEGMENTS: readonly PersonalLibrarySegmentSpec[] = 
     id: "collections",
     postypeRoute: "/library/collections",
     tapasRoute: "/library/reading-list",
-    naverRoute: "/mypage/favorite",
     toonstudioHref: "/library?tab=collections",
     koLabel: "큐레이션 컬렉션",
     enLabel: "Collections",
@@ -219,8 +214,6 @@ export const PERSONAL_LIBRARY_SEGMENTS: readonly PersonalLibrarySegmentSpec[] = 
 export interface CreatorStudioPipelineStep {
   readonly stepNumber: number;
   readonly id: string;
-  readonly mantaRoute: string;
-  readonly naverRoute: string;
   readonly toonstudioHref: string;
   readonly koTitle: string;
   readonly enTitle: string;
@@ -232,8 +225,6 @@ export const CREATOR_STUDIO_PIPELINE_STEPS: readonly CreatorStudioPipelineStep[]
   {
     stepNumber: 1,
     id: "onboarding-apply",
-    mantaRoute: "/creator/apply",
-    naverRoute: "/creators/welcome",
     toonstudioHref: "/create",
     koTitle: "01 · 창작 시작·설계",
     enTitle: "01 · Creator Launchpad",
@@ -243,8 +234,6 @@ export const CREATOR_STUDIO_PIPELINE_STEPS: readonly CreatorStudioPipelineStep[]
   {
     stepNumber: 2,
     id: "series-new",
-    mantaRoute: "/creator/studio/series/new",
-    naverRoute: "/creators/manage/title/new",
     toonstudioHref: "/studio/new",
     koTitle: "02 · 신작 시리즈 개설",
     enTitle: "02 · New Series Setup",
@@ -254,8 +243,6 @@ export const CREATOR_STUDIO_PIPELINE_STEPS: readonly CreatorStudioPipelineStep[]
   {
     stepNumber: 3,
     id: "episode-editor",
-    mantaRoute: "/creator/studio/series/[seriesId]/episodes/new",
-    naverRoute: "/creators/manage/article/new",
     toonstudioHref: "/studio/comic",
     koTitle: "03 · 원고·에피소드 작화",
     enTitle: "03 · Episode Canvas Editor",
@@ -265,8 +252,6 @@ export const CREATOR_STUDIO_PIPELINE_STEPS: readonly CreatorStudioPipelineStep[]
   {
     stepNumber: 4,
     id: "print-to-webtoon",
-    mantaRoute: "/uot-printcomic-v2",
-    naverRoute: "/creators/article/preview",
     toonstudioHref: "/studio/import",
     koTitle: "04 · 출판만화·세로 스크롤 변환",
     enTitle: "04 · Print-to-Webtoon & Import",
@@ -276,8 +261,6 @@ export const CREATOR_STUDIO_PIPELINE_STEPS: readonly CreatorStudioPipelineStep[]
   {
     stepNumber: 5,
     id: "short-vod-cuts",
-    mantaRoute: "/preview/episodes/[episodeId]",
-    naverRoute: "/creators/manage/cuts/title/new",
     toonstudioHref: "/showcase/promo",
     koTitle: "05 · 예고편 · 숏폼 컷츠 제작",
     enTitle: "05 · Promo Trailer & Cuts",
@@ -287,12 +270,10 @@ export const CREATOR_STUDIO_PIPELINE_STEPS: readonly CreatorStudioPipelineStep[]
   {
     stepNumber: 6,
     id: "publish-promote",
-    mantaRoute: "/campaigns/voting",
-    naverRoute: "/creators/community",
     toonstudioHref: "/community/promote",
     koTitle: "06 · 연재 배포 · 독자 홍보",
     enTitle: "06 · Publish & Reader Spotlight",
-    koSummary: "신작·작가 홍보 게시판과 창작 갤러리에 공개하고 독자 피드백을 받아요.",
+    koSummary: "작품 홍보와 창작 갤러리에 공개하고 독자 피드백을 받아요.",
     enSummary: "Share on the Creator Promo Board and gather reader feedback.",
   },
 ]);
@@ -439,10 +420,10 @@ export const CONTEXTUAL_SUBNAV_GROUPS: readonly ContextualSubNavGroup[] = Object
     enTitle: "Promo Video & Cuts Hub",
     accentToken: "oklch(0.72 0.17 154)",
     items: [
-      { id: "promo-library", href: "/promo-library", koLabel: "홍보 영상 자료실 (219편)", enLabel: "Promo Video Library (219)", badge: "SHORT-VOD", exact: true },
+      { id: "promo-library", href: "/promo-library", koLabel: "홍보 영상 자료실", enLabel: "Promo video library", badge: "SHORT-VOD", exact: true },
       { id: "showcase-promo", href: "/showcase/promo", koLabel: "홍보 영상 스튜디오", enLabel: "Promo Video Studio", badge: "AI STUDIO" },
-      { id: "community-promote", href: "/community/promote", koLabel: "신작·작가 홍보 게시판", enLabel: "Creator Promo Board", badge: "UP" },
-      { id: "cuts-feed", href: "/cuts", koLabel: "숏폼 컷츠 피드", enLabel: "Short-form Cuts", badge: "NEW", exact: true },
+      { id: "community-promote", href: "/community/promote", koLabel: "작품 홍보", enLabel: "Promote", badge: "UP" },
+      { id: "cuts-feed", href: "/cuts", koLabel: "컷츠", enLabel: "Cuts", badge: "NEW", exact: true },
       { id: "cuts-studio", href: "/cuts/studio", koLabel: "컷츠 스튜디오", enLabel: "Cuts Studio" },
       { id: "brand-film", href: "/brand-film", koLabel: "브랜드 필름", enLabel: "Brand Film" },
       { id: "product-tour", href: "/product-tour", koLabel: "제품 투어", enLabel: "Product Tour" },
@@ -459,7 +440,7 @@ export const CONTEXTUAL_SUBNAV_GROUPS: readonly ContextualSubNavGroup[] = Object
       { id: "ranking", href: "/ranking", koLabel: "실시간 랭킹", enLabel: "Rankings", badge: "UP" },
       { id: "calendar", href: "/calendar", koLabel: "연재 캘린더", enLabel: "Release Calendar" },
       { id: "recommend", href: "/recommend", koLabel: "맞춤 추천", enLabel: "For You", badge: "NEW" },
-      { id: "cuts", href: "/cuts", koLabel: "숏폼 컷츠", enLabel: "Cuts", badge: "SHORT-VOD" },
+      { id: "cuts", href: "/cuts", koLabel: "컷츠", enLabel: "Cuts", badge: "SHORT-VOD" },
     ],
   },
   {
@@ -512,7 +493,7 @@ export const CONTEXTUAL_SUBNAV_GROUPS: readonly ContextualSubNavGroup[] = Object
     enTitle: "My Library & Collections",
     accentToken: "oklch(0.71 0.13 198)",
     items: [
-      { id: "library-shelf", href: "/library", koLabel: "내 서재 (관심·구독)", enLabel: "Saved Shelf", exact: true },
+      { id: "library-shelf", href: "/library", koLabel: "내 서재", enLabel: "My library", exact: true },
       { id: "library-diary", href: "/library?tab=diary", koLabel: "최근 감상·일기", enLabel: "Reading Diary", badge: "NEW" },
       { id: "library-rated", href: "/library?tab=rated", koLabel: "평가·소장 기록", enLabel: "Rated & Owned" },
       { id: "library-collections", href: "/library?tab=collections", koLabel: "큐레이션 컬렉션", enLabel: "Collections" },

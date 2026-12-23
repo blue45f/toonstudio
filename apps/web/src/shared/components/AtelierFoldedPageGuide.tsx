@@ -3,6 +3,8 @@ import { useState } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
+import { PageExtra } from "./scene/PageExtras";
+
 export interface AtelierFoldedPageGuideProps {
   /** 접힌 줄에 보이는 이름. 무엇을 알려 주는 안내인지 쉬운 말로 적는다. */
   readonly label: string;
@@ -19,7 +21,7 @@ const MEDIA_BUTTON_CLASS =
   "inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-2 text-sm font-semibold transition-colors duration-150 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
 /**
- * 화면 아래에 한 줄로 접어 두는 안내.
+ * 한 줄로 접어 두는 안내. 머리에 ⓘ 단추가 있는 화면에서는 그 안으로 들어가고, 없으면 본문에 놓인다.
  * 처음에는 이름만 보이고, 열었을 때만 그림과 소리·영상 단추를 그린다.
  */
 export function AtelierFoldedPageGuide({
@@ -40,7 +42,7 @@ export function AtelierFoldedPageGuide({
     `${MEDIA_BUTTON_CLASS} ${active ? "border-accent bg-accent text-on-accent" : "border-line bg-card text-fg hover:border-accent"}`;
 
   return (
-    <details
+    <PageExtra><details
       data-testid={testId}
       className="group rounded-2xl border border-line bg-panel/60 [word-break:keep-all]"
       onToggle={(event) => {
@@ -112,6 +114,6 @@ export function AtelierFoldedPageGuide({
           ) : null}
         </div>
       ) : null}
-    </details>
+    </details></PageExtra>
   );
 }

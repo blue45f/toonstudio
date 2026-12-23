@@ -8,6 +8,10 @@ import { MarketOwnedResourcesPage } from "./MarketOwnedResourcesPage";
 import type { CreatorMarketplaceOwnedRelease } from "@/shared/lib/creator-marketplace-resource-contract";
 import { CREATOR_MARKETPLACE_STARTER_RECORDS } from "@/shared/lib/creator-marketplace-starter-catalog";
 
+function openMore() {
+  fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+}
+
 const mocks = vi.hoisted(() => ({
   session: vi.fn(),
   list: vi.fn(),
@@ -111,8 +115,9 @@ describe("MarketOwnedResourcesPage 상태·검색 URL 필터 및 CSV 내보내�
     );
 
     await screen.findByRole("heading", { name: "펜선 브러시 팩" });
-    const csvBtn = screen.getByTestId("market-owned-export-csv");
-    expect(csvBtn.className).toContain("min-h-11");
+    openMore();
+    const csvBtn = screen.getByRole("menuitem", { name: "CSV 받기" });
+    expect(csvBtn.className).toContain("more-menu__item");
     fireEvent.click(csvBtn);
 
     expect(createObjectUrlSpy).toHaveBeenCalledTimes(1);

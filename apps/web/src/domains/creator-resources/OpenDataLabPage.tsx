@@ -1,11 +1,13 @@
-import { Download, Film, Link2, Play, X } from "lucide-react";
+import { Activity, ChevronDown, Download, Film, Link2, Play, X } from "lucide-react";
 import { useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 
 import {
   ATELIER_DOMAIN_PAGE_HEROES_24,
   FLOW_ATELIER_VIDEO_CLIPS_10,
 } from "@/shared/audio/atelier-saturation-media-packs";
+import type { MoreItem } from "@/shared/components/scene/MoreMenu";
+
 import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 
 import { RESOURCE_BUTTON } from "./navigation";
@@ -29,11 +31,14 @@ import {
   RESOURCE_SEARCH_CONFIG,
 } from "./resource-search-config";
 import { ResourceLayout } from "./ResourceLayout";
-import { ResearchSourceCardCover } from "./ResearchSourceCover";
+import "./resource-search.css";
 import { downloadText } from "./workspace";
 
 import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
-import { StaggerReveal } from "@/shared/components/stagger-reveal";
+import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
+import { PageExtra } from "@/shared/components/scene/PageExtras";
+import { PictureGrid, PictureTile } from "@/shared/components/scene/PictureTile";
+import { toast } from "@/shared/lib/toast-store";
 import { copyText } from "@/shared/lib/copy-text";
 import { RESOURCE_LABELS } from "@/shared/lib/creator-resources";
 import {
@@ -82,7 +87,6 @@ export function OpenDataLabPage() {
   const bt = useBilingual(SCOPE);
   const isKo = getActiveI18nLocale().startsWith("ko");
   const [searchParams, setSearchParams] = useSearchParams();
-  const [copiedLink, setCopiedLink] = useState(false);
   const [showArchiveReel, setShowArchiveReel] = useState(false);
   const purpose = parsePurposeParam(searchParams.get("purpose"));
   const access = parseOpenDataAccessFilter(searchParams.get("access"));
@@ -166,73 +170,19 @@ export function OpenDataLabPage() {
     const suffix = searchParams.toString();
     const url = `${window.location.origin}/research/open-data${suffix ? `?${suffix}` : ""}`;
     const ok = await copyText(url);
-    setCopiedLink(ok);
+    toast(ok ? tx("필터 링크 복사됨") : bt("링크를 복사하지 못했어요.", "Could not copy the link."), { tone: ok ? "success" : "error" });
   };
 
-  const heroIdentity = researchSourceIdentity("nasa");
-  const heroArt = researchSourceArtSrc(heroIdentity);
-  const stats = [
-    { value: keylessCount, label: tx("가입·키 없이 즉시 검색") },
-    { value: keyedCount, label: tx("무료 서버 키 연결형") },
-    { value: 1, label: tx("공통 출처·권리 보드") },
+  const activeFilters = Number(purpose !== "all") + Number(access !== "all") + Number(commercialSafeOnly) + Number(Boolean(normalizedQuery));
+  const more: readonly MoreItem[] = [
+    { id: "copy-filter", label: tx("필터 링크 복사"), icon: Link2, onSelect: () => void copyFilterLink() },
+    { id: "export-csv", label: tx("제공처 권리표 CSV 내보내기"), icon: Download, disabled: !filteredProviders.length, onSelect: exportCatalogCsv },
+    { id: "status", label: tx("전체 제공처·연동 상태"), icon: Activity, to: "/insights/resources" },
   ];
-  const heroStage = (
-    <section aria-label={tx("공개 데이터 창작실 소개")} className="relative overflow-hidden rounded-3xl border border-line bg-scrim text-on-scrim">
-      {heroArt ? (
-        <img
-          src={heroArt}
-          alt=""
-          aria-hidden="true"
-          fetchPriority="high"
-          onError={(event) => { event.currentTarget.style.display = "none"; }}
-          className="absolute inset-0 size-full object-cover motion-safe:animate-fade-up"
-        />
-      ) : null}
-      <div
-        aria-hidden="true"
-        className="absolute inset-0 bg-gradient-to-t from-scrim/95 via-scrim/70 to-scrim/35"
-      />
-      <div className="relative flex min-h-[18rem] flex-col justify-end gap-3.5 p-6 sm:min-h-[20rem] sm:p-8">
-        <Link
-          to="/research"
-          className="inline-flex min-h-11 items-center self-start text-xs font-medium text-on-scrim/85 transition-colors hover:text-on-scrim focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-on-scrim"
-        >
-          ← 리서치 데스크
-        </Link>
-        <p className="eyebrow text-on-scrim/80">{tx("창작자 공개 데이터")}</p>
-        <h1 className="break-keep text-3xl font-bold tracking-tight text-on-scrim sm:text-4xl">{tx("공개 데이터 창작실")}</h1>
-        <p className="max-w-2xl break-keep text-base leading-7 text-on-scrim/90">
-          {tx("국내외 공식 공개 자료를 검색하고, 출처와 이용 범위를 보존한 채 하나의 제작 보드에 저장하세요.")}
-        </p>
-        <div className="mt-1 flex flex-wrap items-center gap-2">
-          {stats.map((stat) => (
-            <span
-              key={stat.label}
-              className="inline-flex items-baseline gap-2 rounded-full border border-on-scrim/25 bg-scrim/70 px-3.5 py-1.5"
-            >
-              <span className="numeral text-lg font-bold text-on-scrim">{stat.value}</span>
-              <span className="text-xs font-medium text-on-scrim/90">{stat.label}</span>
-            </span>
-          ))}
-          <span className="ms-auto flex flex-wrap items-center gap-3">
-            <span className="text-xs text-on-scrim/75">
-              {tx("대표 제공처")} · {heroIdentity.name}
-            </span>
-            <Link
-              to="/research/open-data/nasa"
-              className="inline-flex min-h-11 items-center rounded-full bg-on-scrim px-4 text-sm font-bold text-scrim transition-colors hover:bg-on-scrim/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-on-scrim"
-            >
-              {tx("NASA 검색 도구 열기")}
-            </Link>
-          </span>
-        </div>
-      </div>
-    </section>
-  );
   return <ResourceLayout
-    title={tx("공개 데이터 창작실")}
+    title={bt("공개 데이터", "Open data")}
+    more={more}
     intro={tx("국내외 공식 공개 자료를 장면·고증·대사·생물·음악·역사 자료로 검색하고, 출처와 이용 범위를 보존한 채 하나의 제작 보드에 저장하세요.")}
-    heroStage={heroStage}
   >
     <AtelierPageVisualHero
       testId="open-data-lab-visual-hero"
@@ -291,6 +241,7 @@ export function OpenDataLabPage() {
         </div>
       ) : null}
     </AtelierPageVisualHero>
+    <PageExtra>
     <SurfaceTelemetryAudioHud
       testId="open-data-telemetry-hud"
       audioButtonTestId="open-data-telemetry-audio-btn"
@@ -303,6 +254,10 @@ export function OpenDataLabPage() {
         { id: "matched", label: bt("조건 일치", "Filtered match"), value: filteredProviders.length, unit: bt("곳", " srcs"), tone: "cool" },
       ]}
     />
+    </PageExtra>
+    <details className="resource-refine">
+      <summary>{bt("거르기", "Filter")}{activeFilters ? <span className="tabular-nums text-accent">{activeFilters}</span> : null}<ChevronDown size={16} aria-hidden="true" /></summary>
+      <div className="grid gap-3">
     <OpenDataPurposeFilterBar
       purpose={purpose}
       query={query}
@@ -314,10 +269,6 @@ export function OpenDataLabPage() {
       onChangeQuery={(nextQuery) => updateFilterParams(purpose, nextQuery, commercialSafeOnly)}
       onReset={() => updateFilterParams("all", "", false, "all")}
     />
-    <section
-      aria-label={tx("연동 방식 필터 및 카탈로그 내보내기")}
-      className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-panel p-4"
-    >
       <div role="group" aria-label={tx("API 연동 방식 필터")} className="flex flex-wrap items-center gap-2">
         <button
           type="button"
@@ -344,22 +295,8 @@ export function OpenDataLabPage() {
           {`${tx("서버 키 연동")} (${keyedCount})`}
         </button>
       </div>
-      <div className="flex flex-wrap items-center gap-2">
-        <button type="button" className={RESOURCE_BUTTON} onClick={() => void copyFilterLink()}>
-          <Link2 size={15} aria-hidden="true" />
-          {copiedLink ? tx("필터 링크 복사됨") : tx("필터 링크 복사")}
-        </button>
-        <button
-          type="button"
-          className={RESOURCE_BUTTON}
-          disabled={!filteredProviders.length}
-          onClick={exportCatalogCsv}
-        >
-          <Download size={15} aria-hidden="true" />
-          {tx("제공처 권리표 CSV 내보내기")}
-        </button>
       </div>
-    </section>
+    </details>
     <section aria-labelledby="open-data-providers-title">
       <h2 id="open-data-providers-title" className="sr-only">{tx("공개 데이터 제공처")}</h2>
       {filteredProviders.length === 0 ? (
@@ -374,42 +311,39 @@ export function OpenDataLabPage() {
           </button>
         </div>
       ) : (
-        <StaggerReveal className="grid gap-4 md:grid-cols-2" itemClassName="h-full">
+        <PictureGrid min="clamp(9rem, 16vw, 15rem)">
         {filteredProviders.map((provider) => {
           const config = RESOURCE_SEARCH_CONFIG[provider];
-          const keyless = KEYLESS.has(provider);
           const rightsMeta = resolveOpenDataRightsTier(provider);
           const identity = researchSourceIdentity(provider);
-          return <article key={provider} data-rights-tier={rightsMeta.tier} className={`research-source research-source--${provider} flex h-full flex-col gap-3 rounded-2xl border border-line bg-panel p-5`}>
-            <ResearchSourceCardCover identity={identity} />
-            <div className="flex flex-wrap items-center gap-2">
-              <span className={`rounded-full border px-2 py-1 text-xs font-semibold ${keyless ? "border-good/30 bg-good/10" : "border-accent/30 bg-accent-soft text-accent"}`}>
-                {keyless ? tx("가입·키 없음") : tx("무료 서버 키 필요")}
-              </span>
-              <span className={`rounded-full border px-2 py-1 text-xs font-semibold ${rightsMeta.toneClass}`}>
-                {tx(rightsMeta.badgeKo)}
-              </span>
-              <span className="text-xs text-fg-2">{tx(WORKFLOW[provider])}</span>
-            </div>
-            <h3 className="text-lg font-bold">{RESOURCE_LABELS[provider]}</h3>
-            <p className="flex items-center gap-2 text-sm font-semibold text-fg-2">
-              <span aria-hidden="true" className="resource-source-dot" />
-              {identity.tagline}
-            </p>
-            <p className="flex-1 text-sm leading-7 text-fg-2">{tx(config.intro)}</p>
-            <Link className={`${RESOURCE_BUTTON} self-start bg-accent-soft`} to={`/research/open-data/${provider}`}>
-              {tx("검색 도구 열기")}
-            </Link>
+          return <article key={provider} data-rights-tier={rightsMeta.tier} className={`research-source research-source--${provider} min-w-0`}>
+            <PictureTile
+              label={bt(config.title, config.titleEn)}
+              description={`${RESOURCE_LABELS[provider]}. ${tx(WORKFLOW[provider])}. ${KEYLESS.has(provider) ? tx("가입·키 없음") : tx("무료 서버 키 필요")}. ${tx(rightsMeta.badgeKo)}`}
+              art={<img src={researchSourceArtSrc(identity) ?? undefined} alt="" loading="lazy" decoding="async" onError={(event) => { event.currentTarget.style.display = "none"; }} className="size-full object-cover" />}
+              note={rightsMeta.tier === "studio-cc0" ? "CC0" : undefined}
+              to={`/research/open-data/${provider}`}
+            />
           </article>;
         })}
-        </StaggerReveal>
+        </PictureGrid>
       )}
     </section>
-    <section className="flex flex-wrap gap-3 rounded-2xl border border-line bg-panel p-6">
-      <Link className={RESOURCE_BUTTON} to="/research">{tx("전체 저장 보드")}</Link>
-      <Link className={RESOURCE_BUTTON} to="/research/material-assets">{tx("무료 소재 도감")}</Link>
-      <Link className={RESOURCE_BUTTON} to="/research/open-creation">{tx("무료 창작 재료실")}</Link>
-      <Link className={RESOURCE_BUTTON} to="/insights/resources">{tx("전체 제공처·연동 상태")}</Link>
-    </section>
+    {filteredProviders.length ? <SiteDisclosure title={bt("권리와 연동 방식", "Rights and access")} badge={filteredProviders.length}>
+      <ul className="m-0 grid list-none gap-4 p-0 sm:grid-cols-2">
+        {filteredProviders.map((provider) => {
+          const rightsMeta = resolveOpenDataRightsTier(provider);
+          const identity = researchSourceIdentity(provider);
+          return <li key={provider} className="grid content-start gap-1.5 border-t border-line pt-3">
+            <strong className="text-sm">{RESOURCE_LABELS[provider]}</strong>
+            <p className="m-0 flex flex-wrap gap-2 text-xs">
+              <span className="text-fg-2">{KEYLESS.has(provider) ? tx("가입·키 없음") : tx("무료 서버 키 필요")}</span>
+              <span className={`rounded-full border px-2 ${rightsMeta.toneClass}`}>{tx(rightsMeta.badgeKo)}</span>
+            </p>
+            <p className="m-0 text-sm leading-6 text-fg-2">{identity.tagline} {tx(RESOURCE_SEARCH_CONFIG[provider].intro)}</p>
+          </li>;
+        })}
+      </ul>
+    </SiteDisclosure> : null}
   </ResourceLayout>;
 }

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -40,26 +40,23 @@ describe("Studio 가져오기 화면에 원고 이미지 도우미가 들어 있
     for (const format of [".toonstudio", ".psd", "image/*"]) expect(accept).toContain(format);
     expect(accept.join(",")).not.toMatch(/clip|psb|mp4|glb/iu);
     expect(entry && (picker.compareDocumentPosition(entry) & Node.DOCUMENT_POSITION_FOLLOWING)).toBeTruthy();
-    for (const href of ["/studio/brushes", "/studio/bg3d", "/studio/assets/audio"]) {
-      const card = surface?.querySelector(`a[href="${href}"]`);
-      expect(card).toBeTruthy();
-      expect(card?.getAttribute("data-studio-import-card")).toBe("true");
-      expect(card?.className).toContain("min-h-11");
-      expect(card?.className).toContain("transition-[background-color,border-color,color]");
-      expect(card?.className).not.toMatch(/active:scale-|hover:-translate-y/u);
+    // 다른 파일은 그림 칸 셋이 맡는다. 오디오는 음악 화면의 가져오기 단계로 바로 간다.
+    for (const href of ["/studio/brushes", "/studio/bg3d", "/studio/assets/audio#music-import"]) {
+      const card = surface?.querySelector(`a.picture-tile[href="${href}"]`);
+      expect(card, href).toBeTruthy();
+      expect(card?.querySelector("img"), href).toBeTruthy();
     }
-    const breadcrumb = surface?.querySelector('[data-studio-import-breadcrumb="true"]');
-    expect(breadcrumb).toBeTruthy();
-    const homeLink = breadcrumb?.querySelector('a[href="/studio"]');
-    expect(homeLink?.className).toContain("min-h-11");
-    expect(homeLink?.className).toContain("min-w-11");
-    expect(homeLink?.className).not.toContain("underline");
-    expect(breadcrumb?.querySelector('span[aria-current="page"]')?.textContent).toBe("가져오기");
+    expect(screen.getByRole("heading", { level: 1, name: "파일 가져오기" })).toBeTruthy();
+    fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    expect(screen.getByRole("menuitem", { name: "내 작업으로" }).getAttribute("href")).toBe("/studio");
+    fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
     expect(surface?.querySelector('a[href="/studio/canvas"]')).toBeNull();
     expect(screen.getByRole("heading", { level: 2, name: "스캔한 원고에서 컷을 찾거나, 긴 원고를 카드로 나누기" })).toBeTruthy();
     // 화면의 채움 강조는 위쪽 "파일 선택" 하나다 — 도우미 단추는 테두리형, 머리말·강조색 아이콘 칸이 없다.
     expect(entry?.getAttribute("aria-label")).toBe("원고 이미지 도우미");
-    expect(entry?.textContent).not.toContain("원고 이미지 도우미");
+    // 같은 이름은 접힌 설명의 이름표로 한 번만 보인다.
+    expect(entry?.querySelector("details")?.open).toBe(false);
+    expect(entry?.querySelector("summary")?.textContent).toBe("원고 이미지 도우미");
     expect(entry?.querySelector(".bg-accent-soft, .uppercase")).toBeNull();
     for (const name of ["컷 찾기 시작", "카드 나누기 시작"]) {
       expect(screen.getByRole("button", { name }).className).not.toMatch(/(^|\s)bg-accent(\s|$)/u);

@@ -7,6 +7,8 @@ import {
   type BenchmarkAxis, type BenchmarkAxisId, type BenchmarkToolId, type BilingualText,
 } from "./competitor-benchmark-data";
 
+import { BenchmarkCodeEvidence } from "./BenchmarkCodeEvidence";
+
 import { cn } from "@/shared/lib/utils";
 
 /** 점 안의 글자. 색이 아닌 글자로도 도구를 가린다. */
@@ -186,12 +188,13 @@ export function BenchmarkDotPlot({ axes, activeAxisId, activeToolId, onSelect, l
               <ExternalLink size={14} aria-hidden="true" />
             </a>
           ) : activeToolId === "toonstudio" ? (
-            <code data-testid="benchmark-dot-source">{activeAxis.evidencePaths[0]}</code>
+            <span>{ko ? "코드에서 확인" : "Checked in code"}</span>
           ) : (
             <span data-testid="benchmark-dot-source">{ko ? "공개 스펙 문서" : "Public spec docs"}</span>
           )}
           <time dateTime={STUDIO_BENCHMARK_DATE}>{ko ? `기준일 ${STUDIO_BENCHMARK_DATE}` : `As of ${STUDIO_BENCHMARK_DATE}`}</time>
         </p>
+        {activeToolId === "toonstudio" ? <BenchmarkCodeEvidence key={activeAxis.id} paths={activeAxis.evidencePaths} locale={locale} testId="benchmark-dot-source" /> : null}
       </div>
     </section>
   );

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ComponentType } from "react";
 import { useLocation } from "react-router-dom";
 
+import { LoadErrorLine } from "@/shared/components/feedback/load-error-line";
 import { supportsPwaInstallPrompts } from "@/shared/components/site-public-routes";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -62,24 +63,28 @@ function DeferredShowcase({ open, ...props }: DialogProps & { readonly open: boo
     return <Dialog {...props} onClose={close} onInstalled={() => { setRequested(false); props.onInstalled(); }} />;
   }
   const offline = !online && !Dialog;
+  const retry = () => { setFailed(false); setAttempt((value) => value + 1); };
+  const workNote = bt(
+    "현재 작업 화면은 그대로 사용할 수 있어요. 설치 안내는 작업을 마친 뒤 확인해도 돼요.",
+    "Your current work surface remains available. You can check the installation guide after finishing your work.",
+  );
   return (
-    <aside role={failed ? "alert" : "status"} aria-label={bt("앱 설치 안내", "App installation guide")}
+    <aside role={failed ? undefined : "status"} aria-label={bt("앱 설치 안내", "App installation guide")}
       className="fixed bottom-4 right-4 z-40 w-[calc(100%-2rem)] max-w-sm rounded-2xl border border-line bg-panel p-4 text-sm text-fg shadow-xl">
-      <p className="font-bold">{failed
-        ? bt("설치 안내를 불러오지 못했어요.", "The installation guide could not be loaded.")
-        : offline ? bt("연결이 돌아오면 설치 안내를 불러올게요.", "The installation guide will load when you reconnect.")
-          : Dialog ? bt("설치 안내를 열 수 있어요.", "The installation guide is ready.")
-            : bt("설치 안내를 불러오는 중…", "Loading the installation guide…")}</p>
-      <p className="mt-2 text-xs leading-5 text-fg-2">{bt(
-        "현재 작업 화면은 그대로 사용할 수 있어요. 설치 안내는 작업을 마친 뒤 확인해도 돼요.",
-        "Your current work surface remains available. You can check the installation guide after finishing your work.",
-      )}</p>
+      {failed
+        ? <LoadErrorLine title={bt("설치 안내를 불러오지 못했어요.", "The installation guide could not be loaded.")} detail={workNote} onRetry={retry} retryDisabled={!online} />
+        : <>
+          <p className="font-bold">{offline ? bt("연결이 돌아오면 설치 안내를 불러올게요.", "The installation guide will load when you reconnect.")
+            : Dialog ? bt("설치 안내를 열 수 있어요.", "The installation guide is ready.")
+              : bt("설치 안내를 불러오는 중…", "Loading the installation guide…")}</p>
+          <p className="sr-only">{workNote}</p>
+        </>}
       <div className="mt-3 flex flex-wrap gap-2">
         {Dialog ? <button type="button" className={buttonClass({ variant: "outline", className: "min-h-11" })}
           onClick={() => setRequested(true)}>{bt("설치 안내 보기", "Open installation guide")}</button>
-          : failed || offline ? <button type="button" disabled={!online}
+          : offline && !failed ? <button type="button" disabled={!online}
             className={buttonClass({ variant: "outline", className: "min-h-11" })}
-            onClick={() => { setFailed(false); setAttempt((value) => value + 1); }}>
+            onClick={retry}>
             {bt("다시 시도", "Try again")}
           </button> : null}
         <button type="button" className={buttonClass({ variant: "ghost", className: "min-h-11" })} onClick={close}>

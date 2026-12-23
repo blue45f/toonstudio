@@ -115,6 +115,15 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+function openMore() {
+  fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+}
+
+function chooseScreen(name: string) {
+  fireEvent.keyDown(screen.getByRole("button", { name: /협업 작업$/u }), { key: "Enter" });
+  fireEvent.click(screen.getByRole("menuitem", { name }));
+}
+
 describe("협업 허브 필터 및 CSV 내보내기", () => {
   it("UTF-8 BOM과 수식 주입 방지 접두사를 붙여 공개 작가·제안 CSV를 생성한다", () => {
     const creatorsCsv = buildCollaborationCreatorsCsv(CREATORS);
@@ -139,7 +148,9 @@ describe("협업 허브 필터 및 CSV 내보내기", () => {
     const searchInput = screen.getByRole("searchbox", { name: "협업 작가 검색" });
     fireEvent.change(searchInput, { target: { value: "없는이름" } });
     expect(screen.getByText(/일치하는 공개 작가가 없어요/)).toBeTruthy();
-    expect(screen.getByRole("button", { name: "공개 작가 CSV" })).toHaveProperty("disabled", true);
+    openMore();
+    expect(screen.getByRole("menuitem", { name: "공개 작가 CSV" }).getAttribute("aria-disabled")).toBe("true");
+    fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
 
     fireEvent.click(screen.getByRole("button", { name: "필터 초기화" }));
     expect(screen.getByText("별작가")).toBeTruthy();
@@ -160,11 +171,12 @@ describe("협업 허브 필터 및 CSV 내보내기", () => {
     renderHub("/ecosystem/collaboration");
     expect(await screen.findByText("별작가")).toBeTruthy();
 
-    fireEvent.click(screen.getByRole("button", { name: "공개 작가 CSV" }));
+    openMore();
+    fireEvent.click(screen.getByRole("menuitem", { name: "공개 작가 CSV" }));
     expect(createUrl).toHaveBeenCalledTimes(1);
     expect(anchorClick.mock.instances[0]).toHaveProperty("download", "toonstudio-collaboration-creators.csv");
 
-    fireEvent.click(screen.getByRole("link", { name: "받은 제안" }));
+    chooseScreen("받은 제안");
     await waitFor(() => expect(screen.getByText("=봄 시즌 키링 협업")).toBeTruthy());
     fireEvent.click(screen.getByRole("button", { name: "받은 제안 CSV" }));
     expect(createUrl).toHaveBeenCalledTimes(2);

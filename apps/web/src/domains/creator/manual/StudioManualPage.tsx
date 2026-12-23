@@ -1,21 +1,26 @@
-import { ArrowRight, BookOpen, Check, Compass, FileSpreadsheet, Keyboard, Link2, ListTree, MessageSquarePlus, Search, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, BookOpen, Check, Compass, FileSpreadsheet, Keyboard, Link2, ListTree, MessageSquarePlus, Printer, Search, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
 
 import { copyText } from "@/shared/lib/copy-text";
+import { toast } from "@/shared/lib/toast-store";
 import { useI18n } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { PageMotionExplainerBanner } from "@/shared/components/PageMotionExplainerBanner";
 import { SectionArt } from "@/shared/components/section-art";
 import { MoreMenu, type MoreItem } from "@/shared/components/scene/MoreMenu";
+import { SceneHead } from "@/shared/components/scene/SceneHead";
+import { SceneSwitch } from "@/shared/components/scene/SceneSwitch";
 import { SceneAction } from "@/shared/components/scene/SceneAction";
 
 import { ManualArticleView } from "./ManualArticleView";
 import { ManualAudioVisualGuideStrip } from "./ManualAudioVisualGuideStrip";
 import { ManualPictureMap } from "./ManualPictureMap";
+import { MANUAL_TOOLS } from "./manual-tools";
 import { ManualToolTiles } from "./ManualToolTiles";
 import { buildManualCatalogCsv, parseManualSearchParams } from "./manual-catalog-csv";
-import { manualStudioHref } from "./manual-deep-link";
+import { MANUAL_ARTICLE_SCENES } from "./manual-article-scenes";
+import { manualStudioHref, manualWorkspaceHref } from "./manual-deep-link";
 import { ManualHomeView, ManualSearchResults } from "./ManualHomeView";
 import { ManualCategoryIcon } from "./ManualCategoryIcon";
 import { ManualOriginReturnBanner } from "./ManualInteractiveWorkbench";
@@ -23,7 +28,7 @@ import {
   preserveManualReturnQuery,
   resolveManualIncomingReturnContext,
 } from "./manual-workbench-model";
-import { MANUAL_CATEGORIES, MANUAL_SHORTCUTS, MANUAL_UPDATED } from "./studio-manual-data";
+import { MANUAL_CATEGORIES, MANUAL_SHORTCUTS, MANUAL_UPDATED, MANUAL_WORKSPACE_LABELS } from "./studio-manual-data";
 import {
   findManualArticle,
   findManualCategory,
@@ -131,6 +136,7 @@ export function StudioManualPage() {
   }
   const [copiedManualLink, setCopiedManualLink] = useState(false);
   const [dismissedReturnTo, setDismissedReturnTo] = useState<string | null>(null);
+  const [findOpen, setFindOpen] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
   const contentsRef = useRef<HTMLDetailsElement>(null);
   const searching = query.trim().length > 0 || category !== "all";
@@ -148,6 +154,8 @@ export function StudioManualPage() {
   // 맨 /studio/manual 은 그림 지도 한 장. 예전 첫 화면(시작 안내·직군·공정)은 ?view=guide 에 그대로 있다.
   const sceneMode = !articleId && view !== "guide" && !contentsView;
   const sceneHome = sceneMode && !searching;
+  // 그림 머리를 쓰는 화면에는 옆 목차·상단 줄·꼬리말을 따로 두지 않는다.
+  const pictureHead = sceneMode || contentsView || Boolean(article);
 
   useEffect(() => {
     document.title = `${title} · ${bt("ToonStudio 사용자 매뉴얼", "ToonStudio user guide")}`;
@@ -159,7 +167,10 @@ export function StudioManualPage() {
       if (event.defaultPrevented || event.key !== "/" || event.ctrlKey || event.metaKey || event.altKey) return;
       if (target instanceof HTMLElement && (target.isContentEditable || target.closest("input, textarea, select"))) return;
       event.preventDefault();
-      searchRef.current?.focus();
+      // 문서에서는 찾기 칸이 접혀 있다. 칸이 놓인 뒤에 초점을 준다.
+      setFindOpen(true);
+      if (searchRef.current) searchRef.current.focus();
+      else requestAnimationFrame(() => searchRef.current?.focus());
     }
     window.addEventListener("keydown", focusSearch);
     return () => window.removeEventListener("keydown", focusSearch);
@@ -170,6 +181,7 @@ export function StudioManualPage() {
   }
   function navigateDocument() {
     resetSearch();
+    setFindOpen(false);
     if (contentsRef.current) contentsRef.current.open = false;
   }
   function pickQuery(value: string) {
@@ -187,6 +199,8 @@ export function StudioManualPage() {
     if (ok) {
       setCopiedManualLink(true);
       window.setTimeout(() => setCopiedManualLink(false), 2000);
+    } else {
+      toast(bt("주소창에서 직접 복사해 주세요", "Copy the link from the address bar"), { tone: "error" });
     }
   }
   function handleExportCatalogCsv() {
@@ -212,6 +226,8 @@ export function StudioManualPage() {
     { label: bt("매뉴얼 목차 CSV", "Export guide CSV"), icon: FileSpreadsheet, onSelect: handleExportCatalogCsv },
     { label: bt("의견 보내기", "Send feedback"), icon: MessageSquarePlus, to: "/feedback" },
   ];
+
+  const workspaceName = article ? MANUAL_WORKSPACE_LABELS[article.workspace] : undefined;
 
   const searchBar = (
     <div className="manual-search-bar manual-no-print" role="search" aria-label={bt("매뉴얼 검색", "Search the manual")}>
@@ -251,7 +267,7 @@ export function StudioManualPage() {
   return (
     <div className="studio-manual" data-testid="studio-manual">
       <a className="manual-skip" data-studio-skip-link="true" href="#manual-content">{bt("매뉴얼 본문으로 건너뛰기", "Skip to manual content")}</a>
-      {sceneMode ? null : <header className="manual-header manual-no-print">
+      {pictureHead ? null : <header className="manual-header manual-no-print">
         <Link className="manual-brand" to={manualHomeHref} onClick={navigateDocument}>
           <span className="manual-brand-icon" aria-hidden="true"><BookOpen size={18} /></span>
           <span>{bt("사용자 매뉴얼", "User guide")}<small>ToonStudio User Guide</small></span>
@@ -261,8 +277,8 @@ export function StudioManualPage() {
           <SceneAction to={manualStudioHref(article)} label={bt("스튜디오 열기", "Open Studio")} icon={ArrowRight} />
         </div>
       </header>}
-      <div className="manual-layout" data-scene={sceneMode || contentsView ? "true" : undefined}>
-        {sceneMode || contentsView ? null : <aside className="manual-sidebar manual-no-print">
+      <div className="manual-layout" data-scene={pictureHead ? "true" : undefined}>
+        {pictureHead ? null : <aside className="manual-sidebar manual-no-print">
           <ManualContents activeId={articleId} onNavigate={navigateDocument} instanceId="sidebar" currentSearch={location.search} />
           <p className="manual-updated">
             {bt("한국어 매뉴얼", "Written in Korean")}<br />
@@ -270,7 +286,7 @@ export function StudioManualPage() {
           </p>
         </aside>}
         <div className="manual-main-column">
-          {sceneMode || contentsView ? null : (
+          {pictureHead ? null : (
             <details ref={contentsRef} className="manual-mobile-contents manual-no-print">
               <summary>{bt("전체 목차 열기", "Open contents")}</summary>
               <ManualContents activeId={articleId} onNavigate={navigateDocument} instanceId="mobile" currentSearch={location.search} />
@@ -284,7 +300,7 @@ export function StudioManualPage() {
                 onDismiss={() => setDismissedReturnTo(incomingReturnContext.returnTo)}
               />
             ) : null}
-            {sceneMode || contentsView ? null : <nav className="manual-breadcrumb manual-no-print" aria-label={bt("현재 위치", "Breadcrumb")}>
+            {pictureHead ? null : <nav className="manual-breadcrumb manual-no-print" aria-label={bt("현재 위치", "Breadcrumb")}>
               <Link to={manualHomeHref} onClick={navigateDocument}>{bt("매뉴얼", "Manual")}</Link>
               {categoryTitle ? <><span aria-hidden="true">/</span><span>{bt(categoryTitle.title, categoryTitle.titleEn)}</span></> : null}
               {articleId ? <><span aria-hidden="true">/</span><span aria-current="page" lang={article ? "ko" : undefined}>{title}</span></> : null}
@@ -292,26 +308,68 @@ export function StudioManualPage() {
 
             {sceneMode ? (
               <section className="manual-scene" aria-labelledby="manual-title">
-                <div className="manual-scene__bar">
-                  <h1 id="manual-title" className="manual-scene__title">{bt("매뉴얼", "Manual")}</h1>
-                  <MoreMenu label={bt("더보기", "More")} items={moreItems} />
-                  <SceneAction to={manualStudioHref(article)} label={bt("스튜디오 열기", "Open Studio")} icon={ArrowRight} />
-                </div>
+                <SceneHead
+                  scene="bigbrush"
+                  size="strip"
+                  title={bt("매뉴얼", "Manual")}
+                  titleId="manual-title"
+                  action={{ to: manualStudioHref(article), label: bt("스튜디오 열기", "Open Studio"), icon: ArrowRight }}
+                  moreLabel={bt("더보기", "More")}
+                  more={moreItems}
+                />
                 {searchBar}
+                {searching ? null : <ManualToolTiles group="main" />}
                 {searching ? null : <ManualPictureMap currentSearch={location.search} onNavigate={navigateDocument} />}
                 {searching ? null : <ManualAudioVisualGuideStrip className="manual-no-print" />}
                 {searching ? null : (
                   <details className="manual-map-more manual-no-print">
-                    <summary>{bt("도구 그림 안내", "Visual tool guide")}</summary>
-                    <ManualToolTiles />
+                    <summary>{bt(`도구 더 보기 ${MANUAL_TOOLS.filter((tool) => !tool.art).length}`, `More tools ${MANUAL_TOOLS.filter((tool) => !tool.art).length}`)}</summary>
+                    <ManualToolTiles group="more" />
                   </details>
                 )}
               </section>
             ) : contentsView ? (
               <section className="manual-scene" aria-labelledby="manual-title">
-                <h1 id="manual-title" className="manual-scene__title">{bt("전체 목차", "All contents")}</h1>
+                <SceneHead
+                  scene="guide"
+                  size="strip"
+                  title={bt("전체 목차", "All contents")}
+                  titleId="manual-title"
+                  moreLabel={bt("더보기", "More")}
+                  more={[{ label: bt("매뉴얼 첫 화면", "Manual home"), icon: ArrowLeft, to: manualHomeHref }, ...moreItems.slice(1)]}
+                />
                 <ManualContents activeId={undefined} onNavigate={navigateDocument} instanceId="page" currentSearch={location.search} />
               </section>
+            ) : article ? (
+              <div className="manual-scene">
+                <SceneHead
+                  scene={MANUAL_ARTICLE_SCENES[article.id]?.head ?? "guide"}
+                  size="strip"
+                  title={title}
+                  titleId="manual-title"
+                  corner={
+                    <SceneSwitch
+                      label={bt("매뉴얼", "Manual")}
+                      items={[
+                        { id: "home", label: bt("매뉴얼 첫 화면", "Manual home"), icon: ArrowLeft, to: manualHomeHref, onSelect: navigateDocument },
+                        ...MANUAL_ARTICLES_IN_ORDER.map((entry) => ({
+                          id: entry.id, label: entry.title, active: entry.id === article.id,
+                          to: preserveManualReturnQuery(manualArticleHref(entry.id), location.search), onSelect: navigateDocument,
+                        })),
+                      ]}
+                    />
+                  }
+                  action={{ to: manualWorkspaceHref(article), label: workspaceName ? bt(workspaceName.ko, workspaceName.en) : bt("관련 작업 공간 열기", "Open the related workspace"), icon: ArrowRight }}
+                  moreLabel={bt("더보기", "More")}
+                  more={[
+                    { label: bt("기능 찾기", "Find a feature"), icon: Search, opensPanel: true, onSelect: () => { setFindOpen(true); requestAnimationFrame(() => searchRef.current?.focus()); } },
+                    { label: bt("스튜디오 열기", "Open Studio"), icon: ArrowRight, to: manualStudioHref(article) },
+                    { label: bt("인쇄", "Print"), icon: Printer, onSelect: () => window.setTimeout(() => window.print(), 0) },
+                    ...moreItems,
+                  ]}
+                />
+                {findOpen || searching ? searchBar : null}
+              </div>
             ) : !articleId || searching ? (
               <section className="manual-hero" aria-labelledby="manual-title">
                 <div className="manual-hero-main">
@@ -438,7 +496,7 @@ export function StudioManualPage() {
               </div>
             )}
           </article>
-          {sceneMode ? null : <footer className="manual-footer manual-no-print">
+          {sceneMode || article ? null : <footer className="manual-footer manual-no-print">
             <p>{bt("표현 방법은 제작 강좌에서 배우고, 프로그램 조작법은 이 매뉴얼에서 찾아보세요.","Courses teach creative technique; this manual explains how the program works.")}</p>
             <Link to="/feedback">{bt("설명이 부족하거나 기능에 문제가 있나요? 의견 보내기", "Something unclear or broken? Send feedback")} →</Link>
             <p>{bt("작업 공간이나 기기, 사용자 설정에 따라 쓸 수 있는 기능이 다를 수 있어요. 실제 화면의 지원 안내도 함께 확인하세요.","Available features depend on the workspace, device and settings. Check the in-app notes as well.")}</p>

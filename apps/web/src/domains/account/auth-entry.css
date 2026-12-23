@@ -48,6 +48,7 @@
 .auth-entry__legal-link {
   display: inline-flex;
   align-items: center;
+  min-inline-size: 2.75rem;
   min-block-size: 2.75rem;
   color: var(--color-fg-3);
   font-size: 0.75rem;

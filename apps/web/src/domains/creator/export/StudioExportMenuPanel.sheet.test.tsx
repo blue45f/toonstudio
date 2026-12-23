@@ -82,9 +82,12 @@ describe("폰 내보내기 시트: 누르면 바로 내려받기", () => {
     expect(screen.getAllByText("빈 페이지예요")).toHaveLength(1);
   });
 
-  it("내보낼 모습은 접힌 한 줄로 시작하고 색 코드 대신 '흰 배경'을 쓴다", () => {
+  it("내보낼 모습은 큰 그림으로 시작해 한 줄로 접을 수 있고, 색 코드 대신 '흰 배경'을 쓴다", () => {
     render(<StudioExportMenuPanel {...panelProps({ dialoguePages: [blankPage] })} />);
     const toggle = screen.getByRole("button", { name: /내보낼 모습/u });
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getByTestId("studio-export-preview-canvas").closest("details")).toBeNull();
+    fireEvent.click(toggle);
     expect(toggle.getAttribute("aria-expanded")).toBe("false");
     expect(toggle.textContent).toContain("흰 배경");
     expect(panel().textContent).not.toMatch(/출력 합성 미리보기|지정 배경|#ffffff|편집 오버레이|출력 요소/u);

@@ -346,7 +346,7 @@ export function FloatingControls({
           {open && (
             <div id={mobilePanelId} className="flex flex-col items-center gap-2 motion-safe:animate-fade-up">
               {renderControls(true)}
-              {/* OST 플레이어가 마운트된 화면에서만 보인다(floating-menu.css). */}
+              {/* OST를 틀 수 있는 화면에서만 보인다(floating-menu.css). */}
               <button
                 type="button"
                 data-floating-ost-toggle

@@ -95,7 +95,7 @@ describe("StudioPageThumbnail work assets", () => {
       }} />
     );
     expect(html).toContain("data-work-asset-placeholder=\"true\"");
-    expect(html).toContain("검증된 이미지 바이트를 안전하게 불러오는 중");
+    expect(html).toContain("이미지를 불러오는 중이에요");
     expect(html).not.toContain("href=\"work-asset://");
   });
 

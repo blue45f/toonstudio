@@ -65,7 +65,7 @@ describe("StudioSampleManuscriptCard", () => {
     expect(screen.getByText("컷 틀")).toBeTruthy();
     expect(screen.getByText("밑그림 (러프)")).toBeTruthy();
     expect(screen.getByText("톤")).toBeTruthy();
-    expect(screen.getByText(/자체 제작/)).toBeTruthy();
+    expect(screen.getByText(/이미지 생성 도구로 그려/)).toBeTruthy();
   });
 
   it("creates a trace practice copy from the card and swaps the CTA to open it", async () => {

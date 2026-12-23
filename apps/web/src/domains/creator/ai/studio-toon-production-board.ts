@@ -149,7 +149,7 @@ export function createStudioToonProductionHandoff(input: {
 
   return {
     version: 1,
-    comicContext: input.comicContext ? { ...input.comicContext, generationIndexes: selectedIndexes } : undefined,
+    comicContext: input.comicContext ? { ...input.comicContext, generationIndexes: input.request ? selectedIndexes : undefined } : undefined,
     source: "episode-production-director",
     episodeTitle: input.title,
     storyText: input.storyText,

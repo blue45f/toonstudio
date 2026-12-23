@@ -25,10 +25,10 @@
 .dependency-related-checks li > span:first-child { min-width: 0; overflow-wrap: anywhere; font-size: .75rem; }
 .dependency-related-label { font-size: .7rem !important; }
 .dependency-freshness { display: block; color: var(--admin-muted); font-size: .72rem; margin: 5px 0; }
-.dependency-freshness--stale, .dependency-freshness--review { color: oklch(.88 .1 85); }
-.dependency-status--progress { color: oklch(.86 .1 42); background: oklch(.31 .05 42); border-color: oklch(.49 .07 42); }
-.dependency-status--review, .dependency-status--approval { color: oklch(.9 .095 85); background: oklch(.33 .05 85); border-color: oklch(.5 .07 85); }
-.dependency-status--verified, .dependency-status--merged { color: oklch(.87 .12 155); background: oklch(.3 .045 155); border-color: oklch(.48 .06 155); }
+.dependency-freshness--stale, .dependency-freshness--review { color: light-dark(oklch(.42 .11 85), oklch(.88 .1 85)); }
+.dependency-status--progress { color: light-dark(oklch(.42 .11 42), oklch(.86 .1 42)); background: light-dark(oklch(.945 .03 42), oklch(.31 .05 42)); border-color: light-dark(oklch(.74 .07 42), oklch(.49 .07 42)); }
+.dependency-status--review, .dependency-status--approval { color: light-dark(oklch(.42 .105 85), oklch(.9 .095 85)); background: light-dark(oklch(.945 .03 85), oklch(.33 .05 85)); border-color: light-dark(oklch(.74 .07 85), oklch(.5 .07 85)); }
+.dependency-status--verified, .dependency-status--merged { color: light-dark(oklch(.42 .132 155), oklch(.87 .12 155)); background: light-dark(oklch(.945 .027 155), oklch(.3 .045 155)); border-color: light-dark(oklch(.74 .06 155), oklch(.48 .06 155)); }
 .dependency-table-scroll { width: 100%; max-width: 100%; min-width: 0; overflow-x: auto; border: 1px solid var(--admin-line); border-radius: 10px; }
 .dependency-check-table { min-width: 900px; }
 .dependency-comparison-table { min-width: 1000px; }

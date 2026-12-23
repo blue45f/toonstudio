@@ -37,7 +37,7 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("CustomerSupportChat 실시간·자가진단 고도화", () => {
-  it("빠른 문의 주제 클릭으로 제목을 채우고 1:1 실시간 동기화 배지와 AI 자가진단을 표시한다", async () => {
+  it("빠른 문의 주제 클릭으로 제목을 채우고 1:1 실시간 동기화 배지와 먼저 확인할 항목을 표시한다", async () => {
     render(
       <MemoryRouter>
         <CustomerSupportChat />
@@ -54,6 +54,8 @@ describe("CustomerSupportChat 실시간·자가진단 고도화", () => {
     fireEvent.change(screen.getByLabelText("문의 내용"), {
       target: { value: "OPFS 저장 복구가 필요해요" },
     });
-    expect(screen.getByLabelText("AI 자가진단 가이드")).toBeTruthy();
+    // 규칙으로 고른 점검표라 AI라고 부르지 않는다.
+    expect(screen.getByLabelText("먼저 확인해 볼 항목").querySelectorAll("li").length).toBeGreaterThan(0);
+    expect(screen.queryByText(/AI 즉시 안내/u)).toBeNull();
   });
 });

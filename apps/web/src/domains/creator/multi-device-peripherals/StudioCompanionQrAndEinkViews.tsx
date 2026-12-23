@@ -146,12 +146,12 @@ export function StudioCompanionQrPaletteView({
               {sessionId ? `페어링 세션 · ${sessionId.slice(0, 14)}` : "독립 체험 모드 · /studio/tools-companion"}
             </p>
           </div>
-          <span className="inline-flex min-h-8 shrink-0 items-center rounded-full border border-good/50 bg-good-soft px-2.5 text-xs font-semibold text-good">
+          <span className="inline-flex shrink-0 items-center gap-1.5 text-xs font-semibold text-good">
             {peerConnected ? "실시간 연동됨" : sessionId ? "연결 대기" : "체험 모드"}
           </span>
         </header>
 
-        <p role="status" className="rounded-xl border border-line bg-panel px-3 py-2 text-xs font-medium text-fg-2 [word-break:keep-all]">
+        <p role="status" className="text-xs font-medium text-fg-2 [word-break:keep-all]">
           {statusKo}
         </p>
 
@@ -181,7 +181,7 @@ export function StudioCompanionQrPaletteView({
           </div>
         </section>
 
-        <section className="space-y-2 rounded-xl border border-line bg-panel p-3.5" aria-label="3D 조명 각도 조절">
+        <section className="space-y-2 border-t border-line pt-4" aria-label="3D 조명 각도 조절">
           <div className="flex items-center justify-between gap-2 text-xs">
             <span className="flex items-center gap-1.5 font-bold text-fg">
               <SunMedium className="size-4 text-accent" aria-hidden="true" />
@@ -252,12 +252,12 @@ export function StudioCompanionEinkReviewView({
               원고 흑백 교정 보드 ({episode} · {page}쪽)
             </h1>
           </div>
-          <span className="inline-flex min-h-9 items-center rounded border border-fg px-2.5 text-xs font-bold text-fg">
+          <span className="text-xs font-bold text-fg">
             고대비 흑백 · 15 KB/s 절전
           </span>
         </header>
 
-        <div className="space-y-2 rounded-lg border border-fg/40 bg-panel p-3.5">
+        <div className="space-y-2">
           <label htmlFor="eink-note-input" className="block text-xs font-bold text-fg">
             교정 메모 기록 (전송 시 델타 압축)
           </label>
@@ -280,9 +280,9 @@ export function StudioCompanionEinkReviewView({
           </div>
         </div>
 
-        <ul className="space-y-2" aria-label="교정 레드라인 목록">
+        <ul className="divide-y divide-fg/30 border-t border-fg/30" aria-label="교정 레드라인 목록">
           {notes.map((entry, idx) => (
-            <li key={`${entry}-${idx}`} className="flex items-start gap-2 rounded-lg border border-fg/35 bg-card p-3 text-xs font-semibold text-fg [word-break:keep-all]">
+            <li key={`${entry}-${idx}`} className="flex items-start gap-2 py-3 text-xs font-semibold text-fg [word-break:keep-all]">
               <CheckSquare className="mt-0.5 size-4 shrink-0 text-fg" aria-hidden="true" />
               <span>{entry}</span>
             </li>

@@ -1,9 +1,10 @@
 import { ArrowRight, Brush, CheckCircle2, Palette, SlidersHorizontal } from "lucide-react";
 import type { KeyboardEvent } from "react";
 
-import Link from "@/shared/navigation/router-link";
+import { SceneSwitch } from "@/shared/components/scene/SceneSwitch";
 
 import { STUDIO_FOCUS_RING } from "../../studio-panel-ui";
+import { brushLabTaskItems } from "./brush-lab-task-items";
 
 export type KernelModeId = "dual-tip-multiply" | "rebelle-wet-pigment" | "gpen-velocity-taper";
 export type StylusCurveId = "scurve-soft-ink" | "linear-precision" | "heavy-chisel-tilt";
@@ -51,13 +52,6 @@ const WORKFLOW_STEPS = [
   { icon: CheckCircle2, number: "4", domain: "market" as const, ko: "저장하고 원고에 적용", en: "Save & Paint on Canvas", koDesc: "완성한 브러시를 라이브러리에 저장하고 원래 원고에서 바로 사용해요.", enDesc: "Save to your brush library and return directly to your active manuscript." },
 ] as const;
 
-const TASK_ITEMS = [
-  { id: "presets", ko: "브러시 고르기", en: "Choose a brush", domain: "draw" as const, icon: "/brand/atelier-scenes/icon-studio-pen-ink.webp" },
-  { id: "edit", ko: "브러시 조절", en: "Adjust brush", domain: "character" as const, icon: "/brand/toonstudio-premium-icons/canvas.webp" },
-  { id: "engine", ko: "입력·엔진", en: "Input and engine", domain: "3d" as const, icon: "/brand/atelier-scenes/icon-studio-layers-color.webp" },
-  { id: "texture", ko: "질감·톤", en: "Texture and tone", domain: "market" as const, icon: "/brand/toonstudio-premium-icons/materials.webp" },
-] as const;
-
 export function BrushLabWorkflowStepsDiagram({ isKo }: { readonly isKo: boolean }) {
   return (
     <ol className="atelier-visual-strip mt-4 grid gap-2.5 md:grid-cols-2 xl:grid-cols-4" aria-label={isKo ? "브러시 전체 편집 단계" : "Brush Studio workflow steps"}>
@@ -78,30 +72,17 @@ export function BrushLabWorkflowStepsDiagram({ isKo }: { readonly isKo: boolean 
   );
 }
 
+/** 네 작업 사이를 오가는 이름표. 쪽 머리 그림 위에 얹는다. */
 export function BrushLabTaskNav({
   activeTask, taskHref, isKo,
 }: {
   readonly activeTask: string; readonly taskHref: (next: string) => string; readonly isKo: boolean;
 }) {
   return (
-    <nav aria-label={isKo ? "브러시 작업 선택" : "Choose a brush task"} className="my-4 grid grid-cols-2 gap-2.5 lg:grid-cols-4">
-      {TASK_ITEMS.map((item) => {
-        const active = activeTask === item.id;
-        return (
-          <Link
-            key={item.id}
-            href={taskHref(item.id)}
-            data-spectrum-domain={item.domain}
-            aria-current={active ? "page" : undefined}
-            className={`atelier-chromatic-card flex min-h-12 items-center justify-center gap-2.5 px-3 py-2.5 text-sm font-bold [word-break:keep-all] ${active ? "ring-1 ring-accent/50 text-fg" : "text-fg-2 hover:text-fg"} ${STUDIO_FOCUS_RING}`}
-            style={active ? { borderColor: "var(--spectrum-domain-pigment)", backgroundColor: "var(--spectrum-domain-pigment-soft)" } : undefined}
-          >
-            <img src={item.icon} alt="" aria-hidden="true" width={24} height={24} loading="lazy" decoding="async" className="size-6 shrink-0 object-contain" />
-            <span>{isKo ? item.ko : item.en}</span>
-          </Link>
-        );
-      })}
-    </nav>
+    <SceneSwitch
+      label={isKo ? "브러시 작업 선택" : "Choose a brush task"}
+      items={brushLabTaskItems(taskHref, isKo).map((item) => ({ ...item, active: item.id === activeTask }))}
+    />
   );
 }
 

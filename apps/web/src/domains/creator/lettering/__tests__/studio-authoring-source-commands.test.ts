@@ -181,6 +181,20 @@ describe("선택 말풍선 병합의 한 번 커밋", () => {
     expect(mergePlan).not.toHaveBeenCalled();
   });
 
+  it("한 장으로 합쳐 얹는 폴더 안의 말풍선은 합치고, 폴더 안팎의 말풍선은 계산 전에 거부한다", async () => {
+    const a = image("a", { groupId: "g" }), b = image("b", { groupId: "g" });
+    const groups = [{ id: "g", name: "그림자", compositePath: [{ id: "folder", blendMode: "multiply" }] }];
+    const across = environment([a, { ...b, groupId: undefined }], ["a", "b"]);
+    across.update({ groups });
+    expect(await across.commands.mergeSelected()).toBe(false);
+    expect(mergePlan).not.toHaveBeenCalled();
+    const within = environment([a, b], ["a", "b"]);
+    within.update({ groups });
+    mergePlan.mockResolvedValueOnce(plan());
+    expect(await within.commands.mergeSelected()).toBe(true);
+    expect(within.get().elements).toMatchObject([{ id: "a", groupId: "g" }]);
+  });
+
   it("기하 계산 뒤 새 선택 또는 아래로 클리핑 관계가 생기면 기존 원고를 유지한다", async () => {
     for (const mode of ["selection", "clipping"] as const) {
       const a = image("a"), b = image("b"), other = image("other");

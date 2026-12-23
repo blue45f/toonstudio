@@ -26,6 +26,9 @@ describe("PeerBenchmarkVisualBriefHud", () => {
     expect(hud.querySelectorAll("svg rect")).toHaveLength(3);
     const btn = screen.getByTestId("peer-benchmark-audio-btn");
     expect(btn.className).toContain("min-h-11");
+    expect(btn.className).toContain("min-w-11");
+    expect(btn.textContent).toBe("");
+    expect(btn.getAttribute("aria-label")).toBe("요약 듣기");
     fireEvent.click(btn);
     expect(btn.getAttribute("aria-pressed")).toBe("true");
     fireEvent.click(btn);

@@ -9,13 +9,15 @@ import {
   type StudioDestructiveActionRequest,
 } from "../workspace/destructive-action-preview";
 
-import { STUDIO_MANNEQUIN_DEFAULT_BODY_PARAMS, buildStudioMannequinSpec } from "./studio-mannequin-model";
+import { computeStudioMannequinJointFrames } from "./studio-mannequin-forward-kinematics";
+import { STUDIO_MANNEQUIN_DEFAULT_BODY_PARAMS, STUDIO_MANNEQUIN_JOINT_IDS, buildStudioMannequinSpec, type StudioMannequinJointId } from "./studio-mannequin-model";
 import { STUDIO_MANNEQUIN_DEFAULT_LIGHTING_PLAN } from "./studio-mannequin-lighting";
 import { groundStudioMannequinPresetPoseForBody, measureStudioMannequinBodyFloor } from "./studio-mannequin-pose-ground-contact";
 import { STUDIO_MANNEQUIN_POSE_PRESETS, normalizeStudioMannequinPose, type StudioMannequinPose } from "./studio-mannequin-poses";
 
 import { Studio3dPoseQuickGizmoBar } from "./Studio3dPoseQuickGizmoBar";
 import { snapshotStudioMannequinLightingPlan, type StudioMannequinSceneHandle } from "./studio-mannequin-scene";
+import { parseStudioMannequinImportedState, type StudioMannequinImportedState } from "./imported-rig/studio-mannequin-imported-state";
 import { useI18n } from "@/shared/lib/i18n";
 
 // Three.js 뷰포트는 jsdom 에서 만들 수 없으니 씬 계층 전체를 결정적 스텁으로 대체한다.
@@ -128,11 +130,10 @@ const photoPoseScannerMocks = vi.hoisted(() => {
     fingerEdits: {},
     detectedHandSides: [] as const,
   };
-  // 손바닥이 이미지 왼쪽을 향하도록 회전한 합성 손 21점. yaw 가 0이 아니라
-  // 손목 관절에 실제로 반영된다.
+  // 손바닥이 화면 오른쪽을 향하도록 돌린 합성 손 21점.
   const palmPoints: Array<[number, number, number]> = [
     [0, 0, 0],
-    [0.06, 0.02, 0.01], [0.09, 0.05, 0.02], [0.11, 0.08, 0.02], [0.13, 0.11, 0.02],
+    [0.06, 0.02, -0.01], [0.09, 0.05, -0.02], [0.11, 0.08, -0.02], [0.13, 0.11, -0.02],
     [0.045, 0.1, 0], [0.045, 0.16, 0], [0.045, 0.21, 0], [0.045, 0.25, 0],
     [0, 0.11, 0], [0, 0.18, 0], [0, 0.24, 0], [0, 0.29, 0],
     [-0.015, 0.1, 0], [-0.015, 0.16, 0], [-0.015, 0.2, 0], [-0.015, 0.24, 0],
@@ -142,8 +143,17 @@ const photoPoseScannerMocks = vi.hoisted(() => {
     const sign = side === "left" ? 1 : -1;
     return palmPoints.map(([x, y, z]) => ({ x: -z, y, z: sign * x }));
   };
+  // 뒷모습으로 의자에 앉듯 무릎을 굽힌 사람. 몸이 얼마나 내려왔는지는 사진 좌표에 없다.
+  const crouching = worldLandmarks.map((point) => ({ ...point }));
+  for (const [side, x] of [[0, 0.42], [1, 0.58]] as const) {
+    Object.assign(crouching[25 + side]!, { x, y: 0.55, z: 0.2 });
+    Object.assign(crouching[27 + side]!, { x, y: 0.75, z: 0.2 });
+    Object.assign(crouching[29 + side]!, { x, y: 0.78, z: 0.15 });
+    Object.assign(crouching[31 + side]!, { x, y: 0.78, z: 0.3 });
+  }
   return {
     payload,
+    crouching: { ...payload, landmarks: crouching, worldLandmarks: crouching },
     arms: { ...payload, applyScope: "arms" as const },
     upper: { ...payload, applyScope: "upper" as const },
     lowPayload: {
@@ -155,8 +165,8 @@ const photoPoseScannerMocks = vi.hoisted(() => {
       ...payload,
       sourceName: "photo-hands.png",
       handDetections: [
-        { side: "left", handedness: "Right", worldLandmarks: rotatedPalm("left") },
-        { side: "right", handedness: "Left", worldLandmarks: rotatedPalm("right") },
+        { side: "left", handedness: "Left", worldLandmarks: rotatedPalm("left") },
+        { side: "right", handedness: "Right", worldLandmarks: rotatedPalm("right") },
       ],
     },
   };
@@ -184,6 +194,11 @@ vi.mock("./studio-mannequin-hand-tracking", async (importOriginal) => {
   };
 });
 
+vi.mock("./imported-rig/studio-mannequin-imported-loader-lazy", async (importOriginal) => ({
+  ...await importOriginal<typeof import("./imported-rig/studio-mannequin-imported-loader-lazy")>(),
+  restoreStudioMannequinImportedModel: async ({ model }: { model: unknown }) => ({ model, dispose: () => undefined }),
+}));
+
 vi.mock("./studio-mannequin-bg3d-preset-sqlite-repository", () => ({
   getProductStudioMannequinStateSqliteRepository: () => ({
     authority: "sqlite",
@@ -201,6 +216,7 @@ vi.mock("../vrm/StudioVrmPhotoPoseScanner", () => ({
       <button type="button" disabled={disabled} onClick={() => onApply(photoPoseScannerMocks.payload)}>테스트 사진 포즈 적용</button>
       <button type="button" disabled={disabled} onClick={() => onApply(photoPoseScannerMocks.lowPayload)}>테스트 낮은 신뢰도 포즈 적용</button>
       <button type="button" disabled={disabled} onClick={() => onApply(photoPoseScannerMocks.handPayload)}>테스트 손 포함 사진 포즈 적용</button>
+      <button type="button" disabled={disabled} onClick={() => onApply(photoPoseScannerMocks.crouching)}>무릎을 굽힌 사진 포즈 적용</button>
       <button type="button" disabled={disabled} onClick={() => onApply(photoPoseScannerMocks.arms)}>사진에서 팔만 적용</button>
       <button type="button" disabled={disabled} onClick={() => onApply(photoPoseScannerMocks.upper)}>사진에서 상체만 적용</button>
     </div>
@@ -318,6 +334,68 @@ async function openCameraTabAndStartWebcam(): Promise<void> {
     expect(screen.getByRole("button", { name: "실시간 동작 인식 중지" })).toBeTruthy();
   });
 }
+
+/** 웹캠(과 손 추적)을 켜고, 인식 결과를 주며 프레임을 넘기는 함수를 돌려준다. */
+async function startTrackedWebcam(detectBody: () => unknown, detectHands?: () => unknown): Promise<(frames: number) => Promise<void>> {
+  const scheduled: FrameRequestCallback[] = [];
+  installWebcamBrowserStubs(vi.fn().mockResolvedValue({ getTracks: () => [{ stop: vi.fn() }] }));
+  vi.mocked(window.requestAnimationFrame).mockImplementation((callback) => scheduled.push(callback));
+  webcamRuntimeMocks.init.mockResolvedValue({ detectForVideo: detectBody, close: vi.fn() });
+  fireEvent.click(screen.getByRole("button", { name: "카메라·캡처" }));
+  fireEvent.click(screen.getByRole("button", { name: "웹캠 실시간 동작 인식 시작" }));
+  await screen.findByRole("button", { name: "실시간 동작 인식 중지" });
+  if (detectHands) {
+    handRuntimeMocks.init.mockResolvedValue({ detectForVideo: detectHands, close: vi.fn() });
+    fireEvent.click(screen.getByRole("button", { name: "라이브 손 트래킹" }));
+    await screen.findByRole("button", { name: "라이브 손 트래킹 ON" });
+  }
+  const video = document.querySelector("video");
+  if (!video) throw new Error("expected the hidden webcam video element");
+  // 단추가 먼저 바뀌고 프레임 고리는 그다음에 걸린다.
+  await waitFor(() => expect(scheduled).not.toHaveLength(0));
+  let time = 0;
+  Object.defineProperty(video, "readyState", { configurable: true, value: 4 });
+  Object.defineProperty(video, "currentTime", { configurable: true, get: () => ++time });
+  return async (frames) => {
+    for (let frame = 0; frame < frames; frame += 1) {
+      await act(async () => { for (const callback of scheduled.splice(0)) callback(performance.now()); });
+    }
+  };
+}
+
+/** 주인공이나 상대 자리에 가져온 모델이 바닥에서 12cm 떠 있는 장면을 연다. */
+async function openImportedModel(figure: "lead" | "partner"): Promise<StudioMannequinPose> {
+  const params = STUDIO_MANNEQUIN_DEFAULT_BODY_PARAMS, pose = normalizeStudioMannequinPose({ joints: {}, pelvisOffset: [0, 0.12, 0] });
+  const imported = parseStudioMannequinImportedState({ [figure]: {
+    version: 1, calibration: "canonical-rest-v1", joints: Object.fromEntries(STUDIO_MANNEQUIN_JOINT_IDS.map((id, index) => [id, `0/${index}`])),
+    model: { id: "model-1", name: "model.glb", mime: "model/gltf-binary", byteSize: 2000, hash: `sha256:${"a".repeat(64)}`,
+      rights: { status: "unknown", commercialUse: false, attributionRequired: false }, source: "upload" },
+  } });
+  if (!imported) throw new Error("가져온 모델의 저장 형식이 맞지 않습니다.");
+  let models: StudioMannequinImportedState | undefined;
+  createScene.mockReturnValueOnce({ ...sceneHandle, importedModels: {
+    getState: () => models, hasFigure: () => true, canEditJoint: () => true, loadContext: () => ({ host: document.createElement("div") }),
+    apply: vi.fn(), remove: vi.fn(), restore: () => { models = imported; },
+  } });
+  persistenceRuntimeMocks.load.mockResolvedValueOnce({ params, pose, imported, partner: { params, pose, offset: [0.76, 0, 0], yawRad: 0 } });
+  await act(async () => { renderPanel(); });
+  await waitForPersistenceReady();
+  return pose;
+}
+
+const shownPose = (): StudioMannequinPose => vi.mocked(sceneHandle.setPose).mock.lastCall![0];
+const framesOf = (pose: StudioMannequinPose) => computeStudioMannequinJointFrames(buildStudioMannequinSpec(STUDIO_MANNEQUIN_DEFAULT_BODY_PARAMS), pose);
+
+/** 이 자세로 선 인형에서 두 관절을 잇는 방향. y는 위쪽이다. */
+function limbOf(pose: StudioMannequinPose, from: StudioMannequinJointId, to: StudioMannequinJointId): number[] {
+  const frames = framesOf(pose);
+  const [start, end] = [frames.get(from)!.position, frames.get(to)!.position];
+  const length = Math.hypot(end[0] - start[0], end[1] - start[1], end[2] - start[2]);
+  return end.map((value, axis) => (value - start[axis]!) / length);
+}
+
+/** 손바닥이 화면 오른쪽을 보면 1, 왼쪽을 보면 -1. */
+const palmToTheRight = (pose: StudioMannequinPose, side: "left" | "right"): number => framesOf(pose).get(`${side}Hand`)!.rotation[2];
 
 describe("StudioMannequinPoserPanel", () => {
   it("닫혀 있으면 아무것도 렌더링하지 않는다", () => {
@@ -620,6 +698,68 @@ describe("StudioMannequinPoserPanel", () => {
     expect(vi.mocked(sceneHandle.setPose).mock.lastCall).toBe(lead);
   });
 
+  it.each(["ON", "OFF"])("무릎을 굽힌 사진은 자동 접지가 %s여도 주인공과 상대를 각자의 체형대로 바닥에 놓는다", async (grounding) => {
+    const params = STUDIO_MANNEQUIN_DEFAULT_BODY_PARAMS, small = { ...params, heightCm: 120 };
+    const pose = normalizeStudioMannequinPose({ joints: {} });
+    persistenceRuntimeMocks.load.mockResolvedValueOnce({
+      params, pose, partner: { params: small, pose, offset: [0.76, 0, 0], yawRad: 0, handPresetId: "hand-peace" },
+    });
+    await act(async () => { renderPanel(); });
+    await waitForPersistenceReady();
+    const stage = document.querySelector<HTMLElement>('[data-studio-mannequin-stage="true"]');
+    if (!stage) throw new Error("인형 선택 영역이 없습니다.");
+    if (grounding === "OFF") fireEvent.click(screen.getByRole("button", { name: /자동 접지 ON/ }));
+    const apply = () => fireEvent.click(screen.getByRole("button", { name: "무릎을 굽힌 사진 포즈 적용" }));
+    const lowest = (body: typeof params, shown: StudioMannequinPose) =>
+      measureStudioMannequinBodyFloor(buildStudioMannequinSpec(body), shown).lowestY;
+
+    apply();
+    // 무릎을 굽히면 발이 골반 쪽으로 올라온다. 골반이 그만큼 내려와야 발이 바닥에 남는다.
+    expect(shownPose().pelvisOffset[1]).toBeLessThan(-0.2);
+    expect(lowest(params, shownPose())).toBeCloseTo(0, 6);
+    fireEvent.click(within(stage).getByRole("button", { name: "상대" }));
+    apply();
+    const partner = setPartner.mock.lastCall?.[0];
+    expect(partner?.pose.pelvisOffset[1]).toBeLessThan(-0.1);
+    expect(lowest(small, partner!.pose)).toBeCloseTo(0, 6);
+  });
+
+  it.each(["lead", "partner"] as const)("가져온 모델(%s)은 인형의 체형으로 재지 않고, 무릎을 굽힌 사진을 입혀도 있던 높이에 둔다", async (figure) => {
+    const pose = await openImportedModel(figure);
+    const stage = document.querySelector<HTMLElement>('[data-studio-mannequin-stage="true"]');
+    if (!stage) throw new Error("인형 선택 영역이 없습니다.");
+    if (figure === "partner") fireEvent.click(within(stage).getByRole("button", { name: "상대" }));
+    fireEvent.click(screen.getByRole("button", { name: "무릎을 굽힌 사진 포즈 적용" }));
+    const shown = figure === "partner" ? setPartner.mock.lastCall?.[0]?.pose : shownPose();
+    expect(shown?.joints.leftUpperLeg).toBeDefined();
+    expect(shown?.pelvisOffset).toEqual(pose.pelvisOffset);
+  });
+
+  it("다리를 잠그고 무릎을 굽힌 사진을 입히면 주인공은 잠긴 다리로 바닥을 딛고, 상대는 잠금과 상관없이 두 다리를 굽힌다", async () => {
+    const params = STUDIO_MANNEQUIN_DEFAULT_BODY_PARAMS, pose = normalizeStudioMannequinPose({ joints: {} });
+    persistenceRuntimeMocks.load.mockResolvedValueOnce({ params, pose, partner: { params, pose, offset: [0.76, 0, 0], yawRad: 0 } });
+    await act(async () => { renderPanel(); });
+    await waitForPersistenceReady();
+    fireEvent.click(screen.getByRole("button", { name: /^관절/ }));
+    for (const joint of ["leftUpperLeg", "leftLowerLeg", "leftFoot"]) {
+      fireEvent.change(screen.getByRole("combobox", { name: /관절 선택/u }), { target: { value: joint } });
+      fireEvent.click(screen.getByRole("button", { name: /선택 관절 잠금/u }));
+    }
+    fireEvent.click(screen.getByRole("button", { name: /^포즈/ }));
+    fireEvent.click(screen.getByRole("button", { name: /자동 접지 ON/ }));
+    fireEvent.click(screen.getByRole("button", { name: "무릎을 굽힌 사진 포즈 적용" }));
+    expect(shownPose().joints.leftUpperLeg).toBeUndefined();
+    expect(shownPose().joints.rightUpperLeg).toBeDefined();
+    expect(shownPose().pelvisOffset[1]).toBeCloseTo(0, 6);
+    const stage = document.querySelector<HTMLElement>('[data-studio-mannequin-stage="true"]');
+    if (!stage) throw new Error("인형 선택 영역이 없습니다.");
+    fireEvent.click(within(stage).getByRole("button", { name: "상대" }));
+    fireEvent.click(screen.getByRole("button", { name: "무릎을 굽힌 사진 포즈 적용" }));
+    const partner = setPartner.mock.lastCall?.[0]?.pose;
+    expect(partner?.joints.leftUpperLeg).toBeDefined();
+    expect(partner?.pelvisOffset[1]).toBeLessThan(-0.2);
+  });
+
   it("낮은 신뢰도의 사진 포즈는 기존 마네킹 포즈를 변경하지 않는다", async () => {
     renderPanel();
     await waitFor(() => expect(persistenceRuntimeMocks.load).toHaveBeenCalledTimes(1));
@@ -633,7 +773,7 @@ describe("StudioMannequinPoserPanel", () => {
     expect(sceneHandle.setPose).not.toHaveBeenCalled();
   });
 
-  it("손 검출이 포함된 사진 payload는 손목 관절까지 적용한다", async () => {
+  it("손 검출이 포함된 사진은 두 손바닥을 사진과 같은 쪽으로 돌린다", async () => {
     renderPanel();
     await waitFor(() => expect(persistenceRuntimeMocks.load).toHaveBeenCalledTimes(1));
     vi.mocked(sceneHandle.setPose).mockClear();
@@ -642,11 +782,8 @@ describe("StudioMannequinPoserPanel", () => {
     await waitFor(() => {
       expect(sceneHandle.setPose).toHaveBeenCalledTimes(1);
     });
-    const applied = vi.mocked(sceneHandle.setPose).mock.calls[0]?.[0];
-    expect(applied?.joints.leftHand).toBeDefined();
-    expect(applied?.joints.rightHand).toBeDefined();
-    expect(applied?.joints.leftHand?.[1]).toBeLessThan(0);
-    expect(applied?.joints.rightHand?.[1]).toBeLessThan(0);
+    expect(palmToTheRight(shownPose(), "left")).toBeGreaterThan(0.99);
+    expect(palmToTheRight(shownPose(), "right")).toBeGreaterThan(0.99);
   });
 
   it("포즈 손 웹캠은 첫 클릭에서 카메라 재생 후 손 추적을 시작하고 다시 누르면 손만 중지한다", async () => {
@@ -804,55 +941,12 @@ describe("StudioMannequinPoserPanel", () => {
 
   it("손 프레임이 반복 실패하면 손 추적만 중단하고 신체 웹캠은 유지한다", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => undefined);
-    const rafCallbacks: FrameRequestCallback[] = [];
-    const stream = {
-      getTracks: () => [{ stop: vi.fn() }],
-    } as unknown as MediaStream;
-    installWebcamBrowserStubs(vi.fn().mockResolvedValue(stream));
-    vi.mocked(window.requestAnimationFrame).mockImplementation((callback) => {
-      rafCallbacks.push(callback);
-      return rafCallbacks.length;
-    });
-    webcamRuntimeMocks.init.mockResolvedValue({
-      detectForVideo: vi.fn(() => ({ landmarks: [] })),
-      close: vi.fn(),
-    });
-
-    renderPanel();
-    fireEvent.click(screen.getByRole("button", { name: "카메라·캡처" }));
-    fireEvent.click(screen.getByRole("button", { name: "웹캠 실시간 동작 인식 시작" }));
-    await waitFor(() => {
-      expect(screen.getByRole("button", { name: "실시간 동작 인식 중지" })).toBeTruthy();
-    });
-
     const handDetectForVideo = vi.fn(() => {
       throw new Error("hand frame boom");
     });
-    handRuntimeMocks.init.mockResolvedValue({
-      detectForVideo: handDetectForVideo,
-      close: vi.fn(),
-    });
-    fireEvent.click(screen.getByRole("button", { name: "라이브 손 트래킹" }));
-    await waitFor(() => {
-      expect(screen.getByRole("button", { name: "라이브 손 트래킹 ON" })).toBeTruthy();
-    });
-
-    // 비디오 프레임을 진행시켜 손 detectForVideo 가 20번 연속 실패하게 한다.
-    const video = document.querySelector("video");
-    if (!video) throw new Error("expected the hidden webcam video element");
-    let fakeTime = 0;
-    Object.defineProperty(video, "readyState", { configurable: true, value: 4 });
-    Object.defineProperty(video, "currentTime", {
-      configurable: true,
-      get: () => ++fakeTime,
-    });
-    const loop = rafCallbacks.at(-1);
-    if (!loop) throw new Error("expected the webcam frame loop to be scheduled");
-    for (let i = 0; i < 20; i += 1) {
-      await act(async () => {
-        loop(performance.now());
-      });
-    }
+    renderPanel();
+    const play = await startTrackedWebcam(() => ({ landmarks: [] }), handDetectForVideo);
+    await play(20);
 
     await waitFor(() => {
       expect(screen.getByRole("alert").textContent).toContain("반복적으로 실패해 손 추적을 중단했어요");
@@ -861,6 +955,103 @@ describe("StudioMannequinPoserPanel", () => {
     expect(handRuntimeMocks.dispose).toHaveBeenCalled();
     expect(screen.getByRole("button", { name: "실시간 동작 인식 중지" })).toBeTruthy();
     expect(webcamRuntimeMocks.dispose).not.toHaveBeenCalled();
+  });
+
+  it("웹캠은 화면 비율로 눌린 좌표가 아니라 실제 크기로 잰 좌표를 따라간다", async () => {
+    const { worldLandmarks } = photoPoseScannerMocks.payload;
+    const landmarks = worldLandmarks.map((point) => ({ ...point, x: point.x * 0.5 }));
+    renderPanel();
+    await waitForPersistenceReady();
+    const play = await startTrackedWebcam(() => ({ landmarks: [landmarks], worldLandmarks: [worldLandmarks] }));
+    // 한 프레임에 다 따라가면 인식이 흔들릴 때마다 인형이 떤다.
+    await play(1);
+    expect(limbOf(shownPose(), "rightUpperArm", "rightLowerArm")[0]).toBeLessThan(0.3);
+    await play(40);
+    // 사람의 왼팔은 화면에서 왼쪽으로 1, 아래로 2만큼 뻗었다. 거울 모드의 인형은 오른팔로 그 모습을 비춘다.
+    const [x, y, z] = limbOf(shownPose(), "rightUpperArm", "rightLowerArm");
+    expect(x).toBeCloseTo(1 / Math.sqrt(5), 2);
+    expect(y).toBeCloseTo(-2 / Math.sqrt(5), 2);
+    expect(z).toBeCloseTo(0, 2);
+  });
+
+  it("잠근 관절은 웹캠이 움직여도 그대로 둔다", async () => {
+    renderPanel();
+    await waitForPersistenceReady();
+    fireEvent.click(screen.getByRole("button", { name: /^관절/ }));
+    fireEvent.change(screen.getByRole("combobox", { name: /관절 선택/u }), { target: { value: "rightUpperArm" } });
+    fireEvent.click(screen.getByRole("button", { name: /선택 관절 잠금/u }));
+    const { landmarks, worldLandmarks } = photoPoseScannerMocks.payload;
+    const play = await startTrackedWebcam(() => ({ landmarks: [landmarks], worldLandmarks: [worldLandmarks] }));
+    await play(5);
+    expect(shownPose().joints.rightUpperArm).toBeUndefined();
+    expect(shownPose().joints.leftUpperArm).toBeDefined();
+  });
+
+  describe("웹캠 앞에서 무릎을 굽히면", () => {
+    /** 몸이 화면에서 이만큼 내려와 보인다. 0.5만큼 내려오면 발목이 화면 밖으로 나간다. */
+    const crouchingAt = (down: number) => {
+      const { worldLandmarks } = photoPoseScannerMocks.crouching;
+      return { landmarks: [worldLandmarks.map((point) => ({ ...point, y: point.y + down }))], worldLandmarks: [worldLandmarks] };
+    };
+
+    it("발이 화면 밖일 때는 높이를 그대로 두고, 두 다리가 다 보이면 부드럽게 바닥에 내려놓는다", async () => {
+      const small = { ...STUDIO_MANNEQUIN_DEFAULT_BODY_PARAMS, heightCm: 120 };
+      const lowest = () => measureStudioMannequinBodyFloor(buildStudioMannequinSpec(small), shownPose()).lowestY;
+      let seen = crouchingAt(0.5);
+      persistenceRuntimeMocks.load.mockResolvedValueOnce({ params: small, pose: normalizeStudioMannequinPose({ joints: {} }) });
+      renderPanel();
+      await waitForPersistenceReady();
+      const play = await startTrackedWebcam(() => seen);
+      await play(40);
+      expect(shownPose().pelvisOffset).toEqual([0, 0, 0]);
+      const floating = lowest();
+      expect(floating).toBeGreaterThan(0.2);
+
+      seen = crouchingAt(0);
+      await play(1);
+      expect(lowest()).toBeGreaterThan(floating * 0.5);
+      expect(lowest()).toBeLessThan(floating * 0.9);
+      // 내려앉는 사이 한쪽 발목이 가려져도 이어서 내려놓는다.
+      seen.landmarks[0]![27]!.visibility = 0.1;
+      await play(40);
+      expect(lowest()).toBeCloseTo(0, 5);
+    });
+
+    it("가져온 모델은 인형의 체형으로 재지 않고 있던 높이에 둔다", async () => {
+      const pose = await openImportedModel("lead");
+      const play = await startTrackedWebcam(() => crouchingAt(0));
+      await play(5);
+      expect(shownPose().joints.leftUpperLeg).toBeDefined();
+      expect(shownPose().pelvisOffset).toEqual(pose.pelvisOffset);
+    });
+  });
+
+  it("손 트래킹은 손목이 붙은 팔의 손바닥을 비추고, 몸이 안 보이면 팔은 두고 손만 돌린다", async () => {
+    const { landmarks, worldLandmarks, handDetections } = photoPoseScannerMocks.handPayload;
+    const wrist = landmarks[15]!;
+    // 인식기가 사람의 왼손을 오른손으로 잘못 보았다. 그러면 손 너비의 깊이가 앞뒤로 바뀐다.
+    const palm = handDetections[0]!.worldLandmarks.map((point) => ({ ...point, z: -point.z }));
+    const detectHands = () => ({
+      landmarks: [palm.map((point) => ({ x: wrist.x + point.x, y: wrist.y + point.y, z: point.z }))], worldLandmarks: [palm],
+      handedness: [[{ categoryName: "Right", score: 0.9 }]],
+    });
+    let bodies = { landmarks: [landmarks], worldLandmarks: [worldLandmarks] };
+    renderPanel();
+    await waitForPersistenceReady();
+    const play = await startTrackedWebcam(() => bodies, detectHands);
+    await play(40);
+    // 거울 모드라 인형은 오른손으로 비춘다.
+    const together = shownPose();
+    expect(palmToTheRight(together, "right")).toBeLessThan(-0.99);
+    expect(limbOf(together, "rightUpperArm", "rightLowerArm")[0]).toBeCloseTo(1 / Math.sqrt(5), 2);
+
+    // 몸을 놓치면 라벨을 따른다. 오른손 라벨은 인형의 왼손이고, 팔은 놓친 자리에 남는다.
+    bodies = { landmarks: [], worldLandmarks: [] };
+    await play(40);
+    expect(palmToTheRight(shownPose(), "left")).toBeLessThan(-0.99);
+    for (const joint of ["leftUpperArm", "rightUpperArm", "rightLowerArm", "rightHand"] as const) {
+      expect(shownPose().joints[joint], joint).toEqual(together.joints[joint]);
+    }
   });
 
   it("체형 탭 슬라이더 조작이 새 스펙을 씬으로 보낸다", async () => {

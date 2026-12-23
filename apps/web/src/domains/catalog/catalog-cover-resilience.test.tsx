@@ -95,6 +95,11 @@ const initialLang = useI18n.getState().lang;
 
 beforeEach(() => {
   exploreMocks.calls = [];
+  // jsdom에는 창을 여닫는 메서드가 없다.
+  Object.assign(HTMLDialogElement.prototype, {
+    showModal(this: HTMLDialogElement) { this.setAttribute("open", ""); },
+    close(this: HTMLDialogElement) { this.removeAttribute("open"); this.dispatchEvent(new Event("close")); },
+  });
   useI18n.getState().setLang("ko");
   vi.stubGlobal("matchMedia", (query: string) => ({
     matches: false,
@@ -111,6 +116,8 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+  Reflect.deleteProperty(HTMLDialogElement.prototype, "showModal");
+  Reflect.deleteProperty(HTMLDialogElement.prototype, "close");
   vi.unstubAllGlobals();
   useI18n.getState().setLang(initialLang);
 });
@@ -140,12 +147,13 @@ describe("카탈로그 썸네일 프록시·정렬·타이포 폴백 무결성",
       </MemoryRouter>,
     );
 
-    const img = view.container.querySelector("img") as HTMLImageElement;
-    expect(img).not.toBeNull();
+    const realCover = () => Array.from(view.container.querySelectorAll("img")).find((image) => !image.closest('[data-cover-fallback="true"]'));
+    const img = realCover();
+    if (!img) throw new Error("실제 표지가 없습니다.");
     expect(img.getAttribute("src")).toContain("/api/cover?u=");
 
     fireEvent.error(img);
-    fireEvent.error(view.container.querySelector("img") ?? img);
+    fireEvent.error(realCover() ?? img);
 
     const fallback = view.container.querySelector('[data-cover-fallback="true"]');
     expect(fallback).not.toBeNull();
@@ -219,15 +227,16 @@ describe("카탈로그 썸네일 프록시·정렬·타이포 폴백 무결성",
       </MemoryRouter>,
     );
 
+    fireEvent.click(screen.getByRole("button", { name: "상세 필터·태그" }));
     const sortSelect = screen.getByRole("combobox", { name: "정렬" }) as HTMLSelectElement;
 
     for (const sortKey of ["popular", "rating", "trending", "newest"] as const) {
       fireEvent.change(sortSelect, { target: { value: sortKey } });
       await waitFor(() => {
-        const imgs = Array.from(document.querySelectorAll("img"));
-        expect(imgs.some((img) => (img.getAttribute("alt") ?? "").includes(`${sortKey} 대표작`))).toBe(true);
+        expect(screen.getAllByText(new RegExp(`${sortKey} 대표작`, "u")).length).toBeGreaterThan(0);
       });
-      const img = document.querySelector(`img[alt*="${sortKey} 대표작"]`) as HTMLImageElement | null;
+      const card = screen.getAllByText(new RegExp(`${sortKey} 대표작`, "u"))[0]?.closest("article, a, li");
+      const img = Array.from(card?.querySelectorAll("img") ?? []).find((image) => !image.closest('[data-cover-fallback="true"]')) ?? null;
       expect(img).not.toBeNull();
       expect(img?.getAttribute("src")).toContain("/api/cover?u=");
     }

@@ -53,7 +53,7 @@ async function renderPage() {
   render(<MemoryRouter><CommunityParticipationPage /></MemoryRouter>);
   await screen.findByText("서버 접수를 이용할 수 있어요");
 }
-function openReader() { fireEvent.click(screen.getByRole("button", { name: "독자로 참여하기" })); }
+function openReader() { fireEvent.click(screen.getByRole("button", { name: /^독자( 작성 중)?\./ })); }
 function skipRemaining() {
   for (let index = 0; index < 10; index += 1) {
     const skip = screen.queryByRole("button", { name: "이 질문 건너뛰기" });
@@ -79,7 +79,7 @@ describe("참여 화면의 명시적 입력·접수·철회", () => {
     fireEvent.click(screen.getByRole("button", { name: "다음" }));
     fireEvent.click(screen.getByRole("button", { name: "이전" }));
     fireEvent.click(screen.getByRole("button", { name: "닫고 다른 참여 보기" }));
-    fireEvent.click(screen.getByRole("button", { name: "작가로 참여하기" }));
+    fireEvent.click(screen.getByRole("button", { name: /^작가\./ }));
     expect(screen.getByText("1/9 단계")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "닫고 다른 참여 보기" }));
     openReader();
@@ -118,7 +118,7 @@ describe("참여 화면의 명시적 입력·접수·철회", () => {
       .mockRejectedValueOnce(new AppApiError("응답 유실", { kind: "timeout" }))
       .mockRejectedValueOnce(new AppApiError("번호 충돌", { kind: "conflict", status: 409, code: "participation_conflict" }));
     await renderPage();
-    fireEvent.click(screen.getByRole("button", { name: "소식만 받기" }));
+    fireEvent.click(screen.getByRole("button", { name: /^소식\./ }));
     fireEvent.change(screen.getByLabelText("연령대"), { target: { value: "18-29" } });
     fireEvent.click(screen.getByRole("checkbox", { name: /연락 정보를 별도로 제공/ }));
     fireEvent.change(screen.getByLabelText("이메일"), { target: { value: "draft@example.test" } });
@@ -238,7 +238,7 @@ describe("참여 화면의 명시적 입력·접수·철회", () => {
 
   it("소식 신청은 연령·별도 연락 동의·이메일 검증을 통과해야 실제로 보낸다", async () => {
     await renderPage();
-    fireEvent.click(screen.getByRole("button", { name: "소식만 받기" }));
+    fireEvent.click(screen.getByRole("button", { name: /^소식\./ }));
     expect(screen.queryByLabelText("이메일")).toBeNull();
     fireEvent.change(screen.getByLabelText("연령대"), { target: { value: "18-29" } });
     expect(screen.queryByLabelText("이메일")).toBeNull();
@@ -324,8 +324,8 @@ describe("참여 화면의 명시적 입력·접수·철회", () => {
     useI18n.setState({ lang: "en" });
     render(<MemoryRouter><CommunityParticipationPage /></MemoryRouter>);
     await screen.findByText("The submission service is available");
-    expect(screen.getByRole("heading", { name: "Tell us about your experience" })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Participate as a reader" }));
+    expect(screen.getByRole("heading", { name: "Take part" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /^Readers\./ }));
     expect(screen.getByRole("heading", { name: "What is your age group?" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Skip this question" })).toBeTruthy();
   });
@@ -333,7 +333,7 @@ describe("참여 화면의 명시적 입력·접수·철회", () => {
   it("공유 창과 복사에는 공개 참여 주소만 전달하고 작성 중인 연락처를 넣지 않는다", async () => {
     const copy = vi.spyOn(share, "copyShareLink").mockResolvedValue(true);
     await renderPage();
-    fireEvent.click(screen.getByRole("button", { name: "소식만 받기" }));
+    fireEvent.click(screen.getByRole("button", { name: /^소식\./ }));
     fireEvent.change(screen.getByLabelText("연령대"), { target: { value: "18-29" } });
     fireEvent.click(screen.getByRole("checkbox", { name: /연락 정보를 별도로 제공/ }));
     fireEvent.change(screen.getByLabelText("이메일"), { target: { value: "private@example.test" } });
@@ -354,7 +354,7 @@ describe("참여 화면의 명시적 입력·접수·철회", () => {
     expect(screen.getByTestId("team-pilot-demand-summary")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "닫고 다른 참여 보기" }));
     expect(screen.queryByTestId("team-pilot-demand-section")).toBeNull();
-    fireEvent.click(screen.getByTestId("participation-open-team-focus"));
+    fireEvent.click(screen.getByRole("button", { name: /^제작팀\./ }));
     expect(await screen.findByTestId("team-pilot-demand-section")).toBeTruthy();
   });
 });

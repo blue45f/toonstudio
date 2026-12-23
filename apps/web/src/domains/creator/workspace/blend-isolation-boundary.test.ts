@@ -81,21 +81,10 @@ describe("blend modes composite once per element", () => {
     );
   });
 
-  it("keeps the alpha-clipping arrangement intact", () => {
+  it("페이지의 요소는 렌더 트리로 그리고, 클리핑 기준과 묶음에 든 요소도 자기 마스크까지 적용한 그림을 쓴다", () => {
     const viewport = source("../canvas/StudioCanvasViewportDocumentLayer.tsx");
-    // `source-in` must stay a child of ClipMaskGroup so it intersects the mask sibling rather than
-    // the whole layer. Isolation fixes the repetition; it must not relocate the operand.
-    expect(viewport).toMatch(/\{mask\.node\}\s+\{renderWithOwnMask\(el, idx, \{ asMask, compositeOverride: "source-in" \}\)\}\s+<\/ClipMaskGroup>/u);
-  });
-
-  it("클리핑한 요소의 합성 모드는 자른 결과를 겹치는 바깥 그룹에 건다", () => {
-    const viewport = source("../canvas/StudioCanvasViewportDocumentLayer.tsx");
-    // 안쪽 자리는 source-in이 차지한다. 바깥 그룹에도 걸지 않으면 곱하기 그림자를 클리핑한 순간 일반 합성으로 그려진다.
-    expect(viewport).toMatch(/<ClipMaskGroup key=\{el\.id\}[^>]*\}\s+composite=\{\(compositeOverride \?\? studioElementComposite\(el\)\) as GlobalCompositeOperation\}>/u);
-  });
-
-  it("클리핑 기준은 자기 마스크까지 적용한 그림으로 자른다", () => {
-    const viewport = source("../canvas/StudioCanvasViewportDocumentLayer.tsx");
-    expect(viewport).toContain('renderWithOwnMask(base.element, base.index, { asMask: true, compositeOverride: "source-over" })');
+    // 클리핑·보정·합성 폴더를 어떻게 감싸는지는 `studio-document-tree.test.tsx`가 실제 픽셀로 확인한다.
+    expect(viewport).toMatch(/const mainEls = renderStudioDocumentTree\(renderTree, \{\s+renderElement: renderWithOwnMask,/u);
+    expect(viewport).toMatch(/buildStudioLiveAdjustmentRenderTree\(canvasRenderElements, isShown, \{\s+groups,/u);
   });
 });

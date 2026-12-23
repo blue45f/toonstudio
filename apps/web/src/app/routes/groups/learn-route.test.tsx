@@ -21,7 +21,7 @@ describe("학습 라우트의 지연 로딩과 현재 위치", () => {
       </MemoryRouter>,
     );
 
-    expect(await screen.findByRole("heading", { level: 1, name: "눈으로 익히는 컷 연출" }, { timeout: 15_000 })).toBeTruthy();
+    expect(await screen.findByRole("heading", { level: 1, name: "컷 연출" }, { timeout: 15_000 })).toBeTruthy();
     const breadcrumbs = screen.getAllByRole("navigation", { name: "현재 위치" });
     expect(breadcrumbs).toHaveLength(1);
     expect(within(breadcrumbs[0]).getByText("연출 실습").getAttribute("aria-current")).toBe("page");

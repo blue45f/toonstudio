@@ -51,13 +51,14 @@ import { exportMindmapSmallWorldJson } from "./story-mindmap-smallworld-watts-st
 import { exportMindmapToGraphMlXml } from "./story-mindmap-spectral-laplacian";
 import { exportMindmapToJsonCanvas10 } from "./story-mindmap-tutte-barycentric-embedder";
 import { analyzeMobileSaccadeEyeFlow } from "./story-mobile-saccade-heatmap";
+import { MAX_MOVIE_AUDIO_SECONDS } from "./story-movie-audio-wav";
 import { compileMovieAudioCueIndexSheet } from "./story-movie-breath-pause-cue-master";
 import { exportHaasStereoStageJson } from "./story-movie-haas-precedence-stereo-stage";
 import { exportEarFatigueSafetyJson } from "./story-movie-headphone-ear-fatigue-limiter";
 import { compileMovieLeitmotifMidiBytes } from "./story-movie-leitmotif-midi-composer";
 import { exportSabineRoomAcousticsJson } from "./story-movie-room-impulse-reverb-convolver";
 import { exportShutterSakugaTimingJson } from "./story-movie-shutter-sakuga-impact-director";
-import type { StoryMovieTimelineState } from "./story-movie-timeline";
+import { type StoryMovieTimelineState, totalMovieTimelineDurationSec } from "./story-movie-timeline";
 import { exportFourEpisodeMiniArcBlueprintJson } from "./story-multi-episode-arc-cliffhanger-planner";
 import { exportEpisodeColorScriptDtcgTokensJson } from "./story-oklch-color-script-bible-exporter";
 import { exportVendorHandoffSlaJson } from "./story-outsourcing-vendor-sla-qc-scorecard";
@@ -109,6 +110,17 @@ const DEFAULT_STAGE_BLOCKING: StoryThreeDBlockingState = {
   focalLengthMm: 45,
 };
 
+/** 소리를 합성해서 재는 자료. 합성은 2분까지만 되므로 그보다 긴 회차에서는 이 자료만 빠진다. */
+const SOUND_MEASURED_PATHS = [
+  "nle/dialogue-sidechain-autoduck.svg",
+  "nle/episode-soundfield-ambix-radar.svg",
+  "nle/episode-ear-fatigue-safety.json",
+] as const;
+
+export function omittedSoundPathsFor(timeline: StoryMovieTimelineState): readonly string[] {
+  return totalMovieTimelineDurationSec(timeline) > MAX_MOVIE_AUDIO_SECONDS ? SOUND_MEASURED_PATHS : [];
+}
+
 export function buildSubmissionAnalyticCatalogEntries(
   doc: PlotrDocumentState,
   timeline: StoryMovieTimelineState,
@@ -117,6 +129,9 @@ export function buildSubmissionAnalyticCatalogEntries(
   const epistemicAudit = auditEpistemicKnowledgeAndIrony(doc);
   const cpmSchedule = scheduleStudioCpmPipeline(doc);
   const stage3d = doc.cuts.find((c) => c.blocking3d)?.blocking3d ?? DEFAULT_STAGE_BLOCKING;
+  const omitted = omittedSoundPathsFor(timeline);
+  const measured = (path: (typeof SOUND_MEASURED_PATHS)[number], measure: () => string): ZipArchiveInputEntry[] =>
+    omitted.includes(path) ? [] : [{ path, bytes: encoder.encode(measure()) }];
 
   return [
     { path: "mindmap/story-mindmap.graphml", bytes: encoder.encode(exportMindmapToGraphMlXml(doc.title, doc.spatialBoard.nodes, doc.spatialBoard.arrows)) },
@@ -184,8 +199,8 @@ export function buildSubmissionAnalyticCatalogEntries(
     { path: "color/scene-kelvin-continuity.tsv", bytes: encoder.encode(exportSceneKelvinContinuityTsv(auditIntraSceneKelvinContinuity(doc))) },
     { path: "localization/lettering-translation-sheet.tsv", bytes: encoder.encode(buildGlobalLetteringLocalizationTsv(doc)) },
     { path: "localization/episode-simulpub.xlf", bytes: encoder.encode(compileGlobalSimulpubXliff12(doc).xliffXml) },
-    { path: "nle/dialogue-sidechain-autoduck.svg", bytes: encoder.encode(exportSidechainDuckingEnvelopeSvg(doc.title, analyzeAndAutoDuckTimelineDialogueMix(timeline, { sampleRate: 11_025 }))) },
-    { path: "nle/episode-soundfield-ambix-radar.svg", bytes: encoder.encode(exportFoaAmbixSoundfieldRadarSvg(doc.title, synthesizeFoaAmbixTimelineWav(timeline, doc, 8_000).clipCues)) },
+    ...measured("nle/dialogue-sidechain-autoduck.svg", () => exportSidechainDuckingEnvelopeSvg(doc.title, analyzeAndAutoDuckTimelineDialogueMix(timeline, { sampleRate: 11_025 }))),
+    ...measured("nle/episode-soundfield-ambix-radar.svg", () => exportFoaAmbixSoundfieldRadarSvg(doc.title, synthesizeFoaAmbixTimelineWav(timeline, doc, 8_000).clipCues)),
     { path: "nle/episode-leitmotif-tempscore.mid", bytes: compileMovieLeitmotifMidiBytes(timeline, { bpm: 120, document: doc }) },
     { path: "nle/episode-dubbing-index.cue", bytes: encoder.encode(compileMovieAudioCueIndexSheet(doc.title, timeline, { audioFileName: "episode-master-mix.wav", document: doc })) },
     { path: "nle/episode-jcut-lcut-schedule.json", bytes: encoder.encode(exportMovieSplitEditScheduleJson(doc.title, timeline, doc)) },
@@ -194,7 +209,7 @@ export function buildSubmissionAnalyticCatalogEntries(
     { path: "nle/episode-sabine-room-acoustics.json", bytes: encoder.encode(exportSabineRoomAcousticsJson(doc.title, timeline, doc)) },
     { path: "nle/episode-haas-stereo-stage.json", bytes: encoder.encode(exportHaasStereoStageJson(doc.title, timeline, doc)) },
     { path: "nle/episode-shutter-sakuga-timing.json", bytes: encoder.encode(exportShutterSakugaTimingJson(doc.title, timeline, doc)) },
-    { path: "nle/episode-ear-fatigue-safety.json", bytes: encoder.encode(exportEarFatigueSafetyJson(doc.title, timeline)) },
+    ...measured("nle/episode-ear-fatigue-safety.json", () => exportEarFatigueSafetyJson(doc.title, timeline)),
     { path: "manifest/cast-ensemble-presence-matrix.svg", bytes: encoder.encode(exportEnsemblePresenceTimelineMatrixSvg(doc.title, analyzeEnsemblePresenceAndColdStreaks(doc))) },
     { path: "accessibility/cast-cvd-dichromacy-proof.svg", bytes: encoder.encode(exportCvdDichromacyProofSheetSvg(doc)) },
     { path: "accessibility/balloon-apca-contrast-audit.json", bytes: encoder.encode(exportBalloonApcaContrastJson(doc)) },

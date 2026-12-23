@@ -6,8 +6,7 @@ import {
   GuideEasyBox,
   GuideLinkRow,
   GuidePitfall,
-  GuideSectionHeader,
-  GuideSectionShell,
+  GuideSectionFold,
 } from "./EngineeringGuideBlocks";
 import { EngineeringLibraryCard } from "./EngineeringLibraryCard";
 import { EngineeringStatusBadge } from "./EngineeringStoryUi";
@@ -84,26 +83,29 @@ export function EngineeringLibraryArea({
   area,
   groupLabel,
   headingLevel = 3,
+  open,
 }: {
   readonly area: LibraryGuideArea;
   readonly groupLabel: string;
   readonly headingLevel?: 2 | 3;
+  /** 찾아온 구간은 펼친 채로 보여 준다. */
+  readonly open?: boolean;
 }) {
   useBilingualI18nRevision();
   const titleId = `${area.id}-title`;
   const cardsTitleId = `${area.id}-cards-title`;
   return (
-    <GuideSectionShell id={area.id} titleId={titleId}>
-      <GuideSectionHeader
+    <GuideSectionFold
+        id={area.id}
         number={area.number}
-        titleId={titleId}
         title={text(area.title)}
         kicker={groupLabel}
         question={text(area.question)}
         oneLine={text(area.oneLine)}
         status={area.status}
         headingLevel={headingLevel}
-      />
+        open={open}
+      >
 
       <div className="mt-6 grid gap-7">
         <GuideEasyBox>{text(area.easy)}</GuideEasyBox>
@@ -141,6 +143,6 @@ export function EngineeringLibraryArea({
           <GuideLinkRow atlasIds={area.atlasIds} chapterIds={area.chapterIds} glossaryIds={area.glossaryIds} contextLabel={text(area.title)} />
         </div>
       </div>
-    </GuideSectionShell>
+    </GuideSectionFold>
   );
 }

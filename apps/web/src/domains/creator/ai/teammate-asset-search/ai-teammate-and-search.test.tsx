@@ -381,7 +381,7 @@ describe("3. StudioAiTeammateAndAssetSearchHub UI 인터랙션 & 접근성·계�
       resolve(CREATOR_DIR, "StudioUnifiedAssetToolPopoverContentDirectDrag.tsx"),
       "utf8",
     );
-    expect(hostSource).toContain('from "./ai-teammate-and-search"');
+    expect(hostSource).toContain('from "./ai/teammate-asset-search"');
     expect(hostSource).toContain("<StudioAiTeammateAndAssetSearchHub");
   });
 

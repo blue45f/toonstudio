@@ -10,8 +10,18 @@
  */
 import { isStudioLegacyPigmentArchivedElement } from "@toonstudio/contracts/studio-legacy-pigment-archive";
 
+import type { StudioCompositeFolder } from "@toonstudio/contracts/studio-composite-folder";
+
 // 레이어 그룹(폴더) — 패널에서 하나의 접이식 블록.
-export type LayerGroup = { id: string; name: string; collapsed?: boolean; hidden?: boolean; locked?: boolean };
+export type LayerGroup = {
+  id: string;
+  name: string;
+  collapsed?: boolean;
+  hidden?: boolean;
+  locked?: boolean;
+  /** 그룹의 내용을 한 장으로 합쳐 얹는 폴더. 여러 겹이면 바깥부터 적는다. 적지 않으면 요소를 하나씩 바탕에 얹는다. */
+  compositePath?: readonly StudioCompositeFolder[];
+};
 
 // StudioPage El의 최소 부분집합(엔진은 이 형태만 본다).
 // name/type 은 순수 플래너가 사람이 읽을 결과 이름을 만들 때만 본다 — z-order 연산은 쓰지 않는다.

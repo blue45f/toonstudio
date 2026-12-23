@@ -4,6 +4,7 @@ import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { LearningClassroomPage } from "./LearningClassroomPage";
+import { openMoreItem } from "./learn-scene-head.test-support";
 import { LearningResourcesPage } from "./LearningResourcesPage";
 
 afterEach(() => {
@@ -14,7 +15,7 @@ afterEach(() => {
 describe("academy product surfaces", () => {
   it("renders the curated resource hub with role and production filters", () => {
     render(<MemoryRouter initialEntries={["/learn/resources?role=artist"]}><LearningResourcesPage /></MemoryRouter>);
-    expect(screen.getByRole("heading", { name: /좋은 강의를 찾고/u })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "강좌·자료" })).toBeTruthy();
     expect((screen.getByLabelText("직군") as HTMLSelectElement).value).toBe("artist");
     expect(screen.getByLabelText("제작 단계")).toBeTruthy();
     expect(screen.getAllByText("공식·검증 출처").length).toBeGreaterThan(0);
@@ -65,9 +66,9 @@ describe("academy product surfaces", () => {
     expect(addAssignment.open).toBe(true);
     expect(screen.getByRole("heading", { name: "아직 만든 과제가 없어요." })).toBeTruthy();
     fireEvent.click(screen.getByRole("tab", { name: /기관 확장/u }));
-    expect(screen.getByRole("heading", { name: "교육기관으로 넓혀 갈 다음 연결점" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "기관 연동" })).toBeTruthy();
     // 다음 행동: 자료 라이브러리와 리서치 데스크로 이어진다.
-    expect(screen.getAllByRole("link", { name: /강좌·자료 라이브러리/u }).length).toBeGreaterThan(0);
-    expect(screen.getByRole("link", { name: /리서치 데스크/u }).getAttribute("href")).toBe("/research");
+    expect(screen.getByRole("link", { name: "강좌 찾기" }).getAttribute("href")).toBe("/learn/resources");
+    expect(openMoreItem(/리서치 데스크/u).getAttribute("href")).toBe("/research");
   });
 });

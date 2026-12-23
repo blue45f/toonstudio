@@ -40,17 +40,17 @@ export const VRM_HUMANOID_JOINT_LIMITS: Readonly<Record<VrmHumanoidBoneName, Joi
     head: { x: [-45, 50], y: [-75, 75], z: [-45, 45] },
     leftShoulder: { x: [-25, 25], y: [-30, 30], z: [-35, 35] },
     leftUpperArm: { x: [-135, 165], y: [-110, 110], z: [-95, 165] },
-    leftLowerArm: { x: [-10, 150], y: [-90, 90], z: [-15, 15] },
+    leftLowerArm: { x: [-150, 10], y: [-90, 90], z: [-15, 15] },
     leftHand: { x: [-75, 75], y: [-40, 40], z: [-45, 45] },
     rightShoulder: { x: [-25, 25], y: [-30, 30], z: [-35, 35] },
     rightUpperArm: { x: [-135, 165], y: [-110, 110], z: [-165, 95] },
-    rightLowerArm: { x: [-10, 150], y: [-90, 90], z: [-15, 15] },
+    rightLowerArm: { x: [-150, 10], y: [-90, 90], z: [-15, 15] },
     rightHand: { x: [-75, 75], y: [-40, 40], z: [-45, 45] },
     leftUpperLeg: { x: [-135, 65], y: [-65, 65], z: [-45, 75] },
-    leftLowerLeg: { x: [-150, 5], y: [-20, 20], z: [-10, 10] },
+    leftLowerLeg: { x: [-5, 150], y: [-20, 20], z: [-10, 10] },
     leftFoot: { x: [-55, 45], y: [-35, 35], z: [-30, 30] },
     rightUpperLeg: { x: [-135, 65], y: [-65, 65], z: [-75, 45] },
-    rightLowerLeg: { x: [-150, 5], y: [-20, 20], z: [-10, 10] },
+    rightLowerLeg: { x: [-5, 150], y: [-20, 20], z: [-10, 10] },
     rightFoot: { x: [-55, 45], y: [-35, 35], z: [-30, 30] },
   });
 
@@ -158,14 +158,15 @@ function assertSafeId(name: string, id: string): string {
   return id;
 }
 
+/** 캐릭터에 입힐 때처럼 three의 XYZ 오일러(Rx·Ry·Rz)로 돌린다. */
 function rotateVecByEulerXyzDeg(v: Vec3Tuple, eulerDeg: EulerDegTuple): Vec3Tuple {
   const [rx, ry, rz] = [eulerDeg[0] * DEG_TO_RAD, eulerDeg[1] * DEG_TO_RAD, eulerDeg[2] * DEG_TO_RAD];
   const [cx, sx, cy, sy, cz, sz] = [Math.cos(rx), Math.sin(rx), Math.cos(ry), Math.sin(ry), Math.cos(rz), Math.sin(rz)];
-  const y1 = v[1] * cx - v[2] * sx;
-  const z1 = v[1] * sx + v[2] * cx;
-  const x2 = v[0] * cy + z1 * sy;
-  const z2 = -v[0] * sy + z1 * cy;
-  return [x2 * cz - y1 * sz, x2 * sz + y1 * cz, z2];
+  const x1 = v[0] * cz - v[1] * sz;
+  const y1 = v[0] * sz + v[1] * cz;
+  const x2 = x1 * cy + v[2] * sy;
+  const z2 = -x1 * sy + v[2] * cy;
+  return [x2, y1 * cx - z2 * sx, y1 * sx + z2 * cx];
 }
 
 function clampBoneEuler(bone: VrmHumanoidBoneName, euler: EulerDegTuple): { clamped: EulerDegTuple; wasClamped: boolean } {

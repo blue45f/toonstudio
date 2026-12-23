@@ -5,6 +5,7 @@ import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ContentPacksPage } from "./ContentPacksPage";
+import { lastToast, pickMore } from "./scene-test-helpers";
 import { CONTENT_PACKS } from "./content-packs";
 import {
   buildContentPackSourcesCsv,
@@ -90,19 +91,16 @@ describe("ContentPacksPage category URL sync, link copy, and sources CSV export"
     expect(screen.getByTestId("packs-location").textContent).toContain("cat=");
     expect(fetchSpy).not.toHaveBeenCalled();
 
-    const copyBtn = screen.getByTestId("content-pack-copy-link");
-    const exportBtn = screen.getByTestId("content-pack-export-csv");
-    expect(copyBtn.className).toContain("min-h-11");
-    expect(exportBtn.className).toContain("min-h-11");
-
-    fireEvent.click(copyBtn);
+    pickMore("팩 구성 주소 복사");
     await waitFor(() =>
       expect(copyText).toHaveBeenCalledWith(expect.stringContaining("/research/packs?")),
     );
 
     const createObjectURL = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:packs-csv");
     vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => undefined);
-    fireEvent.click(exportBtn);
+    await waitFor(() => expect(lastToast()).toEqual({ message: "팩 구성 주소 복사됨", tone: "success" }));
+    pickMore("출처 목록 CSV 내보내기");
     expect(createObjectURL).toHaveBeenCalledTimes(1);
+    expect(fetchSpy).not.toHaveBeenCalled();
   });
 });

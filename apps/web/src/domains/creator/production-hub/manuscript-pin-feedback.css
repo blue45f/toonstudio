@@ -82,8 +82,9 @@
 
 /* 빈 상태 일러스트 — 기존 /images/empty-*.webp 에셋 재활용 */
 .manuscript-pin-empty-art {
-  width: min(300px, 85%);
-  aspect-ratio: 4 / 3;
+  width: min(13rem, 60%);
+  aspect-ratio: 1;
+  height: auto;
   object-fit: cover;
   border-radius: 1.25rem;
   border: 1px solid var(--pin-line);
@@ -697,6 +698,17 @@
   transition: background 0.15s ease, color 0.15s ease;
 }
 
+/* 이름표가 있는 동작 단추는 좁은 옆판에서도 한 줄을 지킨다. */
+.manuscript-pin-step {
+  flex: 0 0 2.75rem;
+}
+
+.manuscript-pin-copy {
+  flex: 0 0 auto;
+  padding-inline: 0.7rem;
+  white-space: nowrap;
+}
+
 .manuscript-pin-filter[data-active="true"] {
   background: var(--color-accent-soft);
   border-color: var(--color-accent);
@@ -831,8 +843,9 @@
 }
 
 .manuscript-pin-empty-list-art {
-  width: 132px;
-  aspect-ratio: 4 / 3;
+  width: 7rem;
+  aspect-ratio: 1;
+  height: auto;
   object-fit: cover;
   border-radius: 0.9rem;
   border: 1px solid var(--pin-line);

@@ -66,6 +66,7 @@ vi.mock("@/app/spatial-campus/campus-route-adapter", () => ({
 
 vi.mock("@/shared/lib/i18n", () => ({
   useI18n: (selector: (state: { lang: string }) => unknown) => selector({ lang: "ko" }),
+  useT: () => (key: string) => key,
 }));
 
 // Metadata only: this fixture does not claim that an audio master exists or is approved for release.
@@ -304,6 +305,9 @@ describe("SiteBackgroundMusicPlayer", () => {
     await expandPlayer();
     expect((await screen.findAllByText("네온 스크롤")).length).toBeGreaterThan(0);
 
+    const more = document.querySelector<HTMLDetailsElement>("[data-site-ost-more]");
+    expect(more?.open, "자세한 설정은 더보기를 눌러야 나온다").toBe(false);
+    if (more) more.open = true;
     fireEvent.click(screen.getByRole("checkbox", { name: /페이지 역할에 맞춰/u }));
     expect(localStorage.getItem("ts_site_bgm_follow_route")).toBe("0");
 
@@ -312,6 +316,21 @@ describe("SiteBackgroundMusicPlayer", () => {
 
     fireEvent.change(screen.getByLabelText("OST 음량"), { target: { value: "0.7" } });
     expect(mocks.setVolume).toHaveBeenCalledWith(0.7);
+  });
+
+  it("앞에는 곡·이전·재생·다음·음량만 두고, 이전을 누르면 앞 곡으로 가며 화면별 자동 전환을 끈다", async () => {
+    renderAt("/ranking");
+    await expandPlayer();
+    await waitFor(() => expect((screen.getByRole("button", { name: "이전 OST" }) as HTMLButtonElement).disabled).toBe(false), SLOW_MACHINE);
+    const panel = document.querySelector<HTMLElement>("[data-site-ost-panel]");
+    const front = [...(panel?.querySelectorAll("button, input, select, a, summary") ?? [])]
+      .filter((element) => !element.closest("details") || element.tagName === "SUMMARY");
+    expect(front.map((element) => element.getAttribute("aria-label") ?? element.textContent)).toEqual([
+      "OST 플레이어 접기", "이전 OST", "음악 재생", "다음 OST", "전체 음소거", "OST 음량", "더보기",
+    ]);
+    fireEvent.click(screen.getByRole("button", { name: "이전 OST" }));
+    expect(mocks.setMood).toHaveBeenLastCalledWith(expect.stringMatching(/^playlist:\d+$/u));
+    expect(localStorage.getItem("ts_site_bgm_follow_route")).toBe("0");
   });
 
   it("registers only parser-approved same-origin metadata and follows the route role", async () => {
@@ -359,6 +378,11 @@ describe("SiteBackgroundMusicPlayer", () => {
     expect((screen.getByRole("button", { name: "OST 재생" }) as HTMLButtonElement).disabled).toBe(true);
     expect(mocks.register).toHaveBeenCalledWith([]);
     expect(mocks.setEnabled).toHaveBeenCalledWith(false);
+
+    mockManifest([APPROVED_TRACK_FIXTURE]);
+    fireEvent.click(screen.getByRole("button", { name: "common.retry.short" }));
+    await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
+    expect((screen.getByRole("button", { name: "OST 재생" }) as HTMLButtonElement).disabled).toBe(false);
   });
 
   it("selects a new master without autoplay and disables page following", async () => {

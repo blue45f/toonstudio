@@ -33,7 +33,10 @@ test("no eager API call; explicit search and history restore inputs", async ({ p
   let requests = 0;
   page.on("request", (request) => { if (request.url().includes("/api/kmas/references?")) requests++; });
   await page.goto("/references");
-  await expect(page.locator(".ref-start")).toBeVisible();
+  // 처음에는 검색 칸과 추천 검색어만 있고 결과는 없다. 안내 글은 읽어 주는 이름으로 남아 있다.
+  await expect(page.locator('input[name="q"]')).toBeVisible();
+  await expect(page.locator(".ref-suggestions").getByRole("button").first()).toBeVisible();
+  await expect(page.locator(".ref-card, .ref-result-section")).toHaveCount(0);
   await expect(page).toHaveTitle(/만화 레퍼런스|Comic references/);
   expect(requests).toBe(0);
   await page.locator('input[name="q"]').fill("typing only");
@@ -67,7 +70,8 @@ test("detail, personal note, reload, export and deliberate removal", async ({ pa
   const raw = await page.evaluate((key) => localStorage.getItem(key), storageKey);
   expect(JSON.parse(raw!).notes[0].item.outline).toBe("");
   const downloadPromise = page.waitForEvent("download");
-  await page.getByRole("button", { name: /노트 내보내기|Export notes/ }).click();
+  await page.getByRole("button", { name: /^(?:노트 관리|Manage notes)$/ }).click();
+  await page.getByRole("menuitem", { name: /노트 내보내기|Export notes/ }).click();
   expect((await downloadPromise).suggestedFilename()).toMatch(/reference-notes-.*\.md$/);
   await page.locator(".ref-note-list").getByRole("button").click();
   await page.getByRole("dialog").getByRole("button", { name: /노트 삭제|Delete note/ }).click();
@@ -151,6 +155,8 @@ test("backup restore adds new items without overwriting existing notes", async (
     { item: fixture, note: "덮어쓰면 안 되는 백업", savedAt: "2026-09-06T00:00:00Z" },
     { item: { ...fixture, id: 'kmas:["id","fixture-import"]', title: "복원된 검증 자료" }, note: "새 메모", savedAt: "2026-09-06T00:00:00Z" },
   ];
+  await page.locator("summary").filter({ hasText: /^(?:백업 가져오기|Import a backup)$/ }).press("Enter");
+  await expect(page.locator("#ref-backup-file")).toBeEnabled();
   await page.locator('input[type="file"]').setInputFiles({ name: "notes.json", mimeType: "application/json",
     buffer: Buffer.from(JSON.stringify({ format: "toonstudio-kmas-references", version: 1, notes: incoming })) });
   await expect(page.locator(".ref-import-preview")).toBeVisible();
@@ -202,6 +208,8 @@ test("closing an unsaved note preserves a recoverable tab draft after reload", a
 test("backup preview can be cancelled without a storage write", async ({ page }) => {
   await prepare(page); await page.goto("/references?view=notes");
   const notes = [{ item: fixture, note: "미리보기만 할 메모", savedAt: "2026-09-06T00:00:00Z" }];
+  await page.locator("summary").filter({ hasText: /^(?:백업 가져오기|Import a backup)$/ }).press("Enter");
+  await expect(page.locator("#ref-backup-file")).toBeEnabled();
   await page.locator('input[type="file"]').setInputFiles({ name: "preview.json", mimeType: "application/json",
     buffer: Buffer.from(JSON.stringify({ format: "toonstudio-kmas-references", version: 1, notes })) });
   await expect(page.locator(".ref-import-preview")).toBeVisible();

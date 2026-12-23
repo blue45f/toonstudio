@@ -1,11 +1,13 @@
 import { Component, lazy, Suspense, useEffect, useState, type ReactNode } from "react";
-import { ArrowRight, Check, Compass, Copy, Link2, UsersRound } from "lucide-react";
+import { Brush, Check, Compass, Copy, Link2, UsersRound } from "lucide-react";
 import { useParams, useSearchParams } from "react-router-dom";
 
 import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
 
 import { FanCafePanel } from "./components/fan-cafe-panel";
 import { PencafeSessionVisualStage } from "./PencafeSessionVisualStage";
+import { PageExtra } from "@/shared/components/scene/PageExtras";
+import { SceneHead } from "@/shared/components/scene/SceneHead";
 import { Container } from "@/shared/components/section";
 import { SiteContextualSubNav } from "@/shared/components/site-contextual-subnav";
 import { compactPublicShareDescription } from "@/shared/lib/public-share-policy";
@@ -15,7 +17,6 @@ import {
   useBilingualI18nRevision,
 } from "@/shared/lib/i18n-bilingual-copy";
 import { useI18n, useT } from "@/shared/lib/i18n";
-import Link from "@/shared/navigation/router-link";
 import { useDocumentTitle, useMetaDescription, usePageSocialMeta } from "@/shared/seo/use-document-title";
 import { copyText } from "@/shared/lib/copy-text";
 
@@ -270,14 +271,22 @@ export function PencafePage() {
   });
 
   return (
-    <Container size="wide" className="relative py-6 sm:py-10">
-      <SiteContextualSubNav pathnameOverride="/community/pencafe" className="mb-5" />
-      <header className="mb-5 border-b border-line pb-4">
-        <h1 className="text-2xl font-semibold tracking-tight text-fg [word-break:keep-all] sm:text-3xl">{shareTitle}</h1>
-        <p className="mt-1 text-sm text-fg-2">{t(COPY.lede)}</p>
-      </header>
+    <Container size="wide" className="relative py-4 sm:py-6">
+      <SceneHead
+        scene="rooftop"
+        size="strip"
+        title={shareTitle}
+        corner={<SiteContextualSubNav pathnameOverride="/community/pencafe" />}
+        moreLabel={pickLang("더보기", "More")}
+        more={[
+          { id: "showcase", label: pickLang("창작 쇼케이스", "Creator Showcase"), icon: Compass, to: "/showcase" },
+          { id: "collaborate", label: pickLang("번역·어시 협업", "Collaborate"), icon: UsersRound, to: "/collaborate" },
+          { id: "create", label: pickLang("새 작품 시작", "Start Creating"), icon: Brush, to: "/create" },
+        ]}
+      />
+      <PageExtra><p className="text-sm text-fg-2">{t(COPY.lede)}</p></PageExtra>
 
-      <section aria-label={t(COPY.feedRegion)}>
+      <section aria-label={t(COPY.feedRegion)} className="mt-4">
         <PencafeFeedBoundary
           key={feedRetryTick}
           title={t(COPY.feedErrorTitle)}
@@ -285,32 +294,12 @@ export function PencafePage() {
           retryLabel={t(COPY.feedErrorRetry)}
           onRetry={() => setFeedRetryTick((tick) => tick + 1)}
         >
-          <FanCafePanel scope="pencafe" targetId={targetLabel} targetLabel={targetLabel} compact />
+          <FanCafePanel scope="pencafe" targetId={targetLabel} targetLabel={targetLabel} compact feedFirst collapseFilters
+            emptyGuide={{ scene: "harbor", title: pickLang("첫 글을 기다리고 있어요", "Waiting for the first post") }} />
         </PencafeFeedBoundary>
       </section>
-      <SiteDisclosure title={pickLang("참여 · 공유 · 팬덤 도구", "Participate, share and fandom tools")} className="mt-5">
+      <SiteDisclosure title={pickLang("공유 · 함께 보기", "Share and watch together")} className="mt-5">
         <div className="mb-4 flex flex-wrap items-center gap-2">
-          <Link
-            href="/showcase"
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-3.5 text-xs font-medium text-fg-2 transition-colors duration-150 hover:border-accent/55 hover:text-fg motion-reduce:transition-none"
-          >
-            <Compass size={14} aria-hidden="true" className="text-fg-3" />
-            {pickLang("창작 쇼케이스", "Creator Showcase")}
-          </Link>
-          <Link
-            href="/collaborate"
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-3.5 text-xs font-medium text-fg-2 transition-colors duration-150 hover:border-accent/55 hover:text-fg motion-reduce:transition-none"
-          >
-            <UsersRound size={14} aria-hidden="true" className="text-fg-3" />
-            {pickLang("번역·어시 협업", "Collaborate")}
-          </Link>
-          <Link
-            href="/create"
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-accent px-3.5 text-xs font-medium text-on-accent transition-colors duration-150 hover:bg-accent/90 motion-reduce:transition-none"
-          >
-            {pickLang("새 작품 시작", "Start Creating")}
-            <ArrowRight size={13} aria-hidden="true" />
-          </Link>
           {targetLabel ? (
             <Suspense fallback={null}>
               <SharePageButton

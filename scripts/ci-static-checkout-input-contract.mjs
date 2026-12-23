@@ -196,7 +196,11 @@ export function assertStaticCheckoutInputContract(staticJob, repoRoot, typecheck
     ],
     "studio-editing": [],
     "studio-3d": [`${asset}3d/environments/authored-v1/`, ...bundleSnapshots, ...stageInputs],
-    "studio-character": ["Sendagaya_Shibu", "Sendagaya_Shino", "Sakurada_Fumiriya", "AliciaSolid", "Darkness_Shibu", "Jimmy", "Jennifer"].map((id) => `/apps/web/public/vrm/${id}.vrm`),
+    "studio-character": [
+      "Sendagaya_Shibu", "Sendagaya_Shino", "Sakurada_Fumiriya", "AliciaSolid", "Darkness_Shibu", "Jimmy", "Jennifer",
+      // 머리 · 손발 · 팔 길이나 엄지 · 보조 뼈가 다른 몸에서 자세를 재는 회귀 입력이다.
+      "Teddy", "Nightmare", "CoolRamen", "Witch", "Astronaut", "BluePixie", "Seed_san", "Avatar_Orion",
+    ].map((id) => `/apps/web/public/vrm/${id}.vrm`),
   };
   assert.equal(foundationInputs.length, 63);
   assert.equal(new Set(foundationInputs).size, 63);
@@ -215,8 +219,8 @@ export function assertStaticCheckoutInputContract(staticJob, repoRoot, typecheck
   const isStageInput = (shard, path) => shard === "studio-3d" && stageSet.has(path);
   const isOriginalInput = (shard, path) => !isStageInput(shard, path) && !heroSet.has(path)
     && !routeVisualSet.has(path) && !foundationDocumentSet.has(path) && !atelierSet.has(path);
-  assert.deepEqual(Object.entries(owned).map(([shard, paths]) => paths.filter((path) => isOriginalInput(shard, path)).length), [13, 92, 0, 3, 7]);
-  assert.deepEqual(Object.values(owned).map((paths) => paths.length), [13, 135, 0, 3 + stageSet.size, 7]);
+  assert.deepEqual(Object.entries(owned).map(([shard, paths]) => paths.filter((path) => isOriginalInput(shard, path)).length), [13, 92, 0, 3, 15]);
+  assert.deepEqual(Object.values(owned).map((paths) => paths.length), [13, 135, 0, 3 + stageSet.size, 15]);
   const declarations = [...expandStageCheckoutInputs(staticJob).matchAll(/\$\{\{ matrix\.shard == '([^']+)' && '([^']+)' \|\| '' \}\}/gu)];
   assert.match(staticJob, /persist-credentials: false/u);
   assert.match(staticJob, /sparse-checkout-cone-mode: false/u);
@@ -228,8 +232,8 @@ export function assertStaticCheckoutInputContract(staticJob, repoRoot, typecheck
   }
   const routeVisualDeclarations = declarations.filter((match) => routeVisualSet.has(match[2]));
   const foundationDocumentDeclarations = declarations.filter((match) => foundationDocumentSet.has(match[2]));
-  assert.equal(originalDeclarations.length, 115, "기존 114개 선언과 가상 스튜디오 항구 출연진 경로를 보존합니다.");
-  assert.equal(new Set(originalDeclarations.map((match) => match[2])).size, 110, "기존에 공유하던 라이선스·VRM과 두 스냅샷 패턴을 반영한 경로 수입니다.");
+  assert.equal(originalDeclarations.length, 123, "기존 114개 선언과 가상 스튜디오 항구 출연진 경로, 몸이 다른 캐릭터 8종을 보존합니다.");
+  assert.equal(new Set(originalDeclarations.map((match) => match[2])).size, 118, "기존에 공유하던 라이선스·VRM과 두 스냅샷 패턴을 반영한 경로 수입니다.");
   assert.deepEqual(routeVisualDeclarations.map((match) => match[2]).sort(), [...routeVisualInputs].sort());
   assert.ok(routeVisualDeclarations.every((match) => match[1] === "studio-foundation"), "페이지 시각 입력은 foundation만 소유해야 합니다.");
   assert.deepEqual(foundationDocumentDeclarations.map((match) => match[2]).sort(), [...foundationDocumentInputs].sort());
@@ -238,10 +242,10 @@ export function assertStaticCheckoutInputContract(staticJob, repoRoot, typecheck
   assert.deepEqual(atelierDeclarations.map((match) => match[2]), atelierInputs, "Atelier 예제 아트는 정확히 한 번 선언합니다.");
   assert.ok(atelierDeclarations.every((match) => match[1] === "studio-foundation"), "Atelier 예제 아트는 foundation만 소유합니다.");
   const existing = declarations.filter((match) => !isStageInput(match[1], match[2]));
-  assert.equal(existing.length, 158, "3D 번들 스냅샷 패턴과 모든 기존 shard 입력을 보존합니다.");
-  assert.equal(new Set(existing.map((match) => match[2])).size, 153, "기존 공유 선언을 한 번씩 계산한 경로 수가 일치해야 합니다.");
-  assert.equal(declarations.length, 158 + stageInputs.length);
-  assert.equal(new Set(declarations.map((match) => match[2])).size, 153 + stageSet.size - 11, "hero 9종과 Erika·Sendagaya_Shibu는 기존 검사와 공유합니다.");
+  assert.equal(existing.length, 166, "3D 번들 스냅샷 패턴과 모든 기존 shard 입력을 보존합니다.");
+  assert.equal(new Set(existing.map((match) => match[2])).size, 161, "기존 공유 선언을 한 번씩 계산한 경로 수가 일치해야 합니다.");
+  assert.equal(declarations.length, 166 + stageInputs.length);
+  assert.equal(new Set(declarations.map((match) => match[2])).size, 161 + stageSet.size - 12, "hero 9종과 Erika·Sendagaya_Shibu·Avatar_Orion은 기존 검사와 공유합니다.");
   for (const [shard, paths] of Object.entries(owned)) {
     assert.deepEqual(declarations.filter((match) => match[1] === shard).map((match) => match[2]).sort(), [...paths].sort(), shard);
   }

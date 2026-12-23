@@ -36,12 +36,19 @@ describe("design token discipline", () => {
   });
 
   it("keeps browser-compatibility recovery UI on semantic theme tokens", () => {
-    const boundary = read("apps/web/src/app/errors/error-boundary.tsx");
-
-    expect(boundary).not.toContain("text-black");
-    expect(boundary).not.toContain("border-white/20");
-    expect(boundary).not.toContain("bg-white/5");
-    expect(boundary).toContain("bg-warn");
-    expect(boundary).toContain("border-line-strong");
+    // 복구 화면은 경계·복구 판·브라우저 안내 창으로 나뉘어 있다. 색 규칙은 세 파일 모두에 건다.
+    const surfaces = [
+      "apps/web/src/app/errors/error-boundary.tsx",
+      "apps/web/src/app/errors/RuntimeRecoveryPanel.tsx",
+      "apps/web/src/app/errors/browser-compat/browser-compat-modal-content.tsx",
+    ];
+    for (const surface of surfaces) {
+      const source = read(surface);
+      expect(source, surface).not.toContain("text-black");
+      expect(source, surface).not.toContain("border-white/20");
+      expect(source, surface).not.toContain("bg-white/5");
+      expect(source, surface).toContain("border-line-strong");
+    }
+    expect(surfaces.map(read).join("\n")).toContain("bg-warn");
   });
 });

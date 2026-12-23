@@ -236,9 +236,6 @@
 @media (prefers-reduced-motion: reduce) {
   .admin-workspace *, .admin-workspace *::before, .admin-workspace *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
-@media (prefers-contrast: more) {
-  .admin-workspace { --workspace-line: #b4b8ab; --workspace-muted: #ebeee5; }
-}
 @media (forced-colors: active) {
   .workspace-panel, .workspace-badge, .workspace-dialog, .workspace-alert, .workspace-diff-line, .workspace-metrics > div { background: Canvas; color: CanvasText; border-color: CanvasText; }
   .admin-workspace button, .admin-workspace button.workspace-primary { color: ButtonText; background: ButtonFace; border-color: ButtonText; }

@@ -5,7 +5,6 @@ import { useBilingualLocalizer } from "@/shared/lib/i18n-bilingual-copy";
 import {
   ArrowRight,
   Boxes,
-  Check,
   CirclePlay,
   Cpu,
   Database,
@@ -16,6 +15,7 @@ import {
   LifeBuoy,
   Link2,
   Network,
+  Pencil,
   Play,
   Presentation,
   Save,
@@ -30,6 +30,7 @@ import {
   parseAboutRoleParam,
   type AboutCsvRow,
 } from "./about-page-csv";
+import { useFoldOpen } from "./use-fold-open";
 import {
   AboutAudienceRoleGrid,
   AboutCreationWorldBanner,
@@ -39,31 +40,29 @@ import {
 } from "./AboutPipelineVisualStage";
 import { DocumentToneSurface } from "./document-tone-surface";
 import { AboutSectionNav } from "./AboutSectionNav";
+import { copyPageAddress } from "./copy-page-address";
 
 import Link from "@/shared/navigation/router-link";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
-import { HeroBlock } from "@/shared/components/layout";
-import { Container } from "@/shared/components/section";
+import type { MoreItem } from "@/shared/components/scene/MoreMenu";
+import { PageExtra } from "@/shared/components/scene/PageExtras";
+import { PictureGrid, PictureTile } from "@/shared/components/scene/PictureTile";
+import { SceneHead } from "@/shared/components/scene/SceneHead";
 import { AboutFeatureShowcase, type AboutFeature } from "@/domains/marketing/public/about-feature-showcase";
-import {
-  AboutJourneyPager,
-  IntroActions,
-  IntroSectionHeading,
-  ServiceFlowNext,
-} from "@/domains/marketing/public/intro-primitives";
+import { AboutJourneyPager, ServiceFlowNext } from "@/domains/marketing/public/intro-primitives";
 import { SeriesWeekPreview } from "@/domains/creator/public/series-week-preview";
-import { INTRO_PAGE, INTRO_SECTION } from "@/domains/marketing/public/intro-tokens";
 
 import "./about-overview.css";
+import "./legal-scene.css";
 
 const SCOPE = "domains.legal.AboutPage";
 
 /** 긴 소개에서도 원하는 내용으로 바로 이동할 수 있는 페이지 내 길잡이. */
 const PAGE_JUMPS = [
-  { target: "about-features-title", ko: "핵심 기능", en: "Core features" },
-  { target: "about-how-title", ko: "제작 흐름", en: "Creative workflow" },
-  { target: "about-audience-title", ko: "내 역할로 시작", en: "Start by role" },
-  { target: "about-explore-title", ko: "영상·더 알아보기", en: "Films and resources" },
+  { target: "about-features-title", icon: Pencil, ko: "핵심 기능", en: "Core features" },
+  { target: "about-how-title", icon: Network, ko: "제작 흐름", en: "Creative workflow" },
+  { target: "about-audience-title", icon: UsersRound, ko: "내 역할로 시작", en: "Start by role" },
+  { target: "about-explore-title", icon: Play, ko: "영상·더 알아보기", en: "Films and resources" },
 ] as const;
 
 /** 첫 화면의 한 줄 가치 세 가지(예전 '왜 ToonStudio' 섹션). 자세한 기준은 제품 원칙 페이지가 소유한다. */
@@ -77,7 +76,7 @@ const VALUE_CHIPS = [
 const ABOUT_CORE_FEATURES = [
   {
     id: "drawing",
-    image: "/brand/atelier-editorial/about-manuscript-start.webp",
+    image: "/brand/ink-tide/scenes/cabin.webp",
     href: "/studio/canvas",
     secondary: "/studio/comic",
     ko: { tab: "드로잉", title: "드로잉·컷 연출", body: "작화·컷 분할·말풍선을 한 캔버스에서 다뤄요.", points: ["브러시·레이어·선택·보정", "컷 분할·말풍선·식자 통합", "자동 저장과 버전 되돌리기"], cta: "캔버스 열기", secondaryCta: "컷툰 편집기" },
@@ -96,7 +95,7 @@ const ABOUT_CORE_FEATURES = [
   },
   {
     id: "collaboration",
-    image: "/assets/site-experience/site-art-v1/cards/nb-production-control-640.webp",
+    image: "/brand/ink-tide/scenes/crew.webp",
     href: "/production",
     secondary: "/production/projects/sample-project/overview",
     ko: { tab: "협업", title: "연재 관리", body: "회차 마감·담당자를 보고 원고에 수정을 바로 표시해요.", points: ["회차별 담당자·마감 현황", "컷 위 직접 수정 핀", "검수·승인 이력 기록"], cta: "연재 관리 열기", secondaryCta: "샘플 프로젝트 체험" },
@@ -115,7 +114,7 @@ const ABOUT_CORE_FEATURES = [
   },
   {
     id: "ai",
-    image: "/brand/atelier-editorial/about-manuscript-story.webp",
+    image: "/brand/ink-tide/scenes/story.webp",
     href: "/studio/ai-lab",
     secondary: "/about/principles",
     ko: { tab: "AI 보조", title: "AI 보조", body: "반복·아이디어를 돕고 최종 적용은 창작자가 선택해요.", points: ["장면 구도·대사 초안 제안", "내 API 키·도구 직접 선택", "모든 결과 수동 승인 적용"], cta: "AI 도구 보기", secondaryCta: "AI 원칙 보기" },
@@ -125,37 +124,37 @@ const ABOUT_CORE_FEATURES = [
 
 /** 툰스튜디오를 이루는 5대 기둥과 5대 도메인 안료. */
 const ABOUT_PILLARS = [
-  { href: "/studio", domain: "draw" as const, thumb: "/brand/atelier-editorial/start-webtoon-vertical.webp", ko: { title: "창작·작화", body: "브러시·컷·말풍선 바로 작화" }, en: { title: "Create & Draw", body: "Panels, ink, and balloons" } },
-  { href: "/studio/bg3d", domain: "3d" as const, thumb: "/brand/atelier-editorial/start-bg3d-stage.webp", ko: { title: "3D 배경·캐릭터", body: "3D 공간·포즈 구도 배치" }, en: { title: "3D Backgrounds & Cast", body: "3D rooms and character poses" } },
-  { href: "/market", domain: "market" as const, thumb: "/brand/atelier-editorial/market-city-stage.webp", ko: { title: "소재 마켓", body: "상업 검증 브러시·3D 소재" }, en: { title: "Asset Market", body: "Verified brushes and 3D assets" } },
-  { href: "/production", domain: "collab" as const, thumb: "/brand/atelier-editorial/production-ink-stage.webp", ko: { title: "연재 협업", body: "마감·핀 검수·팀 소통" }, en: { title: "Series & Team", body: "Schedules and pinned reviews" } },
-  { href: "/discover", domain: "character" as const, thumb: "/brand/atelier-editorial/story-world-gallery.webp", ko: { title: "독자 발견", body: "작품 탐색·랭킹·서재 연결" }, en: { title: "Reader Discovery", body: "Charts, genres, and shelves" } },
+  { href: "/studio", domain: "draw" as const, thumb: "/brand/ink-tide/scenes/draw-small.webp", ko: { title: "창작·작화", body: "브러시·컷·말풍선 바로 작화" }, en: { title: "Create & Draw", body: "Panels, ink, and balloons" } },
+  { href: "/studio/bg3d", domain: "3d" as const, thumb: "/brand/ink-tide/scenes/minitown-small.webp", ko: { title: "3D 배경·캐릭터", body: "3D 공간·포즈 구도 배치" }, en: { title: "3D Backgrounds & Cast", body: "3D rooms and character poses" } },
+  { href: "/market", domain: "market" as const, thumb: "/brand/ink-tide/scenes/stall-small.webp", ko: { title: "소재 마켓", body: "상업 검증 브러시·3D 소재" }, en: { title: "Asset Market", body: "Verified brushes and 3D assets" } },
+  { href: "/production", domain: "collab" as const, thumb: "/brand/ink-tide/scenes/relay-small.webp", ko: { title: "연재 협업", body: "마감·핀 검수·팀 소통" }, en: { title: "Series & Team", body: "Schedules and pinned reviews" } },
+  { href: "/discover", domain: "character" as const, thumb: "/brand/ink-tide/scenes/shelf-small.webp", ko: { title: "독자 발견", body: "작품 탐색·랭킹·서재 연결" }, en: { title: "Reader Discovery", body: "Charts, genres, and shelves" } },
 ] as const;
 
 /** 한 작품이 지나는 다섯 단계(단일 정본 제작 공정). */
 const HOW_IT_WORKS = [
-  { id: "plan", domain: "character", iconSrc: "/brand/toonstudio-premium-icons/story.webp", href: "/story-lab", ko: { title: "기획·콘티", output: "인물·시놉시스·콘티" }, en: { title: "Plan & Storyboard", output: "Cast · synopsis · beats" } },
-  { id: "stage3d", domain: "3d", iconSrc: "/brand/toonstudio-premium-icons/background.webp", href: "/studio/bg3d", ko: { title: "3D·소재·리서치", output: "3D 배경·포즈·소재" }, en: { title: "3D, Assets & Research", output: "3D sets · poses · assets" } },
-  { id: "create", domain: "draw", iconSrc: "/brand/toonstudio-premium-icons/canvas.webp", href: "/create", ko: { title: "작화·채색·식자", output: "컷·선화·채색·말풍선" }, en: { title: "Draw, Color & Letter", output: "Panels · ink · balloons" } },
-  { id: "review", domain: "collab", iconSrc: "/brand/toonstudio-premium-icons/team.webp", href: "/production", ko: { title: "검수·연재 협업", output: "회차 마감·핀 수정" }, en: { title: "Review & Collaborate", output: "Deadlines · pin revisions" } },
-  { id: "publish", domain: "market", iconSrc: "/brand/toonstudio-premium-icons/create.webp", href: "/studio/publish", ko: { title: "출고·독자 발견", output: "플랫폼 출고·독자 발견" }, en: { title: "Export & Discovery", output: "Platform export · readers" } },
+  { id: "plan", scene: "story", href: "/story-lab", ko: { short: "기획", title: "기획·콘티", output: "인물·시놉시스·콘티" }, en: { short: "Plan", title: "Plan & Storyboard", output: "Cast · synopsis · beats" } },
+  { id: "stage3d", scene: "pose", href: "/studio/bg3d", ko: { short: "3D", title: "3D·소재·리서치", output: "3D 배경·포즈·소재" }, en: { short: "3D", title: "3D, Assets & Research", output: "3D sets · poses · assets" } },
+  { id: "create", scene: "brush", href: "/create", ko: { short: "작화", title: "작화·채색·식자", output: "컷·선화·채색·말풍선" }, en: { short: "Draw", title: "Draw, Color & Letter", output: "Panels · ink · balloons" } },
+  { id: "review", scene: "note", href: "/production", ko: { short: "검수", title: "검수·연재 협업", output: "회차 마감·핀 수정" }, en: { short: "Review", title: "Review & Collaborate", output: "Deadlines · pin revisions" } },
+  { id: "publish", scene: "press", href: "/studio/publish", ko: { short: "출고", title: "출고·독자 발견", output: "플랫폼 출고·독자 발견" }, en: { short: "Publish", title: "Export & Discovery", output: "Platform export · readers" } },
 ] as const satisfies readonly AboutWorkflowStepItem[];
 
-/** 역할별 시작점. 창작자·팀·입문자·독자 모두 자기 역할에서 바로 출발한다. */
+/** 역할별 시작점. 직무 그림이 있으면 그 사람을, 직무가 아닌 입문자와 독자는 하는 일을 그린 장면을 보인다. */
 const AUDIENCES = [
-  { href: "/story-lab", domain: "character", iconSrc: "/brand/toonstudio-premium-icons/story.webp", ko: { title: "스토리 작가", cta: "스토리 기획하기" }, en: { title: "Story writers", cta: "Plan the story" } },
-  { href: "/create", domain: "draw", iconSrc: "/brand/toonstudio-premium-icons/create.webp", ko: { title: "1인 작가", cta: "새 작품 시작하기" }, en: { title: "Solo creators", cta: "Start a new work" } },
-  { href: "/production", domain: "collab", iconSrc: "/brand/toonstudio-premium-icons/team.webp", ko: { title: "제작팀", cta: "연재 관리 둘러보기" }, en: { title: "Production teams", cta: "Explore production" } },
-  { href: "/learn", domain: "3d", iconSrc: "/brand/toonstudio-premium-icons/materials.webp", ko: { title: "처음 배우는 입문자", cta: "제작 배우기" }, en: { title: "Beginners", cta: "Learn creation" } },
-  { href: "/discover", domain: "market", iconSrc: "/brand/toonstudio-premium-icons/home.webp", ko: { title: "작품 찾는 독자", cta: "작품 발견하기" }, en: { title: "Readers", cta: "Discover stories" } },
+  { href: "/story-lab", job: "글·각색", ko: { short: "스토리 작가", title: "스토리 작가", cta: "스토리 기획하기" }, en: { short: "Writer", title: "Story writers", cta: "Plan the story" } },
+  { href: "/create", job: "선화", ko: { short: "1인 작가", title: "1인 작가", cta: "새 작품 시작하기" }, en: { short: "Solo", title: "Solo creators", cta: "Start a new work" } },
+  { href: "/production", job: "제작 관리", ko: { short: "제작팀", title: "제작팀", cta: "연재 관리 둘러보기" }, en: { short: "Team", title: "Production teams", cta: "Explore production" } },
+  { href: "/learn", scene: "lesson", ko: { short: "입문자", title: "처음 배우는 입문자", cta: "제작 배우기" }, en: { short: "Beginner", title: "Beginners", cta: "Learn creation" } },
+  { href: "/discover", scene: "pile", ko: { short: "독자", title: "작품 찾는 독자", cta: "작품 발견하기" }, en: { short: "Reader", title: "Readers", cta: "Discover stories" } },
 ] as const satisfies readonly AboutAudienceItem[];
 
 const AUDIENCE_HREFS = AUDIENCES.map((item) => item.href);
 
-/** 영상으로 먼저 보고 싶은 사람을 위한 두 편. 포스터는 저장소에 이미 있는 자산이다. */
+/** 영상으로 먼저 보고 싶은 사람을 위한 두 편. */
 const EXPLORE_FILMS = [
-  { href: "/product-tour", poster: "/brand/toonstudio-product-tour-poster.jpg", time: "9:18", ko: { title: "9분 18초 제품 투어", meta: "10챕터 · 한/영 자막" }, en: { title: "9-minute 18-second product tour", meta: "10 chapters · KO/EN captions" } },
-  { href: "/brand-film", poster: "/brand/toonstudio-film-poster.jpg", time: "0:24", ko: { title: "24초 브랜드 필름", meta: "핵심 흐름 24초 요약" }, en: { title: "24-second brand film", meta: "24-second flow summary" } },
+  { href: "/product-tour", scene: "train", time: "9:18", short: { ko: "제품 투어", en: "Product tour" }, ko: { title: "9분 18초 제품 투어", meta: "10챕터 · 한/영 자막" }, en: { title: "9-minute 18-second product tour", meta: "10 chapters · KO/EN captions" } },
+  { href: "/brand-film", scene: "film", time: "0:24", short: { ko: "브랜드 필름", en: "Brand film" }, ko: { title: "24초 브랜드 필름", meta: "핵심 흐름 24초 요약" }, en: { title: "24-second brand film", meta: "24-second flow summary" } },
 ] as const;
 
 /**
@@ -164,7 +163,7 @@ const EXPLORE_FILMS = [
  */
 const MORE_LINKS = [
   { href: "/features", icon: LayoutGrid, ko: "전체 기능 보기", en: "All features at a glance" },
-  { href: "/promo-library", icon: CirclePlay, ko: "홍보 영상 자료실 (219편)", en: "Promo video library (219 clips)" },
+  { href: "/promo-library", icon: CirclePlay, ko: "홍보 영상 자료실", en: "Promo video library" },
   { href: "/showcase/promo", icon: Play, ko: "작품 홍보 영상 만들기", en: "Make a promo for my work" },
   { href: "/about/technology/videos", icon: Presentation, ko: "기술 영상 제작 구조", en: "Engineering video system" },
   { href: "/about/technology/architecture", icon: Network, ko: "기술 아키텍처 해설", en: "Architecture guide" },
@@ -176,13 +175,26 @@ const MORE_LINKS = [
   { href: "/ir", icon: Landmark, ko: "IR · 투자 소개", en: "IR · Investor brief" },
 ] as const;
 
+/** 비교 체험과 제작팀 파일럿. '더 알아보기' 접기 안에서 그림과 함께 보인다. */
+const PROOF_CARDS = [
+  {
+    href: "/compare/studio#ai-collab-compare", image: "/brand/atelier-editorial/flow-team-02-review.webp",
+    ko: { title: "단발 AI 도구와 뭐가 다른가요?", body: "단발 이미지 생성을 넘어 컷 좌표 핀 검수, 수정본별 버전 고정 승인, 다음 공정 인수 수락이 한 원고 흐름 안에서 이어져요.", cta: "30초 협업·승인 비교 체험" },
+    en: { title: "How is this different from AI generators?", body: "Beyond single-cut generation, pinned panel reviews, revision-locked approvals, and explicit handoffs stay bound to the same episode.", cta: "Try 30s collaboration compare" },
+  },
+  {
+    href: "/production#team-pilot-demand", image: "/brand/atelier-editorial/studio-live-collab-desk.webp",
+    ko: { title: "제작팀 2주 파일럿을 찾고 있나요?", body: "로그인 없이 팀 인원·협업 병목·2주 적용 의향을 30초 안에 남기고, 익명 설문 집계도 바로 볼 수 있어요.", cta: "제작팀 수요·파일럿 남기기" },
+    en: { title: "Exploring a 2-week team pilot?", body: "Without signing in, share your team size, bottlenecks, and 2-week pilot intent in 30 seconds, then see the anonymized survey summary.", cta: "Share team pilot demand" },
+  },
+] as const;
+
 export function AboutPage() {
   const bi = useBilingualLocalizer(SCOPE);
   const lang = useI18n((state) => state.lang);
   const locale: "ko" | "en" = lang === "en" ? "en" : "ko";
   const [searchParams, setSearchParams] = useSearchParams();
   const [resourceQuery, setResourceQuery] = useState(() => parseAboutQueryParam(searchParams.get("q")));
-  const [copiedLink, setCopiedLink] = useState(false);
   const role = searchParams.get("role");
   const activeRoleHref = parseAboutRoleParam(role?.trim() === "/studio/new" ? "/create" : role, AUDIENCE_HREFS);
 
@@ -212,14 +224,7 @@ export function AboutPage() {
     if (activeRoleHref) params.set("role", activeRoleHref);
     const qs = params.toString();
     const shareUrl = `${window.location.origin}${window.location.pathname}${qs ? `?${qs}` : ""}`;
-    try {
-      if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(shareUrl);
-        setCopiedLink(true);
-      }
-    } catch {
-      setCopiedLink(false);
-    }
+    await copyPageAddress(shareUrl);
   };
 
   const handleExportCsv = () => {
@@ -252,22 +257,32 @@ export function AboutPage() {
     downloadAboutOverviewCsv(`toonstudio-about-overview-${locale}.csv`, buildAboutOverviewCsv(rows, locale));
   };
 
+  const resourceFold = useFoldOpen(Boolean(trimmedQuery));
+  const more: MoreItem[] = [
+    { label: bi("9분 18초 제품 투어 보기", "Watch the 9-minute 18-second tour"), to: "/product-tour", icon: CirclePlay },
+    ...PAGE_JUMPS.map((item) => ({ label: bi(item.ko, item.en), href: `#${item.target}`, icon: item.icon })),
+    { label: bi("소개 주소 복사", "Copy about link"), icon: Link2, onSelect: () => void handleCopyAboutLink() },
+    { label: bi("서비스 구성 CSV", "Export overview CSV"), icon: Download, onSelect: handleExportCsv },
+  ];
+
   return (
     <DocumentToneSurface kind="explanation">
-      <Container size="wide" className={`about-overview ${INTRO_PAGE}`}>
-        <HeroBlock
-          title={bi("한 화를 그리고, 다음 화를 준비하는 곳.", "Draw this episode. Plan the next.")}
-          lede={bi("기획·3D·작화·검수·출고를 한 작업실에서 이어 가요.", "Plan, build 3D, draw, review, and ship in one studio.")}
-          actions={(
-            <IntroActions
-              primary={{ href: "/create", label: bi("새 작품 시작하기", "Start a new work") }}
-              secondary={{ href: "/product-tour", label: bi("9분 18초 제품 투어 보기", "Watch the 9-minute 18-second tour"), icon: CirclePlay }}
-            />
-          )}
-          media={(
-            <div className="grid gap-3">
-              <SeriesWeekPreview />
-              <ul className="about-overview__values" aria-label={bi("ToonStudio의 약속", "What ToonStudio stands for")}>
+      <div className="about-overview legal-scene">
+        <SceneHead
+          scene="attic"
+          size="hero"
+          title={bi("툰스튜디오", "ToonStudio")}
+          titleId="about-title"
+          corner={<AboutSectionNav variant="switch" />}
+          action={{ label: bi("그려 보기", "Draw"), to: "/create", icon: Pencil }}
+          more={more}
+          moreLabel={bi("더보기", "More")}
+        />
+
+        <PageExtra>
+          <p className="m-0 font-bold text-fg">{bi("한 화를 그리고, 다음 화를 준비하는 곳.", "Draw this episode. Plan the next.")}</p>
+          <p className="m-0 text-sm leading-6 text-fg-2">{bi("기획·3D·작화·검수·출고를 한 작업실에서 이어 가요.", "Plan, build 3D, draw, review, and ship in one studio.")}</p>
+          <ul className="about-overview__values" aria-label={bi("ToonStudio의 약속", "What ToonStudio stands for")}>
                 {VALUE_CHIPS.map((chip) => {
                   const Icon = chip.icon;
                   return (
@@ -277,240 +292,73 @@ export function AboutPage() {
                   );
                 })}
               </ul>
-            </div>
-          )}
-        />
+        </PageExtra>
+        <PageExtra headOnly><AboutCreationWorldBanner locale={locale} /></PageExtra>
 
-        <AboutCreationWorldBanner locale={locale} />
-
-        <AboutSectionNav variant="compact" className="mt-4" />
-
-        <nav className="about-overview__jump-nav" aria-label={bi("이 페이지 바로가기", "On this page")}>
-          <p className="text-sm font-bold text-fg">{bi("궁금한 내용으로 바로 가기", "Explore what matters to you")}</p>
-          <ol className="about-overview__jumps">
-            {PAGE_JUMPS.map((item) => (
-              <li key={item.target}>
-                <a href={`#${item.target}`}>
-                  <span>{bi(item.ko, item.en)}</span>
-                  <ArrowRight size={15} aria-hidden="true" />
-                </a>
-              </li>
-            ))}
-          </ol>
-        </nav>
-
-        <section className="pb-8 pt-8 sm:pb-12 sm:pt-12" aria-labelledby="about-features-title">
-          <IntroSectionHeading
-            id="about-features-title"
-            title={bi("원고를 만드는 도구", "Tools for your webtoon")}
-          />
-          <div className="mt-5">
-            <AboutFeatureShowcase features={ABOUT_CORE_FEATURES} label={bi("핵심 기능", "Core features")} />
-          </div>
-          <ul
-            aria-label={bi("툰스튜디오 5대 기둥", "ToonStudio five pillars")}
-            className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5"
-          >
+        <section aria-labelledby="about-features-title" className="about-overview__tools">
+          <PictureGrid label={bi("툰스튜디오 5대 기둥", "ToonStudio five pillars")} min="9rem" className="about-overview__strip">
             {ABOUT_PILLARS.map((pillar) => {
               const copy = bi(pillar.ko, pillar.en);
               return (
-                <li key={pillar.href} className="min-w-0">
-                  <Link
-                    href={pillar.href}
-                    data-spectrum-domain={pillar.domain}
-                    className="atelier-chromatic-card flex h-full min-h-11 flex-col justify-between gap-2.5 rounded-xl border border-line bg-card p-3 transition-[background-color,border-color,color,transform] duration-150 hover:bg-raised active:scale-[0.99] motion-reduce:transition-none motion-reduce:transform-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                  >
-                    <img
-                      src={pillar.thumb}
-                      alt=""
-                      width={640}
-                      height={426}
-                      loading="lazy"
-                      decoding="async"
-                      className="aspect-[3/2] w-full rounded-lg object-cover outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10"
-                    />
-                    <span className="flex items-center justify-between gap-2 text-sm font-bold text-fg [word-break:keep-all]">
-                      {copy.title}
-                      <ArrowRight size={14} className="shrink-0 text-fg-3" aria-hidden="true" />
-                    </span>
-                    <span className="text-xs leading-5 text-fg-2 [word-break:keep-all]">{copy.body}</span>
-                  </Link>
-                </li>
+                <PictureTile key={pillar.href} to={pillar.href} label={copy.title} description={copy.body}
+                  art={<img src={pillar.thumb} alt="" width={640} height={426} loading="lazy" decoding="async" />} />
               );
             })}
-          </ul>
-        </section>
-
-        <section className={INTRO_SECTION} aria-labelledby="about-how-title">
-          <IntroSectionHeading
-            id="about-how-title"
-            title={bi("한 편이 완성되기까지", "How an episode takes shape")}
-            action={(
-              <Link href="/about/workflow" className="inline-flex min-h-11 items-center gap-2 text-sm font-bold text-fg-2 hover:text-fg hover:underline">
-                {bi("세부 공정 자세히 보기", "See detailed stages")}<ArrowRight size={15} aria-hidden="true" />
-              </Link>
-            )}
-          />
-          <AboutWorkflowPipelineList locale={locale} steps={HOW_IT_WORKS} />
-          <div
-            data-testid="about-collab-proof-bridge"
-            className="mt-5 grid gap-3 md:grid-cols-2 [word-break:keep-all]"
-          >
-            <div className="flex flex-col justify-between gap-3 rounded-2xl border border-line bg-card p-4 sm:p-5">
-              <div className="grid gap-2.5">
-                <img
-                  src="/brand/atelier-editorial/flow-team-02-review.webp"
-                  alt=""
-                  width={1280}
-                  height={720}
-                  loading="lazy"
-                  decoding="async"
-                  className="aspect-video w-full rounded-xl object-cover outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10"
-                />
-                <h3 className="text-base font-bold text-fg">
-                  {bi("단발 AI 도구와 뭐가 다른가요?", "How is this different from AI generators?")}
-                </h3>
-                <p className="m-0 text-sm leading-5 text-fg-2">
-                  {bi("컷 핀 검수·버전 승인·공정 인수가 한 원고로 이어져요.", "Pinned reviews, locked approvals, and handoffs stay unified.")}
-                </p>
-                <details className="rounded-xl border border-line/80 bg-panel/60 px-3 py-1">
-                  <summary className="flex min-h-11 cursor-pointer items-center text-xs font-semibold text-fg-2">
-                    {bi("협업·승인 방식 자세히", "Review & approval details")}
-                  </summary>
-                  <p className="pb-2 text-xs leading-5 text-fg-2">
-                    {bi(
-                      "단발 이미지 생성을 넘어 컷 좌표 핀 검수, 수정본별 버전 고정 승인, 다음 공정 인수 수락이 한 원고 흐름 안에서 이어져요.",
-                      "Beyond single-cut generation, pinned panel reviews, revision-locked approvals, and explicit handoffs stay bound to the same episode.",
-                    )}
-                  </p>
-                </details>
-              </div>
-              <div>
-                <Link
-                  href="/compare/studio#ai-collab-compare"
-                  className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-accent/50 bg-accent-soft px-4 py-2 text-sm font-bold text-accent transition-[background-color,border-color,color,transform] duration-150 hover:border-accent active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none"
-                >
-                  {bi("30초 협업·승인 비교 체험", "Try 30s collaboration compare")}
-                  <ArrowRight size={15} aria-hidden="true" />
-                </Link>
-              </div>
-            </div>
-            <div className="flex flex-col justify-between gap-3 rounded-2xl border border-line bg-card p-4 sm:p-5">
-              <div className="grid gap-2.5">
-                <img
-                  src="/brand/atelier-editorial/studio-live-collab-desk.webp"
-                  alt=""
-                  width={1280}
-                  height={720}
-                  loading="lazy"
-                  decoding="async"
-                  className="aspect-video w-full rounded-xl object-cover outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10"
-                />
-                <h3 className="text-base font-bold text-fg">
-                  {bi("제작팀 2주 파일럿을 찾고 있나요?", "Exploring a 2-week team pilot?")}
-                </h3>
-                <p className="m-0 text-sm leading-5 text-fg-2">
-                  {bi("로그인 없이 30초 설문을 남기고 익명 집계도 바로 봐요.", "Submit team bottlenecks in 30s without sign-in.")}
-                </p>
-                <details className="rounded-xl border border-line/80 bg-panel/60 px-3 py-1">
-                  <summary className="flex min-h-11 cursor-pointer items-center text-xs font-semibold text-fg-2">
-                    {bi("파일럿 참여 안내", "Pilot intake details")}
-                  </summary>
-                  <p className="pb-2 text-xs leading-5 text-fg-2">
-                    {bi(
-                      "우리 팀 인원·협업 병목·2주 적용 의향을 30초 안에 남기고, 직접 응답한 익명 설문 집계 현황도 함께 볼 수 있어요.",
-                      "Share your team size, bottlenecks, and 2-week pilot intent in 30 seconds alongside the anonymized survey summary.",
-                    )}
-                  </p>
-                </details>
-              </div>
-              <div>
-                <Link
-                  href="/production#team-pilot-demand"
-                  className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-panel px-4 py-2 text-sm font-bold text-fg transition-[background-color,border-color,color,transform] duration-150 hover:border-line-strong active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none"
-                >
-                  {bi("제작팀 수요·파일럿 남기기", "Share team pilot demand")}
-                  <ArrowRight size={15} aria-hidden="true" />
-                </Link>
-              </div>
+          </PictureGrid>
+          <div className="about-overview__pair" data-pair="demo">
+            <SeriesWeekPreview />
+            <div className="about-overview__block">
+              <h2 id="about-features-title" tabIndex={-1} className="about-overview__title">{bi("만드는 도구", "Tools")}</h2>
+              <AboutFeatureShowcase features={ABOUT_CORE_FEATURES} label={bi("핵심 기능", "Core features")} />
             </div>
           </div>
         </section>
 
-        <section className={INTRO_SECTION} aria-labelledby="about-audience-title">
-          <IntroSectionHeading
-            id="about-audience-title"
-            title={bi("어떤 일을 맡고 있나요?", "What’s your role?")}
-          />
-          <AboutAudienceRoleGrid locale={locale} activeRoleHref={activeRoleHref} audiences={AUDIENCES} />
+        <section aria-labelledby="about-how-title" className="about-overview__block about-overview__path">
+          <div className="about-overview__path-head">
+            <h2 id="about-how-title" tabIndex={-1} className="about-overview__title">{bi("한 화의 길", "One episode")}</h2>
+            <Link href="/about/workflow" className="inline-flex min-h-11 items-center gap-1 text-sm font-bold text-fg-2 hover:text-fg hover:underline">
+              {bi("자세히", "Details")}<ArrowRight size={15} aria-hidden="true" />
+            </Link>
+          </div>
+          <AboutWorkflowPipelineList locale={locale} steps={HOW_IT_WORKS} />
         </section>
 
-        <section className={INTRO_SECTION} aria-labelledby="about-explore-title">
-          <IntroSectionHeading
-            id="about-explore-title"
-            title={bi("영상으로 보는 작업실", "Watch the studio in action")}
-          />
-          <ul className="about-overview__films mt-5" aria-label={bi("소개 영상", "Introduction films")}>
-            {EXPLORE_FILMS.map((film) => {
-              const copy = bi(film.ko, film.en);
-              return (
-                <li key={film.href} className="min-w-0">
-                  <Link href={film.href} className="about-overview__film group grid overflow-hidden rounded-xl border border-line bg-card transition-colors hover:border-line-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70">
-                    <span className="about-overview__poster relative block overflow-hidden bg-panel">
-                      <img src={film.poster} alt="" width={1280} height={720} loading="lazy" decoding="async" className="size-full object-cover" />
-                      <span className="absolute inset-0 grid place-items-center">
-                        <span className="grid size-10 place-items-center rounded-full bg-canvas/85 text-fg"><Play size={20} fill="currentColor" aria-hidden="true" /></span>
-                      </span>
-                      <span className="absolute bottom-2 right-2 rounded-md bg-canvas/80 px-1.5 py-0.5 text-xs font-bold tabular-nums text-fg">{film.time}</span>
-                    </span>
-                    <span className="flex items-center justify-between gap-3 p-3.5">
-                      <span className="min-w-0">
-                        <span className="block break-keep font-bold text-fg">{copy.title}</span>
-                        <span className="mt-0.5 block break-keep text-sm text-fg-2">{copy.meta}</span>
-                      </span>
-                      <ArrowRight size={17} className="shrink-0 text-fg-3" aria-hidden="true" />
-                    </span>
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-line bg-card/70 px-3.5 py-2.5">
-            <label className="relative flex min-w-[min(100%,13.75rem)] flex-1 items-center">
-              <Search size={15} className="pointer-events-none absolute left-3 text-fg-3" aria-hidden="true" />
+        <div className="about-overview__pair" data-pair="start">
+          <section aria-labelledby="about-audience-title" className="about-overview__block">
+            <h2 id="about-audience-title" tabIndex={-1} className="about-overview__title">{bi("내 역할", "Your role")}</h2>
+            <AboutAudienceRoleGrid locale={locale} activeRoleHref={activeRoleHref} audiences={AUDIENCES} />
+          </section>
+
+          <section aria-labelledby="about-explore-title" className="about-overview__block">
+            <h2 id="about-explore-title" tabIndex={-1} className="about-overview__title">{bi("영상", "Films")}</h2>
+            <PictureGrid label={bi("소개 영상", "Introduction films")} min="9rem">
+              {EXPLORE_FILMS.map((film) => {
+                const copy = bi(film.ko, film.en);
+                return (
+                  <PictureTile key={film.href} to={film.href} label={bi(film.short.ko, film.short.en)} note={film.time} description={`${copy.title}. ${copy.meta}`} ratio="wide" scene={film.scene} />
+                );
+              })}
+            </PictureGrid>
+          </section>
+        </div>
+
+        <section aria-labelledby="about-start-title" className="about-overview__block about-overview__next">
+          <h2 id="about-start-title" className="sr-only">{bi("다음 단계", "Next steps")}</h2>
+          <AboutJourneyPager current="/about" variant="quiet" className="about-overview__next-link" />
+          <details className="about-overview__resources" {...resourceFold}>
+            <summary>{bi("더 알아보기", "Learn more")}<span className="legal-fold__count">{MORE_LINKS.length + PROOF_CARDS.length}</span></summary>
+            <label className="legal-scene__search mx-3 mb-2">
+              <Search size={18} aria-hidden="true" />
               <input
                 type="search"
                 data-testid="about-resource-search"
                 value={resourceQuery}
                 onChange={(event) => updateResourceQuery(event.target.value)}
-                placeholder={bi("기능·기술 자료 검색", "Filter features & resources")}
+                placeholder={bi("자료 찾기", "Find")}
                 aria-label={bi("더 알아보기 자료 검색", "Filter explore resources")}
-                className="min-h-11 w-full rounded-xl border border-line bg-panel pl-9 pr-3 text-sm text-fg outline-none transition-colors focus:border-accent"
               />
             </label>
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                data-testid="about-copy-link"
-                onClick={() => void handleCopyAboutLink()}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-panel px-3.5 text-xs font-bold text-fg-2 transition-colors hover:border-accent hover:text-fg"
-              >
-                {copiedLink ? <Check size={14} className="text-good" aria-hidden="true" /> : <Link2 size={14} aria-hidden="true" />}
-                {copiedLink ? bi("소개 주소 복사됨", "Link copied") : bi("소개 주소 복사", "Copy about link")}
-              </button>
-              <button
-                type="button"
-                data-testid="about-export-csv"
-                onClick={handleExportCsv}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-panel px-3.5 text-xs font-bold text-fg-2 transition-colors hover:border-accent hover:text-fg"
-              >
-                <Download size={14} aria-hidden="true" />
-                {bi("서비스 구성 CSV", "Export overview CSV")}
-              </button>
-            </div>
-          </div>
-          <details className="about-overview__resources mt-5" open={trimmedQuery ? true : undefined}>
-            <summary>{bi("더 알아보기 · 기능과 기술 자료", "Explore more · features and technical resources")}</summary>
             {visibleMoreLinks.length === 0 ? <p className="my-3 text-sm text-fg-2 [word-break:keep-all]" role="status">
               {bi("찾는 자료가 없어요. 검색어를 줄여 봐요.", "No matching resources. Try a shorter search.")}
             </p> : null}
@@ -526,15 +374,26 @@ export function AboutPage() {
                 );
               })}
             </ul>
+            <div data-testid="about-collab-proof-bridge" className="about-overview__proof">
+              {PROOF_CARDS.map((card) => {
+                const copy = bi(card.ko, card.en);
+                return (
+                  <div key={card.href} className="grid content-start gap-2">
+                    <img src={card.image} alt="" width={1280} height={720} loading="lazy" decoding="async"
+                      className="aspect-video w-full rounded-lg object-cover" />
+                    <h3 className="m-0 text-base font-bold text-fg">{copy.title}</h3>
+                    <p className="m-0 text-sm leading-6 text-fg-2">{copy.body}</p>
+                    <Link href={card.href} className="inline-flex min-h-11 items-center gap-1.5 justify-self-start text-sm font-bold text-fg underline underline-offset-4">
+                      {copy.cta}<ArrowRight size={15} aria-hidden="true" />
+                    </Link>
+                  </div>
+                );
+              })}
+            </div>
+            <div className="px-3 pb-3"><ServiceFlowNext current="about" /></div>
           </details>
         </section>
-
-        <section className={INTRO_SECTION} aria-labelledby="about-start-title">
-          <h2 id="about-start-title" className="sr-only">{bi("다음 단계", "Next steps")}</h2>
-          <ServiceFlowNext current="about" />
-          <AboutJourneyPager current="/about" variant="quiet" className="mt-3" />
-        </section>
-      </Container>
+      </div>
     </DocumentToneSurface>
   );
 }

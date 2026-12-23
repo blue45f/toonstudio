@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, fireEvent } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { DesignSystemPage } from "./DesignSystemPage";
@@ -24,13 +24,13 @@ describe("DesignSystemPage accessibility (GAP-R6-05)", () => {
     expect(componentsSection?.hasAttribute("data-own-control-size")).toBe(true);
     expect(componentsSection?.className).toContain("[&_button]:min-h-11");
 
-    const header = container.querySelector("header");
-    expect(header?.hasAttribute("data-own-control-size")).toBe(true);
-
-    const nav = screen.getByRole("navigation", { name: "디자인 시스템 섹션" });
-    expect(nav.hasAttribute("data-own-control-size")).toBe(true);
-    for (const link of Array.from(nav.querySelectorAll("a"))) {
-      expect(link.className).toContain("min-h-11");
-    }
+    // 다섯 묶음은 개수 그대로 접힌 채 놓이고, 주소의 #이름으로 곧장 펼쳐진다.
+    const folds = Array.from(container.querySelectorAll<HTMLDetailsElement>("section > details.legal-clause"));
+    expect(folds.map((fold) => fold.parentElement?.id)).toEqual(["foundations", "typography", "spacing", "motion", "components"]);
+    expect(folds.every((fold) => !fold.open && fold.querySelector("summary h2"))).toBe(true);
+    window.location.hash = "#motion";
+    fireEvent(window, new HashChangeEvent("hashchange"));
+    expect(folds.map((fold) => fold.open)).toEqual([false, false, false, true, false]);
+    window.location.hash = "";
   });
 });

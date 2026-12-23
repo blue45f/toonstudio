@@ -1,4 +1,6 @@
 /* /events — 소개·영상 페이지와 같은 .mk-page 문법. marketing-page.css의 --mk-* 토큰만 사용한다. */
+.mk-page.events-hub { background: var(--mk-bg); }
+
 .events-hub__hero {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr);
@@ -25,7 +27,6 @@
   border-radius: var(--mk-radius-lg);
   background: var(--mk-surface);
   color: var(--mk-on-media);
-  box-shadow: 0 40px 90px -56px var(--mk-accent);
 }
 
 .events-hub__featured img {

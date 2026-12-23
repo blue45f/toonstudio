@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { EngineeringGlossaryPage } from "./EngineeringGlossaryPage";
 import { ENGINEERING_GLOSSARY } from "./engineering-glossary-content";
 import { buildEngineeringGlossaryCsv, escapeEngineeringGlossaryCsvCell } from "./engineering-glossary-csv";
+import { openMoreItem } from "./engineering-page-test-helpers";
 
 vi.mock("@/shared/seo/use-document-title", () => ({ useDocumentTitle: vi.fn() }));
 
@@ -38,8 +39,7 @@ describe("EngineeringGlossaryPage URL Sync & CSV", () => {
     const searchbox = screen.getByRole("searchbox") as HTMLInputElement;
     expect(searchbox.value).toBe("WASM");
 
-    const exportBtn = screen.getByTestId("glossary-export-csv");
-    expect(exportBtn.className).toContain("min-h-11");
+    const exportBtn = openMoreItem("CSV 받기");
     fireEvent.click(exportBtn);
     expect(createObjectURL).toHaveBeenCalledTimes(1);
     expect(clickSpy).toHaveBeenCalledTimes(1);

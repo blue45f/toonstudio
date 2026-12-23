@@ -67,7 +67,11 @@ test("recruitment filters, detail and creator link", async ({ page }) => {
   await expect(terms).toContainText("Clip Studio");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
   await terms.getByRole("link", { name: post.title, exact: true }).click();
-  await expect(page.getByRole("heading", { name: "협업 조건 요약" })).toBeVisible();
+  // 공고 상세의 보수·저작권·도구는 "작업 조건" 접기에 있다.
+  const conditions = page.locator("main details").filter({ has: page.locator("summary").filter({ hasText: /^작업 조건/u }) });
+  await conditions.locator(":scope > summary").click();
+  await expect(conditions.getByText("보수·지급 조건", { exact: true })).toBeVisible();
+  await expect(conditions).toContainText("Clip Studio");
   await expect(page.getByRole("link", { name: "테스트 작가", exact: true })).toHaveAttribute("href", "/u/artist");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
 });
@@ -77,15 +81,20 @@ test("an invalid optional hiring response preserves the original post and author
   await page.goto(`/collaborate/${ID}`);
   await expect(page.getByRole("heading", { name: post.title, exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: "테스트 작가", exact: true })).toHaveAttribute("href", "/u/artist");
+  await page.locator("summary").filter({ hasText: "분야별 모집" }).click();
   await expect(page.getByRole("region", { name: "공개 모집 조건" }).getByRole("alert")).toBeVisible();
   await expect(page.getByText("이 조건에 맞는 공개 모집 자리가 없어요.")).toHaveCount(0);
 });
 test("new forms require authentication and never pretend to publish", async ({ page }) => {
   await fixtures(page); await page.goto("/collaborate/new");
-  await expect(page.getByRole("link", { name: "로그인 / 회원가입", exact: true })).toBeVisible();
+  await expect(page.getByRole("main").getByRole("link", { name: "로그인", exact: true })).toHaveAttribute("href", "/me");
   await expect(page.getByRole("button", { name: "공고 공개 등록" })).toHaveCount(0);
   await page.goto("/community/promote/new");
-  await expect(page.getByRole("heading", { name: "로그인 후 작품을 소개해 주세요" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "작품 소개", exact: true })).toBeVisible();
+  // 로그인 전에는 로그인 단추만 있고, 적거나 올리는 칸은 없다.
+  await expect(page.getByRole("main").getByRole("button", { name: "로그인", exact: true }).first()).toBeVisible();
+  await expect(page.getByRole("main").getByRole("textbox")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /공개 등록|소개 올리기|등록하기/u })).toHaveCount(0);
 });
 test("promotion discovery and consent-gated trailer", async ({ page }) => {
   await fixtures(page); await page.goto("/community/promote");
@@ -146,6 +155,7 @@ test("owner candidate discovery pages and recovers without automatic offers", as
   });
   await page.goto(`/collaborate/${ID}`);
   const area = page.getByRole("region", { name: "지금 작업 가능한 후보", exact: true });
+  await page.locator("summary").filter({ hasText: "분야별 모집" }).click();
   await expect(area.getByRole("button", { name: "조건에 맞는 후보 찾기" })).toBeVisible();
   expect(requests).toEqual([]);
   await area.getByRole("button", { name: "조건에 맞는 후보 찾기" }).click();

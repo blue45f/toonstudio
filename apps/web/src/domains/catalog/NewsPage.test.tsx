@@ -111,5 +111,7 @@ describe("뉴스 페이지", () => {
     fireEvent.click(screen.getByRole("button", { name: /재시도/u }));
     expect(resource.reload).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole("group", { name: "소식 카테고리" })).toBeNull();
+    // 읽을 소식이 없으면 눌리지 않는 읽기 단추도 남기지 않는다.
+    expect(screen.queryByRole("button", { name: "읽기" })).toBeNull();
   });
 });

@@ -9,7 +9,7 @@ function filterFanPostImages(images?: string[]): string[] {
 }
 
 // 첨부 이미지 그리드 — 상세 화면용. 원본 비율 그대로 전 장을 보여준다.
-export function FanPostImages({ title, images }: { title: string; images?: string[] }) {
+export function FanPostImages({ title, images, firstNumber = 1 }: { title: string; images?: string[]; /** 앞의 그림을 다른 자리에서 보였을 때 이어 갈 번호. */ firstNumber?: number }) {
   const list = filterFanPostImages(images);
   if (list.length === 0) return null;
   return (
@@ -18,7 +18,7 @@ export function FanPostImages({ title, images }: { title: string; images?: strin
         <img
           key={`${index}-${src.slice(-24)}`}
           src={src}
-          alt={`${title} 첨부 이미지 ${index + 1}`}
+          alt={`${title} 첨부 이미지 ${index + firstNumber}`}
           loading="lazy"
           decoding="async"
           className={cn(

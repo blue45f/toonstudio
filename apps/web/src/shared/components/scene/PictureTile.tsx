@@ -7,6 +7,7 @@ import Link from "@/shared/navigation/router-link";
 import { ScenePanel } from "./ScenePanel";
 import type { SceneRatio } from "./ScenePanel";
 import type { SceneId } from "./scene-media";
+import { plainText } from "./spoken-name";
 import "./scene.css";
 
 export interface PictureTileProps {
@@ -33,7 +34,8 @@ export function PictureTile({
   label, scene, art, ratio = "photo", to, href, onSelect, selected, disabled, note, description, className,
 }: PictureTileProps) {
   const classes = cn("picture-tile", className);
-  const name = description ? { "aria-label": `${label}. ${description}` } : {};
+  const shown = `${label} ${plainText(note)}`.trim();
+  const name = description ? { "aria-label": `${shown}. ${description}` } : {};
   const body = (
     <>
       <span className="picture-tile__art" data-ratio={ratio}>
@@ -42,7 +44,8 @@ export function PictureTile({
       </span>
       <span className="picture-tile__label">
         <span>{label}</span>
-        {note === undefined || note === null ? null : <span className="picture-tile__note">{note}</span>}
+        {/* 사이 빈칸은 화면에는 안 보이고, 이름과 수를 두 낱말로 읽게 한다. */}
+        {note === undefined || note === null ? null : <>{" "}<span className="picture-tile__note">{note}</span></>}
       </span>
     </>
   );

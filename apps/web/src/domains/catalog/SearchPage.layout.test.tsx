@@ -67,9 +67,29 @@ beforeEach(() => { vi.clearAllMocks(); });
 afterEach(cleanup);
 
 describe("검색 페이지 결과 우선 배치", () => {
+  it("보기 전환과 새로고침은 머리의 더보기에서 하고 다른 조건은 그대로 둔다", () => {
+    page("/search?q=달&genres=판타지");
+    const choose = (role: string, name: string) => {
+      fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+      const item = screen.getByRole(role, { name });
+      const checked = item.getAttribute("aria-checked");
+      fireEvent.click(item);
+      return checked;
+    };
+    const params = () => new URL(screen.getByLabelText("현재 주소").textContent ?? "", "http://localhost").searchParams;
+    expect(choose("menuitemcheckbox", "search.explorer.view.list")).toBe("false");
+    expect(params().get("view")).toBe("list");
+    expect(params().get("q")).toBe("달");
+    expect(params().get("genres")).toBe("판타지");
+    expect(choose("menuitemcheckbox", "search.explorer.view.list")).toBe("true");
+    expect(params().get("view")).not.toBe("list");
+    choose("menuitem", "search.explorer.search.reload");
+    expect(child.props).toHaveBeenLastCalledWith(expect.objectContaining({ reloadKey: 1, initialQuery: "달" }));
+  });
+
   it("실제 탐색기와 통합검색을 접힌 안내보다 먼저 배치한다", () => {
     page();
-    expect(document.querySelector(".search-page-heading-shell > header")).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1 }).closest("header")?.querySelector("img, video")).toBeTruthy();
     const field = screen.getByRole("searchbox", { name: "작품 검색어" });
     const tools = screen.getByTestId("search-page-tools") as HTMLDetailsElement;
     const unified = screen.getByTestId("unified-search");
@@ -124,6 +144,11 @@ describe("검색 페이지 결과 우선 배치", () => {
 
   it("빈 검색어에서도 네 가지 목적지를 제공하고 빈 결과 접기는 만들지 않는다", () => {
     page("/search");
+    // 찾기 전에는 아래 접기 안에 있다.
+    const tools = screen.getByTestId("search-page-tools") as HTMLDetailsElement;
+    expect(tools.open).toBe(false);
+    fireEvent.click(tools.querySelector("summary") as HTMLElement);
+    expect(screen.getByTestId("search-create-bridge-link").closest("details")).toBe(tools);
     expect(within(screen.getByRole("navigation", { name: "유형별 검색 바로가기" })).getAllByRole("link")).toHaveLength(4);
     expect(screen.queryByTestId("search-other-types-details")).toBeNull();
   });
@@ -132,6 +157,7 @@ describe("검색 페이지 결과 우선 배치", () => {
     page("/search?q=첫째&pricing=free,wait-free&platforms=naver-webtoon,kakao-page");
     expect(child.props).toHaveBeenLastCalledWith({
       fullWidthQuery: true,
+      reloadKey: 0,
       initialQuery: "첫째",
       initialFree: true,
       initialPlatforms: ["naver-webtoon", "kakao-page"],
@@ -163,19 +189,14 @@ describe("검색 페이지 결과 우선 배치", () => {
 
   it("다른 찾기 방법을 반복해서 열고 닫아도 작품 검색 입력을 유지한다", () => {
     page("/search?q=달&genres=판타지");
-    const methods = screen.getByTestId("search-page-methods") as HTMLDetailsElement;
-    const summary = methods.querySelector("summary") as HTMLElement;
     const field = screen.getByRole("searchbox") as HTMLInputElement;
-    expect(summary.textContent).toContain("다른 찾기 방법");
-    expect(methods.open).toBe(false);
     expect(field.closest("details")).toBeNull();
     fireEvent.change(field, { target: { value: "작성 중인 검색어" } });
     for (let index = 0; index < 3; index += 1) {
-      fireEvent.click(summary);
-      expect(methods.open).toBe(true);
-      expect(within(methods).getByRole("navigation", { name: "검색 방식" })).toBeTruthy();
-      fireEvent.click(summary);
-      expect(methods.open).toBe(false);
+      fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+      expect(screen.getByRole("menuitem", { name: "조건으로 찾기" })).toBeTruthy();
+      fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
+      expect(screen.queryByRole("menu")).toBeNull();
     }
     expect(screen.getByRole("searchbox")).toBe(field);
     expect(field.value).toBe("작성 중인 검색어");
@@ -185,10 +206,8 @@ describe("검색 페이지 결과 우선 배치", () => {
 
   it("모드 링크가 기존 공유 URL 변환 계약을 유지한다", () => {
     page("/search?q=달&genres=판타지&status=completed&pricing=free&sort=rating&view=list&savedOnly=true");
-    fireEvent.click(screen.getByTestId("search-page-methods").querySelector("summary") as HTMLElement);
-    const nav = screen.getByRole("navigation", { name: "검색 방식" });
-    const links = within(nav).getAllByRole("link");
-    expect(links).toHaveLength(3);
+    fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    const links = ["작품 검색", "조건으로 찾기", "취향 추천"].map((name) => screen.getByRole("menuitem", { name }));
     expect(links[0].getAttribute("aria-current")).toBe("page");
     const urls = links.map((link) => new URL(link.getAttribute("href") ?? "", "https://example.test"));
     expect(urls.map((url) => url.pathname)).toEqual(["/search", "/explore", "/recommend"]);
@@ -222,8 +241,8 @@ describe("검색 페이지 결과 우선 배치", () => {
 
   it("native anchor와 초점 가능한 검색 목적지를 유지한다", () => {
     page();
-    fireEvent.click(screen.getByTestId("search-page-methods").querySelector("summary") as HTMLElement);
-    expect(screen.getByRole("link", { name: /검색·조건으로 이동|Jump to search and filters/ }).getAttribute("href")).toBe("#toonstudio-search-explorer-top");
+    fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    expect(screen.getByRole("menuitem", { name: /검색·조건으로 이동|Jump to search and filters/ }).getAttribute("href")).toBe("#toonstudio-search-explorer-top");
     const destination = document.getElementById("toonstudio-search-explorer-top");
     expect(destination?.getAttribute("tabindex")).toBe("-1");
     expect(destination?.closest("details")).toBeNull();
@@ -232,7 +251,6 @@ describe("검색 페이지 결과 우선 배치", () => {
   it("검색 전용 CSS에 48px 목표와 반응형 최소 폭을 두고 동작 애니메이션을 추가하지 않는다", () => {
     const css = readFileSync(resolve(import.meta.dirname, "search-page-layout.css"), "utf8");
     expect(css).toContain("min-height: 3rem");
-    expect(css).toContain("grid-template-columns: repeat(3, minmax(0, 1fr))");
     expect(css).toContain("grid-template-columns: 16rem minmax(0, 1fr)");
     expect(css).toContain(":focus-visible");
     expect(css).not.toMatch(/(?:^|[;{])\s*(?:animation|transition)\s*:/);
@@ -241,8 +259,10 @@ describe("검색 페이지 결과 우선 배치", () => {
   it("5대 작품 찾기 허브 전환 레일과 검색 문맥을 유지한 /create 창작 브리지를 함께 제공한다", () => {
     page("/search?q=달과별&genres=로맨스");
     const hubNav = screen.getByTestId("catalog-hub-nav");
-    expect(within(hubNav).getAllByRole("link")).toHaveLength(5);
-    expect(within(hubNav).getByRole("link", { name: "검색" }).getAttribute("aria-current")).toBe("page");
+    fireEvent.keyDown(within(hubNav).getByRole("button"), { key: "Enter" });
+    expect(screen.getAllByRole("menuitem").map((item) => new URL(item.getAttribute("href") ?? "", "https://example.test").pathname))
+      .toEqual(["/discover", "/explore", "/ranking", "/calendar", "/search"]);
+    expect(screen.getByRole("menuitem", { name: "검색" }).getAttribute("aria-current")).toBe("page");
 
     const createLink = screen.getByTestId("search-create-bridge-link");
     expect(createLink.getAttribute("href")).toBe(

@@ -206,7 +206,7 @@ export function StudioSampleManuscriptCard({
               "Not a blank canvas: open a finished two-page manuscript with its layer, tone and balloon structure intact, then trace over it in a practice copy.",
             )}
           </p>
-          <p className="mt-1 max-w-2xl text-xs leading-5 text-fg-3">{bt(SAMPLE_MANUSCRIPT_LICENSE_NOTICE, "This sample is an original manuscript ToonStudio made for practice. Use it freely to learn its structure and trace it.")}</p>
+          <p className="mt-1 max-w-2xl text-xs leading-5 text-fg-3">{bt(SAMPLE_MANUSCRIPT_LICENSE_NOTICE, "ToonStudio made this manuscript for practice. The pictures were drawn with an image generator and touched up. Trace it freely.")}</p>
         </div>
         <Link
           href={SAMPLE_EDITOR_HREF}

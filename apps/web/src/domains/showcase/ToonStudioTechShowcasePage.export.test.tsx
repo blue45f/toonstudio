@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   REMOTION_CODE_RECIPES,
@@ -65,12 +65,17 @@ describe("ToonStudioTechShowcasePage CSV & URL sync", () => {
 
     const root = screen.getByTestId("tech-showcase-page");
     expect(screen.getByTestId("tech-panel-remotion")).toBeTruthy();
-    const secondaryActions = screen.getByTestId("tech-showcase-secondary-actions");
-    expect(secondaryActions.hasAttribute("open")).toBe(false);
-    fireEvent.click(screen.getByText("Compare · share · display", { selector: "summary" }));
-    expect(secondaryActions.hasAttribute("open")).toBe(true);
-    expect(screen.getByTestId("tech-showcase-copy-link").className).toContain("min-h-11");
-    expect(screen.getByTestId("tech-showcase-export-csv").className).toContain("min-h-11");
+    fireEvent.keyDown(screen.getByRole("button", { name: "More" }), { key: "Enter" });
+    const menu = screen.getByRole("menu");
+    for (const name of ["Copy showcase link", "Export tech CSV", "High contrast"]) expect(within(menu).getByText(name)).toBeTruthy();
+    expect(menu.textContent ?? "").not.toMatch(/[\uAC00-\uD7A3]/u);
+    const createUrl = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:tech-csv");
+    const saved = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => undefined);
+    fireEvent.click(within(menu).getByText("Export tech CSV"));
+    expect(createUrl).toHaveBeenCalledTimes(1);
+    expect(saved).toHaveBeenCalledTimes(1);
+    createUrl.mockRestore();
+    saved.mockRestore();
     expect(root.textContent ?? "").not.toMatch(/[\uAC00-\uD7A3]/u);
 
     fireEvent.click(screen.getByTestId("tech-tab-ai-skills"));

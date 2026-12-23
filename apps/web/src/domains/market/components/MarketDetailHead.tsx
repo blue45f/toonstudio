@@ -1,5 +1,8 @@
 import {
   ArrowLeft,
+  AtSign,
+  BadgeDollarSign,
+  Bot,
   Boxes,
   Check,
   Copy,
@@ -10,16 +13,19 @@ import {
   Library,
   PackagePlus,
   Receipt,
-  ShieldCheck,
+  Share2,
   ShoppingCart,
   Store,
-  Tag,
   Wrench,
 } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
+import type { ReactNode } from "react";
 
 import { useMarketCart } from "../hooks/use-market-cart";
+import { useMarketWishlist } from "../hooks/use-market-wishlist";
 import { marketLicenseMeta } from "../models/market-kind";
 import { formatMarketPriceKrw } from "../models/market-price";
+import { marketRightsSummary, type MarketRightId } from "../models/market-rights-summary";
 import type { MarketDetailFocusTab } from "../pages/market-resource-detail-csv";
 import "./market-detail-head.css";
 
@@ -40,24 +46,34 @@ export interface MarketDetailHeadProps {
   readonly copied: boolean;
   readonly onCopy: () => void;
   readonly onExport: () => void;
+  /** 첫 화면의 주인공이 될 소재 그림. */
+  readonly children: ReactNode;
 }
 
+const RIGHT_ICON: Readonly<Record<MarketRightId, LucideIcon>> = {
+  commercial: BadgeDollarSign, credit: AtSign, share: Share2, ai: Bot,
+};
+
 /**
- * 상세 머리: 돌아가는 길, 이름, 돈·사용권·출처 세 가지 사실, 행동 하나.
- * 비교·보관함·보기 전환·주소 복사·CSV는 더보기에 있다.
+ * 상세 첫 화면: 소재 그림 하나, 이름, 값, 이용 조건 그림 넷, 행동 하나.
+ * 비교·보관함·보기 전환·주소 복사·CSV·만든 곳은 더보기에 있다.
  */
 export function MarketDetailHead({
-  record, returnTo, returnLabel, termsHref, locationState, focusTab, focusOptions, onFocus, copied, onCopy, onExport,
+  record, returnTo, returnLabel, termsHref, locationState, focusTab, focusOptions, onFocus, copied, onCopy, onExport, children,
 }: MarketDetailHeadProps) {
   const t = useBilingual("MarketDetailHead");
   const { cartCount } = useMarketCart();
+  const { isWishlisted, toggleWishlist } = useMarketWishlist();
+  const wished = isWishlisted(record.id);
   const cartLabel = t("장바구니", "Cart");
-  const license = marketLicenseMeta(record.license);
-  const listedPrice = record.catalog?.priceKrw;
+  const listedPrice = record.catalog?.priceKrw ?? (record.access === "free" ? 0 : undefined);
   const hasPrice = typeof listedPrice === "number" && Number.isSafeInteger(listedPrice) && listedPrice >= 0;
   const publisherName = record.publisher?.name;
 
   const more: MoreItem[] = [
+    ...(publisherName ? [{ label: publisherName, icon: Store, to: `/market/creator/${encodeURIComponent(record.publisher.id)}` }] : []),
+    { label: wished ? t("찜 해제", "Remove from wishlist") : t("찜하기", "Add to wishlist"), icon: Heart, onSelect: () => toggleWishlist(record) },
+    { label: cartLabel, icon: ShoppingCart, to: "/market/cart" },
     ...focusOptions.map((option) => ({
       label: option.label,
       icon: focusTab === option.id ? Check : Eye,
@@ -82,51 +98,47 @@ export function MarketDetailHead({
           <ArrowLeft size={20} aria-hidden="true" />
           <span aria-hidden="true">{t("목록", "List")}</span>
         </Link>
-        <Link href="/market/cart" className="market-detail-head__cart">
-          <ShoppingCart size={20} aria-hidden="true" />
-          <span>{cartCount > 0 ? `${cartLabel} ${cartCount}` : cartLabel}</span>
-        </Link>
+        {cartCount > 0 ? (
+          <Link href="/market/cart" className="market-detail-head__cart">
+            <ShoppingCart size={20} aria-hidden="true" />
+            <span>{`${cartLabel} ${cartCount}`}</span>
+          </Link>
+        ) : null}
         <MoreMenu label={t("더보기", "More")} items={more} />
       </nav>
-      <h1 id="market-detail-name" className="market-detail-head__title">{record.name}</h1>
+      <div className="market-detail-head__stage">{children}</div>
       <div
         data-testid="market-detail-quick-actions"
         role="group"
-        aria-label={t("가격·사용권·출처", "Price, license, source")}
+        aria-label={t("이름·가격·사용권", "Name, price, license")}
         className="market-detail-head__facts"
       >
-        <ul className="market-detail-head__fact-list">
-          {hasPrice ? (
-            <li className="market-detail-head__fact">
-              <Tag size={18} aria-hidden="true" />
-              <span className="sr-only">{t("표시 가격", "Listed price")}</span>
-              <strong className="market-detail-list-price">
-                {listedPrice === 0 ? t("무료", "Free")
-                  : t(formatMarketPriceKrw(listedPrice), `KRW ${listedPrice.toLocaleString("en-US")}`)}
-              </strong>
-            </li>
-          ) : null}
-          <li className="market-detail-head__fact">
-            <ShieldCheck size={18} aria-hidden="true" />
-            <span className="sr-only">{license.label}</span>
-            <Link
-              {...{ href: termsHref, state: locationState }}
-              className="market-detail-head__fact-link"
-              aria-label={t("이용 조건 확인", "Check usage terms")}
-              title={license.label}
-            >
-              <span aria-hidden="true">{license.label}</span>
-            </Link>
-          </li>
-          {publisherName ? (
-            <li className="market-detail-head__fact">
-              <Store size={18} aria-hidden="true" />
-              <Link href={`/market/creator/${encodeURIComponent(record.publisher.id)}`} className="market-detail-head__fact-link">
-                {publisherName}
-              </Link>
-            </li>
-          ) : null}
-        </ul>
+        <h1 id="market-detail-name" className="market-detail-head__title">{record.name}</h1>
+        {hasPrice ? (
+          <strong className="market-detail-head__price">
+            <span className="sr-only">{t("표시 가격", "Listed price")}</span>
+            <span>
+              {listedPrice === 0 ? t("무료", "Free")
+                : t(formatMarketPriceKrw(listedPrice), `KRW ${listedPrice.toLocaleString("en-US")}`)}
+            </span>
+          </strong>
+        ) : null}
+        <Link
+          {...{ href: termsHref, state: locationState }}
+          className="market-detail-head__rights"
+          aria-label={t("이용 조건 확인", "Check usage terms")}
+          title={marketLicenseMeta(record.license).label}
+        >
+          {marketRightsSummary(record).map((right) => {
+            const Icon = RIGHT_ICON[right.id];
+            return (
+              <span key={right.id} className="market-detail-head__right" data-clear={right.clear}>
+                <span className="market-detail-head__right-mark"><Icon size={20} aria-hidden="true" /></span>
+                <span>{t(right.ko, right.en)}</span>
+              </span>
+            );
+          })}
+        </Link>
         <Link
           href={`/market/fit-lab?slug=${encodeURIComponent(record.id)}`}
           className="market-detail-head__primary"

@@ -236,8 +236,22 @@ export function AutomationHubPage() {
 
   return (
     <IntegrationPage
-      eyebrow={ko ? "워크플로 · 이벤트" : "Workflow · events"}
-      title={ko ? "자동화 허브" : "Automation hub"}
+      scene="relay"
+      title={ko ? "자동화" : "Automation"}
+      action={definition && catalog ? { label: ko ? "구성 저장" : "Save recipes", icon: Save, onSelect: save } : undefined}
+      more={definition && catalog ? [
+        ...(recipes.length > 0 ? [{
+          id: "automation-validate-all",
+          label: validatingAll ? (ko ? "전체 검증 중" : "Validating all") : (ko ? "전체 검증" : "Validate all"),
+          icon: Play,
+          disabled: validatingAll || filteredRecipes.length === 0,
+          onSelect: () => void validateAllVisible(),
+        }] : []),
+        { id: "automation-json", label: ko ? "JSON 내보내기" : "Export JSON", icon: Download, onSelect: () => downloadIntegrationJson("toonstudio-automation-recipes.json", recipes) },
+        ...(recipes.length > 0 ? [{
+          id: "automation-csv", label: ko ? "CSV 내보내기" : "Export CSV", icon: FileSpreadsheet, disabled: filteredRecipes.length === 0, onSelect: exportCsv,
+        }] : []),
+      ] : undefined}
       description={
         ko
           ? "제작 이벤트를 일정·파일·알림·게시 작업과 연결하고 활성화 전 공급자 설정을 검증해요."
@@ -324,42 +338,6 @@ export function AutomationHubPage() {
       ) : null}
       {definition && catalog ? (
         <>
-          <div className="mb-6 flex flex-wrap gap-2">
-            <button type="button" onClick={save} className={buttonClass({ className: "min-h-11 gap-2 px-4" })}>
-              <Save size={16} aria-hidden /> {ko ? "구성 저장" : "Save recipes"}
-            </button>
-            {recipes.length > 0 ? (
-              <button
-                type="button"
-                data-testid="automation-validate-all"
-                disabled={validatingAll || filteredRecipes.length === 0}
-                onClick={() => void validateAllVisible()}
-                className={buttonClass({ variant: "outline", className: "min-h-11 gap-2 px-4" })}
-              >
-                <Play size={16} aria-hidden />
-                {validatingAll ? (ko ? "전체 검증 중" : "Validating all") : (ko ? "전체 검증" : "Validate all")}
-              </button>
-            ) : null}
-            <button
-              type="button"
-              onClick={() => downloadIntegrationJson("toonstudio-automation-recipes.json", recipes)}
-              className={buttonClass({ variant: "outline", className: "min-h-11 gap-2 px-4" })}
-            >
-              <Download size={16} aria-hidden /> {ko ? "JSON 내보내기" : "Export JSON"}
-            </button>
-            {recipes.length > 0 ? (
-              <button
-                type="button"
-                data-testid="automation-export-csv"
-                disabled={filteredRecipes.length === 0}
-                onClick={exportCsv}
-                className={buttonClass({ variant: "outline", className: "min-h-11 gap-2 px-4" })}
-              >
-                <FileSpreadsheet size={16} aria-hidden /> {ko ? "CSV 내보내기" : "Export CSV"}
-              </button>
-            ) : null}
-          </div>
-
           {recipes.length > 0 ? (
             <AutomationRecipeVisualHud recipes={recipes} validations={validations} />
           ) : null}
@@ -409,7 +387,7 @@ export function AutomationHubPage() {
           ) : null}
 
           <section className="space-y-4" aria-labelledby="automation-recipes-heading">
-            <h2 id="automation-recipes-heading" className="text-xl font-bold tracking-tight text-fg">
+            <h2 id="automation-recipes-heading" className="sr-only">
               {ko ? "자동화 레시피" : "Automation recipes"}
             </h2>
             {recipes.length === 0 ? (

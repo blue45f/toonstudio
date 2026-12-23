@@ -141,7 +141,7 @@ export function SellerSettlementVisualWaterfall({
                 strokeDashoffset={ringOffset}
               />
             </svg>
-            <span className="absolute font-mono text-[10px] font-bold tabular-nums text-fg">
+            <span className="absolute font-mono text-[11px] font-bold tabular-nums text-fg">
               {`${Math.round(breakdown.creatorEffectiveTakeRatePercent)}%`}
             </span>
           </div>

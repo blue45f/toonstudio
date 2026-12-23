@@ -11,15 +11,18 @@ import {
   type StudioRecommendedManuscriptBasis,
 } from "../project/project-export-snapshot";
 
-export const EXPORT_TARGET_VISUALS: Readonly<Record<StudioExportTargetId, string>> = {
-  "webtoon-platform": "/brand/atelier-editorial/export-webtoon-platform.webp",
-  social: "/brand/atelier-editorial/export-social.webp",
-  print: "/brand/atelier-editorial/export-print.webp",
-  "image-pdf": "/brand/atelier-editorial/export-image-pdf.webp",
-  editable: "/brand/atelier-editorial/export-editable.webp",
-  ebook: "/brand/atelier-editorial/export-ebook.webp",
-  video: "/brand/atelier-editorial/export-video.webp",
-  archive: "/brand/atelier-editorial/export-archive.webp",
+import type { SceneId } from "@/shared/components/scene/scene-media";
+
+/** 목적지마다 한 장면. 글을 읽지 않아도 무엇으로 나가는지 보인다. */
+export const EXPORT_TARGET_SCENES: Readonly<Record<StudioExportTargetId, SceneId>> = {
+  "webtoon-platform": "longroll",
+  social: "flyers",
+  print: "printvan",
+  "image-pdf": "pagecircle",
+  editable: "layer",
+  ebook: "booklet",
+  video: "bigcamera",
+  archive: "cabinet",
 };
 
 export function computeManuscriptBasis(
@@ -89,11 +92,4 @@ export function updatePreflight(
       `${a.target}:${a.policyVersion}`.localeCompare(`${b.target}:${b.policyVersion}`),
     ),
   );
-}
-
-export function resultTone(result: StudioExportPreflightResult | null): string {
-  if (!result) return "border-line bg-panel";
-  if (result.status === "pass") return "border-success/30 bg-success-soft/15";
-  if (result.status === "warning") return "border-warning/35 bg-warning-soft/15";
-  return "border-danger/35 bg-danger-soft/15";
 }

@@ -68,7 +68,7 @@ describe("PromotionBoardPage REA launch trailer & conversion funnel simulator", 
 
   it("maintains contrast (text-on-accent), group semantics (role=group), and 44px target (min-h-11 / data-own-control-size)", () => {
     const { container } = render(
-      <MemoryRouter initialEntries={["/community/promote"]}>
+      <MemoryRouter initialEntries={["/community/promote?channel=canvas-first-ep-hook&kind=trailer"]}>
         <PromotionBoardPage />
       </MemoryRouter>,
     );
@@ -81,6 +81,7 @@ describe("PromotionBoardPage REA launch trailer & conversion funnel simulator", 
 
     expect(screen.getByRole("group", { name: "런칭 홍보 채널" })).toBeTruthy();
     expect(screen.getByRole("group", { name: "예고편 핵심 구간" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "거르기" }));
     expect(screen.getByRole("group", { name: "게시물 유형" })).toBeTruthy();
     expect(screen.getByRole("group", { name: "탐색 상세 필터" })).toBeTruthy();
 

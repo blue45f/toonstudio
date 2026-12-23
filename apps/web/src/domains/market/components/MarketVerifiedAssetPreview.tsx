@@ -6,6 +6,7 @@ import {
   studioCc0AssetUrl,
   type StudioCc0Asset,
 } from "@/domains/creator/public/marketplace-asset-access";
+import { findMarketModelFile } from "../models/market-turntable-source";
 import { useT } from "@/shared/lib/i18n";
 
 interface Preview {
@@ -43,6 +44,13 @@ export function MarketVerifiedAssetPreview({ reference, compact = false }: {
         fileName: cc0.path.split("/").at(-1) ?? `${cc0.id}.${cc0.kind === "model" ? "glb" : "webp"}`,
         note: describeVerifiedAsset(cc0),
       });
+      return () => { current = false; };
+    }
+    const model = findMarketModelFile(reference);
+    if (model) {
+      const fileName = model.url.split("/").at(-1) ?? "model.glb";
+      setPreview({ reference, src: model.poster, download: model.url, name: fileName.replace(/\.glb$/u, ""), width: 768, height: 768, fileName,
+        note: "이 GLB를 그린 그림 · CC0" });
       return () => { current = false; };
     }
     const normalizedReference = reference.replace(/^studio-asset:/u, "");

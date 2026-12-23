@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
+import { closeProductionDialog, openProductionFold, openProjectMenuDialog } from "./production-fold-test-utils";
 import { ProductionEpisodeRoomPage } from "./ProductionEpisodeRoomPage";
 import { sampleLessonForEpisode } from "./sample-episode-lesson";
 import { useI18n } from "@/shared/lib/i18n";
@@ -37,7 +38,11 @@ describe("ProductionEpisodeRoomPage REA Redline & Handoff Workbench", () => {
   ])("선택한 $number화의 제목으로 원고를 연다", async ({ number, title }) => {
     renderEpisodeRoom(number);
     expect(await screen.findByRole("heading", { level: 1, name: title })).toBeTruthy();
-    expect(screen.getByRole("heading", { name: `밤의 우편배달부 · ${number}화` })).toBeTruthy();
+    // 샘플 안내는 머리의 ⋯ 안에 있고, 지금 연 회차를 가리킨다.
+    const tour = await openProjectMenuDialog("샘플 둘러보기");
+    expect(within(tour).getByRole("heading", { name: `밤의 우편배달부 · ${number}화` })).toBeTruthy();
+    closeProductionDialog(tour);
+    await openProductionFold("episode-room-stages");
     expect(screen.getByRole("link", { name: "공개 준비" }).getAttribute("href")).toBe("#production-episode-qc");
     if (number === 12) {
       expect(screen.getByText("예시 원고·코멘트")).toBeTruthy();
@@ -169,6 +174,7 @@ describe("ProductionEpisodeRoomPage REA Redline & Handoff Workbench", () => {
   it("converts an episode clarification question into a tracked board task", async () => {
     renderEpisodeRoom();
 
+    await openProductionFold("episode-room-questions");
     const buttons = await screen.findAllByTestId(/^convert-clarification-task-/);
     expect(buttons.length).toBeGreaterThan(0);
     const first = buttons[0] as HTMLButtonElement;
@@ -181,10 +187,27 @@ describe("ProductionEpisodeRoomPage REA Redline & Handoff Workbench", () => {
   });
 });
 
+describe("컷 쪽지와 질문 목록", () => {
+  it("쪽지를 누르면 접힌 질문 목록이 펴지고 그 질문에 초점이 간다", async () => {
+    renderEpisodeRoom();
+    const questions = await screen.findByTestId("episode-room-questions") as HTMLDetailsElement;
+    expect(questions.open).toBe(false);
+    fireEvent.click(screen.getByRole("link", { name: /진행 막힘.*봉투 뒷면/u }));
+    expect(questions.open).toBe(true);
+    expect(document.activeElement?.id).toBe("episode-question-clarification-envelope-angle");
+    // 다시 접은 뒤 같은 쪽지를 눌러도 또 펴진다.
+    fireEvent.click(questions.querySelector("summary")!);
+    expect(questions.open).toBe(false);
+    fireEvent.click(screen.getByRole("link", { name: /진행 막힘.*봉투 뒷면/u }));
+    expect(questions.open).toBe(true);
+  });
+});
+
 describe("회차 룸 빈 상태의 다음 행동", () => {
   it("열린 질문이 없는 회차에서 인계 화면으로 갈 수 있다", async () => {
     renderEpisodeRoom(13);
     expect(await screen.findByRole("heading", { level: 1, name: "13화 · 보낸 적 없는 편지" })).toBeTruthy();
+    await openProductionFold("episode-room-questions");
     expect(screen.getByRole("link", { name: "인계 화면 열기" }).getAttribute("href"))
       .toBe("/production/projects/sample-project/handoff?episode=episode-13");
   });
@@ -192,6 +215,7 @@ describe("회차 룸 빈 상태의 다음 행동", () => {
   it("공개된 회차는 다음 작업을 제시하지 않는다", async () => {
     renderEpisodeRoom(11);
     expect(await screen.findByRole("heading", { level: 1, name: "11화" })).toBeTruthy();
+    await openProductionFold("episode-room-stages");
     expect(screen.queryByText(/다음 작업/u)).toBeNull();
     expect(screen.getByText("모든 단계를 마쳤어요")).toBeTruthy();
   });

@@ -1,3 +1,4 @@
+import type { ObjectArtName } from "./ObjectArt";
 import type { SceneId } from "@/shared/components/scene/scene-media";
 
 export type MySpaceGroup = "reader" | "creator" | "account";
@@ -49,12 +50,12 @@ export const MY_SPACE_DESTINATIONS: readonly MySpaceDestination[] = [
   d("영감", "Inspiration", "둘러보기", "explore", "/now", "reader"),
 ];
 
-/** 첫 화면의 그림 타일 여섯. 장면 이름만 알고 그림은 scene-media가 정한다. */
-export const MY_SPACE_TILES: ReadonlyArray<{ readonly href: string; readonly scene: SceneId }> = [
+/** 첫 화면의 그림 타일 여섯. 장면 이름이나 물건 이름만 안다. */
+export const MY_SPACE_TILES: ReadonlyArray<{ readonly href: string } & ({ readonly scene: SceneId } | { readonly art: ObjectArtName })> = [
   { href: "/studio", scene: "desk" },
   { href: "/library", scene: "shelf" },
-  { href: "/market/library", scene: "drawer" },
-  { href: "/notifications", scene: "lost" },
+  { href: "/market/library", art: "drawer" },
+  { href: "/notifications", art: "bell" },
   { href: "/messages", scene: "crew" },
   { href: "/settings", scene: "adjust" },
 ];

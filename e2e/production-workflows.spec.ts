@@ -26,16 +26,20 @@ test("비로그인 검수 링크는 모바일과 데스크톱에서 예시로 �
     await expect(destination).toBeFocused();
     await expect(destination).toBeInViewport();
     await expect(destination.getByRole("heading", { name: "내가 처리할 검수" })).toBeVisible();
-    const toggle = page.getByRole("button", { name: "검수", exact: true });
-    await expect(toggle).toHaveAttribute("aria-expanded", "true");
-    await toggle.click();
+    // 검수·질문·품질 도구는 '제작 도구' 이름표 하나에 모여 있고, 연 도구의 이름이 앞에 붙는다.
+    const tools = page.getByRole("navigation", { name: "제작 도구", exact: true }).getByRole("button");
+    await expect(tools).toHaveAccessibleName("검수, 제작 도구");
+    await tools.click();
+    await page.locator(".more-menu__item").filter({ hasText: /^검수$/u }).click();
     await expect(destination).toBeHidden();
-    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await expect(tools).toHaveAccessibleName("제작 도구");
   }
 });
 
 async function openHandoff(page: Page) {
   await page.goto("/production/projects/sample-project/handoff", { waitUntil: "domcontentloaded" });
+  // 분업 작업함은 인계 화면의 "분업 작업" 줄을 누르면 판으로 열린다.
+  await page.getByRole("button", { name: /^분업 작업/u }).click({ timeout: 120_000 });
   await expect(page.getByTestId("division-handoff-queue")).toBeVisible({ timeout: 120_000 });
   await expect(page.locator('[aria-hidden="true"][data-phase]')).toBeHidden();
 }
@@ -96,7 +100,15 @@ test("분업 인계 작업함에서 정확한 현재 제출본 검수로 이동�
 
 async function openBoard(page: Page) {
   await page.goto("/production/projects/sample-project/production", { waitUntil: "domcontentloaded" });
+  // 처음에는 한눈에 보기다. 이름표에서 팀 제작 보드로 바꾼다.
+  await page.getByRole("button", { name: "한눈에, 제작 작업 공간 선택", exact: true }).click({ timeout: 90_000 });
+  await page.locator(".more-menu__item").filter({ hasText: /^팀 제작 보드$/u }).click();
   await expect(page.getByTestId("production-work-board")).toBeVisible({ timeout: 90_000 });
+}
+
+async function chooseBoardMenu(page: Page, name: string) {
+  await page.getByRole("button", { name: "보드 메뉴", exact: true }).click();
+  await page.locator(".more-menu__item").filter({ hasText: new RegExp(`^${name}$`, "u") }).click();
 }
 
 test("작업 작성·블록 편집·상태 이동과 입력 조건 차단", async ({ page }) => {
@@ -147,7 +159,7 @@ test("작업 작성·블록 편집·상태 이동과 입력 조건 차단", asyn
 
 test("팀 프로세스 드래그 배치·저장과 회차 생성 미리보기", async ({ page }) => {
   await openBoard(page);
-  await page.getByRole("button", { name: "공정 설정", exact: true }).click();
+  await chooseBoardMenu(page, "공정 설정");
   const dialog = page.getByRole("dialog", { name: "우리 팀의 제작 프로세스", exact: true });
   await dialog.getByRole("button", { name: /스튜디오 제작.*8단계/u }).click();
   await dialog.getByRole("textbox", { name: "프로세스 이름", exact: true }).fill("우리 스튜디오 제작 흐름");
@@ -157,7 +169,7 @@ test("팀 프로세스 드래그 배치·저장과 회차 생성 미리보기", 
   await dialog.getByRole("button", { name: "프로세스 저장", exact: true }).click();
   await expect(dialog).toBeHidden();
   await expect(page.getByRole("heading", { name: "우리 스튜디오 제작 흐름", exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "회차 공정 만들기", exact: true }).click();
+  await chooseBoardMenu(page, "회차 공정 만들기");
   const preview = page.getByRole("dialog", { name: "회차 공정 작업 만들기", exact: true });
   await expect(preview.getByText(/추가 예정/u)).toBeVisible();
   await expect(preview.getByText(/초안으로 생성|이미 필요한 공정/u)).toBeVisible();
@@ -207,7 +219,7 @@ test("320px 편집 대화상자의 가로 넘침·접근성·키보드 닫기", 
   await page.setViewportSize({ width: 320, height: 800 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await openBoard(page);
-  await page.getByRole("button", { name: "공정 설정", exact: true }).click();
+  await chooseBoardMenu(page, "공정 설정");
   const designer = page.getByRole("dialog", { name: "우리 팀의 제작 프로세스", exact: true });
   await expect(designer).toBeVisible();
   const geometry = await designer.evaluate((element) => ({
@@ -231,7 +243,7 @@ test("320px 편집 대화상자의 가로 넘침·접근성·키보드 닫기", 
   expect(result.violations.map((entry) => entry.id)).toEqual([]);
   await page.keyboard.press("Escape");
   await expect(designer).toBeHidden();
-  await expect(page.getByRole("button", { name: "공정 설정", exact: true })).toBeFocused();
+  await expect(page.getByRole("button", { name: "보드 메뉴", exact: true })).toBeFocused();
 });
 
 test("모바일 일괄 편집은 미리 보기 후 지정한 필드만 원자적으로 저장한다", async ({ page }, testInfo) => {

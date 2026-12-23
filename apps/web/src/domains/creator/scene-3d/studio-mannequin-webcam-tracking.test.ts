@@ -2,8 +2,11 @@ import { readFileSync } from "node:fs";
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { buildStudioMannequinSpec, STUDIO_MANNEQUIN_DEFAULT_BODY_PARAMS } from "./studio-mannequin-model";
+import { measureStudioMannequinBodyFloor } from "./studio-mannequin-pose-ground-contact";
 import {
   disposeStudioMannequinPoseLandmarker,
+  followStudioMannequinWebcam,
   getStudioMannequinWebcamErrorMessage,
   initStudioMannequinPoseLandmarker,
   requestStudioMannequinCameraStream,
@@ -12,6 +15,9 @@ import {
   type PoseLandmark,
   type StudioMannequinPoseLandmarker,
 } from "./studio-mannequin-webcam-tracking";
+
+import type { StudioMannequinJointLockMap } from "./studio-mannequin-kinematics";
+import type { StudioMannequinPose } from "./studio-mannequin-poses";
 
 afterEach(() => {
   disposeStudioMannequinPoseLandmarker();
@@ -44,12 +50,44 @@ describe("studio-mannequin-webcam-tracking", () => {
 
   it("smooths joint rotations via EMA factor", () => {
     const prev = { leftUpperArm: [0, 0, 0] as const };
-    const curr = { leftUpperArm: [1, 1, 1] as const };
+    const curr = { leftUpperArm: [0, 0, 1] as const };
 
     const smoothed = smoothMannequinJointRotations(prev, curr, 0.5);
-    expect(smoothed.leftUpperArm?.[0]).toBe(0.5);
-    expect(smoothed.leftUpperArm?.[1]).toBe(0.5);
-    expect(smoothed.leftUpperArm?.[2]).toBe(0.5);
+    expect(smoothed.leftUpperArm?.[0]).toBeCloseTo(0, 6);
+    expect(smoothed.leftUpperArm?.[1]).toBeCloseTo(0, 6);
+    expect(smoothed.leftUpperArm?.[2]).toBeCloseTo(0.5, 6);
+  });
+
+  describe("웹캠 앞의 사람이 두 무릎을 굽히는 동안", () => {
+    const body = STUDIO_MANNEQUIN_DEFAULT_BODY_PARAMS;
+    const seen = { leftUpperLeg: [-1.2, 0, 0], leftLowerLeg: [1.9, 0, 0], rightUpperLeg: [-1.2, 0, 0], rightLowerLeg: [1.9, 0, 0] } as const;
+    const standing: StudioMannequinPose = { joints: {}, pelvisOffset: [0.3, 0, -0.2] };
+    const lowest = (pose: StudioMannequinPose) => measureStudioMannequinBodyFloor(buildStudioMannequinSpec(body), pose).lowestY;
+
+    it("서 있던 인형의 발은 한 프레임도 바닥을 떠나지 않고, 옆이나 앞뒤로 밀리지 않는다", () => {
+      let pose = standing;
+      for (let frame = 0; frame < 30; frame += 1) {
+        pose = followStudioMannequinWebcam(pose, seen, {}, body);
+        expect(lowest(pose), `${frame}번째 프레임`).toBeCloseTo(0, 8);
+      }
+      expect(pose.pelvisOffset[1]).toBeLessThan(-0.2);
+      expect([pose.pelvisOffset[0], pose.pelvisOffset[2]]).toEqual([0.3, -0.2]);
+    });
+
+    it("잠근 다리로 바닥을 딛고, 골반이나 두 다리를 다 잠갔으면 높이를 그대로 둔다", () => {
+      const left = { leftUpperLeg: true, leftLowerLeg: true, leftFoot: true };
+      const right = { rightUpperLeg: true, rightLowerLeg: true, rightFoot: true };
+      const floating: StudioMannequinPose = { joints: {}, pelvisOffset: [0, 0.2, 0] };
+      const follow = (pose: StudioMannequinPose, locks: StudioMannequinJointLockMap) => {
+        for (let frame = 0; frame < 40; frame += 1) pose = followStudioMannequinWebcam(pose, seen, locks, body);
+        return pose;
+      };
+      const oneLeg = follow(floating, left);
+      expect(oneLeg.joints.leftUpperLeg).toBeUndefined();
+      expect(oneLeg.joints.rightUpperLeg?.[0]).toBeCloseTo(-1.2, 3);
+      expect(oneLeg.pelvisOffset[1]).toBeCloseTo(0, 5);
+      for (const locks of [{ ...left, ...right }, { pelvis: true }]) expect(follow(floating, locks).pelvisOffset).toEqual([0, 0.2, 0]);
+    });
   });
 
   it("loads SIMD and non-SIMD Wasm from Vite-owned URLs instead of a CSP-blocked CDN", () => {

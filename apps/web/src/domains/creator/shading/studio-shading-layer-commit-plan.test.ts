@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { studioElementClipBases } from "../layer/studio-clip-base";
+import { studioElementClipTree } from "../layer/studio-clip-base";
 import {
   applyStudioShadingCommit,
   composeStudioShadingBake,
@@ -96,7 +96,8 @@ describe("자동 명암 레이어 두 장 계획", () => {
     if (!plan.ok) throw new Error(plan.reason);
     expect(plan.elements.map((el) => el.id)).toEqual(["bg", "art", "detail", "detail2", "new-1", "new-2", "text"]);
     const target = plan.elements.findIndex((el) => el.id === "art");
-    expect(studioElementClipBases(plan.elements)).toEqual([null, null, target, target, target, null, null]);
+    expect(studioElementClipTree(plan.elements, []).items.map(({ base }) => (base?.kind === "item" ? base.index : base)))
+      .toEqual([null, null, target, target, target, null, null]);
     expect(plan.elements.find((el) => el.id === "new-2")?.clipBelow).toBeUndefined();
   });
 

@@ -59,6 +59,7 @@ import {
   type StudioLayerDragPayload,
   type StudioLayerDropIntent,
 } from "./studio-layer-drag";
+import { StudioLayerGroupCompositeControls } from "./StudioLayerGroupCompositeControls";
 import { StudioLayerNavigatorBatchBar } from "./StudioLayerNavigatorBatchBar";
 import { StudioLayerNavigatorFilterPanel } from "./StudioLayerNavigatorFilterPanel";
 import {
@@ -68,12 +69,14 @@ import {
 import { StudioLayerNavigatorTree } from "./StudioLayerNavigatorTree";
 import { StudioLayerMaintenancePanel } from "./StudioLayerTrashList";
 import { StudioLayerQuickCreateBar } from "./StudioLayerQuickCreateBar";
+import { useCreatedStudioLayerReveal } from "./use-created-studio-layer-reveal";
 import { getStudioActiveDrawingGroupId, subscribeStudioActiveDrawingGroupId } from "./studio-active-layer-target-store";
 import { studioLayerReorderBlockedMessage, studioLayerReorderEdges } from "./studio-layer-reorder-edges";
 import { EMPTY_STUDIO_LAYER_SOLO_STATE, applyLayerSoloToggle, commonLayerFieldValue, computeMergeGroupFallbackNote, createRecentlyDeletedLedger, isLayerRowControlTarget, layerSelectionModeFromPointer, purgeRecentlyDeletedEntry, recordRecentlyDeletedEntry, resolveStudioLayerMaintenanceView, restoreRecentlyDeletedEntry, stableFrontToBackItems, uniqueLayerGroups, type LayerMaintenanceItem, type RecentlyDeletedLedger, type RecentlyDeletedTrashEntry, type StudioLayerSoloState } from "./studio-layer-quick-maintenance";
 import { StudioLayerMoveButtons, StudioLayerReorderIdleHint } from "./StudioLayerReorderControls";
 import { useStudioLayerRowReorderMotion } from "./useStudioLayerRowReorderMotion";
 import type { LayerGroup, LayerItemReorderDirection, LayerSelectionDropSide } from "./layers";
+import type { StudioCompositeChange } from "./studio-composite-folders";
 
 import { cn } from "@/shared/lib/utils";
 
@@ -109,6 +112,8 @@ export type StudioLayerNavigatorAction =
       flag: "collapsed" | "hidden" | "locked";
       value: boolean;
     }
+  /** 그룹을 담은 폴더(null이면 새로 만든다)를 한 장으로 합쳐 얹는 방법을 바꾼다. change가 null이면 통과 폴더로 되돌린다. */
+  | { type: "set-group-composite"; groupId: string; folderId: string | null; change: StudioCompositeChange | null }
   | { type: "set-items-hidden"; ids: readonly string[]; hidden: boolean }
   | { type: "set-items-locked"; ids: readonly string[]; locked: boolean }
   /**
@@ -290,6 +295,7 @@ export function StudioLayerNavigator({
   const actionFallbackKeyRef = useRef<string | null>(null);
   const renameInputRef = useRef<HTMLInputElement>(null);
   const rowRefs = useRef(new Map<string, HTMLElement>());
+  const expectCreatedLayer = useCreatedStudioLayerReveal({ groups, pageKey, rowRefs });
   const keyboardRangeAnchorRef = useRef<string | null>(null);
   const typeaheadRef = useRef<StudioLayerTypeaheadState | null>(null);
   const dragPayloadRef = useRef<StudioLayerDragPayload | null>(null);
@@ -1252,10 +1258,8 @@ export function StudioLayerNavigator({
           </button>
         </div>
 
-        <StudioLayerQuickCreateBar
-          groups={availableGroups}
-          disabled={readOnly || groupingDisabled || filterActive}
-          onCreateLayer={(name) => onAction({ type: "create-group", seedIds: [], name, activateForDrawing: true })}
+        <StudioLayerQuickCreateBar groups={availableGroups} disabled={readOnly || groupingDisabled || filterActive}
+          onCreateLayer={(name) => { expectCreatedLayer(name); onAction({ type: "create-group", seedIds: [], name, activateForDrawing: true }); }}
         />
 
         {selectionOwnership.bannerLabel ? (
@@ -1970,6 +1974,7 @@ export function StudioLayerNavigator({
                 {activeGroup.locked ? <LockOpen size={13} /> : <Lock size={13} />}
                 {activeGroup.locked ? "잠금 해제" : "그룹 잠금"}
               </button>
+              <StudioLayerGroupCompositeControls key={activeGroup.id} group={activeGroup} groups={groups} disabled={mutationDisabled} controlClassName={compactControl} selectClassName={actionSelectClass} onChange={(folderId, change) => onAction({ type: "set-group-composite", groupId: activeGroup.id, folderId, change })} />
               <button
                 type="button"
                 disabled={mutationDisabled || groupingDisabled || filterActive || activeGroupItemIds.length === 0}

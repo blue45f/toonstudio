@@ -124,11 +124,10 @@ export function PromoPreview({ project, disabled, seekRequest }: { project: Prom
         <button type="button" disabled={disabled || playing || preparingAudio || frame >= total - 1} onClick={() => setFrame((value) => Math.min(total - 1, value + 1))}>다음 프레임</button>
         <button type="button" disabled={disabled || preparingAudio} onClick={() => { setPlaying(false); setFrame(total - PROMO_FPS); }}>마지막 카드 확인</button>
       </div>
-      <div className="promo-scene-strip" aria-label="장면 타임라인">{promoTimeline(project).map((scene, index) => <button type="button" key={scene.panel.id} aria-pressed={frame >= scene.from && frame < scene.from + scene.duration} disabled={disabled || preparingAudio} onClick={() => { setPlaying(false); setFrame(scene.from); }}>컷 {index + 1}<br />{(scene.from / PROMO_FPS).toFixed(1)}초</button>)}</div>
+      <div className="promo-scene-strip" role="group" aria-label="장면 타임라인">{promoTimeline(project).map((scene, index) => <button type="button" key={scene.panel.id} aria-pressed={frame >= scene.from && frame < scene.from + scene.duration} disabled={disabled || preparingAudio} onClick={() => { setPlaying(false); setFrame(scene.from); }}>컷 {index + 1}<br />{(scene.from / PROMO_FPS).toFixed(1)}초</button>)}</div>
       {preparingAudio ? <button type="button" onClick={() => { audioOperation.current?.abort(); setPreparingAudio(false); }}>오디오 준비 취소</button> : null}
       {loading ? <p role="status">{subStatusText("studio.subStatus.preview.loadingCuts", "컷을 준비하고 있어요.")}</p> : null}
       {error ? <p role="alert">{error}</p> : null}
-      <p className="promo-muted">원본 컷에 카메라, 장면 전환, 입자, 자막을 입히는 모션툰이에요. 투명 전경을 추가하면 2.5D 연출을 사용할 수 있어요. 인물 동작, 립싱크, 새 프레임을 만드는 기능은 아니에요.</p>
     </section>
   );
 }

@@ -13,6 +13,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ResourceSearchPage } from "./ResourceSearchPage";
 
+import { RESOURCE_LABELS } from "@/shared/lib/creator-resources";
+
 import type { ResourceSearchProvider } from "./resource-search-config";
 
 const request = vi.fn<typeof fetch>();
@@ -42,35 +44,35 @@ beforeEach(() => {
 });
 afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
-describe("소스 정체성 마스트헤드", () => {
-  it("NASA는 우주 장면 표지·칩·한 줄 정체성을 단다", () => {
+describe("소스 정체성", () => {
+  it("NASA는 우주 장면 표지·칩·한 줄 정체성을 단다", async () => {
     const { container } = mount("nasa", "/research/space-assets");
     const section = container.querySelector(".research-source--nasa");
     expect(section).toBeTruthy();
     // 칩·태그라인: 소스 이름과 한 줄 정체성이 제목 아래에 읽힌다.
     expect(screen.getByText(/NASA가 공개한 행성·성운·우주선 이미지 자료실이에요/u)).toBeTruthy();
-    // 장면 표지 — 소스 성격(행성·성운·우주선)이 읽히는 실물 아트가 마스트헤드에 실린다.
-    const art = container.querySelector<HTMLImageElement>(".resource-masthead img");
+    // 장면 표지 — 소스 성격(행성·성운·우주선)이 읽히는 실물 아트가 소개에 실린다.
+    const art = container.querySelector<HTMLImageElement>("[data-resource-source-info] img");
     expect(art?.getAttribute("src")).toBe("/brand/research-sources-20261008/nasa.webp");
     expect(art?.getAttribute("alt")).toBe("");
     expect(container.querySelector(".resource-source-cover")).toBeNull();
     // 기존 기능: 페이지 제목과 검색 폼·추천 키워드는 그대로다.
-    expect(screen.getByRole("heading", { name: "NASA 우주·과학 레퍼런스" })).toBeTruthy();
-    expect(screen.getByText("NASA Images · 우주·과학 이미지 검색")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "nebula" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "우주 자료" })).toBeTruthy();
+    expect(screen.getByRole("searchbox", { name: `${RESOURCE_LABELS.nasa} 검색` })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "nebula" })).toBeTruthy();
   });
 
   it("같은 제공처는 오픈데이터 경로에 실려도 같은 얼굴이다", () => {
     const { container } = mount("nasa", "/research/open-data/nasa");
     expect(container.querySelector(".research-source--nasa")).toBeTruthy();
-    expect(container.querySelector<HTMLImageElement>(".resource-masthead img")?.getAttribute("src")).toBe("/brand/research-sources-20261008/nasa.webp");
+    expect(container.querySelector<HTMLImageElement>("[data-resource-source-info] img")?.getAttribute("src")).toBe("/brand/research-sources-20261008/nasa.webp");
     expect(screen.getByText(/NASA가 공개한 행성·성운·우주선 이미지 자료실이에요/u)).toBeTruthy();
   });
 
   it("ambientCG는 전용 장면(재질 공방)을 대표 비주얼로 쓴다", () => {
     const { container } = mount("ambientcg", "/research/material-assets");
     expect(container.querySelector(".research-source--ambientcg")).toBeTruthy();
-    const art = container.querySelector<HTMLImageElement>(".resource-masthead img");
+    const art = container.querySelector<HTMLImageElement>("[data-resource-source-info] img");
     expect(art?.getAttribute("src")).toBe("/brand/research-sources-20261008/ambientcg.webp");
     expect(art?.getAttribute("alt")).toBe("");
     expect(container.querySelector(".resource-source-cover")).toBeNull();
@@ -80,7 +82,7 @@ describe("소스 정체성 마스트헤드", () => {
   it("GBIF는 생물 표본 장면 표지를 대표 비주얼로 쓴다", () => {
     const { container } = mount("gbif", "/research/creatures");
     expect(container.querySelector(".research-source--gbif")).toBeTruthy();
-    const art = container.querySelector<HTMLImageElement>(".resource-masthead img");
+    const art = container.querySelector<HTMLImageElement>("[data-resource-source-info] img");
     expect(art?.getAttribute("src")).toBe("/brand/research-sources-20261008/gbif.webp");
     expect(container.querySelector(".resource-source-cover")).toBeNull();
     expect(screen.getByText(/전 세계 생물종 관찰 기록과 사진으로 크리처의 근거를 찾아요/u)).toBeTruthy();

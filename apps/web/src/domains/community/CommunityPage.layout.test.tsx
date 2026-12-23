@@ -77,7 +77,7 @@ describe("CommunityPage 대화 우선 배치", () => {
     expect(doors.querySelectorAll("a.picture-tile")).toHaveLength(3);
     expect(doors.querySelectorAll(".picture-tile__art")).toHaveLength(3);
     // 채운 단추는 글쓰기 하나뿐이다.
-    expect(container.querySelectorAll(".scene-action:not([data-tone='line'])").length).toBeGreaterThanOrEqual(1);
+    expect(container.querySelectorAll(".scene-action:not([data-tone='line'])").length).toBe(1);
     for (const name of ["승격 리그 · 활동","작품 홍보 · 예고편"]) {
       const section = screen.getByRole("heading",{name});
       expect(section.closest("details")).toBeNull();
@@ -192,7 +192,7 @@ describe("CommunityPage 대화 우선 배치", () => {
     expect(screen.getByRole("link",{name:"Write"}).getAttribute("href")).toBe("/community/cafes");
     expect(screen.getByRole("group",{name:"Community spaces"}).textContent).not.toMatch(/[가-힣]/u);
     expect(disclosure("Creator support tools").open).toBe(false);
-    expect(container.querySelector(".community-head")?.textContent).not.toMatch(/[가-힣]/u);
+    expect(container.querySelector(".scene-head__bar")?.textContent).not.toMatch(/[가-힣]/u);
     expect(screen.getByTestId("community-promote-visual-grid").textContent).not.toMatch(/[가-힣]/u);
     expect(screen.getByTestId("community-promotion-league-strip").textContent).not.toMatch(/[가-힣]/u);
     expect(screen.getByTestId("community-rea-creator-showcase-bar").textContent).not.toMatch(/[가-힣]/u);

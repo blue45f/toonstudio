@@ -18,6 +18,13 @@ describe("6패스 묶음의 조건부 project reader", () => {
     expect(resolveStudioProjectFileVersion(emptyPages, undefined, 5)).toBe(5);
   });
 
+  it("그룹에 합성 폴더를 적은 원고는 그 폴더를 아는 reader7로 저장하고, 다시 열어도 목록이 남는다", () => {
+    const pagesList = [{ ...emptyPages[0], groups: [{ id: "cast", name: "인물", compositePath: [{ id: "sheet", blendMode: "multiply" }] }] }];
+    expect(minimumStudioProjectFileVersion(pagesList, undefined)).toBe(7);
+    expect(minimumStudioProjectFileVersion([{ ...emptyPages[0], groups: [{ id: "cast", name: "인물" }] }], undefined)).toBe(2);
+    expect(parseStudioProjectFile({ version: 7, pagesList }).pagesList).toMatchObject(pagesList);
+  });
+
   it.each([2, 3, 4] as const)("기존 version%d envelope는 재저장 바이트와 reader 버전을 유지한다", async (version) => {
     const original = await buildStudioProjectDocumentSaveArtifact({ version, pagesList: emptyPages }, metadata);
     const loaded = await parseStudioProjectDocument(original.canonicalJson);

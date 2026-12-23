@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import type { ReactNode } from "react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -31,7 +32,7 @@ vi.mock("../components/MarketProductionFitWorkbench", () => ({
 }));
 
 vi.mock("../components/MarketResourceDetailArticle", () => ({
-  MarketResourceDetailArticle: () => <article data-testid="detail-article">상세 본문</article>,
+  MarketResourceDetailArticle: ({ children }: { children?: ReactNode }) => <article data-testid="detail-article">상세 본문{children}</article>,
 }));
 
 vi.mock("../components/MarketSceneCompletionJourney", () => ({

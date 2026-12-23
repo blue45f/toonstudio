@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -7,6 +7,7 @@ import { EngineeringLibrariesPage } from "./EngineeringLibrariesPage";
 import { buildEngineeringLibrariesCsv, escapeEngineeringLibrariesCsvCell } from "./engineering-libraries-csv";
 import { LIBRARY_GUIDE_AREAS } from "./engineering-library-guide-content";
 import { LIBRARY_AREA_GROUPS } from "./engineering-library-guide-groups";
+import { openMoreItem } from "./engineering-page-test-helpers";
 
 vi.mock("@/shared/seo/use-document-title", () => ({ useDocumentTitle: vi.fn() }));
 
@@ -37,8 +38,7 @@ describe("EngineeringLibrariesPage URL Sync & CSV", () => {
       </MemoryRouter>,
     );
 
-    const exportBtn = screen.getByTestId("libraries-export-csv");
-    expect(exportBtn.className).toContain("min-h-11");
+    const exportBtn = openMoreItem("CSV 받기");
     fireEvent.click(exportBtn);
     expect(createObjectURL).toHaveBeenCalledTimes(1);
     expect(clickSpy).toHaveBeenCalledTimes(1);

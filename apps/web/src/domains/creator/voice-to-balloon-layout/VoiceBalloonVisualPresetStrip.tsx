@@ -213,7 +213,7 @@ export function VoiceBalloonVisualPresetStrip({
               strokeWidth={2}
               className="stroke-accent"
             />
-            <text x={166} y={32} textAnchor="middle" className="fill-fg-2 text-[10px] font-semibold tabular-nums">
+            <text x={166} y={32} textAnchor="middle" className="fill-fg-2 text-[11px] font-semibold tabular-nums">
               {duckingOn ? "-9 dB" : "0 dB"}
             </text>
           </svg>

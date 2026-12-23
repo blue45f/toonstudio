@@ -33,55 +33,55 @@ import {
   splitTags,
   type GrowthSectionProps,
 } from "../growth-ip-shared";
-import { EmptyNote, GrowthField, GrowthSection, Pill, PolicyBadge } from "../GrowthIpUi";
+import { EmptyNote, GrowthField, GrowthMoreNote, GrowthSection, Pill, PolicyBadge } from "../GrowthIpUi";
 
 const RECENT_PROFILE_COUNT = 5;
 const RECENT_REQUEST_COUNT = 6;
 
 export function AgePolicySection({ state, update, notice }: GrowthSectionProps) {
+  const decisions = CAPABILITIES.map((capability) => ({ capability, decision: creatorAgePolicy(state.ageBand, capability) }));
   return (
     <GrowthSection
       id="age"
       icon={ShieldCheck}
-      eyebrow="AGE-SAFE POLICY"
       title={bi("연령대별 기능 제한과 보호자 검토", "Age-aware capability policy")}
       description={bi("정확한 생년월일을 이 작업대에 저장하지 않고 연령대만 사용해요. 지역별 법률 확정값이 아니라, 미성년자에게 계약·DM·성인 콘텐츠가 기본 개방되지 않도록 하는 제품 안전 기본값이에요.", "Only an age band is stored here, not a birth date. This is a product-safety baseline rather than a jurisdiction-specific legal determination.")}
       notice={notice}
     >
       <div className="grid gap-4 lg:grid-cols-[18rem_1fr]">
-        <div className={GROWTH_CARD}>
-          <GrowthField label={bi("연령대", "Age band")} hint={bi("실서비스에서는 국가/지역, 보호자 동의 증빙, 정책 버전을 별도 서버 정책으로 결합할 수 있어요.", "Production can combine jurisdiction, guardian verification and policy versions server-side.")}>
-            {(describedBy) => (
-              <select
-                className={GROWTH_INPUT}
-                aria-describedby={describedBy}
-                value={state.ageBand}
-                onChange={(event) => {
-                  const next = AGE_BANDS.find((band) => band === event.target.value);
-                  if (next) update((current) => ({ ...current, ageBand: next }));
-                }}
-              >
-                {AGE_BANDS.map((band) => <option key={band} value={band}>{biLabel(AGE_BAND_LABEL[band])}</option>)}
-              </select>
-            )}
-          </GrowthField>
-        </div>
-        <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
-          {CAPABILITIES.map((capability) => {
-            const decision = creatorAgePolicy(state.ageBand, capability);
-            return (
-              <article key={capability} className="rounded-xl border border-line bg-card p-3">
-                <div className="flex items-center justify-between gap-2">
-                  <strong className="text-sm text-fg">{biLabel(CAPABILITY_LABEL[capability])}</strong>
-                  <PolicyBadge allowed={decision.allowed} />
-                </div>
-                <p className="mt-2 text-xs leading-5 text-fg-2">{policyReason(decision)}</p>
-                {decision.guardianRequired ? <p className="mt-2 text-xs font-bold text-warn">{bi("보호자/법정대리인 검토 필요", "Guardian/legal-representative review required")}</p> : null}
-              </article>
-            );
-          })}
-        </div>
+        <GrowthField label={bi("연령대", "Age band")}>
+          <select
+            className={GROWTH_INPUT}
+            value={state.ageBand}
+            onChange={(event) => {
+              const next = AGE_BANDS.find((band) => band === event.target.value);
+              if (next) update((current) => ({ ...current, ageBand: next }));
+            }}
+          >
+            {AGE_BANDS.map((band) => <option key={band} value={band}>{biLabel(AGE_BAND_LABEL[band])}</option>)}
+          </select>
+        </GrowthField>
+        <ul className="m-0 grid list-none grid-cols-2 gap-2 p-0 xl:grid-cols-3">
+          {decisions.map(({ capability, decision }) => (
+            <li key={capability} className="flex min-h-11 flex-wrap items-center justify-between gap-1 rounded-xl bg-panel/60 px-3 py-2">
+              <span className="text-sm font-semibold text-fg">{biLabel(CAPABILITY_LABEL[capability])}</span>
+              <PolicyBadge allowed={decision.allowed} />
+            </li>
+          ))}
+        </ul>
       </div>
+      <GrowthMoreNote label={bi("제한되는 이유", "Why features are limited")}>
+        <dl className="m-0 grid gap-2">
+          {decisions.map(({ capability, decision }) => (
+            <div key={capability}>
+              <dt className="font-semibold text-fg">{biLabel(CAPABILITY_LABEL[capability])}</dt>
+              <dd className="m-0">{policyReason(decision)}</dd>
+              {decision.guardianRequired ? <dd className="m-0 font-bold text-warn">{bi("보호자/법정대리인 검토 필요", "Guardian/legal-representative review required")}</dd> : null}
+            </div>
+          ))}
+        </dl>
+        <p className="mb-0 mt-3">{bi("실서비스에서는 국가/지역, 보호자 동의 증빙, 정책 버전을 별도 서버 정책으로 결합할 수 있어요.", "Production can combine jurisdiction, guardian verification and policy versions server-side.")}</p>
+      </GrowthMoreNote>
     </GrowthSection>
   );
 }
@@ -226,7 +226,6 @@ export function DiscoverySupportSection({ state, update, notify, notice }: Growt
     <GrowthSection
       id="support"
       icon={UserRoundSearch}
-      eyebrow="DISCOVERY & SUPPORT"
       title={bi("신인 작가 발굴과 실무 지원", "Rookie creator discovery and practical support")}
       description={bi("학생, 신인, 독립 작가가 공개 범위를 직접 정하면서 포트폴리오와 성장 목표를 기록하고, 멘토링, 편집, 법무, 세무, 번역, 마케팅, 연재 준비 지원을 요청할 수 있어요.", "Creators can control discovery visibility while recording portfolio goals and requesting mentoring, editorial, legal, tax, localization, marketing and publishing support.")}
       notice={notice}

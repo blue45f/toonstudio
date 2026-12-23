@@ -90,19 +90,22 @@ export function ToolbarButton({
   shortcut,
   pressed,
   onClick,
+  iconOnly = false,
   children,
 }: {
   readonly label: string;
   readonly shortcut?: string;
   readonly pressed?: boolean;
   readonly onClick: () => void;
+  /** 이름은 읽어 주기만 하고 그림만 보인다. */
+  readonly iconOnly?: boolean;
   readonly children: ReactNode;
 }) {
   return (
     <button type="button" className={CONTROL_BUTTON} aria-pressed={pressed} onClick={onClick} title={shortcut ? `${label} (${shortcut})` : label}>
       {children}
-      <span className="deck-hud-label">{label}</span>
-      {shortcut ? <kbd className="deck-kbd max-md:hidden" aria-hidden="true">{shortcut}</kbd> : null}
+      <span className={iconOnly ? "sr-only" : "deck-hud-label"}>{label}</span>
+      {shortcut && !iconOnly ? <kbd className="deck-kbd max-md:hidden" aria-hidden="true">{shortcut}</kbd> : null}
     </button>
   );
 }

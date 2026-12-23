@@ -1,4 +1,4 @@
-import { Database, Search, ShieldCheck, X } from "lucide-react";
+import { Search, ShieldCheck, X } from "lucide-react";
 
 import {
   translateBilingualValueForActiveLocale,
@@ -41,25 +41,8 @@ export function OpenDataPurposeFilterBar({
     <section
       aria-label={bi("창작 목적별 제공처 필터", "Archive provider filter by creative purpose")}
       data-testid="open-data-purpose-filter-bar"
-      className="overflow-hidden rounded-xl border border-line bg-panel"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-2.5">
-        <span className="inline-flex items-center gap-1.5 text-xs font-medium text-accent">
-          <Database size={14} aria-hidden="true" />
-          <span>{bi("공공·박물관 고증 아카이브", "Public & museum archives")}</span>
-        </span>
-        <span className="tabular-nums inline-flex items-center gap-1.5 rounded-md border border-good/35 bg-good/10 px-2.5 py-0.5 text-xs font-medium text-good">
-          <ShieldCheck size={13} aria-hidden="true" />
-          <span>
-            {bi(
-              `활성 아카이브 ${matchCount}/${totalCount}곳 · CC0/레퍼런스 구분`,
-              `${matchCount}/${totalCount} active archives · CC0 vs reference`,
-            )}
-          </span>
-        </span>
-      </div>
-
-      <div className="flex flex-col gap-3 p-4 lg:flex-row lg:items-center lg:justify-between">
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex flex-wrap items-center gap-1.5">
           {OPEN_DATA_PURPOSE_FILTERS.map((item) => (
             <button

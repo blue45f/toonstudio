@@ -1,19 +1,18 @@
 import "./title-detail-purpose-layout.css";
 
-import { ArrowRight, ArrowUpRight, BookOpen, Bookmark, BookmarkCheck, Star } from "lucide-react";
-import { useRef, useState, type CSSProperties } from "react";
-import { useLocation } from "react-router-dom";
+import { ArrowUpRight, BookOpen, Bookmark, BookmarkCheck, Compass, FileText, ListOrdered, MessageSquareText } from "lucide-react";
+import { useState, type CSSProperties } from "react";
 
 import type { Title } from "@/shared/lib/types";
 
 import { isPlaceholderAuthorName } from "./local-catalog-fallback";
 import { resolveExternalPlatformGuide } from "./title-episode-empty-guide";
-import { useCatalogInkIndicator } from "./use-catalog-ink-indicator";
 import type { TitleTrustSeal } from "./use-title-trust-seal";
 import { ReaderTrustSealBadge } from "@/shared/components/ReaderTrustSealBadge";
+import { MoreMenu } from "@/shared/components/scene/MoreMenu";
 import { TitlePoster } from "@/shared/components/title-poster";
-import { GenreChip } from "@/shared/components/ui/chip";
 import { GenreSpectrum } from "@/shared/components/ui/spectrum-bar";
+import { Stars } from "@/shared/components/ui/stars";
 import { isRenderableCoverUrl, proxiedCoverSrc } from "@/shared/lib/cover-proxy";
 import {
   formatI18nTemplate,
@@ -27,7 +26,7 @@ import { PLATFORMS } from "@/shared/lib/platforms";
 import { useApp, useHydrated } from "@/shared/lib/store";
 import { AGE_LABEL, STATUS_LABEL, TYPE_LABEL } from "@/shared/lib/taxonomy";
 import { toast } from "@/shared/lib/toast-store";
-import { cn, formatCount } from "@/shared/lib/utils";
+import { formatCount } from "@/shared/lib/utils";
 import Link from "@/shared/navigation/router-link";
 import {
   canUseSafeCoverViewTransition,
@@ -66,13 +65,12 @@ function AuthorNames({ raw }: { raw: string }) {
   );
 }
 
-/** 실제 표지와 읽기 행동을 먼저 두고 상세 정보는 목적별 영역으로 연결한다. */
+/** 표지·이름·별점과 읽기 단추 하나. 나머지는 더보기에서 아래 구간으로 잇는다. */
 export function TitleDetailHero({
   title,
   reviewAvg,
   reviewCount,
   estimated,
-  showSynopsis,
   showAvailability = true,
   firstEpisodeHref,
   trustSeal = null,
@@ -81,7 +79,6 @@ export function TitleDetailHero({
   reviewAvg: number;
   reviewCount: number;
   estimated: boolean;
-  showSynopsis: boolean;
   showAvailability?: boolean;
   /** 확인된 공개 회차의 내부 안내 경로. 회차가 확인되지 않으면 null이다. */
   firstEpisodeHref: string | null;
@@ -92,24 +89,11 @@ export function TitleDetailHero({
   trustSeal?: TitleTrustSeal | null;
 }) {
   useBilingualI18nRevision();
-  const location = useLocation();
-  const sectionNavRef = useRef<HTMLElement>(null);
   const coverTilt = usePointerTilt<HTMLDivElement>({ maxTilt: 5.5, perspectivePx: 900 });
   const primaryGenre = title.genres[0];
   const coverPigment = primaryGenre ? genreColor(primaryGenre, 0.7) : undefined;
   const coverSoft = primaryGenre ? genreTint(primaryGenre, 0.16) : undefined;
   const coverBorder = primaryGenre ? genreBorder(primaryGenre, 0.45) : undefined;
-  const selectedAnchor = ["#title-introduction", "#title-reviews"].includes(location.hash)
-    ? location.hash
-    : ["#title-detail-secondary-tools", "#title-availability", "#metrics", "#title-character-talk"].includes(location.hash)
-      ? "#title-detail-secondary-tools"
-      : "#title-episodes-anchor";
-  const navInk = useCatalogInkIndicator(sectionNavRef, selectedAnchor, {
-    activeSelector: '[aria-current="location"]',
-    itemSelector: "a",
-    maxInsetPx: 8,
-  });
-  const sectionHref = (anchor: string) => `${location.pathname}${location.search}${anchor}`;
   const hydrated = useHydrated();
   const labSettings = useExperimentalFeatureSettings();
   const current = useApp((s) => s.reads[title.id]);
@@ -123,6 +107,7 @@ export function TitleDetailHero({
   const showBlurredBackdrop = Boolean(
     backdropCoverSrc && title.ageRating !== "19" && failedBackdropSrc !== backdropCoverSrc,
   );
+  const episodeGuideLabel = bi("회차 안내 보기", "View episode guide");
   const handleSaveToggle = () => {
     if (current === "want") {
       setRead(title.id, null);
@@ -183,10 +168,42 @@ export function TitleDetailHero({
           <div className="w-full">
             <TitlePoster title={title} size="hero" priority titleAs="div" hideOverlayText />
           </div>
+          <button
+            type="button"
+            onClick={handleSaveToggle}
+            aria-pressed={saved}
+            aria-label={saved ? bi("서재에 담김", "In your library") : bi("서재에 담기", "Save to library")}
+            className="title-detail-save"
+          >
+            {saved ? <BookmarkCheck size={20} strokeWidth={2} aria-hidden="true" /> : <Bookmark size={20} strokeWidth={2} aria-hidden="true" />}
+          </button>
         </div>
 
         <div className="title-detail-hero-content">
           <div className="title-detail-identity [overflow-wrap:anywhere]">
+            <h1>{title.title}</h1>
+            <p className="title-detail-byline">
+              <AuthorNames raw={title.author} />
+              {title.artist && title.artist !== title.author && !isPlaceholderAuthorName(title.artist) && (
+                <> · {bi("그림", "Art")} <AuthorNames raw={title.artist} /></>
+              )}
+            </p>
+            <div className="title-detail-rating tabular-nums">
+              {reviewCount > 0 ? (
+                <>
+                  <Stars value={reviewAvg} size="lg" />
+                  <strong>{reviewAvg.toFixed(1)}</strong>
+                  {estimated ? <span aria-hidden="true">{bi("추정", "est.")}</span> : null}
+                  <span className="sr-only">
+                    {estimated
+                      ? formatI18nTemplate(bi("약 {v0}개 평가 (추정)", "≈ {v0} ratings (est.)"), { v0: formatCount(reviewCount) })
+                      : formatI18nTemplate(bi("{v0}개의 평가", "{v0} ratings"), { v0: formatCount(reviewCount) })}
+                  </span>
+                </>
+              ) : (
+                <span>{bi("첫 리뷰 대기 중", "Awaiting first review")}</span>
+              )}
+            </div>
             <div className="title-detail-badges">
               <span>{bi(TYPE_LABEL[title.type], title.type === "webtoon" ? "Webtoon" : "Web novel")}</span>
               <span>
@@ -196,38 +213,14 @@ export function TitleDetailHero({
                 )}
               </span>
               <span>{bi(AGE_LABEL[title.ageRating], title.ageRating === "all" ? "All ages" : `${title.ageRating}+`)}</span>
-              {trustSeal ? (
-                <ReaderTrustSealBadge seal={trustSeal.seal} liveStatus={trustSeal.liveStatus} compact />
-              ) : null}
             </div>
-            <h1>{title.title}</h1>
-            <p className="title-detail-byline">
-              <AuthorNames raw={title.author} />
-              {title.artist && title.artist !== title.author && !isPlaceholderAuthorName(title.artist) && (
-                <> · {bi("그림", "Art")} <AuthorNames raw={title.artist} /></>
-              )}
-            </p>
-            <p className="title-detail-rating tabular-nums">
-              <Star size={14} strokeWidth={1.5} aria-hidden="true" />
-              {reviewCount > 0 ? (
-                <>
-                  <strong>{reviewAvg.toFixed(1)}</strong>
-                  <span>
-                    {estimated
-                      ? formatI18nTemplate(bi("약 {v0}개 평가 (추정)", "≈ {v0} ratings (est.)"), { v0: formatCount(reviewCount) })
-                      : formatI18nTemplate(bi("{v0}개의 평가", "{v0} ratings"), { v0: formatCount(reviewCount) })}
-                  </span>
-                </>
-              ) : (
-                <span>{bi("첫 리뷰 대기 중", "Awaiting first review")}</span>
-              )}
-            </p>
             {title.genres.length > 0 ? (
-              <div data-testid="title-detail-hero-genres" className="title-detail-genres">
-                {title.genres.slice(0, 3).map((genre) => (
-                  <GenreChip key={genre} genre={genre} size="sm" />
-                ))}
-              </div>
+              <p data-testid="title-detail-hero-genres" className="title-detail-genres">
+                {title.genres.slice(0, 2).map((genre) => <span key={genre}>{genre}</span>)}
+              </p>
+            ) : null}
+            {trustSeal ? (
+              <ReaderTrustSealBadge seal={trustSeal.seal} liveStatus={trustSeal.liveStatus} compact />
             ) : null}
           </div>
 
@@ -246,35 +239,27 @@ export function TitleDetailHero({
                 <ArrowUpRight size={15} strokeWidth={1.5} aria-hidden="true" />
               </a>
             )}
-            {firstEpisodeHref && (
+            {firstEpisodeHref && !official && (
               <Link
                 href={firstEpisodeHref}
                 viewTransition={labSettings.viewTransitions}
-                className={cn("title-detail-action min-h-12 [min-block-size:3rem]!", !official && "title-detail-action-primary")}
+                className="title-detail-action title-detail-action-primary min-h-12 [min-block-size:3rem]!"
               >
-                {bi("회차 안내 보기", "View episode guide")}
+                {episodeGuideLabel}
               </Link>
             )}
-            <button
-              type="button"
-              onClick={handleSaveToggle}
-              aria-pressed={saved}
-              className={cn("title-detail-action min-h-12 [min-block-size:3rem]!", saved && "title-detail-action-saved")}
-            >
-              {saved ? <BookmarkCheck size={17} strokeWidth={1.5} aria-hidden="true" /> : <Bookmark size={17} strokeWidth={1.5} aria-hidden="true" />}
-              {saved ? bi("서재에 담김", "In your library") : bi("서재에 담기", "Save to library")}
-            </button>
+            <MoreMenu
+              label={bi("더보기", "More")}
+              className="title-detail-more"
+              items={[
+                ...(firstEpisodeHref && official ? [{ id: "guide", label: episodeGuideLabel, icon: BookOpen, to: firstEpisodeHref }] : []),
+                { id: "episodes", label: bi("회차", "Episodes"), icon: ListOrdered, href: "#title-episodes-anchor" },
+                { id: "about", label: bi("작품 소개", "About"), icon: FileText, href: "#title-introduction" },
+                { id: "reviews", label: bi("리뷰", "Reviews"), icon: MessageSquareText, href: "#title-reviews" },
+                { id: "tools", label: bi("감상처·기록·창작", "Platforms, records, create"), icon: Compass, href: "#title-detail-secondary-tools" },
+              ]}
+            />
           </div>
-
-          {showSynopsis && title.synopsis && (
-            <div className="title-detail-synopsis-preview">
-              <p>{title.synopsis}</p>
-              <Link href={sectionHref("#title-introduction")} className="ink-arrow">
-                {bi("소개 더 보기", "Read the synopsis")}
-                <ArrowRight size={13} strokeWidth={1.5} aria-hidden="true" />
-              </Link>
-            </div>
-          )}
 
           {showAvailability && !official && (
             <p className="title-detail-reading-note">
@@ -283,36 +268,6 @@ export function TitleDetailHero({
           )}
         </div>
       </div>
-
-      <nav
-        ref={sectionNavRef}
-        data-testid="title-detail-section-nav"
-        aria-label={bi("작품 상세 섹션 바로가기", "Jump to title section")}
-        onPointerMove={navInk.onPointerMove}
-        onPointerLeave={navInk.onPointerLeave}
-        onFocusCapture={navInk.onFocusCapture}
-        onBlurCapture={navInk.onBlurCapture}
-        className="title-detail-purpose-nav"
-      >
-        {(
-          [
-            { href: "#title-episodes-anchor", ko: "회차", en: "Episodes" },
-            { href: "#title-introduction", ko: "작품 소개", en: "About" },
-            { href: "#title-reviews", ko: "리뷰", en: "Reviews" },
-            { href: "#title-detail-secondary-tools", ko: "더 보기", en: "More" },
-          ] as const
-        ).map((item) => (
-          <Link
-            key={item.href}
-            href={sectionHref(item.href)}
-            aria-current={selectedAnchor === item.href ? "location" : undefined}
-            className="min-h-12 [min-block-size:3rem]!"
-          >
-            {bi(item.ko, item.en)}
-          </Link>
-        ))}
-        <span aria-hidden="true" className="title-detail-ink-indicator" style={navInk.style} />
-      </nav>
     </section>
   );
 }

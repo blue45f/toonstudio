@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ReactNode } from "react";
 
 import { ResourceSearchPage } from "./ResourceSearchPage";
+import { closeMore, moreItem } from "./scene-test-helpers";
 
 vi.mock("./ResourceLayout", () => ({
   ResourceLayout: ({ title, heroStage, children }: { title: string; heroStage?: ReactNode; children: ReactNode }) => (
@@ -75,8 +76,9 @@ describe("ResourceSearchPage result refinement and saved export button", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /저장한 자료 2/ }));
     expect(screen.getByTestId("resource-result-refine-bar")).toBeTruthy();
-    expect(screen.getByRole("button", { name: /저장 목록 출처 Markdown 내보내기/ })).toBeTruthy();
-    expect(screen.getByRole("link", { name: "전체 저장 보드 검색·정렬" }).getAttribute("href")).toBe("/research#saved-board");
+    expect(moreItem("출처 내보내기").getAttribute("aria-disabled")).toBeNull();
+    expect(moreItem("전체 저장 보드").getAttribute("href")).toBe("/research#saved-board");
+    closeMore();
 
     const sortSelect = screen.getByLabelText("결과 정렬") as HTMLSelectElement;
     fireEvent.change(sortSelect, { target: { value: "creator" } });

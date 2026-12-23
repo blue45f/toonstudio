@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { ClipGradientStop, ClipLayer, ClipLayerGradient } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-document-types";
 import type { DrawEl, ImageEl } from "../studio-element-model";
 import { convertClipDocumentToStudioElements, type StudioClipConvertResult } from "./clip-convert";
-import { clipDocument, clipIds, clipLayer } from "./clip-convert-test-kit";
+import { clipCompositePathOf, clipDocument, clipIds, clipLayer, clipWithinDeepFolders } from "./clip-convert-test-kit";
 import { clipFillArt, clipFillPainter, clipFillPlane, type ClipFillSite } from "./clip-fill-layer-convert";
 import { clipPlaneGrid } from "./clip-plane";
 import { canvasGradientParams, type StudioGradientSpec } from "./gradient-engine";
@@ -226,9 +226,9 @@ describe("채움 레이어의 변환", () => {
     expect(element?.gradient?.stops.at(-1)?.color).toBe("#ffffff");
   });
 
-  it("합성 모드에 맞춰 색을 뒤집거나 불투명도를 색에 곱한다", async () => {
-    const [divided] = (await convert([fillLayer(0, solid(255, 55, 0), { compositeMode: "divide" }), clipLayer({ index: 1, kind: "paper" })])).elements as readonly DrawEl[];
-    expect(divided).toMatchObject({ fill: "#00c8ff", blendMode: "color-dodge" });
+  it("발광 닷지면 불투명도를 색에 곱하고, 다른 합성 모드는 색을 그대로 둔다", async () => {
+    const [divided] = (await convert([fillLayer(0, solid(255, 55, 0), { compositeMode: "divide", opacity: 0.5, opacityRaw: 128 }), clipLayer({ index: 1, kind: "paper" })])).elements as readonly DrawEl[];
+    expect(divided).toMatchObject({ fill: "#ff3700", blendMode: "divide", opacity: 0.5 });
     const [glow] = (await convert([fillLayer(0, solid(200, 100, 0), { compositeMode: "glow-dodge", opacity: 0.5, opacityRaw: 128 }), clipLayer({ index: 1, kind: "paper" })])).elements as readonly DrawEl[];
     expect(glow).toMatchObject({ fill: "#643200", blendMode: "color-dodge" });
     expect(glow?.opacity).toBeUndefined();
@@ -244,14 +244,18 @@ describe("채움 레이어의 변환", () => {
     expect((under.elements[1] as ImageEl).maskSrc).toBeUndefined();
   });
 
-  it("투명한 그라데이션에 폴더째 클리핑되면 그라데이션의 불투명도만큼 연해진다", async () => {
+  it("투명한 그라데이션에 폴더째 클리핑되면 폴더를 한 장으로 합쳐 잇는다. 합칠 수 없으면 그라데이션의 불투명도만큼 연하게 가린다", async () => {
     const pixels = new Uint8Array(1000 * 4).fill(255);
-    const { elements, pictures } = await convert([
+    const layers = [
       clipLayer({ index: 0, kind: "folder", clipToBelow: true, clipBase: 2 }),
       clipLayer({ index: 1, kind: "raster", parentIndex: 0, extent: { x: 0, y: 0, width: 1000, height: 1 }, pixels, storedBlocks: 1 }),
       fillLayer(2, gradient(FADE, { end: { x: 1000, y: 0 } })),
-    ]);
-    const mask = pictures.get((elements[1] as ImageEl).maskSrc!)!;
+    ];
+    const result = await convert(layers);
+    expect(result.elements.map((element) => [element.name, clipCompositePathOf(result, element)])).toEqual([["레이어 3", []], ["레이어 2", [{ clipBelow: true }]]]);
+    expect((result.elements[1] as ImageEl).maskSrc).toBeUndefined();
+    const { elements, pictures } = await convert(clipWithinDeepFolders(layers));
+    const mask = pictures.get((elements.at(-1) as ImageEl).maskSrc!)!;
     expect([0, 500, 999].map((column) => mask.rgba[column * 4 + 3])).toEqual([255, 127, 0]);
   });
 });

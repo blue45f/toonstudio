@@ -10,6 +10,10 @@ import type { CreatorMarketplaceResourceRecord } from "@/shared/lib/creator-mark
 
 import { CREATOR_MARKETPLACE_STARTER_RECORDS } from "@/shared/lib/creator-marketplace-starter-catalog";
 
+function openMore() {
+  fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+}
+
 const comparison = vi.hoisted(() => ({
   items: [] as readonly CreatorMarketplaceResourceRecord[],
   removeCompare: vi.fn(),
@@ -81,7 +85,7 @@ describe("MarketComparePage", () => {
 
     expect(screen.queryByRole("table")).toBeNull();
     expect(screen.queryByRole("button", { name: "다음 열 보기" })).toBeNull();
-    expect(screen.getByRole("link", { name: "소재 탐색" }).getAttribute("href"))
+    expect(screen.getByRole("link", { name: "소재 찾기" }).getAttribute("href"))
       .toBe("/market/browse");
   });
 
@@ -95,14 +99,16 @@ describe("MarketComparePage", () => {
 
     expect(screen.getByRole("rowheader", { name: /내 작업 프로필 적합성/u })).toBeTruthy();
     expect(container.querySelectorAll(".ink-bar-fill").length).toBeGreaterThanOrEqual(4);
-    expect(screen.getByRole("link", { name: "적합성 프로필 설정" }).getAttribute("href"))
+    openMore();
+    expect(screen.getByRole("menuitem", { name: "내 조건 맞추기" }).getAttribute("href"))
       .toBe("/market/fit-lab");
 
-    fireEvent.click(screen.getByRole("button", { name: "비교표 Markdown 복사" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "표 복사" }));
     await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
     expect(String(writeText.mock.calls[0]?.[0] ?? "")).toContain("| 비교 항목 |");
     expect(String(writeText.mock.calls[0]?.[0] ?? "")).toContain("내 작업 프로필 적합성");
-    expect(screen.getByRole("button", { name: "비교표 복사됨" })).toBeTruthy();
+    openMore();
+    expect(await screen.findByRole("menuitem", { name: "표 복사됨" })).toBeTruthy();
   });
 });
 

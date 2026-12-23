@@ -32,7 +32,7 @@ export const GENERATIVE_MODES: readonly GenerativeMode[] = Object.freeze([
   {
     kind: "image-to-3d",
     title: { ko: "2D → 3D 모델", en: "2D → 3D model" },
-    summary: { ko: "캐릭터 정면 그림에서 3D 형상(GLB)을 추론해요.", en: "Infer a 3D shape (GLB) from a front-facing character drawing." },
+    summary: { ko: "캐릭터 정면 그림에서 3D 모형(GLB)을 만들어요.", en: "Infer a 3D shape (GLB) from a front-facing character drawing." },
     input: { ko: "배경을 지운 캐릭터 정면 PNG 권장", en: "A front-facing character PNG with the background removed" },
     output: { ko: "GLB 메시 · 리깅·PBR 텍스처 미포함", en: "GLB mesh · no rigging or PBR textures" },
     defaultPrompt: {
@@ -81,9 +81,9 @@ export function isAspectOption(value: string): value is InferenceRequest["aspect
 
 export const INFERENCE_STATE_LABELS: Readonly<Record<string, BilingualCopy>> = Object.freeze({
   submitting: { ko: "입력 전달 중", en: "Sending input" },
-  queued: { ko: "GPU 작업 대기", en: "Waiting for GPU" },
-  running: { ko: "모델 추론 중", en: "Generating" },
-  "submission-unknown": { ko: "접수 여부 확인 중 · 자동 재제출 안 함", en: "Confirming receipt · no automatic resubmission" },
+  queued: { ko: "차례 기다리는 중", en: "Waiting for GPU" },
+  running: { ko: "만드는 중", en: "Generating" },
+  "submission-unknown": { ko: "접수 확인 중 · 다시 보내지 않음", en: "Confirming receipt · no automatic resubmission" },
   "cancel-requested": { ko: "취소 확인 중", en: "Confirming cancellation" },
   succeeded: { ko: "생성 완료", en: "Done" },
   failed: { ko: "생성 실패", en: "Failed" },

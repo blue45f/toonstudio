@@ -2,6 +2,7 @@ import { Pause, Volume2 } from "lucide-react";
 import { useState } from "react";
 
 import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
+import { PageExtra } from "@/shared/components/scene/PageExtras";
 import { AudioSpectrumMeter } from "@/shared/components/AudioSpectrumMeter";
 import { useI18n } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -102,100 +103,102 @@ export function CharacterOnboardingHeroStrip({
         </p>
       </AtelierPageVisualHero>
 
-      <div className="grid gap-3 rounded-2xl border border-line bg-card p-3 sm:p-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-xs font-bold text-fg">
-            {bt("공간 아트 스타일 6종 빠른 전환", "Quick switch across 6 space art styles")}
-          </span>
-          <span className="text-xs text-fg-3">
-            {bt(selectedStyleMeta.architectureKo, selectedStyleMeta.architectureEn)}
-          </span>
-        </div>
+      <PageExtra>
+        <div className="grid gap-3 rounded-2xl border border-line bg-card p-3 sm:p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-xs font-bold text-fg">
+              {bt("공간 아트 스타일 6종 빠른 전환", "Quick switch across 6 space art styles")}
+            </span>
+            <span className="text-xs text-fg-3">
+              {bt(selectedStyleMeta.architectureKo, selectedStyleMeta.architectureEn)}
+            </span>
+          </div>
 
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-          {STUDIO_VIRTUAL_ART_STYLES.map((style) => {
-            const active = style.key === artStyle;
-            return (
-              <button
-                key={style.key}
-                type="button"
-                data-testid={`onboarding-art-style-${style.key}`}
-                aria-pressed={active}
-                onClick={() => onSelectStyle(style.key)}
-                className={`flex min-h-11 flex-col justify-center rounded-xl border px-3 py-2 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
-                  active
-                    ? "border-accent bg-accent-soft/45 text-fg"
-                    : "border-line bg-panel text-fg-2 hover:border-accent/45 hover:text-fg"
-                }`}
-              >
-                <strong className="truncate text-xs font-bold text-fg">
-                  {bt(style.labelKo, style.labelEn)}
-                </strong>
-                <span className="mt-0.5 truncate text-xs text-fg-3">
-                  {bt(style.architectureKo, style.architectureEn)}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line/70 pt-2.5">
-          <div className="flex flex-wrap items-center gap-2">
-            {ONBOARDING_SOUND_OPTIONS.map((option) => {
-              const playing = activeSoundId === option.id;
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+            {STUDIO_VIRTUAL_ART_STYLES.map((style) => {
+              const active = style.key === artStyle;
               return (
                 <button
-                  key={option.id}
+                  key={style.key}
                   type="button"
-                  data-testid={`onboarding-audio-toggle-${option.id}`}
-                  aria-pressed={playing}
-                  onClick={() => setActiveSoundId(playing ? null : option.id)}
-                  className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-panel px-3 py-1.5 text-xs font-semibold text-fg transition-colors hover:border-accent/55 hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                  data-testid={`onboarding-art-style-${style.key}`}
+                  aria-pressed={active}
+                  onClick={() => onSelectStyle(style.key)}
+                  className={`flex min-h-11 flex-col justify-center rounded-xl border px-3 py-2 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+                    active
+                      ? "border-accent bg-accent-soft/45 text-fg"
+                      : "border-line bg-panel text-fg-2 hover:border-accent/45 hover:text-fg"
+                  }`}
                 >
-                  {playing ? <Pause size={14} aria-hidden="true" /> : <Volume2 size={14} aria-hidden="true" />}
-                  <span>
-                    {playing
-                      ? bt(`${option.labelKo} 닫기`, `Hide ${option.labelEn}`)
-                      : bt(`${option.labelKo} 듣기`, `Listen: ${option.labelEn}`)}
+                  <strong className="truncate text-xs font-bold text-fg">
+                    {bt(style.labelKo, style.labelEn)}
+                  </strong>
+                  <span className="mt-0.5 truncate text-xs text-fg-3">
+                    {bt(style.architectureKo, style.architectureEn)}
                   </span>
                 </button>
               );
             })}
           </div>
-          <AudioSpectrumMeter
-            active={activeSound !== null}
-            bpm={activeSound?.bpm ?? 82}
-            bars={7}
-            mode={activeSound?.mode ?? "ost"}
-            size="compact"
-          />
-        </div>
 
-        {activeSound ? (
-          <div className="rounded-xl border border-accent/40 bg-panel p-2.5">
-            <audio
-              key={`${activeSound.id}-${isKo ? "ko" : "en"}`}
-              data-testid="onboarding-audition-audio"
-              controls
-              preload="none"
-              src={isKo ? activeSound.srcKo : activeSound.srcEn}
-              aria-label={bt(`${activeSound.labelKo} 오디오`, `${activeSound.labelEn} audio`)}
-              className="w-full"
-            >
-              <track
-                kind="captions"
-                src={buildCaptionDataUrl(
-                  bt(activeSound.labelKo, activeSound.labelEn),
-                  bt(selectedStyleMeta.labelKo, selectedStyleMeta.labelEn),
-                )}
-                srcLang={isKo ? "ko" : "en"}
-                label={bt("입장 오디오 자막", "Entry audio captions")}
-                default
-              />
-            </audio>
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line/70 pt-2.5">
+            <div className="flex flex-wrap items-center gap-2">
+              {ONBOARDING_SOUND_OPTIONS.map((option) => {
+                const playing = activeSoundId === option.id;
+                return (
+                  <button
+                    key={option.id}
+                    type="button"
+                    data-testid={`onboarding-audio-toggle-${option.id}`}
+                    aria-pressed={playing}
+                    onClick={() => setActiveSoundId(playing ? null : option.id)}
+                    className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-panel px-3 py-1.5 text-xs font-semibold text-fg transition-colors hover:border-accent/55 hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                  >
+                    {playing ? <Pause size={14} aria-hidden="true" /> : <Volume2 size={14} aria-hidden="true" />}
+                    <span>
+                      {playing
+                        ? bt(`${option.labelKo} 닫기`, `Hide ${option.labelEn}`)
+                        : bt(`${option.labelKo} 듣기`, `Listen: ${option.labelEn}`)}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+            <AudioSpectrumMeter
+              active={activeSound !== null}
+              bpm={activeSound?.bpm ?? 82}
+              bars={7}
+              mode={activeSound?.mode ?? "ost"}
+              size="compact"
+            />
           </div>
-        ) : null}
-      </div>
+
+          {activeSound ? (
+            <div className="rounded-xl border border-accent/40 bg-panel p-2.5">
+              <audio
+                key={`${activeSound.id}-${isKo ? "ko" : "en"}`}
+                data-testid="onboarding-audition-audio"
+                controls
+                preload="none"
+                src={isKo ? activeSound.srcKo : activeSound.srcEn}
+                aria-label={bt(`${activeSound.labelKo} 오디오`, `${activeSound.labelEn} audio`)}
+                className="w-full"
+              >
+                <track
+                  kind="captions"
+                  src={buildCaptionDataUrl(
+                    bt(activeSound.labelKo, activeSound.labelEn),
+                    bt(selectedStyleMeta.labelKo, selectedStyleMeta.labelEn),
+                  )}
+                  srcLang={isKo ? "ko" : "en"}
+                  label={bt("입장 오디오 자막", "Entry audio captions")}
+                  default
+                />
+              </audio>
+            </div>
+          ) : null}
+        </div>
+      </PageExtra>
     </section>
   );
 }

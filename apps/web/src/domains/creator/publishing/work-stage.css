@@ -1,0 +1,23 @@
+/* 작품 감상. 휴대폰은 제목 한 줄 아래 바로 원고, 넓은 화면은 원고 옆에 제목과 할 일이 따라온다. */
+.work-stage { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem 2.5rem; }
+.work-stage__head { display: grid; gap: 0.25rem; min-inline-size: 0; }
+.work-stage__bar { display: flex; align-items: center; gap: 0.5rem; }
+.work-stage__bar .scene-head__more { margin: 0 0 0 auto; }
+.work-stage__back { display: grid; place-items: center; flex: none; inline-size: 2.75rem; block-size: 2.75rem; margin-inline-start: -0.625rem; border-radius: 999px; color: var(--color-fg-2); }
+.work-stage__back:focus-visible { outline: 3px solid var(--color-accent); outline-offset: -2px; }
+.work-stage .work-stage__title.scene-head__title { min-inline-size: 0; font-size: clamp(1.25rem, 5.4vw, 1.75rem); line-height: 1.25; overflow-wrap: anywhere; }
+.work-stage__byline { display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.75rem; color: var(--color-fg-2); font-size: 0.875rem; }
+.work-stage__byline > a { display: inline-flex; align-items: center; gap: 0.25rem; min-block-size: 2.75rem; }
+.work-stage__byline > a:hover { color: var(--color-fg); text-decoration: underline; text-underline-offset: 4px; }
+.work-stage__art { position: relative; min-inline-size: 0; }
+.work-stage__do { display: flex; align-items: center; gap: 0.625rem; }
+.work-stage__do > .scene-action { flex: 1 1 auto; min-block-size: 3.5rem; }
+
+@media (min-width: 64rem) {
+  .work-stage { grid-template: "art head" auto "art do" 1fr / minmax(0, 1.6fr) minmax(18rem, 1fr); }
+  .work-stage__art { grid-area: art; }
+  .work-stage__head { grid-area: head; align-self: start; }
+  .work-stage__do { grid-area: do; align-self: start; position: sticky; inset-block-start: 6rem; }
+  .work-stage .work-stage__title.scene-head__title { font-size: 2rem; }
+  .work-stage__do > .scene-action { flex: 0 1 16rem; }
+}

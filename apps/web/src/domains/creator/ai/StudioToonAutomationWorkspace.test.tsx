@@ -134,6 +134,9 @@ describe("StudioToonAutomationWorkspace", () => {
     expect([1, 2, 3, 4, 5, 6].filter(number => cutCheckbox(number).checked)).toEqual([1, 2]);
     fireEvent.click(screen.getByRole("button", { name: "사용량·포인트" }));
     fireEvent.click(screen.getByRole("button", { name: "선택 컷 생성 작업 열기" }));
+    // 컷 계획과 견적을 먼저 보여 주고, 확인한 뒤에만 생성을 시작한다.
+    expect(onGenerateScenes).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "바로 생성" }));
 
     expect(onOpenUsage).toHaveBeenCalledTimes(1);
     expect(onGenerateScenes).toHaveBeenCalledWith(expect.objectContaining({

@@ -1,6 +1,4 @@
 // @vitest-environment jsdom
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -20,7 +18,6 @@ import {
 import { MarketBrowsePage } from "../pages/MarketBrowsePage";
 import { MarketHomePage } from "../pages/MarketHomePage";
 
-import { MarketBeginnerStarterBar } from "./MarketBeginnerStarterBar";
 import { MarketHomeSearch } from "./MarketHomeSearch";
 import { MarketProductionFitBadge } from "./MarketProductionFitBadge";
 import { MarketResourceCard } from "./MarketResourceCard";
@@ -204,13 +201,6 @@ describe("소재 마켓 Zero-Violet · 절차적 커버 · 직관적 필터 · �
     expect(choices.filter((item) => item.getAttribute("aria-checked") === "true").map((item) => item.textContent)).toEqual(["전체"]);
     fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "No-AI" }));
     expect(within(screen.getByTestId("market-active-marks")).getByRole("button", { name: "No-AI 해제" })).toBeTruthy();
-
-    const starterSource = readFileSync(
-      resolve(process.cwd(), "apps/web/src/domains/market/components/MarketBeginnerStarterBar.tsx"),
-      "utf8",
-    );
-    expect(starterSource).not.toContain("Sparkles");
-    expect(MarketBeginnerStarterBar).toBeTypeOf("function");
   });
 
   it("MarketProductionFitBadge와 MarketResourceCard는 영문 manifest 노출 0건·내부 중복 점 제거·최대 2배지를 보장한다", async () => {

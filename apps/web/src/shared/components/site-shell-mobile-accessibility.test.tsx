@@ -90,6 +90,9 @@ function fullMenuTrigger(): HTMLElement {
 }
 
 async function menuDestination(dialog: HTMLElement, href: string, name: string): Promise<HTMLElement> {
+  // 앞서 연 묶음 안이라면 첫 화면으로 돌아와 찾는다.
+  const back = dialog.querySelector<HTMLElement>("[data-menu-group]:not([hidden]) [data-site-menu-back]");
+  if (back) fireEvent.click(back);
   const search = await within(dialog).findByRole("searchbox");
   let destination = dialog.querySelector<HTMLAnchorElement>(`a[href="${href}"]`);
   if (!destination) {
@@ -97,12 +100,12 @@ async function menuDestination(dialog: HTMLElement, href: string, name: string):
     destination = dialog.querySelector<HTMLAnchorElement>(`a[href="${href}"]`);
   }
   if (!destination) throw new Error(`전체 메뉴 목적지가 없습니다: ${href}`);
-  const group = destination.closest("details");
-  if (group && !group.open) {
-    const summary = group.querySelector("summary");
-    if (!summary) throw new Error(`전체 메뉴 그룹 진입점이 없습니다: ${href}`);
-    fireEvent.click(summary);
-    expect(group.open).toBe(true);
+  const group = destination.closest<HTMLElement>("[data-menu-group]");
+  if (group?.hidden) {
+    const opener = dialog.querySelector<HTMLElement>(`[data-menu-opener="${group.dataset.menuGroup}"] button`);
+    if (!opener) throw new Error(`전체 메뉴 그룹 진입점이 없습니다: ${href}`);
+    fireEvent.click(opener);
+    expect(group.hidden).toBe(false);
   }
   const matched = within(dialog)
     .getAllByRole("link", { name })
@@ -157,13 +160,15 @@ describe("mobile site shell accessibility", () => {
     expect(pageAction.getAttribute("aria-hidden")).toBe("true");
 
     const dialogLinks = within(dialog).getAllByRole("link");
+    const firstLink = dialogLinks[0];
     const lastLink = dialogLinks.at(-1);
+    expect(firstLink.getAttribute("href")).toBe("/help");
     expect(lastLink).toBeDefined();
     lastLink?.focus();
     fireEvent.keyDown(document, { key: "Tab" });
-    expect(document.activeElement).toBe(close);
+    expect(document.activeElement).toBe(firstLink);
 
-    close.focus();
+    firstLink.focus();
     fireEvent.keyDown(document, { key: "Tab", shiftKey: true });
     expect(document.activeElement).toBe(lastLink);
 
@@ -176,6 +181,9 @@ describe("mobile site shell accessibility", () => {
     expect(backdrop?.tagName).toBe("DIV");
     expect(backdrop?.getAttribute("aria-hidden")).toBe("true");
 
+    // 묶음 안에서 누른 Esc는 첫 화면으로 돌아가고, 한 번 더 누르면 닫힌다.
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.getByRole("dialog", { name: "전체 메뉴" })).toBe(dialog);
     fireEvent.keyDown(document, { key: "Escape" });
     await waitFor(() => expect(screen.queryByRole("dialog", { name: "전체 메뉴" })).toBeNull());
     await waitFor(() => expect(document.activeElement).toBe(trigger));

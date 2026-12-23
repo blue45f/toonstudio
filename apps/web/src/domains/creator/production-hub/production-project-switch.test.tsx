@@ -156,6 +156,10 @@ function deferred<T>() {
 function view(project: ProductionProjectAggregate, isDemo = false) {
   return <MemoryRouter><ProductionTeamSurface aggregate={project} access={owner} isDemo={isDemo} /></MemoryRouter>;
 }
+/** 연결 설정은 한 줄을 눌러 연 판 안에 있다. */
+function openIntegrations() {
+  fireEvent.click(screen.getByRole("button", { name: /^다른 서비스 연결/u }));
+}
 const field = (name: string) => screen.getByLabelText<HTMLInputElement>(name).value;
 
 beforeEach(() => {
@@ -168,6 +172,7 @@ afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 describe("프로젝트 전환에서 외부 연동 상태를 격리한다", () => {
   it("샘플에서 실제 프로젝트로 전환할 때 입력과 청구 금액을 초기화한다", async () => {
     const mounted = render(view(aggregate, true));
+    openIntegrations();
     await screen.findByText("일정 · Google Calendar");
     fireEvent.change(screen.getByLabelText("받는 사람"), { target: { value: "prior@example.test" } });
     fireEvent.change(screen.getByLabelText("메시지"), { target: { value: "이전 프로젝트 전용 메시지" } });
@@ -186,6 +191,7 @@ describe("프로젝트 전환에서 외부 연동 상태를 격리한다", () =>
     api.capabilities.mockResolvedValue(capabilities({ payments: { tossConfigured: true, mode: "test" } }));
     api.toss.mockResolvedValue({});
     const mounted = render(view(aggregate, true));
+    openIntegrations();
     await screen.findByText("일정 · Google Calendar");
     mounted.rerender(view(realProject));
     await screen.findByText("일정 · Google Calendar");
@@ -199,6 +205,7 @@ describe("프로젝트 전환에서 외부 연동 상태를 격리한다", () =>
   it("실제 프로젝트 사이의 반복 전환도 이전 입력을 되살리지 않는다", async () => {
     const anotherReal = { ...realProject, projectId: "synthetic-second-real", title: "다른 합성 실제 프로젝트" };
     const mounted = render(view(realProject));
+    openIntegrations();
     await screen.findByText("일정 · Google Calendar");
     fireEvent.change(screen.getByLabelText("받는 사람"), { target: { value: "first@example.test" } });
     mounted.rerender(view(anotherReal));
@@ -213,6 +220,7 @@ describe("프로젝트 전환에서 외부 연동 상태를 격리한다", () =>
   it("새 프로젝트 조회가 실패하면 이전 프로젝트의 외부 연동 권한을 사용하지 않는다", async () => {
     api.capabilities.mockResolvedValueOnce(capabilities({ drive: { googleConnected: true, googleApiConfigured: true }, payments: { tossConfigured: true, mode: "test" } }));
     const mounted = render(view(aggregate, true));
+    openIntegrations();
     await screen.findByText("일정 · Google Calendar");
     expect(screen.getByRole<HTMLButtonElement>("button", { name: "Google Drive에 저장" }).disabled).toBe(false);
     api.capabilities.mockRejectedValueOnce(new Error("합성 권한 조회 실패"));
@@ -228,6 +236,7 @@ describe("프로젝트 전환에서 외부 연동 상태를 격리한다", () =>
     const oldCalendar = deferred<{ events: ReturnType<typeof event>[] }>();
     api.calendar.mockReturnValueOnce(oldCalendar.promise).mockResolvedValueOnce({ events: [event("새 샘플 일정")] });
     const mounted = render(view(realProject));
+    openIntegrations();
     mounted.rerender(view(aggregate, true));
     await screen.findByText("새 샘플 일정");
     await act(async () => { oldCalendar.resolve({ events: [event("이전 실제 일정")] }); });
@@ -243,6 +252,7 @@ describe("프로젝트 전환에서 외부 연동 상태를 격리한다", () =>
     api.calendar.mockResolvedValueOnce({ events: [] }).mockReturnValueOnce(refreshCalendar.promise).mockResolvedValueOnce({ events: [event("새 샘플 일정")] });
     api.disconnectGoogle.mockResolvedValue({});
     const mounted = render(view(realProject));
+    openIntegrations();
     await screen.findByText("일정 · Google Calendar");
     fireEvent.click(screen.getByRole("button", { name: "연결 해제" }));
     await waitFor(() => expect(api.calendar).toHaveBeenCalledTimes(2));
@@ -259,6 +269,7 @@ describe("프로젝트 전환에서 외부 연동 상태를 격리한다", () =>
     api.capabilities.mockResolvedValue(capabilities({ email: { googleConnected: true, gmailApiConfigured: true } }));
     api.gmail.mockReturnValueOnce(pendingDraft.promise);
     const mounted = render(view(realProject));
+    openIntegrations();
     await screen.findByText("일정 · Google Calendar");
     fireEvent.change(screen.getByLabelText("받는 사람"), { target: { value: "synthetic@example.test" } });
     fireEvent.click(screen.getByRole("button", { name: "Gmail 초안 만들기" }));
@@ -272,6 +283,7 @@ describe("프로젝트 전환에서 외부 연동 상태를 격리한다", () =>
 
   it("같은 sample-project 식별자라도 명시적 샘플 모드가 바뀌면 입력을 초기화한다", async () => {
     const mounted = render(view(aggregate, true));
+    openIntegrations();
     await screen.findByText("일정 · Google Calendar");
     fireEvent.change(screen.getByLabelText("받는 사람"), { target: { value: "prior@example.test" } });
     mounted.rerender(view(aggregate, false));
@@ -281,6 +293,7 @@ describe("프로젝트 전환에서 외부 연동 상태를 격리한다", () =>
 
   it("실제 프로젝트에 isDemo가 잘못 전달돼도 같은 프로젝트 입력을 버리지 않는다", async () => {
     const mounted = render(view(realProject, false));
+    openIntegrations();
     await screen.findByText("일정 · Google Calendar");
     fireEvent.change(screen.getByLabelText("받는 사람"), { target: { value: "preserved@example.test" } });
     mounted.rerender(view(realProject, true));

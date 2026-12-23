@@ -10,8 +10,6 @@ import { HOME_SCENE_STAGE_BUDGET, buildHomeSceneStage, checkHomeSceneStage, writ
 const { afterEach, describe, it } = process.env.VITEST ? await import("vitest") : await import("node:test");
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
-const FIRST = "apps/web/src/domains/marketing/home-scene-reel/stage/home-scene-stage-first.generated.ts";
-const LATE = "apps/web/src/domains/marketing/home-scene-reel/stage/home-scene-stage-late.generated.ts";
 const START_CARDS = HOME_START_PATHS.flatMap(({ art }) => Object.values(manuscriptCardArt(art))).map((url) => "apps/web/public" + url);
 const FINALE = [
   "apps/web/public/brand/home/finale-tall.svg",
@@ -37,21 +35,19 @@ function generateStage() {
   return root;
 }
 
-describe("홈 원고 무대 생성기", () => {
-  it("실제 생성 명령이 쓰는 열 파일이 --check와 바이트 예산을 통과한다", () => {
+describe("홈 원고 카드 생성기", () => {
+  it("실제 생성 명령이 쓰는 여덟 파일이 --check와 바이트 예산을 통과한다", () => {
     const result = checkHomeSceneStage(generateStage());
     assert.deepEqual(result.problems, []);
-    assert.deepEqual([...result.files.keys()].sort(), [FIRST, LATE, ...START_CARDS, ...FINALE].sort());
-    assert.equal(result.sizes.length, 4);
-    for (const size of result.sizes) assert.ok(size <= HOME_SCENE_STAGE_BUDGET.scene);
-    assert.ok(result.scenesGzip <= HOME_SCENE_STAGE_BUDGET.scenesGzip);
+    assert.deepEqual([...result.files.keys()].sort(), [...START_CARDS, ...FINALE].sort());
+    for (const body of result.files.values()) assert.ok(Buffer.byteLength(body) <= HOME_SCENE_STAGE_BUDGET.card);
   });
 
-  it("저장소의 두 청크와 시작 카드가 생성기와 같고 빌드가 만드는 마무리 그림은 두 판이 함께 있다", () => {
+  it("저장소의 시작 카드가 생성기와 같고 빌드가 만드는 마무리 그림은 두 판이 함께 있다", () => {
     const { files } = buildHomeSceneStage();
     const finaleOnDisk = FINALE.filter((path) => existsSync(join(ROOT, path)));
     assert.ok([0, 2].includes(finaleOnDisk.length));
-    for (const path of [FIRST, LATE, ...START_CARDS, ...finaleOnDisk]) {
+    for (const path of [...START_CARDS, ...finaleOnDisk]) {
       assert.equal(readFileSync(join(ROOT, path), "utf8"), files.get(path), path);
     }
   });
@@ -71,28 +67,7 @@ describe("홈 원고 무대 생성기", () => {
     for (const [path, body] of first) assert.equal(second.get(path), body, path);
   });
 
-  it("홈 첫 청크에는 책상과 1장면만, 2~4장면은 늦은 청크에만 들어간다", () => {
-    const files = buildHomeSceneStage().files;
-    const first = files.get(FIRST) ?? "";
-    const late = files.get(LATE) ?? "";
-    assert.ok(first.includes("HOME_STAGE_DESK_INNER"));
-    assert.ok(first.includes("HOME_STAGE_DRAW_INNER"));
-    assert.ok(!first.includes("여기야"));
-    // 1장면 끝 그림은 위 칸의 말풍선 하나와 손글씨 대사 한 줄로 "웹툰 원고"로 읽힌다.
-    assert.ok(first.includes("좋아, 간다!"));
-    assert.match(late, /panel:[\s\S]*story:[\s\S]*finish:/u);
-    // 무대 마크업은 저장소 토큰만 쓴다. 원시 색·보라는 없다.
-    for (const body of [first, late]) {
-      assert.doesNotMatch(body, /oklch\(|#[0-9a-fA-F]{3,8}\b|\brgba?\(|\bhsla?\(/u);
-      assert.doesNotMatch(body, /https?:\/\//u);
-    }
-    // 히어로는 이 늦은 청크를 동적 import로만 부른다.
-    const stage = readFileSync(join(ROOT, "apps/web/src/domains/marketing/home-scene-reel/HomeSceneStage.tsx"), "utf8");
-    assert.ok(stage.includes('import("./stage/home-scene-stage-late.generated")'));
-    assert.doesNotMatch(stage, /^import[^\n]*home-scene-stage-late/mu);
-  });
-
-  it("시작 카드 여섯 장과 마무리 밴드 그림 두 장은 정적 파일이고 테마 변수 없이 무대와 같은 고정색을 박는다", () => {
+  it("시작 카드 여섯 장과 마무리 밴드 그림 두 장은 정적 파일이고 테마 변수 없이 고정색을 박는다", () => {
     const root = generateStage();
     const cards = [...buildHomeSceneStage().files.keys()].filter((path) => path.endsWith(".svg"));
     assert.deepEqual(
@@ -105,7 +80,6 @@ describe("홈 원고 무대 생성기", () => {
       ["finale-tall.svg", "finale-wide.svg"],
     );
     assert.equal(cards.length, 8);
-    const tokens = readFileSync(join(ROOT, "apps/web/src/domains/marketing/reference-creator-dashboard.css"), "utf8");
     for (const path of cards) {
       assert.equal(existsSync(join(root, path)), true, path);
       const svg = readFileSync(join(root, path), "utf8");
@@ -116,12 +90,10 @@ describe("홈 원고 무대 생성기", () => {
       assert.doesNotMatch(svg, /https?:\/\/(?!www\.w3\.org)/u);
     }
     // 시작 카드는 로그인·가입·소개 화면도 같은 파일을 쓰고, 마무리 그림은 영어 홈에도 나온다. 정적 판이라 언어를 바꿀 수 없으니
-    // 한글 대사를 굽지 않는다(무대는 화면 언어로 대사를 넣는다). 마무리 그림은 시작 카드의 "여기야!" 컷을 되풀이하지 않는다.
+    // 한글 대사를 굽지 않는다. 마무리 그림은 시작 카드의 "여기야!" 컷을 되풀이하지 않는다.
     for (const path of cards.filter((card) => /\/(start|finale)-(wide|tall)\.svg$/u.test(card))) {
       assert.doesNotMatch(readFileSync(join(root, path), "utf8"), /[가-힣]/u, path);
     }
-    assert.ok(tokens.includes("--home-stage-paper: oklch(0.955 0.012 85);"));
-    assert.ok(tokens.includes("--home-stage-ink: oklch(0.17 0.01 60);"));
   });
 
   it("예전 AI 영상 자산과 그 생성 스크립트는 되살리지 않는다", () => {

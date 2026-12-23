@@ -201,14 +201,16 @@ describe("StudioVirtualSpaceEntryLobby 배경과 첫 화면 순서", () => {
 });
 
 describe("캐릭터 온보딩 variant", () => {
-  it("무대에 배경 그림 없이 준비 상태와 무대 칩을 보여 준다", () => {
+  it("장면 머리 하나로 시작하고 준비 상태와 안내는 귀퉁이 단추에 담는다", () => {
     const props = { returning: false, projectName: "나의 창작 홈", onAvatarIndex: vi.fn(), onNickname: vi.fn(), onEnter: vi.fn() } as const;
     const view = render(<MemoryRouter><StudioVirtualSpaceEntryLobby variant="character-onboarding" avatarIndex={-1} nickname="" {...props} /></MemoryRouter>);
-    const stage = screen.getByRole("region", { name: "입장 미리보기" });
+    expect(screen.getAllByRole("heading", { level: 1 }).map((heading) => heading.textContent)).toEqual(["내 캐릭터"]);
     // 온보딩 무대에 깔던 생성형 일러스트(/images/onboarding-character-stage.webp)를 걷었다.
     expect(document.querySelector('img[src*="/images/"]')).toBeNull();
     expect(document.querySelector(".space-lobby__scene")).toBeNull();
-    expect(within(stage).getByText("나중에도 언제든 변경 가능")).toBeTruthy();
+    const extras = document.querySelector<HTMLElement>(".page-extras__panel")!;
+    expect(within(extras).getByText("나중에도 언제든 변경 가능")).toBeTruthy();
+    expect(within(extras).getByText("입장 전 조작법 미리보기")).toBeTruthy();
     const steps = screen.getByRole("list", { name: "시작 준비 상태" });
     expect(within(steps).getByText("아직 입력 전")).toBeTruthy();
     expect(within(steps).getByText("아직 선택 전")).toBeTruthy();
@@ -218,6 +220,38 @@ describe("캐릭터 온보딩 variant", () => {
     expect(within(steps).getByText("희준 작가")).toBeTruthy();
     expect(within(steps).getByText("바로 시작할 수 있어요")).toBeTruthy();
     expect(steps.querySelectorAll("li[data-done]")).toHaveLength(3);
+  });
+
+  it("목록에서 가리키거나 초점을 둔 캐릭터를 무대에 먼저 세우고, 누르기 전에는 고르지 않는다", () => {
+    const onAvatarIndex = vi.fn();
+    render(<MemoryRouter><StudioVirtualSpaceEntryLobby variant="character-onboarding" avatarIndex={-1} nickname="" returning={false}
+      projectName="나의 창작 홈" onAvatarIndex={onAvatarIndex} onNickname={vi.fn()} onEnter={vi.fn()} /></MemoryRouter>);
+    const pictureIn = (root: Element) => {
+      const picture = root.querySelector("[data-character-sheet], img");
+      return picture?.getAttribute("data-character-sheet") ?? picture?.getAttribute("src");
+    };
+    const stage = document.querySelector(".space-lobby__avatar")!;
+    const waiting = () => stage.querySelector(".space-lobby__cast");
+    const [first, second] = [...document.querySelectorAll<HTMLButtonElement>(".studio-vspace-character-picker__item")]
+      .filter((button) => pictureIn(button));
+    expect(pictureIn(first!)).not.toBe(pictureIn(second!));
+    expect(waiting()).not.toBeNull();
+
+    fireEvent.pointerEnter(second!);
+    expect(waiting()).toBeNull();
+    expect(pictureIn(stage)).toBe(pictureIn(second!));
+    fireEvent.pointerLeave(second!);
+    expect(waiting()).not.toBeNull();
+
+    fireEvent.focus(first!);
+    expect(waiting()).toBeNull();
+    expect(pictureIn(stage)).toBe(pictureIn(first!));
+    fireEvent.blur(first!);
+    expect(waiting()).not.toBeNull();
+    expect(onAvatarIndex).not.toHaveBeenCalled();
+
+    fireEvent.click(second!);
+    expect(onAvatarIndex).toHaveBeenCalledTimes(1);
   });
 
   it("일반 입장 variant는 단계 표시 없이 그린다", () => {

@@ -11,7 +11,7 @@
  */
 import { useEffect, useState } from "react";
 
-import { ResourcePreSearchFallback } from "./ResourcePreSearchFallback";
+import { ResourceExampleQueries, ResourcePreSearchFallback } from "./ResourcePreSearchFallback";
 import { resourceUsageLabel } from "./resource-usage";
 import {
   POLYHAVEN_CATEGORIES,
@@ -154,21 +154,18 @@ export function PolyHavenCategoryGuide({ onRunSearch }: { onRunSearch: (q: strin
   }
   return (
     <div className="space-y-6 py-2 text-left">
-      <div>
-        <h3 className="text-base font-bold">검색 전에 둘러보기</h3>
-        <p className="mt-1 text-sm leading-6 text-fg-2">종류별로 많이 내려받은 실제 자료예요. 타일을 누르면 같은 종류 검색을 바로 실행해요.</p>
-      </div>
+      <ResourceExampleQueries provider="polyhaven" onRunSearch={onRunSearch} />
       {POLYHAVEN_CATEGORIES.map((category) => {
         const state = states[category.kind];
         if (state.phase === "unavailable") return null;
         return (
           <section key={category.kind} aria-label={`${POLYHAVEN_KIND_LABELS[category.kind]} 대표 자료`}>
             <div className="mb-3 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-              <h4 className="inline-flex items-center gap-1.5 text-sm font-bold">
+              <h3 className="m-0 inline-flex items-center gap-1.5 text-sm font-bold">
                 <CategoryKindGlyph kind={category.kind} />
                 <span>{POLYHAVEN_KIND_LABELS[category.kind]}</span>
-              </h4>
-              <p className="text-xs text-fg-2">{category.blurb}</p>
+              </h3>
+              <p className="sr-only">{category.blurb}</p>
             </div>
             {state.phase === "loading"
               ? <CategoryRowSkeleton category={category} />

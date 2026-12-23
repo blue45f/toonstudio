@@ -62,7 +62,7 @@ export function EngineeringHubStart({ className }: { readonly className?: string
 
   return (
     <section className={className} aria-labelledby="engineering-start-title">
-      <h2 id="engineering-start-title" className="mt-2 text-balance text-2xl font-bold tracking-tight text-fg sm:text-3xl">
+      <h2 id="engineering-start-title" className="text-lg font-bold text-fg">
         {bi("처음이라면 여기서 시작: 구조와 재료", "New here? Start with the structure and the materials")}
       </h2>
       <p className="mt-2 max-w-3xl text-sm leading-6 text-fg-2">
@@ -124,13 +124,13 @@ function RouteStepRow({ step }: { readonly step: ReadingRouteStep }) {
     <li>
       <Link
         href={readingStepHref(step)}
-        className="group flex min-h-11 items-start gap-3 rounded-2xl bg-raised/60 p-3 transition-colors hover:bg-[var(--spectrum-pigment-3d-soft)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        className="group flex min-h-11 items-start gap-3 rounded-2xl bg-raised/60 p-3 transition-colors hover:bg-[var(--color-accent-soft)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
       >
-        <span className="grid size-8 shrink-0 place-items-center rounded-xl bg-card/85 text-fg-3 transition-colors group-hover:text-[var(--spectrum-pigment-3d)]">
+        <span className="grid size-8 shrink-0 place-items-center rounded-xl bg-card/85 text-fg-3 transition-colors group-hover:text-[var(--color-accent)]">
           <Icon size={16} aria-hidden="true" />
         </span>
         <span className="grid min-w-0 gap-0.5">
-          <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-bold text-fg transition-colors group-hover:text-[var(--spectrum-pigment-3d)]">
+          <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-bold text-fg transition-colors group-hover:text-[var(--color-accent)]">
             {stepLabelText(step)}
             {step.optional ? (
               <span className="rounded-full bg-card/85 px-2 py-0.5 text-xs font-bold text-fg-2">{bi("필요할 때", "As needed")}</span>
@@ -180,7 +180,7 @@ function RouteCard({ route, index }: { readonly route: ReadingRoute; readonly in
         {first ? (
           <Link
             href={readingStepHref(first)}
-            className="mt-auto inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-sm font-bold text-on-accent transition-colors hover:bg-accent-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
+            className="mt-auto inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-line-strong bg-card px-4 py-2.5 text-sm font-bold text-fg transition-colors hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
           >
             {formatI18nTemplate(String(bi("{value0}에서 시작", "Start with {value0}")), { value0: stepLabelText(first) })}
             <ArrowRight size={15} aria-hidden="true" />
@@ -197,7 +197,7 @@ export function EngineeringReadingRoutes({ className }: { readonly className?: s
 
   return (
     <section className={className} aria-labelledby="engineering-routes-title">
-      <h2 id="engineering-routes-title" className="mt-2 text-balance text-2xl font-bold tracking-tight text-fg sm:text-3xl">
+      <h2 id="engineering-routes-title" className="text-lg font-bold text-fg">
         {bi("시간과 목적에 맞는 길 고르기", "Pick the route that fits your time and goal")}
       </h2>
       <p className="mt-2 max-w-3xl text-sm leading-6 text-fg-2">
@@ -223,7 +223,7 @@ export function EngineeringReadingFlow({ className }: { readonly className?: str
 
   return (
     <section className={className} aria-labelledby="engineering-flow-title">
-      <h2 id="engineering-flow-title" className="mt-2 text-balance text-2xl font-bold tracking-tight text-fg sm:text-3xl">
+      <h2 id="engineering-flow-title" className="text-lg font-bold text-fg">
         {bi("한 장으로 보는 읽는 순서", "The reading order at a glance")}
       </h2>
       <p className="mt-2 max-w-3xl text-sm leading-6 text-fg-2">
@@ -232,7 +232,7 @@ export function EngineeringReadingFlow({ className }: { readonly className?: str
           "Big picture → evidence (steps 1–4) → talk (step 5), with dashed links to on-demand reference tools.",
         )}
       </p>
-      <div className="mt-5 rounded-4xl border border-line/70 bg-panel/65 p-4 shadow-sm sm:p-6">
+      <div className="mt-4">
         <EngineeringDiagramFrame diagram={ENGINEERING_READING_FLOW_DIAGRAM} />
       </div>
     </section>

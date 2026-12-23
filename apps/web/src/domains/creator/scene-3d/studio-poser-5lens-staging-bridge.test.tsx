@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import type { ReactNode } from "react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -43,10 +44,12 @@ vi.mock("./StudioMannequinPoserPanel", () => ({
     applyBodyRef,
     externalCameraRequest,
     externalSolverRequest,
+    pageChrome,
   }: {
     applyBodyRef: { current: typeof applyBody };
     externalCameraRequest?: { readonly fovDeg: number; readonly nonce: number };
     externalSolverRequest?: { readonly solverId: string; readonly nonce: number };
+    pageChrome?: { readonly tools?: readonly { readonly id: string; readonly content: ReactNode }[] };
   }) => {
     applyBodyRef.current = applyBody;
     if (externalCameraRequest && externalCameraRequest.nonce > 0) {
@@ -62,6 +65,8 @@ vi.mock("./StudioMannequinPoserPanel", () => ({
         data-solver-id={externalSolverRequest?.solverId ?? ""}
       >
         <span data-testid="studio-poser-engine-status" data-engine-state="ready" />
+        {/* 콘티 컷은 포즈 화면 아래 도구 줄에서 열린다. 여기서는 그 도구를 연 상태로 둔다. */}
+        {pageChrome?.tools?.find((tool) => tool.id === "storyboard")?.content}
       </div>
     );
   },

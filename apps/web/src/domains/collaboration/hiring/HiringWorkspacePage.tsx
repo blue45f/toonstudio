@@ -81,7 +81,7 @@ export function HiringWorkspacePage() {
     <Container size="wide" className="py-8 sm:py-10">
       <TeamAreaNavigation />
       {/* 쪽 머리: 원고를 사이에 둔 작가와 갈매기, 제목, 할 일 하나(공개 구인). */}
-      <SceneHead scene="crew" size={narrow ? "strip" : "hero"} className="my-5" title={bt("인재·지원", "Talent")}
+      <SceneHead scene="seat" size={narrow ? "strip" : "hero"} className="my-5" title={bt("인재·지원", "Talent")}
         action={{ label: bt("공개 구인", "Open gigs"), icon: Megaphone, to: "/collaborate" }} />
       {actor ? <WorkspaceContent key={actor} actor={actor} /> : <CollabLogin />}
     </Container>

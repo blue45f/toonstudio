@@ -1,83 +1,33 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, render } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { readFileSync, statSync } from "node:fs";
 
-import { artworkSources, DESTINATION_ART } from "./site-art-direction";
 import { SiteCreationCompass } from "./SiteCreationCompass";
-import { PublicStoryHero } from "../public-story-hero";
-import { useTheme } from "@/shared/lib/theme";
 
 vi.mock("@/shared/lib/i18n", () => ({ useI18n: (selector: (state: { lang: string }) => unknown) => selector({ lang: "ko" }) }));
 vi.mock("@/domains/creator/project/workspace-route", () => ({
   isStudioRoutePathname: (path: string) => path === "/studio" || path.startsWith("/studio/"),
   shouldPreserveStudioRouteLifecycle: () => true,
 }));
-const originalTheme = useTheme.getState().resolvedTheme;
-// 기존 아트 계약은 기본 설정과 무관하게 유지되어야 한다. starlight는 SiteArtwork.test에서 검증한다.
-beforeEach(() => useTheme.setState({ resolvedTheme: "dark" }));
-afterEach(() => { cleanup(); vi.restoreAllMocks(); useTheme.setState({ resolvedTheme: originalTheme }); });
+afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
 describe("public creative art direction", () => {
   it("provides local responsive assets within a 160 KB per-derivative budget", () => {
-    for (const kind of new Set(Object.values(DESTINATION_ART))) {
-      expect(artworkSources(kind)).toContain("640w");
-      expect(artworkSources(kind)).toContain("1536w");
+    for (const kind of ["world", "process", "materials"]) {
       for (const width of [640, 960]) expect(statSync(`apps/web/public/brand/atelier-${kind}-${width}.webp`).size).toBeLessThan(160_000);
     }
   });
-  it("keeps artwork CSS inside the public frame, with reduced-motion and contrast rules", () => {
+  it("keeps artwork CSS inside the public frame, without motion and with contrast rules", () => {
     const css = readFileSync("apps/web/src/shared/components/site-experience/site-art-direction.css", "utf8");
     expect(css).toContain("[data-site-experience]");
     // 걷어 낸 '창작 연결' 띠·다음 작업 카드의 규칙이 다시 생기지 않는다.
     expect(css).not.toMatch(/site-creation-compass|site-next-steps/u);
-    expect(css).toContain("prefers-reduced-motion: reduce");
+    // 움직임을 켜는 선언이 하나도 없어야 한다. 멈추는 선언(animation-play-state)만 허용한다.
+    expect(css).not.toMatch(/(?:transition|animation)(?:-name|-duration)?\s*:|@keyframes/u);
     expect(css).toContain("forced-colors: active");
     expect(css).not.toMatch(/(?:^|\n)(?:body|html|:root)[\s{]/u);
-  });
-});
-
-describe("artwork study controls", () => {
-  const hero = () => render(<PublicStoryHero eyebrow="RESEARCH" title="관찰에서 시작하는 드로잉" description="나의 시선으로 장면을 관찰하세요." image="world" imageAlt="항구 도시를 그린 브랜드 콘셉트 아트" caption="세계와 장면 연구" />);
-  it("changes values and composition without replacing the actual artwork", () => {
-    const result = hero();
-    const image = screen.getByRole("img");
-    const src = image.getAttribute("src");
-    fireEvent.click(screen.getByRole("button", { name: "명암" }));
-    expect(result.container.querySelector('[data-artwork-view="values"]')).not.toBeNull();
-    expect(screen.getByRole("button", { name: "명암" }).getAttribute("aria-pressed")).toBe("true");
-    fireEvent.click(screen.getByRole("button", { name: "구도" }));
-    expect(result.container.querySelector('[data-artwork-view="composition"]')).not.toBeNull();
-    expect(screen.getByText(/삼분할 구도 가이드 예시/u)).not.toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "작품" }));
-    expect(image.getAttribute("src")).toBe(src);
-    expect(result.container.querySelector("video")).toBeNull();
-  });
-  it("방향키로 관찰 방식을 바꾸면 같은 원화에 맞는 안내가 나오고 브라우저 단축키는 유지한다", () => {
-    hero();
-    const artwork = screen.getByRole("img");
-    const art = screen.getByRole("button", { name: "작품" });
-    const values = screen.getByRole("button", { name: "명암" });
-    const grid = screen.getByRole("button", { name: "구도" });
-    art.focus();
-    fireEvent.keyDown(art, { key: "ArrowRight" });
-    expect(document.activeElement).toBe(values);
-    expect(screen.getByText(/밝고 어두운 덩어리/u)).not.toBeNull();
-    fireEvent.keyDown(values, { key: "End" });
-    expect(document.activeElement).toBe(grid);
-    expect(screen.getByText(/교차점과 인물/u).getAttribute("aria-live")).toBe("polite");
-    expect(fireEvent.keyDown(grid, { key: "ArrowLeft", altKey: true })).toBe(true);
-    expect(grid.getAttribute("aria-pressed")).toBe("true");
-    fireEvent.keyDown(grid, { key: "Home" });
-    expect(document.activeElement).toBe(art);
-    expect(screen.getByRole("img")).toBe(artwork);
-  });
-  it("keeps an h1 and the supplied image description for assistive technology", () => {
-    hero();
-    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
-    expect(screen.getByRole("img").getAttribute("alt")).toBe("항구 도시를 그린 브랜드 콘셉트 아트");
-    expect(screen.getByRole("group", { name: "작품 관찰 방식" })).not.toBeNull();
   });
 });
 

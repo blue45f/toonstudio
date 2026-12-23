@@ -1,28 +1,44 @@
 import { describe, expect, it } from "vitest";
 import type { ClipVectorList } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-document-types";
 import type { DrawEl } from "../studio-element-model";
-import { clipBalloon, clipBox, clipBrushStyle, clipFaintBrushStyle, clipFill, clipFillStyle, clipIds, clipStroke, clipVectorList } from "./clip-convert-test-kit";
+import {
+  CLIP_PLAIN_PAINT,
+  clipBalloon,
+  clipBox,
+  clipBrushStyle,
+  clipTipPictures,
+  clipFaintBrushStyle,
+  clipFill,
+  clipFillStyle,
+  clipIds,
+  clipRibbonStyle,
+  clipStroke,
+  clipTipImage,
+  clipVectorList,
+} from "./clip-convert-test-kit";
 import { clipHexColor, type ClipElementMeta } from "./clip-element-meta";
 import { createClipVectorBudget } from "./clip-stroke-convert";
-import { clipArtElement, clipVectorArt, type ClipVectorContext } from "./clip-vector-convert";
+import { clipDrawElement, clipVectorArt, type ClipVectorContext } from "./clip-vector-convert";
 
 const META: ClipElementMeta = { name: "선", hidden: false, locked: false, opacity: 0.5, blendMode: "multiply" };
 
+const CONTEXT: ClipVectorContext = {
+  scale: 1,
+  offsetX: 0,
+  offsetY: 0,
+  brushStyles: new Map([[1, clipBrushStyle()], [2, clipBrushStyle({ CompositeMode: 27 })], [3, clipFaintBrushStyle(0.5)]]),
+  fillStyles: new Map([[1, clipFillStyle()]]),
+  ...CLIP_PLAIN_PAINT,
+  budget: createClipVectorBudget(),
+  colorOf: clipHexColor,
+  pace: async () => {},
+};
+
 /** 목록을 그림으로 풀고 그림마다 요소를 만든다. */
 const convert = async (lists: readonly ClipVectorList[], context: Partial<ClipVectorContext> = {}): Promise<{ readonly elements: readonly DrawEl[]; readonly notes: readonly string[] }> => {
-  const { pieces, notes } = await clipVectorArt(lists, {
-    scale: 1,
-    offsetX: 0,
-    offsetY: 0,
-    brushStyles: new Map([[1, clipBrushStyle()], [2, clipBrushStyle({ CompositeMode: 27 })], [3, clipFaintBrushStyle(0.5)]]),
-    fillStyles: new Map([[1, clipFillStyle()]]),
-    budget: createClipVectorBudget(),
-    colorOf: clipHexColor,
-    pace: async () => {},
-    ...context,
-  });
+  const { pieces, notes } = await clipVectorArt(lists, { ...CONTEXT, budget: createClipVectorBudget(), ...context });
   const factory = { createId: clipIds(), meta: META };
-  return { elements: pieces.map((piece) => clipArtElement(piece, factory)), notes };
+  return { elements: pieces.flatMap((piece) => (piece.kind === "picture" ? [] : [clipDrawElement(piece, factory)])), notes };
 };
 
 const horizontal = [{ x: 0, y: 0 }, { x: 100, y: 0 }];
@@ -66,7 +82,7 @@ describe("clipVectorArt", () => {
   });
 
   it("여러 목록의 안내를 겹치지 않게 모은다", async () => {
-    const textured = clipBrushStyle({ TexturePattern: 1 });
+    const textured = clipBrushStyle({ TexturePattern: 1, TextureFlag: 1 });
     const stroke = clipStroke(horizontal);
     const { elements, notes } = await convert([clipVectorList("stroke", [stroke]), clipVectorList("stroke", [stroke, clipStroke([{ x: Number.NaN, y: 0 }])])], { brushStyles: new Map([[1, textured]]) });
     expect(elements).toHaveLength(2);
@@ -76,6 +92,15 @@ describe("clipVectorArt", () => {
   it("지우개로 나뉜 획은 조각마다 요소가 된다", async () => {
     const { elements } = await convert([clipVectorList("stroke", [clipStroke(horizontal, 2), clipStroke(vertical, 10, { brushStyleId: 2 })])]);
     expect(elements.map(({ id }) => id)).toEqual(["id-1", "id-2"]);
+  });
+
+  it("리본 브러시의 획은 객체의 불투명도를 따로 든 그림이 된다", async () => {
+    const { pieces } = await clipVectorArt([clipVectorList("stroke", [clipStroke(horizontal), clipStroke([{ x: 50, y: 0 }, { x: 50, y: 40 }], 2, { brushStyleId: 4, opacity: 0.25 })])], {
+      ...CONTEXT,
+      brushStyles: new Map([[1, clipBrushStyle()], [4, clipRibbonStyle()]]),
+      brushPictures: clipTipPictures(clipTipImage(4, 10)),
+    });
+    expect(pieces).toMatchObject([{ kind: "ink" }, { kind: "picture", picture: { x: 48, y: 0, width: 4, height: 38, pixel: 1 }, opacity: 0.25 }]);
   });
 
   it("채움과 말풍선 목록에서도 쉬다가 던진 오류를 넘긴다", async () => {

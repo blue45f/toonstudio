@@ -74,7 +74,8 @@ describe("CommunityScopePage", () => {
     renderScope("/community/pencafe");
 
     expect(screen.getByRole("heading", { level: 1, name: "팬카페 커뮤니티" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: "통합 커뮤니티로 이동" }).getAttribute("href")).toBe("/community");
+    fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    expect(screen.getByRole("menuitem", { name: "통합 커뮤니티로 이동" }).getAttribute("href")).toBe("/community");
     expect(screen.getByText("번역·편집·연재 운영 노하우를 함께 정리해요.")).toBeTruthy();
     expect(screen.getByTestId("scope-directory").textContent).toBe("pencafe");
   });
@@ -82,7 +83,7 @@ describe("CommunityScopePage", () => {
   it("renders a bilingual not-found state for an unknown scope", () => {
     renderScope("/community/unknown");
 
-    expect(screen.getByRole("heading", { name: "커뮤니티 범주를 찾을 수 없어요" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: "통합 커뮤니티로 이동" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "없는 커뮤니티예요" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "통합 커뮤니티로 이동" }).getAttribute("href")).toBe("/community");
   });
 });

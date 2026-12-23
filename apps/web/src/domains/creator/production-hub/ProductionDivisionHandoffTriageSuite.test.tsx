@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   DEFAULT_CANVAS_STAGE_BRANCHES,
@@ -21,6 +21,14 @@ afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
 });
+
+/** 인계 화면의 한 줄을 눌러 판을 열고, 확인이 끝나면 닫는다. */
+function openRow(name: RegExp) {
+  fireEvent.click(screen.getByRole("button", { name }));
+}
+function closeSheet() {
+  fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "닫기" }));
+}
 
 describe("production-division-handoff-triage-model", () => {
   it("8단계 웹툰 분업 공정과 필수 레이어 계약을 정의한다", () => {
@@ -93,14 +101,22 @@ describe("ProductionDivisionHandoffTriageSuite 실제 작업", () => {
       <ProductionHandoffSurface aggregate={aggregate} canEdit={false} isDemo={false} roleLens="producer" execute={execute} />
       <NavigationProbe />
     </MemoryRouter>);
+    openRow(/^지킬 것·맡길 것/u);
     expect(screen.getByRole("heading", { name: /스토리 → 작화 · 12화/ })).toBeTruthy();
     expect(screen.getByText(/인계 버전 2/)).toBeTruthy();
     expect(screen.queryByText(/인계 버전 1/)).toBeNull();
+    closeSheet();
+    openRow(/^분업 작업/u);
     expect(screen.getByRole("heading", { name: "실제 선화 인계" })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: /episode-11/ }));
+    closeSheet();
+    fireEvent.keyDown(screen.getByRole("button", { name: /인계 선택$/u }), { key: "Enter" });
+    fireEvent.click(screen.getByRole("menuitemcheckbox", { name: /episode-11/ }));
     expect(screen.getByTestId("handoff-test-location").textContent).toBe("?episode=episode-11");
+    openRow(/^분업 작업/u);
     expect(screen.queryByRole("heading", { name: "실제 선화 인계" })).toBeNull();
+    closeSheet();
     fireEvent.click(screen.getByRole("button", { name: "테스트 뒤로" }));
+    openRow(/^지킬 것·맡길 것/u);
     expect(screen.getByRole("heading", { name: /스토리 → 작화 · 12화/ })).toBeTruthy();
     expect(execute).not.toHaveBeenCalled();
   });
@@ -120,8 +136,9 @@ describe("ProductionDivisionHandoffTriageSuite 실제 작업", () => {
   it("스토리 인계 패키지가 없어도 실제 분업 작업과 다음 행동을 보여 준다", () => {
     const aggregate = { ...liveFixture(), handoffs: [] };
     render(<MemoryRouter><ProductionHandoffSurface aggregate={aggregate} canEdit={false} isDemo={false} roleLens="producer" execute={vi.fn().mockResolvedValue(undefined)} /></MemoryRouter>);
-    expect(screen.getByRole("heading", { name: "실제 선화 인계" })).toBeTruthy();
     expect(screen.getByText("스토리 인계 패키지가 없어요")).toBeTruthy();
+    openRow(/^분업 작업 보기$/u);
+    expect(screen.getByRole("heading", { name: "실제 선화 인계" })).toBeTruthy();
     expect(screen.queryByText(/시뮬레이터/)).toBeNull();
   });
 

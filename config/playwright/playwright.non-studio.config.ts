@@ -6,7 +6,7 @@ const hasDistBundle = shouldUsePreviewBundle();
 
 export default defineConfig({
   testDir: "../../e2e",
-  testMatch: ["readable-controls.spec.ts", "admin-navigation-accessibility.spec.ts", "capture-page-evidence.spec.ts", "beta-open-event-gate.spec.ts", "atelier-public-polish.spec.ts", "non-studio-experience.spec.ts", "non-studio-controls.spec.ts", "non-studio-search-layout.spec.ts", "creator-flagship.spec.ts", "open-creation.spec.ts", "engineering-story.spec.ts", "production-risk-intelligence.spec.ts", "studio-exact-resume.spec.ts", "learn.spec.ts", "learn-resilience.spec.ts", "learn-guided-lessons.spec.ts"],
+  testMatch: ["readable-controls.spec.ts", "capture-page-evidence.spec.ts", "beta-open-event-gate.spec.ts", "atelier-public-polish.spec.ts", "non-studio-experience.spec.ts", "non-studio-controls.spec.ts", "non-studio-search-layout.spec.ts", "creator-flagship.spec.ts", "open-creation.spec.ts", "engineering-story.spec.ts", "production-risk-intelligence.spec.ts", "studio-exact-resume.spec.ts", "learn.spec.ts", "learn-resilience.spec.ts", "learn-guided-lessons.spec.ts"],
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: 0,

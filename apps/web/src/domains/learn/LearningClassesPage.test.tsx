@@ -89,7 +89,7 @@ afterEach(() => {
 describe("클래스 페이지", () => {
   it("포인트 가격과 무료 클래스, 커리큘럼과 연결 강좌 진도를 보여준다", () => {
     renderClasses();
-    expect(screen.getByRole("heading", { name: /완성까지 가는 클래스/u })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "클래스" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "첫 회차 완성 마스터클래스" })).toBeTruthy();
     expect(screen.getByText("990P")).toBeTruthy();
     expect(screen.getAllByText("활동 포인트로 등록")).toHaveLength(7);

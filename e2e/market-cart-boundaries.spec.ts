@@ -1,5 +1,5 @@
 import {
-  ALICE, BOB, CART_KEY, cartRow, cartRows, expect, marketNavigation, openMarket, seedCarts, storedCart, test, waitForMarketSettled,
+  ALICE, BOB, CART_KEY, cartRow, cartRows, expect, marketNavigation, openMarket, openMarketGet, seedCarts, storedCart, test, waitForMarketSettled,
 } from "./fixtures/market-cart-browser";
 
 import type { MarketCartFixtureRequest } from "./fixtures/market-cart-api";
@@ -30,7 +30,9 @@ for (const scenario of [
     market.api.setQuote(record.id, scenario.patch);
     await row.getByRole("link", { name: "이 소재 결제하기", exact: true }).click();
     await expect(page).toHaveURL(new RegExp(`/market/checkout/${record.id}$`, "u"));
-    await expect(page.getByRole("heading", { name: "마켓 결제", exact: true })).toBeVisible();
+    // 받기 화면의 제목은 소재 이름이다. 결제 화면임은 문서 제목이 알린다.
+    await expect(page.getByRole("heading", { level: 1, name: record.name, exact: true })).toBeVisible();
+    await expect(page).toHaveTitle(/^마켓 결제/u);
     if (scenario.paid) {
       await expect(page.getByRole("button", { name: /7,900 결제 준비$/u })).toBeDisabled();
       await expect(page.getByRole("checkbox")).not.toBeChecked();
@@ -153,7 +155,15 @@ test("모바일 결제 화면에서 다른 상품의 견적을 차단하고 키�
   await expect(retry).toBeVisible();
   await expect(page.getByRole("checkbox")).toHaveCount(0);
   await expect(page.getByRole("button", { name: /결제 준비|내 소재에 추가/u })).toHaveCount(0);
-  await expect(page.getByTestId("market-checkout-export-quote-csv")).toHaveCount(0);
+  // 견적·증빙 CSV는 ⋯ 메뉴에 있다. 견적이 맞지 않는 동안에는 메뉴를 열어도 나오지 않아야 한다.
+  const more = page.locator("main .more-menu__trigger");
+  const menuItems = page.locator(".more-menu__item");
+  const exportQuote = menuItems.filter({ hasText: /^견적·증빙 CSV$/u });
+  await more.click();
+  await expect(menuItems.filter({ hasText: /^장바구니$/u })).toBeVisible();
+  await expect(exportQuote).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(menuItems).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
   await retry.focus();
   await expect(retry).toBeFocused();
@@ -164,7 +174,9 @@ test("모바일 결제 화면에서 다른 상품의 견적을 차단하고 키�
   await page.keyboard.press("Enter");
   await expect(page.getByRole("button", { name: /7,900 결제 준비$/u })).toBeDisabled();
   await expect(page.getByRole("checkbox")).not.toBeChecked();
-  await expect(page.getByTestId("market-checkout-export-quote-csv")).toBeVisible();
+  await more.click();
+  await expect(exportQuote).toBeVisible();
+  await page.keyboard.press("Escape");
   expect(await storedCart(page, `account:${ALICE}`)).toEqual([record.id]);
   assertReadOnly(market.api.requests);
 });
@@ -215,9 +227,10 @@ test("저장소 읽기 거절 중에는 원본 ID를 지키고 권한 복구 후
   await expect(page.getByRole("alert")).toContainText("장바구니를 저장하지 못했어요");
   await expect(cartRows(page)).toHaveCount(0);
   // SPA 링크 이동은 같은 Storage prototype을 유지한다. 실패한 담기가 원본을 덮어쓰면 안 된다.
-  await page.getByRole("link", { name: "소재 찾아보기", exact: true }).click();
+  await page.getByRole("link", { name: "소재 찾기", exact: true }).click();
   await page.locator(".market-browse-results > li").filter({ hasText: second.name })
     .getByRole("link", { name: `${second.name} 상세 보기`, exact: true }).first().click();
+  await openMarketGet(page);
   await page.getByRole("button", { name: `${second.name} 장바구니 담기`, exact: true }).click();
   await expect(page.getByRole("alert").filter({ hasText: "장바구니를 저장하지 못했어요" })).toBeVisible();
   await page.evaluate(() => window.dispatchEvent(new Event("market-browser-restore-cart-read")));
@@ -247,6 +260,7 @@ test("잘못된 저장 항목은 화면에서 격리하고 다음 담기에는 I
   await expect(cartRow(page, first.name)).toBeVisible();
   expect(await page.evaluate((key) => localStorage.getItem(key), CART_KEY + "guest")).toBe(raw);
   await openMarket(page, `/market/resource/${second.id}`);
+  await openMarketGet(page);
   await page.getByRole("button", { name: `${second.name} 장바구니 담기`, exact: true }).click();
   expect(await storedCart(page, "guest")).toEqual([first.id, second.id]);
   await openMarket(page, "/market/cart");

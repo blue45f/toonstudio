@@ -34,7 +34,7 @@ describe("BusinessPage CSV & URL filter", () => {
     expect(csv).toContain("'@PRIVATE()");
   });
 
-  it("hydrates ?type= and ?q= and renders 44px controls", () => {
+  it("hydrates ?type= and ?q= and keeps copy/CSV in the more menu", () => {
     render(
       <MemoryRouter initialEntries={["/business?type=investment&q=IR"]}>
         <BusinessPage />
@@ -42,8 +42,11 @@ describe("BusinessPage CSV & URL filter", () => {
     );
 
     expect(screen.getByRole("heading", { level: 2, name: "투자 · IR 문의" })).toBeTruthy();
-    expect(screen.getByTestId("business-copy-link").className).toContain("min-h-11");
-    expect(screen.getByTestId("business-export-csv").className).toContain("min-h-11");
+    expect(screen.getByTestId("business-path-search").className).toContain("min-h-11");
+    fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    expect(screen.getByRole("menuitem", { name: "문의 주소 복사" })).toBeTruthy();
+    expect(screen.getByRole("menuitem", { name: "문의 경로 CSV" })).toBeTruthy();
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
 
     fireEvent.change(screen.getByTestId("business-path-search"), { target: { value: "" } });
     expect(screen.getByRole("button", { name: /후원 · 스폰서십/ })).toBeTruthy();

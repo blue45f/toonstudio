@@ -2,12 +2,14 @@ import {
   AlertTriangle,
   ArrowLeft,
   Check,
-  CheckCircle2,
   CreditCard,
   FileSpreadsheet,
+  Library,
   Link2,
   Loader2,
-  WalletCards,
+  ReceiptText,
+  ShoppingCart,
+  Store,
 } from "lucide-react";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
@@ -21,7 +23,6 @@ import {
   getMarketplaceCommerceQuote,
   type MarketCommerceOrder,
 } from "../commerce-api";
-import { MarketNavHeader } from "../components/MarketNavHeader";
 import { MarketResourceCover } from "../components/MarketResourceCover";
 import { useMarketLibrary } from "../hooks/use-market-library";
 import { useMarketResourceDetail } from "../hooks/use-market-resource-detail";
@@ -30,13 +31,14 @@ import { isMarketQuoteForRecord } from "../models/market-quote";
 
 import { getAuthUserId, useSession } from "@/domains/auth/public/session/auth-session-store";
 import { requestAuthModalOpen } from "@/domains/auth/public/session/auth-modal-intent";
+import { StatePicture } from "@/domains/auth/public/StatePicture";
 import Link from "@/shared/navigation/router-link";
 import {
   getCreatorMarketplaceResource,
   resolveCreatorMarketplaceCloudLibraryAcquisitionTarget,
 } from "@/platform/creator-marketplace-client";
 import { getApiErrorMessage, httpStatus } from "@/platform/api";
-import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
+import { MoreMenu, type MoreItem } from "@/shared/components/scene/MoreMenu";
 import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { Container } from "@/shared/components/section";
 import { normalizeLocaleCode, useI18n } from "@/shared/lib/i18n";
@@ -46,6 +48,9 @@ import { loadTossPaymentsSdk } from "@/platform/toss-payments-sdk";
 import { useDocumentTitle, useMetaDescription } from "@/shared/seo/use-document-title";
 import { buildCheckoutQuoteCsv } from "./market-checkout-quote-csv";
 import { MarketCheckoutPolicyDetails } from "./MarketCheckoutPolicyDetails";
+import "../components/market-detail-head.css";
+import "../components/market-cover-tile.css";
+import "../components/market-store.css";
 
 function formatKrw(value: number): string {
   return new Intl.NumberFormat("ko-KR", {
@@ -395,80 +400,40 @@ function MarketCheckoutResourcePage({ id, ownerId }: { readonly id: string; read
   const license = record ? marketLicenseMeta(record.license) : null;
   const loading = quoteLoading || resourceLoading;
 
-  const heroChips = record && quote
-    ? [
-        { label: t("정책", "Policy"), value: quote.operationMode === "free" ? t("무료", "Free") : t("유료", "Paid") },
-        { label: t("결제수단", "Methods"), value: quote.checkoutRequired ? `${quote.paymentMethods.length}${t("종", "")}` : t("없음", "None") },
-        { label: t("버전", "Version"), value: `v${record.resourceVersion}` },
-      ]
-    : [
-        { label: t("검증", "Check"), value: t("서버 재확인", "Server verified") },
-        { label: t("권한", "Access"), value: t("계정 귀속", "Account-linked") },
-      ];
+  const more: MoreItem[] = [
+    ...(record && quote ? [
+      { label: copiedLink ? t("주소 복사됨", "Link copied") : t("결제 주소 복사", "Copy checkout link"), icon: copiedLink ? Check : Link2, onSelect: () => void copyCheckoutLink() },
+      { label: t("견적·증빙 CSV", "Export quote CSV"), icon: FileSpreadsheet, onSelect: exportQuoteCsv },
+    ] : []),
+    { label: t("장바구니", "Cart"), icon: ShoppingCart, to: "/market/cart" },
+    { label: t("내 소재", "My assets"), icon: Library, to: "/market/library" },
+    { label: t("주문 내역", "Orders"), icon: ReceiptText, to: "/market/orders" },
+    { label: t("마켓 홈", "Market home"), icon: Store, to: "/market" },
+  ];
+  const showsOffer = Boolean(record && quote && !loading && !completed);
 
   return (
-    <Container size="wide" className="py-7 sm:py-10">
-      <MarketNavHeader />
-      <div className="flex flex-wrap items-center justify-between gap-2">
+    <Container size="wide" className="market-pay py-2 sm:py-5">
+      <nav className="market-detail-head__bar" aria-label={t("마켓", "Market")}>
         <Link
           href={id ? "/market/resource/" + encodeURIComponent(id) : "/market/browse"}
-          className="inline-flex min-h-11 items-center gap-1.5 text-sm text-fg-2 hover:text-fg"
+          className="market-detail-head__back"
+          aria-label={t("리소스 상세로 돌아가기", "Back to resource details")}
         >
-          <ArrowLeft className="size-4" aria-hidden="true" />
-          {t("리소스 상세로 돌아가기", "Back to resource details")}
+          <ArrowLeft size={20} aria-hidden="true" />
+          <span aria-hidden="true">{t("소재", "Resource")}</span>
         </Link>
-        {record && quote ? (
-          <div className="flex flex-wrap items-center gap-1.5">
-            <button
-              type="button"
-              data-testid="market-checkout-copy-link"
-              onClick={() => void copyCheckoutLink()}
-              className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5 text-xs" })}
-            >
-              {copiedLink ? <Check className="size-3.5 text-good" aria-hidden="true" /> : <Link2 className="size-3.5" aria-hidden="true" />}
-              {copiedLink ? t("주소 복사됨", "Link copied") : t("결제 주소 복사", "Copy checkout link")}
-            </button>
-            {copyLinkFailed ? (
-              <span role="status" className="text-xs text-fg-2">
-                {t("복사하지 못했어요. 브라우저 주소를 직접 복사해 주세요.", "Could not copy. Copy the URL from your browser.")}
-              </span>
-            ) : null}
-            <button
-              type="button"
-              data-testid="market-checkout-export-quote-csv"
-              onClick={exportQuoteCsv}
-              className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5 text-xs" })}
-            >
-              <FileSpreadsheet className="size-3.5" aria-hidden="true" />
-              {t("견적·증빙 CSV", "Export quote CSV")}
-            </button>
-          </div>
+        {/* 결제는 보호 화면이라 알림 칸이 없다. 복사 결과를 머리 줄에 바로 적는다. */}
+        {copyLinkFailed || copiedLink ? (
+          <span role="status" className="text-sm text-fg-2">
+            {copiedLink
+              ? t("주소를 복사했어요", "The link is copied")
+              : t("복사하지 못했어요. 브라우저 주소를 직접 복사해 주세요.", "Could not copy. Copy the URL from your browser.")}
+          </span>
         ) : null}
-      </div>
-
-      <div className="mx-auto mt-4 max-w-3xl space-y-4 [word-break:keep-all]">
-        <header className="flex items-center gap-3">
-          <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-accent/15 text-accent">
-            <WalletCards className="size-5" aria-hidden="true" />
-          </div>
-          <h1 className="m-0 text-xl font-bold text-fg sm:text-2xl">{t("마켓 결제", "Market checkout")}</h1>
-        </header>
-
-        <AtelierPageVisualHero
-          imageSrc="/brand/atelier-page-heroes/hero-market-checkout.webp"
-          imageAlt={t("소재 라이선스와 결제 내역을 차분하게 확인하는 아틀리에 결제 창구 일러스트", "Illustration of a calm atelier checkout desk showing an asset license and order summary")}
-          eyebrow={t("마켓 결제 · 서버 검증", "Market checkout · server verified")}
-          title={t("가격 확인 뒤 안전하게 결제", "Verify price, then pay securely")}
-          subtitle={t("결제 금액과 라이선스를 확인하고 내 소재로 받아요.", "Review the price and license, then add the asset to your library.")}
-          chips={heroChips}
-          disclosureLabel={t("서버 검증·권한 부여 안내", "Server verification & access guide")}
-          disclosureCount={2}
-        >
-          <p className="m-0">{t("서버에서 상품과 금액을 다시 검증한 뒤 결제를 승인하고 계정 이용 권한을 부여해요.", "The server re-validates the product and amount, then approves the payment and grants usage rights to your account.")}</p>
-          <p className="m-0">{t("결제와 획득이 끝나면 계정에 권한이 기록되어 다른 기기에서도 바로 다시 받을 수 있어요.", "Once completed, access is saved to your account so you can download it again on other devices.")}</p>
-        </AtelierPageVisualHero>
-
-        <div className="rounded-2xl border border-line bg-card p-5 shadow-sm sm:p-7">
+        <MoreMenu label={t("더보기", "More")} items={more} />
+      </nav>
+      {showsOffer ? null : <h1 className="sr-only">{t("마켓 결제", "Market checkout")}</h1>}
 
           {loading ? (
             <div className="flex min-h-48 items-center justify-center gap-2 text-sm text-fg-3">
@@ -521,7 +486,7 @@ function MarketCheckoutResourcePage({ id, ownerId }: { readonly id: string; read
             </div>
           ) : completed ? (
             <div className="space-y-4 py-8 text-center">
-              <CheckCircle2 className="mx-auto size-12 text-good" aria-hidden="true" />
+              <StatePicture art="stamp" />
               <div>
                 <h2 className="text-lg font-bold text-fg">{t("구매 및 내 소재 추가가 완료됐어요", "Purchase complete — added to your assets")}</h2>
                 <p className="mt-1 text-sm text-fg-2">
@@ -545,51 +510,22 @@ function MarketCheckoutResourcePage({ id, ownerId }: { readonly id: string; read
               </div>
             </div>
           ) : (
-            <div className="space-y-4">
-              <SurfaceTelemetryAudioHud
-                testId="market-checkout-telemetry-hud"
-                locale={isKo ? "ko" : "en"}
-                title={t("결제·권한 부여 검증 단계", "Checkout & entitlement verification")}
-                summaryBadge={quote.checkoutRequired ? t("유료 검증", "Paid check") : t("무료 검증", "Free check")}
-                segments={[
-                  { id: "quote", label: t("서버 견적", "Server quote"), value: 1, tone: "good" },
-                  { id: "consent", label: t("약관 동의", "Terms agreed"), value: !quote.checkoutRequired || accepted ? 1 : 0, tone: "accent" },
-                  { id: "order", label: t("주문 준비", "Order ready"), value: order ? 1 : 0, tone: "cool" },
-                ]}
-              />
-              <section className="rounded-xl border border-line bg-panel p-4">
-                <div className="flex items-start justify-between gap-4">
-                  <div aria-hidden="true" className="relative hidden aspect-[16/10] w-28 shrink-0 overflow-hidden rounded-lg border border-line/70 sm:block">
-                    <MarketResourceCover record={record} />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <h3 className="m-0 text-sm font-bold text-fg">{record.name}</h3>
-                    <span className="mt-1 block text-xs text-fg-3 tabular-nums">
-                      {record.publisher.name} · v{record.resourceVersion}
-                    </span>
-                  </div>
-                  <div className="text-right">
-                    <span className="block text-xs font-semibold uppercase tracking-wide text-fg-3">
-                      {t("이용 비용", "Price")}
-                    </span>
-                    <span className="mt-0.5 block text-lg font-extrabold text-fg tabular-nums">
-                      {quote.checkoutRequired ? formatKrw(quote.amount) : t("무료", "Free")}
-                    </span>
-                  </div>
-                </div>
-              </section>
-
-              <MarketCheckoutPolicyDetails license={license} quote={quote} />
-
+            <div className="market-pay__sheet">
+              <div aria-hidden="true" className="market-pay__cover"><MarketResourceCover record={record} /></div>
+              <div className="market-pay__line">
+                <h1>{record.name}</h1>
+                <strong><span className="sr-only">{t("이용 비용", "Price")} </span><span>{quote.checkoutRequired ? formatKrw(quote.amount) : t("무료", "Free")}</span></strong>
+              </div>
+              <div className="grid gap-3">
               {quote.checkoutRequired ? (
                 <>
                   {!authenticated ? (
-                    <div className="rounded-xl border border-warn/40 bg-warn/10 p-4 text-sm text-fg">
-                      {t("결제와 구매 권한을 계정에 연결하려면 먼저 로그인해 주세요.", "Please sign in first to link the payment and purchase rights to your account.")}
+                    <div className="grid gap-2 text-sm text-fg-2">
+                      {t("로그인하면 결제와 구매 권한이 내 계정에 남아요.", "Sign in to link the payment and purchase rights to your account.")}
                       <button
                         type="button"
                         onClick={() => requestAuthModalOpen({ reason: "protected-action", source: "market-checkout", mode: "login" })}
-                        className="ml-2 min-h-11 font-semibold text-accent underline"
+                        className={buttonClass({ variant: "solid", size: "md", className: "min-h-12 w-full" })}
                       >
                         {t("로그인", "Sign in")}
                       </button>
@@ -600,7 +536,7 @@ function MarketCheckoutResourcePage({ id, ownerId }: { readonly id: string; read
                     </div>
                   ) : (
                     <>
-                      <label className="flex min-h-11 cursor-pointer items-start gap-2 rounded-xl border border-line bg-panel p-3 text-xs text-fg-2">
+                      <label className="flex min-h-11 cursor-pointer items-start gap-3 py-2 text-sm text-fg">
                         <input
                           type="checkbox"
                           checked={accepted}
@@ -665,12 +601,12 @@ function MarketCheckoutResourcePage({ id, ownerId }: { readonly id: string; read
                   )}
                 </>
               ) : !authenticated ? (
-                <div className="rounded-xl border border-warn/40 bg-warn/10 p-4 text-sm text-fg">
-                  {t("무료 리소스도 내 소재에 추가하려면 로그인이 필요해요.", "Sign-in is required to add even free resources to your assets.")}
+                <div className="grid gap-2 text-sm text-fg-2">
+                  {t("무료 소재도 로그인해야 내 소재에 담겨요.", "Sign-in is required to add even free resources to your assets.")}
                   <button
                     type="button"
                     onClick={() => requestAuthModalOpen({ reason: "protected-action", source: "market-checkout", mode: "login" })}
-                    className={buttonClass({ variant: "solid", size: "sm", className: "ml-2 min-h-11" })}
+                    className={buttonClass({ variant: "solid", size: "md", className: "min-h-12 w-full" })}
                   >
                     {t("로그인하고 계속", "Sign in and continue")}
                   </button>
@@ -703,10 +639,24 @@ function MarketCheckoutResourcePage({ id, ownerId }: { readonly id: string; read
                   <span>{error}</span>
                 </div>
               ) : null}
+              </div>
+              <MarketCheckoutPolicyDetails license={license} quote={quote}>
+                <p>{t("서버에서 상품과 금액을 다시 확인한 뒤 결제를 승인하고 계정에 이용 권한을 남겨요. 다른 기기에서도 다시 받을 수 있어요.", "The server re-validates the product and amount, approves the payment, and saves usage rights to your account so you can download again on other devices.")}</p>
+                <p className="tabular-nums">{record.publisher.name} · v{record.resourceVersion}</p>
+                <SurfaceTelemetryAudioHud
+                  testId="market-checkout-telemetry-hud"
+                  locale={isKo ? "ko" : "en"}
+                  title={t("확인한 단계", "Checked steps")}
+                  summaryBadge={quote.checkoutRequired ? t("유료 검증", "Paid check") : t("무료 검증", "Free check")}
+                  segments={[
+                    { id: "quote", label: t("서버 견적", "Server quote"), value: 1, tone: "good" },
+                    { id: "consent", label: t("약관 동의", "Terms agreed"), value: !quote.checkoutRequired || accepted ? 1 : 0, tone: "accent" },
+                    { id: "order", label: t("주문 준비", "Order ready"), value: order ? 1 : 0, tone: "cool" },
+                  ]}
+                />
+              </MarketCheckoutPolicyDetails>
             </div>
           )}
-        </div>
-      </div>
     </Container>
   );
 }

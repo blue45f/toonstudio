@@ -1389,7 +1389,6 @@ export function StudioReferencePanel({
         style={{ touchAction: "none" }}
         onPointerDown={(event) => beginPanelDrag("move", event)}
       >
-        <span className="pointer-events-none absolute -left-8 -top-10 size-24 rounded-full bg-accent/10 blur-2xl" aria-hidden />
         <span className="relative flex min-w-0 items-center gap-2 text-xs text-fg">
           <span className="grid size-8 shrink-0 place-items-center rounded-xl border border-accent/25 bg-accent-soft text-accent shadow-[inset_0_1px_0_oklch(1_0_0/0.08)]">
             <Images size={15} aria-hidden />

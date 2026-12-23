@@ -31,15 +31,15 @@ describe("SupportPage CSV & URL filter", () => {
       </MemoryRouter>,
     );
 
-    expect(screen.getByRole("status").textContent).toContain("1개의 해결 경로");
+    expect(screen.getByRole("status").textContent).toContain("도움말 1개");
     fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
-    expect(screen.getByRole("menuitem", { name: /해결 경로 주소 복사/ })).toBeTruthy();
-    expect(screen.getByRole("menuitem", { name: /해결 경로 CSV/ })).toBeTruthy();
+    expect(screen.getByRole("menuitem", { name: /주소 복사/ })).toBeTruthy();
+    expect(screen.getByRole("menuitem", { name: /도움말 CSV/ })).toBeTruthy();
     fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
 
     fireEvent.change(screen.getByRole("searchbox", { name: "지원 항목 검색" }), {
       target: { value: "" },
     });
-    expect(screen.getByRole("status").textContent).toContain("6개의 해결 경로");
+    expect(screen.getByRole("status").textContent).toContain("도움말 6개");
   });
 });

@@ -34,7 +34,7 @@ export function afterPublicFirstPaint<T>(start: () => Promise<T>): Promise<T> {
     };
     const inspect = () => {
       if (window.location.pathname !== path) return finish();
-      const hero = document.querySelector(home ? ".home-reel__stage" : "#discover-title");
+      const hero = document.querySelector(home ? ".home-cover__scene" : "#discover-title");
       if (!hero) return;
       observer.disconnect();
       const picture = home ? hero.querySelector("img") : null;

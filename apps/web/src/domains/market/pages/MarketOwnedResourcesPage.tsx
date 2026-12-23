@@ -1,15 +1,35 @@
-import { ArrowUpRight, Edit, Eye, EyeOff, FileSpreadsheet, History, LoaderCircle, PackagePlus, Palette, RefreshCw, Search, ShieldAlert, Store, UserCheck } from "lucide-react";
+import {
+  ArrowUpRight,
+  Edit,
+  Eye,
+  EyeOff,
+  FileSpreadsheet,
+  History,
+  LoaderCircle,
+  LogIn,
+  Palette,
+  Plus,
+  RefreshCw,
+  Search,
+  ShieldAlert,
+  Store,
+} from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
 import { MarketEditResourceModal } from "../components/MarketEditResourceModal";
 import { MarketplaceAuthoringInstallAction } from "../components/MarketplaceAuthoringInstallAction";
 import { MarketNavHeader } from "../components/MarketNavHeader";
-import { MarketSellerCenterTabs } from "../components/MarketSellerCenterTabs";
+import { marketSellerMoreItems } from "../components/market-seller-more";
 import { MarketResourceCover } from "../components/MarketResourceCover";
 import { marketAuthorityErrorMessage } from "../models/market-authority";
 import type { OwnedBulkAction } from "../models/market-bulk-selection";
-import { bulkSelectionState, planOwnedBulkAction, runBulkSequential, toggleSelectedId } from "../models/market-bulk-selection";
+import {
+  bulkSelectionState,
+  planOwnedBulkAction,
+  runBulkSequential,
+  toggleSelectedId,
+} from "../models/market-bulk-selection";
 import { formatMarketByteSize, marketKindMeta, marketLicenseMeta } from "../models/market-kind";
 import {
   buildOwnedReleasesCsv,
@@ -18,13 +38,15 @@ import {
 } from "../models/market-owned-releases-csv";
 import { marketStudioResourceHref } from "../models/market-studio-handoff";
 
+import { StatePicture } from "@/domains/auth/public/StatePicture";
+import { PageExtra } from "@/shared/components/scene/PageExtras";
+import { SceneHead } from "@/shared/components/scene/SceneHead";
 import {
   CreatorMarketplaceResourcePublisherQuerySchema,
   type CreatorMarketplaceOwnedRelease,
   type CreatorMarketplaceResourceRecord,
 } from "@/shared/lib/creator-marketplace-resource-contract";
 
-import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
 import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { Container } from "@/shared/components/section";
 import { normalizeLocaleCode, useI18n } from "@/shared/lib/i18n";
@@ -352,49 +374,31 @@ export function MarketOwnedResourcesPage() {
   ];
 
   return (
-    <Container size="wide" className="py-7 sm:py-10">
-      <header className="mb-4 flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <div className="mt-1 flex items-center gap-2">
-            <UserCheck className="size-5 text-accent" aria-hidden="true" />
-            <h1 className="text-xl font-bold text-fg sm:text-2xl">{t("판매자 센터", "Seller center")}</h1>
-          </div>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {validStorefrontId ? (
-            <Link href={`/market/creator/${validStorefrontId}`} className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5" })}>
-              <Store className="size-4" aria-hidden="true" />
-              {t("내 배급자 스토어", "My storefront")}
-            </Link>
-          ) : null}
-          <Link href="/market/publish?section=publish" className={buttonClass({ variant: "solid", size: "sm", className: "min-h-11" })}>
-            <PackagePlus className="size-4" aria-hidden="true" />
-            {t("새 릴리스 게시", "Publish a new release")}
-          </Link>
-        </div>
-      </header>
+    <Container size="wide" className="py-4 sm:py-6">
+      <SceneHead
+        scene="crate"
+        size="strip"
+        title={t("내 등록 소재", "My listings")}
+        corner={<MarketNavHeader className="mb-0" />}
+        action={ready && !userId
+          ? { label: t("로그인", "Log in"), icon: LogIn, onSelect: () => requestAuthModalOpen({ reason: "protected-action", source: "market-manage", mode: "login" }) }
+          : { label: t("새로 게시", "Publish new"), icon: Plus, to: "/market/publish?section=publish" }}
+        moreLabel={t("더보기", "More")}
+        more={[
+          ...(ready && !userId ? [{ label: t("새로 게시", "Publish new"), icon: Plus, to: "/market/publish?section=publish" }] : []),
+          ...(userId ? [{ label: t("새로고침", "Refresh"), icon: RefreshCw, onSelect: () => void loadFirstPage(), disabled: visibleLoadState === "loading" || loadingMore }] : []),
+          ...(visibleItems.length > 0 ? [{ id: "export-csv", label: t("CSV 받기", "Download CSV"), icon: FileSpreadsheet, onSelect: exportOwnedCsv }] : []),
+          ...(validStorefrontId ? [{ label: t("내 스토어", "My storefront"), icon: Store, to: `/market/creator/${validStorefrontId}` }] : []),
+          ...marketSellerMoreItems(t, "packages"),
+        ]}
+      />
 
       {!ready ? (
         <div className="mt-8 rounded-2xl border border-line bg-card p-8">
           <LoadingState variant="rows" rowCount={3} label={t("계정과 판매자 데이터를 확인하고 있어요.", "Checking your account and seller data.")} />
         </div>
       ) : !userId ? (
-        <section className="mt-8 rounded-2xl border border-line bg-card p-8 text-center">
-          <UserCheck size={40} className="mx-auto text-fg-3" aria-hidden="true" />
-          <h2 className="mt-3 text-base font-bold text-fg">
-            {t("로그인 후 게시한 소재를 관리할 수 있어요", "Manage your published assets after logging in")}
-          </h2>
-          <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-fg-2">
-            {t("로그인하지 않은 브라우저 초안은 판매자 센터의 공개 소재 수에 포함되지 않아요.", "Browser drafts made while logged out are not counted in the seller center's public asset count.")}
-          </p>
-          <button
-            type="button"
-            onClick={() => requestAuthModalOpen({ reason: "protected-action", source: "market-manage", mode: "login" })}
-            className={buttonClass({ variant: "solid", size: "md", className: "mt-5 min-h-11" })}
-          >
-            {t("로그인하기", "Log in")}
-          </button>
-        </section>
+        <StatePicture className="mt-8" art="key" title={t("로그인하면 게시한 소재가 보여요", "Log in to see your published assets")} />
       ) : (
         <>
           <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
@@ -402,28 +406,6 @@ export function MarketOwnedResourcesPage() {
               {t("현재 패키지 head", "Current package heads")}{" "}
               <strong className="numeral tnum text-fg">{filteredItems.length}</strong>{t("개 표시", " shown")}
             </p>
-            <div className="flex flex-wrap items-center gap-2">
-              {visibleItems.length > 0 ? (
-                <button
-                  type="button"
-                  data-testid="market-owned-export-csv"
-                  onClick={exportOwnedCsv}
-                  className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5" })}
-                >
-                  <FileSpreadsheet className="size-3.5" aria-hidden="true" />
-                  {t("게시 소재 CSV", "Export releases CSV")}
-                </button>
-              ) : null}
-              <button
-                type="button"
-                onClick={() => void loadFirstPage()}
-                disabled={visibleLoadState === "loading" || loadingMore}
-                className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11" })}
-              >
-                <RefreshCw className={cn("size-3.5", (visibleLoadState === "loading" || loadingMore) && "animate-spin")} aria-hidden="true" />
-                {t("새로고침", "Refresh")}
-              </button>
-            </div>
           </div>
 
           {visibleItems.length > 0 ? (
@@ -551,7 +533,7 @@ export function MarketOwnedResourcesPage() {
             </div>
           ) : visibleItems.length === 0 ? (
             <div className="mt-8 rounded-2xl border border-dashed border-line bg-panel/50 p-10 text-center">
-              <PackagePlus size={40} className="mx-auto text-fg-3" aria-hidden="true" />
+              <StatePicture art="table" />
               <h2 className="mt-3 text-base font-bold text-fg">{t("서버에 게시한 소재가 없어요", "No assets published to the server yet")}</h2>
               <p className="mx-auto mt-2 max-w-md text-sm text-fg-2">
                 {t("Studio에서 준비한 소재를 서버에 게시하면 공개 상태와 버전을 이곳에서 관리할 수 있어요. 첫 게시는 5분이면 충분해요.", "Publish an asset you prepared in Studio to the server and manage its listing status and versions here. Your first publish takes about 5 minutes.")}
@@ -732,19 +714,14 @@ export function MarketOwnedResourcesPage() {
           ) : null}
         </>
       )}
-      <SiteDisclosure title={t("판매자 안내 · 다른 마켓 작업", "Seller guide and other market tasks")} className="mt-5">
-        <MarketNavHeader />
-        <MarketSellerCenterTabs active="packages" />
-        <p className="mt-2 max-w-2xl text-sm leading-relaxed text-fg-2">
-          {t("판매자 센터의 패키지 관리 탭이에요. 서버가 보유한 패키지 head와 릴리스 상태만 표시해요. 브라우저 임시 레코드로 공개 상태나 immutable 버전을 변경하지 않아요.", "This is the package management tab of the seller center. Only the package heads and release states held by the server are shown. Browser temporary records cannot change listing status or immutable versions.")}
+      <PageExtra>
+        <p className="m-0 text-sm leading-relaxed text-fg-2">
+          {t("서버가 보유한 패키지 head와 릴리스 상태만 표시해요. 브라우저 임시 레코드로 공개 상태나 immutable 버전을 변경하지 않아요.", "Only the package heads and release states held by the server are shown. Browser temporary records cannot change listing status or immutable versions.")}
         </p>
-        <p className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-line bg-panel px-4 py-3 text-sm text-fg-2">
-          {t("브라우저에서 직접 등록하는 포인트 판매·공동구매는 판매자 센터에서 함께 다뤄요.", "Point sales and group buys registered directly in the browser live together in the seller center.")}
-          <Link href="/market/seller" className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11" })}>
-            {t("판매자 센터 열기", "Open the seller center")}
-          </Link>
+        <p className="m-0 text-sm leading-relaxed text-fg-2">
+          {t("로그인하지 않은 브라우저 초안은 공개 소재 수에 포함되지 않아요. 포인트 판매·공동구매는 판매자 센터에서 다뤄요.", "Browser drafts made while logged out are not counted. Point sales and group buys live in the seller center.")}
         </p>
-      </SiteDisclosure>
+      </PageExtra>
     </Container>
   );
 }

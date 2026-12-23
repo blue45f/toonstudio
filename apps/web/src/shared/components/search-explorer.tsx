@@ -4,9 +4,7 @@ import {
   LayoutGrid,
   List,
   RefreshCw,
-  Database,
   Clock3,
-  Bookmark,
 } from "lucide-react";
 import {
   useCallback,
@@ -17,28 +15,25 @@ import {
   type Dispatch,
   type SetStateAction,
 } from "react";
-import { createPortal } from "react-dom";
 import { useSearchParams } from "react-router-dom";
-import {
-  SORTS,
-  WORK_TYPE_LABEL_KEY,
-  STATUS_LABEL_KEY,
-  AGE_LABEL_KEY,
-} from "./search-explorer-constants";
+import { MoreMenu } from "./scene/MoreMenu";
+import { PageExtra } from "./scene/PageExtras";
+import { SearchCatalogStats } from "./search-catalog-stats";
+import { SORTS } from "./search-explorer-constants";
 import { SearchFacetPanel } from "./search-explorer-facets";
-import { installSearchFilterFocusTrap } from "./search-filter-focus-trap";
+import { SearchFilterSheet } from "./search-explorer-filter-sheet";
 import { SearchExplorerQueryField } from "./search-explorer-query-field";
+import { SearchRecentQueries } from "./search-explorer-recent";
+import { SearchStart } from "./search-explorer-start";
+import { buildSearchFilterTokens } from "./search-explorer-tokens";
 import { SearchResultSummary } from "./search-result-summary";
 // search.* 사전은 셸 번들에서 분리돼 이 모듈 평가 시점에 동기 등록된다.
 import "./search-i18n";
-import { ErrorState } from "./feedback/error-state";
+import { LoadErrorLine } from "./feedback/load-error-line";
 import { buildEmptyQuerySuggestions } from "./search-explorer-suggestions";
 import { SearchEmptyQuerySuggestionsPanel } from "./search-explorer-suggestions-panel";
 import {
   compactNumber,
-  relativeTime,
-  platformName,
-  platformColor,
   toggle,
 } from "./search-explorer-utils";
 import { TitleCard, TitleRow } from "./title-card";
@@ -46,18 +41,14 @@ import { buttonClass } from "./ui/button-utils";
 import { Segmented } from "./ui/segmented";
 import { Select } from "./ui/select";
 import type { SortKey } from "@/shared/lib/search";
-import type {
-  WorkType,
-  SerialStatus,
-  AgeRating,
-  PlatformId,
-} from "@/shared/lib/types";
+import type { PlatformId } from "@/shared/lib/types";
 import {
   hasCatalogDiscoveryFilters,
   parseCatalogDiscoveryState,
   writeCatalogDiscoveryState,
   type CatalogDiscoveryState,
 } from "@/shared/lib/catalog-discovery-state";
+import { useMediaQuery } from "@/shared/hooks/use-media-query";
 import { useT } from "@/shared/lib/i18n";
 import { PLATFORM_LIST } from "@/shared/lib/platforms";
 import { normalizeQuery } from "@/shared/lib/recent-searches";
@@ -67,11 +58,9 @@ import {
   titleFiltersToParams,
   type TitleFilterState,
 } from "@/shared/lib/title-filters";
-import { cn } from "@/shared/lib/utils";
 import { useSearchQueryDraft } from "./use-search-query-draft";
 import { usePaginatedSearch } from "@/platform/use-paginated-search";
 
-type FilterToken = { key: string; label: string; category: string };
 type FilterSetter<K extends keyof TitleFilterState> = Dispatch<
   SetStateAction<TitleFilterState[K]>
 >;
@@ -85,11 +74,14 @@ export function SearchExplorer({
   initialQuery = "",
   initialFree = false,
   initialPlatforms = [],
+  reloadKey = 0,
 }: {
   fullWidthQuery?: boolean;
   initialQuery?: string;
   initialFree?: boolean;
   initialPlatforms?: PlatformId[];
+  /** 바깥 더보기에서 새로고침을 고를 때마다 커지는 수. */
+  reloadKey?: number;
 }) {
   const [searchParams, setSearchParams] = useSearchParams();
   const explicitFilters = hasCatalogDiscoveryFilters(searchParams);
@@ -116,8 +108,11 @@ export function SearchExplorer({
   const { q, setQ, debouncedQ, canCommitQuery } = useSearchQueryDraft(parsed.query);
   const [showFilters, setShowFilters] = useState(false);
   const filterButtonRef = useRef<HTMLButtonElement>(null);
-  const filterSheetRef = useRef<HTMLElement>(null);
-  const filterPortalRef = useRef<HTMLDivElement>(null);
+  const closeFilters = useCallback(() => setShowFilters(false), []);
+  // 옆 판은 결과가 세 칸 넘게 남는 폭부터. 1024px 태블릿 가로까지는 아래 시트를 쓴다.
+  const wide = useMediaQuery("(min-width: 1100px)");
+  // 첫 화면에서 목록을 바로 훑고 싶을 때만 켠다. 주소에 남길 조건은 아니다.
+  const [browseAll, setBrowseAll] = useState(false);
   const [retryKey, setRetryKey] = useState(0);
   const t = useT();
   const updateState = useCallback(
@@ -194,15 +189,6 @@ export function SearchExplorer({
   const setView = (next: "grid" | "list") =>
     updateState((current) => ({ ...current, view: next }));
   useEffect(() => {
-    if (!showFilters) return undefined;
-    return installSearchFilterFocusTrap({
-      sheet: filterSheetRef.current,
-      portalRoot: filterPortalRef.current,
-      focusReturnTarget: filterButtonRef.current,
-      onClose: () => setShowFilters(false),
-    });
-  }, [showFilters]);
-  useEffect(() => {
     if (!canCommitQuery || debouncedQ.trim() === parsed.query.trim()) return;
     updateState((current) => ({
       ...current,
@@ -215,8 +201,6 @@ export function SearchExplorer({
   }, [canCommitQuery, debouncedQ, parsed.query, updateState]);
   const recentSearches = useApp((s) => s.recentSearches);
   const recordRecentSearch = useApp((s) => s.addRecentSearch);
-  const removeRecentSearch = useApp((s) => s.removeRecentSearch);
-  const clearRecentSearches = useApp((s) => s.clearRecentSearches);
   const textSettling = q.trim() !== debouncedQ.trim();
   const savedIds = useSavedTitleIds();
   const query = useMemo(() => {
@@ -226,7 +210,7 @@ export function SearchExplorer({
     return params.toString();
   }, [debouncedQ, filters, savedIds, savedOnly, sort]);
 
-  const search = usePaginatedSearch(query, !textSettling, retryKey);
+  const search = usePaginatedSearch(query, !textSettling, retryKey + reloadKey);
   const results = search.items;
   const loading = search.loading;
   const error = search.failed ? t("search.explorer.error.description") : null;
@@ -268,8 +252,6 @@ export function SearchExplorer({
 
   const shown = results;
   const hasResult = Boolean(shown.length);
-  const catalogCoverage = catalog?.platformCoverage.slice(0, 5) ?? [];
-  const filteredCoverage = catalog?.filteredPlatformCoverage.slice(0, 4) ?? [];
   // 플랫폼 필터는 카탈로그에 실제로 존재하는 플랫폼만 노출(빈 슬롯 방지). 커버리지 정보가
   // 아직 없으면 전체를 보여주고, 이미 선택된 플랫폼은 사라지지 않게 유지한다.
   const presentPlatformIds = new Set(
@@ -292,167 +274,19 @@ export function SearchExplorer({
     (minRating ? 1 : 0) +
     (yearRange ? 1 : 0) +
     (freeOnly ? 1 : 0) +
-    (adaptedOnly ? 1 : 0);
+    (adaptedOnly ? 1 : 0) +
+    (savedOnly ? 1 : 0);
 
-  const selectedTokens: FilterToken[] = (() => {
-    const entries: FilterToken[] = [];
+  // 아직 아무것도 찾지 않은 상태. 검색 전용 화면은 결과 대신 장르 그림으로 시작한다.
+  const starting =
+    fullWidthQuery && !browseAll && isEmptyQuery && !debouncedQ.trim() && activeCount === 0 &&
+    !searchParams.has("sort") && !searchParams.has("view");
 
-    types.forEach((entry) => {
-      entries.push({
-        key: `type:${entry}`,
-        category: "type",
-        label: t(WORK_TYPE_LABEL_KEY[entry]),
-      });
-    });
-
-    genres.forEach((entry) => {
-      entries.push({ key: `genre:${entry}`, category: "genre", label: entry });
-    });
-
-    tags.forEach((tag) => {
-      entries.push({ key: `tag:${tag}`, category: "tag", label: `#${tag}` });
-    });
-
-    status.forEach((entry) => {
-      entries.push({
-        key: `status:${entry}`,
-        category: "status",
-        label: t(STATUS_LABEL_KEY[entry]),
-      });
-    });
-
-    platforms.forEach((entry) => {
-      const matched = PLATFORM_LIST.find((platform) => platform.id === entry);
-      if (matched) {
-        entries.push({
-          key: `platform:${entry}`,
-          category: "platform",
-          label: matched.name,
-        });
-      }
-    });
-
-    ages.forEach((entry) => {
-      entries.push({
-        key: `age:${entry}`,
-        category: "age",
-        label: t(AGE_LABEL_KEY[entry]),
-      });
-    });
-
-    if (minRating > 0) {
-      entries.push({
-        key: "minRating",
-        category: "rating",
-        label: `${minRating}★+`,
-      });
-    }
-
-    if (yearRange) {
-      entries.push({
-        key: "year",
-        category: "year",
-        label:
-          yearRange[0] === 0
-            ? t("search.explorer.year.upto2013")
-            : `${yearRange[0]}-${yearRange[1]}`,
-      });
-    }
-
-    if (freeOnly) {
-      entries.push({
-        key: "freeOnly",
-        category: "option",
-        label: t("search.explorer.option.freeOnly"),
-      });
-    }
-
-    if (adaptedOnly) {
-      entries.push({
-        key: "adaptedOnly",
-        category: "option",
-        label: t("search.explorer.option.adapted"),
-      });
-    }
-
-    return entries;
-  })();
+  const selectedTokens = buildSearchFilterTokens(filters, freeOnly, t);
 
   const reset = () => {
     updateFilters(EMPTY_TITLE_FILTERS);
   };
-
-  const removeToken = (token: FilterToken) => {
-    if (token.key.startsWith("type:")) {
-      const value = token.key.replace("type:", "") as WorkType;
-      setTypes((prev) => prev.filter((entry) => entry !== value));
-      return;
-    }
-
-    if (token.key.startsWith("genre:")) {
-      setGenres((prev) =>
-        prev.filter((entry) => entry !== token.key.replace("genre:", "")),
-      );
-      return;
-    }
-
-    if (token.key.startsWith("tag:")) {
-      setTags((prev) =>
-        prev.filter((entry) => entry !== token.key.replace("tag:", "")),
-      );
-      return;
-    }
-
-    if (token.key.startsWith("status:")) {
-      setStatus((prev) =>
-        prev.filter(
-          (entry) =>
-            entry !== (token.key.replace("status:", "") as SerialStatus),
-        ),
-      );
-      return;
-    }
-
-    if (token.key.startsWith("platform:")) {
-      setPlatforms((prev) =>
-        prev.filter((entry) => entry !== token.key.replace("platform:", "")),
-      );
-      return;
-    }
-
-    if (token.key.startsWith("age:")) {
-      setAges((prev) =>
-        prev.filter(
-          (entry) => entry !== (token.key.replace("age:", "") as AgeRating),
-        ),
-      );
-      return;
-    }
-
-    if (token.key === "minRating") {
-      setMinRating(0);
-      return;
-    }
-
-    if (token.key === "year") {
-      setYearRange(null);
-      return;
-    }
-
-    if (token.key === "freeOnly") {
-      setFreeOnly(false);
-      return;
-    }
-
-    if (token.key === "adaptedOnly") {
-      setAdaptedOnly(false);
-      return;
-    }
-
-    setRetryKey((value) => value + 1);
-  };
-
-  const mobileCount = activeCount;
 
   const facets = (
     <SearchFacetPanel
@@ -479,69 +313,94 @@ export function SearchExplorer({
       setFreeOnly={setFreeOnly}
       adaptedOnly={adaptedOnly}
       setAdaptedOnly={setAdaptedOnly}
+      savedOnly={savedOnly}
+      setSavedOnly={setSavedOnly}
     />
   );
 
+  const filterButton = (
+    <button
+      ref={filterButtonRef}
+      type="button"
+      className={buttonClass({ variant: "outline", className: "min-h-12 shrink-0 gap-1.5" })}
+      onClick={() => setShowFilters((value) => !value)}
+      aria-expanded={showFilters}
+      aria-controls="search-filter-panel"
+    >
+      <SlidersHorizontal size={16} aria-hidden="true" />
+      {t("search.explorer.filter")}
+      {activeCount > 0 && <span className="numeral text-accent">{activeCount}</span>}
+    </button>
+  );
   const queryField = <SearchExplorerQueryField query={q} onQueryChange={setQ}
     onInputChange={(value) => {
       setQ(value);
       if (value && sort === "popular") setSort("relevance");
     }}
-    onReload={() => setRetryKey((value) => value + 1)}
+    onReload={fullWidthQuery ? undefined : () => setRetryKey((value) => value + 1)}
+    trailing={filterButton}
   />;
+  const summary = <SearchResultSummary
+    query={q} search={search} textSettling={textSettling}
+    hasConditions={activeCount > 0} brief={fullWidthQuery}
+    errorInResults={Boolean(error) && !hasResult}
+  />;
+  const sortKey = SORTS.find((entry) => entry.value === sort)?.labelKey ?? "search.explorer.sort.label";
+  const panelOpen = showFilters && wide;
   return (
-    <section className="grid gap-6 lg:grid-cols-[16rem_1fr]">
+    <section
+      className={panelOpen ? "grid gap-6 lg:grid-cols-[16rem_1fr]" : "grid gap-3 [grid-template-columns:minmax(0,1fr)]!"}
+    >
       {fullWidthQuery && queryField}
-      <aside className="hidden lg:block">
-        <div className="sticky top-[var(--site-header-sticky-offset,5rem)] rounded-2xl border border-line bg-panel/40 p-4">
-          <div className="mb-3 flex items-center justify-between gap-2 border-b border-line pb-3">
-            <h2 className="flex items-center gap-2 text-sm font-semibold">
-              <SlidersHorizontal size={15} />
-              {t("search.explorer.filter")}
-              {activeCount > 0 && (
-                <span className="numeral rounded-full bg-accent px-1.5 text-xs text-on-accent">
-                  {activeCount}
-                </span>
-              )}
-            </h2>
+      {panelOpen ? (
+        <aside id="search-filter-panel" aria-label={t("search.explorer.filter")}>
+          <div className="sticky top-[var(--site-header-sticky-offset,5rem)] rounded-2xl border border-line bg-panel/40 p-4">
             {activeCount > 0 && (
-              <button
-                type="button"
-                onClick={reset}
-                className="text-xs text-fg-3 hover:text-accent"
-              >
+              <button type="button" onClick={reset} className="mb-1 min-h-11 text-sm text-accent underline underline-offset-2">
                 {t("search.explorer.filterReset")}
               </button>
             )}
+            {facets}
           </div>
+        </aside>
+      ) : null}
+      {showFilters && !wide ? (
+        <SearchFilterSheet
+          activeCount={activeCount}
+          total={search.total}
+          triggerRef={filterButtonRef}
+          onClose={closeFilters}
+          onReset={reset}
+        >
           {facets}
-        </div>
-      </aside>
+        </SearchFilterSheet>
+      ) : null}
 
+      {starting ? (
+        <SearchStart
+          suggestions={emptyQuerySuggestions}
+          suggestionsState={suggestionsState}
+          onPickTerm={runSuggestedTerm}
+          onPickGenre={toggleSuggestedGenre}
+          onBrowseAll={() => setBrowseAll(true)}
+          onRetry={retrySuggestions}
+        />
+      ) : (
       <div data-search-results="">
-        <div className="rounded-2xl border border-line bg-card p-3 sm:p-4">
+        <div className={fullWidthQuery ? undefined : "rounded-2xl border border-line bg-card p-3 sm:p-4"}>
           {!fullWidthQuery && queryField}
 
-          <div className="mt-3 flex flex-wrap items-center gap-2">
-            <button
-              ref={filterButtonRef}
-              type="button"
-              className={buttonClass({
-                size: "sm",
-                variant: "quiet",
-                className: "min-h-11 gap-1.5 lg:hidden",
-              })}
-              onClick={() => setShowFilters((value) => !value)}
-              aria-expanded={showFilters}
-              aria-controls="search-mobile-filter-sheet"
-            >
-              <SlidersHorizontal size={14} />
-              {t("search.explorer.filter")}
-              {activeCount > 0 && (
-                <span className="ml-0.5 text-accent">{mobileCount}</span>
-              )}
-            </button>
-
+          {/* 검색 전용 화면은 정렬 이름표와 개수만 남긴다. 보기 전환·새로고침은 머리의 더보기, 수치는 그림 귀퉁이에 있다. */}
+          {fullWidthQuery ? (
+            <div className="flex items-center justify-between gap-3">
+              <MoreMenu
+                label={`${t("search.explorer.sort.label")}: ${t(sortKey)}`}
+                text={t(sortKey)}
+                items={SORTS.map((entry) => ({ id: entry.value, label: t(entry.labelKey), active: entry.value === sort, onSelect: () => setSort(entry.value) }))}
+              />
+              {summary}
+            </div>
+          ) : <><div className="mt-3 flex flex-wrap items-center gap-2">
             <Select
               value={sort}
               onValueChange={(value) => setSort(value as SortKey)}
@@ -549,21 +408,6 @@ export function SearchExplorer({
               triggerClassName="h-8 rounded-lg border border-line bg-card px-2.5 text-[0.8125rem] text-fg-2 max-md:min-h-11 pointer-coarse:min-h-11"
               options={SORTS.map((entry) => ({ value: entry.value, label: t(entry.labelKey) }))}
             />
-
-            <button
-              type="button"
-              onClick={() => setSavedOnly((current) => !current)}
-              aria-pressed={savedOnly}
-              className={cn(
-                "inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-[0.8125rem] font-medium transition-colors max-md:min-h-11 pointer-coarse:min-h-11",
-                savedOnly
-                  ? "border-accent/55 bg-accent-soft text-accent"
-                  : "border-line bg-card text-fg-2 hover:border-line-strong hover:text-fg",
-              )}
-            >
-              <Bookmark size={14} className={savedOnly ? "fill-current" : ""} />
-              {t("search.explorer.savedOnly")}
-            </button>
 
             <Segmented
               size="sm"
@@ -586,57 +430,14 @@ export function SearchExplorer({
             </button>
           </div>
 
-          <SearchResultSummary
-            query={q} search={search} textSettling={textSettling}
-            hasConditions={activeCount > 0 || savedOnly}
-            errorInResults={Boolean(error) && !hasResult}
-          />
+          {summary}</>}
 
-          {/* 최근 검색어 — 입력이 비었을 때만 노출, 칩 클릭으로 즉시 복귀(각 칩은 개별 삭제 가능). */}
-          {!q && recentSearches.length > 0 && (
-            <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-line pt-3">
-              <span className="inline-flex items-center gap-1 text-xs font-medium text-fg-3">
-                <Clock3 size={13} />
-                {t("search.explorer.recent")}
-              </span>
-              {recentSearches.map((entry) => (
-                <span
-                  key={entry}
-                  className="group inline-flex items-center overflow-hidden rounded-full border border-line bg-card text-xs text-fg-2 transition-colors hover:border-line-strong"
-                >
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setQ(entry);
-                      if (sort === "popular") setSort("relevance");
-                    }}
-                    className="inline-flex min-h-11 items-center px-3 py-1 font-medium transition-colors hover:text-fg"
-                  >
-                    {entry}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => removeRecentSearch(entry)}
-                    aria-label={t("search.explorer.recent.delete").replace("{query}", `"${entry}"`)}
-                    className="grid min-h-11 min-w-11 place-items-center text-fg-3 transition-colors hover:text-bad"
-                  >
-                    <X size={12} />
-                  </button>
-                </span>
-              ))}
-              <button
-                type="button"
-                onClick={clearRecentSearches}
-                className="ml-0.5 inline-flex min-h-11 items-center rounded-full px-2.5 py-1 text-xs text-fg-3 underline-offset-2 transition-colors hover:text-fg hover:underline"
-              >
-                {t("search.explorer.recent.clearAll")}
-              </button>
-            </div>
-          )}
+          {/* 최근 검색어 — 입력이 비었을 때만 노출(검색 전용 화면은 첫 화면의 접기 안), 칩 클릭으로 즉시 복귀(각 칩은 개별 삭제 가능). */}
+          {!q && !fullWidthQuery && <SearchRecentQueries onPick={runSuggestedTerm} />}
 
           {/* 빈 쿼리 추천 — 입력이 비었을 때만 노출. 인기 검색어 칩은 클릭 즉시
               그 검색어로 검색을 실행하고, 장르 추천 태그는 장르 필터를 켠다. */}
-          {isEmptyQuery && (
+          {isEmptyQuery && !fullWidthQuery && (
             <SearchEmptyQuerySuggestionsPanel
               t={t}
               state={suggestionsState}
@@ -647,45 +448,8 @@ export function SearchExplorer({
             />
           )}
 
-          {catalog && (
-            <div className="mt-4 grid gap-2 border-t border-line pt-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
-              <div className="flex min-w-0 flex-wrap items-center gap-2 text-xs text-fg-3">
-                <span className="inline-flex h-7 items-center gap-1.5 rounded-lg border border-line bg-panel/50 px-2.5">
-                  <Database size={13} className="text-accent" />
-                  {t("search.explorer.catalog.label")}{" "}
-                  <strong className="numeral text-fg">
-                    {compactNumber(catalog.titleCount)}
-                  </strong>
-                  {t("search.explorer.unit.itemSuffix")}
-                </span>
-                <span className="inline-flex h-7 items-center gap-1.5 rounded-lg border border-line bg-panel/50 px-2.5">
-                  <Clock3 size={13} className="text-fg-2" />
-                  {relativeTime(catalog.loadedAt, t)}
-                </span>
-                {catalog.titleCount === 0 && (
-                  <span className="inline-flex h-7 items-center rounded-lg border border-warn/40 bg-warn/10 px-2.5 text-warn">
-                    {t("search.explorer.catalog.empty")}
-                  </span>
-                )}
-              </div>
-              <div className="flex min-w-0 flex-wrap items-center gap-1.5 text-xs text-fg-3 sm:justify-end">
-                {(filteredCoverage.length ? filteredCoverage : catalogCoverage).map((entry) => (
-                  <span
-                    key={entry.id}
-                    className="inline-flex h-7 items-center gap-1.5 rounded-lg border border-line bg-card px-2.5"
-                    title={`${platformName(entry.id)} ${compactNumber(entry.count)}${t("search.explorer.unit.itemSuffix")}`}
-                  >
-                    <span
-                      className="size-1.5 rounded-full"
-                      style={{ backgroundColor: platformColor(entry.id) }}
-                    />
-                    {platformName(entry.id)}
-                    <span className="numeral text-fg">{compactNumber(entry.count)}</span>
-                  </span>
-                ))}
-              </div>
-            </div>
-          )}
+          {catalog && !fullWidthQuery ? <SearchCatalogStats catalog={catalog} className="mt-4 border-t border-line pt-3" /> : null}
+          {catalog && fullWidthQuery ? <PageExtra><SearchCatalogStats catalog={catalog} /></PageExtra> : null}
 
           {selectedTokens.length > 0 && (
             <div className="mt-3 flex flex-wrap items-center gap-1.5">
@@ -695,8 +459,8 @@ export function SearchExplorer({
               {selectedTokens.map((token) => (
                 <button
                   type="button"
-                  key={`${token.key}:${token.category}`}
-                  onClick={() => removeToken(token)}
+                  key={token.key}
+                  onClick={() => updateFilters(token.without)}
                   className="inline-flex items-center gap-1 rounded-full border border-line bg-panel/45 px-2.5 py-1 text-xs text-fg-2 transition-[background-color,border-color,color] duration-150 hover:border-accent/50 hover:text-fg motion-reduce:transition-none max-md:min-h-11 pointer-coarse:min-h-11"
                   aria-label={t("search.explorer.token.remove").replace("{label}", token.label)}
                 >
@@ -716,80 +480,8 @@ export function SearchExplorer({
           )}
         </div>
 
-        {showFilters && typeof document !== "undefined" ? createPortal(
-          <div ref={filterPortalRef} data-search-filter-portal="true" className="lg:hidden">
-            <button
-              type="button"
-              aria-label={t("search.explorer.filterClose")}
-              className="fixed inset-0 z-[70] bg-canvas/75"
-              onClick={() => setShowFilters(false)}
-            />
-            <section
-              ref={filterSheetRef}
-              tabIndex={-1}
-              id="search-mobile-filter-sheet"
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby="search-mobile-filter-title"
-              className="fixed inset-x-0 bottom-0 z-[71] flex max-h-[88dvh] flex-col overflow-hidden rounded-t-[1.75rem] border border-line bg-panel shadow-2xl"
-            >
-              <header className="flex items-center justify-between gap-3 border-b border-line px-4 py-3">
-                <div>
-                  <h2 id="search-mobile-filter-title" className="text-base font-bold text-fg">
-                    {t("search.explorer.filter")}
-                  </h2>
-                  <p className="mt-0.5 text-xs text-fg-3">
-                    {activeCount > 0 ? t("search.explorer.filterActiveCount").replace("{count}", String(activeCount)) : t("search.explorer.filterPickHint")}
-                  </p>
-                </div>
-                <div className="flex items-center gap-1">
-                  {activeCount > 0 ? (
-                    <button
-                      type="button"
-                      onClick={reset}
-                      className="min-h-11 rounded-xl px-3 text-xs font-semibold text-accent"
-                    >
-                      {t("search.explorer.filterReset")}
-                    </button>
-                  ) : null}
-                  <button
-                    type="button"
-                    aria-label={t("common.close")}
-                    onClick={() => setShowFilters(false)}
-                    className="grid size-11 shrink-0 place-items-center rounded-xl text-fg-3 transition-colors hover:bg-raised hover:text-fg"
-                  >
-                    <X size={18} />
-                  </button>
-                </div>
-              </header>
-              <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-2">
-                {facets}
-              </div>
-              <footer className="grid grid-cols-[auto_1fr] gap-2 border-t border-line bg-panel p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
-                <button
-                  type="button"
-                  onClick={reset}
-                  disabled={activeCount === 0}
-                  className="min-h-12 rounded-xl border border-line bg-card px-4 text-sm font-semibold text-fg-2 disabled:opacity-40"
-                >
-                  {t("search.explorer.filterReset")}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setShowFilters(false)}
-                  className="min-h-12 rounded-xl bg-accent px-4 text-sm font-bold text-on-accent"
-                >
-                  {search.total > 0
-                    ? t("search.explorer.filterShowResults").replace("{count}", compactNumber(search.total))
-                    : t("search.explorer.filterShow")}
-                </button>
-              </footer>
-            </section>
-          </div>,
-          document.body,
-        ) : null}
         {loading && !hasResult ? (
-          <div className="mt-5 grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 md:grid-cols-4">
+          <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 md:grid-cols-4">
             {Array.from({ length: 8 }).map((_, index) => (
               <div key={index} className="space-y-3">
                 <div className="skeleton aspect-[3/4] rounded-xl" />
@@ -799,22 +491,22 @@ export function SearchExplorer({
             ))}
           </div>
         ) : error && !hasResult ? (
-          <ErrorState
+          <LoadErrorLine
             title={t("search.explorer.error.title")}
-            message={error}
+            detail={error}
             onRetry={() => setRetryKey((value) => value + 1)}
-            className="mt-5 p-5 text-left [&>svg]:mx-0 [&_button:hover]:text-fg"
+            className="mt-5"
           />
         ) : !hasResult ? (
           <div className="mt-10 rounded-xl border border-dashed border-line bg-card/40 px-5 py-12 text-center">
             {/* 검색 빈 상태 키 비주얼 — 장식용. */}
             <img
-              src="/images/empty-search.webp"
+              src="/brand/ink-tide/states/search.webp"
               alt=""
               aria-hidden="true"
               loading="lazy"
               decoding="async"
-              className="mx-auto mb-5 h-28 w-auto rounded-xl object-cover"
+              className="mx-auto mb-5 size-40 rounded-2xl object-cover"
             />
             <p className="text-sm font-medium text-fg">
               {t("search.explorer.noResults")}
@@ -876,7 +568,7 @@ export function SearchExplorer({
         ) : (
           <>
             {view === "grid" ? (
-              <div className="mt-5 grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 md:grid-cols-4">
+              <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 md:grid-cols-4">
                 {shown.map((title) => (
                   <TitleCard key={title.id} title={title} />
                 ))}
@@ -918,6 +610,7 @@ export function SearchExplorer({
           </>
         )}
       </div>
+      )}
     </section>
   );
 }

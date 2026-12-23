@@ -168,7 +168,7 @@ export function ManualArticleAudioReader({
               strokeDashoffset={totalSteps > 0 ? ringOffset : RING_CIRC * 0.65}
             />
           </svg>
-          <span className="absolute font-mono text-[10px] font-bold tabular-nums text-fg">
+          <span className="absolute font-mono text-[11px] font-bold tabular-nums text-fg">
             {pctLabel}
           </span>
         </div>

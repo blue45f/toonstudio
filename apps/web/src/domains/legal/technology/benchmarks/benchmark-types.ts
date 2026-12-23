@@ -61,7 +61,6 @@ export interface BenchmarkDataset {
   readonly id: BenchmarkCategoryId;
   readonly path: string;
   readonly shortLabel: LocalizedText;
-  readonly eyebrow: string;
   readonly title: LocalizedText;
   readonly subtitle: LocalizedText;
   readonly scopeNote: LocalizedText;

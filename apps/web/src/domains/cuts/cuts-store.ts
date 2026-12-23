@@ -77,6 +77,8 @@ interface CutsState {
   /** 활성 계정을 바꾸고 좋아요·리믹스 정책을 그 계정 파티션으로 교체한다. */
   bindCutsOwner: (actorId: string | null) => void;
   publishClip: (clip: CutsClip) => void;
+  /** 견본을 채운다. 이미 있는 견본은 그림과 대사만 지금 것으로 바꾸고 조회·좋아요·순서는 그대로 둔다. */
+  ensureSamples: (samples: readonly CutsClip[]) => void;
   /** 조회수 기록 — 이미 본 클립이면 false 반환. */
   recordView: (clipId: string) => boolean;
   /** 조회 이벤트를 원장에 쌓는다 (리워드 정산 입력). */
@@ -174,6 +176,25 @@ export const useCutsStore = create<CutsState>()(
         set((state) => {
           const withoutDuplicate = state.clips.filter((existing) => existing.id !== clip.id);
           return { clips: trimClips([clip, ...withoutDuplicate]) };
+        });
+      },
+
+      ensureSamples: (samples) => {
+        set((state) => {
+          if (state.clips.length === 0) return { clips: trimClips(samples) };
+          const sampleById = new Map(samples.map((sample) => [sample.id, sample]));
+          let changed = false;
+          const clips = state.clips.map((clip) => {
+            const sample = sampleById.get(clip.id);
+            // 같은 회차를 사람이 직접 만들어 올렸으면 그 사람의 클립이다. 건드리지 않는다.
+            if (!sample || sample.createdBy !== clip.createdBy) return clip;
+            const { views, likes, createdAt, publishedAt } = clip;
+            const current = { ...sample, views, likes, createdAt, publishedAt };
+            if (JSON.stringify(current) === JSON.stringify(clip)) return clip;
+            changed = true;
+            return current;
+          });
+          return changed ? { clips } : state;
         });
       },
 

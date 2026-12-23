@@ -7,6 +7,7 @@ import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 
 import { creatorStorageDetail, creatorStorageText } from "../storage-feedback/studio-device-storage-copy";
 
 import { BlinkStabilizer } from "./studio-vrm-blink-stabilizer";
+import { movesStudioVrmLegs } from "./studio-vrm-pose-floor";
 import { createStudioVrmVideoHandFrameResult } from "./studio-vrm-video-hand";
 import {
   applyCalibration,
@@ -14,6 +15,7 @@ import {
   type TrackingCalibration,
 } from "./studio-vrm-tracking-calibration";
 import { AdaptiveQualityController } from "./studio-vrm-tracking-quality";
+import { standsInWebcamView, withoutLockedBones, type VrmTrackingData } from "./studio-vrm-webcam-frame";
 import {
   initFaceLandmarker,
   disposeFaceLandmarker,
@@ -29,7 +31,6 @@ import {
   NEUTRAL_CHANNELS,
   type TrackingOptions,
   type TrackingChannels,
-  type VrmTrackingData,
 } from "./studio-vrm-webcam-tracking";
 
 import type { StudioVrmTrackingCalibrationRepository } from "./studio-vrm-tracking-calibration-sqlite-repository";
@@ -59,6 +60,8 @@ export type StudioVrmWebcamSessionContext = {
   lastChannelsRef: MutableRef<TrackingChannels | null>;
   lastFingersRef: MutableRef<Record<string, readonly [number, number, number]> | null>;
   lastPoseBonesRef: MutableRef<Record<string, readonly [number, number, number]>>;
+  /** 웹캠이 움직이지 않을 관절. */
+  lockedPoseBones: readonly string[];
   poseLandmarkerRef: MutableRef<PoseLandmarker | null>;
   qualityRef: MutableRef<AdaptiveQualityController | null>;
   setBrowserPermissionState: Dispatch<
@@ -164,6 +167,7 @@ export function useStudioVrmWebcamSession({
   lastChannelsRef,
   lastFingersRef,
   lastPoseBonesRef,
+  lockedPoseBones,
   poseLandmarkerRef,
   qualityRef,
   setBrowserPermissionState,
@@ -192,9 +196,11 @@ export function useStudioVrmWebcamSession({
   // 배열에 넣어도 원본(StudioVrmPoser.tsx) 과 재실행 시점이 동일하다.
   // Synchronize options to a ref for the frame loop
   const trackingOptionsRef = useRef(trackingOptions);
+  const lockedPoseBonesRef = useRef(lockedPoseBones);
   useEffect(() => {
     trackingOptionsRef.current = trackingOptions;
-  }, [trackingOptions]);
+    lockedPoseBonesRef.current = lockedPoseBones;
+  }, [trackingOptions, lockedPoseBones]);
 
   // 탭 숨김 → 카메라 완전 해제(LED 소등 = 프라이버시) + 루프 정지, 복귀 시 재시작.
   // 기존 웹캠 effect 가 webcamActive=false 에서 track.stop 을 이미 수행하므로 토글을 재사용한다
@@ -259,6 +265,8 @@ export function useStudioVrmWebcamSession({
 
     let active = true;
     let lastVideoTime = -1;
+    let bodyLandmarks: readonly { x: number; y: number }[] | undefined;
+    let standing = false;
     let detectionExpiry: ReturnType<typeof setTimeout> | undefined;
     let requestId: number;
     let videoFrameCallbackId: number | null = null;
@@ -404,6 +412,8 @@ export function useStudioVrmWebcamSession({
               if (!quality || quality.shouldRunPose(frameIndex)) {
                 const poseResult = currentPoseLandmarker.detectForVideo(currentVideo, timestamp);
                 lastPoseBonesRef.current = processPoseResult(poseResult, options.mirrorMode);
+                bodyLandmarks = poseResult?.landmarks?.[0];
+                standing = standsInWebcamView(bodyLandmarks, standing);
               }
               const poseBones = lastPoseBonesRef.current;
 
@@ -485,7 +495,8 @@ export function useStudioVrmWebcamSession({
                 { ...smoothed, blinkLeft: blink.left, blinkRight: blink.right },
                 options
               );
-              vrmData.bones = { ...vrmData.bones, ...poseBones };
+              vrmData.bones = withoutLockedBones({ ...vrmData.bones, ...poseBones }, lockedPoseBonesRef.current);
+              vrmData.standing = standing && movesStudioVrmLegs(Object.keys(vrmData.bones));
 
               // 손가락 추적: 티어에 따라 격프레임/비활성(스킵 프레임은 직전 결과 재사용).
               // 경계(신뢰도·중복 측·좌표 검증)는 studio-vrm-video-hand 가 담당 — 손상
@@ -497,9 +508,10 @@ export function useStudioVrmWebcamSession({
                   const handResult = handLm.detectForVideo(currentVideo, timestamp);
                   lastFingersRef.current = createStudioVrmVideoHandFrameResult(handResult, {
                     mirror: options.mirrorMode,
+                    bodyLandmarks,
                   }).fingers;
                 }
-                if (lastFingersRef.current) vrmData.fingers = lastFingersRef.current;
+                if (lastFingersRef.current) vrmData.fingers = withoutLockedBones(lastFingersRef.current, lockedPoseBonesRef.current);
               } else {
                 lastFingersRef.current = null;
               }

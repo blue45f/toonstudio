@@ -94,7 +94,7 @@ export const CUT_POSE_TRAITS: Readonly<Record<string, CutPoseTraits>> = Object.f
   xp_superhero: traits("full", ["determination", "joy"], ["low-angle"]),
   xp_sad_sit: traits("full", ["sorrow"], ["high-angle"]),
   xp_laugh: traits("upper", ["joy"]),
-  xp_meditate: traits("upper", ["calm"]),
+  xp_meditate: traits("full", ["calm"], ["high-angle"]),
   xp_point_forward: traits("upper", ["determination", "rage"], ["low-angle"]),
   xp_angel_wing: traits("full", ["joy", "sorrow"], ["low-angle"]),
   xp_cry: traits("upper", ["sorrow"], ["high-angle"]),

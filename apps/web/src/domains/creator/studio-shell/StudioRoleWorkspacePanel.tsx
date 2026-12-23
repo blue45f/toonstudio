@@ -223,7 +223,6 @@ export function StudioRoleWorkspacePanel({
       aria-labelledby="studio-role-workspace-title"
       data-workspace-mode={workspaceMode}
     >
-      <div className="pointer-events-none absolute -right-20 -top-24 size-72 rounded-full bg-accent/10 blur-3xl" aria-hidden="true" />
       <div className="relative p-5 sm:p-6">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
           <div className="min-w-0 max-w-3xl">

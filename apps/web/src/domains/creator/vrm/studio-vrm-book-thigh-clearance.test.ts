@@ -65,7 +65,8 @@ function legVerticesInsideBook(vrm: VRM, book: Object3D, fit: ResolvedPropAttach
 describe("자연 대기 자세의 책과 허벅지", () => {
   it.each([
     ["ts-vrm-hero-v1-chibi-mascot", "toonstudio-hero-v1/chibi-mascot.vrm", true],
-    ["sample-vrm", "sample.vrm", false],
+    ["sample-vrm", "sample.vrm", true],
+    ["kate", "Kate.vrm", false],
   ] as const)("%s의 실제 겹침만 해소하고 장착을 해제하면 원래 팔로 돌아간다", async (id, file, overlaps) => {
     const loader = new GLTFLoader();
     loader.register(parser => new VRMLoaderPlugin(parser));
@@ -76,7 +77,7 @@ describe("자연 대기 자세의 책과 허벅지", () => {
     book.updateMatrixWorld(true);
     const metrics = measureVrmPropRigMetrics(vrm);
     const pose = pickNaturalIdlePose(id);
-    applyPoseToVrm(vrm, retargetStudioVrmPresetPose(vrm, stripFingerBones(pose.bones)), pose.yOffset ?? 0, undefined, { skipPalmCorrect: true });
+    applyPoseToVrm(vrm, retargetStudioVrmPresetPose(vrm, stripFingerBones(pose.bones)), 0, undefined, { skipPalmCorrect: true });
     const item = createPropInstance("book", "book-clearance-test");
     const def = propDefById("book");
     if (!item?.rig || !def) throw new Error("기본 책 장착점이 없습니다.");

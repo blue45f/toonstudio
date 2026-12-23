@@ -5,17 +5,23 @@
  * 공유 링크(#motion-episode=<id>)로 들어오면 저장된 회차를 복원한다.
  */
 
-import { Check, FileSpreadsheet, Link2 } from "lucide-react";
+import { Check, FileSpreadsheet, House, Layers3, Library, Link2, Megaphone, Network, PenTool, Send, Smile } from "lucide-react";
 import type { JSX } from "react";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { useInRouterContext } from "react-router-dom";
 
+import { PageExtra } from "@/shared/components/scene/PageExtras";
+import type { MoreItem } from "@/shared/components/scene/MoreMenu";
+import { TUCKED_FOLD, openTuckedFold } from "@/shared/components/scene/tucked-fold";
+import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
+import { cn } from "@/shared/lib/utils";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 import Link from "@/shared/navigation/router-link";
 
 import { copyText } from "@/shared/lib/copy-text";
 import { useI18n } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { toast } from "@/shared/lib/toast-store";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
 
 import { MotionWebtoonEditor } from "./MotionWebtoonEditor";
@@ -26,6 +32,10 @@ import { MotionCustomBgmContext, type MotionCustomBgmPcm } from "./motion-webtoo
 import { useMotionEpisodeAutosave } from "./use-motion-episode-autosave";
 import { MotionWebtoonSeriesManagerBar } from "./MotionWebtoonSeriesManagerBar";
 import { CloudCreditHubDisclosure } from "../generative/CloudCreditHubDisclosure";
+import {
+  STUDIO_PENDING_MOTION_SEASON_ARC_SEED_EVENT,
+  peekPendingMotionSeasonArcSeed,
+} from "../editorial-remix/pacing/motion-season-arc-bridge";
 import type { MotionAspectRatioId } from "./motion-webtoon-aspect-safezone";
 import {
   buildMotionEpisodeCueSheetCsv,
@@ -64,31 +74,33 @@ const LazyMotionWebtoonAnimeToonWizard = lazyRetry(
 );
 
 const MOTION_STUDIO_NAV_LINKS = [
-  { href: "/studio", ko: "내 작업실", en: "Studio Home" },
-  { href: "/studio/easy-comic", ko: "쉬운 웹툰", en: "Easy Comic" },
-  { href: "/studio/canvas", ko: "프로 캔버스", en: "Pro Canvas" },
-  { href: "/showcase/promo", ko: "홍보 쇼케이스", en: "Promo Showcase" },
-  { href: "/studio/publish", ko: "작품 출고", en: "Publish" },
+  { href: "/studio", icon: House, ko: "내 작업실", en: "Studio Home" },
+  { href: "/studio/easy-comic", icon: Smile, ko: "쉬운 웹툰", en: "Easy Comic" },
+  { href: "/studio/canvas", icon: PenTool, ko: "프로 캔버스", en: "Pro Canvas" },
+  { href: "/showcase/promo", icon: Megaphone, ko: "홍보 쇼케이스", en: "Promo Showcase" },
+  { href: "/studio/publish", icon: Send, ko: "작품 출고", en: "Publish" },
 ] as const;
+
+/** 쪽 머리 더보기에 덧붙일 이웃 작업실들. */
+function useMotionStudioItems(isKo: boolean): MoreItem[] {
+  const inRouter = useInRouterContext();
+  return MOTION_STUDIO_NAV_LINKS.map((item) => ({
+    label: isKo ? item.ko : item.en,
+    icon: item.icon,
+    ...(inRouter ? { to: item.href } : { href: item.href }),
+  }));
+}
 
 function MotionStudioNavBar({
   lang,
   testId,
-  footer = false,
 }: {
   lang: string;
   testId: string;
-  footer?: boolean;
 }): JSX.Element {
   const inRouter = useInRouterContext();
   const isKo = lang.startsWith("ko");
-  const navLabel = footer
-    ? isKo
-      ? "다음 작업실로 이동"
-      : "Continue to studio destinations"
-    : isKo
-      ? "모션 웹툰 작업실 이동"
-      : "Motion Webtoon navigation";
+  const navLabel = isKo ? "다음 작업실로 이동" : "Continue to studio destinations";
   const linkClass =
     "inline-flex min-h-11 items-center rounded-lg border border-line bg-card px-3 py-2 text-sm font-medium text-fg transition-colors duration-150 hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [word-break:keep-all]";
 
@@ -96,16 +108,10 @@ function MotionStudioNavBar({
     <nav
       aria-label={navLabel}
       data-testid={testId}
-      className={`flex flex-wrap items-center gap-2 rounded-2xl border border-line bg-panel px-4 py-3 ${footer ? "mt-4" : "mb-4"}`}
+      className="mt-4 flex flex-wrap items-center gap-2 rounded-2xl border border-line bg-panel px-4 py-3"
     >
       <span className="mr-1 text-xs font-semibold text-fg-2 [word-break:keep-all]">
-        {footer
-          ? isKo
-            ? "작업 이어가기"
-            : "Next step"
-          : isKo
-            ? "작업실 바로 이동"
-            : "Studio destinations"}
+        {isKo ? "작업 이어가기" : "Next step"}
       </span>
       {MOTION_STUDIO_NAV_LINKS.map((item) => {
         const label = isKo ? item.ko : item.en;
@@ -245,6 +251,17 @@ function MotionWebtoonPageContent({ deviceEpisode }: { readonly deviceEpisode?: 
     };
   }, [notice]);
 
+  // 다른 작업실에서 시즌을 보내오면 받는 자리를 바로 펼친다.
+  useEffect(() => {
+    const revealSeries = () => {
+      const fold = document.getElementById("motion-series");
+      if (peekPendingMotionSeasonArcSeed() && fold instanceof HTMLDetailsElement) fold.open = true;
+    };
+    revealSeries();
+    window.addEventListener(STUDIO_PENDING_MOTION_SEASON_ARC_SEED_EVENT, revealSeries);
+    return () => window.removeEventListener(STUDIO_PENDING_MOTION_SEASON_ARC_SEED_EVENT, revealSeries);
+  }, []);
+
   const latestEpisodeRef = useRef<MotionEpisode>(initial.episode);
   const flushPendingSave = (): void => { void autosave.flush(); };
   const handleChange = (episode: MotionEpisode): void => {
@@ -309,6 +326,7 @@ function MotionWebtoonPageContent({ deviceEpisode }: { readonly deviceEpisode?: 
     params.set("aspect", aspectRatio);
     const shareUrl = `${window.location.origin}${window.location.pathname}?${params.toString()}#motion-episode=${encodeURIComponent(ep.id)}`;
     const ok = await copyText(shareUrl);
+    toast(ok ? pickLang("링크를 복사했어요", "Link copied") : pickLang("링크를 복사하지 못했어요", "Couldn't copy the link"), { tone: ok ? "success" : "error" });
     if (ok) {
       setCopiedShareLink(true);
       window.setTimeout(() => setCopiedShareLink(false), 2000);
@@ -329,6 +347,8 @@ function MotionWebtoonPageContent({ deviceEpisode }: { readonly deviceEpisode?: 
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
+  const studioItems = useMotionStudioItems(lang.startsWith("ko"));
+
   const noticeText = (current: Exclude<PageNotice, null>): string => {
     switch (current.kind) {
       case "restored":
@@ -342,21 +362,71 @@ function MotionWebtoonPageContent({ deviceEpisode }: { readonly deviceEpisode?: 
 
   return (
     <div className="mw-page">
-      <MotionStudioNavBar lang={lang} testId="motion-webtoon-top-nav" />
-      {notice && (
-        <p className="mw-page-notice" role="status">
-          {noticeText(notice)}
-        </p>
-      )}
-      {saveFailed && (
-        <div className="mw-page-notice mw-page-notice-warn space-y-2 [word-break:keep-all]" role="alert"><p>
-          {t(
-            "이 브라우저에 자동 저장하지 못했어요. 작업은 이 탭을 닫기 전까지만 유지돼요. 저장 공간이나 비공개 모드 설정을 확인해 주세요.",
-            "Couldn't autosave in this browser. Your work stays only until this tab closes — check storage space or private-mode settings.",
-          )}</p><button type="button" className="min-h-11 min-w-11 rounded-lg border border-current px-3 text-sm" onClick={() => { void autosave.retry(); }}>{t("다시 저장", "Retry saving")}</button>
-        </div>
-      )}
-      {autosave.state !== "error" && <p className="mx-auto max-w-[80rem] px-4 text-sm text-fg-2 [word-break:keep-all]" role="status" data-testid="motion-episode-save-status">{autosave.state === "saved" ? t("현재 편집 내용이 저장됐어요.", "Current edits are saved.") : t("회차를 저장하고 있어요.", "Saving the episode.")}</p>}
+      <MotionCustomBgmContext.Provider value={customBgmAudio}>
+        <MotionWebtoonEditor
+          aspectRatio={aspectRatio}
+          onAspectRatioChange={handleAspectRatioChange}
+          onCueSheetSessionImport={handleCueSheetSessionImport}
+          key={`${openedDraft?.id ?? initial.episode.id}:${editorSessionSeq}`}
+          initialEpisode={openedDraft ?? initial.episode}
+          onChange={handleChange}
+          headMore={[
+            { id: "story", label: pickLang("이야기로 만들기", "Create from a story"), icon: Network, opensPanel: true, onSelect: () => openTuckedFold("motion-story") },
+            { id: "series", label: pickLang("회차와 시즌", "Episodes and season"), icon: Library, opensPanel: true, onSelect: () => openTuckedFold("motion-series") },
+            { id: "staging", label: pickLang("깊이·음악·더빙", "Depth, music and dubbing"), icon: Layers3, opensPanel: true, onSelect: () => openTuckedFold("motion-staging") },
+            { id: "share", label: copiedShareLink ? pickLang("공유 링크 복사됨", "Share Link Copied") : pickLang("회차 공유 링크 복사", "Copy Episode Share Link"), icon: copiedShareLink ? Check : Link2, onSelect: () => { void handleCopyMotionShareLink(); } },
+            { id: "cue-csv", label: pickLang("연출 큐시트 CSV", "Export Cue Sheet CSV"), icon: FileSpreadsheet, onSelect: handleExportCueSheetCsv },
+            ...studioItems,
+          ]}
+          headNotice={(
+            <>
+              {notice && (
+                <p className="mw-page-notice" role="status">
+                  {noticeText(notice)}
+                </p>
+              )}
+              {saveFailed && (
+                <div className="mw-page-notice mw-page-notice-warn space-y-2 [word-break:keep-all]" role="alert"><p>
+                  {t(
+                    "이 브라우저에 자동 저장하지 못했어요. 작업은 이 탭을 닫기 전까지만 유지돼요. 저장 공간이나 비공개 모드 설정을 확인해 주세요.",
+                    "Couldn't autosave in this browser. Your work stays only until this tab closes — check storage space or private-mode settings.",
+                  )}</p><button type="button" className="min-h-11 min-w-11 rounded-lg border border-current px-3 text-sm" onClick={() => { void autosave.retry(); }}>{t("다시 저장", "Retry saving")}</button>
+                </div>
+              )}
+              {autosave.state !== "error" && (
+                <PageExtra>
+                  <p className="m-0 text-sm text-fg-2 [word-break:keep-all]" role="status" data-testid="motion-episode-save-status">{autosave.state === "saved" ? t("현재 편집 내용이 저장됐어요.", "Current edits are saved.") : t("회차를 저장하고 있어요.", "Saving the episode.")}</p>
+                </PageExtra>
+              )}
+            </>
+          )}
+        />
+      </MotionCustomBgmContext.Provider>
+      <Suspense fallback={null}>
+        <LazyMotionWebtoonAnimeToonWizard
+          onOpenDraft={openDraft}
+        />
+      </Suspense>
+      <SiteDisclosure id="motion-series" title={pickLang("회차와 시즌", "Episodes and season")} icon={Library} className={cn(TUCKED_FOLD, "mt-4")}>
+      <MotionWebtoonSeriesManagerBar
+        currentEpisode={liveEpisode}
+        aspectRatio={aspectRatio}
+        scrollRig={scrollRig}
+        syncPacing={syncPacing}
+        onFlushPendingSave={flushPendingSave}
+        onOpenEpisode={(restored) => {
+          openDraft(restored.episode);
+          if (restored.aspectRatio || restored.scrollRig || restored.syncPacing) {
+            handleCueSheetSessionImport({
+              aspectRatio: restored.aspectRatio ?? null,
+              scrollRig: restored.scrollRig ?? null,
+              syncPacing: restored.syncPacing ?? null,
+            });
+          }
+        }}
+      />
+      </SiteDisclosure>
+      <SiteDisclosure id="motion-staging" title={pickLang("깊이·음악·더빙", "Depth, music and dubbing")} icon={Layers3} className={cn(TUCKED_FOLD, "mt-4")}>
       <details className="mx-auto mt-3 max-w-[80rem] shrink-0 rounded-2xl border border-line bg-card px-4"><summary className="min-h-12 cursor-pointer py-3 text-sm font-semibold text-fg">{pickLang("스크롤·깊이 고급 설정", "Advanced scroll and depth settings")}</summary><section
         data-testid="motion-webtoon-rea-parallax-bar"
         data-own-control-size=""
@@ -446,62 +516,7 @@ function MotionWebtoonPageContent({ deviceEpisode }: { readonly deviceEpisode?: 
             `Rig: ${activeRig.en} (${scrollRig}) · Pacing: ${activePacing.en} (${syncPacing})`,
           )}
         </p>
-        <div className="mt-3 flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            data-testid="motion-webtoon-copy-share-link"
-            onClick={() => { void handleCopyMotionShareLink(); }}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-panel px-3.5 py-2 text-xs font-semibold text-fg-2 transition-colors hover:border-accent/50 hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-          >
-            {copiedShareLink ? <Check size={14} aria-hidden="true" /> : <Link2 size={14} aria-hidden="true" />}
-            {pickLang(
-              copiedShareLink ? "공유 링크 복사됨" : "회차 공유 링크 복사",
-              copiedShareLink ? "Share Link Copied" : "Copy Episode Share Link",
-            )}
-          </button>
-          <button
-            type="button"
-            data-testid="motion-webtoon-export-csv"
-            onClick={handleExportCueSheetCsv}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-panel px-3.5 py-2 text-xs font-semibold text-fg-2 transition-colors hover:border-accent/50 hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-          >
-            <FileSpreadsheet size={14} aria-hidden="true" />
-            {pickLang("연출 큐시트 CSV", "Export Cue Sheet CSV")}
-          </button>
-        </div>
       </section></details>
-      <Suspense fallback={null}>
-        <LazyMotionWebtoonAnimeToonWizard
-          onOpenDraft={openDraft}
-        />
-      </Suspense>
-      <MotionWebtoonSeriesManagerBar
-        currentEpisode={liveEpisode}
-        aspectRatio={aspectRatio}
-        scrollRig={scrollRig}
-        syncPacing={syncPacing}
-        onFlushPendingSave={flushPendingSave}
-        onOpenEpisode={(restored) => {
-          openDraft(restored.episode);
-          if (restored.aspectRatio || restored.scrollRig || restored.syncPacing) {
-            handleCueSheetSessionImport({
-              aspectRatio: restored.aspectRatio ?? null,
-              scrollRig: restored.scrollRig ?? null,
-              syncPacing: restored.syncPacing ?? null,
-            });
-          }
-        }}
-      />
-      <MotionCustomBgmContext.Provider value={customBgmAudio}>
-        <MotionWebtoonEditor
-          aspectRatio={aspectRatio}
-          onAspectRatioChange={handleAspectRatioChange}
-          onCueSheetSessionImport={handleCueSheetSessionImport}
-          key={`${openedDraft?.id ?? initial.episode.id}:${editorSessionSeq}`}
-          initialEpisode={openedDraft ?? initial.episode}
-          onChange={handleChange}
-        />
-      </MotionCustomBgmContext.Provider>
       <MotionWebtoonVisualHeroStrip
         aspectRatio={aspectRatio}
         scrollRig={scrollRig}
@@ -517,16 +532,19 @@ function MotionWebtoonPageContent({ deviceEpisode }: { readonly deviceEpisode?: 
         onCustomBgmChange={setCustomBgmAudio}
       />
       <Suspense fallback={null}>
+        <LazyMotionInteractiveDirectorPanel episode={liveEpisode} />
+      </Suspense>
+      </SiteDisclosure>
+      <SiteDisclosure id="motion-story" title={pickLang("이야기로 만들기", "Create from a story")} icon={Network} className={cn(TUCKED_FOLD, "mt-4")} defaultOpen={initialScenarioExpanded}>
+      <Suspense fallback={null}>
         <LazyStudioScenarioNodeWorkbench
           onOpenDraft={openDraft}
           defaultExpanded={initialScenarioExpanded}
         />
       </Suspense>
-      <Suspense fallback={null}>
-        <LazyMotionInteractiveDirectorPanel episode={liveEpisode} />
-      </Suspense>
       <CloudCreditHubDisclosure dataTestId="motion-cloud-credit-hub" className="mt-4" />
-      <MotionStudioNavBar lang={lang} footer testId="motion-webtoon-footer-nav" />
+      <MotionStudioNavBar lang={lang} testId="motion-webtoon-footer-nav" />
+      </SiteDisclosure>
     </div>
   );
 }

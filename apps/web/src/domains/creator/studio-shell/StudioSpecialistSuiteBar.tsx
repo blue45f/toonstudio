@@ -7,6 +7,7 @@ import { StudioToolArtwork, type StudioArtworkTool } from "../tool-artwork/Studi
 import type { LucideIcon } from "lucide-react";
 
 import { studioRoutePath } from "@/domains/creator/workspace/route-registry";
+import { SceneSwitch } from "@/shared/components/scene/SceneSwitch";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import Link from "@/shared/navigation/router-link";
 
@@ -124,7 +125,10 @@ export function Studio3dModeSwitcher({
   activeMode,
   projectId,
   className = "",
+  compact = false,
 }: {
+  /** 이름표 하나로 접는다. 화면이 넓게 필요한 작업대에서 쓴다. */
+  readonly compact?: boolean;
   readonly activeMode?: Studio3dModeId;
   readonly projectId?: string | null;
   readonly className?: string;
@@ -133,6 +137,15 @@ export function Studio3dModeSwitcher({
   const modeItems = SUITE_ITEMS.filter((item) =>
     (STUDIO_3D_MODE_IDS as readonly string[]).includes(item.id),
   );
+  if (compact) {
+    return (
+      <div data-testid="studio-3d-mode-switcher" className={className}>
+        <SceneSwitch label={bt("3D 작업실", "3D modes")} items={modeItems.map((item) => ({
+          id: item.id, label: bt(item.ko, item.en), to: buildSuiteItemHref(item, projectId), active: item.id === activeMode,
+        }))} />
+      </div>
+    );
+  }
   return (
     <nav
       aria-label={bt("3D 스튜디오 작업 모드 전환", "3D Studio mode switcher")}
@@ -199,19 +212,16 @@ export function StudioSpecialistSuiteBar({
     <nav
       aria-label={bt("전문 크리에이터 보조 도구 스위트", "Specialist creator tool suite")}
       data-testid="studio-specialist-suite-bar"
-      className="min-w-0 border-b border-line bg-panel"
+      className="min-w-0 rounded-xl border border-line bg-panel"
     >
-      <div className="mx-auto max-w-[90rem]">
+      <div>
         <button type="button" aria-expanded={expanded} aria-controls={listId}
           onClick={() => setExpanded(value => !value)}
-          className="flex min-h-11 w-full items-center justify-between px-4 text-start text-sm font-semibold text-fg focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent sm:hidden">
+          className="flex min-h-11 w-full items-center justify-between px-4 text-start text-sm font-semibold text-fg focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent">
           {bt("전문 도구 전체", "All specialist tools")}
           <ChevronDown size={18} aria-hidden className={expanded ? "rotate-180" : ""} />
         </button>
-        <div id={listId} className={`gap-1 px-3 pb-2 sm:flex sm:items-center sm:overflow-x-auto sm:px-5 sm:pt-2 [scrollbar-width:thin] ${expanded ? "grid grid-cols-2" : "hidden"}`}>
-          <span className="hidden shrink-0 border-r border-line pr-3 sm:inline text-xs font-semibold text-fg-2">
-            {bt("3D · 전문 작업실", "3D & Specialist tools")}
-          </span>
+        <div id={listId} className={`gap-1 px-3 pb-3 ${expanded ? "grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4" : "hidden"}`}>
           {SUITE_ITEMS.map((item) => {
             const icon = "art" in item
               ? <StudioToolArtwork tool={item.art} />
@@ -225,7 +235,7 @@ export function StudioSpecialistSuiteBar({
                 href={toolHref(item)}
                 title={purpose ? `${bt(item.ko, item.en)} · ${purpose}` : undefined}
                 onFocus={(event) => event.currentTarget.scrollIntoView({ block: "nearest", inline: "nearest" })}
-                className="inline-flex min-h-11 min-w-0 shrink-0 items-center gap-2 rounded-lg px-2.5 py-1 text-xs font-semibold text-fg transition-colors hover:bg-raised focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none [word-break:keep-all]"
+                className="inline-flex min-h-11 min-w-0 items-center gap-2 rounded-lg px-2.5 py-1 text-sm font-semibold text-fg transition-colors hover:bg-raised focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none [word-break:keep-all]"
               >
                 {icon}
                 <span className="min-w-0 leading-tight">

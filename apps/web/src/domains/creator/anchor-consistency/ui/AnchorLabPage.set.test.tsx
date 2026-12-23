@@ -14,6 +14,7 @@ import {
   createFakeDecoder,
   createFakeExport,
   fillIdentity,
+  openStep,
   prepareFullSet,
   stubObjectUrls,
   tk,
@@ -49,15 +50,36 @@ const slotOf = (angle: string): HTMLElement => {
 };
 
 describe("캐릭터 앵커 연구실 — 첫 화면과 한계 안내", () => {
-  it("제목과 한계 안내를 접지 않고 보여 준다", () => {
+  it("제목을 보여 주고, 한계 안내 다섯 가지를 쪽 머리 안내에 모두 담는다", () => {
     renderPage();
-    expect(screen.getByRole("heading", { level: 1, name: tk("header.title") })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "캐릭터 닮음 비교" })).toBeTruthy();
     const notice = screen.getByRole("complementary", { name: tk("limits.title") });
     expect(within(notice).getByText(tk("limits.score"))).toBeTruthy();
     expect(within(notice).getByText(tk("limits.noGuarantee"))).toBeTruthy();
     expect(within(notice).getByText(tk("limits.local"))).toBeTruthy();
     expect(within(notice).getByText(tk("limits.virtualOnly"))).toBeTruthy();
     expect(within(notice).getByText(tk("limits.stage"))).toBeTruthy();
+    const trigger = screen.getByRole("button", { name: "소개·소리·숫자" });
+    expect(document.getElementById(trigger.getAttribute("aria-controls") ?? "")?.contains(notice)).toBe(true);
+  });
+
+  it("비교하는 자리에는 참고 점수라는 한 줄이 접히지 않고 남는다", () => {
+    renderPage();
+    openStep("비교하기");
+    const caution = screen.getByText(/참고 점수예요/u);
+    expect(caution.closest("details, [data-page-extras-panel], [hidden]")).toBeNull();
+  });
+
+  it("한 번에 한 단계만 보이고, 오가도 확인한 권리와 넣은 이름이 남는다", async () => {
+    renderPage();
+    confirmRights();
+    await fillIdentity();
+    expect(screen.queryByRole("button", { name: tk("export.zip") })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "다음 · 비교하기" }));
+    fireEvent.click(screen.getByRole("button", { name: "다음 · 내려받기" }));
+    expect((screen.getByRole("textbox", { name: tk("identity.anchorId.label") }) as HTMLInputElement).value).toBe("hero-01");
+    openStep("그림 넣기");
+    expect((screen.getByRole("checkbox", { name: tk("rights.confirm") }) as HTMLInputElement).checked).toBe(true);
   });
 
   it("화면 어디에도 일관성 보장이나 동일인 판정을 말하는 문구가 없다", () => {
@@ -71,6 +93,7 @@ describe("캐릭터 앵커 연구실 — 첫 화면과 한계 안내", () => {
     const input = screen.getByLabelText(tk("set.dropAll.inputLabel"));
     expect((input as HTMLInputElement).disabled).toBe(true);
     expect(screen.getAllByText(tk("rights.locked")).length).toBeGreaterThan(0);
+    openStep("내려받기");
     expect((screen.getByRole("button", { name: tk("export.zip") }) as HTMLButtonElement).disabled).toBe(true);
     expect(screen.getByText(tk("export.needIdentity"))).toBeTruthy();
   });
@@ -86,6 +109,7 @@ describe("캐릭터 앵커 연구실 — 첫 화면과 한계 안내", () => {
 describe("앵커 식별자 입력", () => {
   it("올바르지 않은 id 는 입력란 아래에 이유와 예시를 알리고 입력은 그대로 둔다", () => {
     renderPage();
+    openStep("내려받기");
     const input = screen.getByLabelText(tk("identity.anchorId.label")) as HTMLInputElement;
     fireEvent.change(input, { target: { value: "Hero 01!" } });
     expect(input.value).toBe("Hero 01!");
@@ -246,6 +270,7 @@ describe("앵커 세트 만들기", () => {
     await prepareFullSet();
     confirmRights();
     expect((screen.getByLabelText(tk("set.dropAll.inputLabel")) as HTMLInputElement).disabled).toBe(true);
+    openStep("내려받기");
     expect((screen.getByRole("button", { name: tk("export.zip") }) as HTMLButtonElement).disabled).toBe(true);
     expect(screen.getByText(tk("export.needRights"))).toBeTruthy();
   });

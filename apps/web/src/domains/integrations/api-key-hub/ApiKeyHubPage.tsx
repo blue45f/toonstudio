@@ -1,4 +1,4 @@
-import { Film, Headphones, Images, KeyRound, Layers, Mail, Play, ShieldCheck, Trash2, X } from "lucide-react";
+import { Film, Headphones, Images, KeyRound, Layers, ListFilter, Mail, Play, ShieldCheck, Trash2, X } from "lucide-react";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Link, useLocation } from "react-router-dom";
 
@@ -19,6 +19,7 @@ import {
   loadNewsletterResendApiKey,
   saveNewsletterResendApiKey,
 } from "@/domains/newsletter/public/newsletter-mail-key";
+import { SceneEmpty } from "@/domains/community/public/SceneEmpty";
 import { useUserAi } from "@/shared/ai/user-ai-store";
 import {
   NOTEBOOKLM_HORIZON_AUDIO_GUIDES_4,
@@ -26,10 +27,13 @@ import {
   resolveAtelierHorizonHeroLocale,
 } from "@/shared/audio/atelier-horizon-media-packs";
 import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
+import { PageExtra } from "@/shared/components/scene/PageExtras";
+import "@/shared/components/scene/scene.css";
 import { useI18n } from "@/shared/lib/i18n";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
 import { Container } from "@/shared/components/section";
 
+import { IntegrationSceneHead } from "../IntegrationSceneHead";
 import { AiKeyStatusCard } from "./AiKeyStatusCard";
 import { ApiKeyVaultVisualHud } from "./ApiKeyVaultVisualHud";
 import { FalKeyConnectCard } from "./FalKeyConnectCard";
@@ -92,6 +96,7 @@ function useSessionKeyPresence(): { unsplash: boolean; resend: boolean; fal: boo
 const KEY_GUIDE = [
   {
     id: "api-key-ai",
+    art: "/brand/ink-tide/jobs/assist.webp",
     icon: KeyRound,
     name: { ko: "AI API 키", en: "AI API keys" },
     unlocks: {
@@ -101,6 +106,7 @@ const KEY_GUIDE = [
   },
   {
     id: "api-key-unsplash",
+    art: "/brand/ink-tide/jobs/background.webp",
     icon: Images,
     name: { ko: "Unsplash 키", en: "Unsplash key" },
     unlocks: {
@@ -110,6 +116,7 @@ const KEY_GUIDE = [
   },
   {
     id: "api-key-resend",
+    art: "/brand/ink-tide/states/mailbox.webp",
     icon: Mail,
     name: { ko: "Resend 키", en: "Resend key" },
     unlocks: {
@@ -119,6 +126,7 @@ const KEY_GUIDE = [
   },
   {
     id: "api-key-fal",
+    art: "/brand/ink-tide/jobs/model.webp",
     icon: Layers,
     name: { ko: "fal.ai 키", en: "fal.ai key" },
     unlocks: {
@@ -127,6 +135,12 @@ const KEY_GUIDE = [
     },
   },
 ] as const;
+
+const KEY_FILTERS: readonly { readonly id: ConnectionFilterId; readonly ko: string; readonly en: string }[] = [
+  { id: "all", ko: "모든 키 보기", en: "Show all keys" },
+  { id: "connected", ko: "연결됨만", en: "Connected only" },
+  { id: "unconnected", ko: "미연결만", en: "Not connected only" },
+];
 
 export function ApiKeyHubPage() {
   const location = useLocation();
@@ -182,6 +196,8 @@ export function ApiKeyHubPage() {
     return true;
   });
 
+  const activeFilter = statusFilter === "all" ? null : KEY_FILTERS.find((item) => item.id === statusFilter);
+
   const clearAllSessionKeys = () => {
     saveStudioStockImageAccessKey(browserSessionStorage(), "");
     saveNewsletterResendApiKey(browserNewsletterSessionStorage(), "");
@@ -191,36 +207,47 @@ export function ApiKeyHubPage() {
   };
 
   return (
-    <Container size="wide" className="py-8 sm:py-12">
-      <Link
-        to="/settings/integrations"
-        className="inline-flex min-h-11 items-center text-sm font-bold text-accent"
-      >
-        ← {ko ? "연동 센터" : "Integration center"}
-      </Link>
+    <Container size="wide" className="py-4 sm:py-7">
+      <IntegrationSceneHead
+        scene="lock"
+        size="strip"
+        title={ko ? "API 키" : "API keys"}
+        more={[
+          ...KEY_FILTERS.map((item) => ({
+            id: `filter-${item.id}`,
+            label: ko ? item.ko : item.en,
+            icon: ListFilter,
+            active: statusFilter === item.id,
+            onSelect: () => setStatusFilter(item.id),
+          })),
+          ...(hasAnySessionKey ? [{
+            id: "clear-session",
+            label: ko ? "현재 탭 키 모두 비우기" : "Clear this tab's keys",
+            icon: Trash2,
+            danger: true,
+            onSelect: clearAllSessionKeys,
+          }] : []),
+        ]}
+      />
+      <PageExtra>
+        <p>{ko ? "고급 도구" : "Advanced tool"}</p>
+        <p>
+          {ko
+            ? "필요한 서비스 키만 연결하세요(내 계정 청구 · 마스킹 표시)."
+            : "Connect only the services you need (billed to your account · shown masked)."}
+        </p>
+        <p>
+          {hubSummary.noneConfigured
+            ? ko
+              ? "아직 연결된 키가 없어요. 필요한 기능의 키만 골라 아래 카드에서 연결하면 돼요. 전부 연결할 필요는 없어요."
+              : "No keys connected yet. Connect only the keys for features you need — there is no need to connect them all."
+            : ko
+              ? "연결한 서비스의 기능은 각 기능 화면에서 바로 사용할 수 있어요. 칩을 누르면 해당 키 카드로 이동해요."
+              : "Connected services are available right away in their feature screens. Select a chip to jump to its key card."}
+        </p>
+      </PageExtra>
 
-      <header className="mb-7 mt-3" data-site-page-header-size="default">
-        <div className="max-w-3xl">
-            <p className="eyebrow flex items-center gap-1.5 text-accent">
-              <KeyRound size={14} aria-hidden /> {ko ? "외부 서비스 키 관리" : "API KEY HUB"}
-            </p>
-            <div className="mt-2 flex flex-wrap items-center gap-2.5">
-              <h1 className="text-[length:var(--site-task-heading-size)] font-bold leading-[1.2] tracking-[-0.025em] text-fg">
-                {ko ? "API 키 허브" : "API key hub"}
-              </h1>
-              <span className="inline-flex items-center rounded-full border border-line bg-panel px-2.5 py-1 text-xs font-bold text-fg-2">
-                {ko ? "고급 도구" : "Advanced tool"}
-              </span>
-            </div>
-            <p className="mt-3 text-sm leading-7 text-fg-2">
-              {ko
-                ? "필요한 서비스 키만 연결하세요(내 계정 청구 · 마스킹 표시)."
-                : "Connect only the services you need (billed to your account · shown masked)."}
-            </p>
-        </div>
-      </header>
-
-      <div className="mb-6">
+      <div>
         <AtelierPageVisualHero
           {...heroCopy}
           testId="api-key-hub-atelier-hero"
@@ -324,20 +351,7 @@ export function ApiKeyHubPage() {
         </AtelierPageVisualHero>
       </div>
 
-      <section
-        className="mb-6 rounded-2xl border border-line bg-panel/50 p-4"
-        hidden={Boolean(selectedKey)}
-        aria-label={ko ? "내 연결 상태" : "My connection status"}
-      >
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="font-bold text-fg">{ko ? "내 연결 상태" : "My connection status"}</h2>
-          <p className="text-sm font-bold text-fg" role="status">
-            {ko
-              ? `${hubSummary.totalCount}개 중 ${hubSummary.configuredCount}개 연결됨`
-              : `${hubSummary.configuredCount} of ${hubSummary.totalCount} connected`}
-          </p>
-        </div>
-
+      <PageExtra>
         <ApiKeyVaultVisualHud
           slots={[
             { id: "ai", shortLabel: "AI", connected: connectionStates.ai },
@@ -346,104 +360,6 @@ export function ApiKeyHubPage() {
             { id: "fal", shortLabel: "fal.ai", connected: connectionStates.fal },
           ]}
         />
-
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-          <div
-            role="group"
-            aria-label={ko ? "연결 상태 필터" : "Connection status filter"}
-            className="flex flex-wrap gap-1.5"
-          >
-            {([
-              { id: "all", koLabel: "전체", enLabel: "All" },
-              { id: "connected", koLabel: "연결됨만", enLabel: "Connected" },
-              { id: "unconnected", koLabel: "미연결만", enLabel: "Not connected" },
-            ] as const).map((filterItem) => {
-              const active = statusFilter === filterItem.id;
-              return (
-                <button
-                  key={filterItem.id}
-                  type="button"
-                  data-testid={`api-key-hub-filter-${filterItem.id}`}
-                  aria-pressed={active}
-                  onClick={() => setStatusFilter(filterItem.id)}
-                  className={`inline-flex min-h-11 items-center rounded-xl border px-3 text-xs font-semibold transition-colors ${
-                    active
-                      ? "border-accent bg-accent-soft text-accent"
-                      : "border-line bg-card text-fg-2 hover:border-line-strong hover:text-fg"
-                  }`}
-                >
-                  {ko ? filterItem.koLabel : filterItem.enLabel}
-                </button>
-              );
-            })}
-          </div>
-          {hasAnySessionKey ? (
-            <button
-              type="button"
-              data-testid="api-key-hub-clear-session-keys"
-              onClick={clearAllSessionKeys}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card px-3 text-xs font-semibold text-fg-2 transition-colors hover:border-bad/50 hover:text-bad"
-            >
-              <Trash2 size={13} aria-hidden />
-              {ko ? "현재 탭 세션 키 모두 비우기" : "Clear tab session keys"}
-            </button>
-          ) : null}
-        </div>
-
-        {sessionClearedNotice ? (
-          <p role="status" className="mt-2 text-xs font-medium text-accent">
-            {ko
-              ? "현재 탭에 저장된 세션 키를 모두 비웠어요."
-              : "Cleared all session keys stored in this tab."}
-          </p>
-        ) : null}
-
-        {filteredGuideItems.length === 0 ? (
-          <p className="mt-3 rounded-xl border border-dashed border-line bg-card/40 px-3.5 py-3 text-xs text-fg-3">
-            {statusFilter === "connected"
-              ? ko
-                ? "현재 연결된 서비스 키가 없어요."
-                : "No service keys are currently connected."
-              : ko
-                ? "모든 서비스 키가 연결돼 있어요."
-                : "All service keys are connected."}
-          </p>
-        ) : (
-          <ul className="mt-3 flex flex-wrap gap-2">
-            {filteredGuideItems.map((item) => {
-              const connected = stateByGuideId[item.id];
-              return (
-                <li key={item.id}>
-                  <Link
-                    to={keyHref(item.id)} state={location.state}
-                    className="inline-flex min-h-11 items-center gap-2 rounded-full border border-line bg-card px-3.5 text-sm font-semibold text-fg-2 transition-colors hover:border-accent/50 hover:text-fg"
-                  >
-                    <span
-                      aria-hidden
-                      className={`size-2 shrink-0 rounded-full ${connected ? "bg-good" : "bg-fg-3/40"}`}
-                    />
-                    {ko ? item.name.ko : item.name.en}
-                    <span className={connected ? "text-good" : "text-fg-3"}>
-                      {connected ? (ko ? "연결됨" : "Connected") : ko ? "미연결" : "Not connected"}
-                    </span>
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-        <p className="mt-3 text-xs leading-5 text-fg-3">
-          {hubSummary.noneConfigured
-            ? ko
-              ? "아직 연결된 키가 없어요. 필요한 기능의 키만 골라 아래 카드에서 연결하면 돼요. 전부 연결할 필요는 없어요."
-              : "No keys connected yet. Connect only the keys for features you need — there is no need to connect them all."
-            : ko
-              ? "연결한 서비스의 기능은 각 기능 화면에서 바로 사용할 수 있어요. 칩을 누르면 해당 키 카드로 이동해요."
-              : "Connected services are available right away in their feature screens. Select a chip to jump to its key card."}
-        </p>
-      </section>
-
-      {selectedKey ? <Link to={{ pathname: location.pathname, search: keyParams.toString(), hash: "" }} state={location.state} className="mb-4 inline-flex min-h-11 items-center rounded-xl border border-line px-4 text-sm font-bold text-accent">{ko ? "다른 서비스 선택" : "Choose another service"}</Link> : null}
       <details className="mb-4 rounded-xl border border-line bg-panel px-4">
         <summary className="flex min-h-11 cursor-pointer items-center text-sm font-bold text-fg-2">{ko ? "키별 용도·보관·전송 안내" : "Key use, storage and transmission"}</summary>
       <section
@@ -509,6 +425,68 @@ export function ApiKeyHubPage() {
         </div>
       </section>
       </details>
+      </PageExtra>
+
+      {sessionClearedNotice ? (
+        <p role="status" className="mb-3 text-sm font-medium text-accent">
+          {ko ? "현재 탭에 저장된 세션 키를 모두 비웠어요." : "Cleared all session keys stored in this tab."}
+        </p>
+      ) : null}
+
+      <section hidden={Boolean(selectedKey)} aria-label={ko ? "내 연결 상태" : "My connection status"}>
+        <div className="mb-3 flex min-h-11 flex-wrap items-center gap-3">
+          <p className="text-sm font-bold text-fg" role="status">
+            {ko
+              ? `${hubSummary.totalCount}개 중 ${hubSummary.configuredCount}개 연결됨`
+              : `${hubSummary.configuredCount} of ${hubSummary.totalCount} connected`}
+          </p>
+          {activeFilter ? (
+            <button
+              type="button"
+              data-testid="api-key-hub-filter-reset"
+              onClick={() => setStatusFilter("all")}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 text-sm font-semibold text-accent hover:bg-raised"
+            >
+              {ko ? activeFilter.ko : activeFilter.en}
+              <X size={14} aria-hidden />
+              <span className="sr-only">{ko ? "조건 지우기" : "Clear filter"}</span>
+            </button>
+          ) : null}
+        </div>
+
+        {filteredGuideItems.length === 0 ? (
+          <SceneEmpty
+            scene="key"
+            text={statusFilter === "connected"
+              ? ko ? "현재 연결된 서비스 키가 없어요." : "No service keys are currently connected."
+              : ko ? "모든 서비스 키가 연결돼 있어요." : "All service keys are connected."}
+          />
+        ) : (
+          <ul className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+            {filteredGuideItems.map((item) => {
+              const connected = stateByGuideId[item.id];
+              return (
+                <li key={item.id} className="min-w-0">
+                  <Link to={keyHref(item.id)} state={location.state} className="picture-tile" data-key-tile={item.id}>
+                    <span className="picture-tile__art" data-ratio="photo">
+                      <img src={item.art} alt="" width={480} height={480} decoding="async" className="size-full object-cover" />
+                    </span>
+                    <span className="picture-tile__label">
+                      <span>{ko ? item.name.ko : item.name.en}</span>{" "}
+                      <span className={`picture-tile__note inline-flex items-center gap-1.5 ${connected ? "text-good" : ""}`}>
+                        <span aria-hidden className={`size-2 shrink-0 rounded-full ${connected ? "bg-good" : "border border-line-strong"}`} />
+                        {connected ? (ko ? "연결됨" : "Connected") : ko ? "미연결" : "Not connected"}
+                      </span>
+                    </span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
+
+      {selectedKey ? <Link to={{ pathname: location.pathname, search: keyParams.toString(), hash: "" }} state={location.state} className="mb-4 inline-flex min-h-11 items-center rounded-xl border border-line px-4 text-sm font-bold text-accent">{ko ? "다른 서비스 선택" : "Choose another service"}</Link> : null}
       <section
         className="grid max-w-3xl gap-4"
         aria-label={ko ? "연동 키 목록" : "Integration keys"}
@@ -519,25 +497,6 @@ export function ApiKeyHubPage() {
         <div hidden={selectedKey !== "api-key-fal"}><FalKeyConnectCard /></div>
       </section>
 
-      <section
-        className="mt-6 rounded-2xl border border-dashed border-line bg-card/50 p-6"
-        aria-label={ko ? "추가 연동 안내" : "More integrations"}
-      >
-        <h2 className="font-bold text-fg">
-          {ko ? "더 많은 연동이 필요하신가요?" : "Need more integrations?"}
-        </h2>
-        <p className="mt-2 text-sm leading-7 text-fg-2">
-          {ko
-            ? "저장소·알림·게시·결제 공급자는 연동 센터에서 확인하세요."
-            : "Inspect storage, notification, publishing, and payment providers in the integration center."}
-        </p>
-        <Link
-          to="/settings/integrations"
-          className="mt-4 inline-flex min-h-11 items-center rounded-xl border border-line px-4 py-2 text-sm font-semibold text-fg-2 transition-colors hover:bg-raised hover:text-fg"
-        >
-          {ko ? "연동 센터 열기" : "Open integration center"}
-        </Link>
-      </section>
     </Container>
   );
 }

@@ -4,6 +4,7 @@ import { isValidStudioCrdtTextLayoutProperty, STUDIO_CRDT_TEXT_LAYOUT_KEYS } fro
 import { STUDIO_CRDT_BG3D_IMAGE_KEYS, validateStudioCrdtBg3dImageReference } from "./studio-crdt-bg3d-image-reference";
 import { parseStudioPsdSource } from "../export/studio-psd-source";
 import { parseStudioBundleSourceCredit } from "@toonstudio/contracts/studio-bundle-source-credit";
+import { isStudioCompositePath } from "@toonstudio/contracts/studio-composite-folder";
 import {
   boundedString,
   cloneJsonObject,
@@ -189,7 +190,7 @@ export const STUDIO_CRDT_REQUIRED_SCENE_ELEMENT_KEYS: Record<
 };
 
 export const STUDIO_CRDT_LAYER_GROUP_PROPERTY_KEYS: ReadonlySet<string> = new Set([
-  "name", "hidden", "locked",
+  "name", "hidden", "locked", "compositePath",
 ]);
 
 export function isStudioCrdtSceneElementType(
@@ -504,6 +505,9 @@ export function validateStudioCrdtLayerGroupPayload(
     if (key in props && typeof props[key] !== "boolean") {
       throw new Error(`레이어 그룹의 ${key} 값이 올바르지 않아요.`);
     }
+  }
+  if ("compositePath" in props && !isStudioCompositePath(props.compositePath)) {
+    throw new Error("레이어 그룹의 합성 폴더가 올바르지 않아요.");
   }
   if (
     TEXT_ENCODER.encode(JSON.stringify({ version: payload.version, props })).byteLength >

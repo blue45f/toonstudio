@@ -112,10 +112,7 @@ export function EventCard({ event }: { event: MarketingEvent }) {
             variants={{ rest: { y: 0 }, hover: { y: -6 } }}
             transition={{ duration: 0.35, ease: "easeOut" }}
           >
-            <p className="text-xs font-bold tracking-wide text-fg-3">
-              {text(event.eyebrow)}
-            </p>
-            <h3 className="mt-2 font-display text-2xl font-bold tracking-[-0.02em] text-fg sm:text-3xl">
+            <h3 className="font-display text-2xl font-bold tracking-[-0.02em] text-fg sm:text-3xl">
               {text(event.title)}
             </h3>
             {periodStart ? (

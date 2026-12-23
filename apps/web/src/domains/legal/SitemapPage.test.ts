@@ -201,9 +201,9 @@ describe("site directory experience contracts", () => {
   });
 
   it("keeps creator entry points and the product tour visible before the long directory", () => {
-    expect(sitemapSource).toContain('href="/create"');
-    expect(sitemapSource).toContain('href="/studio"');
-    expect(sitemapSource).toContain('href="/product-tour"');
+    expect(sitemapSource).toContain('to: "/create"');
+    expect(sitemapSource).toContain('to: "/studio"');
+    expect(sitemapSource).toContain('to: "/product-tour"');
     expect(sitemapSource.indexOf('href="/product-tour"')).toBeLessThan(
       sitemapSource.indexOf("SITEMAP_EXTENDED_DESTINATION_GROUPS.map"),
     );
@@ -339,13 +339,13 @@ describe("사이트맵 검색 우선 정보 위계", () => {
   it("검색과 개인화를 통계 및 보조 허브 앞에 둔다", () => {
     const search = source.indexOf('<div id="sitemap-directory"');
     const personal = source.indexOf("<SiteDirectoryPersonalized");
-    expect(search).toBeGreaterThan(source.indexOf("<SitePageHeader"));
+    expect(search).toBeGreaterThan(source.indexOf("<SceneHead"));
     expect(personal).toBeGreaterThan(search);
     expect(personal).toBeLessThan(source.indexOf("aria-label={copy.statsLabel}"));
     expect(personal).toBeLessThan(source.indexOf('data-testid="sitemap-rea-hub-architecture"'));
   });
   it("검색을 밀어내는 큰 장식 대신 작업형 헤더를 쓴다", () => {
-    expect(source).toContain('surface="plain"');
+    expect(source).toContain('size="strip"');
     expect(source).not.toContain('size="hero"');
     expect(source).not.toContain('art={sitePageHeaderArtFor');
   });

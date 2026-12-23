@@ -6,6 +6,10 @@ import type { PinnedShareView } from "@toonstudio/studio-project-model/pinned-re
 
 import { StudioPinnedReviewSharePage } from "./StudioPinnedReviewSharePage";
 
+function openMore() {
+  fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+}
+
 const mocks = vi.hoisted(() => ({ view: vi.fn(), image: vi.fn(), feedback: vi.fn(), decision: vi.fn() }));
 vi.mock("./studio-pinned-review-share-client", () => ({
   viewPinnedReviewShare: mocks.view,
@@ -166,7 +170,9 @@ describe("external immutable review page", () => {
 
     act(() => { visibility = "visible"; document.dispatchEvent(new Event("visibilitychange")); });
     await screen.findByRole("heading", { name: "고정 검수본을 열 수 없어요" });
-    expect(screen.queryByRole("img")).toBeNull();
+    // 안내 화면의 장식 장면은 검수 이미지가 아니다. 검수 PNG는 이름으로도 주소로도 남지 않는다.
+    expect(screen.queryByRole("img", { name: /고정 검수 이미지/u })).toBeNull();
+    expect([...document.querySelectorAll("img")].map((image) => image.getAttribute("src"))).not.toContain(originalUrl);
     expect(mocks.image).toHaveBeenCalledOnce();
     expect(createUrl).toHaveBeenCalledOnce();
   });
@@ -186,7 +192,9 @@ describe("external immutable review page", () => {
     const originalUrl = original.getAttribute("src");
     act(() => { visibility = "hidden"; document.dispatchEvent(new Event("visibilitychange")); });
     fireEvent.click(screen.getByRole("button", { name: "검수 링크 전환" }));
-    expect(screen.queryByRole("img")).toBeNull();
+    // 안내 화면의 장식 장면은 검수 이미지가 아니다. 검수 PNG는 이름으로도 주소로도 남지 않는다.
+    expect(screen.queryByRole("img", { name: /고정 검수 이미지/u })).toBeNull();
+    expect([...document.querySelectorAll("img")].map((image) => image.getAttribute("src"))).not.toContain(originalUrl);
     expect(revokeUrl).toHaveBeenCalledWith(originalUrl);
     expect(mocks.image).toHaveBeenCalledOnce();
 
@@ -281,8 +289,9 @@ describe("external immutable review page", () => {
     expect(screen.getByText("링크를 보낸 분께 새 검수 링크를 요청해 주세요.")).toBeTruthy();
     // 모호한 주소는 다시 시도해도 같은 결과이므로 재시도 대신 다른 길을 연다.
     expect(screen.queryByRole("button", { name: "다시 시도" })).toBeNull();
-    expect(screen.getByRole("link", { name: "공개 검수본 전시 보기" }).getAttribute("href")).toBe("/showcase/reviews");
-    expect(screen.getByRole("link", { name: "샘플 검수 화면 둘러보기" }).getAttribute("href"))
+    expect(screen.getByRole("link", { name: "공개 검수본 보기" }).getAttribute("href")).toBe("/showcase/reviews");
+    openMore();
+    expect(screen.getByRole("menuitem", { name: "샘플 검수 화면 둘러보기" }).getAttribute("href"))
       .toBe("/production/projects/sample-project/episodes/episode-12");
   });
 

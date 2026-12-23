@@ -14,6 +14,7 @@ import { COLLAB_BENCHMARK_DATASET } from "./collab-benchmark-data";
 import {
   DOMAIN_BENCHMARK_NAV_ITEMS,
   resolveDomainNavPath,
+  toggleDomainSelection,
 } from "./domain-peer-benchmark-types";
 import { EXTENDED_ENGINE_METRICS } from "./extended-engine-metrics-data";
 import { LETTERING_BENCHMARK_DATASET } from "./lettering-benchmark-data";
@@ -45,6 +46,12 @@ vi.mock("@/shared/seo/use-document-title", () => ({
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../../../..");
 const HANGUL = /[\uAC00-\uD7A3\u3131-\u318E]/u;
+
+/** 메뉴를 열어 이름이 같은 켜고 끄는 항목을 누른다. */
+function choose(trigger: string, item: string): void {
+  fireEvent.keyDown(screen.getByRole("button", { name: (spoken) => spoken.endsWith(trigger) }), { key: "Enter" });
+  fireEvent.click(screen.getByRole("menuitemcheckbox", { name: item }));
+}
 
 const ALL_DATASETS = [
   AI_BENCHMARK_DATASET,
@@ -230,6 +237,13 @@ describe("10-domain peer-to-peer benchmark data integrity & craft hygiene", () =
       "apps/web/src/domains/marketing/components/DomainPeerDirectorySection.tsx",
       "apps/web/src/domains/marketing/components/ExtendedEngineMetricsSection.tsx",
       "apps/web/src/domains/marketing/components/DomainPeerBenchmarkDeck.tsx",
+      "apps/web/src/domains/marketing/components/DomainPeerDetails.tsx",
+      "apps/web/src/domains/marketing/components/DomainPeerIntro.tsx",
+      "apps/web/src/domains/marketing/components/DomainPeerScoreTable.tsx",
+      "apps/web/src/domains/marketing/components/DomainPeerSlotShape.tsx",
+      "apps/web/src/domains/marketing/components/domain-peer-score-summary.ts",
+      "apps/web/src/domains/marketing/components/three-d-benchmark-dataset.ts",
+      "apps/web/src/domains/showcase/PeerBenchmarkPage.tsx",
       "apps/web/src/domains/marketing/components/ai-benchmark-services-data.ts",
       "apps/web/src/domains/marketing/components/ai-benchmark-data.ts",
       "apps/web/src/domains/marketing/components/collab-benchmark-data.ts",
@@ -309,7 +323,9 @@ describe("10 dedicated peer-to-peer benchmark pages rendering, radar chart & acc
       }
       expect(within(slotTray).queryByTestId(`${prefix}-slot-${optionalPeerId}`)).toBeNull();
 
-      // Accessible inline SVG grouped bar chart AND multi-axis radar chart
+      // 레이더가 먼저 보이고, 모양을 바꾸면 막대도 함께 나온다
+      expect(screen.getByTestId(`${prefix}-peer-radar-svg`)).toBeTruthy();
+      choose("그래프 모양: 레이더", "둘 다");
       for (const svgId of [`${prefix}-peer-svg`, `${prefix}-peer-radar-svg`]) {
         const svg = screen.getByTestId(svgId);
         expect(svg.getAttribute("viewBox")).toBeTruthy();
@@ -322,21 +338,23 @@ describe("10 dedicated peer-to-peer benchmark pages rendering, radar chart & acc
       }
 
       // Honesty banner & Current vs Target self-position boundary
+      fireEvent.click(screen.getByRole("button", { name: "소개·소리·숫자" }));
       expect(screen.getByTestId(`${prefix}-honesty-banner`).textContent).toContain("0~5");
       expect(screen.getByTestId(`${prefix}-self-position-section`).textContent).toContain("현재 구현 (Current)");
       expect(screen.getByTestId(`${prefix}-self-position-section`).textContent).toContain("향후 목표 (Target)");
 
-      // Cross-nav links mark current page and link to sibling 3d-benchmarks + hub
-      const crossNav = screen.getByTestId("domain-benchmark-cross-nav");
-      expect(within(crossNav).getByTestId("domain-cross-nav-3d").getAttribute("href")).toBe(
-        "/about/technology/3d-benchmarks",
-      );
-      expect(within(crossNav).getByTestId("domain-cross-nav-hub").getAttribute("href")).toBe(
-        "/about/technology/benchmarks",
-      );
+      // 이웃 비교 화면으로 가는 이름표
+      const title = screen.getByRole("heading", { level: 1 }).textContent ?? "";
+      expect(title.length).toBeLessThanOrEqual(10);
+      fireEvent.keyDown(screen.getByRole("button", { name: `${title}, 서비스 비교` }), { key: "Enter" });
+      const links = screen.getAllByRole("menuitem");
+      expect(links.map((link) => link.getAttribute("href"))).toEqual(DOMAIN_BENCHMARK_NAV_ITEMS.map((item) => resolveDomainNavPath(item.slug)));
+      expect(links.filter((link) => link.getAttribute("aria-current") === "page").map((link) => link.getAttribute("href"))).toEqual([routePath]);
+      fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
 
       // Switch preset
-      fireEvent.click(screen.getByTestId(`${prefix}-preset-${altPresetId}`));
+      const altPreset = dataset.presets.find((preset) => preset.id === altPresetId);
+      choose("추천", altPreset?.label.ko ?? "");
       for (const peerId of altPeers) {
         expect(screen.getByTestId(`${prefix}-slot-${peerId}`)).toBeTruthy();
       }
@@ -344,6 +362,7 @@ describe("10 dedicated peer-to-peer benchmark pages rendering, radar chart & acc
       // Ensure optional peer is selected (toggle in if not already in altPeers), then trim down to min-2 lock
       if (!altPeers.includes(optionalPeerId as never)) {
         if (altPeers.length >= 4) {
+          fireEvent.click(within(screen.getByTestId(`${prefix}-slot-${altPeers[0]}`)).getByRole("button"));
           fireEvent.click(screen.getByTestId(`${prefix}-remove-${altPeers[0]}`));
         }
         fireEvent.click(screen.getByTestId(`${prefix}-toggle-compare-${optionalPeerId}`));
@@ -365,33 +384,41 @@ describe("10 dedicated peer-to-peer benchmark pages rendering, radar chart & acc
     );
 
     const prefix = "story-peer";
-    // Spotlight Plottr on radar chart
-    const plottrBtn = screen.getByTestId(`${prefix}-radar-peer-plottr`);
-    fireEvent.click(plottrBtn);
-    expect(plottrBtn.getAttribute("aria-pressed")).toBe("true");
+    // 이름줄을 누르면 그 서비스만 또렷해진다
+    const plottr = within(screen.getByTestId(`${prefix}-slot-plottr`)).getByRole("button", { name: /^Plottr, 평균/u });
+    fireEvent.click(plottr);
+    expect(plottr.getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByTestId(`${prefix}-radar-polygon-plottr`).getAttribute("data-spotlight")).toBe("true");
-    expect(screen.getByTestId(`${prefix}-radar-readout`).textContent).toContain("Plottr");
 
-    // Axis spoke focus shows exact axis scores
+    // 축을 누르면 항목 점수가 나온다
     fireEvent.click(screen.getByTestId(`${prefix}-radar-axis-beat-timeline`));
-    expect(screen.getByTestId(`${prefix}-radar-readout`).textContent).toContain("5/5");
+    expect(screen.getByTestId(`${prefix}-radar-readout`).textContent).toContain("Plottr 5/5");
 
-    // Reset peer spotlight via Show All button
-    fireEvent.click(screen.getByTestId(`${prefix}-radar-peer-all`));
+    // 키보드로는 메뉴에서 같은 항목을 끈다
+    choose("항목별 점수", STORY_BENCHMARK_DATASET.axes[0]?.label.ko ?? "");
+    expect(screen.getByTestId(`${prefix}-radar-readout`).textContent).toBe("");
+
+    fireEvent.click(plottr);
     expect(screen.getByTestId(`${prefix}-radar-polygon-plottr`).getAttribute("data-spotlight")).toBe("false");
 
-    // Switch chart views: Radar Only -> Bars Only -> Both
-    fireEvent.click(screen.getByTestId(`${prefix}-chart-view-radar`));
-    expect(screen.getByTestId(`${prefix}-peer-radar-svg`)).toBeTruthy();
-    expect(screen.queryByTestId(`${prefix}-peer-svg`)).toBeNull();
-
-    fireEvent.click(screen.getByTestId(`${prefix}-chart-view-bars`));
+    choose("그래프 모양: 레이더", "막대");
     expect(screen.getByTestId(`${prefix}-peer-svg`)).toBeTruthy();
     expect(screen.queryByTestId(`${prefix}-peer-radar-svg`)).toBeNull();
 
-    fireEvent.click(screen.getByTestId(`${prefix}-chart-view-both`));
+    choose("그래프 모양: 막대", "둘 다");
     expect(screen.getByTestId(`${prefix}-peer-radar-svg`)).toBeTruthy();
     expect(screen.getByTestId(`${prefix}-peer-svg`)).toBeTruthy();
+
+    choose("그래프 모양: 둘 다", "레이더");
+    expect(screen.getByTestId(`${prefix}-peer-radar-svg`)).toBeTruthy();
+    expect(screen.queryByTestId(`${prefix}-peer-svg`)).toBeNull();
+  });
+
+  it("고른 서비스는 2~4개를 지키고, 다 차면 가장 먼저 고른 것과 바꾼다", () => {
+    expect(toggleDomainSelection(["a", "b"], "b")).toEqual({ nextIds: ["a", "b"], event: "min-locked" });
+    expect(toggleDomainSelection(["a", "b"], "c")).toEqual({ nextIds: ["a", "b", "c"], event: "added" });
+    expect(toggleDomainSelection(["a", "b", "c"], "b")).toEqual({ nextIds: ["a", "c"], event: "removed" });
+    expect(toggleDomainSelection(["a", "b", "c", "d"], "e")).toEqual({ nextIds: ["b", "c", "d", "e"], event: "added", replacedId: "a" });
   });
 
   it("filters extended engine metrics by Measured / Contract / Target honesty status and supports directory search reset", () => {
@@ -401,22 +428,23 @@ describe("10 dedicated peer-to-peer benchmark pages rendering, radar chart & acc
       </MemoryRouter>,
     );
 
-    fireEvent.click(screen.getByTestId("engine-metric-filter-measured"));
+    choose("확인 수준", "실측 (Measured)");
     expect(screen.getByTestId("engine-metric-card-gpu-vram-ktx2-budget")).toBeTruthy();
     expect(screen.queryByTestId("engine-metric-card-layer-tile-cache")).toBeNull();
 
-    fireEvent.click(screen.getByTestId("engine-metric-filter-all"));
-    expect(screen.getByTestId("engine-metric-count").textContent).toContain("6 / 6");
+    choose("확인 수준", "전체");
+    expect(screen.getByTestId("engine-metric-count").textContent).toBe("6개");
 
     const search = screen.getByTestId("ai-peer-search-input");
     fireEvent.change(search, { target: { value: "nonexistent-tool-xyz" } });
     expect(screen.getByTestId("ai-peer-empty-state")).toBeTruthy();
     fireEvent.click(screen.getByTestId("ai-peer-reset-filters"));
+    expect(document.activeElement).toBe(search);
     expect(screen.getByTestId("ai-peer-service-card-tripo-meshy").textContent).toContain("내부");
   });
 
   it.each(PAGE_CASES)(
-    "$name page renders zero Korean characters in EN locale and keeps min-h-11 hit targets",
+    "$name page renders zero Korean characters in EN locale and keeps 44px hit targets",
     ({ path: routePath, Page, pageTestId }) => {
       render(
         <MemoryRouter initialEntries={[routePath]}>
@@ -427,16 +455,15 @@ describe("10 dedicated peer-to-peer benchmark pages rendering, radar chart & acc
       const root = screen.getByTestId(pageTestId);
       expect(HANGUL.test(root.textContent ?? "")).toBe(false);
 
-      const buttons = root.querySelectorAll("button");
-      expect(buttons.length).toBeGreaterThan(8);
-      for (const button of buttons) {
-        expect(button.className, button.textContent ?? "button").toContain("min-h-11");
+      const own = root.querySelectorAll("button:not(.more-menu__trigger):not([class*='scene-']):not([class*='page-extras'])");
+      expect(own.length).toBeGreaterThan(8);
+      for (const button of own) {
+        expect(button.className, button.getAttribute("aria-label") ?? "button").toMatch(/\b(?:min-h-1[12]|size-11)\b/u);
       }
-      const navLinks = screen.getByTestId("domain-benchmark-cross-nav").querySelectorAll("a");
-      expect(navLinks.length).toBe(12);
-      for (const link of navLinks) {
-        expect(link.className, link.textContent ?? "nav-link").toContain("min-h-11");
-      }
+      fireEvent.keyDown(screen.getByRole("button", { name: /, Service comparisons$/u }), { key: "Enter" });
+      const links = screen.getAllByRole("menuitem");
+      expect(links).toHaveLength(12);
+      for (const link of links) expect(HANGUL.test(link.textContent ?? "")).toBe(false);
     },
   );
 });

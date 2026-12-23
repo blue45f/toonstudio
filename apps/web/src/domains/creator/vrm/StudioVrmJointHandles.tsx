@@ -244,6 +244,17 @@ function isFiniteVector(vector: THREE.Vector3 | null | undefined): vector is THR
     && Number.isFinite(vector!.z);
 }
 
+/**
+ * 핸들을 관절 자리에 놓는다. 그 위의 단추는 핸들보다 먼저 자리를 재고, 뷰포트는 바뀐 것이 있을 때만 한 장씩 그린다.
+ * 핸들이 옮겨 갔으면 한 장을 더 청해야 단추가 따라온다.
+ */
+function placeHandle(group: THREE.Group, world: THREE.Vector3, invalidate: () => void) {
+  group.visible = isFiniteVector(world);
+  if (!group.visible || group.position.distanceToSquared(world) < 1e-12) return;
+  group.position.copy(world);
+  invalidate();
+}
+
 function isFiniteWorldPoint(
   point: StudioVrmJointWorldPoint | null | undefined
 ): point is StudioVrmJointWorldPoint {
@@ -586,6 +597,7 @@ function RotationHandle({
   const endContactRef = useRef<(() => void) | null>(null);
   const previewFrameRef = useRef<number | null>(null);
   const scratchWorldRef = useRef(new THREE.Vector3());
+  const invalidate = useThree((state) => state.invalidate);
   const [hovered, setHovered] = useState(false);
   const [dragging, setDragging] = useState(false);
 
@@ -622,9 +634,7 @@ function RotationHandle({
     const group = groupRef.current;
     if (!group) return;
     binding.node.updateWorldMatrix(true, false);
-    const world = binding.node.getWorldPosition(scratchWorldRef.current);
-    group.visible = isFiniteVector(world);
-    if (group.visible) group.position.copy(world);
+    placeHandle(group, binding.node.getWorldPosition(scratchWorldRef.current), invalidate);
   });
 
   const cancelPendingPreviewFrame = () => {
@@ -1039,6 +1049,7 @@ function Handle({
   const endContactRef = useRef<(() => void) | null>(null);
   const previewFrameRef = useRef<number | null>(null);
   const scratchWorldRef = useRef(new THREE.Vector3());
+  const invalidate = useThree((state) => state.invalidate);
   const [hovered, setHovered] = useState(false);
   const [dragging, setDragging] = useState(false);
   const camera = useThree((state) => state.camera);
@@ -1085,8 +1096,7 @@ function Handle({
 
     const controlledWorld = readControlledWorldPosition(_jointScratch.vec3[0]!);
     if (controlledWorld) {
-      group.position.copy(controlledWorld);
-      group.visible = true;
+      placeHandle(group, controlledWorld, invalidate);
       return;
     }
     if (control === "pole") {
@@ -1095,9 +1105,7 @@ function Handle({
     }
 
     binding.node.updateWorldMatrix(true, false);
-    const world = binding.node.getWorldPosition(scratchWorldRef.current);
-    group.visible = isFiniteVector(world);
-    if (group.visible) group.position.copy(world);
+    placeHandle(group, binding.node.getWorldPosition(scratchWorldRef.current), invalidate);
   });
 
   const readCurrentWorldPosition = (out = _jointScratch.vec3[3]!): THREE.Vector3 | null => {

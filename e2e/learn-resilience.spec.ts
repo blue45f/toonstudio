@@ -29,21 +29,25 @@ async function openStoryBoardFromHub(page: Page) {
   await expect(page).toHaveURL((url) => url.pathname === "/learn/lessons/story-board");
 }
 
+/** 쪽 머리의 학습 메뉴(지금 화면 이름이 적힌 단추)로 다른 배우기 화면에 간다. */
 async function openLearningDestination(page: Page, name: string, path: string) {
-  const menu = page.locator("details.learn-section-menu");
-  if (!(await menu.evaluate((element: HTMLDetailsElement) => element.open))) {
-    await menu.locator(":scope > summary").focus();
-    await page.keyboard.press("Enter");
-  }
-  await expect(menu).toHaveJSProperty("open", true);
-  const destination = menu.getByRole("navigation", { name: "배우기 영역", exact: true })
-    .getByRole("link", { name, exact: true });
+  const trigger = page.getByRole("navigation", { name: "학습 메뉴", exact: true }).getByRole("button");
+  await trigger.focus();
+  await page.keyboard.press("Enter");
+  const menu = page.locator('.more-menu__popover[role="menu"], .more-menu__sheet[role="dialog"]');
+  const destination = menu.locator("a").filter({ hasText: new RegExp(`^${name}$`, "u") });
   await expect(destination).toHaveAttribute("href", path);
   await destination.click();
   await expect(page).toHaveURL((url) => url.pathname === path);
-  // 학습 홈은 공통 메뉴 대신 장면형 진입 화면을 보여 준다.
+  await expect(menu).toHaveCount(0);
   if (path === "/learn") await expect(page.getByRole("region", { name: "강의", exact: true })).toBeVisible();
-  else await expect(menu).toHaveJSProperty("open", false);
+}
+
+/** 백업·복원은 기록 화면의 '기록 보관'을 펼치면 나온다. */
+async function openRecordKeeping(page: Page) {
+  const summary = page.locator("summary").filter({ hasText: /^기록 보관/u });
+  await summary.press("Enter");
+  await expect(summary).toBeFocused();
 }
 
 async function openLearningRecords(page: Page) {
@@ -64,6 +68,7 @@ test("exports a real file and restores only after preview and explicit confirmat
   await (await openLessonNotes(page)).fill("내 컷의 호흡 🖋");
   await openLearningRecords(page);
   await expect(page).toHaveURL(/\/learn\/records$/u);
+  await openRecordKeeping(page);
   const downloaded = page.waitForEvent("download");
   await page.getByRole("button", { name: "학습 기록 백업", exact: true }).click();
   const download = await downloaded;
@@ -77,6 +82,7 @@ test("exports a real file and restores only after preview and explicit confirmat
     const destination = await fresh.newPage();
     await installBetaEventDismissal(destination);
     await destination.goto(new URL("/learn/records", page.url()).href);
+    await openRecordKeeping(destination);
     await destination.getByText("백업 파일에서 복원", { exact: true }).click();
     await destination.getByLabel("학습 백업 파일 선택 (.json, 최대 512 KiB)", { exact: true }).setInputFiles({ name: "my-learning.json", mimeType: "application/json", buffer: Buffer.from(raw) });
     await expect(destination.getByRole("heading", { name: "복원 전 확인", exact: true })).toBeVisible();
@@ -92,6 +98,7 @@ test("restoring keeps existing notes and reports invalid files without changing 
   await page.goto("/learn/lessons/story-board");
   await (await openLessonNotes(page)).fill("덮어쓰면 안 되는 메모");
   await openLearningRecords(page);
+  await openRecordKeeping(page);
   await page.getByText("백업 파일에서 복원", { exact: true }).click();
   const input = page.getByLabel("학습 백업 파일 선택 (.json, 최대 512 KiB)", { exact: true });
   await input.setInputFiles({ name: "valid.json", mimeType: "application/json", buffer: Buffer.from(backup("외부 메모")) });
@@ -108,6 +115,7 @@ test("restoring keeps existing notes and reports invalid files without changing 
 
 test("cancelling a preview does not import and oversized files are rejected", async ({ page }) => {
   await page.goto("/learn/records");
+  await openRecordKeeping(page);
   await page.getByText("백업 파일에서 복원", { exact: true }).click();
   const input = page.getByLabel("학습 백업 파일 선택 (.json, 최대 512 KiB)", { exact: true });
   await input.setInputFiles({ name: "valid.json", mimeType: "application/json", buffer: Buffer.from(backup("메모")) });

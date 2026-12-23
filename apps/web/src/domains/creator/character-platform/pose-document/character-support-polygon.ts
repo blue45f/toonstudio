@@ -49,14 +49,29 @@ export function characterCenterOfMass(
   return Object.freeze([sum[0] / totalMass, sum[1] / totalMass, sum[2] / totalMass]);
 }
 
-function distanceToSegment(point: CharacterPoint2, start: CharacterPoint2, end: CharacterPoint2): number {
+function closestOnSegment(point: CharacterPoint2, start: CharacterPoint2, end: CharacterPoint2): CharacterPoint2 {
   const dx = end[0] - start[0];
   const dy = end[1] - start[1];
   const denominator = dx * dx + dy * dy;
   const amount = denominator <= 1e-12
     ? 0
     : Math.max(0, Math.min(1, ((point[0] - start[0]) * dx + (point[1] - start[1]) * dy) / denominator));
-  return Math.hypot(point[0] - (start[0] + dx * amount), point[1] - (start[1] + dy * amount));
+  return [start[0] + dx * amount, start[1] + dy * amount];
+}
+
+function distanceBetween(a: CharacterPoint2, b: CharacterPoint2): number {
+  return Math.hypot(a[0] - b[0], a[1] - b[1]);
+}
+
+/** 지지 범위의 테두리에서 가장 가까운 자리. 바닥에 닿은 곳이 없으면 null. */
+export function closestCharacterSupportPoint(
+  point: CharacterPoint2,
+  polygon: readonly CharacterPoint2[],
+): CharacterPoint2 | null {
+  return polygon.reduce<CharacterPoint2 | null>((closest, start, index) => {
+    const candidate = closestOnSegment(point, start, polygon[(index + 1) % polygon.length]!);
+    return closest && distanceBetween(point, closest) <= distanceBetween(point, candidate) ? closest : candidate;
+  }, null);
 }
 
 export function isPointInsideCharacterSupportPolygon(
@@ -79,11 +94,8 @@ export function characterSupportMargin(
   point: CharacterPoint2,
   polygon: readonly CharacterPoint2[],
 ): number {
-  if (polygon.length === 0) return Number.NEGATIVE_INFINITY;
-  if (polygon.length === 1) return -Math.hypot(point[0] - polygon[0]![0], point[1] - polygon[0]![1]);
-  let distance = Number.POSITIVE_INFINITY;
-  for (let index = 0; index < polygon.length; index += 1) {
-    distance = Math.min(distance, distanceToSegment(point, polygon[index]!, polygon[(index + 1) % polygon.length]!));
-  }
+  const closest = closestCharacterSupportPoint(point, polygon);
+  if (!closest) return Number.NEGATIVE_INFINITY;
+  const distance = distanceBetween(point, closest);
   return isPointInsideCharacterSupportPolygon(point, polygon) ? distance : -distance;
 }

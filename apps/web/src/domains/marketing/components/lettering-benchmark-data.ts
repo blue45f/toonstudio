@@ -10,10 +10,6 @@ export const LETTERING_BENCHMARK_DATASET: DomainBenchmarkDataset = {
   path: "/about/technology/lettering-benchmarks",
   routeSlug: "lettering-benchmarks",
   testIdPrefix: "lettering-peer",
-  eyebrow: {
-    ko: "LETTERING, BALLOONS, SFX & LOCALIZATION · PEER-TO-PEER",
-    en: "LETTERING, BALLOONS, SFX & LOCALIZATION · PEER-TO-PEER",
-  },
   title: {
     ko: "식자 · 말풍선 · SFX · 다국어 현지화 도구 8종 상호 비교",
     en: "8 Lettering, Balloon, SFX & Localization Tools Peer Benchmark",
@@ -45,49 +41,49 @@ export const LETTERING_BENCHMARK_DATASET: DomainBenchmarkDataset = {
     {
       id: "balloon-vector",
       label: { ko: "벡터 말풍선·꼬리·합치기", en: "Vector Balloons, Tails & Merge" },
-      shortLabel: { ko: "벡터 말풍선", en: "Vector Balloons" },
+      shortLabel: { ko: "말풍선", en: "Balloons" },
       description: { ko: "말풍선 자동 결합, 감정형 외곽선, 꼬리 방향·곡률 비파괴 편집", en: "Parametric shapes, boolean merging and editable curved tails" },
     },
     {
       id: "korean-cjk-typeset",
       label: { ko: "한글·세로쓰기·금칙·루비", en: "Korean / CJK, Kinsoku & Ruby" },
-      shortLabel: { ko: "한글·금칙·루비", en: "CJK & Kinsoku" },
+      shortLabel: { ko: "한글", en: "Korean" },
       description: { ko: "어절 줄바꿈, 행두/행말 금칙처리, 세로쓰기(Tategaki), 후리가나 지원", en: "Korean phrase wrap, Kinsoku line-break rules, vertical text and ruby" },
     },
     {
       id: "sfx-distortion",
       label: { ko: "효과음(SFX)·패스·엔벨로프 변형", en: "SFX Styling & Envelope Warp" },
-      shortLabel: { ko: "SFX·엔벨로프 변형", en: "SFX & Warp" },
+      shortLabel: { ko: "효과음", en: "SFX" },
       description: { ko: "곡선 패스 텍스트, 엔벨로프 왜곡, 다중 외곽선·질감 효과음 표현", en: "Text on path, envelope distortion and layered SFX graphics" },
     },
     {
       id: "story-batch-editor",
       label: { ko: "대사 일괄 편집·찾기바꾸기", en: "Batch Dialogue & Script Editor" },
-      shortLabel: { ko: "대사 일괄 편집", en: "Batch Script Edit" },
+      shortLabel: { ko: "대사", en: "Script" },
       description: { ko: "회차 전체 말풍선 텍스트 일괄 수정, 맞춤법·용어집 통일 검수", en: "Episode-wide text editing, find-replace, spellcheck and glossary" },
     },
     {
       id: "multilingual-reflow",
       label: { ko: "다국어 현지화·오버플로 검수", en: "Multilingual Reflow & QA Gate" },
-      shortLabel: { ko: "다국어 리플로", en: "L10n Reflow" },
+      shortLabel: { ko: "다국어", en: "Languages" },
       description: { ko: "한→영·일 번역 시 글자 수 팽창 자동 재배치와 말풍선 넘침 차단", en: "Auto-fitting translated text expansion and blocking bubble overflow" },
     },
     {
       id: "font-license-safety",
       label: { ko: "상업 폰트 권리·출고 검수", en: "Font License & Rights Safety" },
-      shortLabel: { ko: "폰트 권리 안전", en: "Font Rights" },
+      shortLabel: { ko: "폰트", en: "Fonts" },
       description: { ko: "사용 폰트의 상업 연재·임베딩 허용 여부 사전 검증", en: "Pre-export verification of commercial font usage and embedding rights" },
     },
     {
       id: "mobile-legibility",
       label: { ko: "모바일 가독성·대비 점검", en: "Mobile Legibility & Contrast" },
-      shortLabel: { ko: "모바일 가독성", en: "Legibility QA" },
+      shortLabel: { ko: "가독성", en: "Legible" },
       description: { ko: "스마트폰 화면 축소 시 최소 폰트 크기와 배경 명도 대비 진단", en: "Smartphone legibility thresholds and text-to-background contrast QA" },
     },
     {
       id: "non-destructive-flow",
       label: { ko: "비파괴 수정·캔버스 통합", en: "Non-Destructive Canvas Flow" },
-      shortLabel: { ko: "비파괴·캔버스 통합", en: "Non-Destructive" },
+      shortLabel: { ko: "수정", en: "Editing" },
       description: { ko: "작화·번역 수정 시 래스터화 없이 텍스트와 말풍선을 함께 재편집", en: "Keeping text, tails and bubbles live-editable atop artwork layers" },
     },
   ],
@@ -119,10 +115,6 @@ export const LETTERING_BENCHMARK_DATASET: DomainBenchmarkDataset = {
     },
   ],
   defaultPresetId: "lettering-core-four",
-  selfPositionHeading: {
-    ko: "식자·현지화 영역에서 ToonStudio의 현재 구현(Current)과 향후 목표(Target)",
-    en: "ToonStudio Current vs Target Boundary in Lettering & Localization",
-  },
   selfPositionIntro: {
     ko: "한국어 말풍선 조판의 손작업을 줄이고, 번역본을 만들 때마다 말풍선이 넘치거나 깨지는 재작업을 막는 데 집중했습니다.",
     en: "Focused on cutting repetitive Korean typesetting work and preventing bubble overflow during global translation passes.",
@@ -165,10 +157,6 @@ export const LETTERING_BENCHMARK_DATASET: DomainBenchmarkDataset = {
       },
     },
   ],
-  insightsHeading: {
-    ko: "식자·현지화 서비스 비교에서 도출한 내재화 인사이트",
-    en: "Internalization Insights From Lettering & Localization Peers",
-  },
   insights: [
     {
       id: "insight-boolean-kinsoku",

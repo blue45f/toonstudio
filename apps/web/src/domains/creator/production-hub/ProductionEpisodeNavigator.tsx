@@ -5,8 +5,8 @@ import type { EpisodeOperationsRow } from "./production-episode-operations";
 import { episodeDeadlineHealthLabel, episodeStateLabel, type ProductionLocalize } from "./production-labels";
 import { productionEpisodeRoomPath } from "./production-project-surfaces";
 import { buildProductionReviewDeepLinkPath } from "./production-review-deep-link-model";
-import { EPISODE_VIEWS, episodeDetailsId, episodeManuscriptPath, taskBoardPath, type EpisodeView, type episodeViews } from "./production-work-focus";
-import { ProductionDueTime, ProductionViewFilters } from "./ProductionWorkFocus";
+import { episodeDetailsId, episodeManuscriptPath, taskBoardPath, type episodeViews } from "./production-work-focus";
+import { ProductionDueTime } from "./ProductionWorkFocus";
 
 import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
@@ -18,13 +18,12 @@ function episodeCaption(row: EpisodeOperationsRow, bt: ProductionLocalize) {
 }
 
 export function ProductionEpisodeNavigator({
-  projectId, account, focus, now, onFilter, onSelect,
+  projectId, account, focus, now, onSelect,
 }: {
   readonly projectId: string;
   readonly account: boolean;
   readonly focus: ReturnType<typeof episodeViews>;
   readonly now: number;
-  readonly onFilter: (view: EpisodeView) => void;
   readonly onSelect: (episodeId: string) => void;
 }) {
   const bt = useBilingual("ProductionEpisodeNavigator");
@@ -44,22 +43,6 @@ export function ProductionEpisodeNavigator({
   };
   return (
     <header className="production-focus production-episode-nav">
-      <div className="production-focus-tools">
-        <h2>{bt("연재·회차 운영실", "Episode operations")}</h2>
-        <ProductionViewFilters
-          label={bt("회차 표시 범위", "Filter episodes")}
-          keys={EPISODE_VIEWS}
-          groups={groups}
-          labels={{
-            active: bt("진행 회차", "Active"),
-            assigned: account ? bt("내 작업", "My tasks") : bt("내 역할 기준", "By role"),
-            attention: bt("주의 필요", "Needs attention"),
-            all: bt("전체", "All"),
-          }}
-          value={view}
-          onChange={onFilter}
-        />
-      </div>
       {selected && episode ? (
         <>
           <div className="production-episode-pick">

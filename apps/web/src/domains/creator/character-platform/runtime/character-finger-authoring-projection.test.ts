@@ -1,7 +1,7 @@
 import fs from "node:fs";
 
 import { VRMLoaderPlugin, VRMUtils } from "@pixiv/three-vrm";
-import { Euler, Quaternion } from "three";
+import { Quaternion } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -43,11 +43,11 @@ function checkFingerArticulation(source: VRM) {
       source, previous: curl, kind: "manual", bones: {}, fingerSpreadBase: current,
       fingers: createStudioVrmFingerSpreadPose(current, "right", finger, 7),
     });
-    const original = new Euler().setFromQuaternion(new Quaternion(...curl.bones[bone]), "XYZ");
-    const adjusted = new Euler().setFromQuaternion(new Quaternion(...spread.bones[bone]), "XYZ");
-    expect(adjusted.x).toBeCloseTo(original.x, 6);
-    expect(adjusted.z).toBeCloseTo(original.z, 6);
-    expect(readStudioVrmFingerSpreadDegrees(projectCharacterFingerAuthoringEdits(source, spread, {}), "right", finger)).toBe(7);
+    // 엄지가 쉬는 자리는 모델마다 다르다. 모델 축의 각도는 셋이 함께 움직이므로, 벌림만 바뀌었는지는 저작값으로 견준다.
+    const adjusted = projectCharacterFingerAuthoringEdits(source, spread, {});
+    expect(adjusted[bone]?.[0]).toBeCloseTo(current[bone]?.[0] ?? 0, 6);
+    expect(adjusted[bone]?.[2]).toBeCloseTo(current[bone]?.[2] ?? 0, 6);
+    expect(readStudioVrmFingerSpreadDegrees(adjusted, "right", finger)).toBe(7);
   }
   expect(capture(source)).toEqual(before);
 }

@@ -1,4 +1,4 @@
-import { Check, Command, Compass, Download, Link2, MapPin, Moon, Search, Sun } from "lucide-react";
+import { Command, Compass, Download, Link2, MapPin, Moon, Search, Sun } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import {
@@ -7,12 +7,16 @@ import {
   parseDesignTokenQuery,
   type DesignTokenCsvRow,
 } from "./design-system-csv";
+import { useFoldOpen } from "./use-fold-open";
 import { PrintSpecimen } from "./design-print/PrintSpecimen";
 import { DocumentToneSurface } from "./document-tone-surface";
+import { useLegalHashDisclosure } from "./use-legal-hash-disclosure";
+import { copyPageAddress } from "./copy-page-address";
 
 import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { CountUp } from "@/shared/components/count-up";
-import { Container } from "@/shared/components/section";
+import type { MoreItem } from "@/shared/components/scene/MoreMenu";
+import { SceneHead } from "@/shared/components/scene/SceneHead";
 import { Button } from "@/shared/components/ui/button";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { Badge, GenreChip, TagChip } from "@/shared/components/ui/chip";
@@ -23,6 +27,8 @@ import { RatingInline, Stars } from "@/shared/components/ui/stars";
 import { useTheme } from "@/shared/lib/theme";
 import { translateBilingualValueForActiveLocale } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
+
+import "./legal-scene.css";
 
 const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
   translateBilingualValueForActiveLocale("design-system", ko, en);
@@ -86,14 +92,6 @@ const ACCENTS = [
   { token: "--color-accent-2", label: "Accent-2 · hover" },
 ];
 
-const NAV = [
-  { id: "foundations", label: "파운데이션" },
-  { id: "typography", label: "타이포그래피" },
-  { id: "spacing", label: "여백, 반경, 깊이" },
-  { id: "motion", label: "모션" },
-  { id: "components", label: "컴포넌트" },
-] as const;
-
 const TYPE_SCALE = [
   { cls: "text-5xl font-display font-bold tracking-[-0.04em]", label: "Display / 3rem · Space Grotesk + Pretendard Variable", sample: "ToonStudio 042" },
   { cls: "font-serif-editorial text-3xl", label: "Editorial Serif / 1.875rem · Nanum Myeongjo 700", sample: "연재 서사와 작품 소개" },
@@ -103,11 +101,6 @@ const TYPE_SCALE = [
   { cls: "text-sm text-fg-2", label: "Body / 0.875rem", sample: "무엇을, 어디서, 왜 볼지 한 곳에서." },
   { cls: "eyebrow text-accent", label: "Eyebrow / 0.75rem · 문장형 트래킹", sample: "시작 안내 · Studio" },
 ];
-
-const NAV_EN: Record<string, string> = {
-  foundations: "Foundations", typography: "Typography", spacing: "Spacing, radius, depth",
-  motion: "Motion", components: "Components",
-};
 
 const DEMO_GENRES = ["로맨스", "판타지", "액션", "스릴러", "일상"];
 const DEMO_DIST: [number, number, number, number, number] = [12, 9, 22, 64, 140];
@@ -122,6 +115,7 @@ function StateRow({ caption, children }: { caption: string; children: React.Reac
 }
 
 export function DesignSystemPage() {
+  useLegalHashDisclosure();
   const theme = useTheme((s) => s.theme);
   const toggle = useTheme((s) => s.toggle);
   const isDark = theme === "dark";
@@ -129,7 +123,6 @@ export function DesignSystemPage() {
   const [tokenQuery, setTokenQuery] = useState(() =>
     typeof window === "undefined" ? "" : parseDesignTokenQuery(window.location.search),
   );
-  const [copiedLink, setCopiedLink] = useState(false);
   const [seg, setSeg] = useState("rank");
   const [tab, setTab] = useState("all");
   const [platform, setPlatform] = useState("all");
@@ -170,14 +163,7 @@ export function DesignSystemPage() {
     if (tokenQuery.trim()) params.set("q", tokenQuery.trim());
     const qs = params.toString();
     const shareUrl = `${window.location.origin}${window.location.pathname}${qs ? `?${qs}` : ""}${window.location.hash}`;
-    try {
-      if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(shareUrl);
-        setCopiedLink(true);
-      }
-    } catch {
-      setCopiedLink(false);
-    }
+    await copyPageAddress(shareUrl);
   };
 
   const handleExportTokensCsv = () => {
@@ -190,32 +176,28 @@ export function DesignSystemPage() {
     downloadDesignSystemCsv("toonstudio-design-tokens.csv", buildDesignTokensCsv(rows));
   };
 
+  const tokenFold = useFoldOpen(Boolean(normalizedQuery));
+  const more: MoreItem[] = [
+    { label: bi("토큰 주소 복사", "Copy token link"), icon: Link2, onSelect: () => void handleCopyDesignLink() },
+    { label: bi("OKLCH 토큰 CSV", "OKLCH token CSV"), icon: Download, onSelect: handleExportTokensCsv },
+  ];
+
   return (
     <DocumentToneSurface kind="explanation">
-      <Container size="wide" className="py-10 sm:py-14 [word-break:keep-all] [&_button]:min-h-11 [&_button]:min-w-11">
-        {/* ── 헤더 ── */}
-        <header data-own-control-size="" className="flex flex-col gap-5 border-b border-line pb-6 sm:flex-row sm:items-end sm:justify-between">
-          <div className="max-w-[60ch]">
-            <p className="eyebrow text-accent">{bi("툰스튜디오 · DESIGN SYSTEM", "ToonStudio · DESIGN SYSTEM")}</p>
-            <h1 className="mt-2 text-balance font-display text-4xl font-bold tracking-[-0.04em] text-fg sm:text-5xl">
-              {bi("활자와 스펙트럼", "Type and spectrum")}
-            </h1>
-          </div>
-          <button
-            type="button"
-            onClick={toggle}
-            aria-label={isDark ? bi("야간 모드 (주간 모드로 전환)", "Night mode (switch to day)") : bi("주간 모드 (야간 모드로 전환)", "Day mode (switch to night)")}
-            className={cn(
-              "inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border border-line bg-panel px-3.5 py-2 text-sm font-medium text-fg-2 transition-colors hover:text-fg",
-              "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/80 focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
-            )}
-          >
-            {isDark ? <Sun size={15} /> : <Moon size={15} />}
-            {isDark ? bi("야간 모드", "Night mode") : bi("주간 모드", "Day mode")}
-          </button>
-        </header>
+      <div className="legal-scene [&_button]:min-h-11 [&_button]:min-w-11">
+        <SceneHead
+          scene="color"
+          size="strip"
+          title={bi("활자와 스펙트럼", "Type and spectrum")}
+          action={{
+            label: isDark ? bi("낮으로 보기", "View in day") : bi("밤으로 보기", "View in night"),
+            icon: isDark ? Sun : Moon,
+            onSelect: toggle,
+          }}
+          more={more}
+          moreLabel={bi("더보기", "More")}
+        />
 
-        <div className="mt-6">
           <AtelierPageVisualHero
             imageSrc="/brand/atelier-page-heroes/hero-design-system.webp"
             imageAlt={bi("OKLCH 색상 스와치와 활자 견본이 놓인 디자인 시스템 작업대 일러스트", "Illustration of a design system studio desk with OKLCH swatches and type specimens")}
@@ -249,29 +231,19 @@ export function DesignSystemPage() {
               )}
             </p>
           </AtelierPageVisualHero>
+
+        {/* 지금 테마의 실제 색을 그대로 늘어놓은 띠. 이름과 값은 아래 접기에 있다. */}
+        <div className="design-strip" role="img" aria-label={bi("지금 테마의 색 토큰", "Color tokens in the current theme")}>
+          {[...NEUTRALS, ...ACCENTS, ...TEXTS, ...SEMANTICS].map((item) => (
+            <span key={item.token} style={{ backgroundColor: `var(${item.token})` }} />
+          ))}
         </div>
 
-        {/* ── 인-페이지 스티키 내비 ── */}
-        <nav
-          data-own-control-size=""
-          aria-label={bi("디자인 시스템 섹션", "Design system sections")}
-          className="sticky top-[var(--site-header-sticky-offset,5rem)] z-30 mt-6 flex gap-1 overflow-x-auto rounded-full border border-line bg-panel/85 p-1 rail"
-        >
-          {NAV.map((n) => (
-            <a
-              key={n.id}
-              href={`#${n.id}`}
-              className="inline-flex min-h-11 shrink-0 items-center rounded-full px-3.5 py-2.5 text-sm font-medium text-fg-2 transition-colors hover:bg-raised hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
-            >
-              {bi(n.label, NAV_EN[n.id] ?? n.label)}
-            </a>
-          ))}
-        </nav>
-
         {/* ── 파운데이션: 색 ── */}
-        <section id="foundations" className="scroll-mt-20 pt-14">
-          <h2 className="text-2xl font-bold tracking-tight text-fg">{bi("색 · OKLCH 토큰", "Color · OKLCH tokens")}</h2>
-
+        <section id="foundations" className="scroll-mt-20">
+          <details className="legal-fold legal-clause" {...tokenFold}>
+          <summary><h2 className="text-base font-bold">{bi("색 · OKLCH 토큰", "Color · OKLCH tokens")}</h2></summary>
+          <div className="legal-doc-fold__body">
           <div className="mt-4 flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-line bg-card/60 px-3.5 py-2.5">
             <label className="relative flex min-w-[200px] flex-1 items-center">
               <Search size={15} className="pointer-events-none absolute left-3 text-fg-3" aria-hidden="true" />
@@ -285,26 +257,6 @@ export function DesignSystemPage() {
                 className="min-h-11 w-full rounded-xl border border-line bg-panel pl-9 pr-3 text-sm text-fg outline-none transition-colors focus:border-accent"
               />
             </label>
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                data-testid="design-copy-link"
-                onClick={() => void handleCopyDesignLink()}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-panel px-3.5 text-xs font-bold text-fg-2 transition-colors hover:border-accent hover:text-fg"
-              >
-                {copiedLink ? <Check size={14} className="text-good" aria-hidden="true" /> : <Link2 size={14} aria-hidden="true" />}
-                {copiedLink ? bi("주소 복사됨", "Link copied") : bi("토큰 주소 복사", "Copy token link")}
-              </button>
-              <button
-                type="button"
-                data-testid="design-export-csv"
-                onClick={handleExportTokensCsv}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-panel px-3.5 text-xs font-bold text-fg-2 transition-colors hover:border-accent hover:text-fg"
-              >
-                <Download size={14} aria-hidden="true" />
-                OKLCH 토큰 CSV
-              </button>
-            </div>
           </div>
 
           <div className="mt-6 grid gap-x-6 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -365,12 +317,15 @@ export function DesignSystemPage() {
               </div>
             </div>
           </details>
+          </div>
+          </details>
         </section>
 
         {/* ── 타이포그래피 ── */}
-        <section id="typography" className="scroll-mt-20 pt-16">
-          <h2 className="text-2xl font-bold tracking-tight text-fg">{bi("타이포그래피", "Typography")}</h2>
-
+        <section id="typography" className="scroll-mt-20">
+          <details className="legal-fold legal-clause">
+          <summary><h2 className="text-base font-bold">{bi("타이포그래피", "Typography")}</h2></summary>
+          <div className="legal-doc-fold__body">
           <div className="mt-5 grid gap-3 sm:grid-cols-3">
             <div className="rounded-2xl border border-line bg-card/40 p-5">
               <p className="font-display text-3xl font-bold tracking-tight">Aa 한글 042</p>
@@ -386,10 +341,7 @@ export function DesignSystemPage() {
             </div>
           </div>
 
-          <details className="mt-4 rounded-2xl border border-line bg-panel/60 px-4 py-1">
-            <summary className="flex min-h-11 cursor-pointer list-none items-center text-sm font-bold text-fg [&::-webkit-details-marker]:hidden">
-              {bi("서체 역할 · 타입 스케일 · 본문 행폭 견본 보기", "View font roles, type scale, and reading measure")}
-            </summary>
+          <div>
             <div className="space-y-5 pb-5 pt-3">
               <p className="max-w-[65ch] text-sm leading-relaxed text-fg-2">
                 {bi(
@@ -418,17 +370,17 @@ export function DesignSystemPage() {
                 </blockquote>
               </figure>
             </div>
+          </div>
+          </div>
           </details>
         </section>
 
         {/* ── 여백·반경·깊이 ── */}
-        <section id="spacing" className="scroll-mt-20 pt-16">
-          <h2 className="text-2xl font-bold tracking-tight text-fg">{bi("여백 · 반경 · 깊이", "Spacing · radius · depth")}</h2>
-
-          <details className="mt-4 rounded-2xl border border-line bg-panel/60 px-4 py-1">
-            <summary className="flex min-h-11 cursor-pointer list-none items-center text-sm font-bold text-fg [&::-webkit-details-marker]:hidden">
-              {bi("스페이싱 스케일 · 반경 · 표면 깊이 견본 보기", "View spacing scale, radius, and surface depth")}
-            </summary>
+        <section id="spacing" className="scroll-mt-20">
+          <details className="legal-fold legal-clause">
+          <summary><h2 className="text-base font-bold">{bi("여백 · 반경 · 깊이", "Spacing · radius · depth")}</h2></summary>
+          <div className="legal-doc-fold__body">
+          <div>
             <div className="grid gap-6 pb-5 pt-3 lg:grid-cols-2">
               <div className="rounded-2xl border border-line bg-card/40 p-5">
                 <p className="eyebrow text-fg-3">{bi("스페이싱 스케일", "SPACING SCALE")}</p>
@@ -480,17 +432,17 @@ export function DesignSystemPage() {
                 </div>
               </div>
             </div>
+          </div>
+          </div>
           </details>
         </section>
 
         {/* ── 모션 ── */}
-        <section id="motion" className="scroll-mt-20 pt-16">
-          <h2 className="text-2xl font-bold tracking-tight text-fg">{bi("모션", "Motion")}</h2>
-
-          <details className="mt-4 rounded-2xl border border-line bg-panel/60 px-4 py-1">
-            <summary className="flex min-h-11 cursor-pointer list-none items-center text-sm font-bold text-fg [&::-webkit-details-marker]:hidden">
-              {bi("모션 데모 · reduced-motion 안내 보기", "View motion demos and reduced-motion note")}
-            </summary>
+        <section id="motion" className="scroll-mt-20">
+          <details className="legal-fold legal-clause">
+          <summary><h2 className="text-base font-bold">{bi("모션", "Motion")}</h2></summary>
+          <div className="legal-doc-fold__body">
+          <div>
             <div className="space-y-4 pb-5 pt-3">
               <p className="max-w-[65ch] text-sm leading-relaxed text-fg-2">
                 {bi(
@@ -525,12 +477,16 @@ export function DesignSystemPage() {
                 </div>
               </div>
             </div>
+          </div>
+          </div>
           </details>
         </section>
 
         {/* ── 컴포넌트 갤러리 ── */}
-        <section id="components" data-own-control-size="" className="scroll-mt-20 pt-16 [&_button]:min-h-11 [&_button]:min-w-11">
-          <h2 className="text-2xl font-bold tracking-tight text-fg">{bi("컴포넌트", "Components")}</h2>
+        <section id="components" data-own-control-size="" className="scroll-mt-20 [&_button]:min-h-11 [&_button]:min-w-11">
+          <details className="legal-fold legal-clause">
+          <summary><h2 className="text-base font-bold">{bi("컴포넌트", "Components")}</h2></summary>
+          <div className="legal-doc-fold__body">
           <details className="mt-2 rounded-2xl border border-line bg-panel/60 px-4">
             <summary className="flex min-h-11 cursor-pointer list-none items-center text-xs font-semibold text-fg-2 [&::-webkit-details-marker]:hidden">
               {bi("컴포넌트 상태 기준 안내", "Component state guidelines")}
@@ -584,7 +540,7 @@ export function DesignSystemPage() {
             <StateRow caption="Stars · 0.5 단위 / RatingInline">
               <Stars value={4.5} size="md" />
               <RatingInline value={4.7} count={1820} />
-              <RatingInline value={4.2} estimated />
+              <RatingInline value={4.7} size="xs" />
             </StateRow>
 
             <StateRow caption="Select · Radix 포털(오버플로 탈출)">
@@ -666,10 +622,12 @@ export function DesignSystemPage() {
               </p>
             </div>
           </div>
+          </div>
+          </details>
         </section>
 
         <PrintSpecimen />
-      </Container>
+      </div>
     </DocumentToneSurface>
   );
 }

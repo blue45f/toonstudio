@@ -71,7 +71,7 @@ export function Picker({
 
   return (
     <div className="rounded-xl border border-line bg-card">
-      <div className="flex items-center gap-2 border-b border-line px-3">
+      <div className="flex items-center gap-2 px-3">
         <Search size={15} className="text-fg-3" />
         <input
           type="search"
@@ -87,12 +87,13 @@ export function Picker({
               setLoading(true);
             }
           }}
-          placeholder="작품 검색"
+          placeholder={restStatusText("rest.status.comparePicker.searchPrompt", "비교할 작품을 검색하세요")}
           aria-label="작품 검색"
           className="h-11 flex-1 bg-transparent text-sm outline-none placeholder:text-fg-3"
         />
       </div>
-      <div className="max-h-72 overflow-y-auto p-1.5" aria-busy={loading}>
+      {q.trim() ? (
+      <div className="max-h-72 overflow-y-auto border-t border-line p-1.5" aria-busy={loading}>
         {results.length === 0 ? (
           failed && !loading ? (
             <div role="alert" className="px-2 py-6 text-center">
@@ -113,7 +114,7 @@ export function Picker({
             </div>
           ) : (
             <p className="px-2 py-8 text-center text-xs text-fg-3">
-              {loading ? restStatusText("rest.status.comparePicker.searching", "검색 중") : q.trim() ? restStatusText("rest.status.comparePicker.noResults", "결과 없음") : restStatusText("rest.status.comparePicker.searchPrompt", "비교할 작품을 검색하세요")}
+              {loading ? restStatusText("rest.status.comparePicker.searching", "검색 중") : restStatusText("rest.status.comparePicker.noResults", "결과 없음")}
             </p>
           )
         ) : (
@@ -134,6 +135,7 @@ export function Picker({
           ))
         )}
       </div>
+      ) : null}
     </div>
   );
 }

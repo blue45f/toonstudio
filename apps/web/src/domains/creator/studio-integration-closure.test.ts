@@ -137,17 +137,20 @@ describe("ToonStudio integration closure", () => {
     for (const implementation of [
       "aggregateStudioAnalytics",
       "planStudioAutomationRecipe",
-      "auditStudioPresentation",
       "analyzeStudioProductionPipeline",
       "analyzeStudioStoryContinuity",
       "planStudioStoryboard",
-      "planStudioTemplateApplication",
       "buildStudioMotionSchedule",
       "planStudioVoiceRegeneration",
       "planStudioWebtoon3dRender",
       "analyzeStudioWebtoonQuality",
     ]) {
       expect(suite).toContain(implementation);
+    }
+    expect(suite).toContain("<StudioProjectDesignTemplatePanel");
+    const template = source("apps/web/src/domains/creator/studio-shell/StudioProjectDesignTemplatePanel.tsx");
+    for (const implementation of ["auditStudioPresentation", "planStudioTemplateApplication"]) {
+      expect(template).toContain(implementation);
     }
   });
 

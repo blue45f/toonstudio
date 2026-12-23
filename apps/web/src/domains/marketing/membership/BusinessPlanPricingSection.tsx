@@ -9,7 +9,7 @@ import { BUSINESS_PLAN_PRICING_TIERS } from "./business-plan-pricing";
 
 
 const COPY = {
-  title: defineBilingualText("pricingPage", "businessPlanTitle", "정식 요금 (사업계획서 기준)", "Regular pricing (per business plan)"),
+  title: defineBilingualText("pricingPage", "businessPlanTitle", "정식 요금 (2027년 6월 예정)", "Regular pricing (planned from June 2027)"),
   description: defineBilingualText(
     "pricingPage",
     "businessPlanDescription",

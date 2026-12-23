@@ -1,8 +1,9 @@
 import { BookOpen, Lightbulb, TriangleAlert, type LucideIcon } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 
+import { EngineeringFold } from "./EngineeringFold";
 import { EngineeringDisclosure } from "./EngineeringLongform";
-import { EngineeringStatusBadge } from "./EngineeringStoryUi";
+import { EngineeringStatusBadge, EngineeringStatusMark } from "./EngineeringStoryUi";
 import type { EngineeringDiagramTone } from "./engineering-diagram-types";
 import type { EngineeringStatus, LocalizedText } from "./engineering-story-content";
 import { TECHNOLOGY_SUMMARY_INDEX } from "./engineering-technology-index";
@@ -25,92 +26,58 @@ const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
 
 /* ── 구간 틀과 머리 ─────────────────────────────────────────── */
 
-/** 구간(영역) 하나를 감싸는 카드. `id` 는 목차·주소 앵커와 같아야 한다. */
-export function GuideSectionShell({
-  id,
-  titleId,
-  children,
-  className,
-}: {
-  readonly id: string;
-  readonly titleId: string;
-  readonly children: ReactNode;
-  readonly className?: string;
-}) {
-  return (
-    <section
-      id={id}
-      aria-labelledby={titleId}
-      className={cx("scroll-mt-36 rounded-4xl border border-line/70 bg-panel/55 p-5 shadow-sm sm:p-8", className)}
-    >
-      {children}
-    </section>
-  );
-}
-
 /**
- * 구간 머리: 번호 · (묶음 이름) · 제목 · 질문 · 상태 배지 · 한 줄 요약.
- * 제목은 h2(기본) 또는 h3 로 그린다. `titleId` 는 부모 구간의 `aria-labelledby` 와 맞춘다.
+ * 구간(영역) 하나. 접혀 있을 때는 번호·제목·상태만, 펼치면 질문과 한 줄 요약부터 본문이 이어진다.
+ * `id` 는 목차·주소 앵커와 같아야 한다.
  */
-export function GuideSectionHeader({
+export function GuideSectionFold({
+  id,
   number,
-  titleId,
   title,
   kicker,
   question,
   oneLine,
   status,
-  headingLevel = 2,
+  headingLevel = 3,
+  open,
+  children,
 }: {
+  readonly id: string;
   readonly number: number;
-  readonly titleId: string;
   readonly title: string;
-  /** 제목 위의 작은 글씨. 보통 묶음 이름. */
-  readonly kicker?: string;
-  readonly question?: string;
-  readonly oneLine?: string;
-  readonly status?: EngineeringStatus;
+  /** 묶음 이름. */
+  readonly kicker: string;
+  readonly question: string;
+  readonly oneLine: string;
+  readonly status: EngineeringStatus;
   readonly headingLevel?: 2 | 3;
+  readonly open?: boolean;
+  readonly children: ReactNode;
 }) {
   useBilingualI18nRevision();
-  const Heading = headingLevel === 2 ? "h2" : "h3";
   return (
-    <header className="grid gap-4">
-      <div className="flex items-start gap-4">
-        <span
-          aria-hidden="true"
-          className="grid size-12 shrink-0 place-items-center rounded-2xl bg-accent font-display text-xl font-bold text-on-accent shadow-sm sm:size-14 sm:text-2xl"
-        >
-          {number}
-        </span>
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-            {kicker ? (
-              <p className="font-display text-xs font-bold tracking-[0.025em] text-accent-2">{kicker}</p>
-            ) : (
-              <span />
-            )}
-            {status ? <EngineeringStatusBadge status={status} /> : null}
-          </div>
-          <Heading id={titleId} className="mt-1.5 text-balance break-keep text-2xl font-bold tracking-tight text-fg sm:text-3xl">
-            <span className="sr-only">{number}. </span>
-            {title}
-          </Heading>
-          {question ? (
-            <p className="mt-2 flex items-start gap-2 text-sm font-bold leading-7 text-fg-3 sm:text-base">
-              <span aria-hidden="true" className="font-display font-bold text-accent">Q</span>
-              <span className="sr-only">{bi("질문", "Question")}: </span>
-              <span>{question}</span>
-            </p>
-          ) : null}
+    <EngineeringFold
+      id={id}
+      titleId={`${id}-title`}
+      level={headingLevel}
+      open={open}
+      title={<><span className="mr-2 tabular-nums text-accent">{number}<span className="sr-only">.</span></span>{title}</>}
+      badge={<EngineeringStatusMark status={status} />}
+    >
+      <header className="grid gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-xs font-bold text-fg-3">{kicker}</p>
+          <EngineeringStatusBadge status={status} />
         </div>
-      </div>
-      {oneLine ? (
-        <p className="border-l-4 border-accent bg-accent-soft/30 py-2.5 pl-4 pr-3 text-balance break-keep text-lg font-bold leading-8 text-fg sm:text-xl sm:leading-9">
-          {oneLine}
+        <p className="flex items-start gap-2 text-sm font-bold leading-7 text-fg-2 sm:text-base">
+          <span aria-hidden="true" className="font-display font-bold text-accent">Q</span>
+          <span className="sr-only">{bi("질문", "Question")}: </span>
+          <span>{question}</span>
         </p>
-      ) : null}
-    </header>
+        <p className="text-balance break-keep text-lg font-bold leading-8 text-fg sm:text-xl sm:leading-9">{oneLine}</p>
+      </header>
+      {children}
+    </EngineeringFold>
   );
 }
 
@@ -148,7 +115,7 @@ export function GuidePitfall({ children, label }: { readonly children: ReactNode
 
 /** 도식(`EngineeringDiagramFrame`)을 담는 패널. */
 export function GuideDiagramPanel({ children, className }: { readonly children: ReactNode; readonly className?: string }) {
-  return <div className={cx("rounded-3xl border border-line/65 bg-card/70 p-3 sm:p-5", className)}>{children}</div>;
+  return <div className={cx("min-w-0", className)}>{children}</div>;
 }
 
 /** 도식을 말로 따라 읽는 순서(3~6단계). */

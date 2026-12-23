@@ -54,14 +54,14 @@ const P2P_ZONE_PROP: Record<StudioP2pSpaceZoneId, string> = {
 };
 
 const ZONE_META: Record<StudioP2pSpaceZoneId, { icon: LucideIcon; image: string; href: string; ko: string }> = {
-  lobby: { icon: Compass, image: "/brand/atelier-editorial/guide-p2p-virtual-studio.webp", href: "/home", ko: "프로젝트의 현재 상황과 다음 작업을 확인해요." },
-  writers: { icon: BookOpenText, image: "/assets/studio/cc0-20260906/assets/polyhaven-background-cayley-interior/background.webp", href: "/story-lab", ko: "시놉시스·대본·설정을 함께 다듬어요." },
-  storyboard: { icon: MapPinned, image: "/assets/studio/backgrounds/webtoon_creator_room.png", href: "/studio/new", ko: "에피소드와 컷 흐름을 한눈에 검토해요." },
-  lounge: { icon: MessageCircle, image: "/assets/studio/cc0-20260906/assets/polyhaven-background-wooden-lounge/background.webp", href: "/community", ko: "작업 사이 가볍게 대화하고 아이디어를 나눠요." },
-  assets: { icon: Boxes, image: "/brand/atelier-materials-640.webp", href: "/studio/assets", ko: "배경, 브러시, 캐릭터, 3D 소재를 찾아요." },
-  drawing: { icon: Brush, image: "/assets/studio/backgrounds/webtoon_creator_room.png", href: "/studio", ko: "원고와 캔버스의 실제 제작 작업으로 이동해요." },
-  review: { icon: ClipboardCheck, image: "/assets/virtual-studio/studio-art-v14/rooms/global-ip-pitch-boardroom.webp", href: "/production", ko: "코멘트·수정 요청·승인 흐름을 확인해요." },
-  assistant: { icon: Handshake, image: "/brand/atelier-process-640.webp", href: "/collaborate", ko: "어시스트·외주 인력을 배정하고 작업을 넘겨요." },
+  lobby: { icon: Compass, image: "/brand/ink-tide/scenes/door-small.webp", href: "/home", ko: "프로젝트의 현재 상황과 다음 작업을 확인해요." },
+  writers: { icon: BookOpenText, image: "/brand/ink-tide/scenes/story-small.webp", href: "/story-lab", ko: "시놉시스·대본·설정을 함께 다듬어요." },
+  storyboard: { icon: MapPinned, image: "/brand/ink-tide/scenes/pinboard-small.webp", href: "/studio/new", ko: "에피소드와 컷 흐름을 한눈에 검토해요." },
+  lounge: { icon: MessageCircle, image: "/brand/ink-tide/scenes/cafe-small.webp", href: "/community", ko: "작업 사이 가볍게 대화하고 아이디어를 나눠요." },
+  assets: { icon: Boxes, image: "/brand/ink-tide/scenes/cabinet-small.webp", href: "/studio/assets", ko: "배경, 브러시, 캐릭터, 3D 소재를 찾아요." },
+  drawing: { icon: Brush, image: "/brand/ink-tide/scenes/draw-small.webp", href: "/studio", ko: "원고와 캔버스의 실제 제작 작업으로 이동해요." },
+  review: { icon: ClipboardCheck, image: "/brand/ink-tide/scenes/gathering-small.webp", href: "/production", ko: "코멘트·수정 요청·승인 흐름을 확인해요." },
+  assistant: { icon: Handshake, image: "/brand/ink-tide/scenes/pact-small.webp", href: "/collaborate", ko: "어시스트·외주 인력을 배정하고 작업을 넘겨요." },
 };
 
 function activityLabel(activity: StudioP2pSpaceActivity): string {

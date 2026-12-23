@@ -45,6 +45,11 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+function chooseScreen(name: string) {
+  fireEvent.keyDown(screen.getByRole("button", { name: /(외부 연동|External integrations)$/u }), { key: "Enter" });
+  fireEvent.click(screen.getByRole("menuitem", { name }));
+}
+
 describe("작가용 Google 웹 안내", () => {
   it("연동 조회나 로그인 요청 없이 한도와 공식 웹 링크를 제공한다", () => {
     const network = vi.fn().mockResolvedValue({ ok: false });
@@ -72,7 +77,7 @@ describe("작가용 Google 웹 안내", () => {
     const { container } = openPage("?view=guide&q=local-draft");
     fireEvent.click(screen.getByRole("button", { name: /^영상/u }));
     expect(screen.getByRole("button", { name: /^영상/u }).getAttribute("aria-pressed")).toBe("true");
-    expect(screen.getByRole("img").getAttribute("src")).toBe("/brand/ink-tide/chase-small.jpg");
+    expect(within(document.getElementById("integration-google-scene") as HTMLElement).getByRole("img").getAttribute("src")).toBe("/brand/ink-tide/chase-small.jpg");
     expect(screen.queryByText("요금제별 이미지 한도")).toBeNull();
     fireEvent.click(screen.getByText("영상 크레딧 지급 기준"));
     expect(screen.getByText(/매일 50크레딧/u)).toBeTruthy();
@@ -120,7 +125,7 @@ describe("작가용 Google 웹 안내", () => {
     vi.stubGlobal("navigator", { connection: { saveData: true } });
     openPage("?view=guide&scene=unknown");
     expect(screen.getByRole("button", { name: /^배경/u }).getAttribute("aria-pressed")).toBe("true");
-    const picture = screen.getByRole("img");
+    const picture = within(document.getElementById("integration-google-scene") as HTMLElement).getByRole("img");
     expect(picture.getAttribute("src")).toBe("/brand/ink-tide/sunset-small.jpg");
     expect(picture.hasAttribute("srcset")).toBe(false);
     expect(api.executeRuntime).not.toHaveBeenCalled();
@@ -150,7 +155,7 @@ describe("작가용 Google 웹 안내", () => {
     fireEvent.click(screen.getByRole("button", { name: "다시 확인" }));
     await waitFor(() => expect(api.catalog).toHaveBeenCalledTimes(2));
     await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
-    fireEvent.click(screen.getByRole("link", { name: "실행 상태" }));
+    chooseScreen("실행 상태");
     await waitFor(() => expect(api.runtimeConnectors).toHaveBeenCalledTimes(1));
     expect(api.executeRuntime).not.toHaveBeenCalled();
   });
@@ -159,11 +164,11 @@ describe("작가용 Google 웹 안내", () => {
     useI18n.setState({ lang: "en" });
     openPage("?q=cover&execOnly=1");
     await screen.findByText("No integrations match the filters.");
-    fireEvent.click(screen.getByRole("button", { name: /Google Flow · Google AI Studio/u }));
+    fireEvent.click(screen.getByRole("button", { name: "Connection guide" }));
     expect(screen.getByRole("heading", { name: "Check on Google" })).toBeTruthy();
     expect(screen.getByRole("link", { name: /^Open Flow/u })).toBeTruthy();
     expect(screen.getByTestId("current-view").textContent).toContain("view=guide");
-    fireEvent.click(screen.getByRole("link", { name: "Find a service" }));
+    chooseScreen("Find a service");
     expect(screen.getByRole<HTMLInputElement>("textbox", { name: "Search integrations" }).value).toBe("cover");
     expect(screen.getByTestId("current-view").textContent).toContain("execOnly=1");
   });

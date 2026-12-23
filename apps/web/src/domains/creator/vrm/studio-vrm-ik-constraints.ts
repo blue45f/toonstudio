@@ -141,6 +141,22 @@ function belongsToScope(effector: StudioVrmIkEffector, scope: StudioVrmPoseMirro
   return false;
 }
 
+/** 고정점의 장면 좌표를 `root`를 지나는 세로축으로 돌린다. 캐릭터를 돌릴 때 손·발이 몸에 붙은 자리를 지킨다. */
+export function turnStudioVrmIkConstraints(
+  constraints: readonly StudioVrmIkConstraint[],
+  radians: number,
+  root: StudioVrmVec3,
+): StudioVrmIkConstraint[] {
+  const [cos, sin] = [Math.cos(radians), Math.sin(radians)];
+  const turn = ([x, y, z]: StudioVrmVec3): StudioVrmVec3 => {
+    const [side, ahead] = [x - root[0], z - root[2]];
+    return [root[0] + side * cos + ahead * sin, y, root[2] - side * sin + ahead * cos];
+  };
+  return constraints.map((constraint) => ({
+    ...constraint, target: turn(constraint.target), pole: constraint.pole ? turn(constraint.pole) : null,
+  }));
+}
+
 /** Mirrors scoped targets and poles, exchanging left/right ownership without touching other pins. */
 export function mirrorStudioVrmIkConstraints(
   constraints: readonly StudioVrmIkConstraint[],

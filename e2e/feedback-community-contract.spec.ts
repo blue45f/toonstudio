@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 
+import type { Page } from "@playwright/test";
 import type { FeedbackEntry } from "@toonstudio/contracts/feedback";
 
 const entry: FeedbackEntry = {
@@ -9,6 +10,12 @@ const entry: FeedbackEntry = {
   createdAt: "2026-09-01T09:00:00.000Z", author: { id: "member", name: "테스트 창작자", avatar: "" },
   replyCount: 0, voteCount: 0, viewerVoted: false,
 };
+/** 새로고침은 화면 머리의 ⋯ 안에 있다. */
+async function refreshList(page: Page) {
+  await page.getByRole("button", { name: "더보기", exact: true }).click();
+  await page.getByRole("menuitem", { name: "제보 목록 새로고침", exact: true }).click();
+}
+
 function result(hasMore = false, items = [entry]) {
   return { contractVersion: 2, items, hasMore, nextCursor: hasMore ? "20" : null, canManage: false };
 }
@@ -71,7 +78,7 @@ test("a failed refresh preserves the draft but revokes readiness until a verifie
   await body.fill("새로고침에 실패해도 작성한 내용을 유지합니다.");
   await confirmation.check();
   refreshUnavailable = true;
-  await page.getByRole("button", { name: "제보 목록 새로고침" }).click();
+  await refreshList(page);
   await expect(page.getByRole("alert")).toContainText("일부 온라인 기능을 일시적으로 사용할 수 없어요.");
   await expect(page.getByRole("alert")).toContainText("입력한 내용은 그대로 유지돼요.");
   await expect(page.getByRole("alert")).not.toContainText("새로고침 일시 실패");

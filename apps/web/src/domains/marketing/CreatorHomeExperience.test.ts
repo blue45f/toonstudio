@@ -13,7 +13,6 @@ const INTENT_STYLES = "apps/web/src/domains/marketing/intent-start.css";
 const MOCK_SOURCE = "apps/web/src/domains/marketing/public/intro-studio-window.tsx";
 const MOCK_STYLES = "apps/web/src/domains/marketing/public/intro-studio-window.css";
 const PRODUCT_IDENTITY_SOURCE = "apps/web/src/shared/lib/product-identity.ts";
-const THEME_ART_SOURCE = "apps/web/src/domains/marketing/creator-theme-art.ts";
 const THEME_SCENES_SOURCE = "apps/web/src/shared/lib/theme-scene-assets.ts";
 const ROOT_HOME_SOURCE = "apps/web/src/domains/creator-resources/CreatorHomePage.tsx";
 const APP_SHELL_SOURCE = "apps/web/src/app/AppShell.tsx";
@@ -172,19 +171,15 @@ describe("creator home experience contracts", () => {
   });
 
   it("assigns every design theme a distinct local scene instead of recolouring one hero", () => {
-    const source = readFileSync(THEME_ART_SOURCE, "utf8");
     const scenes = readFileSync(THEME_SCENES_SOURCE, "utf8");
     for (const theme of ["aurora", "blossom", "starlight", "dark", "light", "graphite", "midnight", "sepia", "contrast"]) {
-      expect(source).toContain(`${theme}: direction("${theme}"`);
+      expect(scenes).toMatch(new RegExp(`^  ${theme}:`, "mu"));
     }
     const scenePaths = [...scenes.matchAll(/src: "(\/brand\/theme-scenes\/[^"]+\.svg)"/gu)].map((match) => match[1]);
     expect(scenePaths).toHaveLength(9);
     expect(new Set(scenePaths).size).toBe(9);
     for (const path of scenePaths) expect(existsSync(`apps/web/public${path}`)).toBe(true);
-    expect(source).toContain("/brand/atelier-world.webp");
-    expect(source).toContain("/brand/atelier-process.webp");
-    expect(source).toContain("/brand/atelier-materials.webp");
-    expect(`${source}\n${scenes}`).not.toMatch(/https?:\/\//u);
+    expect(scenes).not.toMatch(/https?:\/\//u);
   });
 
   it("tracks allow-listed destinations, captures installability before render and opens install help only on request", () => {

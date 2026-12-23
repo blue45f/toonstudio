@@ -41,7 +41,9 @@ describe("컷츠 피드 비비드 대비·겹침 해소·리듬 연결 계약", 
     expect(cutsCss).toContain("inset: 0;");
     expect(cutsCss).toContain("--cuts-stage-gold: oklch(0.9 0.1 78);");
     expect(rhythmCss).toContain("top: 0.5rem;\n  inset-inline: 0.75rem;");
-    expect(rhythmCss).toContain("top: 3.5rem;");
+    // 소리 단추는 구간 막대 아래에 있고, 멈춤·재생은 오버레이보다 낮은 면 전체다.
+    expect(cutsCss).toMatch(/\.cuts-player__mute \{[^}]*top: 3\.5rem;/u);
+    expect(rhythmCss).toMatch(/\.cuts-player__play-toggle \{[^}]*inset: 0;[^}]*z-index: 6;/u);
     expect(rhythmCss).not.toContain(
       "background: color-mix(in oklch, var(--color-canvas) 66%, transparent);",
     );
@@ -70,6 +72,8 @@ describe("컷츠 피드 비비드 대비·겹침 해소·리듬 연결 계약", 
     const presets = new Set(players.map((player) => player.getAttribute("data-rhythm-preset")));
     expect(presets.size).toBeGreaterThanOrEqual(2);
 
+    fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "재생·음성 옵션" }));
     fireEvent.click(screen.getByTestId("cuts-rea-motion-kling-pikaframes"));
     fireEvent.click(screen.getByTestId("cuts-rea-dub-audio2face-rhubarb"));
     expect(players[0]?.getAttribute("data-motion-engine")).toBe("kling-pikaframes");

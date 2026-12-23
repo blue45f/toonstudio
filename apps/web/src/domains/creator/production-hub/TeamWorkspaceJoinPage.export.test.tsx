@@ -42,7 +42,7 @@ describe("TeamWorkspaceJoinPage export & readiness CSV", () => {
     expect(csv).toContain("입력됨(비공개)");
   });
 
-  it("renders 44px copy and CSV export controls on the join sheet", () => {
+  it("renders copy and CSV export controls on the join sheet", async () => {
     const createObjectUrl = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:join-csv");
     const anchorClick = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => undefined);
 
@@ -54,9 +54,9 @@ describe("TeamWorkspaceJoinPage export & readiness CSV", () => {
       </MemoryRouter>,
     );
 
-    const exportBtn = screen.getByRole("button", { name: "합류 준비 점검 CSV" });
-    expect(exportBtn.className).toContain("min-h-11");
-    fireEvent.click(exportBtn);
+    fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    expect(await screen.findByRole("menuitem", { name: "합류 시트 주소 복사" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("menuitem", { name: "합류 준비 점검 CSV" }));
     expect(createObjectUrl).toHaveBeenCalledTimes(1);
     expect(anchorClick).toHaveBeenCalledTimes(1);
 

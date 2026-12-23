@@ -133,7 +133,6 @@ export const BENCHMARK_BRUSHES_DATASET: BenchmarkDataset = {
   id: "brushes",
   path: "/about/technology/benchmarks/brushes",
   shortLabel: t("브러시 15종", "15 Brushes"),
-  eyebrow: `GRANULAR BENCHMARK · BRUSHES · ${BENCHMARK_SNAPSHOT_DATE}`,
   title: t(
     "브러시 종류별 1:1 정밀 벤치마크 (15종 × 7개 툴)",
     "1:1 Granular Brush Engine Benchmark (15 Types × 7 Tools)",

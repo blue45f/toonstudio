@@ -1,8 +1,12 @@
 // @vitest-environment jsdom
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter, useLocation, useNavigate } from "react-router-dom";
 import { afterEach, describe, expect, it } from "vitest";
 
+import { openMoreItem } from "./learn-scene-head.test-support";
 import { LearningResourcesPage } from "./LearningResourcesPage";
 import { CURATED_LEARNING_RESOURCES } from "./learning-resources";
 import { useI18n } from "@/shared/lib/i18n";
@@ -115,7 +119,9 @@ describe("강좌·자료 라이브러리 접근성 및 스킬트리 토글", () 
       expect(btn.className).not.toContain("text-white");
     }
     expect(trackButtons[0]?.getAttribute("aria-pressed")).toBe("true");
-    expect(trackButtons[0]?.className).toContain("text-on-accent");
+    // 고른 단추는 CSS의 aria-pressed 규칙이 옅은 강조 바탕과 본문 글자색으로 구분한다.
+    const rowCss = readFileSync(resolve(process.cwd(), "apps/web/src/domains/learn/learn-filter-row.css"), "utf8");
+    expect(rowCss).toMatch(/> button\[aria-pressed="true"\] \{[^}]*background: var\(--color-accent-soft\);[^}]*color: var\(--color-fg\);/u);
 
     fireEvent.click(screen.getByTestId("learn-resources-rea-track-anatomy-croquis"));
     expect(screen.getByTestId("learn-resources-rea-track-anatomy-croquis").getAttribute("aria-pressed")).toBe("true");
@@ -130,8 +136,6 @@ describe("강좌·자료 라이브러리 접근성 및 스킬트리 토글", () 
     expect(resetButton.className).toContain("min-h-11");
     expect(resetButton.className).toContain("focus-visible:outline-2");
 
-    const classroomLink = screen.getByRole("link", { name: /Classroom 열기/u });
-    expect(classroomLink.className).toContain("min-h-11");
-    expect(classroomLink.className).toContain("focus-visible:outline-2");
+    expect(openMoreItem("수업으로 묶기").getAttribute("href")).toBe("/learn/classroom");
   });
 });

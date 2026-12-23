@@ -76,7 +76,9 @@ afterEach(() => {
 
 async function refreshFails() {
   listFails = true;
-  fireEvent.click(screen.getByRole("button", { name: /제보 목록 새로고침|Reload the feedback list/u }));
+  // 이 시험의 화면은 폰 폭이라 더보기가 아래 시트로 열린다.
+  fireEvent.click(screen.getByRole("button", { name: /^(더보기|More)$/u }));
+  fireEvent.click(await screen.findByRole("button", { name: /제보 목록 새로고침|Reload the feedback list/u }));
   return screen.findByRole("alert");
 }
 
@@ -86,7 +88,7 @@ describe("제보 화면 — 목록 읽기 실패와 '입력한 내용은 그대�
     await screen.findByRole("button", { name: entry.title });
     fireEvent.change(screen.getByLabelText("제목", { exact: false }), { target: { value: "작성 중인 제보" } });
     const alert = await refreshFails();
-    expect(alert.textContent).toContain(`일부 온라인 기능을 일시적으로 사용할 수 없어요. ${KEPT_KO}`);
+    expect(alert.textContent).toContain(`일부 온라인 기능을 일시적으로 사용할 수 없어요. 잠시 뒤 다시 시도해 주세요. 탐색과 로컬 편집은 계속할 수 있어요. ${KEPT_KO}`);
   });
 
   it("(b) 아무것도 쓰지 않았으면 읽기 실패에 입력 보존 문장이 없다", async () => {
@@ -116,9 +118,9 @@ describe("제보 화면 — 목록 읽기 실패와 '입력한 내용은 그대�
     act(() => useI18n.setState({ lang: "en" }));
     render(<FeedbackPage />);
     await screen.findByRole("button", { name: entry.title });
-    fireEvent.change(screen.getByLabelText("제목", { exact: false }), { target: { value: "Draft title" } });
+    fireEvent.change(screen.getByLabelText("Title", { exact: false }), { target: { value: "Draft title" } });
     const alert = await refreshFails();
-    expect(alert.textContent).toContain(`Some online features are temporarily unavailable. ${KEPT_EN}`);
+    expect(alert.textContent).toContain(`Some online features are temporarily unavailable. Please try again shortly — browsing and local editing still work. ${KEPT_EN}`);
     expect(alert.textContent).not.toMatch(HANGUL);
   });
 });

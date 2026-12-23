@@ -134,6 +134,7 @@ export function StudioPoserStoryboardStagingBar({
 
   return (
     <details
+      open
       data-testid="studio-poser-5lens-staging-details"
       className="rounded-xl border border-line bg-card text-xs text-fg [word-break:keep-all]"
     >

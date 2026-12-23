@@ -38,8 +38,8 @@ afterEach(() => {
 describe("MotionWebtoonEditor", () => {
   it("히어로에 핵심 액션 1개(AI 자동 연출)가 강조된다", () => {
     render(<MotionWebtoonEditor initialEpisode={makeEmptyEpisode()} />);
-    expect(screen.queryByText("컷이, 영상이 되는 순간")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "AI 자동 연출로 완성하기" })).toBeTruthy();
+    expect(screen.queryByRole("heading", { level: 1, name: "모션 웹툰" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "자동 연출" })).toBeTruthy();
   });
 
   it("3단계 안내 카드가 일러스트와 함께 보인다", () => {
@@ -58,7 +58,7 @@ describe("MotionWebtoonEditor", () => {
   it("히어로 CTA는 컷이 없을 때 샘플을 깔고 AI 연출까지 적용한다", () => {
     const onChange = vi.fn();
     render(<MotionWebtoonEditor initialEpisode={makeEmptyEpisode()} onChange={onChange} />);
-    fireEvent.click(screen.getByRole("button", { name: "AI 자동 연출로 완성하기" }));
+    fireEvent.click(screen.getByRole("button", { name: "자동 연출" }));
     expect(onChange).toHaveBeenCalled();
     const episode = onChange.mock.calls[0]![0] as MotionEpisode;
     expect(episode.cuts.length).toBe(3);
@@ -71,10 +71,11 @@ describe("MotionWebtoonEditor", () => {
   it("샘플로 교체하면 이전 회차로 되돌릴 수 있다", () => {
     const onChange = vi.fn();
     render(<MotionWebtoonEditor initialEpisode={makeEmptyEpisode()} onChange={onChange} />);
-    fireEvent.click(screen.getByRole("button", { name: "AI 자동 연출로 완성하기" }));
+    fireEvent.click(screen.getByRole("button", { name: "자동 연출" }));
     const directed = onChange.mock.calls[0]![0] as MotionEpisode;
     expect(directed.cuts.length).toBe(3);
-    fireEvent.click(screen.getByRole("button", { name: "샘플 컷으로 맛보기" }));
+    fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    fireEvent.click(screen.getByRole("menuitem", { name: "샘플 컷 열기" }));
     expect(screen.queryByText(/샘플 회차로 교체했어요/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "이전 회차로 되돌리기" }));
     const restored = onChange.mock.calls.at(-1)![0] as MotionEpisode;
@@ -85,7 +86,7 @@ describe("MotionWebtoonEditor", () => {
   it("고급 설정은 details로 접혀 있다", () => {
     const onChange = vi.fn();
     const { container } = render(<MotionWebtoonEditor initialEpisode={makeEmptyEpisode()} onChange={onChange} />);
-    fireEvent.click(screen.getByRole("button", { name: "AI 자동 연출로 완성하기" }));
+    fireEvent.click(screen.getByRole("button", { name: "자동 연출" }));
     const details = container.querySelector("details.mw-details");
     expect(details).toBeTruthy();
     expect(details!.hasAttribute("open")).toBe(false);

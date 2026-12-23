@@ -14,16 +14,19 @@ const FIELD = "min-h-11 rounded-xl border border-line bg-canvas px-3 text-sm tex
 export function StudioToonBridgeConnectionCard({
   connection,
   compact = false,
+  embedded = false,
 }: {
   readonly connection: StudioToonBridgeConnectionState;
   readonly compact?: boolean;
+  /** 접기 안처럼 이미 틀이 있는 자리에서는 테두리를 뺀다. */
+  readonly embedded?: boolean;
 }) {
   const bt = useBilingual("StudioToonBridgeConnectionCard");
   const [showToken, setShowToken] = useState(false);
   const fieldId = useId();
 
   return (
-    <section aria-labelledby={`${fieldId}-title`} className="rounded-2xl border border-line bg-panel/70 p-4 shadow-sm sm:p-5">
+    <section aria-labelledby={`${fieldId}-title`} className={embedded ? undefined : "rounded-2xl border border-line bg-panel/70 p-4 shadow-sm sm:p-5"}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex items-start gap-3">
           <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-line bg-card text-accent">

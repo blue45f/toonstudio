@@ -1,158 +1,141 @@
 /**
  * `.clip` 색조 보정 레이어를 Studio 조정 요소로 변환한다.
  *
- * PSD 조정 변환(`studio-psd-adjustment-import.ts`)과 같은 파라미터 약속을 쓴다.
- * 레벨·커브 기록은 0번 마스터, 1·2·3번 빨강·초록·파랑(R1 확정, 설계 문서 3.10절).
- * 변환할 수 없는 종류는 throw 하지 않고 `unsupported`로 돌려준다 — 가져오기 전체를
- * 막지 않고 리포트 정밀도만 높이는 것이 목적이다.
+ * CSP의 식(설계 문서 3.10절)과 같은 그림이 나오도록 Studio 조정의 종류와 값을 고른다. 화소마다의 차이는 1~3단계 안이다. 값은 PSD 조정 변환
+ * (`studio-psd-adjustment-import.ts`)과 같은 약속으로 적는다.
+ *
+ * - 밝기·대비와 컬러 밸런스는 레벨로 옮긴다. CSP의 두 보정은 곧은 선과 레벨이라 결과가 같고, Studio의 같은 이름 보정은 식이 다르다.
+ * - 톤 커브는 CSP의 곡선이 지나는 자리를 다시 재서 점으로 적는다. CSP의 점은 곡선을 끌어당길 뿐 곡선이 지나지 않는다.
+ * - 그레이스케일은 채널 믹서로 옮긴다. CSP의 밝기 비율을 PSD가 받는 정수로 적는다.
+ *
+ * 변환할 수 없는 종류는 throw 하지 않고 `unsupported`로 돌려준다 — 가져오기 전체를 막지 않고 리포트 정밀도만 높이는 것이 목적이다.
  */
+import {
+  clipBrightnessContrastLevels,
+  clipColorBalanceLevels,
+  clipToneCurveTable,
+  clipToneLevels,
+  type ClipToneLevels,
+} from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-adjustment-paint";
 import type { ClipAdjustmentParameters } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-document-types";
+import { clipGradientMapColors } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-gradient-paint";
 import type { StudioAdjustmentKind } from "../filter/studio-adjustment-effect-graph";
+import { STUDIO_CURVE_MAX_CONTROL_POINTS } from "./curves";
+import { LEVELS_RANGES } from "./levels";
 
-function hexColor(color: { readonly r: number; readonly g: number; readonly b: number }): string {
-  const channel = (value: number): string =>
-    Math.round(Math.min(255, Math.max(0, value)))
-      .toString(16)
-      .padStart(2, "0");
-  return `#${channel(color.r)}${channel(color.g)}${channel(color.b)}`;
-}
-
-function clampInt(value: number, min: number, max: number): number {
-  return Math.round(Math.min(max, Math.max(min, value)));
-}
-
-const CLIP_LEVEL_CHANNELS = ["rgb", "red", "green", "blue"] as const;
+type Parameters = Record<string, number | string | boolean | readonly number[]>;
 
 export interface StudioClipConvertedAdjustment {
   readonly kind: StudioAdjustmentKind;
-  readonly parameters: Record<string, number | string | boolean | readonly number[]>;
+  readonly parameters: Parameters;
   readonly notes: readonly string[];
 }
 
-export function convertClipAdjustment(
-  parameters: ClipAdjustmentParameters,
-): { readonly status: "converted"; readonly adjustment: StudioClipConvertedAdjustment } | { readonly status: "unsupported"; readonly reason: string } {
-  switch (parameters.kind) {
-    case "brightness-contrast": {
-      // CSP는 밝기·대비 모두 −100..100. Studio 실행기는 PSD 척도(밝기 −150..150,
-      // 대비 −50..100)로 읽으므로 대비만 그 범위에 맞춘다.
-      const contrast = clampInt(parameters.contrast, -50, 100);
-      const notes = contrast === parameters.contrast
-        ? []
-        : [`대비가 Studio 범위(−50..100)에 맞게 ${parameters.contrast}에서 ${contrast}(으)로 조정됐어요.`];
-      return {
-        status: "converted",
-        adjustment: {
-          kind: "brightness-contrast",
-          parameters: { brightness: clampInt(parameters.brightness, -100, 100), contrast },
-          notes,
-        },
-      };
+type Conversion = { readonly status: "converted"; readonly adjustment: StudioClipConvertedAdjustment } | { readonly status: "unsupported"; readonly reason: string };
+
+/** 레벨과 커브의 기록이 놓인 차례. 0번이 마스터다. */
+const CHANNELS = ["rgb", "red", "green", "blue"] as const;
+/** CSP가 색을 밝기로 바꾸는 비율(29.89 : 58.66 : 11.45)을 정수로 적은 것(%). */
+const GRAY_SHARES = { grayFromRed: 30, grayFromGreen: 59, grayFromBlue: 11, grayConstant: 0 } as const;
+/** PSD 그라데이션의 위치 눈금. */
+const LOCATIONS = 4096;
+
+const limit = (value: number, least: number, most: number): number => Math.min(most, Math.max(least, value));
+const round = (value: number, digits: number): number => Math.round(value * 10 ** digits) / 10 ** digits;
+
+/** 여러 값의 줄을 곧은 선으로 이었을 때 어디서도 `tolerance`보다 벗어나지 않게 남길 순번. 첫 줄과 마지막 줄은 늘 남는다. */
+function straightRuns(rows: readonly (readonly number[])[], tolerance: number): readonly number[] {
+  const isStraight = (from: number, to: number): boolean => {
+    const [start, end] = [rows[from]!, rows[to]!];
+    for (let at = from + 1; at < to; at += 1) {
+      const share = (at - from) / (to - from);
+      if (rows[at]!.some((value, index) => Math.abs(value - start[index]! - (end[index]! - start[index]!) * share) > tolerance)) return false;
     }
+    return true;
+  };
+  const kept = [0];
+  for (let from = 0; from < rows.length - 1; from = kept.at(-1)!) {
+    let to = rows.length - 1;
+    while (!isStraight(from, to)) to -= 1;
+    kept.push(to);
+  }
+  return kept;
+}
+
+/** 표를 Studio 커브의 점으로 바꾼다. 한 단계까지는 어긋나도 되고, 점의 수가 한도를 넘으면 그 안에 들 때까지 조금씩 더 허락한다. */
+function curvePoints(table: Uint8Array): readonly number[] {
+  const rows = Array.from(table, (value) => [value]);
+  let tolerance = 1;
+  let kept = straightRuns(rows, tolerance);
+  while (kept.length > STUDIO_CURVE_MAX_CONTROL_POINTS) kept = straightRuns(rows, (tolerance += 0.25));
+  return kept.flatMap((input) => [input, table[input]!]);
+}
+
+const isPlain = ({ black, white, exponent, outBlack, outWhite }: ClipToneLevels): boolean =>
+  black <= 0 && white >= 255 && Math.abs(exponent - 1) < 0.001 && outBlack <= 0 && outWhite >= 255;
+
+/** 채널마다의 레벨을 적는다. 그림을 바꾸지 않는 채널은 뺀다. */
+function convertLevels(channels: Readonly<Partial<Record<(typeof CHANNELS)[number], ClipToneLevels | undefined>>>, notes: readonly string[]): Conversion {
+  const { min, max } = LEVELS_RANGES.gamma;
+  const parameters: Parameters = {};
+  let isGammaCut = false;
+  for (const name of CHANNELS) {
+    const levels = channels[name];
+    if (levels === undefined || isPlain(levels)) continue;
+    const gamma = limit(1 / levels.exponent, min, max);
+    isGammaCut ||= Math.abs(gamma * levels.exponent - 1) > 0.01;
+    parameters[`${name}ShadowInput`] = round(levels.black, 2);
+    parameters[`${name}MidtoneInput`] = round(gamma, 3);
+    parameters[`${name}HighlightInput`] = round(levels.white, 2);
+    parameters[`${name}ShadowOutput`] = round(levels.outBlack, 2);
+    parameters[`${name}HighlightOutput`] = round(levels.outWhite, 2);
+  }
+  const cut = isGammaCut ? [`가운데 밝기를 옮긴 정도가 Studio 범위(감마 ${min}~${max})를 넘어 그 안으로 줄였어요.`] : [];
+  return { status: "converted", adjustment: { kind: "levels", parameters, notes: [...notes, ...cut] } };
+}
+
+export function convertClipAdjustment(parameters: ClipAdjustmentParameters): Conversion {
+  const converted = (kind: StudioAdjustmentKind, values: Parameters = {}): Conversion => ({ status: "converted", adjustment: { kind, parameters: values, notes: [] } });
+  switch (parameters.kind) {
+    case "brightness-contrast":
+      return convertLevels({ rgb: clipBrightnessContrastLevels(parameters.brightness, parameters.contrast) }, ["밝기·대비는 결과가 같은 레벨 보정으로 가져왔어요."]);
     case "levels": {
-      const converted: Record<string, number | string | boolean | readonly number[]> = {};
-      for (let slot = 0; slot < 4; slot += 1) {
-        const channel = parameters.channels[slot];
-        const name = CLIP_LEVEL_CHANNELS[slot]!;
-        if (channel === undefined) continue;
-        // u16(0..65535) → 0..255. 감마는 0x7FFF = 1.0.
-        converted[`${name}ShadowInput`] = Math.round((channel.inputBlack / 65535) * 255);
-        converted[`${name}HighlightInput`] = Math.round((channel.inputWhite / 65535) * 255);
-        converted[`${name}ShadowOutput`] = Math.round((channel.outputBlack / 65535) * 255);
-        converted[`${name}HighlightOutput`] = Math.round((channel.outputWhite / 65535) * 255);
-        converted[`${name}MidtoneInput`] = Math.round((channel.gamma / 32767) * 100) / 100;
-      }
-      return { status: "converted", adjustment: { kind: "levels", parameters: converted, notes: [] } };
+      const [rgb, red, green, blue] = parameters.channels.slice(0, CHANNELS.length).map(clipToneLevels);
+      return convertLevels({ rgb, red, green, blue }, []);
+    }
+    case "color-balance": {
+      const [red, green, blue] = clipColorBalanceLevels(parameters);
+      return convertLevels({ red, green, blue }, ["컬러 밸런스는 결과가 같은 채널별 레벨 보정으로 가져왔어요."]);
     }
     case "tone-curve": {
-      const converted: Record<string, number | string | boolean | readonly number[]> = {};
-      for (let slot = 0; slot < 4; slot += 1) {
-        const curve = parameters.curves[slot];
-        const name = CLIP_LEVEL_CHANNELS[slot]!;
-        if (curve === undefined || curve.length === 0) continue;
-        // u16(0..65535) → 0..255, [in, out, ...] 평탄 배열(PSD와 같은 약속).
-        converted[`${name}Points`] = curve.flatMap((point) => [
-          Math.round((point.x / 65535) * 255),
-          Math.round((point.y / 65535) * 255),
-        ]);
-      }
-      return { status: "converted", adjustment: { kind: "curves", parameters: converted, notes: [] } };
+      const points = CHANNELS.map((_name, index) => curvePoints(clipToneCurveTable(parameters.curves[index] ?? [])));
+      const isStraight = ([, first, , last, ...rest]: readonly number[]): boolean => rest.length === 0 && first === 0 && last === 255;
+      return converted("curves", Object.fromEntries(CHANNELS.flatMap((name, index) => (index > 0 && isStraight(points[index]!) ? [] : [[`${name}Points`, points[index]!]]))));
     }
-    case "hue-saturation-value":
-      return {
-        status: "converted",
-        adjustment: {
-          kind: "hsl",
-          parameters: {
-            hue: clampInt(parameters.hue, -180, 180),
-            saturation: clampInt(parameters.saturation, -100, 100),
-            lightness: clampInt(parameters.value, -100, 100),
-          },
-          notes: [],
-        },
-      };
-    case "color-balance": {
-      const converted: Record<string, number | string | boolean | readonly number[]> = {};
-      const bands = [
-        ["shadows", parameters.shadows],
-        ["midtones", parameters.midtones],
-        ["highlights", parameters.highlights],
-      ] as const;
-      for (const [band, values] of bands) {
-        // CSP는 R·G·B −100..100, PSD는 반대 부호의 C·M·Y −100..100이다.
-        converted[`${band}CyanRed`] = -clampInt(values.r, -100, 100);
-        converted[`${band}MagentaGreen`] = -clampInt(values.g, -100, 100);
-        converted[`${band}YellowBlue`] = -clampInt(values.b, -100, 100);
-      }
-      converted.preserveLuminosity = parameters.preserveLuminosity;
-      return { status: "converted", adjustment: { kind: "color-balance", parameters: converted, notes: [] } };
+    case "hue-saturation-value": {
+      const turn = ((parameters.hue % 360) + 360) % 360;
+      const hue = turn > 180 ? turn - 360 : turn;
+      const [saturation, lightness] = [limit(parameters.saturation, -100, 100), limit(parameters.value, -100, 100)];
+      // 색조만 돌리면 HSL과 HSV의 결과가 같다.
+      return converted("hsl", { hue, saturation, lightness, ...(saturation === 0 && lightness === 0 ? {} : { colorModel: "hsv" }) });
     }
     case "invert":
-      return { status: "converted", adjustment: { kind: "invert", parameters: {}, notes: [] } };
+      return converted("invert");
     case "posterize":
-      return {
-        status: "converted",
-        adjustment: { kind: "posterize", parameters: { levels: clampInt(parameters.levels, 2, 255) }, notes: [] },
-      };
+      return converted("posterize", { levels: limit(parameters.levels, 2, 20) });
     case "threshold":
-      return {
-        status: "converted",
-        adjustment: {
-          kind: "threshold",
-          parameters: { level: clampInt(parameters.threshold, 0, 255) },
-          notes: [],
-        },
-      };
+      return converted("threshold", { level: limit(parameters.threshold, 1, 255) });
     case "gradient-map": {
-      if (parameters.gradient === null) {
-        return { status: "unsupported", reason: "그라데이션 맵 설정이 없어 기본 그라데이션은 가져오지 않았어요." };
-      }
-      const stops = parameters.gradient.stops.map((stop) => {
-        const position = Math.round(stop.position * 100) / 100;
-        return `${position}:${hexColor(stop.color)}:50`;
-      });
-      return {
-        status: "converted",
-        adjustment: {
-          kind: "gradient-map",
-          parameters: { stops: stops.join(",") },
-          notes: ["그라데이션 맵의 보간 곡선은 Studio 근사로 적용돼요."],
-        },
-      };
+      const colors = clipGradientMapColors(parameters.gradient);
+      const rows = Array.from({ length: 256 }, (_, index) => [...colors.subarray(index * 4, index * 4 + 3)]);
+      const stops = straightRuns(rows, 1).map((index) => `${Math.round((index / 255) * LOCATIONS)}:#${rows[index]!.map((value) => value.toString(16).padStart(2, "0")).join("")}:50`);
+      return converted("gradient-map", { stops: stops.join(",") });
     }
     case "grayscale":
-      return {
-        status: "converted",
-        adjustment: {
-          kind: "black-white",
-          parameters: { reds: 40, yellows: 60, greens: 40, cyans: 60, blues: 20, magentas: 80 },
-          notes: ["그레이스케일은 Studio 흑백 기본 가중으로 가져왔어요."],
-        },
-      };
+      return converted("channel-mixer", { monochrome: true, ...GRAY_SHARES });
     case "texture-map":
       return { status: "unsupported", reason: "텍스처 맵 보정은 Studio 조정으로 바꿀 수 없어요." };
     case "binary-trace":
       return { status: "unsupported", reason: "2값 트레이스 보정은 Studio 조정으로 바꿀 수 없어요." };
   }
 }
-

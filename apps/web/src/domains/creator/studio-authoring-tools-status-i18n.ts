@@ -374,7 +374,7 @@ registerI18nLocaleEntries("en", {
   "studio.frozenStatus3.sel.emptyNoSamples": "No colors extracted yet. Turn on the button below and click a color in the image.",
 });
 
-// ── CharacterShaperInspector
+// ── CharacterSculptInspector
 registerI18nLocaleEntries("ko", {
   "studio.frozenStatus3.shaper.unsupportedModel": "이 모델은 지원하지 않아요",
   "studio.frozenStatus3.shaper.irisNotFoundNote": "이 모델에서는 홍채 메시를 찾지 못해 색을 바꿀 수 없어요.",
@@ -404,7 +404,7 @@ registerI18nLocaleEntries("en", {
   "studio.frozenStatus3.shaper.emptyModelNotLoaded": "Load a model to open the fine controls for this slot.",
 });
 
-// ── CharacterShaperReferenceDrawer
+// ── CharacterSculptReferenceDrawer
 registerI18nLocaleEntries("ko", {
   "studio.frozenStatus3.refDrawer.imageOnlyAllowed": "이미지 파일만 읽을 수 있어요.",
   "studio.frozenStatus3.refDrawer.imageTooLarge": "24MB 이하 이미지를 올려 주세요.",

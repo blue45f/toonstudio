@@ -162,9 +162,12 @@ describe("서비스 소개 서사와 페이지 간 연결", () => {
     expect(order.every((index) => index > 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
     expect(about.match(/<section\b/gu)).toHaveLength(order.length);
-    // 첫 화면은 한 문장 + 주요 행동 1개(+보조 1개)만: 히어로 → 소개 메뉴 → 본문 섹션 순서.
-    expect(about.indexOf("<HeroBlock")).toBeLessThan(order[0] ?? -1);
-    expect(about.match(/<IntroActions\b/gu)).toHaveLength(1);
+    // 첫 화면 머리는 하나(제목·할 일 하나)뿐이고 본문보다 먼저 온다.
+    const head = about.indexOf("<SceneHead");
+    expect(head).toBeGreaterThan(0);
+    expect(head).toBeLessThan(order[0] ?? -1);
+    expect(about.match(/<SceneHead\b/gu)).toHaveLength(1);
+    expect(about).not.toMatch(/<(?:HeroBlock|IntroActions)\b/u);
   });
 
   it("핵심 기능 다섯 가지(드로잉·3D·협업·가상 스튜디오·AI)를 실제 작업공간 링크와 함께 소개한다", () => {

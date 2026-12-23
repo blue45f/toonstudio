@@ -2,13 +2,15 @@ import { useLayoutEffect, useRef } from "react";
 import type { KeyboardEvent } from "react";
 
 import { siteTabId, siteTabPanelId } from "@/domains/legal/public/site-tabs";
-import { ScenePanel } from "@/shared/components/scene/ScenePanel";
-import type { SceneId } from "@/shared/components/scene/scene-media";
+import "@/shared/components/scene/scene.css";
+
+import { ObjectArt } from "./ObjectArt";
+import type { ObjectArtName } from "./ObjectArt";
 
 export interface SettingsTileTab<T extends string> {
   readonly id: T;
   readonly label: string;
-  readonly scene: SceneId;
+  readonly art: ObjectArtName;
 }
 
 /**
@@ -61,7 +63,7 @@ export function SettingsTileTabs<T extends string>({
             onKeyDown={(event) => move(event, index)}
           >
             <span className="picture-tile__art" data-ratio="photo">
-              <ScenePanel scene={tab.scene} ratio="photo" playback="hover" decorative />
+              <ObjectArt name={tab.art} />
             </span>
             <span className="picture-tile__label"><span>{tab.label}</span></span>
           </button>

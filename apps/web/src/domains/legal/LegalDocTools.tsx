@@ -4,8 +4,6 @@ import {
   Copyright,
   Database,
   FileText,
-  Link2,
-  Printer,
   ShieldCheck,
   type LucideIcon,
 } from "lucide-react";
@@ -61,57 +59,6 @@ export function DocumentReadingProgress() {
     >
       <div className="policy-page__progress-bar" style={{ transform: `scaleX(${progress})` }} />
     </div>
-  );
-}
-
-export interface LegalDocOutlineItem {
-  readonly id: string;
-  readonly label: string;
-}
-
-/** prose 문서용 인라인 목차: 번호 앵커 목록 + 인쇄 버튼. (CopyrightPage의 목차를 공유 템플릿으로 승격) */
-export function LegalDocOutline({ sections }: { sections: readonly LegalDocOutlineItem[] }) {
-  useBilingualI18nRevision();
-  return (
-    <nav aria-label={bi("문서 목차", "Document outline")} className="mt-6 rounded-2xl border border-line bg-panel/60 p-4">
-      <h2 className="text-sm font-bold text-fg">{bi("문서 목차", "Contents")}</h2>
-      <ol className="mt-3 space-y-1">
-        {sections.map((section, index) => (
-          <li key={section.id}>
-            <a
-              href={`#${section.id}`}
-              className="flex min-h-11 items-start gap-2 rounded-lg px-2 py-2 text-sm leading-6 text-fg-2 hover:bg-card hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
-            >
-              <span className="mt-px font-mono text-xs text-accent">{String(index + 1).padStart(2, "0")}</span>
-              <span>{section.label}</span>
-            </a>
-          </li>
-        ))}
-      </ol>
-      <button
-        type="button"
-        onClick={() => window.print()}
-        className="mt-4 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-line-strong bg-card px-3 text-xs font-bold text-fg-2 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
-      >
-        <Printer size={15} aria-hidden="true" />
-        {bi("인쇄·PDF 저장", "Print / save as PDF")}
-      </button>
-    </nav>
-  );
-}
-
-/** 섹션 제목 옆 앵커 링크: 그 섹션으로 바로 연결되는 주소를 제공한다. (정책·저작권 문서의 문법을 템플릿화) */
-export function LegalDocAnchor({ id, label }: { id: string; label: string }) {
-  useBilingualI18nRevision();
-  return (
-    <a
-      href={`#${id}`}
-      className="grid size-9 shrink-0 place-items-center rounded-lg text-fg-3 opacity-70 transition hover:bg-panel hover:text-accent focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
-      aria-label={bi(`${label} 섹션 링크`, `Link to section: ${label}`)}
-      title={bi("이 섹션으로 연결", "Link to this section")}
-    >
-      <Link2 size={14} aria-hidden="true" />
-    </a>
   );
 }
 

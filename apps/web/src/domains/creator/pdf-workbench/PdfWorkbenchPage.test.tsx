@@ -11,20 +11,24 @@ beforeEach(() => {
   useI18n.setState({ lang: "ko" });
 });
 
+const openMore = (item: string, trigger = "더보기") => {
+  fireEvent.keyDown(screen.getByRole("button", { name: trigger }), { key: "Enter" });
+  fireEvent.click(screen.getByRole("menuitem", { name: item }));
+};
+const openSpec = async () => { openMore("인쇄 규격"); await screen.findByRole("dialog"); };
+
 afterEach(() => {
   cleanup();
   useI18n.setState({ lang: "ko" });
 });
 
 describe("PdfWorkbenchPage — REA 단행본 인쇄 도련 & CMYK 프리플라이트 워크벤치", () => {
-  it("벤치마크 배지와 기본 재단 규격·잉크 프로파일 상태를 표시한다", () => {
+  it("인쇄 규격은 더보기에서 열고 기본 재단 규격·잉크 프로파일 상태를 표시한다", async () => {
     render(<PdfWorkbenchPage />);
+    expect(screen.queryByTestId("pdf-workbench-rea-cmyk-bleed-bar")).toBeNull();
+    await openSpec();
     const bar = screen.getByTestId("pdf-workbench-rea-cmyk-bleed-bar");
-    const advanced = bar.closest("details")!;
-    expect(advanced.open).toBe(false);
-    fireEvent.click(advanced.querySelector("summary")!);
-    expect(advanced.open).toBe(true);
-    expect(bar.textContent).toContain("PDF/X-4 · 3mm Bleed · CMYK 300% · 600dpi Print Preflight");
+    expect(bar.textContent).toContain("인쇄소 기준: 사방 3mm 여유 · 잉크 합 300% · 600dpi");
 
     expect(screen.getByTestId("pdf-rea-trim-b5-manga-bleed3mm").getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByTestId("pdf-rea-ink-cmyk-japan-color-300pct").getAttribute("aria-pressed")).toBe("true");
@@ -35,9 +39,9 @@ describe("PdfWorkbenchPage — REA 단행본 인쇄 도련 & CMYK 프리플라�
     expect(status.textContent).toContain("cmyk-japan-color-300pct");
   });
 
-  it("재단 규격과 잉크 프로파일을 전환하면 aria-pressed 와 실시간 상태가 갱신된다", () => {
+  it("재단 규격과 잉크 프로파일을 전환하면 aria-pressed 와 실시간 상태가 갱신된다", async () => {
     render(<PdfWorkbenchPage />);
-
+    await openSpec();
     fireEvent.click(screen.getByTestId("pdf-rea-trim-a5-tankobon-spread"));
     expect(screen.getByTestId("pdf-rea-trim-a5-tankobon-spread").getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByTestId("pdf-rea-trim-b5-manga-bleed3mm").getAttribute("aria-pressed")).toBe("false");
@@ -57,10 +61,11 @@ describe("PdfWorkbenchPage — REA 단행본 인쇄 도련 & CMYK 프리플라�
     expect(screen.getByTestId("pdf-workbench-rea-status").textContent).toContain("pdfx4-font-outline");
   });
 
-  it("en 로케일에서는 한글이 전혀 포함되지 않는다", () => {
+  it("en 로케일에서는 한글이 전혀 포함되지 않는다", async () => {
     useI18n.setState({ lang: "en" });
     render(<PdfWorkbenchPage />);
-    const bar = screen.getByTestId("pdf-workbench-rea-cmyk-bleed-bar");
+    openMore("Print settings", "More");
+    const bar = await screen.findByTestId("pdf-workbench-rea-cmyk-bleed-bar");
     expect(bar.textContent).not.toMatch(/[가-힣]/u);
     expect(screen.getByTestId("pdf-workbench-rea-status").textContent).toContain("Trim:");
   });
@@ -79,6 +84,7 @@ describe("PdfWorkbenchPage — REA 단행본 인쇄 도련 & CMYK 프리플라�
     });
 
     render(<PdfWorkbenchPage />);
+    await openSpec();
 
     const trimGroup = screen.getByRole("group", { name: "재단 및 도련 규격 프리셋" });
     const inkGroup = screen.getByRole("group", { name: "잉크 프로파일 프리셋" });
@@ -92,6 +98,7 @@ describe("PdfWorkbenchPage — REA 단행본 인쇄 도련 & CMYK 프리플라�
     expect(inkBtn.className).toContain("min-h-11");
     expect(inkBtn.className).toContain("focus-visible:outline-2");
 
+    fireEvent.click(screen.getByRole("button", { name: "닫기" }));
     const fileInput = screen.getByLabelText("PDF 파일 선택");
     fireEvent.change(fileInput, { target: { files: [file] } });
 

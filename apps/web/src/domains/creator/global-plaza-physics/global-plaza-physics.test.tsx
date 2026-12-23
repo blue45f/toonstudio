@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { useI18n } from "@/shared/lib/i18n";
 
+import { openProductionFold } from "../production-hub/production-fold-test-utils";
 import { ProductionProjectPage } from "../production-hub/ProductionHubPage";
 import { resetProductionDemoSession } from "../production-hub/production-demo-adapter";
 import { StudioVirtualSpaceCollaborationHub } from "../virtual-space/StudioVirtualSpaceCollaborationHub";
@@ -725,10 +726,10 @@ describe("Wave 15A — UI 렌더링 · 상호작용 · 가상 스튜디오 & 제
       </MemoryRouter>,
     );
     await settleLazyImports();
+    await openProductionFold("production-tools");
     const disclosure = await screen.findByTestId("studio-global-plaza-disclosure");
     expect(disclosure).toBeTruthy();
 
-    fireEvent.click(disclosure.querySelector("summary")!);
     (disclosure as HTMLDetailsElement).open = true;
     fireEvent(disclosure, new Event("toggle"));
     await settleLazyImports();

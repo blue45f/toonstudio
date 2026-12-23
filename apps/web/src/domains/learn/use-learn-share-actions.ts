@@ -14,9 +14,10 @@ export function useLearnShareActions() {
   const route = `${location.pathname}${location.search}${location.hash}`;
   const [result, setResult] = useState<{ route: string; ok: boolean } | null>(null);
 
-  const copy = async () => {
-    const ok = await copyText(`${window.location.origin}${route}`);
+  const copy = async (path = route) => {
+    const ok = await copyText(`${window.location.origin}${path}`);
     setResult({ route, ok });
+    return ok;
   };
 
   return {

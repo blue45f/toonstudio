@@ -3,6 +3,9 @@ import { expect, test, type Download, type Page } from "@playwright/test";
 
 import { LAYERED_TEST_PNG, LAYERED_TEST_STATUS } from "../tests/fixtures/layered-stage";
 
+import { openArtworkFiles } from "./fixtures/layered-stage-menu";
+import { openFoldsAround } from "./fixtures/open-folds";
+
 const E2E_ACTOR = {
   id: "e2e-wave-creator",
   name: "스튜디오 작가",
@@ -181,23 +184,11 @@ test.describe("스튜디오 5대 직교 고도화 실브라우저 통합 E2E (De
     await expect(layeredWorkbench).toBeVisible();
     await assertNoHorizontalOverflow(page);
 
+    // 안전영역·투시 가이드와 내보내기는 "원고 더보기"에서 펼치는 자리에 있다.
+    await openArtworkFiles(layeredWorkbench);
     await layeredWorkbench
       .getByTestId("layered-balloon-safezone-select")
       .selectOption("top-right-lead");
-
-    const exportSummary = layeredWorkbench
-      .locator("summary")
-      .filter({ hasText: "내보내기" })
-      .first();
-    if (await exportSummary.isVisible()) {
-      const parentDetails = exportSummary.locator("..");
-      const isOpen = await parentDetails.evaluate((el) =>
-        el instanceof HTMLDetailsElement ? el.open : true,
-      );
-      if (!isOpen) {
-        await exportSummary.click();
-      }
-    }
 
     await layeredWorkbench
       .getByTestId("layered-perspective-preset-select")
@@ -289,7 +280,14 @@ test.describe("스튜디오 5대 직교 고도화 실브라우저 통합 E2E (De
     // 2) /studio/motion-webtoon: 스테이징된 2D 투시 가이드 수신 + 다중 씬 순차 배치 큐 + 2D 선화/채색 분리 집계 + 교정 3컷 콘티 시드 역처방 + 모션 .srt 더빙 내보내기
     await page.goto("/studio/motion-webtoon", { waitUntil: "domcontentloaded" });
     const scenarioWorkbench = page.getByTestId("studio-scenario-node-workbench");
+    // 이야기로 만들기는 머리의 더보기에서 펼친다.
+    await page.locator("main .scene-head__more").click();
+    await page.locator(".more-menu__item").filter({ hasText: /^이야기로 만들기$/u }).click();
     await expect(scenarioWorkbench).toBeVisible();
+    const expand = scenarioWorkbench.getByTestId("scenario-workbench-toggle");
+    if (await expand.getAttribute("aria-expanded") === "false") await expand.click();
+    await expect(expand).toHaveAttribute("aria-expanded", "true");
+    await openFoldsAround(scenarioWorkbench.getByTestId("runtime-comfyui-url-input"));
     await assertNoHorizontalOverflow(page);
 
     // /studio/generate에서 합성해 보낸 2D 원호 투시 + 말풍선 안전영역 가이드가 브리지 카드에 수신됐는지 확인

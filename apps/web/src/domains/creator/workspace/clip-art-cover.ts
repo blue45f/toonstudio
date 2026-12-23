@@ -1,5 +1,5 @@
 /**
- * 벡터 레이어의 도형과 선을 레이어를 가리는 모양에 맞춰 자른다.
+ * 벡터 레이어의 도형과 선과 그림을 레이어를 가리는 모양에 맞춰 자른다.
  *
  * 선은 가려진 곳을 잘라 낸 선으로 남긴다(`clip-ink-cover.ts`). 도형은 자른 둘레를 벡터로 되찾기 어렵다. 그래서 일부가 가려진 도형만 한 가지 색으로 칠한
  * 이미지에 모양을 마스크로 붙여 옮긴다. 마스크로 가린 채움 레이어도 같은 방법으로 옮긴다(`clip-fill-layer-convert.ts`).
@@ -9,6 +9,7 @@ import { withClipOpacity } from "./clip-element-meta";
 import type { StudioClipRgbaEncoder } from "./clip-image-convert";
 import type { ClipEraseBudget } from "./clip-ink-erase";
 import { createClipInkCutter } from "./clip-ink-cover";
+import { coverClipPicture } from "./clip-page-picture";
 import { multiplyClipPlanes, paintClipRings, type ClipCover } from "./clip-plane";
 import type { ClipArtPiece, ClipElementFactory } from "./clip-vector-convert";
 
@@ -101,7 +102,7 @@ export function clipRingVisibility(ring: readonly number[], cover: ClipCover | n
   return least === 255 ? "all" : most === 0 ? "none" : "some";
 }
 
-/** 도형과 선에서 가려진 곳을 뺀다. 차례는 그대로다. */
+/** 도형과 선과 그림에서 가려진 곳을 뺀다. 차례는 그대로다. */
 export async function coverClipArt(pieces: readonly ClipArtPiece[], cover: ClipCover, budget: ClipEraseBudget, pace: () => Promise<void>): Promise<ClipCoveredArt> {
   const cut = createClipInkCutter(cover, budget);
   const covered: ClipCoveredPiece[] = [];
@@ -112,6 +113,11 @@ export async function coverClipArt(pieces: readonly ClipArtPiece[], cover: ClipC
       const rest = cut(piece.ink);
       if (rest === null) notes.add(NOTE_LIMIT);
       covered.push(...(rest === null ? [piece] : rest.inks.map((ink): ClipArtPiece => ({ ...piece, ink, opacity: piece.opacity * rest.opacity }))));
+      continue;
+    }
+    if (piece.kind === "picture") {
+      const picture = coverClipPicture(piece.picture, cover);
+      if (picture !== null) covered.push({ ...piece, picture });
       continue;
     }
     const { points, color, opacity } = piece.shape;

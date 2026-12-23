@@ -1,14 +1,15 @@
 /**
- * `.clip`의 스타일 표(`BrushStyle`, `BrushEffectorGraphData`, `FillStyle`)에서 행을 CSP가 고르는 대로 찾는 공용 코드(29차 개정의 브러시 판독기에서 31차
- * 개정에 갈라냈다. 설계 문서 3.13절). 칸의 해석은 부르는 판독기(`chunked-sqlite-brush-reader.ts`, `chunked-sqlite-fill-style.ts`)가 한다.
+ * `.clip`의 스타일 표(`BrushStyle`, `BrushEffectorGraphData`, `FillStyle`, `BrushPatternStyle`, `BrushPatternImage`)에서 행을 CSP가 고르는 대로 찾는
+ * 공용 코드(29차 개정의 브러시 판독기에서 31차 개정에 갈라냈다. 설계 문서 3.13절). 칸의 해석은 부르는 판독기(`chunked-sqlite-brush-reader.ts`,
+ * `chunked-sqlite-fill-style.ts`, `chunked-sqlite-brush-tip-reader.ts`)가 한다.
  *
  * 행을 고르는 규칙(R1: CLIP STUDIO PAINT 5.1.5(macOS)의 캔버스 읽기와 브러시 관리자 읽기 코드를 정적 분석했다. 디컴파일한 코드는 옮기지 않았다):
  * - 스타일 표의 행은 모두 같은 열쇠로 한 행씩 찾는다: `MainId` = 번호, `CanvasId` = 캔버스의 `MainId`. 같은 열쇠의 행이 여럿이어도 CSP는 고르지
  *   않고 SQLite가 먼저 내는 행 하나를 받는다(정렬 없이 한 행만 청한다). 판독기는 rowid 순서로 처음 맞는 행을 쓴다.
  * - 관리자 행의 번호는 `Canvas.BrushStyleManager`다. 그 열이 없거나 칸이 NULL·0이거나 열쇠에 맞는 `BrushStyleManager` 행이 없으면 CSP는 브러시
  *   관리자를 만들지 않는다(그 캔버스의 벡터 레이어 내용도 읽지 않는다).
- * - 사슬: 관리자 행의 `FirstBrushStyle`·`FirstGraphData`·`FirstFillStyle`에서 시작해 행의 `NextIndex`를 따라간다. 칸이 NULL이거나 열이 없으면 0으로
- *   읽히고 0은 사슬의 끝이다. 가리키는 행이 없어도 거기서 끝난다. 번호는 칸의 아래 32비트(부호 없음)다. 사슬에 없는 행은 CSP가 읽지 않는다.
+ * - 사슬: 관리자 행의 `First…` 열에서 시작해 행의 `NextIndex`를 따라간다. 칸이 NULL이거나 열이 없으면 0으로 읽히고 0은 사슬의 끝이다. 가리키는 행이
+ *   없어도 거기서 끝난다. 번호는 칸의 아래 32비트(부호 없음)다. 사슬에 없는 행은 CSP가 읽지 않는다.
  *
  * CSP와 다른 점: CSP는 사슬의 행을 모두 읽고(벡터 객체가 쓰지 않는 행도) 사슬이 되돌아오면 끝나지 않는다. 판독기는 벡터 객체가 가리키는 행만
  * 읽고, 되돌아오는 사슬은 거기서 멈추며, 행 수에 한도를 둔다(`CLIP_STYLE_CHAIN_LIMITS`). 또 CSP는 수가 아닌 칸(글자·BLOB)을 SQLite의 변환 규칙으로
@@ -40,10 +41,10 @@ export const CLIP_STYLE_CHAIN_LIMITS: ClipStyleChainLimits = Object.freeze({ max
 /** 묶음 조회 한 번이 돌려받는 행 수의 목표. 묶음은 번호의 행 수 합이 이 값을 넘기 전까지 채운다(한 번호의 행은 `maxSameIdRows`개까지다). */
 const BATCH_ROWS = 2048;
 
-export type ClipStyleTable = "BrushStyle" | "BrushEffectorGraphData" | "FillStyle";
+export type ClipStyleTable = "BrushStyle" | "BrushEffectorGraphData" | "FillStyle" | "BrushPatternStyle" | "BrushPatternImage";
 
 /** 관리자 행에서 사슬의 첫 번호를 담은 열. */
-export type ClipStyleHeadColumn = "FirstBrushStyle" | "FirstGraphData" | "FirstFillStyle";
+export type ClipStyleHeadColumn = "FirstBrushStyle" | "FirstGraphData" | "FirstFillStyle" | "FirstPattern" | "FirstPatternImage";
 
 /** 스타일 판독기 하나가 표를 읽는 동안 함께 쓰는 값. */
 export interface ClipStyleReadScope {
@@ -55,9 +56,11 @@ export interface ClipStyleReadScope {
   /** 묶음 조회 앞에 부른다(이벤트 루프 양보와 중단 확인, `createClipPacer`). */
   readonly pace: (() => Promise<void>) | undefined;
   /** 진단 코드의 앞부분. 뒤에 `-chain-invalid` 등이 붙는다. */
-  readonly code: "clip-brush" | "clip-fill";
+  readonly code: "clip-brush" | "clip-fill" | "clip-tip";
   /** 진단 글에서 읽는 것을 부르는 이름. */
-  readonly subject: "브러시 설정" | "채움 설정";
+  readonly subject: "브러시 설정" | "채움 설정" | "끝 모양 묶음";
+  /** 진단 글에서 읽는 것을 가리키는 쪽(조사까지). */
+  readonly pointedBy: "벡터 객체가" | "브러시 설정이";
 }
 
 /** 스타일 판독기의 선택. */
@@ -228,8 +231,8 @@ export async function readClipStyleManager<const Columns extends readonly ClipSt
 }
 
 /**
- * 벡터 객체가 가리키는 번호(`wanted`)를 사슬에 든 것과 아닌 것으로 가른다. 사슬에 없는 번호는 `…-style-unresolved`로 알린다(CSP는 사슬에서 읽어 둔
- * 설정 가운데서만 번호를 찾는다, R1).
+ * 벡터 객체나 브러시 설정이 가리키는 번호(`wanted`)를 사슬에 든 것과 아닌 것으로 가른다. 사슬에 없는 번호는 `…-style-unresolved`로 알린다(CSP는
+ * 사슬에서 읽어 둔 설정 가운데서만 번호를 찾는다, R1).
  */
 export function listedClipStyleIds(scope: ClipStyleReadScope, table: ClipStyleTable, found: ClipStyleChain, wanted: readonly number[]): number[] {
   for (const id of wanted) {
@@ -240,7 +243,7 @@ export function listedClipStyleIds(scope: ClipStyleReadScope, table: ClipStyleTa
         ? `${table} 표에는 있지만 판독기가 수가 아닌 연결 칸에서 끊은 관리자 사슬 밖이라 읽지 않았다(CSP는 사슬을 더 따라간다)`
         : `${table} 표에는 있지만 관리자 사슬 밖이라 CSP처럼 읽지 않았다`;
     }
-    scope.ctx.warnings.add("semantic", `${scope.code}-style-unresolved`, `벡터 객체가 가리키는 ${scope.subject} ${id}가 ${how}`);
+    scope.ctx.warnings.add("semantic", `${scope.code}-style-unresolved`, `${scope.pointedBy} 가리키는 ${scope.subject} ${id}가 ${how}`);
   }
   return wanted.filter((id) => found.chain.has(id));
 }

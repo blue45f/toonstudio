@@ -155,7 +155,7 @@ for (const viewport of VIEWPORTS) {
     const errors = observeErrors(page);
     await page.goto("/learn/direction");
     const hub = page.locator(".direction-learning-page");
-    await expect(hub.getByRole("heading", { level: 1 })).toHaveText("눈으로 익히는 컷 연출");
+    await expect(hub.getByRole("heading", { level: 1 })).toHaveText("컷 연출");
     await expect(hub.locator(".direction-course-card")).toHaveCount(14);
     await checkLayout(page, hub);
     await captureSurface(hub, info, `${viewport.name}-hub`);
@@ -166,7 +166,8 @@ for (const viewport of VIEWPORTS) {
       await expect(card).toBeVisible();
     }
     await captureViewport(page, info, `${viewport.name}-hub-last-cards`);
-    await hub.getByRole("button", { name: "컷과 스크롤", exact: true }).click();
+    await hub.getByRole("button", { name: /실습 분류$/u }).click();
+    await page.locator(".more-menu__item").filter({ hasText: /^컷과 스크롤$/u }).click();
     await expect(hub.locator(".direction-course-card")).toHaveCount(5);
     await hub.getByRole("searchbox").fill("없는 검색 결과 확인");
     await expect(hub.locator(".direction-course-card")).toHaveCount(0);
@@ -406,8 +407,8 @@ test("참여 접수 장애를 알리고 원본 답변으로 재시도하며 확�
     await route.fulfill({ status: 200, json: { accepted: true, receiptId: submissions.length === 1 ? "확인되지 않은 접수증" : input.submissionId } });
   });
   await page.goto("/community/participate");
-  await expect(page.getByText("접수를 잠시 이용할 수 없어요. 답변 작성은 계속할 수 있어요.", { exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "독자로 참여하기", exact: true }).click();
+  await expect(page.getByText("지금은 보낼 수 없어요. 답변은 쓸 수 있어요.", { exact: true })).toBeVisible();
+  await page.getByRole("group", { name: "참여 방식 선택" }).getByRole("button", { name: /^독자\. /u }).click();
   await page.getByRole("radio", { name: "만 14세 미만", exact: true }).check();
   await page.getByRole("button", { name: "다음", exact: true }).click();
   for (let step = 2; step < 10; step += 1) {
@@ -450,7 +451,7 @@ for (const viewport of VIEWPORTS) {
         : { status: 200, json: { accepted: true, receiptId: input.submissionId } });
     });
     await page.goto("/community/participate");
-    await page.getByRole("button", { name: "소식만 받기", exact: true }).click();
+    await page.getByRole("group", { name: "참여 방식 선택" }).getByRole("button", { name: /^소식\. /u }).click();
     await page.getByLabel("연령대", { exact: true }).selectOption("18-29");
     await page.getByRole("checkbox", { name: /연락 정보를 별도로 제공/u }).check();
     const email = page.getByLabel("이메일", { exact: true });

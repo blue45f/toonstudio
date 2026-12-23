@@ -1,7 +1,7 @@
 import "./production-hub-i18n";
 import {
   AlertTriangle,
-  CalendarClock,
+  CalendarRange,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
@@ -34,6 +34,7 @@ import { deriveAssignmentWorkload } from "./production-management-overview";
 import { deriveProductionRiskIntelligence, type ProductionRiskSignal } from "./production-risk-intelligence";
 import { ProductionBatchScheduleSuite } from "./ProductionBatchScheduleSuite";
 import { ProductionNotionKnowledgeCalendarSuite } from "./ProductionLorebookKnowledgeCalendarSuite";
+import { ProductionFold } from "./ProductionFold";
 import { ProductionPmsBlueprintSuite } from "./ProductionPmsBlueprintSuite";
 import { ScheduleCapacityTimelineSvg } from "./ProductionVisualCharts";
 import {
@@ -499,15 +500,23 @@ export function ProductionScheduleWorkspace({
     </div>
   );
 
+  const viewLabels: Readonly<Record<ScheduleView, string>> = {
+    timeline: hubText("타임라인"), calendar: hubText("캘린더"), list: hubText("목록"), workload: hubText("워크로드"), flow: bt("흐름", "Flow"),
+  };
   return (
-    <section className="overflow-hidden rounded-3xl border border-line bg-card shadow-sm" data-production-schedule-workspace>
-      <header className="border-b border-line bg-panel p-4">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0">
-            <div className="flex items-center gap-2 text-accent"><CalendarClock className="size-4" aria-hidden="true" /><p className="text-xs font-semibold uppercase tracking-wide">Production Schedule</p></div>
-            <h2 className="mt-1 text-lg font-semibold text-fg">{hubText("일정·용량 작업실")}</h2>
-            <p className="mt-1 text-xs leading-5 text-fg-2">{hubText("마감, 선행 작업, 담당자와 예상 공수를 타임라인, 캘린더, 목록, 워크로드에서 조율해요.")}</p>
-          </div>
+    <section className="overflow-hidden" data-production-schedule-workspace>
+      <header className="border-b border-line pb-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="min-w-0 text-lg font-semibold text-fg">{hubText("일정·용량 작업실")}</h2>
+          <button type="button" className={buttonClass({ size: "sm" })} disabled={!canEdit} onClick={() => void createTask()}><Plus className="size-4" aria-hidden="true" />{hubText("작업 추가")}</button>
+        </div>
+        <p role="status" className="sr-only">{formatI18nTemplate(hubText("작업 {v0}건 표시 중"), { v0: tasks.length })}</p>
+        <ProductionFold
+          icon={ListFilter}
+          label={bt("보기·거르기", "View & filter")}
+          testId="schedule-view-tools"
+          note={<span className="shrink-0 text-xs font-normal text-fg-3">{viewLabels[view]}</span>}
+        >
           <div className="flex flex-wrap items-center gap-2">
             <div className="production-schedule-view-switcher flex flex-wrap rounded-xl border border-line bg-card p-1" role="group" aria-label={hubText("일정 보기 방식")}>
               <button type="button" aria-pressed={view === "timeline"} className={cn("min-h-9 rounded-lg px-3 text-xs font-semibold", view === "timeline" ? "bg-accent text-on-accent" : "text-fg-2 hover:bg-raised")} onClick={() => setView("timeline")}>{hubText("타임라인")}</button>
@@ -516,63 +525,60 @@ export function ProductionScheduleWorkspace({
               <button type="button" aria-pressed={view === "workload"} className={cn("min-h-9 rounded-lg px-3 text-xs font-semibold", view === "workload" ? "bg-accent text-on-accent" : "text-fg-2 hover:bg-raised")} onClick={() => setView("workload")}>{hubText("워크로드")}</button>
               <button type="button" aria-pressed={view === "flow"} className={cn("min-h-9 rounded-lg px-3 text-xs font-semibold", view === "flow" ? "bg-accent text-on-accent" : "text-fg-2 hover:bg-raised")} onClick={() => setView("flow")}>{bt("흐름", "Flow")}</button>
             </div>
-            <button type="button" className={buttonClass({ size: "sm" })} disabled={!canEdit} onClick={() => void createTask()}><Plus className="size-4" aria-hidden="true" />{hubText("작업 추가")}</button>
-          </div>
-        </div>
-
-        <div className="mt-4 grid gap-2 sm:grid-cols-3 xl:grid-cols-8">
-          <div className="rounded-xl border border-line bg-card p-3"><p className="text-xs font-bold text-fg-3">{hubText("표시 작업")}</p><p className="mt-1 text-xl font-semibold text-fg">{tasks.length}</p></div>
-          <div className={cn("rounded-xl border p-3", overdueCount > 0 ? "border-bad/30 bg-bad/10" : "border-line bg-card")}><p className="text-xs font-bold text-fg-3">{t("productionHub.status.scheduleOverdue", "기한 초과")}</p><p className="mt-1 text-xl font-semibold text-fg">{overdueCount}</p></div>
-          <div className={cn("rounded-xl border p-3", predictedCount > 0 ? "border-warn/40 bg-warn/15" : "border-line bg-card")}><p className="text-xs font-bold text-fg-3">{hubText("예측 위험")}</p><p className="mt-1 text-xl font-semibold text-fg">{predictedCount}</p></div>
-          <div className={cn("rounded-xl border p-3", forecastCount > 0 ? "border-warn/30 bg-warn/10" : "border-line bg-card")}><p className="text-xs font-bold text-fg-3">{t("productionHub.status.scheduleForecastOverrun", "예상 초과")}</p><p className="mt-1 text-xl font-semibold text-fg">{forecastCount}</p></div>
-          <div className={cn("rounded-xl border p-3", attentionCount > 0 ? "border-warn/30 bg-warn/10" : "border-line bg-card")}><p className="text-xs font-bold text-fg-3">{hubText("주의 필요")}</p><p className="mt-1 text-xl font-semibold text-fg">{attentionCount}</p></div>
-          <div className="rounded-xl border border-line bg-card p-3"><p className="text-xs font-bold text-fg-3">{hubText("예상 공수")}</p><p className="mt-1 text-xl font-semibold text-fg">{scheduledHours}h</p></div>
-          <div className="rounded-xl border border-line bg-card p-3"><p className="text-xs font-bold text-fg-3">{hubText("활성 담당")}</p><p className="mt-1 text-xl font-semibold text-fg">{workload.length}</p></div>
-          <div className="rounded-xl border border-line bg-card p-3"><p className="text-xs font-bold text-fg-3">{hubText("의존 연결")}</p><p className="mt-1 text-xl font-semibold text-fg">{tasks.reduce((sum, task) => sum + task.dependencyTaskIds.length, 0)}</p></div>
-        </div>
-        <div className="mt-3">
-          <ScheduleCapacityTimelineSvg
-            items={tasks.slice(0, 4).map((task, idx) => {
-              const due = parseDate(task.dueAt);
-              const dueIndex = due ? Math.round((startOfDay(due).getTime() - windowStart.getTime()) / DAY_MS) : 0;
-              const spanDays = Math.max(1, Math.ceil(taskHours(task) / 8));
-              const risk = riskForTask(task);
-              return {
-                label: `${idx + 1}. ${processLabel(task.processKey, bt)} ${taskHours(task)}h`,
-                startRatio: Math.max(0, (dueIndex - spanDays + 1) / 14),
-                spanRatio: spanDays / 14,
-                tone: risk === "overdue" ? "bad" : risk === "predicted" || risk === "forecast" || risk === "attention" ? "warn" : "accent",
-              };
-            })}
-          />
-        </div>
-
-        <div className="production-schedule-filter-toolbar mt-3 flex flex-wrap items-center gap-2">
-          <label className="production-schedule-search-label flex min-h-10 min-w-0 flex-1 items-center gap-2 rounded-xl border border-line bg-card px-3 text-xs text-fg-2 focus-within:ring-2 focus-within:ring-accent sm:min-w-52">
-            <ListFilter className="size-4 shrink-0 text-fg-3" aria-hidden="true" />
-            <input type="search" enterKeyHint="search" aria-label={hubText("작업 검색")} value={query} onChange={(event) => setQuery(event.target.value)} placeholder={hubText("작업, 공정, 담당자, 범위 검색")} className="min-w-0 flex-1 bg-transparent text-fg outline-none" />
-          </label>
-          <label className="flex min-h-10 max-w-full items-center gap-2 rounded-xl border border-line bg-card px-3 text-xs text-fg-2 focus-within:ring-2 focus-within:ring-accent"><Users className="size-4 shrink-0 text-fg-3" aria-hidden="true" /><span className="sr-only">{hubText("담당자 필터")}</span><select aria-label={hubText("담당자 필터")} value={assignmentFilter} onChange={(event) => setAssignmentFilter(event.target.value)} className="min-w-0 bg-transparent font-semibold text-fg outline-none"><option value="all">{hubText("모든 담당자")}</option><option value="unassigned">{hubText("담당 미지정")}</option>{activeAssignments.map((assignment) => <option key={assignment.id} value={assignment.id}>{assignmentLabel(aggregate, assignment.id)}</option>)}</select></label>
-          <label className="flex min-h-10 max-w-full items-center gap-2 rounded-xl border border-line bg-card px-3 text-xs text-fg-2 focus-within:ring-2 focus-within:ring-accent"><Filter className="size-4 shrink-0 text-fg-3" aria-hidden="true" /><span className="sr-only">{hubText("위험 필터")}</span><select aria-label={hubText("위험 필터")} value={riskFilter} onChange={(event) => setRiskFilter(event.target.value as typeof riskFilter)} className="min-w-0 bg-transparent font-semibold text-fg outline-none"><option value="all">{hubText("모든 위험")}</option><option value="overdue">{t("productionHub.status.scheduleOverdue", "기한 초과")}</option><option value="predicted">{hubText("예측 위험")}</option><option value="forecast">{t("productionHub.status.scheduleForecastOverrun", "예상 초과")}</option><option value="attention">{hubText("주의 필요")}</option><option value="normal">{hubText("정상")}</option></select></label>
-          <label className="flex min-h-10 max-w-full items-center gap-2 rounded-xl border border-line bg-card px-3 text-xs text-fg-2 focus-within:ring-2 focus-within:ring-accent"><span className="sr-only">{hubText("상태 필터")}</span><select aria-label={hubText("상태 필터")} value={statusFilter} onChange={(event) => setStatusFilter(event.target.value as typeof statusFilter)} className="min-w-0 bg-transparent font-semibold text-fg outline-none"><option value="all">{hubText("모든 상태")}</option>{STATUS_OPTIONS.map((status) => <option key={status} value={status}>{taskStatusLabel(status, bt)}</option>)}</select></label>
-          <label className="flex min-h-10 max-w-full items-center gap-2 rounded-xl border border-line bg-card px-3 text-xs text-fg-2 focus-within:ring-2 focus-within:ring-accent"><span className="sr-only">{hubText("작업 정렬")}</span><select aria-label={hubText("작업 정렬")} value={sortBy} onChange={(event) => setSortBy(event.target.value as ScheduleSortKey)} className="min-w-0 bg-transparent font-semibold text-fg outline-none"><option value="due-asc">{hubText("마감 빠른순")}</option><option value="risk-desc">{hubText("위험 높은순")}</option><option value="hours-desc">{hubText("공수 큰순")}</option><option value="title-asc">{hubText("제목 가나다순")}</option></select></label>
-          {selectedDate ? <span data-selected-date-badge={selectedDate} className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-accent/40 bg-accent-soft px-3 text-xs font-bold text-accent">{formatI18nTemplate(hubText("선택 날짜: {v0}"), { v0: selectedDate })}</span> : null}
-          {hasActiveFilters ? <button type="button" onClick={resetFilters} className="min-h-10 rounded-xl border border-line bg-card px-3 text-xs font-semibold text-fg hover:bg-raised">{hubText("필터 초기화")}</button> : null}
-        </div>
-
-        <p role="status" className="sr-only">{formatI18nTemplate(hubText("작업 {v0}건 표시 중"), { v0: tasks.length })}</p>
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-line/70 pt-3 text-xs text-fg-2">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="font-bold text-fg">{formatI18nTemplate(hubText("표시 구간: {v0} – {v1}"), { v0: dateOnly(days[0]!), v1: dateOnly(days.at(-1)!) })}</span>
             <label className="inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-line bg-card px-2 text-xs text-fg-2 focus-within:ring-2 focus-within:ring-accent">
               <span>{hubText("시작일")}</span>
               <input type="date" aria-label={hubText("구간 시작일 선택")} value={dateOnly(windowStart)} onChange={(event) => { const parsed = parseDate(event.target.value); if (parsed) setWindowStart(startOfDay(parsed)); }} className="min-w-0 bg-transparent font-semibold text-fg outline-none" />
             </label>
-          </div>
-          <div className="flex flex-wrap items-center gap-1.5">
-            <button type="button" className={buttonClass({ variant: "quiet", size: "icon" })} aria-label={hubText("이전 2주")} onClick={() => setWindowStart((value) => addDays(value, -14))}><ChevronLeft className="size-4" /></button>
             <button type="button" onClick={() => setWindowStart(startOfDay(addDays(now, -2)))} className="min-h-8 rounded-lg border border-line bg-card px-2.5 text-xs font-semibold text-fg hover:bg-raised">{hubText("오늘 기준")}</button>
             <button type="button" onClick={() => setWindowStart(startOfDay(initialStart))} className="min-h-8 rounded-lg border border-line bg-card px-2.5 text-xs font-semibold text-fg hover:bg-raised">{hubText("첫 마감 기준")}</button>
+          </div>
+          <div className="production-schedule-filter-toolbar mt-3 flex flex-wrap items-center gap-2">
+            <label className="production-schedule-search-label flex min-h-10 min-w-0 flex-1 items-center gap-2 rounded-xl border border-line bg-card px-3 text-xs text-fg-2 focus-within:ring-2 focus-within:ring-accent sm:min-w-52">
+              <ListFilter className="size-4 shrink-0 text-fg-3" aria-hidden="true" />
+              <input type="search" enterKeyHint="search" aria-label={hubText("작업 검색")} value={query} onChange={(event) => setQuery(event.target.value)} placeholder={hubText("작업, 공정, 담당자, 범위 검색")} className="min-w-0 flex-1 bg-transparent text-fg outline-none" />
+            </label>
+            <label className="flex min-h-10 max-w-full items-center gap-2 rounded-xl border border-line bg-card px-3 text-xs text-fg-2 focus-within:ring-2 focus-within:ring-accent"><Users className="size-4 shrink-0 text-fg-3" aria-hidden="true" /><span className="sr-only">{hubText("담당자 필터")}</span><select aria-label={hubText("담당자 필터")} value={assignmentFilter} onChange={(event) => setAssignmentFilter(event.target.value)} className="min-w-0 bg-transparent font-semibold text-fg outline-none"><option value="all">{hubText("모든 담당자")}</option><option value="unassigned">{hubText("담당 미지정")}</option>{activeAssignments.map((assignment) => <option key={assignment.id} value={assignment.id}>{assignmentLabel(aggregate, assignment.id)}</option>)}</select></label>
+            <label className="flex min-h-10 max-w-full items-center gap-2 rounded-xl border border-line bg-card px-3 text-xs text-fg-2 focus-within:ring-2 focus-within:ring-accent"><Filter className="size-4 shrink-0 text-fg-3" aria-hidden="true" /><span className="sr-only">{hubText("위험 필터")}</span><select aria-label={hubText("위험 필터")} value={riskFilter} onChange={(event) => setRiskFilter(event.target.value as typeof riskFilter)} className="min-w-0 bg-transparent font-semibold text-fg outline-none"><option value="all">{hubText("모든 위험")}</option><option value="overdue">{t("productionHub.status.scheduleOverdue", "기한 초과")}</option><option value="predicted">{hubText("예측 위험")}</option><option value="forecast">{t("productionHub.status.scheduleForecastOverrun", "예상 초과")}</option><option value="attention">{hubText("주의 필요")}</option><option value="normal">{hubText("정상")}</option></select></label>
+            <label className="flex min-h-10 max-w-full items-center gap-2 rounded-xl border border-line bg-card px-3 text-xs text-fg-2 focus-within:ring-2 focus-within:ring-accent"><span className="sr-only">{hubText("상태 필터")}</span><select aria-label={hubText("상태 필터")} value={statusFilter} onChange={(event) => setStatusFilter(event.target.value as typeof statusFilter)} className="min-w-0 bg-transparent font-semibold text-fg outline-none"><option value="all">{hubText("모든 상태")}</option>{STATUS_OPTIONS.map((status) => <option key={status} value={status}>{taskStatusLabel(status, bt)}</option>)}</select></label>
+            <label className="flex min-h-10 max-w-full items-center gap-2 rounded-xl border border-line bg-card px-3 text-xs text-fg-2 focus-within:ring-2 focus-within:ring-accent"><span className="sr-only">{hubText("작업 정렬")}</span><select aria-label={hubText("작업 정렬")} value={sortBy} onChange={(event) => setSortBy(event.target.value as ScheduleSortKey)} className="min-w-0 bg-transparent font-semibold text-fg outline-none"><option value="due-asc">{hubText("마감 빠른순")}</option><option value="risk-desc">{hubText("위험 높은순")}</option><option value="hours-desc">{hubText("공수 큰순")}</option><option value="title-asc">{hubText("제목 가나다순")}</option></select></label>
+          </div>
+          <div className="mt-4">
+            <div className="grid gap-2 sm:grid-cols-3 xl:grid-cols-8">
+              <div className="rounded-xl border border-line bg-card p-3"><p className="text-xs font-bold text-fg-3">{hubText("표시 작업")}</p><p className="mt-1 text-xl font-semibold text-fg">{tasks.length}</p></div>
+              <div className={cn("rounded-xl border p-3", overdueCount > 0 ? "border-bad/30 bg-bad/10" : "border-line bg-card")}><p className="text-xs font-bold text-fg-3">{t("productionHub.status.scheduleOverdue", "기한 초과")}</p><p className="mt-1 text-xl font-semibold text-fg">{overdueCount}</p></div>
+              <div className={cn("rounded-xl border p-3", predictedCount > 0 ? "border-warn/40 bg-warn/15" : "border-line bg-card")}><p className="text-xs font-bold text-fg-3">{hubText("예측 위험")}</p><p className="mt-1 text-xl font-semibold text-fg">{predictedCount}</p></div>
+              <div className={cn("rounded-xl border p-3", forecastCount > 0 ? "border-warn/30 bg-warn/10" : "border-line bg-card")}><p className="text-xs font-bold text-fg-3">{t("productionHub.status.scheduleForecastOverrun", "예상 초과")}</p><p className="mt-1 text-xl font-semibold text-fg">{forecastCount}</p></div>
+              <div className={cn("rounded-xl border p-3", attentionCount > 0 ? "border-warn/30 bg-warn/10" : "border-line bg-card")}><p className="text-xs font-bold text-fg-3">{hubText("주의 필요")}</p><p className="mt-1 text-xl font-semibold text-fg">{attentionCount}</p></div>
+              <div className="rounded-xl border border-line bg-card p-3"><p className="text-xs font-bold text-fg-3">{hubText("예상 공수")}</p><p className="mt-1 text-xl font-semibold text-fg">{scheduledHours}h</p></div>
+              <div className="rounded-xl border border-line bg-card p-3"><p className="text-xs font-bold text-fg-3">{hubText("활성 담당")}</p><p className="mt-1 text-xl font-semibold text-fg">{workload.length}</p></div>
+              <div className="rounded-xl border border-line bg-card p-3"><p className="text-xs font-bold text-fg-3">{hubText("의존 연결")}</p><p className="mt-1 text-xl font-semibold text-fg">{tasks.reduce((sum, task) => sum + task.dependencyTaskIds.length, 0)}</p></div>
+            </div>
+          </div>
+          <div className="mt-3">
+            <ScheduleCapacityTimelineSvg
+              items={tasks.slice(0, 4).map((task, idx) => {
+                const due = parseDate(task.dueAt);
+                const dueIndex = due ? Math.round((startOfDay(due).getTime() - windowStart.getTime()) / DAY_MS) : 0;
+                const spanDays = Math.max(1, Math.ceil(taskHours(task) / 8));
+                const risk = riskForTask(task);
+                return {
+                  label: `${idx + 1}. ${processLabel(task.processKey, bt)} ${taskHours(task)}h`,
+                  startRatio: Math.max(0, (dueIndex - spanDays + 1) / 14),
+                  spanRatio: spanDays / 14,
+                  tone: risk === "overdue" ? "bad" : risk === "predicted" || risk === "forecast" || risk === "attention" ? "warn" : "accent",
+                };
+              })}
+            />
+          </div>
+        </ProductionFold>
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-fg-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-bold text-fg">{formatI18nTemplate(hubText("표시 구간: {v0} – {v1}"), { v0: dateOnly(days[0]!), v1: dateOnly(days.at(-1)!) })}</span>
+            {selectedDate ? <span data-selected-date-badge={selectedDate} className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-accent/40 bg-accent-soft px-3 text-xs font-bold text-accent">{formatI18nTemplate(hubText("선택 날짜: {v0}"), { v0: selectedDate })}</span> : null}
+            {hasActiveFilters ? <button type="button" onClick={resetFilters} className="min-h-10 rounded-xl border border-line bg-card px-3 text-xs font-semibold text-fg hover:bg-raised">{hubText("필터 초기화")}</button> : null}
+          </div>
+          <div className="flex items-center gap-1.5">
+            <button type="button" className={buttonClass({ variant: "quiet", size: "icon" })} aria-label={hubText("이전 2주")} onClick={() => setWindowStart((value) => addDays(value, -14))}><ChevronLeft className="size-4" /></button>
             <button type="button" className={buttonClass({ variant: "quiet", size: "icon" })} aria-label={hubText("다음 2주")} onClick={() => setWindowStart((value) => addDays(value, 14))}><ChevronRight className="size-4" /></button>
           </div>
         </div>
@@ -619,20 +625,25 @@ export function ProductionScheduleWorkspace({
                       </div>
                       <span className="shrink-0 text-xs font-semibold text-fg">{taskHours(task)}h</span>
                     </div>
-                    <div className="mt-2 flex flex-wrap items-center gap-2">
-                      <select aria-label={formatI18nTemplate(hubText("{v0} 상태"), { v0: task.title })} value={task.status} disabled={!canEdit} className="min-h-8 max-w-full rounded-lg border border-line bg-panel px-2 text-xs font-semibold text-fg outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-60" onChange={(event) => saveTask(task, { status: event.target.value as ProductionTaskStatus }, `${task.title} 상태를 변경했어요.`)}>{STATUS_OPTIONS.map((status) => <option key={status} value={status}>{taskStatusLabel(status, bt)}</option>)}</select>
-                      <input type="date" aria-label={formatI18nTemplate(hubText("{v0} 마감일"), { v0: task.title })} value={due ? dateOnly(due) : ""} disabled={!canEdit} className="min-h-8 max-w-full rounded-lg border border-line bg-panel px-2 text-xs text-fg outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-60" onChange={(event) => saveTask(task, { dueAt: dueIsoFromDateInput(event.target.value) }, `${task.title} 마감일을 변경했어요.`)} />
-                      {task.dependencyTaskIds.length > 0 ? <span className="inline-flex items-center gap-1 text-xs text-fg-3"><GitBranch className="size-3" aria-hidden="true" />{formatI18nTemplate(hubText("선행 {v0}"), { v0: task.dependencyTaskIds.length })}</span> : null}
-                    </div>
-                    <div className="mt-2 flex flex-wrap items-center justify-between gap-1.5">
-                      <div className="flex flex-wrap items-center gap-1">
-                        <button type="button" disabled={!canEdit} aria-label={formatI18nTemplate(hubText("{v0} 마감 1일 앞당기기"), { v0: task.title })} onClick={() => shiftTaskDueByDays(task, -1)} className="rounded-md border border-line bg-panel px-2 py-0.5 text-xs font-semibold text-fg-2 hover:bg-raised disabled:opacity-50">{hubText("-1일")}</button>
-                        <button type="button" disabled={!canEdit} aria-label={formatI18nTemplate(hubText("{v0} 마감 1일 늦추기"), { v0: task.title })} onClick={() => shiftTaskDueByDays(task, 1)} className="rounded-md border border-line bg-panel px-2 py-0.5 text-xs font-semibold text-fg-2 hover:bg-raised disabled:opacity-50">{hubText("+1일")}</button>
-                        <button type="button" disabled={!canEdit} aria-label={formatI18nTemplate(hubText("{v0} 마감 1주 늦추기"), { v0: task.title })} onClick={() => shiftTaskDueByDays(task, 7)} className="rounded-md border border-line bg-panel px-2 py-0.5 text-xs font-semibold text-fg-2 hover:bg-raised disabled:opacity-50">{hubText("+1주")}</button>
-                        {isOutOfWindow ? <button type="button" onClick={() => jumpToTaskWindow(task)} className="rounded-md border border-warn/40 bg-warn/10 px-2 py-0.5 text-xs font-semibold text-warn hover:bg-warn/20">{hubText("마감 구간으로 이동")}</button> : null}
+                    <details className="group/row mt-2">
+                      <summary aria-label={formatI18nTemplate(bt("{v0} 상태·마감 고치기", "Status & due date: {v0}"), { v0: task.title })} className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1 rounded-lg pr-2 text-xs font-semibold text-fg-2 outline-none hover:text-fg focus-visible:ring-2 focus-visible:ring-accent [&::-webkit-details-marker]:hidden">
+                        <ChevronRight className="size-4 transition-transform group-open/row:rotate-90 motion-reduce:transition-none" aria-hidden="true" />{bt("상태·마감 고치기", "Status & due date")}
+                      </summary>
+                      <div className="mt-2 flex flex-wrap items-center gap-2">
+                        <select aria-label={formatI18nTemplate(hubText("{v0} 상태"), { v0: task.title })} value={task.status} disabled={!canEdit} className="min-h-8 max-w-full rounded-lg border border-line bg-panel px-2 text-xs font-semibold text-fg outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-60" onChange={(event) => saveTask(task, { status: event.target.value as ProductionTaskStatus }, `${task.title} 상태를 변경했어요.`)}>{STATUS_OPTIONS.map((status) => <option key={status} value={status}>{taskStatusLabel(status, bt)}</option>)}</select>
+                        <input type="date" aria-label={formatI18nTemplate(hubText("{v0} 마감일"), { v0: task.title })} value={due ? dateOnly(due) : ""} disabled={!canEdit} className="min-h-8 max-w-full rounded-lg border border-line bg-panel px-2 text-xs text-fg outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-60" onChange={(event) => saveTask(task, { dueAt: dueIsoFromDateInput(event.target.value) }, `${task.title} 마감일을 변경했어요.`)} />
+                        {task.dependencyTaskIds.length > 0 ? <span className="inline-flex items-center gap-1 text-xs text-fg-3"><GitBranch className="size-3" aria-hidden="true" />{formatI18nTemplate(hubText("선행 {v0}"), { v0: task.dependencyTaskIds.length })}</span> : null}
                       </div>
-                      <button type="button" data-schedule-edit-trigger={task.id} aria-expanded={isEditing} aria-label={formatI18nTemplate(hubText("{v0} 상세 편집"), { v0: task.title })} onClick={() => (isEditing ? closeInlineEditor(task.id) : openInlineEditor(task))} className="rounded-md border border-line bg-card px-2 py-0.5 text-xs font-semibold text-fg hover:bg-raised">{isEditing ? hubText("편집 닫기") : hubText("상세 편집")}</button>
-                    </div>
+                      <div className="mt-2 flex flex-wrap items-center justify-between gap-1.5">
+                        <div className="flex flex-wrap items-center gap-1">
+                          <button type="button" disabled={!canEdit} aria-label={formatI18nTemplate(hubText("{v0} 마감 1일 앞당기기"), { v0: task.title })} onClick={() => shiftTaskDueByDays(task, -1)} className="rounded-md border border-line bg-panel px-2 py-0.5 text-xs font-semibold text-fg-2 hover:bg-raised disabled:opacity-50">{hubText("-1일")}</button>
+                          <button type="button" disabled={!canEdit} aria-label={formatI18nTemplate(hubText("{v0} 마감 1일 늦추기"), { v0: task.title })} onClick={() => shiftTaskDueByDays(task, 1)} className="rounded-md border border-line bg-panel px-2 py-0.5 text-xs font-semibold text-fg-2 hover:bg-raised disabled:opacity-50">{hubText("+1일")}</button>
+                          <button type="button" disabled={!canEdit} aria-label={formatI18nTemplate(hubText("{v0} 마감 1주 늦추기"), { v0: task.title })} onClick={() => shiftTaskDueByDays(task, 7)} className="rounded-md border border-line bg-panel px-2 py-0.5 text-xs font-semibold text-fg-2 hover:bg-raised disabled:opacity-50">{hubText("+1주")}</button>
+                          {isOutOfWindow ? <button type="button" onClick={() => jumpToTaskWindow(task)} className="rounded-md border border-warn/40 bg-warn/10 px-2 py-0.5 text-xs font-semibold text-warn hover:bg-warn/20">{hubText("마감 구간으로 이동")}</button> : null}
+                        </div>
+                        <button type="button" data-schedule-edit-trigger={task.id} aria-expanded={isEditing} aria-label={formatI18nTemplate(hubText("{v0} 상세 편집"), { v0: task.title })} onClick={() => (isEditing ? closeInlineEditor(task.id) : openInlineEditor(task))} className="rounded-md border border-line bg-card px-2 py-0.5 text-xs font-semibold text-fg hover:bg-raised">{isEditing ? hubText("편집 닫기") : hubText("상세 편집")}</button>
+                      </div>
+                    </details>
                     {taskSignals[0] ? <p className="mt-2 line-clamp-2 text-xs leading-4 text-warn">{taskSignals[0].summary}</p> : null}
                     <ScheduleInlineTaskEditor task={task} shared={sharedViewProps} />
                   </div>
@@ -731,11 +742,13 @@ export function ProductionScheduleWorkspace({
 
       {view === "flow" ? <ScheduleFlowView tasks={tasks} isSample={aggregate.projectId === "sample-project"} empty={renderEmptyFilteredTasks} /> : null}
 
-      <div className="p-4 pt-0 space-y-5">
-        <ProductionBatchScheduleSuite />
-        <ProductionPmsBlueprintSuite />
-        <ProductionNotionKnowledgeCalendarSuite />
-      </div>
+      <ProductionFold icon={CalendarRange} label={bt("한꺼번에 잡기·계획 도구", "Bulk scheduling & planning tools")} testId="schedule-batch-tools">
+        <div className="space-y-5">
+          <ProductionBatchScheduleSuite />
+          <ProductionPmsBlueprintSuite />
+          <ProductionNotionKnowledgeCalendarSuite />
+        </div>
+      </ProductionFold>
     </section>
   );
 }

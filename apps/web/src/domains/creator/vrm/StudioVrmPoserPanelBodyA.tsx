@@ -31,10 +31,6 @@ import {
   removeStudioVrmIkConstraint,
 } from "./studio-vrm-ik-constraints";
 import {
-  EMPTY_STUDIO_VRM_POSE_TRANSLATIONS,
-  cloneStudioVrmPoseTranslations,
-} from "./studio-vrm-pose-translations";
-import {
   CHARACTER_PANEL_SECTIONS,
   STUDIO_VRM_IK_AXIS_LOCKS,
   STUDIO_VRM_IK_DRAG_MODES,
@@ -46,7 +42,6 @@ import {
 import {
   applyExpressionWeightsToVrm,
   POSE_PRESETS,
-  applyPoserVisualState,
 } from "./studio-vrm-poser-utils";
 import {
   filterStudioVrmPosesByBucket,
@@ -104,11 +99,8 @@ export function StudioVrmPoserPanelBodyA({ h }: { h: StudioVrmPoserHost }) {
     status,
     vrm,
     activePoseId,
-    customBones,
     customYOffset,
-    setCustomYOffset,
     poseTranslations,
-    setPoseTranslations,
     ikConstraints,
     rigJointProfile,
     setRigJointProfile,
@@ -167,7 +159,6 @@ export function StudioVrmPoserPanelBodyA({ h }: { h: StudioVrmPoserHost }) {
     activeModelId,
     isUploading,
     deletingModelId,
-    bodyScale,
     avatarForgeState,
     setAvatarForgeReferencePreview,
     avatarForgeReferencePreviewActive,
@@ -205,7 +196,7 @@ export function StudioVrmPoserPanelBodyA({ h }: { h: StudioVrmPoserHost }) {
     handleCapturePoseMaterial,
     handleApplyPoseMaterial,
     handlePoseMaterialProvenanceInvalidated,
-    effectiveFingerEdits,
+    handleResetPoseTranslations,
     avatarForgeReferenceInteractionBlocked,
     handleAvatarForgeReferencePreview,
     handleAvatarForgeReferenceApply,
@@ -733,21 +724,7 @@ export function StudioVrmPoserPanelBodyA({ h }: { h: StudioVrmPoserHost }) {
                   }}
                   onResetTranslations={() => {
                     cancelJointIkTransaction({ restoreBaseline: false });
-                    const cleared = cloneStudioVrmPoseTranslations(
-                      EMPTY_STUDIO_VRM_POSE_TRANSLATIONS,
-                    );
-                    setPoseTranslations(cleared);
-                    setCustomYOffset(0);
-                    const currentVrm = vrmRef.current;
-                    if (currentVrm) {
-                      applyPoserVisualState(currentVrm, {
-                        bones: customBones,
-                        yOffset: 0,
-                        poseTranslations: cleared,
-                        fingerEdits: effectiveFingerEdits,
-                        bodyScale,
-                      });
-                    }
+                    handleResetPoseTranslations();
                     setJointHandleStatus(frozenStatus4Text("studio.frozenStatus4.vrmA.rootReset", "저장된 root·골반·척추 이동을 초기화했어요."));
                   }}
                   onConstraintEnabledChange={(effector, enabled) => {

@@ -26,7 +26,7 @@ export interface RankingStreamMode {
 export const RANKING_STREAM_MODES: readonly RankingStreamMode[] = Object.freeze([
   {
     id: "hottest",
-    label: "실시간 인기 (Hottest)",
+    label: "실시간 인기",
     badge: "HOTTEST",
     subtitle: "현재 조회수와 독자 열독률이 가장 높은 대표 인기작 스트림",
     sortHint: "popular",
@@ -34,7 +34,7 @@ export const RANKING_STREAM_MODES: readonly RankingStreamMode[] = Object.freeze(
   },
   {
     id: "trending",
-    label: "급상승 신작 (Trending)",
+    label: "급상승 신작",
     badge: "TRENDING",
     subtitle: "최근 업데이트 직후 관심도와 예고편 반응이 급증한 작품 스트림",
     sortHint: "latest",
@@ -42,7 +42,7 @@ export const RANKING_STREAM_MODES: readonly RankingStreamMode[] = Object.freeze(
   },
   {
     id: "completed",
-    label: "완결 명작 (Completed)",
+    label: "완결 명작",
     badge: "COMPLETED",
     subtitle: "결말까지 검증된 평점 상위 완결 정주행 명작 스트림",
     sortHint: "rating",
@@ -51,7 +51,7 @@ export const RANKING_STREAM_MODES: readonly RankingStreamMode[] = Object.freeze(
   },
   {
     id: "canvas-rising",
-    label: "오픈연재 라이징 (CANVAS)",
+    label: "오픈연재 라이징",
     badge: "CANVAS UP",
     subtitle: "베스트도전·오픈 캔버스에서 정식 연재 승격이 유력한 주목작 스트림",
     sortHint: "rating",
@@ -79,7 +79,7 @@ export const CALENDAR_BM_FILTERS: readonly CalendarBmFilter[] = Object.freeze([
   },
   {
     id: "wait-free",
-    label: "기다리면 무료 (WUF)",
+    label: "기다리면 무료",
     badge: "WUF",
     description: "대여권이나 기다무가 적용된 인기 연재작을 먼저 보여 줘요.",
     derivedFrom: ["kakaopage", "kakao-webtoon", "mrblue-webtoon"],
@@ -135,7 +135,7 @@ export const EXPLORE_DIRECTORY_MODES: readonly ExploreDirectoryMode[] = Object.f
   },
   {
     id: "ongoing",
-    label: "연재중 (Ongoing)",
+    label: "연재중",
     badge: "ONGOING",
     statusValue: "ONGOING",
     sortValue: "popular",
@@ -143,7 +143,7 @@ export const EXPLORE_DIRECTORY_MODES: readonly ExploreDirectoryMode[] = Object.f
   },
   {
     id: "completed",
-    label: "완결 (Completed)",
+    label: "완결",
     badge: "COMPLETED",
     statusValue: "COMPLETED",
     sortValue: "rating",

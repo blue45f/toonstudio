@@ -1,7 +1,8 @@
-import { AlertCircle, CheckCircle2, FileSpreadsheet, Loader2, RotateCw } from "lucide-react";
+import { FileSpreadsheet, Loader2, RotateCw } from "lucide-react";
 import { useCallback, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 
+import { StatePicture } from "@/domains/auth/public/StatePicture";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { api, apiPath } from "@/platform/api";
 
@@ -110,15 +111,11 @@ export function VerifyEmailPage() {
 
   return (
     <AuthSplitLayout>
-      <span className="grid size-12 place-items-center rounded-xl border border-line bg-panel text-fg-2">
-        {phase === "working" ? (
+      {phase === "working" ? (
+        <span className="grid size-12 place-items-center rounded-xl border border-line bg-panel text-fg-2">
           <Loader2 className="size-6 animate-spin" aria-hidden />
-        ) : phase === "done" ? (
-          <CheckCircle2 className="size-6 text-good" aria-hidden />
-        ) : (
-          <AlertCircle className="size-6 text-bad" aria-hidden />
-        )}
-      </span>
+        </span>
+      ) : <StatePicture className="mx-0 justify-items-start" art={phase === "done" ? "stamp" : phase === "error" ? "lost" : "key"} />}
       <h1 className="mt-5 font-display text-[1.65rem] font-bold leading-snug tracking-[-0.025em] text-fg">
         {t("이메일 주소 확인", "Verify your email")}
       </h1>

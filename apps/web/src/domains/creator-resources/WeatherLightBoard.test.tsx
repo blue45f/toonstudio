@@ -8,7 +8,7 @@
  * 검색 요청도 보내지 않으며, 아래 예보 검색의 기존 구성(추천 키워드 빈 상태)은
  * 그대로 유지된다. 다른 제공처에는 보드가 나타나지 않는다.
  */
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -58,7 +58,13 @@ describe("날씨·빛 참고판 (S4-05)", () => {
       const image = document.querySelector(`img[src="${art}"]`);
       expect(image, `${label} 아트`).toBeTruthy();
       expect(image?.getAttribute("alt")).toContain("같은 거리 풍경");
+      // 빛 읽기는 고른 그림의 것만 한 줄로 나오고, 다시 누르면 접힌다.
+      expect(screen.queryByText(note)).toBeNull();
+      const tile = screen.getByText(label, { exact: true }).closest("button")!;
+      fireEvent.click(tile);
       expect(screen.getByText(note)).toBeTruthy();
+      fireEvent.click(tile);
+      expect(screen.queryByText(note)).toBeNull();
     }
   });
 
@@ -70,14 +76,14 @@ describe("날씨·빛 참고판 (S4-05)", () => {
 
   it("보드는 정적이고, 아래 예보 검색의 기존 빈 상태 구성을 그대로 유지한다", async () => {
     mount("metweather");
-    expect(await screen.findByText(/추천 키워드로 바로 검색해 보세요/u, undefined, { timeout: 10000 })).toBeTruthy();
+    expect(await screen.findByRole("group", { name: "추천 검색어" }, { timeout: 10000 })).toBeTruthy();
     expect(screen.getByText(/검색할 때만 제공처에서 결과를 가져와요/u)).toBeTruthy();
     expect(searchCalls()).toHaveLength(0);
   });
 
   it("다른 제공처에는 참고판을 만들지 않는다", async () => {
     mount("musicbrainz");
-    expect(await screen.findByText(/추천 키워드로 바로 검색해 보세요/u, undefined, { timeout: 10000 })).toBeTruthy();
+    expect(await screen.findByRole("group", { name: "추천 검색어" }, { timeout: 10000 })).toBeTruthy();
     expect(screen.queryByRole("heading", { name: "같은 거리, 네 가지 빛" })).toBeNull();
     expect(document.querySelector('img[src^="/assets/studio/backgrounds/webtoon_street"]')).toBeNull();
   });
