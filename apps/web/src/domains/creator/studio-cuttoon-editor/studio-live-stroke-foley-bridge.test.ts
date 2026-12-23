@@ -156,7 +156,7 @@ function createErgonomicsSession(
     proDrawPrefs: { sizeLocked: false },
     studioOptionsBarsHandlers: {
       toggleSizeLock: vi.fn(),
-      flipCanvasHorizontal: vi.fn(),
+      toggleCanvasFlip: vi.fn(),
       openBrushStudio: vi.fn(),
     },
     studioToolBeltContentHandlers: {

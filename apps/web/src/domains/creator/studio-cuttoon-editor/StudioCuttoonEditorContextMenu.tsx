@@ -105,8 +105,8 @@ export function StudioCuttoonEditorContextMenu(s: StudioCuttoonEditorViewSession
         onOpenQuickAccess={() => s.studioOptionsBarsHandlers.openQuickAccess?.({ x: contextMenu.x, y: contextMenu.y })}
         onUndo={typeof s.undo === "function" ? () => s.undo() : undefined}
         onRedo={typeof s.redo === "function" ? () => s.redo() : undefined}
-        onFlipHorizontal={typeof s.toggleCanvasFlipX === "function" ? () => s.toggleCanvasFlipX?.() : undefined}
-        onZoomReset={typeof s.zoomReset === "function" ? () => s.zoomReset?.() : undefined}
+        onFlipHorizontal={() => s.studioOptionsBarsHandlers.toggleCanvasFlip()}
+        onZoomReset={s.zoomLocked || s.viewTransformSuppressed ? undefined : () => s.studioToolBeltContentHandlers.setActualPixelView()}
         onClose={() => setContextMenu((prev: { visible: boolean; x: number; y: number; elId: string | null }) => ({ ...prev, visible: false }))}
       />
   );

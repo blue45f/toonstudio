@@ -617,7 +617,7 @@ export function StudioDrawingAppBar({ session }: { readonly session: StudioCutto
             aria-pressed={canvasFlipH}
             aria-label={tx("캔버스 좌우 반전 보기")}
             title={tx("캔버스 좌우 반전 보기")}
-            onClick={() => s.studioOptionsBarsHandlers?.flipCanvasHorizontal?.()}
+            onClick={() => s.studioOptionsBarsHandlers?.toggleCanvasFlip?.()}
             className={cn(
               "inline-flex min-h-8 pointer-coarse:min-h-11 items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
               canvasFlipH

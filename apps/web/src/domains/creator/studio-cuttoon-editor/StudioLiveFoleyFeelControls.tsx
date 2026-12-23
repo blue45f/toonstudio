@@ -43,6 +43,7 @@ export interface StudioLiveFoleyFeelControlsProps {
   readonly blockedReasonId: string;
   /** 상단 퀵 바처럼 별도 필압 칩이 있을 때 중복 필압 감도 칩을 숨긴다(단독 호출 기본값 false). */
   readonly hidePressureChip?: boolean;
+  /** 이 단추들에는 단축키가 없으므로 `keycap`은 늘 비워서 부른다. */
   readonly onPushCue?: (keycap: string, label: string, value?: string) => void;
 }
 
@@ -136,7 +137,7 @@ export function StudioLiveFoleyFeelControls({
             foley.prewarmContextFromGesture();
             foley.triggerUiMicroFoley("tool-switch", { intensity01: next.preset === "lively-asmr" ? 0.95 : 0.72 });
           }
-          onPushCue?.("F", bt("필기음", "Sound"), formatFoleyPresetShort(next.preset, bt));
+          onPushCue?.("", bt("필기음", "Sound"), formatFoleyPresetShort(next.preset, bt));
         }}
         data-tooltip={bt("필기음", "Drawing sound")}
         data-tooltip-description={bt("누를 때마다 차분함·생생함·무음으로 바뀌어요.", "Each press steps Quiet, Vivid, Muted.")}
@@ -163,7 +164,7 @@ export function StudioLiveFoleyFeelControls({
         data-studio-compact-icon-chip="true"
         onClick={() => {
           const next = cycleLiveNibVfxMode();
-          onPushCue?.("V", bt("펜촉 효과", "Nib feel"), formatNibVfxModeShort(next, bt));
+          onPushCue?.("", bt("펜촉 효과", "Nib feel"), formatNibVfxModeShort(next, bt));
         }}
         data-tooltip={bt("펜촉 효과", "Nib feel")}
         data-tooltip-description={bt("누를 때마다 은은함·생생함·끔으로 바뀌어요.", "Each press steps Subtle, Vivid, Off.")}
@@ -182,7 +183,7 @@ export function StudioLiveFoleyFeelControls({
         onClick={() => {
           const next = cycleStudioTactileReliefMode();
           clearStudioDynamicCoverageCommittedCache();
-          onPushCue?.("T", bt("실물 질감", "Tactile relief"), formatTactileReliefShort(next, bt));
+          onPushCue?.("", bt("실물 질감", "Tactile relief"), formatTactileReliefShort(next, bt));
         }}
         data-tooltip={bt("실물 질감", "Tactile")}
         data-tooltip-description={bt("누를 때마다 입체·강조·끔으로 바뀌어요.", "Each press steps Sculpted, Vivid, Off.")}
@@ -202,7 +203,7 @@ export function StudioLiveFoleyFeelControls({
         onClick={(event) => {
           const nextOpen = toggleStudioSupergapRuntimeHub(event.currentTarget);
           onPushCue?.(
-            "E",
+            "",
             bt("엔진 상태", "Engine status"),
             nextOpen ? bt("열림", "Open") : bt("닫힘", "Closed"),
           );
@@ -226,7 +227,7 @@ export function StudioLiveFoleyFeelControls({
           data-studio-aux-control="true"
           onClick={() => {
             const next = cycleStudioPressureCurvePreset();
-            onPushCue?.("P", bt("필압 감도", "Pressure feel"), formatPressureCurveShort(next, bt));
+            onPushCue?.("", bt("필압 감도", "Pressure feel"), formatPressureCurveShort(next, bt));
           }}
           data-tooltip={bt("필압 감도", "Pressure")}
           data-tooltip-description={blocked ? undefined : bt("누를 때마다 표준·가볍게·강하게로 바뀌어요.", "Each press steps Standard, Soft, Firm.")}

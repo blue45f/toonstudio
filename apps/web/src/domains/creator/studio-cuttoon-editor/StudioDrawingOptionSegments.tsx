@@ -187,7 +187,7 @@ export function StudioDrawingOptionSegments({
             controller.prewarmContextFromGesture();
             controller.triggerUiMicroFoley("tool-switch", { intensity01: next === "lively-asmr" ? 0.95 : 0.72 });
           }
-          onPushCue?.("F", bt("필기음", "Sound"), foleySegments.find((segment) => segment.value === next)?.label);
+          onPushCue?.("", bt("필기음", "Sound"), foleySegments.find((segment) => segment.value === next)?.label);
         }}
       />
       <StudioOptionSegmentGroup<NibTactileVfxMode>

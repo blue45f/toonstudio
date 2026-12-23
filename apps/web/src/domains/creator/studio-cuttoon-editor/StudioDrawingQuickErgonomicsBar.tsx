@@ -12,6 +12,7 @@ import { loadQuickMenuSlots } from "../drawing/studio-quickmenu-preferences";
 import { Compass, Gauge, Minus, Plus, SlidersHorizontal } from "lucide-react";
 import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 
+import type { StudioShortcutActionId } from "../studio-app-settings";
 import { studioUiDensityAllows, type StudioUiDensityMode } from "../studio-ui-density";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -113,7 +114,6 @@ export type StudioDrawingErgonomicsSession = Pick<
     action: boolean | ((current: boolean) => boolean),
   ) => void;
   readonly vanishingPoints?: readonly { readonly id: string; readonly x: number; readonly y: number }[];
-  readonly toggleCanvasFlipX?: () => void;
   readonly proDrawPrefs?: { readonly sizeLocked?: boolean };
   readonly studioBrushCatalogHandlers?: {
     readonly toggle?: (
@@ -124,7 +124,7 @@ export type StudioDrawingErgonomicsSession = Pick<
   /** 이름은 편집기가 실제로 넘기는 처리기에서만 고른다. 없는 이름을 부르면 버튼이 조용히 아무 일도 하지 않는다. */
   readonly studioOptionsBarsHandlers?: Partial<Pick<
     StudioCuttoonEditorViewSession["studioOptionsBarsHandlers"],
-    "toggleSizeLock" | "toggleQuickShape" | "toggleCanvasFlip" | "flipCanvasHorizontal" | "openBrushStudio"
+    "toggleSizeLock" | "toggleQuickShape" | "toggleCanvasFlip" | "openBrushStudio"
   >>;
   readonly studioToolBeltContentHandlers?: { readonly setActualPixelView?: () => void; readonly resetView?: () => void };
   /** 도형 스냅의 실제 상태. 레일·인스펙터·검색과 같은 세션 값을 읽고 `toggleQuickShape`로 바꾼다. */
@@ -192,6 +192,8 @@ export function StudioDrawingQuickErgonomicsBar({
   const pushCue = useCallback((keycap: string, label: string, value?: string) => {
     setShortcutCue({ id: Date.now() + Math.random(), keycap, label, value });
   }, []);
+  /** 작가가 바꾼 키까지 반영한 실제 단축키. 비워 둔 명령이면 빈 글자다. */
+  const keyOf = useCallback((id: StudioShortcutActionId) => drawingCommandShortcut(s.appSettings, id, "").display ?? "", [s.appSettings]);
   const blocked = s.activeSurfaceReviewLocked || s.pageEditLocked || (s.canvasInteractionBlocked && s.scopedCanvasDrawingAvailable !== true);
   const blockedReason = s.activeSurfaceReviewLocked
     ? bt("검수 잠금 상태에서는 그리기 옵션을 바꿀 수 없어요", "Drawing options are locked during review")
@@ -262,15 +264,15 @@ export function StudioDrawingQuickErgonomicsBar({
     setLocalZenFocus(next);
     syncStudioShellZenFocus(next);
     s.setCanvasOnlyMode?.(next);
-    pushCue("`", bt("캔버스만 보기", "Canvas only"), next ? bt("켬", "On") : bt("끔", "Off"));
-  }, [bt, pushCue, s, zenFocus]);
+    pushCue(keyOf("toggle-chrome"), bt("캔버스만 보기", "Canvas only"), next ? bt("켬", "On") : bt("끔", "Off"));
+  }, [bt, keyOf, pushCue, s, zenFocus]);
 
   const handleToggleHandedness = useCallback(() => {
     setHandedness((prev) => {
       const next = toggleDrawingHandedness(prev);
       syncStudioShellHandedness(next);
       pushCue(
-        "L",
+        "",
         bt("레일 방향", "Rail side"),
         next === "left" ? bt("왼손(우측)", "Left (Right rail)") : bt("오른손(좌측)", "Right (Left rail)"),
       );
@@ -280,21 +282,21 @@ export function StudioDrawingQuickErgonomicsBar({
 
   const resetZoomToActualPixel = useCallback(() => {
     if (zoomDisabled) return;
-    pushCue("0", bt("배율 맞춤", "Reset zoom"), "100%");
+    pushCue(keyOf("actual-size-view"), bt("배율 맞춤", "Reset zoom"), "100%");
     if (s.studioToolBeltContentHandlers?.setActualPixelView) {
       s.studioToolBeltContentHandlers.setActualPixelView();
       return;
     }
     s.setZoom(1);
-  }, [bt, pushCue, s, zoomDisabled]);
+  }, [bt, keyOf, pushCue, s, zoomDisabled]);
 
   // 퀵 휠 '화면 맞춤'은 원고 전체 보기다(예전에는 100%로 가는 오류가 있었다).
   const fitCanvas = useCallback(() => {
     if (zoomDisabled) return;
-    pushCue("0", bt("원고 전체 보기", "Fit draft"));
+    pushCue(keyOf("fit-view"), bt("원고 전체 보기", "Fit draft"));
     if (s.studioMenubarContentHandlers?.zoomToFit) s.studioMenubarContentHandlers.zoomToFit();
     else resetZoomToActualPixel();
-  }, [bt, pushCue, resetZoomToActualPixel, s, zoomDisabled]);
+  }, [bt, keyOf, pushCue, resetZoomToActualPixel, s, zoomDisabled]);
 
   const sessionRef = useRef(s);
   useEffect(() => { sessionRef.current = s; });
@@ -380,6 +382,7 @@ export function StudioDrawingQuickErgonomicsBar({
       auxCollapsed={auxCollapsed}
       onToggleAuxCollapsed={toggleOptions}
       zenFocus={zenFocus}
+      zenShortcut={keyOf("toggle-chrome")}
       onToggleZenFocus={handleToggleZenFocus}
       handedness={handedness}
       onToggleHandedness={handleToggleHandedness}

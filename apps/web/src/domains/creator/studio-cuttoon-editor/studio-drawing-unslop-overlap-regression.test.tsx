@@ -41,7 +41,7 @@ function createMinimalAppBarSession(): StudioCuttoonEditorViewSession {
     setSymmetryType: vi.fn(),
     canvasFlipH: false,
     studioOptionsBarsHandlers: {
-      flipCanvasHorizontal: vi.fn(),
+      toggleCanvasFlip: vi.fn(),
       openBrushStudio: vi.fn(),
     },
     studioBrushCatalogHandlers: {
@@ -236,6 +236,7 @@ describe("Wave 46A · 드로잉 1차 크롬 어려운 용어·장황한 설명 �
           auxCollapsed={false}
           onToggleAuxCollapsed={vi.fn()}
           zenFocus={false}
+          zenShortcut="`"
           onToggleZenFocus={vi.fn()}
           handedness="right"
           onToggleHandedness={vi.fn()}

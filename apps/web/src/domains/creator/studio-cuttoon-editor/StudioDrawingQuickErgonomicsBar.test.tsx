@@ -86,7 +86,7 @@ function createErgonomicsSession(
     proDrawPrefs: { sizeLocked: false },
     studioOptionsBarsHandlers: {
       toggleSizeLock: vi.fn(),
-      flipCanvasHorizontal: vi.fn(),
+      toggleCanvasFlip: vi.fn(),
       openBrushStudio: vi.fn(),
     },
     studioToolBeltContentHandlers: {
@@ -213,7 +213,7 @@ describe("StudioDrawingQuickErgonomicsBar", () => {
 
   it("크기 고정, 좌우 반전, 대칭 순환, 브러시 랩(아이콘 포함), 모바일 폭 가이드(690·720px), 100% 배율 복귀가 정확히 동작한다", () => {
     const toggleSizeLock = vi.fn();
-    const flipCanvasHorizontal = vi.fn();
+    const toggleCanvasFlip = vi.fn();
     const openBrushStudio = vi.fn();
     const setActualPixelView = vi.fn();
     const changeSymmetry = vi.fn();
@@ -235,8 +235,8 @@ describe("StudioDrawingQuickErgonomicsBar", () => {
         proDrawPrefs: { sizeLocked: true },
         studioOptionsBarsHandlers: {
           toggleSizeLock,
-          flipCanvasHorizontal: () => {
-            flipCanvasHorizontal();
+          toggleCanvasFlip: () => {
+            toggleCanvasFlip();
             setFlipH((prev) => !prev);
           },
           openBrushStudio,
@@ -269,7 +269,7 @@ describe("StudioDrawingQuickErgonomicsBar", () => {
     const flipBtn = screen.getByRole("button", { name: "좌우 반전" });
     expect(flipBtn.getAttribute("aria-pressed")).toBe("false");
     fireEvent.click(flipBtn);
-    expect(flipCanvasHorizontal).toHaveBeenCalledTimes(1);
+    expect(toggleCanvasFlip).toHaveBeenCalledTimes(1);
     expect(flipBtn.getAttribute("aria-pressed")).toBe("true");
 
     // 간격 복제 모드까지 켠 뒤 한 번 더 눌러야 대칭이 꺼진다.
@@ -464,7 +464,7 @@ describe("StudioDrawingQuickErgonomicsBar", () => {
 
   it("도형 스냅은 지역 값이 아니라 세션의 실제 상태(quickShapeActive)를 보이고 실제 처리기(toggleQuickShape)를 부른다", () => {
     const toggleQuickShape = vi.fn();
-    const handlers = { toggleSizeLock: vi.fn(), toggleQuickShape, flipCanvasHorizontal: vi.fn(), openBrushStudio: vi.fn() };
+    const handlers = { toggleSizeLock: vi.fn(), toggleQuickShape, toggleCanvasFlip: vi.fn(), openBrushStudio: vi.fn() };
     const { rerender } = render(<StudioDrawingQuickErgonomicsBar session={createErgonomicsSession({ quickShapeActive: false, studioOptionsBarsHandlers: handlers })} />);
     fireEvent.click(screen.getByRole("button", { name: /^옵션 · / }));
     const quickShapeBtn = screen.getByRole("button", { name: "도형 스냅" });
@@ -610,6 +610,7 @@ describe("StudioDrawingQuickErgonomicsBar", () => {
         auxCollapsed
         onToggleAuxCollapsed={vi.fn()}
         zenFocus={false}
+        zenShortcut="`"
         onToggleZenFocus={vi.fn()}
         handedness="right"
         onToggleHandedness={vi.fn()}
@@ -638,7 +639,7 @@ describe("StudioDrawingQuickErgonomicsBar", () => {
 
     it("`옵션`을 누르면 같은 토글이 팝오버로 뜨고 Esc로 닫으며 초점을 돌려준다", () => {
       const toggleQuickShape = vi.fn();
-      const session = createErgonomicsSession({ uiDensityMode: "simple", quickShapeActive: true, studioOptionsBarsHandlers: { toggleSizeLock: vi.fn(), toggleQuickShape, flipCanvasHorizontal: vi.fn(), openBrushStudio: vi.fn() } });
+      const session = createErgonomicsSession({ uiDensityMode: "simple", quickShapeActive: true, studioOptionsBarsHandlers: { toggleSizeLock: vi.fn(), toggleQuickShape, toggleCanvasFlip: vi.fn(), openBrushStudio: vi.fn() } });
       render(<StudioDrawingQuickErgonomicsBar session={session} />);
       const options = screen.getByRole("button", { name: /^옵션 · / });
       expect(options.getAttribute("aria-expanded")).toBe("false");
@@ -782,7 +783,7 @@ describe("StudioDrawingQuickErgonomicsBar", () => {
         uiDensityMode: "simple",
         setShowWebtoonGuides,
         quickShapeActive: true,
-        studioOptionsBarsHandlers: { toggleSizeLock: vi.fn(), toggleQuickShape, flipCanvasHorizontal: vi.fn(), openBrushStudio: vi.fn() },
+        studioOptionsBarsHandlers: { toggleSizeLock: vi.fn(), toggleQuickShape, toggleCanvasFlip: vi.fn(), openBrushStudio: vi.fn() },
         quickMenuSlots: [
           { index: 0, actionId: "cycle-stabilizer", labelKo: "손떨림 보정 바꾸기" },
           { index: 1, actionId: "toggle-quickshape", labelKo: "도형 스냅" },

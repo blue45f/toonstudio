@@ -193,11 +193,7 @@ export function StudioCanvasPreviewAndRhythmOverlay({
     } else session?.setZoom?.(1);
   };
 
-  const runFlipX = () => {
-    if (session?.studioOptionsBarsHandlers?.flipCanvasHorizontal) {
-      session.studioOptionsBarsHandlers.flipCanvasHorizontal();
-    } else session?.toggleCanvasFlipX?.();
-  };
+  const runFlipX = () => session?.studioOptionsBarsHandlers?.toggleCanvasFlip?.();
 
   const runIntentPreset = (preset: IntentContextPreset) => {
     if (preset.kind === "scroll-preview") {

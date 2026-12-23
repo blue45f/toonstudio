@@ -6,6 +6,7 @@ import { cn } from "@/shared/lib/utils";
 
 export interface StudioShortcutHudCue {
   readonly id: number | string;
+  /** 이 일을 하는 실제 키. 키가 없는 일이면 비워 둔다. */
   readonly keycap: string;
   readonly label: string;
   readonly value?: string;
@@ -109,9 +110,11 @@ export function StudioVisualShortcutHud({
             data-studio-shortcut-hud="true"
             className="pointer-events-none inline-flex items-center gap-2 rounded-[var(--atelier-radius-outer,14px)] border border-line-strong bg-panel/95 px-3 py-2 text-xs font-medium text-fg shadow-[var(--atelier-elevation-floating)] transition-opacity duration-150 motion-reduce:transition-none"
           >
-            <kbd className="inline-flex min-w-6 items-center justify-center rounded border border-line-strong bg-card px-1.5 py-0.5 font-mono text-xs font-semibold text-accent tabular-nums">
-              {visibleCue.keycap}
-            </kbd>
+            {visibleCue.keycap ? (
+              <kbd className="inline-flex min-w-6 items-center justify-center rounded border border-line-strong bg-card px-1.5 py-0.5 font-mono text-xs font-semibold text-accent tabular-nums">
+                {visibleCue.keycap}
+              </kbd>
+            ) : null}
             <span className="font-semibold text-fg">{visibleCue.label}</span>
             {visibleCue.value ? (
               <span className="text-fg-2 tabular-nums">{visibleCue.value}</span>

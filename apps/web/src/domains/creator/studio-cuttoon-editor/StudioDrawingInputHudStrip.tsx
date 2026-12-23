@@ -8,6 +8,7 @@ import {
   useStudioDrawingPreviewContext,
   type StudioCanvasPreviewOverlaySession,
 } from "./studio-drawing-preview-context";
+import { drawingCommandShortcut } from "./studio-drawing-command-shortcut";
 import { resolveNextSymmetryMode, type StudioDrawingHandedness } from "./studio-drawing-ergonomics-presets";
 import type { StudioDrawingErgonomicsSession } from "./StudioDrawingQuickErgonomicsBar";
 
@@ -119,6 +120,8 @@ export interface StudioDrawingInputHudStripProps {
   readonly onToggleAuxCollapsed: (trigger: HTMLElement) => void;
   readonly zenFocus: boolean;
   readonly onToggleZenFocus: () => void;
+  /** «캔버스만 보기»의 실제 키. 작가가 비워 두었으면 빈 글자다. */
+  readonly zenShortcut: string;
   readonly handedness: StudioDrawingHandedness;
   readonly onToggleHandedness: () => void;
   readonly tool: string;
@@ -140,6 +143,7 @@ export function StudioDrawingInputHudStrip({
   auxCollapsed,
   onToggleAuxCollapsed,
   zenFocus,
+  zenShortcut,
   onToggleZenFocus,
   handedness,
   onToggleHandedness,
@@ -272,7 +276,7 @@ export function StudioDrawingInputHudStrip({
             : bt("캔버스만 보기 켜기", "Canvas only · Turn on")
         }
         data-tooltip={bt("캔버스만 보기", "Canvas only")}
-        data-tooltip-shortcut="`"
+        data-tooltip-shortcut={zenShortcut || undefined}
         data-tooltip-description={zenFocus ? bt("도구를 다시 보여요.", "Shows the tools again.") : bt("도구를 숨기고 원고만 크게 봐요.", "Hides the tools to show only the draft.")}
       >
         {zenFocus ? <Minimize2 size={16} aria-hidden /> : <Maximize2 size={16} aria-hidden />}
@@ -330,7 +334,7 @@ export function StudioDrawingInputHudStrip({
 
 export interface StudioDrawingAuxGuideChipsProps {
   readonly session: Pick<StudioDrawingErgonomicsSession,
-    | "studioOptionsBarsHandlers" | "proDrawPrefs" | "canvasFlipH" | "toggleCanvasFlipX" | "symmetryType" | "changeStudioSymmetryType"
+    | "studioOptionsBarsHandlers" | "proDrawPrefs" | "canvasFlipH" | "appSettings" | "symmetryType" | "changeStudioSymmetryType"
     | "setPerspectiveRulerActive" | "perspectiveRulerActive" | "vanishingPoints" | "showWebtoonGuides" | "setShowWebtoonGuides">;
   readonly blocked: boolean;
   readonly blockedReason?: string;
@@ -401,15 +405,9 @@ export function StudioDrawingAuxGuideChips({
     className="studio-drawing-ergonomics-chip"
     aria-pressed={Boolean(s.canvasFlipH)}
     data-studio-aux-control="true" data-studio-compact-icon-chip="true"
-    onClick={() => {
-      if (s.studioOptionsBarsHandlers?.flipCanvasHorizontal) {
-        s.studioOptionsBarsHandlers.flipCanvasHorizontal();
-        return;
-      }
-      s.toggleCanvasFlipX?.();
-    }}
+    onClick={() => s.studioOptionsBarsHandlers?.toggleCanvasFlip?.()}
     data-tooltip={bt("좌우 반전", "Flip view")}
-    data-tooltip-shortcut="H"
+    data-tooltip-shortcut={drawingCommandShortcut(s.appSettings, "flip-canvas", "").display}
     data-tooltip-description={bt("데생 균형을 보려고 화면만 뒤집어요.", "Flips only the view to check balance.")}
   >
     <FlipHorizontal2 size={17} aria-hidden />
