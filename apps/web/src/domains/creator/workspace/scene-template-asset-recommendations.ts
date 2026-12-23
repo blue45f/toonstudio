@@ -68,6 +68,8 @@ const TEMPLATE_BACKGROUND_IDS: Readonly<Record<string, readonly string[]>> = Obj
   "narrative-scroll-reveal": ["polyhaven-background-wide-street-01", "polyhaven-background-large-corridor"],
   "narrative-episode-recap": ["webtoon-drama-boardroom", "webtoon-romance-carnival", "webtoon-action-ruined-city"],
   "narrative-episode-end": ["polyhaven-background-rooftop-night", "polyhaven-background-venice-sunset"],
+  "webtoon-vertical-standard-4cut": ["polyhaven-background-wide-street-01", "polyhaven-background-large-corridor"],
+  "rofan-climax-splash-cut": ["polyhaven-background-ballroom", "webtoon-fantasy-dragon-peak"],
 });
 
 const EMPTY_BACKGROUND_IDS: readonly string[] = Object.freeze([]);
