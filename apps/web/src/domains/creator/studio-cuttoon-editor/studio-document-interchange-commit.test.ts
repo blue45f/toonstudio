@@ -184,7 +184,7 @@ describe("CLIP 원고 적용과 프로젝트 저장 한도", () => {
         fileName: "artwork.clip", sourceWidth: 1_080, sourceHeight: 1_080,
         canvasWidth: 1_080, canvasHeight: 1_080, paper, elements, groups: [], skipped: [],
         summary: { layers: 2, converted: elements.length, skipped: 0, raster: 0, vector: 2, text: 0, adjustment: 0, fill: 0, frame: 0 },
-        codecWarnings: [], codecUnsupported: [], originalFile: new File([], "artwork.clip"), lossPreview: preview,
+        hasReducedPictures: false, codecNotices: [], originalFile: new File([], "artwork.clip"), lossPreview: preview,
       },
     };
   }

@@ -104,8 +104,8 @@ export async function inspectStudioDocumentInterchangeArchive(
   }
 
   if (options.extension === ".clip") {
-    const { importStudioClip } = await import("../workspace/clip-interchange");
-    const result = await importStudioClip(file, {
+    const { importStudioClipToFit } = await import("../workspace/clip-interchange");
+    const result = await importStudioClipToFit(file, {
       signal: options.signal,
       canvasWidth: options.canvasWidth,
       createId: options.createId,
@@ -115,7 +115,7 @@ export async function inspectStudioDocumentInterchangeArchive(
       pending: { kind: "clip", fileName: file.name, result, preview: result.lossPreview },
       choice: options.canAddPage ? "new-page" : "current-page",
       status: {
-        tone: result.skipped.length > 0 || result.codecUnsupported.length > 0 ? "warn" : "good",
+        tone: result.skipped.length > 0 || result.codecNotices.some(({ isUnsupported }) => isUnsupported) ? "warn" : "good",
         text: `CLIP 레이어 ${result.summary.layers}개를 검증했어요. 적용 전 손실과 배치 방식을 확인해 주세요.`,
       },
     };

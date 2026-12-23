@@ -2,15 +2,18 @@
  * `.clip` 가져오기 진입점 테스트. 코덱·인코더를 스텁으로 바꿔 픽셀 싱크 수집,
  * 변환 연결, 손실 미리보기 구성을 고정한다. 실제 .clip 파일 검증은 Mac 수동 단계다.
  */
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type {
   ClipDocumentImportResult,
   ClipLayer,
   ClipPixelDelivery,
 } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-document-types";
 import {
+  clipPictureShare,
   createStudioClipImportLossPreview,
+  encodeClipRgbaToDataUrl,
   importStudioClipBytes,
+  importStudioClipToFit,
 } from "./clip-interchange";
 import type { DrawEl } from "../studio-element-model";
 import type { StudioClipConvertResult } from "./clip-convert";
@@ -71,9 +74,11 @@ describe("importStudioClipBytes", () => {
     expect(result.summary).toMatchObject({ layers: 2, raster: 1 });
     expect(result.lossPreview.format).toBe("clip");
     expect(result.lossPreview.fileName).toBe("작업.clip");
-    expect(result.codecWarnings).toEqual(["해상도가 없어 72dpi로 읽었어요."]);
     // 코덱이 해석하지 않기로 한 것(레이어 효과)은 변환기가 따로 알리므로 빠진다.
-    expect(result.codecUnsupported).toEqual(["종류를 알 수 없는 레이어예요."]);
+    expect(result.codecNotices).toEqual([
+      { code: "clip-canvas-resolution-default", message: "해상도가 없어 72dpi로 읽었어요.", count: 1, isUnsupported: false },
+      { code: "clip-layer-kind-unknown", message: "종류를 알 수 없는 레이어예요.", count: 1, isUnsupported: true },
+    ]);
   });
 
   it("코덱 오류를 가져오기 오류로 바꿔 던진다", async () => {
@@ -87,6 +92,112 @@ describe("importStudioClipBytes", () => {
         throw new Error("CSFCHUNK가 아니에요");
       },
     })).rejects.toThrow(".clip 파일을 읽지 못했어요");
+  });
+});
+
+describe("그림 줄이기", () => {
+  it("페이지에 두는 화소 수를 넘는 그림만 줄이고, 조금 넘는 것은 그대로 둔다", () => {
+    expect(clipPictureShare(0.125, 2)).toBe(0.25);
+    expect(clipPictureShare(0.125, 1)).toBe(0.125);
+    expect([0.35, 0.34].map((pixel) => clipPictureShare(pixel, 2))).toEqual([1, 0.68]);
+    expect([clipPictureShare(3, 2), clipPictureShare(0, 2), clipPictureShare(0.1, undefined), clipPictureShare(undefined, 2)]).toEqual([1, 1, 1, 1]);
+  });
+
+  it("원본의 화소를 담은 그림에만 비율을 넘기고, 줄였는지 알린다", async () => {
+    const shares = async (maxPictureDensity: number | undefined): Promise<readonly [readonly number[], boolean, number]> => {
+      const seen: number[] = [];
+      const base = stubDocument([rasterLayer(0)]);
+      const result = await importStudioClipBytes(new Uint8Array([1]), "작업.clip", {
+        canvasWidth: 100, createId: () => "id-1", maxEmbeddedBytes: 1024, originalFile: { name: "작업.clip" } as File,
+        ...(maxPictureDensity === undefined ? {} : { maxPictureDensity }),
+        encodeRgba: async (_rgba, _width, _height, share) => { seen.push(share); return "data:"; },
+        readClipDocument: async (_bytes, options) => {
+          await options.pixelSink({ index: 0, id: 1, target: "pixels", extent: { x: 0, y: 0, width: 4, height: 4 }, data: new Uint8Array(64).fill(200) });
+          return { ...base, canvas: { ...base.canvas, width: 1000, height: 800 } };
+        },
+      });
+      return [seen, result.hasReducedPictures, result.lossPreview.constraints!.filter(({ category }) => category === "resolution").length];
+    };
+    expect(await shares(undefined)).toEqual([[1], false, 0]);
+    expect(await shares(2)).toEqual([[0.2], true, 1]);
+    expect(await shares(8)).toEqual([[1], false, 0]);
+  });
+
+  it("그림이 이 기기의 한도를 넘으면 들어갈 때까지 줄여서 다시 바꾼다", async () => {
+    // 원본은 페이지 1px에 10화소다. 그림은 줄인 비율만큼 작아진다.
+    const fit = async (maxEmbeddedBytes: number) => {
+      const shares: number[] = [];
+      const base = stubDocument([rasterLayer(0)]);
+      const { elements, hasReducedPictures, lossPreview } = await importStudioClipToFit({ name: "작업.clip", arrayBuffer: async () => new ArrayBuffer(1) } as File, {
+        canvasWidth: 100, createId: () => "id-1", maxEmbeddedBytes,
+        encodeRgba: async (_rgba, _width, _height, share) => { shares.push(Math.round(share * 100) / 100); return "x".repeat(Math.round(share * 1000)); },
+        readClipDocument: async (_bytes, options) => {
+          await options.pixelSink({ index: 0, id: 1, target: "pixels", extent: { x: 0, y: 0, width: 4, height: 4 }, data: new Uint8Array(64).fill(200) });
+          return { ...base, canvas: { ...base.canvas, width: 1000, height: 800 } };
+        },
+      });
+      const about = lossPreview.constraints!.filter(({ category, gate }) => category === "resolution" || gate === "blocking").map(({ severity, gate, message }) => [severity ?? gate, message]);
+      return { shares, hasReducedPictures, about, elements: elements.length };
+    };
+    expect(await fit(1000)).toEqual({ shares: [1], hasReducedPictures: false, about: [], elements: 1 });
+    expect(await fit(999)).toEqual({ shares: [1, 0.2], hasReducedPictures: true, about: [["warning", "원본 크기로는 이 기기의 포함 한도를 넘어서 큰 그림을 페이지 크기의 2배로 줄였어요."]], elements: 1 });
+    expect((await fit(150)).shares).toEqual([1, 0.2, 0.15]);
+    expect((await fit(100)).shares).toEqual([1, 0.2, 0.15, 0.1]);
+    expect(await fit(99)).toMatchObject({ shares: [1, 0.2, 0.15, 0.1], about: [["warning", expect.stringContaining("큰 그림을 페이지 크기로 줄였어요.")], ["blocking", expect.stringContaining("검증된 이미지")]] });
+  });
+
+  describe("encodeClipRgbaToDataUrl", () => {
+    afterEach(() => { vi.unstubAllGlobals(); });
+
+    interface FakeCanvas { width: number; height: number; readonly drawn: unknown[][]; readonly smoothing: { quality: string } }
+    /** 이보다 넓은 캔버스는 그리는 문맥을 주지 않는다. */
+    const MAX_FAKE_SIDE = 1000;
+    function fakeCanvases(): FakeCanvas[] {
+      const made: FakeCanvas[] = [];
+      vi.stubGlobal("ImageData", class { constructor(readonly data: Uint8ClampedArray, readonly width: number, readonly height: number) {} });
+      vi.stubGlobal("document", {
+        createElement: (tag: string) => {
+          if (tag !== "canvas") throw new Error(`알 수 없는 요소 ${tag}`);
+          const canvas: FakeCanvas & Record<string, unknown> = {
+            width: 0, height: 0, drawn: [], smoothing: { quality: "low" },
+            getContext: (kind: string) => kind !== "2d" || canvas.width > MAX_FAKE_SIDE ? null : ({
+              putImageData: (image: { readonly width: number }) => { canvas.drawn.push(["put", image.width]); },
+              drawImage: (source: FakeCanvas, ...box: number[]) => { canvas.drawn.push(["draw", source.width, ...box]); },
+              set imageSmoothingQuality(value: string) { canvas.smoothing.quality = value; },
+            }),
+            toDataURL: () => `data:${canvas.width}x${canvas.height}`,
+          };
+          made.push(canvas);
+          return canvas;
+        },
+      });
+      return made;
+    }
+
+    it("그대로 담거나, 비율만큼 줄여 담고 큰 캔버스를 비운다", async () => {
+      const made = fakeCanvases();
+      const rgba = new Uint8Array(10 * 6 * 4);
+      expect(await encodeClipRgbaToDataUrl(rgba, 10, 6)).toBe("data:10x6");
+      expect(made).toHaveLength(1);
+      expect(await encodeClipRgbaToDataUrl(rgba, 10, 6, undefined, 0.25)).toBe("data:3x2");
+      expect(made[2]).toMatchObject({ drawn: [["draw", 10, 0, 0, 3, 2]], smoothing: { quality: "high" } });
+      expect(made[1]).toMatchObject({ width: 0, height: 0, drawn: [["put", 10]] });
+      expect(await encodeClipRgbaToDataUrl(rgba, 10, 6, undefined, 0.01)).toBe("data:1x1");
+      await expect(encodeClipRgbaToDataUrl(new Uint8Array(1001 * 4), 1001, 1)).rejects.toMatchObject({ code: "decode", message: "캔버스 2D 컨텍스트를 만들지 못했어요." });
+    });
+
+    it("따로 정하지 않으면 캔버스로 줄여서 담는다", async () => {
+      fakeCanvases();
+      const base = stubDocument([rasterLayer(0)]);
+      const { elements } = await importStudioClipBytes(new Uint8Array([1]), "작업.clip", {
+        canvasWidth: 100, createId: () => "id-1", maxEmbeddedBytes: 1024, originalFile: { name: "작업.clip" } as File, maxPictureDensity: 5,
+        readClipDocument: async (_bytes, options) => {
+          await options.pixelSink({ index: 0, id: 1, target: "pixels", extent: { x: 0, y: 0, width: 40, height: 20 }, data: new Uint8Array(3200).fill(200) });
+          return { ...base, canvas: { ...base.canvas, width: 1000, height: 800 } };
+        },
+      });
+      expect(elements).toMatchObject([{ type: "image", src: "data:20x10", width: 4, height: 2 }]);
+    });
   });
 });
 
@@ -124,6 +235,18 @@ describe("createStudioClipImportLossPreview", () => {
       ["editability", "warning", "획을 잘랐어요. · 선 1, 선 2, 선 3 등 4개"],
       ["editability", "warning", "마스크를 나눴어요. · 바탕"],
       ["editability", "warning", "묶었어요. · 가, 나, 다"],
+    ]);
+  });
+
+  it("같은 코드의 진단은 처음 글과 건수로 묶는다", () => {
+    const base = stubDocument([rasterLayer(0)]);
+    const [warning] = base.warnings;
+    const document = { ...base, warnings: [warning!, { ...warning!, message: "둘째 글" }, { ...warning!, message: "셋째 글" }] };
+    const converted = { paper: null, elements: [], skipped: [], summary: { layers: 1, converted: 0, skipped: 0, raster: 0, vector: 0, text: 0, adjustment: 0, fill: 0, frame: 0 } };
+    const { constraints } = createStudioClipImportLossPreview("작업.clip", document, converted, { canvasWidth: 100, maxEmbeddedBytes: 1024 });
+    expect(constraints?.slice(0, 2).map(({ message, severity }) => [severity, message])).toEqual([
+      ["notice", "해상도가 없어 72dpi로 읽었어요. · 같은 유형 3건"],
+      ["warning", "종류를 알 수 없는 레이어예요."],
     ]);
   });
 
