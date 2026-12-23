@@ -13,9 +13,10 @@ import { requestAuthModalOpen } from "@/shared/lib/auth-modal-intent";
 import { PlazaPersonGlyph } from "./PlazaPersonGlyph";
 import { PlazaRolePicker } from "./PlazaRolePicker";
 import { PlazaAvatarFigure } from "./avatar/PlazaAvatarFigure";
-import { PlazaCastPortrait } from "./avatar/PlazaCastPortrait";
 import { PLAZA_AVATAR_ARCHETYPES, resolveArchetypeForRole } from "./avatar/plaza-avatar-catalog";
 import { TOOL_ORDER, availabilityCopyKey, legendCopyKey, usePlazaCopy } from "./plaza-copy";
+import { zoneOfRole } from "./plaza-guild-icons";
+import { PLAZA_ZONE_ROOM_ART } from "./plaza-room-art-catalog";
 import type {
   ExtendedWebtoonRoleCode,
   PlazaActor,
@@ -168,6 +169,8 @@ function PresenceDialog({
     offline: pc("err.offline"),
   };
   const filled = primaryId === "presence-submit";
+  const previewZone = roleCode ? zoneOfRole(roleCode) : (initialZone ?? "character-art");
+  const previewArt = PLAZA_ZONE_ROOM_ART[previewZone];
 
   return (
     <div className="fixed inset-0 z-50 flex items-end md:absolute md:inset-auto md:inset-y-0 md:right-0 md:w-[min(380px,100%)] md:items-stretch" data-testid="plaza-presence-sheet">
@@ -203,33 +206,45 @@ function PresenceDialog({
           </div>
         ) : (
           <div className="flex flex-col gap-5 px-4 py-4">
-            <div className="flex items-center gap-3 rounded-lg border border-line bg-canvas p-3" data-plaza-self-preview="">
+            <div
+              className="relative overflow-hidden rounded-xl border border-line bg-canvas"
+              data-plaza-self-preview=""
+            >
               {hasStudioCustomizer ? (
-                <div className="flex shrink-0 items-center gap-1.5">
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 bg-cover bg-center opacity-25 [forced-colors:hidden]"
+                  style={{ backgroundImage: `url('${previewArt.src}')` }}
+                />
+              ) : null}
+              <div className="relative flex items-center gap-3 bg-panel/85 p-3">
+                {hasStudioCustomizer ? (
                   <PlazaAvatarFigure
                     archetypeId={selectedArchetype}
                     availability={availability}
                     kind="me"
-                    size={48}
+                    size={54}
                   />
-                  <PlazaCastPortrait archetypeId={selectedArchetype} size={44} />
-                </div>
-              ) : (
-                <PlazaPersonGlyph roleCode={roleCode} availability={availability} size={28} />
-              )}
-              <div className="flex min-w-0 flex-1 flex-col text-sm">
-                <span className="truncate font-semibold text-fg" data-user-content="">{name}</span>
-                {signDraft.trim() ? (
-                  <span className="truncate text-xs font-medium text-accent" data-user-content="">
-                    {signDraft.trim()}
+                ) : (
+                  <PlazaPersonGlyph roleCode={roleCode} availability={availability} size={28} />
+                )}
+                <div className="flex min-w-0 flex-1 flex-col gap-0.5 text-sm">
+                  <span className="truncate font-semibold text-fg" data-user-content="">{name}</span>
+                  {signDraft.trim() ? (
+                    <span
+                      className="inline-flex max-w-full truncate rounded-md border border-accent/40 bg-accent-soft px-2 py-0.5 text-xs font-medium text-fg"
+                      data-user-content=""
+                    >
+                      {signDraft.trim()}
+                    </span>
+                  ) : null}
+                  <span className="text-xs text-fg-2 [word-break:keep-all]">
+                    {[roleCode ? roleLabel(roleCode) : null, pc(availabilityCopyKey(availability)), tools.map(toolLabel).join(", ") || null,
+                      rate >= PLAZA_SELF_MIN_RATE ? pc("card.rate", { amount: krw(rate) }) : null]
+                      .filter(Boolean)
+                      .join(" · ")}
                   </span>
-                ) : null}
-                <span className="text-xs text-fg-2 [word-break:keep-all]">
-                  {[roleCode ? roleLabel(roleCode) : null, pc(availabilityCopyKey(availability)), tools.map(toolLabel).join(", ") || null,
-                    rate >= PLAZA_SELF_MIN_RATE ? pc("card.rate", { amount: krw(rate) }) : null]
-                    .filter(Boolean)
-                    .join(" · ")}
-                </span>
+                </div>
               </div>
             </div>
 

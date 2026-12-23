@@ -12,7 +12,7 @@ import { PlazaDayBand } from "./PlazaDayBand";
 import { PlazaFitMeter } from "./PlazaFitMeter";
 import { PlazaPersonGlyph } from "./PlazaPersonGlyph";
 import { PlazaAvatarFigure } from "./avatar/PlazaAvatarFigure";
-import { PlazaCastPortrait } from "./avatar/PlazaCastPortrait";
+import { PLAZA_CAST_WORK_URL } from "./avatar/plaza-cast-sprites";
 import { resolveArchetypeForRole } from "./avatar/plaza-avatar-catalog";
 import { availabilityCopyKey, reasonCopyKey, usePlazaCopy, worstCopyKey } from "./plaza-copy";
 import { pickRowReasons, showsTrust } from "./plaza-people-model";
@@ -66,7 +66,7 @@ export function PlazaCandidateRow({
   onAssign,
   nowMs,
 }: PlazaCandidateRowProps) {
-  const { pc, krw, roleLabel } = usePlazaCopy();
+  const { pc, krw, roleLabel, toolLabel } = usePlazaCopy();
   const detailsId = useId();
   const isExample = person.provenance === "example";
   const isStudio = visualMode === "studio";
@@ -164,11 +164,28 @@ export function PlazaCandidateRow({
         {expanded ? (
           <>
             {isStudio ? (
-              <div className="flex items-center gap-2.5">
-                <PlazaCastPortrait archetypeId={archetypeId} size={44} />
-                <span className="text-xs text-fg-2 [word-break:keep-all]">
-                  {roleLabel(person.roleCode)} · {status}
-                </span>
+              <div className="flex items-center gap-2.5 rounded-lg border border-line bg-canvas p-2">
+                <span
+                  aria-hidden="true"
+                  className="size-12 shrink-0 rounded-md border border-line bg-panel bg-contain bg-bottom bg-no-repeat [forced-colors:hidden]"
+                  style={{ backgroundImage: `url('${PLAZA_CAST_WORK_URL[archetypeId]}')` }}
+                />
+                {person.tools.length > 0 ? (
+                  <div className="flex flex-wrap items-center gap-1" data-plaza-candidate-tools="">
+                    {person.tools.map((tool) => (
+                      <span
+                        key={tool}
+                        className="rounded-md border border-line bg-panel px-1.5 py-0.5 text-[11px] font-medium text-fg-2"
+                      >
+                        {toolLabel(tool)}
+                      </span>
+                    ))}
+                  </div>
+                ) : (
+                  <span className="text-xs text-fg-2 [word-break:keep-all]">
+                    {roleLabel(person.roleCode)} · {status}
+                  </span>
+                )}
               </div>
             ) : null}
             {person.utcOffsetHours !== undefined ? <PlazaDayBand utcOffsetHours={person.utcOffsetHours} example={isExample} /> : null}

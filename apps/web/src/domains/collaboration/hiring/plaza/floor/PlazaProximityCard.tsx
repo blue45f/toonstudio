@@ -10,7 +10,6 @@ import type { ReactNode } from "react";
 import { PlazaFitMeter } from "../PlazaFitMeter";
 import { PlazaPersonGlyph } from "../PlazaPersonGlyph";
 import { PlazaAvatarFigure } from "../avatar/PlazaAvatarFigure";
-import { PlazaCastPortrait } from "../avatar/PlazaCastPortrait";
 import { resolveArchetypeForRole } from "../avatar/plaza-avatar-catalog";
 import { availabilityCopyKey, gateReasonCopyKey, usePlazaCopy, writeErrorCopyKey } from "../plaza-copy";
 import { PLAZA_ZONE_ROOM_ART } from "../plaza-room-art-catalog";
@@ -118,7 +117,7 @@ export interface PersonCardProps {
 }
 
 export function PlazaPersonCard(props: PersonCardProps) {
-  const { pc, krw, roleShort } = usePlazaCopy();
+  const { pc, krw, roleShort, toolLabel } = usePlazaCopy();
   const { person, gate, confirmOpen, visualMode = "blueprint", bubbleText = null, emoteId = null } = props;
   const [phase, setPhase] = useState<"idle" | "sending" | "slow" | "failed">("idle");
   const [error, setError] = useState<PlazaWriteError | null>(null);
@@ -165,7 +164,7 @@ export function PlazaPersonCard(props: PersonCardProps) {
             facing={person.facing ?? "down"}
             emoteId={emoteId ?? person.emoteId ?? null}
             kind={example ? "example" : "person"}
-            size={40}
+            size={46}
           />
         ) : (
           <PlazaPersonGlyph roleCode={person.roleCode} availability={person.availability} freshness={person.freshness} kind={example ? "example" : "person"} size={28} />
@@ -183,8 +182,19 @@ export function PlazaPersonCard(props: PersonCardProps) {
             </p>
           ) : null}
         </div>
-        {isStudio ? <PlazaCastPortrait archetypeId={archetypeId} size={36} /> : null}
       </div>
+      {person.tools.length > 0 ? (
+        <div className="flex flex-wrap items-center gap-1" data-plaza-person-tools="">
+          {person.tools.slice(0, 3).map((tool) => (
+            <span
+              key={tool}
+              className="rounded-md border border-line bg-canvas px-1.5 py-0.5 text-[11px] font-medium text-fg-2"
+            >
+              {toolLabel(tool)}
+            </span>
+          ))}
+        </div>
+      ) : null}
       {bubbleText ? (
         <p className="w-full truncate rounded-lg border border-accent/50 bg-accent-soft px-2 py-1 text-xs font-medium text-fg" data-user-content="true">
           {bubbleText}

@@ -32,7 +32,7 @@ const LIGHTING_ITEMS = [
 
 const FOCUS =
   "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)]";
-const PILL = `inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium whitespace-nowrap transition-colors duration-150 motion-reduce:transition-none [word-break:keep-all] ${FOCUS}`;
+const PILL = `inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg border px-2 text-xs font-medium whitespace-nowrap transition-colors duration-150 motion-reduce:transition-none [word-break:keep-all] ${FOCUS}`;
 
 export const PlazaStageTopBar = memo(function PlazaStageTopBar({
   visualMode,
@@ -84,7 +84,7 @@ export const PlazaStageTopBar = memo(function PlazaStageTopBar({
         role="group"
         aria-label={pc("topbar.region")}
         data-testid="plaza-stage-topbar"
-        className="flex items-center gap-2 overflow-x-auto border-b border-line bg-panel px-2 py-1.5 [scrollbar-width:none]"
+        className="flex items-center gap-1.5 overflow-x-auto border-b border-line bg-panel px-2 py-1.5 [scrollbar-width:none]"
       >
         {/* 보기 전환: 캐릭터 무대 / 원고 도면 */}
         <div role="group" aria-label={pc("hud.view")} className="inline-flex shrink-0 items-center gap-1">
@@ -181,6 +181,7 @@ export const PlazaStageTopBar = memo(function PlazaStageTopBar({
                     type="button"
                     data-testid={`plaza-topbar-lighting-${id}`}
                     aria-pressed={active}
+                    title={pc(copyKey)}
                     onClick={() => onChangeLighting(id)}
                     className={`${PILL} ${
                       active
@@ -189,8 +190,8 @@ export const PlazaStageTopBar = memo(function PlazaStageTopBar({
                     }`}
                   >
                     <Icon size={14} strokeWidth={1.6} aria-hidden="true" className="shrink-0" />
-                    <span className="hidden xl:inline">{pc(copyKey)}</span>
-                    <span className="sr-only xl:hidden">{pc(copyKey)}</span>
+                    <span className="hidden 2xl:inline">{pc(copyKey)}</span>
+                    <span className="sr-only 2xl:hidden">{pc(copyKey)}</span>
                   </button>
                 );
               })}
