@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { DEFAULT_SHAPE_PARAMS } from "../brush/studio-stroke-shapes";
+import { DEFAULT_PATTERN_SPEC } from "../workspace/pattern-fill";
 
 import { createStudioSkiaDocumentHitIndex } from "./studio-skia-document-hit-index";
 
@@ -59,17 +60,22 @@ describe("retained Skia document hit index", () => {
 
   it.each<readonly [string, Partial<DrawEl>, readonly [number, number], readonly [number, number]]>([
     ["사각형", { kind: "rect" }, [90, 20], [200, 50]],
-    ["모서리가 둥근 사각형", { kind: "rect", shapeParams: { ...DEFAULT_SHAPE_PARAMS, cornerRadius: 40 } }, [60, 15], [0, 0]],
+    ["모서리가 둥근 사각형", { kind: "rect", shapeParams: { ...DEFAULT_SHAPE_PARAMS, cornerRadius: 40 } }, [60, 15], [5, 5]],
     ["타원", { kind: "ellipse" }, [70, 15], [97, 3]],
     ["삼각형", { kind: "triangle" }, [50, 40], [20, 20]],
-    ["다각형", { kind: "polygon", shapeParams: { ...DEFAULT_SHAPE_PARAMS, polygonSides: 6 } }, [70, 30], [3, 97]],
+    ["마름모", { kind: "polygon", shapeParams: { ...DEFAULT_SHAPE_PARAMS, polygonSides: 4 } }, [70, 30], [20, 20]],
     ["별", { kind: "star" }, [50, 30], [20, 20]],
   ])("%s은 칠했으면 안쪽을, 칠하지 않았으면 보이는 선만 잡는다", (_name, shape, inside, outside) => {
     const runtime = createStudioSkiaDocumentHitIndex();
     const base = { ...(stroke("shape", [0, 0, 100, 100]) as DrawEl), strokeWidth: 1, ...shape } as DrawEl;
     // 배율이 8이면 1px 안까지만 선으로 친다.
     const hits = (extra: Partial<DrawEl>, [x, y]: readonly [number, number]) => { runtime.sync([{ ...base, ...extra } as El]); return runtime.resolve({ x, y }, 8)?.id === "shape"; };
-    for (const paint of [{ fill: "#ff0000" }, { gradient: { type: "linear" as const, angleDeg: 0, stops: [] } }]) {
+    const paints: readonly Partial<DrawEl>[] = [
+      { fill: "#ff0000" },
+      { gradient: { type: "linear", angleDeg: 0, stops: [] } },
+      { pattern: DEFAULT_PATTERN_SPEC },
+    ];
+    for (const paint of paints) {
       expect(hits(paint, inside)).toBe(true);
       expect(hits(paint, outside)).toBe(false);
     }
@@ -77,6 +83,14 @@ describe("retained Skia document hit index", () => {
     // 칠하지 않은 도형의 대각선은 빈 곳이다.
     expect(hits({}, [50, 50])).toBe(false);
     expect(hits({}, [50, 0])).toBe(true);
+    runtime.dispose();
+  });
+
+  it("손으로 그린 획은 채우는 색이 적혀 있어도 선만 잡는다", () => {
+    const runtime = createStudioSkiaDocumentHitIndex();
+    runtime.sync([{ ...(stroke("corner", [0, 0, 100, 0, 100, 100]) as DrawEl), fill: "#ff0000" } as El]);
+    expect(runtime.resolve({ x: 80, y: 0 }, 8)?.id).toBe("corner");
+    expect(runtime.resolve({ x: 80, y: 20 }, 8)).toBeNull();
     runtime.dispose();
   });
 

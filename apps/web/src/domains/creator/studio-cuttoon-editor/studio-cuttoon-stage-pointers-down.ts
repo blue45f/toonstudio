@@ -73,7 +73,7 @@ export function bindStudioCuttoonStagePointersDown(
     }
     const stagePointerEvent = e.evt as PointerEvent;
     // 선택 상자를 그리던 손가락에 손가락이 더해지면 화면을 키우거나 옮기려는 것이다. 선택 상자가 제스처를 쥐고 있으면 막히므로 접는다.
-    if (marqueeStartRef.current && stagePointerEvent.pointerType === "touch" && !stagePointerEvent.isPrimary) {
+    if (marqueeStartRef.current && stagePointerEvent.isPrimary === false) {
       marqueeStartRef.current = null;
       clearMarqueePreview();
       return;

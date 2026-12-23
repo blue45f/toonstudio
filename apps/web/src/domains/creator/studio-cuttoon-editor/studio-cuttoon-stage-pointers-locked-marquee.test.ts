@@ -91,6 +91,8 @@ function openCanvas(elements: El[], groups: LayerGroup[] = [], host: Record<stri
   };
   return {
     marqueeStartRef,
+    /** 그리고 있는 선택 상자. */
+    preview: () => pendingMarqueeRectRef.current,
     select: apply,
     /** 지금 고른 요소의 ID. */
     selected: (): readonly string[] => (selection.marqueeIds.length > 0 ? selection.marqueeIds : selection.selectedId === null ? [] : [selection.selectedId]),
@@ -160,8 +162,11 @@ describe("잠긴 요소 위에서 끌어 고르기", () => {
     expect(canvas.selected()).toEqual(["backdrop", "a"]);
   });
 
-  it("숨긴 요소와 다른 잠긴 요소도 고르지 않는다", () => {
-    const canvas = openCanvas([LOCKED, box("a", 40, 40), box("hidden", 60, 40, { hidden: true }), box("fixed", 90, 40, { locked: true })]);
+  it("숨긴 요소, 잠긴 요소, 잠근 폴더의 요소는 고르지 않는다", () => {
+    const canvas = openCanvas(
+      [LOCKED, box("a", 40, 40), box("hidden", 60, 40, { hidden: true }), box("fixed", 90, 40, { locked: true }), box("sealed", 90, 65, { groupId: "folder" })],
+      [{ id: "folder", name: "잠근 폴더", locked: true }],
+    );
     canvas.drag(OUTSIDE, INSIDE);
     expect(canvas.selected()).toEqual(["a"]);
   });
@@ -181,12 +186,21 @@ describe("빈 곳에서 시작한 선택 상자에 둘째 손가락이 더해지
     const canvas = openCanvas(EMPTY);
     canvas.press(OUTSIDE, FINGER);
     canvas.move(INSIDE, FINGER);
+    expect(canvas.preview()).toEqual({ x: OUTSIDE.x, y: OUTSIDE.y, w: INSIDE.x - OUTSIDE.x, h: INSIDE.y - OUTSIDE.y });
     canvas.press({ x: 180, y: 180 }, SECOND);
     expect(canvas.marqueeStartRef.current).toBeNull();
+    expect(canvas.preview()).toBeNull();
     canvas.move(INSIDE, FINGER);
     canvas.release({ x: 180, y: 180 }, SECOND);
     canvas.release(INSIDE, FINGER);
     expect(canvas.selected()).toEqual([]);
+  });
+
+  it("떼는 신호를 놓쳐 선택 상자가 남아 있어도, 새로 댄 한 손가락은 처음부터 다시 고른다", () => {
+    const canvas = openCanvas(EMPTY);
+    canvas.marqueeStartRef.current = { x: 190, y: 190 };
+    canvas.drag(OUTSIDE, INSIDE, FINGER);
+    expect(canvas.selected()).toEqual(["a", "b"]);
   });
 
   it("한 손가락이면 지금처럼 고른다", () => {
