@@ -6,6 +6,7 @@ import { collectStudioBg3dMinimapSnapshot } from "./studio-bg3d-minimap-geometry
 import { withoutStudioBg3dOrbitMomentum } from "./studio-bg3d-camera-application";
 import { bindStudioStageCameraGesture } from "./studio-stage-camera-gesture";
 import type { StudioBg3dCameraNavigation } from "./useStudioBg3dCameraNavigation";
+import { useStudioBg3dLiveSpatialPoseSync } from "./useStudioBg3dLiveSpatialPoseSync";
 
 const _bridgeLockPos = new Vector3();
 const _bridgeLockQuat = new Quaternion();
@@ -33,17 +34,42 @@ function isOrbitNavigationSignals(value: unknown): value is OrbitNavigationSigna
 }
 
 /** 주 뷰의 실제 카메라에서 Drei OrbitControls의 우선순위 -1 갱신 뒤 실행한다. */
-export function StudioBg3dCameraNavigationBridge({ navigation, captureInFlightRef, frameLocked = false, simplified = false }: {
+export function StudioBg3dCameraNavigationBridge({
+  navigation,
+  captureInFlightRef,
+  frameLocked = false,
+  simplified = false,
+  liveSpatialPoseSync,
+}: {
   readonly navigation: StudioBg3dCameraNavigation;
   readonly captureInFlightRef?: React.RefObject<boolean>;
   readonly frameLocked?: boolean;
   readonly simplified?: boolean;
+  readonly liveSpatialPoseSync?: {
+    readonly enabled?: boolean;
+    readonly applyRemoteCamera?: boolean;
+  };
 }) {
   const camera = useThree(state => state.camera), controls = useThree(state => state.controls);
   const scene = useThree(state => state.scene), invalidate = useThree(state => state.invalidate);
   const owner = useMemo(() => ({ camera, controls }), [camera, controls]);
   const mapTime = useRef(0), connected = useRef(false), waitingSince = useRef<number | null>(null);
+  const localGesturingRef = useRef(false);
   const { controller, readViewFor, blocked } = navigation;
+  const orbitControls = isOrbitNavigationSignals(controls) && controls.object === camera ? controls : null;
+  const spatialPoseBlocked = useCallback(() => !connected.current || blocked(), [blocked]);
+  const { publishCurrentCamera, notifyLocalGestureStart } = useStudioBg3dLiveSpatialPoseSync({
+    camera,
+    controls: orbitControls,
+    invalidate,
+    captureInFlightRef,
+    frameLocked,
+    blocked: spatialPoseBlocked,
+    localGesturingRef,
+    isPanning: controller.isPanning,
+    enabled: liveSpatialPoseSync?.enabled,
+    applyRemoteCamera: liveSpatialPoseSync?.applyRemoteCamera,
+  });
   useLayoutEffect(() => {
     if (!simplified || frameLocked || !isOrbitNavigationSignals(controls) || controls.object !== camera) return;
     return bindStudioStageCameraGesture(controls);
@@ -55,6 +81,7 @@ export function StudioBg3dCameraNavigationBridge({ navigation, captureInFlightRe
   useLayoutEffect(() => {
     if (!frameLocked || blocked() || !isOrbitNavigationSignals(controls) || controls.object !== camera) return;
     // 마지막 터치의 관성을 비우되 그 과정에서 밀려난 위치·시선은 고정 직전의 구도로 되돌린다.
+    localGesturingRef.current = false;
     controller.endGesture();
     _bridgeLockPos.copy(camera.position);
     _bridgeLockQuat.copy(camera.quaternion);
@@ -71,13 +98,29 @@ export function StudioBg3dCameraNavigationBridge({ navigation, captureInFlightRe
   useEffect(() => {
     if (!isOrbitNavigationSignals(controls) || controls.object !== camera) return;
     const disconnect = controller.connect(owner); connected.current = true; waitingSince.current = null;
-    const start = () => { controller.beginGesture(); invalidate(); };
-    const end = () => { controller.endGesture(); invalidate(); };
+    const start = () => {
+      localGesturingRef.current = true;
+      notifyLocalGestureStart();
+      controller.beginGesture();
+      invalidate();
+    };
+    const end = () => {
+      localGesturingRef.current = false;
+      controller.endGesture();
+      invalidate();
+    };
     controls.addEventListener("start", start); controls.addEventListener("end", end); controls.addEventListener("change", invalidate);
     const unsubscribe = controller.subscribe(() => invalidate()); invalidate();
-    return () => { connected.current = false; disconnect(); unsubscribe();
-      controls.removeEventListener("start", start); controls.removeEventListener("end", end); controls.removeEventListener("change", invalidate); };
-  }, [camera, controls, controller, invalidate, owner]);
+    return () => {
+      connected.current = false;
+      localGesturingRef.current = false;
+      disconnect();
+      unsubscribe();
+      controls.removeEventListener("start", start);
+      controls.removeEventListener("end", end);
+      controls.removeEventListener("change", invalidate);
+    };
+  }, [camera, controls, controller, invalidate, notifyLocalGestureStart, owner]);
   // DOM에서 출력을 잠근 뒤 R3F가 enabled를 반영하기 전 한 프레임도 구도를 바꾸면 안 된다.
   // 입력이 없어도 OrbitControls(-1)는 구면 좌표를 왕복하며 마지막 자릿수를 바꿀 수 있다.
   const pausedOrbit = useRef<OrbitNavigationSignals | null>(null);
@@ -101,6 +144,7 @@ export function StudioBg3dCameraNavigationBridge({ navigation, captureInFlightRe
     }
     waitingSince.current = null;
     if (controller.observe(owner, view, now, stopMomentum)) invalidate();
+    publishCurrentCamera(now);
     if (controller.getSnapshot().mapOpen && (controller.getSnapshot().map === null || now - mapTime.current > 500) && !controller.getSnapshot().restoring) {
       mapTime.current = now; controller.setMap(collectStudioBg3dMinimapSnapshot(scene));
     }

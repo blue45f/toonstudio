@@ -3,13 +3,23 @@ import { act, cleanup, render } from "@testing-library/react";
 import { BoxGeometry, Mesh, MeshBasicMaterial, PerspectiveCamera, Scene } from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  dispatchRemoteStudioSpatialPose,
+  registerSpatialPoseTscrPublisher,
+  resetStudioSpatialPoseBridgeForTests,
+  setStudioSpatialCameraFollowEnabled,
+  type StudioSpatialPosePublishInput,
+} from "../live/studio-live-spatial-pose-bridge";
 import { StudioBg3dCameraNavigationBridge } from "./StudioBg3dCameraNavigationBridge";
 import { createCameraNavigationFixture } from "./studio-bg3d-camera-navigation.test-fixture";
 
 interface Portal { camera: PerspectiveCamera; controls: OrbitControls; scene: Scene; invalidate: () => void; }
 const portal = vi.hoisted(() => ({ read: (): Portal => { throw new Error("실제 포털 fixture 필요"); }, beforeOrbit: () => {}, frame: () => {} }));
 vi.mock("@react-three/fiber", () => ({ useThree: (select: (state: Portal) => unknown) => select(portal.read()), useFrame: (callback: () => void, priority = 0) => { if (priority < -1) portal.beforeOrbit = callback; else portal.frame = callback; } }));
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  resetStudioSpatialPoseBridgeForTests();
+});
 
 describe("OrbitControls와 카메라 이력의 실제 이벤트 연결", () => {
   it("촬영이 시작된 프레임부터 자동 갱신을 막고 기존 잠금과 촬영 후 조작을 보존한다", () => {
@@ -133,5 +143,118 @@ describe("OrbitControls와 카메라 이력의 실제 이벤트 연결", () => {
     ready = true; act(() => { for (let i = 0; i < 4; i++) portal.frame(); });
     expect(f.controller.getSnapshot().ready).toBe(true);
     mounted.unmount(); f.controls.dispose(); clock.mockRestore();
+  });
+
+  it("활성 실시간 전송에서 카메라 포즈를 발행하고, 따라가기 허용 시 원격 카메라를 에코·제스처 충돌 없이 반영한다", () => {
+    const f = createCameraNavigationFixture(), scene = new Scene(), invalidate = vi.fn();
+    let nowMs = 1_000;
+    const clock = vi.spyOn(performance, "now").mockImplementation(() => nowMs);
+    portal.read = () => ({ camera: f.camera, controls: f.controls, scene, invalidate });
+
+    const published: StudioSpatialPosePublishInput[] = [];
+    registerSpatialPoseTscrPublisher((input) => {
+      published.push({
+        kind: input.kind,
+        position: { ...input.position },
+        quaternion: { ...input.quaternion },
+        scalarParam: input.scalarParam,
+      });
+      return true;
+    });
+
+    const mounted = render(
+      <StudioBg3dCameraNavigationBridge
+        navigation={f.navigation}
+        liveSpatialPoseSync={{ enabled: true, applyRemoteCamera: true }}
+      />,
+    );
+    try {
+      // 초기 안정화 프레임에서 최초 camera-orbit 포즈 1회 발행, 정지 유휴 프레임은 추가 invalidate·발행 없음
+      act(() => {
+        for (let i = 0; i < 4; i += 1) {
+          nowMs += 40;
+          portal.frame();
+        }
+      });
+      expect(published).toHaveLength(1);
+      invalidate.mockClear();
+      act(() => {
+        nowMs += 100;
+        portal.frame();
+      });
+      expect(invalidate).not.toHaveBeenCalled();
+      expect(published).toHaveLength(1);
+
+      // 로컬 제스처 도중에는 원격 포즈가 사용자 조작을 탈취하지 않는다
+      act(() => {
+        f.controls.dispatchEvent({ type: "start" });
+        dispatchRemoteStudioSpatialPose({
+          kind: "camera-orbit",
+          actorId: 808,
+          sequence: 1,
+          position: { x: 12, y: 7, z: -5 },
+          quaternion: { x: 0, y: 0, z: 0, w: 1 },
+          scalarParam: 6_000,
+        });
+      });
+      expect(f.camera.position.x).toBeCloseTo(2, 4);
+
+      // 제스처 종료 후 원격 포즈를 수신하면 카메라에 반영하고 invalidate 1회 호출, 직후 프레임에서 에코 발행 0건
+      act(() => {
+        f.controls.dispatchEvent({ type: "end" });
+      });
+      invalidate.mockClear();
+      act(() => {
+        dispatchRemoteStudioSpatialPose({
+          kind: "camera-orbit",
+          actorId: 808,
+          sequence: 2,
+          position: { x: 12, y: 7, z: -5 },
+          quaternion: { x: 0, y: 0, z: 0, w: 1 },
+          scalarParam: 6_000,
+        });
+      });
+      expect(f.camera.position.x).toBeCloseTo(12, 4);
+      expect(f.camera.fov).toBeCloseTo(60, 4);
+      expect(invalidate).toHaveBeenCalledTimes(1);
+
+      act(() => {
+        nowMs += 40;
+        portal.frame();
+      });
+      expect(published).toHaveLength(1);
+
+      // applyRemoteCamera 생략 시 전역 follow 플래그로 제어된다
+      mounted.rerender(<StudioBg3dCameraNavigationBridge navigation={f.navigation} />);
+      act(() => {
+        dispatchRemoteStudioSpatialPose({
+          kind: "camera-orbit",
+          actorId: 808,
+          sequence: 3,
+          position: { x: -4, y: 2, z: 9 },
+          quaternion: { x: 0, y: 0, z: 0, w: 1 },
+          scalarParam: 4_200,
+        });
+      });
+      expect(f.camera.position.x).toBeCloseTo(12, 4);
+
+      setStudioSpatialCameraFollowEnabled(true);
+      act(() => {
+        dispatchRemoteStudioSpatialPose({
+          kind: "camera-orbit",
+          actorId: 808,
+          sequence: 4,
+          position: { x: -4, y: 2, z: 9 },
+          quaternion: { x: 0, y: 0, z: 0, w: 1 },
+          scalarParam: 4_200,
+        });
+      });
+      expect(f.camera.position.x).toBeCloseTo(-4, 4);
+      expect(f.camera.fov).toBeCloseTo(42, 4);
+    } finally {
+      mounted.unmount();
+      f.controls.dispose();
+      clock.mockRestore();
+    }
   });
 });

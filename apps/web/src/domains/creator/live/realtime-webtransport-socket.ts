@@ -2,6 +2,16 @@ import type {
   StudioCloudflareRealtimeWebSocketFactory,
   StudioCloudflareRealtimeWebSocketLike,
 } from "./realtime-provider-cloudflare-adapter";
+import {
+  dispatchRemoteStudioSpatialPose,
+  registerSpatialPoseWebTransportSink,
+} from "./studio-live-spatial-pose-bridge";
+import {
+  decodeStudioSpatialPoseDatagram,
+  isStudioSpatialPoseDatagram,
+  SpatialPoseSequenceWindow,
+  type StudioSpatialPoseDatagram,
+} from "./studio-live-spatial-pose-datagram";
 
 /**
  * WebTransport(QUIC/HTTP3) 위에서 기존 Cloudflare 실시간 어댑터의 소켓 계약을
@@ -157,6 +167,30 @@ function sanitizeCloseCode(code: number | undefined): number {
   return code;
 }
 
+function deriveSpatialPoseActorId(seed: string): number {
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < seed.length; i += 1) {
+    hash = Math.imul(hash ^ seed.charCodeAt(i), 0x01000193);
+  }
+  const unsigned = hash >>> 0;
+  return unsigned === 0 ? 1 : unsigned;
+}
+
+function resolveSpatialPoseActorId(
+  explicitActorId: number | undefined,
+  url: string,
+): number {
+  if (
+    typeof explicitActorId === "number" &&
+    Number.isInteger(explicitActorId) &&
+    explicitActorId >= 1 &&
+    explicitActorId <= 0xffff_ffff
+  ) {
+    return explicitActorId >>> 0;
+  }
+  return deriveSpatialPoseActorId(url);
+}
+
 type SocketListener = (
   event: Event | MessageEvent<unknown> | CloseEvent,
 ) => void;
@@ -164,12 +198,20 @@ type SocketListener = (
 export interface StudioWebTransportSocketOptions {
   readonly createTransport?: StudioWebTransportFactory;
   readonly datagramCursorLane?: boolean;
+  readonly spatialPoseActorId?: number;
+  readonly onSpatialPoseDatagram?: (pose: StudioSpatialPoseDatagram) => void;
 }
 
 export interface StudioWebTransportDatagramTelemetry {
   readonly sentDatagrams: number;
   readonly coalescedDrops: number;
   readonly oversizeStreamFallbacks: number;
+}
+
+export interface StudioWebTransportSpatialPoseDatagramTelemetry {
+  readonly sentBinarySpatialPoseDatagrams: number;
+  readonly receivedSpatialPoseDatagrams: number;
+  readonly droppedSpatialPoseDatagrams: number;
 }
 
 export class StudioWebTransportSocket
@@ -180,14 +222,24 @@ export class StudioWebTransportSocket
   private readonly transport: StudioWebTransportLike;
   private readonly protocols: readonly string[];
   private readonly datagramCursorLane: boolean;
+  private readonly localSpatialPoseActorId: number;
+  private readonly onSpatialPoseDatagram:
+    | ((pose: StudioSpatialPoseDatagram) => void)
+    | undefined;
+  private readonly spatialPoseWindow = new SpatialPoseSequenceWindow();
+  private unregisterSpatialPoseSink: (() => void) | null = null;
   private streamWriter: WritableStreamDefaultWriter<Uint8Array> | null = null;
   private datagramWriter: WritableStreamDefaultWriter<Uint8Array> | null =
     null;
   private datagramInFlight = false;
   private datagramPending: Uint8Array | null = null;
+  private datagramPendingIsSpatialPose = false;
   private sentDatagrams = 0;
   private coalescedDrops = 0;
   private oversizeStreamFallbacks = 0;
+  private sentBinarySpatialPoseDatagrams = 0;
+  private receivedSpatialPoseDatagrams = 0;
+  private droppedSpatialPoseDatagrams = 0;
   private requestedClose: { code: number; reason: string } | null = null;
   private closeDispatched = false;
 
@@ -198,6 +250,11 @@ export class StudioWebTransportSocket
   ) {
     this.protocols = protocols;
     this.datagramCursorLane = options.datagramCursorLane ?? false;
+    this.localSpatialPoseActorId = resolveSpatialPoseActorId(
+      options.spatialPoseActorId,
+      url,
+    );
+    this.onSpatialPoseDatagram = options.onSpatialPoseDatagram;
     const createTransport = options.createTransport ?? defaultCreateTransport;
     this.transport = createTransport(url, protocols);
     void this.transport.ready.then(
@@ -212,6 +269,10 @@ export class StudioWebTransportSocket
 
   get readyState(): number {
     return this.state;
+  }
+
+  get spatialPoseActorId(): number {
+    return this.localSpatialPoseActorId;
   }
 
   get protocol(): string {
@@ -247,6 +308,33 @@ export class StudioWebTransportSocket
     };
   }
 
+  getSpatialPoseDatagramTelemetry(): StudioWebTransportSpatialPoseDatagramTelemetry {
+    return {
+      sentBinarySpatialPoseDatagrams: this.sentBinarySpatialPoseDatagrams,
+      receivedSpatialPoseDatagrams: this.receivedSpatialPoseDatagrams,
+      droppedSpatialPoseDatagrams: this.droppedSpatialPoseDatagrams,
+    };
+  }
+
+  /**
+   * 순수 바이너리 데이터그램(`TSSP` 등)을 비신뢰 데이터그램 레인으로만 전송한다.
+   * 레인이 비활성이거나 협상 상한을 넘으면 JSON 텍스트 스트림으로 우회하지 않고 `false`를 반환한다.
+   */
+  sendBinaryDatagram(bytes: Uint8Array): boolean {
+    if (
+      this.state !== READY_STATE_OPEN ||
+      !this.datagramCursorLane ||
+      !this.datagramWriter ||
+      bytes.byteLength === 0 ||
+      bytes.byteLength > this.effectiveDatagramCap()
+    ) {
+      return false;
+    }
+    const payload = bytes.slice();
+    this.enqueueDatagram(payload, isStudioSpatialPoseDatagram(payload));
+    return true;
+  }
+
   send(data: string): void {
     if (this.state === READY_STATE_CONNECTING) {
       throw new DOMException(
@@ -277,6 +365,7 @@ export class StudioWebTransportSocket
   close(code?: number, reason?: string): void {
     if (this.state >= READY_STATE_CLOSING) return;
     this.state = READY_STATE_CLOSING;
+    this.cleanupSpatialPoseBridge();
     this.requestedClose = {
       code: sanitizeCloseCode(code),
       reason: reason ?? "",
@@ -289,6 +378,13 @@ export class StudioWebTransportSocket
     } catch {
       this.handleTransportClosed(undefined);
     }
+  }
+
+  private cleanupSpatialPoseBridge(): void {
+    const unregister = this.unregisterSpatialPoseSink;
+    this.unregisterSpatialPoseSink = null;
+    unregister?.();
+    this.spatialPoseWindow.reset();
   }
 
   /** 협상된 최대 크기가 보고되면 그쪽이 상한이다 — 초과 쓰기는 규격상 버려진다. */
@@ -305,12 +401,16 @@ export class StudioWebTransportSocket
    * latest-wins 의미에 맞다. 쓰기 실패는 조용히 버린다(다음 커서가 대체하고,
    * 전송 자체가 죽으면 closed 경로가 오류를 알린다).
    */
-  private enqueueDatagram(bytes: Uint8Array): void {
+  private enqueueDatagram(
+    bytes: Uint8Array,
+    isBinarySpatialPose = false,
+  ): void {
     if (this.datagramInFlight) {
       if (this.datagramPending !== null) {
         this.coalescedDrops += 1;
       }
       this.datagramPending = bytes;
+      this.datagramPendingIsSpatialPose = isBinarySpatialPose;
       return;
     }
     const writer = this.datagramWriter;
@@ -321,15 +421,20 @@ export class StudioWebTransportSocket
       .then(
         () => {
           this.sentDatagrams += 1;
+          if (isBinarySpatialPose) {
+            this.sentBinarySpatialPoseDatagrams += 1;
+          }
         },
         () => undefined,
       )
       .finally(() => {
         this.datagramInFlight = false;
         const pending = this.datagramPending;
+        const pendingIsSpatialPose = this.datagramPendingIsSpatialPose;
         this.datagramPending = null;
+        this.datagramPendingIsSpatialPose = false;
         if (pending && this.state === READY_STATE_OPEN) {
-          this.enqueueDatagram(pending);
+          this.enqueueDatagram(pending, pendingIsSpatialPose);
         }
       });
   }
@@ -342,6 +447,12 @@ export class StudioWebTransportSocket
       this.streamWriter = stream.writable.getWriter();
       this.datagramWriter = this.transport.datagrams.writable.getWriter();
       this.state = READY_STATE_OPEN;
+      if (this.datagramCursorLane) {
+        this.unregisterSpatialPoseSink = registerSpatialPoseWebTransportSink({
+          actorId: this.localSpatialPoseActorId,
+          sendBinaryPose: (bytes) => this.sendBinaryDatagram(bytes),
+        });
+      }
       this.dispatch("open", { type: "open" });
       void this.pumpStream(stream.readable);
       void this.pumpDatagrams();
@@ -359,11 +470,13 @@ export class StudioWebTransportSocket
       for (;;) {
         const { done, value } = await reader.read();
         if (done) return;
+        if (this.state !== READY_STATE_OPEN) return;
         const merged = new Uint8Array(buffer.byteLength + value.byteLength);
         merged.set(buffer, 0);
         merged.set(value, buffer.byteLength);
         buffer = merged;
         while (buffer.byteLength >= 4) {
+          if (this.state !== READY_STATE_OPEN) return;
           const length = new DataView(
             buffer.buffer,
             buffer.byteOffset,
@@ -390,6 +503,11 @@ export class StudioWebTransportSocket
       for (;;) {
         const { done, value } = await reader.read();
         if (done) return;
+        if (this.state !== READY_STATE_OPEN) return;
+        if (isStudioSpatialPoseDatagram(value)) {
+          this.handleInboundSpatialPoseDatagram(value);
+          continue;
+        }
         this.dispatch("message", {
           type: "message",
           data: textDecoder.decode(value),
@@ -400,10 +518,36 @@ export class StudioWebTransportSocket
     }
   }
 
+  private handleInboundSpatialPoseDatagram(bytes: Uint8Array): void {
+    if (this.state !== READY_STATE_OPEN) return;
+    const pose = decodeStudioSpatialPoseDatagram(bytes);
+    if (!pose) {
+      this.droppedSpatialPoseDatagrams += 1;
+      return;
+    }
+    if (pose.actorId === this.localSpatialPoseActorId) {
+      this.droppedSpatialPoseDatagrams += 1;
+      return;
+    }
+    if (!this.spatialPoseWindow.accept(pose.actorId, pose.sequence)) {
+      this.droppedSpatialPoseDatagrams += 1;
+      return;
+    }
+    this.receivedSpatialPoseDatagrams += 1;
+    try {
+      this.onSpatialPoseDatagram?.(pose);
+    } catch {
+      // 리스너 예외가 데이터그램 수신 루프를 중단하지 않는다.
+    }
+    if (this.state !== READY_STATE_OPEN) return;
+    dispatchRemoteStudioSpatialPose(pose);
+  }
+
   private failBeforeOpen(): void {
     // 로컬 close가 먼저 요청됐으면 closed 경로가 요청 코드로 종료를 알린다.
     if (this.state === READY_STATE_CLOSED || this.requestedClose) return;
     this.state = READY_STATE_CLOSED;
+    this.cleanupSpatialPoseBridge();
     this.dispatch("error", { type: "error" });
     this.dispatchClose(1006, "", false);
   }
@@ -422,6 +566,7 @@ export class StudioWebTransportSocket
   ): void {
     if (this.closeDispatched) return;
     this.state = READY_STATE_CLOSED;
+    this.cleanupSpatialPoseBridge();
     if (this.requestedClose) {
       this.dispatchClose(
         this.requestedClose.code,
@@ -458,6 +603,8 @@ export interface StudioWebTransportSocketFactoryOptions {
   readonly endpoint?: string;
   readonly datagramCursorLane?: boolean;
   readonly createTransport?: StudioWebTransportFactory;
+  readonly spatialPoseActorId?: number;
+  readonly onSpatialPoseDatagram?: (pose: StudioSpatialPoseDatagram) => void;
 }
 
 export function createStudioWebTransportSocketFactory(
@@ -470,6 +617,8 @@ export function createStudioWebTransportSocketFactory(
       {
         createTransport: options.createTransport,
         datagramCursorLane: options.datagramCursorLane ?? false,
+        spatialPoseActorId: options.spatialPoseActorId,
+        onSpatialPoseDatagram: options.onSpatialPoseDatagram,
       },
     );
 }

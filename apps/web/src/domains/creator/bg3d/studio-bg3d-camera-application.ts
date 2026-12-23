@@ -86,7 +86,9 @@ export interface StudioBg3dWorldSurfaceHit {
   readonly normal: readonly [number, number, number];
 }
 
-const STUDIO_BG3D_CAMERA_APPLICATION_MAX_COORDINATE = 10_000;
+export const STUDIO_BG3D_CAMERA_APPLICATION_MAX_COORDINATE = 10_000;
+export const STUDIO_BG3D_CAMERA_APPLICATION_MIN_FOV_DEGREES = 10;
+export const STUDIO_BG3D_CAMERA_APPLICATION_MAX_FOV_DEGREES = 120;
 const STUDIO_BG3D_CAMERA_APPLICATION_MIN_NORMAL_LENGTH = 1e-6;
 const STUDIO_BG3D_CAMERA_APPLICATION_MIN_VIEW_DISTANCE = 0.01;
 const STUDIO_BG3D_VIEWPORT_CONTROL_SELECTOR = '[data-bg3d-viewport-control="true"]';
@@ -125,7 +127,11 @@ function finiteInRange(value: unknown, minimum: number, maximum: number): value 
 const perspectiveFovByOrtho = new WeakMap<THREE.OrthographicCamera, number>();
 
 function validFovDegrees(value: unknown): boolean {
-  return finiteInRange(value, 10, 120);
+  return finiteInRange(
+    value,
+    STUDIO_BG3D_CAMERA_APPLICATION_MIN_FOV_DEGREES,
+    STUDIO_BG3D_CAMERA_APPLICATION_MAX_FOV_DEGREES,
+  );
 }
 
 export function recordStudioBg3dOrthographicFov(
