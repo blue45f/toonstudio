@@ -223,7 +223,7 @@ const EXPECTED_VIOLATIONS: Record<(typeof CONSUMERS)[number], number> = {
   "../workspace/StudioQuickAccessPalette.tsx": 0,
   "../drawing/StudioGuidedHelpDialog.tsx": 0,
   "../workspace/StudioContextHelpDialog.tsx": 0,
-  "../studio-cuttoon-editor/StudioCuttoonEditorChrome.tsx": 1,
+  "../studio-cuttoon-editor/StudioCuttoonEditorChrome.tsx": 0,
   "../comic/StudioQuickComicWizard.tsx": 0,
   "../ai/StudioAiSuperSuiteModal.tsx": 0,
   "../vrm/StudioVrmPropPanel.tsx": 0,
