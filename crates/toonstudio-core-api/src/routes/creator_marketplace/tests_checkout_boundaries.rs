@@ -384,5 +384,19 @@ fn production_native_checkout_blocks_new_paid_orders_but_keeps_free_and_existing
         402
     );
     set_paid(&state, false);
+    assert_eq!(
+        acquire(&state, &free.id)
+            .expect_api_err("unverified standalone free default cannot authorize new access")
+            .status,
+        503
+    );
+    state.commerce.inner.write().unwrap().market_prices.insert(
+        free.id.clone(),
+        crate::routes::commerce::MarketPriceRule {
+            title_id: free.id.clone(),
+            price_krw: 0,
+            purchasable: true,
+        },
+    );
     assert_eq!(acquire(&state, &free.id).unwrap().unwrap().status, 200);
 }

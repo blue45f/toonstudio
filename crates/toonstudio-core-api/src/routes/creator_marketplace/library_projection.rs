@@ -6,8 +6,8 @@ use std::collections::HashMap;
 use serde_json::{json, Value};
 
 use super::commerce_and_projection::{
-    has_commerce_entitlement, has_legacy_library_entitlement, resolve_catalog_price_policy,
-    resolve_resource_price_krw,
+    authoritative_market_access, checked_commerce_entitlement, has_legacy_library_entitlement,
+    requires_explicit_free_rule, resolve_catalog_price_policy,
 };
 use super::resources_catalog::{is_package_active, is_publisher_active};
 use super::types::{
@@ -115,29 +115,42 @@ pub fn check_paid_acquisition_gate(
     release: &ResourceReleaseRecord,
 ) -> Result<(), ApiError> {
     let policy = resolve_catalog_price_policy(state);
-    if policy.operation_mode == "free" {
+    if policy.operation_mode == "free" && !requires_explicit_free_rule(state) {
         return Ok(());
     }
-    let price = resolve_resource_price_krw(
+    if user_id == release.publisher_id {
+        return Ok(());
+    }
+    let access = authoritative_market_access(
         state,
         &policy,
         &release.publisher_id,
         &release.package_id,
         &release.id,
-    );
-    if price == 0 || user_id == release.publisher_id {
-        return Ok(());
-    }
-    let has_legacy = has_legacy_library_entitlement(state, ledger, user_id, release);
-    if has_legacy
-        || has_commerce_entitlement(
+        Some(user_id),
+    )?;
+    if has_legacy_library_entitlement(&access, ledger, user_id, release)
+        || checked_commerce_entitlement(
             state,
+            &access,
             user_id,
             &release.publisher_id,
             &release.package_id,
             &release.id,
-        )
+        )?
     {
+        return Ok(());
+    }
+    if access.unknown_free_price {
+        return Err(crate::security_middleware::database_unavailable_503(
+            "marketplace.price-policy",
+        ));
+    }
+    if !access.purchasable {
+        return Err(ApiError::forbidden("현재 획득할 수 없는 마켓 리소스예요."));
+    }
+    let price = access.price_krw;
+    if price == 0 {
         return Ok(());
     }
     Err(payment_required_error(price, &release.id))

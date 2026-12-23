@@ -613,3 +613,6 @@ fn paid_mode_commerce_contract_and_credit_checkout_unlock_library_acquisition() 
 
 #[path = "tests_checkout_boundaries.rs"]
 mod checkout_boundaries;
+
+#[path = "tests_checkout_pg.rs"]
+mod checkout_pg;

@@ -3,19 +3,20 @@
 
 use std::collections::HashSet;
 
-use serde_json::{Map, Value, json};
+use serde_json::{json, Map, Value};
 
 use super::resources_catalog::{absolute_heads_map, is_package_active, is_publisher_active};
 use super::starter_catalog::{effective_resource, load_marketplace_profiles};
 use super::types::{
-    DEFAULT_PAID_MARKET_PRICE_KRW, MAX_CATALOG_PRICE_KRW, PackageModerationRecord,
-    ResourceReleaseRecord, catalog_product_id, package_key,
+    catalog_product_id, package_key, PackageModerationRecord, ResourceReleaseRecord,
+    DEFAULT_PAID_MARKET_PRICE_KRW, MAX_CATALOG_PRICE_KRW,
 };
 use crate::crypto::format_iso8601_utc;
-use crate::routes::CoreState;
+use crate::routes::commerce::CommerceInner;
 use crate::routes::domain_store::run_ledger;
 use crate::routes::domain_users::Profiles;
-use crate::security_middleware::ApiError;
+use crate::routes::CoreState;
+use crate::security_middleware::{database_unavailable_503, ApiError};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CatalogPricePolicy {
@@ -109,50 +110,179 @@ fn has_membership_marketplace_entitlement(
     Ok(val.as_bool().unwrap_or(false))
 }
 
-pub fn has_commerce_entitlement(
+/// Read the payment authority rather than a replica's previously hydrated cache.
+/// A known PostgreSQL writer must not fall back to local state on read failure.
+fn with_commerce_authority<T>(
     state: &CoreState,
-    user_id: &str,
-    publisher_id: &str,
-    package_id: &str,
-    resource_id: &str,
-) -> bool {
-    checked_commerce_entitlement(state, user_id, publisher_id, package_id, resource_id)
-        .unwrap_or(false)
+    read: impl FnOnce(&CommerceInner) -> T,
+) -> Result<T, ApiError> {
+    if state.config.pg_write_settings.is_some() {
+        let snapshot: CommerceInner = state.journal.projection(state, "commerce")?;
+        return Ok(read(&snapshot));
+    }
+    let guard = state
+        .commerce
+        .inner
+        .read()
+        .map_err(|_| database_unavailable_503("commerce"))?;
+    Ok(read(&guard))
 }
 
-fn checked_commerce_entitlement(
+/// The legacy authority still governs mixed production. A standalone native
+/// writer must not treat a local default/global free flag as shared authority.
+pub(super) fn requires_explicit_free_rule(state: &CoreState) -> bool {
+    state.config.is_production() && state.rust_db_authoritative()
+}
+
+pub(super) struct MarketAccess {
+    pub(super) price_krw: u64,
+    pub(super) purchasable: bool,
+    pub(super) unknown_free_price: bool,
+    card_entitled: bool,
+    canceled: bool,
+}
+
+/// Read price, card entitlement and cancellation from one authoritative snapshot.
+/// The disabled price rule is distinct from an explicitly purchasable zero-price item.
+pub(super) fn authoritative_market_access(
     state: &CoreState,
-    user_id: &str,
+    policy: &CatalogPricePolicy,
     publisher_id: &str,
     package_id: &str,
     resource_id: &str,
-) -> Result<bool, ApiError> {
+    user_id: Option<&str>,
+) -> Result<MarketAccess, ApiError> {
     let (product_id, colon_key, resource_id_lower) =
         build_commerce_candidate_keys(publisher_id, package_id, resource_id);
-    let candidate_keys = [
+    let keys = [
         product_id.as_str(),
         colon_key.as_str(),
         resource_id_lower.as_str(),
         resource_id,
     ];
-    if state.commerce.has_entitlement_any(user_id, &candidate_keys) {
+    let untrusted_free = policy.operation_mode == "free" && requires_explicit_free_rule(state);
+    with_commerce_authority(state, |authority| {
+        let rule = keys.iter().find_map(|key| {
+            authority
+                .market_prices
+                .get(*key)
+                .or_else(|| authority.market_prices.get(&key.to_ascii_lowercase()))
+        });
+        let (purchasable, price_krw) = if policy.operation_mode == "free" && !untrusted_free {
+            (true, 0)
+        } else if let Some(rule) = rule {
+            (rule.purchasable, rule.price_krw.min(MAX_CATALOG_PRICE_KRW))
+        } else {
+            (
+                true,
+                if untrusted_free {
+                    DEFAULT_PAID_MARKET_PRICE_KRW
+                } else {
+                    policy.default_market_price_krw
+                },
+            )
+        };
+        let card_entitled = user_id.is_some_and(|uid| {
+            keys.iter().any(|key| {
+                let ent = authority
+                    .entitlements
+                    .get(&(uid.to_string(), key.to_string()))
+                    .or_else(|| {
+                        authority
+                            .entitlements
+                            .get(&(uid.to_string(), key.to_ascii_lowercase()))
+                    });
+                ent.is_some_and(|ent| {
+                    !authority
+                        .orders
+                        .get(&ent.order_id)
+                        .is_some_and(|order| order.status == "CANCELED")
+                })
+            })
+        });
+        let canceled = user_id.is_some_and(|uid| {
+            authority.orders.values().any(|order| {
+                order.user_id == uid
+                    && order.status == "CANCELED"
+                    && keys.iter().any(|key| {
+                        order.title_id.eq_ignore_ascii_case(key)
+                            || order
+                                .product_id
+                                .as_deref()
+                                .is_some_and(|product| product.eq_ignore_ascii_case(key))
+                    })
+            })
+        });
+        MarketAccess {
+            price_krw,
+            purchasable,
+            unknown_free_price: untrusted_free && rule.is_none(),
+            card_entitled,
+            canceled,
+        }
+    })
+}
+
+#[cfg(test)]
+pub(super) fn has_commerce_entitlement(
+    state: &CoreState,
+    user_id: &str,
+    publisher_id: &str,
+    package_id: &str,
+    resource_id: &str,
+) -> bool {
+    let policy = resolve_catalog_price_policy(state);
+    authoritative_market_access(
+        state,
+        &policy,
+        publisher_id,
+        package_id,
+        resource_id,
+        Some(user_id),
+    )
+    .and_then(|access| {
+        checked_commerce_entitlement(
+            state,
+            &access,
+            user_id,
+            publisher_id,
+            package_id,
+            resource_id,
+        )
+    })
+    .unwrap_or(false)
+}
+
+pub(super) fn checked_commerce_entitlement(
+    state: &CoreState,
+    access: &MarketAccess,
+    user_id: &str,
+    publisher_id: &str,
+    package_id: &str,
+    resource_id: &str,
+) -> Result<bool, ApiError> {
+    if access.card_entitled {
         return Ok(true);
     }
-    has_membership_marketplace_entitlement(state, user_id, &candidate_keys)
+    let (product_id, colon_key, resource_id_lower) =
+        build_commerce_candidate_keys(publisher_id, package_id, resource_id);
+    let keys = [
+        product_id.as_str(),
+        colon_key.as_str(),
+        resource_id_lower.as_str(),
+        resource_id,
+    ];
+    has_membership_marketplace_entitlement(state, user_id, &keys)
 }
 
 /// 무료 시절 라이브러리에 추가한 리소스는 보존하되 취소된 유료 주문의 권한을 되살리지 않는다.
-pub fn has_legacy_library_entitlement(
-    state: &CoreState,
+pub(super) fn has_legacy_library_entitlement(
+    access: &MarketAccess,
     ledger: &super::CreatorMarketplaceLedger,
     user_id: &str,
     release: &ResourceReleaseRecord,
 ) -> bool {
-    let (product, colon, lower) =
-        build_commerce_candidate_keys(&release.publisher_id, &release.package_id, &release.id);
-    !state
-        .commerce
-        .has_canceled_order_any(user_id, &[&product, &colon, &lower, &release.id])
+    !access.canceled
         && ledger.library_items.values().any(|item| {
             item.user_id == user_id
                 && item.publisher_id.as_deref() == Some(release.publisher_id.as_str())
@@ -212,19 +342,22 @@ pub fn resolve_marketplace_checkout_target(
             }));
         }
         let policy = resolve_catalog_price_policy(state);
-        let price_krw = resolve_resource_price_krw(
+        let access = authoritative_market_access(
             state,
             &policy,
             &head.publisher_id,
             &head.package_id,
             &head.id,
-        );
+            viewer_id,
+        )?;
+        let price_krw = access.price_krw;
         let product_id = catalog_product_id(&head.publisher_id, &head.package_id);
         let already_entitled = if let Some(uid) = viewer_id {
             uid == head.publisher_id
-                || has_legacy_library_entitlement(state, d, uid, head)
+                || has_legacy_library_entitlement(&access, d, uid, head)
                 || checked_commerce_entitlement(
                     state,
+                    &access,
                     uid,
                     &head.publisher_id,
                     &head.package_id,
@@ -233,6 +366,17 @@ pub fn resolve_marketplace_checkout_target(
         } else {
             false
         };
+        if !access.purchasable && !already_entitled {
+            return Ok(json!({"kind":"unavailable"}));
+        }
+        if !already_entitled
+            && (access.unknown_free_price
+                || (policy.operation_mode == "free"
+                    && requires_explicit_free_rule(state)
+                    && access.price_krw > 0))
+        {
+            return Err(database_unavailable_503("marketplace.price-policy"));
+        }
         Ok(json!({
             "kind": "available",
             "resourceId": head.id,

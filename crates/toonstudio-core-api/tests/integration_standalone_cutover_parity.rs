@@ -8,7 +8,7 @@
 
 mod common;
 
-use common::{KeepAliveClient, base_config};
+use common::{base_config, KeepAliveClient};
 use serde_json::json;
 use std::io::{Read, Write};
 use std::net::{SocketAddr, TcpListener, TcpStream};
@@ -16,9 +16,9 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::Duration;
-use toonstudio_core_api::http_server::{ServerHandle, start_server};
-use toonstudio_core_api::routes::CoreState;
+use toonstudio_core_api::http_server::{start_server, ServerHandle};
 use toonstudio_core_api::routes::shared_rate_limit::{RATE_LIMITED_CODE, RATE_LIMITED_MESSAGE};
+use toonstudio_core_api::routes::CoreState;
 
 const MANIFEST_BODY: &[u8] =
     include_bytes!("../src/routes/fixtures/integrations-developer-manifest.json");
@@ -316,11 +316,9 @@ fn standalone_fortune_source_zodiac_returns_deterministic_201_and_validates_payl
         assert_eq!(body["provenance"]["timeZone"], json!("Asia/Seoul"));
         assert_eq!(body["provenance"]["status"], json!("local-default"));
         assert_eq!(body["provenance"]["externalStatus"], json!("disabled"));
-        assert!(
-            body["provenance"]["sourceDate"]
-                .as_str()
-                .is_some_and(|d| d.len() == 10)
-        );
+        assert!(body["provenance"]["sourceDate"]
+            .as_str()
+            .is_some_and(|d| d.len() == 10));
     }
 
     for invalid_body in [
@@ -335,4 +333,46 @@ fn standalone_fortune_source_zodiac_returns_deterministic_201_and_validates_payl
 
     drop(client);
     handle.shutdown();
+}
+
+#[test]
+fn production_mixed_commerce_remains_nest_authoritative() {
+    let recorded = Arc::new(Mutex::new(Vec::new()));
+    let (up_addr, up_stop, up_thread) = spawn_mock_nest_upstream(recorded.clone());
+    let mut cfg = base_config();
+    cfg.node_env = "production".into();
+    cfg.legacy_api_upstream_url = Some(format!("http://{up_addr}"));
+    let (state, handle) = start_with_state(cfg);
+    assert!(!state.rust_db_authoritative());
+    let mut client = KeepAliveClient::connect(handle.addr());
+    for (method, path) in [
+        ("GET", "/api/commerce/config"),
+        ("GET", "/api/commerce/market/fixture/quote"),
+        ("POST", "/api/commerce/market/fixture/orders"),
+        ("POST", "/api/commerce/confirm"),
+        ("POST", "/api/admin/commerce/orders/fixture/cancel"),
+        ("POST", "/api/membership/marketplace/credit-payment"),
+        (
+            "POST",
+            "/api/creator/marketplace/library/acquisitions/fixture",
+        ),
+    ] {
+        let response = client.send(
+            method,
+            path,
+            &[],
+            if method == "POST" { b"{}" } else { b"" },
+        );
+        assert_eq!(response.status, 200, "{method} {path}: {}", response.text());
+        assert_eq!(
+            response.header("x-toonstudio-proxy"),
+            Some("strangler-legacy")
+        );
+        assert_eq!(response.json()["target"], path);
+    }
+    drop(client);
+    handle.shutdown();
+    up_stop.store(true, Ordering::SeqCst);
+    let _ = TcpStream::connect(up_addr);
+    let _ = up_thread.join();
 }
