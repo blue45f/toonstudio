@@ -20,6 +20,7 @@ pub const SESSION_COOKIE_PROD: &str = "__Host-toonstudio-auth-session";
 pub const BODY_LIMIT_ADMIN_AI_OPS: usize = 2 * 1024 * 1024;
 pub const BODY_LIMIT_COMMUNITY_PARTICIPATION: usize = 16 * 1024;
 pub const BODY_LIMIT_CHUNK_UPLOAD: usize = 8 * 1024 * 1024 + 65_536;
+pub const BODY_LIMIT_COMMUNITY_ATTACHMENT: usize = 16 * 1024 * 1024 + 65_536;
 pub const BODY_LIMIT_DEFAULT: usize = 16 * 1024 * 1024;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -120,20 +121,24 @@ pub fn session_cookie_name(config: &ServerConfig) -> &'static str {
 }
 
 pub fn body_limit_for_path(normalized_lower_path: &str) -> usize {
-    if normalized_lower_path == "/api/admin/ai-operations"
-        || normalized_lower_path.starts_with("/api/admin/ai-operations/")
-    {
+    let trimmed = normalized_lower_path.trim_end_matches('/');
+    let path = if trimmed.is_empty() { "/" } else { trimmed };
+    if path == "/api/admin/ai-operations" || path.starts_with("/api/admin/ai-operations/") {
         return BODY_LIMIT_ADMIN_AI_OPS;
     }
-    if normalized_lower_path == "/api/community/participation"
-        || normalized_lower_path.starts_with("/api/community/participation/")
+    if path == "/api/community/participation"
+        || path.starts_with("/api/community/participation/")
     {
         return BODY_LIMIT_COMMUNITY_PARTICIPATION;
     }
-    if normalized_lower_path.starts_with("/api/creator/uploads/")
-        && normalized_lower_path.contains("/chunks/")
-    {
+    if path.starts_with("/api/creator/uploads/") && path.contains("/chunks/") {
         return BODY_LIMIT_CHUNK_UPLOAD;
+    }
+    if path.starts_with("/api/community/cafes/")
+        && path.contains("/attachments/")
+        && path.ends_with("/content")
+    {
+        return BODY_LIMIT_COMMUNITY_ATTACHMENT;
     }
     BODY_LIMIT_DEFAULT
 }
@@ -664,4 +669,30 @@ fn csrf_reject_response(
     apply_security_headers(&mut res, config, request_id);
     apply_cors_headers(req, &mut res, config);
     res
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn body_limit_normalizes_trailing_slashes() {
+        assert_eq!(
+            body_limit_for_path("/api/community/cafes/c1/attachments/a1/content/"),
+            BODY_LIMIT_COMMUNITY_ATTACHMENT
+        );
+        assert_eq!(
+            body_limit_for_path("/api/community/cafes/c1/attachments/a1/content///"),
+            BODY_LIMIT_COMMUNITY_ATTACHMENT
+        );
+        assert_eq!(
+            body_limit_for_path("/api/admin/ai-operations/"),
+            BODY_LIMIT_ADMIN_AI_OPS
+        );
+        assert_eq!(
+            body_limit_for_path("/api/community/participation/"),
+            BODY_LIMIT_COMMUNITY_PARTICIPATION
+        );
+        assert_eq!(body_limit_for_path("/"), BODY_LIMIT_DEFAULT);
+    }
 }

@@ -102,8 +102,8 @@ fn edge_origin_auth_security_headers_cors_and_body_limits_over_keepalive() {
     let ledger = client.send("GET", "/api/health/migration-ledger", &edge_hdr, &[]);
     assert_eq!(ledger.status, 200);
     let lj = ledger.json();
-    assert_eq!(lj["migratedCount"], json!(56));
-    assert_eq!(lj["remainingCount"], json!(6));
+    assert_eq!(lj["migratedCount"], json!(60));
+    assert_eq!(lj["remainingCount"], json!(2));
 
     let oversized = vec![b'a'; 20 * 1024];
     let limit_res = client.send(

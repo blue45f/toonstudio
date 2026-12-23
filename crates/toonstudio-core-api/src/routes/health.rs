@@ -10,7 +10,7 @@ use crate::pg_read::PgReadPool;
 use crate::security_middleware::{ApiError, EDGE_ORIGIN_AUTH_HEADER};
 use crate::storage::CoreStorage;
 
-pub const MIGRATED_RUST_MODULES: [(&str, &str); 56] = [
+pub const MIGRATED_RUST_MODULES: [(&str, &str); 60] = [
     ("health", "/api/health/*"),
     ("auth", "/api/auth/*, /api/webhooks/{kakao,naver}/unlink"),
     ("organization-sso", "/api/auth/sso/*, /api/production/organizations/:id/sso/*"),
@@ -94,18 +94,18 @@ pub const MIGRATED_RUST_MODULES: [(&str, &str); 56] = [
     ),
     ("integration-platform", "/api/integrations/*"),
     ("creator-intelligence", "/api/creator-intelligence/*"),
+    ("studio-ecosystem", "/api/studio-ecosystem/*"),
+    ("community", "/api/community/*, /api/reviews/*"),
+    ("admin", "/api/admin/*"),
+    ("creator-marketplace", "/api/creator/marketplace/*"),
 ];
 
-pub const REMAINING_NEST_MODULES: [(&str, &str); 6] = [
-    ("admin", "/api/admin/*"),
-    ("community", "/api/community/*"),
-    ("creator-marketplace", "/api/creator/marketplace/*"),
+pub const REMAINING_NEST_MODULES: [(&str, &str); 2] = [
     (
         "education-lti",
         "/api/education/{lti,lti-platforms,institutions,submissions}/*",
     ),
     ("production-collaboration", "/api/production/*"),
-    ("studio-ecosystem", "/api/studio-ecosystem/*"),
 ];
 pub fn handle(
     req: &HttpRequest,
@@ -332,9 +332,9 @@ fn capabilities(config: &ServerConfig, ready: bool) -> Value {
         "capabilities": {
             "publicCatalog": "available",
             "authSession": db_state,
-            "communityRead": wave_bc_state,
-            "communityWrite": wave_bc_state,
-            "marketplaceRead": wave_bc_state,
+            "communityRead": db_state,
+            "communityWrite": db_state,
+            "marketplaceRead": db_state,
             "studioLocalEditing": "available",
             "studioProjectRead": db_state,
             "studioCloudSave": db_state,

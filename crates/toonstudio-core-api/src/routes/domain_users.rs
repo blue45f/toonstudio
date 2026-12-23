@@ -43,10 +43,20 @@ impl CoreState {
         } else {
             self.storage
                 .find_user_by_id(id)
-                .filter(|u| u.status == "active" && u.session_version == session.session_version)
+                .filter(|u| {
+                    u.status == "active"
+                        && u.session_version.max(1) == session.session_version.max(1)
+                })
                 .map(|u| u.role)
         };
-        let role = role.ok_or_else(|| ApiError::forbidden("유효한 로그인 세션이 필요해요."))?;
+        let base_role =
+            role.ok_or_else(|| ApiError::forbidden("유효한 로그인 세션이 필요해요."))?;
+        let (overlay_role, overlay_status) =
+            super::admin_console::overlay_role_and_status(self, id)?;
+        if overlay_status.as_deref().is_some_and(|s| s != "active") {
+            return Err(ApiError::forbidden("유효한 로그인 세션이 필요해요."));
+        }
+        let role = overlay_role.unwrap_or(base_role);
         Ok(Some(Actor {
             id: id.clone(),
             role,
@@ -64,13 +74,13 @@ impl CoreState {
             return Ok(profiles);
         }
         if let Some(pg) = &self.pg_read {
-            let ids: Vec<_> = ids.into_iter().collect();
+            let id_vec: Vec<_> = ids.iter().copied().collect();
             let unavailable = || database_unavailable_503("user.profiles");
             let rows = pg
                 .query(
                     r#"SELECT id::text, name::text, CASE WHEN $2 THEN email::text END, avatar::text,status::text,role::text
                    FROM "user" WHERE id::text = ANY($1::text[])"#,
-                    &[&ids, &include_email],
+                    &[&id_vec, &include_email],
                 )
                 .map_err(|_| unavailable())?;
             for r in rows {
@@ -92,7 +102,7 @@ impl CoreState {
                 );
             }
         } else {
-            for id in ids {
+            for &id in &ids {
                 if let Some(u) = self.storage.find_user_by_id(id) {
                     profiles.0.insert(
                         u.id,
@@ -104,6 +114,17 @@ impl CoreState {
                             email: include_email.then_some(u.email),
                         },
                     );
+                }
+            }
+        }
+        let overlays = super::admin_console::overlay_roles_and_statuses(self, &ids)?;
+        for (id, (ov_role, ov_status)) in overlays {
+            if let Some(prof) = profiles.0.get_mut(&id) {
+                if let Some(r) = ov_role {
+                    prof.role = r;
+                }
+                if let Some(s) = ov_status {
+                    prof.active = s == "active";
                 }
             }
         }

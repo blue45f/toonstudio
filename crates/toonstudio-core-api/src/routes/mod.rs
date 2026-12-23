@@ -1,6 +1,7 @@
 //! Core HTTP/1.1 라우터, 보안 미들웨어 파이프라인, Strangler Fig 통합 디스패처.
 
 mod admin_boards;
+pub mod admin_console;
 mod admin_production_changes;
 mod admin_workspace;
 pub mod auth;
@@ -16,11 +17,13 @@ pub mod catalog_stateless;
 mod client_limits;
 mod collab_hiring;
 pub mod commerce;
+pub mod community;
 pub mod community_participation;
 mod corporate_b2b;
 pub mod creator_analytics;
 mod creator_ecosystem;
 mod creator_intelligence;
+pub mod creator_marketplace;
 pub mod creator_resources;
 pub mod creator_resources_books_ref;
 pub mod creator_resources_contract;
@@ -71,6 +74,7 @@ pub mod space_decoration;
 pub mod strangler_proxy;
 mod strangler_proxy_upstream;
 pub mod studio_ai;
+pub mod studio_ecosystem;
 pub mod studio_music;
 pub mod studio_projects;
 mod studio_realtime_ticket;
@@ -134,6 +138,14 @@ pub struct CoreState {
     creator_intelligence: std::sync::Mutex<creator_intelligence::CreatorIntelligenceLedger>,
     pub(crate) creator_intelligence_runtime:
         std::sync::Mutex<creator_intelligence::CreatorIntelligenceRuntime>,
+    pub(crate) studio_ecosystem: std::sync::Mutex<studio_ecosystem::StudioEcosystemLedger>,
+    pub(crate) studio_ecosystem_runtime: studio_ecosystem::StudioEcosystemRuntime,
+    pub(crate) community: std::sync::Mutex<community::CommunityLedger>,
+    pub(crate) community_attachments: community::CommunityAttachmentRuntime,
+    pub(crate) admin_console: std::sync::Mutex<admin_console::AdminConsoleLedger>,
+    pub(crate) creator_marketplace: std::sync::Mutex<creator_marketplace::CreatorMarketplaceLedger>,
+    pub(crate) creator_marketplace_attachments:
+        creator_marketplace::CreatorMarketplaceAttachmentRuntime,
     pub config: ServerConfig,
     pub storage: Arc<dyn CoreStorage>,
     pub catalog: CatalogStore,
@@ -239,6 +251,13 @@ impl CoreState {
             integration_platform: Default::default(),
             creator_intelligence: Default::default(),
             creator_intelligence_runtime: Default::default(),
+            studio_ecosystem: Default::default(),
+            studio_ecosystem_runtime: Default::default(),
+            community: Default::default(),
+            community_attachments: Default::default(),
+            admin_console: Default::default(),
+            creator_marketplace: Default::default(),
+            creator_marketplace_attachments: Default::default(),
             config,
             storage,
             catalog: CatalogStore::new(),
@@ -286,6 +305,10 @@ impl CoreState {
         self
     }
 
+    pub fn shutdown_background_streams(&self) {
+        self.studio_ecosystem_runtime.shutdown();
+    }
+
     /// `LEGACY_API_UPSTREAM_URL`이 설정된 하이브리드 Cutover 컨테이너에서는
     /// `DATABASE_URL`이 활성화된 경우 항상 Postgres(`toonstudio-db`)를 정본으로 취급해 split-brain을 차단한다.
     pub fn rust_db_authoritative(&self) -> bool {
@@ -299,6 +322,24 @@ impl CoreState {
                 .unwrap_or(false);
         !has_postgres && self.rust_db_backend.contains("file-wal")
     }
+}
+
+fn is_session_allowed_by_admin_console(
+    state: &CoreState,
+    session: &crate::aes_gcm::VerifiedSession,
+) -> bool {
+    domain_store::run_ledger(state, &state.admin_console, true, |guard| {
+        Ok(serde_json::Value::Bool(
+            admin_console::is_session_valid_for_epoch(
+                guard,
+                &session.user_id,
+                session.session_version,
+            ),
+        ))
+    })
+    .ok()
+    .and_then(|v| v.as_bool())
+    .unwrap_or(false)
 }
 
 pub fn dispatch_request(req: &HttpRequest, state: &CoreState) -> HttpResponse {
@@ -323,7 +364,7 @@ pub(crate) fn dispatch_from_peer(
     }
     let now_ms = unix_timestamp_ms();
     let rust_auth = state.rust_db_authoritative();
-    let resolved = match authenticate_session_with_pg(
+    let mut resolved = match authenticate_session_with_pg(
         req,
         &state.config,
         state.storage.as_ref(),
@@ -343,6 +384,13 @@ pub(crate) fn dispatch_from_peer(
             return res;
         }
     };
+    if let Some(ref session) = resolved.session {
+        if !is_session_allowed_by_admin_console(state, session) {
+            resolved.session = None;
+            resolved.source = None;
+            resolved.pg_user = None;
+        }
+    }
     let ctx = RequestContext {
         request_id,
         auth_user: resolved.session,
@@ -379,8 +427,18 @@ pub fn dispatch_websocket_upgrade(
 ) {
     if crate::realtime::is_native_ws_upgrade_request(req, &state.config) {
         let stroke_user = if crate::realtime::is_raw_stroke_websocket(req) {
-            authenticate_session_with_pg(req, &state.config, state.storage.as_ref(), state.pg_read.as_deref(), unix_timestamp_ms(), state.rust_db_authoritative())
-                .ok().and_then(|auth| auth.session).map(|session| session.user_id)
+            authenticate_session_with_pg(
+                req,
+                &state.config,
+                state.storage.as_ref(),
+                state.pg_read.as_deref(),
+                unix_timestamp_ms(),
+                state.rust_db_authoritative(),
+            )
+            .ok()
+            .and_then(|auth| auth.session)
+            .filter(|session| is_session_allowed_by_admin_console(state, session))
+            .map(|session| session.user_id)
         } else {
             None
         };

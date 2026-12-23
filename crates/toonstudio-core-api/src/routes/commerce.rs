@@ -64,6 +64,93 @@ impl CommerceState {
     pub fn new() -> Self {
         Self::default()
     }
+
+    pub fn lookup_market_price(&self, candidate_keys: &[&str]) -> Option<(bool, u64)> {
+        let guard = self.inner.read().ok()?;
+        for &key in candidate_keys {
+            if let Some(rule) = guard.market_prices.get(key) {
+                return Some((rule.purchasable, rule.price_krw));
+            }
+            let lower = key.to_ascii_lowercase();
+            if lower != key {
+                if let Some(rule) = guard.market_prices.get(&lower) {
+                    return Some((rule.purchasable, rule.price_krw));
+                }
+            }
+        }
+        None
+    }
+
+    pub fn has_entitlement_any(&self, user_id: &str, candidate_keys: &[&str]) -> bool {
+        let Ok(guard) = self.inner.read() else {
+            return false;
+        };
+        for &key in candidate_keys {
+            if guard
+                .entitlements
+                .contains_key(&(user_id.to_string(), key.to_string()))
+            {
+                return true;
+            }
+            let lower = key.to_ascii_lowercase();
+            if lower != key
+                && guard
+                    .entitlements
+                    .contains_key(&(user_id.to_string(), lower))
+            {
+                return true;
+            }
+        }
+        false
+    }
+
+    pub fn filter_verified_purchasers(
+        &self,
+        candidate_keys: &[&str],
+        reviewer_ids: &std::collections::HashSet<&str>,
+    ) -> std::collections::HashSet<String> {
+        let mut verified = std::collections::HashSet::new();
+        if candidate_keys.is_empty() || reviewer_ids.is_empty() {
+            return verified;
+        }
+        let Ok(guard) = self.inner.read() else {
+            return verified;
+        };
+        let mut keys: Vec<String> = Vec::with_capacity(candidate_keys.len() * 2);
+        for &raw in candidate_keys {
+            if !raw.is_empty() && !keys.iter().any(|k| k == raw) {
+                keys.push(raw.to_string());
+            }
+            let lower = raw.to_ascii_lowercase();
+            if !lower.is_empty() && !keys.iter().any(|k| k == &lower) {
+                keys.push(lower);
+            }
+        }
+        for &uid in reviewer_ids {
+            for key in &keys {
+                let Some(ent) = guard.entitlements.get(&(uid.to_string(), key.clone())) else {
+                    continue;
+                };
+                let Some(order) = guard.orders.get(&ent.order_id) else {
+                    continue;
+                };
+                if order.user_id == uid
+                    && order.status == "DONE"
+                    && order.provider == "toss"
+                    && order.currency == "KRW"
+                    && order.amount > 0
+                    && order
+                        .payment_key
+                        .as_deref()
+                        .is_some_and(|k| !k.trim().is_empty())
+                {
+                    verified.insert(uid.to_string());
+                    break;
+                }
+            }
+        }
+        verified
+    }
 }
 
 pub fn handle(
@@ -637,6 +724,9 @@ fn require_admin(ctx: &RequestContext, storage: &dyn CoreStorage) -> Result<Stri
     let user = storage
         .find_user_by_id(uid)
         .ok_or_else(|| ApiError::unauthorized(None, "다시 로그인해 주세요."))?;
+    if user.status != "active" {
+        return Err(ApiError::forbidden("정지되었거나 비활성화된 계정이에요."));
+    }
     if user.role != "admin" {
         return Err(ApiError::forbidden("관리자 권한이 필요해요."));
     }

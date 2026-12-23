@@ -521,7 +521,7 @@ fn chat_stream(
             ("X-Accel-Buffering".into(), "no".into()),
             ("X-ToonStudio-Ai-Stream-Mode".into(), "rust-sidecar".into()),
         ],
-        body: ResponseBody::SseChannel(rx),
+        body: ResponseBody::SseChannel(rx, None),
     };
     res.set_header("X-Request-Id", &ctx.request_id);
     Ok(res)
