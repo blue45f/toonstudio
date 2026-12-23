@@ -18,6 +18,11 @@ export function studioPageCanvasWidth(page: { readonly canvasW?: unknown } | nul
   return isStudioCanvasWidth(page?.canvasW) ? page.canvasW : STUDIO_DEFAULT_CANVAS_WIDTH;
 }
 
+/** 새 페이지에 적을 너비. 기본 너비는 적지 않아 예전 원고와 같은 모양으로 둔다. */
+export function studioNewPageWidth(width: number): { readonly canvasW?: number } {
+  return width === STUDIO_DEFAULT_CANVAS_WIDTH ? {} : { canvasW: width };
+}
+
 /** 저장된 높이는 과거 문서의 허용 범위를 보존하고 신규 편집 경계와 구별한다. */
 export function studioPageCanvasSize(page: { readonly canvasW?: unknown; readonly canvasH: number }): StudioPageCanvasSize {
   return { width: studioPageCanvasWidth(page), height: page.canvasH };

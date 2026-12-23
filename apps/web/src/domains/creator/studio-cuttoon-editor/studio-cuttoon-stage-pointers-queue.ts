@@ -34,7 +34,7 @@ import { bubbleShapeCanvasPointToLocal, hasCustomBubbleShape, moveBubbleShapePoi
 import { beginStudioAdvancedFillTap, endStudioAdvancedFillTap, moveStudioAdvancedFillTap } from "../studio-advanced-fill-tap";
 import { resolveActiveStudioAdvancedRuler, type StudioAdvancedRuler } from "../workspace/advanced-ruler-document";
 import { snapStudioAdvancedRulerStrokePoint } from "../workspace/advanced-ruler-snap";
-import { CANVAS_W } from "../studio-assets";
+import { studioPageCanvasWidth } from "../canvas/studio-page-canvas-size";
 import {
   mapStudioDocumentPointToAutoColorSeed,
   sampleStudioAutoColorStrokeSeeds,
@@ -501,7 +501,7 @@ export function bindStudioCuttoonStagePointersQueue(
         element: element?.type === "draw" ? element : null,
         pageId: input.pageId,
         layerId: input.layerId,
-        documentWidth: CANVAS_W,
+        documentWidth: page ? studioPageCanvasWidth(page) : input.plan.surface.width,
         documentHeight: page?.canvasH ?? input.plan.surface.height,
         panelClipped: Boolean(
           element?.type === "draw" && page && containingPanel(element, page.elements)

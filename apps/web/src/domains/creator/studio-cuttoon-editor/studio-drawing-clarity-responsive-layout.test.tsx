@@ -33,6 +33,21 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+/** 저장 실패·저장 공간·GPU·실행 취소 알림이 함께 쓰는 자리. */
+describe("열린 레이어 패널이 상태 알림을 가리지 않는다", () => {
+  const rules = [...clarityCss.replace(/\/\*[\s\S]*?\*\//gu, "").matchAll(/([^{}]+)\{([^{}]*)\}/gu)]
+    .map(([, selector = "", body = ""]) => ({ selector, body }));
+
+  it.each(["right", "left"])("패널이 %s에 있으면 알림은 그만큼 안쪽에 뜬다", (side) => {
+    const rule = rules.find(({ selector }) => selector.includes(`[data-studio-inspector-dock=${side}]`)
+      && selector.includes("[data-studio-reliability-status-rail]"));
+    expect(rule?.selector).toContain("[data-studio-drawing-clarity-panel=layers]");
+    // 휴대전화에서는 패널이 시트로 열려 캔버스 옆자리를 차지하지 않는다.
+    expect(rule?.selector).toContain(":not([data-studio-drawing-clarity-mobile=true])");
+    expect(rule?.body.trim()).toBe(`${side}:var(--studio-drawing-inspector-width)`);
+  });
+});
+
 describe("useIsTablet media query hook", () => {
   it("matches only real 768px..1023px tablet ranges and rejects blanket matchMedia mocks", () => {
     const stubMatchMedia = (map: Record<string, boolean>) => {

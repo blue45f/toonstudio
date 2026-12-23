@@ -3,6 +3,7 @@
 import { useContext, useLayoutEffect, useRef } from "react";
 import type { StudioCanvasViewportProps } from "../canvas/StudioCanvasViewportTypes";
 import type { StudioCanvasViewportLiveSurfaces } from "../canvas/studio-canvas-viewport-live-surfaces";
+import { studioPageCanvasWidth } from "../canvas/studio-page-canvas-size";
 import { pageGradeToCssFilter } from "../project/page-grade";
 import { StudioCanvasEyedropperContext } from "./studio-canvas-eyedropper-context";
 import type { StudioCanvasEyedropperSurface } from "./studio-canvas-eyedropper-surface";
@@ -33,7 +34,7 @@ export function useStudioCanvasEyedropperSurface(
     const surface: StudioCanvasEyedropperSurface = {
       stage: viewport.stageRef.current, pageId: viewport.activePage.id,
       generation: viewport.studioRevisionProjectGeneration ?? 0,
-      canvasH: viewport.canvasH, effectiveScale: viewport.effScale, grade: viewport.pageGrade,
+      canvasW: studioPageCanvasWidth(viewport.activePage), canvasH: viewport.canvasH, effectiveScale: viewport.effScale, grade: viewport.pageGrade,
       requiresCompatibility: viewport.masterEditMode || viewport.timelineOpen || viewport.timelinePlaying
         || viewport.frameAnimOpen || Boolean(viewport.studioBlendPreview || viewport.studioFilterPreview
           || viewport.studioFilterPageComposite || viewport.advancedFillPreview || viewport.nodeEditDraft),

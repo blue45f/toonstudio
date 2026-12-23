@@ -32,7 +32,6 @@ import { bubbleShapeCanvasPointToLocal, hasCustomBubbleShape, moveBubbleShapePoi
 import { beginStudioAdvancedFillTap, endStudioAdvancedFillTap, moveStudioAdvancedFillTap } from "../studio-advanced-fill-tap";
 import { resolveActiveStudioAdvancedRuler, type StudioAdvancedRuler } from "../workspace/advanced-ruler-document";
 import { snapStudioAdvancedRulerStrokePoint } from "../workspace/advanced-ruler-snap";
-import { CANVAS_W } from "../studio-assets";
 import {
   mapStudioDocumentPointToAutoColorSeed,
   sampleStudioAutoColorStrokeSeeds,
@@ -258,6 +257,7 @@ export function bindStudioCuttoonStagePointersDrag(
     applyGuides,
     applySmartGuides,
     canvasH,
+    canvasW,
     effScale,
     elementById,
     elements,
@@ -440,7 +440,7 @@ export function bindStudioCuttoonStagePointersDrag(
     const snap = 8 / effScale; // 화면상 ~8px
 
     // 스냅 기준선: 캔버스 가장자리·중앙 + (있으면)들어있는 패널 가장자리·중앙
-    const vLines = [0, CANVAS_W / 2, CANVAS_W];
+    const vLines = [0, canvasW / 2, canvasW];
     const hLines = [0, canvasH / 2, canvasH];
 
     // 작가 수동 가이드선 추가

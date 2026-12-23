@@ -53,6 +53,7 @@ function createRequestContext(initialPages: PageState[], selected: El | null) {
     patchMasterImageEl: vi.fn(() => true),
     selected,
     elements: initialPages.flatMap((item) => item.id === "cut-a" ? item.elements : []),
+    canvasW: 720,
     canvasH: 1080,
     aiSettings: STUDIO_AI_DEFAULT_SETTINGS,
     t: (key: string) => key,

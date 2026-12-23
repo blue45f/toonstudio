@@ -1,7 +1,6 @@
 import { studioWorkAssetSourceUri } from "@toonstudio/contracts/studio-work-asset-contract";
 import type { StudioScopedWriteContext } from "@toonstudio/contracts/studio-scoped-write";
 import { serializeStudioBg3dSceneDocument } from "../../bg3d/studio-bg3d-scene-document";
-import { CANVAS_W } from "../../studio-assets";
 import { createCanvasImageElement } from "../../studio-image-placement";
 import type { ImageEl } from "../../studio-element-model";
 import { createStudioWorkAssetInitialImageDescriptor, readBoundedStudioWorkAssetLocalImage } from "../../project/work-asset-admission";
@@ -28,7 +27,7 @@ export async function teamVrmCutAnchorId(workId: string, pageId: string, parentI
 }
 
 export async function publishTeamVrmCutLayer(input: {
-  workId: string; pageId: string; session: object; canvasHeight: number; result: StudioBackground3DInsertResult;
+  workId: string; pageId: string; session: object; canvasWidth: number; canvasHeight: number; result: StudioBackground3DInsertResult;
   current(): boolean; existing(id: string): { type: string; src?: string } | undefined;
   add(image: ImageEl): boolean; writeContext?: StudioScopedWriteContext; previous?: ImageEl;
 }) {
@@ -39,7 +38,7 @@ export async function publishTeamVrmCutLayer(input: {
   if (!source) throw new Error("팀 컷 원본을 읽을 수 없어요.");
   const signal = result.cutWorkSignal ?? new AbortController().signal;
   const png = await readBoundedStudioWorkAssetLocalImage(result.compositePngDataUrl, signal);
-  const placed = createCanvasImageElement({ id: "", src: result.compositePngDataUrl, canvasWidth: CANVAS_W, canvasHeight: input.canvasHeight,
+  const placed = createCanvasImageElement({ id: "", src: result.compositePngDataUrl, canvasWidth: input.canvasWidth, canvasHeight: input.canvasHeight,
     sourceWidth: result.width, sourceHeight: result.height });
   const placement = previous ? { ...placed, x: previous.x, y: previous.y, width: previous.width,
     height: Math.max(1, Math.round(previous.width * result.height / result.width)), rotation: previous.rotation } : placed;

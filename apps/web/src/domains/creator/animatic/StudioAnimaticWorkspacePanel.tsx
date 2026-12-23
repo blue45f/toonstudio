@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { creatorSub2StatusText } from "../status-i18n/studio-sub-extended-status-i18n";
 
+import { studioPageCanvasWidth } from "../canvas/studio-page-canvas-size";
 import { downloadBlob } from "../export/studio-export";
 import { createStudioAnimaticSqlitePersistence } from "../timeline/animatic-sqlite-persistence";
 import { planStudioAnimaticPreview, type StudioAnimaticPageLike, type StudioAnimaticPreviewSample } from "../timeline/animatic-timeline";
@@ -113,7 +114,7 @@ export function StudioAnimaticWorkspacePanel({ workScope, pages, workspace, pers
         if (canvas.width * canvas.height * 4 > ANIMATIC_WORKSPACE_LIMITS.assetBytes) throw new Error("캡처한 원고가 미리보기 메모리 한도를 넘었어요.");
         const blob = await new Promise<Blob>((resolve, reject) => canvas.toBlob((value) => value ? resolve(value) : reject(new Error(creatorSub2StatusText("studio.creatorSub2.status.animatic.workspacePanel.pngFailed", "원고 PNG를 만들지 못했어요."))), "image/png"));
         const asset = await repository.putAsset(new Uint8Array(await blob.arrayBuffer()), "image/png");
-        const entry = { pageId, asset, width: canvas.width, height: canvas.height, documentWidth: 720, documentHeight: pages[index]!.canvasH ?? 1280 };
+        const entry = { pageId, asset, width: canvas.width, height: canvas.height, documentWidth: studioPageCanvasWidth(pages[index]), documentHeight: pages[index]!.canvasH ?? 1280 };
         const previous = artwork.findIndex((item) => item.pageId === pageId);
         if (previous < 0) artwork.push(entry); else artwork[previous] = entry;
       } finally { for (const surface of canvases) { surface.width = 1; surface.height = 1; } }

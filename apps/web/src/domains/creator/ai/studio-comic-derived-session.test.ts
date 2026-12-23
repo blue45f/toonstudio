@@ -36,8 +36,8 @@ describe("별도 표지와 다음 회차 초안", () => {
     expect(cover.scenes[0]?.imagePrompt).not.toContain("봄의 우편");
     const pointer = { id: cover.id, actorId: null, workId: source.workId, remixSourceWorkId: null };
     const handoff = createStudioToonProductionHandoff({ ...cover, comicContext: { deviceSession: pointer, cover: cover.cover } });
-    const imported = planStudioScenarioProductionImport({ handoff, target: "new-page", elements: [], canvasH: 1_200 });
-    const relayout = computeStudioScenarioDraftRelayout({ items: imported.items, target: "new-page", elements: [], canvasHeight: 1_200 });
+    const imported = planStudioScenarioProductionImport({ handoff, target: "new-page", elements: [], canvasW: 720, canvasH: 1_200 });
+    const relayout = computeStudioScenarioDraftRelayout({ items: imported.items, target: "new-page", elements: [], canvasWidth: 720, canvasHeight: 1_200 });
     expect(imported.comicContext?.deviceSession).toEqual(pointer);
     const scene = relayout.items[0];
     if (!scene) throw new Error("표지 컷 누락");

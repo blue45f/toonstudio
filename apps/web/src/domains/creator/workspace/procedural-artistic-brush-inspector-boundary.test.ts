@@ -137,7 +137,7 @@ describe("procedural artistic brush inspector boundary", () => {
       "studioProceduralArtisticBrushRequestSequence += 1;",
     );
     expect(snippet.match(/Math\.max\(\s*32,/gu)).toHaveLength(2);
-    expect(snippet).toContain("Math.min(CANVAS_W, 1_024)");
+    expect(snippet).toContain("Math.min(canvasWidth, 1_024)");
     expect(snippet).toContain("Math.min(Math.floor(canvasHeight), 1_024)");
     expect(snippet).toContain(
       "probeStudioProceduralArtisticBrushProduct",

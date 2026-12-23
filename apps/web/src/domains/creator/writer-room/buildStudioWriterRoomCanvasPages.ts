@@ -1,4 +1,4 @@
-import { CANVAS_W } from "../studio-assets";
+import { studioNewPageWidth } from "../canvas/studio-page-canvas-size";
 import { uid } from "../workspace/studio-id";
 import { PAGE_NAME_MAX, PAGE_NOTE_MAX } from "../studio-page-meta";
 import { layoutScenarioPanels } from "../workspace/scenario-layout";
@@ -13,6 +13,8 @@ export interface BuildStudioWriterRoomCanvasPagesInput {
   readonly createId?: () => string;
   readonly plan: StudioWriterRoomCanvasProjectionResult;
   readonly writerRoom: StudioWriterRoomDocument;
+  /** 새 페이지의 너비. 계획을 세울 때 쓴 너비와 같아야 한다. */
+  readonly canvasWidth: number;
 }
 
 /**
@@ -25,6 +27,7 @@ export function buildStudioWriterRoomCanvasPages({
   createId = uid,
   plan,
   writerRoom,
+  canvasWidth,
 }: BuildStudioWriterRoomCanvasPagesInput): PageState[] {
   if (!plan.applyReadiness.canApply || plan.pageGrouping.pages.length === 0) {
     throw new Error("WRITER_ROOM_PLAN_NOT_READY");
@@ -34,7 +37,7 @@ export function buildStudioWriterRoomCanvasPages({
   const episodeTitle = writerRoom.stages["episode-outline"].title.trim() || "Writer Room";
 
   return plan.pageGrouping.pages.map((group, pageIndex) => {
-    const layout = layoutScenarioPanels([], CANVAS_W, 1080, group.scenarioScenes);
+    const layout = layoutScenarioPanels([], canvasWidth, 1080, group.scenarioScenes);
     if (layout.panels.length !== group.scenarioScenes.length) {
       throw new Error("WRITER_ROOM_LAYOUT_MISMATCH");
     }
@@ -146,6 +149,7 @@ export function buildStudioWriterRoomCanvasPages({
       elements: pageElements,
       bg: "#ffffff",
       bgGrad: null,
+      ...studioNewPageWidth(canvasWidth),
       canvasH: Math.max(1080, layout.nextCanvasH, group.estimatedCanvasHeight),
       name: `${episodeTitle} · 콘티 ${pageIndex + 1}`.slice(0, PAGE_NAME_MAX),
       note: "Writer Room 컷 플랜에서 생성한 편집 가능한 콘티 초안".slice(0, PAGE_NOTE_MAX),

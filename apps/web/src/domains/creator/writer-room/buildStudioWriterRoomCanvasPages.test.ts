@@ -71,6 +71,17 @@ function readyWriterRoomDocument() {
 }
 
 describe("buildStudioWriterRoomCanvasPages", () => {
+  it("지금 페이지의 너비로 컷을 나누고 그 너비를 새 페이지에 적는다", () => {
+    const writerRoom = readyWriterRoomDocument();
+    const build = (canvasWidth: number) => buildStudioWriterRoomCanvasPages({ plan: projectStudioWriterRoomToCanvasPlan(writerRoom, { canvasWidth }), writerRoom, canvasWidth })[0];
+    const wide = build(1200), frame = wide?.elements.find((element) => element.type === "frame");
+    if (frame?.type !== "frame") throw new Error("컷이 필요합니다.");
+    expect(wide?.canvasW).toBe(1200);
+    expect(1200 - (frame.x + frame.width)).toBe(frame.x);
+    expect(build(720)).not.toHaveProperty("canvasW");
+  });
+
+
   it("materializes a ready projection into deterministic editable pages", () => {
     const writerRoom = readyWriterRoomDocument();
     const plan = projectStudioWriterRoomToCanvasPlan(writerRoom);
@@ -80,6 +91,7 @@ describe("buildStudioWriterRoomCanvasPages", () => {
       createId: () => `generated-${++sequence}`,
       plan,
       writerRoom,
+      canvasWidth: 720,
     });
 
     expect(pages).toHaveLength(1);
@@ -115,7 +127,7 @@ describe("buildStudioWriterRoomCanvasPages", () => {
     const writerRoom = createEmptyStudioWriterRoomDocument();
     const plan = projectStudioWriterRoomToCanvasPlan(writerRoom);
 
-    expect(() => buildStudioWriterRoomCanvasPages({ plan, writerRoom })).toThrow(
+    expect(() => buildStudioWriterRoomCanvasPages({ plan, writerRoom, canvasWidth: 720 })).toThrow(
       "WRITER_ROOM_PLAN_NOT_READY",
     );
   });
@@ -125,7 +137,7 @@ describe("buildStudioWriterRoomCanvasPages", () => {
 describe("insertStudioWriterRoomCanvasPages", () => {
   it("preserves page identity and inserts the full plan after the active page", () => {
     const writerRoom = readyWriterRoomDocument();
-    const template = buildStudioWriterRoomCanvasPages({ plan: projectStudioWriterRoomToCanvasPlan(writerRoom), writerRoom })[0]!;
+    const template = buildStudioWriterRoomCanvasPages({ plan: projectStudioWriterRoomToCanvasPlan(writerRoom), writerRoom, canvasWidth: 720 })[0]!;
     const pages = Object.freeze(["first", "active", "last"].map((id) => ({ ...template, id })));
     const created = Object.freeze(["new-1", "new-2"].map((id) => ({ ...template, id })));
     const result = insertStudioWriterRoomCanvasPages(pages, "active", created);
@@ -137,7 +149,7 @@ describe("insertStudioWriterRoomCanvasPages", () => {
   });
   it("retains the previous missing-active-page fallback and handles an empty source", () => {
     const writerRoom = readyWriterRoomDocument();
-    const template = buildStudioWriterRoomCanvasPages({ plan: projectStudioWriterRoomToCanvasPlan(writerRoom), writerRoom })[0]!;
+    const template = buildStudioWriterRoomCanvasPages({ plan: projectStudioWriterRoomToCanvasPlan(writerRoom), writerRoom, canvasWidth: 720 })[0]!;
     const pages = ["first", "last"].map((id) => ({ ...template, id }));
     const created = [{ ...template, id: "new" }];
     expect(insertStudioWriterRoomCanvasPages(pages, "missing", created).map((page) => page.id)).toEqual(["first", "new", "last"]);

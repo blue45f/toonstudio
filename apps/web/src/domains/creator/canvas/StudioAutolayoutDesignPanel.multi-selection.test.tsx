@@ -35,6 +35,7 @@ function openGeometry(): void {
 function renderPanel(elements: readonly El[], onChange = vi.fn()) {
   render(
     <StudioFigmaDesignPanel
+      pageWidth={720}
       metrics={resolveStudioInspectorSelectionLayoutMetrics(elements)}
       onChange={onChange}
     />,

@@ -112,7 +112,7 @@ describe("studio-one-click-autopilot 순수 엔진", () => {
       expect(plan.applyReadiness.errorCount).toBe(0);
       expect(plan.panels).toHaveLength(6);
 
-      const pages = buildStudioWriterRoomCanvasPages({ plan, writerRoom: writerRoomDoc });
+      const pages = buildStudioWriterRoomCanvasPages({ plan, writerRoom: writerRoomDoc, canvasWidth: 720 });
       expect(pages.length).toBeGreaterThanOrEqual(1);
       const elements = pages.flatMap((page) => page.elements);
       const frames = elements.filter((el) => el.type === "frame");
@@ -167,7 +167,7 @@ describe("StudioWriterRoomPanel + StudioOneClickAutopilotCard 실연결 UI", () 
       });
 
       const handleApplyCanvasPlan = () => {
-        const builtPages = buildStudioWriterRoomCanvasPages({ plan, writerRoom: doc });
+        const builtPages = buildStudioWriterRoomCanvasPages({ plan, writerRoom: doc, canvasWidth: 720 });
         createdPageSpy(builtPages);
       };
 

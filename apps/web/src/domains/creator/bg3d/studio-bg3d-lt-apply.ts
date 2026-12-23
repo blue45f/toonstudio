@@ -2,7 +2,7 @@ import {
   normalizeStudioDrawingAssistDocument,
   type StudioDrawingAssistDocument,
 } from "../brush/studio-drawing-assist-document";
-import { CANVAS_W } from "../studio-assets";
+import { studioPageCanvasWidth } from "../canvas/studio-page-canvas-size";
 import { uid } from "../workspace/studio-id";
 import { createCanvasImageElement } from "../studio-image-placement";
 import { isEffectivelyLocked, type LayerGroup } from "../layer/layers";
@@ -94,6 +94,7 @@ export function planStudioBg3dMergedComposite(input: {
   readonly elements: readonly El[];
   readonly groups: readonly LayerGroup[];
   readonly targetElementId: string | undefined;
+  readonly canvasWidth: number;
   readonly canvasHeight: number;
   readonly newElementId: string;
   readonly allocatedBundleId: string;
@@ -105,6 +106,7 @@ export function planStudioBg3dMergedComposite(input: {
     elements,
     groups,
     targetElementId,
+    canvasWidth,
     canvasHeight,
     newElementId,
     allocatedBundleId,
@@ -116,7 +118,7 @@ export function planStudioBg3dMergedComposite(input: {
   const mergedImage = createCanvasImageElement({
     id: newElementId,
     src: result.compositePngDataUrl,
-    canvasWidth: CANVAS_W,
+    canvasWidth,
     canvasHeight,
     sourceWidth: result.width,
     sourceHeight: result.height,
@@ -188,6 +190,7 @@ export function planStudioBg3dRealtimeMergedApply(input: {
   readonly groups: readonly LayerGroup[];
   readonly shared3dStage: PageState["shared3dStage"];
   readonly targetElementId: string | undefined;
+  readonly canvasWidth: number;
   readonly canvasHeight: number;
   readonly newElementId: string;
   readonly allocatedBundleId: string;
@@ -199,6 +202,7 @@ export function planStudioBg3dRealtimeMergedApply(input: {
     elements: input.elements,
     groups: input.groups,
     targetElementId: input.targetElementId,
+    canvasWidth: input.canvasWidth,
     canvasHeight: input.canvasHeight,
     newElementId: input.newElementId,
     allocatedBundleId: input.allocatedBundleId,
@@ -421,7 +425,7 @@ export function planStudioBg3dLtDrawingAssist(input: {
   readonly activePageId: string;
   readonly currentStudioDrawingAssistDocument: () => {
     readonly document: StudioDrawingAssistDocument;
-    readonly page: { readonly id: string; readonly canvasH: number };
+    readonly page: { readonly id: string; readonly canvasW?: number; readonly canvasH: number };
   } | null;
 }): StudioDrawingAssistDocument | undefined {
   const { mappedGuides, activePageId, currentStudioDrawingAssistDocument } = input;
@@ -442,7 +446,7 @@ export function planStudioBg3dLtDrawingAssist(input: {
           activeSnapRulerId: null,
         },
       }, {
-        canvasWidth: CANVAS_W,
+        canvasWidth: studioPageCanvasWidth(drawingAssistState.page),
         canvasHeight: drawingAssistState.page.canvasH,
       })
     : undefined;

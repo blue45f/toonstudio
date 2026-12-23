@@ -20,7 +20,7 @@ import {
   type StudioAiObservableResult,
   type StudioAiPendingOperationInput,
 } from "../ai/studio-ai-provenance-recorder";
-import { CANVAS_W } from "../studio-assets";
+import { studioPageCanvasWidth } from "../canvas/studio-page-canvas-size";
 import type { StudioEditorMutationTicket } from "../workspace/editor-scope";
 import type { El } from "../studio-element-model";
 import { uid } from "../workspace/studio-id";
@@ -115,6 +115,7 @@ interface StudioImageAiExecutionContext extends StudioImageAiSurfaceAccess {
   readonly requestSurface: StudioImageAiSurface;
   readonly selected: El | null;
   readonly elements: readonly El[];
+  readonly canvasW: number;
   readonly canvasH: number;
   readonly aiSettings: StudioAiSettings;
   /** 개인 이미지 키가 없을 때 배경을 그릴 서버 무료 이미지 AI의 모델. 쓸 수 없으면 null이다. */
@@ -148,7 +149,7 @@ interface StudioImageAiExecutionContext extends StudioImageAiSurfaceAccess {
 }
 
 export function createStudioImageAiExecutors({
-  currentPageIdRef, requestSurface, selected, elements, canvasH, aiSettings, freeImageModel = null, freeImageReferences = null,
+  currentPageIdRef, requestSurface, selected, elements, canvasW, canvasH, aiSettings, freeImageModel = null, freeImageReferences = null,
   personalImageConfigured = isStudioAiConfigured(aiSettings), t,
   canApplyStudioMutation, beginTrackedStudioAiOperation, settleTrackedStudioAiOperation,
   addRenderedImage, patchEl, commitPages, commit, setSelectedId, setTool,
@@ -212,7 +213,7 @@ export function createStudioImageAiExecutors({
         );
       } else {
         const el = createCanvasImageElement({
-          id: uid(), src: dataUrl, canvasWidth: CANVAS_W, canvasHeight: targetPage.canvasH,
+          id: uid(), src: dataUrl, canvasWidth: studioPageCanvasWidth(targetPage), canvasHeight: targetPage.canvasH,
           sourceWidth: width, sourceHeight: height, horizontalInset: 0, minY: 0,
         });
         nextElements = [{ ...el, aiProvenance }, ...targetPage.elements];
@@ -220,7 +221,7 @@ export function createStudioImageAiExecutors({
       return commitPages(latestPages.map((page) => page === targetPage ? { ...page, elements: nextElements } : page));
     }
     return runStudioInsertAiBackgroundImage({
-      dataUrl, width, height, aiProvenance, selected: selected ?? undefined, elements, canvasH,
+      dataUrl, width, height, aiProvenance, selected: selected ?? undefined, elements, canvasW, canvasH,
       patchEl, commit, setSelectedId, setTool,
     });
   }
@@ -393,7 +394,7 @@ export function createStudioImageAiExecutors({
             const targetPage = latestPages.find((page) => page.id === requestPageId);
             if (!targetPage) return false;
             const element = createCanvasImageElement({
-              id: uid(), src: result.data.dataUrl, canvasWidth: CANVAS_W, canvasHeight: targetPage.canvasH,
+              id: uid(), src: result.data.dataUrl, canvasWidth: studioPageCanvasWidth(targetPage), canvasHeight: targetPage.canvasH,
               sourceWidth: placedWidth, sourceHeight: placedHeight,
             });
             return commitPages(

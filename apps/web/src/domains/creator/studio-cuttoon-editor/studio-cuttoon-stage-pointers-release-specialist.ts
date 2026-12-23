@@ -8,7 +8,6 @@ import {
   scopedStudioLivingInkReplacement,
 } from "../team-collab/studio-scoped-canonical-image";
 import { studioLiveBrushEffectiveDiameter } from "../brush/studio-draw-rendering";
-import { CANVAS_W } from "../studio-assets";
 import type { StudioHokusaiLiveCanonicalResult } from "../render/studio-hokusai-live-brush-runtime";
 import { createStudioHokusaiLiveCanonicalTransaction } from "../render/studio-hokusai-live-brush-transaction";
 import { studioHokusaiSourceRevision } from "../render/studio-hokusai-natural-media-contract";
@@ -77,6 +76,7 @@ export function bindStudioCuttoonStagePointersReleaseSpecialist(
     setSelectedId,
     studioStrokeSurfaceRouteRef,
     canvasH,
+    canvasW,
     pages,
   } = h;
 
@@ -203,7 +203,7 @@ export function bindStudioCuttoonStagePointersReleaseSpecialist(
           coverage: presentation.alphaCoverage,
           outputWidth: presentation.width,
           outputHeight: presentation.height,
-          documentWidth: CANVAS_W,
+          documentWidth: canvasW,
           documentHeight: canvasH,
           points: finished.points,
           diameter: studioLiveBrushEffectiveDiameter(finished),
@@ -218,7 +218,7 @@ export function bindStudioCuttoonStagePointersReleaseSpecialist(
         pngSha256: presentation.pngSha256,
         routeKey: state.route.routeKey,
         pageId: state.pageId,
-        documentWidth: CANVAS_W,
+        documentWidth: canvasW,
         documentHeight: canvasH,
         config,
         journal: finishedWork.journal,

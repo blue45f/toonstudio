@@ -140,6 +140,7 @@ export function createLiveStageStabilityHarness(
     velocitySensitivity: 0,
     effScale: 1,
     canvasH: 800,
+    canvasW: 720,
     tiltEnabled: false,
     tipAngle: 0,
     tipRoundness: 1,

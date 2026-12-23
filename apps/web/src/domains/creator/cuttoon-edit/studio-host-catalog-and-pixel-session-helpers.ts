@@ -160,15 +160,13 @@ export function computeStudioSpawnCenter(input: {
   readonly footprint?: { readonly width: number; readonly height: number; readonly margin?: number };
   readonly at?: { readonly x: number; readonly y: number };
 }): [number, number] {
-  const state: StudioPageInsertState = {
-    ...buildStudioInsertState({
-      elements: input.elements,
-      canvasH: input.canvasH,
-      selected: input.selected,
-      viewCenter: input.viewCenter,
-    }),
+  const state: StudioPageInsertState = buildStudioInsertState({
+    elements: input.elements,
     canvasW: input.canvasW,
-  };
+    canvasH: input.canvasH,
+    selected: input.selected,
+    viewCenter: input.viewCenter,
+  });
   const selectedRect = state.selected
     ? {
         x: state.selected.x,

@@ -27,7 +27,6 @@ import {
 import { collectDialogueItems } from "../lettering/studio-dialogue-batch";
 import { joinDialogueContextLines, recommendLocalDialogueCandidates } from "../lettering/studio-dialogue-suggest-local";
 import type { DialogueSuggestionCandidate } from "../lettering/studio-dialogue-suggest";
-import { CANVAS_W } from "../studio-assets";
 import {
   buildStudioCharacterBiblePromptContext,
   type StudioCharacterBible,
@@ -271,6 +270,7 @@ export function planStudioScenarioProductionImport(input: {
   readonly handoff: StudioAiComicComposerHandoff;
   readonly target: "current-page" | "new-page";
   readonly elements: readonly El[];
+  readonly canvasW: number;
   readonly canvasH: number;
 }): {
   readonly comicContext?: StudioAiComicComposerHandoff["comicContext"];
@@ -287,7 +287,8 @@ export function planStudioScenarioProductionImport(input: {
       : [];
   const { panels, nextCanvasH } = layoutScenarioPanels(
     existingFrames,
-    CANVAS_W,
+    // 새 페이지도 지금 페이지와 같은 너비로 만든다.
+    input.canvasW,
     input.target === "current-page" ? input.canvasH : 1080,
     input.handoff.scenes,
   );

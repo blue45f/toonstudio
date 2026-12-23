@@ -636,6 +636,7 @@ export function useEditorSurfaceRenderSlice({
       {...editorViewProps}
       activeSurfaceReviewLocked={activeSurfaceReviewLocked}
       selected={selected}
+      activePage={activePage}
       studioLiveGesturePreviewAdapter={studioLiveGesturePreviewAdapter}
       canvasH={canvasH}
       canvasFlipH={canvasFlipH}

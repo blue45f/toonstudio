@@ -43,6 +43,7 @@ function draw(partial: Partial<DrawEl> & Pick<DrawEl, "id" | "points">): DrawEl 
 function renderPanel(elements: readonly El[], onChange = vi.fn()) {
   render(
     <StudioFigmaDesignPanel
+      pageWidth={720}
       metrics={resolveStudioInspectorSelectionLayoutMetrics(elements)}
       onChange={onChange}
     />,
@@ -238,6 +239,7 @@ describe("StudioFigmaDesignPanel", () => {
     const second = { ...first, id: "second" } as ImageEl;
     const view = render(
       <StudioFigmaDesignPanel
+        pageWidth={720}
         metrics={resolveStudioFigmaSelectionLayoutMetrics([first])}
         onChange={onChange}
       />,
@@ -249,6 +251,7 @@ describe("StudioFigmaDesignPanel", () => {
 
     view.rerender(
       <StudioFigmaDesignPanel
+        pageWidth={720}
         metrics={resolveStudioFigmaSelectionLayoutMetrics([second])}
         onChange={onChange}
       />,
@@ -345,6 +348,7 @@ describe("StudioFigmaDesignPanel", () => {
     } as ImageEl;
     const first = render(
       <StudioFigmaDesignPanel
+        pageWidth={720}
         metrics={resolveStudioFigmaSelectionLayoutMetrics([element])}
         onChange={vi.fn()}
       />,
@@ -354,6 +358,7 @@ describe("StudioFigmaDesignPanel", () => {
 
     render(
       <StudioFigmaDesignPanel
+        pageWidth={720}
         metrics={resolveStudioFigmaSelectionLayoutMetrics([element])}
         onChange={vi.fn()}
       />,

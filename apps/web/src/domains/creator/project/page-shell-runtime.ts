@@ -3,7 +3,6 @@ import { anchorTailResultToBubbleTailSpec, computeBubbleAnchorTail, resolveAncho
 import { hasCustomBubbleShape } from "../lettering/studio-bubble-custom-shape";
 import type { BubbleTailSpec } from "../lettering/studio-bubble-path";
 import { resolveStudioLiveInkRollout, studioLiveInkRolloutInputFromGlobals } from "../live/studio-live-ink-rollout";
-import { CANVAS_W } from "../studio-assets";
 import { studioAutosaveDocumentBusy } from "../storage/autosave-opfs-error";
 import { elBounds } from "../workspace/element-geometry";
 import { uid } from "../workspace/studio-id";
@@ -63,7 +62,7 @@ export const STUDIO_LAYER_LIFT_DEFAULT_REVIEW_OPTIONS: StudioLayerLiftReviewOpti
 });
 
 // 커밋 루틴에서 말풍선 주 꼬리 + 보조 합창 꼬리(extraTails) 앵커를 컷·뷰포트 안전 영역 및 우측 미러링 규약에 맞춰 정합한다.
-export function applyBubbleAnchors(nextElements: El[]): El[] {
+export function applyBubbleAnchors(nextElements: El[], canvasWidth: number): El[] {
   const boundsById = new Map<string, AnchorTargetBounds>();
   const typeById = new Map<string, El["type"]>();
   const frames: FrameEl[] = [];
@@ -110,7 +109,7 @@ export function applyBubbleAnchors(nextElements: El[]): El[] {
             y: Math.min(Math.max(pt.y, containingFrame.y + margin), containingFrame.y + containingFrame.height - margin),
           }
         : {
-            x: Math.min(Math.max(pt.x, margin), CANVAS_W - margin),
+            x: Math.min(Math.max(pt.x, margin), canvasWidth - margin),
             y: Math.max(pt.y, margin),
           };
     const clampLen = (dir: "bottom" | "top" | "left" | "right", len: number) => {
@@ -270,14 +269,14 @@ export function createStudioPageHistoryCommandJournalClient() {
 export const QUICK_SAMPLE_CANVAS_H = 1120;
 const QUICK_SAMPLE_MARGIN = 24;
 
-export function createQuickSampleFrames(): FrameEl[] {
+export function createQuickSampleFrames(canvasWidth: number): FrameEl[] {
   const height = Math.round((QUICK_SAMPLE_CANVAS_H - QUICK_SAMPLE_MARGIN * 3) / 2);
   return [0, 1].map((_) => ({
     id: uid(),
     type: "frame" as const,
     x: QUICK_SAMPLE_MARGIN,
     y: QUICK_SAMPLE_MARGIN + _ * (height + QUICK_SAMPLE_MARGIN),
-    width: CANVAS_W - QUICK_SAMPLE_MARGIN * 2,
+    width: canvasWidth - QUICK_SAMPLE_MARGIN * 2,
     height,
   }));
 }

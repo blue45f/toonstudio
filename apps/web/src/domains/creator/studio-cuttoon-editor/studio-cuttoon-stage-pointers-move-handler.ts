@@ -16,7 +16,6 @@ import { bubbleShapeCanvasPointToLocal, hasCustomBubbleShape } from "../letterin
 import { moveStudioAdvancedFillTap } from "../studio-advanced-fill-tap";
 import { colorDropGestureView, moveColorDropSession } from "../studio-colordrop-gesture";
 import { moveStudioLassoFillDrag } from "../selection/lasso-fill-gesture";
-import { CANVAS_W } from "../studio-assets";
 import {
   shouldKeepStudioAutoColorStrokeSample,
   STUDIO_AUTO_COLOR_STROKE_MIN_DISTANCE_DOC_DEFAULT,
@@ -93,6 +92,7 @@ export function createStudioCuttoonStagePointerMoveHandler(
     activePage,
     advancedFillArmed,
     canvasH,
+    canvasW,
     effScale,
     elementById,
     elements,
@@ -143,7 +143,7 @@ export function createStudioCuttoonStagePointerMoveHandler(
         const pts = activeDrawing?.points;
 
         return {
-          x: Math.max(0, Math.min(1, pointer.x / CANVAS_W)),
+          x: Math.max(0, Math.min(1, pointer.x / canvasW)),
           y: Math.max(0, Math.min(1, pointer.y / canvasH)),
           pageId: activePage.id,
           tool: publishedTool,
@@ -427,7 +427,7 @@ export function createStudioCuttoonStagePointerMoveHandler(
         timestampMs: pointerEvent.timeStamp,
         brushId: drawingRef.current.brushCatalogId ?? drawingRef.current.brush,
         drawMode: drawingRef.current.mode,
-        canvasWidthPx: CANVAS_W,
+        canvasWidthPx: canvasW,
       });
     }
     if (stage) updateActiveShapeEndpoint(stage, pointerEvent, true);

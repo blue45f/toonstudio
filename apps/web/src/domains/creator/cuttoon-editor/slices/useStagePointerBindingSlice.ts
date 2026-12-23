@@ -94,7 +94,7 @@ export function useStagePointerBindingSlice({
     pendingStrokeCommitsRef, drawingRef, drawingPointerTransportRef, flushPendingStrokeCommitsRef
   } = editorNavigationCrdtSlice;
   const {
-    elements, canvasH, groups, elementById, activeSurfaceReviewLockedRef, scopedCanvasBoundaryRef,
+    elements, canvasH, canvasW, groups, elementById, activeSurfaceReviewLockedRef, scopedCanvasBoundaryRef,
     isSpacePressed, isPanning
   } = artboardMacroSlice;
   const {
@@ -641,6 +641,7 @@ export function useStagePointerBindingSlice({
     applySmartGuides,
     authorizedWorkAssetScopeId,
     canvasH,
+    canvasW,
     canvasInteractionBlocked,
     clearDraftPreview,
     clearFilterMaskDragPreview,

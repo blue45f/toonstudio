@@ -69,7 +69,7 @@ export function useImageAiAndDialogueSlice({
     setScenarioImageReferenceDocument, scenarioImageReferenceDocument, pages, currentPageIdRef,
     setCurrentPageId, masterEditModeRef, masterEditMode, characterBible, activePage, pageEditLocked
   } = editorNavigationCrdtSlice;
-  const { elements, canvasH, setDialogueScript } = artboardMacroSlice;
+  const { elements, canvasH, canvasW, setDialogueScript } = artboardMacroSlice;
   const { setMenu } = workspacePanelsSlice;
   const { setTool, setSelectedId } = workspacePersistenceSlice;
   const { color } = filterBrushStateSlice;
@@ -128,7 +128,7 @@ export function useImageAiAndDialogueSlice({
       if (controller.signal.aborted || !canApplyStudioMutation(ticket)) return;
       await execute(engine.createStudioImageAiExecutors({
         ...imageAiSurfaceAccess, requestSurface: imageAiSurface,
-        currentPageIdRef, selected, elements, canvasH, aiSettings: imageAiSettings, t,
+        currentPageIdRef, selected, elements, canvasW, canvasH, aiSettings: imageAiSettings, t,
         freeImageModel: serverAiStatus?.images?.configured ? serverAiStatus.images.model : null, freeImageReferences: serverAiStatus?.images?.configured && serverAiStatus.images.references?.configured ? serverAiStatus.images.references : null, personalImageConfigured: personalImageAi,
         canApplyStudioMutation: (request) => abortRef.current === controller && canApplyStudioMutation(request),
         beginTrackedStudioAiOperation, settleTrackedStudioAiOperation,
@@ -270,7 +270,7 @@ export function useImageAiAndDialogueSlice({
       finishScenarioRequest, setScenarioBusy, setScenarioError, setScenarioProgress,
       setScenarioStageLabel, characterBible, pendingTextAiProviderContext,
       beginTrackedStudioAiOperation, settleTrackedTextAiOperation, scenarioSceneCountHint,
-      activePageId: activePage.id, canApplyStudioMutation, scenarioApplyTarget, elements, canvasH,
+      activePageId: activePage.id, canApplyStudioMutation, scenarioApplyTarget, elements, canvasW, canvasH,
       setScenarioResult, comicContext: scenarioResult?.comicContext,
       requestScenarioScenes: (storyText, characterContext, signal, operationId, dialogueLanguage) =>
         generateScenarioScenes(aiSettings, storyText, {
@@ -286,7 +286,7 @@ export function useImageAiAndDialogueSlice({
   function onImportScenarioProductionPlan(handoff: StudioAiComicComposerHandoff) {
     runStudioImportScenarioProductionPlan({
       handoff, collaborationLocked: collaborationAccessRef.current.locked,
-      scenarioBusy, scenarioRegeneratingIndex, scenarioApplyTarget, elements, canvasH,
+      scenarioBusy, scenarioRegeneratingIndex, scenarioApplyTarget, elements, canvasW, canvasH,
       setScenarioApplyTarget, setScenarioStoryText, setScenarioSceneCountHint,
       setScenarioImageReferenceDocument, setScenarioError, setScenarioProgress,
       setScenarioStageLabel, setScenarioResult,
@@ -297,7 +297,7 @@ export function useImageAiAndDialogueSlice({
     items: ScenarioPreviewItem[],
     target: "current-page" | "new-page" = scenarioApplyTarget
   ) {
-    return computeStudioScenarioDraftRelayout({ items, target, elements, canvasHeight: canvasH });
+    return computeStudioScenarioDraftRelayout({ items, target, elements, canvasWidth: canvasW, canvasHeight: canvasH });
   }
 
   function onScenarioApplyTargetChange(target: "current-page" | "new-page") {
@@ -387,10 +387,8 @@ export function useImageAiAndDialogueSlice({
       setScenarioError("이 페이지는 검토 잠금 상태예요. 새 페이지에 적용하거나 잠금을 해제해 주세요.");
       return false;
     }
-    const layoutForApply =
-      scenarioApplyTarget === "current-page"
-        ? relayoutScenarioDrafts(scenarioResult.items, "current-page")
-        : { items: scenarioResult.items, nextCanvasH: scenarioResult.nextCanvasH };
+    // 초안을 만든 뒤 다른 너비의 페이지로 옮겨 갔을 수 있다. 넣기 직전에 지금 페이지의 너비로 다시 나눈다.
+    const layoutForApply = relayoutScenarioDrafts(scenarioResult.items, scenarioApplyTarget);
     if (layoutForApply.items.length === 0) return false;
     if (scenarioApplyTarget === "new-page") {
       let planned: ReturnType<typeof planStudioComicNativePageInsertion>;

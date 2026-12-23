@@ -280,7 +280,7 @@ export function useCommentAndPixelTargetSlice({
 
   const { selectCommentEditorTarget, selectStudioCommentAnchor } = useStudioCommentEditorFocus({
     open: scrollPreviewOpen, documentEpoch: scrollPreviewDocumentEpoch, currentPageId,
-    wrapRef, hostRef: zoomHostRef, canvasHeight: canvasH, canvasFlipH, canvasRotation,
+    wrapRef, hostRef: zoomHostRef, canvasWidth: canvasW, canvasHeight: canvasH, canvasFlipH, canvasRotation,
     select: (target, current) => runStudioSelectCommentEditorTarget({
       target, current, currentStudioProjectSnapshot, currentPageIdRef, setCurrentPageId,
       setMasterEditMode, setPointCommentAnchor, applyGroupSelectionState, setTool, setError,
@@ -343,6 +343,7 @@ export function useCommentAndPixelTargetSlice({
     getScreenPoint: buildStudioCommentThreadPopoverScreenProjection({
       studioCommentThreadSessionView,
       zoomHostRef,
+      canvasW,
       canvasH,
       canvasFlipH,
       canvasRotation,

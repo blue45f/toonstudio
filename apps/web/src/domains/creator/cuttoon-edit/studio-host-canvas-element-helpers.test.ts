@@ -19,7 +19,7 @@ describe("원문 컷의 실제 편집기 재배치", () => {
     const original = JSON.stringify(items);
     const existing: FrameEl = { id: "existing", type: "frame", x: 24, y: 24, width: 672, height: 400 };
 
-    const result = computeStudioScenarioDraftRelayout({ items, target, elements: [existing], canvasHeight: 1080 });
+    const result = computeStudioScenarioDraftRelayout({ items, target, elements: [existing], canvasWidth: CANVAS_W, canvasHeight: 1080 });
 
     expect(result.items).toHaveLength(2);
     const [first, second] = result.items;

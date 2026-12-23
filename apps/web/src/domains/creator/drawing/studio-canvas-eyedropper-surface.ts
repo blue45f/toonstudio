@@ -30,6 +30,7 @@ export interface StudioCanvasEyedropperSurface {
   readonly stage: StudioEyedropperSurfaceStage | null;
   readonly pageId: string;
   readonly generation: number;
+  readonly canvasW: number;
   readonly canvasH: number;
   readonly effectiveScale: number;
   readonly grade: PageGrade;
@@ -52,7 +53,7 @@ export function isStudioCanvasEyedropperSurfaceCurrent(
 ): boolean {
   if (!source || !current) return source === current;
   return source.stage === current.stage && source.pageId === current.pageId
-    && source.generation === current.generation && source.canvasH === current.canvasH
+    && source.generation === current.generation && source.canvasW === current.canvasW && source.canvasH === current.canvasH
     && source.effectiveScale === current.effectiveScale
     && source.requiresCompatibility === current.requiresCompatibility
     && source.unsupportedReason === current.unsupportedReason

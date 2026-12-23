@@ -39,6 +39,13 @@ it("번호 없는 세로 원고는 기존 한 페이지 배치와 그림·대사
   expect(insertion.pages[1]?.elements.filter(element => element.type === "text").map(element => element.text)).toEqual(["밤의 편지", "첫 이야기"]);
 });
 
+it("새 페이지는 앞 페이지의 너비를 이어받는다", () => {
+  const items = layoutScenarioPanels([], 1200, 1280, [{ imagePrompt: "밤", dialogue: "" }]).panels;
+  const insert = (existing: PageState) => planStudioComicNativePageInsertion({ pages: [existing], afterPageId: existing.id, items, nextCanvasH: 1280, allocateId: ids() }).pages[1];
+  expect(insert({ ...page("wide"), canvasW: 1200 })?.canvasW).toBe(1200);
+  expect(insert(page("usual"))).not.toHaveProperty("canvasW");
+});
+
 it("뒤에 붙인 다른 원고의 같은 페이지 번호를 앞의 페이지와 합치지 않는다", () => {
   const items = layoutScenarioPanels([], 800, 1280, [1, 2, 1].map((number, index) => ({ imagePrompt: `장면 ${index}`, dialogue: "",
     sourceScript: { version: 1 as const, page: number, panel: 1, text: `원문 ${index}` } }))).panels;

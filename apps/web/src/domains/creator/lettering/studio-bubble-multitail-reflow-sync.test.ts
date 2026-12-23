@@ -116,7 +116,7 @@ describe("studio-bubble-multitail-reflow-sync — 합창 다중 꼬리 & 다국�
       };
     });
 
-    const anchored = applyBubbleAnchors(elementsForCommit);
+    const anchored = applyBubbleAnchors(elementsForCommit, 720);
     const updatedChorus = anchored.find((el) => el.id === chorusBubble.id);
     expect(updatedChorus && updatedChorus.type === "bubble").toBe(true);
     if (updatedChorus?.type === "bubble") {

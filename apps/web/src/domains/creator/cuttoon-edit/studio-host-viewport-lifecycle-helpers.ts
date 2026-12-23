@@ -5,7 +5,7 @@ import {
   requireStudioDrawingPointerTransport,
   type StudioDrawingPointerTransport,
 } from "../brush/studio-drawing-pointer-transport";
-import { CANVAS_W } from "../studio-assets";
+import { studioPageCanvasWidth } from "../canvas/studio-page-canvas-size";
 import type { StudioCharacterBible } from "../studio-character-bible";
 import type { El } from "../studio-element-model";
 import type { DocumentMaster } from "../workspace/master-page";
@@ -107,7 +107,7 @@ export function runStudioServerAutosaveIdleEffect({
   const hasContent =
     pages.some((p) => p.elements.length > 0)
     || pages.some((p) => studioDrawingAssistHasContent(p.drawingAssist, {
-      canvasWidth: CANVAS_W,
+      canvasWidth: studioPageCanvasWidth(p),
       canvasHeight: p.canvasH,
     }))
     || master.elements.length > 0

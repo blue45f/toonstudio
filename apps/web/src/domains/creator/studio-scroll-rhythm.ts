@@ -7,6 +7,8 @@
  * (`OVERSIZED_PANEL` when `panel.height / viewportHeight > 1.4`).
  */
 
+import { studioPageAtBaseWidth } from "./canvas/studio-page-base-width";
+
 import type { StudioShotSize } from "./planning/storyboard-planner";
 
 export const STUDIO_SCROLL_RHYTHM_LIMITS = Object.freeze({
@@ -36,6 +38,8 @@ export interface StudioScrollRhythmElementLike {
 
 export interface StudioScrollRhythmPageLike {
   readonly id: string;
+  /** 없으면 기본 폭이다. */
+  readonly canvasW?: number;
   readonly canvasH: number;
   readonly elements: readonly StudioScrollRhythmElementLike[];
 }
@@ -312,7 +316,7 @@ export function analyzeStudioScrollRhythm(
 ): StudioScrollRhythmAnalysis {
   const viewportHeight = Math.max(1, finiteOr(options.viewportHeightPx, DEFAULT_VIEWPORT_HEIGHT));
   const pageGap = Math.max(0, finiteOr(options.pageGapPx, DEFAULT_PAGE_GAP));
-  const pages = sourcePages.slice(0, STUDIO_SCROLL_RHYTHM_LIMITS.maxPages);
+  const pages = sourcePages.slice(0, STUDIO_SCROLL_RHYTHM_LIMITS.maxPages).map(studioPageAtBaseWidth);
   let truncated = pages.length !== sourcePages.length;
   const insights: StudioScrollRhythmInsight[] = [];
   const metrics: StudioScrollRhythmPageMetric[] = [];

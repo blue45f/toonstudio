@@ -50,6 +50,13 @@ describe("스토리에서 원고로 전달", () => {
     }
   });
 
+  it("새 페이지에 배치한 너비를 적어 글이 페이지 밖으로 나가지 않게 한다", () => {
+    const [wide] = appendStoryPanels([], story, 1200).pages, [usual] = appendStoryPanels([], story, 720).pages;
+    expect(wide?.canvasW).toBe(1200);
+    for (const element of wide?.elements ?? []) if (element.type === "text") expect(element.x * 2 + element.width).toBe(1200);
+    expect(usual).not.toHaveProperty("canvasW");
+  });
+
   it("손상된 컷 수를 원고에 넣지 않는다", () => {
     expect(() => appendStoryPanels([original], { ...story, totalCuts: 2 }, 800)).toThrow();
   });

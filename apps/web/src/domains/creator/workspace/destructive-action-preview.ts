@@ -22,6 +22,8 @@
  * 보장하지 못하므로 fallback 으로도 사용하지 않는다.
  */
 
+import { pickJosa } from "@/shared/lib/hangul";
+
 /**
  * 되돌림 등급.
  *  - `undoable` — 문서 히스토리(⌘Z)로 정확히 되돌아온다.
@@ -132,12 +134,13 @@ export function formatStudioDestructivePreview(
   return blocks.join("\n\n");
 }
 
-/** 원장·상태 레일에 쓰는 한 줄 요약. */
+/** 원장·상태 레일에 쓰는 한 줄 요약. 빈 페이지처럼 실제로 사라진 것이 없으면 무엇을 했는지로 말한다. */
 export function summarizeStudioDestructiveLosses(
   request: StudioDestructiveActionRequest,
 ): string {
-  if (request.losses.length === 0) return request.title;
-  return request.losses
+  const losses = request.losses.filter((loss) => loss.count !== 0);
+  if (losses.length === 0) return request.title;
+  return losses
     .map((loss) =>
       typeof loss.count === "number" && Number.isFinite(loss.count)
         ? `${loss.label} ${loss.count}개`
@@ -276,15 +279,22 @@ export interface StudioDestructiveActionInput {
 
 export type StudioDestructiveRunStatus = "declined" | StudioDestructiveOutcome;
 
+/** 따옴표나 괄호로 끝나면 그 안의 마지막 글자로 조사를 고른다. 한글이 아니면 읽는 소리를 알 수 없어 둘 다 적는다. */
+export function withObjectParticle(phrase: string): string {
+  const last = phrase.replace(/[^\p{L}\p{N}]+$/u, "").slice(-1);
+  return `${phrase}${/[가-힣]/u.test(last) ? pickJosa(last, "을/를") : "을(를)"}`;
+}
+
 /** 성공 고지 문구 — 되돌림 등급별로 사실만 말한다. */
 function committedSummary(request: StudioDestructiveActionRequest): string {
+  const summary = withObjectParticle(summarizeStudioDestructiveLosses(request));
   switch (request.reversibility) {
     case "undoable":
-      return `${summarizeStudioDestructiveLosses(request)}을(를) 정리했어요.`;
+      return request.losses.some((loss) => loss.count !== 0) ? `${summary} 정리했어요.` : `${summary} 마쳤어요.`;
     case "irreversible":
-      return `${summarizeStudioDestructiveLosses(request)}을(를) 영구히 지웠어요.`;
+      return `${summary} 영구히 지웠어요.`;
     case "document-untouched":
-      return `${request.title}을(를) 실행했어요.`;
+      return `${withObjectParticle(request.title)} 실행했어요.`;
   }
 }
 

@@ -1,6 +1,5 @@
 import { useSyncExternalStore } from "react";
 
-import { CANVAS_W } from "./studio-assets";
 import {
   STUDIO_TRANSFORM_FIELD_SYNTAX_HINT,
   StudioTransformField,
@@ -21,6 +20,8 @@ import type {
 
 export interface StudioTransformGeometryFieldsProps {
   readonly metrics: StudioFigmaSelectionLayoutMetrics;
+  /** «페이지 너비 %»의 기준. */
+  readonly pageWidth: number;
   readonly disabled: boolean;
   readonly interactionDisabledReason: string | null;
   readonly precisionControls: boolean;
@@ -40,6 +41,7 @@ export interface StudioTransformGeometryFieldsProps {
 
 export function StudioTransformGeometryFields({
   metrics,
+  pageWidth,
   disabled,
   interactionDisabledReason,
   precisionControls,
@@ -96,7 +98,7 @@ export function StudioTransformGeometryFields({
           coarseStep={10}
           fineStep={0.1}
           suffix="px"
-          lengthReference={CANVAS_W}
+          lengthReference={pageWidth}
           hideUnitButton
           onCommit={(x) => onChange({ x })}
         />
@@ -111,7 +113,7 @@ export function StudioTransformGeometryFields({
           coarseStep={10}
           fineStep={0.1}
           suffix="px"
-          lengthReference={CANVAS_W}
+          lengthReference={pageWidth}
           hideUnitButton
           onCommit={(y) => onChange({ y })}
         />
@@ -127,7 +129,7 @@ export function StudioTransformGeometryFields({
           coarseStep={10}
           fineStep={0.1}
           suffix="px"
-          lengthReference={CANVAS_W}
+          lengthReference={pageWidth}
           hideUnitButton
           onCommit={(width) => onChange(sizePatch("width", width))}
         />
@@ -143,7 +145,7 @@ export function StudioTransformGeometryFields({
           coarseStep={10}
           fineStep={0.1}
           suffix="px"
-          lengthReference={CANVAS_W}
+          lengthReference={pageWidth}
           hideUnitButton
           onCommit={(height) => onChange(sizePatch("height", height))}
         />

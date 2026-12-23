@@ -2,7 +2,6 @@ import type { StudioNativeBrushDocumentPrepare } from "./brush/studio-native-bru
 import { Suspense } from "react";
 
 import { normalizeShapeParams, normalizeStrokeStyle } from "./brush/studio-stroke-shapes";
-import { CANVAS_W } from "./studio-assets";
 import { legacyTextGradientToSpec } from "./workspace/gradient-engine";
 import {
   StudioGradientEnginePanel,
@@ -40,6 +39,7 @@ interface StudioInspectorShapeSectionProps {
   paperVectorRefinementBusy: boolean;
   paperVectorRefinementUnavailableReason: string | null;
   color: string;
+  canvasW: number;
   canvasH: number;
   currentPageId: string;
   masterEditMode: boolean;
@@ -73,6 +73,7 @@ export function StudioInspectorShapeSection({
   paperVectorRefinementBusy,
   paperVectorRefinementUnavailableReason,
   color,
+  canvasW,
   canvasH,
   currentPageId,
   masterEditMode,
@@ -219,7 +220,7 @@ export function StudioInspectorShapeSection({
             refinementBusy={paperVectorRefinementBusy}
             refinementUnavailableReason={paperVectorRefinementUnavailableReason}
             currentColor={color}
-            documentWidth={CANVAS_W}
+            documentWidth={canvasW}
             documentHeight={canvasH}
             pageId={currentPageId}
             masterEditMode={masterEditMode}

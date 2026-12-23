@@ -1,4 +1,3 @@
-import { CANVAS_W } from "../studio-assets";
 import type { DrawEl, ImageEl } from "../studio-element-model";
 import { loadStudioHistogramImageData } from "../workspace/histogram";
 import { loadStudioBrushLibrarySqliteRepository } from "../project/page-editor-runtime-loaders";
@@ -52,16 +51,17 @@ export interface StudioPatternSelectionRequest {
   element: DrawEl | ImageEl;
   readableSrc: string | null;
   selection: PixelSelection | null;
+  canvasWidth: number;
   canvasHeight: number;
 }
 
 export async function readStudioPatternSelection(request: StudioPatternSelectionRequest, signal: AbortSignal): Promise<CustomPatternSourcePixels> {
-  const { element, readableSrc, selection, canvasHeight } = request;
+  const { element, readableSrc, selection, canvasWidth, canvasHeight } = request;
   let src = readableSrc;
   if (element.type === "draw") {
     const { renderStudioVectorReference } = await import("../drawing/vector-fill-reference");
     const rendered = await renderStudioVectorReference({
-      width: CANVAS_W, height: canvasHeight, elements: [{ ...element, noClip: true }], transparentBg: true,
+      width: canvasWidth, height: canvasHeight, elements: [{ ...element, noClip: true }], transparentBg: true,
     }, { signal });
     src = rendered.dataUrl;
   }

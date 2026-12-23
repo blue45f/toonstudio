@@ -1,4 +1,4 @@
-import { CANVAS_W } from "../studio-assets";
+import { studioPageCanvasSize } from "../canvas/studio-page-canvas-size";
 import type { El } from "../studio-element-model";
 import type { StudioEyedropperSettings, StudioEyedropperSample } from "../color/eyedropper";
 import {
@@ -76,7 +76,7 @@ captureCompatibility: CaptureCompatibility = captureCompatibilityOnDemand): Prom
     return { status: "unsupported", reason: surface?.unsupportedReason ?? "vignette-display-projection" };
   }
   const plan = planStudioEyedropperCapture({
-    point: input.point, bounds: { width: CANVAS_W, height: page.canvasH },
+    point: input.point, bounds: studioPageCanvasSize(page),
     averageRadius: settings.averageRadius, loupeRadius: settings.showLoupe ? 5 : 0,
   });
   if (!plan) return { status: "empty", reason: "outside-document" };

@@ -1,7 +1,7 @@
 import { useContext, useEffect, useRef } from "react";
 
 import { useSession } from "@/domains/auth/public/session/auth-session-store";
-import { CANVAS_W } from "../studio-assets";
+import { studioPageCanvasWidth } from "../canvas/studio-page-canvas-size";
 import { useStudioLiveCanvasBridge } from "../studio-cuttoon-editor/studio-live-canvas-bridge-context";
 import { StudioDocumentRuntimeContext } from "../studio-router/studio-document-runtime-context";
 import type { TgToTdExportPackage } from "./story-cut-splitter-suite";
@@ -39,7 +39,7 @@ export function useStoryCanvasConnection(blocked = false) {
     const { importStoryPanels } = await import("../cuttoon-edit/storyboard-story-import");
     if (!canEdit()) return false;
     return importStoryPanels({
-      story, canvasWidth: CANVAS_W, canEdit,
+      story, canvasWidth: studioPageCanvasWidth(bridge.pages.find((page) => page.id === pageId)), canEdit,
       readPages: () => {
         const current = latest.current.bridge;
         return current?.readPages?.() ?? current?.pages ?? [];

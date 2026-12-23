@@ -7,7 +7,11 @@ import { createStudioAnimaticWorkspace, type StudioAnimaticWorkspaceDocument } f
 import { StudioAnimaticWorkspacePanel } from "./StudioAnimaticWorkspacePanel";
 
 vi.mock("./studio-animatic-video-export", () => ({ exportStudioAnimaticVideo: vi.fn() }));
-vi.mock("./studio-animatic-workspace-persistence", () => ({ createStudioAnimaticWorkspaceRepository: () => ({}) }));
+vi.mock("./studio-animatic-workspace-persistence", () => ({
+  createStudioAnimaticWorkspaceRepository: () => ({
+    putAsset: async (bytes: Uint8Array, mime: string) => ({ hash: `sha256:${"a".repeat(64)}`, bytes: bytes.byteLength, mime }),
+  }),
+}));
 vi.mock("./use-studio-animatic-media", () => ({
   useStudioAnimaticMedia: () => ({ images: new Map(), audio: new Map(), busy: false, error: null }),
   decodeStudioAnimaticAudio: vi.fn(),
@@ -58,6 +62,20 @@ describe("storyboard video preparation cancellation", () => {
     expect(screen.queryByRole("progressbar", { name: "스토리보드 작업 진행률" })).toBeNull();
     expect(screen.queryByRole("button", { name: "영상 내보내기 취소" })).toBeNull();
     expect((screen.getByRole("button", { name: "오디오 포함 영상 내보내기" }) as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it("원고를 캡처하면 그 페이지의 너비를 적어 컷을 제자리에서 자르게 한다", async () => {
+    const pages = [{ id: "page-1", name: "도입", canvasW: 1200, canvasH: 1600 }, { id: "page-2", name: "전개", canvasH: 1080 }];
+    const onCommit = vi.fn((_before: StudioAnimaticWorkspaceDocument, _after: StudioAnimaticWorkspaceDocument) => true);
+    const canvas = { width: 1200, height: 1600, toBlob: (done: (blob: Blob) => void) => done({ arrayBuffer: async () => new ArrayBuffer(4) } as Blob) } as unknown as HTMLCanvasElement;
+    render(<StudioAnimaticWorkspacePanel workScope="work-1" pages={pages} workspace={createStudioAnimaticWorkspace(pages, "work-1")}
+      persistenceStatus={{ busy: false, error: null }} onHydrate={vi.fn()} onCommit={onCommit} capturePages={async () => [{ ...canvas }]} />);
+    fireEvent.click(screen.getByRole("button", { name: "원고 미리보기 갱신" }));
+    await waitFor(() => expect(onCommit).toHaveBeenCalled());
+    const artwork = onCommit.mock.calls.at(-1)![1].artwork;
+    expect(artwork.map(({ documentWidth, documentHeight }) => [documentWidth, documentHeight])).toEqual([[1200, 1600], [720, 1080]]);
+    // 컷이 없는 페이지는 한 장 전체가 한 컷이다.
+    expect(onCommit.mock.calls.at(-1)![1].timeline.segments.map(({ sourceRect }) => sourceRect.width)).toEqual([1200, 720]);
   });
 
   it("appends cinematic 3-cut montage segments to workspace timeline via onCommit", () => {

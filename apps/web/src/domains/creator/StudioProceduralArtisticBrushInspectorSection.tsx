@@ -1,7 +1,6 @@
 import { r3c07StatusText } from "./studio-panel-extended-status-i18n";
 import { Suspense } from "react";
 
-import { CANVAS_W } from "./studio-assets";
 import { StudioProceduralArtisticBrushController } from "./studio-page-lazy-ui";
 
 import type { ReactElement } from "react";
@@ -26,6 +25,7 @@ function nextStudioProceduralArtisticBrushRequestSequence(): number {
 
 export interface StudioProceduralArtisticBrushInspectorSectionProps {
   readonly currentColor: string;
+  readonly canvasWidth: number;
   readonly canvasHeight: number;
   readonly pageId: string;
   readonly masterEditMode: boolean;
@@ -43,6 +43,7 @@ export interface StudioProceduralArtisticBrushInspectorSectionProps {
 
 export function StudioProceduralArtisticBrushInspectorSection({
   currentColor,
+  canvasWidth,
   canvasHeight,
   pageId,
   masterEditMode,
@@ -79,7 +80,7 @@ export function StudioProceduralArtisticBrushInspectorSection({
             await generateStudioProceduralArtisticBrushProduct(
               settings,
               {
-                width: Math.max(32, Math.min(CANVAS_W, 1_024)),
+                width: Math.max(32, Math.min(canvasWidth, 1_024)),
                 height: Math.max(
                   32,
                   Math.min(Math.floor(canvasHeight), 1_024),
