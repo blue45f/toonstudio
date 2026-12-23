@@ -9,13 +9,17 @@ use super::{
     commerce::CommerceState,
     corporate_b2b::CorporateB2bLedger,
     creator_ecosystem::Ecosystem,
+    creator_intelligence::CreatorIntelligenceLedger,
     creator_studio_store::CreatorStudioState,
     creator_support::Support,
     customer_support::CustomerSupportLedger,
+    education::EducationLedger,
     fortune::FortuneSnapshotLedger,
     incidents::Monitor,
+    integration_platform::IntegrationPlatformLedger,
     ip_governance::Governance,
     membership_operations::MembershipOperationsLedger,
+    membership_wallet::MembershipWalletLedger,
     messaging::MessagingLedger,
     personal_cloud::PersonalCloudLedger,
     promotion::Feed,
@@ -156,6 +160,10 @@ pub(super) struct Journal {
     corporate_b2b: Mutex<i64>,
     customer_support: Mutex<i64>,
     messaging: Mutex<i64>,
+    education: Mutex<i64>,
+    membership_wallet: Mutex<i64>,
+    integration_platform: Mutex<i64>,
+    creator_intelligence: Mutex<i64>,
 }
 impl Journal {
     pub fn new(config: &crate::config::ServerConfig) -> Result<Self, String> {
@@ -199,6 +207,10 @@ impl Journal {
             corporate_b2b: Mutex::new(0),
             customer_support: Mutex::new(0),
             messaging: Mutex::new(0),
+            education: Mutex::new(0),
+            membership_wallet: Mutex::new(0),
+            integration_platform: Mutex::new(0),
+            creator_intelligence: Mutex::new(0),
         })
     }
     fn store<'a>(&'a self, state: &'a CoreState) -> Option<&'a dyn DomainStore> {
@@ -357,6 +369,26 @@ impl Journal {
             store,
             &state.messaging,
             &mut *self.messaging.lock().map_err(|_| StoreError)?,
+        )?;
+        self.refresh(
+            store,
+            &state.education,
+            &mut *self.education.lock().map_err(|_| StoreError)?,
+        )?;
+        self.refresh(
+            store,
+            &state.membership_wallet,
+            &mut *self.membership_wallet.lock().map_err(|_| StoreError)?,
+        )?;
+        self.refresh(
+            store,
+            &state.integration_platform,
+            &mut *self.integration_platform.lock().map_err(|_| StoreError)?,
+        )?;
+        self.refresh(
+            store,
+            &state.creator_intelligence,
+            &mut *self.creator_intelligence.lock().map_err(|_| StoreError)?,
         )
     }
     fn refresh<T: DomainState>(
@@ -382,6 +414,8 @@ impl Journal {
                     | Mutex::<Payments>::NAME
                     | Mutex::<PersonalCloudLedger>::NAME
                     | Mutex::<CorporateB2bLedger>::NAME
+                    | Mutex::<EducationLedger>::NAME
+                    | Mutex::<CreatorIntelligenceLedger>::NAME
             ) {
                 unseal(T::NAME, &s.payload, &self.key)?
             } else {
@@ -431,6 +465,10 @@ impl Journal {
             Mutex::<CorporateB2bLedger>::NAME => &self.corporate_b2b,
             Mutex::<CustomerSupportLedger>::NAME => &self.customer_support,
             Mutex::<MessagingLedger>::NAME => &self.messaging,
+            Mutex::<EducationLedger>::NAME => &self.education,
+            Mutex::<MembershipWalletLedger>::NAME => &self.membership_wallet,
+            Mutex::<IntegrationPlatformLedger>::NAME => &self.integration_platform,
+            Mutex::<CreatorIntelligenceLedger>::NAME => &self.creator_intelligence,
             _ => return Err(unavailable(StoreError)),
         };
         let mut revision = lock.lock().map_err(|_| unavailable(StoreError))?;
@@ -455,6 +493,8 @@ impl Journal {
                     | Mutex::<Payments>::NAME
                     | Mutex::<PersonalCloudLedger>::NAME
                     | Mutex::<CorporateB2bLedger>::NAME
+                    | Mutex::<EducationLedger>::NAME
+                    | Mutex::<CreatorIntelligenceLedger>::NAME
             ) {
                 seal(T::NAME, &after, &self.key)?
             } else {

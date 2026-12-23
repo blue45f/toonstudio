@@ -138,15 +138,20 @@ fn traffic_analytics_og_and_strangler_proxy() {
 }
 
 #[test]
-fn developer_manifest_serves_natively_in_standalone_and_keeps_other_integration_routes_501() {
-    // Standalone cutover mode owns the unified Rust SharedRateLimiter, so the public
-    // developer manifest serves natively while unmigrated integration subroutes stay 501.
+fn developer_manifest_serves_natively_in_standalone_and_keeps_unmigrated_routes_501() {
+    // Standalone cutover mode owns the unified Rust SharedRateLimiter: integration-platform
+    // routes now serve natively (developer-manifest public 200, catalog/runtime auth-gated 401),
+    // while genuinely unmigrated NestJS modules keep returning 501 NOT_MIGRATED_YET.
     let (_app, handle) = spawn_server(base_config());
     let mut client = KeepAliveClient::connect(handle.addr());
     let manifest = client.send("GET", "/api/integrations/developer-manifest", &[], &[]);
     assert_eq!(manifest.status, 200);
     assert!(manifest.header("etag").is_some());
     for path in ["/api/integrations/catalog", "/api/integrations/runtime"] {
+        let res = client.send("GET", path, &[], &[]);
+        assert_eq!(res.status, 401, "expected native auth gate for {path}");
+    }
+    for path in ["/api/education/lti-platforms", "/api/community/posts"] {
         let res = client.send("GET", path, &[], &[]);
         assert_eq!(res.status, 501, "unexpected native ownership for {path}");
         assert_eq!(res.json()["code"], "NOT_MIGRATED_YET");

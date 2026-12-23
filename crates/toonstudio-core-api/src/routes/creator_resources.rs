@@ -88,24 +88,10 @@ impl Default for ResourceEngineState {
 use super::creator_resources_contract::ProviderSpec;
 
 const MUSEUM_RATE_HOSTS: &[&str] = &[
-    "api.artic.edu",
-    "openaccess-api.clevelandart.org",
-    "api.polyhaven.com",
-    "ambientcg.com",
-    "images-api.nasa.gov",
-    "api.vam.ac.uk",
-    "data.rijksmuseum.nl",
-    "api.gbif.org",
-    "musicbrainz.org",
-    "archive.org",
-    "api.met.no",
-    "khs.go.kr",
-    "open.neis.go.kr",
-    "apis.data.go.kr",
-    "stdict.korean.go.kr",
-    "api.si.edu",
-    "api.europeana.eu",
-    "api.dp.la",
+    "api.artic.edu", "openaccess-api.clevelandart.org", "api.polyhaven.com", "ambientcg.com",
+    "images-api.nasa.gov", "api.vam.ac.uk", "data.rijksmuseum.nl", "api.gbif.org",
+    "musicbrainz.org", "archive.org", "api.met.no", "khs.go.kr", "open.neis.go.kr",
+    "apis.data.go.kr", "stdict.korean.go.kr", "api.si.edu", "api.europeana.eu", "api.dp.la",
     "wikimedia.org",
 ];
 
@@ -146,13 +132,24 @@ fn key_for_provider(spec: &ProviderSpec) -> String {
         .unwrap_or_default()
 }
 
+const PROVIDERS_PUBLIC_CACHE_CONTROL: &str =
+    "public, max-age=300, s-maxage=1800, stale-while-revalidate=3600, stale-if-error=604800";
+
+fn has_provider_request_credentials(req: &HttpRequest) -> bool {
+    req.headers.iter().any(|(name, _)| {
+        name.eq_ignore_ascii_case("cookie")
+            || name.eq_ignore_ascii_case("authorization")
+            || name.eq_ignore_ascii_case("x-user-id")
+    })
+}
+
 pub fn handle(
     req: &HttpRequest,
     outbound: &dyn OutboundHttpClient,
     engine: &ResourceEngineState,
 ) -> Result<Option<HttpResponse>, ApiError> {
     match (&req.method, req.path.as_str()) {
-        (HttpMethod::Get, "/api/creator-resources/providers") => Ok(Some(handle_providers())),
+        (HttpMethod::Get, "/api/creator-resources/providers") => Ok(Some(handle_providers(req))),
         (HttpMethod::Get, "/api/creator-resources/search") => {
             Ok(Some(handle_search(req, outbound, engine)?))
         }
@@ -160,7 +157,7 @@ pub fn handle(
     }
 }
 
-fn handle_providers() -> HttpResponse {
+fn handle_providers(req: &HttpRequest) -> HttpResponse {
     let list: Vec<Value> = PROVIDERS
         .iter()
         .map(|spec| {
@@ -175,7 +172,14 @@ fn handle_providers() -> HttpResponse {
         })
         .collect();
     let mut res = HttpResponse::json(200, &Value::Array(list));
-    res.set_header("Cache-Control", "private, no-store");
+    res.set_header(
+        "Cache-Control",
+        if has_provider_request_credentials(req) {
+            "private, no-store"
+        } else {
+            PROVIDERS_PUBLIC_CACHE_CONTROL
+        },
+    );
     res
 }
 
@@ -716,13 +720,9 @@ mod tests {
     #[test]
     fn providers_endpoint_lists_all_26_and_search_validates_inputs() {
         let engine = ResourceEngineState::new();
-        let p_res = handle(
-            &req_get("/api/creator-resources/providers", &[]),
-            &StubOutbound,
-            &engine,
-        )
-        .unwrap()
-        .unwrap();
+        let p_res = handle(&req_get("/api/creator-resources/providers", &[]), &StubOutbound, &engine)
+            .unwrap()
+            .unwrap();
         assert_eq!(p_res.status, 200);
         let list: Value = match &p_res.body {
             crate::http_types::ResponseBody::Bytes(b) => serde_json::from_slice(b).unwrap(),
@@ -731,30 +731,21 @@ mod tests {
         assert_eq!(list.as_array().unwrap().len(), 26);
 
         let bad_p = handle(
-            &req_get(
-                "/api/creator-resources/search",
-                &[("provider", "bogus"), ("q", "forest")],
-            ),
+            &req_get("/api/creator-resources/search", &[("provider", "bogus"), ("q", "forest")]),
             &StubOutbound,
             &engine,
         );
         assert!(bad_p.is_err());
 
         let short_q = handle(
-            &req_get(
-                "/api/creator-resources/search",
-                &[("provider", "met"), ("q", "a")],
-            ),
+            &req_get("/api/creator-resources/search", &[("provider", "met"), ("q", "a")]),
             &StubOutbound,
             &engine,
         );
         assert!(short_q.is_err());
 
         let unconfigured = handle(
-            &req_get(
-                "/api/creator-resources/search",
-                &[("provider", "kakao"), ("q", "웹툰")],
-            ),
+            &req_get("/api/creator-resources/search", &[("provider", "kakao"), ("q", "웹툰")]),
             &StubOutbound,
             &engine,
         )
@@ -765,6 +756,24 @@ mod tests {
             _ => panic!("bytes"),
         };
         assert_eq!(v["status"], "not_configured");
+    }
+
+    #[test]
+    fn providers_endpoint_sets_public_shared_cache_for_anonymous_and_private_for_credentials() {
+        fn cc(res: &HttpResponse) -> Option<&str> {
+            res.headers.iter().find(|(k, _)| k.eq_ignore_ascii_case("cache-control")).map(|(_, v)| v.as_str())
+        }
+        let engine = ResourceEngineState::new();
+        let anon_res = handle(&req_get("/api/creator-resources/providers", &[]), &StubOutbound, &engine)
+            .unwrap()
+            .unwrap();
+        assert_eq!(cc(&anon_res), Some(PROVIDERS_PUBLIC_CACHE_CONTROL));
+        for (name, value) in [("cookie", "sid=member-1"), ("Authorization", "Bearer tok-1"), ("X-User-Id", "user-42")] {
+            let mut cred_req = req_get("/api/creator-resources/providers", &[]);
+            cred_req.headers.push((name.into(), value.into()));
+            let cred_res = handle(&cred_req, &StubOutbound, &engine).unwrap().unwrap();
+            assert_eq!(cc(&cred_res), Some("private, no-store"), "header={name}");
+        }
     }
 
     #[test]

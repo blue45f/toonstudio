@@ -29,21 +29,15 @@ const STRANGLER_PREFIXES: &[(&str, &str)] = &[
     ("/api/studio/ai", "studio-ai"),
     ("/api/studio-project-graph", "studio-project-graph"),
     ("/api/admin/commerce", "commerce"),
-    ("/api/admin/education", "education"),
-    ("/api/admin/membership", "membership-wallet"),
     ("/api/admin", "admin"),
     ("/api/community", "community"),
     ("/api/organizations", "organizations"),
-    ("/api/creator-intelligence", "creator-intelligence"),
     ("/api/creator-marketplace", "creator-marketplace"),
     ("/api/creator/marketplace", "creator-marketplace"),
     ("/api/creator/dashboard", "creator"),
     ("/api/creator/keepalive-check", "creator"),
     ("/api/education/lti", "education-lti"),
     ("/api/education/lti-platforms", "education-lti"),
-    ("/api/education", "education"),
-    ("/api/integrations", "integration-platform"),
-    ("/api/membership", "membership-wallet"),
     ("/api/production", "production-collaboration"),
     ("/api/reviews", "community"),
     ("/api/studio-ecosystem", "studio-ecosystem"),
@@ -63,6 +57,12 @@ const NATIVE_LEDGER_PREFIXES: &[(&str, &str)] = &[
     ("/api/admin/workspaces/toonstudio", "admin-workspace"),
     ("/api/admin/membership/operations", "membership-operations"),
     ("/api/membership/operations", "membership-operations"),
+    ("/api/admin/membership", "membership-wallet"),
+    ("/api/membership", "membership-wallet"),
+    ("/api/admin/education", "education"),
+    ("/api/education", "education"),
+    ("/api/integrations", "integration-platform"),
+    ("/api/creator-intelligence", "creator-intelligence"),
     ("/api/collaborations/rooms", "meeting"),
     ("/api/collaborations/career-confirmations", "recruitment"),
     ("/api/collaborations/career", "recruitment"),
@@ -176,6 +176,9 @@ pub fn identify_remaining_module_with_mode(
     path: &str,
     rust_db_authoritative: bool,
 ) -> Option<&'static str> {
+    if super::education::is_education_lti_path(path) {
+        return Some("education-lti");
+    }
     if let Some((_, module)) = NATIVE_LEDGER_PREFIXES
         .iter()
         .find(|(prefix, _)| matches_prefix(path, prefix))
