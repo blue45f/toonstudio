@@ -1,4 +1,4 @@
-import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
 
 import type { LayerGroup } from "./layers";
 
@@ -39,23 +39,83 @@ export function subscribeStudioActiveDrawingGroupId(
   };
 }
 
-let lockedNoticeShown = false;
+/** 편집기 안내를 바꾸는 함수. 지금 떠 있는 문구를 보고 정할 수 있다. */
+export type StudioDrawingNoticeSetter = (
+  next: string | null | ((current: string | null) => string | null),
+) => void;
 
-/** 잠긴 레이어를 그리기 대상으로 고르면 대상을 그대로 두고 이유를 알린다. 다음에 고를 수 있게 되면 그 안내를 거둔다. */
+/** 안내 하나를 띄우고 거둔다. 띄운 문구를 기억해 두었다가 그것이 아직 떠 있을 때만 지우므로 그사이 뜬 다른 안내는 남는다. */
+function createDrawingTargetNotice() {
+  let shown: string | null = null;
+  return {
+    show(message: string, setError: StudioDrawingNoticeSetter): void {
+      shown = message;
+      setError(message);
+    },
+    clear(setError: StudioDrawingNoticeSetter): void {
+      if (shown === null) return;
+      const stale = shown;
+      shown = null;
+      setError((current) => (current === stale ? null : current));
+    },
+  };
+}
+
+const lockedNotice = createDrawingTargetNotice();
+const hiddenNotice = createDrawingTargetNotice();
+
+/** 잠긴 레이어에는 그릴 수 없다는 것과 할 일을 알린다. 그릴 수 있게 되면 그 안내를 거둔다. */
 export function refuseLockedDrawingLayer(
   target: LayerGroup | undefined,
-  setError: (message: string | null) => void,
+  setError: StudioDrawingNoticeSetter,
 ): boolean {
   if (target?.locked) {
-    lockedNoticeShown = true;
-    setError(translateBilingualPair(
+    lockedNotice.show(translateBilingualPair(
       "studio.drawingTarget.locked",
       "잠긴 레이어예요. 자물쇠를 풀면 그릴 수 있어요.",
       "This layer is locked. Unlock it to draw on it.",
-    ));
+    ), setError);
     return true;
   }
-  if (lockedNoticeShown) setError(null);
-  lockedNoticeShown = false;
+  lockedNotice.clear(setError);
   return false;
+}
+
+/** 숨긴 레이어에 넣은 획이나 채우기는 저장돼도 보이지 않는다. 시작하지 않는 대신 이유와 할 일을 알리고, 넣을 수 있게 되면 그 안내를 거둔다. */
+function refuseHiddenDrawingTarget(
+  target: LayerGroup | null,
+  setError: StudioDrawingNoticeSetter,
+): boolean {
+  if (target?.hidden) {
+    hiddenNotice.show(formatI18nTemplate(translateBilingualPair(
+      "studio.drawingTarget",
+      "«{name}» 레이어가 숨겨져 있어서 그려도 보이지 않아요. 다시 표시하거나 다른 레이어를 그리기 대상으로 고르세요.",
+      "The “{name}” layer is hidden, so anything you draw won't show. Show it again or choose another layer to draw on.",
+    ), { name: target.name }), setError);
+    return true;
+  }
+  hiddenNotice.clear(setError);
+  return false;
+}
+
+/**
+ * 고른 레이어가 잠겼거나 숨겨져 있으면 획이나 채우기를 시작하지 않고 할 일을 알린다.
+ * 대신 다른 레이어나 레이어 밖에 그리면 작가가 고른 곳과 다른 데 그림이 남는다.
+ */
+export function refuseBlockedDrawingTarget(
+  groups: readonly LayerGroup[] | undefined,
+  setError: StudioDrawingNoticeSetter,
+): boolean {
+  const chosen = groups?.find((group) => group.id === activeDrawingGroupId);
+  return refuseLockedDrawingLayer(chosen, setError) || refuseHiddenDrawingTarget(chosen ?? null, setError);
+}
+
+/** 자물쇠를 풀거나 다시 표시해서 고른 레이어에 그릴 수 있게 되면, 떠 있던 안내를 바로 거둔다. */
+export function clearSettledDrawingTargetNotice(
+  groups: readonly LayerGroup[],
+  setError: StudioDrawingNoticeSetter,
+): void {
+  const chosen = groups.find((group) => group.id === activeDrawingGroupId);
+  if (!chosen?.locked) lockedNotice.clear(setError);
+  if (!chosen?.hidden) hiddenNotice.clear(setError);
 }

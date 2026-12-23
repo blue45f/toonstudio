@@ -48,6 +48,18 @@ describe("catalog research user journeys", () => {
     expect(screen.getAllByRole("button", { name: /작품 \d+ 비교 선택/u })).toHaveLength(1); expect(load).toHaveBeenCalledTimes(1);
     expect(screen.getByRole("button", { name: "작품 01 비교 선택" })).toBeTruthy();
   });
+  it("거르기와 기획 노트는 첫 화면에서 더보기에 있고, 거르기는 고르면 펼쳐져 초점을 받는다", async () => {
+    page(); await screen.findByRole("heading", { name: "비교할 작품 찾기" });
+    expect(document.querySelector("details.resource-refine select")).toBeNull();
+    expect(screen.queryByRole("navigation", { name: "작품 리서치 도구" })).toBeNull();
+    pickMore("거르기");
+    const genre = await screen.findByRole("combobox", { name: "장르" });
+    expect(genre.closest("details")?.open).toBe(true);
+    await waitFor(() => expect(document.activeElement).toBe(genre));
+    pickMore(/비교·기획 노트/u);
+    expect(await screen.findByRole("heading", { level: 1, name: "기획 노트" })).toBeTruthy();
+    expect(screen.getByRole("navigation", { name: "작품 리서치 도구" })).toBeTruthy();
+  });
   it("enforces four selections and carries them to the planning page", async () => {
     page(); await screen.findByRole("heading", { name: "비교할 작품 찾기" });
     for (const index of [0, 1, 2, 3]) fireEvent.click(screen.getByRole("button", { name: `작품 0${index} 비교 선택` }));

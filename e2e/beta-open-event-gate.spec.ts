@@ -24,7 +24,19 @@ test.describe("public-route marketing ownership", () => {
       await page.goto("/about");
       await expect(page.locator("#main-content")).toBeVisible();
       await expect(page.getByRole("heading", { level: 1, name: "툰스튜디오", exact: true })).toBeVisible();
-      await expect(page.getByRole("navigation", { name: "소개", exact: true })).toBeVisible();
+      // 다른 소개 페이지로 가는 길은 제목 옆 '더보기'에 모여 있다.
+      const more = page.getByRole("main").locator(".more-menu__trigger").first();
+      await more.press("Enter");
+      for (const [name, href] of [
+        ["제품 투어", "/product-tour"],
+        ["웹툰 제작 과정", "/about/workflow"],
+        ["기술과 신뢰", "/about/technology"],
+        ["제품 원칙", "/about/principles"],
+      ] as const) {
+        await expect(page.locator(".more-menu__item").filter({ hasText: name })).toHaveAttribute("href", href);
+      }
+      await page.keyboard.press("Escape");
+      await expect(more).toBeFocused();
       await expect(page.getByRole("main").getByRole("link", { name: "그려 보기", exact: true })).toHaveAttribute("href", "/create");
       await expect(page.locator(gateSelector)).toHaveCount(0);
       expect(await page.evaluate((key) => localStorage.getItem(key), seenKey)).toBeNull();

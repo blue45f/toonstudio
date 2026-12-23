@@ -14,7 +14,7 @@ import { requireStudioDrawingPointerTransport } from "../../brush/studio-drawing
 import { useStudioCanvasEyedropper } from "../../drawing/useStudioCanvasEyedropper";
 import type { FixedRateStrokeFramePump } from "../../workspace/fixed-rate-stroke-frame-pump";
 import { isEffectivelyLocked } from "../../layer/layers";
-import { resolveStudioDrawingTarget } from "../../layer/studio-active-layer-target-store";
+import { refuseBlockedDrawingTarget, resolveStudioDrawingTarget } from "../../layer/studio-active-layer-target-store";
 import { insertStudioFillIntoLayer } from "../../layer/studio-layer-fill-place";
 import { persistStudioPrimaryTool } from "../../project/page-workspace-persistence";
 import { executeStudioPrimaryCanvasToolTransition } from "../../workspace/primary-canvas-tool-transition";
@@ -183,6 +183,14 @@ export function useDrawingSessionSlice({
     return forwardSlots.runQuickShapeTick(...args);
   }
 
+  /**
+   * 채우기 결과가 들어갈 레이어. 전체 페이지 공통 편집에서는 페이지 레이어를 쓰지 않는다.
+   * 그리기 대상은 화면을 다시 그리지 않고도 바뀌므로 쓰는 순간에 찾는다.
+   */
+  const fillLayers = masterEditMode ? undefined : groups;
+  const findAdvancedFillLayer = () => resolveStudioDrawingTarget(fillLayers);
+  const refuseBlockedFillTarget = () => refuseBlockedDrawingTarget(fillLayers, setError);
+
   function applyAdvancedFillPreview() {
     const preview = advancedFillPreview;
     if (!preview) return;
@@ -208,6 +216,7 @@ export function useDrawingSessionSlice({
         setError(advancedFillDocumentUnsupportedReason);
         return;
       }
+      if (refuseBlockedFillTarget()) return;
       let materialized: El;
       try {
         materialized = {
@@ -222,7 +231,7 @@ export function useDrawingSessionSlice({
       }
       const nextElements = insertStudioFillIntoLayer(
         vectorInput.elements as El[], materialized, currentPlan.target.insertionIndex,
-        masterEditMode ? undefined : resolveStudioDrawingTarget(groups)?.id,
+        findAdvancedFillLayer()?.id,
       );
       advancedFillApplyingRef.current = true;
       try {
@@ -282,6 +291,7 @@ export function useDrawingSessionSlice({
     canApplyStudioMutation,
     activeElementsRef,
     setError,
+    refuseBlockedFillTarget,
     setAdvancedFillPreview,
     setAdvancedFillActive,
   };

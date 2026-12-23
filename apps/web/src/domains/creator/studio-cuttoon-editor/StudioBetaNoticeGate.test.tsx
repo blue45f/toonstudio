@@ -207,6 +207,35 @@ describe("StudioBetaNoticeGate (첫 방문 베타 안내)", () => {
     expect(text).not.toMatch(/(?:더보기|작업 화면 도구) →/u);
   });
 
+  it.each([
+    ["ko", "workspace", "메뉴 → 베타 안내에서 언제든 다시 볼 수 있어요."],
+    ["en", "workspace", "Open Menu → Beta notice to read this again any time."],
+    ["ko", "public", "전체 메뉴 → 베타 안내에서 언제든 다시 볼 수 있어요."],
+    ["en", "public", "Open All menu → Beta notice to read this again any time."],
+  ] as const)("다시 보는 곳을 화면에 있는 단추 이름으로 적는다(%s, %s)", (lang, shell, line) => {
+    window.localStorage.setItem(STUDIO_BETA_NOTICE_STORAGE_KEY, STUDIO_BETA_NOTICE_REVISION);
+    useI18n.setState({ lang });
+    render(
+      <Shell pathname="/studio">
+        {shell === "workspace"
+          ? <nav data-workspace-mobile-tabs="true"><button type="button" data-workspace-menu-trigger="true">열기</button></nav>
+          : <button type="button" data-site-menu-entry="available">열기</button>}
+      </Shell>,
+    );
+    const opener = screen.getByRole("button", { name: "열기" });
+    const box = () => new DOMRect(300, 760, 70, 52);
+    opener.getBoundingClientRect = box;
+    if (opener.parentElement?.tagName === "NAV") opener.parentElement.getBoundingClientRect = box;
+    act(() => requestSiteBetaNotice(null));
+    const region = document.querySelector<HTMLElement>('[data-site-beta-notice="true"]');
+    expect(region?.textContent).toContain(line);
+
+    // 닫은 뒤 초점은 그 단추로 간다.
+    region?.focus();
+    fireEvent.keyDown(document, { key: "Escape" });
+    if (shell === "workspace") expect(document.activeElement).toBe(opener);
+  });
+
   it.each(["/", "/features", "/pricing", "/discover", "/login"])(
     "소개·공개 화면(%s) 첫 방문에는 스스로 열리지 않는다: 홈의 첫 화면을 안내가 가져가지 않는다",
     (pathname) => {

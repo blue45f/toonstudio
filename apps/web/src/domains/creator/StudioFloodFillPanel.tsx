@@ -179,7 +179,7 @@ export function StudioFloodFillPanel({
   const selectedScopeUnavailable =
     (settings.referenceScope === "reference" && safeReferenceLayerCount === 0) ||
     (settings.referenceScope === "all-visible" && safeVisibleRasterCount === 0);
-  const hasAccumulatedPreview = statusMessage?.startsWith("누적 미리보기") ?? false;
+  const hasAccumulatedPreview = /^(?:누적 미리보기|Combined preview)/u.test(statusMessage ?? "");
   const erasing = typeof settings.lassoFill === "string";
   const cannotArm = Boolean(targetUnsupportedReason);
   // A missing reference is precisely when the artist needs this control. Keep designation available

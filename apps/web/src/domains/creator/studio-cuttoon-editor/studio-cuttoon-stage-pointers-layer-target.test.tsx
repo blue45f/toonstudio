@@ -6,11 +6,12 @@ import { useRef, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { layerOperationsContext } from "../layer/__fixtures__/layer-operations-context";
-import { getStudioActiveDrawingGroupId, setStudioActiveDrawingGroupId } from "../layer/studio-active-layer-target-store";
+import { getStudioActiveDrawingGroupId, refuseBlockedDrawingTarget, setStudioActiveDrawingGroupId } from "../layer/studio-active-layer-target-store";
 import { createStudioLayerOperations } from "../layer/studio-layer-operations";
 import { resetStudioReliabilityStatus } from "../studio-reliability-status-store";
 import { resetStudioStrokeFocusActivityForTests } from "../studio-stroke-focus-activity";
 import { disposeStudioSafeModeRuntime } from "../workspace/safe-mode-runtime";
+import { bindStudioAdvancedFillRun, bindStudioLassoFillRun } from "./studio-cuttoon-advanced-fill-run";
 import { resetStudioDrawingStabilityTelemetryForTests } from "./studio-cuttoon-drawing-stability-telemetry";
 import { createLiveStageStabilityHarness, createTestStagePointerEvent } from "./studio-cuttoon-stage-pointers-stability-fixture";
 import { useStudioPerSurfaceSelectionContinuity } from "./useStudioPerSurfaceSelectionContinuity";
@@ -110,10 +111,23 @@ describe("그리기 대상 레이어 · 실제 포인터 경로", () => {
     expect(strokeLayer([line, paint], { current: "paint" })).toBeUndefined();
   });
 
-  it("잠긴 레이어와 이 페이지에 없는 레이어는 대상이 되지 않는다", () => {
+  it("이 페이지에 없는 레이어는 대상이 되지 않는다", () => {
     setStudioActiveDrawingGroupId("line");
-    expect(strokeLayer([{ ...line, locked: true }, paint], { current: null })).toBeUndefined();
     expect(strokeLayer([paint], { current: null })).toBeUndefined();
+  });
+
+  it.each([
+    ["ko", "잠긴 레이어예요. 자물쇠를 풀면 그릴 수 있어요."],
+    ["en", "This layer is locked. Unlock it to draw on it."],
+  ] as const)("고른 레이어가 잠겨 있으면 다른 곳에 그리지 않고 이유를 알리며, 자물쇠를 풀면 그 레이어에 그린다 (%s)", (lang, message) => {
+    useI18n.setState({ lang });
+    setStudioActiveDrawingGroupId("line");
+    for (const tool of ["draw", "eraser"]) {
+      const { started, stroke, errors } = drawStroke([{ ...line, locked: true }, paint], tool === "eraser" ? { drawMode: "eraser" } : {});
+      expect([started, stroke]).toEqual([null, null]);
+      expect(errors).toEqual([message]);
+    }
+    expect(strokeLayer([line, paint], { current: null })).toBe("line");
   });
 
   it("마스터를 편집하는 동안에는 페이지의 레이어 id를 획에 붙이지 않는다", () => {
@@ -148,6 +162,35 @@ describe("그리기 대상 레이어 · 실제 포인터 경로", () => {
     shown = "저장하지 못했어요.";
     drawStroke([line], { setError });
     expect(shown).toBe("저장하지 못했어요.");
+  });
+
+  it("잠기거나 숨긴 레이어가 대상이면 채우기도 시작하지 않고 같은 이유를 알리며, 풀거나 다시 표시하면 채운다", async () => {
+    setStudioActiveDrawingGroupId("line");
+    const frame = { x: 0, y: 0, width: 100, height: 100, rotation: 0 };
+    const fill = async (groups: readonly LayerGroup[], kind: "tap" | "lasso") => {
+      let shown: string | null = null;
+      const setAdvancedFillBusy = vi.fn();
+      // 계산을 시작한 직후 멈추게 해서 시작했는지만 본다.
+      const abortRef: { current: AbortController | null } = { current: null };
+      const host = {
+        advancedFillAbortRef: abortRef, advancedFillArmed: true, advancedFillSettings: { lassoFill: "current" }, selected: null,
+        advancedFillVirtualTarget: { id: "fill", frame, blankSrc: "", sourceElementCount: 1 }, pagesHiRef: { current: 0 },
+        advancedFillRunIdRef: { current: 0 }, activeElementsRef: { current: [] }, advancedFillRasterLayers: [],
+        captureStudioMutationTicket: vi.fn(), setAdvancedFillStatus: vi.fn(),
+        setAdvancedFillBusy: (busy: boolean) => { setAdvancedFillBusy(busy); abortRef.current?.abort(); },
+        refuseBlockedFillTarget: () => refuseBlockedDrawingTarget(groups, (next) => { shown = typeof next === "function" ? next(shown) : next; }),
+      };
+      if (kind === "tap") await bindStudioAdvancedFillRun(host)({ x: 50, y: 50 }, frame);
+      else await bindStudioLassoFillRun(host)([{ x: 10, y: 10 }, { x: 50, y: 10 }, { x: 50, y: 50 }], frame);
+      // 멈춘 뒤에도 불러오던 계산 모듈은 끝까지 기다려야 다음 파일의 시험에 걸리지 않는다.
+      await vi.dynamicImportSettled();
+      return { shown, started: setAdvancedFillBusy.mock.calls.length > 0 };
+    };
+    for (const kind of ["tap", "lasso"] as const) {
+      expect(await fill([{ ...line, hidden: true }], kind)).toEqual({ started: false, shown: expect.stringContaining("«선화» 레이어가 숨겨져 있어서") });
+      expect(await fill([{ ...line, locked: true }], kind)).toEqual({ started: false, shown: "잠긴 레이어예요. 자물쇠를 풀면 그릴 수 있어요." });
+      expect(await fill([line], kind)).toEqual({ started: true, shown: null });
+    }
   });
 
   it("선택 도구로 빈 곳을 눌러 선택을 풀어도 그리기 대상은 그대로다", () => {

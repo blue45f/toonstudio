@@ -460,6 +460,31 @@ describe("BetaOpenEventGate", () => {
     }
   });
 
+  it.each([
+    ["무대 그림 위에 서게 되면 물러나고", 16, true],
+    ["무대 옆 여백에 서면 그대로 보인다", 92, false],
+  ])("광장의 접힌 칩은 %s", (_name, stageLeft, away) => {
+    const rect = vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+      if (this.getAttribute("aria-label") === "가입 혜택 펼치기") return new DOMRect(12, 390, 92, 44);
+      if (this.hasAttribute("data-plaza-stage-slot")) return new DOMRect(stageLeft, 190, 343, 397);
+      return new DOMRect(0, 0, 0, 0);
+    });
+    try {
+      render(
+        <MemoryRouter>
+          <section data-plaza-workbench="true"><div data-plaza-stage-slot /></section>
+          <BetaOpenEventGate pathname="/collaborate" />
+        </MemoryRouter>,
+      );
+      act(() => vi.advanceTimersByTime(32_000));
+      const chip = document.querySelector<HTMLElement>('[data-beta-open-variant="collapsed"]')!;
+      expect(chip.hasAttribute("inert")).toBe(away);
+      expect(chip.dataset.tucked === "true").toBe(away);
+    } finally {
+      rect.mockRestore();
+    }
+  });
+
   it("요금제 화면은 본문이 같은 혜택을 설명하므로 접힌 칩으로 시작한다", () => {
     render(
       <MemoryRouter>

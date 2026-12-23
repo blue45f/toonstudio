@@ -121,6 +121,16 @@ describe("영어 랭킹의 접힌 내용", () => {
     for (const { key } of RANK_AXES) expect(screen.getByTestId(`score-breakdown-axis-${key}`).textContent).toContain(RANK_AXIS_EN[key].label);
   });
 
+  it("좁은 분해 칸은 이름을 쪼개지 않고 값을 다음 줄 오른쪽으로 내린다", () => {
+    const { container } = render(<MemoryRouter><ScoreBreakdown title={items[0]!.title} compact /></MemoryRouter>);
+    const rows = [...container.querySelectorAll("dl > div")];
+    expect(rows.length).toBeGreaterThan(0);
+    for (const row of rows) {
+      expect(row.classList.contains("flex-wrap")).toBe(true);
+      expect(row.querySelector("dd")?.classList.contains("ml-auto")).toBe(true);
+    }
+  });
+
   it("산정 방식의 산식도 영어다", () => {
     const { container } = render(<RankingMethod />);
     expect(container.textContent).not.toMatch(HANGUL);

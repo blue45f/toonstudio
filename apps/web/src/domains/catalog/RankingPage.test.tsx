@@ -4,9 +4,9 @@ import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { useI18n } from "@/shared/lib/i18n";
-import { RANK_AXES } from "@/shared/lib/ranking";
+import { RANK_AXES, type RankedTitle } from "@/shared/lib/ranking";
 
-import { RankingPage } from "./RankingPage";
+import { RankingPage, RankingTopThreeSpotlight } from "./RankingPage";
 
 vi.mock("@/shared/components/ranking-board", () => ({
   RankingBoard: ({
@@ -107,4 +107,18 @@ describe("통합 랭킹 페이지", () => {
     openMore();
     for (const item of screen.getAllByRole("menuitem")) expect(item.textContent).not.toMatch(/[가-힣]/u);
   });
+
+  it.each([["ko", "2위 검증 작품 · 이작가 · 작품 상세 · 종합 신호 42"], ["en", "Rank 2 검증 작품 · 이작가 · Title details · Signal index 42"]])(
+    "상위 작품 링크의 이름에 순위와 작가가 들어간다(%s)",
+    (lang, name) => {
+      useI18n.setState({ lang });
+      const ranked: RankedTitle = { rank: 2, score: 42, delta: 0, title: {
+        id: "two", slug: "two", title: "검증 작품", author: "이작가", type: "webtoon", genres: ["판타지"], tags: [], synopsis: "",
+        cover: ["#000000", "#ffffff"], status: "ongoing", ageRating: "all", releaseYear: 2026, availability: [],
+        stats: { views: 1, likes: 1, bookmarks: 1, ratingAvg: 4, ratingCount: 1, ratingDist: [0, 0, 0, 1, 0], rankDelta: 0, trendingScore: 0, completionRate: 0, bingeIndex: 0 },
+      } };
+      render(<MemoryRouter><RankingTopThreeSpotlight items={[ranked]} axis="popular" axisKey="popular" /></MemoryRouter>);
+      expect(screen.getByRole("link", { name }).getAttribute("href")).toBe("/title/two");
+    },
+  );
 });

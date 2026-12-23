@@ -138,7 +138,9 @@ describe("모바일 목적별 메뉴", () => {
     fireEvent.change(filter, { target: { value: "create" } });
     expect(directory.getByRole("link", { name: "웹툰 만들기" }).getAttribute("href")).toBe("/studio/comic");
     fireEvent.click(screen.getByRole("button", { name: "필터 초기화" }));
-    expect(screen.queryByRole("combobox", { name: "목적으로 거르기" })).toBeNull();
+    // 한 번 쓴 거르기 칸은 '전체'로 돌아간 채 남아 초점을 받는다.
+    expect(filter).toHaveProperty("value", "all");
+    expect(document.activeElement).toBe(filter);
     expect(screen.getByRole("searchbox")).toHaveProperty("value", "");
     const hrefs = screen.getAllByRole("link").map((link) => link.getAttribute("href"));
     expect(hrefs).toContain("/studio/story-tools");

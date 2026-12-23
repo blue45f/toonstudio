@@ -3,6 +3,7 @@ import { Command } from "cmdk";
 import { BookOpen, Clock, CornerDownLeft, ExternalLink, GraduationCap, RotateCcw, Search, Store, Tag, TriangleAlert, X } from "lucide-react";
 
 import { CommandPaletteBeginnerQuickStart } from "./command-palette-competitor-ui";
+import { TRENDING_TAG_EN } from "./command-palette-copy-en";
 import { PALETTE_MODE_TABS, TRENDING_TAGS, type PALETTE_STUDIO_TOOLS, type palettePagesForLocale } from "./command-palette-data";
 import type { PaletteMode } from "./command-palette-types";
 import { MiniPoster } from "./rank-row";
@@ -10,12 +11,13 @@ import { SpectrumNavIcon } from "./icons/SpectrumNavIcon";
 import { RatingInline } from "./ui/stars";
 import type { UnifiedSearchItem } from "./unified-search";
 
+import { TYPE_EN } from "@/shared/lib/catalog-names-en";
 import { statsAreEstimated } from "@/shared/lib/estimate";
 import { genreTextColor } from "@/shared/lib/genre-color";
 import { TYPE_LABEL } from "@/shared/lib/taxonomy";
 import type { Title } from "@/shared/lib/types";
 import { cn } from "@/shared/lib/utils";
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 const MODE_LABELS_EN: Record<PaletteMode, string> = {
   all: "All", titles: "Titles", commands: "Commands", studio: "Studio", pages: "Pages", shortcuts: "Shortcuts",
@@ -170,7 +172,7 @@ export function CommandPaletteSearchContext({
           <div className="px-3 py-2">
             <div className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-fg-3">
               <Tag size={12} className="text-accent" aria-hidden="true" />
-              <span>인기 탐색 태그</span>
+              <span>{bi("인기 탐색 태그", "Popular tags")}</span>
             </div>
             <div className="flex flex-wrap gap-1.5">
               {TRENDING_TAGS.map((item) => (
@@ -183,7 +185,7 @@ export function CommandPaletteSearchContext({
                   }}
                   className="inline-flex min-h-11 items-center rounded-md border border-line bg-card px-3 py-1.5 text-xs text-fg-2 break-keep transition-[border-color,color,transform] duration-150 hover:border-accent hover:text-accent active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100"
                 >
-                  {item.label}
+                  {bi(item.label, TRENDING_TAG_EN[item.tag] ?? item.label)}
                 </button>
               ))}
             </div>
@@ -221,7 +223,8 @@ export function CommandPaletteLeadSections({
   const normalizedTagQuery = effectiveQuery.toLowerCase();
   const matchedTags = isTagPrefix
     ? TRENDING_TAGS.filter((item) =>
-        !normalizedTagQuery || item.tag.toLowerCase().includes(normalizedTagQuery) || item.label.toLowerCase().includes(normalizedTagQuery),
+        !normalizedTagQuery || item.tag.toLowerCase().includes(normalizedTagQuery) || item.label.toLowerCase().includes(normalizedTagQuery)
+        || TRENDING_TAG_EN[item.tag]?.toLowerCase().includes(normalizedTagQuery),
       )
     : [];
   return (
@@ -229,7 +232,7 @@ export function CommandPaletteLeadSections({
       {isTagPrefix && (
         <Command.Group
           forceMount
-          heading={<div className="px-2 py-1 text-xs font-medium text-fg-3">태그로 작품 찾기</div>}
+          heading={<div className="px-2 py-1 text-xs font-medium text-fg-3">{bi("태그로 작품 찾기", "Find titles by tag")}</div>}
         >
           {effectiveQuery && (
             <Command.Item
@@ -239,7 +242,7 @@ export function CommandPaletteLeadSections({
               className="flex min-h-11 cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs font-semibold text-accent transition-colors data-[selected=true]:bg-accent-soft"
             >
               <Tag size={14} aria-hidden="true" className="shrink-0" />
-              <span className="min-w-0 flex-1 truncate break-keep">#{effectiveQuery} 태그로 작품 탐색</span>
+              <span className="min-w-0 flex-1 truncate break-keep">{formatI18nTemplate(bi("#{query} 태그로 작품 탐색", "Explore titles tagged #{query}"), { query: effectiveQuery })}</span>
               <ExternalLink size={12} aria-hidden="true" className="shrink-0" />
             </Command.Item>
           )}
@@ -252,8 +255,8 @@ export function CommandPaletteLeadSections({
               className="flex min-h-11 cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs text-fg transition-colors data-[selected=true]:bg-raised"
             >
               <Tag size={13} aria-hidden="true" className="shrink-0 text-accent" />
-              <span className="min-w-0 flex-1 truncate font-medium break-keep">{item.label}</span>
-              <span className="text-fg-3">조건 탐색</span>
+              <span className="min-w-0 flex-1 truncate font-medium break-keep">{bi(item.label, TRENDING_TAG_EN[item.tag] ?? item.label)}</span>
+              <span className="text-fg-3">{bi("조건 탐색", "Explore")}</span>
             </Command.Item>
           ))}
           <Command.Item
@@ -262,7 +265,7 @@ export function CommandPaletteLeadSections({
             onSelect={() => onNavigate(effectiveQuery ? `/tags?q=${encodeURIComponent(effectiveQuery)}` : "/tags")}
             className="flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-semibold text-fg-2 transition-colors data-[selected=true]:bg-raised"
           >
-            <span>전체 태그 디렉터리 열기</span>
+            <span>{bi("전체 태그 보기", "Browse all tags")}</span>
             <ExternalLink size={12} aria-hidden="true" />
           </Command.Item>
         </Command.Group>
@@ -308,7 +311,7 @@ export function CommandPaletteLeadSections({
       )}
 
       {!effectiveQuery && recentTitles.length > 0 && (activeMode === "all" || activeMode === "titles") && (
-        <Command.Group forceMount heading={<div className="px-2 py-1 text-xs font-medium text-fg-3">최근 본 작품</div>}>
+        <Command.Group forceMount heading={<div className="px-2 py-1 text-xs font-medium text-fg-3">{bi("최근 본 작품", "Recently viewed")}</div>}>
           {recentTitles.map((item) => (
             <Command.Item
               forceMount
@@ -321,7 +324,7 @@ export function CommandPaletteLeadSections({
               <div className="min-w-0 flex-1">
                 <span className="block truncate text-sm font-medium text-fg">{item.title}</span>
                 <span className="flex items-center gap-1.5 text-xs text-fg-3">
-                  <span style={{ color: genreTextColor(item.genres[0] ?? "", 0.8) }}>{TYPE_LABEL[item.type]}</span>
+                  <span style={{ color: genreTextColor(item.genres[0] ?? "", 0.8) }}>{bi(TYPE_LABEL[item.type], TYPE_EN[item.type])}</span>
                   · {item.author}
                 </span>
               </div>
@@ -393,6 +396,7 @@ export function CommandPaletteTailSections({
   readonly onExecuteStudioTool: (toolId: string) => void;
   readonly onNavigate: (href: string, searchRecordQuery?: string) => void;
 }) {
+  const bi = useBilingual("command-palette");
   return (
     <>
       {activeMode === "shortcuts" && visibleShortcutItems.length > 0 && (
@@ -400,7 +404,7 @@ export function CommandPaletteTailSections({
           forceMount
           heading={
             <div className="px-2 py-1 text-xs font-medium text-fg-3 tabular-nums">
-              스튜디오 캔버스 단축키 ({visibleShortcutItems.length})
+              {bi("스튜디오 캔버스 단축키", "Studio canvas shortcuts")} ({visibleShortcutItems.length})
             </div>
           }
         >
@@ -431,7 +435,7 @@ export function CommandPaletteTailSections({
           forceMount
           heading={
             <div className="px-2 py-1 text-xs font-medium text-fg-3 tabular-nums">
-              작품 검색 결과 ({results.length})
+              {bi("작품 검색 결과", "Titles")} ({results.length})
             </div>
           }
         >
@@ -447,7 +451,7 @@ export function CommandPaletteTailSections({
               <div className="min-w-0 flex-1">
                 <span className="block truncate text-sm font-medium text-fg">{item.title}</span>
                 <span className="flex items-center gap-1.5 text-xs text-fg-3">
-                  <span style={{ color: genreTextColor(item.genres[0] ?? "", 0.8) }}>{TYPE_LABEL[item.type]}</span>
+                  <span style={{ color: genreTextColor(item.genres[0] ?? "", 0.8) }}>{bi(TYPE_LABEL[item.type], TYPE_EN[item.type])}</span>
                   · {item.author}
                 </span>
               </div>
@@ -462,7 +466,7 @@ export function CommandPaletteTailSections({
             onSelect={() => onNavigate(`/search?q=${encodeURIComponent(effectiveQuery)}`, effectiveQuery)}
             className="mt-1 flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-semibold text-accent transition-colors data-[selected=true]:bg-accent-soft"
           >
-            <span>'{effectiveQuery}' 전체 검색 페이지 열기</span>
+            <span>{formatI18nTemplate(bi("'{query}' 전체 검색 페이지 열기", "Open full search for '{query}'"), { query: effectiveQuery })}</span>
             <ExternalLink size={12} />
           </Command.Item>
         </Command.Group>
@@ -470,9 +474,9 @@ export function CommandPaletteTailSections({
 
       {(
         [
-          { items: unifiedCourseItems, title: "강좌", prefix: "course", Icon: GraduationCap, iconId: "learn" },
-          { items: unifiedHelpItems, title: "도움말·매뉴얼", prefix: "helpdoc", Icon: BookOpen, iconId: "help" },
-          { items: unifiedAssetItems, title: "소재", prefix: "asset", Icon: Store, iconId: "market" },
+          { items: unifiedCourseItems, title: bi("강좌", "Courses"), prefix: "course", Icon: GraduationCap, iconId: "learn" },
+          { items: unifiedHelpItems, title: bi("도움말·매뉴얼", "Help and manual"), prefix: "helpdoc", Icon: BookOpen, iconId: "help" },
+          { items: unifiedAssetItems, title: bi("소재", "Assets"), prefix: "asset", Icon: Store, iconId: "market" },
         ] as const
       ).map(({ items, title, prefix, Icon, iconId }) =>
         items.length > 0 ? (
@@ -505,7 +509,7 @@ export function CommandPaletteTailSections({
       )}
 
       {unifiedAssetsMoreHref && effectiveQuery && (
-        <Command.Group forceMount heading={<div className="px-2 py-1 text-xs font-medium text-fg-3">소재</div>}>
+        <Command.Group forceMount heading={<div className="px-2 py-1 text-xs font-medium text-fg-3">{bi("소재", "Assets")}</div>}>
           <Command.Item
             forceMount
             value="__assets-search"
@@ -513,7 +517,7 @@ export function CommandPaletteTailSections({
             className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-2.5 py-2 text-sm font-semibold text-accent transition-colors data-[selected=true]:bg-accent-soft"
           >
             <SpectrumNavIcon id="market" fallbackIcon={Store} size={15} strokeWidth={1.7} badge scale="sm" />
-            <span>소재 마켓에서 '{effectiveQuery}' 찾기</span>
+            <span>{formatI18nTemplate(bi("소재 마켓에서 '{query}' 찾기", "Find '{query}' in the asset market"), { query: effectiveQuery })}</span>
             <ExternalLink size={12} className="ml-auto" />
           </Command.Item>
         </Command.Group>
@@ -522,7 +526,7 @@ export function CommandPaletteTailSections({
       {visiblePages.length > 0 && (
         <Command.Group
           forceMount
-          heading={<div className="px-2 py-1 text-xs font-medium text-fg-3">페이지 바로가기</div>}
+          heading={<div className="px-2 py-1 text-xs font-medium text-fg-3">{bi("페이지 바로가기", "Pages")}</div>}
         >
           {visiblePages.map((page) => {
             const Icon = page.icon;

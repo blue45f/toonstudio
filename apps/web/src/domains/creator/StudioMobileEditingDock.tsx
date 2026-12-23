@@ -80,6 +80,7 @@ import { StudioColorBlindPreviewToggle } from "./StudioColorBlindPreviewToggle";
 import { StudioEraserQuickPicker } from "./workspace/StudioEraserQuickPicker";
 import { studioEraserDisplayName, studioQuickEraserId } from "./brush/studio-eraser-presets";
 import { StudioLineCorrectionControls } from "./workspace/StudioLineCorrectionControls";
+import { StudioMobileFillBar } from "./workspace/StudioMobileFillBar";
 import {
   StudioLivingInkControls,
   type StudioLivingInkControlsProps,
@@ -674,6 +675,8 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
         hintPreview: "shape" as const,
         hintPreviewVariant: drawShape,
       };
+  const contextRowOpen = isMobile && !studioSelectionCommandsInOptionRow(clarity) && !mobileSheet && !quickActionsOpen && !showMobileHint && !colorToolsOpen;
+  const contextRowBottom = `calc(var(--studio-canvas-bottom-inset, 7rem) + 0.35rem + ${safeMobileKeyboardInset}px)`;
   const historyActions = <>
               <StudioDockButton
                 icon={Undo2}
@@ -714,13 +717,14 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
             모바일에는 상단 선택 레인(선택 옵션 44px + 선택 명령 51px)이 아예 없다 — 그 95px 은
             전부 그리기 면적으로 돌아갔다. 대신 레인에만 있던 두 명령(잠금 · 대사/글자 편집)을
             이 바가 넘겨받는다. 라벨과 아이콘은 데스크톱 레인과 같은 용어를 쓴다. */}
-        {isMobile && !studioSelectionCommandsInOptionRow(clarity) && !mobileSheet && !quickActionsOpen && !showMobileHint && !colorToolsOpen && (selected || marqueeIds.length > 0) ? (
+        {contextRowOpen && advancedFillActive ? <StudioMobileFillBar bottom={contextRowBottom} onTurnOff={toggleAdvancedFill} /> : null}
+        {contextRowOpen && !advancedFillActive && (selected || marqueeIds.length > 0) ? (
           <div
             role="toolbar"
             aria-label="선택 항목 빠른 작업"
             data-studio-mobile-selection-actions="true"
             className="fixed left-[max(0.5rem,env(safe-area-inset-left))] right-[max(0.5rem,env(safe-area-inset-right))] z-[53] mx-auto flex max-w-[34rem] items-center gap-1 overflow-x-auto overscroll-x-contain rounded-2xl border border-line bg-panel p-1.5 shadow-lg [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:hidden"
-            style={{ bottom: `calc(var(--studio-canvas-bottom-inset, 7rem) + 0.35rem + ${safeMobileKeyboardInset}px)` }}
+            style={{ bottom: contextRowBottom }}
           >
             <div className="w-[4.75rem] shrink-0 px-2">
               <p className="truncate text-xs font-bold text-fg">

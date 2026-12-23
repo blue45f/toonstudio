@@ -135,6 +135,25 @@ describe("TechPresentationDeckPage 상호작용 및 발표 제어", () => {
     expect(printDeck?.querySelectorAll(".tech-ppt-print-slide")).toHaveLength(10);
   });
 
+  it("도구 줄에서 끈 단추는 사라지지 않고 초점을 지킨다", () => {
+    renderPresentationDeck();
+    for (const [item, name] of [
+      [/^(자동 넘김|Auto-advance)$/u, /자동 넘김|advance/u],
+      [/^(영상으로 보기|Play as film)$/u, /SVG 슬라이드 보기|SVG slide view|Remotion 16:9/u],
+      [/^(발표자 노트|Speaker notes)$/u, /발표자 노트|Speaker notes/u],
+    ] as const) {
+      expect(screen.queryByRole("button", { name }), String(name)).toBeNull();
+      fireEvent.keyDown(screen.getByRole("button", { name: /^(더보기|More)$/u }), { key: "Enter" });
+      fireEvent.click(screen.getByRole("menuitemcheckbox", { name: item }));
+      const tool = screen.getByRole("button", { name });
+      expect(tool.getAttribute("aria-pressed")).toBe("true");
+      act(() => tool.focus());
+      fireEvent.click(tool);
+      expect(tool.getAttribute("aria-pressed")).toBe("false");
+      expect(document.activeElement, String(name)).toBe(tool);
+    }
+  });
+
   it("Space 자동 넘김은 기본 일시정지이며 재생 시 타이머로 넘기고, F 전체 화면은 API 부재 시 창 안 폴백 후 Esc로 닫는다", () => {
     vi.useFakeTimers();
     renderPresentationDeck();

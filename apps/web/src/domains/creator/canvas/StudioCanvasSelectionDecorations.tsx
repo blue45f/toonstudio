@@ -44,6 +44,8 @@ const StudioGroupUniformResizeProxy = lazyRetry(
 export interface StudioCanvasSelectionDecorationsContext {
   readonly activeGroupId: string | null;
   readonly activeSurfaceReviewLocked: boolean;
+  /** 채우기를 켠 동안 누름은 채우기의 것이다. 크기 조절 손잡이가 남아 있으면 작은 그림을 다 덮어 누름을 가로챈다. */
+  readonly advancedFillArmed: boolean;
   readonly beginCanvasSelectionResize: (
     sourceBounds: StudioGroupUniformResizeBounds
   ) => boolean;
@@ -85,6 +87,7 @@ export interface StudioCanvasSelectionDecorationsContext {
 export function renderStudioCanvasSelectionDecorations({
   activeGroupId,
   activeSurfaceReviewLocked,
+  advancedFillArmed,
   beginCanvasSelectionResize,
   cancelCanvasSelectionResize,
   canvasSelectionResizeCancelSignal,
@@ -323,9 +326,9 @@ export function renderStudioCanvasSelectionDecorations({
       ) : null}
       {tool === "select" && <StudioNaturalTransformer
         ref={trRef}
-        // 붓을 든 동안에는 손잡이를 숨긴다. 그림을 가리고, 가장자리에서 시작한 획을 크기 조절로 가로챈다.
-        visible={!precisionBrushArmed}
-        listening={!precisionBrushArmed}
+        // 붓을 들었거나 채우기를 켠 동안에는 손잡이를 숨긴다. 그림을 가리고, 가장자리에서 시작한 획과 칠할 자리를 가로챈다.
+        visible={!precisionBrushArmed && !advancedFillArmed}
+        listening={!precisionBrushArmed && !advancedFillArmed}
         // Draw elements use the dedicated proxy Transformer above. This general Transformer has
         // nodes([]) and paints no pixels for that selection, so it cannot be treated as authored
         // z-order content that blocks the isolated exact draft Layer.

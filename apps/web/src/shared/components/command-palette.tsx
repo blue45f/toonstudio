@@ -7,6 +7,7 @@ import { useEffect, useState, useRef, useMemo } from "react";
 
 import { CommandPaletteAiIntentSection } from "./ai-assist/CommandPaletteAiIntentSection";
 import { dispatchPaletteAiIntent, dispatchPalettePipelineHandoff, resolveAiIntentPreviewItem } from "./ai-assist/command-palette-ai-intent";
+import { localizePaletteCommands } from "./command-palette-copy-en";
 import { PALETTE_COMMANDS, PALETTE_MODE_TABS, palettePagesForLocale, PALETTE_STUDIO_TOOLS } from "./command-palette-data";
 import { CommandPaletteCommandsGroup, CommandPaletteStudioToolsGroup } from "./command-palette-competitor-ui";
 import { CommandPaletteEditorFeatureSection, type PaletteEditorFeature } from "./command-palette-editor-feature-section";
@@ -24,7 +25,7 @@ import { LoadingState } from "./LoadingState";
 import type { CommandContext, PaletteMode, PaletteSelectedItem } from "./command-palette-types";
 import type { Title } from "@/shared/lib/types";
 import { useI18n, useT } from "@/shared/lib/i18n";
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { usePaletteImeGuard } from "@/shared/lib/palette-ime-guard";
 import { useApp } from "@/shared/lib/store";
 import { toast } from "@/shared/lib/toast-store";
@@ -72,6 +73,7 @@ export function CommandPalette({
   const t = useT();
   const bi = useBilingual("command-palette");
   const language = useI18n((state) => state.lang);
+  const commands = useMemo(() => localizePaletteCommands(PALETTE_COMMANDS, language), [language]);
   const pages = useMemo(() => palettePagesForLocale(language), [language]);
   const inputRef = useRef<HTMLInputElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -153,14 +155,14 @@ export function CommandPalette({
         const rankExtras = <T,>(pool: readonly T[], enabled: boolean, matches: (item: T) => boolean, textsOf: (item: T) => readonly string[]): readonly T[] =>
           enabled ? fuzzy.fuzzyRankByTexts(pool.filter((item) => !matches(item)), queryToSearch, textsOf, { limit: 6 }).map((ranked) => ranked.item) : [];
         setFuzzyExtras({
-          commands: rankExtras(PALETTE_COMMANDS, activeMode === "all" || activeMode === "commands", (c) => matchesCommandSearch(c.title, queryToSearch, c.keywords, c.subtitle), (c) => [c.title, c.subtitle ?? "", ...(c.keywords ?? [])]),
+          commands: rankExtras(commands, activeMode === "all" || activeMode === "commands", (c) => matchesCommandSearch(c.title, queryToSearch, c.keywords, c.subtitle), (c) => [c.title, c.subtitle ?? "", ...(c.keywords ?? [])]),
           tools: rankExtras(PALETTE_STUDIO_TOOLS, activeMode === "all" || activeMode === "studio", (tool) => matchesCommandSearch(tool.name, queryToSearch, tool.keywords, tool.tip, tool.competitorAliases), (tool) => [tool.name, tool.tip ?? "", ...(tool.keywords ?? []), ...(tool.competitorAliases?.map((a) => a.term) ?? [])]),
           pages: rankExtras(pages, activeMode === "all" || activeMode === "pages", (p) => matchesCommandSearch(p.title, queryToSearch, p.keywords, p.subtitle), (p) => [p.title, p.subtitle ?? "", ...(p.keywords ?? [])]),
         });
       })
       .catch(() => { if (alive) setFuzzyExtras(EMPTY_FUZZY_EXTRAS); });
     return () => { alive = false; };
-  }, [debouncedTrimmedQ, open, activeMode, pages]);
+  }, [debouncedTrimmedQ, open, activeMode, commands, pages]);
 
   useEffect(() => {
     if (!open || effectiveQuery || !recentKey) return;
@@ -201,7 +203,7 @@ export function CommandPalette({
   };
 
   const executeCommand = (cmdId: string) => {
-    const command = PALETTE_COMMANDS.find((c) => c.id === cmdId);
+    const command = commands.find((c) => c.id === cmdId);
     if (!command || imeGuard.isComposingNow() || !imeGuard.claimExecution({ closesSurface: false })) return;
     command.action(createContext());
   };
@@ -236,7 +238,7 @@ export function CommandPalette({
         // IME·중복 Enter 가드를 실제 명령 실행보다 먼저 통과시켜 이중 실행을 차단한다.
         if (!imeGuard.claimExecution()) return;
         requestStudioCommandExecutionFromPalette(request);
-        toast(`스튜디오 기능 '${tool.name}' 실행됨`, { tone: "success" });
+        toast(formatI18nTemplate(bi("스튜디오 기능 '{name}' 실행됨", "Ran studio feature '{name}'"), { name: tool.name }), { tone: "success" });
         playSfx("tick");
         onOpenChange(false);
         return;
@@ -245,7 +247,7 @@ export function CommandPalette({
       if (tool.shortcutKey && tool.shortcutKey.length === 1 && isActiveEditorCanvas) {
         if (!imeGuard.claimExecution()) return;
         window.dispatchEvent(new KeyboardEvent("keydown", { key: tool.shortcutKey.toLowerCase(), bubbles: true }));
-        toast(`스튜디오 도구 '${tool.name}' 선택됨 (${tool.shortcutKey})`, { tone: "info" });
+        toast(formatI18nTemplate(bi("스튜디오 도구 '{name}' 선택됨 ({key})", "Selected studio tool '{name}' ({key})"), { name: tool.name, key: tool.shortcutKey }), { tone: "info" });
         playSfx("tick");
         onOpenChange(false);
         return;
@@ -260,7 +262,7 @@ export function CommandPalette({
       }
 
       if (isActiveEditorCanvas) {
-        toast("편집기 도구 준비가 끝난 뒤 다시 실행해 주세요.", { tone: "default" });
+        toast(bi("편집기 도구 준비가 끝난 뒤 다시 실행해 주세요.", "Editor tools are still loading. Try again in a moment."), { tone: "default" });
         return;
       }
 
@@ -360,7 +362,7 @@ export function CommandPalette({
   };
 
   const rankedCommands = activeMode === "all" || activeMode === "commands"
-    ? rankPaletteCommands(PALETTE_COMMANDS, effectiveQuery)
+    ? rankPaletteCommands(commands, effectiveQuery)
     : [];
   const rankedStudioTools = activeMode === "all" || activeMode === "studio"
     ? rankPaletteStudioTools(PALETTE_STUDIO_TOOLS, effectiveQuery)
@@ -431,13 +433,13 @@ export function CommandPalette({
 
   let selectedItem: PaletteSelectedItem = null;
   if (activeValue.startsWith("ai-intent-")) {
-    selectedItem = resolveAiIntentPreviewItem(activeValue.slice(10), aiIntentMatches, PALETTE_STUDIO_TOOLS, PALETTE_COMMANDS, pages);
+    selectedItem = resolveAiIntentPreviewItem(activeValue.slice(10), aiIntentMatches, PALETTE_STUDIO_TOOLS, commands, pages);
   } else if (activeValue.startsWith("title-")) {
     const titleId = activeValue.replace("title-", "");
     const found = results.find((r) => r.id === titleId) || recentTitles.find((r) => r.id === titleId);
     if (found) selectedItem = { type: "title", title: found };
   } else if (activeValue.startsWith("cmd-")) {
-    const found = PALETTE_COMMANDS.find((c) => c.id === activeValue);
+    const found = commands.find((c) => c.id === activeValue);
     if (found) selectedItem = { type: "command", command: found };
   } else if (activeValue.startsWith("tool-")) {
     const found = PALETTE_STUDIO_TOOLS.find((t) => t.id === activeValue);

@@ -14,15 +14,17 @@ import "./StudioDrawingTaskActions.css";
 
 const TASKS = [
   { id: "document", ko: "원고와 레이어", en: "Draft and layers", ids: ["pages", "preview", "layers", "assets", "history"] },
-  { id: "drawing", ko: "그리기 도구", en: "Drawing tools", ids: ["brush", "cut", "bubble", "character3d", "all", "expanded", "search"] },
+  { id: "drawing", ko: "그리기 도구", en: "Drawing tools", ids: ["brush", "fill", "cut", "bubble", "character3d", "all", "expanded", "search"] },
   { id: "output", ko: "내보내기와 협업", en: "Export and collaboration", ids: ["export", "team"] },
   { id: "workspace", ko: "화면과 도움말", en: "Display and help", ids: ["windows", "view", "help", "device", "status"] },
 ] as const;
 
 const DIRECT_TOOLS = [
   { id: "brush" },
+  { id: "fill" },
   { id: "layers" },
   { id: "bubble" },
+  { id: "cut" },
   { id: "assets" },
 ] as const;
 

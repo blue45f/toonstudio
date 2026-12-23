@@ -68,6 +68,14 @@ function primaryActions(card: Element, accent: string): Element[] {
   });
 }
 
+/** 구인 광장 무대. 그림이 곧 걸어 다니는 방이라, 다른 그림과 달리 그 위에 떠 있지 않는다. */
+function standsOnPlazaStage(spot: DOMRect): boolean {
+  const stage = document.querySelector("[data-plaza-stage-slot]")?.getBoundingClientRect();
+  if (!stage) return false;
+  const x = spot.left + spot.width / 2;
+  return x > stage.left && x < stage.right && spot.top < stage.bottom && spot.bottom > stage.top;
+}
+
 function intersects(a: DOMRect, b: DOMRect): boolean {
   return !(a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top);
 }
@@ -233,7 +241,8 @@ export function BetaOpenEventGate({ pathname }: { pathname: string }) {
       const now = performance.now();
       if (now - lookedAt >= LOOK_GAP_MS) {
         lookedAt = now;
-        setYielded(coversReading(card, new DOMRect(resting.left, resting.top - next, resting.width, resting.height)));
+        const spot = new DOMRect(resting.left, resting.top - next, resting.width, resting.height);
+        setYielded(standsOnPlazaStage(spot) || coversReading(card, spot));
       } else if (lookTimer === 0) {
         lookTimer = window.setTimeout(() => {
           lookTimer = 0;

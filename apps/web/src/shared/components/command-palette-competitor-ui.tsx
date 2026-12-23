@@ -25,11 +25,11 @@ const VENDOR_BADGE_CLASSES: Readonly<Record<PaletteCompetitorVendor, string>> = 
 });
 
 const BEGINNER_QUICK_ACTIONS = [
-  { toolId: "tool-fill", label: "선화 틈새 채우기", hint: "컬러드롭", dot: "bg-good" },
-  { toolId: "tool-bg3d", label: "3D 배경 바로 넣기", hint: "SketchUp", dot: "bg-warn" },
-  { toolId: "tool-text", label: "말풍선·대사 넣기", hint: "CSP", dot: "bg-accent" },
-  { toolId: "tool-streamline", label: "펜선 손떨림 줄이기", hint: "스트림라인", dot: "bg-cool" },
-  { toolId: "tool-export-psd", label: "PSD로 내보내기", hint: "Photoshop", dot: "bg-accent-2" },
+  { toolId: "tool-fill", label: "선화 틈새 채우기", labelEn: "Fill line art gaps", hint: "컬러드롭", hintEn: "ColorDrop", dot: "bg-good" },
+  { toolId: "tool-bg3d", label: "3D 배경 바로 넣기", labelEn: "Add a 3D background", hint: "SketchUp", hintEn: "SketchUp", dot: "bg-warn" },
+  { toolId: "tool-text", label: "말풍선·대사 넣기", labelEn: "Add balloons and dialogue", hint: "CSP", hintEn: "CSP", dot: "bg-accent" },
+  { toolId: "tool-streamline", label: "펜선 손떨림 줄이기", labelEn: "Steady shaky lines", hint: "스트림라인", hintEn: "StreamLine", dot: "bg-cool" },
+  { toolId: "tool-export-psd", label: "PSD로 내보내기", labelEn: "Export as PSD", hint: "Photoshop", hintEn: "Photoshop", dot: "bg-accent-2" },
 ] as const;
 
 function commandDomain(cmd: PaletteCommand): SpectrumNavDomain {
@@ -70,8 +70,8 @@ export function CommandPaletteBeginnerQuickStart({
             }`}
           >
             <span aria-hidden="true" className={`size-2 shrink-0 rounded-full ${item.dot}`} />
-            <span>{item.label}</span>
-            <span className="text-xs font-normal text-fg-3">({item.hint})</span>
+            <span>{bi(item.label, item.labelEn)}</span>
+            <span className="text-xs font-normal text-fg-3">({bi(item.hint, item.hintEn)})</span>
           </button>
         ))}
       </div>
@@ -101,13 +101,14 @@ export function CommandPaletteCommandsGroup({
   commands: readonly PaletteCommand[];
   onSelectCommand: (cmdId: string) => void;
 }) {
+  const bi = useBilingual("command-palette");
   if (commands.length === 0) return null;
   return (
     <Command.Group
       forceMount
       heading={
         <div className="px-2 py-1 text-xs font-medium text-fg-3 break-keep">
-          시스템 및 명령어
+          {bi("시스템·명령어", "System and commands")}
         </div>
       }
     >
@@ -151,15 +152,16 @@ export function CommandPaletteStudioToolsGroup({
   aliasMatchById: ReadonlyMap<string, PaletteCompetitorAlias>;
   onSelectTool: (toolId: string) => void;
 }) {
+  const bi = useBilingual("command-palette");
   if (tools.length === 0) return null;
   return (
     <Command.Group
       forceMount
       heading={
         <div className="flex items-center justify-between px-2 py-1 text-xs font-medium text-fg-3 break-keep">
-          <span>스튜디오 도구 · 기능</span>
+          <span>{bi("스튜디오 도구 · 기능", "Studio tools and features")}</span>
           {aliasMatchById.size > 0 ? (
-            <span className="text-xs text-accent">다른 앱 용어 매칭 · Enter 즉시 실행</span>
+            <span className="text-xs text-accent">{bi("다른 앱 용어 매칭 · Enter 즉시 실행", "Matched a name from another app · Enter to run")}</span>
           ) : null}
         </div>
       }

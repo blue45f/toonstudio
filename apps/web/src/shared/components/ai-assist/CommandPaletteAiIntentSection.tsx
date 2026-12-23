@@ -1,8 +1,9 @@
 import { Command } from "cmdk";
 import { ArrowRight, CornerDownLeft, Bot, Workflow } from "lucide-react";
 
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
+import { HANDOFF_EN, INTENT_EN } from "../command-palette-copy-en";
 import {
   STUDIO_FEATURE_NODES,
   composeIntentContextPrompt,
@@ -41,6 +42,7 @@ export function CommandPaletteAiIntentSection({
   matches,
   onExecuteIntent,
 }: CommandPaletteAiIntentSectionProps) {
+  const bi = useBilingual("command-palette");
   if (!query || matches.length === 0) return null;
 
   return (
@@ -53,10 +55,10 @@ export function CommandPaletteAiIntentSection({
         >
           <span className="inline-flex items-center gap-1.5">
             <Bot size={13} aria-hidden="true" />
-            <span>AI 빠른 실행 · 자연어 의도 라우터</span>
+            <span>{bi("AI 빠른 실행 · 하고 싶은 일로 찾기", "AI quick actions · Say what you want to do")}</span>
           </span>
           <span className="text-xs font-medium text-fg-3 tabular-nums">
-            {matches.length}건 · Enter 1클릭 실행
+            {formatI18nTemplate(bi("{count}건 · Enter로 실행", "{count} found · Enter to run"), { count: matches.length })}
           </span>
         </div>
       }
@@ -77,17 +79,17 @@ export function CommandPaletteAiIntentSection({
             </div>
             <div className="min-w-0 flex-1 space-y-0.5">
               <div className="flex flex-wrap items-center gap-1.5">
-                <span className="font-bold text-fg">{node.titleKo}</span>
+                <span className="font-bold text-fg">{bi(node.titleKo, INTENT_EN[node.id]?.title ?? node.titleKo)}</span>
                 <span className="rounded-md bg-accent px-1.5 py-0.5 text-[11px] font-bold text-on-accent">
-                  {node.actionLabelKo}
+                  {bi(node.actionLabelKo, INTENT_EN[node.id]?.action ?? node.actionLabelKo)}
                 </span>
                 <span className="rounded border border-line bg-card px-1.5 py-0.5 font-mono text-[11px] text-fg-3">
                   {node.route}
                 </span>
               </div>
-              <p className="truncate text-xs text-fg-2">{match.reasonKo}</p>
+              <p className="truncate text-xs text-fg-2">{bi(match.reasonKo, INTENT_EN[node.id]?.summary ?? match.reasonKo)}</p>
               <p className="truncate text-[11px] text-fg-3">
-                AI 준비 프롬프트: {match.compiledPrompt}
+                {bi("AI 준비 프롬프트", "Prepared AI prompt")}: {match.compiledPrompt}
               </p>
             </div>
             <CornerDownLeft
@@ -121,7 +123,7 @@ export function CommandPaletteAiQuickWorkflows({
       <div>
         <div className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-accent">
           <Bot size={12} aria-hidden="true" />
-          <span>AI 빠른 실행 · 원클릭 작업 흐름</span>
+          <span>{bi("AI 빠른 실행 · 원클릭 작업 흐름", "AI quick actions · One-click workflows")}</span>
         </div>
         <div className="flex flex-wrap gap-1.5">
           {QUICK_WORKFLOW_NODES.map((node, index) => (
@@ -147,7 +149,7 @@ export function CommandPaletteAiQuickWorkflows({
                 index < 4 ? "inline-flex" : "hidden sm:inline-flex"
               }`}
             >
-              <span>{node.titleKo}</span>
+              <span>{bi(node.titleKo, INTENT_EN[node.id]?.title ?? node.titleKo)}</span>
               <ArrowRight size={12} className="text-accent" aria-hidden="true" />
             </button>
           ))}
@@ -169,7 +171,7 @@ export function CommandPaletteAiQuickWorkflows({
                 onClick={() => onSelectPipelineHandoff(handoff)}
                 className="inline-flex min-h-11 min-w-11 items-center gap-1.5 rounded-xl border border-line bg-panel px-2.5 py-1.5 text-xs font-semibold text-fg transition-[border-color,background-color,transform] duration-150 hover:border-accent hover:bg-raised active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               >
-                <span>{handoff.labelKo}</span>
+                <span>{bi(handoff.labelKo, HANDOFF_EN[handoff.id] ?? handoff.labelKo)}</span>
                 <ArrowRight size={12} className="text-accent" aria-hidden="true" />
               </button>
             ))}

@@ -319,11 +319,11 @@ describe("구인·의뢰 게시판 상태", () => {
       const filters = await screen.findByTestId("collab-filter-sheet");
       const viewButton = () => document.querySelector<HTMLElement>("#collab-view-switch button")!;
       // 열린 판이 초점을 받아 Escape가 바로 듣고, [닫기]는 판에서 처음 만나는 단추다.
-      expect(document.activeElement).toBe(filters);
+      await waitFor(() => expect(document.activeElement).toBe(filters));
       expect(within(filters).getAllByRole("button")[0]).toBe(within(filters).getByRole("button", { name: "닫기" }));
       fireEvent.keyDown(filters, { key: "Escape" });
       expect(screen.queryByTestId("collab-filter-sheet")).toBeNull();
-      expect(document.activeElement).toBe(viewButton());
+      await waitFor(() => expect(document.activeElement).toBe(viewButton()));
 
       const chooseFilter = () => {
         fireEvent.click(viewButton());
@@ -334,12 +334,12 @@ describe("구인·의뢰 게시판 상태", () => {
       // 메뉴에서 다시 고르면 닫힌다.
       chooseFilter();
       await waitFor(() => expect(screen.queryByTestId("collab-filter-sheet")).toBeNull());
-      expect(document.activeElement).toBe(viewButton());
+      await waitFor(() => expect(document.activeElement).toBe(viewButton()));
 
       chooseFilter();
       fireEvent.click(within(await screen.findByTestId("collab-filter-sheet")).getByRole("button", { name: "닫기" }));
       expect(screen.queryByTestId("collab-filter-sheet")).toBeNull();
-      expect(document.activeElement).toBe(viewButton());
+      await waitFor(() => expect(document.activeElement).toBe(viewButton()));
     } finally {
       vi.unstubAllGlobals();
     }

@@ -34,6 +34,7 @@ it("그리기와 손 도구에서는 단일 객체 핸들을 떼고 선택으로
   const context: StudioCanvasSelectionDecorationsContext = {
     activeGroupId: null,
     activeSurfaceReviewLocked: false,
+    advancedFillArmed: false,
     beginCanvasSelectionResize: () => false,
     cancelCanvasSelectionResize: vi.fn(),
     canvasSelectionResizeCancelSignal: 0,
@@ -78,6 +79,11 @@ it("그리기와 손 도구에서는 단일 객체 핸들을 떼고 선택으로
   expect(handles()).toEqual(["true", "true"]);
   const attached = trRef.current;
   view.rerender(renderStudioCanvasSelectionDecorations({ ...context, precisionBrushArmed: true }));
+  expect(handles()).toEqual(["false", "false"]);
+  expect(trRef.current).toBe(attached);
+
+  // 휴대폰에서는 핸들이 누르는 자리를 넓게 덮는다. 채우기를 켠 동안에도 붙은 대상은 두고 핸들만 치운다.
+  view.rerender(renderStudioCanvasSelectionDecorations({ ...context, advancedFillArmed: true }));
   expect(handles()).toEqual(["false", "false"]);
   expect(trRef.current).toBe(attached);
 });

@@ -96,7 +96,7 @@ describe("RankingPage 1·2위 맞비교 브리지 및 필터 공유 경로 보�
     expect(within(card).getAllByRole("link")).toHaveLength(1);
     expect(within(card).queryAllByRole("button")).toHaveLength(0);
     // 큰 수는 읽기 쉬운 단위로 읽힌다.
-    expect(within(card).getByRole("link", { name: "달빛 검객 작품 상세 · 종합 신호 25.9억" }).getAttribute("href")).toBe("/title/moon-blade");
+    expect(within(card).getByRole("link", { name: "1위 달빛 검객 · 작가 · 작품 상세 · 종합 신호 25.9억" }).getAttribute("href")).toBe("/title/moon-blade");
     expect(screen.queryByTestId("ranking-top3-breakdown-moon-blade")).toBeNull();
 
     rerender(spotlight(true));
@@ -132,6 +132,8 @@ describe("RankingPage 1·2위 맞비교 브리지 및 필터 공유 경로 보�
 
     const label = screen.getByRole("link").getAttribute("aria-label");
     expect(label).toContain("Signal index");
-    expect(label).not.toMatch(/[가-힣]/u);
+    expect(label).toMatch(/^Rank 1 /u);
+    // 작가 이름은 자료라서 그대로 읽는다. 나머지에는 한글이 없어야 한다.
+    expect(label?.replace(" · 작가 · ", " · ")).not.toMatch(/[가-힣]/u);
   });
 });

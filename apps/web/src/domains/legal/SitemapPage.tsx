@@ -1,6 +1,6 @@
 import { QueryInput } from "@/shared/components/QueryInput";
 import { ArrowLeft, ArrowRight, Check, Command, Download, Link2, Search } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Navigate, useLocation, useParams, useSearchParams } from "react-router-dom";
 
 import {
@@ -110,6 +110,10 @@ export function SitemapPage() {
   const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">("idle");
   const legacyTarget = useLegacyDirectoryTarget();
   const filtering = Boolean(searchQuery.trim()) || activeGroupId !== "all";
+  // 한 번 나온 거르기 칸은 이 방문 동안 남긴다. '전체'를 고르는 순간 사라지면 초점이 갈 곳을 잃는다.
+  const [filterShown, setFilterShown] = useState(filtering);
+  if (filtering && !filterShown) setFilterShown(true);
+  const filterRef = useRef<HTMLSelectElement>(null);
 
   // 같은 화면에서 링크를 열거나 뒤로 가도 주소와 결과가 어긋나지 않게 한다.
   const syncHubUrl = (nextQuery: string, nextGroup: string) => {
@@ -228,7 +232,8 @@ export function SitemapPage() {
           placeholder={bt("말풍선, ㅁㅍㅅ", "Speech bubble")}
         />
       </label>
-      {filtering ? <select
+      {filterShown ? <select
+        ref={filterRef}
         className="sitemap-filter"
         aria-label={bt("목적으로 거르기", "Filter by purpose")}
         value={activeGroupId}
@@ -244,7 +249,7 @@ export function SitemapPage() {
 
     {filtering ? <div className="sitemap-results-summary">
       <p role="status">{bt("검색 결과", "Results")} · {filteredGroups.reduce((sum, entry) => sum + entry.cards.length, 0)}</p>
-      <button type="button" onClick={resetHubFilters}>{bt("필터 초기화", "Reset filter")}</button>
+      <button type="button" onClick={() => { filterRef.current?.focus(); resetHubFilters(); }}>{bt("필터 초기화", "Reset filter")}</button>
     </div> : (
       <nav aria-label={bt("목적별 메뉴", "Menus by purpose")}>
         <PictureGrid min="9rem">

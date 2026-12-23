@@ -11,6 +11,7 @@ import {
 } from "@/shared/lib/studio-command-search-bridge";
 import type { ToastOptions } from "@/shared/lib/toast-store";
 
+import { HANDOFF_EN, INTENT_EN, paletteText } from "../command-palette-copy-en";
 import type { PALETTE_COMMANDS, PALETTE_STUDIO_TOOLS, palettePagesForLocale } from "../command-palette-data";
 import type { CommandContext, PaletteSelectedItem } from "../command-palette-types";
 
@@ -74,7 +75,7 @@ export function dispatchPaletteAiIntent(params: DispatchPaletteAiIntentParams): 
         prompt: compiledPrompt,
         timestamp,
       });
-      toast(`AI 빠른 실행: '${node.titleKo}'`, { tone: "success" });
+      toast(paletteText(`AI 빠른 실행: '${node.titleKo}'`, `AI quick action: '${INTENT_EN[node.id]?.title ?? node.titleKo}'`), { tone: "success" });
       playSfx("tick");
       closePalette();
       return;
@@ -166,7 +167,7 @@ export function dispatchPalettePipelineHandoff(params: DispatchPalettePipelineHa
       if (inspectCommand(req).status !== "executable") return false;
       if (!claimExecution()) return false;
       requestStudioCommandExecutionFromPalette(req);
-      toast(`공정 핸드오프: '${labelKo}'`, { tone: "success" });
+      toast(paletteText(`공정 핸드오프: '${labelKo}'`, `Next step: '${HANDOFF_EN[handoff.id] ?? labelKo}'`), { tone: "success" });
       playSfx("tick");
       closePalette();
       return true;

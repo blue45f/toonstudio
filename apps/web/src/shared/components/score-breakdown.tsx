@@ -141,9 +141,9 @@ export function ScoreBreakdown({
           {factors.map((f, index) => (
             <div
               key={`${activeAxis}-${f.label}`}
-              className="flex items-baseline justify-between gap-2 border-b border-line/60 px-2 py-2 sm:rounded-lg sm:border sm:border-line/60 sm:bg-card/45"
+              className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 border-b border-line/60 px-2 py-2 sm:rounded-lg sm:border sm:border-line/60 sm:bg-card/45"
             >
-              <dt className="flex items-center gap-1.5 text-xs text-fg-2 break-keep">
+              <dt className="flex min-w-0 items-center gap-1.5 text-xs text-fg-2 break-keep">
                 <span
                   aria-hidden="true"
                   className={cn(
@@ -153,7 +153,7 @@ export function ScoreBreakdown({
                 />
                 {f.label}
               </dt>
-              <dd className="numeral shrink-0 font-mono text-xs font-bold tabular-nums text-fg">
+              <dd className="numeral ml-auto min-w-0 text-right font-mono text-xs font-bold tabular-nums text-fg">
                 {f.value}
               </dd>
             </div>

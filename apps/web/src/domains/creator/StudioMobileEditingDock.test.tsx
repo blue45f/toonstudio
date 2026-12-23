@@ -1439,6 +1439,29 @@ describe("StudioMobileEditingDock", () => {
     expect(setMarqueeIds).toHaveBeenCalledWith([]);
   });
 
+  it("채우기를 켜면 선택 항목 줄 자리에 켜진 상태와 끄기만 두고, 시트가 열리면 비켜난다", () => {
+    const stableHandlers = createHandlers();
+    const props = createProps({
+      advancedFillActive: true,
+      isMobile: true,
+      selected: { id: "draw-1", type: "draw" } as StudioMobileEditingDockProps["selected"],
+      stableHandlers,
+      tool: "select",
+    });
+    const { rerender } = render(<StudioMobileEditingDock {...props} />);
+    const bar = screen.getByRole("group", { name: "채우기 켜짐" });
+    expect(within(bar).getByRole("status").textContent).toContain("칠할 곳을 누르세요");
+    expect(screen.queryByRole("toolbar", { name: "선택 항목 빠른 작업" })).toBeNull();
+    within(bar).getByRole("button", { name: "끄기" }).click();
+    expect(stableHandlers.toggleAdvancedFill).toHaveBeenCalledOnce();
+
+    rerender(<StudioMobileEditingDock {...props} mobileSheet="props" />);
+    expect(screen.queryByRole("group", { name: "채우기 켜짐" })).toBeNull();
+    rerender(<StudioMobileEditingDock {...props} advancedFillActive={false} />);
+    expect(screen.queryByRole("group", { name: "채우기 켜짐" })).toBeNull();
+    expect(screen.getByRole("toolbar", { name: "선택 항목 빠른 작업" })).toBeTruthy();
+  });
+
   /**
    * 모바일에는 상단 선택 레인이 없다. 레인에만 있던 잠금이 여기서도 빠지면 모바일에서는
    * 요소를 고정할 방법이 사라진다 — 그래서 이 바가 유일한 빠른 경로다.
