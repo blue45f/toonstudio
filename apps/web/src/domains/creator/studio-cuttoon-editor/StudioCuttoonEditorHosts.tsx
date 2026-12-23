@@ -25,6 +25,7 @@ import { studioLineartHandoffs } from "../generative/creative-tools/creative-lin
 const PoserCutHandoff = lazyRetry(() => import("./StudioPoserCutHandoffHost").then(({ StudioPoserCutHandoffHost: defaultExport }) => ({ default: defaultExport })), "StudioPoserCutHandoffHost");
 const TemplateHandoff = lazyRetry(() => import("./StudioTemplateHandoffHost").then(({ StudioTemplateHandoffHost: defaultExport }) => ({ default: defaultExport })), "StudioTemplateHandoffHost");
 const StoryRemixToolHost = lazyRetry(() => import("./StudioStoryRemixToolHost").then(({ StudioStoryRemixToolHost: defaultExport }) => ({ default: defaultExport })), "StudioStoryRemixToolHost");
+const ImportProgressNotice = lazyRetry(() => import("./StudioImportProgressNotice").then(({ StudioImportProgressNotice: defaultExport }) => ({ default: defaultExport })), "StudioImportProgressNotice");
 const CreativeLineartHandoff = lazyRetry(() => import("./StudioCreativeLineartHandoffHost").then(({ StudioCreativeLineartHandoffHost: defaultExport }) => ({ default: defaultExport })), "StudioCreativeLineartHandoffHost");
 
 export function StudioCuttoonEditorHosts(s: StudioCuttoonEditorViewSession) {
@@ -93,6 +94,7 @@ export function StudioCuttoonEditorHosts(s: StudioCuttoonEditorViewSession) {
       onProjectJson={handleImportProject}
       onPsd={handleImportPsd}
     />
+    {interchangeImportBusy || psdImportBusy ? <Suspense fallback={null}><ImportProgressNotice {...s} /></Suspense> : null}
     <StudioAiProjectHandoffHost
       projectId={typeof workId === "string" ? workId : null}
       setActiveTool={setAiAssistTool}
