@@ -1,5 +1,5 @@
 import { useFrame, useThree } from "@react-three/fiber";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type RefObject } from "react";
 import * as THREE from "three";
 
 import { VIEWPORT_POSE_BONES } from "./StudioVrmPoserTypes";
@@ -13,6 +13,7 @@ export function VrmPoseBoneMarker({
   locked,
   draggable,
   highlighted,
+  dragPointerRef,
   onSelect,
   onDrag,
 }: {
@@ -23,6 +24,8 @@ export function VrmPoseBoneMarker({
   readonly draggable: boolean;
   /** 사진 포즈 저신뢰 관절처럼 주의를 끄는 본을 노란색으로 표시한다. */
   readonly highlighted?: boolean;
+  /** 지금 표식을 끄는 포인터. 모든 표식이 함께 써서, 함께 닿은 손바닥 · 둘째 손가락이 다른 표식도 잡지 못하게 한다. */
+  readonly dragPointerRef: RefObject<number | null>;
   readonly onSelect: (boneName: VRMHumanBoneName) => void;
   readonly onDrag: (
     boneName: VRMHumanBoneName,
@@ -39,7 +42,6 @@ export function VrmPoseBoneMarker({
   const dragNormalRef = useRef(new THREE.Vector3());
   const lastDragPointRef = useRef(new THREE.Vector3());
   const draggingRef = useRef(false);
-  const activePointerIdRef = useRef<number | null>(null);
   const pointerCaptureTargetRef = useRef<{
     releasePointerCapture(pointerId: number): void;
   } | null>(null);
@@ -62,8 +64,8 @@ export function VrmPoseBoneMarker({
       // loss, blur, cancellation and unmount explicitly roll the preview back.
       if (!draggingRef.current) return;
       draggingRef.current = false;
-      const pointerId = activePointerIdRef.current;
-      activePointerIdRef.current = null;
+      const pointerId = dragPointerRef.current;
+      dragPointerRef.current = null;
       const pointerCaptureTarget = pointerCaptureTargetRef.current;
       pointerCaptureTargetRef.current = null;
       if (pointerId !== null && pointerCaptureTarget) {
@@ -78,12 +80,12 @@ export function VrmPoseBoneMarker({
     finishDragRef.current = finishDrag;
 
     const finishMatchingPointer = (event: PointerEvent) => {
-      const activePointerId = activePointerIdRef.current;
+      const activePointerId = dragPointerRef.current;
       if (activePointerId === null || event.pointerId !== activePointerId) return;
       finishDrag(lastDragPointRef.current, "end");
     };
     const cancelMatchingPointer = (event: PointerEvent) => {
-      const activePointerId = activePointerIdRef.current;
+      const activePointerId = dragPointerRef.current;
       if (activePointerId === null || event.pointerId !== activePointerId) return;
       finishDrag(lastDragPointRef.current, "cancel");
     };
@@ -110,7 +112,7 @@ export function VrmPoseBoneMarker({
         finishDragRef.current = () => undefined;
       }
     };
-  }, [boneName, gl]);
+  }, [boneName, dragPointerRef, gl]);
 
   useFrame(() => {
     const marker = markerRef.current;
@@ -137,11 +139,12 @@ export function VrmPoseBoneMarker({
       renderOrder={100}
       onClick={(event) => {
         event.stopPropagation();
-        onSelect(boneName);
+        if (dragPointerRef.current === null) onSelect(boneName);
       }}
       onPointerDown={(event) => {
         if (!draggable) return;
         event.stopPropagation();
+        if (dragPointerRef.current !== null) return;
         onSelect(boneName);
         camera.getWorldDirection(dragNormalRef.current);
         dragPlaneRef.current.setFromNormalAndCoplanarPoint(
@@ -149,7 +152,7 @@ export function VrmPoseBoneMarker({
           worldPositionRef.current,
         );
         draggingRef.current = true;
-        activePointerIdRef.current = event.pointerId;
+        dragPointerRef.current = event.pointerId;
         lastDragPointRef.current.copy(worldPositionRef.current);
         // R3F owns an internal capturedMap in addition to the browser canvas capture. Capturing
         // through the event object keeps move/up delivery bound to this small 3D marker even when
@@ -167,7 +170,7 @@ export function VrmPoseBoneMarker({
         ], "start");
       }}
       onPointerMove={(event) => {
-        if (!draggingRef.current || !draggable) return;
+        if (!draggingRef.current || !draggable || event.pointerId !== dragPointerRef.current) return;
         event.stopPropagation();
         const target = event.ray.intersectPlane(dragPlaneRef.current, dragPointRef.current);
         if (!target || ![target.x, target.y, target.z].every(Number.isFinite)) return;
@@ -175,7 +178,7 @@ export function VrmPoseBoneMarker({
         onDrag(boneName, [target.x, target.y, target.z], "move");
       }}
       onPointerUp={(event) => {
-        if (!draggingRef.current) return;
+        if (!draggingRef.current || event.pointerId !== dragPointerRef.current) return;
         event.stopPropagation();
         const target = event.ray.intersectPlane(dragPlaneRef.current, dragPointRef.current)
           ?? lastDragPointRef.current;
@@ -183,12 +186,12 @@ export function VrmPoseBoneMarker({
         finishDragRef.current(target);
       }}
       onPointerCancel={(event) => {
-        if (!draggingRef.current) return;
+        if (!draggingRef.current || event.pointerId !== dragPointerRef.current) return;
         event.stopPropagation();
         finishDragRef.current(lastDragPointRef.current, "cancel");
       }}
       onLostPointerCapture={(event) => {
-        if (!draggingRef.current) return;
+        if (!draggingRef.current || event.pointerId !== dragPointerRef.current) return;
         event.stopPropagation();
         finishDragRef.current(lastDragPointRef.current, "cancel");
       }}
@@ -228,6 +231,7 @@ export function VrmPoseBoneOverlay({
     phase: "start" | "move" | "end" | "cancel",
   ) => void;
 }) {
+  const dragPointerRef = useRef<number | null>(null);
   return (
     <group name="studio-vrm-pose-bone-overlay">
       {VIEWPORT_POSE_BONES.map((boneName) => (
@@ -247,6 +251,7 @@ export function VrmPoseBoneOverlay({
                 : ["rightUpperArm", "rightLowerArm", "rightHand"].includes(lockedBone)
             ))
           }
+          dragPointerRef={dragPointerRef}
           onSelect={onSelect}
           onDrag={onDrag}
         />

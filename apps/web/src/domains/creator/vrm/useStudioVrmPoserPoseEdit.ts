@@ -39,6 +39,7 @@ import {
   mirrorStudioVrmIkConstraints,
   turnStudioVrmIkConstraints,
 } from "./studio-vrm-ik-constraints";
+import { jointRotationBlockedText } from "./studio-vrm-joint-rotation-status-text";
 import {
   canonicalizeStudioVrmJointAngle,
   clampStudioVrmJointRotation,
@@ -899,18 +900,14 @@ export function useStudioVrmPoserPoseEdit(h: StudioVrmPoserAfterInstall) {
           "이전 관절 회전을 취소하고 새 관절 편집을 시작했어요.",
         );
       }
-      if (
-        !currentVrm
-        || webcamActive
-        || idleAnimation
-        || isCapturing
-        || persistentIkReconciling
-        || jointIkTransactionRef.current
-        || (typeof persistentIkCaptureIsReady === "function" && !persistentIkCaptureIsReady())
-      ) {
-        setJointHandleStatus(
-          "실시간 추적·대기 애니메이션, 캡처, IK 재계산 중에는 관절을 직접 회전할 수 없어요.",
-        );
+      if (!currentVrm) return;
+      const blocked = jointRotationBlockedText({
+        webcamActive, idleAnimation, isCapturing, persistentIkReconciling,
+        movingLimb: Boolean(jointIkTransactionRef.current),
+        pinsInPlace: typeof persistentIkCaptureIsReady !== "function" || persistentIkCaptureIsReady(),
+      });
+      if (blocked) {
+        setJointHandleStatus(blocked);
         return;
       }
       if (lockedPoseBones.includes(boneName)) {

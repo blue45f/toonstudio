@@ -51,6 +51,21 @@ describe("evaluateStudioVrmPoseBalance", () => {
     expect(report.warnings.join(" ")).toContain("무게중심이 지지 범위를 벗어났어요");
   });
 
+  it("겉면을 모르는 리그에서도 의자에 앉은 다리면 엉덩이를 받친다", () => {
+    const thighs = { leftLowerLeg: [-0.1, 0.45, 0.42], rightLowerLeg: [0.1, 0.45, 0.42] } as const;
+    const seated = {
+      hips: [0, 0.5, 0], spine: [0, 0.65, 0], chest: [0, 0.85, 0], head: [0, 1.15, 0],
+      leftUpperLeg: [-0.1, 0.48, 0], rightUpperLeg: [0.1, 0.48, 0], ...thighs,
+      leftFoot: [-0.1, 0.02, 0.42], rightFoot: [0.1, 0.02, 0.42],
+      leftUpperArm: [-0.2, 0.95, 0], rightUpperArm: [0.2, 0.95, 0], leftLowerArm: [-0.2, 0.7, 0], rightLowerArm: [0.2, 0.7, 0],
+      leftHand: [-0.2, 0.55, 0.2], rightHand: [0.2, 0.55, 0.2],
+    } satisfies Record<string, CharacterVector3>;
+    expect(evaluateStudioVrmPoseBalance(standingBones(seated))).toMatchObject({ severity: "stable", warnings: [] });
+    // 한쪽 허벅지라도 서 있으면 의자에 앉은 자세가 아니다.
+    const halfStanding = standingBones({ ...seated, leftLowerLeg: [-0.1, 0.05, 0], leftFoot: [-0.1, -0.35, 0] });
+    expect(evaluateStudioVrmPoseBalance(halfStanding, { groundY: -0.37 }).severity).toBe("unstable");
+  });
+
   it("allowImbalance면 기울어짐 경고를 억제하되 severity는 유지한다", () => {
     const report = evaluateStudioVrmPoseBalance(standingBones({
       hips: [0.55, 0.95, 0], spine: [0.6, 1.1, 0], chest: [0.65, 1.3, 0], head: [0.7, 1.6, 0],
