@@ -26,8 +26,8 @@ export interface StudioPosePreset {
   bodyOnFloor?: boolean;
   /** 두 손이 서로 만나는 자세. 고를 때 캐릭터의 어깨너비와 손 크기에 맞춰 모은다. */
   handsTogether?: StudioVrmHandsTogether;
-  /** 한 손을 얼굴이나 가슴에 대는 자세. 고를 때 캐릭터의 몸에서 그 자리를 찾아 손을 댄다. */
-  handOnBody?: StudioVrmHandOnBody;
+  /** 손을 얼굴 · 가슴 · 팔에 대는 자세. 고를 때 캐릭터의 몸에서 그 자리를 찾아 손을 댄다. */
+  handsOnBody?: readonly StudioVrmHandOnBody[];
   gazeIntent?: PoseGazeIntent; bones: PoseBoneMapSpec;
 }
 export interface StudioExpressionPreset {
@@ -284,7 +284,7 @@ function xp(
   gazeIntent: PoseGazeIntent,
   core: PoseBoneMapSpec,
   hands: readonly [HandStyle, HandStyle] = ["relaxed", "relaxed"],
-  contact: Pick<StudioPosePreset, "clearanceM" | "bodyOnFloor" | "handsTogether" | "handOnBody"> = {},
+  contact: Pick<StudioPosePreset, "clearanceM" | "bodyOnFloor" | "handsTogether" | "handsOnBody"> = {},
 ): StudioPosePreset {
   return { id, label, tone, gazeIntent, bones: basePose(core, hands[0], hands[1]), ...contact };
 }
@@ -472,7 +472,7 @@ export const EXTRA_POSE_PRESETS: StudioPosePreset[] = [
     leftShoulder: r(0, 0, -3),
     rightUpperArm: aim(-0.06, -0.93, 0.36), rightLowerArm: aim(-0.37, 0.9, 0.22), rightHand: r(-25, 9, 13),
     leftUpperArm: aim(0.32, -0.88, 0.3), leftLowerArm: aim(-0.5, -0.55, 0.62),
-  }, ["relaxed", "fist"], { handOnBody: { hand: "rightHand", spot: "chin", wrist: [-0.41, -1.03, 0.42] } }),
+  }, ["relaxed", "fist"], { handsOnBody: [{ hand: "rightHand", spot: "chin", wrist: [-0.41, -1.03, 0.42] }] }),
   xp("xp_polite_bow", "인사 꾸벅", "공손한 목례", gaze("down", -20, 0, 0.45), {
     ...spineChain([8, 0, 0], [22, 0, 0], [14, 0, 0], [8, 0, 0], [6, 0, 0]),
     leftShoulder: r(0, -1, -2.5), rightShoulder: r(0, 1, 2.5),
@@ -571,7 +571,7 @@ export const EXTRA_POSE_PRESETS: StudioPosePreset[] = [
   xp("xp_hold_heart", "가슴에 손", "진심", gaze("down", -12, 4, 0.52), {
     ...spineChain([1, 1.5, -2], [3, -1, 1.5], [3, -1, 0.5], [3, 0, -1], [4, 3, 3]),
     leftUpperArm: aim(0.38, -0.92, 0.13), leftLowerArm: aim(-0.66, 0.58, 0.48), leftHand: r(-18, 19, -30),
-  }, ["relaxed", "relaxed"], { handOnBody: { hand: "leftHand", spot: "chest", wrist: [1.07, -0.4, 0.29] } }),
+  }, ["relaxed", "relaxed"], { handsOnBody: [{ hand: "leftHand", spot: "chest", wrist: [1.07, -0.4, 0.29] }] }),
   xp("xp_spin", "회전", "스핀", gaze("side", 0, -18, 0.2), {
     ...spineChain([0, 42, 2], [-2, 28, -1.5], [-2, 16, -1], [0, -10, 1], [-2, -12, 3]),
     leftUpperArm: aim(0.75, -0.25, 0.45), rightUpperArm: aim(0.75, -0.28, -0.42),
@@ -602,11 +602,11 @@ export const EXTRA_POSE_PRESETS: StudioPosePreset[] = [
   xp("xp_blush_cover", "부끄러움 가리기", "수줍", gaze("side", -10, 16, 0.45), {
     ...spineChain([1, -2, 2], [4, 2, -1.5], [4, 1, -0.8], [4, -1, 1.5], [5, 6, 5]),
     rightUpperArm: aim(0.57, -0.58, 0.58), rightLowerArm: r(-9, 149, -11), rightHand: r(-52, -24, 16),
-  }, ["relaxed", "relaxed"], { handOnBody: { hand: "rightHand", spot: "mouth", wrist: [-1.2, -0.76, 0.25] } }),
+  }, ["relaxed", "relaxed"], { handsOnBody: [{ hand: "rightHand", spot: "mouth", wrist: [-1.2, -0.76, 0.25] }] }),
   xp("xp_think_chin", "턱 고개", "고민", gaze("side", 6, -16, 0.24), {
     ...spineChain([1, 2, -2], [3, -1.5, 1.5], [3, -1, 0.8], [3, 2, -1], [6, -8, -3]),
     rightUpperArm: aim(0.1, -0.85, 0.52), rightLowerArm: aim(-0.51, 0.86, 0.02), rightHand: r(-43, -10, 15),
-  }, ["relaxed", "cradle"], { handOnBody: { hand: "rightHand", spot: "chin", wrist: [-0.14, -0.93, 0.38] } }),
+  }, ["relaxed", "cradle"], { handsOnBody: [{ hand: "rightHand", spot: "chin", wrist: [-0.14, -0.93, 0.38] }] }),
   xp("xp_superhero", "히어로 포즈", "영웅", gaze("forward", 8, -4, 0.2), {
     ...spineChain([-3, 4, -2], [-3, -3, 1.5], [-4, -2, 0.8], [1, 2, -0.8], [-4, 4, -2]),
     leftUpperArm: aim(0.2, 0.95, 0.15), leftLowerArm: aim(0.1, 0.98, 0.1), rightUpperArm: aim(0.32, -0.82, -0.25),
@@ -707,7 +707,7 @@ export const EXTRA_POSE_PRESETS: StudioPosePreset[] = [
   xp("xp_salutation", "경례", "군대·교칙", gaze("forward", 0, 0, 0.2), {
     ...spineChain([1, 0, 0], [-2, 0, 0], [-2, 0, 0], [1, 0, 0], [-1, 0, 0]),
     rightUpperArm: aim(0.97, 0.02, 0.25), rightLowerArm: r(51, 106, -58), rightHand: r(-51, 0, 1),
-  }, ["relaxed", "open"], { handOnBody: { hand: "rightHand", spot: "brow", wrist: [-1.69, -1.08, -0.1] } }),
+  }, ["relaxed", "open"], { handsOnBody: [{ hand: "rightHand", spot: "brow", wrist: [-1.69, -1.08, -0.1] }] }),
   xp("xp_present", "소개 포즈", "안내·쇼", gaze("camera", 1, -5, 0.25), {
     ...spineChain([1, 3, -2], [-2, -2, 1.5], [-2, -2, 0.8], [0, 2, -0.8], [-2, 6, -2]),
     leftUpperArm: aim(0.55, -0.15, 0.65), leftLowerArm: aim(0.1, 0.2, 0.9),
@@ -729,9 +729,13 @@ export const EXTRA_POSE_PRESETS: StudioPosePreset[] = [
   }, ["open", "open"]),
   xp("xp_hug_self", "자기 안기", "추위·불안", gaze("down", -16, -6, 0.48), {
     ...spineChain([1, -1.5, 1.5], [6, 1, -1], [5, 1, -0.5], [5, -1, 0.8], [6, 3, 3]),
-    leftUpperArm: aim(0.38, -0.42, 0.64), rightUpperArm: aim(0.34, -0.46, 0.62),
-    leftLowerArm: aim(-0.68, 0.15, 0.55), rightLowerArm: aim(-0.65, 0.1, 0.58),
-  }, ["cradle", "cradle"]),
+    leftShoulder: r(0, -12, 10), rightShoulder: r(0, 12, -10),
+    leftUpperArm: aim(0.15, -0.71, 0.68), leftLowerArm: r(-9, -97, -7), leftHand: r(-6, -11, -36),
+    rightUpperArm: aim(0, -0.76, 0.65), rightLowerArm: r(-4, 118, 1), rightHand: r(0, -14, 29),
+  }, ["relaxed", "relaxed"], { handsOnBody: [
+    { hand: "rightHand", spot: "upperArm", wrist: [-0.74, 0.01, 0.34] },
+    { hand: "leftHand", spot: "elbow", wrist: [0.62, 0.28, 0.67] },
+  ] }),
   xp("xp_cheer_both", "양손 환호", "응원", gaze("camera", 4, 2, 0.22), {
     ...spineChain([2, -1.5, 1.5], [-4, 1.5, -1.2], [-4, 1, -0.6], [-1, -1, 0.6], [-6, -2, 2]),
     leftUpperArm: aim(0.28, 0.93, 0.18), leftLowerArm: aim(0.12, 0.96, 0.14),

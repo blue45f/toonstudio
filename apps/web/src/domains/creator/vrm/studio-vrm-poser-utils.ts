@@ -79,8 +79,8 @@ export type PosePreset = {
   bodyOnFloor?: boolean;
   /** 두 손이 서로 만나는 자세. 고를 때 캐릭터의 어깨너비와 손 크기에 맞춰 모은다. */
   handsTogether?: StudioVrmHandsTogether;
-  /** 한 손을 얼굴이나 가슴에 대는 자세. 고를 때 캐릭터의 몸에서 그 자리를 찾아 손을 댄다. */
-  handOnBody?: StudioVrmHandOnBody;
+  /** 손을 얼굴 · 가슴 · 팔에 대는 자세. 고를 때 캐릭터의 몸에서 그 자리를 찾아 손을 댄다. */
+  handsOnBody?: readonly StudioVrmHandOnBody[];
   bones: PoseBoneMap;
 };
 
@@ -183,7 +183,7 @@ export const POSE_PRESETS: PosePreset[] = [
     id: "think",
     label: "생각",
     tone: "고민 컷",
-    handOnBody: { hand: "rightHand", spot: "chin", wrist: [0.07, -1.07, 0.29] },
+    handsOnBody: [{ hand: "rightHand", spot: "chin", wrist: [0.07, -1.07, 0.29] }],
     bones: naturalPose({
       hips: rotate([0, d(2), 0]),
       spine: rotate([d(3), d(-3), 0]),
@@ -450,7 +450,7 @@ export const POSE_PRESETS: PosePreset[] = [
     id: "phone",
     label: "통화",
     tone: "전화 연출",
-    handOnBody: { hand: "rightHand", spot: "ear", wrist: [-0.6, -1.21, 0.95] },
+    handsOnBody: [{ hand: "rightHand", spot: "ear", wrist: [-0.6, -1.21, 0.95] }],
     bones: naturalPose({
       rightUpperArm: aim(0.39, -0.45, 0.81),
       rightLowerArm: rotate([d(67), d(76), d(-92)]),
@@ -461,7 +461,7 @@ export const POSE_PRESETS: PosePreset[] = [
     id: "salute",
     label: "경례",
     tone: "절제된 인사",
-    handOnBody: { hand: "rightHand", spot: "brow", wrist: [-1.72, -1.39, -0.11] },
+    handsOnBody: [{ hand: "rightHand", spot: "brow", wrist: [-1.72, -1.39, -0.11] }],
     bones: naturalPose({
       head: rotate([d(-2), d(-5), 0]),
       rightUpperArm: aim(0.97, -0.06, 0.24),
@@ -494,7 +494,7 @@ export const POSE_PRESETS: PosePreset[] = [
     id: "thinking",
     label: "생각중",
     tone: "턱을 괴고 생각",
-    handOnBody: { hand: "rightHand", spot: "chin", wrist: [-0.05, -0.95, 0.37] },
+    handsOnBody: [{ hand: "rightHand", spot: "chin", wrist: [-0.05, -0.95, 0.37] }],
     bones: naturalPose({
       hips: rotate([0, d(5), 0]),
       spine: rotate([d(4), d(-5), 0]),
