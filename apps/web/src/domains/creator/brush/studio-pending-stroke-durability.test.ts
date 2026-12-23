@@ -79,6 +79,33 @@ describe("pending stroke commit merge", () => {
   });
 });
 
+describe("아직 확정하지 않은 획의 자리", () => {
+  // 획은 그은 뒤 잠시 모아 두었다가 확정한다. 그사이 내보내기, 페이지 작업, 비상 저장이 이 투영을 쓴다.
+  const color = { id: "color-1", groupId: "layer-color" };
+  const line = { id: "line-1", groupId: "layer-line" };
+
+  it("아래 레이어에 그은 획이 위 레이어를 덮지 않고, 확정했을 때와 같은 자리에 놓인다", () => {
+    const pending = [{ id: "color-2", groupId: "layer-color" }, { id: "loose" }, { id: "color-3", groupId: "layer-color" }];
+    const projected = projectStudioPendingStrokes([{ id: "page-1", elements: [color, line] }], { pageId: "page-1", strokes: pending });
+    expect(projected.pagesList[0]?.elements.map(({ id }) => id)).toEqual(["color-1", "color-2", "color-3", "line-1", "loose"]);
+    expect(projected.pagesList[0]?.elements).toEqual(mergeStudioPendingStrokeElements<{ id: string; groupId?: string }>([color, line], pending));
+    expect(projected.appliedStrokeIds).toEqual(["color-2", "loose", "color-3"]);
+  });
+
+  it("탭을 닫을 때의 비상 저장본에도 같은 자리로 남는다", () => {
+    const stroke = { id: "color-2", groupId: "layer-color" };
+    const result = createStudioLifecycleEmergencyAutosave({
+      payload: basePayload([{ id: "page-1", elements: [color, line] }]),
+      pending: { pageId: "page-1", strokes: [stroke] },
+      reason: "pagehide",
+      savedAt: "2026-07-24T00:00:00.000Z",
+      documentScope: { kind: "local" },
+    });
+    expect(result.ok && (result.payload.pagesList as { elements: { id: string }[] }[])[0]?.elements.map(({ id }) => id))
+      .toEqual(["color-1", "color-2", "line-1"]);
+  });
+});
+
 describe("pending stroke history echo stripping", () => {
   it("removes only echoed local pending IDs while preserving remote order", () => {
     const remoteBefore = { id: "remote-before" };
