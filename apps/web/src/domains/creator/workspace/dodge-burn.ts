@@ -16,7 +16,7 @@
  * (StudioPage 의 applyDodgeBurnStroke)가 담당한다 — applyLiquifyStroke 와 동일 분리.
  */
 import { hslToRgb, rgbToHsl } from "./selective-hsl";
-import { createRetouchDabPath, hasRetouchDabWeights } from "./retouch-dab-path";
+import { createRetouchDabPath, hasRetouchDabWeights, RETOUCH_MOST_DABS } from "./retouch-dab-path";
 import {
   EMPTY_RETOUCH_STROKE_SESSION,
   trackRetouchTouchedArea,
@@ -86,8 +86,8 @@ export const DODGE_BURN_SPONGE_MODES: { id: DodgeBurnSpongeMode; label: string; 
 
 // 리샘플 간격 = radiusPx * 이 비율(WET_MIX_STEP_RATIO 와 동일값 — 도장 겹침 밀도 통일).
 const DODGE_BURN_STEP_RATIO = 0.35;
-// 병적으로 긴 스트로크 방어 상한.
-const DODGE_BURN_MAX_DABS = 2000;
+// Rust 커널이 한 획에 찍는 도장 수. 그보다 긴 획은 끝이 잘리므로 여기서 직접 그린다.
+const RUST_MOST_DABS = 2000;
 // 도장 1개당 최대 보정 비율(노출 100%·브러시 중심·톤 가중 1 기준). 도장이 STEP_RATIO 간격으로
 // 겹쳐 누적되므로(반경당 ~3개) 1보다 훨씬 작아야 한 번 지나가는 스트로크가 즉시 클리핑되지
 // 않는다 — 포토샵의 "여러 번 문지를수록 점점 진해지는" 에어브러시 누적 감각을 재현하는 상수.
@@ -218,7 +218,7 @@ export function createDodgeBurnStrokeSession(
   w: number,
   h: number,
   settings: DodgeBurnSettings,
-  { dabLimit = DODGE_BURN_MAX_DABS, beforeDab }: RetouchStrokeSessionOptions = {},
+  { dabLimit = RETOUCH_MOST_DABS, beforeDab }: RetouchStrokeSessionOptions = {},
 ): RetouchStrokeSession {
   const exposure = Number.isFinite(settings.exposure) ? settings.exposure : 0;
   if (exposure <= 0 || w <= 0 || h <= 0) return EMPTY_RETOUCH_STROKE_SESSION;
@@ -250,6 +250,13 @@ export function createDodgeBurnStrokeSession(
   };
 }
 
+function strokeLength(points: readonly DodgeBurnPixelPoint[]): number {
+  return points.reduce((length, { x, y }, index) => {
+    const before = points[index - 1];
+    return before ? length + Math.hypot(x - before.x, y - before.y) : length;
+  }, 0);
+}
+
 /**
  * 스트로크 적용 — data 를 제자리에서 변형하고 같은 참조를 반환한다(smudgeStroke 계약과 동일 —
  * 호출부가 imageData.data 를 그대로 넘기고 그대로 쓴다).
@@ -259,9 +266,8 @@ export function createDodgeBurnStrokeSession(
  * 닷지/번은 클릭 한 번으로도 도장 1개를 찍는다. points 가 비었거나 exposure <= 0 이면 무변화로
  * data 를 그대로 반환한다.
  *
- * 알고리즘: retouch-dab-path 로 radius*0.35 간격 도장 위치를 얻은 뒤(상한
- * DODGE_BURN_MAX_DABS) 각 위치에 applyDodgeBurnDab 를 적용한다. 도장이 겹치며 누적되는 것이
- * 의도된 동작이다(같은 자리를 천천히 지날수록 진해지는 에어브러시 감각).
+ * 알고리즘: retouch-dab-path 로 radius*0.35 간격 도장 위치를 얻은 뒤 각 위치에 applyDodgeBurnDab 를
+ * 적용한다. 도장이 겹치며 누적되는 것이 의도된 동작이다(같은 자리를 천천히 지날수록 진해지는 에어브러시 감각).
  */
 export function dodgeBurnStroke(
   data: Uint8ClampedArray,
@@ -284,7 +290,8 @@ export function dodgeBurnStroke(
     Number.isInteger(w) &&
     Number.isInteger(h) &&
     data.length >= w * h * 4 &&
-    points.every((pt) => Number.isFinite(pt.x) && Number.isFinite(pt.y))
+    points.every((pt) => Number.isFinite(pt.x) && Number.isFinite(pt.y)) &&
+    strokeLength(points) < safeRadius * DODGE_BURN_STEP_RATIO * (RUST_MOST_DABS - 2)
   ) {
     const ptsXy = new Float32Array(points.length * 2);
     for (let k = 0; k < points.length; k += 1) {

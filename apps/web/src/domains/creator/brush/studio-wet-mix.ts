@@ -130,7 +130,7 @@ export const WET_MIX_PICKUP_DEFAULT = 45;
 
 // 리샘플 간격 = radiusPx * 이 비율(DODGE_BURN_STEP_RATIO 와 동일값 — 도장 겹침 밀도 통일).
 const WET_MIX_STEP_RATIO = 0.35;
-// 병적으로 긴 스트로크 방어 상한.
+// 도장 수의 상한을 따로 정하지 않았을 때. 저장된 유화 획도 이 상한으로 그리므로, 늘리면 예전 작품의 긴 획이 달라진다.
 const WET_MIX_MAX_DABS = 2000;
 // 샘플 가중 합이 이보다 작으면 "발자국 전체가 투명" 으로 본다(0 나눗셈 방어).
 const WET_MIX_SAMPLE_EPSILON = 1e-6;
@@ -741,8 +741,9 @@ export function wetMixStroke(
   h: number,
   points: readonly WetMixPixelPoint[],
   settings: WetMixSettings,
+  options?: RetouchStrokeSessionOptions,
 ): Uint8ClampedArray {
-  const session = createWetMixStrokeSession(data, w, h, settings);
+  const session = createWetMixStrokeSession(data, w, h, settings, options);
   session.extend(points);
   session.finish();
   return data;
