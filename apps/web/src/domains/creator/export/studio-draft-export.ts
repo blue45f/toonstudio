@@ -44,6 +44,11 @@ export function visibleStudioDraftIds({ elements, groups = [] }: StudioDraftExpo
 export const countVisibleStudioDrafts = (pages: readonly StudioDraftExportPage[]): number =>
   pages.reduce((total, page) => total + visibleStudioDraftIds(page).length, 0);
 
+/** 화면을 찍어 나가는 페이지에 보이는 밑그림 수. 전체 페이지 공통 요소는 그것을 쓰는 페이지가 있을 때만 센다. */
+export const countDrawnStudioDrafts = (
+  pages: readonly (StudioDraftExportPage & { readonly hideMaster?: boolean })[], masterElements: StudioDraftExportPage["elements"],
+): number => countVisibleStudioDrafts(pages.some(({ hideMaster }) => !hideMaster) ? [{ elements: masterElements }, ...pages] : pages);
+
 /** 보이는 밑그림을 숨긴 것으로 적은 사본. 밑그림이 없으면 받은 것 그대로다. */
 export function hideStudioDrafts<Page extends StudioDraftExportPage>(page: Page): Page {
   const drafts = new Set(visibleStudioDraftIds(page));

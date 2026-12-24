@@ -78,6 +78,56 @@ describe("runStudioPageSavePipeline metadata entry", () => {
     },
   );
 
+  describe("독자에게 보일 저장의 밑그림 물음", () => {
+    const page = (id: string) => ({ id, elements: [] }) as never;
+    const ready = (overrides: Partial<StudioPageSavePipelineDeps> = {}) => validationDeps({
+      title: "1화",
+      pendingStrokeCommitsRef: { current: null },
+      pagesHistoryRef: { current: [[page("page-1")]] },
+      pagesHiRef: { current: 0 },
+      sharedDocumentSaveAbortRef: { current: null },
+      // 여기까지 오면 저장이 시작된 것이다. 그 뒤는 보지 않는다.
+      markStudioDocumentChanged: vi.fn(() => false),
+      ...overrides,
+    });
+
+    it.each([
+      ["로그인하지 않았으면", { loggedIn: false }],
+      ["제목이 없으면", { title: "" }],
+      ["마지막 획을 확정하지 못했으면", { pendingStrokeCommitsRef: { current: {} as never }, flushPendingStrokeCommitsRef: { current: vi.fn(() => false) } }],
+      ["이미 저장하는 중이면", { documentSaveInFlightRef: { current: true } }],
+    ])("%s 묻기 전에 멈춘다", async (_name, blocked) => {
+      const askAboutDrafts = vi.fn(async () => {});
+      await runStudioPageSavePipeline("draft", ready({ ...blocked, askAboutDrafts }));
+      expect(askAboutDrafts).not.toHaveBeenCalled();
+    });
+
+    it("방금 그은 획까지 든 페이지로 묻고, 창을 닫으면 저장을 시작하지 않는다", async () => {
+      const pagesHistoryRef = { current: [[page("before")]] };
+      const pendingStrokeCommitsRef = { current: {} as never };
+      const deps = ready({
+        pagesHistoryRef, pendingStrokeCommitsRef,
+        flushPendingStrokeCommitsRef: { current: vi.fn(() => { pagesHistoryRef.current = [[page("with-stroke")]]; pendingStrokeCommitsRef.current = null as never; return true; }) },
+        askAboutDrafts: vi.fn(async () => {}),
+      });
+      await runStudioPageSavePipeline("draft", deps);
+      expect(deps.askAboutDrafts).toHaveBeenCalledWith([page("with-stroke")], expect.any(Function));
+      expect(deps.markStudioDocumentChanged).not.toHaveBeenCalled();
+    });
+
+    it("답을 들으면 그사이 바뀐 것까지 처음부터 다시 확인하고, 다시 묻지 않고 저장한다", async () => {
+      const documentSaveInFlightRef = { current: false };
+      const askAboutDrafts = vi.fn(async (_pages: unknown, save: () => Promise<void>) => save());
+      const deps = ready({ documentSaveInFlightRef, askAboutDrafts });
+      await runStudioPageSavePipeline("draft", deps);
+      expect(askAboutDrafts).toHaveBeenCalledOnce();
+      expect(deps.markStudioDocumentChanged).toHaveBeenCalledOnce();
+      const busy = ready({ documentSaveInFlightRef, askAboutDrafts: async (_pages, save) => { documentSaveInFlightRef.current = true; await save(); } });
+      await runStudioPageSavePipeline("draft", busy);
+      expect(busy.markStudioDocumentChanged).not.toHaveBeenCalled();
+    });
+  });
+
   it("keeps the pending intent when capture preparation cannot start", async () => {
     const clearPendingSaveIntent = vi.fn();
     const setError = vi.fn();

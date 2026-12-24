@@ -1,6 +1,6 @@
 /** 작가가 누르는 내보내기마다 «밑그림을 뺄지»를 붙인다. 색 확인·AI 입력·검토·애니매틱처럼 화면을 그대로 찍는 일은 붙이지 않은 것을 쓴다. */
 import { isStudioDraftElement } from "../layer/studio-draft-layers";
-import { countVisibleStudioDrafts, exportWithStudioDraftChoice, STUDIO_DRAFT_EXPORT_DISMISSED } from "./studio-draft-export";
+import { countDrawnStudioDrafts, countVisibleStudioDrafts, exportWithStudioDraftChoice, STUDIO_DRAFT_EXPORT_DISMISSED } from "./studio-draft-export";
 
 import type { PageState } from "../project/page-state";
 import type { StudioRasterExportOrchestration } from "../render/studio-raster-export-orchestration-runtime";
@@ -40,9 +40,7 @@ export function askingAboutStudioDrafts(
   /** 메뉴와 단추가 부르고 잊는 내보내기. 창을 닫았으면 그대로 끝난다. */
   const askingFirst = <Args extends unknown[]>(run: (...args: Args) => Promise<void>, countDrafts: (args: Args) => number) =>
     async (...args: Args): Promise<void> => { await exportWithStudioDraftChoice(countDrafts(args), () => run(...args)); };
-  /** 화면을 찍는 형식에는 전체 페이지 공통 요소도 나간다. */
-  const drawn = (list: readonly PageState[]) =>
-    countVisibleStudioDrafts(list.some((page) => !page.hideMaster) ? [{ elements: masterElements }, ...list] : list);
+  const drawn = (list: readonly PageState[]) => countDrawnStudioDrafts(list, masterElements);
   const drawnAt = (indices: readonly number[] | null) => drawn(indices === null ? [activePage] : indices.flatMap((index) => pages[index] ?? []));
   const current = () => drawn([activePage]);
   const everyPage = () => drawn(pages);

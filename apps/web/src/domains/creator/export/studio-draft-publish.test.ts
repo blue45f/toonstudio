@@ -7,10 +7,15 @@ import { setStudioDestructiveConfirmPresenter, type StudioDestructiveActionReque
 import { isExcludingStudioDrafts, setStudioDraftExportChoice } from "./studio-draft-export";
 
 import type { DrawEl } from "../studio-element-model";
+import type { StudioPageSavePipelineDeps } from "../studio-page-save-pipeline";
 
 const { saves } = vi.hoisted(() => ({ saves: [] as { status: string; withoutDrafts: boolean }[] }));
+// 저장 과정은 다른 확인을 모두 지난 뒤 저장할 페이지를 들고 묻는다. 그 순서는 저장 과정의 시험이 본다.
 vi.mock("../studio-page-save-pipeline", () => ({
-  runStudioPageSavePipeline: async (status: string) => { saves.push({ status, withoutDrafts: isExcludingStudioDrafts() }); },
+  runStudioPageSavePipeline: async (status: string, { pages, askAboutDrafts }: StudioPageSavePipelineDeps) => {
+    const save = async () => { saves.push({ status, withoutDrafts: isExcludingStudioDrafts() }); };
+    await (askAboutDrafts ? askAboutDrafts(pages, save) : save());
+  },
 }));
 
 const stroke = (id: string, extra: Partial<DrawEl> = {}): DrawEl => ({
@@ -25,11 +30,11 @@ function slice(known: Record<string, unknown> = {}): unknown {
   });
 }
 
-function handleSave(pages: readonly object[]) {
+function handleSave(pages: readonly object[], master: readonly object[] = [], sharedDocument: object | null = null) {
   const deps = new Proxy({
     props: { studioRoute: { projectId: null, documentId: null }, remixId: null },
     editorNavigationCrdtSlice: slice({
-      pages, activePage: pages[0], activePageIndex: 0, master: { elements: [] }, workId: "work", settleAdvancedFillRef: { current: vi.fn() },
+      pages, activePage: pages[0], activePageIndex: 0, master: { elements: master }, workId: "work", sharedDocument, settleAdvancedFillRef: { current: vi.fn() },
       t: (_key: string, fallback: string) => fallback,
     }),
     artboardMacroSlice: slice({ elements: [], groups: [] }),
@@ -64,6 +69,27 @@ describe("게시할 때의 밑그림", () => {
     await handleSave([draftPage])("published");
     expect(asked).toHaveLength(1);
     expect(saves).toEqual([]);
+  });
+
+  it("공개된 작품을 공동 편집자가 저장하면 독자에게 바로 보이므로 묻고, 소유자의 초안 저장에서는 묻지 않는다", async () => {
+    answerWith(true);
+    const live = (role: string, status = "published") => ({ role, document: { status } });
+    await handleSave([draftPage], [], live("editor"))("draft");
+    expect(asked.map(({ confirmLabel }) => confirmLabel)).toEqual(["밑그림 빼고 저장하기"]);
+    expect(asked[0]!.intro).toContain("저장하면 독자에게 바로 보여요");
+    await handleSave([draftPage], [], live("editor", "draft"))("draft");
+    await handleSave([draftPage], [], live("owner"))("draft");
+    expect(asked).toHaveLength(1);
+    expect(saves).toEqual([{ status: "draft", withoutDrafts: true }, { status: "draft", withoutDrafts: false }, { status: "draft", withoutDrafts: false }]);
+  });
+
+  it("전체 페이지 공통 요소의 밑그림은 그것을 쓰는 페이지가 있을 때만 센다", async () => {
+    answerWith(true);
+    const shared = [stroke("shared-sketch", { layerRole: "rough" })];
+    await handleSave([{ ...inkedPage, hideMaster: true }], shared)("published");
+    expect(asked).toHaveLength(0);
+    await handleSave([inkedPage], shared)("published");
+    expect(asked).toHaveLength(1);
   });
 
   it("초안 저장이나 밑그림이 없는 게시에서는 묻지 않는다", async () => {

@@ -151,6 +151,8 @@ export interface StudioPageSavePipelineDeps {
   readonly setPublishPreflightOpen: (open: boolean) => void;
   readonly openWorkMetadataStep: (status: "published" | "draft") => void;
   readonly clearPendingSaveIntent: () => void;
+  /** 저장하면 독자에게 바로 보일 때만 있다. 보이는 밑그림을 뺄지 묻고, 답한 대로 `save`를 부른다. 창을 닫으면 부르지 않는다. */
+  readonly askAboutDrafts?: (pages: readonly PageState[], save: () => Promise<void>) => Promise<void>;
   // ── 캡처 파이프라인
   readonly captureReadyStageForPage: (page: PageState) => Promise<StudioExportStageLike>;
   readonly preserveStudioViewBeforeCapture: () => void;
@@ -329,9 +331,7 @@ export async function runStudioPageSavePipeline(
   // otherwise `commit` correctly rejects the flush and the server doc/images diverge. flushSync
   // also gives the capture stage the projected page before the first screenshot is requested.
   if (pendingStrokeCommitsRef.current) {
-    flushSync(() => {
-      flushPendingStrokeCommitsRef.current();
-    });
+    flushSync(() => { flushPendingStrokeCommitsRef.current(); });
     if (pendingStrokeCommitsRef.current) {
       setError(frozenStatus6Text("studio.frozenStatus6.pageSave.commitFirstSave", "마지막 획을 원고에 확정하지 못해 저장을 시작하지 않았어요. 잠금·동기화 상태를 확인한 뒤 다시 시도해 주세요."));
       return;
@@ -351,10 +351,7 @@ export async function runStudioPageSavePipeline(
   }
   if (status === "published") {
     const structuralResult = validateStudioPublishPreflight(
-      buildPublishPreflightInput(
-        collectPublishPreflightProvenance(savePages),
-        savePages
-      ),
+      buildPublishPreflightInput(collectPublishPreflightProvenance(savePages), savePages),
       publishProfile
     );
     if (!structuralResult.canPublish || !publishComplianceResult.readyForDestinationReview) {
@@ -365,6 +362,9 @@ export async function runStudioPageSavePipeline(
       return;
     }
   }
+  // 다른 확인을 모두 지난 뒤에 묻는다. 묻는 사이 원고가 바뀔 수 있으므로 답을 들으면 처음부터 다시 확인한다.
+  const { askAboutDrafts, ...answered } = deps;
+  if (askAboutDrafts) return askAboutDrafts(savePages, () => runStudioPageSavePipeline(status, answered));
   sharedDocumentSaveAbortRef.current?.abort();
   const saveController = new AbortController();
   sharedDocumentSaveAbortRef.current = saveController;

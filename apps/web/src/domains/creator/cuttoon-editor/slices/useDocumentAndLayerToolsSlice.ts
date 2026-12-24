@@ -12,7 +12,7 @@ import { uid } from "../../workspace/studio-id";
 import { resolveStudioToolbarGroup } from "../../studio-menu-session-model";
 import { loadStudioCaptureReadinessRuntime } from "../../studio-page-lazy-ui";
 import { pageDisplayName } from "../../studio-page-meta";
-import { countVisibleStudioDrafts, exportWithStudioDraftChoice } from "../../export/studio-draft-export";
+import { countDrawnStudioDrafts, exportWithStudioDraftChoice } from "../../export/studio-draft-export";
 import { runStudioPageSavePipeline } from "../../studio-page-save-pipeline";
 import {
   type SelectionFrame, type SelectionToolKind, beginPolyLassoSession, beginSelectionDrag,
@@ -285,8 +285,12 @@ export function useDocumentAndLayerToolsSlice({
       openLocalStudioFormalSave();
       return;
     }
-    const drafts = status === "published" ? countVisibleStudioDrafts([{ elements: master.elements }, ...pages]) : 0;
-    const save = async () => { await runStudioPageSavePipeline(status, {
+    // 이미 공개된 작품을 공동 편집자가 저장하면 그 그림이 독자에게 바로 보인다.
+    const readersSee = status === "published" ? "publish" : sharedDocument?.document.status === "published" && sharedDocument.role !== "owner" ? "live" : null;
+    await runStudioPageSavePipeline(status, {
+      ...(readersSee ? { askAboutDrafts: async (saved: readonly PageState[], save: () => Promise<void>) => {
+        await exportWithStudioDraftChoice(countDrawnStudioDrafts(saved, master.elements), save, readersSee);
+      } } : {}),
       studioAuthUserId, workId, remixId, sourceProjectId: studioRoute.projectId, sourceDocumentId: studioRoute.documentId, loggedIn, autosaveKey,
       linkedTitleId, linkedSeriesId, linkedChallengeId, location,
       navigate: studioReviewCaptureSaveNavigation(navigate, workId, options?.preserveEditor),
@@ -314,8 +318,7 @@ export function useDocumentAndLayerToolsSlice({
       clearAutosaveDurableAuthority, studioLifecycleDurableGenerationRef,
       studioRevisionProjectGenerationRef, studioLifecycleDurablePendingFingerprintRef,
       setSaving, setError,
-    }); };
-    await exportWithStudioDraftChoice(drafts, save, "publish");
+    });
   }
 
   function continuePendingSaveIntent() {
