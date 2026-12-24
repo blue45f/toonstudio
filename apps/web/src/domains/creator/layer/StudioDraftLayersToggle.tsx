@@ -7,9 +7,11 @@ import {
   loadDraftLayerViewState,
   saveDraftLayerViewState,
   toggleDraftLayerVisibility,
+  type DraftLayerToggleAction,
   type DraftLayerViewState,
   type DraftVisibilityLayerLike,
 } from "./studio-draft-layer-visibility";
+import { useStudioStableHandlers } from "../workspace/stable-handlers";
 import { isStudioDraftElement } from "./studio-draft-layers";
 import {
   STUDIO_LAYER_NAVIGATOR_COARSE_TARGET as coarseTarget,
@@ -32,12 +34,14 @@ function forgetShownDrafts(hidden: DraftLayerViewState, drafts: readonly DraftVi
   return { batchHidden: true, snapshot: { ...hidden.snapshot, visibilityById: Object.fromEntries(kept) } };
 }
 
+type DraftAction = Extract<DraftLayerToggleAction, "hidden" | "restored" | "shown">;
+
 export interface StudioDraftLayersToggleProps {
   readonly items: readonly StudioLayerNavigatorItem[];
   readonly groups: readonly LayerGroup[];
   readonly pageId: string;
   readonly disabled: boolean;
-  readonly onAction: (action: { type: "set-items-hidden"; ids: readonly string[]; hidden: boolean }) => void;
+  readonly onAction: (action: { type: "settle-strokes" } | { type: "set-items-hidden"; ids: readonly string[]; hidden: boolean }) => void;
 }
 
 const buttonClass = cn(
@@ -66,11 +70,25 @@ export function StudioDraftLayersToggle({ items, groups, pageId, disabled, onAct
   const drafts = draftRows.map((item) => ({ id: item.id, visible: item.hidden !== true, isDraft: true }));
   const hidden = forgetShownDrafts(remembered, drafts);
   if (hidden !== remembered) setRemembered(hidden);
+
+  const plan = (action: DraftAction, now?: number) => {
+    const rows = action === "shown" ? drafts.filter(({ visible }) => !visible) : drafts;
+    const { layers, viewState } = toggleDraftLayerVisibility(rows, action === "restored" ? hidden : EMPTY_DRAFT_LAYER_VIEW_STATE, now);
+    return { ids: layers.flatMap(({ id, visible }, index) => (visible === rows[index]!.visible ? [] : [id])), viewState };
+  };
+  const latest = useStudioStableHandlers({
+    press: (action: DraftAction) => {
+      const { ids, viewState } = plan(action);
+      // 원고를 먼저 바꾼다. 아직 보이는 채로 기억하면 «다시 켜진 것»으로 보고 바로 지운다.
+      onAction({ type: "set-items-hidden", ids, hidden: action === "hidden" });
+      setRemembered(viewState);
+    },
+  });
   if (drafts.length === 0) return null;
 
-  const canRestore = drafts.some(({ id, visible }) => !visible && hidden.snapshot?.visibilityById[id] === true);
-  const press = (now?: number) => toggleDraftLayerVisibility(drafts, canRestore ? hidden : EMPTY_DRAFT_LAYER_VIEW_STATE, now);
-  const { action, affectedCount } = press(0);
+  const action: DraftAction = drafts.some(({ id, visible }) => !visible && hidden.snapshot?.visibilityById[id] === true)
+    ? "restored"
+    : drafts.some(({ visible }) => visible) ? "hidden" : "shown";
   const label = action === "hidden"
     ? bt("밑그림 {count}개 숨기기", "Hide drafts ({count})")
     : action === "restored"
@@ -90,19 +108,14 @@ export function StudioDraftLayersToggle({ items, groups, pageId, disabled, onAct
           "Layers marked Draft or Storyboard, plus tracing guides. Ones you turned off yourself stay off when you show drafts again.",
         )}
         onClick={() => {
-          const next = press();
-          // 원고를 먼저 바꾼다. 아직 보이는 채로 기억하면 «다시 켜진 것»으로 보고 바로 지운다.
-          onAction({
-            type: "set-items-hidden",
-            ids: next.layers.flatMap(({ id, visible }, index) => (visible === drafts[index]!.visible ? [] : [id])),
-            hidden: action === "hidden",
-          });
-          setRemembered(next.viewState);
+          // 방금 그은 획은 아직 목록에 없다. 원고에 먼저 넣고 새 목록으로 정해야 그 획도 함께 숨기고 되돌린다.
+          onAction({ type: "settle-strokes" });
+          latest.press(action);
         }}
         className={buttonClass}
       >
         <Icon size={14} aria-hidden />
-        {label.replace("{count}", String(affectedCount))}
+        {label.replace("{count}", String(plan(action, 0).ids.length))}
       </button>
       {colorable.length > 0 ? (
         <button

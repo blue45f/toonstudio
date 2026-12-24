@@ -4,7 +4,11 @@ import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { planStudioLayerItemsPatch } from "../cuttoon-edit/studio-host-element-layout-helpers";
+import { mergeStudioPendingStrokeElements } from "../workspace/pending-stroke-durability";
+import { layerOperationsContext } from "./__fixtures__/layer-operations-context";
+import { createStudioLayerOperations } from "./studio-layer-operations";
 import { StudioLayerNavigator, type StudioLayerNavigatorAction } from "./StudioLayerNavigator";
+import { useSettledStudioLayerOperations } from "./useSettledStudioLayerOperations";
 import { canColorStudioLayer, getStudioColoredLayers, isStudioLayerColored, setStudioColoredLayers } from "./studio-layer-view-color";
 
 import type { DrawEl, El } from "../studio-element-model";
@@ -55,6 +59,39 @@ function openPanel(elements: readonly El[], { groups = [] as LayerGroup[], pageI
       act(() => show(next));
     },
   };
+}
+
+/** `waiting`은 방금 그어 아직 원고에 들어가지 않은 획이다. 레이어 동작은 편집기와 같은 길을 지난다. */
+function openPanelWhileDrawing(elements: readonly El[], waiting: readonly El[]) {
+  const pending: { current: { pageId: string; strokes: El[] } | null } = { current: { pageId: "page", strokes: [...waiting] } };
+  const groups: LayerGroup[] = [{ id: "draft", name: "스케치" }];
+  const history: string[][] = [];
+  function Editor() {
+    const [current, setCurrent] = useState<readonly El[]>(elements);
+    const write = (next: readonly El[] | null) => {
+      if (!next) return;
+      history.push(next.map(({ id, hidden }) => (hidden ? `${id} 꺼짐` : id)));
+      setCurrent(next);
+    };
+    const { handleLayerNavigatorAction } = useSettledStudioLayerOperations(createStudioLayerOperations(layerOperationsContext({
+      elements: [...current], groups, elementById: new Map(current.map((element) => [element.id, element])),
+      patchLayerItems: (ids, patch) => write(planStudioLayerItemsPatch(current, ids, patch)),
+    })), {
+      elements: current, activePageId: "page", pendingStrokeCommitsRef: pending,
+      flushPendingStrokeCommitsRef: { current: () => {
+        const strokes = pending.current?.strokes ?? [];
+        pending.current = null;
+        write(mergeStudioPendingStrokeElements(current, strokes));
+        return true;
+      } },
+    });
+    return (
+      <StudioLayerNavigator items={rows(current)} groups={groups} selectedIds={[]} pageKey="page" livePageId="page" readOnly={false}
+        localHiddenIds={new Set()} onToggleLocalHidden={vi.fn()} onSelectionChange={vi.fn()} onAction={handleLayerNavigatorAction} />
+    );
+  }
+  render(<Editor />);
+  return history;
 }
 
 const setHidden = (ids: readonly string[], hidden: boolean) => (elements: readonly El[]) =>
@@ -123,6 +160,32 @@ describe("밑그림 한 번에 숨기기", () => {
     const panel = openPanel(setHidden(["rough", "conti"], true)(DRAFTS));
     fireEvent.click(button("꺼 둔 밑그림 3개 보이기"));
     expect(panel.hidden()).toEqual([]);
+  });
+});
+
+describe("긋자마자 밑그림 숨기기", () => {
+  const sketch = (id: string, hidden = false) => stroke(id, { groupId: "draft", layerRole: "rough", hidden });
+
+  it("아직 원고에 들어가지 않은 획도 함께 숨기고 함께 되돌린다. 실행 취소는 획과 숨기기가 따로다", () => {
+    const history = openPanelWhileDrawing([sketch("a"), sketch("b")], [sketch("new")]);
+    fireEvent.click(button("밑그림 2개 숨기기"));
+    expect(history).toEqual([["a", "b", "new"], ["a 꺼짐", "b 꺼짐", "new 꺼짐"]]);
+    fireEvent.click(button("밑그림 3개 다시 보이기"));
+    expect(history.at(-1)).toEqual(["a", "b", "new"]);
+  });
+
+  it("같은 레이어에 손으로 꺼 둔 밑그림이 있어도 방금 그은 획을 숨기고, 되돌리면 꺼 둔 것만 꺼진 채로 남는다", () => {
+    const history = openPanelWhileDrawing([sketch("a"), sketch("off", true)], [sketch("new")]);
+    fireEvent.click(button("밑그림 1개 숨기기"));
+    expect(history.at(-1)).toEqual(["a 꺼짐", "off 꺼짐", "new 꺼짐"]);
+    fireEvent.click(button("밑그림 2개 다시 보이기"));
+    expect(history.at(-1)).toEqual(["a", "off 꺼짐", "new"]);
+  });
+
+  it("꺼 둔 밑그림을 보이려고 눌렀으면 방금 그은 획을 숨기지 않는다", () => {
+    const history = openPanelWhileDrawing([sketch("a", true), sketch("b", true)], [sketch("new")]);
+    fireEvent.click(button("꺼 둔 밑그림 2개 보이기"));
+    expect(history.at(-1)).toEqual(["a", "b", "new"]);
   });
 });
 

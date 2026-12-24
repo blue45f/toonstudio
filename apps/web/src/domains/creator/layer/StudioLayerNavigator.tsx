@@ -98,6 +98,7 @@ export type StudioLayerNavigatorAction =
     }
   /** 그룹을 담은 폴더(null이면 새로 만든다)를 한 장으로 합쳐 얹는 방법을 바꾼다. change가 null이면 통과 폴더로 되돌린다. */
   | { type: "set-group-composite"; groupId: string; folderId: string | null; change: StudioCompositeChange | null }
+  | { type: "settle-strokes" } // 방금 그은 획을 원고에 먼저 넣기만 한다. 새 목록을 보고 할 일을 정하는 단추가 앞서 보낸다.
   | { type: "set-items-hidden"; ids: readonly string[]; hidden: boolean }
   | { type: "set-items-locked"; ids: readonly string[]; locked: boolean }
   /**
