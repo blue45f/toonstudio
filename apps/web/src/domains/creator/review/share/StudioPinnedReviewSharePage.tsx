@@ -25,7 +25,7 @@ import {
 import { getApiErrorMessage } from "@/platform/api";
 import { creatorSub2StatusText } from "../../status-i18n/studio-sub-extended-status-i18n";
 import { buttonClass } from "@/shared/components/ui/button-utils";
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 import { normalizeReviewCommentText } from "../../production-hub/production-comment-retry-guard";
 import { StudioReviewImageViewport } from "../../virtual-space/StudioReviewImageViewport";
@@ -36,13 +36,11 @@ import {
   viewPinnedReviewShare,
 } from "./studio-pinned-review-share-client";
 import { StudioMobileReviewBar } from "./mobile-review-bar";
-import { bodyWithPin, pinFromPointer, type ReviewPin } from "./mobile-review-pin";
-
-const DATE_TIME = new Intl.DateTimeFormat("ko-KR", { dateStyle: "medium", timeStyle: "short" });
-const formatDate = (value: string) => {
-  const date = new Date(value);
-  return Number.isFinite(date.getTime()) ? DATE_TIME.format(date) : value;
-};
+import { bodyWithPin, pinFromPointer, REVIEW_COMMENT_MAX_LENGTH, type ReviewPin } from "./mobile-review-pin";
+import { readOwnPinnedFeedback, rememberOwnPinnedFeedback } from "./own-pinned-feedback";
+import { pinnedFeedbackByPage, pinnedSpotFocus, type PinnedFeedbackNote, type PinnedShareFeedback, type PinnedSpotFocus } from "./pinned-feedback-notes";
+import { pinnedReviewDate } from "./pinned-review-date";
+import { PinnedFeedbackList, PinnedFeedbackPins } from "./PinnedFeedbackNotes";
 
 function purposeLabel(purpose: PinnedShareView["purpose"]): string {
   if (purpose === "mentoring") return "멘토링 제출본";
@@ -161,6 +159,10 @@ export function StudioPinnedReviewSharePage() {
   const submittingRef = useRef(false);
   const feedbackAttempt = useRef<{ fingerprint: string; id: string } | null>(null);
   const [feedbackRetryAvailable, setFeedbackRetryAvailable] = useState(false);
+  /** 이 화면에서 방금 보낸 의견. 저장소가 막힌 브라우저에서도 화면을 닫을 때까지 보인다. */
+  const [justSent, setJustSent] = useState<readonly PinnedShareFeedback[]>([]);
+  const [activeNoteId, setActiveNoteId] = useState<string | null>(null);
+  const [spotFocus, setSpotFocus] = useState<PinnedSpotFocus | undefined>(undefined);
 
   const refresh = useCallback(async (retainPage = false) => {
     const own = generation.current;
@@ -205,6 +207,7 @@ export function StudioPinnedReviewSharePage() {
     imageAuthority.current = null;
     resumeImageAfterVerification.current = false;
     setView(null); setSelectedOrdinal(null); setImageUrl(null); setError(null); setNotice(null); setLoading(true);
+    setJustSent([]); setActiveNoteId(null); setSpotFocus(undefined);
     void refresh();
     const focus = () => { void refresh(true); };
     const visibility = () => {
@@ -256,8 +259,12 @@ export function StudioPinnedReviewSharePage() {
 
   useEffect(() => () => { if (imageUrl) URL.revokeObjectURL(imageUrl); }, [imageUrl]);
 
+  const remembered = useMemo(() => view ? readOwnPinnedFeedback(view.id) : [], [view]);
+  // 서버는 손님에게 의견을 돌려주지 않는다. 보낸 사람은 이 브라우저에 남긴 자기 글을 본다.
+  const sentFeedback = useMemo(() => [...(view?.feedback ?? []), ...remembered, ...justSent], [justSent, remembered, view?.feedback]);
+  const sentPages = useMemo(() => pinnedFeedbackByPage(sentFeedback), [sentFeedback]);
+  const currentNotes = sentPages.find((page) => page.ordinal === selectedOrdinal)?.notes ?? [];
   const currentIndex = view?.pages.findIndex((page) => page.ordinal === selectedOrdinal) ?? -1;
-  const pageFeedback = view?.feedback.filter((item) => item.pageOrdinal === selectedOrdinal) ?? [];
   const currentPage = currentIndex >= 0 ? view?.pages[currentIndex] ?? null : null;
 
   const selectShareOrdinal = (nextOrdinal: number) => {
@@ -268,6 +275,12 @@ export function StudioPinnedReviewSharePage() {
     nextParams.delete("ordinal");
     nextParams.set("page", String(nextOrdinal + 1));
     navigate({ pathname, search: `?${nextParams.toString()}`, hash }, { replace: true });
+  };
+
+  const showSentNote = (ordinal: number, note: PinnedFeedbackNote) => {
+    if (ordinal !== selectedOrdinal) selectShareOrdinal(ordinal);
+    setActiveNoteId(note.id);
+    setSpotFocus((current) => pinnedSpotFocus(note, (current?.request ?? 0) + 1));
   };
 
   const submitFeedback = async () => {
@@ -281,7 +294,7 @@ export function StudioPinnedReviewSharePage() {
     }
     const feedbackId = feedbackAttempt.current.id;
 
-    const alreadyRecorded = view.feedback.some(
+    const alreadyRecorded = sentFeedback.some(
       (item) =>
         item.id === feedbackId
         || (item.pageOrdinal === selectedOrdinal
@@ -293,23 +306,26 @@ export function StudioPinnedReviewSharePage() {
       setFeedbackRetryAvailable(false);
       setError(null);
       setBody("");
-      setNotice("선택한 고정 페이지에 같은 의견이 이미 한 번 기록되어 중복 생성하지 않았어요.");
+      setNotice(bt("이 페이지에 같은 의견을 이미 보냈어요. 한 번 더 보내지 않았어요.", "You already sent the same comment for this page, so it was not sent again."));
       return;
     }
 
     submittingRef.current = true;
     setSubmitting(true); setError(null); setNotice(null);
     try {
-      await submitPinnedReviewShareFeedback(access, {
+      const recorded = await submitPinnedReviewShareFeedback(access, {
         id: feedbackId,
         pageOrdinal: selectedOrdinal,
         reviewerName: normalizedName,
         body: normalizedBody,
       });
+      rememberOwnPinnedFeedback(view.id, view.expiresAt, recorded);
       if (own !== generation.current) return;
+      setJustSent((current) => [...current, recorded]);
       feedbackAttempt.current = null;
       setFeedbackRetryAvailable(false);
-      setBody(""); setReviewPin(null); setNotice("선택한 고정 페이지에 의견을 기록했어요.");
+      setBody(""); setReviewPin(null);
+      setNotice(bt("의견을 보냈어요. 링크를 보낸 사람이 볼 수 있어요.", "Comment sent. The person who shared this link can read it."));
       await refresh(true);
     } catch (cause) {
       const message = await getApiErrorMessage(cause, creatorSub2StatusText("studio.creatorSub2.status.reviewShare.feedbackConfirmFailed", "의견 저장 결과를 확인하지 못했어요."));
@@ -385,7 +401,7 @@ export function StudioPinnedReviewSharePage() {
           <p className="font-bold text-fg">ToonStudio · {purposeLabel(view.purpose)}</p>
           <p>{view.role === "commenter" ? bt("의견을 남길 수 있어요", "You can comment") : bt("보기만 할 수 있어요", "View only")}</p>
           <p className="flex items-center gap-2"><ShieldCheck className="size-4 text-good" aria-hidden="true" />{bt("현재 원고가 아닌 고정 검수 이미지", "Pinned review images, not the live manuscript")}</p>
-          <p className="tabular-nums">{bt("만료", "Expires")} · {formatDate(view.expiresAt)}</p>
+          <p className="tabular-nums">{bt("만료", "Expires")} · {pinnedReviewDate(view.expiresAt)}</p>
           {view.downloadPolicy === "blocked" ? <p>{bt("앱 내 다운로드가 제한된 링크예요.", "In-app downloads are restricted for this link.")}</p> : null}
           {view.versionPolicy === "latest-only" ? <p>{bt("최신 버전만 보여 주는 링크예요. 새 버전이 공유되면 이 링크는 닫혀요.", "This link shows only the latest version and closes when a newer version is shared.")}</p> : null}
           {view.role === "commenter" ? <p>{bt("의견은 고른 쪽에만 남고, 다른 원고나 팀 공간은 열리지 않아요.", "Comments stay on the chosen page. Other manuscripts and team spaces stay closed.")}</p> : null}
@@ -411,20 +427,21 @@ export function StudioPinnedReviewSharePage() {
         <div className="relative min-h-[14rem]">
           {imageLoading ? <p className="flex items-center gap-2 text-sm" role="status"><LoaderCircle className="size-4 animate-spin" aria-hidden="true" />{creatorSub2StatusText("studio.creatorSub2.status.reviewShare.imageChecking", "이미지 확인 중…")}</p> : null}
           {currentPage ? <StudioReviewImageViewport pictureFirst key={`${view.revisionFingerprint}:${currentPage.ordinal}:${currentPage.sha256}`}
-            renderWidth={currentPage.width} renderHeight={currentPage.height}
+            renderWidth={currentPage.width} renderHeight={currentPage.height} focusPoint={spotFocus}
             label={bt(`${currentPage.ordinal + 1}페이지 검수 이미지 이동 영역`, `Page ${currentPage.ordinal + 1} review image viewport`)}>
             <div className="relative">
-              {pinArmed && view.role === "commenter" ? <button type="button" aria-label="핀 위치 찍기" className="absolute inset-0 z-20 cursor-crosshair" onClick={(event) => {
+              {pinArmed && view.role === "commenter" ? <button type="button" aria-label={bt("핀 위치 찍기", "Place a pin")} className="absolute inset-0 z-20 cursor-crosshair" onClick={(event) => {
                 const rect = event.currentTarget.getBoundingClientRect();
                 const pin = event.clientX === 0 && event.clientY === 0
                   ? { xRatio: 0.5, yRatio: 0.5 }
                   : pinFromPointer({ clientX: event.clientX, clientY: event.clientY, rect });
                 if (pin) { setReviewPin(pin); setPinArmed(false); document.getElementById("pinned-review-comment")?.scrollIntoView({ behavior: preferredScrollBehavior() }); }
               }} /> : null}
-              {reviewPin ? <span aria-hidden="true" className="pointer-events-none absolute z-10 grid size-8 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-2 border-accent bg-accent-soft text-xs font-bold text-accent" style={{ left: `${reviewPin.xRatio * 100}%`, top: `${reviewPin.yRatio * 100}%` }}>핀</span> : null}
+              {reviewPin ? <span aria-hidden="true" className="pointer-events-none absolute z-10 grid size-8 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-2 border-accent bg-accent-soft text-xs font-bold text-accent" style={{ left: `${reviewPin.xRatio * 100}%`, top: `${reviewPin.yRatio * 100}%` }}><MapPin className="size-4" /></span> : null}
               {imageUrl ? <img src={imageUrl} alt={`${currentPage.ordinal + 1}페이지 고정 검수 이미지`} className="block h-auto w-full max-w-none"
                 draggable={view.downloadPolicy !== "blocked"}
                 onContextMenu={view.downloadPolicy === "blocked" ? (event) => event.preventDefault() : undefined} /> : null}
+              {imageUrl ? <PinnedFeedbackPins notes={currentNotes} activeId={activeNoteId} onSelect={(note) => setActiveNoteId(note.id)} /> : null}
               {view.watermark && imageUrl ? <div className="pointer-events-none absolute inset-0 grid place-items-center overflow-hidden" aria-hidden="true">
                 <span className="rotate-[-22deg] select-none text-5xl font-semibold tracking-wide text-fg/10 sm:text-7xl">REVIEW</span>
               </div> : null}
@@ -481,7 +498,7 @@ export function StudioPinnedReviewSharePage() {
                 {(view.decisions ?? []).map((item) => (
                   <li key={item.id} className="rounded-xl border border-line bg-panel p-3 text-xs leading-5">
                     <span className="font-semibold">{item.decision === "approved" ? "승인" : "수정 요청"}</span>
-                    {" · "}{item.reviewerName} · <time dateTime={item.createdAt}>{formatDate(item.createdAt)}</time>
+                    {" · "}{item.reviewerName} · <time dateTime={item.createdAt}>{pinnedReviewDate(item.createdAt)}</time>
                     {item.note ? <span className="mt-1 block whitespace-pre-wrap text-fg-2">{item.note}</span> : null}
                   </li>
                 ))}
@@ -496,9 +513,9 @@ export function StudioPinnedReviewSharePage() {
           </summary>
           <form onSubmit={(event) => void submit(event)} className="lg:mt-4">
           <h2 className="sr-only">{bt("이 페이지에 의견 남기기", "Comment on this page")}</h2>
-          <label className="block text-xs font-semibold text-fg-2">검토자 이름<input className="mt-1.5 min-h-11 w-full rounded-lg border border-line bg-panel px-3 text-sm text-fg" maxLength={120} autoComplete="name" value={reviewerName} onChange={(event) => setReviewerName(event.target.value)} /></label>
-          <label className="mt-4 block text-xs font-semibold text-fg-2">의견<textarea className="mt-1.5 min-h-28 w-full rounded-lg border border-line bg-panel px-3 py-2 text-sm text-fg" maxLength={4000} value={body} onChange={(event) => setBody(event.target.value)} /></label>
-          <button type="submit" className={cn(buttonClass({ className: "min-h-11" }), "mt-4 w-full")} disabled={submitting || selectedOrdinal === null || !reviewerName.trim() || !body.trim()}>{submitting ? <LoaderCircle className="size-4 animate-spin" aria-hidden="true" /> : <MessageSquareText className="size-4" aria-hidden="true" />}{submitting ? creatorSub2StatusText("studio.creatorSub2.status.reviewShare.saving", "저장 중…") : "의견 기록"}</button>
+          <label className="block text-xs font-semibold text-fg-2">{bt("검토자 이름", "Your name")}<input className="mt-1.5 min-h-11 w-full rounded-lg border border-line bg-panel px-3 text-sm text-fg" maxLength={120} autoComplete="name" value={reviewerName} onChange={(event) => setReviewerName(event.target.value)} /></label>
+          <label className="mt-4 block text-xs font-semibold text-fg-2">{bt("의견", "Comment")}<textarea className="mt-1.5 min-h-28 w-full rounded-lg border border-line bg-panel px-3 py-2 text-sm text-fg" maxLength={REVIEW_COMMENT_MAX_LENGTH} value={body} onChange={(event) => setBody(event.target.value)} /></label>
+          <button type="submit" className={cn(buttonClass({ className: "min-h-11" }), "mt-4 w-full")} disabled={submitting || selectedOrdinal === null || !reviewerName.trim() || !body.trim()}>{submitting ? <LoaderCircle className="size-4 animate-spin" aria-hidden="true" /> : <MessageSquareText className="size-4" aria-hidden="true" />}{submitting ? creatorSub2StatusText("studio.creatorSub2.status.reviewShare.saving", "저장 중…") : bt("의견 기록", "Send comment")}</button>
           <button type="button" className={buttonClass({ variant: "quiet", className: "mt-2 min-h-11 w-full gap-2" })} aria-pressed={pinArmed} onClick={() => {
             if (reviewPin) { setReviewPin(null); return; }
             setPinArmed((armed) => !armed);
@@ -509,17 +526,17 @@ export function StudioPinnedReviewSharePage() {
           </button>
         </form></details> : <h2 className="text-base font-semibold text-fg-2">{bt("열람 전용 링크", "View-only link")}</h2>}
 
-        {pageFeedback.length > 0 ? <section>
-          <h2 className="font-semibold">{bt("기록된 의견", "Comments")} <span className="tabular-nums text-fg-3">{pageFeedback.length}</span></h2>
-          <div className="mt-2 divide-y divide-line">
-            {pageFeedback.map((item) => <article key={item.id} className="py-3">
-              <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-sm font-semibold">{item.reviewerName}</p><time className="text-xs tabular-nums text-fg-3" dateTime={item.createdAt}>{formatDate(item.createdAt)}</time></div>
-              <p className="mt-1 whitespace-pre-wrap break-words text-sm text-fg-2">{item.body}</p>
-            </article>)}
-          </div>
-        </section> : view.role === "commenter" ? null : (
-          <p className="text-sm text-fg-3">{creatorSub2StatusText("studio.creatorSub2.status.reviewShare.feedbackEmpty", "이 페이지에는 아직 의견이 없어요.")}</p>
-        )}
+        {sentPages.length > 0 ? <section>
+          <h2 className="font-semibold">{bt("이 브라우저에서 보낸 의견", "Comments sent from this browser")}</h2>
+          <p className="mt-1 text-xs text-fg-3">{bt("작품을 관리하는 사람만 읽을 수 있고, 다른 검토자에게는 보이지 않아요.", "Only people who manage this work can read them. Other reviewers cannot.")}</p>
+          {sentPages.map((page) => {
+            const label = formatI18nTemplate(bt("{n}페이지 의견", "Comments on page {n}"), { n: page.ordinal + 1 });
+            return <div key={page.ordinal} role="group" aria-label={label} className="mt-3">
+              <p className="text-sm font-semibold text-fg-2">{label} <span className="tabular-nums text-fg-3">{page.notes.length}</span></p>
+              <PinnedFeedbackList notes={page.notes} activeId={activeNoteId} onSelect={(note) => showSentNote(page.ordinal, note)} />
+            </div>;
+          })}
+        </section> : null}
 
         {notice ? <p className="rounded-xl border border-good/35 bg-good/10 p-3 text-sm" role="status">{notice}</p> : null}
         {error ? (

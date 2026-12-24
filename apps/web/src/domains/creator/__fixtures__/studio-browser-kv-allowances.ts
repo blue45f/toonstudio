@@ -273,6 +273,9 @@ export const ALLOWANCES: readonly BrowserKvAllowance[] = Object.freeze([
   allow("apps/web/src/domains/creator/project/project-library-store.ts", "durable-storage-write", "STUDIO_PROJECT_LIBRARY_STORAGE_KEY", 1, REVIEWED_LOCAL_WORKING_COPY, REVIEWED_LOCAL_WORKING_COPY_PROOF),
   allow("apps/web/src/domains/creator/project/project-readiness-store.ts", "durable-storage-write", "storageKey(snapshot.projectId)", 1, REVIEWED_LOCAL_WORKING_COPY, REVIEWED_LOCAL_WORKING_COPY_PROOF),
   allow("apps/web/src/domains/creator/review/review-history-store.ts", "durable-storage-write", "keyFor(projectId)", 1, REVIEWED_LOCAL_WORKING_COPY, REVIEWED_LOCAL_WORKING_COPY_PROOF),
+  allow("apps/web/src/domains/creator/review/share/own-pinned-feedback.ts", "local-storage-write", '"toonstudio:pinned-review-sent-feedback"', 1,
+    "검수 링크로 보낸 의견을 보낸 사람에게 다시 보이려고 두는 사본이다. 정본은 서버에 있고 링크 토큰은 적지 않는다.",
+    "own-pinned-feedback.test.ts가 공유별 분리, 기한이 지난 글의 삭제, 토큰 제외, 막힌 저장소를 검증한다."),
   allow("apps/web/src/domains/creator/planning/series-kit-store.ts", "durable-storage-write", "studioSeriesKitStorageKey(kit.projectId)", 1, REVIEWED_LOCAL_WORKING_COPY, REVIEWED_LOCAL_WORKING_COPY_PROOF),
 
   allow("apps/web/src/domains/creator/studio-cuttoon-editor/StudioTemplateHandoffHost.tsx", "local-storage-cleanup", "STUDIO_TEMPLATE_HANDOFF_KEY", 2, CLEANUP_ONLY, CLEANUP_PROOF),
