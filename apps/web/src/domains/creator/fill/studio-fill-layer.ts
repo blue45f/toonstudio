@@ -26,25 +26,35 @@ export function studioFillLayerId(key: string, elements: readonly FillableElemen
 const srcOf = (element: FillableElement | undefined): unknown => (element as { readonly src?: unknown } | undefined)?.src;
 
 /**
- * 편집이 색의 레이어를 없앴을 때 색이 갈 곳. 그 레이어에 있던 다른 그림이 남아 있으면 그 그림(`beside`)을 따라가고,
- * 함께 지워졌거나 빈 레이어였으면 색도 레이어와 같이 없어진다(`null`).
+ * 편집 전 색과 같은 레이어의 그림을 앵커로 삼는다. 레이어가 남았으면 그 레이어의 그림만 따라가고,
+ * 레이어를 풀었으면 옮겨간 그림을 따라간다. 레이어와 그림이 함께 지워졌으면 `null`이다.
  */
 function followLayerMembers<Element extends FillableElement>(
   fill: Element,
   index: number,
   after: readonly Element[],
   carried: readonly Element[],
+  layerRemains: boolean,
 ): { readonly fill: Element; readonly at: number } | null {
   const memberAt = (elements: readonly Element[]): number => {
-    const member = elements.find(({ id, groupId }) => groupId === fill.groupId && carried.some((kept) => kept.id === id));
-    return member ? carried.findIndex(({ id }) => id === member.id) : -1;
+    for (const { id, groupId } of elements) {
+      if (groupId !== fill.groupId) continue;
+      const at = carried.findIndex((kept) => kept.id === id && (!layerRemains || kept.groupId === groupId));
+      if (at >= 0) return at;
+    }
+    return -1;
   };
   const above = memberAt(after.slice(index + 1));
-  const beside = above >= 0 ? above : memberAt(after.slice(0, index).reverse());
+  const below = memberAt(after.slice(0, index).reverse());
+  // 유지된 레이어에서는 원래 바로 아래 그림을 우선한다. 풀린 레이어는 선화 바로 아래를 우선한다.
+  const useAbove = layerRemains ? below < 0 : above >= 0;
+  const beside = useAbove ? above : below;
   if (beside < 0) return null;
+  const at = useAbove ? beside : beside + 1;
+  if (layerRemains) return { fill, at };
   const { groupId: _gone, ...loose } = fill;
-  const groupId = carried[beside]!.groupId;
-  return { fill: (groupId === undefined ? loose : { ...loose, groupId }) as Element, at: above >= 0 ? above : beside + 1 };
+  const groupId = carried[beside]?.groupId;
+  return { fill: (groupId === undefined ? loose : { ...loose, groupId }) as Element, at };
 }
 
 /**
@@ -67,14 +77,24 @@ export function carryStudioFill<Element extends FillableElement>(
   });
   after.forEach((element, index) => {
     if (was.has(element.id)) return;
-    if (layers && element.groupId !== undefined && !layers.some(({ id }) => id === element.groupId)) {
-      const followed = followLayerMembers(element, index, after, carried);
-      if (followed) carried.splice(followed.at, 0, followed.fill);
-      return;
+    if (element.groupId !== undefined) {
+      const layerRemains = layers === undefined || layers.some(({ id }) => id === element.groupId);
+      const followed = followLayerMembers(element, index, after, carried, layerRemains);
+      if (followed) {
+        carried.splice(followed.at, 0, followed.fill);
+        return;
+      }
+      if (!layerRemains) return;
     }
     // 바로 아래에 있던 요소 위에 둔다. 그 요소가 지워졌으면 그 아래, 아무것도 없으면 맨 아래다.
     const under = after.slice(0, index).reverse().find(({ id }) => carried.some((kept) => kept.id === id));
-    carried.splice(under ? carried.findIndex(({ id }) => id === under.id) + 1 : 0, 0, element);
+    let at = under ? carried.findIndex(({ id }) => id === under.id) + 1 : 0;
+    // 다른 레이어가 옮겨졌더라도 그 연속 구간을 쪼개지 않는다.
+    const anchorGroup = carried[at - 1]?.groupId;
+    if (anchorGroup !== undefined && anchorGroup !== element.groupId) {
+      while (carried[at]?.groupId === anchorGroup) at += 1;
+    }
+    carried.splice(at, 0, element);
   });
   return carried;
 }
