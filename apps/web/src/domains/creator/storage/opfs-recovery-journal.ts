@@ -1374,7 +1374,8 @@ export class StudioOpfsRecoveryJournal {
     let unsupportedError: StudioOpfsRecoveryJournalError | null = null;
     for (const slot of ["a", "b"] as const) {
       const headExists = await this.#read(this.#headPath(slot), signal);
-      if (headExists !== null) foundHead = true;
+      // 파일을 만들고 내용을 적기 전에 탭이 꺼지면 빈 파일이 남는다. 적힌 적이 없으니 손상이 아니라 없는 것이다.
+      if (headExists !== null && headExists.byteLength > 0) foundHead = true;
       try {
         const candidate = await this.#readCandidate(slot, signal);
         if (candidate) candidates.push(candidate);

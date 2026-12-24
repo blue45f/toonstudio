@@ -76,6 +76,35 @@ describe("OPFS 저장이 끊겼을 때", () => {
   });
 });
 
+it("첫 저장이 파일만 만들고 끊겨도 저장본이 없는 것으로 보고 이어서 저장한다", async () => {
+  let now = 1_800_000_000_000;
+  const storage = memoryJournal(() => now);
+  const open = (ownerId: string) => new StudioAutosaveOpfsSession({ autosaveKey: KEY, journal: storage.open(), ownerId, now: () => now });
+  let interruptions = 0;
+  for (let step = 1; ; step += 1) {
+    storage.files.clear();
+    let operations = 0;
+    storage.beforeMutation = (kind, path) => {
+      operations += 1;
+      if (operations < step) return;
+      if (operations === step && kind === "write") storage.files.set(path, new Uint8Array(0));
+      throw new Error("탭이 꺼졌다.");
+    };
+    const acknowledged = await open("editor").write(VERSIONS[0]).then(() => true, () => false);
+    storage.beforeMutation = () => undefined;
+    if (acknowledged) break;
+    interruptions += 1;
+    now += 60_000;
+    const reopened = open("reopened");
+    const restored = await reopened.readLatest();
+    if (restored !== null) expect(restored.state === "snapshot" ? versionOf(restored.payload) : -1, `${step}번째 작업`).toBe(0);
+    await reopened.write(VERSIONS[1]);
+    expect(sameBytes(checkpointBytes(storage.files), plainOpfsBytes(VERSIONS[1])), `${step}번째 작업`).toBe(true);
+    await reopened.dispose();
+  }
+  expect(interruptions).toBeGreaterThanOrEqual(4);
+});
+
 describe("SQLite 저장이 끊겼을 때", () => {
   type Failure = "기록하지 못함" | "기록했지만 응답을 잃음";
   /** 셋째 저장이 `key` 행을 쓸 때 끊는다. */
