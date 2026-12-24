@@ -13,6 +13,7 @@ import { createStudioPanelResolver } from "../workspace/element-geometry";
 import { skewDegToKonva } from "../workspace/skew";
 import { isStudioStandardBlendMode } from "../workspace/standard-blend-modes";
 import { hasActiveImageFilters } from "./studio-konva-filter-fields";
+import { STUDIO_RASTER_PICTURE_STORE_MAX_SRC_CHARS } from "./studio-raster-picture-store";
 import { resolveStudioSkiaDocumentFontSource } from "./studio-skia-document-font-contract";
 import { isStudioSkiaProceduralSvgImage, requiresStudioSkiaSpecialistRaster } from "./studio-skia-specialist-raster-contract";
 import { studioSkiaTextDrawsAlike } from "./studio-skia-text-parity";
@@ -148,7 +149,7 @@ function isStudioSkiaDocumentImage(element: El): element is ImageEl & El {
     && cornerRadius >= 0
     && Math.abs(skewX) <= 60
     && Math.abs(skewY) <= 60
-    && element.src.length <= 48 * 1024 * 1024
+    && element.src.length <= STUDIO_RASTER_PICTURE_STORE_MAX_SRC_CHARS
     && /^(?:data:image\/(?:png|jpeg);base64,|blob:|https?:\/\/|\/)/iu.test(element.src);
 }
 
@@ -184,7 +185,7 @@ function isStudioSkiaSpecialistDocumentImage(element: El): boolean {
     && cornerRadius >= 0
     && Math.abs(skewX) <= 60
     && Math.abs(skewY) <= 60
-    && element.src.length <= 48 * 1024 * 1024
+    && element.src.length <= STUDIO_RASTER_PICTURE_STORE_MAX_SRC_CHARS
     && (isStudioSkiaProceduralSvgImage(element)
       || /^(?:data:image\/(?:png|jpeg|webp|gif);base64,|blob:|https?:\/\/|\/)/iu.test(element.src));
 }

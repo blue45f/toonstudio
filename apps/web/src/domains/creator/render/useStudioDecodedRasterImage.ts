@@ -2,9 +2,7 @@ import { useEffect, useLayoutEffect, useState } from "react";
 
 import {
   clearStudioRasterPictureStore,
-  forgetStudioDecodedPicture,
   isStudioRasterPictureReusable,
-  isStudioRasterSourceFixed,
   isStudioRasterSourceLeased,
   readStudioDecodedPicture,
   rememberStudioDecodedPicture,
@@ -40,8 +38,7 @@ export function useStudioDecodedRasterImage(src: string, isAnimatedGif: boolean)
       touchStudioDecodedPicture(src);
       // 위 layout effect 뒤에 다른 노드의 읽기가 끝나 담겼을 수 있다. 여기서 넣지 않으면 다시 읽지도 않아 계속 빈다.
       setLoadedImage((current) => current?.src === src && current.image === stored.image ? current : stored);
-      // 내용이 바뀔 수 있는 주소는 갖고 있던 그림을 보이는 동안 다시 읽어 바꾼다. 읽지 못하면 지운다.
-      if (isStudioRasterSourceFixed(src)) return;
+      return;
     }
     const im = new globalThis.Image();
     const epoch = studioRasterPictureStoreEpoch();
@@ -61,7 +58,6 @@ export function useStudioDecodedRasterImage(src: string, isAnimatedGif: boolean)
     im.onerror = () => {
       settled = true;
       if (!active) return;
-      if (reusable) forgetStudioDecodedPicture(src);
       // 다시 읽기에 실패하면 앞 그림을 남기지 않는다. 다른 src의 늦은 error는 지금 그림을 지우지 않는다.
       setLoadedImage((current) => current?.src === src ? undefined : current);
     };
@@ -108,16 +104,18 @@ export function useStudioDecodedRasterImage(src: string, isAnimatedGif: boolean)
       if (reusable && !leased && !settled && epoch === studioRasterPictureStoreEpoch()) {
         // GPU 표면이 먼저 페이지를 넘겨받으면 최근 읽기를 이어가되, 보관 한도와 화면 수명에 묶는다.
         let continuing = true;
+        let releasePending: () => void = () => {};
         const finish = () => {
           im.onload = null;
           im.onerror = null;
           continuing = false;
           releasePending();
         };
-        const releasePending = retainStudioPendingPicture(src, () => {
+        releasePending = retainStudioPendingPicture(src, () => {
           finish();
           cancelSource();
         });
+        if (!continuing) return; // 새 읽기 자체가 공유 예산을 넘으면 등록 중 취소될 수 있다.
         im.onload = () => {
           if (!continuing) return;
           finish();
@@ -127,7 +125,6 @@ export function useStudioDecodedRasterImage(src: string, isAnimatedGif: boolean)
         im.onerror = () => {
           if (!continuing) return;
           finish();
-          forgetStudioDecodedPicture(src);
           cancelSource();
         };
         return;

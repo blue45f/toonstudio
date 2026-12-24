@@ -36,7 +36,7 @@ beforeEach(() => { FakeImage.made = []; vi.stubGlobal("Image", FakeImage); });
 afterEach(() => { cleanup(); clearStudioRasterPictureStore(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
 describe("새로 생긴 그림 노드의 첫 렌더", () => {
-  it("내용이 바뀔 수 있는 주소는 갖고 있던 그림을 첫 렌더부터 보이되 늘 다시 읽어 바꾼다", () => {
+  it("내용이 바뀔 수 있는 주소는 새 노드에서 옛 그림을 보이거나 내보내지 않는다", () => {
     for (const src of ["https://example.invalid/mutable.png", "/api/image.png", "blob:a"]) {
       const first = mount(src);
       const image = FakeImage.made.at(-1)!;
@@ -44,12 +44,12 @@ describe("새로 생긴 그림 노드의 첫 렌더", () => {
       first.unmount();
       const second = mount(src);
       const next = FakeImage.made.at(-1)!;
-      expect(second.renders.every((value) => value === image)).toBe(true);
+      expect(second.renders.every((value) => value === undefined)).toBe(true);
       expect(next !== image && next.src === src).toBe(true);
       next.load();
       expect(second.result.current).toBe(next);
       second.unmount();
-      expect(mount(src).renders[0]).toBe(next);
+      expect(mount(src).renders[0]).toBeUndefined();
     }
   });
 
@@ -65,6 +65,19 @@ describe("새로 생긴 그림 노드의 첫 렌더", () => {
       if (!unmounted) expect(second.result.current).toBeUndefined();
       expect(mount(src).renders[0]).toBeUndefined();
     }
+  });
+
+  it("같은 고정 원본의 오래된 읽기 실패가 나중에 완료된 정확한 그림을 지우지 않는다", () => {
+    const src = "data:image/png;base64,race";
+    const first = mount(src);
+    const oldest = FakeImage.made.at(-1)!;
+    first.unmount();
+    const second = mount(src);
+    const latest = FakeImage.made.at(-1)!;
+    latest.load();
+    act(() => oldest.onerror?.());
+    second.unmount();
+    expect(mount(src).renders[0]).toBe(latest);
   });
 
   for (const strict of [false, true]) {
@@ -150,6 +163,20 @@ describe("새로 생긴 그림 노드의 첫 렌더", () => {
     const latest = FakeImage.made.at(-1)!;
     latest.load();
     expect(mount("data:image/png;base64,pending-31.png").renders[0]).toBe(latest);
+  });
+
+  it("완료된 큰 그림이 공유 예산을 차지하면 떨어지는 다른 읽기를 즉시 안전하게 취소한다", () => {
+    const prefix = "data:image/png;base64,";
+    const first = mount(prefix + "A".repeat(19_103_314));
+    const cached = FakeImage.made.at(-1)!;
+    cached.load(); first.unmount();
+    const pending = mount(prefix + "B".repeat(19_103_314));
+    const cancelled = FakeImage.made.at(-1)!;
+    pending.unmount();
+    expect(cancelled.removeAttribute).toHaveBeenCalledWith("src");
+    expect(cancelled.onload).toBeNull();
+    expect(cancelled.onerror).toBeNull();
+    expect(mount(prefix + "A".repeat(19_103_314)).renders[0]).toBe(cached);
   });
 
   it("캔버스 화면을 떠나면 이미 사라진 노드의 진행 중 읽기도 취소한다", () => {

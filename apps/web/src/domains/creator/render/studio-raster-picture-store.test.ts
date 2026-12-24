@@ -51,7 +51,7 @@ describe("푼 그림 보관함", () => {
     rememberStudioDecodedPicture("data:image/png;base64,b", decoded(half, 1));
     rememberStudioDecodedPicture("data:image/png;base64,c", decoded(1, 1));
     expect(readStudioDecodedPicture("data:image/png;base64,a")).toBeUndefined();
-    expect(snapshotStudioRasterPictureStore()).toEqual({ entryCount: 2, pixels: half + 1, filteredPixels: 0, chars: 2 * (HEADER.length + 1) });
+    expect(snapshotStudioRasterPictureStore()).toEqual({ entryCount: 2, pixels: half + 1, filteredPixels: 0, chars: 2 * (HEADER.length + 1), pendingChars: 0 });
     expect(rememberStudioDecodedPicture("data:image/png;base64,huge", decoded(STUDIO_RASTER_PICTURE_STORE_MAX_PIXELS + 1, 1))).toBe(false);
     expect(readStudioDecodedPicture("data:image/png;base64,b")).toBeDefined();
   });
@@ -130,27 +130,45 @@ describe("푼 그림 보관함", () => {
     rememberStudioDecodedPicture(asset, decoded());
     forgetStudioDecodedPicture(asset);
     forgetStudioDecodedPicture(asset);
-    expect(snapshotStudioRasterPictureStore()).toEqual({ entryCount: 0, pixels: 0, filteredPixels: 0, chars: 0 });
+    expect(snapshotStudioRasterPictureStore()).toEqual({ entryCount: 0, pixels: 0, filteredPixels: 0, chars: 0, pendingChars: 0 });
   });
 
-  it("내용이 바뀔 수 있는 주소를 다시 읽으면 옛 필터 결과를 버리고, OPFS 원본은 보관하지 않는다", () => {
+  it("변할 수 있는 주소와 예산 임대가 필요한 원본은 보관하지 않는다", () => {
     stubContext();
-    for (const src of ["https://example.invalid/a.png", "/api/image", "blob:a"]) {
-      expect(rememberStudioDecodedPicture(src, decoded())).toBe(true);
+    for (const src of ["https://example.invalid/a.png", "/api/image", "blob:a", "procedural-svg:render/a", "studio-opfs-cas:a"]) {
+      expect(rememberStudioDecodedPicture(src, decoded())).toBe(false);
       filter(src, "밝기");
-      expect(keptFilter(src, "밝기")).toBe(true);
-      rememberStudioDecodedPicture(src, decoded());
-      expect([kept(src), keptFilter(src, "밝기")]).toEqual([true, false]);
+      expect([kept(src), keptFilter(src, "밝기")]).toEqual([false, false]);
     }
-    // 벡터는 주소에 그리는 값이 다 들어 있어 다시 읽지 않고 보관한다.
-    expect(rememberStudioDecodedPicture("procedural-svg:render/a", decoded())).toBe(true);
-    filter("studio-opfs-cas:a", "밝기");
-    expect(keptFilter("studio-opfs-cas:a", "밝기")).toBe(false);
   });
 
-  it("떨어진 읽기도 넣을 수 있는 큰 그림 셋까지 이어가고, 합이 넘으면 오래된 것부터 취소한다", () => {
+  it("완료된 큰 그림과 떨어진 읽기는 같은 전체 글자 예산을 나눈다", () => {
+    const src = long(19_103_314, "a");
+    expect(rememberStudioDecodedPicture(src, decoded())).toBe(true);
+    const cancel = vi.fn();
+    retainStudioPendingPicture(long(19_103_314, "b"), cancel);
+    expect(cancel).toHaveBeenCalledOnce();
+    expect(kept(src)).toBe(true);
+    expect(snapshotStudioRasterPictureStore().pendingChars).toBe(0);
+  });
+
+  it("진행 중 읽기 뒤 정확한 그림이 완성되면 같은 예산을 회복하고 전체 해제를 알린다", () => {
+    const old = vi.fn(), recent = vi.fn();
+    retainStudioPendingPicture(long(10_000_000, "a"), old);
+    retainStudioPendingPicture(long(10_000_000, "b"), recent);
+    const src = long(19_103_314, "z");
+    rememberStudioDecodedPicture(src, decoded());
+    expect([old.mock.calls.length, recent.mock.calls.length]).toEqual([1, 0]);
+    const state = snapshotStudioRasterPictureStore();
+    expect(state.chars + state.pendingChars).toBeLessThanOrEqual(STUDIO_RASTER_PICTURE_STORE_MAX_CHARS);
+    clearStudioRasterPictureStore();
+    expect(recent).toHaveBeenCalledOnce();
+    expect(snapshotStudioRasterPictureStore()).toEqual({ entryCount: 0, pixels: 0, filteredPixels: 0, chars: 0, pendingChars: 0 });
+  });
+
+  it("떨어진 읽기도 공유 한도 안에서 이어가고, 합이 넘으면 오래된 것부터 취소한다", () => {
     const cancels = [vi.fn(), vi.fn(), vi.fn(), vi.fn()];
-    const releases = cancels.map((cancel, index) => retainStudioPendingPicture(long(19_103_314, String(index)), cancel));
+    const releases = cancels.map((cancel, index) => retainStudioPendingPicture(long(10_000_000, String(index)), cancel));
     expect(cancels.map((cancel) => cancel.mock.calls.length)).toEqual([1, 0, 0, 0]);
     // 끝난 읽기는 한 번만 빠진다. 두 번 빼면 아래 읽기가 한도를 넘고도 취소되지 않는다.
     releases[1]!(); releases[1]!();
@@ -187,7 +205,7 @@ describe("푼 그림 보관함", () => {
     expect(readStudioFilteredPicture("data:image/png;base64,a", "대비")).toBeDefined();
     expect(readStudioFilteredPicture("data:image/png;base64,a", "흐림")).toBeDefined();
     expect(snapshotStudioRasterPictureStore()).toEqual({
-      entryCount: 3, pixels: STUDIO_RASTER_PICTURE_STORE_MAX_PIXELS, filteredPixels: half + 1, chars: HEADER.length + 1 + 4,
+      entryCount: 3, pixels: STUDIO_RASTER_PICTURE_STORE_MAX_PIXELS, filteredPixels: half + 1, chars: HEADER.length + 1 + 4, pendingChars: 0,
     });
     keepFiltered("너무 큼", STUDIO_RASTER_FILTERED_STORE_MAX_PIXELS + 1);
     expect(readStudioFilteredPicture("data:image/png;base64,a", "너무 큼")).toBeUndefined();
