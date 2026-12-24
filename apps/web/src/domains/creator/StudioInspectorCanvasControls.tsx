@@ -44,7 +44,7 @@ export interface StudioInspectorUserGuide {
   readonly pos: number;
 }
 
-export interface StudioInspectorCanvasControlsProps extends Pick<StudioShiftDrawingSectionProps, "elements" | "groups" | "selectedIds" | "onApplyMove"> {
+export interface StudioInspectorCanvasControlsProps extends Pick<StudioShiftDrawingSectionProps, "elements" | "groups" | "selectedIds" | "pageId" | "comments" | "onApplyMove"> {
   readonly background: string;
   readonly backgroundGradient: readonly string[] | null;
   readonly canvasHeight: number;
@@ -148,7 +148,7 @@ export function StudioInspectorCanvasControls({
   onPanelGutterChange, onPaperGrainKindChange, onPaperGrainVisibleChange,
   onApplyPaperTintBackground, onShowAlignmentGuidesChange, onShowGridChange,
   onShowWebtoonGuidesChange, onSnapEnabledChange, onWarmWebtoonGuides, onWebtoonThemeChange,
-  elements, groups, selectedIds, onApplyMove,
+  elements, groups, selectedIds, pageId, comments, onApplyMove,
 }: StudioInspectorCanvasControlsProps) {
   const t = useT();
   const panelGutterReasonId = useId();
@@ -569,7 +569,7 @@ export function StudioInspectorCanvasControls({
       <Suspense fallback={null}>
         <StudioPageSpaceSections
           canvasWidth={canvasWidth} canvasHeight={canvasHeight} hidden={hidden} disabled={controlsDisabled}
-          elements={elements} groups={groups} selectedIds={selectedIds} onApplyMove={onApplyMove}
+          elements={elements} groups={groups} selectedIds={selectedIds} pageId={pageId} comments={comments} onApplyMove={onApplyMove}
         />
       </Suspense>
     </div>

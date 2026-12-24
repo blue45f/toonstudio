@@ -137,6 +137,26 @@ describe("기준점과 선택에 맞춰 자르기", () => {
     expect(screen.getByRole("status").textContent).toContain("지우지 않고 남겨 두니");
   });
 
+  it("페이지 밖으로 나갈 댓글 핀은 가장자리에 붙고 되돌려야 돌아온다고, 누르기 전과 뒤에 몇 개인지 알린다", () => {
+    const pin = (y: number, extra = {}) => ({ anchor: { type: "point" as const, pageId: "p1", x: 0.3, y }, resolved: false, ...extra });
+    const comments = [
+      pin(0.5), pin(0.9), pin(0.95, { resolved: true }), { anchor: { type: "point" as const, pageId: "other", x: 0.3, y: 0.9 }, resolved: false },
+      { anchor: { type: "region" as const, pageId: "p1", x: 0.2, y: 0.4, width: 0.3, height: 0.35 }, resolved: false }, { anchor: { type: "page" as const, pageId: "p1" }, resolved: false },
+    ];
+    const onApply = vi.fn(() => true);
+    render(<StudioCanvasDimensionsForm size={{ width: 720, height: 1000 }} elements={elements} selectedIds={["cut"]} pageId="p1" comments={comments} disabled={false} onApply={onApply} />);
+    const said = (n: number) => `이 원고의 댓글 핀 ${n}개가 페이지 밖으로 나가 가장자리에 붙어요. 페이지를 다시 늘려도 제자리로 가지 않고, 되돌리기를 해야 돌아와요.`;
+    // 고른 컷(300~800px)에 맞추면 900px의 핀만 나간다.
+    expect(screen.getByText(new RegExp(said(1), "u"))).toBeDefined();
+    fireEvent.change(fields().height, { target: { value: "700" } });
+    expect(screen.getByText(said(2))).toBeDefined();
+    fireEvent.change(fields().height, { target: { value: "1400" } });
+    expect(screen.queryByText(said(2))).toBeNull();
+    fireEvent.change(fields().height, { target: { value: "700" } });
+    fireEvent.click(fields().apply);
+    expect(screen.getByRole("status").textContent).toContain(said(2));
+  });
+
   it("고른 것이 없거나 페이지로 쓰기에 너무 작으면 까닭을 적고 단추를 끈다", () => {
     const { rerender } = render(<Page moved={vi.fn()} />);
     expect(screen.getByRole<HTMLButtonElement>("button", { name: "선택에 맞춰 자르기" }).disabled).toBe(true);

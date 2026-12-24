@@ -44,7 +44,7 @@ import { cn } from "@/shared/lib/utils";
 
 export type StudioCanvasResizeMode = "height-only" | "reflow";
 
-export interface StudioCanvasResizerProps extends Pick<StudioCanvasDimensionsFormProps, "elements" | "groups" | "selectedIds"> {
+export interface StudioCanvasResizerProps extends Pick<StudioCanvasDimensionsFormProps, "elements" | "groups" | "selectedIds" | "comments"> {
   canvasW: number;
   canvasH: number;
   pageId?: string;
@@ -133,6 +133,7 @@ export function StudioCanvasResizer({
   elements,
   groups,
   selectedIds,
+  comments,
   disabled = false,
   className,
 }: StudioCanvasResizerProps): ReactElement {
@@ -185,7 +186,7 @@ export function StudioCanvasResizer({
         <Maximize2 size={14} className="shrink-0 text-fg-3" aria-hidden />
       </div>
 
-      <StudioCanvasDimensionsForm key={pageId ?? "page"} size={{ width: canvasW, height: canvasH }} elements={elements} groups={groups} selectedIds={selectedIds} disabled={disabled} {...(onApplySize ? { onApply: onApplySize } : {})} />
+      <StudioCanvasDimensionsForm key={pageId ?? "page"} size={{ width: canvasW, height: canvasH }} elements={elements} groups={groups} selectedIds={selectedIds} pageId={pageId} comments={comments} disabled={disabled} {...(onApplySize ? { onApply: onApplySize } : {})} />
 
       {/* Mode: height-only vs reflow */}
       <div className="grid grid-cols-2 gap-1" role="group" aria-label="리사이즈 방식">

@@ -9,9 +9,10 @@ import { cn } from "@/shared/lib/utils";
 
 import { describeStudioElementKinds } from "../page/studio-element-kind-copy";
 import { studioPageCanvasSizeError, type StudioPageCanvasSize, type StudioPageMovePlanner } from "./studio-page-canvas-size";
-import { anchorStudioPageCrop, planStudioPageCrop, studioElementsLeavingPage, studioSelectionCrop, type StudioPageAnchor, type StudioPageCrop } from "./studio-page-crop";
+import { anchorStudioPageCrop, countStudioPinsLeavingPage, planStudioPageCrop, studioElementsLeavingPage, studioSelectionCrop, type StudioPageAnchor, type StudioPageCrop } from "./studio-page-crop";
 
 import type { LayerGroup } from "../layer/layers";
+import type { StudioCommentThread } from "../review/comments";
 import type { El } from "../studio-element-model";
 
 export interface StudioCanvasDimensionsFormProps {
@@ -19,6 +20,9 @@ export interface StudioCanvasDimensionsFormProps {
   readonly elements?: readonly El[];
   readonly groups?: readonly LayerGroup[];
   readonly selectedIds?: readonly string[];
+  readonly pageId?: string;
+  /** 이 원고의 댓글. 새 페이지에 들지 못하는 핀은 자리를 잃으므로 미리 알린다. */
+  readonly comments?: readonly Pick<StudioCommentThread, "anchor" | "resolved">[];
   readonly disabled: boolean;
   /** 새 크기와, 페이지의 내용을 옮기는 계산을 넘긴다. */
   readonly onApply?: (size: StudioPageCanvasSize, plan: StudioPageMovePlanner) => boolean;
@@ -34,6 +38,7 @@ const ANCHORS: readonly (StudioPageAnchor & { readonly ko: string; readonly en: 
 const NO_ELEMENTS: readonly El[] = [];
 const NO_GROUPS: readonly LayerGroup[] = [];
 const NOTHING_SELECTED: readonly string[] = [];
+const NO_COMMENTS: NonNullable<StudioCanvasDimensionsFormProps["comments"]> = [];
 
 const fill = (text: string, values: Readonly<Record<string, string | number>>): string =>
   Object.entries(values).reduce((copy, [name, value]) => copy.replace(`{${name}}`, String(value)), text);
@@ -48,7 +53,7 @@ function describeShift({ x, y }: StudioPageCrop, bt: Translate): string | null {
 }
 
 export function StudioCanvasDimensionsForm({
-  size: { width: pageWidth, height: storedHeight }, elements = NO_ELEMENTS, groups = NO_GROUPS, selectedIds = NOTHING_SELECTED, disabled, onApply,
+  size: { width: pageWidth, height: storedHeight }, elements = NO_ELEMENTS, groups = NO_GROUPS, selectedIds = NOTHING_SELECTED, pageId = "", comments = NO_COMMENTS, disabled, onApply,
 }: StudioCanvasDimensionsFormProps) {
   const bt = useBilingual("studio.canvasSize");
   const id = useId();
@@ -68,12 +73,19 @@ export function StudioCanvasDimensionsForm({
   const selection = useMemo(() => studioSelectionCrop(page, selectedIds), [page, selectedIds]);
   const selectionError = selection ? studioPageCanvasSizeError(selection) : null;
 
-  const leavingLine = (target: StudioPageCrop): string | null => {
+  const leavingLines = (target: StudioPageCrop): string[] => {
     const leaving = studioElementsLeavingPage(page, target);
-    return leaving.length === 0 ? null : fill(bt(
-      "{kinds}가 페이지 밖으로 나가요. 지우지 않고 남겨 두니, 페이지를 다시 늘리면 보여요.",
-      "Ending up outside the page: {kinds}. They are kept, so extending the page again brings them back.",
-    ), { kinds: describeStudioElementKinds(leaving) });
+    const pins = countStudioPinsLeavingPage(comments, pageId, { width: pageWidth, height: pageHeight }, target);
+    return [
+      leaving.length === 0 ? null : fill(bt(
+        "{kinds}가 페이지 밖으로 나가요. 지우지 않고 남겨 두니, 페이지를 다시 늘리면 보여요.",
+        "Ending up outside the page: {kinds}. They are kept, so extending the page again brings them back.",
+      ), { kinds: describeStudioElementKinds(leaving) }),
+      pins === 0 ? null : fill(bt(
+        "이 원고의 댓글 핀 {n}개가 페이지 밖으로 나가 가장자리에 붙어요. 페이지를 다시 늘려도 제자리로 가지 않고, 되돌리기를 해야 돌아와요.",
+        "This manuscript's comment pins that end up outside stick to the edge: {n}. Extending the page again won't bring them back; only undo will.",
+      ), { n: pins }),
+    ].filter((line) => line !== null);
   };
   const edit = (values: { readonly width?: string; readonly height?: string }) => {
     setDraft({ basis, width, height, ...values });
@@ -84,13 +96,13 @@ export function StudioCanvasDimensionsForm({
     const rejected = bt("대지 크기를 적용하지 못했습니다. 문서의 편집 가능 상태를 확인해 주세요.", "The page size wasn't applied. Check whether the document can be edited.");
     try {
       const stays = target.x === 0 && target.y === 0;
-      const left = leavingLine(target);
+      const left = leavingLines(target);
       const applied = onApply({ width: target.width, height: target.height }, (latest) => planStudioPageCrop(latest, target));
       setMessage(!applied ? rejected : [
         stays ? bt("대지 크기를 적용했습니다. 원고의 요소 좌표는 유지됩니다.", "The page size was applied. Everything stays where it was.")
           : fill(bt("페이지를 {width}×{height}px로 맞췄어요. 되돌리기 한 번으로 돌아와요.", "The page is now {width}×{height}px. One undo brings it back."), { width: target.width, height: target.height }),
-        left,
-      ].filter((line) => line !== null).join(" "));
+        ...left,
+      ].join(" "));
       if (applied) setDraft(null);
     } catch {
       setMessage(rejected);
@@ -98,7 +110,8 @@ export function StudioCanvasDimensionsForm({
   };
 
   const changed = next.width !== pageWidth || next.height !== pageHeight;
-  const preview = !error && changed ? [describeShift(crop, bt), leavingLine(crop)].filter((line) => line !== null) : [];
+  const preview = !error && changed ? [describeShift(crop, bt), ...leavingLines(crop)].filter((line) => line !== null) : [];
+  const leftBySelection = selection ? leavingLines(selection) : [];
   const errorText = error ? bt(error, isStudioCanvasWidth(next.width)
     ? `Enter a page height between ${STUDIO_CANVAS_MIN_HEIGHT} and ${STUDIO_CANVAS_MAX_HEIGHT}px as a whole number.`
     : `Enter a page width between ${STUDIO_CANVAS_MIN_WIDTH} and ${STUDIO_CANVAS_MAX_WIDTH}px as a whole number.`) : null;
@@ -158,7 +171,7 @@ export function StudioCanvasDimensionsForm({
       {selectionError
         ? bt("고른 것이 페이지로 쓸 수 있는 크기를 벗어나 맞출 수 없어요.", "The selection is outside the sizes a page can have.")
         : selection
-          ? leavingLine(selection) ?? bt("고른 것의 테두리에 페이지를 맞춰요.", "Fits the page to the edges of the selection.")
+          ? leftBySelection.join(" ") || bt("고른 것의 테두리에 페이지를 맞춰요.", "Fits the page to the edges of the selection.")
           : bt("캔버스에서 요소를 고르면 그 테두리에 페이지를 맞춰 자를 수 있어요.", "Select items on the canvas to crop the page to their edges.")}
     </p>
     <p className="text-xs leading-relaxed text-fg-3">

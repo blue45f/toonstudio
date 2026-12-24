@@ -324,6 +324,8 @@ export interface StudioToolBeltContentProps {
   magicResizeStrategy: MagicResizeStrategy;
   /** 함께 고른 요소들. 하나만 고르면 비어 있고, 그 요소는 `selected`에 있다. */
   marqueeIds: readonly string[];
+  /** 이 원고의 댓글. 페이지를 자를 때 밖으로 나갈 핀을 센다. */
+  studioComments: import("../review/comments").StudioCommentsDocument;
   masterEditMode: boolean;
   maximized: boolean;
   menu: StudioMenu | null;

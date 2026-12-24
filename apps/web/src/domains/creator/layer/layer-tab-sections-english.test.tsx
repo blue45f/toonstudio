@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { hangulOnScreen, showStudioIn } from "../__fixtures__/studio-english-screen.test-support";
 import { createStudioInspectorTabA11y } from "../inspector/inspector-tab-a11y";
+import { createEmptyStudioCommentsDocument } from "../review/comments";
 import { StudioInspectorAsideShell } from "../StudioInspectorAsideShell";
 import { DEFAULT_STUDIO_INSPECTOR_LAYOUT } from "../studio-inspector-layout";
 import { elementLabel } from "../workspace/element-label";
@@ -66,6 +67,7 @@ function Shell({ selected, announce = vi.fn(), overrides = {} }: {
     visibleRightPanelOpen: true, setRightPanelOpen: vi.fn(), rightResize: { width: 320 } as StudioInspectorAsideModel["rightResize"],
     inspectorLayout: { ...DEFAULT_STUDIO_INSPECTOR_LAYOUT, primary: "layers" }, inspectorInteractionPolicy: { global: allow, page: allow, selection: allow, reasons: [] },
     propsSheetRef: { current: null }, elements, groups: [], marqueeIds: selected ? [selected.id] : [], selected, selectedId: selected?.id ?? null, canvasH: 1000, currentPageId: "page",
+    studioComments: createEmptyStudioCommentsDocument(),
     withCanvasControlsGuard: () => () => {}, localHiddenElementIds: new Set<string>(), selectLayersFromNavigator: vi.fn(), patchEl: vi.fn(),
     layerNavigatorItems: elements.map((el, zIndex) => ({ id: el.id, type: el.type, label: elementLabel(el), zIndex })), layerComps: [VIEW],
     handleLayerNavigatorAction: (action: StudioLayerNavigatorAction) => { if (action.type === "delete-items") setElements((now) => now.filter(({ id }) => !action.ids.includes(id))); },

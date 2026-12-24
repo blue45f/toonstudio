@@ -80,7 +80,7 @@ export function StudioInspectorAsideShell({
     changeInspectorLayout, commit, currentPageId, currentTemplate, description, disarmAllPixelTools, drawMode,
     effScale, elements, ensureWebtoonGuidesLoaded, gridSize, groups, handleLayerNavigatorAction, hasPrintFrames,
     inspectorContentMode, inspectorDrawing, inspectorInteractionPolicy, inspectorLayout, inspectorTransientState,
-    isMobile, layerNavigatorItems, localHiddenElementIds, magicResizeStrategy, marqueeIds, masterEditMode,
+    isMobile, layerNavigatorItems, localHiddenElementIds, magicResizeStrategy, marqueeIds, masterEditMode, studioComments,
     mobileInspectorSnap, mobileSheet, onMinimapClick, onMinimapKeyDown, openFeatureTutorial, pageGrade,
     pageGradeActive, pageGradePanelOpen, panelGutter, referenceBoardItemCount, referencePanelOpen,
     onOpenReferenceCanvas, onOpenReferenceWindow, paperGrainKind, paperGrainVisible, patchEl, patchPageGrade,
@@ -418,7 +418,7 @@ export function StudioInspectorAsideShell({
             )}
             onApplyBackgroundPreset={withCanvasControlsGuard(applyBgPreset)}
             onApplyMagicResizePreset={withCanvasControlsGuard(applyMagicResizePreset)}
-            elements={elements} groups={groups} selectedIds={marqueeIds.length > 0 ? marqueeIds : selectedId ? [selectedId] : []}
+            elements={elements} groups={groups} selectedIds={marqueeIds.length > 0 ? marqueeIds : selectedId ? [selectedId] : []} pageId={currentPageId} comments={studioComments.threads}
             onApplyMove={(plan) => (canvasControlsDisabled ? null : applyPageMove(plan))}
             onBackgroundChange={withCanvasControlsGuard(setBg)}
             onCanvasHeightDelta={withCanvasControlsGuard((delta: number) =>

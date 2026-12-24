@@ -15,6 +15,7 @@ import {
   type StudioVerticalSpaceOperation, type StudioVerticalSpacePage, type StudioVerticalSpacePlan,
 } from "./studio-shift-drawing";
 
+import type { StudioCanvasDimensionsFormProps } from "../canvas/StudioCanvasDimensionsForm";
 import type { StudioPageMovePlanner } from "../canvas/studio-page-canvas-size";
 import type { LayerGroup } from "../layer/layers";
 import type { El, ImageEl } from "../studio-element-model";
@@ -22,7 +23,7 @@ import type { El, ImageEl } from "../studio-element-model";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
-export interface StudioShiftDrawingSectionProps {
+export interface StudioShiftDrawingSectionProps extends Pick<StudioCanvasDimensionsFormProps, "pageId" | "comments"> {
   readonly elements: readonly El[];
   readonly groups?: readonly LayerGroup[];
   readonly canvasWidth: number;

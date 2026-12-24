@@ -10,7 +10,7 @@ import { StudioShiftDrawingSection, type StudioShiftDrawingSectionProps } from "
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 function StudioPageCropSection({
-  elements, groups, canvasWidth, canvasHeight, selectedIds, hidden = false, disabled = false, onApplyMove,
+  elements, groups, canvasWidth, canvasHeight, selectedIds, pageId, comments, hidden = false, disabled = false, onApplyMove,
 }: StudioShiftDrawingSectionProps) {
   const bt = useBilingual("studio.pageCrop");
   const [open, setOpen] = useState(false);
@@ -34,6 +34,8 @@ function StudioPageCropSection({
             elements={elements}
             groups={groups}
             selectedIds={selectedIds}
+            pageId={pageId}
+            comments={comments}
             disabled={disabled}
             onApply={(_, plan) => onApplyMove(plan) !== null}
           />

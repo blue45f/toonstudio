@@ -5,12 +5,13 @@
  * 페이지 전체를 덮던 단색 도형과 보정은 새 페이지를 덮도록 맞춘다.
  */
 import { fitStudioElementToPage, followsStudioPageSize, readStudioPageLayout } from "../page/studio-page-layout";
-import { createStudioPlacesMove, moveStudioPageRecords } from "../page/studio-page-records";
+import { createStudioPlacesMove, moveStudioPageRecords, placedStudioCommentAnchor } from "../page/studio-page-records";
 import { translateStudioElement } from "../workspace/element-translate";
 import { keepStudioClips } from "./studio-keep-clips";
 import { studioPageCanvasSize, type StudioPageCanvasSize, type StudioPageMove } from "./studio-page-canvas-size";
 
 import type { PageState } from "../project/page-state";
+import type { StudioCommentThread } from "../review/comments";
 import type { El } from "../studio-element-model";
 
 /** 지금 그림이 새 페이지에서 붙어 있을 자리. 0은 왼쪽이나 위, 1은 오른쪽이나 아래다. */
@@ -53,6 +54,18 @@ export function studioElementsLeavingPage(page: CroppablePage, crop: StudioPageC
     return box !== null && box.right > frame.x && box.left < frame.x + frame.width && box.bottom > frame.y && box.top < frame.y + frame.height;
   };
   return page.elements.filter((element) => seenIn({ x: 0, y: 0, width, height }, element) && !seenIn(crop, element));
+}
+
+/** 새 페이지에 다 들지 못하는 댓글 핀의 수. 핀의 자리는 페이지에 대한 비율이라 페이지 밖에는 적을 수 없다. 해결한 댓글은 핀이 없다. */
+export function countStudioPinsLeavingPage(
+  threads: readonly Pick<StudioCommentThread, "anchor" | "resolved">[], pageId: string, { width, height }: StudioPageCanvasSize, crop: StudioPageCrop,
+): number {
+  return threads.filter((thread) => {
+    const anchor = thread.resolved ? null : placedStudioCommentAnchor(thread, pageId);
+    if (!anchor) return false;
+    const { x, y } = anchor, [across, down] = anchor.type === "region" ? [anchor.width, anchor.height] : [0, 0];
+    return x * width < crop.x || y * height < crop.y || (x + across) * width > crop.x + crop.width || (y + down) * height > crop.y + crop.height;
+  }).length;
 }
 
 export function planStudioPageCrop(page: PageState, crop: StudioPageCrop): StudioPageMove {

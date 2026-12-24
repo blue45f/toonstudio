@@ -317,7 +317,7 @@ describe("Studio ToolBelt content module boundary", () => {
     expect(createModeGroups).not.toContain('setTool("draw")');
   });
 
-  it("preserves all 214 props at the single Page call site", () => {
+  it("preserves all 215 props at the single Page call site", () => {
     const editorView = moduleShape("../studio-cuttoon-editor/StudioCuttoonEditorChrome.tsx");
     const toolBelt = moduleShape(TOOL_BELT_TYPES_FILE);
     const propNames = propertyNames(
@@ -332,10 +332,11 @@ describe("Studio ToolBelt content module boundary", () => {
     //       작업 모드 접힘이 없다).
     // 213 = 212 + 제안 결과와 원본 컷을 연결하는 aiDialogueSuggestLockedTarget.
     // 214 = 213 + 컷 합치기와 선택에 맞춰 자르기가 함께 고른 요소를 읽는 marqueeIds.
+    // 215 = 214 + 페이지를 자르기 전에 밖으로 나갈 댓글 핀을 세는 studioComments.
     // 개수는 변경을 알아차리게 하는 래칫이고, 계약 본체는 호출 지점이 선언된 props 를 하나도
     // 빠뜨리거나 더하지 않는다는 아래 동등 단언이다.
-    expect(propNames).toHaveLength(214);
-    expect(wiredPropNames).toHaveLength(214);
+    expect(propNames).toHaveLength(215);
+    expect(wiredPropNames).toHaveLength(215);
     expect(wiredPropNames).toEqual(propNames);
     expect(propNames).toContain("aiDialogueSuggestLockedTarget");
     expect(propNames).toEqual(

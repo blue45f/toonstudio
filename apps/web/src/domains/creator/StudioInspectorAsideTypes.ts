@@ -369,6 +369,8 @@ export interface StudioInspectorAsideProps {
   liveDraftShapeKind: DrawShapeKind | "freehand" | null | undefined;
   magicResizeStrategy: MagicResizeStrategy;
   marqueeIds: string[];
+  /** 이 원고의 댓글. 페이지를 자를 때 밖으로 나갈 핀을 센다. */
+  studioComments: import("./review/comments").StudioCommentsDocument;
   masterEditMode: boolean;
   mobileKeyboardInset: number;
   mobileInspectorSnap: StudioMobileSheetSnap;

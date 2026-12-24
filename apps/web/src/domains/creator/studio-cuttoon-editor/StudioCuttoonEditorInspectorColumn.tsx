@@ -161,7 +161,7 @@ export function StudioCuttoonEditorInspectorColumn(s: StudioCuttoonEditorViewSes
     liveDraftShapeKind,
     localHiddenElementIds,
     magicResizeStrategy,
-    marqueeIds,
+    marqueeIds, studioComments,
     masterEditMode,
     menuFilterDisabled,
     mobileBrushDockButtonRef,
@@ -596,7 +596,7 @@ export function StudioCuttoonEditorInspectorColumn(s: StudioCuttoonEditorViewSes
           liquifyStrength={liquifyStrength}
           liveDraftShapeKind={liveDraftShapeKind}
           magicResizeStrategy={magicResizeStrategy}
-          marqueeIds={marqueeIds}
+          marqueeIds={marqueeIds} studioComments={studioComments}
           masterEditMode={masterEditMode}
           mobileKeyboardInset={mobileKeyboardInset}
           mobileInspectorSnap={mobileInspectorSnap}
