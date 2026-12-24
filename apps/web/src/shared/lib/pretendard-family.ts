@@ -10,6 +10,10 @@ const WHOLE_FILE = "/fonts/pretendard/v1.3.9/PretendardVariable.woff2";
 
 const bareName = (family: string) => family.replace(/["']/gu, "").trim();
 
+const sources = new WeakMap<FontFace, string>();
+/** 여기서 등록한 글꼴이 어느 파일에서 왔는지. 브라우저는 알려 주지 않는다. */
+export const pretendardFaceSource = (face: FontFace) => sources.get(face);
+
 function loadedRules(): CSSFontFaceRule[] {
   const rules: CSSFontFaceRule[] = [];
   for (const sheet of document.styleSheets) {
@@ -30,12 +34,13 @@ function loadedRules(): CSSFontFaceRule[] {
 export function registerPretendardFamily(): boolean {
   if (typeof document === "undefined" || typeof FontFace === "undefined" || !document.fonts?.add) return false;
   for (const face of document.fonts) if (bareName(face.family) === MANUSCRIPT_FAMILY) return false;
-  const faces = loadedRules().map(({ style }) => new FontFace(MANUSCRIPT_FAMILY, style.getPropertyValue("src"), {
-    weight: style.getPropertyValue("font-weight") || "45 920",
-    unicodeRange: style.getPropertyValue("unicode-range") || "U+0-10FFFF",
-    display: "swap",
-  }));
-  if (faces.length === 0) faces.push(new FontFace(MANUSCRIPT_FAMILY, `url(${WHOLE_FILE})`, { weight: "45 920", display: "swap" }));
-  for (const face of faces) document.fonts.add(face);
+  const add = (source: string, weight = "", unicodeRange = "") => {
+    const face = new FontFace(MANUSCRIPT_FAMILY, source, { weight: weight || "45 920", unicodeRange: unicodeRange || "U+0-10FFFF", display: "swap" });
+    sources.set(face, source);
+    document.fonts.add(face);
+  };
+  const rules = loadedRules();
+  for (const { style } of rules) add(style.getPropertyValue("src"), style.getPropertyValue("font-weight"), style.getPropertyValue("unicode-range"));
+  if (rules.length === 0) add(`url(${WHOLE_FILE})`);
   return true;
 }

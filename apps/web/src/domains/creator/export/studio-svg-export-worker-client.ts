@@ -13,6 +13,8 @@ import {
   type StudioSvgExportWorkerRunMessage,
 } from "./studio-svg-export-worker-protocol";
 
+export { collectStudioSvgFontFaces } from "./studio-svg-font-faces";
+
 export interface StudioSvgExportWorkerLike {
   onmessage: ((event: MessageEvent<StudioSvgExportWorkerResponseMessage>) => void) | null;
   onerror:
