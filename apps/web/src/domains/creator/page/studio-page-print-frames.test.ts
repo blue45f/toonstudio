@@ -9,7 +9,7 @@ import { parseStudioAutosave, serializeStudioAutosave } from "../studio-autosave
 import { clearPage, duplicateMirroredPage, duplicatePageState, insertBlankPageAt } from "../workspace/pages";
 import { summarizeStudioHistorySnapshot } from "../workspace/pages-history-command-journal";
 import { appendStudioPagesHistorySnapshot } from "../workspace/pending-stroke-durability";
-import { mirrorStudioPrintFrames } from "./studio-page-print-frames";
+import { mirrorStudioPrintFrames, moveStudioPrintFrames } from "./studio-page-print-frames";
 
 import type { PageState } from "../project/page-state";
 import type { StudioPrintFrame } from "@toonstudio/contracts/studio-print-frame";
@@ -112,5 +112,31 @@ describe("재단 안내선을 지닌 페이지", () => {
       file.pagesList[0]!.printFrames = printFrames;
       expect(() => parseStudioProjectFile(file)).toThrow("페이지 재단선이 손상되었거나 허용 범위를 벗어났어요.");
     }
+  });
+});
+
+describe("페이지의 내용과 함께 옮긴 재단 안내선", () => {
+  const paper: StudioPrintFrame = { trim: { x: 40, y: 60, width: 640, height: 900 }, bleed: 12, inner: { x: 80, y: 100, width: 560, height: 820 } };
+  const below = (line: number, dy: number) => ({ x, y }: { readonly x: number; readonly y: number }) => ({ x, y: y >= line ? y + dy : y });
+
+  it("페이지를 자르거나 늘리면 그림과 함께 밀리고, 페이지 밖에도 남는다", () => {
+    expect(moveStudioPrintFrames([paper], ({ x, y }) => ({ x: x - 100, y: y - 300.5 }))).toEqual([
+      { trim: { x: -60, y: -240.5, width: 640, height: 900 }, bleed: 12, inner: { x: -20, y: -200.5, width: 560, height: 820 } },
+    ]);
+  });
+
+  it("안을 지나는 자리에 여백을 넣으면 그만큼 길어지고, 위에 넣으면 통째로 내려가고, 아래에 넣으면 그대로다", () => {
+    expect(moveStudioPrintFrames([paper], below(500, 300))).toEqual([{ ...paper, trim: { ...paper.trim, height: 1200 }, inner: { ...paper.inner, height: 1120 } }]);
+    expect(moveStudioPrintFrames([{ ...paper, inner: null }], below(20, 300))).toEqual([{ ...paper, trim: { ...paper.trim, y: 360 }, inner: null }]);
+    expect(moveStudioPrintFrames([paper], below(1000, 300))).toEqual([paper]);
+  });
+
+  it("뺀 구간에 통째로 든 상자는 납작해지지 않고 크기를 지킨다", () => {
+    const squash = ({ x, y }: { readonly x: number; readonly y: number }) => ({ x, y: y >= 1500 ? y - 1500 : 0 });
+    expect(moveStudioPrintFrames([{ ...paper, inner: null }], squash)).toEqual([{ trim: { x: 40, y: 0, width: 640, height: 900 }, bleed: 12, inner: null }]);
+  });
+
+  it("없거나 읽을 수 없는 값이면 옮기지 않는다", () => {
+    for (const frames of [undefined, null, [], [{ trim: null }]]) expect(moveStudioPrintFrames(frames, (point) => point)).toBeUndefined();
   });
 });

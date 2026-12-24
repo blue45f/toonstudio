@@ -31,7 +31,7 @@ export interface StudioVerticalSpaceRequest {
   readonly amount: number;
 }
 
-export type StudioVerticalSpacePage = Pick<PageState, "elements" | "canvasH"> & Partial<Pick<PageState, "groups" | "canvasW" | "drawingAssist" | "drawingPractice">>;
+export type StudioVerticalSpacePage = Pick<PageState, "elements" | "canvasH"> & Partial<Pick<PageState, "groups" | "canvasW" | "drawingAssist" | "drawingPractice" | "printFrames">>;
 
 export interface StudioVerticalSpacePlan {
   /** 페이지 안의 정수로 맞춘 요청. */

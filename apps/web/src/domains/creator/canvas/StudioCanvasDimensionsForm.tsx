@@ -175,7 +175,7 @@ export function StudioCanvasDimensionsForm({
           : bt("캔버스에서 요소를 고르면 그 테두리에 페이지를 맞춰 자를 수 있어요.", "Select items on the canvas to crop the page to their edges.")}
     </p>
     <p className="text-xs leading-relaxed text-fg-3">
-      {bt("말풍선 꼬리, 이 페이지의 자, 이 원고의 댓글 핀도 함께 옮겨요. 안내선은 모든 페이지가 함께 써서 페이지가 하나일 때만 옮겨요. 팀 댓글 핀은 서버에 있어 함께 옮기지 못하니, 바꾼 뒤에 하나씩 확인해 주세요.", "Bubble tails, this page's rulers and this manuscript's comment pins move too. Guides are shared by every page, so they move only when there is one page. Team comment pins live on the server and can't be moved here, so check each one afterwards.")}
+      {bt("말풍선 꼬리, 이 페이지의 자와 재단선, 이 원고의 댓글 핀도 함께 옮겨요. 안내선은 모든 페이지가 함께 써서 페이지가 하나일 때만 옮겨요. 팀 댓글 핀은 서버에 있어 함께 옮기지 못하니, 바꾼 뒤에 하나씩 확인해 주세요.", "Bubble tails, this page's rulers and print guides, and this manuscript's comment pins move too. Guides are shared by every page, so they move only when there is one page. Team comment pins live on the server and can't be moved here, so check each one afterwards.")}
     </p>
     {preview.length > 0 && !message ? <ul className="grid gap-1 text-xs leading-relaxed text-fg-2">{preview.map((line) => <li key={line}>{line}</li>)}</ul> : null}
     {(message || errorText) && <p role="status" className="text-xs leading-relaxed text-fg-2">{message || errorText}</p>}

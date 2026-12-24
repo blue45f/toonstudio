@@ -89,6 +89,17 @@ describe("페이지를 어느 쪽으로든 늘리거나 자르기", () => {
     expect(back(next)).toEqual(before);
   });
 
+  it("재단선도 그림과 함께 밀리고, 방향만 뜻하는 먼 소실점은 그대로 둔다", () => {
+    const assist = createDefaultStudioDrawingAssistDocument({ canvasWidth: 720, canvasHeight: 1000 }), far = { id: "far", x: 1_732_050, y: -1_000_000 };
+    const drawingAssist = { ...assist, perspective: { ...assist.perspective, eyeLevelY: null, points: [far, { id: "near", x: 400, y: 200 }] } };
+    const printFrames = [{ trim: { x: 40, y: 60, width: 640, height: 900 }, bleed: 12, inner: null }];
+    const { records } = planStudioPageCrop(page({ drawingAssist, printFrames }), { width: 400, height: 500, x: 100, y: 300 });
+    expect(records.printFrames).toEqual([{ trim: { x: -60, y: -240, width: 640, height: 900 }, bleed: 12, inner: null }]);
+    expect(records.drawingAssist!.perspective.points).toEqual([far, { id: "near", x: 300, y: -100 }]);
+    const distantOnly = { ...assist, perspective: { ...assist.perspective, eyeLevelY: null, points: [far] } };
+    expect(planStudioPageCrop(page({ drawingAssist: distantOnly }), { width: 400, height: 500, x: 0, y: 300 }).records.drawingAssist!.perspective.points).toEqual([far]);
+  });
+
   it("옮긴 요소는 모두 공유 원고의 저장 규칙을 지킨다", () => {
     const { elements: moved, records, size: next } = planStudioPageCrop(page({ drawingAssist: createDefaultStudioDrawingAssistDocument({ canvasWidth: 720, canvasHeight: 1000 }) }), { width: 400, height: 500, x: 100, y: 300 });
     for (const element of moved) {

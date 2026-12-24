@@ -1,11 +1,13 @@
 /**
  * 요소가 아닌데도 원고의 자리를 적어 둔 것을 페이지의 내용과 함께 옮긴다.
  *
- * 페이지 안에는 자와 따라 그리기 그림이 있고, 페이지 밖에는 안내선, 댓글 핀, 대칭 축이 있다. 페이지 밖의 것은 원고의 기록에 들지 않으므로
+ * 페이지 안에는 자와 재단선, 따라 그리기 그림이 있고, 페이지 밖에는 안내선, 댓글 핀, 대칭 축이 있다. 페이지 밖의 것은 원고의 기록에 들지 않으므로
  * 되돌리기를 따라가도록 되돌리는 함수를 함께 만든다. 서버에 있는 팀 댓글은 옮기지 못한다.
  */
 import { areStudioDrawingAssistDocumentsEqual, type StudioDrawingAssistDocument } from "../brush/studio-drawing-assist-document";
 import { STUDIO_COMMENT_REGION_MIN_SIZE } from "../contracts/studio-comments-primitives";
+import { isDistantVanishingPoint } from "../studio-perspective-guide";
+import { moveStudioPrintFrames } from "./studio-page-print-frames";
 
 import type { StudioPageCanvasSize } from "../canvas/studio-page-canvas-size";
 import type { PageState } from "../project/page-state";
@@ -44,15 +46,16 @@ function moveRuler(ruler: StudioAdvancedRuler, map: StudioPagePointMap): StudioA
 function moveDrawingAssist(document: StudioDrawingAssistDocument, map: StudioPagePointMap): StudioDrawingAssistDocument {
   const { perspective, isometric, advanced } = document;
   const { points, eyeLevelY } = perspective;
-  const [first] = points;
-  // 소실점은 대개 페이지 밖 멀리 있다. 눈높이가 적혀 있으면 그 높이가 그림이 놓인 자리다.
-  const shift = shiftAt(eyeLevelY === null ? points : [{ x: first?.x ?? 0, y: eyeLevelY }], map);
+  // 아주 먼 소실점은 자리가 아니라 방향이다. 옮기면 그쪽으로 가는 나란한 선이 기울어진다.
+  const placed = points.filter((point) => !isDistantVanishingPoint(point)), [first] = placed;
+  // 소실점은 대개 페이지 밖에 있다. 눈높이가 적혀 있으면 그 높이가 그림이 놓인 자리다.
+  const shift = shiftAt(eyeLevelY === null ? placed : [{ x: first?.x ?? 0, y: eyeLevelY }], map);
   const origin = map({ x: isometric.originX, y: isometric.originY });
   return {
     ...document,
     perspective: {
       ...perspective,
-      points: points.map((point) => ({ ...point, ...shift(point) })),
+      points: points.map((point) => (isDistantVanishingPoint(point) ? point : { ...point, ...shift(point) })),
       eyeLevelY: eyeLevelY === null ? null : shift({ x: 0, y: eyeLevelY }).y,
     },
     isometric: { ...isometric, originX: origin.x, originY: origin.y },
@@ -60,10 +63,10 @@ function moveDrawingAssist(document: StudioDrawingAssistDocument, map: StudioPag
   };
 }
 
-export type StudioPageRecords = Partial<Pick<PageState, "drawingAssist" | "drawingPractice">>;
+export type StudioPageRecords = Partial<Pick<PageState, "drawingAssist" | "drawingPractice" | "printFrames">>;
 
 /** 달라진 기록만 돌려준다. */
-export function moveStudioPageRecords({ drawingAssist, drawingPractice }: StudioPageRecords, map: StudioPagePointMap): StudioPageRecords {
+export function moveStudioPageRecords({ drawingAssist, drawingPractice, printFrames }: StudioPageRecords, map: StudioPagePointMap): StudioPageRecords {
   const records: StudioPageRecords = {};
   if (drawingAssist) {
     const next = moveDrawingAssist(drawingAssist, map);
@@ -74,6 +77,8 @@ export function moveStudioPageRecords({ drawingAssist, drawingPractice }: Studio
     const { x, y } = map({ x: centerX, y: centerY });
     if (x !== centerX || y !== centerY) records.drawingPractice = { ...drawingPractice, view: { ...drawingPractice.view, centerX: x, centerY: y } };
   }
+  const frames = moveStudioPrintFrames(printFrames, map);
+  if (frames && JSON.stringify(frames) !== JSON.stringify(printFrames)) records.printFrames = frames;
   return records;
 }
 

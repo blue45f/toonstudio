@@ -273,6 +273,14 @@ describe("세로 여백 넣기", () => {
     expect(plan(page([]), "insertion", 1000, 500).records).toEqual({});
   });
 
+  it("재단선은 안을 지나면 그만큼 길어지고, 바뀐 자리는 공유 원고에 적을 수 있다", () => {
+    const printFrames = [{ trim: { x: 40, y: 60, width: 640, height: 1500 }, bleed: 12, inner: { x: 80, y: 100, width: 560, height: 700 } }];
+    const source = page([], { printFrames }), { records, canvasH } = plan(source, "insertion", 1000, 500);
+    expect(records.printFrames).toEqual([{ trim: { x: 40, y: 60, width: 640, height: 2000 }, bleed: 12, inner: { x: 80, y: 100, width: 560, height: 700 } }]);
+    expect(studioPageToCrdtPage({ ...source, canvasH, ...records }).payload.props).toMatchObject({ printFrames: records.printFrames });
+    expect(plan(source, "insertion", 1700, 500).records).toEqual({});
+  });
+
   it("맨 위에 넣으면 모두 내려가고 맨 아래에 넣으면 아무것도 움직이지 않는다. 페이지를 넘친 컷도 늘리지 않는다", () => {
     const elements = [frame("bleed-top", -10, 500), frame("bleed-bottom", 1600, 410), paper];
     expect(insert(elements, 0, 300).byId).toMatchObject({ "bleed-top": { y: 290, height: 500 }, "bleed-bottom": { y: 1900, height: 410 }, paper: { points: [0, 0, W, 2300] } });
