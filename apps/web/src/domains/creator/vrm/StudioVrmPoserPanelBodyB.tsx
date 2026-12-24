@@ -218,7 +218,7 @@ export function StudioVrmPoserPanelBodyB({ h }: { h: StudioVrmPoserHost }) {
                     {frozenStatus4Text("studio.frozenStatus4.vrmB.sharedLoading", "공유된 포즈를 불러오는 중이에요...")}
                   </div>
                 ) : sharedPoses.length === 0 ? (
-                  <p className="text-center py-4 text-xs text-fg-3/60 italic bg-card/20 rounded-xl border border-dashed border-line/55">
+                  <p className="text-center py-4 text-xs text-fg-3 italic bg-card/20 rounded-xl border border-dashed border-line/55">
                     {frozenStatus4Text("studio.frozenStatus4.vrmB.sharedEmpty", "서버에 등록된 공유 포즈가 없어요. 첫 포즈를 공유해 보세요!")}
                   </p>
                 ) : (

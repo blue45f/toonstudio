@@ -1,13 +1,18 @@
 import { Euler, Quaternion } from "three";
+import { VRMUtils } from "@pixiv/three-vrm";
 import { describe, expect, it } from "vitest";
 
 import { createAuthoringPoseVrm } from "../character-platform/runtime/__fixtures__/character-authoring-vrm";
-import { loadBundledCharacter } from "./studio-vrm-bundled-character.test-fixture";
+import { EXTRA_POSE_PRESETS } from "../studio-pose-presets";
+import { loadBundledCharacter, lowestShownHeight } from "./studio-vrm-bundled-character.test-fixture";
+import { studioVrmPoseHeightOnFloor } from "./studio-vrm-pose-floor";
 import { mixStudioVrmPosePlan } from "./studio-vrm-pose-mix";
 import { planStudioVrmPoseReuse } from "./studio-vrm-pose-reuse";
 import { EMPTY_STUDIO_VRM_POSE_TRANSLATIONS } from "./studio-vrm-pose-translations";
-import { applyFingerRotations } from "./studio-vrm-poser-utils";
+import { applyFingerRotations, applyPoserVisualState, stripFingerBones } from "./studio-vrm-poser-utils";
+import { retargetStudioVrmPresetPose } from "./studio-vrm-preset-retarget";
 
+import type { StudioPoseScope } from "./humanoid-bones";
 import type { PoseBoneMap } from "./studio-vrm-poser-utils";
 
 function fixture(bones: PoseBoneMap, incoming: PoseBoneMap, vrm = createAuthoringPoseVrm()) {
@@ -71,5 +76,53 @@ describe("내 포즈와 지금 자세를 섞기", () => {
     const rest = thumb.quaternion.clone();
     applyFingerRotations(vrm, mixStudioVrmPosePlan(vrm, before, plan, 1).fingerEdits);
     expect(thumb.quaternion.angleTo(rest)).toBeLessThan(0.02);
+  });
+});
+
+/** 허벅지에서 발목까지 77 · 78 · 102 · 68cm로, 다리 길이가 다르다. */
+describe.each(["sample.vrm", "AliciaSolid.vrm", "Robert.vrm", "Rose.vrm"])("%s 캐릭터의 두 자세를 섞으면", (file) => {
+  const posesOf = async () => {
+    const vrm = await loadBundledCharacter(file);
+    const place = (id: string) => {
+      const preset = EXTRA_POSE_PRESETS.find((pose) => pose.id === id);
+      if (!preset) throw new Error(`${id} 자세가 없습니다.`);
+      const bones = retargetStudioVrmPresetPose(vrm, stripFingerBones(preset.bones));
+      return { bones, poseTranslations: EMPTY_STUDIO_VRM_POSE_TRANSLATIONS, yOffset: studioVrmPoseHeightOnFloor(vrm, { bones }, { clearanceM: preset.clearanceM }) };
+    };
+    /** `percent`만큼 섞은 자세를 입혔을 때 몸의 가장 낮은 곳(m)과 몸의 높이. */
+    const mix = (from: ReturnType<typeof place>, to: ReturnType<typeof place>, percent: number, scope: StudioPoseScope = "full") => {
+      const plan = planStudioVrmPoseReuse({ id: "saved", label: "저장", expressionWeights: {}, ...to }, scope, {
+        currentBones: from.bones, currentFingerEdits: {}, currentYOffset: from.yOffset, currentTranslations: from.poseTranslations,
+        isBoneAvailable: (name) => Boolean(vrm.humanoid.getNormalizedBoneNode(name)),
+      });
+      const mixed = mixStudioVrmPosePlan(vrm, from, plan, percent);
+      applyPoserVisualState(vrm, mixed);
+      return { lowest: lowestShownHeight(vrm), yOffset: mixed.yOffset };
+    };
+    return { vrm, place, mix };
+  };
+
+  it("둘 다 바닥에 닿은 자세면 중간도 바닥에 닿고, 뛰는 자세로 갈수록 그 비율만큼 뜬다", async () => {
+    const { vrm, place, mix } = await posesOf();
+    const standing = place("xp_wave_greeting");
+    for (const id of ["xp_chair_sit", "xp_sit_floor", "xp_lying_down"]) {
+      for (const percent of [0, 25, 50, 75, 100]) expect(mix(standing, place(id), percent).lowest, `${id} ${percent}%`).toBeCloseTo(0, 3);
+    }
+    const jump = place("xp_jump_pose");
+    const top = mix(standing, jump, 100).lowest;
+    expect(top).toBeGreaterThan(0.1);
+    for (const percent of [25, 50, 75]) expect(mix(standing, jump, percent).lowest, `점프 ${percent}%`).toBeCloseTo(top * percent / 100, 3);
+    VRMUtils.deepDispose(vrm.scene);
+  });
+
+  it("저장한 높이는 100%에서 그대로고, 한쪽 손만 섞으면 몸은 움직이지 않는다", async () => {
+    const { vrm, place, mix } = await posesOf();
+    const standing = place("xp_wave_greeting");
+    const sitting = place("xp_sit_floor");
+    const raised = { ...sitting, yOffset: sitting.yOffset + 0.2 };
+    expect(mix(standing, raised, 100).yOffset).toBe(raised.yOffset);
+    expect(mix(standing, raised, 50).lowest).toBeCloseTo(0.1, 3);
+    expect(mix(sitting, standing, 50, "left-hand").yOffset).toBe(sitting.yOffset);
+    VRMUtils.deepDispose(vrm.scene);
   });
 });

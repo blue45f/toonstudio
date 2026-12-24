@@ -152,6 +152,60 @@ describe.each([["VRM 1.0", "sample.vrm"], ["VRM 0.x", "AliciaSolid.vrm"]])("%s �
     }
   }, 60_000);
 
+  it("좌우 반전 · 자연스럽게 · 상체 펴기는 몸과 바닥 사이를 그대로 두고, 실행 취소 한 번에 처음 높이로 돌아온다", async () => {
+    const studio = await openStudio({ withDocument: false, model });
+    const tidy: [name: string, run: () => void][] = [
+      ["좌우 반전", () => studio.h().handleMirrorPose("all")],
+      ["다리 반전", () => studio.h().handleMirrorPose("legs")],
+      ["자연스럽게", () => studio.h().handleNaturalizePose()],
+      ["상체 펴기", () => studio.h().handleStraightenUpperBody()],
+    ];
+    for (const pose of ["xp_lying_down", "xp_sit_floor", "jump"]) {
+      const placed = await choose(studio, () => studio.h().handlePoseSelect(pose));
+      const { customYOffset } = studio.h();
+      const start = studio.shown();
+      const { index } = studio.history();
+      for (const [name, run] of tidy) {
+        expect(await choose(studio, run), `${pose} ${name}`).toBeCloseTo(placed, 3);
+        const { customYOffset: tidied } = studio.h();
+        if (studio.history().index === index) continue;
+        expect(studio.history().index, `${pose} ${name}`).toBe(index + 1);
+        await studio.undo();
+        expect(studio.h().customYOffset, `${pose} ${name} 실행 취소`).toBe(customYOffset);
+        expect(differences(start, studio.shown()), `${pose} ${name} 실행 취소`).toEqual({});
+        await studio.redo();
+        expect(studio.h().customYOffset, `${pose} ${name} 다시 실행`).toBe(tidied);
+        await studio.undo();
+      }
+    }
+  }, 120_000);
+
+  it("체형을 바꿔도 앉거나 선 몸은 바닥에 닿아 있고, 실행 취소 한 번에 체형과 높이가 함께 돌아온다", async () => {
+    const studio = await openStudio({ withDocument: false, model });
+    const legs = (legLength: number) => () => {
+      const { avatarForgeState } = studio.h();
+      studio.h().handleAvatarForgeChange({ ...avatarForgeState, proportions: { ...avatarForgeState.proportions, legLength } });
+    };
+    for (const pose of ["xp_sit_floor", "xp_chair_sit", "default"]) {
+      await choose(studio, () => studio.h().handlePoseSelect(pose));
+      const { customYOffset } = studio.h();
+      const { index } = studio.history();
+      for (const legLength of [1.3, 0.7]) {
+        expect(await choose(studio, legs(legLength)), `${pose} 다리 ${legLength}`).toBeCloseTo(0, 3);
+        expect(studio.history().index).toBe(index + 1);
+        await studio.undo();
+        expect(studio.h().avatarForgeState.proportions.legLength).toBe(1);
+        expect(studio.h().customYOffset, `${pose} 실행 취소`).toBe(customYOffset);
+      }
+    }
+    // 원고와 프로젝트는 체형과 높이를 따로 적어 두므로, 되살릴 때는 적힌 높이를 고치지 않는다.
+    const { avatarForgeState, customYOffset } = studio.h();
+    await choose(studio, () => studio.h().handleAvatarForgeChange(
+      { ...avatarForgeState, proportions: { ...avatarForgeState.proportions, legLength: 1.3 } }, { keepsHeight: true },
+    ));
+    expect(studio.h().customYOffset).toBe(customYOffset);
+  }, 120_000);
+
   it("옮긴 몸을 초기화하면 높이 0이 아니라 자세가 처음 놓인 자리로 돌아온다", async () => {
     const studio = await openStudio({ withDocument: false, model });
     const poses: [name: string, run: () => void][] = [

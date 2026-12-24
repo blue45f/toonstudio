@@ -41,10 +41,9 @@ import {
   ADVANCED_WEBTOON_POSES,
   WEBTOON_POSE_CATEGORY_META,
   getWebtoonPosePresetById,
-  type CharacterFullBodyPosePreset,
   type CharacterPoseCategory,
-  type HumanoidJointRotation,
 } from "./studio-3d-advanced-poses-library";
+import { StudioWebtoonPoseSilhouette } from "./StudioWebtoonPoseSilhouette";
 
 import type { ReactElement } from "react";
 
@@ -159,112 +158,6 @@ function writeStoredLayout(layout: StoredLayout): void {
   }
 }
 
-// ---------------------------------------------------------------------------
-// 포즈 실루엣 스냅샷 (관절 각도 기반 측면 스틱 피규어 — 경량 스냅샷 렌더러)
-// ---------------------------------------------------------------------------
-
-interface SilhouettePoint {
-  readonly x: number;
-  readonly y: number;
-}
-
-function jointXDeg(rotations: readonly HumanoidJointRotation[], joint: string): number {
-  return rotations.find((entry) => entry.joint === joint)?.rotationEulerDeg[0] ?? 0;
-}
-
-function moveSilhouettePoint(
-  from: SilhouettePoint,
-  forwardDeg: number,
-  length: number,
-): SilhouettePoint {
-  const rad = (forwardDeg * Math.PI) / 180;
-  return { x: from.x - length * Math.sin(rad), y: from.y + length * Math.cos(rad) };
-}
-
-/** 실루엣 스냅샷: 포즈 프리셋의 관절 각도에서 그린 측면 스틱 피규어. */
-function ReferencePoseSilhouette({
-  preset,
-  className,
-  decorative = false,
-}: {
-  preset: CharacterFullBodyPosePreset;
-  className?: string;
-  /** 장식용(버튼 라벨이 따로 있을 때) true — 스크린리더에서 숨긴다. */
-  decorative?: boolean;
-}): ReactElement {
-  const korean = useI18n((state) => state.lang.startsWith("ko"));
-  const copy = korean ? COPY.ko : COPY.en;
-  const rotations = preset.jointRotations;
-  const spineLean = jointXDeg(rotations, "spine");
-  const hips: SilhouettePoint = { x: 40, y: 62 };
-  const leanRad = (spineLean * Math.PI) / 180;
-  const neck: SilhouettePoint = {
-    x: hips.x - 22 * Math.sin(leanRad),
-    y: hips.y - 22 * Math.cos(leanRad),
-  };
-  const headCenter: SilhouettePoint = {
-    x: neck.x - 11 * Math.sin(leanRad),
-    y: neck.y - 11 * Math.cos(leanRad),
-  };
-  const shoulder: SilhouettePoint = {
-    x: hips.x + (neck.x - hips.x) * 0.82,
-    y: hips.y + (neck.y - hips.y) * 0.82,
-  };
-
-  function limb(
-    side: "right" | "left",
-    upperJoint: string,
-    lowerJoint: string,
-    upperLength: number,
-    lowerLength: number,
-    upperXSign: 1 | -1,
-    lowerXSign: 1 | -1,
-    origin: SilhouettePoint,
-  ): readonly [SilhouettePoint, SilhouettePoint, SilhouettePoint] {
-    const upperForward = upperXSign * -jointXDeg(rotations, `${side}${upperJoint}`);
-    const mid = moveSilhouettePoint(origin, upperForward, upperLength);
-    const lowerForward = upperForward + lowerXSign * -jointXDeg(rotations, `${side}${lowerJoint}`);
-    const end = moveSilhouettePoint(mid, lowerForward, lowerLength);
-    const depthOffset = side === "left" ? { x: 3, y: 1 } : { x: 0, y: 0 };
-    return [
-      { x: origin.x + depthOffset.x, y: origin.y + depthOffset.y },
-      { x: mid.x + depthOffset.x, y: mid.y + depthOffset.y },
-      { x: end.x + depthOffset.x, y: end.y + depthOffset.y },
-    ];
-  }
-
-  const rightArm = limb("right", "UpperArm", "LowerArm", 16, 14, 1, 1, shoulder);
-  const leftArm = limb("left", "UpperArm", "LowerArm", 16, 14, 1, 1, shoulder);
-  const rightLeg = limb("right", "UpperLeg", "LowerLeg", 20, 19, 1, -1, hips);
-  const leftLeg = limb("left", "UpperLeg", "LowerLeg", 20, 19, 1, -1, hips);
-
-  const polyline = (points: readonly SilhouettePoint[]): string =>
-    points.map((point) => `${point.x.toFixed(1)},${point.y.toFixed(1)}`).join(" ");
-
-  return (
-    <svg
-      viewBox="0 0 80 110"
-      className={className ?? "h-full w-full text-fg"}
-      role={decorative ? undefined : "img"}
-      aria-label={decorative ? undefined : `${preset.name} ${copy.silhouette}`}
-      aria-hidden={decorative || undefined}
-    >
-      <g stroke="currentColor" strokeLinecap="round" fill="none" opacity={0.35}>
-        <polyline points={polyline(leftArm)} strokeWidth={3.6} />
-        <polyline points={polyline(leftLeg)} strokeWidth={4} />
-      </g>
-      <g stroke="currentColor" strokeLinecap="round" fill="none">
-        <line x1={hips.x} y1={hips.y} x2={neck.x} y2={neck.y} strokeWidth={4.8} />
-        <circle cx={headCenter.x} cy={headCenter.y} r={7.2} strokeWidth={2.8} />
-      </g>
-      <g stroke="currentColor" strokeLinecap="round" fill="none">
-        <polyline points={polyline(rightArm)} strokeWidth={3.6} />
-        <polyline points={polyline(rightLeg)} strokeWidth={4} />
-      </g>
-    </svg>
-  );
-}
-
 const CATEGORY_LABELS: Readonly<Record<CharacterPoseCategory, string>> = Object.freeze(
   Object.fromEntries(WEBTOON_POSE_CATEGORY_META.map((meta) => [meta.id, meta.label])),
 ) as Readonly<Record<CharacterPoseCategory, string>>;
@@ -306,7 +199,11 @@ export function StudioReferenceOverlaySnapshotViewport({
         className="relative grid min-h-0 flex-1 place-items-center overflow-hidden rounded-lg bg-raised/60"
         data-testid="reference-overlay-snapshot"
       >
-        <ReferencePoseSilhouette preset={preset} className="h-full max-h-full w-auto py-2 text-fg" />
+        <StudioWebtoonPoseSilhouette
+          preset={preset}
+          label={`${preset.name} ${copy.silhouette}`}
+          className="h-full max-h-full w-auto py-2 text-fg"
+        />
         <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-scrim/45 to-transparent px-2 pb-1.5 pt-4">
           <p className="truncate text-xs font-bold text-on-scrim">{shortPresetName(preset.name)}</p>
           <p className="truncate text-xs text-on-scrim/75">
@@ -340,9 +237,8 @@ export function StudioReferenceOverlaySnapshotViewport({
                     : "border-line bg-card/60 hover:border-accent/40",
                 )}
               >
-                <ReferencePoseSilhouette
+                <StudioWebtoonPoseSilhouette
                   preset={candidate}
-                  decorative
                   className={cn("h-10 w-8", active ? "text-accent" : "text-fg-3")}
                 />
               </button>

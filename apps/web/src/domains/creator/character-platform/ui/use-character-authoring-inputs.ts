@@ -60,6 +60,14 @@ export function useCharacterAuthoringInputs(
       h.setLockedPoseBones([]);
     }
   });
+  // 웹캠을 켠 동안에도 원고가 고정한 관절은 사람을 따라가지 않는다. 읽는 쪽은 프레임 루프라 렌더 없이 넘긴다.
+  const { documentLockedBonesRef } = h;
+  const { fixedControllers } = authoring.snapshot.document.pose;
+  useLayoutEffect(() => {
+    if (documentLockedBonesRef) {
+      documentLockedBonesRef.current = fixedControllers.filter((pin) => pin.lockRotation).map((pin) => pin.bone);
+    }
+  }, [documentLockedBonesRef, fixedControllers]);
   const notice = (message: string) => {
     const setter: unknown = latest.current.h.setJointHandleStatus;
     if (typeof setter === "function") setter(message);

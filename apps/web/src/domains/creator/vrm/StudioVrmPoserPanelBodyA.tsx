@@ -927,7 +927,7 @@ export function StudioVrmPoserPanelBodyA({ h }: { h: StudioVrmPoserHost }) {
                   ) : null}
                   
                   {savedPoses.length === 0 ? (
-                    <p className="text-center py-4 text-xs text-fg-3/60 italic bg-card/20 rounded-xl border border-dashed border-line/55">{frozenStatus4Text("studio.frozenStatus4.vrmA.customPosesEmpty", "저장된 커스텀 포즈가 없어요.")}</p>
+                    <p className="text-center py-4 text-xs text-fg-3 italic bg-card/20 rounded-xl border border-dashed border-line/55">{frozenStatus4Text("studio.frozenStatus4.vrmA.customPosesEmpty", "저장된 커스텀 포즈가 없어요.")}</p>
                   ) : (
                     <div className="grid grid-cols-2 gap-2">
                       {savedPoses.filter((pose: CustomPose) => poseMatches(pose)).map((pose: CustomPose) => (

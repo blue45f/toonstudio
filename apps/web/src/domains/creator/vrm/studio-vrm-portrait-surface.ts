@@ -9,6 +9,7 @@ import { repairStudioVrmBlazerSurface } from "./studio-vrm-blazer-surface";
 import { prepareStudioVrmShoulderSurface } from "./studio-vrm-shoulder-surface";
 import { prepareStudioVrmCoatHem } from "./studio-vrm-coat-hem";
 import { prepareStudioVrmUnderSkirt } from "./studio-vrm-under-skirt";
+import { prepareStudioVrmGarmentSides } from "./studio-vrm-garment-sides";
 
 import type { BufferAttribute, Mesh, Object3D, SkinnedMesh } from "three";
 
@@ -119,6 +120,7 @@ export function prepareStudioVrmPortraitSurface(
   prepareStudioVrmWristSurface(root, source);
   prepareStudioVrmCoatHem(root, source);
   prepareStudioVrmUnderSkirt(root, source);
+  prepareStudioVrmGarmentSides(root);
   prepareStudioVrmFringe(root, source);
   prepareStudioVrmInnerLids(root, source);
   prepareStudioVrmLipContour(root, source);

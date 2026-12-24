@@ -41,6 +41,7 @@ import { useCharacterDocumentHostRuntime } from "./use-character-document-host-r
 import { captureCharacterPoseRuntimeV3, readCharacterPoseRuntimeSource, type CharacterPoseRuntimeSource } from "../pose-document/character-pose-runtime-adapter";
 import { isStudioHumanoidBoneName } from "../../vrm/humanoid-bones";
 import { STUDIO_VRM_BASE_ROTATION_Y_KEY } from "../../vrm/studio-vrm-asset-runtime";
+import { canAutoOrientStudioVrmWrist } from "../../vrm/studio-vrm-pose-bake";
 import { characterBodyLayer } from "../application/character-document-body";
 import { sanitizeAvatarForgeState, createAvatarForgeState } from "../../vrm/studio-vrm-avatar-forge";
 import { normalizeStudioVrmPoseTranslations } from "../../vrm/studio-vrm-pose-translations";
@@ -58,6 +59,7 @@ import type {
 import type { StudioAsyncKeyValueStore } from "../../workspace/local-database";
 import type { StudioVrmSceneDocument } from "../../vrm/studio-vrm-scene-document";
 import type { StudioVrmPoserHost } from "../../vrm/StudioVrmPoserHost";
+import type { PoseBoneMap } from "../../vrm/studio-vrm-poser-utils";
 
 const PRESET_STORE = createCharacterPartPresetStore();
 const MANIFEST_SQLITE_NAMESPACE = "studio-character-canonical-manifests-v12";
@@ -158,7 +160,7 @@ function activeModelId(
 }
 
 function customBones(
-  source: unknown,
+  source: PoseBoneMap | undefined,
   runtime: CharacterPoseRuntimeSource | null,
 ): Record<string, readonly [number, number, number]> {
   if (!source || typeof source !== "object" || Array.isArray(source)) return {};
@@ -178,6 +180,10 @@ function customBones(
       continue;
     }
     values[bone] = [value[0], value[1], value[2]];
+  }
+  // 손목을 저절로 돌리는 팔에서 적힌 손 각도는 돌리기 전 값이다. 모델에서 읽은 손을 쓴다.
+  if (runtime) for (const side of ["left", "right"] as const) {
+    if (canAutoOrientStudioVrmWrist(source, side)) delete values[`${side}Hand`];
   }
   return values;
 }

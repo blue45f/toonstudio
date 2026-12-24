@@ -40,7 +40,7 @@ describe("studio VRM lock-aware pose/expression apply integration boundary", () 
     expect(body).toContain("commitStudioVrmPoseCommand(h, before, after, { releasesPins: true });");
     expect(body).toContain("reportSkippedPoseBones(plan);");
     expect(handlerBody(poserSource, "function reportSkippedPoseBones("))
-      .toContain("잠긴 관절 ${plan.skippedLocked.length}개는 유지하고 포즈를 적용했어요.");
+      .toContain("skippedPoseBonesText(plan)");
   });
 
   it("wires mirror and straighten through lock-aware pose apply + history", () => {
