@@ -329,3 +329,18 @@ describe("computeMagicResize", () => {
     expect(out.map((e) => e.id)).toEqual(["a", "b", "c"]);
   });
 });
+
+describe("마스크로 한 곳에만 건 보정", () => {
+  // 화면은 마스크를 보정의 칸에 그린다. 그림의 가운데가 페이지 비율대로 옮겨지므로, 칸도 비율대로 맞춰야 마스크가 그 그림을 따라간다.
+  const tone = (y: number, height: number) => ({ id: "tone", type: "adjustment", x: 0, y, width: 720, height, maskSrc: "/mask.png" });
+
+  it("재배치하면 칸이 새 페이지의 비율을 따른다", () => {
+    const [whole, lowered] = normalizedRepositionResize([tone(0, 1000), { ...tone(400, 1000), id: "low" }], { width: 720, height: 1000 }, { width: 720, height: 2000 });
+    expect(whole).toMatchObject({ x: 0, y: 0, width: 720, height: 2000 });
+    expect(lowered).toMatchObject({ y: 800, height: 2000 });
+  });
+
+  it("맞춤 축소하면 다른 요소처럼 같은 비율로 줄고 가운데로 옮겨진다", () => {
+    expect(scaleToFitResize([tone(0, 1000)], { width: 720, height: 1000 }, { width: 720, height: 500 })[0]).toMatchObject({ x: 180, y: 0, width: 360, height: 500 });
+  });
+});

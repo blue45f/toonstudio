@@ -326,7 +326,11 @@ function repositionOneElement<E extends MagicResizeElementLike>(
   const dy = nextCenterY - centerY;
 
   const next: MagicResizeElementLike = { ...el };
-  if (isAbsolutePointsElement(el)) {
+  if (el.type === "adjustment") {
+    // 보정은 자기 그림이 없고 칸에 마스크만 그린다. 그림들의 가운데가 페이지 비율대로 옮겨지므로 칸도 그 비율로 맞춘다.
+    const across = to.width / from.width, down = to.height / from.height;
+    Object.assign(next, { x: bounds.x * across, y: bounds.y * down, width: bounds.width * across, height: bounds.height * down });
+  } else if (isAbsolutePointsElement(el)) {
     const pts = el.points as number[];
     next.points = pts.map((v, i) => (i % 2 === 0 ? v + dx : v + dy));
   } else {
