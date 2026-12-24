@@ -56,6 +56,7 @@ import {
   deriveStudioContinuityIssues,
   deriveStudioProductionInsightsResult,
 } from "./studio-host-publish-continuity-runtime";
+import { loadStudioVectorErase } from "../drawing/vector-erase-loader";
 import { runStudioVectorEraseToIntersectionAt } from "./studio-host-raster-edit-and-shape-helpers";
 import {
   computeStudioMinimapClickScrollTarget,
@@ -635,7 +636,7 @@ describe("studio-cuttoon-edit extracted host helpers", () => {
       expect(deriveStudioRasterHandoffGates({ ...folded(), localHiddenElementIds: new Set(["ink"]) }).postProcessingActive).toBe(false);
     });
 
-    it("handles pending pixel selection gesture journaling/finishing and vector erase error reporting", () => {
+    it("handles pending pixel selection gesture journaling/finishing and vector erase error reporting", async () => {
       const pointerEvent = {
         pointerId: 7,
         shiftKey: false,
@@ -668,6 +669,7 @@ describe("studio-cuttoon-edit extracted host helpers", () => {
       expect(releaseGesture).toHaveBeenCalledTimes(1);
       expect(pendingRef.current).toBeNull();
 
+      await loadStudioVectorErase();
       const setError = vi.fn();
       const announceDrawingShortcut = vi.fn();
       const commit = vi.fn(() => true);

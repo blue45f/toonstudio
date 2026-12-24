@@ -18,7 +18,7 @@ import {
 import {
   STUDIO_ERASE_TO_INTERSECTION_LABEL,
   STUDIO_ERASE_TO_INTERSECTION_TIP,
-} from "../drawing/vector-erase-to-intersection";
+} from "../drawing/vector-erase-labels";
 
 import { cn } from "@/shared/lib/utils";
 

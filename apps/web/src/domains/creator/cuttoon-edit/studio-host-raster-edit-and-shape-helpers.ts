@@ -38,10 +38,8 @@ import {
   type SelectionFrame,
   type SelPoint,
 } from "../studio-selection-tools";
-import {
-  planStudioVectorEraseToIntersectionApply,
-  STUDIO_ERASE_TO_INTERSECTION_LABEL,
-} from "../drawing/vector-erase-to-intersection-apply";
+import { STUDIO_ERASE_TO_INTERSECTION_LABEL } from "../drawing/vector-erase-labels";
+import { loadStudioVectorErase, readyStudioVectorErase } from "../drawing/vector-erase-loader";
 import type { BubbleShapePointerCaptureTarget } from "../vector/studio-node-bubble-edit-controller";
 
 export interface StudioBubbleShapeDragSession {
@@ -497,7 +495,15 @@ export function runStudioVectorEraseToIntersectionAt(input: {
   readonly setError: (message: string | null) => void;
   readonly announceDrawingShortcut: (message: string) => void;
 }): boolean {
-  const planned = planStudioVectorEraseToIntersectionApply({
+  const planErase = readyStudioVectorErase();
+  if (!planErase) {
+    // 계산 코드가 오기 전에 누른 자리는 기억하지 않는다. 그사이 그림이 바뀌면 엉뚱한 선을 지울 수 있다.
+    input.announceDrawingShortcut(`${STUDIO_ERASE_TO_INTERSECTION_LABEL}를 준비하고 있어요. 잠시 뒤 다시 눌러 주세요.`);
+    void loadStudioVectorErase().catch(() =>
+      input.setError(`${STUDIO_ERASE_TO_INTERSECTION_LABEL}를 불러오지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.`));
+    return true;
+  }
+  const planned = planErase({
     elements: input.elements,
     point: { x: input.x, y: input.y },
     allocateId: input.allocateId,

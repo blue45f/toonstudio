@@ -75,7 +75,7 @@ import { StudioMobileBrushQuickBridge } from "./studio-shell/StudioMobileBrushQu
 import {
   STUDIO_ERASE_TO_INTERSECTION_LABEL,
   STUDIO_ERASE_TO_INTERSECTION_TIP,
-} from "./drawing/vector-erase-to-intersection-apply";
+} from "./drawing/vector-erase-labels";
 import { StudioColorBlindPreviewToggle } from "./StudioColorBlindPreviewToggle";
 import { StudioEraserQuickPicker } from "./workspace/StudioEraserQuickPicker";
 import { studioEraserDisplayName, studioQuickEraserId } from "./brush/studio-eraser-presets";

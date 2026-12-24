@@ -60,7 +60,7 @@ import { studioToolHintFromLabel } from "../studio-tool-hints";
 import {
   STUDIO_ERASE_TO_INTERSECTION_LABEL,
   STUDIO_ERASE_TO_INTERSECTION_TIP,
-} from "../drawing/vector-erase-to-intersection-apply";
+} from "../drawing/vector-erase-labels";
 import { StudioDualColorWell } from "../workspace/StudioDualColorWell";
 import {
   StudioLivingInkControls,
