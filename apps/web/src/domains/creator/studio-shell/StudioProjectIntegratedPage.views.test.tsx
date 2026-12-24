@@ -20,6 +20,8 @@ vi.mock("./StudioExportPanel", () => ({ StudioExportPanel: () => <div data-testi
 vi.mock("../toolchain/StudioProductionToolchainPanel", () => ({
   StudioProductionToolchainPanel: ({ view }: { view: string }) => <div data-testid="toolchain">{view}</div>,
 }));
+vi.mock("./StudioProjectDeliveryPanel", () => ({ StudioProjectDeliveryPanel: () => null }));
+vi.mock("../publishing/delivery-archive/StudioEpisodeDeliveryPackPanel", () => ({ StudioEpisodeDeliveryPackPanel: () => null }));
 vi.mock("./StudioProjectAssistantPanel", () => ({ StudioProjectAssistantPanel: () => null }));
 vi.mock("./StudioProjectMediaGuide", () => ({ StudioProjectMediaGuide: () => null }));
 vi.mock("./StudioFeatureOperationsPanel", () => ({ StudioFeatureOperationsPanel: () => null }));
@@ -35,6 +37,13 @@ async function open(section: StudioProjectSection, view: string) {
   );
   await act(async () => {});
   return { primary: screen.getByTestId("primary"), tools: screen.getByTestId("tools") };
+}
+
+/** 접힌 도구를 나중에 불러오는 화면까지 모두 띄운 뒤의 글자. */
+async function toolsText(section: StudioProjectSection, view: string): Promise<string> {
+  const { tools } = await open(section, view);
+  await act(() => vi.dynamicImportSettled());
+  return tools.textContent ?? "";
 }
 
 beforeEach(() => window.localStorage.clear());
@@ -62,5 +71,9 @@ describe("StudioProjectIntegratedPage 화면별 본문", () => {
   it("성과는 본문을 비워 실제 수치를 보는 화면으로 가는 칸을 셸이 놓게 한다", async () => {
     const { primary } = await open("export", "analytics");
     expect(primary.dataset.empty).toBe("true");
+  });
+
+  it("파일을 만들지 않으면서 «배치 완료»라고 알리는 실행 단추를 두지 않는다", async () => {
+    expect(await toolsText("export", "history")).not.toMatch(/마감 배치|밤의 경계|서버 GPU/u);
   });
 });

@@ -101,11 +101,6 @@ const StudioWebtoonProductionCompanion = lazyRetry(async () => {
   return { default: module.StudioWebtoonProductionCompanion };
 }, "StudioWebtoonProductionCompanion");
 
-const DeadlineBatchAndGpuRouterPanel = lazyRetry(async () => {
-  const module = await import("../batch-gpu-checkpoint-router/DeadlineBatchAndGpuRouterPanel");
-  return { default: module.DeadlineBatchAndGpuRouterPanel };
-}, "DeadlineBatchAndGpuRouterPanel");
-
 const TransmediaProtectionGlobalPrintPanel = lazyRetry(async () => {
   const module = await import("../transmedia-c2pa-print/TransmediaProtectionGlobalPrintPanel");
   return { default: module.TransmediaProtectionGlobalPrintPanel };
@@ -536,13 +531,12 @@ function SectionWorkflow({
         <details className="rounded-2xl border border-line bg-card/85">
           <summary className="min-h-12 cursor-pointer px-4 py-3 text-sm font-bold text-fg-2 hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent [word-break:keep-all]">
             {bt(
-              "일괄 출력·인쇄 보호·홍보 카드",
-              "Batch export, print protection and promo card",
+              "인쇄 보호·홍보 카드",
+              "Print protection and promo card",
             )}
           </summary>
           <div className="space-y-4 border-t border-line p-3 sm:p-4">
             <Suspense fallback={<ProjectGraphPanelFallback locale={locale} />}>
-              <DeadlineBatchAndGpuRouterPanel episodeId={projectId} />
               <TransmediaProtectionGlobalPrintPanel />
               <StudioProjectBeforeAfterShowcase projectId={projectId} />
             </Suspense>
