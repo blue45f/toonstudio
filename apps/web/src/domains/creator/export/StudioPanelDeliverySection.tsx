@@ -10,7 +10,10 @@ import type { WatermarkSettings } from "../publishing/watermark";
 interface Props {
   context: StudioExportMenuPackageContext;
   pages?: readonly PanelPage[] | null;
+  /** 나갈 페이지. 밑그림을 빼기로 골랐으면 밑그림이 없다. */
   title: string;
+  /** 원고의 페이지. 원고가 바뀌면 하던 일을 멈춘다. */
+  documentPages?: readonly PanelPage[] | null;
   width: number;
   watermark: WatermarkSettings;
   transparent: boolean;
@@ -20,7 +23,7 @@ interface Props {
 const actions = { text: "panelText", squares: "panelSquares", sheet: "panelSheet" } as const;
 const formats: PanelDeliveryFormat[] = ["text", "squares", "sheet"];
 
-export function StudioPanelDeliverySection({ context, pages, width, title, watermark, transparent, onBusyChange }: Props) {
+export function StudioPanelDeliverySection({ context, pages, documentPages = pages, width, title, watermark, transparent, onBusyChange }: Props) {
   const [open, setOpen] = useState(false);
   const [notice, setNotice] = useState<{ message: string; error?: boolean } | null>(null);
   const [working, setWorking] = useState(false);
@@ -33,7 +36,7 @@ export function StudioPanelDeliverySection({ context, pages, width, title, water
   useEffect(() => {
     setNotice(null);
     return () => { active.current?.abort(); };
-  }, [pages, selected]);
+  }, [documentPages, selected]);
   useEffect(() => () => {
     active.current?.abort();
     active.current = null;

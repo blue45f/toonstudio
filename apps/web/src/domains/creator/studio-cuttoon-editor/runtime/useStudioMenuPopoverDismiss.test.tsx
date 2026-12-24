@@ -54,6 +54,22 @@ describe("Studio menubar popover dismissal", () => {
     },
   );
 
+  it("위에 뜬 대화창이나 그 뒤의 가림막을 누른 것은 바깥을 누른 것이 아니다", () => {
+    const menu = fixture();
+    const dialog = document.createElement("section");
+    dialog.setAttribute("aria-modal", "true");
+    const answer = document.createElement("button");
+    dialog.append(answer);
+    const backdrop = document.createElement("button");
+    backdrop.setAttribute("data-studio-modal-backdrop", "true");
+    document.body.append(backdrop, dialog);
+    pointerDown(answer);
+    pointerDown(backdrop);
+    expect(menu.onDismiss).not.toHaveBeenCalled();
+    pointerDown(menu.outside);
+    expect(menu.onDismiss).toHaveBeenCalledOnce();
+  });
+
   it("드로잉 도구에서 연 프로젝트 센터는 Escape와 바깥 클릭으로 닫힌다", () => {
     const fileMenu = document.createElement("button");
     const panel = document.createElement("div");

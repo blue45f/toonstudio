@@ -1079,7 +1079,7 @@ export function StudioExportMenuPanel({
         front={pageCount > 1 ? renderPrimaryExport?.(packageContext) : undefined}
       >
         {pageCount > 1 ? null : renderPrimaryExport?.(packageContext)}
-        <StudioPanelDeliverySection context={packageContext} pages={dialoguePages} title={exportTitle} width={canvasWidth}
+        <StudioPanelDeliverySection context={packageContext} pages={dialoguePages} documentPages={documentPages} title={exportTitle} width={canvasWidth}
           watermark={watermark} transparent={exportTransparent} onBusyChange={setPanelDeliveryBusy} />
       <StudioExportLayoutVisualStrip exportFormat={exportFormat} exportPresetId={exportPresetId} pageCount={Math.max(1, pageCount)} />
 
