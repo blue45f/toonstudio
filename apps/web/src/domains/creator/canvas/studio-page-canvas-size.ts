@@ -8,9 +8,10 @@ import {
   STUDIO_DEFAULT_CANVAS_WIDTH,
 } from "@toonstudio/contracts/studio-authoring-geometry";
 
+import { keepStudioSharedPlaces, type StudioPlacesMove } from "../studio-history-journal";
+
 import type { PageState } from "../project/page-state";
 import type { El } from "../studio-element-model";
-import type { StudioPlacesMove } from "../studio-history-journal";
 
 export interface StudioPageCanvasSize {
   readonly width: number;
@@ -77,12 +78,13 @@ export function applyStudioPageCanvasSize(input: {
 
 /**
  * 페이지의 내용을 옮기면서 크기를 바꾼다. 막 그은 획까지 든 최신 원고로 계산하고 한 번에 커밋하므로, 되돌리기 한 번으로 돌아온다.
- * 안내선과 댓글 핀처럼 페이지 밖에 적힌 자리는 그 단계에 함께 적어 둔다.
+ * 안내선과 댓글 핀처럼 페이지 밖에 적힌 자리는 그 단계에 함께 적어 둔다. 안내선은 모든 페이지가 함께 쓰므로, 다른 페이지가 있으면 옮기지 않는다.
  */
 export function applyStudioPageMove(input: {
   readonly plan: StudioPageMovePlanner;
   readonly disabled: boolean;
   readonly latestPage: () => PageState | null;
+  readonly hasOtherPages: () => boolean;
   readonly commit: (elements: El[], patch: Partial<Pick<PageState, "canvasW" | "canvasH">> & StudioPageMoveRecords) => boolean;
   readonly notePlaces: (places: StudioPlacesMove) => void;
   readonly reportError: (message: string) => void;
@@ -98,6 +100,6 @@ export function applyStudioPageMove(input: {
   // 크기도 자리도 그대로면 빈 단계를 만들지 않는다.
   if (keepsSize && move.elements.every((element, index) => element === page.elements[index])) return true;
   if (!input.commit(move.elements, { ...canvasW, canvasH: move.size.height, ...move.records })) return false;
-  input.notePlaces(move.places);
+  input.notePlaces(input.hasOtherPages() ? keepStudioSharedPlaces(move.places) : move.places);
   return true;
 }

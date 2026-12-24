@@ -45,7 +45,7 @@ describe("컷을 끌어 맞춰 높이가 소수가 된 페이지", () => {
   /** 계산한 것을 실제로 넣는다. 화면과 같은 길이다. */
   const apply = (source: PageState, request: StudioVerticalSpaceRequest) => {
     const commit = vi.fn(() => true), reportError = vi.fn();
-    const applied = applyStudioPageMove({ plan: (latest) => planStudioVerticalSpaceMove(latest, request), disabled: false, latestPage: () => source, commit, notePlaces: vi.fn(), reportError });
+    const applied = applyStudioPageMove({ plan: (latest) => planStudioVerticalSpaceMove(latest, request), disabled: false, latestPage: () => source, hasOtherPages: () => false, commit, notePlaces: vi.fn(), reportError });
     return { applied, reported: reportError.mock.calls, patch: (commit.mock.calls as unknown[][])[0]?.[1], elements: (commit.mock.calls as unknown[][])[0]?.[0] as El[] | undefined };
   };
 

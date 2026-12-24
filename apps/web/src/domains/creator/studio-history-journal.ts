@@ -50,6 +50,15 @@ export type StudioPlacesMove = (places: StudioOffPagePlaces) => {
   readonly back: (later: StudioOffPagePlaces) => StudioOffPagePlaces;
 };
 
+/** 안내선과 대칭 그리기의 축은 페이지마다 따로 적지 않고 모든 페이지가 함께 쓴다. 그 둘은 두고 댓글 핀만 옮긴다. */
+export const keepStudioSharedPlaces = (move: StudioPlacesMove): StudioPlacesMove => (before) => {
+  const { next, back } = move(before);
+  return {
+    next: { ...next, guides: before.guides, symmetryCentre: before.symmetryCentre },
+    back: (later) => ({ ...back(later), guides: later.guides, symmetryCentre: later.symmetryCentre }),
+  };
+};
+
 /** 저널이 추적하는 히스토리 밖 문서. */
 export type StudioHistoryJournalSidecarTarget = "characterBible" | "writerRoom" | "animatic";
 

@@ -21,15 +21,15 @@ const comments = (...anchors: StudioCommentAnchor[]) => anchors.reduce(
 );
 const point = (y: number, pageId = "A"): StudioCommentAnchor => ({ type: "point", pageId, x: 0.5, y });
 
-/** 실제 커밋 처리기와 저널에, 편집기와 같은 방법으로 페이지를 옮기는 명령을 붙인 원고. */
-function openManuscript(places: StudioOffPagePlaces) {
+/** 실제 커밋 처리기와 저널에, 편집기와 같은 방법으로 페이지를 옮기는 명령을 붙인 원고. `others`는 옮기지 않는 다른 페이지다. */
+function openManuscript(places: StudioOffPagePlaces, others: readonly string[] = []) {
   const elements = [
     { id: "cut", type: "frame", x: 0, y: 1200, width: 720, height: 400 },
     { id: "say", type: "bubble", variant: "speech", text: "여기!", x: 100, y: 300, width: 120, height: 80, fill: "#fff", textFill: "#111", rotation: 0, tailAnchorPoint: { x: 160, y: 1300 } },
     { id: "line", type: "draw", points: [10, 1250, 20, 1300], stroke: "#111111", strokeWidth: 4 },
   ] as El[];
   const page: PageState = { id: "A", elements, bg: "#ffffff", bgGrad: null, canvasH: 2000 };
-  const pagesHistoryRef = { current: [[page, { ...page, id: "B" }]] as PageState[][] }, pagesHiRef = { current: 0 };
+  const pagesHistoryRef = { current: [[page, ...others.map((id) => ({ ...page, id }))]] as PageState[][] }, pagesHiRef = { current: 0 };
   const setError = vi.fn();
   const { result } = renderHook(() => {
     const [now, setNow] = useState(places);
@@ -53,7 +53,7 @@ function openManuscript(places: StudioOffPagePlaces) {
     let moved = false;
     act(() => {
       moved = applyStudioPageMove({
-        plan: (latest) => planStudioVerticalSpaceMove(latest, request), disabled, latestPage: () => shown()[0]!, commit: engine.commit, reportError: setError,
+        plan: (latest) => planStudioVerticalSpaceMove(latest, request), disabled, latestPage: () => shown()[0]!, hasOtherPages: () => shown().length > 1, commit: engine.commit, reportError: setError,
         notePlaces: (move) => result.current.journal.commitStudioHistoryJournal(noteStudioHistoryJournalPlaces(result.current.journal.historyJournalRef.current, move)),
       });
     });
@@ -79,7 +79,6 @@ describe("페이지의 내용을 옮긴 뒤 되돌리기", () => {
     expect(shift({ operation: "insertion", baseline: 1000, amount: 500 })).toBe(true);
     expect(history.current).toHaveLength(2);
     expect(shown()[0]).toMatchObject({ canvasH: 2500, elements: [{ y: 1700 }, { y: 300, tailAnchorPoint: { x: 160, y: 1800 } }, { points: [10, 1750, 20, 1800] }] });
-    expect(shown()[1]).toBe(history.current[0]![1]);
     const { guides, comments: { threads }, symmetryCentre } = result.current.now;
     expect(guides.map(({ pos }) => pos)).toEqual([300, 1700, 200]);
     // 댓글의 자리는 페이지에 대한 비율이다. 1200px에 있던 핀은 2500px짜리 페이지의 1700px로 간다.
@@ -97,6 +96,23 @@ describe("페이지의 내용을 옮긴 뒤 되돌리기", () => {
     expect(result.current.now.guides[1]!.pos).toBe(1700);
     step("undo");
     expect(result.current.now).toEqual(before);
+  });
+
+  it("페이지가 여럿이면 모든 페이지가 함께 쓰는 안내선과 대칭 축은 두고, 이 페이지의 댓글 핀만 옮긴다", () => {
+    const { shown, shift, step, result, history } = openManuscript(start, ["B"]);
+    shift({ operation: "insertion", baseline: 1000, amount: 500 });
+    expect(shown()[0]).toMatchObject({ canvasH: 2500, elements: [{ y: 1700 }, {}, {}] });
+    expect(shown()[1]).toBe(history.current[0]![1]);
+    expect(result.current.now.guides).toBe(start.guides);
+    expect(result.current.now.symmetryCentre).toBe(start.symmetryCentre);
+    expect(result.current.now.comments.threads.map(({ anchor }) => ("y" in anchor && anchor.y !== undefined ? Math.round(anchor.y * 2500) : null))).toEqual([1700, 200, 800, null, 1500]);
+    // 그 사이에 다른 페이지에서 옮긴 안내선은 되돌려도 그대로다.
+    const guides = [{ id: "v", type: "v" as const, pos: 40 }];
+    act(() => { result.current.setNow({ ...result.current.now, guides, symmetryCentre: { x: 100, y: 100 } }); });
+    step("undo");
+    expect(result.current.now).toEqual({ guides, comments: start.comments, symmetryCentre: { x: 100, y: 100 } });
+    step("redo");
+    expect(result.current.now.guides).toBe(guides);
   });
 
   it("그 뒤에 그은 획을 먼저 되돌리는 동안에는 안내선과 댓글이 움직이지 않는다", () => {

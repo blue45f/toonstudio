@@ -577,6 +577,7 @@ export function useElementMutationSlice({
     const moved = applyStudioPageMove({
       plan, commit, reportError: setError,
       disabled: masterEditMode || activePageMutationLocked || canvasEditingGestureIsOwned(),
+      hasOtherPages: () => (pagesHistoryRef.current[pagesHiRef.current]?.length ?? 0) > 1,
       latestPage: () => {
         // 적용하지 않은 채우기는 먼저 원고에 넣는다. 작가가 본 안내에 없던 그림이므로 옮기는 일은 다시 누르게 한다.
         const seen = pagesHiRef.current;

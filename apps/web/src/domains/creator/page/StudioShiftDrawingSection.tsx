@@ -186,7 +186,8 @@ export function StudioShiftDrawingSection({
           </summary>
           <ul className="flex list-disc flex-col gap-1 pb-2 pl-5 text-xs leading-relaxed text-fg-2">
             <li>{bt("컷은 안에 든 것을 모두 데리고 움직여요. 기준선이 옆변을 지나는 컷만 길어지거나 짧아져요. 비스듬한 윗변이나 아랫변을 지나면 모양을 지키려고 통째로 두거나 옮겨요.", "Cuts carry everything inside them. A cut gets taller or shorter only when the line crosses its sides. If the line crosses a slanted top or bottom edge, the whole cut stays or moves so it keeps its shape.")}</li>
-            <li>{bt("말풍선 꼬리를 고정한 점, 대칭 축, 자와 안내선, 이 원고의 댓글 핀은 놓인 높이를 따라 움직여요.", "Pinned bubble tails, symmetry axes, rulers, guides and this manuscript's comment pins follow the height they sit at.")}</li>
+            <li>{bt("말풍선 꼬리를 고정한 점, 대칭으로 그린 획의 축, 이 페이지의 자, 이 원고의 댓글 핀은 놓인 높이를 따라 움직여요.", "Pinned bubble tails, the axis of mirrored strokes, this page's rulers and this manuscript's comment pins follow the height they sit at.")}</li>
+            <li>{bt("안내선과 대칭 그리기의 축은 모든 페이지가 함께 써요. 페이지가 하나일 때만 따라 움직이고, 여러 페이지면 그대로 둬요.", "Guides and the mirror-drawing axis are shared by every page. They follow only when there is one page; otherwise they stay where they are.")}</li>
             <li>{bt("3D 장면에서 뽑은 톤과 선은 한 장처럼 함께 움직여요. 3D 카메라는 바뀌지 않아요.", "Tone and line layers taken from a 3D scene move as one image. The 3D camera doesn't change.")}</li>
             <li>{bt("팀 댓글 핀은 서버에 있어 옮기지 못해요. 넣거나 뺀 뒤에 핀을 끌어 맞춰 주세요.", "Team comment pins live on the server and can't be moved here. Drag them into place afterwards.")}</li>
           </ul>

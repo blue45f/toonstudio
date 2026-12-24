@@ -110,7 +110,7 @@ describe("페이지를 어느 쪽으로든 늘리거나 자르기", () => {
       drawingRef: { current: null }, drawingPointerTransportRef: { current: { getSession: () => null } }, pendingStrokeCommitsRef: { current: null }, flushPendingStrokeCommitsRef: { current: () => true },
     } as unknown as StudioDeferredStrokeCommitEngineContext);
     const apply = (crop: Parameters<typeof planStudioPageCrop>[1]) => applyStudioPageMove({
-      plan: (latest) => planStudioPageCrop(latest, crop), disabled: false, latestPage: () => history.current[at.current]![0]!, commit, notePlaces, reportError,
+      plan: (latest) => planStudioPageCrop(latest, crop), disabled: false, latestPage: () => history.current[at.current]![0]!, hasOtherPages: () => false, commit, notePlaces, reportError,
     });
     expect(apply({ width: 720, height: 30_001, x: 0, y: 0 })).toBe(false);
     expect(reportError).toHaveBeenCalledOnce();

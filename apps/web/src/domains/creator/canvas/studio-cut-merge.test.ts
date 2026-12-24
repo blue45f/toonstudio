@@ -344,7 +344,7 @@ describe("컷 둘을 하나로 합치기", () => {
   it("페이지가 지금의 높이 한도보다 긴 예전 원고에서도 합친다. 크기를 바꾸는 일이 아니기 때문이다", () => {
     const commit = vi.fn(() => true), reportError = vi.fn();
     const old = page([upper, lower], [], { canvasH: 42_000 });
-    expect(applyStudioPageMove({ plan: (latest) => merged(latest).move, disabled: false, latestPage: () => old, commit, notePlaces: vi.fn(), reportError })).toBe(true);
+    expect(applyStudioPageMove({ plan: (latest) => merged(latest).move, disabled: false, latestPage: () => old, hasOtherPages: () => false, commit, notePlaces: vi.fn(), reportError })).toBe(true);
     expect(commit).toHaveBeenCalledExactlyOnceWith([expect.objectContaining({ id: "upper", ...whole })], expect.objectContaining({ canvasH: 42_000 }));
     expect(reportError).not.toHaveBeenCalled();
   });
@@ -361,7 +361,7 @@ describe("컷 둘을 하나로 합치기", () => {
       drawingRef: { current: null }, drawingPointerTransportRef: { current: { getSession: () => null } }, pendingStrokeCommitsRef: { current: null }, flushPendingStrokeCommitsRef: { current: () => true },
     } as unknown as StudioDeferredStrokeCommitEngineContext);
     expect(applyStudioPageMove({
-      plan: (latest) => merged(latest).move, disabled: false, latestPage: () => history.current[at.current]![0]!, commit, notePlaces, reportError: vi.fn(),
+      plan: (latest) => merged(latest).move, disabled: false, latestPage: () => history.current[at.current]![0]!, hasOtherPages: () => false, commit, notePlaces, reportError: vi.fn(),
     })).toBe(true);
     expect(history.current).toHaveLength(2);
     expect(history.current[1]![0]).toMatchObject({ elements: [{ id: "upper", ...whole }, { id: "b", frameClipId: "upper" }], groups: [{ id: "f1" }], canvasH: 1000 });
