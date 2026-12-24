@@ -21,8 +21,11 @@ function ellipseRulers(value: unknown): Record<string, unknown>[] {
   return value.advanced.rulers.filter((ruler): ruler is Record<string, unknown> =>
     record(ruler) && ruler.type === "concentric" && ruler.ellipse !== undefined);
 }
+export function studioDrawingAssistRequiresPrintGuide(value: unknown): boolean {
+  return ellipseRulers(value).length > 0;
+}
 function hasPrintGuide(page: Record<string, unknown>): boolean {
-  return page.printFrames !== undefined || ellipseRulers(page.drawingAssist).length > 0;
+  return page.printFrames !== undefined || studioDrawingAssistRequiresPrintGuide(page.drawingAssist);
 }
 function validEllipse(value: unknown): boolean {
   return record(value) && Object.keys(value).length === 2 && Object.hasOwn(value, "ratio") && Object.hasOwn(value, "angleDeg")
@@ -73,7 +76,8 @@ export function studioAuthoringCrdtReaders(doc: AuthoringCrdtDocument, decodePen
       || ((key === "base:points" || key === "prop:points") && Array.isArray(value) && value.length !== 8)) required.add(STUDIO_AUTHORING_GEOMETRY_CAPABILITY);
     if (key === "base:compositePath" || key === "prop:compositePath") required.add(STUDIO_COMPOSITE_FOLDER_CAPABILITY);
     if (key === "base:printFrames" || key === "prop:printFrames" || key === "unset:printFrames"
-      || ((key === "base:drawingAssist" || key === "prop:drawingAssist") && ellipseRulers(value).length > 0)) required.add(STUDIO_PRINT_GUIDE_CAPABILITY);
+      || ((key === "base:drawingAssist" || key === "prop:drawingAssist" || key === null) && studioDrawingAssistRequiresPrintGuide(value))
+      || (key === null && isStudioPrintFrames(value))) required.add(STUDIO_PRINT_GUIDE_CAPABILITY);
     if (key === null && record(value) && value.generatorVersion === 1
       && ["bubble", "merged-bubble", "character"].includes(String(value.kind))) required.add(STUDIO_PROCEDURAL_SVG_CAPABILITY);
   };
