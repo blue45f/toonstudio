@@ -36,19 +36,37 @@ beforeEach(() => { FakeImage.made = []; vi.stubGlobal("Image", FakeImage); });
 afterEach(() => { cleanup(); clearStudioRasterPictureStore(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
 describe("새로 생긴 그림 노드의 첫 렌더", () => {
-  it("내용이 같다고 보증할 수 없는 URL은 다시 읽고, 이전 그림을 공유하지 않는다", () => {
-    for (const src of ["https://example.invalid/mutable.png", "/api/image.png", "blob:revoked"]) {
+  it("내용이 바뀔 수 있는 주소는 갖고 있던 그림을 첫 렌더부터 보이되 늘 다시 읽어 바꾼다", () => {
+    for (const src of ["https://example.invalid/mutable.png", "/api/image.png", "blob:a"]) {
       const first = mount(src);
       const image = FakeImage.made.at(-1)!;
       image.load();
       first.unmount();
-      expect(image.removeAttribute).toHaveBeenCalledWith("src");
       const second = mount(src);
-      expect(second.renders[0]).toBeUndefined();
-      expect(FakeImage.made.at(-1)).not.toBe(image);
+      const next = FakeImage.made.at(-1)!;
+      expect(second.renders.every((value) => value === image)).toBe(true);
+      expect(next !== image && next.src === src).toBe(true);
+      next.load();
+      expect(second.result.current).toBe(next);
       second.unmount();
+      expect(mount(src).renders[0]).toBe(next);
     }
   });
+
+  it("다시 읽지 못한 주소의 옛 그림은 남기지 않는다", () => {
+    for (const unmounted of [false, true]) {
+      const src = `/api/gone-${unmounted}.png`;
+      const first = mount(src);
+      FakeImage.made.at(-1)!.load();
+      first.unmount();
+      const second = mount(src);
+      if (unmounted) second.unmount();
+      act(() => FakeImage.made.at(-1)!.onerror?.());
+      if (!unmounted) expect(second.result.current).toBeUndefined();
+      expect(mount(src).renders[0]).toBeUndefined();
+    }
+  });
+
   for (const strict of [false, true]) {
     it(`조금 전에 푼 그림은 첫 렌더부터 있고 다시 읽지 않는다${strict ? " (StrictMode)" : ""}`, () => {
       const first = mount("data:image/png;base64,a.png", false, strict);
