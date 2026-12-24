@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import type { CreatorMarketplaceCloudLibraryView } from "@/shared/lib/creator-marketplace-cloud-library-contract";
 import type {
@@ -190,7 +190,8 @@ export function useMarketplaceBrowseController({
     libraryFocusRestoreRef.current = null;
   }, []);
 
-  useEffect(() => {
+  // 단추가 켜진 화면과 함께 돌아야, 켜지자마자 누른 작업의 표시를 지우지 않는다.
+  useLayoutEffect(() => {
     const request = libraryFocusRestoreRef.current;
     if (!request || libraryMutationId) return;
     const button = request.target === "action"
