@@ -9,9 +9,7 @@ import {
   resetStudioDestructiveActionLedger,
   runStudioDestructiveAction,
   setStudioDestructiveConfirmPresenter,
-  STUDIO_DESTRUCTIVE_DOCUMENT_UNTOUCHED_HINT,
-  STUDIO_DESTRUCTIVE_IRREVERSIBLE_HINT,
-  STUDIO_DESTRUCTIVE_UNDO_HINT,
+  studioDestructiveReversibilityHint,
   subscribeStudioDestructiveActionLedger,
   summarizeStudioDestructiveLosses,
 } from "../workspace/destructive-action-preview";
@@ -32,6 +30,10 @@ import {
   studioRemoveEmeresUnderlaysRequest,
   studioRestoreCheckpointRequest,
 } from "../workspace/destructive-editor-requests";
+
+const STUDIO_DESTRUCTIVE_UNDO_HINT = studioDestructiveReversibilityHint("undoable");
+const STUDIO_DESTRUCTIVE_IRREVERSIBLE_HINT = studioDestructiveReversibilityHint("irreversible");
+const STUDIO_DESTRUCTIVE_DOCUMENT_UNTOUCHED_HINT = studioDestructiveReversibilityHint("document-untouched");
 
 afterEach(() => {
   setStudioDestructiveConfirmPresenter(null);

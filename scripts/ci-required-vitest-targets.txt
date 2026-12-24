@@ -1359,6 +1359,7 @@ apps/web/src/domains/creator/workspace/creator-workflow-upgrades.test.ts
 apps/web/src/domains/creator/workspace/custom-font-sqlite-opfs-product-boundary.test.ts
 apps/web/src/domains/creator/workspace/data-discard-policy.test.ts
 apps/web/src/domains/creator/workspace/denoise-atrous.test.ts
+apps/web/src/domains/creator/workspace/destructive-confirm-language.test.tsx
 apps/web/src/domains/creator/workspace/detachable-panels-boundary.test.ts
 apps/web/src/domains/creator/workspace/dodge-burn.test.ts
 apps/web/src/domains/creator/workspace/domain-ops-upgrade.gating.test.ts

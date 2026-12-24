@@ -451,6 +451,7 @@ export const StudioCanvasModalsBody = memo(function StudioCanvasModalsBody({
               .map((el) => ({
                 id: el.id,
                 label: elementLabel(el),
+                autoNamed: !el.name && el.type === "image",
                 eligible: el.type === "image" && !((el as ImageEl).frames && (el as ImageEl).frames!.length > 1),
                 hidden: isEffectivelyHidden(el, groups),
                 locked: isEffectivelyLocked(el, groups),

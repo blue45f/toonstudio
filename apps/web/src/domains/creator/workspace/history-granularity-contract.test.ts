@@ -14,6 +14,8 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
+import { studioClearAutosaveRequest } from "./destructive-editor-requests";
+
 import { readStudioCuttoonEditorSource, readStudioPageCompositionSource } from "../studio-cuttoon-editor/read-studio-cuttoon-editor-source";
 
 const studioPageSource = readStudioPageCompositionSource();
@@ -193,8 +195,9 @@ describe("B — 복구 배너의 비우기는 파괴 승인 seam을 지난다", 
 
     expect(body).toContain('id: "studio.autosave.clear"');
     expect(body).toContain('reversibility: "irreversible"');
-    expect(body).toContain('cancelLabel: "그대로 두기"');
-    expect(body).toContain("백업 파일");
+    const shown = studioClearAutosaveRequest({ pageCount: 1, elementCount: 1 });
+    expect(shown.cancelLabel).toBe("그대로 두기");
+    expect(shown.intro).toContain("백업 파일");
   });
 
   it("승인 창이 닫히면 포커스는 파괴 버튼이 아니라 복구 쪽으로 돌아간다", () => {

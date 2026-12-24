@@ -42,7 +42,7 @@ import {
   type StudioCharacterRelationshipKind,
 } from "./character-relationships";
 import { confirmStudioDestructiveAction } from "../workspace/destructive-action-preview";
-import { studioDeleteCharacterBibleEntryRequest } from "../workspace/destructive-command-catalog";
+import { destructiveCommandText, studioDeleteCharacterBibleEntryRequest } from "../workspace/destructive-command-catalog";
 import { frozenStatus5Text } from "../status-i18n/studio-viewport-chrome-status-i18n";
 import { useStudioDialogFocus } from "../workspace/useStudioDialogFocus";
 
@@ -805,7 +805,7 @@ export function StudioCharacterBiblePanel({
 
   const deleteCharacter = () => {
     if (!selectedCharacter) return;
-    const label = selectedCharacter.name.trim() || "이 캐릭터";
+    const label = selectedCharacter.name.trim() || destructiveCommandText("name.character");
     void (async () => {
       if (
         !(await confirmStudioDestructiveAction(

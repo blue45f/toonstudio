@@ -24,7 +24,7 @@ import {
 import { StudioAnimClipExposure } from "../animation/StudioAnimClipExposure";
 import { StudioAnimProToolsDrawer } from "../animation/StudioAnimProToolsDrawer";
 import { confirmStudioDestructiveAction } from "../workspace/destructive-action-preview";
-import { studioRemoveTimelineTrackRequest } from "../workspace/destructive-command-catalog";
+import { destructiveCommandText, studioRemoveTimelineTrackRequest } from "../workspace/destructive-command-catalog";
 import { MAX_FRAME_FPS, MIN_FRAME_FPS, type OnionSkinSettings } from "./frame-animation";
 import { PANEL_LABEL_ROW, StudioSliderRow, StudioToggleChip } from "../studio-panel-ui";
 import { StudioToolHintTarget } from "../inspector/StudioToolHint";
@@ -92,7 +92,7 @@ function createTimelineClipId(): string {
 /** 타임라인 그리드 한 행("트랙 후보") — El.id/elementLabel(el) 상당을 StudioPage가 계산해 넘긴다. */
 export interface StudioAnimTimelineRow {
   id: string;
-  label: string;
+  label: string; autoNamed?: boolean; // autoNamed=사용자가 이름을 붙이지 않은 레이어
   eligible: boolean; // true=트랙 추가 가능(이미지 레이어 + 단일-셀 애니메이션 미사용). false=표시만.
   hidden: boolean;
   locked: boolean; // isEffectivelyLocked 결과 — true면 키프레임 추가/이동/삭제 비활성
@@ -737,7 +737,7 @@ export function StudioAnimTimelinePanel({
                 void (async () => {
                   if (
                     !(await confirmStudioDestructiveAction(
-                      studioRemoveTimelineTrackRequest(focusedRow.label)
+                      studioRemoveTimelineTrackRequest(focusedRow.autoNamed ? destructiveCommandText("name.image") : focusedRow.label)
                     ))
                   ) return;
                   onRemoveTrack(focusedRow.id);

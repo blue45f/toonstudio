@@ -22,7 +22,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { confirmStudioDestructiveAction } from "./workspace/destructive-action-preview";
 import { frozenStatus3Text } from "./studio-authoring-tools-status-i18n";
-import { studioDeleteProductionBibleEntryRequest } from "./workspace/destructive-command-catalog";
+import { destructiveCommandText, studioDeleteProductionBibleEntryRequest } from "./workspace/destructive-command-catalog";
 import {
   addStudioProductionBibleEntry,
   createStudioProductionBibleEntryId,
@@ -482,7 +482,7 @@ export function StudioProductionBiblePanelSurface({
 
   const deleteEntry = () => {
     if (!selectedEntry) return;
-    const label = selectedEntry.name || kindLabel(selectedEntry.kind);
+    const label = selectedEntry.name || destructiveCommandText(`name.kind.${selectedEntry.kind}`);
     void (async () => {
       if (
         !(await confirmStudioDestructiveAction(

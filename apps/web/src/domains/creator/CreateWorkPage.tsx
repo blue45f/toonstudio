@@ -20,7 +20,7 @@ import { PublishedWorkReader } from "./PublishedWorkReader";
 import { creatorProfileHref, creatorSeriesHref, creatorWorkHref, SHOWCASE_HOME_PATH, showcaseChallengeHref, showcaseGalleryHref } from "./publishing/showcase-links";
 import { buildStudioHref } from "./creator-studio-links";
 import { confirmStudioDestructiveAction } from "./workspace/destructive-action-preview";
-import { studioDeleteWorkRequest } from "./workspace/destructive-command-catalog";
+import { destructiveCommandText, studioDeleteWorkRequest } from "./workspace/destructive-command-catalog";
 import { readWorkFx } from "./timeline/motion-fx";
 import { StudioDestructiveConfirmHost } from "./workspace/StudioDestructiveConfirmHost";
 import { WorkFxPanel } from "./WorkFxPanel";
@@ -203,7 +203,7 @@ export function CreateWorkPage() {
 
   async function onDelete() {
     if (!work || deleting) return;
-    if (!(await confirmStudioDestructiveAction(studioDeleteWorkRequest(work.title || "이 창작물")))) return;
+    if (!(await confirmStudioDestructiveAction(studioDeleteWorkRequest(work.title || destructiveCommandText("name.work"))))) return;
     setDeleting(true);
     setActionError(null);
     try {

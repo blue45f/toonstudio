@@ -16,10 +16,12 @@ import { useId, useRef, useState, type ReactElement } from "react";
 import { createPortal } from "react-dom";
 
 import {
+  studioDestructiveLossText,
   studioDestructiveReversibilityHint,
   type StudioDestructiveActionRequest,
   type StudioDestructiveReversibility,
 } from "./destructive-action-preview";
+import { useDestructiveConfirmText } from "./destructive-confirm-i18n";
 import { STUDIO_EASE, STUDIO_FOCUS_RING } from "../studio-panel-ui";
 import { STUDIO_Z_CLASS } from "./z-index";
 import { useStudioModalSheet } from "./useStudioModalSheet";
@@ -38,45 +40,39 @@ const TONE = Object.freeze({
   irreversible: {
     icon: OctagonAlert,
     art: "/brand/ink-tide/states/trash.webp",
-    badge: "되돌릴 수 없음",
+    badge: "badge.irreversible",
     shell: "border-bad/40 bg-bad/10 text-bad",
     confirm: "bg-bad text-on-bad hover:bg-bad/90",
-    defaultConfirmLabel: "영구 삭제",
+    defaultConfirmLabel: "confirm.irreversible",
   },
   undoable: {
     icon: AlertTriangle,
     art: "/brand/ink-tide/tools/rewind.webp",
-    badge: "실행 취소 가능",
+    badge: "badge.undoable",
     shell: "border-warn/40 bg-warn/10 text-warn",
     confirm: "bg-accent text-on-accent hover:bg-accent-2",
-    defaultConfirmLabel: "실행",
+    defaultConfirmLabel: "confirm.undoable",
   },
   "document-untouched": {
     icon: Info,
     art: "/brand/ink-tide/states/private.webp",
-    badge: "문서 변경 없음",
+    badge: "badge.documentUntouched",
     shell: "border-accent/35 bg-accent-soft/55 text-accent",
     confirm: "bg-accent text-on-accent hover:bg-accent-2",
-    defaultConfirmLabel: "계속",
+    defaultConfirmLabel: "confirm.documentUntouched",
   },
-} satisfies Record<
+} as const satisfies Record<
   StudioDestructiveReversibility,
   {
     icon: typeof Info;
     /** 결과를 한눈에 알리는 그림 — 휴지통, 되감기, 잠긴 공책. */
     art: string;
-    badge: string;
+    badge: `badge.${string}`;
     shell: string;
     confirm: string;
-    defaultConfirmLabel: string;
+    defaultConfirmLabel: `confirm.${string}`;
   }
 >);
-
-function formatLossText(label: string, count: number | undefined): string {
-  return typeof count === "number" && Number.isFinite(count)
-    ? `${label} ${count}개`
-    : label;
-}
 
 export function StudioDestructiveConfirmDialog({
   request,
@@ -84,6 +80,8 @@ export function StudioDestructiveConfirmDialog({
   onCancel,
   queuedCount = 0,
 }: StudioDestructiveConfirmDialogProps): ReactElement | null {
+  "use no memo"; // 개수와 되돌림 안내가 언어를 스스로 읽는다.
+  const text = useDestructiveConfirmText();
   const id = useId().replace(/:/gu, "");
   const dialogRef = useRef<HTMLElement>(null);
   const portalRootRef = useRef<HTMLElement | null>(
@@ -95,8 +93,8 @@ export function StudioDestructiveConfirmDialog({
   const tone = TONE[request.reversibility];
   const ToneIcon = tone.icon;
   const showLosses = request.losses.length > 0 || !request.intro;
-  const confirmLabel = request.confirmLabel?.trim() || tone.defaultConfirmLabel;
-  const cancelLabel = request.cancelLabel?.trim() || "취소";
+  const confirmLabel = request.confirmLabel?.trim() || text(tone.defaultConfirmLabel);
+  const cancelLabel = request.cancelLabel?.trim() || text("cancel");
 
   useStudioModalSheet({
     activeKey: `destructive-confirm:${request.id}`,
@@ -157,11 +155,11 @@ export function StudioDestructiveConfirmDialog({
                 )}
               >
                 <ToneIcon size={13} aria-hidden />
-                {tone.badge}
+                {text(tone.badge)}
               </span>
               {queuedCount > 0 ? (
                 <span className="rounded-full border border-line bg-card px-2 py-0.5 text-xs font-semibold text-fg-3">
-                  뒤에 {queuedCount}건 대기
+                  {text("queued", { count: queuedCount })}
                 </span>
               ) : null}
             </p>
@@ -187,11 +185,11 @@ export function StudioDestructiveConfirmDialog({
           {showLosses ? (
             <section className="rounded-xl border border-line bg-card/45 p-3">
               <h3 className="text-xs font-bold uppercase tracking-wider text-fg-3">
-                사라지는 것
+                {text("losses")}
               </h3>
               <ul className="mt-1.5 space-y-1.5" data-studio-destructive-losses>
                 {request.losses.length === 0 ? (
-                  <li className="text-xs leading-relaxed text-fg-2">확인된 손실 없음</li>
+                  <li className="text-xs leading-relaxed text-fg-2">{text("noLoss")}</li>
                 ) : (
                   request.losses.map((loss) => (
                     <li
@@ -199,7 +197,7 @@ export function StudioDestructiveConfirmDialog({
                       className="break-words text-xs leading-relaxed text-fg [overflow-wrap:anywhere]"
                     >
                       <span className="font-semibold">
-                        {formatLossText(loss.label, loss.count)}
+                        {studioDestructiveLossText(loss)}
                       </span>
                       {loss.note ? (
                         <span className="mt-0.5 block text-xs font-medium text-fg-3">
@@ -216,7 +214,7 @@ export function StudioDestructiveConfirmDialog({
           {request.gains && request.gains.length > 0 ? (
             <section className="rounded-xl border border-line bg-card/45 p-3">
               <h3 className="text-xs font-bold uppercase tracking-wider text-fg-3">
-                대신 들어오는 것
+                {text("gains")}
               </h3>
               <ul className="mt-1.5 space-y-1" data-studio-destructive-gains>
                 {request.gains.map((gain) => (
