@@ -101,11 +101,6 @@ const StudioWebtoonProductionCompanion = lazyRetry(async () => {
   return { default: module.StudioWebtoonProductionCompanion };
 }, "StudioWebtoonProductionCompanion");
 
-const StudioRoleSpecializedCockpitPanel = lazyRetry(async () => {
-  const module = await import("../role-specialized-studio-cockpit/StudioRoleSpecializedCockpitPanel");
-  return { default: module.StudioRoleSpecializedCockpitPanel };
-}, "StudioRoleSpecializedCockpitPanel");
-
 const StudioOrgUniverseVaultPanel = lazyRetry(async () => {
   const module = await import("../organization-asset-vault/StudioOrgUniverseVaultPanel");
   return { default: module.StudioOrgUniverseVaultPanel };
@@ -531,24 +526,7 @@ function SectionWorkflow({
           </div>
         </details>
       ) : null}
-      {section === "production" ? (
-        <>
-          <StudioProductionCocreatorBridgePanel projectId={projectId} locale={locale} />
-          <details className="rounded-2xl border border-line bg-card/85">
-            <summary className="min-h-12 cursor-pointer px-4 py-3 text-sm font-bold text-fg-2 hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent [word-break:keep-all]">
-              {bt(
-                "역할별 작업판",
-                "Role workboards",
-              )}
-            </summary>
-            <div className="border-t border-line p-3 sm:p-4">
-              <Suspense fallback={<ProjectGraphPanelFallback locale={locale} />}>
-                <StudioRoleSpecializedCockpitPanel />
-              </Suspense>
-            </div>
-          </details>
-        </>
-      ) : null}
+      {section === "production" ? <StudioProductionCocreatorBridgePanel projectId={projectId} locale={locale} /> : null}
       {section === "production" && (view === "board" || view === "workload") ? (
         <StudioStaffingSourcingPanel projectId={projectId} />
       ) : null}

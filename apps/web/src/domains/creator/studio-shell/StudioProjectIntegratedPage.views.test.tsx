@@ -84,4 +84,8 @@ describe("StudioProjectIntegratedPage 화면별 본문", () => {
   it("작품과 상관없는 브러시 소개를 홍보 카드로 내놓지 않는다", async () => {
     expect(await toolsText("export", "history")).not.toMatch(/홍보 카드|수묵 거친 필압|임베드 코드/u);
   });
+
+  it("제작 화면에 지어낸 작품의 마감·복선·정산액을 보이는 역할별 작업판을 두지 않는다", async () => {
+    expect(await toolsText("production", "board")).not.toMatch(/역할별 작업판|콕핏|번다운|복선 회수|WAL 기여도|정산액/u);
+  });
 });
