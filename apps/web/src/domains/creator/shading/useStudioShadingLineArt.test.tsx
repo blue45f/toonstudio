@@ -9,6 +9,12 @@ import type { StudioShadingImageElement } from "./studio-shading-lineart-referen
 import type { El } from "../studio-element-model";
 import type { StudioImageDataLike } from "../filter/filters";
 
+// 고속 틈 닫기 모듈의 로컬 계산 커널만 예열할 수 있다. 다른 WASM이나 그림·API 요청은 거절한다.
+const FAST_KERNEL_PREWARM_URLS = new Set([
+  "/wasm/studio-wasm64-fast-kernels-memory64.wasm",
+  "/wasm/studio-wasm64-fast-kernels.wasm",
+]);
+
 const WIDTH = 40;
 const HEIGHT = 20;
 
@@ -61,7 +67,7 @@ afterEach(() => {
 });
 
 describe("useStudioShadingLineArt", () => {
-  it("참조 레이어를 기본으로 골라 대상 픽셀 공간의 작업 해상도로 바로 합성하고 부위를 나눈 선 벽을 만든다(fetch 0회)", async () => {
+  it("참조 레이어를 기본으로 골라 대상 픽셀 공간의 작업 해상도로 바로 합성하고 부위를 나눈 선 벽을 만든다(그림 요청 0회)", async () => {
     const { result } = renderHook((input: UseStudioShadingLineArtInput) => useStudioShadingLineArt(input), { initialProps: props() });
     expect(result.current.selectedId).toBe("line");
     expect(result.current.selectedName).toBe("선화");
@@ -70,8 +76,10 @@ describe("useStudioShadingLineArt", () => {
     expect(result.current.partCount).toBe(2);
     expect(result.current.walls).toMatchObject({ width: WIDTH, height: HEIGHT, strength: 0.5 });
     expect(compose.mock.calls[0]?.[0]).toMatchObject({ target: { id: "color" }, layer: { id: "line", src: LINE.src }, targetNatural: NATURAL, width: WIDTH, height: HEIGHT });
-    // 계산 커널(WASM)은 다른 모듈이 뒤에서 미리 읽을 수 있다. 그림을 읽으려고 부르지 않는지만 본다.
-    expect(vi.mocked(fetch).mock.calls.filter(([url]) => !String(url).startsWith("/wasm/"))).toEqual([]);
+    // 계산 커널은 메모리 주소 규약에 맞춰 같은 출처의 두 파일 중 하나를 읽는다. 그 외 요청은 없어야 한다.
+    expect(vi.mocked(fetch).mock.calls.filter(([url, init]) =>
+      typeof url !== "string" || !FAST_KERNEL_PREWARM_URLS.has(url) || init !== undefined,
+    )).toEqual([]);
   });
 
   it("끄면 선 벽이 없고, 다른 레이어를 고르면 다시 읽으며 같은 키는 캐시에서 꺼낸다", async () => {
