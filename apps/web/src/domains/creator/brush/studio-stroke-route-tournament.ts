@@ -1,5 +1,6 @@
 
 import { selectFilterLane } from "../render/renderer-tournament-lanes";
+import { studioStrokeRouteBrushFamilyKey, studioStrokeRouteProviderId } from "./studio-stroke-route-identity";
 
 import {
   STUDIO_STROKE_SURFACE_ROUTE_PRIORITY,
@@ -7,6 +8,8 @@ import {
 } from "./studio-stroke-surface-route";
 
 import type { RemoteKillSwitch, WinnerCache } from "@toonstudio/studio-engine-registry";
+
+export { studioStrokeRouteBrushFamilyKey, studioStrokeRouteProviderId } from "./studio-stroke-route-identity";
 
 /**
  * V12 §5 tournament consumption, stroke-surface seam — pure selector only.
@@ -32,24 +35,6 @@ import type { RemoteKillSwitch, WinnerCache } from "@toonstudio/studio-engine-re
  *
  * Hot-path contract: pure functions only. No I/O, no awaits, no module state.
  */
-
-/* ------------------------------------------------------------------ */
-/* Provider identity — shared with the shadow planner registry          */
-/* ------------------------------------------------------------------ */
-
-const ROUTE_PROVIDER_PREFIX = "stroke-route-";
-
-/**
- * Provider id under which a stroke-surface lane races in the tournament and
- * kill switch. Matches the shadow planner's registry ids (`stroke-route-*`)
- * so winner/kill state written against the shadow's provider space projects
- * onto this evidence set without translation.
- */
-export function studioStrokeRouteProviderId(
-  kind: StudioStrokeSurfaceRouteKind,
-): string {
-  return `${ROUTE_PROVIDER_PREFIX}${kind}`;
-}
 
 /* ------------------------------------------------------------------ */
 /* Workload traits → deterministic tournament bucket                    */
@@ -94,20 +79,6 @@ export function studioStrokeRouteScaleBand(
   if (canvasScale < 0.5) return "sub";
   if (canvasScale < 2) return "base";
   return "zoomed";
-}
-
-/**
- * Normalizes a brush family for bucket use: lowercased, trimmed, and every
- * run of characters outside [a-z0-9-] collapsed to a single dash so the
- * bucket separator (`|`) can never be injected. Empty input reads "unknown".
- */
-export function studioStrokeRouteBrushFamilyKey(brushFamily: string): string {
-  const normalized = brushFamily
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9-]+/gu, "-")
-    .replace(/^-+|-+$/gu, "");
-  return normalized.length > 0 ? normalized : "unknown";
 }
 
 export const STUDIO_STROKE_ROUTE_TOURNAMENT_BUCKET_PREFIX = "studio-stroke-route";

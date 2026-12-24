@@ -12,6 +12,7 @@ import {
   type StudioStrokeRouteTournamentState,
   type StudioStrokeRouteWorkloadTraits,
 } from "./studio-stroke-route-tournament";
+import { studioStrokeRouteBrushFamilyKey as brushFamilyKey, studioStrokeRouteProviderId as providerId } from "./studio-stroke-route-identity";
 import { STUDIO_STROKE_SURFACE_ROUTE_PRIORITY } from "./studio-stroke-surface-route";
 
 /**
@@ -165,6 +166,11 @@ describe("stroke workload bucket derivation", () => {
     expect(studioStrokeRouteScaleBand(2)).toBe("zoomed");
     expect(studioStrokeRouteScaleBand(Number.NaN)).toBe("base");
     expect(studioStrokeRouteScaleBand(0)).toBe("base");
+  });
+
+  it("reexports the same identity functions as the pure production leaf", () => {
+    expect(studioStrokeRouteBrushFamilyKey).toBe(brushFamilyKey);
+    expect(studioStrokeRouteProviderId).toBe(providerId);
   });
 
   it("normalizes brush families without allowing bucket separator injection", () => {
